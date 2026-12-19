@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties, type Rea
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import type { YearRecap } from '@/types';
+import { localDayNumber } from '@/utils/streak';
 import type { UIChannel } from '@/ui/channel';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
@@ -37,7 +38,10 @@ import { Plate } from '@/components/p4r/cutins';
 export type RecapLetterState =
   | { kind: 'writing'; phase: 'preparing' | 'thinking' | 'streaming'; progress?: number; chars?: number }
   | { kind: 'ready' }
-  | { kind: 'error'; message?: string };
+  /** 信没写成：开场的数字还在，可以先单独存下来（saved = 已经存了） */
+  | { kind: 'error'; message?: string; saved?: boolean }
+  /** 这一份没有信（没配 AI 服务，只看开场）：末页换成本机的收尾，可以把开场存进归档 */
+  | { kind: 'none'; saved: boolean };
 
 interface YearRecapStageProps {
   open: boolean;
@@ -48,6 +52,8 @@ interface YearRecapStageProps {
   letter: RecapLetterState;
   /** 拆信 / 先去看它边写：关开场、落到信的正文 */
   onOpenLetter: () => void;
+  /** 把开场的数字单独存进归档（没有信 / 信没写成时）；不传就不给这个按钮 */
+  onSaveRecap?: () => void;
   /** 返回键 / ESC */
   onClose: () => void;
 }
@@ -81,6 +87,8 @@ const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周�
 const md = (k: string) => { const d = new Date(`${k}T12:00:00`); return `${d.getMonth() + 1}月${d.getDate()}日`; };
 const mdw = (k: string) => { const d = new Date(`${k}T12:00:00`); return `${d.getMonth() + 1}月${d.getDate()}日 ${WEEK[d.getDay()]}`; };
 const shortMd = (k: string) => { const d = new Date(`${k}T12:00:00`); return `${d.getMonth() + 1}/${d.getDate()}`; };
+/** 带符号的点数：开了「统计特殊条目」又有逆流时某项会是负的（以前拼成「+-20」） */
+const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 /** 开场只放一小会儿，读一次当下的夜间模式就够 */
 const isDarkMode = () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
 
@@ -147,7 +155,9 @@ const SKINS: Record<UIChannel, Skin> = {
   },
   p4: {
     // 舞台上的字跟频道墨色走：夜间黄频道舞台换深紫（--p4-stage），墨色翻浅
-    onStage: 'var(--ui-ink, #131313)', onStageSub: 'var(--ui-muted, #837a58)',
+    onStage: 'var(--ui-ink, #131313)',
+    // 日间的舞台是一圈圈橙黄，频道的 muted（#837a58）压在上面对比度只有 2:1 出头，看不清；日间改用淡一档的墨色
+    get onStageSub() { return isDarkMode() ? 'var(--ui-muted, #837a58)' : 'rgba(19,19,19,0.64)'; },
     ink: '#131313', sub: 'rgba(19,19,19,0.6)', accent: 'var(--p4-orange, #f9a11b)', accent2: '#1668d8', track: 'rgba(19,19,19,0.12)',
     font: 'inherit', numFont: 'inherit',
     quote: { background: '#fffbe8', borderRadius: 16, border: '3px solid #131313', color: '#131313' },
@@ -359,13 +369,19 @@ interface Ctx {
   userName?: string;
   letter: RecapLetterState;
   onOpenLetter: () => void;
+  onSaveRecap?: () => void;
+  onClose: () => void;
 }
 
+/** 舞台上的眉标色。黄频道日间的舞台本身就是一圈圈橙黄，强调色（橙）叠上去几乎看不见，改用墨色 */
+const eyebrowColor = (channel: UIChannel, skin: Skin): string =>
+  channel === 'p5' ? P5R.red : channel === 'p4' && !isDarkMode() ? 'rgba(19,19,19,0.66)' : skin.accent;
+
 function CoverPage({ r, skin, channel, anim, userName }: Ctx) {
-  const whole = r.asOf === `${r.year}-12-31`;
+  const whole = r.asOf === `${r.year}-12-31` && !r.spanStart;
   return (
     <div className="text-center">
-      <div className="text-[12px] font-black tracking-[0.4em]" style={{ color: channel === 'p5' ? P5R.red : skin.accent, fontFamily: skin.font }}>THE VELVET · {r.year}</div>
+      <div className="text-[12px] font-black tracking-[0.4em]" style={{ color: eyebrowColor(channel, skin), fontFamily: skin.font }}>THE VELVET · {r.year}</div>
       <motion.div
         className="mt-3 font-black leading-none tabular-nums"
         style={{ fontSize: 'min(34vw, 150px)', color: channel === 'p5' ? P5R.white : channel === 'p4' ? 'var(--ui-ink, #131313)' : channel === 'p3' ? P3R.blue : '#fff', fontFamily: skin.numFont, fontStyle: channel === 'p3' ? 'italic' : undefined,
@@ -382,7 +398,7 @@ function CoverPage({ r, skin, channel, anim, userName }: Ctx) {
         )}
       </motion.div>
       <motion.div className="mt-4 text-[13px] font-bold" style={{ color: skin.onStageSub, fontFamily: skin.font }} {...stagger(anim, 2)}>
-        {userName ? `${userName}，` : ''}{whole ? `这是你的一整个 ${r.year}` : `从1月1日到${md(r.asOf)}，一共 ${r.spanDays} 天`}
+        {userName ? `${userName}，` : ''}{whole ? `这是你的一整个 ${r.year}` : `从${r.spanStart ? md(r.spanStart) : '1月1日'}到${md(r.asOf)}，一共 ${r.spanDays} 天`}
       </motion.div>
     </div>
   );
@@ -449,16 +465,16 @@ function GrowthPage({ r, skin, channel, anim }: Ctx) {
           <div key={a.id} className="flex items-center gap-2.5">
             <span className="w-11 shrink-0 truncate text-[12px] font-black" style={{ color: skin.ink, fontFamily: skin.font }}>{a.name}</span>
             <div className="h-[9px] flex-1 overflow-hidden" style={{ background: skin.track, borderRadius: channel === 'neutral' || channel === 'p4' ? 999 : 0 }}>
-              <motion.div className="h-full" style={{ background: a.id === top?.id ? skin.accent : channel === 'p5' ? P5R.ink : skin.accent2, transformOrigin: 'left', width: `${(a.points / max) * 100}%` }}
+              <motion.div className="h-full" style={{ background: a.id === top?.id ? skin.accent : channel === 'p5' ? P5R.ink : skin.accent2, transformOrigin: 'left', width: `${(Math.max(0, a.points) / max) * 100}%` }}
                 initial={anim ? { scaleX: 0 } : false} animate={{ scaleX: 1 }} transition={{ delay: 0.3 + i * 0.07, type: 'spring', stiffness: 220, damping: 26 }} />
             </div>
-            <span className="w-9 shrink-0 text-right text-[12px] font-black tabular-nums" style={{ color: skin.ink }}>+{a.points}</span>
+            <span className="w-9 shrink-0 text-right text-[12px] font-black tabular-nums" style={{ color: skin.ink }}>{signed(a.points)}</span>
           </div>
         ))}
       </div>
       {prev !== undefined && (
         <Caption skin={skin}>
-          {r.points > prev ? `比去年多 ${r.points - prev} 点（去年 +${prev}）` : r.points < prev ? `比去年少 ${prev - r.points} 点（去年 +${prev}）` : `和去年一样，都是 +${prev}`}
+          {r.points > prev ? `比去年多 ${r.points - prev} 点（去年 ${signed(prev)}）` : r.points < prev ? `比去年少 ${prev - r.points} 点（去年 ${signed(prev)}）` : `和去年一样，都是 ${signed(prev)}`}
         </Caption>
       )}
     </Panel>
@@ -540,14 +556,22 @@ function HighlightsPage({ r, skin, channel, anim }: Ctx) {
 
 function CountdownPage({ r, skin, channel, anim }: Ctx) {
   const c = r.countdown!;
+  // 列表只留最近三条，总数另存（老记录没有就按列表长度）
+  const reachedN = c.reachedCount ?? c.reached.length;
+  // 还在倒数的：存了目标日就按今天现算——重温时不再念生成那天的天数；目标日过了就不提
+  const next = c.next
+    ? c.next.date
+      ? (() => { const d = localDayNumber(new Date(`${c.next!.date}T12:00:00`)) - localDayNumber(new Date()); return d > 0 ? { title: c.next!.title, days: d } : undefined; })()
+      : c.next
+    : undefined;
   return (
     <Panel channel={channel} seed={6}>
       <Eyebrow skin={skin} text="COUNTDOWN" />
       <CardTitle channel={channel} text="倒计时" anim={anim} />
       {c.reached.length ? (
         <>
-          <Big channel={channel} skin={skin} value={c.reached.length} unit="个" anim={anim} />
-          <Sub skin={skin}>倒计时走到了终点</Sub>
+          <Big channel={channel} skin={skin} value={reachedN} unit="个" anim={anim} />
+          <Sub skin={skin}>倒计时走到了终点{reachedN > c.reached.length ? `，最近的 ${c.reached.length} 个是` : ''}</Sub>
           <ul className="mt-4 space-y-2.5">
             {c.reached.map((x, i) => (
               <motion.li key={i} className="flex items-center gap-3" {...stagger(anim, i)}>
@@ -563,15 +587,17 @@ function CountdownPage({ r, skin, channel, anim }: Ctx) {
           <Big channel={channel} skin={skin} value={c.created} unit="个" anim={anim} />
           <Sub skin={skin}>这一年立下的倒计时</Sub>
         </>
-      ) : c.next ? (
+      ) : next ? (
         <>
-          <Big channel={channel} skin={skin} value={c.next.days} unit="天" anim={anim} />
-          <Sub skin={skin}>「{c.next.title}」还在倒数</Sub>
+          <Big channel={channel} skin={skin} value={next.days} unit="天" anim={anim} />
+          <Sub skin={skin}>「{next.title}」还在倒数</Sub>
         </>
+      ) : c.next ? (
+        <Sub skin={skin}>「{c.next.title}」的日子已经到了</Sub>
       ) : null}
-      {(c.reached.length > 0 || c.created > 0) && c.next && (
+      {(c.reached.length > 0 || c.created > 0) && next && (
         <motion.div className="mt-4 px-4 py-3 text-[14px] font-bold" style={{ ...skin.quote, fontFamily: skin.font }} {...stagger(anim, 4)}>
-          还在倒数：「{c.next.title}」还有 {c.next.days} 天
+          还在倒数：「{next.title}」还有 {next.days} 天
         </motion.div>
       )}
       {c.reached.length > 0 && c.created > 0 && <Caption skin={skin}>这一年一共立下 {c.created} 个倒计时</Caption>}
@@ -613,7 +639,7 @@ function FatePage({ r, skin, channel, anim }: Ctx) {
       {w && (
         <motion.div className="mt-4 space-y-1.5 px-4 py-3 text-[14px] font-bold leading-relaxed" style={{ ...skin.quote, fontFamily: skin.font }} {...stagger(anim, 2)}>
           {w.fulfilled.length ? (
-            <div>实现了 {w.fulfilled.length} 个愿望：{w.fulfilled.map(x => `「${x.text}」`).join('、')}</div>
+            <div>实现了 {w.fulfilledCount ?? w.fulfilled.length} 个愿望：{w.fulfilled.map(x => `「${x.text}」`).join('、')}{(w.fulfilledCount ?? 0) > w.fulfilled.length ? ' 等' : ''}</div>
           ) : (
             w.closer.map((x, i) => <div key={i}>离「{x.title}」近了 {x.gained}%<span className="whitespace-nowrap">（现在 {x.now}%）</span></div>)
           )}
@@ -683,7 +709,54 @@ function Envelope({ skin, channel, ready, anim }: { skin: Skin; channel: UIChann
   );
 }
 
-function LetterPage({ skin, channel, anim, presetName, presetIcon, letter, onOpenLetter }: Ctx) {
+/** 末页上的主按钮（拆信 / 存开场）：四个频道各一身 */
+function stageButtonStyle(channel: UIChannel): CSSProperties {
+  return channel === 'p5'
+    ? { background: P5R.red, color: P5R.white, fontFamily: P5_TITLE_FONT, clipPath: 'polygon(4% 0, 100% 6%, 96% 100%, 0 92%)' }
+    : channel === 'p4'
+      ? { background: '#131313', color: '#fff6d0', borderRadius: 14, boxShadow: '0 0 0 4px #fff6d0' }
+      : channel === 'p3'
+        ? { background: P3R.blue, color: '#fff', clipPath: slantClip(12) }
+        : { background: '#fff', color: '#111827', borderRadius: 999 };
+}
+
+/** 没有信的收尾（没配 AI 服务也能看开场）：不放信封，把这一年的数字单独存进归档 */
+function ClosingPage({ r, skin, channel, anim, letter, onSaveRecap, onClose }: Ctx) {
+  const saved = letter.kind === 'none' && letter.saved;
+  return (
+    <div className="text-center">
+      <div className="text-[12px] font-black tracking-[0.4em]" style={{ color: eyebrowColor(channel, skin), fontFamily: skin.font }}>THE VELVET · {r.year}</div>
+      <div className="mt-6 flex justify-center">
+        {channel === 'p5' ? <P5CollageTitle text="就到这里" size={24} /> : channel === 'p4' ? <Plate delay={0.1} anim={anim} size={26}>就到这里</Plate> : (
+          <span className="text-[26px] font-black" style={{ color: channel === 'p3' ? P3R.ink : '#fff', fontStyle: channel === 'p3' ? 'italic' : undefined, fontFamily: channel === 'p3' ? P3_TITLE_FONT : undefined }}>就到这里</span>
+        )}
+      </div>
+      <div className="mx-auto mt-4 max-w-[280px] text-[15px] font-black leading-relaxed" style={{ color: skin.onStage, fontFamily: skin.font }}>
+        {saved ? '这一年的样子，已经存进归档了。' : '这一年的样子，可以先存下来。'}
+      </div>
+      <div className="mx-auto mt-2 max-w-[280px] text-[12.5px] font-bold leading-relaxed" style={{ color: skin.onStageSub, fontFamily: skin.font }}>
+        {saved ? '在「成长总结 → 归档」里随时可以重温。' : '这一份没有信：配好 AI 服务以后，可以再让一位角色给这一年写一封。'}
+      </div>
+      {!saved && onSaveRecap && (
+        <motion.button type="button" onClick={e => { e.stopPropagation(); onSaveRecap(); }}
+          className="mt-6 px-8 py-3 text-[16px] font-black" style={stageButtonStyle(channel)} data-testid="recap-save"
+          initial={anim ? { scale: 0.6, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 20, delay: 0.3 }}>
+          把开场存进归档
+        </motion.button>
+      )}
+      <div>
+        <button type="button" onClick={e => { e.stopPropagation(); onClose(); }}
+          className="mt-5 text-[13px] font-black underline underline-offset-4" style={{ color: skin.onStage, fontFamily: skin.font }} data-testid="recap-close">
+          {saved ? '收起 ›' : '先不存，收起 ›'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function LetterPage(ctx: Ctx) {
+  const { skin, channel, anim, presetName, presetIcon, letter, onOpenLetter, onSaveRecap } = ctx;
+  if (letter.kind === 'none') return <ClosingPage {...ctx} />;
   const ready = letter.kind === 'ready';
   const heading = `${presetIcon ?? ''}${presetName}给你写了一封信`;
   const writingLine = letter.kind === 'writing'
@@ -718,13 +791,7 @@ function LetterPage({ skin, channel, anim, presetName, presetIcon, letter, onOpe
       {ready && (
         <motion.button type="button" onClick={e => { e.stopPropagation(); onOpenLetter(); }}
           className="mt-6 px-8 py-3 text-[16px] font-black"
-          style={channel === 'p5'
-            ? { background: P5R.red, color: P5R.white, fontFamily: P5_TITLE_FONT, clipPath: 'polygon(4% 0, 100% 6%, 96% 100%, 0 92%)' }
-            : channel === 'p4'
-              ? { background: '#131313', color: '#fff6d0', borderRadius: 14, boxShadow: '0 0 0 4px #fff6d0' }
-              : channel === 'p3'
-                ? { background: P3R.blue, color: '#fff', clipPath: slantClip(12) }
-                : { background: '#fff', color: '#111827', borderRadius: 999 }}
+          style={stageButtonStyle(channel)}
           initial={anim ? { scale: 0.6, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 20, delay: 0.3 }}>
           拆开这封信
         </motion.button>
@@ -732,6 +799,17 @@ function LetterPage({ skin, channel, anim, presetName, presetIcon, letter, onOpe
       {letter.kind === 'error' && (
         <div className="mx-auto mt-4 max-w-[280px]">
           <div className="text-[13px] font-bold" style={{ color: skin.onStageSub, fontFamily: skin.font }}>信没写成{letter.message ? `：${letter.message}` : ''}</div>
+          {/* 信没写成，开场的数字还在：先单独存下来，回头再让它写（写成了会替掉这一份） */}
+          {onSaveRecap && (letter.saved ? (
+            <div className="mt-4 text-[13px] font-black" style={{ color: skin.onStage, fontFamily: skin.font }}>开场已经存进归档 ✓</div>
+          ) : (
+            <div>
+              <button type="button" onClick={e => { e.stopPropagation(); onSaveRecap(); }}
+                className="mt-5 px-6 py-2.5 text-[14px] font-black" style={stageButtonStyle(channel)} data-testid="recap-save">
+                先把开场存下来
+              </button>
+            </div>
+          ))}
           <button type="button" onClick={e => { e.stopPropagation(); onOpenLetter(); }}
             className="mt-4 text-[13px] font-black underline underline-offset-4" style={{ color: skin.onStage, fontFamily: skin.font }}>
             回去看看 ›
@@ -745,9 +823,11 @@ function LetterPage({ skin, channel, anim, presetName, presetIcon, letter, onOpe
 /** 天气页（第 6 轮）：记录上带的天气——「雨天你记了 N 条」 */
 function WeatherPage({ r, skin, channel, anim }: Ctx) {
   const w = r.weather!;
+  // 雨 / 雪 / 晴都没有（全是阴天多云）时不硬凑「晴天你记了 0 条」
   const lead = w.rainy > 0 ? { n: w.rainy, label: '雨天你记了', emoji: '🌧️' }
     : w.snowy > 0 ? { n: w.snowy, label: '雪天你记了', emoji: '❄️' }
-    : { n: w.sunny, label: '晴天你记了', emoji: '☀️' };
+    : w.sunny > 0 ? { n: w.sunny, label: '晴天你记了', emoji: '☀️' }
+    : { n: w.total, label: '带着天气的记录', emoji: '⛅' };
   return (
     <Panel channel={channel} seed={11}>
       <Eyebrow skin={skin} text="WEATHER" />
@@ -781,7 +861,7 @@ const PAGE_VIEW: Record<PageKey, (c: Ctx) => JSX.Element> = {
 
 // ── 舞台 ─────────────────────────────────────────────────────────────────────
 
-export default function YearRecapStage({ open, recap, presetName, presetIcon, userName, letter, onOpenLetter, onClose }: YearRecapStageProps) {
+export default function YearRecapStage({ open, recap, presetName, presetIcon, userName, letter, onOpenLetter, onSaveRecap, onClose }: YearRecapStageProps) {
   const channel = useUiChannel();
   const skin = SKINS[channel];
   const anim = useBoldness();
@@ -813,7 +893,7 @@ export default function YearRecapStage({ open, recap, presetName, presetIcon, us
     return () => window.removeEventListener('keydown', onKey);
   }, [open, next, prev]);
 
-  const ctx: Ctx = { r: recap, skin, channel, anim, presetName, presetIcon, userName, letter, onOpenLetter };
+  const ctx: Ctx = { r: recap, skin, channel, anim, presetName, presetIcon, userName, letter, onOpenLetter, onSaveRecap, onClose };
   const PageView = PAGE_VIEW[page];
   const variants = anim ? skin.enter : { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.2 } };
 
@@ -853,12 +933,12 @@ export default function YearRecapStage({ open, recap, presetName, presetIcon, us
             )}
           </div>
 
-          {/* 卡片 */}
-          <div className="relative z-10 flex flex-1 items-center justify-center overflow-hidden px-5 pb-4 pt-2">
+          {/* 卡片：矮屏上内容比屏幕高时可以上下划（m-auto：放得下居中，放不下从顶部排起，不会切掉头） */}
+          <div className="no-scrollbar relative z-10 flex min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-5 pb-4 pt-2">
             <AnimatePresence mode="wait" initial={false}>
               <motion.section
                 key={page}
-                className="w-full max-w-[380px]"
+                className="m-auto w-full max-w-[380px]"
                 aria-live="polite"
                 initial={variants.initial}
                 animate={variants.animate}
@@ -870,8 +950,14 @@ export default function YearRecapStage({ open, recap, presetName, presetIcon, us
             </AnimatePresence>
           </div>
 
-          {/* 底部提示 */}
-          <div className="relative z-10 h-12 text-center" style={{ paddingBottom: 'max(var(--app-safe-bottom), 12px)' }}>
+          {/* 底部：上一张（以前手机上只能往前点，后退只有键盘 ←）+ 提示 */}
+          <div className="relative z-10 flex h-12 items-start justify-center px-4" style={{ paddingBottom: 'max(var(--app-safe-bottom), 12px)' }}>
+            {idx > 0 && (
+              <button type="button" onClick={e => { e.stopPropagation(); prev(); }} aria-label="上一张" data-testid="recap-prev"
+                className="absolute left-3 top-[-6px] px-2 py-1.5 text-[13px] font-black" style={{ color: skin.onStage, fontFamily: skin.font }}>
+                ‹ 上一张
+              </button>
+            )}
             {page !== 'letter' && (
               <motion.span key={idx} className="text-[12px] font-bold" style={{ color: skin.onStageSub, fontFamily: skin.font }}
                 initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }}>

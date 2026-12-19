@@ -14,11 +14,11 @@ import { P3R, slantClip, sheetTopClip } from '@/components/p3r/kit';
 import { renderMarkdown } from '@/utils/markdown';
 import { ThinkingCircle } from '@/components/astrology/ThinkingCircle';
 import { useThinkProgress } from '@/utils/thinkProgress';
-import { FAMILIAR_FACE_ICONS, NAVIGATOR_VOICE_ID, SUMMARY_FOLLOWUP_LIMIT, SUMMARY_FOLLOWUP_MAX_TOKENS, followUpsOf, isNavigatorVoice, visibleSummaryText, parseSummaryResult, summaryKindOf, annualWindowYear, annualSummaryOf, yearRangeOf, getActiveSummaryPreset } from '@/utils/summaryAI';
+import { FAMILIAR_FACE_ICONS, NAVIGATOR_VOICE_ID, SUMMARY_FOLLOWUP_LIMIT, SUMMARY_FOLLOWUP_MAX_TOKENS, followUpsOf, isNavigatorVoice, visibleSummaryText, parseSummaryResult, summaryKindOf, summaryLabelOf, annualWindowYear, annualTeaserYear, annualSummaryOf, yearRangeOf, getActiveSummaryPreset } from '@/utils/summaryAI';
 import { useNavigatorStore } from '@/store/navigator';
-import { buildYearRecap } from '@/utils/yearRecap';
+import { buildYearRecap, composeLocalYearLetter, LOCAL_RECAP_PRESET } from '@/utils/yearRecap';
 import YearRecapStage, { type RecapLetterState } from '@/components/annual/YearRecapStage';
-import { freshUnreadSummary } from '@/utils/reportNotice';
+import { freshUnreadSummary, markAnnualEntrySeen } from '@/utils/reportNotice';
 import {
   useSummaryJobs, startSummaryJob, continueSummaryJob, cancelSummaryJob, discardSummaryJob,
   markSummaryJobSaved, restoreSummaryDraft, attachDraftFollowUp, isSummaryJobRunning, resolveKeyFor,
@@ -223,6 +223,26 @@ const annualPaper = (s: { startDate: string; promptPresetId: string; promptPrese
   year: Number(s.startDate.slice(0, 4)),
   signature: `${FAMILIAR_FACE_ICONS[s.promptPresetId] ?? ''}${s.promptPresetName}，${cnDate(s.createdAt)}`,
 });
+
+/**
+ * 年度卡上「写过一份」那行。三种情况说法不同：
+ *   · 只存了开场（没有信）：再生成会换成带信的；
+ *   · 年内就写了（比如 12/24），现在已经过了年：那份缺最后几天，可以再生成一份完整的；
+ *   · 其余：再生成会另存一份。
+ */
+function annualNote(s: PeriodSummary, annualYear: number, noApiKey: boolean): string {
+  const date = new Date(s.createdAt).toLocaleDateString('zh-CN');
+  if (s.promptPresetId === LOCAL_RECAP_PRESET.id) return `${date} 存过开场（没有信）${noApiKey ? '' : '，现在生成、归档后会换成带信的一份'}`;
+  const asOf = s.recap?.asOf;
+  if (asOf && asOf < `${annualYear}-12-31` && new Date().getFullYear() > annualYear) {
+    const d = new Date(`${asOf}T12:00:00`);
+    return `${date} 写的那份只统计到 ${d.getMonth() + 1} 月 ${d.getDate()} 日；这一年已经过完，可以再生成一份完整的（会另存）`;
+  }
+  return `${date} 写过一份，再生成会另存一份`;
+}
+
+/** 只存了开场、没有信的年度存档（第 38 批 c：没配 AI 服务 / 信没写成时的兜底） */
+const isLocalRecap = (s: Pick<PeriodSummary, 'promptPresetId'>): boolean => s.promptPresetId === LOCAL_RECAP_PRESET.id;
 
 // ── 追问区（v2.7.0.6：多轮，上限 SUMMARY_FOLLOWUP_LIMIT；角色的问题当默认输入）──
 interface FollowUpAreaProps {
@@ -573,15 +593,17 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
     defaultPeriod === 'month' ? { period: 'month', ...getMonthRange(0) } : { period: 'week', ...getWeekRange(0) }
   );
   const [isAnnual, setIsAnnual] = useState(false);
-  // 年度卡：12/24～1/7 挂出来（一月里写的是去年），由客人自己点生成
+  // 年度卡：12/24～1 月底挂出来（一月里写的是去年），由客人自己点生成；12 月前三周挂一行预告
   const annualYear = annualWindowYear();
+  const teaserYear = annualYear === null ? annualTeaserYear() : null;
   const [selectedSummary, setSelectedSummary] = useState<PeriodSummary | null>(null);
   const [confirm, setConfirm] = useState<'regen' | 'discard' | null>(null);
   const [saving, setSaving] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
   const userName = useAppStore(s => s.user?.name);
   // 年度开场：生成年度时自动放（开场数字一算好就开），归档 / 草稿里可以「重温开场」
-  const [stage, setStage] = useState<{ recap: YearRecap; live: boolean; presetName: string; presetId: string } | null>(null);
+  // local：这一份没有信（没配 AI 服务只看开场 / 重温只存了开场的存档）；saved：开场已经单独存进归档
+  const [stage, setStage] = useState<{ recap: YearRecap; live: boolean; presetName: string; presetId: string; local?: boolean; saved?: boolean } | null>(null);
   const [stageOpen, setStageOpen] = useState(false);
   const wantStageRef = useRef(false);
 
@@ -604,6 +626,9 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
     setConfirm(null);
     setSelectedSummary(null);
     setIsAnnual(false);
+    // 年度入口挂着的时候开过弹层 = 看到入口了：记录页的红点不必再亮（以前只能靠归档一份年度总结来消）
+    const windowYear = annualWindowYear();
+    if (windowYear !== null) markAnnualEntrySeen(windowYear);
     // 指定了某份总结（看总结 / 通知点开）→ 由下面那个 effect 直达；否则有在跑的任务 / 草稿就进结果页
     if (openSummaryId) { setView('generate'); return; }
     const had = !!useSummaryJobs.getState().job || restoreSummaryDraft();
@@ -625,6 +650,9 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
 
   const freshReport = freshUnreadSummary(summaries);
   const writtenAnnual = annualYear !== null ? annualSummaryOf(summaries, annualYear) : undefined;
+  // 选了年度、又没配 AI 服务：按钮换成「先看这一年」，只放本机算的开场
+  const annualOnlyLocal = isAnnual && annualYear !== null && noApiKey;
+  const genDisabled = (noApiKey && !annualOnlyLocal) || running;
   const openArchived = (s: PeriodSummary) => { void markSummaryViewed(s.id); setSelectedSummary(s.viewedAt ? s : { ...s, viewedAt: new Date() }); setView('view'); };
   const autoWrite = settings.summaryAutoWrite !== false;
 
@@ -635,11 +663,73 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
     }
   }, [job?.text, job?.status, view]);
 
+  /** 没配 AI 服务也能看开场：数字全在本机算；末页不放信，可以把开场单独存进归档 */
+  const openLocalRecap = async () => {
+    if (annualYear === null) return;
+    const recap = await buildYearRecap(annualYear, settings).catch(() => null);
+    if (!recap) return;
+    setStage({ recap, live: false, local: true, saved: false, presetName: '', presetId: '' });
+    setStageOpen(true);
+  };
+
   const handleGenerate = () => {
+    if (annualOnlyLocal) {
+      // 这一年已经有一封写好的信：直接重温它的开场（定格的那份）；否则按现在的数据现算
+      if (writtenAnnual && !isLocalRecap(writtenAnnual)) void replayRecap(writtenAnnual);
+      else void openLocalRecap();
+      return;
+    }
     const range = isAnnual && annualYear !== null ? { period: 'year' as const, ...yearRangeOf(annualYear) } : periodState;
     wantStageRef.current = range.period === 'year';
     startSummaryJob({ settings, period: range.period, startDate: range.startDate, endDate: range.endDate });
     setView('result');
+  };
+
+  /**
+   * 失败后重试：按**这份任务**的周期重来。以前读的是弹层上的选择——重开弹层会把「年度」的选中清掉，
+   * 年度失败后点重试写出来的是一份周 / 月总结。开场已经放过，重试只重写信（数字照样重算、定格进草稿）。
+   */
+  const retryJob = () => {
+    if (!job) return;
+    const { period, startDate, endDate } = job;
+    cancelSummaryJob();
+    wantStageRef.current = false;
+    startSummaryJob({ settings, period, startDate, endDate });
+    setView('result');
+  };
+
+  /** 把开场的数字单独存成一份年度存档（没有信）。同一年只留一份：id 固定，再存就是覆盖 */
+  const saveLocalRecap = async (recap: YearRecap): Promise<PeriodSummary> => {
+    const range = yearRangeOf(recap.year);
+    const summary: PeriodSummary = {
+      id: `local-recap-${recap.year}`,
+      period: 'year',
+      ...range,
+      label: summaryLabelOf('year', range.startDate),
+      content: composeLocalYearLetter(recap),
+      promptPresetId: LOCAL_RECAP_PRESET.id,
+      promptPresetName: LOCAL_RECAP_PRESET.name,
+      totalPoints: recap.points,
+      attributePoints: Object.fromEntries(recap.attrs.map(a => [a.id, a.points])),
+      activityCount: recap.records,
+      createdAt: new Date(),
+      viewedAt: new Date(),
+      recap,
+    };
+    await saveSummary(summary);
+    return summary;
+  };
+
+  const savingRecapRef = useRef(false);
+  const handleSaveStageRecap = async () => {
+    if (!stage || stage.saved || savingRecapRef.current) return;
+    savingRecapRef.current = true;
+    try {
+      await saveLocalRecap(stage.recap);
+      setStage(s => (s ? { ...s, saved: true } : s));
+    } finally {
+      savingRecapRef.current = false;
+    }
   };
 
   // 年度任务的开场数字到了 → 开场（信在后台接着写）
@@ -655,15 +745,19 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
     // 老的年度总结没存开场数字：按现在的数据现算一份（不回写）
     const recap = s.recap ?? await buildYearRecap(Number(s.startDate.slice(0, 4)), settings).catch(() => null);
     if (!recap) return;
-    setStage({ recap, live: false, presetName: s.promptPresetName, presetId: s.promptPresetId });
+    // 只存了开场的那种没有信可拆：末页直接是收尾
+    const local = s.promptPresetId === LOCAL_RECAP_PRESET.id;
+    setStage({ recap, live: false, local, saved: local, presetName: s.promptPresetName, presetId: s.promptPresetId });
     setStageOpen(true);
   };
 
-  const letterState: RecapLetterState = !stage?.live
+  const letterState: RecapLetterState = stage?.local
+    ? { kind: 'none', saved: !!stage.saved }
+    : !stage?.live
     ? { kind: 'ready' }
-    : !job ? { kind: 'error' }
+    : !job ? { kind: 'error', saved: stage.saved }
       : job.status === 'done' ? { kind: 'ready' }
-        : job.status === 'error' ? { kind: 'error', message: job.error }
+        : job.status === 'error' ? { kind: 'error', message: job.error, saved: stage.saved }
           : {
             kind: 'writing',
             phase: job.status === 'streaming' ? 'streaming' : job.status === 'thinking' ? 'thinking' : 'preparing',
@@ -677,6 +771,12 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
     try {
       const toSave: PeriodSummary = { ...job.draft, viewedAt: job.draft.viewedAt ?? new Date() };
       await saveSummary(toSave);
+      // 带信的年度存档存好了：之前只存了开场的那份占位就不用留了
+      if (summaryKindOf(toSave) === 'year') {
+        for (const x of summaries) {
+          if (isLocalRecap(x) && x.startDate === toSave.startDate && x.id !== toSave.id) await deleteSummary(x.id);
+        }
+      }
       markSummaryJobSaved();
       setSelectedSummary(toSave);
       setView('view');
@@ -816,7 +916,9 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
                         <span className="text-lg">⚠️</span>
                         <div>
                           <div className="text-sm font-bold text-amber-700 dark:text-amber-300">未配置 AI API</div>
-                          <div className="text-xs text-amber-600 dark:text-amber-400 mt-1">请前往「设置 → AI 服务」配置 API 密钥后再使用此功能</div>
+                          <div className="text-xs text-amber-600 dark:text-amber-400 mt-1">
+                            请前往「设置 → AI 服务」配置 API 密钥后再使用此功能{annualYear !== null ? '。年度总结的开场不需要它：选中下面那张卡就能先看。' : ''}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -839,12 +941,28 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
                     </button>
                   )}
 
-                  {/* 年度总结卡（12/24～1/7 显示）*/}
+                  {/* 年度总结的预告（12/1～12/23）：以前窗口开之前什么都看不到 */}
+                  {teaserYear !== null && (
+                    <div data-testid="annual-teaser" className="rounded-2xl border border-dashed border-amber-300/90 bg-amber-50/70 p-4 dark:border-amber-700/50 dark:bg-amber-900/10">
+                      <div className="flex items-center gap-3">
+                        <span className="text-2xl opacity-80" aria-hidden>🦋</span>
+                        <div className="flex-1">
+                          <div className="text-sm font-black text-gray-700 dark:text-gray-200">{teaserYear}年 年度总结 · 12 月 24 日开放</div>
+                          <div className="mt-0.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+                            到时候在这里回看一整年：来过的日子、最晚的一夜、高光时刻……入口开到明年 1 月底。
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 年度总结卡（12/24～1 月底显示）*/}
                   {annualYear !== null && (
                     <motion.div
                       initial={{ opacity: 0, y: -6 }}
                       animate={{ opacity: 1, y: 0 }}
                       onClick={() => setIsAnnual(true)}
+                      data-testid="annual-card"
                       className={`cursor-pointer rounded-2xl border-2 p-4 transition-all bg-gradient-to-br from-amber-100 via-yellow-50 to-white dark:from-amber-900/40 dark:via-amber-900/15 dark:to-transparent ${
                         isAnnual
                           ? 'border-amber-500 shadow-[0_8px_24px_rgba(245,158,11,0.28)] dark:border-amber-400'
@@ -865,9 +983,12 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
                           <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                             成功的更生 — 回顾{annualYear === new Date().getFullYear() ? '这一年' : '去年'}全部成长历程
                           </div>
+                          {noApiKey && (
+                            <div className="mt-1.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">没配 AI 服务也能先看开场；信要配好以后才能写。</div>
+                          )}
                           {writtenAnnual && (
                             <div className="mt-1.5 flex items-center gap-2 text-[11px] text-gray-500 dark:text-gray-400">
-                              <span>{new Date(writtenAnnual.createdAt).toLocaleDateString('zh-CN')} 写过一份，再生成会另存一份</span>
+                              <span>{annualNote(writtenAnnual, annualYear, noApiKey)}</span>
                               <button
                                 type="button"
                                 onClick={e => { e.stopPropagation(); openArchived(writtenAnnual); }}
@@ -1002,8 +1123,19 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
                       <div className="text-sm text-red-600 dark:text-red-400 whitespace-pre-line">{job.error}</div>
                       <div className="flex gap-2">
                         <button onClick={() => { cancelSummaryJob(); setView('generate'); }} className="flex-1 py-2 rounded-xl text-xs font-bold bg-black/5 dark:bg-white/10 text-gray-600 dark:text-gray-300">返回</button>
-                        <button onClick={() => { cancelSummaryJob(); handleGenerate(); }} className="flex-1 py-2 rounded-xl text-xs font-bold bg-primary text-white">重试</button>
+                        <button onClick={retryJob} data-testid="summary-retry" className="flex-1 py-2 rounded-xl text-xs font-bold bg-primary text-white">重试</button>
                       </div>
+                      {/* 年度：信没写成，开场的数字还在——先单独存下来，免得返回 / 重试时一起丢了 */}
+                      {job.period === 'year' && job.recap && (
+                        <button
+                          type="button"
+                          data-testid="summary-save-recap"
+                          onClick={() => { const recap = job.recap!; void saveLocalRecap(recap).then(saved => { cancelSummaryJob(); setSelectedSummary(saved); setView('view'); }); }}
+                          className="w-full rounded-xl border border-amber-300/80 bg-amber-50 py-2 text-xs font-black text-amber-700 dark:border-amber-700/50 dark:bg-amber-900/20 dark:text-amber-300"
+                        >
+                          ✦ 只把开场存进归档（没有信）
+                        </button>
+                      )}
                     </div>
                   )}
 
@@ -1065,10 +1197,18 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
                     </button>
                   )}
                   <SummaryBody text={selectedSummary.content} streaming={false}
-                    annual={summaryKindOf(selectedSummary) === 'year' ? annualPaper(selectedSummary) : undefined} />
+                    annual={summaryKindOf(selectedSummary) === 'year' && !isLocalRecap(selectedSummary) ? annualPaper(selectedSummary) : undefined} />
                   {/* 归档里的追问：
                       - 已落库的按轮展示
                       - 还有次数 + 有 reqContext → 显示输入框，发送后立即落库 */}
+                  {isLocalRecap(selectedSummary) ? (
+                    <div className="text-[11px] text-gray-400 dark:text-gray-500 bg-black/[0.03] dark:bg-white/[0.03] rounded-xl px-3 py-2 leading-relaxed">
+                      这一份只存了开场的数字，没有信。
+                      {annualYear !== null && selectedSummary.startDate === `${annualYear}-01-01`
+                        ? `${noApiKey ? '配好 AI 服务后，' : ''}回到生成页选中年度总结，可以让一位角色给这一年写一封；写好归档后会替掉这一份。`
+                        : ''}
+                    </div>
+                  ) : (
                   <FollowUpArea
                     cfg={cfgFor(selectedSummary.reqContext)}
                     baseMessages={selectedSummary.reqContext?.messages ?? null}
@@ -1077,6 +1217,7 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
                     question={selectedSummary.question}
                     onFollowUpComplete={handleArchivedFollowUpSaved}
                   />
+                  )}
                 </div>
               )}
             </div>
@@ -1086,14 +1227,15 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
               {view === 'generate' && (
                 <button
                   onClick={handleGenerate}
-                  disabled={noApiKey || running}
+                  disabled={genDisabled}
+                  data-testid="summary-generate"
                   className={p3
-                    ? `relative w-full py-3.5 text-[15px] font-black text-white transition-transform ${noApiKey || running ? 'opacity-40' : 'active:translate-y-0.5'}`
-                    : `w-full py-3.5 rounded-2xl font-bold text-sm transition-all ${noApiKey || running ? 'bg-gray-200 dark:bg-gray-700 text-gray-400 cursor-not-allowed' : 'bg-primary text-white shadow-lg active:scale-[0.98]'}`}
-                  style={p3 ? { clipPath: slantClip(12), background: noApiKey || running ? '#9db4d0' : P3R.blue, boxShadow: '0 10px 24px rgba(27,87,255,0.3)' } : undefined}
+                    ? `relative w-full py-3.5 text-[15px] font-black text-white transition-transform ${genDisabled ? 'opacity-40' : 'active:translate-y-0.5'}`
+                    : `w-full py-3.5 rounded-2xl font-bold text-sm transition-all ${genDisabled ? 'bg-gray-200 dark:bg-gray-700 text-gray-400 cursor-not-allowed' : 'bg-primary text-white shadow-lg active:scale-[0.98]'}`}
+                  style={p3 ? { clipPath: slantClip(12), background: genDisabled ? '#9db4d0' : P3R.blue, boxShadow: '0 10px 24px rgba(27,87,255,0.3)' } : undefined}
                 >
-                  🦋 生成总结
-                  {p3 && !(noApiKey || running) && <span aria-hidden className="absolute bottom-0 right-4 h-[9px] w-[22px]" style={{ background: P3R.magenta, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />}
+                  {annualOnlyLocal ? (writtenAnnual && !isLocalRecap(writtenAnnual) ? '🦋 重温开场' : '🦋 先看这一年') : '🦋 生成总结'}
+                  {p3 && !genDisabled && <span aria-hidden className="absolute bottom-0 right-4 h-[9px] w-[22px]" style={{ background: P3R.magenta, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />}
                 </button>
               )}
 
@@ -1159,6 +1301,7 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
         userName={userName}
         letter={letterState}
         onOpenLetter={() => setStageOpen(false)}
+        onSaveRecap={() => void handleSaveStageRecap()}
         onClose={() => setStageOpen(false)}
       />
     )}

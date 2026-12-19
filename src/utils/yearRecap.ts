@@ -5,11 +5,20 @@
  * 之后「重温开场」原样放——数据改了、换了设备，那一年的样子不变。
  * 口径与年度简报（summaryAI.buildSummaryBrief）一致：记录范围、特殊条目开关都用同一套筛选，
  * 开场上的数字和信里表格对得上。某项没有数据就留空，对应的卡跳过。
+ *
+ * 第 38 批 c（年底前的一轮审阅）改了这些口径：
+ *   · 高光不再被系统条目刷屏（回归 / 例行打卡不靠「重要」上位、同一句话只要一次、尽量分到不同月份）；
+ *   · 这一年里才开始用的客人，从第一条记录那天算起，不再把之前的月份算成缺席；
+ *   · 最长连续与统计页 / 首页 / 成就同一口径（只剔补记）；
+ *   · 「第一条」「最晚的一夜」优先取亲手写的，不拿「完成任务: xx」当你写下的话；
+ *   · 倒计时 / 愿望另存总数（列表只留三条，以前拿列表长度当总数，最多显示 3）；
+ *   · 还在倒数的那张存目标日，重温时现算天数。
+ * computeYearRecap 是纯函数（单测直接喂数据），buildYearRecap 只负责读库。
  */
 import { db } from '@/db';
-import type { Activity, AttributeId, Settings, YearRecap, YearRecapLine } from '@/types';
-import { CATEGORY_TAGS, includeActivity } from '@/utils/summaryAI';
-import { localDayNumber } from '@/utils/streak';
+import type { Activity, ActivityImage, AttributeId, CallingCard, DailyDivination, Settings, Todo, TodoCompletion, Wish, YearRecap, YearRecapLine } from '@/types';
+import { includeActivity, isHandwritten, makeHighlightScorer, type HighlightScorer } from '@/utils/summaryAI';
+import { localDayNumber, streakDates } from '@/utils/streak';
 
 const ATTRS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -26,34 +35,72 @@ const clip = (s: string, max: number): string => {
 };
 const pointsOf = (a: Activity): number => ATTRS.reduce((s, k) => s + (a.pointsAwarded?.[k] ?? 0), 0);
 const byDate = (a: Activity, b: Activity) => new Date(a.date).getTime() - new Date(b.date).getTime();
-/** 里程碑：有标签的系统条目（同伴除外）——和简报里「里程碑 / 标了重要的」同一口径 */
-const isMilestone = (a: Activity): boolean => !!a.category && a.category !== 'confidant' && !!CATEGORY_TAGS[a.category];
+const descKey = (a: Activity): string => a.description.replace(/\s+/g, ' ').trim();
 
-export async function buildYearRecap(year: number, settings: Settings, now: Date = new Date()): Promise<YearRecap> {
+/** 算一份年度开场要用到的表（配图只要知道哪条记录有图） */
+export interface YearRecapData {
+  acts: Activity[];
+  completions: TodoCompletion[];
+  todos: Todo[];
+  draws: DailyDivination[];
+  cards: CallingCard[];
+  wishes: Wish[];
+  images: Array<Pick<ActivityImage, 'activityId'>>;
+}
+
+/**
+ * 从候选里挑 max 条：分数高的先，同一句话只要一次，尽量一个月一条（全年的事别挤在同一个月）。
+ * taken：前一档已经挑走的，月份和句子都跟着避开。
+ */
+function pickSpread(cands: Activity[], max: number, scorer: HighlightScorer, taken: Activity[] = []): Activity[] {
+  const monthOf = (a: Activity) => new Date(a.date).getMonth();
+  const seen = new Set(taken.map(descKey));
+  const months = new Set(taken.map(monthOf));
+  const ranked: Activity[] = [];
+  for (const { a } of cands.map(a => ({ a, s: scorer.score(a) })).filter(x => x.s >= 0).sort((x, y) => y.s - x.s || byDate(y.a, x.a))) {
+    const k = descKey(a);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    ranked.push(a);
+  }
+  const out: Activity[] = [];
+  for (const a of ranked) {
+    if (out.length >= max) break;
+    if (months.has(monthOf(a))) continue;
+    months.add(monthOf(a));
+    out.push(a);
+  }
+  for (const a of ranked) {
+    if (out.length >= max) break;
+    if (!out.includes(a)) out.push(a);
+  }
+  return out;
+}
+
+export function computeYearRecap(year: number, settings: Settings, data: YearRecapData, now: Date = new Date()): YearRecap {
+  const { acts, completions, todos, draws, cards, wishes, images } = data;
   const start = `${year}-01-01`;
   const end = `${year}-12-31`;
   const today = keyOf(now);
   const asOf = today > end ? end : today < start ? start : today;
-  const spanDays = localDayNumber(noonOf(asOf)) - localDayNumber(noonOf(start)) + 1;
   const names = settings.attributeNames as Record<AttributeId, string>;
   const includeSpecial = settings.summaryIncludeSpecial === true;
 
-  const [acts, completions, todos, draws, cards, wishes, images] = await Promise.all([
-    db.activities.toArray(),
-    db.todoCompletions.toArray(),
-    db.todos.toArray(),
-    db.dailyDivinations.toArray(),
-    db.callingCards.toArray().catch(() => []),
-    db.wishes.toArray().catch(() => []),
-    db.activityImages.toArray().catch(() => []),
-  ]);
   const dk = (a: Activity) => keyOf(new Date(a.date));
   const inYear = (k: string) => k >= start && k <= end;
 
-  const included = acts.filter(a => inYear(dk(a)) && includeActivity(a, includeSpecial)).sort(byDate);
-  // 连续、熬夜、记忆只认当时写下的：补记的时间是事后挑的
+  // 起算日：这一年里才有第一条记录（任何记录，补记的也算——有它就说明那天之前没有空白可言）的，从那天算起
+  const earliest = acts.reduce<string | null>((m, a) => { const k = dk(a); return m === null || k < m ? k : m; }, null);
+  const spanStart = earliest && earliest > start && earliest <= asOf ? earliest : undefined;
+  const spanDays = localDayNumber(noonOf(asOf)) - localDayNumber(noonOf(spanStart ?? start)) + 1;
+
+  const yearActs = acts.filter(a => inYear(dk(a)));
+  const included = yearActs.filter(a => includeActivity(a, includeSpecial)).sort(byDate);
+  // 熬夜、记忆只认当时写下的：补记的时间是事后挑的
   const genuine = included.filter(a => !a.backfilled);
+  // own：自己的记录（含待办打卡）；written：亲手写下的（「你写下了这一句」只能拿它）
   const own = genuine.filter(a => !a.category);
+  const written = genuine.filter(isHandwritten);
 
   // ── 来过的日子 ──
   const monthly = Array.from({ length: 12 }, () => 0);
@@ -74,7 +121,7 @@ export async function buildYearRecap(year: number, settings: Settings, now: Date
   // ── 最晚的一夜：23:00～次日 5:00 里最晚的一条；正零点多半是只挑了日期的，不算 ──
   let lateNight: YearRecap['lateNight'];
   let lateScore = -1;
-  for (const a of own) {
+  for (const a of written) {
     const d = new Date(a.date);
     const h = d.getHours(), m = d.getMinutes();
     if (!(h >= 23 || h < 5)) continue;
@@ -92,9 +139,11 @@ export async function buildYearRecap(year: number, settings: Settings, now: Date
   const prevActs = acts.filter(a => { const k = dk(a); return k >= prevStart && k <= prevEnd && includeActivity(a, includeSpecial); });
   const prevPoints = prevActs.length ? prevActs.reduce((s, a) => s + pointsOf(a), 0) : undefined;
 
-  // ── 没断过的日子：年内最长连续（按日历日，夏令时不断链） ──
+  // ── 没断过的日子：年内最长连续（按日历日，夏令时不断链）──
+  // 口径与统计页 / 首页 / 成就一致：streakDates 只剔补记，不看「统计特殊条目」开关。
+  // 以前这里另按总结的筛选口径算，同一个人统计页写 60 天、开场写 20 天。
   let streak: YearRecap['streak'];
-  const nums = [...new Set(genuine.map(a => localDayNumber(a.date)))].sort((a, b) => a - b);
+  const nums = [...new Set(streakDates(yearActs).map(d => localDayNumber(d)))].sort((a, b) => a - b);
   let best = { len: 0, s: 0 };
   let run = { len: 0, s: 0 };
   for (let i = 0; i < nums.length; i++) {
@@ -113,11 +162,14 @@ export async function buildYearRecap(year: number, settings: Settings, now: Date
     todosStat = { checkins: comps.reduce((s, c) => s + c.count, 0), top: title ? { title: clip(title, 16), count: topN } : undefined };
   }
 
-  // ── 高光：标了重要 / 里程碑的挑三件；一件都没有就挑加点最多的 ──
-  const score = (a: Activity) => (a.important ? 100 : 0) + (isMilestone(a) ? 50 : 0) + pointsOf(a);
-  let pool = included.filter(a => a.important || isMilestone(a));
-  if (!pool.length) pool = included.filter(a => !a.category && pointsOf(a) > 0);
-  const picked = [...pool].sort((a, b) => score(b) - score(a) || byDate(b, a)).slice(0, 3).sort(byDate);
+  // ── 高光：亲手标了重要的、真走到头的事（愿望实现 / 大事收官 / 倒计时达成）先挑；不够三条再拿加点多的手写记录补 ──
+  const scorer = makeHighlightScorer(included);
+  const strong = included.filter(a => { const k = scorer.kind(a); return k === 'marked' || k === 'milestone'; });
+  const first = pickSpread(strong, 3, scorer);
+  const fill = first.length < 3
+    ? pickSpread(included.filter(a => isHandwritten(a) && pointsOf(a) > 0 && !strong.includes(a)), 3 - first.length, scorer, first)
+    : [];
+  const picked = [...first, ...fill].sort(byDate);
   const highlights: YearRecapLine[] = picked.map(a => ({ date: dk(a), text: clip(a.description, 44) }));
 
   // ── 配图：高光里的先，其余按新到旧，最多六条记录 ──
@@ -136,14 +188,18 @@ export async function buildYearRecap(year: number, settings: Settings, now: Date
     .sort((a, b) => new Date(a.archivedAt!).getTime() - new Date(b.archivedAt!).getTime())
     .map(c => ({ title: clip(c.title, 18), date: keyOf(new Date(c.archivedAt!)), how: (c.archiveReason === 'auto_todos' ? 'todos' : 'date') as 'date' | 'todos' }));
   const created = cc.filter(c => inYear(keyOf(new Date(c.createdAt)))).length;
+  // 还在倒数的：按生成这天算（一月里补写去年的，以前按 12/31 算，多出好几天）
   const upcoming = cc
-    .filter(c => !c.archived && c.targetDate && c.targetDate > asOf)
+    .filter(c => !c.archived && c.targetDate && c.targetDate > today)
     .sort((a, b) => a.targetDate!.localeCompare(b.targetDate!))[0];
   if (reached.length || created || upcoming) {
     countdown = {
       reached: reached.slice(-3),
+      reachedCount: reached.length,
       created,
-      next: upcoming ? { title: clip(upcoming.title, 18), days: localDayNumber(noonOf(upcoming.targetDate!)) - localDayNumber(noonOf(asOf)) } : undefined,
+      next: upcoming
+        ? { title: clip(upcoming.title, 18), days: localDayNumber(noonOf(upcoming.targetDate!)) - localDayNumber(noonOf(today)), date: upcoming.targetDate! }
+        : undefined,
     };
   }
 
@@ -194,8 +250,8 @@ export async function buildYearRecap(year: number, settings: Settings, now: Date
         return null;
       }
       const before = hist.filter(p => Date.parse(p.at) < yStart).pop();
-      const first = within[0];
-      const startPct = before ? before.pct : Math.max(0, first.pct - (typeof first.delta === 'number' ? first.delta : first.pct));
+      const firstPoint = within[0];
+      const startPct = before ? before.pct : Math.max(0, firstPoint.pct - (typeof firstPoint.delta === 'number' ? firstPoint.delta : firstPoint.pct));
       const endPct = within[within.length - 1].pct;
       const gained = Math.round(endPct - startPct);
       return gained > 0 ? { title: clip(w.title, 18), gained, now: Math.round(endPct) } : null;
@@ -203,14 +259,17 @@ export async function buildYearRecap(year: number, settings: Settings, now: Date
     .filter((x): x is { title: string; gained: number; now: number } => !!x)
     .sort((a, b) => b.gained - a.gained)
     .slice(0, 2);
-  if (fulfilled.length || closer.length) wishStat = { fulfilled: fulfilled.slice(-3), closer };
+  if (fulfilled.length || closer.length) wishStat = { fulfilled: fulfilled.slice(-3), fulfilledCount: fulfilled.length, closer };
 
   // ── 你的记忆：这一年写下的第一条和最近一条 ──
+  // 优先亲手写的；一条手写的都没有才退到待办打卡、再退到全部——不拿「完成任务: 背单词」当「你写下的第一条」
   let memory: YearRecap['memory'];
-  const mem = own.length ? own : genuine;
+  const [mem, sameClass]: [Activity[], (a: Activity) => boolean] = written.length
+    ? [written, isHandwritten]
+    : own.length ? [own, a => !a.category] : [genuine, () => true];
   if (mem.length) {
     const f = mem[0], l = mem[mem.length - 1];
-    const earlier = acts.some(a => !a.backfilled && !a.category && dk(a) < start);
+    const earlier = acts.some(a => !a.backfilled && sameClass(a) && dk(a) < start);
     memory = {
       first: { date: dk(f), text: clip(f.description, 60) },
       last: { date: dk(l), text: clip(l.description, 60) },
@@ -225,6 +284,7 @@ export async function buildYearRecap(year: number, settings: Settings, now: Date
     year,
     asOf,
     spanDays,
+    spanStart,
     daysRecorded,
     records: included.length,
     monthly,
@@ -244,3 +304,72 @@ export async function buildYearRecap(year: number, settings: Settings, now: Date
     memory,
   };
 }
+
+export async function buildYearRecap(year: number, settings: Settings, now: Date = new Date()): Promise<YearRecap> {
+  const [acts, completions, todos, draws, cards, wishes, images] = await Promise.all([
+    db.activities.toArray(),
+    db.todoCompletions.toArray(),
+    db.todos.toArray(),
+    db.dailyDivinations.toArray(),
+    db.callingCards.toArray().catch(() => []),
+    db.wishes.toArray().catch(() => []),
+    db.activityImages.toArray().catch(() => []),
+  ]);
+  return computeYearRecap(year, settings, { acts, completions, todos, draws, cards, wishes, images }, now);
+}
+
+/**
+ * 没有信的年度存档用的正文（第 38 批 c）：没配 AI 服务、或者信没写成时，开场的数字也能单独存进归档。
+ * 只把开场上的数字排成一段，不编任何评价；全在本机拼，不调 AI。
+ */
+export function composeLocalYearLetter(r: YearRecap): string {
+  const md = (k: string) => { const d = noonOf(k); return `${d.getMonth() + 1}月${d.getDate()}日`; };
+  const rows: Array<[string, string]> = [];
+  rows.push(['来过的日子', `${r.daysRecorded} 天（${r.spanStart ? `从${md(r.spanStart)}算起的 ` : ''}${r.spanDays} 天里）`]);
+  rows.push(['记下的记录', `${r.records} 条`]);
+  if (r.points > 0) {
+    const top = [...r.attrs].sort((a, b) => b.points - a.points)[0];
+    rows.push(['加点', `+${r.points}${top && top.points > 0 ? `，长得最多的是「${top.name}」+${top.points}` : ''}`]);
+  }
+  if (r.streak && r.streak.days >= 2) rows.push(['最长连续', `${r.streak.days} 天（${md(r.streak.start)}～${md(r.streak.end)}）`]);
+  if (r.todos) rows.push(['待办打卡', `${r.todos.checkins} 次${r.todos.top ? `，最勤的是「${r.todos.top.title}」` : ''}`]);
+  if (r.countdown) {
+    const n = r.countdown.reachedCount ?? r.countdown.reached.length;
+    if (n > 0) rows.push(['走到终点的倒计时', `${n} 个`]);
+    else if (r.countdown.created > 0) rows.push(['立下的倒计时', `${r.countdown.created} 个`]);
+  }
+  if (r.wishes) {
+    const n = r.wishes.fulfilledCount ?? r.wishes.fulfilled.length;
+    if (n > 0) rows.push(['实现的愿望', `${n} 个`]);
+  }
+  if (r.tarot) rows.push(['抽过的牌', `${r.tarot.draws} 次`]);
+
+  const out: string[] = [];
+  out.push(`这是 ${r.year} 年的开场数字，统计到 ${md(r.asOf)}。这一份没有写信，只把数字留了下来。`);
+  out.push('');
+  out.push('| 这一年 | |');
+  out.push('| --- | --- |');
+  for (const [k, v] of rows) out.push(`| ${k} | ${v} |`);
+  if (r.highlights.length) {
+    out.push('');
+    out.push('**高光时刻**');
+    out.push('');
+    for (const h of r.highlights) out.push(`- ${md(h.date)}　${h.text}`);
+  }
+  if (r.memory) {
+    out.push('');
+    out.push(`**${r.memory.firstEver ? '你写下的第一条' : '这一年的第一条'}**（${md(r.memory.first.date)}）`);
+    out.push('');
+    out.push(`> ${r.memory.first.text}`);
+    if (r.memory.records > 1) {
+      out.push('');
+      out.push(`**最近的一条**（${md(r.memory.last.date)}）`);
+      out.push('');
+      out.push(`> ${r.memory.last.text}`);
+    }
+  }
+  return out.join('\n');
+}
+
+/** 没有信的年度存档：风格那一栏记成这个 */
+export const LOCAL_RECAP_PRESET = { id: 'local-recap', name: '只存了开场' } as const;

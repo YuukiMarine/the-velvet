@@ -36,8 +36,8 @@ import {
 import { ImageLightbox } from '@/components/ImageLightbox';
 import { ActivityImagesSheet } from '@/components/ActivityImagesSheet';
 import { useSummaryJobs, isSummaryJobRunning } from '@/utils/summaryJobs';
-import { freshUnreadSummary, useSummaryOpenRequest, consumeOpenSummaryRequest } from '@/utils/reportNotice';
-import { summaryKindOf, annualWindowYear, annualSummaryOf } from '@/utils/summaryAI';
+import { freshUnreadSummary, useSummaryOpenRequest, consumeOpenSummaryRequest, annualEntrySeen } from '@/utils/reportNotice';
+import { summaryKindOf, annualPromptYear, annualSummaryOf } from '@/utils/summaryAI';
 import { slantClip } from '@/components/p3r/kit';
 // 分享到据点（第 7 轮 7b）：只有在组织里的人才会用到，按需分包
 const ShareToOrgSheet = lazy(() => import('@/components/org/ShareToOrgSheet').then(m => ({ default: m.ShareToOrgSheet })));
@@ -547,7 +547,8 @@ const CalendarView = ({ activities, deadlines = [], selectedDay, onDaySelect }: 
  * 红点口径（v2.7.0.6）：
  *   · 有新写好、还没看的总结（7 天内）→ 亮，意思是「可以查看了」；
  *   · 自动撰写关着时，周日 / 每月 1 号 / 12-31 仍按老规矩提醒去写，但当期已经写过就不亮；
- *   · 年度总结不自动写：12/24～1/7 这一年的还没写就亮（与自动撰写开关无关）；
+ *   · 年度总结不自动写：12/24～1/7 这一年的还没写、入口也还没看过就亮（与自动撰写开关无关）；
+ *     看过入口（开过总结弹层）就不再亮——以前只能靠归档一份年度总结消掉，没配 AI 服务的人会亮足两周；
  *   · 此前纯按日期亮一整天，写完了也不灭。
  */
 function useSummaryReminder() {
@@ -573,8 +574,8 @@ function useSummaryReminder() {
 
   const showWeekDot = !autoWrite && isWeekEnd && !weekWritten;
   const showMonthDot = !autoWrite && (isMonthStart || isYearEnd) && !monthWritten;
-  const annualYear = annualWindowYear(today);
-  const showYearDot = annualYear !== null && !annualSummaryOf(summaries, annualYear);
+  const annualYear = annualPromptYear(today);
+  const showYearDot = annualYear !== null && !annualSummaryOf(summaries, annualYear) && !annualEntrySeen(annualYear);
   const showDot = !!fresh || showWeekDot || showMonthDot || showYearDot;
   const defaultPeriod: SummaryPeriod = (isMonthStart || isYearEnd) && !isWeekEnd ? 'month' : 'week';
 

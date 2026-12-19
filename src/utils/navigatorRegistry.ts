@@ -15,7 +15,8 @@ import { useAppStore, toLocalDateKey } from '@/store';
 import { memoOwner } from '@/utils/navigatorMemoryScope';
 import { effectivePresetId } from '@/constants/navigatorPresets';
 import { TAROT_BY_ID } from '@/constants/tarot';
-import { reportForGreeting } from '@/utils/reportNotice';
+import { reportForGreeting, annualEntrySeen, annualGreeted } from '@/utils/reportNotice';
+import { annualPromptYear, annualSummaryOf } from '@/utils/summaryAI';
 import { topicAllowance } from '@/utils/navigatorTopics';
 import { CATEGORY_META, INCOME_META } from '@/utils/ledgerFormat';
 import { deadlineLabelCN } from '@/utils/navigatorClock';
@@ -437,6 +438,11 @@ export interface NavigatorSnapshot {
   unreadSummaryLabel?: string;
   unreadSummaryId?: string;
   /**
+   * 年度总结的入口开了、客人还不知道（第 38 批 c）：12/24～1/7 之间，这一年的还没写、入口没看过、问候也没提过。
+   * 问候里提一句（只这一次）——年度总结不自动写，以前除了记录页一颗红点没有任何地方告诉他。
+   */
+  annualOpenYear?: number;
+  /**
    * 今天截止、还没做完的任务（第 28 批）：带时刻的在前、按时刻排。问候在塔罗那句之后顺口提一句（只这一次）；
    * 不发通知——「助手记得」止于开口提一句。
    */
@@ -452,6 +458,9 @@ export function buildSnapshot(): NavigatorSnapshot {
   const activityCountToday = s.activities.filter((a) => toLocalDateKey(new Date(a.date)) === dateKey).length;
   // 新总结（写好 7 天内、未读、问候还没提过）：每份只在问候里提一次
   const unread = reportForGreeting(s.summaries);
+  const annualYear = annualPromptYear();
+  const annualOpenYear = annualYear !== null && !annualSummaryOf(s.summaries, annualYear) && !annualEntrySeen(annualYear) && !annualGreeted(annualYear)
+    ? annualYear : undefined;
   const todayDeadlines = s.todos
     .filter((t) => t.isActive && !t.archivedAt && t.deadline === dateKey && !(t.completedAt && toLocalDateKey(new Date(t.completedAt)) === dateKey) && !s.getTodayTodoProgress(t.id).isComplete)
     .map((t) => ({ title: t.title, time: t.deadlineTime || undefined }))
@@ -470,6 +479,7 @@ export function buildSnapshot(): NavigatorSnapshot {
     daysAway: daysAwayNow(s.settings.lastOpenedAt),
     unreadSummaryLabel: unread?.label,
     unreadSummaryId: unread?.id,
+    annualOpenYear,
     // terminalStepTitle 字段保留在类型上（navigatorIntent 仍引用），终端退役后恒 undefined
   };
 }
@@ -498,6 +508,8 @@ interface GreetVoice {
   /** 凌晨 / 上午 / 中午 / 下午 / 晚上，各两句 */
   hello: (name: string) => [string[], string[], string[], string[], string[]];
   summary: (label: string) => string;
+  /** 年度总结的入口开了（只提一次） */
+  annual: (year: number) => string;
   todosDone: (done: number, total: number) => string;
   todosLeft: (done: number, total: number) => string;
   tarotDrawn: (card: string) => string;
@@ -526,6 +538,7 @@ const GREET_VOICES: Record<string, GreetVoice> = {
       [`晚上好，${n}。今天过得怎么样？`, `夜里好。今天的事，记完就放下。`],
     ],
     summary: (l) => `对了，「${l}」的总结写好了，在记录页的「成长总结」里，下面有个「看总结」也能直接打开。`,
+    annual: (y) => `对了，${y} 的年度总结可以看了：记录页的「成长总结」里那张金色的卡。一整年的账，我可都给你留着。`,
     todosDone: (d, t) => `今日任务全清了，${d}/${t}——少见，值得记一笔。`,
     todosLeft: (d, t) => `今日任务 ${d}/${t}，还有得做。`,
     tarotDrawn: (c) => `今天的牌面是「${c}」，我瞄过了。`,
@@ -555,6 +568,7 @@ const GREET_VOICES: Record<string, GreetVoice> = {
       [`晚上好，${n}阁下。今日过得如何，本机体想知道。`, `报告：已进入夜间时段。今日的事项，记录完毕即可放下。`],
     ],
     summary: (l) => `报告：「${l}」的总结已生成，在记录页的「成长总结」里，也可以点下方的「看总结」直接查看。`,
+    annual: (y) => `报告：${y} 年度总结已开放，入口在记录页「成长总结」里的金色卡片。阁下这一年的记录，本机体均已存档。`,
     todosDone: (d, t) => `报告：今日任务 ${d}/${t} 全部完成。本机体判定，值得记录。`,
     todosLeft: (d, t) => `今日任务进度 ${d}/${t}，尚有未完成项。`,
     tarotDrawn: (c) => `今日牌面为「${c}」，已记录在案。`,
@@ -584,6 +598,7 @@ const GREET_VOICES: Record<string, GreetVoice> = {
       [`晚上好熊！${n}今天过得怎么样熊？`, `晚上好熊！今天的事记完就放下吧熊。`],
     ],
     summary: (l) => `对了熊！「${l}」的总结写好啦，在记录页的「成长总结」里，下面的「看总结」也能直接打开熊！`,
+    annual: (y) => `对了熊！${y} 的年度总结可以看啦，就在记录页「成长总结」里那张金色的卡上熊！一整年的事帅熊都记着熊！`,
     todosDone: (d, t) => `今日任务全清了熊！${d}/${t}，太厉害了熊！`,
     todosLeft: (d, t) => `今日任务 ${d}/${t}，还差一点点熊！`,
     tarotDrawn: (c) => `今天的牌是「${c}」熊，帅熊偷偷看过了！`,
@@ -615,6 +630,7 @@ const NEUTRAL_GREET_VOICE: GreetVoice = {
     [`晚上好，${n}。今天过得怎么样？`, `晚上好。今天的事，记完就放下吧。`],
   ],
   summary: (l) => `对了，「${l}」的总结写好了，在记录页的「成长总结」里，下面的「看总结」也能直接打开。`,
+  annual: (y) => `对了，${y} 的年度总结可以看了，在记录页「成长总结」里那张金色的卡上。`,
   todosDone: (d, t) => `今日任务全部完成了，${d}/${t}，很棒。`,
   todosLeft: (d, t) => `今日任务 ${d}/${t}，还有几件。`,
   tarotDrawn: (c) => `今天的牌是「${c}」。`,
@@ -642,6 +658,8 @@ export function buildDailyGreeting(snap: NavigatorSnapshot, presetId?: string): 
   const status: string[] = [];
   // 未读总结放最前：用户点名要的提醒，不能被 slice(0,2) 挤掉
   if (snap.unreadSummaryLabel) status.push(v.summary(snap.unreadSummaryLabel));
+  // 年度总结的入口开了：同样放前面（一年只提这一次）
+  if (snap.annualOpenYear) status.push(v.annual(snap.annualOpenYear));
   // 主动话题配额（v2.7.0.6）：塔罗一天提一次；待办每条只提一次（全清了照样可以夸一句）
   const allow = topicAllowance();
   if (snap.todosTotal > 0) {

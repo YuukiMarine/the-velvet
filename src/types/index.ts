@@ -889,8 +889,13 @@ export interface YearRecap {
   year: number;
   /** 统计截止日：年内生成是当天，过了年是 12/31 */
   asOf: string;
-  /** 1/1 到截止日一共几天 */
+  /** 起算日到截止日一共几天（起算日默认 1/1，见 spanStart） */
   spanDays: number;
+  /**
+   * 起算日（第 38 批 c）：这一年里才开始用的客人，从第一条记录那天算起；一月之前就在用的不带这个字段。
+   * 以前恒从 1/1 数：九月才来的人被写成「358 天里来过 71 天」。
+   */
+  spanStart?: string;
   daysRecorded: number;
   records: number;
   /** 每月记录数（12 项） */
@@ -909,15 +914,20 @@ export interface YearRecap {
   /** 带配图的记录 id：配图只存本机，重温时本机有图才显示 */
   photoIds: string[];
   countdown?: {
+    /** 走到终点的倒计时，只留最近三条；一共几条看 reachedCount（老记录没有，按 reached.length） */
     reached: Array<{ title: string; date: string; how: 'date' | 'todos' }>;
+    reachedCount?: number;
     created: number;
-    next?: { title: string; days: number };
+    /** date：目标日（第 38 批 c）。有它重温时就按当天现算还剩几天，过了就不显示；days 是生成那天的数 */
+    next?: { title: string; days: number; date?: string };
   };
   tarot?: { draws: number; cardId: string; count: number };
   /** 记录上带的天气（第 6 轮，只在本机有）：≥ 5 条才给这张卡 */
   weather?: { total: number; rainy: number; snowy: number; sunny: number };
   wishes?: {
+    /** 实现了的愿望，只留最近三条；一共几个看 fulfilledCount（老记录没有，按 fulfilled.length） */
     fulfilled: YearRecapLine[];
+    fulfilledCount?: number;
     closer: Array<{ title: string; gained: number; now: number }>;
   };
   memory?: { first: YearRecapLine; last: YearRecapLine; days: number; records: number; firstEver: boolean };

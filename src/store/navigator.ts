@@ -68,7 +68,7 @@ import {
   capToBudget, chunkLines, CONTEXT_BUDGET, contextSizeOf, FOLD_KEEP_RATIO, foldLines, HARD_CAP_RATIO, itemTokens, localFoldSummary, planFold,
   readThread, threadSummaryBlock, writeThread, type ThreadLineItem,
 } from '@/utils/navigatorThread';
-import { markReportGreeted } from '@/utils/reportNotice';
+import { markReportGreeted, markAnnualGreeted } from '@/utils/reportNotice';
 import { buildTopicPermission, noteHappeningsMentioned, noteTopicsMentioned, unmentionedHappenings } from '@/utils/navigatorTopics';
 import { buildWishContextLine, maybeProposeWishProgress } from '@/utils/navigatorWishProgress';
 import { describeImagesEach, joinImageDescriptions } from '@/utils/visionIntake';
@@ -1408,6 +1408,8 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
           void useAppStore.getState().updateSettings(greetedPatch(useAppStore.getState().settings, preset.id, snap.dateKey));
           // 新总结只在问候里提一次（v2.7.0.6）；问候里提到的塔罗 / 待办也记账
           if (snap.unreadSummaryId) markReportGreeted(snap.unreadSummaryId);
+          // 久别归来那天的问候只说想念，没提年度总结：这次机会留到下一回
+          if (snap.annualOpenYear && !away) markAnnualGreeted(snap.annualOpenYear);
           if (text) {
             noteTopicsMentioned(text);
             noteOwnDayMentioned(text, preset.id);
@@ -1493,6 +1495,10 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
             // 新写好的成长总结：问候顺带提一句（每份只提这一次；指向记录页，聊天框下面也有「看总结」）
             snap.unreadSummaryLabel
               ? `【新写好的成长总结】「${snap.unreadSummaryLabel}」的总结已经写好、对方还没看：问候里顺带提一句，它在记录页的「成长总结」里，聊天框下面的「看总结」也能直接打开。一句就好，别展开内容。`
+              : '',
+            // 年度总结的入口开了（12/24～1/7，只提这一次）：年度总结不自动写，得他自己去点
+            snap.annualOpenYear && !away
+              ? `【年度总结可以看了】${snap.annualOpenYear} 年的年度总结入口已经开放（开到 1 月底）：记录页的「成长总结」里有一张金色的卡，点开先放一段「这一年的你」，再是一封信。问候里顺带提一句就好，用你自己的口吻；别替他总结这一年，也别报数字。`
               : '',
             // 主动话题配额：问候也算一次主动提起（塔罗一天一次；待办、报告各只提一次）
             buildTopicPermission(null, null),

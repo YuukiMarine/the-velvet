@@ -236,14 +236,31 @@ export function summaryKindOf(s: Pick<PeriodSummary, 'period' | 'label'>): Summa
 }
 
 /**
- * 年度总结的入口窗口（v2.7.0.6，之前只在 12/31 当天）：12/24～12/31 写今年，1/1～1/7 写去年。
- * 窗口外返回 null。年度总结不自动撰写，由客人自己点生成。
+ * 年度总结的入口窗口：12/24～12/31 写今年，一月整月写去年。窗口外返回 null。
+ * 年度总结不自动撰写，由客人自己点生成。
+ * 第 38 批 c 把一月那头从 1/7 放到月底：过完年才回来的人以前补不了（周 / 月的选择器里没有「年」）。
  */
 export function annualWindowYear(now: Date = new Date()): number | null {
   const m = now.getMonth(), d = now.getDate();
   if (m === 11 && d >= 24) return now.getFullYear();
+  if (m === 0) return now.getFullYear() - 1;
+  return null;
+}
+
+/**
+ * 主动提醒（记录页红点、助手问候提一句）只在头两周：12/24～1/7。
+ * 入口开到一月底，但不追着人提醒一个月。
+ */
+export function annualPromptYear(now: Date = new Date()): number | null {
+  const m = now.getMonth(), d = now.getDate();
+  if (m === 11 && d >= 24) return now.getFullYear();
   if (m === 0 && d <= 7) return now.getFullYear() - 1;
   return null;
+}
+
+/** 预告：12/1～12/23 在总结弹层里挂一行「12 月 24 日开放」 */
+export function annualTeaserYear(now: Date = new Date()): number | null {
+  return now.getMonth() === 11 && now.getDate() < 24 ? now.getFullYear() : null;
 }
 
 export const yearRangeOf = (year: number): { startDate: string; endDate: string } =>
@@ -317,6 +334,76 @@ function lineOf(a: Activity, names: Record<AttributeId, string>): string {
   return parts.join('');
 }
 
+// ── 亮点打分（第 38 批 c 重写）──────────────────────────────────────────────
+// 以前是「重要 +100、里程碑 +50、再加点数」，不去重。实测两种刷屏：
+//   · 标了重要的每日待办，每打一次卡就是一条「重要」——年度简报十二个月的亮点全是「完成任务: 背单词」；
+//   · 回归条目既是重要又是里程碑——年度高光三条全是「你时隔 N 天重新叩响了房门」。
+// 现在：亲手写、亲手标重要的排最前；真走到头的事（愿望实现 / 大事收官 / 倒计时达成）其次；
+// 例行公事（同一句话在这段时间里出现三次以上）不靠「重要」上位；回归 / 逆流不当亮点；同一句话只挑一次。
+
+const REAL_MILESTONES = new Set<string>(['wish_fulfilled', 'bigdeal_clear', 'calling_card_clear']);
+const NEVER_HIGHLIGHT = new Set<string>(['return', 'countercurrent']);
+const ROUTINE_AT = 3;
+const descKey = (a: Activity): string => a.description.replace(/\s+/g, ' ').trim();
+
+/** 亲手写下的记录：不是待办打卡、不是战斗、不是系统条目 */
+export const isHandwritten = (a: Activity): boolean => !a.category && a.method === 'local';
+
+/**
+ * marked：亲手标了重要的（手写记录，或只做过一两次的重要待办）
+ * milestone：愿望实现 / 大事收官 / 倒计时达成
+ * system：升级、成就、周目标、战场、终端这类系统里程碑
+ * plain：其余；skip：不当亮点（回归 / 逆流）
+ */
+export type HighlightKind = 'marked' | 'milestone' | 'system' | 'plain' | 'skip';
+
+export interface HighlightScorer {
+  kind: (a: Activity) => HighlightKind;
+  score: (a: Activity) => number;
+}
+
+/** pool：判断「例行公事」的范围（年度传全年、月度传整月），不是候选范围 */
+export function makeHighlightScorer(pool: Activity[]): HighlightScorer {
+  const freq = new Map<string, number>();
+  for (const a of pool) { const k = descKey(a); freq.set(k, (freq.get(k) ?? 0) + 1); }
+  const kind = (a: Activity): HighlightKind => {
+    if (a.category && NEVER_HIGHLIGHT.has(a.category)) return 'skip';
+    if (a.category && REAL_MILESTONES.has(a.category)) return 'milestone';
+    if (!a.category) {
+      // 待办打卡带的「重要」是那项待办的标记；同伴事件的 important 只表示「这次有加点」
+      const routine = (freq.get(descKey(a)) ?? 0) >= ROUTINE_AT;
+      return a.important && !routine ? 'marked' : 'plain';
+    }
+    return a.category !== 'confidant' && CATEGORY_TAGS[a.category] ? 'system' : 'plain';
+  };
+  const score = (a: Activity): number => {
+    const k = kind(a);
+    if (k === 'skip') return -1;
+    const pts = Math.max(0, pointsOf(a));
+    if (k === 'marked') return (isHandwritten(a) ? 300 : 250) + pts;
+    if (k === 'milestone') return 200 + pts;
+    if (k === 'system') return 60 + pts;
+    return pts;
+  };
+  return { kind, score };
+}
+
+/** 按分数挑 max 条：同一句话只要一次；结果按时间排 */
+export function pickTopActivities(acts: Activity[], max: number, scorer: HighlightScorer = makeHighlightScorer(acts)): Activity[] {
+  const seen = new Set<string>();
+  const out: Activity[] = [];
+  const ranked = acts.map(a => ({ a, s: scorer.score(a) })).filter(x => x.s >= 0)
+    .sort((x, y) => y.s - x.s || new Date(y.a.date).getTime() - new Date(x.a.date).getTime());
+  for (const { a } of ranked) {
+    const k = descKey(a);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(a);
+    if (out.length >= max) break;
+  }
+  return out.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+}
+
 // ── 简报 ───────────────────────────────────────────────────────────────────
 
 export interface SummaryBrief {
@@ -373,14 +460,21 @@ export async function buildSummaryBrief(params: {
   const lines: string[] = [];
   const ongoing = endDate >= todayKey;
   const effectiveEnd = ongoing ? todayKey : endDate;
-  const dayKeys = eachDay(startDate, effectiveEnd);
+  // 年中才开始用的客人：在那之前的日子不算「空白」。以前年度简报会从 1 月 1 日数起，
+  // 九月才来的人被写成「1 月～8 月：0 条」「最长的一段空白是 1/1～9/9（252 天）」。
+  const earliestKey = allActivities.reduce<string | null>((m, a) => { const k = keyOf(a); return m === null || k < m ? k : m; }, null);
+  const joinedKey = annual && earliestKey && earliestKey > startDate && earliestKey <= effectiveEnd ? earliestKey : null;
+  const dayKeys = eachDay(joinedKey ?? startDate, effectiveEnd);
   const startD = fromKey(startDate), endD = fromKey(endDate);
+  // 亮点打分按整期判「例行公事」（同一句话出现三次以上的不靠「重要」上位）
+  const scorer = makeHighlightScorer(included);
 
   // 头部：今天 / 本期 / 节令
   lines.push(`今天：${now.getFullYear()}年${mdOf(now)} ${WEEKDAYS[now.getDay()]}（${seasonOf(now)}）`);
   const label = summaryLabelOf(period, startDate);
   lines.push(`本期：${label}，${mdOf(startD)} ${WEEKDAYS[startD.getDay()]} ～ ${mdOf(endD)} ${WEEKDAYS[endD.getDay()]}${
-    ongoing ? `（本期还没过完，到今天是第 ${dayKeys.length} 天）` : '（本期已结束）'}`);
+    ongoing ? `（本期还没过完，到今天是第 ${eachDay(startDate, effectiveEnd).length} 天）` : '（本期已结束）'}`);
+  if (joinedKey) lines.push(`客人是这一年的${mdOf(fromKey(joinedKey))}才开始在这里记录的：在那之前没有记录不算空白，下面「有记录的日子」也从这天算起`);
   // 年度不列：一年二十来个节日排成一串只是噪音（实测模型会挨个点名）
   const fest = annual ? [] : eachDay(startDate, endDate).map(k => ({ k, f: festivalOf(k) })).filter(x => x.f);
   if (fest.length) lines.push(`本期里的节日：${fest.map(x => `${x.f}（${shortMd(fromKey(x.k))}）`).join('、')}`);
@@ -419,8 +513,9 @@ export async function buildSummaryBrief(params: {
       const ms = `${startD.getFullYear()}-${pad2(m + 1)}-01`;
       const me = dateKeyOf(new Date(startD.getFullYear(), m + 1, 0, 12));
       if (ms > effectiveEnd) break;
+      if (joinedKey && me < joinedKey) continue;
       const acts = included.filter(a => inRange(keyOf(a), ms, me));
-      lines.push(`- ${m + 1}月：${acts.length} 条${acts.length ? `，亮点：${pickHighlights(acts, names, 3).join('；')}` : ''}`);
+      lines.push(`- ${m + 1}月：${acts.length} 条${acts.length ? `，亮点：${pickHighlights(acts, names, 3, scorer).join('；')}` : ''}`);
     }
   } else if (period === 'month') {
     lines.push('【逐周】');
@@ -434,7 +529,7 @@ export async function buildSummaryBrief(params: {
       const days = eachDay(ws, we <= effectiveEnd ? we : effectiveEnd);
       const busiest = ATTRS.map(k => [k, acts.reduce((s, a) => s + (a.pointsAwarded?.[k] ?? 0), 0)] as const).sort((a, b) => b[1] - a[1])[0];
       lines.push(`- 第 ${idx} 周（${shortMd(wsD)}～${shortMd(fromKey(we))}）：${acts.length} 条，有记录的日子 ${days.filter(d => byDay.has(d)).length}/${days.length}${
-        busiest && busiest[1] > 0 ? `，加得最多的是${names[busiest[0]]}` : ''}${acts.length ? `；亮点：${pickHighlights(acts, names, 3).join('；')}` : ''}`);
+        busiest && busiest[1] > 0 ? `，加得最多的是${names[busiest[0]]}` : ''}${acts.length ? `；亮点：${pickHighlights(acts, names, 3, scorer).join('；')}` : ''}`);
       const next = new Date(weD); next.setDate(next.getDate() + 1);
       ws = dateKeyOf(next);
       idx++;
@@ -464,14 +559,16 @@ export async function buildSummaryBrief(params: {
   } else if (period !== 'week' && emptyDays.length) {
     lines.push(`没有记录的日子：${emptyDays.slice(0, 12).map(k => shortMd(fromKey(k))).join('、')}${emptyDays.length > 12 ? '…' : ''}（共 ${emptyDays.length} 天）`);
   }
-  // 里程碑 / 重要
-  const marks = included.filter(a => a.important || (a.category && a.category !== 'confidant' && CATEGORY_TAGS[a.category]));
-  if (annual && marks.length) {
+  // 里程碑 / 重要（口径见「亮点打分」：例行打卡、回归、逆流不算）
+  const marked = included.filter(a => scorer.kind(a) === 'marked');
+  const milestones = included.filter(a => scorer.kind(a) === 'milestone');
+  if (annual && (marked.length || milestones.length)) {
     // 年度的亮点已经逐月挑过（重要 / 里程碑优先），这里只给个数，免得前八条全是一月的
-    const important = marks.filter(a => a.important).length;
-    lines.push(`这一年标了重要的 ${important} 条${marks.length > important ? `、里程碑 ${marks.length - important} 条` : ''}`);
-  } else if (period !== 'week' && marks.length) {
-    lines.push(`里程碑 / 标了重要的：${marks.slice(0, 8).map(a => `${shortMd(new Date(a.date))} ${lineOf(a, names)}`).join('；')}`);
+    const parts = [marked.length ? `亲手标了重要的 ${marked.length} 条` : '', milestones.length ? `走到头的事（愿望实现 / 大事收官 / 倒计时达成）${milestones.length} 件` : ''].filter(Boolean);
+    lines.push(`这一年${parts.join('、')}`);
+  } else if (period !== 'week') {
+    const marks = pickTopActivities(included.filter(a => { const k = scorer.kind(a); return k === 'marked' || k === 'milestone' || k === 'system'; }), 8, scorer);
+    if (marks.length) lines.push(`里程碑 / 标了重要的：${marks.map(a => `${shortMd(new Date(a.date))} ${lineOf(a, names)}`).join('；')}`);
   }
   // 时段习惯
   const buckets = { 早上: 0, 中午: 0, 下午: 0, 晚上: 0, 深夜: 0 };
@@ -553,10 +650,14 @@ export async function buildSummaryBrief(params: {
         mm.push(`最晚的一夜：${mdOf(d)}${d.getHours() < 5 ? '凌晨' : '深夜'} ${pad2(d.getHours())}:${pad2(d.getMinutes())}，写下「${r.lateNight.text}」`);
       }
       if (r.countdown?.reached.length) {
-        mm.push(`倒计时走到终点：${r.countdown.reached.map(x => `「${x.title}」（${shortMd(fromKey(x.date))}${x.how === 'todos' ? '达成' : '到了'}）`).join('、')}`);
+        const n = r.countdown.reachedCount ?? r.countdown.reached.length;
+        mm.push(`倒计时走到终点${n > r.countdown.reached.length ? ` ${n} 个，最近的` : ''}：${r.countdown.reached.map(x => `「${x.title}」（${shortMd(fromKey(x.date))}${x.how === 'todos' ? '达成' : '到了'}）`).join('、')}`);
       }
       if (r.countdown?.next) mm.push(`还在倒数：「${r.countdown.next.title}」还有 ${r.countdown.next.days} 天`);
-      if (r.wishes?.fulfilled.length) mm.push(`实现了的愿望：${r.wishes.fulfilled.map(x => `「${x.text}」`).join('、')}`);
+      if (r.wishes?.fulfilled.length) {
+        const n = r.wishes.fulfilledCount ?? r.wishes.fulfilled.length;
+        mm.push(`实现了的愿望${n > r.wishes.fulfilled.length ? `（共 ${n} 个，最近的）` : ''}：${r.wishes.fulfilled.map(x => `「${x.text}」`).join('、')}`);
+      }
       else if (r.wishes?.closer.length) mm.push(`离愿望更近：${r.wishes.closer.map(x => `「${x.title}」近了 ${x.gained}%（现在 ${x.now}%）`).join('、')}`);
       if (r.memory) {
         mm.push(`这一年写下的第一条：${mdOf(fromKey(r.memory.first.date))}「${r.memory.first.text}」${r.memory.firstEver ? '（也是客人在这里写下的第一条）' : ''}`);
@@ -576,8 +677,12 @@ export async function buildSummaryBrief(params: {
       .sort((a, b) => a.startDate.localeCompare(b.startDate));
     const monthly = inYear.filter(s => s.period === 'month');
     const pool = monthly.length >= 3 ? monthly : inYear;
-    const step = Math.max(1, Math.ceil(pool.length / 10));
-    const shown = pool.filter((_s, i) => i % step === 0).slice(0, 10);
+    // 最多十二条（每月一份刚好放得下）；更多就等距抽，首尾都留。
+    // 以前是「每隔 ceil(n/10) 份取一份」：十一二份月手记只剩单数月的六份。
+    const MEMO_CAP = 12;
+    const shown = pool.length <= MEMO_CAP
+      ? pool
+      : Array.from({ length: MEMO_CAP }, (_x, i) => pool[Math.round((i * (pool.length - 1)) / (MEMO_CAP - 1))]);
     if (shown.length) {
       lines.push('');
       lines.push('【这一年留下的手记】（各期信末写给下一期的话，按时间排；挑一两句回看就好，别逐条念）');
@@ -595,10 +700,9 @@ export async function buildSummaryBrief(params: {
   };
 }
 
-/** 从一组记录里挑几条亮点：重要 > 里程碑 > 点数高 */
-function pickHighlights(acts: Activity[], names: Record<AttributeId, string>, max: number): string[] {
-  const score = (a: Activity) => (a.important ? 100 : 0) + (a.category && CATEGORY_TAGS[a.category] ? 50 : 0) + pointsOf(a);
-  return [...acts].sort((a, b) => score(b) - score(a)).slice(0, max).map(a => `${shortMd(new Date(a.date))} ${lineOf(a, names)}`);
+/** 从一组记录里挑几条亮点（口径见上面「亮点打分」）；scorer 由调用方传整期的，判例行公事才准 */
+function pickHighlights(acts: Activity[], names: Record<AttributeId, string>, max: number, scorer?: HighlightScorer): string[] {
+  return pickTopActivities(acts, max, scorer).map(a => `${shortMd(new Date(a.date))} ${lineOf(a, names)}`);
 }
 
 // ── 请求组装 ───────────────────────────────────────────────────────────────
