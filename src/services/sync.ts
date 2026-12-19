@@ -223,7 +223,7 @@ function getSkipSet(): Set<string> {
  *
  * 故意不上云（本地专属，改动前先想清楚）：
  *   counselSessions ··············· 谏言聊天原文（1 小时后本地也销毁）
- *   navigatorMessages ············· 黑猫聊天原文，同上口径（会话行本身见上，只带摘要）
+ *   navigatorMessages ············· 黑猫聊天原文：只存本机、永不上云（第 38 批起本机不再删；会话行本身见上，只带摘要）
  *   ledgerEntries/budgets/assets ·· F5 财务数据，永不上云（PRD §F5.8）
  */
 const SYNC_TABLES = [

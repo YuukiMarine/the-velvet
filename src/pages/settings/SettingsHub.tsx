@@ -71,6 +71,8 @@ const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string; label:
   { sectionId: 'assistant', rowId: 'navigatorProfileAuto', label: '画像自动更新', keys: '画像 自动 更新 长期目标 偏好' },
   { sectionId: 'assistant', rowId: 'navigatorProfileFromRecords', label: '画像参考我的记录', keys: '画像 记录 愿望 倒计时 近况' },
   { sectionId: 'assistant', rowId: 'navigatorMemoryIsolated', label: '记忆按人格隔离', keys: '记忆 隔离 人格 共享' },
+  { sectionId: 'assistant', rowId: 'navigatorContextSize', label: '对话记多长', keys: '上下文 记忆 长度 压缩 忘 前情提要 精简 标准 长记忆' },
+  { sectionId: 'assistant', rowId: 'navigatorShowRecall', label: '显示「想起了几件事」', keys: '想起 记忆 显示 召回' },
   { sectionId: 'assistant', rowId: 'navigatorArchive', label: '整理旧对话', keys: '整理 归档 对话' },
   { sectionId: 'assistant', rowId: 'navigatorPush', label: '主动找你', keys: '主动 推送 想念' },
   { sectionId: 'assistant', rowId: 'assistantModel', label: '对话模型', keys: '模型 助手 深思熟虑' },

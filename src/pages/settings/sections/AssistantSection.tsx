@@ -27,6 +27,7 @@ import type { NavigatorPreset } from '@/types';
 import { Card, Row, Divider, Toggle, Segmented, Btn, Input, Textarea, Chip, Note, Glyph, LinkValue, useSettingsSkin, skinTokens, type GlyphName } from '../kit';
 import { RECORDS_LEVELS, RECORDS_LEVEL_DESC, RECORDS_LEVEL_LABELS, recordsLevelOf, recordsLevelPatch } from '@/utils/navigatorBriefing';
 import { TEMPERAMENTS, TEMPERAMENT_DESC, TEMPERAMENT_LABELS, temperamentOf } from '@/utils/navigatorRead';
+import { CONTEXT_SIZES, CONTEXT_SIZE_DESC, CONTEXT_SIZE_LABELS, contextSizeOf } from '@/utils/navigatorThread';
 import { DayTrack } from '../dayTrack';
 import { useSettingsNav } from '../nav';
 
@@ -187,6 +188,7 @@ export const AssistantSection = () => {
   const { settings, updateSettings } = useAppStore(useShallow(s => ({ settings: s.settings, updateSettings: s.updateSettings })));
   const recordsLevel = recordsLevelOf(settings);
   const temperament = temperamentOf(settings);
+  const contextSize = contextSizeOf(settings);
   const presets = useNavigatorStore(s => s.presets);
   // 和 store.activePreset() 同一个解析（自定义人格缺失时回落黑猫），直接用订阅到的设置和名册算，换人格立刻跟上
   const activePreset = resolveNavigatorPreset(settings.navigatorPresetId, presets);
@@ -429,6 +431,18 @@ export const AssistantSection = () => {
         <Row id="navigatorMemoryIsolated" glyph="users" label="记忆按人格隔离"
           desc="关着：所有人格共用一本记事本。开着：各记各的，像换了个人；以前没标人格的算「共享」，谁都读得到。关掉不会丢东西"
           control={<Toggle checked={!!settings.navigatorMemoryIsolated} onChange={(v) => updateSettings({ navigatorMemoryIsolated: v })} aria-label="记忆按人格隔离" />} />
+        <Divider />
+        {/* 对话记多长（第 38 批 · 连续上下文）：跨天不断，超出的最早一段收成前情提要；聊天记录本身不删 */}
+        <div data-testid="context-size">
+          <Row id="navigatorContextSize" glyph="clock" label="对话记多长"
+            desc={`${CONTEXT_SIZE_LABELS[contextSize]}：${CONTEXT_SIZE_DESC[contextSize]}。过了零点也接着记；超出的最早一段它只记大意。聊天记录本身一直留在这台设备上，往上翻都在`}>
+            <Segmented ariaLabel="对话记多长" size="sm" value={contextSize} onChange={(v) => updateSettings({ navigatorContextSize: v })}
+              options={CONTEXT_SIZES.map((v) => ({ value: v, label: CONTEXT_SIZE_LABELS[v], hint: CONTEXT_SIZE_DESC[v] }))} />
+          </Row>
+        </div>
+        <Divider />
+        <Row id="navigatorShowRecall" glyph="eye" label="显示「想起了几件事」" desc="在回复下面标出这句话用到了哪几条记忆，点开能改、删、别再提。默认不显示"
+          control={<Toggle checked={!!settings.navigatorShowRecall} onChange={(v) => updateSettings({ navigatorShowRecall: v })} aria-label="显示想起了几件事" />} />
         <Divider />
         <Row id="navigatorArchive" glyph="archive" label="整理旧对话" desc="把之前没归档的聊天收进记忆（平时它会自己做）"
           control={<Btn small tone="soft" disabled={archiving} onClick={() => void runArchive()} ariaLabel="整理旧对话">{archiving ? '整理中…' : '整理'}</Btn>} />

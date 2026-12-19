@@ -9,6 +9,7 @@
 import { useAppStore, toLocalDateKey } from '@/store';
 import { dayLabelCN, daysBetween, shiftKey } from '@/utils/navigatorClock';
 import { activityDay, completionDays, gainsText, isUserActivity, wishProgress } from '@/utils/navigatorRecords';
+import { queryChars, tokenize } from '@/utils/textTokens';
 
 export type RecordHitKind = 'activity' | 'todo' | 'ledger' | 'wish' | 'countdown';
 export interface RecordDoc {
@@ -23,54 +24,8 @@ export interface RecordDoc {
 export interface RecordHit { doc: RecordDoc; score: number }
 
 // ── 分词 ──
-type Segmenter = { segment: (s: string) => Iterable<{ segment: string; isWordLike?: boolean }> };
-let segmenter: Segmenter | null | undefined;
-function getSegmenter(): Segmenter | null {
-  if (segmenter !== undefined) return segmenter;
-  try {
-    const I = (globalThis as unknown as { Intl?: { Segmenter?: new (loc: string, o: { granularity: string }) => Segmenter } }).Intl;
-    segmenter = I?.Segmenter ? new I.Segmenter('zh', { granularity: 'word' }) : null;
-  } catch { segmenter = null; }
-  return segmenter;
-}
-const STOP = new Set(['的', '了', '是', '我', '在', '有', '和', '就', '都', '也', '很', '还', '把', '被', '吗', '呢', '吧', '啊', '呀', '哈', '嗯', '这', '那', '个', '一', '不', '没', '去', '来', '要', '想', '说', '今天', '昨天', '明天', '现在', '刚才', '一下', '帮我', '记一下', '一个', '怎么', '怎么样', '什么', '还有', '来着', '多久', '最近', '那个', '那双', '这个']);
-/** 单字也当停用（字级兜底时用）：太常见、不带信息 */
-const STOP_CHAR = new Set('的了是我在有和就都也很还把被吗呢吧啊呀哈嗯这那个一不没去来要想说你他她它们着过得地么什怎样今天昨明现记录做事情件下上中里面前后好多少点些'.split(''));
-const CJK = /[一-鿿]/;
-/** 中文二元组（分词器切不出的生词靠它：「考研」在词典里没有也能对上） */
-function bigrams(clean: string, out: string[]): void {
-  for (const chunk of clean.split(' ')) {
-    if (!chunk) continue;
-    if (!CJK.test(chunk)) { if (chunk.length > 1 && !STOP.has(chunk)) out.push(chunk); continue; }
-    const cjk = chunk.replace(/[^一-鿿]/g, '');
-    for (let i = 0; i < cjk.length - 1; i++) { const g = cjk.slice(i, i + 2); if (!STOP.has(g)) out.push(g); }
-  }
-}
-export function tokenize(text: string): string[] {
-  const clean = text.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, ' ').trim();
-  if (!clean) return [];
-  const out: string[] = [];
-  const seg = getSegmenter();
-  if (seg) {
-    for (const part of seg.segment(clean)) {
-      const w = part.segment.trim();
-      if (!w || w === ' ') continue;
-      if (part.isWordLike === false) continue;
-      if (STOP.has(w)) continue;
-      if (w.length === 1 && CJK.test(w)) continue;
-      out.push(w);
-    }
-  }
-  // 词 + 二元组一起索引：词典里有的按词对，没有的按二元组对；两边都有的词（「跑步」既是词也是二元组）分会高一点，无妨
-  bigrams(clean, out);
-  return [...new Set(out)];
-}
-/** 字级兜底的查询字：去掉停用字；「鞋」这种单字词也能查到「买鞋」 */
-export function queryChars(text: string): string[] {
-  const chars = new Set<string>();
-  for (const ch of text) if (CJK.test(ch) && !STOP_CHAR.has(ch)) chars.add(ch);
-  return [...chars];
-}
+// 分词本体在 textTokens（纯函数，第 38 批拆出去供单测和记忆匹配共用）；这里照旧转出，引用方不用改
+export { queryChars, tokenize };
 
 // ── 建索引 ──
 let cache: { sig: string; docs: RecordDoc[]; df: Map<string, number>; cdf: Map<string, number>; avgLen: number } | null = null;

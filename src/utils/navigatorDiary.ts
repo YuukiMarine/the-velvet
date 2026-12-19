@@ -14,6 +14,7 @@ import { chatComplete, getAIConfig, getAssistantAIConfig } from '@/utils/aiClien
 import { BUILTIN_NAVIGATOR_PRESETS, personaWithExamples, resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import { dayLabelCN, daysBetween, relativeDayCN } from '@/utils/navigatorClock';
 import { rowsToLines } from '@/utils/navigatorMemory';
+import { clampLines } from '@/utils/navigatorThread';
 import type { NavigatorDiary, NavigatorPreset, NavigatorSessionRow, Settings } from '@/types';
 
 export const DIARY_FULL_DAYS = 3;
@@ -60,6 +61,9 @@ const extract = (raw: string): Record<string, unknown> | null => {
   try { return JSON.parse(t.slice(a, b + 1)) as Record<string, unknown>; } catch { return null; }
 };
 
+/** 日记取材：对话原文最多带这么多 token */
+const DIARY_INPUT_TOKENS = 6000;
+
 /** 写一篇（材料不够 / 没 Key / 失败返回 null） */
 export async function composeDiary(preset: NavigatorPreset, session: NavigatorSessionRow, settings: Settings, todayKey: string = toLocalDateKey()): Promise<NavigatorDiary | null> {
   const cfg = getAssistantAIConfig(settings) ?? getAIConfig(settings);
@@ -69,15 +73,16 @@ export async function composeDiary(preset: NavigatorPreset, session: NavigatorSe
   try {
     const rows = await db.navigatorMessages.where('sessionId').equals(session.id).sortBy('createdAt');
     heavy = rows.some((r) => !!r.heavy);
-    lines = rowsToLines(rows).slice(-80);
-  } catch { /* 原文可能已过保存期 */ }
+    // 一天聊得多时留头三成、尾七成（第 38 批：以前只取最后 80 行，白天说的事进不了日记）
+    lines = clampLines(rowsToLines(rows).map((l) => l.slice(0, 200)), DIARY_INPUT_TOKENS);
+  } catch { /* 老版本删过原文的那些天读不到，按摘要写 */ }
   const reads = (session.reads ?? []).slice(-12).map((r) => `- ${r.text}`);
   if (!lines.length && !session.compactedSummary && !reads.length) return null;
   const material = [
     `这天是 ${dayLabelCN(session.dateKey, todayKey)}（${relativeDayCN(session.dateKey, todayKey)}）。`,
     session.compactedSummary ? `【归档摘要】${session.compactedSummary}` : '',
     reads.length ? `【你当时心里过的几遍】\n${reads.join('\n')}` : '',
-    lines.length ? `【对话原文（节选）】\n${lines.map((l) => l.slice(0, 200)).join('\n')}` : '',
+    lines.length ? `【对话原文（节选）】\n${lines.join('\n')}` : '',
   ].filter(Boolean).join('\n');
   try {
     const raw = await chatComplete(cfg, [

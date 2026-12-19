@@ -9,7 +9,7 @@
  *   - users 表：剥离 avatarDataUrl（base64 头像体积大，导入后可重新上传）；
  *   - confidants 表：剥离 customAvatarDataUrl（长按上传的自定义头像，语义上属本地私有）；
  *   - navigatorSessions 表（v11 起带）：只带每天的摘要和「这天开没开口」（相处时长、上次聊到哪靠它），
- *     不带聊天原文和吞话片段（navigatorMessages 永不进备份）。
+ *     不带聊天原文和吞话片段（navigatorMessages 永不进备份；第 38 批起原文一直留在本机，导入备份时也不清它）。
  *
  * 本文件只做纯函数 / IO（IndexedDB 读取、文件下载/分享、剪贴板、FileReader）；
  * 一切 UI 状态（提示文案、复制成功标记等 setState）由调用方（pages/Account.tsx）自行维护。
@@ -82,7 +82,7 @@ export const buildExportJson = async (): Promise<string> => {
     //     若备份也不带，用户就一条迁移路径都没有——换机/重装即全灭。
     //     它只落本地文件、由用户自己保管，与"不上云"的承诺不冲突。
     //   · navigatorPresets/navigatorMemos：黑猫人格与原子记忆默认 opt-out 不上云，同上理由。
-    //     （navigatorMessages 是 7 天即焚的聊天原文，与 counselSessions 同口径，故意不带；
+    //     （navigatorMessages 是只存本机的聊天原文——第 38 批起不再 7 天删除，但照旧不进备份、不上云，故意不带；
     //       navigatorSessions 的会话行不是原文——v11 起只带摘要那几个字段，见下）
     callingCards: await db.callingCards.toArray(),
     ledgerEntries: await db.ledgerEntries.toArray(),

@@ -690,8 +690,15 @@ export interface Settings {
    * 表演层照旧纯文本。服务商不认 tools 会自动回落文本版并记住。
    */
   navigatorNativeTools?: boolean;
-  /** 拟真增强：回复走流式 + 按标点切碎气泡（句号删并断、——删并断、问叹/分号/括号保留断；逗号不断；括号里的标点不断，颜文字整组成泡），泡间 1.2s。 */
+  /** 拟真增强：回复走流式 + 按标点切碎气泡（规则见 navigatorBubbles 文件头的规则表），泡间 1.2s。 */
   navigatorImmersive?: boolean;
+  /**
+   * 上下文长度（第 38 批 · 连续上下文）：每轮带给模型多少原话——compact 约 8k token / standard（缺省）约 24k / long 约 64k。
+   * 聊天原文一直留在本机；超过这个量才把最早的一截折进「前情提要」（界面上的记录不动）。越长越不容易忘，费用和首字延迟也越高。
+   */
+  navigatorContextSize?: 'compact' | 'standard' | 'long';
+  /** 回复下面显示「想起了 x 件事」（第 38 批起缺省关）：打开后能看到这条回复沾到了哪些记忆，点开可以改 / 删 / 别再提 */
+  navigatorShowRecall?: boolean;
   /** 羁绊页视图：专辑墙（默认）/ 列表；右上角切换、持久记忆（PRD_V2.5_FINAL §5.3） */
   confidantViewMode?: 'wall' | 'list';
   /** 组织名册的样式：格子（默认）/ 专辑墙；点「名册」标题切换、持久记忆 */
@@ -1165,8 +1172,8 @@ export interface NavigatorSessionRow {
   /** 这天用户开过口（第二批「相处时长」数聊过几天用；老会话缺这个字段时按消息 / 摘要补算一次） */
   userSpoke?: boolean;
   /**
-   * 「今天早些时候」（第 24 批）：掉出对话窗的早些轮次压成的中性摘要。turns = 已覆盖到第几轮（从会话开头数），
-   * throughId = 覆盖到的最后一条消息。阈值泵把早些消息压成 summary 行时清掉（内容已在那行里）。
+   * 「今天早些时候」（第 24 批；第 38 批起不再写）：掉出对话窗的早些轮次压成的中性摘要。
+   * 连续上下文接手之后（navigatorThread：跨天不断、原文不删、超预算才折进前情提要）这个字段只为兼容旧行保留。
    */
   earlySummary?: { text: string; turns: number; throughId: string };
   /**
@@ -1307,6 +1314,8 @@ export interface NavigatorMemo {
   supersededBy?: string;
   /** 用户说「别再提」：不进召回、不进联想（仍在记事本里） */
   muted?: boolean;
+  /** 话头（followUp）交给模型几次了（第 38 批）：问出口就清话头；给了两次都没问也清，不追着问 */
+  followUpOffered?: number;
   /** 来源会话（归档时记下） */
   fromSessionId?: string;
   /** bit 的类别（第 36 批）：phrase（缺省）= 说法 / 梗；style = 「他说话的习惯」（归档器攒的，注入时提醒它跟着对方的节奏） */

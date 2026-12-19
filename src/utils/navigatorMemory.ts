@@ -1,50 +1,47 @@
 /**
- * navigatorMemory — F6 黑猫的记忆闭环（Batch3 第二阶段）。
+ * navigatorMemory — F6 黑猫的记忆闭环（Batch3 第二阶段；第 38 批改了两处大的）。
  *
- * 双泵（F6_NAVIGATOR_MEMORY.md §2.3 定稿）：
- *   · 主泵 finalizeStaleSessions：开窗时对「昨日及更早、尚无摘要」的会话做会话末 compact
+ *   · 归档 finalizeStaleSessions：开窗时对「昨日及更早、尚无摘要」的会话做会话末 compact
  *     （每天最多一次 AI 调用/会话；不足门槛走本地拼接，不产记忆）。
- *   · 阈值泵 maybeCompactLive：活跃会话 est>32k tokens 或 >120 条 → 压缩除最近 12 条外的
- *     部分（含旧 summary 滚动合并）为一条 role:'summary' 消息；est>90k 本地硬截断保险丝。
- * 原子记忆：compact 抽取 0~2 条中性事实入 navigatorMemos（人格口吻现场渲染，不持久化口吻）。
- * 检索（§2.4）：importance/时近/关键词重合/followUp 加成/过度引用降权 → top≤4 注入；
- * followUp 注入即清（宁可少提醒不重复）；遗忘（§2.5）惰性 archived，置顶免疫。
+ *   · 阈值泵（maybeCompactLive）第 38 批**拆掉了**：它把聊到一半的原文删掉换成 ≤120 字摘要，而且把上拉看过的前几天
+ *     的消息也算进今天一起压（用户报的「压缩后跳出前几天的记录、二次压缩记忆混乱、阈值忽长忽短」就是它）。
+ *     现在原文一个字不删，带给模型的窗口由 navigatorThread 管：跨天不断、超预算才把最早一截折进「前情提要」
+ *     （这里只提供写提要的那次调用 summarizeThreadFold）。
+ * 原子记忆：compact 抽取中性事实入 navigatorMemos（人格口吻现场渲染，不持久化口吻）。
+ * 取用（第 38 批重做，规则见 navigatorRecall）：常驻清单 + 实词 / 线索词命中的「沾边」+ 走闲聊位的话头；
+ * 遗忘（§2.5）惰性 archived，置顶免疫。
  * 所有 AI 产物过校验管线（每层护栏假设上一层会漏——Batch2 的教训）。
  */
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '@/db';
 import { isMetaMemo, memoryIsolated, memoVisibleTo, memoOwner, ownersKey } from '@/utils/navigatorMemoryScope';
-import { tokenize, queryChars } from '@/utils/navigatorIndex';
+import { tokenize, queryChars } from '@/utils/textTokens';
+import { clampLines, estTokens } from '@/utils/navigatorThread';
+import {
+  askedFollowUp, buildMemoIndex, FOLLOWUP_KEEP_DAYS, FOLLOWUP_MAX_OFFERS, followUpLine, forgetCandidates, matchMemos, MATCH_HEAD, memoLine,
+  normalizeMemoText, pickFollowUp, pickRoster, ROSTER_BUDGET_TOKENS, ROSTER_HEAD, usedMemoIds,
+} from '@/utils/navigatorRecall';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { chatComplete, getAIConfig, type AIConfig, type AIMessage } from '@/utils/aiClient';
 import { BUILTIN_NAVIGATOR_PRESETS, resolveNavigatorPreset } from '@/constants/navigatorPresets';
-import { calendarTable, dayLabelCN, daysBetween, keyOfDate, relativeDayCN, shortMD } from '@/utils/navigatorClock';
+import { calendarTable, dayLabelCN, daysBetween, relativeDayCN, shortMD } from '@/utils/navigatorClock';
 import { followUpCoveredByPromise, isPromise, mentionsTopic, promisePhase, savePromisesFromCompact } from '@/utils/navigatorPromise';
 import type { NavigatorMemo, NavigatorMessageRow, NavigatorPreset, ProfileBlockMeta, ProfileBlocks } from '@/types';
 
-// ── token 估算（触发判断用，不求精确；中文≈0.6~0.9 token/字取保守 0.75） ──
-export function estTokens(text: string): number {
-  let cjk = 0;
-  let other = 0;
-  for (const ch of text) {
-    if (/[぀-ヿ一-鿿]/.test(ch)) cjk++;
-    else other++;
-  }
-  return Math.round(cjk * 0.75 + other * 0.3);
-}
+// token 估算搬到 navigatorThread（纯函数）；这里照旧转出，老引用不用改
+export { estTokens };
+export { followUpLine, normalizeMemoText };
 
-const LIVE_COMPACT_TOKENS = 32_000;
-const LIVE_COMPACT_MSGS = 120;
-const LIVE_KEEP_RECENT = 12;
-const HARD_CAP_TOKENS = 90_000;
+/** 归档器一次最多读这么多 token 的对话（超了掐头去尾留两端；以前只读最后 80 行，长聊的前半天全丢） */
+const COMPACT_INPUT_TOKENS = 9000;
+/** 对话行数超过这个算「长对话」：记忆可以多收两条 */
+const COMPACT_LONG_LINES = 160;
 /** 会话末 AI compact 的最低门槛：用户消息 ≥2 条或 ≥40 字（第 13 轮从 4 条 / 120 字降下来：短聊也该留下记忆，不然「昨天才说过」就忘） */
 const FINALIZE_MIN_USER_MSGS = 2;
 const FINALIZE_MIN_USER_CHARS = 40;
 /** 允许改写用户画像的门槛（第 13 轮之前的归档门槛）：低于它的短会话只收记忆，不动画像 */
 const PROFILE_MIN_USER_MSGS = 4;
 const PROFILE_MIN_USER_CHARS = 120;
-/** 近 7 天记忆保底注入的冷却：同一条 6 小时内最多硬塞一次 */
-const RECENT_MEMO_COOLDOWN_MS = 6 * 3600_000;
 
 // ── compact LLM 调用 ──
 
@@ -375,10 +372,11 @@ const cleanCues = (raw: unknown): string[] | undefined => {
   return out.length ? out : undefined;
 };
 
-/** 归档时画像这头的附加信息（第 35 批 f）：每块的来历；short = 短会话（只认关键自我定义） */
+/** 归档时画像这头的附加信息（第 35 批 f）：每块的来历；short = 短会话（只认关键自我定义）；long = 很长的一天（记忆可以多收，第 38 批） */
 interface CompactProfileOpts {
   meta?: Partial<Record<keyof ProfileBlocks, ProfileBlockMeta>>;
   short?: boolean;
+  long?: boolean;
 }
 
 async function compactViaAI(
@@ -395,7 +393,8 @@ async function compactViaAI(
     let raw: string;
     const profileText = profileTextForPrompt(oldProfile, profileOpts.meta ?? {}, dateKey);
     const relatedText = related.length ? related.map((r) => `- ${r.ref}（${shortMD(r.dateKey)} 记）：${r.text}`).join('\n') : '（无）';
-    const shortLine = profileOpts.short ? '【短对话】这段很短：goals / recent 不改；identity / preferences / rules 只在他亲口说出关于自己的关键定义时改，并写进 keyBlocks。\n' : '';
+    const shortLine = profileOpts.short ? '【短对话】这段很短：goals / recent 不改；identity / preferences / rules 只在他亲口说出关于自己的关键定义时改，并写进 keyBlocks。\n'
+      : profileOpts.long ? '【长对话】这段很长（中间可能省略了几行）：memories 可以写到 4 条，summary 可以写到 200 字。\n' : '';
     const messages: AIMessage[] = [
       { role: 'system', content: COMPACT_PROTOCOL },
       { role: 'user', content: `这段对话发生在 ${dayLabelCN(dateKey)}（${dateKey}）。\n【日历】\n${calendarTable(dateKey, 21)}\n陪伴 AI 的名字：${personaName}\n${shortLine}【现有用户画像】\n${profileText}\n【已有的相关记忆】\n${relatedText}\n【对话片段】\n${lines.join('\n')}` },
@@ -411,7 +410,7 @@ async function compactViaAI(
     if (!parsed) return null;
     // noop 不占名额：最多看 6 条，真正写入的在 persistMemories 里限 3 条
     const memories = (Array.isArray(parsed.memories) ? parsed.memories : [])
-      .slice(0, 6)
+      .slice(0, profileOpts.long ? 8 : 6)
       .map((m) => {
         const r = m as Record<string, unknown>;
         const text = String(r.text ?? '').trim().slice(0, 60);
@@ -426,7 +425,7 @@ async function compactViaAI(
         } as CompactMemoryOp;
       })
       .filter((m): m is CompactMemoryOp => !!m);
-    const summary = String(parsed.summary ?? '').trim().slice(0, 200);
+    const summary = String(parsed.summary ?? '').trim().slice(0, profileOpts.long ? 260 : 200);
     if (!summary) return null;
     // 画像：对象（分块）或旧式整段字符串（当作 identity）
     let profile: Partial<ProfileBlocks> | null = null;
@@ -512,9 +511,6 @@ export function isMetaComment(text: string): boolean {
 const SENSITIVE_RE = /抑郁症|焦虑症|躁郁|双相|自杀|自残|精神科|心理医生|心理咨询|HIV|艾滋|性病|怀孕|流产|堕胎|身份证号|银行卡|卡号|密码|账号密码|工资卡|社保号|护照号/;
 export const isSensitiveMemory = (text: string): boolean => SENSITIVE_RE.test(text);
 
-/** 去空白与标点后的小写文本（查重用） */
-export const normalizeMemoText = (t: string): string => t.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '').replace(/^用户/, '');
-
 async function persistMemories(
   result: CompactResult,
   sessionDateKey: string,
@@ -523,6 +519,8 @@ async function persistMemories(
   personaName = '',
   related: RelatedMemo[] = [],
   sessionId?: string,
+  /** 一场对话最多写几条（含改写 / 替代）；很长的一天放到 5 */
+  maxWrite = 3,
 ): Promise<void> {
   // 画像：归档器只回有变化的块 → 合并进现有的（用户手改的版本会在下次 compact 时作为"现有画像"喂回，形成闭环）。
   // 短会话（第 13 轮降门槛后）只收记忆、不让它改画像（allowProfile=false）
@@ -561,7 +559,7 @@ async function persistMemories(
   let wrote = 0;
   for (const op of result.memories) {
     if (op.op === 'noop') continue;
-    if (wrote >= 3) break; // 一场对话最多写 3 条（含改写 / 替代）
+    if (wrote >= maxWrite) break; // 一场对话最多写 3 条（含改写 / 替代；很长的一天 5 条）
     const text = op.text.trim();
     if (!text) continue;
     if (!isAboutUser(text, personaName) || isMetaComment(text)) { if (import.meta.env.DEV) console.warn('[navigator] 丢掉不是关于用户的记忆', text); continue; }
@@ -665,15 +663,17 @@ async function finalizeStaleSessionsInner(activePresetId?: string): Promise<Last
       if (cfg && (userMsgs.length >= FINALIZE_MIN_USER_MSGS || userChars >= FINALIZE_MIN_USER_CHARS)) {
         const sessionPreset = session.presetId ?? BUILTIN_NAVIGATOR_PRESETS[0].id;
         const personaName = await personaNameOf(session.presetId, custom);
-        const lines = rowsToLines(rows).slice(-80);
+        const allLines = rowsToLines(rows);
+        const long = allLines.length > COMPACT_LONG_LINES;
+        const lines = clampLines(allLines, COMPACT_INPUT_TOKENS);
         const related = await relatedMemosFor(lines, sessionPreset);
         const allowProfile = userMsgs.length >= PROFILE_MIN_USER_MSGS || userChars >= PROFILE_MIN_USER_CHARS;
         const profileState = await getProfileState(sessionPreset);
-        const result = await compactViaAI(cfg, lines, personaName, profileState.blocks, session.dateKey, related, { meta: profileState.meta, short: !allowProfile });
+        const result = await compactViaAI(cfg, lines, personaName, profileState.blocks, session.dateKey, related, { meta: profileState.meta, short: !allowProfile, long });
         if (result) {
           summary = result.summary;
           personaSummary = result.personaSummary;
-          await persistMemories(result, session.dateKey, allowProfile, sessionPreset, personaName, related, session.id);
+          await persistMemories(result, session.dateKey, allowProfile, sessionPreset, personaName, related, session.id, long ? 5 : 3);
         } else {
           summary = localSummary(rows);
         }
@@ -703,34 +703,39 @@ function localSummary(rows: NavigatorMessageRow[]): string {
     : '打了个照面，没聊什么。';
 }
 
-// ── 「今天早些时候」（第 24 批 · A1）：掉出对话窗的早些轮次，压成一段滚动更新的中性摘要 ──
+// ── 前情提要（第 38 批 · 连续上下文）：对话窗超预算时，把最早的一截并进一段滚动更新的提要；原文留在库里不动 ──
 
-const EARLY_PROTOCOL = `你是对话摘要员。把「今天早些时候」的一段对话压成中性第三人称摘要（≤150 字）：保留具体事实、决定、数字和日子；不写口吻、不评价、不写建议。
-给了【已有摘要】就把新内容并进去，输出更新后的全文（仍 ≤150 字，旧内容可以压得更短）。只输出摘要本身，不要标题、不要引号。`;
+const FOLD_PROTOCOL = `你是对话摘要员。一段很长的聊天里，最早的一部分要从「原话」换成「前情提要」。把【新折进来的对话】并进【已有提要】，输出更新后的提要全文。
+- 中性第三人称（「用户」「AI」）。只写聊过的事实：发生了什么、他的处境和情绪、做了什么决定、提到的人名 / 数字 / 日子、说好要做的事、还没聊完的话头。
+- 按日子分行，一天一行，以「M月D日：」开头（对话里的「—— M月D日 ——」就是日子）；隔得久的几天可以并成一行（「12月上旬：」）。越早的写得越短，最近的写细一点。
+- 全文不超过 600 字。超了就压早的，别丢最近的；已有提要里的内容可以压短，但别整段丢掉。
+- 不写口吻、不评价、不写建议；对话里没有的不要补。「今天 / 明天 / 周五」这类说法一律换成具体日子。
+只输出提要本身，不要标题、不要引号、不要代码块。`;
 
-/** 有 Key 走 AI（快速档、瞬发）；没 Key / 失败返回 null，调用方用 localEarlySummary */
-export async function summarizeEarlyToday(prev: string, lines: string[], dateKey: string): Promise<string | null> {
+/** 提要最长留这么多字（模型偶尔不听 600 字的话：按行截，留后面的——后面的离现在近） */
+const FOLD_SUMMARY_MAX_CHARS = 900;
+
+/** 把一块对话并进前情提要：有 Key 走快速档；没 Key / 失败返回 null（调用方决定这次先不折，还是本地拼一句） */
+export async function summarizeThreadFold(prev: string, lines: string[]): Promise<string | null> {
   const cfg = getAIConfig(useAppStore.getState().settings);
   if (!cfg || !lines.length) return null;
   try {
     const raw = await chatComplete(cfg, [
-      { role: 'system', content: EARLY_PROTOCOL },
-      { role: 'user', content: `这段对话发生在 ${dayLabelCN(dateKey)}。\n【已有摘要】${prev || '（无）'}\n【新掉出窗口的对话】\n${lines.join('\n')}` },
-    ], { temperature: 0.2, maxTokens: 400, instant: true, purpose: 'early-summary' });
-    const t = raw.replace(/```[a-z]*/gi, '').trim().replace(/^["“「]|["”」]$/g, '').slice(0, 240);
-    return t || null;
+      { role: 'system', content: FOLD_PROTOCOL },
+      { role: 'user', content: `今天是 ${dayLabelCN(toLocalDateKey())}（${toLocalDateKey()}）。\n【已有提要】\n${prev.trim() || '（无）'}\n【新折进来的对话】\n${lines.join('\n')}` },
+    ], { temperature: 0.2, maxTokens: 1000, instant: true, purpose: 'thread-fold' });
+    let t = raw.replace(/```[a-z]*/gi, '').trim().replace(/^["“「]|["”」]$/g, '').trim();
+    if (!t) return null;
+    if (t.length > FOLD_SUMMARY_MAX_CHARS) {
+      const rows = t.split('\n');
+      while (rows.length > 1 && rows.join('\n').length > FOLD_SUMMARY_MAX_CHARS) rows.shift();
+      t = rows.join('\n').slice(-FOLD_SUMMARY_MAX_CHARS);
+    }
+    return t;
   } catch (e) {
-    if (import.meta.env.DEV) console.warn('[navigator] 早些时候摘要失败', e);
+    if (import.meta.env.DEV) console.warn('[navigator] 前情提要失败', e);
     return null;
   }
-}
-
-/** 没 Key / 失败时的本地拼接：只说又聊了几句、说到什么 */
-export function localEarlySummary(prev: string, rows: NavigatorMessageRow[]): string {
-  const users = rows.filter((r) => r.role === 'user' && r.text);
-  const first = users[0]?.text?.slice(0, 24) ?? '';
-  const piece = users.length ? `又聊了 ${users.length} 句${first ? `（说到「${first}…」）` : ''}` : '';
-  return [prev, piece].filter(Boolean).join('；').slice(0, 300);
 }
 
 // ── 最近几次聊天（第 24 批 · A2）：当前人格今天之前、已归档的几场摘要，一天不变 → 接在人格规范后面吃前缀缓存 ──
@@ -751,194 +756,91 @@ export async function recentChatsBlock(presetId: string, todayKey: string, limit
   }
 }
 
-// ── 阈值泵：活跃会话内 compact ──
+// ── 取用（第 38 批重做；规则见 navigatorRecall 文件头） ──
 
-export interface LiveCompactOutcome {
-  /** 压缩后的新消息数组（含 summary 占位）；null = 未触发 */
-  summaryText: string | null;
-  removedIds: string[];
+export interface TurnMemory {
+  /** ① 常驻清单：接在人格规范后面的那一块（没有记忆时为空串） */
+  rosterBlock: string;
+  /** ② 和这句话沾边的：放进这一轮的素材（没对上为空串——不凑数） */
+  matchBlock: string;
+  /** 沾边的那几条的 id */
+  matchedIds: string[];
+  /** 「忘掉那条」的候选（给分诊认 id；比 ② 松，不贴给表演） */
+  refs: Array<{ id: string; text: string }>;
+  /** ③ 现在可以问的话头（没有为 null）：交给闲聊位排队，问没问出口用 noteFollowUpOffered 记 */
+  followUp: NavigatorMemo | null;
+  /** 回完之后调：这条回复沾到了哪些记忆（沾边的 + 回复里确实用到的清单项）；顺手记一次「想起过」 */
+  noteReply: (replyText: string) => Promise<string[]>;
 }
 
-/** 阈值泵按会话加锁：一次 AI 摘要要十几秒，期间再来一轮对话不能再开一份（否则同一批消息压两次、记忆入库两次） */
-const liveCompacting = new Set<string>();
+const NO_MEMORY: TurnMemory = { rosterBlock: '', matchBlock: '', matchedIds: [], refs: [], followUp: null, noteReply: async () => [] };
 
 /**
- * 检查并压缩活跃会话（fire-and-forget 由 store 调用后自行更新内存流）。
- * 有 Key 走 AI 摘要，无 Key/失败走本地拼接；90k 硬截断永不等 AI。
+ * 这一轮带哪些记忆。queryText 为空（问候）时只有清单和话头。纯本地零 AI；异常返回空（记忆失效不阻断对话）。
+ * prevUser = 之前几句用户的话（新的在后），权重减半——指代（「那个考试」）才接得上。
  */
-export async function maybeCompactLive(
-  sessionId: string,
-  rows: NavigatorMessageRow[],
-  personaName = '陪伴 AI',
-  presetId?: string,
-): Promise<LiveCompactOutcome> {
-  const total = rows.reduce((n, r) => n + estTokens(r.text ?? '') + 8, 0);
-  const over = total > LIVE_COMPACT_TOKENS || rows.length > LIVE_COMPACT_MSGS;
-  if (!over) return { summaryText: null, removedIds: [] };
-  if (liveCompacting.has(sessionId)) return { summaryText: null, removedIds: [] };
-
-  const squash = rows.slice(0, rows.length - LIVE_KEEP_RECENT);
-  if (squash.length === 0) return { summaryText: null, removedIds: [] };
-
-  liveCompacting.add(sessionId);
-  try {
-    return await compactLiveInner(sessionId, rows, squash, total, personaName, presetId);
-  } finally {
-    liveCompacting.delete(sessionId);
-  }
-}
-
-async function compactLiveInner(
-  sessionId: string,
-  rows: NavigatorMessageRow[],
-  squash: NavigatorMessageRow[],
-  total: number,
-  personaName: string,  presetId?: string,
-): Promise<LiveCompactOutcome> {
-  void rows;
-  let summaryText: string;
-  const cfg = getAIConfig(useAppStore.getState().settings);
-  if (cfg && total <= HARD_CAP_TOKENS) {
-    const lines = rowsToLines(squash).slice(-100);
-    const related = await relatedMemosFor(lines, presetId);
-    const profileState = await getProfileState(presetId);
-    const result = await compactViaAI(cfg, lines, personaName, profileState.blocks, toLocalDateKey(), related, { meta: profileState.meta });
-    if (result) {
-      await persistMemories(result, toLocalDateKey(), true, presetId, personaName, related, sessionId);
-      summaryText = result.summary;
-    } else {
-      summaryText = localSummary(squash);
-    }
-  } else {
-    // 无 Key 或超保险丝：本地硬截断（绝不等 AI）
-    summaryText = localSummary(squash);
-  }
-
-  const summaryRow: NavigatorMessageRow = {
-    id: uuidv4(),
-    sessionId,
-    role: 'summary',
-    text: summaryText,
-    createdAt: (squash[squash.length - 1]?.createdAt ?? Date.now()) ,
-  };
-  await db.navigatorMessages.bulkDelete(squash.map((r) => r.id));
-  await db.navigatorMessages.put(summaryRow);
-  await db.navigatorSessions.update(sessionId, { updatedAt: new Date() });
-  return { summaryText, removedIds: squash.map((r) => r.id) };
-}
-
-// ── 检索与注入（§2.4；第 26 批 · B2 改造：词 + 二元组 + 字级兜底的相关度、近因按上次想起、强度随召回累积、分段预算、去重） ──
-
-export interface RecallResult {
-  /** 注入动态块的记忆行（含 colorHint 与话头提示） */
-  lines: string[];
-  /** 注入的记忆 id（挂到回复第一泡上：「想起了两件事」） */
-  ids: string[];
-}
-
-/** 两段相关度：查询词 / 二元组命中按 idf 近似加权（记忆少，用简单的 log(N/n)），再加字级兜底 */
-function relevance(q: Set<string>, qc: Set<string>, memo: NavigatorMemo, df: Map<string, number>, N: number): number {
-  const toks = new Set([...tokenize(memo.text), ...(memo.cues ?? []).flatMap((c) => [c, ...tokenize(c)])]);
-  let score = 0;
-  toks.forEach((t) => {
-    if (!q.has(t)) return;
-    const n = df.get(t) ?? 1;
-    // 平滑的 idf：记忆库很小时（N=1、2）经典公式会塌到 0.3 以下，一个词都对上了却过不了相关门槛
-    score += Math.log(1 + (N + 1) / (n + 0.5));
-  });
-  const chars = new Set(queryChars(memo.text + (memo.cues ?? []).join('')));
-  let charHits = 0;
-  chars.forEach((c) => { if (qc.has(c)) charHits++; });
-  score += Math.min(1.0, charHits * 0.35);
-  return score;
-}
-
-/**
- * 评分检索：置顶（≤2）常驻 → 近 7 天（≤2）保底 → 相关（≤3）；总数 ≤6，去重；followUp **注入即清**（宁可少提醒不重复）。
- * 纯本地零 AI；异常返回空（记忆失效不阻断对话）。prevUser = 之前几句用户的话（新的在后），权重减半。
- */
-export async function recallMemories(queryText: string, presetId?: string, prevUser: string[] = []): Promise<RecallResult> {
+export async function loadTurnMemory(queryText: string, presetId?: string, prevUser: string[] = [], rosterTokens: number = ROSTER_BUDGET_TOKENS): Promise<TurnMemory> {
   try {
     const all = (await db.navigatorMemos.where('status').equals('active').toArray())
       .filter((m) => !isMetaMemo(m) && !m.muted) // 画像另行常驻注入，说法另有一块，别再提的不进
       .filter((m) => memoVisibleTo(m, presetId)); // 记忆隔离（第 23 批）：只读共享的和自己的
-    // 回访约定由 navigatorPromise 单独注入（什么时候问、只问一次）：还在等着的不进普通检索
+    // 回访约定由 navigatorPromise 单独注入（什么时候问、只问一次）：还在等着的不进这里
     const promises = all.filter(isPromise);
     const memos = all.filter((m) => !isPromise(m) || (m.promiseState ?? 'waiting') !== 'waiting');
-    if (memos.length === 0) return { lines: [], ids: [] };
-    const q = new Set(tokenize(queryText));
-    const qc = new Set(queryChars(queryText));
-    const qPrev = new Set(prevUser.slice(-2).flatMap((t) => tokenize(t)));
-    const df = new Map<string, number>();
-    for (const m of memos) for (const t of new Set([...tokenize(m.text), ...(m.cues ?? [])])) df.set(t, (df.get(t) ?? 0) + 1);
-    const N = memos.length;
-    const now = Date.now();
-    const scored = memos.map((m) => {
-      const rel = relevance(q, qc, m, df, N) + 0.5 * relevance(qPrev, new Set<string>(), m, df, N);
-      const seenAt = new Date(m.lastRecalledAt ?? m.createdAt).getTime();
-      const ageDays = (now - seenAt) / 86400_000;
-      const score =
-        rel * 1.6 +
-        m.importance * 0.5 +
-        Math.exp(-ageDays / 14) * 1.2 +                       // 近因按「上次想起」算（Generative Agents）
-        Math.min(0.6, (m.recallCount ?? 0) * 0.1) +            // 被想起一次就加强一点（MemoryBank）
-        (m.followUp ? 1.5 : 0) +
-        (m.pinned ? 2 : 0);
-      // 刚提过（30 分钟内）又不特别相关的，这轮歇一歇，别每轮都是同一条
-      const cooling = m.lastRecalledAt && now - new Date(m.lastRecalledAt).getTime() < 30 * 60_000 && rel < 1.0 && !m.pinned;
-      return { m, score: cooling ? score - 2.5 : score, rel };
-    });
-    const picked: typeof scored = [];
-    const seenText = new Set<string>();
-    const take = (list: typeof scored, max: number) => {
-      for (const x of list) {
-        if (picked.length >= 6 || max <= 0) return;
-        const key = normalizeMemoText(x.m.text);
-        if (seenText.has(key) || picked.includes(x)) continue;
-        seenText.add(key); picked.push(x); max--;
-      }
+    if (memos.length === 0) return NO_MEMORY;
+    const relatedOf = (m: NavigatorMemo) => promises.find((p) => p.id === m.id || mentionsTopic(m.text, p.promiseTopic));
+    // 跟回访约定是同一件事的：注明结果另有人问 / 已经聊过（「只问一次」——别让模型从普通记忆里再翻出来问）
+    const noteOf = (m: NavigatorMemo): string => {
+      const related = relatedOf(m);
+      if (!related) return '';
+      const phase = promisePhase(related);
+      return related.promiseState === 'expired' || phase === 'late' ? '（这件事已经过去了，别再问结果）'
+        : phase === 'closed' ? '（这件事的结果已经聊过了，别再问）'
+          : phase === 'due' ? '（结果会另外问，这里别问）'
+            : '（还没到日子，别追问结果）';
     };
-    // 分段预算：常驻 + 相关 ≤4（置顶的、或 rel ≥ 0.8 的，按分数；和这句话不沾边的置顶最多占 2 个位）→ 近 7 天保底 ≤2（按重要度；同一条 6 小时内不重复硬塞）
-    // 没有查询（问候）时按分数取：开场带几条最要紧的，和聊到什么无关
-    const noQuery = !queryText.trim();
-    let pinnedIdle = 0;
-    const head = scored
-      .filter((x) => x.m.pinned || x.rel >= 0.8 || (noQuery && x.score > 0.8))
-      .sort((a, b) => b.score - a.score)
-      .filter((x) => { if (x.m.pinned && x.rel < 0.8) { if (pinnedIdle >= 2) return false; pinnedIdle++; } return true; });
-    take(head, 4);
-    const recent = scored
-      .filter((x) => !x.m.pinned && (x.m.recallCount ?? 0) < 4 && now - new Date(x.m.createdAt).getTime() <= 7 * 86400_000
-        && (!x.m.lastRecalledAt || now - new Date(x.m.lastRecalledAt).getTime() >= RECENT_MEMO_COOLDOWN_MS))
-      .sort((a, b) => b.m.importance - a.m.importance || new Date(b.m.createdAt).getTime() - new Date(a.m.createdAt).getTime());
-    const recentIds = new Set(recent.map((x) => x.m.id));
-    take(recent, 2);
-    const lines: string[] = [];
-    const ids: string[] = [];
-    for (const { m, rel } of picked) {
-      // 带上哪天记下的（第二批 · 时间准确性）：「明天」类的说法即便漏网，模型也能对上日子
-      const day = shortMD(keyOfDate(new Date(m.createdAt)));
-      // 跟回访约定是同一件事的：注明结果另有人问 / 已经聊过（「只问一次」——别让模型从普通记忆里再翻出来问）
-      const related = promises.find((p) => p.id === m.id || mentionsTopic(m.text, p.promiseTopic));
-      const phase = related ? promisePhase(related) : null;
-      const promiseNote = !related ? ''
-        : related.promiseState === 'expired' || phase === 'late' ? '（这件事已经过去了，别再问结果）'
-          : phase === 'closed' ? '（这件事的结果已经聊过了，别再问）'
-            : phase === 'due' ? '（结果会另外问，这里别问）'
-              : '（还没到日子，别追问结果）';
-      lines.push(`- （${day} 记）${m.text}${m.colorHint ? `（${m.colorHint}）` : ''}${promiseNote}${m.followUp && !related ? `【可自然追问：${m.followUp}】` : ''}`);
-      ids.push(m.id);
-      // 保底注入**不计 recall 次数**（不拖低它以后的评分），只记 lastRecalledAt；按相关度 / 置顶进来的记一次
-      const patch: Partial<NavigatorMemo> = recentIds.has(m.id) && rel < 0.8
-        ? { lastRecalledAt: new Date() }
-        : { lastRecalledAt: new Date(), recallCount: (m.recallCount ?? 0) + 1 };
-      if (m.followUp) patch.followUp = undefined; // 一次性
-      void db.navigatorMemos.update(m.id, patch).catch(() => {});
-    }
-    return { lines, ids };
+    const index = buildMemoIndex(memos);
+    const roster = pickRoster(memos, rosterTokens);
+    const matched = queryText.trim() ? matchMemos(index, queryText, prevUser) : [];
+    const refs = queryText.trim()
+      ? forgetCandidates(index, queryText, matched).map((m) => ({ id: m.id, text: m.text }))
+      : [];
+    const followUp = pickFollowUp(memos.filter((m) => !relatedOf(m)));
+    const candidates = [...roster];
+    for (const x of matched) if (!candidates.some((m) => m.id === x.memo.id)) candidates.push(x.memo);
+    return {
+      rosterBlock: roster.length ? `${ROSTER_HEAD}\n${roster.map((m) => memoLine(m, noteOf(m))).join('\n')}` : '',
+      matchBlock: matched.length ? `${MATCH_HEAD}\n${matched.map((x) => memoLine(x.memo, noteOf(x.memo))).join('\n')}` : '',
+      matchedIds: matched.map((x) => x.memo.id),
+      refs,
+      followUp,
+      noteReply: async (replyText: string): Promise<string[]> => {
+        try {
+          const used = usedMemoIds(index, replyText, queryText, candidates);
+          // 靠前两句的话题带出来的（direct=false）不算「这句话想起了它」——回复里真用到了才算
+          const ids = [...new Set([...matched.filter((x) => x.direct).map((x) => x.memo.id), ...used])].slice(0, 4);
+          const now = new Date();
+          for (const id of ids) {
+            const m = memos.find((x) => x.id === id);
+            if (m) await db.navigatorMemos.update(id, { lastRecalledAt: now, recallCount: (m.recallCount ?? 0) + 1 }).catch(() => {});
+          }
+          return ids;
+        } catch { return []; }
+      },
+    };
   } catch {
-    return { lines: [], ids: [] };
+    return NO_MEMORY;
   }
+}
+
+/** 话头交给模型了一次：问出口了 → 清掉；没问 → 记一次，给够次数还没问也清（不追着问） */
+export async function noteFollowUpOffered(memo: NavigatorMemo, replyText: string): Promise<void> {
+  try {
+    const asked = !!memo.followUp && askedFollowUp(replyText, memo.followUp);
+    const offered = (memo.followUpOffered ?? 0) + 1;
+    if (asked || offered >= FOLLOWUP_MAX_OFFERS) await db.navigatorMemos.update(memo.id, { followUp: undefined, followUpOffered: undefined, lastRecalledAt: new Date() });
+    else await db.navigatorMemos.update(memo.id, { followUpOffered: offered, lastRecalledAt: new Date() });
+  } catch { /* 记不上就下次再给一次机会 */ }
 }
 
 // ── 「你们之间的说法」（第 26 批 · §24.11）：黑话 / 梗 / 昵称 / 代号，跟人格走，不是事实 ──
@@ -1085,6 +987,11 @@ export async function lazySweepMemos(): Promise<void> {
       new Date(m.lastRecalledAt ?? m.createdAt).getTime() < cutoff,
     );
     for (const m of stale) void db.navigatorMemos.update(m.id, { status: 'archived' });
+    // 过期的话头（第 38 批）：留了三周都没问出口的就不问了
+    const followCutoff = Date.now() - FOLLOWUP_KEEP_DAYS * 86400_000;
+    for (const m of memos) {
+      if (m.followUp && new Date(m.createdAt).getTime() < followCutoff) void db.navigatorMemos.update(m.id, { followUp: undefined, followUpOffered: undefined });
+    }
     // 一字不差的重复：留最早那条
     const byKey = new Map<string, NavigatorMemo[]>();
     for (const m of memos) {

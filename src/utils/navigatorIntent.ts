@@ -25,12 +25,13 @@ import { isDeadlineTime } from '@/utils/deadline';
 import { PROMISE_CUE_RE } from '@/utils/navigatorPromise';
 import { triageViaTools, toolsBackendUsable } from '@/utils/navigatorTools';
 import { effectivePresetId } from '@/constants/navigatorPresets';
-import { estTokens } from '@/utils/navigatorMemory';
+import { capToBudget, CONTEXT_BUDGET, contextSizeOf, HARD_CAP_RATIO } from '@/utils/navigatorThread';
 import { parseQueries, QUERY_PROTOCOL, runQueries, type NavigatorQuery } from '@/utils/navigatorQueries';
 import { HEAVY_TURN_LINE, isHeavyText, proofsBlock, SAFETY_RULE, seriousLine } from '@/utils/navigatorGravity';
 import { buildTopicPermission, noteTopicsMentioned, stanceLine, type Energy, type Stance } from '@/utils/navigatorTopics';
 import { recordsLevelOf } from '@/utils/navigatorBriefing';
 import { buildLocalFacts, hintsBlock, readBlock, startRead, type LocalTurnFacts, type ReadResult } from '@/utils/navigatorRead';
+import { glueBubbles, spliceImmersive, spliceParagraphs, splitSegments } from '@/utils/navigatorBubbles';
 import type { AttributeId, LedgerExpenseType } from '@/types';
 
 export interface NavigatorTurnResult {
@@ -158,8 +159,11 @@ const PERFORM_RULES = `
   段落别太长（一段一屏内），再多就分段。人格设定里明确写了话少、话多或别的说法风格的，以人格设定为准。
 - 像人那样说话：有看法就说，可以不同意、可以说不知道；最后别再总结一遍（不用收尾句）；别每条都先肯定一句（「这确实不容易」「我理解」）；开头别和你前几条一样。
 - 问他问题是为了接住他，不是为了接话：一条回复最多问一个，而且只问他此刻正说着的这件事里卡住的那一点；从他上一句里抠个细节另起一支、「要不要聊聊 xxx」这类别问。
-- 【关于用户的记忆】是你们过往相处攒下的：像老朋友那样自然带出，不要背档案（"记得你说过…"胜过复读原文）；
-  带【可自然追问】的话头是可以起的话，不是必须问的：他正说着自己的事时就不要起，同一话头绝不反复问。
+- 【关于用户的记忆】是你们过往相处攒下的、你一直记得的事：它是背景，不是话题——他说到相关的事再像老朋友那样自然带出
+  （"记得你说过…"胜过复读原文），不要主动罗列、不要每条回复都提；【和这句话沾边的记忆】是其中和他此刻这句话有关的，用不上就不用。
+  【可以顺口问一句】的话头是可以起的话，不是必须问的：他正说着自己的事时就不要起，同一话头绝不反复问。
+- 上面的对话是你们一直聊下来的，可能跨了好几天（消息前的 [昨天 21:03] / [12月3日 08:10] 就是那条是什么时候说的）：
+  几天前说的事别当成刚说的；【更早聊过的】是再往前的前情提要，知道就行，不用复述。
 - 【当前语气】是你此刻的状态基调，服从它。
 - 数值纪律：属性点数/等级只能引用给定数字；没给的数值说记不清或建议去对应页面看，禁止编造。
 - **等级不出口**：【属性面板】的 Lv 只供你判断深浅，正常说话里不要把等级/点数报出来。
@@ -233,6 +237,8 @@ export function buildDynamicContext(snap: NavigatorSnapshot, swallowed: string[]
 const TIME_GAP_MS = 5 * 60 * 1000;
 // 时间戳带上日子（第二批 · 时间准确性）：规则在 navigatorClock.stampOf（谏言共用）
 export { stampOf };
+// 切泡引擎在 navigatorBubbles（第 38 批拆出去，纯函数可单测）；这里照旧转出，引用方不用改
+export { glueBubbles, spliceImmersive, spliceParagraphs, splitSegments };
 
 function historyToMessages(history: TurnHistoryItem[]): AIMessage[] {
   const out: Array<AIMessage & { content: string }> = [];
@@ -253,13 +259,6 @@ function historyToMessages(history: TurnHistoryItem[]): AIMessage[] {
   return out;
 }
 
-/** 两泡接回一段：有切泡记录按记录原样接；老消息没有 → 泡尾已有标点直接接、没有补句号，英文词之间补个空格 */
-export function glueBubbles(a: string, sep: string | undefined, b: string): string {
-  if (sep !== undefined) return a + sep + b;
-  const head = a + (/[。！？!?；;…~～）)」』”"、，,.:：]$/.test(a) ? '' : '。');
-  return /[A-Za-z0-9.,!?;:)'"]$/.test(head) && /^[A-Za-z0-9("']/.test(b) ? `${head} ${b}` : head + b;
-}
-
 // ── 解析 ──
 
 const clampInt = (v: unknown, lo: number, hi: number, fallback: number): number => {
@@ -278,224 +277,6 @@ function extractJson(raw: string): Record<string, unknown> | null {
   } catch {
     return null;
   }
-}
-
-/** 括号：中英文可以混着配对（颜文字常见「(╯°□°）」） */
-const PAREN_OPEN = '(（';
-const PAREN_CLOSE = ')）';
-/** 括号组最长多少字还当它是「一个颜文字 / 一句括注」：再长、没合上或跨了行，就按普通文本断句 */
-const PAREN_GROUP_MAX = 30;
-/**
- * 颜文字的「手」：括号外紧贴着的符号——ヽ(✿ﾟ▽ﾟ)ノ、Σ(っ °Д °;)っ、(╯°□°）╯︵ ┻━┻、＼(^o^)／、ლ(╹◡╹ლ)。
- * 只认符号区（箭头 / 数学 / 制表 / 几何 / 杂项符号 / 装饰符号）、组合附加符和一小撮常见的手部字符；
- * 汉字、普通假名、字母数字、空白、句读一律不算——宁可漏认，也别把正文吸进颜文字。
- * 不用 \p{…}：老 WebView 的正则引擎不认，整个模块会解析失败（同下面「不用后行断言」的顾虑）。
- */
-const KAOMOJI_ARM = /[°´ʰ-˿̀-ͯ←-⏿─-➿ʔʕΣεσψωз٩۶୧୨งლᕕᕗᕤᕦ〃っづゝゞッノヽヾ︵＜＞＼ﾉ\\]/;
-/**
- * 「软」手：括号前只在整泡就是它们时才吸进去（「好呀~(≧▽≦)」的 ~ 留给前句，「~(￣▽￣)~」「m(_ _)m」才算手）；
- * 括号后紧贴着就算，但字母后面不能再跟字母数字（「(笑)ok」的 o 是正文）。
- */
-const KAOMOJI_SOFT_ARM = /[~～\/／_*oOwmdbqp]/;
-
-/** cur 末尾有几个字符是颜文字左边的「手」，要跟着括号组走 */
-function prefixArmLength(cur: string): number {
-  let n = 0;
-  while (n < 3 && n < cur.length && KAOMOJI_ARM.test(cur[cur.length - 1 - n])) n++;
-  if (n > 0) return n;
-  const t = cur.trim();
-  if (t && t.length <= 3 && [...t].every((c) => KAOMOJI_ARM.test(c) || KAOMOJI_SOFT_ARM.test(c))) return cur.length;
-  return 0;
-}
-
-/** 右括号后面紧贴着的「手」到哪儿为止（返回结束下标）；-1 = 扫到 buffer 末尾还定不下来，等下一块 */
-function suffixArmEnd(buf: string, from: number, isFinal: boolean): number {
-  let end = from;
-  let k = from;
-  let afterSpace = false;
-  while (k < buf.length && k - from < 6) {
-    const c = buf[k];
-    if (KAOMOJI_ARM.test(c)) { k++; end = k; afterSpace = false; continue; }
-    if (!afterSpace && KAOMOJI_SOFT_ARM.test(c)) {
-      if (/[A-Za-z]/.test(c)) {
-        const nx = buf[k + 1];
-        if (nx === undefined) { if (!isFinal) return -1; }
-        else if (/[A-Za-z0-9]/.test(nx)) break;
-      }
-      k++; end = k; continue;
-    }
-    // 手中间可以隔一个空格（「╯︵ ┻━┻」），但空格后面只认硬手；结尾的空格不算进来
-    if (c === ' ' && end > from) { afterSpace = true; k++; continue; }
-    break;
-  }
-  if (k >= buf.length && !isFinal && k - from < 6) return -1;
-  return end;
-}
-
-type ParenScan = { kind: 'group'; close: number; end: number } | { kind: 'pending' } | { kind: 'open' };
-
-/** 从左括号起找配对的右括号（可嵌套、中英混配）：配上了 → 整组（连同后面的手）；没配上 / 太长 / 跨行 → open；还没收到 → pending */
-function scanParenGroup(buf: string, start: number, isFinal: boolean): ParenScan {
-  let depth = 0;
-  for (let k = start; k < buf.length; k++) {
-    const c = buf[k];
-    if (c === '\n' || k - start >= PAREN_GROUP_MAX) return { kind: 'open' };
-    if (PAREN_OPEN.includes(c)) depth++;
-    else if (PAREN_CLOSE.includes(c) && --depth === 0) {
-      const end = suffixArmEnd(buf, k + 1, isFinal);
-      return end < 0 ? { kind: 'pending' } : { kind: 'group', close: k, end };
-    }
-  }
-  return isFinal ? { kind: 'open' } : { kind: 'pending' };
-}
-
-/** 断泡处记进 sep 的空白 */
-const SEP_WS = /[ \t\r\n\u3000]/;
-/** 文字括注里可以有的字：汉字、字母数字（含全角）、空格、普通标点、括号（嵌套括注） */
-const ASIDE_CHARS = /^[\u3400-\u4dbf\u4e00-\u9fffA-Za-z0-9Ａ-Ｚａ-ｚ０-９\s，。、；：？！,.;:?!'"“”‘’「」『』《》（）()·%％+\-#&@]*$/;
-
-/**
- * 括号里是文字括注还是颜文字（第 33 批 · b2）：只有汉字 / 字母 / 数字 / 空格 / 普通标点，并且有汉字、或有字母、
- * 或数字开头 = 文字括注（「（周三）」「（笑）」「(DeepSeek)」「(1)」）；带颜文字符号的、只有符号的都是颜文字。
- * 字母颜文字单列：三个字母、首尾同字母（QAQ / TAT / OwO / QwQ）。
- */
-function isTextAside(inner: string): boolean {
-  if (!ASIDE_CHARS.test(inner)) return false;
-  const t = inner.trim();
-  if (/^([A-Za-z])[A-Za-z]\1$/i.test(t)) return false;
-  return /[\u3400-\u4dbf\u4e00-\u9fffA-Za-zＡ-Ｚａ-ｚ]/.test(t) || /^[0-9０-９]/.test(t);
-}
-
-/**
- * 拟真切泡引擎（体验优化⑤，2026-07-04 二调；第 13 轮加括号组）：扫描流式 buffer，切出可即时发出的气泡。
- * 规则（用户定稿）：句号 → 删标点断泡；**逗号/顿号保留不断**；问号/感叹号/分号（中英）/省略号 →
- * 保留断泡；「——」双破折号 → 删除并断泡；换行亦断。
- * 括号（中英文，可混配），组内的标点一律不断（「（其实我也这么想。）」不被拆碎），超过 PAREN_GROUP_MAX 字、
- * 没合上或跨行的括号按老规矩逐句断；落单的右括号（左半边在前一泡、中间被句号断开）不单独成泡。分两类（第 33 批 · b2）：
- *   · 颜文字「(；´Д｀)」「(。・ω・。)」「(QAQ)」：左括号前断、整组独立成泡，紧贴着的「手」（ヽ(✿ﾟ▽ﾟ)ノ）跟着整组走；
- *   · 文字括注「（周三）」「（笑）」「(1)」：句中的留在句里，前后都不断（以前「10月28日（周三）10:00」被切成三泡）；
- *     句首的（动作描写「（甩了甩尾巴）别急。」）照旧单独一泡——先做个动作再说话。
- * seps 与 bubbles 一一对应：断泡时删掉的原文（句号 / 双破折号 / 换行 / 英文句点；问号叹号省略号留在泡里 = ''），
- * 拼回历史时按它接（第 33 批：以前一律换行拼，模型以为自己断了行）。
- * 返回 rest 保存跨 chunk 的半句（半个省略号/破折号/小数点歧义/还没合上的括号组），isFinal 时全量清空。
- */
-export function spliceImmersive(buffer: string, isFinal: boolean): { bubbles: string[]; rest: string; seps: string[] } {
-  const bubbles: string[] = [];
-  const seps: string[] = [];
-  let cur = '';
-  const flush = (sep = '') => {
-    const body = cur.trimEnd();
-    const t = stripStamp(body.trim());
-    if (t) { bubbles.push(t); seps.push(cur.slice(body.length) + sep); }
-    else if (seps.length) seps[seps.length - 1] += cur + sep; // 「好的。↵」「(；´Д｀)。」：没有新泡，删掉的都记在前一泡后面
-    cur = '';
-  };
-  /**
-   * 断点后紧跟的空白和可删的标点（句号 / 换行 / 双破折号 / 英文句点 / 落单的右括号）也记进这一泡的 sep；
-   * 一直到 buffer 末尾、流还没完 → null：这一泡先不出，整段留到下一块再判（后面可能还有要记进来的，重扫是幂等的）
-   */
-  const sepEnd = (from: number): number | null => {
-    let k = from;
-    for (;;) {
-      const c = buffer[k];
-      if (c === undefined) return isFinal ? k : null;
-      if (SEP_WS.test(c) || c === '。' || c === '.' || PAREN_CLOSE.includes(c)) { k++; continue; }
-      if (c === '—' && buffer[k + 1] === '—') { k += 2; continue; }
-      if (c === '—' && k === buffer.length - 1 && !isFinal) return null;
-      return k;
-    }
-  };
-  for (let i = 0; i < buffer.length; i++) {
-    const ch = buffer[i];
-    if (PAREN_OPEN.includes(ch)) {
-      const g = scanParenGroup(buffer, i, isFinal);
-      // 右括号还没到：连同前面没断的半句原样留到下一块再判（前半句里没有断点，重扫是幂等的）
-      if (g.kind === 'pending') return { bubbles, rest: cur + buffer.slice(i), seps };
-      const armLen = prefixArmLength(cur);
-      if (g.kind === 'group' && armLen === 0 && !KAOMOJI_ARM.test(buffer[g.close + 1] ?? '') && isTextAside(buffer.slice(i + 1, g.close))) {
-        // 文字括注：句中的接在句里；句首的单独一泡
-        if (cur.trim()) { cur += buffer.slice(i, g.close + 1); i = g.close; continue; }
-        const k = sepEnd(g.close + 1);
-        if (k === null) return { bubbles, rest: cur + buffer.slice(i), seps };
-        cur += buffer.slice(i, g.close + 1);
-        flush(buffer.slice(g.close + 1, k));
-        i = k - 1;
-        continue;
-      }
-      if (g.kind === 'group') {
-        const k = sepEnd(g.end);
-        if (k === null) return { bubbles, rest: cur + buffer.slice(i), seps };
-        const arms = cur.slice(cur.length - armLen);
-        cur = cur.slice(0, cur.length - armLen);
-        flush();
-        cur = arms + buffer.slice(i, g.end);
-        flush(buffer.slice(g.end, k));
-        i = k - 1;
-        continue;
-      }
-      const arms = cur.slice(cur.length - armLen);
-      cur = cur.slice(0, cur.length - armLen);
-      flush();
-      cur = arms + ch;
-      continue;
-    }
-    if (PAREN_CLOSE.includes(ch)) {
-      if (cur.trim()) {
-        const k = sepEnd(i + 1);
-        if (k === null) return { bubbles, rest: cur + buffer.slice(i), seps };
-        cur += ch;
-        flush(buffer.slice(i + 1, k));
-        i = k - 1;
-      } else if (seps.length) seps[seps.length - 1] += ch;
-      continue;
-    }
-    // 删掉标点断泡（句号 / 双破折号 / 英文句点 / 换行）：删掉的连同后面的空白记进 sep
-    let cutLen = 0;
-    if (ch === '。' || ch === '\n') cutLen = 1;
-    else if (ch === '—') {
-      // 双破折号「——」：删除并断泡；末位单个 — 非 final → 挂起等下一块拼对
-      if (buffer[i + 1] === '—') cutLen = 2;
-      else if (i === buffer.length - 1 && !isFinal) return { bubbles, rest: cur + ch, seps };
-      else { cur += ch; continue; } // 孤立单破折号原样保留
-    } else if (ch === '.') {
-      // 保护小数/序号（前后都是数字不断）
-      if (/\d/.test(buffer[i - 1] ?? '') && /\d/.test(buffer[i + 1] ?? '')) { cur += ch; continue; }
-      // 句末的 '.' 若是 buffer 最后一位且非 final，可能是省略号/网址开头——留给下个 chunk
-      if (i === buffer.length - 1 && !isFinal) return { bubbles, rest: cur + ch, seps };
-      // 只有后面跟着空白/收尾符（或整段文本就此结束）才算句号；紧跟字母数字的是
-      // Node.js / index.html / 网址一类的词内点，原样保留——此前无条件断句会把
-      // 「config.json」切成「config」「json」两个半截泡（用户上报「词只说一半」来源之一）
-      const nx = buffer[i + 1] ?? '';
-      if (nx && !/[\s"'”』」）)\]】>》]/.test(nx)) { cur += ch; continue; }
-      cutLen = 1;
-    }
-    if (cutLen) {
-      const k = sepEnd(i + cutLen);
-      if (k === null) return { bubbles, rest: cur + buffer.slice(i), seps };
-      flush(buffer.slice(i, k));
-      i = k - 1;
-      continue;
-    }
-    // 留着标点断泡（问号 / 叹号 / 分号 / 省略号）
-    let keepLen = 0;
-    if (ch === '？' || ch === '！' || ch === '?' || ch === '!' || ch === '；' || ch === ';') keepLen = 1;
-    else if (ch === '…') {
-      // 半对省略号跨 chunk：末位单个 … 且非 final → 挂起等下一块
-      if (i === buffer.length - 1 && !isFinal) return { bubbles, rest: cur + ch, seps };
-      keepLen = buffer[i + 1] === '…' ? 2 : 1;
-    }
-    if (keepLen) {
-      const k = sepEnd(i + keepLen);
-      if (k === null) return { bubbles, rest: cur + buffer.slice(i), seps };
-      cur += buffer.slice(i, i + keepLen);
-      flush(buffer.slice(i + keepLen, k));
-      i = k - 1;
-      continue;
-    }
-    cur += ch;
-  }
-  if (isFinal) { flush(); return { bubbles, rest: '', seps }; }
-  return { bubbles, rest: cur, seps };
 }
 
 /** 流式钩子：每切出一泡回调一次；返回 false = 已被打断，停止生成 */
@@ -519,9 +300,9 @@ export interface TurnExtras {
   afterReply?: (text: string, stance: Stance | null, energy: Energy | null, casualShown: boolean) => void;
   /** 收口窗口里预跑的分诊（第 24 批 · D2）：拿到就不再分诊一次；它失败 / 被取消就照常现跑 */
   pretriage?: Promise<TriageResult>;
-  /** 天级数据块（最近几次聊天的摘要）：接在人格 + 规范后面，一天不变、吃前缀缓存 */
+  /** 天级数据块（常驻记忆清单、用户简报、日记……）：接在人格 + 规范后面，一天不变、吃前缀缓存 */
   dayLevel?: string;
-  /** 动态块开头的行（「今天早些时候」的摘要：叙事顺序上它在历史之前，但放在尾部不打断缓存前缀） */
+  /** 动态块开头的行（前情提要：叙事顺序上它在历史之前，但放在尾部不打断缓存前缀） */
   leading?: string[];
   /** 动态块末尾的行（按日子回溯、「记忆里没有」、人设锚——锚一定放最后） */
   trailing?: string[];
@@ -537,35 +318,6 @@ export interface TurnExtras {
   preread?: Promise<ReadResult | null>;
   /** 读用的本地事实（隔了多久 / 连问几轮 / 前几条开头 / 上一轮想的）；没给就现算 */
   readFacts?: LocalTurnFacts;
-}
-
-/**
- * 模型偶尔会模仿历史标注、在回复开头自带一个 [HH:mm] 时间戳——那是给它看的注释，
- * 不是它该说的话，上屏前剥掉。
- */
-const stripStamp = (s: string): string => s.replace(/^\[(?:昨天 |\d{1,2}月\d{1,2}日 )?\d{1,2}:\d{2}\]\s*/, '');
-
-/** reply 文本 → 分段（空行切，≤6 段，去空；超出的不丢，并入末段） */
-export function splitSegments(reply: string): string[] {
-  const parts = reply
-    .split(/\n{2,}/)
-    .map((s) => stripStamp(s.trim()))
-    .filter(Boolean);
-  // 超过上限时不 slice 丢弃剩余——长回复被无声吃掉后半截，正是用户看到的
-  // 「错误地省略语句」来源之一。改为末段合并保底。上限 4 → 6（第 13 轮：回复长短跟着用户走，长回复别硬挤成四泡）
-  const segs = parts.length > 6 ? [...parts.slice(0, 5), parts.slice(5).join('\n')] : parts;
-  return segs.length ? segs : [stripStamp(reply.trim())].filter(Boolean);
-}
-
-/**
- * 普通模式的流式切段（第 24 批 · D3）：按空行切，一段写完就出；最后一段等 isFinal。
- * 与 splitSegments 同一口径（去时间戳、去空），只是不设 6 段上限（流式没法提前合并）。
- */
-export function spliceParagraphs(buffer: string, isFinal: boolean): { bubbles: string[]; rest: string; seps: string[] } {
-  const parts = buffer.split(/\n{2,}/);
-  const rest = isFinal ? '' : (parts.pop() ?? '');
-  const bubbles = parts.map((p) => stripStamp(p.trim())).filter(Boolean);
-  return { bubbles, rest, seps: bubbles.map(() => '\n\n') };
 }
 
 /**
@@ -730,21 +482,10 @@ const ENERGIES: readonly Energy[] = ['low', 'normal', 'high'];
  */
 export const TRIAGE_INSTANT = true;
 
-/**
- * 历史窗口按 8 条一档收缩（第 4 轮）：以前每轮滑一条，发给模型的前缀每轮都不一样，
- * 服务商的前缀缓存一次都命不中。现在窗口在 25~32 条之间浮动、起点每 8 轮才挪一次。
- */
-const HISTORY_MAX = 32;
-const HISTORY_STEP = 8;
-export function historyWindow<T>(items: T[]): T[] {
-  if (items.length <= HISTORY_MAX) return items;
-  const start = Math.ceil((items.length - HISTORY_MAX) / HISTORY_STEP) * HISTORY_STEP;
-  return items.slice(start);
-}
-
-// ── 按轮截窗（第 24 批 · A1）──
-// 以前按「气泡」截 32 条：一条回复是 1–6 个气泡（拟真模式更碎），实测 15 轮后模型只剩第 9–15 轮，开头说的事全忘。
-// 现在先把气泡合成轮，按轮留最近 12–15 轮、起点每 4 轮挪一次（保前缀缓存），再按 6k token 兜一道。
+// ── 对话窗（第 38 批 · 连续上下文）──
+// 以前这里自己截窗：先按气泡截 32 条（第 4 轮），后来按轮留最近 12–15 轮、6k token（第 24 批）。聊久了开头说的事全忘，过了零点更是从头再来。
+// 现在窗口由 store 按 navigatorThread 的水位给：一位人格一条线、跨天不断、按 token 预算（默认 24k）滑动，超了才把最早一截折进前情提要。
+// 本层只在表演前兜一道硬上限（预算 × 1.5）——提要还没写完、或写提要一直失败时，不让请求无限变大。
 /** 一轮 = 用户的一段话 + AI 的一段回复（各自可能是多个气泡）。新的一轮从「上一条是 AI、这一条是用户」处开始 */
 export function turnsOf<T extends { role: 'cat' | 'user' }>(items: T[]): T[][] {
   const turns: T[][] = [];
@@ -754,20 +495,6 @@ export function turnsOf<T extends { role: 'cat' | 'user' }>(items: T[]): T[][] {
     else cur.push(it);
   }
   return turns;
-}
-const TURNS_MAX = 12;
-const TURNS_STEP = 4;
-const TURNS_TOKEN_CAP = 6000;
-/** 窗口从第几轮开始：留最近 12–15 轮，超 6k token 再按 4 轮一档往后退，最少留 4 轮 */
-export function windowStartTurn(turns: Array<Array<{ text: string }>>): number {
-  let start = turns.length <= TURNS_MAX ? 0 : Math.ceil((turns.length - TURNS_MAX) / TURNS_STEP) * TURNS_STEP;
-  const tokens = (from: number) => turns.slice(from).reduce((n, t) => n + t.reduce((m, it) => m + estTokens(it.text) + 6, 0), 0);
-  while (turns.length - start > 4 && tokens(start) > TURNS_TOKEN_CAP) start = Math.min(turns.length - 4, start + TURNS_STEP);
-  return start;
-}
-export function historyWindowTurns(items: TurnHistoryItem[]): TurnHistoryItem[] {
-  const turns = turnsOf(items);
-  return turns.slice(windowStartTurn(turns)).flat();
 }
 /** 一轮里连续同角色的气泡合成一行（分诊的「最近对话」用） */
 function turnLines(turn: TurnHistoryItem[], maxChars: number): string[] {
@@ -1016,11 +743,12 @@ export async function runNavigatorTurn(
         buildTopicPermission(stance, energy),
         turnExtras.coachLine ?? '',
       ]).filter(Boolean).join('\n');
-  // 拼装（第 24 批）：［人格 + 规范 + 天级块］［按轮截的历史］［早些时候摘要 + 今日状态 + 素材 + 本轮卡片 + 姿态 + 回溯 + 人设锚］［最新一句］
-  // 天级块一天不变、跟着人格一起吃前缀缓存；会变的全在尾部那条 system 里
+  // 拼装（第 24 批；第 38 批历史改成连续的）：［人格 + 规范 + 天级块（常驻记忆清单在最前）］［这条线上还在窗口里的原话，可能跨好几天］
+  // ［前情提要 + 今日状态 + 素材 + 本轮卡片 + 姿态 + 回溯 + 人设锚］［最新一句］
+  // 天级块一天不变、历史只在尾部追加，一起吃前缀缓存；会变的全在尾部那条 system 里
   const messages: AIMessage[] = [
     { role: 'system', content: [personaOrNeutral(personaPrompt), PERFORM_RULES, turnExtras.dayLevel ?? ''].filter(Boolean).join('\n') },
-    ...historyToMessages(historyWindowTurns(history)),
+    ...historyToMessages(capToBudget(history, CONTEXT_BUDGET[contextSizeOf(settings)] * HARD_CAP_RATIO)),
     {
       role: 'system',
       content: [...(turnExtras.leading ?? []), buildDynamicContext(snap, swallowed, cards), ...extraContext, ...casual, turnFacts, ...readLines, ...(turnExtras.trailing ?? [])]

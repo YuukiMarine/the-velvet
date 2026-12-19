@@ -90,7 +90,7 @@ export function mergeSessionRows(base: Row, other: Row): Row {
 }
 
 /** 助手记忆的「簿记字段」：每轮召回都会动，比较两边是不是同一条时不看它们（不然几乎每条都算冲突） */
-const MEMO_BOOKKEEPING = ['lastRecalledAt', 'recallCount', 'usedCount', 'lastUsedAt'] as const;
+const MEMO_BOOKKEEPING = ['lastRecalledAt', 'recallCount', 'usedCount', 'lastUsedAt', 'followUpOffered'] as const;
 const withoutBookkeeping = (row: Row): Row => {
   const out: Row = { ...row };
   for (const k of MEMO_BOOKKEEPING) delete out[k];
@@ -112,7 +112,7 @@ function mergeMemoRows(base: Row, other: Row): Row {
   if (!out.supersededBy && other.supersededBy) out.supersededBy = other.supersededBy;
   if (out.invalidAt || out.supersededBy) out.status = 'archived';
   if (!base.followUp || !other.followUp) delete out.followUp;
-  for (const k of ['recallCount', 'usedCount', 'promiseDeferred'] as const) {
+  for (const k of ['recallCount', 'usedCount', 'promiseDeferred', 'followUpOffered'] as const) {
     const v = Math.max(Number(base[k] ?? 0), Number(other[k] ?? 0));
     if (v > 0) out[k] = v;
   }

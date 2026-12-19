@@ -558,7 +558,7 @@ export const NavigatorWindow = () => {
     });
   }, [msgCount, nav.phase, nav.isOpen, bold]);
 
-  // 上拉到顶：加载更早一天的对话（当前人格线，7 天保存期），并保持滚动位置不跳
+  // 上拉到顶：加载更早一天的对话（当前人格线；原文一直留在本机，拉到第一场为止），并保持滚动位置不跳
   const onListScroll = async () => {
     const el = listRef.current;
     if (!el || el.scrollTop > 30 || loadingOlderRef.current || !nav.hasOlder) return;
@@ -980,8 +980,17 @@ export const NavigatorWindow = () => {
                 {nav.messages.map((m, i) => {
                   const prev = nav.messages[i - 1];
                   const showStamp = !prev || m.createdAt - prev.createdAt > TIME_GAP_MS;
+                  // 对话窗的水位（第 38 批）：这条线往上的原话已经不在带给模型的对话里了（折进了前情提要）；屏幕上和库里都还在
+                  const foldLine = nav.contextFrom > 0 && !!prev && prev.createdAt < nav.contextFrom && m.createdAt >= nav.contextFrom;
                   return (
                     <div key={m.id} className="relative space-y-3" style={{ zIndex: 1 }}>
+                      {foldLine && (
+                        <div data-context-line className={`flex items-center gap-2 pt-1 text-[10px] font-bold ${bright ? 'text-[#3c69c9]' : isP5 ? 'text-[#f0e9df]/70' : 'text-gray-500'}`}>
+                          <span aria-hidden className="h-px flex-1 bg-current opacity-30" />
+                          <span>这条线往上的，助手只记得大意</span>
+                          <span aria-hidden className="h-px flex-1 bg-current opacity-30" />
+                        </div>
+                      )}
                       {showStamp && (
                         <div className={`pt-1 text-center text-[10px] font-bold ${bright ? 'text-[#3c69c9]' : isP5 ? '' : 'text-gray-500'}`}>
                           {isP5 ? (
@@ -1273,7 +1282,8 @@ const TypingRow = ({ sk, bright, bold, p5 = false }: { sk: Skin; bright: boolean
   </div>
 );
 
-// ── 「想起了两件事」小标（第 26 批 · B4）：这条回复用到的记忆，点开能看、改、删、别再提 ──
+// ── 「想起了两件事」小标（第 26 批 · B4）：这条回复用到的记忆，点开能看、改、删、别再提。
+//    第 38 批：默认不显示（settings.navigatorShowRecall 打开才出），挂的也只剩真沾边 / 真用到的那几条 ──
 const RecalledNote = ({ ids, bright }: { ids: string[]; bright: boolean }) => {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Array<{ id: string; text: string; gone?: boolean; muted?: boolean }>>([]);
@@ -1358,8 +1368,10 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, onConfirm, on
     const t = window.setInterval(tickUndo, 30_000);
     return () => window.clearInterval(t);
   }, [undoable]);
+  // 「想起了 x 件事」默认不显示（第 38 批）：设置 → 助手 里打开才出
+  const showRecall = useAppStore((st) => !!st.settings.navigatorShowRecall);
   if (m.role === 'summary') {
-    // compact 产物：早前对话的折叠占位
+    // 老版本压缩留下的占位（第 38 批起不再压缩原文，新的不会再有）
     return (
       <div className={`mx-auto max-w-[90%] px-4 py-2 text-center text-[11px] font-bold leading-relaxed [overflow-wrap:anywhere] ${bright ? 'text-white/75' : 'text-gray-500'}`}>
         —— 早前的对话已收进记忆 ——
@@ -1421,7 +1433,7 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, onConfirm, on
               </div>
             )}
           </BubbleIn>
-          {m.recalled && m.recalled.length > 0 && <RecalledNote ids={m.recalled} bright={bright} />}
+          {showRecall && m.recalled && m.recalled.length > 0 && <RecalledNote ids={m.recalled} bright={bright} />}
         </div>
       </div>
     );

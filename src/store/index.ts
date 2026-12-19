@@ -68,7 +68,7 @@ export const ALL_LOCAL_TABLES = [
   'personas', 'shadows', 'battleStates', 'strata',
   'confidants', 'confidantEvents', 'counselSessions', 'counselArchives',
   'ledgerEntries', 'budgets', 'assets', 'wishes',
-  // F6 黑猫：人格 / 原子记忆 / 会话与消息（聊天原文 7 天即焚，但"清空数据"必须清）
+  // F6 黑猫：人格 / 原子记忆 / 会话与消息（聊天原文只存本机、一直留着；"清空数据"必须清，导入备份不清——见 resetAllData）
   'navigatorPresets', 'navigatorMemos', 'navigatorSessions', 'navigatorMessages',
   // 第 28 批 助手操作日志（本地专属；不上云、不进主备份，"清空数据"必须清）
   'navigatorActions',
@@ -510,7 +510,7 @@ interface AppState {
    * 与 deleteActivity 互斥两条路径：deleteActivity = "删除并回档"，本方法 = "仅删除条目"。
    */
   deleteActivityRecordOnly: (id: string) => Promise<void>;
-  /** keepImages：导入主备份时用——配图不在主备份里也不上云，清掉就再也回不来 */
+  /** keepImages：导入主备份时用——配图和助手的聊天原文不在主备份里也不上云，清掉就再也回不来（第 38 批起聊天原文同口径） */
   resetAllData: (opts?: { keepImages?: boolean }) => Promise<void>;
   /** 导入成功后顺便数一数「记录已不存在的配图」；> 0 时置 orphanImagesPrompt，App 顶层弹询问窗 */
   importData: (jsonData: string) => Promise<ImportDataResult>;
@@ -3153,7 +3153,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   resetAllData: async (opts) => {
     for (const t of ALL_LOCAL_TABLES) {
-      if (opts?.keepImages && (t === 'activityImages' || t === 'activityImageData' || t === 'bgmTracks')) continue;
+      if (opts?.keepImages && (t === 'activityImages' || t === 'activityImageData' || t === 'bgmTracks' || t === 'navigatorMessages')) continue;
       await db.table(t).clear();
     }
     if (!opts?.keepImages) await loadActivityImageIndex(true); // 表清了，内存里的缩略图索引也要清
@@ -3163,9 +3163,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     // 黑猫是独立 store：表清了，内存里的人格列表/消息流还留着，不重置会出现
     //「数据已清空但猫还在接着上一句说」的错乱。人格表「读过了」的标记也要撤掉，不然导入回来的自定义人格要重启才读得到
     try {
-      const { useNavigatorStore, invalidateNavigatorPresets } = await import('@/store/navigator');
-      useNavigatorStore.setState({ messages: [], presets: [], sessionId: null, phase: 'idle' });
+      const { useNavigatorStore, invalidateNavigatorPresets, resetNavigatorThread } = await import('@/store/navigator');
+      useNavigatorStore.setState({ messages: [], presets: [], sessionId: null, phase: 'idle', contextFrom: 0 });
       invalidateNavigatorPresets();
+      resetNavigatorThread();
     } catch { /* 尚未加载过黑猫模块则无需重置 */ }
 
     set({
@@ -3388,12 +3389,14 @@ export const useAppStore = create<AppState>((set, get) => ({
     const snapshot: Record<string, unknown[]> = {};
     for (const t of ALL_LOCAL_TABLES) {
       if (t === 'bgmTracks') continue; // 导入音乐的 Blob（最多 120MB）不进内存快照：导入时不清它，也不需要恢复
+      if (t === 'navigatorMessages') continue; // 助手的聊天原文（第 38 批起一直留着，可能带图、很大）同口径：导入时不清它
       snapshot[t] = await db.table(t).toArray();
     }
 
     // 2.5 文件里缺的表保留本机那张（第 31 批）：老版本导出的备份没有记账 / 人格 / 记忆 / 宣告卡 / 窥探命运 / 助手相处记录，
     //     以前导进来会把本机这几张悄悄清空。本机专属（永不进备份）的几张各有口径：
-    //       · 聊天原文跟着会话行走——备份带了会话行就换掉（不换就成了没主的消息），没带就连会话一起留着；
+    //       · 聊天原文一直留着（第 38 批：原文只存本机、不再删；以前备份带了会话行就把原文整张清掉）。
+    //         消息是挂在会话行 id 上的，所以导入会话行之后把本机「挂着消息」的那些会话行对回去，见下面 v11 那段；
     //       · 在线好友的自裁卡面是缓存，留着；
     //       · 助手操作日志（撤销材料）和谏言原文不留：撤销要是作用到导入后的数据上会改错东西。
     const hasKey = (k: string) => Array.isArray((data as Record<string, unknown>)[k]);
@@ -3404,7 +3407,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       keepTables.add(table);
       if ((snapshot[table]?.length ?? 0) > 0) keptLocal.push(label);
     }
-    if (!hasKey('navigatorSessions')) keepTables.add('navigatorMessages');
     keepTables.add('onlineCardFaces');
 
     // 3. 写入新数据；若失败则从快照恢复
@@ -3659,6 +3661,34 @@ export const useAppStore = create<AppState>((set, get) => ({
           if (!ns || typeof ns.id !== 'string' || typeof ns.dateKey !== 'string') continue;
           await db.navigatorSessions.put({ ...ns, createdAt: new Date(ns.createdAt), updatedAt: new Date(ns.updatedAt ?? ns.createdAt) });
         }
+        // 聊天原文留着（第 38 批）：本机挂着消息的会话行要对回去，不然那些消息就成了没主的、再也翻不到。
+        // 口径同云端拉取（sync.ts 的 navigatorSessions 段）：id 对得上的不用管；同一天同一人格但 id 不同的（别的设备导出的备份），
+        // 留本机那行（消息挂在它的 id 上），摘要 / 日记从备份那行补；备份里没有那天的，本机那行原样放回
+        try {
+          const withMsgs = new Set((await db.navigatorMessages.orderBy('sessionId').uniqueKeys()).map(String));
+          const locals = ((snapshot.navigatorSessions ?? []) as NavigatorSessionRow[]).filter((l) => withMsgs.has(l.id));
+          if (locals.length) {
+            const now = await db.navigatorSessions.toArray();
+            const byId = new Set(now.map((x) => x.id));
+            const byPair = new Map(now.map((x) => [`${x.dateKey}|${x.presetId ?? ''}`, x]));
+            for (const l of locals) {
+              if (byId.has(l.id)) continue;
+              const other = byPair.get(`${l.dateKey}|${l.presetId ?? ''}`);
+              if (other) {
+                await db.navigatorSessions.delete(other.id);
+                await db.navigatorSessions.put({
+                  ...l,
+                  compactedSummary: l.compactedSummary ?? other.compactedSummary,
+                  personaSummary: l.personaSummary ?? other.personaSummary,
+                  diary: l.diaryDeleted ? undefined : (l.diary ?? other.diary),
+                  userSpoke: l.userSpoke || other.userSpoke,
+                });
+              } else {
+                await db.navigatorSessions.put(l);
+              }
+            }
+          }
+        } catch (e) { console.warn('[import] 聊天原文的会话行没对回去（原文还在库里）', e); }
       }
       // v9 补挂：旧版每日事件。全字段字符串，无 Date 需还原（见 backup.ts 同处注释）
       if (data.dailyEvents && Array.isArray(data.dailyEvents)) {
@@ -3687,7 +3717,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       try {
         await get().resetAllData({ keepImages: true });
         for (const t of ALL_LOCAL_TABLES) {
-          if (t === 'activityImages' || t === 'activityImageData' || t === 'bgmTracks') continue;
+          if (t === 'activityImages' || t === 'activityImageData' || t === 'bgmTracks' || t === 'navigatorMessages') continue;
           const rows = snapshot[t];
           if (rows && rows.length) await db.table(t).bulkAdd(rows as never[]);
         }

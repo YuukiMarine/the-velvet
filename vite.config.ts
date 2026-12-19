@@ -101,7 +101,10 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'velvet-fonts-v1',
-              expiration: { maxEntries: 8, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              // 上限要盖住 /fonts/ 下的全部文件：标题黑体切成了 101 个 unicode-range 分片，
+              // 加上 6 个整包字体和 1 份 CSS 共 108 个。旧值 8 是分片之前定的——分片后浏览器
+              // 按用到的字逐片取，缓存不停地把先来的挤掉，离线时标题字大半落回系统字（第 38 批）。
+              expiration: { maxEntries: 160, maxAgeSeconds: 60 * 60 * 24 * 365 },
               cacheableResponse: { statuses: [0, 200] },
             },
           },

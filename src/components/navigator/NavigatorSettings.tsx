@@ -19,6 +19,7 @@ import { finalizeStaleSessions } from '@/utils/navigatorMemory';
 import { mergedNavigatorPresets } from '@/constants/navigatorPresets';
 import { RECORDS_LEVELS, RECORDS_LEVEL_DESC, RECORDS_LEVEL_LABELS, recordsLevelOf, recordsLevelPatch } from '@/utils/navigatorBriefing';
 import { TEMPERAMENTS, TEMPERAMENT_DESC, TEMPERAMENT_LABELS, temperamentOf } from '@/utils/navigatorRead';
+import { CONTEXT_SIZES, CONTEXT_SIZE_DESC, CONTEXT_SIZE_LABELS, contextSizeOf } from '@/utils/navigatorThread';
 import { TONE_WORDS, closedGenerator, usePersonaEditor } from './usePersonaEditor';
 import { Toggle } from '@/components/Toggle';
 import { PresetAvatar, PRESET_GLYPH_IDS } from './PresetAvatar';
@@ -33,6 +34,7 @@ export const NavigatorSettings = () => {
   const { settings, updateSettings } = useAppStore(useShallow(s => ({ settings: s.settings, updateSettings: s.updateSettings })));
   const recordsLevel = recordsLevelOf(settings);
   const temperament = temperamentOf(settings);
+  const contextSize = contextSizeOf(settings);
   const nav = useNavigatorStore();
   const hasAI = !!getAIConfig(settings);
   const activeId = nav.activePreset().id;
@@ -186,6 +188,36 @@ export const NavigatorSettings = () => {
             onChange={(v) => updateSettings({ navigatorMemoryIsolated: v })}
             aria-label="记忆按人格隔离"
           />
+        </div>
+      </div>
+      {/* ── 对话记多长（第 38 批 · 连续上下文）：跨天不断，超出的最早一段收成前情提要；聊天记录本身不删 ── */}
+      <div className="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700" data-testid="context-size">
+        <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">对话记多长</div>
+        <p className="mt-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
+          每次回话时带上多少之前的原话。过了零点也接着记；超出的最早一段它只记大意。聊天记录本身一直留在这台设备上，往上翻都在。{CONTEXT_SIZE_LABELS[contextSize]}：{CONTEXT_SIZE_DESC[contextSize]}。
+        </p>
+        <div className="mt-2 flex gap-1.5" role="radiogroup" aria-label="对话记多长">
+          {CONTEXT_SIZES.map((v) => {
+            const on = contextSize === v;
+            return (
+              <button key={v} type="button" role="radio" aria-checked={on} title={CONTEXT_SIZE_DESC[v]} onClick={() => updateSettings({ navigatorContextSize: v })}
+                className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${on ? 'bg-primary text-white' : 'border border-gray-200 text-gray-600 dark:border-gray-700 dark:text-gray-300'}`}>
+                {CONTEXT_SIZE_LABELS[v]}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {/* ── 显示「想起了几件事」（第 38 批：默认不显示）── */}
+      <div className="flex items-start justify-between gap-3 rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700">
+        <div>
+          <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">显示「想起了几件事」</div>
+          <p className="mt-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
+            在回复下面标出这句话用到了哪几条记忆，点开能改、删、别再提。默认不显示。
+          </p>
+        </div>
+        <div className="mt-0.5 shrink-0">
+          <Toggle checked={!!settings.navigatorShowRecall} onChange={(v) => updateSettings({ navigatorShowRecall: v })} aria-label="显示想起了几件事" />
         </div>
       </div>
       {/* ── 性格（第 36 批 · LIVE MODE）：对用户只开这一个分档 ── */}

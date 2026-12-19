@@ -770,7 +770,7 @@ function FateCardFace({ verdict, width }: { verdict: string | null; width: numbe
       <div className="min-h-[30px] px-1 text-center text-[11px] font-black leading-snug" style={{ color: '#efe6c8' }}>
         {verdict ?? '……'}
       </div>
-      <div className="text-[7px] font-bold tracking-[0.3em]" style={{ color: 'rgba(239,230,200,0.4)' }}>THE VELVET ROOM</div>
+      <div className="text-[7px] font-bold tracking-[0.3em]" style={{ color: 'rgba(239,230,200,0.4)' }}>THE VELVET</div>
     </div>
   );
 }

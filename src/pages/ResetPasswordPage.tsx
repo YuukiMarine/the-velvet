@@ -162,7 +162,7 @@ export function ResetPasswordPage() {
           <h1 className="text-xl font-bold tracking-wide">
             {phase === 'success' ? '密码已更新' : phase === 'fatal' ? (fatal?.title ?? '出错了') : '重置密码'}
           </h1>
-          <p className="mt-1 text-xs text-violet-200/60">靛蓝色房间 · The Velvet Room</p>
+          <p className="mt-1 text-xs text-violet-200/60">靛蓝色房间 · The Velvet</p>
         </div>
 
         {/* 主体 */}

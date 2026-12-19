@@ -12,6 +12,8 @@ const DATA_CACHE_KEYS = [
   'velvet.navCare.v1', 'velvet.navAssoc.v1', 'velvet.navBond.v1', 'velvet.navActivePreset.v1',
   'velvet.navMissingPresetNotice.v1', 'velvet.reportNotice.v1', 'velvet:aiDiag.v1',
   'velvet.navInnerShown.v1', 'velvet.navEvolve.v1', 'velvet.navTarotConclusion.v1',
+  // 对话窗的水位 / 前情提要（第 38 批 · navigatorThread）：跟着聊天原文走——清空数据时清，导入备份时原文留着它也留着
+  'velvet.navThread.v1',
   // AI 任务的半成品 / 草稿
   'velvet:revealJob.stratum.v1', 'velvet:revealJob.final.v1', 'velvet:moonJob',
   'velvet.dailyDraw.pending.v1', 'velvet.longReading.pending.v1', 'velvet.followUp.pending.v1',

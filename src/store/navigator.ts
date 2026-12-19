@@ -8,6 +8,10 @@
  * 持久化（Batch3）：会话按「每日 × 人格」一条（跨天清流、切人格开新会话，当日切回旧人格
  * 恢复旧会话）；消息/卡片状态/吞话全部落 Dexie，跨重启存活。hydrate 异步、写库 fire-and-forget，
  * 竞态用 pendingWrites 缓冲（hydrate 完成前产生的消息补写入库）。
+ *
+ * 连续上下文（第 38 批）：会话行还是一天一条（界面按天翻、日记 / 归档按天写），但**带给模型的对话不再按天断**——
+ * 一位人格一条线：之前几天还在对话窗里的原话（threadPrior）+ 今天的，按 token 预算滑动；超了才把最早一截折进前情提要
+ * （maintainThread，规则在 navigatorThread）。聊天原文一直留在本机，不再有 7 天删除，也不再有「压缩」把原文换成摘要。
  */
 import { create } from 'zustand';
 import { prefetchWeather, weatherConfigOf } from '@/utils/weather';
@@ -20,7 +24,7 @@ import {
   buildSnapshot, type NavigatorDraft,
 } from '@/utils/navigatorRegistry';
 import {
-  generateAIGreeting, runNavigatorTurn, splitSegments, startTriage, turnsOf, windowStartTurn,
+  generateAIGreeting, runNavigatorTurn, splitSegments, startTriage,
   type MemoRef, type TriageResult, type TurnExtras, type TurnHistoryItem,
 } from '@/utils/navigatorIntent';
 import { assocTick, pickAssociation } from '@/utils/navigatorAssociation';
@@ -54,15 +58,20 @@ import {
 import { MILESTONES } from '@/utils/navigatorBond';
 import { dayLabelCN, relativeDayCN } from '@/utils/navigatorClock';
 import {
-  bitsBlock, buildWarmthLine, finalizeStaleSessions, getProfile, lazySweepMemos, localEarlySummary, maybeCompactLive, noteBitsUsed,
-  recallMemories, rowsToLines, summarizeEarlyToday,
+  bitsBlock, buildWarmthLine, finalizeStaleSessions, followUpLine, getProfile, lazySweepMemos, loadTurnMemory, noteBitsUsed, noteFollowUpOffered,
+  summarizeThreadFold,
 } from '@/utils/navigatorMemory';
+import { ROSTER_GREET_TOKENS } from '@/utils/navigatorRecall';
+import {
+  capToBudget, chunkLines, CONTEXT_BUDGET, contextSizeOf, FOLD_KEEP_RATIO, foldLines, HARD_CAP_RATIO, itemTokens, localFoldSummary, planFold,
+  readThread, threadSummaryBlock, writeThread, type ThreadLineItem,
+} from '@/utils/navigatorThread';
 import { markReportGreeted } from '@/utils/reportNotice';
 import { buildTopicPermission, noteHappeningsMentioned, noteTopicsMentioned, unmentionedHappenings } from '@/utils/navigatorTopics';
 import { buildWishContextLine, maybeProposeWishProgress } from '@/utils/navigatorWishProgress';
 import { describeImagesEach, joinImageDescriptions } from '@/utils/visionIntake';
 import { BUILTIN_NAVIGATOR_PRESETS, knownCustomPreset, markPresetMissing, personaWithExamples, resolveNavigatorPreset } from '@/constants/navigatorPresets';
-import type { NavigatorMessageRow, NavigatorPreset, NavigatorSessionRow, Settings } from '@/types';
+import type { NavigatorMemo, NavigatorMessageRow, NavigatorPreset, Settings } from '@/types';
 
 /**
  * 这个人格今天问候过没有（第 37 批 · 串戏修补）：以前全人格共用 navigatorLastGreetDate，当天先和黑猫聊过、再切到别的人格，
@@ -97,7 +106,7 @@ export interface NavigatorMessage {
   receipt?: string;
   /** 沉下来的那一轮（第 25 批）：归档时标 [沉]，归档器不从中出话头 */
   heavy?: boolean;
-  /** 这条回复用到的记忆 id（第 26 批 · 「想起了两件事」小标，挂在一轮回复的第一泡上） */
+  /** 这条回复沾到的记忆 id（「想起了 x 件事」小标，挂在一轮回复的第一泡上；第 38 批起回完再挂、设置里打开才显示） */
   recalled?: string[];
   /** 执行过又撤销了（第 28 批 · G2）：卡片标「已撤销」，实录写【已撤销】 */
   undone?: boolean;
@@ -106,7 +115,7 @@ export interface NavigatorMessage {
   /** 同一条回复里这一泡后面切掉的原文（句号 / 双破折号 / 换行；没删 = ''）：拼回历史按它接（第 33 批） */
   sep?: string;
   createdAt: number;
-  /** 归属会话：上拉加载的历史消息与今日会话共存于 messages，凭它区分（上下文只用今日的） */
+  /** 归属会话：上拉加载的历史消息与今日会话共存于 messages，凭它区分（收口批 / 卡片实录只认今日的；写库时写回它自己的会话） */
   sessionId?: string;
 }
 
@@ -133,7 +142,7 @@ interface NavigatorState {
   messages: NavigatorMessage[];
   /** 已加载历史的最早日期（上拉分页游标；初始=今日） */
   oldestLoadedDate: string;
-  /** 是否还有更早的历史可拉（7 天保存期内） */
+  /** 是否还有更早的历史可拉（原文一直留在本机，拉到这位人格的第一场为止） */
   hasOlder: boolean;
   /** 上拉加载更早一天的对话（当前人格线；返回是否加载到内容） */
   loadOlder: () => Promise<boolean>;
@@ -145,10 +154,10 @@ interface NavigatorState {
    */
   presetNotice: string | null;
   /**
-   * 「今天早些时候」（第 24 批 · A1）：掉出对话窗的早些轮次压成的滚动摘要（随会话行持久化）。
-   * 对话窗按轮留最近 12–15 轮，再早的靠它接上——以前窗外的部分什么都没有，聊久了开头说的事全忘
+   * 对话窗的水位（第 38 批 · 连续上下文）：带给模型的原话从这个时刻（消息的 createdAt）开始，再早的在前情提要里。
+   * 0 = 还没折过（载入的都在窗里）。界面据此在消息流里画一道「这条线往上，助手只记得大意」
    */
-  earlySummary: NonNullable<NavigatorSessionRow['earlySummary']> | null;
+  contextFrom: number;
   /** 仲裁器相位（UI 据此渲染打字指示等） */
   phase: NavigatorPhase;
   open: () => void;
@@ -177,9 +186,18 @@ interface NavigatorState {
   updateCard: (id: string, patch: Partial<Pick<NavigatorMessage, 'draft' | 'cardStatus' | 'userEdited' | 'receipt' | 'undone' | 'actionAt'>>) => void;
 }
 
+/**
+ * 消息的时刻严格递增（第 38 批）：同一毫秒里连推几泡（问候分段、卡片连发）以前 createdAt 相同，
+ * 重开后按 createdAt 排序时这几泡的先后就看 id 的字典序了——顺序会乱；对话线按时刻折叠也要靠它分得清先后
+ */
+let lastMsgAt = 0;
+const nextMsgAt = (): number => {
+  lastMsgAt = Math.max(Date.now(), lastMsgAt + 1);
+  return lastMsgAt;
+};
 const msg = (partial: Omit<NavigatorMessage, 'id' | 'createdAt'>): NavigatorMessage => ({
   id: uuidv4(),
-  createdAt: Date.now(),
+  createdAt: nextMsgAt(),
   ...partial,
 });
 
@@ -225,12 +243,26 @@ const clearPrefetch = () => {
   prefetch?.abort.abort();
   prefetch = null;
 };
-/** 「今天早些时候」摘要单飞 */
-let earlyBusy = false;
+/**
+ * 连续上下文（第 38 批）：这位人格今天之前、还在对话窗里的原话（旧 → 新）。只进上下文、不进界面——界面看更早的靠上拉。
+ * 已经转成轻量的行（正文里带好图片转述），不留图片本体。挂载会话时装、换人格 / 过零点时清、折叠后裁。
+ */
+interface ThreadItem extends ThreadLineItem { sep?: string }
+let threadPrior: ThreadItem[] = [];
+/** 折叠单飞；写提要失败后歇一会儿再试 */
+let threadBusy = false;
+let threadRetryAt = 0;
+/** 一次折的量太大就分几块并进提要（每块 ≤ 这么多 token） */
+const FOLD_CHUNK_TOKENS = 8000;
+/** 上次说话到现在不到这么久（哪怕过了零点）：算接着聊——不另起问候，上一场对话直接留在屏幕上 */
+const CONTINUE_GAP_MS = 3 * 3600_000;
+/** 清空数据 / 导入之后由 store 调：内存里的对话线一并清掉 */
+export function resetNavigatorThread(): void {
+  threadPrior = [];
+  threadRetryAt = 0;
+}
 /** 上一轮带着的记忆（第 26 批）：分诊的 forget 卡只认这些 id；预跑分诊时也用它 */
 let lastMemoRefs: MemoRef[] = [];
-/** 掉出对话窗、还没被早些时候摘要覆盖的轮次攒到这么多才压一次 */
-const EARLY_SUMMARY_MIN_TURNS = 6;
 
 /**
  * AI 问候的**总闸**（不再是唯一计时）。
@@ -333,14 +365,32 @@ const fromRow = (r: NavigatorMessageRow): NavigatorMessage => ({
   sessionId: r.sessionId,
 });
 
+/** 一条消息在上下文里的正文：带图的把转述带上（第 4 轮；没转述也没配文的给个占位） */
+const contextTextOf = (m: Pick<NavigatorMessage, 'text' | 'imageDataUrl' | 'imageDesc'>): string =>
+  m.imageDataUrl
+    ? `${m.text ?? ''}${m.imageDesc ? `（图片：${m.imageDesc.slice(0, 160)}）` : m.text ? '' : '（发了一张图片）'}`
+    : (m.text ?? '');
+
+/** 消息 / 库里的行 → 对话线上的一行（卡片不进；没正文的不进） */
+const toThreadItem = (m: Pick<NavigatorMessage, 'role' | 'text' | 'imageDataUrl' | 'imageDesc' | 'createdAt' | 'sep'>): ThreadItem | null => {
+  if (m.role !== 'cat' && m.role !== 'user' && m.role !== 'summary') return null;
+  const text = contextTextOf(m);
+  if (!text) return null;
+  return { role: m.role, text, createdAt: m.createdAt, ...(m.role === 'cat' && m.sep !== undefined ? { sep: m.sep } : {}) };
+};
+type TalkItem = ThreadItem & { role: 'cat' | 'user' };
+const isTalk = (x: ThreadItem): x is TalkItem => x.role !== 'summary';
+
 export const useNavigatorStore = create<NavigatorState>((set, get) => {
   /** 消息写库（fire-and-forget；未 hydrate 先排队） */
   const persistMessage = (m: NavigatorMessage) => {
     const sid = get().sessionId;
     if (!sid) { pendingWrites.push(m); return; }
-    void db.navigatorMessages.put(toRow(m, sid)).catch((e) => console.warn('[navigator] 消息写库失败', e));
+    // 写回它自己的会话（第 38 批修）：上拉看到的前几天的卡片点了确认 / 取消，以前一律盖成今天的会话 id——那条消息就「搬」到了今天
+    const own = m.sessionId ?? sid;
+    void db.navigatorMessages.put(toRow(m, own)).catch((e) => console.warn('[navigator] 消息写库失败', e));
     // userSpoke：「相处时长」数一起聊过几天用（这天用户开过口）
-    void db.navigatorSessions.update(sid, { updatedAt: new Date(), ...(m.role === 'user' ? { userSpoke: true } : {}) }).catch(() => {});
+    if (own === sid) void db.navigatorSessions.update(sid, { updatedAt: new Date(), ...(m.role === 'user' ? { userSpoke: true } : {}) }).catch(() => {});
   };
 
   const persistSwallowed = () => {
@@ -378,13 +428,21 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
           });
         }
         const rows = await db.navigatorMessages.where('sessionId').equals(sessionId).sortBy('createdAt');
+        // 连续上下文（第 38 批）：这位人格之前几天、还在对话窗里的原话
+        const thread = await loadThreadPrior(preset.id, today);
         swallowed = existing?.swallowed ?? [];
         // hydrate 期间产生的内存消息（如无 Key 秒开就发话）追加在库存消息之后并补写
         const inMemoryNew = pendingWrites.slice().map((m) => ({ ...m, sessionId }));
         pendingWrites = [];
-        set({ sessionId, dateKey: today, messages: [...rows.map(fromRow), ...inMemoryNew], oldestLoadedDate: today, hasOlder: true, earlySummary: existing?.earlySummary ?? null });
+        threadPrior = thread.prior;
+        // 刚聊完不久又打开（哪怕过了零点）：上一场对话直接留在屏幕上，接着聊（greet 那边也不另起问候）
+        const carry = thread.lastRows.length && Date.now() - thread.lastAt < CONTINUE_GAP_MS ? thread.lastRows.map(fromRow) : [];
+        set({
+          sessionId, dateKey: today, messages: [...carry, ...rows.map(fromRow), ...inMemoryNew],
+          oldestLoadedDate: carry.length ? thread.lastDateKey : today, hasOlder: true, contextFrom: thread.at,
+        });
         for (const m of inMemoryNew) persistMessage(m);
-        void purgeExpired(today);
+        void maintainThread(); // 上下文长度调小过 / 上次没折完：这里补一次
       } catch (e) {
         console.warn('[navigator] 会话挂载失败（本次退化为内存会话）', e);
       } finally {
@@ -394,17 +452,52 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
     return hydrating;
   };
 
-  /** 7 天保存期：更早会话的消息删除（会话行与摘要保留——记忆已提炼，原文可弃） */
-  const purgeExpired = async (today: string) => {
+  /**
+   * 这位人格今天之前、还在对话窗里的原话（第 38 批）。聊天原文一直留在本机——以前这里是「7 天保存期」的删除。
+   *   · 水位定过：水位之后的全装（到硬上限为止）；
+   *   · 没定过（刚升级上来 / 这位人格第一次用）：从最近往前装到预算的六成——留出余量，免得下一轮就要折——并把水位定在装到的地方
+   *     （再早的那些天，日记和每天的摘要里有）。
+   * 顺手带回最近一场有内容的会话：刚聊完不久的话直接留在屏幕上。
+   */
+  const loadThreadPrior = async (presetId: string, today: string): Promise<{ prior: ThreadItem[]; at: number; lastRows: NavigatorMessageRow[]; lastDateKey: string; lastAt: number }> => {
+    const st = readThread(presetId);
+    const out = { prior: [] as ThreadItem[], at: st.at, lastRows: [] as NavigatorMessageRow[], lastDateKey: today, lastAt: 0 };
     try {
-      const cutoff = new Date(Date.parse(today) - 7 * 86400_000);
-      const cutoffKey = toLocalDateKey(cutoff);
-      const old = (await db.navigatorSessions.toArray()).filter((s) => s.dateKey < cutoffKey);
-      for (const s of old) await db.navigatorMessages.where('sessionId').equals(s.id).delete();
-    } catch { /* 静默 */ }
+      const cat = BUILTIN_NAVIGATOR_PRESETS[0].id;
+      const budget = CONTEXT_BUDGET[contextSizeOf(useAppStore.getState().settings)];
+      const cap = st.at > 0 ? budget * HARD_CAP_RATIO : budget * FOLD_KEEP_RATIO;
+      const sessions = (await db.navigatorSessions.toArray())
+        .filter((x) => (x.presetId ?? cat) === presetId && x.dateKey < today)
+        .sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+      let tokens = 0;
+      for (const sess of sessions) {
+        const rows = await db.navigatorMessages.where('sessionId').equals(sess.id).sortBy('createdAt');
+        if (!rows.length) continue;
+        if (!out.lastRows.length) { out.lastRows = rows; out.lastDateKey = sess.dateKey; out.lastAt = rows[rows.length - 1].createdAt; }
+        const items = rows.map(toThreadItem).filter((x): x is ThreadItem => !!x);
+        const inWindow = items.filter((x) => x.createdAt >= st.at);
+        out.prior = [...inWindow, ...out.prior];
+        tokens += inWindow.filter(isTalk).reduce((n, it) => n + itemTokens(it), 0);
+        if (inWindow.length < items.length || tokens > cap) break; // 跨过水位了 / 装满了
+      }
+      // 按时刻排一遍：老版本的压缩 / 卡片回写会把前几天的行挂到别的会话上，逐场拼出来的先后不一定对
+      out.prior.sort((a, b) => a.createdAt - b.createdAt);
+      // 装多了就从头按整轮丢到上限以内
+      const talk = out.prior.filter(isTalk);
+      const kept = capToBudget(talk, cap);
+      const trimmed = kept.length > 0 && kept.length < talk.length;
+      if (trimmed) { const from = kept[0].createdAt; out.prior = out.prior.filter((x) => x.createdAt >= from); }
+      if (out.prior.length && (st.at === 0 || trimmed)) {
+        out.at = out.prior[0].createdAt;
+        writeThread(presetId, { ...st, at: out.at });
+      }
+    } catch (e) {
+      if (import.meta.env.DEV) console.warn('[navigator] 对话线载入失败（这次只带今天的）', e);
+    }
+    return out;
   };
 
-  /** 今日会话的消息（上拉加载的历史消息只供浏览，绝不进上下文/收口批） */
+  /** 今日会话的消息（上拉 / 接着聊留在屏幕上的前几天的消息只供浏览，不进收口批和卡片实录；上下文走 threadItems） */
   const currentSessionMessages = (): NavigatorMessage[] => {
     const sid = get().sessionId;
     return get().messages.filter((m) => !sid || !m.sessionId || m.sessionId === sid);
@@ -441,27 +534,25 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
   };
 
   /**
-   * 历史投影（不含待收口批）。卡片**不进 assistant 历史**——模型会模仿自己
-   * "说过"的折叠标记、在 reply 里手画假卡；卡片状态改走动态块的数据区（cardsDigest）。
-   * createdAt 随行传出：intent 层按「隔 >5 分钟标时间」给模型时间感（与 UI 时间戳同规则）。
+   * 对话线上还在窗里的行（第 38 批）：之前几天的（threadPrior）+ 今天的（不含尾部待收口的用户消息）；水位之前的不算。
+   * 含老版本压缩留下的摘要行（role=summary），历史投影时滤掉、另放在动态块开头。
    */
-  const historyForTurn = (): TurnHistoryItem[] => {
+  const threadItems = (): ThreadItem[] => {
     const ms = currentSessionMessages();
     let end = ms.length;
     while (end > 0 && ms[end - 1].role === 'user') end--;
-    return ms.slice(0, end)
-      .filter((m) => m.role !== 'card' && m.role !== 'summary')
-      .map((m): TurnHistoryItem => ({
-        role: m.role === 'user' ? 'user' : 'cat',
-        // 带图的历史消息：有转述就把转述带上（第 4 轮，以前只剩「发了一张图片」占位）；没配文的至少给个占位
-        text: m.imageDataUrl
-          ? `${m.text ?? ''}${m.imageDesc ? `（图片：${m.imageDesc.slice(0, 160)}）` : m.text ? '' : '（发了一张图片）'}`
-          : (m.text ?? ''),
-        createdAt: m.createdAt,
-        sep: m.role === 'cat' ? m.sep : undefined,
-      }))
-      .filter((h) => h.text);
+    const at = get().contextFrom;
+    const todays = ms.slice(0, end).map(toThreadItem).filter((x): x is ThreadItem => !!x);
+    return [...threadPrior, ...todays].filter((x) => x.createdAt >= at).sort((a, b) => a.createdAt - b.createdAt);
   };
+
+  /**
+   * 历史投影（不含待收口批）。卡片**不进 assistant 历史**——模型会模仿自己
+   * "说过"的折叠标记、在 reply 里手画假卡；卡片状态改走动态块的数据区（cardsDigest）。
+   * createdAt 随行传出：intent 层按「隔 >5 分钟标时间」给模型时间感（与 UI 时间戳同规则；跨天的会标上日子）。
+   */
+  const historyForTurn = (): TurnHistoryItem[] =>
+    threadItems().filter(isTalk).map((x): TurnHistoryItem => ({ role: x.role, text: x.text, createdAt: x.createdAt, sep: x.sep }));
 
   /** 本会话卡片实录（进动态块数据区）：AI 提议的与用户手建的一视同仁，模型据此读卡 */
   const cardsDigest = (): string[] =>
@@ -478,52 +569,55 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         return `- ${ACTION_META[m.draft!.kind].label}【${status}${edited}】${head}${m.receipt ? `（回执：${m.receipt}）` : ''}`;
       });
 
-  /**
-   * 对话窗按轮的原料（与 historyForTurn 同一套过滤：去卡片 / 摘要行、去掉尾部待收口的用户消息），带 id 供摘要记「覆盖到哪」
-   */
-  const turnRows = (): NavigatorMessage[] => {
-    const ms = currentSessionMessages();
-    let end = ms.length;
-    while (end > 0 && ms[end - 1].role === 'user') end--;
-    return ms.slice(0, end).filter((m) => (m.role === 'cat' || m.role === 'user') && (m.text || m.imageDataUrl));
-  };
-
-  /** 「今天早些时候」注入块：阈值泵留下的 summary 行 + 掉出对话窗的早些轮次的滚动摘要 */
-  const earlyTodayBlock = (): string => {
-    const parts = currentSessionMessages().filter((m) => m.role === 'summary' && m.text).map((m) => m.text!.trim());
-    const es = get().earlySummary?.text?.trim();
-    if (es) parts.push(es);
-    if (!parts.length) return '';
-    return `【今天早些时候（已经聊过的，摘要；接着聊就行，别复述）】\n${parts.map((p) => `- ${p}`).join('\n')}`;
+  /** 动态块开头：前情提要（水位之前折出去的那些）+ 老版本压缩留下的摘要行里还在窗内的 */
+  const threadLeadBlock = (): string => {
+    const legacy = threadItems().filter((x) => x.role === 'summary').map((x) => x.text.trim()).filter(Boolean);
+    return [
+      threadSummaryBlock(readThread(get().activePreset().id).summary),
+      legacy.length ? `【更早的一段对话（当时压成了摘要，原话没留）】\n${legacy.map((t) => `- ${t}`).join('\n')}` : '',
+    ].filter(Boolean).join('\n');
   };
 
   /**
-   * 「今天早些时候」滚动摘要（第 24 批 · A1）：回复完了算一次——掉出对话窗、还没覆盖的轮次 ≥6 轮就压一段
-   * （有 Key 走 AI 快速档瞬发，没 Key / 失败本地拼），存到会话行上。阈值泵把早些消息压成 summary 行时清掉（内容已在那行里）。
+   * 对话窗的维护（第 38 批；替掉「阈值泵」和「今天早些时候」两套）：回复完了看一眼——窗里的原话超过预算（设置里的上下文长度）
+   * 才动手，把最早的一截（折到预算的六成）并进前情提要，然后把水位挪过去。**库里和界面上的消息一个字都不动**。
+   * 提要没写成：还没到硬上限就先不动（原话都还带着），过一分钟再试；到了硬上限才本地拼一句顶上。
    */
-  const refreshEarlySummary = async () => {
+  const maintainThread = async () => {
+    if (threadBusy || Date.now() < threadRetryAt) return;
     const sid = get().sessionId;
-    if (!sid || earlyBusy) return;
-    const rows = turnRows();
-    const turns = turnsOf(rows.map((m) => ({ role: (m.role === 'user' ? 'user' : 'cat') as 'user' | 'cat', text: m.text ?? '', m })));
-    const start = windowStartTurn(turns);
-    const covered = get().earlySummary?.turns ?? 0;
-    if (start - covered < EARLY_SUMMARY_MIN_TURNS) return;
-    const slice = turns.slice(covered, start).flat().map((t) => t.m);
-    if (!slice.length) return;
-    earlyBusy = true;
+    const settings = useAppStore.getState().settings;
+    if (!sid || !getAIConfig(settings)) return; // 没配 AI 时不走模型，谈不上上下文
+    const pid = get().activePreset().id;
+    const items = threadItems();
+    const talk = items.filter(isTalk);
+    const budget = CONTEXT_BUDGET[contextSizeOf(settings)];
+    const cut = planFold(talk, budget);
+    if (cut <= 0) return;
+    const newAt = talk[cut].createdAt;
+    const folded = items.filter((x) => x.createdAt < newAt);
+    if (!folded.length) return;
+    threadBusy = true;
     try {
-      const prev = get().earlySummary?.text ?? '';
-      const asRows = slice.map((m) => toRow(m, sid));
-      const text = (await summarizeEarlyToday(prev, rowsToLines(asRows), get().dateKey)) ?? localEarlySummary(prev, asRows);
-      if (get().sessionId !== sid) return;
-      const next = { text, turns: start, throughId: slice[slice.length - 1].id };
-      set({ earlySummary: next });
-      await db.navigatorSessions.update(sid, { earlySummary: next, updatedAt: new Date() });
+      const st = readThread(pid);
+      let summary: string | null = st.summary;
+      for (const chunk of chunkLines(foldLines(folded), FOLD_CHUNK_TOKENS)) {
+        summary = await summarizeThreadFold(summary, chunk);
+        if (summary === null) break;
+      }
+      if (get().sessionId !== sid || get().activePreset().id !== pid) return; // 期间换了人格 / 过了零点：这次作废，下回再折
+      if (summary === null) {
+        const total = talk.reduce((n, it) => n + itemTokens(it), 0);
+        if (total <= budget * HARD_CAP_RATIO) { threadRetryAt = Date.now() + 60_000; return; }
+        summary = localFoldSummary(st.summary, folded);
+      }
+      writeThread(pid, { at: newAt, summary, through: folded[folded.length - 1].createdAt });
+      threadPrior = threadPrior.filter((x) => x.createdAt >= newAt);
+      set({ contextFrom: newAt });
     } catch (e) {
-      if (import.meta.env.DEV) console.warn('[navigator] 早些时候摘要失败', e);
+      if (import.meta.env.DEV) console.warn('[navigator] 对话窗折叠失败', e);
     } finally {
-      earlyBusy = false;
+      threadBusy = false;
     }
   };
 
@@ -727,8 +821,8 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       const turnNo = assocTick(presetNow.id);
       void turnNo;
       const recordsLevel = recordsLevelOf(settingsNow);
-      const [recall, profile, together, pctx, diaries, dayRecall, anchor, sinceKey, serious, bits, tarot, evolve] = await Promise.all([
-        recallMemories(batch, activeId, prevUser), // 记忆检索（纯本地，失败返回空不阻断）
+      const [memory, profile, together, pctx, diaries, dayRecall, anchor, sinceKey, serious, bits, tarot, evolve] = await Promise.all([
+        loadTurnMemory(batch, activeId, prevUser), // 记忆（第 38 批重做：常驻清单 + 实词命中的沾边 + 话头；纯本地，失败返回空不阻断）
         getProfile(activeId),
         togetherFacts(presetNow.id),
         promiseContext(Date.now(), presetNow.id),
@@ -744,9 +838,9 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         evolveBlock(presetNow.id), // 印象 + 最近学到的（第 36 批 c · 自进化；天级）
       ]);
       // 走神位（第 26 批 · §24.11）：概率 + 冷却在模块里；姿态门控在 intent 层（闲话一律跟着 casualContext 走）
-      const assoc = await pickAssociation(presetNow, settingsNow, [...prevUser, batch], new Set(recall.ids));
-      // 这一轮带着的记忆：给分诊的 forget 卡认 id
-      const memoRefs: MemoRef[] = recall.ids.map((id, i) => ({ id, text: recall.lines[i]?.replace(/^- （[^）]*）/, '').replace(/【可自然追问[^】]*】/, '').replace(/（[^（）]*）$/, '') ?? '' })).filter((m) => m.text);
+      const assoc = await pickAssociation(presetNow, settingsNow, [...prevUser, batch], new Set(memory.matchedIds));
+      // 「忘掉那条」的候选：给分诊的 forget 卡认 id（比沾边的松，只给分诊、不贴给表演）
+      const memoRefs: MemoRef[] = memory.refs;
       lastMemoRefs = memoRefs;
       // 用户这句里用到了你们的说法 → 计一次
       void noteBitsUsed(batch, bits.bits);
@@ -754,13 +848,14 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       // 「让助手了解你的记录」关着（第 35 批 f 三档的 off）：近况流、记录检索也一并不给——只剩今日状态和聊天记忆
       const happenings = recordsLevel === 'off' ? [] : unmentionedHappenings(buildHappenings(sinceKey, coach, todayKey)).slice(0, 5);
       const recordHits = recordsLevel === 'off' ? [] : searchRecords(batch, 4);
-      const dayLevel = [briefingBlock(presetNow, settingsNow, todayKey), freshIntroLine(presetNow, settingsNow, todayKey), tarot, evolve, diaries].filter(Boolean).join('\n');
+      // 常驻记忆清单放最前：它只在记忆变了才变，比后面按天变的几块更稳，前缀缓存能多吃一段
+      const dayLevel = [memory.rosterBlock, briefingBlock(presetNow, settingsNow, todayKey), freshIntroLine(presetNow, settingsNow, todayKey), tarot, evolve, diaries].filter(Boolean).join('\n');
       const coachLine = coach === 'push'
         ? '【相处方式】督促型：ta 没做的事（断了的习惯、快到的截止、没动的任务）可以提，一天最多一次，说事实不说教、不翻旧账。'
         : '【相处方式】陪伴型：只提好事和快到的事；没做的、断了的不主动提，ta 说起再接。';
       const extra = [
         profile ? `【用户画像（长期）】${profile}` : '',
-        recall.lines.length ? `【关于用户的记忆】\n${recall.lines.join('\n')}` : '',
+        memory.matchBlock, // 和这句话沾边的记忆（没对上就没有这一块）
         recordsBlock(recordHits),
         bits.block,
         buildWarmthLine(),
@@ -771,16 +866,19 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         buildUpcomingLine(pctx, todayKey),
       ].filter(Boolean);
       const ask = pctx.ask;
+      // 话头（第 38 批）：以前贴在记忆行上、贴了就清，模型没问也算问过；现在和别的「起」排队，问出口才清
+      const followUp: NavigatorMemo | null = ask ? null : memory.followUp;
       const oldStory = ask ? null : await pickOldStory(together);
       if (gen !== generation) return;
-      // 「起」每轮只放一条（第 36 批）：约定该问的 > 走神 > 旧事 > 近况，共用问题预算；「收着」档一半的轮次一条都不放。自己的一天另算（它只是背景）
+      // 「起」每轮只放一条（第 36 批）：约定该问的 > 话头 > 走神 > 旧事 > 近况，共用问题预算；「收着」档一半的轮次一条都不放。自己的一天另算（它只是背景）
       const temperament = temperamentOf(settingsNow);
-      const slot: 'ask' | 'assoc' | 'oldStory' | 'happenings' | null = Math.random() >= casualSlotChance(temperament) ? null
-        : ask ? 'ask' : assoc?.line ? 'assoc' : oldStory ? 'oldStory' : happenings.length ? 'happenings' : null;
+      const slot: 'ask' | 'followUp' | 'assoc' | 'oldStory' | 'happenings' | null = Math.random() >= casualSlotChance(temperament) ? null
+        : ask ? 'ask' : followUp ? 'followUp' : assoc?.line ? 'assoc' : oldStory ? 'oldStory' : happenings.length ? 'happenings' : null;
       const slotLine = slot === 'ask' && ask ? buildAskLine(ask, todayKey)
-        : slot === 'assoc' ? (assoc?.line ?? '')
-          : slot === 'oldStory' && oldStory ? buildOldStoryLine(oldStory)
-            : slot === 'happenings' ? happeningsBlock(happenings) : '';
+        : slot === 'followUp' && followUp ? followUpLine(followUp)
+          : slot === 'assoc' ? (assoc?.line ?? '')
+            : slot === 'oldStory' && oldStory ? buildOldStoryLine(oldStory)
+              : slot === 'happenings' ? happeningsBlock(happenings) : '';
       // 读的本地事实：预跑算好的拿来用，没有就现算
       const readFacts = pre?.facts ?? await buildLocalFacts(historyForTurn(), batch, turnStartedAt, get().sessionId);
       if (gen !== generation) return;
@@ -792,6 +890,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
           if (casualShown) noteInnerShown(text, presetNow.id, peekInner(presetNow.id));
           if (oldStory && slot === 'oldStory') noteOldStoryMentioned(text, presetNow.id, oldStory);
           if (casualShown && slot === 'happenings') noteHappeningsMentioned(text, happenings);
+          if (followUp && casualShown && slot === 'followUp') void noteFollowUpOffered(followUp, text);
           void noteBitsUsed(text, bits.bits);
           // 交给它了才算一次机会：问了 → 问过了；没问 → 记一次，两次都没问就作废（关了就重排推送：那条不用推了）
           if (ask && casualShown && slot === 'ask') void noteAskResult(ask, text).then((r) => { if (r !== 'deferred') void useAppStore.getState().syncNotifications(); });
@@ -804,11 +903,11 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         coachLine,
         memoRefs,
         dayLevel,
-        leading: [earlyTodayBlock()].filter(Boolean),
+        leading: [threadLeadBlock()].filter(Boolean),
         trailing: [
           dayRecall.block,
-          // 他在问「记不记得」、记忆和日子里都没找到：明说别编（第 24 批 · A2）
-          hasRecallCue(batch) && recall.lines.length === 0 && !dayRecall.found ? RECALL_GAP_LINE : '',
+          // 他在问「记不记得」、沾边的记忆和那几天里都没找到：让它先在对话和清单里找，找不到就明说别编（第 24 批 · A2）
+          hasRecallCue(batch) && memory.matchedIds.length === 0 && !dayRecall.found ? RECALL_GAP_LINE : '',
           anchorLine(anchor), // 人设锚一定在最后一行（第 24 批 · C1）
         ].filter(Boolean),
       };
@@ -824,21 +923,12 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         turnExtras,
       ).finally(() => { streamEnded = true; });
       turnPromise.catch(() => { /* 下面 await 时再处理；这里只防「未处理的拒绝」 */ });
-      let firstBubble = true;
       for (;;) {
         if (gen !== generation) { swallowed = queue.splice(0).map((q) => q.seg); persistSwallowed(); return; }
         if (queue.length > 0) {
           if (get().phase !== 'replying') set({ phase: 'replying' });
           const { seg, sep } = queue.shift()!;
           get().pushCat(seg, sep);
-          if (firstBubble) {
-            firstBubble = false;
-            // 「想起了两件事」（第 26 批）：这轮用到的记忆挂在回复第一泡上，界面上能点开看、改、删、别再提
-            if (recall.ids.length) {
-              const last = get().messages[get().messages.length - 1];
-              if (last && last.role === 'cat') { const upd = { ...last, recalled: recall.ids }; set((st) => ({ messages: st.messages.map((m) => (m.id === last.id ? upd : m)) })); persistMessage(upd); }
-            }
-          }
           if (streamEnded && queue.length === 0) continue;
           // 拟真固定 1.2s 一泡；普通模式按下一段的长度模拟打字（D0 直出）。段间隙 = 天然插话点
           const wait = immersive ? 1200 : segmentDelayMs(queue[0]?.seg ?? seg);
@@ -855,6 +945,17 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       }
       const result = await turnPromise;
       if (gen !== generation) return;
+      // 「想起了 x 件事」（第 26 批；第 38 批改成回完再挂）：只挂和这句话沾边的、以及回复里确实用到的清单项——
+      // 以前是把这轮塞给模型的记忆全挂上（含不相干的保底条），用户看到的就是「问一句带出一堆别的事」。界面上默认不显示
+      void memory.noteReply(result.segments.join('\n')).then((ids) => {
+        if (!ids.length) return;
+        const sidNow = get().sessionId;
+        const first = get().messages.find((m) => m.role === 'cat' && m.createdAt >= turnStartedAt && (!m.sessionId || m.sessionId === sidNow));
+        if (!first) return;
+        const upd = { ...first, recalled: ids };
+        set((st) => ({ messages: st.messages.map((m) => (m.id === first.id ? upd : m)) }));
+        persistMessage(upd);
+      });
       const pushed = dedupDrafts(result.drafts).map((d) => ({ id: get().pushCard(d), kind: d.kind }));
       // 这一批里用户随消息发了图（第 28 批）：第一张记录卡自动带上它，确认时随记录存（卡片上能看到缩略图）
       const sentImages = currentSessionMessages().filter((m) => batchMsgIds.includes(m.id) && m.imageDataUrl).map((m) => m.imageDataUrl!);
@@ -880,8 +981,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         void sniffPromises(batch, useAppStore.getState().settings, Date.now(), get().activePreset().id, result.sniffHint).then((changed) => { if (changed) void useAppStore.getState().syncNotifications(); });
         void maybeProposeWishProgress(batch); // 愿望进度提议（六道闸在模块内，PRD_V2.6 §8）
       }
-      void runLiveCompact(); // 阈值泵（32k/120 条才动手，平时空转）
-      void refreshEarlySummary(); // 「今天早些时候」滚动摘要（掉出对话窗 ≥6 轮才动手）
+      void maintainThread(); // 对话窗超了预算才动手（把最早一截折进前情提要；原文不动），平时空转
     } catch (e) {
       if (gen !== generation) return; // 被打断的 abort，静默
       get().pushCat(e instanceof Error && e.message.includes('超时')
@@ -890,33 +990,6 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       set({ phase: 'idle' });
     } finally {
       if (gen === generation) turnAbort = null;
-    }
-  };
-
-  /** 阈值泵：库内压缩后同步内存流（旧消息换成一条 summary 占位） */
-  const runLiveCompact = async () => {
-    const sid = get().sessionId;
-    if (!sid) return;
-    try {
-      const rows = get().messages.map((m) => toRow(m, sid));
-      const outcome = await maybeCompactLive(sid, rows, get().activePreset().name, get().activePreset().id);
-      if (!outcome.summaryText) return;
-      // 早些时候的摘要覆盖的内容现在都在这条 summary 行里了：清掉，别在注入块里出现两遍
-      if (get().earlySummary) { set({ earlySummary: null }); void db.navigatorSessions.update(sid, { earlySummary: undefined }).catch(() => {}); }
-      const removed = new Set(outcome.removedIds);
-      set((s) => {
-        const firstRemovedIdx = s.messages.findIndex((m) => removed.has(m.id));
-        const insertAt = firstRemovedIdx < 0 ? 0
-          : s.messages.slice(0, firstRemovedIdx).filter((m) => !removed.has(m.id)).length;
-        const kept = s.messages.filter((m) => !removed.has(m.id));
-        const summaryMsg: NavigatorMessage = {
-          id: uuidv4(), role: 'summary', text: outcome.summaryText!, sessionId: sid,
-          createdAt: s.messages[firstRemovedIdx]?.createdAt ?? Date.now(),
-        };
-        return { messages: [...kept.slice(0, insertAt), summaryMsg, ...kept.slice(insertAt)] };
-      });
-    } catch (e) {
-      if (import.meta.env.DEV) console.warn('[navigator] 阈值泵失败', e);
     }
   };
 
@@ -933,7 +1006,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
     messages: [],
     presets: [],
     presetNotice: null,
-    earlySummary: null,
+    contextFrom: 0,
     phase: 'idle',
     oldestLoadedDate: toLocalDateKey(),
     hasOlder: true,
@@ -945,19 +1018,23 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       const { oldestLoadedDate, hasOlder } = get();
       if (!hasOlder) return false;
       const preset = get().activePreset();
-      const floorKey = toLocalDateKey(new Date(Date.now() - 7 * 86400_000));
+      const cat = BUILTIN_NAVIGATOR_PRESETS[0].id;
       try {
-        // 当前人格线里，比已加载最早日期更早、且在 7 天保存期内的最近一个会话
+        // 当前人格线里，比已加载最早日期更早的会话，从近到远找到第一场有内容的（原文一直留着，没有保存期了；
+        // 老版本删过原文的那些天是空的，一路跳过去，不用一天一天地拉）
         const older = (await db.navigatorSessions.toArray())
-          .filter((s) => s.presetId === preset.id && s.dateKey < oldestLoadedDate && s.dateKey >= floorKey)
-          .sort((a, b) => b.dateKey.localeCompare(a.dateKey))[0];
-        if (!older) { set({ hasOlder: false }); return false; }
-        const rows = await db.navigatorMessages.where('sessionId').equals(older.id).sortBy('createdAt');
-        set((s) => ({
-          oldestLoadedDate: older.dateKey,
-          messages: [...rows.map(fromRow), ...s.messages],
-        }));
-        return rows.length > 0;
+          .filter((x) => (x.presetId ?? cat) === preset.id && x.dateKey < oldestLoadedDate)
+          .sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+        for (const sess of older) {
+          const rows = await db.navigatorMessages.where('sessionId').equals(sess.id).sortBy('createdAt');
+          if (!rows.length) continue;
+          // 拉的过程中换了人格 / 过了零点：这批不属于现在的消息流了
+          if (get().activePreset().id !== preset.id || get().oldestLoadedDate !== oldestLoadedDate) return false;
+          set((st) => ({ oldestLoadedDate: sess.dateKey, messages: [...rows.map(fromRow), ...st.messages] }));
+          return true;
+        }
+        set({ hasOlder: false });
+        return false;
       } catch {
         return false;
       }
@@ -1030,13 +1107,14 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       // 换会话：清内存流 → 挂载该人格今日会话（当日切回旧人格 = 恢复旧流）
       swallowed = [];
       pendingWrites = [];
-      set({ sessionId: null, messages: [], phase: 'idle', earlySummary: null });
+      threadPrior = [];
+      set({ sessionId: null, messages: [], phase: 'idle', contextFrom: 0 });
       await hydrateSession();
       // 换进来的人格今天的小状态也要有（窗口开着切人格不会再走 greet）
       void ensureOwnDay(get().activePreset(), useAppStore.getState().settings);
       // 它的日记 / 印象也在这时补（第 36 批 c；后台）
       { const p = get().activePreset(); void writeDiaries(p.id, useAppStore.getState().settings).then(() => maybeEvolve(p, useAppStore.getState().settings)).catch(() => {}); }
-      if (get().messages.length === 0) {
+      if (currentSessionMessages().length === 0) {
         const preset = get().activePreset();
         // 这个人格今天还没问候过：窗口开着就走一次完整问候（自己的口吻、回访、小状态）；关着就先空着，打开时 greet 会问候。
         // 今天已经问候过（比如清过今天的对话）才推那句接管语（第 37 批）
@@ -1054,8 +1132,9 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       turnAbort?.abort();
       swallowed = [];
       pendingWrites = [];
-      // 旧会话留库（compact 主泵在 Batch3 后段接管归档摘要）
-      set({ dateKey: today, sessionId: null, messages: [], phase: 'idle', earlySummary: null });
+      threadPrior = [];
+      // 旧会话留库（归档摘要 / 日记第二天补写；原话接着在对话线里带着）
+      set({ dateKey: today, sessionId: null, messages: [], phase: 'idle', contextFrom: 0 });
       void hydrateSession();
       return true;
     },
@@ -1108,11 +1187,20 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         void ensureOwnDay(get().activePreset(), useAppStore.getState().settings);
         // 「助手找你」（第二批 C）：从推送点进来时重排可能还没跑，先判一次送达，取开场
         processDeliveredPushes();
-        if (get().messages.length > 0) {
-          // 今天已经聊过了：开场接在后面（模板句，不另起一次 AI 问候）
-          const op = takePushOpener();
-          if (op) await deliverOpenerInline(op);
-          return;
+        {
+          // 今天已经聊着了、或者刚聊完不久又打开（哪怕过了零点，第 38 批）：不另起问候，推送开场接在后面（模板句）。
+          // 以前只看「消息流空不空」：零点一过就清流、从头问候一遍，聊到一半的话被打断；反过来，上拉看过旧消息又会让当天的问候再也不出来。
+          // 现在看两件事：这位人格今天问候过没有、上一句话是多久以前。过了零点接着聊的那天，等隔了几个小时再打开时补上当天的问候
+          const todays = currentSessionMessages();
+          const lastMsg = get().messages[get().messages.length - 1];
+          const lastAt = Math.max(lastMsg?.createdAt ?? 0, threadPrior[threadPrior.length - 1]?.createdAt ?? 0);
+          const recentlyActive = Date.now() - lastAt < CONTINUE_GAP_MS;
+          const greeted = greetedToday(useAppStore.getState().settings, get().activePreset().id, toLocalDateKey());
+          if (recentlyActive || (todays.length > 0 && greeted)) {
+            const op = takePushOpener();
+            if (op) await deliverOpenerInline(op);
+            return;
+          }
         }
         const opener = takePushOpener();
         const snap = buildSnapshot();
@@ -1131,6 +1219,8 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         const ask = openerPromise ?? (away ? null : pctx.ask);
         const cheer = away || openerPromise ? null : pctx.cheer;
         const openerMilestone = opener?.kind === 'milestone' ? MILESTONES.find((m) => String(m.days) === opener.ref) ?? null : null;
+        // 问候里顺口问的那条话头（第 38 批；只在 AI 问候里给，问出口才清）
+        let greetFollow: NavigatorMemo | null = null;
         // 「今日已问候」的标记改在**问候真正送达后**再写（下方各分支）：
         // 此前进门就写，AI 问候若被打断/崩溃（gen 作废 return），完整版问候当天就永远消失了。
         const markGreeted = (text?: string) => {
@@ -1145,6 +1235,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
           if (openerMilestone) markMilestoneMentioned(preset.id, openerMilestone.days);
           if (ask) void noteAskResult(ask, text ?? '').then((r) => { if (r !== 'deferred') void useAppStore.getState().syncNotifications(); });
           if (cheer) void markCheered(cheer.id);
+          if (greetFollow && text) void noteFollowUpOffered(greetFollow, text);
         };
         // 推送开场的模板句（没 Key 时放在最前面）
         const openerLine = !opener ? ''
@@ -1186,7 +1277,9 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
             Promise.race([finalizing, sleep(2500).then(() => null)]),
             Promise.race([ownDayP, sleep(2500).then(() => null)]),
           ]);
-          const recall = await recallMemories('', preset.id);
+          // 记忆（第 38 批）：问候带小一点的常驻清单；话头只在没有别的要说的事（约定 / 加油 / 久别 / 推送 / 昨天沉下来）时给一条
+          const memory = await loadTurnMemory('', preset.id, [], ROSTER_GREET_TOKENS);
+          greetFollow = !ask && !cheer && !careLine && !away && !opener ? memory.followUp : null;
           const profile = await getProfile(preset.id);
           const briefing = briefingBlock(preset, app.settings, snap.dateKey);
           // 塔罗块（第 35 批 f）：高档才有；最多等 3s
@@ -1210,7 +1303,8 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
             away ? '' : buildUpcomingLine(pctx, snap.dateKey),
             ask ? buildAskLine(ask, snap.dateKey) : '',
             cheer ? buildCheerLine(cheer) : '',
-            recall.lines.length ? `【关于用户的记忆】\n${recall.lines.join('\n')}` : '',
+            memory.rosterBlock,
+            greetFollow ? followUpLine(greetFollow) : '',
             buildWarmthLine(),
             away ? '' : buildOwnDayLine(preset.id),
             // 今天的心思（第 36 批 c）：久别归来 / 昨天沉下来另有专门的那一句，这两种情况不再叠一层
@@ -1238,6 +1332,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
           clearTimeout(timer);
           if (gen !== generation) return;
           if (!text && import.meta.env.DEV) console.warn('[navigator] AI 问候失败/超时，落模板');
+          if (!text) greetFollow = null; // 落了模板：话头没递出去，不算一次机会
           const greeting = text ?? buildDailyGreeting(snap, preset.id);
           splitSegments(greeting).forEach((seg) => get().pushCat(seg));
           markGreeted(greeting);
@@ -1245,6 +1340,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         } catch (e) {
           if (gen !== generation) return;
           if (import.meta.env.DEV) console.warn('[navigator] 问候流程异常，落模板', e);
+          greetFollow = null;
           const fallback = buildDailyGreeting(snap, preset.id);
           get().pushCat(fallback);
           markGreeted(fallback);
