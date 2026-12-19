@@ -147,16 +147,21 @@ final class PactRefresh {
 
     // ── 系统任务 ──────────────────────────────────────────────────────────
 
-    /** 排上周期任务；已经排着就不动（重排会把周期计时清零） */
+    /**
+     * 排上周期任务；已经排着就不动（重排会把周期计时清零）。
+     * 第 38 批 h：任务标成 persisted——以前没标，手机一重启这条轮询就没了，要等下次打开 App 才重新排上
+     * （清单里本来就有 RECEIVE_BOOT_COMPLETED）。老版本排下的那条没带这个标记：碰到就重排一次。
+     */
     static void schedule(Context ctx) {
         JobScheduler js = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
         if (js == null) return;
         for (JobInfo j : js.getAllPendingJobs()) {
-            if (j.getId() == JOB_ID) return;
+            if (j.getId() == JOB_ID && j.isPersisted()) return;
         }
         JobInfo info = new JobInfo.Builder(JOB_ID, new ComponentName(ctx, PactRefreshJobService.class))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                 .setPeriodic(PERIOD_MS)
+                .setPersisted(true)
                 .build();
         try {
             js.schedule(info);

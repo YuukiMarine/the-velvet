@@ -11,6 +11,7 @@ import { useBoldness } from '@/utils/boldness';
 import { resolveLevelDifficulty } from '@/utils/levelDifficulty';
 import { resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import { useNavigatorStore } from '@/store/navigator';
+import { residentSupported } from '@/utils/nativeResident';
 import { P3RPage, P3R, slantClip } from '@/components/p3r/kit';
 import { P5RPage, P5R, P5_TITLE_FONT, P5Rough, P5Star } from '@/components/p5r/kit';
 import { P4Flower } from '@/ui/p4Kit';
@@ -37,7 +38,7 @@ export const SECTIONS: Array<SectionMeta & { id: SettingsSectionId }> = [
 ];
 
 /** 搜索索引：行 id 优先（新页的行都带 data-setting-row），独立组件的行用它的 aria-label 当 id */
-const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string; label: string; keys: string }> = [
+const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string; label: string; keys: string; /** 只在这个条件成立时才出现在搜索里（平台专属的行） */ when?: () => boolean }> = [
   { sectionId: 'appearance', rowId: 'theme', label: '主题色', keys: '颜色 蓝 黄 红 粉 自定义 theme color' },
   { sectionId: 'appearance', rowId: 'customSoundScheme', label: '音效方案', keys: '自定义 音效 清亮 复古 霓虹' },
   { sectionId: 'appearance', rowId: 'customTarotSet', label: '塔罗卡面', keys: '自定义 牌 卡面' },
@@ -83,6 +84,8 @@ const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string; label:
   { sectionId: 'notifications', rowId: 'notifAIVoice', label: '让助手来写提醒文案', keys: '提醒 文案 助手 口吻' },
   { sectionId: 'notifications', rowId: 'navigatorPushNotif', label: '助手会主动找你', keys: '主动 推送 通知' },
   { sectionId: 'notifications', rowId: 'aiJobDoneNotify', label: 'AI 写完了提醒你', keys: '写完 后台 提醒' },
+  { sectionId: 'notifications', rowId: 'residentMode', label: '常驻模式', keys: '常驻 后台 保活 推送 收不到 送达 通知栏 被杀', when: residentSupported },
+  { sectionId: 'notifications', rowId: 'deliveryCheck', label: '送达体检', keys: '送达 体检 自启动 电池优化 省电 精确闹钟 收不到 测试提醒', when: residentSupported },
   { sectionId: 'notifications', rowId: 'todoAutoCalendar', label: '自动加到日历', keys: '日历 截止 任务 自动' },
   { sectionId: 'growth', rowId: 'countercurrentEnabled', label: '逆流', keys: '逆流 衰减 预警' },
   { sectionId: 'growth', rowId: 'attributeNames', label: '属性名称', keys: '属性 名字 知识 胆量 灵巧 温柔 魅力' },
@@ -220,6 +223,7 @@ export const SettingsHub = () => {
       if (s.title.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q)) out.push({ sectionId: s.id, label: s.title, sectionTitle: '分区' });
     }
     for (const e of SEARCH_INDEX) {
+      if (e.when && !e.when()) continue;
       if (e.label.toLowerCase().includes(q) || e.keys.toLowerCase().includes(q)) out.push({ sectionId: e.sectionId, rowId: e.rowId, label: e.label, sectionTitle: titleOf(e.sectionId) });
     }
     return out.slice(0, 12);

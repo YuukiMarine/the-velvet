@@ -39,6 +39,8 @@ public class VelvetWidgetPlugin extends Plugin {
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         sp.edit().putString(KEY_SNAPSHOT, json).apply();
         notifyAllWidgets(ctx);
+        // 常驻模式（第 38 批 h）的那条通知读的也是这份快照：勾完任务它也要跟着变
+        VelvetKeepAliveService.refresh(ctx);
         call.resolve();
     }
 

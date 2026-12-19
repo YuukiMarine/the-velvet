@@ -9,6 +9,7 @@ import { BellIcon } from '@/components/settingsIcons';
 import { Toggle } from '@/components/Toggle';
 import { useCalendarCapabilities } from '@/utils/nativeCalendar';
 import { CONTENT_META, useNotificationSettings } from '@/components/useNotificationSettings';
+import DeliveryCheckCard from '@/components/DeliveryCheckCard';
 
 export default function NotificationSettings() {
   // 状态与动作在 useNotificationSettings（第 30 批 b：新版设置页共用）
@@ -230,6 +231,9 @@ export default function NotificationSettings() {
           )}
         </div>
       )}
+
+      {/* 送达保障（第 38 批 h，只有安卓）：常驻模式 + 送达体检 */}
+      <DeliveryCheckCard remindersOn={enabled} />
     </div>
   );
 }

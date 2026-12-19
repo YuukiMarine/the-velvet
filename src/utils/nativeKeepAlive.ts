@@ -16,7 +16,11 @@ interface KeepAlivePlugin {
   end(): Promise<void>;
 }
 
-let plugin: KeepAlivePlugin = registerPlugin<KeepAlivePlugin>('BackgroundKeepAlive');
+/** 插件句柄只能注册一次（重复 registerPlugin 会报警告）：常驻模式（utils/nativeResident）从这里借同一个 */
+const handle = registerPlugin<KeepAlivePlugin>('BackgroundKeepAlive');
+export const keepAliveHandle = (): unknown => handle;
+
+let plugin: KeepAlivePlugin = handle;
 let forceNative = false;
 const nativeOk = () => forceNative || Capacitor.isNativePlatform();
 
@@ -56,7 +60,7 @@ export function initKeepAlive(): void {
 
 /** 测试：换成假插件、当作原生；并允许重新 init */
 export function _installForTest(fake: KeepAlivePlugin | null): void {
-  plugin = fake ?? registerPlugin<KeepAlivePlugin>('BackgroundKeepAlive');
+  plugin = fake ?? handle;
   forceNative = !!fake;
   held = false;
   inited = false;

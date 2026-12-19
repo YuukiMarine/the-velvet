@@ -391,6 +391,32 @@ export async function sendTestNotification(): Promise<boolean> {
   }
 }
 
+/**
+ * 延后发的测试提醒（第 38 批 h「送达体检」）：排一条 seconds 秒后的精确闹钟。
+ * 验的不是「通知能不能弹」（那是上面那条即时的），而是「App 不在前台、甚至被划掉之后还收不收得到」——
+ * 所以要留出让人把 App 划掉的时间。沿用测试通知的固定 ID：不在排程窗口里，退后台触发的重排不会把它撤掉。
+ */
+export async function scheduleDelayedTestNotification(seconds = 60): Promise<boolean> {
+  if (!isNative()) return false;
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    const perm = await getNotifPermission();
+    if (perm !== 'granted') return false;
+    await LocalNotifications.schedule({
+      notifications: [{
+        id: NOTIF_ID_TEST,
+        title: '靛蓝色房间',
+        body: '这是一分钟前排的测试提醒：收到了，说明这段时间里它没有被系统拦掉。',
+        schedule: { at: new Date(Date.now() + Math.max(5, seconds) * 1000), allowWhileIdle: true },
+        extra: { source: 'delivery-check' },
+      }],
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // ── 小工具 ────────────────────────────────────────────────
 
 /** 以 base 日期为锚，偏移 dayOffset 天、设为 'HH:MM' 的本地时间。 */

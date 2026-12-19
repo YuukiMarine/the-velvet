@@ -1,5 +1,5 @@
 /**
- * 通知提醒（第 30 批 b）：每日提醒（总开关 + 今天的提醒轨道）· 时段（时刻 / 名称 / 内容）· 还会提醒你 · 截止日进日历。
+ * 通知提醒（第 30 批 b）：每日提醒（总开关 + 今天的提醒轨道）· 时段（时刻 / 名称 / 内容）· 还会提醒你 · 送达保障（安卓，第 38 批 h）· 截止日进日历。
  * 状态与动作和旧版设置页共用 useNotificationSettings；这里只管长相（三频道游戏语言 + 中性）。
  * 每个时段按游戏里的时间段打英文签（MORNING / AFTER SCHOOL / EVENING…，蓝频道 0 点那一小时是 DARK HOUR）。
  * 测试钩子沿用旧版：各开关的 aria-label、「「名称」时间」「时段名称」「删除时段」、data-testid=auto-calendar。
@@ -14,6 +14,7 @@ import { P3R, slantClip } from '@/components/p3r/kit';
 import { P5R, P5_TITLE_FONT, P5Rough } from '@/components/p5r/kit';
 import { Card, Row, Divider, Toggle, Btn, Input, Chip, Note, Glyph, useSettingsSkin, skinTokens, type GlyphName, type SettingsSkin } from '../kit';
 import { DayTrack, minutesOf } from '../dayTrack';
+import { DeliveryCard } from './DeliveryCard';
 
 const CONTENT_GLYPH: Record<NotifContentType, GlyphName> = {
   tarot: 'cards', todos: 'check', countercurrent: 'wave', summary: 'spark', record: 'pen', together: 'link', quests: 'quest', meeting: 'calendar',
@@ -213,9 +214,12 @@ export const NotificationsSection = () => {
         </Card>
       )}
 
+      {/* ── 送达保障（第 38 批 h，只有安卓）：常驻模式 + 送达体检 ── */}
+      <DeliveryCard index={3} remindersOn={enabled} />
+
       {/* ── 截止日进日历（原生才有）── */}
       {calendarCaps.calendar && (
-        <Card title="任务截止" index={3}>
+        <Card title="任务截止" index={4}>
           <div data-testid="auto-calendar">
             <Row id="todoAutoCalendar" glyph="calendar" label="保存带截止日的任务后自动加到日历"
               desc="任务页保存、或助手的任务卡确认后，直接拉起手机日历的新建页（都填好了，你点保存就行）。关着也能在长按菜单里手动加"

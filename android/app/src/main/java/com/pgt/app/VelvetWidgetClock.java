@@ -27,6 +27,10 @@ public class VelvetWidgetClock extends BroadcastReceiver {
         Context ctx = context.getApplicationContext();
         // 零点 / 到期 / 时间变了 / 开机：全部重画一遍（读法按当下日期挑今天或明天那份），再把下一个零点对上
         VelvetWidgetPlugin.notifyAllWidgets(ctx);
+        // 常驻模式（第 38 批 h）：开机 / 改时间这两类广播允许从后台起前台服务，趁机把它补起来；
+        // 零点那一下起不了也没关系（revive 自己吞异常），至少把常驻通知的正文换到新的一天
+        VelvetKeepAliveService.revive(ctx);
+        VelvetKeepAliveService.refresh(ctx);
         arm(ctx);
     }
 
@@ -38,10 +42,11 @@ public class VelvetWidgetClock extends BroadcastReceiver {
         return PendingIntent.getBroadcast(ctx, REQ, i, flags);
     }
 
-    /** 把闹钟对到下一个零点（名片状态更早到期就对到那一刻）；桌面上没有我们的组件就不设 */
+    /** 把闹钟对到下一个零点（名片状态更早到期就对到那一刻）；桌面上没有我们的组件、常驻也没开就不设 */
     static void arm(Context ctx) {
         try {
-            if (!VelvetWidgetBase.anyPlaced(ctx)) { disarm(ctx); return; }
+            // 桌面上没有组件、也没开常驻：没有谁需要在零点被催
+            if (!VelvetWidgetBase.anyPlaced(ctx) && !VelvetKeepAliveService.enabled(ctx)) { disarm(ctx); return; }
             long at = VelvetWidgetBase.nextMidnightMs();
             VelvetSnapshot s = VelvetSnapshot.read(ctx);
             if (s.status != null && s.status.until > System.currentTimeMillis() && s.status.until < at) {

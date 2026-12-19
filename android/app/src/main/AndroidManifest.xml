@@ -115,6 +115,16 @@
             android:permission="android.permission.BIND_JOB_SERVICE"
             android:exported="false" />
 
+        <!-- 常驻模式（第 38 批 h）：只挂一条通知的前台服务，默认不启动，设置页里手动开。不导出。
+             现在 targetSdk 33，只要 FOREGROUND_SERVICE 一条权限。升到 34+ 时这里必须加
+             android:foregroundServiceType="specialUse"、权限 FOREGROUND_SERVICE_SPECIAL_USE，
+             以及 <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" …/>，
+             否则 startForeground 会直接抛 MissingForegroundServiceTypeException。
+             不要选 dataSync（target 35 起每天限 6 小时、开机广播里起不了）。 -->
+        <service
+            android:name=".VelvetKeepAliveService"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -153,6 +163,10 @@
          SCHEDULE_EXACT_ALARM 覆盖 Android 12（默认授予，可被用户回收）；
          USE_EXACT_ALARM 覆盖 13+（安装即授予，闹钟/日程类用途合规；
          本应用侧载分发，不受 Play 商店对该权限的品类审核限制）。 -->
+    <!-- 常驻模式（第 38 批 h）：前台服务本体；以及「送达体检」里直接弹出「允许忽略电池优化」确认框要用的那一条
+         （普通权限，安装即给；本应用侧载分发，不受商店对这条权限的品类限制）。 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 </manifest>
