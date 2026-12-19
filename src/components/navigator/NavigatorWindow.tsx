@@ -498,15 +498,36 @@ export const NavigatorWindow = () => {
   const [micState, setMicState] = useState<'idle' | 'recording' | 'transcribing'>('idle');
   const [micHint, setMicHint] = useState<string | null>(null);
   const recRef = useRef<Recording | null>(null);
+  /** 手指此刻还按在话筒上吗；拿麦克风是异步的（第一次还会弹系统授权框），拿到时得看一眼 */
+  const micPressedRef = useRef(false);
+  /** 正在拿麦克风（getUserMedia 还没返回）：挡住重复进入，不然前一条录音流没人释放 */
+  const micStartingRef = useRef(false);
 
   const startMic = async () => {
-    if (micState !== 'idle') return;
+    micPressedRef.current = true;
+    if (micState !== 'idle' || micStartingRef.current) return;
+    micStartingRef.current = true;
     setMicHint(null);
     try {
-      recRef.current = await startRecording();
+      const rec = await startRecording();
+      // 拿到麦克风时手已经松开了（第 38 批 f）：第一次的系统授权框会打断按压，快速点一下也会——
+      // 以前这里照样进入录音态，变成没人按着却一直在录（关窗后才会停）
+      if (!micPressedRef.current) {
+        rec.cancel();
+        setMicHint('按住说话，松手结束');
+        return;
+      }
+      recRef.current = rec;
       setMicState('recording');
-    } catch {
-      setMicHint('没能开始录音——检查一下麦克风权限');
+    } catch (e) {
+      const name = e instanceof Error ? e.name : '';
+      setMicHint(
+        name === 'NotFoundError' || name === 'OverconstrainedError' ? '没找到能用的麦克风'
+          : name === 'NotAllowedError' || name === 'SecurityError' ? '没有麦克风权限——到系统设置里给这个 App 打开麦克风'
+            : '没能开始录音——检查一下麦克风权限',
+      );
+    } finally {
+      micStartingRef.current = false;
     }
   };
   const cancelMic = () => {
@@ -533,8 +554,15 @@ export const NavigatorWindow = () => {
       setMicState('idle');
     }
   };
-  // 卸载/关窗时别把麦克风留着
-  useEffect(() => () => { recRef.current?.cancel(); recRef.current = null; }, []);
+  // 卸载时别把麦克风留着（正在拿麦克风的那一次：拿到后看见「手已松开」自己会放掉）
+  useEffect(() => () => { micPressedRef.current = false; recRef.current?.cancel(); recRef.current = null; }, []);
+  // 关窗同理（第 38 批 f）：窗口关了这个组件还挂着、只是不渲染内容，上面那个卸载清理轮不到——以前关窗不会停录音
+  useEffect(() => {
+    if (nav.isOpen) return;
+    micPressedRef.current = false;
+    if (recRef.current) { recRef.current.cancel(); recRef.current = null; }
+    setMicState((s) => (s === 'recording' ? 'idle' : s));
+  }, [nav.isOpen]);
 
   // 打开：挂载当日会话 + 问候（逻辑收在 store.greet：内部先把人格表读进来再 hydrate——
   // 以前这里 loadPresets 不等读完就 greet，自定义人格会在第一帧被解析成黑猫，第 12 轮修）
@@ -1214,8 +1242,9 @@ export const NavigatorWindow = () => {
                     <button
                       type="button"
                       onPointerDown={(e) => { e.preventDefault(); void startMic(); }}
-                      onPointerUp={() => void stopMic()}
-                      onPointerLeave={() => { if (micState === 'recording') cancelMic(); }}
+                      onPointerUp={() => { micPressedRef.current = false; void stopMic(); }}
+                      onPointerLeave={() => { micPressedRef.current = false; if (micState === 'recording') cancelMic(); }}
+                      onPointerCancel={() => { micPressedRef.current = false; if (micState === 'recording') cancelMic(); }}
                       onContextMenu={(e) => e.preventDefault()}
                       disabled={micState === 'transcribing'}
                       aria-label={micState === 'recording' ? '松手结束录音' : '按住说话'}
