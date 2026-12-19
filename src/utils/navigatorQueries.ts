@@ -25,7 +25,9 @@ export type NavigatorQuery =
   | { kind: 'tarot'; days: number }
   | { kind: 'chats'; days: number }
   | { kind: 'wishes' }
-  | { kind: 'summaries' };
+  | { kind: 'summaries' }
+  /** 联网搜索 / 读链接（第 38 批 e）：不在本地跑，交给 navigatorWeb；只有联网开着时分诊协议里才有这一项 */
+  | { kind: 'web'; q: string };
 
 export const MAX_QUERIES_PER_TURN = 2;
 const MAX_CHARS = 1600;
@@ -42,13 +44,34 @@ export const QUERY_PROTOCOL = `- 需要查 App 里的数据才能回答时，把
   {"kind":"wishes"} 愿望与进度
   {"kind":"summaries"} 最近的成长总结（只有数据）`;
 
+/**
+ * 联网开着时才接在查询表后面的那一段（第 38 批 e）。分开放：没开联网的用户，分诊提示词一个字都不变。
+ * 用词偏保守——多查一次要多等几秒、多花一次请求；该查的三种情况写死，其余一律不查。
+ */
+export const WEB_QUERY_PROTOCOL = `- 需要上网查才能回答时，在 queries 里放一个 {"kind":"web","q":"要搜的问题"}（一轮最多 1 个，和上面的合计仍最多 2 个）。只在这三种情况用：
+  ① 回答要用到会变的、你不可能事先知道的外部信息：新闻时事、天气、价格 / 汇率、赛果、上映 / 发售 / 报名 / 截止日期、政策规定，或某个具体的产品 / 作品 / 人物 / 机构 / 地点的现状和细节；
+  ② 他明说要搜、要查网上的（「搜一下」「帮我查查」「网上怎么说」）；
+  ③ 他发了链接，想知道里面讲了什么。
+  q 写成不看对话也能搜的完整问题：补上指代的对象、地点、年份（日子按【今天】换算），链接不用抄进去。
+  常识和稳定的知识（概念解释、算术、写作、一般性的建议）、闲聊、倾诉、问他自己的事、问 App 里的数据：都不放 web。`;
+
+/** 联网开着时追加的示例 */
+export const WEB_QUERY_EXAMPLES = `今天 2026-10-06，末句：明天上海会下雨吗 → {"actions":[],"queries":[{"kind":"web","q":"上海 2026年10月7日 天气预报"}],"stance":"ask","energy":"normal","dated":false,"gravity":"normal"}
+输入末句：帮我搜一下最近有什么口碑好的科幻电影 → {"actions":[],"queries":[{"kind":"web","q":"2026年 近期上映 科幻电影 口碑 推荐"}],"stance":"ask","energy":"normal","dated":false,"gravity":"normal"}
+最新消息里带着一个链接，末句：这篇说的靠谱吗 → {"actions":[],"queries":[{"kind":"web","q":"这个链接里的文章讲了什么，里面的说法是否可靠"}],"stance":"ask","energy":"normal","dated":false,"gravity":"normal"}
+输入末句：番茄工作法是什么 → {"actions":[],"queries":[],"stance":"ask","energy":"normal","dated":false,"gravity":"normal"}
+输入末句：最近压力好大，不知道该怎么办 → {"actions":[],"queries":[],"stance":"vent","energy":"low","dated":false,"gravity":"normal"}`;
+
 const clampInt = (v: unknown, lo: number, hi: number, fallback: number): number => {
   const n = Math.round(Number(v));
   return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
 };
 
-/** 分诊输出 → 合法查询（认不出的丢掉；兼容旧的单个 query 字段） */
-export function parseQueries(raw: unknown, legacy?: unknown): NavigatorQuery[] {
+/**
+ * 分诊输出 → 合法查询（认不出的丢掉；兼容旧的单个 query 字段）。
+ * opts.web：联网开着才收 web 查询（没开时模型自己冒出来的一律丢掉），一轮最多一个。
+ */
+export function parseQueries(raw: unknown, legacy?: unknown, opts: { web?: boolean } = {}): NavigatorQuery[] {
   const list = Array.isArray(raw) ? raw : [];
   if (!list.length && legacy && typeof legacy === 'object') list.push(legacy);
   const out: NavigatorQuery[] = [];
@@ -68,6 +91,11 @@ export function parseQueries(raw: unknown, legacy?: unknown): NavigatorQuery[] {
       case 'chats': out.push({ kind: 'chats', days: clampInt(q.days, 1, 30, 7) }); break;
       case 'wishes': out.push({ kind: 'wishes' }); break;
       case 'summaries': out.push({ kind: 'summaries' }); break;
+      case 'web': {
+        const text = typeof q.q === 'string' ? q.q.replace(/\s+/g, ' ').trim().slice(0, 120) : '';
+        if (opts.web && text.length >= 2 && !out.some((x) => x.kind === 'web')) out.push({ kind: 'web', q: text });
+        break;
+      }
       default: break;
     }
     if (out.length >= MAX_QUERIES_PER_TURN) break;
@@ -200,6 +228,7 @@ export async function runQueries(queries: NavigatorQuery[], presetId: string): P
         case 'chats': out.push(await qChats(q.days, presetId, todayKey)); break;
         case 'wishes': out.push(qWishes()); break;
         case 'summaries': out.push(qSummaries(todayKey)); break;
+        case 'web': break; // 不在本地跑：回合里交给 navigatorWeb（见 runNavigatorTurn）
       }
     } catch (e) {
       if (import.meta.env.DEV) console.warn('[navigator] 查询失败', q, e);

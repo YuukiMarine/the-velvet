@@ -72,6 +72,7 @@ import { markReportGreeted, markAnnualGreeted } from '@/utils/reportNotice';
 import { buildTopicPermission, noteHappeningsMentioned, noteTopicsMentioned, unmentionedHappenings } from '@/utils/navigatorTopics';
 import { buildWishContextLine, maybeProposeWishProgress } from '@/utils/navigatorWishProgress';
 import { describeImagesSettled, imageBlockForTurn, type ImageDescResult } from '@/utils/visionIntake';
+import { webStageNote, type WebLookup, type WebSource } from '@/utils/navigatorWeb';
 import { isNetworkError } from '@/utils/aiNet';
 import { BUILTIN_NAVIGATOR_PRESETS, knownCustomPreset, markPresetMissing, personaWithExamples, resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import type { NavigatorMemo, NavigatorMessageRow, NavigatorPreset, Settings } from '@/types';
@@ -120,6 +121,8 @@ export interface NavigatorMessage {
   actionAt?: number;
   /** 同一条回复里这一泡后面切掉的原文（句号 / 双破折号 / 换行；没删 = ''）：拼回历史按它接（第 33 批） */
   sep?: string;
+  /** 这条回复联网查过的来源（第 38 批 e）：挂在一轮回复的最后一泡上，界面在它下面列出来 */
+  sources?: WebSource[];
   createdAt: number;
   /** 归属会话：上拉加载的历史消息与今日会话共存于 messages，凭它区分（收口批 / 卡片实录只认今日的；写库时写回它自己的会话） */
   sessionId?: string;
@@ -183,6 +186,8 @@ interface NavigatorState {
   phase: NavigatorPhase;
   /** 这一轮出的岔子（见 NavigatorTurnIssue）；没事为 null */
   turnIssue: NavigatorTurnIssue | null;
+  /** 这一轮正在做的事（第 38 批 e）：联网查证时是「正在联网查…」/「正在读链接…」，显示在打字指示里；易失，没有为 null */
+  turnNote: string | null;
   /** 重试 / 重说一遍 / 重新连接：把这一轮的回复重新生成（已经上屏的半截先撤掉） */
   retryTurn: () => void;
   open: () => void;
@@ -290,7 +295,16 @@ export function resetNavigatorThread(): void {
   threadPrior = [];
   threadRetryAt = 0;
   lastTurn = null;
+  lastWeb = null;
 }
+/**
+ * 最近一次查成的联网结果（第 38 批 e）：之后一小段时间里接着聊同一件事时当背景带着（追问「那篇里第三点怎么说的」不用重查；
+ * 真要重查时把读过的链接一并交过去，让它能再读一遍）。只在内存里，换人格不带、重开 App 就没了。
+ */
+let lastWeb: { at: number; presetId: string; lookup: WebLookup } | null = null;
+const WEB_CARRY_MS = 20 * 60_000;
+/** 联网查证那一段的卡顿提示放宽到这么久（查证自己 45 秒超时，见 navigatorWeb.WEB_TIMEOUT_MS；比它长，别查着查着跳出「重新连接」） */
+const STALL_HINT_WEB_MS = 60_000;
 /** 上一轮带着的记忆（第 26 批）：分诊的 forget 卡只认这些 id；预跑分诊时也用它 */
 let lastMemoRefs: MemoRef[] = [];
 
@@ -304,6 +318,8 @@ interface TurnTrace {
   swallowed: string[];
   triage?: TriageResult;
   read?: ReadResult | null;
+  /** 这一轮查成的联网结果（第 38 批 e）：重试 / 重说时接着用，不再查一遍 */
+  web?: WebLookup;
   settled: boolean;
 }
 let lastTurn: TurnTrace | null = null;
@@ -400,6 +416,7 @@ const toRow = (m: NavigatorMessage, sessionId: string): NavigatorMessageRow => (
   undone: m.undone,
   actionAt: m.actionAt,
   sep: m.sep,
+  sources: m.sources,
   createdAt: m.createdAt,
 });
 
@@ -430,6 +447,7 @@ const fromRow = (r: NavigatorMessageRow): NavigatorMessage => ({
   undone: r.undone,
   actionAt: r.actionAt,
   sep: r.sep,
+  sources: r.sources,
   createdAt: r.createdAt,
   sessionId: r.sessionId,
 });
@@ -848,7 +866,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
     const images = imageMsgs.map((m) => m.imageDataUrl!);
     if (!batch && !images.length) { set({ phase: 'idle' }); return; }
     const gen = ++generation;
-    set({ phase: 'thinking', turnIssue: null });
+    set({ phase: 'thinking', turnIssue: null, turnNote: null });
     // 这一轮的用户消息（沉下来时要标记）与起点时刻
     const batchMsgIds = batchMsgs.map((m) => m.id);
     const turnStartedAt = Date.now();
@@ -856,7 +874,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
     const batchFrom = redo ? Math.min(...batchMsgs.map((m) => m.createdAt)) : undefined;
     const turnHistory = () => historyForTurn(batchFrom);
     // 这一轮的底子：没回上 / 说到一半断了时，重试照它来
-    const trace: TurnTrace = { batchIds: batchMsgIds, replyIds: [], swallowed: [], triage: redo?.triage, read: redo?.read, settled: !!redo?.settled };
+    const trace: TurnTrace = { batchIds: batchMsgIds, replyIds: [], swallowed: [], triage: redo?.triage, read: redo?.read, web: redo?.web, settled: !!redo?.settled };
     lastTurn = trace;
 
     const cfg = getAIConfig(useAppStore.getState().settings);
@@ -1012,6 +1030,24 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         // 重说：上一轮的分诊 / 读原样交回去（卡片已经照那份开过了，再分诊一次只会对不上）
         pretriage: redo?.triage ? Promise.resolve(redo.triage) : pre?.promise,
         preread: redo && redo.read !== undefined ? Promise.resolve(redo.read) : pre?.read,
+        // 联网（第 38 批 e）：重试 / 重说时上一轮查到的接着用；前面几轮查到的没过期就带着
+        preweb: redo?.web,
+        webCarry: lastWeb && lastWeb.presetId === presetNow.id && Date.now() - lastWeb.at < WEB_CARRY_MS
+          ? { lookup: lastWeb.lookup, minutesAgo: (Date.now() - lastWeb.at) / 60_000 }
+          : undefined,
+        onWebStage: (stage) => {
+          if (gen !== generation) return;
+          set({ turnNote: stage ? webStageNote(stage) : null });
+          if (!stage) { turnBeat(gen); return; }
+          // 查证要好几秒到几十秒，中间没有增量：这一段把卡顿计时放宽，查完（turnBeat）再恢复
+          if (get().turnIssue?.kind === 'stalled') set({ turnIssue: null });
+          armStall(gen, STALL_HINT_WEB_MS);
+        },
+        onWeb: (w) => {
+          if (!w.ok) return;
+          trace.web = w;
+          if (w.searched) lastWeb = { at: Date.now(), presetId: presetNow.id, lookup: w };
+        },
         readFacts,
         presetId: presetNow.id,
         serious,
@@ -1078,6 +1114,16 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       trace.triage = result.triage;
       trace.read = result.read;
       trace.settled = true;
+      // 联网查过（第 38 批 e）：来源挂在这一轮回复的最后一泡上，界面在它下面列出来（重说时新的那一条照样挂）
+      if (result.web?.ok && result.web.searched && result.web.sources.length && trace.replyIds.length) {
+        const lastId = trace.replyIds[trace.replyIds.length - 1];
+        const target = get().messages.find((m) => m.id === lastId);
+        if (target) {
+          const upd = { ...target, sources: result.web.sources };
+          set((st) => ({ messages: st.messages.map((m) => (m.id === lastId ? upd : m)) }));
+          persistMessage(upd);
+        }
+      }
       // 「想起了 x 件事」（第 26 批；第 38 批改成回完再挂）：只挂和这句话沾边的、以及回复里确实用到的清单项——
       // 以前是把这轮塞给模型的记忆全挂上（含不相干的保底条），用户看到的就是「问一句带出一堆别的事」。界面上默认不显示
       void memory.noteReply(result.segments.join('\n')).then((ids) => {
@@ -1149,6 +1195,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
     contextFrom: 0,
     phase: 'idle',
     turnIssue: null,
+    turnNote: null,
     oldestLoadedDate: toLocalDateKey(),
     hasOlder: true,
 
@@ -1175,7 +1222,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       const batchAlive = !!trace && trace.batchIds.length > 0 && trace.batchIds.every((id) => ms.some((m) => m.id === id));
       if (!trace || !batchAlive) {
         // 那一轮的消息已经不在这个会话里了（换了人格 / 过了零点）：没什么可重试的
-        set({ turnIssue: null, phase: 'idle' });
+        set({ turnIssue: null, turnNote: null, phase: 'idle' });
         return;
       }
       // 这一轮已经上屏的半截回复撤掉（库里一并删）：重说的那版顶上。只动这一轮吐出来的泡，别的消息不碰
@@ -1288,7 +1335,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       threadPrior = [];
       lastTurn = null;
       clearStall();
-      set({ sessionId: null, messages: [], phase: 'idle', contextFrom: 0, turnIssue: null });
+      set({ sessionId: null, messages: [], phase: 'idle', contextFrom: 0, turnIssue: null, turnNote: null });
       await hydrateSession();
       // 换进来的人格今天的小状态也要有（窗口开着切人格不会再走 greet）
       void ensureOwnDay(get().activePreset(), useAppStore.getState().settings);
@@ -1316,7 +1363,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       lastTurn = null;
       clearStall();
       // 旧会话留库（归档摘要 / 日记第二天补写；原话接着在对话线里带着）
-      set({ dateKey: today, sessionId: null, messages: [], phase: 'idle', contextFrom: 0, turnIssue: null });
+      set({ dateKey: today, sessionId: null, messages: [], phase: 'idle', contextFrom: 0, turnIssue: null, turnNote: null });
       void hydrateSession();
       return true;
     },
@@ -1467,7 +1514,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         }
         // 有 Key 的跨天首开：打字指示等 AI，超时/失败静默落模板（等待本身就是拟人）
         const gen = ++generation;
-        set({ phase: 'thinking' });
+        set({ phase: 'thinking', turnNote: null });
         try {
           // 跨日叙事素材：上次聊天的摘要（等主泵最多 2.5s，拿不到就不带）+ 今天的小状态（同样最多等 2.5s）+ 记忆 + 语气
           const [last] = await Promise.all([

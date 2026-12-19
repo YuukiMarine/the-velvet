@@ -902,6 +902,43 @@ export async function chatCompleteRaw(
 }
 
 /**
+ * 一次性调用，把助手那条消息**原样**交回去（第 38 批 e · DeepSeek 服务端联网工具）：正文之外的扩展字段
+ * （server_tool_calls / annotations）由调用方自己认。服务端工具不是 function 工具，声明走 extraBody.tools。
+ * 不做 JSON 挽救、不自动重试——查不成由调用方如实告诉表演层。只做 OpenAI 兼容口。
+ *
+ * 官方文档「Generation Failures」：生成到一半失败时 HTTP 状态已经是 200，回包是 {"error":{…},"usage":{…}}——
+ * 这里认出来按错误抛，不然会被当成一条空回复。
+ */
+export async function chatCompleteMessage(
+  cfg: AIConfig,
+  messages: AIMessage[],
+  rawOpts: ChatOptions = {},
+): Promise<{ message: Record<string, unknown>; finish: string }> {
+  if (isAnthropic(cfg)) throw new Error('这个调用只支持 OpenAI 兼容接口');
+  const opts = withThinkingTimeout(cfg, rawOpts);
+  const ab = setupAbort(opts);
+  try {
+    const reqBody = buildRequestBody(cfg, messages, opts, false);
+    const resp = await postChat(cfg, JSON.stringify(reqBody), ab.signal, 'chat', undefined, opts.purpose);
+    const data = await resp.json().catch(() => null);
+    noteUsage(resp, data?.usage);
+    const choice = Array.isArray(data?.choices) ? data.choices[0] : undefined;
+    if (!choice && data?.error) {
+      const detail = typeof data.error === 'string' ? data.error : (typeof data.error?.message === 'string' ? data.error.message : '');
+      throw new Error(`服务商没能生成完整的回复${detail ? `：${detail.slice(0, 160)}` : ''}`);
+    }
+    const message = choice?.message && typeof choice.message === 'object' ? choice.message as Record<string, unknown> : null;
+    const finish = typeof choice?.finish_reason === 'string' ? choice.finish_reason : '';
+    if (!message) throw new Error(`AI 返回空响应${finish ? `（finish_reason=${finish}）` : ''}`);
+    return { message, finish };
+  } catch (e) {
+    rethrowAbortAware(e, ab, opts);
+  } finally {
+    ab.cleanup();
+  }
+}
+
+/**
  * 流式 chat completion，按 delta 逐段 yield 文本。
  * - 兼容 delta.content 与（少见的）message.content
  * - 缓冲跨 chunk 的半行

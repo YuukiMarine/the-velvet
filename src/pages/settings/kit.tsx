@@ -43,7 +43,9 @@ export type GlyphName =
   // 30b：助手 / 通知两页用到的
   | 'check' | 'pen' | 'link' | 'calendar' | 'bubble' | 'notebook' | 'archive' | 'thought' | 'users' | 'doc' | 'wish' | 'flask' | 'chip' | 'trash' | 'plus' | 'send'
   // 第 33 批：记事本
-  | 'lock' | 'unlock' | 'dots' | 'pin' | 'refresh' | 'eye';
+  | 'lock' | 'unlock' | 'dots' | 'pin' | 'refresh' | 'eye'
+  // 第 38 批 e：联网搜索
+  | 'globe';
 
 const GLYPH_PATHS: Record<GlyphName, ReactNode> = {
   palette: <><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-.8 2-1.7 0-.9-.6-1.3-.6-2.1 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.7-4-8.5-9-8.5Z" /><circle cx="7.5" cy="11.5" r="1.1" fill="currentColor" /><circle cx="10.5" cy="7.5" r="1.1" fill="currentColor" /><circle cx="15" cy="7.5" r="1.1" fill="currentColor" /></>,
@@ -96,6 +98,7 @@ const GLYPH_PATHS: Record<GlyphName, ReactNode> = {
   pin: <><path d="M9 3.5h6l-1 5.5 3.5 3.5h-11L10 9 9 3.5Z" /><path d="M12 12.5V21" /></>,
   refresh: <><path d="M20 12a8 8 0 1 1-2.3-5.65" /><path d="M20 4v4.6h-4.6" /></>,
   eye: <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="2.8" /></>,
+  globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18" /></>,
 };
 
 export const Glyph = ({ name, size = 22, className, style }: { name: GlyphName; size?: number; className?: string; style?: CSSProperties }) => (

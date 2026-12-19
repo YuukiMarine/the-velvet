@@ -67,6 +67,7 @@ const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string; label:
   { sectionId: 'assistant', rowId: 'navigatorTemperament', label: '性格', keys: '性格 主动 补一句 话头 心思 收着 自然 外放' },
   { sectionId: 'assistant', rowId: 'navigatorDaydream', label: '走神', keys: '走神 联想 旧事' },
   { sectionId: 'assistant', rowId: 'wishAgentProposals', label: '主动提议更新愿望进度', keys: '愿望 进度 提议' },
+  { sectionId: 'assistant', rowId: 'navigatorWebSearch', label: '联网搜索', keys: '联网 搜索 上网 网页 链接 web search 新闻 天气 来源' },
   { sectionId: 'assistant', rowId: 'navigatorNotebook', label: '记事本', keys: '记事本 记忆 画像' },
   { sectionId: 'assistant', rowId: 'navigatorProfileAuto', label: '画像自动更新', keys: '画像 自动 更新 长期目标 偏好' },
   { sectionId: 'assistant', rowId: 'navigatorProfileFromRecords', label: '画像参考我的记录', keys: '画像 记录 愿望 倒计时 近况' },

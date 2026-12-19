@@ -17,6 +17,7 @@ import { useAppStore } from '@/store';
 import { db } from '@/db';
 import { useNavigatorStore, formatBubbleTime, TIME_GAP_MS, MAX_CHAT_IMAGES, type NavigatorMessage, type NavigatorTurnIssue } from '@/store/navigator';
 import { buildAlbums } from '@/utils/navigatorAlbums';
+import { hostOf, safeHttpUrl, type WebSource } from '@/utils/navigatorWeb';
 import { ChatImageViewer } from './ChatImageViewer';
 import { zClass } from '@/utils/zIndex';
 import { useOverlayPresence } from '@/ui/overlayPause';
@@ -1044,7 +1045,7 @@ export const NavigatorWindow = () => {
                   );
                 })}
                 {(nav.phase === 'thinking' || nav.phase === 'replying') && (
-                  <TypingRow sk={sk} bright={bright} bold={bold} p5={isP5} />
+                  <TypingRow sk={sk} bright={bright} bold={bold} p5={isP5} note={nav.phase === 'thinking' ? nav.turnNote : null} />
                 )}
                 {/* 这一轮出了岔子（第 38 批 b）：等太久只在还等着的时候出；没回上 / 说到一半断了只在停下来之后出 */}
                 {nav.turnIssue && (nav.turnIssue.kind === 'stalled' ? (nav.phase === 'thinking' || nav.phase === 'replying') : nav.phase === 'idle') && (
@@ -1325,8 +1326,9 @@ export const NavigatorWindow = () => {
 };
 
 // ── 打字指示（thinking/replying 相位；等待本身就是拟人） ──
-const TypingRow = ({ sk, bright, bold, p5 = false }: { sk: Skin; bright: boolean; bold: boolean; p5?: boolean }) => (
-  <div className="flex items-start gap-2.5" role="status" aria-label="助手正在输入">
+//    note（第 38 批 e）：这一轮正在联网查证时，点点后面跟一句「正在联网查…」——那几秒不是卡住了
+const TypingRow = ({ sk, bright, bold, p5 = false, note = null }: { sk: Skin; bright: boolean; bold: boolean; p5?: boolean; note?: string | null }) => (
+  <div className="flex items-start gap-2.5" role="status" aria-label={note ? `助手${note}` : '助手正在输入'}>
     {p5 ? (
       // 红频道：黑底黑框的通用头像压在纯黑舞台上等于消失，走消息行同一套不规则框
       <P5Avatar size={68}><CatFace className="h-[20px] w-[20px]" /></P5Avatar>
@@ -1352,6 +1354,7 @@ const TypingRow = ({ sk, bright, bold, p5 = false }: { sk: Skin; bright: boolean
           <span key={i} className="h-1.5 w-1.5 rounded-full bg-current opacity-60" />
         ),
       )}
+      {note && <span data-testid="typing-note" className="ml-1.5 whitespace-nowrap text-[12.5px] font-bold leading-none opacity-80">{note}</span>}
     </div>
   </div>
 );
@@ -1444,6 +1447,54 @@ const RecalledNote = ({ ids, bright }: { ids: string[]; bright: boolean }) => {
             </li>
           ))}
         </ul>
+      )}
+    </div>
+  );
+};
+
+// ── 联网来源（第 38 批 e）：这条回复联网查过的话，下面收着一行「查了 n 个来源」，点开是能点的链接。
+//    自带底色的小牌子（和「重试」那一行同一套配色）：四套皮肤、日间夜间都不用靠舞台底色撑对比度 ──
+const SourcesNote = ({ sources: all, bright, p4, p5 }: { sources: WebSource[]; bright: boolean; p4: boolean; p5: boolean }) => {
+  const [open, setOpen] = useState(false);
+  // 库里读回来的也再验一遍：只有 http(s) 的地址才渲染成可点的链接
+  const sources = all.filter((s) => !!s && typeof s.title === 'string' && !!safeHttpUrl(s.url));
+  const n = sources.length;
+  if (!n) return null;
+  const box = p5
+    ? 'bg-[#050505] text-[#f0e9df]'
+    : p4
+      ? 'rounded-xl bg-[#131313] text-[#fff6d0]'
+      : bright
+        ? 'bg-white text-[#0a1230] shadow-[0_6px_16px_rgba(38,96,140,.12)]'
+        : 'rounded-xl border border-white/15 bg-white/5 text-gray-200';
+  return (
+    <div data-testid="web-sources" className={`mt-1.5 max-w-full overflow-hidden text-[12px] font-bold ${box}`}>
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={`联网查了 ${n} 个来源，${open ? '收起' : '展开'}`}
+        className="flex min-h-[32px] w-full items-center gap-1.5 px-3 py-1.5 text-left">
+        <svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 opacity-80">
+          <circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18" />
+        </svg>
+        <span className="min-w-0 flex-1 truncate">联网查了 {n} 个来源</span>
+        <span aria-hidden className="shrink-0 opacity-70">{open ? '▴' : '▾'}</span>
+      </button>
+      {open && (
+        <ol className="space-y-0.5 px-1.5 pb-1.5">
+          {sources.map((src, i) => {
+            const site = src.site || hostOf(src.url);
+            return (
+              <li key={src.url}>
+                <a href={src.url} target="_blank" rel="noopener noreferrer" data-testid="web-source-link"
+                  className="flex min-h-[40px] items-start gap-2 rounded-lg px-1.5 py-1.5 transition hover:opacity-80 active:opacity-60">
+                  <span aria-hidden className="mt-px w-4 shrink-0 text-right text-[11px] opacity-60">{i + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[12.5px] leading-snug underline underline-offset-2">{src.title}</span>
+                    <span className="mt-0.5 block truncate text-[10.5px] font-normal leading-snug opacity-70">{[site, src.date].filter(Boolean).join(' · ')}</span>
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ol>
       )}
     </div>
   );
@@ -1571,6 +1622,7 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
             )}
           </BubbleIn>
           {showRecall && m.recalled && m.recalled.length > 0 && <RecalledNote ids={m.recalled} bright={bright} />}
+          {m.sources && m.sources.length > 0 && <SourcesNote sources={m.sources} bright={bright} p4={p4} p5={p5} />}
         </div>
       </div>
     );

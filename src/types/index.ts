@@ -699,6 +699,12 @@ export interface Settings {
   navigatorContextSize?: 'compact' | 'standard' | 'long';
   /** 回复下面显示「想起了 x 件事」（第 38 批起缺省关）：打开后能看到这条回复沾到了哪些记忆，点开可以改 / 删 / 别再提 */
   navigatorShowRecall?: boolean;
+  /**
+   * 联网搜索（第 38 批 e）：助手判断要查新消息、或你发来链接时，先用 DeepSeek 官方的联网工具查一趟再回答（需要 DeepSeek 官方 Key）。
+   * 缺省（undefined）：快速响应档或助手档本来就落在 DeepSeek 官方上时自动开；DeepSeek 只是存着一把没在用的 Key 时不开。
+   * true = 只要有 DeepSeek 官方 Key 就用；false = 不用。口径见 navigatorWeb.webSearchOn
+   */
+  navigatorWebSearch?: boolean;
   /** 羁绊页视图：专辑墙（默认）/ 列表；右上角切换、持久记忆（PRD_V2.5_FINAL §5.3） */
   confidantViewMode?: 'wall' | 'list';
   /** 组织名册的样式：格子（默认）/ 专辑墙；点「名册」标题切换、持久记忆 */
@@ -1238,6 +1244,8 @@ export interface NavigatorMessageRow {
   actionAt?: number;
   /** 同一条回复里这一泡后面切掉的原文（第 33 批）：拼回历史按它接，不再一律换行 */
   sep?: string;
+  /** 这条回复联网查过的来源（第 38 批 e）：挂在一轮回复的最后一泡上。可选字段，Dexie 无需升版 */
+  sources?: Array<{ url: string; title: string; site?: string; date?: string }>;
   createdAt: number;
 }
 

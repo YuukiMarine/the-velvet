@@ -20,6 +20,7 @@ import { mergedNavigatorPresets } from '@/constants/navigatorPresets';
 import { RECORDS_LEVELS, RECORDS_LEVEL_DESC, RECORDS_LEVEL_LABELS, recordsLevelOf, recordsLevelPatch } from '@/utils/navigatorBriefing';
 import { TEMPERAMENTS, TEMPERAMENT_DESC, TEMPERAMENT_LABELS, temperamentOf } from '@/utils/navigatorRead';
 import { CONTEXT_SIZES, CONTEXT_SIZE_DESC, CONTEXT_SIZE_LABELS, contextSizeOf } from '@/utils/navigatorThread';
+import { webSearchState } from '@/utils/navigatorWeb';
 import { TONE_WORDS, closedGenerator, usePersonaEditor } from './usePersonaEditor';
 import { Toggle } from '@/components/Toggle';
 import { PresetAvatar, PRESET_GLYPH_IDS } from './PresetAvatar';
@@ -35,6 +36,7 @@ export const NavigatorSettings = () => {
   const recordsLevel = recordsLevelOf(settings);
   const temperament = temperamentOf(settings);
   const contextSize = contextSizeOf(settings);
+  const web = webSearchState(settings);
   const nav = useNavigatorStore();
   const hasAI = !!getAIConfig(settings);
   const activeId = nav.activePreset().id;
@@ -95,6 +97,26 @@ export const NavigatorSettings = () => {
             checked={!!settings.navigatorImmersive}
             onChange={(v) => updateSettings({ navigatorImmersive: v })}
             aria-label="拟真增强"
+          />
+        </div>
+      </div>
+
+      {/* ── 联网搜索（第 38 批 e）：DeepSeek 官方的服务端联网工具；没有官方 Key 时开关是灰的 ── */}
+      <div className="flex items-start justify-between gap-3 rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700" data-testid="web-search">
+        <div>
+          <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">联网搜索</div>
+          <p className="mt-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
+            {web.available
+              ? `要查新消息（新闻、天气、价格、日期…）或你发来链接时，先联网查一趟再回答，回复下面会列出来源。用的是 DeepSeek 官方的联网工具：搜索本身不收费，只算模型用量${web.byDefault ? '' : '。打开后，要查的那一轮的话会发给 DeepSeek'}。`
+              : '需要一把 DeepSeek 官方的 Key（经中转站的不行）：在「AI 服务」里配好 DeepSeek，这里才能打开。'}
+          </p>
+        </div>
+        <div className="mt-0.5 shrink-0">
+          <Toggle
+            checked={web.on}
+            disabled={!web.available}
+            onChange={(v) => updateSettings({ navigatorWebSearch: v })}
+            aria-label="联网搜索"
           />
         </div>
       </div>

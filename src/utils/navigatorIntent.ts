@@ -26,7 +26,10 @@ import { PROMISE_CUE_RE } from '@/utils/navigatorPromise';
 import { triageViaTools, toolsBackendUsable } from '@/utils/navigatorTools';
 import { effectivePresetId } from '@/constants/navigatorPresets';
 import { capToBudget, CONTEXT_BUDGET, contextSizeOf, HARD_CAP_RATIO } from '@/utils/navigatorThread';
-import { parseQueries, QUERY_PROTOCOL, runQueries, type NavigatorQuery } from '@/utils/navigatorQueries';
+import { parseQueries, QUERY_PROTOCOL, runQueries, WEB_QUERY_EXAMPLES, WEB_QUERY_PROTOCOL, type NavigatorQuery } from '@/utils/navigatorQueries';
+import {
+  extractUrls, LINK_BLIND_LINE, WEB_ABLE_LINE, webBlockForTurn, webCarryBlock, webLookup, webSearchOn, type WebLookup,
+} from '@/utils/navigatorWeb';
 import { HEAVY_TURN_LINE, isHeavyText, proofsBlock, SAFETY_RULE, seriousLine } from '@/utils/navigatorGravity';
 import { buildTopicPermission, noteTopicsMentioned, stanceLine, type Energy, type Stance } from '@/utils/navigatorTopics';
 import { recordsLevelOf } from '@/utils/navigatorBriefing';
@@ -62,6 +65,8 @@ export interface NavigatorTurnResult {
   cut?: 'error' | 'dropped';
   /** 这一轮的分诊结果（第 38 批 b）：断了重说时原样交回来（pretriage），不再分诊一次——卡片已经开过了 */
   triage: TriageResult;
+  /** 这一轮的联网查证（第 38 批 e）：没查为 null。store 据此在回复下面列来源；重说时原样交回来（preweb），不再查一遍 */
+  web: WebLookup | null;
 }
 
 /** 历史消息的最小投影（store 侧转换后传入，避免循环依赖） */
@@ -156,6 +161,14 @@ ${QUERY_PROTOCOL}
 输入末句：记住，我对花生过敏 → {"actions":[{"kind":"remember","text":"用户对花生过敏"}],"queries":[],"stance":"report","energy":"normal","dated":false,"gravity":"normal"}
 这一轮带着的记忆有 id=mm1「用户在减肥」，末句：减肥那事别再提了 → {"actions":[{"kind":"forget","memoId":"mm1"}],"queries":[],"stance":"report","energy":"normal","dated":false,"gravity":"normal"}
 输入末句：你还记得我上次说的那个吗 → {"actions":[],"queries":[],"stance":"ask","energy":"normal","dated":false,"gravity":"normal"}`;
+
+/**
+ * 联网开着时的分诊协议（第 38 批 e）：在查询表后面接上 web 那一段，末尾补几条示例。
+ * 没开联网的用户用的还是上面那份，一个字都不变（判定行为、前缀缓存都不受影响）。
+ */
+const TRIAGE_PROTOCOL_WEB = `${TRIAGE_PROTOCOL.replace(QUERY_PROTOCOL, () => `${QUERY_PROTOCOL}\n${WEB_QUERY_PROTOCOL}`)}\n${WEB_QUERY_EXAMPLES}`;
+/** 测试用：两份分诊协议 */
+export const _triageProtocolForTest = (web: boolean): string => (web ? TRIAGE_PROTOCOL_WEB : TRIAGE_PROTOCOL);
 
 // ── 阶段2 · 表演规范（人格侧；输出纯文本，无任何格式负担） ──
 const PERFORM_RULES = `
@@ -331,6 +344,14 @@ export interface TurnExtras {
   preread?: Promise<ReadResult | null>;
   /** 读用的本地事实（隔了多久 / 连问几轮 / 前几条开头 / 上一轮想的）；没给就现算 */
   readFacts?: LocalTurnFacts;
+  /** 这一轮已经查到的联网结果（第 38 批 e · 重试 / 重说）：拿到就不再查一遍 */
+  preweb?: WebLookup | null;
+  /** 前面几轮查到的、还没过期的那一份：这一轮没有新查时当背景带着；有新查时把读过的链接一并交过去（接着追问那一篇） */
+  webCarry?: { lookup: WebLookup; minutesAgo: number };
+  /** 联网查证开始 / 结束：store 据此在「正在输入」旁边标一句、把卡顿计时放宽 */
+  onWebStage?: (stage: 'search' | 'read' | null) => void;
+  /** 查证有结果了（成不成都回调）：store 把查成的留底——重试不再查、之后几轮接着用 */
+  onWeb?: (w: WebLookup) => void;
 }
 
 /**
@@ -569,6 +590,8 @@ async function triageActions(
   const weekdayCN = ['日', '一', '二', '三', '四', '五', '六'][new Date().getDay()];
   // 时间线索词（明早 / 下周二 / 几点…）出现时才给 14 天日历表换算日子（第 28 批；与回访约定嗅探同一套口径），平时不常驻省 token
   const calendar = PROMISE_CUE_RE.test(userText) ? `【日历（换算日子用）】\n${calendarTable(todayKey, 14)}` : '';
+  // 联网开着（第 38 批 e）：协议里才有 web 这一项，解析时也才收
+  const webOn = webSearchOn(s.settings);
   const user = [
     `【今天】${todayKey}（周${weekdayCN}）`,
     calendar,
@@ -587,7 +610,7 @@ async function triageActions(
     let raw = '';
     if (s.settings.navigatorNativeTools && toolsBackendUsable(cfg)) {
       try {
-        const out = await triageViaTools(cfg, user, effectivePresetId(s.settings.navigatorPresetId), { signal, instant, purpose: 'triage-tools' });
+        const out = await triageViaTools(cfg, user, effectivePresetId(s.settings.navigatorPresetId), { signal, instant, purpose: 'triage-tools', web: webOn });
         parsed = out.parsed;
         raw = JSON.stringify(out.parsed);
         if (import.meta.env.DEV) console.debug('[navigator] 分诊（工具版）:', out.trace, out.parsed);
@@ -598,7 +621,7 @@ async function triageActions(
     }
     if (!parsed) {
       const ask = () => callJson(cfg, [
-        { role: 'system', content: TRIAGE_PROTOCOL },
+        { role: 'system', content: webOn ? TRIAGE_PROTOCOL_WEB : TRIAGE_PROTOCOL },
         { role: 'user', content: user },
       ], { temperature: 0.1, maxTokens: 800, signal, instant, purpose: 'triage' });
       try {
@@ -621,7 +644,7 @@ async function triageActions(
       return d;
     }).filter((d): d is NavigatorDraft => !!d);
     // 查询表（第 25 批）：新字段 queries，兼容旧的单个 query
-    const queries = parseQueries(parsed.queries, parsed.query);
+    const queries = parseQueries(parsed.queries, parsed.query, { web: webOn });
     const queryDays = queries.find((q): q is Extract<NavigatorQuery, { kind: 'activities' }> => q.kind === 'activities')?.days ?? null;
     const stance = STANCES.includes(parsed.stance as Stance) ? parsed.stance as Stance : null;
     const energy = ENERGIES.includes(parsed.energy as Energy) ? parsed.energy as Energy : null;
@@ -749,6 +772,22 @@ export async function runNavigatorTurn(
   const heavy = tri.gravity === 'heavy' || isHeavyText(userText);
   const drafts = heavy ? [] : tri.drafts;
   const { stance, energy, dated } = tri;
+  // 联网（第 38 批 e）：分诊说要查、或这一轮的话里有链接 → 表演之前先查一趟，和「读」并行着等。沉下来的那一轮不查。
+  // 查不成不抛（被取消除外）：结果里带着原因，下面如实贴给表演层
+  const webOn = !heavy && webSearchOn(settings);
+  const urls = heavy ? [] : extractUrls(userText);
+  const webQ = tri.queries.find((q): q is Extract<NavigatorQuery, { kind: 'web' }> => q.kind === 'web');
+  const carry = heavy ? undefined : turnExtras.webCarry;
+  let webP: Promise<WebLookup | null> = Promise.resolve(null);
+  if (!heavy && turnExtras.preweb) {
+    webP = Promise.resolve(turnExtras.preweb);
+  } else if (webOn && (webQ || urls.length)) {
+    turnExtras.onWebStage?.(urls.length ? 'read' : 'search');
+    webP = webLookup(settings, { userText, question: webQ?.q, carryUrls: carry?.lookup.pages.map((pg) => pg.url) }, signal)
+      .then((w) => { turnExtras.onWeb?.(w); return w; })
+      .finally(() => turnExtras.onWebStage?.(null));
+    webP.catch(() => { /* 被取消：下面 await 时再处理，这里只防「未处理的拒绝」 */ });
+  }
   // 沉下来那一轮不读（安全口径优先）；读是依据不是围栏，没读成就什么都不贴
   const read: ReadResult | null = heavy ? null : await Promise.race([readP, new Promise<null>((r) => setTimeout(() => r(null), 8000))]);
   if (signal.aborted) throw new DOMException('aborted', 'AbortError');
@@ -757,6 +796,15 @@ export async function runNavigatorTurn(
   const queries = recordsLevelOf(settings) === 'off' ? tri.queries.filter((q) => q.kind === 'chats') : tri.queries;
   const queryBlocks = heavy || !queries.length ? [] : await runQueries(queries, turnExtras.presetId ?? 'builtin-cat');
   const proofs = heavy ? await proofsBlock() : '';
+  const web = await webP;
+  if (signal.aborted) throw new DOMException('aborted', 'AbortError');
+  // 这一轮查了 → 查到的（或没查成的实话）；没查 → 前面几轮查到的还没过期就带着，并说明这一轮没查；
+  // 联网没开而他发了链接 → 提醒别装作看过
+  const webLines = heavy ? [] : [
+    web ? webBlockForTurn(web) : (carry && webOn ? webCarryBlock(carry.lookup, carry.minutesAgo) : ''),
+    !web && webOn ? WEB_ABLE_LINE : '',
+    !web && !webOn && urls.length ? LINK_BLIND_LINE : '',
+  ];
 
   // 阶段2：表演。判定结果作为事实注入——reply 与卡从机制上一致，无 JSON 无失守。
   const snap = buildSnapshot();
@@ -776,6 +824,7 @@ export async function runNavigatorTurn(
           ? `【本轮你已开出的卡片（用户马上会看到确认卡）】\n${drafts.map(draftLine).join('\n')}`
           : '【本轮没有开卡】',
         ...queryBlocks,
+        ...webLines,
         stanceLine(stance, energy),
         buildTopicPermission(stance, energy),
         turnExtras.coachLine ?? '',
@@ -944,7 +993,7 @@ export async function runNavigatorTurn(
     if (import.meta.env.DEV) console.debug('[navigator] 流式输出:', emitted, cut ? `（没收完：${cut}）` : '');
     noteTopicsMentioned(emitted.join('\n'));
     turnExtras.afterReply?.(emitted.join('\n'), stance, energy, casualShown && casual.length > 0);
-    return { segments: emitted, drafts, sniffHint: heavy ? false : dated, heavy, read, stance, energy, cut, triage: tri };
+    return { segments: emitted, drafts, sniffHint: heavy ? false : dated, heavy, read, stance, energy, cut, triage: tri, web };
   }
 
   let reply = (await chatComplete(cfg, messages, { temperature: 0.75, maxTokens: 1200, signal, purpose: 'perform' })).trim();
@@ -969,7 +1018,7 @@ export async function runNavigatorTurn(
   if (!reply) reply = drafts.length ? '卡片给你，看一眼没问题就确认。' : '嗯。';
   noteTopicsMentioned(reply);
   turnExtras.afterReply?.(reply, stance, energy, casualShown && casual.length > 0);
-  return { segments: splitSegments(reply), drafts, sniffHint: heavy ? false : dated, heavy, read, stance, energy, triage: tri };
+  return { segments: splitSegments(reply), drafts, sniffHint: heavy ? false : dated, heavy, read, stance, energy, triage: tri, web };
 }
 
 /**

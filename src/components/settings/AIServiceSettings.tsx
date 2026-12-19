@@ -29,7 +29,7 @@ import { balanceEndpoint, fetchProviderBalance, type ProviderBalance } from '@/u
  */
 /** 用途标签的中文名（aiClient ChatOptions.purpose；没打标签的归「其他」） */
 const PURPOSE_LABEL: Record<string, string> = {
-  triage: '助手 · 分诊', perform: '助手 · 对话', greet: '助手 · 问候', compact: '助手 · 归档', sniff: '助手 · 约定嗅探',
+  triage: '助手 · 分诊', perform: '助手 · 对话', web: '助手 · 联网查证', greet: '助手 · 问候', compact: '助手 · 归档', sniff: '助手 · 约定嗅探',
   ownday: '助手 · 自己的一天', 'early-summary': '助手 · 早些时候摘要', 'persona-anchor': '人格 · 人设锚', 'persona-examples': '人格 · 口吻示例',
   persona: '人格 · 生成', traits: '人格 · 喜好', counsel: '谏言 · 对话', 'counsel-sum': '谏言 · 归档', vision: '视觉 · 看图', notifvoice: '推送 · 文案', 其他: '其他',
 };

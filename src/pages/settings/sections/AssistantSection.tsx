@@ -28,6 +28,7 @@ import { Card, Row, Divider, Toggle, Segmented, Btn, Input, Textarea, Chip, Note
 import { RECORDS_LEVELS, RECORDS_LEVEL_DESC, RECORDS_LEVEL_LABELS, recordsLevelOf, recordsLevelPatch } from '@/utils/navigatorBriefing';
 import { TEMPERAMENTS, TEMPERAMENT_DESC, TEMPERAMENT_LABELS, temperamentOf } from '@/utils/navigatorRead';
 import { CONTEXT_SIZES, CONTEXT_SIZE_DESC, CONTEXT_SIZE_LABELS, contextSizeOf } from '@/utils/navigatorThread';
+import { webSearchState } from '@/utils/navigatorWeb';
 import { DayTrack } from '../dayTrack';
 import { useSettingsNav } from '../nav';
 
@@ -189,6 +190,7 @@ export const AssistantSection = () => {
   const recordsLevel = recordsLevelOf(settings);
   const temperament = temperamentOf(settings);
   const contextSize = contextSizeOf(settings);
+  const web = webSearchState(settings);
   const presets = useNavigatorStore(s => s.presets);
   // 和 store.activePreset() 同一个解析（自定义人格缺失时回落黑猫），直接用订阅到的设置和名册算，换人格立刻跟上
   const activePreset = resolveNavigatorPreset(settings.navigatorPresetId, presets);
@@ -389,6 +391,15 @@ export const AssistantSection = () => {
             <Segmented ariaLabel="让助手了解你的记录" size="sm" value={recordsLevel} onChange={(v) => updateSettings(recordsLevelPatch(v))}
               options={RECORDS_LEVELS.map((v) => ({ value: v, label: RECORDS_LEVEL_LABELS[v], hint: RECORDS_LEVEL_DESC[v] }))} />
           </Row>
+        </div>
+        <Divider />
+        {/* 联网搜索（第 38 批 e）：DeepSeek 官方的服务端联网工具；没有官方 Key 时开关是灰的 */}
+        <div data-testid="web-search">
+          <Row id="navigatorWebSearch" glyph="globe" label="联网搜索"
+            desc={web.available
+              ? `要查新消息（新闻、天气、价格、日期…）或你发来链接时，先联网查一趟再回答，回复下面会列出来源。用的是 DeepSeek 官方的联网工具：搜索本身不收费，只算模型用量${web.byDefault ? '' : '。打开后，要查的那一轮的话会发给 DeepSeek'}`
+              : '需要一把 DeepSeek 官方的 Key（经中转站的不行）：在「AI 服务」里配好 DeepSeek，这里才能打开'}
+            control={<Toggle checked={web.on} disabled={!web.available} onChange={(v) => updateSettings({ navigatorWebSearch: v })} aria-label="联网搜索" />} />
         </div>
         <Divider />
         <div data-testid="temperament">

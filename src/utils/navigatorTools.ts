@@ -102,6 +102,16 @@ export const QUERY_TOOLS: Array<{ name: string; kind: string; description: strin
   { name: 'query_summaries', kind: 'summaries', description: '最近的成长总结（只有数据）', parameters: { type: 'object', properties: {} } },
 ];
 
+/**
+ * 联网搜索（第 38 批 e）：联网开着才进工具表。它不在分诊里跑——只记下要查什么，交给表演之前的查证那一步
+ * （navigatorWeb），所以不用等结果、也不占「先查再判」的那一轮。
+ */
+export const WEB_TOOL = {
+  name: 'search_web', kind: 'web',
+  description: '联网搜索 / 读他发的链接。只在回答要用到会变的外部信息（新闻、天气、价格、赛果、日期、某个具体事物的现状）、他明说要搜、或他发了链接想知道内容时调；常识、闲聊、问他自己的事不调。一轮最多一次',
+  parameters: { type: 'object', properties: { q: { type: 'string', description: '不看对话也能搜的完整问题（补上对象、地点、年份）' } }, required: ['q'] },
+};
+
 export const TRIAGE_RESULT_TOOL = {
   name: 'triage_result',
   description: '每轮最后必须调一次：报告对方最新这句的姿态、精力、是否带日子的要事、分量。',
@@ -118,9 +128,9 @@ export const TRIAGE_RESULT_TOOL = {
 };
 
 /** OpenAI 兼容口的 tools 数组（从上面三张表生成） */
-export function buildTriageTools(): ToolDef[] {
+export function buildTriageTools(web = false): ToolDef[] {
   const wrap = (t: { name: string; description: string; parameters: Record<string, unknown> }): ToolDef => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } });
-  return [...ACTION_TOOLS.map(wrap), ...QUERY_TOOLS.map(wrap), wrap(TRIAGE_RESULT_TOOL)];
+  return [...ACTION_TOOLS.map(wrap), ...QUERY_TOOLS.map(wrap), ...(web ? [wrap(WEB_TOOL)] : []), wrap(TRIAGE_RESULT_TOOL)];
 }
 
 /** 工具版的系统提示：规则与文本版同源，只是「出卡 = 调工具」 */
@@ -140,6 +150,10 @@ export const TOOLS_SYSTEM = `你是记录意图判定器（工具版）。根据
 - 行吧我先去睡了 → 只调 triage_result(bye, low)
 - 任务清单已有「背单词」，末句：帮我加个背单词的任务 → 不开卡（已有），triage_result(report, normal)
 - 我上周都做了什么？ → query_activities(days=7)，拿到结果后 triage_result(ask, normal)`;
+
+/** 联网开着时接在工具版系统提示后面的一条 */
+const TOOLS_SYSTEM_WEB = `
+- 需要上网查才能回答时调 search_web（一轮最多一次；调了不用等结果，照常调 triage_result 收尾）：回答要用到会变的外部信息、他明说要搜、或他发了链接想知道里面讲了什么。常识、闲聊、倾诉、问他自己的事都不调。`;
 
 export interface ToolsTriageOutcome {
   /** 与文本版 extractJson(raw) 同形：{ actions, queries, stance, energy, dated, gravity } */
@@ -176,21 +190,23 @@ export async function triageViaTools(
   cfg: AIConfig,
   userBlock: string,
   presetId: string,
-  opts: { signal?: AbortSignal; instant?: boolean; purpose?: string } = {},
+  opts: { signal?: AbortSignal; instant?: boolean; purpose?: string; /** 联网开着：工具表里多一个 search_web */ web?: boolean } = {},
 ): Promise<ToolsTriageOutcome> {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), TOOLS_BUDGET_MS);
   const onOuter = () => ac.abort();
   opts.signal?.addEventListener('abort', onOuter);
-  const tools = buildTriageTools();
+  const tools = buildTriageTools(!!opts.web);
   const actionByName = new Map(ACTION_TOOLS.map((t) => [t.name, t.kind]));
   const queryByName = new Map(QUERY_TOOLS.map((t) => [t.name, t.kind]));
   const messages: AIMessage[] = [
-    { role: 'system', content: TOOLS_SYSTEM },
+    { role: 'system', content: opts.web ? TOOLS_SYSTEM + TOOLS_SYSTEM_WEB : TOOLS_SYSTEM },
     { role: 'user', content: userBlock },
   ];
   const actions: Record<string, unknown>[] = [];
   const queries: Record<string, unknown>[] = [];
+  /** 要联网查的（最多一个）：不在这里跑，原样交回去 */
+  const webQueries: Record<string, unknown>[] = [];
   let result: Record<string, unknown> | null = null;
   const trace: string[] = [];
   let rounds = 0;
@@ -209,6 +225,7 @@ export async function triageViaTools(
       for (const call of res.toolCalls) {
         const args = parseArgs(call.args);
         if (call.name === TRIAGE_RESULT_TOOL.name) { result = args; continue; }
+        if (call.name === WEB_TOOL.name) { if (opts.web && !webQueries.length) webQueries.push({ kind: WEB_TOOL.kind, ...args }); continue; }
         const ak = actionByName.get(call.name);
         if (ak) { actions.push({ kind: ak, ...args }); continue; }
         const qk = queryByName.get(call.name);
@@ -227,7 +244,10 @@ export async function triageViaTools(
       messages.push({ role: 'assistant', content: res.content || '', tool_calls: res.toolCalls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: c.args } })) });
       res.toolCalls.forEach((c, i) => {
         const pq = pendingQueries.findIndex((p) => p.id === c.id);
-        const text = pq >= 0 ? (blocks[pq] ?? '（没有数据）') : (c.name === TRIAGE_RESULT_TOOL.name ? '收到' : '已记下，会出确认卡');
+        const text = pq >= 0 ? (blocks[pq] ?? '（没有数据）')
+          : c.name === TRIAGE_RESULT_TOOL.name ? '收到'
+            : c.name === WEB_TOOL.name ? '已安排联网查，查到的会交给回复那一步'
+              : '已记下，会出确认卡';
         messages.push({ role: 'tool', tool_call_id: c.id, content: text || `（第 ${i + 1} 个工具没有结果）` });
       });
       messages.push({ role: 'user', content: '以上是查到的数据。现在给出最终判定：要开的卡各调一次工具，最后调 triage_result。' });
@@ -238,7 +258,8 @@ export async function triageViaTools(
     return {
       parsed: {
         actions,
-        queries,
+        // 联网的排前面：一轮的查询合计最多两个，别被本地查询挤掉
+        queries: [...webQueries, ...queries],
         stance: result?.stance ?? fallbackStance,
         energy: result?.energy ?? 'normal',
         dated: result?.dated ?? false,
