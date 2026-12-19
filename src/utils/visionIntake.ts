@@ -31,6 +31,22 @@ const DESCRIBE_PROMPT = `用户在和 AI 助手聊天时发来了图片。你负
 3. 不要评价、不要建议、不要向用户提问——你只是眼睛，嘴巴是后面那位；
 4. 全文 300 字以内，直接输出侧写文本，不要任何前后缀。`;
 
+type VisionCfg = ReturnType<typeof visionCfgOrThrow>;
+
+const describeOne = async (cfg: VisionCfg, url: string, signal?: AbortSignal): Promise<string> => {
+  const raw = await chatComplete(cfg, [
+    { role: 'system', content: DESCRIBE_PROMPT },
+    {
+      role: 'user',
+      content: [
+        { type: 'text', text: '请按要求输出这张图的文字侧写。' },
+        { type: 'image_url', image_url: { url } },
+      ],
+    },
+  ], { temperature: 0.2, maxTokens: 600, signal, purpose: 'vision' });
+  return raw.trim();
+};
+
 /**
  * 逐张把图片翻译成文字侧写，**并发**发出（第 4 轮：之前多张图串行，三张图等三倍时间）。
  * 任何一张失败都会抛错（调用方决定怎么向用户交代）；未配视觉档抛 VISION_UNCONFIGURED。
@@ -41,19 +57,63 @@ export async function describeImagesEach(
   signal?: AbortSignal,
 ): Promise<string[]> {
   const cfg = visionCfgOrThrow(settings);
-  return Promise.all(dataUrls.map(async url => {
-    const raw = await chatComplete(cfg, [
-      { role: 'system', content: DESCRIBE_PROMPT },
-      {
-        role: 'user',
-        content: [
-          { type: 'text', text: '请按要求输出这张图的文字侧写。' },
-          { type: 'image_url', image_url: { url } },
-        ],
-      },
-    ], { temperature: 0.2, maxTokens: 600, signal, purpose: 'vision' });
-    return raw.trim();
-  }));
+  return Promise.all(dataUrls.map(url => describeOne(cfg, url, signal)));
+}
+
+export type ImageDescResult = { ok: true; text: string } | { ok: false; error: string };
+
+/** 聊天里一次转述最多同时发几张：六张一起打出去容易撞服务商的并发 / 频率限制 */
+export const DESCRIBE_CONCURRENCY = 3;
+
+/**
+ * 逐张转述、**允许个别失败**（第 38 批 d · 聊天多图）：一次发六张，一张超时不该让另外五张白读。
+ * 同时最多 limit 张在路上；每读完一张回调一次 onEach（调用方拿它当心跳）。
+ * 未配视觉档仍然直接抛 VISION_UNCONFIGURED；被取消（signal）时每一张都算失败，调用方按自己的代数收场。
+ */
+export async function describeImagesSettled(
+  dataUrls: string[],
+  settings: Settings,
+  signal?: AbortSignal,
+  opts: { limit?: number; onEach?: () => void; describe?: (url: string) => Promise<string> } = {},
+): Promise<ImageDescResult[]> {
+  const cfg = opts.describe ? null : visionCfgOrThrow(settings);
+  const run = opts.describe ?? ((url: string) => describeOne(cfg!, url, signal));
+  const out: ImageDescResult[] = dataUrls.map(() => ({ ok: false, error: '没有读' }));
+  let next = 0;
+  const worker = async () => {
+    for (;;) {
+      const i = next++;
+      if (i >= dataUrls.length) return;
+      try {
+        const text = (await run(dataUrls[i])).trim();
+        out[i] = text ? { ok: true, text } : { ok: false, error: '没有读出内容' };
+      } catch (e) {
+        out[i] = { ok: false, error: e instanceof Error && e.message ? e.message : '视觉调用失败' };
+      }
+      opts.onEach?.();
+    }
+  };
+  const lanes = Math.max(1, Math.min(opts.limit ?? DESCRIBE_CONCURRENCY, dataUrls.length));
+  await Promise.all(Array.from({ length: lanes }, () => worker()));
+  return out;
+}
+
+/**
+ * 图片转述并进当轮 batch 的那一段（纯函数）。descs 按发图顺序，空串 = 这一张没读出来。
+ *   · 全读出来了：照常列出（多张逐张标号）；
+ *   · 一张都没读出来：如实告诉模型「你没看到图」，让它向用户交代、别装看过；
+ *   · 读出来一部分：读到的照列，没读到的那几张点名——只说看过的。
+ */
+export function imageBlockForTurn(descs: string[], errorHint = ''): string {
+  const n = descs.length;
+  if (!n) return '';
+  const missing = descs.map((d, i) => (d.trim() ? 0 : i + 1)).filter(Boolean);
+  if (missing.length === n) {
+    return `【用户随消息发了 ${n} 张图片，但转述失败（${errorHint || '视觉调用失败'}）——你没有看到图片内容，请如实告诉用户，并请他用文字补充】`;
+  }
+  if (!missing.length) return `【随消息附上的图片，以下是视觉模型的转述】\n${joinImageDescriptions(descs)}`;
+  const body = descs.map((d, i) => `图${i + 1}：${d.trim() || '（这一张没读出来）'}`).join('\n');
+  return `【用户随消息发了 ${n} 张图片，以下是视觉模型的转述；第 ${missing.join('、')} 张没读出来${errorHint ? `（${errorHint}）` : ''}——那${missing.length > 1 ? '几' : '一'}张你没有看到，别装作看过，需要的话请用户重发或用文字补充】\n${body}`;
 }
 
 /** 多图侧写拼成一段（逐张标号）；见 describeImagesEach */

@@ -71,7 +71,7 @@ import {
 import { markReportGreeted, markAnnualGreeted } from '@/utils/reportNotice';
 import { buildTopicPermission, noteHappeningsMentioned, noteTopicsMentioned, unmentionedHappenings } from '@/utils/navigatorTopics';
 import { buildWishContextLine, maybeProposeWishProgress } from '@/utils/navigatorWishProgress';
-import { describeImagesEach, joinImageDescriptions } from '@/utils/visionIntake';
+import { describeImagesSettled, imageBlockForTurn, type ImageDescResult } from '@/utils/visionIntake';
 import { isNetworkError } from '@/utils/aiNet';
 import { BUILTIN_NAVIGATOR_PRESETS, knownCustomPreset, markPresetMissing, personaWithExamples, resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import type { NavigatorMemo, NavigatorMessageRow, NavigatorPreset, Settings } from '@/types';
@@ -87,6 +87,9 @@ const greetedPatch = (settings: Settings, presetId: string, dateKey: string): Pa
   navigatorLastGreetDate: dateKey,
   navigatorGreetDates: { ...(settings.navigatorLastGreetDate === dateKey ? settings.navigatorGreetDates ?? {} : {}), [presetId]: dateKey },
 });
+
+/** 一次最多随消息发几张图（第 38 批 d）：每张都要单独过一遍视觉模型、原图也留在本机聊天记录里 */
+export const MAX_CHAT_IMAGES = 6;
 
 export type NavigatorCardStatus = 'pending' | 'done' | 'cancelled';
 export type NavigatorPhase = 'idle' | 'collecting' | 'thinking' | 'replying';
@@ -197,8 +200,12 @@ interface NavigatorState {
   rolloverIfNewDay: () => boolean;
   /** 输入框活动信号（聚焦且非空 / IME 组合中）→ 收口窗口挂起等它说完 */
   setInputActive: (active: boolean) => void;
-  /** 用户发一条消息 → 进入/重置收口，或打断 thinking/replying；可随消息附一张图 */
-  userSend: (text: string, imageDataUrl?: string) => void;
+  /**
+   * 用户发一条消息 → 进入/重置收口，或打断 thinking/replying；可随消息附图。
+   * 多图（第 38 批 d）传数组：库里仍是「一条消息一张图」（视觉转述、重试、记录卡挂图都按消息算），
+   * 一次发出的几条时间戳紧挨着，窗口里并成一组显示；文字跟在最后一张那条上。
+   */
+  userSend: (text: string, images?: string | string[]) => void;
   /** 开窗问候：先 hydrate 当日会话，空会话才问候（跨天完整版走 AI + 超时落模板） */
   greet: () => void;
   /** sep：流式切泡时这一泡后面切掉的原文（拼回历史用，见 NavigatorMessage.sep）。返回这条消息的 id */
@@ -892,25 +899,30 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
        */
       let turnBatch = batch;
       if (images.length) {
+        // 已转述过的（上一轮被打断、这轮重来）直接复用；没转述的限并发逐张转述，读出来一张记一张（第 38 批 d：
+        // 以前任何一张失败整批作废、读到的也不留——多图时一张超时就全白读）
+        const todo = imageMsgs.filter((m) => !m.imageDesc);
+        let errorHint = '';
+        let fresh: ImageDescResult[] = [];
         try {
-          // 已转述过的（上一轮被打断、这轮重来）直接复用；没转述的并发转述（第 4 轮）
-          const todo = imageMsgs.filter((m) => !m.imageDesc);
-          const fresh = todo.length
-            ? await describeImagesEach(todo.map((m) => m.imageDataUrl!), useAppStore.getState().settings, turnAbort.signal)
+          fresh = todo.length
+            ? await describeImagesSettled(todo.map((m) => m.imageDataUrl!), useAppStore.getState().settings, turnAbort.signal, { onEach: () => turnBeat(gen) })
             : [];
-          if (gen !== generation) return;
-          turnBeat(gen);
-          todo.forEach((m, i) => { if (fresh[i]) rememberImageDesc(m.id, fresh[i]); });
-          const freshById = new Map(todo.map((m, i) => [m.id, fresh[i] ?? '']));
-          const desc = joinImageDescriptions(imageMsgs.map((m) => m.imageDesc ?? freshById.get(m.id) ?? ''));
-          if (desc) turnBatch = [batch, `【随消息附上的图片，以下是视觉模型的转述】\n${desc}`].filter(Boolean).join('\n');
         } catch (e) {
-          if (gen !== generation) return;
-          turnBatch = [
-            batch,
-            `【用户随消息发了 ${images.length} 张图片，但转述失败（${e instanceof Error ? e.message.slice(0, 60) : '视觉调用失败'}）——你没有看到图片内容，请如实告诉用户，并请他用文字补充】`,
-          ].filter(Boolean).join('\n');
+          // 整批都没法读（没配视觉档之类）
+          errorHint = e instanceof Error ? e.message.slice(0, 60) : '视觉调用失败';
         }
+        // 读出来的先记下（哪怕这一轮已经被新消息打断：下一轮收口直接用，不再读一遍）
+        const freshById = new Map<string, string>();
+        todo.forEach((m, i) => {
+          const r = fresh[i];
+          if (r?.ok) { rememberImageDesc(m.id, r.text); freshById.set(m.id, r.text); }
+          else if (r && !errorHint) errorHint = r.error.slice(0, 60);
+        });
+        if (gen !== generation) return;
+        turnBeat(gen);
+        const block = imageBlockForTurn(imageMsgs.map((m) => m.imageDesc ?? freshById.get(m.id) ?? ''), errorHint);
+        turnBatch = [batch, block].filter(Boolean).join('\n');
       }
       // 素材并行取（第 24 批把串行改成并行：记忆 / 画像 / 相处 / 约定 / 最近几次聊天 / 按日子回溯 / 人设锚）
       const presetNow = get().activePreset();
@@ -1311,10 +1323,12 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
 
     setInputActive: (active) => { inputActive = active; },
 
-    userSend: (text, imageDataUrl) => {
+    userSend: (text, images) => {
       const phase = get().phase;
       cancelAfterthought(); // 他开口了：心里那句不用补了
-      get().pushUser(text, imageDataUrl);
+      const imgs = (Array.isArray(images) ? images : images ? [images] : []).filter(Boolean).slice(0, MAX_CHAT_IMAGES);
+      if (imgs.length <= 1) get().pushUser(text, imgs[0]);
+      else imgs.forEach((u, i) => get().pushUser(i === imgs.length - 1 ? text : '', u));
       // 第 31 批：说话时顺手把天气取上（缓存新鲜就不发）——助手开出来的记录卡点确认时，记录要附一份天气
       prefetchWeather(weatherConfigOf(useAppStore.getState().settings));
       if (phase === 'thinking') {

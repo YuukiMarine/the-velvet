@@ -9,13 +9,15 @@
  * thief/tv = 中性深色兜底（其风格化随各自频道批次）。
  * 会话：当日延续、跨天清流（store/navigator，Batch1 仅内存）。
  */
-import { useEffect, useReducer, useRef, useState, useSyncExternalStore, useLayoutEffect } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, useLayoutEffect } from 'react';
 import { snapshotFile } from '@/utils/imageCrop';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAppStore } from '@/store';
 import { db } from '@/db';
-import { useNavigatorStore, formatBubbleTime, TIME_GAP_MS, type NavigatorMessage, type NavigatorTurnIssue } from '@/store/navigator';
+import { useNavigatorStore, formatBubbleTime, TIME_GAP_MS, MAX_CHAT_IMAGES, type NavigatorMessage, type NavigatorTurnIssue } from '@/store/navigator';
+import { buildAlbums } from '@/utils/navigatorAlbums';
+import { ChatImageViewer } from './ChatImageViewer';
 import { zClass } from '@/utils/zIndex';
 import { useOverlayPresence } from '@/ui/overlayPause';
 import { useModalA11y } from '@/utils/useModalA11y';
@@ -454,18 +456,44 @@ export const NavigatorWindow = () => {
 
   // ── 📷 聊天发图（FS3.4）：配了视觉档才出现；选图 → 降采样 → 预览片 → 随消息发送。
   // 图在收口时经视觉档转述成文字并入 batch（store 侧），分诊/表演两相都吃转述文本。
+  // 第 38 批 d：一次可以带多张（最多 MAX_CHAT_IMAGES）——相册多选、连着加、往输入框里粘贴都行。
   const camVisible = !!getVisionAIConfig(settings);
-  const [shot, setShot] = useState<string | null>(null);
+  const [shots, setShots] = useState<string[]>([]);
+  /** 还在读 / 压缩的张数：这时候先不让发，免得把没处理完的落下 */
+  const [shotBusy, setShotBusy] = useState(0);
+  const [shotHint, setShotHint] = useState<string | null>(null);
   const shotFileRef = useRef<HTMLInputElement | null>(null);
-  const pickShot = async (f: File) => {
-    try {
-      const raw = await readAsDataUrl(f);
-      // 聊天场景比小票更宽容：1280 长边足够视觉模型读清截图/照片，体积也稳
-      setShot(await downscaleDataUrl(raw, 1280, 0.8));
-    } catch {
-      setShot(null);
+  const shotRoom = MAX_CHAT_IMAGES - shots.length - shotBusy;
+  const addShots = async (files: File[]) => {
+    const imgs = files.filter((f) => !f.type || f.type.startsWith('image/'));
+    if (!imgs.length) return;
+    const take = imgs.slice(0, Math.max(0, shotRoom));
+    const over = imgs.length - take.length;
+    setShotHint(over > 0 ? `一次最多带 ${MAX_CHAT_IMAGES} 张，多出来的 ${over} 张没加上` : null);
+    if (!take.length) return;
+    setShotBusy((n) => n + take.length);
+    // 先把每个文件都读起来、再按顺序一张张压：安卓相册给网页的是 content:// 引用，晚一拍才读有的机型就读不出来了
+    const reads = take.map((f) => readAsDataUrl(f).catch(() => null));
+    let failed = 0;
+    for (const r of reads) {
+      try {
+        const raw = await r;
+        if (!raw) throw new Error('read');
+        // 聊天场景比小票更宽容：1280 长边足够视觉模型读清截图/照片，体积也稳
+        const small = await downscaleDataUrl(raw, 1280, 0.8);
+        setShots((prev) => (prev.length < MAX_CHAT_IMAGES ? [...prev, small] : prev));
+      } catch {
+        failed += 1;
+      } finally {
+        setShotBusy((n) => Math.max(0, n - 1));
+      }
     }
+    if (failed) setShotHint(`有 ${failed} 张没读出来：换一张，或从「文件」里选`);
   };
+  /** 点开看大图（聊天里发出的图） */
+  const [viewer, setViewer] = useState<{ images: string[]; index: number } | null>(null);
+  /** 一次发出的多张图并成一组显示（库里仍是一条消息一张图） */
+  const albums = useMemo(() => buildAlbums(nav.messages), [nav.messages]);
   const [micState, setMicState] = useState<'idle' | 'recording' | 'transcribing'>('idle');
   const [micHint, setMicHint] = useState<string | null>(null);
   const recRef = useRef<Recording | null>(null);
@@ -633,14 +661,16 @@ export const NavigatorWindow = () => {
 
   const send = () => {
     const text = input.trim();
-    if (!text && !shot) return;
-    nav.userSend(text, shot ?? undefined); // 进仲裁器：收口/打断由它裁决
+    if (!text && !shots.length) return;
+    if (shotBusy > 0) return; // 图还在处理（发送键这时也是灰的）：等它好了再发，免得落下
+    nav.userSend(text, shots); // 进仲裁器：收口/打断由它裁决
     // 递刀检测（TASKS_MERGE_PRD §4.4）：纯客户端关键词，不给分诊/表演加任何职责。
     // 发送后命中的话，chip 留在场上等这轮倾诉说完；上一次按的「先不拆」到这里失效
     setStuckDismissed(false);
     setSentStuck(text && detectStagnation(text) ? text : null);
     setInput('');
-    setShot(null);
+    setShots([]);
+    setShotHint(null);
     nav.setInputActive(false);
   };
 
@@ -978,10 +1008,14 @@ export const NavigatorWindow = () => {
                   </div>
                 )}
                 {nav.messages.map((m, i) => {
-                  const prev = nav.messages[i - 1];
-                  const showStamp = !prev || m.createdAt - prev.createdAt > TIME_GAP_MS;
+                  // 一次发出的多张图（第 38 批 d）：前几张并到最后一张那条上一起画，自己不占行
+                  if (albums.hidden.has(m.id)) return null;
+                  const album = albums.byTail.get(m.id);
+                  const head = album ? album[0] : m;
+                  const prev = nav.messages[i - (album ? album.length : 1)];
+                  const showStamp = !prev || head.createdAt - prev.createdAt > TIME_GAP_MS;
                   // 对话窗的水位（第 38 批）：这条线往上的原话已经不在带给模型的对话里了（折进了前情提要）；屏幕上和库里都还在
-                  const foldLine = nav.contextFrom > 0 && !!prev && prev.createdAt < nav.contextFrom && m.createdAt >= nav.contextFrom;
+                  const foldLine = nav.contextFrom > 0 && !!prev && prev.createdAt < nav.contextFrom && head.createdAt >= nav.contextFrom;
                   return (
                     <div key={m.id} className="relative space-y-3" style={{ zIndex: 1 }}>
                       {foldLine && (
@@ -997,12 +1031,13 @@ export const NavigatorWindow = () => {
                             <span className="relative inline-flex items-center px-3 py-1 text-[11px] font-black" style={{ color: '#f0e9df' }}>
                               <span aria-hidden className="absolute inset-0" style={{ background: '#f0e9df', clipPath: 'polygon(4px 0, 100% 2px, calc(100% - 5px) 100%, 0 calc(100% - 3px))' }} />
                               <span aria-hidden className="absolute inset-[2.5px]" style={{ background: '#c00008', clipPath: 'polygon(3px 0, 100% 2px, calc(100% - 4px) 100%, 0 calc(100% - 2px))' }} />
-                              <span className="relative">{formatBubbleTime(m.createdAt)}</span>
+                              <span className="relative">{formatBubbleTime(head.createdAt)}</span>
                             </span>
-                          ) : formatBubbleTime(m.createdAt)}
+                          ) : formatBubbleTime(head.createdAt)}
                         </div>
                       )}
                       <MessageRow m={m} sk={sk} bright={bright} p5={isP5} p4={isP4} busy={busyCardId === m.id}
+                        album={album?.map((x) => x.imageDataUrl!)} onViewImages={(images, index) => setViewer({ images, index })}
                         onConfirm={() => void confirmCard(m)} onEdit={() => editCard(m)} onUndo={() => void undoCard(m)}
                         onCancel={() => { takeCardImages(m.id); nav.updateCard(m.id, { cardStatus: 'cancelled' }); }} />
                     </div>
@@ -1078,22 +1113,34 @@ export const NavigatorWindow = () => {
 
               {/* 输入栏 */}
               <div className={`px-4 pb-[calc(0.75rem+var(--app-safe-bottom))] pt-2 ${sk.inputBar ?? ''}`} style={sk.inputBarStyle}>
-                {/* 待发送的图片预览片（点 ✕ 撤下；随下一次发送一并带走） */}
-                {shot && (
-                  <div className="mb-2 flex items-center gap-2">
-                    <span className="relative inline-block">
-                      <img src={shot} alt="待发送的图片" className="h-14 w-14 rounded-lg object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => setShot(null)}
-                        aria-label="移除图片"
-                        className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-[10px] font-black text-white"
-                      >
-                        ✕
-                      </button>
-                    </span>
-                    <span className={`text-[11px] font-bold ${bright ? 'text-[#3c69c9]' : 'text-gray-400'}`}>随下一条消息发出</span>
+                {/* 待发送的图片预览条（点 ✕ 撤下；随下一次发送一并带走）。多了横着划；说明单独占一行，不跟着划走 */}
+                {(shots.length > 0 || shotBusy > 0) && (
+                  <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pr-1 pt-2" data-testid="shot-strip">
+                    {shots.map((src, i) => (
+                      <span key={`${i}-${src.length}`} className="relative inline-block shrink-0">
+                        <img src={src} alt={`待发送的图片 ${i + 1}`} className="h-14 w-14 rounded-lg object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => { setShots((prev) => prev.filter((_, j) => j !== i)); setShotHint(null); }}
+                          aria-label={shots.length > 1 ? `移除第 ${i + 1} 张图片` : '移除图片'}
+                          className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-[10px] font-black text-white"
+                        >
+                          ✕
+                        </button>
+                      </span>
+                    ))}
+                    {Array.from({ length: shotBusy }, (_, i) => (
+                      <span key={`busy-${i}`} aria-hidden className={`h-14 w-14 shrink-0 animate-pulse rounded-lg ${bright ? 'bg-white/60' : 'bg-white/15'}`} />
+                    ))}
                   </div>
+                )}
+                {(shots.length > 0 || shotBusy > 0 || shotHint) && (
+                  <p className={`mb-2 mt-1 text-[11px] font-bold leading-snug [overflow-wrap:anywhere] ${bright ? 'text-[#3c69c9]' : 'text-gray-400'}`} data-testid="shot-caption">
+                    {(shots.length > 0 || shotBusy > 0) && (
+                      <span>{shotBusy > 0 ? '正在处理图片…' : shots.length > 1 ? `${shots.length} 张，随下一条消息发出` : '随下一条消息发出'}</span>
+                    )}
+                    {shotHint && <span data-testid="shot-hint">{shots.length > 0 || shotBusy > 0 ? ' · ' : ''}{shotHint}</span>}
+                  </p>
                 )}
                 <div className="flex items-end gap-2">
                   {camVisible && (
@@ -1102,19 +1149,25 @@ export const NavigatorWindow = () => {
                         ref={shotFileRef}
                         type="file"
                         accept="image/*"
+                        multiple
                         className="hidden"
+                        data-testid="shot-input"
                         onChange={(e) => {
-                          const f = e.target.files?.[0];
+                          const fs = Array.from(e.target.files ?? []);
+                          // 先让每个文件开始读，再清空文件框（同一张图下次还能再选）
+                          if (fs.length) void addShots(fs);
                           e.target.value = '';
-                          if (f) void pickShot(f);
                         }}
                       />
                       <button
                         type="button"
-                        onClick={() => shotFileRef.current?.click()}
+                        onClick={() => {
+                          if (shotRoom <= 0) { setShotHint(`一次最多带 ${MAX_CHAT_IMAGES} 张`); return; }
+                          shotFileRef.current?.click();
+                        }}
                         aria-label="发送图片"
-                        title="发送图片（票据 / 日程表 / 截图都行）"
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${bright ? 'bg-white/80 text-[#26608c]' : 'bg-white/10 text-gray-300'}`}
+                        title={`发送图片（可以一次选多张，最多 ${MAX_CHAT_IMAGES} 张；票据 / 日程表 / 截图都行）`}
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${bright ? 'bg-white/80 text-[#26608c]' : 'bg-white/10 text-gray-300'} ${shotRoom <= 0 ? 'opacity-50' : ''}`}
                       >
                         <CameraIcon className="h-5 w-5" />
                       </button>
@@ -1139,6 +1192,14 @@ export const NavigatorWindow = () => {
                       if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.shiftKey) return;
                       e.preventDefault();
                       send();
+                    }}
+                    onPaste={(e) => {
+                      // 往输入框里粘贴图片（截图 / 复制的图）：当成附图；粘的是文字照常
+                      if (!camVisible) return;
+                      const fs = Array.from(e.clipboardData?.files ?? []).filter((f) => f.type.startsWith('image/'));
+                      if (!fs.length) return;
+                      e.preventDefault();
+                      void addShots(fs);
                     }}
                     enterKeyHint="send"
                     placeholder={`跟${preset.name}说点什么…`}
@@ -1166,7 +1227,7 @@ export const NavigatorWindow = () => {
                       {micState === 'transcribing' ? <span className="text-lg">…</span> : <MicIcon className="h-5 w-5" />}
                     </button>
                   )}
-                  <button type="button" onClick={send} disabled={!input.trim() && !shot} aria-label="发送" className={sk.send} style={sk.sendStyle}>
+                  <button type="button" onClick={send} disabled={(!input.trim() && !shots.length) || shotBusy > 0} aria-label="发送" className={sk.send} style={sk.sendStyle}>
                     ▶
                   </button>
                 </div>
@@ -1249,6 +1310,15 @@ export const NavigatorWindow = () => {
           setAvatarCropFile(null);
         }}
       />
+      {/* 聊天里的图点开看大图（第 38 批 d）：窗口关着就不挂 */}
+      {nav.isOpen && viewer && (
+        <ChatImageViewer
+          images={viewer.images}
+          index={viewer.index}
+          onIndexChange={(index) => setViewer((v) => (v ? { ...v, index } : v))}
+          onClose={() => setViewer(null)}
+        />
+      )}
     </>,
     document.body,
   );
@@ -1390,8 +1460,11 @@ function cardTodoLike(d: NavigatorDraft): TodoLike | null {
   return null;
 }
 
-const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, onConfirm, onEdit, onCancel, onUndo }: {
+const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onViewImages, onConfirm, onEdit, onCancel, onUndo }: {
   m: NavigatorMessage; sk: Skin; bright: boolean; p5?: boolean; p4?: boolean; busy: boolean;
+  /** 一次发出的多张图（含这条自己的那张，按发出顺序）；单张 / 没图时不传 */
+  album?: string[];
+  onViewImages?: (images: string[], index: number) => void;
   onConfirm: () => void; onEdit: () => void; onCancel: () => void; onUndo?: () => void;
 }) => {
   // 角标频道：红 / 黄 / 蓝（其余中性也借蓝套配色）
@@ -1429,8 +1502,26 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, onConfirm, on
     // 聊天发图（FS3.4 v2）：图与文字**各开一只泡**、上下堆叠。此前同泡混排，
     // 气泡宽度被图片撑开后文字被挤到侧边拉成细长条（用户上报）；拆泡后图走图的框、
     // 字走字的排版，任何皮肤下都不再互相干扰。只有图或只有字则只出对应那只泡。
-    const shotImg = m.imageDataUrl ? (
-      <img src={m.imageDataUrl} alt="发送的图片" className="block max-h-56 w-auto max-w-full rounded-lg" />
+    // 多图（第 38 批 d）：一次发出的几张拼成宫格（2 / 4 张两列，其余三列），点一张整张看全
+    const imgs = album && album.length > 1 ? album : m.imageDataUrl ? [m.imageDataUrl] : [];
+    const cols = imgs.length === 2 || imgs.length === 4 ? 2 : 3;
+    // 宽度跟着屏幕收：红频道的气泡两侧尖角占得多，窄屏上给它多让一点
+    const gridWidth = `min(${cols === 2 ? 232 : 264}px, calc(100vw - ${p5 ? 150 : 84}px))`;
+    const openAt = (i: number) => onViewImages?.(imgs, i);
+    const shotImg = imgs.length > 1 ? (
+      <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, width: gridWidth }} data-testid="chat-album">
+        {imgs.map((src, i) => (
+          <button key={i} type="button" onClick={() => openAt(i)} aria-label={`查看第 ${i + 1} 张图片，共 ${imgs.length} 张`}
+            className="relative block aspect-square overflow-hidden rounded-md">
+            <img src={src} alt={`发送的图片 ${i + 1}`} className="absolute inset-0 h-full w-full object-cover" />
+          </button>
+        ))}
+      </div>
+    ) : imgs.length === 1 ? (
+      <img src={imgs[0]} alt="发送的图片" role="button" tabIndex={0} aria-label="查看图片"
+        onClick={() => openAt(0)}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAt(0); } }}
+        className="block max-h-56 w-auto max-w-full cursor-zoom-in rounded-lg" />
     ) : null;
     return (
       <div className="flex flex-col items-end gap-1.5" data-spine-side="user">
