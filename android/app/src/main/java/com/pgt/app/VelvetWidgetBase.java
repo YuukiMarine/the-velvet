@@ -20,7 +20,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 四种规格共用的骨架（PRD_V2.6 §8）。
+ * 各种规格共用的骨架（PRD_V2.6 §8）。
  *
  * v2.6.1 起画法整个换掉：不再用 RemoteViews 控件拼版，改由子类交出**一整张位图**
  * （见 VelvetP3 的类注释）。子类因此只需回答一个问题：这块组件长什么样。
@@ -34,6 +34,16 @@ import java.util.Map;
  *      快照里的「明日预演」，不催它自己不会动。
  */
 abstract class VelvetWidgetBase extends AppWidgetProvider {
+
+    /**
+     * 全部规格的 provider。加新规格只改这一处——零点闹钟要不要留（anyPlaced）、
+     * App 写完快照后催谁重画（VelvetWidgetPlugin.notifyAllWidgets）都读它；
+     * 以前两边各抄一份，漏加一边就是「新组件不刷新 / 过了零点不翻页」。
+     */
+    static final Class<?>[] PROVIDERS = new Class<?>[] {
+        VelvetWidgetDaily.class, VelvetWidgetTarot.class, VelvetWidgetJourney.class,
+        VelvetWidgetAgenda.class, VelvetWidgetCalendar.class,
+    };
 
     /** 画出这块组件的整幅画面。wPx/hPx 已按位图预算压过，直接当画布尺寸用。 */
     abstract Bitmap face(Context ctx, VelvetSnapshot s, int wPx, int hPx);
@@ -60,8 +70,9 @@ abstract class VelvetWidgetBase extends AppWidgetProvider {
 
     @Override
     public void onDisabled(Context ctx) {
-        // 最后一块组件被移除：零点闹钟也不用留着
-        VelvetWidgetClock.disarm(ctx);
+        // onDisabled 是「**这一种**规格的最后一块被移除」，别的规格可能还摆在桌面上：
+        // 直接 disarm 会让剩下的组件过了零点不翻页。交给 arm 自己判断——桌面上一块都不剩它才撤闹钟。
+        VelvetWidgetClock.arm(ctx);
     }
 
     void render(Context ctx, AppWidgetManager mgr, int id) {
@@ -150,10 +161,7 @@ abstract class VelvetWidgetBase extends AppWidgetProvider {
     /** 当前有没有任何一块我们的组件被放在桌面上 */
     static boolean anyPlaced(Context ctx) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
-        Class<?>[] providers = new Class<?>[] {
-            VelvetWidgetDaily.class, VelvetWidgetTarot.class, VelvetWidgetJourney.class, VelvetWidgetAgenda.class,
-        };
-        for (Class<?> p : providers) {
+        for (Class<?> p : PROVIDERS) {
             int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, p));
             if (ids != null && ids.length > 0) return true;
         }

@@ -45,16 +45,10 @@ public class VelvetWidgetPlugin extends Plugin {
     /** 通知全部规格重画。组件没被添加到桌面时 ids 为空，循环自然空转。 */
     static void notifyAllWidgets(Context ctx) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
-        Class<?>[] providers = new Class<?>[] {
-            VelvetWidgetDaily.class,
-            VelvetWidgetTarot.class,
-            VelvetWidgetJourney.class,
-            VelvetWidgetAgenda.class,
-        };
-        for (Class<?> p : providers) {
+        for (Class<?> p : VelvetWidgetBase.PROVIDERS) {
             int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, p));
             // 只发 ACTION_APPWIDGET_UPDATE 广播。notifyAppWidgetViewDataChanged
-            // 是给 RemoteViewsService 撑的集合视图用的，这三块组件没有集合视图，
+            // 是给 RemoteViewsService 撑的集合视图用的，这几块组件没有集合视图，
             // 调它只会在 logcat 里留一行没人看的警告。
             if (ids != null && ids.length > 0) {
                 ctx.sendBroadcast(VelvetWidgetBase.updateIntent(ctx, p, ids));

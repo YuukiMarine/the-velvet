@@ -113,6 +113,16 @@ struct VelvetSnapshot {
     /// 快照里根本没有 agenda 字段（升级后还没打开过 App）：清单要显示「打开 App 同步」，不能画成「全部完成」
     var agendaKnown = false
 
+    /// 「月历」组件（第 38 批 g）：这份读数所在自然月的按日数字，下标 0 = 1 号。
+    /// monthRec = 当天记录条数；monthDue = 当天截止的任务数。只有数字，不带任何标题。
+    /// monthYm = 这些数字属于哪个月（YYYY-MM）：两份读数都过期时日期会被换成真实日期，
+    /// 月份对不上就不能再拿来标格子（见 monthMarks）。
+    var monthYm = ""
+    var monthRec: [Int] = []
+    var monthDue: [Int] = []
+    /// 快照里有没有 month 字段（升级后还没打开过 App 的旧快照没有：月历只画日期，不标记录与截止）
+    var monthKnown = false
+
     var status: VelvetStatus?
     var pact: VelvetPact?
 
@@ -123,6 +133,17 @@ struct VelvetSnapshot {
 
     /// 名片状态的到期时刻（时间线要在这一刻换帧）
     var statusUntil: Date? { status?.until }
+
+    /// 月历的按日数字还对得上这一帧的月份吗（旧快照没有 / 跨月之后的过期快照对不上）
+    var monthMarks: Bool { monthKnown && monthYm.count == 7 && dateKey.hasPrefix(monthYm) }
+
+    /// 这份读数的（年, 月 1-12, 日）；dateKey 读不出来就用当下的日期
+    var ymd: (y: Int, m: Int, d: Int) {
+        let parts = dateKey.split(separator: "-").compactMap { Int($0) }
+        if parts.count == 3 { return (parts[0], parts[1], parts[2]) }
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        return (c.year ?? 2000, c.month ?? 1, c.day ?? 1)
+    }
 
     // ── 日期工具（与 Web 端 toLocalDateKey 同口径：本地日历日） ──
 
@@ -276,6 +297,18 @@ struct VelvetSnapshot {
                 s.agendaDeal = v
             }
         }
+        if let mo = o["month"] as? [String: Any] {
+            s.monthKnown = true
+            s.monthYm = mo["ym"] as? String ?? ""
+            s.monthRec = ints(mo["rec"])
+            s.monthDue = ints(mo["due"])
+        }
+    }
+
+    /// 数字数组：不是数字的当 0，负数夹到 0（一格脏数据不该让整个月画不出来）
+    private static func ints(_ any: Any?) -> [Int] {
+        guard let arr = any as? [Any] else { return [] }
+        return arr.map { max(0, ($0 as? NSNumber)?.intValue ?? 0) }
     }
 
     /// 当日牌面图（主 App 拷进共享容器的那张）。小阿卡纳没有配图 → nil，调用方退回程序化卡面。

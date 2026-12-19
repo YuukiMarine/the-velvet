@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 4×2「月历」（第 38 批 g）。尺寸口径说明见 widget_daily_info.xml。
+     · 不允许压成 4×1（minResizeHeight 保持 110dp）：一个月的格子压进一行读不了；
+     · 往高处拉可以：VelvetP3.calendar() 会换成「顶上一条读数 + 下面整幅日历」的叠放构图；
+     · 宽度最窄到 3 格（180dp）；2×2 下读数的字太小，先不放开。
+     只有数字（每天几条记录、哪天有截止），不带任何任务标题。 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="110dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:description="@string/widget_calendar_desc"
+    android:initialLayout="@layout/widget_velvet_face" />

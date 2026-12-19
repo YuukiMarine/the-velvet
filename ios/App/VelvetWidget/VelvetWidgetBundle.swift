@@ -107,7 +107,7 @@ struct VelvetFamilyView: View {
     }
 }
 
-// ── 四个组件 ─────────────────────────────────────────────────────────
+// ── 五个组件 ─────────────────────────────────────────────────────────
 
 struct VelvetDailyWidget: Widget {
     var body: some WidgetConfiguration {
@@ -170,6 +170,20 @@ struct VelvetTarotWidget: Widget {
     }
 }
 
+struct VelvetCalendarWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "VelvetCalendar", provider: VelvetProvider()) { entry in
+            // 中号 = 左列读数 + 右边日历；大号 = 顶上一条读数 + 整幅日历（Face.calendar 自己按宽高挑构图）
+            VelvetFamilyView(entry: entry, home: Face.calendar)
+        }
+        .configurationDisplayName("月历")
+        // 隐私口径：只有数字（哪天记了几条、哪天有截止），描述里写明不显示标题
+        .description("本月日历、每天的记录与截止日标记（只有数字，不显示标题）。")
+        .supportedFamilies([.systemMedium, .systemLarge])
+        .contentMarginsDisabled()
+    }
+}
+
 @main
 struct VelvetWidgetBundle: WidgetBundle {
     var body: some Widget {
@@ -177,5 +191,6 @@ struct VelvetWidgetBundle: WidgetBundle {
         VelvetJourneyWidget()
         VelvetAgendaWidget()
         VelvetTarotWidget()
+        VelvetCalendarWidget()
     }
 }

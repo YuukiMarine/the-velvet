@@ -121,6 +121,17 @@ class VelvetSnapshot {
     AgendaDeal agendaDeal;
     /** 快照里根本没有 agenda 字段（升级后还没打开过 App）：清单要显示「打开 App 同步」，不能画成「全部完成」 */
     boolean agendaKnown;
+    /**
+     * 「月历」组件（第 38 批 g）：这份读数所在自然月的按日数字，下标 0 = 1 号。
+     * monthRec = 当天记录条数；monthDue = 当天截止的任务数。只有数字，不带任何标题。
+     * monthYm = 这些数字属于哪个月（YYYY-MM）：两份读数都过期时日期会被换成真实日期，
+     * 月份对不上就不能再拿来标格子（见 monthMarks）。
+     */
+    String monthYm = "";
+    int[] monthRec = new int[0];
+    int[] monthDue = new int[0];
+    /** 快照里有没有 month 字段（升级后还没打开过 App 的旧快照没有：月历只画日期，不标记录与截止） */
+    boolean monthKnown;
     Status status;
     Pact pact;
     /** 夜间模式：组件读不到 CSS，只能跟着快照走（红频道 App 侧恒为 false） */
@@ -137,6 +148,26 @@ class VelvetSnapshot {
 
     private static String enPart(Date d, String fmt) {
         return new SimpleDateFormat(fmt, Locale.US).format(d).toUpperCase(Locale.US);
+    }
+
+    /** 月历的按日数字还对得上这一帧的月份吗（旧快照没有 / 跨月之后的过期快照对不上） */
+    boolean monthMarks() {
+        return monthKnown && monthYm.length() == 7 && dateKey.startsWith(monthYm);
+    }
+
+    /** 这份读数的 [年, 月(1-12), 日]；dateKey 读不出来就用当下的日期 */
+    int[] ymd() {
+        try {
+            if (dateKey.length() >= 10) {
+                return new int[] {
+                    Integer.parseInt(dateKey.substring(0, 4)),
+                    Integer.parseInt(dateKey.substring(5, 7)),
+                    Integer.parseInt(dateKey.substring(8, 10)),
+                };
+            }
+        } catch (NumberFormatException ignored) { /* 落到下面 */ }
+        Calendar c = Calendar.getInstance();
+        return new int[] { c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH) };
     }
 
     /** 连续天数的数字（待续时给「待续」） */
@@ -326,5 +357,19 @@ class VelvetSnapshot {
                 s.agendaDeal = d;
             }
         }
+
+        JSONObject mo = o.optJSONObject("month");
+        if (mo != null) {
+            s.monthKnown = true;
+            s.monthYm = mo.optString("ym", "");
+            s.monthRec = ints(mo.optJSONArray("rec"));
+            s.monthDue = ints(mo.optJSONArray("due"));
+        }
+    }
+
+    private static int[] ints(JSONArray a) {
+        int[] r = new int[a == null ? 0 : a.length()];
+        for (int i = 0; i < r.length; i++) r[i] = Math.max(0, a.optInt(i, 0));
+        return r;
     }
 }

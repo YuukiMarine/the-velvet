@@ -1201,4 +1201,184 @@ class VelvetP3 {
         c.restore();
         return bmp;
     }
+
+    // ── 4×2「月历」（第 38 批 g）：左侧日期与本月读数，右侧当月日历格 ────────
+    // 读法：格子底色的深浅 = 当天记录条数（和热力条同一套色阶）；洋红小签 = 那天有任务截止；
+    // 今天多一圈描边；还没到的日子不铺底。只出数字，不带任何任务标题（隐私口径同「今日」「征途」）。
+    // 一周从周日排起，和 App 里的月历同一种排法。
+
+    /** 斜板描边（今天那一格） */
+    private static void slabStroke(Canvas c, float l, float t, float r, float b, float cut, int color, float sw) {
+        Path path = new Path();
+        path.moveTo(l + cut, t);
+        path.lineTo(r, t);
+        path.lineTo(r - cut, b);
+        path.lineTo(l, b);
+        path.close();
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeJoin(Paint.Join.MITER);
+        p.setStrokeWidth(sw);
+        p.setColor(color);
+        c.drawPath(path, p);
+    }
+
+    /** 压在某个底色上的字用深色还是浅色（按底色亮度挑；灯下 / 夜间两套配色都读得清） */
+    private static int inkOn(Pal pal, int bg) {
+        double lum = (0.299 * Color.red(bg) + 0.587 * Color.green(bg) + 0.114 * Color.blue(bg)) / 255.0;
+        boolean night = pal == Pal.DARK;
+        return lum > 0.45 ? (night ? pal.bg : pal.ink) : (night ? pal.ink : Color.WHITE);
+    }
+
+    private static final String[] WEEK_CN = { "日", "一", "二", "三", "四", "五", "六" };
+
+    /** 一组从长到短的说法里挑第一句放得下的；都放不下就把最短那句截断 */
+    private static String pick(Paint p, float maxW, String... options) {
+        for (String o : options) if (p.measureText(o) <= maxW) return o;
+        return fit(options[options.length - 1], p, maxW);
+    }
+
+    static Bitmap calendar(Context ctx, VelvetSnapshot s, int w, int h) {
+        Pal pal = Pal.of(s);
+        Bitmap bmp = panel(pal, w, h);
+        Canvas c = new Canvas(bmp);
+        // 两套构图，哪套能把字画得更大用哪套：
+        //   并排（4×2、5×2、3×2）——左列日期与读数，右边日历；
+        //   叠放（被拉高到 4×3、4×4）——日期与读数收成顶上一条，日历铺满下面。
+        float uSide = Math.min(h / 14f, w / 29.75f);
+        float uStack = Math.min(h / 20.5f, w / 21.5f);
+        boolean stack = uStack > uSide;
+        float u = stack ? uStack : uSide;
+        float lx = u * 1.4f, rx = w - u * 1.4f;
+        float colL = u * 8.6f;   // 日期块 / 读数块各占这么宽
+
+        // 这一帧的年月日：以快照挑出来的那份为准（read() 保证它是当下的真实日期）
+        int[] ymd = s.ymd();
+        int year = ymd[0], month = ymd[1], today = ymd[2];
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.clear();
+        cal.set(year, month - 1, 1);
+        int first = cal.get(java.util.Calendar.DAY_OF_WEEK) - 1;   // 0 = 周日
+        int days = cal.getActualMaximum(java.util.Calendar.DAY_OF_MONTH);
+        int rows = (first + days + 6) / 7;                          // 4 ~ 6 行
+        boolean marks = s.monthMarks();
+
+        // 本月读数：到今天为止记了几天 / 几条；最近的一个截止日（今天起算）；已经过了的截止
+        int recDays = 0, recTotal = 0, todayRec = 0, nextDue = -1, overdue = 0;
+        if (marks) {
+            for (int d = 1; d <= days; d++) {
+                int rec = d - 1 < s.monthRec.length ? s.monthRec[d - 1] : 0;
+                int due = d - 1 < s.monthDue.length ? s.monthDue[d - 1] : 0;
+                if (d <= today && rec > 0) { recDays++; recTotal += rec; }
+                if (d == today) todayRec = rec;
+                if (due > 0 && d < today) overdue += due;
+                if (due > 0 && d >= today && nextDue < 0) nextDue = d;
+            }
+        }
+
+        String monthEn = s.monthEn == null ? "" : s.monthEn;
+        if (!stack) ghost(c, pal, monthEn, h * 0.5f, -u * 0.6f, h * 1.02f);
+
+        // ── 日期块：年月眉标 → 日期大字 + 星期 + 今天记了没 ──
+        eyebrow(c, (monthEn + " " + year).trim(), u * 0.78f, lx, u * 1.85f, pal.blue);
+        String day = s.day == null ? "--" : s.day;
+        Paint dayP = text(u * 3.7f, pal.blue, true, true);
+        c.drawText(day, lx - u * 0.15f, u * 5.6f, dayP);
+        float sideX = lx + dayP.measureText(day) + u * 0.5f;
+        eyebrow(c, s.weekdayEn == null ? "" : s.weekdayEn, u * 0.84f, sideX, u * 4.0f, pal.ink);
+        if (marks) {
+            Paint todayP = text(u * 0.7f, pal.inkSoft, true, false);
+            float room = lx + colL - sideX;
+            String tt = todayRec > 0
+                ? pick(todayP, room, "今天 " + todayRec + " 条", todayRec + " 条")
+                : pick(todayP, room, "今天还没记", "还没记");
+            c.drawText(tt, sideX, u * 5.35f, todayP);
+        }
+
+        // ── 读数块：三行（并排时在日期下面，叠放时在右上） ──
+        float sx = stack ? Math.max(lx + colL + u * 0.9f, rx - colL) : lx;
+        float r1 = stack ? u * 2.75f : u * 7.95f, pitch = u * 1.6f;
+        float rowX = sx + u * 1.2f, rowW = Math.min(colL, rx - sx) - u * 1.2f;
+        Paint lab = text(u * 0.9f, pal.ink, true, false);
+        Paint sub = text(u * 0.74f, pal.inkSoft, true, false);
+        tick(c, sx, r1 - u * 0.6f, u * 0.8f, u * 0.56f, pal.cyan);
+        if (!marks) {
+            // 旧快照 / 跨月后的过期快照：日历照画，读数请他打开一次 App
+            c.drawText(pick(lab, rowW, "打开 App 同步本月", "打开 App 同步", "待同步"), rowX, r1, lab);
+        } else {
+            if (recDays == 0) {
+                c.drawText(pick(lab, rowW, "本月还没记录", "还没记录"), rowX, r1, lab);
+            } else {
+                String a = "记录 " + recDays + " 天";
+                c.drawText(fit(a, lab, rowW), rowX, r1, lab);
+                c.drawText(fit(" · " + recTotal + " 条", sub, rowW - lab.measureText(a)), rowX + lab.measureText(a), r1, sub);
+            }
+
+            tick(c, sx, r1 + pitch - u * 0.6f, u * 0.8f, u * 0.56f, pal.blue);
+            String b = s.streakPending
+                ? pick(lab, rowW, "连续 · 今天待续", "连续待续")
+                : "连续 " + s.streak + " 天";
+            c.drawText(fit(b, lab, rowW), rowX, r1 + pitch, lab);
+
+            // 截止：这枚洋红小签同时是格子上那枚标记的图例
+            tick(c, sx, r1 + pitch * 2 - u * 0.6f, u * 0.8f, u * 0.56f, pal.magenta);
+            String d1;
+            if (nextDue < 0) d1 = overdue > 0 ? "有 " + overdue + " 项已逾期" : "本月没有截止";
+            else if (nextDue == today) d1 = "今天截止";
+            else if (nextDue == today + 1) d1 = "明天截止";
+            else d1 = (nextDue - today) + " 天后截止";
+            c.drawText(fit(d1, lab, rowW), rowX, r1 + pitch * 2, lab);
+        }
+
+        // ── 日历：星期表头 + 4 ~ 6 行格子 ──
+        float gx = stack ? lx : lx + colL + u * 0.9f;
+        float headY = stack ? u * 7.85f : u * 1.82f;
+        float gy = headY + u * 0.48f, gb = h - u * 0.9f;
+        float cw = (rx - gx) / 7f, ch = (gb - gy) / rows;
+        float gap = Math.max(1.5f, Math.min(cw, ch) * 0.075f);
+        Paint hp = text(u * 0.72f, pal.inkSoft, true, false);
+        hp.setTextAlign(Paint.Align.CENTER);
+        for (int i = 0; i < 7; i++) {
+            hp.setColor(i == 0 || i == 6 ? pal.blue : pal.inkSoft);
+            c.drawText(WEEK_CN[i], gx + cw * (i + 0.5f), headY, hp);
+        }
+        float size = Math.min(ch * 0.5f, cw * 0.42f);
+        for (int d = 1; d <= days; d++) {
+            int i = first + d - 1;
+            float x = gx + (i % 7) * cw, y = gy + (i / 7) * ch;
+            float l = x + gap, t = y + gap, r = x + cw - gap, b = y + ch - gap;
+            float cx = (l + r) / 2f, base = (t + b) / 2f + size * 0.36f;
+            float cut = (r - l) * 0.15f;
+            int rec = marks && d - 1 < s.monthRec.length ? s.monthRec[d - 1] : 0;
+            boolean due = marks && d - 1 < s.monthDue.length && s.monthDue[d - 1] > 0;
+            int numColor = pal.inkSoft;
+            if (d <= today) {
+                // 过去的日子铺底：记过的按条数上色，没记的留一块白板（看得出「这天过去了、没记」）
+                int plate = rec > 0 ? shade(pal, rec) : pal.panel;
+                slab(c, l, t, r, b, cut, plate);
+                numColor = rec > 0 ? inkOn(pal, plate) : (d == today ? pal.ink : pal.inkSoft);
+            }
+            if (d == today) slabStroke(c, l, t, r, b, cut, pal.ink, Math.max(2.5f, Math.min(cw, ch) * 0.085f));
+            Paint np = text(size, numColor, true, d == today);
+            np.setTextAlign(Paint.Align.CENTER);
+            String num = String.valueOf(d);
+            c.drawText(num, cx, base, np);
+            if (due) {
+                float th = Math.max(3f, Math.min(b - t, r - l) * 0.2f);
+                float tw = Math.min((r - l) * 0.34f, th * 2.3f);
+                float tx, ty;
+                if (d <= today) {
+                    // 铺了底的格子：别在板子的右上角，往上探出一点——不压数字（今天那格是斜体，会往右上靠）
+                    tx = r - tw - (r - l) * 0.04f;
+                    ty = t - th * 0.3f;
+                } else {
+                    // 没铺底的格子：跟着数字走——格子被拉高拉宽时标记不会飘远
+                    tx = Math.min(r - tw, cx + np.measureText(num) / 2f - tw * 0.3f);
+                    ty = Math.max(t, base - size * 0.74f - th * 1.05f);
+                }
+                tick(c, tx, ty, tw, th, pal.magenta);
+            }
+        }
+        return bmp;
+    }
 }

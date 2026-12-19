@@ -913,6 +913,193 @@ extension Face {
     }
 }
 
+// ── 「月历」（第 38 批 g；逐坐标对位 Android VelvetP3.calendar） ─────────────
+// 读法：格子底色的深浅 = 当天记录条数（和热力条同一套色阶）；洋红小签 = 那天有任务截止；
+// 今天多一圈描边；还没到的日子不铺底。只出数字，不带任何任务标题（隐私口径同「今日」「征途」）。
+// 一周从周日排起，和 App 里的月历同一种排法。
+// 两套构图，哪套能把字画得更大用哪套：systemMedium 走「并排」（左列日期与读数、右边日历），
+// systemLarge 走「叠放」（日期与读数收成顶上一条、日历铺满下面）。
+extension Face {
+
+    /// 一组从长到短的说法里挑第一句放得下的；都放不下就把最短那句截断
+    private static func pick(_ ctx: GraphicsContext, _ options: [String], size: CGFloat, maxW: CGFloat) -> String {
+        for o in options where Draw.measure(ctx, o, size: size) <= maxW { return o }
+        return Draw.fit(ctx, options.last, size: size, maxW: maxW)
+    }
+
+    /// 记录条数 → 四档（与 Pal.heatShade 同一套分档）
+    private static func heatStep(_ count: Int) -> Double {
+        count >= 5 ? 1 : count >= 3 ? 0.76 : count >= 2 ? 0.55 : 0.34
+    }
+
+    /// 日历格的底板色。单色（色调模式）下板子必须比板上的白字暗得多，不能直接用热力条那套（最深一档是全白）
+    private static func dayPlate(_ pal: Pal, _ rec: Int) -> Color {
+        if rec <= 0 { return pal.panel }
+        return pal.mono ? .white.opacity(0.16 + 0.30 * heatStep(rec)) : pal.heatShade(rec)
+    }
+
+    /// 压在某个底色上的字用深色还是浅色（按底色亮度挑；灯下 / 夜间两套配色都读得清）
+    private static func inkOn(_ pal: Pal, _ bg: Color, night: Bool) -> Color {
+        if pal.mono { return .white }
+        let c = UIColor(bg).rgba
+        let lum = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b
+        return lum > 0.45 ? (night ? pal.bg : pal.ink) : (night ? pal.ink : .white)
+    }
+
+    static func calendar(_ ctx: inout GraphicsContext, _ s: VelvetSnapshot, art: UIImage?,
+                         _ w: CGFloat, _ h: CGFloat) {
+        let pal = Pal.of(s)
+        guard s.present else { Draw.notSynced(&ctx, pal, w, h); return }
+        Draw.panel(&ctx, pal, w, h)
+        let uSide = min(h / 14, w / 29.75)
+        let uStack = min(h / 20.5, w / 21.5)
+        let stack = uStack > uSide
+        let u = stack ? uStack : uSide
+        let lx = u * 1.4, rx = w - u * 1.4
+        let colL = u * 8.6   // 日期块 / 读数块各占这么宽
+
+        // 这一帧的年月日：以快照挑出来的那份为准（read(for:) 保证它是那一刻的真实日期）
+        let (year, month, today) = s.ymd
+        let cal = Calendar(identifier: .gregorian)
+        var comps = DateComponents()
+        comps.year = year
+        comps.month = month
+        comps.day = 1
+        let firstDate = cal.date(from: comps) ?? Date()
+        let first = cal.component(.weekday, from: firstDate) - 1               // 0 = 周日
+        let days = max(28, cal.range(of: .day, in: .month, for: firstDate)?.count ?? 30)
+        let rows = (first + days + 6) / 7                                       // 4 ~ 6 行
+        let marks = s.monthMarks
+
+        // 本月读数：到今天为止记了几天 / 几条；最近的一个截止日（今天起算）；已经过了的截止
+        var recDays = 0, recTotal = 0, todayRec = 0, nextDue = -1, overdue = 0
+        if marks {
+            for d in 1...days {
+                let rec = d - 1 < s.monthRec.count ? s.monthRec[d - 1] : 0
+                let due = d - 1 < s.monthDue.count ? s.monthDue[d - 1] : 0
+                if d <= today && rec > 0 { recDays += 1; recTotal += rec }
+                if d == today { todayRec = rec }
+                if due > 0 && d < today { overdue += due }
+                if due > 0 && d >= today && nextDue < 0 { nextDue = d }
+            }
+        }
+
+        if !stack { Draw.ghost(&ctx, pal, s.monthEn, size: h * 0.5, x: -u * 0.6, baselineY: h * 1.02) }
+
+        // ── 日期块：年月眉标 → 日期大字 + 星期 + 今天记了没 ──
+        Draw.eyebrow(&ctx, "\(s.monthEn) \(year)".trimmingCharacters(in: .whitespaces), size: u * 0.78,
+                     x: lx, baselineY: u * 1.85, color: pal.blue, exact: true)
+        let dayW = Draw.measure(ctx, s.day, size: u * 3.7)
+        Draw.text(&ctx, s.day, size: u * 3.7, color: pal.blue, bold: true, slant: true,
+                  x: lx - u * 0.15, baselineY: u * 5.6, exact: true)
+        let sideX = lx + dayW + u * 0.5
+        Draw.eyebrow(&ctx, s.weekdayEn, size: u * 0.84, x: sideX, baselineY: u * 4.0, color: pal.ink, exact: true)
+        if marks {
+            let room = lx + colL - sideX
+            let tt = todayRec > 0
+                ? pick(ctx, ["今天 \(todayRec) 条", "\(todayRec) 条"], size: u * 0.7, maxW: room)
+                : pick(ctx, ["今天还没记", "还没记"], size: u * 0.7, maxW: room)
+            Draw.text(&ctx, tt, size: u * 0.7, color: pal.inkSoft, bold: true, slant: false,
+                      x: sideX, baselineY: u * 5.35, exact: true)
+        }
+
+        // ── 读数块：三行（并排时在日期下面，叠放时在右上） ──
+        let sx = stack ? max(lx + colL + u * 0.9, rx - colL) : lx
+        let r1 = stack ? u * 2.75 : u * 7.95, pitch = u * 1.6
+        let rowX = sx + u * 1.2, rowW = min(colL, rx - sx) - u * 1.2
+        let lab = u * 0.9, sub = u * 0.74
+        Draw.tick(&ctx, x: sx, y: r1 - u * 0.6, w: u * 0.8, h: u * 0.56, color: pal.cyan)
+        if !marks {
+            // 旧快照 / 跨月后的过期快照：日历照画，读数请他打开一次 App
+            Draw.text(&ctx, pick(ctx, ["打开 App 同步本月", "打开 App 同步", "待同步"], size: lab, maxW: rowW),
+                      size: lab, color: pal.ink, bold: true, slant: false, x: rowX, baselineY: r1, exact: true)
+        } else {
+            if recDays == 0 {
+                Draw.text(&ctx, pick(ctx, ["本月还没记录", "还没记录"], size: lab, maxW: rowW),
+                          size: lab, color: pal.ink, bold: true, slant: false, x: rowX, baselineY: r1, exact: true)
+            } else {
+                let a = Draw.fit(ctx, "记录 \(recDays) 天", size: lab, maxW: rowW)
+                let aW = Draw.text(&ctx, a, size: lab, color: pal.ink, bold: true, slant: false,
+                                   x: rowX, baselineY: r1, exact: true)
+                // 「· N 条」单独画、自己留间距：不靠字符串开头的空格撑宽度
+                let lead = sub * 0.35
+                let tail = Draw.fit(ctx, "· \(recTotal) 条", size: sub, maxW: rowW - aW - lead)
+                Draw.text(&ctx, tail, size: sub, color: pal.inkSoft, bold: true, slant: false,
+                          x: rowX + aW + lead, baselineY: r1, exact: true)
+            }
+
+            Draw.tick(&ctx, x: sx, y: r1 + pitch - u * 0.6, w: u * 0.8, h: u * 0.56, color: pal.blue)
+            let b = s.streakPending
+                ? pick(ctx, ["连续 · 今天待续", "连续待续"], size: lab, maxW: rowW)
+                : Draw.fit(ctx, "连续 \(s.streak) 天", size: lab, maxW: rowW)
+            Draw.text(&ctx, b, size: lab, color: pal.ink, bold: true, slant: false,
+                      x: rowX, baselineY: r1 + pitch, exact: true)
+
+            // 截止：这枚洋红小签同时是格子上那枚标记的图例
+            Draw.tick(&ctx, x: sx, y: r1 + pitch * 2 - u * 0.6, w: u * 0.8, h: u * 0.56, color: pal.magenta)
+            let d1: String
+            if nextDue < 0 { d1 = overdue > 0 ? "有 \(overdue) 项已逾期" : "本月没有截止" }
+            else if nextDue == today { d1 = "今天截止" }
+            else if nextDue == today + 1 { d1 = "明天截止" }
+            else { d1 = "\(nextDue - today) 天后截止" }
+            Draw.text(&ctx, Draw.fit(ctx, d1, size: lab, maxW: rowW), size: lab, color: pal.ink, bold: true, slant: false,
+                      x: rowX, baselineY: r1 + pitch * 2, exact: true)
+        }
+
+        // ── 日历：星期表头 + 4 ~ 6 行格子 ──
+        let gx = stack ? lx : lx + colL + u * 0.9
+        let headY = stack ? u * 7.85 : u * 1.82
+        let gy = headY + u * 0.48, gb = h - u * 0.9
+        let cw = (rx - gx) / 7, ch = (gb - gy) / CGFloat(rows)
+        let gap = max(0.6, min(cw, ch) * 0.075)
+        let week = ["日", "一", "二", "三", "四", "五", "六"]
+        for i in 0..<7 {
+            Draw.text(&ctx, week[i], size: u * 0.72, color: (i == 0 || i == 6) ? pal.blue : pal.inkSoft,
+                      bold: true, slant: false, x: gx + cw * (CGFloat(i) + 0.5), baselineY: headY,
+                      align: .center, exact: true)
+        }
+        let size = min(ch * 0.5, cw * 0.42)
+        for d in 1...days {
+            let i = first + d - 1
+            let x = gx + CGFloat(i % 7) * cw, y = gy + CGFloat(i / 7) * ch
+            let l = x + gap, t = y + gap, r = x + cw - gap, b = y + ch - gap
+            let cx = (l + r) / 2, base = (t + b) / 2 + size * 0.36
+            let cut = (r - l) * 0.15
+            let rec = marks && d - 1 < s.monthRec.count ? s.monthRec[d - 1] : 0
+            let due = marks && d - 1 < s.monthDue.count && s.monthDue[d - 1] > 0
+            var numColor = pal.inkSoft
+            if d <= today {
+                // 过去的日子铺底：记过的按条数上色，没记的留一块白板（看得出「这天过去了、没记」）
+                let plate = dayPlate(pal, rec)
+                Draw.slab(&ctx, l, t, r, b, cut: cut, color: plate)
+                numColor = rec > 0 ? inkOn(pal, plate, night: s.dark) : (d == today ? pal.ink : pal.inkSoft)
+            }
+            if d == today {
+                ctx.stroke(Draw.slabPath(l, t, r, b, cut: cut), with: .color(pal.ink),
+                           lineWidth: max(1.0, min(cw, ch) * 0.085))
+            }
+            let num = String(d)
+            let numW = Draw.text(&ctx, num, size: size, color: numColor, bold: true, slant: d == today,
+                                 x: cx, baselineY: base, align: .center, exact: true)
+            if due {
+                let th = max(1.2, min(b - t, r - l) * 0.2)
+                let tw = min((r - l) * 0.34, th * 2.3)
+                let tx: CGFloat, ty: CGFloat
+                if d <= today {
+                    // 铺了底的格子：别在板子的右上角，往上探出一点——不压数字（今天那格是斜体，会往右上靠）
+                    tx = r - tw - (r - l) * 0.04
+                    ty = t - th * 0.3
+                } else {
+                    // 没铺底的格子：跟着数字走——格子被拉高拉宽时标记不会飘远
+                    tx = min(r - tw, cx + numW / 2 - tw * 0.3)
+                    ty = max(t, base - size * 0.74 - th * 1.05)
+                }
+                Draw.tick(&ctx, x: tx, y: ty, w: tw, h: th, color: pal.magenta)
+            }
+        }
+    }
+}
+
 extension Draw {
     /// 单色月相：白圈 + 白亮面（锁屏用；彩色版见 moon）
     static func moonMono(_ ctx: inout GraphicsContext, phase: Double,

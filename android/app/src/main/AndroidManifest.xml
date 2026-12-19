@@ -84,6 +84,18 @@
                 android:resource="@xml/widget_agenda_info" />
         </receiver>
 
+        <receiver
+            android:name=".VelvetWidgetCalendar"
+            android:label="@string/widget_calendar_name"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_calendar_info" />
+        </receiver>
+
         <!-- 小组件的时钟（v2.7.0.6 第 5 轮）：零点闹钟 / 改时间时区 / 开机 → 重画 + 重新对表。
              只响应系统广播与自己的闹钟；不导出给别的 App 调。 -->
         <receiver

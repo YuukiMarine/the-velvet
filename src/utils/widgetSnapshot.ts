@@ -26,6 +26,7 @@
  * 加不加这一块由用户自己决定；其余组件维持只出聚合数字的口径。
  * 第 5 轮新增的三样也守同一条线：名片状态只有预设 emoji 与两三个字；一起进步只带
  * 伙伴昵称与那条约定的标题（本来就在清单里）；截止日只是日期。
+ * 第 38 批 g 的「月历」同样只有数字：当月每天记了几条、哪天有几件事截止，不带标题。
  */
 import { moonPhaseOf } from '@/utils/moonPhase';
 import { useAppStore, toLocalDateKey } from '@/store';
@@ -35,6 +36,7 @@ import { STATUS_TTL_MS, statusPreset } from '@/constants/profileStatus';
 import { isNative } from '@/utils/native';
 import { calcCurrentStreak, streakDates } from '@/utils/streak';
 import { pactTodayView, pickTogetherReminder } from '@/utils/pactLogic';
+import { buildWidgetMonth, type WidgetMonth } from '@/utils/widgetMonth';
 import type { CoopPact, Todo } from '@/types';
 
 /** 热力图取多少天（4×2 组件一行放得下 ~28 格） */
@@ -105,6 +107,12 @@ export interface WidgetDayView {
    * left = 未完成任务总数（可能多于 items 长度，组件画「还有 N 项」用）。
    */
   agenda: { items: WidgetAgendaItem[]; left: number; deal: WidgetAgendaDeal | null };
+  /**
+   * 「月历」组件（第 38 批 g）：这一天所在自然月的按日数字（见 utils/widgetMonth）。
+   * 放在一天的读数里而不是整份共用——月底那天的「明日预演」要带的是**下个月**。
+   * 老的原生包不认识这个字段会直接忽略；新的原生包读到没有这个字段的旧快照，只画日历不标数字。
+   */
+  month: WidgetMonth;
 }
 
 export interface WidgetSnapshot extends WidgetDayView {
@@ -285,6 +293,7 @@ function buildDayView(date: Date, isToday: boolean): WidgetDayView {
       ? { label: FORTUNE_META[dd.fortune].label, accent: FORTUNE_META[dd.fortune].accent }
       : null,
     agenda: { items: agendaItems, left: unfinished.length, deal: agendaDeal },
+    month: buildWidgetMonth(date, counts, s.todos),
   };
 }
 
