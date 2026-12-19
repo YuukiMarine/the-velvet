@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { glueBubbles, spliceImmersive, spliceParagraphs, splitSegments } from '@/utils/navigatorBubbles';
+import { endsLikeDone, glueBubbles, spliceImmersive, spliceParagraphs, splitSegments, trimToSentenceEnd } from '@/utils/navigatorBubbles';
 
 /** 一次性切完 */
 const split = (text: string): string[] => spliceImmersive(text, true).bubbles;
@@ -300,3 +300,46 @@ describe('普通模式分段 / 接回历史', () => {
     expect(glueBubbles('Hello!', undefined, 'How are you')).toBe('Hello! How are you');
   });
 });
+
+describe('断线 / 截断时的收尾', () => {
+  it('trimToSentenceEnd：裁到最后一个说完的地方', () => {
+    expect(trimToSentenceEnd('今天不错。明天我们再去看')).toBe('今天不错。');
+    expect(trimToSentenceEnd('真的吗？那可太好了！我其实一直')).toBe('真的吗？那可太好了！');
+    // 句末标点后面的收尾引号 / 括号一并留下
+    expect(trimToSentenceEnd('他说：“明天见！”然后就')).toBe('他说：“明天见！”');
+    expect(trimToSentenceEnd('（就这么定了。）接下来')).toBe('（就这么定了。）');
+    // 口语里拿波浪号收尾
+    expect(trimToSentenceEnd('好呀～那我们先')).toBe('好呀～');
+  });
+  it('trimToSentenceEnd：本来就收住了的原样返回（只去尾部空白）', () => {
+    expect(trimToSentenceEnd('今天不错。')).toBe('今天不错。');
+    expect(trimToSentenceEnd('今天不错。\n')).toBe('今天不错。');
+    expect(trimToSentenceEnd('OK. See you tomorrow!')).toBe('OK. See you tomorrow!');
+  });
+  it('trimToSentenceEnd：整段都没说完 → 空（半句不上屏）', () => {
+    expect(trimToSentenceEnd('我其实一直想跟你说的是')).toBe('');
+    expect(trimToSentenceEnd('')).toBe('');
+    expect(trimToSentenceEnd('   ')).toBe('');
+  });
+  it('trimToSentenceEnd：列表里前几行是完整的，按换行裁', () => {
+    expect(trimToSentenceEnd('要带的东西：\n- 雨伞\n- 充电宝\n- 身份')).toBe('要带的东西：\n- 雨伞\n- 充电宝');
+    // 换行后面那行自己收住了就全留
+    expect(trimToSentenceEnd('第一行\n第二行说完了。')).toBe('第一行\n第二行说完了。');
+  });
+  it('trimToSentenceEnd：英文句点要像句末才算（小数 / 版本号不算）', () => {
+    expect(trimToSentenceEnd('It works. The next step is')).toBe('It works.');
+    expect(trimToSentenceEnd('升到了 v2.8 之后速度是原来的 3.5')).toBe('');
+    expect(trimToSentenceEnd('好了。现在的版本是 3.')).toBe('好了。');
+  });
+  it('endsLikeDone：句末标点 / 收尾符号 / emoji / 颜文字算说完', () => {
+    for (const t of ['今天不错。', '真的吗？', '好呀~', '（笑）', '他说“好”', 'Done.', '晚安 🌙', '冲鸭 ✨', '好耶ヽ(✿ﾟ▽ﾟ)ノ', '就这样 **加粗**', '嗯…']) {
+      expect(endsLikeDone(t), t).toBe(true);
+    }
+  });
+  it('endsLikeDone：断在半句上的不算', () => {
+    for (const t of ['我其实一直想', '今天不错，', '然后我们去了那个', 'and then we', '', '   ']) {
+      expect(endsLikeDone(t), t).toBe(false);
+    }
+  });
+});
+

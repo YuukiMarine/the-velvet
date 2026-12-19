@@ -18,7 +18,9 @@ import { prefetchWeather, weatherConfigOf } from '@/utils/weather';
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '@/db';
 import { useAppStore, toLocalDateKey } from '@/store';
-import { getAIConfig } from '@/utils/aiClient';
+import { getAIConfig, getAssistantAIConfig } from '@/utils/aiClient';
+import { isThinkingModel } from '@/utils/aiProviders';
+import { isNativeHost } from '@/utils/aiTransport';
 import {
   ACTION_META, buildDailyGreeting, buildFallbackReply, buildPreviewLines, buildShortGreeting,
   buildSnapshot, type NavigatorDraft,
@@ -70,6 +72,7 @@ import { markReportGreeted } from '@/utils/reportNotice';
 import { buildTopicPermission, noteHappeningsMentioned, noteTopicsMentioned, unmentionedHappenings } from '@/utils/navigatorTopics';
 import { buildWishContextLine, maybeProposeWishProgress } from '@/utils/navigatorWishProgress';
 import { describeImagesEach, joinImageDescriptions } from '@/utils/visionIntake';
+import { isNetworkError } from '@/utils/aiNet';
 import { BUILTIN_NAVIGATOR_PRESETS, knownCustomPreset, markPresetMissing, personaWithExamples, resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import type { NavigatorMemo, NavigatorMessageRow, NavigatorPreset, Settings } from '@/types';
 
@@ -133,6 +136,21 @@ export function formatBubbleTime(ts: number): string {
 /** 相邻消息隔 >5 分钟 → 显示新时间戳（UI 与 LLM 历史标注同一规则） */
 export const TIME_GAP_MS = 5 * 60 * 1000;
 
+/**
+ * 一轮没回上 / 没收完 / 等太久（第 38 批 b）。易失、不进库：界面据此在消息流底下出一行带按钮的提示。
+ *   failed  —— 这一轮一个字都没回上（超时 / 没连上 / 服务商报错 / 上次没等到回复就关了）→「重试」
+ *   cut     —— 回复说到一半断了，已经上屏的先留着 →「重说一遍」（撤掉半截，整条重新生成）
+ *   stalled —— 还在等，但已经很久没动静 →「重新连接」（掐掉挂着的请求，重发）
+ * 以前：没回上是推一句「刚才没接住，稍后再试试」当回复（进了聊天记录，话还得重打一遍）；说到一半断了则什么提示都没有。
+ */
+export interface NavigatorTurnIssue {
+  kind: 'failed' | 'cut' | 'stalled';
+  /** failed 的原因：超时 / 没连上 / 上次没等到回复 / 其它（detail 里是原话） */
+  why?: 'timeout' | 'network' | 'lost' | 'error';
+  /** why=error 时服务商 / 客户端给的原话（截短）：余额不足、Key 失效这类得让用户看到 */
+  detail?: string;
+}
+
 interface NavigatorState {
   isOpen: boolean;
   /** 会话所属日期（跨天清流判据） */
@@ -160,6 +178,10 @@ interface NavigatorState {
   contextFrom: number;
   /** 仲裁器相位（UI 据此渲染打字指示等） */
   phase: NavigatorPhase;
+  /** 这一轮出的岔子（见 NavigatorTurnIssue）；没事为 null */
+  turnIssue: NavigatorTurnIssue | null;
+  /** 重试 / 重说一遍 / 重新连接：把这一轮的回复重新生成（已经上屏的半截先撤掉） */
+  retryTurn: () => void;
   open: () => void;
   close: () => void;
   /** 当前激活人格（settings.navigatorPresetId 解析；缺省黑猫） */
@@ -179,8 +201,8 @@ interface NavigatorState {
   userSend: (text: string, imageDataUrl?: string) => void;
   /** 开窗问候：先 hydrate 当日会话，空会话才问候（跨天完整版走 AI + 超时落模板） */
   greet: () => void;
-  /** sep：流式切泡时这一泡后面切掉的原文（拼回历史用，见 NavigatorMessage.sep） */
-  pushCat: (text: string, sep?: string) => void;
+  /** sep：流式切泡时这一泡后面切掉的原文（拼回历史用，见 NavigatorMessage.sep）。返回这条消息的 id */
+  pushCat: (text: string, sep?: string) => string;
   pushUser: (text: string, imageDataUrl?: string) => void;
   pushCard: (draft: NavigatorDraft) => string;
   updateCard: (id: string, patch: Partial<Pick<NavigatorMessage, 'draft' | 'cardStatus' | 'userEdited' | 'receipt' | 'undone' | 'actionAt'>>) => void;
@@ -260,9 +282,49 @@ const CONTINUE_GAP_MS = 3 * 3600_000;
 export function resetNavigatorThread(): void {
   threadPrior = [];
   threadRetryAt = 0;
+  lastTurn = null;
 }
 /** 上一轮带着的记忆（第 26 批）：分诊的 forget 卡只认这些 id；预跑分诊时也用它 */
 let lastMemoRefs: MemoRef[] = [];
+
+/**
+ * 最近一轮的底子（第 38 批 b · 重试用）：是哪几条用户消息、吐过哪些泡、当时带着的「被打断没说完的话」、分诊 / 读的结果。
+ * settled = 这一轮的收尾（开卡、读留档、嗅探约定、愿望提议）已经做过——重说时只重新生成回复，这些不再来一遍。
+ */
+interface TurnTrace {
+  batchIds: string[];
+  replyIds: string[];
+  swallowed: string[];
+  triage?: TriageResult;
+  read?: ReadResult | null;
+  settled: boolean;
+}
+let lastTurn: TurnTrace | null = null;
+/** 被「重新连接」掐掉的那一代：它没吐完的不算「被用户打断」，不记进 swallowed */
+let discardedGen = -1;
+/** 卡顿计时：这一轮这么久没动静（没开始新请求、没收到增量、没吐泡）→ 出「重新连接」 */
+let stallTimer: ReturnType<typeof setTimeout> | null = null;
+const STALL_HINT_MS = 25_000;
+/**
+ * 本来就会安静很久的两种情况给足时间，别动不动就提示：原生通道拿不到流式（整段生成完才回来）；
+ * 「闷头想」的思维链模型想的时候一个字节都不发
+ */
+const STALL_HINT_SLOW_MS = 60_000;
+/** 这一轮用哪个时长（收口时按当前的助手配置定） */
+let stallHintMs = STALL_HINT_MS;
+/** 切到后台又回来（连接多半已经被系统掐了）：这么久还没动静就提示，不用再等满 25 秒 */
+const STALL_AFTER_RESUME_MS = 8_000;
+const RESUME_AWAY_MS = 5_000;
+/** 回到前台时由下面的 visibilitychange 监听调（store 建好后挂上） */
+let onResumeFromBackground: (() => void) | null = null;
+
+/** 没回上的原因 → 界面那一行说什么 */
+const failureIssue = (e: unknown): NavigatorTurnIssue => {
+  const m = e instanceof Error ? e.message : String(e ?? '');
+  if (m.includes('超时')) return { kind: 'failed', why: 'timeout' };
+  if (isNetworkError(e)) return { kind: 'failed', why: 'network' };
+  return { kind: 'failed', why: 'error', detail: m.replace(/\s+/g, ' ').trim().slice(0, 90) };
+};
 
 /**
  * AI 问候的**总闸**（不再是唯一计时）。
@@ -503,28 +565,19 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
     return get().messages.filter((m) => !sid || !m.sessionId || m.sessionId === sid);
   };
 
-  /** 待收口批 = 消息尾部"最后一条非用户消息之后"的连续用户消息（§3.7 可推导性） */
-  const pendingBatch = (): string => {
+  /** 待收口的那几条 = 消息尾部"最后一条非用户消息之后"的连续用户消息（§3.7 可推导性） */
+  const pendingUserMessages = (): NavigatorMessage[] => {
     const ms = currentSessionMessages();
-    const batch: string[] = [];
-    for (let i = ms.length - 1; i >= 0; i--) {
-      if (ms[i].role === 'user') batch.unshift(ms[i].text ?? '');
-      else break;
-    }
-    return batch.join('\n');
+    let i = ms.length;
+    while (i > 0 && ms[i - 1].role === 'user') i--;
+    return ms.slice(i);
   };
 
-  /** 待收口批里带图的消息（与 pendingBatch 同一段尾部用户消息，同口径推导） */
-  const pendingImageMessages = (): NavigatorMessage[] => {
-    const ms = currentSessionMessages();
-    const out: NavigatorMessage[] = [];
-    for (let i = ms.length - 1; i >= 0; i--) {
-      if (ms[i].role === 'user') {
-        if (ms[i].imageDataUrl) out.unshift(ms[i]);
-      } else break;
-    }
-    return out;
-  };
+  /** 待收口批的正文（同一段尾部用户消息） */
+  const pendingBatch = (): string => pendingUserMessages().map((m) => m.text ?? '').join('\n');
+
+  /** 待收口批里带图的消息（同一段尾部用户消息，同口径推导） */
+  const pendingImageMessages = (): NavigatorMessage[] => pendingUserMessages().filter((m) => !!m.imageDataUrl);
 
   /** 把视觉转述写回消息（内存 + 库），下次收口直接复用 */
   const rememberImageDesc = (id: string, imageDesc: string) => {
@@ -537,12 +590,13 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
    * 对话线上还在窗里的行（第 38 批）：之前几天的（threadPrior）+ 今天的（不含尾部待收口的用户消息）；水位之前的不算。
    * 含老版本压缩留下的摘要行（role=summary），历史投影时滤掉、另放在动态块开头。
    */
-  const threadItems = (): ThreadItem[] => {
+  const threadItems = (before?: number): ThreadItem[] => {
     const ms = currentSessionMessages();
     let end = ms.length;
     while (end > 0 && ms[end - 1].role === 'user') end--;
     const at = get().contextFrom;
-    const todays = ms.slice(0, end).map(toThreadItem).filter((x): x is ThreadItem => !!x);
+    // before（第 38 批 b · 重说一遍）：那一批用户消息后面可能已经跟着卡片了、不在尾部，改按时刻截——只要这一批之前的
+    const todays = ms.slice(0, end).filter((m) => before === undefined || m.createdAt < before).map(toThreadItem).filter((x): x is ThreadItem => !!x);
     return [...threadPrior, ...todays].filter((x) => x.createdAt >= at).sort((a, b) => a.createdAt - b.createdAt);
   };
 
@@ -551,8 +605,32 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
    * "说过"的折叠标记、在 reply 里手画假卡；卡片状态改走动态块的数据区（cardsDigest）。
    * createdAt 随行传出：intent 层按「隔 >5 分钟标时间」给模型时间感（与 UI 时间戳同规则；跨天的会标上日子）。
    */
-  const historyForTurn = (): TurnHistoryItem[] =>
-    threadItems().filter(isTalk).map((x): TurnHistoryItem => ({ role: x.role, text: x.text, createdAt: x.createdAt, sep: x.sep }));
+  const historyForTurn = (before?: number): TurnHistoryItem[] =>
+    threadItems(before).filter(isTalk).map((x): TurnHistoryItem => ({ role: x.role, text: x.text, createdAt: x.createdAt, sep: x.sep }));
+
+  const clearStall = () => { if (stallTimer) { clearTimeout(stallTimer); stallTimer = null; } };
+  /** 卡顿计时（第 38 批 b）：到点这一轮还在等 → 出「重新连接」；有动静就重新计时（见 turnBeat） */
+  const armStall = (gen: number, ms: number = stallHintMs) => {
+    clearStall();
+    stallTimer = setTimeout(() => {
+      stallTimer = null;
+      if (gen !== generation) return;
+      const p = get().phase;
+      if (p === 'thinking' || p === 'replying') set({ turnIssue: { kind: 'stalled' } });
+    }, ms);
+  };
+  /** 这一轮有动静了（开始请求 / 收到增量 / 吐了一泡）：提示收起来，重新计时 */
+  const turnBeat = (gen: number) => {
+    if (gen !== generation) return;
+    if (get().turnIssue?.kind === 'stalled') set({ turnIssue: null });
+    armStall(gen);
+  };
+  // 切到后台再回来：连接多半已经被系统掐了，读流的那一头却常常收不到任何错误、就那么挂着。
+  // 这一轮还在等（计时器还挂着）→ 把计时缩短，尽快给出「重新连接」；其间收到新内容，turnBeat 会把它恢复成平时的长度
+  onResumeFromBackground = () => {
+    const p = get().phase;
+    if (stallTimer && (p === 'thinking' || p === 'replying')) armStall(generation, STALL_AFTER_RESUME_MS);
+  };
 
   /** 本会话卡片实录（进动态块数据区）：AI 提议的与用户手建的一视同仁，模型据此读卡 */
   const cardsDigest = (): string[] =>
@@ -742,22 +820,37 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
     }, delay);
   };
 
-  /** 收口 → thinking → replying → idle（gen 凭票，全程可被打断作废） */
-  const settleNow = async () => {
+  /**
+   * 收口 → thinking → replying → idle（gen 凭票，全程可被打断作废）。
+   * force = 不等输入框（用户点了重试，就是现在）；redo = 重说上一轮（第 38 批 b）：按那一轮记下的用户消息重新生成回复，
+   * 分诊 / 读的结果有就接着用，那一轮已经做过的收尾（开卡、嗅探约定……）不再来一遍。
+   */
+  const settleNow = async (opts: { force?: boolean; redo?: TurnTrace } = {}) => {
     if (get().phase !== 'collecting') return;
-    if (inputActive && Date.now() - settleWaitStart < SETTLE_INPUT_MAX_WAIT_MS) {
+    if (!opts.force && inputActive && Date.now() - settleWaitStart < SETTLE_INPUT_MAX_WAIT_MS) {
       settleTimer = setTimeout(() => void settleNow(), SETTLE_INPUT_POLL_MS);
       return;
     }
-    const batch = pendingBatch().trim();
-    const imageMsgs = pendingImageMessages();
+    const redo = opts.redo ?? null;
+    // 这一轮的用户消息：平时是尾部那一串；重说时按上一轮记下的 id 找（它们后面可能已经跟着卡片，不在尾部了）
+    const batchMsgs = redo
+      ? currentSessionMessages().filter((m) => m.role === 'user' && redo.batchIds.includes(m.id))
+      : pendingUserMessages();
+    const batch = batchMsgs.map((m) => m.text ?? '').join('\n').trim();
+    const imageMsgs = batchMsgs.filter((m) => !!m.imageDataUrl);
     const images = imageMsgs.map((m) => m.imageDataUrl!);
     if (!batch && !images.length) { set({ phase: 'idle' }); return; }
     const gen = ++generation;
-    set({ phase: 'thinking' });
+    set({ phase: 'thinking', turnIssue: null });
     // 这一轮的用户消息（沉下来时要标记）与起点时刻
-    const batchMsgIds = (() => { const ms = currentSessionMessages(); const ids: string[] = []; for (let i = ms.length - 1; i >= 0; i--) { if (ms[i].role === 'user') ids.unshift(ms[i].id); else break; } return ids; })();
+    const batchMsgIds = batchMsgs.map((m) => m.id);
     const turnStartedAt = Date.now();
+    // 重说时历史只到这一批之前（见 threadItems 的 before）
+    const batchFrom = redo ? Math.min(...batchMsgs.map((m) => m.createdAt)) : undefined;
+    const turnHistory = () => historyForTurn(batchFrom);
+    // 这一轮的底子：没回上 / 说到一半断了时，重试照它来
+    const trace: TurnTrace = { batchIds: batchMsgIds, replyIds: [], swallowed: [], triage: redo?.triage, read: redo?.read, settled: !!redo?.settled };
+    lastTurn = trace;
 
     const cfg = getAIConfig(useAppStore.getState().settings);
     if (!cfg) {
@@ -768,10 +861,16 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       set({ phase: 'idle' });
       return;
     }
+    // 从这里开始看着：太久没动静就出「重新连接」
+    {
+      const acfg = getAssistantAIConfig(useAppStore.getState().settings);
+      stallHintMs = acfg && (isNativeHost(acfg.baseUrl) || isThinkingModel(acfg.model)) ? STALL_HINT_SLOW_MS : STALL_HINT_MS;
+    }
+    armStall(gen);
 
-    // 预跑的分诊对得上这一批就接着用，对不上的取消（第 24 批 · D2）
+    // 预跑的分诊对得上这一批就接着用，对不上的取消（第 24 批 · D2）；重说不用预跑的
     if (prefetchTimer) { clearTimeout(prefetchTimer); prefetchTimer = null; }
-    const pre = prefetch && !images.length && prefetch.key === prefetchKey(batch) ? prefetch : null;
+    const pre = !redo && prefetch && !images.length && prefetch.key === prefetchKey(batch) ? prefetch : null;
     if (prefetch && !pre) prefetch.abort.abort();
     prefetch = null;
 
@@ -780,7 +879,9 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
     if (gen !== generation) { pre?.abort.abort(); return; }
     turnAbort = new AbortController();
     if (pre) turnAbort.signal.addEventListener('abort', () => pre.abort.abort(), { once: true });
-    const mySwallowed = swallowed;
+    // 上一轮被打断没说完的话：带给这一轮；重说时用那一轮当时带着的（它已经从会话行上清掉了）
+    const mySwallowed = redo && redo.swallowed.length ? redo.swallowed : swallowed;
+    trace.swallowed = mySwallowed;
     swallowed = [];
     persistSwallowed();
     try {
@@ -798,6 +899,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
             ? await describeImagesEach(todo.map((m) => m.imageDataUrl!), useAppStore.getState().settings, turnAbort.signal)
             : [];
           if (gen !== generation) return;
+          turnBeat(gen);
           todo.forEach((m, i) => { if (fresh[i]) rememberImageDesc(m.id, fresh[i]); });
           const freshById = new Map(todo.map((m, i) => [m.id, fresh[i] ?? '']));
           const desc = joinImageDescriptions(imageMsgs.map((m) => m.imageDesc ?? freshById.get(m.id) ?? ''));
@@ -817,7 +919,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       const settingsNow = useAppStore.getState().settings;
       const coach = coachStyleOf(presetNow);
       // 之前几句用户的话（新的在后）：召回时权重减半地一起查，指代（「那个考试」）才接得上
-      const prevUser = historyForTurn().filter((h) => h.role === 'user').slice(-2).map((h) => h.text);
+      const prevUser = turnHistory().filter((h) => h.role === 'user').slice(-2).map((h) => h.text);
       const turnNo = assocTick(presetNow.id);
       void turnNo;
       const recordsLevel = recordsLevelOf(settingsNow);
@@ -880,7 +982,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
             : slot === 'oldStory' && oldStory ? buildOldStoryLine(oldStory)
               : slot === 'happenings' ? happeningsBlock(happenings) : '';
       // 读的本地事实：预跑算好的拿来用，没有就现算
-      const readFacts = pre?.facts ?? await buildLocalFacts(historyForTurn(), batch, turnStartedAt, get().sessionId);
+      const readFacts = pre?.facts ?? await buildLocalFacts(turnHistory(), batch, turnStartedAt, get().sessionId);
       if (gen !== generation) return;
       const turnExtras: TurnExtras = {
         // 心思（第 36 批 c）也放闲话位：倾诉 / 道别 / 精力低 / 沉下来时和别的闲话一起收起
@@ -895,8 +997,9 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
           // 交给它了才算一次机会：问了 → 问过了；没问 → 记一次，两次都没问就作废（关了就重排推送：那条不用推了）
           if (ask && casualShown && slot === 'ask') void noteAskResult(ask, text).then((r) => { if (r !== 'deferred') void useAppStore.getState().syncNotifications(); });
         },
-        pretriage: pre?.promise,
-        preread: pre?.read,
+        // 重说：上一轮的分诊 / 读原样交回去（卡片已经照那份开过了，再分诊一次只会对不上）
+        pretriage: redo?.triage ? Promise.resolve(redo.triage) : pre?.promise,
+        preread: redo && redo.read !== undefined ? Promise.resolve(redo.read) : pre?.read,
         readFacts,
         presetId: presetNow.id,
         serious,
@@ -917,34 +1020,52 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       // 两种模式都走流式（第 24 批 · D3）：拟真按标点切泡、普通按空行切段；切出来的先入队，这里按节奏吐（吐泡与生成并行）
       const queue: Array<{ seg: string; sep?: string }> = [];
       let streamEnded = false;
+      turnBeat(gen); // 素材备齐、要发请求了
       const turnPromise = runNavigatorTurn(
-        historyForTurn(), turnBatch, mySwallowed, turnAbort.signal, cardsDigest(), persona, extra,
-        { mode: immersive ? 'sentence' : 'paragraph', onSegment: (seg, sep) => { queue.push({ seg, sep }); return gen === generation; } },
+        turnHistory(), turnBatch, mySwallowed, turnAbort.signal, cardsDigest(), persona, extra,
+        {
+          mode: immersive ? 'sentence' : 'paragraph',
+          onSegment: (seg, sep) => { queue.push({ seg, sep }); return gen === generation; },
+          onBeat: () => turnBeat(gen),
+        },
         turnExtras,
       ).finally(() => { streamEnded = true; });
       turnPromise.catch(() => { /* 下面 await 时再处理；这里只防「未处理的拒绝」 */ });
+      // 被打断：还没吐出去的记下来带给下一轮。被「重新连接」掐掉的不算（那一轮是整条重说，不需要「你刚才没说完」）
+      const bail = () => {
+        if (gen === discardedGen) return;
+        swallowed = queue.splice(0).map((q) => q.seg);
+        persistSwallowed();
+      };
       for (;;) {
-        if (gen !== generation) { swallowed = queue.splice(0).map((q) => q.seg); persistSwallowed(); return; }
+        if (gen !== generation) { bail(); return; }
         if (queue.length > 0) {
           if (get().phase !== 'replying') set({ phase: 'replying' });
           const { seg, sep } = queue.shift()!;
-          get().pushCat(seg, sep);
+          trace.replyIds.push(get().pushCat(seg, sep));
+          turnBeat(gen);
           if (streamEnded && queue.length === 0) continue;
           // 拟真固定 1.2s 一泡；普通模式按下一段的长度模拟打字（D0 直出）。段间隙 = 天然插话点
           const wait = immersive ? 1200 : segmentDelayMs(queue[0]?.seg ?? seg);
           if (wait > 0) {
             const alive = await sleepUnlessStale(wait, gen);
-            if (!alive) { swallowed = queue.splice(0).map((q) => q.seg); persistSwallowed(); return; }
+            if (!alive) { bail(); return; }
           }
         } else if (streamEnded) {
           break;
         } else {
           const alive = await sleepUnlessStale(90, gen);
-          if (!alive) { swallowed = queue.splice(0).map((q) => q.seg); persistSwallowed(); return; }
+          if (!alive) { bail(); return; }
         }
       }
       const result = await turnPromise;
       if (gen !== generation) return;
+      clearStall();
+      // 这一轮的收尾做过没有：重说（上一轮已经收过尾）时，开卡 / 读留档 / 嗅探约定 / 愿望提议都不再来一遍
+      const alreadySettled = trace.settled;
+      trace.triage = result.triage;
+      trace.read = result.read;
+      trace.settled = true;
       // 「想起了 x 件事」（第 26 批；第 38 批改成回完再挂）：只挂和这句话沾边的、以及回复里确实用到的清单项——
       // 以前是把这轮塞给模型的记忆全挂上（含不相干的保底条），用户看到的就是「问一句带出一堆别的事」。界面上默认不显示
       void memory.noteReply(result.segments.join('\n')).then((ids) => {
@@ -956,19 +1077,25 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         set((st) => ({ messages: st.messages.map((m) => (m.id === first.id ? upd : m)) }));
         persistMessage(upd);
       });
-      const pushed = dedupDrafts(result.drafts).map((d) => ({ id: get().pushCard(d), kind: d.kind }));
-      // 这一批里用户随消息发了图（第 28 批）：第一张记录卡自动带上它，确认时随记录存（卡片上能看到缩略图）
-      const sentImages = currentSessionMessages().filter((m) => batchMsgIds.includes(m.id) && m.imageDataUrl).map((m) => m.imageDataUrl!);
-      const firstActivity = pushed.find((p) => p.kind === 'activity');
-      if (sentImages.length && firstActivity) void attachDataUrlsToCard(firstActivity.id, sentImages);
-      set({ phase: 'idle' });
+      if (!alreadySettled) {
+        const pushed = dedupDrafts(result.drafts).map((d) => ({ id: get().pushCard(d), kind: d.kind }));
+        // 这一批里用户随消息发了图（第 28 批）：第一张记录卡自动带上它，确认时随记录存（卡片上能看到缩略图）
+        const sentImages = currentSessionMessages().filter((m) => batchMsgIds.includes(m.id) && m.imageDataUrl).map((m) => m.imageDataUrl!);
+        const firstActivity = pushed.find((p) => p.kind === 'activity');
+        if (sentImages.length && firstActivity) void attachDataUrlsToCard(firstActivity.id, sentImages);
+      }
+      // 说到一半断了（第 38 批 b）：已经上屏的留着，下面出一行「重说一遍」
+      set({ phase: 'idle', turnIssue: result.cut ? { kind: 'cut' } : null });
       // 「读」留档（第 36 批）：下一轮「我上一轮想的」+ 第二天的日记；闲聊且它心里还有一句没说 → 按性格的概率过几十秒补一句
       const sidAfter = get().sessionId;
       if (result.read && sidAfter) {
-        noteRead(sidAfter, result.read);
-        void appendSessionRead(sidAfter, result.read, Date.now());
+        if (!alreadySettled) {
+          noteRead(sidAfter, result.read);
+          void appendSessionRead(sidAfter, result.read, Date.now());
+        }
         const chatty = !result.heavy && (result.stance === 'chat' || result.stance === 'report') && result.energy !== 'low';
-        if (chatty && result.read.unsaid && Math.random() < afterthoughtChance(temperament)) scheduleAfterthought(gen, presetNow, anchor, result.read.unsaid);
+        // 话没说完的那一轮不补一句（先等他决定要不要重说）
+        if (!result.cut && chatty && result.read.unsaid && Math.random() < afterthoughtChance(temperament)) scheduleAfterthought(gen, presetNow, anchor, result.read.unsaid);
       }
       if (result.heavy) {
         // 沉下来的那一轮（第 25 批）：这轮的消息标 heavy（归档器不从中出话头）、明天轻轻问一句；不嗅探约定、不提议愿望
@@ -976,7 +1103,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         set((st) => ({ messages: st.messages.map((m) => (ids.has(m.id) ? { ...m, heavy: true } : m)) }));
         for (const m of get().messages) if (ids.has(m.id)) persistMessage(m);
         scheduleCare(presetNow.id, todayKey);
-      } else {
+      } else if (!alreadySettled) {
         // 回访约定（后台）：分诊说这句带日子的安排 / 说了约定结果才判（第 24 批 · D4）；分诊没给就按日子词正则；记下 / 关了就重排推送
         void sniffPromises(batch, useAppStore.getState().settings, Date.now(), get().activePreset().id, result.sniffHint).then((changed) => { if (changed) void useAppStore.getState().syncNotifications(); });
         void maybeProposeWishProgress(batch); // 愿望进度提议（六道闸在模块内，PRD_V2.6 §8）
@@ -984,10 +1111,11 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       void maintainThread(); // 对话窗超了预算才动手（把最早一截折进前情提要；原文不动），平时空转
     } catch (e) {
       if (gen !== generation) return; // 被打断的 abort，静默
-      get().pushCat(e instanceof Error && e.message.includes('超时')
-        ? '信号断了一下……再说一遍？'
-        : '刚才没接住，稍后再试试。');
-      set({ phase: 'idle' });
+      clearStall();
+      if (import.meta.env.DEV) console.warn('[navigator] 这一轮没回上', e);
+      // 没回上（第 38 批 b）：以前是推一句「刚才没接住，稍后再试试」当回复——它进了聊天记录和上下文，用户还得把话重打一遍。
+      // 现在不造回复：那几句话留在尾巴上等着（再发新的会一起收口），界面出一行「重试」，原因也写给他看
+      set({ phase: 'idle', turnIssue: failureIssue(e) });
     } finally {
       if (gen === generation) turnAbort = null;
     }
@@ -1008,8 +1136,46 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
     presetNotice: null,
     contextFrom: 0,
     phase: 'idle',
+    turnIssue: null,
     oldestLoadedDate: toLocalDateKey(),
     hasOlder: true,
+
+    retryTurn: () => {
+      const issue = get().turnIssue;
+      if (!issue) return;
+      const phase = get().phase;
+      if (issue.kind === 'stalled') {
+        if (phase !== 'thinking' && phase !== 'replying') { set({ turnIssue: null }); return; }
+        // 掐掉挂着的这一轮。它不算「被用户打断」：没吐完的不留给下一轮（见 settleNow 的 bail）
+        discardedGen = generation;
+        generation++;
+        turnAbort?.abort();
+        turnAbort = null;
+      } else if (phase !== 'idle') {
+        return; // 已经有新的一轮在跑了
+      }
+      clearStall();
+      clearSettle();
+      clearPrefetch();
+      cancelAfterthought();
+      const trace = lastTurn;
+      const ms = currentSessionMessages();
+      const batchAlive = !!trace && trace.batchIds.length > 0 && trace.batchIds.every((id) => ms.some((m) => m.id === id));
+      if (!trace || !batchAlive) {
+        // 那一轮的消息已经不在这个会话里了（换了人格 / 过了零点）：没什么可重试的
+        set({ turnIssue: null, phase: 'idle' });
+        return;
+      }
+      // 这一轮已经上屏的半截回复撤掉（库里一并删）：重说的那版顶上。只动这一轮吐出来的泡，别的消息不碰
+      if (trace.replyIds.length) {
+        const drop = new Set(trace.replyIds);
+        set((s) => ({ messages: s.messages.filter((m) => !drop.has(m.id)) }));
+        pendingWrites = pendingWrites.filter((m) => !drop.has(m.id));
+        void db.navigatorMessages.bulkDelete([...drop]).catch((e) => console.warn('[navigator] 撤掉半截回复失败', e));
+      }
+      set({ turnIssue: null, phase: 'collecting' });
+      void settleNow({ force: true, redo: { ...trace, replyIds: [] } });
+    },
 
     open: () => set({ isOpen: true }),
     close: () => { cancelAfterthought(); set({ isOpen: false }); },
@@ -1108,7 +1274,9 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       swallowed = [];
       pendingWrites = [];
       threadPrior = [];
-      set({ sessionId: null, messages: [], phase: 'idle', contextFrom: 0 });
+      lastTurn = null;
+      clearStall();
+      set({ sessionId: null, messages: [], phase: 'idle', contextFrom: 0, turnIssue: null });
       await hydrateSession();
       // 换进来的人格今天的小状态也要有（窗口开着切人格不会再走 greet）
       void ensureOwnDay(get().activePreset(), useAppStore.getState().settings);
@@ -1133,8 +1301,10 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       swallowed = [];
       pendingWrites = [];
       threadPrior = [];
+      lastTurn = null;
+      clearStall();
       // 旧会话留库（归档摘要 / 日记第二天补写；原话接着在对话线里带着）
-      set({ dateKey: today, sessionId: null, messages: [], phase: 'idle', contextFrom: 0 });
+      set({ dateKey: today, sessionId: null, messages: [], phase: 'idle', contextFrom: 0, turnIssue: null });
       void hydrateSession();
       return true;
     },
@@ -1154,7 +1324,9 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       } else if (phase === 'replying') {
         generation++;
       }
-      set({ phase: 'collecting' });
+      // 他接着说了：上一轮的「重试 / 重说 / 重新连接」收起来。没回上的那几句还在尾巴上，会和这句一起收口
+      clearStall();
+      set({ phase: 'collecting', turnIssue: null });
       scheduleSettle(text);
       schedulePrefetch(); // 收口窗口里先把分诊跑起来（第 24 批 · D2）
     },
@@ -1178,6 +1350,15 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
             .catch(() => {});
         }
         await hydrateSession();
+        // 上次没等到回复就关了（进程被杀 / 刷新 / 断线后没重试，第 38 批 b）：今天的尾巴上还挂着没回的话 → 出一行「重试」。
+        // 以前这种时候什么提示都没有，他得再发一句才有动静
+        if (get().phase === 'idle' && !get().turnIssue) {
+          const owed = pendingUserMessages();
+          if (owed.length) {
+            lastTurn = { batchIds: owed.map((m) => m.id), replyIds: [], swallowed: [], settled: false };
+            set({ turnIssue: { kind: 'failed', why: 'lost' } });
+          }
+        }
         // 人格真缺失的那句说明（第 23 批）：挂好会话后说一次
         const notice = get().presetNotice;
         if (notice) { set({ presetNotice: null }); get().pushCat(notice); }
@@ -1353,6 +1534,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       const m = msg({ role: 'cat', text, ...(sep !== undefined ? { sep } : {}), sessionId: get().sessionId ?? undefined });
       set((s) => ({ messages: [...s.messages, m] }));
       persistMessage(m);
+      return m.id;
     },
     pushUser: (text, imageDataUrl) => {
       const m = msg({ role: 'user', text, imageDataUrl, sessionId: get().sessionId ?? undefined });
@@ -1374,3 +1556,14 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
     },
   };
 });
+
+// 回到前台的监听（第 38 批 b）：离开超过几秒才算（切个通知栏不算）
+if (typeof document !== 'undefined') {
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    const away = hiddenAt ? Date.now() - hiddenAt : 0;
+    hiddenAt = 0;
+    if (away >= RESUME_AWAY_MS) onResumeFromBackground?.();
+  });
+}

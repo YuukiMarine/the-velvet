@@ -15,7 +15,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAppStore } from '@/store';
 import { db } from '@/db';
-import { useNavigatorStore, formatBubbleTime, TIME_GAP_MS, type NavigatorMessage } from '@/store/navigator';
+import { useNavigatorStore, formatBubbleTime, TIME_GAP_MS, type NavigatorMessage, type NavigatorTurnIssue } from '@/store/navigator';
 import { zClass } from '@/utils/zIndex';
 import { useOverlayPresence } from '@/ui/overlayPause';
 import { useModalA11y } from '@/utils/useModalA11y';
@@ -556,7 +556,7 @@ export const NavigatorWindow = () => {
       if (instant) node.scrollTop = node.scrollHeight;
       else node.scrollTo({ top: node.scrollHeight, behavior: 'smooth' });
     });
-  }, [msgCount, nav.phase, nav.isOpen, bold]);
+  }, [msgCount, nav.phase, nav.isOpen, bold, nav.turnIssue?.kind]);
 
   // 上拉到顶：加载更早一天的对话（当前人格线；原文一直留在本机，拉到第一场为止），并保持滚动位置不跳
   const onListScroll = async () => {
@@ -1011,6 +1011,10 @@ export const NavigatorWindow = () => {
                 {(nav.phase === 'thinking' || nav.phase === 'replying') && (
                   <TypingRow sk={sk} bright={bright} bold={bold} p5={isP5} />
                 )}
+                {/* 这一轮出了岔子（第 38 批 b）：等太久只在还等着的时候出；没回上 / 说到一半断了只在停下来之后出 */}
+                {nav.turnIssue && (nav.turnIssue.kind === 'stalled' ? (nav.phase === 'thinking' || nav.phase === 'replying') : nav.phase === 'idle') && (
+                  <TurnIssueRow issue={nav.turnIssue} bright={bright} p4={isP4} p5={isP5} onRetry={nav.retryTurn} />
+                )}
               </div>
 
               {/* 递刀 chip（§4.4）：倾诉里听出卡住 → 递一把确定性拆解的刀，聊天零打扰 */}
@@ -1281,6 +1285,48 @@ const TypingRow = ({ sk, bright, bold, p5 = false }: { sk: Skin; bright: boolean
     </div>
   </div>
 );
+
+// ── 这一轮出了岔子（第 38 批 b）：没回上 / 说到一半断了 / 等了太久——一行说明 + 一个按钮（重试 / 重说一遍 / 重新连接）。
+//    不进聊天记录：以前没回上是让助手说一句「刚才没接住」，那句话会留在记录里，用户还得把话重打一遍 ──
+const issueCopy = (issue: NavigatorTurnIssue): { text: string; action: string } => {
+  if (issue.kind === 'stalled') return { text: '等了有点久，可能断线了。', action: '重新连接' };
+  if (issue.kind === 'cut') return { text: '说到一半断了，后面的没传完。', action: '重说一遍' };
+  if (issue.why === 'timeout') return { text: '等了很久没等到回音。', action: '重试' };
+  if (issue.why === 'network') return { text: '网络断了一下，这句还没回上。', action: '重试' };
+  if (issue.why === 'lost') return { text: '上一句还没回上。', action: '重试' };
+  return { text: '这句没回上。', action: '重试' };
+};
+
+const TurnIssueRow = ({ issue, bright, p4, p5, onRetry }: {
+  issue: NavigatorTurnIssue; bright: boolean; p4: boolean; p5: boolean; onRetry: () => void;
+}) => {
+  const { text, action } = issueCopy(issue);
+  const box = p5
+    ? 'bg-[#050505] text-[#f0e9df] [clip-path:polygon(6px_2px,100%_0,calc(100%-5px)_calc(100%-2px),0_100%)]'
+    : p4
+      ? 'rounded-xl bg-[#131313] text-[#fff6d0]'
+      : bright
+        ? 'bg-white text-[#0a1230] shadow-[0_6px_16px_rgba(38,96,140,.12)] [clip-path:polygon(10px_0,100%_0,calc(100%-10px)_100%,0_100%)]'
+        : 'rounded-xl border border-white/15 bg-white/5 text-gray-200';
+  const btn = p5
+    ? 'bg-[#f0e9df] text-[#050505] [clip-path:polygon(4px_1px,calc(100%-1px)_3px,calc(100%-4px)_calc(100%-1px),1px_calc(100%-3px))]'
+    : p4
+      ? 'rounded-lg bg-[#ffd900] text-[#131313]'
+      : bright
+        ? 'bg-[#1b57ff] text-white [clip-path:polygon(6px_0,100%_0,calc(100%-6px)_100%,0_100%)]'
+        : 'rounded-lg bg-primary text-white';
+  return (
+    <div data-testid="turn-issue" data-kind={issue.kind} role="status" className={`flex items-center gap-3 py-2 pl-4 pr-3 text-xs font-bold ${box}`}>
+      <div className="min-w-0 flex-1">
+        <p>{text}</p>
+        {issue.detail && <p className="mt-0.5 break-words text-[10px] font-normal opacity-70">{issue.detail}</p>}
+      </div>
+      <button type="button" data-testid="turn-retry" onClick={onRetry} className={`min-h-9 shrink-0 px-3.5 text-xs font-black ${btn}`}>
+        {action}
+      </button>
+    </div>
+  );
+};
 
 // ── 「想起了两件事」小标（第 26 批 · B4）：这条回复用到的记忆，点开能看、改、删、别再提。
 //    第 38 批：默认不显示（settings.navigatorShowRecall 打开才出），挂的也只剩真沾边 / 真用到的那几条 ──

@@ -117,6 +117,7 @@ export interface ChatOptions {
    * 流式结束时的 finish_reason 回传（仅流式）。调用方据此识别「被 max_tokens
    * 拦腰截断」（'length'）——流式内容已实时上屏无法重试，但至少能把最后那半句
    * 拦下来不吐（助手拟真泡上屏过半个词，用户上报「把某个词只说一半」）。
+   * 'error' = 写到一半服务端在流里报了错（第 38 批 b）；'' = 服务端没给 / 连接中途断开。
    */
   onFinishReason?: (reason: string) => void;
   /**
@@ -909,7 +910,7 @@ export async function chatCompleteRaw(
  *   → 降到 2048 重来。全部失败才把原因抛给上层。
  *   （用户上报每日塔罗多次「只吐了思维链、没写正文」，断断续续才跑完：正文没到就结束的流，
  *   此前直接报错让人手点重试，现在自己重来。）
- * - 结束时把 finish_reason 回传（'' = 服务端没给 / 连接中途断开），调用方据此判断有没有收完
+ * - 结束时把 finish_reason 回传（'' = 服务端没给 / 连接中途断开；'error' = 写到一半服务端在流里报错），调用方据此判断有没有收完
  */
 export async function* chatStream(
   cfg: AIConfig,
@@ -1015,6 +1016,33 @@ interface StreamOutcome {
   finishReason: string;
 }
 
+/**
+ * 流里的报错帧（第 38 批 b）：顶层带 error、又没有 choices——OpenAI 兼容口的通行做法，DeepSeek 生成中途失败也是这样。
+ * 返回服务商的原话；不是报错帧 → null。每一帧都带 "error": null / 空对象 / 空串的服务商不算——得真有内容才认。
+ */
+function streamErrorMessage(json: unknown): string | null {
+  if (!json || typeof json !== 'object') return null;
+  const o = json as { error?: unknown; choices?: unknown };
+  if (!o.error) return null;
+  if (Array.isArray(o.choices) && o.choices.length > 0) return null;
+  if (typeof o.error === 'string') return o.error.trim() ? o.error.trim().slice(0, 200) : null;
+  if (typeof o.error !== 'object') return null;
+  const e = o.error as { message?: unknown; code?: unknown; type?: unknown; status?: unknown };
+  const msg = [e.message, e.code, e.type].find((v): v is string => typeof v === 'string' && !!v.trim());
+  if (msg) return msg.trim().slice(0, 200);
+  const n = Number(e.status ?? e.code);
+  return Number.isInteger(n) && n >= 400 && n <= 599 ? `HTTP ${n}` : null;
+}
+
+/** 报错帧里带了像样的状态码（429 / 5xx…）就用它，否则当 500 */
+function streamErrorStatus(json: unknown): number {
+  const e = (json as { error?: unknown } | null)?.error;
+  if (!e || typeof e !== 'object') return 500;
+  const { status, code } = e as { status?: unknown; code?: unknown };
+  const n = Number(status ?? code);
+  return Number.isInteger(n) && n >= 400 && n <= 599 ? n : 500;
+}
+
 /** 单发流式：正文 delta 逐段 yield，结束时把本发的结局作为 return 值交回 chatStream */
 async function* streamOnce(
   cfg: AIConfig,
@@ -1091,8 +1119,19 @@ async function* streamOnce(
         }
         continue;
       }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let json: any;
+      try { json = JSON.parse(payload); } catch { continue; /* 半个 / 非法 chunk，跳过 */ }
+      // 流里报错（第 38 批 b）：HTTP 已经回了 200，生成到一半服务端出错——末帧带 error、choices 为空，后面没有 [DONE]。
+      // 以前这一帧被当成普通帧跳过：一个字没出时连撞三发、最后报「返回为空」；出过字的则悄悄停在半截。
+      // 现在：没出字 → 当 5xx 抛出去（外层隔一下再试一次，还不行就把服务商的原话交给上层）；出过字 → 以 finish_reason=error 收尾
+      const errMsg = streamErrorMessage(json);
+      if (errMsg !== null) {
+        if (!produced) throw new HttpStatusError(`服务端在生成中途报错: ${errMsg}`, streamErrorStatus(json));
+        finishReason = 'error';
+        break outer;
+      }
       try {
-        const json = JSON.parse(payload);
         if (json?.usage) mergeUsage(json.usage);
         const c = json?.choices?.[0];
         if (typeof c?.finish_reason === 'string' && c.finish_reason) finishReason = c.finish_reason;

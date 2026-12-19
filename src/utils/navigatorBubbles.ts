@@ -627,3 +627,55 @@ export function glueBubbles(a: string, sep: string | undefined, b: string): stri
   const head = a + (/[。！？!?；;…~～）)」』”"、，,.:：]$/.test(a) ? '' : '。');
   return /[A-Za-z0-9.,!?;:)'"]$/.test(head) && /^[A-Za-z0-9("']/.test(b) ? `${head} ${b}` : head + b;
 }
+
+// ── 断线 / 截断时的收尾（第 38 批 b） ──
+
+/** 句末标点（含口语里当句末用的波浪号） */
+const CUT_END = '。！？!?…‼⁉~～';
+/** 句末标点后面紧跟着、该一并留下的收尾符号 */
+const CUT_TRAIL = '”’」』》〉】〕］]）)"\'~～';
+
+/** 英文句点算不算句末：后面是空白 / 收尾符号；落在最末尾时前面不能是数字（「3.」多半是被拦腰砍断的小数） */
+function dotEndsSentence(t: string, i: number): boolean {
+  const next = t[i + 1];
+  if (next === undefined) return !/[0-9]/.test(t[i - 1] ?? '');
+  return /\s/.test(next) || CUT_TRAIL.indexOf(next) >= 0;
+}
+
+/**
+ * 没写完的一段话裁到最后一个「说完了的地方」：句末标点（连同紧跟的收尾引号 / 括号），或上一个换行（列表里前几行是完整的）。
+ * 整段都找不到 → ''（半句不上屏）；本来就收住了的原样返回（只去掉尾部空白）。
+ * 用在流到一半断线、被输出上限截断时：以前是把最后一泡整个丢掉（普通模式下那是一整段）。
+ */
+export function trimToSentenceEnd(text: string): string {
+  const t = text.replace(/\s+$/, '');
+  for (let i = t.length - 1; i >= 0; i--) {
+    const ch = t[i];
+    if (ch === '\n') return t.slice(0, i).replace(/\s+$/, '');
+    if (CUT_END.indexOf(ch) >= 0 || (ch === '.' && dotEndsSentence(t, i))) {
+      let end = i + 1;
+      while (end < t.length && CUT_TRAIL.indexOf(t[end]) >= 0) end++;
+      return t.slice(0, end);
+    }
+  }
+  return '';
+}
+
+/** 收得住的结尾符号：句末标点、收尾引号 / 括号、Markdown 收尾 */
+const DONE_TAIL = '。！？!?….~～‼⁉」』”’"\')）】]〕］》〉*`>';
+
+/**
+ * 这段话像不像说完了：末尾是句末标点 / 收尾符号 / 颜文字的手 / emoji。
+ * 只在「连接没给结束信号就关了」时拿来兜底判断是不是断线——口语里不带标点收尾的句子也会被当成没说完，
+ * 所以别用它判正常结束的回复。
+ */
+export function endsLikeDone(text: string): boolean {
+  const t = text.replace(/\s+$/, '');
+  if (!t) return false;
+  const last = t[t.length - 1];
+  if (DONE_TAIL.indexOf(last) >= 0) return true;
+  const code = last.charCodeAt(0);
+  // 代理对的后半（emoji 等增补平面字符）、变体选择符、杂项符号 / 装饰符号
+  if ((code >= 0xdc00 && code <= 0xdfff) || code === 0xfe0f || (code >= 0x2600 && code <= 0x27bf) || (code >= 0x2b00 && code <= 0x2bff)) return true;
+  return KAOMOJI_ARM.test(last);
+}

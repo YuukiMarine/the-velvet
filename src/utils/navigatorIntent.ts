@@ -31,7 +31,10 @@ import { HEAVY_TURN_LINE, isHeavyText, proofsBlock, SAFETY_RULE, seriousLine } f
 import { buildTopicPermission, noteTopicsMentioned, stanceLine, type Energy, type Stance } from '@/utils/navigatorTopics';
 import { recordsLevelOf } from '@/utils/navigatorBriefing';
 import { buildLocalFacts, hintsBlock, readBlock, startRead, type LocalTurnFacts, type ReadResult } from '@/utils/navigatorRead';
-import { glueBubbles, spliceImmersive, spliceParagraphs, splitSegments } from '@/utils/navigatorBubbles';
+import { endsLikeDone, glueBubbles, spliceImmersive, spliceParagraphs, splitSegments, trimToSentenceEnd } from '@/utils/navigatorBubbles';
+import { isNetworkError, sleepAbortable } from '@/utils/aiNet';
+import { isThinkingModel } from '@/utils/aiProviders';
+import { isNativeHost } from '@/utils/aiTransport';
 import type { AttributeId, LedgerExpenseType } from '@/types';
 
 export interface NavigatorTurnResult {
@@ -51,6 +54,14 @@ export interface NavigatorTurnResult {
   /** 分诊判的姿态 / 精力（补一句只在闲聊、精力不低时） */
   stance: Stance | null;
   energy: Energy | null;
+  /**
+   * 这条回复没收完（第 38 批 b）：error = 流到一半出错 / 断线 / 服务端在流里报了错；dropped = 连接没给结束信号就关了、结尾也不像说完。
+   * 已经上屏的泡留着，store 据此在下面出一行「重说一遍」。被输出上限截断（finish_reason=length）不算——那是话长不是断线，重来也一样，
+   * 只把没写完的尾巴裁掉。一泡都没吐出来的不走这里：直接抛错，store 按「没回上」处理
+   */
+  cut?: 'error' | 'dropped';
+  /** 这一轮的分诊结果（第 38 批 b）：断了重说时原样交回来（pretriage），不再分诊一次——卡片已经开过了 */
+  triage: TriageResult;
 }
 
 /** 历史消息的最小投影（store 侧转换后传入，避免循环依赖） */
@@ -287,6 +298,8 @@ export interface ImmersiveStreamHooks {
    * 以前普通模式是整段写完再切，首字要等全文）。缺省 sentence
    */
   mode?: 'sentence' | 'paragraph';
+  /** 有动静了（第 38 批 b）：开始请求、收到正文 / 思维链增量时调（已节流）。store 据此判断「是不是卡住了」 */
+  onBeat?: () => void;
 }
 
 /** 回合附加项（AI 助手第二批；第 24 批扩） */
@@ -584,10 +597,19 @@ async function triageActions(
       }
     }
     if (!parsed) {
-      raw = await callJson(cfg, [
+      const ask = () => callJson(cfg, [
         { role: 'system', content: TRIAGE_PROTOCOL },
         { role: 'user', content: user },
       ], { temperature: 0.1, maxTokens: 800, signal, instant, purpose: 'triage' });
+      try {
+        raw = await ask();
+      } catch (e) {
+        // 没连上就稍等再来一次（第 38 批 b）：不然这一轮表演照常回话（它那时连上了），该开的卡却悄悄没了
+        if (!worthNetRetry(e, signal)) throw e;
+        await sleepAbortable(NET_RETRY_DELAY_MS, signal);
+        if (signal.aborted) throw e;
+        raw = await ask();
+      }
       if (import.meta.env.DEV) console.debug('[navigator] 分诊输出:', raw);
       parsed = extractJson(raw);
     }
@@ -663,6 +685,21 @@ function draftLine(d: NavigatorDraft): string {
 }
 
 // ── 回合执行 ──
+
+/**
+ * 表演流「静默」多久算断（第 38 批 b）。aiClient 的空闲超时数的是字节——服务商排队时发的保活注释（`: keep-alive`）也算，
+ * 排上十分钟都不会断，聊天窗里就是一直「正在输入」。这里只认真东西（正文 / 思维链增量），数值与 aiClient 的空闲超时取齐
+ */
+const PERFORM_SILENCE_MS = 90_000;
+const PERFORM_SILENCE_THINKING_MS = 150_000;
+/** 没连上时自己再来一次之前等多久 */
+const NET_RETRY_DELAY_MS = 1200;
+/**
+ * 值不值得自己再试一次：网络层没连上（换网的那一下、切后台回来的第一发），且不是调用方取消。
+ * 系统明说没网（onLine 为假）就不等了，直接交给上层出「重试」
+ */
+const worthNetRetry = (e: unknown, signal: AbortSignal): boolean =>
+  !signal.aborted && isNetworkError(e) && (typeof navigator === 'undefined' || navigator.onLine !== false);
 
 /**
  * 执行一个对话回合（仲裁器 thinking 态调用；signal 可中断）。
@@ -766,6 +803,10 @@ export async function runNavigatorTurn(
     let buffer = '';
     let interrupted = false;
     let finishReason = '';
+    /** 没收完（第 38 批 b）：见 NavigatorTurnResult.cut */
+    let cut: NavigatorTurnResult['cut'];
+    /** 收到过增量没有（没收到就没连上的，可以自己再来一次） */
+    let gotDelta = false;
     // 模型偶尔以 JSON 开头（旧习惯残留）：普通模式整段收完再剥正文；null = 还没见到第一个非空白字
     let jsonHead: boolean | null = mode === 'paragraph' ? null : false;
     let jsonBuf = '';
@@ -786,67 +827,124 @@ export async function runNavigatorTurn(
       emitted.push(text);
       return immersive.onSegment(text, sep);
     };
+    // 看门狗（第 38 批 b）：只认真东西的静默计时（见 PERFORM_SILENCE_MS）；到点掐掉底层请求，对外当超时
+    const guardAc = new AbortController();
+    const onOuterAbort = () => guardAc.abort();
+    if (signal.aborted) guardAc.abort(); else signal.addEventListener('abort', onOuterAbort, { once: true });
+    const silenceMs = isThinkingModel(cfg.model) ? PERFORM_SILENCE_THINKING_MS : PERFORM_SILENCE_MS;
+    // 原生通道拿不到流式（整段生成完才一次交回来，中间本来就没有增量）：不装这只看门狗，超时照旧由 aiClient 的非流式口径管
+    const watched = !isNativeHost(cfg.baseUrl);
+    let silenceTimer: ReturnType<typeof setTimeout> | null = null;
+    let silent = false;
+    let lastBeat = 0;
+    const stopWatch = () => { if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; } };
+    const beat = (force = false) => {
+      const now = Date.now();
+      if (!force && now - lastBeat < 400) return; // 增量一秒几十个，计时器不用跟着重置那么多次
+      lastBeat = now;
+      stopWatch();
+      if (watched) silenceTimer = setTimeout(() => { silent = true; guardAc.abort(); }, silenceMs);
+      immersive.onBeat?.();
+    };
     try {
       const streamOpts = {
-        temperature: 0.75, maxTokens: 1200, signal, purpose: 'perform',
+        temperature: 0.75, maxTokens: 1200, signal: guardAc.signal, purpose: 'perform',
         onFinishReason: (r: string) => { finishReason = r; },
+        onReasoning: () => beat(),
       };
-      for await (const delta of chatStream(cfg, messages, streamOpts)) {
-        if (jsonHead === null) {
-          const probe = (jsonBuf + delta).trimStart();
-          if (!probe) { jsonBuf += delta; continue; }
-          jsonHead = probe.startsWith('{');
-          if (jsonHead) { jsonBuf += delta; continue; }
-          buffer = jsonBuf;
-          jsonBuf = '';
-        } else if (jsonHead) {
-          jsonBuf += delta;
-          continue;
+      for (let attempt = 0; ; attempt++) {
+        beat(true);
+        try {
+          for await (const delta of chatStream(cfg, messages, streamOpts)) {
+            gotDelta = true;
+            beat();
+            if (jsonHead === null) {
+              const probe = (jsonBuf + delta).trimStart();
+              if (!probe) { jsonBuf += delta; continue; }
+              jsonHead = probe.startsWith('{');
+              if (jsonHead) { jsonBuf += delta; continue; }
+              buffer = jsonBuf;
+              jsonBuf = '';
+            } else if (jsonHead) {
+              jsonBuf += delta;
+              continue;
+            }
+            buffer += delta;
+            const { bubbles, rest, seps } = splice(buffer, false);
+            buffer = rest;
+            for (let k = 0; k < bubbles.length; k++) {
+              if (!emit(bubbles[k], seps[k])) { interrupted = true; break; }
+            }
+            if (interrupted) break;
+          }
+          break;
+        } catch (e) {
+          // 一个字都还没收到就没连上：稍等自己再来一次（只一次）；收到过字的不重来——前面的泡已经上屏了
+          if (attempt > 0 || gotDelta || silent || !worthNetRetry(e, signal)) throw e;
+          stopWatch();
+          if (import.meta.env.DEV) console.warn('[navigator] 表演请求没连上，稍等再试一次', e);
+          await sleepAbortable(NET_RETRY_DELAY_MS, signal);
+          if (signal.aborted) throw e;
         }
-        buffer += delta;
-        const { bubbles, rest, seps } = splice(buffer, false);
-        buffer = rest;
-        for (let k = 0; k < bubbles.length; k++) {
-          if (!emit(bubbles[k], seps[k])) { interrupted = true; break; }
-        }
-        if (interrupted) break;
       }
     } catch (e) {
-      // 已吐出部分泡时的中途错误：不再抛（用户已看到半截回复），静默收尾
-      if (emitted.length === 0) throw e;
-      if (import.meta.env.DEV) console.warn('[navigator] 流中途异常，按已吐内容收尾', e);
+      // 静默太久被看门狗掐掉的：对外是超时（不是谁取消了）
+      const err = silent && !signal.aborted
+        ? new Error(`AI 请求超时（${Math.round(silenceMs / 1000)}秒没有新内容），请检查网络或更换更快的模型`)
+        : e;
+      // 一泡都没吐出来（或调用方已经不要这一轮了）：整轮算没回上，抛给 store
+      if (emitted.length === 0 || signal.aborted) throw err;
+      // 已经吐出一部分：留着，标成没收完——以前是静默收尾，用户只看到话说到一半没了下文
+      cut = 'error';
+      if (import.meta.env.DEV) console.warn('[navigator] 流中途异常，按已吐内容收尾并标记没收完', err);
+    } finally {
+      stopWatch();
+      signal.removeEventListener('abort', onOuterAbort);
     }
     if (!interrupted) {
+      // 服务端在流里报了错（finish_reason=error）：同样是没收完
+      if (!cut && finishReason === 'error') cut = 'error';
       if (jsonHead) {
-        const parsed = extractJson(jsonBuf);
-        const inner = parsed && typeof parsed.reply === 'string' ? parsed.reply.trim() : jsonBuf.trim();
-        for (const b of splitSegments(inner)) {
-          if (!emit(b, '\n\n')) break;
+        // 整段 JSON 收到一半断了：解不出正文，也别把半截 JSON 贴上屏（下面按「没回上」抛出去）
+        if (!cut) {
+          const parsed = extractJson(jsonBuf);
+          const inner = parsed && typeof parsed.reply === 'string' ? parsed.reply.trim() : jsonBuf.trim();
+          for (const b of splitSegments(inner)) {
+            if (!emit(b, '\n\n')) break;
+          }
         }
       } else {
         const fin = splice(buffer, true);
         let bubbles = fin.bubbles;
         const seps = fin.seps;
-        // finish_reason=length：流式没法像非流式那样加预算重来（前面的泡都上屏了），
-        // 但末尾这段一定是被拦腰砍断的半句/半个词——宁可整段不吐，也别让它上屏。
-        if (finishReason === 'length' && bubbles.length > 0) {
-          if (import.meta.env.DEV) console.warn('[navigator] 流被 max_tokens 截断，丢弃残句:', bubbles[bubbles.length - 1]);
-          bubbles = bubbles.slice(0, -1);
+        // 没写完的尾巴（被 max_tokens 截断 / 流到一半断了）：流式没法像非流式那样加预算重来（前面的泡都上屏了），
+        // 末尾这段是被拦腰砍断的——裁到最后一个说完的地方，半句 / 半个词不上屏。
+        //（以前是整泡丢掉；普通模式下那是一整段，前面说完的几句也跟着没了）
+        if ((finishReason === 'length' || cut) && bubbles.length > 0) {
+          const tail = bubbles[bubbles.length - 1];
+          const kept = trimToSentenceEnd(tail);
+          if (import.meta.env.DEV && kept !== tail) console.warn('[navigator] 流没写完，裁掉残句:', tail.slice(kept.length));
+          bubbles = kept ? [...bubbles.slice(0, -1), kept] : bubbles.slice(0, -1);
         }
         for (let k = 0; k < bubbles.length; k++) {
           if (!emit(bubbles[k], seps[k])) break;
         }
       }
+      // 连接没给结束信号就关了（既没有 finish_reason 也没有 [DONE]）、结尾又不像说完：当断线。
+      // 结尾收得住的不算——个别中转站什么结束信号都不给，别让它们每条回复都挂一行「没说完」
+      if (!cut && finishReason === '' && gotDelta && !endsLikeDone(emitted[emitted.length - 1] ?? '')) cut = 'dropped';
       if (emitted.length === 0) {
+        // 断了、又一泡都没留下：不拿「嗯。」糊弄，整轮按没回上算
+        if (cut) throw new Error('回复没收完就断了，请重试');
         const fb = guard && droppedAny ? NO_CARD_FALLBACK : drafts.length ? '卡片给你，看一眼没问题就确认。' : '嗯。';
         emitted.push(fb);
         immersive.onSegment(fb);
       }
     }
-    if (import.meta.env.DEV) console.debug('[navigator] 流式输出:', emitted);
+    if (import.meta.env.DEV) console.debug('[navigator] 流式输出:', emitted, cut ? `（没收完：${cut}）` : '');
     noteTopicsMentioned(emitted.join('\n'));
     turnExtras.afterReply?.(emitted.join('\n'), stance, energy, casualShown && casual.length > 0);
-    return { segments: emitted, drafts, sniffHint: heavy ? false : dated, heavy, read, stance, energy };
+    return { segments: emitted, drafts, sniffHint: heavy ? false : dated, heavy, read, stance, energy, cut, triage: tri };
   }
 
   let reply = (await chatComplete(cfg, messages, { temperature: 0.75, maxTokens: 1200, signal, purpose: 'perform' })).trim();
@@ -871,7 +969,7 @@ export async function runNavigatorTurn(
   if (!reply) reply = drafts.length ? '卡片给你，看一眼没问题就确认。' : '嗯。';
   noteTopicsMentioned(reply);
   turnExtras.afterReply?.(reply, stance, energy, casualShown && casual.length > 0);
-  return { segments: splitSegments(reply), drafts, sniffHint: heavy ? false : dated, heavy, read, stance, energy };
+  return { segments: splitSegments(reply), drafts, sniffHint: heavy ? false : dated, heavy, read, stance, energy, triage: tri };
 }
 
 /**
