@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { useAppStore } from '@/store';
 import { useNavigatorStore } from '@/store/navigator';
@@ -13,6 +13,8 @@ import { useUiChannel } from '@/ui/useUiChannel';
 import { P4Sparkle } from '@/ui/p4Kit';
 import { P3R, slantClip, TitlePeriod } from '@/components/p3r/kit';
 import { P5R, roughQuad, starPts } from '@/components/p5r/kit';
+import { activeNavId, navEntry, navPress, resolveBottomNav, sidebarNavIds } from '@/utils/bottomNav';
+import type { NavEntryId, NavPress } from '@/utils/bottomNav';
 
 // P5 侧栏选中角标的五角星点集（模块级算一次）
 const starPtsSidebar = starPts(50, 50, 48);
@@ -95,18 +97,109 @@ const LedgerCoinIcon = ({ filled }: { filled?: boolean }) => (
   </svg>
 );
 
-// 四格常规导航（B+C 混合 IA 定稿）：首页 / 行动 / 羁绊 / 菜单，中央第 3 槽固定为黑猫 ◈（非路由）。
-// settings 已撤出导航（经「菜单」宫格到达）；任务+记录已合并为「行动」页。
-const navItems = [
-  { id: 'dashboard', label: '首页', Icon: HomeIcon },
-  { id: 'actions', label: '行动', Icon: BoltIcon },
-  { id: 'cooperation', label: '羁绊', Icon: ConfidantIcon },
-  { id: 'menu', label: '菜单', Icon: MenuGridIcon },
-];
+// ── 可放进底部栏的其余入口（第 38 批 j）：同一套 24px / 描边 1.8 / filled 双态 ──────────────
 
-// 侧栏专属项（宽屏且开着左侧栏才有侧栏，见 ui/layoutMode；底导保持四格不动）：记账，插在「菜单」上方。
-// 受 F5 记账总开关控制——关了记账的用户侧栏不该再挂死入口。
-const sidebarLedgerItem = { id: 'ledger', label: '记账', Icon: LedgerCoinIcon };
+// 「统计」：三根柱（heroicons chart-bar；选中 = 实心柱）
+const StatsIcon = ({ filled }: { filled?: boolean }) => (
+  <svg viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} strokeWidth={filled ? 0 : 1.8} stroke="currentColor" className="w-6 h-6">
+    <path d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+// 「占卜」：弯月（heroicons moon；选中 = 实心）
+const MoonIcon = ({ filled }: { filled?: boolean }) => (
+  <svg viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} strokeWidth={1.8} stroke="currentColor" className="w-6 h-6">
+    <path d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+// 「设置」：齿轮（heroicons cog；选中 = 实心齿轮，中间留孔）
+const GearIcon = ({ filled }: { filled?: boolean }) => (
+  <svg viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} fillRule="evenodd" clipRule="evenodd" strokeWidth={filled ? 0.6 : 1.8} stroke="currentColor" className="w-6 h-6">
+    <path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281zM15 12a3 3 0 11-6 0 3 3 0 016 0z" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+// 「战场」：交叉的两把剑——刃一条线、护手一短横、柄尾一点；选中态加粗笔画（同记账硬币的做法）
+const SwordsIcon = ({ filled }: { filled?: boolean }) => (
+  <svg viewBox="0 0 24 24" fill="none" strokeWidth={filled ? 2.4 : 1.8} stroke="currentColor" className="w-6 h-6" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4.2 3.8l13.6 13.6M13.3 17.9l4.6-4.6M19.2 19.2l.6.6" />
+    <path d="M19.8 3.8L6.2 17.4M10.7 17.9l-4.6-4.6M4.8 19.2l-.6.6" />
+  </svg>
+);
+
+// 「任务」：打了勾的方框；选中态加粗笔画
+const TaskIcon = ({ filled }: { filled?: boolean }) => (
+  <svg viewBox="0 0 24 24" fill="none" strokeWidth={filled ? 2.4 : 1.8} stroke="currentColor" className="w-6 h-6" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3.9" y="3.9" width="16.2" height="16.2" rx="4.2" />
+    <path d="M8.3 12.4l2.6 2.6 4.9-5.4" />
+  </svg>
+);
+
+// 「记录」：铅笔（heroicons pencil；选中 = 实心）
+const PenIcon = ({ filled }: { filled?: boolean }) => (
+  <svg viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} strokeWidth={1.8} stroke="currentColor" className="w-6 h-6">
+    <path d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z" strokeLinecap="round" strokeLinejoin="round" />
+    {!filled && <path d="M16.862 4.487L19.5 7.125" strokeLinecap="round" strokeLinejoin="round" />}
+  </svg>
+);
+
+type NavIcon = (props: { filled?: boolean }) => JSX.Element;
+interface NavItem { id: string; label: string; Icon: NavIcon }
+
+// 导航的形制（B+C 混合 IA 定稿）：首页固定在第 1 格、黑猫 ◈ 固定在中央（非路由），其余三格可在设置里自定义
+// （第 38 批 j，见 utils/bottomNav）；出厂是 行动 / 羁绊 / 菜单。settings 经「菜单」宫格到达；任务+记录已合并为「行动」页。
+const HOME_ITEM: NavItem = { id: 'dashboard', label: '首页', Icon: HomeIcon };
+
+const NAV_ICONS: Record<NavEntryId, NavIcon> = {
+  actions: BoltIcon,
+  todos: TaskIcon,
+  activities: PenIcon,
+  cooperation: ConfidantIcon,
+  menu: MenuGridIcon,
+  ledger: LedgerCoinIcon,
+  statistics: StatsIcon,
+  achievements: TrophyIcon,
+  astrology: MoonIcon,
+  battle: SwordsIcon,
+  settings: GearIcon,
+};
+
+const toNavItem = (id: NavEntryId): NavItem => ({ id, label: navEntry(id).label, Icon: NAV_ICONS[id] });
+
+/** 设置里的选择器要画同一套图标（components/settings/BottomNavPicker） */
+export const NavEntryIcon = ({ id, filled }: { id: NavEntryId | 'dashboard'; filled?: boolean }) => {
+  const Icon = id === 'dashboard' ? HomeIcon : NAV_ICONS[id];
+  return <Icon filled={filled} />;
+};
+export { CatSilhouetteIcon };
+
+/** 底部栏可自定义的三格。选择器返回字符串：设置里别的字段怎么变都不会让导航重渲染 */
+const useBottomNavItems = (): NavItem[] => {
+  const key = useAppStore(s => resolveBottomNav(s.settings).join(','));
+  return useMemo(() => (key.split(',') as NavEntryId[]).map(toNavItem), [key]);
+};
+
+/** 左侧栏的条目（不含首页、助手）：跟着底部栏的三格，再补上记账（开着才有）和菜单 */
+const useSidebarItems = (): NavItem[] => {
+  const key = useAppStore(s => sidebarNavIds(s.settings).join(','));
+  return useMemo(() => (key.split(',') as NavEntryId[]).map(toNavItem), [key]);
+};
+
+/** 执行一次点按的去向（见 utils/bottomNav 的 navPress）。go：真正换页的那一下怎么做（底部栏包一层转场，侧栏直接换） */
+const applyNavPress = (press: NavPress, currentPage: string, go: (commit: () => void) => void) => {
+  const st = useAppStore.getState();
+  if (press.kind === 'subTab') st.setActionsSubTab(press.tab);
+  // 组织模块按需加载，不进主包
+  else if (press.kind === 'bond') void import('@/components/org/BondTitle').then((m) => m.toggleBondView(currentPage));
+  else if (press.kind === 'go') {
+    go(() => {
+      const now = useAppStore.getState();
+      if (press.subTab) now.setActionsSubTab(press.subTab);
+      now.setCurrentPage(press.page);
+    });
+  }
+};
 
 /**
  * AI 后台任务小圆点（第 27 批）：有任务在跑（呼吸）或写好了还没看（常亮）时，挂在黑猫入口的右上角。
@@ -129,25 +222,17 @@ const AIJobsDot = ({ channel }: { channel: 'neutral' | 'p3' | 'p4' | 'p5' }) => 
 };
 
 
-type NavItem = (typeof navItems)[number];
-
-/** 行动 tab 的激活判定要兼容旧路由 id（散落的 setCurrentPage('todos'/'activities') 调用点） */
-const isNavActive = (itemId: string, currentPage: string): boolean =>
-  currentPage === itemId ||
-  (itemId === 'actions' && (currentPage === 'todos' || currentPage === 'activities')) ||
-  (itemId === 'cooperation' && currentPage === 'hideout');
-
 // 导出供 Settings 页面复用图标（成就入口行）
 export { TrophyIcon };
 
 const SidebarInner = () => {
   // 逐字段订阅：无选择器的 useAppStore() 会让**任何**一次 store 写入都重渲染整条侧栏
-  // （记一笔账、勾一个任务、同步落库……）。侧栏真正在意的只有这两个值。
+  // （记一笔账、勾一个任务、同步落库……）。侧栏真正在意的只有这几个值。
   const currentPage = useAppStore(s => s.currentPage);
-  const setCurrentPage = useAppStore(s => s.setCurrentPage);
   const actionsSubTab = useAppStore(s => s.actionsSubTab);
-  const setActionsSubTab = useAppStore(s => s.setActionsSubTab);
-  const ledgerOn = useAppStore(s => s.settings.ledgerEnabled !== false);
+  // 侧栏的条目跟着底部栏的自定义走（第 38 批 j）：三格之外补上记账（受 F5 记账总开关控制）和菜单
+  const items = useSidebarItems();
+  const activeId = activeNavId(['dashboard', ...items.map(i => i.id)], currentPage, actionsSubTab);
   // F6：黑猫对话窗（NavigatorWindow 挂在 App 顶层，这里只负责打开）
   const openNavigator = useNavigatorStore((s) => s.open);
   // P3R：蓝主题侧栏换形（水面底 + 蓝斜块选中 + 洋红角），其余主题不受影响
@@ -156,24 +241,18 @@ const SidebarInner = () => {
   const p5 = useUiChannel() === 'p5';
 
   const renderItem = (item: NavItem) => {
-    const active = isNavActive(item.id, currentPage);
+    const active = item.id === activeId;
     return (
       <motion.button
         key={item.id}
         whileTap={{ scale: 0.97 }}
+        aria-current={active ? 'page' : undefined}
+        data-nav-id={item.id}
         onClick={() => {
           triggerNavFeedback();
-          // 已在「行动」再点：记录 ⇄ 任务 互切（与底导同口径）
-          if (active && item.id === 'actions') {
-            setActionsSubTab(actionsSubTab === 'activities' ? 'todos' : 'activities');
-            return;
-          }
-          // 已在「羁绊」再点：同伴 ⇄ 组织 互切（组织模块按需加载，不进主包）
-          if (active && item.id === 'cooperation') {
-            void import('@/components/org/BondTitle').then((m) => m.toggleBondView(currentPage));
-            return;
-          }
-          setCurrentPage(item.id);
+          // 与底导同口径：已在「行动」再点 = 记录 ⇄ 任务 互切；已在「羁绊」再点 = 同伴 ⇄ 组织 互切。
+          // 侧栏里菜单一直在（menuReachable），首页不兼任菜单入口
+          applyNavPress(navPress(item.id, { currentPage, actionsSubTab, menuReachable: true }), currentPage, (commit) => commit());
         }}
         className={p3
           ? `relative w-full flex items-center gap-3 px-4 py-2.5 transition-all duration-150 cursor-pointer text-sm font-black ${
@@ -250,7 +329,8 @@ const SidebarInner = () => {
       </div>
 
       <nav className="flex-1 min-h-0 overflow-y-auto px-3 pb-4 space-y-0.5">
-        {navItems.slice(0, 2).map(renderItem)}
+        {renderItem(HOME_ITEM)}
+        {items.slice(0, 1).map(renderItem)}
 
         {/* 黑猫项：非页面路由，无激活态——打开 NavigatorWindow，与 BottomNav 中央 ◈ 同一去处。
             小号菱形 = rotate-45 圆角方块内嵌 -rotate-45 猫剪影（字恒水平原则同样适用于图标内容） */}
@@ -286,9 +366,7 @@ const SidebarInner = () => {
           <span className={p3 || p5 ? 'text-sm' : 'text-sm font-medium'}>助手</span>
         </motion.button>
 
-        {navItems.slice(2, 3).map(renderItem)}
-        {ledgerOn && renderItem(sidebarLedgerItem)}
-        {navItems.slice(3).map(renderItem)}
+        {items.slice(1).map(renderItem)}
       </nav>
     </motion.aside>
   );
@@ -307,6 +385,8 @@ const NavTab = ({ item, active, onSelect, p3 = false, p5 = false }: { item: NavI
       <motion.button
         whileTap={{ scale: 0.93 }}
         onClick={onSelect}
+        aria-current={active ? 'page' : undefined}
+        data-nav-id={item.id}
         className={`relative mx-1 flex h-[54px] flex-1 cursor-pointer flex-col items-center justify-center self-center ${active ? 'text-white' : 'text-[#f0e9df]'}`}
       >
         <span aria-hidden className="absolute inset-0" style={{ background: P5R.paper, clipPath: roughQuad(seed, 5) }} />
@@ -333,6 +413,8 @@ const NavTab = ({ item, active, onSelect, p3 = false, p5 = false }: { item: NavI
       <motion.button
         whileTap={{ scale: 0.92 }}
         onClick={onSelect}
+        aria-current={active ? 'page' : undefined}
+        data-nav-id={item.id}
         className="relative mx-0.5 flex h-full flex-1 cursor-pointer flex-col items-center justify-center rounded-t-2xl bg-[var(--ui-paper)] text-[#131313]"
       >
         {active && (
@@ -357,6 +439,8 @@ const NavTab = ({ item, active, onSelect, p3 = false, p5 = false }: { item: NavI
     <motion.button
       whileTap={{ scale: 0.88 }}
       onClick={onSelect}
+      aria-current={active ? 'page' : undefined}
+      data-nav-id={item.id}
       className={`relative flex flex-col items-center justify-center flex-1 h-full cursor-pointer transition-colors duration-150 ${
         active ? (p3 ? 'text-white' : 'text-primary') : 'text-gray-400 dark:text-gray-500'
       }`}
@@ -473,7 +557,10 @@ const BottomNavInner = () => {
   const currentPage = useAppStore(s => s.currentPage);
   const setCurrentPage = useAppStore(s => s.setCurrentPage);
   const actionsSubTab = useAppStore(s => s.actionsSubTab);
-  const setActionsSubTab = useAppStore(s => s.setActionsSubTab);
+  // 可自定义的三格（第 38 批 j）：首页右边一格 + 助手右边两格
+  const slots = useBottomNavItems();
+  const activeId = activeNavId(['dashboard', ...slots.map(i => i.id)], currentPage, actionsSubTab);
+  const menuOnBar = slots.some(i => i.id === 'menu');
   // F6：黑猫对话窗（NavigatorWindow 挂在 App 顶层，这里只负责打开）
   const openNavigator = useNavigatorStore((s) => s.open);
   const channel = useUiChannel();
@@ -525,7 +612,7 @@ const BottomNavInner = () => {
   };
 
   const renderTab = (item: NavItem) => {
-    const active = isNavActive(item.id, currentPage);
+    const active = item.id === activeId;
     return (
       <NavTab
         key={item.id}
@@ -535,13 +622,13 @@ const BottomNavInner = () => {
         active={active}
         onSelect={(e) => {
           triggerNavFeedback();
-          if (active) {
-            // 已在「行动」再点：记录 ⇄ 任务 互切（用户口径）；已在「羁绊」再点：同伴 ⇄ 组织 互切（组织模块按需加载）；
-            // 其余 tab 原地点击无操作
-            if (item.id === 'actions') setActionsSubTab(actionsSubTab === 'activities' ? 'todos' : 'activities');
-            if (item.id === 'cooperation') void import('@/components/org/BondTitle').then((m) => m.toggleBondView(currentPage));
-            return;
-          }
+          /**
+           * 去向见 utils/bottomNav 的 navPress：
+           * 已在「行动」再点 = 记录 ⇄ 任务 互切（用户口径）；已在「羁绊」再点 = 同伴 ⇄ 组织 互切；
+           * 单独的「任务」「记录」格在行动页里只换子页、不换页；
+           * 「菜单」被换下去时，在首页再点一次「首页」= 去菜单；其余格原地点击无操作。
+           */
+          const press = navPress(item.id, { currentPage, actionsSubTab, menuReachable: menuOnBar });
           /**
            * 涨潮原点：**手指真正落下的点**（clientX/Y）优先。
            * 此前取按钮 rect 中心——按钮是 motion.button，正处于入场（nav 整条 y:100 弹入）
@@ -555,7 +642,7 @@ const BottomNavInner = () => {
             ? { x: e.clientX, y: e.clientY }
             : { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
           // P8.4 试验：底部栏切换走水波纹转场（从点击的 tab 涨潮铺满 → 幕布后切页 → 退潮露新页）
-          playHeavyTransition(() => setCurrentPage(item.id), { effect: 'water', origin });
+          applyNavPress(press, currentPage, (commit) => playHeavyTransition(commit, { effect: 'water', origin }));
         }}
       />
     );
@@ -591,7 +678,8 @@ const BottomNavInner = () => {
       }`}
     >
       <div className="flex items-center h-[var(--bottom-nav-item-height,4rem)]">
-        {navItems.slice(0, 2).map(renderTab)}
+        {renderTab(HOME_ITEM)}
+        {slots.slice(0, 1).map(renderTab)}
 
         {/* 中央 ◈：黑猫入口（NavigatorWindow）。
             凸起约束：按钮 absolute 定位于中槽、-top-3 上浮 12px——脱离 flex 流，
@@ -667,7 +755,7 @@ const BottomNavInner = () => {
           </motion.button>
         </div>
 
-        {navItems.slice(2).map(renderTab)}
+        {slots.slice(1).map(renderTab)}
       </div>
       <div
         aria-hidden

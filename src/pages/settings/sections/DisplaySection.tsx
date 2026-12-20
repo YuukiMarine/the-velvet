@@ -1,4 +1,4 @@
-/** 显示与动效：左侧栏布局（iPad）· 背景动画 · 开屏动画 + 速率 · 天气 · 背景图片 */
+/** 显示与动效：左侧栏布局（iPad）· 底部栏自定义 · 背景动画 · 开屏动画 + 速率 · 天气 · 背景图片 */
 import { useRef, useSyncExternalStore } from 'react';
 import { motion } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
@@ -7,6 +7,7 @@ import { playSound } from '@/utils/feedback';
 import { downscaleDataUrl } from '@/utils/imageCrop';
 import { getLayoutModeVersion, setSidebarEnabled, sidebarEnabled, sidebarSettingVisible, subscribeLayoutMode } from '@/ui/layoutMode';
 import { WeatherSettings } from '@/components/settings/WeatherSettings';
+import { BottomNavPicker } from '@/components/settings/BottomNavPicker';
 import { P3R } from '@/components/p3r/kit';
 import { P5R, P5Rough, P5Star } from '@/components/p5r/kit';
 import { P4Check } from '@/ui/p4Kit';
@@ -76,6 +77,11 @@ export const DisplaySection = () => {
             control={<Toggle checked={sidebarOn} onChange={(v) => setSidebarEnabled(v)} aria-label="左侧栏布局" />} />
         </Card>
       )}
+
+      {/* 底部栏自定义（第 38 批 j）：首页和助手固定，其余三格自己挑；开着左侧栏时侧栏跟着同一个顺序 */}
+      <Card title="底部栏" meta={showSidebarSetting && sidebarOn ? '首页和助手固定 · 左侧栏同序' : '首页和助手固定'} index={cardIndex++}>
+        <BottomNavPicker />
+      </Card>
 
       {!settings.backgroundImage && (
         <Card title="背景动画" meta={user?.theme === 'red' ? '最多开两个' : '最多开两个 · 跟随主题色'} index={cardIndex++}>

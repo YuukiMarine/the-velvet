@@ -28,7 +28,7 @@ import { NotificationsSection } from './sections/NotificationsSection';
 
 export const SECTIONS: Array<SectionMeta & { id: SettingsSectionId }> = [
   { id: 'appearance', title: '外观与声音', en: 'LOOK & SOUND', glyph: 'palette', desc: '主题色、夜间、音效与音乐' },
-  { id: 'display', title: '显示与动效', en: 'DISPLAY & MOTION', glyph: 'display', desc: '背景动画、开屏、天气与背景图' },
+  { id: 'display', title: '显示与动效', en: 'DISPLAY & MOTION', glyph: 'display', desc: '底部栏、背景动画、开屏、天气与背景图' },
   { id: 'ai', title: 'AI 服务', en: 'AI SERVICE', glyph: 'key', desc: '连接、服务商、模型分档' },
   { id: 'summary', title: 'AI 总结', en: 'AI SUMMARY', glyph: 'spark', desc: '沟通风格、预设、自动撰写' },
   { id: 'assistant', title: '助手', en: 'NAVIGATOR', glyph: 'mask', desc: '人格、记忆、主动与实验' },
@@ -49,6 +49,7 @@ const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string; label:
   { sectionId: 'appearance', rowId: 'bgm', label: '背景音乐', keys: '音乐 bgm 导入 播放' },
   { sectionId: 'appearance', rowId: 'newSettingsUi', label: '使用新版设置', keys: '新版 旧版 竖版 宫格 手风琴 设置页' },
   { sectionId: 'display', rowId: 'sidebarLayout', label: '左侧栏布局', keys: 'iPad 平板 侧栏 布局' },
+  { sectionId: 'display', rowId: 'bottomNav', label: '底部栏', keys: '底部栏 底栏 导航 自定义 入口 行动 任务 记录 羁绊 菜单 记账 统计 成就 占卜 战场 tab' },
   { sectionId: 'display', rowId: 'backgroundAnimation', label: '背景动画', keys: '极光 粒子 渐变波 脉冲 动画' },
   { sectionId: 'display', rowId: 'splashStyle', label: '开屏动画', keys: '开屏 启动 过场 splash' },
   { sectionId: 'display', rowId: 'splashSpeed', label: '开屏速率', keys: '快 慢 速率' },

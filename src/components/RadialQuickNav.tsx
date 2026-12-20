@@ -7,16 +7,18 @@
  * 滑回 ◈ 死区或下滑 = 取消态，松手只关闭。
  *
  * 七瓣定稿：塔罗 / 记录 / 任务 / 羁绊 / 记账 / 成就 / 设置（'todos'/'activities'
- * 走行动页旧路由 id 兼容层直达子 tab）。
+ * 走行动页旧路由 id 兼容层直达子 tab）。底部栏上没有「菜单」时，「设置」那一瓣换成「菜单」（第 38 批 j）。
  *
  * D0（useBoldness=false）：长按改弹普通垂直菜单（点选跳转、无手势联动、无演出）。
  * 图标暂用 emoji 占位，P9 频道批次换 PersonaIcon（guide §11）。
  * 仅移动端（BottomNav wide:hidden 天然限定）；桌面侧栏本就全量入口。
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useBoldness } from '@/utils/boldness';
+import { useAppStore } from '@/store';
+import { resolveBottomNav } from '@/utils/bottomNav';
 import { triggerLightHaptic } from '@/utils/feedback';
 import { zClass } from '@/utils/zIndex';
 import { useUiChannel } from '@/ui/useUiChannel';
@@ -42,6 +44,12 @@ export const WHEEL_ITEMS: WheelItem[] = [
   { id: 'settings', label: '设置', icon: '⚙️', en: 'SETTING' },
 ];
 
+/**
+ * 「菜单」被用户从底部栏换下去时（第 38 批 j，见 utils/bottomNav），轮盘上「设置」那一瓣换成它：
+ * 菜单是全部功能的总入口（设置也在里面），不能没有明面上的路；瓣数不变，四套轮盘的排布都不用动。
+ */
+const MENU_WHEEL_ITEM: WheelItem = { id: 'menu', label: '菜单', icon: '🧭', en: 'MENU' };
+
 const DEAD_ZONE = 48;      // ◈ 周围取消死区（px）
 const SPAN = 180;          // 七瓣铺满的上半环角度
 const SEG = SPAN / WHEEL_ITEMS.length;
@@ -60,8 +68,10 @@ export const RadialQuickNav = ({ open, origin, onClose, onNavigate }: RadialQuic
   const channel = useUiChannel();
   const [active, setActive] = useState<number | null>(null);
   const activeRef = useRef<number | null>(null);
-  const gestureRef = useRef({ onClose, onNavigate });
-  gestureRef.current = { onClose, onNavigate };
+  const menuOnBar = useAppStore(s => resolveBottomNav(s.settings).includes('menu'));
+  const items = useMemo(() => (menuOnBar ? WHEEL_ITEMS : WHEEL_ITEMS.map(it => (it.id === 'settings' ? MENU_WHEEL_ITEM : it))), [menuOnBar]);
+  const gestureRef = useRef({ onClose, onNavigate, items });
+  gestureRef.current = { onClose, onNavigate, items };
 
   /**
    * 开启代号（v2.7.0.3，用户上报「极短时间内触发两次，装饰全消失只剩选项」）。
@@ -108,9 +118,9 @@ export const RadialQuickNav = ({ open, origin, onClose, onNavigate }: RadialQuic
     };
     const onUp = (e: PointerEvent) => {
       const idx = pick(e.clientX, e.clientY);
-      const { onClose: close, onNavigate: nav } = gestureRef.current;
+      const { onClose: close, onNavigate: nav, items: list } = gestureRef.current;
       close();
-      if (idx !== null) nav(WHEEL_ITEMS[idx].id);
+      if (idx !== null) nav(list[idx].id);
     };
     const onCancel = () => gestureRef.current.onClose();
 
@@ -186,7 +196,7 @@ export const RadialQuickNav = ({ open, origin, onClose, onNavigate }: RadialQuic
               >
                 {channel !== 'p5' && channel !== 'p3' && channel !== 'p4' && (
                   <div className="text-2xl font-black text-white" style={{ textShadow: '2px 2px 0 rgba(0,0,0,0.8)' }}>
-                    {active !== null ? WHEEL_ITEMS[active].label : '滑向目标'}
+                    {active !== null ? items[active].label : '滑向目标'}
                   </div>
                 )}
                 <div className="mt-1 text-[11px] font-bold text-white/60" style={{ textShadow: '1px 1px 0 rgba(0,0,0,0.8)' }}>
@@ -196,16 +206,16 @@ export const RadialQuickNav = ({ open, origin, onClose, onNavigate }: RadialQuic
 
               {/* P3（蓝）：白底竖条带 + 圆环波纹 + VELVET TIME 大字背景 */}
               {channel === 'p3' ? (
-                <RadialWheelP3 items={WHEEL_ITEMS} origin={origin} active={active} />
+                <RadialWheelP3 items={items} origin={origin} active={active} />
               ) : channel === 'p5' ? (
                 /* P5（红）：碑牌手扇 + 星形波纹 + 同心条纹星群 */
-                <RadialWheelP5 items={WHEEL_ITEMS} origin={origin} radius={radius} active={active} />
+                <RadialWheelP5 items={items} origin={origin} radius={radius} active={active} />
               ) : channel === 'p4' ? (
                 /* P4（黄）：四角星粗波纹 → 同心圆盘 → 中心大星 + 衬线大字 */
-                <RadialWheelP4 items={WHEEL_ITEMS} origin={origin} radius={radius} active={active} />
+                <RadialWheelP4 items={items} origin={origin} radius={radius} active={active} />
               ) : (
               /* 其余频道暂用圆瓣基础形态（P4 差分后置） */
-              WHEEL_ITEMS.map((item, i) => {
+              items.map((item, i) => {
                 const ang = ((-180 + (i + 0.5) * SEG) * Math.PI) / 180;
                 const x = origin.x + radius * Math.cos(ang);
                 const y = origin.y + radius * Math.sin(ang);
@@ -255,7 +265,7 @@ export const RadialQuickNav = ({ open, origin, onClose, onNavigate }: RadialQuic
               style={{ left: origin.x, bottom: window.innerHeight - origin.y + 40, width: 200 }}
               role="menu"
             >
-              {WHEEL_ITEMS.map((item) => (
+              {items.map((item) => (
                 <button
                   key={item.id}
                   type="button"

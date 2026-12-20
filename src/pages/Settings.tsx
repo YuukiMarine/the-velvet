@@ -28,6 +28,7 @@ import { usesNewSettingsUi } from '@/utils/settingsUi';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { getLayoutModeVersion, setSidebarEnabled, sidebarEnabled, sidebarSettingVisible, subscribeLayoutMode } from '@/ui/layoutMode';
+import { BottomNavPicker } from '@/components/settings/BottomNavPicker';
 import { useBoldness } from '@/utils/boldness';
 import { P3R, P3RPage, GhostWords, P3PageHeader } from '@/components/p3r/kit';
 import { P5R, P5_TITLE_FONT, roughQuad, P5Collage, P5Rough, P5Star, P5RPage, P5AttrGlyph, P5Btn } from '@/components/p5r/kit';
@@ -1271,6 +1272,17 @@ export const Settings = () => {
                         <Toggle checked={sidebarOn} onChange={(v) => setSidebarEnabled(v)} aria-label="左侧栏布局" />
                       </div>
                     )}
+
+                    {/* 底部栏自定义（第 38 批 j）：首页和助手固定，其余三格自己挑；选择器与新版设置页共用 */}
+                    <div className="space-y-3 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                      <div>
+                        <h4 className="font-medium text-gray-800 dark:text-white">底部栏</h4>
+                        <p className="text-sm text-gray-600 dark:text-gray-400">
+                          首页和助手固定；点下面三格里的一格，再挑一个放进去{showSidebarSetting && sidebarOn ? '。左侧栏跟着同一个顺序' : ''}
+                        </p>
+                      </div>
+                      <BottomNavPicker />
+                    </div>
 
                     {/* 背景动画 — 多选 toggle（p3：一行四个斜切预览块 + 块下标签，p3-settings 设计稿） */}
                     {!settings.backgroundImage && (

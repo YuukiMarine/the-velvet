@@ -15,7 +15,8 @@ const WelcomeModal = lazy(() => import('@/components/WelcomeModal').then(m => ({
 import { LevelUpModal } from '@/components/LevelUpModal';
 import { SplashScreen } from '@/components/SplashScreen';
 import type { SplashScreenProps } from '@/components/SplashScreen';
-import type { ReturnPayload } from '@/types';
+import type { ReturnPayload, Settings } from '@/types';
+import { resolveBottomNav } from '@/utils/bottomNav';
 import { AchievementUnlockModal } from '@/components/AchievementUnlockModal';
 import { ACHIEVEMENT_UNLOCK_LINES } from '@/constants';
 import { SkillUnlockModal } from '@/components/SkillUnlockModal';
@@ -143,30 +144,43 @@ function LazyFallback({ blank }: { blank: boolean }) {
  * 导航零等待。
  *
  * ── 烫：底部导航的三个去处 ──────────────────────────────
- * 行动 / 羁绊 / 菜单是用户离开首页的**唯一三个高频落点**，等空闲再取来不及
- * （用户上报：切页时闪到了"正在加载"）。开屏一结束就连着取，不走 requestIdleCallback
- * ——闲不闲不重要，这三个反正一定会用到，早取早完事。
- */
-const HOT_CHUNKS: Array<() => Promise<unknown>> = [
-  () => import('@/pages/Actions'),
-  () => import('@/pages/Menu'),
-  () => import('@/pages/Cooperation'),
-];
-
-/**
- * ── 温：菜单宫格后面那一层 ────────────────────────────
+ * 底部栏上那三格（出厂是 行动 / 羁绊 / 菜单，用户可以在设置里换，见 utils/bottomNav）是用户离开首页的
+ * **高频落点**，等空闲再取来不及（用户上报：切页时闪到了"正在加载"）。开屏一结束就连着取，
+ * 不走 requestIdleCallback——闲不闲不重要，这三个反正一定会用到，早取早完事。
+ * 最多三个：烫档要赶在帧率采样窗之前跑完（见下面预热 effect 的说明），不能因为换了栏就多取。
+ *
+ * ── 温：其余的页 ────────────────────────────────────
  * 进这些页至少要多点一步，用户对"第一次进去顿一下"的容忍度高得多。
  * 保持原来的节奏：空闲时一次一个，不和首屏抢主线程。
  */
-const WARM_CHUNKS: Array<() => Promise<unknown>> = [
-  () => import('@/pages/Statistics'),
-  () => import('@/pages/Astrology'),
-  () => import('@/pages/Ledger'),
-  () => import('@/pages/Account'),
-  () => import('@/pages/Settings'),
-  () => import('@/pages/Achievements'),
-  () => import('@/components/battle/BattleArena'),
-];
+const PAGE_CHUNKS: Record<string, () => Promise<unknown>> = {
+  actions: () => import('@/pages/Actions'),
+  menu: () => import('@/pages/Menu'),
+  cooperation: () => import('@/pages/Cooperation'),
+  statistics: () => import('@/pages/Statistics'),
+  astrology: () => import('@/pages/Astrology'),
+  ledger: () => import('@/pages/Ledger'),
+  account: () => import('@/pages/Account'),
+  // 设置页有新旧两套，取用户现在用的那一套
+  settings: () => (usesNewSettingsUi(useAppStore.getState().settings) ? import('@/pages/settings/SettingsHub') : import('@/pages/Settings')),
+  achievements: () => import('@/pages/Achievements'),
+  battle: () => import('@/components/battle/BattleArena'),
+};
+/** 温档的先后（没放上底部栏的才轮得到）：出厂三格在前——被换下去的页多半还是常去 */
+const WARM_ORDER = ['actions', 'menu', 'cooperation', 'statistics', 'astrology', 'ledger', 'account', 'settings', 'achievements', 'battle'];
+
+/** 这一次开机的烫 / 温两张清单：烫 = 底部栏上的三个去处（「任务」「记录」两格都落在行动页，算一个） */
+function preheatPlan(settings: Settings): { hot: Array<() => Promise<unknown>>; warm: Array<() => Promise<unknown>> } {
+  const hotIds: string[] = [];
+  for (const id of resolveBottomNav(settings)) {
+    const page = id === 'todos' || id === 'activities' ? 'actions' : id;
+    if (PAGE_CHUNKS[page] && !hotIds.includes(page)) hotIds.push(page);
+  }
+  return {
+    hot: hotIds.map(id => PAGE_CHUNKS[id]),
+    warm: WARM_ORDER.filter(id => !hotIds.includes(id)).map(id => PAGE_CHUNKS[id]),
+  };
+}
 
 /**
  * 首页变体的**即时**预热（与上面那份空闲预热不同）。
@@ -333,7 +347,7 @@ function App() {
   /**
    * 页面分包预热。两条时间线，都锚在**开屏结束**那一刻（本 effect 的 showSplash 闸）。
    *
-   * 烫档（行动/羁绊/菜单）：立刻起跑、连着取，不等空闲。
+   * 烫档（底部栏上的三个去处，出厂是行动/羁绊/菜单）：立刻起跑、连着取，不等空闲。
    * 温档：5200ms 之后再空闲逐个取。
    *
    * 为什么温档要压到 5200ms —— 预热不只是下载：import() 还要在主线程 compile +
@@ -347,12 +361,14 @@ function App() {
   useEffect(() => {
     if (isLoading || showSplash || !user || bootInfo.safeMode) return;
     let cancelled = false;
+    // 清单按这一刻的底部栏定（之后在设置里换了栏不重排：换上来的页第一次点进去照常按需加载）
+    const plan = preheatPlan(useAppStore.getState().settings);
 
     // 烫：连着取，取完一个立刻取下一个
     let h = 0;
     const hot = () => {
-      if (cancelled || h >= HOT_CHUNKS.length) return;
-      HOT_CHUNKS[h++]()
+      if (cancelled || h >= plan.hot.length) return;
+      plan.hot[h++]()
         .catch(() => { /* 预热失败不影响真正导航时的重试 */ })
         .then(() => { if (!cancelled) hot(); });
     };
@@ -361,8 +377,8 @@ function App() {
     // 温：等采样窗过去，再空闲逐个取
     let w = 0;
     const warm = () => {
-      if (cancelled || w >= WARM_CHUNKS.length) return;
-      WARM_CHUNKS[w++]()
+      if (cancelled || w >= plan.warm.length) return;
+      plan.warm[w++]()
         .catch(() => { /* 同上 */ })
         .then(() => { if (!cancelled) onIdle(warm); });
     };

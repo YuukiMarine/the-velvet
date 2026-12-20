@@ -578,6 +578,11 @@ export interface Settings {
    * 用户在「使用新版设置」里打开 = true、关掉 = false，选择记住并随设置同步
    */
   newSettingsUi?: boolean;
+  /**
+   * 底部栏自定义（第 38 批 j）：首页和助手固定，这里存其余三格的入口 id，按从左到右的顺序（见 utils/bottomNav）。
+   * undefined = 出厂的 行动 / 羁绊 / 菜单。存的是字符串：别的版本写进来的不认识的 id 显示时会被换回默认项，不报错。
+   */
+  bottomNavItems?: string[];
   /** 第 30 批：音效 / 音乐是否响应系统静音模式（iOS 静音拨键 / 安卓静音·振动）。undefined = 平台默认（iOS 响应、安卓不响应） */
   soundRespectSilent?: boolean;
   /** 每日提醒时段列表；缺省时回退到 DEFAULT_SETTINGS 的两槽（晨/晚）。 */
