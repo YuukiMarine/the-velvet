@@ -3401,7 +3401,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           const todoTitle = m?.[1]?.trim();
           if (todoTitle) {
             // 先按 title 找 active todo，找不到再尝试已归档的（误触自动归档场景）
-            let todo = await db.todos.toArray().then(arr =>
+            const todo = await db.todos.toArray().then(arr =>
               arr.find(t => t.title === todoTitle && t.isActive)
               ?? arr.find(t => t.title === todoTitle),
             );
@@ -3446,6 +3446,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     //   - 去掉 NULL 字节 \u0000：部分系统的"另存为"或文件往返会注入
     const cleaned = jsonData
       .replace(/^\uFEFF/, '')
+      // eslint-disable-next-line no-control-regex -- 就是要剥掉混进备份文本里的 NUL
       .replace(/\u0000/g, '')
       .trim();
 

@@ -1,0 +1,37 @@
+# 每次推到 main / dev、每个 PR 跑一遍：类型（源码 + 单测）、lint、单测、战斗模拟、生产构建。
+# 本地等价命令：npm run check && npx vite build
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 类型检查（源码 + 单测）
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: 单测
+        run: npm test
+      - name: 战斗引擎模拟
+        run: npm run sim
+      - name: 生产构建
+        run: npx vite build

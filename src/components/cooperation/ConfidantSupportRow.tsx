@@ -33,6 +33,7 @@ export function ConfidantSupportRow({ onHealHp, onRestoreSp, disabled }: Props) 
 
   const handleUse = async (confidantId: string, kind: 'battle_heal' | 'battle_sp') => {
     if (disabled) return;
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- 这是 store 里「使用同伴道具」的动作，名字以 use 开头，不是 Hook
     const buff = await useConfidantBattleItem(confidantId, kind);
     if (!buff) return;
     const item = [...healItems, ...spItems].find(it => it.confidantId === confidantId);

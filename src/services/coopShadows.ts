@@ -791,25 +791,20 @@ export const allOutAttack = async (input: AllOutAttackInput): Promise<AllOutAtta
   const damage = allOutDamage(myTotalLevels, partnerTotalLevels, shadow.comboCount);
 
   // 1) 写 coop_attacks —— day='allout' 是 magic value，绕开每日唯一索引
-  let attackRec: RecordModel;
-  try {
-    attackRec = await pb.collection('coop_attacks').create({
-      shadow_id: shadow.id,
-      attacker: me,
-      day: 'allout',
-      persona_id: input.personaId,
-      persona_name: input.personaName,
-      skill_kind: 'attack_boost',
-      skill_name: '总攻击 · ALL-OUT',
-      damage_raw: damage,
-      damage_final: damage,
-      resonance_bonus: false,
-      weakness_bonus: false,
-      counter_damage: 0,  // 总攻击不吃反击
-    });
-  } catch (err) {
-    throw err;
-  }
+  const attackRec: RecordModel = await pb.collection('coop_attacks').create({
+    shadow_id: shadow.id,
+    attacker: me,
+    day: 'allout',
+    persona_id: input.personaId,
+    persona_name: input.personaName,
+    skill_kind: 'attack_boost',
+    skill_name: '总攻击 · ALL-OUT',
+    damage_raw: damage,
+    damage_final: damage,
+    resonance_bonus: false,
+    weakness_bonus: false,
+    counter_damage: 0,  // 总攻击不吃反击
+  });
 
   // 2) 更新 coop_shadows（血量按日志算）
   const hpAfter = Math.max(0, hpFromAttackLog(shadow.hpMax, priorLog) - damage);

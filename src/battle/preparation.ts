@@ -112,7 +112,7 @@ export function currentRecordStreak(dates: Array<Date | string>, todayKey: strin
   }));
   const anchor = new Date(todayKey + 'T00:00:00');
   let streak = 0;
-  let cursor = new Date(anchor);
+  const cursor = new Date(anchor);
   // 今天没有记录 → 从昨天开始数（今晚登塔前还没来得及记录的宽松口径）
   const fmt = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   if (!keys.has(fmt(cursor))) cursor.setDate(cursor.getDate() - 1);

@@ -84,6 +84,17 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
     onClose();
   });
 
+  // 旧存档里的事件池 id 已经不存在（事件池改版）：弹层出不来、节点却一直是 current → 按「已完成」收掉。
+  // 必须排在下面的提前 return 之前：Hook 的个数不能随「这一层 / 战况还在不在」变。以前它排在 return 后面，
+  // 塔屏开着时层数据被清掉（同步拉取 / 导入备份）的那一次渲染少一个 Hook，React 直接抛错。
+  // finishEvent 定义在后面（要用收窄后的 stratum），经 ref 取当次渲染的那一份。
+  const finishEventRef = useRef<() => Promise<void>>(async () => {});
+  useEffect(() => {
+    if (!eventNode?.eventPoolId || getTowerEvent(eventNode.eventPoolId)) return;
+    void finishEventRef.current();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eventNode?.id]);
+
   if (!open || !stratum || !battleState) return null;
   // R18：portal 到 body——塔屏原在页面内容层（z-10 语境）里，fixed z 再高也压不过
   // 底部导航（z-40），导航会悬在行动条上（分辨率适配上报的元凶之一）
@@ -229,12 +240,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
     }
   };
 
-  // 旧存档里的事件池 id 已经不存在（事件池改版）：弹层出不来、节点却一直是 current → 按「已完成」收掉
-  useEffect(() => {
-    if (!eventNode?.eventPoolId || getTowerEvent(eventNode.eventPoolId)) return;
-    void finishEvent();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [eventNode?.id]);
+  finishEventRef.current = finishEvent;
 
   const handleQuizDone = async (allCorrect: boolean) => {
     const reward = quiz?.reward ?? 0;
