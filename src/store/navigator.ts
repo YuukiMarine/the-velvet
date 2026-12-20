@@ -63,10 +63,10 @@ import {
 import { MILESTONES } from '@/utils/navigatorBond';
 import { dayLabelCN, relativeDayCN } from '@/utils/navigatorClock';
 import {
-  bitsBlock, buildWarmthLine, finalizeStaleSessions, followUpLine, getProfile, lazySweepMemos, loadTurnMemory, noteBitsUsed, noteFollowUpOffered,
+  archiveBeforeFold, bitsBlock, buildWarmthLine, finalizeStaleSessions, followUpLine, getProfile, lazySweepMemos, loadTurnMemory, noteBitsUsed, noteFollowUpOffered,
   summarizeThreadFold,
 } from '@/utils/navigatorMemory';
-import { ROSTER_GREET_TOKENS } from '@/utils/navigatorRecall';
+import { ROSTER_BY_CONTEXT, ROSTER_GREET } from '@/utils/navigatorRecall';
 import {
   capToBudget, chunkLines, CONTEXT_BUDGET, contextSizeOf, FOLD_KEEP_RATIO, foldLines, HARD_CAP_RATIO, itemTokens, localFoldSummary, planFold,
   readThread, threadSummaryBlock, writeThread, type ThreadLineItem,
@@ -330,7 +330,7 @@ let lastTurn: TurnTrace | null = null;
 let discardedGen = -1;
 /** 卡顿计时：这一轮这么久没动静（没开始新请求、没收到增量、没吐泡）→ 出「重新连接」 */
 let stallTimer: ReturnType<typeof setTimeout> | null = null;
-const STALL_HINT_MS = 25_000;
+const STALL_HINT_MS = 30_000;
 /**
  * 本来就会安静很久的两种情况给足时间，别动不动就提示：原生通道拿不到流式（整段生成完才回来）；
  * 「闷头想」的思维链模型想的时候一个字节都不发
@@ -338,8 +338,8 @@ const STALL_HINT_MS = 25_000;
 const STALL_HINT_SLOW_MS = 60_000;
 /** 这一轮用哪个时长（收口时按当前的助手配置定） */
 let stallHintMs = STALL_HINT_MS;
-/** 切到后台又回来（连接多半已经被系统掐了）：这么久还没动静就提示，不用再等满 25 秒 */
-const STALL_AFTER_RESUME_MS = 8_000;
+/** 切到后台又回来（连接多半已经被系统掐了）：这么久还没动静就提示，不用再等满 30 秒 */
+const STALL_AFTER_RESUME_MS = 15_000;
 const RESUME_AWAY_MS = 5_000;
 /** 回到前台时由下面的 visibilitychange 监听调（store 建好后挂上） */
 let onResumeFromBackground: (() => void) | null = null;
@@ -706,6 +706,9 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
     if (!folded.length) return;
     threadBusy = true;
     try {
+      // 折叠前先归档（第 38 批 q）：要折出去的这截里还没归档的，先交给归档器抽记忆 / 改画像；成不成都不挡折叠（收尾时还会从进度往后读）
+      await archiveBeforeFold(pid, newAt).catch(() => undefined);
+      if (get().sessionId !== sid || get().activePreset().id !== pid) return;
       const st = readThread(pid);
       let summary: string | null = st.summary;
       for (const chunk of chunkLines(foldLines(folded), FOLD_CHUNK_TOKENS)) {
@@ -961,7 +964,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       void turnNo;
       const recordsLevel = recordsLevelOf(settingsNow);
       const [memory, profile, together, pctx, diaries, dayRecall, anchor, sinceKey, serious, bits, tarot, evolve] = await Promise.all([
-        loadTurnMemory(batch, activeId, prevUser), // 记忆（第 38 批重做：常驻清单 + 实词命中的沾边 + 话头；纯本地，失败返回空不阻断）
+        loadTurnMemory(batch, activeId, prevUser, ROSTER_BY_CONTEXT[contextSizeOf(settingsNow)]), // 记忆（第 38 批重做：常驻清单 + 实词命中的沾边 + 话头；纯本地，失败返回空不阻断）
         getProfile(activeId),
         togetherFacts(presetNow.id),
         promiseContext(Date.now(), presetNow.id),
@@ -994,7 +997,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         : '【相处方式】陪伴型：只提好事和快到的事；没做的、断了的不主动提，ta 说起再接。';
       const extra = [
         profile ? `【用户画像（长期）】${profile}` : '',
-        memory.matchBlock, // 和这句话沾边的记忆（没对上就没有这一块）
+        // 和这句话沾边的记忆：放到回合里「读」完之后再定（turnExtras.memoryMatch；读给了检索词会再对一遍）
         recordsBlock(recordHits),
         bits.block,
         buildWarmthLine(),
@@ -1010,7 +1013,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       const oldStory = ask ? null : await pickOldStory(together);
       if (gen !== generation) return;
       // 「起」每轮只放一条（第 36 批）：约定该问的 > 话头 > 走神 > 旧事 > 近况，共用问题预算；「收着」档一半的轮次一条都不放。自己的一天另算（它只是背景）
-      // 节奏（第 38 批 p）：放不放这一条、回完补不补一句、连问几轮才提醒，都看「性格」那一档；选「跟着你」时按他平时接不接来（navigatorPace）。
+      // 节奏（第 38 批 p）：放不放这一条、回完补不补一句、连问几轮才提醒，都看「性格」那一档；选「自适应」时按他平时接不接来（navigatorPace）。
       // 他正在守一场试炼（专注途中抽空来说话的）：这一轮不起话头、回完也不补一句
       const pace = paceKnobs(settingsNow);
       const focusing = settingsNow.trialEnabled !== false && trialFocusing(useTrialStore.getState().run, Date.now());
@@ -1078,10 +1081,13 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         leading: [threadLeadBlock()].filter(Boolean),
         trailing: [
           dayRecall.block,
-          // 他在问「记不记得」、沾边的记忆和那几天里都没找到：让它先在对话和清单里找，找不到就明说别编（第 24 批 · A2）
-          hasRecallCue(batch) && memory.matchedIds.length === 0 && !dayRecall.found ? RECALL_GAP_LINE : '',
           anchorLine(anchor), // 人设锚一定在最后一行（第 24 批 · C1）
         ].filter(Boolean),
+        memoryMatch: {
+          resolve: (cue) => (cue ? memory.rematch(cue) : { block: memory.matchBlock, ids: memory.matchedIds }),
+          // 他在问「记不记得」、沾边的记忆和那几天里都没找到：让它先在对话和清单里找，找不到就明说别编（第 24 批 · A2）
+          gapLine: hasRecallCue(batch) && !dayRecall.found ? RECALL_GAP_LINE : '',
+        },
       };
       const persona = personaWithExamples(presetNow);
       const immersive = !!settingsNow.navigatorImmersive && !isD0();
@@ -1558,7 +1564,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
             Promise.race([ownDayP, sleep(2500).then(() => null)]),
           ]);
           // 记忆（第 38 批）：问候带小一点的常驻清单；话头只在没有别的要说的事（约定 / 加油 / 久别 / 推送 / 昨天沉下来）时给一条
-          const memory = await loadTurnMemory('', preset.id, [], ROSTER_GREET_TOKENS);
+          const memory = await loadTurnMemory('', preset.id, [], ROSTER_GREET);
           greetFollow = !ask && !cheer && !careLine && !away && !opener ? memory.followUp : null;
           const profile = await getProfile(preset.id);
           const briefing = briefingBlock(preset, app.settings, snap.dateKey);

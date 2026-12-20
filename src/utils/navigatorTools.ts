@@ -13,7 +13,7 @@
  */
 import { chatCompleteRaw, isAnthropic, type AIConfig, type AIMessage, type ToolDef } from '@/utils/aiClient';
 import { quirksFor, rememberQuirk } from '@/utils/aiQuirks';
-import { parseQueries, runQueries, MAX_QUERIES_PER_TURN } from '@/utils/navigatorQueries';
+import { isChatQuery, parseQueries, runQueries, MAX_QUERIES_PER_TURN } from '@/utils/navigatorQueries';
 import { recordsLevelOf } from '@/utils/navigatorBriefing';
 import { TOOLS_SYSTEM_TRIAL, TRIAL_TOOL } from '@/utils/navigatorTrial';
 import { useAppStore } from '@/store';
@@ -104,6 +104,8 @@ export const QUERY_TOOLS: Array<{ name: string; kind: string; description: strin
   { name: 'query_todo', kind: 'todo', description: '某条任务的详情与近 30 天完成情况', parameters: { type: 'object', properties: { todoId: { type: 'string' } }, required: ['todoId'] } },
   { name: 'query_tarot', kind: 'tarot', description: '最近几天抽到的塔罗', parameters: { type: 'object', properties: { days: { type: 'integer', minimum: 1, maximum: 30 } }, required: ['days'] } },
   { name: 'query_chats', kind: 'chats', description: '最近几天聊过什么（摘要）', parameters: { type: 'object', properties: { days: { type: 'integer', minimum: 1, maximum: 30 } }, required: ['days'] } },
+  { name: 'search_chats', kind: 'chatSearch', description: '按关键词翻以前聊天的原话（他问「我之前跟你说过…吗」「上次聊…是哪天」时）', parameters: { type: 'object', properties: { keyword: { type: 'string', description: '要找的词，几个词用空格分开' }, days: { type: 'integer', minimum: 1, maximum: 730, description: '往回翻多少天，可省（缺省半年）' } }, required: ['keyword'] } },
+  { name: 'search_memories', kind: 'memories', description: '按关键词翻记下的关于他的事，包括已经淡出、平时想不起来的旧事', parameters: { type: 'object', properties: { keyword: { type: 'string', description: '要找的词，几个词用空格分开' } }, required: ['keyword'] } },
   { name: 'query_wishes', kind: 'wishes', description: '愿望与进度', parameters: { type: 'object', properties: {} } },
   { name: 'query_summaries', kind: 'summaries', description: '最近的成长总结（只有数据）', parameters: { type: 'object', properties: {} } },
 ];
@@ -243,8 +245,8 @@ export async function triageViaTools(
       // 查了就回传结果，再来一轮（动作工具这轮若已经调了也算数，不重复）
       const qs = parseQueries(pendingQueries.map((p) => p.q));
       queries.push(...pendingQueries.map((p) => p.q));
-      // 「让助手了解你的记录」关着（第 35 批 f）：记录类查询不跑（chats 是聊天记忆，照查），回传「没有数据」
-      const allowed = recordsLevelOf(useAppStore.getState().settings) === 'off' ? qs.map((q) => (q.kind === 'chats' ? q : null)) : qs;
+      // 「让助手了解你的记录」关着（第 35 批 f）：记录类查询不跑（聊天这几样是聊天记忆，照查），回传「没有数据」
+      const allowed = recordsLevelOf(useAppStore.getState().settings) === 'off' ? qs.map((q) => (isChatQuery(q) ? q : null)) : qs;
       const ran = await runQueries(allowed.filter((q): q is NonNullable<typeof q> => !!q), presetId);
       const blocks: string[] = [];
       for (const q of allowed) blocks.push(q ? (ran.shift() ?? '') : '（这一项没有开放给助手查看）');

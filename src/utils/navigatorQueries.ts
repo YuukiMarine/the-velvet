@@ -13,6 +13,9 @@ import { ledgerCycle } from '@/utils/ledgerFormat';
 import { sumExpense } from '@/utils/ledgerMath';
 import { ledgerSummaryLines, type LedgerBudgetFact } from '@/utils/navigatorLedger';
 import { dayLabelCN, daysBetween, relativeDayCN, shiftKey } from '@/utils/navigatorClock';
+import { isMetaMemo, memoVisibleTo } from '@/utils/navigatorMemoryScope';
+import { isPromise } from '@/utils/navigatorPromise';
+import type { NavigatorMemo } from '@/types';
 import {
   activeCountdowns, activeWishes, activityDay, attrName, completionDays, gainsText, recentSummaries, summaryFacts, wishProgress,
 } from '@/utils/navigatorRecords';
@@ -27,10 +30,17 @@ export type NavigatorQuery =
   | { kind: 'chats'; days: number }
   | { kind: 'wishes' }
   | { kind: 'summaries' }
+  /** 按关键词翻以前聊天的原话（第 38 批 q）：原话一直留在本机，被问「我之前跟你说过…吗」时真去翻 */
+  | { kind: 'chatSearch'; keyword: string; days: number }
+  /** 按关键词翻记下的关于他的事（第 38 批 q）：包括已经淡出、平时想不起来的；让它忘掉的不翻 */
+  | { kind: 'memories'; keyword: string }
   /** 联网搜索 / 读链接（第 38 批 e）：不在本地跑，交给 navigatorWeb；只有联网开着时分诊协议里才有这一项 */
   | { kind: 'web'; q: string };
 
 export const MAX_QUERIES_PER_TURN = 2;
+
+/** 聊天这几样（不是 App 里的记录）：「让助手了解你的记录」关着时照查 */
+export const isChatQuery = (q: NavigatorQuery): boolean => q.kind === 'chats' || q.kind === 'chatSearch' || q.kind === 'memories';
 const MAX_CHARS = 1600;
 
 /** 给分诊协议看的说明（写进 TRIAGE_PROTOCOL） */
@@ -42,6 +52,8 @@ export const QUERY_PROTOCOL = `- 需要查 App 里的数据才能回答时，把
   {"kind":"todo","todoId":"任务清单里的 id"} 某条任务的详情与近 30 天完成情况
   {"kind":"tarot","days":1~30} 最近几天抽到的塔罗
   {"kind":"chats","days":1~30} 最近几天和你聊过什么（摘要）
+  {"kind":"chatSearch","keyword":"关键词","days":1~730} 按关键词翻你们以前聊天的原话（他问「我之前跟你说过…吗」「上次聊…是哪天」、要找当时怎么说的；days 可省，缺省半年）
+  {"kind":"memories","keyword":"关键词"} 按关键词翻你记下的关于他的事，包括已经淡出、平时想不起来的旧事
   {"kind":"wishes"} 愿望与进度
   {"kind":"summaries"} 最近的成长总结（只有数据）`;
 
@@ -92,6 +104,16 @@ export function parseQueries(raw: unknown, legacy?: unknown, opts: { web?: boole
       case 'chats': out.push({ kind: 'chats', days: clampInt(q.days, 1, 30, 7) }); break;
       case 'wishes': out.push({ kind: 'wishes' }); break;
       case 'summaries': out.push({ kind: 'summaries' }); break;
+      case 'chatSearch': {
+        const keyword = cleanKeyword(q.keyword);
+        if (keyword) out.push({ kind: 'chatSearch', keyword, days: clampInt(q.days, 1, 730, CHAT_SEARCH_DEFAULT_DAYS) });
+        break;
+      }
+      case 'memories': {
+        const keyword = cleanKeyword(q.keyword);
+        if (keyword) out.push({ kind: 'memories', keyword });
+        break;
+      }
       case 'web': {
         const text = typeof q.q === 'string' ? q.q.replace(/\s+/g, ' ').trim().slice(0, 120) : '';
         if (opts.web && text.length >= 2 && !out.some((x) => x.kind === 'web')) out.push({ kind: 'web', q: text });
@@ -105,6 +127,80 @@ export function parseQueries(raw: unknown, legacy?: unknown, opts: { web?: boole
 }
 
 const cut = (s: string): string => (s.length > MAX_CHARS ? `${s.slice(0, MAX_CHARS)}…` : s);
+
+/** 翻聊天原文缺省往回翻多少天 */
+const CHAT_SEARCH_DEFAULT_DAYS = 180;
+/** 翻出来最多列几条 */
+const SEARCH_MAX_HITS = 8;
+const cleanKeyword = (v: unknown): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 30) : '');
+/** 关键词 → 几个词（空格 / 顿号 / 逗号分开；最多 3 个） */
+export function keywordTerms(keyword: string): string[] {
+  const out: string[] = [];
+  for (const t of keyword.split(/[\s、，,；;/|]+/)) {
+    const w = t.trim().toLowerCase();
+    if (w && !out.includes(w)) out.push(w);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+/** 这段话命中了几个词 */
+const termHits = (text: string, terms: string[]): number => { const t = text.toLowerCase(); return terms.filter((w) => t.includes(w)).length; };
+/** 以第一个命中的词为中心截一段（约 70 字） */
+export function snippetAround(text: string, terms: string[], width = 70): string {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  if (flat.length <= width) return flat;
+  const low = flat.toLowerCase();
+  const at = Math.min(...terms.map((w) => low.indexOf(w)).filter((i) => i >= 0), flat.length);
+  const start = Math.max(0, Math.min(at - Math.floor(width / 3), flat.length - width));
+  return `${start > 0 ? '…' : ''}${flat.slice(start, start + width)}${start + width < flat.length ? '…' : ''}`;
+}
+
+export interface ChatSearchRow { role: 'user' | 'cat'; text: string; createdAt: number; heavy?: boolean }
+/**
+ * 翻聊天原文的纯逻辑：命中的词多的在前，一样多的新的在前；沉下来那几句不翻（安全口径：别把那时的原话翻出来复述）。
+ * 返回注入块的行（不含标题）。
+ */
+export function chatSearchLines(rows: readonly ChatSearchRow[], terms: string[], todayKey: string, max = SEARCH_MAX_HITS): string[] {
+  const hits = rows
+    .filter((r) => !r.heavy && r.text)
+    .map((r) => ({ r, n: termHits(r.text, terms) }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n || b.r.createdAt - a.r.createdAt)
+    .slice(0, max);
+  hits.sort((a, b) => a.r.createdAt - b.r.createdAt);
+  return hits.map(({ r }) => {
+    const d = new Date(r.createdAt);
+    const day = toLocalDateKey(d);
+    const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    return `- ${dayLabelCN(day, todayKey)} ${hm}，${r.role === 'user' ? '他' : '你'}：${snippetAround(r.text, terms)}`;
+  });
+}
+
+export interface MemoSearchRow { text: string; cues?: string[]; status: 'active' | 'archived'; createdAt: Date | string | number; importance: number; supersededBy?: string; invalidAt?: unknown; muted?: boolean; pinned?: boolean }
+/**
+ * 翻记忆的纯逻辑：正文或线索词里有这几个词的；淡出的（自然遗忘）照样翻，被新说法替代的标「后来变了」；
+ * 让它忘掉的（作废了又没有替代）和「别再提」的不翻。在用的在前，再按重要度、新旧。
+ */
+export function memorySearchLines(memos: readonly MemoSearchRow[], terms: string[], todayKey: string, max = SEARCH_MAX_HITS): string[] {
+  const seen = new Set<string>();
+  const hits = memos
+    .filter((m) => !m.muted && !(m.status === 'archived' && m.invalidAt && !m.supersededBy))
+    .map((m) => ({ m, n: termHits(`${m.text} ${(m.cues ?? []).join(' ')}`, terms) }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => Number(a.m.status !== 'active') - Number(b.m.status !== 'active') || b.n - a.n || b.m.importance - a.m.importance
+      || new Date(b.m.createdAt).getTime() - new Date(a.m.createdAt).getTime());
+  const out: string[] = [];
+  for (const { m } of hits) {
+    const key = m.text.replace(/\s+/g, '');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const day = dayLabelCN(toLocalDateKey(new Date(m.createdAt)), todayKey);
+    const state = m.status === 'active' ? '' : m.supersededBy ? '；后来有了新说法，这是旧的' : '；已经淡出，平时想不起来';
+    out.push(`- （${day} 记${state}）${m.text}`);
+    if (out.length >= max) break;
+  }
+  return out;
+}
 
 // ── 各查询 ──
 
@@ -193,6 +289,35 @@ async function qChats(days: number, presetId: string, todayKey: string): Promise
   return `【近 ${days} 天和你聊过的（今天以前，摘要）】\n${rows.slice(0, 10).map((s) => `- ${dayLabelCN(s.dateKey, todayKey)}，${relativeDayCN(s.dateKey, todayKey)}：${s.compactedSummary ?? '聊过，还没整理成摘要'}`).join('\n')}`;
 }
 
+async function qChatSearch(keyword: string, days: number, presetId: string, todayKey: string): Promise<string> {
+  const terms = keywordTerms(keyword);
+  if (!terms.length) return '';
+  const cat = BUILTIN_NAVIGATOR_PRESETS[0].id;
+  const since = shiftKey(todayKey, -days);
+  let rows: ChatSearchRow[] = [];
+  try {
+    const sessions = (await db.navigatorSessions.toArray()).filter((s) => (s.presetId ?? cat) === presetId && s.dateKey >= since);
+    for (const s of sessions) {
+      const ms = await db.navigatorMessages.where('sessionId').equals(s.id).toArray();
+      for (const m of ms) if ((m.role === 'user' || m.role === 'cat') && m.text) rows.push({ role: m.role, text: m.text, createdAt: m.createdAt, heavy: m.heavy });
+    }
+  } catch { rows = []; }
+  const lines = chatSearchLines(rows, terms, todayKey);
+  const label = days >= 365 ? `${Math.round(days / 365)} 年` : `${days} 天`;
+  if (!lines.length) return `【翻了近 ${label}的聊天原话，没找到说过「${keyword}」的地方：别装作记得】`;
+  return `【翻了近 ${label}的聊天原话，说到「${keyword}」的（按时间排；这是当时的原话，不是现在）】\n${cut(lines.join('\n'))}`;
+}
+
+async function qMemories(keyword: string, presetId: string, todayKey: string): Promise<string> {
+  const terms = keywordTerms(keyword);
+  if (!terms.length) return '';
+  let memos: NavigatorMemo[] = [];
+  try { memos = (await db.navigatorMemos.toArray()).filter((m) => !isMetaMemo(m) && !isPromise(m) && memoVisibleTo(m, presetId)); } catch { memos = []; }
+  const lines = memorySearchLines(memos, terms, todayKey);
+  if (!lines.length) return `【翻了记下的关于他的事，没有和「${keyword}」有关的】`;
+  return `【翻了记下的关于他的事，和「${keyword}」有关的】\n${cut(lines.join('\n'))}`;
+}
+
 function qWishes(): string {
   const list = activeWishes(6);
   if (!list.length) return '【没有进行中的愿望】';
@@ -221,6 +346,8 @@ export async function runQueries(queries: NavigatorQuery[], presetId: string): P
         case 'chats': out.push(await qChats(q.days, presetId, todayKey)); break;
         case 'wishes': out.push(qWishes()); break;
         case 'summaries': out.push(qSummaries(todayKey)); break;
+        case 'chatSearch': out.push(await qChatSearch(q.keyword, q.days, presetId, todayKey)); break;
+        case 'memories': out.push(await qMemories(q.keyword, presetId, todayKey)); break;
         case 'web': break; // 不在本地跑：回合里交给 navigatorWeb（见 runNavigatorTurn）
       }
     } catch (e) {

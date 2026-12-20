@@ -18,10 +18,10 @@ import { ModelPickerSheet } from '@/components/ai/ModelPickerSheet';
 import { finalizeStaleSessions } from '@/utils/navigatorMemory';
 import { mergedNavigatorPresets } from '@/constants/navigatorPresets';
 import { RECORDS_LEVELS, RECORDS_LEVEL_DESC, RECORDS_LEVEL_LABELS, recordsLevelOf, recordsLevelPatch } from '@/utils/navigatorBriefing';
-import { TEMPERAMENT_SETTINGS, TEMPERAMENT_DESC, TEMPERAMENT_LABELS, temperamentSettingOf } from '@/utils/navigatorPace';
+import { MANUAL_TEMPERAMENTS, TEMPERAMENT_DESC, TEMPERAMENT_LABELS, TEMPERAMENT_MODE_LABELS, TEMPERAMENT_MODES, manualTemperamentFrom, temperamentModeOf, temperamentSettingOf } from '@/utils/navigatorPace';
 import { usePaceReadout } from './usePaceReadout';
 import { CONTEXT_SIZES, CONTEXT_SIZE_DESC, CONTEXT_SIZE_LABELS, contextSizeOf } from '@/utils/navigatorThread';
-import { webSearchState } from '@/utils/navigatorWeb';
+import { webSearchDesc, webSearchState } from '@/utils/navigatorWeb';
 import { TONE_WORDS, closedGenerator, usePersonaEditor } from './usePersonaEditor';
 import { Toggle } from '@/components/Toggle';
 import { PresetAvatar, PRESET_GLYPH_IDS } from './PresetAvatar';
@@ -103,14 +103,12 @@ export const NavigatorSettings = () => {
         </div>
       </div>
 
-      {/* ── 联网搜索（第 38 批 e）：DeepSeek 官方的服务端联网工具；没有官方 Key 时开关是灰的 ── */}
+      {/* ── 联网搜索（第 38 批 e；第 38 批 q 起用各家自带的联网）：在用的服务商都不带联网时开关是灰的 ── */}
       <div className="flex items-start justify-between gap-3 rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700" data-testid="web-search">
         <div>
           <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">联网搜索</div>
           <p className="mt-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
-            {web.available
-              ? `要查新消息（新闻、天气、价格、日期…）或你发来链接时，先联网查一趟再回答，回复下面会列出来源。用的是 DeepSeek 官方的联网工具：搜索本身不收费，只算模型用量${web.byDefault ? '' : '。打开后，要查的那一轮的话会发给 DeepSeek'}。`
-              : '需要一把 DeepSeek 官方的 Key（经中转站的不行）：在「AI 服务」里配好 DeepSeek，这里才能打开。'}
+            {`${webSearchDesc(web)}。`}
           </p>
         </div>
         <div className="mt-0.5 shrink-0">
@@ -248,20 +246,35 @@ export const NavigatorSettings = () => {
       <div className="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700" data-testid="temperament">
         <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">性格</div>
         <p className="mt-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
-          管它有多主动：回完过一会儿要不要再补一句、要不要起话头、心里的想法露多少。读空气不受它管。{TEMPERAMENT_LABELS[temperament]}：{TEMPERAMENT_DESC[temperament]}。
+          管它有多主动：回完过一会儿要不要再补一句、要不要起话头、心里的想法露多少。读空气不受它管。{temperament === 'auto' ? '自适应' : `手动调整 · ${TEMPERAMENT_LABELS[temperament]}`}：{TEMPERAMENT_DESC[temperament]}。
         </p>
+        {/* 两项：自适应 / 手动调整；点了手动才出三档（第一次切过去先选自适应此刻落在的那一档） */}
         <div className="mt-2 flex gap-1.5" role="radiogroup" aria-label="性格">
-          {TEMPERAMENT_SETTINGS.map((v) => {
-            const on = temperament === v;
+          {TEMPERAMENT_MODES.map((m) => {
+            const on = temperamentModeOf(temperament) === m;
             return (
-              <button key={v} type="button" role="radio" aria-checked={on} title={TEMPERAMENT_DESC[v]} onClick={() => updateSettings({ navigatorTemperament: v })}
+              <button key={m} type="button" role="radio" aria-checked={on}
+                onClick={() => updateSettings({ navigatorTemperament: m === 'auto' ? 'auto' : manualTemperamentFrom(temperament) })}
                 className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${on ? 'bg-primary text-white' : 'border border-gray-200 text-gray-600 dark:border-gray-700 dark:text-gray-300'}`}>
-                {TEMPERAMENT_LABELS[v]}
+                {TEMPERAMENT_MODE_LABELS[m]}
               </button>
             );
           })}
         </div>
-        {/* 跟着你（第 38 批 p）：现在摸到哪了、凭什么，以及从头再摸 */}
+        {temperament !== 'auto' && (
+          <div className="mt-2 flex gap-1.5 border-t border-gray-100 pt-2 dark:border-gray-700/60" role="radiogroup" aria-label="手动调整" data-testid="temperament-manual">
+            {MANUAL_TEMPERAMENTS.map((v) => {
+              const on = temperament === v;
+              return (
+                <button key={v} type="button" role="radio" aria-checked={on} title={TEMPERAMENT_DESC[v]} onClick={() => updateSettings({ navigatorTemperament: v })}
+                  className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${on ? 'bg-primary text-white' : 'border border-gray-200 text-gray-600 dark:border-gray-700 dark:text-gray-300'}`}>
+                  {TEMPERAMENT_LABELS[v]}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {/* 自适应（第 38 批 p）：现在摸到哪了、凭什么，以及从头再摸 */}
         {temperament === 'auto' && (
           <div className="mt-3 border-t border-gray-100 pt-3 dark:border-gray-700/60" data-testid="pace-readout">
             <div className="flex items-center justify-between gap-2">

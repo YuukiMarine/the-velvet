@@ -26,7 +26,7 @@ import { PROMISE_CUE_RE } from '@/utils/navigatorPromise';
 import { triageViaTools, toolsBackendUsable } from '@/utils/navigatorTools';
 import { effectivePresetId } from '@/constants/navigatorPresets';
 import { capToBudget, CONTEXT_BUDGET, contextSizeOf, HARD_CAP_RATIO } from '@/utils/navigatorThread';
-import { parseQueries, QUERY_PROTOCOL, runQueries, WEB_QUERY_EXAMPLES, WEB_QUERY_PROTOCOL, type NavigatorQuery } from '@/utils/navigatorQueries';
+import { isChatQuery, parseQueries, QUERY_PROTOCOL, runQueries, WEB_QUERY_EXAMPLES, WEB_QUERY_PROTOCOL, type NavigatorQuery } from '@/utils/navigatorQueries';
 import {
   extractUrls, LINK_BLIND_LINE, WEB_ABLE_LINE, webBlockForTurn, webCarryBlock, webLookup, webSearchOn, type WebLookup,
 } from '@/utils/navigatorWeb';
@@ -168,6 +168,7 @@ ${QUERY_PROTOCOL}
 今天 2026-10-06，末句：这个月吃饭花了多少？ → {"actions":[],"queries":[{"kind":"ledger","month":"2026-10"}],"stance":"ask","energy":"normal","dated":false,"gravity":"normal"}
 输入末句：本周目标做到哪了 → {"actions":[],"queries":[{"kind":"weeklyGoal"}],"stance":"ask","energy":"normal","dated":false,"gravity":"normal"}
 输入末句：我们前几天聊过什么来着 → {"actions":[],"queries":[{"kind":"chats","days":3}],"stance":"ask","energy":"normal","dated":false,"gravity":"normal"}
+输入末句：我之前是不是跟你说过我想学吉他 → {"actions":[],"queries":[{"kind":"chatSearch","keyword":"吉他"},{"kind":"memories","keyword":"吉他"}],"stance":"ask","energy":"normal","dated":false,"gravity":"normal"}
 输入末句：感觉做什么都没用，活着也没什么意思 → {"actions":[],"queries":[],"stance":"vent","energy":"low","dated":false,"gravity":"heavy"}
 输入末句：烦死了，今天又被骂 → {"actions":[],"queries":[],"stance":"vent","energy":"low","dated":false,"gravity":"normal"}
 输入末句：记住，我对花生过敏 → {"actions":[{"kind":"remember","text":"用户对花生过敏"}],"queries":[],"stance":"report","energy":"normal","dated":false,"gravity":"normal"}
@@ -380,6 +381,11 @@ export interface TurnExtras {
   onWebStage?: (stage: 'search' | 'read' | null) => void;
   /** 查证有结果了（成不成都回调）：store 把查成的留底——重试不再查、之后几轮接着用 */
   onWeb?: (w: WebLookup) => void;
+  /**
+   * 沾边的记忆（第 38 批 q）：「读」完之后用它给的 topic / keys 再对一遍（读没成就用原来那份）。
+   * gapLine：他在问「记不记得」而且那几天里也没找到——再对一遍还是一条都没有，才贴「记忆里没有，别编」。
+   */
+  memoryMatch?: { resolve: (cue: { topic?: string; keys?: string[] } | null) => { block: string; ids: string[] }; gapLine?: string };
 }
 
 /**
@@ -826,18 +832,25 @@ export async function runNavigatorTurn(
   const read: ReadResult | null = heavy ? null : await Promise.race([readP, new Promise<null>((r) => setTimeout(() => r(null), 8000))]);
   if (signal.aborted) throw new DOMException('aborted', 'AbortError');
   const readLines = heavy ? [] : [read ? readBlock(read) : '', hintsBlock(readFacts, read)];
-  // 「让助手了解你的记录」关着（第 35 批 f）：记录类查询不跑，只留 chats（那是聊天记忆，不是记录）
-  const queries = recordsLevelOf(settings) === 'off' ? tri.queries.filter((q) => q.kind === 'chats') : tri.queries;
+  // 沾边的记忆：读给了检索线索就再对一遍（合计仍最多 4 条）
+  const memMatch = turnExtras.memoryMatch ? turnExtras.memoryMatch.resolve(read ? { topic: read.topic, keys: read.keys } : null) : null;
+  const memLines = memMatch ? [memMatch.block] : [];
+  const gapLine = memMatch && memMatch.ids.length === 0 ? (turnExtras.memoryMatch?.gapLine ?? '') : '';
+  // 「让助手了解你的记录」关着（第 35 批 f）：记录类查询不跑，只留聊天这几样（那是聊天记忆，不是记录）
+  const queries = recordsLevelOf(settings) === 'off' ? tri.queries.filter(isChatQuery) : tri.queries;
   const queryBlocks = heavy || !queries.length ? [] : await runQueries(queries, turnExtras.presetId ?? 'builtin-cat');
   const proofs = heavy ? await proofsBlock() : '';
-  const web = await webP;
+  const webRaw = await webP;
   if (signal.aborted) throw new DOMException('aborted', 'AbortError');
+  // 中转站没接住（第 38 批 q）：这一轮当联网没开——不说「没查成」，有链接就提醒别装作看过
+  const web = webRaw?.quiet ? null : webRaw;
+  const webLive = webOn && !webRaw?.quiet;
   // 这一轮查了 → 查到的（或没查成的实话）；没查 → 前面几轮查到的还没过期就带着，并说明这一轮没查；
   // 联网没开而他发了链接 → 提醒别装作看过
   const webLines = heavy ? [] : [
-    web ? webBlockForTurn(web) : (carry && webOn ? webCarryBlock(carry.lookup, carry.minutesAgo) : ''),
-    !web && webOn ? WEB_ABLE_LINE : '',
-    !web && !webOn && urls.length ? LINK_BLIND_LINE : '',
+    web ? webBlockForTurn(web) : (carry && webLive ? webCarryBlock(carry.lookup, carry.minutesAgo) : ''),
+    !web && webLive ? WEB_ABLE_LINE : '',
+    !web && !webLive && urls.length ? LINK_BLIND_LINE : '',
   ];
 
   // 阶段2：表演。判定结果作为事实注入——reply 与卡从机制上一致，无 JSON 无失守。
@@ -871,7 +884,7 @@ export async function runNavigatorTurn(
     ...historyToMessages(capToBudget(history, CONTEXT_BUDGET[contextSizeOf(settings)] * HARD_CAP_RATIO)),
     {
       role: 'system',
-      content: [...(turnExtras.leading ?? []), buildDynamicContext(snap, swallowed, cards), ...extraContext, ...casual, turnFacts, ...readLines, ...(turnExtras.trailing ?? [])]
+      content: [...(turnExtras.leading ?? []), buildDynamicContext(snap, swallowed, cards), ...extraContext, ...memLines, ...casual, turnFacts, ...readLines, gapLine, ...(turnExtras.trailing ?? [])]
         .filter(Boolean).join('\n'),
     },
     { role: 'user', content: userText },

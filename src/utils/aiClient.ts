@@ -913,7 +913,7 @@ export async function chatCompleteMessage(
   cfg: AIConfig,
   messages: AIMessage[],
   rawOpts: ChatOptions = {},
-): Promise<{ message: Record<string, unknown>; finish: string }> {
+): Promise<{ message: Record<string, unknown>; finish: string; data: Record<string, unknown> }> {
   if (isAnthropic(cfg)) throw new Error('这个调用只支持 OpenAI 兼容接口');
   const opts = withThinkingTimeout(cfg, rawOpts);
   const ab = setupAbort(opts);
@@ -930,7 +930,53 @@ export async function chatCompleteMessage(
     const message = choice?.message && typeof choice.message === 'object' ? choice.message as Record<string, unknown> : null;
     const finish = typeof choice?.finish_reason === 'string' ? choice.finish_reason : '';
     if (!message) throw new Error(`AI 返回空响应${finish ? `（finish_reason=${finish}）` : ''}`);
-    return { message, finish };
+    // data：整包也交回去——有的服务商把来源放在顶层（智谱的 web_search[]、Perplexity 一族的 citations / search_results）
+    return { message, finish, data: data as Record<string, unknown> };
+  } catch (e) {
+    rethrowAbortAware(e, ab, opts);
+  } finally {
+    ab.cleanup();
+  }
+}
+
+/**
+ * 发一次不走 /chat/completions 的 JSON 请求（第 38 批 q · 各家自带的联网：OpenAI / Kimi / MiniMax 的 Responses、
+ * Gemini 原生 generateContent、Anthropic Messages 带服务端搜索工具）。超时 / 取消 / 诊断 / HTTP 错误的说法和聊天请求同一套；
+ * 回包原样交回，由调用方自己认。HTTP 200 却只有 {error} 的按错误抛。不重试。
+ */
+export async function postJsonRaw(
+  cfg: AIConfig,
+  url: string,
+  headers: Record<string, string>,
+  body: Record<string, unknown>,
+  opts: Pick<ChatOptions, 'signal' | 'timeoutMs' | 'purpose'> = {},
+): Promise<Record<string, unknown>> {
+  const ab = setupAbort(opts);
+  const t0 = Date.now();
+  const diag = { kind: 'chat' as const, tier: cfg.tier, provider: cfg.provider, host: diagHostOf(url), model: cfg.model, native: isNativeHost(url), purpose: opts.purpose };
+  try {
+    let resp: Response;
+    try {
+      resp = await aiFetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: ab.signal });
+    } catch (e) {
+      recordAIDiag({ ...diag, ok: false, status: 0, ms: Date.now() - t0, err: e instanceof Error ? (e.name === 'AbortError' ? '超时或取消' : e.message) : String(e) });
+      throw e;
+    }
+    if (!resp.ok) {
+      const err = await toHttpError(resp, cfg.provider, cfg.baseUrl);
+      recordAIDiag({ ...diag, ok: false, status: resp.status, ms: Date.now() - t0, err: err.message });
+      throw err;
+    }
+    const t = recordAIDiag({ ...diag, ok: true, status: resp.status, ms: Date.now() - t0 });
+    const data = await resp.json().catch(() => null) as Record<string, unknown> | null;
+    try { patchAIDiag(t, { ...usageFromResponse(data?.usage), ms: Date.now() - t0 }); } catch { /* */ }
+    if (!data || typeof data !== 'object') throw new Error('AI 返回的不是 JSON');
+    const err = data.error as { message?: unknown } | string | null | undefined;
+    if (err && !data.output && !data.candidates && !data.content) {
+      const detail = typeof err === 'string' ? err : (typeof err.message === 'string' ? err.message : '');
+      throw new Error(`服务商没能生成完整的回复${detail ? `：${detail.slice(0, 160)}` : ''}`);
+    }
+    return data;
   } catch (e) {
     rethrowAbortAware(e, ab, opts);
   } finally {

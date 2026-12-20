@@ -20,6 +20,7 @@ vi.mock('@/utils/aiClient', () => ({
 
 import {
   PACE_CHANNEL_CAP, PACE_EXPLORING_UNTIL, PACE_HALF_LIFE_MS, PACE_STORE_KEY, TEMPERAMENT_DESC, TEMPERAMENT_LABELS, TEMPERAMENT_SETTINGS,
+  MANUAL_TEMPERAMENTS, TEMPERAMENT_MODES, TEMPERAMENT_MODE_LABELS, temperamentModeOf, manualTemperamentFrom,
   addEvidence, afterthoughtAt, applyCue, askLimitAt, bandOf, channelLevel, cueForTurn, decayPace, detectPaceCue, emptyPace, judgeReaction,
   knobsFor, loadPace, noteAfterthought, overallLevel, paceAfterTurn, paceKnobs, paceNoteAfterthought, paceReadout, raisedTopic, resetPace,
   sanitizePace, savePace, settleTurn, slotAt, temperamentOf, temperamentSettingOf,
@@ -57,12 +58,32 @@ const react = (over: Partial<ReactionInput> = {}): ReactionInput => ({ answered:
 const pend = (kind: PaceChannelId, at = T0): PacePending => ({ presetId: 'builtin-cat', at, kind });
 
 describe('性格这一档', () => {
-  it('没选过 = 跟着你；选过的照旧', () => {
+  it('没选过 = 自适应；选过的照旧', () => {
     expect(temperamentSettingOf({})).toBe('auto');
     expect(temperamentSettingOf({ navigatorTemperament: 'auto' })).toBe('auto');
     expect(temperamentSettingOf({ navigatorTemperament: 'reserved' })).toBe('reserved');
     expect(TEMPERAMENT_SETTINGS).toEqual(['auto', 'reserved', 'natural', 'open']);
     for (const v of TEMPERAMENT_SETTINGS) { expect(TEMPERAMENT_LABELS[v]).toBeTruthy(); expect(TEMPERAMENT_DESC[v]).toBeTruthy(); }
+  });
+
+  it('界面上是两项：自适应 / 手动调整；手动才有三档，收着改叫内敛', () => {
+    expect(TEMPERAMENT_MODES).toEqual(['auto', 'manual']);
+    expect(TEMPERAMENT_MODES.map((m) => TEMPERAMENT_MODE_LABELS[m])).toEqual(['自适应', '手动调整']);
+    expect(MANUAL_TEMPERAMENTS.map((v) => TEMPERAMENT_LABELS[v])).toEqual(['内敛', '自然', '外放']);
+    expect(TEMPERAMENT_LABELS.auto).toBe('自适应');
+    expect(temperamentModeOf('auto')).toBe('auto');
+    for (const v of MANUAL_TEMPERAMENTS) expect(temperamentModeOf(v)).toBe('manual');
+  });
+
+  it('从自适应切到手动：先选中自适应此刻落在的那一档；还没摸出来是「自然」；本来就是手动的不动', () => {
+    localStorage.removeItem(PACE_STORE_KEY);
+    expect(manualTemperamentFrom('auto', T0)).toBe('natural');
+    savePace(many(emptyPace(T0), 'ask', -1, 9));
+    expect(manualTemperamentFrom('auto', T0)).toBe('reserved');
+    savePace(many(emptyPace(T0), 'ask', 1, 12));
+    expect(manualTemperamentFrom('auto', T0)).toBe('open');
+    expect(manualTemperamentFrom('reserved', T0)).toBe('reserved');
+    localStorage.removeItem(PACE_STORE_KEY);
   });
 
   it('固定三档的旋钮和第 36 批定的一个数不差，也不看账本', () => {
@@ -72,7 +93,7 @@ describe('性格这一档', () => {
     expect(knobsFor('open', loud, T0)).toEqual({ setting: 'open', band: 'open', afterthought: 0.5, slot: 1, askLimit: 2 });
   });
 
-  it('跟着你、还没有账：就是「自然」那一档的数', () => {
+  it('自适应、还没有账：就是「自然」那一档的数', () => {
     expect(knobsFor('auto', emptyPace(T0), T0)).toEqual({ setting: 'auto', band: 'natural', afterthought: 0.25, slot: 1, askLimit: 2 });
   });
 
@@ -385,7 +406,7 @@ describe('设置里的读数', () => {
     const r = paceReadout(s, T0);
     expect(s.seen).toBeGreaterThanOrEqual(PACE_EXPLORING_UNTIL);
     expect(r.exploring).toBe(false);
-    expect(r.bandLabel).toBe('偏收着');
+    expect(r.bandLabel).toBe('偏内敛');
     expect(r.channels.find((c) => c.id === 'ask')?.text).toBe('不太接');
     expect(r.channels.find((c) => c.id === 'topic')?.text).toBe('常接');
     expect(r.channels.find((c) => c.id === 'after')?.text).toBe('还没数');
@@ -415,10 +436,10 @@ describe('设置里的读数', () => {
     const quiet = paceReadout(applyCue(emptyPace(T0), 'quiet', T0), T0);
     expect(quiet.band).toBe('reserved');
     expect(quiet.exploring).toBe(false);
-    expect(quiet.summary).toBe('你说过嫌它话多，所以它收着点：少问、少补一句。');
+    expect(quiet.summary).toBe('你说过嫌它话多，所以它收敛一点：少问、少补一句。');
     const noAsk = paceReadout(applyCue(emptyPace(T0), 'noAsk', T0), T0);
     expect(noAsk.band).toBe('reserved');
-    expect(noAsk.summary).toBe('你说过让它别老问，所以它收着点：少问、少补一句。');
+    expect(noAsk.summary).toBe('你说过让它别老问，所以它收敛一点：少问、少补一句。');
     const more = paceReadout(applyCue(applyCue(emptyPace(T0), 'more', T0), 'more', T0), T0);
     expect(more.band).toBe('open');
     expect(more.exploring).toBe(false);
@@ -601,5 +622,14 @@ describe('正在守一场试炼', () => {
     expect(trialFocusing(run, T0 + 26 * MIN)).toBe(false);
     expect(trialFocusing(newRestRun('r2', 5, 'knowledge', T0), T0 + MIN)).toBe(false);
     expect(trialFocusing(null, T0)).toBe(false);
+  });
+});
+
+describe('读的检索词（第 38 批 q）', () => {
+  it('收拾 keys：去空白、去重、≤8 字、最多 3 个；不是数组当没有', async () => {
+    const { readKeysOf } = await import('@/utils/navigatorRead');
+    expect(readKeysOf([' 妈妈 ', '妈妈', '身体', '一个特别特别长的检索词啊', 'x'])).toEqual(['妈妈', '身体', '一个特别特别长的']);
+    expect(readKeysOf('妈妈')).toEqual([]);
+    expect(readKeysOf([null, '', 'null'])).toEqual([]);
   });
 });

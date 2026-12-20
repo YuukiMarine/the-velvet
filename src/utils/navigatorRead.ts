@@ -16,7 +16,7 @@ import { chatComplete, getAIConfig, getAssistantAIConfig, type AIConfig } from '
 import type { Settings } from '@/types';
 import type { TurnHistoryItem } from '@/utils/navigatorIntent';
 
-// 性格（对用户只开这一个分档）和它管的几个概率在 navigatorPace（第 38 批 p：多了「跟着你」，主动程度按他接不接来调）
+// 性格（对用户只开这一个分档）和它管的几个概率在 navigatorPace（第 38 批 p：多了「自适应」，主动程度按他接不接来调）
 
 // ── 读的结果 ──
 
@@ -35,6 +35,8 @@ export interface ReadResult {
   unsaid: string | null;
   /** 这一轮我的情绪余温 */
   mood: string | null;
+  /** 找旧事用的两三个词（第 38 批 q）：他这句说的具体的人 / 事 / 物，指代换成具体的；拿去再对一遍记忆 */
+  keys: string[];
   raw?: string;
 }
 
@@ -64,7 +66,7 @@ export interface LocalTurnFacts {
   /** 上一轮的余温（还没过去） */
   mood: string | null;
   /**
-   * 连着问了几轮就提醒「别再问」（第 38 批 p · 跟着你）：缺省 2（以前的口径）；
+   * 连着问了几轮就提醒「别再问」（第 38 批 p · 自适应）：缺省 2（以前的口径）；
    * 1 = 他平时不太接你的问题（刚问过就别再问，没问也提醒一句）；3 = 他爱接（连问三轮才提醒）
    */
   askLimit?: 1 | 2 | 3;
@@ -110,7 +112,7 @@ export async function buildLocalFacts(history: TurnHistoryItem[], userText: stri
       try {
         const row = await db.navigatorSessions.get(sessionId);
         const last = row?.reads?.[row.reads.length - 1];
-        if (last && !st.lastRead) st.lastRead = { topic: '', wants: null, answered: 'na', needAsk: null, react: last.text, unsaid: null, mood: null };
+        if (last && !st.lastRead) st.lastRead = { topic: '', wants: null, answered: 'na', needAsk: null, react: last.text, unsaid: null, mood: null, keys: [] };
       } catch { /* 没有就没有 */ }
     }
     lastRead = st.lastRead;
@@ -149,8 +151,9 @@ export async function appendSessionRead(sessionId: string, read: ReadResult, ts:
 
 const READ_PROTOCOL = `你是这段对话里「陪伴 AI」的内心独白。给你它的人格、最近几轮对话、对方刚发来的最新一句和几条本地事实。
 在它开口之前，替它在心里过一遍。只输出这一个 JSON 对象（不要代码块、不要其它文字）：
-{"topic":"","wants":"talk","answered":"na","needAsk":null,"react":"","unsaid":null,"mood":null}
+{"topic":"","keys":[],"wants":"talk","answered":"na","needAsk":null,"react":"","unsaid":null,"mood":null}
 - topic：他这句在说什么，一句（≤30 字）。
+- keys：0~3 个找旧事用的词（各 ≤8 字）：他这句说到的具体的人 / 事 / 物 / 地方，用平常的说法；「她」「那个」「那事」换成最近几轮里指的具体是谁 / 什么。只是闲聊、应声、没有具体对象就 []。
 - wants：他这句要的是什么——understood 被懂（倾诉、理不清思路、要先被听到）/ advice 要办法 / company 要陪着（不要分析、不要办法）/ talk 只是说说、闲聊 / tease 在逗它、开玩笑 / ask 在问事、要答案 / ack 只是应一声（嗯、哈哈、好）。
 - answered：它上一轮如果问了什么或抛了个话题，他这句是在回应（yes）、无视了继续说自己的（ignored）、换了话题（switched）；它上一轮没问也没抛话题就 na。
 - needAsk：只有当「不问这一件就没法好好接他」时才写那一件（≤20 字），否则 null。从他上一句里抠个细节另起一支、「要不要聊聊 xxx」这类都不算；他在倾诉而且已经说得够清楚时，一般是 null。
@@ -201,8 +204,21 @@ function parseRead(raw: string): ReadResult | null {
     react,
     unsaid: orNull(p.unsaid, 40),
     mood: orNull(p.mood, 16),
+    keys: readKeysOf(p.keys),
     raw,
   };
+}
+
+/** keys：去空白、去重、每个 ≤8 字、最多 3 个；不是数组就当没有 */
+export function readKeysOf(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const out: string[] = [];
+  for (const x of v) {
+    const k = clean(x, 8);
+    if (k && k !== 'null' && !out.includes(k)) out.push(k);
+    if (out.length >= 3) break;
+  }
+  return out;
 }
 
 /** 读用快速档（没配就用助手档）；和分诊同口径 */
@@ -230,7 +246,7 @@ export async function readTurn(
     const raw = await chatComplete(cfg, [
       { role: 'system', content: READ_PROTOCOL },
       { role: 'user', content: user },
-    ], { temperature: 0.5, maxTokens: 320, jsonMode: true, instant: true, timeoutMs: 12000, signal, purpose: 'read' });
+    ], { temperature: 0.5, maxTokens: 360, jsonMode: true, instant: true, timeoutMs: 12000, signal, purpose: 'read' });
     return parseRead(raw);
   } catch (e) {
     if (signal?.aborted) throw e;

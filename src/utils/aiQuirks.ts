@@ -31,6 +31,11 @@ export interface ModelQuirks {
   sendAs?: string;
   /** 原生工具调用（第 28 批 · 试验模式）：ok = 用过没问题；none = 报过 400 不认 tools，以后不再试 */
   tools?: 'ok' | 'none';
+  /**
+   * 自带的联网搜索（第 38 批 q）：none = 这一路联网报过错（没开通 / 模型不支持 / 中转站不认），
+   * 或中转站接连几次没带回任何来源——这次运行里不再试，助手当联网没开
+   */
+  web?: 'none';
 }
 
 const store = new Map<string, ModelQuirks>();

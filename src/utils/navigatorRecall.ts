@@ -17,7 +17,7 @@
  */
 import type { NavigatorMemo } from '@/types';
 import { CJK, contentTokens, queryChars, soloChars, STOP_CHAR } from '@/utils/textTokens';
-import { estTokens } from '@/utils/navigatorThread';
+import { estTokens, type ContextSize } from '@/utils/navigatorThread';
 import { keyOfDate, shortMD } from '@/utils/navigatorClock';
 
 /** 去空白与标点后的小写文本（查重用） */
@@ -146,11 +146,28 @@ export interface MemoMatch {
   direct: boolean;
 }
 
-/** ② 沾边的记忆：够分的按分数排（同分看重要度、新旧），同文只留一条，最多 max 条 */
-export function matchMemos(index: MemoIndex, text: string, prevUser: string[] = [], max = 4): MemoMatch[] {
-  const q = queryOf(text, prevUser, index);
+/**
+ * 「读」给的检索线索（第 38 批 q）：它先读懂这句在说什么（topic），再写两三个找旧事用的词（keys，把「她」「那个」换成具体的）。
+ * 关键词对不上原话的时候（换了说法、用了指代），靠这几个词接上。
+ */
+export interface ReadCue { topic?: string; keys?: string[] }
+/** keys 和这一句同权（是这句话的意思，算「这句话想起了它」）；topic 是复述，权重低一点，单凭一个常见词过不了 */
+const READ_KEY_WEIGHT = 1;
+const READ_TOPIC_WEIGHT = 0.75;
+function withReadCue(q: Map<string, number>, cue: ReadCue | undefined, index: MemoIndex): Map<string, number> {
+  if (!cue) return q;
+  const out = new Map(q);
+  const put = (t: string, w: number) => { if ((out.get(t) ?? 0) < w) out.set(t, w); };
+  for (const t of queryOf(cue.topic ?? '', [], index).keys()) put(t, READ_TOPIC_WEIGHT);
+  for (const k of cue.keys ?? []) for (const t of queryOf(k, [], index).keys()) put(t, READ_KEY_WEIGHT);
+  return out;
+}
+
+/** ② 沾边的记忆：够分的按分数排（同分看重要度、新旧），同文只留一条，最多 max 条；cue = 「读」给的检索线索（可选） */
+export function matchMemos(index: MemoIndex, text: string, prevUser: string[] = [], max = 4, cue?: ReadCue): MemoMatch[] {
+  const q = withReadCue(queryOf(text, prevUser, index), cue, index);
   if (!q.size) return [];
-  const own = prevUser.length ? queryOf(text, [], index) : q;
+  const own = prevUser.length ? withReadCue(queryOf(text, [], index), cue, index) : q;
   const out: MemoMatch[] = [];
   for (const memo of index.memos) {
     const { score, hits } = lexicalScore(q, memo.id, index);
@@ -192,6 +209,20 @@ export const ROSTER_BUDGET_TOKENS = 1200;
 export const ROSTER_MAX = 40;
 /** 问候里带的那份小一点（开场不需要全套） */
 export const ROSTER_GREET_TOKENS = 500;
+
+/** 常驻清单的一份大小：token 预算 + 条数上限 */
+export interface RosterSize { tokens: number; max: number }
+/**
+ * 常驻清单跟着「对话记多长」放大（第 38 批 q）：带的原话越多，模型越撑得住，一直记得的事也该多带一些——
+ * 像 Agents.md 那样整份带上，不靠碰巧对上词。精简档保持原来的 1.2k / 40 条。
+ */
+export const ROSTER_BY_CONTEXT: Record<ContextSize, RosterSize> = {
+  compact: { tokens: ROSTER_BUDGET_TOKENS, max: ROSTER_MAX },
+  // 一条记忆 ≤40 字，连同日期 / 情绪约 45 token：预算按「装得下条数上限」给，真正卡住的是条数
+  standard: { tokens: 3600, max: 80 },
+  long: { tokens: 6300, max: 140 },
+};
+export const ROSTER_GREET: RosterSize = { tokens: ROSTER_GREET_TOKENS, max: ROSTER_MAX };
 
 const memoCost = (m: NavigatorMemo): number => estTokens(m.text) + estTokens(m.colorHint ?? '') + 12;
 

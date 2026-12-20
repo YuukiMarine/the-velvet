@@ -67,13 +67,21 @@ describe('getWebAIConfig / webSearchOn：用哪把 Key、缺省开不开', () =>
     expect(getWebAIConfig(S({ summaryApiKey: 'sk-abc' }))?.apiKey).toBe('sk-abc');
   });
 
-  it('官方地址写全了也认；填了中转站地址的不认', () => {
-    expect(getWebAIConfig(S({ summaryApiProvider: 'deepseek', summaryApiKey: 'sk-abc', summaryApiBaseUrl: 'https://api.deepseek.com/v1' }))).not.toBeNull();
-    expect(getWebAIConfig(S({ summaryApiProvider: 'deepseek', summaryApiKey: 'sk-abc', summaryApiBaseUrl: 'https://relay.example.com/v1' }))).toBeNull();
+  it('官方地址写全了也认；DeepSeek 填了中转站地址的按中转站走（缺省不开）', () => {
+    expect(getWebAIConfig(S({ summaryApiProvider: 'deepseek', summaryApiKey: 'sk-abc', summaryApiBaseUrl: 'https://api.deepseek.com/v1' }))?.model).toBe(WEB_MODEL);
+    const relay = S({ summaryApiProvider: 'deepseek', summaryApiKey: 'sk-abc', summaryApiBaseUrl: 'https://relay.example.com/v1' });
+    expect(getWebAIConfig(relay)?.baseUrl).toBe('https://relay.example.com/v1');
+    expect(webSearchState(relay)).toMatchObject({ available: true, on: false, byDefault: false, relay: true });
   });
 
-  it('当前是别家：看存档里有没有 DeepSeek 的 Key', () => {
+  it('当前是别家、自带联网：用它自己的；存着的 DeepSeek Key 不抢', () => {
     const base = { summaryApiProvider: 'openai' as const, summaryApiKey: 'sk-openai' };
+    expect(getWebAIConfig(S(base))).toMatchObject({ apiKey: 'sk-openai', baseUrl: 'https://api.openai.com/v1' });
+    expect(getWebAIConfig(S({ ...base, aiProfiles: { deepseek: { key: 'sk-ds' } } }))?.apiKey).toBe('sk-openai');
+  });
+
+  it('当前那家不带联网（硅基流动）：看存档里有没有 DeepSeek 官方的 Key', () => {
+    const base = { summaryApiProvider: 'custom' as const, summaryApiKey: 'sk-sf', summaryApiBaseUrl: 'https://api.siliconflow.cn/v1', summaryModel: 'Qwen/Qwen3-8B' };
     expect(getWebAIConfig(S(base))).toBeNull();
     expect(getWebAIConfig(S({ ...base, aiProfiles: { deepseek: { key: 'sk-ds' } } }))?.apiKey).toBe('sk-ds');
     expect(getWebAIConfig(S({ ...base, aiProfiles: { deepseek: { key: 'sk-ds', baseUrl: 'https://relay.example.com' } } }))).toBeNull();
@@ -88,24 +96,28 @@ describe('getWebAIConfig / webSearchOn：用哪把 Key、缺省开不开', () =>
   it('DeepSeek 官方本来就在用：缺省开；显式关掉就关', () => {
     const st = { summaryApiProvider: 'deepseek' as const, summaryApiKey: 'sk-abc' };
     expect(webSearchOn(S(st))).toBe(true);
-    expect(webSearchState(S(st))).toEqual({ available: true, on: true, byDefault: true });
+    expect(webSearchState(S(st))).toMatchObject({ available: true, on: true, byDefault: true, label: 'DeepSeek', kind: 'deepseek', inUse: true });
     expect(webSearchOn(S({ ...st, navigatorWebSearch: false }))).toBe(false);
   });
 
   it('DeepSeek 只是存着一把没在用的 Key：缺省不开，显式打开才用', () => {
-    const st = { summaryApiProvider: 'openai' as const, summaryApiKey: 'sk-openai', aiProfiles: { deepseek: { key: 'sk-ds' } } };
+    const st = {
+      summaryApiProvider: 'custom' as const, summaryApiKey: 'sk-sf', summaryApiBaseUrl: 'https://api.siliconflow.cn/v1', summaryModel: 'Qwen/Qwen3-8B',
+      aiProfiles: { deepseek: { key: 'sk-ds' } },
+    };
     expect(webSearchOn(S(st))).toBe(false);
-    expect(webSearchState(S(st))).toEqual({ available: true, on: false, byDefault: false });
+    expect(webSearchState(S(st))).toMatchObject({ available: true, on: false, byDefault: false, inUse: false });
     expect(webSearchOn(S({ ...st, navigatorWebSearch: true }))).toBe(true);
   });
 
-  it('当前是别家、但助手档指着 DeepSeek 官方：也算在用，缺省开', () => {
+  it('快速档不带联网、但助手档指着 DeepSeek 官方：也算在用，缺省开', () => {
     const st = {
-      summaryApiProvider: 'openai' as const, summaryApiKey: 'sk-openai',
+      summaryApiProvider: 'custom' as const, summaryApiKey: 'sk-sf', summaryApiBaseUrl: 'https://api.siliconflow.cn/v1', summaryModel: 'Qwen/Qwen3-8B',
       aiProfiles: { deepseek: { key: 'sk-ds' } },
       assistantProvider: 'deepseek' as const, assistantModel: 'deepseek-v4-pro',
     };
     expect(webSearchOn(S(st))).toBe(true);
+    expect(getWebAIConfig(S(st))).toMatchObject({ apiKey: 'sk-ds', model: WEB_MODEL });
   });
 });
 

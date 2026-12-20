@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NavigatorMemo } from '@/types';
 import {
   askedFollowUp, buildMemoIndex, FOLLOWUP_GAP_MS, FOLLOWUP_KEEP_DAYS, FOLLOWUP_MAX_OFFERS, followUpLine, forgetCandidates, lexicalScore, matchMemos,
-  memoLine, normalizeMemoText, pickFollowUp, pickRoster, queryOf, ROSTER_MAX, STRICT_MATCH, usedMemoIds,
+  memoLine, normalizeMemoText, pickFollowUp, pickRoster, queryOf, ROSTER_BY_CONTEXT, ROSTER_MAX, STRICT_MATCH, usedMemoIds,
 } from '@/utils/navigatorRecall';
 
 const memo = (id: string, text: string, extra: Partial<NavigatorMemo> = {}): NavigatorMemo => ({
@@ -246,5 +246,46 @@ describe('话头', () => {
     expect(line).toContain('用户在等体检结果');
     expect(line.endsWith('体检结果出来了吗')).toBe(true);
     expect(line).toContain('只问这一次');
+  });
+});
+
+describe('常驻清单跟着「对话记多长」放大（第 38 批 q）', () => {
+  it('精简档保持原来的大小，标准 / 长记忆依次放大', () => {
+    expect(ROSTER_BY_CONTEXT.compact).toEqual({ tokens: 1200, max: ROSTER_MAX });
+    expect(ROSTER_BY_CONTEXT.standard.max).toBeGreaterThan(ROSTER_BY_CONTEXT.compact.max);
+    expect(ROSTER_BY_CONTEXT.long.max).toBeGreaterThan(ROSTER_BY_CONTEXT.standard.max);
+    expect(ROSTER_BY_CONTEXT.long.tokens).toBeGreaterThan(ROSTER_BY_CONTEXT.standard.tokens);
+  });
+  it('标准档能装下 80 条短记忆，精简档只装 40 条', () => {
+    const many = Array.from({ length: 120 }, (_, i) => memo(`m${i}`, `第${i}件事`));
+    expect(pickRoster(many, ROSTER_BY_CONTEXT.compact.tokens, ROSTER_BY_CONTEXT.compact.max).length).toBe(40);
+    expect(pickRoster(many, ROSTER_BY_CONTEXT.standard.tokens, ROSTER_BY_CONTEXT.standard.max).length).toBe(80);
+  });
+});
+
+describe('「读」给的检索线索再对一遍（第 38 批 q）', () => {
+  const withCue = (text: string, cue: { topic?: string; keys?: string[] }, prev: string[] = []) => matchMemos(index, text, prev, 4, cue).map((m) => m.memo.id);
+
+  it('原话全是指代、对不上；读把「她」「那事」换成具体的之后就对上了', () => {
+    expect(ids('她最近好点了吗，我有点担心')).toEqual([]);
+    expect(withCue('她最近好点了吗，我有点担心', { topic: '担心妈妈的身体', keys: ['妈妈', '身体'] })).toEqual(['mom']);
+    expect(ids('那事我搞砸了')).toEqual([]);
+    expect(withCue('那事我搞砸了', { topic: '面试没发挥好', keys: ['面试'] })).toEqual(['interview']);
+  });
+
+  it('读出来的检索词算「这句话想起了它」（direct）', () => {
+    const m = matchMemos(index, '那事我搞砸了', [], 4, { keys: ['面试'] });
+    expect(m[0].direct).toBe(true);
+  });
+
+  it('没有线索 / 线索对不上：和原来一样，不凑数', () => {
+    expect(withCue('今天好累啊', { topic: '他很累', keys: [] })).toEqual([]);
+    expect(withCue('今天好累啊', {})).toEqual([]);
+    expect(withCue('明天面试好紧张', { topic: '面试前紧张', keys: ['面试'] })).toEqual(['interview']);
+  });
+
+  it('合计仍最多 4 条', () => {
+    const r = withCue('好多事', { keys: ['面试', '团子', '成都'], topic: '花生 体重 陈奕迅 研究生考试' });
+    expect(r.length).toBeLessThanOrEqual(4);
   });
 });

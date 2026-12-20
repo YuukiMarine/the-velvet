@@ -708,8 +708,8 @@ export interface Settings {
   navigatorRecordsLevel?: 'off' | 'mid' | 'high';
   /**
    * 性格（第 36 批 · LIVE MODE）：对用户只开这一个分档，调所有主动性与心思流露的概率。
-   *   auto 跟着你（缺省，第 38 批 p）：看他平时接不接它的问题 / 话头 / 补的那一句，自己调（账在本机，见 navigatorPace）；
-   *   reserved 收着：不补一句、起话头减半、心思多半放心里；natural 自然；open 外放：常补一句、心思更外露。
+   *   auto 自适应（缺省，第 38 批 p；界面上原叫「跟着你」）：看他平时接不接它的问题 / 话头 / 补的那一句，自己调（账在本机，见 navigatorPace）；
+   *   其余三档在界面上收进「手动调整」：reserved 内敛（原叫「收着」）：不补一句、起话头减半、心思多半放心里；natural 自然；open 外放：常补一句、心思更外露。
    * 读空气本身不受它管（不该能关）。老版本读到 auto 会按「自然」走。
    */
   navigatorTemperament?: 'auto' | 'reserved' | 'natural' | 'open';
@@ -737,9 +737,10 @@ export interface Settings {
   /** 回复下面显示「想起了 x 件事」（第 38 批起缺省关）：打开后能看到这条回复沾到了哪些记忆，点开可以改 / 删 / 别再提 */
   navigatorShowRecall?: boolean;
   /**
-   * 联网搜索（第 38 批 e）：助手判断要查新消息、或你发来链接时，先用 DeepSeek 官方的联网工具查一趟再回答（需要 DeepSeek 官方 Key）。
-   * 缺省（undefined）：快速响应档或助手档本来就落在 DeepSeek 官方上时自动开；DeepSeek 只是存着一把没在用的 Key 时不开。
-   * true = 只要有 DeepSeek 官方 Key 就用；false = 不用。口径见 navigatorWeb.webSearchOn
+   * 联网搜索（第 38 批 e；第 38 批 q 起各家自带的联网都接上）：助手判断要查新消息、或你发来链接时，先联网查一趟再回答。
+   * 走哪家：快速响应档 / 助手档的服务商自带联网就用它；都不带时用存着的 DeepSeek 官方 Key；中转站尽力而为。
+   * 缺省（undefined）：在用的服务商自带联网时自动开；中转站、或只是存着一把没在用的 DeepSeek Key 时不开。
+   * true = 能联网就用；false = 不用。口径见 navigatorWeb.webSearchOn
    */
   navigatorWebSearch?: boolean;
   /** 羁绊页视图：专辑墙（默认）/ 列表；右上角切换、持久记忆（PRD_V2.5_FINAL §5.3） */
@@ -1241,6 +1242,12 @@ export interface NavigatorSessionRow {
    */
   diary?: NavigatorDiary;
   diaryDeleted?: boolean;
+  /**
+   * 归档进度（第 38 批 q · 折叠前先归档）：这一天还没收尾、但最早那段已经要折出对话窗时，先把它交给归档器，
+   * 记下读到了哪条消息（createdAt，含）和到那里为止这一天的摘要；收尾时只读后面那段，摘要接着写。
+   * 长的一天收尾时也按块读、每块落一次进度。收尾后 compactedSummary 才有值；这个字段留着不清（排查用）。
+   */
+  archived?: { through: number; summary: string; personaSummary?: string };
   createdAt: Date;
   updatedAt: Date;
 }

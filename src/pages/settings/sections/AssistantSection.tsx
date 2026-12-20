@@ -26,10 +26,10 @@ import { P4Flower } from '@/ui/p4Kit';
 import type { NavigatorPreset } from '@/types';
 import { Card, Row, Divider, Toggle, Segmented, Btn, Input, Textarea, Chip, Note, Glyph, LinkValue, useSettingsSkin, skinTokens, type GlyphName } from '../kit';
 import { RECORDS_LEVELS, RECORDS_LEVEL_DESC, RECORDS_LEVEL_LABELS, recordsLevelOf, recordsLevelPatch } from '@/utils/navigatorBriefing';
-import { TEMPERAMENT_SETTINGS, TEMPERAMENT_DESC, TEMPERAMENT_LABELS, temperamentSettingOf } from '@/utils/navigatorPace';
+import { MANUAL_TEMPERAMENTS, TEMPERAMENT_DESC, TEMPERAMENT_LABELS, TEMPERAMENT_MODE_LABELS, TEMPERAMENT_MODES, manualTemperamentFrom, temperamentModeOf, temperamentSettingOf } from '@/utils/navigatorPace';
 import { usePaceReadout } from '@/components/navigator/usePaceReadout';
 import { CONTEXT_SIZES, CONTEXT_SIZE_DESC, CONTEXT_SIZE_LABELS, contextSizeOf } from '@/utils/navigatorThread';
-import { webSearchState } from '@/utils/navigatorWeb';
+import { webSearchDesc, webSearchState } from '@/utils/navigatorWeb';
 import { DayTrack } from '../dayTrack';
 import { useSettingsNav } from '../nav';
 
@@ -186,7 +186,7 @@ const FieldLabel = ({ children, extra }: { children: ReactNode; extra?: ReactNod
   );
 };
 
-/** 跟着你（第 38 批 p）：现在摸到哪了、凭什么，以及从头再摸。账在本机，见 navigatorPace */
+/** 自适应（第 38 批 p）：现在摸到哪了、凭什么，以及从头再摸。账在本机，见 navigatorPace */
 const PaceReadoutBlock = () => {
   const skin = useSettingsSkin();
   const t = skinTokens(skin);
@@ -417,20 +417,26 @@ export const AssistantSection = () => {
           </Row>
         </div>
         <Divider />
-        {/* 联网搜索（第 38 批 e）：DeepSeek 官方的服务端联网工具；没有官方 Key 时开关是灰的 */}
+        {/* 联网搜索（第 38 批 e；第 38 批 q 起用各家自带的联网）：在用的服务商都不带联网时开关是灰的 */}
         <div data-testid="web-search">
           <Row id="navigatorWebSearch" glyph="globe" label="联网搜索"
-            desc={web.available
-              ? `要查新消息（新闻、天气、价格、日期…）或你发来链接时，先联网查一趟再回答，回复下面会列出来源。用的是 DeepSeek 官方的联网工具：搜索本身不收费，只算模型用量${web.byDefault ? '' : '。打开后，要查的那一轮的话会发给 DeepSeek'}`
-              : '需要一把 DeepSeek 官方的 Key（经中转站的不行）：在「AI 服务」里配好 DeepSeek，这里才能打开'}
+            desc={webSearchDesc(web)}
             control={<Toggle checked={web.on} disabled={!web.available} onChange={(v) => updateSettings({ navigatorWebSearch: v })} aria-label="联网搜索" />} />
         </div>
         <Divider />
         <div data-testid="temperament">
-          <Row id="navigatorTemperament" glyph="bubble" label="性格" desc={`${TEMPERAMENT_LABELS[temperament]}：${TEMPERAMENT_DESC[temperament]}。读空气不受它管`}>
-            <Segmented ariaLabel="性格" size="sm" value={temperament} onChange={(v) => updateSettings({ navigatorTemperament: v })}
-              options={TEMPERAMENT_SETTINGS.map((v) => ({ value: v, label: TEMPERAMENT_LABELS[v], hint: TEMPERAMENT_DESC[v] }))} />
-            {temperament === 'auto' && <PaceReadoutBlock />}
+          <Row id="navigatorTemperament" glyph="bubble" label="性格"
+            desc={`${temperament === 'auto' ? '自适应' : `手动调整 · ${TEMPERAMENT_LABELS[temperament]}`}：${TEMPERAMENT_DESC[temperament]}。读空气不受它管`}>
+            {/* 两项：自适应 / 手动调整；点了手动才出三档（第一次切过去先选自适应此刻落在的那一档） */}
+            <Segmented ariaLabel="性格" size="sm" value={temperamentModeOf(temperament)}
+              onChange={(m) => updateSettings({ navigatorTemperament: m === 'auto' ? 'auto' : manualTemperamentFrom(temperament) })}
+              options={TEMPERAMENT_MODES.map((m) => ({ value: m, label: TEMPERAMENT_MODE_LABELS[m] }))} />
+            {temperament === 'auto' ? <PaceReadoutBlock /> : (
+              <div className="mt-2" data-testid="temperament-manual">
+                <Segmented ariaLabel="手动调整" size="sm" value={temperament} onChange={(v) => updateSettings({ navigatorTemperament: v })}
+                  options={MANUAL_TEMPERAMENTS.map((v) => ({ value: v, label: TEMPERAMENT_LABELS[v], hint: TEMPERAMENT_DESC[v] }))} />
+              </div>
+            )}
           </Row>
         </div>
         <Divider />

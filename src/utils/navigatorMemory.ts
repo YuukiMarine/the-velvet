@@ -16,32 +16,27 @@ import { v4 as uuidv4 } from 'uuid';
 import { db } from '@/db';
 import { isMetaMemo, memoryIsolated, memoVisibleTo, memoOwner, ownersKey } from '@/utils/navigatorMemoryScope';
 import { tokenize, queryChars } from '@/utils/textTokens';
-import { clampLines, estTokens } from '@/utils/navigatorThread';
+import { estTokens } from '@/utils/navigatorThread';
+import {
+  allowsProfile, archiveItemsOf, archiveLineOf, ARCHIVE_CHUNKS_PER_FINALIZE, ARCHIVE_CHUNKS_PER_FOLD, ARCHIVE_LONG_LINES, chunkStats,
+  planArchiveChunks, priorSummaryLines, progressOf, worthArchiving, type ArchiveProgress,
+} from '@/utils/navigatorArchive';
 import {
   askedFollowUp, buildMemoIndex, FOLLOWUP_KEEP_DAYS, FOLLOWUP_MAX_OFFERS, followUpLine, forgetCandidates, matchMemos, MATCH_HEAD, memoLine,
-  normalizeMemoText, pickFollowUp, pickRoster, ROSTER_BUDGET_TOKENS, ROSTER_HEAD, usedMemoIds,
+  normalizeMemoText, pickFollowUp, pickRoster, ROSTER_BY_CONTEXT, ROSTER_HEAD, usedMemoIds, type ReadCue, type RosterSize,
 } from '@/utils/navigatorRecall';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { chatComplete, getAIConfig, type AIConfig, type AIMessage } from '@/utils/aiClient';
 import { BUILTIN_NAVIGATOR_PRESETS, resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import { calendarTable, dayLabelCN, daysBetween, relativeDayCN, shortMD } from '@/utils/navigatorClock';
 import { followUpCoveredByPromise, isPromise, mentionsTopic, promisePhase, savePromisesFromCompact } from '@/utils/navigatorPromise';
-import type { NavigatorMemo, NavigatorMessageRow, NavigatorPreset, ProfileBlockMeta, ProfileBlocks } from '@/types';
+import type { NavigatorMemo, NavigatorMessageRow, NavigatorPreset, NavigatorSessionRow, ProfileBlockMeta, ProfileBlocks } from '@/types';
 
 // token 估算搬到 navigatorThread（纯函数）；这里照旧转出，老引用不用改
 export { estTokens };
 export { followUpLine, normalizeMemoText };
 
-/** 归档器一次最多读这么多 token 的对话（超了掐头去尾留两端；以前只读最后 80 行，长聊的前半天全丢） */
-const COMPACT_INPUT_TOKENS = 9000;
-/** 对话行数超过这个算「长对话」：记忆可以多收两条 */
-const COMPACT_LONG_LINES = 160;
-/** 会话末 AI compact 的最低门槛：用户消息 ≥2 条或 ≥40 字（第 13 轮从 4 条 / 120 字降下来：短聊也该留下记忆，不然「昨天才说过」就忘） */
-const FINALIZE_MIN_USER_MSGS = 2;
-const FINALIZE_MIN_USER_CHARS = 40;
-/** 允许改写用户画像的门槛（第 13 轮之前的归档门槛）：低于它的短会话只收记忆，不动画像 */
-const PROFILE_MIN_USER_MSGS = 4;
-const PROFILE_MIN_USER_CHARS = 120;
+// 归档器一次读多少、门槛、长对话的口径都搬到 navigatorArchive（第 38 批 q：分块读、不掐中间，折叠前先归档）
 
 // ── compact LLM 调用 ──
 
@@ -372,11 +367,15 @@ const cleanCues = (raw: unknown): string[] | undefined => {
   return out.length ? out : undefined;
 };
 
-/** 归档时画像这头的附加信息（第 35 批 f）：每块的来历；short = 短会话（只认关键自我定义）；long = 很长的一天（记忆可以多收，第 38 批） */
+/**
+ * 归档时画像这头的附加信息（第 35 批 f）：每块的来历；short = 短会话（只认关键自我定义）；long = 很长的一段（记忆可以多收，第 38 批）；
+ * prior = 这一天前面已经归档过的那段的摘要（第 38 批 q · 续读：摘要接着写，记忆只从新的这段里找）
+ */
 interface CompactProfileOpts {
   meta?: Partial<Record<keyof ProfileBlocks, ProfileBlockMeta>>;
   short?: boolean;
   long?: boolean;
+  prior?: string;
 }
 
 async function compactViaAI(
@@ -397,7 +396,7 @@ async function compactViaAI(
       : profileOpts.long ? '【长对话】这段很长（中间可能省略了几行）：memories 可以写到 4 条，summary 可以写到 200 字。\n' : '';
     const messages: AIMessage[] = [
       { role: 'system', content: COMPACT_PROTOCOL },
-      { role: 'user', content: `这段对话发生在 ${dayLabelCN(dateKey)}（${dateKey}）。\n【日历】\n${calendarTable(dateKey, 21)}\n陪伴 AI 的名字：${personaName}\n${shortLine}【现有用户画像】\n${profileText}\n【已有的相关记忆】\n${relatedText}\n【对话片段】\n${lines.join('\n')}` },
+      { role: 'user', content: `这段对话发生在 ${dayLabelCN(dateKey)}（${dateKey}）。\n【日历】\n${calendarTable(dateKey, 21)}\n陪伴 AI 的名字：${personaName}\n${shortLine}${priorSummaryLines(profileOpts.prior ?? '')}【现有用户画像】\n${profileText}\n【已有的相关记忆】\n${relatedText}\n【对话片段】\n${lines.join('\n')}` },
     ];
     try {
       raw = await chatComplete(cfg, messages, { temperature: 0.3, maxTokens: 1100, jsonMode: true, purpose: 'compact' });
@@ -425,7 +424,7 @@ async function compactViaAI(
         } as CompactMemoryOp;
       })
       .filter((m): m is CompactMemoryOp => !!m);
-    const summary = String(parsed.summary ?? '').trim().slice(0, profileOpts.long ? 260 : 200);
+    const summary = String(parsed.summary ?? '').trim().slice(0, profileOpts.long || profileOpts.prior ? 260 : 200);
     if (!summary) return null;
     // 画像：对象（分块）或旧式整段字符串（当作 identity）
     let profile: Partial<ProfileBlocks> | null = null;
@@ -477,16 +476,7 @@ export async function _compactForTest(lines: string[], personaName: string, oldP
 
 /** 消息行 → compact 输入行（卡片折叠为一行事实） */
 export function rowsToLines(rows: NavigatorMessageRow[]): string[] {
-  return rows
-    .map((r) => {
-      if (r.role === 'card') {
-        const status = r.cardStatus === 'done' ? '已确认' : r.cardStatus === 'cancelled' ? '已取消' : '未确认';
-        return `[卡片·${status}] ${r.receipt ?? r.text ?? ''}`.trim();
-      }
-      if (r.role === 'summary') return `[早前摘要] ${r.text ?? ''}`;
-      return `${r.heavy ? '[沉] ' : ''}${r.role === 'user' ? '用户' : 'AI'}：${r.text ?? ''}`;
-    })
-    .filter((l) => l.length > 3);
+  return rows.map(archiveLineOf).filter((l) => l.length > 3);
 }
 
 /**
@@ -618,7 +608,17 @@ export interface LastChatSummary {
 let finalizing: Promise<LastChatSummary | null> | null = null;
 
 /**
- * 归档「今天之前、尚无摘要」的会话（最多 3 条，防积压风暴）。
+ * 归档排队（第 38 批 q）：开窗收尾和折叠前归档都会动同一场会话的进度，一次只跑一个，各自进去后再读一遍库里的进度。
+ */
+let archiveQueue: Promise<unknown> = Promise.resolve();
+function serialArchive<T>(fn: () => Promise<T>): Promise<T> {
+  const p = archiveQueue.then(fn, fn);
+  archiveQueue = p.catch(() => undefined);
+  return p;
+}
+
+/**
+ * 归档「今天之前、尚无摘要」的会话（最多 3 场；长的一天分块读，一次最多读 ARCHIVE_CHUNKS_PER_FINALIZE 块，没读完的下次接着读）。
  * 返回最近一次（今天之前）会话的中性摘要和日子，供跨日叙事问候即取即用。
  */
 /**
@@ -628,13 +628,56 @@ let finalizing: Promise<LastChatSummary | null> | null = null;
  */
 export function finalizeStaleSessions(activePresetId?: string): Promise<LastChatSummary | null> {
   if (finalizing) return finalizing;
-  finalizing = finalizeStaleSessionsInner(activePresetId).finally(() => { finalizing = null; });
+  finalizing = serialArchive(() => finalizeStaleSessionsInner(activePresetId)).finally(() => { finalizing = null; });
   return finalizing;
 }
 
 /** 会话所属人格的名字（compact 提示词里的「陪伴 AI 的名字」；以前写死成黑猫） */
 async function personaNameOf(presetId: string | undefined, custom: NavigatorPreset[]): Promise<string> {
   return resolveNavigatorPreset(presetId, custom).name;
+}
+
+type ArchiveOutcome = 'complete' | 'budget' | 'failed' | 'stopped';
+
+/**
+ * 从进度往后、until 之前（不给 = 读到底）的这段交给归档器，按块读、每块带上前面的摘要；每读完一块就把进度落库。
+ *   · final（收尾）：太短、不值得叫模型的块直接跳过（进度照样往后挪）；
+ *   · 不是 final（折叠前）：碰到不值得读的块就停，留给收尾时和后面的话一起读。
+ * 返回：complete 读完了 / budget 份额用完了（下次接着读）/ failed 模型没回成 / stopped 折叠前碰到太短的块停下了。
+ */
+async function archiveSessionRange(
+  session: NavigatorSessionRow,
+  rows: NavigatorMessageRow[],
+  opts: { until?: number; final: boolean; cfg: AIConfig; custom: NavigatorPreset[]; budget: { chunks: number } },
+): Promise<{ outcome: ArchiveOutcome; progress: ArchiveProgress | null }> {
+  let progress = progressOf(session);
+  const items = archiveItemsOf(rows, progress?.through ?? Number.NEGATIVE_INFINITY, opts.until);
+  const chunks = planArchiveChunks(items);
+  if (!chunks.length) return { outcome: 'complete', progress };
+  const sessionPreset = session.presetId ?? BUILTIN_NAVIGATOR_PRESETS[0].id;
+  const personaName = await personaNameOf(session.presetId, opts.custom);
+  for (const chunk of chunks) {
+    const stats = chunkStats(chunk);
+    if (!worthArchiving(stats)) {
+      if (!opts.final) return { outcome: 'stopped', progress };
+      continue; // 收尾时零碎的尾巴：不叫模型，下面按读完了算
+    }
+    if (opts.budget.chunks <= 0) return { outcome: 'budget', progress };
+    opts.budget.chunks--;
+    const lines = chunk.map((x) => x.line);
+    const long = lines.length > ARCHIVE_LONG_LINES;
+    const allowProfile = allowsProfile(stats);
+    const related = await relatedMemosFor(lines, sessionPreset);
+    const profileState = await getProfileState(sessionPreset);
+    const result = await compactViaAI(opts.cfg, lines, personaName, profileState.blocks, session.dateKey, related,
+      { meta: profileState.meta, short: !allowProfile, long, prior: progress?.summary });
+    if (!result) return { outcome: 'failed', progress };
+    await persistMemories(result, session.dateKey, allowProfile, sessionPreset, personaName, related, session.id, long ? 5 : 3);
+    progress = { through: chunk[chunk.length - 1].at, summary: result.summary, personaSummary: result.personaSummary };
+    await db.navigatorSessions.update(session.id, { archived: progress, updatedAt: new Date() }).catch(() => {});
+    session.archived = progress;
+  }
+  return { outcome: 'complete', progress };
 }
 
 async function finalizeStaleSessionsInner(activePresetId?: string): Promise<LastChatSummary | null> {
@@ -654,31 +697,20 @@ async function finalizeStaleSessionsInner(activePresetId?: string): Promise<Last
     const cfg = getAIConfig(useAppStore.getState().settings);
     let custom: NavigatorPreset[] = [];
     try { custom = await db.navigatorPresets.toArray(); } catch { /* 按内置解析 */ }
+    const budget = { chunks: ARCHIVE_CHUNKS_PER_FINALIZE };
     for (const session of targets) {
       const rows = await db.navigatorMessages.where('sessionId').equals(session.id).sortBy('createdAt');
-      const userMsgs = rows.filter((r) => r.role === 'user');
-      const userChars = userMsgs.reduce((n, r) => n + (r.text?.length ?? 0), 0);
       let summary: string;
       let personaSummary: string | undefined;
-      if (cfg && (userMsgs.length >= FINALIZE_MIN_USER_MSGS || userChars >= FINALIZE_MIN_USER_CHARS)) {
-        const sessionPreset = session.presetId ?? BUILTIN_NAVIGATOR_PRESETS[0].id;
-        const personaName = await personaNameOf(session.presetId, custom);
-        const allLines = rowsToLines(rows);
-        const long = allLines.length > COMPACT_LONG_LINES;
-        const lines = clampLines(allLines, COMPACT_INPUT_TOKENS);
-        const related = await relatedMemosFor(lines, sessionPreset);
-        const allowProfile = userMsgs.length >= PROFILE_MIN_USER_MSGS || userChars >= PROFILE_MIN_USER_CHARS;
-        const profileState = await getProfileState(sessionPreset);
-        const result = await compactViaAI(cfg, lines, personaName, profileState.blocks, session.dateKey, related, { meta: profileState.meta, short: !allowProfile, long });
-        if (result) {
-          summary = result.summary;
-          personaSummary = result.personaSummary;
-          await persistMemories(result, session.dateKey, allowProfile, sessionPreset, personaName, related, session.id, long ? 5 : 3);
-        } else {
-          summary = localSummary(rows);
-        }
+      if (cfg) {
+        const r = await archiveSessionRange(session, rows, { final: true, cfg, custom, budget });
+        if (r.outcome === 'budget') continue; // 份额用完了：这场下次开窗接着读，先不收尾
+        // 读完了 / 模型没回成：有前面读成的摘要就用它，一块都没读成（太短 / 失败）就本地拼一句
+        summary = r.progress?.summary || localSummary(rows);
+        personaSummary = r.progress?.personaSummary;
       } else {
-        summary = localSummary(rows);
+        summary = progressOf(session)?.summary || localSummary(rows);
+        personaSummary = progressOf(session)?.personaSummary;
       }
       await db.navigatorSessions.update(session.id, {
         compactedSummary: summary,
@@ -692,6 +724,36 @@ async function finalizeStaleSessionsInner(activePresetId?: string): Promise<Last
     if (import.meta.env.DEV) console.warn('[navigator] 会话末 compact 失败', e);
   }
   return last;
+}
+
+/**
+ * 折叠前先归档（第 38 批 q）：对话窗要把 until 之前的原话折进前情提要了——这个人格还没收尾的会话里，until 之前、还没归档的那段
+ * 先交给归档器（记忆 / 画像 / 约定照常落库，进度记在会话行上）。今天的会话也读：原话离开窗口时，它已经被读过了。
+ * 太短的一段不读（留给收尾）；没配 AI / 失败不影响折叠，收尾时还会从进度往后读。
+ */
+export function archiveBeforeFold(presetId: string, until: number): Promise<void> {
+  return serialArchive(async () => {
+    try {
+      const cfg = getAIConfig(useAppStore.getState().settings);
+      if (!cfg) return;
+      const today = toLocalDateKey();
+      const cat = BUILTIN_NAVIGATOR_PRESETS[0].id;
+      const sessions = (await db.navigatorSessions.toArray())
+        .filter((s) => (s.presetId ?? cat) === presetId && !s.compactedSummary && s.dateKey <= today && (progressOf(s)?.through ?? 0) < until)
+        .sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+      if (!sessions.length) return;
+      let custom: NavigatorPreset[] = [];
+      try { custom = await db.navigatorPresets.toArray(); } catch { /* 按内置解析 */ }
+      const budget = { chunks: ARCHIVE_CHUNKS_PER_FOLD };
+      for (const session of sessions) {
+        const rows = await db.navigatorMessages.where('sessionId').equals(session.id).sortBy('createdAt');
+        const r = await archiveSessionRange(session, rows, { until, final: false, cfg, custom, budget });
+        if (r.outcome === 'budget' || r.outcome === 'failed') return;
+      }
+    } catch (e) {
+      if (import.meta.env.DEV) console.warn('[navigator] 折叠前归档失败（收尾时再读）', e);
+    }
+  });
 }
 
 /** 无 Key / 不足门槛的本地拼接摘要 */
@@ -763,8 +825,13 @@ export interface TurnMemory {
   rosterBlock: string;
   /** ② 和这句话沾边的：放进这一轮的素材（没对上为空串——不凑数） */
   matchBlock: string;
-  /** 沾边的那几条的 id */
+  /** 沾边的那几条的 id（rematch 之前的那一份：走神位排除用） */
   matchedIds: string[];
+  /**
+   * 「读」完之后用它给的检索线索再对一遍（第 38 批 q）：合计仍最多 4 条，之后 noteReply 按新的这份记。
+   * 返回新的 ② 块和沾边的 id（没对上一条为空）。
+   */
+  rematch: (cue: ReadCue) => { block: string; ids: string[] };
   /** 「忘掉那条」的候选（给分诊认 id；比 ② 松，不贴给表演） */
   refs: Array<{ id: string; text: string }>;
   /** ③ 现在可以问的话头（没有为 null）：交给闲聊位排队，问没问出口用 noteFollowUpOffered 记 */
@@ -773,13 +840,13 @@ export interface TurnMemory {
   noteReply: (replyText: string) => Promise<string[]>;
 }
 
-const NO_MEMORY: TurnMemory = { rosterBlock: '', matchBlock: '', matchedIds: [], refs: [], followUp: null, noteReply: async () => [] };
+const NO_MEMORY: TurnMemory = { rosterBlock: '', matchBlock: '', matchedIds: [], refs: [], followUp: null, rematch: () => ({ block: '', ids: [] }), noteReply: async () => [] };
 
 /**
  * 这一轮带哪些记忆。queryText 为空（问候）时只有清单和话头。纯本地零 AI；异常返回空（记忆失效不阻断对话）。
  * prevUser = 之前几句用户的话（新的在后），权重减半——指代（「那个考试」）才接得上。
  */
-export async function loadTurnMemory(queryText: string, presetId?: string, prevUser: string[] = [], rosterTokens: number = ROSTER_BUDGET_TOKENS): Promise<TurnMemory> {
+export async function loadTurnMemory(queryText: string, presetId?: string, prevUser: string[] = [], rosterSize: RosterSize = ROSTER_BY_CONTEXT.compact): Promise<TurnMemory> {
   try {
     const all = (await db.navigatorMemos.where('status').equals('active').toArray())
       .filter((m) => !isMetaMemo(m) && !m.muted) // 画像另行常驻注入，说法另有一块，别再提的不进
@@ -800,23 +867,31 @@ export async function loadTurnMemory(queryText: string, presetId?: string, prevU
             : '（还没到日子，别追问结果）';
     };
     const index = buildMemoIndex(memos);
-    const roster = pickRoster(memos, rosterTokens);
-    const matched = queryText.trim() ? matchMemos(index, queryText, prevUser) : [];
+    const roster = pickRoster(memos, rosterSize.tokens, rosterSize.max);
+    let matched = queryText.trim() ? matchMemos(index, queryText, prevUser) : [];
     const refs = queryText.trim()
       ? forgetCandidates(index, queryText, matched).map((m) => ({ id: m.id, text: m.text }))
       : [];
     const followUp = pickFollowUp(memos.filter((m) => !relatedOf(m)));
-    const candidates = [...roster];
-    for (const x of matched) if (!candidates.some((m) => m.id === x.memo.id)) candidates.push(x.memo);
+    const matchBlockOf = (ms: typeof matched): string => (ms.length ? `${MATCH_HEAD}\n${ms.map((x) => memoLine(x.memo, noteOf(x.memo))).join('\n')}` : '');
+    const candidatesOf = (): NavigatorMemo[] => {
+      const out = [...roster];
+      for (const x of matched) if (!out.some((m) => m.id === x.memo.id)) out.push(x.memo);
+      return out;
+    };
     return {
       rosterBlock: roster.length ? `${ROSTER_HEAD}\n${roster.map((m) => memoLine(m, noteOf(m))).join('\n')}` : '',
-      matchBlock: matched.length ? `${MATCH_HEAD}\n${matched.map((x) => memoLine(x.memo, noteOf(x.memo))).join('\n')}` : '',
+      matchBlock: matchBlockOf(matched),
       matchedIds: matched.map((x) => x.memo.id),
       refs,
       followUp,
+      rematch: (cue: ReadCue) => {
+        if (queryText.trim() && ((cue.keys?.length ?? 0) > 0 || cue.topic?.trim())) matched = matchMemos(index, queryText, prevUser, 4, cue);
+        return { block: matchBlockOf(matched), ids: matched.map((x) => x.memo.id) };
+      },
       noteReply: async (replyText: string): Promise<string[]> => {
         try {
-          const used = usedMemoIds(index, replyText, queryText, candidates);
+          const used = usedMemoIds(index, replyText, queryText, candidatesOf());
           // 靠前两句的话题带出来的（direct=false）不算「这句话想起了它」——回复里真用到了才算
           const ids = [...new Set([...matched.filter((x) => x.direct).map((x) => x.memo.id), ...used])].slice(0, 4);
           const now = new Date();

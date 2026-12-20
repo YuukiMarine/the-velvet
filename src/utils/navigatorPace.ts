@@ -1,7 +1,7 @@
 /**
- * navigatorPace — 自适应节奏（第 38 批 p）：「性格」选「跟着你」时，它有多主动不再是固定的一档，而是看你平时接不接。
+ * navigatorPace — 自适应节奏（第 38 批 p）：「性格」选「自适应」时，它有多主动不再是固定的一档，而是看你平时接不接。
  *
- * 以前只有三档（收着 / 自然 / 外放），用户得自己猜哪档合适，而且合适的档会变。现在多一档「跟着你」（没选过性格的人默认就是它）：
+ * 以前只有三档（收着〔现在叫内敛〕 / 自然 / 外放），用户得自己猜哪档合适，而且合适的档会变。现在多一档「自适应」（没选过性格的人默认就是它）：
  *   · 看三样它主动起的头——它问的问题（ask）、它起的话头（topic，约定 / 话头 / 走神 / 旧事 / 近况 / 自己的事）、
  *     回完过一会儿补的那一句（after）——你接没接。
  *   · 接没接不另外花调用：就用每轮「读」已经判好的 answered（在回应 / 没接接着说自己的 / 换了话题），
@@ -10,28 +10,35 @@
  *   · 三路各记各的（接了 / 没接两个数），再向总体靠拢——证据少的那一路先借总体的判断。
  *     两周折半（口味会变），每路封顶（老账不压新账）。没证据时就是「自然」那一档，一个数不差。
  *   · 调的是四个旋钮：补一句的概率、起话头的概率、连问几轮才提醒「别再问」、心思露多少（经 temperamentOf 给 navigatorInner）。
- *     读空气照旧不归它管。跟着你的时候旋钮不会拧到零（补一句最低还留一点），不然永远看不到你口味变了。
+ *     读空气照旧不归它管。自适应的时候旋钮不会拧到零（补一句最低还留一点），不然永远看不到你口味变了。
  * 账只记在这台设备的 localStorage 里（节流状态同口径：不上云、不进备份），只有次数和时间，没有聊天内容；
  * 「清空数据」时一起清（localCaches）。设置里看得到它现在摸到哪了，也能让它重新摸索。
- * 固定三档的行为和以前完全一样；账照记（换回「跟着你」时不用从头摸）。
+ * 固定三档的行为和以前完全一样；账照记（换回「自适应」时不用从头摸）。
  */
 import type { Settings } from '@/types';
 
 // ── 性格（设置里的那一个分档） ──
 
-/** 实际起作用的三档（跟着你的时候由账本算出来落在哪一档） */
+/** 实际起作用的三档（自适应的时候由账本算出来落在哪一档） */
 export type NavigatorTemperament = 'reserved' | 'natural' | 'open';
-/** 设置里选的：跟着你 + 三个固定档 */
+/** 设置里存的：自适应 + 三个固定档（存的值沿用第 38 批 p，界面上改叫「自适应 / 手动调整」） */
 export type TemperamentSetting = 'auto' | NavigatorTemperament;
 export const TEMPERAMENT_SETTINGS: TemperamentSetting[] = ['auto', 'reserved', 'natural', 'open'];
-export const TEMPERAMENT_LABELS: Record<TemperamentSetting, string> = { auto: '跟着你', reserved: '收着', natural: '自然', open: '外放' };
+export const TEMPERAMENT_LABELS: Record<TemperamentSetting, string> = { auto: '自适应', reserved: '内敛', natural: '自然', open: '外放' };
+/** 手动调整时的三档（界面上点了「手动调整」才出来） */
+export const MANUAL_TEMPERAMENTS: NavigatorTemperament[] = ['reserved', 'natural', 'open'];
+/** 设置里先选的两项：自适应 / 手动调整 */
+export type TemperamentMode = 'auto' | 'manual';
+export const TEMPERAMENT_MODES: TemperamentMode[] = ['auto', 'manual'];
+export const TEMPERAMENT_MODE_LABELS: Record<TemperamentMode, string> = { auto: '自适应', manual: '手动调整' };
+export const temperamentModeOf = (t: TemperamentSetting): TemperamentMode => (t === 'auto' ? 'auto' : 'manual');
 export const TEMPERAMENT_DESC: Record<TemperamentSetting, string> = {
   auto: '看你平时接不接它的问题、话头和补的那一句，自己慢慢调',
   reserved: '少主动：不补一句、少起话头，心思多半放在心里',
   natural: '像平常的朋友：偶尔回完再补一句、偶尔起个话头，心思该露的时候露',
   open: '更主动：常补一句、爱起话头，心思更外露',
 };
-/** 设置里选的是哪个（没选过 = 跟着你） */
+/** 设置里选的是哪个（没选过 = 自适应） */
 export const temperamentSettingOf = (settings: Pick<Settings, 'navigatorTemperament'>): TemperamentSetting => settings.navigatorTemperament ?? 'auto';
 
 // ── 账本 ──
@@ -292,9 +299,9 @@ export interface PaceKnobs {
 }
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * Math.min(1, Math.max(0, t));
-/** 跟着你时补一句的概率：0 → 5%（留一点，好知道口味变没变）、0.5 → 25%（= 自然）、1 → 50%（= 外放） */
+/** 自适应时补一句的概率：0 → 5%（留一点，好知道口味变没变）、0.5 → 25%（= 自然）、1 → 50%（= 外放） */
 export const afterthoughtAt = (level: number): number => (level <= 0.5 ? lerp(0.05, 0.25, level / 0.5) : lerp(0.25, 0.5, (level - 0.5) / 0.5));
-/** 跟着你时起话头的概率：0 → 40%、0.5 以上 → 100%（= 自然 / 外放） */
+/** 自适应时起话头的概率：0 → 40%、0.5 以上 → 100%（= 自然 / 外放） */
 export const slotAt = (level: number): number => (level >= 0.5 ? 1 : lerp(0.4, 1, level / 0.5));
 export const askLimitAt = (level: number): 1 | 2 | 3 => (level < RESERVED_BELOW ? 1 : level > OPEN_ABOVE ? 3 : 2);
 
@@ -353,7 +360,7 @@ export function raisedTopic(replyText: string, probes: readonly string[]): boole
 export type PaceTendency = 'often' | 'sometimes' | 'rarely' | 'unknown';
 const CHANNEL_LABEL: Record<PaceChannelId, string> = { ask: '它问的问题', topic: '它起的话头', after: '它补的那一句' };
 const TENDENCY_TEXT: Record<PaceTendency, string> = { often: '常接', sometimes: '有时接', rarely: '不太接', unknown: '还没数' };
-const BAND_LABEL: Record<NavigatorTemperament, string> = { reserved: '偏收着', natural: '自然', open: '偏外放' };
+const BAND_LABEL: Record<NavigatorTemperament, string> = { reserved: '偏内敛', natural: '自然', open: '偏外放' };
 
 export interface PaceReadout {
   band: NavigatorTemperament;
@@ -386,7 +393,7 @@ export function paceReadout(state: PaceState, now: number): PaceReadout {
   // 他明说的话和现在偏的方向一致：缘由就说这句话（比「你多半没接」准）；不一致的只在后面提一句「它记着」
   const cueLeads = cueFresh !== null && (cueFresh === 'more' ? band === 'open' : band === 'reserved');
   const lead = exploring ? '还在摸索：先照「自然」来，再聊几天就有数了。'
-    : band === 'reserved' ? (cueLeads ? `${cueSaid}，所以它收着点：少问、少补一句。` : '它起的头你多半没接，所以它少问、少补一句。')
+    : band === 'reserved' ? (cueLeads ? `${cueSaid}，所以它收敛一点：少问、少补一句。` : '它起的头你多半没接，所以它少问、少补一句。')
       : band === 'open' ? (cueLeads ? `${cueSaid}，所以它放开了一点。` : '它起的头你常接，所以它放开了一点。')
         : '你有时接有时不接，它照平常的来。';
   const cueNote = cueSaid && !cueLeads ? `${cueSaid}，它记着。` : '';
@@ -464,8 +471,16 @@ export function paceKnobs(settings: Pick<Settings, 'navigatorTemperament'>, now:
   return knobsFor(setting, setting === 'auto' ? loadPace(now) : emptyPace(now), now);
 }
 
-/** 实际起作用的是哪一档（心思的强度用；跟着你时由账本算） */
+/** 实际起作用的是哪一档（心思的强度用；自适应时由账本算） */
 export const temperamentOf = (settings: Pick<Settings, 'navigatorTemperament'>, now: number = Date.now()): NavigatorTemperament => paceKnobs(settings, now).band;
+
+/**
+ * 从「自适应」切到「手动调整」时先选中哪一档：自适应此刻落在的那一档（还没摸出来就是「自然」），切过去它的表现不会突变。
+ * 本来就是手动的，原样返回。
+ */
+export function manualTemperamentFrom(current: TemperamentSetting, now: number = Date.now()): NavigatorTemperament {
+  return current === 'auto' ? temperamentOf({ navigatorTemperament: 'auto' }, now) : current;
+}
 
 /**
  * 一轮回完之后记账：他这一句对上一轮起的头接没接（或者明说了什么），这一轮又起了什么头。
