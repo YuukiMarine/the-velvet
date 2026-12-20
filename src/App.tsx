@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { useCloudStore } from '@/store/cloud';
-import { readLastSync, trySyncInBackground, resolveConflictKeepLocal, resolveConflictKeepCloud, acceptDiffKeepLocal, acceptDiffKeepCloud } from '@/services/sync';
+import { readLastSync, trySyncInBackground, tryCatchUp, beginBoot, noteBootLoaded, resolveConflictKeepLocal, resolveConflictKeepCloud, acceptDiffKeepLocal, acceptDiffKeepCloud } from '@/services/sync';
 import { pb as pbClient } from '@/services/pocketbase';
 import { SyncStatusBadge } from '@/components/auth/SyncStatusBadge';
 import { ConflictDialog } from '@/components/auth/ConflictDialog';
@@ -283,6 +283,10 @@ function App() {
       try {
         setIsLoading(true);
         setError(null);
+        // 第 38 批 i：开机的同时去看一眼云端有没有别的设备的新内容（不挡下面的读库；没登录 / 离线 / 刚看过什么都不发）。
+        // 开机尾巴里会自动改数据的那几步（清扫、同伴每日维护、委托自动领取）会等它一下，跑在拉下来的新数据上——
+        // 见 services/sync 的 beginBoot。安全模式不看云端（启动看门狗已经判定开机有问题，少一步是一步）
+        beginBoot({ skipCatchUp: bootInfo.safeMode });
         // 首屏必需的那一截：用户 / 设置 / 核心表 / 今日塔罗（实测 0.03～0.14s）；其余见下面 finishBoot
         bootStage('init');
         await initializeApp({ deferTail: true });
@@ -299,6 +303,8 @@ function App() {
         setError(err instanceof Error ? err.message : '初始化失败');
       } finally {
         setIsLoading(false);
+        // 首屏那一截读完了（成功失败都要报）：等着落库的同步可以写了
+        noteBootLoaded();
       }
       // 首屏之后的尾巴（第 12 轮）：命运 / 长占 / 宣告卡清扫 / 同伴维护 / 谏言 / 记账 / 愿望——
       // 以前全串在「加载中」页后面等，现在首页先画、它们在后台接着读；通知排程等它们到齐再排
@@ -309,6 +315,8 @@ function App() {
         console.warn('[velvet] boot tail failed', e);
       }
       void useAppStore.getState().syncNotifications(); // F2a：启动后排程本地通知
+      // 第 38 批 i：开机时没看成云端的（安全模式 / 节流内）这里再试一次：有别处的新内容、且本机那张表没动过才拉；不挡启动、内部节流
+      void tryCatchUp();
       // 第 29 批 · 原生桥：日历闹钟能力 / AI 后台续命（网页版与旧包都静默）；安卓沉浸式 inset 挪到了 main.tsx 最前面（第 33 批）
       void initNativeCalendar();
       initKeepAlive();
@@ -440,14 +448,14 @@ function App() {
     return () => remove?.();
   }, []);
 
-  // 恢复上次同步时间 + 监听切到后台时静默推送到云端
+  // 恢复上次同步时间 + 监听切到后台时静默同步（只动变了的表，见 services/sync 的 trySyncInBackground）
   useEffect(() => {
     const last = readLastSync();
     if (last) useCloudStore.getState().setLastSyncAt(last);
 
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
-        // 切到后台：静默推送本地最新数据（失败不扰民）
+        // 切到后台：静默同步（本机的新改动推上去、云端别处的新内容拉下来；失败不扰民）
         void trySyncInBackground();
         // 桌面组件也趁这一下刷成最新（第 5 轮：以前切后台不推，组件停在进 App 前的样子）
         void import('@/utils/widgetSnapshot').then(m => m.pushWidgetSnapshotNow());
@@ -484,6 +492,9 @@ function App() {
       const today = toLocalDateKey();
       if (today !== lastDateRef.current) {
         lastDateRef.current = today;
+        // 第 38 批 i：跨日的重载 / 清扫会动本机数据——先追平云端（限时 1.5 秒；没有别的设备在用时内部一小时才看一次），
+        // 让它们跑在新数据上，不然同一张表又成了「两边都改过」
+        await Promise.race([tryCatchUp({ fresh: true }), new Promise<void>(r => setTimeout(r, 1500))]);
         await loadData();
         await loadDailyDivination(); // 换日后重置今日塔罗状态
         await sweepExpiredReadings();
@@ -492,6 +503,8 @@ function App() {
       }
       // F2a：每次切回前台重排本地通知，保持「快照」新鲜（条件已满足的提醒自然不再排程）
       void syncNotifications();
+      // 第 38 批 i：切回前台也追平一次云端（另一台设备刚用过的话，这里把它的新内容接过来；内部节流）
+      void tryCatchUp();
       // 跨周 / 跨月时 App 可能一直在后台没被杀：切回前台也检查一次要不要补写上一期总结
       void import('@/utils/autoSummary').then(m => m.maybeAutoWriteSummaries());
       // FS4 短期 C 路线：没有厂商推送通道，「你的弹幕过审了」靠开 App 时自查
@@ -1617,6 +1630,10 @@ const GlobalDiffDialog = () => {
       onKeepCloud={async () => {
         await acceptDiffKeepCloud();
         setDiff(null);
+      }}
+      onReview={() => {
+        setDiff(null);
+        useCloudStore.getState().openMerge(null);
       }}
       onDismiss={() => setDiff(null)}
     />

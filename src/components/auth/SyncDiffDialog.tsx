@@ -2,6 +2,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { createPortal } from 'react-dom';
 import type { SyncDiff } from '@/services/sync';
 import { DownloadIcon, UploadIcon } from '@/components/icons';
+import { tableLabel } from '@/services/syncMerge';
 
 /** 中文表名映射（只展示有差异的条目） */
 const TABLE_LABELS: Record<string, string> = {
@@ -33,6 +34,8 @@ interface Props {
   diff: SyncDiff | null;
   onKeepLocal: () => Promise<void> | void;
   onKeepCloud: () => Promise<void> | void;
+  /** 不整体覆盖，改去「和云端对一对」逐表看、两边都留（第 38 批 i）。不传就不显示这个出口 */
+  onReview?: () => void;
   onDismiss: () => void;
 }
 
@@ -47,7 +50,7 @@ function formatTimestamp(d: Date | null): string {
   return d.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
-export function SyncDiffDialog({ isOpen, diff, onKeepLocal, onKeepCloud, onDismiss }: Props) {
+export function SyncDiffDialog({ isOpen, diff, onKeepLocal, onKeepCloud, onReview, onDismiss }: Props) {
   // 不做组件级早退：早退会连 AnimatePresence 一起卸载，exit 动画从不播放（B14 模式）。
   // 条件渲染放在 AnimatePresence 内部；diff 为空时下面的派生值走空安全默认。
   const changed = diff ? diff.tables.filter(t => t.diff !== 0) : [];
@@ -148,7 +151,7 @@ export function SyncDiffDialog({ isOpen, diff, onKeepLocal, onKeepCloud, onDismi
                 </div>
                 <div className="divide-y divide-gray-100 dark:divide-gray-800">
                   {changed.map(t => {
-                    const label = TABLE_LABELS[t.key] || t.key;
+                    const label = TABLE_LABELS[t.key] || tableLabel(t.key);
                     const sign = t.diff > 0 ? '+' : '';
                     const colorClass = t.diff > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
                     return (
@@ -171,7 +174,7 @@ export function SyncDiffDialog({ isOpen, diff, onKeepLocal, onKeepCloud, onDismi
             )}
 
             <p className="text-[10px] text-gray-500 dark:text-gray-400 leading-relaxed">
-              自动同步已改为每 24 小时至多一次；若差异明显会弹出本窗口确认，不再静默全量覆盖。
+              自动同步只动变了的内容；遇到会让某一边少掉一大截的情况（比如本机数据清空过），才弹出本窗口请你确认方向。
             </p>
 
             {isConsistent ? (
@@ -206,6 +209,14 @@ export function SyncDiffDialog({ isOpen, diff, onKeepLocal, onKeepCloud, onDismi
                     上传本地数据覆盖云端
                   </button>
                 </div>
+                {onReview && (
+                  <button
+                    onClick={onReview}
+                    className="w-full py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 text-sm font-bold"
+                  >
+                    不覆盖，逐表对一对（两边都留）
+                  </button>
+                )}
                 <button
                   onClick={onDismiss}
                   className="w-full py-2 rounded-xl text-xs font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"

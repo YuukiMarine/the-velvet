@@ -3,6 +3,7 @@ import { User, Attribute, Activity, Achievement, Skill, Settings, ThemeType, Att
 import { TAROT_BY_ID } from '@/constants/tarot';
 import { summarizeCounsel, type CounselContext, type CounselConfidantBrief, type CounselRecentEvent } from '@/utils/counselAI';
 import { db } from '@/db';
+import { bootGate } from '@/utils/bootGate';
 import { deleteImagesOfActivity, loadActivityImageIndex, findOrphanActivityImages, pruneOrphanActivityImages } from '@/utils/activityImages';
 import { freshUnreadSummary, reportPushDelivered, markReportPushScheduled } from '@/utils/reportNotice';
 import { useCloudSocialStore } from '@/store/cloudSocial';
@@ -20,6 +21,7 @@ import { isGrowthCategory, cycleRangeForKey, ledgerCycle, roundMoney, shiftMonth
 import { chatComplete, getAIConfig, type AIConfig, type AIMessage } from '@/utils/aiClient';
 import { keepLocalAISecrets } from '@/utils/aiSecrets';
 import { clearLocalDataCaches } from '@/utils/localCaches';
+import { forgetSyncBook } from '@/services/syncState';
 import { BACKUP_VERSION, BACKUP_TABLE_KEYS, slimSessionRow } from '@/services/backupFormat';
 import { syncCustomProvider } from '@/utils/aiProviders';
 import { buildSummaryRequest as buildSummaryRequestAI, getActiveSummaryPreset as getActiveSummaryPresetAI, type SummaryRequestData } from '@/utils/summaryAI';
@@ -1183,20 +1185,25 @@ export const useAppStore = create<AppState>((set, get) => ({
   finishBoot: async () => {
     if (!get().user) return;
     try {
+      // 先把各页要的表读进内存（这几步不动同步的数据）
       await get().loadFateGlimpses();
       await get().loadLongReadings();
-      await get().sweepExpiredReadings();
-      // 宣告卡：先 load，再 sweep；sweep 内部会再 load 一次刷新已归档项
       await get().loadCallingCards();
+      // F5 心相记账：载入流水与预算
+      await get().loadLedger();
+      // F3 治疗终端：载入启动素材库
+      await get().loadWishes();
+      // 下面几步会自动改数据（清扫 / 每日维护）。冷启动时先等一下开机追平（第 38 批 i，见 utils/bootGate）：
+      // 另一台设备刚用过的话，让它们跑在拉下来的新数据上，不然同一张表就成了「两边都改过」。
+      // 等的时候有云端数据落库 → 这一趟不做，紧跟着的整体重载会从头再走一遍（那时不用等）
+      if (await bootGate()) return;
+      await get().sweepExpiredReadings();
+      // 宣告卡：先 load（上面），再 sweep；sweep 内部会再 load 一次刷新已归档项
       await get().sweepCallingCards();
       // 同伴"逆流"衰减与日常状态检查
       await get().runConfidantDailyMaintenance();
       // 谏言：载入会话 / 归档，并清理过期消息
       await get().loadCounsel();
-      // F5 心相记账：载入流水与预算
-      await get().loadLedger();
-      // F3 治疗终端：载入启动素材库
-      await get().loadWishes();
     } catch (error) {
       console.error('启动尾巴失败', error);
     }
@@ -3160,6 +3167,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     // 「清空数据」（不带 keepImages 的那次）：localStorage 里从数据派生的缓存一并清（第 31 批）；
     // 导入备份不清——助手的「提过没有」账本按记录 id 记，导入后对得上的照样有用
     if (!opts?.keepImages) clearLocalDataCaches();
+    // 同步账本（第 38 批 i）：它记的是「本机这份数据上次和云端一致时的样子」。清空 / 导入备份都是把本机数据整体换掉，
+    // 账本不作数了——留着的话，清空后的空表会被判成「本机删光了」去覆盖云端。忘掉之后回到「没对过账」：两边不一样就问用户
+    forgetSyncBook();
+    // 账号页「还有几张表没合上」的名单跟着账本一起作废（内存里那份也清掉）
+    void import('@/store/cloud').then(m => m.useCloudStore.getState().setPendingReview({ both: [], guarded: [] })).catch(() => { /* ignore */ });
     // 黑猫是独立 store：表清了，内存里的人格列表/消息流还留着，不重置会出现
     //「数据已清空但猫还在接着上一句说」的错乱。人格表「读过了」的标记也要撤掉，不然导入回来的自定义人格要重启才读得到
     try {
@@ -4611,20 +4623,32 @@ export const useAppStore = create<AppState>((set, get) => ({
   syncNotificationsNow: async () => {
     const { settings, dailyDivination, todos, summaries, activities } = get();
     const todayKey = toLocalDateKey();
-    // v2.7.0.6：老用户含「今日待办」的时段补上「一起进步」（只补一次；updateSettings 触发的那次重排因标记已置不会再进来）
     let slots = settings.notificationSlots ?? [];
-    if (!settings.notifTogetherAdded && slots.length) {
-      if (!slots.some(s => s.contents.includes('together'))) {
-        slots = slots.map(s => (s.contents.includes('todos') ? { ...s, contents: [...s.contents, 'together'] } : s));
+    // 两步「只补一次」的时段补丁，按**库里那行**设置判断、也只在档案读进来之后做（第 38 批 i）。
+    // 以前按内存里的设置判：开机还没读完时内存里是默认设置（默认时段、没有标记），这里就会把默认时段写进库——
+    // 用户自己调过的提醒时段被盖回默认，云同步还会看到一次凭空的「设置改了」。
+    const persisted = get().user ? (await db.settings.toArray())[0] : undefined;
+    if (persisted) {
+      let fixed = persisted.notificationSlots ?? [];
+      const patch: Partial<Settings> = {};
+      // v2.7.0.6：老用户含「今日待办」的时段补上「一起进步」（updateSettings 触发的那次重排因标记已置不会再进来）
+      if (!persisted.notifTogetherAdded && fixed.length) {
+        if (!fixed.some(s => s.contents.includes('together'))) {
+          fixed = fixed.map(s => (s.contents.includes('todos') ? { ...s, contents: [...s.contents, 'together'] } : s));
+        }
+        patch.notifTogetherAdded = true;
       }
-      void get().updateSettings({ notificationSlots: slots, notifTogetherAdded: true });
-    }
-    // 第 6 轮：老用户含「今日塔罗」的时段补上「委托板」（只补一次）
-    if (!settings.notifQuestsAdded && slots.length) {
-      if (!slots.some(s => s.contents.includes('quests'))) {
-        slots = slots.map(s => (s.contents.includes('tarot') ? { ...s, contents: [...s.contents, 'quests'] } : s));
+      // 第 6 轮：老用户含「今日塔罗」的时段补上「委托板」
+      if (!persisted.notifQuestsAdded && fixed.length) {
+        if (!fixed.some(s => s.contents.includes('quests'))) {
+          fixed = fixed.map(s => (s.contents.includes('tarot') ? { ...s, contents: [...s.contents, 'quests'] } : s));
+        }
+        patch.notifQuestsAdded = true;
       }
-      void get().updateSettings({ notificationSlots: slots, notifQuestsAdded: true });
+      if (Object.keys(patch).length) {
+        slots = fixed;
+        void get().updateSettings({ notificationSlots: fixed, ...patch });
+      }
     }
     const questWeek = await db.quests.where('weekKey').equals(weekRangeOf(new Date()).weekKey).toArray();
     const dueTodos = todos.filter(t =>
@@ -5275,6 +5299,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   // ── 委托板（第 6 轮 · PRD §11.3）──────────────────────────────
   refreshQuests: () => {
     const run = async () => {
+      // 冷启动时先等一下开机追平（第 38 批 i，见 utils/bootGate）：上周委托的自动领取、本周三张的生成要是跑在
+      // 另一台设备用过之前的旧数据上，奖励会两台各领一遍、同一张表两边各改一份。
+      // 等的时候有云端数据落库 → 这一趟不做，紧跟着的整体重载会再叫一次
+      if (await bootGate()) return;
       const st = get();
       if (!st.user || !questBoardUnlocked(st.activities)) { await recountQuestClaims(set); return; }
       const now = new Date();

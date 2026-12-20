@@ -1,7 +1,7 @@
 /**
  * 「和云端对一对」（查阅并合并，v2.7.0.6 第 3 轮）。
  *
- * 由 cloudStore.mergeOpen 驱动、挂在 App 顶层（推送发现云端有别处的更新时也会打开）。
+ * 由 cloudStore.mergeOpen 驱动、挂在 App 顶层（同步时发现某几张表两边都改过、自动合不了时也会打开，顶上点名是哪几张）。
  * 打开就对一遍账：按表列出 只本机有 / 只云端有 / 两边不同 的条数，点一张表能看几条样本；
  * 然后三选一：合并（两边都留，冲突按选的一边）/ 以本机为准（覆盖云端）/ 以云端为准（覆盖本机）。
  * 没有删除记录之前，「只云端有」分不清是别处新加的还是本机删掉的：默认留，用户可以按表勾「丢弃」。
@@ -102,7 +102,7 @@ export function SyncMergeSheet() {
       <div className="space-y-3 text-sm">
         {hint && hint.length > 0 && !done && (
           <p className="rounded-xl bg-amber-50 dark:bg-amber-900/20 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
-            推送时发现云端的{hint.map(tableLabel).join('、')}在别处改过。先看看两边差在哪，再决定怎么合。
+            {hint.map(tableLabel).join('、')}在这台设备和云端都有改动（上次同步之后两边都动过，或这台设备还没和云端对过账），自动合不了。先看看两边差在哪，再决定怎么合。
           </p>
         )}
         {loading && <p className="text-xs text-gray-400">正在对账…</p>}

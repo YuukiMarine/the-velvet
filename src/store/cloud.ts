@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { AuthRecord } from 'pocketbase';
 import { cloudEnabled, pb, getAuthRecord } from '@/services/pocketbase';
 import type { SyncDiff } from '@/services/sync';
+import { NO_REVIEW, readPendingReview, type PendingReview } from '@/services/syncState';
 
 export type SyncStatus = 'idle' | 'syncing' | 'success' | 'error' | 'offline';
 
@@ -20,13 +21,16 @@ interface CloudState {
   conflictPending: boolean;
   /** 最近一次同步的方向（用于 UI 反馈） */
   lastSyncDirection: 'push' | 'pull' | null;
-  /** 本地/云端存在较大差异时的待确认提示（自动同步检测到时置为 true） */
+  /** 待确认的「条目差异」提示：同步会让某一边的表少掉一大截（或本机没有档案而云端有）时，由同步流程置上 */
   diffWarning: SyncDiff | null;
-  /** 「和云端对一对」弹层是否打开（第 3 轮）；mergeHint = 推送时发现在别处改过的表，弹层顶上提一句 */
+  /** 「和云端对一对」弹层是否打开（第 3 轮）；mergeHint = 同步时发现两边都改过、自动合不了的表，弹层顶上提一句 */
   mergeOpen: boolean;
   mergeHint: string[] | null;
   setMergeOpen: (b: boolean) => void;
   openMerge: (hint: string[] | null) => void;
+  /** 自动同步没敢动、等用户定夺的表（两边都改过 / 会少掉一大截）：账号页常驻提示。由同步流程维护，按账号记在本机 */
+  pendingReview: PendingReview;
+  setPendingReview: (r: PendingReview) => void;
 
   setCloudUser: (u: AuthRecord | null) => void;
   setSyncStatus: (s: SyncStatus) => void;
@@ -56,6 +60,8 @@ export const useCloudStore = create<CloudState>(set => ({
   mergeHint: null,
   setMergeOpen: mergeOpen => set(mergeOpen ? { mergeOpen } : { mergeOpen, mergeHint: null }),
   openMerge: mergeHint => set({ mergeOpen: true, mergeHint }),
+  pendingReview: readPendingReview(getAuthRecord()?.id),
+  setPendingReview: pendingReview => set({ pendingReview: pendingReview.both.length || pendingReview.guarded.length ? pendingReview : NO_REVIEW }),
 
   setCloudUser: cloudUser => set({ cloudUser }),
   setSyncStatus: syncStatus => set({ syncStatus }),
@@ -68,7 +74,8 @@ export const useCloudStore = create<CloudState>(set => ({
   initAuthListener: () => {
     if (!cloudEnabled || !pb) return () => {};
     return pb.authStore.onChange((_token, record) => {
-      set({ cloudUser: record ?? null });
+      // 名单是按账号记的：换了登录的人就换一份（退出登录 = 没有）
+      set({ cloudUser: record ?? null, pendingReview: readPendingReview(record?.id) });
     });
   },
 }));

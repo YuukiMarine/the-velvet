@@ -22,6 +22,12 @@ export interface MergeOptions {
   conflictWins: MergeSide;
   /** 这些表里「只云端有」的行丢掉（用户确认是自己删的） */
   dropOnlyCloud: ReadonlySet<string>;
+  /**
+   * 比较两行「是不是一样」之前先过一遍（第 38 批 i）：调用方用它把「只留本机、不上云」的字段剥掉
+   * （这台设备不传 API Key 时，云端那行带着别的设备传的 Key 不算不同）。不传 = 只按 comparableRow 的口径比。
+   * 只影响比较，合并出来的行仍是原样的那一行。
+   */
+  comparable?: (table: string, row: Record<string, unknown>) => Record<string, unknown>;
 }
 
 export interface TableMergeStats {
@@ -45,6 +51,44 @@ type Row = Record<string, unknown>;
 
 /** 单行表：整张表就是一行 */
 const SINGLE_ROW_TABLES = new Set(['settings', 'users', 'battleStates']);
+
+/**
+ * settings 里按设备生效的开关：拉取时一律用本机的值（见 sync.ts 的 localizeCloudRows），比较两边是否一样时不看。
+ * 它们随 settings 整行上云，另一台设备一推、这台一拉，「这台设备不上传 Key / 愿望」的选择就被对方的覆盖回来了。
+ */
+export const SETTINGS_DEVICE_KEYS = ['syncExcludedTables', 'syncConfidantsToCloud', 'syncCloudApiKey', 'syncWishesToCloud', 'syncNavigatorToCloud',
+  // 导入音乐（第 13 轮 B 组）：曲目只在本机，槽位 id 在别的设备上没有意义
+  'bgmEnabled', 'bgmVolume', 'bgmBattleTrackId', 'bgmBossTrackId', 'bgmTowerTrackId', 'bgmHomeTrackIds', 'bgmNoticeSeen',
+  // 第 31 批：只对这台设备有意义的几个开关——自动加到系统日历（原生才有）、AI 写完的本机通知、
+  // 原生工具调用试验（看这台设备配的服务商）、响应系统静音（iOS / 安卓默认值不同）
+  'todoAutoCalendar', 'aiJobDoneNotify', 'navigatorNativeTools', 'soundRespectSilent'] as const;
+
+/**
+ * settings 里的「簿记」字段（第 38 批 i）：打开一次 App、每天的封顶计数、同步自己记的指纹……它们会自己变，
+ * 没有「用户在这台设备上改了设置」的意思。以前它们算进比较，于是什么都没做也会被判成「设置两边不同」。
+ *   · 比较两边是否一样时不看（判定要不要推 / 拉 / 对一对、「和云端对一对」里算不算冲突，都是这个口径）；
+ *   · 拉取时本机有值就留本机的（云端那份是别的设备的计数），本机没有才用云端的；
+ *   · 仍随 settings 整行上云（别的原因要推这一行时带着走）。
+ */
+export const SETTINGS_VOLATILE_KEYS = [
+  // 「上次打开」与回归面板防重入
+  'lastOpenedAt', 'lastReturnPanelAt',
+  // 记账（账本身只存本机）：当日奖励封顶计数、上次用的渠道、选择器展开没有
+  'ledgerRewardDate', 'ledgerSpToday', 'ledgerAttrToday', 'ledgerBonusSpToday', 'ledgerLastChannel', 'ledgerChannelsExpanded',
+  // 助手：今天问候过没有
+  'navigatorLastGreetDate', 'navigatorGreetDates',
+  // 头像上次传的是哪一张（同步自己记的）；今日委托 ↔ 属性的 AI 对应结果（后台自动算的缓存，每台各算各的）
+  'lastUploadedAvatarSig', 'lifeQuestAttrMap',
+] as const;
+
+/**
+ * settings 里「只看有没有、不看值」的字段（第 38 批 i）：一次性迁移盖的时间戳。每台设备各跑各的迁移、各盖各的时间，
+ * 值不一样不代表设置不同；但「有没有」要比——云端那行没有它 = 那是没迁移过的旧设备推上来的，拉下来之后本机要补跑一次迁移。
+ * 拉取时两边都有就留本机的值。
+ */
+export const SETTINGS_PRESENCE_KEYS = ['tasksMergeMigratedAt'] as const;
+
+const SETTINGS_COMPARE_IGNORE: ReadonlySet<string> = new Set<string>([...SETTINGS_DEVICE_KEYS, ...SETTINGS_VOLATILE_KEYS]);
 const SAMPLE_MAX = 8;
 
 /** 不用 instanceof：IndexedDB 读出来的 Date 可能来自另一个 realm（iframe / 测试壳换过 Date），instanceof 会判错 */
@@ -90,12 +134,44 @@ export function mergeSessionRows(base: Row, other: Row): Row {
 }
 
 /** 助手记忆的「簿记字段」：每轮召回都会动，比较两边是不是同一条时不看它们（不然几乎每条都算冲突） */
-const MEMO_BOOKKEEPING = ['lastRecalledAt', 'recallCount', 'usedCount', 'lastUsedAt', 'followUpOffered'] as const;
+export const MEMO_BOOKKEEPING = ['lastRecalledAt', 'recallCount', 'usedCount', 'lastUsedAt', 'followUpOffered'] as const;
 const withoutBookkeeping = (row: Row): Row => {
   const out: Row = { ...row };
   for (const k of MEMO_BOOKKEEPING) delete out[k];
   return out;
 };
+
+/**
+ * 「比较用」的一行（第 38 批 i）：把不代表内容改动的字段去掉——settings 的设备开关和簿记、助手记忆的召回簿记。
+ * 同步判定（这张表两边一样不一样）和合并引擎（这一行算不算冲突）用的是同一个口径，
+ * 不会出现「自动同步说一样、点开对账又说不同」。
+ */
+export function comparableRow(table: string, row: Row): Row {
+  if (!row || typeof row !== 'object') return row;
+  if (table === 'settings') {
+    const out: Row = {};
+    for (const k of Object.keys(row)) if (!SETTINGS_COMPARE_IGNORE.has(k)) out[k] = row[k];
+    for (const k of SETTINGS_PRESENCE_KEYS) {
+      if (out[k]) out[k] = true; else delete out[k];
+    }
+    return out;
+  }
+  if (table === 'navigatorMemos') return withoutBookkeeping(row);
+  return row;
+}
+
+/** 同一条记忆、只差召回簿记：簿记取两边大的 / 新的，别的不动（拉取时用：云端那行的内容 + 本机也记过的次数） */
+export function mergeMemoBookkeeping(base: Row, other: Row): Row {
+  const out: Row = { ...base };
+  for (const k of ['recallCount', 'usedCount', 'followUpOffered'] as const) {
+    const v = Math.max(Number(base[k] ?? 0), Number(other[k] ?? 0));
+    if (v > 0) out[k] = v;
+  }
+  for (const k of ['lastRecalledAt', 'lastUsedAt'] as const) {
+    if (toTime(other[k]) > toTime(out[k])) out[k] = other[k];
+  }
+  return out;
+}
 const PROMISE_RANK: Record<string, number> = { waiting: 0, asked: 1, resolved: 2, expired: 2 };
 
 /**
@@ -250,6 +326,7 @@ export function mergeTable(table: string, localRows: Row[], cloudRows: Row[], op
   };
   const rows: Row[] = [];
   const keep = !opts.dropOnlyCloud.has(table);
+  const cmp = (r: Row): Row => comparableRow(table, opts.comparable ? opts.comparable(table, r) : r);
   for (const k of order) {
     const l = localBy.get(k), c = cloudBy.get(k);
     if (l && !c) {
@@ -268,6 +345,8 @@ export function mergeTable(table: string, localRows: Row[], cloudRows: Row[], op
         rows.push(mergeMemoRows(l, c));
         continue;
       }
+      // 只差在「不代表改动」的字段上（settings 的簿记 / 设备开关、这台设备不上云的字段）：算一样，留本机那行（第 38 批 i）
+      if (stableStringify(cmp(l)) === stableStringify(cmp(c))) { stats.same++; rows.push(l); continue; }
       stats.conflict++;
       if (stats.samples.conflict.length < SAMPLE_MAX) stats.samples.conflict.push(rowTitle(table, l));
       if (table === 'navigatorSessions') { rows.push(mergeSessionRows(l, c)); continue; }

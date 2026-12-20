@@ -26,7 +26,8 @@ import { CloudConsentModal } from '@/components/auth/CloudConsentNotice';
 import { LVTag } from '@/components/LVTag';
 import { computeTotalLv } from '@/utils/lvTiers';
 import { logout as cloudLogout, deleteAccount as cloudDeleteAccount } from '@/services/auth';
-import { pushAll, pullAll, syncOnLogin, computeSyncDiff, SyncConflictError } from '@/services/sync';
+import { pullAll, syncOnLogin, syncNow } from '@/services/sync';
+import { tableLabel } from '@/services/syncMerge';
 import { downloadBackup, copyBackupToClipboard, readBackupFile } from '@/services/backup';
 import { ImagesBackupBlock } from '@/components/settings/ImagesBackupBlock';
 import { isImagesBundleJson, importImagesBundle } from '@/utils/activityImages';
@@ -95,6 +96,7 @@ export const Account = () => {
   const syncStatus = useCloudStore(s => s.syncStatus);
   const lastSyncAt = useCloudStore(s => s.lastSyncAt);
   const lastCloudError = useCloudStore(s => s.lastError);
+  const pendingReview = useCloudStore(s => s.pendingReview);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   // 应用内注销账号（App Store 5.1.1(v) 合规）：确认弹窗 + 进行中 / 错误态
@@ -318,17 +320,14 @@ export const Account = () => {
           whileTap={{ scale: 0.99 }}
           disabled={syncStatus === 'syncing'}
           onClick={async () => {
-            console.log('[velvet-sync] push clicked');
+            console.log('[velvet-sync] sync clicked');
             try {
-              // 先对一次账：云端某张表比本机多，直接推会把那些行抹掉——交给「条目差异」窗让用户选
-              const diff = await computeSyncDiff().catch(() => null);
-              if (diff?.cloudExceedsLocal) { useCloudStore.getState().setDiffWarning(diff); return; }
-              await pushAll();
-              console.log('[velvet-sync] push done');
+              // 逐表按内容对账（第 38 批 i）：只本机变了的推、只云端变了的拉；
+              // 两边都改过的 / 会让某张表少一大截的不自动动，syncNow 内部会弹「和云端对一对」/「条目差异」让用户定
+              const r = await syncNow();
+              console.log('[velvet-sync] sync done', r ? { pushed: r.pushed, pulled: r.pulled, both: r.both } : 'deferred to user');
             } catch (err) {
-              // 云端在别处改过：不覆盖，打开「和云端对一对」
-              if (err instanceof SyncConflictError) { useCloudStore.getState().openMerge(err.tables); return; }
-              console.error('[velvet-sync] push failed:', err);
+              console.error('[velvet-sync] sync failed:', err);
             }
           }}
           className="py-2.5 rounded-lg font-medium text-sm text-white disabled:opacity-50"
@@ -337,7 +336,7 @@ export const Account = () => {
             boxShadow: '0 2px 10px rgba(124,58,237,0.25)',
           }}
         >
-          {syncStatus === 'syncing' ? '同步中…' : '立即同步到云端'}
+          {syncStatus === 'syncing' ? '同步中…' : '立即同步'}
         </motion.button>
         <motion.button
           whileHover={{ scale: 1.01 }}
@@ -349,6 +348,24 @@ export const Account = () => {
           ↓ 拉取
         </motion.button>
       </div>
+
+      {/* 自动同步没敢动的表（第 38 批 i）：弹窗一天只提一次，这一条常驻——不然状态写着「已同步」，其实还有几张表悬着 */}
+      {(pendingReview.both.length > 0 || pendingReview.guarded.length > 0) && (
+        <button
+          type="button"
+          disabled={syncStatus === 'syncing'}
+          onClick={() => useCloudStore.getState().openMerge(pendingReview.both.length ? pendingReview.both : null)}
+          className="w-full text-left p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-xs leading-relaxed text-amber-700 dark:text-amber-300 disabled:opacity-50"
+        >
+          {pendingReview.both.length > 0 && (
+            <span className="block">{pendingReview.both.map(tableLabel).join('、')}在这台设备和云端都有改动，自动同步先没动。</span>
+          )}
+          {pendingReview.guarded.length > 0 && (
+            <span className="block">{pendingReview.guarded.map(tableLabel).join('、')}一同步就会少掉一大截，等你确认方向。</span>
+          )}
+          <span className="mt-1 block font-semibold">其余内容已照常同步 · 点这里对一对 ›</span>
+        </button>
+      )}
 
       <button
         disabled={syncStatus === 'syncing'}
@@ -445,7 +462,7 @@ export const Account = () => {
         isOpen={syncChoiceOpen}
         tone="danger"
         title="从云端拉取数据？"
-        description={'会用云端数据**覆盖本机**。如果本机有未同步的改动，请先点"立即同步到云端"。'}
+        description={'会用云端数据**覆盖本机**（本机还没同步上去的改动会丢）。平时点"立即同步"就够了：它只拉云端新增的、不动本机改过的。'}
         confirmText="确认拉取"
         cancelText="取消"
         onConfirm={async () => {
