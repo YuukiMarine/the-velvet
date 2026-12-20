@@ -593,7 +593,11 @@ const ResultView = ({ result, names, battleOn, todoTitle, canCheck, checked, onC
     return (
       <div className="p5-ledgerform space-y-3 py-2 text-center" data-testid="trial-result">
         <div className="text-lg font-black text-gray-900 dark:text-white">这一场没有留下记录</div>
-        <p className="text-sm text-gray-500 dark:text-gray-400">不满 {TRIAL_MIN_RECORD_MIN} 分钟的一场不算数。歇口气，再来。</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          {result.minutes >= TRIAL_MIN_RECORD_MIN
+            ? `这 ${fmtMinutes(result.minutes)}按你的意思作废了。歇口气，再来。`
+            : `不满 ${TRIAL_MIN_RECORD_MIN} 分钟的一场不算数。歇口气，再来。`}
+        </p>
         <button type="button" onClick={onAgain} className={`${mainBtnCls} w-full`}>再来一场</button>
       </div>
     );

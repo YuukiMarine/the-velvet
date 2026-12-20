@@ -17,6 +17,7 @@ import { useBackHandler } from '@/utils/useBackHandler';
 import { CATEGORY_KEYS, CATEGORY_META, INCOME_TYPES, INCOME_META, sanitizeMoneyInput } from '@/utils/ledgerFormat';
 import { accountLabel, defaultAccountFor, findAccount, isDebtKind, kindMeta, pickerAccounts } from '@/utils/ledgerAccounts';
 import { ledgerDraftProblem } from '@/utils/navigatorLedger';
+import { TRIAL_PRESETS, TRIAL_STOPWATCH_PASS_MIN } from '@/utils/trial';
 import { WishMountPicker } from '@/components/wish/WishMountPicker';
 import {
   ACTION_META, ATTR_IDS, draftReady, navAttrName,
@@ -51,6 +52,7 @@ const FORM_GHOST: Record<NavigatorDraft['kind'], string> = {
   bigdeal: 'DEAL',
   remember: 'MEMO',
   forget: 'FADE',
+  trial: 'FOCUS',
 };
 
 /** 右上角装饰性无衬线大字（与左缘竖排词呼应，另择词避免重复） */
@@ -63,6 +65,7 @@ const CORNER_GHOST: Record<NavigatorDraft['kind'], string> = {
   bigdeal: 'BIG',
   remember: 'KEEP',
   forget: 'BYE',
+  trial: 'TIME',
 };
 
 /** 青色三角步进钮（p3-modal-14 稿：◀− / ▶＋） */
@@ -471,6 +474,64 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
           )}
         </>
       )}
+
+      {d.kind === 'trial' && (() => {
+        // 开一场试炼（第 38 批 n）：和试炼页立约那几项一样——做什么、记在哪一项、守多久
+        const boundTodo = d.todoId ? useAppStore.getState().todos.find((t) => t.id === d.todoId) : undefined;
+        // 助手给的时长不在那几档里（比如 40 分）：多出一枚选中的档位，别悄悄改成别的
+        const spans = TRIAL_PRESETS.includes(d.minutes) ? TRIAL_PRESETS : [...TRIAL_PRESETS, d.minutes].sort((a, b) => a - b);
+        // 说明小字：红 / 黄两套的纸面上，通用的浅灰看不清——跟着面板的字色走、压淡一点（夜间的黄主题面板是紫的，同样适用）
+        const hintCls = bright ? 'mt-1.5 text-[12px] font-bold text-[#4b8fd9]' : p5 || p4 ? 'mt-1.5 text-[11px] font-bold opacity-60' : 'mt-1.5 text-[11px] text-gray-400';
+        return (
+          <>
+            <div>
+              <label className={labelCls} style={ink} htmlFor="nav-form-trial-label">这一场做什么</label>
+              <input
+                id="nav-form-trial-label"
+                autoFocus
+                value={d.label}
+                onChange={(e) => patch({ label: e.target.value.slice(0, 60) })}
+                placeholder="可以不写"
+                className={inputCls}
+                style={inputStyle}
+              />
+              {boundTodo && <p className={hintCls}>对着任务「{boundTodo.title}」开的：守完可以在结果卡里顺手勾掉。</p>}
+            </div>
+            <div>
+              <div className={labelCls} style={ink}>记在哪一项</div>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="记在哪一项属性">
+                {ATTR_IDS.map((id) => (
+                  <button key={id} type="button" aria-pressed={d.attribute === id} onClick={() => patch({ attribute: id })}
+                    className={chipCls(d.attribute === id)} style={bright && d.attribute !== id ? ink : undefined}>
+                    {navAttrName(id)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className={labelCls} style={ink}>守多久</div>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="守多久">
+                {spans.map((m) => {
+                  const on = d.mode === 'countdown' && d.minutes === m;
+                  return (
+                    <button key={m} type="button" aria-pressed={on} onClick={() => patch({ mode: 'countdown', minutes: m })}
+                      className={chipCls(on)} style={bright && !on ? ink : undefined}>
+                      {m} 分
+                    </button>
+                  );
+                })}
+                <button type="button" aria-pressed={d.mode === 'stopwatch'} onClick={() => patch({ mode: 'stopwatch' })}
+                  className={chipCls(d.mode === 'stopwatch')} style={bright && d.mode !== 'stopwatch' ? ink : undefined}>
+                  正计时
+                </button>
+              </div>
+              <p className={hintCls}>
+                {d.mode === 'stopwatch' ? `满 ${TRIAL_STOPWATCH_PASS_MIN} 分钟算通过，自己收工。` : '守到点算通过；确认后钟马上开始走。'}
+              </p>
+            </div>
+          </>
+        );
+      })()}
 
       {d.kind === 'editTodo' && (() => {
         // 改待办（第 13 轮）：表单里显示「改后的样子」，跟原任务一样的字段存成 undefined——卡片只列真正改了的

@@ -13,7 +13,7 @@
 import { create } from 'zustand';
 import { db } from '@/db';
 import { useAppStore } from '@/store';
-import { ACTION_META, buildPreviewLines, executeDraftDetailed, type NavigatorDraft, type UndoSpec } from '@/utils/navigatorRegistry';
+import { ACTION_META, buildPreviewLines, executeDraftDetailed, undoStartedTrial, type NavigatorDraft, type UndoSpec } from '@/utils/navigatorRegistry';
 import type { NavigatorActionRow, Todo } from '@/types';
 
 /** 回执旁「撤销」的有效期 */
@@ -146,6 +146,8 @@ async function applyUndo(spec: UndoSpec): Promise<string> {
       await db.navigatorMemos.update(spec.memoId, { status: 'active', muted: spec.before.muted ?? false, pinned: spec.before.pinned ?? false, invalidAt: undefined });
       return '那条记忆恢复了。';
     }
+    case 'trial':
+      return undoStartedTrial(spec.runId);
   }
 }
 

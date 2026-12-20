@@ -38,6 +38,11 @@ import { endsLikeDone, glueBubbles, spliceImmersive, spliceParagraphs, splitSegm
 import { isNetworkError, sleepAbortable } from '@/utils/aiNet';
 import { isThinkingModel } from '@/utils/aiProviders';
 import { isNativeHost } from '@/utils/aiTransport';
+import {
+  TRIAL_ACTION_PROTOCOL, TRIAL_CUE_RE, TRIAL_EXAMPLES, TRIAL_RULE_PROTOCOL, trialContextLines, trialDraftFromAction, trialDraftLine, trialTriageLine,
+} from '@/utils/navigatorTrial';
+import { trialDayTotals } from '@/utils/trial';
+import { useTrialStore } from '@/utils/trialRun';
 import type { AttributeId } from '@/types';
 
 export interface NavigatorTurnResult {
@@ -174,8 +179,20 @@ ${QUERY_PROTOCOL}
  * 没开联网的用户用的还是上面那份，一个字都不变（判定行为、前缀缓存都不受影响）。
  */
 const TRIAGE_PROTOCOL_WEB = `${TRIAGE_PROTOCOL.replace(QUERY_PROTOCOL, () => `${QUERY_PROTOCOL}\n${WEB_QUERY_PROTOCOL}`)}\n${WEB_QUERY_EXAMPLES}`;
-/** 测试用：两份分诊协议 */
-export const _triageProtocolForTest = (web: boolean): string => (web ? TRIAGE_PROTOCOL_WEB : TRIAGE_PROTOCOL);
+/**
+ * 带「开一场逆境试炼」的分诊协议（第 38 批 n）：actions 多一种 trial（接在清单末尾）、规则多一条（接在查询表前面）、末尾补几条示例。
+ * 只在试炼开着、而且这几轮话里提到了番茄钟 / 专注 / 计时 / 试炼时才用它（见 triageActions 里的 trialOn）；
+ * 其余的轮次用的还是上面那两份，一个字都不变。
+ */
+const withTrial = (p: string): string => `${p
+  .replace('\n\n规则：\n', () => `\n${TRIAL_ACTION_PROTOCOL}\n\n规则：\n`)
+  .replace(QUERY_PROTOCOL, () => `${TRIAL_RULE_PROTOCOL}\n${QUERY_PROTOCOL}`)}\n${TRIAL_EXAMPLES}`;
+const TRIAGE_PROTOCOL_TRIAL = withTrial(TRIAGE_PROTOCOL);
+const TRIAGE_PROTOCOL_WEB_TRIAL = withTrial(TRIAGE_PROTOCOL_WEB);
+const triageProtocolFor = (web: boolean, trial: boolean): string =>
+  (trial ? (web ? TRIAGE_PROTOCOL_WEB_TRIAL : TRIAGE_PROTOCOL_TRIAL) : (web ? TRIAGE_PROTOCOL_WEB : TRIAGE_PROTOCOL));
+/** 测试用：四份分诊协议（联网 × 试炼） */
+export const _triageProtocolForTest = (web: boolean, trial = false): string => triageProtocolFor(web, trial);
 
 // ── 阶段2 · 表演规范（人格侧；输出纯文本，无任何格式负担） ──
 const PERFORM_RULES = `
@@ -245,6 +262,10 @@ export function buildDynamicContext(snap: NavigatorSnapshot, swallowed: string[]
     attrs ? `【属性面板】${attrs}` : '',
     `今日任务 ${snap.todosDone}/${snap.todosTotal}；今日已记 ${snap.activityCountToday} 条活动`,
     snap.tarotDrawn ? `今日塔罗已抽：「${snap.tarotCardName ?? '?'}」` : '今日塔罗未抽',
+    // 逆境试炼（第 38 批 n）：正在守 / 正在歇 / 今天守了多少。正在守的那一行顺带一句「回话短一点」
+    ...(s.settings.trialEnabled !== false
+      ? trialContextLines({ run: useTrialStore.getState().run, now: now.getTime(), today: trialDayTotals(s.activities, snap.dateKey) })
+      : []),
     snap.terminalStepTitle ? `进行中的终端小步：「${snap.terminalStepTitle}」` : '',
     due.length
       ? `【今日未完成待办（此刻的真实状态）】\n${due.slice(0, 12).map((t) => `- 「${t.title}」(${navAttrName(t.attribute)}+${t.points})${t.deadline ? `（截止 ${deadlineLabelCN(t.deadline, snap.dateKey, t.deadlineTime)}）` : ''}`).join('\n')}`
@@ -476,6 +497,18 @@ function toDraft(a: Record<string, unknown> | null | undefined, memoRefs: MemoRe
     if (d.deadline && (d.repeatDaily ?? todo.repeatDaily)) d.repeatDaily = false;
     return editTodoChanges(d).length ? d : undefined;
   }
+  if (kind === 'trial') {
+    // 开一场逆境试炼（第 38 批 n）：试炼关着不出；已经有一场在走不出（分诊数据里写了，这里再挡一道）
+    const s = useAppStore.getState();
+    if (s.settings.trialEnabled === false) return undefined;
+    const t = useTrialStore.getState();
+    if (t.run && t.run.phase === 'focus') return undefined;
+    // todoId 只认今天清单里还没做完的（防幻觉）
+    const dueTodos = s.getDueTodosToday()
+      .filter((x) => !s.getTodayTodoProgress(x.id).isComplete)
+      .map((x) => ({ id: x.id, title: x.title, attribute: x.attribute }));
+    return trialDraftFromAction(a, { dueTodos, fallbackAttribute: t.prefs.attribute });
+  }
   return undefined;
 }
 
@@ -587,6 +620,9 @@ async function triageActions(
   const calendar = PROMISE_CUE_RE.test(userText) ? `【日历（换算日子用）】\n${calendarTable(todayKey, 14)}` : '';
   // 联网开着（第 38 批 e）：协议里才有 web 这一项，解析时也才收
   const webOn = webSearchOn(s.settings);
+  // 逆境试炼（第 38 批 n）：试炼开着、而且这几轮话里提到了番茄钟 / 专注 / 计时 / 试炼，协议里才有 trial 这一种卡
+  // （和上面的日历表一个做法：平时不常驻，分诊提示词和以前一个字都不差）；有一场在走就在数据里写明，别再开第二场
+  const trialOn = s.settings.trialEnabled !== false && (TRIAL_CUE_RE.test(userText) || TRIAL_CUE_RE.test(recent));
   const user = [
     `【今天】${todayKey}（周${weekdayCN}）`,
     calendar,
@@ -594,6 +630,7 @@ async function triageActions(
     due.length ? `【今日未完成待办（completeTodo 用）】\n${due.slice(0, 12).map((t) => `- id=${t.id} 「${t.title}」`).join('\n')}` : '【今日无未完成待办】',
     todoLines.length ? `【任务清单已有（查重 / editTodo 用）】\n${todoLines.join('\n')}` : '',
     todayActs.length ? `【今天已记录的活动】\n${todayActs.join('\n')}` : '',
+    trialOn ? trialTriageLine(useTrialStore.getState().run, Date.now()) : '',
     pendingCards.length ? `【本会话卡片（含状态）】\n${pendingCards.join('\n')}` : '【本会话尚无卡片】',
     memoRefs.length ? `【这一轮带着的记忆（forget 用）】\n${memoRefs.slice(0, 8).map((m) => `- id=${m.id} 「${m.text.slice(0, 40)}」`).join('\n')}` : '',
     `【最新消息】${userText}`,
@@ -605,7 +642,7 @@ async function triageActions(
     let raw = '';
     if (s.settings.navigatorNativeTools && toolsBackendUsable(cfg)) {
       try {
-        const out = await triageViaTools(cfg, user, effectivePresetId(s.settings.navigatorPresetId), { signal, instant, purpose: 'triage-tools', web: webOn });
+        const out = await triageViaTools(cfg, user, effectivePresetId(s.settings.navigatorPresetId), { signal, instant, purpose: 'triage-tools', web: webOn, trial: trialOn });
         parsed = out.parsed;
         raw = JSON.stringify(out.parsed);
         if (import.meta.env.DEV) console.debug('[navigator] 分诊（工具版）:', out.trace, out.parsed);
@@ -616,7 +653,7 @@ async function triageActions(
     }
     if (!parsed) {
       const ask = () => callJson(cfg, [
-        { role: 'system', content: webOn ? TRIAGE_PROTOCOL_WEB : TRIAGE_PROTOCOL },
+        { role: 'system', content: triageProtocolFor(webOn, trialOn) },
         { role: 'user', content: user },
       ], { temperature: 0.1, maxTokens: 800, signal, instant, purpose: 'triage' });
       try {
@@ -699,6 +736,8 @@ function draftLine(d: NavigatorDraft): string {
       return `- 记住「${d.text}」（置顶记忆）`;
     case 'forget':
       return `- 忘掉「${d.memoText}」（这条记忆作废）`;
+    case 'trial':
+      return trialDraftLine(d, navAttrName);
   }
 }
 

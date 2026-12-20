@@ -50,6 +50,7 @@ import { cardImagesOf, setCardImages, takeCardImages, useCardImageList } from '@
 import { runCardAction, undoCardAction, useActionRow, hydrateAction, canUndo } from '@/utils/navigatorActions';
 import { useCalendarCapabilities, addTodoToCalendar, maybeAutoCalendar, type TodoLike } from '@/utils/nativeCalendar';
 import type { PreparedImage } from '@/utils/activityImages';
+import { useTrialStore } from '@/utils/trialRun';
 
 /** 当前人格的头像（剪影集/上传双轨；订阅 sessionId——切人格必换会话，借它触发重渲染）
  *
@@ -1068,6 +1069,7 @@ export const NavigatorWindow = () => {
                       <MessageRow m={m} sk={sk} bright={bright} p5={isP5} p4={isP4} busy={busyCardId === m.id}
                         album={album?.map((x) => x.imageDataUrl!)} onViewImages={(images, index) => setViewer({ images, index })}
                         onConfirm={() => void confirmCard(m)} onEdit={() => editCard(m)} onUndo={() => void undoCard(m)}
+                        onOpenTrial={() => jump('trial')}
                         onCancel={() => { takeCardImages(m.id); nav.updateCard(m.id, { cardStatus: 'cancelled' }); }} />
                     </div>
                   );
@@ -1540,12 +1542,14 @@ function cardTodoLike(d: NavigatorDraft): TodoLike | null {
   return null;
 }
 
-const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onViewImages, onConfirm, onEdit, onCancel, onUndo }: {
+const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onViewImages, onConfirm, onEdit, onCancel, onUndo, onOpenTrial }: {
   m: NavigatorMessage; sk: Skin; bright: boolean; p5?: boolean; p4?: boolean; busy: boolean;
   /** 一次发出的多张图（含这条自己的那张，按发出顺序）；单张 / 没图时不传 */
   album?: string[];
   onViewImages?: (images: string[], index: number) => void;
   onConfirm: () => void; onEdit: () => void; onCancel: () => void; onUndo?: () => void;
+  /** 去试炼页看钟（助手替你开的那一场还在走的时候，回执旁给一个入口） */
+  onOpenTrial?: () => void;
 }) => {
   // 角标频道：红 / 黄 / 蓝（其余中性也借蓝套配色）
   const markCh: MarkChannel = p5 ? 'p5' : p4 ? 'p4' : 'p3';
@@ -1562,6 +1566,16 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
   // 10 分钟窗口到了按钮自己消失：有按钮时每半分钟看一眼
   const [, tickUndo] = useReducer((x: number) => x + 1, 0);
   const undoable = isDoneCard && canUndo(actionRow);
+  // 这张卡开的那一场试炼还在走（第 38 批 n）：回执旁留一个「看钟」——助手窗口盖着首页，左下角那枚小钟这时候看不见
+  const runningTrialId = useTrialStore((st) => (st.run && st.run.phase === 'focus' ? st.run.id : null));
+  const startedTrialId = useMemo(() => {
+    if (!isDoneCard || m.draft?.kind !== 'trial' || !actionRow?.undoJson) return null;
+    try {
+      const u = JSON.parse(actionRow.undoJson) as { kind?: string; runId?: string };
+      return u.kind === 'trial' && typeof u.runId === 'string' ? u.runId : null;
+    } catch { return null; }
+  }, [isDoneCard, m.draft?.kind, actionRow?.undoJson]);
+  const trialStillRunning = !!startedTrialId && startedTrialId === runningTrialId;
   useEffect(() => {
     if (!undoable) return;
     const t = window.setInterval(tickUndo, 30_000);
@@ -1669,7 +1683,7 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
       <div className="flex items-center gap-2">
         <span aria-hidden>{meta.icon}</span>
         <span className="flex-1 text-[15.4px] font-black">{meta.label}</span>
-        {done && !m.undone && <span className={sk.stamp} style={sk.stampStyle}>已记录 ✓</span>}
+        {done && !m.undone && <span className={sk.stamp} style={sk.stampStyle}>{meta.done ?? '已记录 ✓'}</span>}
         {m.undone && <span className="text-[11px] font-bold opacity-60">已撤销</span>}
         {cancelled && !m.undone && <span className="text-[11px] font-bold opacity-60">已取消</span>}
       </div>
@@ -1688,7 +1702,7 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
       {m.cardStatus === 'pending' && (
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" disabled={busy} onClick={needsFix ? onEdit : onConfirm} className={sk.cardBtn}>
-            {busy ? '记录中…' : needsFix ? '✎ 补全' : '✓ 确认'}
+            {busy ? (meta.busy ?? '记录中…') : needsFix ? '✎ 补全' : '✓ 确认'}
           </button>
           {!needsFix && <button type="button" disabled={busy} onClick={onEdit} className={sk.cardBtnGhost}>编辑</button>}
           <button type="button" disabled={busy} onClick={onCancel} className={sk.cardBtnText}>取消</button>
@@ -1711,6 +1725,11 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
           {calendarTodo && (
             <button type="button" disabled={busy} onClick={() => { void addTodoToCalendar(calendarTodo); }} aria-label="加到日历" className={`${sk.cardBtnText} shrink-0`}>
               加到日历
+            </button>
+          )}
+          {trialStillRunning && onOpenTrial && (
+            <button type="button" disabled={busy} onClick={onOpenTrial} aria-label="去试炼页看钟" className={`${sk.cardBtnText} shrink-0`} data-testid="card-open-trial">
+              看钟
             </button>
           )}
           {undoable && onUndo && (

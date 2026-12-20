@@ -770,7 +770,9 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       d.kind === 'activity' ? `a:${norm(d.text)}`
         : d.kind === 'todo' ? `t:${norm(d.title)}`
           : d.kind === 'editTodo' ? `e:${d.todoId}:${JSON.stringify([d.title, d.attribute, d.points, d.repeatDaily, d.deadline, d.archive])}`
-            : '';
+            // 开试炼的卡场上只留一张（第 38 批 n）：钟一次只能走一场，还有一张等确认就别再出第二张
+            : d.kind === 'trial' ? 'trial'
+              : '';
     const blocked = new Set<string>();
     for (const m of currentSessionMessages()) {
       if (m.role === 'card' && m.draft && m.cardStatus === 'pending') {

@@ -23,6 +23,8 @@ import {
   ledgerDigestLines, ledgerDraftProblem, ledgerEntryInput, ledgerPreviewLines, ledgerReceipt, type LedgerDraft,
 } from '@/utils/navigatorLedger';
 import { deadlineLabelCN } from '@/utils/navigatorClock';
+import { trialBusyReceipt, trialPreviewLines, trialReceipt, type StartTrialDraft } from '@/utils/navigatorTrial';
+import { clearTrialResult, finishTrial, hydrateTrial, startTrial, useTrialStore } from '@/utils/trialRun';
 import { isDeadlineTime } from '@/utils/deadline';
 import { addActivityImages } from '@/utils/activityImages';
 import { takeCardImages } from '@/utils/navigatorCardImages';
@@ -111,7 +113,9 @@ export interface ForgetDraft {
   memoId: string;
   memoText: string;
 }
-export type NavigatorDraft = ActivityDraft | TodoDraft | LedgerDraft | CompleteTodoDraft | EditTodoDraft | BigDealDraft | RememberDraft | ForgetDraft;
+/** 开一场逆境试炼（第 38 批 n）：用户说「帮我开个番茄钟」→ 一张确认卡，确认后钟开始走 */
+export type { StartTrialDraft } from '@/utils/navigatorTrial';
+export type NavigatorDraft = ActivityDraft | TodoDraft | LedgerDraft | CompleteTodoDraft | EditTodoDraft | BigDealDraft | RememberDraft | ForgetDraft | StartTrialDraft;
 
 /** 改待办卡里真正要改的字段（除去 kind / todoId / todoTitle） */
 export const editTodoChanges = (d: EditTodoDraft) =>
@@ -142,10 +146,15 @@ export const emptyDraft = (kind: NavigatorActionKind): NavigatorDraft => {
       return { kind, text: '' };
     case 'forget':
       return { kind, memoId: '', memoText: '' };
+    case 'trial': {
+      // 缺省和试炼页一样：上次怎么开的
+      const prefs = useTrialStore.getState().prefs;
+      return { kind, label: '', attribute: prefs.attribute, mode: prefs.mode, minutes: prefs.minutes };
+    }
   }
 };
 
-export const ACTION_META: Record<NavigatorActionKind, { label: string; icon: string }> = {
+export const ACTION_META: Record<NavigatorActionKind, { label: string; icon: string; /** 卡片办完后盖的章；缺省「已记录 ✓」 */ done?: string; /** 确认中的按钮字；缺省「记录中…」 */ busy?: string }> = {
   activity: { label: '记录活动', icon: '✍️' },
   todo: { label: '添加待办', icon: '📌' },
   ledger: { label: '记账', icon: '💰' },
@@ -154,6 +163,7 @@ export const ACTION_META: Record<NavigatorActionKind, { label: string; icon: str
   bigdeal: { label: '拆一件大事', icon: '◆' },
   remember: { label: '记住一件事', icon: '🔖' },
   forget: { label: '忘掉一件事', icon: '🫥' },
+  trial: { label: '开一场试炼', icon: '⏳', done: '已开始 ✓', busy: '开始中…' },
 };
 
 /** 确认卡的参数预览行 */
@@ -216,6 +226,8 @@ export function buildPreviewLines(draft: NavigatorDraft): string[] {
       return [`「${draft.text}」`, '会置顶记下，以后不会遗忘；记事本里随时能改、能删'];
     case 'forget':
       return [`「${draft.memoText}」`, '这条记忆会作废：不再想起、不再提；记事本里还能看到'];
+    case 'trial':
+      return trialPreviewLines(draft, navAttrName, draft.todoId ? useAppStore.getState().todos.find((t) => t.id === draft.todoId)?.title : undefined);
   }
 }
 
@@ -240,6 +252,8 @@ export function draftReady(draft: NavigatorDraft): boolean {
     case 'bigdeal': return draft.title.trim().length > 0 && draft.steps.some(s => s.trim());
     case 'remember': return draft.text.trim().length > 0;
     case 'forget': return draft.memoId.length > 0;
+    // 做什么可以不写（记录上写「专注」），所以这张卡总是能确认
+    case 'trial': return true;
   }
 }
 
@@ -256,7 +270,9 @@ export type UndoSpec =
   /** after（第 31 批）：改成了什么；撤销前对一下，别处（另一台设备同步过来 / 任务页）又改过的字段就不往回改 */
   | { kind: 'editTodo'; todoId: string; before: Record<string, unknown>; after?: Record<string, unknown> }
   | { kind: 'memoDelete'; memoId: string }
-  | { kind: 'memoRestore'; memoId: string; before: { muted?: boolean; pinned?: boolean } };
+  | { kind: 'memoRestore'; memoId: string; before: { muted?: boolean; pinned?: boolean } }
+  /** 助手替你开的那一场试炼：撤销 = 这一场作废（只在它还在走的时候） */
+  | { kind: 'trial'; runId: string };
 
 /** 执行草稿 → 回执文案（直接调用现有 store action，反馈弹窗免费继承）。日志 / 撤销走 executeDraftDetailed */
 export async function executeDraft(draft: NavigatorDraft, opts: { cardId?: string } = {}): Promise<string> {
@@ -395,7 +411,29 @@ export async function executeDraftDetailed(draft: NavigatorDraft, opts: { cardId
       await db.navigatorMemos.update(m.id, { status: 'archived', invalidAt: new Date(), muted: true, pinned: false });
       return { receipt: `已忘掉：「${m.text}」。`, undo: { kind: 'memoRestore', memoId: m.id, before: { muted: !!m.muted, pinned: !!m.pinned } } };
     }
+    case 'trial': {
+      // 先把上次没走完的那一场接回来（开机尾巴一般已经做过；这里再保一道，免得把存着的那一场盖掉）
+      await hydrateTrial();
+      const cur = useTrialStore.getState().run;
+      if (cur && cur.phase === 'focus') return { receipt: trialBusyReceipt(cur), undo: null };
+      // 任务可能在卡片等确认的这段时间里做完 / 归档了：那就不绑它，钟照开
+      const todo = draft.todoId ? s.todos.find((t) => t.id === draft.todoId && t.isActive && !t.archivedAt) : undefined;
+      const ok = startTrial({ mode: draft.mode, minutes: draft.minutes, label: draft.label.trim(), attribute: draft.attribute, todoId: todo?.id });
+      const run = useTrialStore.getState().run;
+      if (!ok || !run) return { receipt: '这一场没开起来，去试炼页再试一次。', undo: null };
+      return { receipt: trialReceipt(draft, navAttrName), undo: { kind: 'trial', runId: run.id } };
+    }
   }
+}
+
+/** 撤销助手替你开的那一场试炼：还在走就作废（不留记录）；已经结束了就什么都不动 */
+export async function undoStartedTrial(runId: string): Promise<string> {
+  const cur = useTrialStore.getState().run;
+  if (!cur || cur.id !== runId) return '那一场已经结束了，这里没有可撤的；要删记录去记录页。';
+  await finishTrial({ discard: true });
+  // 回执已经在对话里说清楚了：别让试炼页下次打开时还留着一张「这一场没有留下记录」的结果卡
+  clearTrialResult();
+  return '那一场作废了，没有留下记录。';
 }
 
 // ── 今日快照（问候拼接 + Batch2 上下文无感附送共用） ──────────────
