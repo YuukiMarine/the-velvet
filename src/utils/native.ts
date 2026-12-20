@@ -71,6 +71,44 @@ export async function exportBackup(
 }
 
 /**
+ * 分享面板上点了「取消」：iOS / 安卓的 Share 插件都会以「Share canceled」拒绝。
+ * 那不是导出失败——调用方拿它来区分，别把「导出失败：Share canceled」糊到用户脸上。
+ */
+export const isShareCancel = (e: unknown): boolean =>
+  /cancel/i.test(e instanceof Error ? e.message : typeof e === 'string' ? e : String((e as { message?: unknown } | null)?.message ?? ''));
+
+/**
+ * 导出一份文本文件（第 38 批 o · 给人看的导出：CSV / Markdown）：
+ *  - Android/iOS：写入 Cache 目录后调起系统分享面板（存到「文件」、发给自己、用表格 / 笔记软件打开）
+ *  - Web：Blob 下载，返回 { url, filename, size } 供界面留一个「另存为」的链接
+ * 和 exportBackup 是同一条路，只是 MIME 和分享面板上的标题不同。失败时 throw。
+ */
+export async function exportTextFile(
+  filename: string,
+  text: string,
+  opts: { mime: string; title: string },
+): Promise<{ url: string; filename: string; size: string } | null> {
+  if (isNative()) {
+    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
+    const { Share } = await import('@capacitor/share');
+    await Filesystem.writeFile({ path: filename, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
+    const { uri } = await Filesystem.getUri({ path: filename, directory: Directory.Cache });
+    await Share.share({ title: opts.title, text: filename, files: [uri], dialogTitle: '保存 / 分享导出的文件' });
+    return null;
+  }
+  const blob = new Blob([text], { type: opts.mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  const size = blob.size < 1024 * 1024 ? `${(blob.size / 1024).toFixed(1)} KB` : `${(blob.size / 1024 / 1024).toFixed(2)} MB`;
+  return { url, filename, size };
+}
+
+/**
  * 保存 / 分享一张图片（记录配图灯箱的「保存」）：
  *  - 原生：写进 Cache 后调系统分享面板（iOS 面板里有「存储图像」，安卓可存到相册 / 发给别人）
  *  - Web：触发下载

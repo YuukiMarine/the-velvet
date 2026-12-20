@@ -14,7 +14,7 @@ import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { useCloudStore } from '@/store/cloud';
 import { BackButton } from '@/components/BackButton';
-import { isNative } from '@/utils/native';
+import { isNative, isShareCancel } from '@/utils/native';
 import { PageTitle } from '@/components/PageTitle';
 import { EyebrowLabel } from '@/components/EyebrowLabel';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -30,6 +30,7 @@ import { pullAll, syncOnLogin, syncNow } from '@/services/sync';
 import { tableLabel } from '@/services/syncMerge';
 import { downloadBackup, copyBackupToClipboard, readBackupFile } from '@/services/backup';
 import { ImagesBackupBlock } from '@/components/settings/ImagesBackupBlock';
+import { ReadableExportBlock } from '@/components/settings/ReadableExportBlock';
 import { isImagesBundleJson, importImagesBundle } from '@/utils/activityImages';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { P4Flower, P4Sparkle } from '@/ui/p4Kit';
@@ -130,6 +131,8 @@ export const Account = () => {
         setDownloadLink(null);
       }
     } catch (err) {
+      // 在分享面板上点了取消不算失败
+      if (isShareCancel(err)) return;
       setExportMessage(`导出失败：${err instanceof Error ? err.message : String(err)}`);
     }
   };
@@ -713,6 +716,7 @@ export const Account = () => {
                   <span>导入会清空并覆盖当前所有数据，操作前请先导出备份。</span>
                 </p>
                 <ImagesBackupBlock />
+                <ReadableExportBlock />
               </div>
 
               {/* 危险区域 */}
@@ -923,6 +927,7 @@ export const Account = () => {
                 <span>导入会清空并覆盖当前所有数据，操作前请先导出备份。</span>
               </p>
               <ImagesBackupBlock />
+              <ReadableExportBlock />
             </div>
 
             {/* 危险区域（洋红实心大钮） */}
@@ -1173,6 +1178,7 @@ export const Account = () => {
                 ⚠️ 导入会清空并覆盖当前所有数据，操作前请先导出备份。
               </p>
               <ImagesBackupBlock />
+              <ReadableExportBlock />
             </div>
 
             {/* 重置 */}

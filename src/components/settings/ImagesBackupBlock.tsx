@@ -9,7 +9,7 @@ import { useRef, useState, useEffect } from 'react';
 import { downloadImagesBackup, readBackupFile } from '@/services/backup';
 import { importImagesBundle, estimateImagesBundleBytes } from '@/utils/activityImages';
 import { useUiChannel } from '@/ui/useUiChannel';
-import { isNative } from '@/utils/native';
+import { isNative, isShareCancel } from '@/utils/native';
 
 const fmtBytes = (n: number) => (n < 1024 * 1024 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
@@ -36,7 +36,8 @@ export function ImagesBackupBlock() {
       if (r) { setLink(r); setMsg(`图片包已生成：${r.count} 张，${r.size}`); }
       else setMsg('分享面板已打开，请选择保存位置');
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : '导出失败');
+      // 在分享面板上点了取消不算失败
+      if (!isShareCancel(e)) setMsg(e instanceof Error ? e.message : '导出失败');
     } finally {
       setBusy(false);
     }

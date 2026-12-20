@@ -36,6 +36,8 @@ import { P5R, P5_FONT, roughQuad, roughSlant, starPts, P5Collage, P5SubBar, P5St
 import { catMeta, INCOME_META, sym, fmtMoney, fmtSigned, roundMoney, shiftMonth, weekdayCN, monthLabel, ledgerDateLabel, ledgerCycle, cycleRangeForKey } from '@/utils/ledgerFormat';
 import { entryOrder, expenseOf, incomeOf, periodRecap, replayBalancesCached } from '@/utils/ledgerMath';
 import { UNASSIGNED_LABEL, accountLabel, orderedAccounts } from '@/utils/ledgerAccounts';
+import { buildLedgerCsv } from '@/utils/readableExport';
+import { exportTextFile, isShareCancel } from '@/utils/native';
 import type { LedgerEntry } from '@/types';
 import { P4Flower } from '@/ui/p4Kit';
 
@@ -143,6 +145,7 @@ export const Ledger = () => {
   const [view, setView] = useState<'list' | 'stats'>('list');
   const [listMonth, setListMonth] = useState(() => toLocalDateKey().slice(0, 7)); // 流水筛选月份
   const [query, setQuery] = useState('');                 // 流水搜索
+  const [exportNote, setExportNote] = useState<string | null>(null); // 「导出」之后的一句回话
   const [accountFilter, setAccountFilter] = useState(''); // '' = 全部；UNASSIGNED_LABEL = 没填账户的
 
   // 账户表和流水对齐（旧「渠道」搬家 / 补登记）。读账时已经跑过一次；这里兜「读账之后才打开记账开关」的情况。
@@ -203,6 +206,31 @@ export const Ledger = () => {
   const maxListMonth = useMemo(() => ledgerEntries.reduce((m, e) => (e.date.slice(0, 7) > m ? e.date.slice(0, 7) : m), curMonth), [ledgerEntries, curMonth]);
   /** 列表空着时写什么（一条流水都没有时各频道有自己的开场白，这里不管） */
   const emptyText = searching ? '没有对得上的流水' : accountFilter ? '这个月这个账户没有流水' : '这个月还没有记录';
+
+  /**
+   * 把现在看到的这些流水导出成 CSV（第 38 批 o）：选中的那个月 / 搜出来的结果，账户筛着就只出那个账户的。
+   * 整库、别的范围去「账号与数据 → 导出成表格 / 文档」。文件只落在用户自己选的地方（原生：分享面板；网页：下载）。
+   */
+  const exportVisible = async () => {
+    if (!visible.length) return;
+    const file = buildLedgerCsv({
+      entries: visible, today: toLocalDateKey(),
+      range: searching ? { id: 'all' } : { id: 'month', from: `${listMonth}-01`, to: `${listMonth}-31` },
+    });
+    try {
+      const link = await exportTextFile(file.filename, file.text, { mime: file.mime, title: '靛蓝色房间 · 记账流水' });
+      if (link) {
+        setExportNote(`已导出 ${file.count} 笔：${link.filename}`);
+        // 下载已经交给浏览器了，过一会儿把这个临时地址收回
+        window.setTimeout(() => URL.revokeObjectURL(link.url), 60_000);
+      } else {
+        setExportNote(null);
+      }
+    } catch (e) {
+      // 在分享面板上点了取消不算失败
+      if (!isShareCancel(e)) setExportNote(`导出失败：${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
 
   // 近 9 日支出（p3 预算卡左侧梯级从纯装饰改为迷你日耗图）：宽 ∝ 当日支出
   const last9 = useMemo(() => {
@@ -977,8 +1005,17 @@ export const Ledger = () => {
               {filterAccounts.map(a => <option key={a.id} value={a.name}>{accountLabel(a)}{a.archived ? '（已停用）' : ''}</option>)}
               {book.hasUnassigned && <option value={UNASSIGNED_LABEL}>没填账户的</option>}
             </select>
+            <button
+              type="button" onClick={() => void exportVisible()} disabled={!visible.length}
+              aria-label="把现在看到的流水导出成 CSV" title="导出成 CSV"
+              className="shrink-0 px-2.5 py-2 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs font-bold disabled:opacity-40 focus:outline-none focus-visible:border-primary transition-colors"
+            >
+              {/* 字色挂在里面这一层：红主题的黑舞台会把「舞台上的灰字」翻成纸色，只有落在白底件里面的才翻回墨色 */}
+              <span className="text-gray-600 dark:text-gray-300">导出</span>
+            </button>
           </div>
         )}
+        {exportNote && <p role="status" className="-mt-2 text-center text-[11px] text-gray-500 dark:text-gray-400 [overflow-wrap:anywhere]" data-testid="ledger-export-note">{exportNote}</p>}
 
         {/* 月份导航 + 当月收支小结（p3：蓝实心三角 + 黑粗月份 + 青下划线，p3-ledger 设计稿）；搜索时跨月，换成结果小结 */}
         {searching ? (

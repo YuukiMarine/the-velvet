@@ -755,6 +755,8 @@
 :root[data-theme="pink"] [class*="hover:bg-[#e2f2fa]"]:hover { background-color: var(--p3r-cyan-faint) !important; }
 :root[data-theme="pink"] [class*="active:bg-[#e2f2fa]"]:active { background-color: var(--p3r-cyan-faint) !important; }
 :root[data-theme="pink"] [class*="border-[#35d1e8]"] { border-color: var(--p3r-cyan) !important; }
+/* 账号页「图片包 / 导出成表格」两块的描边钮：字已经跟着变粉了，边还是蓝的（第 38 批 o） */
+:root[data-theme="pink"] [class*="border-[#1b57ff]"] { border-color: var(--p3r-blue) !important; }
 :root[data-theme="pink"] [class*="placeholder:text-[#9ab4c9]"]::placeholder { color: var(--p3r-ph) !important; }
 :root[data-theme="pink"] [class*="ring-[#1b57ff]"] { --tw-ring-color: var(--p3r-blue) !important; }
 :root[data-theme="pink"] [class*="ring-[#f0417f]"] { --tw-ring-color: var(--p3r-magenta) !important; }
@@ -1274,8 +1276,9 @@ html[data-ios-standalone="true"] {
   color: #1d4fc4 !important;
 }
 /* 试炼页的输入件直接排在奶油卡上（不在弹窗里）：「奶油面无描边」的输入件落在奶油卡上等于没有框，
-   看不出那里能写字——压一层浅墨当底（第 38 批 m；夜间的黄主题输入件本来就比卡面深，不动）。 */
-:root:not(.dark)[data-ui-channel="p4"] .trial-page input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) {
+   看不出那里能写字——压一层浅墨当底（第 38 批 m；夜间的黄主题输入件本来就比卡面深，不动）。
+   账号页「导出成表格 / 文档」里的两个日期框同理（第 38 批 o）。 */
+:root:not(.dark)[data-ui-channel="p4"] :is(.trial-page, .readable-export) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) {
   background-color: rgba(19, 19, 19, 0.06) !important;
 }
 /* 「日均」那一格（bg-primary/5）里的输入件：弹窗皮给每个输入件铺一块奶油底，落在淡蓝格子里成了一块补丁 */
@@ -1487,6 +1490,7 @@ html[data-ios-standalone="true"] {
 :root.dark[data-ui-channel="p3"] [class*="text-[#1b57ff]"] { color: #3ecf8e !important; }
 :root.dark[data-ui-channel="p3"] [class*="text-[#0a3bd6]"] { color: #6fe3b0 !important; }
 :root.dark[data-ui-channel="p3"] [class*="bg-[#1b57ff]"] { background-color: #2aa974 !important; }
+:root.dark[data-ui-channel="p3"] [class*="border-[#1b57ff]"] { border-color: #3ecf8e !important; }
 :root.dark[data-ui-channel="p3"] [class*="bg-[#cfeaf6]"] { background-color: #12382f !important; }
 :root.dark[data-ui-channel="p3"] [class*="active:bg-[#e2f2fa]"]:active { background-color: #1a2d55 !important; }
 :root.dark[data-ui-channel="p3"] [class*="placeholder:text-[#9ab4c9]"]::placeholder { color: #5e7d99 !important; }
