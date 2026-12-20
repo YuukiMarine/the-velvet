@@ -49,13 +49,18 @@ export const ACTION_TOOLS: Array<{ name: string; kind: string; description: stri
   },
   {
     name: 'add_ledger', kind: 'ledger',
-    description: '记一笔花钱或收入。',
+    description: '记一笔账：花钱、收入，或钱在用户自己的账户之间挪（转账 / 提现 / 还信用卡）。',
     parameters: {
       type: 'object',
       properties: {
-        direction: { type: 'string', enum: ['expense', 'income'] }, amount: { type: 'number' }, note: { type: 'string' },
-        type: { type: 'string', enum: ['food', 'transport', 'shopping', 'fun', 'home', 'study', 'other'] },
-        incomeType: { type: 'string', enum: ['labor', 'other'] }, channel: { type: 'string' },
+        direction: { type: 'string', enum: ['expense', 'income', 'transfer'], description: 'transfer = 钱在他自己的账户之间挪（转账、提现、取现、还信用卡 / 花呗）；付给别人的钱是 expense' },
+        amount: { type: 'number' }, note: { type: 'string', description: '摘要（不含金额、日期、账户）' },
+        type: { type: 'string', enum: ['food', 'transport', 'shopping', 'fun', 'home', 'study', 'other'], description: '支出类目（只在 expense 时填）' },
+        incomeType: { type: 'string', enum: ['labor', 'other'], description: '只在 income 时填：工资 / 兼职 / 奖金 / 劳务是 labor，其余 other' },
+        refund: { type: 'boolean', description: '退款 / 报销（钱退回来了）：direction 用 expense 并填 true，不要记成 income' },
+        channel: { type: 'string', description: '他说了用哪个账户 / 卡 / 钱包就照原话写（「招行卡」「微信」），没说留空；transfer 时是转出账户' },
+        toChannel: { type: 'string', description: '只在 transfer 时填：转入账户（还信用卡时就是那张信用卡）' },
+        date: { type: 'string', description: '他说了是哪天的账就填 YYYY-MM-DD（按【今天】换算），没说不填' },
       },
       required: ['direction', 'amount'],
     },
@@ -92,7 +97,7 @@ export const ACTION_TOOLS: Array<{ name: string; kind: string; description: stri
 /** 查询工具：名字 → queries 里的 kind */
 export const QUERY_TOOLS: Array<{ name: string; kind: string; description: string; parameters: Record<string, unknown> }> = [
   { name: 'query_activities', kind: 'activities', description: '查过去几天的活动记录（今天的已在清单里）', parameters: { type: 'object', properties: { days: { type: 'integer', minimum: 1, maximum: 30 }, keyword: { type: 'string' } }, required: ['days'] } },
-  { name: 'query_ledger', kind: 'ledger', description: '账本汇总：按天数或按月', parameters: { type: 'object', properties: { days: { type: 'integer', minimum: 1, maximum: 90 }, month: { type: 'string', description: 'YYYY-MM' } } } },
+  { name: 'query_ledger', kind: 'ledger', description: '账本汇总（花了多少、花在哪、预算还剩多少）：按天数或按月', parameters: { type: 'object', properties: { days: { type: 'integer', minimum: 1, maximum: 90 }, month: { type: 'string', description: 'YYYY-MM' } } } },
   { name: 'query_weekly_goal', kind: 'weeklyGoal', description: '本周目标的进度', parameters: { type: 'object', properties: {} } },
   { name: 'query_countdowns', kind: 'countdowns', description: '倒计时 / 宣告卡还剩几天', parameters: { type: 'object', properties: {} } },
   { name: 'query_todo', kind: 'todo', description: '某条任务的详情与近 30 天完成情况', parameters: { type: 'object', properties: { todoId: { type: 'string' } }, required: ['todoId'] } },

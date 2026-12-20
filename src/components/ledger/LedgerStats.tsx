@@ -1,7 +1,8 @@
 /**
  * LedgerStats — F5 心相记账「统计」视图（按生活场景类目重做）。
  *
- * 收支总览 · 预算对比 · 类目占比（甜甜圈环）· 环比上月 · 月度趋势 · 渠道分布 · 收入构成。
+ * 收支总览 · 预算对比 · 类目占比（甜甜圈环）· 环比上月 · 月度趋势 · 各账户支出 · 收入构成。
+ * 口径（第 38 批 k，见 utils/ledgerMath）：支出已冲减退款 / 报销；转账（含还信用卡）和对账不算收支。
  * 轻量自绘（CSS/SVG），不引 recharts；无数据板块自动隐藏。
  * 月末「让伊戈尔结算」入口在此（Markdown 报告 + 不超预算 +10SP）。
  */
@@ -15,6 +16,9 @@ import { catMeta, CATEGORY_KEYS, sym, fmtMoney, fmtSigned, shiftMonth, ledgerCyc
 import { buildSettlementData, generateSettlement, settleRange, shiftSettleAnchor, type SettleScope, type SettlementResult } from '@/utils/ledgerSettlement';
 import { renderMarkdown } from '@/utils/markdown';
 import { Donut } from '@/components/ledger/Donut';
+import { expenseOf, isRefund, sumExpense, sumIncome } from '@/utils/ledgerMath';
+import { UNASSIGNED_LABEL, isDebtKind } from '@/utils/ledgerAccounts';
+import type { LedgerEntry, LedgerExpenseType } from '@/types';
 import DOMPurify from 'dompurify';
 
 function Card({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
@@ -59,7 +63,7 @@ function BarRow({ label, amount, max, $ }: { label: string; amount: number; max:
 }
 
 export function LedgerStats() {
-  const { settings, ledgerEntries, getBudget, claimLedgerBudgetBonus, claimLedgerChallengeBonus } = useAppStore(useShallow(s => ({ settings: s.settings, ledgerEntries: s.ledgerEntries, getBudget: s.getBudget, claimLedgerBudgetBonus: s.claimLedgerBudgetBonus, claimLedgerChallengeBonus: s.claimLedgerChallengeBonus })));
+  const { settings, ledgerEntries, ledgerAccounts, getBudget, claimLedgerBudgetBonus, claimLedgerChallengeBonus } = useAppStore(useShallow(s => ({ settings: s.settings, ledgerEntries: s.ledgerEntries, ledgerAccounts: s.ledgerAccounts, getBudget: s.getBudget, claimLedgerBudgetBonus: s.claimLedgerBudgetBonus, claimLedgerChallengeBonus: s.claimLedgerChallengeBonus })));
   const $ = sym(settings.currency);
   // 第 13 轮 P0：发薪日周期开着时，统计 / 预算对比 / 结算都按周期（原来这里按自然月，预算却按周期键存，对不上）
   const payCycle = settings.ledgerPayCycleEnabled === true;
@@ -110,36 +114,45 @@ export function LedgerStats() {
 
   const s = useMemo(() => {
     const monthOf = (p: string) => { const [a, b] = cycleRangeForKey(payCycle, resetDay, p); return ledgerEntries.filter(e => e.date >= a && e.date <= b); };
-    const sum = (rows: typeof ledgerEntries) => roundMoney(rows.reduce((a, e) => a + e.amount, 0));
+    const sum = (rows: LedgerEntry[]) => roundMoney(rows.reduce((a, e) => a + e.amount, 0));
+    // 净支出：退款 / 报销冲减，退得比花得多按 0
+    const net = (rows: LedgerEntry[]) => Math.max(0, roundMoney(rows.reduce((a, e) => a + expenseOf(e), 0)));
+    const ofCat = (rows: LedgerEntry[], k: LedgerExpenseType) => rows.filter(e => (e.type ?? 'other') === k);
     const cur = monthOf(period);
-    const prevExp = monthOf(shiftMonth(period, -1)).filter(e => e.direction === 'expense');
+    const prev = monthOf(shiftMonth(period, -1));
+    const prevExp = prev.filter(e => e.direction === 'expense');
     const curExp = cur.filter(e => e.direction === 'expense');
     const curInc = cur.filter(e => e.direction === 'income');
 
-    const totalExpense = sum(curExp);
-    const totalIncome = sum(curInc);
-    const prevExpense = sum(prevExp);
+    const totalExpense = sumExpense(cur);
+    const totalIncome = sumIncome(cur);
+    const prevExpense = sumExpense(prev);
 
     const byCat = CATEGORY_KEYS
-      .map(k => ({ key: k, amount: sum(curExp.filter(e => e.type === k)) }))
+      .map(k => ({ key: k, amount: net(ofCat(curExp, k)) }))
       .filter(x => x.amount > 0)
       .sort((a, b) => b.amount - a.amount);
 
     const movers = CATEGORY_KEYS
-      .map(k => ({ key: k, delta: sum(curExp.filter(e => e.type === k)) - sum(prevExp.filter(e => e.type === k)) }))
+      .map(k => ({ key: k, delta: roundMoney(net(ofCat(curExp, k)) - net(ofCat(prevExp, k))) }))
       .filter(x => x.delta !== 0)
       .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
       .slice(0, 3);
 
+    // 各账户花了多少（没填账户的归「未分配」，别让它们凭空不见）
     const chMap = new Map<string, number>();
-    for (const e of curExp) { const k = (e.channel ?? '').trim(); if (k) chMap.set(k, (chMap.get(k) ?? 0) + e.amount); }
-    const byChannel = [...chMap.entries()].map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount);
+    for (const e of curExp) { const k = (e.channel ?? '').trim() || UNASSIGNED_LABEL; chMap.set(k, (chMap.get(k) ?? 0) + expenseOf(e)); }
+    const byChannel = [...chMap.entries()].map(([name, amount]) => ({ name, amount: roundMoney(amount) })).filter(c => c.amount > 0).sort((a, b) => b.amount - a.amount);
+    // 本期还了多少信用账户（转进负债账户的转账）：不算支出，但值得看一眼
+    const debtNames = new Set(ledgerAccounts.filter(a => isDebtKind(a.kind)).map(a => a.name));
+    const repaid = sum(cur.filter(e => e.direction === 'transfer' && !!e.toChannel && debtNames.has(e.toChannel)));
+    const refunded = sum(curExp.filter(isRefund));
 
     const incomeLabor = sum(curInc.filter(e => e.incomeType === 'labor'));
 
-    return { totalExpense, totalIncome, prevExpense, byCat, movers, byChannel, incomeLabor, incomeOther: roundMoney(totalIncome - incomeLabor) };
+    return { totalExpense, totalIncome, prevExpense, byCat, movers, byChannel, repaid, refunded, incomeLabor, incomeOther: roundMoney(totalIncome - incomeLabor) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ledgerEntries, period, payCycle, resetDay]);
+  }, [ledgerEntries, ledgerAccounts, period, payCycle, resetDay]);
 
   const trend = useMemo(() => {
     const months: string[] = [];
@@ -148,7 +161,7 @@ export function LedgerStats() {
       const [a, b] = cycleRangeForKey(payCycle, resetDay, mk);
       return {
         month: mk,
-        expense: roundMoney(ledgerEntries.filter(e => e.direction === 'expense' && e.date >= a && e.date <= b).reduce((x, e) => x + e.amount, 0)),
+        expense: sumExpense(ledgerEntries, a, b),
       };
     });
   }, [ledgerEntries, period, payCycle, resetDay]);
@@ -193,6 +206,9 @@ export function LedgerStats() {
             </div>
           </div>
         </div>
+        {s.refunded > 0 && (
+          <div className="mt-2 text-center text-[11px] text-gray-400 dark:text-gray-500">支出里已冲掉退款 / 报销 {$}{fmtMoney(s.refunded)}；转账、还款不算收支。</div>
+        )}
       </Card>
 
       {hasAny && (
@@ -204,7 +220,7 @@ export function LedgerStats() {
         </button>
       )}
 
-      {!hasAny && <div className="text-center text-sm text-gray-400 py-8">这个月还没有记录。</div>}
+      {!hasAny && <div className="text-center text-sm text-gray-400 py-8">{payCycle ? '这一期还没有记录。' : '这个月还没有记录。'}</div>}
 
       {/* 预算对比 */}
       {budget != null && (
@@ -251,16 +267,16 @@ export function LedgerStats() {
 
       {/* 环比上月 */}
       {(s.totalExpense > 0 || s.prevExpense > 0) && (
-        <Card title="环比上月">
+        <Card title={payCycle ? '环比上期' : '环比上月'}>
           <div className="flex items-baseline gap-2 text-sm">
-            <span className="text-gray-500 dark:text-gray-400">本月支出</span>
+            <span className="text-gray-500 dark:text-gray-400">{payCycle ? '本期支出' : '本月支出'}</span>
             <span className="text-lg font-black text-gray-800 dark:text-white tabular-nums">{$}{fmtMoney(s.totalExpense)}</span>
             {momPct != null && (
               <span className={`text-xs font-bold ${momPct > 0 ? 'text-rose-500' : 'text-emerald-500'}`}>
                 {momPct > 0 ? '↑' : '↓'}{Math.abs(Math.round(momPct))}%
               </span>
             )}
-            <span className="text-xs text-gray-400 ml-auto">上月 {$}{fmtMoney(s.prevExpense)}</span>
+            <span className="text-xs text-gray-400 ml-auto">{payCycle ? '上期' : '上月'} {$}{fmtMoney(s.prevExpense)}</span>
           </div>
           {s.movers.length > 0 && (
             <div className="space-y-1 mt-2 pt-2 border-t border-gray-50 dark:border-gray-700/40">
@@ -296,12 +312,18 @@ export function LedgerStats() {
         </Card>
       )}
 
-      {/* 渠道分布 */}
-      {s.byChannel.length > 0 && (
-        <Card title="支付渠道">
+      {/* 各账户支出 */}
+      {(s.byChannel.length > 0 || s.repaid > 0) && (
+        <Card title="各账户支出">
           <div className="space-y-2">
             {s.byChannel.map(c => <BarRow key={c.name} label={c.name} amount={c.amount} max={maxCh} $={$} />)}
           </div>
+          {s.repaid > 0 && (
+            <div className={`${s.byChannel.length > 0 ? 'mt-2 pt-2 border-t border-gray-50 dark:border-gray-700/40 ' : ''}flex items-baseline justify-between text-xs`}>
+              <span className="text-gray-500 dark:text-gray-400">🔁 {payCycle ? '本期' : '本月'}还款 <span className="text-gray-400">不算支出</span></span>
+              <span className="font-bold tabular-nums text-gray-700 dark:text-gray-200">{$}{fmtMoney(s.repaid)}</span>
+            </div>
+          )}
         </Card>
       )}
 
@@ -339,7 +361,7 @@ export function LedgerStats() {
           )}
           {bonus && (
             <div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-4 py-3 text-sm font-bold text-amber-700 dark:text-amber-300 text-center">
-              🎉 本月不超预算 · +10 SP
+              🎉 {payCycle ? '这一期' : '本月'}不超预算 · +10 SP
             </div>
           )}
 

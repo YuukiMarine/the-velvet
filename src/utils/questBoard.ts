@@ -4,6 +4,7 @@ import type {
 } from '@/types';
 import { weekKeyOf } from '@/battle/tower';
 import { calcCurrentStreak, daysSinceFirstRecord, streakDates } from '@/utils/streak';
+import { isRewardable } from '@/utils/ledgerMath';
 import { completedOn, isDueOn } from '@/utils/tarotContext';
 
 /**
@@ -213,7 +214,8 @@ export function questProgress(q: Quest, d: QuestData, r: WeekRange): number {
     case 'summary_1':
       return d.summaries.filter((s) => inRange(s.createdAt, r)).length;
     case 'ledger_3':
-      return d.ledger.filter((e) => r.days.includes(e.date)).length;
+      // 只数真实的支出 / 收入：对账、转账、退款是整理账目，不算「记了一笔」（以前对账一次按账户写几条，一下就满了）
+      return d.ledger.filter((e) => r.days.includes(e.date) && isRewardable(e)).length;
     case 'battle_once': {
       const bs = d.battleState;
       if (!bs) return 0;

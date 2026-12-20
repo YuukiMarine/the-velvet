@@ -4,8 +4,12 @@
  */
 import type { NavigatorSessionRow } from '@/types';
 
-/** 当前备份格式版本：导入时比这新的直接拒绝（更新版本 App 导出的，这版读不全） */
-export const BACKUP_VERSION = 11;
+/**
+ * 当前备份格式版本：导入时比这新的直接拒绝（更新版本 App 导出的，这版读不全）。
+ * v12（第 38 批 k）：记账多了账户表（ledgerAccounts）、转账流水（direction='transfer'）、退款（refund）和对账锚点（balanceAfter）。
+ *   老版本不认识转账——会把它当成一笔调整加进总余额——所以必须升版本号，让老版本拒绝导入而不是算错。
+ */
+export const BACKUP_VERSION = 12;
 
 /**
  * 助手会话行 → 备份 / 上云用的精简行：只留摘要和相处信息。

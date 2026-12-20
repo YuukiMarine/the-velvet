@@ -278,7 +278,7 @@ describe('computeYearRecap：倒计时与愿望', () => {
 
   it('走到终点的倒计时 / 实现的愿望：列表只留三条，总数另存', () => {
     const cards = Array.from({ length: 8 }, (_x, i) => card({ title: `目标 ${i + 1}`, archived: true, archivedAt: at(2026, i + 2, 10), archiveReason: 'auto_date', createdAt: at(2026, 1, i + 1) }));
-    const wishes = Array.from({ length: 5 }, (_x, i) => wish({ title: `心愿 ${i + 1}`, status: 'done', fulfilledAt: at(2026, i + 3, 5).toISOString() }));
+    const wishes = Array.from({ length: 5 }, (_x, i) => wish({ title: `心愿 ${i + 1}`, status: 'done', fulfilledAt: at(2026, i + 3, 5).toISOString() as unknown as Date }));
     const r = computeYearRecap(2026, settings(), data({ cards, wishes }), NOW);
     expect(r.countdown?.reached).toHaveLength(3);
     expect(r.countdown?.reachedCount).toBe(8);

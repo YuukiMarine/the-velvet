@@ -14,7 +14,7 @@
  */
 import { useAppStore, toLocalDateKey } from '@/store';
 import { chatComplete, chatStream, getAIConfig, getAssistantAIConfig } from '@/utils/aiClient';
-import { CATEGORY_KEYS } from '@/utils/ledgerFormat';
+import { ledgerDraftFromAction, ledgerDraftLine } from '@/utils/navigatorLedger';
 import {
   ATTR_IDS, buildPreviewLines, buildSnapshot, editTodoChanges, navAttrName,
   type EditTodoDraft, type NavigatorDraft, type NavigatorSnapshot,
@@ -38,7 +38,7 @@ import { endsLikeDone, glueBubbles, spliceImmersive, spliceParagraphs, splitSegm
 import { isNetworkError, sleepAbortable } from '@/utils/aiNet';
 import { isThinkingModel } from '@/utils/aiProviders';
 import { isNativeHost } from '@/utils/aiTransport';
-import type { AttributeId, LedgerExpenseType } from '@/types';
+import type { AttributeId } from '@/types';
 
 export interface NavigatorTurnResult {
   /** 聊天回复分段（空行切分，最多 6 段，多出的并入末段） */
@@ -104,7 +104,11 @@ gravity（分量，二选一）：heavy=对方在说很绝望的话（活着没�
 actions 元素为下列五种之一：
 {"kind":"activity","text":"事项描述","points":{"knowledge":0,"guts":0,"dexterity":0,"kindness":0,"charm":0},"important":false}（用户**已经做了**的事；points 每项 0~5）
 {"kind":"todo","title":"任务名","attribute":"knowledge|guts|dexterity|kindness|charm","points":2,"attribute2":"同属性枚举","points2":1,"repeatDaily":false,"deadline":"YYYY-MM-DD","time":"HH:MM"}（用户**打算做/要提醒**的事；attribute2/points2 是可选副奖励——仅当这件事明显同时锻炼两种属性才给，须与 attribute 不同，否则省略这两个字段；deadline/time 可选：用户说了哪天 / 几点要做完或要提醒就填（「明早七点」= 明天 + "07:00"），time 必须配 deadline，没说日子只说几点就按今天；带 deadline 的不能 repeatDaily）
-{"kind":"ledger","direction":"expense|income","amount":0,"note":"摘要","type":"food|transport|shopping|fun|home|study|other","incomeType":"labor|other","channel":""}（花钱/收入）
+{"kind":"ledger","direction":"expense|income|transfer","amount":0,"note":"摘要","type":"food|transport|shopping|fun|home|study|other","incomeType":"labor|other","channel":"","toChannel":"","date":"YYYY-MM-DD","refund":false}（花钱 / 收入 / 自己的账户之间挪钱。
+  direction：transfer = 转账、提现、取现、还信用卡 / 花呗这类钱在**他自己的账户之间**挪；付给别人的钱（转给房东、发红包）是 expense。
+  incomeType：工资、兼职、奖金、劳务才是 labor；红包、利息、别人给的钱是 other。refund：退款 / 报销（钱退回来了）用 expense 并填 true，不要记成 income。
+  channel：他说了用哪个账户 / 卡 / 钱包就照原话写（「招行卡」「微信」「尾号 1234」），没说给空串；transfer 时 channel 是转出账户、toChannel 是转入账户（还信用卡时 toChannel 就是那张信用卡）。
+  date：他说了是哪天的账（昨天、上周五、12 月 3 日）就按【今天】换算成具体日期，没说就省略这个字段。type 只在 expense 时有意义，incomeType 只在 income 时有意义）
 {"kind":"completeTodo","todoId":"待办清单里的 id","todoTitle":"任务名"}（用户说做完了某件今日待办；todoId 必须取自清单，没有匹配就不出）
 {"kind":"editTodo","todoId":"任务清单里的 id","title":"新任务名","attribute":"新属性","points":3,"repeatDaily":true,"deadline":"YYYY-MM-DD","time":"HH:MM","archive":true}（用户要**改一条已有任务**：改名、改点数或属性、改成每日 / 单次、改或取消截止日（deadline 给空串 = 取消）、改或取消截止时刻（time 给空串 = 取消时刻，日子留着）、不做了（archive:true）。todoId 必须取自【任务清单已有】；**只写要改的字段**，其余省略）
 {"kind":"remember","text":"要记住的事（关于用户的中性陈述句，≤40 字）"}（用户**明确**要你记住一件关于他的事：「记住，我对花生过敏」「记一下，我妈生日是 3 月 8 号」——不是待办、不是活动记录）
@@ -153,6 +157,9 @@ ${QUERY_PROTOCOL}
 输入末句：明天下午三点有个面试，有点紧张 → {"actions":[],"queries":[],"stance":"report","energy":"normal","dated":true,"gravity":"normal"}
 已记下的约定里有「面试」，末句：面试过了！！ → {"actions":[],"queries":[],"stance":"chat","energy":"high","dated":true,"gravity":"normal"}
 输入末句：晚上吃了火锅，挺好吃 → {"actions":[],"queries":[],"stance":"chat","energy":"normal","dated":false,"gravity":"normal"}
+今天 2026-10-06（周二），末句：昨天用招行卡买了本书 59 → {"actions":[{"kind":"ledger","direction":"expense","amount":59,"note":"买书","type":"study","channel":"招行卡","date":"2026-10-05"}],"queries":[],"stance":"report","energy":"normal","dated":false,"gravity":"normal"}
+输入末句：刚还了信用卡 3000 → {"actions":[{"kind":"ledger","direction":"transfer","amount":3000,"note":"还信用卡","channel":"","toChannel":"信用卡"}],"queries":[],"stance":"report","energy":"normal","dated":false,"gravity":"normal"}
+输入末句：奶茶那单退了 15 块 → {"actions":[{"kind":"ledger","direction":"expense","refund":true,"amount":15,"note":"奶茶退款","type":"food","channel":""}],"queries":[],"stance":"report","energy":"normal","dated":false,"gravity":"normal"}
 今天 2026-10-06，末句：这个月吃饭花了多少？ → {"actions":[],"queries":[{"kind":"ledger","month":"2026-10"}],"stance":"ask","energy":"normal","dated":false,"gravity":"normal"}
 输入末句：本周目标做到哪了 → {"actions":[],"queries":[{"kind":"weeklyGoal"}],"stance":"ask","energy":"normal","dated":false,"gravity":"normal"}
 输入末句：我们前几天聊过什么来着 → {"actions":[],"queries":[{"kind":"chats","days":3}],"stance":"ask","energy":"normal","dated":false,"gravity":"normal"}
@@ -424,22 +431,10 @@ function toDraft(a: Record<string, unknown> | null | undefined, memoRefs: MemoRe
     };
   }
   if (kind === 'ledger') {
-    // 模型偶尔把金额写成「¥23.5」「23.5元」「1,280」这类字符串（第 17 批）：以前 Number() 得 NaN，整张卡直接丢了。
-    // 数字照用；字符串去掉千分位、全角句点当小数点，取里面第一个数
-    const rawAmount = typeof a.amount === 'number'
-      ? a.amount
-      : Number((/\d+(?:\.\d+)?/.exec(String(a.amount ?? '').replace(/(\d)[,，](?=\d{3}\b)/g, '$1').replace(/[。．]/g, '.')) ?? [''])[0] || NaN);
-    const amount = Math.round(rawAmount * 100) / 100;
-    if (!Number.isFinite(amount) || amount <= 0) return undefined;
-    const direction = a.direction === 'income' ? 'income' : 'expense';
-    const type = CATEGORY_KEYS.includes(a.type as LedgerExpenseType) ? (a.type as LedgerExpenseType) : 'other';
-    return {
-      kind: 'ledger', direction, amount,
-      note: String(a.note ?? '').trim().slice(0, 30),
-      type,
-      incomeType: a.incomeType === 'other' ? 'other' : 'labor',
-      channel: String(a.channel ?? '').trim().slice(0, 12),
-    };
+    // 第 38 批 k：和记账页「一句话记账」同一套规整（navigatorLedger → ledgerParse）——金额宽松取数（第 17 批）、
+    // 账户只在本机对到账户表上（对不上留空，不新建）、日期、转账 / 还款、退款冲减；收入类型缺省「其它」
+    const s = useAppStore.getState();
+    return ledgerDraftFromAction(a, s.ledgerAccounts ?? [], s.ledgerEntries ?? [], toLocalDateKey());
   }
   if (kind === 'completeTodo') {
     const todoId = String(a.todoId ?? '');
@@ -695,7 +690,7 @@ function draftLine(d: NavigatorDraft): string {
       // 递刀产物（批5）：卡由客户端 chip 直出，不经分诊；此行仅供表演阶段知情
       return `- 大事「${d.title}」拆 ${d.steps.length} 步（${navAttrName(d.attribute)} 每步+${d.points}）`;
     case 'ledger':
-      return `- ${d.direction === 'expense' ? '支出' : '收入'} ¥${d.amount}${d.note ? `（${d.note}）` : ''}`;
+      return ledgerDraftLine(d, toLocalDateKey());
     case 'completeTodo':
       return `- 完成任务「${d.todoTitle}」`;
     case 'editTodo':

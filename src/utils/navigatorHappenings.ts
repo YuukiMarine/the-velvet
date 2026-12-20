@@ -110,7 +110,7 @@ export function buildHappenings(sinceKey: string, coach: CoachStyle, todayKey: s
   if (coach === 'push') {
     const sp = weekSpend(todayKey);
     if (sp.avgPrev > 0 && sp.thisWeek > 100 && sp.thisWeek > sp.avgPrev * 1.5) {
-      out.push({ key: `spend:${sp.weekStart}`, dateKey: todayKey, salience: 2, text: `这周到现在花了 ¥${Math.round(sp.thisWeek)}，前四周平均一周 ¥${Math.round(sp.avgPrev)}（事实而已）`, probes: ['花', '账', '支出'] });
+      out.push({ key: `spend:${sp.weekStart}`, dateKey: todayKey, salience: 2, text: `这周到现在花了 ¥${Math.round(sp.thisWeek)}，前${['', '一', '两', '三', '四'][sp.weeks] ?? sp.weeks}周平均一周 ¥${Math.round(sp.avgPrev)}（事实而已）`, probes: ['花', '账', '支出'] });
     }
   }
   return out.sort((a, b) => b.salience - a.salience || b.dateKey.localeCompare(a.dateKey));

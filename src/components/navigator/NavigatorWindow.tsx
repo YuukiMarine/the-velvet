@@ -37,7 +37,7 @@ import { peekOwnDay, subscribeOwnDay } from '@/utils/navigatorDay';
 import { ImageCropDialog } from '@/components/ImageCropDialog';
 import { mergedNavigatorPresets } from '@/constants/navigatorPresets';
 import {
-  ACTION_META, buildPreviewLines, emptyDraft, navAttrName,
+  ACTION_META, buildPreviewLines, draftReady, emptyDraft, navAttrName,
   type NavigatorActionKind, type NavigatorDraft,
 } from '@/utils/navigatorRegistry';
 import { themeToChannel } from '@/ui/channel';
@@ -1660,6 +1660,8 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
   if (!m.draft) return null;
   const meta = ACTION_META[m.draft.kind];
   const lines = buildPreviewLines(m.draft);
+  // 记账卡还缺东西（转账没说从哪转 / 没读出金额）：主按钮先带去补全，别让人点了确认才被告知没记上
+  const needsFix = m.draft.kind === 'ledger' && !draftReady(m.draft);
   const cancelled = m.cardStatus === 'cancelled';
   const done = m.cardStatus === 'done';
   return (
@@ -1685,10 +1687,10 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
       )}
       {m.cardStatus === 'pending' && (
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={onConfirm} className={sk.cardBtn}>
-            {busy ? '记录中…' : '✓ 确认'}
+          <button type="button" disabled={busy} onClick={needsFix ? onEdit : onConfirm} className={sk.cardBtn}>
+            {busy ? '记录中…' : needsFix ? '✎ 补全' : '✓ 确认'}
           </button>
-          <button type="button" disabled={busy} onClick={onEdit} className={sk.cardBtnGhost}>编辑</button>
+          {!needsFix && <button type="button" disabled={busy} onClick={onEdit} className={sk.cardBtnGhost}>编辑</button>}
           <button type="button" disabled={busy} onClick={onCancel} className={sk.cardBtnText}>取消</button>
         </div>
       )}

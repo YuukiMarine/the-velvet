@@ -610,15 +610,18 @@ export interface Settings {
   ledgerBonusSpToday?: number;
   /** F5 月度「不超预算」+10SP 已发放的月份（YYYY-MM），防重复发放。 */
   ledgerBudgetBonusMonths?: string[];
-  /** F5 渠道选项（支付宝/微信…）；undefined 时回退 DEFAULT_CHANNELS，可手动增删。 */
+  /**
+   * F5 渠道选项（支付宝/微信…）——**旧字段**（第 38 批 k 起账户住在本机的 ledgerAccounts 表）。
+   * 只在第一次建账户表时读一次（把旧渠道名搬过去），之后不再读写；留着是因为它随 settings 在别的设备 / 旧备份里还在。
+   */
   ledgerChannels?: string[];
   /** F5 收入来源选项（工资/兼职…）；undefined 时回退 DEFAULT_INCOME_SOURCES，可手动增删。 */
   ledgerIncomeSources?: string[];
   /** F5 自定义细分类目（用户自建二级标签），默认空。 */
   ledgerCategories?: string[];
-  /** F5 记忆：上次使用的渠道（新支出草稿预选）。 */
+  /** F5 记忆：上次使用的渠道——**旧字段**（第 38 批 k 起记在账户行的 lastUsedAt 上，不再随 settings 上云）。只读不写。 */
   ledgerLastChannel?: string;
-  /** F5 记忆：渠道选择器是否展开（超过折叠数时）。 */
+  /** F5 记忆：渠道选择器是否展开——**旧字段**（第 38 批 k 起账户选择器自己管展开）。 */
   ledgerChannelsExpanded?: boolean;
   /** F5 每月预算重置 / 规划日（发薪日，1–28）；默认 1=自然月初。决定「新周期规划窗」何时弹。 */
   ledgerResetDay?: number;
@@ -1500,8 +1503,11 @@ export interface Quest {
 
 // ── F5 心相记账 ──────────────────────────────────────────
 
-/** 一笔记账的方向：支出 / 收入 / 总余额对账调整 */
-export type LedgerDirection = 'expense' | 'income' | 'adjust';
+/**
+ * 一笔记账的方向：支出 / 收入 / 对账调整 / 账户间转账（第 38 批 k）。
+ * 转账（含还信用卡）只在账户之间挪钱：不算收入也不算支出，总余额不变。
+ */
+export type LedgerDirection = 'expense' | 'income' | 'adjust' | 'transfer';
 /** 支出类目（生活场景；study=成长项，触发属性加点奖励） */
 export type LedgerExpenseType = 'food' | 'transport' | 'shopping' | 'fun' | 'home' | 'study' | 'other';
 /** 收入类 */
@@ -1525,18 +1531,33 @@ export interface LedgerEntry {
   type?: LedgerExpenseType;
   /** 二级类目（餐饮/交通/娱乐…），可选 */
   category?: string;
-  /** 渠道（支付宝/微信/卡/现金…），可选 */
+  /**
+   * 账户名（第 13 轮起「渠道即账户」；第 38 批 k 起对应 ledgerAccounts 表里的一行，按名字关联）。
+   * 支出 = 从哪个账户付；收入 = 到哪个账户；转账 = 转出账户；对账 = 校准的是哪个账户。留空 = 「未分配」。
+   */
   channel?: string;
+  /** （第 38 批 k）转账的转入账户名（direction='transfer' 才有；还信用卡 = 转进那张卡） */
+  toChannel?: string;
+  /** （第 38 批 k）这是一笔退款 / 报销：冲减支出（direction='expense' 才有）。金额照旧存正数，统计时按负的支出算、钱回到 channel 那个账户 */
+  refund?: boolean;
+  /** （第 38 批 k）退的是哪一笔支出（可选回链） */
+  refundOf?: string;
   /** 投资类自选加点属性（phase ③ 奖励用） */
   attribute?: AttributeId;
   /** 消费评估（phase ③） */
   evalWorth?: SpendWorth;
-  /** 已登记为资产则回链（phase ②） */
-  assetId?: string;
   /** 图片导入回链记忆卡（F8a） */
   sourceMemoId?: string;
   /** （第 13 轮 2.6）对账轮次：同一轮里按账户写的几条调整共享一个 id，每月 3 次按「轮」算 */
   adjustRound?: string;
+  /**
+   * （第 38 批 k）对账锚点：那一刻这个账户的真实余额（direction='adjust' 才有）。
+   * 有它时余额按「重放」算——排在它前面的流水到此为止，余额 = 它；所以对完账再补记更早的账，不会把余额再扣一遍。
+   * amount 仍存当时的差额（老版本读它）；没有 balanceAfter 的老调整照旧按差额算。
+   */
+  balanceAfter?: number;
+  /** （第 38 批 k）调整的用途：initial = 期初余额（新账户第一次填余额，不占每月对账轮次）；缺省 = 对账 */
+  adjustKind?: 'initial' | 'reconcile';
   // ── 收入专属 ──
   incomeType?: LedgerIncomeType;
   // ── 奖励回收（删除时精确逆转）──
@@ -1547,13 +1568,43 @@ export interface LedgerEntry {
   };
 }
 
+/** 账户类型（第 38 批 k）：现金 / 储蓄卡 / 信用账户（信用卡、花呗、白条——负债）/ 网络钱包（支付宝、微信）/ 其它 */
+export type LedgerAccountKind = 'cash' | 'debit' | 'credit' | 'ewallet' | 'other';
+
+/**
+ * 记账账户（第 38 批 k）：以前「渠道」只是 settings 里的一串名字，卡一多就没法管。
+ * 现在一个账户一行，本机专属（和流水同口径：不上云，随本地备份走）。流水按**名字**关联（entry.channel / toChannel），
+ * 所以改名 / 合并要连流水一起改（store.updateLedgerAccount / mergeLedgerAccount 在一个事务里做）。
+ */
+export interface LedgerAccount {
+  id: string;
+  /** 唯一（去首尾空格后）；流水靠它关联 */
+  name: string;
+  kind: LedgerAccountKind;
+  /** 卡号后四位（可选，只存这四位） */
+  tail?: string;
+  /** 别名（可选）：说「招行」「工资卡」时也认这个账户——自然语言记账 / 助手记账用 */
+  aliases?: string[];
+  /** 信用账户：总额度（可选） */
+  creditLimit?: number;
+  /** 信用账户：账单日 1–31（可选） */
+  billDay?: number;
+  /** 信用账户：还款日 1–31（可选） */
+  dueDay?: number;
+  /** 停用：不再出现在选择器里；流水和余额照旧 */
+  archived?: boolean;
+  /** 手动排序（小的在前） */
+  order: number;
+  /** 上次用它记账的时刻（毫秒时间戳）：选择器里最近用过的排前面 */
+  lastUsedAt?: number;
+  createdAt: Date;
+}
+
 /** 月度预算（纪律层，独立于总余额）。一个 period 一条。 */
 export interface Budget {
   id: string;        // = period
   period: string;    // 'YYYY-MM'
   monthlyLimit?: number;
-  /** 每日额定预算；缺省时取 monthlyLimit / 当月天数 */
-  dailyLimit?: number;
   /** 「省钱挑战」目标：本月想省下多少（预算−支出 ≥ 此值即达成，次月结算 +10SP） */
   savingsGoal?: number;
   /** 「省钱挑战」目标已修改次数（每月限 2 次） */

@@ -8,6 +8,7 @@
  */
 import { useAppStore, toLocalDateKey } from '@/store';
 import { dayLabelCN, daysBetween, keyOfDate, shiftKey } from '@/utils/navigatorClock';
+import { weekSpendOf } from '@/utils/navigatorLedger';
 import type { Activity, AttributeId, CallingCard, PeriodSummary, Todo, Wish } from '@/types';
 
 const ATTR_FALLBACK: Record<AttributeId, string> = { knowledge: '知识', guts: '胆量', dexterity: '灵巧', kindness: '温柔', charm: '魅力' };
@@ -129,20 +130,9 @@ export function activeWishes(limit = 3): Wish[] {
 }
 export const wishProgress = (w: Wish): number | undefined => (typeof w.progressPct === 'number' ? Math.round(w.progressPct) : undefined);
 
-/** 本周 / 前四周的支出（账本） */
-export function weekSpend(todayKey: string = toLocalDateKey()): { thisWeek: number; avgPrev: number; weekStart: string } {
-  const d = new Date(todayKey + 'T00:00:00');
-  const dow = (d.getDay() + 6) % 7; // 周一 = 0
-  const weekStart = shiftKey(todayKey, -dow);
-  const prevStart = shiftKey(weekStart, -28);
-  let thisWeek = 0;
-  let prev = 0;
-  for (const e of useAppStore.getState().ledgerEntries) {
-    if (e.direction !== 'expense') continue;
-    if (e.date >= weekStart && e.date <= todayKey) thisWeek += e.amount;
-    else if (e.date >= prevStart && e.date < weekStart) prev += e.amount;
-  }
-  return { thisWeek, avgPrev: prev / 4, weekStart };
+/** 本周到今天的支出 / 之前几周的周均（账本；口径见 navigatorLedger.weekSpendOf） */
+export function weekSpend(todayKey: string = toLocalDateKey()): { thisWeek: number; avgPrev: number; weeks: number; weekStart: string } {
+  return weekSpendOf(useAppStore.getState().ledgerEntries, todayKey);
 }
 
 /** 属性排名（按点数） */

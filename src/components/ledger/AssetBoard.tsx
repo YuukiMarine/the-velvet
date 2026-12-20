@@ -5,13 +5,15 @@
  * 登记不存照片，类目绑定 emoji 图标（ledgerFormat.ASSET_CATEGORIES）。条目可加「附加费用」
  * （如手机壳）。流→存桥接在录入确认卡里（大额支出勾「登记为资产」）。
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { SheetModal } from '@/components/SheetModal';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { sym, fmtMoney, fmtSigned, ASSET_CATEGORIES, assetIcon, ASSET_STATUS } from '@/utils/ledgerFormat';
+import {
+  sym, fmtMoney, fmtSigned, fmtPlain, sanitizeMoneyInput, moneyFromInput, ASSET_CATEGORIES, assetIcon, ASSET_STATUS,
+} from '@/utils/ledgerFormat';
 import { Donut } from '@/components/ledger/Donut';
 import type { LedgerAsset } from '@/types';
 
@@ -42,7 +44,9 @@ export function AssetBoard() {
   // 按资产类目分组（更细一级显示）
   const grouped = useMemo(() => {
     const m = new Map<string, LedgerAsset[]>();
-    for (const a of assets) { const arr = m.get(a.category) ?? []; arr.push(a); m.set(a.category, arr); }
+    // 类目不认识的（旧版 / 导入进来的别的键）并到「其它」：不然它算进了总额，列表里却看不见、也就改不了删不掉
+    const known = new Set(ASSET_CATEGORIES.map(c => c.key));
+    for (const a of assets) { const k = known.has(a.category) ? a.category : 'other'; const arr = m.get(k) ?? []; arr.push(a); m.set(k, arr); }
     return ASSET_CATEGORIES.map(c => ({ cat: c, items: m.get(c.key) ?? [] })).filter(g => g.items.length > 0);
   }, [assets]);
 
@@ -224,6 +228,21 @@ function AssetDetailSheet({ assetId, onClose, $ }: { assetId: string | null; onC
   const [addonName, setAddonName] = useState('');
   const [addonAmount, setAddonAmount] = useState('');
   const [confirmDel, setConfirmDel] = useState(false);
+  // 改名称 / 价格 / 购入日 / 类目（第 38 批 k）：以前登记错了只能删掉重登，附加费用也跟着没了
+  const [edit, setEdit] = useState<{ name: string; price: string; date: string; category: string } | null>(null);
+  useEffect(() => { setEdit(null); }, [assetId]);
+  const editPrice = edit ? moneyFromInput(edit.price) : 0;
+  const canSaveEdit = !!edit && edit.name.trim() !== '' && editPrice > 0;
+  const saveEdit = async () => {
+    if (!asset || !edit || !canSaveEdit) return;
+    await updateAsset(asset.id, {
+      name: edit.name.trim().slice(0, 30),
+      price: editPrice,
+      purchaseDate: /^\d{4}-\d{2}-\d{2}$/.test(edit.date) ? edit.date : asset.purchaseDate,
+      category: edit.category,
+    });
+    setEdit(null);
+  };
 
   const addAddon = async () => {
     if (!asset || !addonName.trim() || !(Number(addonAmount) > 0)) return;
@@ -246,7 +265,55 @@ function AssetDetailSheet({ assetId, onClose, $ }: { assetId: string | null; onC
                 <div className="text-2xl font-black text-gray-900 dark:text-white tabular-nums">{$}{fmtMoney(assetTotal(asset))}</div>
                 <div className="text-xs text-gray-400">购入 {$}{fmtMoney(asset.price)} · {asset.purchaseDate}</div>
               </div>
+              {!edit && (
+                <button
+                  type="button" data-testid="asset-edit"
+                  onClick={() => setEdit({ name: asset.name, price: fmtPlain(asset.price), date: asset.purchaseDate, category: asset.category })}
+                  className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary/10 text-primary"
+                >
+                  ✎ 修改
+                </button>
+              )}
             </div>
+
+            {edit && (
+              <div className="space-y-2.5 rounded-xl border border-gray-200 dark:border-gray-700 p-3" data-testid="asset-edit-form">
+                <input
+                  value={edit.name} onChange={e => setEdit({ ...edit, name: e.target.value })} placeholder="名称" aria-label="资产名称"
+                  className="w-full px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm text-gray-800 dark:text-white placeholder-gray-400 outline-none focus:border-primary"
+                />
+                <div className="flex flex-wrap gap-1.5">
+                  {ASSET_CATEGORIES.map(c => (
+                    <button
+                      key={c.key} type="button" onClick={() => setEdit({ ...edit, category: c.key })}
+                      className={`px-2.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                        edit.category === c.key ? 'bg-primary/10 border-primary/40 text-primary' : 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-400'
+                      }`}
+                    >
+                      {c.icon} {c.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <div className="flex flex-1 min-w-0 items-center gap-1.5 px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+                    <span className="text-sm font-bold text-gray-400">{$}</span>
+                    <input
+                      type="text" inputMode="decimal" value={edit.price} aria-label="购入价"
+                      onChange={e => setEdit({ ...edit, price: sanitizeMoneyInput(e.target.value) })} placeholder="购入价"
+                      className="flex-1 min-w-0 bg-transparent text-sm font-bold text-gray-900 dark:text-white tabular-nums outline-none"
+                    />
+                  </div>
+                  <input
+                    type="date" value={edit.date} aria-label="购入日期" onChange={e => setEdit({ ...edit, date: e.target.value || asset.purchaseDate })}
+                    className="px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-200 tabular-nums outline-none focus:border-primary"
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => setEdit(null)} className="flex-1 py-2 rounded-lg text-sm font-semibold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-200">取消</button>
+                  <button type="button" onClick={saveEdit} disabled={!canSaveEdit} className="flex-1 py-2 rounded-lg text-sm font-semibold bg-primary text-white disabled:opacity-40">保存</button>
+                </div>
+              </div>
+            )}
 
             {/* 状态 */}
             <div className="flex rounded-xl bg-gray-100 dark:bg-gray-800 p-1">

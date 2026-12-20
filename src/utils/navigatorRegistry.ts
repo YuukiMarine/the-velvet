@@ -18,12 +18,15 @@ import { TAROT_BY_ID } from '@/constants/tarot';
 import { reportForGreeting, annualEntrySeen, annualGreeted } from '@/utils/reportNotice';
 import { annualPromptYear, annualSummaryOf } from '@/utils/summaryAI';
 import { topicAllowance } from '@/utils/navigatorTopics';
-import { CATEGORY_META, INCOME_META } from '@/utils/ledgerFormat';
+import { defaultAccountFor } from '@/utils/ledgerAccounts';
+import {
+  ledgerDigestLines, ledgerDraftProblem, ledgerEntryInput, ledgerPreviewLines, ledgerReceipt, type LedgerDraft,
+} from '@/utils/navigatorLedger';
 import { deadlineLabelCN } from '@/utils/navigatorClock';
 import { isDeadlineTime } from '@/utils/deadline';
 import { addActivityImages } from '@/utils/activityImages';
 import { takeCardImages } from '@/utils/navigatorCardImages';
-import type { AttributeId, LedgerExpenseType, LedgerIncomeType, Todo } from '@/types';
+import type { AttributeId, Todo } from '@/types';
 
 export const ATTR_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
 
@@ -60,15 +63,7 @@ export interface TodoDraft {
   /** 截止时刻 HH:MM（只在有 deadline 时有意义） */
   deadlineTime?: string;
 }
-export interface LedgerDraft {
-  kind: 'ledger';
-  direction: 'expense' | 'income';
-  amount: number;
-  note: string;
-  type: LedgerExpenseType;
-  incomeType: LedgerIncomeType;
-  channel: string;
-}
+export type { LedgerDraft } from '@/utils/navigatorLedger';
 export interface CompleteTodoDraft {
   kind: 'completeTodo';
   todoId: string;
@@ -129,8 +124,14 @@ export const emptyDraft = (kind: NavigatorActionKind): NavigatorDraft => {
       return { kind, text: '', points: { knowledge: 0, guts: 0, dexterity: 0, kindness: 0, charm: 0 }, important: false };
     case 'todo':
       return { kind, title: '', attribute: 'guts', points: 2, extraAttribute: null, extraPoints: 1, repeatDaily: false };
-    case 'ledger':
-      return { kind, direction: 'expense', amount: 0, note: '', type: 'food', incomeType: 'labor', channel: '' };
+    case 'ledger': {
+      // 账户预选「上次记支出用的那个」（和记账页一样）；收入类型缺省「其它」——以前缺省劳动所得，随手记个红包也白拿 10 SP
+      const s = useAppStore.getState();
+      return {
+        kind, direction: 'expense', amount: 0, note: '', type: 'food', incomeType: 'other',
+        channel: defaultAccountFor(s.ledgerEntries ?? [], s.ledgerAccounts ?? [], 'expense'),
+      };
+    }
     case 'completeTodo':
       return { kind, todoId: '', todoTitle: '' };
     case 'editTodo':
@@ -175,16 +176,8 @@ export function buildPreviewLines(draft: NavigatorDraft): string[] {
         // 截止（第 28 批 · G3）：把解析出来的日子 / 时刻写清楚，听错了一眼能看出来
         ...(draft.deadline ? [`截止 ${deadlineLabelCN(draft.deadline, toLocalDateKey(), draft.deadlineTime)}`] : []),
       ];
-    case 'ledger': {
-      const head = draft.direction === 'expense'
-        ? `支出 ¥${draft.amount}（${CATEGORY_META[draft.type].icon} ${CATEGORY_META[draft.type].label}）`
-        : `收入 ¥${draft.amount}（${INCOME_META[draft.incomeType].label}）`;
-      return [
-        head,
-        ...(draft.note ? [`备注：${draft.note}`] : []),
-        ...(draft.channel && draft.direction === 'expense' ? [`渠道：${draft.channel}`] : []),
-      ];
-    }
+    case 'ledger':
+      return ledgerPreviewLines(draft, useAppStore.getState().ledgerAccounts ?? [], toLocalDateKey());
     case 'completeTodo':
       return [`把「${draft.todoTitle}」标记为完成`, '完成加点与反馈按任务设置发放'];
     case 'editTodo': {
@@ -226,12 +219,21 @@ export function buildPreviewLines(draft: NavigatorDraft): string[] {
   }
 }
 
+/**
+ * 卡片实录里给模型看的那两行（第 38 批 k）。和 buildPreviewLines 的前两行一样，只有记账例外：
+ * 确认卡上会写账户名，那一行不发给模型（记账的账户、余额只留本机）。
+ */
+export function buildDigestLines(draft: NavigatorDraft): string[] {
+  if (draft.kind === 'ledger') return ledgerDigestLines(draft, useAppStore.getState().ledgerAccounts ?? [], toLocalDateKey());
+  return buildPreviewLines(draft).slice(0, 2);
+}
+
 /** 草稿是否已可执行（确认按钮可用性） */
 export function draftReady(draft: NavigatorDraft): boolean {
   switch (draft.kind) {
     case 'activity': return draft.text.trim().length > 0;
     case 'todo': return draft.title.trim().length > 0;
-    case 'ledger': return draft.amount > 0;
+    case 'ledger': return ledgerDraftProblem(draft) === null;
     case 'completeTodo': return draft.todoId.length > 0;
     case 'editTodo':
       return draft.todoId.length > 0 && editTodoChanges(draft).length > 0 && (draft.title === undefined || draft.title.trim().length > 0);
@@ -314,30 +316,12 @@ export async function executeDraftDetailed(draft: NavigatorDraft, opts: { cardId
       return { receipt, undo: { kind: 'todo', todoId } };
     }
     case 'ledger': {
-      const saved = draft.direction === 'expense'
-        ? await s.addLedgerEntry({
-            direction: 'expense',
-            amount: draft.amount,
-            date: toLocalDateKey(),
-            source: 'manual',
-            type: draft.type,
-            channel: draft.channel.trim() || undefined,
-            note: draft.note.trim() || undefined,
-          })
-        : await s.addLedgerEntry({
-            direction: 'income',
-            amount: draft.amount,
-            date: toLocalDateKey(),
-            source: 'manual',
-            incomeType: draft.incomeType,
-            note: draft.note.trim() || undefined,
-          });
+      // 第 38 批 k：日期 / 账户 / 转账 / 退款和记账页同一个口径；账户名在落账前再对一遍，对不上就不带（不新建账户）
+      const today = toLocalDateKey();
+      const saved = await s.addLedgerEntry(ledgerEntryInput(draft, s.ledgerAccounts ?? [], today));
+      // 转账 / 退款不发奖励（rewardForLedgerEntry 自己会挡）
       await s.rewardForLedgerEntry(saved);
-      const note = draft.note.trim() ? `（${draft.note.trim()}）` : '';
-      const receipt = draft.direction === 'expense'
-        ? `已记账：支出 ¥${draft.amount}${note}。`
-        : `已记账：收入 ¥${draft.amount}${note}。`;
-      return { receipt, undo: { kind: 'ledger', entryId: saved.id } };
+      return { receipt: ledgerReceipt(draft, useAppStore.getState().ledgerAccounts ?? [], today), undo: { kind: 'ledger', entryId: saved.id } };
     }
     case 'completeTodo': {
       const result = await s.completeTodo(draft.todoId);

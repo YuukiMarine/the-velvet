@@ -1219,6 +1219,30 @@ html[data-ios-standalone="true"] {
   color: #c00008 !important;
   box-shadow: 2.5px 3px 0 #7a0004 !important;
 }
+/* 实底选中态（记一笔的 支出 / 收入 / 转账 三格：border-primary + bg-primary + text-white）。
+   上面那条把 border-primary 系的字一律翻红，而实底又被 .p5-reskin button.bg-primary 涂成红——红字红底，选中的那格读不出字。
+   这里把实底的那种单独拎出来：红底 + 白字 + 墨边（第 38 批 k）。 */
+:root[data-ui-channel="p5"] .p5-ledgerform [class*="border-primary"].bg-primary {
+  background: #c00008 !important;
+  color: #ffffff !important;
+  border-color: #050505 !important;
+  box-shadow: 2.5px 3px 0 #050505 !important;
+}
+/* 带语义色边的字段盒（批量里没填全的那一行 = 玫红边；省钱挑战 / 成长加点 = 绿边）逃过了上面那条：
+   盒子还是细色框，里面的输入件却各自被 .p5-reskin 画了一层皮——「细粉框里套撕纸框」。
+   同样翻成框盒：没填全的那行用红边，其余用墨边。只认 div，同色的小按钮 / 下拉不算（第 38 批 k）。 */
+:root[data-ui-channel="p5"] .p5-ledgerform div:is([class*="border-rose-3"], [class*="border-emerald-2"]) {
+  border-width: 2.5px !important;
+  border-style: solid !important;
+  border-color: #050505 !important;
+  border-radius: 3px !important;
+  background: #f7f1e4 !important;
+  box-shadow: 2.5px 3px 0 #050505 !important;
+}
+:root[data-ui-channel="p5"] .p5-ledgerform div[class*="border-rose-3"] {
+  border-color: #c00008 !important;
+  box-shadow: 2.5px 3px 0 #c00008 !important;
+}
 :root[data-ui-channel="p5"] .p5-ledgerform [class*="border-dashed"] {
   border: 2.5px dashed #6b6862 !important;
   border-radius: 3px !important;
@@ -1228,12 +1252,50 @@ html[data-ios-standalone="true"] {
 /* 已经套在 P5 框盒里的输入件不再自画一层皮（.p5-reskin 的输入规则会给每个 input
    画边带+裁形；在框盒内就成了「框中框」）。选择器特意压过那条规则的特异度。 */
 :root[data-ui-channel="p5"] .p5-ledgerform :is([class*="border-gray-2"], [class*="border-primary"]) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
-:root[data-ui-channel="p5"] .p5-ledgerform :is([class*="border-gray-2"], [class*="border-primary"]) select {
+:root[data-ui-channel="p5"] .p5-ledgerform :is([class*="border-gray-2"], [class*="border-primary"]) select,
+:root[data-ui-channel="p5"] .p5-ledgerform div:is([class*="border-rose-3"], [class*="border-emerald-2"]) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+:root[data-ui-channel="p5"] .p5-ledgerform div:is([class*="border-rose-3"], [class*="border-emerald-2"]) select {
   background-color: transparent !important;
   background-image: none !important;
   clip-path: none !important;
   border: none !important;
   box-shadow: none !important;
+}
+/* ── 黄频道（亮色）记账：primary 系的选中态 / 强调字 ─────────────────────────────
+   黄主题的 primary 是琥珀色 #F59E0B。选中的小药丸是「bg-primary/10 + border-primary/40 + text-primary」：
+   琥珀字配淡琥珀底，再叠在黄纸上，看不出选了哪一个——类目 / 账户 / 今天昨天 / 账户类型 / 预算周期全是这一种，
+   账户做细以后一屏里有三四排。翻成节目蓝（和主按钮同一个蓝）：蓝描边 + 淡蓝底 + 深蓝字。
+   夜间的黄主题是紫底，琥珀字读得清，不动（第 38 批 k）。 */
+:root:not(.dark)[data-ui-channel="p4"] :is(.p5-ledgerform, .ledger-page) :is(.bg-primary\/10, .bg-primary\/5) {
+  background-color: #e6edff !important;
+  border-color: var(--ui-accent) !important;
+}
+:root:not(.dark)[data-ui-channel="p4"] :is(.p5-ledgerform, .ledger-page) :is(.text-primary, .text-primary\/80, .text-primary\/70, .text-primary\/60) {
+  color: #1d4fc4 !important;
+}
+/* 「日均」那一格（bg-primary/5）里的输入件：弹窗皮给每个输入件铺一块奶油底，落在淡蓝格子里成了一块补丁 */
+:root:not(.dark)[data-ui-channel="p4"] .p5-ledgerform .bg-primary\/5 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) {
+  background-color: transparent !important;
+}
+
+/* 批量核对的每一行里排了五六个输入件：照 .p5-reskin 的「最低身高 44px + 上下加厚」排，一行要占 200px，三笔就得滚屏。
+   行内的输入件已经不自画边带了，那份竖向补偿也用不着——收紧（选择器同样特意压过那条规则的特异度）。 */
+:root[data-ui-channel="p5"] .p5-ledgerform [data-batch-row] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+:root[data-ui-channel="p5"] .p5-ledgerform [data-batch-row] select {
+  min-height: 34px;
+  padding-top: 0.3rem !important;
+  padding-bottom: 0.3rem !important;
+}
+
+/* ── 红频道记账页的黑舞台层（.p5-ledgerstage，和 .p5-onink 一起挂）──────────────
+   流水的日期行、账户 / 资产的分组标题、统计的翻月箭头都直接排在黑舞台上：灰字由 .p5-onink 翻成纸色。
+   这里补它管不到的一样——虚线描边按钮（＋ 添加账户 / 转账 / 对账 / 登记资产 / 拍小票）的边线：
+   .p5-reskin 把 border-gray-* 一律涂黑，黑线画在黑舞台上等于没有。纸卡里面的照旧用墨线（第 38 批 k）。 */
+:root[data-ui-channel="p5"] .p5-reskin .p5-ledgerstage [class*="border-dashed"][class*="border-gray-3"] {
+  border-color: #a9a49b !important;
+}
+:root[data-ui-channel="p5"] .p5-reskin .p5-ledgerstage :is(.bg-white, .bg-gray-50, .bg-gray-100) [class*="border-dashed"][class*="border-gray-3"] {
+  border-color: #050505 !important;
 }
 
 /* ── R19 异空间：战场页永紫（p5 红舞台除外）。频道页头原是各自的墨色，

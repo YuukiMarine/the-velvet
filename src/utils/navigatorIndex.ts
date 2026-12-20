@@ -67,7 +67,7 @@ function buildDocs(todayKey: string): RecordDoc[] {
     const label = [e.note ?? '', e.category ?? '', e.type ?? ''].filter(Boolean).join(' ');
     if (!label.trim()) continue;
     docs.push({ id: `l:${e.id}`, kind: 'ledger', text: label, dateKey: e.date, tokens: tokenize(label),
-      line: `${dayLabelCN(e.date, todayKey)}记账：${e.direction === 'income' ? '收入' : '支出'} ¥${e.amount}${e.note ? `（${e.note.slice(0, 20)}）` : ''}` });
+      line: `${dayLabelCN(e.date, todayKey)}记账：${e.direction === 'income' ? '收入' : e.direction === 'transfer' ? '转账' : e.refund ? '退款' : '支出'} ¥${e.amount}${e.note ? `（${e.note.slice(0, 20)}）` : ''}` });
   }
   for (const w of s.wishes) {
     if (w.status !== 'active' || w.parentId) continue;

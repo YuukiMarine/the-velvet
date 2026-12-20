@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { User, Attribute, Activity, Achievement, Skill, Settings, ThemeType, AttributeId, AttributeNamesKey, DailyEvent, Todo, TodoCompletion, TodoStep, FateCandidate, BigDealClearPayload, PeriodSummary, SummaryPeriod, SummaryPromptPreset, WeeklyGoal, WeeklyGoalItem, Persona, Shadow, BattleState, TowerStratum, StratumNode, DailyDivination, LongReading, LongReadingFollowUp, FateGlimpse, Confidant, ConfidantEvent, ConfidantBuff, CounselSession, CounselMessage, CounselArchive, CallingCard, NotifSlot, LedgerEntry, Budget, SpendWorth, LedgerAsset, Wish, WishProgressPoint, WishProgressSource, WishProgressCutPayload, WishProposalPayload, ReturnPayload, ReturnTier, BackfillEntry, BattleArsenal, ChainKey, AffixKind, NavigatorPreset, NavigatorMemo, NavigatorSessionRow, RelicInstance, FinalBossFlaw, FinalePhase , MoonShadowState , SeasonStamp, Quest, TarotOrientation, CloudProfile } from '@/types';
+import { User, Attribute, Activity, Achievement, Skill, Settings, ThemeType, AttributeId, AttributeNamesKey, DailyEvent, Todo, TodoCompletion, TodoStep, FateCandidate, BigDealClearPayload, PeriodSummary, SummaryPeriod, SummaryPromptPreset, WeeklyGoal, WeeklyGoalItem, Persona, Shadow, BattleState, TowerStratum, StratumNode, DailyDivination, LongReading, LongReadingFollowUp, FateGlimpse, Confidant, ConfidantEvent, ConfidantBuff, CounselSession, CounselMessage, CounselArchive, CallingCard, NotifSlot, LedgerEntry, Budget, SpendWorth, LedgerAsset, LedgerAccount, LedgerAccountKind, Wish, WishProgressPoint, WishProgressSource, WishProgressCutPayload, WishProposalPayload, ReturnPayload, ReturnTier, BackfillEntry, BattleArsenal, ChainKey, AffixKind, NavigatorPreset, NavigatorMemo, NavigatorSessionRow, RelicInstance, FinalBossFlaw, FinalePhase , MoonShadowState , SeasonStamp, Quest, TarotOrientation, CloudProfile } from '@/types';
 import { TAROT_BY_ID } from '@/constants/tarot';
 import { summarizeCounsel, type CounselContext, type CounselConfidantBrief, type CounselRecentEvent } from '@/utils/counselAI';
 import { db } from '@/db';
@@ -17,7 +17,9 @@ import { applyUiChannel, syncDarkClass } from '@/ui/channel';
 import { computeAndSchedule, type NotifSnapshot } from '@/utils/notifications';
 import { getCachedNotifVoice, refreshNotifVoiceIfNeeded } from '@/utils/notifVoice';
 import { pushWidgetSnapshot } from '@/utils/widgetSnapshot';
-import { isGrowthCategory, cycleRangeForKey, ledgerCycle, roundMoney, shiftMonth, DEFAULT_CHANNELS, UNASSIGNED_ACCOUNT, isDebtAccount, type AccountBalance } from '@/utils/ledgerFormat';
+import { isGrowthCategory, cycleRangeForKey, ledgerCycle, roundMoney, shiftMonth, DEFAULT_CHANNELS } from '@/utils/ledgerFormat';
+import { replayBalancesCached, sumExpense, sumIncome, isRewardable, isTrackedPeriod, renameAccountEntries, mergeAccountEntries } from '@/utils/ledgerMath';
+import { accountBalances, buildAccounts, missingAccountNames, normalizeAccountName, normalizeTail, findAccount, isDebtKind, UNASSIGNED_LABEL, ACCOUNT_NAME_MAX, type AccountBalance } from '@/utils/ledgerAccounts';
 import { chatComplete, getAIConfig, type AIConfig, type AIMessage } from '@/utils/aiClient';
 import { keepLocalAISecrets } from '@/utils/aiSecrets';
 import { clearLocalDataCaches } from '@/utils/localCaches';
@@ -70,6 +72,8 @@ export const ALL_LOCAL_TABLES = [
   'personas', 'shadows', 'battleStates', 'strata',
   'confidants', 'confidantEvents', 'counselSessions', 'counselArchives',
   'ledgerEntries', 'budgets', 'assets', 'wishes',
+  // 第 38 批 k 记账账户（本地专属，和记账三表同口径：不上云、进主备份）
+  'ledgerAccounts',
   // F6 黑猫：人格 / 原子记忆 / 会话与消息（聊天原文只存本机、一直留着；"清空数据"必须清，导入备份不清——见 resetAllData）
   'navigatorPresets', 'navigatorMemos', 'navigatorSessions', 'navigatorMessages',
   // 第 28 批 助手操作日志（本地专属；不上云、不进主备份，"清空数据"必须清）
@@ -85,6 +89,20 @@ export const ALL_LOCAL_TABLES = [
   // 未缔结在线好友的自裁卡面（本地缓存；第 31 批补进来：以前「清空数据」清不掉别人的头像）
   'onlineCardFaces',
 ] as const;
+
+/** 新建 / 修改账户时能填的字段（第 38 批 k） */
+export interface LedgerAccountInput {
+  name: string;
+  kind: LedgerAccountKind;
+  tail?: string;
+  aliases?: string[];
+  creditLimit?: number;
+  billDay?: number;
+  dueDay?: number;
+}
+/** 改一笔流水时能动的字段（第 38 批 k）；传 undefined 的键 = 清掉这个字段 */
+export type LedgerEntryPatch = Partial<Pick<LedgerEntry,
+  'direction' | 'amount' | 'date' | 'note' | 'type' | 'category' | 'channel' | 'toChannel' | 'incomeType' | 'evalWorth' | 'refund'>>;
 
 /** importData 的返回：导入后记录已不存在的配图有几张、占多少字节（0 张 = 不用问） */
 export interface ImportDataResult {
@@ -568,20 +586,47 @@ interface AppState {
   budgets: Budget[];
   loadLedger: () => Promise<void>;
   addLedgerEntry: (input: Omit<LedgerEntry, 'id' | 'createdAt' | 'currency'> & { currency?: string }) => Promise<LedgerEntry>;
+  /**
+   * （第 38 批 k）改一笔流水：金额 / 日期 / 账户 / 类目 / 备注…照改，奖励不动（奖励只在落账那一刻结算一次；
+   * 以前只能删了重记，删的时候 SP 收回、当日封顶却不退，等于改个错字倒扣分）。对账调整不能改，只能删。
+   */
+  updateLedgerEntry: (id: string, patch: LedgerEntryPatch) => Promise<LedgerEntry | null>;
   deleteLedgerEntry: (id: string) => Promise<void>;
-  setBudget: (period: string, patch: { monthlyLimit?: number; dailyLimit?: number; savingsGoal?: number; savingsGoalEdits?: number; carriedFrom?: string }) => Promise<void>;
+  setBudget: (period: string, patch: { monthlyLimit?: number; savingsGoal?: number; savingsGoalEdits?: number; carriedFrom?: string }) => Promise<void>;
   /** （第 13 轮）新周期没设预算 → 沿用最近一期的花费上限（记 carriedFrom，可改） */
   ensureBudgetCarry: () => Promise<void>;
-  adjustTotalBalance: (targetTotal: number) => Promise<{ ok: boolean; reason?: string }>;
-  /** （第 13 轮 2.6）各账户余额：渠道即账户；收入 − 支出 + 调整；没渠道的归「未分配」 */
+  // ── 记账账户（第 38 批 k）──
+  ledgerAccounts: LedgerAccount[];
+  /** 账户表和流水对齐：空表 = 从旧「渠道」搬家；流水里有没登记的名字 = 补登记。读账、导入备份之后各跑一次 */
+  ensureLedgerAccounts: () => Promise<void>;
+  /** 新建账户；重名 / 空名返回 error。opening：现在的余额（可选），记成期初余额，不占对账轮次 */
+  addLedgerAccount: (input: LedgerAccountInput & { opening?: number }) => Promise<{ ok: true; account: LedgerAccount } | { ok: false; error: string }>;
+  /** 改账户；改名会连流水一起改（一个事务）。重名返回 error */
+  updateLedgerAccount: (id: string, patch: Partial<LedgerAccountInput> & { archived?: boolean }) => Promise<{ ok: true } | { ok: false; error: string }>;
+  /** 把 from 的流水全并到 into，然后删掉 from（两张其实是同一张卡时用） */
+  mergeLedgerAccount: (fromId: string, intoId: string) => Promise<{ ok: true; moved: number } | { ok: false; error: string }>;
+  /** 删账户：它的流水改成「未分配」（想保留余额就用停用，想并到别的账户用合并）。最后一个账户不让删 */
+  deleteLedgerAccount: (id: string) => Promise<{ ok: true; moved: number } | { ok: false; error: string }>;
+  /** 按给定的 id 顺序重排 */
+  reorderLedgerAccounts: (ids: string[]) => Promise<void>;
+  /** 「未分配」的流水整批归到一个账户 */
+  assignUnassignedEntries: (accountName: string) => Promise<number>;
+  /** 记一下这个账户刚用过（选择器里最近用过的排前面） */
+  touchLedgerAccount: (name: string) => Promise<void>;
+  /** 各账户余额：按时间重放（见 utils/ledgerMath）；没填账户的流水归「未分配」 */
   getAccountBalances: () => AccountBalance[];
-  /** （第 13 轮 2.6）一轮对账：给出若干账户的目标余额，各写一条带同一轮次 id 的调整；每月 3 轮；开局设余额不占 */
+  /**
+   * 一轮对账：给出若干账户的真实余额，各写一条带同一轮次 id 的锚点；每月 3 轮。
+   * 不占轮次的两种：开局设余额（还没有任何流水）、给一个还没有流水的账户填期初余额。
+   */
   adjustAccountBalances: (targets: Array<{ account: string | null; target: number }>) => Promise<{ ok: boolean; reason?: string }>;
   getTotalBalance: () => number;
   getBudget: (period?: string) => Budget | undefined;
   getPeriodExpense: (periodKey: string) => number;
   getPeriodIncome: (periodKey: string) => number;
   getAdjustCountThisMonth: () => number;
+  /** （第 38 批 k）这一期算不算认真记过（有流水的日子够不够）：不够的不计入「攒下」、不发月末奖励 */
+  isLedgerPeriodTracked: (periodKey: string) => boolean;
   earnLedgerSp: (amount: number, tier?: 'regular' | 'bonus' | 'flat') => Promise<number>;
   rewardForLedgerEntry: (entry: LedgerEntry, opts?: { attribute?: AttributeId; attrPoints?: number; evalWorth?: SpendWorth }) => Promise<void>;
   // F5 资产板块
@@ -847,6 +892,51 @@ export const DEFAULT_NOTIF_SLOTS: NotifSlot[] = [
 ];
 
 /** F5 记账奖励日封顶状态：锚日不是今天则视作 {0,0}（自然跨日重置）。 */
+// ── 记账账户（第 38 批 k）的几个小工具 ──
+/** ensureLedgerAccounts 正在跑的那一趟（同一时刻只许一趟） */
+let ensureAccountsInflight: Promise<void> | null = null;
+/** loadLedger 正在跑的那一趟：开机尾巴、建档、记账页兜底都会叫它，撞在一起时共用一趟 */
+let loadLedgerInflight: Promise<void> | null = null;
+
+/** 账户的可选字段清洗：空的不存；额度 / 账单日 / 还款日只有信用账户才留 */
+function cleanAccountFields(input: LedgerAccountInput): Partial<LedgerAccount> {
+  const out: Partial<LedgerAccount> = {};
+  const tail = normalizeTail(input.tail ?? '');
+  if (tail) out.tail = tail;
+  const self = input.name.toLowerCase();
+  const aliases = [...new Set((input.aliases ?? []).map(a => normalizeAccountName(a)).filter(a => a && a.toLowerCase() !== self))].slice(0, 6);
+  if (aliases.length) out.aliases = aliases.map(a => a.slice(0, ACCOUNT_NAME_MAX));
+  if (isDebtKind(input.kind)) {
+    const limit = Number(input.creditLimit);
+    if (Number.isFinite(limit) && limit > 0) out.creditLimit = roundMoney(limit);
+    const day = (v: unknown) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= 1 && n <= 31 ? n : undefined; };
+    const bill = day(input.billDay);
+    const due = day(input.dueDay);
+    if (bill) out.billDay = bill;
+    if (due) out.dueDay = due;
+  }
+  return out;
+}
+
+/**
+ * 把一次「并账户」的结果落库：改过的流水写回、没意义的转账删掉、被并掉的账户行删掉——同一个事务，
+ * 中途断了不会出现「账户没了、流水还挂在它名下」。
+ */
+async function applyAccountFold(r: { changed: LedgerEntry[]; removed: string[] }, dropAccountIds: string[]): Promise<void> {
+  await db.transaction('rw', db.ledgerAccounts, db.ledgerEntries, async () => {
+    if (r.changed.length) await db.ledgerEntries.bulkPut(r.changed);
+    if (r.removed.length) await db.ledgerEntries.bulkDelete(r.removed);
+    if (dropAccountIds.length) await db.ledgerAccounts.bulkDelete(dropAccountIds);
+  });
+  const byId = new Map(r.changed.map(e => [e.id, e]));
+  const gone = new Set(r.removed);
+  const st = useAppStore.getState();
+  useAppStore.setState({
+    ledgerEntries: st.ledgerEntries.filter(e => !gone.has(e.id)).map(e => byId.get(e.id) ?? e),
+    ledgerAccounts: st.ledgerAccounts.filter(a => !dropAccountIds.includes(a.id)),
+  });
+}
+
 function ledgerDailyState(s: Settings, today: string): { sp: number; attr: number; bonus: number } {
   return s.ledgerRewardDate === today
     ? { sp: s.ledgerSpToday ?? 0, attr: s.ledgerAttrToday ?? 0, bonus: s.ledgerBonusSpToday ?? 0 }
@@ -1120,6 +1210,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   ledgerEntries: [],
   ledgerLoaded: false,
   budgets: [],
+  ledgerAccounts: [],
   assets: [],
   weeklyGoals: [],
   settings: DEFAULT_SETTINGS,
@@ -1323,6 +1414,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       // 星象：首次创建用户时留白，由用户主动进入星象页抽卡
       await get().loadDailyDivination();
       await get().loadLongReadings();
+      // 记账：开机尾巴（finishBoot）在还没建档时是空跑的，这里补读一次——
+      // 不然建档后的第一次会话里账本一直算「还在读取」：没有开局设余额的引导、对不了账、账户表也是空的，要重开 App 才好
+      try { await get().loadLedger(); } catch (e) { console.warn('[ledger] 建档后读账失败', e); }
     } catch (error) {
       console.error('创建用户失败:', error);
       throw error;
@@ -3216,6 +3310,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       ledgerEntries: [],
       budgets: [],
       assets: [],
+      ledgerAccounts: [],
     });
   },
 
@@ -3420,6 +3515,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       if ((snapshot[table]?.length ?? 0) > 0) keptLocal.push(label);
     }
     keepTables.add('onlineCardFaces');
+    // 记账账户（第 38 批 k）跟着流水走：备份里没有流水（很老的备份）→ 本机流水留着，账户也留着；
+    // 备份里有流水没有账户表（v12 前的备份）→ 账户表清空，读账时按备份里的旧渠道名 + 流水重新建（ensureLedgerAccounts）
+    if (!hasKey('ledgerEntries')) keepTables.add('ledgerAccounts');
 
     // 3. 写入新数据；若失败则从快照恢复
     try {
@@ -3644,6 +3742,15 @@ export const useAppStore = create<AppState>((set, get) => ({
           const as = a as LedgerAsset;
           await db.assets.put({ ...as, createdAt: new Date(as.createdAt) });
         }
+      }
+      // 记账账户（v12 起）：只有备份带了流水才导（见上面 keepTables 那段）
+      if (hasKey('ledgerEntries') && Array.isArray(data.ledgerAccounts)) {
+        await db.ledgerAccounts.bulkPut(
+          (data.ledgerAccounts as unknown[]).map(a => {
+            const ac = a as LedgerAccount;
+            return { ...ac, createdAt: new Date(ac.createdAt) };
+          }),
+        );
       }
       // F6 黑猫：自定义人格 + 原子记忆（聊天原文不入备份，同 counselSessions 口径）
       if (data.navigatorPresets && Array.isArray(data.navigatorPresets)) {
@@ -4903,26 +5010,83 @@ export const useAppStore = create<AppState>((set, get) => ({
   // 返回明天将要扣减的属性（今天是连续无增长天，明天会触decay  // 逻辑：今+ 过去2天（天）均无增长，且今天没有decay记录（已经decay就不再预警）  // 且距离开启日至少2 天（否则明天也不会触发）
   // ── F5 心相记账 ──────────────────────────────────────────
   loadLedger: async () => {
-    const [ledgerEntries, budgets, assets] = await Promise.all([
-      db.ledgerEntries.toArray(),
-      db.budgets.toArray(),
-      db.assets.toArray(),
-    ]);
-    set({ ledgerEntries, budgets, assets, ledgerLoaded: true });
-    await get().ensureBudgetCarry();
+    if (loadLedgerInflight) return loadLedgerInflight;
+    loadLedgerInflight = (async () => {
+      const [ledgerEntries, budgets, assets, ledgerAccounts] = await Promise.all([
+        db.ledgerEntries.toArray(),
+        db.budgets.toArray(),
+        db.assets.toArray(),
+        db.ledgerAccounts.toArray(),
+      ]);
+      set({ ledgerEntries, budgets, assets, ledgerAccounts });
+      // 账户表先和流水对齐再放行（ledgerLoaded）：页面拿到的账户列表就是全的。失败不挡读账——没登记的名字余额照样算得出来
+      try { await get().ensureLedgerAccounts(); } catch (e) { console.warn('[ledger] 账户表对齐失败', e); }
+      set({ ledgerLoaded: true });
+      await get().ensureBudgetCarry();
+    })().finally(() => { loadLedgerInflight = null; });
+    return loadLedgerInflight;
   },
 
   addLedgerEntry: async (input) => {
+    const channel = normalizeAccountName(input.channel ?? '');
+    const toChannel = input.direction === 'transfer' ? normalizeAccountName(input.toChannel ?? '') : '';
+    const { channel: _c, toChannel: _t, ...rest } = input;
+    void _c; void _t;
     const entry: LedgerEntry = {
-      ...input,
-      amount: roundMoney(input.amount),
+      ...rest,
+      ...(channel ? { channel } : {}),
+      ...(toChannel ? { toChannel } : {}),
+      // 对账的差额可正可负；其余方向金额一律存正数
+      amount: input.direction === 'adjust' ? roundMoney(input.amount) : roundMoney(Math.abs(input.amount)),
       id: uuidv4(),
       currency: input.currency ?? get().settings.currency ?? 'CNY',
       createdAt: new Date(),
     };
     await db.ledgerEntries.put(entry);
     set({ ledgerEntries: [...get().ledgerEntries, entry] });
+    // 用到了没登记的账户名（助手 / 旧入口）：补登记；记一下这个账户刚用过
+    if (entry.direction !== 'adjust') {
+      const names = [entry.channel, entry.toChannel].filter((n): n is string => !!n);
+      if (names.some(n => !findAccount(get().ledgerAccounts, n))) {
+        try { await get().ensureLedgerAccounts(); } catch { /* 余额照样算得出来 */ }
+      }
+      for (const n of names) await get().touchLedgerAccount(n);
+    }
     return entry;
+  },
+
+  updateLedgerEntry: async (id, patch) => {
+    const cur = get().ledgerEntries.find(e => e.id === id);
+    if (!cur || cur.direction === 'adjust') return null;
+    if (patch.direction === 'adjust') return null;
+    const next: Record<string, unknown> = { ...cur };
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === undefined || v === '') delete next[k];
+      else next[k] = v;
+    }
+    const e = next as unknown as LedgerEntry;
+    e.amount = roundMoney(Math.abs(Number(e.amount) || 0));
+    if (!(e.amount > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(e.date)) return null;
+    for (const k of ['channel', 'toChannel'] as const) {
+      const n = normalizeAccountName(e[k] ?? '');
+      if (n) e[k] = n; else delete e[k];
+    }
+    if (typeof e.note === 'string') { const n = e.note.trim(); if (n) e.note = n; else delete e.note; }
+    // 换了方向：把上一个方向专属的字段清掉，免得统计读到脏值
+    if (e.direction === 'transfer') {
+      delete e.type; delete e.category; delete e.incomeType; delete e.evalWorth; delete e.refund; delete e.refundOf; delete e.attribute;
+      if ((e.channel ?? '') === (e.toChannel ?? '')) return null; // 自己转自己没有意义
+    } else {
+      delete e.toChannel;
+      if (e.direction === 'income') { delete e.type; delete e.evalWorth; delete e.refund; delete e.refundOf; delete e.attribute; }
+      else { delete e.incomeType; if (!e.type) e.type = 'other'; if (!e.refund) { delete e.refund; delete e.refundOf; } else delete e.evalWorth; }
+    }
+    await db.ledgerEntries.put(e);
+    set({ ledgerEntries: get().ledgerEntries.map(x => (x.id === id ? e : x)) });
+    if ([e.channel, e.toChannel].some(n => n && !findAccount(get().ledgerAccounts, n))) {
+      try { await get().ensureLedgerAccounts(); } catch { /* ignore */ }
+    }
+    return e;
   },
 
   deleteLedgerEntry: async (id) => {
@@ -4944,6 +5108,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     await db.ledgerEntries.delete(id);
     set({ ledgerEntries: get().ledgerEntries.filter(e => e.id !== id) });
+    // 由这笔消费登记的资产：资产留着（东西还在），只把回链摘掉
+    for (const a of get().assets) {
+      if (a.linkedEntryId === id) await get().updateAsset(a.id, { linkedEntryId: undefined });
+    }
   },
 
   setBudget: async (period, patch) => {
@@ -4970,82 +5138,196 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  adjustTotalBalance: async (targetTotal) => {
-    // 老入口（总余额一个数）：差额记到「未分配」，走同一套轮次逻辑
-    const unassigned = get().getAccountBalances().find(a => a.unassigned)?.balance ?? 0;
-    const delta = roundMoney(targetTotal - get().getTotalBalance());
-    return get().adjustAccountBalances([{ account: null, target: roundMoney(unassigned + delta) }]);
+  // ── 记账账户（第 38 批 k）──
+  ensureLedgerAccounts: async () => {
+    // 读账和记账页挂载都会叫它：同一时刻只跑一趟，不然两趟各建一份同名账户
+    if (ensureAccountsInflight) return ensureAccountsInflight;
+    ensureAccountsInflight = (async () => {
+      const s = get().settings;
+      if (s.ledgerEnabled === false) return; // 没开记账：不往表里写东西
+      let existing = get().ledgerAccounts;
+      // 同名的只留最早建的那一行（正常不会有；导入 / 异常中断留下的重复在这里收掉）
+      const seen = new Map<string, LedgerAccount>();
+      const dupIds: string[] = [];
+      for (const a of [...existing].sort((x, y) => new Date(x.createdAt).getTime() - new Date(y.createdAt).getTime() || x.order - y.order)) {
+        const k = a.name.toLowerCase();
+        if (seen.has(k)) dupIds.push(a.id); else seen.set(k, a);
+      }
+      if (dupIds.length) {
+        await db.ledgerAccounts.bulkDelete(dupIds);
+        existing = existing.filter(a => !dupIds.includes(a.id));
+        set({ ledgerAccounts: existing });
+      }
+      const names: string[] = [];
+      let lastUsed: string | undefined;
+      if (existing.length === 0) {
+        // 空表 = 第一次：把旧「渠道」名搬过来（没自定义过就是出厂那几个），上次用的那个排最前
+        names.push(...(s.ledgerChannels ?? DEFAULT_CHANNELS));
+        lastUsed = s.ledgerLastChannel;
+      }
+      // 流水里用到、表里没有的名字：补登记（导入旧备份、助手写进来的新名字）
+      names.push(...missingAccountNames(get().ledgerEntries, existing));
+      const fresh = buildAccounts(names, existing, uuidv4, { lastUsed });
+      if (!fresh.length) return;
+      await db.ledgerAccounts.bulkPut(fresh);
+      set({ ledgerAccounts: [...get().ledgerAccounts, ...fresh] });
+    })().finally(() => { ensureAccountsInflight = null; });
+    return ensureAccountsInflight;
+  },
+
+  addLedgerAccount: async (input) => {
+    const name = normalizeAccountName(input.name);
+    if (!name) return { ok: false, error: '给账户起个名字' };
+    if (name === UNASSIGNED_LABEL) return { ok: false, error: '「未分配」留给没填账户的流水，换个名字' };
+    if (findAccount(get().ledgerAccounts, name)) return { ok: false, error: `已经有一个叫「${name}」的账户了` };
+    const order = get().ledgerAccounts.reduce((m, a) => Math.max(m, a.order ?? 0), -1) + 1;
+    const account: LedgerAccount = { id: uuidv4(), name, kind: input.kind, ...cleanAccountFields({ ...input, name }), order, createdAt: new Date() };
+    await db.ledgerAccounts.put(account);
+    set({ ledgerAccounts: [...get().ledgerAccounts, account] });
+    // 现在的余额：这个账户还没有流水，记成期初余额，不占对账轮次
+    if (input.opening != null && Number.isFinite(input.opening) && Math.abs(input.opening) >= 0.005) {
+      await get().adjustAccountBalances([{ account: name, target: roundMoney(input.opening) }]);
+    }
+    return { ok: true, account };
+  },
+
+  updateLedgerAccount: async (id, patch) => {
+    const cur = get().ledgerAccounts.find(a => a.id === id);
+    if (!cur) return { ok: false, error: '找不到这个账户' };
+    const name = patch.name != null ? normalizeAccountName(patch.name) : cur.name;
+    if (!name) return { ok: false, error: '给账户起个名字' };
+    if (name === UNASSIGNED_LABEL) return { ok: false, error: '「未分配」留给没填账户的流水，换个名字' };
+    const clash = findAccount(get().ledgerAccounts, name);
+    if (clash && clash.id !== id) return { ok: false, error: `已经有一个叫「${name}」的账户了——其实是同一个的话，用「合并到别的账户」` };
+    const has = (k: keyof LedgerAccountInput) => Object.prototype.hasOwnProperty.call(patch, k);
+    const merged: LedgerAccountInput = {
+      name,
+      kind: patch.kind ?? cur.kind,
+      tail: has('tail') ? patch.tail : cur.tail,
+      aliases: has('aliases') ? patch.aliases : cur.aliases,
+      creditLimit: has('creditLimit') ? patch.creditLimit : cur.creditLimit,
+      billDay: has('billDay') ? patch.billDay : cur.billDay,
+      dueDay: has('dueDay') ? patch.dueDay : cur.dueDay,
+    };
+    const archived = patch.archived != null ? patch.archived : !!cur.archived;
+    const next: LedgerAccount = {
+      id, name, kind: merged.kind, ...cleanAccountFields(merged),
+      ...(archived ? { archived: true } : {}),
+      order: cur.order,
+      ...(cur.lastUsedAt != null ? { lastUsedAt: cur.lastUsedAt } : {}),
+      createdAt: cur.createdAt,
+    };
+    // 改名：流水按名字关联，要在同一个事务里一起改——中途断了不能出现「账户改了、流水还挂在旧名字上」
+    const changed = name !== cur.name ? renameAccountEntries(get().ledgerEntries, cur.name, name) : [];
+    await db.transaction('rw', db.ledgerAccounts, db.ledgerEntries, async () => {
+      await db.ledgerAccounts.put(next);
+      if (changed.length) await db.ledgerEntries.bulkPut(changed);
+    });
+    const byId = new Map(changed.map(e => [e.id, e]));
+    set({
+      ledgerAccounts: get().ledgerAccounts.map(a => (a.id === id ? next : a)),
+      ...(changed.length ? { ledgerEntries: get().ledgerEntries.map(e => byId.get(e.id) ?? e) } : {}),
+    });
+    return { ok: true };
+  },
+
+  mergeLedgerAccount: async (fromId, intoId) => {
+    const from = get().ledgerAccounts.find(a => a.id === fromId);
+    const into = get().ledgerAccounts.find(a => a.id === intoId);
+    if (!from || !into || from.id === into.id) return { ok: false, error: '选一个别的账户来合并' };
+    const r = mergeAccountEntries(get().ledgerEntries, from.name, into.name);
+    await applyAccountFold(r, [from.id]);
+    return { ok: true, moved: r.changed.length + r.removed.length };
+  },
+
+  deleteLedgerAccount: async (id) => {
+    const cur = get().ledgerAccounts.find(a => a.id === id);
+    if (!cur) return { ok: false, error: '找不到这个账户' };
+    if (get().ledgerAccounts.length <= 1) return { ok: false, error: '至少留一个账户' };
+    const r = mergeAccountEntries(get().ledgerEntries, cur.name, '');
+    await applyAccountFold(r, [id]);
+    return { ok: true, moved: r.changed.length };
+  },
+
+  reorderLedgerAccounts: async (ids) => {
+    const pos = new Map(ids.map((id, i) => [id, i]));
+    const next = get().ledgerAccounts.map(a => (pos.has(a.id) ? { ...a, order: pos.get(a.id)! } : { ...a, order: ids.length + a.order }));
+    await db.ledgerAccounts.bulkPut(next);
+    set({ ledgerAccounts: next });
+  },
+
+  assignUnassignedEntries: async (accountName) => {
+    const target = findAccount(get().ledgerAccounts, accountName);
+    if (!target) return 0;
+    const r = mergeAccountEntries(get().ledgerEntries, '', target.name);
+    await applyAccountFold(r, []);
+    return r.changed.length;
+  },
+
+  touchLedgerAccount: async (name) => {
+    const cur = findAccount(get().ledgerAccounts, name);
+    if (!cur) return;
+    const next = { ...cur, lastUsedAt: Date.now() };
+    await db.ledgerAccounts.put(next);
+    set({ ledgerAccounts: get().ledgerAccounts.map(a => (a.id === cur.id ? next : a)) });
   },
 
   getAccountBalances: () => {
-    const names = get().settings.ledgerChannels ?? DEFAULT_CHANNELS;
-    const sums = new Map<string, number>();
-    for (const n of names) sums.set(n, 0);
-    let unassigned = 0;
-    let hasUnassigned = false;
-    for (const e of get().ledgerEntries) {
-      const delta = e.direction === 'income' ? e.amount : e.direction === 'expense' ? -e.amount : e.amount;
-      const ch = (e.channel ?? '').trim();
-      if (!ch) { unassigned += delta; hasUnassigned = true; continue; }
-      sums.set(ch, (sums.get(ch) ?? 0) + delta);
-    }
-    const out: AccountBalance[] = [...sums.entries()].map(([name, balance]) => ({ name, balance: roundMoney(balance), isDebt: isDebtAccount(name), unassigned: false }));
-    if (hasUnassigned) out.push({ name: UNASSIGNED_ACCOUNT, balance: roundMoney(unassigned), isDebt: false, unassigned: true });
-    return out;
+    const accounts = get().ledgerAccounts;
+    return accountBalances(accounts, replayBalancesCached(get().ledgerEntries, accounts.map(a => a.name)));
   },
 
   adjustAccountBalances: async (targets) => {
-    // 开局「设置当前余额」（还没有任何流水）：不占每月 3 轮名额，备注区分开
-    const initial = get().ledgerEntries.length === 0;
-    if (!initial && get().getAdjustCountThisMonth() >= 3) {
+    const entries = get().ledgerEntries;
+    const hasFlow = (name: string | null) => {
+      const k = name ?? '';
+      return entries.some(e => (e.channel ?? '').trim() === k || (e.direction === 'transfer' && (e.toChannel ?? '').trim() === k));
+    };
+    // 不占每月 3 轮名额的两种：开局设余额（还没有任何流水）；这一轮填的全是还没有流水的账户（新账户的期初余额）
+    const free = entries.length === 0 || targets.every(t => !hasFlow(t.account));
+    if (!free && get().getAdjustCountThisMonth() >= 3) {
       return { ok: false, reason: '本月对账已用完 3 轮' };
     }
-    const balances = get().getAccountBalances();
+    const book = replayBalancesCached(entries, get().ledgerAccounts.map(a => a.name));
     const roundId = uuidv4();
     const today = toLocalDateKey();
     for (const t of targets) {
-      const cur = t.account
-        ? (balances.find(a => !a.unassigned && a.name === t.account)?.balance ?? 0)
-        : (balances.find(a => a.unassigned)?.balance ?? 0);
-      const delta = roundMoney(t.target - cur);
+      const cur = t.account ? (book.byAccount.get(t.account) ?? 0) : book.unassigned;
+      const target = roundMoney(t.target);
+      const delta = roundMoney(target - cur);
       if (Math.abs(delta) < 0.005) continue;
+      const fresh = entries.length === 0 || !hasFlow(t.account);
       await get().addLedgerEntry({
         direction: 'adjust',
+        // 差额留给不认识锚点的老版本读；这一版按 balanceAfter 重放（见 utils/ledgerMath）
         amount: delta,
+        balanceAfter: target,
         date: today,
         source: 'manual',
-        note: initial ? '初始余额' : '余额对账',
+        note: fresh ? '初始余额' : '余额对账',
         channel: t.account ?? undefined,
         adjustRound: roundId,
+        adjustKind: fresh ? 'initial' : 'reconcile',
       });
     }
     return { ok: true };
   },
 
   getTotalBalance: () => {
-    return roundMoney(get().ledgerEntries.reduce((sum, e) => {
-      if (e.direction === 'income') return sum + e.amount;
-      if (e.direction === 'expense') return sum - e.amount;
-      return sum + e.amount; // adjust：可正可负
-    }, 0));
+    return replayBalancesCached(get().ledgerEntries, get().ledgerAccounts.map(a => a.name)).total;
   },
 
   // 按「周期」（日历月或发薪日周期，依 settings.ledgerPayCycleEnabled）统计支出/收入（M4）。
-  // 口径（第 13 轮统一）：对账调整（adjust）既不算收入也不算支出，只进余额——此前页面把正向对账算进收入、
-  // 统计忽略、结算算「未记流水」，三处不一致。
+  // 口径（第 13 轮统一，第 38 批 k 收到 utils/ledgerMath）：对账和转账既不算收入也不算支出，只动余额；退款冲减支出。
   getPeriodExpense: (periodKey) => {
     const s = get().settings;
     const [start, end] = cycleRangeForKey(!!s.ledgerPayCycleEnabled, s.ledgerResetDay ?? 1, periodKey);
-    return roundMoney(get().ledgerEntries
-      .filter(e => e.direction === 'expense' && e.date >= start && e.date <= end)
-      .reduce((a, e) => a + e.amount, 0));
+    return sumExpense(get().ledgerEntries, start, end);
   },
   getPeriodIncome: (periodKey) => {
     const s = get().settings;
     const [start, end] = cycleRangeForKey(!!s.ledgerPayCycleEnabled, s.ledgerResetDay ?? 1, periodKey);
-    return roundMoney(get().ledgerEntries
-      .filter(e => e.direction === 'income' && e.date >= start && e.date <= end)
-      .reduce((a, e) => a + e.amount, 0));
+    return sumIncome(get().ledgerEntries, start, end);
   },
 
   getBudget: (period) => {
@@ -5053,16 +5335,23 @@ export const useAppStore = create<AppState>((set, get) => ({
     return get().budgets.find(b => b.period === p);
   },
 
-  // 本月对账用了几轮：同一轮（一次按账户校准）写的几条共享 adjustRound；老数据没有轮次 id 的一条算一轮
+  // 本月对账用了几轮：同一轮（一次按账户校准）写的几条共享 adjustRound；老数据没有轮次 id 的一条算一轮。
+  // 期初余额（adjustKind='initial'；老数据靠备注「初始余额」认）不算
   getAdjustCountThisMonth: () => {
     const p = toLocalDateKey().slice(0, 7);
     const rounds = new Set<string>();
     let legacy = 0;
     for (const e of get().ledgerEntries) {
-      if (e.direction !== 'adjust' || e.note === '初始余额' || e.date.slice(0, 7) !== p) continue;
+      if (e.direction !== 'adjust' || e.adjustKind === 'initial' || e.note === '初始余额' || e.date.slice(0, 7) !== p) continue;
       if (e.adjustRound) rounds.add(e.adjustRound); else legacy++;
     }
     return rounds.size + legacy;
+  },
+
+  isLedgerPeriodTracked: (periodKey) => {
+    const s = get().settings;
+    const [start, end] = cycleRangeForKey(!!s.ledgerPayCycleEnabled, s.ledgerResetDay ?? 1, periodKey);
+    return isTrackedPeriod(get().ledgerEntries, start, end);
   },
 
   // 发放记账 SP：bonus=true（劳动/值得/月末）不占每日封顶；普通每笔受 20/日封顶。
@@ -5089,9 +5378,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   // 一笔记账落账后的奖励编排（saveDraft 调用，仅创建时一次）：
   //   · 每笔记账 +2 SP（封顶） · 劳动收入 +10 SP · 投资类自选属性 +1~2（封顶 2/日，走 addActivity）
-  //   · 消费评估「值得」+1 SP。adjust（对账）不奖励。守「不奖励花钱」：必要/欲望/冲动只拿记账 SP。
+  //   · 消费评估「值得」+1 SP。对账 / 转账 / 退款不奖励。守「不奖励花钱」：必要/欲望/冲动只拿记账 SP。
   rewardForLedgerEntry: async (entry, opts) => {
-    if (entry.direction === 'adjust') return;
+    // 只奖励真实的支出和收入；对账 / 转账 / 退款是整理账目，不发（转账一来一回、退款一进一出都能白刷）
+    if (!isRewardable(entry)) return;
     let sp = await get().earnLedgerSp(2, 'regular');
     let attr: NonNullable<LedgerEntry['reward']>['attr'];
     if (entry.direction === 'income') {
@@ -5145,9 +5435,11 @@ export const useAppStore = create<AppState>((set, get) => ({
   getSavings: () => {
     const st = get().settings;
     const todayKey = toLocalDateKey();
-    // 仅统计「已完整结束」的周期（日历月或发薪日周期）；周期内省下 = 预算 − 该周期支出
+    // 仅统计「已完整结束」的周期（日历月或发薪日周期）；周期内省下 = 预算 − 该周期支出。
+    // 没怎么记账的周期不算（第 38 批 k）：预算会自动沿用，一期只记一笔就「省下」了几千是假的
     return roundMoney(get().budgets
       .filter(b => b.monthlyLimit != null && cycleRangeForKey(!!st.ledgerPayCycleEnabled, st.ledgerResetDay ?? 1, b.period)[1] < todayKey)
+      .filter(b => get().isLedgerPeriodTracked(b.period))
       .reduce((acc, b) => acc + Math.max(0, roundMoney((b.monthlyLimit ?? 0) - get().getPeriodExpense(b.period))), 0));
   },
 
@@ -5157,6 +5449,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (cycleRangeForKey(!!s.ledgerPayCycleEnabled, s.ledgerResetDay ?? 1, period)[1] >= toLocalDateKey()) return false; // 仅已完整结束的周期发放
     const budget = get().getBudget(period)?.monthlyLimit;
     if (budget == null || get().getPeriodExpense(period) > roundMoney(budget)) return false;
+    if (!get().isLedgerPeriodTracked(period)) return false; // 这一期没怎么记账：没超预算不是守住的，不发（名额也不烧）
     const granted = await get().earnLedgerSp(10, 'flat');
     if (granted <= 0) return false; // 无战场→SP 没发，不烧名额、不弹横幅（M1）
     // 名额数组必须在 await 之后**重读**再追加：earnLedgerSp 内部也写 settings，
@@ -5173,6 +5466,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (cycleRangeForKey(!!s.ledgerPayCycleEnabled, s.ledgerResetDay ?? 1, period)[1] >= toLocalDateKey()) return null; // 仅已完整结束的周期
     const b = get().getBudget(period);
     if (b?.monthlyLimit == null || b.savingsGoal == null || b.savingsGoal <= 0) return null;
+    if (!get().isLedgerPeriodTracked(period)) return null; // 同上：没怎么记账的周期不算达成
     const saved = roundMoney(b.monthlyLimit - get().getPeriodExpense(period));
     if (saved < roundMoney(b.savingsGoal)) return null; // 未达成挑战
     const granted = await get().earnLedgerSp(10, 'flat');

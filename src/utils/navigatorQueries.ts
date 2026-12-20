@@ -9,12 +9,13 @@ import { useAppStore, toLocalDateKey } from '@/store';
 import { db } from '@/db';
 import { TAROT_BY_ID } from '@/constants/tarot';
 import { BUILTIN_NAVIGATOR_PRESETS } from '@/constants/navigatorPresets';
-import { CATEGORY_META, INCOME_META } from '@/utils/ledgerFormat';
-import { dayLabelCN, relativeDayCN, shiftKey } from '@/utils/navigatorClock';
+import { ledgerCycle } from '@/utils/ledgerFormat';
+import { sumExpense } from '@/utils/ledgerMath';
+import { ledgerSummaryLines, type LedgerBudgetFact } from '@/utils/navigatorLedger';
+import { dayLabelCN, daysBetween, relativeDayCN, shiftKey } from '@/utils/navigatorClock';
 import {
   activeCountdowns, activeWishes, activityDay, attrName, completionDays, gainsText, recentSummaries, summaryFacts, wishProgress,
 } from '@/utils/navigatorRecords';
-import type { LedgerExpenseType, LedgerIncomeType } from '@/types';
 
 export type NavigatorQuery =
   | { kind: 'activities'; days: number; keyword?: string }
@@ -35,7 +36,7 @@ const MAX_CHARS = 1600;
 /** 给分诊协议看的说明（写进 TRIAGE_PROTOCOL） */
 export const QUERY_PROTOCOL = `- 需要查 App 里的数据才能回答时，把要查的放进 queries（最多 2 个；不需要就 []）：
   {"kind":"activities","days":1~30,"keyword":"可选，按关键词筛"} 过去的活动记录（今天的已经在清单里，不用查）
-  {"kind":"ledger","days":1~90} 或 {"kind":"ledger","month":"YYYY-MM"} 账本汇总（花了多少、花在哪）
+  {"kind":"ledger","days":1~90} 或 {"kind":"ledger","month":"YYYY-MM"} 账本汇总（花了多少、花在哪、预算还剩多少）
   {"kind":"weeklyGoal"} 本周目标的进度
   {"kind":"countdowns"} 倒计时 / 宣告卡还剩几天
   {"kind":"todo","todoId":"任务清单里的 id"} 某条任务的详情与近 30 天完成情况
@@ -127,24 +128,16 @@ function qLedger(q: { days?: number; month?: string }, todayKey: string): string
   let label: string;
   if (q.month) { from = `${q.month}-01`; to = `${q.month}-31`; label = `${Number(q.month.slice(5))} 月`; }
   else { from = shiftKey(todayKey, -(q.days ?? 30) + 1); to = todayKey; label = `近 ${q.days ?? 30} 天`; }
-  const rows = s.ledgerEntries.filter((e) => e.date >= from && e.date <= to && e.direction !== 'adjust');
-  if (!rows.length) return `【${label}没有记账】`;
-  const expense = rows.filter((e) => e.direction === 'expense');
-  const income = rows.filter((e) => e.direction === 'income');
-  const sum = (arr: typeof rows) => Math.round(arr.reduce((n, e) => n + e.amount, 0) * 100) / 100;
-  const byType = new Map<string, number>();
-  for (const e of expense) { const k = e.type ? (CATEGORY_META[e.type as LedgerExpenseType]?.label ?? e.type) : '未分类'; byType.set(k, (byType.get(k) ?? 0) + e.amount); }
-  const types = [...byType.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} ¥${Math.round(v)}`).join('、');
-  const byIncome = new Map<string, number>();
-  for (const e of income) { const k = e.incomeType ? (INCOME_META[e.incomeType as LedgerIncomeType]?.label ?? e.incomeType) : '其他'; byIncome.set(k, (byIncome.get(k) ?? 0) + e.amount); }
-  const top = [...expense].sort((a, b) => b.amount - a.amount).slice(0, 5).map((e) => `${e.date} ¥${e.amount}${e.note ? `（${e.note.slice(0, 16)}）` : ''}`);
-  const lines = [
-    `【${label}的账（${rows.length} 笔）】`,
-    `支出 ¥${sum(expense)}${types ? `：${types}` : ''}`,
-    income.length ? `收入 ¥${sum(income)}${byIncome.size ? `：${[...byIncome.entries()].map(([k, v]) => `${k} ¥${Math.round(v)}`).join('、')}` : ''}` : '',
-    top.length ? `最大的几笔：${top.join('；')}` : '',
-  ].filter(Boolean);
-  return cut(lines.join('\n'));
+  // 第 38 批 k：口径交给 ledgerMath（退款冲减、转账不算）；问的范围含今天、又设了预算，就把这一期预算的情况一并交代
+  let budget: LedgerBudgetFact | undefined;
+  if (from <= todayKey && to >= todayKey) {
+    const cyc = ledgerCycle(s.settings.ledgerPayCycleEnabled === true, s.settings.ledgerResetDay ?? 1, todayKey);
+    const limit = s.getBudget(cyc.key)?.monthlyLimit;
+    if (typeof limit === 'number' && limit > 0) {
+      budget = { label: cyc.label, limit, spent: sumExpense(s.ledgerEntries, cyc.start, cyc.end), daysLeft: daysBetween(todayKey, cyc.end) + 1 };
+    }
+  }
+  return cut(ledgerSummaryLines(s.ledgerEntries, from, to, label, budget).join('\n'));
 }
 
 function qWeeklyGoal(todayKey: string): string {

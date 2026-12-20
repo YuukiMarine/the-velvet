@@ -9,6 +9,7 @@ import { Settings, LedgerEntry, LedgerExpenseType } from '@/types';
 import { chatComplete, getAIConfig } from '@/utils/aiClient';
 import { tryExtractJSON } from '@/utils/aiJson';
 import { sym, fmtMoney, CATEGORY_KEYS, catMeta, isGrowthCategory, monthLabel, ledgerCycle, cycleRangeForKey, shiftMonth, roundMoney } from '@/utils/ledgerFormat';
+import { adjustDeltaOf, expenseOf, isRefund, isSpend, replayBalances, sumExpense, sumIncome } from '@/utils/ledgerMath';
 
 /** 记账周期口径（第 13 轮）：发薪日周期开着时「月」= 周期，不是自然月 */
 export interface CycleOpts { payCycle: boolean; resetDay: number }
@@ -40,8 +41,10 @@ export interface SettlementData {
   expectedDailyAvg?: number;
   /** 实际日均 = 总支出 / 已过天数 */
   actualDailyAvg: number;
-  /** 对账校准净额（adjust 之和）：不算收入也不算支出，只作「期间校准过余额」的提示 */
+  /** 对账校准净额（adjust 之和，不含期初余额）：不算收入也不算支出，只作「期间校准过余额」的提示 */
   uncounted: number;
+  /** 期间的退款 / 报销合计（已经从支出里冲掉了，这里只是告诉伊戈尔有这回事） */
+  refunded: number;
   worthCount: number;
   notWorthCount: number;
   extremes: SettlementExtremes;
@@ -97,12 +100,16 @@ export function buildSettlementData(
 ): SettlementData {
   const [rangeStart, rangeEnd] = settleRange(scope, anchor, cycle);
   const inRange = entries.filter(e => e.date >= rangeStart && e.date <= rangeEnd);
+  // 口径（第 38 批 k，见 utils/ledgerMath）：支出 = 花出去的 − 退款 / 报销；转账（含还信用卡）和对账都不算。
+  // 「最贵一笔」「值不值」只看真花出去的（spends），退款不参评。
   const exp = inRange.filter(e => e.direction === 'expense');
-  const inc = inRange.filter(e => e.direction === 'income');
-  const adj = inRange.filter(e => e.direction === 'adjust');
+  const spends = exp.filter(isSpend);
+  // 期初余额不是「校准」：新加一张卡填余额不该被说成「期间对过账」
+  const adj = inRange.filter(e => e.direction === 'adjust' && e.adjustKind !== 'initial' && e.note !== '初始余额');
 
-  const totalExpense = roundMoney(exp.reduce((s, e) => s + e.amount, 0));
-  const sumCat = (k: LedgerExpenseType) => roundMoney(exp.filter(e => e.type === k).reduce((s, e) => s + e.amount, 0));
+  const totalExpense = sumExpense(inRange);
+  const net = (rows: LedgerEntry[]) => Math.max(0, roundMoney(rows.reduce((s, e) => s + expenseOf(e), 0)));
+  const sumCat = (k: LedgerExpenseType) => net(exp.filter(e => (e.type ?? 'other') === k));
   const byCat = CATEGORY_KEYS
     .map(k => ({ key: k, label: catMeta(k).label, amount: sumCat(k) }))
     .filter(x => x.amount > 0)
@@ -114,8 +121,11 @@ export function buildSettlementData(
   const days = Math.max(1, effEnd < rangeStart ? 0 : daySpan(rangeStart, effEnd));
 
   // 极值：按天聚合 + 最贵一笔
+  const byDayRaw = new Map<string, number>();
+  for (const e of exp) byDayRaw.set(e.date, (byDayRaw.get(e.date) ?? 0) + expenseOf(e));
+  // 当天退回来的比花的还多 = 这天没花钱，不参评「花得最少的一天」
   const byDay = new Map<string, number>();
-  for (const e of exp) byDay.set(e.date, (byDay.get(e.date) ?? 0) + e.amount);
+  for (const [date, amount] of byDayRaw) { const v = roundMoney(amount); if (v > 0) byDay.set(date, v); }
   let priciestDay: SettlementExtremes['priciestDay'];
   let cheapestDay: SettlementExtremes['cheapestDay'];
   for (const [date, amount] of byDay) {
@@ -123,7 +133,7 @@ export function buildSettlementData(
     if (!cheapestDay || amount < cheapestDay.amount) cheapestDay = { date, amount };
   }
   let priciestEntry: SettlementExtremes['priciestEntry'];
-  for (const e of exp) {
+  for (const e of spends) {
     if (!priciestEntry || e.amount > priciestEntry.amount) {
       priciestEntry = { note: e.note || catMeta(e.type).label, amount: e.amount, key: e.type ?? 'other' };
     }
@@ -144,16 +154,18 @@ export function buildSettlementData(
     rangeEnd,
     days,
     totalExpense,
-    totalIncome: roundMoney(inc.reduce((s, e) => s + e.amount, 0)),
+    totalIncome: sumIncome(inRange),
     byCat,
-    growthSpend: roundMoney(exp.filter(e => isGrowthCategory(e.type)).reduce((s, e) => s + e.amount, 0)),
+    growthSpend: net(exp.filter(e => isGrowthCategory(e.type))),
     periodBudget,
     underBudget: periodBudget != null && totalExpense <= roundMoney(periodBudget),
     expectedDailyAvg: monthlyBudget != null ? monthlyBudget / dim : undefined,
     actualDailyAvg: totalExpense / days,
-    uncounted: roundMoney(adj.reduce((s, e) => s + e.amount, 0)),
-    worthCount: exp.filter(e => e.evalWorth === 'worth').length,
-    notWorthCount: exp.filter(e => e.evalWorth === 'notWorth').length,
+    // 锚点式对账的差额要重放才知道（对完账再补记更早的账，差额会变）
+    uncounted: adj.length ? (() => { const book = replayBalances(entries); return roundMoney(adj.reduce((s, e) => s + adjustDeltaOf(e, book), 0)); })() : 0,
+    refunded: roundMoney(exp.filter(isRefund).reduce((s, e) => s + e.amount, 0)),
+    worthCount: spends.filter(e => e.evalWorth === 'worth').length,
+    notWorthCount: spends.filter(e => e.evalWorth === 'notWorth').length,
     extremes: { priciestDay, cheapestDay: spentDays > 1 ? cheapestDay : undefined, priciestEntry, zeroDays },
     $: sym(currency),
   };
@@ -182,6 +194,7 @@ function dataLines(d: SettlementData): string {
     x.priciestEntry ? `最贵一笔：${x.priciestEntry.note} ${d.$}${fmtMoney(x.priciestEntry.amount)}` : '',
     x.priciestDay ? `花得最多的一天：${x.priciestDay.date} ${d.$}${fmtMoney(x.priciestDay.amount)}` : '',
     x.zeroDays > 0 ? `有 ${x.zeroDays} 天零支出` : '',
+    d.refunded > 0 ? `期间有退款 / 报销 ${d.$}${fmtMoney(d.refunded)}（已经从上面的支出里冲掉）` : '',
     d.uncounted !== 0 ? `期间做过余额校准（对账）：净 ${d.uncounted > 0 ? '+' : '−'}${d.$}${fmtMoney(Math.abs(d.uncounted))}（不算收入也不算支出）` : '',
     (d.worthCount + d.notWorthCount) > 0 ? `消费评估：值得 ${d.worthCount} 次 / 不值 ${d.notWorthCount} 次` : '',
   ].filter(Boolean).join('\n');

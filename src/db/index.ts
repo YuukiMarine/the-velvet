@@ -1,5 +1,5 @@
 import Dexie, { Table } from 'dexie';
-import { User, Attribute, Activity, Achievement, Skill, DailyEvent, DailyDivination, LongReading, FateGlimpse, Settings, Todo, TodoCompletion, PeriodSummary, WeeklyGoal, Persona, Shadow, BattleState, Confidant, ConfidantEvent, CounselSession, CounselArchive, CallingCard, LedgerEntry, Budget, LedgerAsset, Wish, NavigatorSessionRow, NavigatorMessageRow, NavigatorMemo, NavigatorPreset, TowerStratum, OnlineCardFace, ActivityImage, ActivityImageData, SeasonStamp, Quest, BgmTrack, NavigatorActionRow } from '@/types';
+import { User, Attribute, Activity, Achievement, Skill, DailyEvent, DailyDivination, LongReading, FateGlimpse, Settings, Todo, TodoCompletion, PeriodSummary, WeeklyGoal, Persona, Shadow, BattleState, Confidant, ConfidantEvent, CounselSession, CounselArchive, CallingCard, LedgerEntry, Budget, LedgerAsset, LedgerAccount, Wish, NavigatorSessionRow, NavigatorMessageRow, NavigatorMemo, NavigatorPreset, TowerStratum, OnlineCardFace, ActivityImage, ActivityImageData, SeasonStamp, Quest, BgmTrack, NavigatorActionRow } from '@/types';
 
 export class PGTDatabase extends Dexie {
   users!: Table<User>;
@@ -26,6 +26,7 @@ export class PGTDatabase extends Dexie {
   ledgerEntries!: Table<LedgerEntry>;   // F5 心相记账
   budgets!: Table<Budget>;              // F5 月度预算
   assets!: Table<LedgerAsset>;          // F5 固定资产（phase ②）
+  ledgerAccounts!: Table<LedgerAccount>; // 第 38 批 k 记账账户（本地专属，和流水同口径）
   wishes!: Table<Wish>;                 // F3 愿望清单（终极目标 + 子愿望）
   navigatorSessions!: Table<NavigatorSessionRow>;   // F6 黑猫会话（每日每人格）
   navigatorMessages!: Table<NavigatorMessageRow>;   // F6 会话消息
@@ -328,6 +329,14 @@ export class PGTDatabase extends Dexie {
     // 本地专属：不进 SYNC_TABLES、不进主备份；「清空数据」清（在 ALL_LOCAL_TABLES 里）。
     this.version(20).stores({
       navigatorActions: 'id, kind, createdAt, undoneAt'
+    });
+
+    // v21（第 38 批 k）：记账账户。以前「渠道」只是 settings 里的一串名字；现在一个账户一行（类型 / 尾号 / 额度 / 还款日…）。
+    // 和记账三表同口径：本地专属，不进 SYNC_TABLES（财务数据永不上云），进主备份（备份是它唯一的迁移载体）。
+    // 不在这里写 upgrade 搬数据：旧渠道名在 settings 里、流水在另一张表，统一由 store.ensureLedgerAccounts 在读账时补建
+    // （空表 = 从旧渠道名搬家；流水里冒出没登记的名字 = 补登记），导入旧备份走的也是同一条路。
+    this.version(21).stores({
+      ledgerAccounts: 'id, name, kind, createdAt'
     });
   }
 }

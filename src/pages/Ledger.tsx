@@ -1,12 +1,13 @@
 /**
- * Ledger — F5 记账（Phase ①）。
+ * Ledger — F5 记账页。
  *
  * 三层模型的 UI：
- *   · 流：NL/手动录入 → 可改确认卡 → 落账；按日分组流水列表。
- *   · 存：总余额（流动资产，可 toggle 本月余额）；预算进度环。
- *   · 纪律：本月预算（首次设置 / 编辑）；总余额对账（月限 3 次）。
+ *   · 流：一句话 / 拍小票 / 手动 → 可改的确认卡 → 落账；流水按日分组，点一行就能改；可搜索、按账户筛。
+ *   · 存：账户（储蓄卡 / 钱包 / 现金 / 信用账户…）各自的余额，合起来是总余额；固定资产另算。
+ *   · 纪律：本期预算（自然月或发薪日周期）；余额对账（每月 3 轮）。
  *
- * 奖励 / 统计 / 资产 / 月末结算属后续批次，本页先把核心跑通。
+ * 第 38 批 k：页面只留各频道的外壳（页头 / 主卡 / 录入条 / 流水列表），表单和子页都拆到 components/ledger/：
+ * EntrySheet（记一笔 / 改一笔）、BatchSheet（多笔）、AccountBoard（账户页）、AdjustSheet（对账）、BudgetSheet（预算）。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
@@ -14,7 +15,6 @@ import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { PageTitle } from '@/components/PageTitle';
 import { BackButton } from '@/components/BackButton';
-import { SheetModal } from '@/components/SheetModal';
 import { LedgerSavedModal } from '@/components/LedgerSavedModal';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { getAIConfig, getVisionAIConfig } from '@/utils/aiClient';
@@ -23,147 +23,24 @@ import { readAsDataUrl, downscaleDataUrl } from '@/utils/imageCrop';
 import { SegmentTabs } from '@/components/SegmentTabs';
 import { LedgerStats } from '@/components/ledger/LedgerStats';
 import { AssetBoard } from '@/components/ledger/AssetBoard';
+import { AccountBoard } from '@/components/ledger/AccountBoard';
+import { EntrySheet, type EntryRequest, type EntryDone } from '@/components/ledger/EntrySheet';
+import { BatchSheet, type BatchRequest } from '@/components/ledger/BatchSheet';
+import { AdjustSheet } from '@/components/ledger/AdjustSheet';
+import { BudgetSheet, type BudgetRecap } from '@/components/ledger/BudgetSheet';
+import { LedgerRow } from '@/components/ledger/LedgerRow';
 import { Donut } from '@/components/ledger/Donut';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { P3R, P3RPage, GhostWords, P3PageHeader, slantClip } from '@/components/p3r/kit';
 import { P5R, P5_FONT, roughQuad, roughSlant, starPts, P5Collage, P5SubBar, P5Star, P5Dots, P5Slab, P5RPage } from '@/components/p5r/kit';
-import { catMeta, CATEGORY_KEYS, isGrowthCategory, INCOME_META, sym, fmtMoney, fmtSigned, fmtPlain, roundMoney, sanitizeMoneyInput, moneyFromInput, DEFAULT_CHANNELS, DEFAULT_INCOME_SOURCES, incomeTypeFromSource, shiftMonth, weekdayCN, monthLabel, ledgerDateLabel, ledgerCycle, type AccountBalance } from '@/utils/ledgerFormat';
-import type { LedgerEntry, LedgerExpenseType, AttributeId, SpendWorth, Settings } from '@/types';
+import { catMeta, INCOME_META, sym, fmtMoney, fmtSigned, roundMoney, shiftMonth, weekdayCN, monthLabel, ledgerDateLabel, ledgerCycle, cycleRangeForKey } from '@/utils/ledgerFormat';
+import { entryOrder, expenseOf, incomeOf, periodRecap, replayBalancesCached } from '@/utils/ledgerMath';
+import { UNASSIGNED_LABEL, accountLabel, orderedAccounts } from '@/utils/ledgerAccounts';
+import type { LedgerEntry } from '@/types';
 import { P4Flower } from '@/ui/p4Kit';
 
-// ── 录入草稿 ──────────────────────────────────────────────
-
-const ATTR_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
-
-interface EntryDraft {
-  direction: 'expense' | 'income';
-  amount: string;
-  type: LedgerExpenseType;
-  incomeSource: string;      // 收入来源标签（→ entry.category；据此派生 incomeType）
-  category: string;          // 支出细分类目（二级标签，可选）
-  channel: string;
-  note: string;
-  date: string;
-  source: 'manual' | 'ai';
-  attribute?: AttributeId;   // 投资类自选加点属性
-  attrPoints: number;        // 1 | 2
-  evalWorth?: SpendWorth;    // 消费评估
-  registerAsset: boolean;    // 流→存：同时登记为固定资产
-}
-const emptyDraft = (): EntryDraft => ({
-  direction: 'expense', amount: '', type: 'food', incomeSource: '',
-  category: '', channel: '', note: '', date: toLocalDateKey(), source: 'manual', attrPoints: 1, registerAsset: false,
-});
-const draftFromAI = (r: LedgerAIResult, source: 'manual' | 'ai'): EntryDraft => ({
-  direction: r.direction,
-  amount: r.amount ? String(r.amount) : '',
-  type: r.type ?? 'other',
-  incomeSource: r.incomeType === 'labor' ? '工资' : '',
-  category: r.category ?? '',
-  channel: '',
-  note: r.note ?? '',
-  date: r.date ?? toLocalDateKey(), // 第 13 轮 P1：「昨天买的…」直接落到昨天
-  source,
-  attrPoints: 1,
-  registerAsset: false,
-});
-
-// ── 标签选择器（渠道 / 收入来源 / 细分类目共用） ─────────────
-/** chips 单选 + ＋自定义(持久化) + 可折叠；clearable=再点选中项可取消。 */
-function TagPicker({
-  options, value, onChange, onAdd, addPlaceholder = '新类型', accent = 'primary',
-  collapsedCount, expanded, onToggleExpand, clearable = true,
-}: {
-  options: string[]; value: string; onChange: (v: string) => void;
-  onAdd?: (v: string) => void; addPlaceholder?: string; accent?: 'primary' | 'emerald';
-  collapsedCount?: number; expanded?: boolean; onToggleExpand?: () => void; clearable?: boolean;
-}) {
-  const [adding, setAdding] = useState(false);
-  const [text, setText] = useState('');
-  const overflow = collapsedCount != null && options.length > collapsedCount;
-  const collapsed = overflow && !expanded;
-  const shown = collapsed ? options.slice(0, collapsedCount) : options;
-  const sel = accent === 'emerald'
-    ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
-    : 'bg-primary/10 border-primary/40 text-primary';
-  const idle = 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-400';
-  const dashed = 'border-dashed border-gray-300 dark:border-gray-600 text-gray-400';
-  const commit = () => { const v = text.trim(); if (v) { onAdd?.(v); onChange(v); } setText(''); setAdding(false); };
-  return (
-    <div className="flex flex-wrap gap-2">
-      {shown.map(o => (
-        <button key={o} type="button" onClick={() => onChange(clearable && value === o ? '' : o)}
-          className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${value === o ? sel : idle}`}>
-          {o}
-        </button>
-      ))}
-      {overflow && (
-        <button type="button" onClick={onToggleExpand} className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${dashed}`}>
-          {collapsed ? `更多 ${options.length - collapsedCount!}` : '收起'}
-        </button>
-      )}
-      {onAdd && (adding ? (
-        <input autoFocus value={text} onChange={e => setText(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') { setText(''); setAdding(false); } }}
-          onBlur={commit} placeholder={addPlaceholder} maxLength={8}
-          className="px-3 py-1.5 w-24 rounded-full text-xs bg-white dark:bg-gray-800 border border-primary/50 text-gray-800 dark:text-white outline-none" />
-      ) : (
-        <button type="button" onClick={() => setAdding(true)}
-          className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${dashed} hover:text-primary hover:border-primary/40 transition-colors`}>
-          ＋自定义
-        </button>
-      ))}
-    </div>
-  );
-}
-
-// ── 日期快捷选择（今天/昨天/前天 + 选择器；单笔卡 / 批量卡共用） ──
-function DateQuickPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const ago = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return toLocalDateKey(d); };
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      {([['今天', 0], ['昨天', 1]] as const).map(([lbl, n]) => {
-        const dk = ago(n);
-        return (
-          <button
-            key={lbl} type="button" onClick={() => onChange(dk)}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
-              value === dk
-                ? 'bg-primary/10 border-primary/40 text-primary'
-                : 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-400'
-            }`}
-          >
-            {lbl}
-          </button>
-        );
-      })}
-      <input
-        type="date" value={value}
-        onChange={e => onChange(e.target.value || toLocalDateKey())}
-        className="px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-200 tabular-nums outline-none focus:border-primary"
-      />
-    </div>
-  );
-}
-
-// ── 多笔录入行（Batch2③：一句多笔 → 可增减的批量卡） ──
-interface BatchRow {
-  direction: 'expense' | 'income';
-  amount: string;
-  type: LedgerExpenseType;
-  channel: string;        // 支出渠道
-  incomeSource: string;   // 收入来源
-  note: string;
-}
-const rowFromResult = (r: LedgerAIResult): BatchRow => ({
-  direction: r.direction,
-  amount: r.amount ? String(r.amount) : '',
-  type: r.type ?? 'other',
-  channel: '',
-  incomeSource: r.direction === 'income' ? (r.incomeType === 'labor' ? '工资' : (r.category ?? '')) : '',
-  note: r.note ?? '',
-});
-const emptyRow = (): BatchRow => ({ direction: 'expense', amount: '', type: 'food', channel: '', incomeSource: '', note: '' });
+/** 搜索结果最多列这么多笔（再多就该换个更具体的词了） */
+const SEARCH_LIMIT = 200;
 
 // ── 入场动效（明显有设计感：错落 + 弹性上浮 / 主卡缩放） ──
 const riseIn = (i: number) => ({
@@ -182,10 +59,14 @@ const popIn = (i: number) => ({
 export const Ledger = () => {
   const isP4 = useUiChannel() === 'p4';
   const {
-    settings, ledgerEntries, ledgerLoaded, setCurrentPage, updateSettings,
-    addLedgerEntry, deleteLedgerEntry, setBudget, adjustAccountBalances, rewardForLedgerEntry, addAsset,
-    getTotalBalance, getPeriodExpense, getPeriodIncome, getBudget, getAdjustCountThisMonth, getSavings, getAccountBalances,
-  } = useAppStore(useShallow(s => ({ settings: s.settings, ledgerEntries: s.ledgerEntries, ledgerLoaded: s.ledgerLoaded, setCurrentPage: s.setCurrentPage, updateSettings: s.updateSettings, addLedgerEntry: s.addLedgerEntry, deleteLedgerEntry: s.deleteLedgerEntry, setBudget: s.setBudget, adjustAccountBalances: s.adjustAccountBalances, rewardForLedgerEntry: s.rewardForLedgerEntry, addAsset: s.addAsset, getTotalBalance: s.getTotalBalance, getPeriodExpense: s.getPeriodExpense, getPeriodIncome: s.getPeriodIncome, getBudget: s.getBudget, getAdjustCountThisMonth: s.getAdjustCountThisMonth, getSavings: s.getSavings, getAccountBalances: s.getAccountBalances })));
+    settings, ledgerEntries, ledgerAccounts, ledgerLoaded, setCurrentPage, deleteLedgerEntry, ensureLedgerAccounts, loadLedger,
+    getTotalBalance, getPeriodExpense, getPeriodIncome, getBudget, getSavings, claimLedgerBudgetBonus, claimLedgerChallengeBonus,
+  } = useAppStore(useShallow(s => ({
+    settings: s.settings, ledgerEntries: s.ledgerEntries, ledgerAccounts: s.ledgerAccounts, ledgerLoaded: s.ledgerLoaded,
+    setCurrentPage: s.setCurrentPage, deleteLedgerEntry: s.deleteLedgerEntry, ensureLedgerAccounts: s.ensureLedgerAccounts, loadLedger: s.loadLedger,
+    getTotalBalance: s.getTotalBalance, getPeriodExpense: s.getPeriodExpense, getPeriodIncome: s.getPeriodIncome, getBudget: s.getBudget,
+    getSavings: s.getSavings, claimLedgerBudgetBonus: s.claimLedgerBudgetBonus, claimLedgerChallengeBonus: s.claimLedgerChallengeBonus,
+  })));
 
   const currency = settings.currency ?? 'CNY';
   const $ = sym(currency);
@@ -197,6 +78,8 @@ export const Ledger = () => {
     () => ledgerCycle(settings.ledgerPayCycleEnabled === true, settings.ledgerResetDay ?? 1, todayKey),
     [settings.ledgerPayCycleEnabled, settings.ledgerResetDay, todayKey],
   );
+  // 发薪日周期下一期不是一个自然月：页面上的「本月…」跟着改口叫「本期…」
+  const per = cycle.payCycle ? '本期' : '本月';
   const monthExpense = getPeriodExpense(cycle.key);
   const savings = getSavings();
   const budget = getBudget(cycle.key);
@@ -207,19 +90,19 @@ export const Ledger = () => {
   const remainingRatio = hasBudget && lim > 0 ? budgetLeft / lim : 1;
   const ringColor = !hasBudget ? '#cbd5e1' : over ? '#ef4444' : remainingRatio <= 0.2 ? '#f59e0b' : '#10b981';
   const cdt = (k: string) => { const [yy, mm, dd] = k.split('-').map(Number); return new Date(yy, mm - 1, dd); };
-  const daysInMonth = Math.max(1, Math.round((cdt(cycle.end).getTime() - cdt(cycle.start).getTime()) / 86400000) + 1);
   const daysLeft = Math.max(1, Math.round((cdt(cycle.end).getTime() - cdt(todayKey < cycle.end ? todayKey : cycle.end).getTime()) / 86400000) + 1);
   // 今日还可花（第 13 轮 2.5）=（预算 − 今天之前已花）/ 剩余天数（含今天）− 今天已花，可为负（今日已超）。
   // 原来是 (预算 − 本期已花) / 剩余天数：今天花 80 只减 80/剩余天数，显示的其实是「剩下每天的平均额度」。
   // 未来日期的条目不算「已花」；「本月预算剩」（budgetLeft）照旧含全部本期条目。
+  // 第 38 批 k：金额走 expenseOf——退款冲减（今天退回来的钱今天又能花），转账 / 对账不算花。
   const { spentBeforeToday, spentToday } = useMemo(() => {
     let before = 0, today = 0;
     for (const e of ledgerEntries) {
       if (e.direction !== 'expense' || e.date < cycle.start || e.date > cycle.end) continue;
-      if (e.date < todayKey) before += e.amount;
-      else if (e.date === todayKey) today += e.amount;
+      if (e.date < todayKey) before += expenseOf(e);
+      else if (e.date === todayKey) today += expenseOf(e);
     }
-    return { spentBeforeToday: roundMoney(before), spentToday: roundMoney(today) };
+    return { spentBeforeToday: roundMoney(Math.max(0, before)), spentToday: roundMoney(today) };
   }, [ledgerEntries, cycle.start, cycle.end, todayKey]);
   const todayAllowanceBase = roundMoney(lim - spentBeforeToday);
   const todayLeft = hasBudget && todayAllowanceBase > 0 ? roundMoney(todayAllowanceBase / daysLeft - spentToday) : 0;
@@ -230,11 +113,11 @@ export const Ledger = () => {
   // 月余额（默认显示）= 本周期预算 − 本周期已花（流动资金，下期重算）
   const monthBalance = budgetLeft;
   // 总余额资金构成（两段精确等于总余额）：本期支出先扣「本期收入」，花光再扣「结转」
-  const monthIncome = getPeriodIncome(cycle.key);                  // 含本期对账转入
-  const opening = total - monthIncome + monthExpense;     // 月初结转（本月之前带入的真钱）
+  const monthIncome = getPeriodIncome(cycle.key);
+  const opening = total - monthIncome + monthExpense;     // 结转：本期之前带进来的钱（对账校准的差额也在这里）
   const fundIncome = Math.max(0, monthIncome - monthExpense);                  // 收入剩余（先扣）
   const fundCarried = Math.max(0, opening - Math.max(0, monthExpense - monthIncome)); // 结转（后扣）
-  const fundBase = total + monthExpense;                 // 进度环满刻度（= 月初结转 + 本月收入；空缺=本月已花）
+  const fundBase = total + monthExpense;                 // 进度环满刻度（= 结转 + 本期收入；空缺 = 本期已花）
 
   const [balanceView, setBalanceView] = useState<'month' | 'total'>('month');
   // P3R（蓝频道）：p3-ledger-reference-v2 形态
@@ -245,62 +128,81 @@ export const Ledger = () => {
   const shotInputRef = useRef<HTMLInputElement>(null);
   const [shotBusy, setShotBusy] = useState(false);
   const [shotHint, setShotHint] = useState<string | null>(null);
-  const [draft, setDraft] = useState<EntryDraft | null>(null);
+  // 记一笔 / 改一笔 / 记退款：每次给 EntrySheet 一个新的请求对象
+  const [entryReq, setEntryReq] = useState<EntryRequest | null>(null);
+  const [batchReq, setBatchReq] = useState<BatchRequest | null>(null);
   const [budgetMode, setBudgetMode] = useState<null | 'edit' | 'newCycle'>(null);
+  const [recap, setRecap] = useState<BudgetRecap | null>(null);
   // 落账庆祝：存摘要文案；非空即弹（复用各频道「今日完成」演出，换标题）
   const [savedNote, setSavedNote] = useState<string | null>(null);
-  const [adjustOpen, setAdjustOpen] = useState(false);
-  // 第 13 轮 P0：保存 / 批量保存进行中闸——双击会记两笔。state 给按钮变灰，ref 挡同一 tick 的第二下（state 还没来得及重渲）
-  const [saving, setSaving] = useState(false);
-  const savingRef = useRef(false);
+  // 对账：null = 关着；only = 只对这一个账户（从账户详情进来）
+  const [adjust, setAdjust] = useState<null | { only?: string }>(null);
+  // 对账那一行不能改，只能删（删 = 这次校准作废）
   const [deleteTarget, setDeleteTarget] = useState<LedgerEntry | null>(null);
-  const [mode, setMode] = useState<'ledger' | 'assets'>('ledger');
+  const [mode, setMode] = useState<'ledger' | 'accounts' | 'assets'>('ledger');
   const [view, setView] = useState<'list' | 'stats'>('list');
-  const [batch, setBatch] = useState<BatchRow[] | null>(null);   // 多笔批量卡
-  const [batchDate, setBatchDate] = useState(toLocalDateKey());
-  const [subCatOpen, setSubCatOpen] = useState(false);           // 细分类目默认折叠
   const [listMonth, setListMonth] = useState(() => toLocalDateKey().slice(0, 7)); // 流水筛选月份
+  const [query, setQuery] = useState('');                 // 流水搜索
+  const [accountFilter, setAccountFilter] = useState(''); // '' = 全部；UNASSIGNED_LABEL = 没填账户的
 
-  // ── Batch2 录入选项（可手动增删、持久化）+ 记忆 ──
-  const channels = settings.ledgerChannels ?? DEFAULT_CHANNELS;
-  const incomeSources = settings.ledgerIncomeSources ?? DEFAULT_INCOME_SOURCES;
-  const subCategories = settings.ledgerCategories ?? [];
-  const channelsExpanded = settings.ledgerChannelsExpanded ?? false;
-  const addOption = (key: 'ledgerChannels' | 'ledgerIncomeSources' | 'ledgerCategories', cur: string[]) =>
-    (v: string) => { if (!cur.includes(v)) updateSettings({ [key]: [...cur, v] } as Partial<Settings>); };
-  // 新建草稿：支出预选「上次渠道」；细分类目重置为折叠（除非草稿已带值）
-  const startDraft = (d: EntryDraft) => {
-    setSubCatOpen(!!d.category);
-    setDraft(d.direction === 'expense' && !d.channel ? { ...d, channel: settings.ledgerLastChannel ?? '' } : d);
-  };
+  // 账户表和流水对齐（旧「渠道」搬家 / 补登记）。读账时已经跑过一次；这里兜「读账之后才打开记账开关」的情况。
+  // 账本还没读（开机尾巴在它前面的哪一步断了）：这里补读一次，别让这一页整场会话都停在「还在读取」
+  useEffect(() => {
+    if (ledgerLoaded) void ensureLedgerAccounts().catch(() => { /* 没对齐也不挡记账：余额照样算得出来 */ });
+    else void loadLedger().catch(() => { /* 读不出来就保持「还在读取」，不给错的数 */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ledgerLoaded]);
 
-  // 流水按日分组（日期降序、同日按 createdAt 降序）
-  const grouped = useMemo(() => {
-    const sorted = [...ledgerEntries].sort((a, b) =>
-      b.date.localeCompare(a.date) || (Number(b.createdAt) - Number(a.createdAt)),
-    );
+  // 余额账本：对账那一行显示的差额从这里取（对完账再补记更早的账，差额会跟着变）
+  const book = useMemo(() => replayBalancesCached(ledgerEntries, ledgerAccounts.map(a => a.name)), [ledgerEntries, ledgerAccounts]);
+  const filterAccounts = useMemo(() => orderedAccounts(ledgerAccounts), [ledgerAccounts]);
+
+  // 流水：日期降序、同日按落账时刻降序
+  const sortedEntries = useMemo(() => [...ledgerEntries].sort((a, b) => entryOrder(b, a)), [ledgerEntries]);
+
+  const q = query.trim().toLowerCase();
+  const searching = q !== '';
+  // 当前看到的流水：搜索时跨月（最多 SEARCH_LIMIT 笔），否则是选中的那个月；都可以再按账户筛
+  const visible = useMemo(() => {
+    const want = accountFilter === UNASSIGNED_LABEL ? '' : accountFilter;
+    const terms = q ? q.split(/\s+/) : [];
+    const hit = (e: LedgerEntry) => {
+      if (accountFilter && (e.channel ?? '') !== want && !(e.direction === 'transfer' && (e.toChannel ?? '') === want)) return false;
+      if (!terms.length) return true;
+      const hay = [
+        e.note, e.category, e.channel, e.toChannel, e.date, String(e.amount),
+        e.direction === 'expense' ? catMeta(e.type).label : '',
+        e.direction === 'income' ? `收入 ${INCOME_META[e.incomeType ?? 'other'].label}` : '',
+        e.direction === 'transfer' ? '转账 还款' : '',
+        e.direction === 'adjust' ? '对账' : '',
+        e.refund ? '退款 报销' : '',
+      ].filter(Boolean).join(' ').toLowerCase();
+      return terms.every(t => hay.includes(t));
+    };
+    const base = sortedEntries.filter(hit);
+    return searching ? base.slice(0, SEARCH_LIMIT) : base.filter(e => e.date.slice(0, 7) === listMonth);
+  }, [sortedEntries, accountFilter, q, searching, listMonth]);
+
+  // 按日分组 + 小结（支出已冲减退款；转账 / 对账不算）
+  const monthGrouped = useMemo(() => {
     const map = new Map<string, LedgerEntry[]>();
-    for (const e of sorted) {
+    for (const e of visible) {
       const arr = map.get(e.date) ?? [];
       arr.push(e);
       map.set(e.date, arr);
     }
     return [...map.entries()];
-  }, [ledgerEntries]);
-
-  // 流水按月筛选 + 当月收支小结
-  const monthGrouped = useMemo(() => grouped.filter(([date]) => date.slice(0, 7) === listMonth), [grouped, listMonth]);
+  }, [visible]);
   const monthSum = useMemo(() => {
     let exp = 0, inc = 0;
-    for (const [, es] of monthGrouped) for (const e of es) {
-      if (e.direction === 'expense') exp += e.amount;
-      else if (e.direction === 'income') inc += e.amount;
-    }
-    return { exp, inc };
-  }, [monthGrouped]);
+    for (const e of visible) { exp += expenseOf(e); inc += incomeOf(e); }
+    return { exp: Math.max(0, roundMoney(exp)), inc: roundMoney(inc) };
+  }, [visible]);
   const curMonth = toLocalDateKey().slice(0, 7);
   // 第 13 轮 P1 #6：有未来日期的条目时允许翻到那个月（原来「下月」钮一律在当月停住，补记到下个月的账看不到）
   const maxListMonth = useMemo(() => ledgerEntries.reduce((m, e) => (e.date.slice(0, 7) > m ? e.date.slice(0, 7) : m), curMonth), [ledgerEntries, curMonth]);
+  /** 列表空着时写什么（一条流水都没有时各频道有自己的开场白，这里不管） */
+  const emptyText = searching ? '没有对得上的流水' : accountFilter ? '这个月这个账户没有流水' : '这个月还没有记录';
 
   // 近 9 日支出（p3 预算卡左侧梯级从纯装饰改为迷你日耗图）：宽 ∝ 当日支出
   const last9 = useMemo(() => {
@@ -314,8 +216,9 @@ export const Ledger = () => {
     for (const e of ledgerEntries) {
       if (e.direction !== 'expense') continue;
       const i = idx.get(e.date);
-      if (i != null) days[i].spent += e.amount;
+      if (i != null) days[i].spent += expenseOf(e);
     }
+    for (const d of days) d.spent = Math.max(0, d.spent); // 退款比花的多的那天按 0 画
     const max = Math.max(1, ...days.map(d => d.spent));
     const avg = days.reduce((s2, d) => s2 + d.spent, 0) / 9;
     return { days, max, avg };
@@ -323,16 +226,47 @@ export const Ledger = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ledgerEntries, todayKey]);
 
-  // 当前预算周期 id = cycle.key（日历月或发薪日周期）；进入新周期且未确认时弹「规划窗」
-  const resetDay = settings.ledgerResetDay ?? 1;
-  const currentCycle = cycle.key;
+  // 当前预算周期 id = cycle.key（日历月或发薪日周期）；进入新周期且未确认时弹「规划窗」。
+  // 第 38 批 k：弹之前先把上一期的月末奖励结了，结果带进规划窗的「上期回顾」——
+  // 以前要自己去「统计 → 让伊戈尔结算」翻到上个月才发，预算窗里却写着「次月结算 +10 SP」。
+  const cycleChecked = useRef(false);
   useEffect(() => {
-    if (!ledgerLoaded) return; // 三表还没读完：别按「0 条流水」误判成新用户（启动时记账数据在首屏之后才读）
+    if (!ledgerLoaded || cycleChecked.current) return; // 三表还没读完：别按「0 条流水」误判成新用户（记账数据在首屏之后才读）
+    cycleChecked.current = true;
     if (settings.ledgerEnabled === false || ledgerEntries.length === 0) return; // 新用户走开局引导
-    if (settings.ledgerCycleConfirmed === currentCycle) return;
-    setBudgetMode('newCycle');
+    if (settings.ledgerCycleConfirmed === cycle.key) return;
+    void (async () => {
+      const payCycle = settings.ledgerPayCycleEnabled === true && (settings.ledgerResetDay ?? 1) > 1;
+      const prevKey = shiftMonth(cycle.key, -1);
+      const [ps, pe] = cycleRangeForKey(payCycle, settings.ledgerResetDay ?? 1, prevKey);
+      const base = periodRecap(ledgerEntries, ps, pe, getBudget(prevKey));
+      let next: BudgetRecap | null = null;
+      if (base.days > 0 || base.budget != null) {
+        try {
+          await claimLedgerBudgetBonus(prevKey);
+          await claimLedgerChallengeBonus(prevKey);
+        } catch { /* 奖励没发成不挡规划窗；之后在「统计 → 结算」里还能再领 */ }
+        const s2 = useAppStore.getState().settings;
+        const md = (k: string) => { const [, m, d] = k.split('-'); return `${Number(m)}/${Number(d)}`; };
+        next = {
+          ...base,
+          label: payCycle ? `${md(ps)} – ${md(pe)}` : monthLabel(prevKey),
+          budgetBonus: (s2.ledgerBudgetBonusMonths ?? []).includes(prevKey),
+          challengeBonus: (s2.ledgerChallengeWonMonths ?? []).includes(prevKey),
+        };
+      }
+      setRecap(next);
+      setBudgetMode('newCycle');
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ledgerLoaded]);
+
+  /** 解析结果 → 确认卡：两笔以上进批量卡，否则进单笔卡（一笔都没读出来 = 手动填，把原话放进备注） */
+  const present = (results: LedgerAIResult[], source: 'manual' | 'ai', fallbackNote?: string) => {
+    if (results.length >= 2) setBatchReq({ rows: results, source });
+    else if (results[0]) setEntryReq({ kind: 'new', parsed: results[0], source });
+    else setEntryReq({ kind: 'new', note: fallbackNote });
+  };
 
   const handleNL = async () => {
     const text = nlText.trim();
@@ -340,26 +274,18 @@ export const Ledger = () => {
     setNlBusy(true);
     try {
       const source: 'manual' | 'ai' = getAIConfig(settings) ? 'ai' : 'manual';
-      const results = await parseLedgerBatch(text, settings);
-      if (results.length >= 2) {
-        // 多笔 → 批量确认卡（支出行预选上次渠道）
-        const last = settings.ledgerLastChannel ?? '';
-        setBatchDate(results.find(r => r.date)?.date ?? toLocalDateKey());
-        setBatch(results.map(rowFromResult).map(r => (r.direction === 'expense' && !r.channel ? { ...r, channel: last } : r)));
-      } else {
-        // 单笔（含 0 笔兜底转手动）
-        startDraft(results[0] ? draftFromAI(results[0], source) : { ...emptyDraft(), note: text });
-      }
+      // 账户表只在本机用来对名字，不发给模型（见 utils/ledgerAI）
+      present(await parseLedgerBatch(text, settings, ledgerAccounts), source, text);
     } finally {
       setNlBusy(false);
     }
   };
 
-  /** 合并后的唯一入口：有字走 NL 解析，空着直接开手动表单（原「手动」按钮并入） */
+  /** 合并后的唯一入口：有字走解析，空着直接开手动表单 */
   const handleEntry = () => {
     if (nlBusy) return;
     if (nlText.trim()) void handleNL();
-    else startDraft(emptyDraft());
+    else setEntryReq({ kind: 'new' });
   };
 
   /**
@@ -373,21 +299,19 @@ export const Ledger = () => {
     try {
       const raw = await readAsDataUrl(file);
       const dataUrl = await downscaleDataUrl(raw);
-      const { results, via, ocrText } = await parseLedgerShot(dataUrl, settings);
+      const { results, via, ocrText } = await parseLedgerShot(dataUrl, settings, ledgerAccounts);
       if (results.length >= 2) {
-        const last = settings.ledgerLastChannel ?? '';
-        setBatchDate(results.find(r => r.date)?.date ?? toLocalDateKey());
-        setBatch(results.map(rowFromResult).map(r => (r.direction === 'expense' && !r.channel ? { ...r, channel: last } : r)));
+        present(results, 'ai');
         setShotHint(via === 'vision' ? '看图读出多笔，核对一下' : '本机识字读出多笔，核对一下');
       } else if (results.length === 1) {
-        startDraft(draftFromAI(results[0], 'ai'));
+        present(results, 'ai');
         setShotHint(via === 'vision' ? '看图读的，核对一下金额' : '本机识字读的，核对一下金额');
       } else if (ocrText) {
         // 认出了字但没读出金额：把原文塞回输入框，用户改两下再点「记一笔」
         setNlText(ocrText.slice(0, 80));
         setShotHint('认出了字但没读出金额——已填进输入框，改完点「记一笔」');
       } else {
-        startDraft(emptyDraft());
+        setEntryReq({ kind: 'new' });
         setShotHint(
           getVisionAIConfig(settings)
             ? '这张没读出来，手动填吧'
@@ -401,81 +325,21 @@ export const Ledger = () => {
     }
   };
 
-  const updateRow = (i: number, patch: Partial<BatchRow>) =>
-    setBatch(rows => rows ? rows.map((r, j) => (j === i ? { ...r, ...patch } : r)) : rows);
-  const saveBatch = async () => {
-    if (!batch || savingRef.current) return;
-    savingRef.current = true;
-    setSaving(true);
-    try {
-    const aiSrc: 'manual' | 'ai' = getAIConfig(settings) ? 'ai' : 'manual';
-    let lastCh = '';
-    for (const r of batch) {
-      const amount = moneyFromInput(r.amount);
-      if (!amount) continue;
-      const saved = r.direction === 'expense'
-        ? await addLedgerEntry({ direction: 'expense', amount, date: batchDate, source: aiSrc, type: r.type, channel: r.channel.trim() || undefined, note: r.note.trim() || undefined })
-        : await addLedgerEntry({ direction: 'income', amount, date: batchDate, source: aiSrc, incomeType: incomeTypeFromSource(r.incomeSource), category: r.incomeSource.trim() || undefined, channel: r.channel.trim() || undefined, note: r.note.trim() || undefined });
-      await rewardForLedgerEntry(saved);
-      if (r.direction === 'expense' && r.channel.trim()) lastCh = r.channel.trim();
-    }
-    if (lastCh && settings.ledgerLastChannel !== lastCh) updateSettings({ ledgerLastChannel: lastCh });
-    setListMonth(batchDate.slice(0, 7));    // 跳到批量记账所在月
-    const n = batch.filter(r => moneyFromInput(r.amount) > 0).length;
-    setBatch(null);
-    setNlText('');
-    if (n > 0) setSavedNote(`共 ${n} 笔已入账`);
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
-    }
+  /** 点流水里的一行：支出 / 收入 / 转账打开来改；对账只能删 */
+  const openEntry = (e: LedgerEntry) => {
+    if (e.direction === 'adjust') setDeleteTarget(e);
+    else setEntryReq({ kind: 'edit', entry: e });
   };
-
-  const saveDraft = async () => {
-    if (!draft || savingRef.current) return;
-    const amount = moneyFromInput(draft.amount);
-    if (!amount) return;
-    savingRef.current = true;
-    setSaving(true);
-    try {
-    const saved = draft.direction === 'expense'
-      ? await addLedgerEntry({
-          direction: 'expense', amount, date: draft.date, source: draft.source,
-          type: draft.type,
-          category: draft.category.trim() || undefined,
-          channel: draft.channel.trim() || undefined,
-          note: draft.note.trim() || undefined,
-          attribute: isGrowthCategory(draft.type) ? draft.attribute : undefined,
-          evalWorth: draft.evalWorth,
-        })
-      : await addLedgerEntry({
-          direction: 'income', amount, date: draft.date, source: draft.source,
-          incomeType: incomeTypeFromSource(draft.incomeSource),
-          category: draft.incomeSource.trim() || undefined,
-          channel: draft.channel.trim() || undefined, // 第 13 轮 2.6：收入也记到账账户
-          note: draft.note.trim() || undefined,
-        });
-    await rewardForLedgerEntry(saved, { attribute: draft.attribute, attrPoints: draft.attrPoints, evalWorth: draft.evalWorth });
-    if (saved.direction === 'expense' && draft.registerAsset) {
-      await addAsset({ name: saved.note || '新资产', category: 'other', price: amount, purchaseDate: saved.date, status: 'inuse', linkedEntryId: saved.id });
-    }
-    // 记忆：支出渠道（下次新建预选）
-    const ch = draft.channel.trim();
-    if (saved.direction === 'expense' && ch && settings.ledgerLastChannel !== ch) updateSettings({ ledgerLastChannel: ch });
-    setListMonth(saved.date.slice(0, 7));   // 跳到刚记账所在月，确保可见
-    const label = draft.note.trim()
-      || (draft.direction === 'income' ? draft.incomeSource.trim() : draft.category.trim() || draft.channel.trim())
-      || (draft.direction === 'expense' ? '支出' : '收入');
-    setDraft(null);
-    setNlText('');
-    setSavedNote(`${draft.direction === 'expense' ? '−' : '+'}${$}${fmtMoney(amount)} · ${label}`);
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
-    }
+  const onEntryDone = (r: EntryDone) => {
+    setEntryReq(null);
+    if (r.kind === 'create') { setNlText(''); setSavedNote(r.summary); }
+    // 跳到这笔所在的月，确保看得见（搜索中 / 不在记账页签时不动）
+    if (r.kind !== 'delete' && !searching) setListMonth(r.date.slice(0, 7));
   };
 
   const p5 = useUiChannel() === 'p5';
+  /** 红主题：流水 / 统计 / 账户 / 资产这几块直接排在黑舞台上，灰字和虚线描边要翻成纸色才读得出来（纸卡里面的照旧） */
+  const stageCls = p5 ? 'p5-onink p5-ledgerstage' : '';
 
   return (
     <P3RPage active={p3}>
@@ -483,7 +347,7 @@ export const Ledger = () => {
     <motion.div
       initial={false} exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
-      className={`relative max-w-2xl mx-auto pb-8 ${isP4 ? 'p4-reskin' : ''} ${p5 ? 'p5-reskin' : ''}`}
+      className={`ledger-page relative max-w-2xl mx-auto pb-8 ${isP4 ? 'p4-reskin' : ''} ${p5 ? 'p5-reskin' : ''}`}
     >
       {p5 && (
         <div aria-hidden className="pointer-events-none absolute -inset-x-4 -top-6 h-[200px]" style={{ zIndex: -1 }}>
@@ -550,10 +414,10 @@ export const Ledger = () => {
       </motion.div>
       )}
 
-      {/* 顶层：记账 / 资产（平级） */}
+      {/* 顶层：记账 / 账户 / 资产（平级） */}
       <motion.div {...riseIn(1)} className="mt-4">
         <SegmentTabs
-          items={[{ key: 'ledger', label: '记账' }, { key: 'assets', label: '资产' }]}
+          items={[{ key: 'ledger', label: '记账' }, { key: 'accounts', label: '账户' }, { key: 'assets', label: '资产' }]}
           value={mode}
           onChange={setMode}
           layoutId="ledger-mode"
@@ -568,7 +432,7 @@ export const Ledger = () => {
         p5 ? (
           /* p5-ledger 稿：纸卡 + 红星 + 红标题 + 右缘 › */
           <motion.button
-            onClick={() => setAdjustOpen(true)}
+            onClick={() => setAdjust({})}
             whileTap={{ x: 2, y: 3 }}
             className="relative mt-4 block w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
           >
@@ -587,7 +451,7 @@ export const Ledger = () => {
         ) : isP4 ? (
           /* p4：奶油话泡（左下小尾巴），橙色标题黑正文 */
           <button
-            onClick={() => setAdjustOpen(true)}
+            onClick={() => setAdjust({})}
             className="relative mt-4 w-full px-5 py-3.5 text-left active:scale-[0.99] transition"
             style={{ background: 'var(--ui-paper)', borderRadius: 22 }}
           >
@@ -601,7 +465,7 @@ export const Ledger = () => {
           </button>
         ) : p3 ? (
           <button
-            onClick={() => setAdjustOpen(true)}
+            onClick={() => setAdjust({})}
             className="relative mt-4 w-full px-4 py-3 text-left transition active:scale-[0.99]"
             style={{ clipPath: slantClip(12), background: P3R.cyanPale }}
           >
@@ -613,7 +477,7 @@ export const Ledger = () => {
           </button>
         ) : (
         <button
-          onClick={() => setAdjustOpen(true)}
+          onClick={() => setAdjust({})}
           className="mt-4 w-full rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 px-4 py-3 text-left active:scale-[0.99] transition"
         >
           <div className="text-sm font-bold text-primary">👋 先设置你当前的余额</div>
@@ -660,7 +524,7 @@ export const Ledger = () => {
               className="absolute inset-0 flex cursor-pointer flex-col items-center justify-center pt-3 focus-visible:outline-none"
             >
               <span className="text-[13px] font-black leading-none" style={{ color: '#050505', fontFamily: P5_FONT }}>
-                {balanceView === 'month' ? (hasBudget ? '月余额' : '本月已花') : '总余额'}
+                {balanceView === 'month' ? (hasBudget ? '月余额' : `${per}已花`) : '总余额'}
               </span>
               <span className="mt-1 text-[40px] font-black leading-none tabular-nums" style={{ color: P5R.redHot, fontFamily: P5_FONT }}>
                 {balanceView === 'month'
@@ -668,7 +532,7 @@ export const Ledger = () => {
                   : fmtSigned(total, $)}
               </span>
               <span className="mt-1 text-[12px] font-black leading-none" style={{ color: '#050505' }}>
-                {balanceView === 'month' ? (hasBudget ? `预算 ${$}${fmtMoney(lim)}` : '未设预算') : '∇ 点击看本月'}
+                {balanceView === 'month' ? (hasBudget ? `预算 ${$}${fmtMoney(lim)}` : '未设预算') : `∇ 点击看${per}`}
               </span>
             </button>
             {/* 左黑星 / 右红星（纸描边，稿上的两颗卫星） */}
@@ -683,8 +547,8 @@ export const Ledger = () => {
             {balanceView === 'total'
               ? `收入剩余 ${$}${fmtMoney(fundIncome)} · 结转 ${$}${fmtMoney(fundCarried)}`
               : hasBudget
-                ? (over ? `本月已超 ${$}${fmtMoney(-budgetLeft)}` : `本月预算剩 ${$}${fmtMoney(budgetLeft)}${todayLeft > 0 ? ` · 今日可花 ${$}${fmtMoney(todayLeft)}` : todayOver ? ` · 今日已超 ${$}${fmtMoney(-todayLeft)}` : ''}`)
-                : '本月还没设预算'}
+                ? (over ? `${per}已超 ${$}${fmtMoney(-budgetLeft)}` : `${per}预算剩 ${$}${fmtMoney(budgetLeft)}${todayLeft > 0 ? ` · 今日可花 ${$}${fmtMoney(todayLeft)}` : todayOver ? ` · 今日已超 ${$}${fmtMoney(-todayLeft)}` : ''}`)
+                : `${per}还没设预算`}
           </div>
 
           {/* 设置预算（黑）/ 对账（纸）双斜钮 */}
@@ -704,7 +568,7 @@ export const Ledger = () => {
             <motion.button
               type="button"
               whileTap={{ x: 2, y: 3 }}
-              onClick={() => setAdjustOpen(true)}
+              onClick={() => setAdjust({})}
               className="relative cursor-pointer px-6 py-2 text-[15px] font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
               style={{ color: '#050505', fontFamily: P5_FONT }}
             >
@@ -751,7 +615,7 @@ export const Ledger = () => {
             >
               {balanceView === 'month' ? (
                 <>
-                  <div className="text-[16px] font-black" style={{ color: P3R.blue }}>{hasBudget ? '月余额' : '本月已花'}</div>
+                  <div className="text-[16px] font-black" style={{ color: P3R.blue }}>{hasBudget ? '月余额' : `${per}已花`}</div>
                   <div className="mt-1 text-[56px] font-black italic leading-none tabular-nums" style={{ color: P3R.blue }}>
                     {hasBudget ? fmtSigned(monthBalance, $) : `${$}${fmtMoney(monthExpense)}`}
                   </div>
@@ -809,7 +673,7 @@ export const Ledger = () => {
             over ? (
               <div className="mt-2.5 flex flex-col items-center gap-1">
                 <div className="inline-flex items-baseline gap-1.5 px-4 py-1" style={{ clipPath: slantClip(8), background: 'rgba(240,65,127,0.1)' }}>
-                  <span className="text-[12px] font-bold" style={{ color: P3R.magenta }}>本月已超</span>
+                  <span className="text-[12px] font-bold" style={{ color: P3R.magenta }}>{per}已超</span>
                   <span className="text-lg font-black tabular-nums" style={{ color: P3R.magenta }}>{$}{fmtMoney(-budgetLeft)}</span>
                 </div>
                 <span className="text-[12px] font-semibold" style={{ color: P3R.grey }}>预算 {$}{fmtMoney(lim)} · 已花 {$}{fmtMoney(monthExpense)}</span>
@@ -822,7 +686,7 @@ export const Ledger = () => {
                     <span className="text-lg font-black tabular-nums" style={{ color: todayOver ? P3R.magenta : P3R.blueDeep }}>{$}{fmtMoney(Math.abs(todayLeft))}</span>
                   </div>
                 )}
-                <span className="text-[12px] font-semibold" style={{ color: P3R.grey }}>本月预算剩 <b className="tabular-nums">{$}{fmtMoney(budgetLeft)}</b> / {$}{fmtMoney(lim)}</span>
+                <span className="text-[12px] font-semibold" style={{ color: P3R.grey }}>{per}预算剩 <b className="tabular-nums">{$}{fmtMoney(budgetLeft)}</b> / {$}{fmtMoney(lim)}</span>
               </div>
             )
           )}
@@ -839,7 +703,7 @@ export const Ledger = () => {
             </button>
             <button
               type="button"
-              onClick={() => setAdjustOpen(true)}
+              onClick={() => setAdjust({})}
               className="px-5 py-2 text-[14px] font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
               style={{ clipPath: slantClip(9), background: P3R.panelGlass, color: P3R.ink, boxShadow: '0 6px 14px rgba(38,96,140,0.08)' }}
             >
@@ -880,7 +744,7 @@ export const Ledger = () => {
           {balanceView === 'month' ? (
             <Donut variant="hero" segments={[{ value: Math.max(0, Math.min(1, remainingRatio)), color: ringColor }]} total={1}>
               <button onClick={() => setBalanceView('total')} className="flex flex-col items-center focus:outline-none active:scale-95 transition-transform" aria-label="切换到总余额">
-                <span className="inline-flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500">{hasBudget ? '月余额' : '本月已花'} <span className="text-[10px] opacity-70">⇄ 总余额</span></span>
+                <span className="inline-flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500">{hasBudget ? '月余额' : `${per}已花`} <span className="text-[10px] opacity-70">⇄ 总余额</span></span>
                 <span className="text-3xl font-black text-gray-900 dark:text-white tabular-nums mt-0.5">{hasBudget ? fmtSigned(monthBalance, $) : `${$}${fmtMoney(monthExpense)}`}</span>
                 <span className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{hasBudget ? `预算 ${$}${fmtMoney(lim)}` : '未设预算'}</span>
               </button>
@@ -905,7 +769,7 @@ export const Ledger = () => {
             over ? (
               <div className="-mt-1 flex flex-col items-center gap-1.5">
                 <div className="inline-flex items-baseline gap-1.5 px-3.5 py-1 rounded-full bg-rose-50 dark:bg-rose-500/15 border border-rose-100 dark:border-rose-400/30">
-                  <span className="text-xs text-rose-500/80 dark:text-rose-300/90">本月已超</span>
+                  <span className="text-xs text-rose-500/80 dark:text-rose-300/90">{per}已超</span>
                   <span className="text-lg font-black tabular-nums text-rose-500 dark:text-rose-300">{$}{fmtMoney(-budgetLeft)}</span>
                 </div>
                 <span className="text-xs text-gray-400 dark:text-gray-500">预算 {$}{fmtMoney(lim)} · 已花 {$}{fmtMoney(monthExpense)}</span>
@@ -918,11 +782,11 @@ export const Ledger = () => {
                     <span className={`text-lg font-black tabular-nums ${todayOver ? 'text-rose-500 dark:text-rose-300' : 'text-emerald-600 dark:text-emerald-300'}`}>{$}{fmtMoney(Math.abs(todayLeft))}</span>
                   </div>
                 )}
-                <span className="text-xs text-gray-400 dark:text-gray-500">本月预算剩 <b className="tabular-nums text-gray-500 dark:text-gray-400">{$}{fmtMoney(budgetLeft)}</b> / {$}{fmtMoney(lim)}</span>
+                <span className="text-xs text-gray-400 dark:text-gray-500">{per}预算剩 <b className="tabular-nums text-gray-500 dark:text-gray-400">{$}{fmtMoney(budgetLeft)}</b> / {$}{fmtMoney(lim)}</span>
               </div>
             )
           ) : (
-            <div className="text-center text-xs text-gray-400 -mt-1">本月还没设预算</div>
+            <div className="text-center text-xs text-gray-400 -mt-1">{per}还没设预算</div>
           )
         ) : (
           <div className="flex justify-center flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400 -mt-1">
@@ -946,7 +810,7 @@ export const Ledger = () => {
                 </span>
               </button>
               <button
-                onClick={() => setAdjustOpen(true)}
+                onClick={() => setAdjust({})}
                 className="flex items-center gap-1.5 px-4 py-2 text-[13px] font-black text-white transition-transform active:scale-95"
                 style={{ background: '#f06a13', borderRadius: 14, transform: 'skewX(-8deg)', boxShadow: '0 3px 0 rgba(19,19,19,0.22)' }}
               >
@@ -965,7 +829,7 @@ export const Ledger = () => {
             {hasBudget ? '编辑预算' : '设置预算'}
           </button>
           <button
-            onClick={() => setAdjustOpen(true)}
+            onClick={() => setAdjust({})}
             className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
           >
             对账
@@ -1059,7 +923,7 @@ export const Ledger = () => {
           不写 capture：带 capture 的 file input 在 iOS/多数安卓上会**直开后置相机**、
           没有相册入口（用户上报「拍小票不能打开相册选」）；去掉后系统弹
           「拍照 / 相册」选择器，两条路都通。 */}
-      <motion.section {...riseIn(3)} className="mt-2 flex items-center gap-2">
+      <motion.section {...riseIn(3)} className={`mt-2 flex items-center gap-2 ${stageCls}`}>
         <input
           ref={shotInputRef}
           type="file"
@@ -1096,9 +960,34 @@ export const Ledger = () => {
 
       {/* 流水 */}
       {view === 'list' && (
-      <motion.section {...riseIn(5)} className="mt-5 space-y-4">
-        {/* 月份导航 + 当月收支小结（p3：蓝实心三角 + 黑粗月份 + 青下划线，p3-ledger 设计稿） */}
-        {p3 ? (
+      <motion.section {...riseIn(5)} className={`mt-5 space-y-4 ${stageCls}`}>
+        {/* 搜索 + 按账户筛（卡多了以后「这张卡这个月花了什么」是最常问的一句） */}
+        {ledgerEntries.length > 0 && (
+          <div className="flex items-center gap-2">
+            <input
+              type="search" value={query} onChange={e => setQuery(e.target.value)}
+              placeholder="搜备注 / 类目 / 金额" aria-label="搜索流水" enterKeyHint="search"
+              className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs text-gray-800 dark:text-white placeholder-gray-400 focus:outline-none focus:border-primary transition-colors"
+            />
+            <select
+              value={accountFilter} onChange={e => setAccountFilter(e.target.value)} aria-label="按账户筛选"
+              className="max-w-[42%] px-2 py-2 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs text-gray-600 dark:text-gray-300 focus:outline-none"
+            >
+              <option value="">全部账户</option>
+              {filterAccounts.map(a => <option key={a.id} value={a.name}>{accountLabel(a)}{a.archived ? '（已停用）' : ''}</option>)}
+              {book.hasUnassigned && <option value={UNASSIGNED_LABEL}>没填账户的</option>}
+            </select>
+          </div>
+        )}
+
+        {/* 月份导航 + 当月收支小结（p3：蓝实心三角 + 黑粗月份 + 青下划线，p3-ledger 设计稿）；搜索时跨月，换成结果小结 */}
+        {searching ? (
+          <div className="text-center text-xs font-semibold text-gray-500 dark:text-gray-400" data-testid="search-summary">
+            找到 <b className="tabular-nums">{visible.length}</b> 笔{visible.length >= SEARCH_LIMIT ? `（只列最近的 ${SEARCH_LIMIT} 笔）` : ''}
+            {' · '}支出 <b className="tabular-nums">{$}{fmtMoney(monthSum.exp)}</b>
+            {monthSum.inc > 0 && <> · 收入 <b className="tabular-nums text-emerald-500">{$}{fmtMoney(monthSum.inc)}</b></>}
+          </div>
+        ) : p3 ? (
           <div className="flex items-center justify-between gap-2">
             <button
               onClick={() => setListMonth(shiftMonth(listMonth, -1))}
@@ -1191,7 +1080,7 @@ export const Ledger = () => {
                 <span className="ml-1 h-0 w-0 border-y-[7px] border-y-transparent border-l-[11px]" style={{ borderLeftColor: 'rgba(53,209,232,0.45)' }} />
               </span>
               <div className="text-[15px] font-black" style={{ color: P3R.grey }}>
-                {ledgerEntries.length === 0 ? '暂无可追踪的信号' : '这个月还没有记录。'}
+                {ledgerEntries.length === 0 ? '暂无可追踪的信号' : `${emptyText}。`}
               </div>
             </div>
           ) : p5 ? (
@@ -1211,13 +1100,13 @@ export const Ledger = () => {
                   <span className="absolute -bottom-1 right-3 h-2 w-1.5" style={{ background: P5R.red, transform: 'rotate(-16deg)' }} />
                 </span>
                 <span className="text-[14.5px] font-black" style={{ color: '#3a3831' }}>
-                  {ledgerEntries.length === 0 ? '还没有记录，记一笔开始吧' : '这个月还没有记录'}
+                  {ledgerEntries.length === 0 ? '还没有记录，记一笔开始吧' : emptyText}
                 </span>
               </div>
             </div>
           ) : (
           <div className="text-center text-sm text-gray-400 py-10">
-            {ledgerEntries.length === 0 ? '还没有记录，记一笔开始吧。' : '这个月还没有记录。'}
+            {ledgerEntries.length === 0 ? '还没有记录，记一笔开始吧。' : `${emptyText}。`}
           </div>
           )
         )}
@@ -1229,422 +1118,82 @@ export const Ledger = () => {
           >
             <div className="flex items-baseline gap-1.5 mb-1 px-1">
               <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">{ledgerDateLabel(date)}</span>
-              <span className="text-xs text-gray-300 dark:text-gray-600">{weekdayCN(date)}</span>
+              <span className="text-xs text-gray-400 dark:text-gray-500">{weekdayCN(date)}</span>
             </div>
             <div
               className={p3 ? 'divide-y divide-[#eef5fa] dark:divide-[#24395f]' : 'bg-white dark:bg-gray-800 rounded-xl shadow-sm divide-y divide-gray-50 dark:divide-gray-700/40'}
               style={p3 ? { clipPath: slantClip(12), background: P3R.panel, boxShadow: '0 10px 24px rgba(38,96,140,0.08)' } : undefined}
             >
-              {entries.map(e => <LedgerRow key={e.id} entry={e} $={$} onClick={() => setDeleteTarget(e)} />)}
+              {entries.map(e => <LedgerRow key={e.id} entry={e} $={$} book={book} onClick={() => openEntry(e)} />)}
             </div>
           </motion.div>
         ))}
       </motion.section>
       )}
 
-      {view === 'stats' && <div className="mt-4"><LedgerStats /></div>}
+      {view === 'stats' && <div className={`mt-4 ${stageCls}`}><LedgerStats /></div>}
         </>
       )}
 
-      {mode === 'assets' && <div className="mt-4"><AssetBoard /></div>}
+      {mode === 'accounts' && (
+        <div className={`mt-4 ${stageCls}`}>
+          <AccountBoard
+            $={$}
+            onTransfer={preset => setEntryReq({ kind: 'new', direction: 'transfer', ...preset })}
+            onAdjust={only => setAdjust({ only })}
+            onOpenEntry={openEntry}
+          />
+        </div>
+      )}
 
-      {/* 录入确认卡 */}
+      {mode === 'assets' && <div className={`mt-4 ${stageCls}`}><AssetBoard /></div>}
+
       {/* 落账庆祝：复用各频道「今日完成」演出，标题换「记账完成」 */}
       <LedgerSavedModal isOpen={!!savedNote} onClose={() => setSavedNote(null)} title={savedNote ?? ''} />
 
-      <SheetModal
-        isOpen={!!draft}
-        onClose={() => setDraft(null)}
-        title="确认这一笔"
-        footer={
-          <button
-            onClick={saveDraft}
-            disabled={saving || !draft || !moneyFromInput(draft.amount)}
-            className="w-full py-3.5 rounded-2xl font-bold text-sm bg-primary text-white disabled:opacity-40 active:scale-[0.98]"
-          >
-            {saving ? '保存中…' : '保存'}
-          </button>
-        }
-      >
-        {/* 排布口径（PRD_V2.6 §6）：按**填写频次**排，不按数据结构排。
-            进/出 与金额合成一行（它们本来就是同一个判断），
-            日期提到上方（补记昨天的账是高频动作，此前它在最底下要滚到底），
-            备注沉到最后（可选自由文本，不该卡在渠道和资产中间）。 */}
-        {draft && (
-          <div className="p5-ledgerform space-y-3">
-            {/* 进 / 出 + 金额：并成一行，省掉一整块的高度 */}
-            <div className="flex items-stretch gap-2">
-              <div className="flex shrink-0 flex-col gap-1">
-                {(['expense', 'income'] as const).map(dir => (
-                  <button
-                    key={dir}
-                    onClick={() => setDraft({ ...draft, direction: dir })}
-                    /* 选中态用**实底**而不是原来的 primary/10 淡染：
-                       这两枚被压小之后，淡染在黄频道（浅底 + 橙字）几乎读不出选没选中。
-                       进/出 是这张表最不能猜错的一位，值得一个不含糊的对比。 */
-                    className={`w-14 rounded-lg border py-1.5 text-xs font-bold transition-colors ${
-                      draft.direction === dir
-                        ? 'border-primary bg-primary text-white'
-                        : 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-400'
-                    }`}
-                  >
-                    {dir === 'expense' ? '支出' : '收入'}
-                  </button>
-                ))}
-              </div>
-              <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-4 dark:border-gray-700 dark:bg-gray-800">
-                <span className="text-xl font-black text-gray-400">{$}</span>
-                <input
-                  type="text" inputMode="decimal" autoFocus
-                  value={draft.amount}
-                  onChange={e => setDraft({ ...draft, amount: sanitizeMoneyInput(e.target.value) })}
-                  placeholder="0"
-                  className="min-w-0 flex-1 bg-transparent text-2xl font-black tabular-nums text-gray-900 outline-none dark:text-white"
-                />
-              </div>
-            </div>
-
-            {/* 类别 */}
-            {draft.direction === 'expense' ? (
-              <div className="flex flex-wrap gap-2">
-                {CATEGORY_KEYS.map(t => (
-                  <button
-                    key={t}
-                    onClick={() => setDraft({ ...draft, type: t })}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
-                      draft.type === t
-                        ? 'bg-primary/10 border-primary/40 text-primary'
-                        : 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-400'
-                    }`}
-                  >
-                    {catMeta(t).icon} {catMeta(t).label}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="space-y-1.5">
-                <div className="text-xs text-gray-500 dark:text-gray-400">来源</div>
-                <TagPicker
-                  options={incomeSources} value={draft.incomeSource}
-                  onChange={v => setDraft({ ...draft, incomeSource: v })}
-                  onAdd={addOption('ledgerIncomeSources', incomeSources)}
-                  addPlaceholder="新来源" accent="emerald"
-                />
-                {incomeTypeFromSource(draft.incomeSource) === 'labor' && (
-                  <div className="text-xs text-emerald-500 font-semibold">劳动所得 · 记账 +10 SP</div>
-                )}
-                {/* 第 13 轮 2.6：收入到哪个账户（渠道即账户），对账按账户算 */}
-                <div className="text-xs text-gray-500 dark:text-gray-400 pt-1">到账账户 <span className="text-gray-400/70 font-normal">可选</span></div>
-                <TagPicker
-                  options={channels} value={draft.channel}
-                  onChange={v => setDraft({ ...draft, channel: v })}
-                  onAdd={addOption('ledgerChannels', channels)}
-                  addPlaceholder="新账户"
-                  collapsedCount={6} expanded={channelsExpanded}
-                  onToggleExpand={() => updateSettings({ ledgerChannelsExpanded: !channelsExpanded })}
-                />
-              </div>
-            )}
-
-            {/* 日期：今天/昨天/前天 快捷 + 选择器。
-                提到这里是因为「补记昨天那笔」是最常见的编辑动作之一——
-                它此前排在整张表的最后，每次都要滚到底 */}
-            <div className="space-y-1.5">
-              <div className="text-xs text-gray-500 dark:text-gray-400">日期</div>
-              <DateQuickPicker value={draft.date} onChange={d => setDraft({ ...draft, date: d })} />
-            </div>
-
-            {/* 学习（成长类目）→ 自选属性加点 */}
-            {draft.direction === 'expense' && isGrowthCategory(draft.type) && (
-              <div className="rounded-xl bg-emerald-50 dark:bg-emerald-900/15 border border-emerald-200 dark:border-emerald-800/40 p-3 space-y-2">
-                <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                  这笔学习投入，让哪一维成长？<span className="font-normal text-emerald-600/60"> 选了才加点</span>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {ATTR_IDS.map(id => (
-                    <button
-                      key={id}
-                      onClick={() => setDraft({ ...draft, attribute: draft.attribute === id ? undefined : id })}
-                      className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
-                        draft.attribute === id
-                          ? 'bg-emerald-500 text-white border-emerald-500'
-                          : 'bg-white dark:bg-gray-800 border-emerald-200 dark:border-emerald-800/60 text-gray-500 dark:text-gray-400'
-                      }`}
-                    >
-                      {settings.attributeNames[id]}
-                    </button>
-                  ))}
-                </div>
-                {draft.attribute && (
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="text-gray-500 dark:text-gray-400">加点</span>
-                    {[1, 2].map(p => (
-                      <button
-                        key={p}
-                        onClick={() => setDraft({ ...draft, attrPoints: p })}
-                        className={`w-7 h-7 rounded-lg font-bold transition-colors ${
-                          draft.attrPoints === p ? 'bg-emerald-500 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-500'
-                        }`}
-                      >+{p}</button>
-                    ))}
-                    <span className="text-gray-400">每日封顶 +2</span>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* 消费评估（spendEvalEnabled 开时显示） */}
-            {draft.direction === 'expense' && settings.spendEvalEnabled && (
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-500 dark:text-gray-400">这笔值得吗？</span>
-                {(['worth', 'notWorth'] as const).map(w => (
-                  <button
-                    key={w}
-                    onClick={() => setDraft({ ...draft, evalWorth: draft.evalWorth === w ? undefined : w })}
-                    className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
-                      draft.evalWorth === w
-                        ? (w === 'worth'
-                            ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
-                            : 'bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-300 border-rose-300 dark:border-rose-700')
-                        : 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-400'
-                    }`}
-                  >
-                    {w === 'worth' ? '值得' : '不值'}
-                  </button>
-                ))}
-                {draft.evalWorth === 'worth' && <span className="text-xs text-emerald-500 font-semibold">+1 SP</span>}
-              </div>
-            )}
-
-            {/* 流→存桥接：大额支出可登记为固定资产 */}
-            {draft.direction === 'expense' && moneyFromInput(draft.amount) >= 300 && (
-              <button
-                type="button"
-                onClick={() => setDraft({ ...draft, registerAsset: !draft.registerAsset })}
-                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-sm font-medium transition-colors ${
-                  draft.registerAsset
-                    ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300'
-                    : 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-500'
-                }`}
-              >
-                <span className={`w-4 h-4 rounded flex items-center justify-center text-[10px] flex-shrink-0 ${draft.registerAsset ? 'bg-amber-500 text-white' : 'border border-gray-300 dark:border-gray-600'}`}>
-                  {draft.registerAsset ? '✓' : ''}
-                </span>
-                同时登记为固定资产
-              </button>
-            )}
-
-            {/* 支出：渠道 + 细分类目（chips，可手动加） */}
-            {draft.direction === 'expense' && (
-              <>
-                <div className="space-y-1.5">
-                  <div className="text-xs text-gray-500 dark:text-gray-400">支付渠道</div>
-                  <TagPicker
-                    options={channels} value={draft.channel}
-                    onChange={v => setDraft({ ...draft, channel: v })}
-                    onAdd={addOption('ledgerChannels', channels)}
-                    addPlaceholder="新渠道"
-                    collapsedCount={6} expanded={channelsExpanded}
-                    onToggleExpand={() => updateSettings({ ledgerChannelsExpanded: !channelsExpanded })}
-                  />
-                </div>
-                {subCatOpen ? (
-                  <div className="space-y-1.5">
-                    <div className="text-xs text-gray-500 dark:text-gray-400">细分类目 <span className="text-gray-400/70 font-normal">可选</span></div>
-                    <TagPicker
-                      options={subCategories} value={draft.category}
-                      onChange={v => setDraft({ ...draft, category: v })}
-                      onAdd={addOption('ledgerCategories', subCategories)}
-                      addPlaceholder="如：早餐"
-                    />
-                  </div>
-                ) : (
-                  <button
-                    type="button" onClick={() => setSubCatOpen(true)}
-                    className="text-xs font-semibold text-gray-400 hover:text-primary transition-colors"
-                  >
-                    ＋ 细分类目（可选）
-                  </button>
-                )}
-              </>
-            )}
-
-            {/* 备注沉底：可选自由文本，不该卡在渠道和资产登记中间打断结构化填写 */}
-            <input
-              value={draft.note}
-              onChange={e => setDraft({ ...draft, note: e.target.value })}
-              placeholder="备注（可选）"
-              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-800 placeholder-gray-400 outline-none focus:border-primary dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-            />
-          </div>
-        )}
-      </SheetModal>
+      {/* 记一笔 / 改一笔 / 记退款 */}
+      <EntrySheet
+        request={entryReq}
+        $={$}
+        onClose={() => setEntryReq(null)}
+        onDone={onEntryDone}
+        onRefund={e => setEntryReq({ kind: 'refund', of: e })}
+      />
 
       {/* 多笔批量确认卡 */}
-      <SheetModal
-        isOpen={!!batch}
-        onClose={() => setBatch(null)}
-        title={`确认 ${batch?.length ?? 0} 笔`}
-        footer={
-          <button
-            onClick={saveBatch}
-            disabled={saving || !batch?.some(r => moneyFromInput(r.amount) > 0)}
-            className="w-full py-3.5 rounded-2xl font-bold text-sm bg-primary text-white disabled:opacity-40 active:scale-[0.98]"
-          >
-            {saving ? '保存中…' : `全部保存${batch ? `（${batch.filter(r => moneyFromInput(r.amount) > 0).length}）` : ''}`}
-          </button>
-        }
-      >
-        {batch && (
-          <div className="p5-ledgerform space-y-3">
-            <div className="text-xs text-gray-500 dark:text-gray-400">识别到多笔，逐行确认 / 增删后一次保存</div>
-            <div className="space-y-2">
-              {batch.map((row, i) => (
-                <div key={i} className="rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-2.5 space-y-2">
-                  {/* 行 1：支/收 + 金额 + 删除 */}
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => updateRow(i, { direction: row.direction === 'expense' ? 'income' : 'expense' })}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold flex-shrink-0 transition-colors ${
-                        row.direction === 'income'
-                          ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-300'
-                          : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-300'
-                      }`}
-                    >
-                      {row.direction === 'income' ? '收入' : '支出'}
-                    </button>
-                    <div className="flex items-center gap-1 flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700">
-                      <span className="text-gray-400 text-sm">{$}</span>
-                      <input
-                        type="text" inputMode="decimal" value={row.amount} placeholder="0"
-                        onChange={e => updateRow(i, { amount: sanitizeMoneyInput(e.target.value) })}
-                        className="w-full min-w-0 bg-transparent text-base font-bold tabular-nums text-gray-900 dark:text-white outline-none"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setBatch(rows => (rows && rows.length > 1 ? rows.filter((_, j) => j !== i) : rows))}
-                      className="w-7 h-7 flex-shrink-0 flex items-center justify-center rounded-lg text-gray-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors"
-                      aria-label="删除此行"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                  {/* 行 2：(支出)类目 + 渠道 / (收入)来源 */}
-                  <div className="flex items-center gap-2">
-                    {row.direction === 'expense' ? (
-                      <>
-                        <select
-                          value={row.type} onChange={e => updateRow(i, { type: e.target.value as LedgerExpenseType })}
-                          className="flex-1 min-w-0 px-2 py-1.5 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs text-gray-700 dark:text-gray-200 outline-none"
-                        >
-                          {CATEGORY_KEYS.map(t => <option key={t} value={t}>{catMeta(t).icon} {catMeta(t).label}</option>)}
-                        </select>
-                        <select
-                          value={row.channel} onChange={e => updateRow(i, { channel: e.target.value })}
-                          className="flex-1 min-w-0 px-2 py-1.5 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs text-gray-700 dark:text-gray-200 outline-none"
-                        >
-                          <option value="">渠道…</option>
-                          {[...new Set([...channels, row.channel].filter(Boolean))].map(c => <option key={c} value={c}>{c}</option>)}
-                        </select>
-                      </>
-                    ) : (
-                      <>
-                        <select
-                          value={row.incomeSource} onChange={e => updateRow(i, { incomeSource: e.target.value })}
-                          className="flex-1 min-w-0 px-2 py-1.5 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs text-gray-700 dark:text-gray-200 outline-none"
-                        >
-                          <option value="">来源…</option>
-                          {[...new Set([...incomeSources, row.incomeSource].filter(Boolean))].map(s => <option key={s} value={s}>{s}</option>)}
-                        </select>
-                        <select
-                          value={row.channel} onChange={e => updateRow(i, { channel: e.target.value })}
-                          className="flex-1 min-w-0 px-2 py-1.5 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs text-gray-700 dark:text-gray-200 outline-none"
-                        >
-                          <option value="">到账账户…</option>
-                          {[...new Set([...channels, row.channel].filter(Boolean))].map(c => <option key={c} value={c}>{c}</option>)}
-                        </select>
-                      </>
-                    )}
-                  </div>
-                  {/* 行 3：备注 */}
-                  <input
-                    value={row.note} placeholder="备注"
-                    onChange={e => updateRow(i, { note: e.target.value })}
-                    className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs text-gray-800 dark:text-white placeholder-gray-400 outline-none"
-                  />
-                </div>
-              ))}
-            </div>
-            {/* 加一行 */}
-            <button
-              type="button"
-              onClick={() => setBatch(rows => (rows ? [...rows, { ...emptyRow(), channel: settings.ledgerLastChannel ?? '' }] : rows))}
-              className="w-full py-2 rounded-xl border border-dashed border-gray-300 dark:border-gray-600 text-xs font-semibold text-gray-400 hover:text-primary hover:border-primary/40 transition-colors"
-            >
-              ＋ 添加一行
-            </button>
-            {/* 共享日期 */}
-            <div className="space-y-1.5 pt-1">
-              <div className="text-xs text-gray-500 dark:text-gray-400">日期（应用到全部）</div>
-              <DateQuickPicker value={batchDate} onChange={setBatchDate} />
-            </div>
-          </div>
-        )}
-      </SheetModal>
-
-      {/* 预算设置 */}
-      <BudgetSheet
-        isOpen={budgetMode !== null}
-        newCycle={budgetMode === 'newCycle'}
-        onClose={() => {
-          if (budgetMode === 'newCycle') updateSettings({ ledgerCycleConfirmed: currentCycle });
-          setBudgetMode(null);
-        }}
+      <BatchSheet
+        request={batchReq}
         $={$}
-        current={budget?.monthlyLimit}
-        carriedFrom={budget?.carriedFrom}
-        savingsCurrent={budget?.savingsGoal}
-        savingsEditsLeft={Math.max(0, 2 - (budget?.savingsGoalEdits ?? 0))}
-        days={daysInMonth}
-        resetDay={resetDay}
-        onResetDay={d => updateSettings({ ledgerResetDay: d })}
-        onSave={async (monthly, savings) => {
-          const p = cycle.key;
-          const cur = getBudget(p);
-          // 用户亲手定过 → 不再标「沿用上期」
-          const patch: { monthlyLimit: number; savingsGoal?: number; savingsGoalEdits?: number; carriedFrom?: string } = { monthlyLimit: monthly, carriedFrom: undefined };
-          // 省钱挑战目标每月限改 2 次：仅当值变化且未超限才写入并计数
-          if (savings !== cur?.savingsGoal && (cur?.savingsGoalEdits ?? 0) < 2) {
-            patch.savingsGoal = savings;
-            patch.savingsGoalEdits = (cur?.savingsGoalEdits ?? 0) + 1;
-          }
-          await setBudget(p, patch);
-          if (budgetMode === 'newCycle') await updateSettings({ ledgerCycleConfirmed: currentCycle });
-          setBudgetMode(null);
+        onClose={() => setBatchReq(null)}
+        onDone={(n, date) => {
+          setBatchReq(null);
+          setNlText('');
+          if (!searching) setListMonth(date.slice(0, 7)); // 跳到这批账所在的月
+          if (n > 0) setSavedNote(`共 ${n} 笔已入账`);
         }}
       />
 
-      {/* 余额对账 */}
+      {/* 预算设置 / 新一程规划 */}
+      <BudgetSheet mode={budgetMode} $={$} recap={recap} onClose={() => setBudgetMode(null)} />
+
+      {/* 余额对账 / 开局设余额 */}
       <AdjustSheet
-        isOpen={adjustOpen}
-        onClose={() => setAdjustOpen(false)}
-        $={$}
-        total={total}
-        accounts={adjustOpen ? getAccountBalances() : []}
+        isOpen={!!adjust}
+        only={adjust?.only}
         initial={needsSetup}
-        ready={ledgerLoaded}
-        remaining={3 - getAdjustCountThisMonth()}
-        onSave={async (targets) => { const r = await adjustAccountBalances(targets); if (!r.ok) throw new Error(r.reason || '对账失败'); setAdjustOpen(false); }}
+        $={$}
+        onClose={() => setAdjust(null)}
+        onManageAccounts={() => { setAdjust(null); setMode('accounts'); }}
       />
 
-      {/* 删除确认 */}
+      {/* 对账那一行：不能改，只能删 */}
       <ConfirmDialog
         isOpen={!!deleteTarget}
         tone="danger"
-        title="删除这一笔？"
-        description={deleteTarget ? `${deleteTarget.note || (deleteTarget.direction === 'income' ? '收入' : '支出')} · ${$}${fmtMoney(deleteTarget.amount)}` : undefined}
+        title="删除这条对账？"
+        description={deleteTarget
+          ? `${deleteTarget.channel || UNASSIGNED_LABEL} · ${deleteTarget.note || '余额对账'}。删掉之后这次校准作废，这个账户的余额回到按流水算出来的数。`
+          : undefined}
         confirmText="删除"
         onConfirm={async () => { if (deleteTarget) await deleteLedgerEntry(deleteTarget.id); setDeleteTarget(null); }}
         onCancel={() => setDeleteTarget(null)}
@@ -1661,258 +1210,3 @@ export const Ledger = () => {
     </P3RPage>
   );
 };
-
-// ── 子组件 ────────────────────────────────────────────────
-
-function LedgerRow({ entry: e, $, onClick }: { entry: LedgerEntry; $: string; onClick: () => void }) {
-  const isExpense = e.direction === 'expense';
-  const isIncome = e.direction === 'income';
-  const meta = isExpense ? catMeta(e.type) : null;
-  const sign = isIncome ? '+' : isExpense ? '−' : (e.amount < 0 ? '−' : '+');
-  const subParts = [meta?.label, e.category, e.channel].filter(Boolean) as string[];
-  const incomeLabel = e.category || INCOME_META[e.incomeType ?? 'other'].label;
-  // 第 13 轮 2.6：收入 / 对账也带账户
-  const sub = isIncome ? [incomeLabel, e.channel].filter(Boolean).join(' · ') : (e.direction === 'adjust' ? [e.note || '余额对账', e.channel].filter(Boolean).join(' · ') : subParts.join(' · '));
-  const title = e.note || (isIncome ? incomeLabel : (meta?.label ?? '记录'));
-  return (
-    <button onClick={onClick} className="w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors first:rounded-t-xl last:rounded-b-xl">
-      <span className="w-6 text-center text-lg flex-shrink-0">{isExpense ? meta!.icon : isIncome ? '💰' : '⚖️'}</span>
-      <div className="flex-1 min-w-0">
-        <div className="text-sm font-medium text-gray-800 dark:text-gray-100 truncate">{title}</div>
-        {sub && <div className="text-xs text-gray-400 dark:text-gray-500 truncate">{sub}</div>}
-      </div>
-      <div className={`text-sm font-bold tabular-nums flex-shrink-0 ${isIncome ? 'text-emerald-500' : e.direction === 'adjust' ? 'text-gray-400' : 'text-gray-800 dark:text-gray-100'}`}>
-        {sign}{$}{fmtMoney(e.amount)}
-      </div>
-    </button>
-  );
-}
-
-/**
- * 月预算 ⇄ 日均 联动输入：改一个、另一个按当月天数自动算（日均更醒目）。
- * 第 13 轮 2.4：日均不再取整（原来 effect 把 "33.3" 回写成 "33"，小数点永远打不出来）；
- * 从日均改过去的那次月预算回流不再重写日均框（正在打字的那个框不动）。
- */
-function BudgetDualInput({ $, days, monthly, setMonthly }: { $: string; days: number; monthly: string; setMonthly: (v: string) => void }) {
-  const dailyOf = (m: string) => { const n = Number(m); return n > 0 ? fmtPlain(n / days) : ''; };
-  const [daily, setDaily] = useState(() => dailyOf(monthly));
-  const fromDaily = useRef<string | null>(null);
-  useEffect(() => {
-    if (fromDaily.current === monthly) { fromDaily.current = null; return; }
-    setDaily(dailyOf(monthly));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [monthly, days]);
-  return (
-    <div className="grid grid-cols-2 gap-2">
-      <label className="rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 py-2.5 cursor-text">
-        <span className="block text-[11px] text-gray-400 mb-0.5">月预算</span>
-        <span className="flex items-baseline gap-1">
-          <span className="text-sm font-bold text-gray-400">{$}</span>
-          <input
-            type="text" inputMode="decimal" value={monthly} placeholder="3000"
-            onChange={e => setMonthly(sanitizeMoneyInput(e.target.value))}
-            className="w-full min-w-0 bg-transparent text-lg font-black text-gray-900 dark:text-white tabular-nums outline-none"
-          />
-        </span>
-      </label>
-      <label className="rounded-xl bg-primary/5 border border-primary/30 px-3 py-2.5 cursor-text">
-        <span className="block text-[11px] text-primary/70 mb-0.5">日均</span>
-        <span className="flex items-baseline gap-1">
-          <span className="text-sm font-bold text-primary/60">{$}</span>
-          <input
-            type="text" inputMode="decimal" value={daily} placeholder="100"
-            onChange={e => {
-              const v = sanitizeMoneyInput(e.target.value);
-              setDaily(v);
-              const d = Number(v);
-              const next = d > 0 ? fmtPlain(d * days) : '';
-              fromDaily.current = next;
-              setMonthly(next);
-            }}
-            className="w-full min-w-0 bg-transparent text-lg font-black text-primary tabular-nums outline-none"
-          />
-        </span>
-      </label>
-    </div>
-  );
-}
-
-function BudgetSheet({ isOpen, onClose, $, current, carriedFrom, savingsCurrent, savingsEditsLeft, days, resetDay, onResetDay, onSave, newCycle }: {
-  isOpen: boolean; onClose: () => void; $: string;
-  current?: number; carriedFrom?: string; savingsCurrent?: number; savingsEditsLeft: number; days: number;
-  resetDay: number; onResetDay: (d: number) => void;
-  onSave: (monthly: number, savings: number | undefined) => void | Promise<void>;
-  newCycle?: boolean;
-}) {
-  const [monthly, setMonthly] = useState('');
-  const [savings, setSavings] = useState('');
-  const [challengeOpen, setChallengeOpen] = useState(false);
-  useEffect(() => {
-    if (isOpen) {
-      setMonthly(current != null ? String(current) : '');
-      setSavings(savingsCurrent != null ? String(savingsCurrent) : '');
-      setChallengeOpen(savingsCurrent != null);   // 默认收起，已设过才展开
-    }
-  }, [isOpen, current, savingsCurrent]);
-  const savingsLocked = savingsEditsLeft <= 0;
-  const m = Number(monthly);
-  const sv = Number(savings);
-  return (
-    <SheetModal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={newCycle ? '新的一程 · 立个目标' : '本月预算'}
-      footer={
-        <button
-          onClick={() => m > 0 && onSave(m, sv > 0 ? sv : undefined)}
-          disabled={!(m > 0)}
-          className="w-full py-3.5 rounded-2xl font-bold text-sm bg-primary text-white disabled:opacity-40 active:scale-[0.98]"
-        >
-          {newCycle ? '就这么定' : '保存'}
-        </button>
-      }
-    >
-      <div className="p5-ledgerform space-y-4">
-        <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-          {newCycle
-            ? '新的一程开始了——给自己定个花费节奏，和一个想攒下的小目标。'
-            : '设一个本月的花费上限——它是你的纪律线，不影响总余额。'}
-          {current != null && carriedFrom && (
-            <span className="block mt-1 text-[11px] text-primary/80">花费目标沿用了上期（{monthLabel(carriedFrom)}）的 {$}{fmtMoney(current)}，可以直接改。</span>
-          )}
-        </p>
-        {/* 月预算 ⇄ 日均 */}
-        <div className="space-y-1.5">
-          <div className="text-xs text-gray-500 dark:text-gray-400">花费目标 <span className="text-gray-400/70 font-normal">改一个，另一个按 {days} 天自动算</span></div>
-          <BudgetDualInput $={$} days={days} monthly={monthly} setMonthly={setMonthly} />
-        </div>
-        {/* 省钱挑战（默认收起） */}
-        {challengeOpen ? (
-          <div className="space-y-1.5">
-            <div className="flex items-baseline justify-between">
-              <div className="text-xs text-gray-500 dark:text-gray-400">🏆 省钱挑战 · 这个月想省下</div>
-              <span className="text-[10px] text-gray-400">{savingsLocked ? '本月修改次数已用完' : `还可改 ${savingsEditsLeft} 次`}</span>
-            </div>
-            <div className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border ${savingsLocked ? 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 opacity-70' : 'bg-emerald-50 dark:bg-emerald-900/15 border-emerald-200 dark:border-emerald-800/40'}`}>
-              <span className="text-lg font-black text-emerald-500/70">{$}</span>
-              <input
-                type="text" inputMode="decimal" value={savings} placeholder="500" disabled={savingsLocked}
-                onChange={e => setSavings(sanitizeMoneyInput(e.target.value))}
-                className="flex-1 min-w-0 bg-transparent text-xl font-black text-emerald-600 dark:text-emerald-300 tabular-nums outline-none disabled:cursor-not-allowed"
-              />
-            </div>
-            <div className="text-[11px] text-gray-400 dark:text-gray-500">月底「预算 − 实际花费」达到这个数，次月结算 +10 SP 🎉</div>
-          </div>
-        ) : (
-          <button
-            type="button" onClick={() => setChallengeOpen(true)}
-            className="text-xs font-semibold text-gray-400 hover:text-emerald-500 transition-colors"
-          >
-            ＋ 立个省钱挑战（可选）
-          </button>
-        )}
-        {/* 重置日（发薪日） */}
-        <div className="space-y-1.5">
-          <div className="text-xs text-gray-500 dark:text-gray-400">每月重置日 <span className="text-gray-400/70 font-normal">发薪日 · 决定何时提醒你规划新一程</span></div>
-          <div className="flex items-center gap-2">
-            <input
-              type="number" min={1} max={28} inputMode="numeric" value={resetDay}
-              onChange={e => onResetDay(Math.max(1, Math.min(28, Math.round(Number(e.target.value) || 1))))}
-              className="w-20 px-3 py-2 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm font-bold text-gray-800 dark:text-white tabular-nums outline-none"
-            />
-            <span className="text-xs text-gray-400">号{resetDay === 1 ? '（自然月初）' : '起算'}</span>
-          </div>
-        </div>
-      </div>
-    </SheetModal>
-  );
-}
-
-function AdjustSheet({ isOpen, onClose, $, total, accounts, remaining, onSave, initial = false, ready = true }: {
-  isOpen: boolean; onClose: () => void; $: string; total: number; accounts: AccountBalance[]; remaining: number;
-  onSave: (targets: Array<{ account: string | null; target: number }>) => Promise<void>;
-  /** 开局「设置当前余额」：不占对账轮数、文案不同 */
-  initial?: boolean;
-  /** 记账三表读完了才能算差额（读完前余额是 0） */
-  ready?: boolean;
-}) {
-  /**
-   * 第 13 轮 2.6 多账户对账：渠道即账户（支付宝 / 微信 / 银行卡 / 信用卡…），每个账户一行：算出来的余额 + 输入框；
-   * 填了几个就校准几个，一次提交 = 一轮（每月 3 轮）；信用卡一类是负债账户，余额为负显示「欠」。
-   * 没填过渠道的老流水归「未分配」，也可以对账。
-   */
-  const [vals, setVals] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const busyRef = useRef(false);
-  useEffect(() => { if (isOpen) { setVals({}); setErr(null); } }, [isOpen]);
-  const changed = accounts
-    .map(a => ({ a, raw: vals[a.name] ?? '' }))
-    .filter(x => x.raw.trim() !== '' && x.raw !== '-' && Number.isFinite(Number(x.raw)) && roundMoney(Number(x.raw)) !== x.a.balance);
-  const canSave = ready && !busy && (initial || remaining > 0) && changed.length > 0;
-  const submit = async () => {
-    if (!canSave || busyRef.current) return;
-    busyRef.current = true; setBusy(true); setErr(null);
-    try {
-      await onSave(changed.map(x => ({ account: x.a.unassigned ? null : x.a.name, target: roundMoney(Number(x.raw)) })));
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : '对账失败');
-    } finally { busyRef.current = false; setBusy(false); }
-  };
-  const balanceText = (a: AccountBalance) => a.isDebt && a.balance < 0 ? `欠 ${$}${fmtMoney(-a.balance)}` : fmtSigned(a.balance, $);
-  return (
-    <SheetModal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={initial ? '设置当前余额' : '余额对账'}
-      footer={
-        <button
-          onClick={() => void submit()}
-          disabled={!canSave}
-          className="w-full py-3.5 rounded-2xl font-bold text-sm bg-primary text-white disabled:opacity-40 active:scale-[0.98]"
-        >
-          {!ready ? '账本还在读取…' : busy ? '记录中…' : initial ? (changed.length ? `就这么记（${changed.length} 个账户）` : '填一个账户的余额') : remaining > 0 ? (changed.length ? `校准 ${changed.length} 个账户` : '改了哪个账户就校准哪个') : '本月对账已用完'}
-        </button>
-      }
-    >
-      {/* p5-ledgerform：红频道里输入件已套在框盒内，别再自画一层黑边（否则数字第一位被 5px 边带盖住） */}
-      <div className="p5-ledgerform space-y-3">
-        <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-          {initial
-            ? '按账户填入你现在的余额（支付宝 / 微信 / 银行卡…，只填一个也行），之后随时可「对账」修正；这一次不占对账轮数。'
-            : <>把各账户校准到真实余额（打开支付宝 / 微信对一下）。一次提交算一轮，本月还可对账 <b>{Math.max(0, remaining)}</b> 轮。信用卡这类负债账户余额可以是负数。</>}
-        </p>
-        {!initial && (
-          <div className="text-sm text-gray-500 dark:text-gray-400">
-            总余额：<span className="font-bold text-gray-800 dark:text-gray-100 tabular-nums">{fmtSigned(total, $)}</span>
-          </div>
-        )}
-        <div className="space-y-2" data-testid="adjust-accounts">
-          {accounts.map((a, i) => (
-            <div key={a.name} className="rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 py-2.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-gray-700 dark:text-gray-200">
-                  {a.name}
-                  {a.isDebt && <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-300 text-[10px]">负债</span>}
-                  {a.unassigned && <span className="ml-1.5 text-[10px] text-gray-400">没填账户的流水</span>}
-                </span>
-                <span className={`tabular-nums ${a.isDebt && a.balance < 0 ? 'text-rose-500' : 'text-gray-500 dark:text-gray-400'}`}>现在 {balanceText(a)}</span>
-              </div>
-              <div className="mt-1.5 flex items-center gap-2">
-                <span className="text-base font-black text-gray-400">{$}</span>
-                <input
-                  type="text" inputMode="decimal" autoFocus={i === 0}
-                  value={vals[a.name] ?? ''}
-                  onChange={e => setVals(v => ({ ...v, [a.name]: sanitizeMoneyInput(e.target.value, { allowNegative: true }) }))}
-                  placeholder={a.isDebt ? (a.balance < 0 ? `-${fmtPlain(-a.balance)}` : '0（欠款填负数）') : fmtPlain(a.balance)}
-                  className="flex-1 min-w-0 bg-transparent text-lg font-black text-gray-900 dark:text-white tabular-nums outline-none"
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-        {err && <p className="text-xs text-rose-500">{err}</p>}
-      </div>
-    </SheetModal>
-  );
-}

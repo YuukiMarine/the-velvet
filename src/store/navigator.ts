@@ -22,7 +22,7 @@ import { getAIConfig, getAssistantAIConfig } from '@/utils/aiClient';
 import { isThinkingModel } from '@/utils/aiProviders';
 import { isNativeHost } from '@/utils/aiTransport';
 import {
-  ACTION_META, buildDailyGreeting, buildFallbackReply, buildPreviewLines, buildShortGreeting,
+  ACTION_META, buildDailyGreeting, buildDigestLines, buildFallbackReply, buildShortGreeting,
   buildSnapshot, type NavigatorDraft,
 } from '@/utils/navigatorRegistry';
 import {
@@ -668,7 +668,8 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         // 用户手改过就显式标出来：否则改后的卡和模型自己提议的那版在实录里长得一模一样，
         // 模型无从得知内容被动过（用户上报「Agent 不知道我改没改 / 取消没取消卡片」）
         const edited = m.userEdited ? ' · 用户已手改' : '';
-        const head = buildPreviewLines(m.draft!).slice(0, 2).join('；');
+        // 记账卡不带账户那一行（buildDigestLines）：账户名只留本机
+        const head = buildDigestLines(m.draft!).join('；');
         return `- ${ACTION_META[m.draft!.kind].label}【${status}${edited}】${head}${m.receipt ? `（回执：${m.receipt}）` : ''}`;
       });
 
