@@ -16,21 +16,7 @@ import { chatComplete, getAIConfig, getAssistantAIConfig, type AIConfig } from '
 import type { Settings } from '@/types';
 import type { TurnHistoryItem } from '@/utils/navigatorIntent';
 
-// ── 性格（对用户只开这一个分档） ──
-
-export type NavigatorTemperament = 'reserved' | 'natural' | 'open';
-export const TEMPERAMENTS: NavigatorTemperament[] = ['reserved', 'natural', 'open'];
-export const TEMPERAMENT_LABELS: Record<NavigatorTemperament, string> = { reserved: '收着', natural: '自然', open: '外放' };
-export const TEMPERAMENT_DESC: Record<NavigatorTemperament, string> = {
-  reserved: '少主动：不补一句、少起话头，心思多半放在心里',
-  natural: '像平常的朋友：偶尔回完再补一句、偶尔起个话头，心思该露的时候露',
-  open: '更主动：常补一句、爱起话头，心思更外露',
-};
-export const temperamentOf = (settings: Pick<Settings, 'navigatorTemperament'>): NavigatorTemperament => settings.navigatorTemperament ?? 'natural';
-/** 回完再补一句的概率 */
-export const afterthoughtChance = (t: NavigatorTemperament): number => (t === 'reserved' ? 0 : t === 'open' ? 0.5 : 0.25);
-/** 这一轮放不放「起」的那一条（约定 / 走神 / 旧事 / 近况）的概率 */
-export const casualSlotChance = (t: NavigatorTemperament): number => (t === 'reserved' ? 0.5 : 1);
+// 性格（对用户只开这一个分档）和它管的几个概率在 navigatorPace（第 38 批 p：多了「跟着你」，主动程度按他接不接来调）
 
 // ── 读的结果 ──
 
@@ -77,6 +63,11 @@ export interface LocalTurnFacts {
   lastRead: ReadResult | null;
   /** 上一轮的余温（还没过去） */
   mood: string | null;
+  /**
+   * 连着问了几轮就提醒「别再问」（第 38 批 p · 跟着你）：缺省 2（以前的口径）；
+   * 1 = 他平时不太接你的问题（刚问过就别再问，没问也提醒一句）；3 = 他爱接（连问三轮才提醒）
+   */
+  askLimit?: 1 | 2 | 3;
 }
 
 /** 历史按「轮」切成 AI 的几段（连续的 AI 气泡合成一段） */
@@ -100,8 +91,8 @@ const stateOf = (sessionId: string): SessionReadState => {
   return st;
 };
 
-/** 本地事实：历史 + 这句话 + 这个会话里上一轮想的（内存没有就从库里的 reads 取最后一条） */
-export async function buildLocalFacts(history: TurnHistoryItem[], userText: string, nowTs: number, sessionId: string | null): Promise<LocalTurnFacts> {
+/** 本地事实：历史 + 这句话 + 这个会话里上一轮想的（内存没有就从库里的 reads 取最后一条）；askLimit 由调用方按节奏给（不给 = 2） */
+export async function buildLocalFacts(history: TurnHistoryItem[], userText: string, nowTs: number, sessionId: string | null, askLimit?: 1 | 2 | 3): Promise<LocalTurnFacts> {
   const cats = catTurns(history);
   let askStreak = 0;
   for (let i = cats.length - 1; i >= 0; i--) { if (hasQuestion(cats[i])) askStreak++; else break; }
@@ -125,7 +116,7 @@ export async function buildLocalFacts(history: TurnHistoryItem[], userText: stri
     lastRead = st.lastRead;
     mood = st.mood?.text ?? null;
   }
-  return { gapMinutes, askStreak, shortAck, openings, lastRead, mood };
+  return { gapMinutes, askStreak, shortAck, openings, lastRead, mood, ...(askLimit && askLimit !== 2 ? { askLimit } : {}) };
 }
 
 /** 这一轮读完记下：上一轮想的换成这次的；余温有新的就记两轮，没有就衰减一轮 */
@@ -184,6 +175,7 @@ function factsLines(f: LocalTurnFacts): string[] {
   const out: string[] = [];
   if (f.gapMinutes !== null && f.gapMinutes >= 30) out.push(`他隔了 ${fmtGap(f.gapMinutes)} 才回这条。`);
   if (f.askStreak >= 2) out.push(`我已经连着 ${f.askStreak} 轮都在问他了。`);
+  if (f.askLimit === 1) out.push('他平时不太接我的问题。');
   if (f.lastRead?.react) out.push(`上一轮我心里想的是：${f.lastRead.react}`);
   if (f.mood) out.push(`上一轮的余温：${f.mood}`);
   return out;
@@ -281,8 +273,12 @@ export function readBlock(read: ReadResult): string {
 export function hintsBlock(facts: LocalTurnFacts, read: ReadResult | null): string {
   const lines: string[] = [];
   if (facts.gapMinutes !== null && facts.gapMinutes >= 30) lines.push(`他隔了 ${fmtGap(facts.gapMinutes)} 才回这条。`);
-  if (facts.askStreak >= 2) lines.push(`你已经连着 ${facts.askStreak} 轮问他了，这轮别再问。`);
+  // 连问几轮才提醒：平常 2；他平时不太接问题 → 1（没问也轻轻提醒一句）；他爱接 → 3
+  const askLimit = facts.askLimit ?? 2;
+  if (facts.askStreak >= Math.max(2, askLimit)) lines.push(`你已经连着 ${facts.askStreak} 轮问他了，这轮别再问。`);
   else if (read?.answered === 'ignored') lines.push('他没接你上一轮的问题，接着说自己的了：别再问，顺他的线。');
+  else if (askLimit === 1 && facts.askStreak >= 1) lines.push('你上一轮刚问过他，他平时不太接你的问题：这轮别再问。');
+  else if (askLimit === 1) lines.push('他平时不太接你的问题：没有非问不可的事，就别用问句收尾。');
   if (facts.shortAck) lines.push('他只是应了一声：回一个反应就够，一个泡，别展开。');
   if (facts.openings.length >= 2) lines.push(`你前几条的开头：${facts.openings.map((o) => `「${o}」`).join('')}——别再用同样的开头。`);
   if (facts.mood && !read?.mood) lines.push(`上一轮你心里的余温：${facts.mood}（还没完全过去，自然带着就好）。`);

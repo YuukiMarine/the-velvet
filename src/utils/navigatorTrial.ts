@@ -102,6 +102,9 @@ function focusFact(run: TrialRun | null, now: number): string | null {
   return `${what}，约定 ${fmtMinutes(Math.round(run.plannedSec / 60))}，还剩约 ${minsLeft(run, now)} 分钟${paused}`;
 }
 
+/** 他此刻是不是正在守一场（专注阶段、钟还没走完；暂停着也算——人还在那一场里）。助手这时候不起话头、不补一句（navigatorPace 的调用处用） */
+export const trialFocusing = (run: TrialRun | null, now: number): boolean => !!run && run.phase === 'focus' && remainingSec(run, now) > 0;
+
 /** 分诊数据块里的那一行：有一场在走才有（协议里说了「写着正在进行就不要再出 trial」） */
 export function trialTriageLine(run: TrialRun | null, now: number): string {
   const fact = focusFact(run, now);

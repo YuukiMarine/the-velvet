@@ -42,14 +42,17 @@ import { careTemplateLine, scheduleCare, takeCareLine } from '@/utils/navigatorG
 import {
   buildOldStoryLine, buildTogetherLine, markMilestoneMentioned, noteOldStoryMentioned, pickOldStory, togetherFacts,
 } from '@/utils/navigatorBond';
-import { adoptDiarySeed, buildInnerLine, buildOwnDayLine, ensureOwnDay, noteOwnDayMentioned, peekInner } from '@/utils/navigatorDay';
+import { adoptDiarySeed, buildInnerLine, buildOwnDayLine, ensureOwnDay, noteOwnDayMentioned, peekInner, peekOwnDay } from '@/utils/navigatorDay';
 import { noteInnerShown } from '@/utils/navigatorInner';
 import { diaryBlock, writeDiaries } from '@/utils/navigatorDiary';
 import { evolveBlock, maybeEvolve } from '@/utils/navigatorEvolve';
 import {
-  AFTERTHOUGHT_MAX_MS, AFTERTHOUGHT_MIN_MS, afterthoughtChance, appendSessionRead, buildLocalFacts, casualSlotChance, noteRead, readConfig,
-  renderAfterthought, startRead, temperamentOf, type LocalTurnFacts, type ReadResult,
+  AFTERTHOUGHT_MAX_MS, AFTERTHOUGHT_MIN_MS, appendSessionRead, buildLocalFacts, noteRead, readConfig,
+  renderAfterthought, startRead, type LocalTurnFacts, type ReadResult,
 } from '@/utils/navigatorRead';
+import { paceAfterTurn, paceKnobs, paceNoteAfterthought, raisedTopic, type PaceChannelId } from '@/utils/navigatorPace';
+import { trialFocusing } from '@/utils/navigatorTrial';
+import { useTrialStore } from '@/utils/trialRun';
 import {
   buildAskLine, buildCheerLine, buildUpcomingLine, listPromises, markCheered, noteAskResult, promiseContext, promisePhase,
   sniffPromises, type PromiseMemo,
@@ -746,7 +749,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       // 「读」（第 36 批）和分诊并行预跑：本地事实先算（会话行里上一轮想的要读一次库）
       const presetNow = get().activePreset();
       const sidNow = get().sessionId;
-      const factsP = buildLocalFacts(history, batch, Date.now(), sidNow);
+      const factsP = buildLocalFacts(history, batch, Date.now(), sidNow, paceKnobs(useAppStore.getState().settings).askLimit);
       const read = factsP.then((facts) => startRead(useAppStore.getState().settings, personaWithExamples(presetNow), history, batch, facts, abort.signal));
       read.catch(() => { /* 回合里现跑 */ });
       const entry = { key, promise, abort, read, facts: { gapMinutes: null, askStreak: 0, shortAck: false, openings: [], lastRead: null, mood: null } as LocalTurnFacts };
@@ -844,6 +847,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         if (!text || !stillFree()) return;
         get().pushCat(text);
         noteTopicsMentioned(text);
+        paceNoteAfterthought(preset.id); // 节奏的账：这一句他接没接，下一轮判
       })();
     }, delay);
   };
@@ -1006,8 +1010,11 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       const oldStory = ask ? null : await pickOldStory(together);
       if (gen !== generation) return;
       // 「起」每轮只放一条（第 36 批）：约定该问的 > 话头 > 走神 > 旧事 > 近况，共用问题预算；「收着」档一半的轮次一条都不放。自己的一天另算（它只是背景）
-      const temperament = temperamentOf(settingsNow);
-      const slot: 'ask' | 'followUp' | 'assoc' | 'oldStory' | 'happenings' | null = Math.random() >= casualSlotChance(temperament) ? null
+      // 节奏（第 38 批 p）：放不放这一条、回完补不补一句、连问几轮才提醒，都看「性格」那一档；选「跟着你」时按他平时接不接来（navigatorPace）。
+      // 他正在守一场试炼（专注途中抽空来说话的）：这一轮不起话头、回完也不补一句
+      const pace = paceKnobs(settingsNow);
+      const focusing = settingsNow.trialEnabled !== false && trialFocusing(useTrialStore.getState().run, Date.now());
+      const slot: 'ask' | 'followUp' | 'assoc' | 'oldStory' | 'happenings' | null = focusing || Math.random() >= pace.slot ? null
         : ask ? 'ask' : followUp ? 'followUp' : assoc?.line ? 'assoc' : oldStory ? 'oldStory' : happenings.length ? 'happenings' : null;
       const slotLine = slot === 'ask' && ask ? buildAskLine(ask, todayKey)
         : slot === 'followUp' && followUp ? followUpLine(followUp)
@@ -1015,12 +1022,23 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
             : slot === 'oldStory' && oldStory ? buildOldStoryLine(oldStory)
               : slot === 'happenings' ? happeningsBlock(happenings) : '';
       // 读的本地事实：预跑算好的拿来用，没有就现算
-      const readFacts = pre?.facts ?? await buildLocalFacts(turnHistory(), batch, turnStartedAt, get().sessionId);
+      const readFacts = pre?.facts ?? await buildLocalFacts(turnHistory(), batch, turnStartedAt, get().sessionId, pace.askLimit);
       if (gen !== generation) return;
+      // 这一轮它起没起头（节奏的账用）：递过去的那条「起」、或它自己的事在回复里出现了 = 起了话头；不然回复里有问句 = 问了问题
+      const topicProbes: string[] = slot === 'ask' && ask ? [ask.promiseTopic]
+        : slot === 'followUp' && followUp ? [followUp.followUp ?? '', followUp.text]
+          : slot === 'assoc' && assoc ? [assoc.memo.text]
+            : slot === 'oldStory' && oldStory ? [oldStory.text]
+              : slot === 'happenings' ? happenings.flatMap((h) => h.probes) : [];
+      const ownDayNow = peekOwnDay(presetNow.id);
+      if (ownDayNow && ownDayNow.kind !== 'signature') topicProbes.push(ownDayNow.text);
+      topicProbes.push(peekInner(presetNow.id)?.want ?? '');
+      let initiative: PaceChannelId | null = null;
       const turnExtras: TurnExtras = {
         // 心思（第 36 批 c）也放闲话位：倾诉 / 道别 / 精力低 / 沉下来时和别的闲话一起收起
         casualContext: [slotLine, buildOwnDayLine(presetNow.id), buildInnerLine(presetNow.id)],
         afterReply: (text, _stance, _energy, casualShown) => {
+          initiative = casualShown && raisedTopic(text, topicProbes) ? 'topic' : /[?？]/.test(text) ? 'ask' : null;
           noteOwnDayMentioned(text, presetNow.id);
           if (casualShown) noteInnerShown(text, presetNow.id, peekInner(presetNow.id));
           if (oldStory && slot === 'oldStory') noteOldStoryMentioned(text, presetNow.id, oldStory);
@@ -1147,6 +1165,21 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       }
       // 说到一半断了（第 38 批 b）：已经上屏的留着，下面出一行「重说一遍」
       set({ phase: 'idle', turnIssue: result.cut ? { kind: 'cut' } : null });
+      // 节奏的账（第 38 批 p）：他这一句对上一轮起的头接没接（或者明说了「话好多 / 别老问」）、这一轮又起了什么头。
+      // 重说不重复记；沉下来的那一轮没读、不记；沉下来 / 话没说完的那一轮也不算起了头
+      if (!alreadySettled) {
+        paceAfterTurn({
+          presetId: presetNow.id,
+          now: Date.now(),
+          answered: result.heavy ? null : result.read?.answered ?? null,
+          wants: result.read?.wants ?? null,
+          gapMinutes: readFacts.gapMinutes,
+          shortAck: readFacts.shortAck,
+          userChars: [...batch.replace(/\s/g, '')].length,
+          userText: batch,
+          initiative: result.heavy || result.cut ? null : initiative,
+        });
+      }
       // 「读」留档（第 36 批）：下一轮「我上一轮想的」+ 第二天的日记；闲聊且它心里还有一句没说 → 按性格的概率过几十秒补一句
       const sidAfter = get().sessionId;
       if (result.read && sidAfter) {
@@ -1155,8 +1188,8 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
           void appendSessionRead(sidAfter, result.read, Date.now());
         }
         const chatty = !result.heavy && (result.stance === 'chat' || result.stance === 'report') && result.energy !== 'low';
-        // 话没说完的那一轮不补一句（先等他决定要不要重说）
-        if (!result.cut && chatty && result.read.unsaid && Math.random() < afterthoughtChance(temperament)) scheduleAfterthought(gen, presetNow, anchor, result.read.unsaid);
+        // 话没说完的那一轮不补一句（先等他决定要不要重说）；概率现取（他这一句要是刚说了「你话好多」，这一轮就已经算数）
+        if (!result.cut && !focusing && chatty && result.read.unsaid && Math.random() < paceKnobs(settingsNow).afterthought) scheduleAfterthought(gen, presetNow, anchor, result.read.unsaid);
       }
       if (result.heavy) {
         // 沉下来的那一轮（第 25 批）：这轮的消息标 heavy（归档器不从中出话头）、明天轻轻问一句；不嗅探约定、不提议愿望

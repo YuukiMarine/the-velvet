@@ -26,7 +26,8 @@ import { P4Flower } from '@/ui/p4Kit';
 import type { NavigatorPreset } from '@/types';
 import { Card, Row, Divider, Toggle, Segmented, Btn, Input, Textarea, Chip, Note, Glyph, LinkValue, useSettingsSkin, skinTokens, type GlyphName } from '../kit';
 import { RECORDS_LEVELS, RECORDS_LEVEL_DESC, RECORDS_LEVEL_LABELS, recordsLevelOf, recordsLevelPatch } from '@/utils/navigatorBriefing';
-import { TEMPERAMENTS, TEMPERAMENT_DESC, TEMPERAMENT_LABELS, temperamentOf } from '@/utils/navigatorRead';
+import { TEMPERAMENT_SETTINGS, TEMPERAMENT_DESC, TEMPERAMENT_LABELS, temperamentSettingOf } from '@/utils/navigatorPace';
+import { usePaceReadout } from '@/components/navigator/usePaceReadout';
 import { CONTEXT_SIZES, CONTEXT_SIZE_DESC, CONTEXT_SIZE_LABELS, contextSizeOf } from '@/utils/navigatorThread';
 import { webSearchState } from '@/utils/navigatorWeb';
 import { DayTrack } from '../dayTrack';
@@ -185,10 +186,33 @@ const FieldLabel = ({ children, extra }: { children: ReactNode; extra?: ReactNod
   );
 };
 
+/** 跟着你（第 38 批 p）：现在摸到哪了、凭什么，以及从头再摸。账在本机，见 navigatorPace */
+const PaceReadoutBlock = () => {
+  const skin = useSettingsSkin();
+  const t = skinTokens(skin);
+  const { readout, reset, resetDone } = usePaceReadout();
+  const sub = { color: t.sub, opacity: skin === 'p4' ? 0.72 : 1 };
+  return (
+    <div className="mt-2.5" data-testid="pace-readout">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[13px] font-black" style={{ color: t.ink, fontFamily: skin === 'p5' ? P5_TITLE_FONT : undefined }}>
+          现在：{readout.bandLabel}{readout.exploring ? ' · 还在摸索' : ''}
+        </span>
+        <Btn small tone="soft" onClick={reset} ariaLabel="重新摸索">重新摸索</Btn>
+      </div>
+      <p className="mt-1 text-[12px] font-semibold leading-snug" style={sub} role="status">{resetDone ? '已清零。' : ''}{readout.summary}</p>
+      <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] font-bold leading-snug" style={{ color: t.ink }}>
+        {readout.channels.map((c) => <span key={c.id} className="whitespace-nowrap">{c.label}：{c.text}</span>)}
+      </p>
+      <p className="mt-1 text-[11px] font-semibold leading-snug" style={sub}>只在这台设备上算，只记次数、不记聊了什么。</p>
+    </div>
+  );
+};
+
 export const AssistantSection = () => {
   const { settings, updateSettings } = useAppStore(useShallow(s => ({ settings: s.settings, updateSettings: s.updateSettings })));
   const recordsLevel = recordsLevelOf(settings);
-  const temperament = temperamentOf(settings);
+  const temperament = temperamentSettingOf(settings);
   const contextSize = contextSizeOf(settings);
   const web = webSearchState(settings);
   const presets = useNavigatorStore(s => s.presets);
@@ -405,7 +429,8 @@ export const AssistantSection = () => {
         <div data-testid="temperament">
           <Row id="navigatorTemperament" glyph="bubble" label="性格" desc={`${TEMPERAMENT_LABELS[temperament]}：${TEMPERAMENT_DESC[temperament]}。读空气不受它管`}>
             <Segmented ariaLabel="性格" size="sm" value={temperament} onChange={(v) => updateSettings({ navigatorTemperament: v })}
-              options={TEMPERAMENTS.map((v) => ({ value: v, label: TEMPERAMENT_LABELS[v], hint: TEMPERAMENT_DESC[v] }))} />
+              options={TEMPERAMENT_SETTINGS.map((v) => ({ value: v, label: TEMPERAMENT_LABELS[v], hint: TEMPERAMENT_DESC[v] }))} />
+            {temperament === 'auto' && <PaceReadoutBlock />}
           </Row>
         </div>
         <Divider />

@@ -708,10 +708,11 @@ export interface Settings {
   navigatorRecordsLevel?: 'off' | 'mid' | 'high';
   /**
    * 性格（第 36 批 · LIVE MODE）：对用户只开这一个分档，调所有主动性与心思流露的概率。
-   *   reserved 收着：不补一句、起话头减半、心思多半放心里；natural 自然（缺省）；open 外放：常补一句、心思更外露。
-   * 读空气本身不受它管（不该能关）。
+   *   auto 跟着你（缺省，第 38 批 p）：看他平时接不接它的问题 / 话头 / 补的那一句，自己调（账在本机，见 navigatorPace）；
+   *   reserved 收着：不补一句、起话头减半、心思多半放心里；natural 自然；open 外放：常补一句、心思更外露。
+   * 读空气本身不受它管（不该能关）。老版本读到 auto 会按「自然」走。
    */
-  navigatorTemperament?: 'reserved' | 'natural' | 'open';
+  navigatorTemperament?: 'auto' | 'reserved' | 'natural' | 'open';
   /** 画像自动更新（第 33 批）：默认开——聊天归档时按对话改画像（锁住的块不动）；关掉 = 只收零散记忆，画像只有你自己改 */
   navigatorProfileAuto?: boolean;
   /**

@@ -18,7 +18,8 @@ import { ModelPickerSheet } from '@/components/ai/ModelPickerSheet';
 import { finalizeStaleSessions } from '@/utils/navigatorMemory';
 import { mergedNavigatorPresets } from '@/constants/navigatorPresets';
 import { RECORDS_LEVELS, RECORDS_LEVEL_DESC, RECORDS_LEVEL_LABELS, recordsLevelOf, recordsLevelPatch } from '@/utils/navigatorBriefing';
-import { TEMPERAMENTS, TEMPERAMENT_DESC, TEMPERAMENT_LABELS, temperamentOf } from '@/utils/navigatorRead';
+import { TEMPERAMENT_SETTINGS, TEMPERAMENT_DESC, TEMPERAMENT_LABELS, temperamentSettingOf } from '@/utils/navigatorPace';
+import { usePaceReadout } from './usePaceReadout';
 import { CONTEXT_SIZES, CONTEXT_SIZE_DESC, CONTEXT_SIZE_LABELS, contextSizeOf } from '@/utils/navigatorThread';
 import { webSearchState } from '@/utils/navigatorWeb';
 import { TONE_WORDS, closedGenerator, usePersonaEditor } from './usePersonaEditor';
@@ -34,7 +35,8 @@ import type { NavigatorPreset } from '@/types';
 export const NavigatorSettings = () => {
   const { settings, updateSettings } = useAppStore(useShallow(s => ({ settings: s.settings, updateSettings: s.updateSettings })));
   const recordsLevel = recordsLevelOf(settings);
-  const temperament = temperamentOf(settings);
+  const temperament = temperamentSettingOf(settings);
+  const pace = usePaceReadout();
   const contextSize = contextSizeOf(settings);
   const web = webSearchState(settings);
   const nav = useNavigatorStore();
@@ -249,7 +251,7 @@ export const NavigatorSettings = () => {
           管它有多主动：回完过一会儿要不要再补一句、要不要起话头、心里的想法露多少。读空气不受它管。{TEMPERAMENT_LABELS[temperament]}：{TEMPERAMENT_DESC[temperament]}。
         </p>
         <div className="mt-2 flex gap-1.5" role="radiogroup" aria-label="性格">
-          {TEMPERAMENTS.map((v) => {
+          {TEMPERAMENT_SETTINGS.map((v) => {
             const on = temperament === v;
             return (
               <button key={v} type="button" role="radio" aria-checked={on} title={TEMPERAMENT_DESC[v]} onClick={() => updateSettings({ navigatorTemperament: v })}
@@ -259,6 +261,23 @@ export const NavigatorSettings = () => {
             );
           })}
         </div>
+        {/* 跟着你（第 38 批 p）：现在摸到哪了、凭什么，以及从头再摸 */}
+        {temperament === 'auto' && (
+          <div className="mt-3 border-t border-gray-100 pt-3 dark:border-gray-700/60" data-testid="pace-readout">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-gray-700 dark:text-gray-200">现在：{pace.readout.bandLabel}{pace.readout.exploring ? ' · 还在摸索' : ''}</span>
+              <button type="button" onClick={pace.reset}
+                className="shrink-0 rounded-full border border-gray-200 px-2.5 py-1 text-[11px] font-bold text-gray-500 dark:border-gray-700 dark:text-gray-300">
+                重新摸索
+              </button>
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400" role="status">{pace.resetDone ? '已清零。' : ''}{pace.readout.summary}</p>
+            <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
+              {pace.readout.channels.map((c) => <span key={c.id} className="whitespace-nowrap">{c.label}：{c.text}</span>)}
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">只在这台设备上算，只记次数、不记聊了什么。</p>
+          </div>
+        )}
       </div>
       {/* ── 走神（第 26 批 · 联想）：闲聊时偶尔顺口想起一条不那么相关的旧事 ── */}
       <div className="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700" data-testid="daydream">
