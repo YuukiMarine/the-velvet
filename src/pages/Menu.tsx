@@ -92,6 +92,14 @@ const WalletIcon = () => (
   </svg>
 );
 
+// 「逆境试炼」：沙漏（24px stroke 1.8 制式，和底部栏那枚同形）
+const HourglassIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" strokeWidth={1.8} stroke="currentColor" className="w-6 h-6">
+    <path d="M6.5 3.5h11M6.5 20.5h11" strokeLinecap="round" />
+    <path d="M7.5 3.5v2.6c0 1.6.8 3.1 2.2 4L12 12l2.3-1.9c1.4-.9 2.2-2.4 2.2-4V3.5M7.5 20.5v-2.6c0-1.6.8-3.1 2.2-4L12 12l2.3 1.9c1.4.9 2.2 2.4 2.2 4v2.6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
 // 「关于」横条：信息圈（heroicons information-circle outline）；横条更矮故取 20px
 const InfoIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" strokeWidth={1.8} stroke="currentColor" className="w-5 h-5">
@@ -339,6 +347,7 @@ export const Menu = () => {
 
   const battleVisible = settings.battleEnabled !== false;
   const ledgerVisible = settings.ledgerEnabled !== false; // F5 记账总开关（默认开）
+  const trialVisible = settings.trialEnabled !== false;   // 逆境试炼总开关（默认开，第 38 批 m）
   // 对角级联序：左列第 i 块 = 2i，右列第 i 块 = 2i+1（战场隐藏时右列顺位前移）
   const orderOf = (side: 'left' | 'right', i: number) => (side === 'left' ? i * 2 : i * 2 + 1);
 
@@ -399,6 +408,9 @@ export const Menu = () => {
     { key: 'astrology', label: '占卜', indent: 30, icon: <span className="text-[var(--ui-bg)]"><MoonIcon /></span>, onPress: () => setCurrentPage('astrology') },
     ...(ledgerVisible
       ? [{ key: 'ledger', label: '心相记账', indent: 38, icon: <P4Flower size={24} color="var(--p4-green, #55c34f)" />, onPress: () => setCurrentPage('ledger') }]
+      : []),
+    ...(trialVisible
+      ? [{ key: 'trial', label: '逆境试炼', indent: 48, icon: <span className="text-[var(--p4-orange,#f9a11b)]"><HourglassIcon /></span>, onPress: () => setCurrentPage('trial') }]
       : []),
     { key: 'settings', label: '设置', indent: 26, icon: <span className="text-[var(--ui-accent)]"><GearIcon /></span>, onPress: () => setCurrentPage('settings') },
     { key: 'about', label: '关于', indent: 34, icon: <P4Sparkle size={22} color="#ff7a2f" />, onPress: () => setAboutOpen(true), triggerRef: aboutTriggerRef, badge: updateDot ?? undefined },
@@ -840,6 +852,29 @@ export const Menu = () => {
             </div>
           </div>
 
+          {/* ── 逆境试炼：通栏红条（第 38 批 m；两列已经一高一低，再塞一块磁贴会在另一列底下空出一格）── */}
+          {trialVisible && (
+            <motion.button
+              type="button"
+              whileTap={{ x: 2, y: 3 }}
+              onClick={() => { triggerNavFeedback(); setCurrentPage('trial'); }}
+              className="relative mt-4 block w-full cursor-pointer select-none text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+              aria-label="逆境试炼"
+            >
+              <span aria-hidden className="pointer-events-none absolute inset-0" style={{ transform: 'translate(4px,5px)', background: '#000000', clipPath: ABOUT_SHAPE }} />
+              <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: P5R.paper, clipPath: ABOUT_SHAPE }} />
+              <span aria-hidden className="pointer-events-none absolute inset-[3px]" style={{ background: P5R.red, clipPath: ABOUT_SHAPE }} />
+              <span className="relative flex items-center gap-3 py-3.5 pl-7 pr-6">
+                <span aria-hidden className="flex h-7 w-7 items-center justify-center" style={{ color: P5R.paper }}><HourglassIcon /></span>
+                <span className="flex flex-1 items-baseline gap-2 text-[18px] font-black" style={{ color: P5R.white, fontFamily: P5_TITLE_FONT, textShadow: '2px 2px 0 #000000' }}>
+                  逆境试炼
+                  <span className="text-[11px] font-black tracking-[0.18em]" style={{ color: P5R.paper, textShadow: 'none' }}>TRIAL</span>
+                </span>
+                <P5Star size={24} fill={P5R.paper} rot={-10} className="shrink-0" />
+              </span>
+            </motion.button>
+          )}
+
           {/* ── 关于：通栏灰条（两端斜切 + 黑 i + 右端黑星）── */}
           <motion.button
             type="button"
@@ -907,6 +942,7 @@ export const Menu = () => {
       },
       { key: 'astrology', label: '占卜', icon: <MoonIcon />, onPress: () => setCurrentPage('astrology'), aria: '占卜' },
       ...(ledgerVisible ? [{ key: 'ledger', label: '记账', icon: <WalletIcon />, onPress: () => setCurrentPage('ledger'), aria: '记账' }] : []),
+      ...(trialVisible ? [{ key: 'trial', label: '逆境试炼', icon: <HourglassIcon />, onPress: () => setCurrentPage('trial'), aria: '逆境试炼' }] : []),
       { key: 'settings', label: '设置', icon: <GearIcon />, onPress: () => setCurrentPage('settings'), aria: '设置' },
       { key: 'about', label: '关于', icon: <InfoIcon />, onPress: () => setAboutOpen(true), aria: '关于', extra: () => updateDot },
     ];
@@ -1465,6 +1501,16 @@ export const Menu = () => {
                     ariaLabel="记账"
                     icon={<WalletIcon />}
                     onPress={() => setCurrentPage('ledger')}
+                  />
+                )}
+                {trialVisible && (
+                  <Tile
+                    order={orderOf('left', ledgerVisible ? 3 : 2)}
+                    bold={bold}
+                    label="逆境试炼"
+                    ariaLabel="逆境试炼"
+                    icon={<HourglassIcon />}
+                    onPress={() => setCurrentPage('trial')}
                   />
                 )}
               </div>

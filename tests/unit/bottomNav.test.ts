@@ -48,6 +48,11 @@ describe('底部栏：设置里存的那份 → 真正显示的三格', () => {
     expect(navEntryAvailable('ledger', {})).toBe(true);
     expect(navEntryAvailable('battle', { battleEnabled: false })).toBe(false);
     expect(navEntryAvailable('menu', { ledgerEnabled: false, battleEnabled: false })).toBe(true);
+    // 逆境试炼（第 38 批 m）：跟着它自己的总开关；没设过算开着
+    expect(navEntryAvailable('trial', {})).toBe(true);
+    expect(navEntryAvailable('trial', { trialEnabled: false })).toBe(false);
+    expect(resolveBottomNav({ bottomNavItems: ['trial', 'actions', 'menu'] })).toEqual(['trial', 'actions', 'menu']);
+    expect(resolveBottomNav({ bottomNavItems: ['trial', 'actions', 'menu'], trialEnabled: false })).not.toContain('trial');
   });
 
   it('候选清单：两个字的名字、id 不重复、出厂三格都在里面', () => {

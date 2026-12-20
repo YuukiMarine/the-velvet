@@ -32,7 +32,8 @@ import { ActionSheet } from '@/components/ActionSheet';
 import { useCalendarCapabilities, addTodoToCalendar, addTodoAlarm, maybeAutoCalendar } from '@/utils/nativeCalendar';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { SheetModal } from '@/components/SheetModal';
-import { ArchiveIcon, CalendarIcon, EditIcon, MoveDownIcon, MoveUpIcon, RestoreIcon, TrashIcon } from '@/components/icons';
+import { ArchiveIcon, CalendarIcon, EditIcon, HourglassIcon, MoveDownIcon, MoveUpIcon, RestoreIcon, TrashIcon } from '@/components/icons';
+import { openTrialWith } from '@/utils/trialRun';
 import { canMoveInTier, compareTodos, reorderInTier } from '@/utils/todoOrder';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { P4CountPill, P4EmptyBloom, P4SectionTitle, P4Sparkle } from '@/ui/p4Kit';
@@ -437,6 +438,11 @@ export const TodosView = () => {
     if (canMoveInTier(activeTodos, id, -1)) out.push({ label: '上移', icon: <MoveUpIcon />, onClick: () => { const u = reorderInTier(activeTodos, id, -1); if (u) void setTodoOrder(u); } });
     if (canMoveInTier(activeTodos, id, 1)) out.push({ label: '下移', icon: <MoveDownIcon />, onClick: () => { const u = reorderInTier(activeTodos, id, 1); if (u) void setTodoOrder(u); } });
     return out;
+  };
+  // 对着这条任务开一场逆境试炼（第 38 批 m）：只给今天清单里的；试炼总开关关了就没有
+  const trialItems = (t: Todo) => {
+    if (settings.trialEnabled === false || !activeTodos.some(x => x.id === t.id)) return [];
+    return [{ label: '对着它开一场试炼', icon: <HourglassIcon />, onClick: () => openTrialWith({ label: t.title, attribute: t.attribute, todoId: t.id }) }];
   };
   const pendingDeleteTodo = pendingDeleteId ? todos.find(t => t.id === pendingDeleteId) : undefined;
   const pendingArchiveTodo = pendingArchiveId ? todos.find(t => t.id === pendingArchiveId) : undefined;
@@ -1876,11 +1882,13 @@ export const TodosView = () => {
               // 约定 / 作战的待办：不能手动归档 / 删除，给一个去约定 / 作战那边的入口
               ? [
                   { label: '编辑（属性 / 分值）', icon: <EditIcon />, onClick: () => handleEdit(menuTodo.id) },
+                  ...trialItems(menuTodo),
                   ...moveItems(menuTodo.id),
                   { label: menuTodo.orgOp ? (menuTodo.orgOp.kind === 'big' ? '打开这场作战' : `打开这个${OP_KIND_LABEL.small}`) : '打开这个约定', icon: <ArchiveIcon />, onClick: () => openLinked(menuTodo) },
                 ]
               : [
                   { label: '编辑', icon: <EditIcon />, onClick: () => handleEdit(menuTodo.id) },
+                  ...trialItems(menuTodo),
                   ...moveItems(menuTodo.id),
                   // 加到日历 / 闹钟（第 29 批）：拉起系统日历的新建页 / 系统时钟；只有带截止日的任务才有，闹钟还要有时刻且只有安卓
                   ...(calendarCaps.calendar && menuTodo.deadline ? [{ label: '加到日历', icon: <CalendarIcon />, onClick: () => { void addTodoToCalendar(menuTodo); } }] : []),

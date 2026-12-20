@@ -25,6 +25,8 @@ import {
   P5Panel, P5Collage, P5SubBar, P5Wedge, P5Chip, P5Star, P5Burst, P5Sparkle, P5Dots, P5Slab, P5RPage, P5_TITLE_FONT,
 } from '@/components/p5r/kit';
 import { TodoCompleteModal } from '@/components/TodoCompleteModal';
+import { TrialSlide, TrialGlyph } from '@/components/trial/TrialSlide';
+import { openTrialWith } from '@/utils/trialRun';
 import { BattleDashboardWidget } from '@/components/BattleDashboardWidget';
 import { StackCarousel } from '@/components/StackCarousel';
 import { getAttributeLevelTitle, getMasteryTitle } from '@/utils/attributeLevelTitles';
@@ -763,7 +765,11 @@ export const DashboardP5 = () => {
         <RitualSlabP5
           seed={31}
           icon={<span className="text-2xl" aria-hidden>🌊</span>}
-          title="逆流预警"
+          // 逆境试炼开着（第 38 批 m）：点预警卡 = 带着这项属性去开一场，守住了就把这次逆流顶回去
+          onClick={settings.trialEnabled !== false ? () => openTrialWith({ attribute: countercurrentWarnings[0] }) : undefined}
+          title={settings.trialEnabled !== false
+            ? <>逆流预警<span className="ml-2 text-[11px] font-bold" style={{ textShadow: 'none', fontFamily: 'inherit' }}>开一场试炼顶回去</span></>
+            : '逆流预警'}
           sub={`${countercurrentWarnings.map((id) => settings.attributeNames[id]).join('、')} 已连续3日无增长，明日将${countercurrentWarnings.length > 1 ? '各' : ''}扣减 1 点`}
         />
       </div>,
@@ -803,6 +809,25 @@ export const DashboardP5 = () => {
     animate: { opacity: 1, y: 0 },
     transition: { type: 'spring' as const, stiffness: 260, damping: 26, delay },
   });
+
+  // 逆境试炼（第 38 批 m）：番茄钟的入口 + 正在走的那一场；跟着总开关
+  if (settings.trialEnabled !== false) {
+    ritualSlides.push(
+      <div key="trial" className="h-full [&>*]:h-full">
+        <TrialSlide
+          render={(p) => (
+            <RitualSlabP5
+              seed={51}
+              icon={<TrialGlyph color={P5R.paper} size={28} />}
+              onClick={() => { triggerNavFeedback(); p.onClick(); }}
+              title={<span className="tabular-nums">{p.title}</span>}
+              sub={p.sub}
+            />
+          )}
+        />
+      </div>,
+    );
+  }
 
   // 当年今日（第 6 轮）：满一年且去年今日有记录才有；放在逆影战场那张之后
   if (onThisDay) {

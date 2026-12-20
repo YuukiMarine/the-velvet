@@ -1695,6 +1695,32 @@ export const Settings = () => {
                       )}
                     </div>
 
+                    {/* 逆境试炼（番茄钟，第 38 批 m）总开关 */}
+                    <div className={`rounded-xl border-2 p-4 transition-all ${
+                      settings.trialEnabled !== false
+                        ? 'border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/20'
+                        : 'border-gray-200 dark:border-gray-700'
+                    }`}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <h4 className="text-sm font-bold text-gray-800 dark:text-white">逆境试炼</h4>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 font-semibold">新</span>
+                          </div>
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
+                            番茄钟：立约守一段时间，守住的时间记成属性。关掉后菜单、首页和任务菜单里的入口都收起来，已有的记录不动。
+                          </p>
+                        </div>
+                        <div className="flex-shrink-0 mt-0.5">
+                          <Toggle
+                            checked={settings.trialEnabled !== false}
+                            onChange={(v) => updateSettings({ trialEnabled: v })}
+                            aria-label="逆境试炼"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
                     {/* F3 治疗终端开关已退役（TASKS_MERGE_PRD）：能力并入任务系统 */}
 
                     {/* ── 属性名称 ───────────────────────────── */}

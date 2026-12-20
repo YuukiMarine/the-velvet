@@ -41,12 +41,17 @@ export const PlaySection = () => {
         )}
       </Card>
 
-      <Card title="委托板" index={1}>
+      <Card title="逆境试炼" meta={settings.trialEnabled !== false ? '番茄钟' : '已关闭'} index={1}>
+        <Row id="trialEnabled" glyph="clock" label="逆境试炼" desc="番茄钟：立约守一段时间，守住的时间记成属性。关掉后菜单、首页和任务菜单里的入口都收起来，已有的记录不动"
+          control={<Toggle checked={settings.trialEnabled !== false} onChange={(v) => updateSettings({ trialEnabled: v })} aria-label="逆境试炼" />} />
+      </Card>
+
+      <Card title="委托板" index={2}>
         <Row id="lifeQuestAiCard" glyph="quest" label="今日委托多一张 AI 写的" desc="三张题库卡之外，每天再多一张按你最近 7 天的记录写的；会把记录标题发给你配的 AI 服务，没配 AI 时不出现"
           control={<Toggle checked={!!settings.lifeQuestAiCard} onChange={(v) => updateSettings({ lifeQuestAiCard: v })} aria-label="今日委托多一张 AI 写的" />} />
       </Card>
 
-      <Card title="关键词规则" meta={`${keywordTotal} 词 · 命中即加分`} index={2}>
+      <Card title="关键词规则" meta={`${keywordTotal} 词 · 命中即加分`} index={3}>
         <Row id="keywordRules" glyph="tag" label="记录里出现关键词就自动加分" desc="回车或点 + 添加，点标签移除" onClick={() => setKeywordOpen(v => !v)}
           control={<span className="text-[13px] font-black" style={{ color: t.accent }}>{keywordOpen ? '收起' : '展开'} <span aria-hidden>{keywordOpen ? '▴' : '▾'}</span></span>} />
         <AnimatePresence initial={false}>
@@ -113,7 +118,7 @@ export const PlaySection = () => {
       </Card>
 
       {!settings.battleEnabled && (
-        <Card title="逆影战场" meta="已关闭" index={3}>
+        <Card title="逆影战场" meta="已关闭" index={4}>
           <Row id="battleEnabled" glyph="swords" label="逆影战场" desc="召唤 Persona，识破并击败内心的暗影"
             control={<Btn small onClick={() => updateSettings({ battleEnabled: true })}>开启</Btn>} />
         </Card>

@@ -12,6 +12,7 @@
  */
 import type { ReactNode } from 'react';
 import { SheetModal } from '@/components/SheetModal';
+import { useUiChannel } from '@/ui/useUiChannel';
 
 export interface ActionSheetAction {
   label: string;
@@ -35,9 +36,14 @@ export const ActionSheet = ({ isOpen, onClose, title, actions }: ActionSheetProp
     (a, b) => Number(a.tone === 'danger') - Number(b.tone === 'danger'),
   );
 
+  // 黄频道的 Sheet 顶上压着一枚硬币、右上角贴着一块天空贴纸（SheetModal 的 p4 装饰）。带大标题的 Sheet 由标题那一行让位；
+  // 动作单没有大标题，内容顶格排，第一行字一长就钻到贴纸底下（第 38 批 m：试炼的「收工，照实记下这 N 分钟（不算通过）」）。
+  // 这里把内容整体让到贴纸下沿以下。
+  const isP4 = useUiChannel() === 'p4';
+
   return (
     <SheetModal isOpen={isOpen} onClose={onClose} position="bottom" showHandle>
-      <div className="px-4 pb-2">
+      <div className={`px-4 pb-2 ${isP4 ? 'pt-14' : ''}`}>
         {title && (
           <p className="px-1 pb-2 text-2xs uppercase tracking-widest font-semibold text-gray-400 dark:text-gray-500 truncate">
             {title}

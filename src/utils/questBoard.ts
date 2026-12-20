@@ -6,6 +6,7 @@ import { weekKeyOf } from '@/battle/tower';
 import { calcCurrentStreak, daysSinceFirstRecord, streakDates } from '@/utils/streak';
 import { isRewardable } from '@/utils/ledgerMath';
 import { completedOn, isDueOn } from '@/utils/tarotContext';
+import { trialOf, trialTotalsBetween } from '@/utils/trial';
 
 /**
  * 委托板（2.7.0.6 第 6 轮 · PRD §11.3）——纯逻辑，不碰 store / Dexie。
@@ -91,6 +92,8 @@ export interface QuestData {
   battleState: BattleState | null;
   /** 配了 AI 才出「写总结」 */
   aiReady: boolean;
+  /** 逆境试炼的总开关（undefined = 开）：关了就不出试炼委托 */
+  trialEnabled?: boolean;
   now: Date;
 }
 
@@ -119,6 +122,9 @@ export const QUEST_TEMPLATES: Record<QuestTemplateId, QuestTemplate> = {
   battle_once: { id: 'battle_once', tier: 10, target: 1, hint: '进逆影战场打一晚' },
   important_2: { id: 'important_2', tier: 5, target: 2, hint: '给本周的记录点两颗星' },
   life_3: { id: 'life_3', tier: 10, target: 3, hint: '在上面的今日委托里挑，加入并做完' },
+  // 逆境试炼（第 38 批 m）：只有开过试炼的人才会抽到（见 eligible）
+  trial_3: { id: 'trial_3', tier: 10, target: 3, hint: '在逆境试炼里守满约定的时长，才算一场' },
+  focus_150: { id: 'focus_150', tier: 15, target: 150, hint: '逆境试炼里专注的分钟，通过没通过都算' },
 };
 export const QUEST_TEMPLATE_IDS = Object.keys(QUEST_TEMPLATES) as QuestTemplateId[];
 
@@ -138,6 +144,8 @@ export function questTitle(q: Quest, names: Record<AttributeId, string>): string
     case 'battle_once': return '本周潜入一次战场';
     case 'important_2': return '标记 2 条重要记录';
     case 'life_3': return '完成 3 张今日委托';
+    case 'trial_3': return '通过 3 场逆境试炼';
+    case 'focus_150': return '本周专注满 150 分钟';
     default: return '来自更新版本的委托';
   }
 }
@@ -231,6 +239,10 @@ export function questProgress(q: Quest, d: QuestData, r: WeekRange): number {
         || d.completions.some((c) => c.todoId === t.id && c.count > 0 && r.days.includes(c.date));
       return d.todos.filter((t) => !!t.lifeQuest && doneThisWeek(t)).length;
     }
+    case 'trial_3':
+      return trialTotalsBetween(d.activities, r.days[0], r.days[6]).passed;
+    case 'focus_150':
+      return trialTotalsBetween(d.activities, r.days[0], r.days[6]).minutes;
     default: return 0; // 认不出的模板：没有进度，也就永远不会「做完」被领
   }
 }
@@ -291,6 +303,9 @@ function eligible(id: QuestTemplateId, d: QuestData, r: WeekRange): boolean {
     case 'important_2': return true;
     // 今日委托不用解锁、天天有，谁都能做
     case 'life_3': return true;
+    // 试炼委托只发给开过试炼的人：没用过番茄钟的不该被委托板推着去用
+    case 'trial_3':
+    case 'focus_150': return d.trialEnabled !== false && d.activities.some((a) => !!trialOf(a));
     default: { void r; return false; }
   }
 }

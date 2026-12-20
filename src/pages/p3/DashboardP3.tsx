@@ -24,6 +24,8 @@ import { WeatherGlyph } from '@/components/sky/WeatherGlyph';
 import type { AttributeId, CallingCard } from '@/types';
 import { P3R, P3RPage, GhostWords, SectionMark, SlantButton, TitlePeriod, TitleTri, slantClip } from '@/components/p3r/kit';
 import { TodoCompleteModal } from '@/components/TodoCompleteModal';
+import { TrialSlide, TrialGlyph } from '@/components/trial/TrialSlide';
+import { openTrialWith } from '@/utils/trialRun';
 import { BattleDashboardWidget } from '@/components/BattleDashboardWidget';
 import { StackCarousel } from '@/components/StackCarousel';
 import { getAttributeLevelTitle, getMasteryTitle } from '@/utils/attributeLevelTitles';
@@ -576,7 +578,16 @@ export const DashboardP3 = () => {
         <RitualSlab
           icon="🌊"
           accent={P3R.magenta}
-          title={<span style={{ color: P3R.magenta }}>逆流预警</span>}
+          // 逆境试炼开着（第 38 批 m）：点预警卡 = 带着这项属性去开一场，守住了就把这次逆流顶回去
+          onClick={settings.trialEnabled !== false
+            ? () => { triggerNavFeedback(); openTrialWith({ attribute: countercurrentWarnings[0] }); }
+            : undefined}
+          title={
+            <span style={{ color: P3R.magenta }}>
+              逆流预警
+              {settings.trialEnabled !== false && <span className="ml-2 text-[11px] font-bold" style={{ color: P3R.blue }}>开一场试炼顶回去</span>}
+            </span>
+          }
           sub={`${countercurrentWarnings.map((id) => settings.attributeNames[id]).join('、')} 已连续3日无增长，明日将${countercurrentWarnings.length > 1 ? '各' : ''}扣减 1 点`}
         />
       </div>,
@@ -606,6 +617,25 @@ export const DashboardP3 = () => {
     ritualSlides.push(
       <div key="battle" className="h-full [&>*]:h-full">
         <BattleDashboardWidget />
+      </div>,
+    );
+  }
+
+  // 逆境试炼（第 38 批 m）：番茄钟的入口 + 正在走的那一场；跟着总开关
+  if (settings.trialEnabled !== false) {
+    ritualSlides.push(
+      <div key="trial" className="h-full [&>*]:h-full">
+        <TrialSlide
+          render={(p) => (
+            <RitualSlab
+              icon={<TrialGlyph color={p.live ? P3R.magenta : P3R.blue} />}
+              accent={p.live ? P3R.magenta : undefined}
+              onClick={() => { triggerNavFeedback(); p.onClick(); }}
+              title={<span className="tabular-nums">{p.title}</span>}
+              sub={p.sub}
+            />
+          )}
+        />
       </div>,
     );
   }

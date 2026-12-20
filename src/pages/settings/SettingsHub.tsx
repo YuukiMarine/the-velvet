@@ -95,6 +95,7 @@ const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string; label:
   { sectionId: 'growth', rowId: 'levelThresholds', label: '等级需求', keys: '等级 阈值 点数 升级' },
   { sectionId: 'growth', rowId: 'levelTitles', label: '等级称号', keys: '称号 四字 等级' },
   { sectionId: 'play', rowId: 'ledgerEnabled', label: '记账', keys: '记账 货币 预算 发薪日 消费' },
+  { sectionId: 'play', rowId: 'trialEnabled', label: '逆境试炼', keys: '试炼 番茄钟 专注 计时 番茄' },
   { sectionId: 'play', rowId: 'lifeQuestAiCard', label: '今日委托多一张 AI 写的', keys: '委托 AI 卡 委托板' },
   { sectionId: 'play', rowId: 'keywordRules', label: '关键词规则', keys: '关键词 加分 规则' },
   { sectionId: 'play', rowId: 'battleEnabled', label: '逆影战场', keys: '战场 战斗 persona 开启' },
@@ -135,7 +136,7 @@ const useSummaries = (): Record<SettingsSectionId, { text: string; status?: 'ok'
       assistant: { text: `${presetName} · ${settings.navigatorMemoryIsolated ? '记忆按人格' : '记忆共享'} · 主动找你${settings.navigatorPushEnabled !== false ? '开' : '关'}` },
       notifications: { text: notifOn ? `每日 ${slots} 个时段 · 写完提醒${settings.aiJobDoneNotify === false ? '关' : '开'}` : '每日提醒关', status: notifOn ? 'ok' : 'off' },
       growth: { text: `${settings.levelThresholds.length} 级 · ${difficulty}档 · 逆流${settings.countercurrentEnabled ? '开' : '关'}` },
-      play: { text: `记账${settings.ledgerEnabled !== false ? '开' : '关'} · 委托 AI 卡${settings.lifeQuestAiCard ? '开' : '关'} · 关键词 ${keywordTotal} 词` },
+      play: { text: `记账${settings.ledgerEnabled !== false ? '开' : '关'} · 试炼${settings.trialEnabled !== false ? '开' : '关'} · 委托 AI 卡${settings.lifeQuestAiCard ? '开' : '关'} · 关键词 ${keywordTotal} 词` },
     };
   }, [user?.theme, settings, presets]);
 };

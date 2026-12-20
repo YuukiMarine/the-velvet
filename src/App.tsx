@@ -47,8 +47,11 @@ const Menu = lazy(() => import('@/pages/Menu').then(m => ({ default: m.Menu })))
 const Account = lazy(() => import('@/pages/Account').then(m => ({ default: m.Account })));
 // 心相记账页（F5）
 const Ledger = lazy(() => import('@/pages/Ledger').then(m => ({ default: m.Ledger })));
+// 逆境试炼（番茄钟，第 38 批 m）
+const Trial = lazy(() => import('@/pages/Trial').then(m => ({ default: m.Trial })));
 const BattleArena = lazy(() => import('@/components/battle/BattleArena').then(m => ({ default: m.BattleArena })));
 import { OrphanImagesPrompt } from '@/components/OrphanImagesPrompt';
+import { TrialPill } from '@/components/trial/TrialPill';
 import { BigDealClearCutIn } from '@/components/bigdeal/BigDealClearCutIn';
 import { sweepDanmakuApprovals } from '@/services/danmakuWatch';
 const ReturnPanel = lazy(() => import('@/components/return/ReturnPanel').then(m => ({ default: m.ReturnPanel })));
@@ -160,6 +163,7 @@ const PAGE_CHUNKS: Record<string, () => Promise<unknown>> = {
   statistics: () => import('@/pages/Statistics'),
   astrology: () => import('@/pages/Astrology'),
   ledger: () => import('@/pages/Ledger'),
+  trial: () => import('@/pages/Trial'),
   account: () => import('@/pages/Account'),
   // 设置页有新旧两套，取用户现在用的那一套
   settings: () => (usesNewSettingsUi(useAppStore.getState().settings) ? import('@/pages/settings/SettingsHub') : import('@/pages/Settings')),
@@ -167,7 +171,7 @@ const PAGE_CHUNKS: Record<string, () => Promise<unknown>> = {
   battle: () => import('@/components/battle/BattleArena'),
 };
 /** 温档的先后（没放上底部栏的才轮得到）：出厂三格在前——被换下去的页多半还是常去 */
-const WARM_ORDER = ['actions', 'menu', 'cooperation', 'statistics', 'astrology', 'ledger', 'account', 'settings', 'achievements', 'battle'];
+const WARM_ORDER = ['actions', 'menu', 'cooperation', 'statistics', 'astrology', 'ledger', 'trial', 'account', 'settings', 'achievements', 'battle'];
 
 /** 这一次开机的烫 / 温两张清单：烫 = 底部栏上的三个去处（「任务」「记录」两格都落在行动页，算一个） */
 function preheatPlan(settings: Settings): { hot: Array<() => Promise<unknown>>; warm: Array<() => Promise<unknown>> } {
@@ -339,6 +343,8 @@ function App() {
       void import('@/utils/revealJobs').then(m => m.restoreRevealJobs());
       // 自动撰写上一期总结（v2.7.0.6，默认开）：新周期第一次打开时后台补写，写好后各渠道提醒一次
       void import('@/utils/autoSummary').then(m => m.maybeAutoWriteSummaries());
+      // 逆境试炼（第 38 批 m）：上次没走完的那一场接回来；App 关着的时候到点了的，这里按到点那一刻结算
+      void import('@/utils/trialRun').then(m => m.hydrateTrial());
     };
 
     init();
@@ -439,6 +445,11 @@ function App() {
         // AI 后台任务写好了（第 27 批）：直达那个弹层
         if (extra?.content === 'aijob') {
           void import('@/utils/aiJobs').then((m) => m.openAIJobFromNotification(extra));
+          return;
+        }
+        // 逆境试炼到点 / 休息结束（第 38 批 m）：去试炼页，回到前台的那一下它自己会结算
+        if (extra?.content === 'trial') {
+          useAppStore.getState().setCurrentPage('trial');
           return;
         }
         // 助手找你（第二批 C）：直接打开助手窗口，第一句就是要说的那件事
@@ -559,7 +570,7 @@ function App() {
         // 去首页」的分裂。即便首页 widget 也能直达战场/统计，宫格化后这些页的归属是菜单。
         // menu 页本身不设特例：落入下方默认分支回 dashboard
         const store = useAppStore.getState();
-        const gridSubPages = ['achievements', 'statistics', 'battle', 'settings', 'account', 'ledger'];
+        const gridSubPages = ['achievements', 'statistics', 'battle', 'settings', 'account', 'ledger', 'trial'];
         if (gridSubPages.includes(store.currentPage)) {
           store.setCurrentPage('menu');
           return;
@@ -812,6 +823,9 @@ function App() {
         return lazyPage(<Account />);
       case 'ledger':
         return lazyPage(<Ledger />);
+      case 'trial':
+        // 试炼关掉了（设置 → 玩法）还留在这页 / 被旧入口带过来：回首页
+        return settings.trialEnabled === false ? <Dashboard /> : lazyPage(<Trial />);
       case 'terminal':
         // F3 终端已并入任务系统（TASKS_MERGE_PRD）：旧跳转一律落回首页
         return <Dashboard />;
@@ -991,6 +1005,8 @@ function App() {
               <Suspense fallback={null}><NavigatorWindow /></Suspense>
               {/* 第 27 批：AI 后台任务横幅（正在写 / 写好了），portal 到 body */}
               <AIJobsBanner />
+              {/* 第 38 批 m：有试炼在走、人不在试炼页时，角上留一枚小钟（portal 到 body） */}
+              <TrialPill />
 
               <main
                 // 顶部 padding 用 calc(1rem + var(--app-safe-top)) 保证：

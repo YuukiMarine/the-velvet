@@ -12,6 +12,7 @@ import { AttributeId, SummaryPeriod } from '@/types';
 import { SaveSuccessModal } from '@/components/SaveSuccessModal';
 import SummaryModal from '@/components/SummaryModal';
 import { triggerNavFeedback, triggerLightHaptic } from '@/utils/feedback';
+import { trialOf } from '@/utils/trial';
 import { useRipple } from '@/components/RippleEffect';
 // ── 行动域统一基元（UI_AUDIT_V2.5.md §3.2 + §4.6 交互协议）──
 import { ActionSheet } from '@/components/ActionSheet';
@@ -1479,6 +1480,8 @@ export const ActivitiesView = () => {
                                           const isCallingCardClear = activity.category === 'calling_card_clear';
                                           // BIG DEAL 收束卡：默认重要 + 可展开子步时间线（隐藏记录按需展示）
                                           const isBigDealClear = activity.category === 'bigdeal_clear' && !!activity.bigDealId;
+                                          // 逆境试炼留下的记录（第 38 批 m）：带一段时长凭据，签上标一下来源、没守满的注明
+                                          const trial = trialOf(activity);
 
                                           // §3.2：原"边框/内联 rgba 底色/强调条"三套联动收敛为
                                           // accentKey → ACTIVITY_ACCENT 单次查表；类型优先级保持旧三元链原序
@@ -1605,6 +1608,11 @@ export const ActivitiesView = () => {
                                                 {isTodo && (
                                                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-600 dark:text-sky-300 bg-sky-100/80 dark:bg-sky-900/30 px-2 py-0.5 rounded-md">
                                                     ✓ 任务
+                                                  </span>
+                                                )}
+                                                {trial && (
+                                                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 dark:text-rose-300 bg-rose-100/80 dark:bg-rose-900/30 px-2 py-0.5 rounded-md" data-testid="trial-badge">
+                                                    ⏳ 试炼{trial.passed ? '' : ' · 未守满'}
                                                   </span>
                                                 )}
                                                 {isWeeklyGoal && (

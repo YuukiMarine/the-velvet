@@ -69,7 +69,7 @@ export function useQuestBoard() {
     const data: QuestData = {
       activities, todos, completions: todoCompletions, summaries, battleState, pacts, myId,
       divinations: aux.divinations, images: aux.images, ledger: aux.ledger,
-      aiReady: !!getAIConfig(settings), now: new Date(),
+      aiReady: !!getAIConfig(settings), trialEnabled: settings.trialEnabled, now: new Date(),
     };
     // 本版本认不出的模板（新版同步 / 备份带来的）不进列表：不显示、不计可领、不挂红点
     return quests.filter(isKnownQuestTemplate).map((q) => {

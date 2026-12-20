@@ -70,6 +70,7 @@ export function BottomNavPicker() {
   const key = useAppStore(s => resolveBottomNav(s.settings).join(','));
   const ledgerEnabled = useAppStore(s => s.settings.ledgerEnabled);
   const battleEnabled = useAppStore(s => s.settings.battleEnabled);
+  const trialEnabled = useAppStore(s => s.settings.trialEnabled);
   const updateSettings = useAppStore(s => s.updateSettings);
   const skin = useSettingsSkin();
   const t = skinTokens(skin);
@@ -77,7 +78,7 @@ export function BottomNavPicker() {
   /** 正在挑哪一格（0..2） */
   const [sel, setSel] = useState(0);
 
-  const candidates = NAV_ENTRIES.filter(e => navEntryAvailable(e.id, { ledgerEnabled, battleEnabled }));
+  const candidates = NAV_ENTRIES.filter(e => navEntryAvailable(e.id, { ledgerEnabled, battleEnabled, trialEnabled }));
   const current = navEntry(slots[sel]);
   const menuOnBar = slots.includes('menu');
 

@@ -11,7 +11,7 @@ import type { Settings } from '@/types';
 /** 能放进底部栏的入口（首页、助手不在里面：它们固定） */
 export type NavEntryId =
   | 'actions' | 'todos' | 'activities' | 'cooperation' | 'menu'
-  | 'ledger' | 'statistics' | 'achievements' | 'astrology' | 'battle' | 'settings';
+  | 'ledger' | 'trial' | 'statistics' | 'achievements' | 'astrology' | 'battle' | 'settings';
 
 export interface NavEntry {
   id: NavEntryId;
@@ -29,6 +29,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
   { id: 'cooperation', label: '羁绊', hint: '同伴与组织，在这页再点一次互相切换' },
   { id: 'menu', label: '菜单', hint: '全部功能的入口' },
   { id: 'ledger', label: '记账', hint: '心相记账' },
+  { id: 'trial', label: '试炼', hint: '逆境试炼：番茄钟，守住的时间记成属性' },
   { id: 'statistics', label: '统计', hint: '成长曲线与分布' },
   { id: 'achievements', label: '成就', hint: '成就与技能' },
   { id: 'astrology', label: '占卜', hint: '每日塔罗与长占' },
@@ -42,7 +43,7 @@ export const NAV_SLOT_COUNT = 3;
 /** 出厂的三格（改之前就是这三个） */
 export const NAV_DEFAULT: readonly NavEntryId[] = ['actions', 'cooperation', 'menu'];
 
-type NavSettings = Pick<Settings, 'bottomNavItems' | 'ledgerEnabled' | 'battleEnabled'>;
+type NavSettings = Pick<Settings, 'bottomNavItems' | 'ledgerEnabled' | 'battleEnabled' | 'trialEnabled'>;
 type ActionsSubTab = 'todos' | 'activities';
 
 const ENTRY_IDS = new Set<string>(NAV_ENTRIES.map(e => e.id));
@@ -50,10 +51,11 @@ const isEntryId = (v: unknown): v is NavEntryId => typeof v === 'string' && ENTR
 
 export const navEntry = (id: NavEntryId): NavEntry => NAV_ENTRIES.find(e => e.id === id) as NavEntry;
 
-/** 这个入口现在能不能用：记账 / 战场跟着各自的总开关 */
-export function navEntryAvailable(id: NavEntryId, s: Pick<Settings, 'ledgerEnabled' | 'battleEnabled'>): boolean {
+/** 这个入口现在能不能用：记账 / 战场 / 试炼跟着各自的总开关 */
+export function navEntryAvailable(id: NavEntryId, s: Pick<Settings, 'ledgerEnabled' | 'battleEnabled' | 'trialEnabled'>): boolean {
   if (id === 'ledger') return s.ledgerEnabled !== false;
   if (id === 'battle') return s.battleEnabled !== false;
+  if (id === 'trial') return s.trialEnabled !== false;
   return true;
 }
 

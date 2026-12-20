@@ -144,6 +144,15 @@ const PenIcon = ({ filled }: { filled?: boolean }) => (
   </svg>
 );
 
+/** 沙漏：逆境试炼（番茄钟） */
+const HourglassIcon = ({ filled }: { filled?: boolean }) => (
+  <svg viewBox="0 0 24 24" fill="none" strokeWidth={1.8} stroke="currentColor" className="w-6 h-6">
+    <path d="M6.5 3.5h11M6.5 20.5h11" strokeLinecap="round" />
+    <path d="M7.5 3.5v2.6c0 1.6.8 3.1 2.2 4L12 12l2.3-1.9c1.4-.9 2.2-2.4 2.2-4V3.5M7.5 20.5v-2.6c0-1.6.8-3.1 2.2-4L12 12l2.3 1.9c1.4.9 2.2 2.4 2.2 4v2.6" strokeLinecap="round" strokeLinejoin="round" />
+    {filled && <path d="M9 18.2c0-1.2.7-2.3 1.8-2.9L12 14.6l1.2.7c1.1.6 1.8 1.7 1.8 2.9v2.3H9z" fill="currentColor" stroke="none" />}
+  </svg>
+);
+
 type NavIcon = (props: { filled?: boolean }) => JSX.Element;
 interface NavItem { id: string; label: string; Icon: NavIcon }
 
@@ -158,6 +167,7 @@ const NAV_ICONS: Record<NavEntryId, NavIcon> = {
   cooperation: ConfidantIcon,
   menu: MenuGridIcon,
   ledger: LedgerCoinIcon,
+  trial: HourglassIcon,
   statistics: StatsIcon,
   achievements: TrophyIcon,
   astrology: MoonIcon,

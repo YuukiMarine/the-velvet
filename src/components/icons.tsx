@@ -118,3 +118,11 @@ export const MoveDownIcon = ({ className = 'w-3.5 h-3.5' }: IconProps) => (
     <path d="M12 5v14M6 13l6 6 6-6" />
   </svg>
 );
+
+/** 沙漏（逆境试炼 / 番茄钟）。stroke 图标，任务长按菜单里「开一场试炼」用 */
+export const HourglassIcon = ({ className = 'w-3.5 h-3.5' }: IconProps) => (
+  <svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 2h8M4 14h8" />
+    <path d="M5 2v1.8c0 1 .5 2 1.4 2.6L8 8l1.6-1.6c.9-.6 1.4-1.6 1.4-2.6V2M5 14v-1.8c0-1 .5-2 1.4-2.6L8 8l1.6 1.6c.9.6 1.4 1.6 1.4 2.6V14" />
+  </svg>
+);

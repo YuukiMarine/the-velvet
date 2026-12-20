@@ -1266,12 +1266,17 @@ html[data-ios-standalone="true"] {
    琥珀字配淡琥珀底，再叠在黄纸上，看不出选了哪一个——类目 / 账户 / 今天昨天 / 账户类型 / 预算周期全是这一种，
    账户做细以后一屏里有三四排。翻成节目蓝（和主按钮同一个蓝）：蓝描边 + 淡蓝底 + 深蓝字。
    夜间的黄主题是紫底，琥珀字读得清，不动（第 38 批 k）。 */
-:root:not(.dark)[data-ui-channel="p4"] :is(.p5-ledgerform, .ledger-page) :is(.bg-primary\/10, .bg-primary\/5) {
+:root:not(.dark)[data-ui-channel="p4"] :is(.p5-ledgerform, .ledger-page, .trial-page) :is(.bg-primary\/10, .bg-primary\/5) {
   background-color: #e6edff !important;
   border-color: var(--ui-accent) !important;
 }
-:root:not(.dark)[data-ui-channel="p4"] :is(.p5-ledgerform, .ledger-page) :is(.text-primary, .text-primary\/80, .text-primary\/70, .text-primary\/60) {
+:root:not(.dark)[data-ui-channel="p4"] :is(.p5-ledgerform, .ledger-page, .trial-page) :is(.text-primary, .text-primary\/80, .text-primary\/70, .text-primary\/60) {
   color: #1d4fc4 !important;
+}
+/* 试炼页的输入件直接排在奶油卡上（不在弹窗里）：「奶油面无描边」的输入件落在奶油卡上等于没有框，
+   看不出那里能写字——压一层浅墨当底（第 38 批 m；夜间的黄主题输入件本来就比卡面深，不动）。 */
+:root:not(.dark)[data-ui-channel="p4"] .trial-page input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) {
+  background-color: rgba(19, 19, 19, 0.06) !important;
 }
 /* 「日均」那一格（bg-primary/5）里的输入件：弹窗皮给每个输入件铺一块奶油底，落在淡蓝格子里成了一块补丁 */
 :root:not(.dark)[data-ui-channel="p4"] .p5-ledgerform .bg-primary\/5 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) {

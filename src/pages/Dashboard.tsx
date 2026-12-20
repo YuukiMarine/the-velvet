@@ -7,6 +7,8 @@ import { useAppStore, toLocalDateKey } from '@/store';
 import { OrgOpTodoTag, PactTodoTag } from '@/components/cooperation/PactTag';
 import { DeadlineTag } from '@/components/todo/DeadlineTag';
 import { TodoCompleteModal } from '@/components/TodoCompleteModal';
+import { TrialSlide, TrialNeutralCard } from '@/components/trial/TrialSlide';
+import { openTrialWith } from '@/utils/trialRun';
 import { BattleDashboardWidget } from '@/components/BattleDashboardWidget';
 import { StackCarousel } from '@/components/StackCarousel';
 import { EyebrowLabel } from '@/components/EyebrowLabel';
@@ -828,21 +830,38 @@ export const Dashboard = () => {
   const ritualSlides: ReactNode[] = [];
   if (hasCountercurrentWarning) {
     // 预警条件成立时才入组、且恒为第一页（规格：条件插入并置顶）；JSX 自原全宽预警条原样搬入，视觉不改
+    const ccBody = (
+      <>
+        <span className="text-lg flex-shrink-0">🌊</span>
+        <div className="flex-1 min-w-0">
+          <p className="text-xs font-semibold text-blue-800 dark:text-blue-300">逆流预警</p>
+          <p className="text-[11px] text-blue-700/80 dark:text-blue-400/80 mt-0.5">
+            {countercurrentWarnings.map(id => settings.attributeNames[id]).join('、')} 已连续3日无增长，明日将{countercurrentWarnings.length > 1 ? '各' : ''}扣减 1 点
+          </p>
+        </div>
+      </>
+    );
+    const ccCls = 'rounded-2xl border border-blue-200 dark:border-blue-700/50 bg-blue-50 dark:bg-blue-900/20 px-4 py-3 flex items-center gap-3';
     ritualSlides.push(
       <div key="countercurrent" className="h-full [&>*]:h-full">
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="rounded-2xl border border-blue-200 dark:border-blue-700/50 bg-blue-50 dark:bg-blue-900/20 px-4 py-3 flex items-center gap-3"
-        >
-          <span className="text-lg flex-shrink-0">🌊</span>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-semibold text-blue-800 dark:text-blue-300">逆流预警</p>
-            <p className="text-[11px] text-blue-700/80 dark:text-blue-400/80 mt-0.5">
-              {countercurrentWarnings.map(id => settings.attributeNames[id]).join('、')} 已连续3日无增长，明日将{countercurrentWarnings.length > 1 ? '各' : ''}扣减 1 点
-            </p>
-          </div>
-        </motion.div>
+        {settings.trialEnabled !== false ? (
+          // 逆境试炼开着（第 38 批 m）：预警卡可以点——带着这项属性去开一场，守住了就把这次逆流顶回去
+          <motion.button
+            type="button"
+            onClick={() => openTrialWith({ attribute: countercurrentWarnings[0] })}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={`${ccCls} w-full text-left`}
+            data-testid="cc-to-trial"
+          >
+            {ccBody}
+            <span className="flex-shrink-0 text-[11px] font-bold text-blue-800 dark:text-blue-300">开一场试炼 ›</span>
+          </motion.button>
+        ) : (
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={ccCls}>
+            {ccBody}
+          </motion.div>
+        )}
       </div>
     );
   }
@@ -857,6 +876,14 @@ export const Dashboard = () => {
     ritualSlides.push(
       <div key="battle" className="h-full [&>*]:h-full">
         <BattleDashboardWidget />
+      </div>
+    );
+  }
+  // 逆境试炼（第 38 批 m）：番茄钟的入口 + 正在走的那一场；跟着总开关
+  if (settings.trialEnabled !== false) {
+    ritualSlides.push(
+      <div key="trial" className="h-full [&>*]:h-full">
+        <TrialSlide render={(p) => <TrialNeutralCard {...p} />} />
       </div>
     );
   }

@@ -69,11 +69,37 @@ export interface Activity {
   wishId?: string;
   /** 同伴互动记录的关联同伴 id（category === 'confidant' 时填充） */
   confidantId?: string;
+  /**
+   * 逆境试炼（番茄钟）留下的凭据：这条记录是「计时守出来的」。
+   * 试炼记录**不带 category**——它就是一条用户自己的记录（连续天数 / 逆流 / 弹药 / 委托板都照常认），只是多了一段时长。
+   */
+  trial?: ActivityTrial;
   levelUps?: Array<{
     attribute: AttributeId;
     fromLevel: number;
     toLevel: number;
   }>;
+}
+
+/** 逆境试炼的凭据（挂在记录上，跟着记录同步 / 备份） */
+export interface ActivityTrial {
+  /** 这一场的 id：结算幂等用（同一场不会记两条） */
+  id: string;
+  /** 实际专注秒数（暂停的不算） */
+  sec: number;
+  /** 立约时选的分钟数；正计时为 0 */
+  plannedMin: number;
+  /** 守到约定时长了（正计时：满一个番茄） */
+  passed: boolean;
+  mode: 'countdown' | 'stopwatch';
+  /** 这一场按时长折出来的基础点（加成前；每日上限就数它） */
+  base: number;
+  /** 逆境加成：开场时这项属性正在逆流预警里，守住了额外给的点 */
+  bonus?: number;
+  /** 对着哪条任务开的 */
+  todoId?: string;
+  /** 中途暂停了几次 */
+  pauses?: number;
 }
 
 // ── F3 治疗终端 · 启动素材库 ──
@@ -583,6 +609,8 @@ export interface Settings {
    * undefined = 出厂的 行动 / 羁绊 / 菜单。存的是字符串：别的版本写进来的不认识的 id 显示时会被换回默认项，不报错。
    */
   bottomNavItems?: string[];
+  /** 逆境试炼（番茄钟）总开关（第 38 批 m）。undefined = 开：入口、首页仪式卡、任务菜单里的「开一场试炼」都跟着它 */
+  trialEnabled?: boolean;
   /** 第 30 批：音效 / 音乐是否响应系统静音模式（iOS 静音拨键 / 安卓静音·振动）。undefined = 平台默认（iOS 响应、安卓不响应） */
   soundRespectSilent?: boolean;
   /** 每日提醒时段列表；缺省时回退到 DEFAULT_SETTINGS 的两槽（晨/晚）。 */
@@ -1479,7 +1507,7 @@ export interface WeeklyGoal {
 export type QuestTemplateId =
   | 'attr_least' | 'attr_most' | 'bigdeal_steps' | 'all_todos_3days' | 'record_7days' | 'streak_3days'
   | 'tarot_3days' | 'pact_once' | 'images_2' | 'summary_1' | 'ledger_3' | 'battle_once' | 'important_2'
-  | 'life_3';
+  | 'life_3' | 'trial_3' | 'focus_150';
 
 export interface Quest {
   /** `${weekKey}-${slot}`：同一周两台设备生成同一组，同步时天然合并 */
