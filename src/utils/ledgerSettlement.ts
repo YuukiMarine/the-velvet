@@ -8,11 +8,9 @@
 import { Settings, LedgerEntry, LedgerExpenseType } from '@/types';
 import { chatComplete, getAIConfig } from '@/utils/aiClient';
 import { tryExtractJSON } from '@/utils/aiJson';
-import { sym, fmtMoney, CATEGORY_KEYS, catMeta, isGrowthCategory, monthLabel, ledgerCycle, cycleRangeForKey, shiftMonth, roundMoney } from '@/utils/ledgerFormat';
-import { adjustDeltaOf, expenseOf, isRefund, isSpend, replayBalances, sumExpense, sumIncome } from '@/utils/ledgerMath';
-
-/** 记账周期口径（第 13 轮）：发薪日周期开着时「月」= 周期，不是自然月 */
-export interface CycleOpts { payCycle: boolean; resetDay: number }
+import { sym, fmtMoney, CATEGORY_KEYS, catMeta, isGrowthCategory, roundMoney } from '@/utils/ledgerFormat';
+import { adjustDeltaOf, entriesWithin, expenseOf, isRefund, isSpend, replayBalances, spendDayOf, sumExpense, sumIncome } from '@/utils/ledgerMath';
+import { dayDiff, nextPeriod, NATURAL_MONTH, periodOf, prevPeriod, shiftDay, type CycleRule } from '@/utils/ledgerPeriods';
 
 export type SettleScope = 'week' | 'month';
 
@@ -28,16 +26,16 @@ export interface SettlementData {
   label: string;          // 显示用：月=「2026年6月」/ 周=「6/12 – 6/18」
   rangeStart: string;     // YYYY-MM-DD（含）
   rangeEnd: string;       // YYYY-MM-DD（含）
-  days: number;           // 已过天数（日均分母；当前周期只算到今天）
+  days: number;           // 已过天数（日均分母；没过完的只算到今天）
   totalExpense: number;
   totalIncome: number;
   byCat: { key: LedgerExpenseType; label: string; amount: number }[];
   /** 成长类目（学习等）支出合计 */
   growthSpend: number;
-  /** 该范围的预算（月=月预算；周=月预算按天折算 ×7） */
+  /** 该范围的预算（月 = 那一期的预算；周 = 按天折 7 天） */
   periodBudget?: number;
   underBudget: boolean;
-  /** 预期日均 = 月预算 / 当月天数 */
+  /** 预期日均 = 预算 / 那一期的天数 */
   expectedDailyAvg?: number;
   /** 实际日均 = 总支出 / 已过天数 */
   actualDailyAvg: number;
@@ -51,55 +49,38 @@ export interface SettlementData {
   $: string;
 }
 
-// ── 日期工具（本地、零依赖；避免 import store 造成循环） ──
+// ── 日期（不 import store：会循环） ──
 const pad = (n: number) => String(n).padStart(2, '0');
 const toKey = (dt: Date) => `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
-const parseKey = (k: string) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
-const daysInMonth = (period: string) => { const [y, m] = period.split('-').map(Number); return new Date(y, m, 0).getDate(); };
-const daySpan = (a: string, b: string) => Math.round((parseKey(b).getTime() - parseKey(a).getTime()) / 86400000) + 1;
+const md = (k: string) => { const [, m, d] = k.split('-'); return `${Number(m)}/${Number(d)}`; };
+/** 周一 = 0 */
+const weekdayOf = (k: string) => { const [y, m, d] = k.split('-').map(Number); return (new Date(y, m - 1, d).getDay() + 6) % 7; };
 
-/** 由 scope + 锚点日期得出范围 [start, end]（含端点）。月=自然月（发薪日周期开着时 = 锚点所在周期）；周=周一~周日。 */
-export function settleRange(scope: SettleScope, anchor: string, cycle?: CycleOpts): [string, string] {
-  if (scope === 'month') {
-    if (cycle?.payCycle) return cycleRangeForKey(true, cycle.resetDay, ledgerCycle(true, cycle.resetDay, anchor).key);
-    const period = anchor.slice(0, 7);
-    return [`${period}-01`, `${period}-${pad(daysInMonth(period))}`];
-  }
-  const dt = parseKey(anchor);
-  const dow = (dt.getDay() + 6) % 7;          // 周一=0
-  const start = new Date(dt); start.setDate(dt.getDate() - dow);
-  const end = new Date(start); end.setDate(start.getDate() + 6);
-  return [toKey(start), toKey(end)];
+/** 由 scope + 锚点日期得出范围 [start, end]（含端点）。月 = 锚点落在的那一期（自然月或发薪日周期，见 utils/ledgerPeriods）；周 = 周一到周日。 */
+export function settleRange(scope: SettleScope, anchor: string, rules: readonly CycleRule[] = NATURAL_MONTH): [string, string] {
+  if (scope === 'month') { const p = periodOf(rules, anchor); return [p.start, p.end]; }
+  const start = shiftDay(anchor, -weekdayOf(anchor));
+  return [start, shiftDay(start, 6)];
 }
 
-/** 按 scope 把锚点日期前/后挪一个周期（周 ±7 天 / 月 ±1 月；发薪日周期开着时挪到相邻周期的起始日）。 */
-export function shiftSettleAnchor(scope: SettleScope, anchor: string, delta: number, cycle?: CycleOpts): string {
-  const [y, m, d] = anchor.split('-').map(Number);
-  if (scope === 'month') {
-    if (cycle?.payCycle) return cycleRangeForKey(true, cycle.resetDay, shiftMonth(ledgerCycle(true, cycle.resetDay, anchor).key, delta))[0];
-    const nd = new Date(y, m - 1 + delta, 1);
-    return `${nd.getFullYear()}-${pad(nd.getMonth() + 1)}-01`;
-  }
-  return toKey(new Date(y, m - 1, d + 7 * delta));
+/** 按 scope 把锚点日期前 / 后挪一期（周 ±7 天；月 = 相邻那一期的第一天）。 */
+export function shiftSettleAnchor(scope: SettleScope, anchor: string, delta: 1 | -1, rules: readonly CycleRule[] = NATURAL_MONTH): string {
+  if (scope === 'week') return shiftDay(anchor, 7 * delta);
+  const p = periodOf(rules, anchor);
+  return (delta > 0 ? nextPeriod(rules, p) : prevPeriod(rules, p)).start;
 }
 
-function rangeLabel(scope: SettleScope, start: string, end: string, cycle?: CycleOpts): string {
-  if (scope === 'month' && !cycle?.payCycle) return monthLabel(start.slice(0, 7));
-  const [, sm, sd] = start.split('-');
-  const [, em, ed] = end.split('-');
-  return `${Number(sm)}/${Number(sd)} – ${Number(em)}/${Number(ed)}`;
-}
-
+/** budget：锚点那一期的预算（周结算时按天折 7 天）；rules：怎么分期，不给 = 自然月 */
 export function buildSettlementData(
   entries: LedgerEntry[],
   scope: SettleScope,
   anchor: string,
-  monthlyBudget: number | undefined,
+  budget: number | undefined,
   currency?: string,
-  cycle?: CycleOpts,
+  rules: readonly CycleRule[] = NATURAL_MONTH,
 ): SettlementData {
-  const [rangeStart, rangeEnd] = settleRange(scope, anchor, cycle);
-  const inRange = entries.filter(e => e.date >= rangeStart && e.date <= rangeEnd);
+  const [rangeStart, rangeEnd] = settleRange(scope, anchor, rules);
+  const inRange = entriesWithin(entries, rangeStart, rangeEnd); // 关联了原来那笔的退款，算在原来那笔那天
   // 口径（第 38 批 k，见 utils/ledgerMath）：支出 = 花出去的 − 退款 / 报销；转账（含还信用卡）和对账都不算。
   // 「最贵一笔」「值不值」只看真花出去的（spends），退款不参评。
   const exp = inRange.filter(e => e.direction === 'expense');
@@ -115,14 +96,14 @@ export function buildSettlementData(
     .filter(x => x.amount > 0)
     .sort((a, b) => b.amount - a.amount);
 
-  // 已过天数：当前周期只算到今天，过去周期算满
+  // 已过天数：没过完的只算到今天
   const todayKey = toKey(new Date());
   const effEnd = rangeEnd < todayKey ? rangeEnd : todayKey;
-  const days = Math.max(1, effEnd < rangeStart ? 0 : daySpan(rangeStart, effEnd));
+  const days = Math.max(1, effEnd < rangeStart ? 0 : dayDiff(rangeStart, effEnd) + 1);
 
   // 极值：按天聚合 + 最贵一笔
   const byDayRaw = new Map<string, number>();
-  for (const e of exp) byDayRaw.set(e.date, (byDayRaw.get(e.date) ?? 0) + expenseOf(e));
+  for (const e of exp) { const day = spendDayOf(e, entries); byDayRaw.set(day, (byDayRaw.get(day) ?? 0) + expenseOf(e)); }
   // 当天退回来的比花的还多 = 这天没花钱，不参评「花得最少的一天」
   const byDay = new Map<string, number>();
   for (const [date, amount] of byDayRaw) { const v = roundMoney(amount); if (v > 0) byDay.set(date, v); }
@@ -141,15 +122,13 @@ export function buildSettlementData(
   const spentDays = byDay.size;
   const zeroDays = Math.max(0, days - spentDays);
 
-  // 「一个月有几天」：发薪日周期开着时取 rangeEnd 所在周期的长度，否则自然月天数
-  const dim = cycle?.payCycle
-    ? daySpan(...cycleRangeForKey(true, cycle.resetDay, ledgerCycle(true, cycle.resetDay, rangeEnd).key))
-    : daysInMonth(rangeEnd.slice(0, 7));
-  const periodBudget = monthlyBudget == null ? undefined : (scope === 'month' ? monthlyBudget : roundMoney((monthlyBudget / dim) * 7));
+  // 预算是整期的：折到一天要除以那一期的天数（一周跨两期时按靠后那期）
+  const period = periodOf(rules, rangeEnd);
+  const periodBudget = budget == null ? undefined : (scope === 'month' ? budget : roundMoney((budget / period.days) * 7));
 
   return {
     scope,
-    label: rangeLabel(scope, rangeStart, rangeEnd, cycle),
+    label: scope === 'month' ? period.label : `${md(rangeStart)} – ${md(rangeEnd)}`,
     rangeStart,
     rangeEnd,
     days,
@@ -159,7 +138,7 @@ export function buildSettlementData(
     growthSpend: net(exp.filter(e => isGrowthCategory(e.type))),
     periodBudget,
     underBudget: periodBudget != null && totalExpense <= roundMoney(periodBudget),
-    expectedDailyAvg: monthlyBudget != null ? monthlyBudget / dim : undefined,
+    expectedDailyAvg: budget != null ? budget / period.days : undefined,
     actualDailyAvg: totalExpense / days,
     // 锚点式对账的差额要重放才知道（对完账再补记更早的账，差额会变）
     uncounted: adj.length ? (() => { const book = replayBalances(entries); return roundMoney(adj.reduce((s, e) => s + adjustDeltaOf(e, book), 0)); })() : 0,

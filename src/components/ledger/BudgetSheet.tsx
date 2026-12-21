@@ -8,20 +8,11 @@
  *   · 奖励的规则写在明面上（以前只写「次月结算 +10 SP」，实际要自己去统计页点结算才发）。
  */
 import { useEffect, useRef, useState } from 'react';
-import { useShallow } from 'zustand/react/shallow';
-import { useAppStore, toLocalDateKey } from '@/store';
 import { SheetModal } from '@/components/SheetModal';
-import { fmtMoney, fmtPlain, ledgerCycle, monthLabel, sanitizeMoneyInput } from '@/utils/ledgerFormat';
-import { LEDGER_MIN_ACTIVE_DAYS, type PeriodRecap } from '@/utils/ledgerMath';
-
-/** 上期回顾（页面在进入新一期时算好、顺手把月末奖励结了） */
-export interface BudgetRecap extends PeriodRecap {
-  label: string;
-  /** 这次打开刚发的「守住预算」奖励 */
-  budgetBonus: boolean;
-  /** 这次打开刚发的「省钱挑战」奖励 */
-  challengeBonus: boolean;
-}
+import { fmtMoney, fmtPlain, sanitizeMoneyInput } from '@/utils/ledgerFormat';
+import { cycleDayLabel, periodByKey } from '@/utils/ledgerPeriods';
+import { useAppStore, type SettledPeriod } from '@/store';
+import { useBudgetForm, type BudgetMode } from '@/components/ledger/useBudgetForm';
 
 /**
  * 月预算 ⇄ 日均 联动输入：改一个、另一个按本期天数自动算（日均更醒目）。
@@ -72,113 +63,46 @@ function BudgetDualInput({ $, days, monthly, setMonthly }: { $: string; days: nu
   );
 }
 
-const spanDays = (a: string, b: string) => {
-  const d = (k: string) => { const [y, m, dd] = k.split('-').map(Number); return new Date(y, m - 1, dd).getTime(); };
-  return Math.max(1, Math.round((d(b) - d(a)) / 86400000) + 1);
-};
 const chipOn = 'bg-primary/10 border-primary/40 text-primary';
 const chipOff = 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-400';
 
-export function BudgetSheet({ mode, onClose, $, recap }: {
-  /** null = 关着；edit = 改本期预算；newCycle = 进入新一期的规划窗 */
-  mode: null | 'edit' | 'newCycle';
+export function BudgetSheet({ mode, onClose, $, settled = [] }: {
+  mode: BudgetMode;
   onClose: () => void;
   $: string;
-  recap?: BudgetRecap | null;
+  /** 新的一程：刚结掉的那几期（早的在前） */
+  settled?: SettledPeriod[];
 }) {
-  const { settings, budgets, setBudget, updateSettings } = useAppStore(useShallow(s => ({
-    settings: s.settings, budgets: s.budgets, setBudget: s.setBudget, updateSettings: s.updateSettings,
-  })));
+  const f = useBudgetForm(mode, onClose, $);
+  const rules = useAppStore(s => s.ledgerCycleRules);
   const isOpen = mode !== null;
-  const newCycle = mode === 'newCycle';
   // 关闭动画期间 mode 已经是 null：记住上一次的形态，免得标题 / 文案在收起时跳一下
   const lastNew = useRef(false);
-  if (isOpen) lastNew.current = newCycle;
-  const showNew = isOpen ? newCycle : lastNew.current;
-
-  const [payCycle, setPayCycle] = useState(false);
-  const [payDay, setPayDay] = useState(15);
-  const [monthly, setMonthly] = useState('');
-  const [savings, setSavings] = useState('');
+  if (isOpen) lastNew.current = mode === 'newCycle';
+  const showNew = isOpen ? mode === 'newCycle' : lastNew.current;
   const [challengeOpen, setChallengeOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
-
-  const today = toLocalDateKey();
-  const cyc = ledgerCycle(payCycle, payDay, today);
-  const days = spanDays(cyc.start, cyc.end);
-  const cur = budgets.find(b => b.period === cyc.key);
-  const savingsEditsLeft = Math.max(0, 2 - (cur?.savingsGoalEdits ?? 0));
-  const savingsLocked = savingsEditsLeft <= 0;
-
   useEffect(() => {
-    if (!isOpen) return;
-    const st = useAppStore.getState();
-    const s = st.settings;
-    const on = s.ledgerPayCycleEnabled === true && (s.ledgerResetDay ?? 1) >= 2;
-    const day = Math.max(2, Math.min(28, s.ledgerResetDay ?? 15));
-    setPayCycle(on);
-    setPayDay((s.ledgerResetDay ?? 1) >= 2 ? day : 15);
-    const b = st.budgets.find(x => x.period === ledgerCycle(on, day, toLocalDateKey()).key);
-    setMonthly(b?.monthlyLimit != null ? String(b.monthlyLimit) : '');
-    setSavings(b?.savingsGoal != null ? String(b.savingsGoal) : '');
-    setChallengeOpen(b?.savingsGoal != null); // 默认收起，设过才展开
+    if (isOpen) setChallengeOpen(f.row?.savingsGoal != null); // 默认收起，设过才展开
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
-  const m = Number(monthly);
-  const sv = Number(savings);
-  const cycleChanged = payCycle !== (settings.ledgerPayCycleEnabled === true && (settings.ledgerResetDay ?? 1) >= 2)
-    || (payCycle && payDay !== (settings.ledgerResetDay ?? 1));
-
-  /** 不保存就关掉：新一程的规划窗也算看过了，本期不再弹 */
-  const dismiss = () => {
-    if (newCycle) {
-      const s = useAppStore.getState().settings;
-      const key = ledgerCycle(s.ledgerPayCycleEnabled === true, s.ledgerResetDay ?? 1, toLocalDateKey()).key;
-      if (s.ledgerCycleConfirmed !== key) void updateSettings({ ledgerCycleConfirmed: key });
-    }
-    onClose();
-  };
-
-  const save = async () => {
-    if (!(m > 0) || busyRef.current) return;
-    busyRef.current = true;
-    setBusy(true);
-    try {
-      if (cycleChanged) {
-        await updateSettings({ ledgerPayCycleEnabled: payCycle, ...(payCycle ? { ledgerResetDay: payDay } : {}) });
-      }
-      const key = cyc.key;
-      const existing = useAppStore.getState().budgets.find(b => b.period === key);
-      // 用户亲手定过 → 不再标「沿用上期」
-      const patch: { monthlyLimit: number; savingsGoal?: number; savingsGoalEdits?: number; carriedFrom?: string } = { monthlyLimit: m, carriedFrom: undefined };
-      // 省钱挑战目标每期限改 2 次：值变了且没超限才写入并计数
-      const goal = sv > 0 ? sv : undefined;
-      if (goal !== existing?.savingsGoal && (existing?.savingsGoalEdits ?? 0) < 2) {
-        patch.savingsGoal = goal;
-        patch.savingsGoalEdits = (existing?.savingsGoalEdits ?? 0) + 1;
-      }
-      await setBudget(key, patch);
-      if (useAppStore.getState().settings.ledgerCycleConfirmed !== key) await updateSettings({ ledgerCycleConfirmed: key });
-      onClose();
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  };
-
-  const periodName = cyc.payCycle ? `${cyc.label}` : monthLabel(cyc.key);
+  const last = settled[settled.length - 1];
+  const recap = last ? { ...last.recap, label: last.period.label, budgetBonus: last.budgetBonus, challengeBonus: last.challengeBonus } : null;
+  const older = settled.slice(0, -1);
+  const payCycle = f.day > 1;
+  const { limit: monthly, setLimit: setMonthly, goal: savings, setGoal: setSavings, busy } = f;
+  const cur = f.row;
+  const carriedLabel = cur?.carriedFrom ? periodByKey(rules, cur.carriedFrom)?.label : undefined;
 
   return (
     <SheetModal
       isOpen={isOpen}
-      onClose={dismiss}
+      onClose={f.dismiss}
       busy={busy}
       title={showNew ? '新的一程 · 立个目标' : '本期预算'}
       footer={
         <button
-          type="button" onClick={() => void save()} disabled={!(m > 0) || busy}
+          type="button" onClick={() => void f.save()} disabled={!f.canSave || busy}
           className="w-full py-3.5 rounded-2xl font-bold text-sm bg-primary text-white disabled:opacity-40 active:scale-[0.98]"
         >
           {busy ? '保存中…' : showNew ? '就这么定' : '保存'}
@@ -202,7 +126,7 @@ export function BudgetSheet({ mode, onClose, $, recap }: {
             </div>
             {!recap.tracked ? (
               <div className="text-[11px] leading-relaxed text-amber-600 dark:text-amber-400">
-                上期只有 {recap.days} 天记过账（满 {LEDGER_MIN_ACTIVE_DAYS} 天才计入「攒下」和月末奖励）——没记全的结余不算数。
+                上期只有 {recap.days} 天记过账（要满 {recap.terms.minDays} 天才计入「攒下」和期末奖励）——没记全的结余不算数。
               </div>
             ) : (
               <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
@@ -218,6 +142,12 @@ export function BudgetSheet({ mode, onClose, $, recap }: {
                 )}
               </div>
             )}
+            {older.length > 0 && (
+              <div className="text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">
+                更早的 {older.length} 期也结了：{older.map(o => `${o.period.label} ${$}${fmtMoney(o.recap.expense)}`).join('、')}
+                {older.some(o => o.budgetBonus || o.challengeBonus) && `，补发 ${older.reduce((n, o) => n + (o.budgetBonus ? 10 : 0) + (o.challengeBonus ? 10 : 0), 0)} SP`}
+              </div>
+            )}
           </div>
         )}
 
@@ -226,15 +156,19 @@ export function BudgetSheet({ mode, onClose, $, recap }: {
             ? '新的一程开始了——给自己定个花费节奏，和一个想攒下的小目标。'
             : '设一个这一期的花费上限——它是你的纪律线，不影响总余额。'}
           {cur?.monthlyLimit != null && cur.carriedFrom && (
-            <span className="block mt-1 text-[11px] text-primary/80">花费目标沿用了上期（{monthLabel(cur.carriedFrom)}）的 {$}{fmtMoney(cur.monthlyLimit)}，可以直接改。</span>
+            <span className="block mt-1 text-[11px] text-primary/80">
+              花费目标沿用了{carriedLabel ? `「${carriedLabel}」那期` : '上一期'}的{cur.fullLimit != null ? `，按天数折成 ` : ' '}{$}{fmtMoney(cur.monthlyLimit)}，可以直接改。
+            </span>
           )}
         </p>
 
         {/* 预算 ⇄ 日均 */}
         <div className="space-y-1.5">
-          <div className="text-xs text-gray-500 dark:text-gray-400">花费目标 <span className="text-gray-400 font-normal">改一个，另一个按 {days} 天自动算</span></div>
-          <BudgetDualInput $={$} days={days} monthly={monthly} setMonthly={setMonthly} />
-          <div className="text-[11px] text-gray-400 dark:text-gray-500">这一期结束时没超 → +10 SP（要有 {LEDGER_MIN_ACTIVE_DAYS} 天以上记过账；下一期第一次打开记账时自动结算）。</div>
+          <div className="text-xs text-gray-500 dark:text-gray-400">花费目标 <span className="text-gray-400 font-normal">改一个，另一个按 {f.terms.days} 天自动算</span></div>
+          <BudgetDualInput $={$} days={f.terms.days} monthly={monthly} setMonthly={setMonthly} />
+          {f.terms.late && <div className="text-[11px] text-gray-400 dark:text-gray-500">你是 {f.terms.start.slice(5).replace('-', '/')} 开始记的，这一期按 {f.terms.days} 天算。</div>}
+          <div className="text-[11px] text-gray-400 dark:text-gray-500">这一期结束时没超 → +10 SP（要有 {f.terms.minDays} 天真的记过收支，现在 {f.doneDays} 天；下一期第一次打开记账时自动结算）。</div>
+          {f.lockedAt != null && <div className="text-[11px] text-amber-600 dark:text-amber-400">这一期已经过了头 3 天：现在改只影响显示，奖励照旧按 {$}{fmtMoney(f.lockedAt)} 判。</div>}
         </div>
 
         {/* 省钱挑战（默认收起） */}
@@ -242,12 +176,12 @@ export function BudgetSheet({ mode, onClose, $, recap }: {
           <div className="space-y-1.5">
             <div className="flex items-baseline justify-between">
               <div className="text-xs text-gray-500 dark:text-gray-400">🏆 省钱挑战 · 这一期想省下</div>
-              <span className="text-[10px] text-gray-400">{savingsLocked ? '本期修改次数已用完' : `还可改 ${savingsEditsLeft} 次`}</span>
+              <span className="text-[10px] text-gray-400">{f.goalFixed ? '本期修改次数已用完' : `还能改 ${f.goalLeft} 次`}</span>
             </div>
-            <div className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border ${savingsLocked ? 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 opacity-70' : 'bg-emerald-50 dark:bg-emerald-900/15 border-emerald-200 dark:border-emerald-800/40'}`}>
+            <div className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border ${f.goalFixed ? 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 opacity-70' : 'bg-emerald-50 dark:bg-emerald-900/15 border-emerald-200 dark:border-emerald-800/40'}`}>
               <span className="text-lg font-black text-emerald-500/70">{$}</span>
               <input
-                type="text" inputMode="decimal" value={savings} placeholder="500" disabled={savingsLocked} aria-label="省钱挑战目标"
+                type="text" inputMode="decimal" value={savings} placeholder="500" disabled={f.goalFixed} aria-label="省钱挑战目标"
                 onChange={e => setSavings(sanitizeMoneyInput(e.target.value))}
                 className="flex-1 min-w-0 bg-transparent text-xl font-black text-emerald-600 dark:text-emerald-300 tabular-nums outline-none disabled:cursor-not-allowed"
               />
@@ -265,13 +199,13 @@ export function BudgetSheet({ mode, onClose, $, recap }: {
 
         {/* 预算周期：自然月 / 按发薪日，一处定 */}
         <div className="space-y-1.5">
-          <div className="text-xs text-gray-500 dark:text-gray-400">预算周期 <span className="text-gray-400 font-normal">这一期是 {periodName}</span></div>
+          <div className="text-xs text-gray-500 dark:text-gray-400">预算周期 <span className="text-gray-400 font-normal">这一期是 {f.period.label}</span></div>
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="预算周期">
-            <button type="button" aria-pressed={!payCycle} onClick={() => setPayCycle(false)}
+            <button type="button" aria-pressed={!payCycle} onClick={() => f.setDay(1)}
               className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${!payCycle ? chipOn : chipOff}`}>
               自然月
             </button>
-            <button type="button" aria-pressed={payCycle} onClick={() => setPayCycle(true)}
+            <button type="button" aria-pressed={payCycle} onClick={() => { if (!payCycle) f.setDay(15); }}
               className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${payCycle ? chipOn : chipOff}`}>
               按发薪日
             </button>
@@ -279,22 +213,23 @@ export function BudgetSheet({ mode, onClose, $, recap }: {
               <label className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                 每月
                 <select
-                  value={payDay} aria-label="发薪日"
-                  onChange={e => setPayDay(Number(e.target.value))}
+                  value={f.day} aria-label="发薪日"
+                  onChange={e => f.setDay(Number(e.target.value))}
                   className="px-2 py-1.5 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-800 dark:text-white tabular-nums outline-none"
                 >
-                  {Array.from({ length: 27 }, (_, i) => i + 2).map(d => <option key={d} value={d}>{d}</option>)}
+                  {Array.from({ length: 30 }, (_, i) => i + 2).map(d => <option key={d} value={d}>{d}</option>)}
                 </select>
                 号起算
               </label>
             )}
           </div>
-          {cycleChanged && (
-            <div className="text-[11px] leading-relaxed text-amber-600 dark:text-amber-400">
-              改周期后，以前各期的预算和统计也会按新的起止日重新划分。
-            </div>
-          )}
+          {f.changeNote
+            ? <div className="text-[11px] leading-relaxed text-amber-600 dark:text-amber-400">{f.changeNote}</div>
+            : f.pending && <div className="text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">已经定好：下一期（{f.pending.from.slice(5).replace('-', '/')}）起改成{cycleDayLabel(f.pending.day)}。</div>}
         </div>
+        {f.canRemove && (
+          <button type="button" onClick={() => void f.remove()} disabled={busy} className="w-full py-2 text-xs font-bold text-rose-500">删掉这一期的预算</button>
+        )}
       </div>
     </SheetModal>
   );

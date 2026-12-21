@@ -90,6 +90,8 @@ export const buildExportJson = async (): Promise<string> => {
     assets: await db.assets.toArray(),
     // 第 38 批 k：记账账户（本机专属，和流水一起走备份）
     ledgerAccounts: await db.ledgerAccounts.toArray(),
+    // 第 38 批 r：预算周期的切法 / 没花钱打卡 / 提醒记录（同上）
+    ledgerMeta: await db.ledgerMeta.toArray(),
     navigatorPresets: await db.navigatorPresets.toArray(),
     navigatorMemos: await db.navigatorMemos.toArray(),
     // ── v9（v2.6 上线审计）：dailyEvents 补挂 ──

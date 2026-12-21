@@ -39,6 +39,7 @@ import {
 } from '@/utils/attributeLevelTitles';
 import { generatePresetNameMatches, type PresetNameMatchResult } from '@/utils/presetNameMatcher';
 import { P4Flower, P4Sparkle, P4SkyFan, P4ArcRings, P4_HEADER_BLEED } from '@/ui/p4Kit';
+import { cycleDayLabel, cycleInForce } from '@/utils/ledgerPeriods';
 import { downscaleDataUrl } from '@/utils/imageCrop';
 import { SoundVolumeRow } from '@/components/SoundVolumeRow';
 import { BgmSettings } from '@/components/BgmSettings';
@@ -543,6 +544,8 @@ export const Settings = () => {
   const achievements = useAppStore(s => s.achievements);
   const skills = useAppStore(s => s.skills);
   const setCurrentPage = useAppStore(s => s.setCurrentPage);
+  const setLedgerJump = useAppStore(s => s.setLedgerJump);
+  const ledgerCycleNow = cycleInForce(useAppStore(s => s.ledgerCycleRules), toLocalDateKey());
   // 成长总结「用当前助手的口吻写」那一行要显示人格名（第 35 批 i）
   const navigatorName = useNavigatorStore(s => s.activePreset().name);
   const [activeSection, setActiveSection] = useState<string | null>('theme');
@@ -1665,33 +1668,19 @@ export const Settings = () => {
                           />
                         </div>
                       )}
+                      {/* 预算周期只在「本期预算」里改（以前这里也有一份开关，两处各改各的） */}
                       {settings.ledgerEnabled !== false && (
-                        <div className="mt-2 flex items-center justify-between gap-3">
-                          <div className="flex-1">
-                            <span className="text-xs font-medium text-gray-700 dark:text-gray-300">发薪日周期</span>
-                            <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5 leading-relaxed">预算 / 今日可花 / 规划窗按发薪日切分周期；关则按自然月。</p>
-                          </div>
-                          <Toggle
-                            checked={!!settings.ledgerPayCycleEnabled}
-                            onChange={(v) => updateSettings({ ledgerPayCycleEnabled: v })}
-                            aria-label="发薪日周期"
-                          />
-                        </div>
-                      )}
-                      {settings.ledgerEnabled !== false && settings.ledgerPayCycleEnabled && (
-                        <div className="mt-2 flex items-center justify-between gap-3">
-                          <span className="text-xs font-medium text-gray-700 dark:text-gray-300">发薪日</span>
-                          <select
-                            value={settings.ledgerResetDay ?? 1}
-                            onChange={(e) => updateSettings({ ledgerResetDay: Number(e.target.value) })}
-                            aria-label="发薪日"
-                            className="text-sm bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1 text-gray-800 dark:text-white outline-none"
-                          >
-                            {Array.from({ length: 28 }, (_, i) => i + 1).map(d => (
-                              <option key={d} value={d}>每月 {d} 号</option>
-                            ))}
-                          </select>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => { setLedgerJump('budget'); setCurrentPage('ledger'); }}
+                          className="mt-2 w-full flex items-center justify-between gap-3 text-left"
+                        >
+                          <span className="flex-1">
+                            <span className="block text-xs font-medium text-gray-700 dark:text-gray-300">预算周期</span>
+                            <span className="block text-[11px] text-gray-400 dark:text-gray-500 mt-0.5 leading-relaxed">按自然月，或按发薪日算；在「本期预算」里改</span>
+                          </span>
+                          <span className="text-xs font-bold text-primary whitespace-nowrap">{cycleDayLabel(ledgerCycleNow.day)} ›</span>
+                        </button>
                       )}
                     </div>
 

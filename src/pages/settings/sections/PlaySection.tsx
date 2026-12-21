@@ -1,13 +1,17 @@
-/** 玩法扩展：记账（货币 / 消费评估 / 发薪日）· 今日委托 AI 卡 · 关键词规则 · 逆影战场重开 */
+/** 玩法扩展：记账（货币 / 消费评估；预算周期只读，去记账页改）· 今日委托 AI 卡 · 关键词规则 · 逆影战场重开 */
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
-import { useAppStore } from '@/store';
-import { Card, Row, Divider, Toggle, Select, Btn, Input, useSettingsSkin, skinTokens } from '../kit';
+import { useAppStore, toLocalDateKey } from '@/store';
+import { cycleDayLabel, cycleInForce } from '@/utils/ledgerPeriods';
+import { Card, Row, Divider, Toggle, Select, Btn, Input, LinkValue, useSettingsSkin, skinTokens } from '../kit';
 import { ATTRIBUTE_META } from '../pickers';
 
 export const PlaySection = () => {
-  const { settings, updateSettings } = useAppStore(useShallow(s => ({ settings: s.settings, updateSettings: s.updateSettings })));
+  const { settings, updateSettings, cycleRules, setCurrentPage, setLedgerJump } = useAppStore(useShallow(s => ({
+    settings: s.settings, updateSettings: s.updateSettings, cycleRules: s.ledgerCycleRules, setCurrentPage: s.setCurrentPage, setLedgerJump: s.setLedgerJump,
+  })));
+  const cycle = cycleInForce(cycleRules, toLocalDateKey());
   const skin = useSettingsSkin();
   const t = skinTokens(skin);
   const [keywordDrafts, setKeywordDrafts] = useState<Record<number, string>>({});
@@ -29,14 +33,9 @@ export const PlaySection = () => {
               </Select>} />
             <Row id="spendEvalEnabled" label="消费评估" desc="记账时可评「值 / 不值」，值得 +1 SP，比例进月报"
               control={<Toggle checked={!!settings.spendEvalEnabled} onChange={(v) => updateSettings({ spendEvalEnabled: v })} aria-label="消费评估" />} />
-            <Row id="ledgerPayCycleEnabled" label="发薪日周期" desc="预算 / 今日可花 / 规划窗按发薪日切分周期；关则按自然月"
-              control={<Toggle checked={!!settings.ledgerPayCycleEnabled} onChange={(v) => updateSettings({ ledgerPayCycleEnabled: v })} aria-label="发薪日周期" />} />
-            {settings.ledgerPayCycleEnabled && (
-              <Row id="ledgerResetDay" label="发薪日" control={
-                <Select value={settings.ledgerResetDay ?? 1} aria-label="发薪日" onChange={(e) => updateSettings({ ledgerResetDay: Number(e.target.value) })}>
-                  {Array.from({ length: 28 }, (_, i) => i + 1).map(d => <option key={d} value={d}>每月 {d} 号</option>)}
-                </Select>} />
-            )}
+            <Row id="ledgerCycle" label="预算周期" desc={cycle.pending ? `下一期起改成${cycleDayLabel(cycle.pending.day)}` : '按自然月，或按发薪日算；在「本期预算」里改'}
+              onClick={() => { setLedgerJump('budget'); setCurrentPage('ledger'); }}
+              control={<LinkValue>{cycleDayLabel(cycle.day)}</LinkValue>} />
           </>
         )}
       </Card>

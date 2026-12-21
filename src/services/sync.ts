@@ -258,6 +258,7 @@ function skipSetOf(s: PolicySettings): Set<string> {
  *   counselSessions ··············· 谏言聊天原文（1 小时后本地也销毁）
  *   navigatorMessages ············· 黑猫聊天原文：只存本机、永不上云（第 38 批起本机不再删；会话行本身见上，只带摘要）
  *   ledgerEntries/budgets/assets ·· F5 财务数据，永不上云（PRD §F5.8）
+ *   ledgerAccounts/ledgerMeta ····· 记账账户、预算周期 / 没花钱打卡 / 提醒记录：同上（settings 是整行上云的，所以这些不放 settings）
  */
 const SYNC_TABLES = [
   'users',
@@ -300,7 +301,7 @@ const SYNC_TABLES = [
   // 第 31 批：助手会话行（只带摘要 / 这天开没开口；同一个 opt-in）。每台设备每天各建各的一行，
   // 拉取时按（日期, 人格）合并而不是整表覆盖（本机那行挂着本机的聊天原文），见 localizeCloudRows
   'navigatorSessions',
-  // ⚠️ F5 心相记账（ledgerEntries / budgets / assets）故意不列于此：财务数据始终只存本地、永不上云（PRD §F5.8）。
+  // ⚠️ F5 心相记账（ledgerEntries / budgets / assets / ledgerAccounts / ledgerMeta）故意不列于此：财务数据始终只存本地、永不上云（PRD §F5.8）。
 ] as const;
 
 type SyncKey = (typeof SYNC_TABLES)[number];

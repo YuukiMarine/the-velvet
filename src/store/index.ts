@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { User, Attribute, Activity, Achievement, Skill, Settings, ThemeType, AttributeId, AttributeNamesKey, DailyEvent, Todo, TodoCompletion, TodoStep, FateCandidate, BigDealClearPayload, PeriodSummary, SummaryPeriod, SummaryPromptPreset, WeeklyGoal, WeeklyGoalItem, Persona, Shadow, BattleState, TowerStratum, StratumNode, DailyDivination, LongReading, LongReadingFollowUp, FateGlimpse, Confidant, ConfidantEvent, ConfidantBuff, CounselSession, CounselMessage, CounselArchive, CallingCard, NotifSlot, LedgerEntry, Budget, SpendWorth, LedgerAsset, LedgerAccount, LedgerAccountKind, Wish, WishProgressPoint, WishProgressSource, WishProgressCutPayload, WishProposalPayload, ReturnPayload, ReturnTier, BackfillEntry, BattleArsenal, ChainKey, AffixKind, NavigatorPreset, NavigatorMemo, NavigatorSessionRow, RelicInstance, FinalBossFlaw, FinalePhase , MoonShadowState , SeasonStamp, Quest, TarotOrientation, CloudProfile } from '@/types';
+import { User, Attribute, Activity, Achievement, Skill, Settings, ThemeType, AttributeId, AttributeNamesKey, DailyEvent, Todo, TodoCompletion, TodoStep, FateCandidate, BigDealClearPayload, PeriodSummary, SummaryPeriod, SummaryPromptPreset, WeeklyGoal, WeeklyGoalItem, Persona, Shadow, BattleState, TowerStratum, StratumNode, DailyDivination, LongReading, LongReadingFollowUp, FateGlimpse, Confidant, ConfidantEvent, ConfidantBuff, CounselSession, CounselMessage, CounselArchive, CallingCard, NotifSlot, LedgerEntry, Budget, SpendWorth, LedgerAsset, LedgerAccount, LedgerAccountKind, LedgerCycleRule, LedgerMetaRow, Wish, WishProgressPoint, WishProgressSource, WishProgressCutPayload, WishProposalPayload, ReturnPayload, ReturnTier, BackfillEntry, BattleArsenal, ChainKey, AffixKind, NavigatorPreset, NavigatorMemo, NavigatorSessionRow, RelicInstance, FinalBossFlaw, FinalePhase , MoonShadowState , SeasonStamp, Quest, TarotOrientation, CloudProfile } from '@/types';
 import { TAROT_BY_ID } from '@/constants/tarot';
 import { summarizeCounsel, type CounselContext, type CounselConfidantBrief, type CounselRecentEvent } from '@/utils/counselAI';
 import { db } from '@/db';
@@ -17,8 +17,10 @@ import { applyUiChannel, syncDarkClass } from '@/ui/channel';
 import { computeAndSchedule, type NotifSnapshot } from '@/utils/notifications';
 import { getCachedNotifVoice, refreshNotifVoiceIfNeeded } from '@/utils/notifVoice';
 import { pushWidgetSnapshot } from '@/utils/widgetSnapshot';
-import { isGrowthCategory, cycleRangeForKey, ledgerCycle, roundMoney, shiftMonth, DEFAULT_CHANNELS } from '@/utils/ledgerFormat';
-import { replayBalancesCached, sumExpense, sumIncome, isRewardable, isTrackedPeriod, renameAccountEntries, mergeAccountEntries } from '@/utils/ledgerMath';
+import { isGrowthCategory, roundMoney, DEFAULT_CHANNELS } from '@/utils/ledgerFormat';
+import { replayBalancesCached, sumExpense, sumIncome, isRewardable, isTrackedPeriod, activeDays, ledgerFirstDay, periodRecap, renameAccountEntries, mergeAccountEntries, type PeriodRecap } from '@/utils/ledgerMath';
+import { changeCycle, normalizeRules, periodByKey, periodOf, periodsBetween, prevPeriod, NATURAL_MONTH, type CycleChange, type LedgerPeriod } from '@/utils/ledgerPeriods';
+import { carriedBudget, rekeyBudgets, rewardLimitOf, withLimit, withoutLimit } from '@/utils/ledgerBudget';
 import { accountBalances, buildAccounts, missingAccountNames, normalizeAccountName, normalizeTail, findAccount, isDebtKind, UNASSIGNED_LABEL, ACCOUNT_NAME_MAX, type AccountBalance } from '@/utils/ledgerAccounts';
 import { chatComplete, getAIConfig, type AIConfig, type AIMessage } from '@/utils/aiClient';
 import { keepLocalAISecrets } from '@/utils/aiSecrets';
@@ -72,8 +74,8 @@ export const ALL_LOCAL_TABLES = [
   'personas', 'shadows', 'battleStates', 'strata',
   'confidants', 'confidantEvents', 'counselSessions', 'counselArchives',
   'ledgerEntries', 'budgets', 'assets', 'wishes',
-  // 第 38 批 k 记账账户（本地专属，和记账三表同口径：不上云、进主备份）
-  'ledgerAccounts',
+  // 第 38 批 k 记账账户、第 38 批 r 记账簿记（周期切法 / 没花钱打卡 / 提醒记录）：本地专属，和记账三表同口径：不上云、进主备份
+  'ledgerAccounts', 'ledgerMeta',
   // F6 黑猫：人格 / 原子记忆 / 会话与消息（聊天原文只存本机、一直留着；"清空数据"必须清，导入备份不清——见 resetAllData）
   'navigatorPresets', 'navigatorMemos', 'navigatorSessions', 'navigatorMessages',
   // 第 28 批 助手操作日志（本地专属；不上云、不进主备份，"清空数据"必须清）
@@ -91,6 +93,19 @@ export const ALL_LOCAL_TABLES = [
 ] as const;
 
 /** 新建 / 修改账户时能填的字段（第 38 批 k） */
+/** 记账页打开后直接去哪：本期预算 / 统计 / 账户 */
+export type LedgerJump = 'budget' | 'stats' | 'accounts';
+
+/** 结掉的一期（settleLedgerPeriods 的返回） */
+export interface SettledPeriod {
+  period: LedgerPeriod;
+  recap: PeriodRecap;
+  /** 这次刚发的「守住预算」奖励（没开战场、或者之前就发过的为 false） */
+  budgetBonus: boolean;
+  /** 这次刚发的「省钱挑战」奖励 */
+  challengeBonus: boolean;
+}
+
 export interface LedgerAccountInput {
   name: string;
   kind: LedgerAccountKind;
@@ -288,6 +303,8 @@ interface AppState {
   currentPage: string;
   /** 「当年今日」→ 记录页：要定位到的那一天（YYYY-MM-DD），记录页消费后清空（第 6 轮） */
   activitiesJumpDate: string | null;
+  /** 打开记账页之后直接去哪（设置里的「去改」、助手的预算提醒）；记账页拿到就清掉 */
+  ledgerJump: LedgerJump | null;
   /** 行动页（任务+记录合并）当前子页；菜单/首页等外部入口可在导航前指定 */
   actionsSubTab: 'todos' | 'activities';
   /** masteryStars 有值 = 满级后的精通升星（第 6 轮），弹窗换精通口径 */
@@ -310,6 +327,7 @@ interface AppState {
   unlockSkill: (skillId: string) => Promise<void>;
   setCurrentPage: (page: string) => void;
   setActivitiesJumpDate: (key: string | null) => void;
+  setLedgerJump: (to: LedgerJump | null) => void;
   setActionsSubTab: (tab: 'todos' | 'activities') => void;
   updateSettings: (newSettings: Partial<Settings>) => Promise<void>;
   loadData: () => Promise<void>;
@@ -592,9 +610,37 @@ interface AppState {
    */
   updateLedgerEntry: (id: string, patch: LedgerEntryPatch) => Promise<LedgerEntry | null>;
   deleteLedgerEntry: (id: string) => Promise<void>;
-  setBudget: (period: string, patch: { monthlyLimit?: number; savingsGoal?: number; savingsGoalEdits?: number; carriedFrom?: string }) => Promise<void>;
-  /** （第 13 轮）新周期没设预算 → 沿用最近一期的花费上限（记 carriedFrom，可改） */
+  /**
+   * 定 / 改一期的预算（period 见 utils/ledgerPeriods）。goal：省钱挑战目标，undefined = 不动、null = 取消；每期限改 2 次。
+   * asGoal：新一期规划窗里定的（哪怕已经是期中，也算这一期的目标）。奖励按期初定下的数判，见 utils/ledgerBudget
+   */
+  setBudget: (period: string, input: { limit: number; goal?: number | null; asGoal?: boolean }) => Promise<void>;
+  /** （第 38 批 r）删掉这一期的预算；后面几期也不再自动沿用，直到用户自己再定一个 */
+  removeBudget: (period: string) => Promise<void>;
+  /** （第 13 轮）新周期没设预算 → 沿用最近一期的花费上限（记 carriedFrom，可改）；过渡期按天数折算 */
   ensureBudgetCarry: () => Promise<void>;
+  // ── 记账周期（第 38 批 r，见 utils/ledgerPeriods）──
+  /** 预算周期的切法历史（带生效日）。本机专属，不上云 */
+  ledgerCycleRules: LedgerCycleRule[];
+  /** 已经看过规划窗的是哪一期 */
+  ledgerConfirmedPeriod?: string;
+  /** 点过「今天没花钱」的日子 */
+  ledgerNoSpendDays: string[];
+  /** 某天（默认今天）落在哪一期 */
+  getLedgerPeriod: (day?: string) => LedgerPeriod;
+  /** 改预算周期（day：1 = 自然月，2–31 = 每月这天起算）：用过预算的从下一期起生效，没用过的立刻换 */
+  setLedgerCycle: (day: number) => Promise<CycleChange>;
+  /** 这一期的规划窗看过了（保存、或直接关掉都算） */
+  confirmLedgerPeriod: () => Promise<void>;
+  /** 今天没花钱：打卡 / 取消。只算进「记过账的天数」，不发奖励 */
+  setNoSpendToday: (on: boolean) => Promise<void>;
+  /**
+   * 把上次看过规划窗以来、已经过完的每一期都结了（以前只结上一期，隔了两期没打开就漏掉）。
+   * 返回结了哪几期（早的在前）；完全没用过的那几期不列。
+   */
+  settleLedgerPeriods: () => Promise<SettledPeriod[]>;
+  /** 这一期守在预算里 / 超了；没设预算、或者这一期一笔都没记过 → null（没记账不等于没花钱） */
+  getBudgetStance: () => 'within' | 'over' | null;
   // ── 记账账户（第 38 批 k）──
   ledgerAccounts: LedgerAccount[];
   /** 账户表和流水对齐：空表 = 从旧「渠道」搬家；流水里有没登记的名字 = 补登记。读账、导入备份之后各跑一次 */
@@ -621,6 +667,7 @@ interface AppState {
    */
   adjustAccountBalances: (targets: Array<{ account: string | null; target: number }>) => Promise<{ ok: boolean; reason?: string }>;
   getTotalBalance: () => number;
+  /** 某一期（默认当前这一期）的预算 */
   getBudget: (period?: string) => Budget | undefined;
   getPeriodExpense: (periodKey: string) => number;
   getPeriodIncome: (periodKey: string) => number;
@@ -635,11 +682,11 @@ interface AppState {
   updateAsset: (id: string, patch: Partial<LedgerAsset>) => Promise<void>;
   deleteAsset: (id: string) => Promise<void>;
   getFixedAssetTotal: () => number;
-  /** 累计存款：过去每月「没花完的预算」之和 max(0, 月预算 − 当月支出)（自律攒下）。 */
+  /** 累计攒下：过完的每一期「期初定下的预算 − 花掉的」之和（负的按 0；没怎么记账的那几期不算） */
   getSavings: () => number;
-  /** 月度不超预算 → 发 +10 SP（仅完成月、每月一次）；返回本次是否发放。 */
+  /** 这一期守住了预算 → 发 +10 SP（过完的才发、每期一次）；返回本次是否发放 */
   claimLedgerBudgetBonus: (period: string) => Promise<boolean>;
-  /** 「省钱挑战」结算：过去月 (预算−支出) ≥ savingsGoal 且未发放 → +10SP，返回省下的金额（未达成/已发返 null）。 */
+  /** 「省钱挑战」：过完的那一期省下的 ≥ savingsGoal → +10 SP，返回省下多少（没达成 / 发过了返 null） */
   claimLedgerChallengeBonus: (period: string) => Promise<number | null>;
   // 逆影战场
   persona: Persona | null;
@@ -897,6 +944,52 @@ export const DEFAULT_NOTIF_SLOTS: NotifSlot[] = [
 let ensureAccountsInflight: Promise<void> | null = null;
 /** loadLedger 正在跑的那一趟：开机尾巴、建档、记账页兜底都会叫它，撞在一起时共用一趟 */
 let loadLedgerInflight: Promise<void> | null = null;
+
+// ── 记账周期（第 38 批 r）的几个小工具 ──
+/** 省钱挑战每期还能改几次（第一次立不算） */
+export const SAVINGS_GOAL_EDITS = 2;
+
+const saveCycle = (rules: LedgerCycleRule[], confirmed?: string) =>
+  db.ledgerMeta.put({ id: 'cycle', rules, ...(confirmed ? { confirmed } : {}) });
+
+/**
+ * 读账时把簿记行变成内存里的样子。还没有周期规则（刚升级 / 导入了旧备份）：按旧设置建出来，
+ * 顺手把发薪日用户的预算从老键（起始月 'YYYY-MM'）换成新键（起始日）——三样写在一个事务里，不会只换一半。
+ * 账本还空着的不落库：换设备登录时设置是后面才拉下来的，那时候还能跟着旧设置走。
+ */
+async function readLedgerBook(
+  meta: LedgerMetaRow[], budgets: Budget[], used: boolean, fallback: Settings,
+): Promise<{ budgets: Budget[]; ledgerCycleRules: LedgerCycleRule[]; ledgerConfirmedPeriod?: string; ledgerNoSpendDays: string[] }> {
+  const pick = <K extends LedgerMetaRow['id']>(id: K) => meta.find((r): r is Extract<LedgerMetaRow, { id: K }> => r.id === id);
+  const cycle = pick('cycle');
+  const ledgerNoSpendDays = pick('nospend')?.days ?? [];
+  if (cycle) {
+    return { budgets, ledgerCycleRules: normalizeRules(cycle.rules), ledgerConfirmedPeriod: cycle.confirmed, ledgerNoSpendDays };
+  }
+  // 设置从库里读：内存里的可能还是默认值，按它建规则的话，发薪日用户就永远变回自然月了
+  const old = (await db.settings.toArray().catch(() => []))[0] ?? fallback;
+  const payDay = old.ledgerPayCycleEnabled === true ? Math.min(28, old.ledgerResetDay ?? 1) : 1;
+  const rules = normalizeRules([{ from: '', day: payDay }]);
+  const confirmed = old.ledgerCycleConfirmed ? periodByKey(rules, old.ledgerCycleConfirmed)?.key : undefined;
+  if (!used && !budgets.length) return { budgets, ledgerCycleRules: rules, ledgerConfirmedPeriod: confirmed, ledgerNoSpendDays };
+  const { next, dropped } = rekeyBudgets(budgets, rules);
+  await db.transaction('rw', db.budgets, db.ledgerMeta, async () => {
+    if (dropped.length) await db.budgets.bulkDelete(dropped);
+    if (next.length) await db.budgets.bulkPut(next);
+    await saveCycle(rules, confirmed);
+  });
+  const gone = new Set(dropped);
+  return {
+    budgets: dropped.length ? [...budgets.filter(b => !gone.has(b.id)), ...next] : budgets,
+    ledgerCycleRules: rules, ledgerConfirmedPeriod: confirmed, ledgerNoSpendDays,
+  };
+}
+
+/** 一期的奖励可能记在哪几个名字下：新的按期记；升级前发薪日周期按起始月记——两个都认，免得升级后又发一遍 */
+function claimNamesOf(period: LedgerPeriod, rules: readonly LedgerCycleRule[]): string[] {
+  const legacy = period.day > 1 && !(rules[1] && rules[1].from <= period.start);
+  return legacy ? [period.key, period.start.slice(0, 7)] : [period.key];
+}
 
 /** 账户的可选字段清洗：空的不存；额度 / 账单日 / 还款日只有信用账户才留 */
 function cleanAccountFields(input: LedgerAccountInput): Partial<LedgerAccount> {
@@ -1212,11 +1305,15 @@ export const useAppStore = create<AppState>((set, get) => ({
   ledgerLoaded: false,
   budgets: [],
   ledgerAccounts: [],
+  ledgerCycleRules: [...NATURAL_MONTH],
+  ledgerConfirmedPeriod: undefined,
+  ledgerNoSpendDays: [],
   assets: [],
   weeklyGoals: [],
   settings: DEFAULT_SETTINGS,
   currentPage: 'dashboard',
   activitiesJumpDate: null,
+  ledgerJump: null,
   questNotice: null,
   // 每次启动首进「行动」先落记录页（内存态不持久化，会话内仍记忆上次停留）
   actionsSubTab: 'activities',
@@ -1922,6 +2019,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   setActivitiesJumpDate: (key: string | null) => set({ activitiesJumpDate: key }),
+  setLedgerJump: (to) => set({ ledgerJump: to }),
 
   setCurrentPage: (page: string) => {
     set({ currentPage: page });
@@ -3298,6 +3396,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       settings: DEFAULT_SETTINGS,
       currentPage: 'dashboard',
       activitiesJumpDate: null,
+      ledgerJump: null,
   questNotice: null,
       levelUpNotification: null,
       achievementNotification: null,
@@ -3313,6 +3412,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       budgets: [],
       assets: [],
       ledgerAccounts: [],
+      ledgerCycleRules: [...NATURAL_MONTH],
+      ledgerConfirmedPeriod: undefined,
+      ledgerNoSpendDays: [],
     });
   },
 
@@ -3520,7 +3622,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     keepTables.add('onlineCardFaces');
     // 记账账户（第 38 批 k）跟着流水走：备份里没有流水（很老的备份）→ 本机流水留着，账户也留着；
     // 备份里有流水没有账户表（v12 前的备份）→ 账户表清空，读账时按备份里的旧渠道名 + 流水重新建（ensureLedgerAccounts）
-    if (!hasKey('ledgerEntries')) keepTables.add('ledgerAccounts');
+    // 记账簿记（第 38 批 r：周期切法 / 没花钱打卡 / 提醒记录）同理：v13 前的备份没有它，读账时按备份里的旧设置建出来
+    if (!hasKey('ledgerEntries')) { keepTables.add('ledgerAccounts'); keepTables.add('ledgerMeta'); }
 
     // 3. 写入新数据；若失败则从快照恢复
     try {
@@ -3754,6 +3857,9 @@ export const useAppStore = create<AppState>((set, get) => ({
             return { ...ac, createdAt: new Date(ac.createdAt) };
           }),
         );
+      }
+      if (hasKey('ledgerEntries') && Array.isArray((data as { ledgerMeta?: unknown }).ledgerMeta)) {
+        await db.ledgerMeta.bulkPut(((data as { ledgerMeta: unknown[] }).ledgerMeta).filter((r): r is LedgerMetaRow => !!r && typeof (r as LedgerMetaRow).id === 'string'));
       }
       // F6 黑猫：自定义人格 + 原子记忆（聊天原文不入备份，同 counselSessions 口径）
       if (data.navigatorPresets && Array.isArray(data.navigatorPresets)) {
@@ -5015,13 +5121,15 @@ export const useAppStore = create<AppState>((set, get) => ({
   loadLedger: async () => {
     if (loadLedgerInflight) return loadLedgerInflight;
     loadLedgerInflight = (async () => {
-      const [ledgerEntries, budgets, assets, ledgerAccounts] = await Promise.all([
+      const [ledgerEntries, rawBudgets, assets, ledgerAccounts, meta] = await Promise.all([
         db.ledgerEntries.toArray(),
         db.budgets.toArray(),
         db.assets.toArray(),
         db.ledgerAccounts.toArray(),
+        db.ledgerMeta.toArray(),
       ]);
-      set({ ledgerEntries, budgets, assets, ledgerAccounts });
+      const book = await readLedgerBook(meta, rawBudgets, ledgerEntries.length > 0, get().settings);
+      set({ ledgerEntries, assets, ledgerAccounts, ...book });
       // 账户表先和流水对齐再放行（ledgerLoaded）：页面拿到的账户列表就是全的。失败不挡读账——没登记的名字余额照样算得出来
       try { await get().ensureLedgerAccounts(); } catch (e) { console.warn('[ledger] 账户表对齐失败', e); }
       set({ ledgerLoaded: true });
@@ -5117,28 +5225,100 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  setBudget: async (period, patch) => {
-    const existing = get().budgets.find(b => b.period === period);
-    const budget: Budget = existing
-      ? { ...existing, ...patch }
-      : { id: period, period, createdAt: new Date(), ...patch };
-    await db.budgets.put(budget);
-    set({ budgets: [...get().budgets.filter(b => b.period !== period), budget] });
+  setBudget: async (periodKey, { limit, goal, asGoal }) => {
+    const period = periodByKey(get().ledgerCycleRules, periodKey);
+    if (!period || !(limit > 0)) return;
+    const row = get().budgets.find(b => b.period === period.key);
+    const next = withLimit(row, period, limit, toLocalDateKey(), { asGoal });
+    if (goal !== undefined) {
+      const before = row?.savingsGoal;
+      const want = goal != null && goal > 0 ? roundMoney(goal) : undefined;
+      const edits = row?.savingsGoalEdits ?? 0;
+      // 第一次立不算改；之后每期限改 2 次（取消也算一次）
+      const first = before == null && edits === 0;
+      if (want !== before && (first || edits < SAVINGS_GOAL_EDITS)) {
+        if (want == null) delete next.savingsGoal; else next.savingsGoal = want;
+        if (!first) next.savingsGoalEdits = edits + 1;
+      }
+    }
+    await db.budgets.put(next);
+    set({ budgets: [...get().budgets.filter(b => b.period !== period.key), next] });
+  },
+
+  removeBudget: async (periodKey) => {
+    const period = periodByKey(get().ledgerCycleRules, periodKey);
+    const row = period && get().budgets.find(b => b.period === period.key);
+    if (!period || !row || row.monthlyLimit == null) return;
+    const next = withoutLimit(row, period, toLocalDateKey());
+    await db.budgets.put(next);
+    set({ budgets: get().budgets.map(b => (b.period === period.key ? next : b)) });
   },
 
   ensureBudgetCarry: async () => {
-    const s = get().settings;
-    if (s.ledgerEnabled === false || get().ledgerEntries.length === 0) return; // 没开记账 / 新用户（开局引导）不碰
-    const key = ledgerCycle(s.ledgerPayCycleEnabled === true, s.ledgerResetDay ?? 1, toLocalDateKey()).key;
-    if (get().budgets.some(b => b.period === key)) return;
-    // 往前找最近一期设过的花费上限（最多 12 期）；只沿用上限，省钱挑战每期自己立（用户拍板「新周期沿用上期预算」）
-    for (let i = 1; i <= 12; i++) {
-      const prev = get().budgets.find(b => b.period === shiftMonth(key, -i));
-      if (prev?.monthlyLimit != null && prev.monthlyLimit > 0) {
-        await get().setBudget(key, { monthlyLimit: prev.monthlyLimit, carriedFrom: prev.period });
-        return;
-      }
+    const { settings: s, ledgerEntries, budgets, ledgerCycleRules } = get();
+    if (s.ledgerEnabled === false || ledgerEntries.length === 0) return; // 没开记账 / 新用户（开局引导）不碰
+    // 只沿用花费上限，省钱挑战每期自己立（用户拍板「新周期沿用上期预算」）
+    const row = carriedBudget(budgets, ledgerCycleRules, get().getLedgerPeriod(), ledgerFirstDay(ledgerEntries));
+    if (!row) return;
+    await db.budgets.put(row);
+    set({ budgets: [...get().budgets.filter(b => b.period !== row.period), row] });
+  },
+
+  // ── 记账周期（第 38 批 r）──
+  getLedgerPeriod: (day) => periodOf(get().ledgerCycleRules, day ?? toLocalDateKey()),
+
+  setLedgerCycle: async (day) => {
+    const { ledgerCycleRules: before, budgets } = get();
+    const today = toLocalDateKey();
+    // 用过预算（哪怕已经删了）才从下一期起生效；从没定过的立刻换——没有东西会被重新划
+    const used = budgets.some(b => b.monthlyLimit != null || b.baseline != null);
+    const change = changeCycle(before, day, today, used);
+    // 立刻换掉的时候，「规划窗看过了」要跟着换成新切法里的那一期，不然马上又弹一次
+    const seen = get().ledgerConfirmedPeriod;
+    const confirmed = seen && seen === periodOf(before, today).key ? periodOf(change.rules, today).key : seen;
+    await saveCycle(change.rules, confirmed);
+    set({ ledgerCycleRules: change.rules, ledgerConfirmedPeriod: confirmed });
+    return change;
+  },
+
+  confirmLedgerPeriod: async () => {
+    const { key } = get().getLedgerPeriod();
+    if (get().ledgerConfirmedPeriod === key) return;
+    await saveCycle(get().ledgerCycleRules, key);
+    set({ ledgerConfirmedPeriod: key });
+  },
+
+  setNoSpendToday: async (on) => {
+    const today = toLocalDateKey();
+    const days = get().ledgerNoSpendDays.filter(d => d !== today);
+    if (on) days.push(today);
+    await db.ledgerMeta.put({ id: 'nospend', days });
+    set({ ledgerNoSpendDays: days });
+  },
+
+  settleLedgerPeriods: async () => {
+    const { ledgerCycleRules: rules, ledgerConfirmedPeriod: seen, budgets, ledgerEntries, ledgerNoSpendDays } = get();
+    const cur = get().getLedgerPeriod();
+    const last = prevPeriod(rules, cur);
+    // 从上次看过规划窗的那一期结起（那一期当时还没过完）；从没看过的只结上一期，不翻旧账
+    const from = (seen && periodByKey(rules, seen)) || last;
+    const out: SettledPeriod[] = [];
+    for (const period of from.start <= last.start ? periodsBetween(rules, from.start, last.start) : []) {
+      const recap = periodRecap(ledgerEntries, period, budgets.find(b => b.period === period.key), ledgerNoSpendDays);
+      if (recap.expense === 0 && recap.income === 0 && recap.days === 0) continue; // 那一期没用过
+      const budgetBonus = await get().claimLedgerBudgetBonus(period.key);
+      const challengeBonus = (await get().claimLedgerChallengeBonus(period.key)) != null;
+      out.push({ period, recap, budgetBonus, challengeBonus });
     }
+    return out;
+  },
+
+  getBudgetStance: () => {
+    const period = get().getLedgerPeriod();
+    const limit = get().getBudget(period.key)?.monthlyLimit;
+    if (limit == null) return null;
+    if (activeDays(get().ledgerEntries, period.start, period.end, get().ledgerNoSpendDays) === 0) return null;
+    return get().getPeriodExpense(period.key) <= roundMoney(limit) ? 'within' : 'over';
   },
 
   // ── 记账账户（第 38 批 k）──
@@ -5320,22 +5500,20 @@ export const useAppStore = create<AppState>((set, get) => ({
     return replayBalancesCached(get().ledgerEntries, get().ledgerAccounts.map(a => a.name)).total;
   },
 
-  // 按「周期」（日历月或发薪日周期，依 settings.ledgerPayCycleEnabled）统计支出/收入（M4）。
-  // 口径（第 13 轮统一，第 38 批 k 收到 utils/ledgerMath）：对账和转账既不算收入也不算支出，只动余额；退款冲减支出。
+  // 按「期」统计支出 / 收入（怎么分期见 utils/ledgerPeriods）。
+  // 口径（第 13 轮统一，第 38 批 k 收到 utils/ledgerMath）：对账和转账既不算收入也不算支出，只动余额；退款冲减原来那笔所在那期的支出。
   getPeriodExpense: (periodKey) => {
-    const s = get().settings;
-    const [start, end] = cycleRangeForKey(!!s.ledgerPayCycleEnabled, s.ledgerResetDay ?? 1, periodKey);
-    return sumExpense(get().ledgerEntries, start, end);
+    const p = periodByKey(get().ledgerCycleRules, periodKey);
+    return p ? sumExpense(get().ledgerEntries, p.start, p.end) : 0;
   },
   getPeriodIncome: (periodKey) => {
-    const s = get().settings;
-    const [start, end] = cycleRangeForKey(!!s.ledgerPayCycleEnabled, s.ledgerResetDay ?? 1, periodKey);
-    return sumIncome(get().ledgerEntries, start, end);
+    const p = periodByKey(get().ledgerCycleRules, periodKey);
+    return p ? sumIncome(get().ledgerEntries, p.start, p.end) : 0;
   },
 
   getBudget: (period) => {
-    const p = period ?? toLocalDateKey().slice(0, 7);
-    return get().budgets.find(b => b.period === p);
+    const key = period ?? get().getLedgerPeriod().key;
+    return get().budgets.find(b => b.period === key);
   },
 
   // 本月对账用了几轮：同一轮（一次按账户校准）写的几条共享 adjustRound；老数据没有轮次 id 的一条算一轮。
@@ -5352,9 +5530,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   isLedgerPeriodTracked: (periodKey) => {
-    const s = get().settings;
-    const [start, end] = cycleRangeForKey(!!s.ledgerPayCycleEnabled, s.ledgerResetDay ?? 1, periodKey);
-    return isTrackedPeriod(get().ledgerEntries, start, end);
+    const p = periodByKey(get().ledgerCycleRules, periodKey);
+    return !!p && isTrackedPeriod(get().ledgerEntries, p, get().ledgerNoSpendDays);
   },
 
   // 发放记账 SP：bonus=true（劳动/值得/月末）不占每日封顶；普通每笔受 20/日封顶。
@@ -5436,47 +5613,52 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   getSavings: () => {
-    const st = get().settings;
-    const todayKey = toLocalDateKey();
-    // 仅统计「已完整结束」的周期（日历月或发薪日周期）；周期内省下 = 预算 − 该周期支出。
-    // 没怎么记账的周期不算（第 38 批 k）：预算会自动沿用，一期只记一笔就「省下」了几千是假的
-    return roundMoney(get().budgets
-      .filter(b => b.monthlyLimit != null && cycleRangeForKey(!!st.ledgerPayCycleEnabled, st.ledgerResetDay ?? 1, b.period)[1] < todayKey)
-      .filter(b => get().isLedgerPeriodTracked(b.period))
-      .reduce((acc, b) => acc + Math.max(0, roundMoney((b.monthlyLimit ?? 0) - get().getPeriodExpense(b.period))), 0));
+    const { budgets, ledgerCycleRules: rules, ledgerEntries, ledgerNoSpendDays } = get();
+    const today = toLocalDateKey();
+    // 只算过完的那几期；省下 = 期初定下的预算 − 那一期的支出（期末把预算调高，不会凭空「攒下」一笔）。
+    // 没怎么记账的不算（第 38 批 k）：预算会自动沿用，一期只记一笔就「省下」了几千是假的
+    let sum = 0;
+    for (const b of budgets) {
+      const limit = rewardLimitOf(b);
+      const p = limit == null ? null : periodByKey(rules, b.period);
+      if (limit == null || !p || p.end >= today || !isTrackedPeriod(ledgerEntries, p, ledgerNoSpendDays)) continue;
+      sum += Math.max(0, roundMoney(limit - sumExpense(ledgerEntries, p.start, p.end)));
+    }
+    return roundMoney(sum);
   },
 
-  claimLedgerBudgetBonus: async (period) => {
-    const s = get().settings;
-    if ((s.ledgerBudgetBonusMonths ?? []).includes(period)) return false;
-    if (cycleRangeForKey(!!s.ledgerPayCycleEnabled, s.ledgerResetDay ?? 1, period)[1] >= toLocalDateKey()) return false; // 仅已完整结束的周期发放
-    const budget = get().getBudget(period)?.monthlyLimit;
-    if (budget == null || get().getPeriodExpense(period) > roundMoney(budget)) return false;
-    if (!get().isLedgerPeriodTracked(period)) return false; // 这一期没怎么记账：没超预算不是守住的，不发（名额也不烧）
+  claimLedgerBudgetBonus: async (periodKey) => {
+    const period = periodByKey(get().ledgerCycleRules, periodKey);
+    if (!period || period.end >= toLocalDateKey()) return false; // 过完的才发
+    const names = claimNamesOf(period, get().ledgerCycleRules);
+    const taken = (list?: string[]) => (list ?? []).some(k => names.includes(k));
+    if (taken(get().settings.ledgerBudgetBonusMonths)) return false;
+    // 没怎么记账的那一期：没超预算不是守住的，不发（名额也不烧）——periodRecap 的 kept 已经含了这一条
+    if (!periodRecap(get().ledgerEntries, period, get().getBudget(period.key), get().ledgerNoSpendDays).kept) return false;
     const granted = await get().earnLedgerSp(10, 'flat');
     if (granted <= 0) return false; // 无战场→SP 没发，不烧名额、不弹横幅（M1）
     // 名额数组必须在 await 之后**重读**再追加：earnLedgerSp 内部也写 settings，
-    // 拿 await 之前抓的 s 去展开就是一次 lost update，会把期间写进去的其它名额抹掉（FS7 审查）
+    // 拿 await 之前抓的去展开就是一次 lost update，会把期间写进去的其它名额抹掉（FS7 审查）
     const claimed = get().settings.ledgerBudgetBonusMonths ?? [];
-    if (claimed.includes(period)) return true; // 竞态下已被另一次调用记账，不重复追加
-    await get().updateSettings({ ledgerBudgetBonusMonths: [...claimed, period] });
+    if (taken(claimed)) return true; // 竞态下已被另一次调用记账，不重复追加
+    await get().updateSettings({ ledgerBudgetBonusMonths: [...claimed, period.key] });
     return true;
   },
 
-  claimLedgerChallengeBonus: async (period) => {
-    const s = get().settings;
-    if ((s.ledgerChallengeWonMonths ?? []).includes(period)) return null;
-    if (cycleRangeForKey(!!s.ledgerPayCycleEnabled, s.ledgerResetDay ?? 1, period)[1] >= toLocalDateKey()) return null; // 仅已完整结束的周期
-    const b = get().getBudget(period);
-    if (b?.monthlyLimit == null || b.savingsGoal == null || b.savingsGoal <= 0) return null;
-    if (!get().isLedgerPeriodTracked(period)) return null; // 同上：没怎么记账的周期不算达成
-    const saved = roundMoney(b.monthlyLimit - get().getPeriodExpense(period));
-    if (saved < roundMoney(b.savingsGoal)) return null; // 未达成挑战
+  claimLedgerChallengeBonus: async (periodKey) => {
+    const period = periodByKey(get().ledgerCycleRules, periodKey);
+    if (!period || period.end >= toLocalDateKey()) return null; // 过完的才发
+    const names = claimNamesOf(period, get().ledgerCycleRules);
+    const taken = (list?: string[]) => (list ?? []).some(k => names.includes(k));
+    if (taken(get().settings.ledgerChallengeWonMonths)) return null;
+    const recap = periodRecap(get().ledgerEntries, period, get().getBudget(period.key), get().ledgerNoSpendDays);
+    if (!recap.goalMet || recap.baseline == null) return null; // 没达成（没怎么记账的也不算）
+    const saved = roundMoney(recap.baseline - recap.expense);
     const granted = await get().earnLedgerSp(10, 'flat');
     if (granted <= 0) return null; // 无战场→不发不烧名额（M1）
     const won = get().settings.ledgerChallengeWonMonths ?? []; // 同上：await 之后重读再追加
-    if (won.includes(period)) return saved;
-    await get().updateSettings({ ledgerChallengeWonMonths: [...won, period] });
+    if (taken(won)) return saved;
+    await get().updateSettings({ ledgerChallengeWonMonths: [...won, period.key] });
     return saved;
   },
 

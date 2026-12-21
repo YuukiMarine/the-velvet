@@ -12,11 +12,12 @@ import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { SheetModal } from '@/components/SheetModal';
 import { SegmentTabs } from '@/components/SegmentTabs';
-import { catMeta, CATEGORY_KEYS, sym, fmtMoney, fmtSigned, shiftMonth, ledgerCycle, cycleRangeForKey, roundMoney } from '@/utils/ledgerFormat';
+import { catMeta, CATEGORY_KEYS, sym, fmtMoney, fmtSigned, roundMoney } from '@/utils/ledgerFormat';
+import { nextPeriod, periodOf, prevPeriod, type LedgerPeriod } from '@/utils/ledgerPeriods';
 import { buildSettlementData, generateSettlement, settleRange, shiftSettleAnchor, type SettleScope, type SettlementResult } from '@/utils/ledgerSettlement';
 import { renderMarkdown } from '@/utils/markdown';
 import { Donut } from '@/components/ledger/Donut';
-import { expenseOf, isRefund, sumExpense, sumIncome } from '@/utils/ledgerMath';
+import { entriesWithin, expenseOf, isRefund, sumExpense, sumIncome } from '@/utils/ledgerMath';
 import { UNASSIGNED_LABEL, isDebtKind } from '@/utils/ledgerAccounts';
 import type { LedgerEntry, LedgerExpenseType } from '@/types';
 import DOMPurify from 'dompurify';
@@ -63,18 +64,21 @@ function BarRow({ label, amount, max, $ }: { label: string; amount: number; max:
 }
 
 export function LedgerStats() {
-  const { settings, ledgerEntries, ledgerAccounts, getBudget, claimLedgerBudgetBonus, claimLedgerChallengeBonus } = useAppStore(useShallow(s => ({ settings: s.settings, ledgerEntries: s.ledgerEntries, ledgerAccounts: s.ledgerAccounts, getBudget: s.getBudget, claimLedgerBudgetBonus: s.claimLedgerBudgetBonus, claimLedgerChallengeBonus: s.claimLedgerChallengeBonus })));
+  // budgets / ledgerNoSpendDays 只为订阅：getBudget 读的是它们
+  const { settings, ledgerEntries, ledgerAccounts, rules, getBudget, claimLedgerBudgetBonus, claimLedgerChallengeBonus } = useAppStore(useShallow(s => ({
+    settings: s.settings, ledgerEntries: s.ledgerEntries, ledgerAccounts: s.ledgerAccounts, rules: s.ledgerCycleRules, budgets: s.budgets,
+    getBudget: s.getBudget, claimLedgerBudgetBonus: s.claimLedgerBudgetBonus, claimLedgerChallengeBonus: s.claimLedgerChallengeBonus,
+  })));
   const $ = sym(settings.currency);
-  // 第 13 轮 P0：发薪日周期开着时，统计 / 预算对比 / 结算都按周期（原来这里按自然月，预算却按周期键存，对不上）
-  const payCycle = settings.ledgerPayCycleEnabled === true;
-  const resetDay = settings.ledgerResetDay ?? 1;
-  const cycleOpts = useMemo(() => ({ payCycle, resetDay }), [payCycle, resetDay]);
-  const currentKey = ledgerCycle(payCycle, resetDay, toLocalDateKey()).key;
-  const rangeOf = (p: string) => cycleRangeForKey(payCycle, resetDay, p);
+  const todayKey = toLocalDateKey();
+  const current = periodOf(rules, todayKey);
+  // 看的是哪一期：记那一期里的一天，切法怎么变都能重新落到对的那一期上
+  const [anchor, setAnchor] = useState(todayKey);
+  const period = useMemo(() => periodOf(rules, anchor), [rules, anchor]);
+  const prevP = useMemo(() => prevPeriod(rules, period), [rules, period]);
+  const word = period.monthly ? '本月' : '本期';
+  const prevWord = period.monthly ? '上月' : '上期';
   const mdOf = (k: string) => { const [, m, d] = k.split('-'); return `${Number(m)}/${Number(d)}`; };
-  const periodLabel = (p: string) => { if (!payCycle) return p; const [a, b] = rangeOf(p); return `${mdOf(a)} – ${mdOf(b)}`; };
-  const keyOfAnchor = (anchor: string) => ledgerCycle(payCycle, resetDay, anchor).key;
-  const [period, setPeriod] = useState(() => ledgerCycle(settings.ledgerPayCycleEnabled === true, settings.ledgerResetDay ?? 1, toLocalDateKey()).key);
   // 结算（周/月，独立于上方统计月份）
   const [settleOpen, setSettleOpen] = useState(false);
   const [settleScope, setSettleScope] = useState<SettleScope>('month');
@@ -85,14 +89,12 @@ export function LedgerStats() {
   const [challengeWon, setChallengeWon] = useState<number | null>(null);
 
   const settleData = useMemo(() => {
-    const [, end] = settleRange(settleScope, settleAnchor, cycleOpts);
-    return buildSettlementData(ledgerEntries, settleScope, settleAnchor, getBudget(ledgerCycle(cycleOpts.payCycle, cycleOpts.resetDay, end).key)?.monthlyLimit, settings.currency, cycleOpts);
-  }, [ledgerEntries, settleScope, settleAnchor, getBudget, settings.currency, cycleOpts]);
+    const [, end] = settleRange(settleScope, settleAnchor, rules);
+    return buildSettlementData(ledgerEntries, settleScope, settleAnchor, getBudget(periodOf(rules, end).key)?.monthlyLimit, settings.currency, rules);
+  }, [ledgerEntries, settleScope, settleAnchor, getBudget, settings.currency, rules]);
+  const settlePeriod = periodOf(rules, settleAnchor);
 
-  const todayKey = toLocalDateKey();
-  const atCurrentPeriod = settleScope === 'month'
-    ? keyOfAnchor(settleData.rangeStart) >= currentKey
-    : settleData.rangeEnd >= todayKey;
+  const atCurrentPeriod = settleData.rangeEnd >= todayKey;
 
   const openSettle = () => { setSettleScope('month'); setSettleAnchor(toLocalDateKey()); setSettleOpen(true); };
 
@@ -103,8 +105,8 @@ export function LedgerStats() {
     (async () => {
       setSettleBusy(true);
       setSettleResult(null);
-      setBonus(settleScope === 'month' ? await claimLedgerBudgetBonus(keyOfAnchor(settleAnchor)) : false);
-      setChallengeWon(settleScope === 'month' ? await claimLedgerChallengeBonus(keyOfAnchor(settleAnchor)) : null);
+      setBonus(settleScope === 'month' ? await claimLedgerBudgetBonus(settlePeriod.key) : false);
+      setChallengeWon(settleScope === 'month' ? await claimLedgerChallengeBonus(settlePeriod.key) : null);
       const r = await generateSettlement(settleData, settings);
       if (!cancelled) { setSettleResult(r); setSettleBusy(false); }
     })();
@@ -113,13 +115,13 @@ export function LedgerStats() {
   }, [settleOpen, settleScope, settleAnchor]);
 
   const s = useMemo(() => {
-    const monthOf = (p: string) => { const [a, b] = cycleRangeForKey(payCycle, resetDay, p); return ledgerEntries.filter(e => e.date >= a && e.date <= b); };
+    const rowsOf = (p: LedgerPeriod) => entriesWithin(ledgerEntries, p.start, p.end);
     const sum = (rows: LedgerEntry[]) => roundMoney(rows.reduce((a, e) => a + e.amount, 0));
     // 净支出：退款 / 报销冲减，退得比花得多按 0
     const net = (rows: LedgerEntry[]) => Math.max(0, roundMoney(rows.reduce((a, e) => a + expenseOf(e), 0)));
     const ofCat = (rows: LedgerEntry[], k: LedgerExpenseType) => rows.filter(e => (e.type ?? 'other') === k);
-    const cur = monthOf(period);
-    const prev = monthOf(shiftMonth(period, -1));
+    const cur = rowsOf(period);
+    const prev = rowsOf(prevP);
     const prevExp = prev.filter(e => e.direction === 'expense');
     const curExp = cur.filter(e => e.direction === 'expense');
     const curInc = cur.filter(e => e.direction === 'income');
@@ -151,23 +153,17 @@ export function LedgerStats() {
     const incomeLabor = sum(curInc.filter(e => e.incomeType === 'labor'));
 
     return { totalExpense, totalIncome, prevExpense, byCat, movers, byChannel, repaid, refunded, incomeLabor, incomeOther: roundMoney(totalIncome - incomeLabor) };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ledgerEntries, ledgerAccounts, period, payCycle, resetDay]);
+  }, [ledgerEntries, ledgerAccounts, period, prevP]);
 
   const trend = useMemo(() => {
-    const months: string[] = [];
-    for (let i = 5; i >= 0; i--) months.push(shiftMonth(period, -i));
-    return months.map(mk => {
-      const [a, b] = cycleRangeForKey(payCycle, resetDay, mk);
-      return {
-        month: mk,
-        expense: sumExpense(ledgerEntries, a, b),
-      };
-    });
-  }, [ledgerEntries, period, payCycle, resetDay]);
+    const six: LedgerPeriod[] = [period];
+    while (six.length < 6) six.unshift(prevPeriod(rules, six[0]));
+    return six.map(p => ({ period: p, expense: sumExpense(ledgerEntries, p.start, p.end) }));
+  }, [ledgerEntries, period, rules]);
 
-  const budget = getBudget(period)?.monthlyLimit;
-  const savingsGoal = getBudget(period)?.savingsGoal;
+  const budgetRow = getBudget(period.key);
+  const budget = budgetRow?.monthlyLimit;
+  const savingsGoal = budgetRow?.savingsGoal;
   const over = budget != null && s.totalExpense > budget;
   const progress = budget ? s.totalExpense / budget : 0;
   const momPct = s.prevExpense > 0 ? ((s.totalExpense - s.prevExpense) / s.prevExpense) * 100 : null;
@@ -179,17 +175,18 @@ export function LedgerStats() {
     <div className="space-y-3">
       {/* 月份导航 */}
       <div className="flex items-center justify-between">
-        <button onClick={() => setPeriod(p => shiftMonth(p, -1))} className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700">‹</button>
-        <span className="text-sm font-bold text-gray-800 dark:text-white tabular-nums">{periodLabel(period)}</span>
+        <button onClick={() => setAnchor(prevP.start)} aria-label="上一期" className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700">‹</button>
+        <span className="text-sm font-bold text-gray-800 dark:text-white tabular-nums">{period.label}</span>
         <button
-          onClick={() => setPeriod(p => shiftMonth(p, 1))}
-          disabled={period >= currentKey}
+          onClick={() => setAnchor(nextPeriod(rules, period).start)}
+          disabled={period.start >= current.start}
+          aria-label="下一期"
           className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-30"
         >›</button>
       </div>
 
       {/* 收支总览 */}
-      <Card title={payCycle ? '本期收支' : '本月收支'}>
+      <Card title={`${word}收支`}>
         <div className="grid grid-cols-3 gap-2 text-center">
           <div>
             <div className="text-xs text-gray-400">支出</div>
@@ -220,11 +217,11 @@ export function LedgerStats() {
         </button>
       )}
 
-      {!hasAny && <div className="text-center text-sm text-gray-400 py-8">{payCycle ? '这一期还没有记录。' : '这个月还没有记录。'}</div>}
+      {!hasAny && <div className="text-center text-sm text-gray-400 py-8">{period.monthly ? '这个月还没有记录。' : '这一期还没有记录。'}</div>}
 
       {/* 预算对比 */}
       {budget != null && (
-        <Card title={payCycle ? '本期预算' : '本月预算'}>
+        <Card title={`${word}预算`}>
           <div className="flex items-baseline justify-between mb-2 text-sm">
             <span className="text-gray-500 dark:text-gray-400">已花 <b className="text-gray-800 dark:text-gray-100 tabular-nums">{$}{fmtMoney(s.totalExpense)}</b> / {$}{fmtMoney(budget)}</span>
             <span className={`font-bold ${over ? 'text-rose-500' : 'text-emerald-500'}`}>
@@ -267,16 +264,16 @@ export function LedgerStats() {
 
       {/* 环比上月 */}
       {(s.totalExpense > 0 || s.prevExpense > 0) && (
-        <Card title={payCycle ? '环比上期' : '环比上月'}>
+        <Card title={`环比${prevWord}`}>
           <div className="flex items-baseline gap-2 text-sm">
-            <span className="text-gray-500 dark:text-gray-400">{payCycle ? '本期支出' : '本月支出'}</span>
+            <span className="text-gray-500 dark:text-gray-400">{word}支出</span>
             <span className="text-lg font-black text-gray-800 dark:text-white tabular-nums">{$}{fmtMoney(s.totalExpense)}</span>
             {momPct != null && (
               <span className={`text-xs font-bold ${momPct > 0 ? 'text-rose-500' : 'text-emerald-500'}`}>
                 {momPct > 0 ? '↑' : '↓'}{Math.abs(Math.round(momPct))}%
               </span>
             )}
-            <span className="text-xs text-gray-400 ml-auto">{payCycle ? '上期' : '上月'} {$}{fmtMoney(s.prevExpense)}</span>
+            <span className="text-xs text-gray-400 ml-auto">{prevWord} {$}{fmtMoney(s.prevExpense)}</span>
           </div>
           {s.movers.length > 0 && (
             <div className="space-y-1 mt-2 pt-2 border-t border-gray-50 dark:border-gray-700/40">
@@ -295,16 +292,16 @@ export function LedgerStats() {
 
       {/* 月度趋势 */}
       {trend.some(t => t.expense > 0) && (
-        <Card title="月度支出趋势">
+        <Card title="近 6 期支出">
           <div className="flex items-end justify-between gap-1.5 h-28">
             {trend.map(t => {
               const h = (t.expense / maxTrend) * 100;
-              const isCur = t.month === period;
+              const isCur = t.period.key === period.key;
               return (
-                <div key={t.month} className="flex-1 flex flex-col items-center justify-end gap-1 h-full">
+                <div key={t.period.key} className="flex-1 flex flex-col items-center justify-end gap-1 h-full">
                   <span className="text-[10px] tabular-nums text-gray-400">{t.expense > 0 ? fmtMoney(t.expense) : ''}</span>
                   <div className={`w-full rounded-t ${isCur ? 'bg-primary' : 'bg-primary/35'}`} style={{ height: `${t.expense > 0 ? Math.max(h, 4) : 0}%` }} />
-                  <span className={`text-[10px] ${isCur ? 'text-primary font-bold' : 'text-gray-400'}`}>{payCycle ? mdOf(rangeOf(t.month)[0]) : `${Number(t.month.slice(5))}月`}</span>
+                  <span className={`text-[10px] ${isCur ? 'text-primary font-bold' : 'text-gray-400'}`}>{t.period.monthly ? `${Number(t.period.key.slice(5))}月` : mdOf(t.period.start)}</span>
                 </div>
               );
             })}
@@ -320,7 +317,7 @@ export function LedgerStats() {
           </div>
           {s.repaid > 0 && (
             <div className={`${s.byChannel.length > 0 ? 'mt-2 pt-2 border-t border-gray-50 dark:border-gray-700/40 ' : ''}flex items-baseline justify-between text-xs`}>
-              <span className="text-gray-500 dark:text-gray-400">🔁 {payCycle ? '本期' : '本月'}还款 <span className="text-gray-400">不算支出</span></span>
+              <span className="text-gray-500 dark:text-gray-400">🔁 {word}还款 <span className="text-gray-400">不算支出</span></span>
               <span className="font-bold tabular-nums text-gray-700 dark:text-gray-200">{$}{fmtMoney(s.repaid)}</span>
             </div>
           )}
@@ -349,9 +346,9 @@ export function LedgerStats() {
           />
           {/* 周期导航 */}
           <div className="flex items-center justify-between">
-            <button onClick={() => setSettleAnchor(a => shiftSettleAnchor(settleScope, a, -1, cycleOpts))} className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700">‹</button>
+            <button onClick={() => setSettleAnchor(a => shiftSettleAnchor(settleScope, a, -1, rules))} className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700">‹</button>
             <span className="text-sm font-bold text-gray-800 dark:text-white tabular-nums">{settleData.label}</span>
-            <button onClick={() => setSettleAnchor(a => shiftSettleAnchor(settleScope, a, 1, cycleOpts))} disabled={atCurrentPeriod} className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-30">›</button>
+            <button onClick={() => setSettleAnchor(a => shiftSettleAnchor(settleScope, a, 1, rules))} disabled={atCurrentPeriod} className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-30">›</button>
           </div>
 
           {challengeWon != null && (
@@ -361,7 +358,7 @@ export function LedgerStats() {
           )}
           {bonus && (
             <div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-4 py-3 text-sm font-bold text-amber-700 dark:text-amber-300 text-center">
-              🎉 {payCycle ? '这一期' : '本月'}不超预算 · +10 SP
+              🎉 {settlePeriod.monthly ? '这个月' : '这一期'}没超预算 · +10 SP
             </div>
           )}
 

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { LedgerEntry } from '@/types';
 import {
-  LEDGER_MIN_ACTIVE_DAYS, activeDays, adjustDeltaOf, coveredByAnchor, entryOrder, expenseOf, incomeOf,
+  activeDays, adjustDeltaOf, coveredByAnchor, entriesWithin, entryOrder, expenseOf, incomeOf,
   isAnchor, isRefund, isRewardable, isSpend, isTrackedPeriod, mergeAccountEntries, periodRecap, renameAccountEntries, replayBalances,
-  replayBalancesCached, sumExpense, sumIncome,
+  replayBalancesCached, spendDayOf, sumExpense, sumIncome,
 } from '@/utils/ledgerMath';
+import { FULL_PERIOD_MIN_DAYS, NATURAL_MONTH, periodOf } from '@/utils/ledgerPeriods';
 
 let seq = 0;
 /** 造一笔流水：createdAt 按调用顺序递增，想改先后就显式给 at（分钟） */
@@ -233,20 +234,65 @@ describe('余额：按时间重放', () => {
   });
 });
 
+/** 2026 年 11 月（自然月）/ 11/25 起的发薪日周期 */
+const NOV = periodOf(NATURAL_MONTH, '2026-11-15');
+/** 早早就有一笔账：后面这些小结都是「不是第一期」的情形 */
+const EARLY = () => spend(1, '2026-01-05');
+
 describe('一个周期算不算认真记过', () => {
-  it('按有流水的日子数，对账不算', () => {
+  it('只有真实的支出和收入算「记过」：转账、退款、对账都是整理账目', () => {
     const rows = [
       spend(10, '2026-11-01'), spend(10, '2026-11-01'), earn(5, '2026-11-02'), move(5, '2026-11-03', 'A', 'B'),
-      anchor(100, '2026-11-04'), spend(10, '2026-12-01'),
+      anchor(100, '2026-11-04'), spend(10, '2026-11-05', undefined, { refund: true }), spend(10, '2026-12-01'),
     ];
-    expect(activeDays(rows, '2026-11-01', '2026-11-30')).toBe(3);
+    expect(activeDays(rows, '2026-11-01', '2026-11-30')).toBe(2);
   });
 
-  it(`不满 ${LEDGER_MIN_ACTIVE_DAYS} 天不算，满了才算`, () => {
-    const days = (n: number) => Array.from({ length: n }, (_, i) => spend(10, `2026-11-${String(i + 1).padStart(2, '0')}`));
-    expect(isTrackedPeriod(days(LEDGER_MIN_ACTIVE_DAYS - 1), '2026-11-01', '2026-11-30')).toBe(false);
-    expect(isTrackedPeriod(days(LEDGER_MIN_ACTIVE_DAYS), '2026-11-01', '2026-11-30')).toBe(true);
-    expect(isTrackedPeriod([spend(10, '2026-11-15')], '2026-11-01', '2026-11-30')).toBe(false);
+  it('点过「今天没花钱」的日子也算；和有流水的同一天不重复数；这一期之外的不算', () => {
+    const rows = [spend(10, '2026-11-01'), earn(5, '2026-11-02')];
+    expect(activeDays(rows, '2026-11-01', '2026-11-30', ['2026-11-02', '2026-11-08', '2026-10-31', '2026-12-01'])).toBe(3);
+  });
+
+  it(`整期要满 ${FULL_PERIOD_MIN_DAYS} 天`, () => {
+    const days = (n: number) => [EARLY(), ...Array.from({ length: n }, (_, i) => spend(10, `2026-11-${String(i + 1).padStart(2, '0')}`))];
+    expect(isTrackedPeriod(days(FULL_PERIOD_MIN_DAYS - 1), NOV)).toBe(false);
+    expect(isTrackedPeriod(days(FULL_PERIOD_MIN_DAYS), NOV)).toBe(true);
+    expect(isTrackedPeriod(days(FULL_PERIOD_MIN_DAYS - 1), NOV, ['2026-11-20'])).toBe(true); // 打卡补上一天
+  });
+
+  it('半路开始记的第一期：按剩下的天数折算——11/21 开始记，10 天里记够 4 天就算', () => {
+    const rows = [spend(10, '2026-11-21'), spend(10, '2026-11-22'), spend(10, '2026-11-25')];
+    expect(isTrackedPeriod(rows, NOV)).toBe(false);
+    expect(isTrackedPeriod([...rows, spend(5, '2026-11-28')], NOV)).toBe(true);
+  });
+});
+
+describe('退款算在哪一天', () => {
+  const shoes = spend(300, '2026-11-20', '微信', { type: 'shopping' });
+  const back = spend(120, '2026-12-03', '微信', { refund: true, refundOf: shoes.id, type: 'shopping' });
+  const rows = [EARLY(), shoes, back, spend(50, '2026-12-05')];
+
+  it('关联了原来那笔：冲的是原来那笔那期的支出，钱到账的那期不受影响', () => {
+    expect(sumExpense(rows, '2026-11-01', '2026-11-30')).toBe(180);
+    expect(sumExpense(rows, '2026-12-01', '2026-12-31')).toBe(50);
+    expect(entriesWithin(rows, '2026-11-01', '2026-11-30').map(e => e.id)).toEqual([shoes.id, back.id]);
+  });
+
+  it('只给了筛过的一部分流水：原来那笔从整本账里找', () => {
+    const december = [back, rows[3]];
+    expect(spendDayOf(back, rows)).toBe('2026-11-20');
+    expect(sumExpense(december, '2026-12-01', '2026-12-31', rows)).toBe(50);
+    // 不给整本账：找不到原来那笔，只能按它自己的日期算
+    expect(sumExpense(december, '2026-12-01', '2026-12-31')).toBe(0);
+  });
+
+  it('没关联、原来那笔删了、或者关联到的不是支出：按它自己的日期算', () => {
+    const loose = spend(20, '2026-12-08', undefined, { refund: true });
+    const orphan = spend(20, '2026-12-09', undefined, { refund: true, refundOf: 'gone' });
+    const income = earn(100, '2026-11-10');
+    const odd = spend(20, '2026-12-10', undefined, { refund: true, refundOf: income.id });
+    const all = [income, loose, orphan, odd];
+    expect(all.slice(1).map(e => spendDayOf(e, all))).toEqual(['2026-12-08', '2026-12-09', '2026-12-10']);
   });
 });
 
@@ -365,58 +411,67 @@ describe('账户合并 / 删除：余额一分不差', () => {
 });
 
 describe('一期过完的小结（月末奖励发不发看它）', () => {
-  const START = '2026-11-01';
-  const END = '2026-11-30';
-  /** 11 月里连着 n 天各记一笔 amount */
-  const daily = (n: number, amount: number) => Array.from({ length: n }, (_, i) => spend(amount, `2026-11-${String(i + 1).padStart(2, '0')}`));
+  /** 11 月里连着 n 天各记一笔 amount（之前就在记账了） */
+  const daily = (n: number, amount: number) => [EARLY(), ...Array.from({ length: n }, (_, i) => spend(amount, `2026-11-${String(i + 1).padStart(2, '0')}`))];
+  const FULL = { start: '2026-11-01', days: 30, late: false, minDays: FULL_PERIOD_MIN_DAYS };
 
   it('记够天数、没超预算：守住了；差多少达成省钱目标一目了然', () => {
-    const r = periodRecap([...daily(LEDGER_MIN_ACTIVE_DAYS, 100), earn(8000, '2026-11-10')], START, END, { monthlyLimit: 3000, savingsGoal: 1500 });
+    const r = periodRecap([...daily(10, 100), earn(8000, '2026-11-10')], NOV, { monthlyLimit: 3000, savingsGoal: 1500 });
     expect(r).toEqual({
-      expense: 1000, income: 8000, days: LEDGER_MIN_ACTIVE_DAYS, tracked: true,
-      budget: 3000, left: 2000, savingsGoal: 1500, kept: true, goalMet: true,
+      expense: 1000, income: 8000, days: 10, terms: FULL, tracked: true,
+      budget: 3000, left: 2000, baseline: 3000, savingsGoal: 1500, kept: true, goalMet: true,
     });
   });
 
   it('省钱目标差一点：守住了预算，挑战没成', () => {
-    const r = periodRecap(daily(12, 200), START, END, { monthlyLimit: 3000, savingsGoal: 1000 });
+    const r = periodRecap(daily(12, 200), NOV, { monthlyLimit: 3000, savingsGoal: 1000 });
     expect(r).toMatchObject({ expense: 2400, left: 600, kept: true, goalMet: false });
   });
 
   it('刚好花完预算算守住；多一分就是超支', () => {
-    expect(periodRecap(daily(10, 300), START, END, { monthlyLimit: 3000 })).toMatchObject({ left: 0, kept: true });
-    const over = periodRecap([...daily(10, 300), spend(0.01, '2026-11-20')], START, END, { monthlyLimit: 3000 });
+    expect(periodRecap(daily(10, 300), NOV, { monthlyLimit: 3000 })).toMatchObject({ left: 0, kept: true });
+    const over = periodRecap([...daily(10, 300), spend(0.01, '2026-11-20')], NOV, { monthlyLimit: 3000 });
     expect(over.left).toBe(-0.01);
     expect(over.kept).toBe(false);
   });
 
+  it('奖励按期初定下的数判：期末把预算调高，页面显示没超，奖励照样不发', () => {
+    const r = periodRecap(daily(10, 350), NOV, { monthlyLimit: 4000, baseline: 3000, savingsGoal: 100 });
+    expect(r).toMatchObject({ expense: 3500, budget: 4000, left: 500, baseline: 3000, kept: false, goalMet: false });
+    // 反过来，中途调低也不会冤枉人
+    expect(periodRecap(daily(10, 280), NOV, { monthlyLimit: 2500, baseline: 3000 })).toMatchObject({ left: -300, kept: true });
+  });
+
+  it('预算删掉了的：不判', () => {
+    expect(periodRecap(daily(10, 1), NOV, { baseline: 3000 })).toMatchObject({ kept: false, goalMet: false });
+    expect(periodRecap(daily(10, 1), NOV, { baseline: 3000 })).not.toHaveProperty('budget');
+  });
+
   it('只记了一两笔：预算再宽裕也不算守住（预算会自动沿用，不记账不该白拿奖励）', () => {
-    const r = periodRecap([spend(10, '2026-11-03')], START, END, { monthlyLimit: 3000, savingsGoal: 500 });
+    const r = periodRecap([EARLY(), spend(10, '2026-11-03')], NOV, { monthlyLimit: 3000, savingsGoal: 500 });
     expect(r).toMatchObject({ days: 1, tracked: false, left: 2990, kept: false, goalMet: false });
-    expect(periodRecap(daily(LEDGER_MIN_ACTIVE_DAYS - 1, 1), START, END, { monthlyLimit: 3000 }).kept).toBe(false);
+    expect(periodRecap(daily(FULL_PERIOD_MIN_DAYS - 1, 1), NOV, { monthlyLimit: 3000 }).kept).toBe(false);
   });
 
   it('没设预算：只有收支和天数', () => {
-    const r = periodRecap(daily(15, 10), START, END);
-    expect(r).toEqual({ expense: 150, income: 0, days: 15, tracked: true, kept: false, goalMet: false });
-    expect(periodRecap(daily(15, 10), START, END, { savingsGoal: 100 })).toMatchObject({ kept: false, goalMet: false });
+    const r = periodRecap(daily(15, 10), NOV);
+    expect(r).toEqual({ expense: 150, income: 0, days: 15, terms: FULL, tracked: true, kept: false, goalMet: false });
+    expect(periodRecap(daily(15, 10), NOV, { savingsGoal: 100 })).toMatchObject({ kept: false, goalMet: false });
   });
 
-  it('退款冲减支出；转账不算；这一期之外的不算', () => {
+  it('退款冲减支出；转账不算；这一期之外的不算；退款、转账那天不算「记过账」', () => {
     const rows = [
       ...daily(10, 100),
       spend(300, '2026-11-12', '微信', { refund: true }),
       move(5000, '2026-11-13', '招行', '信用卡'),
       spend(999, '2026-10-31'), spend(999, '2026-12-01'),
     ];
-    const r = periodRecap(rows, START, END, { monthlyLimit: 800 });
-    expect(r).toMatchObject({ expense: 700, left: 100, kept: true });
-    // 退款、转账那两天也算「记过账」
-    expect(r.days).toBe(12);
+    const r = periodRecap(rows, NOV, { monthlyLimit: 800 });
+    expect(r).toMatchObject({ expense: 700, left: 100, kept: true, days: 10 });
   });
 
   it('省钱目标填 0 / 负数等于没设', () => {
-    expect(periodRecap(daily(10, 1), START, END, { monthlyLimit: 100, savingsGoal: 0 })).not.toHaveProperty('savingsGoal');
-    expect(periodRecap(daily(10, 1), START, END, { monthlyLimit: 100, savingsGoal: -5 }).goalMet).toBe(false);
+    expect(periodRecap(daily(10, 1), NOV, { monthlyLimit: 100, savingsGoal: 0 })).not.toHaveProperty('savingsGoal');
+    expect(periodRecap(daily(10, 1), NOV, { monthlyLimit: 100, savingsGoal: -5 }).goalMet).toBe(false);
   });
 });

@@ -9,7 +9,6 @@ import { useAppStore, toLocalDateKey } from '@/store';
 import { db } from '@/db';
 import { TAROT_BY_ID } from '@/constants/tarot';
 import { BUILTIN_NAVIGATOR_PRESETS } from '@/constants/navigatorPresets';
-import { ledgerCycle } from '@/utils/ledgerFormat';
 import { sumExpense } from '@/utils/ledgerMath';
 import { ledgerSummaryLines, type LedgerBudgetFact } from '@/utils/navigatorLedger';
 import { dayLabelCN, daysBetween, relativeDayCN, shiftKey } from '@/utils/navigatorClock';
@@ -227,7 +226,7 @@ function qLedger(q: { days?: number; month?: string }, todayKey: string): string
   // 第 38 批 k：口径交给 ledgerMath（退款冲减、转账不算）；问的范围含今天、又设了预算，就把这一期预算的情况一并交代
   let budget: LedgerBudgetFact | undefined;
   if (from <= todayKey && to >= todayKey) {
-    const cyc = ledgerCycle(s.settings.ledgerPayCycleEnabled === true, s.settings.ledgerResetDay ?? 1, todayKey);
+    const cyc = s.getLedgerPeriod(todayKey);
     const limit = s.getBudget(cyc.key)?.monthlyLimit;
     if (typeof limit === 'number' && limit > 0) {
       budget = { label: cyc.label, limit, spent: sumExpense(s.ledgerEntries, cyc.start, cyc.end), daysLeft: daysBetween(todayKey, cyc.end) + 1 };

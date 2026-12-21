@@ -1,5 +1,5 @@
 import Dexie, { Table } from 'dexie';
-import { User, Attribute, Activity, Achievement, Skill, DailyEvent, DailyDivination, LongReading, FateGlimpse, Settings, Todo, TodoCompletion, PeriodSummary, WeeklyGoal, Persona, Shadow, BattleState, Confidant, ConfidantEvent, CounselSession, CounselArchive, CallingCard, LedgerEntry, Budget, LedgerAsset, LedgerAccount, Wish, NavigatorSessionRow, NavigatorMessageRow, NavigatorMemo, NavigatorPreset, TowerStratum, OnlineCardFace, ActivityImage, ActivityImageData, SeasonStamp, Quest, BgmTrack, NavigatorActionRow } from '@/types';
+import { User, Attribute, Activity, Achievement, Skill, DailyEvent, DailyDivination, LongReading, FateGlimpse, Settings, Todo, TodoCompletion, PeriodSummary, WeeklyGoal, Persona, Shadow, BattleState, Confidant, ConfidantEvent, CounselSession, CounselArchive, CallingCard, LedgerEntry, Budget, LedgerAsset, LedgerAccount, LedgerMetaRow, Wish, NavigatorSessionRow, NavigatorMessageRow, NavigatorMemo, NavigatorPreset, TowerStratum, OnlineCardFace, ActivityImage, ActivityImageData, SeasonStamp, Quest, BgmTrack, NavigatorActionRow } from '@/types';
 
 export class PGTDatabase extends Dexie {
   users!: Table<User>;
@@ -27,6 +27,7 @@ export class PGTDatabase extends Dexie {
   budgets!: Table<Budget>;              // F5 月度预算
   assets!: Table<LedgerAsset>;          // F5 固定资产（phase ②）
   ledgerAccounts!: Table<LedgerAccount>; // 第 38 批 k 记账账户（本地专属，和流水同口径）
+  ledgerMeta!: Table<LedgerMetaRow>;     // 第 38 批 r 预算周期的切法 / 没花钱打卡 / 提醒记录（本地专属，和流水同口径）
   wishes!: Table<Wish>;                 // F3 愿望清单（终极目标 + 子愿望）
   navigatorSessions!: Table<NavigatorSessionRow>;   // F6 黑猫会话（每日每人格）
   navigatorMessages!: Table<NavigatorMessageRow>;   // F6 会话消息
@@ -337,6 +338,13 @@ export class PGTDatabase extends Dexie {
     // （空表 = 从旧渠道名搬家；流水里冒出没登记的名字 = 补登记），导入旧备份走的也是同一条路。
     this.version(21).stores({
       ledgerAccounts: 'id, name, kind, createdAt'
+    });
+
+    // v22（第 38 批 r）：记账簿记（一类一行，见 types 的 LedgerMetaRow）。以前预算周期的切法在 settings 里——那张表会上云，
+    // 而且只有「现在的切法」一份，改一次就把过去每一期都重新划了。和记账各表同口径：不进 SYNC_TABLES，进主备份。
+    // 同样不写 upgrade：由 store.loadLedger 在第一次读账时从旧设置建出来（顺手把发薪日用户的预算换成新键），导入旧备份走的也是同一条路。
+    this.version(22).stores({
+      ledgerMeta: 'id'
     });
   }
 }

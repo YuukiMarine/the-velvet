@@ -12,7 +12,7 @@
 import type { LedgerAccount, LedgerEntry, LedgerExpenseType, LedgerIncomeType } from '@/types';
 import { CATEGORY_META, INCOME_META } from '@/utils/ledgerFormat';
 import { accountLabel, defaultAccountFor, findAccount, isDebtKind, resolveAccountName } from '@/utils/ledgerAccounts';
-import { expenseOf, isSpend } from '@/utils/ledgerMath';
+import { entriesWithin, expenseOf, isSpend, spendDayOf } from '@/utils/ledgerMath';
 import { normalizeAIResult } from '@/utils/ledgerParse';
 import { dayLabelCN, relativeDayCN, shiftKey } from '@/utils/navigatorClock';
 
@@ -205,7 +205,7 @@ const money = (n: number): string => `¥${Math.round(n * 100) / 100}`;
 export function ledgerSummaryLines(
   entries: readonly LedgerEntry[], from: string, to: string, label: string, budget?: LedgerBudgetFact,
 ): string[] {
-  const rows = entries.filter((e) => e.date >= from && e.date <= to && e.direction !== 'adjust');
+  const rows = entriesWithin(entries, from, to).filter((e) => e.direction !== 'adjust'); // 关联了原来那笔的退款，算在原来那笔那天
   const budgetLine = budget
     ? `本期预算（${budget.label}）${money(budget.limit)}：已花 ${money(budget.spent)}，${budget.spent > budget.limit ? `超了 ${money(budget.spent - budget.limit)}` : `还剩 ${money(budget.limit - budget.spent)}`}，这一期还有 ${budget.daysLeft} 天`
     : '';
@@ -268,8 +268,9 @@ export function weekSpendOf(entries: readonly LedgerEntry[], todayKey: string): 
   let prev = 0;
   for (const e of entries) {
     if (e.direction !== 'expense') continue;
-    if (e.date >= weekStart && e.date <= todayKey) thisWeek += expenseOf(e);
-    else if (weeks > 0 && e.date >= prevStart && e.date < weekStart) prev += expenseOf(e);
+    const day = spendDayOf(e, entries);
+    if (day >= weekStart && day <= todayKey) thisWeek += expenseOf(e);
+    else if (weeks > 0 && day >= prevStart && day < weekStart) prev += expenseOf(e);
   }
   return {
     thisWeek: Math.max(0, thisWeek),

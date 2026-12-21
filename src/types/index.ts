@@ -636,7 +636,7 @@ export interface Settings {
   ledgerAttrToday?: number;
   /** F5 今日已发 bonus SP（劳动/值得；日封顶 20，与普通记账 SP 分开计）。 */
   ledgerBonusSpToday?: number;
-  /** F5 月度「不超预算」+10SP 已发放的月份（YYYY-MM），防重复发放。 */
+  /** F5「守住预算」+10SP 已发放的是哪几期（Budget.period；老数据是起始月 YYYY-MM），防重复发放。 */
   ledgerBudgetBonusMonths?: string[];
   /**
    * F5 渠道选项（支付宝/微信…）——**旧字段**（第 38 批 k 起账户住在本机的 ledgerAccounts 表）。
@@ -651,13 +651,14 @@ export interface Settings {
   ledgerLastChannel?: string;
   /** F5 记忆：渠道选择器是否展开——**旧字段**（第 38 批 k 起账户选择器自己管展开）。 */
   ledgerChannelsExpanded?: boolean;
-  /** F5 每月预算重置 / 规划日（发薪日，1–28）；默认 1=自然月初。决定「新周期规划窗」何时弹。 */
+  /**
+   * F5 发薪日（1–28）/「发薪日周期」开关 / 看过规划窗的是哪一期——三个都是**旧字段**（第 38 批 r 起在本机的 ledgerMeta 表里，
+   * 带生效日、按期记）。只在第一次建周期规则时读一次，之后不再读写；留着是因为它们随 settings 在别的设备 / 旧备份里还在。
+   */
   ledgerResetDay?: number;
-  /** F5 启用「发薪日周期」（默认关）：开后预算/今日可花/规划窗/标签按 ledgerResetDay 切分的日期周期，而非日历月。 */
   ledgerPayCycleEnabled?: boolean;
-  /** F5 已确认 / 略过的「新周期规划窗」周期 id（cycle 起始月 YYYY-MM）。 */
   ledgerCycleConfirmed?: string;
-  /** F5 已达成「省钱挑战」并发放 +10SP 的月份（防重复发放）。 */
+  /** F5 已达成「省钱挑战」并发放 +10SP 的是哪几期（同上，防重复发放）。 */
   ledgerChallengeWonMonths?: string[];
   /** F5 资产页「存款」条目是否隐藏（默认显示）。 */
   ledgerSavingsHidden?: boolean;
@@ -1636,16 +1637,43 @@ export interface LedgerAccount {
   createdAt: Date;
 }
 
-/** 月度预算（纪律层，独立于总余额）。一个 period 一条。 */
+/** 预算周期的一条切法：从 from 那天起，每月 day 号起算（1 = 自然月；29–31 在短月落到月底）。第一条的 from 是 ''（从头） */
+export interface LedgerCycleRule {
+  from: string;
+  day: number;
+}
+
+/**
+ * 记账的簿记行（第 38 批 r）：本机专属，和流水同口径——不上云，随本地备份走。一类一行：
+ *   · cycle    预算周期的切法历史 + 已经看过规划窗的是哪一期（以前在 settings 里，跟着设置上云，别的设备会互相覆盖）；
+ *   · nospend  点过「今天没花钱」的日子（算进「记过账的天数」）；
+ *   · alerts   预算提醒说过哪几句（同一件事一期只说一次、一天最多一条）。
+ */
+export type LedgerMetaRow =
+  | { id: 'cycle'; rules: LedgerCycleRule[]; confirmed?: string }
+  | { id: 'nospend'; days: string[] }
+  | { id: 'alerts'; lastDay?: string; raised: string[] };
+
+/** 一期的预算（纪律层，独立于总余额）。一个 period 一条。 */
 export interface Budget {
   id: string;        // = period
-  period: string;    // 'YYYY-MM'
+  /** 哪一期（见 utils/ledgerPeriods）：自然月 = 'YYYY-MM'，其余 = 起始日 'YYYY-MM-DD' */
+  period: string;
+  /** 花费上限；空着 = 这一期没有预算（用户删掉的会留着这一行，免得又从上一期沿用回来） */
   monthlyLimit?: number;
+  /** （第 38 批 r）期初定下的数：奖励按它判。头 3 天内随便改都算，之后再改只影响显示 */
+  baseline?: number;
+  /** （第 38 批 r）baseline 是哪天定的（沿用来的 = 期初那天） */
+  baselineOn?: string;
+  /** （第 38 批 r）过渡期的上限是按天数折算出来的：整期原来是多少（下一期沿用它） */
+  fullLimit?: number;
+  /** （第 38 批 r）用户哪天把这一期的预算删了（'YYYY-MM-DD'） */
+  removedOn?: string;
   /** 「省钱挑战」目标：本月想省下多少（预算−支出 ≥ 此值即达成，次月结算 +10SP） */
   savingsGoal?: number;
   /** 「省钱挑战」目标已修改次数（每月限 2 次） */
   savingsGoalEdits?: number;
-  /** （第 13 轮）这期的花费上限是从哪一期沿用来的（'YYYY-MM'）；用户改过后清掉 */
+  /** （第 13 轮）这期的花费上限是从哪一期沿用来的（那一期的 period）；用户改过后清掉 */
   carriedFrom?: string;
   createdAt: Date;
 }

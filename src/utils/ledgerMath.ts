@@ -6,6 +6,7 @@
  *
  * 四种方向各自的含义：
  *   · expense  支出：算支出，钱从 channel 那个账户出去。带 refund 的是退款 / 报销：**负的支出**（冲减），钱回到 channel。
+ *              关联了原来那笔（refundOf）的退款，冲的是**原来那笔那天**的支出——12 月退了 11 月买的东西，是 11 月少花了，不是 12 月。
  *   · income   收入：算收入，钱进 channel。
  *   · transfer 转账（含还信用卡）：不算收入也不算支出；channel 减、toChannel 加，总余额不变。
  *   · adjust   对账：不算收入也不算支出。带 balanceAfter 的是「锚点」——那一刻这个账户的真实余额；
@@ -13,6 +14,7 @@
  */
 import type { LedgerEntry } from '@/types';
 import { roundMoney } from '@/utils/ledgerFormat';
+import { periodTerms, type LedgerPeriod, type PeriodTerms } from '@/utils/ledgerPeriods';
 
 /** 这笔算多少「支出」：普通支出为正，退款 / 报销为负（冲减），其它方向 0 */
 export function expenseOf(e: LedgerEntry): number {
@@ -33,71 +35,125 @@ export const isAnchor = (e: LedgerEntry): boolean =>
 /** 会拿到记账奖励、也算「记了一笔」的流水：真实的支出和收入。转账 / 退款 / 对账是整理账目，不算 */
 export const isRewardable = (e: LedgerEntry): boolean => isSpend(e) || e.direction === 'income';
 
-const inRange = (e: LedgerEntry, start?: string, end?: string) =>
-  (start == null || e.date >= start) && (end == null || e.date <= end);
+/**
+ * 退款 id → 它冲的是哪一天的支出（原来那笔还在、而且还是一笔支出的话）。没有关联退款的账本是一张空表。
+ * 按流水数组的引用记着：改一笔就换新数组，旧表自然作废。
+ */
+const refundDayCache = new WeakMap<readonly LedgerEntry[], Map<string, string>>();
+function refundDays(all: readonly LedgerEntry[]): Map<string, string> {
+  const hit = refundDayCache.get(all);
+  if (hit) return hit;
+  const map = new Map<string, string>();
+  const links = all.filter(e => isRefund(e) && !!e.refundOf);
+  if (links.length) {
+    const want = new Set(links.map(e => e.refundOf as string));
+    const origin = new Map<string, string>();
+    for (const e of all) if (want.has(e.id) && isSpend(e)) origin.set(e.id, e.date);
+    for (const e of links) { const d = origin.get(e.refundOf as string); if (d) map.set(e.id, d); }
+  }
+  refundDayCache.set(all, map);
+  return map;
+}
+/** 这笔算在哪一天：关联了原来那笔的退款跟着原来那笔走，其余就是它自己的日期。all = 整本账（好找到原来那笔） */
+export function spendDayOf(e: LedgerEntry, all: readonly LedgerEntry[]): string {
+  return (e.refundOf && refundDays(all).get(e.id)) || e.date;
+}
+
+const inRange = (day: string, start?: string, end?: string) => (start == null || day >= start) && (end == null || day <= end);
+
+/** 算在这段日子里的流水（退款按它冲的那天算）。rows 可以是筛过的一部分，all 给整本账 */
+export function entriesWithin(rows: readonly LedgerEntry[], start: string, end: string, all: readonly LedgerEntry[] = rows): LedgerEntry[] {
+  return rows.filter(e => inRange(spendDayOf(e, all), start, end));
+}
 
 /** 区间内的净支出（退款已冲减）；退得比花得多时按 0 算——「已花」不显示成负数 */
-export function sumExpense(entries: readonly LedgerEntry[], start?: string, end?: string): number {
+export function sumExpense(entries: readonly LedgerEntry[], start?: string, end?: string, all: readonly LedgerEntry[] = entries): number {
   let n = 0;
-  for (const e of entries) if (e.direction === 'expense' && inRange(e, start, end)) n += expenseOf(e);
+  for (const e of entries) if (e.direction === 'expense' && inRange(spendDayOf(e, all), start, end)) n += expenseOf(e);
   return Math.max(0, roundMoney(n));
 }
 /** 区间内的收入 */
 export function sumIncome(entries: readonly LedgerEntry[], start?: string, end?: string): number {
   let n = 0;
-  for (const e of entries) if (e.direction === 'income' && inRange(e, start, end)) n += e.amount;
+  for (const e of entries) if (e.direction === 'income' && inRange(e.date, start, end)) n += e.amount;
   return roundMoney(n);
 }
 
-/** 区间内有流水（支出 / 收入 / 转账 / 退款，不含对账）的日子有几天 */
-export function activeDays(entries: readonly LedgerEntry[], start: string, end: string): number {
+/** 账本里最早一笔的日期（没有流水 = undefined）：第一期是半路开始的时候要用 */
+const firstDayCache = new WeakMap<readonly LedgerEntry[], string>();
+export function ledgerFirstDay(entries: readonly LedgerEntry[]): string | undefined {
+  let d = firstDayCache.get(entries);
+  if (d === undefined) {
+    d = '';
+    for (const e of entries) if (!d || e.date < d) d = e.date;
+    firstDayCache.set(entries, d);
+  }
+  return d || undefined;
+}
+
+/**
+ * 区间内有几天「记过账」：真花了钱 / 真有收入的日子，加上点过「今天没花钱」的日子。
+ * 转账、退款、对账是整理账目，不算（第 38 批 r：以前一天转一笔账也算记过）。
+ */
+export function activeDays(entries: readonly LedgerEntry[], start: string, end: string, noSpend: readonly string[] = []): number {
   const days = new Set<string>();
-  for (const e of entries) if (e.direction !== 'adjust' && inRange(e, start, end)) days.add(e.date);
+  for (const e of entries) if (isRewardable(e) && inRange(e.date, start, end)) days.add(e.date);
+  for (const d of noSpend) if (inRange(d, start, end)) days.add(d);
   return days.size;
 }
 
 /**
- * 一个周期至少要有这么多天记过账，才计入「攒下」和月末奖励。
+ * 这一期算不算「认真记过」：不够的不计入「攒下」、不发期末奖励。
  * 原来只看「预算 − 支出」：预算会自动沿用，于是一整期只记一笔 10 块，也算攒下了几千、还发奖励。
+ * 要记够几天由 periodTerms 定：整期 10 天；过渡期、半路开始记的第一期按天数折算。
  */
-export const LEDGER_MIN_ACTIVE_DAYS = 10;
-export function isTrackedPeriod(entries: readonly LedgerEntry[], start: string, end: string): boolean {
-  return activeDays(entries, start, end) >= LEDGER_MIN_ACTIVE_DAYS;
+export function isTrackedPeriod(entries: readonly LedgerEntry[], period: LedgerPeriod, noSpend: readonly string[] = []): boolean {
+  return activeDays(entries, period.start, period.end, noSpend) >= periodTerms(period, ledgerFirstDay(entries)).minDays;
 }
 
-/** 一期过完之后的小结（新一期第一次打开记账时给用户看，也决定月末奖励发不发） */
+/** 一期过完之后的小结（新一期第一次打开记账时给用户看，也决定期末奖励发不发） */
 export interface PeriodRecap {
   expense: number;
   income: number;
   /** 这一期有几天记过账 */
   days: number;
-  /** 记账天数够不够（不够的不计入「攒下」、不发月末奖励） */
+  /** 要记够几天（过渡期、半路开始的第一期会少一些） */
+  terms: PeriodTerms;
+  /** 记账天数够不够（不够的不计入「攒下」、不发期末奖励） */
   tracked: boolean;
   budget?: number;
   /** 预算 − 支出（超支为负）；没设预算就没有 */
   left?: number;
+  /** 奖励按哪个数判（期初定下的那个；和 budget 不一样说明中途改过） */
+  baseline?: number;
   savingsGoal?: number;
   /** 省钱挑战达成了吗（要 tracked） */
   goalMet: boolean;
-  /** 守住预算了吗（要 tracked） */
+  /** 守住预算了吗（要 tracked；按期初定下的那个数判） */
   kept: boolean;
 }
 export function periodRecap(
-  entries: readonly LedgerEntry[], start: string, end: string,
-  budget?: { monthlyLimit?: number; savingsGoal?: number },
+  entries: readonly LedgerEntry[], period: LedgerPeriod,
+  budget?: { monthlyLimit?: number; savingsGoal?: number; baseline?: number },
+  noSpend: readonly string[] = [],
 ): PeriodRecap {
+  const { start, end } = period;
   const expense = sumExpense(entries, start, end);
-  const days = activeDays(entries, start, end);
-  const tracked = days >= LEDGER_MIN_ACTIVE_DAYS;
+  const terms = periodTerms(period, ledgerFirstDay(entries));
+  const days = activeDays(entries, start, end, noSpend);
+  const tracked = days >= terms.minDays;
   const limit = budget?.monthlyLimit;
-  const left = limit != null ? roundMoney(limit - expense) : undefined;
+  // 预算删掉了的（limit 空着）不判；没有期初值的是老数据，按现在这个数判
+  const base = limit != null ? (budget?.baseline ?? limit) : undefined;
   const goal = budget?.savingsGoal != null && budget.savingsGoal > 0 ? budget.savingsGoal : undefined;
+  const spare = base != null ? roundMoney(base - expense) : undefined;
   return {
-    expense, income: sumIncome(entries, start, end), days, tracked,
-    ...(limit != null ? { budget: limit, left } : {}),
+    expense, income: sumIncome(entries, start, end), days, terms, tracked,
+    ...(limit != null ? { budget: limit, left: roundMoney(limit - expense) } : {}),
+    ...(base != null ? { baseline: base } : {}),
     ...(goal != null ? { savingsGoal: goal } : {}),
-    kept: tracked && left != null && left >= 0,
-    goalMet: tracked && left != null && goal != null && left >= roundMoney(goal),
+    kept: tracked && spare != null && spare >= 0,
+    goalMet: tracked && spare != null && goal != null && spare >= roundMoney(goal),
   };
 }
 

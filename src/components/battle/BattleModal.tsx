@@ -44,7 +44,6 @@ import {
   SlantGauge, WaterGauge, IconUp, IconDown, IconEvilEye,
 } from '@/components/battle/warKit';
 import type { IntentKind } from '@/battle/intents';
-import { ledgerCycle, roundMoney } from '@/utils/ledgerFormat';
 
 /** 意图 → 几何图标（⑪；替代 INTENT_META emoji） */
 function IntentGlyph({ kind, size = 12 }: { kind: IntentKind; size?: number }) {
@@ -248,12 +247,10 @@ export function BattleModal({ isOpen, onClose, onVictory, encounter, onEncounter
     // ── 批4 日常闭环：弹药 / 记账联动 / 同伴庇护 ──
     const stG = useAppStore.getState();
     const ammoAddPct = ammoFromActivities(stG.activities, toLocalDateKey());
-    // 第 13 轮 P0：按记账周期取预算与支出（发薪日周期开着时不是自然月），与记账页同口径
-    const period = ledgerCycle(stG.settings.ledgerPayCycleEnabled === true, stG.settings.ledgerResetDay ?? 1, toLocalDateKey()).key;
-    const budgetLimit = stG.getBudget(period)?.monthlyLimit;
-    const withinBudget = budgetLimit != null ? stG.getPeriodExpense(period) <= roundMoney(budgetLimit) : null;
-    const ledgerWard = withinBudget === true && !!towerTs && !towerTs.wardUsed;
-    const spendCurse = withinBudget === false;
+    // 和记账页同一套周期与口径；这一期还一笔没记的不算「守在预算里」（第 38 批 r）
+    const stance = stG.getBudgetStance();
+    const ledgerWard = stance === 'within' && !!towerTs && !towerTs.wardUsed;
+    const spendCurse = stance === 'over';
     const guardCandidates = stG.confidants.filter(c => !c.archivedAt && c.intimacy >= 7);
     const companionGuard = guardCandidates.length > 0 && !!towerTs && !towerTs.companionGuardUsed
       ? guardCandidates[Math.floor(Math.random() * guardCandidates.length)].name

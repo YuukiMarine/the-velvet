@@ -11,7 +11,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { useAppStore, toLocalDateKey } from '@/store';
+import { useAppStore, toLocalDateKey, type SettledPeriod } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { PageTitle } from '@/components/PageTitle';
 import { BackButton } from '@/components/BackButton';
@@ -27,14 +27,17 @@ import { AccountBoard } from '@/components/ledger/AccountBoard';
 import { EntrySheet, type EntryRequest, type EntryDone } from '@/components/ledger/EntrySheet';
 import { BatchSheet, type BatchRequest } from '@/components/ledger/BatchSheet';
 import { AdjustSheet } from '@/components/ledger/AdjustSheet';
-import { BudgetSheet, type BudgetRecap } from '@/components/ledger/BudgetSheet';
+import { BudgetSheet } from '@/components/ledger/BudgetSheet';
+import type { BudgetMode } from '@/components/ledger/useBudgetForm';
 import { LedgerRow } from '@/components/ledger/LedgerRow';
 import { Donut } from '@/components/ledger/Donut';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { P3R, P3RPage, GhostWords, P3PageHeader, slantClip } from '@/components/p3r/kit';
 import { P5R, P5_FONT, roughQuad, roughSlant, starPts, P5Collage, P5SubBar, P5Star, P5Dots, P5Slab, P5RPage } from '@/components/p5r/kit';
-import { catMeta, INCOME_META, sym, fmtMoney, fmtSigned, roundMoney, shiftMonth, weekdayCN, monthLabel, ledgerDateLabel, ledgerCycle, cycleRangeForKey } from '@/utils/ledgerFormat';
-import { entryOrder, expenseOf, incomeOf, periodRecap, replayBalancesCached } from '@/utils/ledgerMath';
+import { catMeta, INCOME_META, sym, fmtMoney, fmtSigned, roundMoney, shiftMonth, weekdayCN, monthLabel, ledgerDateLabel } from '@/utils/ledgerFormat';
+import { entryOrder, expenseOf, incomeOf, replayBalancesCached, spendDayOf } from '@/utils/ledgerMath';
+import { periodOf } from '@/utils/ledgerPeriods';
+import { budgetPulse } from '@/utils/ledgerBudget';
 import { UNASSIGNED_LABEL, accountLabel, orderedAccounts } from '@/utils/ledgerAccounts';
 import { buildLedgerCsv } from '@/utils/readableExport';
 import { exportTextFile, isShareCancel } from '@/utils/native';
@@ -62,53 +65,40 @@ export const Ledger = () => {
   const isP4 = useUiChannel() === 'p4';
   const {
     settings, ledgerEntries, ledgerAccounts, ledgerLoaded, setCurrentPage, deleteLedgerEntry, ensureLedgerAccounts, loadLedger,
-    getTotalBalance, getPeriodExpense, getPeriodIncome, getBudget, getSavings, claimLedgerBudgetBonus, claimLedgerChallengeBonus,
+    getTotalBalance, getPeriodExpense, getPeriodIncome, budgets, cycleRules, confirmedPeriod, getSavings, ensureBudgetCarry, settleLedgerPeriods,
+    ledgerJump, setLedgerJump,
   } = useAppStore(useShallow(s => ({
     settings: s.settings, ledgerEntries: s.ledgerEntries, ledgerAccounts: s.ledgerAccounts, ledgerLoaded: s.ledgerLoaded,
     setCurrentPage: s.setCurrentPage, deleteLedgerEntry: s.deleteLedgerEntry, ensureLedgerAccounts: s.ensureLedgerAccounts, loadLedger: s.loadLedger,
-    getTotalBalance: s.getTotalBalance, getPeriodExpense: s.getPeriodExpense, getPeriodIncome: s.getPeriodIncome, getBudget: s.getBudget,
-    getSavings: s.getSavings, claimLedgerBudgetBonus: s.claimLedgerBudgetBonus, claimLedgerChallengeBonus: s.claimLedgerChallengeBonus,
+    getTotalBalance: s.getTotalBalance, getPeriodExpense: s.getPeriodExpense, getPeriodIncome: s.getPeriodIncome,
+    budgets: s.budgets, cycleRules: s.ledgerCycleRules, confirmedPeriod: s.ledgerConfirmedPeriod,
+    getSavings: s.getSavings, ensureBudgetCarry: s.ensureBudgetCarry, settleLedgerPeriods: s.settleLedgerPeriods,
+    ledgerJump: s.ledgerJump, setLedgerJump: s.setLedgerJump,
   })));
 
   const currency = settings.currency ?? 'CNY';
   const $ = sym(currency);
 
   const total = getTotalBalance();
-  // 当前周期：日历月（默认），或开启「发薪日周期」后按 ledgerResetDay 切分（M4）
+  // 今天落在哪一期（自然月 / 发薪日周期 / 换切法时的过渡期，见 utils/ledgerPeriods）
   const todayKey = toLocalDateKey();
-  const cycle = useMemo(
-    () => ledgerCycle(settings.ledgerPayCycleEnabled === true, settings.ledgerResetDay ?? 1, todayKey),
-    [settings.ledgerPayCycleEnabled, settings.ledgerResetDay, todayKey],
-  );
-  // 发薪日周期下一期不是一个自然月：页面上的「本月…」跟着改口叫「本期…」
-  const per = cycle.payCycle ? '本期' : '本月';
+  const cycle = useMemo(() => periodOf(cycleRules, todayKey), [cycleRules, todayKey]);
+  // 不是一个整自然月的，页面上的「本月…」改口叫「本期…」
+  const per = cycle.monthly ? '本月' : '本期';
   const monthExpense = getPeriodExpense(cycle.key);
   const savings = getSavings();
-  const budget = getBudget(cycle.key);
+  const budget = budgets.find(b => b.period === cycle.key);
   const hasBudget = budget?.monthlyLimit != null;
   const lim = budget?.monthlyLimit ?? 0;
   const budgetLeft = roundMoney(lim - monthExpense);
   const over = hasBudget && budgetLeft < 0;
   const remainingRatio = hasBudget && lim > 0 ? budgetLeft / lim : 1;
   const ringColor = !hasBudget ? '#cbd5e1' : over ? '#ef4444' : remainingRatio <= 0.2 ? '#f59e0b' : '#10b981';
-  const cdt = (k: string) => { const [yy, mm, dd] = k.split('-').map(Number); return new Date(yy, mm - 1, dd); };
-  const daysLeft = Math.max(1, Math.round((cdt(cycle.end).getTime() - cdt(todayKey < cycle.end ? todayKey : cycle.end).getTime()) / 86400000) + 1);
-  // 今日还可花（第 13 轮 2.5）=（预算 − 今天之前已花）/ 剩余天数（含今天）− 今天已花，可为负（今日已超）。
-  // 原来是 (预算 − 本期已花) / 剩余天数：今天花 80 只减 80/剩余天数，显示的其实是「剩下每天的平均额度」。
-  // 未来日期的条目不算「已花」；「本月预算剩」（budgetLeft）照旧含全部本期条目。
-  // 第 38 批 k：金额走 expenseOf——退款冲减（今天退回来的钱今天又能花），转账 / 对账不算花。
-  const { spentBeforeToday, spentToday } = useMemo(() => {
-    let before = 0, today = 0;
-    for (const e of ledgerEntries) {
-      if (e.direction !== 'expense' || e.date < cycle.start || e.date > cycle.end) continue;
-      if (e.date < todayKey) before += expenseOf(e);
-      else if (e.date === todayKey) today += expenseOf(e);
-    }
-    return { spentBeforeToday: roundMoney(Math.max(0, before)), spentToday: roundMoney(today) };
-  }, [ledgerEntries, cycle.start, cycle.end, todayKey]);
-  const todayAllowanceBase = roundMoney(lim - spentBeforeToday);
-  const todayLeft = hasBudget && todayAllowanceBase > 0 ? roundMoney(todayAllowanceBase / daysLeft - spentToday) : 0;
-  const todayOver = hasBudget && todayAllowanceBase > 0 && todayLeft < 0;
+  // 今日还可花 =（预算 − 今天之前花的 − 已经提前记在后面几天的）÷ 含今天剩下的天数 − 今天花的（见 utils/ledgerBudget）。
+  // 第 38 批 r：提前记好的房租也要先扣掉——以前不扣，今天看着能花 200，到付房租那天就超了
+  const pulse = useMemo(() => budgetPulse(ledgerEntries, cycle, lim, todayKey), [ledgerEntries, cycle, lim, todayKey]);
+  const todayLeft = hasBudget ? pulse.todayLeft : 0;
+  const todayOver = todayLeft < 0;
   // 开局引导：无任何流水时先提示设初始余额（避免首笔变负）。三表读完前不判（否则启动早到的人会看到引导一闪）
   const needsSetup = ledgerLoaded && ledgerEntries.length === 0;
 
@@ -133,8 +123,8 @@ export const Ledger = () => {
   // 记一笔 / 改一笔 / 记退款：每次给 EntrySheet 一个新的请求对象
   const [entryReq, setEntryReq] = useState<EntryRequest | null>(null);
   const [batchReq, setBatchReq] = useState<BatchRequest | null>(null);
-  const [budgetMode, setBudgetMode] = useState<null | 'edit' | 'newCycle'>(null);
-  const [recap, setRecap] = useState<BudgetRecap | null>(null);
+  const [budgetMode, setBudgetMode] = useState<BudgetMode>(null);
+  const [settled, setSettled] = useState<SettledPeriod[]>([]);
   // 落账庆祝：存摘要文案；非空即弹（复用各频道「今日完成」演出，换标题）
   const [savedNote, setSavedNote] = useState<string | null>(null);
   // 对账：null = 关着；only = 只对这一个账户（从账户详情进来）
@@ -243,7 +233,7 @@ export const Ledger = () => {
     const idx = new Map(days.map((d, i) => [d.key, i]));
     for (const e of ledgerEntries) {
       if (e.direction !== 'expense') continue;
-      const i = idx.get(e.date);
+      const i = idx.get(spendDayOf(e, ledgerEntries));
       if (i != null) days[i].spent += expenseOf(e);
     }
     for (const d of days) d.spent = Math.max(0, d.spent); // 退款比花的多的那天按 0 画
@@ -254,40 +244,35 @@ export const Ledger = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ledgerEntries, todayKey]);
 
-  // 当前预算周期 id = cycle.key（日历月或发薪日周期）；进入新周期且未确认时弹「规划窗」。
-  // 第 38 批 k：弹之前先把上一期的月末奖励结了，结果带进规划窗的「上期回顾」——
-  // 以前要自己去「统计 → 让伊戈尔结算」翻到上个月才发，预算窗里却写着「次月结算 +10 SP」。
-  const cycleChecked = useRef(false);
+  // 进了新的一期、还没看过规划窗：先把过完的那几期结了（月末奖励在这里发），再弹规划窗带着「上期回顾」。
+  // 页面开着跨过午夜进了新一期也一样；沿用上期预算那一步读账时做过一次，这里再补一次给跨午夜的
+  const checkedPeriod = useRef('');
   useEffect(() => {
-    if (!ledgerLoaded || cycleChecked.current) return; // 三表还没读完：别按「0 条流水」误判成新用户（记账数据在首屏之后才读）
-    cycleChecked.current = true;
+    if (!ledgerLoaded || checkedPeriod.current === cycle.key) return; // 账本还没读完：别按「0 条流水」误判成新用户
+    checkedPeriod.current = cycle.key;
     if (settings.ledgerEnabled === false || ledgerEntries.length === 0) return; // 新用户走开局引导
-    if (settings.ledgerCycleConfirmed === cycle.key) return;
+    if (confirmedPeriod === cycle.key) return;
     void (async () => {
-      const payCycle = settings.ledgerPayCycleEnabled === true && (settings.ledgerResetDay ?? 1) > 1;
-      const prevKey = shiftMonth(cycle.key, -1);
-      const [ps, pe] = cycleRangeForKey(payCycle, settings.ledgerResetDay ?? 1, prevKey);
-      const base = periodRecap(ledgerEntries, ps, pe, getBudget(prevKey));
-      let next: BudgetRecap | null = null;
-      if (base.days > 0 || base.budget != null) {
-        try {
-          await claimLedgerBudgetBonus(prevKey);
-          await claimLedgerChallengeBonus(prevKey);
-        } catch { /* 奖励没发成不挡规划窗；之后在「统计 → 结算」里还能再领 */ }
-        const s2 = useAppStore.getState().settings;
-        const md = (k: string) => { const [, m, d] = k.split('-'); return `${Number(m)}/${Number(d)}`; };
-        next = {
-          ...base,
-          label: payCycle ? `${md(ps)} – ${md(pe)}` : monthLabel(prevKey),
-          budgetBonus: (s2.ledgerBudgetBonusMonths ?? []).includes(prevKey),
-          challengeBonus: (s2.ledgerChallengeWonMonths ?? []).includes(prevKey),
-        };
-      }
-      setRecap(next);
+      let done: SettledPeriod[] = [];
+      try {
+        await ensureBudgetCarry();
+        done = await settleLedgerPeriods();
+      } catch { /* 没结成不挡规划窗；之后在「统计 → 结算」里还能再领 */ }
+      setSettled(done);
       setBudgetMode('newCycle');
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ledgerLoaded]);
+  }, [ledgerLoaded, cycle.key]);
+
+  // 从别处点进来的（设置里的「预算周期」、助手的预算提醒）：直接打开那一块
+  useEffect(() => {
+    if (!ledgerJump || !ledgerLoaded) return;
+    setLedgerJump(null);
+    if (ledgerJump === 'accounts') { setMode('accounts'); return; }
+    setMode('ledger');
+    if (ledgerJump === 'stats') setView('stats');
+    else setBudgetMode(m => m ?? 'edit'); // 新一期的规划窗正开着：就用它
+  }, [ledgerJump, ledgerLoaded, setLedgerJump]);
 
   /** 解析结果 → 确认卡：两笔以上进批量卡，否则进单笔卡（一笔都没读出来 = 手动填，把原话放进备注） */
   const present = (results: LedgerAIResult[], source: 'manual' | 'ai', fallbackNote?: string) => {
@@ -568,8 +553,8 @@ export const Ledger = () => {
             <P5Star size={72} fill={P5R.red} ring2={P5R.paper} rot={12} className="pointer-events-none absolute -right-11 bottom-6" />
           </div>
 
-          {cycle.payCycle && (
-            <div className="relative mt-2 text-center text-[11px] font-black" style={{ color: P5R.white }}>本周期 {cycle.label}</div>
+          {!cycle.monthly && (
+            <div className="relative mt-2 text-center text-[11px] font-black" style={{ color: P5R.white }}>本期 {cycle.label}</div>
           )}
           <div className="relative mt-2 text-center text-[13px] font-black" style={{ color: P5R.white, textShadow: '2px 2px 0 #000000' }}>
             {balanceView === 'total'
@@ -673,8 +658,8 @@ export const Ledger = () => {
             <span aria-hidden className="absolute bottom-0 right-10 h-5 w-9" style={{ background: 'rgba(53,209,232,0.85)', clipPath: 'polygon(100% 0, 100% 100%, 0 100%)' }} />
           </div>
 
-          {cycle.payCycle && (
-            <div className="mt-1.5 text-center text-[11px] font-bold" style={{ color: P3R.grey }}>本周期 {cycle.label}</div>
+          {!cycle.monthly && (
+            <div className="mt-1.5 text-center text-[11px] font-bold" style={{ color: P3R.grey }}>本期 {cycle.label}</div>
           )}
 
           {/* 预算消耗进度条（p3 补：斜切横条，已花蓝青渐变 / 超支洋红；width 弹入动画） */}
@@ -788,8 +773,8 @@ export const Ledger = () => {
           )}
         </div>
 
-        {cycle.payCycle && (
-          <div className="text-center text-[11px] text-gray-400 dark:text-gray-500 -mt-1 mb-1.5">本周期 {cycle.label}</div>
+        {!cycle.monthly && (
+          <div className="text-center text-[11px] text-gray-400 dark:text-gray-500 -mt-1 mb-1.5">本期 {cycle.label}</div>
         )}
 
         {balanceView === 'month' ? (
@@ -1211,7 +1196,7 @@ export const Ledger = () => {
       />
 
       {/* 预算设置 / 新一程规划 */}
-      <BudgetSheet mode={budgetMode} $={$} recap={recap} onClose={() => setBudgetMode(null)} />
+      <BudgetSheet mode={budgetMode} $={$} settled={settled} onClose={() => setBudgetMode(null)} />
 
       {/* 余额对账 / 开局设余额 */}
       <AdjustSheet
