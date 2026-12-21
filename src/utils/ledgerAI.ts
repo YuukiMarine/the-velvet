@@ -8,10 +8,11 @@
  */
 import type { LedgerAccount, Settings } from '@/types';
 import { chatComplete, getAIConfig, getVisionAIConfig } from '@/utils/aiClient';
-import { extractJSONArray } from '@/utils/aiJson';
+import { extractJSONArray, tryExtractJSON } from '@/utils/aiJson';
 import { recognizeText } from '@/utils/ocr';
 import { accountMentions } from '@/utils/ledgerAccounts';
 import { extractDate, localTodayKey, normalizeAIResult, parseLedgerOfflineBatch, type LedgerParsed } from '@/utils/ledgerParse';
+import { readShot, type ShotReading } from '@/utils/ledgerReceipt';
 
 export type LedgerAIResult = LedgerParsed;
 
@@ -32,15 +33,28 @@ ${FIELD_RULES}
 
 ${OUTPUT_RULE}`;
 
-const SYSTEM_PROMPT_SHOT = `你是一个记账助手。用户拍了一张小票 / 账单 / 支付截图，你要读图并把其中的消费解析成 JSON 数组：
-${FIELD_RULES}
-  金额**优先取实付 / 合计**，不要把单价和合计重复计成两笔；note 商家名或商品名优先
-- channel：图上写了付款方式（如"招商银行信用卡(5678)""零钱""花呗"）就照原样写，没有写 ""。transfer 时 channel 是转出账户，另用 toChannel 写转入账户；图上看不出是转到自己的账户就用 expense
-- date：图上印了交易日期就写 "YYYY-MM-DD"，没有写 ""
-一张小票通常只对应**一笔**（合计）；只有明显是多笔独立消费（如账单列表截图）才输出多条。
-读不出金额就返回空数组 []。
+/** 小票的字段（助手里发小票照片用的是同一份说法，见 navigatorRegistry） */
+export const RECEIPT_RULES = `- merchant：商家名（≤12 字，认不出写 ""）
+- date：票上印的交易日期 "YYYY-MM-DD"，没有写 ""；time："HH:MM"，没有写 ""
+- channel：付款方式照原样写（如"招商银行信用卡(5678)""零钱""花呗"），没有写 ""
+- type：整单算哪一类（同下面的 type）
+- items：逐项列商品，每项 {"name":"≤10 字","amount":这一项的总价（单价 × 数量，票面价，不减优惠）,"type":"…"}；type ∈ food 吃的喝的 / transport 交通 / shopping 日用百货、衣服、数码 / fun 娱乐 / home 居住 / study 学习 / other 其它。小计、合计、税、找零都不是商品，不要列进来；看不清明细就给 []
+- discount：优惠 / 满减 / 券合计（正数），没有写 0
+- paid：**实付金额**（优惠之后真正付掉的钱），读不出写 0`;
 
-${OUTPUT_RULE}`;
+const SYSTEM_PROMPT_SHOT = `你是一个记账助手。用户拍了一张小票 / 账单 / 支付截图，读图后只输出一个严格合法的 JSON 对象，不要代码块、不要多余文字。
+
+一、**一次消费**（购物小票、餐厅结账单、付款成功页）：
+{"kind":"receipt","merchant":"","type":"food","date":"","time":"","channel":"","items":[{"name":"","amount":0,"type":"food"}],"discount":0,"paid":0}
+${RECEIPT_RULES}
+
+二、**好几笔互不相干的账**（账单列表截图），或者是收款 / 转账 / 还款 / 退款：
+{"kind":"list","entries":[{"direction":"expense","amount":0,"type":"food","incomeType":null,"refund":false,"note":"","channel":"","toChannel":"","date":""}]}
+${FIELD_RULES}
+- channel：图上写了付款方式就照原样写，没有写 ""。transfer 时 channel 是转出账户，另用 toChannel 写转入账户；图上看不出是转到自己的账户就用 expense
+- date：图上印了交易日期就写 "YYYY-MM-DD"，没有写 ""
+
+读不出金额就输出 {"kind":"list","entries":[]}。`;
 
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 const todayLine = (todayKey: string): string => {
@@ -101,18 +115,25 @@ export async function parseLedgerBatch(
 
 // ── 拍照记账（FS3.2 三级降级链）─────────────────────────────────────────────
 
-/** 拍照记账的结果：解析到的账目 + 走了哪条路（UI 据此说人话） */
-export interface LedgerShotOutcome {
-  results: LedgerParsed[];
+/** 拍照记账的结果：读到了什么 + 走了哪条路（UI 据此说人话） */
+export interface LedgerShotOutcome extends ShotReading {
   /** vision=视觉模型读图 / ocr=本机离线取字后再解析 / none=两条路都不通 */
   via: 'vision' | 'ocr' | 'none';
   /** OCR 路径下识别到的原文（供用户核对/手改） */
   ocrText?: string;
 }
 
+/** 模型的回答 → 对象或数组（有的模型不听话，直接给一个数组） */
+function parseShotReply(raw: string): Parameters<typeof readShot>[0] {
+  const firstArray = raw.indexOf('[');
+  const firstObject = raw.indexOf('{');
+  if (firstArray >= 0 && (firstObject < 0 || firstArray < firstObject)) return { list: extractJSONArray(raw) };
+  return { object: tryExtractJSON(raw) };
+}
+
 /**
  * 从一张图解析账目。三级降级（PRD FS3.2）：
- *   ① 配了视觉档 → 图直接喂模型，效果最好；
+ *   ① 配了视觉档 → 图直接喂模型，效果最好；小票按「逐项 + 优惠 + 实付」读（第 38 批 s）；
  *   ② 否则本机有离线 OCR（原生 ML Kit / Vision）→ 取字后交给现有文字链路；
  *   ③ 都没有 → via='none'，页面提示手输。
  * 图片只在这两条路里流动：视觉档发给用户自己配的服务商，OCR 全程不出设备。
@@ -133,13 +154,14 @@ export async function parseLedgerShot(
         {
           role: 'user',
           content: [
-            { type: 'text', text: `${todayLine(todayKey)}这是我的消费凭证，请按要求输出 JSON 数组。` },
+            { type: 'text', text: `${todayLine(todayKey)}这是我的消费凭证，请按要求输出 JSON。` },
             { type: 'image_url', image_url: { url: dataUrl } },
           ],
         },
-      ], { temperature: 0.1, maxTokens: 900, signal });
-      const results = finishAI(extractJSONArray(raw), '', accounts, todayKey);
-      if (results.length) return { results, via: 'vision' };
+        // 一张超市长票三四十项：给够长度，免得明细写到一半被截断
+      ], { temperature: 0.1, maxTokens: 2400, signal });
+      const read = readShot(parseShotReply(raw), accounts, todayKey);
+      if (read.receipt || read.entries.length) return { ...read, via: 'vision' };
     } catch {
       /* 视觉失败 → 继续往下降级 */
     }
@@ -148,9 +170,9 @@ export async function parseLedgerShot(
   // ② 本机离线 OCR → 复用文字链路（OCR 出来的是一坨小票文本，交给批量解析更合适）
   const text = await recognizeText(dataUrl);
   if (text) {
-    const results = await parseLedgerBatch(text, settings, accounts, signal);
-    return { results: results.filter(r => r.amount > 0), via: 'ocr', ocrText: text };
+    const entries = await parseLedgerBatch(text, settings, accounts, signal);
+    return { entries: entries.filter(r => r.amount > 0), via: 'ocr', ocrText: text };
   }
 
-  return { results: [], via: 'none' };
+  return { entries: [], via: 'none' };
 }

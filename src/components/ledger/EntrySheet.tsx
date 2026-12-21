@@ -1,29 +1,37 @@
 /**
- * EntrySheet — 记一笔的确认卡 / 改一笔（第 38 批 k 从 pages/Ledger 拆出来）。
+ * EntrySheet — 记一笔 / 改这一笔 / 记一笔退款（第 38 批 k 从 pages/Ledger 拆出来，批 s 整张重排）。
  *
- * 三种来路共用这一张卡：
- *   · new    一句话 / 拍小票解析出来的草稿，或空着点「记一笔」手动填；
- *   · refund 从一笔支出点「这笔退款了」：带着原来的类目 / 账户 / 金额开一张退款；
- *   · edit   点流水里的一行：金额 / 日期 / 账户 / 类目 / 备注照改，奖励不重算（以前只能删了重记）。
+ * 几种来路共用这一张：
+ *   · new    空着点「记一笔」手动填（数字键盘直接升起）；或一句话 / 小票解析出来的草稿（键盘收着——用户是来核对的）；
+ *   · refund 从一笔支出点「记一笔退款」：带着原来的类别 / 账户 / 金额开一张退款；
+ *   · edit   点流水里的一行：金额 / 日期 / 账户 / 类别 / 备注照改，奖励不重算；
+ *   · resume 填到一半去管理账户，回来接着填。
  *
- * 三种方向：支出（可标成退款 / 报销）、收入、转账（钱在自己的账户之间挪，含还信用卡——不算收入也不算支出）。
- *
- * 排布口径（PRD_V2.6 §6）：按**填写频次**排，不按数据结构排——方向、金额、类目、账户、日期在前，
- * 备注沉底（可选自由文本，不该卡在结构化字段中间）。
+ * 排布（样稿 A1–B4）：方向收进标题右边 → 类别七个图标一行 → 选了类别才有的细分 → 只在用得上时才插进来的几块
+ * （加点 / 登记资产 / 值得吗）→ 账户、日期、退款一排小块 → 金额条贴着键盘。每一块都有默认值，只填金额就能存。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore, toLocalDateKey, type LedgerEntryPatch } from '@/store';
 import { SheetModal } from '@/components/SheetModal';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { AccountPicker } from '@/components/ledger/AccountPicker';
-import { TagPicker, DateQuickPicker } from '@/components/ledger/pickers';
-import {
-  catMeta, CATEGORY_KEYS, isGrowthCategory, fmtMoney, fmtPlain, sanitizeMoneyInput, moneyFromInput,
-  DEFAULT_INCOME_SOURCES, incomeTypeFromSource, INCOME_META,
-} from '@/utils/ledgerFormat';
+import { AccountPop } from '@/components/ledger/ui/AccountPop';
+import { AmountBar, AmountDock } from '@/components/ledger/ui/AmountBar';
+import { DayPicker } from '@/components/ledger/ui/DayPicker';
+import { LkKeypad, useKeypadKeys } from '@/components/ledger/ui/Keypad';
+import { TransferEnds } from '@/components/ledger/ui/TransferEnds';
+import { LkIcon, accountIcon } from '@/components/ledger/ui/icons';
+import { LkBtn, LkCategories, LkCheckRow, LkChips, LkHint, LkMeta, LkSeg } from '@/components/ledger/ui/parts';
+import { showLkToast } from '@/components/ledger/ui/toast';
+import { useTyping } from '@/components/ledger/ui/useTyping';
+import { catMeta, isGrowthCategory, fmtMoney, DEFAULT_INCOME_SOURCES, incomeTypeFromSource, INCOME_META } from '@/utils/ledgerFormat';
 import { coveredByAnchor } from '@/utils/ledgerMath';
 import { defaultAccountFor, findAccount, isDebtKind } from '@/utils/ledgerAccounts';
+import { dayChip, dayText } from '@/utils/ledgerCalendar';
+import { evalExpr, isPending, toExpr } from '@/utils/ledgerKeypad';
+import { subChoices } from '@/utils/ledgerSubs';
+import { springSoft } from '@/utils/motion';
 import type { LedgerParsed } from '@/utils/ledgerParse';
 import type { AttributeId, LedgerAccount, LedgerEntry, LedgerExpenseType, Settings, SpendWorth } from '@/types';
 
@@ -32,6 +40,8 @@ const DIRS: Array<{ key: Dir; label: string }> = [
   { key: 'expense', label: '支出' }, { key: 'income', label: '收入' }, { key: 'transfer', label: '转账' },
 ];
 const ATTR_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
+/** 多大的一笔才问要不要登记为资产 */
+const ASSET_FROM = 300;
 
 /** 打开这张卡的请求。每次都传一个新对象：同一笔连开两次也要重新填表 */
 export type EntryRequest =
@@ -48,7 +58,18 @@ export type EntryRequest =
       toChannel?: string;
     }
   | { kind: 'refund'; of: LedgerEntry }
-  | { kind: 'edit'; entry: LedgerEntry };
+  | { kind: 'edit'; entry: LedgerEntry }
+  | { kind: 'resume'; parked: ParkedEntry };
+
+/** 填到一半的一张表（去管理账户时先放着） */
+export interface ParkedEntry {
+  draft: EntryDraft;
+  mode: EntryMode;
+  editing: LedgerEntry | null;
+  auto: boolean;
+  parsed: boolean;
+}
+type EntryMode = 'new' | 'refund' | 'edit';
 
 export interface EntryDone {
   kind: 'create' | 'edit' | 'delete';
@@ -56,11 +77,15 @@ export interface EntryDone {
   summary: string;
   /** 这笔落在哪天（页面跳到那个月） */
   date: string;
+  id?: string;
+  /** 「再记」：表还开着、接着记下一笔——页面别关它，也别放庆祝 */
+  more?: boolean;
 }
 
-interface Draft {
+export interface EntryDraft {
   direction: Dir;
-  amount: string;
+  /** 数字键盘上的那串：'35'、'28+7' */
+  expr: string;
   type: LedgerExpenseType;
   /** 收入来源标签（→ entry.category；据此派生 incomeType） */
   incomeSource: string;
@@ -92,11 +117,11 @@ function guessIncomeSource(p: LedgerParsed, sources: readonly string[]): string 
 }
 
 function buildDraft(
-  req: EntryRequest, entries: readonly LedgerEntry[], accounts: readonly LedgerAccount[], settings: Settings,
-): { draft: Draft; auto: boolean } {
+  req: Exclude<EntryRequest, { kind: 'resume' }>, entries: readonly LedgerEntry[], accounts: readonly LedgerAccount[], settings: Settings,
+): { draft: EntryDraft; auto: boolean } {
   const today = toLocalDateKey();
-  const base: Draft = {
-    direction: 'expense', amount: '', type: 'food', incomeSource: '', category: '', channel: '', toChannel: '',
+  const base: EntryDraft = {
+    direction: 'expense', expr: '', type: 'food', incomeSource: '', category: '', channel: '', toChannel: '',
     refund: false, note: '', date: today, source: 'manual', attrPoints: 1, registerAsset: false,
   };
   if (req.kind === 'edit') {
@@ -107,7 +132,7 @@ function buildDraft(
       draft: {
         ...base,
         direction: dir,
-        amount: fmtPlain(e.amount),
+        expr: toExpr(e.amount),
         type: e.type ?? 'other',
         // 老数据的劳动收入没有来源标签：补成「工资」，不然一保存就被改成「其它收入」
         incomeSource: dir === 'income' ? (e.category || (e.incomeType === 'labor' ? '工资' : '')) : '',
@@ -131,7 +156,7 @@ function buildDraft(
       draft: {
         ...base,
         refund: true, refundOf: e.id,
-        amount: fmtPlain(e.amount),
+        expr: toExpr(e.amount),
         type: e.type ?? 'other',
         category: e.category ?? '',
         // 钱默认退回原来付款的那个账户
@@ -149,7 +174,7 @@ function buildDraft(
     draft: {
       ...base,
       direction,
-      amount: p?.amount ? fmtPlain(p.amount) : '',
+      expr: p?.amount ? toExpr(p.amount) : '',
       type: p?.type ?? (p ? 'other' : 'food'),
       incomeSource: p && direction === 'income' ? guessIncomeSource(p, sources) : '',
       category: direction === 'expense' ? (p?.category ?? '') : '',
@@ -163,16 +188,14 @@ function buildDraft(
   };
 }
 
-const chipOn = 'bg-primary/10 border-primary/40 text-primary';
-const chipOff = 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-400';
-const labelCls = 'text-xs text-gray-500 dark:text-gray-400';
-
-export function EntrySheet({ request, onClose, onDone, onRefund, $ }: {
+export function EntrySheet({ request, onClose, onDone, onRefund, onManageAccounts, $ }: {
   request: EntryRequest | null;
   onClose: () => void;
   onDone: (r: EntryDone) => void;
-  /** 改一笔支出时点了「这笔退款了」：页面关掉这张，另开一张退款 */
+  /** 改一笔支出时点了「记一笔退款」：页面关掉这张，另开一张退款 */
   onRefund?: (entry: LedgerEntry) => void;
+  /** 选账户时点了「管理」：把填到一半的表交出去，页面切到账户页，回来用 resume 接着填 */
+  onManageAccounts?: (parked: ParkedEntry) => void;
   $: string;
 }) {
   const {
@@ -184,12 +207,19 @@ export function EntrySheet({ request, onClose, onDone, onRefund, $ }: {
     rewardForLedgerEntry: s.rewardForLedgerEntry, addAsset: s.addAsset,
   })));
 
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [draft, setDraft] = useState<EntryDraft | null>(null);
   const [editing, setEditing] = useState<LedgerEntry | null>(null);
-  const [mode, setMode] = useState<EntryRequest['kind']>('new');
+  const [mode, setMode] = useState<EntryMode>('new');
+  /** 解析出来的草稿：默认收着键盘 */
+  const [parsed, setParsed] = useState(false);
   /** 账户是预选的、用户还没碰过：切方向时跟着换成那个方向常用的账户 */
   const autoChannel = useRef(false);
-  const [subCatOpen, setSubCatOpen] = useState(false);
+  const [pad, setPad] = useState(false);
+  const { yielding, stop: stopTyping, bind: typingBind } = useTyping(!!request);
+  const [bad, setBad] = useState(0);
+  const [picking, setPicking] = useState<null | 'day' | 'main' | 'from' | 'to'>(null);
+  /** ＋细分 / ＋新来源 里打了、还没点对勾的字：直接保存也算数 */
+  const typedTag = useRef('');
   // 保存进行中闸——双击会记两笔。state 给按钮变灰，ref 挡同一 tick 的第二下（state 还没来得及重渲）
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
@@ -200,40 +230,68 @@ export function EntrySheet({ request, onClose, onDone, onRefund, $ }: {
   useEffect(() => {
     if (!request) return;
     const st = useAppStore.getState();
-    const built = buildDraft(request, st.ledgerEntries, st.ledgerAccounts, st.settings);
-    autoChannel.current = built.auto;
-    setDraft(built.draft);
-    setEditing(request.kind === 'edit' ? request.entry : null);
-    setMode(request.kind);
-    setSubCatOpen(!!built.draft.category);
-    setErr(null);
-    setConfirmDel(false);
+    let d: EntryDraft;
+    if (request.kind === 'resume') {
+      const p = request.parked;
+      // 去账户页改过名 / 删掉了的账户别再带回来
+      const alive = (n: string) => findAccount(st.ledgerAccounts, n)?.name ?? '';
+      d = { ...p.draft, channel: alive(p.draft.channel), toChannel: alive(p.draft.toChannel) };
+      autoChannel.current = p.auto;
+      setEditing(p.editing); setMode(p.mode); setParsed(p.parsed);
+    } else {
+      const built = buildDraft(request, st.ledgerEntries, st.ledgerAccounts, st.settings);
+      d = built.draft;
+      autoChannel.current = built.auto;
+      setEditing(request.kind === 'edit' ? request.entry : null);
+      setMode(request.kind);
+      setParsed(request.kind === 'new' && !!request.parsed);
+    }
+    setDraft(d);
+    // 手动记：键盘直接升起。改账 / 核对解析结果：收着，点金额才弹——不然半张表被挡住
+    setPad(!d.expr);
+    setPicking(null); setErr(null); setConfirmDel(false);
+    typedTag.current = '';
   }, [request]);
 
-  const up = (patch: Partial<Draft>) => setDraft(d => (d ? { ...d, ...patch } : d));
+  const up = (patch: Partial<EntryDraft>) => setDraft(d => (d ? { ...d, ...patch } : d));
   const incomeSources = settings.ledgerIncomeSources ?? DEFAULT_INCOME_SOURCES;
-  const subCategories = settings.ledgerCategories ?? [];
-  const addOption = (key: 'ledgerIncomeSources' | 'ledgerCategories', cur: string[]) =>
+  const subs = useMemo(
+    () => (draft?.direction === 'expense' ? subChoices(draft.type, ledgerEntries, settings.ledgerCategories, draft.category) : []),
+    [draft?.direction, draft?.type, draft?.category, ledgerEntries, settings.ledgerCategories],
+  );
+  const markedDays = useMemo(() => new Set(ledgerEntries.filter(e => e.direction !== 'adjust').map(e => e.date)), [ledgerEntries]);
+  const addOption = (key: 'ledgerIncomeSources' | 'ledgerCategories', cur: readonly string[]) =>
     (v: string) => { if (!cur.includes(v)) void updateSettings({ [key]: [...cur, v] } as Partial<Settings>); };
 
   const switchDirection = (dir: Dir) => {
+    typedTag.current = '';
     setDraft(d => {
       if (!d || d.direction === dir) return d;
-      const next: Draft = { ...d, direction: dir };
+      const next: EntryDraft = { ...d, direction: dir };
       if (autoChannel.current) next.channel = defaultAccountFor(ledgerEntries, ledgerAccounts, dir);
       if (dir !== 'transfer') next.toChannel = '';
       if (dir !== 'expense') { next.refund = false; next.refundOf = undefined; }
       return next;
     });
   };
-  const pickChannel = (name: string) => { autoChannel.current = false; up({ channel: name }); };
+  const pickAccount = (name: string) => {
+    if (picking === 'to') { up({ toChannel: name }); return; }
+    autoChannel.current = false;
+    up({ channel: name });
+    // 转账先选了转出、转入还空着：接着问另一头
+    if (picking === 'from' && name && !draft?.toChannel) window.setTimeout(() => setPicking('to'), 240);
+  };
 
-  const amount = draft ? moneyFromInput(draft.amount) : 0;
+  const today = toLocalDateKey();
+  const amount = draft ? evalExpr(draft.expr) : 0;
   const isTransfer = draft?.direction === 'transfer';
   const transferOk = !isTransfer || (!!draft?.channel && !!draft?.toChannel && draft.channel !== draft.toChannel);
   const canSave = !!draft && amount > 0 && transferOk && !saving;
   const repay = isTransfer && isDebtKind(findAccount(ledgerAccounts, draft?.toChannel)?.kind);
   const isEdit = mode === 'edit' && !!editing;
+  const account = findAccount(ledgerAccounts, draft?.channel);
+  const refunded = draft?.refundOf ? ledgerEntries.find(e => e.id === draft.refundOf) : undefined;
+  const padUp = pad && !yielding;
 
   // 这笔排在它那个账户上次对账之前 → 不影响现在的余额，提示一句（免得补记了旧账发现余额没动）
   const covered = useMemo(() => {
@@ -248,29 +306,35 @@ export function EntrySheet({ request, onClose, onDone, onRefund, $ }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft?.direction, draft?.date, draft?.channel, draft?.toChannel, editing, ledgerEntries]);
 
-  const save = async () => {
+  const save = async (again = false) => {
     if (!draft || !canSave || savingRef.current) return;
     savingRef.current = true;
     setSaving(true);
     setErr(null);
     try {
       const note = draft.note.trim() || undefined;
+      // 打在「＋」里还没点对勾的那个也算（并且记进常用里）
+      const typed = typedTag.current;
+      const category = (draft.direction === 'expense' && typed ? typed : draft.category).trim() || undefined;
+      const incomeSource = (draft.direction === 'income' && typed ? typed : draft.incomeSource).trim();
+      if (typed && draft.direction === 'expense') addOption('ledgerCategories', settings.ledgerCategories ?? [])(typed);
+      if (typed && draft.direction === 'income') addOption('ledgerIncomeSources', incomeSources)(typed);
       if (isEdit && editing) {
         const patch: LedgerEntryPatch = draft.direction === 'transfer'
           ? { direction: 'transfer', amount, date: draft.date, note, channel: draft.channel, toChannel: draft.toChannel }
           : draft.direction === 'income'
             ? {
                 direction: 'income', amount, date: draft.date, note, channel: draft.channel || undefined,
-                incomeType: incomeTypeFromSource(draft.incomeSource), category: draft.incomeSource.trim() || undefined,
+                incomeType: incomeTypeFromSource(incomeSource), category: incomeSource || undefined,
               }
             : {
                 direction: 'expense', amount, date: draft.date, note, channel: draft.channel || undefined,
-                type: draft.type, category: draft.category.trim() || undefined,
+                type: draft.type, category,
                 refund: draft.refund || undefined, evalWorth: draft.refund ? undefined : draft.evalWorth,
               };
         const saved = await updateLedgerEntry(editing.id, patch);
         if (!saved) { setErr('没改成——检查一下金额、日期和账户'); return; }
-        onDone({ kind: 'edit', summary: '', date: saved.date });
+        onDone({ kind: 'edit', summary: '', date: saved.date, id: saved.id });
         return;
       }
       const base = { amount, date: draft.date, source: draft.source, note };
@@ -280,15 +344,15 @@ export function EntrySheet({ request, onClose, onDone, onRefund, $ }: {
       } else if (draft.direction === 'income') {
         saved = await addLedgerEntry({
           direction: 'income', ...base,
-          incomeType: incomeTypeFromSource(draft.incomeSource),
-          category: draft.incomeSource.trim() || undefined,
+          incomeType: incomeTypeFromSource(incomeSource),
+          category: incomeSource || undefined,
           channel: draft.channel || undefined,
         });
       } else {
         saved = await addLedgerEntry({
           direction: 'expense', ...base,
           type: draft.type,
-          category: draft.category.trim() || undefined,
+          category,
           channel: draft.channel || undefined,
           ...(draft.refund
             ? { refund: true, ...(draft.refundOf ? { refundOf: draft.refundOf } : {}) }
@@ -297,16 +361,27 @@ export function EntrySheet({ request, onClose, onDone, onRefund, $ }: {
       }
       // 转账 / 退款这里是空操作（store 里只奖励真实的支出和收入）
       await rewardForLedgerEntry(saved, { attribute: draft.attribute, attrPoints: draft.attrPoints, evalWorth: draft.evalWorth });
-      if (saved.direction === 'expense' && !saved.refund && draft.registerAsset) {
+      const withAsset = saved.direction === 'expense' && !saved.refund && draft.registerAsset && amount >= ASSET_FROM;
+      if (withAsset) {
         await addAsset({ name: saved.note || '新资产', category: 'other', price: amount, purchaseDate: saved.date, status: 'inuse', linkedEntryId: saved.id });
       }
       const label = draft.direction === 'transfer'
         ? `${draft.channel} → ${draft.toChannel}`
         : draft.note.trim()
-          || (draft.direction === 'income' ? draft.incomeSource.trim() : draft.category.trim() || draft.channel)
-          || (draft.direction === 'income' ? '收入' : draft.refund ? '退款' : '支出');
+          || (draft.direction === 'income' ? incomeSource : category || catMeta(draft.type).label)
+          || (draft.direction === 'income' ? '收入' : '支出');
       const sign = draft.direction === 'transfer' ? '' : draft.direction === 'income' || draft.refund ? '+' : '−';
-      onDone({ kind: 'create', summary: `${sign}${$}${fmtMoney(amount)} · ${label}`, date: saved.date });
+      const summary = `${sign}${$}${fmtMoney(amount)} · ${label}`;
+      if (again) {
+        // 接着记：类别 / 账户 / 日期留着，金额 / 备注 / 细分清空
+        typedTag.current = '';
+        up({ expr: '', note: '', category: '', refund: false, refundOf: undefined, evalWorth: undefined, attribute: undefined, attrPoints: 1, registerAsset: false });
+        showLkToast({
+          text: `记好了：${summary}`,
+          ...(withAsset ? {} : { action: { label: '撤销', run: () => deleteLedgerEntry(saved.id) } }),
+        });
+      }
+      onDone({ kind: 'create', summary, date: saved.date, id: saved.id, more: again });
     } catch (e) {
       setErr(e instanceof Error && e.message ? e.message : '没存上，再试一次');
     } finally {
@@ -329,15 +404,33 @@ export function EntrySheet({ request, onClose, onDone, onRefund, $ }: {
     }
   };
 
-  const title = mode === 'edit' ? '改这一笔' : mode === 'refund' ? '记一笔退款' : '确认这一笔';
-  const saveLabel = saving ? '保存中…'
-    : amount > 0 && !transferOk ? '先选好转出和转入的账户'
-    : isEdit ? '保存修改' : '保存';
-  const primaryBtn = 'py-3.5 rounded-2xl font-bold text-sm bg-primary text-white disabled:opacity-40 active:scale-[0.98]';
+  const setExpr = (expr: string) => up({ expr });
+  const shake = () => setBad(n => n + 1);
+  const goLabel = saving ? '保存中' : amount > 0 && !transferOk ? '选好两头账户' : isEdit || parsed ? '保存' : '完成';
+  // 有没算完的式子时键盘上是「=」；算出来 ≤ 0 就存不了
+  useKeypadKeys(!!request && padUp && !picking && !confirmDel, {
+    expr: draft?.expr ?? '', onExpr: setExpr, onBad: shake, onGo: () => void save(), goDisabled: !canSave,
+  });
+
+  const title = mode === 'edit' ? '改这一笔' : mode === 'refund' ? '记一笔退款' : parsed ? '核对一下' : '记一笔';
   const editedLabel = editing
     ? (editing.note || (editing.direction === 'income' ? (editing.category || INCOME_META[editing.incomeType ?? 'other'].label)
         : editing.direction === 'transfer' ? '转账' : catMeta(editing.type).label))
     : '';
+  const day = draft ? dayChip(draft.date, today) : { main: '' };
+  const expense = draft?.direction === 'expense';
+  const canGrow = !isEdit && expense && !draft?.refund && isGrowthCategory(draft?.type);
+  const canAsset = !isEdit && expense && !draft?.refund && amount >= ASSET_FROM;
+  const canEval = expense && !draft?.refund && !!settings.spendEvalEnabled;
+  const evalRow = draft && canEval && (
+    <div className="flex items-center gap-2" role="group" aria-label="这笔值得吗">
+      <span className="lk-lbl mr-1">这笔值得吗？</span>
+      {(['worth', 'notWorth'] as const).map(w => (
+        <button key={w} type="button" className="lk-chip lk-s" aria-pressed={draft.evalWorth === w} onClick={() => up({ evalWorth: draft.evalWorth === w ? undefined : w })}>{w === 'worth' ? '值得' : '不值'}</button>
+      ))}
+      {!isEdit && draft.evalWorth === 'worth' && <span className="lk-lbl" style={{ color: 'var(--lk-good)' }}>+1 SP</span>}
+    </div>
+  );
 
   return (
     <>
@@ -346,259 +439,157 @@ export function EntrySheet({ request, onClose, onDone, onRefund, $ }: {
         onClose={onClose}
         busy={saving}
         title={title}
-        footer={
-          isEdit ? (
-            <div className="flex gap-2">
-              <button
-                type="button" onClick={() => setConfirmDel(true)} disabled={saving}
-                className="shrink-0 px-5 py-3.5 rounded-2xl font-bold text-sm text-red-500 bg-red-50 dark:bg-red-900/20 disabled:opacity-40 active:scale-[0.98]"
-              >
-                删除
-              </button>
-              <button type="button" onClick={() => void save()} disabled={!canSave} className={`flex-1 min-w-0 ${primaryBtn}`}>{saveLabel}</button>
-            </div>
-          ) : (
-            <button type="button" onClick={() => void save()} disabled={!canSave} className={`w-full ${primaryBtn}`}>{saveLabel}</button>
-          )
+        tight
+        titleSide={draft && mode !== 'refund' ? (
+          <div className="lk"><LkSeg items={DIRS} value={draft.direction} onChange={switchDirection} label="这一笔是" /></div>
+        ) : undefined}
+        footer={padUp || yielding ? undefined : (
+          <div className="lk lk-form lk-btns">
+            {isEdit && <LkBtn tone="dng" disabled={saving} onClick={() => setConfirmDel(true)}>删除</LkBtn>}
+            <LkBtn tone="pri" main disabled={!canSave || isPending(draft?.expr ?? '')} onClick={() => void save()}>
+              {saving ? '保存中…' : amount > 0 && !transferOk ? '先选好转出和转入的账户' : isEdit ? '保存修改' : '保存'}
+            </LkBtn>
+          </div>
+        )}
+        dock={
+          <AnimatePresence initial={false}>
+            {padUp && draft && (
+              <motion.div key="pad" initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} transition={springSoft} style={{ overflow: 'hidden' }}>
+                <LkKeypad
+                  expr={draft.expr} onExpr={setExpr} onBad={shake}
+                  goLabel={goLabel} goDisabled={!canSave} onGo={() => void save()}
+                  side={mode === 'new' && !parsed ? { label: '再记', run: () => void save(true), disabled: !canSave } : { label: '收起', run: () => setPad(false) }}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
         }
       >
         {draft && (
-          <div className="p5-ledgerform space-y-3" data-testid="entry-form">
-            {/* 方向：选中态用**实底**而不是 primary/10 淡染——淡染在黄频道（浅底 + 橙字）几乎读不出选没选中，
-                而这是整张表最不能猜错的一位 */}
-            <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="这一笔是">
-              {DIRS.map(d => (
-                <button
-                  key={d.key} type="button" aria-pressed={draft.direction === d.key}
-                  onClick={() => switchDirection(d.key)}
-                  className={`rounded-lg border py-1.5 text-xs font-bold transition-colors ${
-                    draft.direction === d.key ? 'border-primary bg-primary text-white' : chipOff
-                  }`}
-                >
-                  {d.label}
-                </button>
-              ))}
-            </div>
-
-            {/* 金额。手动填才自动弹键盘：解析出金额时用户是来核对的，键盘一弹半张卡被盖住 */}
-            <div className="flex items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 dark:border-gray-700 dark:bg-gray-800">
-              <span className="text-xl font-black text-gray-400">{$}</span>
-              <input
-                type="text" inputMode="decimal" autoFocus={mode === 'new' && !draft.amount}
-                aria-label="金额"
-                value={draft.amount}
-                onChange={e => up({ amount: sanitizeMoneyInput(e.target.value) })}
-                placeholder="0"
-                className="min-w-0 flex-1 bg-transparent text-2xl font-black tabular-nums text-gray-900 outline-none dark:text-white"
-              />
-            </div>
-
-            {draft.direction === 'expense' && (
+          <div className="lk lk-form space-y-3" data-testid="entry-form" {...typingBind}>
+            {/* 退某一笔：类别 / 细分跟着原来那笔走（冲减的就是它），不用再选一遍 */}
+            {expense && refunded && mode === 'refund' && (
+              <LkHint icon="refund">
+                {`退 ${dayChip(refunded.date, today).main}的「${refunded.note || refunded.category || catMeta(refunded.type).label}」${$}${fmtMoney(refunded.amount)} · 冲减${catMeta(refunded.type).label}支出，不算收入`}
+              </LkHint>
+            )}
+            {expense && !(refunded && mode === 'refund') && (
               <>
-                {/* 类别 */}
-                <div className="flex flex-wrap gap-2">
-                  {CATEGORY_KEYS.map(t => (
-                    <button
-                      key={t} type="button" onClick={() => up({ type: t })}
-                      className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${draft.type === t ? chipOn : chipOff}`}
-                    >
-                      {catMeta(t).icon} {catMeta(t).label}
-                    </button>
-                  ))}
-                </div>
-                {/* 退款 / 报销：钱回到账户、冲减这一类的支出（不算收入——算收入的话预算和「攒下」都会虚高） */}
-                <button
-                  type="button" aria-pressed={draft.refund}
-                  onClick={() => up({ refund: !draft.refund, ...(draft.refund ? { refundOf: undefined } : {}) })}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-colors ${
-                    draft.refund
-                      ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-500'
-                  }`}
-                >
-                  <span className={`w-4 h-4 rounded flex items-center justify-center text-[10px] flex-shrink-0 ${draft.refund ? 'bg-emerald-500 text-white' : 'border border-gray-300 dark:border-gray-600'}`}>
-                    {draft.refund ? '✓' : ''}
-                  </span>
-                  <span className="min-w-0 text-left">这是退款 / 报销 <span className="font-normal opacity-70">钱回到账户，冲减这一类的支出</span></span>
-                </button>
-                <div className="space-y-1.5">
-                  <div className={labelCls}>{draft.refund ? '退回到哪个账户' : '从哪个账户付'} <span className="text-gray-400 font-normal">可选</span></div>
-                  <AccountPicker value={draft.channel} onChange={pickChannel} />
-                </div>
+                <LkCategories value={draft.type} onChange={type => { typedTag.current = ''; up({ type, category: draft.type === type ? draft.category : '' }); }} />
+                <LkChips
+                  key={draft.type} scroll label="细分" options={subs} value={draft.category} onChange={category => up({ category })}
+                  onAdd={addOption('ledgerCategories', settings.ledgerCategories ?? [])} addLabel="细分" addPlaceholder="如：夜宵"
+                  onTyping={t => { typedTag.current = t; }}
+                />
               </>
             )}
 
             {draft.direction === 'income' && (
-              <div className="space-y-1.5">
-                <div className={labelCls}>来源</div>
-                <TagPicker
-                  options={incomeSources} value={draft.incomeSource}
-                  onChange={v => up({ incomeSource: v })}
-                  onAdd={addOption('ledgerIncomeSources', incomeSources)}
-                  addPlaceholder="新来源" accent="emerald"
+              <div className="space-y-2">
+                <div className="lk-lbl">来源</div>
+                <LkChips
+                  label="来源" options={incomeSources} value={draft.incomeSource} onChange={incomeSource => up({ incomeSource })}
+                  onAdd={addOption('ledgerIncomeSources', incomeSources)} addLabel="新来源" addPlaceholder="如：稿费"
+                  onTyping={t => { typedTag.current = t; }}
                 />
-                {!isEdit && incomeTypeFromSource(draft.incomeSource) === 'labor' && (
-                  <div className="text-xs text-emerald-500 font-semibold">劳动所得 · 记账 +10 SP</div>
-                )}
-                <div className={`${labelCls} pt-1`}>到哪个账户 <span className="text-gray-400 font-normal">可选</span></div>
-                <AccountPicker value={draft.channel} onChange={pickChannel} accent="emerald" />
+                {!isEdit && incomeTypeFromSource(draft.incomeSource) === 'labor' && <LkHint tone="good" icon="coin">{draft.incomeSource}算劳动所得 · 记下 +10 SP</LkHint>}
               </div>
             )}
 
-            {draft.direction === 'transfer' && (
-              <div className="space-y-1.5">
-                <div className={labelCls}>从哪个账户转出</div>
-                <AccountPicker value={draft.channel} onChange={pickChannel} exclude={draft.toChannel || undefined} />
-                <div className={`${labelCls} pt-1`}>转到哪个账户</div>
-                <AccountPicker value={draft.toChannel} onChange={v => up({ toChannel: v })} exclude={draft.channel || undefined} />
-                <p className="text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
-                  {repay
-                    ? '这是一笔还款：欠款减少，不算支出（当初刷卡时已经算过了），总余额不变。'
-                    : '钱在自己的账户之间挪：不算收入也不算支出，总余额不变。付给别人的钱请记成支出。'}
-                </p>
-              </div>
+            {isTransfer && (
+              <>
+                <TransferEnds
+                  from={draft.channel} to={draft.toChannel} need={amount > 0} $={$} onPick={setPicking}
+                  onSwap={() => { autoChannel.current = false; up({ channel: draft.toChannel, toChannel: draft.channel }); }}
+                />
+                {repay
+                  ? <LkHint>转进{findAccount(ledgerAccounts, draft.toChannel)?.name} = <b>还款</b>：欠款变少，不算支出（刷卡那天已经算过了）</LkHint>
+                  : !transferOk && <p className="lk-fine">钱在自己的账户之间挪：不算收入也不算支出。付给别人的，记成支出。</p>}
+              </>
             )}
 
-            {/* 日期：今天 / 昨天 快捷 + 选择器（「补记昨天那笔」是最常见的动作之一） */}
-            <div className="space-y-1.5">
-              <div className={labelCls}>日期</div>
-              <DateQuickPicker value={draft.date} onChange={d => up({ date: d })} />
-              {covered && (
-                <p className="text-[11px] leading-relaxed text-amber-600 dark:text-amber-400" data-testid="anchor-hint">
-                  这一天在账户上次对账之前：这笔会算进当时的收支，但不改变现在的余额（对账那一刻已经包含它了）。
-                </p>
-              )}
-            </div>
-
-            {/* 学习（成长类目）→ 自选属性加点（奖励只在落账那一刻结算一次，改的时候不再出现） */}
-            {!isEdit && draft.direction === 'expense' && !draft.refund && isGrowthCategory(draft.type) && (
-              <div className="rounded-xl bg-emerald-50 dark:bg-emerald-900/15 border border-emerald-200 dark:border-emerald-800/40 p-3 space-y-2">
-                <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                  这笔学习投入，让哪一维成长？<span className="font-normal text-emerald-600/60"> 选了才加点</span>
+            {/* 学习（成长类别）→ 自选属性加点（奖励只在落账那一刻结算一次，改的时候不再出现） */}
+            {canGrow && (
+              <div className="lk-card lk-s soft">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="lk-lbl" aria-live="polite">
+                    {draft.attribute ? `${settings.attributeNames[draft.attribute]} +${draft.attrPoints} · 每天封顶 +2` : '这笔学习，让哪一维成长？'}
+                  </span>
+                  <span className="flex gap-1" role="group" aria-label="加几点">
+                    {[1, 2].map(p => (
+                      <button key={p} type="button" className="lk-chip lk-s" disabled={!draft.attribute} aria-pressed={!!draft.attribute && draft.attrPoints === p} style={draft.attribute ? undefined : { opacity: 0.45 }} onClick={() => up({ attrPoints: p })}>+{p}</button>
+                    ))}
+                  </span>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="lk-chips mt-2" role="group" aria-label="成长属性">
                   {ATTR_IDS.map(id => (
-                    <button
-                      key={id} type="button"
-                      onClick={() => up({ attribute: draft.attribute === id ? undefined : id })}
-                      className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
-                        draft.attribute === id
-                          ? 'bg-emerald-500 text-white border-emerald-500'
-                          : 'bg-white dark:bg-gray-800 border-emerald-200 dark:border-emerald-800/60 text-gray-500 dark:text-gray-400'
-                      }`}
-                    >
-                      {settings.attributeNames[id]}
-                    </button>
+                    <button key={id} type="button" className="lk-chip lk-s" aria-pressed={draft.attribute === id} onClick={() => up({ attribute: draft.attribute === id ? undefined : id })}>{settings.attributeNames[id]}</button>
                   ))}
                 </div>
-                {draft.attribute && (
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="text-gray-500 dark:text-gray-400">加点</span>
-                    {[1, 2].map(p => (
-                      <button
-                        key={p} type="button" onClick={() => up({ attrPoints: p })}
-                        className={`w-7 h-7 rounded-lg font-bold transition-colors ${
-                          draft.attrPoints === p ? 'bg-emerald-500 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-500'
-                        }`}
-                      >+{p}</button>
-                    ))}
-                    <span className="text-gray-400">每日封顶 +2</span>
-                  </div>
-                )}
               </div>
             )}
-
-            {/* 消费评估（spendEvalEnabled 开时显示） */}
-            {draft.direction === 'expense' && !draft.refund && settings.spendEvalEnabled && (
-              <div className="flex items-center gap-2">
-                <span className={labelCls}>这笔值得吗？</span>
-                {(['worth', 'notWorth'] as const).map(w => (
-                  <button
-                    key={w} type="button"
-                    onClick={() => up({ evalWorth: draft.evalWorth === w ? undefined : w })}
-                    className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
-                      draft.evalWorth === w
-                        ? (w === 'worth'
-                            ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
-                            : 'bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-300 border-rose-300 dark:border-rose-700')
-                        : chipOff
-                    }`}
-                  >
-                    {w === 'worth' ? '值得' : '不值'}
-                  </button>
-                ))}
-                {!isEdit && draft.evalWorth === 'worth' && <span className="text-xs text-emerald-500 font-semibold">+1 SP</span>}
-              </div>
-            )}
-
             {/* 流→存桥接：大额支出可登记为固定资产 */}
-            {!isEdit && draft.direction === 'expense' && !draft.refund && amount >= 300 && (
-              <button
-                type="button" aria-pressed={draft.registerAsset}
-                onClick={() => up({ registerAsset: !draft.registerAsset })}
-                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-sm font-medium transition-colors ${
-                  draft.registerAsset
-                    ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300'
-                    : 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-500'
-                }`}
-              >
-                <span className={`w-4 h-4 rounded flex items-center justify-center text-[10px] flex-shrink-0 ${draft.registerAsset ? 'bg-amber-500 text-white' : 'border border-gray-300 dark:border-gray-600'}`}>
-                  {draft.registerAsset ? '✓' : ''}
-                </span>
-                同时登记为固定资产
-              </button>
-            )}
-
-            {/* 支出：细分类目（chips，可手动加；默认折叠） */}
-            {draft.direction === 'expense' && (
-              subCatOpen ? (
-                <div className="space-y-1.5">
-                  <div className={labelCls}>细分类目 <span className="text-gray-400 font-normal">可选</span></div>
-                  <TagPicker
-                    options={subCategories} value={draft.category}
-                    onChange={v => up({ category: v })}
-                    onAdd={addOption('ledgerCategories', subCategories)}
-                    addPlaceholder="如：早餐"
-                  />
-                </div>
-              ) : (
-                <button
-                  type="button" onClick={() => setSubCatOpen(true)}
-                  className="text-xs font-semibold text-gray-400 hover:text-primary transition-colors"
-                >
-                  ＋ 细分类目（可选）
-                </button>
-              )
-            )}
-
-            {/* 备注沉底 */}
-            <input
-              value={draft.note}
-              onChange={e => up({ note: e.target.value })}
-              placeholder="备注（可选）"
-              aria-label="备注"
-              maxLength={60}
-              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-800 placeholder-gray-400 outline-none focus:border-primary dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-            />
-
-            {isEdit && editing && (
-              <div className="space-y-2 pt-1">
-                {editing.direction === 'expense' && !editing.refund && onRefund && (
-                  <button
-                    type="button" onClick={() => onRefund(editing)}
-                    className="w-full py-2 rounded-xl border border-dashed border-gray-300 dark:border-gray-600 text-xs font-semibold text-gray-500 dark:text-gray-400 hover:text-primary hover:border-primary/40 transition-colors"
-                  >
-                    ↩️ 这笔后来退款 / 报销了——记一笔退款
-                  </button>
-                )}
-                <p className="text-[11px] text-gray-400 dark:text-gray-500">改动不会重算这笔当时拿到的奖励。</p>
+            {canAsset && (
+              <div className="lk-card lk-s soft !py-0">
+                <LkCheckRow checked={draft.registerAsset} onChange={registerAsset => up({ registerAsset })} label="同时登记为固定资产" sub="之后在「资产」里看日均成本" />
               </div>
             )}
+            {!isEdit && evalRow}
 
-            {err && <p className="text-xs text-rose-500" role="alert">{err}</p>}
+            <div className="lk-metas">
+              {!isTransfer && (
+                <LkMeta
+                  icon={account ? accountIcon(account) : 'wallet'} text={account ? account.name : draft.channel || '不指定账户'} dim={account?.tail}
+                  aria-label={`${draft.direction === 'income' ? '收到' : draft.refund ? '退回' : '付款'}账户：${account?.name ?? '不指定'}`}
+                  onClick={() => setPicking('main')}
+                />
+              )}
+              <LkMeta icon="cal" text={day.main} dim={day.sub} aria-label={`日期：${dayText(draft.date, today)}`} onClick={() => setPicking('day')} />
+              {/* 退款 / 报销：钱回到账户、冲减这一类的支出（不算收入——算收入的话预算和「攒下」都会虚高） */}
+              {expense && mode !== 'refund' && (
+                <LkMeta icon="refund" text="退款" chevron={false} pressed={draft.refund} onClick={() => up({ refund: !draft.refund, ...(draft.refund ? { refundOf: undefined } : {}) })} />
+              )}
+            </div>
+            {expense && draft.refund && mode !== 'refund' && <LkHint tone="good" icon="refund">退款 / 报销：钱回到账户，冲减「{catMeta(draft.type).label}」的支出，不算收入</LkHint>}
+            {covered && (
+              <LkHint tone="warn" data-testid="anchor-hint">
+                这一天在账户上次对账之前：会算进当时的收支，但不改变现在的余额（对账那一刻已经包含它了）
+              </LkHint>
+            )}
+
+            <AmountDock>
+              <AmountBar
+                expr={draft.expr} onExpr={setExpr} note={draft.note} onNote={note => up({ note })} $={$}
+                on={padUp} onActivate={() => { stopTyping(); setPad(true); }} bad={bad} autoFocus={mode === 'new' && !parsed}
+              />
+            </AmountDock>
+
+            {/* 改账才有的几样，放在金额后面；键盘升着时先收起来 */}
+            {isEdit && editing && !padUp && (
+              <>
+                {evalRow}
+                {editing.direction === 'expense' && !editing.refund && onRefund && (
+                  <button type="button" className="lk-linkrow lk-s" onClick={() => onRefund(editing)}>
+                    <LkIcon name="refund" size={18} /><span className="min-w-0 flex-1">后来退款 / 报销了？记一笔退款</span><LkIcon name="right" size={17} sw={2.2} />
+                  </button>
+                )}
+                <p className="lk-fine">改动不会重算这笔当时拿到的奖励。</p>
+              </>
+            )}
+            {err && <p className="lk-err" role="alert">{err}</p>}
           </div>
         )}
       </SheetModal>
+
+      <DayPicker open={picking === 'day'} onClose={() => setPicking(null)} value={draft?.date ?? today} onPick={date => up({ date })} today={today} marked={markedDays} />
+      <AccountPop
+        open={picking === 'main' || picking === 'from' || picking === 'to'} onClose={() => setPicking(null)}
+        title={picking === 'from' ? '从哪个账户转出' : picking === 'to' ? '转到哪个账户' : draft?.direction === 'income' ? '收到哪个账户' : draft?.refund ? '退回哪个账户' : '从哪个账户付'}
+        value={(picking === 'to' ? draft?.toChannel : draft?.channel) ?? ''}
+        exclude={picking === 'from' ? draft?.toChannel || undefined : picking === 'to' ? draft?.channel || undefined : undefined}
+        allowNone={picking === 'main'} onPick={pickAccount} today={today} $={$}
+        onManage={onManageAccounts && draft ? () => onManageAccounts({ draft, mode, editing, auto: autoChannel.current, parsed }) : undefined}
+      />
 
       <ConfirmDialog
         isOpen={confirmDel}

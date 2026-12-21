@@ -96,6 +96,19 @@ export const ALL_LOCAL_TABLES = [
 /** 记账页打开后直接去哪：本期预算 / 统计 / 账户 */
 export type LedgerJump = 'budget' | 'stats' | 'accounts';
 
+/** 撤销一笔流水的改动 / 删除要用的东西（deleteLedgerEntry 给出，restoreLedgerEntry 收） */
+export interface LedgerUndo {
+  /** 改之前 / 删之前的那一笔 */
+  entry: LedgerEntry;
+  /** 删的时候收回了多少战场点数：手上的、累计的 */
+  sp?: number;
+  spEarned?: number;
+  /** 连带删掉的那条加点记录 */
+  activity?: Activity;
+  /** 被摘掉回链的资产 */
+  assets?: string[];
+}
+
 /** 结掉的一期（settleLedgerPeriods 的返回） */
 export interface SettledPeriod {
   period: LedgerPeriod;
@@ -609,7 +622,10 @@ interface AppState {
    * 以前只能删了重记，删的时候 SP 收回、当日封顶却不退，等于改个错字倒扣分）。对账调整不能改，只能删。
    */
   updateLedgerEntry: (id: string, patch: LedgerEntryPatch) => Promise<LedgerEntry | null>;
-  deleteLedgerEntry: (id: string) => Promise<void>;
+  /** 删一笔（落账时发的奖励一起收回）。返回撤销要用的东西；本来就没有这一笔 = null */
+  deleteLedgerEntry: (id: string) => Promise<LedgerUndo | null>;
+  /** （第 38 批 s）撤销：把一笔流水放回原样——改之前的那版，或者刚删掉的那笔（当时收回的奖励一起还） */
+  restoreLedgerEntry: (undo: LedgerUndo) => Promise<void>;
   /**
    * 定 / 改一期的预算（period 见 utils/ledgerPeriods）。goal：省钱挑战目标，undefined = 不动、null = 取消；每期限改 2 次。
    * asGoal：新一期规划窗里定的（哪怕已经是期中，也算这一期的目标）。奖励按期初定下的数判，见 utils/ledgerBudget
@@ -5202,18 +5218,23 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   deleteLedgerEntry: async (id) => {
     const entry = get().ledgerEntries.find(e => e.id === id);
+    if (!entry) return null;
+    const undo: LedgerUndo = { entry };
     // 回收落账时发放的奖励，封堵「增→删」刷分（H1/M3）
-    if (entry?.reward) {
+    if (entry.reward) {
       if (entry.reward.attr) {
-        try { await get().deleteActivity(entry.reward.attr.activityId); } catch { /* 活动可能已被手动删除 */ }
+        try {
+          undo.activity = await db.activities.get(entry.reward.attr.activityId);
+          await get().deleteActivity(entry.reward.attr.activityId);
+        } catch { /* 活动可能已被手动删除 */ }
       }
       if (entry.reward.sp > 0 && get().battleState) {
         const bs = get().battleState!;
-        await get().saveBattleState({
-          ...bs,
-          sp: Math.max(0, bs.sp - entry.reward.sp),
-          totalSpEarned: Math.max(0, bs.totalSpEarned - entry.reward.sp),
-        });
+        const sp = Math.max(0, bs.sp - entry.reward.sp);
+        const totalSpEarned = Math.max(0, bs.totalSpEarned - entry.reward.sp);
+        undo.sp = bs.sp - sp; // 有一部分已经花掉了的话，收回的就没那么多
+        undo.spEarned = bs.totalSpEarned - totalSpEarned;
+        await get().saveBattleState({ ...bs, sp, totalSpEarned });
       }
       // 注意：不回退当日封顶计数（ledgerSpToday 等），使同日反复「增→删」仍被 20/日 上限挡住。
     }
@@ -5221,7 +5242,46 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ ledgerEntries: get().ledgerEntries.filter(e => e.id !== id) });
     // 由这笔消费登记的资产：资产留着（东西还在），只把回链摘掉
     for (const a of get().assets) {
-      if (a.linkedEntryId === id) await get().updateAsset(a.id, { linkedEntryId: undefined });
+      if (a.linkedEntryId !== id) continue;
+      (undo.assets ??= []).push(a.id);
+      await get().updateAsset(a.id, { linkedEntryId: undefined });
+    }
+    return undo;
+  },
+
+  restoreLedgerEntry: async (undo) => {
+    let entry = undo.entry;
+    const here = get().ledgerEntries.some(e => e.id === entry.id);
+    // 是删掉的才有东西要还；改之前的那版直接盖回去（改动本来就不动奖励）
+    if (!here && entry.reward) {
+      const act = undo.activity;
+      if (act && entry.reward.attr) {
+        // 换个新 id 放回去：旧 id 可能已经当成「删掉了」同步出去。点数照原样加回，等级按阈值重算
+        const back: Activity = { ...act, id: uuidv4() };
+        await db.transaction('rw', [db.activities, db.attributes], async () => {
+          await db.activities.put(back);
+          for (const attrId of ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'] as AttributeId[]) {
+            const delta = back.pointsAwarded?.[attrId] ?? 0;
+            const attr = delta > 0 ? await db.attributes.get(attrId) : undefined;
+            if (!attr) continue;
+            const points = attr.points + delta;
+            const own = get().settings.levelThresholds;
+            await db.attributes.update(attrId, { points, level: levelForPoints(points, own?.length ? own : attr.levelThresholds) });
+          }
+        });
+        entry = { ...entry, reward: { ...entry.reward, attr: { ...entry.reward.attr, activityId: back.id } } };
+        await get().loadData();
+      }
+      const bs = get().battleState;
+      if (bs && ((undo.sp ?? 0) > 0 || (undo.spEarned ?? 0) > 0)) {
+        await get().saveBattleState({ ...bs, sp: bs.sp + (undo.sp ?? 0), totalSpEarned: bs.totalSpEarned + (undo.spEarned ?? 0) });
+      }
+    }
+    await db.ledgerEntries.put(entry);
+    set({ ledgerEntries: here ? get().ledgerEntries.map(e => (e.id === entry.id ? entry : e)) : [...get().ledgerEntries, entry] });
+    for (const id of undo.assets ?? []) await get().updateAsset(id, { linkedEntryId: entry.id });
+    if ([entry.channel, entry.toChannel].some(n => n && !findAccount(get().ledgerAccounts, n))) {
+      try { await get().ensureLedgerAccounts(); } catch { /* 余额照样算得出来 */ }
     }
   },
 

@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore, toLocalDateKey, SAVINGS_GOAL_EDITS } from '@/store';
-import { fmtPlain } from '@/utils/ledgerFormat';
+import { evalExpr, toExpr } from '@/utils/ledgerKeypad';
 import { activeDays, ledgerFirstDay } from '@/utils/ledgerMath';
 import { changeCycle, cycleInForce, periodOf, periodTerms } from '@/utils/ledgerPeriods';
 import { budgetLocked, cycleChangeNote, rewardLimitOf } from '@/utils/ledgerBudget';
@@ -31,6 +31,7 @@ export function useBudgetForm(mode: BudgetMode, onClose: () => void, $: string) 
   /** 面板里选中的那个切法：已经定了、还没生效的改动优先 */
   const plannedDay = inForce.pending?.day ?? inForce.day;
 
+  /** 数字键盘上的那串（可以是 3000+500） */
   const [limit, setLimit] = useState('');
   const [goal, setGoal] = useState('');
   const [day, setDay] = useState(plannedDay);
@@ -39,8 +40,8 @@ export function useBudgetForm(mode: BudgetMode, onClose: () => void, $: string) 
 
   useEffect(() => {
     if (!isOpen) return;
-    setLimit(row?.monthlyLimit != null ? fmtPlain(row.monthlyLimit) : '');
-    setGoal(row?.savingsGoal != null ? fmtPlain(row.savingsGoal) : '');
+    setLimit(toExpr(row?.monthlyLimit ?? 0));
+    setGoal(toExpr(row?.savingsGoal ?? 0));
     setDay(plannedDay);
     // 只在打开的那一刻取一次：填到一半不能被别处的更新冲掉
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -51,8 +52,8 @@ export function useBudgetForm(mode: BudgetMode, onClose: () => void, $: string) 
   // 马上生效的话，上面填的预算管的就是新切法里的这一期
   const shown = change?.effect === 'now' ? periodOf(change.rules, today) : period;
   const terms = periodTerms(shown, ledgerFirstDay(entries));
-  const amount = Number(limit) || 0;
-  const goalAmount = Number(goal) || 0;
+  const amount = Math.max(0, evalExpr(limit));
+  const goalAmount = Math.max(0, evalExpr(goal));
   const goalEdits = row?.savingsGoalEdits ?? 0;
   const baseline = rewardLimitOf(row);
   const locked = mode !== 'newCycle' && budgetLocked(row, today);

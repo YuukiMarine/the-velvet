@@ -25,6 +25,8 @@ export const Z = {
   nav: 40,
   /** 标准弹窗、抽屉（SheetModal） */
   modal: 50,
+  /** 抽屉里再升起来的选择面板（记账的日历 / 账户，第 38 批 s）：盖住抽屉，让着确认层 */
+  pop: 55,
   /** 确认层（可叠在 modal 之上） */
   confirm: 60,
   /** 庆祝弹窗（CelebrationCutIn） */
@@ -46,6 +48,7 @@ export const Z = {
 export const zClass = {
   nav: 'z-40',
   modal: 'z-50',
+  pop: 'z-[55]',
   confirm: 'z-[60]',
   celebration: 'z-[90]',
   cutin: 'z-[120]',

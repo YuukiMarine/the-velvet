@@ -1,49 +1,67 @@
 /**
- * BatchSheet — 一句话 / 一张小票里读出多笔时的批量确认卡（第 38 批 k 从 pages/Ledger 拆出来）。
+ * BatchSheet — 一句话里读出好几笔时的确认表（第 38 批 k 拆出来，批 s 按样稿 E1 / E2 重做）。
  *
- * 每行自己带：方向（支出 / 退款 / 收入 / 转账）、金额、类目或来源、账户、日期、备注；可增删行，一次保存。
- * 以前整张卡共用一个日期、行里只有「渠道」下拉——「昨天早餐 15，今天午饭 30」会被记到同一天，
- * 「工资到账 8000，还信用卡 3000」里的还款只能当支出记。
+ * 每一笔收成一行摘要（图标 + 说明 + 金额），点哪行、哪行原地展开来改，用的是和「记一笔」同一套零件；
+ * 缺东西的行标橙，直接写还差什么。以前三笔就是满屏的下拉框，最后一行还压在按钮底下。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { SheetModal } from '@/components/SheetModal';
-import { DateQuickPicker } from '@/components/ledger/pickers';
-import { catMeta, CATEGORY_KEYS, sanitizeMoneyInput, moneyFromInput, fmtPlain, DEFAULT_INCOME_SOURCES, incomeTypeFromSource } from '@/utils/ledgerFormat';
-import { accountLabel, defaultAccountFor, pickerAccounts } from '@/utils/ledgerAccounts';
+import { AccountPop } from '@/components/ledger/ui/AccountPop';
+import { AmountBar } from '@/components/ledger/ui/AmountBar';
+import { DayPicker } from '@/components/ledger/ui/DayPicker';
+import { LkKeypad, useKeypadKeys } from '@/components/ledger/ui/Keypad';
+import { LkIcon, accountIcon, categoryIcon } from '@/components/ledger/ui/icons';
+import { LkBtn, LkCategories, LkChips, LkIc, LkMeta, LkSeg, cx } from '@/components/ledger/ui/parts';
+import { useTyping } from '@/components/ledger/ui/useTyping';
+import { catMeta, fmtMoney, DEFAULT_INCOME_SOURCES, incomeTypeFromSource } from '@/utils/ledgerFormat';
+import { defaultAccountFor, findAccount, isDebtKind } from '@/utils/ledgerAccounts';
+import {
+  batchTotals, blankRow, changeKind, isBlankRow, rowFromParsed, rowMissing, rowToEntry, type BatchDefaults, type BatchKind, type BatchRow,
+} from '@/utils/ledgerBatch';
+import { dayChip } from '@/utils/ledgerCalendar';
+import { evalExpr } from '@/utils/ledgerKeypad';
+import { springSoft } from '@/utils/motion';
 import type { LedgerParsed } from '@/utils/ledgerParse';
-import type { LedgerEntry, LedgerExpenseType } from '@/types';
+import type { LedgerAccount } from '@/types';
 
 export interface BatchRequest {
   rows: LedgerParsed[];
   source: 'manual' | 'ai';
 }
 
-type RowKind = 'expense' | 'refund' | 'income' | 'transfer';
-const KIND_LABEL: Record<RowKind, string> = { expense: '支出', refund: '退款', income: '收入', transfer: '转账' };
-const KINDS: RowKind[] = ['expense', 'income', 'transfer', 'refund'];
-
-interface Row {
-  key: number;
-  kind: RowKind;
-  amount: string;
-  type: LedgerExpenseType;
-  category: string;
-  incomeSource: string;
-  /** 支出 / 退款 = 付款（退回）账户；收入 = 到账账户；转账 = 转出账户 */
-  channel: string;
-  toChannel: string;
-  note: string;
-  date: string;
-}
-
+const DIRS = [{ key: 'expense', label: '支出' }, { key: 'income', label: '收入' }, { key: 'transfer', label: '转账' }] as const;
 let rowSeq = 0;
 
-const rowOk = (r: Row): boolean =>
-  r.kind !== 'transfer' || (!!r.channel && !!r.toChannel && r.channel !== r.toChannel);
-
-const selectCls = 'flex-1 min-w-0 px-2 py-1.5 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs text-gray-700 dark:text-gray-200 outline-none';
+/** 摘要行上的三样：标题 / 说明 / 金额 */
+function summary(r: BatchRow, accounts: readonly LedgerAccount[], today: string) {
+  const day = dayChip(r.date, today);
+  const when = day.sub ? `${day.main} ${day.sub}` : day.main;
+  const n = evalExpr(r.expr);
+  const money = n > 0 ? fmtMoney(n) : '0';
+  if (r.kind === 'transfer') {
+    const repay = isDebtKind(findAccount(accounts, r.toChannel)?.kind);
+    return {
+      title: r.note.trim() || (repay ? `还${r.toChannel}` : '转账'), money, tone: 'move' as const, icon: 'swap' as const, tint: 'move',
+      sub: `${r.channel || '？'} → ${r.toChannel || '？'} · ${when}`,
+    };
+  }
+  if (r.kind === 'income') {
+    const labor = incomeTypeFromSource(r.incomeSource) === 'labor';
+    return {
+      title: r.note.trim() || r.incomeSource || '收入', money: `+${money}`, tone: 'in' as const, icon: 'coin' as const, tint: 'in',
+      sub: [labor ? '劳动所得' : r.incomeSource || '收入', r.channel || '不指定账户', when].join(' · '),
+    };
+  }
+  const refund = r.kind === 'refund';
+  return {
+    title: r.note.trim() || r.category || catMeta(r.type).label, money: `${refund ? '+' : '−'}${money}`, tone: refund ? ('in' as const) : ('out' as const),
+    icon: refund ? ('refund' as const) : categoryIcon(r.type), tint: refund ? 'in' : r.type,
+    sub: [...(refund ? ['退款'] : []), catMeta(r.type).label, r.channel || '不指定账户', when].join(' · '),
+  };
+}
 
 export function BatchSheet({ request, onClose, onDone, $ }: {
   request: BatchRequest | null;
@@ -52,24 +70,27 @@ export function BatchSheet({ request, onClose, onDone, $ }: {
   onDone: (n: number, date: string) => void;
   $: string;
 }) {
-  const { settings, ledgerAccounts, addLedgerEntry, rewardForLedgerEntry } = useAppStore(useShallow(s => ({
-    settings: s.settings, ledgerAccounts: s.ledgerAccounts, addLedgerEntry: s.addLedgerEntry, rewardForLedgerEntry: s.rewardForLedgerEntry,
+  const { settings, ledgerEntries, ledgerAccounts, updateSettings, addLedgerEntry, rewardForLedgerEntry } = useAppStore(useShallow(s => ({
+    settings: s.settings, ledgerEntries: s.ledgerEntries, ledgerAccounts: s.ledgerAccounts, updateSettings: s.updateSettings,
+    addLedgerEntry: s.addLedgerEntry, rewardForLedgerEntry: s.rewardForLedgerEntry,
   })));
-  const [rows, setRows] = useState<Row[]>([]);
+  const [rows, setRows] = useState<BatchRow[]>([]);
   const [source, setSource] = useState<'manual' | 'ai'>('manual');
-  const defaults = useRef<{ expense: string; income: string }>({ expense: '', income: '' });
-  // 双击「全部保存」会整批记两遍：state 给按钮变灰，ref 挡同一 tick 的第二下
+  /** 展开着的那一行 */
+  const [open, setOpen] = useState<number | null>(null);
+  const [pad, setPad] = useState(false);
+  const [bad, setBad] = useState(0);
+  const [picking, setPicking] = useState<null | 'day' | 'allDays' | 'main' | 'from' | 'to'>(null);
+  const defaults = useRef<BatchDefaults>({ expense: '', income: '' });
+  // 双击「记下」会整批记两遍：state 给按钮变灰，ref 挡同一 tick 的第二下
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [err, setErr] = useState<string | null>(null);
+  const { yielding, stop: stopTyping, bind: typingBind } = useTyping(!!request);
 
   const incomeSources = settings.ledgerIncomeSources ?? DEFAULT_INCOME_SOURCES;
-  const accounts = useMemo(() => pickerAccounts(ledgerAccounts), [ledgerAccounts]);
-
-  const blankRow = (): Row => ({
-    key: ++rowSeq, kind: 'expense', amount: '', type: 'food', category: '', incomeSource: '',
-    channel: defaults.current.expense, toChannel: '', note: '', date: toLocalDateKey(),
-  });
+  const markedDays = useMemo(() => new Set(ledgerEntries.filter(e => e.direction !== 'adjust').map(e => e.date)), [ledgerEntries]);
+  const today = toLocalDateKey();
 
   // 只在来了新请求时填表；关着的时候留着上一批，让收起动画不闪空
   useEffect(() => {
@@ -79,53 +100,38 @@ export function BatchSheet({ request, onClose, onDone, $ }: {
       expense: defaultAccountFor(st.ledgerEntries, st.ledgerAccounts, 'expense'),
       income: defaultAccountFor(st.ledgerEntries, st.ledgerAccounts, 'income'),
     };
-    const today = toLocalDateKey();
     const sources = st.settings.ledgerIncomeSources ?? DEFAULT_INCOME_SOURCES;
-    setRows(request.rows.map((p): Row => {
-      const kind: RowKind = p.direction === 'expense' ? (p.refund ? 'refund' : 'expense') : p.direction;
-      const hay = `${p.category ?? ''} ${p.note ?? ''}`;
-      return {
-        key: ++rowSeq,
-        kind,
-        amount: p.amount ? fmtPlain(p.amount) : '',
-        type: p.type ?? 'other',
-        category: p.direction === 'expense' ? (p.category ?? '') : '',
-        incomeSource: p.direction === 'income'
-          ? (sources.find(s => s && hay.includes(s)) ?? (p.incomeType === 'labor' && sources.includes('工资') ? '工资' : ''))
-          : '',
-        // 转账两头不猜；其余没说账户的，预选这个方向上次用的那个
-        channel: p.channel ?? (kind === 'transfer' ? '' : kind === 'income' ? defaults.current.income : defaults.current.expense),
-        toChannel: p.direction === 'transfer' ? (p.toChannel ?? '') : '',
-        note: p.note ?? '',
-        date: p.date ?? today,
-      };
-    }));
+    setRows(request.rows.map(p => rowFromParsed(++rowSeq, p, defaults.current, sources, toLocalDateKey())));
     setSource(request.source);
-    setErr(null);
+    setOpen(null); setPad(false); setPicking(null); setErr(null);
   }, [request]);
 
-  const update = (key: number, patch: Partial<Row>) => setRows(rs => rs.map(r => (r.key === key ? { ...r, ...patch } : r)));
-  const changeKind = (r: Row, kind: RowKind) => {
-    const patch: Partial<Row> = { kind };
-    if (kind !== 'transfer') patch.toChannel = '';
-    // 账户还是预选值（或空着）时，跟着方向换成那个方向常用的
-    const wasDefault = !r.channel || r.channel === defaults.current.expense || r.channel === defaults.current.income;
-    if (wasDefault) patch.channel = kind === 'transfer' ? '' : kind === 'income' ? defaults.current.income : defaults.current.expense;
-    update(r.key, patch);
+  const cur = rows.find(r => r.key === open);
+  const update = (patch: Partial<BatchRow>) => setRows(rs => rs.map(r => (r.key === open ? { ...r, ...patch } : r)));
+  const setKind = (kind: BatchKind) => setRows(rs => rs.map(r => (r.key === open ? changeKind(r, kind, defaults.current) : r)));
+  /** 收起展开的那行；新加的、什么都没填的那行顺手拿掉 */
+  const collapse = () => { setRows(rs => (rs.length > 1 ? rs.filter(r => r.key !== open || !isBlankRow(r)) : rs)); setOpen(null); setPad(false); };
+  const expand = (key: number) => {
+    setRows(rs => (rs.length > 1 ? rs.filter(r => r.key !== open || !isBlankRow(r)) : rs));
+    setOpen(key);
+    // 缺金额的行：键盘直接升起；缺账户的先让人选账户
+    const r = rows.find(x => x.key === key);
+    setPad(!!r && !(evalExpr(r.expr) > 0));
+  };
+  const remove = () => { setRows(rs => (rs.length > 1 ? rs.filter(r => r.key !== open) : rs)); setOpen(null); setPad(false); };
+  const addRow = () => {
+    const common = rows.length > 0 && rows.every(r => r.date === rows[0].date) ? rows[0].date : today;
+    const row = blankRow(++rowSeq, defaults.current, common);
+    setRows(rs => [...rs.filter(r => r.key !== open || !isBlankRow(r)), row]);
+    setOpen(row.key); setPad(true);
   };
 
-  const ready = rows.filter(r => moneyFromInput(r.amount) > 0);
-  const bad = ready.filter(r => !rowOk(r));
-  const canSave = !saving && ready.length > 0 && bad.length === 0;
-  const commonDate = rows.length > 0 && rows.every(r => r.date === rows[0].date) ? rows[0].date : '';
-
-  const accountOptions = (current: string, placeholder: string, exclude?: string) => (
-    <>
-      <option value="">{placeholder}</option>
-      {accounts.filter(a => !exclude || a.name !== exclude).map(a => <option key={a.id} value={a.name}>{accountLabel(a)}</option>)}
-      {current && !accounts.some(a => a.name === current) && <option value={current}>{current}</option>}
-    </>
-  );
+  const missing = rows.filter(r => rowMissing(r));
+  const totals = batchTotals(rows);
+  const canSave = !saving && rows.length > 0 && missing.length === 0;
+  const padUp = pad && !!cur && !yielding;
+  const at = rows.findIndex(r => r.key === open);
+  const next = rows[at + 1];
 
   const save = async () => {
     if (!canSave || savingRef.current) return;
@@ -135,162 +141,147 @@ export function BatchSheet({ request, onClose, onDone, $ }: {
     // 存一行记一行：中途断了，已经落账的行从表里拿掉，再点保存只会存剩下的，不会重复
     const done = new Set<number>();
     try {
-      let n = 0;
       let lastDate = '';
-      for (const r of ready) {
-        const amount = moneyFromInput(r.amount);
-        const base = { amount, date: r.date, source, note: r.note.trim() || undefined };
-        let saved: LedgerEntry;
-        if (r.kind === 'transfer') {
-          saved = await addLedgerEntry({ direction: 'transfer', ...base, channel: r.channel, toChannel: r.toChannel });
-        } else if (r.kind === 'income') {
-          saved = await addLedgerEntry({
-            direction: 'income', ...base,
-            incomeType: incomeTypeFromSource(r.incomeSource), category: r.incomeSource.trim() || undefined, channel: r.channel || undefined,
-          });
-        } else {
-          saved = await addLedgerEntry({
-            direction: 'expense', ...base,
-            type: r.type, category: r.category.trim() || undefined, channel: r.channel || undefined,
-            ...(r.kind === 'refund' ? { refund: true } : {}),
-          });
-        }
+      for (const r of rows) {
+        const saved = await addLedgerEntry(rowToEntry(r, source));
         done.add(r.key);
         await rewardForLedgerEntry(saved); // 转账 / 退款是空操作
-        n++;
         if (saved.date > lastDate) lastDate = saved.date;
       }
-      onDone(n, lastDate || toLocalDateKey());
+      onDone(done.size, lastDate || toLocalDateKey());
     } catch {
       setRows(rs => rs.filter(r => !done.has(r.key)));
-      setErr(done.size > 0 ? `存上了 ${done.size} 笔，剩下的没存上——再点一次保存` : '没存上，再试一次');
+      setErr(done.size > 0 ? `存上了 ${done.size} 笔，剩下的没存上——再点一次` : '没存上，再试一次');
     } finally {
       savingRef.current = false;
       setSaving(false);
     }
   };
 
+  const setExpr = (expr: string) => update({ expr });
+  const shake = () => setBad(n => n + 1);
+  useKeypadKeys(!!request && padUp && !picking, { expr: cur?.expr ?? '', onExpr: setExpr, onBad: shake, onGo: collapse });
+
+  // 展开的那行别被键盘挡住
+  const openRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (open == null) return;
+    const t = window.setTimeout(() => openRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 260);
+    return () => window.clearTimeout(t);
+  }, [open, padUp]);
+
+  const account = findAccount(ledgerAccounts, cur?.channel);
+  const from = account;
+  const to = findAccount(ledgerAccounts, cur?.toChannel);
+  const day = cur ? dayChip(cur.date, today) : { main: '' };
+
   return (
-    <SheetModal
-      isOpen={!!request}
-      onClose={onClose}
-      busy={saving}
-      title={`确认 ${rows.length} 笔`}
-      footer={
-        <button
-          type="button" onClick={() => void save()} disabled={!canSave}
-          className="w-full py-3.5 rounded-2xl font-bold text-sm bg-primary text-white disabled:opacity-40 active:scale-[0.98]"
-        >
-          {saving ? '保存中…' : bad.length > 0 ? '有转账还没选好两头的账户' : `全部保存（${ready.length}）`}
-        </button>
-      }
-    >
-      <div className="p5-ledgerform space-y-3" data-testid="batch-form">
-        <div className="text-xs text-gray-500 dark:text-gray-400">读出了多笔：逐行核对、增删，一次保存。没填金额的行不会记。</div>
-        <div className="space-y-2">
-          {rows.map(row => {
-            const invalid = moneyFromInput(row.amount) > 0 && !rowOk(row);
+    <>
+      <SheetModal
+        isOpen={!!request}
+        onClose={onClose}
+        busy={saving}
+        title={`记 ${rows.length} 笔`}
+        tight
+        titleSide={<div className="lk"><LkMeta icon="cal" text="都改到…" onClick={() => setPicking('allDays')} /></div>}
+        footer={padUp || yielding ? undefined : (
+          <div className="lk lk-form space-y-2.5">
+            <div className="lk-lbl lk-tn flex flex-wrap gap-x-3">
+              {totals.expense !== 0 && <span>支出 <b className="lk-strong">{$}{fmtMoney(totals.expense)}</b></span>}
+              {totals.income > 0 && <span>收入 <b className="lk-strong">{$}{fmtMoney(totals.income)}</b></span>}
+              {totals.transfer > 0 && <span>转账 <b className="lk-strong">{$}{fmtMoney(totals.transfer)}</b></span>}
+            </div>
+            {/* 没填完时按钮不是死的：点它直接翻到那一行 */}
+            <LkBtn tone="pri" className={cx(!saving && missing.length > 0 && 'todo')} disabled={saving} onClick={() => (missing.length ? expand(missing[0].key) : void save())}>
+              {saving ? '保存中…' : missing.length ? `还有 ${missing.length} 行没填完` : `记下 ${rows.length} 笔`}
+            </LkBtn>
+          </div>
+        )}
+        dock={
+          <AnimatePresence initial={false}>
+            {padUp && cur && (
+              <motion.div key="pad" initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} transition={springSoft} style={{ overflow: 'hidden' }}>
+                <LkKeypad
+                  expr={cur.expr} onExpr={setExpr} onBad={shake} goLabel="收起" onGo={collapse}
+                  side={{ label: '下一笔', run: () => next && expand(next.key), disabled: !next }}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        }
+      >
+        <div className="lk lk-form space-y-2" data-testid="batch-form" {...typingBind}>
+          {rows.map(r => {
+            const lack = rowMissing(r);
+            if (r.key !== open || !cur) {
+              const s = summary(r, ledgerAccounts, today);
+              return (
+                <button key={r.key} type="button" data-batch-row={r.kind} className={cx('lk-card lk-s lk-li', lack && 'need')} onClick={() => expand(r.key)}>
+                  <LkIc name={s.icon} tone={s.tint} />
+                  <span className="mid">
+                    <span className="t1">{s.title}</span>
+                    <span className="t2 lk-tn">{s.sub}</span>
+                    {lack && <span className="lk-lack"><LkIcon name="info" size={13} sw={2.2} />还差：{lack}</span>}
+                  </span>
+                  <span className={cx('am lk-tn', s.tone)}>{s.money}</span>
+                </button>
+              );
+            }
             return (
-              <div
-                key={row.key} data-batch-row={row.kind}
-                className={`rounded-xl bg-gray-50 dark:bg-gray-800 border p-2.5 space-y-2 ${invalid ? 'border-rose-300 dark:border-rose-700' : 'border-gray-200 dark:border-gray-700'}`}
+              <motion.div
+                key={r.key} ref={openRef} data-batch-row={cur.kind} className="lk-card lk-s open space-y-2.5"
+                initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }}
               >
-                {/* 行 1：方向 + 金额 + 删除 */}
-                <div className="flex items-center gap-2">
-                  <select
-                    value={row.kind} aria-label="这一笔是"
-                    onChange={e => changeKind(row, e.target.value as RowKind)}
-                    className={`w-[4.75rem] flex-shrink-0 px-2 py-1.5 rounded-lg border text-xs font-bold outline-none ${
-                      row.kind === 'income' || row.kind === 'refund'
-                        ? 'bg-emerald-100 dark:bg-emerald-900/30 border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-300'
-                        : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300'
-                    }`}
-                  >
-                    {KINDS.map(k => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
-                  </select>
-                  <div className="flex items-center gap-1 flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700">
-                    <span className="text-gray-400 text-sm">{$}</span>
-                    <input
-                      type="text" inputMode="decimal" value={row.amount} placeholder="0" aria-label="金额"
-                      onChange={e => update(row.key, { amount: sanitizeMoneyInput(e.target.value) })}
-                      className="w-full min-w-0 bg-transparent text-base font-bold tabular-nums text-gray-900 dark:text-white outline-none"
-                    />
+                <div className="flex items-center justify-between gap-2">
+                  <LkSeg items={DIRS} value={cur.kind === 'refund' ? 'expense' : cur.kind} onChange={setKind} label="这一笔是" />
+                  <button type="button" className="lk-iconbtn" aria-label="删掉这一行" disabled={rows.length <= 1} onClick={remove}><LkIcon name="trash" size={19} /></button>
+                </div>
+                {(cur.kind === 'expense' || cur.kind === 'refund') && <LkCategories value={cur.type} onChange={type => update({ type, category: '' })} />}
+                {cur.kind === 'income' && (
+                  <LkChips
+                    scroll label="来源" options={incomeSources} value={cur.incomeSource} onChange={incomeSource => update({ incomeSource })}
+                    onAdd={v => void updateSettings({ ledgerIncomeSources: [...incomeSources, v] })} addLabel="新来源" addPlaceholder="如：稿费"
+                  />
+                )}
+                {cur.kind === 'transfer' ? (
+                  <>
+                    <div className="lk-pair">
+                      <LkMeta icon={from ? accountIcon(from) : 'wallet'} text={from?.name ?? '选转出账户'} need={!from} aria-label={`转出账户：${from?.name ?? '还没选'}`} onClick={() => setPicking('from')} />
+                      <LkIcon name="arrow" size={18} />
+                      <LkMeta icon={to ? accountIcon(to) : 'wallet'} text={to?.name ?? '选转入账户'} need={!to} aria-label={`转入账户：${to?.name ?? '还没选'}`} onClick={() => setPicking('to')} />
+                    </div>
+                    <div className="lk-metas"><LkMeta icon="cal" text={day.main} dim={day.sub} aria-label="日期" onClick={() => setPicking('day')} /></div>
+                  </>
+                ) : (
+                  <div className="lk-metas">
+                    <LkMeta icon={account ? accountIcon(account) : 'wallet'} text={account?.name ?? '不指定账户'} dim={account?.tail} aria-label={`账户：${account?.name ?? '不指定'}`} onClick={() => setPicking('main')} />
+                    <LkMeta icon="cal" text={day.main} dim={day.sub} aria-label="日期" onClick={() => setPicking('day')} />
+                    {cur.kind !== 'income' && <LkMeta icon="refund" text="退款" chevron={false} pressed={cur.kind === 'refund'} onClick={() => setKind(cur.kind === 'refund' ? 'expense' : 'refund')} />}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setRows(rs => (rs.length > 1 ? rs.filter(r => r.key !== row.key) : rs))}
-                    disabled={rows.length <= 1}
-                    className="w-7 h-7 flex-shrink-0 flex items-center justify-center rounded-lg text-gray-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 disabled:opacity-30 transition-colors"
-                    aria-label="删除此行"
-                  >
-                    ✕
-                  </button>
-                </div>
-                {/* 行 2：支出 / 退款 = 类目 + 账户；收入 = 来源 + 到账账户；转账 = 转出 → 转入 */}
-                <div className="flex items-center gap-2">
-                  {row.kind === 'transfer' ? (
-                    <>
-                      <select value={row.channel} aria-label="转出账户" onChange={e => update(row.key, { channel: e.target.value })} className={selectCls}>
-                        {accountOptions(row.channel, '从…', row.toChannel)}
-                      </select>
-                      <span aria-hidden className="flex-shrink-0 text-xs text-gray-400">→</span>
-                      <select value={row.toChannel} aria-label="转入账户" onChange={e => update(row.key, { toChannel: e.target.value })} className={selectCls}>
-                        {accountOptions(row.toChannel, '到…', row.channel)}
-                      </select>
-                    </>
-                  ) : row.kind === 'income' ? (
-                    <>
-                      <select value={row.incomeSource} aria-label="来源" onChange={e => update(row.key, { incomeSource: e.target.value })} className={selectCls}>
-                        <option value="">来源…</option>
-                        {[...new Set([...incomeSources, row.incomeSource].filter(Boolean))].map(s => <option key={s} value={s}>{s}</option>)}
-                      </select>
-                      <select value={row.channel} aria-label="到账账户" onChange={e => update(row.key, { channel: e.target.value })} className={selectCls}>
-                        {accountOptions(row.channel, '到账账户…')}
-                      </select>
-                    </>
-                  ) : (
-                    <>
-                      <select value={row.type} aria-label="类目" onChange={e => update(row.key, { type: e.target.value as LedgerExpenseType })} className={selectCls}>
-                        {CATEGORY_KEYS.map(t => <option key={t} value={t}>{catMeta(t).icon} {catMeta(t).label}</option>)}
-                      </select>
-                      <select value={row.channel} aria-label={row.kind === 'refund' ? '退回账户' : '付款账户'} onChange={e => update(row.key, { channel: e.target.value })} className={selectCls}>
-                        {accountOptions(row.channel, row.kind === 'refund' ? '退回到…' : '账户…')}
-                      </select>
-                    </>
-                  )}
-                </div>
-                {/* 行 3：备注 + 这一笔的日期 */}
-                <div className="flex items-center gap-2">
-                  <input
-                    value={row.note} placeholder="备注" aria-label="备注" maxLength={60}
-                    onChange={e => update(row.key, { note: e.target.value })}
-                    className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs text-gray-800 dark:text-white placeholder-gray-400 outline-none"
-                  />
-                  <input
-                    type="date" value={row.date} aria-label="日期"
-                    onChange={e => update(row.key, { date: e.target.value || toLocalDateKey() })}
-                    className="flex-shrink-0 w-[8.25rem] px-2 py-1.5 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs text-gray-700 dark:text-gray-200 tabular-nums outline-none"
-                  />
-                </div>
-              </div>
+                )}
+                <AmountBar expr={cur.expr} onExpr={setExpr} note={cur.note} onNote={note => update({ note })} $={$} on={padUp} onActivate={() => { stopTyping(); setPad(true); }} bad={bad} />
+                {!padUp && !yielding && <LkBtn size="sm" onClick={collapse}>改好了</LkBtn>}
+              </motion.div>
             );
           })}
+          <button type="button" className="lk-linkrow lk-s ghost" onClick={addRow}><LkIcon name="plus" size={18} sw={2.2} />再加一行</button>
+          {err && <p className="lk-err" role="alert">{err}</p>}
         </div>
-        {/* 加一行 */}
-        <button
-          type="button"
-          onClick={() => setRows(rs => [...rs, { ...blankRow(), date: commonDate || toLocalDateKey() }])}
-          className="w-full py-2 rounded-xl border border-dashed border-gray-300 dark:border-gray-600 text-xs font-semibold text-gray-400 hover:text-primary hover:border-primary/40 transition-colors"
-        >
-          ＋ 添加一行
-        </button>
-        {/* 一键把所有行改到同一天 */}
-        <div className="space-y-1.5 pt-1">
-          <div className="text-xs text-gray-500 dark:text-gray-400">日期 <span className="text-gray-400 font-normal">点这里把全部行改到同一天；各行也能单独改</span></div>
-          <DateQuickPicker value={commonDate} onChange={d => setRows(rs => rs.map(r => ({ ...r, date: d })))} />
-        </div>
-        {err && <p className="text-xs text-rose-500" role="alert">{err}</p>}
-      </div>
-    </SheetModal>
+      </SheetModal>
+
+      <DayPicker
+        open={picking === 'day' || picking === 'allDays'} onClose={() => setPicking(null)} today={today} marked={markedDays}
+        value={picking === 'allDays' ? (rows.every(r => r.date === rows[0]?.date) ? rows[0]?.date ?? '' : '') : cur?.date ?? today}
+        title={picking === 'allDays' ? '全部改到哪一天' : undefined} verb={picking === 'allDays' ? '都改到' : undefined}
+        onPick={date => (picking === 'allDays' ? setRows(rs => rs.map(r => ({ ...r, date }))) : update({ date }))}
+      />
+      <AccountPop
+        open={picking === 'main' || picking === 'from' || picking === 'to'} onClose={() => setPicking(null)}
+        title={picking === 'from' ? '从哪个账户转出' : picking === 'to' ? '转到哪个账户' : cur?.kind === 'income' ? '收到哪个账户' : cur?.kind === 'refund' ? '退回哪个账户' : '从哪个账户付'}
+        value={(picking === 'to' ? cur?.toChannel : cur?.channel) ?? ''}
+        exclude={picking === 'from' ? cur?.toChannel || undefined : picking === 'to' ? cur?.channel || undefined : undefined}
+        allowNone={picking === 'main'} onPick={name => update(picking === 'to' ? { toChannel: name } : { channel: name })} today={today} $={$}
+      />
+    </>
   );
 }

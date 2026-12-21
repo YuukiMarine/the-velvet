@@ -20,6 +20,9 @@ export const ACCOUNT_KIND_META: Record<LedgerAccountKind, { label: string; icon:
   other: { label: '其它', icon: '🗂️', hint: '饭卡、交通卡、理财…' },
 };
 export const kindMeta = (k?: LedgerAccountKind) => ACCOUNT_KIND_META[k ?? 'other'] ?? ACCOUNT_KIND_META.other;
+/** 账户图标的底色：借流水那几种（ledger-ui.css 的 .lk-k-*） */
+const KIND_TONE: Record<LedgerAccountKind, string> = { debit: 'move', ewallet: 'in', cash: 'food', credit: 'shopping', other: 'other' };
+export const accountTone = (k?: LedgerAccountKind): string => KIND_TONE[k ?? 'other'] ?? 'other';
 
 /** 账户名清洗：去首尾空白、连续空白并成一个、截到上限 */
 export function normalizeAccountName(raw: string): string {
@@ -505,13 +508,13 @@ export function creditInfo(a: LedgerAccount, balance: number, todayKey: string):
   return info;
 }
 
-/** 账户一行的副标题：类型 · 尾号 · 信用账户的还款提示 */
-export function accountSubline(a: LedgerAccount, balance: number, todayKey: string): string {
-  const parts: string[] = [kindMeta(a.kind).label];
+/** 账户一行的副标题：类型 · 尾号 · 信用账户的还款提示（已经按类型分好组的地方不用再写类型） */
+export function accountSubline(a: LedgerAccount, balance: number, todayKey: string, withKind = true): string {
+  const parts: string[] = withKind ? [kindMeta(a.kind).label] : [];
   if (a.tail) parts.push(`尾号 ${a.tail}`);
   if (isDebtKind(a.kind)) {
     const c = creditInfo(a, balance, todayKey);
-    if (c.dueIn != null && c.owed > 0) parts.push(c.dueIn === 0 ? '今天还款' : `${c.dueIn} 天后还款`);
+    if (c.dueIn != null && c.owed > 0) parts.push(c.dueIn === 0 ? '今天还款' : c.dueIn === 1 ? '明天还款' : `${c.dueIn} 天后还款`);
     else if (c.dueIn != null) parts.push(`每月 ${a.dueDay} 号还款`);
   }
   return parts.join(' · ');

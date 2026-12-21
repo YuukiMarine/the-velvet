@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react';
 import type { Target } from 'motion/react';
-import { ReactNode, RefObject, useId, useRef, useEffect, useState } from 'react';
+import { ReactNode, RefObject, useId, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { springSoft } from '@/utils/motion';
 import { useBackHandler } from '@/utils/useBackHandler';
 import { useModalA11y } from '@/utils/useModalA11y';
+import { useKeyboardInset } from '@/utils/useKeyboardInset';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { zClass } from '@/utils/zIndex';
 import { useOverlayPresence } from '@/ui/overlayPause';
@@ -65,6 +66,15 @@ export interface SheetModalProps {
    * 页面整体虚化。默认关——存量弹窗保持原遮罩（p5 纯黑幕 / 其余 blur-sm）。
    */
   backdropBlur?: boolean;
+  /** 标题右边的一小块（分段切换之类，第 38 批 s）：标题收小一号让位，黄皮右上那块天空贴纸不画 */
+  titleSide?: ReactNode;
+  /**
+   * 贴着面板底边、左右通栏的一块（记账的数字键盘，第 38 批 s）：在 footer 下面，不带内边距也不带分隔线。
+   * 底部安全区由它自己留（它的底色要一直铺到屏幕底边）。
+   */
+  dock?: ReactNode;
+  /** 左右内边距 24 → 16：一行要排七个类别的表单用（内容排得满，黄皮右上那块天空贴纸也不画） */
+  tight?: boolean;
 }
 
 export const SheetModal = ({
@@ -81,6 +91,9 @@ export const SheetModal = ({
   closeOnBackdrop = true,
   forceDark = false,
   backdropBlur = false,
+  titleSide,
+  dock,
+  tight = false,
 }: SheetModalProps) => {
   const titleId = useId();
   // 弹层开着 → 背景动画暂停（遮罩的模糊只算一次，见 ui/overlayPause）
@@ -96,26 +109,11 @@ export const SheetModal = ({
    * 又压回键盘底下（模拟器实测）——首次打开本来就靠这一下滚动才看得见输入框。
    */
   /**
-   * 键盘避让（第 22 批 · iPhone 13 模拟器实测）：iOS 的键盘不会缩小 WKWebView，只是盖在网页上；WebKit 也
-   * **不会**为 fixed 抽屉里的输入框滚文档——底部抽屉就整个压在键盘底下，用户得「往下翻才找得到输入框」。
-   * 这里按 visualViewport 给遮罩容器加一段底部留白（键盘有多高留多少），抽屉贴着键盘顶边，正文超出就内部滚。
+   * 键盘避让（第 22 批，细节见 useKeyboardInset）：按键盘高度给遮罩容器加一段底部留白，抽屉贴着键盘顶边，正文超出就内部滚。
    * 遮罩本身仍铺满整屏——第一版把容器整个缩到键盘上方，容器外面没有遮罩，输入法那条半透明工具条就把底下的
    * 日历透出来了（用户看截图发现）。桌面浏览器 visualViewport 不变，等于没这段；键盘收起 inset 归零也回到整屏。
    */
-  const [kb, setKb] = useState<{ top: number; inset: number; height: number } | null>(null);
-  useEffect(() => {
-    if (!isOpen) { setKb(null); return; }
-    const v = window.visualViewport;
-    if (!v) return;
-    const update = () => {
-      const inset = Math.round(window.innerHeight - v.height - v.offsetTop);
-      setKb(inset > 48 ? { top: Math.max(0, Math.round(v.offsetTop)), inset, height: Math.round(v.height) } : null);
-    };
-    v.addEventListener('resize', update);
-    v.addEventListener('scroll', update);
-    update();
-    return () => { v.removeEventListener('resize', update); v.removeEventListener('scroll', update); };
-  }, [isOpen]);
+  const kb = useKeyboardInset(isOpen);
 
   useEffect(() => {
     const resetDocScroll = () => {
@@ -179,6 +177,34 @@ export const SheetModal = ({
   const p3 = channel === 'p3' && !forceDark;
   // P5R（红频道，p5-modal 稿）：撕纸顶缘黑衬纸卡 + 星章把手 + 红角贴
   const p5 = channel === 'p5' && !forceDark;
+  const padX = tight ? 'px-4' : 'px-6';
+  // 有通栏底块时安全区归它留，面板自己不再留（否则键盘底下会露出一条纸色）
+  const safeBottom = dock ? '' : 'pb-[var(--app-safe-bottom)]';
+
+  const heading = title && (p5 ? (
+    /* P5：标题走勒索信剪报瓷砖（逐字异色穿插 + 微旋转错位）——
+       设计稿所有表单顶部的统一制式，不再是平排大字 */
+    <h2 id={titleId} className={titleSide ? 'min-w-0' : 'relative z-10 shrink-0 pl-4 pr-12'} style={{ marginTop: titleSide ? -8 : -22, marginBottom: 6 }}>
+      <span className="sr-only">{title}</span>
+      <P5CollageTitle text={title} size={titleSide ? 28 : 40} star={!titleSide} />
+    </h2>
+  ) : (
+    <h2
+      id={titleId}
+      // 黄皮顶上骑着一枚硬币：标题独占一行（不用给右上的天空贴纸让位）时要整行落到硬币下面，长标题才不会钻进去
+      className={`${titleSide ? 'min-w-0 whitespace-nowrap' : `shrink-0 ${padX} ${isP4 && tight ? 'pt-8' : 'pt-4'}`} ${
+        isP4
+          ? `${titleSide || tight ? '' : 'pr-32'} text-[26px] font-black leading-tight text-[#131313]`
+          : p3
+            ? 'text-[26px] font-black italic tracking-tight'
+            : 'text-lg font-bold text-gray-800 dark:text-white'
+      }`}
+      style={isP4 ? { fontFamily: 'var(--p4-display-font, serif)' } : p3 ? { color: 'var(--p3r-ink, #0a1230)', fontFamily: '"Noto Sans SC Black", "Velvet Sans SC", sans-serif' } : undefined}
+    >
+      {title}
+      {p3 && <span aria-hidden className="ml-1.5 inline-block h-[10px] w-[13px]" style={{ background: 'var(--p3r-blue, #1b57ff)', clipPath: 'polygon(100% 0, 100% 100%, 0 100%)' }} />}
+    </h2>
+  ));
 
   return createPortal(
     <AnimatePresence>
@@ -211,14 +237,14 @@ export const SheetModal = ({
             className={`flex w-full flex-col ${maxHeightClass} ${
               isP4
                 ? `relative bg-[color:var(--p4-sheet,var(--ui-bg))] ${
-                    isBottom ? 'mx-2 mb-2 rounded-[28px] pb-[var(--app-safe-bottom)]' : 'mx-4 max-w-md rounded-[28px]'
+                    isBottom ? `mx-2 mb-2 rounded-[28px] ${safeBottom}` : 'mx-4 max-w-md rounded-[28px]'
                   }`
                 : p5
-                  ? `p5-reskin relative ${isBottom ? 'pb-[var(--app-safe-bottom)]' : 'mx-4 max-w-md'}`
+                  ? `p5-reskin relative ${isBottom ? safeBottom : 'mx-4 max-w-md'}`
                 : p3
-                  ? `p3r-sheet shadow-2xl ${isBottom ? 'pb-[var(--app-safe-bottom)]' : 'mx-4 max-w-md'}`
+                  ? `p3r-sheet shadow-2xl ${isBottom ? safeBottom : 'mx-4 max-w-md'}`
                   : `bg-white shadow-2xl dark:bg-gray-900 ${
-                      isBottom ? 'rounded-t-3xl pb-[var(--app-safe-bottom)]' : 'mx-4 max-w-md rounded-2xl'
+                      isBottom ? `rounded-t-3xl ${safeBottom}` : 'mx-4 max-w-md rounded-2xl'
                     }`
             }`}
             style={{
@@ -267,7 +293,7 @@ export const SheetModal = ({
                 >
                   <P4Sparkle size={22} color="#ffffff" className="absolute left-1/2 top-1/2 -ml-3 -mt-3" />
                 </div>
-                <div
+                {!titleSide && !tight && <div
                   aria-hidden
                   className="pointer-events-none absolute right-4 top-3 h-14 w-24 overflow-hidden rounded-2xl opacity-95"
                   style={{ background: 'linear-gradient(200deg, var(--p4-sky-deep, #2196e0) 0%, var(--p4-sky, #8fd0f4) 60%, #e8f6ff 100%)' }}
@@ -275,7 +301,7 @@ export const SheetModal = ({
                   <div className="absolute left-3 top-7 h-4 w-14 rounded-full bg-white/95" style={{ filter: 'blur(1px)' }} />
                   <div className="absolute left-9 top-4 h-3 w-10 rounded-full bg-white/80" style={{ filter: 'blur(1.5px)' }} />
                   <P4Flower size={40} color="var(--ui-bg)" className="absolute -right-2 top-2" />
-                </div>
+                </div>}
                 <P4Sparkle size={22} color="var(--ui-accent)" className="pointer-events-none absolute -left-2.5 top-16" />
                 <P4Sparkle size={24} color="var(--ui-accent)" className="pointer-events-none absolute -bottom-2 -right-1.5" />
                 <P4Sparkle size={16} color="var(--p4-orange, #f9a11b)" className="pointer-events-none absolute -bottom-2.5 left-8" />
@@ -294,39 +320,21 @@ export const SheetModal = ({
               <div aria-hidden className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-gray-300 dark:bg-gray-600" />
               )
             )}
-            {title && (
-              p5 ? (
-                /* P5：标题走勒索信剪报瓷砖（逐字异色穿插 + 微旋转错位）——
-                   设计稿所有表单顶部的统一制式，不再是平排大字 */
-                <h2 id={titleId} className="relative z-10 shrink-0 pl-4 pr-12" style={{ marginTop: -22, marginBottom: 6 }}>
-                  <span className="sr-only">{title}</span>
-                  <P5CollageTitle text={title} size={40} />
-                </h2>
-              ) : (
-              <h2
-                id={titleId}
-                className={`shrink-0 px-6 pt-4 ${
-                  isP4
-                    ? 'pr-32 text-[26px] font-black leading-tight text-[#131313]'
-                    : p3
-                      ? 'text-[26px] font-black italic tracking-tight'
-                      : 'text-lg font-bold text-gray-800 dark:text-white'
-                }`}
-                style={isP4 ? { fontFamily: 'var(--p4-display-font, serif)' } : p3 ? { color: 'var(--p3r-ink, #0a1230)', fontFamily: '"Noto Sans SC Black", "Velvet Sans SC", sans-serif' } : undefined}
-              >
-                {title}
-                {p3 && <span aria-hidden className="ml-1.5 inline-block h-[10px] w-[13px]" style={{ background: 'var(--p3r-blue, #1b57ff)', clipPath: 'polygon(100% 0, 100% 100%, 0 100%)' }} />}
-              </h2>
-              )
-            )}
-            <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-4 ${p5 ? 'relative' : ''}`}>
+            {heading && (titleSide ? (
+              <div className={`relative z-10 flex shrink-0 items-center justify-between gap-3 ${padX} ${isP4 ? 'pt-8' : p5 ? '' : 'pt-3'}`}>
+                {heading}
+                {titleSide}
+              </div>
+            ) : heading)}
+            <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${padX} ${tight ? 'pb-3 pt-3' : 'py-4'} ${p5 ? 'relative' : ''}`}>
               {children}
             </div>
             {footer && (
-              <div className={`shrink-0 px-6 py-3 ${isP4 || p5 ? '' : 'border-t border-gray-100 dark:border-gray-800'} ${p5 ? 'relative' : ''}`}>
+              <div className={`shrink-0 ${padX} py-3 ${isP4 || p5 ? '' : 'border-t border-gray-100 dark:border-gray-800'} ${p5 ? 'relative' : ''}`}>
                 {footer}
               </div>
             )}
+            {dock && <div className="relative shrink-0">{dock}</div>}
           </motion.div>
         </motion.div>
       )}

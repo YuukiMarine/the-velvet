@@ -301,7 +301,7 @@ export function parseLedgerOfflineBatch(
 }
 
 /** 模型给的日期：格式对、是真日期、离今天不离谱（过去一年内 ~ 未来一个月）才收 */
-function saneDate(raw: unknown, todayKey: string): string | undefined {
+export function saneDate(raw: unknown, todayKey: string): string | undefined {
   const s = typeof raw === 'string' ? raw.trim() : '';
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
   if (!m || !validYMD(Number(m[1]), Number(m[2]), Number(m[3]))) return undefined;

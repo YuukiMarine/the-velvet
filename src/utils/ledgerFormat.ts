@@ -52,6 +52,11 @@ export function fmtSigned(n: number, $: string): string {
   return `${n < 0 ? '−' : ''}${$}${fmtMoney(n)}`;
 }
 
+/** 圈里 / 卡里那个大数字的字号：按字数收，五六位数也别顶出去（width = 能占的像素宽） */
+export function fitSize(text: string, width: number, max: number): number {
+  return Math.min(max, Math.floor(width / (Math.max(1, text.length) * 0.6)));
+}
+
 /** 金额取整到分（第 13 轮）：浮点累加 0.01+1.11+10 = 11.120000000000001 这类误差，比较 / 显示 / 落库前统一抹掉。 */
 export function roundMoney(n: number): number {
   if (!Number.isFinite(n)) return 0;
@@ -115,25 +120,24 @@ export function monthLabel(period: string): string {
   return `${y}年${Number(m)}月`;
 }
 
-// ── 资产板块（F5③）：类目绑定 emoji 图标（替代图标库，零依赖、零存储） ──
-export const ASSET_CATEGORIES: { key: string; icon: string; label: string }[] = [
-  { key: 'digital', icon: '📱', label: '数码' },
-  { key: 'computer', icon: '💻', label: '电脑' },
-  { key: 'camera', icon: '📷', label: '影像' },
-  { key: 'instrument', icon: '🎸', label: '乐器' },
-  { key: 'audio', icon: '🎧', label: '音频' },
-  { key: 'game', icon: '🎮', label: '游戏' },
-  { key: 'transport', icon: '🚲', label: '出行' },
-  { key: 'home', icon: '🪑', label: '家居' },
-  { key: 'wearable', icon: '⌚', label: '穿戴' },
-  { key: 'book', icon: '📚', label: '书籍' },
-  { key: 'sport', icon: '🏋️', label: '运动' },
-  { key: 'other', icon: '📦', label: '其它' },
+// ── 资产板块（F5③）：类目（图标在 components/ledger/ui/icons 的 assetGlyph） ──
+export const ASSET_CATEGORIES: { key: string; label: string }[] = [
+  { key: 'digital', label: '数码' },
+  { key: 'computer', label: '电脑' },
+  { key: 'camera', label: '影像' },
+  { key: 'instrument', label: '乐器' },
+  { key: 'audio', label: '音频' },
+  { key: 'game', label: '游戏' },
+  { key: 'transport', label: '出行' },
+  { key: 'home', label: '家居' },
+  { key: 'wearable', label: '穿戴' },
+  { key: 'book', label: '书籍' },
+  { key: 'sport', label: '运动' },
+  { key: 'other', label: '其它' },
 ];
-export const assetIcon = (category: string) => ASSET_CATEGORIES.find(c => c.key === category)?.icon ?? '📦';
 
-export const ASSET_STATUS: Record<'inuse' | 'idle' | 'soldout', { label: string; cls: string }> = {
-  inuse: { label: '在用', cls: 'text-emerald-500' },
-  idle: { label: '闲置', cls: 'text-amber-500' },
-  soldout: { label: '已出', cls: 'text-gray-400' },
+export const ASSET_STATUS: Record<'inuse' | 'idle' | 'soldout', { label: string }> = {
+  inuse: { label: '在用' },
+  idle: { label: '闲置' },
+  soldout: { label: '已出' },
 };

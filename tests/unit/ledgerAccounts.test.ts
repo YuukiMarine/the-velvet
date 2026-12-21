@@ -334,9 +334,13 @@ describe('信用账户：额度与还款日', () => {
   it('副标题：类型 · 尾号 · 还款提示', () => {
     expect(accountSubline(CMB, 1000, '2026-12-20')).toBe('储蓄卡 · 尾号 1234');
     expect(accountSubline(CMB_CREDIT, -5000, '2026-12-20')).toBe('信用账户 · 尾号 5678 · 3 天后还款');
+    expect(accountSubline(CMB_CREDIT, -5000, '2026-12-22')).toBe('信用账户 · 尾号 5678 · 明天还款');
     expect(accountSubline(CMB_CREDIT, -5000, '2026-12-23')).toBe('信用账户 · 尾号 5678 · 今天还款');
     expect(accountSubline(CMB_CREDIT, 0, '2026-12-20')).toBe('信用账户 · 尾号 5678 · 每月 23 号还款');
     expect(accountSubline(WECHAT, 0, '2026-12-20')).toBe('网络钱包');
+    // 账户页按类型分组：组头已经写了类型，行里不再重复
+    expect(accountSubline(CMB_CREDIT, -5000, '2026-12-20', false)).toBe('尾号 5678 · 3 天后还款');
+    expect(accountSubline(WECHAT, 0, '2026-12-20', false)).toBe('');
   });
 });
 

@@ -64,7 +64,7 @@ function BarRow({ label, amount, max, $ }: { label: string; amount: number; max:
 }
 
 export function LedgerStats() {
-  // budgets / ledgerNoSpendDays 只为订阅：getBudget 读的是它们
+  // budgets 只为订阅：getBudget 读的是它
   const { settings, ledgerEntries, ledgerAccounts, rules, getBudget, claimLedgerBudgetBonus, claimLedgerChallengeBonus } = useAppStore(useShallow(s => ({
     settings: s.settings, ledgerEntries: s.ledgerEntries, ledgerAccounts: s.ledgerAccounts, rules: s.ledgerCycleRules, budgets: s.budgets,
     getBudget: s.getBudget, claimLedgerBudgetBonus: s.claimLedgerBudgetBonus, claimLedgerChallengeBonus: s.claimLedgerChallengeBonus,
