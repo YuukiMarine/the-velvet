@@ -320,7 +320,7 @@ function DayDetailSheet({ d, sk, onClose }: { d: DailyDivination; sk: SectionSki
         initial={{ y: 40, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: 'spring', damping: 26, stiffness: 300 }}
-        className={`max-h-[82vh] w-full max-w-md overflow-y-auto overscroll-contain ${sk.shellClass} !pt-4`}
+        className={`max-h-[82vh] w-full max-w-md overflow-y-auto overscroll-contain ${sk.shellClass} !pb-[calc(1.25rem+var(--app-safe-bottom))] !pt-4`}
         style={{ ...sk.shellStyle, clipPath: undefined }}
         onClick={e => e.stopPropagation()}
       >
@@ -545,7 +545,7 @@ function FateRitual({
         ✕
       </button>
 
-      <div className="relative mx-auto flex min-h-full w-full max-w-md flex-col items-center px-4 pb-10" style={{ paddingTop: 'calc(var(--app-safe-top) + 40px)' }}>
+      <div className="relative mx-auto flex min-h-full w-full max-w-md flex-col items-center px-4 pb-[calc(2.5rem+var(--app-safe-bottom))]" style={{ paddingTop: 'calc(var(--app-safe-top) + 40px)' }}>
         {/* 标题 */}
         <motion.div
           initial={{ opacity: 0, y: -8 }}

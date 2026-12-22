@@ -177,8 +177,8 @@ export function CallingCardEditor({ isOpen, initialCard, onClose }: Props) {
             transition={{ type: 'spring', damping: 28, stiffness: 300 }}
             onClick={(e) => e.stopPropagation()}
             className={p3
-              ? 'p3r-sheet relative flex w-full max-w-lg flex-col overflow-hidden shadow-2xl'
-              : 'relative w-full max-w-lg bg-white dark:bg-gray-900 rounded-t-3xl shadow-2xl flex flex-col overflow-hidden'}
+              ? 'p3r-sheet relative flex w-full max-w-lg flex-col overflow-hidden pb-[var(--app-safe-bottom)] shadow-2xl'
+              : 'relative w-full max-w-lg bg-white dark:bg-gray-900 rounded-t-3xl pb-[var(--app-safe-bottom)] shadow-2xl flex flex-col overflow-hidden'}
             style={p3
               // 底色走 --p3r-sheet-grad（与 SheetModal 基座同一个变量）：以前写死浅色渐变，夜间标题字翻浅色 = 白底白字（第 19 批）
               // 字色也给一个（图标里 ◈ ✧ 这类非 emoji 字形靠继承，夜间不给就是深字压深底）

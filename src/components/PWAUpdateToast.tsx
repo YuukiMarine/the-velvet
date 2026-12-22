@@ -47,7 +47,7 @@ export function PWAUpdateToast() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 16 }}
           transition={{ duration: 0.22 }}
-          className={`fixed bottom-[calc(7rem+var(--trial-strip-h,0px))] left-1/2 -translate-x-1/2 ${zClass.toast} pointer-events-auto`}
+          className={`fixed bottom-[calc(7rem+var(--bottom-nav-safe-height,0px)+var(--trial-strip-h,0px))] left-1/2 -translate-x-1/2 ${zClass.toast} pointer-events-auto`}
         >
           <div className="flex items-center gap-3 bg-gray-900/95 dark:bg-gray-100/95 text-white dark:text-gray-900 text-sm font-semibold px-4 py-3 rounded-2xl shadow-xl backdrop-blur-sm whitespace-nowrap">
             <span>✦ 有新版本可用</span>

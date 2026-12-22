@@ -245,7 +245,7 @@ export function FinalBossFinale({ isOpen, onDone }: Props) {
           )}
         </AnimatePresence>
 
-        <div className="relative z-[1] mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-6">
+        <div className="relative z-[1] mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-[calc(1.5rem+var(--app-safe-bottom))] pt-[calc(1.5rem+var(--app-safe-top))]">
           {/* ── 伪神与三条血 ── */}
           <div className="text-center">
             <p className="text-[10px] font-bold uppercase tracking-[0.5em]" style={{ color: GOLD }}>

@@ -495,7 +495,7 @@ function JoinRitual({ data, onDone }: { data: { orgName: string; emblem: string;
           >
             {line}
           </motion.div>
-          <div className="absolute bottom-10 text-[11px] font-bold" style={{ color: tone.channel === 'p4' ? 'rgba(19,19,19,0.55)' : 'rgba(255,255,255,0.55)' }}>点一下继续</div>
+          <div className="absolute bottom-[calc(2.5rem+var(--app-safe-bottom))] text-[11px] font-bold" style={{ color: tone.channel === 'p4' ? 'rgba(19,19,19,0.55)' : 'rgba(255,255,255,0.55)' }}>点一下继续</div>
         </motion.div>
       )}
     </AnimatePresence>,

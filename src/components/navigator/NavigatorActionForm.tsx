@@ -694,7 +694,7 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className={`fixed inset-0 ${zClass.confirm} flex items-end justify-center bg-black/70 px-3 pb-4 pt-10 backdrop-blur-sm sm:items-center sm:p-6`}
+          className={`fixed inset-0 ${zClass.confirm} flex items-end justify-center bg-black/70 px-3 pb-[calc(1rem+var(--app-safe-bottom))] pt-10 backdrop-blur-sm sm:items-center sm:p-6`}
           onMouseDown={onClose}
         >
           <motion.div

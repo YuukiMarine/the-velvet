@@ -278,8 +278,8 @@ export const WeeklyGoalSection = ({
                 animate={{ y: 0 }}
                 exit={{ y: 100 }}
                 className={p3
-                  ? 'w-full max-w-lg space-y-2.5 p-5 pb-6'
-                  : 'bg-white dark:bg-gray-900 rounded-t-2xl w-full max-w-lg p-5 space-y-2'}
+                  ? 'w-full max-w-lg space-y-2.5 p-5 pb-[calc(1.5rem+var(--app-safe-bottom))]'
+                  : 'bg-white dark:bg-gray-900 rounded-t-2xl w-full max-w-lg p-5 pb-[calc(1.25rem+var(--app-safe-bottom))] space-y-2'}
                 // 底色走 --p3r-sheet-grad：写死浅色时夜间「本周目标」标题是白底白字（第 19 批）
                 style={p3 ? { background: 'var(--p3r-sheet-grad, linear-gradient(178deg, #fbfdff 0%, #eef7fc 100%))', clipPath: sheetTopClip } : undefined}
                 onClick={e => e.stopPropagation()}

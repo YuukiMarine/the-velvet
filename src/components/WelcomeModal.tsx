@@ -585,13 +585,13 @@ export const WelcomeModal = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
+      className="fixed inset-0 z-50 flex items-center justify-center pb-[var(--app-safe-bottom)] pt-[var(--app-safe-top)]"
       style={{ background: '#06061a' }}
     >
       <AuroraBackground />
 
       {/* Scrollable container */}
-      <div className="relative z-10 w-full max-w-md mx-4 max-h-[92vh] overflow-y-auto">
+      <div className="relative z-10 w-full max-w-md mx-4 max-h-[92%] overflow-y-auto">
         {/* Glass card */}
         <div
           className="rounded-3xl p-8"

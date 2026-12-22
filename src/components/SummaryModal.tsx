@@ -745,7 +745,7 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
             initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 28, stiffness: 300 }}
             onClick={e => e.stopPropagation()}
-            className={`relative flex w-full max-w-lg flex-col overflow-hidden shadow-2xl ${p3 ? '' : 'rounded-t-3xl bg-white dark:bg-gray-900'}`}
+            className={`relative flex w-full max-w-lg flex-col overflow-hidden pb-[var(--app-safe-bottom)] shadow-2xl ${p3 ? '' : 'rounded-t-3xl bg-white dark:bg-gray-900'}`}
             style={p3
               // 面板底走 --p3r-sheet-grad（与 SheetModal 同源）：夜间 / 粉主题在 index.css 里翻色；
               // 原来写死白日渐变，蓝夜间正文被毯式翻成浅字后就成了白底白字

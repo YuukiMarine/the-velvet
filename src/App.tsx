@@ -76,6 +76,7 @@ import { initKeepAlive } from '@/utils/nativeKeepAlive';
 import { initSystemAudio } from '@/utils/nativeAudio';
 import { CallingCardCutIn } from '@/components/callingCard/CallingCardCutIn';
 import { isNative } from '@/utils/native';
+import { isIosStandalone, isStandaloneWindow } from '@/utils/platform';
 import { warmDisplayFontShards } from '@/utils/fontWarmup';
 import { checkForUpdate } from '@/utils/appUpdate';
 import { tryHandleBack } from '@/utils/useBackHandler';
@@ -206,12 +207,6 @@ const onIdle = (cb: () => void, timeout = 2000) => {
   if (typeof w.requestIdleCallback === 'function') return w.requestIdleCallback(cb, { timeout });
   return window.setTimeout(cb, 200);
 };
-
-const isStandalonePwa = () => (
-  window.matchMedia('(display-mode: standalone)').matches
-  || window.matchMedia('(display-mode: fullscreen)').matches
-  || ('standalone' in window.navigator && (window.navigator as Navigator & { standalone?: boolean }).standalone === true)
-);
 
 /**
  * 刷新登录被拒到底算不算「登录失效」（第 31 批）：401 算；403 只有 PocketBase 自己回的（带 JSON 错误说明）才算——
@@ -651,8 +646,9 @@ function App() {
 
   // iOS PWA standalone has its own safe-area handling. Mark it from JS because
   // display-mode media queries are not reliable across all iOS 26 PWA launches.
+  // 只认 iOS（第 39 批）：安卓壳子的 WebView 也会自称全屏，套上这组样式底栏就不给系统三键让位了，见 utils/platform
   useEffect(() => {
-    if (isStandalonePwa()) {
+    if (isIosStandalone()) {
       document.documentElement.dataset.iosStandalone = 'true';
     } else {
       delete document.documentElement.dataset.iosStandalone;
@@ -688,7 +684,7 @@ function App() {
     }
     // iOS standalone + 移动端：html/body 是系统安全区（状态栏/Home Bar）的着色来源，
     // 用中性面色而非主题色，避免顶/底被主题色染出「彩条」——用户真机手改口径
-  const isStandalone = isStandalonePwa();
+    const isStandalone = isStandaloneWindow();
     const isMobile = isPhoneLayout(); // 手机布局：窗口窄，或宽屏但关了左侧栏（第 20 批，原来是 max-width: 767px）
     const systemAreaColor = isStandalone && isMobile
       ? (settings.darkMode ? '#111827' : '#ffffff')
@@ -854,7 +850,7 @@ function App() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
             transition={{ duration: 0.22 }}
-            className="fixed bottom-[calc(8rem+var(--trial-strip-h,0px))] left-1/2 -translate-x-1/2 z-[200] pointer-events-none"
+            className="fixed bottom-[calc(8rem+var(--bottom-nav-safe-height,0px)+var(--trial-strip-h,0px))] left-1/2 -translate-x-1/2 z-[200] pointer-events-none"
           >
             <div className="bg-gray-900/90 dark:bg-gray-100/90 text-white dark:text-gray-900 text-sm font-semibold px-5 py-3 rounded-2xl shadow-xl backdrop-blur-sm whitespace-nowrap">
               再次点击回到现实
@@ -1029,7 +1025,7 @@ function App() {
                 // --bottom-nav-overhang 是 BottomNav 运行时实测写入的错位补偿：常规平台恒为
                 // 0px（此式与改动前逐像素相同），只有 iOS PWA 的 100vh/内缩视口错位才 > 0。
                 // --trial-strip-h 是底栏上沿那条试炼（TrialStrip）的高度，没有试炼在走就是 0；宽屏浮在右下角，走 --trial-float-h。
-                className="wide:ml-60 px-4 wide:px-8 pt-[calc(1rem+var(--app-safe-top))] wide:pt-8 pb-[calc(4rem+var(--app-bottom-safe-padding,var(--app-safe-bottom))+var(--bottom-nav-overhang,0px)+var(--trial-strip-h,0px)+0.5rem)] wide:pb-[calc(2rem+var(--trial-float-h,0px))]"
+                className="wide:ml-60 px-4 wide:px-8 pt-[calc(1rem+var(--app-safe-top))] wide:pt-8 pb-[calc(4rem+var(--app-bottom-safe-padding,var(--app-safe-bottom))+var(--bottom-nav-overhang,0px)+var(--trial-strip-h,0px)+0.5rem)] wide:pb-[calc(2rem+var(--app-safe-bottom,0px)+var(--trial-float-h,0px))]"
                 // 横向兜底：页面的出血装饰（P5 的红斜块、P4 的头图 bleed）用负偏移探出屏缘，
                 // 这些绝对定位层会把 shell 的 scrollWidth 撑大，用户就能把整页往左划出 70~90px 空白。
                 // overflow-x:clip 只裁不滚——不建立滚动容器，不影响 sticky，也不影响页内自己的横滑组件。

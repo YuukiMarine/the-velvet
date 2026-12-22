@@ -1474,7 +1474,7 @@ export function BattleModal({ isOpen, onClose, onVictory, encounter, onEncounter
               旧结构控制区全 flex-shrink-0、技能区 flex-1 无 min-h-0：矮屏（SE/横屏）上
               子菜单展开会把好友援助推出屏外、技能区被压到 0 且整页无法滚动（用户上报）。 */}
           {phase === 'waiting' && (
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-6">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-[calc(1.5rem+var(--app-safe-bottom))]">
               <div className="px-4 mt-3">
                 <div className="flex items-center justify-between mb-2">
                   {/* ② 大字号数字排版：SP 主数字放大、标签小写角标化 */}

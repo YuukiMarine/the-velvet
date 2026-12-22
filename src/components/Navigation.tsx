@@ -339,7 +339,7 @@ const SidebarInner = () => {
         </div>
       </div>
 
-      <nav className="flex-1 min-h-0 overflow-y-auto px-3 pb-4 space-y-0.5">
+      <nav className="flex-1 min-h-0 overflow-y-auto px-3 pb-[calc(1rem+var(--app-safe-bottom,0px))] space-y-0.5">
         {renderItem(HOME_ITEM)}
         {items.slice(0, 1).map(renderItem)}
 

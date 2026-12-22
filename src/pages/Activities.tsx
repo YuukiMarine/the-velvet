@@ -1692,7 +1692,7 @@ export const ActivitiesView = () => {
           calendarSelectedDay >= sevenDaysAgo;
         return (
           /* 让位壳（第 22 批）：fixed 定位放外壳上；记录卡的钮打 data-fab-avoid 后同样会让 */
-          <div ref={fabDodge.ref} style={fabDodge.style} className="fixed bottom-[calc(6rem+var(--trial-strip-h,0px))] right-5 wide:bottom-[calc(2rem+var(--trial-float-h,0px))] wide:right-8 z-40">
+          <div ref={fabDodge.ref} style={fabDodge.style} className="fixed bottom-[calc(6rem+var(--bottom-nav-safe-height,0px)+var(--trial-strip-h,0px))] right-5 wide:bottom-[calc(2rem+var(--app-safe-bottom,0px)+var(--trial-float-h,0px))] wide:right-8 z-40">
           <motion.button
             whileHover={{ scale: 1.08 }}
             whileTap={{ scale: 0.92 }}
@@ -2108,7 +2108,7 @@ export const ActivitiesView = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed bottom-[calc(5rem+var(--trial-strip-h,0px))] wide:bottom-4 left-0 right-0 flex justify-center pointer-events-none z-30"
+            className="fixed bottom-[calc(5rem+var(--bottom-nav-safe-height,0px)+var(--trial-strip-h,0px))] wide:bottom-[calc(1rem+var(--app-safe-bottom,0px))] left-0 right-0 flex justify-center pointer-events-none z-30"
           >
             <div className="relative flex items-center justify-center">
               {[0, 1, 2].map(i => (

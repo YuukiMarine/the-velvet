@@ -1,5 +1,6 @@
 package com.pgt.app;
 
+import android.graphics.Color;
 import android.provider.Settings;
 import android.view.View;
 import android.view.Window;
@@ -29,10 +30,16 @@ public class SystemBarsPlugin extends Plugin {
 
     private static volatile SystemBarsPlugin instance;
     private static volatile JSObject lastInsets;
+    /** 三键在屏幕侧边（手机横屏）：网页够不到那一条，由原生涂成近黑，图标固定用浅色，不跟页面走 */
+    private static volatile boolean sideNav;
+    private static final int SIDE_NAV_COLOR = 0xFF05030F;
+    /** 网页最近一次要的导航栏明暗 */
+    private static volatile boolean navDarkWanted;
 
     @Override
     public void load() {
         instance = this;
+        sideNav = false;
     }
 
     /** MainActivity 的 inset 监听调这里（主线程） */
@@ -47,6 +54,14 @@ public class SystemBarsPlugin extends Plugin {
         lastInsets = data;
         SystemBarsPlugin p = instance;
         if (p != null) p.notifyListeners("insets", data);
+    }
+
+    /** MainActivity 的 inset 监听调这里（主线程）：三键挪到侧边 / 挪回底下时，重设那一条的底色和图标明暗 */
+    static void setSideNav(Window window, View webView, boolean side) {
+        if (sideNav == side) return;
+        sideNav = side;
+        window.setNavigationBarColor(side ? SIDE_NAV_COLOR : Color.TRANSPARENT);
+        new WindowInsetsControllerCompat(window, webView).setAppearanceLightNavigationBars(!(side || navDarkWanted));
     }
 
     /** 0 三键 / 1 两键 / 2 手势；老系统或读不到 → -1 */
@@ -93,7 +108,8 @@ public class SystemBarsPlugin extends Plugin {
                 Window window = getActivity().getWindow();
                 WindowInsetsControllerCompat c = new WindowInsetsControllerCompat(window, getBridge().getWebView());
                 c.setAppearanceLightStatusBars(!statusDark);
-                c.setAppearanceLightNavigationBars(!navDark);
+                navDarkWanted = navDark;
+                c.setAppearanceLightNavigationBars(!(sideNav || navDark));
                 call.resolve();
             }
         });
