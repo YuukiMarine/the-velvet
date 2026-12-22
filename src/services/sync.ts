@@ -2,7 +2,7 @@ import { db } from '@/db';
 import { pb, getUserId } from './pocketbase';
 import { useCloudStore } from '@/store/cloud';
 import { useAppStore, toLocalDateKey } from '@/store';
-import { closeBootGate, openBootGate } from '@/utils/bootGate';
+import { closeBootGate, openBootGate, trackCatchUp } from '@/utils/bootGate';
 import { computeTotalLv } from '@/utils/lvTiers';
 import { normalizeAttributeLevelTitles } from '@/utils/attributeLevelTitles';
 import { resolveLevelDifficulty } from '@/utils/levelDifficulty';
@@ -1863,8 +1863,10 @@ export const tryCatchUp = async (opts: { recheck?: boolean; fresh?: boolean } = 
   // 先记时间：这一次失败了也别连着重试
   try { localStorage.setItem(LAST_CATCH_UP_KEY, String(Date.now())); } catch { /* ignore */ }
   try {
-    if (!(await hasLocalData())) return;
-    const r = await runExclusive('同步', () => reconcileInner({ push: false, pull: true, quiet: true }));
+    const run = (async () => ((await hasLocalData()) ? runExclusive('同步', () => reconcileInner({ push: false, pull: true, quiet: true })) : null))();
+    trackCatchUp(run);
+    const r = await run;
+    if (!r) return;
     // 拉到了东西：对面多半正推到一半（它是一张一张写的），过一会儿再看一眼把剩下的接上
     if (r.pulled.length && !opts.recheck && !catchUpRecheck) {
       catchUpRecheck = setTimeout(() => {

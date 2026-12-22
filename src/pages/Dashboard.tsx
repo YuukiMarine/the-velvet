@@ -9,7 +9,7 @@ import { DeadlineTag } from '@/components/todo/DeadlineTag';
 import { TodoCompleteModal } from '@/components/TodoCompleteModal';
 import { TrialSlide, TrialNeutralCard, useTideCard, useTrialLive } from '@/components/trial/TrialSlide';
 import { TrialLiveTag } from '@/components/trial/TrialStrip';
-import { useDailyDecay } from '@/components/dashboard/useDailyDecay';
+import { decayedNote, useDailyDecay } from '@/components/dashboard/useDailyDecay';
 import { BattleDashboardWidget } from '@/components/BattleDashboardWidget';
 import { StackCarousel } from '@/components/StackCarousel';
 import { EyebrowLabel } from '@/components/EyebrowLabel';
@@ -1501,9 +1501,9 @@ export const Dashboard = () => {
             >
               <div className="text-center mb-4">
                 <div className="text-4xl mb-3">🌊</div>
-                <h3 className="text-lg font-bold text-gray-900 dark:text-white">逆流侵蚀</h3>
+                <h3 className="text-lg font-bold text-gray-900 dark:text-white">逆流扣点</h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                  以下属性连续3日无增长，已各扣减 1 点
+                  {decayedNote(decayedAttrs.length)}
                 </p>
               </div>
               <div className="space-y-2 mb-5">

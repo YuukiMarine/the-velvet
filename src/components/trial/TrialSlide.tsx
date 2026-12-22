@@ -51,7 +51,7 @@ export function useTideCard(warnings: readonly AttributeId[]): { cta: string; su
   }
   return {
     cta: '开一场试炼顶回去',
-    sub: `${warnings.map((id) => names[id]).join('、')} 已连续3日无增长，明日将${warnings.length > 1 ? '各' : ''}扣减 1 点`,
+    sub: `${warnings.map((id) => names[id]).join('、')} 3 天没长了，明天${warnings.length > 1 ? '各' : '要'}扣 1 点`,
     ...(enabled ? { onClick: () => openTrialWith(splitAttrs(warnings)) } : {}),
   };
 }

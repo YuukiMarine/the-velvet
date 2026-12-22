@@ -37,3 +37,20 @@ export function bootGate(): Promise<boolean> {
 export function isBootGateClosed(): boolean {
   return release !== null;
 }
+
+// ── 追平真的走完没有（第 39 批）──
+// 闸有限时（1.5 / 3 秒）：开机维护不能让人干等。可有的事晚几秒做毫无影响、做早了却要认错——逆流扣点就是：
+// 网慢的时候闸先放开了，别的设备昨天记的那条还在路上，就会把刚加过点的那一项扣掉。这类事等追平真的走完。
+let catchUp: Promise<void> = Promise.resolve();
+
+/** services/sync 每次去看云端时登记一下 */
+export function trackCatchUp(run: Promise<unknown>): void {
+  catchUp = run.then(() => undefined, () => undefined);
+}
+
+/** 等正在进行的那次追平走完（没有在进行的立刻返回）；最多等 maxMs，断网 / 卡死时别一直不来 */
+export async function catchUpSettled(maxMs: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([catchUp, new Promise<void>(r => { timer = setTimeout(r, maxMs); })]);
+  clearTimeout(timer);
+}

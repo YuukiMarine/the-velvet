@@ -4,7 +4,7 @@ import { TAROT_BY_ID } from '@/constants/tarot';
 import { summarizeCounsel, type CounselContext, type CounselConfidantBrief, type CounselRecentEvent } from '@/utils/counselAI';
 import { db } from '@/db';
 import { bootGate } from '@/utils/bootGate';
-import { attrsToDecay } from '@/utils/countercurrent';
+import { attrsAtRisk, attrsToDecay, tideReturns } from '@/utils/countercurrent';
 import { TRIAL_ATTRS, amendedTrial, fineBlock, fineDescription, fineRecordId, scaledAward, trialAttrsOf, trialDayKey, trialDayTotals, trialDescription, trialLabelOf, trialLedger, trialOf, trialPointsOf, trialTotalsBetween, type FineBlock } from '@/utils/trial';
 import { repairedGoalText, weeklyGoalRecordText } from '@/utils/weeklyGoalRecord';
 import { deleteImagesOfActivity, loadActivityImageIndex, findOrphanActivityImages, pruneOrphanActivityImages } from '@/utils/activityImages';
@@ -985,6 +985,22 @@ async function dockPoint(attr: Attribute, settings: Settings, row: Pick<Activity
 }
 
 // ── 逆流（扣减那一步）──
+/**
+ * 今天这台设备上逆流扣过哪几项（第 39 批）。平时看当天的「逆流」记录就够了；多记一份是防删：
+ * 在记录页把那条删掉，下次回首页会被当成「今天还没扣过」再扣一遍。
+ */
+const TIDE_DONE_KEY = 'velvet:tideDone.v1';
+function tideDoneToday(): AttributeId[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(TIDE_DONE_KEY) || 'null') as { day?: string; attrs?: unknown } | null;
+    return v?.day === toLocalDateKey() && Array.isArray(v.attrs) ? TRIAL_ATTRS.filter(k => (v.attrs as unknown[]).includes(k)) : [];
+  } catch { return []; }
+}
+function noteTideDone(add: readonly AttributeId[], remove: readonly AttributeId[] = []): void {
+  const attrs = TRIAL_ATTRS.filter(k => (tideDoneToday().includes(k) || add.includes(k)) && !remove.includes(k));
+  try { localStorage.setItem(TIDE_DONE_KEY, JSON.stringify({ day: toLocalDateKey(), attrs })); } catch { /* 存不下：只是少一道防删 */ }
+}
+
 let decayInflight: Promise<AttributeId[]> | null = null;
 async function decayOnce(get: () => AppState): Promise<AttributeId[]> {
   const { settings, user } = get();
@@ -993,17 +1009,45 @@ async function decayOnce(get: () => AppState): Promise<AttributeId[]> {
   // 扣点和留记录是一件事：中途被杀只写了一半的话，下次开机会再扣一遍
   await db.transaction('rw', [db.attributes, db.activities], async () => {
     const attributes = await db.attributes.toArray();
-    decayed = attrsToDecay({ attributes, activities: await db.activities.toArray(), enabledAt: settings.countercurrentEnabledAt, today: new Date() });
+    decayed = attrsToDecay({
+      attributes, activities: await db.activities.toArray(),
+      enabledAt: settings.countercurrentEnabledAt, today: new Date(), already: tideDoneToday(),
+    });
     for (const attr of attributes) {
       if (!decayed.includes(attr.id)) continue;
       await dockPoint(attr, settings, {
         id: uuidv4(), userId: user.id, date: new Date(), category: 'countercurrent',
-        description: `逆流 ${settings.attributeNames[attr.id] || attr.id} -1（连日无增长）`,
+        description: `逆流 ${settings.attributeNames[attr.id] || attr.id} -1（连着 3 天没长）`,
       });
     }
   });
-  if (decayed.length) await get().loadData();
+  if (decayed.length) {
+    noteTideDone(decayed);
+    await get().loadData();
+  }
   return decayed;
+}
+
+/**
+ * 把今天不该扣的逆流退回去（第 39 批，哪几条该退见 utils/countercurrent 的 tideReturns）：点数加回来、那条记录拿掉。
+ * 在库里重新算一遍再动手——几处同时在重读数据，也只会退一次。返回退没退过。
+ */
+async function returnTide(settings: Pick<Settings, 'levelThresholds'>): Promise<boolean> {
+  const back: AttributeId[] = [];
+  await db.transaction('rw', [db.attributes, db.activities], async () => {
+    for (const { id, attr, points } of tideReturns(await db.activities.toArray(), new Date())) {
+      const row = await db.activities.get(id);
+      if (!row) continue;
+      const pointsAwarded = { ...row.pointsAwarded, [attr]: 0 };
+      if (Object.values(pointsAwarded).some(v => v)) await db.activities.update(id, { pointsAwarded });
+      else await db.activities.delete(id);
+      const a = await db.attributes.get(attr);
+      if (a) await db.attributes.update(attr, { points: a.points + points, level: levelForPoints(a.points + points, thresholdsOf(settings, a)) });
+      back.push(attr);
+    }
+  });
+  if (back.length) noteTideDone([], back);
+  return back.length > 0;
 }
 
 // ── 记录顺带写下的「升级」行 ──
@@ -3208,6 +3252,13 @@ export const useAppStore = create<AppState>((set, get) => ({
        const settingsArray = await db.settings.toArray();
        const settings = settingsArray[0] || get().settings;
 
+      // 逆流早上扣过的那一项，今天又长了 / 补录了昨天的 / 别的设备那条刚同步过来（第 39 批）：退回来。
+      // 记一笔、改一笔、拉完云端都会走到这里，放一处就都管到了；今天没扣过的话只是看一眼
+      if (tideReturns(activities, new Date()).length > 0 && await returnTide(settings)) {
+        attributes = await db.attributes.toArray();
+        activities = await db.activities.orderBy('date').reverse().toArray();
+      }
+
       // 赐福删过了（设置里有标记）却又出现在表里 = 从云端 / 备份 / 老版本设备回来的幽灵行：当场清掉（第 22 批）
       if (settings?.blessingRemovedAt) {
         const ghosts = skills.filter(s => s.id.startsWith('blessing_')).map(s => s.id);
@@ -3661,7 +3712,8 @@ export const useAppStore = create<AppState>((set, get) => ({
         const settingsThresholds = get().settings.levelThresholds;
         for (const attrId of attrIds) {
           const delta = target.pointsAwarded?.[attrId] ?? 0;
-          if (delta <= 0) continue;
+          // 逆流那一行是负数：撤掉它就把扣的那 1 点还回来（第 39 批）。以前撤了点数不回来，回到首页还会再扣一遍
+          if (delta === 0 || (delta < 0 && target.category !== 'countercurrent')) continue;
           const attr = await db.attributes.get(attrId);
           if (!attr) continue;
           const newPoints = Math.max(0, attr.points - delta);
@@ -5213,9 +5265,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   // ── 逆流 ─────────────────────────────────────────────────
 
-  /** 共用：判断某属性过lookback 天（不含今天）是否有正向增长 */
-
-  // 扣掉今天该扣的（哪几项该扣见 utils/countercurrent：连着三天没增长、今天还没扣过、今天也没用试炼顶回去）。
+  // 扣掉今天该扣的（哪几项该扣见 utils/countercurrent：前三天没长过、今天也还没长、今天还没扣过）。
   // 上一趟还没写完又来一趟（首页刚装上就切走再回来）会都看到「今天还没扣过」、各扣一次：跟着前一趟走
   applyCountercurrentDecay: () => {
     decayInflight ??= decayOnce(get).finally(() => { decayInflight = null; });
@@ -5811,54 +5861,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     return saved;
   },
 
+  // 今天再不碰、明天就要扣的那几项（口径和真的扣减是同一份，见 utils/countercurrent）
   getCountercurrentWarnings: (): AttributeId[] => {
     const { settings, attributes, activities } = get();
     if (!settings.countercurrentEnabled) return [];
-
-    const ATTR_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
-    const todayKey = toLocalDateKey();
-    const warnings: AttributeId[] = [];
-
-    // Need at least 2 full days since enabled for tomorrow's decay to potentially fire
-    if (settings.countercurrentEnabledAt) {
-      const enabledDate = new Date(settings.countercurrentEnabledAt + 'T00:00:00');
-      const todayDate = new Date(todayKey + 'T00:00:00');
-      const daysSinceEnabled = Math.floor((todayDate.getTime() - enabledDate.getTime()) / 86400000);
-      if (daysSinceEnabled < 2) return [];
-    }
-
-    // Today + past 2 days = 3-day window ending today
-    const dayKeys: string[] = [];
-    for (let i = 0; i <= 2; i++) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      dayKeys.push(toLocalDateKey(d));
-    }
-
-    for (const attrId of ATTR_IDS) {
-      const attr = attributes.find(a => a.id === attrId);
-      if (!attr || attr.points <= 0) continue;
-
-      const hadGrowth = dayKeys.some(dk =>
-        activities.some(a =>
-          toLocalDateKey(new Date(a.date)) === dk &&
-          !a.category &&
-          (a.pointsAwarded[attrId as keyof typeof a.pointsAwarded] || 0) > 0
-        )
-      );
-      if (hadGrowth) continue;
-
-      // If today already decayed, no warning needed (decay already happened this morning)
-      const decayedToday = activities.some(a =>
-        toLocalDateKey(new Date(a.date)) === todayKey &&
-        a.category === 'countercurrent' &&
-        (a.pointsAwarded[attrId as keyof typeof a.pointsAwarded] || 0) < 0
-      );
-      if (decayedToday) continue;
-
-      warnings.push(attrId);
-    }
-    return warnings;
+    return attrsAtRisk({ attributes, activities, enabledAt: settings.countercurrentEnabledAt, today: new Date() });
   },
 
   // ── 逆影战场 ─────────────────────────────────────────────

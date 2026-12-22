@@ -2,26 +2,37 @@
  * 每天第一次看首页时的逆流扣减（第 38 批 u：三张首页各抄了一份，收成一处）。
  *
  * 先后有讲究，四步都等前一步：
- *   ① 开机闸（utils/bootGate）：登录着、网又慢的时候，别的设备昨天记的那几笔可能还没落库——在旧数据上扣，会把刚记过的那项也扣掉。
- *      等的时候有云端数据落了库，先把它读进来；
+ *   ① 等云端追平（utils/bootGate）：登录着、网又慢的时候，别的设备昨天记的那几笔可能还没落库——在旧数据上扣，会把刚记过的那项也扣掉。
+ *      扣点不急，等到追平真的走完（第 39 批，以前只等开机闸那 1.5～3 秒）；等的时候有云端数据落了库，先把它读进来；
  *   ② 把没走完的试炼接回来、该收的收掉：昨晚 23:50 开的那一场记在昨天，它算昨天的增长；
- *   ③ 人还在一场（或一轮）里：这一趟不扣也不弹——正守着「温柔」，首页照样弹一张「温柔被侵蚀」就太不会看场合了。
+ *   ③ 人还在一场（或一轮）里：这一趟不扣也不弹——正守着「温柔」，首页照样弹一张「温柔 −1」就太不会看场合了。
  *      等它完了再来（guarding 变回 false 时重跑）；
  *   ④ 真的扣（store.applyCountercurrentDecay）。
+ *
+ * 扣了一定说一声：扣完时人已经离开首页的，记着，下次回来再弹（第 39 批）——以前就这么静悄悄地扣掉了。
  */
 import { useEffect, useRef } from 'react';
 import { useAppStore } from '@/store';
-import { bootGate } from '@/utils/bootGate';
-import { isGuarding } from '@/utils/trial';
+import { bootGate, catchUpSettled } from '@/utils/bootGate';
+import { isGuarding, trialDayKey } from '@/utils/trial';
 import { hydrateTrial, trialGuarding, useTrialStore } from '@/utils/trialRun';
 import type { AttributeId } from '@/types';
 
+/** 扣完弹的那张卡上的话（三张首页共用一句） */
+export const decayedNote = (n: number): string => `连着 3 天没长，${n > 1 ? '各' : ''}扣 1 点。今天再给它加点，扣掉的会退回来。`;
+
+/** 等追平最多等这么久（断网时追平根本不会开始，不用等） */
+const CATCH_UP_WAIT_MS = 20_000;
+
 let inflight: Promise<AttributeId[]> | null = null;
+/** 扣了、但还没告诉过用户的 */
+let untold: AttributeId[] = [];
 
 /** 走一趟（同时只有一趟）。返回这一趟真的扣了哪几项 */
 export function runDailyDecay(): Promise<AttributeId[]> {
   inflight ??= (async () => {
     if (await bootGate()) await useAppStore.getState().loadData();
+    await catchUpSettled(CATCH_UP_WAIT_MS);
     await hydrateTrial();
     return trialGuarding() ? [] : useAppStore.getState().applyCountercurrentDecay();
   })().catch((e) => {
@@ -29,6 +40,12 @@ export function runDailyDecay(): Promise<AttributeId[]> {
     return [];
   }).finally(() => { inflight = null; });
   return inflight;
+}
+
+/** 今天的逆流还扣着这一项（没被退回去、也不是昨天的事） */
+function stillDocked(id: AttributeId): boolean {
+  const today = trialDayKey(Date.now());
+  return useAppStore.getState().activities.some((a) => a.category === 'countercurrent' && (a.pointsAwarded?.[id] ?? 0) < 0 && trialDayKey(a.date) === today);
 }
 
 export function useDailyDecay(onDecayed: (ids: AttributeId[]) => void): void {
@@ -39,7 +56,13 @@ export function useDailyDecay(onDecayed: (ids: AttributeId[]) => void): void {
   useEffect(() => {
     if (!enabled || guarding) return;
     let alive = true;
-    void runDailyDecay().then((ids) => { if (alive && ids.length > 0) tell.current(ids); });
+    void runDailyDecay().then((ids) => {
+      untold = [...new Set([...untold, ...ids])];
+      if (!alive || !untold.length) return;
+      const now = untold.filter(stillDocked);
+      untold = [];
+      if (now.length) tell.current(now);
+    });
     return () => { alive = false; };
   }, [enabled, guarding]);
 }

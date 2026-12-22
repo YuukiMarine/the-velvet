@@ -26,7 +26,7 @@ import { P3R, P3RPage, GhostWords, SectionMark, SlantButton, TitlePeriod, TitleT
 import { TodoCompleteModal } from '@/components/TodoCompleteModal';
 import { TrialSlide, TrialGlyph, useTideCard, useTrialLive } from '@/components/trial/TrialSlide';
 import { TrialLiveTag } from '@/components/trial/TrialStrip';
-import { useDailyDecay } from '@/components/dashboard/useDailyDecay';
+import { decayedNote, useDailyDecay } from '@/components/dashboard/useDailyDecay';
 import { BattleDashboardWidget } from '@/components/BattleDashboardWidget';
 import { StackCarousel } from '@/components/StackCarousel';
 import { getAttributeLevelTitle, getMasteryTitle } from '@/utils/attributeLevelTitles';
@@ -1062,8 +1062,8 @@ export const DashboardP3 = () => {
               >
                 <div className="mb-4 text-center">
                   <div className="mb-3 text-4xl" aria-hidden>🌊</div>
-                  <h3 className="text-lg font-black" style={{ color: P3R.ink }}>逆流侵蚀</h3>
-                  <p className="mt-1 text-sm font-semibold" style={{ color: P3R.inkSoft }}>以下属性连续3日无增长，已各扣减 1 点</p>
+                  <h3 className="text-lg font-black" style={{ color: P3R.ink }}>逆流扣点</h3>
+                  <p className="mt-1 text-sm font-semibold" style={{ color: P3R.inkSoft }}>{decayedNote(decayedAttrs.length)}</p>
                 </div>
                 <div className="mb-5 space-y-2">
                   {decayedAttrs.map((id) => (

@@ -2070,7 +2070,7 @@ export const ActivitiesView = () => {
         title="确认删除这条记录？"
         description={
           deleteTarget
-            ? `「${truncateText(deleteTarget.description, 40)}」\n「删除并回档」会同时收回这条记录获得的点数；「仅删除条目」只移除记录本身。`
+            ? `「${truncateText(deleteTarget.description, 40)}」\n「删除并回档」会${deleteTarget.category === 'countercurrent' ? '把扣掉的点数还回来' : '同时收回这条记录获得的点数'}；「仅删除条目」只移除记录本身。`
             : undefined
         }
         actions={[

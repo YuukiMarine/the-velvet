@@ -162,8 +162,8 @@ const COPY: Record<NotifContentType, CopyFn[]> = {
     }),
   ],
   countercurrent: [
-    (c) => ({ title: '逆流预警', body: `你的「${c.attrNames}」已数日沉睡，明日将悄然退潮。要在今夜唤醒它吗？` }),
-    (c) => ({ title: '暗流将至', body: `「${c.attrNames}」连日无增长——明天它会逆流而下。现在还来得及。` }),
+    (c) => ({ title: '逆流预警', body: `「${c.attrNames}」3 天没长了，明天要扣 1 点。今晚记一笔还来得及。` }),
+    (c) => ({ title: '逆流预警', body: `「${c.attrNames}」好几天没动过。今天给它加过点，明天就不扣。` }),
   ],
   summary: [
     () => ({ title: '成长总结', body: '上一段日子的总结写好了，放在记录页等你查阅。' }),

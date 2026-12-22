@@ -487,7 +487,7 @@ export function adversityAttrs(activities: readonly GrowthRow[], warnings: reado
     for (const k of TRIAL_ATTRS) {
       const p = a.pointsAwarded?.[k] ?? 0;
       if (a.category === 'countercurrent' && p < 0) decayed.add(k);
-      else if (!a.category && p > 0) grown.add(k);
+      else if (p > 0) grown.add(k); // 哪种记录给的点都算长（第 39 批，和 utils/countercurrent 同一口径）
     }
   }
   return TRIAL_ATTRS.filter((k) => warnings.includes(k) || (decayed.has(k) && !grown.has(k)));

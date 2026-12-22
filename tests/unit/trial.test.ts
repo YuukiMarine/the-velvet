@@ -518,13 +518,14 @@ describe('哪几项在逆流里', () => {
     expect(adversityAttrs(rows, [], TODAY)).toEqual([]);
   });
 
-  it('只看今天的扣减；别的来源（羁绊 / 战斗这些带 category 的）不算增长', () => {
+  it('只看今天的扣减；哪种记录给的点都算长（同伴 / 战场 / 大事的小步……）', () => {
     const rows = [
       plain('2026-12-19T06:00:00', { guts: -1 }, 'countercurrent'),
       plain('2026-12-20T06:00:00', { dexterity: -1 }, 'countercurrent'),
+      plain('2026-12-20T06:00:01', { charm: -1 }, 'countercurrent'),
       plain('2026-12-20T08:00:00', { dexterity: 2 }, 'confidant'),
     ];
-    expect(adversityAttrs(rows, [], TODAY)).toEqual(['dexterity']);
+    expect(adversityAttrs(rows, [], TODAY)).toEqual(['charm']);
   });
 });
 

@@ -203,7 +203,7 @@ export const GrowthSection = () => {
   return (
     <>
       <Card title="逆流" meta="实验性" index={0}>
-        <Row id="countercurrentEnabled" glyph="wave" label="逆流" desc="连续 3 日某属性无增长，次日起每天该属性自动 −1，并在首页提前一天预警"
+        <Row id="countercurrentEnabled" glyph="wave" label="逆流" desc="一项属性连着 3 天没加过点，第 4 天起每天扣 1 点。前一天首页会提醒，当天加过点就不扣"
           control={<Toggle checked={!!settings.countercurrentEnabled} onChange={(enabling) => updateSettings({ countercurrentEnabled: enabling, countercurrentEnabledAt: enabling ? toLocalDateKey() : settings.countercurrentEnabledAt })} aria-label="逆流" />} />
       </Card>
 
