@@ -14,7 +14,8 @@ import { absoluteFloor, orphanBossOf } from '@/battle/tower';
 import { setBgmScene } from '@/utils/bgm';
 import { type LootDrop } from '@/battle/loot';
 import { LootReveal, type LootRevealSource } from '@/components/battle/LootReveal';
-import { rollPrepDraw, type PrepBuff } from '@/battle/preparation';
+import { prepDrawCount, prepTrialDays, rollPrepDraw, type PrepBuff } from '@/battle/preparation';
+import { trialDayTotals } from '@/utils/trial';
 import { generateSummonLines, generateRecapComment } from '@/utils/battleAI';
 
 /** 召唤台词生成失败后的重试间隔（按 Persona id 记，进程内） */
@@ -134,6 +135,8 @@ export const BattleArena = () => {
   const [towerOpen, setTowerOpen] = useState(false);
   const [infiltrating, setInfiltrating] = useState(false);
   const [prepChoice, setPrepChoice] = useState<PrepBuff[] | null>(null);
+  /** 为什么今晚能挑：写在抽取窗上（今日待办 / 试炼通过几场） */
+  const [prepWhy, setPrepWhy] = useState('');
   // 导入音乐（第 13 轮 B 组）：战斗 / 爬塔切到各自的曲目，离开战场页回主页曲目
   // 关底心魔战（没有 activeEncounter 的那场）单独一档「Boss 战」；小影 / 强敌 / 遭遇战是「战斗」
   useEffect(() => {
@@ -369,17 +372,21 @@ export const BattleArena = () => {
 
   const handleInfiltrationDone = async () => {
     setInfiltrating(false);
+    const lastEntry = useAppStore.getState().battleState?.lastChallengeDate; // enterTowerToday 会把它写成今天，先记下来
     await enterTowerToday();
     setTowerOpen(true);
-    // 批4 §6.2 备战抽取（每次登塔一次）：今日完成待办 ≥3 → 抽 2 选 1，否则抽 1 直接生效
+    // 批4 §6.2 备战抽取（每次登塔一次）：底子抽 1 张直接生效；今日完成待办 ≥3 多一张，试炼每通过一场多一张（最多两张）——多于 1 张就挑 1
     const st = useAppStore.getState();
     const ts = st.battleState?.towerSession;
     if (ts && ts.dateKey === toLocalDateKey() && !ts.prepDrawnId) {
       const todayDone = st.todoCompletions
         .filter(tc => tc.date === toLocalDateKey())
         .reduce((s, tc) => s + (tc.count ?? 1), 0);
-      const options = rollPrepDraw(todayDone >= 3 ? 2 : 1);
+      const days = prepTrialDays(new Date(), settings.battleShadowTimeStart ?? 20, settings.battleShadowTimeEnd ?? 7, lastEntry);
+      const trials = settings.trialEnabled === false ? 0 : days.reduce((n, d) => n + trialDayTotals(st.activities, d).passed, 0);
+      const options = rollPrepDraw(prepDrawCount(todayDone, trials));
       if (options.length >= 2) {
+        setPrepWhy([...(todayDone >= 3 ? ['今天的待办做得勤'] : []), ...(trials > 0 ? [`试炼通过 ${trials} 场`] : [])].join('，'));
         setPrepChoice(options);
       } else if (options.length === 1) {
         await st.applyPrepBuff(options[0]);
@@ -1668,7 +1675,7 @@ export const BattleArena = () => {
             <div className="text-center">
               <p className="text-3xl">🎴</p>
               <p className="text-white font-black text-base mt-1">备战抽取</p>
-              <p className="text-[11px] text-indigo-200/60 mt-0.5">今日待办勤勉——月光多给了你一次选择</p>
+              <p className="text-[12px] text-indigo-200/75 mt-0.5">{prepWhy}——{prepChoice.length} 张里挑 1 张</p>
             </div>
             {prepChoice.map(opt => (
               <button

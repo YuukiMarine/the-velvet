@@ -96,10 +96,27 @@ export interface ActivityTrial {
   base: number;
   /** 逆境加成：开场时这项属性正在逆流预警里，守住了额外给的点 */
   bonus?: number;
-  /** 对着哪条任务开的 */
+  /** 对着哪条任务开的（大事件的某一步：这里是那件大事，stepId 是那一步） */
   todoId?: string;
+  stepId?: string;
   /** 中途暂停了几次 */
   pauses?: number;
+  // ── 第 38 批 u 起多记的几样；老记录没有，读的地方都得当它可能缺 ──
+  /** 记在哪项属性上：一点没出的那几场，从加点里看不出是谁的 */
+  attr?: AttributeId;
+  /** 开始时刻（毫秒）：记录的日期是收工那一刻（跨了零点的压在开始那天），「几点最能守得住」要看这个 */
+  startedAt?: number;
+  /** 离开过几次 / 一共多少秒。只有安卓分得清「锁屏」和「切走」，别处没有这两项；安卓上 0 = 真的一次没离开 */
+  leaves?: number;
+  awaySec?: number;
+  /** 严格：离开超过 30 秒当场收工 */
+  strict?: boolean;
+  /** 连着守的一轮：同一轮几场共用一个 id，round = 第几场，rounds = 约了几场 */
+  seriesId?: string;
+  round?: number;
+  rounds?: number;
+  /** 收工之后往短了改过：改之前是多少秒 */
+  amendedFrom?: number;
 }
 
 // ── F3 治疗终端 · 启动素材库 ──

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Activity, AttributeId } from '@/types';
 import {
-  TRIAL_DAILY_POINT_CAP, TRIAL_STOPWATCH_CAP_MIN, adversityAttrs, clampMinutes, elapsedSec, endsAt, fmtClock, fmtMinutes, isDue, isPaused,
-  newFocusRun, newRestRun, outcomeOf, pauseRun, previewReward, progressOf, remainingSec, resumeRun, suggestedRestMin,
-  trialDayTotals, trialDescription, trialMinutes, trialOf, trialReward, trialStats, trialTotalsBetween,
+  TRIAL_DAILY_POINT_CAP, TRIAL_NOTIF_BASE, TRIAL_STOPWATCH_CAP_MIN, adversityAttrs, amendedTrial, clampMinutes, clampRounds, dueReason, elapsedSec, endsAt,
+  fmtClock, fmtMinutes, fmtTime, isDue, isGuarding, isPaused, newFocusRun, newRestRun, nextDueAt, outcomeOf, parseTrialSound, pauseExpiresAt, pauseRun, previewReward,
+  progressOf, remainingSec, resumeRun, retargetRest, scaledAward, segmentAt, segmentsOf, seriesFocusOf, seriesRestOf, suggestedRestMin,
+  trialAttrOf, trialDayTotals, trialDescription, trialLabelOf, trialMinutes, trialOf, trialReward, trialStats, trialTotalsBetween, wrapsUpAt,
+  type TrialRun,
 } from '@/utils/trial';
 
 const T0 = new Date('2026-12-20T10:00:00').getTime();
@@ -81,22 +83,33 @@ describe('试炼的钟：按墙上时间走', () => {
 describe('收掉这一场是什么结果', () => {
   it('守满 = 通过；记在到点那一刻，不是回来的那一刻', () => {
     const o = outcomeOf(run(25), T0 + 300 * MIN);
-    expect(o).toEqual({ kind: 'record', sec: 1500, minutes: 25, passed: true, at: T0 + 25 * MIN });
+    expect(o).toEqual({ kind: 'record', sec: 1500, minutes: 25, passed: true, at: T0 + 25 * MIN, endedAt: T0 + 25 * MIN });
   });
 
   it('提前收工：够 10 分钟就留记录，但不算通过', () => {
     const o = outcomeOf(run(45), T0 + 20 * MIN);
-    expect(o).toEqual({ kind: 'record', sec: 1200, minutes: 20, passed: false, at: T0 + 20 * MIN });
+    expect(o).toEqual({ kind: 'record', sec: 1200, minutes: 20, passed: false, at: T0 + 20 * MIN, endedAt: T0 + 20 * MIN });
   });
 
   it('不满 10 分钟：作废', () => {
     expect(outcomeOf(run(25), T0 + 9 * MIN + 59_000)).toEqual({ kind: 'discard', sec: 599 });
   });
 
-  it('暂停中收工：只算暂停前走过的', () => {
+  it('暂停中收工：只算暂停前走过的，记在按下暂停的那一刻', () => {
     const p = pauseRun(run(45), T0 + 12 * MIN);
-    const o = outcomeOf(p, T0 + 500 * MIN);
-    expect(o).toMatchObject({ kind: 'record', minutes: 12, passed: false, at: T0 + 500 * MIN });
+    expect(outcomeOf(p, T0 + 14 * MIN)).toMatchObject({ kind: 'record', minutes: 12, passed: false, at: T0 + 12 * MIN });
+    expect(outcomeOf(p, T0 + 500 * MIN)).toMatchObject({ kind: 'record', minutes: 12, passed: false, at: T0 + 12 * MIN });
+  });
+
+  it('跨了零点：记在开始那天（压在那天的最后一秒），停在几点照实留着', () => {
+    const late = new Date('2026-12-20T23:50:00').getTime();
+    const o = outcomeOf(run(25, { now: late }), late + 600 * MIN);
+    expect(o).toMatchObject({ kind: 'record', passed: true, endedAt: late + 25 * MIN, at: new Date('2026-12-20T23:59:59').getTime() });
+    // 正好在零点前收工的不动它
+    expect(outcomeOf(run(10, { now: late - 5 * MIN }), late + 60 * MIN)).toMatchObject({ at: late + 5 * MIN });
+    // 23:59:59.5 才开的：不会落到开始之前去
+    const edge = new Date('2026-12-20T23:59:59.500').getTime();
+    expect(outcomeOf(run(25, { now: edge }), edge + 60 * MIN)).toMatchObject({ at: edge });
   });
 
   it('正计时：满一个番茄算通过；到上限自动收在上限', () => {
@@ -165,8 +178,139 @@ describe('时长折点：当天累计每满 25 分钟 1 点', () => {
     expect(previewReward(60, true, 'charm', NONE)).toEqual(reward(60, NONE, { adversity: true, attribute: 'charm' }));
   });
 
+  it('往短了改：时长、点数、通过与否一起退，只退不进', () => {
+    const t = { id: 'x', sec: 120 * 60, plannedMin: 0, passed: true, mode: 'stopwatch' as const, base: 4 };
+    const day = { minutes: 120, base: 4 };
+    expect(amendedTrial(t, 60, day)).toEqual({ minutes: 60, sec: 3600, base: 2, bonus: 0, passed: true });
+    expect(amendedTrial(t, 20, day)).toMatchObject({ minutes: 20, base: 0, passed: false }); // 不满一个番茄：不算通过
+    expect(amendedTrial(t, 3, day).minutes).toBe(10); // 最短 10 分钟，再短就该删掉这一条
+    expect(amendedTrial(t, 200, day)).toMatchObject({ minutes: 120, base: 4, passed: true }); // 往长了改：不动
+    expect(amendedTrial(t, Number.NaN, day).minutes).toBe(120);
+    // 倒计时：没到约定的就不算通过，逆境那 1 点也退
+    const c = { id: 'y', sec: 45 * 60, plannedMin: 45, passed: true, mode: 'countdown' as const, base: 1, bonus: 1 };
+    expect(amendedTrial(c, 30, { minutes: 45, base: 1 })).toMatchObject({ base: 1, bonus: 0, passed: false });
+  });
+
+  it('往短了改：按改完之后当天一共该有几点来退，后来又开过几场也不会多退', () => {
+    // 这一场 60 分钟拿了 2 点，之后又一场 40 分钟拿了 2 点（合计 100 分钟 4 点）；这一场改成 35 分钟 → 当天 75 分钟该 3 点，退 1
+    const t = { id: 'x', sec: 60 * 60, plannedMin: 60, passed: true, mode: 'countdown' as const, base: 2 };
+    expect(amendedTrial(t, 35, { minutes: 100, base: 4 }).base).toBe(1);
+    // 早就过了每日上限的：改短一点还在上限之上，一点不退
+    expect(amendedTrial(t, 50, { minutes: 400, base: 10 }).base).toBe(2);
+    // 要退的比这一场拿的还多（别的场次账就不对）：退到 0 为止
+    expect(amendedTrial(t, 10, { minutes: 60, base: 9 }).base).toBe(0);
+  });
+
+  it('实际记上去的点按比例退：塔罗翻倍过的也跟着翻倍地退', () => {
+    expect(scaledAward(8, 4, 2)).toBe(4);
+    expect(scaledAward(5, 4, 2)).toBe(3); // 面具 +1 过的：5 × 2/4 = 2.5 → 3
+    expect(scaledAward(4, 4, 0)).toBe(0);
+    expect(scaledAward(1, 4, 2)).toBe(1); // 星象打了折的：不会退成比现在还多
+    expect(scaledAward(0, 4, 2)).toBe(0);
+    expect(scaledAward(3, 0, 0)).toBe(0);
+  });
+
   it('每通过 4 场建议歇一次长的', () => {
     expect([1, 2, 3, 4, 5, 8].map(suggestedRestMin)).toEqual([5, 5, 5, 15, 5, 15]);
+  });
+});
+
+describe('停太久了就收', () => {
+  it('暂停满 15 分钟到头；没到之前不催', () => {
+    const p = pauseRun(run(45), T0 + 12 * MIN);
+    expect(pauseExpiresAt(p)).toBe(T0 + 27 * MIN);
+    expect(nextDueAt(p)).toBe(T0 + 27 * MIN);
+    expect(dueReason(p, T0 + 27 * MIN - 1)).toBeNull();
+    expect(dueReason(p, T0 + 27 * MIN)).toBe('pause');
+    expect(pauseExpiresAt(run(45))).toBeNull();
+    expect(nextDueAt(run(45))).toBe(T0 + 45 * MIN);
+    expect(dueReason(run(45), T0 + 45 * MIN)).toBe('end');
+  });
+});
+
+describe('连着的一轮', () => {
+  const series = (rounds: number, over: Partial<Parameters<typeof newFocusRun>[0]> = {}) => run(25, { rounds, todoId: 't1', stepId: 's1', strict: true, ...over });
+
+  it('场数夹在 1–4；只有一场就没有「一轮」；正计时轮不起来', () => {
+    expect([0, 1, 3, 9, Number.NaN].map(clampRounds)).toEqual([1, 1, 3, 4, 1]);
+    expect(series(1).series).toBeUndefined();
+    expect(series(3, { mode: 'stopwatch' }).series).toBeUndefined();
+    expect(series(3, { mode: 'stopwatch' }).strict).toBeUndefined();
+    expect(series(3).series).toEqual({ id: 'r1', index: 1, total: 3, minutes: 25, before: 0 });
+  });
+
+  it('守完→歇→下一场：做什么、记在哪、严格都带着走；最后一场之后没有了', () => {
+    const f1 = series(2);
+    const r1 = seriesRestOf(f1, T0 + 25 * MIN) as TrialRun;
+    expect(r1).toMatchObject({ id: 'r1.1r', phase: 'rest', label: '背单词', todoId: 't1', stepId: 's1', plannedSec: 300, startedAt: T0 + 25 * MIN, strict: true });
+    expect(r1.series?.index).toBe(1);
+    const f2 = seriesFocusOf(r1, T0 + 30 * MIN, true) as TrialRun;
+    expect(f2).toMatchObject({ id: 'r1.2', phase: 'focus', mode: 'countdown', plannedSec: 1500, startedAt: T0 + 30 * MIN, adversity: true, strict: true, pauses: 0, pausedMs: 0 });
+    expect(f2.series?.index).toBe(2);
+    expect(seriesRestOf(f2, 0)).toBeNull();
+    expect(seriesRestOf(run(25), 0)).toBeNull();
+    expect(seriesFocusOf(f1, 0, false)).toBeNull();
+    expect(seriesFocusOf(newRestRun('b', 5, 'guts', T0), 0, false)).toBeNull();
+  });
+
+  it('往后每一段几点到几点：和一段段推出来的是同一张表', () => {
+    const f1 = series(3);
+    const segs = segmentsOf(f1);
+    expect(segs.map((s) => [s.phase, s.index, (s.startsAt - T0) / MIN, (s.endsAt - T0) / MIN])).toEqual([
+      ['focus', 1, 0, 25], ['rest', 1, 25, 30], ['focus', 2, 30, 55], ['rest', 2, 55, 60], ['focus', 3, 60, 85],
+    ]);
+    // 一段段推
+    let cur: TrialRun | null = f1;
+    const walked: string[] = [];
+    while (cur) {
+      walked.push(cur.id);
+      const end = endsAt(cur) as number;
+      cur = cur.phase === 'focus' ? seriesRestOf(cur, end) : seriesFocusOf(cur, end, false);
+    }
+    expect(segs.map((s) => s.id)).toEqual(walked);
+    expect(wrapsUpAt(f1)).toBe(T0 + 85 * MIN);
+    // 从中间那段歇着的往后看，也是同一张表的后半截
+    const rest = seriesRestOf(f1, T0 + 25 * MIN) as TrialRun;
+    expect(segmentsOf(rest)).toEqual(segs.slice(1));
+    expect(segmentsOf(run(25))).toHaveLength(1);
+    expect(segmentsOf(pauseRun(f1, T0 + MIN))).toEqual([]);
+    expect(wrapsUpAt(pauseRun(f1, T0 + MIN))).toBeNull();
+  });
+
+  it('那天前面已经通过 2 场：这一轮第 2 场之后歇长的', () => {
+    const segs = segmentsOf(series(4, { before: 2 }));
+    expect(segs.filter((s) => s.phase === 'rest').map((s) => (s.endsAt - s.startsAt) / MIN)).toEqual([5, 15, 5]);
+  });
+
+  it('此刻该在哪一段：回来晚了也认得出', () => {
+    const f1 = series(2);
+    expect(segmentAt(f1, T0 + 10 * MIN)?.id).toBe('r1');
+    expect(segmentAt(f1, T0 + 27 * MIN)).toMatchObject({ phase: 'rest', index: 1 });
+    expect(segmentAt(f1, T0 + 40 * MIN)).toMatchObject({ phase: 'focus', index: 2 });
+    expect(segmentAt(f1, T0 + 999 * MIN)).toBeNull();
+  });
+
+  it('歇着的时候换一件：只换做什么，旧任务的牵连一并去掉', () => {
+    const rest = seriesRestOf(series(2), T0) as TrialRun;
+    const next = retargetRest(rest, { label: ' 练琴 ', attribute: 'charm' });
+    expect(next).toMatchObject({ id: rest.id, label: '练琴', attribute: 'charm', series: rest.series, startedAt: T0 });
+    expect('todoId' in next || 'stepId' in next).toBe(false);
+    expect(retargetRest(run(25), { label: '别的', attribute: 'charm' }).label).toBe('背单词');
+  });
+
+  it('人还在一场里：在试炼、或者一轮里正歇着；单独歇的不算', () => {
+    expect(isGuarding(null)).toBe(false);
+    expect(isGuarding(run(25))).toBe(true);
+    expect(isGuarding(seriesRestOf(series(2), T0))).toBe(true);
+    expect(isGuarding(newRestRun('b', 5, 'guts', T0))).toBe(false);
+  });
+});
+
+describe('音律存着的那个选择', () => {
+  it('认不出就当没选', () => {
+    expect(parseTrialSound({ kind: 'noise', id: 'rain' })).toEqual({ kind: 'noise', id: 'rain' });
+    expect(parseTrialSound({ kind: 'music', id: 'bgm_1' })).toEqual({ kind: 'music', id: 'bgm_1' });
+    for (const bad of [null, 'rain', {}, { kind: 'noise', id: 'thunder' }, { kind: 'noise' }, { kind: 'tv', id: 'x' }, { kind: 'music', id: '' }]) expect(parseTrialSound(bad)).toBeNull();
   });
 });
 
@@ -217,6 +361,20 @@ describe('记录上的凭据', () => {
     expect(trialMinutes({})).toBe(0);
   });
 
+  it('记在哪一项：凭据上写了就用它；老记录从加点里认', () => {
+    const silent = row('2026-12-20T08:00:00', 1200);
+    expect(trialAttrOf(silent)).toBeNull();
+    expect(trialAttrOf({ ...silent, trial: { ...silent.trial!, attr: 'guts' } })).toBe('guts');
+    expect(trialAttrOf({ ...silent, trial: { ...silent.trial!, attr: 'luck' as never } })).toBeNull();
+    expect(trialAttrOf(row('2026-12-20T08:00:00', 1500, { base: 1, attr: 'charm' }))).toBe('charm');
+  });
+
+  it('「做什么」那几个字：把落款的时长去掉', () => {
+    expect(trialLabelOf({ description: '背单词（专注 25 分钟）' })).toBe('背单词');
+    expect(trialLabelOf({ description: '写周报（二稿）（专注 1 小时 30 分）' })).toBe('写周报（二稿）');
+    expect(trialLabelOf({ description: '用户改过的话' })).toBe('用户改过的话');
+  });
+
   it('落在记录上的那句话', () => {
     expect(trialDescription('背单词', 25)).toBe('背单词（专注 25 分钟）');
     expect(trialDescription('   ', 45)).toBe('专注（专注 45 分钟）');
@@ -261,6 +419,12 @@ describe('字面', () => {
     expect(fmtClock(3600)).toBe('1:00:00');
     expect(fmtClock(5400 + 7)).toBe('1:30:07');
     expect(fmtClock(-3)).toBe('00:00');
+  });
+  it('几点', () => {
+    expect(fmtTime(new Date('2026-12-20T09:06:59').getTime())).toBe('09:06');
+  });
+  it('通知号段：避开安卓常驻服务自己那条（45000）', () => {
+    expect(TRIAL_NOTIF_BASE).toBe(46000);
   });
   it('时长', () => {
     expect(fmtMinutes(45)).toBe('45 分钟');

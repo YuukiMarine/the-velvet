@@ -93,7 +93,30 @@ export const PREP_POOL: PrepBuff[] = [
   { id: 'prep-quiet',    label: '静水深流 +4%',          addPct: 0.04 },
 ];
 
-/** 抽取 n 个互不重复的备战 buff（今日完成待办 ≥3 → 抽 2 选 1） */
+// ── 试炼通过的场次（第 38 批 u）：每通过一场，当晚备战抽取多摊一张，最多多两张。只多选择，不加数值 ──
+export const PREP_TRIAL_EXTRA_MAX = 2;
+/** 每天前几场通过的试炼还会让备战多一张 */
+export const prepExtraFromTrials = (passedToday: number): number => Math.max(0, Math.min(PREP_TRIAL_EXTRA_MAX, Math.floor(passedToday)));
+
+/** 今晚备战摊几张：底子 1 张，今日完成待办 ≥3 再加 1 张，试炼每通过一场加 1 张（最多 2 张） */
+export const prepDrawCount = (todosDone: number, trialsPassed: number): number => (todosDone >= 3 ? 2 : 1) + prepExtraFromTrials(trialsPassed);
+
+/**
+ * 「今天」的试炼算哪几天的：影时间常常跨零点（20 点到次日 7 点）。零点以后才登塔的，白天那几场是昨天通过的——
+ * 只要昨晚没登过塔（没用掉），就还算今晚的。
+ */
+export function prepTrialDays(now: Date, startHour: number, endHour: number, lastEntryKey?: string): string[] {
+  const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const out = [key(now)];
+  if (startHour > endHour && now.getHours() < endHour) {
+    const y = new Date(now);
+    y.setDate(y.getDate() - 1);
+    if (lastEntryKey !== key(y)) out.push(key(y));
+  }
+  return out;
+}
+
+/** 抽取 n 个互不重复的备战 buff（n 见 prepDrawCount；1 张直接生效，多张挑 1） */
 export function rollPrepDraw(n: number, rng: () => number = Math.random): PrepBuff[] {
   const pool = [...PREP_POOL];
   const out: PrepBuff[] = [];

@@ -1,7 +1,7 @@
 /**
- * 逆境试炼（番茄钟，第 38 批 m）——纯逻辑：一场试炼的状态、怎么算守没守住、时长怎么折成点、当天 / 本周的统计。
+ * 逆境试炼（番茄钟，第 38 批 m；u 重做）——纯逻辑：一场试炼的状态、怎么算守没守住、时长怎么折成点、当天的账。
  *
- * 这里不碰仓、不碰存储、不碰时钟（now 都是传进来的）；运行时那一半在 utils/trialRun，页面在 pages/Trial。
+ * 这里不碰仓、不碰存储、不碰时钟（now 都是传进来的）；运行时那一半在 utils/trialRun，战绩的统计在 utils/trialReport，页面在 pages/Trial。
  *
  * 几条定下来的口径：
  *   · 一场试炼 = 一条**普通记录**（不带 category）外加一段时长凭据（Activity.trial）。
@@ -11,6 +11,10 @@
  *   · 每天从试炼最多拿 10 点基础点；过了上限照样记时长、照样算「通过」，只是不再出点。
  *   · 逆境：开场时这项属性正在逆流里（预警中，或今早刚掉过还没补回来），守住这一场额外 +1（每项属性每天一次，不占上限）。
  *   · 钟走的是墙上时间：开始时刻 + 暂停累计，剩多少现算——App 被杀、手机息屏都不影响，回来按时刻结算。
+ *   · 跨零点的一场记在**开始那天**（第 38 批 u，用户口径）：23:50 守到 00:15，是昨晚守住的，不是今天的。
+ *   · 暂停满 15 分钟就按停之前的时间收工：停着不管的钟，第二天翻出来还是一笔糊涂账。
+ *   · 连着守（series）：守 25 歇 5 自己往下轮。一轮里每一段的 id、起止时刻都能从当前这一段推出来——
+ *     页面、两个标签页、安卓那边的前台服务各算各的，算出来是同一张表（segmentsOf）。
  */
 import type { Activity, ActivityTrial, AttributeId } from '@/types';
 
@@ -22,34 +26,78 @@ export const TRIAL_UNIT_MIN = 25;
 export const TRIAL_DAILY_POINT_CAP = 10;
 /** 不满这么多分钟的一场不留记录（收工时直接作废） */
 export const TRIAL_MIN_RECORD_MIN = 10;
-/** 倒计时的几档 */
-export const TRIAL_PRESETS: readonly number[] = [15, 25, 45, 60, 90];
-/** 自定时长的范围（分钟） */
+/** 倒计时顺手的几档（别的时长拖刻度尺） */
+export const TRIAL_PRESETS: readonly number[] = [25, 45, 60, 90];
+/** 刻度尺的范围和步长（分钟） */
 export const TRIAL_CUSTOM_MIN = 10;
 export const TRIAL_CUSTOM_MAX = 180;
+export const TRIAL_CUSTOM_STEP = 5;
 /** 正计时：最长这么久，到点自动收工（防「忘了关」） */
 export const TRIAL_STOPWATCH_CAP_MIN = 120;
-/** 正计时：满一个番茄算「通过」 */
+/** 正计时：每走这么久提醒一次「还开着」 */
+export const TRIAL_STOPWATCH_NUDGE_MIN = 60;
+/** 正计时：满一个番茄算「守住」 */
 export const TRIAL_STOPWATCH_PASS_MIN = TRIAL_UNIT_MIN;
-/** 休息：短 / 长（每通过 4 场建议一次长的） */
+/** 暂停满这么久，按停之前的时间自动收工；到这个数之前先提醒一次 */
+export const TRIAL_PAUSE_MAX_MIN = 15;
+export const TRIAL_PAUSE_WARN_MIN = 10;
+/** 严格：离开超过这么多秒，当场收工（只有安卓分得清锁屏和切走） */
+export const TRIAL_STRICT_AWAY_SEC = 30;
+/** 休息：短 / 长（每守住 4 场歇一次长的） */
 export const TRIAL_REST_SHORT_MIN = 5;
 export const TRIAL_REST_LONG_MIN = 15;
 export const TRIAL_REST_LONG_EVERY = 4;
-/** 本地通知的 ID（各模块各占一段，见 utils/notifications 的说明）：45000 = 试炼到点，45001 = 休息结束 */
-export const TRIAL_NOTIF_ID = { focus: 45000, rest: 45001 } as const;
+/** 连着守：一轮最多几场 */
+export const TRIAL_ROUNDS_MAX = 4;
+/**
+ * 本地通知占的号段：46000–46019（各模块各占一段，见 utils/notifications 的说明）。
+ * 第 38 批 u 从 45000 挪过来：那个号是安卓常驻服务自己那条通知的，试炼一撤提醒就把常驻通知一起撤了。
+ */
+export const TRIAL_NOTIF_BASE = 46000;
+export const TRIAL_NOTIF_COUNT = 20;
 
 export type TrialMode = 'countdown' | 'stopwatch';
 export type TrialPhase = 'focus' | 'rest';
+
+// ── 音律（试炼的时候放什么）：白噪音现场合成，音乐是用户自己导入的那几首 ──
+export const TRIAL_NOISES = ['rain', 'wind', 'sea', 'fire'] as const;
+export type TrialNoise = (typeof TRIAL_NOISES)[number];
+/** 音乐的 id 填这个 = 导入过的全部轮着放 */
+export const TRIAL_MUSIC_ALL = '*';
+export type TrialSound = { kind: 'noise'; id: TrialNoise } | { kind: 'music'; id: string };
+/** 存着的 / 别处来的：认不出就当没选 */
+export function parseTrialSound(v: unknown): TrialSound | null {
+  if (!v || typeof v !== 'object') return null;
+  const { kind, id } = v as { kind?: unknown; id?: unknown };
+  if (typeof id !== 'string' || !id) return null;
+  if (kind === 'music') return { kind, id };
+  return kind === 'noise' && (TRIAL_NOISES as readonly string[]).includes(id) ? { kind, id: id as TrialNoise } : null;
+}
+
+/** 连着守的一轮 */
+export interface TrialSeries {
+  /** 这一轮的 id = 第一场的 id */
+  id: string;
+  /** 现在是第几场，从 1 数（歇着的时候 = 刚守完的那一场） */
+  index: number;
+  total: number;
+  /** 每场几分钟 */
+  minutes: number;
+  /** 开这一轮之前，那天已经守住了几场（决定中间哪一次歇长的） */
+  before: number;
+}
 
 /** 正在走的这一场（或一段休息）。只存本机。 */
 export interface TrialRun {
   id: string;
   phase: TrialPhase;
   mode: TrialMode;
-  /** 做什么（用户写的，或者任务标题） */
+  /** 做什么（用户写的，或者任务标题）。歇着的时候：接下来要做的那件 */
   label: string;
   attribute: AttributeId;
   todoId?: string;
+  /** 大事件的某一步（todoId = 那件大事） */
+  stepId?: string;
   /** 倒计时 / 休息：约定的秒数；正计时：上限秒数 */
   plannedSec: number;
   /** 开始时刻（毫秒） */
@@ -61,7 +109,18 @@ export interface TrialRun {
   pauses: number;
   /** 开场时这项属性在逆流里（见 adversityAttrs） */
   adversity?: boolean;
+  /** 严格：离开超过 30 秒当场收工 */
+  strict?: boolean;
+  /** 离开过几次 / 一共多少毫秒：安卓那边数好了送进来；别处没有这两项 */
+  leaves?: number;
+  awayMs?: number;
+  series?: TrialSeries;
 }
+
+const MIN_MS = 60_000;
+
+export const clampRounds = (n: number): number =>
+  Math.max(1, Math.min(TRIAL_ROUNDS_MAX, Math.round(Number.isFinite(n) ? n : 1)));
 
 export const clampMinutes = (m: number): number =>
   Math.max(TRIAL_CUSTOM_MIN, Math.min(TRIAL_CUSTOM_MAX, Math.round(Number.isFinite(m) ? m : TRIAL_UNIT_MIN)));
@@ -73,24 +132,131 @@ export interface TrialStartInput {
   label: string;
   attribute: AttributeId;
   todoId?: string;
+  stepId?: string;
   adversity?: boolean;
+  strict?: boolean;
+  /** 连着守几场（正计时没有约定的时长，轮不起来，只算 1 场） */
+  rounds?: number;
+  /** 那天已经守住了几场（连着守的时候用来排长休息） */
+  before?: number;
   now: number;
 }
 
+const cleanLabel = (s: string): string => s.replace(/\s+/g, ' ').trim().slice(0, 60);
+/** 「在做什么」那几样：开场、换一件、歇完接上都带着它们走 */
+export type TrialTarget = Pick<TrialRun, 'label' | 'attribute' | 'todoId' | 'stepId'>;
+export const targetOf = (t: TrialTarget): TrialTarget => ({
+  label: cleanLabel(t.label), attribute: t.attribute,
+  ...(t.todoId ? { todoId: t.todoId } : {}),
+  ...(t.todoId && t.stepId ? { stepId: t.stepId } : {}),
+});
+
 export function newFocusRun(i: TrialStartInput): TrialRun {
   const plannedMin = i.mode === 'stopwatch' ? TRIAL_STOPWATCH_CAP_MIN : clampMinutes(i.minutes);
+  const rounds = i.mode === 'stopwatch' ? 1 : clampRounds(i.rounds ?? 1);
   return {
-    id: i.id, phase: 'focus', mode: i.mode, label: i.label.replace(/\s+/g, ' ').trim().slice(0, 60),
-    attribute: i.attribute, ...(i.todoId ? { todoId: i.todoId } : {}),
+    id: i.id, phase: 'focus', mode: i.mode, ...targetOf(i),
     plannedSec: plannedMin * 60, startedAt: i.now, pausedMs: 0, pauses: 0,
     ...(i.adversity ? { adversity: true } : {}),
+    ...(i.strict && i.mode === 'countdown' ? { strict: true } : {}),
+    ...(rounds > 1 ? { series: { id: i.id, index: 1, total: rounds, minutes: plannedMin, before: Math.max(0, Math.floor(i.before ?? 0)) } } : {}),
   };
 }
 
-export function newRestRun(id: string, minutes: number, attribute: AttributeId, now: number): TrialRun {
+/** 单独歇一会儿（不在一轮里）。next = 歇完大概接着做什么，只用来把立约页预先填好 */
+export function newRestRun(id: string, minutes: number, attribute: AttributeId, now: number, next?: TrialTarget): TrialRun {
   const m = Math.max(1, Math.min(60, Math.round(minutes)));
-  return { id, phase: 'rest', mode: 'countdown', label: '', attribute, plannedSec: m * 60, startedAt: now, pausedMs: 0, pauses: 0 };
+  return { id, phase: 'rest', mode: 'countdown', ...targetOf(next ?? { label: '', attribute }), plannedSec: m * 60, startedAt: now, pausedMs: 0, pauses: 0 };
 }
+
+// ── 连着守 ───────────────────────────────────────────────────────────
+
+/** 一轮里每一段的 id 都是推出来的：两边各结各的也对得上，同一场不会记两条 */
+const seriesRunId = (id: string, index: number, phase: TrialPhase): string =>
+  phase === 'rest' ? `${id}.${index}r` : index <= 1 ? id : `${id}.${index}`;
+
+/** 通过了这么多场之后歇多久：每守住 4 场歇一次长的 */
+export const suggestedRestMin = (passedTodayIncludingThis: number): number =>
+  passedTodayIncludingThis > 0 && passedTodayIncludingThis % TRIAL_REST_LONG_EVERY === 0 ? TRIAL_REST_LONG_MIN : TRIAL_REST_SHORT_MIN;
+
+/** 这一轮守完第 index 场歇多久 */
+export const seriesRestMin = (s: Pick<TrialSeries, 'before'>, index: number): number => suggestedRestMin(s.before + index);
+
+/** 这一场守住了、后面还有：接上的那段休息。没有下一场返回 null */
+export function seriesRestOf(run: TrialRun, at: number): TrialRun | null {
+  const s = run.series;
+  if (!s || run.phase !== 'focus' || s.index >= s.total) return null;
+  return {
+    id: seriesRunId(s.id, s.index, 'rest'), phase: 'rest', mode: 'countdown', ...targetOf(run),
+    plannedSec: seriesRestMin(s, s.index) * 60, startedAt: at, pausedMs: 0, pauses: 0,
+    ...(run.strict ? { strict: true } : {}), series: s,
+  };
+}
+
+/** 歇完（或者不歇了）接上的下一场 */
+export function seriesFocusOf(rest: TrialRun, at: number, adversity: boolean): TrialRun | null {
+  const s = rest.series;
+  if (!s || rest.phase !== 'rest' || s.index >= s.total) return null;
+  const index = s.index + 1;
+  return {
+    id: seriesRunId(s.id, index, 'focus'), phase: 'focus', mode: 'countdown', ...targetOf(rest),
+    plannedSec: s.minutes * 60, startedAt: at, pausedMs: 0, pauses: 0,
+    ...(adversity ? { adversity: true } : {}), ...(rest.strict ? { strict: true } : {}),
+    series: { ...s, index },
+  };
+}
+
+/** 歇着的时候换一件：只换「做什么、记在哪」，时间和场次不动 */
+export const retargetRest = (rest: TrialRun, t: TrialTarget): TrialRun => {
+  if (rest.phase !== 'rest') return rest;
+  const { todoId: _t, stepId: _s, ...keep } = rest;
+  void _t; void _s;
+  return { ...keep, ...targetOf(t) };
+};
+
+export interface TrialSegment {
+  id: string;
+  phase: TrialPhase;
+  /** 第几场（休息 = 守完第几场之后的那段） */
+  index: number;
+  startsAt: number;
+  endsAt: number;
+}
+
+/**
+ * 从现在这一段起，往后每一段几点开始、几点结束（暂停着就排不出来，返回空）。
+ * 到点提醒、白噪音什么时候停、安卓通知栏上走的倒计时、「几点收工」都照这一张表。
+ */
+export function segmentsOf(run: TrialRun): TrialSegment[] {
+  const end = endsAt(run);
+  if (end === null) return [];
+  const s = run.series;
+  const out: TrialSegment[] = [{ id: run.id, phase: run.phase, index: s?.index ?? 1, startsAt: run.startedAt, endsAt: end }];
+  if (!s) return out;
+  let t = end, phase = run.phase, index = s.index;
+  while (index < s.total) {
+    if (phase === 'focus') phase = 'rest';
+    else { phase = 'focus'; index += 1; }
+    const e = t + (phase === 'rest' ? seriesRestMin(s, index) : s.minutes) * MIN_MS;
+    out.push({ id: seriesRunId(s.id, index, phase), phase, index, startsAt: t, endsAt: e });
+    t = e;
+    if (phase === 'focus' && index >= s.total) break;
+  }
+  return out;
+}
+
+/** 全部守完大概几点（不算之后的暂停） */
+export function wrapsUpAt(run: TrialRun): number | null {
+  const segs = segmentsOf(run);
+  return segs.length ? segs[segs.length - 1].endsAt : null;
+}
+
+/** 此刻应该在哪一段：页面在后台没来得及换段时，声音按它走。全部走完了返回 null */
+export const segmentAt = (run: TrialRun, now: number): TrialSegment | null =>
+  segmentsOf(run).find((x) => now < x.endsAt) ?? null;
+
+/** 人还在一场（或一轮）里：在守，或者一轮里正歇着。逆流不在这时候动手，助手不在这时候起话头 */
+export const isGuarding = (run: TrialRun | null): boolean => !!run && (run.phase === 'focus' || !!run.series);
 
 export const isPaused = (run: TrialRun): boolean => typeof run.pausedAt === 'number';
 
@@ -113,6 +279,20 @@ export const isDue = (run: TrialRun, now: number): boolean => {
   return end !== null && now >= end;
 };
 
+/** 停了这么久还没回来，就按停之前的时间收工：那个时刻（没在暂停返回 null） */
+export const pauseExpiresAt = (run: TrialRun): number | null =>
+  isPaused(run) ? (run.pausedAt as number) + TRIAL_PAUSE_MAX_MIN * MIN_MS : null;
+
+/** 这一段该收了没有：走完了 / 停太久了 / 都不是 */
+export function dueReason(run: TrialRun, now: number): 'end' | 'pause' | null {
+  if (isDue(run, now)) return 'end';
+  const p = pauseExpiresAt(run);
+  return p !== null && now >= p ? 'pause' : null;
+}
+
+/** 下一次该看一眼的时刻（到点，或者暂停到头） */
+export const nextDueAt = (run: TrialRun): number => endsAt(run) ?? (pauseExpiresAt(run) as number);
+
 /** 进度 0–1（倒计时 / 休息：走了多少；正计时：离上限多远） */
 export const progressOf = (run: TrialRun, now: number): number =>
   run.plannedSec > 0 ? Math.min(1, elapsedSec(run, now) / run.plannedSec) : 0;
@@ -131,8 +311,15 @@ export function resumeRun(run: TrialRun, now: number): TrialRun {
 export type TrialOutcome =
   /** 太短，不留记录 */
   | { kind: 'discard'; sec: number }
-  /** 留一条记录；at = 记在什么时刻（到点结算的记到点那一刻，不是回来的那一刻） */
-  | { kind: 'record'; sec: number; minutes: number; passed: boolean; at: number };
+  /** 留一条记录；endedAt = 这一场停在哪一刻（到点的是到点那一刻，不是回来的那一刻），at = 记录落在哪一刻 */
+  | { kind: 'record'; sec: number; minutes: number; passed: boolean; at: number; endedAt: number };
+
+/** 记录落在哪一刻：停下的那一刻；跨了零点的，压在开始那天的最后一秒 */
+export function recordAtOf(run: Pick<TrialRun, 'startedAt'>, endedAt: number): number {
+  const eod = new Date(run.startedAt);
+  eod.setHours(23, 59, 59, 0);
+  return Math.min(endedAt, Math.max(run.startedAt, eod.getTime()));
+}
 
 /**
  * 这一场现在收掉会是什么结果（到点自动结算和手动收工走同一个）。
@@ -143,8 +330,9 @@ export function outcomeOf(run: TrialRun, now: number): TrialOutcome {
   if (sec < TRIAL_MIN_RECORD_MIN * 60) return { kind: 'discard', sec };
   const passed = run.mode === 'stopwatch' ? sec >= TRIAL_STOPWATCH_PASS_MIN * 60 : sec >= run.plannedSec;
   const end = endsAt(run);
-  const at = end !== null && now >= end ? end : now;
-  return { kind: 'record', sec, minutes: Math.floor(sec / 60), passed, at };
+  // 停着的时候收工：专注停在按下暂停的那一刻
+  const endedAt = isPaused(run) ? (run.pausedAt as number) : end !== null && now >= end ? end : now;
+  return { kind: 'record', sec, minutes: Math.floor(sec / 60), passed, at: recordAtOf(run, endedAt), endedAt };
 }
 
 // ── 记录 ─────────────────────────────────────────────────────────────
@@ -173,8 +361,14 @@ export function trialDescription(label: string, minutes: number): string {
   return `${what}（专注 ${minutes} 分钟）`;
 }
 
-/** 这条试炼记录主要记在哪一项属性上（没出点的那几场记不到属性上，返回 null） */
-export function trialAttrOf(a: Pick<Activity, 'pointsAwarded'>): AttributeId | null {
+/** 记录上「做什么」那几个字（把落款的时长去掉） */
+export const trialLabelOf = (a: Pick<Activity, 'description'>): string =>
+  (a.description ?? '').replace(/（专注 [^（）]*）\s*$/, '').trim();
+
+/** 这条试炼记录记在哪一项属性上：凭据上写了就用它；老记录从加点里认（没出点的认不出，返回 null） */
+export function trialAttrOf(a: Pick<Activity, 'pointsAwarded' | 'trial'>): AttributeId | null {
+  const named = trialOf(a)?.attr;
+  if (named && TRIAL_ATTRS.includes(named)) return named;
   let best: AttributeId | null = null, v = 0;
   for (const k of TRIAL_ATTRS) {
     const p = a.pointsAwarded?.[k] ?? 0;
@@ -276,9 +470,26 @@ export function previewReward(minutes: number, adversity: boolean, attribute: At
   return trialReward({ minutes, passed: true, adversity, attribute, totals });
 }
 
-/** 通过了这一场之后，建议歇多久：每通过 4 场歇一次长的 */
-export const suggestedRestMin = (passedTodayIncludingThis: number): number =>
-  passedTodayIncludingThis > 0 && passedTodayIncludingThis % TRIAL_REST_LONG_EVERY === 0 ? TRIAL_REST_LONG_MIN : TRIAL_REST_SHORT_MIN;
+// ── 往短了改 ─────────────────────────────────────────────────────────
+
+/**
+ * 收工之后把时长往短了改（正计时忘了关、守到一半睡着了）：新的时长之下各样剩多少。**只会变少**——往长了改等于自己给自己发点。
+ * 基础点按改完之后的当天累计重算：那天一共该有几点，多出来的从这一场里退（退不过这一场自己拿的）。
+ */
+export function amendedTrial(t: ActivityTrial, minutes: number, dayTotals: Pick<TrialDayTotals, 'minutes' | 'base'>): { minutes: number; sec: number; base: number; bonus: number; passed: boolean } {
+  const was = Math.floor(t.sec / 60);
+  const baseWas = Math.max(0, Math.floor(Number(t.base) || 0));
+  const m = Math.min(was, Math.max(TRIAL_MIN_RECORD_MIN, Math.floor(Number.isFinite(minutes) ? minutes : was)));
+  if (m >= was) return { minutes: was, sec: t.sec, base: baseWas, bonus: t.bonus ?? 0, passed: t.passed };
+  const allowed = Math.min(TRIAL_DAILY_POINT_CAP, Math.floor((dayTotals.minutes - was + m) / TRIAL_UNIT_MIN));
+  const base = Math.max(0, baseWas - Math.max(0, dayTotals.base - allowed));
+  const passed = t.passed && (t.mode === 'stopwatch' ? m >= TRIAL_STOPWATCH_PASS_MIN : m >= t.plannedMin);
+  return { minutes: m, sec: m * 60, base, bonus: passed ? (t.bonus ?? 0) : 0, passed };
+}
+
+/** 塔罗 / 技能 / 面具这些加成是乘在原始点上的：原始点从 from 退到 to，实际记上去的那个数按同样的比例退 */
+export const scaledAward = (got: number, from: number, to: number): number =>
+  got <= 0 || to <= 0 ? 0 : from <= 0 || to >= from ? got : Math.min(got, Math.max(to, Math.round((got * to) / from)));
 
 // ── 统计 ─────────────────────────────────────────────────────────────
 
@@ -370,6 +581,12 @@ export function fmtClock(sec: number): string {
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
   return h > 0 ? `${h}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`;
 }
+
+/** 「09:46」：这一刻是几点 */
+export const fmtTime = (ms: number): string => {
+  const d = new Date(ms);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
 
 /** 「45 分钟」「1 小时 20 分」「2 小时」 */
 export function fmtMinutes(min: number): string {

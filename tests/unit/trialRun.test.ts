@@ -13,6 +13,8 @@ const world = vi.hoisted(() => ({
   page: '',
   /** 模拟「记录写进去了，但收尾前 App 被杀」：addActivity 写完就抛 */
   dieAfterWrite: false,
+  /** 往短了改：store.amendTrial 收到的参数 */
+  amended: [] as Array<[string, number]>,
 }));
 
 vi.mock('@/db', () => ({ db: { activities: { toArray: async () => world.rows.slice() } } }));
@@ -25,7 +27,14 @@ vi.mock('@/store', () => {
       getState: () => ({
         user: world.user,
         activities: world.rows,
+        settings: { attributeNames: { knowledge: '知识', guts: '胆量', dexterity: '灵巧', kindness: '温柔', charm: '魅力' } },
         getCountercurrentWarnings: () => world.warnings,
+        amendTrial: async (id: string, minutes: number) => {
+          world.amended.push([id, minutes]);
+          const row = (world.rows as Array<{ id: string; trial: Record<string, unknown>; pointsAwarded: Record<string, number> }>).find((a) => a.id === id);
+          if (!row) return null;
+          return { ...row, pointsAwarded: { ...row.pointsAwarded, knowledge: 1 }, trial: { ...row.trial, sec: minutes * 60, base: 1, passed: true } };
+        },
         setCurrentPage: (p: string) => { world.page = p; },
         addActivity: async (description: string, points: Record<string, number>, method: string, options: { date: Date; trial: unknown }) => {
           const id = `a${world.rows.length + 1}`;
@@ -47,16 +56,18 @@ vi.mock('@/utils/notifications', () => ({ getNotifPermission: async () => 'grant
 vi.mock('@/utils/feedback', () => ({ triggerLightHaptic: () => undefined, triggerSuccessFeedback: () => undefined }));
 
 import {
-  __resetTrialForTest, clearTrialResult, currentAdversity, endNotifText, finishTrial, hydrateTrial, isPresetMinutes, openTrialWith,
-  parseStoredRun, pauseTrial, resumeTrial, settleIfDue, startRest, startTrial, useTrialStore,
+  __resetTrialForTest, clearTrialResult, currentAdversity, finishTrial, hydrateTrial, isPresetMinutes, openTrialWith, parseStoredRun, pauseTrial,
+  reopenTrialResult, resumeTrial, retargetNext, settleIfDue, shortenTrial, skipRest, startRest, startTrial, stopSeries, trialGuarding, useTrialStore,
+  type TrialStartConfig,
 } from '@/utils/trialRun';
+import { _installTrialNativeForTest, type TrialNativeReport, type TrialPlan } from '@/utils/trialNative';
 
 const MIN = 60_000;
 const T0 = new Date('2026-12-20T10:00:00').getTime();
 const added = () => world.added as Activity[];
 const stored = () => parseStoredRun(localStorage.getItem('velvet:trial:run'));
-const start = (minutes: number, over: Partial<{ label: string; attribute: AttributeId; mode: 'countdown' | 'stopwatch'; todoId: string }> = {}) =>
-  startTrial({ mode: 'countdown', minutes, label: '背单词', attribute: 'knowledge', ...over });
+const start = (minutes: number, over: Partial<TrialStartConfig> = {}) =>
+  startTrial({ mode: 'countdown', minutes, label: '背单词', attribute: 'knowledge' as AttributeId, ...over });
 const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
 beforeEach(() => {
@@ -68,7 +79,8 @@ beforeEach(() => {
   });
   vi.useFakeTimers();
   vi.setSystemTime(T0);
-  world.rows = []; world.added = []; world.user = { id: 'u' }; world.warnings = []; world.page = ''; world.dieAfterWrite = false;
+  world.rows = []; world.added = []; world.user = { id: 'u' }; world.warnings = []; world.page = ''; world.dieAfterWrite = false; world.amended = [];
+  _installTrialNativeForTest(null);
   __resetTrialForTest();
 });
 afterEach(() => {
@@ -124,11 +136,11 @@ describe('到点自动结算', () => {
     expect(a.category).toBeUndefined();
     expect(new Date(a.date).getTime()).toBe(T0 + 25 * MIN);
     expect(a.pointsAwarded.knowledge).toBe(1);
-    expect(a.trial).toEqual({ id, sec: 1500, plannedMin: 25, passed: true, mode: 'countdown', base: 1 });
+    expect(a.trial).toEqual({ id, sec: 1500, plannedMin: 25, passed: true, mode: 'countdown', base: 1, attr: 'knowledge', startedAt: T0 });
     const s = useTrialStore.getState();
     expect(s.run).toBeNull();
     expect(stored()).toBeNull();
-    expect(s.result).toMatchObject({ kind: 'record', passed: true, minutes: 25, base: 1, bonus: 0, auto: true, nextIn: 25, passedThatDay: 1, gained: { knowledge: 1 } });
+    expect(s.result).toMatchObject({ kind: 'record', passed: true, minutes: 25, base: 1, bonus: 0, end: 'end', nextIn: 25, passedThatDay: 1, gained: { knowledge: 1 } });
   });
 
   it('零头留在当天的账上：两场 15 分钟，第二场出 1 点', async () => {
@@ -158,7 +170,7 @@ describe('到点自动结算', () => {
     await tick(10 * MIN);
     pauseTrial();
     expect(stored()?.pausedAt).toBe(T0 + 10 * MIN);
-    await tick(60 * MIN);
+    await tick(14 * MIN);
     expect(added()).toHaveLength(0);
     resumeTrial();
     await tick(14 * MIN);
@@ -166,7 +178,40 @@ describe('到点自动结算', () => {
     await tick(MIN + 500);
     expect(added()).toHaveLength(1);
     expect(added()[0].trial).toMatchObject({ sec: 1500, passed: true, pauses: 1 });
-    expect(new Date(added()[0].date).getTime()).toBe(T0 + 85 * MIN);
+    expect(new Date(added()[0].date).getTime()).toBe(T0 + 39 * MIN);
+  });
+
+  it('停满 15 分钟没回来：按停之前的时间收工，记在按下暂停的那一刻', async () => {
+    start(45);
+    await tick(12 * MIN);
+    pauseTrial();
+    await tick(15 * MIN + 500);
+    expect(added()).toHaveLength(1);
+    expect(added()[0].trial).toMatchObject({ sec: 720, passed: false, pauses: 1 });
+    expect(new Date(added()[0].date).getTime()).toBe(T0 + 12 * MIN);
+    expect(useTrialStore.getState().result).toMatchObject({ kind: 'record', end: 'pause', minutes: 12 });
+    expect(useTrialStore.getState().run).toBeNull();
+  });
+
+  it('停着不回来、之前还不满 10 分钟：不留记录；到头之后点「继续」也接不上', async () => {
+    start(45);
+    await tick(4 * MIN);
+    pauseTrial();
+    vi.setSystemTime(T0 + 30 * MIN); // 钟没来得及响（手机睡着了），人先点了继续
+    resumeTrial();
+    expect(useTrialStore.getState().run?.pausedAt).toBe(T0 + 4 * MIN);
+    await settleIfDue();
+    expect(added()).toHaveLength(0);
+    expect(useTrialStore.getState().result).toMatchObject({ kind: 'discard', end: 'pause', minutes: 4 });
+  });
+
+  it('23:50 开的，零点后才到点：记在开始那天', async () => {
+    const late = new Date('2026-12-20T23:50:00').getTime();
+    vi.setSystemTime(late);
+    start(25);
+    await tick(25 * MIN + 500);
+    expect(new Date(added()[0].date).getTime()).toBe(new Date('2026-12-20T23:59:59').getTime());
+    expect(useTrialStore.getState().result).toMatchObject({ passed: true, endedAt: late + 25 * MIN, passedThatDay: 1 });
   });
 
   it('休息到点：不出记录', async () => {
@@ -187,7 +232,7 @@ describe('手动收工', () => {
     expect(added()[0].description).toBe('背单词（专注 20 分钟）');
     expect(added()[0].trial).toMatchObject({ sec: 1200, plannedMin: 45, passed: false, base: 0 });
     expect(new Date(added()[0].date).getTime()).toBe(T0 + 20 * MIN);
-    expect(useTrialStore.getState().result).toMatchObject({ kind: 'record', passed: false, auto: false, nextIn: 5, passedThatDay: 0 });
+    expect(useTrialStore.getState().result).toMatchObject({ kind: 'record', passed: false, end: 'hand', nextIn: 5, passedThatDay: 0 });
   });
 
   it('不满 10 分钟：作废，不留记录', async () => {
@@ -313,6 +358,18 @@ describe('本机存的那一场：逐项验过才认', () => {
       { ...good, plannedSec: 0 }, { ...good, plannedSec: 99 * 3600 }, { ...good, startedAt: 'now' }, { ...good, pausedMs: -1 }, { ...good, pausedAt: 'x' },
     ]) expect(parseStoredRun(JSON.stringify(bad))).toBeNull();
   });
+  it('一轮的信息：好的认，残缺的当单独一场（不为它丢掉整场）', () => {
+    const series = { id: 'r', index: 2, total: 4, minutes: 25, before: 1 };
+    const full = { ...good, todoId: 't', stepId: 's', strict: true, leaves: 1, awayMs: 4000, series };
+    expect(parseStoredRun(JSON.stringify(full))).toEqual(full);
+    for (const bad of [{ ...series, index: 5 }, { ...series, total: 9 }, { ...series, minutes: 0 }, { ...series, id: '' }, 'x', null]) {
+      const r = parseStoredRun(JSON.stringify({ ...good, series: bad }));
+      expect(r?.id).toBe('r');
+      expect(r && 'series' in r).toBe(false);
+    }
+    // 没有任务就谈不上哪一步
+    expect(parseStoredRun(JSON.stringify({ ...good, stepId: 's' }))).toEqual(good);
+  });
   it('多余的字段丢掉，标签截到 60 字', () => {
     const r = parseStoredRun(JSON.stringify({ ...good, label: 'a'.repeat(100), evil: true, pauses: 2.9 }));
     expect(r?.label).toHaveLength(60);
@@ -321,15 +378,241 @@ describe('本机存的那一场：逐项验过才认', () => {
   });
 });
 
-describe('字面', () => {
-  it('到点提醒', () => {
-    expect(endNotifText({ phase: 'focus', mode: 'countdown', label: '背单词', plannedSec: 1500 })).toEqual({ title: '试炼通过', body: '「背单词」的 25 分钟守住了。回来领这一笔。' });
-    expect(endNotifText({ phase: 'focus', mode: 'countdown', label: ' ', plannedSec: 5400 }).body).toBe('这一场的 1 小时 30 分守住了。回来领这一笔。');
-    expect(endNotifText({ phase: 'focus', mode: 'stopwatch', label: '写作', plannedSec: 7200 }).title).toBe('试炼收工');
-    expect(endNotifText({ phase: 'rest', mode: 'countdown', label: '', plannedSec: 300 }).title).toBe('休息结束');
+describe('连着守一轮', () => {
+  const phases = () => { const r = useTrialStore.getState().run; return r ? `${r.phase}${r.series?.index ?? ''}` : '-'; };
+
+  it('守 25 歇 5 自己往下轮，中间不用碰；一场一条记录，同一轮的 id', async () => {
+    start(25, { rounds: 2, todoId: 't1' });
+    const id = useTrialStore.getState().run?.id;
+    expect(useTrialStore.getState().prefs.rounds).toBe(2);
+    await tick(25 * MIN + 500);
+    expect(phases()).toBe('rest1');
+    expect(trialGuarding()).toBe(true);
+    expect(useTrialStore.getState().result).toMatchObject({ passed: true, series: { index: 1, total: 2, passed: 1, minutes: 25 } });
+    expect(stored()?.startedAt).toBe(T0 + 25 * MIN); // 从到点那一刻起歇，不是从结算那一刻
+    await tick(5 * MIN);
+    expect(phases()).toBe('focus2');
+    expect(useTrialStore.getState().result).toBeNull(); // 下一场开始了，上一场的结果收起来
+    expect(useTrialStore.getState().last).toMatchObject({ runId: id });
+    await tick(25 * MIN);
+    expect(phases()).toBe('-');
+    expect(added()).toHaveLength(2);
+    expect(added().map((a) => a.trial)).toMatchObject([
+      { id, seriesId: id, round: 1, rounds: 2, todoId: 't1', startedAt: T0 },
+      { id: `${id}.2`, seriesId: id, round: 2, rounds: 2, todoId: 't1', startedAt: T0 + 30 * MIN },
+    ]);
+    expect(useTrialStore.getState().result).toMatchObject({ series: { index: 2, total: 2, passed: 2, minutes: 50, gained: { knowledge: 2 } }, passedThatDay: 2 });
   });
+
+  it('手机睡了一路、过了很久才回来：中间该记的一条条补上，各在各的时刻', async () => {
+    start(25, { rounds: 3 });
+    __resetTrialForTest();
+    vi.setSystemTime(T0 + 300 * MIN);
+    await hydrateTrial();
+    expect(added().map((a) => (new Date(a.date).getTime() - T0) / MIN)).toEqual([25, 55, 85]);
+    expect(phases()).toBe('-');
+    expect(useTrialStore.getState().result).toMatchObject({ series: { index: 3, passed: 3, minutes: 75 } });
+  });
+
+  it('补到一半追上了：停在此刻该在的那一段', async () => {
+    start(25, { rounds: 3 });
+    __resetTrialForTest();
+    vi.setSystemTime(T0 + 40 * MIN);
+    await hydrateTrial();
+    expect(added()).toHaveLength(1);
+    expect(phases()).toBe('focus2');
+    expect(useTrialStore.getState().run?.startedAt).toBe(T0 + 30 * MIN);
+  });
+
+  it('记完一条、还没换到休息就被杀：下次开机不多记，接着往下走', async () => {
+    start(25, { rounds: 2 });
+    world.dieAfterWrite = true;
+    await tick(25 * MIN + 500);
+    world.dieAfterWrite = false;
+    __resetTrialForTest();
+    vi.setSystemTime(T0 + 27 * MIN);
+    await hydrateTrial();
+    expect(added()).toHaveLength(1);
+    expect(phases()).toBe('rest1');
+  });
+
+  it('中途收工 / 停太久：这一轮到此为止', async () => {
+    start(25, { rounds: 3 });
+    await tick(40 * MIN);
+    expect(phases()).toBe('focus2');
+    await finishTrial();
+    expect(phases()).toBe('-');
+    expect(added()).toHaveLength(2);
+    expect(useTrialStore.getState().result).toMatchObject({ passed: false, end: 'hand', minutes: 10, series: { index: 2, total: 3, passed: 1, minutes: 35 } });
+    clearTrialResult();
+    vi.setSystemTime(T0 + 24 * 60 * MIN);
+    start(25, { rounds: 3 });
+    await tick(11 * MIN);
+    pauseTrial();
+    await tick(16 * MIN);
+    expect(phases()).toBe('-');
+  });
+
+  it('歇着的时候：换一件、不歇了、不接了', async () => {
+    start(25, { rounds: 3, todoId: 't1' });
+    await tick(25 * MIN + 500);
+    expect(start(25)).toBe(false); // 一轮里歇着，不能另开
+    expect(startRest(5)).toBe(false);
+    retargetNext({ label: '练琴', attribute: 'charm' });
+    expect(stored()).toMatchObject({ phase: 'rest', label: '练琴', attribute: 'charm', startedAt: T0 + 25 * MIN });
+    expect(stored()?.todoId).toBeUndefined();
+    await tick(MIN);
+    skipRest();
+    expect(phases()).toBe('focus2');
+    expect(stored()?.startedAt).toBe(T0 + 26 * MIN + 500);
+    await tick(25 * MIN + 500);
+    expect(added()[1].description).toBe('练琴（专注 25 分钟）');
+    expect(phases()).toBe('rest2');
+    stopSeries();
+    expect(phases()).toBe('-');
+    expect(stored()).toBeNull();
+    await tick(60 * MIN);
+    expect(added()).toHaveLength(2);
+  });
+
+  it('歇着的时候从任务上点「试炼」：下一场换成它，不打断这一轮', async () => {
+    start(25, { rounds: 2 });
+    await tick(25 * MIN + 500);
+    openTrialWith({ label: '写周报', attribute: 'dexterity', todoId: 't9' });
+    expect(world.page).toBe('trial');
+    expect(useTrialStore.getState().draft).toBeNull();
+    expect(stored()).toMatchObject({ phase: 'rest', label: '写周报', attribute: 'dexterity', todoId: 't9' });
+  });
+
+  it('逆境每一场开头重新看：第一场已经把它顶回去了，第二场就不再算', async () => {
+    world.warnings = ['guts'];
+    start(25, { rounds: 2, attribute: 'guts' });
+    expect(useTrialStore.getState().run?.adversity).toBe(true);
+    await tick(25 * MIN + 500);
+    world.warnings = [];
+    await tick(5 * MIN);
+    expect(useTrialStore.getState().run?.adversity).toBeUndefined();
+  });
+});
+
+describe('歇完了、结果看过了', () => {
+  it('单独歇一会儿：歇完把刚才那件事留给立约页', async () => {
+    start(25, { todoId: 't1' });
+    await tick(25 * MIN + 500);
+    startRest(5);
+    expect(useTrialStore.getState().result).toBeNull();
+    expect(useTrialStore.getState().last).toMatchObject({ label: '背单词' });
+    await tick(5 * MIN + 500);
+    expect(useTrialStore.getState().run).toBeNull();
+    expect(useTrialStore.getState().draft).toEqual({ label: '背单词', attribute: 'knowledge', todoId: 't1' });
+  });
+
+  it('看过的结果收起来，还能翻出来', async () => {
+    start(25);
+    await tick(25 * MIN + 500);
+    const id = useTrialStore.getState().result?.runId;
+    clearTrialResult();
+    expect(useTrialStore.getState().result).toBeNull();
+    reopenTrialResult();
+    expect(useTrialStore.getState().result?.runId).toBe(id);
+  });
+
+  it('往短了改：结果跟着变', async () => {
+    start(25, { mode: 'stopwatch' });
+    await tick(60 * MIN);
+    await finishTrial();
+    expect(await shortenTrial(30)).toBe(true);
+    expect(world.amended).toEqual([['a1', 30]]);
+    expect(useTrialStore.getState().result).toMatchObject({ minutes: 30, base: 1, gained: { knowledge: 1 }, amended: true });
+    clearTrialResult();
+    useTrialStore.setState({ last: null });
+    expect(await shortenTrial(20)).toBe(false);
+  });
+});
+
+describe('页面不在前台', () => {
+  it('到点了先不结，回来再结', async () => {
+    const doc = { visibilityState: 'hidden', addEventListener: () => undefined };
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('window', { addEventListener: () => undefined });
+    start(25);
+    await tick(26 * MIN);
+    expect(added()).toHaveLength(0);
+    expect(useTrialStore.getState().run).not.toBeNull();
+    doc.visibilityState = 'visible';
+    await settleIfDue();
+    expect(added()).toHaveLength(1);
+    expect(new Date(added()[0].date).getTime()).toBe(T0 + 25 * MIN);
+  });
+});
+
+describe('安卓那边记下的事', () => {
+  const side = () => {
+    const box: { report: Partial<TrialNativeReport>; plans: TrialPlan[] } = { report: {}, plans: [] };
+    _installTrialNativeForTest({
+      available: async () => ({ ok: true }),
+      plan: async ({ plan }) => { box.plans.push(plan); return { ok: true }; },
+      clear: async () => undefined,
+      drain: async () => { const r = box.report; box.report = {}; return r; },
+      addListener: () => ({ remove: () => undefined }),
+    });
+    return box;
+  };
+  const runId = () => useTrialStore.getState().run?.id ?? '';
+
+  it('通知上按的暂停 / 继续：按那一刻补，不按回来的这一刻', async () => {
+    const box = side();
+    start(25);
+    const id = runId();
+    // 10 分时暂停、14 分时继续，30 分才回到 App：本来 25 分到点，顺延到 29 分
+    box.report = { events: [{ id, type: 'resume', at: T0 + 14 * MIN }, { id, type: 'pause', at: T0 + 10 * MIN }] };
+    vi.setSystemTime(T0 + 30 * MIN);
+    await settleIfDue();
+    expect(added()).toHaveLength(1);
+    expect(new Date(added()[0].date).getTime()).toBe(T0 + 29 * MIN);
+    expect(added()[0].trial).toMatchObject({ pauses: 1, passed: true });
+  });
+
+  it('严格模式离开太久：停在离开的那一刻，不算通过', async () => {
+    const box = side();
+    start(45, { strict: true, rounds: 3 });
+    const id = runId();
+    box.report = { events: [{ id, type: 'strict', at: T0 + 18 * MIN }], away: [{ id, leaves: 2, ms: 31_000 }] };
+    vi.setSystemTime(T0 + 40 * MIN);
+    await settleIfDue();
+    expect(added()[0].trial).toMatchObject({ sec: 18 * 60, passed: false, strict: true, leaves: 2, awaySec: 31 });
+    expect(useTrialStore.getState().result).toMatchObject({ end: 'strict', minutes: 18, leaves: 2 });
+    expect(useTrialStore.getState().run).toBeNull();
+  });
+
+  it('离开几次按段记；一次没离开也照实写 0', async () => {
+    const box = side();
+    start(25, { rounds: 2 });
+    const id = runId();
+    box.report = { away: [{ id, leaves: 0, ms: 0 }] };
+    await settleIfDue();
+    expect(useTrialStore.getState().run).toMatchObject({ leaves: 0, awayMs: 0 });
+    vi.setSystemTime(T0 + 60 * MIN);
+    box.report = { away: [{ id, leaves: 0, ms: 0 }, { id: `${id}.2`, leaves: 3, ms: 61_400 }] };
+    await settleIfDue();
+    expect(added().map((a) => [a.trial?.leaves, a.trial?.awaySec])).toEqual([[0, 0], [3, 61]]);
+  });
+
+  it('锁屏上点了「不歇了」「到此为止」', async () => {
+    const box = side();
+    start(25, { rounds: 3 });
+    const id = runId();
+    box.report = { events: [{ id: `${id}.1r`, type: 'skip', at: T0 + 26 * MIN }, { id: `${id}.2r`, type: 'stop', at: T0 + 52 * MIN }] };
+    vi.setSystemTime(T0 + 120 * MIN);
+    await settleIfDue();
+    expect(added().map((a) => (new Date(a.date).getTime() - T0) / MIN)).toEqual([25, 51]);
+    expect(useTrialStore.getState().run).toBeNull();
+  });
+});
+
+describe('字面', () => {
   it('哪些时长是现成的一档', () => {
-    expect([15, 25, 45, 60, 90].every(isPresetMinutes)).toBe(true);
+    expect([25, 45, 60, 90].every(isPresetMinutes)).toBe(true);
     expect(isPresetMinutes(30)).toBe(false);
   });
 });

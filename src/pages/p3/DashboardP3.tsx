@@ -25,6 +25,7 @@ import type { AttributeId, CallingCard } from '@/types';
 import { P3R, P3RPage, GhostWords, SectionMark, SlantButton, TitlePeriod, TitleTri, slantClip } from '@/components/p3r/kit';
 import { TodoCompleteModal } from '@/components/TodoCompleteModal';
 import { TrialSlide, TrialGlyph } from '@/components/trial/TrialSlide';
+import { useDailyDecay } from '@/components/dashboard/useDailyDecay';
 import { openTrialWith } from '@/utils/trialRun';
 import { BattleDashboardWidget } from '@/components/BattleDashboardWidget';
 import { StackCarousel } from '@/components/StackCarousel';
@@ -399,7 +400,6 @@ export const DashboardP3 = () => {
   const getTodayTodoProgress = useAppStore(s => s.getTodayTodoProgress);
   const setModalBlocker = useAppStore(s => s.setModalBlocker);
   const setCurrentPage = useAppStore(s => s.setCurrentPage);
-  const applyCountercurrentDecay = useAppStore(s => s.applyCountercurrentDecay);
   const getCountercurrentWarnings = useAppStore(s => s.getCountercurrentWarnings);
   const callingCards = useAppStore(s => s.callingCards);
   const [dossierAttr, setDossierAttr] = useState<AttributeId | null>(null);
@@ -503,13 +503,7 @@ export const DashboardP3 = () => {
   };
 
   // ── 逆流：进入首页执行衰减；预警条 false→true 沿触发仪式组跳回第一页（同 Dashboard）──
-  useEffect(() => {
-    if (!settings.countercurrentEnabled) return;
-    applyCountercurrentDecay().then((decayed) => {
-      if (decayed.length > 0) setDecayedAttrs(decayed);
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings.countercurrentEnabled]);
+  useDailyDecay(setDecayedAttrs);
   const countercurrentWarnings = settings.countercurrentEnabled ? getCountercurrentWarnings() : [];
   const hasCountercurrentWarning = countercurrentWarnings.length > 0;
   const [ritualPage, setRitualPage] = useState<number | undefined>(undefined);

@@ -26,6 +26,7 @@ import {
 } from '@/components/p5r/kit';
 import { TodoCompleteModal } from '@/components/TodoCompleteModal';
 import { TrialSlide, TrialGlyph } from '@/components/trial/TrialSlide';
+import { useDailyDecay } from '@/components/dashboard/useDailyDecay';
 import { openTrialWith } from '@/utils/trialRun';
 import { BattleDashboardWidget } from '@/components/BattleDashboardWidget';
 import { StackCarousel } from '@/components/StackCarousel';
@@ -584,7 +585,6 @@ export const DashboardP5 = () => {
   const getTodayTodoProgress = useAppStore(s => s.getTodayTodoProgress);
   const setModalBlocker = useAppStore(s => s.setModalBlocker);
   const setCurrentPage = useAppStore(s => s.setCurrentPage);
-  const applyCountercurrentDecay = useAppStore(s => s.applyCountercurrentDecay);
   const getCountercurrentWarnings = useAppStore(s => s.getCountercurrentWarnings);
   const callingCards = useAppStore(s => s.callingCards);
   const anim = useBoldness();
@@ -692,13 +692,7 @@ export const DashboardP5 = () => {
   };
 
   // ── 逆流：进入首页执行衰减；预警 false→true 沿仪式组跳回第一页 ────────────
-  useEffect(() => {
-    if (!settings.countercurrentEnabled) return;
-    applyCountercurrentDecay().then((decayed) => {
-      if (decayed.length > 0) setDecayedAttrs(decayed);
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings.countercurrentEnabled]);
+  useDailyDecay(setDecayedAttrs);
   const countercurrentWarnings = settings.countercurrentEnabled ? getCountercurrentWarnings() : [];
   const hasCountercurrentWarning = countercurrentWarnings.length > 0;
   const [ritualPage, setRitualPage] = useState<number | undefined>(undefined);

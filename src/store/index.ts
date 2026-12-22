@@ -4,6 +4,8 @@ import { TAROT_BY_ID } from '@/constants/tarot';
 import { summarizeCounsel, type CounselContext, type CounselConfidantBrief, type CounselRecentEvent } from '@/utils/counselAI';
 import { db } from '@/db';
 import { bootGate } from '@/utils/bootGate';
+import { attrsToDecay } from '@/utils/countercurrent';
+import { TRIAL_ATTRS, amendedTrial, scaledAward, trialDayKey, trialDayTotals, trialDescription, trialLabelOf, trialOf } from '@/utils/trial';
 import { deleteImagesOfActivity, loadActivityImageIndex, findOrphanActivityImages, pruneOrphanActivityImages } from '@/utils/activityImages';
 import { freshUnreadSummary, reportPushDelivered, markReportPushScheduled } from '@/utils/reportNotice';
 import { useCloudSocialStore } from '@/store/cloudSocial';
@@ -555,6 +557,8 @@ interface AppState {
   setSkillNotification: (notification: { id: string; name: string } | null) => void;
   setModalBlocker: (value: boolean) => void;
   deleteActivity: (id: string) => Promise<void>;
+  /** 试炼收工之后往短了改（第 38 批 u）：时长 / 通过与否 / 点数一起退，多记的点从属性里扣回。往长了改不动。返回改完的那条，不是试炼记录返回 null */
+  amendTrial: (id: string, minutes: number) => Promise<Activity | null>;
   /**
    * 仅删除活动条目本身，不回退属性点 / 等级 / todoCompletion / level_up 副记录。
    * 使用场景：用户想清除记录但保留这次的成长成果（误录的描述、隐私清理等）。
@@ -960,6 +964,57 @@ export const DEFAULT_NOTIF_SLOTS: NotifSlot[] = [
 let ensureAccountsInflight: Promise<void> | null = null;
 /** loadLedger 正在跑的那一趟：开机尾巴、建档、记账页兜底都会叫它，撞在一起时共用一趟 */
 let loadLedgerInflight: Promise<void> | null = null;
+
+// ── 逆流（扣减那一步）──
+let decayInflight: Promise<AttributeId[]> | null = null;
+async function decayOnce(get: () => AppState): Promise<AttributeId[]> {
+  const { settings, user } = get();
+  if (!settings.countercurrentEnabled || !user) return [];
+  let decayed: AttributeId[] = [];
+  // 扣点和留记录是一件事：中途被杀只写了一半的话，下次开机会再扣一遍
+  await db.transaction('rw', [db.attributes, db.activities], async () => {
+    const attributes = await db.attributes.toArray();
+    decayed = attrsToDecay({ attributes, activities: await db.activities.toArray(), enabledAt: settings.countercurrentEnabledAt, today: new Date() });
+    for (const attr of attributes) {
+      if (!decayed.includes(attr.id)) continue;
+      const points = Math.max(0, attr.points - 1);
+      await db.attributes.update(attr.id, { points, level: levelForPoints(points, thresholdsOf(settings, attr)) });
+      await db.activities.add({
+        id: uuidv4(),
+        userId: user.id,
+        date: new Date(),
+        description: `逆流 ${settings.attributeNames[attr.id] || attr.id} -1（连日无增长）`,
+        pointsAwarded: { knowledge: 0, guts: 0, dexterity: 0, kindness: 0, charm: 0, [attr.id]: -1 },
+        method: 'local',
+        important: false,
+        category: 'countercurrent',
+      });
+    }
+  });
+  if (decayed.length) await get().loadData();
+  return decayed;
+}
+
+// ── 记录顺带写下的「升级」行 ──
+/**
+ * 撤一条记录（或者往短了改）时，把它当时顺带写下的 level_up 行一起拿掉，免得历史里剩下「幽灵升级」。
+ * 升级行的日期是**写的那一刻**，平时和记录几乎同瞬（±90 秒，兼容导入时的漂移）；
+ * 试炼的记录落在停下的那一刻 / 开始那天，结算可能隔了一整夜——那一类往后多找两天，取最近的一条。
+ */
+async function dropLevelUpRows(target: Activity, ups: NonNullable<Activity['levelUps']>, names: Settings['attributeNames']): Promise<void> {
+  if (!ups.length) return;
+  const at = new Date(target.date).getTime();
+  const reach = target.trial ? 48 * 3600_000 : 90_000;
+  const rows = (await db.activities.toArray()).filter(a => a.category === 'level_up');
+  for (const lu of ups) {
+    const desc = `${names[lu.attribute as AttributeNamesKey] ?? lu.attribute} 升级Lv.${lu.toLevel}`;
+    const gapOf = (a: Activity) => new Date(a.date).getTime() - at;
+    const hit = rows
+      .filter(a => a.description === desc && gapOf(a) > -90_000 && gapOf(a) < reach)
+      .sort((a, b) => Math.abs(gapOf(a)) - Math.abs(gapOf(b)))[0];
+    if (hit) await db.activities.delete(hit.id);
+  }
+}
 
 // ── 记账周期（第 38 批 r）的几个小工具 ──
 /** 省钱挑战每期还能改几次（第一次立不算） */
@@ -3442,6 +3497,50 @@ export const useAppStore = create<AppState>((set, get) => ({
     await get().loadData();
   },
 
+  amendTrial: async (id, minutes) => {
+    const { settings } = get();
+    let saved: Activity | null = null;
+    await db.transaction('rw', [db.activities, db.attributes], async () => {
+      const target = await db.activities.get(id);
+      const t = target ? trialOf(target) : null;
+      if (!target || !t) return;
+      const day = trialDayTotals(await db.activities.toArray(), trialDayKey(target.date));
+      const next = amendedTrial(t, minutes, day);
+      saved = target;
+      if (next.sec >= t.sec) return; // 没往短了改：原样
+      const rawWas = Math.max(0, t.base) + (t.bonus ?? 0);
+      const pointsAwarded = { ...target.pointsAwarded };
+      const gone: NonNullable<Activity['levelUps']> = [];
+      for (const k of TRIAL_ATTRS) {
+        const got = pointsAwarded[k] ?? 0;
+        if (got <= 0) continue;
+        const left = scaledAward(got, rawWas, next.base + next.bonus);
+        if (left === got) continue;
+        pointsAwarded[k] = left;
+        const attr = await db.attributes.get(k);
+        if (!attr) continue;
+        const points = Math.max(0, attr.points - (got - left));
+        const level = levelForPoints(points, thresholdsOf(settings, attr));
+        await db.attributes.update(k, { points, level });
+        // 退了点跌回原来那一级：这一场顺带写下的「升级」也不算数了
+        gone.push(...(target.levelUps ?? []).filter(lu => lu.attribute === k && lu.toLevel > level));
+      }
+      await dropLevelUpRows(target, gone, settings.attributeNames);
+      const { bonus: _b, ...keep } = t;
+      void _b;
+      const patch = {
+        description: trialDescription(trialLabelOf(target), next.minutes),
+        pointsAwarded,
+        levelUps: (target.levelUps ?? []).filter(lu => !gone.includes(lu)),
+        trial: { ...keep, sec: next.sec, passed: next.passed, base: next.base, ...(next.bonus > 0 ? { bonus: next.bonus } : {}), amendedFrom: t.amendedFrom ?? t.sec },
+      };
+      await db.activities.update(id, patch);
+      saved = { ...target, ...patch };
+    });
+    if (saved) await get().loadData();
+    return saved;
+  },
+
   deleteActivity: async (id: string) => {
     // ── 撤销语义升级（v2.1）─────────────────────────────────
     // 旧行为：仅 db.activities.delete(id)，导致：
@@ -3496,23 +3595,8 @@ export const useAppStore = create<AppState>((set, get) => ({
           await db.attributes.update(attrId, { points: newPoints, level: newLevel });
         }
 
-        // 3. 清理 level_up 副记录：addActivity 在同事务里把 levelUpActivities push 进 db，
-        //    它们的 date 都是 new Date()，与 target.date 几乎同瞬。
-        //    这里用 ±90s 兜底（兼容跨进程导入时间漂移），并按 attribute 名匹配描述前缀。
-        if ((target.levelUps?.length ?? 0) > 0) {
-          const targetTime = new Date(target.date).getTime();
-          const allActs = await db.activities.toArray();
-          const attrNames = get().settings.attributeNames;
-          for (const lu of target.levelUps ?? []) {
-            const expectedDescPrefix = `${attrNames[lu.attribute as AttributeNamesKey] ?? lu.attribute} 升级Lv.${lu.toLevel}`;
-            const candidate = allActs.find(a =>
-              a.category === 'level_up'
-              && a.description === expectedDescPrefix
-              && Math.abs(new Date(a.date).getTime() - targetTime) < 90_000,
-            );
-            if (candidate) await db.activities.delete(candidate.id);
-          }
-        }
+        // 3. 清理 level_up 副记录：addActivity 在同事务里把 levelUpActivities push 进 db（见 dropLevelUpRows）
+        await dropLevelUpRows(target, target.levelUps ?? [], get().settings.attributeNames);
 
         // 4. todo 联动撤销（仅同日 + method='todo'）
         if (sameDay && target.method === 'todo') {
@@ -5050,86 +5134,11 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   /** 共用：判断某属性过lookback 天（不含今天）是否有正向增长 */
 
-  // 返回今天需要扣减的属性列表（连续3日无增长，且今天还未扣减过）
-  // 3日窗口为 today-3 .. today-1，且需早于 countercurrentEnabledAt+3 才会触发
-  applyCountercurrentDecay: async (): Promise<AttributeId[]> => {
-    const { settings, attributes, user } = get();
-    if (!settings.countercurrentEnabled || !user) return [];
-
-    const ATTR_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
-    const todayKey = toLocalDateKey();
-    const decayed: AttributeId[] = [];
-
-    // Must have been enabled at least 3 full days ago for decay to possibly fire
-    if (settings.countercurrentEnabledAt) {
-      const enabledDate = new Date(settings.countercurrentEnabledAt + 'T00:00:00');
-      const todayDate = new Date(todayKey + 'T00:00:00');
-      const daysSinceEnabled = Math.floor((todayDate.getTime() - enabledDate.getTime()) / 86400000);
-      if (daysSinceEnabled < 3) return [];
-    }
-
-    // Past 3 days (today-1, today-2, today-3) all 3 must have no growth
-    const dayKeys: string[] = [];
-    for (let i = 1; i <= 3; i++) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      dayKeys.push(toLocalDateKey(d));
-    }
-
-    const activities = await db.activities.toArray();
-
-    for (const attrId of ATTR_IDS) {
-      const attr = attributes.find(a => a.id === attrId);
-      if (!attr) continue;
-      if (attr.points <= 0) continue;
-
-      // No growth in past 3 days?
-      const hadGrowth = dayKeys.some(dk =>
-        activities.some(a =>
-          toLocalDateKey(new Date(a.date)) === dk &&
-          !a.category &&
-          (a.pointsAwarded[attrId as keyof typeof a.pointsAwarded] || 0) > 0
-        )
-      );
-      if (hadGrowth) continue;
-
-      // Today's decay not yet applied
-      const alreadyDecayed = activities.some(a =>
-        toLocalDateKey(new Date(a.date)) === todayKey &&
-        a.category === 'countercurrent' &&
-        (a.pointsAwarded[attrId as keyof typeof a.pointsAwarded] || 0) < 0
-      );
-      if (alreadyDecayed) continue;
-
-      decayed.push(attrId);
-    }
-
-    if (decayed.length === 0) return [];
-
-    for (const attrId of decayed) {
-      const attr = attributes.find(a => a.id === attrId);
-      if (!attr) continue;
-      const newPoints = Math.max(0, attr.points - 1);
-      const newLevel = levelForPoints(newPoints, thresholdsOf(settings, attr));
-      await db.attributes.update(attrId, { points: newPoints, level: newLevel });
-
-      const attrName = settings.attributeNames[attrId] || attrId;
-      const pointsAwarded = { knowledge: 0, guts: 0, dexterity: 0, kindness: 0, charm: 0 };
-      pointsAwarded[attrId] = -1;
-      await db.activities.add({
-        id: uuidv4(),
-        userId: user.id,
-        date: new Date(),
-        description: `逆流 ${attrName} -1（连日无增长）`,
-        pointsAwarded,
-        method: 'local' as const,
-        important: false,
-        category: 'countercurrent' as Activity['category'],
-      });
-    }
-
-    await get().loadData();
-    return decayed;
+  // 扣掉今天该扣的（哪几项该扣见 utils/countercurrent：连着三天没增长、今天还没扣过、今天也没用试炼顶回去）。
+  // 上一趟还没写完又来一趟（首页刚装上就切走再回来）会都看到「今天还没扣过」、各扣一次：跟着前一趟走
+  applyCountercurrentDecay: () => {
+    decayInflight ??= decayOnce(get).finally(() => { decayInflight = null; });
+    return decayInflight;
   },
 
   // 返回明天将要扣减的属性（今天是连续无增长天，明天会触decay  // 逻辑：今+ 过去2天（天）均无增长，且今天没有decay记录（已经decay就不再预警）  // 且距离开启日至少2 天（否则明天也不会触发）

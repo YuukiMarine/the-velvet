@@ -8,6 +8,7 @@ import { OrgOpTodoTag, PactTodoTag } from '@/components/cooperation/PactTag';
 import { DeadlineTag } from '@/components/todo/DeadlineTag';
 import { TodoCompleteModal } from '@/components/TodoCompleteModal';
 import { TrialSlide, TrialNeutralCard } from '@/components/trial/TrialSlide';
+import { useDailyDecay } from '@/components/dashboard/useDailyDecay';
 import { openTrialWith } from '@/utils/trialRun';
 import { BattleDashboardWidget } from '@/components/BattleDashboardWidget';
 import { StackCarousel } from '@/components/StackCarousel';
@@ -606,7 +607,6 @@ export const Dashboard = () => {
   const getTodayTodoProgress = useAppStore(s => s.getTodayTodoProgress);
   const setModalBlocker = useAppStore(s => s.setModalBlocker);
   const setCurrentPage = useAppStore(s => s.setCurrentPage);
-  const applyCountercurrentDecay = useAppStore(s => s.applyCountercurrentDecay);
   const getCountercurrentWarnings = useAppStore(s => s.getCountercurrentWarnings);
   const callingCards = useAppStore(s => s.callingCards);
   const [completedTitle, setCompletedTitle] = useState<string | null>(null);
@@ -681,14 +681,8 @@ export const Dashboard = () => {
     return () => obs.disconnect();
   }, []);
 
-  // 逆流：进入首页时检查并执行衰减
-  useEffect(() => {
-    if (!settings.countercurrentEnabled) return;
-    applyCountercurrentDecay().then(decayed => {
-      if (decayed.length > 0) setDecayedAttrs(decayed);
-    });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings.countercurrentEnabled]);
+  // 逆流：进入首页时检查并执行衰减（等开机追平、等没走完的试炼，见 useDailyDecay）
+  useDailyDecay(setDecayedAttrs);
 
   // 逆流预警（今天是第3日无增长，明天将扣减）
   // 逆流预警是 5 属性 × 3 天 × 全部记录的扫描：只在记录 / 属性 / 开关变了才重算（第 4 轮）
