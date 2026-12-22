@@ -8,9 +8,11 @@ import type { AttributeId } from '@/types';
  */
 const world = vi.hoisted(() => ({
   settings: {} as Record<string, unknown>,
-  todos: [] as Array<{ id: string; title: string; attribute: string; isActive: boolean; archivedAt?: Date }>,
+  todos: [] as Array<{ id: string; title: string; attribute: string; isActive: boolean; archivedAt?: Date; extraBoosts?: Array<{ attribute: string; points: number }> }>,
   doneIds: [] as string[],
   rows: [] as unknown[],
+  attributes: [] as Array<{ id: string; points: number }>,
+  fined: 0,
 }));
 
 vi.mock('@/db', () => ({ db: { activities: { toArray: async () => world.rows.slice() } } }));
@@ -26,6 +28,8 @@ vi.mock('@/store', () => {
         settings: world.settings,
         todos: world.todos,
         activities: world.rows,
+        attributes: world.attributes,
+        fineTrial: async () => { world.fined += 1; return 'taken'; },
         ledgerAccounts: [],
         ledgerEntries: [],
         getDueTodosToday: () => world.todos.filter((t) => t.isActive && !t.archivedAt),
@@ -63,7 +67,7 @@ const DUE = [
   { id: 't2', title: '给妈妈打电话', attribute: 'kindness' as AttributeId },
 ];
 const from = (a: Record<string, unknown>, fallback: AttributeId = 'guts') =>
-  trialDraftFromAction({ kind: 'trial', ...a }, { dueTodos: DUE, fallbackAttribute: fallback });
+  trialDraftFromAction({ kind: 'trial', ...a }, { dueTodos: DUE, fallback: [fallback] });
 const draft = (p: Partial<StartTrialDraft> = {}): StartTrialDraft =>
   ({ kind: 'trial', label: '写论文', attribute: 'knowledge', mode: 'countdown', minutes: 45, ...p });
 const focus = (p: Partial<{ minutes: number; label: string; mode: 'countdown' | 'stopwatch' }> = {}): TrialRun =>
@@ -86,6 +90,18 @@ describe('分诊给的动作 → 开试炼的草稿', () => {
   it('属性不认识 → 用上次开试炼选的那一项', () => {
     expect(from({ attribute: 'luck' }, 'charm').attribute).toBe('charm');
     expect(from({}, 'dexterity').attribute).toBe('dexterity');
+  });
+
+  it('他说了要同时记在几项上：带上另外那几项，最多三项；乱写的不认', () => {
+    expect(from({ attribute: 'knowledge', more: ['guts', 'luck', 'knowledge', 'charm', 'kindness'] })).toMatchObject({ attribute: 'knowledge', more: ['guts', 'charm'] });
+    for (const bad of [undefined, 'guts', [], ['luck'], ['knowledge'], 7]) expect(from({ attribute: 'knowledge', more: bad })).not.toHaveProperty('more');
+    // 主的那一项没认出来：用认得的那几项
+    expect(from({ attribute: 'luck', more: ['charm'] })).toMatchObject({ attribute: 'charm' });
+    // 都没认出来：上次开试炼选的那几项
+    expect(trialDraftFromAction({ kind: 'trial' }, { dueTodos: [], fallback: ['guts', 'charm'] })).toMatchObject({ attribute: 'guts', more: ['charm'] });
+    // 任务带着副奖励：跟着任务走
+    expect(trialDraftFromAction({ kind: 'trial', todoId: 't9', attribute: 'guts' }, { dueTodos: [{ id: 't9', title: '练琴', attribute: 'charm', more: ['dexterity'] }], fallback: ['guts'] }))
+      .toEqual({ kind: 'trial', label: '练琴', attribute: 'charm', more: ['dexterity'], mode: 'countdown', minutes: 25, todoId: 't9' });
   });
 
   it('正计时只认明确的 true', () => {
@@ -119,8 +135,8 @@ describe('分诊给的动作 → 开试炼的草稿', () => {
 
 describe('确认卡上的字 / 回执', () => {
   it('倒计时：做什么 + 多长时间 · 记在哪', () => {
-    expect(trialPreviewLines(draft(), attrName)).toEqual(['「写论文」', '试炼 45 分钟 · 记在知识', '确认后钟马上开始走；到点会提醒']);
-    expect(trialPreviewLines(draft({ minutes: 90 }), attrName)[1]).toBe('试炼 1 小时 30 分 · 记在知识');
+    expect(trialPreviewLines(draft(), attrName)).toEqual(['「写论文」', '45 分钟 · 记在知识', '确认后钟马上开始走；到点会提醒']);
+    expect(trialPreviewLines(draft({ minutes: 90 }), attrName)[1]).toBe('1 小时 30 分 · 记在知识');
   });
 
   it('正计时写明多久算通过；没写做什么显示「专注」', () => {
@@ -146,6 +162,19 @@ describe('确认卡上的字 / 回执', () => {
     expect(trialReceipt(three, attrName)).toBe('开始计时了：「写论文」连着 3 场、每场 25 分钟，记在知识。每场到点会提醒，歇完自动接着下一场。');
     // 改成正计时以后，之前选的场数不作数
     expect(trialPreviewLines({ ...three, mode: 'stopwatch' }, attrName)[1]).toBe('正计时 · 记在知识 · 满 25 分钟算通过');
+  });
+
+  it('记在几项上的：卡上、给模型看的、回执里都列全', () => {
+    const three = draft({ more: ['guts', 'charm'] });
+    expect(trialPreviewLines(three, attrName)[1]).toBe('45 分钟 · 记在知识、胆量、魅力');
+    expect(trialDraftLine(three, attrName)).toContain('记在知识、胆量、魅力（');
+    expect(trialReceipt(three, attrName)).toContain('45 分钟，记在知识、胆量、魅力。');
+  });
+
+  it('没走满会扣 1 点的：按确认之前就写明，回执里再说一遍', () => {
+    expect(trialPreviewLines(draft(), attrName, undefined, '知识').slice(-1)[0]).toBe('没走满扣 1 点知识，头 1 分钟除外');
+    expect(trialReceipt(draft(), attrName, '知识')).toBe('开始计时了：「写论文」45 分钟，记在知识。到点会提醒，走满才算通过。没走满扣 1 点知识。');
+    expect(trialDraftLine(draft(), attrName, '知识')).toBe('- 开一场逆境试炼（专注计时）「写论文」：45 分钟，记在知识（确认后才开始计时；他自己开了「没走满扣 1 点」，会从知识扣）');
   });
 
   it('回执是中性事实', () => {
@@ -239,7 +268,7 @@ describe('分诊协议里的那几段', () => {
       const parsed = JSON.parse(line.slice(line.indexOf('→') + 1).trim()) as { actions: Array<Record<string, unknown>>; stance: string };
       expect(typeof parsed.stance).toBe('string');
       for (const a of parsed.actions) {
-        if (a.kind === 'trial') drafts.push(trialDraftFromAction(a, { dueTodos: DUE, fallbackAttribute: 'guts' }));
+        if (a.kind === 'trial') drafts.push(trialDraftFromAction(a, { dueTodos: DUE, fallback: ['guts'] }));
         else other += 1;
       }
     }
@@ -254,7 +283,8 @@ describe('分诊协议里的那几段', () => {
 
   it('工具版：start_trial 的参数名和文本协议一致', () => {
     expect(TRIAL_TOOL.kind).toBe('trial');
-    expect(Object.keys(TRIAL_TOOL.parameters.properties).sort()).toEqual(['attribute', 'label', 'minutes', 'rounds', 'stopwatch', 'todoId']);
+    expect(Object.keys(TRIAL_TOOL.parameters.properties).sort()).toEqual(['attribute', 'label', 'minutes', 'more', 'rounds', 'stopwatch', 'todoId']);
+    for (const k of Object.keys(TRIAL_TOOL.parameters.properties)) expect(TRIAL_ACTION_PROTOCOL).toContain(`"${k}":`);
     expect(TOOLS_SYSTEM_TRIAL).toContain('start_trial');
   });
 });
@@ -276,6 +306,8 @@ describe('接进助手之后', () => {
     ];
     world.doneIds = [];
     world.rows = [];
+    world.attributes = [{ id: 'knowledge', points: 5 }];
+    world.fined = 0;
     __resetTrialForTest();
   });
   afterEach(() => {
@@ -370,9 +402,9 @@ describe('接进助手之后', () => {
     it('卡片上的字用的是自定义的属性名；给模型看的是头两行', () => {
       world.settings = { attributeNames: { knowledge: '学识' } };
       expect(buildPreviewLines(draft({ label: '背 50 个', todoId: 't1' }))).toEqual([
-        '「背 50 个」', '试炼 45 分钟 · 记在学识', '对着任务「背单词」', '确认后钟马上开始走；到点会提醒',
+        '「背 50 个」', '45 分钟 · 记在学识', '对着任务「背单词」', '确认后钟马上开始走；到点会提醒',
       ]);
-      expect(buildDigestLines(draft())).toEqual(['「写论文」', '试炼 45 分钟 · 记在学识']);
+      expect(buildDigestLines(draft())).toEqual(['「写论文」', '45 分钟 · 记在学识']);
     });
 
     it('确认 → 钟开始走；回执是事实，带着撤销要用的那一场的 id', async () => {
@@ -430,6 +462,32 @@ describe('接进助手之后', () => {
       // 不留结果卡：回执已经在对话里说过了，试炼页下次打开是干净的
       expect(useTrialStore.getState().result).toBeNull();
       expect(world.rows).toEqual([]);
+    });
+
+    it('记在几项上的照开；空草稿跟着上次选的那几项', async () => {
+      await executeDraftDetailed(draft({ more: ['guts'] }));
+      expect(useTrialStore.getState().run).toMatchObject({ attribute: 'knowledge', more: ['guts'] });
+      expect(emptyDraft('trial')).toMatchObject({ attribute: 'knowledge', more: ['guts'] });
+      // 从任务上开的：副奖励那几项也带着
+      world.todos = [{ id: 't3', title: '练琴', attribute: 'charm', isActive: true, extraBoosts: [{ attribute: 'dexterity', points: 1 }] }];
+      __resetTrialForTest();
+      expect(_toDraftForTest({ kind: 'trial', todoId: 't3', minutes: 25 })).toMatchObject({ attribute: 'charm', more: ['dexterity'], todoId: 't3' });
+    });
+
+    it('开着「没走满扣 1 点」：卡上写明；过了头 1 分钟就不从这里撤——撤销是点一下就办的，不替他扣', async () => {
+      world.settings = { trialFineEnabled: true, attributeNames: NAMES };
+      expect(buildPreviewLines(draft())).toContain('没走满扣 1 点知识，头 1 分钟除外');
+      expect(buildPreviewLines(draft({ mode: 'stopwatch' })).join()).not.toContain('扣 1 点');
+      expect(buildPreviewLines(draft({ attribute: 'charm' })).join()).not.toContain('扣 1 点'); // 魅力没有点可扣
+      const { receipt, undo } = await executeDraftDetailed(draft());
+      expect(receipt).toContain('没走满扣 1 点知识');
+      const runId = (undo as { runId: string }).runId;
+      vi.setSystemTime(T0 + 3 * MIN);
+      await expect(undoStartedTrial(runId)).rejects.toThrow('去试炼页收工');
+      expect(useTrialStore.getState().run?.id).toBe(runId);
+      vi.setSystemTime(T0 + 40_000);
+      expect(await undoStartedTrial(runId)).toBe('那一场作废了，没有留下记录。');
+      expect(world.fined).toBe(0);
     });
 
     it('撤销：那一场已经结束 / 换成了别的一场 → 什么都不动', async () => {

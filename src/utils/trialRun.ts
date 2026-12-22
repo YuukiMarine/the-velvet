@@ -10,6 +10,8 @@
  *   · 回来晚了，中间该结的一段一段补（settleDue 的循环）：守完→歇→下一场……直到追上现在。
  *   · 页面不在前台时不结算（留给系统通知去提醒）；回到前台再结——否则后台里悄悄结掉、顺手把通知撤了，人就收不到「到点了」。
  *   · 到点提醒：安卓交给前台服务照表走；苹果 / 老安装包排普通本地通知；网页端没有，回到这页时结算。
+ *   · 没走满扣 1 点（第 38 批 aa，自己在设置里开的）：先扣、再写这一场的记录——倒过来的话，刚加上去的那一点可能升了一级又掉回来。
+ *     扣不扣得着在 store.fineTrial 的事务里定，同一场结几遍都只扣一次。
  */
 import { create } from 'zustand';
 import { v4 as uuidv4 } from 'uuid';
@@ -21,9 +23,9 @@ import { getNotifPermission, requestNotifPermission } from '@/utils/notification
 import { triggerLightHaptic, triggerSuccessFeedback } from '@/utils/feedback';
 import {
   TRIAL_ATTRS, TRIAL_CUSTOM_MAX, TRIAL_CUSTOM_MIN, TRIAL_NOTIF_BASE, TRIAL_NOTIF_COUNT, TRIAL_PRESETS, TRIAL_ROUNDS_MAX, TRIAL_UNIT_MIN,
-  adversityAttrs, busyUntilOf, clampMinutes, clampRounds, dueReason, elapsedSec, endsAt, isGuarding, newFocusRun, newRestRun, nextDueAt, outcomeOf,
-  parseTrialSound, pauseRun, resumeRun, retargetRest, seriesFocusOf, seriesRestOf, singleRestId, suggestedRestMin, targetOf, trialDayKey, trialDayTotals, trialDescription, trialOf,
-  trialReward, type TrialMode, type TrialRun, type TrialSeries, type TrialSound, type TrialTarget,
+  adversityAttrs, attrsOf, busyUntilOf, clampMinutes, clampRounds, cleanAttrs, dueReason, elapsedSec, endsAt, fineBlock, fineOnStop, isGuarding, newFocusRun, newRestRun, nextDueAt, outcomeOf,
+  parseTrialSound, pauseRun, recordAtOf, resumeRun, retargetRest, seriesFocusOf, seriesRestOf, singleRestId, suggestedRestMin, targetOf, trialDayKey, trialDayTotals, trialDescription, trialLedger, trialOf,
+  trialReward, type TrialMode, type TrialReward, type TrialRun, type TrialSeries, type TrialSound, type TrialTarget,
 } from '@/utils/trial';
 import { buildTrialPlan, trialNotifs } from '@/utils/trialPlan';
 import { clearTrialPlan, drainTrialReport, onTrialNative, pushTrialPlan, trialNativeOn, type TrialNativeAway, type TrialNativeEvent } from '@/utils/trialNative';
@@ -36,6 +38,8 @@ export interface TrialPrefs {
   mode: TrialMode;
   minutes: number;
   attribute: AttributeId;
+  /** 还记在哪几项 */
+  more: AttributeId[];
   /** 连续几场 */
   rounds: number;
   /** 试炼页开着的时候不让屏幕熄 */
@@ -52,6 +56,8 @@ export interface TrialPrefs {
 export interface TrialDraft {
   label?: string;
   attribute?: AttributeId;
+  /** 只在写了 attribute 的时候算数 */
+  more?: readonly AttributeId[];
   todoId?: string;
   stepId?: string;
   minutes?: number;
@@ -70,6 +76,7 @@ export interface TrialResult {
   end: TrialEnd;
   label: string;
   attribute: AttributeId;
+  more?: AttributeId[];
   todoId?: string;
   stepId?: string;
   mode: TrialMode;
@@ -78,8 +85,10 @@ export interface TrialResult {
   passed: boolean;
   base: number;
   bonus: number;
-  capped: boolean;
+  capped: TrialReward['capped'];
   nextIn: number | null;
+  /** 开着「没走满扣 1 点」：on = 没扣，taken = 从主的那一项扣了 */
+  fine?: ActivityTrial['fine'];
   /** 实际记到属性上的点（过了塔罗 / 技能 / 面具这些加成之后的数） */
   gained: Partial<Record<AttributeId, number>>;
   activityId?: string;
@@ -117,10 +126,11 @@ interface TrialState {
 }
 
 const DEFAULT_PREFS: TrialPrefs = {
-  mode: 'countdown', minutes: TRIAL_UNIT_MIN, attribute: 'knowledge', rounds: 1, keepAwake: false, strict: false, sound: null, soundVolume: 60,
+  mode: 'countdown', minutes: TRIAL_UNIT_MIN, attribute: 'knowledge', more: [], rounds: 1, keepAwake: false, strict: false, sound: null, soundVolume: 60,
 };
 
 const isAttr = (v: unknown): v is AttributeId => typeof v === 'string' && (TRIAL_ATTRS as string[]).includes(v);
+const moreOf = (attribute: AttributeId, more: unknown): AttributeId[] => cleanAttrs([attribute, ...(Array.isArray(more) ? more : [])]).slice(1);
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const intIn = (v: unknown, lo: number, hi: number): v is number => num(v) && Number.isInteger(v) && v >= lo && v <= hi;
 
@@ -128,10 +138,11 @@ function readPrefs(): TrialPrefs {
   try {
     const raw = JSON.parse(localStorage.getItem(PREFS_KEY) ?? 'null') as Partial<TrialPrefs> | null;
     if (!raw || typeof raw !== 'object') return DEFAULT_PREFS;
+    const attribute = isAttr(raw.attribute) ? raw.attribute : DEFAULT_PREFS.attribute;
     return {
       mode: raw.mode === 'stopwatch' ? 'stopwatch' : 'countdown',
       minutes: clampMinutes(Number(raw.minutes ?? DEFAULT_PREFS.minutes)),
-      attribute: isAttr(raw.attribute) ? raw.attribute : DEFAULT_PREFS.attribute,
+      attribute, more: moreOf(attribute, raw.more),
       rounds: clampRounds(Number(raw.rounds ?? 1)),
       keepAwake: raw.keepAwake === true,
       strict: raw.strict === true,
@@ -166,16 +177,20 @@ export function parseStoredRun(raw: string | null): TrialRun | null {
     if (!num(r.startedAt) || !num(r.pausedMs) || r.pausedMs < 0) return null;
     if (r.pausedAt !== undefined && !num(r.pausedAt)) return null;
     const todoId = typeof r.todoId === 'string' && r.todoId ? r.todoId : undefined;
+    const more = moreOf(r.attribute, r.more);
+    const mine = [r.attribute, ...more];
+    const tides = cleanAttrs(Array.isArray(r.tides) ? r.tides : []).filter((k) => mine.includes(k));
     const series = parseSeries(r.series);
     return {
       id: r.id, phase: r.phase, mode: r.mode, label: typeof r.label === 'string' ? r.label.slice(0, 60) : '',
-      attribute: r.attribute, ...(todoId ? { todoId } : {}),
+      attribute: r.attribute, ...(more.length ? { more } : {}), ...(todoId ? { todoId } : {}),
       ...(todoId && typeof r.stepId === 'string' && r.stepId ? { stepId: r.stepId } : {}),
       plannedSec: r.plannedSec, startedAt: r.startedAt,
       ...(r.pausedAt !== undefined ? { pausedAt: r.pausedAt } : {}),
       pausedMs: r.pausedMs, pauses: num(r.pauses) ? Math.max(0, Math.floor(r.pauses)) : 0,
-      ...(r.adversity === true ? { adversity: true } : {}),
+      ...(tides.length ? { tides } : {}),
       ...(r.strict === true ? { strict: true } : {}),
+      ...(r.fine === true ? { fine: true } : {}),
       ...(num(r.leaves) && r.leaves >= 0 ? { leaves: Math.floor(r.leaves), awayMs: num(r.awayMs) ? Math.max(0, r.awayMs) : 0 } : {}),
       ...(series ? { series } : {}),
     };
@@ -218,7 +233,7 @@ async function syncBells(ask = false): Promise<void> {
     const native = await trialNativeOn();
     // 上面都是等的：等的时候这一场可能已经停了 / 换段了，永远按最新的那一段排
     const run = state().run;
-    const plan = run ? buildTrialPlan(run, attrName, restAfter(run)) : null;
+    const plan = run ? buildTrialPlan(run, attrName, restAfter(run), fineNow(run)) : null;
     if (native && !plan) await clearTrialPlan();
     const carried = !!plan && native && await pushTrialPlan(plan);
     const { LocalNotifications } = await import('@capacitor/local-notifications');
@@ -236,6 +251,16 @@ async function syncBells(ask = false): Promise<void> {
   } catch { /* 插件不可用：到点不响，回到这页照常结算 */ }
 }
 const attrName = (id: AttributeId): string => useAppStore.getState().settings?.attributeNames?.[id] ?? '';
+/** 没走满就收工的话，真会从哪一项扣（那一项的名字；扣不着是空） */
+const fineFrom = (attr: AttributeId, startedAt: number): string => {
+  const { activities, attributes } = useAppStore.getState();
+  const points = attributes?.find((a) => a.id === attr)?.points ?? 0;
+  return fineBlock({ attr, points, activities, dayKey: trialDayKey(startedAt) }) ? '' : attrName(attr) || attr;
+};
+/** 正在走的这一场，此刻收工会从哪一项扣（没开 / 扣不着都是空） */
+export const fineNow = (run: TrialRun): string => (run.fine ? fineFrom(run.attribute, run.startedAt) : '');
+/** 现在开一场的话，没走满会从哪一项扣（助手那张卡上要先写明） */
+export const fineIfStarted = (t: Pick<TrialStartConfig, 'mode' | 'attribute'>): string => (t.mode === 'countdown' && fineEnabled() ? fineFrom(t.attribute, Date.now()) : '');
 /** 这一场要是走满了，接着该歇几分钟 */
 const restAfter = (run: TrialRun): number => suggestedRestMin(trialDayTotals(useAppStore.getState().activities, trialDayKey(run.startedAt)).passed + 1);
 
@@ -331,49 +356,54 @@ async function settleFocus(cur: TrialRun, now: number, opts: { end: TrialEnd; di
   const run = withAway(cur);
   const outcome = opts.discard ? { kind: 'discard' as const, sec: elapsedSec(run, now) } : outcomeOf(run, now);
   const plannedMin = run.mode === 'stopwatch' ? 0 : Math.round(run.plannedSec / 60);
+  const app = useAppStore.getState();
+  // 还没读完库：这一场留着，等下一次（开机尾巴 / 回到前台）再结。不留记录、也不用扣点的那种没什么可等的
+  const fining = fineOnStop(run, now);
+  if (!app.user && (outcome.kind === 'record' || fining)) return false;
+  const stoppedAt = outcome.kind === 'record' ? outcome.at : recordAtOf(run, run.pausedAt ?? now);
+  const taken = fining && await app.fineTrial({
+    runId: run.id, attr: run.attribute, at: stoppedAt, label: run.label, plannedMin, doneMin: Math.floor(outcome.sec / 60),
+  }) === 'taken';
+  const fine: TrialResult['fine'] = taken ? 'taken' : run.fine ? 'on' : undefined;
   const blank = {
     runId: run.id, end: opts.end, ...targetOf(run), mode: run.mode, plannedMin, startedAt: run.startedAt,
-    ...(run.strict ? { strict: true } : {}),
+    ...(run.strict ? { strict: true } : {}), ...(fine ? { fine } : {}),
     ...(run.leaves !== undefined ? { leaves: run.leaves, awaySec: Math.round((run.awayMs ?? 0) / 1000) } : {}),
   };
   if (outcome.kind === 'discard') {
     replaceRun(run.id, null);
-    const endedAt = run.pausedAt ?? now;
     useTrialStore.setState({
       result: {
-        ...blank, kind: 'discard', minutes: Math.floor(outcome.sec / 60), passed: false, base: 0, bonus: 0, capped: false, nextIn: null, gained: {},
-        endedAt, at: endedAt, passedThatDay: 0, ...(run.series ? { series: sumSeries(run.series) } : {}),
+        ...blank, kind: 'discard', minutes: Math.floor(outcome.sec / 60), passed: false, base: 0, bonus: 0, capped: null, nextIn: null, gained: {},
+        endedAt: run.pausedAt ?? now, at: stoppedAt, passedThatDay: 0, ...(run.series ? { series: sumSeries(run.series) } : {}),
       },
     });
     return true;
   }
 
-  const app = useAppStore.getState();
-  if (!app.user) return false; // 还没读完库：这一场留着，等下一次（开机尾巴 / 回到前台）再结
   const dayKey = trialDayKey(outcome.at);
   const rows = await db.activities.toArray();
   // 幂等：这一场已经落过记录了（上次结算到一半被杀）——只收尾，不再写
   const existing = rows.find((a) => trialOf(a)?.id === run.id);
   const totals = trialDayTotals(rows.filter((a) => trialOf(a)?.id !== run.id), dayKey);
-  const reward = trialReward({ minutes: outcome.minutes, passed: outcome.passed, adversity: !!run.adversity, attribute: run.attribute, totals });
+  const attrs = attrsOf(run);
+  const reward = trialReward({ minutes: outcome.minutes, passed: outcome.passed, attrs, tides: run.tides ?? [], totals });
 
   let activityId = existing?.id;
   if (!existing) {
     const payload: ActivityTrial = {
-      id: run.id, sec: outcome.sec, plannedMin, passed: outcome.passed, mode: run.mode, base: reward.base,
-      ...(reward.bonus > 0 ? { bonus: reward.bonus } : {}),
+      id: run.id, sec: outcome.sec, plannedMin, passed: outcome.passed, mode: run.mode, ...trialLedger(reward, attrs),
       ...(run.todoId ? { todoId: run.todoId } : {}),
       ...(run.stepId ? { stepId: run.stepId } : {}),
       ...(run.pauses > 0 ? { pauses: run.pauses } : {}),
       attr: run.attribute, startedAt: run.startedAt,
       ...(run.leaves !== undefined ? { leaves: run.leaves, awaySec: Math.round((run.awayMs ?? 0) / 1000) } : {}),
-      ...(run.strict ? { strict: true } : {}),
+      ...(run.strict ? { strict: true } : {}), ...(fine ? { fine } : {}),
       ...(run.series ? { seriesId: run.series.id, round: run.series.index, rounds: run.series.total } : {}),
     };
-    const pts = reward.base + reward.bonus;
     const res = await app.addActivity(
       trialDescription(run.label, outcome.minutes),
-      pts > 0 ? { [run.attribute]: pts } : {},
+      reward.points,
       'local',
       { date: new Date(outcome.at), trial: payload },
     );
@@ -412,7 +442,7 @@ function gainedOf(points: Partial<Record<AttributeId, number>> | undefined): Par
 
 /** 歇完了（或者不歇了）：一轮里接上下一场；单独歇的就收掉，把「接着做什么」留给立约页预先填好 */
 function leaveRest(rest: TrialRun, at: number): void {
-  const next = seriesFocusOf(rest, at, currentAdversity().includes(rest.attribute));
+  const next = seriesFocusOf(rest, at, { tides: currentAdversity(), fine: fineEnabled() });
   replaceRun(rest.id, next);
   if (next) {
     useTrialStore.setState((s) => ({ result: null, last: s.result ?? s.last }));
@@ -506,6 +536,9 @@ export function currentAdversity(): AttributeId[] {
   return adversityAttrs(app.activities, app.getCountercurrentWarnings(), toLocalDateKey());
 }
 
+/** 「没走满扣 1 点」此刻开着没有 */
+const fineEnabled = (): boolean => useAppStore.getState().settings?.trialFineEnabled === true;
+
 /** 人还在一场（一轮）里：逆流等它完了再说 */
 export const trialGuarding = (): boolean => isGuarding(state().run);
 
@@ -539,13 +572,12 @@ export function startTrial(cfg: TrialStartConfig): boolean {
   ensureListeners();
   if (isGuarding(state().run)) return false;
   const now = Date.now();
-  const adversity = currentAdversity().includes(cfg.attribute);
   const before = trialDayTotals(useAppStore.getState().activities, trialDayKey(now)).passed;
-  const run = newFocusRun({ id: uuidv4(), ...cfg, adversity, before, now });
+  const run = newFocusRun({ id: uuidv4(), ...cfg, tides: currentAdversity(), fine: fineEnabled(), before, now });
   persistRun(run);
   useTrialStore.setState({ run, result: null, last: null, draft: null });
   setTrialPrefs({
-    mode: cfg.mode, attribute: cfg.attribute,
+    mode: cfg.mode, attribute: cfg.attribute, more: attrsOf(cfg).slice(1),
     ...(cfg.mode === 'countdown' ? { minutes: clampMinutes(cfg.minutes), ...(cfg.rounds ? { rounds: clampRounds(cfg.rounds) } : {}) } : {}),
   });
   armWatcher();
@@ -648,7 +680,7 @@ export async function shortenTrial(minutes: number): Promise<boolean> {
   const t = saved ? trialOf(saved) : null;
   if (!saved || !t) return false;
   const next: TrialResult = {
-    ...r, minutes: Math.floor(t.sec / 60), passed: t.passed, base: t.base, bonus: t.bonus ?? 0, gained: gainedOf(saved.pointsAwarded), amended: true, nextIn: null,
+    ...r, minutes: Math.floor(t.sec / 60), passed: t.passed, base: t.base, bonus: t.bonus ?? 0, gained: gainedOf(saved.pointsAwarded), amended: true, capped: null, nextIn: null,
     passedThatDay: r.passedThatDay - (r.passed && !t.passed ? 1 : 0),
   };
   useTrialStore.setState((s) => ({ result: s.result?.runId === r.runId ? next : s.result, last: s.last?.runId === r.runId ? next : s.last }));
@@ -659,7 +691,7 @@ export async function shortenTrial(minutes: number): Promise<boolean> {
 export function openTrialWith(draft: TrialDraft | null): void {
   const run = state().run;
   if (draft && run?.phase === 'rest' && run.series && draft.label) {
-    retargetNext({ label: draft.label, attribute: draft.attribute ?? run.attribute, todoId: draft.todoId, stepId: draft.stepId });
+    retargetNext({ label: draft.label, ...(draft.attribute ? { attribute: draft.attribute, more: draft.more } : { attribute: run.attribute, more: run.more }), todoId: draft.todoId, stepId: draft.stepId });
   } else if (draft && !isGuarding(run)) {
     useTrialStore.setState((s) => ({ draft, result: null, last: s.result ?? s.last }));
   }

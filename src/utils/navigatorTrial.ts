@@ -11,8 +11,8 @@
  */
 import type { AttributeId } from '@/types';
 import {
-  TRIAL_ATTRS, TRIAL_CUSTOM_MAX, TRIAL_CUSTOM_MIN, TRIAL_ROUNDS_MAX, TRIAL_STOPWATCH_PASS_MIN, TRIAL_UNIT_MIN,
-  clampMinutes, clampRounds, elapsedSec, fmtMinutes, isPaused, remainingSec,
+  TRIAL_ATTRS, TRIAL_ATTR_MAX, TRIAL_CUSTOM_MAX, TRIAL_CUSTOM_MIN, TRIAL_ROUNDS_MAX, TRIAL_STOPWATCH_PASS_MIN, TRIAL_UNIT_MIN,
+  attrsOf, clampMinutes, clampRounds, cleanAttrs, elapsedSec, fmtMinutes, isPaused, remainingSec, splitAttrs,
   type TrialMode, type TrialRun,
 } from '@/utils/trial';
 
@@ -22,6 +22,8 @@ export interface StartTrialDraft {
   /** 这一场做什么（可以空：记录上写「专注」） */
   label: string;
   attribute: AttributeId;
+  /** 还记在哪几项（最多再两项，第 38 批 aa）；只记一项的不写 */
+  more?: readonly AttributeId[];
   mode: TrialMode;
   /** 倒计时多长（分钟，10–180）；正计时不看它 */
   minutes: number;
@@ -32,28 +34,28 @@ export interface StartTrialDraft {
 }
 
 /** 今天清单里还没做完的任务（todoId 只认这里面的） */
-export interface TrialTodoRef { id: string; title: string; attribute: AttributeId }
+export interface TrialTodoRef { id: string; title: string; attribute: AttributeId; /** 任务上的副奖励记在哪几项 */ more?: readonly AttributeId[] }
 
-const isAttr = (v: unknown): v is AttributeId => typeof v === 'string' && (TRIAL_ATTRS as string[]).includes(v);
 const cleanLabel = (v: unknown): string => (typeof v === 'string' ? v : '').replace(/\s+/g, ' ').trim().slice(0, 60);
 
 /**
  * 分诊给的动作 → 草稿。收口规则：
  *   · todoId 必须是今天清单里还没做完的（防幻觉）；对上了，属性跟任务走、没写做什么就用任务名；
- *   · 属性不认识 → 用上次开试炼选的那一项；
+ *   · 他说了同时记几项的带上 more（最多三项）；属性不认识 → 用上次开试炼选的那几项；
  *   · 时长夹在 10–180 分钟，读不出来就一个番茄（25）；连着几场最多 4，读不出来就一场。
  */
 export function trialDraftFromAction(
   a: Record<string, unknown>,
-  ctx: { dueTodos: readonly TrialTodoRef[]; fallbackAttribute: AttributeId },
+  ctx: { dueTodos: readonly TrialTodoRef[]; fallback: readonly AttributeId[] },
 ): StartTrialDraft {
   const todo = typeof a.todoId === 'string' && a.todoId ? ctx.dueTodos.find((t) => t.id === a.todoId) : undefined;
   const m = Math.round(Number(a.minutes));
   const rounds = a.stopwatch === true ? 1 : clampRounds(Number(a.rounds ?? 1));
+  const named = cleanAttrs([a.attribute, ...(Array.isArray(a.more) ? a.more : [])]);
   return {
     kind: 'trial',
     label: cleanLabel(a.label) || todo?.title.slice(0, 60) || '',
-    attribute: todo ? todo.attribute : isAttr(a.attribute) ? a.attribute : ctx.fallbackAttribute,
+    ...splitAttrs(todo ? attrsOf(todo) : named.length ? named : ctx.fallback),
     mode: a.stopwatch === true ? 'stopwatch' : 'countdown',
     minutes: Number.isFinite(m) && m > 0 ? clampMinutes(m) : TRIAL_UNIT_MIN,
     ...(rounds > 1 ? { rounds } : {}),
@@ -66,29 +68,31 @@ const whatOf = (d: Pick<StartTrialDraft, 'label'>): string => d.label.trim() || 
 export const roundsOf = (d: Pick<StartTrialDraft, 'mode' | 'rounds'>): number => (d.mode === 'stopwatch' ? 1 : clampRounds(d.rounds ?? 1));
 const spanOf = (d: Pick<StartTrialDraft, 'mode' | 'minutes' | 'rounds'>): string =>
   (d.mode === 'stopwatch' ? '正计时' : roundsOf(d) > 1 ? `连着 ${roundsOf(d)} 场、每场 ${fmtMinutes(d.minutes)}` : fmtMinutes(d.minutes));
+const placeOf = (d: Pick<StartTrialDraft, 'attribute' | 'more'>, attrName: (id: AttributeId) => string): string => `记在${attrsOf(d).map(attrName).join('、')}`;
 
-/** 确认卡上的几行（头两行也进卡片实录给模型看） */
-export function trialPreviewLines(d: StartTrialDraft, attrName: (id: AttributeId) => string, todoTitle?: string): string[] {
+/** 确认卡上的几行（头两行也进卡片实录给模型看）。fined：没走满会从哪一项扣 1 点（不扣是空，见 trialRun.fineIfStarted） */
+export function trialPreviewLines(d: StartTrialDraft, attrName: (id: AttributeId) => string, todoTitle?: string, fined = ''): string[] {
   return [
     `「${whatOf(d)}」`,
     d.mode === 'stopwatch'
-      ? `正计时 · 记在${attrName(d.attribute)} · 满 ${TRIAL_STOPWATCH_PASS_MIN} 分钟算通过`
-      : `${roundsOf(d) > 1 ? `${fmtMinutes(d.minutes)} × ${roundsOf(d)} 场` : `试炼 ${spanOf(d)}`} · 记在${attrName(d.attribute)}`,
+      ? `正计时 · ${placeOf(d, attrName)} · 满 ${TRIAL_STOPWATCH_PASS_MIN} 分钟算通过`
+      : `${roundsOf(d) > 1 ? `${fmtMinutes(d.minutes)} × ${roundsOf(d)} 场` : spanOf(d)} · ${placeOf(d, attrName)}`,
     // 做什么和任务名不一样时才单列一行（一样的话第一行已经是它了）
     ...(todoTitle && todoTitle.trim() !== d.label.trim() ? [`对着任务「${todoTitle}」`] : []),
     roundsOf(d) > 1 ? '确认后钟马上开始走；中间会歇，歇完自动接着下一场' : '确认后钟马上开始走；到点会提醒',
+    ...(fined ? [`没走满扣 1 点${fined}，头 1 分钟除外`] : []),
   ];
 }
 
 /** 表演阶段看的那一行（本轮开出的卡片） */
-export const trialDraftLine = (d: StartTrialDraft, attrName: (id: AttributeId) => string): string =>
-  `- 开一场逆境试炼（专注计时）「${whatOf(d)}」：${spanOf(d)}，记在${attrName(d.attribute)}（确认后才开始计时）`;
+export const trialDraftLine = (d: StartTrialDraft, attrName: (id: AttributeId) => string, fined = ''): string =>
+  `- 开一场逆境试炼（专注计时）「${whatOf(d)}」：${spanOf(d)}，${placeOf(d, attrName)}（确认后才开始计时${fined ? `；他自己开了「没走满扣 1 点」，会从${fined}扣` : ''}）`;
 
 /** 开成了的回执（中性事实，口吻交给人格自己的回复） */
-export const trialReceipt = (d: StartTrialDraft, attrName: (id: AttributeId) => string): string =>
+export const trialReceipt = (d: StartTrialDraft, attrName: (id: AttributeId) => string, fined = ''): string =>
   (d.mode === 'stopwatch'
-    ? `开始计时了：「${whatOf(d)}」正计时，记在${attrName(d.attribute)}。满 ${TRIAL_STOPWATCH_PASS_MIN} 分钟算通过，收工去试炼页。`
-    : `开始计时了：「${whatOf(d)}」${spanOf(d)}，记在${attrName(d.attribute)}。${roundsOf(d) > 1 ? '每场到点会提醒，歇完自动接着下一场。' : '到点会提醒，走满才算通过。'}`);
+    ? `开始计时了：「${whatOf(d)}」正计时，${placeOf(d, attrName)}。满 ${TRIAL_STOPWATCH_PASS_MIN} 分钟算通过，收工去试炼页。`
+    : `开始计时了：「${whatOf(d)}」${spanOf(d)}，${placeOf(d, attrName)}。${roundsOf(d) > 1 ? '每场到点会提醒，歇完自动接着下一场。' : '到点会提醒，走满才算通过。'}${fined ? `没走满扣 1 点${fined}。` : ''}`);
 
 /** 已经有一场在走、这张卡没有另开 */
 export const trialBusyReceipt = (run: Pick<TrialRun, 'label'>): string =>
@@ -158,7 +162,7 @@ export const TRIAL_CUE_RE = /番茄|专注|计时|试炼|pomodoro|focus/i;
 
 /** actions 清单里多出来的一种 */
 export const TRIAL_ACTION_PROTOCOL =
-  `{"kind":"trial","label":"这一场做什么","attribute":"knowledge|guts|dexterity|kindness|charm","minutes":25,"rounds":1,"stopwatch":false,"todoId":"今日未完成待办里的 id"}（用户**明确要你现在开始专注计时**：「开个番茄钟」「帮我计时 40 分钟，我要背单词」「开一场试炼」。label 是这段时间要做的事（没说就给空串）；minutes 是他说的时长（${TRIAL_CUSTOM_MIN}~${TRIAL_CUSTOM_MAX}，没说就 ${TRIAL_UNIT_MIN}）；他说了要连着几个 / 几场（「开三个番茄」）才给 rounds（最多 ${TRIAL_ROUNDS_MAX}，中间会自动歇）；他说正计时 / 不限时长才给 stopwatch:true；这一场就是在做【今日未完成待办】里的某一条才带 todoId，否则省略这个字段）`;
+  `{"kind":"trial","label":"这一场做什么","attribute":"knowledge|guts|dexterity|kindness|charm","more":["guts"],"minutes":25,"rounds":1,"stopwatch":false,"todoId":"今日未完成待办里的 id"}（用户**明确要你现在开始专注计时**：「开个番茄钟」「帮我计时 40 分钟，我要背单词」「开一场试炼」。label 是这段时间要做的事（没说就给空串）；他自己说了要同时记在几项上才给 more（attribute 之外的那几项，最多 ${TRIAL_ATTR_MAX - 1} 个），没说就省略；minutes 是他说的时长（${TRIAL_CUSTOM_MIN}~${TRIAL_CUSTOM_MAX}，没说就 ${TRIAL_UNIT_MIN}）；他说了要连着几个 / 几场（「开三个番茄」）才给 rounds（最多 ${TRIAL_ROUNDS_MAX}，中间会自动歇）；他说正计时 / 不限时长才给 stopwatch:true；这一场就是在做【今日未完成待办】里的某一条才带 todoId，否则省略这个字段）`;
 
 /** 规则里多出来的一条 */
 export const TRIAL_RULE_PROTOCOL =
@@ -181,6 +185,7 @@ export const TRIAL_TOOL = {
     properties: {
       label: { type: 'string', description: '这段时间要做的事（没说留空）' },
       attribute: { type: 'string', enum: [...TRIAL_ATTRS] },
+      more: { type: 'array', items: { type: 'string', enum: [...TRIAL_ATTRS] }, maxItems: TRIAL_ATTR_MAX - 1, description: '他自己说了要同时记在几项上才填：attribute 之外的那几项，没说就不填' },
       minutes: { type: 'integer', minimum: TRIAL_CUSTOM_MIN, maximum: TRIAL_CUSTOM_MAX, description: `他说的时长，没说就 ${TRIAL_UNIT_MIN}` },
       rounds: { type: 'integer', minimum: 1, maximum: TRIAL_ROUNDS_MAX, description: '他说了要连着开几个 / 几场才填（中间会自动歇），没说就不填' },
       stopwatch: { type: 'boolean', description: '他说正计时 / 不限时长才填 true' },

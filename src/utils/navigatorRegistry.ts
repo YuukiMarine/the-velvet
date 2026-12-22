@@ -32,9 +32,9 @@ import {
 import { alertDigest, type BudgetAlertDraft } from '@/utils/ledgerAlerts';
 import { DEFAULT_INCOME_SOURCES } from '@/utils/ledgerFormat';
 import { deadlineLabelCN } from '@/utils/navigatorClock';
-import { isGuarding } from '@/utils/trial';
+import { attrsOf, fineOnStop, isGuarding, splitAttrs } from '@/utils/trial';
 import { roundsOf, trialBusyReceipt, trialPreviewLines, trialReceipt, type StartTrialDraft } from '@/utils/navigatorTrial';
-import { clearTrialResult, finishTrial, hydrateTrial, startTrial, useTrialStore } from '@/utils/trialRun';
+import { clearTrialResult, fineIfStarted, fineNow, finishTrial, hydrateTrial, startTrial, useTrialStore } from '@/utils/trialRun';
 import { isDeadlineTime } from '@/utils/deadline';
 import { addActivityImages } from '@/utils/activityImages';
 import { takeCardImages } from '@/utils/navigatorCardImages';
@@ -164,7 +164,7 @@ export const emptyDraft = (kind: FormDraft['kind']): FormDraft => {
     case 'trial': {
       // 缺省和试炼页一样：上次怎么开的
       const prefs = useTrialStore.getState().prefs;
-      return { kind, label: '', attribute: prefs.attribute, mode: prefs.mode, minutes: prefs.minutes, ...(prefs.rounds > 1 ? { rounds: prefs.rounds } : {}) };
+      return { kind, label: '', ...splitAttrs(attrsOf(prefs)), mode: prefs.mode, minutes: prefs.minutes, ...(prefs.rounds > 1 ? { rounds: prefs.rounds } : {}) };
     }
   }
 };
@@ -249,7 +249,7 @@ export function buildPreviewLines(draft: NavigatorDraft): string[] {
     case 'forget':
       return [`「${draft.memoText}」`, '这条记忆会作废：不再想起、不再提；记事本里还能看到'];
     case 'trial':
-      return trialPreviewLines(draft, navAttrName, draft.todoId ? useAppStore.getState().todos.find((t) => t.id === draft.todoId)?.title : undefined);
+      return trialPreviewLines(draft, navAttrName, draft.todoId ? useAppStore.getState().todos.find((t) => t.id === draft.todoId)?.title : undefined, fineIfStarted(draft));
     // 下面几样在聊天里有自己的卡；这几行给「它替你做过的事」和聊天导出用（都只在本机，可以写账户名）
     case 'editLedger': {
       const accounts = useAppStore.getState().ledgerAccounts ?? [];
@@ -486,10 +486,10 @@ export async function executeDraftDetailed(draft: NavigatorDraft, opts: { cardId
       // 任务可能在卡片等确认的这段时间里做完 / 归档了：那就不绑它，钟照开
       const todo = draft.todoId ? s.todos.find((t) => t.id === draft.todoId && t.isActive && !t.archivedAt) : undefined;
       const rounds = roundsOf(draft);
-      const ok = startTrial({ mode: draft.mode, minutes: draft.minutes, ...(rounds > 1 ? { rounds } : {}), label: draft.label.trim(), attribute: draft.attribute, todoId: todo?.id });
+      const ok = startTrial({ mode: draft.mode, minutes: draft.minutes, ...(rounds > 1 ? { rounds } : {}), label: draft.label.trim(), attribute: draft.attribute, more: draft.more, todoId: todo?.id });
       const run = useTrialStore.getState().run;
       if (!ok || !run) return { receipt: '这一场没开起来，去试炼页再试一次。', undo: null };
-      return { receipt: trialReceipt(draft, navAttrName), undo: { kind: 'trial', runId: run.id } };
+      return { receipt: trialReceipt(draft, navAttrName, fineNow(run)), undo: { kind: 'trial', runId: run.id } };
     }
     case 'editLedger': {
       // 旧值现读：卡片躺着的这段时间里那笔可能在别处改过、删过
@@ -525,6 +525,8 @@ export async function executeDraftDetailed(draft: NavigatorDraft, opts: { cardId
 export async function undoStartedTrial(runId: string): Promise<string> {
   const cur = useTrialStore.getState().run;
   if (!cur || cur.id !== runId) return '那一场已经结束了，这里没有可撤的；要删记录去记录页。';
+  // 开着「没走满扣 1 点」、又过了反悔的那一分钟（第 38 批 aa）：现在停就要扣点。撤销是点一下就办的，不替他扣——让他去试炼页收，那里会先问
+  if (fineOnStop(cur, Date.now()) && fineNow(cur)) throw new Error(`这一场没走满要扣 1 点${fineNow(cur)}，过了头 1 分钟就不能从这里撤了。去试炼页收工，那里会先问一遍`);
   await finishTrial({ discard: true });
   // 回执已经在对话里说清楚了：别让试炼页下次打开时还留着一张「这一场没有留下记录」的结果卡
   clearTrialResult();

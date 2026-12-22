@@ -10,11 +10,11 @@ import { cx } from '@/components/ledger/ui/parts';
 import { starPts } from '@/components/p5r/kit';
 import { P4_FLOWER_PATH } from '@/ui/p4Kit';
 import {
-  TRIAL_PAUSE_MAX_MIN, TRIAL_STOPWATCH_PASS_MIN, elapsedSec, endsAt, fmtClock, fmtMinutes, fmtTime, isPaused, pauseExpiresAt, progressOf, remainingSec,
+  TRIAL_PAUSE_MAX_MIN, TRIAL_STOPWATCH_PASS_MIN, attrsOf, elapsedSec, endsAt, fmtClock, fmtMinutes, fmtTime, isPaused, pauseExpiresAt, progressOf, remainingSec,
   type TrialDayTotals, type TrialRun,
 } from '@/utils/trial';
 import { BigMoon, RoundMarks, Stars, tvNoise } from './art';
-import { rewardLine, whatOf, type Names, type Skin } from './shared';
+import { attrLine, rewardLine, whatOf, type Names, type Skin } from './shared';
 
 // ── 红皮的钟：四个剪报字块，哪个数字变了哪一块翻一下 ──
 const TILES = [
@@ -66,6 +66,8 @@ export interface FocusProps {
   /** 今天的第几场 */
   nth: number;
   settling: boolean;
+  /** 现在收工真会扣 1 点（开着「没走满扣 1 点」，而且今天还扣得着） */
+  fining: boolean;
   notifBlocked: boolean;
   onLeave: () => void;
   onPause: () => void;
@@ -95,10 +97,10 @@ export function FocusView(p: FocusProps) {
   const what = <div className="trs-what" data-testid="trial-what">{whatOf(run)}</div>;
   const meta = (
     <div className="trs-meta trs-in" style={{ '--i': 2 } as CSSProperties}>
-      <span className="trs-chip lk-s">{names[run.attribute]}</span>
+      <span className="trs-chip lk-s">{attrLine(names, attrsOf(run))}</span>
       {paused
-        ? <span>停满 {TRIAL_PAUSE_MAX_MIN} 分钟，就按停之前的时间收工</span>
-        : <span>{run.adversity ? '逆境 · ' : ''}{rewardLine(run, p.totals, sec)}</span>}
+        ? <span>停满 {TRIAL_PAUSE_MAX_MIN} 分钟，就按停之前的时间收工{p.fining && '，扣 1 点'}</span>
+        : <span>{run.tides?.length ? '逆境 · ' : ''}{rewardLine(run, p.totals, sec)}{p.fining && ' · 没走满 −1'}</span>}
       {!!run.strict && <span className="trs-chip quiet lk-s"><LkIcon name="flag" size={13} sw={2.4} />严格</span>}
       {(run.leaves ?? 0) > 0 && <span className="trs-chip quiet lk-s">离开 {run.leaves} 次</span>}
     </div>

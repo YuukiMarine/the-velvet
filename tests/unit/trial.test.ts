@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Activity, AttributeId } from '@/types';
 import {
-  TRIAL_DAILY_POINT_CAP, TRIAL_NOTIF_BASE, TRIAL_STOPWATCH_CAP_MIN, adversityAttrs, amendedTrial, clampMinutes, clampRounds, dueReason, elapsedSec, endsAt,
-  fmtClock, fmtMinutes, fmtTime, isDue, isGuarding, isPaused, newFocusRun, newRestRun, nextDueAt, outcomeOf, parseTrialSound, pauseExpiresAt, pauseRun, previewReward,
-  progressOf, remainingSec, resumeRun, retargetRest, scaledAward, segmentAt, segmentsOf, seriesFocusOf, seriesRestOf, suggestedRestMin, todoTarget,
-  trialAttrOf, trialDayTotals, trialDescription, trialLabelOf, trialMinutes, trialOf, trialReward, trialStats, trialTotalsBetween, wrapsUpAt,
-  type TrialRun,
+  TRIAL_DAILY_POINT_CAP, TRIAL_NOTIF_BASE, TRIAL_RUN_POINT_CAP, TRIAL_STOPWATCH_CAP_MIN, adversityAttrs, amendedTrial, attrsOf, clampMinutes, clampRounds, cleanAttrs, dueReason, elapsedSec, endsAt,
+  fineBlock, fineDescription, fineOnStop, fineRecordId, fmtClock, fmtMinutes, fmtTime, isDue, isGuarding, isPaused, newFocusRun, newRestRun, nextDueAt, outcomeOf, parseTrialSound, pauseExpiresAt, pauseRun, previewReward,
+  progressOf, remainingSec, resumeRun, retargetRest, scaledAward, segmentAt, segmentsOf, seriesFocusOf, seriesRestOf, splitAttrs, suggestedRestMin, targetOf, todoTarget,
+  trialAttrsOf, trialDayTotals, trialDescription, trialLabelOf, trialLedger, trialMinutes, trialOf, trialPointsOf, trialReward, trialStats, trialTotalsBetween, wrapsUpAt,
+  type TrialDayTotals, type TrialRun,
 } from '@/utils/trial';
 
 const T0 = new Date('2026-12-20T10:00:00').getTime();
@@ -21,6 +21,7 @@ const row = (date: string, sec: number, o: { base?: number; passed?: boolean; at
   trial: { id: 'x', sec, plannedMin: Math.round(sec / 60), passed: o.passed ?? true, mode: 'countdown', base: o.base ?? 0, ...(o.bonus ? { bonus: o.bonus } : {}) },
 });
 const NONE = trialDayTotals([], '2026-12-20');
+const OFF = { tides: [], fine: false };
 
 describe('试炼的钟：按墙上时间走', () => {
   it('开场：约定的分钟夹在 10–180；正计时用上限当约定', () => {
@@ -121,11 +122,13 @@ describe('收掉这一场是什么结果', () => {
 });
 
 describe('时长折点：当天累计每满 25 分钟 1 点', () => {
-  const reward = (minutes: number, totals = NONE, o: { passed?: boolean; adversity?: boolean; attribute?: AttributeId } = {}) =>
-    trialReward({ minutes, passed: o.passed ?? true, adversity: o.adversity ?? false, attribute: o.attribute ?? 'knowledge', totals });
+  const reward = (minutes: number, totals = NONE, o: { passed?: boolean; adversity?: boolean; attribute?: AttributeId } = {}) => {
+    const attribute = o.attribute ?? 'knowledge';
+    return trialReward({ minutes, passed: o.passed ?? true, attrs: [attribute], tides: o.adversity ? [attribute] : [], totals });
+  };
 
   it('一场一场看', () => {
-    expect(reward(25)).toMatchObject({ base: 1, bonus: 0, capped: false, nextIn: 25 });
+    expect(reward(25)).toEqual({ points: { knowledge: 1 }, base: 1, bonus: 0, bonusAttrs: [], units: 1, capped: null, nextIn: 25 });
     expect(reward(45)).toMatchObject({ base: 1, nextIn: 5 });
     expect(reward(60)).toMatchObject({ base: 2, nextIn: 15 });
     expect(reward(90)).toMatchObject({ base: 3, nextIn: 10 });
@@ -152,9 +155,9 @@ describe('时长折点：当天累计每满 25 分钟 1 点', () => {
 
   it('每天最多 10 点：过了上限照样记，只是不再出点', () => {
     const nine = trialDayTotals([row('2026-12-20T08:00:00', 225 * 60, { base: 9, attr: 'knowledge' })], '2026-12-20');
-    expect(reward(90, nine)).toMatchObject({ base: 1, capped: true, nextIn: null });
+    expect(reward(90, nine)).toMatchObject({ base: 1, capped: 'day', nextIn: null });
     const full = trialDayTotals([row('2026-12-20T08:00:00', 250 * 60, { base: TRIAL_DAILY_POINT_CAP, attr: 'knowledge' })], '2026-12-20');
-    expect(reward(60, full)).toMatchObject({ base: 0, capped: true, nextIn: null });
+    expect(reward(60, full)).toMatchObject({ base: 0, points: {}, capped: 'day', nextIn: null });
   });
 
   it('账对不上（记录被删过 / 别的设备改过）：不出负数', () => {
@@ -175,30 +178,51 @@ describe('时长折点：当天累计每满 25 分钟 1 点', () => {
   });
 
   it('开场前的预告和结算是同一个算法', () => {
-    expect(previewReward(60, true, 'charm', NONE)).toEqual(reward(60, NONE, { adversity: true, attribute: 'charm' }));
+    const r = reward(60, NONE, { adversity: true, attribute: 'charm' });
+    expect(previewReward({ minutes: 60, attrs: ['charm'], tides: ['charm'], totals: NONE })).toEqual({ points: r.points, total: r.base + r.bonus, bonus: r.bonus, nextIn: r.nextIn });
+  });
+
+  it('一场最多 4 点：再长也到这为止，逆流加成算在里头；碰到的是一场的顶、不是今天的顶', () => {
+    expect(reward(100)).toMatchObject({ base: 4, capped: null, nextIn: 25 });
+    expect(reward(180)).toMatchObject({ base: 4, units: 7, capped: 'run', nextIn: 20 });
+    expect(reward(75, NONE, { adversity: true })).toMatchObject({ base: 3, bonus: 1, capped: null });
+    expect(reward(100, NONE, { adversity: true })).toMatchObject({ base: 3, bonus: 1, capped: 'run' });
+    // 没进到点数里的那几个番茄已经折掉了：下一场不会再冒出来
+    const after = trialDayTotals([{ ...row('2026-12-20T08:00:00', 180 * 60, { attr: 'knowledge', pts: 4 }), trial: { ...row('2026-12-20T08:00:00', 180 * 60).trial!, base: 4, units: 7 } }], '2026-12-20');
+    expect(after).toMatchObject({ minutes: 180, units: 7, base: 4 });
+    expect(reward(15, after)).toMatchObject({ base: 0, nextIn: 5 });
+    expect(reward(25, after)).toMatchObject({ base: 1, nextIn: 20 });
   });
 
   it('往短了改：时长、点数、通过与否一起退，只退不进', () => {
     const t = { id: 'x', sec: 120 * 60, plannedMin: 0, passed: true, mode: 'stopwatch' as const, base: 4 };
-    const day = { minutes: 120, base: 4 };
-    expect(amendedTrial(t, 60, day)).toEqual({ minutes: 60, sec: 3600, base: 2, bonus: 0, passed: true });
-    expect(amendedTrial(t, 20, day)).toMatchObject({ minutes: 20, base: 0, passed: false }); // 不满一个番茄：不算通过
-    expect(amendedTrial(t, 3, day).minutes).toBe(10); // 最短 10 分钟，再短就该删掉这一条
-    expect(amendedTrial(t, 200, day)).toMatchObject({ minutes: 120, base: 4, passed: true }); // 往长了改：不动
-    expect(amendedTrial(t, Number.NaN, day).minutes).toBe(120);
+    const day = { minutes: 120, units: 4 };
+    const one: AttributeId[] = ['knowledge'];
+    expect(amendedTrial(t, 60, day, one)).toEqual({ minutes: 60, sec: 3600, units: 2, points: { knowledge: 2 }, base: 2, bonus: 0, bonusAttrs: [], passed: true });
+    expect(amendedTrial(t, 20, day, one)).toMatchObject({ minutes: 20, base: 0, passed: false }); // 不满一个番茄：不算通过
+    expect(amendedTrial(t, 3, day, one).minutes).toBe(10); // 最短 10 分钟，再短就该删掉这一条
+    expect(amendedTrial(t, 200, day, one)).toMatchObject({ minutes: 120, base: 4, passed: true }); // 往长了改：不动
+    expect(amendedTrial(t, Number.NaN, day, one).minutes).toBe(120);
     // 倒计时：没到约定的就不算通过，逆境那 1 点也退
     const c = { id: 'y', sec: 45 * 60, plannedMin: 45, passed: true, mode: 'countdown' as const, base: 1, bonus: 1 };
-    expect(amendedTrial(c, 30, { minutes: 45, base: 1 })).toMatchObject({ base: 1, bonus: 0, passed: false });
+    expect(amendedTrial(c, 30, { minutes: 45, units: 1 }, one)).toMatchObject({ points: { knowledge: 1 }, base: 1, bonus: 0, bonusAttrs: [], passed: false });
   });
 
   it('往短了改：按改完之后当天一共该有几点来退，后来又开过几场也不会多退', () => {
     // 这一场 60 分钟拿了 2 点，之后又一场 40 分钟拿了 2 点（合计 100 分钟 4 点）；这一场改成 35 分钟 → 当天 75 分钟该 3 点，退 1
     const t = { id: 'x', sec: 60 * 60, plannedMin: 60, passed: true, mode: 'countdown' as const, base: 2 };
-    expect(amendedTrial(t, 35, { minutes: 100, base: 4 }).base).toBe(1);
+    expect(amendedTrial(t, 35, { minutes: 100, units: 4 }, ['knowledge']).base).toBe(1);
     // 早就过了每日上限的：改短一点还在上限之上，一点不退
-    expect(amendedTrial(t, 50, { minutes: 400, base: 10 }).base).toBe(2);
+    expect(amendedTrial(t, 50, { minutes: 400, units: 10 }, ['knowledge']).base).toBe(2);
     // 要退的比这一场拿的还多（别的场次账就不对）：退到 0 为止
-    expect(amendedTrial(t, 10, { minutes: 60, base: 9 }).base).toBe(0);
+    expect(amendedTrial(t, 10, { minutes: 60, units: 9 }, ['knowledge']).base).toBe(0);
+  });
+
+  it('往短了改：碰过一场 4 点那个顶的，改完还在顶上就一点不退', () => {
+    const t = { id: 'x', sec: 180 * 60, plannedMin: 180, passed: true, mode: 'countdown' as const, base: 4, units: 7 };
+    const day = { minutes: 180, units: 7 };
+    expect(amendedTrial(t, 120, day, ['knowledge'])).toMatchObject({ units: 4, base: 4 });
+    expect(amendedTrial(t, 80, day, ['knowledge'])).toMatchObject({ units: 3, base: 3 });
   });
 
   it('实际记上去的点按比例退：塔罗翻倍过的也跟着翻倍地退', () => {
@@ -215,6 +239,144 @@ describe('时长折点：当天累计每满 25 分钟 1 点', () => {
   });
 });
 
+describe('一场记在几项上', () => {
+  const THREE: AttributeId[] = ['knowledge', 'guts', 'charm'];
+  const give = (minutes: number, attrs: AttributeId[], o: { tides?: AttributeId[]; totals?: TrialDayTotals; passed?: boolean } = {}) =>
+    trialReward({ minutes, passed: o.passed ?? true, attrs, tides: o.tides ?? [], totals: o.totals ?? NONE });
+  const saved = (minutes: number, attrs: AttributeId[], r: ReturnType<typeof give>, passed = true): Activity => ({
+    ...row('2026-12-20T08:00:00', minutes * 60), pointsAwarded: { ...zero, ...r.points },
+    trial: { id: 'x', sec: minutes * 60, plannedMin: minutes, passed, mode: 'countdown', attr: attrs[0], ...trialLedger(r, attrs) },
+  });
+
+  it('最多三项：不认识的、重样的、多出来的去掉，先后不变；只有一项的不多写', () => {
+    expect(cleanAttrs(['charm', 'luck', 'charm', 'guts', null, 'kindness', 'dexterity'])).toEqual(['charm', 'guts', 'kindness']);
+    expect(attrsOf({ attribute: 'guts', more: ['guts', 'charm'] })).toEqual(['guts', 'charm']);
+    expect(splitAttrs(['guts'])).toEqual({ attribute: 'guts' });
+    expect(splitAttrs(THREE)).toEqual({ attribute: 'knowledge', more: ['guts', 'charm'] });
+    expect(targetOf({ label: 'x', attribute: 'guts', more: [] })).toEqual({ label: 'x', attribute: 'guts' });
+    expect(run(25, { more: ['guts', 'charm', 'kindness'] }).more).toEqual(['guts', 'charm']);
+    // 歇完接上的下一场、歇着换一件，都带着走
+    const r = seriesRestOf(run(25, { rounds: 2, more: ['guts'] }), T0) as TrialRun;
+    expect(seriesFocusOf(r, T0, OFF)?.more).toEqual(['guts']);
+    expect('more' in retargetRest(r, { label: '别的', attribute: 'charm' })).toBe(false);
+  });
+
+  it('一个番茄每一项各 1 点；加起来到 4 点为止，分不匀先给先选的', () => {
+    expect(give(25, THREE)).toMatchObject({ points: { knowledge: 1, guts: 1, charm: 1 }, base: 3, units: 1, capped: null, nextIn: 25 });
+    expect(give(50, THREE)).toMatchObject({ points: { knowledge: 2, guts: 1, charm: 1 }, base: 4, units: 2, capped: 'run' });
+    expect(give(180, THREE)).toMatchObject({ base: 4, units: 7, capped: 'run' });
+    expect(give(50, ['guts', 'charm'])).toMatchObject({ points: { guts: 2, charm: 2 }, base: 4, capped: null });
+    expect(give(20, THREE)).toMatchObject({ points: {}, base: 0, units: 0, capped: null, nextIn: 5 });
+  });
+
+  it('逆流加成也占那 4 点：每一项各看各的，装不下的那几项今天还能再来', () => {
+    expect(give(25, ['guts', 'charm'], { tides: ['guts', 'charm'] })).toMatchObject({ points: { guts: 2, charm: 2 }, base: 2, bonus: 2, bonusAttrs: ['guts', 'charm'] });
+    const r = give(25, THREE, { tides: THREE });
+    expect(r).toMatchObject({ points: { knowledge: 2, guts: 1, charm: 1 }, base: 3, bonus: 1, bonusAttrs: ['knowledge'], capped: 'run' });
+    const totals = trialDayTotals([saved(25, THREE, r)], '2026-12-20');
+    expect(totals).toMatchObject({ units: 1, base: 3, bonusAttrs: ['knowledge'] });
+    expect(give(25, THREE, { tides: THREE, totals })).toMatchObject({ bonus: 1, bonusAttrs: ['guts'] });
+    expect(give(25, THREE, { tides: THREE, passed: false })).toMatchObject({ base: 3, bonus: 0 });
+  });
+
+  it('一天 10 点是各项加起来的：三项的话差不多四场就满了', () => {
+    const rows: Activity[] = [];
+    const got: number[] = [];
+    for (let n = 0; n < 5; n++) {
+      const r = give(25, THREE, { totals: trialDayTotals(rows, '2026-12-20') });
+      got.push(r.base);
+      rows.push(saved(25, THREE, r));
+      if (n === 3) expect(r).toMatchObject({ points: { knowledge: 1 }, capped: 'day', nextIn: null });
+    }
+    expect(got).toEqual([3, 3, 3, 1, 0]);
+    expect(trialDayTotals(rows, '2026-12-20')).toMatchObject({ minutes: 125, units: 5, base: 10 });
+  });
+
+  it('连着几场的预告：每一场各有各的 4 点，逆流加成只算一回，今天的 10 点照样管着', () => {
+    const pre = (minutes: number, rounds: number, attrs: AttributeId[], tides: AttributeId[] = []) => previewReward({ minutes, rounds, attrs, tides, totals: NONE });
+    expect(pre(25, 3, ['guts'], ['guts'])).toMatchObject({ points: { guts: 4 }, total: 4, bonus: 1 });
+    expect(pre(50, 2, THREE)).toMatchObject({ points: { knowledge: 4, guts: 2, charm: 2 }, total: 8 });
+    expect(pre(25, 4, THREE)).toMatchObject({ points: { knowledge: 4, guts: 3, charm: 3 }, total: 10, nextIn: null });
+    expect(NONE).toMatchObject({ minutes: 0, units: 0, base: 0, bonusAttrs: [] }); // 预告只是算算，不动当天的账
+  });
+
+  it('凭据上怎么写：能推出来的不写，只记一项的和以前一模一样', () => {
+    expect(trialLedger(give(25, ['guts']), ['guts'])).toEqual({ base: 1 });
+    expect(trialLedger(give(25, ['guts'], { tides: ['guts'] }), ['guts'])).toEqual({ base: 1, bonus: 1 });
+    expect(trialLedger(give(180, ['guts']), ['guts'])).toEqual({ base: 4, units: 7 });
+    expect(trialLedger(give(25, THREE), THREE)).toEqual({ base: 3, units: 1, attrs: THREE });
+    expect(trialLedger(give(25, ['guts', 'charm'], { tides: ['charm'] }), ['guts', 'charm'])).toEqual({ base: 2, bonus: 1, units: 1, attrs: ['guts', 'charm'], bonusAttrs: ['charm'] });
+  });
+
+  it('原来各项拿了几点，从凭据上一样推得回来', () => {
+    for (const [minutes, attrs, tides] of [[25, THREE, []], [50, THREE, ['charm']], [60, ['guts', 'charm'], ['charm']], [90, ['guts'], ['guts']], [180, ['guts'], []]] as Array<[number, AttributeId[], AttributeId[]]>) {
+      const r = give(minutes, attrs, { tides });
+      expect(trialPointsOf(saved(minutes, attrs, r).trial!, attrs)).toEqual(r.points);
+    }
+  });
+
+  it('往短了改：按新的番茄数重新分，多出来的那几项各退各的', () => {
+    const r = give(50, THREE);
+    const t = saved(50, THREE, r).trial!;
+    expect(amendedTrial(t, 30, { minutes: 50, units: 2 }, THREE)).toMatchObject({ points: { knowledge: 1, guts: 1, charm: 1 }, base: 3, units: 1, passed: false });
+    expect(amendedTrial(t, 15, { minutes: 50, units: 2 }, THREE)).toMatchObject({ points: {}, base: 0, units: 0 });
+  });
+
+  it('统计：记在几项上的，每一项都算这么久', () => {
+    const s = trialStats([saved(25, THREE, give(25, THREE))], new Date('2026-12-20T21:00:00'));
+    expect(s.weekMin).toBe(25);
+    expect(s.weekByAttr).toMatchObject({ knowledge: 25, guts: 25, charm: 25, kindness: 0 });
+  });
+});
+
+describe('没走满扣 1 点', () => {
+  const DAY = '2026-12-20';
+  const loss = (date: string, category: 'trial_fine' | 'countercurrent', attr: AttributeId): Activity => ({
+    id: `${date}-${category}-${attr}`, userId: 'u', date: new Date(date), description: 'x', method: 'local', category, pointsAwarded: { ...zero, [attr]: -1 },
+  });
+  const ask = (activities: Activity[], attr: AttributeId = 'knowledge', points = 5) => fineBlock({ attr, points, activities, dayKey: DAY });
+
+  it('只管倒计时；带在这一场身上，歇完接的下一场看那时候开没开着', () => {
+    expect(run(25, { fine: true }).fine).toBe(true);
+    expect('fine' in run(25)).toBe(false);
+    expect('fine' in run(25, { fine: true, mode: 'stopwatch' })).toBe(false);
+    const rest = seriesRestOf(run(25, { fine: true, rounds: 2 }), T0) as TrialRun;
+    expect(seriesFocusOf(rest, T0, { tides: [], fine: true })?.fine).toBe(true);
+    expect('fine' in (seriesFocusOf(rest, T0, OFF) as TrialRun)).toBe(false);
+  });
+
+  it('头 1 分钟反悔不扣；走满不扣；停着的时候收也算没走满；歇着不算', () => {
+    const r = run(25, { fine: true, rounds: 2 });
+    expect(fineOnStop(r, T0 + 59_000)).toBe(false);
+    expect(fineOnStop(r, T0 + 60_000)).toBe(true);
+    expect(fineOnStop(r, T0 + 25 * MIN - 1000)).toBe(true);
+    expect(fineOnStop(r, T0 + 25 * MIN)).toBe(false);
+    expect(fineOnStop(pauseRun(r, T0 + 5 * MIN), T0 + 9 * MIN)).toBe(true);
+    // 开了 30 秒就停在那儿：真走过的不到 1 分钟，还算反悔
+    expect(fineOnStop(pauseRun(r, T0 + 30_000), T0 + 9 * MIN)).toBe(false);
+    expect(fineOnStop(run(25), T0 + 5 * MIN)).toBe(false);
+    expect(fineOnStop(seriesRestOf(r, T0) as TrialRun, T0 + 5 * MIN)).toBe(false);
+  });
+
+  it('扣不着的三种：已经是 0、今天扣满 2 点、逆流今天扣过这一项', () => {
+    expect(ask([])).toBeNull();
+    expect(ask([], 'knowledge', 0)).toBe('zero');
+    const one = [loss('2026-12-20T09:00:00', 'trial_fine', 'guts')];
+    expect(ask(one)).toBeNull();
+    expect(ask([...one, loss('2026-12-20T10:00:00', 'trial_fine', 'knowledge')])).toBe('max');
+    expect(ask([loss('2026-12-20T06:00:00', 'countercurrent', 'knowledge')])).toBe('tide');
+    expect(ask([loss('2026-12-20T06:00:00', 'countercurrent', 'guts')])).toBeNull();
+    // 昨天的不算
+    expect(ask([loss('2026-12-19T09:00:00', 'trial_fine', 'guts'), loss('2026-12-19T10:00:00', 'trial_fine', 'guts'), loss('2026-12-19T06:00:00', 'countercurrent', 'knowledge')])).toBeNull();
+  });
+
+  it('那条记录：id 从这一场推出来，字里写清约好多久、走了多久', () => {
+    expect(fineRecordId('r1.2')).toBe('r1.2.fine');
+    expect(fineDescription('知识', '背单词', { plannedMin: 45, doneMin: 12 })).toBe('试炼没走满 知识 -1（背单词：约好 45 分钟，走了 12 分钟）');
+    expect(fineDescription('知识', ' ', { plannedMin: 45, doneMin: 12 })).toContain('（专注：');
+  });
+});
+
 describe('拿一件任务来试炼', () => {
   const deal = { id: 'big', title: '毕业论文', attribute: 'knowledge' as AttributeId };
   it('普通任务就是它自己；大事件带着那一步，步骤没写属性就跟着大事件', () => {
@@ -222,6 +384,11 @@ describe('拿一件任务来试炼', () => {
     expect(todoTarget(deal, null)).toEqual({ label: '毕业论文', attribute: 'knowledge', todoId: 'big' });
     expect(todoTarget(deal, { id: 's1', title: '查资料' })).toEqual({ label: '毕业论文：查资料', attribute: 'knowledge', todoId: 'big', stepId: 's1' });
     expect(todoTarget(deal, { id: 's2', title: '约导师', attribute: 'guts' }).attribute).toBe('guts');
+  });
+  it('任务带着副奖励：那几项也一起记；大事件的一步只记它自己的', () => {
+    const extra = { ...deal, extraBoosts: [{ attribute: 'guts' as AttributeId, points: 1 }, { attribute: 'charm' as AttributeId, points: 2 }] };
+    expect(todoTarget(extra)).toEqual({ label: '毕业论文', attribute: 'knowledge', more: ['guts', 'charm'], todoId: 'big' });
+    expect('more' in todoTarget(extra, { id: 's1', title: '查资料' })).toBe(false);
   });
 });
 
@@ -254,13 +421,13 @@ describe('连着的一轮', () => {
     const r1 = seriesRestOf(f1, T0 + 25 * MIN) as TrialRun;
     expect(r1).toMatchObject({ id: 'r1.1r', phase: 'rest', label: '背单词', todoId: 't1', stepId: 's1', plannedSec: 300, startedAt: T0 + 25 * MIN, strict: true });
     expect(r1.series?.index).toBe(1);
-    const f2 = seriesFocusOf(r1, T0 + 30 * MIN, true) as TrialRun;
-    expect(f2).toMatchObject({ id: 'r1.2', phase: 'focus', mode: 'countdown', plannedSec: 1500, startedAt: T0 + 30 * MIN, adversity: true, strict: true, pauses: 0, pausedMs: 0 });
+    const f2 = seriesFocusOf(r1, T0 + 30 * MIN, { tides: ['guts', 'knowledge'], fine: false }) as TrialRun;
+    expect(f2).toMatchObject({ id: 'r1.2', phase: 'focus', mode: 'countdown', plannedSec: 1500, startedAt: T0 + 30 * MIN, tides: ['knowledge'], strict: true, pauses: 0, pausedMs: 0 });
     expect(f2.series?.index).toBe(2);
     expect(seriesRestOf(f2, 0)).toBeNull();
     expect(seriesRestOf(run(25), 0)).toBeNull();
-    expect(seriesFocusOf(f1, 0, false)).toBeNull();
-    expect(seriesFocusOf(newRestRun('b', 5, 'guts', T0), 0, false)).toBeNull();
+    expect(seriesFocusOf(f1, 0, OFF)).toBeNull();
+    expect(seriesFocusOf(newRestRun('b', 5, 'guts', T0), 0, OFF)).toBeNull();
   });
 
   it('往后每一段几点到几点：和一段段推出来的是同一张表', () => {
@@ -275,7 +442,7 @@ describe('连着的一轮', () => {
     while (cur) {
       walked.push(cur.id);
       const end = endsAt(cur) as number;
-      cur = cur.phase === 'focus' ? seriesRestOf(cur, end) : seriesFocusOf(cur, end, false);
+      cur = cur.phase === 'focus' ? seriesRestOf(cur, end) : seriesFocusOf(cur, end, OFF);
     }
     expect(segs.map((s) => s.id)).toEqual(walked);
     expect(wrapsUpAt(f1)).toBe(T0 + 85 * MIN);
@@ -371,12 +538,14 @@ describe('记录上的凭据', () => {
     expect(trialMinutes({})).toBe(0);
   });
 
-  it('记在哪一项：凭据上写了就用它；老记录从加点里认', () => {
+  it('记在哪几项：凭据上写了就用它；老记录从加点里认', () => {
     const silent = row('2026-12-20T08:00:00', 1200);
-    expect(trialAttrOf(silent)).toBeNull();
-    expect(trialAttrOf({ ...silent, trial: { ...silent.trial!, attr: 'guts' } })).toBe('guts');
-    expect(trialAttrOf({ ...silent, trial: { ...silent.trial!, attr: 'luck' as never } })).toBeNull();
-    expect(trialAttrOf(row('2026-12-20T08:00:00', 1500, { base: 1, attr: 'charm' }))).toBe('charm');
+    const named = (o: Partial<NonNullable<Activity['trial']>>) => trialAttrsOf({ ...silent, trial: { ...silent.trial!, ...o } });
+    expect(trialAttrsOf(silent)).toEqual([]);
+    expect(named({ attr: 'guts' })).toEqual(['guts']);
+    expect(named({ attr: 'luck' as never })).toEqual([]);
+    expect(named({ attr: 'charm', attrs: ['charm', 'guts', 'luck' as never] })).toEqual(['charm', 'guts']);
+    expect(trialAttrsOf(row('2026-12-20T08:00:00', 1500, { base: 1, attr: 'charm' }))).toEqual(['charm']);
   });
 
   it('「做什么」那几个字：把落款的时长去掉', () => {
@@ -432,6 +601,9 @@ describe('字面', () => {
   });
   it('几点', () => {
     expect(fmtTime(new Date('2026-12-20T09:06:59').getTime())).toBe('09:06');
+  });
+  it('一场的上限', () => {
+    expect(TRIAL_RUN_POINT_CAP).toBe(4);
   });
   it('通知号段：避开安卓常驻服务自己那条（45000）', () => {
     expect(TRIAL_NOTIF_BASE).toBe(46000);

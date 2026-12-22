@@ -1242,7 +1242,7 @@ const MOON_JSON_FORMAT = `
 
 const MOON_CATEGORY_LABELS: Record<string, string> = {
   level_up: '升级', bigdeal_step: 'BIG DEAL 推进', bigdeal_clear: 'BIG DEAL 收官', weekly_goal: '周目标达成', shadow_defeat: '击败心魔',
-  countercurrent: '逆流', confidant: '同伴互动', calling_card_clear: '宣告卡达成', wish_fulfilled: '愿望实现', ledger: '记账', return: '回归',
+  countercurrent: '逆流', trial_fine: '试炼没走满', confidant: '同伴互动', calling_card_clear: '宣告卡达成', wish_fulfilled: '愿望实现', ledger: '记账', return: '回归',
 };
 
 function moonFactLines(f: MoonShadowFacts, names: Record<AttributeId, string>): string[] {

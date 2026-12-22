@@ -36,6 +36,8 @@ export function RecordsView({ skin, onBack, onAgainst }: { skin: Skin; onBack: (
   const hours = r.hours.slice(from);
   const topHour = Math.max(1, ...hours);
   const topAttr = Math.max(1, ...r.byAttr.map((a) => a.minutes));
+  // 一场记了几项的，每一项都算上整场：几条加起来会比上面的总数多，得交代一句
+  const shared = r.byAttr.reduce((n, a) => n + a.minutes, 0) > r.minutes;
   const idleTide = tides.find((id) => !r.byAttr.some((a) => a.attr === id));
   const diff = r.prevMinutes === null ? null : r.minutes - r.prevMinutes;
   const thin = r.bars.length > 12;
@@ -59,6 +61,7 @@ export function RecordsView({ skin, onBack, onAgainst }: { skin: Skin; onBack: (
             <div className={cx('tr-blab', thin && 'thin')} aria-hidden>{r.bars.map((b) => <span key={b.key} className={cx(b.now && 'now')}>{b.label}</span>)}</div>
             <p className="tr-line">
               {r.sessions === 0 ? `${SPAN[range]}还没试炼过` : `通过 ${r.passed} 场${r.early > 0 ? `，提前收工 ${r.early} 场` : ''}${stats.passStreak > 1 ? `；连着 ${stats.passStreak} 天` : ''}`}
+              {r.kept + r.fined > 0 && <><br />带着「没走满扣 1 点」：走满 {r.kept} 场，扣过 {r.fined} 点</>}
             </p>
           </section>
 
@@ -82,6 +85,7 @@ export function RecordsView({ skin, onBack, onAgainst }: { skin: Skin; onBack: (
                   <span className="v">{fmtMinutes(a.minutes)}</span>
                 </div>
               ))}
+              {shared && <p className="tr-line">一场记了几项的，每一项都算上整场的时间</p>}
               {idleTide && (
                 <button type="button" className="tr-tide" onClick={() => onAgainst(idleTide)}>
                   <LkIcon name="tide" size={16} sw={2.8} /><span>{names[idleTide]}{range === 'all' ? '还' : `${SPAN[range]}还`}没试炼过，它正在逆流</span><LkIcon name="right" size={14} sw={2.8} />
@@ -107,13 +111,16 @@ export function RecordsView({ skin, onBack, onAgainst }: { skin: Skin; onBack: (
             {recent.map((a) => {
               const t = trialOf(a)!;
               const d = new Date(a.date);
-              const got = TRIAL_ATTRS.filter((k) => (a.pointsAwarded?.[k] ?? 0) > 0).map((k) => `${names[k]} +${a.pointsAwarded[k]}`).join(' ');
+              const gains = TRIAL_ATTRS.filter((k) => (a.pointsAwarded?.[k] ?? 0) > 0).map((k) => ({ k, n: a.pointsAwarded[k] }));
+              const each = gains.map((g) => `${names[g.k]} +${g.n}`).join(' ');
+              // 右边只有半行宽，还得给左边的事留地方：几项排不下就报总数
+              const got = gains.length > 1 && each.length > 12 ? `${gains.length} 项 共 +${gains.reduce((s, g) => s + g.n, 0)}` : each;
               const at = t.startedAt ?? d.getTime() - t.sec * 1000;
               return (
                 <div key={a.id} className="tr-tk">
                   <span className="h">{trialDayKey(d) === today ? '今天' : `${d.getMonth() + 1}/${d.getDate()}`} {fmtTime(at)}</span>
                   <span className="t lk-cut">{trialLabelOf(a) || '专注'}</span>
-                  <span className="v">{t.passed ? got || fmtMinutes(trialMinutes(a)) : `${fmtMinutes(trialMinutes(a))} · 提前收工`}</span>
+                  <span className="v">{t.passed ? got || fmtMinutes(trialMinutes(a)) : `${fmtMinutes(trialMinutes(a))} · 提前收工${t.fine === 'taken' ? ' −1' : ''}`}</span>
                 </div>
               );
             })}

@@ -12,7 +12,7 @@ export const ON_THIS_DAY_MIN_DAYS = 365;
 
 /** 系统写入的副记录类别：不是「那天你做了什么」 */
 const SYSTEM_CATEGORIES = new Set<NonNullable<Activity['category']>>([
-  'skill_unlock', 'achievement_unlock', 'level_up', 'weekly_goal', 'countercurrent', 'shadow_defeat',
+  'skill_unlock', 'achievement_unlock', 'level_up', 'weekly_goal', 'countercurrent', 'trial_fine', 'shadow_defeat',
   'calling_card_clear', 'ledger', 'terminal_clear', 'bigdeal_step', 'bigdeal_clear', 'wish_fulfilled', 'return',
 ]);
 

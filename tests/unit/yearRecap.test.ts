@@ -73,6 +73,7 @@ describe('亮点打分', () => {
   it('回归 / 逆流不当亮点；例行打卡不靠「重要」上位；只做过一两次的重要待办算亲手标的', () => {
     const ret = act(at(2026, 4, 2), '你时隔 21 天重新叩响了靛蓝色房间的房门，第 1 次回到了更生的旅途上。', { important: true, category: 'return' });
     const counter = act(at(2026, 3, 18), '逆流 魅力 -1（连日无增长）', { category: 'countercurrent', pts: { charm: -1 } });
+    const fined = act(at(2026, 3, 19), '试炼没走满 魅力 -1（背单词：约好 45 分钟，走了 12 分钟）', { category: 'trial_fine', pts: { charm: -1 } });
     const daily = Array.from({ length: 5 }, (_x, i) => act(at(2026, 1, i + 1), '完成任务: 背单词', { method: 'todo', important: true, pts: { knowledge: 3 } }));
     const oneOff = act(at(2026, 6, 30), '完成任务: 交论文终稿', { method: 'todo', important: true, pts: { knowledge: 5 } });
     const own = act(at(2026, 5, 20), '第一次上台讲了十分钟', { important: true, pts: { guts: 4 } });
@@ -80,11 +81,12 @@ describe('亮点打分', () => {
     const level = act(at(2026, 2, 2), '知识升到 Lv.3', { category: 'level_up' });
     const buddy = act(at(2026, 6, 5), '与「阿青」闲聊', { category: 'confidant', important: true, pts: { kindness: 2 } });
     const plain = act(at(2026, 7, 7), '读完了一本书', { pts: { knowledge: 6 } });
-    const all = [ret, counter, ...daily, oneOff, own, wish, level, buddy, plain];
+    const all = [ret, counter, fined, ...daily, oneOff, own, wish, level, buddy, plain];
     const sc = makeHighlightScorer(all);
 
     expect(sc.kind(ret)).toBe('skip');
     expect(sc.kind(counter)).toBe('skip');
+    expect(sc.kind(fined)).toBe('skip');
     expect(sc.score(ret)).toBeLessThan(0);
     expect(sc.kind(daily[0])).toBe('plain');
     expect(sc.kind(oneOff)).toBe('marked');

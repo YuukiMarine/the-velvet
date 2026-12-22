@@ -15,7 +15,7 @@ import { P4_FLOWER_PATH } from '@/ui/p4Kit';
 import { PREP_TRIAL_EXTRA_MAX, prepTrialDays } from '@/battle/preparation';
 import { triggerSuccessFeedback } from '@/utils/feedback';
 import {
-  TRIAL_ATTRS, TRIAL_MIN_RECORD_MIN, TRIAL_STRICT_AWAY_SEC, TRIAL_PAUSE_MAX_MIN, fmtMinutes, suggestedRestMin, trialDayKey, trialDayTotals,
+  TRIAL_ATTRS, TRIAL_DAILY_POINT_CAP, TRIAL_MIN_RECORD_MIN, TRIAL_RUN_POINT_CAP, TRIAL_STRICT_AWAY_SEC, TRIAL_PAUSE_MAX_MIN, fmtMinutes, suggestedRestMin, trialDayKey, trialDayTotals,
 } from '@/utils/trial';
 import type { TrialResult } from '@/utils/trialRun';
 import { noteToTodo, useTrialNotes } from '@/utils/trialNotes';
@@ -96,8 +96,15 @@ export function PassView({ result: r, skin, names, seriesResting, onClose, onRes
     if (prep) facts.push(prep);
     else if (ammo && main) facts.push(`今晚${names[main.id]}技能多一发`);
     if (r.series && r.series.index === r.series.total && r.series.total > 1) facts.push(`这一轮 ${r.series.total} 场，共 ${fmtMinutes(r.series.minutes)}`);
-    if (r.capped) facts.push('今天试炼的点拿满了');
+    if (r.capped) facts.push(r.capped === 'day' ? '今天试炼的点拿满了' : `一场最多 +${TRIAL_RUN_POINT_CAP}，拿满了`);
   }
+
+  // 两枚亮的牌子：只加了一项的跟在那个数后面；加了几项的一行放不下，挪到下面和别的事实排一起
+  const many = gained.length > 1;
+  const tags = <>
+    {!!main && r.bonus > 0 && <span className="trs-chip lk-s">逆流顶回去了</span>}
+    {r.fine === 'taken' && <span className="trs-chip off lk-s" data-testid="trial-fined">没走满 {names[r.attribute]} −1</span>}
+  </>;
 
   const bound = r.todoId ? todos.find((t) => t.id === r.todoId) : undefined;
   const step = bound?.isBigDeal && r.stepId ? bound.steps?.find((s) => s.id === r.stepId) : undefined;
@@ -124,6 +131,7 @@ export function PassView({ result: r, skin, names, seriesResting, onClose, onRes
 
   const title = titleOf(r);
   const why = whyOf(r);
+  const lower = facts.length > 0 || (record && !!why) || (many && (r.bonus > 0 || r.fine === 'taken'));
   const f = r.passed ? 1 : r.mode === 'stopwatch' ? Math.min(0.94, r.minutes / 25) : Math.min(0.94, r.plannedMin ? r.minutes / r.plannedMin : 0);
   const restMin = suggestedRestMin(r.passedThatDay);
   const last = !r.series || r.series.index >= r.series.total || !seriesResting;
@@ -165,12 +173,13 @@ export function PassView({ result: r, skin, names, seriesResting, onClose, onRes
               : <b>{title}</b>}
         </div>
         <div className="trp-ln trs-in">{line}</div>
-        <div className="trp-gain" data-testid="trial-gained">
+        <div className={cx('trp-gain', many && 'many')} data-testid="trial-gained">
           {main
-            ? <><span className="p">+{main.n}</span><span className="q">{names[main.id]}</span>{gained.slice(1).map((g) => <span key={g.id} className="w">{names[g.id]} +{g.n}</span>)}{r.bonus > 0 && <span className="trs-chip lk-s">逆流顶回去了</span>}</>
-            : <span className="w">{record ? (cappedNow >= 10 ? '今天的点拿满了，时长照样记下' : r.nextIn ? `这 ${r.minutes} 分钟攒着，今天再 ${r.nextIn} 分钟 +1` : '时长记下了') : why || '这一场按你的意思不留'}</span>}
+            ? gained.map((g, i) => <span key={g.id} className="g" style={{ '--i': i } as CSSProperties}><span className="p">+{g.n}</span><span className="q">{names[g.id]}</span></span>)
+            : <span className="w">{record ? (cappedNow >= TRIAL_DAILY_POINT_CAP ? '今天的点拿满了，时长照样记下' : r.nextIn ? `这 ${r.minutes} 分钟攒着，今天再 ${r.nextIn} 分钟 +1` : '时长记下了') : why || '这一场按你的意思不留'}</span>}
+          {!many && tags}
         </div>
-        {(facts.length > 0 || (record && why)) && <div className="trp-facts trs-in" style={{ '--i': 4 } as CSSProperties}>{record && why && <span className="lk-s">{why}</span>}{facts.map((t) => <span key={t} className="lk-s">{t}</span>)}</div>}
+        {lower && <div className="trp-facts trs-in" style={{ '--i': 4 } as CSSProperties}>{many && tags}{record && why && <span className="lk-s">{why}</span>}{facts.map((t) => <span key={t} className="lk-s">{t}</span>)}</div>}
 
         <div className="trp-sheet lk">
           {(canCheck || checked) && (

@@ -7,9 +7,13 @@
  *   · 一场试炼 = 一条**普通记录**（不带 category）外加一段时长凭据（Activity.trial）。
  *     全库认「用户自己的记录」的地方（连续天数 / 逆流 / 战斗弹药 / 委托板 / 总结）都只看有没有 category，
  *     所以试炼记录天然被它们认，不用一处处打补丁。
- *   · 时长折点按**当天累计**算：每满 25 分钟 1 点，零头留在当天的账上（15 + 15 分钟 = 1 点，不会因为拆短了多拿，也不会白丢）。
- *   · 每天从试炼最多拿 10 点基础点；过了上限照样记时长、照样算「通过」，只是不再出点。
- *   · 逆境：开场时这项属性正在逆流里（预警中，或今早刚掉过还没补回来），守住这一场额外 +1（每项属性每天一次，不占上限）。
+ *   · 时长折点按**当天累计**算：每满 25 分钟一个番茄，零头留在当天的账上（15 + 15 分钟 = 1 个，不会因为拆短了多拿，也不会白丢）。
+ *   · 一场最多记在三项上（第 38 批 aa，和待办的「主属性 + 2 条副奖励」一个口径）：一个番茄给每一项各 1 点；
+ *     **一场所有点数加起来最多 4 点**，逆流加成也算在里头。第一项是主的：分不匀的时候先给它，扣点也扣它。
+ *   · 每天从试炼最多拿 10 点基础点（各项加起来）；过了上限照样记时长、照样算「通过」，只是不再出点。
+ *   · 没走满扣 1 点（第 38 批 aa）：自己在设置里开的，默认关。只管倒计时；开头 1 分钟反悔不扣，一天最多扣 2 点、扣到 0 为止，
+ *     同一项同一天不和逆流叠着扣。走满不多给点——多给的话人人都会开。
+ *   · 逆境：开场时这项属性正在逆流里（预警中，或今早刚掉过还没补回来），守住这一场额外 +1（每项属性每天一次；不占每天的 10 点，但算在一场的 4 点里）。
  *   · 钟走的是墙上时间：开始时刻 + 暂停累计，剩多少现算——App 被杀、手机息屏都不影响，回来按时刻结算。
  *   · 跨零点的一场记在**开始那天**（第 38 批 u，用户口径）：23:50 守到 00:15，是昨晚守住的，不是今天的。
  *   · 暂停满 15 分钟就按停之前的时间收工：停着不管的钟，第二天翻出来还是一笔糊涂账。
@@ -22,8 +26,16 @@ export const TRIAL_ATTRS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'ki
 
 /** 一个番茄：每满这么多分钟 1 点 */
 export const TRIAL_UNIT_MIN = 25;
-/** 每天从试炼最多拿的基础点 */
+/** 每天从试炼最多拿的基础点（各项加起来） */
 export const TRIAL_DAILY_POINT_CAP = 10;
+/** 一场最多记在几项上 */
+export const TRIAL_ATTR_MAX = 3;
+/** 一场所有点数加起来最多几点（逆流加成也算在里头） */
+export const TRIAL_RUN_POINT_CAP = 4;
+/** 没走满扣 1 点：开头这么多秒内反悔不扣 */
+export const TRIAL_FINE_GRACE_SEC = 60;
+/** 没走满扣 1 点：一天最多扣几点 */
+export const TRIAL_FINE_DAILY_MAX = 2;
 /** 不满这么多分钟的一场不留记录（收工时直接作废） */
 export const TRIAL_MIN_RECORD_MIN = 10;
 /** 倒计时顺手的几档（别的时长拖刻度尺） */
@@ -94,7 +106,10 @@ export interface TrialRun {
   mode: TrialMode;
   /** 做什么（用户写的，或者任务标题）。歇着的时候：接下来要做的那件 */
   label: string;
+  /** 记在哪一项（主的那一项） */
   attribute: AttributeId;
+  /** 还记在哪几项（最多再两项） */
+  more?: AttributeId[];
   todoId?: string;
   /** 大事件的某一步（todoId = 那件大事） */
   stepId?: string;
@@ -107,10 +122,12 @@ export interface TrialRun {
   /** 以前几次暂停累计的毫秒 */
   pausedMs: number;
   pauses: number;
-  /** 开场时这项属性在逆流里（见 adversityAttrs） */
-  adversity?: boolean;
+  /** 开场时正在逆流里的那几项（只写选了的；见 adversityAttrs） */
+  tides?: AttributeId[];
   /** 严格：离开超过 30 秒当场收工 */
   strict?: boolean;
+  /** 没走满扣 1 点：开场时开着的（半路去设置里关掉，管不到已经开了的这一场；一轮里从下一场起算） */
+  fine?: boolean;
   /** 离开过几次 / 一共多少毫秒：安卓那边数好了送进来；别处没有这两项 */
   leaves?: number;
   awayMs?: number;
@@ -131,10 +148,12 @@ export interface TrialStartInput {
   minutes: number;
   label: string;
   attribute: AttributeId;
+  more?: readonly AttributeId[];
   todoId?: string;
   stepId?: string;
-  adversity?: boolean;
+  tides?: readonly AttributeId[];
   strict?: boolean;
+  fine?: boolean;
   /** 连着守几场（正计时没有约定的时长，轮不起来，只算 1 场） */
   rounds?: number;
   /** 那天已经守住了几场（连着守的时候用来排长休息） */
@@ -144,18 +163,46 @@ export interface TrialStartInput {
 
 const cleanLabel = (s: string): string => s.replace(/\s+/g, ' ').trim().slice(0, 60);
 /** 「在做什么」那几样：开场、换一件、歇完接上都带着它们走 */
-export type TrialTarget = Pick<TrialRun, 'label' | 'attribute' | 'todoId' | 'stepId'>;
-/** 一件任务、或者大事件里的某一步 → 拿来试炼的那一件（记在这一步自己的属性上，没写就跟着大事件） */
+export interface TrialTarget {
+  label: string;
+  attribute: AttributeId;
+  more?: readonly AttributeId[];
+  todoId?: string;
+  stepId?: string;
+}
+
+/** 收拾一串属性：认得的、不重样的，最多三项，先后不变 */
+export const cleanAttrs = (list: readonly unknown[]): AttributeId[] =>
+  [...new Set(list)].filter((k): k is AttributeId => (TRIAL_ATTRS as unknown[]).includes(k)).slice(0, TRIAL_ATTR_MAX);
+/** 这一场记在哪几项，主的在前 */
+export const attrsOf = (t: Pick<TrialTarget, 'attribute' | 'more'>): AttributeId[] => cleanAttrs([t.attribute, ...(t.more ?? [])]);
+/** 反过来：一串属性 → 主的 + 另外几项（没有另外的就不写） */
+export const splitAttrs = (list: readonly AttributeId[]): Pick<TrialTarget, 'attribute' | 'more'> => {
+  const [attribute, ...more] = cleanAttrs(list);
+  return { attribute: attribute ?? 'knowledge', ...(more.length ? { more } : {}) };
+};
+
+/**
+ * 一件任务、或者大事件里的某一步 → 拿来试炼的那一件。任务带着副奖励的，那几项也一起记；
+ * 大事件的一步只记在它自己的属性上（没写就跟着大事件）——完成一步也只给那一项的点。
+ */
 export const todoTarget = (
-  t: Pick<Todo, 'id' | 'title' | 'attribute'>, step?: Pick<TodoStep, 'id' | 'title' | 'attribute'> | null,
+  t: Pick<Todo, 'id' | 'title' | 'attribute' | 'extraBoosts'>, step?: Pick<TodoStep, 'id' | 'title' | 'attribute'> | null,
 ): TrialTarget => (step
   ? { label: `${t.title}：${step.title}`, attribute: step.attribute ?? t.attribute, todoId: t.id, stepId: step.id }
-  : { label: t.title, attribute: t.attribute, todoId: t.id });
-export const targetOf = (t: TrialTarget): TrialTarget => ({
+  : { label: t.title, ...splitAttrs([t.attribute, ...(t.extraBoosts ?? []).map((b) => b.attribute)]), todoId: t.id });
+export const targetOf = (t: TrialTarget): { label: string; attribute: AttributeId; more?: AttributeId[]; todoId?: string; stepId?: string } => ({
   label: cleanLabel(t.label), attribute: t.attribute,
+  ...(attrsOf(t).length > 1 ? { more: attrsOf(t).slice(1) } : {}),
   ...(t.todoId ? { todoId: t.todoId } : {}),
   ...(t.todoId && t.stepId ? { stepId: t.stepId } : {}),
 });
+
+/** 选了的里头，正在逆流的那几项（没有就不写这一样） */
+const tidesIn = (t: Pick<TrialTarget, 'attribute' | 'more'>, tides: readonly AttributeId[]): { tides?: AttributeId[] } => {
+  const hit = attrsOf(t).filter((k) => tides.includes(k));
+  return hit.length ? { tides: hit } : {};
+};
 
 export function newFocusRun(i: TrialStartInput): TrialRun {
   const plannedMin = i.mode === 'stopwatch' ? TRIAL_STOPWATCH_CAP_MIN : clampMinutes(i.minutes);
@@ -163,8 +210,9 @@ export function newFocusRun(i: TrialStartInput): TrialRun {
   return {
     id: i.id, phase: 'focus', mode: i.mode, ...targetOf(i),
     plannedSec: plannedMin * 60, startedAt: i.now, pausedMs: 0, pauses: 0,
-    ...(i.adversity ? { adversity: true } : {}),
+    ...tidesIn(i, i.tides ?? []),
     ...(i.strict && i.mode === 'countdown' ? { strict: true } : {}),
+    ...(i.fine && i.mode === 'countdown' ? { fine: true } : {}),
     ...(rounds > 1 ? { series: { id: i.id, index: 1, total: rounds, minutes: plannedMin, before: Math.max(0, Math.floor(i.before ?? 0)) } } : {}),
   };
 }
@@ -198,19 +246,19 @@ export function seriesRestOf(run: TrialRun, at: number): TrialRun | null {
   return {
     id: seriesRunId(s.id, s.index, 'rest'), phase: 'rest', mode: 'countdown', ...targetOf(run),
     plannedSec: seriesRestMin(s, s.index) * 60, startedAt: at, pausedMs: 0, pauses: 0,
-    ...(run.strict ? { strict: true } : {}), series: s,
+    ...(run.strict ? { strict: true } : {}), ...(run.fine ? { fine: true } : {}), series: s,
   };
 }
 
-/** 歇完（或者不歇了）接上的下一场 */
-export function seriesFocusOf(rest: TrialRun, at: number, adversity: boolean): TrialRun | null {
+/** 歇完（或者不歇了）接上的下一场。逆流、扣不扣点都看它开始的这一刻 */
+export function seriesFocusOf(rest: TrialRun, at: number, on: { tides: readonly AttributeId[]; fine: boolean }): TrialRun | null {
   const s = rest.series;
   if (!s || rest.phase !== 'rest' || s.index >= s.total) return null;
   const index = s.index + 1;
   return {
     id: seriesRunId(s.id, index, 'focus'), phase: 'focus', mode: 'countdown', ...targetOf(rest),
     plannedSec: s.minutes * 60, startedAt: at, pausedMs: 0, pauses: 0,
-    ...(adversity ? { adversity: true } : {}), ...(rest.strict ? { strict: true } : {}),
+    ...tidesIn(rest, on.tides), ...(rest.strict ? { strict: true } : {}), ...(on.fine ? { fine: true } : {}),
     series: { ...s, index },
   };
 }
@@ -218,8 +266,8 @@ export function seriesFocusOf(rest: TrialRun, at: number, adversity: boolean): T
 /** 歇着的时候换一件：只换「做什么、记在哪」，时间和场次不动 */
 export const retargetRest = (rest: TrialRun, t: TrialTarget): TrialRun => {
   if (rest.phase !== 'rest') return rest;
-  const { todoId: _t, stepId: _s, ...keep } = rest;
-  void _t; void _s;
+  const { todoId: _t, stepId: _s, more: _m, ...keep } = rest;
+  void _t; void _s; void _m;
   return { ...keep, ...targetOf(t) };
 };
 
@@ -408,16 +456,17 @@ export function trialDescription(label: string, minutes: number): string {
 export const trialLabelOf = (a: Pick<Activity, 'description'>): string =>
   (a.description ?? '').replace(/（专注 [^（）]*）\s*$/, '').trim();
 
-/** 这条试炼记录记在哪一项属性上：凭据上写了就用它；老记录从加点里认（没出点的认不出，返回 null） */
-export function trialAttrOf(a: Pick<Activity, 'pointsAwarded' | 'trial'>): AttributeId | null {
-  const named = trialOf(a)?.attr;
-  if (named && TRIAL_ATTRS.includes(named)) return named;
+/** 这条试炼记录记在哪几项属性上，主的在前：凭据上写了就用它；老记录从加点里认（没出点的认不出，返回空） */
+export function trialAttrsOf(a: Pick<Activity, 'pointsAwarded' | 'trial'>): AttributeId[] {
+  const t = trialOf(a);
+  const named = cleanAttrs([t?.attr, ...(Array.isArray(t?.attrs) ? t.attrs : [])]);
+  if (named.length) return named;
   let best: AttributeId | null = null, v = 0;
   for (const k of TRIAL_ATTRS) {
     const p = a.pointsAwarded?.[k] ?? 0;
     if (p > v) { v = p; best = k; }
   }
-  return best;
+  return best ? [best] : [];
 }
 
 // ── 逆境 ─────────────────────────────────────────────────────────────
@@ -449,7 +498,9 @@ export function adversityAttrs(activities: readonly GrowthRow[], warnings: reado
 export interface TrialDayTotals {
   /** 当天已经专注的分钟（各场向下取整后相加） */
   minutes: number;
-  /** 当天已经从试炼拿到的基础点 */
+  /** 当天已经折掉的番茄：每满 25 分钟一个 */
+  units: number;
+  /** 当天已经从试炼拿到的基础点（各项加起来） */
   base: number;
   sessions: number;
   passed: number;
@@ -459,31 +510,62 @@ export interface TrialDayTotals {
 
 type TrialRow = Pick<Activity, 'date' | 'trial' | 'pointsAwarded'>;
 
+const whole = (v: unknown): number => Math.max(0, Math.floor(Number(v) || 0));
+/** 这一场折掉了几个番茄。只记一项、也没碰到上限的，番茄数就是点数，凭据上不另写 */
+const unitsOf = (t: ActivityTrial): number => whole(t.units ?? t.base);
+/** 吃到逆境加成的是哪几项：只记一项的不另写，就是那一项 */
+const bonusAttrsOf = (t: ActivityTrial, attrs: readonly AttributeId[]): AttributeId[] =>
+  ((t.bonus ?? 0) <= 0 ? [] : Array.isArray(t.bonusAttrs) ? cleanAttrs(t.bonusAttrs) : attrs.slice(0, 1));
+
 export function trialDayTotals(activities: readonly TrialRow[], dayKey: string): TrialDayTotals {
-  const out: TrialDayTotals = { minutes: 0, base: 0, sessions: 0, passed: 0, bonusAttrs: [] };
+  const out: TrialDayTotals = { minutes: 0, units: 0, base: 0, sessions: 0, passed: 0, bonusAttrs: [] };
   for (const a of activities) {
     const t = trialOf(a);
     if (!t || trialDayKey(a.date) !== dayKey) continue;
     out.minutes += Math.floor(t.sec / 60);
-    out.base += Math.max(0, Math.floor(Number(t.base) || 0));
+    out.units += unitsOf(t);
+    out.base += whole(t.base);
     out.sessions += 1;
     if (t.passed) out.passed += 1;
-    if ((t.bonus ?? 0) > 0) {
-      const attr = trialAttrOf(a);
-      if (attr && !out.bonusAttrs.includes(attr)) out.bonusAttrs.push(attr);
-    }
+    for (const k of bonusAttrsOf(t, trialAttrsOf(a))) if (!out.bonusAttrs.includes(k)) out.bonusAttrs.push(k);
   }
   return out;
 }
 
-export interface TrialReward {
-  /** 这一场按时长折出来的基础点 */
+export type TrialPoints = Partial<Record<AttributeId, number>>;
+
+interface TrialSpread {
+  /** 每一项各几点（基础 + 加成）；没分到的不写 */
+  points: TrialPoints;
+  /** 基础点：各项加起来 */
   base: number;
-  /** 逆境加成 */
+  /** 逆境加成：各项加起来 */
   bonus: number;
-  /** 当天的上限把这一场的点截掉了 */
-  capped: boolean;
-  /** 结算后离下一点还差几分钟（已到上限为 null） */
+  /** 吃到加成的那几项 */
+  bonusAttrs: AttributeId[];
+}
+
+/**
+ * 点怎么分到每一项上：先每项各 1，再给正在逆流的那几项加成，剩下的番茄一轮一轮往上加——
+ * 碰到一场 4 点的顶就停，所以分不匀的时候，先选的那几项多一点。
+ */
+function spreadPoints(attrs: readonly AttributeId[], units: number, bonusOn: readonly AttributeId[], baseMax: number): TrialSpread {
+  const out: TrialSpread = { points: {}, base: 0, bonus: 0, bonusAttrs: [] };
+  const room = () => out.base + out.bonus < TRIAL_RUN_POINT_CAP;
+  const give = (k: AttributeId) => { out.points[k] = (out.points[k] ?? 0) + 1; };
+  const round = () => { for (const k of attrs) if (room() && out.base < baseMax) { give(k); out.base += 1; } };
+  if (units > 0) round();
+  for (const k of bonusOn) if (room()) { give(k); out.bonus += 1; out.bonusAttrs.push(k); }
+  for (let n = 1; n < units && room() && out.base < baseMax; n++) round();
+  return out;
+}
+
+export interface TrialReward extends TrialSpread {
+  /** 这一场折掉几个番茄 */
+  units: number;
+  /** 被哪条上限截掉了一截：day = 今天的 10 点，run = 一场的 4 点 */
+  capped: 'day' | 'run' | null;
+  /** 结算后离下一个番茄还差几分钟（今天的点满了为 null） */
   nextIn: number | null;
 }
 
@@ -492,42 +574,111 @@ export interface TrialReward {
  * 逆境加成：开场时这项属性在逆流里、这一场守住了、当天这项属性还没吃过。
  */
 export function trialReward(i: {
-  minutes: number; passed: boolean; adversity: boolean; attribute: AttributeId; totals: TrialDayTotals;
+  minutes: number; passed: boolean; attrs: readonly AttributeId[]; tides: readonly AttributeId[]; totals: TrialDayTotals;
 }): TrialReward {
-  const minutes = Math.max(0, Math.floor(i.minutes));
-  const bankedAfter = i.totals.minutes + minutes;
-  const due = Math.floor(bankedAfter / TRIAL_UNIT_MIN) - i.totals.base;
+  const banked = i.totals.minutes + Math.max(0, Math.floor(i.minutes));
+  const units = Math.max(0, Math.floor(banked / TRIAL_UNIT_MIN) - i.totals.units);
   const room = Math.max(0, TRIAL_DAILY_POINT_CAP - i.totals.base);
-  const base = Math.max(0, Math.min(due, room));
-  const capped = due > room;
-  const bonus = i.adversity && i.passed && !i.totals.bonusAttrs.includes(i.attribute) ? 1 : 0;
-  const atCap = i.totals.base + base >= TRIAL_DAILY_POINT_CAP;
-  // 零头：当天累计的分钟里，还没折成点的那部分
-  const leftover = bankedAfter - (i.totals.base + base) * TRIAL_UNIT_MIN;
-  const nextIn = atCap ? null : Math.max(1, TRIAL_UNIT_MIN - Math.max(0, Math.min(TRIAL_UNIT_MIN - 1, leftover)));
-  return { base, bonus, capped, nextIn };
+  const bonusOn = i.passed ? i.attrs.filter((k) => i.tides.includes(k) && !i.totals.bonusAttrs.includes(k)) : [];
+  const got = spreadPoints(i.attrs, units, bonusOn, room);
+  const short = got.base + got.bonus < units * i.attrs.length + bonusOn.length;
+  // 零头：当天累计的分钟里，还没折成番茄的那部分
+  const leftover = Math.max(0, Math.min(TRIAL_UNIT_MIN - 1, banked - (i.totals.units + units) * TRIAL_UNIT_MIN));
+  return {
+    ...got, units,
+    capped: !short ? null : got.base >= room ? 'day' : 'run',
+    nextIn: got.base >= room ? null : TRIAL_UNIT_MIN - leftover,
+  };
 }
 
-/** 开场前的预告：守满 minutes 分钟这一场会出几点 */
-export function previewReward(minutes: number, adversity: boolean, attribute: AttributeId, totals: TrialDayTotals): TrialReward {
-  return trialReward({ minutes, passed: true, adversity, attribute, totals });
+/** 开场前的预告：连着 rounds 场、每场都走满 minutes 分钟，一共出几点（每一场各有各的 4 点上限，逆境加成一天一次） */
+export function previewReward(i: {
+  minutes: number; rounds?: number; attrs: readonly AttributeId[]; tides: readonly AttributeId[]; totals: TrialDayTotals;
+}): { points: TrialPoints; total: number; bonus: number; nextIn: number | null } {
+  const totals: TrialDayTotals = { ...i.totals, bonusAttrs: [...i.totals.bonusAttrs] };
+  const out = { points: {} as TrialPoints, total: 0, bonus: 0, nextIn: null as number | null };
+  for (let n = 0; n < Math.max(1, i.rounds ?? 1); n++) {
+    const r = trialReward({ minutes: i.minutes, passed: true, attrs: i.attrs, tides: i.tides, totals });
+    for (const k of i.attrs) if (r.points[k]) out.points[k] = (out.points[k] ?? 0) + (r.points[k] as number);
+    out.total += r.base + r.bonus;
+    out.bonus += r.bonus;
+    out.nextIn = r.nextIn;
+    totals.minutes += Math.max(0, Math.floor(i.minutes));
+    totals.units += r.units;
+    totals.base += r.base;
+    totals.bonusAttrs.push(...r.bonusAttrs);
+  }
+  return out;
 }
+
+/** 点数那几样在凭据上怎么写：能从别的推出来的不写（只记一项、没碰到上限的，和以前写的一模一样） */
+export const trialLedger = (r: Pick<TrialReward, 'base' | 'bonus' | 'bonusAttrs' | 'units'>, attrs: readonly AttributeId[]): Pick<ActivityTrial, 'base' | 'bonus' | 'units' | 'attrs' | 'bonusAttrs'> => ({
+  base: r.base,
+  ...(r.bonus > 0 ? { bonus: r.bonus } : {}),
+  ...(r.units !== r.base ? { units: r.units } : {}),
+  ...(attrs.length > 1 ? { attrs: [...attrs], ...(r.bonus > 0 ? { bonusAttrs: r.bonusAttrs } : {}) } : {}),
+});
+
+// ── 没走满扣 1 点（自己在设置里开的） ────────────────────────────────
+
+/** 扣点那条记录的 id：从这一场的 id 推出来——结算到一半被杀、下次再结一遍，也不会扣两次 */
+export const fineRecordId = (runId: string): string => `${runId}.fine`;
+
+/** 这一次为什么扣不着：那一项已经是 0 / 那天扣满 2 点了 / 那天逆流已经扣过它了 */
+export type FineBlock = 'zero' | 'max' | 'tide';
+
+type FineRow = Pick<Activity, 'date' | 'category' | 'pointsAwarded'>;
+
+/** 扣得着返回 null */
+export function fineBlock(i: { attr: AttributeId; points: number; activities: readonly FineRow[]; dayKey: string }): FineBlock | null {
+  if (i.points <= 0) return 'zero';
+  let taken = 0;
+  for (const a of i.activities) {
+    if (a.category !== 'trial_fine' && a.category !== 'countercurrent') continue;
+    if (trialDayKey(a.date) !== i.dayKey) continue;
+    if (a.category === 'trial_fine') taken += 1;
+    else if ((a.pointsAwarded?.[i.attr] ?? 0) < 0) return 'tide';
+  }
+  return taken >= TRIAL_FINE_DAILY_MAX ? 'max' : null;
+}
+
+/** 扣点那条记录上的话 */
+export const fineDescription = (name: string, label: string, i: { plannedMin: number; doneMin: number }): string =>
+  `试炼没走满 ${name} -1（${label.trim() || TRIAL_UNNAMED}：约好 ${i.plannedMin} 分钟，走了 ${i.doneMin} 分钟）`;
+
+/** 此刻收工会不会碰上「没走满扣 1 点」：这一场开着它、过了反悔的那一分钟、钟还没走到头 */
+export const fineOnStop = (run: TrialRun, now: number): boolean =>
+  !!run.fine && run.phase === 'focus' && elapsedSec(run, now) >= TRIAL_FINE_GRACE_SEC && remainingSec(run, now) > 0;
 
 // ── 往短了改 ─────────────────────────────────────────────────────────
 
+export interface AmendedTrial extends TrialSpread {
+  minutes: number;
+  sec: number;
+  units: number;
+  passed: boolean;
+}
+
+/** 这一场原来各项拿了几点（塔罗 / 技能那些加成之前的数） */
+export const trialPointsOf = (t: ActivityTrial, attrs: readonly AttributeId[]): TrialPoints => (attrs.length === 1
+  ? { [attrs[0]]: whole(t.base) + whole(t.bonus) }
+  : spreadPoints(attrs, unitsOf(t), bonusAttrsOf(t, attrs), whole(t.base)).points);
+
 /**
  * 收工之后把时长往短了改（正计时忘了关、守到一半睡着了）：新的时长之下各样剩多少。**只会变少**——往长了改等于自己给自己发点。
- * 基础点按改完之后的当天累计重算：那天一共该有几点，多出来的从这一场里退（退不过这一场自己拿的）。
+ * 番茄按改完之后的当天累计重算：那天一共该有几个，多出来的从这一场里退（退不过这一场自己折的）；点跟着番茄走。
  */
-export function amendedTrial(t: ActivityTrial, minutes: number, dayTotals: Pick<TrialDayTotals, 'minutes' | 'base'>): { minutes: number; sec: number; base: number; bonus: number; passed: boolean } {
+export function amendedTrial(t: ActivityTrial, minutes: number, day: Pick<TrialDayTotals, 'minutes' | 'units'>, attrs: readonly AttributeId[]): AmendedTrial {
   const was = Math.floor(t.sec / 60);
-  const baseWas = Math.max(0, Math.floor(Number(t.base) || 0));
+  const unitsWas = unitsOf(t), bonusOn = bonusAttrsOf(t, attrs);
   const m = Math.min(was, Math.max(TRIAL_MIN_RECORD_MIN, Math.floor(Number.isFinite(minutes) ? minutes : was)));
-  if (m >= was) return { minutes: was, sec: t.sec, base: baseWas, bonus: t.bonus ?? 0, passed: t.passed };
-  const allowed = Math.min(TRIAL_DAILY_POINT_CAP, Math.floor((dayTotals.minutes - was + m) / TRIAL_UNIT_MIN));
-  const base = Math.max(0, baseWas - Math.max(0, dayTotals.base - allowed));
+  if (m >= was) {
+    return { minutes: was, sec: t.sec, units: unitsWas, base: whole(t.base), bonus: t.bonus ?? 0, bonusAttrs: bonusOn, points: trialPointsOf(t, attrs), passed: t.passed };
+  }
+  const allowed = Math.floor((day.minutes - was + m) / TRIAL_UNIT_MIN);
+  const units = Math.max(0, unitsWas - Math.max(0, day.units - allowed));
   const passed = t.passed && (t.mode === 'stopwatch' ? m >= TRIAL_STOPWATCH_PASS_MIN : m >= t.plannedMin);
-  return { minutes: m, sec: m * 60, base, bonus: passed ? (t.bonus ?? 0) : 0, passed };
+  return { minutes: m, sec: m * 60, units, ...spreadPoints(attrs, units, passed ? bonusOn : [], whole(t.base)), passed };
 }
 
 /** 塔罗 / 技能 / 面具这些加成是乘在原始点上的：原始点从 from 退到 to，实际记上去的那个数按同样的比例退 */
@@ -548,7 +699,7 @@ export interface TrialStats {
   totalMin: number;
   totalPassed: number;
   totalSessions: number;
-  /** 最近 7 天各属性的分钟（没出点的场次不计入任何属性） */
+  /** 最近 7 天各属性的分钟（记在几项上的，每一项都算这么久） */
   weekByAttr: Record<AttributeId, number>;
   /** 连着几天有通过的试炼（今天还没有就从昨天数起） */
   passStreak: number;
@@ -582,13 +733,12 @@ export function trialStats(activities: readonly TrialRow[], now: Date): TrialSta
       days[idx].minutes += m;
       s.weekMin += m;
       if (t.passed) s.weekPassed += 1;
-      const attr = trialAttrOf(a);
-      if (attr) weekByAttr[attr] += m;
+      for (const k of trialAttrsOf(a)) weekByAttr[k] += m;
     }
     if (key === todayKey) {
       s.todayMin += m;
       s.todaySessions += 1;
-      s.todayBase += Math.max(0, Math.floor(Number(t.base) || 0));
+      s.todayBase += whole(t.base);
       if (t.passed) s.todayPassed += 1;
     }
   }

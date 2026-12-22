@@ -4,7 +4,7 @@
  *   整屏的：试炼中（入夜）/ 通过 / 歇（天亮）——盖住底栏，收起来以后由底栏上沿那一条接着走。
  * 怎么算在 utils/trial，钟和结算在 utils/trialRun，每一屏长什么样在 components/trial。
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '@/store';
 import { P3RPage } from '@/components/p3r/kit';
@@ -19,12 +19,12 @@ import { TrialStage, type Enter, type Scene } from '@/components/trial/Stage';
 import { SoundPop } from '@/components/trial/SoundPop';
 import { TargetPop } from '@/components/trial/TargetPicker';
 import { useIdle, useNow, useSettleWhenDue, useWakeLock, wakeLockSupported } from '@/components/trial/hooks';
-import { keyOfTarget, useNames, useSkin, useTargets, useTrialDay } from '@/components/trial/shared';
+import { keyOfTarget, useFineBlock, useNames, useSkin, useTargets, useTrialDay } from '@/components/trial/shared';
 import { EndPop, NotesPop, RulesPop, ShortenPop } from '@/components/trial/sheets';
 import { leaveTrial } from '@/components/trial/where';
 import { useBoldness } from '@/utils/boldness';
 import { useBackHandler } from '@/utils/useBackHandler';
-import { TRIAL_MIN_RECORD_MIN, isPaused } from '@/utils/trial';
+import { TRIAL_MIN_RECORD_MIN, isPaused, targetOf, trialDayKey } from '@/utils/trial';
 import {
   clearTrialResult, pauseTrial, reopenTrialResult, resumeTrial, retargetNext, setTrialDraft, setTrialPrefs, skipRest, startRest, stopSeries, useTrialStore,
 } from '@/utils/trialRun';
@@ -48,10 +48,13 @@ export const Trial = () => {
   useSettleWhenDue(run, now);
   const { totals, tides } = useTrialDay(now);
   const notes = useTrialNotes((s) => s.notes.length);
+  const fineOff = useFineBlock(run?.attribute ?? prefs.attribute, trialDayKey(run?.startedAt ?? now));
 
   const [view, setView] = useState<'setup' | 'records'>('setup');
   const [pop, setPop] = useState<'end' | 'notes' | 'swap' | 'shorten' | 'rules' | 'sound' | null>(null);
   const close = () => setPop(null);
+  // 立约页和战绩是同一页里换的内容，滚动条不会自己回去：换了就回到顶上，不然标题会切掉半截
+  useLayoutEffect(() => { const root = document.getElementById('root'); if (root && root.scrollTop) root.scrollTop = 0; }, [view]);
 
   const paused = !!run && isPaused(run);
   const resting = run?.phase === 'rest';
@@ -59,9 +62,10 @@ export const Trial = () => {
   const quiet = result?.kind === 'discard' && result.end === 'hand';
   useEffect(() => {
     if (!quiet || !result) return;
-    showLkToast({ text: result.minutes >= TRIAL_MIN_RECORD_MIN ? '收工了，这一场没留记录' : `不满 ${TRIAL_MIN_RECORD_MIN} 分钟，没有留下记录`, icon: 'info' });
+    const text = result.minutes >= TRIAL_MIN_RECORD_MIN ? '收工了，这一场没留记录' : `不满 ${TRIAL_MIN_RECORD_MIN} 分钟，没有留下记录`;
+    showLkToast({ text: result.fine === 'taken' ? `${text}，扣了 1 点${names[result.attribute]}` : text, icon: 'info' });
     clearTrialResult();
-  }, [quiet, result]);
+  }, [quiet, result, names]);
 
   const showResult = !!result && !quiet && run?.phase !== 'focus';
   const scene: Scene | null = !here ? null : showResult ? 'pass' : run ? (resting ? 'rest' : 'focus') : null;
@@ -115,7 +119,7 @@ export const Trial = () => {
         >
           {scene === 'focus' && run && (
             <FocusView
-              run={run} now={now} skin={skin} names={names} totals={totals} nth={totals.sessions + 1} settling={settling} notifBlocked={notifBlocked} tools={tools}
+              run={run} now={now} skin={skin} names={names} totals={totals} nth={totals.sessions + 1} settling={settling} fining={!!run.fine && !fineOff} notifBlocked={notifBlocked} tools={tools}
               onLeave={leaveTrial} onPause={pauseTrial} onResume={resumeTrial} onEnd={() => setPop('end')}
             />
           )}
@@ -130,18 +134,18 @@ export const Trial = () => {
               result={result} skin={skin} names={names} seriesResting={!!resting && !!run?.series}
               onClose={clearTrialResult} onRest={(m) => { startRest(m); }} onShorten={() => setPop('shorten')}
               onStop={() => { if (resting) stopSeries(); clearTrialResult(); }}
-              onAgain={() => { useTrialStore.setState({ draft: { label: result.label, attribute: result.attribute, todoId: result.todoId, stepId: result.stepId } }); if (resting) stopSeries(); clearTrialResult(); setView('setup'); }}
+              onAgain={() => { useTrialStore.setState({ draft: targetOf(result) }); if (resting) stopSeries(); clearTrialResult(); setView('setup'); }}
             />
           )}
         </TrialStage>
 
-        <EndPop open={pop === 'end'} run={run} now={now} onClose={close} />
+        <EndPop open={pop === 'end'} run={run} now={now} names={names} onClose={close} />
         <NotesPop open={pop === 'notes'} onClose={close} />
         <SoundPop open={pop === 'sound'} onClose={close} />
         <ShortenPop open={pop === 'shorten'} result={result ?? last} names={names} onClose={close} />
         <RulesPop open={pop === 'rules'} onClose={close} nativeSide={nativeSide} />
         <TargetPop
-          open={pop === 'swap'} onClose={close} title="下一场换一件" options={options} tides={tides} free={run?.attribute ?? prefs.attribute}
+          open={pop === 'swap'} onClose={close} title="下一场换一件" options={options} tides={tides} free={run ?? prefs}
           selected={run ? keyOfTarget(run) : undefined}
           onPick={(t) => { retargetNext(t); showLkToast({ text: `下一场：${t.label}`, ...(run ? { ms: 2200 } : {}) }); }}
         />

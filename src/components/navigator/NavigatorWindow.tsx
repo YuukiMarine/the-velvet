@@ -1642,6 +1642,8 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
     } catch { return null; }
   }, [isDoneCard, m.draft?.kind, actionRow?.undoJson]);
   const trialStillRunning = !!startedTrialId && startedTrialId === runningTrialId;
+  // 回执旁有几个按钮：一个跟在字后面，两个起另起一行（第 38 批 aa，不然字被压成一窄条）
+  const receiptActs = [calendarTodo, trialStillRunning && onOpenTrial, undoable && onUndo].filter(Boolean).length;
   useEffect(() => {
     if (!undoable) return;
     const t = window.setInterval(tickUndo, 30_000);
@@ -1781,7 +1783,7 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
         </div>
       )}
       {done && m.receipt && (
-        <div className={`mt-3 flex items-start gap-2 border-t pt-3 ${bright ? 'border-[#dcebfb]' : 'border-white/10'}`}>
+        <div className={`mt-3 flex items-start gap-2 border-t pt-3 ${receiptActs > 1 ? 'flex-wrap' : ''} ${bright ? 'border-[#dcebfb]' : 'border-white/10'}`}>
           {/* 回执前的小猫头是**行内 16px 图标位**，不是头像壳：这里必须关掉 fillWhenPhoto。
               开着时上传的照片走的是 absolute inset-0，而这个 span 没有定位，
               absolute 会一路找到卡片本体当包含块——照片直接铺满整张卡（用户上报
@@ -1794,6 +1796,7 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
             <CatFace className="h-4 w-4" fillWhenPhoto={false} />
           </span>
           <p className={`min-w-0 flex-1 text-[13px] font-bold leading-relaxed opacity-80 [overflow-wrap:anywhere] ${m.undone ? 'line-through' : ''}`}>{m.receipt}</p>
+          {receiptActs > 0 && <div className={receiptActs > 1 ? '-mt-1 flex w-full justify-end gap-2' : 'flex shrink-0'}>
           {calendarTodo && (
             <button type="button" disabled={busy} onClick={() => { void addTodoToCalendar(calendarTodo); }} aria-label="加到日历" className={`${sk.cardBtnText} shrink-0`}>
               加到日历
@@ -1809,6 +1812,7 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
               撤销
             </button>
           )}
+          </div>}
         </div>
       )}
     </div>

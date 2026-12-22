@@ -12,10 +12,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
+import type { AttributeId } from '@/types';
 import { zClass } from '@/utils/zIndex';
 import { useModalA11y } from '@/utils/useModalA11y';
 import { useBackHandler } from '@/utils/useBackHandler';
-import { TRIAL_PRESETS, TRIAL_ROUNDS_MAX, TRIAL_STOPWATCH_PASS_MIN } from '@/utils/trial';
+import { TRIAL_ATTR_MAX, TRIAL_PRESETS, TRIAL_ROUNDS_MAX, TRIAL_RUN_POINT_CAP, TRIAL_STOPWATCH_PASS_MIN, attrsOf, splitAttrs } from '@/utils/trial';
+import { fineIfStarted } from '@/utils/trialRun';
 import { roundsOf } from '@/utils/navigatorTrial';
 import { WishMountPicker } from '@/components/wish/WishMountPicker';
 import {
@@ -428,12 +430,16 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
       )}
 
       {d.kind === 'trial' && (() => {
-        // 开一场试炼（第 38 批 n）：和试炼页立约那几项一样——做什么、记在哪一项、多长时间
+        // 开一场试炼（第 38 批 n）：和试炼页立约那几项一样——做什么、记在哪几项、多长时间
         const boundTodo = d.todoId ? useAppStore.getState().todos.find((t) => t.id === d.todoId) : undefined;
         // 助手给的时长不在那几档里（比如 40 分）：多出一枚选中的档位，别悄悄改成别的
         const spans = TRIAL_PRESETS.includes(d.minutes) ? TRIAL_PRESETS : [...TRIAL_PRESETS, d.minutes].sort((a, b) => a - b);
         // 说明小字：红 / 黄两套的纸面上，通用的浅灰看不清——跟着面板的字色走、压淡一点（夜间的黄主题面板是紫的，同样适用）
         const hintCls = bright ? 'mt-1.5 text-[12px] font-bold text-[#4b8fd9]' : p5 || p4 ? 'mt-1.5 text-[11px] font-bold opacity-60' : 'mt-1.5 text-[11px] text-gray-400';
+        const picked = attrsOf(d);
+        const full = picked.length >= TRIAL_ATTR_MAX;
+        const toggleAttr = (id: AttributeId, on: boolean) => patch({ more: undefined, ...splitAttrs(on ? picked.filter((k) => k !== id) : [...picked, id]) });
+        const fined = fineIfStarted(d);
         return (
           <>
             <div>
@@ -450,15 +456,19 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
               {boundTodo && <p className={hintCls}>对着任务「{boundTodo.title}」开的：通过以后可以顺手勾掉它。</p>}
             </div>
             <div>
-              <div className={labelCls} style={ink}>记在哪一项</div>
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="记在哪一项属性">
-                {ATTR_IDS.map((id) => (
-                  <button key={id} type="button" aria-pressed={d.attribute === id} onClick={() => patch({ attribute: id })}
-                    className={chipCls(d.attribute === id)} style={bright && d.attribute !== id ? ink : undefined}>
-                    {navAttrName(id)}
-                  </button>
-                ))}
+              <div className={labelCls} style={ink}>记在哪几项</div>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label={`记在哪几项属性，最多 ${TRIAL_ATTR_MAX} 项`}>
+                {ATTR_IDS.map((id) => {
+                  const on = picked.includes(id);
+                  return (
+                    <button key={id} type="button" aria-pressed={on} disabled={on ? picked.length === 1 : full} onClick={() => toggleAttr(id, on)}
+                      className={`${chipCls(on)}${!on && full ? ' opacity-40' : ''}`} style={bright && !on ? ink : undefined}>
+                      {navAttrName(id)}
+                    </button>
+                  );
+                })}
               </div>
+              <p className={hintCls}>{full ? `最多 ${TRIAL_ATTR_MAX} 项，想换先点掉一项。` : `最多 ${TRIAL_ATTR_MAX} 项，一场的点数加起来最多 +${TRIAL_RUN_POINT_CAP}。`}</p>
             </div>
             <div>
               <div className={labelCls} style={ink}>试炼多久</div>
@@ -493,7 +503,7 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
                     );
                   })}
                 </div>
-                <p className={hintCls}>{roundsOf(d) > 1 ? '中间会歇，歇完自动接下一场；确认后马上开始。' : '走满算通过；确认后钟马上开始走。'}</p>
+                <p className={hintCls}>{roundsOf(d) > 1 ? '中间会歇，歇完自动接下一场；确认后马上开始。' : '走满算通过；确认后钟马上开始走。'}{fined && `没走满扣 1 点${fined}。`}</p>
               </div>
             )}
           </>

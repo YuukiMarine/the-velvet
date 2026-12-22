@@ -1,5 +1,5 @@
 /**
- * 立约（第 38 批 v）：做什么、多久、连几场、记在哪一项——一屏放完，上次怎么设的这次还怎么摆着，点一下就能开。
+ * 立约（第 38 批 v）：做什么、多久、连几场、记在哪几项——一屏放完，上次怎么设的这次还怎么摆着，点一下就能开。
  *
  * 能拿几点直接写在按钮上；不再摊一堆灰字说明，规则在右上角的问号里。
  */
@@ -8,12 +8,12 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '@/store';
 import type { AttributeId } from '@/types';
 import { LkIcon } from '@/components/ledger/ui/icons';
-import { LkBtn, LkSeg } from '@/components/ledger/ui/parts';
+import { LkBtn, LkSeg, cx } from '@/components/ledger/ui/parts';
 import { showLkToast } from '@/components/ledger/ui/toast';
 import { triggerNavFeedback } from '@/utils/feedback';
 import {
-  TRIAL_ATTRS, TRIAL_CUSTOM_MAX, TRIAL_CUSTOM_MIN, TRIAL_CUSTOM_STEP, TRIAL_PRESETS, TRIAL_ROUNDS_MAX, TRIAL_STOPWATCH_CAP_MIN, TRIAL_STOPWATCH_PASS_MIN, TRIAL_STRICT_AWAY_SEC,
-  clampMinutes, clampRounds, fmtMinutes, fmtTime, newFocusRun, previewReward, trialOf, wrapsUpAt, type TrialMode, type TrialTarget,
+  TRIAL_ATTRS, TRIAL_ATTR_MAX, TRIAL_CUSTOM_MAX, TRIAL_CUSTOM_MIN, TRIAL_CUSTOM_STEP, TRIAL_PRESETS, TRIAL_ROUNDS_MAX, TRIAL_STOPWATCH_CAP_MIN, TRIAL_STOPWATCH_PASS_MIN, TRIAL_STRICT_AWAY_SEC,
+  attrsOf, clampMinutes, clampRounds, fmtMinutes, fmtTime, newFocusRun, previewReward, splitAttrs, trialDayKey, trialOf, wrapsUpAt, type TrialMode, type TrialTarget,
 } from '@/utils/trial';
 import { setTrialDraft, setTrialPrefs, startTrial, useTrialStore } from '@/utils/trialRun';
 import { TrialHeader } from './Header';
@@ -21,7 +21,7 @@ import { Ruler } from './Ruler';
 import { useSoundName } from './SoundPop';
 import { TargetPop, TargetRow } from './TargetPicker';
 import { useMinute, wakeLockSupported } from './hooks';
-import { keyOfTarget, rewardChip, targetFrom, useNames, useTargets, useTrialDay, type Skin } from './shared';
+import { keyOfTarget, rewardChip, shortName, targetFrom, useFineBlock, useNames, useTargets, useTrialDay, type Skin } from './shared';
 
 const MINUTES: readonly number[] = Array.from({ length: (TRIAL_CUSTOM_MAX - TRIAL_CUSTOM_MIN) / TRIAL_CUSTOM_STEP + 1 }, (_, i) => TRIAL_CUSTOM_MIN + i * TRIAL_CUSTOM_STEP);
 /** 尺子一格 5 分钟：旧的自定时长（37 分钟）落到最近的一格 */
@@ -31,12 +31,13 @@ export function SetupView({ skin, onRecords, onRules, onSound }: { skin: Skin; o
   const soundName = useSoundName();
   const setCurrentPage = useAppStore((s) => s.setCurrentPage);
   const activities = useAppStore((s) => s.activities);
+  const fineOn = useAppStore((s) => s.settings.trialFineEnabled === true);
   const names = useNames();
   const { draft, prefs, nativeSide } = useTrialStore(useShallow((s) => ({ draft: s.draft, prefs: s.prefs, nativeSide: s.nativeSide })));
   const now = useMinute(true);
   const { totals, tides } = useTrialDay(now);
 
-  const [target, setTarget] = useState<TrialTarget>(() => ({ label: '', attribute: prefs.attribute }));
+  const [target, setTarget] = useState<TrialTarget>(() => ({ label: '', attribute: prefs.attribute, more: prefs.more }));
   const [mode, setMode] = useState<TrialMode>(prefs.mode);
   const [minutes, setMinutes] = useState(() => onScale(prefs.minutes));
   const [rounds, setRounds] = useState(() => clampRounds(prefs.rounds));
@@ -47,7 +48,7 @@ export function SetupView({ skin, onRecords, onRules, onSound }: { skin: Skin; o
   useEffect(() => {
     if (!draft) return;
     setTarget((t) => ({
-      label: draft.label ?? t.label, attribute: draft.attribute ?? t.attribute,
+      label: draft.label ?? t.label, ...splitAttrs(draft.attribute ? [draft.attribute, ...(draft.more ?? [])] : attrsOf(t)),
       ...(draft.todoId ? { todoId: draft.todoId, ...(draft.stepId ? { stepId: draft.stepId } : {}) } : {}),
     }));
     if (draft.minutes) { setMode('countdown'); setMinutes(onScale(draft.minutes)); }
@@ -91,9 +92,13 @@ export function SetupView({ skin, onRecords, onRules, onSound }: { skin: Skin; o
   const rows = rest.slice(0, tight > 1 ? 4 - tight : 3);
   const countdown = mode === 'countdown';
   const many = countdown ? rounds : 1;
-  const tide = tides.includes(target.attribute);
-  const tideGone = tide && previewReward(minutes, true, target.attribute, totals).bonus === 0;
-  const chip = rewardChip({ mode, minutes, rounds: many, attribute: target.attribute, adversity: tide, totals, names });
+  const attrs = useMemo(() => attrsOf(target), [target]);
+  const facing = attrs.filter((k) => tides.includes(k));
+  const tideGone = facing.length > 0 && facing.every((k) => totals.bonusAttrs.includes(k));
+  const pre = useMemo(() => previewReward({ minutes: countdown ? minutes : 0, rounds: many, attrs, tides, totals }), [countdown, minutes, many, attrs, tides, totals]);
+  const chip = rewardChip({ mode, minutes, rounds: many, attrs, pre, names });
+  const fineOff = useFineBlock(target.attribute, trialDayKey(now));
+  const fining = countdown && fineOn && !fineOff;
   const wraps = useMemo(
     () => (countdown ? wrapsUpAt(newFocusRun({ id: 'x', mode, minutes, label: '', attribute: target.attribute, rounds: many, before: totals.passed, now })) : null),
     [countdown, mode, minutes, target.attribute, many, totals.passed, now],
@@ -102,7 +107,18 @@ export function SetupView({ skin, onRecords, onRules, onSound }: { skin: Skin; o
 
   const begin = () => {
     triggerNavFeedback();
-    startTrial({ mode, minutes, rounds: many, label: target.label.trim(), attribute: target.attribute, todoId: target.todoId, stepId: target.stepId, strict: nativeSide && prefs.strict });
+    startTrial({ ...target, mode, minutes, rounds: many, label: target.label.trim(), strict: nativeSide && prefs.strict });
+  };
+  /** 自己写的字：换了一件事，绑着的任务就不算了；记在哪几项不动 */
+  const relabel = (label: string) => setTarget((t) => ({ label, ...splitAttrs(attrsOf(t)) }));
+  // 点一下加上，再点一下拿掉；先点上的是主的那一项（分不匀先给它，扣点也扣它）
+  const toggleAttr = (id: AttributeId) => {
+    const on = attrs.includes(id);
+    if (on ? attrs.length === 1 : attrs.length >= TRIAL_ATTR_MAX) {
+      showLkToast({ text: on ? '至少记一项' : `最多记 ${TRIAL_ATTR_MAX} 项，先点掉一项`, icon: 'info' });
+      return;
+    }
+    setTarget(({ more: _m, ...t }) => { void _m; return { ...t, ...splitAttrs(on ? attrs.filter((k) => k !== id) : [...attrs, id]) }; });
   };
   // 严格是什么：打开的那一下说一句，不常年占着一行（「怎么算」里也写着）
   const toggleStrict = () => {
@@ -133,10 +149,10 @@ export function SetupView({ skin, onRecords, onRules, onSound }: { skin: Skin; o
               {target.todoId && <span className="ok"><LkIcon name="check" size={19} sw={3} /></span>}
               <input
                 id="trial-label" data-plain value={target.label} maxLength={60} placeholder={rows.length ? '写一件，或从下面挑' : '比如：背单词'} aria-label="试炼做什么" enterKeyHint="done"
-                onChange={(e) => setTarget((t) => ({ label: e.target.value, attribute: t.attribute }))}
+                onChange={(e) => relabel(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur(); }}
               />
-              {target.label && <button type="button" className="tr-x" aria-label="清掉" onClick={() => setTarget((t) => ({ label: '', attribute: t.attribute }))}><LkIcon name="x" size={18} sw={2.4} /></button>}
+              {target.label && <button type="button" className="tr-x" aria-label="清掉" onClick={() => relabel('')}><LkIcon name="x" size={18} sw={2.4} /></button>}
             </label>
             {rows.length > 0 && (
               <div className="tr-rows" role="group" aria-label="挑一件">
@@ -172,16 +188,17 @@ export function SetupView({ skin, onRecords, onRules, onSound }: { skin: Skin; o
           </section>
         )}
 
-        <section className="tr-gap" aria-label="记在哪一项">
-          <div className={`tr-sec ${ink}`}>记在
+        <section className="tr-gap" aria-label="记在哪几项">
+          <div className={`tr-sec ${ink}`}>记在<em>最多 {TRIAL_ATTR_MAX} 项</em>
             {tides.length > 0 && (
-              <span className="r tide"><LkIcon name="tide" size={16} sw={2.8} />{tideGone ? `${names[target.attribute]}今天的逆流加成拿过了` : '正在逆流，通过多 +1'}</span>
+              <span className="r tide"><LkIcon name="tide" size={16} sw={2.8} />{tideGone ? '今天的逆流加成拿过了' : '正在逆流，通过多 +1'}</span>
             )}
           </div>
-          <div className="tr-attrs" role="group" aria-label="记在哪一项属性">
-            {TRIAL_ATTRS.map((id: AttributeId) => (
-              <button key={id} type="button" className="lk-s lk-cut" aria-pressed={target.attribute === id} onClick={() => setTarget((t) => ({ ...t, attribute: id }))}>
-                {names[id]}{tides.includes(id) && <span className="w" aria-label="正在逆流"><LkIcon name="tide" size={15} sw={3} /></span>}
+          <div className="tr-attrs" role="group" aria-label={`记在哪几项属性，最多 ${TRIAL_ATTR_MAX} 项`}>
+            {TRIAL_ATTRS.map((id) => (
+              <button key={id} type="button" className={cx('lk-s', names[id].length > 3 && 'sm')} aria-pressed={attrs.includes(id)} onClick={() => toggleAttr(id)}>
+                <span className="lk-cut">{names[id]}</span>{!!pre.points[id] && <i>+{pre.points[id]}</i>}
+                {tides.includes(id) && <span className="w" aria-label="正在逆流"><LkIcon name="tide" size={15} sw={3} /></span>}
               </button>
             ))}
           </div>
@@ -194,7 +211,10 @@ export function SetupView({ skin, onRecords, onRules, onSound }: { skin: Skin; o
         </div>
 
         <div className="tr-cta" data-over={over ? '1' : '0'}>
-          <LkBtn tone="pri" onClick={begin} data-testid="trial-start">开始试炼<b className="lk-s" data-testid="trial-preview">{chip}</b></LkBtn>
+          <LkBtn tone="pri" onClick={begin} data-testid="trial-start">
+            开始试炼<b className="lk-s" data-testid="trial-preview">{chip}</b>
+            {fining && <em data-testid="trial-fine">没走满{attrs.length > 1 ? ` ${shortName(names[attrs[0]])} ` : ' '}−1</em>}
+          </LkBtn>
         </div>
         <div ref={tail} aria-hidden style={{ height: 1, marginTop: -1 }} />
       </div>

@@ -10,8 +10,9 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAppStore, toLocalDateKey } from '@/store';
 import type { AttributeId } from '@/types';
 import { useUiChannel } from '@/ui/useUiChannel';
-import { fmtMinutes, trialDayTotals } from '@/utils/trial';
+import { TRIAL_ATTR_MAX, fmtMinutes, splitAttrs, trialDayTotals } from '@/utils/trial';
 import { currentAdversity, openTrialWith, useTrialStore } from '@/utils/trialRun';
+import { attrText } from './shared';
 
 export interface TrialSlideView { title: string; sub: string; onClick: () => void }
 
@@ -28,27 +29,30 @@ export const TrialSlide = ({ render }: { render: (p: TrialSlideView) => ReactNod
   const tides = useMemo(() => currentAdversity(), [activities, attributes, ccOn, todayKey]);
 
   if (tides.length > 0) {
-    return <>{render({ title: '逆境试炼', sub: `${tides.map((id) => names[id]).join('、')}在逆流里：对着它通过一场，多 +1`, onClick: () => openTrialWith({ attribute: tides[0] }) })}</>;
+    // 一场最多记三项：逆流里的不止三项时，先带上前三项
+    const sub = `${tides.length > TRIAL_ATTR_MAX ? `${tides.length} 项` : attrText(names, tides)}在逆流里：${tides.length > 1 ? `一场能顶回${tides.length > TRIAL_ATTR_MAX ? ` ${TRIAL_ATTR_MAX} 项` : '去'}` : '对着它通过一场，多 +1'}`;
+    return <>{render({ title: '逆境试炼', sub, onClick: () => openTrialWith(splitAttrs(tides)) })}</>;
   }
   const sub = totals.sessions > 0 ? `今天专注 ${fmtMinutes(totals.minutes)} · 通过 ${totals.passed} 场` : '一次只做一件事，时间折成属性点';
   return <>{render({ title: '逆境试炼', sub, onClick: () => openTrialWith(null) })}</>;
 };
 
+const NONE: readonly AttributeId[] = [];
 /** 「逆流预警」那张卡。cta = 右边 / 标题旁那几个字；没有 onClick = 试炼关着，只是一张告示 */
 export function useTideCard(warnings: readonly AttributeId[]): { cta: string; sub: string; onClick?: () => void } {
   const { names, enabled } = useAppStore(useShallow((s) => ({ names: s.settings.attributeNames, enabled: s.settings.trialEnabled !== false })));
-  /** 正在试炼的那一场对着哪一项：'' = 没在试炼，'-' = 在试炼、但这一项没在逆流 */
-  const facing = useTrialStore((s) => (s.run?.phase === 'focus' ? (s.run.adversity ? s.run.attribute : '-') : ''));
+  /** 正在试炼的那一场对着逆流里的哪几项（空的 = 选的都没在逆流）；undefined = 没在试炼 */
+  const facing = useTrialStore((s) => (s.run?.phase === 'focus' ? s.run.tides ?? NONE : undefined));
   if (enabled && facing) {
     return {
-      cta: '试炼中', sub: facing === '-' ? '逆流先等着，收工之后再算' : `逆流先等着；这一场通过，${names[facing as AttributeId]}就顶回去了`,
+      cta: '试炼中', sub: facing.length ? `逆流先等着；这一场通过，${attrText(names, facing)}就顶回去了` : '逆流先等着，收工之后再算',
       onClick: () => openTrialWith(null),
     };
   }
   return {
     cta: '开一场试炼顶回去',
     sub: `${warnings.map((id) => names[id]).join('、')} 已连续3日无增长，明日将${warnings.length > 1 ? '各' : ''}扣减 1 点`,
-    ...(enabled ? { onClick: () => openTrialWith({ attribute: warnings[0] }) } : {}),
+    ...(enabled ? { onClick: () => openTrialWith(splitAttrs(warnings)) } : {}),
   };
 }
 

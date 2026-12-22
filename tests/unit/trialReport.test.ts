@@ -11,11 +11,12 @@ import { TRIAL_NOTE_MAX, addTrialNote, dropTrialNote, noteToTodo, parseTrialNote
 
 const NOW = new Date('2026-12-22T21:00:00');
 const zero = { knowledge: 0, guts: 0, dexterity: 0, kindness: 0, charm: 0 };
-const T = (date: string, min: number, o: { label?: string; attr?: AttributeId; passed?: boolean; todoId?: string; stepId?: string; startedAt?: string } = {}): Activity => ({
+const T = (date: string, min: number, o: { label?: string; attr?: AttributeId; attrs?: AttributeId[]; passed?: boolean; fine?: 'on' | 'taken'; todoId?: string; stepId?: string; startedAt?: string } = {}): Activity => ({
   id: `${date}-${min}-${o.label ?? ''}`, userId: 'u', date: new Date(date), method: 'local', pointsAwarded: zero,
   description: `${o.label ?? '专注'}（专注 ${min} 分钟）`,
   trial: {
-    id: `${date}-${min}`, sec: min * 60, plannedMin: min, passed: o.passed ?? true, mode: 'countdown', base: 0, attr: o.attr ?? 'knowledge',
+    id: `${date}-${min}`, sec: min * 60, plannedMin: min, passed: o.passed ?? true, mode: 'countdown', base: 0, attr: o.attrs?.[0] ?? o.attr ?? 'knowledge',
+    ...(o.attrs ? { attrs: o.attrs } : {}), ...(o.fine ? { fine: o.fine } : {}),
     ...(o.todoId ? { todoId: o.todoId } : {}), ...(o.stepId ? { stepId: o.stepId } : {}), ...(o.startedAt ? { startedAt: new Date(o.startedAt).getTime() } : {}),
   },
 });
@@ -112,7 +113,25 @@ describe('试炼战绩', () => {
       T('2026-12-20T10:00:00', 25, { label: '背单词', attr: 'guts' }), T('2026-12-21T10:00:00', 25, { label: '背单词', attr: 'charm' }),
       T('2026-12-22T10:00:00', 25, { label: '练琴' }), T('2026-12-22T11:00:00', 25), T('2026-12-22T12:00:00', 25, { label: '有任务', todoId: 'a' }), T('2026-11-20T10:00:00', 25, { label: '上个月的' }),
     ], NOW, 3);
-    expect(list).toEqual([{ label: '练琴', attribute: 'knowledge', sessions: 1 }, { label: '背单词', attribute: 'charm', sessions: 2 }]);
+    expect(list).toEqual([{ label: '练琴', attrs: ['knowledge'], sessions: 1 }, { label: '背单词', attrs: ['charm'], sessions: 2 }]);
+  });
+
+  it('记在几项上的一场：每一项都算这么久，总时长不翻倍；下次再开还是那几项', () => {
+    const list = [T('2026-12-22T10:00:00', 30, { label: '练琴', attrs: ['charm', 'dexterity'] }), T('2026-12-21T10:00:00', 20, { label: '背单词' })];
+    const r = buildTrialReport(list, 'week', NOW);
+    expect(r.minutes).toBe(50);
+    expect(r.byAttr).toEqual([{ attr: 'dexterity', minutes: 30 }, { attr: 'charm', minutes: 30 }, { attr: 'knowledge', minutes: 20 }]);
+    expect(recentTrialLabels(list, NOW, 3)[0].attrs).toEqual(['charm', 'dexterity']);
+  });
+
+  it('带着「没走满扣 1 点」的：走满几场、扣过几点（不留记录的那种也扣，所以数的是扣点那几条）', () => {
+    const fined = (date: string): Activity => ({ id: `${date}.fine`, userId: 'u', date: new Date(date), method: 'local', category: 'trial_fine', pointsAwarded: { ...zero, knowledge: -1 }, description: '试炼没走满 知识 -1' });
+    const r = buildTrialReport([
+      T('2026-12-22T10:00:00', 25, { fine: 'on' }), T('2026-12-22T12:00:00', 25), T('2026-12-21T10:00:00', 20, { passed: false, fine: 'taken' }),
+      fined('2026-12-21T10:00:00'), fined('2026-12-20T10:00:00'), fined('2026-12-01T10:00:00'),
+    ], 'week', NOW);
+    expect(r).toMatchObject({ sessions: 3, kept: 1, fined: 2 });
+    expect(buildTrialReport([T('2026-12-22T10:00:00', 25)], 'week', NOW)).toMatchObject({ kept: 0, fined: 0 });
   });
 
   it('大数字和钟点的说法', () => {

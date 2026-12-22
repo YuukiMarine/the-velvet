@@ -86,8 +86,24 @@ describe('往后要响的每一声', () => {
   });
 
   it('一律叫「试炼」，不写「守住」', () => {
-    const plans = [run(), run({ rounds: 4 }), run({ mode: 'stopwatch' }), pauseRun(run(), T0 + MIN), newRestRun('b', 5, 'guts', T0)].map((r) => buildTrialPlan(r, nameOf));
+    const plans = [run(), run({ rounds: 4 }), run({ mode: 'stopwatch' }), pauseRun(run(), T0 + MIN), newRestRun('b', 5, 'guts', T0)].flatMap((r) => [buildTrialPlan(r, nameOf), buildTrialPlan(r, nameOf, 5, '温柔')]);
     expect(JSON.stringify(plans)).not.toContain('守');
+  });
+
+  it('记在几项上的：通知里列全', () => {
+    expect(said(buildTrialPlan(run({ more: ['guts', 'charm'] }), nameOf))[0][2]).toBe('09:46 到点 · 温柔、胆量、魅力');
+  });
+
+  it('没走满扣 1 点：锁屏上能把它收掉的每一处都先写明；没开 / 扣不着的一个字不多', () => {
+    const on = buildTrialPlan(run({ strict: true }), nameOf, 5, '温柔');
+    const off = buildTrialPlan(run({ strict: true }), nameOf);
+    expect(fillPlanText(on.finish.ask, { doneMin: 12 })).toBe('已经专注 12 分钟，没走满不算通过，扣 1 点温柔');
+    expect(fillPlanText(on.finish.askShort, { doneMin: 4 })).toBe('才 4 分钟，不留记录，扣 1 点温柔（头 1 分钟不扣）');
+    expect(on.strict?.warnText).toContain('扣 1 点');
+    expect(on.pause.text).toContain('扣 1 点');
+    expect(JSON.stringify(off)).not.toContain('扣');
+    // 后面那几场开始的时候还不知道扣不扣得着：段落上的字不变
+    expect(on.segments).toEqual(off.segments);
   });
 });
 
@@ -110,6 +126,12 @@ describe('逆流今天扣哪几项', () => {
   });
   it('今天对着它试炼通过了：顶回去了，不扣；没走满的不算', () => {
     expect(due([row('2026-12-20T07:30:00', {}, { trial: trial('kindness', true) }), row('2026-12-20T07:50:00', {}, { trial: trial('guts', false) })])).toEqual(['knowledge', 'guts', 'dexterity']);
+  });
+  it('一场记在几项上：通过了几项都顶回去；今天因为没走满扣过的那一项也不再扣', () => {
+    const more = { ...trial('kindness', true), attrs: ['kindness', 'dexterity'] as AttributeId[] };
+    expect(due([row('2026-12-20T07:30:00', {}, { trial: more })])).toEqual(['knowledge', 'guts']);
+    expect(due([row('2026-12-20T07:30:00', { guts: -1 }, { category: 'trial_fine' })])).toEqual(['knowledge', 'dexterity', 'kindness']);
+    expect(due([row('2026-12-19T07:30:00', { guts: -1 }, { category: 'trial_fine' })])).toEqual(['knowledge', 'guts', 'dexterity', 'kindness']);
   });
   it('刚打开逆流不满三天：不扣', () => {
     expect(due([], '2026-12-18')).toEqual([]);

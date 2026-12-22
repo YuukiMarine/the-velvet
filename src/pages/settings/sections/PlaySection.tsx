@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { cycleDayLabel, cycleInForce } from '@/utils/ledgerPeriods';
+import { TRIAL_FINE_DAILY_MAX } from '@/utils/trial';
 import { Card, Row, Divider, Toggle, Select, Btn, Input, LinkValue, useSettingsSkin, skinTokens } from '../kit';
 import { ATTRIBUTE_META } from '../pickers';
 
@@ -43,6 +44,13 @@ export const PlaySection = () => {
       <Card title="逆境试炼" meta={settings.trialEnabled !== false ? '番茄钟' : '已关闭'} index={1}>
         <Row id="trialEnabled" glyph="clock" label="逆境试炼" desc="番茄钟：一次只做一件事，专注的时间折成属性点。关掉后菜单、首页和任务菜单里的入口都收起来，已有的记录不动"
           control={<Toggle checked={settings.trialEnabled !== false} onChange={(v) => updateSettings({ trialEnabled: v })} aria-label="逆境试炼" />} />
+        {settings.trialEnabled !== false && (
+          <>
+            <Divider />
+            <Row id="trialFineEnabled" label="没走满扣 1 点" desc={`倒计时没走满就收工，从记着的那一项扣 1 点。头 1 分钟反悔不扣，一天最多扣 ${TRIAL_FINE_DAILY_MAX} 点，扣到 0 为止；走满了也不多给点`}
+              control={<Toggle checked={!!settings.trialFineEnabled} onChange={(v) => updateSettings({ trialFineEnabled: v })} aria-label="没走满扣 1 点" />} />
+          </>
+        )}
       </Card>
 
       <Card title="委托板" index={2}>

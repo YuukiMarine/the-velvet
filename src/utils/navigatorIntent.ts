@@ -47,8 +47,8 @@ import { isNativeHost } from '@/utils/aiTransport';
 import {
   TRIAL_ACTION_PROTOCOL, TRIAL_CUE_RE, TRIAL_EXAMPLES, TRIAL_RULE_PROTOCOL, trialContextLines, trialDraftFromAction, trialDraftLine, trialTriageLine,
 } from '@/utils/navigatorTrial';
-import { isGuarding, trialDayTotals } from '@/utils/trial';
-import { useTrialStore } from '@/utils/trialRun';
+import { attrsOf, isGuarding, todoTarget, trialDayTotals } from '@/utils/trial';
+import { fineIfStarted, useTrialStore } from '@/utils/trialRun';
 import type { AttributeId } from '@/types';
 
 export interface NavigatorTurnResult {
@@ -532,8 +532,8 @@ function toDraft(a: Record<string, unknown> | null | undefined, memoRefs: MemoRe
     // todoId 只认今天清单里还没做完的（防幻觉）
     const dueTodos = s.getDueTodosToday()
       .filter((x) => !s.getTodayTodoProgress(x.id).isComplete)
-      .map((x) => ({ id: x.id, title: x.title, attribute: x.attribute }));
-    return trialDraftFromAction(a, { dueTodos, fallbackAttribute: t.prefs.attribute });
+      .map((x) => ({ ...todoTarget(x), id: x.id, title: x.title }));
+    return trialDraftFromAction(a, { dueTodos, fallback: attrsOf(t.prefs) });
   }
   return undefined;
 }
@@ -771,7 +771,7 @@ function draftLine(d: NavigatorDraft): string {
     case 'forget':
       return `- 忘掉「${d.memoText}」（这条记忆作废）`;
     case 'trial':
-      return trialDraftLine(d, navAttrName);
+      return trialDraftLine(d, navAttrName, fineIfStarted(d));
     case 'editLedger': {
       const s = useAppStore.getState();
       return editLedgerDraftLine(d, (s.ledgerEntries ?? []).find((e) => e.id === d.entryId), s.ledgerAccounts ?? [], toLocalDateKey());

@@ -5,7 +5,7 @@ import { summarizeCounsel, type CounselContext, type CounselConfidantBrief, type
 import { db } from '@/db';
 import { bootGate } from '@/utils/bootGate';
 import { attrsToDecay } from '@/utils/countercurrent';
-import { TRIAL_ATTRS, amendedTrial, scaledAward, trialDayKey, trialDayTotals, trialDescription, trialLabelOf, trialOf, trialTotalsBetween } from '@/utils/trial';
+import { TRIAL_ATTRS, amendedTrial, fineBlock, fineDescription, fineRecordId, scaledAward, trialAttrsOf, trialDayKey, trialDayTotals, trialDescription, trialLabelOf, trialLedger, trialOf, trialPointsOf, trialTotalsBetween, type FineBlock } from '@/utils/trial';
 import { repairedGoalText, weeklyGoalRecordText } from '@/utils/weeklyGoalRecord';
 import { deleteImagesOfActivity, loadActivityImageIndex, findOrphanActivityImages, pruneOrphanActivityImages } from '@/utils/activityImages';
 import { freshUnreadSummary, reportPushDelivered, markReportPushScheduled } from '@/utils/reportNotice';
@@ -560,6 +560,8 @@ interface AppState {
   deleteActivity: (id: string) => Promise<void>;
   /** 试炼收工之后往短了改（第 38 批 u）：时长 / 通过与否 / 点数一起退，多记的点从属性里扣回。往长了改不动。返回改完的那条，不是试炼记录返回 null */
   amendTrial: (id: string, minutes: number) => Promise<Activity | null>;
+  /** 试炼没走满扣 1 点（第 38 批 aa，自己在设置里开的）。同一场叫几次都只扣一次；扣不着的说清楚为什么（怎么算见 utils/trial 的 fineBlock） */
+  fineTrial: (i: { runId: string; attr: AttributeId; at: number; label: string; plannedMin: number; doneMin: number }) => Promise<'taken' | FineBlock>;
   /**
    * 仅删除活动条目本身，不回退属性点 / 等级 / todoCompletion / level_up 副记录。
    * 使用场景：用户想清除记录但保留这次的成长成果（误录的描述、隐私清理等）。
@@ -966,6 +968,13 @@ let ensureAccountsInflight: Promise<void> | null = null;
 /** loadLedger 正在跑的那一趟：开机尾巴、建档、记账页兜底都会叫它，撞在一起时共用一趟 */
 let loadLedgerInflight: Promise<void> | null = null;
 
+/** 扣一项属性 1 点、留一条记录（逆流 / 试炼没走满）。在事务里叫；扣到 0 为止，跌破了门槛等级也跟着掉 */
+async function dockPoint(attr: Attribute, settings: Settings, row: Pick<Activity, 'id' | 'userId' | 'date' | 'description' | 'category'>): Promise<void> {
+  const points = Math.max(0, attr.points - 1);
+  await db.attributes.update(attr.id, { points, level: levelForPoints(points, thresholdsOf(settings, attr)) });
+  await db.activities.add({ ...row, pointsAwarded: { knowledge: 0, guts: 0, dexterity: 0, kindness: 0, charm: 0, [attr.id]: -1 }, method: 'local', important: false });
+}
+
 // ── 逆流（扣减那一步）──
 let decayInflight: Promise<AttributeId[]> | null = null;
 async function decayOnce(get: () => AppState): Promise<AttributeId[]> {
@@ -978,17 +987,9 @@ async function decayOnce(get: () => AppState): Promise<AttributeId[]> {
     decayed = attrsToDecay({ attributes, activities: await db.activities.toArray(), enabledAt: settings.countercurrentEnabledAt, today: new Date() });
     for (const attr of attributes) {
       if (!decayed.includes(attr.id)) continue;
-      const points = Math.max(0, attr.points - 1);
-      await db.attributes.update(attr.id, { points, level: levelForPoints(points, thresholdsOf(settings, attr)) });
-      await db.activities.add({
-        id: uuidv4(),
-        userId: user.id,
-        date: new Date(),
+      await dockPoint(attr, settings, {
+        id: uuidv4(), userId: user.id, date: new Date(), category: 'countercurrent',
         description: `逆流 ${settings.attributeNames[attr.id] || attr.id} -1（连日无增长）`,
-        pointsAwarded: { knowledge: 0, guts: 0, dexterity: 0, kindness: 0, charm: 0, [attr.id]: -1 },
-        method: 'local',
-        important: false,
-        category: 'countercurrent',
       });
     }
   });
@@ -3505,6 +3506,28 @@ export const useAppStore = create<AppState>((set, get) => ({
     await get().loadData();
   },
 
+  fineTrial: async ({ runId, attr, at, label, plannedMin, doneMin }) => {
+    const { user, settings } = get();
+    if (!user) return 'zero';
+    let fresh = false;
+    // 能不能扣、扣哪一条，都在同一个事务里拿库里最新的定：别的标签页、刚走完的逆流都算数
+    const out = await db.transaction('rw', [db.attributes, db.activities], async (): Promise<'taken' | FineBlock> => {
+      const id = fineRecordId(runId);
+      if (await db.activities.get(id)) return 'taken';
+      const row = await db.attributes.get(attr);
+      const blocked = fineBlock({ attr, points: row?.points ?? 0, activities: await db.activities.toArray(), dayKey: trialDayKey(at) });
+      if (!row || blocked) return blocked ?? 'zero';
+      await dockPoint(row, settings, {
+        id, userId: user.id, date: new Date(at), category: 'trial_fine',
+        description: fineDescription(settings.attributeNames[attr] || attr, label, { plannedMin, doneMin }),
+      });
+      fresh = true;
+      return 'taken';
+    });
+    if (fresh) await get().loadData();
+    return out;
+  },
+
   amendTrial: async (id, minutes) => {
     const { settings } = get();
     let saved: Activity | null = null;
@@ -3513,16 +3536,17 @@ export const useAppStore = create<AppState>((set, get) => ({
       const t = target ? trialOf(target) : null;
       if (!target || !t) return;
       const day = trialDayTotals(await db.activities.toArray(), trialDayKey(target.date));
-      const next = amendedTrial(t, minutes, day);
+      const attrs = trialAttrsOf(target);
+      const next = amendedTrial(t, minutes, day, attrs);
       saved = target;
       if (next.sec >= t.sec) return; // 没往短了改：原样
-      const rawWas = Math.max(0, t.base) + (t.bonus ?? 0);
+      const rawWas = trialPointsOf(t, attrs);
       const pointsAwarded = { ...target.pointsAwarded };
       const gone: NonNullable<Activity['levelUps']> = [];
       for (const k of TRIAL_ATTRS) {
         const got = pointsAwarded[k] ?? 0;
         if (got <= 0) continue;
-        const left = scaledAward(got, rawWas, next.base + next.bonus);
+        const left = scaledAward(got, rawWas[k] ?? 0, next.points[k] ?? 0);
         if (left === got) continue;
         pointsAwarded[k] = left;
         const attr = await db.attributes.get(k);
@@ -3534,13 +3558,13 @@ export const useAppStore = create<AppState>((set, get) => ({
         gone.push(...(target.levelUps ?? []).filter(lu => lu.attribute === k && lu.toLevel > level));
       }
       await dropLevelUpRows(target, gone, settings.attributeNames);
-      const { bonus: _b, ...keep } = t;
-      void _b;
+      const { bonus: _b, bonusAttrs: _k, units: _u, ...keep } = t;
+      void _b; void _k; void _u;
       const patch = {
         description: trialDescription(trialLabelOf(target), next.minutes),
         pointsAwarded,
         levelUps: (target.levelUps ?? []).filter(lu => !gone.includes(lu)),
-        trial: { ...keep, sec: next.sec, passed: next.passed, base: next.base, ...(next.bonus > 0 ? { bonus: next.bonus } : {}), amendedFrom: t.amendedFrom ?? t.sec },
+        trial: { ...keep, sec: next.sec, passed: next.passed, ...trialLedger(next, attrs), amendedFrom: t.amendedFrom ?? t.sec },
       };
       await db.activities.update(id, patch);
       saved = { ...target, ...patch };

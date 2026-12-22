@@ -189,7 +189,7 @@ describe('成长记录 CSV', () => {
 
   it('activityKind：每一种系统事件都有名字', () => {
     const cats: Array<NonNullable<Activity['category']>> = [
-      'skill_unlock', 'achievement_unlock', 'level_up', 'weekly_goal', 'countercurrent', 'shadow_defeat', 'confidant',
+      'skill_unlock', 'achievement_unlock', 'level_up', 'weekly_goal', 'countercurrent', 'trial_fine', 'shadow_defeat', 'confidant',
       'calling_card_clear', 'ledger', 'terminal_clear', 'bigdeal_step', 'bigdeal_clear', 'wish_fulfilled', 'return',
     ];
     for (const c of cats) expect(activityKind(act(at(2026, 1, 1), 'x', {}, { category: c }))).not.toBe('记录');

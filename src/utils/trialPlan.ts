@@ -11,16 +11,21 @@ import type { AttributeId } from '@/types';
 import type { TrialPlan, TrialPlanSegment } from '@/utils/trialNative';
 import {
   TRIAL_MIN_RECORD_MIN, TRIAL_NOTIF_BASE, TRIAL_PAUSE_MAX_MIN, TRIAL_PAUSE_WARN_MIN, TRIAL_REST_SHORT_MIN, TRIAL_STOPWATCH_NUDGE_MIN, TRIAL_STRICT_AWAY_SEC,
-  fmtMinutes, fmtTime, segmentsOf, singleRestId, type TrialRun, type TrialSegment,
+  attrsOf, fmtMinutes, fmtTime, segmentsOf, singleRestId, type TrialRun, type TrialSegment,
 } from '@/utils/trial';
 
 const MIN = 60_000;
 const whatOf = (run: Pick<TrialRun, 'label'>): string => run.label.trim() || '专注';
 const spanMin = (s: TrialSegment): number => Math.round((s.endsAt - s.startsAt) / MIN);
 
-/** restMin：单独一场走满以后，通知上那个「歇一会儿」给几分钟 */
-export function buildTrialPlan(run: TrialRun, attrName: (id: AttributeId) => string, restMin: number = TRIAL_REST_SHORT_MIN): TrialPlan {
+/**
+ * restMin：单独一场走满以后，通知上那个「歇一会儿」给几分钟。
+ * fined：没走满就收工会从哪一项扣 1 点（那一项的名字；不扣是空）。原生那边只会照着念，所以每一处能把它收掉的地方都先写明白。
+ */
+export function buildTrialPlan(run: TrialRun, attrName: (id: AttributeId) => string, restMin: number = TRIAL_REST_SHORT_MIN, fined = ''): TrialPlan {
   const what = whatOf(run);
+  const attrs = attrsOf(run).map(attrName).filter(Boolean).join('、');
+  const rule = fined ? '，没走满扣 1 点' : '';
   const countUp = run.mode === 'stopwatch' && run.phase === 'focus';
   const total = run.series?.total ?? 1;
   const paused = typeof run.pausedAt === 'number';
@@ -40,13 +45,13 @@ export function buildTrialPlan(run: TrialRun, attrName: (id: AttributeId) => str
     }
     if (countUp) {
       return {
-        ...base, title: what, text: `${fmtTime(run.startedAt)} 开始 · ${attrName(run.attribute)}`,
+        ...base, title: what, text: `${fmtTime(run.startedAt)} 开始 · ${attrs}`,
         doneTitle: '替你收工了', doneText: `「${what}」已经 ${fmtMinutes(Math.round(run.plannedSec / 60))}，记到这里。忘了关的话，回来可以往短了改`,
       };
     }
     return {
       // 几点到点放最前面：通知收着的时候这行放不下多少字，后面的截掉也不要紧
-      ...base, title: what, text: `{end} 到点 · ${total > 1 ? `第 ${s.index}/${total} 场` : attrName(run.attribute)}`,
+      ...base, title: what, text: `{end} 到点 · ${total > 1 ? `第 ${s.index}/${total} 场` : attrs}`,
       doneTitle: `试炼通过：${what}`,
       doneText: next && segs[i + 2]
         ? `歇 ${fmtMinutes(spanMin(next))}，{next} 接第 ${segs[i + 2].index} 场`
@@ -68,19 +73,19 @@ export function buildTrialPlan(run: TrialRun, attrName: (id: AttributeId) => str
     ...(paused ? { pausedAt: run.pausedAt } : {}),
     pause: {
       maxMs: TRIAL_PAUSE_MAX_MIN * MIN, warnMs: TRIAL_PAUSE_WARN_MIN * MIN,
-      title: `停着 · ${what}`, text: `停满 ${TRIAL_PAUSE_MAX_MIN} 分钟自动收工`,
-      warnTitle: '还停着', warnText: `「${what}」再停 ${TRIAL_PAUSE_MAX_MIN - TRIAL_PAUSE_WARN_MIN} 分钟，就按停之前的 {done}收工了`,
+      title: `停着 · ${what}`, text: `停满 ${TRIAL_PAUSE_MAX_MIN} 分钟自动收工${rule}`,
+      warnTitle: '还停着', warnText: `「${what}」再停 ${TRIAL_PAUSE_MAX_MIN - TRIAL_PAUSE_WARN_MIN} 分钟，就按停之前的 {done}收工了${rule}`,
       endTitle: `收工了：${what}`, endText: `停满 ${TRIAL_PAUSE_MAX_MIN} 分钟，按停之前的 {done}记下`,
     },
     finish: {
       minMs: TRIAL_MIN_RECORD_MIN * MIN,
-      ask: countUp ? '已经专注 {done}，现在收工？' : '已经专注 {done}，没走满不算通过',
-      askShort: `才 {done}，${short}不留记录`,
+      ask: countUp ? '已经专注 {done}，现在收工？' : `已经专注 {done}，没走满不算通过${fined ? `，扣 1 点${fined}` : ''}`,
+      askShort: fined ? `才 {done}，不留记录，扣 1 点${fined}（头 1 分钟不扣）` : `才 {done}，${short}不留记录`,
       title: `收工了：${what}`, text: '专注了 {done}，回来看看这一笔', textShort: `${short}，没有留下记录`,
     },
     ...(run.strict ? { strict: {
       ms: TRIAL_STRICT_AWAY_SEC * 1000,
-      warnTitle: '快回来，还在试炼', warnText: `离开满 ${TRIAL_STRICT_AWAY_SEC} 秒，「${what}」就当场收工`,
+      warnTitle: '快回来，还在试炼', warnText: `离开满 ${TRIAL_STRICT_AWAY_SEC} 秒，「${what}」就当场收工${rule}`,
       endTitle: `收工了：${what}`, endText: `离开满 ${TRIAL_STRICT_AWAY_SEC} 秒，停在你离开的那一刻`,
     } } : {}),
     ...(run.phase === 'focus' && !run.series && !countUp ? { rest: {

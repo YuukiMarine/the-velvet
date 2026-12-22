@@ -135,6 +135,7 @@ const CATEGORY_LABEL: Record<NonNullable<Activity['category']>, string> = {
   level_up: '升级',
   weekly_goal: '周目标',
   countercurrent: '逆流',
+  trial_fine: '试炼没走满',
   shadow_defeat: '战场',
   confidant: '同伴',
   calling_card_clear: '倒计时达成',

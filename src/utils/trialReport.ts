@@ -5,7 +5,7 @@
  * 当天的账 / 委托板 / 年终总结用的是 utils/trial 里那几个更小的（trialDayTotals / trialTotalsBetween）。
  */
 import type { Activity, AttributeId } from '@/types';
-import { TRIAL_ATTRS, TRIAL_UNNAMED, trialAttrOf, trialDayKey, trialLabelOf, trialMinutes, trialOf } from '@/utils/trial';
+import { TRIAL_ATTRS, TRIAL_UNNAMED, trialAttrsOf, trialDayKey, trialLabelOf, trialMinutes, trialOf } from '@/utils/trial';
 
 export type TrialRange = 'week' | 'month' | 'all';
 
@@ -37,6 +37,7 @@ export interface TrialDigest {
   hours: number[];
   /** 通过得最多的那个钟头；场次太少看不出来是 null */
   bestHour: number | null;
+  /** 记在几项上的一场，每一项都算这么久 */
   byAttr: Array<{ attr: AttributeId; minutes: number }>;
   byTask: TrialTaskRow[];
 }
@@ -45,12 +46,15 @@ export interface TrialReport extends TrialDigest {
   range: TrialRange;
   /** 提前收工（没通过）的场次 */
   early: number;
+  /** 开着「没走满扣 1 点」：走满了几场、扣过几次（不满 10 分钟的一场不留记录，那一次也在里面） */
+  kept: number;
+  fined: number;
   /** 上一段同样长的时间里专注了多少分钟；没有可比的（全部 / 刚开始用）是 null */
   prevMinutes: number | null;
   bars: TrialBar[];
 }
 
-type Row = Pick<Activity, 'date' | 'description' | 'trial' | 'pointsAwarded'>;
+type Row = Pick<Activity, 'date' | 'description' | 'trial' | 'pointsAwarded' | 'category'>;
 
 const WEEK_DAYS = 7;
 const MONTH_DAYS = 30;
@@ -102,8 +106,7 @@ export function digestTrials(activities: readonly Row[]): TrialDigest {
     spreadHours(hourSec, startMs, t.sec);
     if (t.passed) spreadHours(passSec, startMs, t.sec);
 
-    const attr = trialAttrOf(a);
-    if (attr) attrMin.set(attr, (attrMin.get(attr) ?? 0) + m);
+    for (const k of trialAttrsOf(a)) attrMin.set(k, (attrMin.get(k) ?? 0) + m);
 
     const tk = taskKeyOf(a);
     const row = tasks.get(tk) ?? { key: tk, ...(t.todoId ? { todoId: t.todoId } : {}), label: '', sessions: 0, passed: 0, minutes: 0, at: -Infinity };
@@ -182,7 +185,11 @@ export function buildTrialReport(activities: readonly Row[], range: TrialRange, 
   }
 
   const d = digestTrials(inside);
-  return { ...d, range, early: d.sessions - d.passed, prevMinutes: span && older ? prev : null, bars };
+  const fined = activities.filter((a) => a.category === 'trial_fine' && (!span || (trialDayKey(a.date) >= first && trialDayKey(a.date) <= todayKey))).length;
+  return {
+    ...d, range, early: d.sessions - d.passed, kept: inside.filter((a) => trialOf(a)?.passed && trialOf(a)?.fine).length, fined,
+    prevMinutes: span && older ? prev : null, bars,
+  };
 }
 
 // ── 立约页、任务上要用的 ─────────────────────────────────────────────
@@ -213,7 +220,8 @@ export function trialsOnDeal(activities: readonly Row[], todoId: string): { sess
   return out;
 }
 
-export interface TrialRecent { label: string; attribute: AttributeId | null; sessions: number }
+/** attrs：上次记在哪几项（老记录认不出来的是空的） */
+export interface TrialRecent { label: string; attrs: AttributeId[]; sessions: number }
 
 /** 最近自己写过的那几件（没绑任务的），新的在前：任务不多的人，下次不用再打一遍字 */
 export function recentTrialLabels(activities: readonly Row[], now: Date, limit: number, days = 21): TrialRecent[] {
@@ -225,9 +233,9 @@ export function recentTrialLabels(activities: readonly Row[], now: Date, limit: 
     const label = trialLabelOf(a);
     if (!label || label === TRIAL_UNNAMED) continue;
     const at = new Date(a.date).getTime();
-    const row = seen.get(label) ?? { label, attribute: null, sessions: 0, at: -Infinity };
+    const row = seen.get(label) ?? { label, attrs: [], sessions: 0, at: -Infinity };
     row.sessions += 1;
-    if (at > row.at) { row.at = at; row.attribute = trialAttrOf(a); }
+    if (at > row.at) { row.at = at; row.attrs = trialAttrsOf(a); }
     seen.set(label, row);
   }
   return [...seen.values()].sort((a, b) => b.at - a.at).slice(0, limit).map(({ at: _at, ...row }) => { void _at; return row; });

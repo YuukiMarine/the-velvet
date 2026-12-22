@@ -48,7 +48,9 @@ export interface Activity {
   important?: boolean;
   /** 记录时的天气（第 6 轮）：保存那一刻 10 分钟内的缓存天气；**只存本机**，上云时剥掉 */
   weather?: { icon: string; temp?: number; text?: string };
-  category?: 'skill_unlock' | 'achievement_unlock' | 'level_up' | 'weekly_goal' | 'countercurrent' | 'shadow_defeat' | 'confidant' | 'calling_card_clear' | 'ledger' | 'terminal_clear' | 'bigdeal_step' | 'bigdeal_clear' | 'wish_fulfilled' | 'return';
+  category?: 'skill_unlock' | 'achievement_unlock' | 'level_up' | 'weekly_goal' | 'countercurrent' | 'shadow_defeat' | 'confidant' | 'calling_card_clear' | 'ledger' | 'terminal_clear' | 'bigdeal_step' | 'bigdeal_clear' | 'wish_fulfilled' | 'return'
+    /** 试炼没走满扣掉的那 1 点（第 38 批 aa；自己在设置里开了才有） */
+    | 'trial_fine';
   /**
    * 回归补记（PRD_V2.6 §12）：这条是**事后补上的**，不是当天记的。
    *
@@ -92,18 +94,24 @@ export interface ActivityTrial {
   /** 走满约定的时长了（正计时：满一个番茄） */
   passed: boolean;
   mode: 'countdown' | 'stopwatch';
-  /** 这一场按时长折出来的基础点（加成前；每日上限就数它） */
+  /** 这一场按时长折出来的基础点（加成前，各项加起来；每日上限就数它） */
   base: number;
-  /** 逆境加成：开场时这项属性正在逆流预警里，通过了额外给的点 */
+  /** 逆境加成：开场时这项属性正在逆流预警里，通过了额外给的点（各项加起来） */
   bonus?: number;
+  /** 折掉了几个番茄（每满 25 分钟一个）。只在和 base 对不上时才写：记在几项上、或者碰到了上限 */
+  units?: number;
   /** 对着哪条任务开的（大事件的某一步：这里是那件大事，stepId 是那一步） */
   todoId?: string;
   stepId?: string;
   /** 中途暂停了几次 */
   pauses?: number;
   // ── 第 38 批 u 起多记的几样；老记录没有，读的地方都得当它可能缺 ──
-  /** 记在哪项属性上：一点没出的那几场，从加点里看不出是谁的 */
+  /** 记在哪项属性上（主的那一项）：一点没出的那几场，从加点里看不出是谁的 */
   attr?: AttributeId;
+  /** 记在几项上的（第 38 批 aa）：全部几项，主的在前；只记一项的不写 */
+  attrs?: AttributeId[];
+  /** 吃到逆境加成的是哪几项；只记一项的不写 */
+  bonusAttrs?: AttributeId[];
   /** 开始时刻（毫秒）：记录的日期是收工那一刻（跨了零点的压在开始那天），「几点最稳」要看这个 */
   startedAt?: number;
   /** 离开过几次 / 一共多少秒。只有安卓分得清「锁屏」和「切走」，别处没有这两项；安卓上 0 = 真的一次没离开 */
@@ -111,6 +119,8 @@ export interface ActivityTrial {
   awaySec?: number;
   /** 严格：离开超过 30 秒当场收工 */
   strict?: boolean;
+  /** 开着「没走满扣 1 点」走的这一场：on = 没扣（走满了，或者那天已经扣不着了），taken = 扣了（扣点另有一条 trial_fine） */
+  fine?: 'on' | 'taken';
   /** 连续试炼的一轮：同一轮几场共用一个 id，round = 第几场，rounds = 约了几场 */
   seriesId?: string;
   round?: number;
@@ -628,6 +638,8 @@ export interface Settings {
   bottomNavItems?: string[];
   /** 逆境试炼（番茄钟）总开关（第 38 批 m）。undefined = 开：入口、首页仪式卡、任务菜单里的「开一场试炼」都跟着它 */
   trialEnabled?: boolean;
+  /** 没走满扣 1 点（第 38 批 aa）：自己打开的，undefined = 关。只管倒计时的试炼；怎么扣见 utils/trial 的文件头 */
+  trialFineEnabled?: boolean;
   /** 第 30 批：音效 / 音乐是否响应系统静音模式（iOS 静音拨键 / 安卓静音·振动）。undefined = 平台默认（iOS 响应、安卓不响应） */
   soundRespectSilent?: boolean;
   /** 每日提醒时段列表；缺省时回退到 DEFAULT_SETTINGS 的两槽（晨/晚）。 */

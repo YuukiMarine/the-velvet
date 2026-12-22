@@ -17,6 +17,12 @@ const world = vi.hoisted(() => ({
   amended: [] as Array<[string, number]>,
   /** 叫了几次「重排提醒」 */
   resynced: 0,
+  /** 没走满扣 1 点：设置里开没开、每一项现在几点、store.fineTrial 收到的参数（按先后） */
+  fineOn: false,
+  points: {} as Record<string, number>,
+  fines: [] as Array<Record<string, unknown>>,
+  /** 扣完就被杀：记录还没来得及写 */
+  dieAfterFine: false,
 }));
 
 vi.mock('@/db', () => ({ db: { activities: { toArray: async () => world.rows.slice() } } }));
@@ -29,8 +35,21 @@ vi.mock('@/store', () => {
       getState: () => ({
         user: world.user,
         activities: world.rows,
-        settings: { attributeNames: { knowledge: '知识', guts: '胆量', dexterity: '灵巧', kindness: '温柔', charm: '魅力' } },
+        settings: { attributeNames: { knowledge: '知识', guts: '胆量', dexterity: '灵巧', kindness: '温柔', charm: '魅力' }, trialFineEnabled: world.fineOn },
+        attributes: Object.entries(world.points).map(([id, points]) => ({ id, points })),
         getCountercurrentWarnings: () => world.warnings,
+        // 和 store 里那个一样：id 从这一场推出来，重复叫只扣一次；扣不着把原因说回来
+        fineTrial: async (i: { runId: string; attr: string; at: number }) => {
+          world.fines.push({ ...i, after: world.rows.length });
+          const id = `${i.runId}.fine`;
+          if (!(world.rows as Array<{ id: string }>).some((a) => a.id === id)) {
+            if (!(world.points[i.attr] > 0)) return 'zero';
+            world.points[i.attr] -= 1;
+            world.rows.push({ id, userId: 'u', date: new Date(i.at), description: '没走满', method: 'local', category: 'trial_fine', pointsAwarded: { [i.attr]: -1 } });
+          }
+          if (world.dieAfterFine) throw new Error('killed');
+          return 'taken';
+        },
         amendTrial: async (id: string, minutes: number) => {
           world.amended.push([id, minutes]);
           const row = (world.rows as Array<{ id: string; trial: Record<string, unknown>; pointsAwarded: Record<string, number> }>).find((a) => a.id === id);
@@ -59,7 +78,7 @@ vi.mock('@/utils/notifications', () => ({ getNotifPermission: async () => 'grant
 vi.mock('@/utils/feedback', () => ({ triggerLightHaptic: () => undefined, triggerSuccessFeedback: () => undefined }));
 
 import {
-  __resetTrialForTest, clearTrialResult, currentAdversity, finishTrial, hydrateTrial, isPresetMinutes, openTrialWith, parseStoredRun, pauseTrial,
+  __resetTrialForTest, clearTrialResult, currentAdversity, fineIfStarted, fineNow, finishTrial, hydrateTrial, isPresetMinutes, openTrialWith, parseStoredRun, pauseTrial,
   reopenTrialResult, resumeTrial, retargetNext, settleIfDue, shortenTrial, skipRest, startRest, startTrial, stopSeries, trialBusyUntil, trialGuarding, useTrialStore,
   type TrialStartConfig,
 } from '@/utils/trialRun';
@@ -83,6 +102,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(T0);
   world.rows = []; world.added = []; world.user = { id: 'u' }; world.warnings = []; world.page = ''; world.dieAfterWrite = false; world.amended = []; world.resynced = 0;
+  world.fineOn = false; world.points = { knowledge: 5, guts: 5 }; world.fines = []; world.dieAfterFine = false;
   _installTrialNativeForTest(null);
   __resetTrialForTest();
 });
@@ -108,12 +128,21 @@ describe('开一场', () => {
     void finishTrial({ discard: true });
   });
 
-  it('开场时这项属性在逆流里：这一场带着逆境标', () => {
-    world.warnings = ['guts'];
-    expect(currentAdversity()).toEqual(['guts']);
-    start(25, { attribute: 'guts' });
-    expect(useTrialStore.getState().run?.adversity).toBe(true);
-    expect(stored()?.adversity).toBe(true);
+  it('开场时选了的里头正在逆流的那几项：这一场带着', () => {
+    world.warnings = ['guts', 'charm'];
+    expect(currentAdversity()).toEqual(['guts', 'charm']);
+    start(25, { attribute: 'knowledge', more: ['guts'] });
+    expect(useTrialStore.getState().run?.tides).toEqual(['guts']);
+    expect(stored()?.tides).toEqual(['guts']);
+  });
+
+  it('记在几项上：存进本机，也记进「上次怎么开的」；下一场只选一项就不留旧的', async () => {
+    start(25, { attribute: 'guts', more: ['charm', 'knowledge'] });
+    expect(stored()).toMatchObject({ attribute: 'guts', more: ['charm', 'knowledge'] });
+    expect(useTrialStore.getState().prefs).toMatchObject({ attribute: 'guts', more: ['charm', 'knowledge'] });
+    await finishTrial({ discard: true });
+    start(25, { attribute: 'charm' });
+    expect(useTrialStore.getState().prefs).toMatchObject({ attribute: 'charm', more: [] });
   });
 
   it('休息中可以直接开下一场；试炼中不能歇', async () => {
@@ -178,6 +207,19 @@ describe('到点自动结算', () => {
     expect(added()[0].pointsAwarded.guts).toBe(1);
     expect(added()[0].trial).toMatchObject({ base: 0, bonus: 1, passed: true });
     expect(useTrialStore.getState().result).toMatchObject({ base: 0, bonus: 1 });
+  });
+
+  it('记在三项上：各 +1，凭据上写着哪几项；同一天再来一场接着当天的账算', async () => {
+    start(25, { attribute: 'guts', more: ['charm', 'knowledge'] });
+    await tick(25 * MIN + 500);
+    expect(added()[0].pointsAwarded).toMatchObject({ guts: 1, charm: 1, knowledge: 1, kindness: 0 });
+    expect(added()[0].trial).toMatchObject({ base: 3, units: 1, attr: 'guts', attrs: ['guts', 'charm', 'knowledge'] });
+    expect(useTrialStore.getState().result).toMatchObject({ attribute: 'guts', more: ['charm', 'knowledge'], base: 3, bonus: 0, capped: null, gained: { guts: 1, charm: 1, knowledge: 1 } });
+    clearTrialResult();
+    start(50, { attribute: 'guts', more: ['charm', 'knowledge'] });
+    await tick(50 * MIN + 500);
+    expect(added()[1].pointsAwarded).toMatchObject({ guts: 2, charm: 1, knowledge: 1 });
+    expect(useTrialStore.getState().result).toMatchObject({ base: 4, capped: 'run' });
   });
 
   it('暂停的时候不会到点；继续之后顺延', async () => {
@@ -346,9 +388,9 @@ describe('App 关着的时候到点', () => {
 
 describe('别处带过来的预设', () => {
   it('带着预设去试炼页；有一场在走就只带人过去', () => {
-    openTrialWith({ label: '写周报', attribute: 'dexterity', todoId: 't1' });
+    openTrialWith({ label: '写周报', attribute: 'dexterity', more: ['guts'], todoId: 't1' });
     expect(world.page).toBe('trial');
-    expect(useTrialStore.getState().draft).toEqual({ label: '写周报', attribute: 'dexterity', todoId: 't1' });
+    expect(useTrialStore.getState().draft).toEqual({ label: '写周报', attribute: 'dexterity', more: ['guts'], todoId: 't1' });
     start(25);
     expect(useTrialStore.getState().draft).toBeNull();
     world.page = '';
@@ -362,7 +404,13 @@ describe('本机存的那一场：逐项验过才认', () => {
   const good = { id: 'r', phase: 'focus', mode: 'countdown', label: 'x', attribute: 'guts', plannedSec: 1500, startedAt: 1, pausedMs: 0, pauses: 0 };
   it('好的原样读回来', () => {
     expect(parseStoredRun(JSON.stringify(good))).toEqual(good);
-    expect(parseStoredRun(JSON.stringify({ ...good, pausedAt: 5, adversity: true, todoId: 't' }))).toEqual({ ...good, pausedAt: 5, adversity: true, todoId: 't' });
+    const full = { ...good, more: ['charm'], pausedAt: 5, tides: ['charm'], fine: true, todoId: 't' };
+    expect(parseStoredRun(JSON.stringify(full))).toEqual(full);
+  });
+  it('记在哪几项、逆流里的几项：乱写的只留认得的；不在这一场里的逆流不算', () => {
+    expect(parseStoredRun(JSON.stringify({ ...good, more: ['luck', 'guts', 'charm', 'knowledge', 'kindness'], tides: ['charm', 'dexterity'], fine: 'yes' })))
+      .toEqual({ ...good, more: ['charm', 'knowledge'], tides: ['charm'] });
+    expect(parseStoredRun(JSON.stringify({ ...good, more: 'charm', tides: 7 }))).toEqual(good);
   });
   it('残缺 / 乱写的不认', () => {
     expect(parseStoredRun(null)).toBeNull();
@@ -493,20 +541,157 @@ describe('连着守一轮', () => {
   it('歇着的时候从任务上点「试炼」：下一场换成它，不打断这一轮', async () => {
     start(25, { rounds: 2 });
     await tick(25 * MIN + 500);
-    openTrialWith({ label: '写周报', attribute: 'dexterity', todoId: 't9' });
+    openTrialWith({ label: '写周报', attribute: 'dexterity', more: ['charm'], todoId: 't9' });
     expect(world.page).toBe('trial');
     expect(useTrialStore.getState().draft).toBeNull();
-    expect(stored()).toMatchObject({ phase: 'rest', label: '写周报', attribute: 'dexterity', todoId: 't9' });
+    expect(stored()).toMatchObject({ phase: 'rest', label: '写周报', attribute: 'dexterity', more: ['charm'], todoId: 't9' });
   });
 
   it('逆境每一场开头重新看：第一场已经把它顶回去了，第二场就不再算', async () => {
     world.warnings = ['guts'];
     start(25, { rounds: 2, attribute: 'guts' });
-    expect(useTrialStore.getState().run?.adversity).toBe(true);
+    expect(useTrialStore.getState().run?.tides).toEqual(['guts']);
     await tick(25 * MIN + 500);
     world.warnings = [];
     await tick(5 * MIN);
-    expect(useTrialStore.getState().run?.adversity).toBeUndefined();
+    expect(useTrialStore.getState().run?.tides).toBeUndefined();
+  });
+});
+
+describe('没走满扣 1 点', () => {
+  const result = () => useTrialStore.getState().result;
+
+  it('没开：收工怎么都不扣', async () => {
+    start(45);
+    expect(stored()?.fine).toBeUndefined();
+    await tick(20 * MIN);
+    await finishTrial();
+    expect(world.fines).toEqual([]);
+    expect(added()[0].trial).not.toHaveProperty('fine');
+    expect(result()?.fine).toBeUndefined();
+  });
+
+  it('开着、走满了：不扣，记录上写一笔「开着」；点数和不开的时候一样', async () => {
+    world.fineOn = true;
+    start(25);
+    await tick(25 * MIN + 500);
+    expect(world.fines).toEqual([]);
+    expect(added()[0].trial).toMatchObject({ passed: true, base: 1, fine: 'on' });
+    expect(result()).toMatchObject({ fine: 'on', gained: { knowledge: 1 } });
+  });
+
+  it('开着、自己收工：先扣、再写这一场；扣的是先选的那一项', async () => {
+    world.fineOn = true;
+    start(45, { attribute: 'guts', more: ['knowledge'] });
+    const id = stored()?.id;
+    await tick(20 * MIN);
+    await finishTrial();
+    expect(world.fines).toEqual([{ runId: id, attr: 'guts', at: T0 + 20 * MIN, label: '背单词', plannedMin: 45, doneMin: 20, after: 0 }]);
+    expect(world.points).toEqual({ knowledge: 5, guts: 4 });
+    expect(added()[0].trial).toMatchObject({ passed: false, fine: 'taken' });
+    expect(result()).toMatchObject({ kind: 'record', fine: 'taken' });
+  });
+
+  it('头 1 分钟反悔不扣；过了以后不满 10 分钟、不留记录的照样扣', async () => {
+    world.fineOn = true;
+    start(25);
+    await tick(50_000);
+    await finishTrial();
+    expect(world.fines).toEqual([]);
+    expect(result()).toMatchObject({ kind: 'discard', fine: 'on' });
+    clearTrialResult();
+    start(25);
+    await tick(4 * MIN);
+    await finishTrial();
+    expect(result()).toMatchObject({ kind: 'discard', minutes: 4, fine: 'taken' });
+    clearTrialResult();
+    start(45);
+    await tick(30 * MIN);
+    await finishTrial({ discard: true });
+    expect(added()).toHaveLength(0);
+    expect(result()).toMatchObject({ kind: 'discard', fine: 'taken' });
+    expect(world.points.knowledge).toBe(3);
+  });
+
+  it('停太久收掉的也扣，记在按下暂停的那一刻；正计时不扣', async () => {
+    world.fineOn = true;
+    start(45);
+    await tick(12 * MIN);
+    pauseTrial();
+    await tick(15 * MIN + 500);
+    expect(world.fines).toMatchObject([{ at: T0 + 12 * MIN, doneMin: 12 }]);
+    expect(result()).toMatchObject({ end: 'pause', fine: 'taken' });
+    clearTrialResult();
+    start(25, { mode: 'stopwatch' });
+    await tick(12 * MIN);
+    await finishTrial();
+    expect(world.fines).toHaveLength(1);
+    expect(result()?.fine).toBeUndefined();
+  });
+
+  it('扣不着（已经是 0）：照常收工，不算扣过', async () => {
+    world.fineOn = true;
+    world.points = { knowledge: 0 };
+    start(45);
+    await tick(20 * MIN);
+    expect(fineNow(stored()!)).toBe('');
+    await finishTrial();
+    expect(added()[0].trial).toMatchObject({ fine: 'on' });
+    expect(result()?.fine).toBe('on');
+  });
+
+  it('扣完、记录还没写就被杀：下次开机把记录补上，不扣第二次', async () => {
+    world.fineOn = true;
+    start(45);
+    await tick(20 * MIN);
+    pauseTrial();
+    world.dieAfterFine = true;
+    await finishTrial().catch(() => undefined);
+    expect(world.points.knowledge).toBe(4);
+    expect(added()).toHaveLength(0);
+    expect(stored()).not.toBeNull();
+    world.dieAfterFine = false;
+    __resetTrialForTest();
+    vi.setSystemTime(T0 + 300 * MIN);
+    await hydrateTrial();
+    expect(world.points.knowledge).toBe(4);
+    expect(added()).toHaveLength(1);
+    expect(added()[0].trial).toMatchObject({ passed: false, fine: 'taken' });
+  });
+
+  it('半路去设置里关掉：管不到正在走的这一场，从下一场起算', async () => {
+    world.fineOn = true;
+    start(25, { rounds: 2 });
+    world.fineOn = false;
+    expect(stored()?.fine).toBe(true);
+    expect(fineNow(stored()!)).toBe('知识');
+    await tick(30 * MIN + 500);
+    expect(stored()).toMatchObject({ phase: 'focus' });
+    expect(stored()?.fine).toBeUndefined();
+    await finishTrial();
+    expect(world.fines).toEqual([]);
+  });
+
+  it('库还没读完：要扣点的这一场也留着，等读完再结', async () => {
+    world.fineOn = true;
+    start(25);
+    await tick(4 * MIN);
+    world.user = null;
+    await finishTrial();
+    expect(stored()).not.toBeNull();
+    expect(world.fines).toEqual([]);
+    world.user = { id: 'u' };
+    await finishTrial();
+    expect(stored()).toBeNull();
+    expect(world.fines).toHaveLength(1);
+  });
+
+  it('开场之前问：现在开一场会从哪一项扣', () => {
+    expect(fineIfStarted({ mode: 'countdown', attribute: 'guts' })).toBe('');
+    world.fineOn = true;
+    expect(fineIfStarted({ mode: 'countdown', attribute: 'guts' })).toBe('胆量');
+    expect(fineIfStarted({ mode: 'stopwatch', attribute: 'guts' })).toBe('');
+    expect(fineIfStarted({ mode: 'countdown', attribute: 'charm' })).toBe(''); // 魅力没有点可扣
   });
 });
 
