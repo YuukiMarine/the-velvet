@@ -141,7 +141,7 @@
 .k-pink .quote { background: rgba(30, 6, 26, .62); }
 .w-sea .quote p { font-size: 18px; line-height: 1.6; font-weight: 800; } .yr .quote.lg p { font-size: 16px; line-height: 1.55; }
 .w-sea .p-night .s2 { margin-top: 14px; }
-/* 长出来的年轮 */
+/* 努力的痕迹 */
 .w-sea .lab span { color: var(--sub); } .w-sea .lab b { font-style: italic; }
 .w-sea .mon { left: 24px; top: 206px; font-size: 15px; font-weight: 800; color: var(--sub); } .w-sea .mon b { font-size: 30px; font-weight: 900; color: var(--key); font-style: italic; }
 .w-sea .p-growth .num { top: calc(540px + var(--dk) * .7); } .w-sea .p-growth .num b { font-size: 92px; letter-spacing: -6px; }
@@ -249,10 +249,11 @@
 .w-tv .p-night .num b { font-size: 112px; color: #ffd900; text-shadow: none; } .w-tv .p-night .s0 { left: 24px; top: 310px; color: #fff6d0; }
 .w-tv .p-night .txt { left: 22px; right: 22px; top: calc(622px + var(--dk) * .65); } .w-tv .quote { padding: 17px 22px 18px; border-radius: 26px; background: #fff6d0; transform: rotate(-1.4deg); } .w-tv .quote p { font-size: 18px; line-height: 1.6; font-weight: 800; } .w-tv .p-night .s2 { margin-top: 15px; color: #cbbd8a; font-size: 16px; }
 .w-tv .lab { padding: 4px 11px 5px; border-radius: 13px; background: #131313; color: #fff6d0; } .w-tv .lab span { display: inline-block; vertical-align: -2px; font-size: 13px; line-height: 1.3; margin-right: 5px; } .w-tv .lab b { display: inline; font-size: 17px; color: #ffd900; }
-.w-tv .mon { left: 26px; top: 206px; font-size: 16px; font-weight: 900; } .w-tv .mon b { font-size: 34px; font-weight: 900; } .w-tv .mon span { opacity: 1; font-weight: 800; }
+/* 数到几月：贴在标题右边的空处，星那一片留干净 */
+.w-tv .mon { right: 20px; top: 112px; padding: 5px 15px 10px; border-radius: 18px; background: #fff6d0; font-size: 16px; line-height: 1.2; font-weight: 900; transform: rotate(4deg); } .w-tv .mon b { font-size: 34px; line-height: 1.16; font-weight: 900; } .w-tv .mon span { opacity: 1; font-weight: 800; }
 /* 从底下弹上来会冲过头一点：底边接一截同色的，别露出后面 */
 .w-tv .pan::after, .w-tv .wish::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; margin-top: -1px; height: 90px; background: inherit; }
-.w-tv .pan { left: calc(0px - var(--side)); right: calc(0px - var(--side)); top: calc(572px + var(--dk) * .85); bottom: calc(0px - var(--sb)); background: #fff6d0; border-radius: 34px 34px 0 0; } .yr.wide .pan, .yr.wide .w-wish { border-radius: 34px; }
+.w-tv .pan { left: calc(0px - var(--side)); right: calc(0px - var(--side)); top: calc(572px + var(--dk) * .85); bottom: calc(0px - var(--sb)); background: #fff6d0; border-radius: 34px 34px 0 0; } .yr.wide .pan, .yr.wide .w-wish { border-radius: 34px; } .yr.wide .pan::after { content: none; }
 .w-tv .pan > * { position: absolute; } .w-tv .pan .num { left: calc(22px + var(--side)); top: 18px; } .w-tv .pan .num b { font-size: 88px; letter-spacing: -4px; text-shadow: 4px 4px 0 #f9a11b; } .w-tv .pan .txt { left: calc(24px + var(--side)); right: calc(24px + var(--side)); top: 126px; } .w-tv .pan .s2 { margin-top: 3px; color: #6d6440; font-size: 16px; }
 .w-tv .p-trial .num { top: calc(339px + var(--dk) * .3); } .w-tv .p-trial .num b { font-size: 68px; letter-spacing: -3px; text-shadow: none; line-height: .95; padding: 0; }
 .w-tv .p-trial .txt { top: calc(580px + var(--dk) * .7); } .w-tv .p-trial .s2 { margin-top: 3px; } .w-tv .facts { left: 20px; right: 20px; top: calc(674px + var(--dk) * .75); gap: 8px; } .w-tv .facts p { padding: 12px 4px 13px 14px; border-radius: 18px; background: #131313; color: #ffd900; } .w-tv .facts b { font-size: 17px; line-height: 25px; font-weight: 900; } .w-tv .facts span { font-size: 12px; font-weight: 700; color: #fff6d0; }

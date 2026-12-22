@@ -148,15 +148,14 @@ export function yearWords(r: YearRecap, M: YearModel, names: WordNames, world: W
     s2: nightTail(nh),
   };
 
-  // ── 长出来的年轮 ──
+  // ── 努力的痕迹 ──
   const sorted = [...r.attrs].sort((a, b) => b.points - a.points), top = sorted[0], second = sorted[1];
   const gone = M.firstRing > M.lastRing || !M.rings ? 0 : M.lastRing - M.firstRing + 1;
-  const outer = thisYear || (now.getFullYear() === r.year + 1 && now.getMonth() === 0) ? '现在' : MONTHS[M.lastRing - 1];
   const monthSum = M.rings ? Array.from({ length: 12 }, (_, m) => M.attrs.reduce((s, a) => s + a.cum[m] - (m ? a.cum[m - 1] : 0), 0)) : [];
   const bestMonth = monthSum.length ? monthSum.reduce((b, n, m) => (n > monthSum[b] ? m : b), 0) : -1;
   const more = r.prevPoints !== undefined && r.points > r.prevPoints ? r.points - r.prevPoints : 0;
   const growth: YearWords['growth'] = {
-    lead: !gone ? ['这一年，', '五样各长了这么多。'] : gone === 1 ? ['第一圈，', '已经画下来了。'] : [`最里面那圈是${MONTHS[M.firstRing - 1]}的你，`, `最外面这圈是${outer}的你。`],
+    lead: !gone ? ['这一年，', '五样各长了这么多。'] : gone === 1 ? ['第一圈，', '已经画下来了。'] : ['就在此刻，', '见证你的成长。'],
     note: gone ? '一圈是一个月' : '',
     num: r.points,
     s1: second && top && second.points === top.points && top.points > 0 ? `${top.name}和${second.name}长得一样快，都是 +${top.points}。`
