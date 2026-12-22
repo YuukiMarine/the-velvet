@@ -278,7 +278,7 @@ export function buildDynamicContext(snap: NavigatorSnapshot, swallowed: string[]
     attrs ? `【属性面板】${attrs}` : '',
     `今日任务 ${snap.todosDone}/${snap.todosTotal}；今日已记 ${snap.activityCountToday} 条活动`,
     snap.tarotDrawn ? `今日塔罗已抽：「${snap.tarotCardName ?? '?'}」` : '今日塔罗未抽',
-    // 逆境试炼（第 38 批 n）：正在守 / 正在歇 / 今天守了多少。正在守的那一行顺带一句「回话短一点」
+    // 逆境试炼（第 38 批 n）：正在试炼 / 正在歇 / 今天专注了多少。正在试炼的那一行顺带一句「回话短一点」
     ...(s.settings.trialEnabled !== false
       ? trialContextLines({ run: useTrialStore.getState().run, now: now.getTime(), today: trialDayTotals(s.activities, snap.dateKey) })
       : []),

@@ -327,7 +327,7 @@ export function Hideout() {
           {signedIn && orgs.length > 0 && <SlotLinks orgs={orgs} onCreate={() => setHomeMode('create')} onJoin={() => setHomeMode('join')} />}
 
           {flash && (
-            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="fixed inset-x-0 bottom-28 z-40 mx-auto w-fit max-w-[88vw] rounded-full bg-black/80 px-4 py-2 text-center text-[12px] font-bold text-white" role="status">
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="fixed inset-x-0 bottom-[calc(7rem+var(--trial-strip-h,0px))] z-40 mx-auto w-fit max-w-[88vw] rounded-full bg-black/80 px-4 py-2 text-center text-[12px] font-bold text-white" role="status">
               {flash}
             </motion.div>
           )}

@@ -29,7 +29,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
   { id: 'cooperation', label: '羁绊', hint: '同伴与组织，在这页再点一次互相切换' },
   { id: 'menu', label: '菜单', hint: '全部功能的入口' },
   { id: 'ledger', label: '记账', hint: '心相记账' },
-  { id: 'trial', label: '试炼', hint: '逆境试炼：番茄钟，守住的时间记成属性' },
+  { id: 'trial', label: '试炼', hint: '逆境试炼：番茄钟，专注的时间折成属性点' },
   { id: 'statistics', label: '统计', hint: '成长曲线与分布' },
   { id: 'achievements', label: '成就', hint: '成就与技能' },
   { id: 'astrology', label: '占卜', hint: '每日塔罗与长占' },

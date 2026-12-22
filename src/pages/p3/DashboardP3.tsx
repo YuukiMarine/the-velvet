@@ -24,9 +24,9 @@ import { WeatherGlyph } from '@/components/sky/WeatherGlyph';
 import type { AttributeId, CallingCard } from '@/types';
 import { P3R, P3RPage, GhostWords, SectionMark, SlantButton, TitlePeriod, TitleTri, slantClip } from '@/components/p3r/kit';
 import { TodoCompleteModal } from '@/components/TodoCompleteModal';
-import { TrialSlide, TrialGlyph } from '@/components/trial/TrialSlide';
+import { TrialSlide, TrialGlyph, useTideCard, useTrialLive } from '@/components/trial/TrialSlide';
+import { TrialLiveTag } from '@/components/trial/TrialStrip';
 import { useDailyDecay } from '@/components/dashboard/useDailyDecay';
-import { openTrialWith } from '@/utils/trialRun';
 import { BattleDashboardWidget } from '@/components/BattleDashboardWidget';
 import { StackCarousel } from '@/components/StackCarousel';
 import { getAttributeLevelTitle, getMasteryTitle } from '@/utils/attributeLevelTitles';
@@ -506,6 +506,8 @@ export const DashboardP3 = () => {
   useDailyDecay(setDecayedAttrs);
   const countercurrentWarnings = settings.countercurrentEnabled ? getCountercurrentWarnings() : [];
   const hasCountercurrentWarning = countercurrentWarnings.length > 0;
+  const tide = useTideCard(countercurrentWarnings);
+  const trialLive = useTrialLive();
   const [ritualPage, setRitualPage] = useState<number | undefined>(undefined);
   const prevWarningRef = useRef(false);
   useEffect(() => {
@@ -572,17 +574,15 @@ export const DashboardP3 = () => {
         <RitualSlab
           icon="🌊"
           accent={P3R.magenta}
-          // 逆境试炼开着（第 38 批 m）：点预警卡 = 带着这项属性去开一场，守住了就把这次逆流顶回去
-          onClick={settings.trialEnabled !== false
-            ? () => { triggerNavFeedback(); openTrialWith({ attribute: countercurrentWarnings[0] }); }
-            : undefined}
+          // 逆境试炼开着（第 38 批 m）：点预警卡 = 带着这项属性去开一场，通过了就把这次逆流顶回去
+          onClick={tide.onClick && (() => { triggerNavFeedback(); tide.onClick?.(); })}
           title={
             <span style={{ color: P3R.magenta }}>
               逆流预警
-              {settings.trialEnabled !== false && <span className="ml-2 text-[11px] font-bold" style={{ color: P3R.blue }}>开一场试炼顶回去</span>}
+              {tide.onClick && <span className="ml-2 text-[11px] font-bold" style={{ color: P3R.blue }}>{tide.cta}</span>}
             </span>
           }
-          sub={`${countercurrentWarnings.map((id) => settings.attributeNames[id]).join('、')} 已连续3日无增长，明日将${countercurrentWarnings.length > 1 ? '各' : ''}扣减 1 点`}
+          sub={tide.sub}
         />
       </div>,
     );
@@ -615,17 +615,16 @@ export const DashboardP3 = () => {
     );
   }
 
-  // 逆境试炼（第 38 批 m）：番茄钟的入口 + 正在走的那一场；跟着总开关
-  if (settings.trialEnabled !== false) {
+  // 逆境试炼（第 38 批 m）：番茄钟的入口；跟着总开关。试炼在走的时候收起来——底栏上沿已经有一条钟了（第 38 批 v）
+  if (settings.trialEnabled !== false && !trialLive) {
     ritualSlides.push(
       <div key="trial" className="h-full [&>*]:h-full">
         <TrialSlide
           render={(p) => (
             <RitualSlab
-              icon={<TrialGlyph color={p.live ? P3R.magenta : P3R.blue} />}
-              accent={p.live ? P3R.magenta : undefined}
+              icon={<TrialGlyph color={P3R.blue} />}
               onClick={() => { triggerNavFeedback(); p.onClick(); }}
-              title={<span className="tabular-nums">{p.title}</span>}
+              title={p.title}
               sub={p.sub}
             />
           )}
@@ -871,6 +870,7 @@ export const DashboardP3 = () => {
                                 {todo.title}
                               </span>
                             </span>
+                            <TrialLiveTag todoId={todo.id} />
                             <PactTodoTag todo={todo} />
                             <OrgOpTodoTag todo={todo} />
                             <DeadlineTag todo={todo} done={done} />

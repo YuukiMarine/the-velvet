@@ -70,7 +70,7 @@ export interface Activity {
   /** 同伴互动记录的关联同伴 id（category === 'confidant' 时填充） */
   confidantId?: string;
   /**
-   * 逆境试炼（番茄钟）留下的凭据：这条记录是「计时守出来的」。
+   * 逆境试炼（番茄钟）留下的凭据：这条记录是「计时计出来的」。
    * 试炼记录**不带 category**——它就是一条用户自己的记录（连续天数 / 逆流 / 弹药 / 委托板都照常认），只是多了一段时长。
    */
   trial?: ActivityTrial;
@@ -89,12 +89,12 @@ export interface ActivityTrial {
   sec: number;
   /** 立约时选的分钟数；正计时为 0 */
   plannedMin: number;
-  /** 守到约定时长了（正计时：满一个番茄） */
+  /** 走满约定的时长了（正计时：满一个番茄） */
   passed: boolean;
   mode: 'countdown' | 'stopwatch';
   /** 这一场按时长折出来的基础点（加成前；每日上限就数它） */
   base: number;
-  /** 逆境加成：开场时这项属性正在逆流预警里，守住了额外给的点 */
+  /** 逆境加成：开场时这项属性正在逆流预警里，通过了额外给的点 */
   bonus?: number;
   /** 对着哪条任务开的（大事件的某一步：这里是那件大事，stepId 是那一步） */
   todoId?: string;
@@ -104,14 +104,14 @@ export interface ActivityTrial {
   // ── 第 38 批 u 起多记的几样；老记录没有，读的地方都得当它可能缺 ──
   /** 记在哪项属性上：一点没出的那几场，从加点里看不出是谁的 */
   attr?: AttributeId;
-  /** 开始时刻（毫秒）：记录的日期是收工那一刻（跨了零点的压在开始那天），「几点最能守得住」要看这个 */
+  /** 开始时刻（毫秒）：记录的日期是收工那一刻（跨了零点的压在开始那天），「几点最稳」要看这个 */
   startedAt?: number;
   /** 离开过几次 / 一共多少秒。只有安卓分得清「锁屏」和「切走」，别处没有这两项；安卓上 0 = 真的一次没离开 */
   leaves?: number;
   awaySec?: number;
   /** 严格：离开超过 30 秒当场收工 */
   strict?: boolean;
-  /** 连着守的一轮：同一轮几场共用一个 id，round = 第几场，rounds = 约了几场 */
+  /** 连续试炼的一轮：同一轮几场共用一个 id，round = 第几场，rounds = 约了几场 */
   seriesId?: string;
   round?: number;
   rounds?: number;

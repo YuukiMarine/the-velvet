@@ -832,7 +832,7 @@ body {
     /* 底部留出 BottomNav 高度(4rem) + Home Bar 安全区 + 实测错位补偿，防止内容被遮挡 */
     padding-bottom: calc(
       4rem + var(--app-bottom-safe-padding, var(--app-safe-bottom))
-      + var(--bottom-nav-overhang, 0px)
+      + var(--bottom-nav-overhang, 0px) + var(--trial-strip-h, 0px)
     );
   }
 }
@@ -1250,21 +1250,20 @@ html[data-ios-standalone="true"] {
   border-color: #050505 !important;
   box-shadow: 2.5px 3px 0 #050505 !important;
 }
-/* ── 黄频道（亮色）记账统计 / 试炼：primary 系的选中态、强调字 ─────────────────────────────
+/* ── 黄频道（亮色）记账统计：primary 系的选中态、强调字 ─────────────────────────────
    黄主题的 primary 是琥珀色 #F59E0B。选中的小药丸是「bg-primary/10 + border-primary/40 + text-primary」：
    琥珀字配淡琥珀底，再叠在黄纸上，看不出选了哪一个。翻成节目蓝（和主按钮同一个蓝）：蓝描边 + 淡蓝底 + 深蓝字。
    夜间的黄主题是紫底，琥珀字读得清，不动（第 38 批 k）。 */
-:root:not(.dark)[data-ui-channel="p4"] :is(.ledger-page, .trial-page) :is(.bg-primary\/10, .bg-primary\/5) {
+:root:not(.dark)[data-ui-channel="p4"] .ledger-page :is(.bg-primary\/10, .bg-primary\/5) {
   background-color: #e6edff !important;
   border-color: var(--ui-accent) !important;
 }
-:root:not(.dark)[data-ui-channel="p4"] :is(.ledger-page, .trial-page) :is(.text-primary, .text-primary\/80, .text-primary\/70, .text-primary\/60) {
+:root:not(.dark)[data-ui-channel="p4"] .ledger-page :is(.text-primary, .text-primary\/80, .text-primary\/70, .text-primary\/60) {
   color: #1d4fc4 !important;
 }
-/* 试炼页的输入件直接排在奶油卡上（不在弹窗里）：「奶油面无描边」的输入件落在奶油卡上等于没有框，
-   看不出那里能写字——压一层浅墨当底（第 38 批 m；夜间的黄主题输入件本来就比卡面深，不动）。
-   账号页「导出成表格 / 文档」里的两个日期框同理（第 38 批 o）。 */
-:root:not(.dark)[data-ui-channel="p4"] :is(.trial-page, .readable-export) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) {
+/* 账号页「导出成表格 / 文档」里的两个日期框直接排在奶油卡上（不在弹窗里）：「奶油面无描边」的输入件落在奶油卡上等于没有框，
+   看不出那里能写字——压一层浅墨当底（第 38 批 o；夜间的黄主题输入件本来就比卡面深，不动）。 */
+:root:not(.dark)[data-ui-channel="p4"] .readable-export input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) {
   background-color: rgba(19, 19, 19, 0.06) !important;
 }
 /* ── R19 异空间：战场页永紫（p5 红舞台除外）。频道页头原是各自的墨色，

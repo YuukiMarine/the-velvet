@@ -51,7 +51,7 @@ const Ledger = lazy(() => import('@/pages/Ledger').then(m => ({ default: m.Ledge
 const Trial = lazy(() => import('@/pages/Trial').then(m => ({ default: m.Trial })));
 const BattleArena = lazy(() => import('@/components/battle/BattleArena').then(m => ({ default: m.BattleArena })));
 import { OrphanImagesPrompt } from '@/components/OrphanImagesPrompt';
-import { TrialPill } from '@/components/trial/TrialPill';
+import { TrialStripFloat } from '@/components/trial/TrialStrip';
 import { BigDealClearCutIn } from '@/components/bigdeal/BigDealClearCutIn';
 import { sweepDanmakuApprovals } from '@/services/danmakuWatch';
 const ReturnPanel = lazy(() => import('@/components/return/ReturnPanel').then(m => ({ default: m.ReturnPanel })));
@@ -845,7 +845,7 @@ function App() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
             transition={{ duration: 0.22 }}
-            className="fixed bottom-32 left-1/2 -translate-x-1/2 z-[200] pointer-events-none"
+            className="fixed bottom-[calc(8rem+var(--trial-strip-h,0px))] left-1/2 -translate-x-1/2 z-[200] pointer-events-none"
           >
             <div className="bg-gray-900/90 dark:bg-gray-100/90 text-white dark:text-gray-900 text-sm font-semibold px-5 py-3 rounded-2xl shadow-xl backdrop-blur-sm whitespace-nowrap">
               再次点击回到现实
@@ -1005,8 +1005,8 @@ function App() {
               <Suspense fallback={null}><NavigatorWindow /></Suspense>
               {/* 第 27 批：AI 后台任务横幅（正在写 / 写好了），portal 到 body */}
               <AIJobsBanner />
-              {/* 第 38 批 m：有试炼在走、人不在试炼页时，角上留一枚小钟（portal 到 body） */}
-              <TrialPill />
+              {/* 第 38 批 v：试炼在走、人不在试炼页——手机上底栏上沿多一条（BottomNav 里），左侧栏布局没有底栏，浮在右下角（portal 到 body） */}
+              <TrialStripFloat />
 
               <main
                 // 顶部 padding 用 calc(1rem + var(--app-safe-top)) 保证：
@@ -1018,7 +1018,8 @@ function App() {
                 // 避免 iPhone home bar 设备上出现多余的灰色空白条。
                 // --bottom-nav-overhang 是 BottomNav 运行时实测写入的错位补偿：常规平台恒为
                 // 0px（此式与改动前逐像素相同），只有 iOS PWA 的 100vh/内缩视口错位才 > 0。
-                className="wide:ml-60 px-4 wide:px-8 pt-[calc(1rem+var(--app-safe-top))] wide:pt-8 pb-[calc(4rem+var(--app-bottom-safe-padding,var(--app-safe-bottom))+var(--bottom-nav-overhang,0px)+0.5rem)] wide:pb-8"
+                // --trial-strip-h 是底栏上沿那条试炼（TrialStrip）的高度，没有试炼在走就是 0。
+                className="wide:ml-60 px-4 wide:px-8 pt-[calc(1rem+var(--app-safe-top))] wide:pt-8 pb-[calc(4rem+var(--app-bottom-safe-padding,var(--app-safe-bottom))+var(--bottom-nav-overhang,0px)+var(--trial-strip-h,0px)+0.5rem)] wide:pb-8"
                 // 横向兜底：页面的出血装饰（P5 的红斜块、P4 的头图 bleed）用负偏移探出屏缘，
                 // 这些绝对定位层会把 shell 的 scrollWidth 撑大，用户就能把整页往左划出 70~90px 空白。
                 // overflow-x:clip 只裁不滚——不建立滚动容器，不影响 sticky，也不影响页内自己的横滑组件。

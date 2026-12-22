@@ -827,7 +827,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
 
   /**
    * 预算提醒（第 38 批 t，样稿 D1）：打开对话之后、在这里记完一笔之后看一眼，该说就说一句、带一张进度卡。
-   * 半夜不说；今天沉下来过、正在守一场试炼、他正在打字都不说——没说出口就不算说过，下次再看。
+   * 半夜不说；今天沉下来过、正在试炼、他正在打字都不说——没说出口就不算说过，下次再看。
    */
   let budgetTelling = false;
   const tellBudget = async (again?: AlertKind | null) => {
@@ -1110,7 +1110,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       if (gen !== generation) return;
       // 「起」每轮只放一条（第 36 批）：约定该问的 > 话头 > 走神 > 旧事 > 近况，共用问题预算；「收着」档一半的轮次一条都不放。自己的一天另算（它只是背景）
       // 节奏（第 38 批 p）：放不放这一条、回完补不补一句、连问几轮才提醒，都看「性格」那一档；选「自适应」时按他平时接不接来（navigatorPace）。
-      // 他正在守一场试炼（专注途中抽空来说话的）：这一轮不起话头、回完也不补一句
+      // 他正在试炼（专注途中抽空来说话的）：这一轮不起话头、回完也不补一句
       const pace = paceKnobs(settingsNow);
       const focusing = settingsNow.trialEnabled !== false && trialFocusing(useTrialStore.getState().run, Date.now());
       const slot: 'ask' | 'followUp' | 'assoc' | 'oldStory' | 'happenings' | null = focusing || Math.random() >= pace.slot ? null

@@ -33,6 +33,7 @@ import { useCalendarCapabilities, addTodoToCalendar, addTodoAlarm, maybeAutoCale
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { SheetModal } from '@/components/SheetModal';
 import { ArchiveIcon, CalendarIcon, EditIcon, HourglassIcon, MoveDownIcon, MoveUpIcon, RestoreIcon, TrashIcon } from '@/components/icons';
+import { TrialLiveTag } from '@/components/trial/TrialStrip';
 import { openTrialWith } from '@/utils/trialRun';
 import { canMoveInTier, compareTodos, reorderInTier } from '@/utils/todoOrder';
 import { useUiChannel } from '@/ui/useUiChannel';
@@ -98,6 +99,7 @@ const ActiveTodoCard = ({
             {todo.fateDrawnDate === toLocalDateKey() && (
               <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/15 text-primary font-semibold">✦ 签</span>
             )}
+            <TrialLiveTag todoId={todo.id} />
             <PactTodoTag todo={todo} />
             <OrgOpTodoTag todo={todo} />
             <DeadlineTag todo={todo} done={progress.isComplete} />
@@ -1121,7 +1123,7 @@ export const TodosView = () => {
           子页切换时两枚 FAB 静止视觉完全一致、不跳变 */}
       {p3 ? (
         /* P3R：右下蓝色斜切「接入」（设计稿 CTA 形态） */
-        <div ref={fabDodge.ref} style={fabDodge.style} className="fixed bottom-24 right-5 z-40 wide:bottom-8 wide:right-8">
+        <div ref={fabDodge.ref} style={fabDodge.style} className="fixed bottom-[calc(6rem+var(--trial-strip-h,0px))] right-5 z-40 wide:bottom-8 wide:right-8">
           <SlantButton
             tone="primary"
             ariaLabel={isWishPane ? '添加愿望' : '添加任务'}
@@ -1140,7 +1142,7 @@ export const TodosView = () => {
         </div>
       ) : (
         /* 让位壳（第 22 批）：fixed 定位放外壳上，motion.button 自己管 transform 不受影响 */
-        <div ref={fabDodge.ref} style={fabDodge.style} className="fixed bottom-24 right-5 wide:bottom-8 wide:right-8 z-40">
+        <div ref={fabDodge.ref} style={fabDodge.style} className="fixed bottom-[calc(6rem+var(--trial-strip-h,0px))] right-5 wide:bottom-8 wide:right-8 z-40">
         <motion.button
           whileTap={TAP}
           onClick={() => {

@@ -110,9 +110,9 @@ describe('分诊给的动作 → 开试炼的草稿', () => {
 });
 
 describe('确认卡上的字 / 回执', () => {
-  it('倒计时：做什么 + 守多久 · 记在哪', () => {
-    expect(trialPreviewLines(draft(), attrName)).toEqual(['「写论文」', '守 45 分钟 · 记在知识', '确认后钟马上开始走；到点会提醒']);
-    expect(trialPreviewLines(draft({ minutes: 90 }), attrName)[1]).toBe('守 1 小时 30 分 · 记在知识');
+  it('倒计时：做什么 + 多长时间 · 记在哪', () => {
+    expect(trialPreviewLines(draft(), attrName)).toEqual(['「写论文」', '试炼 45 分钟 · 记在知识', '确认后钟马上开始走；到点会提醒']);
+    expect(trialPreviewLines(draft({ minutes: 90 }), attrName)[1]).toBe('试炼 1 小时 30 分 · 记在知识');
   });
 
   it('正计时写明多久算通过；没写做什么显示「专注」', () => {
@@ -132,7 +132,7 @@ describe('确认卡上的字 / 回执', () => {
   });
 
   it('回执是中性事实', () => {
-    expect(trialReceipt(draft(), attrName)).toBe('开始计时了：「写论文」45 分钟，记在知识。到点会提醒，守满才算通过。');
+    expect(trialReceipt(draft(), attrName)).toBe('开始计时了：「写论文」45 分钟，记在知识。到点会提醒，走满才算通过。');
     expect(trialReceipt(draft({ mode: 'stopwatch' }), attrName)).toContain('满 25 分钟算通过');
     expect(trialBusyReceipt({ label: '背单词' })).toBe('已经有一场试炼在走了（「背单词」），这次没有另开。');
     expect(trialBusyReceipt({ label: '' })).toContain('「专注」');
@@ -156,11 +156,11 @@ describe('给模型看的状态行', () => {
     expect(trialTriageLine(paused, T0 + 40 * MIN)).toBe('【逆境试炼】正在进行：「背单词」，约定 25 分钟，还剩约 15 分钟（暂停中）');
   });
 
-  it('正计时：说已经守了多久', () => {
-    expect(trialTriageLine(focus({ mode: 'stopwatch', label: '' }), T0 + 18 * MIN)).toBe('【逆境试炼】正在进行：「专注」，正计时，已经守了 18 分钟');
+  it('正计时：说已经走了多久', () => {
+    expect(trialTriageLine(focus({ mode: 'stopwatch', label: '' }), T0 + 18 * MIN)).toBe('【逆境试炼】正在进行：「专注」，正计时，已经走了 18 分钟');
   });
 
-  it('表演阶段：正在守的那一行带一句「回话短一点」', () => {
+  it('表演阶段：正在试炼的那一行带一句「回话短一点」', () => {
     const [line, ...rest] = trialContextLines({ run: focus(), now: T0 + 5 * MIN, today: { minutes: 0, sessions: 0, passed: 0 } });
     expect(rest).toEqual([]);
     expect(line.startsWith('【逆境试炼 · 他此刻正在专注】「背单词」，约定 25 分钟，还剩约 20 分钟')).toBe(true);
@@ -168,14 +168,14 @@ describe('给模型看的状态行', () => {
     expect(line).toContain('别劝他停下');
   });
 
-  it('表演阶段：休息中只有一句事实；今天守过的给合计', () => {
+  it('表演阶段：休息中只有一句事实；今天试炼过的给合计', () => {
     const lines = trialContextLines({ run: newRestRun('r', 5, 'knowledge', T0), now: T0 + 2 * MIN, today: { minutes: 68, sessions: 3, passed: 2 } });
     expect(lines).toEqual([
-      '【逆境试炼】他刚守完一场，正在休息（还剩约 3 分钟）',
-      '今天在逆境试炼（番茄钟）里专注了 1 小时 8 分，守住 2 场、1 场没守满',
+      '【逆境试炼】他刚走完一场，正在休息（还剩约 3 分钟）',
+      '今天在逆境试炼（番茄钟）里专注了 1 小时 8 分，通过 2 场、1 场提前收工',
     ]);
     expect(trialContextLines({ run: null, now: T0, today: { minutes: 25, sessions: 1, passed: 1 } }))
-      .toEqual(['今天在逆境试炼（番茄钟）里专注了 25 分钟，守住 1 场']);
+      .toEqual(['今天在逆境试炼（番茄钟）里专注了 25 分钟，通过 1 场']);
   });
 
   it('今天没碰过试炼、也没有在走的：一行都不加', () => {
@@ -338,16 +338,16 @@ describe('接进助手之后', () => {
     it('卡片上的字用的是自定义的属性名；给模型看的是头两行', () => {
       world.settings = { attributeNames: { knowledge: '学识' } };
       expect(buildPreviewLines(draft({ label: '背 50 个', todoId: 't1' }))).toEqual([
-        '「背 50 个」', '守 45 分钟 · 记在学识', '对着任务「背单词」', '确认后钟马上开始走；到点会提醒',
+        '「背 50 个」', '试炼 45 分钟 · 记在学识', '对着任务「背单词」', '确认后钟马上开始走；到点会提醒',
       ]);
-      expect(buildDigestLines(draft())).toEqual(['「写论文」', '守 45 分钟 · 记在学识']);
+      expect(buildDigestLines(draft())).toEqual(['「写论文」', '试炼 45 分钟 · 记在学识']);
     });
 
     it('确认 → 钟开始走；回执是事实，带着撤销要用的那一场的 id', async () => {
       const { receipt, undo } = await executeDraftDetailed(draft({ todoId: 't1' }));
       const run = useTrialStore.getState().run as TrialRun;
       expect(run).toMatchObject({ phase: 'focus', mode: 'countdown', label: '写论文', attribute: 'knowledge', todoId: 't1', plannedSec: 45 * 60, startedAt: T0 });
-      expect(receipt).toBe('开始计时了：「写论文」45 分钟，记在知识。到点会提醒，守满才算通过。');
+      expect(receipt).toBe('开始计时了：「写论文」45 分钟，记在知识。到点会提醒，走满才算通过。');
       expect(undo).toEqual({ kind: 'trial', runId: run.id });
     });
 

@@ -1,8 +1,8 @@
 /**
- * navigatorTrial — 助手这一侧的「逆境试炼」（第 38 批 n）：让它知道你正在守一场，以及替你开一场（一张确认卡）。
+ * navigatorTrial — 助手这一侧的「逆境试炼」（第 38 批 n）：让它知道你正在试炼，以及替你开一场（一张确认卡）。
  *
  * 这里全是纯函数：不碰仓、不碰时钟（now 传进来）。读状态在 navigatorIntent，真正开钟在 navigatorRegistry。
- *   · 知情：正在守 / 正在歇 / 今天守了多少 → 表演阶段的背景行。正在守的那一行顺带一句「回话短一点」——
+ *   · 知情：正在试炼 / 正在歇 / 今天专注了多少 → 表演阶段的背景行。正在试炼的那一行顺带一句「回话短一点」——
  *     人是专注途中抽空来说话的，这时候追话、起新话头是在拆他的台。
  *   · 开一场：分诊多一种 action（trial）。**只在这几轮话里提到了番茄钟 / 专注 / 计时 / 试炼时才进协议**
  *     （TRIAL_CUE_RE；和「出现时间线索词才带日历表」同一个做法）——其余的轮次，分诊提示词和以前一个字都不差：
@@ -23,7 +23,7 @@ export interface StartTrialDraft {
   label: string;
   attribute: AttributeId;
   mode: TrialMode;
-  /** 倒计时守多久（分钟，10–180）；正计时不看它 */
+  /** 倒计时多长（分钟，10–180）；正计时不看它 */
   minutes: number;
   /** 对着今天清单里的哪条任务开的 */
   todoId?: string;
@@ -67,7 +67,7 @@ export function trialPreviewLines(d: StartTrialDraft, attrName: (id: AttributeId
     `「${whatOf(d)}」`,
     d.mode === 'stopwatch'
       ? `正计时 · 记在${attrName(d.attribute)} · 满 ${TRIAL_STOPWATCH_PASS_MIN} 分钟算通过`
-      : `守 ${fmtMinutes(d.minutes)} · 记在${attrName(d.attribute)}`,
+      : `试炼 ${fmtMinutes(d.minutes)} · 记在${attrName(d.attribute)}`,
     // 做什么和任务名不一样时才单列一行（一样的话第一行已经是它了）
     ...(todoTitle && todoTitle.trim() !== d.label.trim() ? [`对着任务「${todoTitle}」`] : []),
     '确认后钟马上开始走；到点会提醒',
@@ -82,7 +82,7 @@ export const trialDraftLine = (d: StartTrialDraft, attrName: (id: AttributeId) =
 export const trialReceipt = (d: StartTrialDraft, attrName: (id: AttributeId) => string): string =>
   (d.mode === 'stopwatch'
     ? `开始计时了：「${whatOf(d)}」正计时，记在${attrName(d.attribute)}。满 ${TRIAL_STOPWATCH_PASS_MIN} 分钟算通过，收工去试炼页。`
-    : `开始计时了：「${whatOf(d)}」${fmtMinutes(d.minutes)}，记在${attrName(d.attribute)}。到点会提醒，守满才算通过。`);
+    : `开始计时了：「${whatOf(d)}」${fmtMinutes(d.minutes)}，记在${attrName(d.attribute)}。到点会提醒，走满才算通过。`);
 
 /** 已经有一场在走、这张卡没有另开 */
 export const trialBusyReceipt = (run: Pick<TrialRun, 'label'>): string =>
@@ -92,17 +92,17 @@ export const trialBusyReceipt = (run: Pick<TrialRun, 'label'>): string =>
 
 const minsLeft = (run: TrialRun, now: number): number => Math.max(1, Math.ceil(remainingSec(run, now) / 60));
 
-/** 正在守的这一场，一句话（分诊和表演共用的事实部分）；休息中 / 已经到点返回 null */
+/** 正在走的这一场，一句话（分诊和表演共用的事实部分）；休息中 / 已经到点返回 null */
 function focusFact(run: TrialRun | null, now: number): string | null {
   if (!run || run.phase !== 'focus') return null;
   if (remainingSec(run, now) <= 0) return null;
   const what = `「${run.label.trim() || '专注'}」`;
   const paused = isPaused(run) ? '（暂停中）' : '';
-  if (run.mode === 'stopwatch') return `${what}，正计时，已经守了 ${Math.floor(elapsedSec(run, now) / 60)} 分钟${paused}`;
+  if (run.mode === 'stopwatch') return `${what}，正计时，已经走了 ${Math.floor(elapsedSec(run, now) / 60)} 分钟${paused}`;
   return `${what}，约定 ${fmtMinutes(Math.round(run.plannedSec / 60))}，还剩约 ${minsLeft(run, now)} 分钟${paused}`;
 }
 
-/** 他此刻是不是正在守一场（专注阶段、钟还没走完；暂停着也算——人还在那一场里）。助手这时候不起话头、不补一句（navigatorPace 的调用处用） */
+/** 他此刻是不是正在试炼（专注阶段、钟还没走完；暂停着也算——人还在那一场里）。助手这时候不起话头、不补一句（navigatorPace 的调用处用） */
 export const trialFocusing = (run: TrialRun | null, now: number): boolean => !!run && run.phase === 'focus' && remainingSec(run, now) > 0;
 
 /** 分诊数据块里的那一行：有一场在走才有（协议里说了「写着正在进行就不要再出 trial」） */
@@ -115,21 +115,21 @@ export interface TrialTodayFacts { minutes: number; sessions: number; passed: nu
 
 /**
  * 表演阶段背景资料里的几行：
- *   · 正在守：事实 + 一句怎么说话（只有这时候才带指令——人在专注，回话要短）；
+ *   · 正在试炼：事实 + 一句怎么说话（只有这时候才带指令——人在专注，回话要短）；
  *   · 正在歇：一句事实；
- *   · 今天守过：合计（他问起「我今天专注了多久」时答得上）。
+ *   · 今天试炼过：合计（他问起「我今天专注了多久」时答得上）。
  */
 export function trialContextLines(i: { run: TrialRun | null; now: number; today: TrialTodayFacts }): string[] {
   const out: string[] = [];
   const fact = focusFact(i.run, i.now);
   if (fact) {
-    out.push(`【逆境试炼 · 他此刻正在专注】${fact}（他是专注途中抽空来说话的：回话短一点，别起新话头、别追问，也别劝他停下；别的事等他守完再聊）`);
+    out.push(`【逆境试炼 · 他此刻正在专注】${fact}（他是专注途中抽空来说话的：回话短一点，别起新话头、别追问，也别劝他停下；别的事等他收工再聊）`);
   } else if (i.run && i.run.phase === 'rest' && remainingSec(i.run, i.now) > 0) {
-    out.push(`【逆境试炼】他刚守完一场，正在休息（还剩约 ${minsLeft(i.run, i.now)} 分钟）`);
+    out.push(`【逆境试炼】他刚走完一场，正在休息（还剩约 ${minsLeft(i.run, i.now)} 分钟）`);
   }
   if (i.today.sessions > 0) {
     const missed = i.today.sessions - i.today.passed;
-    out.push(`今天在逆境试炼（番茄钟）里专注了 ${fmtMinutes(i.today.minutes)}，守住 ${i.today.passed} 场${missed > 0 ? `、${missed} 场没守满` : ''}`);
+    out.push(`今天在逆境试炼（番茄钟）里专注了 ${fmtMinutes(i.today.minutes)}，通过 ${i.today.passed} 场${missed > 0 ? `、${missed} 场提前收工` : ''}`);
   }
   return out;
 }

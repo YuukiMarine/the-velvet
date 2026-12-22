@@ -79,13 +79,36 @@ export async function initSystemBars(): Promise<void> {
   }
 }
 
-/** 页面底色变了（夜间 / 换频道）告诉原生改状态栏 / 导航栏图标明暗；值没变不过桥 */
-export function setBarStyle(statusDark: boolean, navDark: boolean): void {
+/** 页面底色的明暗，和全屏的那几屏（试炼）临时盖上去的明暗：后盖的说了算，都撤了回到页面的 */
+let pageStyle = { statusDark: false, navDark: false };
+const overrides: Array<{ dark: boolean }> = [];
+
+function applyBarStyle(): void {
   if (!isAndroidNative()) return;
+  const top = overrides[overrides.length - 1];
+  const { statusDark, navDark } = top ? { statusDark: top.dark, navDark: top.dark } : pageStyle;
   const key = `${statusDark}|${navDark}`;
   if (key === lastStyle) return;
   lastStyle = key;
   void SystemBars.setStyle({ statusDark, navDark }).catch(() => {});
+}
+
+/** 页面底色变了（夜间 / 换频道）告诉原生改状态栏 / 导航栏图标明暗；值没变不过桥 */
+export function setBarStyle(statusDark: boolean, navDark: boolean): void {
+  pageStyle = { statusDark, navDark };
+  applyBarStyle();
+}
+
+/** 全屏盖住页面的那几屏（第 38 批 v）：自己有底色，盖着的时候按它的明暗走。返回「撤掉」 */
+export function overrideBarStyle(dark: boolean): () => void {
+  const mine = { dark };
+  overrides.push(mine);
+  applyBarStyle();
+  return () => {
+    const i = overrides.indexOf(mine);
+    if (i >= 0) overrides.splice(i, 1);
+    applyBarStyle();
+  };
 }
 
 export const _applyInsetsForTest = applyInsets;

@@ -41,7 +41,7 @@ export const PlaySection = () => {
       </Card>
 
       <Card title="逆境试炼" meta={settings.trialEnabled !== false ? '番茄钟' : '已关闭'} index={1}>
-        <Row id="trialEnabled" glyph="clock" label="逆境试炼" desc="番茄钟：立约守一段时间，守住的时间记成属性。关掉后菜单、首页和任务菜单里的入口都收起来，已有的记录不动"
+        <Row id="trialEnabled" glyph="clock" label="逆境试炼" desc="番茄钟：一次只做一件事，专注的时间折成属性点。关掉后菜单、首页和任务菜单里的入口都收起来，已有的记录不动"
           control={<Toggle checked={settings.trialEnabled !== false} onChange={(v) => updateSettings({ trialEnabled: v })} aria-label="逆境试炼" />} />
       </Card>
 

@@ -427,7 +427,7 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
       )}
 
       {d.kind === 'trial' && (() => {
-        // 开一场试炼（第 38 批 n）：和试炼页立约那几项一样——做什么、记在哪一项、守多久
+        // 开一场试炼（第 38 批 n）：和试炼页立约那几项一样——做什么、记在哪一项、多长时间
         const boundTodo = d.todoId ? useAppStore.getState().todos.find((t) => t.id === d.todoId) : undefined;
         // 助手给的时长不在那几档里（比如 40 分）：多出一枚选中的档位，别悄悄改成别的
         const spans = TRIAL_PRESETS.includes(d.minutes) ? TRIAL_PRESETS : [...TRIAL_PRESETS, d.minutes].sort((a, b) => a - b);
@@ -446,7 +446,7 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
                 className={inputCls}
                 style={inputStyle}
               />
-              {boundTodo && <p className={hintCls}>对着任务「{boundTodo.title}」开的：守完可以在结果卡里顺手勾掉。</p>}
+              {boundTodo && <p className={hintCls}>对着任务「{boundTodo.title}」开的：通过以后可以顺手勾掉它。</p>}
             </div>
             <div>
               <div className={labelCls} style={ink}>记在哪一项</div>
@@ -460,8 +460,8 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
               </div>
             </div>
             <div>
-              <div className={labelCls} style={ink}>守多久</div>
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="守多久">
+              <div className={labelCls} style={ink}>试炼多久</div>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="试炼多久">
                 {spans.map((m) => {
                   const on = d.mode === 'countdown' && d.minutes === m;
                   return (
@@ -477,7 +477,7 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
                 </button>
               </div>
               <p className={hintCls}>
-                {d.mode === 'stopwatch' ? `满 ${TRIAL_STOPWATCH_PASS_MIN} 分钟算通过，自己收工。` : '守到点算通过；确认后钟马上开始走。'}
+                {d.mode === 'stopwatch' ? `满 ${TRIAL_STOPWATCH_PASS_MIN} 分钟算通过，自己收工。` : '走满算通过；确认后钟马上开始走。'}
               </p>
             </div>
           </>

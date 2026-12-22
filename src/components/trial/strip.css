@@ -1,0 +1,49 @@
+/* 底栏上沿那一条（第 38 批 v）：试炼中 / 歇着 / 结果还没看，任何一页都是它。
+   它就长在底栏（<nav>）里头、排在图标那一行上面，所以高度变了底栏自己往上长；页面要让出的高度走 --trial-strip-h。 */
+.tr-strip { position: relative; display: flex; align-items: center; gap: 9px; width: 100%; height: 46px; padding: 0 4px 0 14px; overflow: hidden; background: var(--st-bg, #0a1230); color: var(--st-ink, #fff); -webkit-tap-highlight-color: transparent; }
+.tr-strip button { -webkit-appearance: none; appearance: none; background: none; border: 0; color: inherit; font-family: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.tr-strip > .bar { position: absolute; left: 0; top: 0; height: 3px; background: var(--st-fill, #35d1e8); }
+.tr-strip > .go { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 9px; height: 100%; }
+.tr-strip .ck { flex: none; font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+.tr-strip .lb { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; color: var(--st-sub, #d5e4f3); }
+.tr-strip .st { flex: none; font-size: 13px; font-weight: 800; color: var(--st-fill, #35d1e8); }
+.tr-strip > .pz { flex: none; display: grid; place-items: center; width: 48px; height: 46px; }
+.tr-strip > .pz:active { transform: scale(0.88); }
+.tr-strip.p3 .ck { font-style: italic; }
+/* 黄 / 红 / 自定义：正中那枚助手钮高出底栏 14px 左右，字往上收一收，别被它压着 */
+.tr-strip.p4, .tr-strip.p5, .tr-strip.neutral { height: 52px; padding-bottom: 9px; }
+/* 黄 / 红的底栏左右各留了一道缝，这一条要通到屏幕边 */
+.tr-strip.p4 { width: auto; margin: 0 -4px; }
+.tr-strip.p5 { width: auto; margin: 0 -2px; }
+.tr-float .tr-strip.p4, .tr-float .tr-strip.p5 { margin: 0; }
+/* 猫头顶上那三道光正好打在字上，有这一条的时候先收着 */
+html[data-trial-strip] .nav-rays { display: none; }
+/* 黄的底栏平时透出页面（瓷砖之间的缝）；上面压着这一条深色时，缝里再露出半行字就乱了——垫一层台面色 */
+html[data-trial-strip] .nav-p4 { background: var(--p4-stage, var(--ui-bg, #ffd900)); }
+.tr-strip.p4 { --st-bg: #131313; --st-sub: #fff0b8; --st-fill: #f9a11b; }
+.tr-strip.p5 { --st-bg: #2a0003; --st-sub: #f0e9df; --st-fill: #e60012; }
+.tr-strip.p5 .ck { font-family: 'Noto Sans SC Black', 'Velvet Sans SC', sans-serif; letter-spacing: 0; }
+.tr-strip.p5 .st { color: #ff8a8d; }
+.tr-strip.neutral { --st-bg: #1f2937; --st-sub: #d1d5db; --st-fill: #ffffff; }
+:root[data-theme="pink"] .tr-strip.p3 { --st-bg: #3a0a24; --st-sub: #ffd9e9; --st-fill: #ff8cc0; }
+:root.dark .tr-strip.p3 { --st-bg: #050c1d; --st-fill: #3ecf8e; }
+:root.dark[data-theme="pink"] .tr-strip.p3 { --st-bg: #17050f; --st-fill: #ff5fa2; }
+:root.dark .tr-strip.p4 { --st-bg: #160b30; --st-sub: #e3d8ff; --st-fill: #ffd900; }
+:root.dark .tr-strip.neutral { --st-bg: #374151; }
+
+/* 平板 / 电脑没有底栏：同一条做成右下角浮着的一块 */
+.tr-float { position: fixed; right: 28px; bottom: 24px; width: 344px; box-shadow: 0 10px 30px -8px rgba(5, 12, 30, 0.45); }
+.tr-float .tr-strip { height: 54px; padding-bottom: 0; padding-left: 18px; }
+.tr-float.p4, .tr-float.p4 .tr-strip { border-radius: 27px; }
+.tr-float.neutral, .tr-float.neutral .tr-strip { border-radius: 16px; }
+.tr-float.p3 { box-shadow: none; filter: drop-shadow(0 8px 16px rgba(5, 12, 30, 0.35)); }
+.tr-float.p3 .tr-strip { clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); padding-left: 26px; padding-right: 12px; }
+.tr-float.p5 .tr-strip { clip-path: polygon(0 4px, 100% 0, calc(100% - 6px) 100%, 6px calc(100% - 4px)); }
+
+/* 任务上「试炼中」的小标 */
+.tr-live { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 21px; padding: 0 9px; font-size: 11.5px; line-height: 1; font-weight: 800; white-space: nowrap; background: #0a1230; color: #ffffff; }
+.tr-live.p3 { clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+.tr-live.p4 { border-radius: 11px; background: #131313; color: #ffd900; }
+.tr-live.p5 { background: #c00008; color: #fff; }
+.tr-live.neutral { border-radius: 7px; background: var(--color-primary); }
+:root[data-theme="pink"] .tr-live.p3 { background: #3a0a24; }

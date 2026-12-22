@@ -1,76 +1,56 @@
 /**
- * 首页「今日仪式」里的逆境试炼那一页（第 38 批 m）。
- *
- * 三套首页各有自己的卡壳（中性 / 黄用下面的 TrialNeutralCard，蓝 / 红用各自的 RitualSlab），
- * 所以这里只出「写什么、点了去哪」：TrialSlide 用 render 把标题 / 副标题 / 点击交给外面画（和「一年前的今天」同一个做法）。
- * 有钟在走的时候每秒走一次字——状态关在这个小组件里，不拖着整张首页重画。
+ * 首页上和逆境试炼有关的两样（第 38 批 v 重写）：
+ *   · TrialSlide：「今日仪式」里的入口 + 今天的合计。试炼在走的时候这一页收起来（useTrialLive）——
+ *     底栏上沿已经有一条钟了，首页不再摆第二个；三套首页各有自己的卡壳，这里只出「写什么、点了去哪」；
+ *   · useTideCard：「逆流预警」那张卡说什么、点了去哪。试炼中的时候逆流是停着的，照实说。
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { motion } from 'motion/react';
+import { useShallow } from 'zustand/react/shallow';
 import { useAppStore, toLocalDateKey } from '@/store';
+import type { AttributeId } from '@/types';
 import { useUiChannel } from '@/ui/useUiChannel';
-import { elapsedSec, fmtClock, fmtMinutes, isPaused, remainingSec, trialDayTotals } from '@/utils/trial';
+import { fmtMinutes, trialDayTotals } from '@/utils/trial';
 import { currentAdversity, openTrialWith, useTrialStore } from '@/utils/trialRun';
 
-export interface TrialSlideView { title: string; sub: string; onClick: () => void; live: boolean }
+export interface TrialSlideView { title: string; sub: string; onClick: () => void }
+
+/** 有一场（或一轮里正歇着）在走 */
+export const useTrialLive = (): boolean => useTrialStore((s) => !!s.run);
 
 export const TrialSlide = ({ render }: { render: (p: TrialSlideView) => ReactNode }) => {
-  const run = useTrialStore((s) => s.run);
-  const result = useTrialStore((s) => s.result);
-  const activities = useAppStore((s) => s.activities);
-  const attributes = useAppStore((s) => s.attributes);
-  const names = useAppStore((s) => s.settings.attributeNames);
-  const ccOn = useAppStore((s) => s.settings.countercurrentEnabled);
-  const setCurrentPage = useAppStore((s) => s.setCurrentPage);
-
-  const paused = !!run && isPaused(run);
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    setNow(Date.now());
-    if (!run || paused) return;
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, [run, paused]);
-
+  const { activities, attributes, names, ccOn } = useAppStore(useShallow((s) => ({
+    activities: s.activities, attributes: s.attributes, names: s.settings.attributeNames, ccOn: s.settings.countercurrentEnabled,
+  })));
   const todayKey = toLocalDateKey();
   const totals = useMemo(() => trialDayTotals(activities, todayKey), [activities, todayKey]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const warnings = useMemo(() => currentAdversity(), [activities, attributes, ccOn, todayKey]);
+  const tides = useMemo(() => currentAdversity(), [activities, attributes, ccOn, todayKey]);
 
-  let view: TrialSlideView;
-  if (run) {
-    const stopwatch = run.mode === 'stopwatch' && run.phase === 'focus';
-    const clock = fmtClock(stopwatch ? elapsedSec(run, now) : remainingSec(run, now));
-    view = run.phase === 'rest'
-      ? { title: `休息中 · ${clock}`, sub: '歇够了回来，下一场随时可以开', onClick: () => setCurrentPage('trial'), live: true }
-      : {
-          title: `${paused ? '已暂停' : '试炼中'} · ${clock}`,
-          sub: `${run.label || '专注'} · ${names[run.attribute]}${run.adversity ? ' · 逆境' : ''}`,
-          onClick: () => setCurrentPage('trial'), live: true,
-        };
-  } else if (result && result.kind === 'record') {
-    view = {
-      title: result.passed ? '试炼通过' : '已收工',
-      sub: `${result.label || '专注'} · ${fmtMinutes(result.minutes)} · 点开看这一笔`,
-      onClick: () => setCurrentPage('trial'), live: false,
-    };
-  } else if (warnings.length > 0) {
-    view = {
-      title: '逆境试炼',
-      sub: `${warnings.map((id) => names[id]).join('、')}在逆流里：开一场顶回去，守住 +1`,
-      onClick: () => openTrialWith({ attribute: warnings[0] }), live: false,
-    };
-  } else {
-    view = {
-      title: '逆境试炼',
-      sub: totals.sessions > 0
-        ? `今天专注 ${fmtMinutes(totals.minutes)} · 通过 ${totals.passed} 场`
-        : '开一场番茄钟：守住的时间记成属性',
-      onClick: () => setCurrentPage('trial'), live: false,
+  if (tides.length > 0) {
+    return <>{render({ title: '逆境试炼', sub: `${tides.map((id) => names[id]).join('、')}在逆流里：对着它通过一场，多 +1`, onClick: () => openTrialWith({ attribute: tides[0] }) })}</>;
+  }
+  const sub = totals.sessions > 0 ? `今天专注 ${fmtMinutes(totals.minutes)} · 通过 ${totals.passed} 场` : '一次只做一件事，时间折成属性点';
+  return <>{render({ title: '逆境试炼', sub, onClick: () => openTrialWith(null) })}</>;
+};
+
+/** 「逆流预警」那张卡。cta = 右边 / 标题旁那几个字；没有 onClick = 试炼关着，只是一张告示 */
+export function useTideCard(warnings: readonly AttributeId[]): { cta: string; sub: string; onClick?: () => void } {
+  const { names, enabled } = useAppStore(useShallow((s) => ({ names: s.settings.attributeNames, enabled: s.settings.trialEnabled !== false })));
+  /** 正在试炼的那一场对着哪一项：'' = 没在试炼，'-' = 在试炼、但这一项没在逆流 */
+  const facing = useTrialStore((s) => (s.run?.phase === 'focus' ? (s.run.adversity ? s.run.attribute : '-') : ''));
+  if (enabled && facing) {
+    return {
+      cta: '试炼中', sub: facing === '-' ? '逆流先等着，收工之后再算' : `逆流先等着；这一场通过，${names[facing as AttributeId]}就顶回去了`,
+      onClick: () => openTrialWith(null),
     };
   }
-  return <>{render(view)}</>;
-};
+  return {
+    cta: '开一场试炼顶回去',
+    sub: `${warnings.map((id) => names[id]).join('、')} 已连续3日无增长，明日将${warnings.length > 1 ? '各' : ''}扣减 1 点`,
+    ...(enabled ? { onClick: () => openTrialWith({ attribute: warnings[0] }) } : {}),
+  };
+}
 
 /** 沙漏小图（P3 / P5 的仪式卡图标位用） */
 export const TrialGlyph = ({ color = 'currentColor', size = 24 }: { color?: string; size?: number }) => (
@@ -81,7 +61,7 @@ export const TrialGlyph = ({ color = 'currentColor', size = 24 }: { color?: stri
 );
 
 /** 中性 / 黄频道的小卡（与「今日星象」「一年前的今天」同一套壳） */
-export const TrialNeutralCard = ({ title, sub, onClick, live }: TrialSlideView) => {
+export const TrialNeutralCard = ({ title, sub, onClick }: TrialSlideView) => {
   const isP4 = useUiChannel() === 'p4';
   if (isP4) {
     return (
@@ -94,11 +74,11 @@ export const TrialNeutralCard = ({ title, sub, onClick, live }: TrialSlideView) 
         data-testid="trial-slide"
       >
         <div className="flex items-start gap-2.5">
-          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl" style={{ background: live ? 'var(--p4-orange, #f9a11b)' : '#131313' }}>
-            <TrialGlyph color={live ? '#131313' : 'var(--ui-bg, #ffd900)'} size={22} />
+          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl" style={{ background: '#131313' }}>
+            <TrialGlyph color="var(--ui-bg, #ffd900)" size={22} />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-[13px] font-black leading-snug tabular-nums text-[#131313]">{title}</div>
+            <div className="text-[13px] font-black leading-snug text-[#131313]">{title}</div>
             <div className="mt-0.5 truncate text-[11px] font-semibold leading-snug text-[var(--ui-muted)]">{sub}</div>
           </div>
         </div>
@@ -117,7 +97,7 @@ export const TrialNeutralCard = ({ title, sub, onClick, live }: TrialSlideView) 
       <div className="flex items-center gap-3">
         <div className="flex-shrink-0 text-rose-700 dark:text-rose-200"><TrialGlyph size={26} /></div>
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-black tabular-nums text-rose-800 dark:text-rose-200">{title}</div>
+          <div className="text-sm font-black text-rose-800 dark:text-rose-200">{title}</div>
           <div className="mt-0.5 truncate text-[11px] text-rose-700/80 dark:text-rose-300/70">{sub}</div>
         </div>
         <div className="flex-shrink-0 text-xl text-rose-400 dark:text-rose-500">›</div>

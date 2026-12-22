@@ -147,7 +147,7 @@ const CATEGORY_LABEL: Record<NonNullable<Activity['category']>, string> = {
 };
 const METHOD_LABEL: Record<Activity['method'], string> = { local: '手动', todo: '任务', battle: '战场' };
 
-/** 这一行是什么：自己记的 = 记录；计时守出来的 = 试炼；其余是系统事件 */
+/** 这一行是什么：自己记的 = 记录；计时计出来的 = 试炼；其余是系统事件 */
 export const activityKind = (a: Activity): string => (a.category ? CATEGORY_LABEL[a.category] ?? '其它' : a.trial ? '试炼' : '记录');
 
 const pointsOf = (a: Activity): number[] => EXPORT_ATTRS.map((k) => Number(a.pointsAwarded?.[k]) || 0);
@@ -182,7 +182,7 @@ export function buildRecordsCsv(o: RecordsInput): ExportFile {
       dayKey(d), hhmm(d), WEEK[d.getDay()], a.description ?? '', activityKind(a), METHOD_LABEL[a.method] ?? '',
       ...pts, pts.reduce((x, y) => x + y, 0),
       a.important ? '是' : '', a.backfilled ? '是' : '',
-      a.trial ? Math.round(a.trial.sec / 60) : '', a.trial ? (a.trial.passed ? '通过' : '未守满') : '',
+      a.trial ? Math.round(a.trial.sec / 60) : '', a.trial ? (a.trial.passed ? '通过' : '提前收工') : '',
       (a.levelUps ?? []).map((l) => `${o.names[l.attribute] ?? l.attribute} Lv.${l.fromLevel}→${l.toLevel}`).join('；'),
       a.wishId ? o.wishTitles?.[a.wishId] ?? '' : '',
       a.weather ? [a.weather.text, a.weather.temp !== undefined ? `${Math.round(a.weather.temp)}°` : ''].filter(Boolean).join(' ') : '',
@@ -335,7 +335,7 @@ export interface JournalInput {
 /** 一条记录在档案里的一行 */
 function journalLine(a: Activity, d: Date, names: AttrNames): string {
   const kind = activityKind(a);
-  const tag = a.trial ? `〔试炼 · ${a.trial.passed ? '通过' : '未守满'}〕` : kind === '记录' ? '' : `〔${kind}〕`;
+  const tag = a.trial ? `〔试炼 · ${a.trial.passed ? '通过' : '提前收工'}〕` : kind === '记录' ? '' : `〔${kind}〕`;
   const pts = pointsText(pointsOf(a), names);
   const tail = [
     pts ? ` — ${pts}` : '',
@@ -375,7 +375,7 @@ export function buildJournalMd(o: JournalInput): ExportFile {
     out.push(`- 一共 ${acts.length} 条，其中自己记下的 ${own.length} 条；有记录的日子 ${days.size} 天`);
     const net = pointsText(sum, o.names);
     if (net) out.push(`- 各项变化：${net}`);
-    if (trials.length) out.push(`- 逆境试炼：${trials.length} 场，守住 ${trials.filter(({ a }) => a.trial?.passed).length} 场，一共专注 ${fmtMinutes(focusMin)}`);
+    if (trials.length) out.push(`- 逆境试炼：${trials.length} 场，通过 ${trials.filter(({ a }) => a.trial?.passed).length} 场，一共专注 ${fmtMinutes(focusMin)}`);
     out.push('');
   }
 

@@ -23,6 +23,8 @@
 export const Z = {
   /** 底部导航 / 侧边栏 */
   nav: 40,
+  /** 试炼的整屏（入夜 / 通过 / 歇，第 38 批 v）：盖住导航，让着一切弹层（助手窗、收工那张面板都在它上面开） */
+  trial: 45,
   /** 标准弹窗、抽屉（SheetModal） */
   modal: 50,
   /** 抽屉里再升起来的选择面板（记账的日历 / 账户，第 38 批 s）：盖住抽屉，让着确认层 */
@@ -47,6 +49,7 @@ export const Z = {
 
 export const zClass = {
   nav: 'z-40',
+  trial: 'z-[45]',
   modal: 'z-50',
   pop: 'z-[55]',
   confirm: 'z-[60]',

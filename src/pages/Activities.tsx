@@ -1480,7 +1480,7 @@ export const ActivitiesView = () => {
                                           const isCallingCardClear = activity.category === 'calling_card_clear';
                                           // BIG DEAL 收束卡：默认重要 + 可展开子步时间线（隐藏记录按需展示）
                                           const isBigDealClear = activity.category === 'bigdeal_clear' && !!activity.bigDealId;
-                                          // 逆境试炼留下的记录（第 38 批 m）：带一段时长凭据，签上标一下来源、没守满的注明
+                                          // 逆境试炼留下的记录（第 38 批 m）：带一段时长凭据，签上标一下来源、提前收工的注明
                                           const trial = trialOf(activity);
 
                                           // §3.2：原"边框/内联 rgba 底色/强调条"三套联动收敛为
@@ -1612,7 +1612,7 @@ export const ActivitiesView = () => {
                                                 )}
                                                 {trial && (
                                                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 dark:text-rose-300 bg-rose-100/80 dark:bg-rose-900/30 px-2 py-0.5 rounded-md" data-testid="trial-badge">
-                                                    ⏳ 试炼{trial.passed ? '' : ' · 未守满'}
+                                                    ⏳ 试炼{trial.passed ? '' : ' · 提前收工'}
                                                   </span>
                                                 )}
                                                 {isWeeklyGoal && (
@@ -1692,7 +1692,7 @@ export const ActivitiesView = () => {
           calendarSelectedDay >= sevenDaysAgo;
         return (
           /* 让位壳（第 22 批）：fixed 定位放外壳上；记录卡的钮打 data-fab-avoid 后同样会让 */
-          <div ref={fabDodge.ref} style={fabDodge.style} className="fixed bottom-24 right-5 wide:bottom-8 wide:right-8 z-40">
+          <div ref={fabDodge.ref} style={fabDodge.style} className="fixed bottom-[calc(6rem+var(--trial-strip-h,0px))] right-5 wide:bottom-8 wide:right-8 z-40">
           <motion.button
             whileHover={{ scale: 1.08 }}
             whileTap={{ scale: 0.92 }}
@@ -2108,7 +2108,7 @@ export const ActivitiesView = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed bottom-20 wide:bottom-4 left-0 right-0 flex justify-center pointer-events-none z-30"
+            className="fixed bottom-[calc(5rem+var(--trial-strip-h,0px))] wide:bottom-4 left-0 right-0 flex justify-center pointer-events-none z-30"
           >
             <div className="relative flex items-center justify-center">
               {[0, 1, 2].map(i => (

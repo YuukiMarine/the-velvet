@@ -123,7 +123,7 @@ export const QUEST_TEMPLATES: Record<QuestTemplateId, QuestTemplate> = {
   important_2: { id: 'important_2', tier: 5, target: 2, hint: '给本周的记录点两颗星' },
   life_3: { id: 'life_3', tier: 10, target: 3, hint: '在上面的今日委托里挑，加入并做完' },
   // 逆境试炼（第 38 批 m）：只有开过试炼的人才会抽到（见 eligible）
-  trial_3: { id: 'trial_3', tier: 10, target: 3, hint: '在逆境试炼里守满约定的时长，才算一场' },
+  trial_3: { id: 'trial_3', tier: 10, target: 3, hint: '在逆境试炼里走满约定的时长，才算一场' },
   focus_150: { id: 'focus_150', tier: 15, target: 150, hint: '逆境试炼里专注的分钟，通过没通过都算' },
 };
 export const QUEST_TEMPLATE_IDS = Object.keys(QUEST_TEMPLATES) as QuestTemplateId[];

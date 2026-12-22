@@ -150,7 +150,7 @@ describe('成长记录 CSV', () => {
     act(at(2026, 11, 3, 0, 5), '胆量有三天没动了', { guts: -1 }, { category: 'countercurrent' }),
     act(at(2026, 11, 2, 12, 0), '上周去爬了山', { guts: 3 }, { backfilled: true }),
     act(at(2025, 12, 31, 23, 59), '去年的最后一条', { charm: 1 }),
-    act(at(2026, 12, 18, 14, 0), '没守满的一场 · 专注 12 分钟', {}, { trial: { id: 't2', sec: 740, plannedMin: 25, passed: false, mode: 'countdown', base: 0 } }),
+    act(at(2026, 12, 18, 14, 0), '提前收工的一场 · 专注 12 分钟', {}, { trial: { id: 't2', sec: 740, plannedMin: 25, passed: false, mode: 'countdown', base: 0 } }),
   ];
 
   it('表头用现在的属性名；一条一行，从早到晚', () => {
@@ -171,7 +171,7 @@ describe('成长记录 CSV', () => {
 
     expect(by('晚上读了')).toMatchObject({ 星期: '周日', 类型: '记录', 方式: '手动', 学识: '2', 胆量: '0', 合计: '2', 重要: '是', 补记: '', 愿望: '读完一百本书', 天气: '晴 12°' });
     expect(by('背单词')).toMatchObject({ 类型: '试炼', 专注分钟: '25', 试炼: '通过', 学识: '1' });
-    expect(by('没守满')).toMatchObject({ 类型: '试炼', 专注分钟: '12', 试炼: '未守满', 合计: '0' });
+    expect(by('提前收工')).toMatchObject({ 类型: '试炼', 专注分钟: '12', 试炼: '提前收工', 合计: '0' });
     expect(by('晨跑')).toMatchObject({ 方式: '任务', 胆量: '2', 灵巧: '1', 合计: '3', 升级: '胆量 Lv.2→3' });
     // 系统事件也在里面，类型列分得开；负数就是负数
     expect(by('三天没动')).toMatchObject({ 类型: '逆流', 胆量: '-1', 合计: '-1' });
@@ -183,7 +183,7 @@ describe('成长记录 CSV', () => {
     const fromBackup = { ...act(at(2026, 12, 2), '日期是字符串'), date: at(2026, 12, 2, 10, 0).toISOString() as unknown as Date };
     const f = buildRecordsCsv({ activities: [...acts, broken, fromBackup], names: NAMES, range: resolveRange('month', TODAY), today: TODAY });
     expect(f.filename).toBe('the-velvet-records-2026-12.csv');
-    expect(table(f.text).map((r) => r['内容'])).toEqual(['日期是字符串', '没守满的一场 · 专注 12 分钟', '完成任务：晨跑', '背单词 · 专注 25 分钟', '晚上读了两章书']);
+    expect(table(f.text).map((r) => r['内容'])).toEqual(['日期是字符串', '提前收工的一场 · 专注 12 分钟', '完成任务：晨跑', '背单词 · 专注 25 分钟', '晚上读了两章书']);
     expect(buildRecordsCsv({ activities: acts, names: NAMES, range: resolveRange('year', '2024-06-01'), today: '2024-06-01' }).count).toBe(0);
   });
 
@@ -362,7 +362,7 @@ describe('成长档案 Markdown', () => {
     expect(f.text).toContain('- 一共 7 条，其中自己记下的 6 条；有记录的日子 4 天');
     // 胆量：+2 +3 -1 = +4（系统扣的也算进净变化）
     expect(f.text).toContain('- 各项变化：学识 +3 · 胆量 +4 · 灵巧 +1 · 魅力 +1');
-    expect(f.text).toContain('- 逆境试炼：2 场，守住 1 场，一共专注 37 分钟');
+    expect(f.text).toContain('- 逆境试炼：2 场，通过 1 场，一共专注 37 分钟');
   });
 
   it('按月、按天、从早到晚；月标题下有这个月的小计', () => {
@@ -383,7 +383,7 @@ describe('成长档案 Markdown', () => {
     expect(f.text).toContain('- **00:05** 〔逆流〕胆量有三天没动了 — 胆量 -1');
     expect(f.text).toContain('- **09:30** 〔试炼 · 通过〕背单词 · 专注 25 分钟 — 学识 +1');
     // 没出点的不带破折号
-    expect(f.text).toContain('- **14:00** 〔试炼 · 未守满〕写论文 · 专注 12 分钟\n');
+    expect(f.text).toContain('- **14:00** 〔试炼 · 提前收工〕写论文 · 专注 12 分钟\n');
     expect(f.text).toContain('- **21:05** 晚上读了两章书  \n  顺手做了笔记 — 学识 +2 ★');
     expect(f.text).toContain('- **12:00** 上周去爬了山 — 胆量 +3（补记）');
     expect(f.text).toContain('- **08:00** 完成任务：晨跑 — 胆量 +2 · 灵巧 +1\n  - ↑ 胆量 升到 Lv.3');
@@ -460,7 +460,7 @@ describe('和助手的对话 Markdown', () => {
   });
   const base = {
     sessionPreset: { s1: 'cat', s2: 'bear' }, presetNames: { cat: '黑猫', bear: '小熊' }, userName: '阿澈', today: TODAY,
-    describeCard: (m: NavigatorMessageRow) => (m.draftJson ? ['开一场试炼', '「写论文」', '守 45 分钟 · 记在学识'] : ['卡片']),
+    describeCard: (m: NavigatorMessageRow) => (m.draftJson ? ['开一场试炼', '「写论文」', '试炼 45 分钟 · 记在学识'] : ['卡片']),
   };
 
   it('按天排；谁在说话标在前面；同一个人连着说不重复标，隔了五分钟再标一次', () => {
@@ -511,7 +511,7 @@ describe('和助手的对话 Markdown', () => {
         msg('card', 4, undefined, { cardStatus: 'pending' }),
       ],
     });
-    expect(f.text).toContain('**黑猫** · 10:25\n\n卡开好了。\n\n> 〔开一场试炼 · 已确认 · 手改过〕  \n> 「写论文」  \n> 守 45 分钟 · 记在学识  \n> ↳ 开始计时了。\n\n**黑猫** · 10:26\n\n去吧。\n');
+    expect(f.text).toContain('**黑猫** · 10:25\n\n卡开好了。\n\n> 〔开一场试炼 · 已确认 · 手改过〕  \n> 「写论文」  \n> 试炼 45 分钟 · 记在学识  \n> ↳ 开始计时了。\n\n**黑猫** · 10:26\n\n去吧。\n');
     expect(f.text).toContain('> 〔开一场试炼 · 已撤销〕  \n> 「写论文」');
     expect(f.text).toContain('> 〔开一场试炼 · 已取消〕');
     expect(f.text).toContain('> 〔卡片 · 没有确认〕\n');

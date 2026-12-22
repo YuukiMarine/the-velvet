@@ -1697,7 +1697,7 @@ export const Settings = () => {
                             <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 font-semibold">新</span>
                           </div>
                           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                            番茄钟：立约守一段时间，守住的时间记成属性。关掉后菜单、首页和任务菜单里的入口都收起来，已有的记录不动。
+                            番茄钟：一次只做一件事，专注的时间折成属性点。关掉后菜单、首页和任务菜单里的入口都收起来，已有的记录不动。
                           </p>
                         </div>
                         <div className="flex-shrink-0 mt-0.5">

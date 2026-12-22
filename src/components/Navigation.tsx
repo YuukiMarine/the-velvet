@@ -13,6 +13,7 @@ import { useUiChannel } from '@/ui/useUiChannel';
 import { P4Sparkle } from '@/ui/p4Kit';
 import { P3R, slantClip, TitlePeriod } from '@/components/p3r/kit';
 import { P5R, roughQuad, starPts } from '@/components/p5r/kit';
+import { TrialStrip } from '@/components/trial/TrialStrip';
 import { activeNavId, navEntry, navPress, resolveBottomNav, sidebarNavIds } from '@/utils/bottomNav';
 import type { NavEntryId, NavPress } from '@/utils/bottomNav';
 
@@ -681,12 +682,14 @@ const BottomNavInner = () => {
       // 避免系统已避让后再叠一层底部空白（iOS 26 bottom chin gap，用户真机手改口径）。
       className={`wide:hidden fixed bottom-0 left-0 right-0 ${zClass.nav} flex flex-col ${
         isP4
-          ? 'bg-transparent px-1' // p4-redraw：瓷砖直接坐在黄底上，缝隙露出舞台色
+          ? 'nav-p4 bg-transparent px-1' // p4-redraw：瓷砖直接坐在黄底上，缝隙露出舞台色
           : p5
             ? 'bg-black px-0.5' // p5-redraw：纯黑舞台条，纸描边瓷砖浮在其上
             : 'bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800'
       }`}
     >
+      {/* 第 38 批 v：试炼在走的时候，底栏上沿多一条（自己订阅、自己决定要不要出现，不带着整条底栏重渲染） */}
+      <TrialStrip />
       <div className="flex items-center h-[var(--bottom-nav-item-height,4rem)]">
         {renderTab(HOME_ITEM)}
         {slots.slice(0, 1).map(renderTab)}
@@ -747,7 +750,7 @@ const BottomNavInner = () => {
               <svg
                 aria-hidden
                 viewBox="0 0 40 12"
-                className="pointer-events-none absolute -top-3.5 left-1/2 -ml-5 w-10"
+                className="nav-rays pointer-events-none absolute -top-3.5 left-1/2 -ml-5 w-10"
               >
                 <g stroke="var(--ui-bg)" strokeWidth="3" strokeLinecap="round">
                   <line x1="8" y1="10" x2="4" y2="3" />
