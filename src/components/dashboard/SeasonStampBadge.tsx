@@ -88,7 +88,7 @@ export const SeasonStampBadge = ({ dateKey, className = '', align = 'left', pop 
           style={popStyle}
         >
           {marks.map((m, i) => (
-            <span key={m.key} className={i ? 'mt-1.5 block' : 'block'}>
+            <span key={m.key} className={`block text-balance ${i ? 'mt-1.5' : ''}`}>
               <b className="font-black">{m.name}</b>
               <span className="mx-1 opacity-50">·</span>
               {m.note}

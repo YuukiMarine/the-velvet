@@ -122,8 +122,9 @@ const SeasonFlipView = ({ mark, open, onClose, todayKey }: { mark: CollectedMark
             <div className="shrink-0 text-[12px] font-black opacity-50">{mark.kind === 'term' ? '节气' : '节日'}</div>
           </div>
           <div className="mt-2 text-[12px] font-bold opacity-70">{when}</div>
-          <p className="mt-4 text-[15px] font-bold leading-relaxed">{mark.note}</p>
-          {mark.yearLine && <p className="mt-3 text-[13px] font-bold leading-relaxed opacity-75">{mark.yearLine}</p>}
+          {/* 两三行的短句：行长匀一点，别让最后一行只剩一两个字 */}
+          <p className="mt-4 text-balance text-[15px] font-bold leading-relaxed">{mark.note}</p>
+          {mark.yearLine && <p className="mt-3 text-balance text-[13px] font-bold leading-relaxed opacity-75">{mark.yearLine}</p>}
           {mark.hou && (
             <dl className="mt-4 space-y-1 border-t border-black/10 pt-3 text-[13px] leading-snug" style={{ fontFamily: "'Songti SC', 'STSong', 'Noto Serif SC', serif" }}>
               {mark.hou.map((h, i) => (
