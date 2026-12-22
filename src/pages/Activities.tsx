@@ -13,7 +13,6 @@ import { SaveSuccessModal } from '@/components/SaveSuccessModal';
 import SummaryModal from '@/components/SummaryModal';
 import { triggerNavFeedback, triggerLightHaptic } from '@/utils/feedback';
 import { trialOf } from '@/utils/trial';
-import { useRipple } from '@/components/RippleEffect';
 // ── 行动域统一基元（UI_AUDIT_V2.5.md §3.2 + §4.6 交互协议）──
 import { ActionSheet } from '@/components/ActionSheet';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -24,9 +23,10 @@ import { Stepper } from '@/components/Stepper';
 import { Toggle } from '@/components/Toggle';
 import { TrashIcon } from '@/components/icons';
 import { useUiChannel } from '@/ui/useUiChannel';
+import { AltButton } from '@/ui/dialog/parts';
 import { P4Sparkle } from '@/ui/p4Kit';
-import { SectionMark, SlantButton } from '@/components/p3r/kit';
-import { P5R, P5_FONT, roughSlant, starPts, P5Star, P5StarFab } from '@/components/p5r/kit';
+import { SectionMark } from '@/components/p3r/kit';
+import { P5R, P5_FONT, roughSlant, P5Star, P5StarFab } from '@/components/p5r/kit';
 import { extractActivitiesFromImage, type ActivityIntakeItem } from '@/utils/visionIntake';
 import { readAsDataUrl, downscaleDataUrl } from '@/utils/imageCrop';
 import { getVisionAIConfig } from '@/utils/aiClient';
@@ -604,7 +604,7 @@ function AttachChip({ icon, label, onClick, disabled, active, seed = 31 }: {
   if (ch === 'p3') {
     return (
       <button type="button" onClick={onClick} disabled={disabled} className={`${base} px-3 py-1.5`}
-        style={{ clipPath: slantClip(6), background: active ? 'var(--p3r-blue, #1b57ff)' : 'rgba(27,87,255,0.12)', color: active ? '#fff' : 'var(--p3r-ink, #0a1230)' }}>
+        style={{ clipPath: slantClip(6), background: active ? '#e91067' : 'var(--p3r-solid)', color: '#fff' }}>
         <span aria-hidden>{icon}</span>{label}
       </button>
     );
@@ -711,8 +711,6 @@ export const ActivitiesView = () => {
   const { showDot, defaultPeriod: summaryDefaultPeriod } = useSummaryReminder();
 
   // ---- 涟漪反馈 ----
-  const { spawn: spawnAnalyze, ripples: analyzeRipples } = useRipple();
-  const { spawn: spawnSave, ripples: saveRipples } = useRipple();
 
   // ---- 输入状态 ----
   const [showInput, setShowInput] = useState(false);
@@ -1745,35 +1743,18 @@ export const ActivitiesView = () => {
         position="bottom"
         title={backdateTarget ? '补录历史记录' : '记录一件事'}
         footer={
-          // 主操作区入 footer 槽（内容滚动时恒在视口内）；
-          // "分析关键词→才出现保存"的门控逻辑本次保持原样（审计另案）
+          // 先「分析关键词」，分析过才出现保存（门控保持原样）；主操作恒在底部槽里
           analyzedPoints ? (
-            <div className="flex items-center justify-between">
-              <label className={`flex items-center gap-2 text-sm cursor-pointer ${p3 ? 'font-black text-[#0a1230]' : 'text-gray-700 dark:text-gray-300'}`}>
-                <input
-                  type="checkbox"
-                  checked={importantOnly}
-                  onChange={(e) => setImportantOnly(e.target.checked)}
-                  className="w-4 h-4 text-primary rounded"
-                />
-                ⭐ 这很重要
+            <div className="flex items-center gap-3">
+              <label className="flex flex-1 cursor-pointer items-center gap-2 text-sm font-bold text-gray-800 dark:text-gray-100">
+                <input type="checkbox" checked={importantOnly} onChange={(e) => setImportantOnly(e.target.checked)} />
+                这很重要
               </label>
-              {p3 ? (
-                <SlantButton tone="primary" magentaCorner onClick={() => handleSave()} className="px-8" ariaLabel="保存记录">
-                  保存记录
-                </SlantButton>
-              ) : (
-              <motion.button
-                whileTap={{ scale: 0.96 }}
-                onClick={(e) => { spawnSave(e); handleSave(); }}
-                className="relative overflow-hidden px-6 py-2.5 bg-primary text-white rounded-xl text-sm font-semibold shadow-sm shadow-primary/20 cursor-pointer"
-              >
-                {saveRipples}
-                保存
-              </motion.button>
-              )}
+              <button type="button" onClick={() => handleSave()} className="flex-1 bg-primary text-white">保存</button>
             </div>
-          ) : undefined
+          ) : (
+            <button type="button" onClick={() => analyzeActivity()} disabled={!description.trim()} className="w-full bg-primary text-white disabled:opacity-50">分析关键词</button>
+          )
         }
       >
         {backdateTarget && (
@@ -1892,67 +1873,11 @@ export const ActivitiesView = () => {
           </div>
         )}
 
-        {/*
-          ── 分析按钮：双形态 ─────────────────────────────────────
-          1) 首次点击 → "分析关键词"：本地 keywordRules 命中规则，立即生效
-          2) 之后 → "AI 分析"：把同一段描述交给 AI 给出五维评分，覆写 调整点数
-          AI 失败 / 描述太短时按钮仍可重复点（错误提示在下面单独显示）。
-        */}
-        {!analyzedPoints ? (
-          p5 ? (
-            /* p5-modal-03 稿：黑长条 + 白字 + 右端灰星，黑硬影错位 */
-            <motion.button
-              whileTap={{ x: 2, y: 3 }}
-              onClick={() => analyzeActivity()}
-              disabled={!description.trim()}
-              aria-label="分析关键词"
-              className="relative mt-4 block w-full cursor-pointer py-3 text-[16px] font-black tracking-wider text-white disabled:cursor-not-allowed"
-              style={{ fontFamily: P5_FONT }}
-            >
-              {/* 禁用态走纯灰面，不用透明度表达状态（用户铁律） */}
-              <span aria-hidden className="absolute inset-0" style={{ transform: 'translate(4px,5px)', background: '#000000', clipPath: roughSlant(451, 14, 3) }} />
-              <span aria-hidden className="absolute inset-0" style={{ background: P5R.paper, clipPath: roughSlant(451, 14, 3) }} />
-              <span aria-hidden className="absolute inset-[3px]" style={{ background: description.trim() ? '#050505' : '#6b6862', clipPath: roughSlant(452, 13, 2.5) }} />
-              <span className="relative">分析关键词</span>
-              <svg viewBox="0 0 100 100" className="pointer-events-none absolute -right-2 -top-3 h-12 w-12" aria-hidden>
-                <polygon points={starPts(50, 50, 48)} fill="#9b9791" stroke={P5R.paper} strokeWidth="6" strokeLinejoin="miter" />
-              </svg>
-            </motion.button>
-          ) : p3 ? (
-            <div className="mt-4 flex justify-center">
-              <SlantButton tone="primary" disabled={!description.trim()} onClick={() => analyzeActivity()} className="px-12 text-[17px]" ariaLabel="分析关键词">
-                分析关键词
-              </SlantButton>
-            </div>
-          ) : (
-          <motion.button
-            whileTap={{ scale: 0.97 }}
-            onClick={(e) => { spawnAnalyze(e); analyzeActivity(); }}
-            disabled={!description.trim()}
-            className="relative overflow-hidden w-full mt-3 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 py-2.5 rounded-xl text-sm font-medium disabled:opacity-40 cursor-pointer"
-          >
-            {analyzeRipples}
-            分析关键词
-          </motion.button>
-          )
-        ) : (
-          p3 ? (
-            <div className="mt-4 flex justify-center">
-              <SlantButton tone="soft" disabled={!description.trim() || aiAnalyzing} onClick={() => void analyzeWithAI()} className="px-12 text-[16px]" ariaLabel="AI 分析">
-                {aiAnalyzing ? '⋯ AI 思考中' : '✦ AI 分析'}
-              </SlantButton>
-            </div>
-          ) : (
-          <motion.button
-            whileTap={{ scale: 0.97 }}
-            onClick={(e) => { spawnAnalyze(e); void analyzeWithAI(); }}
-            disabled={!description.trim() || aiAnalyzing}
-            className="relative overflow-hidden w-full mt-3 bg-gradient-to-r from-primary/15 to-purple-500/15 text-primary dark:text-primary border border-primary/30 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-40 cursor-pointer"
-          >
-            {analyzeRipples}
+        {/* 分析过一次之后还能再交给 AI 评一遍，覆写下面的点数；失败或太短时可以重复点 */}
+        {analyzedPoints && (
+          <AltButton onClick={() => void analyzeWithAI()} disabled={!description.trim() || aiAnalyzing} className="mt-3 w-full">
             {aiAnalyzing ? '⋯ AI 思考中' : '✦ AI 分析'}
-          </motion.button>
-          )
+          </AltButton>
         )}
 
         {/* AI 错误 / 解释提示 */}

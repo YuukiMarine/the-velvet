@@ -90,10 +90,10 @@ const useTone = () => {
   const channel = useUiChannel();
   return useMemo(() => {
     switch (channel) {
-      case 'p3': return { channel, accent: '#1b57ff', ink: '#0a1230', sub: '#3d4a66', card: '#eef5fb', bar: '#cfeaf6', radius: 6, clip: 'polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)' };
-      case 'p4': return { channel, accent: 'var(--ui-accent, #ff8a2b)', ink: '#131313', sub: 'rgba(19,19,19,0.62)', card: 'var(--p4-paper, #fff7b0)', bar: 'rgba(19,19,19,0.10)', radius: 18, clip: undefined as string | undefined };
-      case 'p5': return { channel, accent: '#c00008', ink: '#131313', sub: '#4a4640', card: '#f0e9df', bar: 'rgba(0,0,0,0.12)', radius: 2, clip: undefined as string | undefined };
-      default: return { channel, accent: 'var(--color-primary)', ink: 'var(--ui-ink, #111827)', sub: 'var(--ui-muted, #6b7280)', card: 'rgba(0,0,0,0.04)', bar: 'rgba(0,0,0,0.08)', radius: 14, clip: undefined as string | undefined };
+      case 'p3': return { channel, on: 'var(--p3r-on)', accent: 'var(--p3r-blue)', ink: 'var(--p3r-ink)', sub: 'var(--p3r-ink-soft)', card: 'var(--p3r-chip)', bar: 'var(--p3r-track)', radius: 6, clip: 'polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)' };
+      case 'p4': return { channel, on: '#fff', accent: 'var(--ui-accent, #ff8a2b)', ink: '#131313', sub: 'rgba(19,19,19,0.62)', card: 'var(--p4-paper, #fff7b0)', bar: 'rgba(19,19,19,0.10)', radius: 18, clip: undefined as string | undefined };
+      case 'p5': return { channel, on: '#fff', accent: '#c00008', ink: '#131313', sub: '#4a4640', card: '#f0e9df', bar: 'rgba(0,0,0,0.12)', radius: 2, clip: undefined as string | undefined };
+      default: return { channel, on: '#fff', accent: 'var(--color-primary)', ink: 'var(--ui-ink, #111827)', sub: 'var(--ui-muted, #6b7280)', card: 'rgba(0,0,0,0.04)', bar: 'rgba(0,0,0,0.08)', radius: 14, clip: undefined as string | undefined };
     }
   }, [channel]);
 };
@@ -124,7 +124,7 @@ const TierBadge = ({ sp, tone }: { sp: number; tone: ReturnType<typeof useTone> 
   tone.channel === 'p5' ? <P5Chip tone="red" rot={-2} className="!px-2 !py-0.5 !text-[11px] tabular-nums">+{sp} SP</P5Chip> :
   <span
     className="inline-flex shrink-0 items-center px-2 py-0.5 text-[11px] font-black tabular-nums"
-    style={{ background: tone.accent, color: '#fff', clipPath: tone.clip, borderRadius: tone.clip ? 0 : Math.max(4, tone.radius - 8) }}
+    style={{ background: tone.accent, color: tone.on, clipPath: tone.clip, borderRadius: tone.clip ? 0 : Math.max(4, tone.radius - 8) }}
   >
     +{sp} SP
   </span>
@@ -204,8 +204,7 @@ const QuestCard = ({ item, tone, names, onClaim, flash, onSwap }: {
               type="button"
               whileTap={{ scale: 0.94 }}
               onClick={onClaim}
-              className="px-3 py-1.5 text-[13px] font-black"
-              style={{ background: tone.accent, color: '#fff', clipPath: tone.clip, borderRadius: tone.clip ? 0 : Math.max(6, tone.radius - 6) }}
+              className="rounded-xl bg-primary px-4 py-1.5 text-[13px] font-black text-white"
             >
               领取
             </motion.button>
@@ -412,7 +411,7 @@ const LifeQuestCard = ({ q, status, tone, names, onAdd, index, total }: {
           {names[q.attribute] ?? q.attribute} +{q.points}
           {/* 第四张：AI 按最近记录写的（第 17 批） */}
           {q.ai && (
-            <span data-testid="life-ai-tag" className="px-1.5 py-[1px] text-[9.5px] font-black leading-none" style={p5 ? { background: P5R.ink, color: P5R.white, clipPath: 'polygon(2px 0, 100% 0, calc(100% - 2px) 100%, 0 100%)' } : { background: tone.accent, color: '#fff', borderRadius: 999 }}>AI</span>
+            <span data-testid="life-ai-tag" className="px-1.5 py-[1px] text-[9.5px] font-black leading-none" style={p5 ? { background: P5R.ink, color: P5R.white, clipPath: 'polygon(2px 0, 100% 0, calc(100% - 2px) 100%, 0 100%)' } : { background: tone.accent, color: tone.on, borderRadius: 999 }}>AI</span>
           )}
         </span>
         <span className="tabular-nums">{index + 1} / {total}</span>
@@ -428,8 +427,7 @@ const LifeQuestCard = ({ q, status, tone, names, onAdd, index, total }: {
             type="button"
             whileTap={{ scale: 0.97 }}
             onClick={onAdd}
-            className="w-full py-2 text-[13px] font-black"
-            style={{ background: tone.accent, color: '#fff', clipPath: tone.clip, borderRadius: tone.clip ? 0 : Math.max(6, tone.radius - 6) }}
+            className="w-full rounded-xl bg-primary py-2.5 text-[14px] font-black text-white"
           >
             加入今日任务
           </motion.button>

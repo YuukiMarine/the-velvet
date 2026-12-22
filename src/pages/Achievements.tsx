@@ -9,7 +9,10 @@ import { Achievement, AttributeId } from '@/types';
 import { triggerNavFeedback } from '@/utils/feedback';
 import { PageTitle } from '@/components/PageTitle';
 import { BackButton } from '@/components/BackButton';
-import { ModalPortal } from '@/components/ModalPortal';
+import { SheetModal } from '@/components/SheetModal';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { Stepper } from '@/components/Stepper';
+import { DangerButton, Field, FormError, SheetActions } from '@/ui/dialog/parts';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { P4Flower, P4Sparkle, P4ArcRings, P4SkyCircle, P4_HEADER_BLEED } from '@/ui/p4Kit';
 import { P3R, P3RPage, GhostWords, P3PageHeader, P3EmptySlab, slantClip } from '@/components/p3r/kit';
@@ -59,126 +62,68 @@ const AchievementFormFields = ({
     return { ...current, type };
   };
 
-  const isAttrLevel = isCustom && editForm.condition.type === 'attribute_level';
+  const cond = editForm.condition;
+  const setCond = (patch: Partial<typeof cond>) => setEditForm(prev => ({ ...prev, condition: { ...prev.condition, ...patch } }));
 
   return (
     <div className="space-y-4">
-      <input
-        type="text"
-        value={editForm.title}
-        onChange={(e) => setEditForm(prev => ({ ...prev, title: e.target.value }))}
-        placeholder="成就标题"
-        className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/30"
-      />
-      <textarea
-        value={editForm.description}
-        onChange={(e) => setEditForm(prev => ({ ...prev, description: e.target.value }))}
-        placeholder="成就描述"
-        rows={3}
-        className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700 dark:text-white resize-none focus:outline-none focus:ring-2 focus:ring-primary/30"
-      />
-      <input
-        type="text"
-        value={editForm.icon}
-        onChange={(e) => setEditForm(prev => ({ ...prev, icon: e.target.value }))}
-        placeholder="图标 (emoji)"
-        className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/30"
-      />
+      <Field label="成就标题">
+        <input type="text" value={editForm.title} onChange={(e) => setEditForm(prev => ({ ...prev, title: e.target.value }))} className="w-full px-3 py-2" />
+      </Field>
+      <Field label="成就描述">
+        <textarea value={editForm.description} onChange={(e) => setEditForm(prev => ({ ...prev, description: e.target.value }))} rows={3} className="w-full resize-none px-3 py-2" />
+      </Field>
+      <Field label="图标" hint="填一个 emoji">
+        <input type="text" value={editForm.icon} onChange={(e) => setEditForm(prev => ({ ...prev, icon: e.target.value }))} className="w-full px-3 py-2" />
+      </Field>
 
       {isCustom && (
-        <div className="grid grid-cols-2 gap-3">
-          <select
-            value={editForm.condition.type}
-            onChange={(e) => {
-              const nextType = e.target.value as ConditionType;
-              setEditForm(prev => ({ ...prev, condition: buildCondition(nextType, prev.condition) }));
-            }}
-            className="px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700 dark:text-white"
-          >
-            <option value="total_points">总点数</option>
-            <option value="consecutive_days">连续天数</option>
-            <option value="attribute_level">属性等级</option>
-            <option value="keyword_match">关键字匹配</option>
-            <option value="todo_completions">完成任务次数</option>
-          </select>
-
-          {isAttrLevel ? (
-            /* ── 属性等级：加减号步进器 ── */
-            <div className="flex items-center gap-0 border border-gray-200 dark:border-gray-600 rounded-xl overflow-hidden bg-gray-50 dark:bg-gray-700">
-              <button
-                type="button"
-                onClick={() => setEditForm(prev => ({
-                  ...prev,
-                  condition: { ...prev.condition, value: Math.max(1, prev.condition.value - 1) }
-                }))}
-                disabled={editForm.condition.value <= 1}
-                className="px-3 py-2 text-lg font-bold text-gray-500 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-30 transition-colors select-none"
-              >−</button>
-              <span className="flex-1 text-center text-sm font-semibold dark:text-white tabular-nums">
-                Lv.{editForm.condition.value}
-              </span>
-              <button
-                type="button"
-                onClick={() => setEditForm(prev => ({
-                  ...prev,
-                  condition: { ...prev.condition, value: Math.min(maxLevel, prev.condition.value + 1) }
-                }))}
-                disabled={editForm.condition.value >= maxLevel}
-                className="px-3 py-2 text-lg font-bold text-gray-500 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-30 transition-colors select-none"
-              >+</button>
+        <>
+          <Field label="达成条件">
+            <select
+              value={cond.type}
+              onChange={(e) => {
+                const nextType = e.target.value as ConditionType;
+                setEditForm(prev => ({ ...prev, condition: buildCondition(nextType, prev.condition) }));
+              }}
+              className="w-full px-3 py-2"
+            >
+              <option value="total_points">总点数</option>
+              <option value="consecutive_days">连续天数</option>
+              <option value="attribute_level">属性等级</option>
+              <option value="keyword_match">关键字匹配</option>
+              <option value="todo_completions">完成任务次数</option>
+            </select>
+          </Field>
+          {cond.type === 'attribute_level' ? (
+            <div className="flex items-end justify-between gap-4">
+              <Field label="属性" className="flex-1">
+                <select value={cond.attribute} onChange={(e) => setCond({ attribute: e.target.value as AttributeId })} className="w-full px-3 py-2">
+                  {Object.entries(attributeNames).map(([key, name]) => (
+                    <option key={key} value={key}>{name}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="达到几级" group>
+                <div className="flex min-h-[44px] items-center"><Stepper value={cond.value} min={1} max={maxLevel} onChange={(value) => setCond({ value })} aria-label="达到几级" /></div>
+              </Field>
             </div>
           ) : (
-            <input
-              type="number"
-              value={editForm.condition.value}
-              onChange={(e) => setEditForm(prev => ({
-                ...prev,
-                condition: { ...prev.condition, value: parseInt(e.target.value) || 1 }
-              }))}
-              min="1"
-              placeholder="条件值"
-              className="px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700 dark:text-white"
-            />
+            <Field label="条件值" hint="必须大于 0">
+              <input type="number" inputMode="numeric" value={cond.value} onChange={(e) => setCond({ value: parseInt(e.target.value) || 1 })} min="1" className="w-full px-3 py-2" />
+            </Field>
           )}
-
-          <p className="text-xs text-red-500 dark:text-red-400 col-span-2">成就条件值必须大于0</p>
-        </div>
-      )}
-
-      {isCustom && editForm.condition.type === 'attribute_level' && (
-        <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">选择属性</label>
-          <select
-            value={editForm.condition.attribute}
-            onChange={(e) => setEditForm(prev => ({
-              ...prev, condition: { ...prev.condition, attribute: e.target.value as AttributeId }
-            }))}
-            className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700 dark:text-white"
-          >
-            {Object.entries(attributeNames).map(([key, name]) => (
-              <option key={key} value={key}>{name}</option>
-            ))}
-          </select>
-        </div>
-      )}
-
-      {isCustom && editForm.condition.type === 'keyword_match' && (
-        <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">关键字（用逗号分隔）</label>
-          <input
-            type="text"
-            value={editForm.condition.keywords?.join(', ') || ''}
-            onChange={(e) => setEditForm(prev => ({
-              ...prev,
-              condition: {
-                ...prev.condition,
-                keywords: e.target.value.split(',').map(k => k.trim()).filter(Boolean)
-              }
-            }))}
-            placeholder="例如：阅读,学习,看书"
-            className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700 dark:text-white"
-          />
-        </div>
+          {cond.type === 'keyword_match' && (
+            <Field label="关键字" hint="用逗号分隔，比如：阅读,学习,看书">
+              <input
+                type="text"
+                value={cond.keywords?.join(', ') || ''}
+                onChange={(e) => setCond({ keywords: e.target.value.split(',').map(k => k.trim()).filter(Boolean) })}
+                className="w-full px-3 py-2"
+              />
+            </Field>
+          )}
+        </>
       )}
     </div>
   );
@@ -300,8 +245,8 @@ const SkillsTab = () => {
     return acc;
   }, {} as Record<string, typeof skills>);
 
-  const skillsChannel = useUiChannel();
-  const p3 = skillsChannel === 'p3';
+  const p3 = useUiChannel() === 'p3';
+  const closeForm = () => { setEditingSkill(null); setShowAddForm(false); setFormError(null); };
 
   return (
     <div className="space-y-4">
@@ -511,169 +456,66 @@ const SkillsTab = () => {
         </div>
       )}
 
-      {/* 技能表单 / 删除确认：portal 到 body —— 页内渲染会被 PageShell 的
-          stacking context 压在底部导航之下（见 components/ModalPortal.tsx）。
-          带上页根的 .p5-reskin：那套毯式规则认祖先类，不带就掉出作用域 */}
-      <ModalPortal className={skillsChannel === 'p5' ? 'p5-reskin' : ''}>
-      {/* Add / Edit modal */}
-      <AnimatePresence>
-        {(showAddForm || editingSkill) && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
-            onClick={(e) => { if (e.target === e.currentTarget) { setEditingSkill(null); setShowAddForm(false); } }}
-          >
-            <motion.div
-              initial={{ scale: 0.92, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.92, opacity: 0 }}
-              className="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-md w-full shadow-2xl max-h-[85vh] overflow-y-auto"
-            >
-              <h3 className="text-lg font-bold mb-5 text-gray-900 dark:text-white">
-                {editingSkill ? '编辑技能' : '添加技能'}
-              </h3>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium mb-1.5 text-gray-700 dark:text-gray-300">技能名称</label>
-                  <input
-                    type="text"
-                    value={editForm.name}
-                    onChange={(e) => setEditForm(prev => ({ ...prev, name: e.target.value }))}
-                    placeholder="技能名称"
-                    className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/30"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1.5 text-gray-700 dark:text-gray-300">技能效果（自动生成）</label>
-                  <div className="px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700/50 text-sm text-gray-500 dark:text-gray-400 min-h-[42px]">
-                    {generateSkillEffect(editForm.requiredAttribute, Math.min(3, Math.max(1, Number(editForm.bonusMultiplier) || 1)))}
+      <SheetModal
+        isOpen={showAddForm || !!editingSkill}
+        onClose={closeForm}
+        position="center"
+        title={editingSkill ? '编辑技能' : '添加技能'}
+        footer={<SheetActions ok={editingSkill ? '保存' : '添加'} onOk={editingSkill ? handleSaveEdit : handleAddSkill} onCancel={closeForm} />}
+      >
+        <div className="space-y-4">
+          <Field label="技能名称">
+            <input type="text" value={editForm.name} onChange={(e) => setEditForm(prev => ({ ...prev, name: e.target.value }))} className="w-full px-3 py-2" />
+          </Field>
+          <Field label="技能效果" hint="按下面的属性和倍数自动生成" group>
+            <p className="text-[14px] font-bold leading-relaxed text-gray-800 dark:text-gray-100">
+              {generateSkillEffect(editForm.requiredAttribute, Math.min(3, Math.max(1, Number(editForm.bonusMultiplier) || 1)))}
+            </p>
+          </Field>
+          {(!editingSkill || isCustomSkill(skills.find(s => s.id === editingSkill)!)) && (
+            <>
+              <div className="flex items-end justify-between gap-4">
+                <Field label="需求属性" className="flex-1">
+                  <select
+                    value={editForm.requiredAttribute}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, requiredAttribute: e.target.value as AttributeId }))}
+                    className="w-full px-3 py-2"
+                  >
+                    {Object.entries(settings.attributeNames).map(([key, name]) => (
+                      <option key={key} value={key}>{name}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label={`需求等级 2–${settings.levelThresholds.length}`} group>
+                  <div className="flex min-h-[44px] items-center">
+                    <Stepper value={editForm.requiredLevel} min={2} max={settings.levelThresholds.length} onChange={(requiredLevel) => setEditForm(prev => ({ ...prev, requiredLevel }))} aria-label="需求等级" />
                   </div>
+                </Field>
+              </div>
+              <Field label="加成倍数 1.0–3.0" group>
+                <div className="flex min-h-[44px] items-center">
+                  <Stepper value={editForm.bonusMultiplier} min={1} max={3} step={0.1} onChange={(bonusMultiplier) => setEditForm(prev => ({ ...prev, bonusMultiplier }))} aria-label="加成倍数" />
                 </div>
-                {(!editingSkill || isCustomSkill(skills.find(s => s.id === editingSkill)!)) && (
-                  <>
-                    <div>
-                      <label className="block text-sm font-medium mb-1.5 text-gray-700 dark:text-gray-300">需求属性</label>
-                      <select
-                        value={editForm.requiredAttribute}
-                        onChange={(e) => setEditForm(prev => ({ ...prev, requiredAttribute: e.target.value as AttributeId }))}
-                        className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-800 dark:text-white"
-                      >
-                        {Object.entries(settings.attributeNames).map(([key, name]) => (
-                          <option key={key} value={key}>{name}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-1.5 text-gray-700 dark:text-gray-300">
-                        需求等级（2–{settings.levelThresholds.length}）
-                      </label>
-                      <div className="flex items-center gap-0 border border-gray-200 dark:border-gray-600 rounded-xl overflow-hidden bg-gray-50 dark:bg-gray-800">
-                        <button
-                          type="button"
-                          onClick={() => setEditForm(prev => ({ ...prev, requiredLevel: Math.max(2, prev.requiredLevel - 1) }))}
-                          disabled={editForm.requiredLevel <= 2}
-                          className="px-4 py-2.5 text-lg font-bold text-gray-500 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-30 transition-colors select-none"
-                        >−</button>
-                        <span className="flex-1 text-center text-sm font-semibold dark:text-white tabular-nums">
-                          Lv.{editForm.requiredLevel}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setEditForm(prev => ({ ...prev, requiredLevel: Math.min(settings.levelThresholds.length, prev.requiredLevel + 1) }))}
-                          disabled={editForm.requiredLevel >= settings.levelThresholds.length}
-                          className="px-4 py-2.5 text-lg font-bold text-gray-500 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-30 transition-colors select-none"
-                        >+</button>
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-1.5 text-gray-700 dark:text-gray-300">额外加成倍数（1.0–3.0）</label>
-                      <input
-                        type="number"
-                        value={editForm.bonusMultiplier}
-                        onChange={(e) => {
-                          const next = parseFloat(e.target.value);
-                          setEditForm(prev => ({ ...prev, bonusMultiplier: Number.isFinite(next) ? Math.min(3, Math.max(1, next)) : 1 }));
-                        }}
-                        min="1" max="3" step="0.1"
-                        className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-800 dark:text-white"
-                      />
-                    </div>
-                  </>
-                )}
-              </div>
-              {formError && (
-                <div className="mt-4 px-3 py-2 rounded-xl bg-red-50 dark:bg-red-900/20 text-sm text-red-600 dark:text-red-400">
-                  {formError}
-                </div>
-              )}
-              <div className="flex gap-3 mt-4">
-                <button
-                  onClick={editingSkill ? handleSaveEdit : handleAddSkill}
-                  className="flex-1 bg-primary text-white py-2.5 rounded-xl font-medium"
-                >
-                  {editingSkill ? '保存' : '添加'}
-                </button>
-                <button
-                  onClick={() => { setEditingSkill(null); setShowAddForm(false); setFormError(null); }}
-                  className="flex-1 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 py-2.5 rounded-xl font-medium"
-                >
-                  取消
-                </button>
-              </div>
-              {editingSkill && skills.find(s => s.id === editingSkill)?.id.startsWith('custom_') && (
-                <button
-                  onClick={() => handleDelete(editingSkill)}
-                  className="w-full mt-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 py-2.5 rounded-xl font-medium"
-                >
-                  删除技能
-                </button>
-              )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* 内置删除确认弹窗 */}
-      <AnimatePresence>
-        {confirmDialog.open && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-xs w-full shadow-2xl"
-            >
-              <div className="text-center mb-5">
-                <div className="text-3xl mb-2">⚠️</div>
-                <h3 className="font-bold text-gray-900 dark:text-white text-base">确认删除</h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">确定要删除这个技能吗？此操作不可恢复。</p>
-              </div>
-              <div className="flex gap-3">
-                <button
-                  onClick={async () => {
-                    if (confirmDialog.skillId) await deleteCustomSkill(confirmDialog.skillId);
-                    setConfirmDialog({ open: false, skillId: null });
-                    setEditingSkill(null);
-                  }}
-                  className="flex-1 bg-red-500 text-white py-2.5 rounded-xl font-medium"
-                >
-                  删除
-                </button>
-                <button
-                  onClick={() => setConfirmDialog({ open: false, skillId: null })}
-                  className="flex-1 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 py-2.5 rounded-xl font-medium"
-                >
-                  取消
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      </ModalPortal>
+              </Field>
+            </>
+          )}
+        </div>
+        <FormError>{formError}</FormError>
+        {editingSkill?.startsWith('custom_') && <DangerButton onClick={() => handleDelete(editingSkill)}>删除技能</DangerButton>}
+      </SheetModal>
+      <ConfirmDialog
+        isOpen={confirmDialog.open}
+        tone="danger"
+        title="删除这个技能？"
+        description="删掉以后找不回来。"
+        confirmText="删除"
+        onConfirm={async () => {
+          if (confirmDialog.skillId) await deleteCustomSkill(confirmDialog.skillId);
+          setConfirmDialog({ open: false, skillId: null });
+          setEditingSkill(null);
+        }}
+        onCancel={() => setConfirmDialog({ open: false, skillId: null })}
+      />
     </div>
   );
 };
@@ -727,6 +569,7 @@ const AchievementsTab = () => {
     }
   };
   const [editForm, setEditForm] = useState(defaultEditForm);
+  const closeForm = () => { setShowAddForm(false); setEditingAchievement(null); setFormError(null); };
 
   useEffect(() => {
     try { window.localStorage.setItem('pg_achievements_filter', filterStatus); } catch { /* 存储不可用 */ }
@@ -920,120 +763,38 @@ const AchievementsTab = () => {
 
   // ── 表单 / 确认弹窗（p3 与默认形态共用；P3R 弹窗形态属 modals 批次）──
   const achievementModalsJsx = (
-    // portal 到 body：页内渲染会被 PageShell 的 stacking context 压在底部导航之下。
-    // 同上，页根的 .p5-reskin 要跟着搬过去，否则红主题下退回原始白卡
-    <ModalPortal className={achChannel === 'p5' ? 'p5-reskin' : ''}>
-      {/* Add modal */}
-      <AnimatePresence>
-        {showAddForm && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
-            onClick={(e) => { if (e.target === e.currentTarget) { setShowAddForm(false); setFormError(null); } }}
-          >
-            <motion.div
-              initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.92, opacity: 0 }}
-              className="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-md w-full shadow-2xl max-h-[85vh] overflow-y-auto"
-            >
-              <h3 className="text-lg font-bold mb-5 text-gray-900 dark:text-white">添加自定义成就</h3>
-              <AchievementFormFields
-                editForm={editForm}
-                setEditForm={setEditForm as any}
-                isCustom={true}
-                attributeNames={settings.attributeNames}
-                maxLevel={settings.levelThresholds.length}
-              />
-              {formError && (
-                <div className="mt-4 px-3 py-2 rounded-xl bg-red-50 dark:bg-red-900/20 text-sm text-red-600 dark:text-red-400">{formError}</div>
-              )}
-              <div className="flex gap-3 mt-4">
-                <button onClick={handleAddAchievement} className="flex-1 bg-primary text-white py-2.5 rounded-xl font-medium">添加</button>
-                <button onClick={() => { setShowAddForm(false); setEditForm(defaultEditForm); setFormError(null); }} className="flex-1 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 py-2.5 rounded-xl font-medium">取消</button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Edit modal */}
-      <AnimatePresence>
-        {editingAchievement && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
-            onClick={(e) => { if (e.target === e.currentTarget) { setEditingAchievement(null); setFormError(null); } }}
-          >
-            <motion.div
-              initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.92, opacity: 0 }}
-              className="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-md w-full shadow-2xl max-h-[85vh] overflow-y-auto"
-            >
-              <h3 className="text-lg font-bold mb-5 text-gray-900 dark:text-white">编辑成就</h3>
-              <AchievementFormFields
-                editForm={editForm}
-                setEditForm={setEditForm as any}
-                isCustom={!!editingAchievement?.startsWith('custom_')}
-                attributeNames={settings.attributeNames}
-                maxLevel={settings.levelThresholds.length}
-              />
-              {formError && (
-                <div className="mt-4 px-3 py-2 rounded-xl bg-red-50 dark:bg-red-900/20 text-sm text-red-600 dark:text-red-400">{formError}</div>
-              )}
-              <div className="flex gap-3 mt-4">
-                <button onClick={handleSaveEdit} className="flex-1 bg-primary text-white py-2.5 rounded-xl font-medium">保存</button>
-                <button onClick={() => { setEditingAchievement(null); setFormError(null); }} className="flex-1 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 py-2.5 rounded-xl font-medium">取消</button>
-              </div>
-              {editingAchievement.startsWith('custom_') && (
-                <button
-                  onClick={() => handleDelete(editingAchievement)}
-                  className="w-full mt-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 py-2.5 rounded-xl font-medium"
-                >
-                  删除成就
-                </button>
-              )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* 内置删除确认弹窗 */}
-      <AnimatePresence>
-        {confirmDeleteId && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 flex items-center justify-center z-[60] p-4"
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-xs w-full shadow-2xl"
-            >
-              <div className="text-center mb-5">
-                <div className="text-3xl mb-2">⚠️</div>
-                <h3 className="font-bold text-gray-900 dark:text-white text-base">确认删除</h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">确定要删除这个成就吗？此操作不可恢复。</p>
-              </div>
-              <div className="flex gap-3">
-                <button
-                  onClick={async () => {
-                    await deleteCustomAchievement(confirmDeleteId);
-                    setConfirmDeleteId(null);
-                    setEditingAchievement(null);
-                  }}
-                  className="flex-1 bg-red-500 text-white py-2.5 rounded-xl font-medium"
-                >
-                  删除
-                </button>
-                <button
-                  onClick={() => setConfirmDeleteId(null)}
-                  className="flex-1 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 py-2.5 rounded-xl font-medium"
-                >
-                  取消
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </ModalPortal>
+    <>
+      <SheetModal
+        isOpen={showAddForm || !!editingAchievement}
+        onClose={closeForm}
+        position="center"
+        title={editingAchievement ? '编辑成就' : '添加成就'}
+        footer={<SheetActions ok={editingAchievement ? '保存' : '添加'} onOk={editingAchievement ? handleSaveEdit : handleAddAchievement} onCancel={closeForm} />}
+      >
+        <AchievementFormFields
+          editForm={editForm}
+          setEditForm={setEditForm as any}
+          isCustom={!editingAchievement || editingAchievement.startsWith('custom_')}
+          attributeNames={settings.attributeNames}
+          maxLevel={settings.levelThresholds.length}
+        />
+        <FormError>{formError}</FormError>
+        {editingAchievement?.startsWith('custom_') && <DangerButton onClick={() => handleDelete(editingAchievement)}>删除成就</DangerButton>}
+      </SheetModal>
+      <ConfirmDialog
+        isOpen={!!confirmDeleteId}
+        tone="danger"
+        title="删除这个成就？"
+        description="删掉以后找不回来。"
+        confirmText="删除"
+        onConfirm={async () => {
+          if (confirmDeleteId) await deleteCustomAchievement(confirmDeleteId);
+          setConfirmDeleteId(null);
+          setEditingAchievement(null);
+        }}
+        onCancel={() => setConfirmDeleteId(null)}
+      />
+    </>
   );
 
   // ── P3R（蓝频道）形态：p3-achievements-reference-v2 列表卡（横排：图标斜块+名/描述/进度+右侧 n/m）──

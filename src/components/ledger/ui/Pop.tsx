@@ -12,6 +12,7 @@ import { useBackHandler } from '@/utils/useBackHandler';
 import { useKeyboardInset } from '@/utils/useKeyboardInset';
 import { useModalA11y } from '@/utils/useModalA11y';
 import { useOverlayPresence } from '@/ui/overlayPause';
+import { useDialogSkin } from '@/ui/dialog/base';
 import { zClass } from '@/utils/zIndex';
 import { LkIcon } from './icons';
 import './ledger-ui.css';
@@ -27,6 +28,7 @@ export function LkPop({ open, onClose, title, side, children, foot, testId }: {
   foot?: ReactNode;
   testId?: string;
 }) {
+  const skin = useDialogSkin();
   useOverlayPresence(open);
   const ref = useModalA11y(open, onClose);
   useBackHandler(open, onClose);
@@ -36,7 +38,8 @@ export function LkPop({ open, onClose, title, side, children, foot, testId }: {
       {open && (
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
-          className={`lk lk-popback fixed inset-0 flex items-end justify-center ${zClass.pop}`}
+          className={`lk lk-popback ${skin === 'p3' ? 'p3-sea dark' : ''} fixed inset-0 flex items-end justify-center ${zClass.pop}`}
+          data-form={skin === 'neutral' ? 'plain' : skin}
           style={kb ? { top: kb.top, paddingBottom: kb.inset } : undefined}
           onClick={onClose}
         >

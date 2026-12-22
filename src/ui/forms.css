@@ -108,7 +108,24 @@
 :root:not(#_) .vs-foot button.bg-red-500 { background: var(--fb-bad) !important; color: var(--fb-bad-ink) !important; border: 0 !important; border-radius: var(--fb-radius) !important; clip-path: var(--fb-clip); box-shadow: var(--fb-bad-edge) !important; font-style: var(--fb-style); }
 
 /* ═══ 蓝面板里的深色语境（白天）：夜间由 :root.dark 那一整套接管，这里只管白天 ═══ */
+/* --p3r-on 压在强调色块上的字（白天的蓝够深用白字；深蓝面板上强调色是浅的，字要反过来）
+   --p3r-solid 不管底是深是浅都压得住白字的强调色   --p3-dim 抽屉里格子的那层暗 */
+:root { --p3r-on: #ffffff; --p3r-solid: #1b57ff; --p3-dim: 2 4 50; }
+:root[data-theme="pink"] { --p3r-solid: #d81b78; --p3-dim: 70 2 42; }
+:root.dark[data-ui-channel="p3"] { --p3r-on: #04231a; --p3r-solid: #14805c; --p3-dim: 1 14 18; }
+:root.dark[data-theme="pink"] { --p3r-on: #2a0725; --p3r-solid: #b8327f; --p3-dim: 18 1 14; }
+/* 夜里的抽屉是绿的（粉的夜是酒红）：里面的格子不能还用页面上那种藏青，改成在水面上压一层暗 */
+:root.dark[data-ui-channel="p3"] .p3-sea {
+  --p3r-panel: #0b4a40; --p3r-panel-glass: rgba(9, 58, 52, .94); --p3r-chip: rgba(2, 22, 24, .46); --p3r-row: rgba(2, 22, 24, .5); --p3r-row-alt: rgba(2, 22, 24, .36); --p3r-cyan-pale: rgba(2, 22, 24, .5); --p3r-cyan-faint: rgba(2, 22, 24, .34);
+  --p3r-field: rgba(1, 14, 18, .55); --p3r-track: rgba(255, 255, 255, .2); --p3r-wheel-bar: #0f5546; --p3r-blank: rgba(2, 22, 24, .5); --p3r-statstrip: rgba(2, 22, 24, .55); --p3r-ink-soft: #c9eadf; --p3r-grey: #8fc4b2; --p3r-ph: #7fb5a4;
+}
+:root.dark[data-theme="pink"] .p3-sea {
+  --p3r-panel: #5c1040; --p3r-panel-glass: rgba(70, 10, 46, .94); --p3r-chip: rgba(24, 2, 18, .46); --p3r-row: rgba(24, 2, 18, .5); --p3r-row-alt: rgba(24, 2, 18, .36); --p3r-cyan-pale: rgba(24, 2, 18, .5); --p3r-cyan-faint: rgba(24, 2, 18, .34);
+  --p3r-field: rgba(18, 1, 14, .55); --p3r-wheel-bar: #6d1a4c; --p3r-blank: rgba(24, 2, 18, .5); --p3r-statstrip: rgba(24, 2, 18, .55); --p3r-ink-soft: #ffd3e8; --p3r-grey: #dc9bbd; --p3r-ph: #c98bae;
+}
+.p3-sea :is(.bg-gray-50, .bg-gray-100):is(.dark\:bg-gray-800, .dark\:bg-gray-900) { background-color: var(--p3r-chip); }
 :root:not(.dark)[data-ui-channel="p3"] .p3-sea {
+  --p3r-on: #060c6e;
   --color-primary: #4db4ff; --color-primary-rgb: 77 180 255;
   --p3r-bg: #0a1196; --p3r-panel: #1426b4; --p3r-panel-glass: rgba(18, 32, 176, .94); --p3r-ink: #ffffff; --p3r-ink-soft: #d3e4ff; --p3r-grey: #a8c0ff; --p3r-blue: #4db4ff; --p3r-blue-deep: #8fd0ff;
   --p3r-cyan: #13dcf5; --p3r-cyan-pale: #1f43cc; --p3r-cyan-faint: #1631bd; --p3r-cyan-rgb: 19, 220, 245; --p3r-ghost: rgba(2, 3, 40, .3); --p3r-row: rgba(20, 38, 180, .9); --p3r-row-alt: rgba(14, 26, 158, .92);
@@ -120,6 +137,7 @@
   --sea-item: rgba(120, 160, 255, .17); --sea-item-2: rgba(120, 160, 255, .28); --sea-line: rgba(160, 190, 255, .3); --sea-ink: #ffffff; --sea-ink-2: #d3e4ff; --sea-ink-3: #a8c0ff;
 }
 :root:not(.dark)[data-theme="pink"] .p3-sea {
+  --p3r-on: #6b0644;
   --color-primary: #ffb0d8; --color-primary-rgb: 255 176 216;
   --p3r-bg: #8f0d58; --p3r-panel: #b01a6e; --p3r-panel-glass: rgba(166, 22, 102, .94); --p3r-ink-soft: #ffdcee; --p3r-grey: #ffb6da; --p3r-blue: #ffb0d8; --p3r-blue-deep: #ffd3ea; --p3r-cyan: #ffd0ea; --p3r-cyan-pale: #c22a80; --p3r-cyan-faint: #a5176a; --p3r-cyan-rgb: 255, 208, 234;
   --p3r-row: rgba(176, 26, 110, .9); --p3r-row-alt: rgba(150, 16, 92, .92); --p3r-field: rgba(70, 2, 42, .55); --p3r-ph: #f3a3cd; --p3r-chip: #c02c80; --p3r-wash: 214, 60, 142; --p3r-blank: rgba(130, 10, 78, .6); --p3r-skill-locked: #9a1261; --p3r-skill-badge: #cf4c94; --p3r-skill-ready: rgba(255, 176, 216, .2); --p3r-statstrip: rgba(120, 8, 72, .7);
@@ -130,6 +148,7 @@
 }
 /* 面板上的控件：主操作是那条白的（蓝斜体字 + 顶上一道粉），次要的只有一圈细线 */
 .p3-sea[data-form="p3"] {
+  --fk-paint: rgba(255, 255, 255, .92); --fk-edge: none;
   --fc-on-edge: inset 0 3px 0 var(--fc-hot); --fk-on: #13dcf5; --fk-tick: #0a1196; --ft-on: var(--p3r-cyan); --ft-off: var(--p3r-field); --ft-knob: #ffffff; --ft-knob-off: var(--p3r-ph); --fc-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M0 0h14L7 9z' fill='%23ffffff'/%3E%3C/svg%3E") right 16px center / 12px 8px no-repeat; --fr-knob: #ffffff; --fc-scheme: dark;
   --fb-go: #ffffff; --fb-go-ink: #1a10c8; --fb-go-edge: inset 0 3px 0 var(--fc-hot); --fb-back: rgba(3, 5, 74, .7); --fb-back-ink: #ffffff; --fb-back-edge: inset 0 0 0 1.5px rgba(255, 255, 255, .3); --fb-bad-edge: inset 0 3px 0 rgba(255, 255, 255, .5); --fb-radius: 3px; --fb-clip: none;
 }

@@ -42,6 +42,7 @@ import { useUiChannel } from '@/ui/useUiChannel';
 import { P4CountPill, P4EmptyBloom, P4SectionTitle, P4Sparkle } from '@/ui/p4Kit';
 import { BigSlantTitle, GhostWords, P3EmptySlab, P3R, SlantButton } from '@/components/p3r/kit';
 import { roughQuad, P5Wedge, P5Chip, P5StarFab } from '@/components/p5r/kit';
+import { AltButton, CheckRow, Chips, Field, SheetActions } from '@/ui/dialog/parts';
 import { extractScheduleFromImage, type ScheduleIntakeItem } from '@/utils/visionIntake';
 import { readAsDataUrl, downscaleDataUrl } from '@/utils/imageCrop';
 import { getVisionAIConfig } from '@/utils/aiClient';
@@ -1202,8 +1203,10 @@ export const TodosView = () => {
         onClose={() => setWishAddOpen(false)}
         title="记下一个愿望"
         footer={
-          <button
-            onClick={async () => {
+          <SheetActions
+            ok="记下"
+            disabled={!wishDraft.trim()}
+            onOk={async () => {
               const t = wishDraft.trim();
               if (!t) return;
               await addWish({ title: t, source: 'manual' });
@@ -1211,11 +1214,7 @@ export const TodosView = () => {
               setWishAddOpen(false);
               triggerSuccessFeedback();
             }}
-            disabled={!wishDraft.trim()}
-            className="w-full rounded-2xl bg-primary py-3.5 text-sm font-bold text-white disabled:opacity-40 active:scale-[0.98]"
-          >
-            记下
-          </button>
+          />
         }
       >
         <div className="space-y-2">
@@ -1240,21 +1239,12 @@ export const TodosView = () => {
         position="bottom"
         title="课表导入 · 确认"
         footer={
-          <div className="flex gap-3">
-            <button
-              onClick={() => setScheduleItems(null)}
-              className="flex-1 rounded-xl bg-gray-100 py-2.5 font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300"
-            >
-              取消
-            </button>
-            <button
-              onClick={() => void importSchedule()}
-              disabled={!(scheduleItems ?? []).some(i => i.on)}
-              className="flex-1 rounded-xl bg-primary py-2.5 font-medium text-white disabled:opacity-50"
-            >
-              导入 {(scheduleItems ?? []).filter(i => i.on).length} 项
-            </button>
-          </div>
+          <SheetActions
+            ok={`导入 ${(scheduleItems ?? []).filter(i => i.on).length} 项`}
+            disabled={!(scheduleItems ?? []).some(i => i.on)}
+            onOk={() => void importSchedule()}
+            onCancel={() => setScheduleItems(null)}
+          />
         }
       >
         <div className="space-y-4">
@@ -1306,30 +1296,7 @@ export const TodosView = () => {
         position="bottom"
         title={editingTodoId ? '编辑任务' : '添加任务'}
         footer={
-          /* 协议铁律：取消恒在左，主操作（bg-primary）恒在右 */
-          p3 ? (
-            <div className="flex gap-3">
-              <SlantButton tone="ghost" onClick={closeForm} className="flex-1">取消</SlantButton>
-              <SlantButton tone="primary" magentaCorner onClick={handleSave} className="flex-1">
-                {editingTodoId ? '保存' : '添加'}
-              </SlantButton>
-            </div>
-          ) : (
-          <div className="flex gap-3">
-            <button
-              onClick={closeForm}
-              className="flex-1 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 py-2.5 rounded-xl font-medium"
-            >
-              取消
-            </button>
-            <button
-              onClick={handleSave}
-              className="flex-1 bg-primary text-white py-2.5 rounded-xl font-medium"
-            >
-              {editingTodoId ? '保存' : '添加'}
-            </button>
-          </div>
-          )
+          <SheetActions ok={editingTodoId ? '保存' : '添加'} onOk={handleSave} onCancel={closeForm} />
         }
       >
               <div className="space-y-5">
@@ -1378,42 +1345,16 @@ export const TodosView = () => {
 
                 {/* ── ② 模式三卡（三段式第二段；编辑中锁定防止子步/计数语义悬空） ── */}
                 <div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {([
-                      { key: 'single', name: '单次', hint: '做完即归档', glyph: '✓' },
-                      { key: 'count', name: '计数', hint: '重复 N 次', glyph: '∞' },
-                      { key: 'big', name: 'BIG DEAL', hint: '大事拆小步', glyph: '◆' },
-                    ] as const).map(m => {
-                      const active = form.mode === m.key;
-                      return (
-                        <button
-                          key={m.key}
-                          type="button"
-                          disabled={!!editingTodoId && !active}
-                          onClick={() => setForm(prev => ({ ...prev, mode: m.key }))}
-                          className={`flex flex-col items-start gap-0.5 px-3 py-2.5 text-left transition-colors disabled:opacity-35 ${
-                            p3
-                              ? ''
-                              : isP4
-                                ? `rounded-[14px] border-[3px] border-[#131313] ${active ? 'bg-[#131313] text-[#ffe100]' : 'bg-[var(--p4-paper, #fff7b0)] text-[#131313]'}`
-                                : p5
-                                  ? `border-2 border-[#050505] ${active ? 'bg-[#c00008] text-white shadow-[3px_3px_0_#050505]' : 'bg-white text-[#131313]'}`
-                                  : `rounded-xl border ${active ? 'bg-primary text-white border-primary' : 'bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-600'}`
-                          }`}
-                          style={p3 ? {
-                            clipPath: 'polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)',
-                            background: active ? P3R.blue : P3R.panel,
-                            color: active ? '#fff' : P3R.ink,
-                            boxShadow: active ? 'none' : '0 4px 12px rgba(38,96,140,0.08)',
-                          } : undefined}
-                        >
-                          <span aria-hidden className="text-base font-black leading-none">{m.glyph}</span>
-                          <span className="text-[13px] font-black leading-tight">{m.name}</span>
-                          <span className="text-[10px] font-semibold leading-tight opacity-60">{m.hint}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <Chips
+                    big
+                    cols={3}
+                    label="任务类型"
+                    value={form.mode}
+                    onPick={(mode) => setForm(prev => ({ ...prev, mode }))}
+                    items={([['single', '✓', '单次', '做完即归档'], ['count', '∞', '计数', '重复 N 次'], ['big', '◆', 'BIG DEAL', '大事拆小步']] as const).map(([value, glyph, name, hint]) => ({
+                      value, disabled: !!editingTodoId && form.mode !== value, label: <><i aria-hidden>{glyph}</i><b>{name}</b><small>{hint}</small></>,
+                    }))}
+                  />
                   {editingTodoId && (
                     <p className="mt-1 text-[11px] text-gray-400 dark:text-gray-500">编辑中不可切换模式</p>
                   )}
@@ -1422,8 +1363,7 @@ export const TodosView = () => {
                 {/* 模式附属 · 计数 */}
                 {form.mode === 'count' && (
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 px-3 py-2.5">
-                      <span className="text-sm font-medium text-gray-700 dark:text-gray-300">目标次数</span>
+                    <Field label="目标次数" group row>
                       <Stepper
                         value={form.targetCount}
                         min={1}
@@ -1431,29 +1371,19 @@ export const TodosView = () => {
                         aria-label="目标次数"
                         onChange={(v) => setForm(prev => ({ ...prev, targetCount: v }))}
                       />
-                    </div>
-                    <label className={`flex items-start gap-2.5 text-sm rounded-xl px-3 py-2.5 cursor-pointer ${
-                      form.isLongTerm
-                        ? 'bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-300'
-                        : 'text-gray-600 dark:text-gray-300'
-                    }`}>
-                      <input
-                        type="checkbox"
-                        checked={form.isLongTerm}
-                        onChange={(e) => setForm(prev => ({ ...prev, isLongTerm: e.target.checked, repeatDaily: e.target.checked ? false : prev.repeatDaily }))}
-                        className="w-4 h-4 text-indigo-500 mt-0.5 rounded"
-                      />
-                      <div>
-                        <span className="font-medium">长期任务</span>
-                        <p className="text-xs opacity-70 mt-0.5">进度长期保留，不随时间刷新，直到完成为止</p>
-                      </div>
-                    </label>
+                    </Field>
+                    <CheckRow
+                      checked={form.isLongTerm}
+                      onChange={(v) => setForm(prev => ({ ...prev, isLongTerm: v, repeatDaily: v ? false : prev.repeatDaily }))}
+                      title="长期任务"
+                      hint="进度长期保留，不随时间刷新，直到完成为止"
+                    />
                   </div>
                 )}
 
                 {/* 模式附属 · BIG DEAL：现状 + 截止日 + 子步编辑器 + 帮我拆 */}
                 {form.mode === 'big' && (
-                  <div className="space-y-2.5 rounded-2xl border border-primary/25 bg-primary/5 dark:bg-primary/10 p-3">
+                  <div className="vf-group space-y-2.5">
                     <input
                       type="text"
                       value={form.currentState}
@@ -1525,21 +1455,8 @@ export const TodosView = () => {
                         </div>
                       ))}
                       <div className="flex flex-wrap gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => setForm(prev => ({ ...prev, steps: [...prev.steps, { title: '', source: 'manual' }] }))}
-                          className="rounded-full border border-gray-300 px-3 py-1 text-xs font-medium text-gray-500 dark:border-gray-600 dark:text-gray-400"
-                        >
-                          + 手写一步
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void runFormAI()}
-                          disabled={aiBusy || !form.title.trim()}
-                          className="rounded-full border border-primary/40 px-3 py-1 text-xs font-bold text-primary disabled:opacity-45"
-                        >
-                          {aiBusy ? '正在拆…' : '✦ AI 帮我拆'}
-                        </button>
+                        <AltButton className="vf-sm" onClick={() => setForm(prev => ({ ...prev, steps: [...prev.steps, { title: '', source: 'manual' }] }))}>+ 手写一步</AltButton>
+                        <AltButton className="vf-sm" onClick={() => void runFormAI()} disabled={aiBusy || !form.title.trim()}>{aiBusy ? '正在拆…' : '✦ AI 帮我拆'}</AltButton>
                       </div>
                       {aiError && <p className="text-xs text-amber-600 dark:text-amber-400">{aiError}</p>}
                       <p className="text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
@@ -1551,8 +1468,7 @@ export const TodosView = () => {
 
                 {/* ── ③ 奖励：主属性 chips + 点数 + 副奖励 ── */}
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300">奖励 · 主属性</label>
+                  <Field label="奖励 · 主属性" group row>
                     <Stepper
                       value={form.points}
                       min={1}
@@ -1560,37 +1476,14 @@ export const TodosView = () => {
                       aria-label="主属性点数"
                       onChange={(v) => setForm(prev => ({ ...prev, points: v }))}
                     />
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {ATTR_IDS.map(id => {
-                      const usedByExtra = form.extraBoosts.some(b => b.attribute === id);
-                      const active = form.attribute === id;
-                      return (
-                        <button
-                          key={id}
-                          type="button"
-                          disabled={usedByExtra}
-                          onClick={() => setForm(prev => ({ ...prev, attribute: id }))}
-                          className={`px-3 py-1.5 text-xs font-bold transition-colors disabled:opacity-35 ${
-                            p3
-                              ? ''
-                              : isP4
-                                ? `rounded-full border-2 border-[#131313] ${active ? 'bg-[#131313] text-[#ffe100]' : 'bg-white text-[#131313]'}`
-                                : p5
-                                  ? `border-2 border-[#050505] ${active ? 'bg-[#c00008] text-white' : 'bg-white text-[#131313]'}`
-                                  : `rounded-full ${active ? 'bg-primary text-white' : 'border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300'}`
-                          }`}
-                          style={p3 ? {
-                            clipPath: 'polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)',
-                            background: active ? P3R.blue : P3R.panel,
-                            color: active ? '#fff' : P3R.ink,
-                          } : undefined}
-                        >
-                          {settings.attributeNames[id] ?? id}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  </Field>
+                  <Chips
+                    cols={5}
+                    label="主属性"
+                    value={form.attribute}
+                    onPick={(id) => setForm(prev => ({ ...prev, attribute: id }))}
+                    items={ATTR_IDS.map(id => ({ value: id as AttributeId, label: settings.attributeNames[id] ?? id, disabled: form.extraBoosts.some(b => b.attribute === id) }))}
+                  />
 
                   {/* 副奖励（最多 2 条） */}
                   {(() => {
@@ -1686,86 +1579,21 @@ export const TodosView = () => {
                         exit={{ height: 0, opacity: 0 }}
                         className="overflow-hidden"
                       >
-                        <div className="space-y-2.5 pt-2">
-                          {/* 重要标记（三频道皮沿用） */}
-                          {isP4 ? (
-                            <label
-                              className="flex cursor-pointer items-center gap-3 rounded-2xl p-3.5 transition-colors"
-                              style={{ background: form.important ? 'var(--p4-orange, #f9a11b)' : 'rgba(249, 161, 27, 0.55)' }}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={form.important}
-                                onChange={(e) => setForm(prev => ({ ...prev, important: e.target.checked }))}
-                                className="peer sr-only"
-                              />
-                              <span
-                                aria-hidden
-                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${
-                                  form.important ? 'bg-[#131313]' : 'bg-white/70'
-                                }`}
-                              >
-                                <P4Sparkle size={14} color={form.important ? 'var(--ui-bg)' : '#131313'} />
-                              </span>
-                              <div>
-                                <span className="text-sm font-black text-[#131313]">标记为重要</span>
-                                <p className="mt-0.5 text-xs font-semibold text-[#131313]/70">重要任务将在首页置顶显示，并记录在历史中</p>
-                              </div>
-                            </label>
-                          ) : p3 ? (
-                            <label className="relative flex cursor-pointer items-center gap-3 px-3 py-3" style={{ background: 'var(--p3r-panel-glass, rgba(255,255,255,0.8))', borderBottom: '2px solid rgba(53,209,232,0.7)' }}>
-                              <input
-                                type="checkbox"
-                                checked={form.important}
-                                onChange={(e) => setForm(prev => ({ ...prev, important: e.target.checked }))}
-                                className="h-5 w-5"
-                                style={{ accentColor: 'var(--p3r-blue, #1b57ff)' }}
-                              />
-                              <span aria-hidden className="h-0 w-0 border-y-[5px] border-l-[9px] border-y-transparent" style={{ borderLeftColor: 'var(--p3r-magenta, #f0417f)' }} />
-                              <div>
-                                <span className="text-sm font-black text-[#0a1230]">标记为重要</span>
-                                <p className="mt-0.5 text-xs font-semibold text-[#8a97ad]">重要任务将在首页置顶显示，并记录在历史中</p>
-                              </div>
-                            </label>
-                          ) : (
-                            <label className="flex items-center gap-3 p-3 rounded-xl border border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={form.important}
-                                onChange={(e) => setForm(prev => ({ ...prev, important: e.target.checked }))}
-                                className="w-5 h-5 text-amber-500"
-                              />
-                              <div>
-                                <span className="text-sm font-medium text-amber-700 dark:text-amber-300">⭐ 标记为重要</span>
-                                <p className="text-xs text-amber-600/70 dark:text-amber-400/70 mt-0.5">重要任务将在首页置顶显示，并记录在历史中</p>
-                              </div>
-                            </label>
-                          )}
-
+                        <div className="space-y-4 pt-2">
+                          <CheckRow checked={form.important} onChange={(v) => setForm(prev => ({ ...prev, important: v }))} title="标记为重要" hint="首页置顶显示，历史里也会留下记号" />
                           {form.mode !== 'big' && !editingPactTodo && (
-                            <label className={`flex items-start gap-2.5 text-sm rounded-xl px-3 py-2.5 cursor-pointer ${
-                              form.repeatDaily
-                                ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300'
-                                : 'text-gray-600 dark:text-gray-300'
-                            }`}>
-                              <input
-                                type="checkbox"
-                                checked={form.repeatDaily}
-                                // 每日重置与截止日互斥：勾上就清掉截止日
-                                onChange={(e) => setForm(prev => ({ ...prev, repeatDaily: e.target.checked, isLongTerm: e.target.checked ? false : prev.isLongTerm, deadline: e.target.checked ? '' : prev.deadline }))}
-                                className="w-4 h-4 text-emerald-500 mt-0.5 rounded"
-                              />
-                              <div>
-                                <span className="font-medium">每日重置</span>
-                                <p className="text-xs opacity-70 mt-0.5">每天刷新任务，包括进度</p>
-                              </div>
-                            </label>
+                            // 每日重置与截止日互斥：勾上就清掉截止日
+                            <CheckRow
+                              checked={form.repeatDaily}
+                              onChange={(v) => setForm(prev => ({ ...prev, repeatDaily: v, isLongTerm: v ? false : prev.isLongTerm, deadline: v ? '' : prev.deadline }))}
+                              title="每日重置"
+                              hint="每天刷新任务，包括进度"
+                            />
                           )}
 
                           {/* 截止日（DDL）：单次 / 计数任务；BIG DEAL 在模式区自带一个。与每日重置互斥：选了日期就取消每日重置。约定待办不给改 */}
                           {form.mode !== 'big' && !editingPactTodo && (
-                            <div>
-                              <label htmlFor="todo-deadline" className="block text-sm font-medium mb-1.5 text-gray-700 dark:text-gray-300">截止日 DDL（可选）</label>
+                            <Field label="截止日（可选）" group hint="首页和今日任务会显示「剩 N 天」，填了时刻就显示几点；和「每日重置」只能二选一。不会弹通知，助手记着就行">
                               <div className="flex items-center gap-2">
                                 <input
                                   id="todo-deadline"
@@ -1791,58 +1619,28 @@ export const TodosView = () => {
                                   </button>
                                 )}
                               </div>
-                              <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">首页和今日任务会显示「剩 N 天」，填了时刻就显示几点；与「每日重置」只能二选一。不会弹通知——助手记着就行</p>
-                            </div>
+                            </Field>
                           )}
 
                           {form.mode !== 'big' && !editingPactTodo && (
-                            <div>
-                              <span className="block text-xs font-medium mb-1.5 text-gray-500 dark:text-gray-400">每周几执行（可选）</span>
-                              <div className="grid grid-cols-4 gap-1.5">
-                                {weekdayLabels.map((label, index) => (
-                                  <button
-                                    key={label}
-                                    type="button"
-                                    onClick={() => toggleWeekday(index)}
-                                    className={p3
-                                      ? 'px-2 py-1.5 text-xs font-black transition-colors'
-                                      : `px-2 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                                          form.weekdays.includes(index)
-                                            ? 'bg-primary text-white border-primary'
-                                            : 'bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-600'
-                                        }`}
-                                    style={p3 ? {
-                                      clipPath: 'polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%)',
-                                      background: form.weekdays.includes(index) ? P3R.blue : P3R.cyanFaint,
-                                      color: form.weekdays.includes(index) ? '#fff' : P3R.ink,
-                                    } : undefined}
-                                  >
-                                    {label}
-                                  </button>
-                                ))}
-                              </div>
+                            <Field label="每周几执行（可选）" group>
+                              <Chips cols={7} label="每周几执行" value={form.weekdays} onPick={toggleWeekday} items={weekdayLabels.map((w, value) => ({ value, label: w.slice(-1) }))} />
                               {form.weekdays.length > 0 && (
                                 <button type="button" onClick={() => setForm(prev => ({ ...prev, weekdays: [] }))} className="mt-2 text-xs text-gray-400 dark:text-gray-500 underline">
                                   清除选择
                                 </button>
                               )}
-                            </div>
+                            </Field>
                           )}
 
                           {!editingPactTodo && (
-                          <div className="flex items-center justify-between py-1">
-                            <span className="text-sm text-gray-600 dark:text-gray-400">是否启用</span>
-                            <Toggle
-                              checked={form.isActive}
-                              onChange={(v) => setForm(prev => ({ ...prev, isActive: v }))}
-                              aria-label="是否启用"
-                            />
-                          </div>
+                          <Field label="启用" group row>
+                            <Toggle checked={form.isActive} onChange={(v) => setForm(prev => ({ ...prev, isActive: v }))} aria-label="是否启用" />
+                          </Field>
                           )}
 
                           {!editingPactTodo && (
-                          <div>
-                            <label className="block text-sm font-medium mb-1.5 text-gray-700 dark:text-gray-300">指定启用日期（可选）</label>
+                          <Field label="从哪天开始（可选）" group hint="在这天之前，它不会出现在今日任务里">
                             <div className="flex items-center gap-2">
                               <input
                                 type="date"
@@ -1857,8 +1655,7 @@ export const TodosView = () => {
                                 </button>
                               )}
                             </div>
-                            <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">设定后，该任务在指定日期前不会出现在今日任务中</p>
-                          </div>
+                          </Field>
                           )}
                         </div>
                       </motion.div>

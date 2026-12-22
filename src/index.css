@@ -1324,6 +1324,9 @@ html[data-ios-standalone="true"] {
    「夜玫瑰：梅紫底 + 玫红/紫罗兰」。必须排在 p3 夜间块之后——
    两者特异度同为 (0,3,0)，靠源码顺序决胜。 */
 :root.dark[data-theme="pink"] {
+  --color-primary: #ff5fa2 !important; /* 不写的话会吃到上面蓝夜的青绿 */
+  --color-primary-rgb: 255 95 162 !important;
+  --color-secondary: #ff9ed0 !important;
   --p3r-panel: #2a1020;
   --p3r-panel-glass: rgba(42, 16, 32, 0.94);
   --p3r-ink: #ffeaf4;
@@ -1369,6 +1372,13 @@ html[data-ios-standalone="true"] {
    与 p3 版同特异度，靠源码顺序压过。
    ⚠️ 写死蓝字面量的那批（text-[#1b57ff] 等）不在这里重复——
    上面的粉块已按类名改指 var()，变量在本块里已翻成夜色，自动跟随。 */
+/* 上面蓝夜把几个手写的蓝翻成了青绿，粉夜要翻回玫红（特异度一样，靠排在后面） */
+:root.dark[data-theme="pink"] [class*="text-[#0a1230]"] { color: var(--p3r-ink) !important; }
+:root.dark[data-theme="pink"] [class*="text-[#1b57ff]"] { color: var(--p3r-blue) !important; }
+:root.dark[data-theme="pink"] [class*="text-[#0a3bd6]"] { color: var(--p3r-blue-deep) !important; }
+:root.dark[data-theme="pink"] [class*="bg-[#1b57ff]"] { background-color: var(--p3r-solid) !important; }
+:root.dark[data-theme="pink"] [class*="border-[#1b57ff]"] { border-color: var(--p3r-blue) !important; }
+:root.dark[data-theme="pink"] [class*="bg-[#cfeaf6]"] { background-color: var(--p3r-cyan-pale) !important; }
 :root.dark[data-theme="pink"] :is(.bg-gray-50, .bg-gray-100, [class*="dark:bg-gray-800"]) {
   background-color: #33142a !important;
 }

@@ -255,6 +255,96 @@
   --lk-del: #b02a50;
 }
 
+/* 记账的抽屉铺在深蓝面板上（ui/dialog/sheet.css）：写死的浅色在这里换成压得住深底的一套 */
+:root[data-ui-channel="p3"] :is(.p3-sea .lk, .lk.p3-sea) {
+  --lk-on: var(--p3r-on);
+  --lk-tint: rgba(77, 180, 255, 0.24);
+  --lk-line: rgba(170, 196, 255, 0.26);
+  --lk-ghost-line: rgba(170, 196, 255, 0.5);
+  --lk-good: #7ff0c4;
+  --lk-good-bg: rgba(62, 207, 142, 0.22);
+  --lk-bad: #ff9db3;
+  --lk-bad-bg: rgba(255, 92, 134, 0.24);
+  --lk-warn: #ffd968;
+  --lk-warn-bg: rgba(255, 217, 104, 0.16);
+  --lk-warn-line: rgba(255, 217, 104, 0.5);
+  --lk-info: #a9dcff;
+  --lk-info-bg: rgba(77, 180, 255, 0.18);
+  --lk-pad: #040750;
+  --lk-key: #1a2fc4;
+  --lk-key-edge: #13dcf5;
+  --lk-sheet: #1021a8;
+  --lk-under: #0d1ba0;
+  --lk-under-0: rgba(13, 27, 160, 0);
+  --lk-pop-bg: #1021a8;
+  --lk-toast: #ffffff;
+  --lk-toast-ink: #0a1196;
+  --lk-toast-act: #1b57ff;
+  --lk-track: rgba(255, 255, 255, 0.22);
+  --lk-book: #1a2fc4;
+  --lk-fresh: rgba(19, 220, 245, 0.32);
+  --lk-del: #e91067;
+}
+:root[data-theme="pink"] :is(.p3-sea .lk, .lk.p3-sea) {
+  --lk-tint: rgba(255, 176, 216, 0.24);
+  --lk-line: rgba(255, 200, 228, 0.28);
+  --lk-ghost-line: rgba(255, 200, 228, 0.5);
+  --lk-info: #ffd0ea;
+  --lk-info-bg: rgba(255, 176, 216, 0.18);
+  --lk-pad: #46022a;
+  --lk-key: #b52273;
+  --lk-key-edge: #ffb0d8;
+  --lk-sheet: #a5176a;
+  --lk-under: #98115f;
+  --lk-under-0: rgba(152, 17, 95, 0);
+  --lk-pop-bg: #a5176a;
+  --lk-toast-ink: #8f0d58;
+  --lk-toast-act: #d81b78;
+  --lk-book: #b52273;
+  --lk-fresh: rgba(255, 208, 234, 0.32);
+}
+
+:root.dark[data-ui-channel="p3"] :is(.p3-sea .lk, .lk.p3-sea) {
+  --lk-card: var(--p3r-row);
+  --lk-field: var(--p3r-field);
+  --lk-tint: rgba(62, 207, 142, 0.24);
+  --lk-line: rgba(170, 236, 212, 0.2);
+  --lk-ghost-line: rgba(170, 236, 212, 0.44);
+  --lk-info: #a5f0d4;
+  --lk-info-bg: rgba(62, 207, 142, 0.16);
+  --lk-pad: #02161a;
+  --lk-key: #0f5546;
+  --lk-key-edge: #3ecf8e;
+  --lk-sheet: #0b4a40;
+  --lk-under: #0a4239;
+  --lk-under-0: rgba(10, 66, 57, 0);
+  --lk-pop-bg: #0b4a40;
+  --lk-toast: #e9f6f1;
+  --lk-toast-ink: #04231a;
+  --lk-toast-act: #14774d;
+  --lk-book: #0f5546;
+  --lk-fresh: rgba(62, 207, 142, 0.32);
+}
+:root.dark[data-theme="pink"] :is(.p3-sea .lk, .lk.p3-sea) {
+  --lk-tint: rgba(255, 95, 162, 0.24);
+  --lk-line: rgba(255, 190, 220, 0.2);
+  --lk-ghost-line: rgba(255, 190, 220, 0.44);
+  --lk-info: #ffc0da;
+  --lk-info-bg: rgba(255, 95, 162, 0.16);
+  --lk-pad: #1a0412;
+  --lk-key: #6d1a4c;
+  --lk-key-edge: #ff9ed0;
+  --lk-sheet: #5c1040;
+  --lk-under: #500d38;
+  --lk-under-0: rgba(80, 13, 56, 0);
+  --lk-pop-bg: #5c1040;
+  --lk-toast: #ffeaf4;
+  --lk-toast-ink: #2b0a1c;
+  --lk-toast-act: #a8105a;
+  --lk-book: #6d1a4c;
+  --lk-fresh: rgba(255, 95, 162, 0.32);
+}
+
 /* ── 黄（P4）：奶油贴纸，圆的；选中 = 黑底；厚度用底下 3px 的实影 ── */
 :root[data-ui-channel="p4"] .lk {
   --lk-ink: #131313;
@@ -559,7 +649,8 @@
 .lk-meta.need > svg, .lk-meta.need .chev { color: inherit; }
 :root[data-ui-channel="p4"] .lk-meta { --sh: 0 2px 0 var(--lk-edge); }
 :root[data-ui-channel="p4"] .lk-meta[aria-pressed="true"] { --bg: var(--lk-tint); --sh: none; color: var(--lk-tint-ink); }
-:root[data-ui-channel="p5"] .lk-meta { --bg: #f8f8f6; }
+:root[data-ui-channel="p5"] .lk-meta { --bg: #f8f8f6; padding: 0 9px 0 9px; }
+:root[data-ui-channel="p5"] .lk-metas { gap: 6px; }
 :root[data-ui-channel="p5"] .lk-meta:nth-child(2n) { --c: polygon(0 2px, calc(100% - 2px) 0, 100% calc(100% - 2px), 3px 100%); }
 :root[data-ui-channel="p5"] .lk-meta[aria-pressed="true"] { --bg: #050505; color: #f8f8f6; }
 :root[data-ui-channel="p5"] .lk-meta.need { --bg: #f8f8f6; --ln: #c00008; }
