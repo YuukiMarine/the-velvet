@@ -209,7 +209,7 @@ export function ResetPasswordPage() {
                 新密码
               </label>
               <div className="relative">
-                <input
+                <input data-plain
                   id="new-pwd"
                   type={showPwd ? 'text' : 'password'}
                   value={pwd}
@@ -237,7 +237,7 @@ export function ResetPasswordPage() {
               <label htmlFor="confirm-pwd" className="block text-xs font-semibold tracking-widest uppercase text-violet-200/70">
                 确认密码
               </label>
-              <input
+              <input data-plain
                 id="confirm-pwd"
                 type={showPwd ? 'text' : 'password'}
                 value={confirm}

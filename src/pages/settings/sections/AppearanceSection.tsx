@@ -97,7 +97,7 @@ export const AppearanceSection = () => {
           control={<Toggle checked={!!settings.soundMuted} onChange={(v) => updateSettings({ soundMuted: v })} aria-label="静音模式" />} />
         {!settings.soundMuted && (
           <div className="pb-1 pt-1" data-setting-row="soundVolume">
-            <SoundVolumeRow p5={p5} />
+            <SoundVolumeRow />
           </div>
         )}
         {native && (

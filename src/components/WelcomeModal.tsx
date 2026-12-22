@@ -790,7 +790,7 @@ export const WelcomeModal = () => {
                 </div>
 
                 {/* Textarea */}
-                <textarea
+                <textarea data-plain
                   rows={4}
                   placeholder={'粘贴备份 JSON 文本\n（以 {"user":... 开头）'}
                   value={importJson}
@@ -905,7 +905,7 @@ export const WelcomeModal = () => {
                 <p className="text-sm mb-6" style={{ color: 'rgba(255,255,255,0.35)' }}>
                   这将是你在靛蓝色房间中的称呼
                 </p>
-                <input
+                <input data-plain
                   type="text"
                   value={name}
                   onChange={e => setName(e.target.value)}
@@ -1047,7 +1047,7 @@ export const WelcomeModal = () => {
                                     <span className="text-lg w-7 text-center flex-shrink-0">
                                       {DEFAULT_ATTR_ICONS[id]}
                                     </span>
-                                    <input
+                                    <input data-plain
                                       type="text"
                                       value={attrNames[id]}
                                       onChange={e =>
@@ -1117,7 +1117,7 @@ export const WelcomeModal = () => {
                   {ATTR_IDS.map(id => (
                     <div key={id} className="flex items-center gap-3">
                       <span className="text-xl w-8 text-center">{DEFAULT_ATTR_ICONS[id]}</span>
-                      <input
+                      <input data-plain
                         type="text"
                         value={attrNames[id]}
                         onChange={e =>

@@ -94,13 +94,14 @@ export const Toggle = ({
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={`relative inline-flex flex-shrink-0 w-12 h-7 rounded-full transition-colors ${
-          checked ? 'bg-[var(--p4-green,#55c34f)]' : 'bg-[#d9d2ac]'
+          checked ? 'bg-[var(--ft-on)]' : 'bg-[var(--ft-off)]'
         } ${disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
         style={{ boxShadow: 'inset 0 1px 2px rgba(19,19,19,0.15)' }}
       >
         <motion.span
           aria-hidden="true"
-          className="absolute top-0.5 left-0 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-sm"
+          className="absolute top-0.5 left-0 flex h-6 w-6 items-center justify-center rounded-full shadow-sm"
+          style={{ background: '#fff' }}
           initial={false}
           animate={{ x: checked ? 22 : 2 }}
           transition={springSnappy}
@@ -122,12 +123,12 @@ export const Toggle = ({
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={`relative inline-flex h-6 w-12 flex-shrink-0 transition-colors ${disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
-        style={{ clipPath: 'polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%)', background: checked ? '#aee5f2' : '#dfe9f1' }}
+        style={{ clipPath: 'polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%)', background: checked ? 'var(--ft-on)' : 'var(--ft-off)' }}
       >
         <motion.span
           aria-hidden="true"
           className="absolute top-0 left-0 h-6 w-6"
-          style={{ clipPath: 'polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%)', background: checked ? 'var(--p3r-blue, #1b57ff)' : '#9fb4c6' }}
+          style={{ clipPath: 'polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%)', background: checked ? 'var(--ft-knob)' : 'var(--ft-knob-off)' }}
           initial={false}
           animate={{ x: checked ? 24 : 1 }}
           transition={springSnappy}
@@ -145,7 +146,7 @@ export const Toggle = ({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex flex-shrink-0 w-11 h-6 rounded-full transition-colors ${
-        checked ? 'bg-primary' : 'bg-gray-200 dark:bg-gray-700'
+        checked ? 'bg-[var(--ft-on)]' : 'bg-[var(--ft-off)]'
       } ${disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
     >
       {/* 滑块：x = 2px(off) ↔ 22px(on)，initial=false 避免挂载时空播一次弹簧 */}

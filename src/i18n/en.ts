@@ -27,6 +27,9 @@ export const en: Partial<Record<CopyKey, string>> = {
   'menu.about.name': 'About',
   'menu.about.note': 'Version {v}',
   'menu.about.update': 'Version {v} is out',
+  'dialog.close': 'Close',
+  'dialog.cancel': 'Cancel',
+
   'pack.title': 'Theme packs',
   'pack.desc': 'Change colours, type, layout, sounds and wording across the whole app. Your data stays as it is.',
   'pack.none': 'None in use',

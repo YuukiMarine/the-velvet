@@ -7,10 +7,11 @@
  *   · 下面一行小字写当前音效走的通道（Web Audio 缓冲 / 元素+增益 / 裸元素）——
  *     iOS 用户截个图就能看出是不是掉进了「音量不可调」的那条路。
  */
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { getSoundPipelineInfo, playVolumePreview, type SoundPipelineInfo } from '@/utils/feedback';
+import { Range } from '@/ui/components/Range';
 
 const LAST_PLAYED_LABEL: Record<NonNullable<SoundPipelineInfo['lastPlayed']>, string> = {
   'buffer': 'Web Audio 缓冲（音量可调）',
@@ -18,7 +19,7 @@ const LAST_PLAYED_LABEL: Record<NonNullable<SoundPipelineInfo['lastPlayed']>, st
   'element': '原生播放（本机音量不可调）',
 };
 
-export function SoundVolumeRow({ p5 }: { p5: boolean }) {
+export function SoundVolumeRow() {
   const { volume, updateSettings } = useAppStore(useShallow(s => ({ volume: s.settings.soundVolume ?? 80, updateSettings: s.updateSettings })));
   const [draft, setDraft] = useState<number | null>(null);
   const [info, setInfo] = useState<SoundPipelineInfo>(() => getSoundPipelineInfo());
@@ -52,8 +53,7 @@ export function SoundVolumeRow({ p5 }: { p5: boolean }) {
       </div>
       <div className="flex items-center gap-3">
         <span className="text-base select-none">🔈</span>
-        <input
-          type="range"
+        <Range
           min={0}
           max={100}
           step={5}
@@ -64,9 +64,7 @@ export function SoundVolumeRow({ p5 }: { p5: boolean }) {
           onTouchEnd={commit}
           onKeyUp={(e) => { if (/^Arrow|^Home$|^End$|^Page/.test(e.key)) commit(); }}
           onBlur={() => { if (draft != null) commit(); }}
-          className="flex-1 h-1.5 appearance-none rounded-full bg-gray-200 dark:bg-gray-600 accent-primary cursor-pointer"
-          // p5 毯式滑杆：红/黑双色轨的分界位跟随当前值
-          style={p5 ? ({ '--p5-range-fill': `${shown}%` } as CSSProperties) : undefined}
+          className="flex-1"
         />
         <span className="text-base select-none">🔊</span>
       </div>

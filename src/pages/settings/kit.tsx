@@ -841,32 +841,11 @@ export const Btn = ({ children, tone = 'primary', onClick, disabled, className, 
 };
 
 // ── 输入 ─────────────────────────────────────────────────────────────────────
-export const inputClass = (skin: SettingsSkin, extra = '') => {
-  const base = 'w-full px-3 py-2 text-[14px] font-bold focus:outline-none transition-colors';
-  if (skin === 'p3') return `${base} border-2 ${extra}`;
-  if (skin === 'p4') return `${base} rounded-xl border-2 border-[#131313] ${extra}`;
-  if (skin === 'p5') return `${base} ${extra}`; // .p5-reskin 毯式黑框
-  return `${base} rounded-xl border border-gray-200 bg-white text-gray-800 focus:border-primary dark:border-gray-600 dark:bg-gray-800 dark:text-white ${extra}`;
-};
-export const inputStyle = (skin: SettingsSkin): CSSProperties | undefined => {
-  if (skin === 'p3') return { borderColor: 'rgba(53,209,232,0.55)', background: P3R.panel, color: P3R.ink, clipPath: 'polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%)' };
-  // 黄：.p4-reskin 的毯式皮会把 border 清成透明、底色刷成奶油（和卡片同色），描边只能走 box-shadow
-  if (skin === 'p4') return { background: 'var(--ui-paper, #fff6d0)', color: 'var(--ui-ink, #131313)', boxShadow: '0 0 0 2px #131313' };
-  return undefined;
-};
-
-export const Input = (props: React.InputHTMLAttributes<HTMLInputElement>) => {
-  const skin = useSettingsSkin();
-  return <input {...props} className={inputClass(skin, props.className ?? '')} style={{ ...inputStyle(skin), ...props.style }} />;
-};
-export const Textarea = (props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) => {
-  const skin = useSettingsSkin();
-  return <textarea {...props} className={inputClass(skin, `resize-none ${props.className ?? ''}`)} style={{ ...inputStyle(skin), ...props.style }} />;
-};
-export const Select = (props: React.SelectHTMLAttributes<HTMLSelectElement>) => {
-  const skin = useSettingsSkin();
-  return <select {...props} className={inputClass(skin, `!w-auto ${props.className ?? ''}`)} style={{ ...inputStyle(skin), ...props.style }} />;
-};
+/** 输入框 / 下拉的样子在 ui/forms.css，这里只管排版 */
+export const inputClass = (extra = '') => `w-full px-3 py-2 text-[14px] ${extra}`;
+export const Input = (props: React.InputHTMLAttributes<HTMLInputElement>) => <input {...props} className={inputClass(props.className)} />;
+export const Textarea = (props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...props} className={inputClass(`resize-none ${props.className ?? ''}`)} />;
+export const Select = (props: React.SelectHTMLAttributes<HTMLSelectElement>) => <select {...props} className={inputClass(`!w-auto ${props.className ?? ''}`)} />;
 
 export { Toggle };
 

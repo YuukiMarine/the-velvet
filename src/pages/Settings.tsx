@@ -43,6 +43,7 @@ import { cycleDayLabel, cycleInForce } from '@/utils/ledgerPeriods';
 import { downscaleDataUrl } from '@/utils/imageCrop';
 import { SoundVolumeRow } from '@/components/SoundVolumeRow';
 import { BgmSettings } from '@/components/BgmSettings';
+import { Range } from '@/ui/components/Range';
 
 /** 五维属性的展示元数据（图标 + 主色 + 默认中文名），仅用于设置页 UI */
 const ATTRIBUTE_META: Array<{
@@ -1238,7 +1239,7 @@ export const Settings = () => {
                     </div>
 
                     {/* 音量大小滑块：仅非静音时显示（第 13 轮：草稿值 + 松手试听 + 通道小字，见 SoundVolumeRow） */}
-                    {!settings.soundMuted && <SoundVolumeRow p5={p5} />}
+                    {!settings.soundMuted && <SoundVolumeRow />}
 
                     {/* 夜间模式 */}
                     <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
@@ -1509,11 +1510,10 @@ export const Settings = () => {
                               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                                 透明度
                               </label>
-                              <input
-                                type="range"
-                                min="0"
-                                max="1"
-                                step="0.05"
+                              <Range
+                                min={0}
+                                max={1}
+                                step={0.05}
                                 value={settings.backgroundOpacity ?? 0.3}
                                 onChange={(e) => {
                                   const next = parseFloat(e.target.value);

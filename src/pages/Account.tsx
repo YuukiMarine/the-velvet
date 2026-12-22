@@ -661,7 +661,7 @@ export const Account = () => {
                 <SubWedge>从备份恢复</SubWedge>
                 <div className="relative">
                   <P5Rough seed={183} jag={5.5} frame={3} shadow={null} />
-                  <textarea
+                  <textarea data-plain
                     rows={5}
                     placeholder='粘贴备份 JSON 文本（以 {"user":.... 开头）'
                     value={importJson}
@@ -876,7 +876,7 @@ export const Account = () => {
             <div className="space-y-2.5 pt-2">
               <p className="text-[14px] font-black" style={{ color: P3R.blue }}>从备份恢复</p>
               <div className="relative" style={{ clipPath: slantClip(14), background: P3R.panel }}>
-                <textarea
+                <textarea data-plain
                   rows={5}
                   placeholder='粘贴备份 JSON 文本（以 {"user":... 开头）'
                   value={importJson}

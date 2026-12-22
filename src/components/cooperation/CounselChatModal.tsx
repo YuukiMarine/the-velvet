@@ -393,7 +393,7 @@ export function CounselChatModal({ isOpen, onClose, initialMentionId }: Props) {
                   >
                     @
                   </button>
-                  <textarea
+                  <textarea data-plain
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={(e) => {

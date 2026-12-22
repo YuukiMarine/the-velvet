@@ -272,45 +272,6 @@
 /* ── P5 设置页毯式重皮（p5-settings-flat-newsprint-v1）────────────────────
    旧表单遍布 bg-gray-50/白卡 + 圆角 + 灰字的后台件；P5 定稿是纸面黑框直角。
    仅 data-ui-channel="p5" + .p5-reskin 容器内生效（含其内弹窗），其他频道零影响。 */
-/* 输入件：形状本身必须是不规则四边形（用户口径「我本来的意思就是调整输入框的形状」）。
-   关键约束——clip-path 在 filter 之后应用，任何**朝外**的描边/投影都会被一并裁掉，
-   所以黑框只能画在形状内部：用四条 linear-gradient 边带当描边，再被斜边裁一刀，
-   于是每条边的可见宽度沿斜度连续变化 = 天然不等宽；右上角另叠一块红角（稿上签名件）。 */
-:root[data-ui-channel="p5"] .p5-reskin input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([data-plain]),
-:root[data-ui-channel="p5"] .p5-reskin textarea,
-:root[data-ui-channel="p5"] .p5-reskin select {
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  color: #050505 !important;
-  font-weight: 700;
-  background-color: var(--ui-paper) !important;
-  background-image:
-    linear-gradient(225deg, #c00008 0 14px, transparent 14px),
-    linear-gradient(to right, #050505 0 5px, transparent 5px),
-    linear-gradient(to left, #050505 0 5px, transparent 5px),
-    linear-gradient(to bottom, #050505 0 5px, transparent 5px),
-    linear-gradient(to top, #050505 0 5px, transparent 5px) !important;
-  background-position: top right, 0 0, 0 0, 0 0, 0 0 !important;
-  background-size: 30px 30px, 100% 100%, 100% 100%, 100% 100%, 100% 100% !important;
-  background-repeat: no-repeat !important;
-  clip-path: polygon(3px 0, 100% 2px, calc(100% - 4px) 100%, 0 calc(100% - 3px));
-  /* 竖向补偿（用户上报「红色界面文本框太小，字上下卡在一起」）：
-     5px 黑描边带画在**内部**，把原本就不厚的 py 再吃掉一截——可视留白只剩 2~3px。
-     这里把上下 padding 抬到 0.55rem+5px（净留白 ~9px）并给个最低身高；
-     只动竖向——横向不动，免得覆盖调用方的 pr-10（数字输入右侧的「点」后缀就靠它）。 */
-  padding-top: calc(0.55rem + 5px) !important;
-  padding-bottom: calc(0.55rem + 5px) !important;
-  min-height: 44px;
-  line-height: 1.4 !important;
-}
-/* 同屏多个输入件不能一个模子：偶数位反向斜 */
-:root[data-ui-channel="p5"] .p5-reskin :is(input, textarea, select):nth-of-type(2n) {
-  clip-path: polygon(0 3px, calc(100% - 3px) 0, 100% calc(100% - 2px), 4px 100%);
-}
-:root[data-ui-channel="p5"] .p5-reskin textarea {
-  clip-path: polygon(3px 0, 100% 3px, calc(100% - 4px) 100%, 0 calc(100% - 3px));
-}
 /* P5 分区纸卡：直接子内容提权到 P5Rough 垫底层之上 */
 :root[data-ui-channel="p5"] .p5-sec-body > *:not([aria-hidden]) {
   position: relative;
@@ -470,18 +431,6 @@
 :root[data-ui-channel="p5"] .p5-onink :is(.bg-white, .bg-gray-50, .bg-gray-100, .p5-card, .p5-ach) .text-gray-400 {
   color: #6b6862 !important;
 }
-/* 舞台页（.p5-onink）里的输入件：上面那条「灰系→纸色」比 .p5-reskin 给输入件定的黑字
-   选择器更深，会把 textarea 的字翻成纸色——纸面上的纸色字 = 白字（用户上报：红主题下
-   中长期占卜的输入内容是白色的）。这里再深一层压回黑，占位符给中灰。 */
-:root[data-ui-channel="p5"] .p5-onink.p5-reskin :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select),
-:root[data-ui-channel="p5"] .p5-onink .p5-reskin :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select),
-:root[data-ui-channel="p5"] .p5-reskin .p5-onink :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select) {
-  color: #050505 !important;
-  caret-color: #c00008;
-}
-:root[data-ui-channel="p5"] .p5-onink :is(input, textarea)::placeholder {
-  color: #6b6862 !important;
-}
 /* 灰面块 / 白卡 → 纸面；边线 → 黑 */
 :root[data-ui-channel="p5"] .p5-reskin :is(.bg-gray-50, .bg-gray-100, .bg-white) {
   background-color: var(--ui-paper) !important;
@@ -493,43 +442,6 @@
 :root[data-ui-channel="p5"] .p5-reskin :is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl) {
   border-radius: 2px !important;
 }
-/* 主操作按钮 → 猩红黑框 */
-:root[data-ui-channel="p5"] .p5-reskin button.bg-primary {
-  background-color: var(--ui-accent) !important;
-  border: 2.5px solid #050505 !important;
-  border-radius: 2px !important;
-  font-weight: 900;
-  box-shadow: 3px 3px 0 #000000;
-}
-/* 滑杆：黑轨自绘（红星滑块），复选/单选强调红 */
-:root[data-ui-channel="p5"] .p5-reskin :is(input[type="checkbox"], input[type="radio"]) {
-  accent-color: #c00008;
-}
-:root[data-ui-channel="p5"] .p5-reskin input[type="range"] {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 8px;
-  border-radius: 0;
-  background: linear-gradient(90deg, #c00008 0%, #c00008 var(--p5-range-fill, 50%), #050505 var(--p5-range-fill, 50%), #050505 100%);
-  outline: none;
-}
-:root[data-ui-channel="p5"] .p5-reskin input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 26px;
-  height: 26px;
-  border: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,2 61.8,38.2 100,38.2 69.1,60.6 80.9,96.8 50,74.4 19.1,96.8 30.9,60.6 0,38.2 38.2,38.2' fill='%23c00008' stroke='%23050505' stroke-width='6'/%3E%3C/svg%3E") center / contain no-repeat;
-  cursor: pointer;
-}
-:root[data-ui-channel="p5"] .p5-reskin input[type="range"]::-moz-range-thumb {
-  width: 26px;
-  height: 26px;
-  border: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,2 61.8,38.2 100,38.2 69.1,60.6 80.9,96.8 50,74.4 19.1,96.8 30.9,60.6 0,38.2 38.2,38.2' fill='%23c00008' stroke='%23050505' stroke-width='6'/%3E%3C/svg%3E") center / contain no-repeat;
-  cursor: pointer;
-}
-
 /* P4 黄 —— 节目/青春：高明度黄底，黑色信息面板，彩色条带
    p4-redraw 设计稿定稿色板（design-refs/p4-redraw/*-v2/v3）：
    斜切胶囊（skew+大圆角，不再用 clip 多边形）、奶油纸面、花朵/四角星贴花、衬线大标题。 */
@@ -570,19 +482,10 @@
   font-family: var(--p4-display-font, serif);
 }
 
-/* ── P4 弹窗表单毯式重皮（p4-redraw modal v3 系列）─────────────────────────
-   旧弹窗表单遍布 bg-gray-50/100 + border-gray-200 的后台灰件；P4 定稿是奶油面无描边。
+/* ── P4 弹窗毯式重皮（p4-redraw modal v3 系列；输入框和按钮在 ui/forms.css）─────────────
+   旧弹窗遍布 bg-gray-50/100 + border-gray-200 的后台灰件；P4 定稿是奶油面无描边。
    逐调用点改动太散且与并行会话冲突面大，这里按「频道 × 弹窗容器」两级选择器毯式收编：
    仅 data-ui-channel="p4" + [role=dialog|alertdialog] 内生效，其他频道零影响。 */
-:root[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([data-plain]),
-:root[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) textarea,
-:root[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) select {
-  background-color: var(--ui-paper) !important;
-  border-color: transparent !important;
-  border-radius: 14px !important;
-  color: #131313 !important;
-  font-weight: 600;
-}
 /* 弹窗内灰系文字 → 黑（分级透明度保留层级） */
 :root[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) .text-gray-700,
 :root[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) .text-gray-800 {
@@ -605,12 +508,6 @@
 :root[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) .border-gray-300 {
   border-color: rgba(19, 19, 19, 0.12) !important;
 }
-/* 弹窗主操作（bg-primary 系旧按钮）→ 设计稿蓝确认钮 */
-:root[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) button.bg-primary {
-  background-color: var(--ui-accent) !important;
-  border-radius: 16px !important;
-  font-weight: 900;
-}
 /* P4 庆祝贴纸（CelebrationCutIn）：调用方 children 里的白系文字在橙圆上翻黑，
    text-yellow-200（新等级高亮）转蓝强调 —— 免改四个庆祝弹窗调用点 */
 :root[data-ui-channel="p4"] .p4-cutin :is(.text-white, [class*="text-white/"]) {
@@ -620,12 +517,9 @@
   color: var(--ui-accent) !important;
 }
 
-/* 白卡（含 dark 变体）→ 奶油纸；滑杆/复选强调色 → 黑 */
+/* 白卡（含 dark 变体）→ 奶油纸 */
 :root[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) .bg-white {
   background-color: var(--ui-paper) !important;
-}
-:root[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) :is(input[type="range"], input[type="checkbox"], input[type="radio"]) {
-  accent-color: #131313;
 }
 
 /* ── p5-ach 状态覆盖（必须排在 .bg-white / .bg-gray-50 毯式之后才压得住）──
@@ -1162,45 +1056,6 @@ html[data-ios-standalone="true"] {
   box-shadow: 0 10px 24px rgba(38, 96, 140, 0.08);
 }
 
-/* ── P3R sheet 表单原语（蓝频道 SheetModal 内自动换装，p3-modal-02/03/04 稿）：
-     字段 = 浅青面 + 亮青粗下划线 + 深蓝墨字；select = 白斜块蓝粗字。
-     !important 用于压过各表单手写的 Tailwind 边框/圆角/暗色类。 ── */
-.p3r-sheet input[type="text"],
-.p3r-sheet input[type="number"],
-.p3r-sheet input[type="date"],
-.p3r-sheet input[type="time"],
-.p3r-sheet textarea {
-  border: none !important;
-  border-bottom: 3px solid var(--p3r-cyan, #35d1e8) !important;
-  border-radius: 0 !important;
-  background: var(--p3r-field, rgba(207, 234, 246, 0.35)) !important;
-  color: var(--p3r-ink, #0a1230) !important;
-  font-weight: 600;
-}
-.p3r-sheet input::placeholder,
-.p3r-sheet textarea::placeholder {
-  color: var(--p3r-ph, #8fa8bd) !important;
-  font-weight: 500;
-}
-.p3r-sheet input:not([data-plain]):focus,
-.p3r-sheet textarea:focus {
-  border-bottom-color: var(--p3r-blue, #1b57ff) !important;
-  background: var(--p3r-field-focus, rgba(207, 234, 246, 0.5)) !important;
-}
-.p3r-sheet select {
-  border: none !important;
-  border-bottom: 2px solid var(--p3r-cyan, #35d1e8) !important;
-  border-radius: 0 !important;
-  background-color: var(--p3r-panel, #fff) !important;
-  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
-  color: var(--p3r-blue, #1b57ff) !important;
-  font-weight: 800;
-}
-.p3r-sheet label {
-  color: var(--p3r-ink, #0a1230);
-  font-weight: 800;
-}
-
 /* ── P4 亮黄舞台上的灰系小字（.p4-onbright）────────────────────────────────
    纯黄底 #ffd900 上，text-gray-400 的对比度只有 ~1.9:1，text-gray-500 也才 3.4:1。
    翻成墨色的浓淡三档，保住层级的同时把对比度拉回可读。 */
@@ -1590,11 +1445,6 @@ html[data-ios-standalone="true"] {
 }
 
 /* ── 黄 · 弹窗表单皮的墨字面量补翻（第一轮皮写死 #131313）── */
-:root.dark[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
-:root.dark[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) textarea,
-:root.dark[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) select {
-  color: #f3ecff !important;
-}
 :root.dark[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) :is(.text-gray-700, .text-gray-800) {
   color: #f3ecff !important;
 }
@@ -1606,9 +1456,6 @@ html[data-ios-standalone="true"] {
 }
 :root.dark[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) :is(.border-gray-100, .border-gray-200, .border-gray-300) {
   border-color: rgba(243, 236, 255, 0.16) !important;
-}
-:root.dark[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) :is(input[type="range"], input[type="checkbox"], input[type="radio"]) {
-  accent-color: var(--ui-bg, #ffd900);
 }
 
 /* ── 黄 · 亮黄件上的灰字补丁（.p4-onbright）在紫底夜间反转成浅字 ── */

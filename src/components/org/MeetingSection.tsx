@@ -14,7 +14,7 @@ import {
   shiftDayKey, wroteMeeting, zonedDay,
 } from '@/utils/orgLogic';
 import { MinutesCard } from './BoardSection';
-import { OrgButton, OrgChoice, OrgPanel, orgInputSkin, useOrgTone, type OrgTone } from './orgUi';
+import { OrgButton, OrgChoice, OrgPanel, useOrgTone, type OrgTone } from './orgUi';
 import type { OrgMember, OrgView } from '@/types';
 
 type Result = 'done' | 'partial' | 'missed';
@@ -132,7 +132,6 @@ export function MeetingSection({ view, blocked, onFlash }: { view: OrgView; bloc
                 placeholder="比如：每天背 30 个单词"
                 aria-label="下周目标"
                 className="block w-full resize-none px-3 py-2.5 text-[15px] font-bold leading-snug outline-none"
-                style={orgInputSkin(tone)}
               />
             </div>
             {error && <p role="alert" className="text-[12px] font-bold leading-relaxed" style={{ color: tone.channel === 'p5' ? P5R.red : '#f43f5e' }}>{error}</p>}

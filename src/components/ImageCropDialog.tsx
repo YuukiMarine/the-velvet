@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { cropAndCompressRect, cropAndCompressSquare, readAsDataUrl } from '@/utils/imageCrop';
+import { Range } from '@/ui/components/Range';
 
 /**
  * 用户交互式头像裁切弹窗
@@ -306,15 +307,14 @@ export function ImageCropDialog({
             {/* 缩放滑块 */}
             <div className="flex items-center gap-3">
               <span className="text-[10px] text-gray-400">缩小</span>
-              <input
-                type="range"
+              <Range
                 min={1}
                 max={3}
                 step={0.02}
                 value={zoom}
                 onChange={(e) => setZoom(parseFloat(e.target.value))}
                 disabled={!src || busy}
-                className="flex-1 accent-primary"
+                className="flex-1"
               />
               <span className="text-[10px] text-gray-400">放大</span>
               <button

@@ -18,6 +18,7 @@ import { Toggle } from '@/components/Toggle';
 import { BufferedTextInput } from '@/components/ui/BufferedTextInput';
 import { WishRing } from './WishRing';
 import { triggerLightHaptic } from '@/utils/feedback';
+import { Range } from '@/ui/components/Range';
 
 interface Props {
   /** null = 关闭 */
@@ -158,13 +159,12 @@ export function WishPanel({ wishId, onClose }: Props) {
                 <span>你觉得走到哪了？</span>
                 <span className="tabular-nums text-primary">{ring.pct}%</span>
               </div>
-              <input
-                type="range"
+              <Range
                 min={0}
                 max={99}
                 value={ring.pct}
                 onChange={(e) => void setWishProgress(wish.id, Number(e.target.value), { source: 'manual' })}
-                className="mt-2 w-full accent-[var(--color-primary)]"
+                className="mt-1"
                 aria-label="愿望进度百分比"
               />
               <p className="mt-1 text-[10px] leading-relaxed text-gray-400 dark:text-gray-500">

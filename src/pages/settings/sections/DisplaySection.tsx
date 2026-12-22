@@ -13,6 +13,7 @@ import { P5R, P5Rough, P5Star } from '@/components/p5r/kit';
 import { P4Check } from '@/ui/p4Kit';
 import { Card, Row, Toggle, Segmented, Select, Btn, useSettingsSkin, skinTokens } from '../kit';
 import { SplashStyleButton, SPLASH_OPTIONS } from '../pickers';
+import { Range } from '@/ui/components/Range';
 
 const ANIM_OPTIONS = [
   { value: 'aurora', label: '极光', desc: '柔和色块漂移' },
@@ -147,11 +148,11 @@ export const DisplaySection = () => {
                 <img src={settings.backgroundImage} alt="背景预览" className="h-full w-full object-cover" />
               </div>
               <Row id="backgroundOpacity" label="透明度" desc={`${Math.round((settings.backgroundOpacity ?? 0.3) * 100)}%`}>
-                <input type="range" min="0" max="1" step="0.05" value={settings.backgroundOpacity ?? 0.3} aria-label="背景透明度"
+                <Range min={0} max={1} step={0.05} value={settings.backgroundOpacity ?? 0.3} aria-label="背景透明度"
                   onChange={(e) => { const next = parseFloat(e.target.value); opacityDraftRef.current = next; updateSettings({ backgroundOpacity: next }); }}
                   onPointerUp={() => updateSettings({ backgroundOpacity: opacityDraftRef.current })}
                   onPointerCancel={() => updateSettings({ backgroundOpacity: opacityDraftRef.current })}
-                  className="w-full accent-primary" />
+                  />
               </Row>
               <div className="flex items-center gap-2">
                 <Select value={settings.backgroundOrientation || 'landscape'} aria-label="背景方向" onChange={(e) => updateSettings({ backgroundOrientation: e.target.value as 'landscape' | 'portrait' })} className="flex-1">

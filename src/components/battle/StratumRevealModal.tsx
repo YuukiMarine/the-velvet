@@ -374,7 +374,7 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <input
+                    <input data-plain
                       value={manualName}
                       onChange={e => setManualName(e.target.value)}
                       placeholder="心魔名称…"

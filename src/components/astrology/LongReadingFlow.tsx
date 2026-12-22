@@ -357,7 +357,7 @@ export function LongReadingFlow({ initialReading, onBack }: Props) {
               <CyanSlashes />
             </div>
             <div className="relative mt-3">
-              <textarea
+              <textarea data-plain
                 value={question}
                 onChange={e => setQuestion(e.target.value.slice(0, 300))}
                 placeholder="例：我最近对工作的方向感到迷茫，接下来该如何取舍？"

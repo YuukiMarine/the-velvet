@@ -11,7 +11,7 @@ import { P3R } from '@/components/p3r/kit';
 import { P5R, P5_TITLE_FONT, roughQuad, P5Rough, P5Star, P5AttrGlyph } from '@/components/p5r/kit';
 import { P4Flower, P4Sparkle } from '@/ui/p4Kit';
 import type { AttributeId } from '@/types';
-import { inputClass, inputStyle, useSettingsSkin } from './kit';
+import { inputClass, useSettingsSkin } from './kit';
 
 /** 五维属性的展示元数据（图标 + 主色 + 默认中文名） */
 export const ATTRIBUTE_META: Array<{ id: AttributeId; icon: string; color: string; defaultLabel: string }> = [
@@ -219,7 +219,7 @@ export const AttributeNameField = ({ id, icon, color, defaultLabel, value, onCom
         </div>
         <div className="min-w-0 flex-1">
           <div className="text-[9px] font-black uppercase tracking-[0.24em]" style={{ color }}>{id}</div>
-          <input type="text" {...inputHandlers} className={inputClass(skin, 'mt-1 !py-1.5')} style={inputStyle(skin)} />
+          <input type="text" {...inputHandlers} className={inputClass('mt-1 !py-1.5')} />
         </div>
       </div>
     </motion.div>
@@ -227,7 +227,6 @@ export const AttributeNameField = ({ id, icon, color, defaultLabel, value, onCom
 };
 
 export const LevelTitleField = ({ level, value, onCommit }: { level: number; value: string; onCommit: (v: string) => void }) => {
-  const skin = useSettingsSkin();
   const [draft, setDraft] = useState(value);
   const composingRef = useRef(false);
   useEffect(() => { if (!composingRef.current) setDraft(value); }, [value]);
@@ -236,7 +235,7 @@ export const LevelTitleField = ({ level, value, onCommit }: { level: number; val
       <span className="mb-1 block text-[9px] font-black tabular-nums opacity-60">LV{level}</span>
       <input type="text" value={draft} onChange={(e) => setDraft(e.target.value)} onCompositionStart={() => { composingRef.current = true; }}
         onCompositionEnd={(e) => { composingRef.current = false; const next = (e.target as HTMLInputElement).value; setDraft(next); onCommit(next); }}
-        onBlur={() => onCommit(draft)} className={inputClass(skin, '!py-1.5 !text-[12px]')} style={inputStyle(skin)} placeholder="四字称号" />
+        onBlur={() => onCommit(draft)} className={inputClass('!py-1.5 !text-[12px]')} placeholder="四字称号" />
     </label>
   );
 };

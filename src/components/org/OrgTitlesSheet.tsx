@@ -210,7 +210,7 @@ export function OrgTitlesSheet({ view, open, onClose, onFlash }: {
                   <span className="text-[13px] font-black text-gray-700 dark:text-gray-200">{formDef.label} ≥</span>
                   <div className="flex items-center overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
                     <button type="button" onClick={() => step(-1)} disabled={form.cond.value <= formDef.min} aria-label="减一" className="px-3 py-1.5 text-[16px] font-black disabled:opacity-30">−</button>
-                    <input
+                    <input data-plain
                       type="number"
                       inputMode="numeric"
                       value={form.cond.value}

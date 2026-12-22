@@ -1253,7 +1253,7 @@ export const NavigatorWindow = () => {
                   )}
                   {/* 第 22 批（用户反馈「聊天框不换行、难改」）：单行 input 换成自增高 textarea——1 行起、最多 5 行、
                       再多内部滚动；Enter 仍是发送（手机键盘显示「发送」），Shift+Enter 换行 */}
-                  <textarea
+                  <textarea data-plain
                     ref={inputRef}
                     value={input}
                     rows={1}
@@ -1512,7 +1512,7 @@ const RecalledNote = ({ ids, bright }: { ids: string[]; bright: boolean }) => {
             <li key={it.id} className="flex items-start gap-2 text-[12px] leading-relaxed">
               {edit?.id === it.id ? (
                 <>
-                  <input autoFocus value={edit.text} onChange={(e) => setEdit({ id: it.id, text: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') void save(); }}
+                  <input data-plain autoFocus value={edit.text} onChange={(e) => setEdit({ id: it.id, text: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') void save(); }}
                     className={`min-w-0 flex-1 rounded border px-1.5 py-0.5 text-[12px] outline-none ${bright ? 'border-[#9cc3e6] bg-white' : 'border-white/15 bg-black/30 text-gray-100'}`} aria-label="改这条记忆" />
                   <button type="button" onClick={() => void save()} className="shrink-0 font-bold text-primary">存</button>
                 </>

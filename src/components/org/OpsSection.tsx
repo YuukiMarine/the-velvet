@@ -20,7 +20,7 @@ import { OP_KIND_LABEL, ORG_OP_TASK_MAX, opsForBoard, type OpProgress, type OpRo
 import { displayCodename } from '@/utils/orgLogic';
 import { MemberFace } from './MemberCard';
 import { OpCreateSheet } from './OpCreateSheet';
-import { OrgButton, OrgPanel, orgInputSkin, useOrgTone, type OrgTone } from './orgUi';
+import { OrgButton, OrgPanel, useOrgTone, type OrgTone } from './orgUi';
 import type { OrgView } from '@/types';
 
 const md = (key: string) => `${Number(key.slice(5, 7))}月${Number(key.slice(8, 10))}日`;
@@ -264,7 +264,6 @@ function OpBoard({ view, p, tone, attrName, blocked, busy, onOut, onCancel, onWr
             placeholder="比如：整理第三章的笔记"
             aria-label="我负责的那一份"
             className="block w-full px-3 py-2 text-[14px] font-bold outline-none"
-            style={orgInputSkin(tone)}
           />
           <div className="mt-2 flex gap-2">
             <OrgButton small tone="ghost" onClick={() => setWriting(false)} disabled={busy}>取消</OrgButton>

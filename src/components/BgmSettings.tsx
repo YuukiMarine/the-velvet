@@ -4,7 +4,7 @@
  * 导入（隐藏 file input）/ 曲目列表（试听 / 删除）/ 开关 / 音量（草稿值 + 松手落库）/
  * 战斗 · 爬塔 · 各主题主页的曲目选择 / 版权提示。曲目本体只在本机（utils/bgm）。
  */
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
@@ -13,6 +13,7 @@ import type { BgmTrack, ThemeType } from '@/types';
 import {
   BGM_MAX_TRACKS, bgmVolumeOf, getBgmState, importBgmTrack, listBgmTracks, previewBgmVolume, refreshBgm, removeBgmTrack, subscribeBgm, unlockBgm,
 } from '@/utils/bgm';
+import { Range } from '@/ui/components/Range';
 
 const THEME_LABEL: Array<[ThemeType, string]> = [['blue', '蓝'], ['yellow', '黄'], ['red', '红'], ['pink', '粉'], ['custom', '自定义']];
 const fmtSize = (n: number) => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`;
@@ -156,14 +157,13 @@ export function BgmSettings({ p5 }: { p5: boolean }) {
                     </div>
                     <div className="flex items-center gap-3">
                       <span className="text-base select-none">🎵</span>
-                      <input
-                        type="range" min={0} max={100} step={5} value={shownVol} aria-label="音乐音量"
+                      <Range
+                        min={0} max={100} step={5} value={shownVol} aria-label="音乐音量"
                         onChange={(e) => { const v = Number(e.target.value); setVolDraft(v); previewBgmVolume(v); }}
                         onPointerUp={commitVolume} onTouchEnd={commitVolume}
                         onKeyUp={(e) => { if (/^Arrow|^Home$|^End$|^Page/.test(e.key)) commitVolume(); }}
                         onBlur={() => { if (volDraft != null) commitVolume(); }}
-                        className="flex-1 h-1.5 appearance-none rounded-full bg-gray-200 dark:bg-gray-600 accent-primary cursor-pointer"
-                        style={p5 ? ({ '--p5-range-fill': `${shownVol}%` } as CSSProperties) : undefined}
+                        className="flex-1"
                       />
                       <span className="text-base select-none">🔊</span>
                     </div>

@@ -465,7 +465,7 @@ export function PersonaCodex({ attrIdx, onSelectAttr }: { attrIdx: number; onSel
               </div>
 
               <p className="mt-3 text-[10px] font-black tracking-[0.2em] text-white/45">新的名号（可选）</p>
-              <input
+              <input data-plain
                 value={awakenName}
                 onChange={e => setAwakenName(e.target.value)}
                 maxLength={14}

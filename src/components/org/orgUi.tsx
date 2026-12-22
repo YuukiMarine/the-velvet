@@ -319,11 +319,3 @@ export function OrgChoice({ seed = 0, on, onClick, children, disabled = false, s
     </button>
   );
 }
-
-/** 输入框的皮（会议目标、作战标题 / 分工） */
-export function orgInputSkin(tone: OrgTone): CSSProperties {
-  if (tone.channel === 'p3') return { background: P3R.cyanFaint, color: P3R.ink, clipPath: slantClip(8) };
-  if (tone.channel === 'p5') return { background: '#ffffff', color: P5R.ink, boxShadow: `inset 0 0 0 2px ${P5R.ink}`, fontFamily: P5_TITLE_FONT };
-  if (tone.channel === 'p4') return { background: 'rgba(127,127,127,0.1)', color: 'var(--ui-ink, #131313)', borderRadius: 12, boxShadow: 'inset 0 0 0 2px var(--ui-line, #131313)' };
-  return { background: 'rgba(127,127,127,0.08)', color: tone.ink, borderRadius: 12, boxShadow: `inset 0 0 0 1px ${tone.line}` };
-}

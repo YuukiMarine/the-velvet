@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { lastInputByKey } from '@/utils/inputModality';
 
 /**
  * 在 Modal 打开期间：
@@ -48,11 +49,13 @@ export function useModalA11y(
     // 缩回、scrollLeft 被钳回 0，看起来就是"消失前向右抽一下"。归还焦点同理（防页面跳动）。
     const root = containerRef.current;
     if (root && !root.contains(document.activeElement)) {
-      const target = root.querySelector<HTMLElement>(
+      // 手指点开的：焦点只进到弹窗容器，不落在第一个控件上——否则第一格要是输入框，安卓会直接把键盘弹起来，
+      // 第一颗按钮也会平白带着焦点框。键盘操作的才直接落到第一个控件。
+      const target = lastInputByKey() ? root.querySelector<HTMLElement>(
         'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      );
+      ) : null;
       if (target) target.focus({ preventScroll: true });
-      else { root.setAttribute('tabindex', '-1'); root.focus({ preventScroll: true }); }
+      else { if (!root.hasAttribute('tabindex')) root.setAttribute('tabindex', '-1'); root.focus({ preventScroll: true }); }
     }
 
     const handleKey = (e: KeyboardEvent) => {

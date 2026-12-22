@@ -1,7 +1,7 @@
 /**
  * 音律（第 38 批 w）：试炼的时候放点什么。白噪音四种，或者自己导入过的歌；点哪个马上响哪个。
  */
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { Capacitor } from '@capacitor/core';
 import { useAppStore } from '@/store';
@@ -14,6 +14,7 @@ import { TRIAL_MUSIC_ALL, TRIAL_NOISES, type TrialNoise, type TrialSound } from 
 import { setTrialPrefs, useTrialStore } from '@/utils/trialRun';
 import { NOISE_NAMES, previewTrialSound, useTrialSound } from '@/utils/trialSound';
 import { isSystemMuted } from '@/utils/nativeAudio';
+import { Range } from '@/ui/components/Range';
 
 const NOISE_ICONS: Record<TrialNoise, LkIconName> = { rain: 'rain', wind: 'wind', sea: 'sea', fire: 'fire' };
 
@@ -132,7 +133,7 @@ export function SoundPop({ open, onClose }: { open: boolean; onClose: () => void
 
         <label className="ts-vol">
           <span>音量</span>
-          <input type="range" min={0} max={100} step={5} value={volume} aria-label="音律的音量" style={{ '--v': `${volume}%` } as CSSProperties} onChange={(e) => setTrialPrefs({ soundVolume: Number(e.target.value) })} />
+          <Range min={0} max={100} step={5} value={volume} aria-label="音律的音量" onChange={(e) => setTrialPrefs({ soundVolume: Number(e.target.value) })} />
           <b>{volume}</b>
         </label>
         {soundMuted

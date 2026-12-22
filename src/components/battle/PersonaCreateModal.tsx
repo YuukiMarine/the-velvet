@@ -441,7 +441,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                         </div>
                       ))}
                     </div>
-                    <textarea
+                    <textarea data-plain
                       value={textAnswer}
                       onChange={e => setTextAnswer(e.target.value)}
                       placeholder="输入你的回答…"
@@ -684,7 +684,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                         </div>
                       ))}
                     </div>
-                    <textarea
+                    <textarea data-plain
                       value={textAnswer}
                       onChange={e => setTextAnswer(e.target.value)}
                       placeholder="输入你的回答…"
@@ -975,7 +975,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                         </div>
                       ))}
                     </div>
-                    <textarea
+                    <textarea data-plain
                       value={textAnswer}
                       onChange={e => setTextAnswer(e.target.value)}
                       placeholder="输入你的回答…"
@@ -1431,7 +1431,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                       换一种说法或补充细节可能有助于 AI 稳定输出。
                     </p>
                   )}
-                  <textarea
+                  <textarea data-plain
                     value={textAnswer}
                     onChange={e => setTextAnswer(e.target.value)}
                     placeholder="输入你的回答…"

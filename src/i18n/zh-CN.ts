@@ -45,6 +45,15 @@ export const zhCN = {
   'menu.about.note': '版本 {v}',
   'menu.about.update': '有新版本 {v}',
 
+  // 弹窗里的大字和角标（英文大字是三套画面的一部分，主题包可以改成自己的）
+  'dialog.check': 'CHECK',
+  'dialog.caution': 'CAUTION',
+  'dialog.ghost': 'ARE YOU\nSURE?',
+  'dialog.ghost.danger': 'REALLY\nSURE?',
+  'dialog.close': '关闭',
+  'dialog.cancel': '取消',
+  'dialog.sheet.ghost': 'VELVET',
+
   'pack.title': '主题包',
   'pack.desc': '换掉整个 App 的颜色、字体、版式、音效和用词。只改长相，你的数据不动。',
   'pack.none': '没有使用',

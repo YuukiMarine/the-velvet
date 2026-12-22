@@ -225,7 +225,7 @@ export function PersonaShuffleModal({ isOpen, onClose }: Props) {
                 </p>
                 <div>
                   <label className="block text-xs text-gray-400 mb-1.5">人物名称</label>
-                  <input
+                  <input data-plain
                     type="text"
                     value={manualName}
                     onChange={e => setManualName(e.target.value)}
@@ -238,7 +238,7 @@ export function PersonaShuffleModal({ isOpen, onClose }: Props) {
                 </div>
                 <div>
                   <label className="block text-xs text-gray-400 mb-1.5">描述（可选）</label>
-                  <input
+                  <input data-plain
                     type="text"
                     value={manualDesc}
                     onChange={e => setManualDesc(e.target.value)}
