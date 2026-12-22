@@ -344,7 +344,7 @@ function App() {
       // 自动撰写上一期总结（v2.7.0.6，默认开）：新周期第一次打开时后台补写，写好后各渠道提醒一次
       void import('@/utils/autoSummary').then(m => m.maybeAutoWriteSummaries());
       // 逆境试炼（第 38 批 m）：上次没走完的那一场接回来；App 关着的时候到点了的，这里按到点那一刻结算
-      void import('@/utils/trialRun').then(m => m.hydrateTrial());
+      void import('@/utils/trialRun').then(m => { m.hydrateTrial(); return import('@/utils/trialSound'); }).then(m => m.initTrialSound());
     };
 
     init();

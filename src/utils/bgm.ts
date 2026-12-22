@@ -9,6 +9,8 @@
  * 首次触屏后才开始（App.tsx 的首次手势口）；页面隐藏暂停、可见继续；录语音期间暂停；「静音模式」一起静音。
  * iOS 原生音频会话已是 .playback + mixWithOthers：静音键不影响，与用户自己的音乐混播；后台会停（不申请后台音频）。
  *
+ * 「音律」（第 38 批 w）：逆境试炼里选的歌也走这一路——试炼中由它说了算（setBgmOverride），首页 / 战斗的曲目让位。
+ *
  * 版权：App 不带任何音乐、不提供曲库，文件只在本机播放；界面常态提示「请只导入你有权使用的音频」。
  */
 import { db } from '@/db';
@@ -44,6 +46,10 @@ let holdRecording = false;    // 录音中
 let inited = false;
 let refreshing: Promise<void> | null = null;
 let pendingRefresh = false;
+/** 有人接管了这一路（试炼的「音律」）；null = 照常按场景放 */
+let over: BgmOverride | null = null;
+/** 接管 / 交还的那一下：旧的慢慢收，新的慢慢起 */
+let soften = false;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach(fn => { try { fn(); } catch { /* ignore */ } });
 
@@ -53,13 +59,14 @@ export function subscribeBgm(fn: () => void): () => void {
   return () => { listeners.delete(fn); };
 }
 
-export function getBgmState(): { playing: boolean; trackId: string | null; scene: BgmScene; unlocked: boolean; pipeline: 'gain' | 'volume' | 'none' } {
+export function getBgmState(): { playing: boolean; trackId: string | null; scene: BgmScene; unlocked: boolean; pipeline: 'gain' | 'volume' | 'none'; taken: boolean } {
   return {
     playing: !!audio && !audio.paused && !audio.ended,
     trackId: currentId,
     scene,
     unlocked,
     pipeline: !audio ? 'none' : gain ? 'gain' : 'volume',
+    taken: !!over,
   };
 }
 
@@ -68,8 +75,11 @@ export async function listBgmTracks(): Promise<BgmTrack[]> {
   try { return await db.bgmTracks.orderBy('createdAt').toArray(); } catch { return []; }
 }
 
-/** 校验 + 落库；第一首会把所有还空着的槽位都填上（导入完立刻有声） */
-export async function importBgmTrack(file: File): Promise<BgmTrack> {
+/**
+ * 校验 + 落库；第一首会把所有还空着的槽位都填上（导入完立刻有声）。
+ * 从试炼的「音律」里导入的不填（quiet）：人是给专注的时候挑歌，不是要首页从此响起来。
+ */
+export async function importBgmTrack(file: File, quiet = false): Promise<BgmTrack> {
   const name = file.name || '未命名';
   if (!(ACCEPT_MIME.test(file.type) || ACCEPT_EXT.test(name))) throw new Error('只支持 mp3 / m4a / aac / wav / ogg / flac');
   if (file.size > BGM_MAX_BYTES) throw new Error(`单首不超过 ${Math.round(BGM_MAX_BYTES / 1048576)} MB`);
@@ -94,7 +104,7 @@ export async function importBgmTrack(file: File): Promise<BgmTrack> {
   // 槽位默认值：空着的槽位填这首（只在它是第一首时；后面导入的不抢位）
   const st = useAppStore.getState();
   const s = st.settings;
-  if (existing.length === 0) {
+  if (existing.length === 0 && !quiet) {
     const home: Partial<Record<ThemeType, string>> = { ...(s.bgmHomeTrackIds ?? {}) };
     for (const t of THEMES) if (!home[t]) home[t] = track.id;
     await st.updateSettings({
@@ -126,6 +136,50 @@ export async function removeBgmTrack(id: string): Promise<void> {
   if (currentId === id) stopPlayback();
   void refreshBgm();
 }
+
+// ── 接管（试炼的「音律」）──
+export interface BgmOverride {
+  /** 放哪一首；null = 安静（只是让首页那套音乐让位） */
+  trackId: string | null;
+  /** 0–100 */
+  volume: number;
+  /** 放完一首叫它换下一首；不给 = 单曲循环 */
+  onEnded?: () => void;
+  /** 这一首放不出来（格式不认 / 文件坏了） */
+  onBroken?: () => void;
+}
+
+/** 接管 / 交还（null）。接管期间不看「背景音乐」的开关和音量，页面切到后台也不停 */
+export function setBgmOverride(next: BgmOverride | null): void {
+  const was = over;
+  if (!was && !next) return;
+  over = next;
+  if (was && next && was.trackId === next.trackId) {
+    if (audio) audio.loop = !next.onEnded;
+    if (!next.trackId) return;
+    if (was.volume !== next.volume && currentId === next.trackId) applyGain(gainNow(), 0.12);
+    if (!audio || audio.paused) void refreshBgm(); // 耳机上按过暂停之类：再点一次就接着放
+    return;
+  }
+  soften = true;
+  void refreshBgm();
+}
+
+/** 借这一路的 AudioContext（首次手势里已经建好、拉起来了）。还没有手势 / 没有 Web Audio → null */
+export function borrowBgmContext(): AudioContext | null {
+  if (!unlocked) return null;
+  try {
+    const Ctor = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return null;
+    ctx = ctx ?? new Ctor();
+    if (ctx.state !== 'running') void ctx.resume().catch(() => { /* 没手势就挂着，下次点击再试 */ });
+    return ctx;
+  } catch { return null; }
+}
+let borrowed = false;
+/** 借着的时候告诉这里一声：没有 <audio> 在放，采样率看门狗也得接着看 */
+export function holdBgmContext(on: boolean): void { borrowed = on; }
+export const isBgmHeldForRecording = (): boolean => holdRecording;
 
 // ── 场景 / 解锁 ──
 export function setBgmScene(next: BgmScene): void {
@@ -171,14 +225,21 @@ function keepContextAlive(): void {
  * 从同一位置接着放。看门狗挂在：回前台、每次点击（探测本身 4 秒内只跑一次）、播放中每 15 秒。
  */
 function checkRoute(): void {
-  if (!ctx || !audio) return;
+  if (!ctx || !(audio || borrowed)) return;
   if (!sampleRateMismatch(ctx)) return;
   console.warn('[bgm] 硬件采样率变了，重建音频图', ctx.sampleRate);
   rebuildGraph();
 }
 
 function rebuildGraph(): void {
-  if (!audio) return;
+  if (!audio) {
+    // 只有白噪音借着：旧的关掉，借的人听到通知会用新的重起
+    const old = ctx;
+    ctx = null;
+    if (old) void old.close().catch(() => { /* ignore */ });
+    notify();
+    return;
+  }
   const src = audio.src;
   const at = audio.currentTime;
   const wasPlaying = !audio.paused && !audio.ended;
@@ -200,9 +261,10 @@ function rebuildGraph(): void {
 
 function createAudio(): void {
   audio = new Audio();
-  audio.loop = true;
+  audio.loop = !over?.onEnded;
   audio.preload = 'auto';
-  audio.addEventListener('error', () => { console.warn('[bgm] 播放失败', audio?.error?.message); notify(); });
+  audio.addEventListener('error', () => { console.warn('[bgm] 播放失败', audio?.error?.message); if (over?.trackId && currentId === over.trackId) over.onBroken?.(); notify(); });
+  audio.addEventListener('ended', () => { if (over?.trackId && currentId === over.trackId) over.onEnded?.(); });
   audio.addEventListener('play', notify);
   audio.addEventListener('pause', notify);
 }
@@ -214,10 +276,13 @@ export function holdBgmForRecording(on: boolean): void {
 }
 
 // ── 音量 ──
-const effectiveGain = (s: Settings): number => ((s.soundMuted || isSystemMuted()) ? 0 : (bgmVolumeOf(s) / 100) * 0.9);
+const effectiveGain = (s: Settings, percent = bgmVolumeOf(s)): number => ((s.soundMuted || isSystemMuted()) ? 0 : (Math.max(0, Math.min(100, percent)) / 100) * 0.9);
+/** 现在该多响：有人接管就按他的音量 */
+const gainNow = (): number => { const s = useAppStore.getState().settings; return over ? effectiveGain(s, over.volume) : effectiveGain(s); };
 
 /** 滑块拖动中：立即生效，不等落库 */
 export function previewBgmVolume(percent: number): void {
+  if (over) return; // 试炼的音律在放：这根滑块管不着它
   const v = (Math.max(0, Math.min(100, percent)) / 100) * 0.9;
   applyGain(v, 0.05);
 }
@@ -271,6 +336,9 @@ export async function resolveDesiredTrackId(s: Settings, theme: ThemeType, sc: B
   try { return (await db.bgmTracks.get(pick)) ? pick : null; } catch { return null; }
 }
 
+const FADE_OUT_SEC = 0.6;
+const hasTrack = async (id: string): Promise<boolean> => { try { return !!(await db.bgmTracks.get(id)); } catch { return false; } };
+
 /** 主循环：算出该放什么，和现在在放的不一样就换；该停就停。并发调用合并成一次 */
 export function refreshBgm(): Promise<void> {
   if (refreshing) { pendingRefresh = true; return refreshing; }
@@ -288,10 +356,20 @@ async function refreshOnce(): Promise<void> {
   const s = st.settings;
   const theme = (st.user?.theme ?? 'blue') as ThemeType;
   const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
-  const want = (!unlocked || hidden || holdRecording) ? null : await resolveDesiredTrackId(s, theme, scene);
+  // 接管的那一路切到后台也接着放（专注的时候手机多半扣在桌上）；平常的背景音乐照旧一藏就停
+  const wait = !unlocked || holdRecording || (hidden && !over);
+  const mine = over;
+  const want = wait ? null : mine ? (mine.trackId && await hasTrack(mine.trackId) ? mine.trackId : null) : await resolveDesiredTrackId(s, theme, scene);
+  const soft = soften;
+  soften = false;
+  if (soft && !wait && gain && ctx?.state === 'running' && audio && !audio.paused && currentId !== want) {
+    applyGain(0, FADE_OUT_SEC);
+    await new Promise(r => setTimeout(r, FADE_OUT_SEC * 1000 + 30));
+    if (over !== mine) { soften = true; pendingRefresh = true; return; } // 收声的工夫又换主意了：从头算
+  }
   if (!want) {
     if (audio && !audio.paused) { try { audio.pause(); } catch { /* ignore */ } }
-    if (want === null && (!unlocked || hidden || holdRecording)) { notify(); return; } // 只是暂时不该响：曲目留着，回来接着放
+    if (wait) { notify(); return; } // 只是暂时不该响：曲目留着，回来接着放
     stopPlayback();
     return;
   }
@@ -307,9 +385,10 @@ async function refreshOnce(): Promise<void> {
     audio.src = objectUrl;
     currentId = want;
   }
+  audio.loop = !mine?.onEnded;
   ensureGraph();
   if (ctx && ctx.state !== 'running') { try { await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 300))]); } catch { /* ignore */ } }
-  applyGain(effectiveGain(s));
+  applyGain(gainNow(), soft ? 1.2 : 0.25);
   if (audio.paused) {
     try { await audio.play(); } catch (e) { console.warn('[bgm] play() 被拒', e instanceof Error ? e.message : e); }
   }
@@ -332,7 +411,7 @@ export function initBgm(): void {
   window.addEventListener('velvet-bgm-hold', (e) => { holdBgmForRecording(!!(e as CustomEvent).detail); });
   // 第 30 批：系统静音（安卓铃声模式）变了 → 重算增益；播放中每 15 秒看一眼采样率（降调看门狗）
   subscribeSystemMute(() => { void refreshBgm(); });
-  window.setInterval(() => { if (audio && !audio.paused) checkRoute(); }, 15000);
+  window.setInterval(() => { if (borrowed || (audio && !audio.paused)) checkRoute(); }, 15000);
   // 每次点击顺手把 AudioContext 拉回 running（第 22 批）；passive + capture，不影响任何手势
   document.addEventListener('pointerdown', keepContextAlive, { capture: true, passive: true });
   void refreshBgm();

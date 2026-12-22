@@ -17,6 +17,7 @@ import {
 import { setTrialDraft, setTrialPrefs, startTrial, useTrialStore } from '@/utils/trialRun';
 import { TrialHeader } from './Header';
 import { Ruler } from './Ruler';
+import { useSoundName } from './SoundPop';
 import { TargetPop, TargetRow } from './TargetPicker';
 import { useMinute, wakeLockSupported } from './hooks';
 import { keyOfTarget, rewardChip, targetFrom, useNames, useTargets, useTrialDay, type Skin } from './shared';
@@ -25,7 +26,8 @@ const MINUTES: readonly number[] = Array.from({ length: (TRIAL_CUSTOM_MAX - TRIA
 /** 尺子一格 5 分钟：旧的自定时长（37 分钟）落到最近的一格 */
 const onScale = (m: number): number => Math.round(clampMinutes(m) / TRIAL_CUSTOM_STEP) * TRIAL_CUSTOM_STEP;
 
-export function SetupView({ skin, onRecords, onRules }: { skin: Skin; onRecords: () => void; onRules: () => void }) {
+export function SetupView({ skin, onRecords, onRules, onSound }: { skin: Skin; onRecords: () => void; onRules: () => void; onSound: () => void }) {
+  const soundName = useSoundName();
   const setCurrentPage = useAppStore((s) => s.setCurrentPage);
   const activities = useAppStore((s) => s.activities);
   const names = useNames();
@@ -172,12 +174,11 @@ export function SetupView({ skin, onRecords, onRules }: { skin: Skin; onRecords:
           </div>
         </section>
 
-        {(wakeLockSupported() || nativeSide) && (
-          <div className="tr-opts tr-gap" role="group" aria-label="试炼的时候">
-            <button type="button" className="lk-s" aria-pressed={prefs.keepAwake} onClick={() => setTrialPrefs({ keepAwake: !prefs.keepAwake })}><LkIcon name="bulb" size={16} />屏幕常亮</button>
-            {nativeSide && <button type="button" className="lk-s" aria-pressed={prefs.strict} onClick={() => setTrialPrefs({ strict: !prefs.strict })} data-testid="trial-strict"><LkIcon name="flag" size={16} />严格</button>}
-          </div>
-        )}
+        <div className="tr-opts tr-gap" role="group" aria-label="试炼的时候">
+          <button type="button" className="lk-s" aria-pressed={!!prefs.sound} onClick={onSound} data-testid="trial-sound-open"><LkIcon name="music" size={16} />音律{soundName && <em>{soundName}</em>}</button>
+          {(wakeLockSupported() || nativeSide) && <button type="button" className="lk-s" aria-pressed={prefs.keepAwake} onClick={() => setTrialPrefs({ keepAwake: !prefs.keepAwake })}><LkIcon name="bulb" size={16} />{nativeSide ? '常亮' : '屏幕常亮'}</button>}
+          {nativeSide && <button type="button" className="lk-s" aria-pressed={prefs.strict} onClick={() => setTrialPrefs({ strict: !prefs.strict })} data-testid="trial-strict"><LkIcon name="flag" size={16} />严格</button>}
+        </div>
         {nativeSide && prefs.strict && <p className={`tr-line ${ink}`} style={{ marginTop: 6 }}>严格：离开这个 App 超过 30 秒就当场收工，不算通过。锁屏不算离开。</p>}
 
         <div className="tr-cta" data-over={over ? '1' : '0'}>

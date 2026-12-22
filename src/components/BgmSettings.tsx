@@ -97,7 +97,7 @@ export function BgmSettings({ p5 }: { p5: boolean }) {
             <div className="pt-3 space-y-3">
               <p className="text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
                 把自己的音乐导进来当背景音：只在本机播放，不上云、不进备份，最多 {BGM_MAX_TRACKS} 首、单首 20 MB。
-                请只导入你有权使用的音频；录屏或分享时注意版权。
+                逆境试炼里的「音律」也能挑这些歌。请只导入你有权使用的音频；录屏或分享时注意版权。
               </p>
 
               {/* 导入 */}

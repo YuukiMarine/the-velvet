@@ -255,6 +255,27 @@ export function wrapsUpAt(run: TrialRun): number | null {
 export const segmentAt = (run: TrialRun, now: number): TrialSegment | null =>
   segmentsOf(run).find((x) => now < x.endsAt) ?? null;
 
+/**
+ * 此刻「音律」该怎么样：
+ *   sound = 该响的那一种（只在试炼中响；暂停、歇着、收工了都是 null）；
+ *   hush = 首页那套背景音乐要不要让位（试炼中一律让，没选音律就是安静的；歇着的时候它回来）；
+ *   next = 下一次该再看一眼的时刻（人不在的时候，到点停、歇完自己接着响）。
+ */
+export function soundPlanOf(run: TrialRun | null, sound: TrialSound | null, now: number): { sound: TrialSound | null; hush: boolean; next: number | null } {
+  if (!run) return { sound: null, hush: false, next: null };
+  if (isPaused(run)) return { sound: null, hush: run.phase === 'focus', next: null };
+  const seg = segmentAt(run, now);
+  if (!seg) return { sound: null, hush: false, next: null };
+  const on = seg.phase === 'focus';
+  return { sound: on ? sound : null, hush: on, next: seg.endsAt };
+}
+
+/** 全部轮着放：往后数一首，跳过放不出来的，到头再从第一首来；一首能放的都没有 = null */
+export function nextTrack(ids: readonly string[], from: string | null, broken: readonly string[]): string | null {
+  const at = from ? ids.indexOf(from) : -1;
+  return [...ids.slice(at + 1), ...ids.slice(0, at + 1)].find((x) => !broken.includes(x)) ?? null;
+}
+
 /** 人还在一场（或一轮）里：在守，或者一轮里正歇着。逆流不在这时候动手，助手不在这时候起话头 */
 export const isGuarding = (run: TrialRun | null): boolean => !!run && (run.phase === 'focus' || !!run.series);
 

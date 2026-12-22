@@ -16,6 +16,7 @@ import { RecordsView } from '@/components/trial/RecordsView';
 import { RestView } from '@/components/trial/RestView';
 import { SetupView } from '@/components/trial/SetupView';
 import { TrialStage, type Enter, type Scene } from '@/components/trial/Stage';
+import { SoundPop } from '@/components/trial/SoundPop';
 import { TargetPop } from '@/components/trial/TargetPicker';
 import { useIdle, useNow, useSettleWhenDue, useWakeLock, wakeLockSupported } from '@/components/trial/hooks';
 import { keyOfTarget, useNames, useSkin, useTargets, useTrialDay } from '@/components/trial/shared';
@@ -49,7 +50,7 @@ export const Trial = () => {
   const notes = useTrialNotes((s) => s.notes.length);
 
   const [view, setView] = useState<'setup' | 'records'>('setup');
-  const [pop, setPop] = useState<'end' | 'notes' | 'swap' | 'shorten' | 'rules' | null>(null);
+  const [pop, setPop] = useState<'end' | 'notes' | 'swap' | 'shorten' | 'rules' | 'sound' | null>(null);
   const close = () => setPop(null);
 
   const paused = !!run && isPaused(run);
@@ -96,16 +97,17 @@ export const Trial = () => {
 
   const options = useTargets(run?.attribute ?? prefs.attribute);
   const tools = useMemo<FocusProps['tools']>(() => [
+    { key: 'sound', icon: 'music', label: '音律', on: !!prefs.sound, onClick: () => setPop('sound') },
     { key: 'note', icon: 'note', label: '随手记', badge: notes, onClick: () => setPop('notes') },
     ...(wakeLockSupported() ? [{ key: 'awake', icon: 'bulb' as const, label: '常亮', on: prefs.keepAwake, pressed: prefs.keepAwake, onClick: () => setTrialPrefs({ keepAwake: !prefs.keepAwake }) }] : []),
-  ], [notes, prefs.keepAwake]);
+  ], [notes, prefs.keepAwake, prefs.sound]);
 
   return (
     <P3RPage active={skin === 'p3'}>
       <P5RPage active={skin === 'p5'}>
         {view === 'records'
           ? <RecordsView skin={skin} onBack={() => setView('setup')} onAgainst={(id) => { setTrialDraft({ attribute: id }); setView('setup'); }} />
-          : <SetupView skin={skin} onRecords={() => setView('records')} onRules={() => setPop('rules')} />}
+          : <SetupView skin={skin} onRecords={() => setView('records')} onRules={() => setPop('rules')} onSound={() => setPop('sound')} />}
 
         <TrialStage
           scene={scene} skin={skin} enter={enter} idle={idle} paused={scene === 'focus' && paused}
@@ -135,6 +137,7 @@ export const Trial = () => {
 
         <EndPop open={pop === 'end'} run={run} now={now} onClose={close} />
         <NotesPop open={pop === 'notes'} onClose={close} />
+        <SoundPop open={pop === 'sound'} onClose={close} />
         <ShortenPop open={pop === 'shorten'} result={result ?? last} names={names} onClose={close} />
         <RulesPop open={pop === 'rules'} onClose={close} nativeSide={nativeSide} />
         <TargetPop

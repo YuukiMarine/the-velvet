@@ -708,3 +708,51 @@
 .tr-rules > li + li { margin-top: 10px; }
 .tr-rules > li::before { content: ''; position: absolute; left: 0; top: 9px; width: 7px; height: 7px; background: var(--lk-accent); }
 :root:not([data-ui-channel]) .tr-rules > li::before, :root[data-ui-channel="p4"] .tr-rules > li::before { border-radius: 50%; }
+
+/* ── 音律（第 38 批 w） ── */
+.ts-top { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+.ts-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ts-tile {
+  --r: var(--lk-r-tile); --c: var(--lk-c-tile); --bg: var(--lk-tile); --ln: transparent; --lw: 0px;
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 92px; font-size: 14px; font-weight: 800; color: var(--lk-tile-ink);
+}
+.ts-tile[aria-pressed="true"] { --bg: var(--lk-tile-on); color: var(--lk-tile-on-ink); }
+.ts-tile:active, .ts-row:active { transform: scale(0.975); }
+.ts-tile > .ts-bars { position: absolute; top: 9px; right: 11px; }
+.ts-list { display: flex; flex-direction: column; gap: 5px; }
+.ts-row {
+  --r: var(--lk-r-btn); --c: var(--lk-c-btn); --bg: var(--lk-chip); --ln: var(--lk-chip-line); --lw: var(--lk-lw);
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 0 16px; font-size: 14.5px; font-weight: 700; text-align: left; color: var(--lk-ink);
+}
+.ts-row > svg { flex: none; color: var(--lk-sub); }
+.ts-row > .t { flex: 1 1 auto; min-width: 0; }
+.ts-row > em { flex: none; font-style: normal; font-size: 12.5px; color: var(--lk-sub); }
+.ts-row[aria-pressed="true"] { --bg: var(--lk-accent); --ln: var(--lk-accent); color: var(--lk-on); }
+.ts-row[aria-pressed="true"] :is(svg, em) { color: inherit; }
+.ts-row:disabled { color: var(--lk-mute); }
+.ts-more { align-self: flex-start; }
+.ts-err { color: var(--lk-bad); font-weight: 700; }
+/* 正在响：三根小柱子（只动 transform） */
+.ts-bars { flex: none; display: flex; align-items: flex-end; gap: 2px; height: 13px; }
+.ts-bars > i { width: 3px; height: 13px; background: currentColor; transform: scaleY(0.55); transform-origin: 50% 100%; animation: ts-bar 0.9s ease-in-out infinite alternate; }
+.ts-bars > i:nth-child(2) { transform: none; animation-duration: 0.66s; animation-delay: -0.3s; }
+.ts-bars > i:nth-child(3) { transform: scaleY(0.4); animation-duration: 1.08s; animation-delay: -0.55s; }
+@keyframes ts-bar { from { transform: scaleY(0.22); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .ts-bars > i { animation: none; } }
+:root[data-boldness="0"] .ts-bars > i { animation: none; }
+/* 音量 */
+.ts-vol { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 14px; font-weight: 800; color: var(--lk-ink); }
+.ts-vol > b { width: 30px; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--lk-sub); }
+.ts-vol > input { flex: 1 1 auto; min-width: 0; height: 32px; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.ts-vol > input:focus { outline: none; }
+.ts-vol > input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--lk-accent) var(--v), var(--lk-track) var(--v)); }
+.ts-vol > input::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--lk-accent) var(--v), var(--lk-track) var(--v)); }
+.ts-vol > input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-top: -8px; border: 0; border-radius: 50%; background: var(--lk-accent); }
+.ts-vol > input::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--lk-accent); }
+.ts-vol > input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--lk-tint); }
+:root[data-ui-channel="p3"] .ts-vol > input::-webkit-slider-runnable-track, :root[data-ui-channel="p5"] .ts-vol > input::-webkit-slider-runnable-track { border-radius: 0; }
+:root[data-ui-channel="p3"] .ts-vol > input::-webkit-slider-thumb { width: 16px; border-radius: 0; clip-path: polygon(30% 0, 100% 0, 70% 100%, 0 100%); }
+:root[data-ui-channel="p5"] .ts-vol > input::-webkit-slider-thumb { width: 18px; border-radius: 0; clip-path: polygon(8% 0, 100% 6%, 92% 100%, 0 92%); }
+:root[data-ui-channel="p4"] .ts-tile { --sh: 0 3px 0 var(--lk-edge); --r: 22px; }
+:root[data-ui-channel="p4"] .ts-row { --r: 23px; }
+.tr-opts > button > em { min-width: 0; font-style: normal; overflow: hidden; text-overflow: ellipsis; }
