@@ -934,7 +934,7 @@ export async function extractSummaryMemo(settings: Settings, content: string, si
 }
 
 /** 老记录 followUp + 新 followUps 合并 */
-export function followUpsOf(s: PeriodSummary): NonNullable<PeriodSummary['followUps']> {
+export function followUpsOf(s: Pick<PeriodSummary, 'followUp' | 'followUps'>): NonNullable<PeriodSummary['followUps']> {
   const list = s.followUps ? [...s.followUps] : [];
   if (s.followUp && !list.some(f => f.createdAt === s.followUp!.createdAt && f.question === s.followUp!.question)) list.unshift(s.followUp);
   return list;
@@ -951,6 +951,15 @@ export function trimSeam(full: string): string {
   const tail = t.slice(nl + 1);
   if (endsCleanly(tail)) return `${t}\n`;
   return t.slice(0, nl + 1);
+}
+
+/**
+ * 接着写的字接到断处。断在表格里时，模型常先空一行再写下一行，空行会把表格拆成两半：后半截成了一行行竖线
+ * （第 38 批 dd）。两头都是表格行，就紧挨着接；别的照原样。
+ */
+export function joinSeam(seed: string, rest: string): string {
+  const head = seed.trimEnd(), last = head.slice(head.lastIndexOf('\n') + 1);
+  return last.trimStart().startsWith('|') && /^\s*\|/.test(rest) ? `${head}\n${rest.trimStart()}` : seed + rest;
 }
 
 /**

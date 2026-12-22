@@ -24,7 +24,7 @@ import { AIServiceSettings } from '@/components/settings/AIServiceSettings';
 import { Toggle } from '@/components/Toggle';
 import NotificationSettings from '@/components/NotificationSettings';
 import { NavigatorSettings } from '@/components/navigator/NavigatorSettings';
-import { usesNewSettingsUi } from '@/utils/settingsUi';
+import { takeSettingsSection, usesNewSettingsUi } from '@/utils/settingsUi';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { getLayoutModeVersion, setSidebarEnabled, sidebarEnabled, sidebarSettingVisible, subscribeLayoutMode } from '@/ui/layoutMode';
@@ -560,6 +560,15 @@ export const Settings = () => {
       document.querySelector('[data-settings-section="ai"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 80);
   };
+  // 从别处直达某一块（第 38 批 dd，成长总结的「去配 AI 服务」）：分区名是按新版记的，换成这一页的
+  useEffect(() => {
+    const to = takeSettingsSection();
+    if (!to) return;
+    if (to === 'ai') { jumpToAIService(); return; }
+    const id = ({ appearance: 'theme', display: 'personalize', growth: 'personalize', play: 'personalize', summary: 'summary', assistant: 'navigator', notifications: 'notifications' } as const)[to];
+    setActiveSection(id);
+    window.setTimeout(() => { document.querySelector(`[data-settings-section="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
+  }, []);
   // P3R（蓝频道）：p3-settings-reference-v2 形态
   const p3 = useUiChannel() === 'p3';
   // P5R（红频道）：p5-settings-flat-newsprint-v1 形态（壳层 + 毯式 .p5-reskin）

@@ -24,3 +24,7 @@ button.yc { cursor: pointer; transition: transform .12s ease-out; } button.yc:ac
 .yc.w-red .t0 { background: #f8f8f6; color: #070707; } .yc.w-red .t1 { background: #070707; color: #f8f8f6; box-shadow: inset 0 0 0 2px #f8f8f6; } .yc.w-red .t2 { background: #c00008; color: #fff; } .yc.w-red .t3 { background: #8f887c; color: #070707; } .yc.w-red .t4 { background: #f0e9df; color: #c00008; }
 .yc.w-red .g { background: #c00008; color: #fff; font-family: 'Noto Sans SC Black', 'Velvet Sans SC', sans-serif; clip-path: polygon(0 3px, 98% 0, 100% 96%, 3% 100%); } .yc.w-red .g.q { background: #f0e9df; color: #070707; }
 @media (prefers-reduced-motion: reduce) { button.yc { transition: none; } }
+/* 最窄的手机（320）：预告 / 归档那两种小卡的一行字放得下，不截成省略号（第 38 批 dd） */
+@media (max-width: 345px) {
+  .yc.m-tease .h, .yc.m-small .h, .yc.w-tv.m-tease .h, .yc.w-tv.m-small .h, .yc.w-red.m-tease .h, .yc.w-red.m-small .h { max-width: 90%; font-size: 17px; }
+}

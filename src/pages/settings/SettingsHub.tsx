@@ -12,6 +12,7 @@ import { resolveLevelDifficulty } from '@/utils/levelDifficulty';
 import { resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import { useNavigatorStore } from '@/store/navigator';
 import { residentSupported } from '@/utils/nativeResident';
+import { takeSettingsSection } from '@/utils/settingsUi';
 import { P3RPage, P3R, slantClip } from '@/components/p3r/kit';
 import { P5RPage, P5R, P5_TITLE_FONT, P5Rough, P5Star } from '@/components/p5r/kit';
 import { P4Flower } from '@/ui/p4Kit';
@@ -218,6 +219,11 @@ export const SettingsHub = () => {
     scrollRootTop(anim);
   };
   const back = () => { setActive(null); setAiJump(false); scrollRootTop(false); };
+  // 从别处直达某一块（第 38 批 dd，成长总结的「去配 AI 服务」）
+  useEffect(() => {
+    const to = takeSettingsSection();
+    if (to) { setAiJump(to === 'ai'); setActive(to); }
+  }, []);
 
   const hits: SearchHit[] = useMemo(() => {
     const q = query.trim().toLowerCase();

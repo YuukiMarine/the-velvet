@@ -744,9 +744,9 @@ export const ActivitiesView = () => {
   const [lastShot, setLastShot] = useState<PreparedImage | null>(null);
   const [lightbox, setLightbox] = useState<{ activityId: string; index: number } | null>(null);
   const [manageImagesId, setManageImagesId] = useState<string | null>(null);
-  const summaryJob = useSummaryJobs(st => st.job);
-  const summaryRunning = isSummaryJobRunning(summaryJob);
-  const summaryHasDraft = !!summaryJob && summaryJob.status === 'done';
+  // 只取「在写 / 有草稿」：整份任务每写一个字都在变，以前这一页跟着一个字重画一遍，记录多了写信就卡（第 38 批 dd）
+  const summaryRunning = useSummaryJobs(st => isSummaryJobRunning(st.job));
+  const summaryHasDraft = useSummaryJobs(st => st.job?.status === 'done');
   // 草稿代际：保存 / 清空后 +1，还在处理中的图片回来时对不上就丢掉（否则会挂到下一条记录上）
   const imgGenRef = useRef(0);
   const resetImages = () => { imgGenRef.current++; setPendingImages([]); setLastShot(null); setImgHint(null); };

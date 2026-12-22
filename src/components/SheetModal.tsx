@@ -75,7 +75,25 @@ export interface SheetModalProps {
   dock?: ReactNode;
   /** 左右内边距 24 → 16：一行要排七个类别的表单用（内容排得满，黄皮右上那块天空贴纸也不画） */
   tight?: boolean;
+  /**
+   * 弹窗里还有一层（列表 → 某一条）时给它（第 38 批 dd）：标题左边出一个返回箭头，ESC / 安卓返回键也先走它；
+   * 点背后空白照旧是整个关掉。
+   */
+  onBack?: () => void;
 }
+
+/** 标题左边那个返回箭头：各皮肤用自己的小块（蓝斜块 / 奶油圆片 / 黑剪纸） */
+const BackButton = ({ skin, onClick }: { skin: 'p3' | 'p4' | 'p5' | null; onClick: () => void }) => (
+  <button
+    type="button" onClick={onClick} aria-label="返回" data-testid="sheet-back"
+    className={`grid h-9 w-9 shrink-0 place-items-center transition-transform active:scale-90 ${
+      skin === 'p4' ? 'rounded-full bg-[#fff6d0] text-[#131313] dark:bg-[#45307f] dark:text-[#f3ecff]' : skin === 'p5' ? 'bg-[#050505] text-[#f0e9df]' : skin === 'p3' ? '' : 'rounded-full bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-200'}`}
+    style={skin === 'p3' ? { background: 'var(--p3r-chip, #e6eff6)', color: 'var(--p3r-blue, #1b57ff)', clipPath: 'polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%)' }
+      : skin === 'p5' ? { clipPath: 'polygon(3px 0, 100% 3px, calc(100% - 3px) 100%, 0 calc(100% - 3px))' } : undefined}
+  >
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.8} strokeLinecap={skin === 'p4' || !skin ? 'round' : 'square'} strokeLinejoin={skin === 'p4' || !skin ? 'round' : 'miter'} aria-hidden><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+  </button>
+);
 
 export const SheetModal = ({
   isOpen,
@@ -94,11 +112,14 @@ export const SheetModal = ({
   titleSide,
   dock,
   tight = false,
+  onBack,
 }: SheetModalProps) => {
+  // ESC / 安卓返回键：有上一层就先回上一层，没有才是关掉
+  const leave = onBack ?? onClose;
   const titleId = useId();
   // 弹层开着 → 背景动画暂停（遮罩的模糊只算一次，见 ui/overlayPause）
   useOverlayPresence(isOpen);
-  const containerRef = useModalA11y(isOpen, onClose, { closeOnEscape: !busy });
+  const containerRef = useModalA11y(isOpen, leave, { closeOnEscape: !busy });
 
   /**
    * iOS 键盘留下的文档偏移（第 22 批 · 用户反馈「点空白处退出后，再点 + 面板不在原位」）：
@@ -129,7 +150,7 @@ export const SheetModal = ({
     return () => { window.clearTimeout(t1); window.clearTimeout(t2); };
   }, [isOpen, containerRef]);
   useBackHandler(isOpen, () => {
-    if (!busy) onClose();
+    if (!busy) leave();
   });
 
   // 打开瞬间测一次触发器矩形（渲染期只读 DOM，幂等，StrictMode 双调安全）。
@@ -178,23 +199,25 @@ export const SheetModal = ({
   // P5R（红频道，p5-modal 稿）：撕纸顶缘黑衬纸卡 + 星章把手 + 红角贴
   const p5 = channel === 'p5' && !forceDark;
   const padX = tight ? 'px-4' : 'px-6';
+  /** 标题旁边还有东西（右边一小块 / 左边返回箭头）：排成一行，标题收小一号 */
+  const row = !!titleSide || !!onBack;
   // 有通栏底块时安全区归它留，面板自己不再留（否则键盘底下会露出一条纸色）
   const safeBottom = dock ? '' : 'pb-[var(--app-safe-bottom)]';
 
   const heading = title && (p5 ? (
     /* P5：标题走勒索信剪报瓷砖（逐字异色穿插 + 微旋转错位）——
        设计稿所有表单顶部的统一制式，不再是平排大字 */
-    <h2 id={titleId} className={titleSide ? 'min-w-0' : 'relative z-10 shrink-0 pl-4 pr-12'} style={{ marginTop: titleSide ? -8 : -22, marginBottom: 6 }}>
+    <h2 id={titleId} className={row ? 'min-w-0' : 'relative z-10 shrink-0 pl-4 pr-12'} style={{ marginTop: row ? -8 : -22, marginBottom: 6 }}>
       <span className="sr-only">{title}</span>
-      <P5CollageTitle text={title} size={titleSide ? 28 : 40} star={!titleSide} />
+      <P5CollageTitle text={title} size={row ? 28 : 40} star={!row} />
     </h2>
   ) : (
     <h2
       id={titleId}
       // 黄皮顶上骑着一枚硬币：标题整行落到硬币下面，长标题才不会钻进去（第 38 批 cc：有天空贴纸的也一样，六个字以上就碰着了）
-      className={`${titleSide ? 'min-w-0 whitespace-nowrap' : `shrink-0 ${padX} ${isP4 ? 'pt-8' : 'pt-4'}`} ${
+      className={`${row ? 'min-w-0 whitespace-nowrap' : `shrink-0 ${padX} ${isP4 ? 'pt-8' : 'pt-4'}`} ${
         isP4
-          ? `${titleSide || tight ? '' : 'pr-32'} text-[26px] font-black leading-tight text-[#131313]`
+          ? `${row || tight ? '' : 'pr-32'} text-[26px] font-black leading-tight text-[#131313]`
           : p3
             ? 'text-[26px] font-black italic tracking-tight'
             : 'text-lg font-bold text-gray-800 dark:text-white'
@@ -294,7 +317,7 @@ export const SheetModal = ({
                 >
                   <P4Sparkle size={22} color="#ffffff" className="absolute left-1/2 top-1/2 -ml-3 -mt-3" />
                 </div>
-                {!titleSide && !tight && <div
+                {!row && !tight && <div
                   aria-hidden
                   className="pointer-events-none absolute right-4 top-3 h-14 w-24 overflow-hidden rounded-2xl opacity-95"
                   style={{ background: 'linear-gradient(200deg, var(--p4-sky-deep, #2196e0) 0%, var(--p4-sky, #8fd0f4) 60%, #e8f6ff 100%)' }}
@@ -321,13 +344,13 @@ export const SheetModal = ({
               <div aria-hidden className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-gray-300 dark:bg-gray-600" />
               )
             )}
-            {heading && (titleSide ? (
-              <div className={`relative z-10 flex shrink-0 items-center justify-between gap-3 ${padX} ${isP4 ? 'pt-8' : p5 ? '' : 'pt-3'}`}>
-                {heading}
+            {heading && (row ? (
+              <div className={`relative z-10 flex shrink-0 items-center justify-between gap-3 pb-1.5 ${padX} ${isP4 ? 'pt-8' : p5 ? '' : 'pt-3'}`}>
+                {onBack ? <div className="flex min-w-0 items-center gap-2.5"><BackButton skin={isP4 ? 'p4' : p5 ? 'p5' : p3 ? 'p3' : null} onClick={onBack} />{heading}</div> : heading}
                 {titleSide}
               </div>
             ) : heading)}
-            <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${padX} ${tight ? 'pb-3 pt-3' : 'py-4'} ${p5 ? 'relative' : ''}`}>
+            <div data-sheet-body className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${padX} ${heading && row ? (tight ? 'pb-3 pt-1.5' : 'pb-4 pt-2.5') : tight ? 'pb-3 pt-3' : 'py-4'} ${p5 ? 'relative' : ''}`}>
               {children}
             </div>
             {footer && (
