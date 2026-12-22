@@ -146,7 +146,7 @@ export const BigDealHomeCard = ({ todo, channel, onOpen, onMenu, trials = 0 }: P
       <div className={`mt-2 flex items-center gap-1.5 text-xs ${next ? ink : dim}`}>
         <span aria-hidden className={`h-0 w-0 border-y-[4px] border-l-[7px] border-y-transparent ${next ? '' : 'opacity-40'}`} style={{ borderLeftColor: p5 ? '#c00008' : p4 ? 'var(--ui-ink, #131313)' : 'var(--color-primary)' }} />
         <span className="min-w-0 truncate font-bold">
-          {total === 0 ? '去拆第一步' : next ? `下一步：${next.title}` : '全部完成——进去收官'}
+          {total === 0 ? '去拆第一步' : next ? `下一步：${next.title}` : '全部做完了，进去领奖励'}
         </span>
       </div>
     </motion.button>

@@ -301,7 +301,7 @@ export function CounselChatModal({ isOpen, onClose, initialMentionId }: Props) {
                 <h3 className={`flex items-center gap-2 ${sk.title}`} style={sk.titleStyle}>
                   <span style={sk.star} aria-hidden>✧</span>谏言
                 </h3>
-                <div className={`mt-0.5 truncate ${sk.sub}`} style={sk.subStyle}>房间的尽头，有人一直注视着你</div>
+                <div className={`mt-0.5 truncate ${sk.sub}`} style={sk.subStyle}>房间最里头坐着一个人</div>
               </div>
               {sessionLive && counselSession && <CounselTimer expiresAt={counselSession.expiresAt} sk={sk} onExpire={onTimerExpire} />}
             </div>
@@ -309,7 +309,7 @@ export function CounselChatModal({ isOpen, onClose, initialMentionId }: Props) {
 
           {/* 提示：没配密钥 / 刚才连不上 */}
           {!hasApiKey ? (
-            <Banner sk={sk} tone="warn" text="尚未配置 AI 密钥。" sub="现在是简版离线回复；到「设置 → AI 服务」填入密钥后，残响才会真正用心听你说。" />
+            <Banner sk={sk} tone="warn" text="还没填 AI 密钥。" sub="现在是离线的固定回复，去「设置 → AI 服务」填上，才会真的接你的话。" />
           ) : lastConnectError ? (
             <Banner sk={sk} tone="error" text="无法连接到 AI 服务。" sub="刚才这次临时退回了离线回复。网络恢复后再发一条试试。" detail={lastConnectError} onClose={() => setLastConnectError(null)} />
           ) : null}
@@ -317,10 +317,10 @@ export function CounselChatModal({ isOpen, onClose, initialMentionId }: Props) {
           {showExpired ? (
             <div className="relative flex flex-1 flex-col items-center justify-center px-6 text-center" data-counsel-expired>
               <div className="mb-4 text-6xl opacity-30" style={sk.star} aria-hidden>✧</div>
-              <h4 className={sk.dialogTitle} style={sk.dialogTitleStyle}>这次谈话已经过去了</h4>
+              <h4 className={sk.dialogTitle} style={sk.dialogTitleStyle}>这次谈话结束了</h4>
               <p className={`mt-2 max-w-xs ${sk.muted}`} style={sk.mutedStyle}>
-                一小时的窗口已经合上，聊天记录随之散去。
-                {locked ? <><br />这次的冷却会到 <b>{cooldown.nextAvailableDate}</b>，之后再来找残响。</> : <><br />想说的话还没说完，可以再开一次。</>}
+                一小时到了，聊天记录已经清掉。
+                {locked ? <><br />下一次要等到 <b>{cooldown.nextAvailableDate}</b>。</> : <><br />还想聊的话，可以再开一次。</>}
               </p>
               <div className="mt-6 flex gap-3">
                 {!locked && <button type="button" onClick={() => void handleStart()} className={sk.primary} style={sk.primaryStyle}>再开一次</button>}
@@ -332,10 +332,10 @@ export function CounselChatModal({ isOpen, onClose, initialMentionId }: Props) {
               <div className="mb-4 text-6xl opacity-30" style={sk.star} aria-hidden>✧</div>
               <h4 className={sk.dialogTitle} style={sk.dialogTitleStyle}>谏言冷却中</h4>
               <p className={`mt-2 max-w-xs ${sk.muted}`} style={sk.mutedStyle}>
-                每 3 天一次，留出余地给沉淀。<br />
+                每 3 天一次。<br />
                 下一次可在 <b>{cooldown.nextAvailableDate}</b> 开启（还有 {cooldown.daysLeft} 天）。
               </p>
-              <button type="button" onClick={onClose} className={`mt-6 px-5 ${sk.ghost}`} style={sk.ghostStyle}>先回到房间</button>
+              <button type="button" onClick={onClose} className={`mt-6 px-5 ${sk.ghost}`} style={sk.ghostStyle}>先回去</button>
             </div>
           ) : (
             <>
@@ -345,13 +345,13 @@ export function CounselChatModal({ isOpen, onClose, initialMentionId }: Props) {
                   <div className="flex min-h-[300px] flex-col items-center justify-center py-14 text-center">
                     <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.1, duration: 0.35 }} className="mb-5 text-5xl opacity-40" style={sk.star} aria-hidden>✧</motion.div>
                     <p className={`mb-6 max-w-xs ${sk.muted}`} style={sk.mutedStyle}>
-                      房间的尽头，有人一直注视着你——<br />准备好了就按下去，Ta 会先开口。
+                      房间最里头坐着一个人。<br />按下去，Ta 会先开口。
                     </p>
                     <motion.button type="button" whileTap={{ scale: 0.96 }} onClick={() => void handleStart()} disabled={replying} className={`disabled:opacity-50 ${sk.primary}`} style={sk.primaryStyle}>
                       开始对话
                     </motion.button>
                     <p className={`mt-5 max-w-[15rem] ${sk.muted}`} style={sk.mutedStyle}>
-                      每 3 天可以开一次，开始后一小时内随便聊，到点原文就散了；想留个念想可以归档成一小段摘要。关于哪位同伴，聊天时 @ Ta。
+                      每 3 天能开一次，一次一小时，到点清掉原文；想留着就归档成一小段摘要。要聊哪位同伴，@ Ta。
                     </p>
                   </div>
                 )}
@@ -400,7 +400,7 @@ export function CounselChatModal({ isOpen, onClose, initialMentionId }: Props) {
                       if (e.key === 'Enter' && !e.shiftKey && sessionLive) { e.preventDefault(); void handleSend(); }
                     }}
                     rows={1}
-                    placeholder={!sessionLive ? '先按上面的「开始对话」吧' : replying ? '想插话就直接说' : '把它说出来…'}
+                    placeholder={!sessionLive ? '先按上面的「开始对话」吧' : replying ? '想插话就直接说' : '说点什么…'}
                     aria-label="给残响的话"
                     disabled={!sessionLive}
                     className={`max-h-28 min-h-[44px] min-w-0 flex-1 resize-none transition-all disabled:cursor-not-allowed disabled:opacity-60 ${sk.input}`}
@@ -428,7 +428,7 @@ export function CounselChatModal({ isOpen, onClose, initialMentionId }: Props) {
               <ConfirmLayer onDismiss={() => !archiving && setExitOpen(false)}>
                 <div className={`w-full max-w-xs ${sk.dialog}`} style={sk.dialogStyle} role="alertdialog" aria-label="要离开了吗">
                   <h4 className={`mb-1.5 ${sk.dialogTitle}`} style={sk.dialogTitleStyle}>要离开了吗？</h4>
-                  <p className={sk.muted} style={sk.mutedStyle}>可以先暂离，一小时内回来接着聊；也可以就此结束，把这次谈话归档成一小段摘要。</p>
+                  <p className={sk.muted} style={sk.mutedStyle}>先暂离的话，一小时内回来接着聊；结束的话，这次谈话会归档成一小段摘要。</p>
                   <div className="mt-4 space-y-2">
                     <button type="button" onClick={() => void handleExitStay()} disabled={archiving} className={`w-full ${sk.primary}`} style={{ ...sk.primaryStyle, paddingTop: 10, paddingBottom: 10 }}>暂离 · 一小时内可回来</button>
                     <button type="button" onClick={() => void doArchive()} disabled={archiving} className={`w-full ${sk.danger}`} style={sk.dangerStyle}>{archiving ? '正在归档…' : '结束对话 · 归档这次谈话'}</button>
@@ -445,7 +445,7 @@ export function CounselChatModal({ isOpen, onClose, initialMentionId }: Props) {
               <ConfirmLayer onDismiss={() => !archiving && setArchiveConfirm(false)}>
                 <div className={`w-full max-w-xs ${sk.dialog}`} style={sk.dialogStyle} role="alertdialog" aria-label="归档这次谈话">
                   <h4 className={`mb-2 ${sk.dialogTitle}`} style={sk.dialogTitleStyle}>归档这次谈话？</h4>
-                  <p className={sk.muted} style={sk.mutedStyle}>会把刚才的聊天浓缩成 ≤100 字的摘要放进归档库，原文随窗口关闭散去。</p>
+                  <p className={sk.muted} style={sk.mutedStyle}>把刚才的聊天缩成 100 字以内的摘要，存进归档库；原文会清掉。</p>
                   <div className="mt-4 grid grid-cols-2 gap-2">
                     <button type="button" onClick={() => setArchiveConfirm(false)} disabled={archiving} className={sk.ghost} style={sk.ghostStyle}>再想想</button>
                     <button type="button" onClick={() => void doArchive()} disabled={archiving} className={sk.danger} style={sk.dangerStyle}>{archiving ? '正在压缩…' : '归档'}</button>

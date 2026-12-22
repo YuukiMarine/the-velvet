@@ -186,7 +186,7 @@ export const ConflictDialog = ({ isOpen, onKeepLocal, onKeepCloud, onClose }: Pr
                 >
                   没能读到两侧的条目数（网络或登录态问题）。上面的「—」表示
                   <strong style={{ color: '#fecaca' }}>未知</strong>，不是 0；
-                  在读到数字之前，请不要凭这一屏做覆盖决定。
+                  读到数字之前先别选覆盖。
                   <button
                     onClick={() => setReloadKey(k => k + 1)}
                     className="ml-1 underline underline-offset-2"
@@ -212,8 +212,8 @@ export const ConflictDialog = ({ isOpen, onKeepLocal, onKeepCloud, onClose }: Pr
 
             <div className="px-7 pt-4 pb-6 text-sm leading-relaxed" style={{ color: '#c8c2e0' }}>
               <p className="text-[11px]" style={{ color: '#8b84a8' }}>
-                被覆盖的一侧将永久消失，无法恢复。
-                若想保险一点，可先到"设置 → 数据管理"导出本机备份。
+                被覆盖的那一边找不回来。
+                想保险一点，先去「设置 → 数据管理」导出本机备份。
               </p>
 
               {error && (

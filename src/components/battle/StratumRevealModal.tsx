@@ -39,9 +39,9 @@ interface Props {
 }
 
 const REVEAL_QA: Array<{ q: string; opts: string[] }> = [
-  { q: '塔的上方传来低语：「你为何而登？」', opts: ['为了证明自己', '为了寻找答案', '只是不想停下'] },
-  { q: '「你最怕在塔里遇见什么？」', opts: ['停滞不前的自己', '徒劳无功的夜晚', '无人同行的孤独'] },
-  { q: '「……很好。那就上来吧。」黑暗在上方张开——', opts: ['回以沉默', '报上名号', '提剑就走'] },
+  { q: '塔顶有人问你：「上来干什么？」', opts: ['证明给人看', '来找个答案', '闲着也是闲着'] },
+  { q: '「上来之前，最怕碰见什么？」', opts: ['还在原地踏步的自己', '白忙一个晚上', '从头到尾就我一个人'] },
+  { q: '「行，上来吧。」门开了，你——', opts: ['没说话', '报上名字', '提剑就走'] },
 ];
 
 const FALLBACK_LINES = [
@@ -199,7 +199,7 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
     const attrs = Object.keys(attrNames) as AttributeId[];
     const boss = buildBoss({
       name: manualName.trim(),
-      description: `${manualName}从你内心的阴暗面诞生，盘踞在区层之巅。`,
+      description: `${manualName}是从你心里跑出来的，占着这一层的顶楼。`,
       invertedAttributes: Object.fromEntries(attrs.map(a => [a, `缺乏${attrNames[a]}`])) as Record<AttributeId, string>,
       responseLines: [...FALLBACK_LINES],
       weakAttribute: manualWeak,
@@ -207,7 +207,7 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
     await revealStratum({
       level,
       name: `${manualName.trim().slice(0, 6)}之域`,
-      description: '月光稀薄的塔层，影子在栏杆间低语。',
+      description: '月光照不太进来的一层，栏杆后面有人小声说话。',
       themeAttribute: rollTheme(),
       boss,
     });
@@ -255,8 +255,8 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
               }}
             >
               <div className="p-6">
-                <h2 className="text-xl font-bold text-white mb-1 text-center">🗼 区层显形仪式</h2>
-                <p className="text-center text-xs text-indigo-200/60 mb-4">第 {level} 区层 · 高塔上方的黑暗正在成形</p>
+                <h2 className="text-xl font-bold text-white mb-1 text-center">🗼 召出这一层</h2>
+                <p className="text-center text-xs text-indigo-200/60 mb-4">第 {level} 层</p>
 
                 {generating ? (
                   <div className="py-4">
@@ -277,7 +277,7 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
                       className="mt-4 space-y-2 transition-opacity duration-700"
                       style={{ opacity: canLeave ? 1 : 0, pointerEvents: canLeave ? 'auto' : 'none' }}
                     >
-                      <p className="text-center text-[11px] text-indigo-200/50">它还在想。可以先去别处，显形时会回来找你。</p>
+                      <p className="text-center text-[11px] text-indigo-200/50">要等一会儿。可以先去别处，好了会提醒你。</p>
                       <div className="flex gap-2">
                         <button
                           onClick={onClose}

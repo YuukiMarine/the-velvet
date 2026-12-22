@@ -37,49 +37,17 @@ import { BigDealPanel } from '@/components/bigdeal/BigDealPanel';
 import { HomeYearCard } from '@/components/annual/HomeYearCard';
 import { useSkyBadge } from '@/components/sky/useSkyBadge';
 import { WeatherGlyph } from '@/components/sky/WeatherGlyph';
+import { HOME_GREETINGS, HOME_SUBTEXTS, SLOT_ICONS, daySlotOf } from '@/constants/homeGreetings';
 
 // Seeded random: picks a stable index per session (changes on every page open)
 const sessionSeed = Math.random();
-const pick = (arr: string[]) => arr[Math.floor(sessionSeed * arr.length)];
+const pick = (arr: readonly string[]) => arr[Math.floor(sessionSeed * arr.length)];
 
-const GREETINGS: Record<string, string[]> = {
-  dawn:    ['n，新的一天开始了', 'n，晨光已到，起身了', 'n，早安，今天也要加油', 'n，清晨的空气真好'],
-  morning: ['n，上午好呀', 'n，精神抖擞地来了', 'n，今天也是充满可能的一天', 'n，感觉今天会很顺利'],
-  noon:    ['n，午安', 'n，吃饭了吗', 'n，中午好，休息一下吧', 'n，下午前先补充点能量'],
-  afternoon: ['n，下午好', 'n，继续保持状态', 'n，距离傍晚还有一段时光', 'n，喝点水，动一动'],
-  dusk:    ['n，傍晚好', 'n，今天辛苦了', 'n，夕阳西下，你还在努力', 'n，快到收工时间了'],
-  evening: ['n，晚上好', 'n，夜幕降临了', 'n，今天过得怎么样', 'n，享受安静的夜晚吧'],
-  night:   ['n，还没睡呀', 'n，夜深了，注意休息', 'n，深夜的努力有人看见', 'n，该去睡觉了'],
-};
-
-const SUBTEXTS: Record<string, string[]> = {
-  dawn:    ['🌅 新的一天，从现在开始', '🌄 破晓时分，充满希望', '🌿 清晨最是宝贵的时光', '☀️ 早起的鸟儿有虫吃'],
-  morning: ['☀️ 上午阳光正好，继续加油', '🍵 来杯茶，开始高效的上午', '💪 今天的努力从这里出发', '🎯 专注一件事，今天就够了'],
-  noon:    ['🍽️ 记得好好吃饭休息', '😴 午休一会儿，下午更清醒', '🌞 日正当中，能量满格', '🥗 犒劳一下自己吧'],
-  afternoon: ['🌤️ 喝杯水，起来活动一下', '📖 下午适合深度学习', '🎵 放首歌，找回状态', '🌿 离目标又近了一步'],
-  dusk:    ['🌇 今天的努力都算数', '🌆 收获感悟的黄金时刻', '🍊 傍晚散个步，清空思绪', '✨ 夕阳下的你格外有魅力'],
-  evening: ['🌙 享受宁静的夜晚时光', '📝 记录今天的收获吧', '🕯️ 夜晚适合沉淀与反思', '🎮 适当放松，明天更精彩'],
-  night:   ['🌟 注意休息，明天继续', '🌙 夜深了，给自己点掌声', '💫 深夜努力的人终会发光', '🛌 好好睡一觉，明天见'],
-};
-
-const getSlot = (h: number) => {
-  if (h >= 5  && h < 9)  return 'dawn';
-  if (h >= 9  && h < 12) return 'morning';
-  if (h >= 12 && h < 14) return 'noon';
-  if (h >= 14 && h < 17) return 'afternoon';
-  if (h >= 17 && h < 19) return 'dusk';
-  if (h >= 19 && h < 22) return 'evening';
-  return 'night';
-};
-
-const getTimeGreeting = (userName: string) => {
-  const slot = getSlot(new Date().getHours());
-  return pick(GREETINGS[slot]).replace('n', userName);
-};
+const getTimeGreeting = (userName: string) => `${userName}，${pick(HOME_GREETINGS[daySlotOf(new Date().getHours())])}`;
 
 const getTimeSubtext = () => {
-  const slot = getSlot(new Date().getHours());
-  return pick(SUBTEXTS[slot]);
+  const slot = daySlotOf(new Date().getHours());
+  return `${SLOT_ICONS[slot]} ${pick(HOME_SUBTEXTS[slot])}`;
 };
 
 // Level colors: a progression from cool to warm
@@ -1087,13 +1055,13 @@ export const Dashboard = () => {
         {todayTodos.length === 0 ? (
           isP4 ? (
             <div className="px-4 py-7 text-center">
-              <p className="text-[13px] font-black text-[#a35a00]">暂无待播行动</p>
-              <p className="mt-1 text-[11px] font-semibold text-[var(--ui-muted)]">去「行动」页添加吧</p>
+              <p className="text-[13px] font-black text-[#a35a00]">今天还没有任务</p>
+              <p className="mt-1 text-[11px] font-semibold text-[var(--ui-muted)]">去「行动」页加一条</p>
               <P4Sparkle size={14} color="var(--p4-orange, #f9a11b)" className="absolute bottom-3 right-4" />
             </div>
           ) : (
             <div className="px-5 pb-5 text-center text-sm text-gray-400 dark:text-gray-500 py-8">
-              今日暂无任务，去「任务」页添加吧
+              今天还没有任务，去「行动」页加一条
             </div>
           )
         ) : (
@@ -1557,9 +1525,9 @@ function AstrologyEntryCard({ onOpen }: { onOpen: () => void }) {
               🌙
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-black leading-snug text-[#131313]">今日星象尚未展开</div>
+              <div className="text-[13px] font-black leading-snug text-[#131313]">今天还没抽牌</div>
               <div className="mt-0.5 text-[11px] font-semibold leading-snug text-[var(--ui-muted)]">
-                点击进入星象，从三张塔罗中抽取一张
+                三张里翻一张
               </div>
             </div>
           </div>
@@ -1578,9 +1546,9 @@ function AstrologyEntryCard({ onOpen }: { onOpen: () => void }) {
         <div className="flex items-center gap-3">
           <div className="text-2xl flex-shrink-0">🌙</div>
           <div className="flex-1 min-w-0">
-            <div className="text-sm font-black text-indigo-800 dark:text-indigo-200">今日星象尚未展开</div>
+            <div className="text-sm font-black text-indigo-800 dark:text-indigo-200">今天还没抽牌</div>
             <div className="text-[11px] text-indigo-600/80 dark:text-indigo-300/70 mt-0.5">
-              点击进入星象，从三张塔罗中抽取一张
+              三张里翻一张
             </div>
           </div>
           <div className="text-indigo-400 dark:text-indigo-500 text-xl flex-shrink-0">›</div>

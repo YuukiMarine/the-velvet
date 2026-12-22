@@ -251,7 +251,7 @@ export function absoluteFloor(stratum: TowerStratum, floor: number): number {
 export function migrationStratumName(shadowName: string): { name: string; description: string } {
   return {
     name: `${shadowName.slice(0, 6)}之域`,
-    description: '旧日的暗影盘踞于此——高塔在影时间中显形，它在区层之巅等你。',
+    description: '一只早就在这儿的暗影，占着最顶上那间。',
   };
 }
 
@@ -312,9 +312,9 @@ export function buildFinalStratum(seed: FinalStratumSeed): TowerStratum {
 
 const REVISIT_LINES = [
   '你回来了。这里已经没有你要的东西了。',
-  '重走一遍旧路，是想确认什么？',
-  '我不过是一段回响——打散我，你也不会更接近塔顶。',
-  '这层的月光你早就见过了。',
+  '落东西了？',
+  '我是照着原来那只捏的，打赢我也上不了楼。',
+  '这层你闭着眼都能走吧。',
   '再打一次也行。反正疼的是我。',
 ];
 
@@ -347,7 +347,7 @@ export function buildRevisitStratum(seed: RevisitSeed): { stratum: TowerStratum;
     id: seed.bossId,
     level: seed.level,
     name: `${base}的残响`,
-    description: '它不是当初那只——只是这层楼还记得它的形状，于是又照着捏了一个出来。',
+    description: '当初那只已经没了，这是塔照着样子又捏的一个。',
     invertedAttributes: Object.fromEntries(ATTRS.map(a => [a, `褪色的${seed.attrNames[a]}`])) as Record<AttributeId, string>,
     weakAttribute,
     maxHp: seed.hp.maxHp,
@@ -362,7 +362,7 @@ export function buildRevisitStratum(seed: RevisitSeed): { stratum: TowerStratum;
     id: seed.stratumId,
     level: seed.level,
     name: `回望 · 第${seed.level}区层`,
-    description: '你走过的那一层。楼梯还在，只是不再往上通了。',
+    description: '走过的那一层。楼梯还在，不通往上了。',
     createdWeekKey: weekKeyOf(seed.now),
     baseFloor: seed.baseFloor,
     floors,
@@ -386,12 +386,12 @@ const ABYSS_GUARD_NAMES = [
 ];
 
 const ABYSS_GUARD_LINES = [
-  '再往下，连月光都要迷路了。',
-  '你一路带下来的每一声喘息，我都听见了。',
-  '回廊没有尽头——只有还没认输的人。',
-  '把面具收好。下面的风，会撕掉伪装。',
-  '第几环了？数字早就不重要了吧。',
-  '在这里倒下的家伙，都说过和你一样的话。',
+  '再往下就没灯了。',
+  '你下来的时候喘得挺大声。',
+  '到底？没有底。我找过。',
+  '面具戴紧点，下面风大。',
+  '第几环了？我早就不数了。',
+  '上一个来的也是这么说的。',
 ];
 
 export interface AbyssRingSeed {
@@ -473,7 +473,7 @@ export function buildAbyssRing(seed: AbyssRingSeed): { stratum: TowerStratum; gu
     id: seed.guardId,
     level: 5,
     name: `${guardBase}`,
-    description: `盘踞在回廊第${ring}环底部的守卫。它不是谁的心魔——它是"继续往下"这个念头本身的重量。`,
+    description: `守在回廊第${ring}环最底下。没人知道它原来是谁的影子。`,
     invertedAttributes: Object.fromEntries(ATTRS.map(a => [a, `被回廊吞没的${seed.attrNames[a]}`])) as Record<AttributeId, string>,
     weakAttribute,
     maxHp,
@@ -490,8 +490,8 @@ export function buildAbyssRing(seed: AbyssRingSeed): { stratum: TowerStratum; gu
     level: 5,
     name: `回廊·第${ring}环`,
     description: ring === 1
-      ? '塔顶之上没有天空——只有向下盘旋的回廊。月光在这里是往上坠的。'
-      : `回廊的第${ring}道弯。空气比上一环更稠，脚步声回来得更慢。`,
+      ? '塔顶上头没有天，是一条往下转的回廊。'
+      : `回廊的第${ring}道弯，比上一环更暗一点。`,
     createdWeekKey: weekKeyOf(seed.now),
     baseFloor: seed.baseFloor,
     floors: ABYSS_RING_FLOORS,

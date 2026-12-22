@@ -160,8 +160,7 @@ function ArchiveList({ summaries, onSelect, onDelete }: {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
         <div className="text-5xl mb-3">📂</div>
-        <div className="text-sm">暂无归档总结</div>
-        <div className="text-xs mt-1 opacity-70">生成的总结保存后将在此显示</div>
+        <div className="text-sm">还没有存过总结</div>
       </div>
     );
   }
@@ -336,7 +335,7 @@ function FollowUpArea({ cfg, baseMessages, content, followUps, question, onFollo
       {canAsk && !streaming && (
         <div>
           <div className="text-xs font-bold text-gray-400 dark:text-gray-500 mb-2 uppercase tracking-wider">
-            {followUps.length === 0 ? '还有疑问？可以追问' : `还可以追问 ${remaining} 次`}
+            {followUps.length === 0 ? '可以追问' : `还可以追问 ${remaining} 次`}
           </div>
           {showQuestionChip && (
             <button
@@ -354,7 +353,7 @@ function FollowUpArea({ cfg, baseMessages, content, followUps, question, onFollo
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && !streaming && void ask(input)}
-              placeholder={question && followUps.length === 0 ? '回答上面的问题，或者问点别的' : '例如：如何具体提升知识属性？'}
+              placeholder={question && followUps.length === 0 ? '回答上面的问题，或者问点别的' : '例如：这个月哪天记得最多？'}
               className="min-w-0 flex-1 px-3 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl dark:bg-gray-800 dark:text-white placeholder-gray-400 focus:outline-none focus:border-primary"
             />
             <button
@@ -370,16 +369,16 @@ function FollowUpArea({ cfg, baseMessages, content, followUps, question, onFollo
 
       {!cfg && baseMessages && remaining > 0 && (
         <div className="text-[11px] text-gray-400 dark:text-gray-500 bg-black/[0.03] dark:bg-white/[0.03] rounded-xl px-3 py-2 leading-relaxed">
-          当前没有这份总结所用平台的 API Key，无法在此追问。
+          这份总结用的平台现在没有填 API Key，追问不了。
         </div>
       )}
       {!baseMessages && (
         <div className="text-[11px] text-gray-400 dark:text-gray-500 bg-black/[0.03] dark:bg-white/[0.03] rounded-xl px-3 py-2 leading-relaxed">
-          这条归档生成于较早版本，没有保留追问所需的上下文，无法在此追问。
+          这份是旧版本写的，追问不了。
         </div>
       )}
       {remaining <= 0 && followUps.length > 0 && (
-        <div className="text-[11px] text-gray-400 dark:text-gray-500 px-1">追问机会已用完。</div>
+        <div className="text-[11px] text-gray-400 dark:text-gray-500 px-1">追问次数用完了。</div>
       )}
       {error && (
         <div className="text-sm text-red-500 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-xl p-3">{error}</div>
@@ -782,10 +781,10 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
                   {headerTitle}
                 </h2>
                 {view === 'generate' && (
-                  <p className={p3 ? 'mt-0.5 text-xs font-bold' : 'text-xs text-gray-400 dark:text-gray-500 mt-0.5'} style={p3 ? { color: P3R.blue } : undefined}>由 AI 分析你的成长记录，实时生成总结与建议</p>
+                  <p className={p3 ? 'mt-0.5 text-xs font-bold' : 'text-xs text-gray-400 dark:text-gray-500 mt-0.5'} style={p3 ? { color: P3R.blue } : undefined}>AI 读完这段时间的记录，写成一份总结</p>
                 )}
                 {view === 'result' && running && (
-                  <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">关掉也没关系，它会在后台写完，回来就能看。</p>
+                  <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">可以先关掉，写好了会提醒。</p>
                 )}
               </div>
               <div className="flex items-center gap-2">
@@ -809,7 +808,7 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
                         <div>
                           <div className="text-sm font-bold text-amber-700 dark:text-amber-300">未配置 AI API</div>
                           <div className="text-xs text-amber-600 dark:text-amber-400 mt-1">
-                            请前往「设置 → AI 服务」配置 API 密钥后再使用此功能{annualYear !== null ? '。年终总结不用配也能看：点下面那张卡就行。' : ''}
+                            要先去「设置 → AI 服务」填一个 API Key{annualYear !== null ? '。年终总结不用配也能看：点下面那张卡就行。' : ''}
                           </div>
                         </div>
                       </div>
@@ -853,9 +852,9 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
                     />
                     <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">
                       {isNavigatorVoice(settings.summaryActivePresetId)
-                        ? `由你现在的助手「${navigatorName}」来写：它平时的口吻，但是一封信（可以有标题和表格）；信不会进它的聊天记录`
-                        : '点击切换；在设置「AI 总结」里可新增 / 编辑自定义风格'}
-                      {settings.summaryDeliberate ? '。已开启深思熟虑档：更贴，但要多等一会儿' : ''}
+                        ? `由助手「${navigatorName}」用平时的口吻写成一封信，不会混进聊天记录`
+                        : '想自己写风格，去设置里的「AI 总结」'}
+                      {settings.summaryDeliberate ? '。「深思熟虑」开着，会慢一些' : ''}
                     </p>
                   </div>
 
@@ -872,9 +871,9 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
                         className="mt-0.5 accent-primary"
                       />
                       <div className="flex-1">
-                        <div className="text-xs font-bold text-gray-700 dark:text-gray-200">自动撰写上一期总结</div>
+                        <div className="text-xs font-bold text-gray-700 dark:text-gray-200">自动写上一期总结</div>
                         <p className="text-[10px] text-gray-500 dark:text-gray-400 leading-relaxed mt-0.5">
-                          新的一周、一个月第一次打开时，上一期还没写就在后台写好，写完提醒你一次。用当前选的风格。
+                          每周、每月第一次打开时，上一期还没写就自动写好。
                         </p>
                       </div>
                     </label>
@@ -894,7 +893,7 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
                       />
                       <div className="flex-1">
                         <div className="text-xs font-bold text-gray-700 dark:text-gray-200">
-                          同时统计"特殊条目"
+                          连「特殊条目」一起算
                         </div>
                         <AnimatePresence initial={false}>
                           {settings.summaryIncludeSpecial === true && (
@@ -905,8 +904,8 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
                               transition={{ duration: 0.18 }}
                               className="text-[10px] text-gray-500 dark:text-gray-400 leading-relaxed overflow-hidden"
                             >
-                              包括：逆影战场击破、本周目标、逆流、升级 / 成就 / 技能解锁 等。
-                              同伴（带"同伴"标签的条目）始终会被统计。
+                              指战场、本周目标、逆流、升级、成就和技能解锁。
+                              同伴的记录一直都算。
                             </motion.p>
                           )}
                         </AnimatePresence>
@@ -961,7 +960,7 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
                           onClick={() => { const recap = job.recap!; void archiveRecap(recap).then(saved => { cancelSummaryJob(); setSelectedSummary(saved); setView('view'); }); }}
                           className="w-full rounded-xl border border-amber-300/80 bg-amber-50 py-2 text-xs font-black text-amber-700 dark:border-amber-700/50 dark:bg-amber-900/20 dark:text-amber-300"
                         >
-                          只把开场存进归档（没有信）
+                          只存开场的数字，不要信
                         </button>
                       )}
                     </div>
@@ -971,8 +970,8 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
                     <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/40 rounded-2xl p-3 flex items-center gap-3">
                       <div className="flex-1 text-xs text-amber-700 dark:text-amber-300 leading-relaxed">
                         {job.continues >= SUMMARY_CONTINUE_LIMIT
-                          ? '已经续写了三次，剩下的就这样吧；可以直接归档，或者重新生成。'
-                          : job.error ? `没接上：${job.error}` : '这封信写到一半断了（输出被截断或连接中途断开）。可以让它从断处接着写。'}
+                          ? '已经续写三次了。可以就这样存下，或者重新生成。'
+                          : job.error ? `没接上：${job.error}` : '写到一半断了，可以接着写。'}
                       </div>
                       {job.continues < SUMMARY_CONTINUE_LIMIT && (
                         <button

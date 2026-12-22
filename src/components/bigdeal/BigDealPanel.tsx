@@ -138,10 +138,10 @@ export const BigDealPanel = ({ todoId, onClose }: Props) => {
     try {
       const list = await decomposeBigDealAI(todo.id);
       if (list.length === 0) {
-        setNotice('AI 这次没拆出新步。手写一条也行');
+        setNotice('AI 这次没拆出新的，手写一条也行');
       } else {
         for (const t of list) await addTodoStep(todo.id, t, { source: 'ai' });
-        setNotice(`AI 续拆了 ${list.length} 条——不合适的直接删`);
+        setNotice(`AI 又拆了 ${list.length} 条，不合适的删掉就行`);
       }
     } catch (e) {
       setNotice(e instanceof Error ? e.message : 'AI 没接通，手写一条也行');
@@ -248,7 +248,7 @@ export const BigDealPanel = ({ todoId, onClose }: Props) => {
               </div>
             ))}
             {steps.length === 0 && (
-              <p className="py-2 text-center text-sm text-gray-400 dark:text-gray-500">还没有子步——先拆第一步</p>
+              <p className="py-2 text-center text-sm text-gray-400 dark:text-gray-500">还没有子步</p>
             )}
           </div>
 
@@ -260,7 +260,7 @@ export const BigDealPanel = ({ todoId, onClose }: Props) => {
                   value={newStep}
                   onChange={(e) => setNewStep(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) void addStep(); }}
-                  placeholder="追加一个够得着的小步…"
+                  placeholder="再加一步…"
                   className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none focus:border-primary dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                 />
                 <button

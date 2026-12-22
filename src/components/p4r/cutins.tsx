@@ -305,7 +305,7 @@ export const TodoCompleteP4 = ({ isOpen, onClose, title, totalPoints, unlockHint
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: 0.7 }}
             >
-              ✦ 你解锁了新成就 / 新技能！
+              ✦ 有新成就 / 新技能，去看看
             </motion.p>
           )}
         </div>
@@ -352,8 +352,8 @@ const TrophyBadge = ({ size }: { size: number }) => (
   </svg>
 );
 
-export const AchievementUnlockP4 = ({ isOpen, onClose, achievementTitle, message = '恭喜你达成新成就！继续努力解锁更多内容' }: {
-  isOpen: boolean; onClose: () => void; achievementTitle: string; message?: string;
+export const AchievementUnlockP4 = ({ isOpen, onClose, achievementTitle, message }: {
+  isOpen: boolean; onClose: () => void; achievementTitle: string; message: string;
 }) => {
   const anim = useBoldness();
   return (
@@ -372,7 +372,7 @@ export const AchievementUnlockP4 = ({ isOpen, onClose, achievementTitle, message
           </div>
           {/* 旗标默认 mt-[-14px] 是为了压在题板下缘；成就解锁上面多一块蓝名板，
               再往上叠就把成就名盖住了，这里把它压回正外边距 */}
-          <Ribbon delay={0.62} anim={anim} rot={-1} lift={-6}>{message}</Ribbon>
+          <Ribbon delay={0.62} anim={anim} rot={-1} lift={3}>{message}</Ribbon>
         </div>
         <Confetti anim={anim} />
         <P4CloseKey onClose={onClose} tone={ORANGE} style={{ right: -6, top: 30 }} />
@@ -382,10 +382,11 @@ export const AchievementUnlockP4 = ({ isOpen, onClose, achievementTitle, message
 };
 
 // ── 05 · 恭喜升级 ──────────────────────────────────────────────────────────
-export const LevelUpP4 = ({ isOpen, onClose, attributeName, newLevel, masteryStars }: {
+export const LevelUpP4 = ({ isOpen, onClose, attributeName, newLevel, masteryStars, levelTitle }: {
   isOpen: boolean; onClose: () => void; attributeName: string; newLevel: number;
   /** 精通升星（第 6 轮）：有值时文案换「精通 ★N」 */
   masteryStars?: number;
+  levelTitle?: string;
 }) => {
   const anim = useBoldness();
   const stars = masteryStars ?? 0;
@@ -444,7 +445,7 @@ export const LevelUpP4 = ({ isOpen, onClose, attributeName, newLevel, masterySta
 
         <div className="relative z-20 -mt-[30px]">
           <Plate delay={0.28} anim={anim} size={26} rot={-3} stars={false}>{isMastery ? '精通提升！' : '恭喜升级！'}</Plate>
-          <Ribbon delay={0.76} anim={anim}>{isMastery ? '满级之后，你还在往前走。' : '继续加油，你越来越强了！'}</Ribbon>
+          {levelTitle && <Ribbon delay={0.76} anim={anim} lift={-3}>新称号「{levelTitle}」</Ribbon>}
         </div>
         <Confetti anim={anim} />
         <P4CloseKey onClose={onClose} tone={ORANGE} style={{ right: -6, top: 40 }} />

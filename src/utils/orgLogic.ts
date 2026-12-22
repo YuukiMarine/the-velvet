@@ -602,7 +602,7 @@ export function boardUnread(view: Pick<OrgView, 'posts' | 'reactions' | 'me'>, s
 
 /** 据点守则（第一次建立 / 加入组织时同意一次；App Store 对用户内容的要求） */
 export const ORG_RULES: readonly string[] = [
-  '这里是一小群人互相打气的地方。不发广告、不留联系方式和链接。',
+  '不发广告，不留联系方式和链接。',
   '不骚扰、不攻击任何人，不发色情、暴力、违法或让人不适的内容。',
   '违反守则的内容会被删除；队长可以请离成员，严重的账号会被限制使用。',
   '看到不合适的内容，长按就能举报或屏蔽；举报会在 2 天内处理。',

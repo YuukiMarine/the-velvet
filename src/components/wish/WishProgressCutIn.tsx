@@ -30,16 +30,16 @@ export function WishProgressCutIn() {
   const delta = payload?.delta ?? 0;
   const deltaText = deltaLabel(delta);
   const reason = payload?.reason
-    ?? (delta > 0 ? '这一下是真的往前了。' : '这次没往前，但路还在脚下。');
+    ?? (delta > 0 ? '往前走了一截。' : '这次没变。');
 
   if (channel === 'p5') {
     return (
       <UnlockCutInP5
         isOpen={!!payload}
         onClose={clear}
-        heading="又近了一步"
+        heading="愿望进度"
         name={payload?.wishTitle ?? ''}
-        lines={[`离这个愿望 ${payload?.pct ?? 0}% · ${deltaText}`, reason]}
+        lines={[`进度 ${payload?.pct ?? 0}% · ${deltaText}`, reason]}
       />
     );
   }
@@ -57,7 +57,7 @@ export function WishProgressCutIn() {
       theme="emerald"
       icon={<span className="text-[38px] leading-none">✧</span>}
       title={payload?.wishTitle ?? ''}
-      subtitle="离这个愿望"
+      subtitle="愿望进度"
       autoCloseMs={2600}
       particles={14}
       onShown={triggerSuccessFeedback}

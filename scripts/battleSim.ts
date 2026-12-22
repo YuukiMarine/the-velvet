@@ -527,7 +527,7 @@ console.log('── K. 誓约技 ──');
   assert(e.snapshot.sp >= spBefore + 18 - 2, 'K: 月光之誓应 +18 SP', `${spBefore}→${e.snapshot.sp}`);
   assert(r1.consumedTurn, 'K: 月光之誓应消耗回合');
   const r2 = e.act({ kind: 'skill', skill: moon });
-  assert(!r2.consumedTurn && r2.lines.some(l => l.includes('誓约之力')), 'K: 月光之誓第二次应被拦截且不吞回合');
+  assert(!r2.consumedTurn && r2.lines.some(l => l.includes('誓约技一场只能用一次')), 'K: 月光之誓第二次应被拦截且不吞回合');
 
   // 铁壁之誓：护盾展开（同回合可能已被 Shadow 攻击消耗——吸收叙事同样算通过）
   const aegis = mkOath('aegis');

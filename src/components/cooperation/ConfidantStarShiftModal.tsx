@@ -258,8 +258,8 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, onClos
                         ✧ 获得一次星移机会（余 {charges}）
                       </div>
                       <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-                        星移可以以当前的相处状态，为这段关系重新撰写描述、解读与未来；
-                        若关系发生质变（上一阶段 vs 现在），很值得用一次。
+                        星移会按你们现在的相处，把描述、解读和未来重写一遍。
+                        跟上一阶段差得多的时候再用。
                       </p>
                     </div>
 
@@ -300,14 +300,14 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, onClos
                 <Header confidant={confidant} accent={accent} onClose={onClose} subtitle={`星移 · 余 ${charges}`} />
                 <div>
                   <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">
-                    你觉得你们的关系发生了什么变化？（可不填）
+                    你们之间有什么变化？（可不填）
                   </label>
                   <textarea
                     value={changeNote}
                     onChange={(e) => setChangeNote(e.target.value)}
                     rows={5}
                     maxLength={300}
-                    placeholder="例如：最近几次见面 Ta 愿意和我谈更深入的事情了 / 吵了一架之后我们之间多了一份小心翼翼……"
+                    placeholder="例如：最近肯跟我说家里的事了 / 上个月吵过一架，现在说话都客客气气的……"
                     className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-primary/30 resize-none"
                   />
                   <p className="text-[10px] text-gray-400 mt-1 text-right">{changeNote.length} / 300</p>
@@ -316,7 +316,7 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, onClos
                 {recentActs.length > 0 && (
                   <div className="rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 overflow-hidden">
                     <div className="px-3 py-2 text-[10px] font-bold tracking-widest text-gray-400">
-                      最近 {recentActs.length} 条与 Ta 相关的记录（一同纳入星象推演）
+                      最近 {recentActs.length} 条和 Ta 有关的记录（一起给 AI 看）
                     </div>
                     <div className="max-h-40 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800">
                       {recentActs.map((a, i) => (
@@ -339,7 +339,7 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, onClos
                     boxShadow: `0 10px 28px -12px ${accent}80`,
                   }}
                 >
-                  ✧ 重新落墨（消耗 1 次）
+                  ✧ 重写（用掉 1 次）
                 </motion.button>
               </motion.div>
             )}
@@ -347,7 +347,7 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, onClos
             {/* ── AI 生成中 ────────────────────────── */}
             {stage === 'thinking' && (
               <motion.div key="thinking" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="p-6">
-                <Header confidant={confidant} accent={accent} onClose={onClose} subtitle="星象正在重写这段关系" hideClose />
+                <Header confidant={confidant} accent={accent} onClose={onClose} subtitle="正在重写" hideClose />
                 <div className="py-12 text-center">
                   <motion.div
                     animate={{ rotate: 360 }}
@@ -367,7 +367,7 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, onClos
             {/* ── 预览（新旧对比） ──────────────────── */}
             {stage === 'preview' && result && (
               <motion.div key="preview" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="p-6 space-y-4">
-                <Header confidant={confidant} accent={accent} onClose={onClose} subtitle="预览新的落墨" />
+                <Header confidant={confidant} accent={accent} onClose={onClose} subtitle="看看重写的结果" />
 
                 {result.summary && (
                   <div className="p-3 rounded-xl text-center" style={{ background: `${accent}14`, border: `1px solid ${accent}44` }}>
@@ -403,7 +403,7 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, onClos
                     className="py-2.5 rounded-xl text-white text-sm font-bold shadow-md"
                     style={{ background: `linear-gradient(135deg, ${accent}, ${accent}cc)` }}
                   >
-                    落墨
+                    就用这版
                   </motion.button>
                 </div>
                 {result.source === 'offline' && (
@@ -423,7 +423,7 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, onClos
                   style={{ background: accent }}
                 >✧</motion.div>
                 <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                  这一次的落墨已经收进档案
+                  存进档案了
                 </p>
               </motion.div>
             )}

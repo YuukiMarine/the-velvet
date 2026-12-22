@@ -749,7 +749,7 @@ export function ConfidantDetailModal({
               <span className="flex-1">
                 <span className="font-bold">只读模式 · 未登录云端</span>
                 <br />
-                这是一位在线同伴，任何编辑操作都需要登录后才能同步给对方 —— 暂时只能查看，登录后可恢复全部功能。
+                这是在线同伴，改动要同步给对方。没登录时只能看，登录后才能改。
               </span>
             </div>
           )}
@@ -1039,7 +1039,7 @@ export function ConfidantDetailModal({
                       <span className="px-2 py-0.5 rounded-full text-[10px]" style={{ background: accent, color: '#fff' }}>
                         ×{confidant.starShiftCharges}
                       </span>
-                      <span className="text-[11px] font-normal opacity-80">以当前状态重新落墨</span>
+                      <span className="text-[11px] font-normal opacity-80">按现在的关系重写一遍</span>
                     </motion.button>
                   )}
 
@@ -1140,7 +1140,7 @@ export function ConfidantDetailModal({
         isOpen={askCardFace}
         tone="default"
         title="同步换成卡面？"
-        description="选「同步」会把羁绛墙上这位同伴的整张塔罗牌面换成刚上传的图；选「只当头像」则仅在档案里用它，牌面保持塔罗。之后可随时长按头像改回。"
+        description="选「同步」，羁绊墙上这位同伴的整张牌换成刚上传的图；选「只当头像」，只在档案里用，牌面还是塔罗。以后长按头像可以改回来。"
         confirmText="同步卡面"
         cancelText="只当头像"
         onConfirm={() => {
@@ -1235,14 +1235,14 @@ export function ConfidantDetailModal({
               </div>
               <div className="p-5 space-y-3">
                 <ul className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed space-y-1.5 list-disc list-inside">
-                  <li>这位同伴的档案、亲密度、能力解锁将一并被抹去</li>
-                  <li>所有互动记录与星移痕迹也会被清空</li>
-                  <li>Ta 所占用的塔罗大阿卡纳将被释放，可重新分配给新的同伴</li>
+                  <li>这位同伴的档案、亲密度和解锁的能力都会删掉</li>
+                  <li>互动记录和星移记录也会删掉</li>
+                  <li>Ta 占着的那张大阿卡纳会空出来，可以给别人用</li>
                   {confidant.source === 'online' && confidant.linkedCloudUserId
                     && pacts.some(p => (p.status === 'active' || p.status === 'pending') && (p.fromId === confidant.linkedCloudUserId || p.toId === confidant.linkedCloudUserId)) && (
                     <li>你们进行中的「一起进步」约定也会一起结束，任务里的那条会收进归档</li>
                   )}
-                  <li>如果只是暂时不想看见 Ta，建议使用「暂时归档」</li>
+                  <li>只是暂时不想看见 Ta，用「暂时归档」就行</li>
                 </ul>
                 <div className="grid grid-cols-2 gap-2 pt-1">
                   <button

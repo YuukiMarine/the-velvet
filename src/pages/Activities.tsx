@@ -792,10 +792,10 @@ export const ActivitiesView = () => {
       void prepareActivityImage(f).then(img => { if (gen === imgGenRef.current) setLastShot(img); }).catch(() => setLastShot(null));
       const items = await extractActivitiesFromImage(dataUrl, settings, settings.attributeNames);
       if (!items.length) {
-        setShotHint('这张截图里没读出可入档的事——换一张试试');
+        setShotHint('这张图里没读出能记的事，换一张试试');
       } else if (items.length === 1) {
         appendDescription(items[0].text);
-        setShotHint('已回填，点「分析」给分');
+        setShotHint('已经填进去了，点「分析」配点');
       } else {
         setShotPicks(items);
       }
@@ -1393,7 +1393,7 @@ export const ActivitiesView = () => {
             <EmptyState
               icon="📭"
               text={hasActiveFilter ? '没有符合条件的记录' : '还没有任何记录'}
-              hint={hasActiveFilter ? '试试调整或清除筛选条件' : '把今天做过的一件小事记下来吧'}
+              hint={hasActiveFilter ? '换个条件，或者清掉筛选' : '随便记一件今天做过的事'}
             />
           </div>
         ) : (
@@ -1788,7 +1788,7 @@ export const ActivitiesView = () => {
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="描述你刚才做了什么..."
+            placeholder="刚才做了什么？"
             className="with-toolbar w-full px-4 pt-3 pb-11 text-sm border border-gray-200 dark:border-gray-700 rounded-2xl focus:outline-none focus:border-primary dark:bg-gray-800 dark:text-white resize-none"
             rows={4}
             autoFocus
@@ -1797,7 +1797,7 @@ export const ActivitiesView = () => {
             <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
               {/* 📷 读图代打字（配了视觉档才出现）：Keep/背单词/读书 App 的战绩截图直接转记录文本 */}
               {shotVision && (
-                <AttachChip icon="📷" label={shotBusy ? '正在读图…' : '读图代打字'} disabled={shotBusy} onClick={() => shotFileRef.current?.click()} seed={31} />
+                <AttachChip icon="📷" label={shotBusy ? '正在读图…' : '读图填字'} disabled={shotBusy} onClick={() => shotFileRef.current?.click()} seed={31} />
               )}
               <AttachChip
                 icon="🖼"
@@ -1866,7 +1866,7 @@ export const ActivitiesView = () => {
                 onClick={() => { setPendingImages(prev => [...prev, lastShot].slice(0, MAX_IMAGES_PER_ACTIVITY)); }}
                 className="mt-1 rounded-full bg-black/[0.06] px-2.5 py-1 text-[11px] font-bold text-gray-600 dark:bg-white/10 dark:text-gray-300"
               >
-                ＋ 顺便把这张截图附上
+                ＋ 把这张截图也附上
               </button>
             )}
             {shotPicks && (

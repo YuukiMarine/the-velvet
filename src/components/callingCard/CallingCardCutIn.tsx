@@ -428,17 +428,17 @@ export function CallingCardCutIn({ card, onClose }: Props) {
   // AnimatePresence 展示的是上一次渲染的快照），仅为通过 TS 空值检查。
   const reasonHeading =
     card?.archiveReason === 'auto_date'
-      ? '宣告 · 时之至'
+      ? '宣告 · 到日子了'
       : card?.archiveReason === 'auto_todos'
       ? '宣告 · 达成'
       : '宣告 · 已收';
   const reasonStamp = card?.archiveReason === 'auto_date' ? 'EXPIRED' : 'CLEARED';
   const reasonHint =
     card?.archiveReason === 'auto_date'
-      ? '约定的那一日已经到来。'
+      ? '定好的那天就是今天。'
       : card?.archiveReason === 'auto_todos'
-      ? '所有任务已被你跨过。'
-      : '收存于档案。';
+      ? '关联的任务全部做完了。'
+      : '已收进归档。';
 
   // ── 字符 stagger 用：把"✦ CALLING CARD ✦"切碎 ──
   const headerLetters = ['✦', ' ', 'C', 'A', 'L', 'L', 'I', 'N', 'G', ' ', 'C', 'A', 'R', 'D', ' ', '✦'];
@@ -760,7 +760,7 @@ export function CallingCardCutIn({ card, onClose }: Props) {
                   opacity: ledgered ? 0.85 : 1,
                 }}
               >
-                {ledgered ? '✓ 已留下记录' : ledgerWriting ? '正在落墨…' : '留下记录'}
+                {ledgered ? '✓ 已留下记录' : ledgerWriting ? '正在写…' : '留下记录'}
               </motion.button>
               <motion.button
                 whileTap={{ scale: 0.96 }}

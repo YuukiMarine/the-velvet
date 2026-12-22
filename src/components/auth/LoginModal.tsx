@@ -190,13 +190,13 @@ export const LoginModal = ({ isOpen, onClose, onSuccess, origin = 'settings' }: 
   };
 
   const title = needConsent
-    ? '把数据交给云端之前'
+    ? '用云同步之前'
     : origin === 'welcome'
       ? '欢迎归来，客人'
       : '登录靛蓝色房间';
   const subtitle = needConsent
-    ? '几句实话，读完再决定'
-    : '验证码最省心——没登记过的邮箱也能直接进';
+    ? '看完再决定用不用'
+    : '用验证码登录，没登记过的邮箱也能直接进';
 
   // portal 到 body：脱离 App.tsx `relative z-10` stacking context（见 zIndex.ts 头注释）。
   // createPortal 必须包在 AnimatePresence 外侧，否则 exit 失效（参考 ConfirmDialog）。
@@ -295,7 +295,7 @@ export const LoginModal = ({ isOpen, onClose, onSuccess, origin = 'settings' }: 
                       onEnter={handleSendOTP}
                     />
                     <p className="mt-2 text-[10px] leading-relaxed" style={{ color: '#8b7ca8' }}>
-                      新客人直接填邮箱——第一次验证就相当于登记。
+                      新客人直接填邮箱，第一次验证就算登记。
                     </p>
                     {error && <ErrorText>{error}</ErrorText>}
                     {info && <InfoText>{info}</InfoText>}
@@ -433,7 +433,7 @@ function OTPCodeStep({
             color: '#86efac',
           }}
         >
-          新客人登记中——输入验证码即为你开一个房间。UserID 可以稍后在设置里补。
+          新客人登记中：输入验证码就给你开一个房间，UserID 以后在设置里补。
         </div>
       )}
       <Label>验证码</Label>

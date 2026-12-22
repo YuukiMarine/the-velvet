@@ -241,9 +241,9 @@ export function CallingCardEditor({ isOpen, initialCard, onClose }: Props) {
                   ))}
                 </div>
                 <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1.5 leading-relaxed">
-                  {mode === 'deadline' && '只看日期：到那天自动归档（"时之至"）'}
-                  {mode === 'todos' && '只看任务：选定项全部完成时自动归档（"达成"）'}
-                  {mode === 'both' && '两条都设：先到的为准（先做完所有任务 / 先到日子）'}
+                  {mode === 'deadline' && '只看日期：到那天自动归档'}
+                  {mode === 'todos' && '只看任务：选中的全部做完就自动归档'}
+                  {mode === 'both' && '两条都设：哪条先满足就按哪条归档'}
                 </p>
               </Section>
 
@@ -263,7 +263,7 @@ export function CallingCardEditor({ isOpen, initialCard, onClose }: Props) {
                   type="text"
                   value={subtitle}
                   onChange={e => setSubtitle(e.target.value.slice(0, 40))}
-                  placeholder="命运在此倾覆 / 我宣告 …"
+                  placeholder="例如 这次一定考上"
                   className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:border-primary"
                 />
               </Section>
@@ -325,7 +325,7 @@ export function CallingCardEditor({ isOpen, initialCard, onClose }: Props) {
                 <Section label={`关联任务（已选 ${linkedTodoIds.length} / ${TODOS_MAX}）`}>
                   {activeTodos.length === 0 ? (
                     <div className="text-[12px] text-gray-400 italic px-1 py-3">
-                      还没有活跃任务。先到上方"任务"区添加，再回来选。
+                      还没有进行中的任务。先去「任务」加一条，再回来选。
                     </div>
                   ) : (
                     <>
@@ -454,7 +454,7 @@ export function CallingCardEditor({ isOpen, initialCard, onClose }: Props) {
                   <div className="flex-1">
                     <div className="text-sm font-semibold text-gray-800 dark:text-gray-100">📌 钉到首页</div>
                     <div className="text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">
-                      {otherPinnedExists ? '会替换当前已钉选的另一张卡' : '在 HERO 卡片上常驻显示这张卡'}
+                      {otherPinnedExists ? '会替换当前已钉选的另一张卡' : '首页会一直显示这张卡'}
                     </div>
                   </div>
                 </label>

@@ -356,7 +356,7 @@ export function ConfidantCard({ confidant, onClick, prayer, activeShadow, onShad
           />
           <CardMenuItem
             label="塔罗"
-            sub="保持隐喻感"
+            sub="用原来的牌面"
             active={!!confidant.preferTarotOverAvatar}
             onClick={() => void setPreference(true)}
           />

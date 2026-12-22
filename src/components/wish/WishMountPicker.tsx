@@ -27,7 +27,7 @@ export function WishMountPicker({
     <div className="space-y-1.5">
       {!compact && (
         <div className="text-xs text-gray-500 dark:text-gray-400">
-          挂到愿望 <span className="font-normal text-gray-400/70">可不选；挂上后会计入那个愿望的进度</span>
+          挂到愿望 <span className="font-normal text-gray-400/70">可不选</span>
         </div>
       )}
       <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">

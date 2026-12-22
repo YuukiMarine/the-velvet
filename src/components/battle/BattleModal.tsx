@@ -1219,7 +1219,7 @@ export function BattleModal({ isOpen, onClose, onVictory, encounter, onEncounter
             <p className="text-6xl mb-4">💀</p>
             <p className="text-white text-xl font-bold mb-2">影时间结束</p>
             <p className="text-gray-400 text-sm mb-6">
-              体力不支，被迫撤退。<br />对它造成的伤害将被保留——明晚再来。
+              体力没了，退回来了。<br />打掉的血不会回，明晚接着打。
             </p>
             <button
               onClick={leaveAfterDefeat}
@@ -1577,7 +1577,7 @@ export function BattleModal({ isOpen, onClose, onVictory, encounter, onEncounter
                             animate={{ opacity: [0.7, 1, 0.7] }}
                             transition={{ duration: 0.9, repeat: Infinity }}
                             className="inline-flex items-center text-[10px] font-black text-amber-300"
-                            title="白昼的勤勉：本面具首个技能免 SP"
+                            title="白天的待办做得勤：这张面具首个技能免 SP"
                           >
                             🔥 燃起
                           </motion.span>
@@ -1652,7 +1652,7 @@ export function BattleModal({ isOpen, onClose, onVictory, encounter, onEncounter
                       >
                         {snap.executeReady ? '🗡 处决·总攻击' : '⚡ 总攻击'}
                         <span className="block text-[9px] opacity-90 mt-0.5">
-                          {snap.executeReady ? `残焰将熄——${snap.allOutSpCost} SP 送它谢幕` : `${snap.allOutSpCost} SP · 拔河 QTE`}
+                          {snap.executeReady ? `${snap.allOutSpCost} SP · 收掉它` : `${snap.allOutSpCost} SP · 拔河 QTE`}
                         </span>
                       </motion.button>
                     )}

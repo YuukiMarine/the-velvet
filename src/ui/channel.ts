@@ -73,17 +73,17 @@ export const CHANNEL_SKINS: Record<UIChannel, ChannelSkin> = {
   p5: {
     id: 'p5',
     tone: 'rebellion',
-    copy: { save: '收录', start: '出手', complete: '夺回', delete: '撕掉', empty: '还没有目标可锁定' },
+    copy: { save: '收录', start: '出手', complete: '夺回', delete: '撕掉', empty: '这里还是空的' },
   },
   p4: {
     id: 'p4',
     tone: 'broadcast',
-    copy: { save: '收进节目单', start: '开播', complete: '通关', delete: '撤下本期', empty: '节目单还空着' },
+    copy: { save: '收进节目单', start: '开播', complete: '通关', delete: '撤下本期', empty: '这里还是空的' },
   },
   p3: {
     id: 'p3',
     tone: 'midnight',
-    copy: { save: '记录', start: '接入', complete: '归档', delete: '移除记录', empty: '暂无可追踪的信号' },
+    copy: { save: '记录', start: '接入', complete: '归档', delete: '移除记录', empty: '这里还是空的' },
   },
   neutral: {
     id: 'neutral',

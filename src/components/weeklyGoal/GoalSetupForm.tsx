@@ -168,7 +168,7 @@ export const GoalSetupForm = ({
               type="text"
               value={reward}
               onChange={e => setReward(e.target.value)}
-              placeholder="给自己一个奖励吧…"
+              placeholder="例如 周末吃顿火锅"
               className="w-full px-4 py-2.5 text-sm focus:outline-none"
             />
           </div>
@@ -309,7 +309,7 @@ export const GoalSetupForm = ({
                 type="text"
                 value={reward}
                 onChange={e => setReward(e.target.value)}
-                placeholder="给自己一个奖励吧…"
+                placeholder="例如 周末吃顿火锅"
                 className="w-full px-4 py-2.5 text-sm focus:outline-none"
               />
               <span aria-hidden className="pointer-events-none absolute bottom-0 right-0 h-0 w-0 border-b-[12px] border-l-[16px] border-l-transparent" style={{ borderBottomColor: 'var(--p3r-cyan, #35d1e8)' }} />
@@ -425,7 +425,7 @@ export const GoalSetupForm = ({
             type="text"
             value={reward}
             onChange={e => setReward(e.target.value)}
-            placeholder="给自己一个奖励吧…"
+            placeholder="例如 周末吃顿火锅"
             className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-600 rounded-xl dark:bg-gray-800 dark:text-white focus:outline-none focus:border-primary"
           />
         </div>

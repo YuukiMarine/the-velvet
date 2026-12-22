@@ -637,7 +637,7 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
                   <input
                     value={s}
                     onChange={(e) => patch({ steps: d.steps.map((x, j) => (j === i ? e.target.value : x)) })}
-                    placeholder="一个够得着的小步…"
+                    placeholder="这一步做什么…"
                     className={inputCls}
                     style={inputStyle}
                   />

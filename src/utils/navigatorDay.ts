@@ -234,7 +234,7 @@ const BUILTIN_SIGNATURES: Record<string, string[]> = {
   'builtin-toaster': ['报告：待命中。', '今日目标：理解一个玩笑。', '本机体不烤面包，只守护阁下。', '情感模块：运行中，结论未知。', '观测继续。阁下的一切都值得记录。'],
   'builtin-bear': ['帅熊今天也在熊！', '甜甜圈三个，心情满格熊。', '想你了，但熊不说熊。', '今天的风有点帅，像熊。', '来吧，把烦心事交给熊！'],
 };
-const NEUTRAL_SIGNATURES = ['慢一点也没关系。', '有话就说，我在。', '今天先把一件事做好。', '风不错，心情也还行。', '不急，一步一步来。'];
+const NEUTRAL_SIGNATURES = ['有话就说，我在。', '今天话不多，你问我答。', '刚发了会儿呆。', '下午有点困。', '在理东西，理到一半。'];
 
 /** 没 Key / 失败时的签名（按日期 + 人格挑一句） */
 export function signatureTemplate(preset: NavigatorPreset, traits: PersonaTraits | null, f: OwnDayFacts): string {

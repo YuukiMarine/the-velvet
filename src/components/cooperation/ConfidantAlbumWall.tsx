@@ -433,7 +433,7 @@ const FriendCardBack = ({ f, onOpen, onCrop, onProfile }: {
         <GoalLine goal={f.profile.goal} compact className="mt-3" colors={{ ink: sk.ink, sub: sk.sub, accent: sk.accent }} />
       ) : (
       <p className="mt-3 text-[11px] leading-relaxed" style={{ color: sk.sub }}>
-        还未缔结 COOP 契约——两张塔罗尚未互相照亮。递出契约，Ta 就会正式落座这面墙。
+        还没缔结 COOP。发起提议，Ta 接受后才有亲密度和能力加成。
       </p>
       )}
 
@@ -983,7 +983,7 @@ export const ConfidantAlbumWall = ({ confidants, onOpenDetail, onCreate, canCrea
             {current.prayer?.waitingReciprocity && !current.prayer.alreadyPrayed && (
               <p className="mx-auto mt-2 max-w-[21rem] text-[12px] font-black leading-relaxed"
                  style={{ color: isP4 ? '#b26a00' : isP5 ? '#c00008' : p3 ? P3R.magenta : 'var(--color-primary)' }}>
-                ✦ 今日未回应对方祈愿
+                ✦ Ta 今天的祈愿还没回
               </p>
             )}
           </div>

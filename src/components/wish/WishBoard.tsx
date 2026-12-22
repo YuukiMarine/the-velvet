@@ -37,7 +37,7 @@ export interface WishBoardSkin {
   /** 行底（列表项背景） */
   rowBg: string;
   /**
-   * 「直接落在舞台上」的字色 / 线色——空态那段说明、底部「＋ 记下一个愿望」。
+   * 「直接落在舞台上」的字色 / 线色——空态那段说明、底部「＋ 写一个愿望」。
    *
    * 这两处和上面那批不是一个衬底：ink/sub/line 是画在 rowBg 那张卡**里面**的，
    * 舞台底则是页面自己的底色。黄频道夜间正好把这两者掰成了相反极性——愿望行仍是
@@ -120,7 +120,7 @@ export function WishBoard({ skin }: { skin: WishBoardSkin }) {
       {active.length === 0 ? (
         <p className="px-1 py-5 text-center text-[12px] leading-relaxed" style={{ color: stageSub }}>
           还没有愿望。<br />
-          写下一个远一点的——记录时把事挂上去，就能看见自己在靠近它。
+          写一个想实现的。以后记录时把事挂上去，这里会显示进度。
         </p>
       ) : (
         active.map((w) => {
@@ -276,7 +276,7 @@ export function WishBoard({ skin }: { skin: WishBoardSkin }) {
           className="w-full py-2 text-[11px] font-black"
           style={{ border: `1px dashed ${stageLine}`, color: stageSub, borderRadius: skin.radius }}
         >
-          ＋ 记下一个愿望
+          ＋ 写一个愿望
         </button>
       )}
 

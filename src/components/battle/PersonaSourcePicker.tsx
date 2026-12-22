@@ -5,7 +5,7 @@ import { PERSONA_SOURCES } from '@/utils/battleAI';
 import type { PersonaSourceId } from '@/types';
 
 /** 附加题的题面（觉醒问答第五题下方，可不答） */
-export const PERSONA_SOURCE_QUESTION = '你心中所熟知的、构成你的力量之源来自于：';
+export const PERSONA_SOURCE_QUESTION = '你最熟的故事是哪一类：';
 const MAX = 2;
 
 type Tone = 'p3' | 'p4' | 'p5' | 'default';
@@ -55,7 +55,7 @@ export function PersonaSourcePicker({ value, onChange, tone }: {
         })}
       </div>
       <p className="mt-2 text-[10px] font-bold leading-relaxed" style={{ color: c.muted }}>
-        选了就只从这些范围里找你的面具，地域依旧不限；不选则不限范围。
+        选了就只从这些里找人，哪国的都行；不选就都有可能。
       </p>
     </div>
   );

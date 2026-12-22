@@ -682,11 +682,11 @@ export const QuestBoardSheet = ({ open, onClose }: { open: boolean; onClose: () 
           )}
           {board.foreign > 0 && (
             <div className="px-3 py-2 text-[11.5px] font-bold leading-relaxed" style={{ color: tone.sub, background: tone.card, borderRadius: tone.radius }} data-testid="quest-foreign-note">
-              有 {board.foreign} 条委托来自更新的版本，这个版本还看不懂——更新 App 后就能看到。
+              有 {board.foreign} 条委托来自更新的版本，更新 App 后就能看到。
             </div>
           )}
           {board.loaded && board.items.length === 0 && board.foreign === 0 && (
-            <div className="py-8 text-center text-[13px] font-bold" style={{ color: tone.sub }}>本周的委托还在路上，稍后再来。</div>
+            <div className="py-8 text-center text-[13px] font-bold" style={{ color: tone.sub }}>本周的委托还没准备好，稍后再来。</div>
           )}
         </div>
 

@@ -38,21 +38,21 @@ export function ReadingArchive({ onOpen }: Props) {
               <span className="h-[14px] w-[11px]" style={{ background: 'var(--p3r-cyan, #35d1e8)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
               <span className="h-[14px] w-[11px]" style={{ background: 'rgba(53,209,232,0.5)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
             </span>
-            <span className="text-[20px] font-black" style={{ color: P3R.ink }}>尚未有中长期占卜记录</span>
+            <span className="text-[20px] font-black" style={{ color: P3R.ink }}>还没有中长期占卜</span>
             <span aria-hidden className="flex gap-1">
               <span className="h-[14px] w-[11px]" style={{ background: 'rgba(53,209,232,0.5)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
               <span className="h-[14px] w-[11px]" style={{ background: 'var(--p3r-cyan, #35d1e8)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
             </span>
           </div>
-          <p className="mt-2.5 text-[14px] font-bold" style={{ color: '#4b8fd9' }}>发起一次占卜后，此处会保留全部档案</p>
+          <p className="mt-2.5 text-[14px] font-bold" style={{ color: '#4b8fd9' }}>占卜过的都会存在这里</p>
         </div>
       );
     }
     return (
       <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
         <div className="text-5xl mb-3">🔮</div>
-        <div className="text-sm">尚未有中长期占卜记录</div>
-        <div className="text-xs mt-1 opacity-70">发起一次占卜后，此处会保留全部档案</div>
+        <div className="text-sm">还没有中长期占卜</div>
+        <div className="text-xs mt-1 opacity-70">占卜过的都会存在这里</div>
       </div>
     );
   }

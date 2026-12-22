@@ -21,19 +21,19 @@ const PRESETS: Array<{
   {
     label: '学习成长',
     icon: '📚',
-    desc: '适合注重知识积累与综合成长的你',
+    desc: '五个词都偏日常',
     names: { knowledge: '知识', guts: '胆量', dexterity: '灵巧', kindness: '温柔', charm: '魅力' },
   },
   {
     label: '冒险勇士',
     icon: '⚔️',
-    desc: '适合喜欢挑战与行动导向的你',
+    desc: '五个词都像游戏角色的面板',
     names: { knowledge: '智慧', guts: '勇气', dexterity: '敏捷', kindness: '仁慈', charm: '威望' },
   },
   {
     label: '自定义',
     icon: '✏️',
-    desc: '自由设定五项属性的名称',
+    desc: '五个名字自己起',
     isCustom: true,
     names: { knowledge: '', guts: '', dexterity: '', kindness: '', charm: '' },
   },
@@ -74,11 +74,11 @@ const GUIDE_SLIDES = [
     subtitle: 'JOURNAL',
     accent: '#7dd3fc',
     points: [
-      '在「行动」页写下你做了什么，用大白话就行',
+      '在「行动」页写下做了什么，一句话就行',
       '点「分析关键词」自动配点，也可以自己调每项属性（0–5）',
-      '忘了记也没关系——一周内的事都能补，选个日期就行',
-      '标成「重要事件」的，日历上会用琥珀色圆点亮出来',
-      '「统计」页有每周 / 每月的 AI 总结，替你回头看一眼',
+      '忘了记可以补，一周以内的日子都能选',
+      '标成「重要事件」的，日历上会有一个琥珀色圆点',
+      '「统计」页可以让 AI 写每周、每月的总结',
     ],
   },
   {
@@ -89,8 +89,8 @@ const GUIDE_SLIDES = [
     points: [
       '建任务时绑定属性与点数，完成就自动加点',
       '「每日重复」用来养习惯，「长期目标」记累计次数',
-      '大事可以拆成子步，一步步勾掉，收官时有一次结算',
-      '还没想清楚的事先写成「愿望」，想动手了再转成任务',
+      '大事拆成几步，一步步勾掉，全部做完另有一笔奖励',
+      '还没想清楚的先写成「愿望」，要动手了再建任务挂上去',
     ],
   },
   {
@@ -99,9 +99,9 @@ const GUIDE_SLIDES = [
     subtitle: 'GROWTH',
     accent: '#fcd34d',
     points: [
-      '成就达成后要你自己去点亮 —— 那一下是留给你的仪式',
-      '技能跟属性等级绑定，够级了在「技能」页解锁',
-      '解锁之后，对应属性的每次加点都会多拿一点',
+      '成就达成后，要自己去点一下才算解锁',
+      '属性到了等级，就能在「技能」页解锁对应的技能',
+      '解锁以后，那项属性每次加点都会多一些',
       '「统计」页看成长曲线、属性分布和连续天数',
     ],
   },
@@ -111,8 +111,8 @@ const GUIDE_SLIDES = [
     subtitle: 'CONFIDANT',
     accent: '#f9a8d4',
     points: [
-      '用 22 张大阿卡纳代表你身边重要的人或关系',
-      '记录互动会涨亲密度，等级上去解锁道具与日常加成',
+      '一个同伴对应一张大阿卡纳，一共 22 张',
+      '一起做了什么就记一笔，亲密度会涨，涨到等级有加成',
       '每天可以向同伴祈愿（凌晨 4 点重置），互相祈愿双方都多拿',
       '登录后输入对方 UserID 就能缔结 COOP，亲密度与历史双向同步',
     ],
@@ -123,10 +123,10 @@ const GUIDE_SLIDES = [
     subtitle: 'LEDGER',
     accent: '#fdba74',
     points: [
-      '一句话记一笔，AI 替你认出金额和类目',
+      '一句话记一笔，AI 认金额和类目',
       '首页看总余额与本月预算环，还有「今天还可以花多少」',
-      '「成长」类的支出会回过来给属性加点 —— 花在自己身上的不算白花',
-      '可以给一笔标「值 / 不值」，月底回头看的时候最有用',
+      '「成长」类的支出会给属性加点',
+      '每一笔都能标「值 / 不值」，月底一起看',
     ],
   },
   {
@@ -135,11 +135,11 @@ const GUIDE_SLIDES = [
     subtitle: 'BATTLE',
     accent: '#c4b5fd',
     points: [
-      '「影时间」降临时（默认周五至周日 20:00），暗影出现',
-      '先召唤属于你的 Persona，为五项属性各绑一套技能',
-      '出招看局势：伤害、暴击、蓄力、易伤各有各的用处',
-      '打赢有大量属性点；拖着不打，暗影会自己回血',
-      '想再往深处走，就顺着高塔一层层往上爬，越高奖励越重',
+      '影时间（默认周五到周日 20:00 起）可以进塔打暗影',
+      '先召唤 Persona，五项属性各有一套技能',
+      '暗影有弱点属性，打中弱点能多动一次',
+      '打赢给很多属性点；拖着不打，暗影会自己回血',
+      '塔有好几层，越往上奖励越多',
     ],
   },
   {
@@ -148,10 +148,10 @@ const GUIDE_SLIDES = [
     subtitle: 'NAVIGATOR',
     accent: '#a5b4fc',
     points: [
-      '底部中央的 ◈ 随时叫出来，说人话就能记账、加任务、写记录',
-      '它记得你手头在做的事，会在合适的时候提一句',
+      '点底部中间的黑猫（宽屏在左侧栏），打字就能记账、加任务、写记录',
+      '它记得你手头在做的事，隔几天会问一句',
       '人格可以换，也可以自己捏一个',
-      '聊天原文只存在你的设备上，永远不上传',
+      '聊天原文只存在这台设备上，不上传',
     ],
   },
 ];
@@ -672,13 +672,13 @@ export const WelcomeModal = () => {
                 />
 
                 <p className="text-base mb-2" style={{ color: 'rgba(255,255,255,0.5)' }}>
-                  欢迎来到你的成长空间
+                  把做过的事记下来
                 </p>
                 <p
                   className="text-sm mb-10 leading-relaxed"
                   style={{ color: 'rgba(255,255,255,0.28)' }}
                 >
-                  在这里，每一次行动都将化作<br />灵魂成长的印记。
+                  记一笔，五项属性里有一项就长几点。
                 </p>
 
                 {/* CTA */}
@@ -756,7 +756,7 @@ export const WelcomeModal = () => {
                         <div className="flex-1 min-w-0">
                           <div className="font-bold text-base mb-0.5">登录云端同步</div>
                           <div className="text-xs" style={{ color: 'rgba(255,255,255,0.78)' }}>
-                            邮箱验证码登录，自动拉取你的所有数据
+                            用邮箱验证码登录，把数据拉回来
                           </div>
                         </div>
                         <div className="text-xl opacity-70">→</div>
@@ -903,7 +903,7 @@ export const WelcomeModal = () => {
               >
                 <h2 className="text-2xl font-bold mb-2 text-white">你叫什么名字？</h2>
                 <p className="text-sm mb-6" style={{ color: 'rgba(255,255,255,0.35)' }}>
-                  这将是你在靛蓝色房间中的称呼
+                  以后都这么叫你，随时能改
                 </p>
                 <input
                   type="text"
@@ -916,13 +916,7 @@ export const WelcomeModal = () => {
                   className="w-full px-4 py-3 rounded-xl text-white placeholder-white/25 focus:outline-none focus:ring-2 focus:ring-violet-400/25 focus:border-violet-400/50 border border-white/10 bg-white/[0.05] text-lg mb-1 transition-all"
                   autoFocus
                 />
-                <p
-                  className="text-xs mb-6"
-                  style={{ color: 'rgba(255,255,255,0.15)' }}
-                >
-                  可以是你的名字、代号或任何你喜欢的称呼
-                </p>
-                <div className="flex gap-3">
+                <div className="mt-5 flex gap-3">
                   <button
                     onClick={() => setStep('welcome')}
                     className="px-5 py-3 rounded-xl font-medium"
@@ -956,9 +950,9 @@ export const WelcomeModal = () => {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
               >
-                <h2 className="text-2xl font-bold mb-2 text-white">选择你的成长风格</h2>
+                <h2 className="text-2xl font-bold mb-2 text-white">五项属性叫什么</h2>
                 <p className="text-sm mb-5" style={{ color: 'rgba(255,255,255,0.35)' }}>
-                  这将预设你的五项属性名称，之后也可以在设置中修改
+                  先挑一套，之后在设置里还能改
                 </p>
                 <div className="space-y-3 mb-5">
                   {PRESETS.map((preset, index) => {
@@ -1040,7 +1034,7 @@ export const WelcomeModal = () => {
                                   className="text-xs font-medium mb-3"
                                   style={{ color: '#c4b5fd' }}
                                 >
-                                  填写你的五项属性名称
+                                  五个名字都要填
                                 </p>
                                 {ATTR_IDS.map(id => (
                                   <div key={id} className="flex items-center gap-2">
@@ -1107,11 +1101,9 @@ export const WelcomeModal = () => {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
               >
-                <h2 className="text-2xl font-bold mb-2 text-white">微调属性名称</h2>
+                <h2 className="text-2xl font-bold mb-2 text-white">改改名字</h2>
                 <p className="text-sm mb-5" style={{ color: 'rgba(255,255,255,0.35)' }}>
-                  以下是基于预设的属性名，可以自由修改。
-                  <br />
-                  初始化后也可随时在设置中调整。
+                  不改也行，之后在设置里还能改。
                 </p>
                 <div className="space-y-3 mb-6">
                   {ATTR_IDS.map(id => (
@@ -1178,7 +1170,7 @@ export const WelcomeModal = () => {
                 </motion.div>
                 <h2 className="text-2xl font-bold mb-2 text-white">你好，{name}！</h2>
                 <p className="text-sm mb-6" style={{ color: 'rgba(255,255,255,0.35)' }}>
-                  你的五项属性已就绪
+                  五项属性都从 Lv.1 开始
                 </p>
                 <div className="grid grid-cols-5 gap-2 mb-8">
                   {ATTR_IDS.map((id, i) => (
@@ -1204,9 +1196,7 @@ export const WelcomeModal = () => {
                   ))}
                 </div>
                 <p className="text-xs mb-6" style={{ color: 'rgba(255,255,255,0.2)' }}>
-                  所有技能描述、成就说明将随属性名同步更新。
-                  <br />
-                  后续可在「设置」中随时修改属性名。
+                  技能和成就里的属性名会跟着改。
                 </p>
                 <div className="flex gap-3">
                   <button
@@ -1261,25 +1251,17 @@ export const WelcomeModal = () => {
                   </motion.div>
                   <h2 className="text-2xl font-bold text-white mb-2">馆长的赐福</h2>
                   <p className="text-sm leading-relaxed" style={{ color: 'rgba(255,255,255,0.4)' }}>
-                    尊敬的客人，既然你踏入了靛蓝色房间，
-                    <br />
-                    说明你并非等闲之辈。
+                    客人，欢迎来到靛蓝色房间。
                   </p>
                   <p className="text-sm mt-2 leading-relaxed" style={{ color: 'rgba(255,255,255,0.55)' }}>
-                    作为初次来访的礼遇，馆长将为你的专长
+                    按规矩，第一次来的人可以挑一项属性，
                     <br />
                     <span className="font-bold" style={{ color: '#c4b5fd' }}>
-                      赐予一项永久祝福
-                    </span>
-                    <span className="text-xs ml-1" style={{ color: 'rgba(255,255,255,0.22)' }}>
-                      （每次加点额外 +1）
+                      以后它每次加点都多 1 点
                     </span>
                   </p>
                 </div>
 
-                <p className="text-xs mb-3 text-center" style={{ color: 'rgba(255,255,255,0.25)' }}>
-                  请选择你最擅长的领域
-                </p>
 
                 <div className="space-y-2 mb-6">
                   {ATTR_IDS.map(id => {
@@ -1312,9 +1294,6 @@ export const WelcomeModal = () => {
                           >
                             {attrNames[id]}
                           </span>
-                          <p className="text-xs mt-0.5" style={{ color: 'rgba(255,255,255,0.25)' }}>
-                            {attrNames[id]}每次加点额外 +1
-                          </p>
                         </div>
                         {selected && (
                           <span className="text-lg flex-shrink-0" style={{ color: '#a78bfa' }}>
@@ -1357,7 +1336,7 @@ export const WelcomeModal = () => {
                     className="flex-1 py-3 rounded-xl font-semibold text-base text-white disabled:opacity-40 disabled:cursor-not-allowed"
                     style={PRIMARY_BTN_STYLE}
                   >
-                    {submitting ? '正在建档…' : submitError ? '再试一次 🦋' : '接受赐福，开始旅程 🦋'}
+                    {submitting ? '正在建档…' : submitError ? '再试一次 🦋' : '就选它，进房间 🦋'}
                   </motion.button>
                 </div>
               </motion.div>

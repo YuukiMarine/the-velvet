@@ -40,7 +40,7 @@ export function buildOfflineDaily(
     ``,
     meaning.reflection,
     ``,
-    `> 离线模式下的静默解读（总体运势：${fortuneLabel}）。若配置 AI API，将获得更贴合你近期处境的注解。`,
+    `> 这是牌面自带的说明（运势：${fortuneLabel}）。填了 AI Key，会按你的近况来写。`,
   ].join('\n');
 
   const attribute: AttributeId = card.relatedAttribute

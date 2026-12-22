@@ -304,10 +304,11 @@ const StraddleTitle = ({ text, size = 50 }: { text: string; size?: number }) => 
 );
 
 // ── 05 · 恭喜升级 ────────────────────────────────────────────────────────────
-export const LevelUpP5 = ({ attributeName, newLevel, isOpen, onClose, masteryStars }: {
+export const LevelUpP5 = ({ attributeName, newLevel, isOpen, onClose, masteryStars, levelTitle }: {
   attributeName: string; newLevel: number; isOpen: boolean; onClose: () => void;
   /** 精通升星（第 6 轮）：有值时文案换「精通 ★N」 */
   masteryStars?: number;
+  levelTitle?: string;
 }) => {
   const anim = useBoldness();
   const stars = masteryStars ?? 0;
@@ -402,7 +403,7 @@ export const LevelUpP5 = ({ attributeName, newLevel, isOpen, onClose, masterySta
               <span aria-hidden className="absolute inset-0" style={{ transform: 'translate(4px,5px)', background: P5R.ink, clipPath: 'polygon(0 52%, 16px 2px, 100% 0, calc(100% - 14px) 100%, 12px calc(100% - 3px))' }} />
               <span aria-hidden className="absolute inset-0" style={{ background: P5R.ink, clipPath: 'polygon(0 52%, 16px 2px, 100% 0, calc(100% - 14px) 100%, 12px calc(100% - 3px))' }} />
               <span aria-hidden className="absolute inset-[3px]" style={{ background: P5R.paper, clipPath: 'polygon(0 52%, 15px 2px, 100% 0, calc(100% - 13px) 100%, 11px calc(100% - 3px))' }} />
-              <span className="relative text-[16px] font-black" style={{ color: P5R.ink, fontFamily: P5_FONT }}>{isMastery ? '满级之后，你还在往前走。' : '继续加油，你越来越强了！'}</span>
+              <span className="relative text-[16px] font-black" style={{ color: P5R.ink, fontFamily: P5_FONT }}>{levelTitle ? `新称号「${levelTitle}」` : isMastery ? `★${stars}` : `Lv.${newLevel}`}</span>
             </motion.div>
           </div>
         </P5Panel>
@@ -541,7 +542,7 @@ export const TodoCompleteP5 = ({ isOpen, onClose, title, totalPoints, unlockHint
 
           {unlockHint && (unlockHint.achievements > 0 || unlockHint.skills > 0) && (
             <div className="relative mt-2 text-center text-[12px] font-black" style={{ color: P5R.paper, fontFamily: P5_FONT }}>
-              ★ 你解锁了新成就 / 新技能！
+              ★ 有新成就 / 新技能，去看看
             </div>
           )}
         </div>
@@ -610,7 +611,7 @@ export const UnlockCutInP5 = ({ isOpen, onClose, heading, name, lines }: {
             transition={{ type: 'spring', stiffness: 340, damping: 26, delay: 0.58 }}
           >
             <p className="text-[14px] font-black leading-snug" style={{ color: P5R.ink, fontFamily: P5_FONT }}>{lines[0]}</p>
-            <p className="text-[14px] font-black leading-snug" style={{ color: P5R.ink, fontFamily: P5_FONT }}>{lines[1]}</p>
+            {lines[1] && <p className="text-[14px] font-black leading-snug" style={{ color: P5R.ink, fontFamily: P5_FONT }}>{lines[1]}</p>}
             <span className="mt-1.5 flex justify-center"><P5Star size={14} fill={P5R.ink} /></span>
           </motion.div>
         </P5Panel>

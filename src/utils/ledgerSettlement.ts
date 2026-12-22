@@ -214,17 +214,17 @@ export function offlineSettlement(d: SettlementData): SettlementResult {
   const parts: string[] = [];
   parts.push(`**这${d.scope === 'week' ? '一周' : '个月'}，你共支出 ${$}${fmtMoney(d.totalExpense)}。**${top ? `钱走得最多的是「${top.label}」（${$}${fmtMoney(top.amount)}）。` : ''}`);
   if (d.growthSpend > 0) {
-    parts.push(`你为「成为更好的自己」投入了 **${$}${fmtMoney(d.growthSpend)}**——这些不会随时间消散，它们沉淀为你的一部分。`);
+    parts.push(`花在学习上的有 **${$}${fmtMoney(d.growthSpend)}**。这一笔，我单独翻了一页来记。`);
   }
   if (d.periodBudget != null) {
     parts.push(d.underBudget
-      ? `你守住了 ${$}${fmtMoney(d.periodBudget)} 的预算线——这份克制，本身就是一种力量。`
-      : `你越过了 ${$}${fmtMoney(d.periodBudget)} 的预算线。无需自责，看见即是开始。`);
+      ? `预算是 ${$}${fmtMoney(d.periodBudget)}，没有用完。客人的手，比我想的要稳。`
+      : `预算是 ${$}${fmtMoney(d.periodBudget)}，已经花过了头。先看看是哪几笔。`);
   }
   if (d.uncounted !== 0) {
-    parts.push(`这段时间你校准过一次余额——让账目与现实对上表，本身就是一种清醒。`);
+    parts.push(`这段时间校准过余额，账上和手里的数对上了。`);
   }
-  parts.push(`愿你与金钱的关系，如与命运的关系一般，渐渐清明。`);
+  parts.push(`账本先合上。下一次，还在这张桌子前见。`);
 
   return { reflection: parts.join('\n\n'), advice: offlineAdvice(d) };
 }
@@ -236,12 +236,12 @@ function offlineAdvice(d: SettlementData): string[] {
   if (d.expectedDailyAvg != null && d.actualDailyAvg > d.expectedDailyAvg * 1.1) {
     tips.push(`日均 ${$}${fmtMoney(d.actualDailyAvg)} 高于预期 ${$}${fmtMoney(d.expectedDailyAvg)}，明天试着压一压`);
   } else if (d.expectedDailyAvg != null && d.actualDailyAvg <= d.expectedDailyAvg) {
-    tips.push(`日均仍在预期内，保持这个节奏`);
+    tips.push(`日均没超，照这样花就行`);
   }
-  if (d.byCat[0]) tips.push(`「${d.byCat[0].label}」占了大头，看看有没有可优化的`);
+  if (d.byCat[0]) tips.push(`「${d.byCat[0].label}」占了大头，想省就从这儿省`);
   if (d.extremes.priciestEntry && d.extremes.priciestEntry.amount >= d.totalExpense * 0.3) {
-    tips.push(`最贵一笔「${d.extremes.priciestEntry.note}」占比不低，下次可三思`);
+    tips.push(`最贵一笔「${d.extremes.priciestEntry.note}」占得不少，下次隔一晚再买`);
   }
-  if (d.growthSpend === 0) tips.push(`这段时间没有「学习」类投入，给成长留一点预算？`);
+  if (d.growthSpend === 0) tips.push(`这段时间没在「学习」上花过钱，想学什么可以排进下一期`);
   return tips.slice(0, 3);
 }

@@ -511,7 +511,7 @@ export function TowerScoutCard({ skin, stratum, node, shadow, relics, echoHealPc
             </div>
           )}
           {pending ? (
-            <p className="relative mt-2 text-[12px] font-semibold leading-relaxed text-white/70">满月当晚的心魔还在显形，生成好会自动换进塔顶，到时候再来。</p>
+            <p className="relative mt-2 text-[12px] font-semibold leading-relaxed text-white/70">满月的心魔还在生成，好了会自动换到塔顶。</p>
           ) : (
             <div className="relative mt-2.5 flex items-center gap-2 text-[11px] font-bold text-white/70">
               <span className="text-white/45">打赢</span><span style={{ color: '#fde68a' }}>{scoutReward(stratum, node, shadow, relics)}</span>

@@ -26,7 +26,7 @@ export const COOP_SHADOW_POOL: CoopShadowArchetype[] = [
   {
     id: 'coop:despair',
     names: ['干枯的藤蔓', '冷却的余温'],
-    description: '吞噬彼此信心的重雾，喜欢在安静的时刻出现。',
+    description: '专挑你们好几天没说话的时候来。',
     weakness: 'kindness',
     accent: '#10B981',
     line: '"你们真的知道彼此吗？"',
@@ -34,7 +34,7 @@ export const COOP_SHADOW_POOL: CoopShadowArchetype[] = [
   {
     id: 'coop:apathy',
     names: ['狂怒的火种', '无名之怒'],
-    description: '把炽热变成冷水的无形之物，偏爱长时间的沉默。',
+    description: '消息回得越慢，它越壮。',
     weakness: 'guts',
     accent: '#EF4444',
     line: '"让一切停下来吧。"',
@@ -42,7 +42,7 @@ export const COOP_SHADOW_POOL: CoopShadowArchetype[] = [
   {
     id: 'coop:envy',
     names: ['破碎的镜中人', '褪色的面具'],
-    description: '从沉默的缝隙里钻出的刺，最会抓对方的影子去吓你。',
+    description: '爱翻旧消息，一条一条地猜。',
     weakness: 'charm',
     accent: '#EC4899',
     line: '"Ta 一定藏着什么。"',
@@ -50,7 +50,7 @@ export const COOP_SHADOW_POOL: CoopShadowArchetype[] = [
   {
     id: 'coop:entropy',
     names: ['谬误的档案', '错乱的方程'],
-    description: '逐渐把"在意"稀释成空白；在它足够厚之前几乎看不见。',
+    description: '让人忘事：约好的日子，说过的话。',
     weakness: 'knowledge',
     accent: '#3B82F6',
     line: '"不用刻意去记。"',
@@ -58,7 +58,7 @@ export const COOP_SHADOW_POOL: CoopShadowArchetype[] = [
   {
     id: 'coop:inertia',
     names: ['迟滞的箭矢', '歪斜的指针'],
-    description: '每次想好好表达就绊住你的那股力气，专挑关键时刻发作。',
+    description: '你打好的字，它一个个删掉。',
     weakness: 'dexterity',
     accent: '#F59E0B',
     line: '"你永远说不对那一句。"',

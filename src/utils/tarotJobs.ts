@@ -799,7 +799,7 @@ async function runFate(ac: AbortController, req: AIRequestData, messages: AIMess
     patchFate({ status: 'error', thinking: false, full, text: full, truncated: true, error: `${cut}${CONTINUE_HINT}` });
     return;
   }
-  if (!r.verdict) r.verdict = '明暗交织 路在脚下';
+  if (!r.verdict) r.verdict = '有晴有雨 照常出门';
   try {
     const cur = useTarotJobs.getState().fate;
     if (!cur || cur.savedId) return;

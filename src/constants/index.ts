@@ -330,11 +330,7 @@ export const HIDDEN_ACHIEVEMENT_IDS = new Set<string>(['your_memory']);
 /** 不给编辑的系统成就：终极成就与隐藏成就 */
 export const SEALED_ACHIEVEMENT_IDS = new Set<string>(['wild_heart', 'your_memory']);
 
-/**
- * 成就解锁弹窗的副文（两行：P5 分行排，其余频道连成一句）。
- * 默认那句「继续努力解锁更多内容」放在终极成就上不对——它已经是最后一个了。
- */
-export const DEFAULT_ACHIEVEMENT_UNLOCK_LINES: [string, string] = ['恭喜你达成新成就！', '继续努力解锁更多内容'];
+/** 成就解锁弹窗的副文（两行：P5 分行排，其余频道连成一句）。没写在这里的成就用它自己的说明（App.tsx） */
 export const ACHIEVEMENT_UNLOCK_LINES: Record<string, [string, string]> = {
   wild_heart: ['感谢您的努力，', '您是最棒的客人。'],
   your_memory: ['您完成了生命中富有意义的其中一年，', '继续向前吧。'],

@@ -602,7 +602,7 @@ export const Account = () => {
 
               {!isNative() && (
                 <p className="text-[13.5px] font-black leading-relaxed" style={{ color: P5R.ink }}>
-                  数据保存在本地，已构建防护但以防万一如需清理浏览器缓存请注意备份数据哦
+                  数据存在这个浏览器里。清缓存之前，先导出一份备份。
                 </p>
               )}
 
@@ -818,7 +818,7 @@ export const Account = () => {
 
             {!isNative() && (
               <p className="px-1 text-[13px] font-semibold leading-relaxed" style={{ color: P3R.ink }}>
-                数据保存在本地，已构建防护但以防万一如需清理浏览器缓存请注意备份数据哦
+                数据存在这个浏览器里。清缓存之前，先导出一份备份。
               </p>
             )}
 
@@ -1034,7 +1034,7 @@ export const Account = () => {
             {/* 非安卓端提示 */}
             {!isNative() && (
               <p className="text-xs text-gray-400 dark:text-gray-500 leading-relaxed">
-                数据保存在本地，已构建防护但以防万一如需清理浏览器缓存请注意备份数据哦
+                数据存在这个浏览器里。清缓存之前，先导出一份备份。
               </p>
             )}
 

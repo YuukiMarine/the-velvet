@@ -505,8 +505,8 @@ export const SlantButton = ({
   );
 };
 
-/** 空态板：浅青大平行四边形 + 居中提示（设计稿「暂无可追踪的信号」区） */
-export const P3EmptySlab = ({ text = '暂无可追踪的信号', className }: { text?: string; className?: string }) => (
+/** 空态板：浅青大平行四边形 + 居中提示 */
+export const P3EmptySlab = ({ text = '这里还是空的', className }: { text?: string; className?: string }) => (
   <div
     className={`flex min-h-[168px] items-center justify-center px-6 ${className ?? ''}`}
     // 浅青 wash 走变量（夜间翻深靛 / 粉翻粉；第 33 批：以前写死，夜间字翻浅后看不见）

@@ -99,8 +99,8 @@ export function WishFulfillDialog({ wish, onClose }: { wish: Wish | null; onClos
               <div className="text-[11px] font-black tracking-[0.4em]" style={{ color: sk.accent }}>{sk.stamp}</div>
               <div className="mt-2 text-[20px] font-black leading-tight">{result.title}</div>
               <div className="mt-4 space-y-1 text-[12px] font-bold" style={{ color: sk.sub }}>
-                <div>这一路你为它记下了 <span style={{ color: sk.accent }}>{result.timesLogged}</span> 次</div>
-                {result.archivedTodos > 0 && <div>同时收起了 {result.archivedTodos} 条在途任务</div>}
+                <div>一共为它记过 <span style={{ color: sk.accent }}>{result.timesLogged}</span> 次</div>
+                {result.archivedTodos > 0 && <div>没做完的 {result.archivedTodos} 条任务也收起来了</div>}
               </div>
               <button
                 type="button"
@@ -118,8 +118,8 @@ export function WishFulfillDialog({ wish, onClose }: { wish: Wish | null; onClos
               <div className="mt-2 text-[19px] font-black leading-tight">{wish.title}</div>
               <p className="mt-3 text-[12px] leading-relaxed" style={{ color: sk.sub }}>
                 {times > 0
-                  ? <>你为它记下过 <span style={{ color: sk.accent }}>{times}</span> 次。确认实现后，名下的子愿望与在途任务会一并收起。</>
-                  : <>确认实现后，名下的子愿望与在途任务会一并收起。</>}
+                  ? <>为它记过 <span style={{ color: sk.accent }}>{times}</span> 次。确认以后，它的子任务和没做完的任务会一起收起来。</>
+                  : <>确认以后，它的子任务和没做完的任务会一起收起来。</>}
               </p>
 
               {/* 长按按钮：环随按压填充；松手即断 */}
@@ -139,7 +139,7 @@ export function WishFulfillDialog({ wish, onClose }: { wish: Wish | null; onClos
                   transition={{ duration: pressing ? (anim ? HOLD_MS / 1000 : 0.3) : 0.18, ease: 'linear' }}
                 />
                 <span className="relative" style={{ color: pressing ? sk.paper : sk.accent }}>
-                  {busy ? '正在收束…' : '长按确认实现'}
+                  {busy ? '正在处理…' : '长按确认实现'}
                 </span>
               </button>
               <button

@@ -26,12 +26,14 @@ interface LevelUpModalProps {
   newLevel: number;
   isOpen: boolean;
   onClose: () => void;
+  /** 这一级 / 这颗星的称号；没有就不出那一行 */
+  levelTitle?: string;
   /** 精通升星（第 6 轮）：有值时整套文案换成「精通 ★N」，newLevel 只当满级数用 */
   masteryStars?: number;
 }
 
 /** P3R 全屏升级演出（p3-modal-05 1:1） */
-const LevelUpP3 = ({ attributeName, newLevel, isOpen, onClose, masteryStars }: LevelUpModalProps) => {
+const LevelUpP3 = ({ attributeName, newLevel, isOpen, onClose, masteryStars, levelTitle }: LevelUpModalProps) => {
   const stars = masteryStars ?? 0;
   const isMastery = stars > 0;
   const containerRef = useModalA11y(isOpen, onClose);
@@ -172,7 +174,7 @@ const LevelUpP3 = ({ attributeName, newLevel, isOpen, onClose, masteryStars }: L
                 </span>
               </div>
 
-              <p className="mt-5 text-[14px] font-black" style={{ color: 'var(--p3r-blue, #1b57ff)' }}>{isMastery ? '满级之后，你还在往前走。' : '继续加油，你越来越强了！'}</p>
+              {levelTitle && <p className="mt-5 text-[14px] font-black" style={{ color: 'var(--p3r-blue, #1b57ff)' }}>新称号「{levelTitle}」</p>}
             </div>
           </motion.div>
         </motion.div>
@@ -186,10 +188,10 @@ export const LevelUpModal = (props: LevelUpModalProps) => {
   const channel = useUiChannel();
   // P5R（p5-modal-05 稿）：红频道换「猩红大板砸落」全屏演出
   if (channel === 'p5') return <LevelUpP5 {...props} />;
-  if (channel === 'p4') return <LevelUpP4 isOpen={props.isOpen} onClose={props.onClose} attributeName={props.attributeName} newLevel={props.newLevel} masteryStars={props.masteryStars} />;
+  if (channel === 'p4') return <LevelUpP4 isOpen={props.isOpen} onClose={props.onClose} attributeName={props.attributeName} newLevel={props.newLevel} masteryStars={props.masteryStars} levelTitle={props.levelTitle} />;
   const p3 = channel === 'p3';
   if (p3) return <LevelUpP3 {...props} />;
-  const { attributeName, newLevel, isOpen, onClose, masteryStars } = props;
+  const { attributeName, newLevel, isOpen, onClose, masteryStars, levelTitle } = props;
   const stars = masteryStars ?? 0;
   const isMastery = stars > 0;
   return (
@@ -217,7 +219,7 @@ export const LevelUpModal = (props: LevelUpModalProps) => {
       <span>→</span>
       <span className="text-yellow-200">{isMastery ? `★${stars}` : `Lv.${newLevel}`}</span>
     </div>
-    <p className="mt-5 text-lg text-white/90">{isMastery ? '满级之后，你还在往前走。' : '继续加油，你越来越强了！'}</p>
+    {levelTitle && <p className="mt-5 text-lg text-white/90">新称号「{levelTitle}」</p>}
   </CelebrationCutIn>
   );
 };

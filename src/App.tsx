@@ -15,7 +15,8 @@ const WelcomeModal = lazy(() => import('@/components/WelcomeModal').then(m => ({
 import { LevelUpModal } from '@/components/LevelUpModal';
 import { SplashScreen } from '@/components/SplashScreen';
 import type { SplashScreenProps } from '@/components/SplashScreen';
-import type { ReturnPayload, Settings } from '@/types';
+import type { AttributeId, ReturnPayload, Settings } from '@/types';
+import { getAttributeLevelTitle, getMasteryTitle } from '@/utils/attributeLevelTitles';
 import { resolveBottomNav } from '@/utils/bottomNav';
 import { AchievementUnlockModal } from '@/components/AchievementUnlockModal';
 import { ACHIEVEMENT_UNLOCK_LINES } from '@/constants';
@@ -116,7 +117,7 @@ function BootLoading() {
           <p className="text-gray-600 dark:text-gray-400">正在读取本地数据…</p>
           {stuck && (
             <div className="mt-5 text-xs text-gray-500 dark:text-gray-400 space-y-3" data-testid="boot-stuck">
-              <p>已经等了 15 秒还没读完——这不正常。多半是上一次没关干净的进程还占着本地数据库，重新加载一般就好。</p>
+              <p>等了 15 秒还没读完。多半是上次没关干净，本地数据库还被占着，重新加载一般就好。</p>
               <div className="flex gap-2 justify-center">
                 <button onClick={() => window.location.reload()} className="px-3 py-1.5 rounded-lg bg-blue-500 text-white font-semibold">重新加载</button>
                 <button onClick={() => void copy()} className="px-3 py-1.5 rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 font-semibold">
@@ -915,9 +916,9 @@ function App() {
             <div className="flex items-start gap-3 px-4 py-3 rounded-2xl bg-amber-500/95 text-white shadow-xl backdrop-blur-sm">
               <span className="text-lg flex-shrink-0">⚠</span>
               <div className="flex-1 text-xs leading-relaxed">
-                <div className="font-semibold mb-0.5">这条密码重置链接已不再支持</div>
+                <div className="font-semibold mb-0.5">这条密码重置链接不能用了</div>
                 <div className="opacity-90">
-                  重置密码的入口已迁移到新的页面。请到登录弹窗点"忘记密码"重新申请一份邮件，直接点击新邮件里的按钮即可完成重置。
+                  重置密码换了新页面。到登录弹窗点「忘记密码」重新收一封邮件，点邮件里的按钮就行。
                 </div>
               </div>
               <button
@@ -1072,6 +1073,9 @@ function App() {
                    attributeName={levelUpNotification.displayName}
                    newLevel={levelUpNotification.level}
                    masteryStars={levelUpNotification.masteryStars}
+                   levelTitle={levelUpNotification.masteryStars
+                     ? getMasteryTitle(levelUpNotification.id as AttributeId, levelUpNotification.masteryStars)
+                     : getAttributeLevelTitle(settings.attributeLevelTitles, levelUpNotification.id as AttributeId, levelUpNotification.level)}
                    isOpen={!!levelUpNotification}
                    onClose={() => setLevelUpNotification(null)}
                  />
@@ -1081,7 +1085,8 @@ function App() {
                {achievementNotification && !modalBlocker && !levelUpNotification && (
                  <AchievementUnlockModal
                    achievementTitle={achievementNotification.title}
-                   lines={ACHIEVEMENT_UNLOCK_LINES[achievementNotification.id]}
+                   lines={ACHIEVEMENT_UNLOCK_LINES[achievementNotification.id]
+                     ?? [useAppStore.getState().achievements.find(a => a.id === achievementNotification.id)?.description ?? '', '']}
                    isOpen={!!achievementNotification}
                    onClose={() => setAchievementNotification(null)}
                  />

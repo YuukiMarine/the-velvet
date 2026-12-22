@@ -136,29 +136,29 @@ type CopyFn = (ctx: CopyCtx) => NotifText;
 const COPY: Record<NotifContentType, CopyFn[]> = {
   meeting: [
     (c) => ({ title: '周日会议', body: `今天是「${c.orgName}」的周日会议：给这周打个分，写一句下周目标。` }),
-    (c) => ({ title: `「${c.orgName}」开会了`, body: '会议只有一件事：写下下周想做到的那一句。' }),
+    (c) => ({ title: `「${c.orgName}」开会了`, body: '写一句下周想做到的事就行。' }),
   ],
   quests: [
-    () => ({ title: '委托板', body: '新的一周，委托板换了三张新委托——有空来看看。' }),
-    () => ({ title: '本周委托', body: '三张委托已经贴在板上了，做完记得来领。' }),
+    () => ({ title: '委托板', body: '委托板换了三张新的，有空来看看。' }),
+    () => ({ title: '本周委托', body: '本周的三张委托贴出来了，做完记得来领。' }),
   ],
   tarot: [
-    () => ({ title: '靛蓝色房间', body: '客人，今日的塔罗尚未翻开……命运在等你抽取。' }),
-    () => ({ title: '今日塔罗', body: '牌阵已为你铺好。来翻开属于今天的那一张吧。' }),
-    () => ({ title: '靛蓝色房间', body: '黎明的牌面还盖着。今天的指引，要现在揭晓吗？' }),
+    () => ({ title: '靛蓝色房间', body: '客人，今天的塔罗还没抽。' }),
+    () => ({ title: '今日塔罗', body: '牌洗好了，抽一张再出门？' }),
+    () => ({ title: '靛蓝色房间', body: '今天的牌还扣着。' }),
   ],
   todos: [
     (c) => ({
       title: '夜间结算',
       body: c.todoCount > 0
-        ? `还有 ${c.todoCount} 件修行未竟。今夜，要不要再走一步？`
-        : '今天的修行清单还空着——给自己留一笔记录吧。',
+        ? `今天还剩 ${c.todoCount} 件没做，先挑最小的一件？`
+        : '今天的任务清单是空的，记一条也行。',
     }),
     (c) => ({
       title: '今日待办',
       body: c.todoCount > 0
-        ? `${c.todoCount} 件小事仍在等你。完成它们，再合上这一天。`
-        : '入夜了。今天走过的路，值得被记下一笔。',
+        ? `还剩 ${c.todoCount} 件。做不完的，改到明天也行。`
+        : '今天做了什么？记一条再睡。',
     }),
   ],
   countercurrent: [
@@ -166,8 +166,8 @@ const COPY: Record<NotifContentType, CopyFn[]> = {
     (c) => ({ title: '逆流预警', body: `「${c.attrNames}」好几天没动过。今天给它加过点，明天就不扣。` }),
   ],
   summary: [
-    () => ({ title: '成长总结', body: '上一段日子的总结写好了，放在记录页等你查阅。' }),
-    () => ({ title: '新的回响', body: '你的旅程被记成了一篇总结。点开读读这段时间的自己吧。' }),
+    () => ({ title: '成长总结', body: '上一期的总结写好了，在记录页。' }),
+    () => ({ title: '总结写好了', body: '点开看看这段时间都记了什么。' }),
   ],
   together: [
     (c) => (c.pactNudged
@@ -175,12 +175,12 @@ const COPY: Record<NotifContentType, CopyFn[]> = {
       : { title: '一起进步', body: `和${c.pactPartner}约好的「${c.pactTitle}」，今天还没完成。` }),
     (c) => (c.pactNudged
       ? { title: `${c.pactPartner}催你了`, body: `约好的「${c.pactTitle}」，还差你这一份。` }
-      : { title: '一起进步', body: `${c.pactPartner}在等你——「${c.pactTitle}」今天还差一步。` }),
+      : { title: '一起进步', body: `和${c.pactPartner}约好的「${c.pactTitle}」，今天还没打卡。` }),
   ],
   record: [
-    () => ({ title: '夜间结算', body: '客人，今天还没有在房间里留下一笔……此刻的你，也值得被记下。' }),
-    () => ({ title: '今日记录', body: '这一天就要合上了。要不要回来，记下你走过的痕迹？' }),
-    () => ({ title: '靛蓝色房间', body: '房间为你留着灯。今天的故事，还没有人书写。' }),
+    () => ({ title: '夜间结算', body: '客人，今天还没记过一条。' }),
+    () => ({ title: '今日记录', body: '今天的记录还是空的，睡前记一条？' }),
+    () => ({ title: '靛蓝色房间', body: '今天做过什么？写一句就算记上了。' }),
   ],
 };
 
@@ -433,7 +433,7 @@ export async function sendTestNotification(): Promise<boolean> {
       notifications: [{
         id: NOTIF_ID_TEST,
         title: '靛蓝色房间',
-        body: '欢迎回来，客人。这是一条测试提醒——通知链路已就绪。',
+        body: '客人，这是一条测试提醒。能看到它，通知就没问题。',
         extra: { source: 'f2a-test' },
       }],
     });

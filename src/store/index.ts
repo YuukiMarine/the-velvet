@@ -7473,8 +7473,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       date: toLocalDateKey(now),
       type: 'star_shift',
       narrative: payload.summary
-        ? `以当前状态重新落墨 —— ${payload.summary}`
-        : '以当前状态重新落墨',
+        ? `星移重写：${payload.summary}`
+        : '用星移重写了一遍',
       createdAt: now,
     });
     await get().loadConfidants();
@@ -7504,7 +7504,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         confidantId: id,
         date: toLocalDateKey(now),
         type: 'archived',
-        narrative: '你将这段关系暂时收进了抽屉',
+        narrative: '暂时归档',
         createdAt: now,
       });
     }
@@ -7637,7 +7637,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       confidantId: id,
       date: today,
       type: 'item_used',
-      narrative: `${current.name} 在战斗中施以援手：${buff.title}`,
+      narrative: `${current.name} 在战斗里帮了一把：${buff.title}`,
       createdAt: now,
     });
     await get().loadConfidants();
@@ -7728,7 +7728,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         date: today,
         type: 'decay',
         delta: -1,
-        narrative: `已有 ${diffDays} 天未与 ${c.name} 互动，羁绊悄然褪色`,
+        narrative: `${diffDays} 天没和 ${c.name} 互动，亲密度 -1`,
         createdAt: now,
       });
       changed = true;

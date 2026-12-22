@@ -108,7 +108,7 @@ export const CelebrationModal = ({
                 transition={{ delay: 0.45, duration: 0.4 }}
                 className="text-sm text-gray-500 dark:text-gray-400 mt-1"
               >
-                选择这周最用力的方向，领取奖励
+                选一项属性领奖励
               </motion.p>
             </div>
 

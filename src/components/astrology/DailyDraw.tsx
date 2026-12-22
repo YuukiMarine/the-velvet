@@ -150,7 +150,7 @@ export function DailyDraw() {
         if (pending.pickedIndex !== null && restored[pending.pickedIndex]) {
           // 选过牌但任务不在内存里（进程被杀过）：直接回到「重试 / 离线兜底」，牌面保持不变
           setPickedIndex(pending.pickedIndex);
-          setErrorMsg('上次的解读没能完成——这张牌已经为你留着，直接继续就好。');
+          setErrorMsg('上次的解读没写完，牌还留着，点一下接着来。');
           setPhase('error');
         } else {
           setPhase('pick');
@@ -261,14 +261,12 @@ export function DailyDraw() {
           <div className="flex items-start gap-2.5 px-4 py-3" style={{ clipPath: slantClip(10), background: P3R.cyanPale }}>
             <span aria-hidden className="mt-0.5 h-[14px] w-[10px] shrink-0" style={{ background: P3R.blue, clipPath: 'polygon(32% 0, 100% 0, 68% 100%, 0 100%)' }} />
             <p className="text-[12px] font-semibold leading-relaxed" style={{ color: P3R.ink }}>
-              尚未配置 AI API。可前往「设置 → AI 服务」配置后获得定制解读；
-              或以离线兜底文案完成今日抽卡——将使用牌面描述生成通用解读。
+              还没填 AI Key，这次会用牌面自带的说明。想按你的近况解读，去「设置 → AI 服务」填一个。
             </p>
           </div>
         ) : (
           <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/40 rounded-2xl p-4 text-xs text-amber-700 dark:text-amber-300 leading-relaxed">
-            尚未配置 AI API。可前往「设置 → AI 服务」配置后获得定制解读；
-            或以离线兜底文案完成今日抽卡——将使用牌面描述生成通用解读。
+            还没填 AI Key，这次会用牌面自带的说明。想按你的近况解读，去「设置 → AI 服务」填一个。
           </div>
         )
       )}
@@ -289,10 +287,10 @@ export function DailyDraw() {
           {p3 && <CyanSlashes />}
           <span>
             {phase === 'intro'  && '正在洗牌…'}
-            {phase === 'pick'    && '从三张牌中选择一张'}
-            {phase === 'flipping' && '揭示命运…'}
-            {phase === 'calling'  && (jobText ? '解读者正在落笔' : '正在解读星象…')}
-            {phase === 'error'    && '解读遇到了阻碍'}
+            {phase === 'pick'    && '三张里选一张'}
+            {phase === 'flipping' && '翻开…'}
+            {phase === 'calling'  && (jobText ? '正在写解读…' : '正在看牌…')}
+            {phase === 'error'    && '解读没写出来'}
           </span>
           {p3 && <CyanSlashes />}
         </h2>
@@ -300,11 +298,11 @@ export function DailyDraw() {
           className={p3 ? 'mt-1.5 text-[12px] font-semibold' : p5 ? 'mt-1.5 text-[12px] font-bold' : 'text-[11px] text-gray-400 dark:text-gray-500 mt-1'}
           style={p3 ? { color: P3R.grey } : p5 ? { color: '#a9a49b' } : undefined}
         >
-          {phase === 'intro'   && '今日的星象正在汇聚'}
-          {phase === 'pick'    && '每日仅一次，慎重选择'}
-          {phase === 'flipping' && '正位 / 逆位皆有意义'}
-          {phase === 'calling'  && (thinking && !jobText ? '解读者正在思索，离开这页也不会中断' : '结合您近期的处境')}
-          {phase === 'error'    && '可重试 AI 或改用离线兜底'}
+          {phase === 'intro'   && '每天抽一次'}
+          {phase === 'pick'    && '每天只能抽一次'}
+          {phase === 'flipping' && '正位、逆位各有各的意思'}
+          {phase === 'calling'  && (thinking && !jobText ? '离开这页也不会中断' : '会参考你最近的记录')}
+          {phase === 'error'    && '可以重试，或者直接用牌面说明'}
         </p>
       </div>
 
@@ -406,25 +404,11 @@ export function DailyDraw() {
             <button
               onClick={handleTryOffline}
               className={p3 ? 'flex-1 py-3 font-black text-sm' : 'flex-1 py-3 rounded-2xl font-bold text-sm bg-black/5 dark:bg-white/10 text-gray-700 dark:text-gray-200'}
-              style={p3 ? { clipPath: slantClip(10), background: '#dcebf4', color: P3R.ink } : undefined}
+              style={p3 ? { clipPath: slantClip(10), background: '#dcebf4', color: '#0a1230' } : undefined}
             >
-              使用离线兜底
+              用牌面说明
             </button>
           </div>
-        </div>
-      )}
-
-      {/* 占位：抽牌前展示三张候选的说明栏 */}
-      {phase === 'pick' && noApiKey && (
-        <div className="flex justify-center">
-          <button
-            onClick={() => {
-              // 未配置 API 的情况下：点击任意卡仍会用离线兜底
-            }}
-            className="text-xs text-gray-400 dark:text-gray-500 underline"
-          >
-            未配置 API — 选择任意卡牌将使用离线兜底
-          </button>
         </div>
       )}
     </div>
@@ -464,7 +448,7 @@ function StreamPanel({ text, thinking, progress, p5, p3 }: { text: string; think
               progress={progress}
               size={124}
               color={p3 ? '#1b57ff' : p5 ? '#c00008' : '#d4af37'}
-              label={thinking ? '解读者正在思索' : '正在解读星象'}
+              label={thinking ? '正在看牌' : '正在写解读'}
               textColor={p5 ? '#494540' : undefined}
             />
           </div>
@@ -709,7 +693,7 @@ function DoneView({ d }: { d: DailyDivination }) {
           transition={{ delay: 0.4 }}
           className="text-center text-[10px] text-gray-400 dark:text-gray-500"
         >
-          每日一抽，明日再会。
+          今天抽过了，明天再来。
         </motion.div>
       </AnimatePresence>
     </div>

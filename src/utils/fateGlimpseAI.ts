@@ -219,26 +219,26 @@ export function buildOfflineFateGlimpse(
   const domName = attrNames[domAttr] ?? domAttr;
 
   const tone = badish >= 3 ? 'rough' : goodish >= 4 ? 'bright' : 'mixed';
-  const verdict = tone === 'bright' ? '七星连缀 势在必行'
-    : tone === 'rough' ? '暗流之下 静水深流'
-    : '明暗交织 路在脚下';
+  const verdict = tone === 'bright' ? '顺风七日 放手去做'
+    : tone === 'rough' ? '风浪不小 先稳住船'
+    : '有晴有雨 照常出门';
 
   const summary = [
-    `七天前，《${firstCard?.name ?? '起始之牌'}》为这段旅程起了头；到今天，《${lastCard?.name ?? '收束之牌'}》把线收在了此刻。`,
-    reversed >= 4 ? '这一程走得并不轻省，多数时候你是在与惯性角力。' : '大势尚顺，波折只是间奏。',
-    `命运在这七天里反复落在「${domName}」上：它既是你被看见的地方，也是下一步的支点。`,
+    `七天前第一张抽到《${firstCard?.name ?? '无名之牌'}》，今天是《${lastCard?.name ?? '无名之牌'}》。`,
+    `${days.length} 张里${reversed > 0 ? `有 ${reversed} 张逆位` : '一张逆位都没有'}，${reversed >= 4 ? '这一周不算轻松。' : '大体还算顺。'}`,
+    `「${domName}」出现得最多，有 ${counts.get(domAttr) ?? 0} 次。`,
   ].join('');
 
   const outlook = tone === 'bright'
-    ? `接下来三天顺风仍在。已经点着的火别让它熄，趁势把最想推进的那件事再往前推一格；警惕的只有一样——把顺利误认为理所当然。`
+    ? `接下来三天还是顺的，最想推进的那件事，趁现在往前推一格。别因为顺就漏了细节。`
     : tone === 'rough'
-      ? `接下来三天宜稳不宜急。把大事拆小，先守住每天一件确定能完成的事；低潮期的推进比顺境更算数，牌面会记得。`
-      : `接下来三天明暗参半：有一件事会给你正反馈，也有一件事考验耐心。分清哪件值得用力，别把力气平均摊薄。`;
+      ? `接下来三天先求稳。大事拆小，每天做完一件有把握的就行。`
+      : `接下来三天有顺有不顺。挑最要紧的一件先做，别的往后放。`;
 
   const advice = [
-    `· 顺着「${domName}」再安排一次具体行动，让这周的侧重延续成惯性`,
-    `· 挑一个未完成的愿望，为它写下最小的下一步（十分钟内能做完的那种）`,
-    `· 三天 buff 生效期间，每天至少记录一件事——首次记录会得到命运的馈赠`,
+    `· 「${domName}」再安排一件具体的事，这周它出现得最多`,
+    `· 挑一个没完成的愿望，写下十分钟能做完的那一步`,
+    `· 加成这三天，每天至少记一条，当天第一条会多加 1 点`,
   ].join('\n');
 
   return { verdict, summary, outlook, advice };

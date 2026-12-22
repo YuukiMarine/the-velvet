@@ -858,7 +858,7 @@ export const BattleArena = () => {
                               <P5Viewfinder>
                                 <P5RingStar size={92} rings={[P5R.ink, P5R.paper, P5R.ink, P5R.red]} step={0.13} />
                               </P5Viewfinder>
-                              <p className="text-[16px] font-black" style={{ color: P5R.ink, fontFamily: P5_FONT }}>你尚未召唤 Persona</p>
+                              <p className="text-[16px] font-black" style={{ color: P5R.ink, fontFamily: P5_FONT }}>还没有 Persona</p>
                               <P5Btn tone="red" seed={631} rot={-1.2} onClick={() => setShowPersonaCreate(true)} className="w-[78%]" bodyClassName="!py-3.5 !text-[21px]">
                                 召唤 Persona
                               </P5Btn>
@@ -871,7 +871,7 @@ export const BattleArena = () => {
                           {/* 设计稿：碎裂星徽直接坐在水面上（无卡壳）+ 蓝青渐变大梯形召唤钮 */}
                           <div className="space-y-6 pt-8 pb-4 text-center">
                             <ShatteredStar />
-                            <p className="text-[16px] font-black" style={{ color: P3R.ink }}>你尚未召唤 Persona</p>
+                            <p className="text-[16px] font-black" style={{ color: '#eaf2ff' }}>还没有 Persona</p>
                             <button
                               type="button"
                               onClick={() => setShowPersonaCreate(true)}
@@ -893,7 +893,7 @@ export const BattleArena = () => {
                           {p4
                             ? <span className="inline-block"><P4Magnifier size={44} rim="#131313" glass="rgba(249,161,27,0.45)" /></span>
                             : <p className="text-4xl">⚔️</p>}
-                          <p className="text-gray-500 dark:text-gray-400 text-sm">你尚未召唤 Persona</p>
+                          <p className="text-gray-500 dark:text-gray-400 text-sm">还没有 Persona</p>
                           <button
                             onClick={() => setShowPersonaCreate(true)}
                             className={p4 ? 'px-7 py-3 rounded-2xl font-black text-[#131313] transition-colors' : 'px-6 py-3 rounded-xl font-bold text-white transition-colors'}
@@ -926,14 +926,14 @@ export const BattleArena = () => {
                         )}
                         <div className={`${battleCard} p-6 text-center space-y-4`}>
                           <p className={p3 ? 'text-[15px] font-black' : 'text-gray-500 dark:text-gray-400 text-sm'} style={p3 ? { color: P3R.ink } : undefined}>
-                            影时间高塔隐于夜色——第 1 区层尚未显形
+                            塔还没出现，先把第 1 层叫出来
                           </p>
                           <button
                             onClick={() => setShowReveal(true)}
                             className={p3 ? 'px-8 py-3 text-[17px] font-black text-white active:brightness-95' : 'px-6 py-3 rounded-xl font-bold text-white transition-colors'}
                             style={p3 ? { clipPath: slantClip(10), background: P3R.magenta } : { background: 'linear-gradient(135deg, #dc2626, rgb(var(--color-battle-rgb)))' }}
                           >
-                            {revealButtonLabel('🗼 区层显形仪式')}
+                            {revealButtonLabel('🗼 召出第 1 层')}
                           </button>
                         </div>
                       </div>
@@ -1018,7 +1018,7 @@ export const BattleArena = () => {
                               className="w-full px-4 py-2.5 rounded-xl text-left text-xs leading-relaxed"
                               style={{ background: 'rgba(220,38,38,0.1)', border: '1px solid rgba(220,38,38,0.3)', color: '#f87171' }}
                             >
-                              🌕 月相日·异变加深——心魔已回满，气息比上周更加危险（点击知悉）
+                              🌕 又过了一周：心魔回满了血，还多了一条词缀（点一下收起）
                             </motion.button>
                           )}
                         </AnimatePresence>
@@ -1032,24 +1032,24 @@ export const BattleArena = () => {
                           let body: string;
                           if (ms.status === 'installed' && guardIsMoon) {
                             title = `本环守卫 · ${shadow?.name ?? ms.name ?? '月度心魔'}`;
-                            body = '满月凝成的月度心魔。击败它额外 +30 SP，岁时册会收下这一轮满月。';
+                            body = '满月才有的月度心魔。打赢多给 30 SP，岁时册盖一枚满月印。';
                           } else if (ms.date !== todayKey) {
                             return null;
                           } else if (ms.status === 'generating' && ms.eligible === true) {
                             title = '月度心魔显形中……';
-                            body = '这一环的顶层稍后开放——它正在把这个月凝成形。';
+                            body = '它正在生成，这一环的顶层等一会儿再开。';
                           } else if (ms.status === 'generating') {
                             title = '今晚满月';
-                            body = '回廊底部有什么在凝聚……今晚新开的那一环，守卫会换成这个月的月度心魔。';
+                            body = '今晚新开的那一环，守卫会换成这个月的月度心魔。';
                           } else if (ms.status === 'ready') {
                             title = `今晚满月 · ${ms.name ?? '月度心魔'}`;
-                            body = '它在回廊底部等你——今晚新开的那一环，守卫会换成它。';
+                            body = '今晚新开的那一环，守卫会换成它。';
                           } else if (ms.status === 'skipped') {
                             title = '今晚满月';
-                            body = '这一环是今天之前就进来的——这个月的月度心魔不会出现，下个满月再见。';
+                            body = '这一环是今天之前进来的，遇不到这个月的月度心魔，等下个满月。';
                           } else if (ms.status === 'defeated') {
                             title = `${ms.name ?? '月度心魔'} · 已封印`;
-                            body = '这一轮满月已经收进岁时册。';
+                            body = '满月印已经收进岁时册。';
                           } else {
                             return null;
                           }
@@ -1084,7 +1084,7 @@ export const BattleArena = () => {
                               你在回望第 {stratum?.level} 区层
                             </p>
                             <p className="text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
-                              这里的收获照常进背包，但进度、HP 上限与档案都不动。
+                              掉的东西照常进背包，进度、HP 上限和档案不变。
                             </p>
                             <button
                               onClick={async () => {
@@ -1150,8 +1150,8 @@ export const BattleArena = () => {
                               </p>
                               <p className="text-xs text-gray-400 dark:text-gray-500 leading-relaxed">
                                 {stratum?.abyssRing
-                                  ? <>回廊仍在向下盘旋——守卫的词缀会一环比一环更多。<br />最深纪录：第 {Math.max(battleState?.abyssHighestRing ?? 0, stratum.abyssRing)} 环</>
-                                  : <>它替你写的那句结论，已经被你划掉了。<br />塔顶之上没有天空——只有向下盘旋的「深渊回廊」。</>}
+                                  ? <>越往下，守卫带的词缀越多。<br />最深纪录：第 {Math.max(battleState?.abyssHighestRing ?? 0, stratum.abyssRing)} 环</>
+                                  : <>它替你写的那句结论，已经被你划掉了。<br />塔顶上面是「深渊回廊」，一环一环往下走。</>}
                               </p>
                               <motion.button
                                 whileTap={{ scale: 0.96 }}
@@ -1171,29 +1171,29 @@ export const BattleArena = () => {
                               </motion.button>
                               {!sessionActive && (
                                 <p className="text-[10px] text-gray-400 dark:text-gray-500">
-                                  {enteredToday ? '今晚的攀登已结束——新环将在下次潜入时等你' : '环显形后，影时间潜入即可进入'}
+                                  {enteredToday ? '今晚爬完了，下一环下次再进' : '开了以后，等影时间就能进'}
                                 </p>
                               )}
                             </div>
                           ) : (
                             <div className={`${battleCard} p-6 text-center space-y-4`}>
                               <p className={p3 ? 'text-[15px] font-black' : 'text-gray-500 dark:text-gray-400 text-sm'} style={p3 ? { color: P3R.ink } : undefined}>
-                                区层已攻略——上方的黑暗开始蠕动
+                                这一层打通了，上面还有
                               </p>
                               <button
                                 onClick={() => setShowReveal(true)}
                                 className={p3 ? 'px-8 py-3 text-[17px] font-black text-white active:brightness-95' : 'px-6 py-3 rounded-xl font-bold text-white transition-colors'}
                                 style={p3 ? { clipPath: slantClip(10), background: P3R.magenta } : { background: 'linear-gradient(135deg, #dc2626, rgb(var(--color-battle-rgb)))' }}
                               >
-                                {revealButtonLabel(`🗼 显形第 ${nextStratumLevel} 区层`)}
+                                {revealButtonLabel(`🗼 召出第 ${nextStratumLevel} 层`)}
                               </button>
                             </div>
                           )
                         ) : todayLocked ? (
                           <div className={`${battleCard} p-5 text-center space-y-1`}>
                             <p className="text-2xl">🌙</p>
-                            <p className="text-sm font-bold text-gray-700 dark:text-gray-300">今晚的攀登已结束</p>
-                            <p className="text-xs text-gray-400 dark:text-gray-500">进度已被月光标记——明晚再潜入。</p>
+                            <p className="text-sm font-bold text-gray-700 dark:text-gray-300">今晚爬完了</p>
+                            <p className="text-xs text-gray-400 dark:text-gray-500">进度存好了，明晚再来。</p>
                           </div>
                         ) : (
                           <motion.button
@@ -1301,7 +1301,7 @@ export const BattleArena = () => {
                       <div className="flex items-center gap-3 px-4 py-3.5">
                         <div className="flex-1">
                           <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">启用逆影战场</p>
-                          <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">关闭后将隐藏战斗功能及其全部入口（首页与菜单）</p>
+                          <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">关掉后，首页和菜单里都不再出现战场</p>
                         </div>
                         {/* 统一 Toggle（v2.7）：此前是手搓圆角开关——P5 毯式重皮盖不到它，
                             黑白斜切世界里孤零零一颗圆角胶囊（用户上报「开关底部不该是圆角」），
@@ -1322,7 +1322,7 @@ export const BattleArena = () => {
                       <div className="flex items-center gap-3 px-4 py-3.5">
                         <div className="flex-1">
                           <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">影之评语</p>
-                          <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">登塔回顾附一句 AI 点评（需配置 API Key）</p>
+                          <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">下塔结算时 AI 说一句，要填 API Key</p>
                         </div>
                         <Toggle
                           checked={settings.battleCommentEnabled !== false}
@@ -1565,8 +1565,8 @@ export const BattleArena = () => {
             <p className="text-center text-[10px] font-black uppercase tracking-[0.4em] text-gray-500">revisit</p>
             <h3 className="mt-1 text-center text-lg font-black text-white">回头看看</h3>
             <p className="mt-2 text-center text-[12px] leading-relaxed text-gray-400">
-              走过的区层还在原处。重游只为再刷一遍战利品与 SP——<br />
-              不推进度、不加 HP 上限，心魔也不会再入档案。
+              再打一遍，刷战利品和 SP。<br />
+              进度、HP 上限和档案不变。
             </p>
             <div className="mt-4 space-y-2">
               {Array.from({ length: maxCleared }, (_, i) => i + 1).map(lv => (

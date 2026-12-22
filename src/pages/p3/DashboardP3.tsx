@@ -42,26 +42,7 @@ import { StarChartP3, type StarItem } from '@/components/StarChartP3';
 import { OnThisDayGlyph, OnThisDaySlide, useOnThisDay } from '@/components/dashboard/OnThisDaySheet';
 import { SeasonStampBadge } from '@/components/dashboard/SeasonStampBadge';
 import { moonPhaseOf } from '@/utils/moonPhase';
-
-// 问候副题池（与 Dashboard.tsx SUBTEXTS 同源；P3R 版去 emoji——设计稿为纯文字蓝副题）
-const SUBTEXTS: Record<string, string[]> = {
-  dawn: ['新的一天，从现在开始', '破晓时分，充满希望', '清晨最是宝贵的时光', '早起的鸟儿有虫吃'],
-  morning: ['上午阳光正好，继续加油', '来杯茶，开始高效的上午', '今天的努力从这里出发', '专注一件事，今天就够了'],
-  noon: ['记得好好吃饭休息', '午休一会儿，下午更清醒', '日正当中，能量满格', '犒劳一下自己吧'],
-  afternoon: ['喝杯水，起来活动一下', '下午适合深度学习', '放首歌，找回状态', '离目标又近了一步'],
-  dusk: ['今天的努力都算数', '收获感悟的黄金时刻', '傍晚散个步，清空思绪', '夕阳下的你格外有魅力'],
-  evening: ['享受宁静的夜晚时光', '记录今天的收获吧', '夜晚适合沉淀与反思', '适当放松，明天更精彩'],
-  night: ['注意休息，明天继续', '夜深了，给自己点掌声', '深夜努力的人终会发光', '好好睡一觉，明天见'],
-};
-const getSlot = (h: number) => {
-  if (h >= 5 && h < 9) return 'dawn';
-  if (h >= 9 && h < 12) return 'morning';
-  if (h >= 12 && h < 14) return 'noon';
-  if (h >= 14 && h < 17) return 'afternoon';
-  if (h >= 17 && h < 19) return 'dusk';
-  if (h >= 19 && h < 22) return 'evening';
-  return 'night';
-};
+import { HOME_SUBTEXTS, daySlotOf } from '@/constants/homeGreetings';
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -418,14 +399,11 @@ export const DashboardP3 = () => {
   const rootRef = useRef<HTMLDivElement>(null);
 
   const now = new Date();
-  const subtext = useMemo(() => {
-    const pool = SUBTEXTS[getSlot(now.getHours())];
+  const greeting = useMemo(() => {
+    const pool = HOME_SUBTEXTS[daySlotOf(now.getHours())];
     return pool[Math.floor(Math.random() * pool.length)];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // 问候语开头自带 emoji（夜间是 🌙/🌟）。首页日期卡旁边就是真实月相图形，
-  // 再挂一个系统黄色月亮 emoji 既撞义又破配色——这里摘掉开头的 emoji 只留文字。
-  const greeting = useMemo(() => subtext.replace(/^\s*\p{Extended_Pictographic}[️‍\p{Extended_Pictographic}]*\s*/u, ''), [subtext]);
 
   // ── BIG DEAL 聚合卡数据 + 二级面板 ──
   const [dealPanelId, setDealPanelId] = useState<string | null>(null);
@@ -598,11 +576,11 @@ export const DashboardP3 = () => {
           </svg>
         }
         onClick={() => go('astrology')}
-        title={drawn && drawnCard ? `${drawnCard.name} · ${drawn.orientation === 'upright' ? '正位' : '逆位'}` : '今日星象尚未展开'}
+        title={drawn && drawnCard ? `${drawnCard.name} · ${drawn.orientation === 'upright' ? '正位' : '逆位'}` : '今天还没抽牌'}
         sub={
           drawn && drawnCard
             ? `${settings.attributeNames[drawn.effect.attribute]} × ${drawn.effect.multiplier}${drawn.advice ? ` · ${drawn.advice}` : ''}`
-            : '点击进入星象，从三张塔罗中抽取一张'
+            : '三张里翻一张'
         }
       />
     </div>,
@@ -756,7 +734,7 @@ export const DashboardP3 = () => {
               onClick={jumpToCallingCardSection}
               className="flex min-w-0 flex-1 items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
             >
-              <span className="min-w-0 flex-1 truncate">还没有宣言卡——立下一个倒计时或目标宣言</span>
+              <span className="min-w-0 flex-1 truncate">还没有宣告卡，给要紧的事立个倒计时</span>
               <span aria-hidden style={{ color: P3R.blue }}>›</span>
             </button>
             {/* 关闭：拆成并列 button（不嵌套），主体 min-w-0 可收缩，× 不会被挤出被裁 */}
@@ -803,7 +781,7 @@ export const DashboardP3 = () => {
               {todayTodos.length === 0 ? (
                 <div className="flex h-full min-h-[96px] items-center gap-2.5 pl-7 pr-5">
                   <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: P3R.cyan }} />
-                  <span className="min-w-0 flex-1 text-[17px] font-black" style={{ color: P3R.ink }}>暂无可追踪的信号</span>
+                  <span className="min-w-0 flex-1 text-[17px] font-black" style={{ color: P3R.ink }}>今天还没有任务</span>
                   {/* 空态行动出口（UI 审计 U3）：没有它，新用户要自己悟出去「行动」页建任务 */}
                   <button
                     type="button"

@@ -327,7 +327,7 @@ export function TowerEchoModal({ onChoose }: EchoProps) {
         <SlantPanel className="p-5 space-y-4 text-center">
         <p className="text-3xl">🌙</p>
         <p className="text-white font-black text-base">月光回响</p>
-        <p className="text-gray-300 text-sm leading-relaxed">一小片月光落在塔层间。它愿意回应你一次——</p>
+        <p className="text-gray-300 text-sm leading-relaxed">这儿能歇口气，两样里挑一样：</p>
         <div className="flex gap-2">
           <button
             onClick={() => { triggerLightHaptic(); playSound('/pi.mp3', 0.4); onChoose('heal'); }}
@@ -382,10 +382,10 @@ export function TowerRecapModal({ reason, stats, stratum, comment, onClose }: Re
       ? { accent: '#f87171', rgb: '248,113,113', title: '败退……', ink: '#ffffff' }
       : { accent: '#a5b4fc', rgb: '165,180,252', title: '下塔结算', ink: '#12102e' };
   const flavor = reason === 'clear'
-    ? `【${stratum.name}】的心魔已被讨伐——上方的黑暗开始蠕动。`
+    ? `【${stratum.name}】的心魔打赢了，上面还有一层。`
     : reason === 'defeat'
-      ? '体力耗尽。塔记住了你倒下的位置——进度已保留。'
-      : '今晚到此为止。塔层的进度已被月光标记。';
+      ? '体力没了。爬到哪一层都记着，下次接着来。'
+      : '今晚到这儿，进度存好了。';
 
   const hero: Array<[string, string]> = [
     ['攀升层数', `${stats?.floorsClimbed ?? 0}`],
@@ -497,7 +497,7 @@ export function TowerRecapModal({ reason, stats, stratum, comment, onClose }: Re
               border: reason === 'clear' ? 'none' : `1px solid rgba(${tone.rgb},0.5)`,
             }}
           >
-            {reason === 'clear' ? '静候上方显形' : '返回'}
+            {reason === 'clear' ? '去看下一层' : '返回'}
           </motion.button>
         </SlantPanel>
       </motion.div>

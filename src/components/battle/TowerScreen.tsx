@@ -124,7 +124,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
   const handleSelectNode = async (node: StratumNode) => {
     // 满月心魔还在显形：顶层先锁着（生成完会自动换进来）
     if (node.type === 'boss' && stratum.moonBossPending) {
-      onToast('🌕 月度心魔还在显形——稍等片刻再来');
+      onToast('🌕 月度心魔还在生成，过一会儿再来');
       return;
     }
     const moved = await moveToTowerNode(node.id);
@@ -174,10 +174,10 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
             .filter(tc => tc.date === toLocalDateKey())
             .reduce((s, tc) => s + (tc.count ?? 1), 0);
           if (todayDone < 3) {
-            onToast('📜 白昼的勤勉不足——石碑没有回应（今日完成待办 ≥3 后再来）');
+            onToast('📜 今天做完的待办不到 3 件，石碑没反应');
           } else if (battleState.towerSession?.prepDrawnId) {
             await towerAdjust({ spDelta: 8 });
-            onToast('📜 试炼通过——备战已满，转化 +8 SP');
+            onToast('📜 通过了。备战已经满了，换成 +8 SP');
           } else {
             const [buff] = rollPrepDraw(1);
             if (buff) {
@@ -191,8 +191,8 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
         case 'removeAffix': {
           const removed = await useAppStore.getState().removeRandomShadowAffix();
           onToast(removed
-            ? `🌗 烙印剥落——【${AFFIX_POOL[removed].name}】从心魔身上消散了`
-            : '🌗 祭坛沉默——心魔身上已无烙印可洗');
+            ? `🌗 洗掉了【${AFFIX_POOL[removed].name}】`
+            : '🌗 心魔身上没有词缀可洗');
           break;
         }
         case 'echoLine': case 'nothing': break;
@@ -209,7 +209,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
     if (!text.includes('{echo}')) return text;
     const acts = useAppStore.getState().activities;
     const pick = [...acts].reverse().find(a => a.important) ?? acts[acts.length - 1];
-    return text.replace('{echo}', (pick?.description ?? '继续向上，别停下').slice(0, 24));
+    return text.replace('{echo}', (pick?.description ?? '杂音太大，听不清').slice(0, 24));
   };
 
   const finishEvent = async () => {
@@ -235,7 +235,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
         setQuiz({ questions, reward: post.quizReward });
       } else {
         await towerAdjust({ spDelta: post.quizReward });
-        onToast(`🪞 镜子沉默地注视你 · +${post.quizReward} SP`);
+        onToast(`🪞 答完了 · +${post.quizReward} SP`);
       }
     }
   };
@@ -248,9 +248,9 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
     if (allCorrect && reward > 0) {
       await towerAdjust({ spDelta: reward });
       playSound('/battle-seal.mp3', 0.5);
-      onToast(`🪞 镜中的你微微一笑 · +${reward} SP`);
+      onToast(`🪞 全答对了 · +${reward} SP`);
     } else {
-      onToast('🪞 镜面暗了下去——但它记住了你诚实的样子');
+      onToast('🪞 没全对，这次没有奖励');
     }
   };
 
@@ -372,7 +372,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
             <span className="flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-black" style={{ background: 'rgba(253,230,138,0.14)', color: '#fde68a', boxShadow: 'inset 0 0 0 1px rgba(253,230,138,0.4)', ...twShape(skin, 1.3, 4, 6), lineHeight: 1.2 }}>
               <BuffGlyph kind="moon" />满月
             </span>
-            {stratum.moonBossPending ? '月度心魔显形中——顶层稍后开放' : `本环守卫是月度心魔「${shadow?.name}」`}
+            {stratum.moonBossPending ? '月度心魔还在生成，顶层稍后开放' : `本环守卫是月度心魔「${shadow?.name}」`}
           </p>
         )}
         {/* 深渊周常（第 6 轮）：本环规则 + 本周最好 */}
@@ -461,10 +461,10 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
                 </div>
               </motion.div>
             ) : (
-              <p key="end" className="py-2 text-center text-xs text-white/50">前路已尽——本区层的黑暗到头了</p>
+              <p key="end" className="py-2 text-center text-xs text-white/50">这一层走到头了</p>
             )
           ) : (
-            <p key="over" className="py-2 text-center text-xs text-white/50">今晚的攀登已结束——进度已保留</p>
+            <p key="over" className="py-2 text-center text-xs text-white/50">今晚爬完了，进度存好了</p>
           )}
         </AnimatePresence>
       </div>

@@ -69,11 +69,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '愚者', nameEn: 'The Fool',
     upright: {
       keywords: ['新的开始', '自由', '纯粹', '冒险', '可能性'],
-      meaning: '带着赤子之心迈向未知，一切尚未定义，正因如此充满可能。',
+      meaning: '刚要上路，行李不多，前面什么样还不知道。',
     },
     reversed: {
       keywords: ['鲁莽', '犹豫', '天真', '错失时机'],
-      meaning: '过度谨慎或过度冲动，在原地打转。',
+      meaning: '没看路就往前冲，或者站在路口迟迟不走。',
     },
     advice: {
       upright: '今日适合踏出舒适区，做一件完全陌生的事。',
@@ -86,11 +86,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '魔术师', nameEn: 'The Magician',
     upright: {
       keywords: ['行动', '创造', '技艺', '主动', '意志'],
-      meaning: '你拥有此刻所需的全部工具，关键是抬手去用。',
+      meaning: '工具都在桌上了，就差动手。',
     },
     reversed: {
       keywords: ['操控', '才华错置', '自欺'],
-      meaning: '能力被用错方向，或陷入口惠而实不至。',
+      meaning: '有本事，用错了地方；或者光说不练。',
     },
     advice: {
       upright: '今天是动手做的日子，不是再研究一天的日子。',
@@ -103,11 +103,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '女祭司', nameEn: 'The High Priestess',
     upright: {
       keywords: ['直觉', '静默', '内省', '潜意识'],
-      meaning: '答案藏在表象之下，倾听那个不说话的声音。',
+      meaning: '心里已经有数，只是还没说出来。',
     },
     reversed: {
       keywords: ['迷茫', '自我隔绝', '信号混乱'],
-      meaning: '内心的声音被杂念覆盖，需要先安静下来。',
+      meaning: '听了太多别人的意见，自己的想法反而听不清。',
     },
     advice: {
       upright: '少说几句，多写几行，让直觉浮上来。',
@@ -120,11 +120,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '皇后', nameEn: 'The Empress',
     upright: {
       keywords: ['丰盛', '滋养', '创造', '温柔', '生命力'],
-      meaning: '你所投入的温柔与耐心，会在这段时间开花。',
+      meaning: '养着的东西开始长了，吃的用的都不缺。',
     },
     reversed: {
       keywords: ['过度付出', '停滞', '依赖'],
-      meaning: '把心血倾倒在不回报的土壤里，是时候收回一点。',
+      meaning: '照顾别人太多，自己那份一直没顾上。',
     },
     advice: {
       upright: '好好吃饭、好好睡觉、给身边人一点好东西。',
@@ -137,11 +137,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '皇帝', nameEn: 'The Emperor',
     upright: {
       keywords: ['秩序', '权威', '框架', '掌控'],
-      meaning: '为混乱建立规则，才是真正的自由。',
+      meaning: '该定规矩的时候，把乱的事一条条排好。',
     },
     reversed: {
       keywords: ['僵化', '控制欲', '固执'],
-      meaning: '规则变成枷锁，执着反而让你失去主动权。',
+      meaning: '规矩定得太死，反倒把自己卡住了。',
     },
     advice: {
       upright: '今天适合立 SOP，写清楚自己的一天。',
@@ -154,11 +154,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '教皇', nameEn: 'The Hierophant',
     upright: {
       keywords: ['传承', '指引', '信念', '师长'],
-      meaning: '站在前人的肩膀上，比自己摸索更远。',
+      meaning: '照老办法来，问懂行的人。',
     },
     reversed: {
       keywords: ['打破常规', '个人信念', '反叛'],
-      meaning: '不再照规矩走，凭自己的信念行事——自由了，也可能失了准绳。',
+      meaning: '不想照老规矩来了，要走自己的路，分寸得自己拿。',
     },
     advice: {
       upright: '去读一本公认的经典，别老看最新的。',
@@ -171,11 +171,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '恋人', nameEn: 'The Lovers',
     upright: {
       keywords: ['抉择', '连接', '价值', '合一'],
-      meaning: '一段真正的关系，始于你先认识自己选择了什么。',
+      meaning: '遇上合得来的人，或者碰上一个要选的岔口。',
     },
     reversed: {
       keywords: ['犹豫', '价值冲突', '错位'],
-      meaning: '想要的和该要的在拉扯，别急着下结论。',
+      meaning: '想要的和该要的对不上，两头都舍不得。',
     },
     advice: {
       upright: '今天做的选择，和"你是谁"有关，慎重。',
@@ -188,11 +188,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '战车', nameEn: 'The Chariot',
     upright: {
       keywords: ['决心', '前进', '掌控', '胜利'],
-      meaning: '两股相反的力量被你驾驭到同一方向——这是胜利。',
+      meaning: '两匹马朝一个方向跑，拉得动了。',
     },
     reversed: {
       keywords: ['失控', '分心', '内耗'],
-      meaning: '车在原地打转，是你还没决定去哪。',
+      meaning: '很用力，可两匹马各跑各的，车没怎么动。',
     },
     advice: {
       upright: '选一件事，只做它，全力冲。',
@@ -205,11 +205,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '力量', nameEn: 'Strength',
     upright: {
       keywords: ['温柔的力量', '耐心', '内在', '驯服'],
-      meaning: '真正的强大不是压制，是温柔地引导野性。',
+      meaning: '有耐心，慢慢磨，狮子也会把嘴闭上。',
     },
     reversed: {
       keywords: ['自我怀疑', '情绪失控', '软弱'],
-      meaning: '力气没有用错，只是今天暂时找不到它。',
+      meaning: '底气不太够，一点小事就压不住火。',
     },
     advice: {
       upright: '面对让你想发火的事，先深呼吸三次。',
@@ -222,11 +222,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '隐士', nameEn: 'The Hermit',
     upright: {
       keywords: ['独处', '内省', '真知', '灯塔'],
-      meaning: '你需要一个人待一会，灯才能亮。',
+      meaning: '一个人提着灯走，想清楚了再回来。',
     },
     reversed: {
       keywords: ['孤立', '回避', '过度自我封闭'],
-      meaning: '独处成了逃避，回来的时候到了。',
+      meaning: '一个人待得太久，有点走不出来了。',
     },
     advice: {
       upright: '今天少开会，多一个人走路。',
@@ -239,11 +239,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '命运之轮', nameEn: 'Wheel of Fortune',
     upright: {
       keywords: ['转机', '循环', '机缘', '变化'],
-      meaning: '轮子在转，你能做的是站稳重心。',
+      meaning: '轮子转到这边了，运气有变化。',
     },
     reversed: {
       keywords: ['停滞', '厄运循环', '抗拒变化'],
-      meaning: '同样的坑掉第三次了，是该换条路。',
+      meaning: '同一个坑又踩了一次，运气卡住了。',
     },
     advice: {
       upright: '今天留意一个看似不相关的小事，它可能是转折。',
@@ -256,11 +256,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '正义', nameEn: 'Justice',
     upright: {
       keywords: ['公平', '责任', '因果', '清醒'],
-      meaning: '你得到的，正是你一直在选择的总和。',
+      meaning: '做了什么就得到什么，账算得很清。',
     },
     reversed: {
       keywords: ['不公', '逃避责任', '偏见'],
-      meaning: '把结果归于别人，等于把自己的主动权也丢了。',
+      meaning: '账没算公平，或者有人不肯认。',
     },
     advice: {
       upright: '今日适合处理拖了很久的账、合同、文件。',
@@ -273,11 +273,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '倒吊人', nameEn: 'The Hanged Man',
     upright: {
       keywords: ['视角转换', '暂停', '臣服', '牺牲'],
-      meaning: '倒过来看，世界完全不同了。',
+      meaning: '暂时动不了，倒着看，看见的东西不一样。',
     },
     reversed: {
       keywords: ['僵住', '无意义的等待', '自我牺牲'],
-      meaning: '你不是在沉淀，你是在拖。',
+      meaning: '等了很久也没等来什么，白耗着。',
     },
     advice: {
       upright: '今天允许自己什么都不做，观察就好。',
@@ -290,11 +290,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '死神', nameEn: 'Death',
     upright: {
       keywords: ['结束', '蜕变', '放下', '新生'],
-      meaning: '不是毁灭，是完成。允许它结束，下一个才会来。',
+      meaning: '一件事到头了，腾出地方给下一件。',
     },
     reversed: {
       keywords: ['抗拒改变', '停滞', '未愈合'],
-      meaning: '旧的死不透，新的活不起来。',
+      meaning: '早该结束的还拖着，新的进不来。',
     },
     advice: {
       upright: '清理一件旧物、一段关系、一条过时的习惯。',
@@ -307,11 +307,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '节制', nameEn: 'Temperance',
     upright: {
       keywords: ['平衡', '调和', '耐心', '融合'],
-      meaning: '两种看似矛盾的东西，可以不断注入彼此。',
+      meaning: '两杯水来回倒，不多不少，刚刚好。',
     },
     reversed: {
       keywords: ['失衡', '极端', '急躁'],
-      meaning: '你正在用过度证明自己。慢一点。',
+      meaning: '用力过头，杯子里的水洒了。',
     },
     advice: {
       upright: '今天做任何事都少一点，能量要留给后半程。',
@@ -324,11 +324,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '恶魔', nameEn: 'The Devil',
     upright: {
       keywords: ['束缚', '沉迷', '欲望', '阴影'],
-      meaning: '锁链是自己挂上的，也可以自己取下。',
+      meaning: '知道不该，还是放不下，链子其实没锁。',
     },
     reversed: {
       keywords: ['觉醒', '挣脱', '释放'],
-      meaning: '你已经看清楚了那个困住你的东西，接下来是行动。',
+      meaning: '看清是什么拴着自己了，正在往外挣。',
     },
     advice: {
       upright: '今天小心冲动消费/暴食/拖延——那不是放松，是吞噬。',
@@ -341,11 +341,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '塔', nameEn: 'The Tower',
     upright: {
       keywords: ['突变', '崩解', '顿悟', '解放'],
-      meaning: '建立在沙上的塔倒了，这是好事，虽然当下很痛。',
+      meaning: '事情突然塌了，瞒着的也露出来了。',
     },
     reversed: {
       keywords: ['延迟的崩溃', '警告', '避免'],
-      meaning: '你正在撑一个早该放下的东西，能撑多久？',
+      meaning: '早晚要塌的，现在还硬撑着。',
     },
     advice: {
       upright: '今天若有意外，别反抗，看看它露出来的是什么真相。',
@@ -358,11 +358,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '星星', nameEn: 'The Star',
     upright: {
       keywords: ['希望', '疗愈', '指引', '灵感'],
-      meaning: '经历了塔之后，星光是温柔的承诺。',
+      meaning: '最难的一段过去了，又有盼头了。',
     },
     reversed: {
       keywords: ['失望', '信念丢失', '焦虑'],
-      meaning: '短暂地找不到北，但星星并没有消失。',
+      meaning: '有点泄气，觉得没什么盼头。',
     },
     advice: {
       upright: '今天做一件不求结果的事，只为悦己。',
@@ -375,11 +375,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '月亮', nameEn: 'The Moon',
     upright: {
       keywords: ['幻象', '潜意识', '不安', '梦'],
-      meaning: '看到的未必是真相，但感受是真的。',
+      meaning: '看不太清，容易自己吓自己。',
     },
     reversed: {
       keywords: ['真相浮现', '迷雾散', '释然'],
-      meaning: '一直担心的事没那么糟，或者你终于敢看它了。',
+      meaning: '雾散了，原来没那么吓人。',
     },
     advice: {
       upright: '今天做的决定可能带有情绪，先睡一觉再定。',
@@ -392,11 +392,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '太阳', nameEn: 'The Sun',
     upright: {
       keywords: ['喜悦', '成功', '清晰', '生命力'],
-      meaning: '没有阴影的一天。享受它，不必心虚。',
+      meaning: '天气好，事情也顺，高兴就是高兴。',
     },
     reversed: {
       keywords: ['短暂失意', '过度乐观', '自欺的快乐'],
-      meaning: '一时的低落，或者把"看起来都好"当成了"真的都好"。',
+      meaning: '有点提不起劲，或者高兴得早了点。',
     },
     advice: {
       upright: '去晒太阳，真的。',
@@ -409,11 +409,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '审判', nameEn: 'Judgement',
     upright: {
       keywords: ['觉醒', '召唤', '更生', '和解'],
-      meaning: '你听见了那个一直在呼唤你的声音，起身吧。',
+      meaning: '号角响了，搁着的事该有个交代。',
     },
     reversed: {
       keywords: ['自责', '犹豫', '错失召唤'],
-      meaning: '过度审判自己，让该迈出的那步卡住了。',
+      meaning: '老翻旧账，把自己绊住了。',
     },
     advice: {
       upright: '今天回应一件你"总有一天要做"的事。',
@@ -426,11 +426,11 @@ const RAW_MAJOR: RawTarotCard[] = [
     name: '世界', nameEn: 'The World',
     upright: {
       keywords: ['完成', '整合', '圆满', '成就'],
-      meaning: '一个长周期正在收尾。合上这一章，值得庆祝。',
+      meaning: '一圈走完了，该有的都有了。',
     },
     reversed: {
       keywords: ['未竟', '缺口', '停滞于终局'],
-      meaning: '差一点就好，但那一点正是关键。',
+      meaning: '就差最后一点，没收尾。',
     },
     advice: {
       upright: '今天适合回顾并做一次总结，让完成的真正完成。',
@@ -467,74 +467,74 @@ interface MinorData {
 
 // Wands — 权杖（火/胆量：激情、行动、冲突）
 const WANDS: MinorData[] = [
-  { number: 1,  upKw: ['灵感', '火花', '起点'],      upMean: '一团全新的火在你手心燃起。', rvKw: ['拖延', '熄火'],       rvMean: '想做的事还没开始就被浇了冷水。' },
-  { number: 2,  upKw: ['规划', '远眺'],              upMean: '站在高处看清下一步去哪。',   rvKw: ['犹豫', '范围不清'],   rvMean: '想要的太多，具体的一步迈不出。' },
-  { number: 3,  upKw: ['扩张', '等船'],              upMean: '你撒出去的已经在回来的路上。', rvKw: ['延迟', '受阻'],       rvMean: '船没回来，但其实还没到时间。' },
-  { number: 4,  upKw: ['庆贺', '归属'],              upMean: '一个小阶段完成，值得庆祝。', rvKw: ['松懈', '根基动摇'],   rvMean: '庆祝来得太早，根基还需巩固。' },
-  { number: 5,  upKw: ['冲突', '较劲'],              upMean: '摩擦带来的是进步，不是敌意。', rvKw: ['内耗', '避免冲突'],   rvMean: '假装没事反而让问题长大。' },
-  { number: 6,  upKw: ['凯旋', '被认可'],            upMean: '这一次你确实赢了，收下。',   rvKw: ['虚名', '落差'],       rvMean: '掌声响了却没带来满足。' },
-  { number: 7,  upKw: ['防守', '坚守'],              upMean: '守住自己的位置，别被吓退。', rvKw: ['退缩', '放弃阵地'],   rvMean: '还没被攻破就先退了。' },
-  { number: 8,  upKw: ['加速', '讯息涌来'],          upMean: '消息、机会、变化一次到位。', rvKw: ['延误', '受阻'],       rvMean: '消息迟迟不来，事情推不动；急也没用，等它到。' },
-  { number: 9,  upKw: ['疲惫的坚持', '最后一关'],    upMean: '离完成只差一步，别现在倒。', rvKw: ['透支', '偏执防御'],   rvMean: '撑着但代价是身心俱疲。' },
-  { number: 10, upKw: ['重担', '接近终点'],          upMean: '肩上压了很多，但你已经快到了。', rvKw: ['压垮', '不愿放下'], rvMean: '其实可以放下一些，是你不肯。' },
-  { number: 11, upKw: ['好奇', '新消息'],            upMean: '一股少年气的热情想出发。',   rvKw: ['浮躁', '空口承诺'],   rvMean: '兴致来得快去得快。' },
-  { number: 12, upKw: ['行动派', '冲刺'],            upMean: '不等想清楚就先上阵。',       rvKw: ['鲁莽', '半途而废'],   rvMean: '冲出去之后发现方向不对。' },
-  { number: 13, upKw: ['热情的领袖', '自信'],        upMean: '你是人群中那团发光的火。',   rvKw: ['独断', '虚荣'],       rvMean: '光太强反而让旁边的人不敢靠近。' },
-  { number: 14, upKw: ['远见', '愿景'],              upMean: '你已看到很远，带着别人一起走。', rvKw: ['专横', '急躁'],     rvMean: '看得远但等不了他人。' },
+  { number: 1,  upKw: ['灵感', '火花', '起点'],      upMean: '冒出一个新点子，手有点痒。', rvKw: ['拖延', '熄火'],       rvMean: '还没开始，劲头先没了。' },
+  { number: 2,  upKw: ['规划', '远眺'],              upMean: '站在高处看地图，想下一步去哪。', rvKw: ['犹豫', '范围不清'],   rvMean: '哪儿都想去，结果哪儿也没去。' },
+  { number: 3,  upKw: ['扩张', '等船'],              upMean: '船已经放出去了，在岸上等消息。', rvKw: ['延迟', '受阻'],       rvMean: '船晚点了，再等等。' },
+  { number: 4,  upKw: ['庆贺', '归属'],              upMean: '一段路走完了，摆桌酒庆祝。', rvKw: ['松懈', '根基动摇'],   rvMean: '酒摆早了，地基还没干。' },
+  { number: 5,  upKw: ['冲突', '较劲'],              upMean: '几个人抢着说话，吵归吵，不记仇。', rvKw: ['内耗', '避免冲突'],   rvMean: '有矛盾不说，越憋越大。' },
+  { number: 6,  upKw: ['凯旋', '被认可'],            upMean: '赢了，有人鼓掌。', rvKw: ['虚名', '落差'],       rvMean: '掌声有了，自己倒没觉得多高兴。' },
+  { number: 7,  upKw: ['防守', '坚守'],              upMean: '站在高处守着，一个对几个。', rvKw: ['退缩', '放弃阵地'],   rvMean: '还没打就先让了。' },
+  { number: 8,  upKw: ['加速', '讯息涌来'],          upMean: '消息一条接一条，事情一下子快起来。', rvKw: ['延误', '受阻'],       rvMean: '该来的消息还没来，急也没用。' },
+  { number: 9,  upKw: ['疲惫的坚持', '最后一关'],    upMean: '身上带着伤，还守着最后一道门。', rvKw: ['透支', '偏执防御'],   rvMean: '撑过头了，见谁都防着。' },
+  { number: 10, upKw: ['重担', '接近终点'],          upMean: '扛得太多，好在快到了。', rvKw: ['压垮', '不愿放下'], rvMean: '有些东西本来不归你扛，你还扛着。' },
+  { number: 11, upKw: ['好奇', '新消息'],            upMean: '听到点新鲜事，坐不住了。', rvKw: ['浮躁', '空口承诺'],   rvMean: '说得热闹，第二天就忘了。' },
+  { number: 12, upKw: ['行动派', '冲刺'],            upMean: '说走就走，先冲出去再说。', rvKw: ['鲁莽', '半途而废'],   rvMean: '冲出去才发现走错了。' },
+  { number: 13, upKw: ['热情的领袖', '自信'],        upMean: '人一到，场子就热了。', rvKw: ['独断', '虚荣'],       rvMean: '风头太盛，旁边的人说不上话。' },
+  { number: 14, upKw: ['远见', '愿景'],              upMean: '看得远，也有人愿意跟。', rvKw: ['专横', '急躁'],     rvMean: '嫌别人慢，什么都要自己来。' },
 ];
 
 // Cups — 圣杯（水/温柔：情感、关系、直觉）
 const CUPS: MinorData[] = [
-  { number: 1,  upKw: ['情感萌芽', '新关系'],         upMean: '一份新情感或创造正在涌出。', rvKw: ['情感堵塞', '错失'],    rvMean: '杯子满了但没人举起它。' },
-  { number: 2,  upKw: ['连结', '相互'],               upMean: '对等的两方互相给予。',       rvKw: ['失衡', '误解'],        rvMean: '一方给得多，一方没接住。' },
-  { number: 3,  upKw: ['共庆', '朋友'],               upMean: '和值得的人一起高兴。',       rvKw: ['社交疲惫', '闹翻'],    rvMean: '热闹背后有疲惫或裂缝。' },
-  { number: 4,  upKw: ['倦怠', '熟视无睹'],           upMean: '你拥有的你不再看见了。',     rvKw: ['觉察', '接受新物'],    rvMean: '一只新的杯子被你注意到了。' },
-  { number: 5,  upKw: ['失落', '悔'],                 upMean: '杯子翻了三只，还有两只没翻。', rvKw: ['走出悲伤', '复原'],    rvMean: '伤口在结痂，允许它慢。' },
-  { number: 6,  upKw: ['怀旧', '童真'],               upMean: '过去的美好可以温暖此刻。',   rvKw: ['过度回望', '停滞童年'], rvMean: '活在回忆里会错过此刻。' },
-  { number: 7,  upKw: ['选择过多', '幻象'],           upMean: '面前七只杯子，一只是真的。', rvKw: ['看清', '筛选'],        rvMean: '终于挑出了真的那个。' },
-  { number: 8,  upKw: ['离开', '追寻'],               upMean: '主动放下，走向更深的意义。', rvKw: ['不甘心', '回头'],      rvMean: '身体走了，心还没走。' },
-  { number: 9,  upKw: ['心满', '愿成'],               upMean: '想要的到手了，享受这一刻。', rvKw: ['空满', '只是表面'],    rvMean: '得到了但不如想象中满足。' },
-  { number: 10, upKw: ['家与圆满', '情感归属'],       upMean: '最柔软的那种幸福。',         rvKw: ['家庭失和', '表面和谐'], rvMean: '该有的都在，裂缝藏在内部。' },
-  { number: 11, upKw: ['梦想家', '感性信使'],         upMean: '一个温柔的开始。',           rvKw: ['情绪化', '不成熟'],    rvMean: '心意很纯但撑不起承诺。' },
-  { number: 12, upKw: ['浪漫', '追求'],               upMean: '带着真心去追一件事/一个人。', rvKw: ['空想', '不切实'],      rvMean: '只说不做的骑士。' },
-  { number: 13, upKw: ['共情', '成熟关怀'],           upMean: '你温柔但不失自己。',         rvKw: ['情绪操控', '耗尽'],    rvMean: '付出太多，反被拖垮。' },
-  { number: 14, upKw: ['心智的掌控', '情感的王'],     upMean: '既温柔又有边界，不被情绪推走。', rvKw: ['喜怒无常', '情绪操控'], rvMean: '情绪失了缰，要么翻脸，要么拿感情拿捏人。' },
+  { number: 1,  upKw: ['情感萌芽', '新关系'],         upMean: '心里一热，有了新的感情或想法。', rvKw: ['情感堵塞', '错失'],    rvMean: '有话堵在心里，没说出来。' },
+  { number: 2,  upKw: ['连结', '相互'],               upMean: '两个人碰个杯，谁也不亏谁。', rvKw: ['失衡', '误解'],        rvMean: '一个给得多，一个没接住。' },
+  { number: 3,  upKw: ['共庆', '朋友'],               upMean: '跟几个朋友凑一桌，喝一杯。', rvKw: ['社交疲惫', '闹翻'],    rvMean: '局太多了，或者闹了点别扭。' },
+  { number: 4,  upKw: ['倦怠', '熟视无睹'],           upMean: '有人递来一杯，没抬头看。', rvKw: ['觉察', '接受新物'],    rvMean: '抬头看了一眼，那杯还不错。' },
+  { number: 5,  upKw: ['失落', '悔'],                 upMean: '洒了三杯，后面还有两杯站着。', rvKw: ['走出悲伤', '复原'],    rvMean: '没那么难过了，慢慢在好。' },
+  { number: 6,  upKw: ['怀旧', '童真'],               upMean: '想起小时候的事，或者碰见老熟人。', rvKw: ['过度回望', '停滞童年'], rvMean: '老想着从前，眼前的事没顾上。' },
+  { number: 7,  upKw: ['选择过多', '幻象'],           upMean: '七个杯子看着都好，有几个是空的。', rvKw: ['看清', '筛选'],        rvMean: '挑来挑去，总算挑定了一个。' },
+  { number: 8,  upKw: ['离开', '追寻'],               upMean: '东西都还在，但想去别处看看。', rvKw: ['不甘心', '回头'],      rvMean: '走是走了，还老回头。' },
+  { number: 9,  upKw: ['心满', '愿成'],               upMean: '想要的到手了，坐着乐。', rvKw: ['空满', '只是表面'],    rvMean: '到手了，也就那样。' },
+  { number: 10, upKw: ['家与圆满', '情感归属'],       upMean: '一家人在一块儿，日子过得不错。', rvKw: ['家庭失和', '表面和谐'], rvMean: '外人看着挺好，家里有别扭。' },
+  { number: 11, upKw: ['梦想家', '感性信使'],         upMean: '有人说了句心里话，有点害羞。', rvKw: ['情绪化', '不成熟'],    rvMean: '一会儿高兴，一会儿闹别扭。' },
+  { number: 12, upKw: ['浪漫', '追求'],               upMean: '认真去追一个人，或者一件事。', rvKw: ['空想', '不切实'],      rvMean: '想了很多遍，一次也没去。' },
+  { number: 13, upKw: ['共情', '成熟关怀'],           upMean: '听得懂别人的难处，自己也站得稳。', rvKw: ['情绪操控', '耗尽'],    rvMean: '操心别人，操心到自己累倒。' },
+  { number: 14, upKw: ['心智的掌控', '情感的王'],     upMean: '心里有浪，脸上稳得住。', rvKw: ['喜怒无常', '情绪操控'], rvMean: '情绪一上来就压不住，或者拿感情说事。' },
 ];
 
 // Swords — 宝剑（风/知识：思考、冲突、真理）
 const SWORDS: MinorData[] = [
-  { number: 1,  upKw: ['清晰', '洞见'],               upMean: '一把新的剑出鞘，看清楚了。', rvKw: ['混乱', '犹豫'],        rvMean: '想法很多但没有一把是锋利的。' },
-  { number: 2,  upKw: ['僵局', '蒙眼选择'],           upMean: '你选择不看，以维持平衡。',   rvKw: ['犹豫不决', '信息过载'], rvMean: '两边都不敢放，越想越乱，僵局比你以为的更深。' },
-  { number: 3,  upKw: ['心碎', '痛的真相'],           upMean: '疼，但是清醒。',             rvKw: ['复原', '释怀'],        rvMean: '剑还在但已不深入。' },
-  { number: 4,  upKw: ['休整', '暂停'],               upMean: '剑放下，躺平蓄力。',         rvKw: ['重返战场', '疲累回流'], rvMean: '休息不够就重新上。' },
-  { number: 5,  upKw: ['惨胜', '得不偿失'],           upMean: '你赢了但代价太大。',         rvKw: ['放下争执', '愿意和解'], rvMean: '不值得的仗你终于不打了。' },
-  { number: 6,  upKw: ['过渡', '平静驶离'],           upMean: '从风暴中划向平静的水域。',   rvKw: ['难以离开', '滞留'],    rvMean: '想走但脚还黏在岸上。' },
-  { number: 7,  upKw: ['策略', '取巧'],               upMean: '聪明但要小心近乎不诚。',     rvKw: ['被识破', '坦白'],      rvMean: '把偷偷做的事放回桌面。' },
-  { number: 8,  upKw: ['自我束缚', '作茧'],           upMean: '绑住你的结是自己打的。',     rvKw: ['解开绳索', '自由'],    rvMean: '往前走一步就发现绑不住你。' },
-  { number: 9,  upKw: ['焦虑', '夜半噩梦'],           upMean: '担忧大过实际。',             rvKw: ['清晨', '看清噩梦'],    rvMean: '噩梦醒来发现没有那么糟。' },
-  { number: 10, upKw: ['终局', '最糟的谷底'],         upMean: '已经最坏了，也就只能往上。', rvKw: ['复原开始', '抵岸'],    rvMean: '谷底在身后，阳光来了。' },
-  { number: 11, upKw: ['警觉', '好奇的思辨'],         upMean: '一双不停观察的眼睛。',       rvKw: ['刻薄', '八卦'],        rvMean: '敏锐变刻薄，小心嘴下留人。' },
-  { number: 12, upKw: ['果断', '冲锋'],               upMean: '想到就杀出去。',             rvKw: ['鲁莽', '后果反噬'],    rvMean: '冲得太快会扎到自己。' },
-  { number: 13, upKw: ['理性', '独立判断'],           upMean: '不被情绪带偏的那种清醒。',   rvKw: ['苛刻', '冷酷'],        rvMean: '清醒是武器，但今天对自己也收一点。' },
-  { number: 14, upKw: ['公正', '智者'],               upMean: '让理性为你服务而非奴役你。', rvKw: ['独裁', '傲慢'],        rvMean: '理性过度成了自我神化。' },
+  { number: 1,  upKw: ['清晰', '洞见'],               upMean: '脑子突然清楚了，一刀切到点子上。', rvKw: ['混乱', '犹豫'],        rvMean: '想法很多，没一个说得清。' },
+  { number: 2,  upKw: ['僵局', '蒙眼选择'],           upMean: '蒙着眼睛，两边先都不选。', rvKw: ['犹豫不决', '信息过载'], rvMean: '两边都不敢放，越想越乱。' },
+  { number: 3,  upKw: ['心碎', '痛的真相'],           upMean: '听到一句实话，挺伤人的。', rvKw: ['复原', '释怀'],        rvMean: '还疼，不过在好了。' },
+  { number: 4,  upKw: ['休整', '暂停'],               upMean: '躺下歇着，什么都先不管。', rvKw: ['重返战场', '疲累回流'], rvMean: '没歇够就又回去了。' },
+  { number: 5,  upKw: ['惨胜', '得不偿失'],           upMean: '吵赢了，人也走光了。', rvKw: ['放下争执', '愿意和解'], rvMean: '算了，不吵了。' },
+  { number: 6,  upKw: ['过渡', '平静驶离'],           upMean: '坐船离开，水越来越平。', rvKw: ['难以离开', '滞留'],    rvMean: '想走，还没走成。' },
+  { number: 7,  upKw: ['策略', '取巧'],               upMean: '走了个巧路子，手脚不太干净。', rvKw: ['被识破', '坦白'],      rvMean: '瞒着的事被人发现了，或者自己说了。' },
+  { number: 8,  upKw: ['自我束缚', '作茧'],           upMean: '觉得被困住了，绳子其实绑得不紧。', rvKw: ['解开绳索', '自由'],    rvMean: '绳子松开了，可以走了。' },
+  { number: 9,  upKw: ['焦虑', '夜半噩梦'],           upMean: '半夜睡不着，越想越糟。', rvKw: ['清晨', '看清噩梦'],    rvMean: '天亮了，没昨晚想的那么糟。' },
+  { number: 10, upKw: ['终局', '最糟的谷底'],         upMean: '到底了，不会更糟了。', rvKw: ['复原开始', '抵岸'],    rvMean: '最难的过去了，天边有点亮。' },
+  { number: 11, upKw: ['警觉', '好奇的思辨'],         upMean: '眼睛尖，什么都想问一句。', rvKw: ['刻薄', '八卦'],        rvMean: '话太冲，容易得罪人。' },
+  { number: 12, upKw: ['果断', '冲锋'],               upMean: '想好了就冲，谁也拦不住。', rvKw: ['鲁莽', '后果反噬'],    rvMean: '冲太快，自己先磕着了。' },
+  { number: 13, upKw: ['理性', '独立判断'],           upMean: '说话直，看得清，不讲情面。', rvKw: ['苛刻', '冷酷'],        rvMean: '话说得太硬，对自己也一样。' },
+  { number: 14, upKw: ['公正', '智者'],               upMean: '凭道理办事，说一不二。', rvKw: ['独裁', '傲慢'],        rvMean: '总觉得只有自己是对的。' },
 ];
 
 // Pentacles — 星币（地/灵巧：物质、实际、身体）
 const PENTACLES: MinorData[] = [
-  { number: 1,  upKw: ['机会落地', '实物开始'],       upMean: '一个实在的机会放到了你手里。', rvKw: ['错失机会', '浪费'],  rvMean: '机会来过，你没接住。' },
-  { number: 2,  upKw: ['平衡两件事', '灵活'],         upMean: '同时处理两件事的节奏感。',   rvKw: ['手忙脚乱', '顾此失彼'], rvMean: '球掉了一个。' },
-  { number: 3,  upKw: ['协作', '工艺'],               upMean: '和别人一起把事做扎实。',     rvKw: ['分工不清', '草率'],    rvMean: '细节没对齐，返工警告。' },
-  { number: 4,  upKw: ['守成', '积累'],               upMean: '把已有的先攥紧。',           rvKw: ['挥霍', '松手'],       rvMean: '攥得太死的手忽然松开：要么花光，要么终于肯放。' },
-  { number: 5,  upKw: ['困境', '物质匮乏'],           upMean: '寒冷之中，记得门是开的。',   rvKw: ['走出寒夜', '求助成功'], rvMean: '抬头就能看见温暖的窗。' },
-  { number: 6,  upKw: ['给予', '公平交换'],           upMean: '给与收都在平衡中流动。',     rvKw: ['不对等', '施舍感'],    rvMean: '施与受变成了控制。' },
-  { number: 7,  upKw: ['耐心', '中段复盘'],           upMean: '种下的还没熟，不必天天挖。', rvKw: ['不耐烦', '重新投入'],  rvMean: '想砍掉重来前先确认不是急躁。' },
-  { number: 8,  upKw: ['专注', '精进'],               upMean: '一锤一锤地打，真的会变强。', rvKw: ['机械重复', '厌倦'],    rvMean: '重复但没有在进步。' },
-  { number: 9,  upKw: ['独立富足', '自得'],           upMean: '靠自己有了属于自己的花园。', rvKw: ['依附', '虚华'],        rvMean: '表面的丰盛，内里并不自由。' },
-  { number: 10, upKw: ['传承', '长久之财'],           upMean: '不只眼前，也留给后面的人。', rvKw: ['守不住', '家族压力'],  rvMean: '维护长久需要新的智慧。' },
-  { number: 11, upKw: ['学徒', '新技能'],             upMean: '低头认真学一样东西的时候。', rvKw: ['三分钟热度', '分心'],  rvMean: '开始了很多，一个都没沉下去。' },
-  { number: 12, upKw: ['踏实', '不紧不慢'],           upMean: '慢慢来比较快。',             rvKw: ['迟滞', '过度谨慎'],    rvMean: '慢到别人都绕过你了。' },
-  { number: 13, upKw: ['务实温暖', '生活家'],         upMean: '把日子过得精致而真实。',     rvKw: ['过度操劳', '物欲'],    rvMean: '操持太多忘记享受。' },
-  { number: 14, upKw: ['富足的守护者', '稳'],         upMean: '资源在手，别人也因你受益。', rvKw: ['吝啬', '功利'],        rvMean: '再多也不肯流出的守财奴。' },
+  { number: 1,  upKw: ['机会落地', '实物开始'],       upMean: '有个实打实的机会，伸手就能拿。', rvKw: ['错失机会', '浪费'],  rvMean: '机会来过，没接住。' },
+  { number: 2,  upKw: ['平衡两件事', '灵活'],         upMean: '两头一起忙，抛着两个球还没掉。', rvKw: ['手忙脚乱', '顾此失彼'], rvMean: '忙不过来，掉了一个球。' },
+  { number: 3,  upKw: ['协作', '工艺'],               upMean: '几个人各管一块，活儿做得扎实。', rvKw: ['分工不清', '草率'],    rvMean: '没对好细节，得返工。' },
+  { number: 4,  upKw: ['守成', '积累'],               upMean: '把钱攥紧，先守住再说。', rvKw: ['挥霍', '松手'],       rvMean: '攥久了一松手，花得有点多。' },
+  { number: 5,  upKw: ['困境', '物质匮乏'],           upMean: '手头紧，外面还下着雪，旁边的窗亮着灯。', rvKw: ['走出寒夜', '求助成功'], rvMean: '最紧的时候过去了，有人肯帮忙。' },
+  { number: 6,  upKw: ['给予', '公平交换'],           upMean: '有人给，有人收，谁也不欠谁。', rvKw: ['不对等', '施舍感'],    rvMean: '给是给了，但带着条件。' },
+  { number: 7,  upKw: ['耐心', '中段复盘'],           upMean: '种下去了还没熟，歇一会儿看看。', rvKw: ['不耐烦', '重新投入'],  rvMean: '等得不耐烦，想拔了重种。' },
+  { number: 8,  upKw: ['专注', '精进'],               upMean: '一件一件地做，手越来越熟。', rvKw: ['机械重复', '厌倦'],    rvMean: '天天做一样的，做腻了。' },
+  { number: 9,  upKw: ['独立富足', '自得'],           upMean: '靠自己攒下的，一个人也过得舒服。', rvKw: ['依附', '虚华'],        rvMean: '看着什么都有，其实得看别人脸色。' },
+  { number: 10, upKw: ['传承', '长久之财'],           upMean: '家底厚，能留给后面的人。', rvKw: ['守不住', '家族压力'],  rvMean: '家里为钱的事闹，守得吃力。' },
+  { number: 11, upKw: ['学徒', '新技能'],             upMean: '刚开始学一门手艺，看得很仔细。', rvKw: ['三分钟热度', '分心'],  rvMean: '学了好几样，没一样学下去。' },
+  { number: 12, upKw: ['踏实', '不紧不慢'],           upMean: '慢，但每天都在走。', rvKw: ['迟滞', '过度谨慎'],    rvMean: '太慢了，别人都绕过去了。' },
+  { number: 13, upKw: ['务实温暖', '生活家'],         upMean: '会过日子，家里收拾得舒服。', rvKw: ['过度操劳', '物欲'],    rvMean: '从早忙到晚，没给自己留一点。' },
+  { number: 14, upKw: ['富足的守护者', '稳'],         upMean: '家业稳当，身边的人也跟着沾光。', rvKw: ['吝啬', '功利'],        rvMean: '钱看得太重，一分都不肯松。' },
 ];
 
 function buildMinors(suit: TarotSuit, data: MinorData[]): TarotCardData[] {

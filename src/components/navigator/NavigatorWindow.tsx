@@ -758,7 +758,7 @@ export const NavigatorWindow = () => {
         };
         steps = await useAppStore.getState().decomposeWishAI(pseudo, []);
       } catch { /* 离线兜底 */ }
-      if (steps.length === 0) steps = [minimalStep(user?.theme, title)];
+      if (steps.length === 0) steps = [minimalStep(title)];
       // 产出 BIG DEAL 确认卡（复用既有卡片确认流：预览/编辑/确认/取消）
       nav.pushCard({
         kind: 'bigdeal',
@@ -1149,7 +1149,7 @@ export const NavigatorWindow = () => {
                   >
                     <span aria-hidden className={user?.theme === 'red' ? 'text-[#c00008]' : user?.theme === 'yellow' ? 'text-[#ffe100]' : 'text-primary'}>◆</span>
                     <span className="min-w-0 flex-1 truncate">
-                      {stuckBusy ? '正在拆成能下手的小步…' : `听起来卡住了——要${preset.id === 'builtin-cat' ? '吾辈' : '我'}把它拆成小步吗？`}
+                      {stuckBusy ? '正在拆成小步…' : `听起来卡住了——要${preset.id === 'builtin-cat' ? '吾辈' : '我'}把它拆成小步吗？`}
                     </span>
                   </button>
                   <button
@@ -1335,7 +1335,7 @@ export const NavigatorWindow = () => {
                     <div className="max-h-[50vh] overflow-y-auto px-5 pb-5">
                       {dueTodos.length === 0 ? (
                         <div className="py-6 text-center text-sm font-bold opacity-60">
-                          今天没有待完成的任务——要么全清了，要么清单还空着。
+                          今天没有待完成的任务。
                         </div>
                       ) : (
                         <div className="space-y-2">

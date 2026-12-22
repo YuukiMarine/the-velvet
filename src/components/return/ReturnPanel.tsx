@@ -398,8 +398,8 @@ export function ReturnPanel({ payload, onClose }: { payload: ReturnPayload | nul
             <div className="space-y-2.5">
               <p className={`text-center text-[11px] leading-relaxed ${sk.meta}`}>
                 {payload?.tier === 'recent'
-                  ? '想补上这几天也行，不补也行，空着的日子也是日子。'
-                  : '隔了有一阵子了。逐日回忆多半不准，不如用一句话说说这段时间。'}
+                  ? '想补就补，不补也行。'
+                  : '隔得有点久，一天天回忆多半不准，用一句话说说这段时间就好。'}
               </p>
               {payload?.tier === 'recent' && (
                 <ReturnButton ch={ch} label="补记这几天" onPress={() => setMode('calendar')} />
@@ -490,15 +490,13 @@ export function ReturnPanel({ payload, onClose }: { payload: ReturnPayload | nul
                   aria-label="这段时间的一句话概括"
                 />
                 <p className={`text-[10px] leading-relaxed ${sk.meta}`}>
-                  会记在 {payload.lastSeenKey} 那一天，讲的是那段时间的事，不是今天的。
+                  会记在 {payload.lastSeenKey} 那一天。
                 </p>
               </div>
             )}
 
             <p className={`border-t pt-3 text-[10px] leading-relaxed ${sk.divider} ${sk.meta}`}>
               补记的条目<b>不加点数</b>，也<b>不会修复连续天数</b>。
-              那个数字记的是「没有断过」，补得回来它就不再代表任何东西了。
-              回来这件事，本来就该有自己的名字。
             </p>
           </div>
         )}

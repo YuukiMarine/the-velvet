@@ -29,48 +29,48 @@ const ATTR_ORDER: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness',
 
 const CHOICE_QUESTIONS = [
   {
-    question: '对于人生，你认为：',
+    question: '突然多出三天假，你会：',
     options: [
-      '人生是一场修行，每次经历都是成长的磨砺',
-      '人生是一场探险，未知才是最大的魅力',
-      '人生是一份责任，对自己和他人都要负责',
-      '人生是一段旅程，重要的是沿途的风景和同行的人',
-      '人生是一面镜子，你投入什么就得到什么',
+      '把一直想学的那样东西学了',
+      '买张票，去个没去过的地方',
+      '把欠别人的事先还上',
+      '约几个老朋友吃饭',
+      '哪儿也不去，睡够再说',
     ],
   },
   {
-    question: '在人群中，你通常：',
+    question: '几个人一起出去玩，你一般是：',
     options: [
-      '是推动事情发展的核心，引领方向',
-      '默默观察，在关键时刻给出精准建议',
-      '连接不同的人，调节气氛，让大家融为一体',
-      '专注于自己的事，保持独立与清醒',
-      '寻找志同道合的人，追求深度连接',
+      '定路线、订位子、催大家集合的那个',
+      '话不多，迷路的时候才开口',
+      '两边冷场了，去接话的那个',
+      '走着走着就自己去看别的了',
+      '只跟熟的那一两个人走在后面',
     ],
   },
   {
-    question: '面对过去，你倾向于：',
+    question: '翻到几年前搞砸的一件事，你会：',
     options: [
-      '从失败和挫折中汲取力量，化为前进的动力',
-      '珍视美好的记忆，让它们温暖当下的每一刻',
-      '坦然接受，好的坏的都造就了现在的自己',
-      '有些遗憾，但也无怨无悔，坚定向前',
-      '希望改变某些事，因此更加珍惜现在的每个选择',
+      '再试一次，这回要做成',
+      '笑一下，拍给当时在场的人看',
+      '过去就过去了，翻过去',
+      '心里还是会揪一下',
+      '想想当时要是换个做法会怎样',
     ],
   },
   {
-    question: '对于未来，你持有：',
+    question: '有人问你明年的打算，你会说：',
     options: [
-      '坚定的信念，目标清晰，步步为营',
-      '开放的心态，享受未知带来的一切可能',
-      '期待与担忧并存，但相信自己能够面对',
-      '专注当下，相信未来自然会到来',
-      '理想主义的憧憬，相信世界可以因自己而变得更好',
+      '早就排好了，一月做什么二月做什么',
+      '到时候再看，说不定有更好玩的',
+      '想了很多，有点慌',
+      '先把这个月过完',
+      '想做一件能帮上别人的事',
     ],
   },
 ];
 
-const TEXT_QUESTION = '描述你至今最核心的特质——那些让你最受赞扬、令你自己也感到骄傲的品质：';
+const TEXT_QUESTION = '别人夸你夸得最多的是什么？你自己觉得最拿得出手的呢？';
 
 /** P3R 五步进度排（p3-modal-10 稿：双色三角步标 + 01-05 QUESTION + 青箭头）。current=-1 全亮 */
 const P3StepRow = ({ current }: { current: number }) => (
@@ -372,7 +372,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                       </div>
                     </div>
 
-                    <p className="mt-7 text-center text-[15px] font-black" style={{ color: P3R.ink }}>回答五个问题，觉醒你内心的五灵 Persona</p>
+                    <p className="mt-7 text-center text-[15px] font-black" style={{ color: P3R.ink }}>答五道题，召唤五个 Persona</p>
 
                     <P3StepRow current={-1} />
 
@@ -383,7 +383,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                           <span className="text-[8px] font-black tracking-[0.14em]" style={{ color: P3R.blue }}>QUESTIONS</span>
                         </span>
                         <span aria-hidden className="h-9 w-[3px] shrink-0" style={{ background: P3R.blue, transform: 'skewX(-18deg)' }} />
-                        <span className="text-[13px] font-black leading-snug" style={{ color: P3R.blue }}>请先在设置中配置 AI API Key 以召唤 Persona</span>
+                        <span className="text-[13px] font-black leading-snug" style={{ color: P3R.blue }}>召唤要用 AI，先去设置里填 API Key</span>
                       </div>
                     )}
 
@@ -430,10 +430,10 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                       {retryMode ? 'RETRY · QUESTION 05' : 'QUESTION 05 / 05'}
                     </p>
                     <h2 className="mt-2 text-[19px] font-black leading-snug" style={{ color: P3R.ink }}>
-                      {retryMode ? '可以改一改第五题的回答，再召唤一次：' : TEXT_QUESTION}
+                      {retryMode ? '第五题可以改一改，再召唤一次：' : TEXT_QUESTION}
                     </h2>
                     {retryMode && (
-                      <p className="mt-2 text-[12px] font-bold" style={{ color: P3R.magenta }}>换一种说法或补充细节可能有助于 AI 稳定输出。</p>
+                      <p className="mt-2 text-[12px] font-bold" style={{ color: P3R.magenta }}>换个说法或者多写两句，有时就成了。</p>
                     )}
                     <div className="mt-4 space-y-1.5">
                       {choiceAnswers.map((answer, i) => (
@@ -503,7 +503,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                           Persona 觉醒完毕
                         </motion.h2>
                         <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} className="mt-2 text-[13px] font-black" style={{ color: P3R.blue }}>
-                          五灵具现，反抗之力觉醒
+                          五个面具都有主了
                         </motion.p>
                       </div>
 
@@ -536,12 +536,12 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                         </motion.p>
                       )}
                       <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.2 }} className="mt-5 text-center text-[11px] font-semibold italic" style={{ color: P3R.inkSoft }}>
-                        {missingNote ? '缺的面先以默认之力补位，征途照旧。' : '五灵已集，新的征途即将开启。'}
+                        {missingNote ? '缺的先用默认技能顶上。' : '齐了，可以进塔了。'}
                       </motion.p>
 
                       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.4 }} className="mt-6">
                         <SlantButton tone="primary" magentaCorner className="w-full py-3.5 text-[17px]" onClick={() => { reset(); onClose(); }}>
-                          开始征途
+                          进战场
                         </SlantButton>
                       </motion.div>
                     </div>
@@ -620,14 +620,14 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                       <P4Sparkle size={20} color="#ffffff" className="absolute -right-2 -top-2" />
                     </motion.div>
 
-                    <p className="mt-7 text-center text-[15px] font-black" style={{ color: 'var(--ui-ink, #131313)' }}>回答五个问题，觉醒你内心的五灵 Persona</p>
+                    <p className="mt-7 text-center text-[15px] font-black" style={{ color: 'var(--ui-ink, #131313)' }}>答五道题，召唤五个 Persona</p>
 
                     <P4StepRow current={-1} />
 
                     {!hasApi && (
                       <div className="mt-7 flex items-center gap-3">
                         <P4Flower size={30} color="var(--p4-orange, #f9a11b)" className="shrink-0" />
-                        <span className="text-[13px] font-black leading-snug" style={{ color: 'var(--ui-ink, #131313)' }}>请先在设置中配置 AI API Key 以召唤 Persona</span>
+                        <span className="text-[13px] font-black leading-snug" style={{ color: 'var(--ui-ink, #131313)' }}>召唤要用 AI，先去设置里填 API Key</span>
                       </div>
                     )}
 
@@ -673,10 +673,10 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                       {retryMode ? 'RETRY · QUESTION 05' : 'QUESTION 05 / 05'}
                     </p>
                     <h2 className="mt-2 text-[19px] font-black leading-snug" style={{ color: 'var(--ui-ink, #131313)', fontFamily: 'var(--p4-display-font, serif)' }}>
-                      {retryMode ? '可以改一改第五题的回答，再召唤一次：' : TEXT_QUESTION}
+                      {retryMode ? '第五题可以改一改，再召唤一次：' : TEXT_QUESTION}
                     </h2>
                     {retryMode && (
-                      <p className="mt-2 text-[12px] font-bold" style={{ color: 'var(--ui-danger, #e8452c)' }}>换一种说法或补充细节可能有助于 AI 稳定输出。</p>
+                      <p className="mt-2 text-[12px] font-bold" style={{ color: 'var(--ui-danger, #e8452c)' }}>换个说法或者多写两句，有时就成了。</p>
                     )}
                     <div className="mt-4 space-y-1.5">
                       {choiceAnswers.map((answer, i) => (
@@ -752,7 +752,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                           Persona 觉醒完毕
                         </motion.h2>
                         <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} className="mt-2 text-[13px] font-black" style={{ color: 'color-mix(in srgb, var(--ui-ink, #131313) 72%, transparent)' }}>
-                          五灵具现，反抗之力觉醒
+                          五个面具都有主了
                         </motion.p>
                       </div>
 
@@ -789,12 +789,12 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                         </motion.p>
                       )}
                       <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.2 }} className="mt-5 text-center text-[11px] font-semibold italic" style={{ color: 'color-mix(in srgb, var(--ui-ink, #131313) 60%, transparent)' }}>
-                        {missingNote ? '缺的面先以默认之力补位，征途照旧。' : '五灵已集，新的征途即将开启。'}
+                        {missingNote ? '缺的先用默认技能顶上。' : '齐了，可以进塔了。'}
                       </motion.p>
 
                       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.4 }} className="mt-6">
                         <PersonaButton variant="primary" size="lg" className="w-full text-[17px]" onClick={() => { reset(); onClose(); }}>
-                          开始征途
+                          进战场
                         </PersonaButton>
                       </motion.div>
                     </div>
@@ -907,14 +907,14 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                       <P5Star size={22} fill={P5R.paper} rot={12} className="absolute -right-2 -top-2" />
                     </motion.div>
 
-                    <p className="mt-7 text-center text-[15px] font-black" style={{ color: P5R.paper, fontFamily: P5_FONT }}>回答五个问题，觉醒你内心的五灵 Persona</p>
+                    <p className="mt-7 text-center text-[15px] font-black" style={{ color: P5R.paper, fontFamily: P5_FONT }}>答五道题，召唤五个 Persona</p>
 
                     <P5StepRow current={-1} />
 
                     {!hasApi && (
                       <div className="mt-7 flex items-center gap-3">
                         <P5Star size={26} fill={P5R.red} ring2={P5R.paper} rot={-6} className="shrink-0" />
-                        <span className="text-[13px] font-black leading-snug" style={{ color: P5R.paper }}>请先在设置中配置 AI API Key 以召唤 Persona</span>
+                        <span className="text-[13px] font-black leading-snug" style={{ color: P5R.paper }}>召唤要用 AI，先去设置里填 API Key</span>
                       </div>
                     )}
 
@@ -964,10 +964,10 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                       <P5SubBar segs={[{ t: retryMode ? 'RETRY · QUESTION 05' : 'QUESTION 05 / 05' }]} star={retryMode} rot={-1.2} className="!px-2.5 !py-0.5" />
                     </div>
                     <h2 className="mt-3 text-[19px] font-black leading-snug" style={{ color: P5R.paper, fontFamily: P5_TITLE_FONT }}>
-                      {retryMode ? '可以改一改第五题的回答，再召唤一次：' : TEXT_QUESTION}
+                      {retryMode ? '第五题可以改一改，再召唤一次：' : TEXT_QUESTION}
                     </h2>
                     {retryMode && (
-                      <p className="mt-2 text-[12px] font-bold" style={{ color: P5R.redHot }}>换一种说法或补充细节可能有助于 AI 稳定输出。</p>
+                      <p className="mt-2 text-[12px] font-bold" style={{ color: P5R.redHot }}>换个说法或者多写两句，有时就成了。</p>
                     )}
                     <div className="mt-4 space-y-1.5">
                       {choiceAnswers.map((answer, i) => (
@@ -1042,7 +1042,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                           Persona 觉醒完毕
                         </motion.h2>
                         <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} className="mt-2 text-[13px] font-black" style={{ color: P5R.redHot }}>
-                          五灵具现，反抗之力觉醒
+                          五个面具都有主了
                         </motion.p>
                       </div>
 
@@ -1078,12 +1078,12 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                         </motion.p>
                       )}
                       <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.2 }} className="mt-5 text-center text-[11px] font-semibold italic" style={{ color: P5R.greyLight }}>
-                        {missingNote ? '缺的面先以默认之力补位，征途照旧。' : '五灵已集，新的征途即将开启。'}
+                        {missingNote ? '缺的先用默认技能顶上。' : '齐了，可以进塔了。'}
                       </motion.p>
 
                       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.4 }} className="mt-6">
                         <PersonaButton variant="primary" size="lg" className="w-full text-[17px]" onClick={() => { reset(); onClose(); }}>
-                          开始征途
+                          进战场
                         </PersonaButton>
                       </motion.div>
                     </div>
@@ -1190,7 +1190,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                         transition={{ delay: 0.4 }}
                         className="text-purple-300 text-sm mt-1"
                       >
-                        五灵具现，反抗之力觉醒
+                        五个面具都有主了
                       </motion.p>
                     </div>
 
@@ -1246,7 +1246,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                       transition={{ delay: 1.2 }}
                       className="text-center text-white/40 text-xs mt-5 italic"
                     >
-                      {missingNote ? '缺的面先以默认之力补位，征途照旧。' : '五灵已集，新的征途即将开启。'}
+                      {missingNote ? '缺的先用默认技能顶上。' : '齐了，可以进塔了。'}
                     </motion.p>
 
                     {/* Dismiss button */}
@@ -1262,7 +1262,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                         boxShadow: '0 4px 15px rgb(var(--color-battle-rgb) / 0.4)',
                       }}
                     >
-                      开始征途
+                      进战场
                     </motion.button>
                   </div>
                 );
@@ -1312,7 +1312,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                         }}
                       />
                       <p className="text-white/40 text-xs mt-3 leading-relaxed">
-                        回答五个问题，觉醒你内心的五灵 Persona
+                        答五道题，召唤五个 Persona
                       </p>
                     </motion.div>
                   </div>
@@ -1324,7 +1324,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                   >
                     {!hasApi && (
                       <p className="text-amber-400/80 text-xs text-center leading-relaxed px-2">
-                        请先在设置中配置 AI API Key 以召唤 Persona
+                        召唤要用 AI，先去设置里填 API Key
                       </p>
                     )}
                     <button
@@ -1425,11 +1425,11 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                   </div>
 
                   <p className="text-white text-sm font-medium leading-relaxed">
-                    {retryMode ? '可以改一改第五题的回答，再召唤一次：' : TEXT_QUESTION}
+                    {retryMode ? '第五题可以改一改，再召唤一次：' : TEXT_QUESTION}
                   </p>
                   {retryMode && (
                     <p className="text-amber-300/80 text-xs leading-relaxed -mt-2">
-                      换一种说法或补充细节可能有助于 AI 稳定输出。
+                      换个说法或者多写两句，有时就成了。
                     </p>
                   )}
                   <textarea

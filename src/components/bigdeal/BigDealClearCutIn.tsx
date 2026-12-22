@@ -204,7 +204,7 @@ export const BigDealClearCutIn = () => {
                   className={`mx-auto mt-6 block w-full ${sk.panel}`}
                   style={sk.panelStyle}
                 >
-                  <span className="block text-sm font-black">✦ 写一句话，送给同样在路上的人</span>
+                  <span className="block text-sm font-black">✦ 写一句话，给还没做完的人看</span>
                   <span className="mt-0.5 block text-[11px] font-semibold opacity-60">你攒了 {tokens} 次投稿机会 · 先审后发 · 匿名</span>
                 </motion.button>
               )}

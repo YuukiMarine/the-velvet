@@ -31,7 +31,7 @@ export function WishProposalDialog() {
       title="要更新这个愿望的进度吗？"
       description={
         proposal
-          ? `听你刚才说的，「${proposal.wishTitle}」好像比记录里更靠前了。`
+          ? `照你刚才说的，「${proposal.wishTitle}」的进度可能比记的高。`
           : undefined
       }
       icon={<span className="text-[26px] leading-none">✧</span>}
@@ -69,7 +69,7 @@ export function WishProposalDialog() {
             </p>
           )}
           <p className="mt-1 text-[10px] text-gray-400 dark:text-gray-500">
-            不想被问可以在「设置 → 助手」里关掉主动提议。
+            不想被问，去「设置 → 助手」关掉主动提议。
           </p>
         </div>
       </div>

@@ -25,8 +25,8 @@ interface Props {
 const CLAUSES: { icon: string; title: string; body: string }[] = [
   {
     icon: '🕯',
-    title: '用爱发电，不保证永远在线',
-    body: '同步服务器由开发者个人自费维护，没有服务等级承诺，也可能因为费用或精力而停运。真要关，会尽力提前公告并留出导出时间。',
+    title: '不保证一直开着',
+    body: '同步服务器是开发者自己掏钱维护的，哪天费用或精力跟不上，可能会停。真要关，会尽量提前公告，留出导出的时间。',
   },
   {
     icon: '🔒',
@@ -35,7 +35,7 @@ const CLAUSES: { icon: string; title: string; body: string }[] = [
   },
   {
     icon: '🏠',
-    title: '有些东西根本不出门',
+    title: '有些东西只留在本机',
     body: '记账的每一笔、与助手和同伴的聊天原文，只存在你的设备里，永远不上传。愿望清单、助手的记忆默认也留在本地，要不要上云由你在「数据类目选择」里勾。',
   },
   {
@@ -45,8 +45,8 @@ const CLAUSES: { icon: string; title: string; body: string }[] = [
   },
   {
     icon: '🧺',
-    title: '重要的东西请自己也存一份',
-    body: '云端是方便，不是保险箱。随时可以关闭同步并一键删除云端数据；也建议偶尔用「数据与备份」导出一份放在自己手里。',
+    title: '自己也存一份',
+    body: '同步随时能关，云端数据能一键删掉。隔一阵子用「数据与备份」导出一份，自己留着。',
   },
 ];
 
@@ -134,9 +134,9 @@ export function CloudConsentModal({ isOpen, onAccept, onDecline }: {
             <div className="px-7 pt-7 pb-2 text-center">
               <div className="text-[11px] tracking-[0.5em] font-semibold" style={{ color: '#a78bfa' }}>THE VELVET</div>
               <div className="text-lg leading-none my-2" style={{ color: '#6b7ca8' }}>◆</div>
-              <h2 className="text-xl font-serif" style={{ color: '#f5e6ff' }}>关于这朵云，补一份说明</h2>
+              <h2 className="text-xl font-serif" style={{ color: '#f5e6ff' }}>云同步的几点说明</h2>
               <p className="text-xs mt-2 leading-relaxed" style={{ color: '#a89dc0' }}>
-                你的账号已经在用云同步了——这些话本该更早说
+                你的账号已经在用云同步了，这几条补给你看
               </p>
             </div>
             <div className="mx-7 my-4 h-px" style={{ background: 'linear-gradient(90deg, transparent, rgba(196,181,253,0.4), transparent)' }} />

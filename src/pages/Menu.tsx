@@ -519,7 +519,6 @@ export const Menu = () => {
         title="主题"
       >
         <div className="space-y-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">选择你喜欢的主题，整个房间随之换色。</p>
           <div className="grid grid-cols-5 gap-3">
             {THEME_SWATCHES.map((t) => {
               const selected = user?.theme === t.value;

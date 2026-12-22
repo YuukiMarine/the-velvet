@@ -25,15 +25,6 @@ interface Props {
   onClose: () => void;
 }
 
-/** 距离档位 → 一句话语气。数字本身不会说话，得有人替它说。 */
-const distanceLabel = (pct: number): string => {
-  if (pct >= 90) return '几乎到了';
-  if (pct >= 70) return '看得见了';
-  if (pct >= 45) return '走到一半';
-  if (pct >= 20) return '起步了';
-  return '刚上路';
-};
-
 export function WishPanel({ wishId, onClose }: Props) {
   const wishes = useAppStore(s => s.wishes);
   const getWishRing = useAppStore(s => s.getWishRing);
@@ -71,10 +62,10 @@ export function WishPanel({ wishId, onClose }: Props) {
     try {
       const list = await decomposeWishStepsAI(wish.id);
       if (list.length === 0) {
-        setNotice('AI 这次没拆出新步。手写一条也行');
+        setNotice('AI 这次没拆出新的，手写一条也行');
       } else {
         for (const t of list) await addWishStep(wish.id, t, { source: 'ai' });
-        setNotice(`AI 拆了 ${list.length} 条——不合适的直接删`);
+        setNotice(`AI 拆了 ${list.length} 条，不合适的删掉就行`);
       }
     } catch (e) {
       setNotice(e instanceof Error ? e.message : 'AI 没接通，手写一条也行');
@@ -90,7 +81,7 @@ export function WishPanel({ wishId, onClose }: Props) {
     try {
       // 手动评估允许下调：这是用户主动要一个诚实的数，不是完成任务后的奖励
       const r = await evaluateWishProgress(wish.id, { allowDecrease: true });
-      if (!r) { setNotice('这条愿望已经了结了'); return; }
+      if (!r) { setNotice('这个愿望已经结束了'); return; }
       triggerLightHaptic();
       setNotice(
         r.source === 'local'
@@ -118,7 +109,7 @@ export function WishPanel({ wishId, onClose }: Props) {
             />
             <div className="min-w-0 flex-1">
               <div className="text-sm font-black text-gray-800 dark:text-white">
-                {ring.evaluated ? `离这个愿望 · ${distanceLabel(ring.pct)}` : '还没评估过距离'}
+                {ring.evaluated ? `进度 ${ring.pct}%` : '还没估过进度'}
                 <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">愿望</span>
               </div>
               <div className="mt-0.5 text-[11px] text-gray-400 dark:text-gray-500">
@@ -141,7 +132,7 @@ export function WishPanel({ wishId, onClose }: Props) {
               disabled={evalBusy}
               className="rounded-full bg-primary px-3.5 py-1.5 text-xs font-black text-white disabled:opacity-45"
             >
-              {evalBusy ? '评估中…' : ring.evaluated ? '↻ 重新评估距离' : '✦ 评估一次距离'}
+              {evalBusy ? '正在估…' : ring.evaluated ? '↻ 重新估一次' : '✦ 估一下进度'}
             </button>
             <button
               type="button"
@@ -155,7 +146,7 @@ export function WishPanel({ wishId, onClose }: Props) {
           {manualOpen && (
             <div className="rounded-xl border border-gray-200 p-3 dark:border-gray-700">
               <div className="flex items-center justify-between text-[11px] font-bold text-gray-500 dark:text-gray-400">
-                <span>你觉得走到哪了？</span>
+                <span>自己定一个数</span>
                 <span className="tabular-nums text-primary">{ring.pct}%</span>
               </div>
               <input
@@ -168,7 +159,7 @@ export function WishPanel({ wishId, onClose }: Props) {
                 aria-label="愿望进度百分比"
               />
               <p className="mt-1 text-[10px] leading-relaxed text-gray-400 dark:text-gray-500">
-                100% 留给「愿望已实现」——那一下要你自己按。
+                最多到 99%。实现了就点「愿望已实现」。
               </p>
             </div>
           )}
@@ -176,7 +167,7 @@ export function WishPanel({ wishId, onClose }: Props) {
           {/* 现状一句话：喂给 AI 评估与拆解的关键上下文。
               走 BufferedTextInput——这是个中文长句输入位，直连 store 会被输入法叠字 */}
           <div>
-            <label className="text-[11px] font-bold text-gray-500 dark:text-gray-400">现在走到哪了（AI 评估会读它）</label>
+            <label className="text-[11px] font-bold text-gray-500 dark:text-gray-400">现在进行到哪了（AI 估进度时会看）</label>
             <div className="mt-1 flex gap-2">
               <BufferedTextInput
                 value={wish.currentState ?? ''}
@@ -185,7 +176,7 @@ export function WishPanel({ wishId, onClose }: Props) {
                   if (t === (wish.currentState ?? '')) return;
                   void saveWish({ ...wish, currentState: t || undefined });
                 }}
-                placeholder="一句话说说现在的位置…"
+                placeholder="例如 驾照科目二过了"
                 className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none focus:border-primary dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                 aria-label="愿望现状"
               />
@@ -229,7 +220,7 @@ export function WishPanel({ wishId, onClose }: Props) {
             ))}
             {steps.length === 0 && (
               <p className="py-2 text-center text-sm text-gray-400 dark:text-gray-500">
-                还没有子任务——先拆一个够得着的
+                还没有子任务
               </p>
             )}
           </div>
@@ -241,7 +232,7 @@ export function WishPanel({ wishId, onClose }: Props) {
                 value={newStep}
                 onChange={(e) => setNewStep(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) void addStep(); }}
-                placeholder="拆一个够得着的小步…"
+                placeholder="加一个子任务…"
                 className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none focus:border-primary dark:border-gray-700 dark:bg-gray-800 dark:text-white"
               />
               <button
@@ -269,20 +260,20 @@ export function WishPanel({ wishId, onClose }: Props) {
               那个念头发生在这个面板，不在设置页。标注「所有愿望」避免被读成本条专属 */}
           <div className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 px-3 py-2.5 dark:border-gray-700">
             <div className="min-w-0">
-              <div className="text-[12px] font-bold text-gray-700 dark:text-gray-200">完成任务后自动重估</div>
+              <div className="text-[12px] font-bold text-gray-700 dark:text-gray-200">记录后自动重估进度</div>
               <p className="mt-0.5 text-[10px] leading-relaxed text-gray-400 dark:text-gray-500">
-                挂到愿望的记录一落，就重算距离并弹一张卡（作用于所有愿望）。
+                每次记录挂了愿望的事，就重估一次并弹一张卡。对所有愿望生效。
               </p>
             </div>
             <Toggle
               checked={settings.wishAutoEvaluate !== false}
               onChange={(v) => void updateSettings({ wishAutoEvaluate: v })}
-              aria-label="完成任务后自动重估愿望进度"
+              aria-label="记录后自动重估愿望进度"
             />
           </div>
 
           <p className="text-[10px] leading-relaxed text-gray-400 dark:text-gray-500">
-            愿望的子任务勾掉<b>不加点</b>——它只是把路标出来。要拿点数，去今日任务建一条挂到这个愿望上。
+            愿望的子任务勾掉<b>不加点</b>。要拿点数，去今日任务建一条，挂到这个愿望上。
           </p>
         </div>
       )}

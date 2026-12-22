@@ -640,15 +640,15 @@ export const TodosView = () => {
         }));
       const list = await useAppStore.getState().decomposeWishAI(parent, children);
       if (list.length === 0) {
-        setAiError('这次没拆出能用的小步。换个说法，或手写一条吧');
+        setAiError('这次没拆出来。换个说法，或者自己写一条');
       } else {
         setForm(prev => ({ ...prev, steps: [...prev.steps, ...list.map(t => ({ title: t, source: 'ai' as const }))] }));
       }
     } catch {
       // 无 Key / 网络失败 → 离线模板兜底一条
-      const fallback = minimalStep(useAppStore.getState().user?.theme, title);
+      const fallback = minimalStep(title);
       setForm(prev => ({ ...prev, steps: [...prev.steps, { title: fallback, source: 'manual' as const }] }));
-      setAiError('AI 未接通，先放了一条离线拆步——可改可删');
+      setAiError('AI 没接通，先放了一条现成的，可以改也可以删');
     } finally {
       setAiBusy(false);
     }
@@ -840,7 +840,7 @@ export const TodosView = () => {
               );
             })}
             {activeTodos.length === 0 && (
-              isP4 ? <P4EmptyBloom text="还没有任务，添加一个开始吧" /> : p3 ? <P3EmptySlab /> : <EmptyState text="还没有任务，添加一个开始吧" />
+              isP4 ? <P4EmptyBloom text="还没有任务" /> : p3 ? <P3EmptySlab text="还没有任务" /> : <EmptyState text="还没有任务" />
             )}
           </div>
         </div>
@@ -1125,7 +1125,7 @@ export const TodosView = () => {
             )}
 
             {completedArchivedTodos.length === 0 && inactiveArchivedTodos.length === 0 && pendingDateTodos.length === 0 && archivedWishes.length === 0 && (
-              isP4 ? <P4EmptyBloom text="归档区暂无内容" /> : p3 ? <P3EmptySlab /> : <EmptyState text="归档区暂无内容" />
+              isP4 ? <P4EmptyBloom text="归档区是空的" /> : p3 ? <P3EmptySlab text="归档区是空的" /> : <EmptyState text="归档区是空的" />
             )}
           </div>
         </div>
@@ -1200,7 +1200,7 @@ export const TodosView = () => {
       <SheetModal
         isOpen={wishAddOpen}
         onClose={() => setWishAddOpen(false)}
-        title="记下一个愿望"
+        title="写一个愿望"
         footer={
           <button
             onClick={async () => {
@@ -1220,7 +1220,7 @@ export const TodosView = () => {
       >
         <div className="space-y-2">
           <p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-            它不会出现在今日任务里。记录时把事挂上去，你就能看见自己在靠近它。
+            愿望不会出现在今日任务里。以后记录时把事挂上去，这里会显示进度。
           </p>
           <BufferedTextInput
             value={wishDraft}
@@ -1353,7 +1353,7 @@ export const TodosView = () => {
                       onClick={() => scheduleFileRef.current?.click()}
                       className="w-full rounded-xl border border-dashed border-gray-300 px-3 py-2.5 text-left text-xs font-bold text-gray-500 disabled:opacity-60 dark:border-gray-600 dark:text-gray-400"
                     >
-                      {scheduleBusy ? '📷 正在读取课表…' : '📷 拍一张课表 / 日程表，一次导入一批（走视觉档）'}
+                      {scheduleBusy ? '📷 正在读取课表…' : '📷 拍一张课表 / 日程表，一次导入一批'}
                     </button>
                     {scheduleErr && <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-400">{scheduleErr}</p>}
                   </div>
@@ -1445,7 +1445,7 @@ export const TodosView = () => {
                       />
                       <div>
                         <span className="font-medium">长期任务</span>
-                        <p className="text-xs opacity-70 mt-0.5">进度长期保留，不随时间刷新，直到完成为止</p>
+                        <p className="text-xs opacity-70 mt-0.5">进度一直留着，做完为止</p>
                       </div>
                     </label>
                   </div>
@@ -1504,7 +1504,7 @@ export const TodosView = () => {
                               next[i] = { ...next[i], title: e.target.value };
                               return { ...prev, steps: next };
                             })}
-                            placeholder="一个够得着的小步…"
+                            placeholder="这一步做什么…"
                             className={`min-w-0 flex-1 px-2.5 py-1.5 text-sm border rounded-lg outline-none ${
                               s.done
                                 ? 'border-transparent bg-transparent text-gray-400 line-through dark:text-gray-500'
@@ -1709,7 +1709,7 @@ export const TodosView = () => {
                               </span>
                               <div>
                                 <span className="text-sm font-black text-[#131313]">标记为重要</span>
-                                <p className="mt-0.5 text-xs font-semibold text-[#131313]/70">重要任务将在首页置顶显示，并记录在历史中</p>
+                                <p className="mt-0.5 text-xs font-semibold text-[#131313]/70">在首页置顶</p>
                               </div>
                             </label>
                           ) : p3 ? (
@@ -1724,7 +1724,7 @@ export const TodosView = () => {
                               <span aria-hidden className="h-0 w-0 border-y-[5px] border-l-[9px] border-y-transparent" style={{ borderLeftColor: 'var(--p3r-magenta, #f0417f)' }} />
                               <div>
                                 <span className="text-sm font-black text-[#0a1230]">标记为重要</span>
-                                <p className="mt-0.5 text-xs font-semibold text-[#8a97ad]">重要任务将在首页置顶显示，并记录在历史中</p>
+                                <p className="mt-0.5 text-xs font-semibold text-[#8a97ad]">在首页置顶</p>
                               </div>
                             </label>
                           ) : (
@@ -1737,7 +1737,7 @@ export const TodosView = () => {
                               />
                               <div>
                                 <span className="text-sm font-medium text-amber-700 dark:text-amber-300">⭐ 标记为重要</span>
-                                <p className="text-xs text-amber-600/70 dark:text-amber-400/70 mt-0.5">重要任务将在首页置顶显示，并记录在历史中</p>
+                                <p className="text-xs text-amber-600/70 dark:text-amber-400/70 mt-0.5">在首页置顶</p>
                               </div>
                             </label>
                           )}
@@ -1757,7 +1757,7 @@ export const TodosView = () => {
                               />
                               <div>
                                 <span className="font-medium">每日重置</span>
-                                <p className="text-xs opacity-70 mt-0.5">每天刷新任务，包括进度</p>
+                                <p className="text-xs opacity-70 mt-0.5">每天从头开始，进度也清零</p>
                               </div>
                             </label>
                           )}
@@ -1791,7 +1791,7 @@ export const TodosView = () => {
                                   </button>
                                 )}
                               </div>
-                              <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">首页和今日任务会显示「剩 N 天」，填了时刻就显示几点；与「每日重置」只能二选一。不会弹通知——助手记着就行</p>
+                              <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">列表里会显示「剩 N 天」，不弹通知。和「每日重置」只能选一个</p>
                             </div>
                           )}
 
@@ -1857,7 +1857,7 @@ export const TodosView = () => {
                                 </button>
                               )}
                             </div>
-                            <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">设定后，该任务在指定日期前不会出现在今日任务中</p>
+                            <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">到这天才出现在今日任务里</p>
                           </div>
                           )}
                         </div>
