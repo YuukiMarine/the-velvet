@@ -29,6 +29,8 @@ import { Dashboard } from '@/pages/Dashboard';
 const DashboardP3 = lazy(() => import('@/pages/p3/DashboardP3').then(m => ({ default: m.DashboardP3 })));
 // P5R（红主题）页面变体：P5UI 设计稿 1:1（channel==='p5' 时替换默认形态）
 const DashboardP5 = lazy(() => import('@/pages/p5/DashboardP5').then(m => ({ default: m.DashboardP5 })));
+import { PackTrialBar } from '@/components/themepack/PackTrialBar';
+import { packStage, usePack, usePackForm, usePackImage } from '@/themepack/runtime';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { syncDarkClass, themeToChannel } from '@/ui/channel';
 import { getLayoutModeVersion, isPhoneLayout, subscribeLayoutMode } from '@/ui/layoutMode';
@@ -250,6 +252,15 @@ function App() {
   const setSkillNotification = useAppStore(s => s.setSkillNotification);
   // P3R 页面变体分流：蓝主题 → p3-redraw 设计稿形态
   const uiChannel = useUiChannel();
+  // 主题包：底色、底图、首页版式都由它给；没用包时全是空的，下面走原来的分支
+  const pack = usePack();
+  const homeForm = usePackForm('home');
+  const homeChannel = homeForm ? themeToChannel(homeForm) : uiChannel;
+  const packDark = settings.darkMode && uiChannel !== 'p5';
+  const stage = pack ? packStage(packDark) : null;
+  const stageColor = stage?.color, stageBar = stage?.bar, stageDark = stage?.dark;
+  const stageLight = usePackImage('stage.light'), stageNight = usePackImage('stage.dark');
+  const stageImage = packDark ? stageNight ?? stageLight : stageLight ?? stageNight;
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showSplash, setShowSplash] = useState(true);
@@ -287,7 +298,7 @@ function App() {
 
   // 首页变体即时预热：频道一确定就取那一份（见 DASHBOARD_CHUNK）。
   // 放在所有提前 return 之上——开屏期间正是最该预热的时候。
-  useEffect(() => { if (bootInfo.safeMode) return; void DASHBOARD_CHUNK[uiChannel]?.(); }, [uiChannel, bootInfo.safeMode]);
+  useEffect(() => { if (bootInfo.safeMode) return; void DASHBOARD_CHUNK[homeChannel]?.(); }, [homeChannel, bootInfo.safeMode]);
 
   // 快速预加载开屏动画设置，确保 splash 使用用户选中的样式
   useEffect(() => {
@@ -686,21 +697,22 @@ function App() {
     if (user?.theme === 'yellow') {
       color = '#ffd900';
     }
+    if (stageColor) color = stageColor;
     // iOS standalone + 移动端：html/body 是系统安全区（状态栏/Home Bar）的着色来源，
     // 用中性面色而非主题色，避免顶/底被主题色染出「彩条」——用户真机手改口径
   const isStandalone = isStandalonePwa();
     const isMobile = isPhoneLayout(); // 手机布局：窗口窄，或宽屏但关了左侧栏（第 20 批，原来是 max-width: 767px）
     const systemAreaColor = isStandalone && isMobile
-      ? (settings.darkMode ? '#111827' : '#ffffff')
+      ? stageBar ?? (settings.darkMode ? '#111827' : '#ffffff')
       : color;
     const meta = document.querySelector('meta[name="theme-color"]') as HTMLMetaElement | null;
     if (meta) meta.content = color;
     document.documentElement.style.backgroundColor = systemAreaColor;
     document.body.style.backgroundColor = systemAreaColor;
     // 安卓沉浸式（第 29 批）：状态栏 / 导航栏图标明暗跟着舞台底色——红频道是黑舞台、黄频道永远是亮的、其余看夜间
-    const darkStage = user?.theme === 'red' || (user?.theme !== 'yellow' && !!settings.darkMode);
+    const darkStage = stageDark ?? (user?.theme === 'red' || (user?.theme !== 'yellow' && !!settings.darkMode));
     setBarStyle(darkStage, darkStage);
-  }, [settings.darkMode, settings.customThemeColor, user?.theme, layoutVersion]);
+  }, [settings.darkMode, settings.customThemeColor, user?.theme, layoutVersion, stageColor, stageBar, stageDark]);
 
   // 在首次用户交互时预加载当前主题音效，之后所有点击都是零延迟播放
   useEffect(() => {
@@ -791,6 +803,9 @@ function App() {
         opacity: settings.backgroundOpacity ?? 0.3,
       }}
     />
+  ) : stageImage ? (
+    // 主题包带的底图；用户自己放了背景图就用用户的
+    <div aria-hidden className="pointer-events-none fixed inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: `url(${stageImage})` }} />
   ) : null;
   /** lazy 页的统一外壳。首页变体走 lazyPage(..., true)：预热基本保证它已就绪，
    *  真没就绪也不该闪一行「加载中…」在落地页上，留白比字更安静。 */
@@ -802,8 +817,8 @@ function App() {
   const renderPage = (page: string) => {
     switch (page) {
       case 'dashboard':
-        return uiChannel === 'p3' ? lazyPage(<DashboardP3 />, true)
-          : uiChannel === 'p5' ? lazyPage(<DashboardP5 />, true)
+        return homeChannel === 'p3' ? lazyPage(<DashboardP3 />, true)
+          : homeChannel === 'p5' ? lazyPage(<DashboardP5 />, true)
             : <Dashboard />;
       // 'todos'/'activities' 是合并前的旧路由 id：散落的 setCurrentPage('todos') 调用点
       // （问候卡提示条等）继续可用，Actions 内部会按旧 id 落到对应子页并归一为 'actions'
@@ -950,7 +965,7 @@ function App() {
             top: 0,
             height: '1px',
             zIndex: 1,
-            backgroundColor: settings.darkMode ? '#111827' : '#ffffff',
+            backgroundColor: stage?.bar ?? (settings.darkMode ? '#111827' : '#ffffff'),
           }}
         />
         {/* 同样为底部地址栏 / Tab 栏 tint 提供一个采样源（兜底，防止 Safari
@@ -962,7 +977,7 @@ function App() {
             bottom: 0,
             height: '1px',
             zIndex: 1,
-            backgroundColor: settings.darkMode ? '#111827' : '#ffffff',
+            backgroundColor: stage?.bar ?? (settings.darkMode ? '#111827' : '#ffffff'),
           }}
         />
 
@@ -976,7 +991,7 @@ function App() {
           // 舞台底走 --p4-stage（夜间=紫），fallback 到 --ui-bg（白天=黄，黄同时兼任强调色）
           // 红频道：页面自己铺不透明的纯黑舞台（P5RPage），App 根也跟着黑——转场 / 安卓状态栏底下那条一旦露底，
           // 露出来的不再是一块浅灰（第 33 批：切页时顶条先泛白再变黑）。开了背景图 / 背景动画时页面让位，这里不动
-          style={user?.theme === 'yellow' && !settings.backgroundImage
+          style={stage ? { background: stage.color } : user?.theme === 'yellow' && !settings.backgroundImage
             ? { background: 'var(--p4-stage, var(--ui-bg, #ffd900))' }
             : user?.theme === 'red' && !bgImageOn && !bgAnimOn ? { background: '#000000' } : undefined}
         >
@@ -1044,7 +1059,7 @@ function App() {
                   // 背景图开着时黄频道不能再垫不透明黄：擦除瞬间一块黄盖住背景图
                   // 再消失，就是"蒙版闪烁"（垫底层里已复刻了 bgImageLayer，用中性底即可）
                   stageBg={
-                    user?.theme === 'yellow' && !bgImageOn
+                    stage ? stage.color : user?.theme === 'yellow' && !bgImageOn
                       ? 'var(--p4-stage, var(--ui-bg, #ffd900))'
                       : user?.theme === 'red' && !bgImageOn && !bgAnimOn ? '#000000'
                       : settings.darkMode ? '#111827' : '#f9fafb'
@@ -1053,7 +1068,7 @@ function App() {
                   // 纯色、垫层一卸又跳回来——这就是"切页时背景动画闪一下"的全部原因
                   // （P4StageDecor 早就这么做了，背景动画一直漏在外面）。
                   stageDecor={
-                    (user?.theme === 'yellow' || bgAnimOn || bgImageOn) ? (
+                    (user?.theme === 'yellow' || bgAnimOn || bgImageLayer) ? (
                       <>
                         {user?.theme === 'yellow' && !bgImageOn && <P4StageDecor />}
                         {/* 复刻份原样跟着活层跑，**不冻结**。相位靠 BackgroundAnimation 里
@@ -1112,6 +1127,8 @@ function App() {
             </>
           )}
 
+          {/* 主题包试穿：换上之后倒数 15 秒，不点「保留」就换回去（portal 到 body） */}
+          <PackTrialBar />
           {/* 云同步：浮动状态徽章 + 冲突解决弹窗（全局，无论 WelcomeModal 或主界面都可见） */}
           <SyncStatusBadge />
           <GlobalConflictDialog />

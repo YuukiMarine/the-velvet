@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import path from 'path'
 import { VitePWA } from 'vite-plugin-pwa'
 import pkg from './package.json'
+import copyPlugin from './scripts/copyPlugin'
 
 /**
  * 生产构建时校验云同步后端地址是否配上了。
@@ -44,7 +45,8 @@ function assertCloudEnv() {
 export default defineConfig({
   plugins: [
     assertCloudEnv(),
-    react(),
+    // 界面上写死的中文在构建时自动接进 i18n / 主题包（只动 JSX 里拿来显示的那些，见 scripts/copyPlugin.ts）
+    react({ babel: (id) => ({ plugins: /\/src\/.*\.tsx$/.test(id.replace(/\\/g, '/')) ? [copyPlugin] : [] }) }),
     VitePWA({
       // ⚠️ 这里用 'prompt' 而不是 'autoUpdate'。原因：
       //   - autoUpdate 依赖浏览器自己调度 SW 更新检查；iOS Safari PWA 下这个调度很保守
@@ -71,7 +73,8 @@ export default defineConfig({
          * 云天图改走下面的 runtimeCaching，与塔罗图 / 字体同口径：见过一次即长期离线可用。
          * eruda 干脆不缓存 —— 会开 ?debug=1 的人不在乎多等一次网络。
          */
-        globIgnores: ['**/eruda-*.js', 'assets/terminal/*.png'],
+        // theme-pack/：给主题作者看的文档和原句清单，用户用不到
+        globIgnores: ['**/eruda-*.js', 'assets/terminal/*.png', 'theme-pack/**'],
         runtimeCaching: [
           {
             // 黄频道实景舞台（见上方 globIgnores）。CacheFirst：素材是静态的，
@@ -116,6 +119,8 @@ export default defineConfig({
         // PWAUpdateToast 启动时 registration.update() → 有 waiting SW → 弹「立即更新」。
         // 排查"更新不生效"时请顺着 SW 更新链看，不要去找并不存在的网络优先超时。
         navigateFallback: '/index.html',
+        // 主题包文档是独立的网页，不能被上面那条接成 App
+        navigateFallbackDenylist: [/^\/theme-pack\//],
         // 明确清理旧版本的预缓存条目，避免 iOS 磁盘上残留过多旧 chunk
         cleanupOutdatedCaches: true,
       },

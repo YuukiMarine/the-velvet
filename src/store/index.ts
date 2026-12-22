@@ -17,6 +17,7 @@ import { ensureLifeQuestDay, lifeDayKeyOf, normTitle, recordLifeQuestEvent } fro
 import { ensureLifeQuestAttrMap, lifeAttrMapStatus, readLifeQuestAiCard } from '@/utils/lifeQuestAI';
 import { calcMaxStreak, daysSinceFirstRecord, streakDates } from '@/utils/streak';
 import { applyUiChannel, syncDarkClass } from '@/ui/channel';
+import { bindPackTheme, leavePack, packTheme } from '@/themepack/runtime';
 import { computeAndSchedule, type NotifSnapshot } from '@/utils/notifications';
 import { getCachedNotifVoice, refreshNotifVoiceIfNeeded } from '@/utils/notifVoice';
 import { pushWidgetSnapshot } from '@/utils/widgetSnapshot';
@@ -955,6 +956,23 @@ export function clearCustomThemeColor() {
   document.documentElement.style.removeProperty('--color-secondary');
 }
 
+/**
+ * 用户自己选的那套皮肤（和库里 users.theme 一致）。用着主题包时 state.user.theme 是包打底的那套——
+ * **只在内存里换，不写库**：主题包只属于这台设备，不能顺着云同步把别的设备的主题也改了。停用包就回到这个值。
+ */
+let ownTheme: ThemeType = 'blue';
+
+/** 把皮肤画到 <html> 上：先频道、再按闸门重估 .dark（红频道不进夜间）、最后自定义色 */
+const paintTheme = (settings: Settings): void => {
+  const pack = packTheme();
+  const theme = pack ?? ownTheme;
+  document.documentElement.setAttribute('data-theme', theme);
+  applyUiChannel(theme);
+  syncDarkClass(!!settings.darkMode);
+  if (!pack && theme === 'custom' && settings.customThemeColor) applyCustomThemeColor(settings.customThemeColor);
+  else clearCustomThemeColor();
+};
+
 /** F2a 默认提醒时段：新用户初始值，且现有用户首次开启通知时（notificationSlots 为 undefined）用它兜底。 */
 export const DEFAULT_NOTIF_SLOTS: NotifSlot[] = [
   { id: 'morning', time: '08:00', enabled: true, label: '晨间序曲', contents: ['tarot', 'summary', 'quests'] },
@@ -1415,12 +1433,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       }
       
       const user = users[0];
-      set({ user });
-      
-      document.documentElement.setAttribute('data-theme', user.theme);
-      applyUiChannel(user.theme);
+      ownTheme = user.theme;
+      set({ user: { ...user, theme: packTheme() ?? ownTheme } });
       // 频道就位后立刻按闸门重估 .dark（红频道要摘）；loadData 拿到落盘设置后还会再同步一次
-      syncDarkClass(!!get().settings.darkMode);
+      paintTheme(get().settings);
 
       await get().loadData();
       // 第 34 批：老档改过五维名、成就 / 技能说明还停在建档时的名字，开机补一次（不挡首页）
@@ -1577,17 +1593,16 @@ export const useAppStore = create<AppState>((set, get) => ({
       };
       await db.settings.put(defaultSettings);
 
+      ownTheme = newUser.theme;
       set({
-        user: newUser, 
+        user: { ...newUser, theme: packTheme() ?? ownTheme },
         attributes: initialAttrsWithNames,
         achievements: achievementsWithNames,
         skills: allSkills,
         settings: defaultSettings
       });
       
-      document.documentElement.setAttribute('data-theme', newUser.theme);
-      applyUiChannel(newUser.theme);
-      syncDarkClass(!!get().settings.darkMode);
+      paintTheme(get().settings);
 
       // 星象：首次创建用户时留白，由用户主动进入星象页抽卡
       await get().loadDailyDivination();
@@ -1630,19 +1645,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!user) return;
 
     await db.users.update(user.id, { theme });
+    ownTheme = theme;
+    leavePack(); // 挑了五套自带皮肤里的一套 = 不用主题包了
     set({ user: { ...user, theme } });
     void pushWidgetSnapshot(); // 换主题：组件的频道色 / 夜间口径跟着变（第 5 轮补漏推）
-    document.documentElement.setAttribute('data-theme', theme);
-    applyUiChannel(theme);
-    // 换肤后按闸门重估 .dark：切进红摘掉、切出红（且夜间开着）挂回
-    syncDarkClass(!!settings.darkMode);
-    // 自定义主题：应用 CSS 变量
-    if (theme === 'custom' && settings.customThemeColor) {
-      applyCustomThemeColor(settings.customThemeColor);
-    } else {
-      // 非自定义主题：清除内联覆盖（三个变量一起清，见 clearCustomThemeColor）
-      clearCustomThemeColor();
-    }
+    paintTheme(settings);
   },
 
   addActivity: async (description: string, points: Record<string, number>, method: 'local' | 'todo' | 'battle', options?: { important?: boolean; date?: Date; category?: Activity['category']; bigDealId?: string; wishId?: string; skipLoad?: boolean; trial?: Activity['trial'] }) => {
@@ -3401,7 +3408,7 @@ export const useAppStore = create<AppState>((set, get) => ({
        void pushWidgetSnapshot();
        // 自定义主题色
        const currentTheme = get().user?.theme;
-       if (currentTheme === 'custom' && normalizedSettings.customThemeColor) {
+       if (currentTheme === 'custom' && !packTheme() && normalizedSettings.customThemeColor) {
          applyCustomThemeColor(normalizedSettings.customThemeColor);
        }
 
@@ -7899,6 +7906,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     };
   },
 }));
+
+// 主题包换上 / 停用：皮肤跟着换。还没读到用户时不用管，initializeApp 会按 packTheme() 画
+bindPackTheme(() => {
+  const { user, settings } = useAppStore.getState();
+  if (!user) return;
+  useAppStore.setState({ user: { ...user, theme: packTheme() ?? ownTheme } });
+  paintTheme(settings);
+  void pushWidgetSnapshot();
+});
 
 // 自定义服务商的名字 / 协议 / 取 Key 入口跟着设置走（第 14 批）：getProviderConfig('custom') 和没带 protocol 的请求头都读这份
 syncCustomProvider(useAppStore.getState().settings);

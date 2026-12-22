@@ -31,6 +31,7 @@
 import { moonPhaseOf } from '@/utils/moonPhase';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { themeToChannel } from '@/ui/channel';
+import { getActivePack } from '@/themepack/runtime';
 import { TAROT_BY_ID, FORTUNE_META } from '@/constants/tarot';
 import { STATUS_TTL_MS, statusPreset } from '@/constants/profileStatus';
 import { isNative } from '@/utils/native';
@@ -348,7 +349,8 @@ export function buildWidgetSnapshot(pacts: CoopPact[] = []): WidgetSnapshot {
     // 红频道本来就不进夜间（ui/channel.syncDarkClass 同一条规则）：组件也不该自己变黑
     dark: !!s.settings.darkMode && channel !== 'p5',
     channel,
-    accent: channel === 'neutral' ? (s.settings.customThemeColor || ACCENT.neutral) : ACCENT[channel],
+    // 用着主题包：组件的强调色跟包走
+    accent: getActivePack()?.colors.light.accent ?? (channel === 'neutral' ? (s.settings.customThemeColor || ACCENT.neutral) : ACCENT[channel]),
   };
 }
 

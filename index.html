@@ -40,6 +40,20 @@
           d.setAttribute('data-nav-mode', String(ins.navMode == null ? -1 : ins.navMode));
         } catch (e) {}
       })();
+      // 主题包：首帧前把上次存下的样式贴上，免得先闪一下原来的皮肤。键名、字段、id 与 src/themepack/session.ts 一致，改一处要改两处。
+      // trial 不为空 = 上次试穿到一半就关了，这次要退回去，不贴
+      (function () {
+        try {
+          if (/[?&]pack=off(&|$)/.test(location.search)) return;
+          var s = JSON.parse(localStorage.getItem('velvet:themePack.v1') || 'null');
+          if (!s || s.v !== 1 || s.trial || !s.css) return;
+          var el = document.createElement('style');
+          el.id = 'vt-pack-style';
+          el.textContent = s.css;
+          document.head.appendChild(el);
+          document.documentElement.setAttribute('data-theme-pack', s.id);
+        } catch (e) {}
+      })();
     </script>
 
     <!-- SEO 基础标签 -->

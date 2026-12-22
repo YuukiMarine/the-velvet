@@ -3,7 +3,9 @@ import ReactDOM from 'react-dom/client'
 import App from './App.tsx'
 import './index.css'
 import { isNative } from '@/utils/native'
-import { bootBegin } from '@/utils/bootGuard'
+import { bootBegin, getBootInfo } from '@/utils/bootGuard'
+import { bootPack } from '@/themepack/runtime'
+import { bootLocale } from '@/i18n/core'
 import { initLayoutMode } from '@/ui/layoutMode'
 import { initSystemBars } from '@/utils/nativeBars'
 
@@ -154,11 +156,13 @@ if (isResetPasswordPath) {
       '</div>';
   });
 } else {
-  ReactDOM.createRoot(rootEl).render(
+  const start = () => ReactDOM.createRoot(rootEl).render(
     <React.StrictMode>
       <ErrorBoundary>
         <App />
       </ErrorBoundary>
     </React.StrictMode>,
   );
+  // 主题包和语言要赶在第一次渲染之前就位；没用的人这一步不碰数据库，等于没有。读坏了 / 读不出来照常往下走
+  void Promise.allSettled([bootPack({ safeMode: getBootInfo().safeMode }), bootLocale()]).then(start);
 }

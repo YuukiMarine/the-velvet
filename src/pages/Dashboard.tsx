@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from 'motion/react';
-import { compareTodos } from '@/utils/todoOrder';
-import { ModalPortal } from '@/components/ModalPortal';
+import { tickableOf, todayTodosOf } from '@/utils/todayTodos';
+import { DecayNotice } from '@/components/dashboard/DecayNotice';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { useAppStore, toLocalDateKey } from '@/store';
@@ -749,7 +749,6 @@ export const Dashboard = () => {
   });
 
   const today = new Date();
-  const todayWeekday = today.getDay();
   const todayKey = toLocalDateKey(today);
 
   // BIG DEAL 聚合卡数据 + 二级面板（批2）
@@ -757,39 +756,13 @@ export const Dashboard = () => {
 
   // 今日待办与每行进度按 [todos, todoCompletions, 日期] 算一次（第 4 轮）：以前每次渲染都全量扫、每行再各查一遍
   const { todayTodos, progressById } = useMemo(() => {
-  const progressById = new Map(todos.map(t => [t.id, getTodayTodoProgress(t.id)]));
-  const todayTodos = [...todos.filter(todo => {
-      // BIG DEAL **必须留在这个列表里**。
-      // 排序把它顶到最前、下面的渲染分支再把它换成 BigDealHomeCard——
-      // 这是「大事并入今日任务内部」那次改动定的形（PRD_V2.6 §2.1 / 反馈 §9）。
-      // 之前这里还留着上一版「大事走列表上方独立板块」时代的排除条件，
-      // 于是 BIG DEAL 被这一行整个滤掉：排序是死代码、BigDealHomeCard 分支永远进不去，
-      // 用户那句「反正就是没看到」说的就是它。完成计数另行排除（见 completedCount）。
-    const matchesWeekday = !todo.weekdays || todo.weekdays.length === 0 || todo.weekdays.includes(todayWeekday);
-    // 未来启用日期的任务今天不显示
-    if (todo.startDate && todo.startDate > todayKey) return false;
-    if (todo.isActive && matchesWeekday) return true;
-    if (!todo.isActive && todo.archivedAt) {
-      const archivedKey = toLocalDateKey(new Date(todo.archivedAt));
-      if (archivedKey === todayKey && matchesWeekday) {
-        const target = todo.frequency === 'count' ? (todo.targetCount || 1) : 1;
-        const progress = getTodayTodoProgress(todo.id);
-        return progress.count >= target;
-      }
-    }
-    return false;
-  })].sort(
-    // BIG DEAL 恒在最上（PRD_V2.6 §2.1），其次重要；同一层里按用户在任务页挪过的先后（第 31 批，与任务页共用）
-    compareTodos,
-  );
-  return { todayTodos, progressById };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [todos, todoCompletions, todayWeekday, todayKey]);
+    const progressById = new Map(todos.map(t => [t.id, getTodayTodoProgress(t.id)]));
+    return { todayTodos: todayTodosOf(todos, id => progressById.get(id)?.count ?? 0, new Date()), progressById };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [todos, todoCompletions, todayKey]);
   const progressOf = (id: string) => progressById.get(id) ?? getTodayTodoProgress(id);
 
-  // 「N/M」只统计**可勾选**的普通待办。BIG DEAL 不是靠勾一下完成的（它逐子步推进、
-  // 满步才收官），算进分母会让这个比值永远到不了头。
-  const tickableTodos = todayTodos.filter(t => !t.isBigDeal);
+  const tickableTodos = tickableOf(todayTodos);
   const completedCount = tickableTodos.filter(t => progressOf(t.id).isComplete).length;
   const totalCount = tickableTodos.length;
 
@@ -1479,53 +1452,7 @@ export const Dashboard = () => {
         )}
       </AnimatePresence>
 
-      {/* 逆流衰减通知（portal 到 body：页内渲染会被 PageShell 的 stacking context
-          压在底部导航之下，见 components/ModalPortal.tsx） */}
-      <ModalPortal>
-      <AnimatePresence>
-        {decayedAttrs.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
-            onClick={() => setDecayedAttrs([])}
-          >
-            <motion.div
-              initial={{ scale: 0.85, opacity: 0, y: 16 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              transition={{ type: 'spring', damping: 18, stiffness: 260 }}
-              className="bg-white dark:bg-gray-900 rounded-3xl p-6 max-w-sm w-full shadow-2xl"
-              onClick={e => e.stopPropagation()}
-            >
-              <div className="text-center mb-4">
-                <div className="text-4xl mb-3">🌊</div>
-                <h3 className="text-lg font-bold text-gray-900 dark:text-white">逆流侵蚀</h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                  以下属性连续3日无增长，已各扣减 1 点
-                </p>
-              </div>
-              <div className="space-y-2 mb-5">
-                {decayedAttrs.map(id => (
-                  <div key={id} className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800">
-                    <span className="text-sm font-semibold text-blue-800 dark:text-blue-300">{settings.attributeNames[id]}</span>
-                    <span className="text-sm font-bold text-red-500">−1</span>
-                  </div>
-                ))}
-              </div>
-              <motion.button
-                whileTap={{ scale: 0.97 }}
-                onClick={() => setDecayedAttrs([])}
-                className="w-full py-2.5 rounded-xl bg-primary text-white text-sm font-bold"
-              >
-                知道了
-              </motion.button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      </ModalPortal>
+      <DecayNotice attrs={decayedAttrs} onClose={() => setDecayedAttrs([])} />
     </motion.div>
   );
 };

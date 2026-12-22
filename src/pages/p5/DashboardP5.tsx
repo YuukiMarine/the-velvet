@@ -11,7 +11,7 @@
  * / 逆流衰减弹窗 / 临期 Toast / 终端 24h 卡。数据逻辑与 Dashboard.tsx 同源，口径零改动。
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { compareTodos } from '@/utils/todoOrder';
+import { tickableOf, todayTodosOf } from '@/utils/todayTodos';
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ModalPortal } from '@/components/ModalPortal';
@@ -621,33 +621,9 @@ export const DashboardP5 = () => {
   const [dealPanelId, setDealPanelId] = useState<string | null>(null);
 
   // ── 今日任务（口径同 Dashboard）────────────────────────────────────────────
-  const todayWeekday = now.getDay();
   const todayKey = toLocalDateKey(now);
-  const todayTodos = [...todos.filter((todo) => {
-      // BIG DEAL **必须留在这个列表里**。
-      // 排序把它顶到最前、下面的渲染分支再把它换成 BigDealHomeCard——
-      // 这是「大事并入今日任务内部」那次改动定的形（PRD_V2.6 §2.1 / 反馈 §9）。
-      // 之前这里还留着上一版「大事走列表上方独立板块」时代的排除条件，
-      // 于是 BIG DEAL 被这一行整个滤掉：排序是死代码、BigDealHomeCard 分支永远进不去，
-      // 用户那句「反正就是没看到」说的就是它。完成计数另行排除（见 completedCount）。
-    const matchesWeekday = !todo.weekdays || todo.weekdays.length === 0 || todo.weekdays.includes(todayWeekday);
-    if (todo.startDate && todo.startDate > todayKey) return false;
-    if (todo.isActive && matchesWeekday) return true;
-    if (!todo.isActive && todo.archivedAt) {
-      const archivedKey = toLocalDateKey(new Date(todo.archivedAt));
-      if (archivedKey === todayKey && matchesWeekday) {
-        const target = todo.frequency === 'count' ? (todo.targetCount || 1) : 1;
-        const progress = getTodayTodoProgress(todo.id);
-        return progress.count >= target;
-      }
-    }
-    return false;
-  })].sort(
-    // BIG DEAL 恒在最上（PRD_V2.6 §2.1），其次重要；同一层里按用户在任务页挪过的先后（第 31 批，与任务页共用）
-    compareTodos,
-  );
-  // 「N/M」只统计**可勾选**的普通待办（理由见 Dashboard.tsx 同名处）
-  const tickableTodos = todayTodos.filter((t) => !t.isBigDeal);
+  const todayTodos = todayTodosOf(todos, (id) => getTodayTodoProgress(id).count, now);
+  const tickableTodos = tickableOf(todayTodos);
   const completedCount = tickableTodos.filter((t) => getTodayTodoProgress(t.id).isComplete).length;
   const totalCount = tickableTodos.length;
 
