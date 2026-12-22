@@ -14,9 +14,11 @@ interface Props {
   size?: number;
   /** 底轨配色；缺省随全局明暗自适配。固定底色场景（如白卡）传死值，避免随 App 明暗漂移 */
   trackClass?: string;
+  /** 环心数字的配色；缺省主色。主色压在面板底色上看不清的皮肤（黄）传别的 */
+  numClass?: string;
 }
 
-export const GoalArc = ({ done, total, size = 42, trackClass = 'text-gray-200 dark:text-gray-700' }: Props) => {
+export const GoalArc = ({ done, total, size = 42, trackClass = 'text-gray-200 dark:text-gray-700', numClass = 'text-primary' }: Props) => {
   const bold = useBoldness();
   const frac = total > 0 ? Math.min(1, done / total) : 0;
   const complete = total > 0 && done >= total;
@@ -53,7 +55,7 @@ export const GoalArc = ({ done, total, size = 42, trackClass = 'text-gray-200 da
         />
       </svg>
       <div className="absolute inset-0 flex items-center justify-center" style={{ transform: 'rotate(4deg)' }}>
-        <span className="text-xs font-black tabular-nums text-primary">{done}</span>
+        <span className={`text-xs font-black tabular-nums ${numClass}`}>{done}</span>
       </div>
     </div>
   );

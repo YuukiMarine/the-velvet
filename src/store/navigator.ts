@@ -825,6 +825,12 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
     return phase === 'due' || phase === 'today' ? m : null;
   };
 
+  /** 他此刻正在逆境试炼（专注途中抽空点开的）：不起话头、不提醒、问候也只招呼一声 */
+  const inTrial = (): boolean =>
+    useAppStore.getState().settings.trialEnabled !== false && trialFocusing(useTrialStore.getState().run, Date.now());
+  /** 试炼途中点开、只招呼了一声：今天那份完整的问候还欠着，收工以后再打开就补上（第 38 批 y） */
+  let greetOwed = false;
+
   /**
    * 预算提醒（第 38 批 t，样稿 D1）：打开对话之后、在这里记完一笔之后看一眼，该说就说一句、带一张进度卡。
    * 半夜不说；今天沉下来过、正在试炼、他正在打字都不说——没说出口就不算说过，下次再看。
@@ -834,8 +840,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
     const free = () => get().isOpen && get().phase === 'idle' && !get().turnIssue && !inputActive;
     if (budgetTelling || !free() || new Date().getHours() < 6) return;
     if (currentSessionMessages().some((m) => m.heavy)) return;
-    const { settings } = useAppStore.getState();
-    if (settings.trialEnabled !== false && trialFocusing(useTrialStore.getState().run, Date.now())) return;
+    if (inTrial()) return;
     budgetTelling = true;
     try {
       const gen = generation;
@@ -1112,7 +1117,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       // 节奏（第 38 批 p）：放不放这一条、回完补不补一句、连问几轮才提醒，都看「性格」那一档；选「自适应」时按他平时接不接来（navigatorPace）。
       // 他正在试炼（专注途中抽空来说话的）：这一轮不起话头、回完也不补一句
       const pace = paceKnobs(settingsNow);
-      const focusing = settingsNow.trialEnabled !== false && trialFocusing(useTrialStore.getState().run, Date.now());
+      const focusing = inTrial();
       const slot: 'ask' | 'followUp' | 'assoc' | 'oldStory' | 'happenings' | null = focusing || Math.random() >= pace.slot ? null
         : ask ? 'ask' : followUp ? 'followUp' : assoc?.line ? 'assoc' : oldStory ? 'oldStory' : happenings.length ? 'happenings' : null;
       const slotLine = slot === 'ask' && ask ? buildAskLine(ask, todayKey)
@@ -1586,7 +1591,8 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
           const lastAt = Math.max(lastMsg?.createdAt ?? 0, threadPrior[threadPrior.length - 1]?.createdAt ?? 0);
           const recentlyActive = Date.now() - lastAt < CONTINUE_GAP_MS;
           const greeted = greetedToday(useAppStore.getState().settings, get().activePreset().id, toLocalDateKey());
-          if (recentlyActive || (todays.length > 0 && greeted)) {
+          const makeup = greetOwed && !greeted && !inTrial() && !todays.some((m) => m.role === 'user');
+          if (!makeup && (recentlyActive || (todays.length > 0 && greeted))) {
             const op = takeOpener();
             if (op) await deliverOpenerInline(op);
             return;
@@ -1596,6 +1602,9 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         const snap = buildSnapshot();
         const app = useAppStore.getState();
         const preset = get().activePreset();
+        // 正在试炼的：招呼一声就好，约定、总结、塔罗那些留到收工以后
+        greetOwed = !opener && inTrial();
+        if (greetOwed) { get().pushCat(buildShortGreeting(snap, preset.id)); return; }
         // 从推送进来的那一次一定走完整问候（第一句就是推送要说的那件事），哪怕今天已经问候过
         const firstToday = !greetedToday(app.settings, preset.id, snap.dateKey) || !!opener;
         // 第二批：今天的小状态（有 Key 一次 AI，没 Key 模板）先跑着；相处时长（纪念日在这里提）

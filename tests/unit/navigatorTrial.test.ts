@@ -46,7 +46,7 @@ import {
   trialBusyReceipt, trialContextLines, trialDraftFromAction, trialDraftLine, trialPreviewLines, trialReceipt, trialTriageLine,
   type StartTrialDraft,
 } from '@/utils/navigatorTrial';
-import { newFocusRun, newRestRun, pauseRun, type TrialRun } from '@/utils/trial';
+import { newFocusRun, newRestRun, pauseRun, seriesRestOf, type TrialRun } from '@/utils/trial';
 import { __resetTrialForTest, startTrial, useTrialStore } from '@/utils/trialRun';
 import { _toDraftForTest, _triageProtocolForTest } from '@/utils/navigatorIntent';
 import { buildTriageTools } from '@/utils/navigatorTools';
@@ -103,6 +103,14 @@ describe('分诊给的动作 → 开试炼的草稿', () => {
     expect(ghost).toMatchObject({ label: '看书', attribute: 'knowledge' });
   });
 
+  it('连着几场：最多 4，读不出来 / 只有一场的不写；正计时没有这一项', () => {
+    expect(from({ rounds: 3 }).rounds).toBe(3);
+    expect(from({ rounds: '2' }).rounds).toBe(2);
+    expect(from({ rounds: 9 }).rounds).toBe(4);
+    for (const bad of [undefined, null, 1, 0, -2, 'abc', NaN]) expect(from({ rounds: bad })).not.toHaveProperty('rounds');
+    expect(from({ rounds: 3, stopwatch: true })).not.toHaveProperty('rounds');
+  });
+
   it('做什么太长会截短；不是字符串当没写', () => {
     expect(from({ label: '字'.repeat(200) }).label.length).toBe(60);
     expect(from({ label: 12 }).label).toBe('');
@@ -131,6 +139,15 @@ describe('确认卡上的字 / 回执', () => {
     expect(trialDraftLine(draft({ mode: 'stopwatch' }), attrName)).toContain('正计时');
   });
 
+  it('连着几场：卡上写清每场多久、中间会歇', () => {
+    const three = draft({ minutes: 25, rounds: 3 });
+    expect(trialPreviewLines(three, attrName)).toEqual(['「写论文」', '25 分钟 × 3 场 · 记在知识', '确认后钟马上开始走；中间会歇，歇完自动接着下一场']);
+    expect(trialDraftLine(three, attrName)).toBe('- 开一场逆境试炼（专注计时）「写论文」：连着 3 场、每场 25 分钟，记在知识（确认后才开始计时）');
+    expect(trialReceipt(three, attrName)).toBe('开始计时了：「写论文」连着 3 场、每场 25 分钟，记在知识。每场到点会提醒，歇完自动接着下一场。');
+    // 改成正计时以后，之前选的场数不作数
+    expect(trialPreviewLines({ ...three, mode: 'stopwatch' }, attrName)[1]).toBe('正计时 · 记在知识 · 满 25 分钟算通过');
+  });
+
   it('回执是中性事实', () => {
     expect(trialReceipt(draft(), attrName)).toBe('开始计时了：「写论文」45 分钟，记在知识。到点会提醒，走满才算通过。');
     expect(trialReceipt(draft({ mode: 'stopwatch' }), attrName)).toContain('满 25 分钟算通过');
@@ -149,6 +166,16 @@ describe('给模型看的状态行', () => {
   it('倒计时：做什么、约定多久、还剩几分钟（往上取整）', () => {
     expect(trialTriageLine(focus(), T0 + 12 * MIN + 30_000)).toBe('【逆境试炼】正在进行：「背单词」，约定 25 分钟，还剩约 13 分钟');
     expect(trialTriageLine(focus(), T0 + 24 * MIN + 59_000)).toContain('还剩约 1 分钟');
+  });
+
+  it('连着的几场：说是第几场；两场之间歇着也算「有一场在走」', () => {
+    const four = newFocusRun({ id: 'r1', mode: 'countdown', minutes: 25, rounds: 4, label: '背单词', attribute: 'knowledge', now: T0 });
+    expect(trialTriageLine(four, T0 + 10 * MIN)).toBe('【逆境试炼】正在进行：「背单词」，约定 25 分钟，还剩约 15 分钟（连着 4 场里的第 1 场）');
+    const rest = seriesRestOf(four, T0 + 25 * MIN)!;
+    expect(trialTriageLine(rest, T0 + 26 * MIN)).toBe('【逆境试炼】正在进行：连着 4 场，第 1 场刚走完、正歇着，歇完自动接着下一场「背单词」');
+    expect(trialContextLines({ run: rest, now: T0 + 26 * MIN, today: { minutes: 0, sessions: 0, passed: 0 } })).toEqual([
+      '【逆境试炼】他刚走完一场，正在休息（还剩约 4 分钟；连着 4 场，歇完自动接着第 2 场）',
+    ]);
   });
 
   it('暂停中会标出来，钟不往下走', () => {
@@ -219,6 +246,7 @@ describe('分诊协议里的那几段', () => {
     expect(drafts).toEqual([
       { kind: 'trial', label: '写论文', attribute: 'knowledge', mode: 'countdown', minutes: 45 },
       { kind: 'trial', label: '背单词', attribute: 'knowledge', mode: 'countdown', minutes: 25, todoId: 't1' },
+      { kind: 'trial', label: '复习高数', attribute: 'knowledge', mode: 'countdown', minutes: 25, rounds: 3 },
     ]);
     // 至少有一条反例（已经做完的事不是 trial）
     expect(other).toBeGreaterThanOrEqual(1);
@@ -226,7 +254,7 @@ describe('分诊协议里的那几段', () => {
 
   it('工具版：start_trial 的参数名和文本协议一致', () => {
     expect(TRIAL_TOOL.kind).toBe('trial');
-    expect(Object.keys(TRIAL_TOOL.parameters.properties).sort()).toEqual(['attribute', 'label', 'minutes', 'stopwatch', 'todoId']);
+    expect(Object.keys(TRIAL_TOOL.parameters.properties).sort()).toEqual(['attribute', 'label', 'minutes', 'rounds', 'stopwatch', 'todoId']);
     expect(TOOLS_SYSTEM_TRIAL).toContain('start_trial');
   });
 });
@@ -316,6 +344,10 @@ describe('接进助手之后', () => {
       __resetTrialForTest();
       useTrialStore.setState({ run: newRestRun('rest', 5, 'knowledge', T0) });
       expect(_toDraftForTest({ kind: 'trial', label: '写论文', attribute: 'knowledge', minutes: 45 })).toBeDefined();
+      // 连着开的两场之间：钟自己会接着走，出了卡也开不起来
+      const four = newFocusRun({ id: 'r1', mode: 'countdown', minutes: 25, rounds: 4, label: '背单词', attribute: 'knowledge', now: T0 });
+      useTrialStore.setState({ run: seriesRestOf(four, T0 + 25 * MIN) });
+      expect(_toDraftForTest({ kind: 'trial', label: '写论文', attribute: 'knowledge', minutes: 45 })).toBeUndefined();
     });
 
     it('todoId 只认今天还没做完的任务', () => {
@@ -349,6 +381,17 @@ describe('接进助手之后', () => {
       expect(run).toMatchObject({ phase: 'focus', mode: 'countdown', label: '写论文', attribute: 'knowledge', todoId: 't1', plannedSec: 45 * 60, startedAt: T0 });
       expect(receipt).toBe('开始计时了：「写论文」45 分钟，记在知识。到点会提醒，走满才算通过。');
       expect(undo).toEqual({ kind: 'trial', runId: run.id });
+    });
+
+    it('连着几场：照着场数开；只说一场的不改他自己平时选的场数', async () => {
+      await executeDraftDetailed(draft({ minutes: 25, rounds: 3 }));
+      expect(useTrialStore.getState().run?.series).toMatchObject({ index: 1, total: 3, minutes: 25 });
+      expect(useTrialStore.getState().prefs.rounds).toBe(3);
+      expect(emptyDraft('trial')).toMatchObject({ rounds: 3 });
+      await undoStartedTrial(useTrialStore.getState().run!.id);
+      await executeDraftDetailed(draft({ minutes: 25 }));
+      expect(useTrialStore.getState().run?.series).toBeUndefined();
+      expect(useTrialStore.getState().prefs.rounds).toBe(3);
     });
 
     it('正计时照开；绑的任务已经不在清单里了就不绑', async () => {

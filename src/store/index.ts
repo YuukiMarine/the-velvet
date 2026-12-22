@@ -5,7 +5,8 @@ import { summarizeCounsel, type CounselContext, type CounselConfidantBrief, type
 import { db } from '@/db';
 import { bootGate } from '@/utils/bootGate';
 import { attrsToDecay } from '@/utils/countercurrent';
-import { TRIAL_ATTRS, amendedTrial, scaledAward, trialDayKey, trialDayTotals, trialDescription, trialLabelOf, trialOf } from '@/utils/trial';
+import { TRIAL_ATTRS, amendedTrial, scaledAward, trialDayKey, trialDayTotals, trialDescription, trialLabelOf, trialOf, trialTotalsBetween } from '@/utils/trial';
+import { repairedGoalText, weeklyGoalRecordText } from '@/utils/weeklyGoalRecord';
 import { deleteImagesOfActivity, loadActivityImageIndex, findOrphanActivityImages, pruneOrphanActivityImages } from '@/utils/activityImages';
 import { freshUnreadSummary, reportPushDelivered, markReportPushScheduled } from '@/utils/reportNotice';
 import { useCloudSocialStore } from '@/store/cloudSocial';
@@ -1464,6 +1465,13 @@ export const useAppStore = create<AppState>((set, get) => ({
       await get().runConfidantDailyMaintenance();
       // 谏言：载入会话 / 归档，并清理过期消息
       await get().loadCounsel();
+      // 第 38 批 y：以前写坏的「本周目标达成」补回来（没有写坏过的就什么都不动）
+      const { activities, weeklyGoals } = get();
+      const fixes = activities.flatMap(a => { const description = repairedGoalText(a, weeklyGoals); return description ? [{ id: a.id, description }] : []; });
+      if (fixes.length) {
+        for (const f of fixes) await db.activities.update(f.id, { description: f.description });
+        await get().loadData();
+      }
     } catch (error) {
       console.error('启动尾巴失败', error);
     }
@@ -4967,6 +4975,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       }
     }
     const questWeek = await db.quests.where('weekKey').equals(weekRangeOf(new Date()).weekKey).toArray();
+    // 正在逆境试炼的话，这一轮走完之前到点的提醒往后挪（第 38 批 y）
+    const busyUntil = await import('@/utils/trialRun').then(m => m.trialBusyUntil()).catch(() => null);
     const dueTodos = todos.filter(t =>
       t.isActive && !t.archivedAt && (!t.startDate || t.startDate <= todayKey),
     );
@@ -4984,6 +4994,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         return fresh && !reportPushDelivered(fresh.id) ? { id: fresh.id } : null;
       })(),
       loggedToday: activities.some(a => !a.category && toLocalDateKey(new Date(a.date)) === todayKey),
+      busyUntil,
       // 委托板（第 6 轮）：解锁了才在周一提；本周三张都领了就不提
       questBoardUnlocked: questBoardUnlocked(activities),
       questsAllClaimedThisWeek: questWeek.length >= 3 && questWeek.every(q => !!q.claimedAt),
@@ -5074,7 +5085,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         id: uuidv4(),
         userId: user.id,
         date: new Date(),
-        description: `本周目标达成！奖${rewardAttrName} +${rewardPoints}${goal.reward ? `{goal.reward}）` : ''}`,
+        description: weeklyGoalRecordText(rewardAttrName, rewardPoints, goal.reward),
         pointsAwarded,
         method: 'local' as const,
         important: true,
@@ -5124,6 +5135,9 @@ export const useAppStore = create<AppState>((set, get) => ({
         case 'total_points':
           current = weekActivities.reduce((s, a) =>
             s + Object.values(a.pointsAwarded).reduce((x, y) => x + y, 0), 0);
+          break;
+        case 'focus_minutes':
+          current = trialTotalsBetween(activities, start, end).minutes;
           break;
       }
       return { ...g, current };

@@ -16,7 +16,7 @@
  *   · 连着守（series）：守 25 歇 5 自己往下轮。一轮里每一段的 id、起止时刻都能从当前这一段推出来——
  *     页面、两个标签页、安卓那边的前台服务各算各的，算出来是同一张表（segmentsOf）。
  */
-import type { Activity, ActivityTrial, AttributeId } from '@/types';
+import type { Activity, ActivityTrial, AttributeId, Todo, TodoStep } from '@/types';
 
 export const TRIAL_ATTRS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
 
@@ -145,6 +145,12 @@ export interface TrialStartInput {
 const cleanLabel = (s: string): string => s.replace(/\s+/g, ' ').trim().slice(0, 60);
 /** 「在做什么」那几样：开场、换一件、歇完接上都带着它们走 */
 export type TrialTarget = Pick<TrialRun, 'label' | 'attribute' | 'todoId' | 'stepId'>;
+/** 一件任务、或者大事件里的某一步 → 拿来试炼的那一件（记在这一步自己的属性上，没写就跟着大事件） */
+export const todoTarget = (
+  t: Pick<Todo, 'id' | 'title' | 'attribute'>, step?: Pick<TodoStep, 'id' | 'title' | 'attribute'> | null,
+): TrialTarget => (step
+  ? { label: `${t.title}：${step.title}`, attribute: step.attribute ?? t.attribute, todoId: t.id, stepId: step.id }
+  : { label: t.title, attribute: t.attribute, todoId: t.id });
 export const targetOf = (t: TrialTarget): TrialTarget => ({
   label: cleanLabel(t.label), attribute: t.attribute,
   ...(t.todoId ? { todoId: t.todoId } : {}),
@@ -284,6 +290,16 @@ export const isGuarding = (run: TrialRun | null): boolean => !!run && (run.phase
 
 export const isPaused = (run: TrialRun): boolean => typeof run.pausedAt === 'number';
 
+/**
+ * 大概要忙到什么时候（第 38 批 y：提醒和助手的推送照它让路）：连着的算到最后一场走完，停着的按现在就接着走算，
+ * 正计时按封顶算。没在试炼、单独歇着、已经走完了都是 null。
+ */
+export function busyUntilOf(run: TrialRun | null, now: number): number | null {
+  if (!run || !isGuarding(run)) return null;
+  const at = wrapsUpAt(isPaused(run) ? resumeRun(run, now) : run);
+  return at !== null && at > now ? at : null;
+}
+
 /** 已经专注（或休息）了多少秒：暂停的不算，最多算到约定 / 上限 */
 export function elapsedSec(run: TrialRun, now: number): number {
   const end = isPaused(run) ? (run.pausedAt as number) : now;
@@ -379,9 +395,12 @@ export const trialMinutes = (a: Pick<Activity, 'trial'>): number => {
   return t ? Math.floor(t.sec / 60) : 0;
 };
 
+/** 没写做什么的那一场，记录上叫这个 */
+export const TRIAL_UNNAMED = '专注';
+
 /** 记录上落的那句话：做什么 + 时长（别的版本 / 导出 / 给 AI 的简报里没有徽章，时长得写在字面上） */
 export function trialDescription(label: string, minutes: number): string {
-  const what = label.replace(/\s+/g, ' ').trim() || '专注';
+  const what = label.replace(/\s+/g, ' ').trim() || TRIAL_UNNAMED;
   return `${what}（专注 ${minutes} 分钟）`;
 }
 

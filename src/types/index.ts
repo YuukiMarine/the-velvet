@@ -995,6 +995,20 @@ export interface YearRecap {
     closer: Array<{ title: string; gained: number; now: number }>;
   };
   memory?: { first: YearRecapLine; last: YearRecapLine; days: number; records: number; firstEver: boolean };
+  /** 逆境试炼（第 38 批 y）：这一年有三场以上才给这张卡 */
+  trial?: {
+    minutes: number;
+    sessions: number;
+    passed: number;
+    /** 0–23 点各专注了多少分钟 */
+    hours: number[];
+    /** 走满最多的那个钟头 */
+    bestHour?: number;
+    /** 花时间最多的一件（大事件的几步算同一件） */
+    top?: { title: string; sessions: number; minutes: number };
+    /** 最长的一场（没写做什么的就没有名字） */
+    longest?: { date: string; minutes: number; title?: string };
+  };
 }
 
 export interface PeriodSummary {
@@ -1505,7 +1519,8 @@ export interface WishProposalPayload {
 }
 
 // 本周目标
-export type WeeklyGoalType = 'activity_count' | 'todo_count' | 'attr_points' | 'total_points';
+/** focus_minutes（第 38 批 y）：在逆境试炼里专注的分钟数 */
+export type WeeklyGoalType = 'activity_count' | 'todo_count' | 'attr_points' | 'total_points' | 'focus_minutes';
 
 export interface WeeklyGoalItem {
   type: WeeklyGoalType;

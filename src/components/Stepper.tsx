@@ -12,7 +12,8 @@
  *   - ± 按钮 w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800，whileTap=TAP
  *     （全站统一按压反馈）；到达边界时 disabled + opacity-40（disabled 后浏览器
  *     不再派发 pointer 事件，whileTap 自然失效，无需额外判断）；
- *   - 中间数值 w-8 text-center font-bold tabular-nums（等宽数字防抖动）；
+ *   - 中间数值 text-center font-bold tabular-nums（等宽数字防抖动），宽度只定下限：
+ *     「专注时长」能走到上千，写死宽度会顶到两边的按钮上（第 38 批 y）；
  *   - min/max 不传即无界；onChange 始终输出夹紧后的值，调用方无需再 clamp。
  */
 import { motion } from 'motion/react';
@@ -91,10 +92,10 @@ export const Stepper = ({
       <span
         aria-live="polite"
         className={p3
-          ? 'w-9 text-center text-[22px] font-black italic tabular-nums text-[#0a1230]'
+          ? 'min-w-[36px] text-center text-[22px] font-black italic tabular-nums text-[#0a1230]'
           : p5
-            ? 'w-9 text-center text-[21px] font-black tabular-nums text-[#050505]'
-            : 'w-8 text-center font-bold tabular-nums text-gray-800 dark:text-white'}
+            ? 'min-w-[36px] text-center text-[21px] font-black tabular-nums text-[#050505]'
+            : 'min-w-[32px] px-0.5 text-center font-bold tabular-nums text-gray-800 dark:text-white'}
       >
         {value}
       </span>

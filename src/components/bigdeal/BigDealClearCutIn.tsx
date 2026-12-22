@@ -57,7 +57,7 @@ const SKINS: Record<'p5' | 'p4' | 'p3' | 'neutral', StageSkin> = {
     stage: 'radial-gradient(circle at 50% 14%, #241542 0%, #150b2c 55%, #08040f 100%)',
     texture: { backgroundImage: 'repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 4px)', opacity: 0.8 },
     eyebrow: 'text-[10px] font-black uppercase tracking-[0.4em] text-[#ffe100]',
-    stamp: 'inline-block rounded-full border-[3px] border-[#131313] bg-[#ffe100] px-5 py-1.5 text-[20px] font-black text-[#131313] shadow-[0_5px_0_#ff9a00]',
+    stamp: 'inline-block rounded-full border-[3px] border-[#131313] p4-onlight bg-[#ffe100] px-5 py-1.5 text-[20px] font-black text-[#131313] shadow-[0_5px_0_#ff9a00]',
     stampStyle: { fontFamily: 'var(--p4-display-font, Georgia, serif)' },
     title: 'mt-4 break-words text-xl font-black leading-snug text-white',
     titleFont: 'var(--p4-display-font, Georgia, serif)',

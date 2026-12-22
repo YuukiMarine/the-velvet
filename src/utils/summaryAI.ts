@@ -19,6 +19,8 @@ import type { Activity, Attribute, AttributeId, NavigatorPreset, PeriodSummary, 
 import { TAROT_BY_ID } from '@/constants/tarot';
 import { personaWithExamples, resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import { chatComplete, getAIConfig, getDeliberateAIConfig, type AIConfig } from '@/utils/aiClient';
+import { fmtMinutes } from '@/utils/trial';
+import { digestTrials, hourWord, topTrialTask } from '@/utils/trialReport';
 
 type Provider = NonNullable<Settings['summaryApiProvider']>;
 type Msg = { role: 'system' | 'user' | 'assistant'; content: string };
@@ -595,6 +597,14 @@ export async function buildSummaryBrief(params: {
       .map(([id, n]) => { const t = allTodos.find(x => x.id === id); return t ? `「${clip(t.title, 14)}」${n} 次` : null; })
       .filter(Boolean);
     lines.push(`【待办】本期打卡 ${comps.reduce((s, c) => s + c.count, 0)} 次，涉及 ${byTodo.size} 项${topTodos.length ? `，最勤的是 ${topTodos.join('、')}` : ''}`);
+  }
+  // 逆境试炼（第 38 批 y）：以前信里只看得到一条条「xx（专注 25 分钟）」，合起来花了多少没人告诉它
+  const trials = digestTrials(included);
+  if (trials.sessions) {
+    const best = topTrialTask(trials, id => allTodos.find(t => t.id === id)?.title);
+    lines.push(`【逆境试炼】（专注计时，走满约好的时间才算通过）本期 ${trials.sessions} 场，共 ${fmtMinutes(trials.minutes)}，通过 ${trials.passed} 场${
+      best ? `；花时间最多的是「${clip(best.title, 14)}」${fmtMinutes(best.minutes)}` : ''}${
+      trials.bestHour !== null ? `；${hourWord(trials.bestHour)}前后最稳` : ''}`);
   }
   // 愿望
   const openWishes = allWishes.filter(w => !w.parentId && w.status === 'active' && !w.archivedAt);

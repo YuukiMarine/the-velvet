@@ -6,7 +6,7 @@ vi.mock('@/store', () => ({
   useAppStore: { getState: () => ({ addTodo: async (t: Record<string, unknown>) => { if (world.fail) throw new Error('db'); world.added.push(t); return `t${world.added.length}`; } }) },
 }));
 
-import { bigMinutes, buildTrialReport, hourWord, recentTrialLabels, trialCounts } from '@/utils/trialReport';
+import { bigMinutes, buildTrialReport, digestTrials, hourWord, recentTrialLabels, topTrialTask, trialCounts, trialsOnDeal } from '@/utils/trialReport';
 import { TRIAL_NOTE_MAX, addTrialNote, dropTrialNote, noteToTodo, parseTrialNotes, restoreTrialNote, useTrialNotes } from '@/utils/trialNotes';
 
 const NOW = new Date('2026-12-22T21:00:00');
@@ -84,6 +84,27 @@ describe('试炼战绩', () => {
   it('每件任务试炼过几场：大事件连着步骤各数各的', () => {
     const m = trialCounts([T('2026-12-20T10:00:00', 25, { todoId: 'big', stepId: 's1' }), T('2026-01-01T10:00:00', 25, { todoId: 'big', stepId: 's1' }), T('2026-12-21T10:00:00', 25, { todoId: 'big' }), T('2026-12-21T10:00:00', 25), plain]);
     expect([m.get('big'), m.get('big/s1'), m.size]).toEqual([3, 2, 2]);
+  });
+
+  it('一件大事：试炼过几场、一共多少分钟、每一步几场', () => {
+    const d = trialsOnDeal([
+      T('2026-12-20T10:00:00', 25, { todoId: 'big', stepId: 's1' }), T('2026-12-21T10:00:00', 45, { todoId: 'big', stepId: 's1' }),
+      T('2026-12-21T12:00:00', 30, { todoId: 'big', stepId: 's2', passed: false }), T('2026-12-21T14:00:00', 25, { todoId: 'other' }), plain,
+    ], 'big');
+    expect([d.sessions, d.minutes, d.steps.get('s1'), d.steps.get('s2'), d.steps.get('s3')]).toEqual([3, 100, 2, 1, undefined]);
+    expect(trialsOnDeal([], 'big')).toMatchObject({ sessions: 0, minutes: 0 });
+  });
+
+  it('花时间最多的那一件：叫得出名字的才算；绑着任务的用任务现在的标题', () => {
+    const d = digestTrials([
+      T('2026-12-20T10:00:00', 90), T('2026-12-20T12:00:00', 50, { label: '论文：查资料', todoId: 'big', stepId: 's1' }), T('2026-12-21T12:00:00', 25, { label: '背单词' }),
+    ]);
+    expect(d).toMatchObject({ minutes: 165, sessions: 3, passed: 3 });
+    expect(topTrialTask(d, (id) => (id === 'big' ? '毕业论文' : undefined))).toEqual({ title: '毕业论文', sessions: 1, minutes: 50 });
+    // 任务删掉了：用当时记录上的字
+    expect(topTrialTask(d, () => undefined)?.title).toBe('论文：查资料');
+    expect(topTrialTask(digestTrials([T('2026-12-20T10:00:00', 90)]), () => undefined)).toBeNull();
+    expect(topTrialTask(digestTrials([]), () => undefined)).toBeNull();
   });
 
   it('最近自己写过的几件：绑任务的不列、没写名字的不列、太久的不列', () => {

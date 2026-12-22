@@ -241,7 +241,8 @@ function qWeeklyGoal(todayKey: string): string {
   if (!g) return '【这周没有设周目标】';
   const items = s.getWeeklyGoalProgress(g);
   const name = (it: typeof items[number]) => it.type === 'activity_count' ? `${it.attribute ? attrName(it.attribute) + '类' : ''}记录 ${it.target} 条`
-    : it.type === 'todo_count' ? `完成任务 ${it.target} 次` : it.type === 'attr_points' ? `${it.attribute ? attrName(it.attribute) : ''}加 ${it.target} 点` : `总点数 ${it.target}`;
+    : it.type === 'todo_count' ? `完成任务 ${it.target} 次` : it.type === 'attr_points' ? `${it.attribute ? attrName(it.attribute) : ''}加 ${it.target} 点`
+      : it.type === 'focus_minutes' ? `在逆境试炼里专注 ${it.target} 分钟` : `总点数 ${it.target}`;
   return `【本周目标（${dayLabelCN(g.weekStart, todayKey)}–${dayLabelCN(g.weekEnd, todayKey)}）${g.completed ? '，已全部达成' : ''}】\n${items.map((it) => `- ${name(it)}：${it.current}/${it.target}${it.current >= it.target ? ' ✓' : ''}`).join('\n')}${g.reward ? `\n奖励：${g.reward}` : ''}`;
 }
 

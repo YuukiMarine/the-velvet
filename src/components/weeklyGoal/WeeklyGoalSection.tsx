@@ -9,7 +9,7 @@ import { P4Flower, P4Sparkle } from '@/ui/p4Kit';
 import { sheetTopClip } from '@/components/p3r/kit';
 import { roughQuad, P5Star } from '@/components/p5r/kit';
 import { v4 as uuidv4 } from 'uuid';
-import { ALL_GOAL_TYPES, getCurrentWeekRange, makeDefaultItem } from './weeklyGoalShared';
+import { getCurrentWeekRange, makeDefaultItem, PRESET_GOAL_TYPES } from './weeklyGoalShared';
 import { GoalSetupForm } from './GoalSetupForm';
 import { CelebrationModal } from './CelebrationModal';
 import { ClaimedModal } from './ClaimedModal';
@@ -100,6 +100,7 @@ export const WeeklyGoalSection = ({
       case 'todo_count': return `完成 ${g.target} 次任务`;
       case 'attr_points': return `获得 ${g.target} 点${attrName}`;
       case 'total_points': return `获得 ${g.target} 点总点数`;
+      case 'focus_minutes': return `专注 ${g.target} 分钟`;
     }
   };
 
@@ -156,7 +157,7 @@ export const WeeklyGoalSection = ({
     }
     return (
       <GoalSetupForm
-        initialItems={ALL_GOAL_TYPES.map(makeDefaultItem)}
+        initialItems={PRESET_GOAL_TYPES.map(makeDefaultItem)}
         initialReward=""
         weekStart={weekStart}
         weekEnd={weekEnd}

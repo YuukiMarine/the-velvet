@@ -32,7 +32,8 @@ import {
 import { alertDigest, type BudgetAlertDraft } from '@/utils/ledgerAlerts';
 import { DEFAULT_INCOME_SOURCES } from '@/utils/ledgerFormat';
 import { deadlineLabelCN } from '@/utils/navigatorClock';
-import { trialBusyReceipt, trialPreviewLines, trialReceipt, type StartTrialDraft } from '@/utils/navigatorTrial';
+import { isGuarding } from '@/utils/trial';
+import { roundsOf, trialBusyReceipt, trialPreviewLines, trialReceipt, type StartTrialDraft } from '@/utils/navigatorTrial';
 import { clearTrialResult, finishTrial, hydrateTrial, startTrial, useTrialStore } from '@/utils/trialRun';
 import { isDeadlineTime } from '@/utils/deadline';
 import { addActivityImages } from '@/utils/activityImages';
@@ -163,7 +164,7 @@ export const emptyDraft = (kind: FormDraft['kind']): FormDraft => {
     case 'trial': {
       // 缺省和试炼页一样：上次怎么开的
       const prefs = useTrialStore.getState().prefs;
-      return { kind, label: '', attribute: prefs.attribute, mode: prefs.mode, minutes: prefs.minutes };
+      return { kind, label: '', attribute: prefs.attribute, mode: prefs.mode, minutes: prefs.minutes, ...(prefs.rounds > 1 ? { rounds: prefs.rounds } : {}) };
     }
   }
 };
@@ -480,10 +481,12 @@ export async function executeDraftDetailed(draft: NavigatorDraft, opts: { cardId
       // 先把上次没走完的那一场接回来（开机尾巴一般已经做过；这里再保一道，免得把存着的那一场盖掉）
       await hydrateTrial();
       const cur = useTrialStore.getState().run;
-      if (cur && cur.phase === 'focus') return { receipt: trialBusyReceipt(cur), undo: null };
+      // 连着开的几场中间歇着也算：钟自己会接着走，另开一场是开不起来的
+      if (cur && isGuarding(cur)) return { receipt: trialBusyReceipt(cur), undo: null };
       // 任务可能在卡片等确认的这段时间里做完 / 归档了：那就不绑它，钟照开
       const todo = draft.todoId ? s.todos.find((t) => t.id === draft.todoId && t.isActive && !t.archivedAt) : undefined;
-      const ok = startTrial({ mode: draft.mode, minutes: draft.minutes, label: draft.label.trim(), attribute: draft.attribute, todoId: todo?.id });
+      const rounds = roundsOf(draft);
+      const ok = startTrial({ mode: draft.mode, minutes: draft.minutes, ...(rounds > 1 ? { rounds } : {}), label: draft.label.trim(), attribute: draft.attribute, todoId: todo?.id });
       const run = useTrialStore.getState().run;
       if (!ok || !run) return { receipt: '这一场没开起来，去试炼页再试一次。', undo: null };
       return { receipt: trialReceipt(draft, navAttrName), undo: { kind: 'trial', runId: run.id } };

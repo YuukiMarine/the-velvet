@@ -3,7 +3,7 @@ import type { Activity, AttributeId } from '@/types';
 import {
   TRIAL_DAILY_POINT_CAP, TRIAL_NOTIF_BASE, TRIAL_STOPWATCH_CAP_MIN, adversityAttrs, amendedTrial, clampMinutes, clampRounds, dueReason, elapsedSec, endsAt,
   fmtClock, fmtMinutes, fmtTime, isDue, isGuarding, isPaused, newFocusRun, newRestRun, nextDueAt, outcomeOf, parseTrialSound, pauseExpiresAt, pauseRun, previewReward,
-  progressOf, remainingSec, resumeRun, retargetRest, scaledAward, segmentAt, segmentsOf, seriesFocusOf, seriesRestOf, suggestedRestMin,
+  progressOf, remainingSec, resumeRun, retargetRest, scaledAward, segmentAt, segmentsOf, seriesFocusOf, seriesRestOf, suggestedRestMin, todoTarget,
   trialAttrOf, trialDayTotals, trialDescription, trialLabelOf, trialMinutes, trialOf, trialReward, trialStats, trialTotalsBetween, wrapsUpAt,
   type TrialRun,
 } from '@/utils/trial';
@@ -212,6 +212,16 @@ describe('时长折点：当天累计每满 25 分钟 1 点', () => {
 
   it('每通过 4 场建议歇一次长的', () => {
     expect([1, 2, 3, 4, 5, 8].map(suggestedRestMin)).toEqual([5, 5, 5, 15, 5, 15]);
+  });
+});
+
+describe('拿一件任务来试炼', () => {
+  const deal = { id: 'big', title: '毕业论文', attribute: 'knowledge' as AttributeId };
+  it('普通任务就是它自己；大事件带着那一步，步骤没写属性就跟着大事件', () => {
+    expect(todoTarget(deal)).toEqual({ label: '毕业论文', attribute: 'knowledge', todoId: 'big' });
+    expect(todoTarget(deal, null)).toEqual({ label: '毕业论文', attribute: 'knowledge', todoId: 'big' });
+    expect(todoTarget(deal, { id: 's1', title: '查资料' })).toEqual({ label: '毕业论文：查资料', attribute: 'knowledge', todoId: 'big', stepId: 's1' });
+    expect(todoTarget(deal, { id: 's2', title: '约导师', attribute: 'guts' }).attribute).toBe('guts');
   });
 });
 

@@ -34,7 +34,9 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { SheetModal } from '@/components/SheetModal';
 import { ArchiveIcon, CalendarIcon, EditIcon, HourglassIcon, MoveDownIcon, MoveUpIcon, RestoreIcon, TrashIcon } from '@/components/icons';
 import { TrialLiveTag } from '@/components/trial/TrialStrip';
-import { openTrialWith } from '@/utils/trialRun';
+import { openTrialWith, useTrialFocusing } from '@/utils/trialRun';
+import { todoTarget } from '@/utils/trial';
+import { trialCounts } from '@/utils/trialReport';
 import { canMoveInTier, compareTodos, reorderInTier } from '@/utils/todoOrder';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { P4CountPill, P4EmptyBloom, P4SectionTitle, P4Sparkle } from '@/ui/p4Kit';
@@ -56,8 +58,11 @@ const ActiveTodoCard = ({
   onOpenMenu,
   onArchive,
   renderFrequencyBadge,
+  trials,
 }: {
   todo: ReturnType<typeof useAppStore.getState>['todos'][number];
+  /** 拿它试炼过几场（第 38 批 y）；没有就不写 */
+  trials: number;
   progress: { count: number; target: number; isComplete: boolean };
   attrName: string;
   allAttrNames: Record<string, string>;
@@ -123,6 +128,7 @@ const ActiveTodoCard = ({
             {todo.weekdays && todo.weekdays.length > 0 && (
               <span className="text-[10px] text-gray-400 dark:text-gray-500">{todo.weekdays.map((d: number) => weekdayLabels[d]).join(' ')}</span>
             )}
+            {trials > 0 && <span className="text-[10px] text-gray-400 dark:text-gray-500" data-testid="todo-trials">试炼过 {trials} 场</span>}
           </div>
         </div>
         <div className="flex items-center gap-1 flex-shrink-0" data-fab-avoid>
@@ -442,9 +448,15 @@ export const TodosView = () => {
     return out;
   };
   // 对着这条任务开一场逆境试炼（第 38 批 m）：只给今天清单里的；试炼总开关关了就没有
+  // 大事件对着的是它的下一步（第 38 批 y）；每件试炼过几场写在卡上
+  const trialOn = settings.trialEnabled !== false;
+  const activities = useAppStore(s => (trialOn ? s.activities : null));
+  const trialTimes = useMemo(() => (activities ? trialCounts(activities) : null), [activities]);
+  const focusing = useTrialFocusing();
   const trialItems = (t: Todo) => {
-    if (settings.trialEnabled === false || !activeTodos.some(x => x.id === t.id)) return [];
-    return [{ label: '对着它开一场试炼', icon: <HourglassIcon />, onClick: () => openTrialWith({ label: t.title, attribute: t.attribute, todoId: t.id }) }];
+    if (!trialOn || focusing || !activeTodos.some(x => x.id === t.id)) return [];
+    const step = t.isBigDeal ? t.steps?.find(s => !s.done) : undefined;
+    return [{ label: step ? '对着下一步开一场试炼' : '对着它开一场试炼', icon: <HourglassIcon />, onClick: () => openTrialWith(todoTarget(t, step)) }];
   };
   const pendingDeleteTodo = pendingDeleteId ? todos.find(t => t.id === pendingDeleteId) : undefined;
   const pendingArchiveTodo = pendingArchiveId ? todos.find(t => t.id === pendingArchiveId) : undefined;
@@ -805,6 +817,7 @@ export const TodosView = () => {
                     channel={p3 ? 'p3' : isP4 ? 'p4' : p5 ? 'p5' : 'plain'}
                     onOpen={() => setDealPanelId(todo.id)}
                     onMenu={() => setMenuTodoId(todo.id)}
+                    trials={trialTimes?.get(todo.id)}
                   />
                 );
               }
@@ -822,6 +835,7 @@ export const TodosView = () => {
                   onOpenMenu={setMenuTodoId}
                   onArchive={(id) => updateTodo(id, { isActive: false })}
                   renderFrequencyBadge={renderFrequencyBadge}
+                  trials={trialTimes?.get(todo.id) ?? 0}
                 />
               );
             })}

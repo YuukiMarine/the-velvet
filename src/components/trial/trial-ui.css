@@ -74,7 +74,7 @@
 .trs-body { position: relative; z-index: 1; flex: none; display: flex; flex-direction: column; min-width: 0; }
 .trs-clock { font-size: calc(128 * var(--u)); line-height: 1; font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .trs-clock.long { font-size: calc(82 * var(--u)); }
-.trs-what { font-size: calc(25 * var(--u)); line-height: 1.28; font-weight: 900; letter-spacing: -0.3px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.trs-what { font-size: calc(25 * var(--u)); line-height: 1.28; font-weight: 900; letter-spacing: -0.3px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; text-wrap: balance; }
 .trs-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 14px; font-weight: 700; color: var(--tn-sub); font-variant-numeric: tabular-nums; }
 .trs-chip { --c: var(--tn-c-chip); --r: var(--tn-r-chip); --bg: var(--tn-chip); display: inline-flex; align-items: center; gap: 5px; height: 25px; padding: 0 12px; font-size: 13px; font-weight: 900; color: var(--tn-chip-ink); white-space: nowrap; }
 .trs-chip.quiet { --bg: var(--tn-tool); color: var(--tn-tool-ink); font-weight: 800; }

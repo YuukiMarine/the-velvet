@@ -19,6 +19,8 @@ import { db } from '@/db';
 import type { Activity, ActivityImage, AttributeId, CallingCard, DailyDivination, Settings, Todo, TodoCompletion, Wish, YearRecap, YearRecapLine } from '@/types';
 import { includeActivity, isHandwritten, makeHighlightScorer, type HighlightScorer } from '@/utils/summaryAI';
 import { localDayNumber, streakDates } from '@/utils/streak';
+import { TRIAL_UNNAMED, fmtMinutes, trialLabelOf, trialMinutes, trialOf } from '@/utils/trial';
+import { digestTrials, topTrialTask } from '@/utils/trialReport';
 
 const ATTRS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -36,6 +38,9 @@ const clip = (s: string, max: number): string => {
 const pointsOf = (a: Activity): number => ATTRS.reduce((s, k) => s + (a.pointsAwarded?.[k] ?? 0), 0);
 const byDate = (a: Activity, b: Activity) => new Date(a.date).getTime() - new Date(b.date).getTime();
 const descKey = (a: Activity): string => a.description.replace(/\s+/g, ' ').trim();
+
+/** 一年里试炼不到这么多场，就不单独给一张卡 */
+const TRIAL_MIN_SESSIONS = 3;
 
 /** 算一份年度开场要用到的表（配图只要知道哪条记录有图） */
 export interface YearRecapData {
@@ -160,6 +165,27 @@ export function computeYearRecap(year: number, settings: Settings, data: YearRec
     const [topId, topN] = [...byTodo.entries()].sort((a, b) => b[1] - a[1])[0];
     const title = todos.find(t => t.id === topId)?.title;
     todosStat = { checkins: comps.reduce((s, c) => s + c.count, 0), top: title ? { title: clip(title, 16), count: topN } : undefined };
+  }
+
+  // ── 逆境试炼（第 38 批 y）：花了多少时间、几点、哪件事上；三场以上才给这张卡 ──
+  let trial: YearRecap['trial'];
+  const trials = yearActs.filter(a => trialOf(a)).sort(byDate);
+  if (trials.length >= TRIAL_MIN_SESSIONS) {
+    const d = digestTrials(trials);
+    const top = topTrialTask(d, id => todos.find(t => t.id === id)?.title);
+    const longest = trials.reduce((m, a) => (trialMinutes(a) > trialMinutes(m) ? a : m));
+    const what = trialLabelOf(longest);
+    if (d.minutes > 0) {
+      trial = {
+        minutes: d.minutes,
+        sessions: d.sessions,
+        passed: d.passed,
+        hours: d.hours,
+        ...(d.bestHour !== null ? { bestHour: d.bestHour } : {}),
+        ...(top ? { top: { ...top, title: clip(top.title, 18) } } : {}),
+        longest: { date: dk(longest), minutes: trialMinutes(longest), ...(what && what !== TRIAL_UNNAMED ? { title: clip(what, 18) } : {}) },
+      };
+    }
   }
 
   // ── 高光：亲手标了重要的、真走到头的事（愿望实现 / 大事收官 / 倒计时达成）先挑；不够三条再拿加点多的手写记录补 ──
@@ -295,6 +321,7 @@ export function computeYearRecap(year: number, settings: Settings, data: YearRec
     prevPoints,
     streak,
     todos: todosStat,
+    trial,
     highlights,
     photoIds,
     countdown,
@@ -333,6 +360,7 @@ export function composeLocalYearLetter(r: YearRecap): string {
   }
   if (r.streak && r.streak.days >= 2) rows.push(['最长连续', `${r.streak.days} 天（${md(r.streak.start)}～${md(r.streak.end)}）`]);
   if (r.todos) rows.push(['待办打卡', `${r.todos.checkins} 次${r.todos.top ? `，最勤的是「${r.todos.top.title}」` : ''}`]);
+  if (r.trial) rows.push(['逆境试炼', `${r.trial.sessions} 场，共 ${fmtMinutes(r.trial.minutes)}${r.trial.top ? `，花时间最多的是「${r.trial.top.title}」` : ''}`]);
   if (r.countdown) {
     const n = r.countdown.reachedCount ?? r.countdown.reached.length;
     if (n > 0) rows.push(['走到终点的倒计时', `${n} 个`]);

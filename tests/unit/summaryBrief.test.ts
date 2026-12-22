@@ -105,6 +105,22 @@ describe('年度简报：亮点', () => {
   });
 });
 
+describe('简报里的逆境试炼（第 38 批 y）', () => {
+  const trial = (date: Date, label: string, min: number, passed = true): Activity => ({
+    ...act(date, `${label}（专注 ${min} 分钟）`, { pts: { knowledge: 1 } }),
+    trial: { id: `t${++seq}`, sec: min * 60, plannedMin: min, passed, mode: 'countdown', base: 1, startedAt: date.getTime() - min * 60_000, todoId: 'big' },
+  });
+
+  it('合起来说一行：几场、多久、花在哪；没试炼过就一个字不提', async () => {
+    tables.rows.todos = [{ id: 'big', title: '毕业论文' }];
+    tables.rows.activities = [trial(new Date(2026, 11, 22, 9, 25), '论文：查资料', 25), trial(new Date(2026, 11, 23, 9, 50), '论文：查资料', 50), trial(new Date(2026, 11, 24, 9, 20), '论文：查资料', 20, false)];
+    const week = () => buildSummaryBrief({ period: 'week', startDate: '2026-12-21', endDate: '2026-12-27', settings, attributes, presetId: 'igor', now: NOW });
+    expect((await week()).text).toContain('【逆境试炼】（专注计时，走满约好的时间才算通过）本期 3 场，共 1 小时 35 分，通过 2 场；花时间最多的是「毕业论文」1 小时 35 分；上午 9 点前后最稳');
+    tables.rows.activities = [act(new Date(2026, 11, 22, 9), '看书')];
+    expect((await week()).text).not.toContain('试炼');
+  });
+});
+
 describe('年度简报：这一年留下的手记', () => {
   const memo = (m: number): PeriodSummary => ({
     id: `s${m}`, period: 'month', startDate: `2026-${String(m).padStart(2, '0')}-01`, endDate: `2026-${String(m).padStart(2, '0')}-28`,

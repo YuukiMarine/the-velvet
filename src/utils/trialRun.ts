@@ -21,7 +21,7 @@ import { getNotifPermission, requestNotifPermission } from '@/utils/notification
 import { triggerLightHaptic, triggerSuccessFeedback } from '@/utils/feedback';
 import {
   TRIAL_ATTRS, TRIAL_CUSTOM_MAX, TRIAL_CUSTOM_MIN, TRIAL_NOTIF_BASE, TRIAL_NOTIF_COUNT, TRIAL_PRESETS, TRIAL_ROUNDS_MAX, TRIAL_UNIT_MIN,
-  adversityAttrs, clampMinutes, clampRounds, dueReason, elapsedSec, endsAt, isGuarding, newFocusRun, newRestRun, nextDueAt, outcomeOf,
+  adversityAttrs, busyUntilOf, clampMinutes, clampRounds, dueReason, elapsedSec, endsAt, isGuarding, newFocusRun, newRestRun, nextDueAt, outcomeOf,
   parseTrialSound, pauseRun, resumeRun, retargetRest, seriesFocusOf, seriesRestOf, singleRestId, suggestedRestMin, targetOf, trialDayKey, trialDayTotals, trialDescription, trialOf,
   trialReward, type TrialMode, type TrialRun, type TrialSeries, type TrialSound, type TrialTarget,
 } from '@/utils/trial';
@@ -243,6 +243,8 @@ const restAfter = (run: TrialRun): number => suggestedRestMin(trialDayTotals(use
 let bellsQueue: Promise<void> = Promise.resolve();
 function ringLater(ask = false): void {
   bellsQueue = bellsQueue.then(() => syncBells(ask)).catch(() => undefined);
+  // 别的提醒、助手的推送也重排一遍：开场了就挪到走完以后，收工了就放回来（第 38 批 y；它自己合并 250 毫秒内的连发）
+  void useAppStore.getState().syncNotifications?.();
 }
 
 // ── 到点的看守 ───────────────────────────────────────────────────────
@@ -507,6 +509,9 @@ export function currentAdversity(): AttributeId[] {
 /** 人还在一场（一轮）里：逆流等它完了再说 */
 export const trialGuarding = (): boolean => isGuarding(state().run);
 
+/** 大概要忙到什么时候（毫秒）；没在试炼是 null。排提醒的那两处照它让路 */
+export const trialBusyUntil = (now: number = Date.now()): number | null => busyUntilOf(state().run, now);
+
 /** 把上次没走完的那一场接回来（该收的收掉）。开机尾巴、首页的逆流都会先叫它一次；重复调没有副作用。 */
 export async function hydrateTrial(): Promise<void> {
   ensureListeners();
@@ -660,6 +665,9 @@ export function openTrialWith(draft: TrialDraft | null): void {
   }
   useAppStore.getState().setCurrentPage('trial');
 }
+
+/** 有一场正走着（含停着）：这时候开不了第二场，别处的「试炼」入口先收起来。歇着不算——一轮里歇着时点别的事 = 换下一场 */
+export const useTrialFocusing = (): boolean => useTrialStore((s) => s.run?.phase === 'focus');
 
 /** 预设里的时长落到哪一档：正好是某一档就用它，不是就当自定 */
 export const isPresetMinutes = (m: number): boolean => TRIAL_PRESETS.includes(m);

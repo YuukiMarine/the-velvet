@@ -15,6 +15,8 @@ const world = vi.hoisted(() => ({
   dieAfterWrite: false,
   /** 往短了改：store.amendTrial 收到的参数 */
   amended: [] as Array<[string, number]>,
+  /** 叫了几次「重排提醒」 */
+  resynced: 0,
 }));
 
 vi.mock('@/db', () => ({ db: { activities: { toArray: async () => world.rows.slice() } } }));
@@ -36,6 +38,7 @@ vi.mock('@/store', () => {
           return { ...row, pointsAwarded: { ...row.pointsAwarded, knowledge: 1 }, trial: { ...row.trial, sec: minutes * 60, base: 1, passed: true } };
         },
         setCurrentPage: (p: string) => { world.page = p; },
+        syncNotifications: async () => { world.resynced += 1; },
         addActivity: async (description: string, points: Record<string, number>, method: string, options: { date: Date; trial: unknown }) => {
           const id = `a${world.rows.length + 1}`;
           const row = {
@@ -57,7 +60,7 @@ vi.mock('@/utils/feedback', () => ({ triggerLightHaptic: () => undefined, trigge
 
 import {
   __resetTrialForTest, clearTrialResult, currentAdversity, finishTrial, hydrateTrial, isPresetMinutes, openTrialWith, parseStoredRun, pauseTrial,
-  reopenTrialResult, resumeTrial, retargetNext, settleIfDue, shortenTrial, skipRest, startRest, startTrial, stopSeries, trialGuarding, useTrialStore,
+  reopenTrialResult, resumeTrial, retargetNext, settleIfDue, shortenTrial, skipRest, startRest, startTrial, stopSeries, trialBusyUntil, trialGuarding, useTrialStore,
   type TrialStartConfig,
 } from '@/utils/trialRun';
 import { _installTrialNativeForTest, type TrialNativeReport, type TrialPlan } from '@/utils/trialNative';
@@ -79,7 +82,7 @@ beforeEach(() => {
   });
   vi.useFakeTimers();
   vi.setSystemTime(T0);
-  world.rows = []; world.added = []; world.user = { id: 'u' }; world.warnings = []; world.page = ''; world.dieAfterWrite = false; world.amended = [];
+  world.rows = []; world.added = []; world.user = { id: 'u' }; world.warnings = []; world.page = ''; world.dieAfterWrite = false; world.amended = []; world.resynced = 0;
   _installTrialNativeForTest(null);
   __resetTrialForTest();
 });
@@ -119,6 +122,18 @@ describe('开一场', () => {
     expect(start(25)).toBe(true);
     expect(useTrialStore.getState().run?.phase).toBe('focus');
     expect(startRest(5)).toBe(false);
+  });
+});
+
+describe('别的提醒给它让路', () => {
+  it('开场、收工（作废的也算）各重排一次；忙到什么时候随着走', async () => {
+    expect(trialBusyUntil()).toBeNull();
+    start(25);
+    expect(world.resynced).toBe(1);
+    expect(trialBusyUntil()).toBe(T0 + 25 * MIN);
+    await finishTrial({ discard: true });
+    expect(world.resynced).toBeGreaterThan(1);
+    expect(trialBusyUntil()).toBeNull();
   });
 });
 

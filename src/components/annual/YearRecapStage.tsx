@@ -17,6 +17,8 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import type { YearRecap } from '@/types';
 import { localDayNumber } from '@/utils/streak';
+import { fmtMinutes } from '@/utils/trial';
+import { hourWord } from '@/utils/trialReport';
 import type { UIChannel } from '@/ui/channel';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
@@ -58,10 +60,10 @@ interface YearRecapStageProps {
   onClose: () => void;
 }
 
-type PageKey = 'cover' | 'days' | 'night' | 'growth' | 'streak' | 'highlights' | 'countdown' | 'fate' | 'weather' | 'memory' | 'letter';
+type PageKey = 'cover' | 'days' | 'night' | 'growth' | 'streak' | 'trial' | 'highlights' | 'countdown' | 'fate' | 'weather' | 'memory' | 'letter';
 
 const GHOST: Record<PageKey, string> = {
-  cover: 'THE YEAR', days: 'DAYS', night: 'MIDNIGHT', growth: 'GROWTH', streak: 'STREAK',
+  cover: 'THE YEAR', days: 'DAYS', night: 'MIDNIGHT', growth: 'GROWTH', streak: 'STREAK', trial: 'TRIAL',
   highlights: 'HIGHLIGHTS', countdown: 'COUNTDOWN', fate: 'FATE', weather: 'WEATHER', memory: 'MEMORIES', letter: 'LETTER',
 };
 
@@ -72,6 +74,7 @@ export function recapPages(r: YearRecap): PageKey[] {
   if (r.lateNight) p.push('night');
   if (r.points > 0) p.push('growth');
   if ((r.streak && r.streak.days >= 2) || r.todos) p.push('streak');
+  if (r.trial) p.push('trial');
   if (r.highlights.length || r.photoIds.length) p.push('highlights');
   if (r.countdown) p.push('countdown');
   if (r.tarot || r.wishes) p.push('fate');
@@ -508,6 +511,43 @@ function StreakPage({ r, skin, channel, anim }: Ctx) {
   );
 }
 
+/** 逆境试炼（第 38 批 y）：花了多少时间、都在几点、哪件事最多 */
+function TrialPage({ r, skin, channel, anim }: Ctx) {
+  const t = r.trial!;
+  const max = Math.max(1, ...t.hours);
+  const peak = t.bestHour ?? t.hours.indexOf(max);
+  // 十个小时以上按小时说，再往下按分钟说（「3 小时」听着比「215 分钟」少）
+  const long = t.minutes >= 600;
+  const tail = [
+    t.bestHour !== undefined ? `${hourWord(t.bestHour)}最稳` : '',
+    t.longest ? `最长的一场 ${fmtMinutes(t.longest.minutes)}，在${md(t.longest.date)}${t.longest.title && t.longest.title !== t.top?.title ? `，「${t.longest.title}」` : ''}` : '',
+  ].filter(Boolean);
+  return (
+    <Panel channel={channel} seed={12}>
+      <Eyebrow skin={skin} text="TRIAL" />
+      <CardTitle channel={channel} text="试炼过的时间" anim={anim} />
+      <Big channel={channel} skin={skin} value={long ? Math.floor(t.minutes / 60) : t.minutes} unit={long ? '小时' : '分钟'} anim={anim} />
+      <Sub skin={skin}>逆境试炼 {t.sessions} 场，{t.passed === t.sessions ? '场场走满' : `走满 ${t.passed} 场`}</Sub>
+      <div className="mt-5 flex h-[66px] items-end gap-[3px]" role="img" aria-label="一天二十四个钟头里各专注了多久">
+        {t.hours.map((m, h) => (
+          <div key={h} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+            <motion.div className="w-full"
+              style={{ background: !m ? skin.track : h === peak ? skin.accent : channel === 'p5' ? P5R.ink : skin.accent2, height: `${m ? Math.max(5, (m / max) * 50) : 3}px`, transformOrigin: 'bottom', borderRadius: channel === 'neutral' || channel === 'p4' ? 3 : 0 }}
+              initial={anim ? { scaleY: 0 } : false} animate={{ scaleY: 1 }} transition={{ delay: 0.3 + h * 0.02, type: 'spring', stiffness: 260, damping: 22 }} />
+            <span className="h-[11px] whitespace-nowrap text-[9px] font-bold leading-[11px] tabular-nums" style={{ color: skin.sub }}>{h % 6 === 0 ? h : ''}</span>
+          </div>
+        ))}
+      </div>
+      {t.top && (
+        <motion.div className="mt-4 px-4 py-3 text-[14px] font-bold leading-relaxed" style={{ ...skin.quote, fontFamily: skin.font }} {...stagger(anim, 1)}>
+          花时间最多的是「{t.top.title}」：{t.top.sessions} 场，<span className="whitespace-nowrap">{fmtMinutes(t.top.minutes)}</span>
+        </motion.div>
+      )}
+      {tail.length > 0 && <Caption skin={skin}>{tail.join('；')}</Caption>}
+    </Panel>
+  );
+}
+
 /** 配图缩略图：只在本机有（不上云），重温时本机没有就不画 */
 function PhotoStrip({ ids, skin, anim }: { ids: string[]; skin: Skin; anim: boolean }) {
   const [thumbs, setThumbs] = useState<string[]>([]);
@@ -855,7 +895,7 @@ function WeatherPage({ r, skin, channel, anim }: Ctx) {
 }
 
 const PAGE_VIEW: Record<PageKey, (c: Ctx) => JSX.Element> = {
-  cover: CoverPage, days: DaysPage, night: NightPage, growth: GrowthPage, streak: StreakPage,
+  cover: CoverPage, days: DaysPage, night: NightPage, growth: GrowthPage, streak: StreakPage, trial: TrialPage,
   highlights: HighlightsPage, countdown: CountdownPage, fate: FatePage, weather: WeatherPage, memory: MemoryPage, letter: LetterPage,
 };
 

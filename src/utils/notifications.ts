@@ -23,6 +23,9 @@ const NOTIF_WINDOW_DAYS = 7;
 /** 每天最多排程的时段数（ID 段步长为 10，留余量） */
 const MAX_SLOTS = 8;
 
+/** 正在试炼时到点的提醒：走完以后隔这么久再响，几条就一条条隔开 */
+const AFTER_TRIAL_MS = 5 * 60_000;
+
 export type NotifPermission = 'granted' | 'denied' | 'prompt';
 
 /** 排程所需的端上状态快照——由 store 在调用前一次性取好，保持本模块与 store 解耦。 */
@@ -45,6 +48,10 @@ export interface NotifSnapshot {
   summaryNotice?: { id: string } | null;
   /** 今天是否已有任何记录（非系统类活动）；用于「提醒记录」 */
   loggedToday: boolean;
+  /** 正在逆境试炼（第 38 批 y）：大概要忙到什么时候。这之前到点的提醒挪到走完以后，别打断自己开的那一场 */
+  busyUntil?: number | null;
+  /** 已经因为试炼挪过、还没响的那几条（computeAndSchedule 自己从记账里取） */
+  moved?: readonly MovedNotif[];
   /** 委托板（第 6 轮）：解锁了才在周一提「本周委托刷新了」 */
   questBoardUnlocked?: boolean;
   /** 本周三张都领了就不用提 */
@@ -262,6 +269,27 @@ export interface ScheduleOutcome {
   summaryAt?: number;
 }
 
+/**
+ * 因为试炼挪了时间的一条：哪个时段、哪天的、改到几点响。
+ * 每次重排都是把系统里的旧排程全撤掉重来：不记着的话，原来的钟点一过（中途切回来看了一眼、走完回到 App），
+ * 它就会被当成「已经错过」丢掉——那是他自己定的提醒，得响到才算完。
+ */
+export interface MovedNotif { slotId: string; day: string; at: number }
+
+const MOVED_KEY = 'velvet:notif:moved';
+function readMoved(): MovedNotif[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(MOVED_KEY) || '[]') as unknown;
+    return Array.isArray(v) ? v.filter((m): m is MovedNotif => !!m && typeof m.slotId === 'string' && typeof m.day === 'string' && typeof m.at === 'number') : [];
+  } catch { return []; }
+}
+function writeMoved(list: readonly MovedNotif[]): void {
+  try {
+    if (list.length) localStorage.setItem(MOVED_KEY, JSON.stringify(list));
+    else localStorage.removeItem(MOVED_KEY);
+  } catch { /* 隐私模式：最多少响一条 */ }
+}
+
 /** 排程计划里的一条 */
 export interface PlannedNotif {
   id: number;
@@ -271,7 +299,13 @@ export interface PlannedNotif {
   slotId: string;
   /** 这一条是不是那份新总结的提醒（点开直达那份总结） */
   isSummary: boolean;
+  /** 原来是哪一天的（挪过时间的才写） */
+  movedFrom?: string;
 }
+
+/** 这份计划里挪过时间的那几条，下次重排时要认得 */
+export const movedOf = (plan: readonly PlannedNotif[]): MovedNotif[] =>
+  plan.flatMap((p) => (p.movedFrom ? [{ slotId: p.slotId, day: p.movedFrom, at: p.at.getTime() }] : []));
 
 /**
  * 纯计算：未来 NOTIF_WINDOW_DAYS 天、每个启用时段各排哪一条（不碰系统通知，无头测试也用它）。
@@ -285,17 +319,33 @@ export function planNotifications(snap: NotifSnapshot, now: Date = new Date()): 
     .slice(0, MAX_SLOTS);
   const placedOnce = new Set<NotifContentType>();
   const out: PlannedNotif[] = [];
+  const soon = now.getTime() + 60_000;
+  let moved = 0;
   for (let day = 0; day < NOTIF_WINDOW_DAYS; day++) {
     for (let si = 0; si < enabledSlots.length; si++) {
       const slot = enabledSlots[si];
       const at = slotDate(now, day, slot.time);
+      const dayKey = dateKey(at);
+      // 挪过、还没响的：原来的钟点过了也不算错过
+      const owed = at.getTime() <= soon ? snap.moved?.find(m => m.slotId === slot.id && m.day === dayKey && m.at > now.getTime()) : undefined;
       // 跳过已过去 / 即将（<60s，避免排进刚好错过的点）
-      if (at.getTime() <= now.getTime() + 60_000) continue;
+      if (at.getTime() <= soon && !owed) continue;
+      const busy = !!snap.busyUntil && at.getTime() < snap.busyUntil;
+      const turn = AFTER_TRIAL_MS * (moved + 1);
+      // 走完了（或者提前收工）：过几分钟就响，不用等到原先估的那个钟点；重排几次也不会一次次往后拖
+      const ringAt = busy ? new Date(snap.busyUntil! + turn)
+        : owed ? new Date(Math.max(Math.min(owed.at, now.getTime() + turn), soon + 1000)) : at;
+      // 让路让过了零点：文案说的都是「今天」，那天的就不提了
+      if (dateKey(ringAt) !== dayKey) continue;
 
       const hadSummary = placedOnce.has('summary');
-      const text = pickContent(slot, snap, day, dateKey(at), placedOnce);
+      const text = pickContent(slot, snap, day, dayKey, placedOnce);
       if (!text) continue;
-      out.push({ id: NOTIF_ID_BASE + day * 10 + si, at, title: text.title, body: text.body, slotId: slot.id, isSummary: !hadSummary && placedOnce.has('summary') });
+      if (busy || owed) moved += 1;
+      out.push({
+        id: NOTIF_ID_BASE + day * 10 + si, at: ringAt, title: text.title, body: text.body, slotId: slot.id,
+        isSummary: !hadSummary && placedOnce.has('summary'), ...(busy || owed ? { movedFrom: dayKey } : {}),
+      });
     }
   }
   return out;
@@ -319,9 +369,11 @@ export async function computeAndSchedule(snap: NotifSnapshot): Promise<ScheduleO
   await cancelOurNotifications();
 
   const perm = await getNotifPermission();
-  if (!snap.enabled || perm !== 'granted') return outcome;
+  if (!snap.enabled || perm !== 'granted') { writeMoved([]); return outcome; }
 
-  const toSchedule: LocalNotificationSchema[] = planNotifications(snap, new Date()).map(p => {
+  const plan = planNotifications({ ...snap, moved: readMoved() }, new Date());
+  writeMoved(movedOf(plan));
+  const toSchedule: LocalNotificationSchema[] = plan.map(p => {
     if (p.isSummary) outcome.summaryAt = p.at.getTime();
     return {
       id: p.id,

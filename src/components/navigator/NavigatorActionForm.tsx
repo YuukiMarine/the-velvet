@@ -15,7 +15,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { zClass } from '@/utils/zIndex';
 import { useModalA11y } from '@/utils/useModalA11y';
 import { useBackHandler } from '@/utils/useBackHandler';
-import { TRIAL_PRESETS, TRIAL_STOPWATCH_PASS_MIN } from '@/utils/trial';
+import { TRIAL_PRESETS, TRIAL_ROUNDS_MAX, TRIAL_STOPWATCH_PASS_MIN } from '@/utils/trial';
+import { roundsOf } from '@/utils/navigatorTrial';
 import { WishMountPicker } from '@/components/wish/WishMountPicker';
 import {
   ACTION_META, ATTR_IDS, draftReady, navAttrName,
@@ -476,10 +477,25 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
                   正计时
                 </button>
               </div>
-              <p className={hintCls}>
-                {d.mode === 'stopwatch' ? `满 ${TRIAL_STOPWATCH_PASS_MIN} 分钟算通过，自己收工。` : '走满算通过；确认后钟马上开始走。'}
-              </p>
+              {d.mode === 'stopwatch' && <p className={hintCls}>{`满 ${TRIAL_STOPWATCH_PASS_MIN} 分钟算通过，自己收工。`}</p>}
             </div>
+            {d.mode === 'countdown' && (
+              <div>
+                <div className={labelCls} style={ink}>连着几场</div>
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="连着几场">
+                  {Array.from({ length: TRIAL_ROUNDS_MAX }, (_, i) => i + 1).map((n) => {
+                    const on = roundsOf(d) === n;
+                    return (
+                      <button key={n} type="button" aria-pressed={on} onClick={() => patch({ rounds: n > 1 ? n : undefined })}
+                        className={chipCls(on)} style={bright && !on ? ink : undefined}>
+                        {n} 场
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className={hintCls}>{roundsOf(d) > 1 ? '中间会歇，歇完自动接下一场；确认后马上开始。' : '走满算通过；确认后钟马上开始走。'}</p>
+              </div>
+            )}
           </>
         );
       })()}

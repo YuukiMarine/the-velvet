@@ -331,6 +331,41 @@ describe('computeYearRecap：其它', () => {
   });
 });
 
+describe('computeYearRecap：试炼过的时间（第 38 批 y）', () => {
+  const trial = (date: Date, label: string, min: number, o: { passed?: boolean; todoId?: string } = {}): Activity => ({
+    ...act(date, `${label}（专注 ${min} 分钟）`, { pts: { knowledge: 1 } }),
+    trial: { id: `t${++seq}`, sec: min * 60, plannedMin: min, passed: o.passed ?? true, mode: 'countdown', base: 1, startedAt: date.getTime() - min * 60_000, ...(o.todoId ? { todoId: o.todoId } : {}) },
+  });
+  const acts = [
+    trial(at(2026, 3, 2, 9, 25), '论文：查资料', 25, { todoId: 'big' }),
+    trial(at(2026, 3, 3, 10, 30), '论文：写综述', 90, { todoId: 'big' }),
+    trial(at(2026, 10, 2, 21, 0), '专注', 120),
+    trial(at(2026, 10, 3, 9, 25), '背单词', 25, { passed: false }),
+    trial(at(2025, 10, 3, 9, 25), '去年的', 180),
+  ];
+  const todos = [{ id: 'big', title: '毕业论文' }] as unknown as Todo[];
+
+  it('花了多少、走满几场、都在几点、哪件最多、最长的一场；去年的不算', () => {
+    const t = computeYearRecap(2026, settings(), data({ acts, todos }), NOW).trial!;
+    expect(t).toMatchObject({ minutes: 260, sessions: 4, passed: 3, bestHour: 9, top: { title: '毕业论文', sessions: 2, minutes: 115 } });
+    expect(t.hours).toHaveLength(24);
+    expect([t.hours[9], t.hours[19], t.hours[20]]).toEqual([110, 60, 60]);
+    // 没写做什么的那场照样能当「最长」，只是没有名字可说
+    expect(t.longest).toEqual({ date: '2026-10-02', minutes: 120 });
+  });
+
+  it('不到三场：不给这张卡，信里的表也没有这一行', () => {
+    const r = computeYearRecap(2026, settings(), data({ acts: acts.slice(0, 2), todos }), NOW);
+    expect(r.trial).toBeUndefined();
+    expect(composeLocalYearLetter(r)).not.toContain('逆境试炼');
+  });
+
+  it('没有信的那份存档：表里有一行', () => {
+    expect(composeLocalYearLetter(computeYearRecap(2026, settings(), data({ acts, todos }), NOW)))
+      .toContain('| 逆境试炼 | 4 场，共 4 小时 20 分，花时间最多的是「毕业论文」 |');
+  });
+});
+
 describe('composeLocalYearLetter：只存开场时的正文', () => {
   it('把开场上的数字排成一段，不编评价', () => {
     const acts = [

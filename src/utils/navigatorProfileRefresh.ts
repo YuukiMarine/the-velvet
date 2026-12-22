@@ -38,6 +38,7 @@ const goalItemText = (g: WeeklyGoalItem): string => {
     case 'todo_count': return `完成 ${g.target} 次任务（已 ${g.current}）`;
     case 'attr_points': return `拿 ${g.target} 点${attr}（已 ${g.current}）`;
     case 'total_points': return `拿 ${g.target} 点总点数（已 ${g.current}）`;
+    case 'focus_minutes': return `在逆境试炼里专注 ${g.target} 分钟（已 ${g.current}）`;
     default: return '';
   }
 };
@@ -58,7 +59,8 @@ export function recordFactsForProfile(todayKey: string = toLocalDateKey()): stri
   if (hs.length) lines.push(`- 坚持中的每日任务：${hs.map((h) => `「${h.todo.title}」近 30 天做到 ${h.done} 天`).join('、')}`);
   const wg = s.weeklyGoals.find((g) => g.weekStart <= todayKey && g.weekEnd >= todayKey);
   if (wg) {
-    const items = wg.goals.map(goalItemText).filter(Boolean);
+    // 进度要现算：存在目标里的 current 一直是 0，以前这里写进画像的永远是「已 0」（第 38 批 y 修）
+    const items = s.getWeeklyGoalProgress(wg).map(goalItemText).filter(Boolean);
     if (items.length) lines.push(`- 本周目标：${items.join('、')}${wg.reward ? `（完成奖励：${wg.reward}）` : ''}${wg.completed ? '，已达成' : ''}`);
   }
   return lines;

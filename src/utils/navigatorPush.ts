@@ -12,6 +12,7 @@
  *   · 每次切前台 / 数据变动都重排（与时段提醒同一个触发点）：在推送之前打开了 App、事情已经聊完，那条就撤掉。
  *   · 预算提醒的「也发通知」（第 38 批 t，默认关）搭同一趟车：同样一天最多一条、深夜不发，有它的那天先推它；
  *     它有自己的开关，不看「主动找你」。这一条锁屏上会写出数字——那是他自己打开的，设置里写明了。
+ *   · 他在逆境试炼里的时候不找（第 38 批 y）：落在这一轮走完之前的，挪到走完十分钟以后；开场、收工各重排一次。
  * 本地通知只在原生平台排；网页端排程是空操作（计划和送达的逻辑照样能测）。
  * 记账放 localStorage：节流状态，不上云、不进备份。
  */
@@ -23,6 +24,7 @@ import { listPromises, promiseDueAt, promiseExpireAt, promisePhase } from '@/uti
 import { MILESTONES, togetherFacts } from '@/utils/navigatorBond';
 import { alertPushText, type BudgetAlertDraft } from '@/utils/ledgerAlerts';
 import { budgetAlertDue, budgetPushOn, noteBudgetAlert } from '@/utils/navigatorBudget';
+import { trialBusyUntil } from '@/utils/trialRun';
 import type { NavigatorPreset, Settings } from '@/types';
 
 export const PUSH_ID_BASE = 43000;
@@ -33,6 +35,8 @@ const QUIET_END = 8 * 60 + 30; // 08:30
 export const MISS_YOU_DAYS = 5;
 /** 推送离现在太近就不排（人多半就在 App 里） */
 const MIN_LEAD_MS = 30 * 60 * 1000;
+/** 试炼走完再过这么久才找他：先让他歇口气 */
+const AFTER_TRIAL_MS = 10 * 60 * 1000;
 
 /** 助手有话要说的那几种（送达后留一句开场） */
 export type TalkKind = 'promise' | 'milestone' | 'missyou';
@@ -66,6 +70,8 @@ export interface PushInput {
   habitualMin: number;
   /** 预算提醒：什么时候发、说什么 */
   budget?: { at: number; alert: BudgetAlertDraft } | null;
+  /** 正在逆境试炼：大概要忙到什么时候 */
+  busyUntil?: number | null;
 }
 
 const minOfDay = (t: number): number => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes(); };
@@ -95,11 +101,14 @@ export function planAssistantPush(input: PushInput): PlannedPush[] {
   const today = keyOfDate(new Date(now));
   const habit = clampHabitual(input.habitualMin);
   const minAt = now + MIN_LEAD_MS;
+  // 正在试炼的：落在走完之前的挪到走完以后
+  const free = input.busyUntil ? input.busyUntil + AFTER_TRIAL_MS : 0;
+  const dodge = (t: number): number => (t < free ? outOfQuiet(free, free) : t);
   type Cand = { at: number; kind: PushKind; ref: string; prio: number; alert?: BudgetAlertDraft };
   const cands: Cand[] = [];
 
   // ⓪ 预算提醒（他自己打开的）：该说了就先说它
-  if (input.budget) cands.push({ at: input.budget.at, kind: 'budget', ref: input.budget.alert.why, prio: -1, alert: input.budget.alert });
+  if (input.budget) cands.push({ at: dodge(input.budget.at), kind: 'budget', ref: input.budget.alert.why, prio: -1, alert: input.budget.alert });
 
   // ① 回访约定：该问的时候（就近平时聊天的钟点）；已经过了就半小时后（还在问的窗口里、当天没到深夜）
   for (const p of input.promises) {
@@ -108,13 +117,14 @@ export function planAssistantPush(input: PushInput): PlannedPush[] {
     let at = Math.max(p.dueAt, atMinute(dueKey, habit));
     at = outOfQuiet(at, p.dueAt);
     if (at < minAt) at = outOfQuiet(minAt, minAt);
+    at = dodge(at);
     if (at >= p.expireAt) continue;
     cands.push({ at, kind: 'promise', ref: p.id, prio: 0 });
   }
-  // ② 纪念日：那天平时聊天的钟点（过了就不补）
+  // ② 纪念日：那天平时聊天的钟点（过了就不补；让路让到第二天去了也不补）
   if (input.milestone) {
-    const at = atMinute(input.milestone.dateKey, habit);
-    if (at >= minAt) cands.push({ at, kind: 'milestone', ref: String(input.milestone.days), prio: 1 });
+    const at = dodge(atMinute(input.milestone.dateKey, habit));
+    if (at >= minAt && keyOfDate(new Date(at)) === input.milestone.dateKey) cands.push({ at, kind: 'milestone', ref: String(input.milestone.days), prio: 1 });
   }
   // ③ 久别：最后一次打开后第 5 天、平时聊天的钟点；这次离开只说一次
   if (input.lastOpenedAt && input.missYouSentFor !== input.lastOpenedAt) {
@@ -299,6 +309,7 @@ export function syncAssistantPush(settings: Settings, now: number = Date.now()):
       missYouSentFor: l.missYouSentFor,
       habitualMin: await habitualMinute(),
       budget: alert && { at: budgetAt, alert },
+      busyUntil: trialBusyUntil(now),
     });
     await cancelOurs();
     const canSchedule = isNative() || simulateScheduling;

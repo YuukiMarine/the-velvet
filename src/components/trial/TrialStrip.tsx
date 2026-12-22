@@ -117,10 +117,10 @@ export function TrialStripFloat() {
   );
 }
 
-/** 任务上的小标：这件事正在试炼 */
-export function TrialLiveTag({ todoId, className }: { todoId: string; className?: string }) {
+/** 任务上的小标：这件事正在试炼。给了 stepId 就只认大事件里的这一步 */
+export function TrialLiveTag({ todoId, stepId, className }: { todoId: string; stepId?: string; className?: string }) {
   const channel = useUiChannel();
-  const live = useTrialStore((s) => s.run?.phase === 'focus' && s.run.todoId === todoId);
+  const live = useTrialStore((s) => s.run?.phase === 'focus' && s.run.todoId === todoId && (!stepId || s.run.stepId === stepId));
   const enabled = useAppStore((s) => s.settings.trialEnabled !== false);
   if (!live || !enabled) return null;
   return <span className={`tr-live ${channel} ${className ?? ''}`} data-testid="trial-live"><MoonDot f={0.4} size={12} on="currentColor" off="rgba(255,255,255,0.32)" />试炼中</span>;

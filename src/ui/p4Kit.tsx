@@ -196,7 +196,8 @@ export const P4Panel = ({ children, className, style, contentClassName, tone = '
   );
 };
 
-/** 橙色数字贴纸（今日热量 1280 式）：巨大斜体数字的舞台 */
+/** 橙色数字贴纸（今日热量 1280 式）：巨大斜体数字的舞台。
+ *  p4-onlight：贴纸夜间也是橙底，数字不跟着频道的「墨字翻浅」走 */
 export const P4NumberSticker = ({ children, className, style }: {
   children: ReactNode; className?: string; style?: CSSProperties;
 }) => (
@@ -205,7 +206,7 @@ export const P4NumberSticker = ({ children, className, style }: {
       className="px-5 py-1.5"
       style={{ background: 'var(--p4-orange, #f9a11b)', borderRadius: 20, transform: 'skewX(-6deg)' }}
     >
-      <div className="font-black italic leading-none tracking-tight text-[#131313]" style={{ transform: 'skewX(6deg)' }}>
+      <div className="p4-onlight font-black italic leading-none tracking-tight text-[#131313]" style={{ transform: 'skewX(6deg)' }}>
         {children}
       </div>
     </div>

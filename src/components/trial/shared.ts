@@ -7,7 +7,7 @@ import { useAppStore, toLocalDateKey } from '@/store';
 import type { AttributeId } from '@/types';
 import { useUiChannel } from '@/ui/useUiChannel';
 import type { UIChannel } from '@/ui/channel';
-import { TRIAL_ATTRS, TRIAL_UNIT_MIN, fmtMinutes, previewReward, targetOf, trialDayTotals, type TrialDayTotals, type TrialRun, type TrialTarget } from '@/utils/trial';
+import { TRIAL_ATTRS, TRIAL_UNIT_MIN, fmtMinutes, previewReward, targetOf, todoTarget, trialDayTotals, type TrialDayTotals, type TrialRun, type TrialTarget } from '@/utils/trial';
 import { currentAdversity, type TrialResult } from '@/utils/trialRun';
 import { recentTrialLabels, trialCounts } from '@/utils/trialReport';
 
@@ -97,15 +97,12 @@ export function useTargets(fallback: AttributeId): TargetOption[] {
     const out: TargetOption[] = [];
     for (const t of todos) {
       if (!t.isBigDeal || !t.isActive || t.archivedAt || t.clearedActivityId) continue;
-      const step = st.getBigDealProgress(t.id).nextStep;
-      const base = step
-        ? { label: `${t.title}：${step.title}`, attribute: step.attribute ?? t.attribute, todoId: t.id, stepId: step.id }
-        : { label: t.title, attribute: t.attribute, todoId: t.id };
+      const base = todoTarget(t, st.getBigDealProgress(t.id).nextStep);
       out.push({ ...base, key: keyOfTarget(base), group: 'big', sessions: counts.get(keyOfTarget(base)) ?? 0 });
     }
     for (const t of st.getDueTodosToday()) {
       if (st.getTodayTodoProgress(t.id).isComplete) continue;
-      const base = { label: t.title, attribute: t.attribute, todoId: t.id };
+      const base = todoTarget(t);
       out.push({ ...base, key: keyOfTarget(base), group: 'todo', sessions: counts.get(t.id) ?? 0 });
     }
     const names = new Set(out.map((o) => o.label));

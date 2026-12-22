@@ -6,7 +6,7 @@ import { Stepper } from '@/components/Stepper';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { SlantButton } from '@/components/p3r/kit';
 import { P5R, P5_FONT, P5_TITLE_FONT, roughQuad, roughSlant, starPts } from '@/components/p5r/kit';
-import { ALL_GOAL_TYPES, ATTR_IDS, GOAL_TYPE_DESCS, GOAL_TYPE_LABELS, makeDefaultItem } from './weeklyGoalShared';
+import { ALL_GOAL_TYPES, ATTR_IDS, GOAL_TYPE_DESCS, GOAL_TYPE_LABELS, goalRange, goalTypesFor, goalUnitLabel, makeDefaultItem } from './weeklyGoalShared';
 
 // ── GoalSetupForm (shared between create & edit) ────────────────────────────
 export const GoalSetupForm = ({
@@ -59,6 +59,8 @@ export const GoalSetupForm = ({
   };
 
   const canConfirm = selectedTypes.size >= 2;
+  // 逆境试炼关掉了就不列「专注时长」（第 38 批 y）
+  const types = goalTypesFor(settings.trialEnabled !== false, initialItems);
   // P3R（p3-modal-04 稿）：浅青斜卡 + 左上青色大勾块 + 白斜奖励 input + 斜切双钮
   const p3 = useUiChannel() === 'p3';
   // P5R（p5-modal-04 稿）：纸卡黑框硬影 + 每行左缘红星章 + 黑红步进器 + 斜双钮
@@ -88,7 +90,7 @@ export const GoalSetupForm = ({
           <span aria-hidden className="mt-3 block h-[2.5px] w-full" style={{ background: '#050505' }} />
 
           <div className="mt-4 space-y-3.5">
-            {ALL_GOAL_TYPES.map((type, ti) => {
+            {types.map((type, ti) => {
               const isSelected = selectedTypes.has(type);
               const cfg = itemConfigs[type];
               const needsAttr = type === 'activity_count' || type === 'attr_points';
@@ -130,7 +132,7 @@ export const GoalSetupForm = ({
                         >
                           <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
                             <div className="flex flex-wrap items-center gap-2.5">
-                              <span className="text-[13px] font-black" style={{ color: '#050505' }}>目标</span>
+                              <span className="text-[13px] font-black" style={{ color: '#050505' }}>{goalUnitLabel(type)}</span>
                               {needsAttr && (
                                 <select
                                   value={cfg.attribute || 'knowledge'}
@@ -146,8 +148,7 @@ export const GoalSetupForm = ({
                             </div>
                             <Stepper
                               value={cfg.target}
-                              min={1}
-                              max={999}
+                              {...goalRange(type)}
                               aria-label={`${GOAL_TYPE_LABELS[type]}目标`}
                               onChange={v => updateConfig(type, { target: v })}
                             />
@@ -218,7 +219,7 @@ export const GoalSetupForm = ({
           <p className="mt-2 text-[13px] font-bold" style={{ color: 'var(--p3r-blue, #1b57ff)' }}>{weekStart} ~ {weekEnd}　· 至少选择 2 项</p>
 
           <div className="mt-4 space-y-3">
-            {ALL_GOAL_TYPES.map((type, ti) => {
+            {types.map((type, ti) => {
               const isSelected = selectedTypes.has(type);
               const cfg = itemConfigs[type];
               const needsAttr = type === 'activity_count' || type === 'attr_points';
@@ -272,7 +273,7 @@ export const GoalSetupForm = ({
                       >
                         <div className="flex items-center justify-between gap-3 px-4 pb-3.5">
                           <div className="flex flex-wrap items-center gap-2.5">
-                            <span className="text-[13px] font-black" style={{ color: 'var(--p3r-ink, #0a1230)' }}>目标</span>
+                            <span className="text-[13px] font-black" style={{ color: 'var(--p3r-ink, #0a1230)' }}>{goalUnitLabel(type)}</span>
                             {needsAttr && (
                               <select
                                 value={cfg.attribute || 'knowledge'}
@@ -288,8 +289,7 @@ export const GoalSetupForm = ({
                           </div>
                           <Stepper
                             value={cfg.target}
-                            min={1}
-                            max={999}
+                            {...goalRange(type)}
                             aria-label={`${GOAL_TYPE_LABELS[type]}目标`}
                             onChange={v => updateConfig(type, { target: v })}
                           />
@@ -318,7 +318,7 @@ export const GoalSetupForm = ({
 
           <div className="mt-4 flex gap-3">
             <SlantButton tone="ghost" onClick={onCancel} className="flex-1">取消</SlantButton>
-            <SlantButton tone="primary" magentaCorner disabled={!canConfirm} onClick={handleConfirm} className="flex-1">
+            <SlantButton tone="primary" magentaCorner disabled={!canConfirm} onClick={handleConfirm} className="flex-1 whitespace-nowrap" style={{ paddingLeft: 12, paddingRight: 12 }}>
               确认（{selectedTypes.size} 项）
             </SlantButton>
           </div>
@@ -334,7 +334,7 @@ export const GoalSetupForm = ({
         <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{weekStart} ~ {weekEnd}　· 至少选择 2 项</p>
       </div>
       <div className="p-4 space-y-2">
-        {ALL_GOAL_TYPES.map(type => {
+        {types.map(type => {
           const isSelected = selectedTypes.has(type);
           const cfg = itemConfigs[type];
           const needsAttr = type === 'activity_count' || type === 'attr_points';
@@ -387,7 +387,7 @@ export const GoalSetupForm = ({
                   >
                     <div className="px-4 pb-3 flex items-center justify-between gap-3 border-t border-primary/10 dark:border-gray-700/70">
                       <div className="flex items-center gap-2 pt-2.5 flex-wrap">
-                        <span className="text-xs text-gray-500 dark:text-gray-400">目标</span>
+                        <span className="text-xs text-gray-500 dark:text-gray-400">{goalUnitLabel(type)}</span>
                         {needsAttr && (
                           <select
                             value={cfg.attribute || 'knowledge'}
@@ -406,8 +406,7 @@ export const GoalSetupForm = ({
                             展开区是头部 toggle 按钮的兄弟节点，外层无 onClick，无需 stopPropagation */}
                         <Stepper
                           value={cfg.target}
-                          min={1}
-                          max={999}
+                          {...goalRange(type)}
                           aria-label={`${GOAL_TYPE_LABELS[type]}目标`}
                           onChange={v => updateConfig(type, { target: v })}
                         />

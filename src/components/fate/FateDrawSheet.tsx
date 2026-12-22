@@ -105,7 +105,7 @@ const SKINS: Record<'p5' | 'p4' | 'p3' | 'neutral', StageSkin> = {
     title: 'mt-1 text-[26px] font-black text-white',
     titleFont: 'var(--p4-display-font, Georgia, serif)',
     lead: 'mt-1.5 text-sm font-bold text-white/55',
-    chipOn: 'rounded-full border-2 border-[#131313] bg-[#ffe100] px-3.5 py-1.5 text-xs font-black text-[#131313]',
+    chipOn: 'rounded-full border-2 border-[#131313] p4-onlight bg-[#ffe100] px-3.5 py-1.5 text-xs font-black text-[#131313]',
     chipOff: 'rounded-full border-2 border-white/30 px-3.5 py-1.5 text-xs font-black text-white/45',
     cardBack: {
       className: 'rounded-[14px] border-[3px] border-[#ffe100]',

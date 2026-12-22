@@ -47,7 +47,7 @@ import { isNativeHost } from '@/utils/aiTransport';
 import {
   TRIAL_ACTION_PROTOCOL, TRIAL_CUE_RE, TRIAL_EXAMPLES, TRIAL_RULE_PROTOCOL, trialContextLines, trialDraftFromAction, trialDraftLine, trialTriageLine,
 } from '@/utils/navigatorTrial';
-import { trialDayTotals } from '@/utils/trial';
+import { isGuarding, trialDayTotals } from '@/utils/trial';
 import { useTrialStore } from '@/utils/trialRun';
 import type { AttributeId } from '@/types';
 
@@ -528,7 +528,7 @@ function toDraft(a: Record<string, unknown> | null | undefined, memoRefs: MemoRe
     const s = useAppStore.getState();
     if (s.settings.trialEnabled === false) return undefined;
     const t = useTrialStore.getState();
-    if (t.run && t.run.phase === 'focus') return undefined;
+    if (isGuarding(t.run)) return undefined;
     // todoId 只认今天清单里还没做完的（防幻觉）
     const dueTodos = s.getDueTodosToday()
       .filter((x) => !s.getTodayTodoProgress(x.id).isComplete)

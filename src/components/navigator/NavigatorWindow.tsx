@@ -152,7 +152,7 @@ const skinOf = (bright: boolean, p4 = false, p5 = false) => p5
     card: 'bg-[#fff6d0] shadow-[0_5px_0_rgba(19,19,19,0.15)]',
     cardStyle: { borderRadius: 18, color: 'var(--ui-ink, #131313)' } as React.CSSProperties,
     cardBtn: 'min-h-10 px-4 text-[13px] font-black text-white disabled:opacity-40 rounded-xl bg-[var(--ui-accent,#2e6be0)]',
-    cardBtnGhost: 'min-h-10 px-3.5 text-[13px] font-black text-[#131313] rounded-xl bg-[#ffd900]',
+    cardBtnGhost: 'p4-onlight min-h-10 px-3.5 text-[13px] font-black text-[#131313] rounded-xl bg-[#ffd900]',
     cardBtnText: 'min-h-10 px-2 text-[13px] font-bold text-[#131313]/60',
     stamp: 'px-2 py-0.5 text-[10px] font-black tracking-[0.12em]',
     stampStyle: { background: 'var(--p4-orange, #f9a11b)', color: '#131313', transform: 'rotate(-2deg)', borderRadius: 6 } as React.CSSProperties,
@@ -1468,7 +1468,7 @@ const TurnIssueRow = ({ issue, bright, p4, p5, onRetry }: {
   const btn = p5
     ? 'bg-[#f0e9df] text-[#050505] [clip-path:polygon(4px_1px,calc(100%-1px)_3px,calc(100%-4px)_calc(100%-1px),1px_calc(100%-3px))]'
     : p4
-      ? 'rounded-lg bg-[#ffd900] text-[#131313]'
+      ? 'p4-onlight rounded-lg bg-[#ffd900] text-[#131313]'
       : bright
         ? 'bg-[#1b57ff] text-white [clip-path:polygon(6px_0,100%_0,calc(100%-6px)_100%,0_100%)]'
         : 'rounded-lg bg-primary text-white';

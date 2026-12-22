@@ -5,13 +5,21 @@
  * AI 续拆、全成后手动「收官」（批4 接结算屏演出，这里先落数据 + 轻反馈）。
  * 外壳走 SheetModal 频道皮；进度弧复用 GoalArc（批5 随终端瘦身迁址）。
  */
-import { useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { motion } from 'motion/react';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { BigDealStepCutIn, type BigDealStepCutInPayload } from './BigDealStepCutIn';
 import { SheetModal } from '@/components/SheetModal';
 import { GoalArc } from '@/components/bigdeal/GoalArc';
+import { HourglassIcon } from '@/components/icons';
+import { TrialLiveTag } from '@/components/trial/TrialStrip';
 import { triggerSuccessFeedback } from '@/utils/feedback';
+import { useUiChannel } from '@/ui/useUiChannel';
+import type { UIChannel } from '@/ui/channel';
+import type { TodoStep } from '@/types';
+import { fmtMinutes, todoTarget } from '@/utils/trial';
+import { trialsOnDeal } from '@/utils/trialReport';
+import { openTrialWith, useTrialFocusing } from '@/utils/trialRun';
 
 interface Props {
   /** null = 关闭 */
@@ -29,6 +37,11 @@ const deadlineLabel = (deadline?: string): { text: string; urgent: boolean } | n
   if (days === 0) return { text: '今天截止', urgent: true };
   return { text: `已过截止 ${-days} 天 · 完成都算数`, urgent: false };
 };
+
+/** 「试炼」那枚小钮的外形跟着皮肤走：蓝粉斜切、红微斜、黄和自定义圆角 */
+const pillShape = (channel: UIChannel): CSSProperties => (channel === 'p3'
+  ? { clipPath: 'polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%)' }
+  : channel === 'p5' ? { clipPath: 'polygon(3px 0, 100% 2px, calc(100% - 3px) 100%, 0 calc(100% - 2px))' } : { borderRadius: 999 });
 
 export const BigDealPanel = ({ todoId, onClose }: Props) => {
   // 逐字段订阅（A2）：面板在首页常驻挂载（关着也在树上），
@@ -52,7 +65,26 @@ export const BigDealPanel = ({ todoId, onClose }: Props) => {
   const [notice, setNotice] = useState<string | null>(null);
   const [collapsing, setCollapsing] = useState(false);
 
+  // 拿某一步去试炼（第 38 批 y）。面板关着的时候不跟着每条新记录重算
+  const channel = useUiChannel();
+  // 黄主题的面板底就是正黄（夜间深紫）：主色是橙，压上去几乎看不见——标签反成黑底黄字，字和圈按墨色走。
+  // 夜间不用另写：index.css 里有一条把 [#131313] 的字和描边统一翻浅
+  const p4 = channel === 'p4';
+  const tagCls = p4 ? 'bg-[#131313] text-[#ffd900]' : 'bg-primary/10 text-primary';
+  const inkCls = p4 ? 'text-[#131313]' : 'text-primary';
+  const faintCls = p4 ? 'text-[#131313]/60' : 'text-gray-400 dark:text-gray-500';
+  const trialOn = settings.trialEnabled !== false;
+  const focusing = useTrialFocusing();
+  const activities = useAppStore(s => (todoId && trialOn ? s.activities : null));
+  const trials = useMemo(() => (todoId && activities ? trialsOnDeal(activities, todoId) : null), [todoId, activities]);
+  const tryStep = (s: TodoStep) => {
+    if (!todo) return;
+    onClose();
+    openTrialWith(todoTarget(todo, s));
+  };
+
   const steps = todo?.steps ?? [];
+  const nextId = steps.find(s => !s.done)?.id;
   const done = steps.filter(s => s.done).length;
   const allDone = steps.length > 0 && done >= steps.length;
   const cleared = !!todo?.clearedActivityId;
@@ -135,15 +167,16 @@ export const BigDealPanel = ({ todoId, onClose }: Props) => {
         <div className="space-y-4">
           {/* 头部：进度弧 + 状态行 */}
           <div className="flex items-center gap-3">
-            <GoalArc done={done} total={Math.max(1, steps.length)} size={46} />
+            <GoalArc done={done} total={Math.max(1, steps.length)} size={46} numClass={inkCls} {...(p4 ? { trackClass: 'opacity-20 text-[#131313]' } : {})} />
             <div className="min-w-0 flex-1">
               <div className="text-sm font-black text-gray-800 dark:text-white">
                 {done} / {steps.length} 步
-                <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">BIG DEAL</span>
-                {cleared && <span className="ml-1.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">已收官</span>}
+                <span className={`ml-2 inline-block px-2.5 py-0.5 text-[10px] font-bold ${tagCls}`} style={pillShape(channel)}>BIG DEAL</span>
+                {cleared && <span className="ml-1.5 inline-block bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400" style={pillShape(channel)}>已收官</span>}
               </div>
               <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-gray-400 dark:text-gray-500">
                 <span>{attrName(todo.attribute)} · 每步 +{todo.points}</span>
+                {trials && trials.sessions > 0 && <span data-testid="deal-trials">试炼过 {trials.sessions} 场，共 {fmtMinutes(trials.minutes)}</span>}
                 {dl && (
                   <span className={dl.urgent ? 'font-bold text-red-500' : ''}>{dl.text}</span>
                 )}
@@ -167,26 +200,45 @@ export const BigDealPanel = ({ todoId, onClose }: Props) => {
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
                     s.done
                       ? 'border-primary bg-primary text-white'
-                      : 'border-gray-300 text-transparent dark:border-gray-600'
+                      : `${p4 ? 'border-[#131313]/40' : 'border-gray-300 dark:border-gray-600'} text-transparent`
                   }`}
                 >
                   <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round">
                     <path d="M20 6L9 17l-5-5" />
                   </svg>
                 </motion.button>
-                <span className={`min-w-0 flex-1 text-sm ${s.done ? 'text-gray-400 line-through dark:text-gray-600' : 'text-gray-700 dark:text-gray-200'}`}>
-                  {s.title}
+                {/* 只划步骤名：后面的标签和场数不跟着划 */}
+                <span className={`min-w-0 flex-1 text-sm ${s.done ? 'text-gray-400 dark:text-gray-600' : 'text-gray-700 dark:text-gray-200'}`}>
+                  <span className={s.done ? 'line-through' : undefined}>{s.title}</span>
                   {s.attribute && s.attribute !== todo.attribute && (
-                    <span className="ml-1.5 rounded bg-primary/10 px-1 py-0.5 text-[10px] text-primary">{attrName(s.attribute)}</span>
+                    <span className={`ml-1.5 rounded px-1 py-0.5 text-[10px] ${tagCls}`}>{attrName(s.attribute)}</span>
                   )}
-                  {s.source === 'ai' && <span className="ml-1 text-[10px] text-gray-300 dark:text-gray-600">AI</span>}
+                  {s.source === 'ai' && <span className={`ml-1 text-[10px] ${p4 ? faintCls : 'text-gray-300 dark:text-gray-600'}`}>AI</span>}
+                  {/* 用空格隔开、不用左边距：折到下一行时顶格 */}
+                  {!!trials?.steps.get(s.id) && <>{'  '}<span className={`inline-block text-[10px] ${faintCls}`}>试炼过 {trials.steps.get(s.id)} 场</span></>}
                 </span>
+                <TrialLiveTag todoId={todo.id} stepId={s.id} />
+                {/* 下一步写出字来，后面的只放图标：一排步骤里先看见该做的那一件 */}
+                {trialOn && !focusing && !s.done && !cleared && todo.isActive && (
+                  <button
+                    type="button"
+                    aria-label={`对着「${s.title}」开一场试炼`}
+                    data-testid="step-trial"
+                    onClick={() => tryStep(s)}
+                    className={s.id === nextId
+                      ? 'flex h-7 shrink-0 items-center gap-1 bg-primary px-3 text-xs font-bold text-white'
+                      : `flex h-7 w-7 shrink-0 items-center justify-center ${faintCls}`}
+                    style={s.id === nextId ? pillShape(channel) : undefined}
+                  >
+                    <HourglassIcon />{s.id === nextId && '试炼'}
+                  </button>
+                )}
                 {!s.done && !cleared && (
                   <button
                     type="button"
                     aria-label="删除子步"
                     onClick={() => void removeTodoStep(todo.id, s.id)}
-                    className="shrink-0 rounded p-1 text-gray-300 hover:text-red-400 dark:text-gray-600"
+                    className={`shrink-0 rounded p-1 hover:text-red-400 ${p4 ? faintCls : 'text-gray-300 dark:text-gray-600'}`}
                   >
                     <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
                       <path d="M18 6L6 18M6 6l12 12" />
@@ -224,14 +276,14 @@ export const BigDealPanel = ({ todoId, onClose }: Props) => {
                 type="button"
                 onClick={() => void runAI()}
                 disabled={aiBusy}
-                className="rounded-full border border-primary/40 px-3 py-1 text-xs font-bold text-primary disabled:opacity-45"
+                className={`rounded-full border px-3 py-1 text-xs font-bold disabled:opacity-45 ${p4 ? 'border-[#131313]/40' : 'border-primary/40'} ${inkCls}`}
               >
                 {aiBusy ? '正在续拆…' : '✦ AI 续拆下一组'}
               </button>
             </div>
           )}
 
-          {notice && <p className="text-xs font-medium text-primary">{notice}</p>}
+          {notice && <p className={`text-xs font-medium ${inkCls}`}>{notice}</p>}
 
           {/* 全成未收官（迁移存量 / 收官被中断）→ 手动收官 */}
           {allDone && !cleared && (
