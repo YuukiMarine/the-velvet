@@ -69,6 +69,7 @@ import { bootStage, bootDone, getBootInfo, ackBootFailures, collectBootDiagnosti
 import { initBgm, unlockBgm } from '@/utils/bgm';
 import { BackgroundAnimation } from '@/components/BackgroundAnimation';
 import { PWAUpdateToast } from '@/components/PWAUpdateToast';
+import { InstallNudge } from '@/components/install/InstallNudge';
 import { AIJobsBanner } from '@/components/AIJobsBanner';
 import { useAnnualShow } from '@/utils/annualShow';
 import { setBarStyle } from '@/utils/nativeBars';
@@ -1110,6 +1111,8 @@ function App() {
                    用户刚更新完 App 却被告知有新版本、且实际跑的还是上一版 JS——
                    这条链在原生里只会添乱，安装包本来就是整包替换。 */}
                {!isNative() && <PWAUpdateToast />}
+               {/* 第 39 批 g：在浏览器里开着的，提一句「添加到桌面」（主要是 iPhone）；步骤抽屉也挂在这里 */}
+               {!isNative() && <InstallNudge />}
             </>
           )}
 

@@ -12,6 +12,7 @@ import { resolveLevelDifficulty } from '@/utils/levelDifficulty';
 import { resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import { useNavigatorStore } from '@/store/navigator';
 import { residentSupported } from '@/utils/nativeResident';
+import { inBrowserTab } from '@/utils/installPrompt';
 import { P3RPage, P3R, slantClip } from '@/components/p3r/kit';
 import { P5RPage, P5R, P5_TITLE_FONT, P5Rough, P5Star } from '@/components/p5r/kit';
 import { P4Flower } from '@/ui/p4Kit';
@@ -48,6 +49,7 @@ const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string; label:
   { sectionId: 'appearance', rowId: 'darkMode', label: '夜间模式', keys: '夜间 暗色 深色 dark' },
   { sectionId: 'appearance', rowId: 'bgm', label: '背景音乐', keys: '音乐 bgm 导入 播放' },
   { sectionId: 'appearance', rowId: 'newSettingsUi', label: '使用新版设置', keys: '新版 旧版 竖版 宫格 手风琴 设置页' },
+  { sectionId: 'display', rowId: 'install', label: '添加到桌面', keys: '桌面 主屏幕 主屏 安装 装 图标 全屏 pwa app 程序坞 浏览器 safari', when: inBrowserTab },
   { sectionId: 'display', rowId: 'sidebarLayout', label: '左侧栏布局', keys: 'iPad 平板 侧栏 布局' },
   { sectionId: 'display', rowId: 'bottomNav', label: '底部栏', keys: '底部栏 底栏 导航 自定义 入口 行动 任务 记录 羁绊 菜单 记账 统计 成就 占卜 战场 tab' },
   { sectionId: 'display', rowId: 'backgroundAnimation', label: '背景动画', keys: '极光 粒子 渐变波 脉冲 动画' },

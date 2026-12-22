@@ -30,6 +30,8 @@ import { usesNewSettingsUi } from '@/utils/settingsUi';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { getLayoutModeVersion, setSidebarEnabled, sidebarEnabled, sidebarSettingVisible, subscribeLayoutMode } from '@/ui/layoutMode';
+import { useInstallEntry } from '@/components/install/useInstallEntry';
+import { Btn } from '@/pages/settings/kit';
 import { BottomNavPicker } from '@/components/settings/BottomNavPicker';
 import { useBoldness } from '@/utils/boldness';
 import { P3R, P3RPage, GhostWords, P3PageHeader } from '@/components/p3r/kit';
@@ -542,6 +544,7 @@ export const Settings = () => {
   useSyncExternalStore(subscribeLayoutMode, getLayoutModeVersion);
   const sidebarOn = sidebarEnabled();
   const showSidebarSetting = sidebarSettingVisible();
+  const install = useInstallEntry();
   const isP4 = useUiChannel() === 'p4';
   const achievements = useAppStore(s => s.achievements);
   const skills = useAppStore(s => s.skills);
@@ -1251,6 +1254,16 @@ export const Settings = () => {
                       )}
                       <h4 className="text-sm font-bold text-gray-800 dark:text-white tracking-wide">显示</h4>
                     </div>
+
+                    {/* 添加到桌面（第 39 批 g）：只在浏览器里开着的网页版出现 */}
+                    {install && (
+                      <InfoLine
+                        className="px-4 py-3 bg-gray-50 dark:bg-gray-700 rounded-lg"
+                        title={install.title}
+                        titleClassName="font-medium text-gray-800 dark:text-white"
+                        control={<Btn small onClick={install.run} ariaLabel={`${install.title}：${install.action}`}>{install.action}</Btn>}
+                      />
+                    )}
 
                     {/* 左侧栏布局（第 20 批 · iPad）：只在 iPad 或宽横屏窗口出现；偏好只存这台设备 */}
                     {showSidebarSetting && (

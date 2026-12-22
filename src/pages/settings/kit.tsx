@@ -46,7 +46,9 @@ export type GlyphName =
   // 第 33 批：记事本
   | 'lock' | 'unlock' | 'dots' | 'pin' | 'refresh' | 'eye'
   // 第 38 批 e：联网搜索
-  | 'globe';
+  | 'globe'
+  // 第 39 批 g：添加到桌面
+  | 'download';
 
 const GLYPH_PATHS: Record<GlyphName, ReactNode> = {
   palette: <><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-.8 2-1.7 0-.9-.6-1.3-.6-2.1 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.7-4-8.5-9-8.5Z" /><circle cx="7.5" cy="11.5" r="1.1" fill="currentColor" /><circle cx="10.5" cy="7.5" r="1.1" fill="currentColor" /><circle cx="15" cy="7.5" r="1.1" fill="currentColor" /></>,
@@ -100,6 +102,7 @@ const GLYPH_PATHS: Record<GlyphName, ReactNode> = {
   refresh: <><path d="M20 12a8 8 0 1 1-2.3-5.65" /><path d="M20 4v4.6h-4.6" /></>,
   eye: <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="2.8" /></>,
   globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18" /></>,
+  download: <><path d="M12 4v9M8.2 9.6 12 13.4l3.8-3.8" /><path d="M8 5H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 21h6" /></>,
 };
 
 export const Glyph = ({ name, size = 22, className, style }: { name: GlyphName; size?: number; className?: string; style?: CSSProperties }) => (

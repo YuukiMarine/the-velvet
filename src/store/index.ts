@@ -1475,7 +1475,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   counselArchives: [],
 
   initializeApp: async (opts) => {
-    // 请求持久化存储，防止浏览器主动驱逐 IndexedDB（Chrome/Firefox 有效，iOS 17+ 部分有效）
+    // 请求持久化存储，防止浏览器主动驱逐 IndexedDB（Chrome/Firefox 有效；iOS 17+ 基本只批给从主屏幕打开的）
     if (navigator.storage?.persist) {
       navigator.storage.persist().catch(() => {/* 不支持时静默忽略 */});
     }

@@ -8,9 +8,12 @@
 
 const ua = (): string => (typeof navigator === 'undefined' ? '' : navigator.userAgent || '');
 
-/** iPhone / iPad / iPod。iPadOS 13 起默认冒充 Mac，靠触摸点数认出来 */
-export const isIOSDevice = (): boolean =>
-  typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(ua()) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+/** iPad。iPadOS 13 起默认冒充 Mac，靠触摸点数认出来 */
+export const isIPadDevice = (): boolean =>
+  typeof navigator !== 'undefined' && (/iPad/.test(ua()) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+/** iPhone / iPad / iPod */
+export const isIOSDevice = (): boolean => /iPhone|iPod/.test(ua()) || isIPadDevice();
 
 export const isAndroidDevice = (): boolean => /Android/i.test(ua());
 

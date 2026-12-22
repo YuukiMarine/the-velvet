@@ -65,7 +65,7 @@ export const SyncStatusBadge = () => {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 6, scale: 0.95 }}
         transition={{ type: 'spring', stiffness: 320, damping: 22 }}
-        className="fixed bottom-[calc(6rem+var(--bottom-nav-safe-height,0px)+var(--trial-strip-h,0px))] wide:bottom-[calc(1.5rem+var(--app-safe-bottom,0px)+var(--trial-float-h,0px))] right-4 z-[80] pointer-events-none"
+        className="fixed bottom-[calc(6rem+var(--bottom-nav-safe-height,0px)+var(--trial-strip-h,0px)+var(--install-nudge-h,0px))] wide:bottom-[calc(1.5rem+var(--app-safe-bottom,0px)+var(--trial-float-h,0px)+var(--install-nudge-h,0px))] right-4 z-[80] pointer-events-none"
       >
         <div
           className="px-4 py-2.5 rounded-full flex items-center gap-2.5 text-sm font-medium text-white shadow-xl backdrop-blur-sm"

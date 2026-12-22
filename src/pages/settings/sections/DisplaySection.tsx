@@ -1,4 +1,4 @@
-/** 显示与动效：左侧栏布局（iPad）· 底部栏自定义 · 背景动画 · 开屏动画 + 速率 · 天气 · 背景图片 */
+/** 显示与动效：添加到桌面（浏览器里开着时）· 左侧栏布局（iPad）· 底部栏自定义 · 背景动画 · 开屏动画 + 速率 · 天气 · 背景图片 */
 import { useRef, useSyncExternalStore } from 'react';
 import { motion } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
@@ -9,6 +9,7 @@ import { getLayoutModeVersion, setSidebarEnabled, sidebarEnabled, sidebarSetting
 import { WeatherSettings } from '@/components/settings/WeatherSettings';
 import { BottomNavPicker } from '@/components/settings/BottomNavPicker';
 import { SETTING_INFO } from '@/components/settings/settingInfo';
+import { useInstallEntry } from '@/components/install/useInstallEntry';
 import { P3R } from '@/components/p3r/kit';
 import { P5R, P5Rough, P5Star } from '@/components/p5r/kit';
 import { P4Check } from '@/ui/p4Kit';
@@ -66,12 +67,20 @@ export const DisplaySection = () => {
   useSyncExternalStore(subscribeLayoutMode, getLayoutModeVersion);
   const sidebarOn = sidebarEnabled();
   const showSidebarSetting = sidebarSettingVisible();
+  const install = useInstallEntry();
   const opacityDraftRef = useRef(settings.backgroundOpacity ?? 0.3);
   const current = (settings.backgroundAnimation ?? []) as string[];
   let cardIndex = 0;
 
   return (
     <>
+      {install && (
+        <Card index={cardIndex++}>
+          <Row id="install" glyph="download" label={install.title}
+            control={<Btn small onClick={install.run} ariaLabel={`${install.title}：${install.action}`}>{install.action}</Btn>} />
+        </Card>
+      )}
+
       {showSidebarSetting && (
         <Card title="布局" index={cardIndex++}>
           <Row id="sidebarLayout" glyph="sidebar" label="左侧栏布局" info={SETTING_INFO.sidebarLayout}

@@ -2,12 +2,16 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { useCloudStore } from '@/store/cloud';
-import { useState, useRef } from 'react';
+import { useMemo, useState, useRef } from 'react';
 import { AttributeId, AttributeNames } from '@/types';
 import { isNative } from '@/utils/native';
 import { prefersReducedMotion } from '@/utils/boldness';
 import { LoginModal } from '@/components/auth/LoginModal';
 import { syncOnLogin } from '@/services/sync';
+import { inAppName, inBrowserTab, installWay, isSeparateStorageApp, nudgeable, startsEmpty, useInstall } from '@/utils/installPrompt';
+import { isIOSDevice } from '@/utils/platform';
+import { InstallSteps } from '@/components/install/InstallSteps';
+import { installSteps, installTitle, placeOf, welcomeInstallCopy } from '@/components/install/installGuide';
 
 // ── Constants ─────────────────────────────────────────────────────────
 
@@ -469,7 +473,9 @@ type Step =
   | 'done'
   | 'guide'
   | 'blessing'
-  | 'import';
+  | 'import'
+  /** 先加到主屏幕再建档（第 39 批 g）：只有装完是另一份存储的浏览器才有 */
+  | 'install';
 
 const STEP_ORDER: Step[] = [
   'welcome',
@@ -480,6 +486,24 @@ const STEP_ORDER: Step[] = [
   'guide',
   'blessing',
 ];
+
+/** 欢迎页上的一条提示：左边两行字，右边一个动作（第 39 批 g） */
+const WelcomeTip = ({ title, body, action, onClick, testId }: { title: string; body: string; action: string; onClick: () => void; testId: string }) => (
+  <motion.button
+    type="button"
+    whileTap={{ scale: 0.98 }}
+    onClick={onClick}
+    data-testid={testId}
+    className="mb-4 flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left"
+    style={{ background: 'rgba(167,139,250,0.13)', border: '1px solid rgba(167,139,250,0.42)' }}
+  >
+    <span className="min-w-0 flex-1">
+      <span className="block text-[14px] font-bold leading-snug text-white">{title}</span>
+      <span className="mt-0.5 block text-[12px] leading-snug" style={{ color: 'rgba(255,255,255,0.66)' }}>{body}</span>
+    </span>
+    <span className="shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold" style={{ background: '#a78bfa', color: '#140b33' }}>{action}</span>
+  </motion.button>
+);
 
 const PRIMARY_BTN_STYLE = {
   background: 'linear-gradient(135deg, #7c3aed, #6d28d9, #4f46e5)',
@@ -511,6 +535,16 @@ export const WelcomeModal = () => {
   const [importLoading, setImportLoading] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // 第 39 批 g：iPhone 上从主屏幕打开的是另一份存储。还在浏览器里的，建档之前先劝他加过去；
+  // 已经从主屏幕打开的，告诉他之前的记录从哪接回来（以前只有底下那行很淡的「我已经是客人了」）
+  const canPrompt = useInstall(s => s.canPrompt);
+  const install = useMemo(() => {
+    if (!inBrowserTab()) return null;
+    const way = installWay(canPrompt);
+    return startsEmpty(way) && nudgeable(way) ? { way, app: inAppName() } : null;
+  }, [canPrompt]);
+  const carry = useMemo(() => isSeparateStorageApp(), []);
 
   if (user) return null;
 
@@ -605,7 +639,7 @@ export const WelcomeModal = () => {
           }}
         >
           {/* Progress indicator (hidden on import step) */}
-          {step !== 'import' && (
+          {step !== 'import' && step !== 'install' && (
             <div className="flex items-center justify-center gap-2 mb-8">
               {[1, 2, 3, 4, 5].map(s => (
                 <div
@@ -681,6 +715,12 @@ export const WelcomeModal = () => {
                   记一笔，五项属性里有一项就长几点。
                 </p>
 
+                {install && <WelcomeTip {...welcomeInstallCopy(install.way, install.app)} onClick={() => setStep('install')} testId="welcome-install" />}
+                {carry && (
+                  <WelcomeTip title="之前在浏览器里用过？" body={`${isIOSDevice() ? '主屏幕' : '程序坞'}上的是单独一份，记录要搬过来。`} action="搬过来"
+                    onClick={() => setStep('import')} testId="welcome-carry" />
+                )}
+
                 {/* CTA */}
                 <motion.button
                   whileHover={{
@@ -708,6 +748,32 @@ export const WelcomeModal = () => {
                   }
                 >
                   我已经是客人了
+                </button>
+              </motion.div>
+            )}
+
+            {/* ── 先加到主屏幕（第 39 批 g）── */}
+            {step === 'install' && install && (
+              <motion.div
+                key="install"
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -16 }}
+                transition={{ duration: 0.3 }}
+                data-install-sheet={install.way}
+              >
+                <h2 className="mb-1.5 text-2xl font-bold text-white">{installTitle(install.way)}</h2>
+                <p className="mb-6 text-[13px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.6)' }}>
+                  {install.way === 'inapp' ? '打开以后在那边建档，这一页就不用管了。' : `加好以后从${placeOf(install.way)}打开，在那边建档，这一页就不用管了。`}
+                </p>
+                <InstallSteps tone="welcome" steps={installSteps({ way: install.way, ios: isIOSDevice(), app: install.app, hasArchive: false, loggedIn: false, localOnly: [] })} />
+                <button
+                  type="button"
+                  onClick={() => setStep('welcome')}
+                  className="mt-7 w-full rounded-xl py-3 font-medium"
+                  style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.6)' }}
+                >
+                  ← 返回
                 </button>
               </motion.div>
             )}
