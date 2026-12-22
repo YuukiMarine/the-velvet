@@ -84,6 +84,8 @@ const GLYPHS = {
   play: <path d="M7 4.5 19 12 7 19.5Z" {...SOLID} />,
   hold: <><rect x="6.5" y="5" width="3.6" height="14" rx="1" {...SOLID} /><rect x="13.9" y="5" width="3.6" height="14" rx="1" {...SOLID} /></>,
   loop: <path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19M16 3l3 3-3 3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5M8 21l-3-3 3-3" />,
+  // ── 零散项（第 38 批 cc 起）
+  pin: <path d="M9 4h6l-1 6 3 3v2H7v-2l3-3-1-6ZM12 15v5" />,
   mute: <><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /><path d="m16 9.5 5 5M21 9.5l-5 5" /></>,
 } satisfies Record<string, ReactNode>;
 

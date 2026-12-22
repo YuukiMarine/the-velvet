@@ -2304,7 +2304,7 @@ export const Settings = () => {
                                   /* v2.7.0.6：只留 emoji（用户口径），min-h 保住原来"图标 + 名字"的高度，方便按 */
                                   className={`flex min-h-[58px] items-center justify-center rounded-xl border-2 px-1 transition-all ${
                                     isActive
-                                      ? 'border-primary bg-primary/8 dark:bg-primary/15'
+                                      ? 'border-primary bg-primary/10 dark:bg-primary/15'
                                       : 'border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-700/50 hover:border-gray-200 dark:hover:border-gray-600'
                                   }`}
                                 >

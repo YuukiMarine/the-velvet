@@ -743,7 +743,7 @@ export const DashboardP3 = () => {
             className="mt-5 flex w-full items-center gap-2.5 px-5 py-2.5 text-left text-[12px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
             style={{ clipPath: slantClip(8), background: P3R.cyanFaint, color: P3R.inkSoft }}
           >
-            <span className="min-w-0 flex-1 truncate">你有 {unpinnedCount} 张倒计时未钉到主页</span>
+            <span className="min-w-0 flex-1 truncate">还有 {unpinnedCount} 个倒计时没钉上来</span>
             <span aria-hidden style={{ color: P3R.blue }}>›</span>
           </button>
         ) : ccHintDismissed ? null : (

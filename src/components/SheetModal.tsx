@@ -191,8 +191,8 @@ export const SheetModal = ({
   ) : (
     <h2
       id={titleId}
-      // 黄皮顶上骑着一枚硬币：标题独占一行（不用给右上的天空贴纸让位）时要整行落到硬币下面，长标题才不会钻进去
-      className={`${titleSide ? 'min-w-0 whitespace-nowrap' : `shrink-0 ${padX} ${isP4 && tight ? 'pt-8' : 'pt-4'}`} ${
+      // 黄皮顶上骑着一枚硬币：标题整行落到硬币下面，长标题才不会钻进去（第 38 批 cc：有天空贴纸的也一样，六个字以上就碰着了）
+      className={`${titleSide ? 'min-w-0 whitespace-nowrap' : `shrink-0 ${padX} ${isP4 ? 'pt-8' : 'pt-4'}`} ${
         isP4
           ? `${titleSide || tight ? '' : 'pr-32'} text-[26px] font-black leading-tight text-[#131313]`
           : p3
@@ -216,7 +216,8 @@ export const SheetModal = ({
           className={`fixed inset-0 ${zClass.modal} flex ${
             backdropBlur
               ? p5 ? 'bg-black/60 backdrop-blur-md' : 'bg-black/45 backdrop-blur-md'
-              : p5 ? 'bg-black/72' : 'bg-black/55 backdrop-blur-sm'
+              // 透明度只有 5 的倍数才有现成的类，别的档位要写方括号：原来的 /72 没生成，红皮肤的弹窗背后一直没压暗（第 38 批 cc）
+              : p5 ? 'bg-black/[0.72]' : 'bg-black/55 backdrop-blur-sm'
           } ${forceDark ? 'dark' : ''} ${
             isBottom ? 'items-end justify-center' : 'items-center justify-center'
           }`}

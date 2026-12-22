@@ -35,6 +35,7 @@ import { AttrDetailInlineP4 } from '@/components/AttrDetailInlineP4';
 import { BigDealHomeCard } from '@/components/bigdeal/BigDealHomeCard';
 import { BigDealPanel } from '@/components/bigdeal/BigDealPanel';
 import { HomeYearCard } from '@/components/annual/HomeYearCard';
+import { LkIcon } from '@/components/ledger/ui/icons';
 import { useSkyBadge } from '@/components/sky/useSkyBadge';
 import { WeatherGlyph } from '@/components/sky/WeatherGlyph';
 
@@ -1010,13 +1011,12 @@ export const Dashboard = () => {
         {!pinnedCallingCard && realCallingCards.filter(c => !c.archived).length > 0 && (
           <button
             onClick={jumpToCallingCardSection}
-            className={`mt-4 w-full text-left px-3 py-2 rounded-xl text-[11px] flex items-center gap-2 ${useLightText ? 'bg-white/[0.12] text-white/80 hover:bg-white/20' : 'bg-black/[0.08] text-black/65 hover:bg-black/15'} transition-colors`}
+            // 第 38 批 cc：黄皮这张卡是黑底的，原来跟着「浅色主题」走成了黑底黑字
+            className={`mt-4 flex w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-bold transition-colors ${isP4 ? 'bg-[#fff6d0]/15 py-2.5 text-[#fff6d0] active:bg-[#fff6d0]/25' : useLightText ? 'bg-white/[0.12] py-2 text-white/85 hover:bg-white/20' : 'bg-black/[0.08] py-2 text-black/70 hover:bg-black/15'}`}
           >
-            <span>📌</span>
-            <span className="flex-1">
-              你有 {realCallingCards.filter(c => !c.archived).length} 张倒计时未钉到主页
-            </span>
-            <span className="opacity-60">›</span>
+            <span className={isP4 ? 'text-[color:var(--ui-bg)]' : ''}><LkIcon name="pin" size={16} sw={2.2} /></span>
+            <span className="min-w-0 flex-1 truncate">还有 {realCallingCards.filter(c => !c.archived).length} 个倒计时没钉上来</span>
+            <span aria-hidden className={isP4 ? 'text-[color:var(--ui-bg)]' : 'opacity-60'}>›</span>
           </button>
         )}
 

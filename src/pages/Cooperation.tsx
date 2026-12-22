@@ -593,7 +593,7 @@ export function Cooperation() {
             transition={{ duration: 0.22 }}
             className="overflow-hidden"
           >
-            <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-500/8 to-purple-500/5 border border-indigo-500/20">
+            <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-500/10 to-purple-500/5 border border-indigo-500/20">
               <p className="text-sm text-gray-700 dark:text-gray-200 leading-relaxed">
                 每一段关系都对应一张塔罗大阿卡纳。记录下 Ta，让这段羁绊随着你的真诚一起成长——
                 亲密度提升会解锁日常加成、战斗道具与永久技能。
@@ -1136,7 +1136,7 @@ function OnlineFriendPlaceholderCard({
       role="button"
       tabIndex={0}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onOpen(); }}
-      className="relative w-full text-left rounded-2xl overflow-hidden border border-emerald-300/50 bg-gradient-to-br from-emerald-500/8 to-indigo-500/5 hover:from-emerald-500/12 hover:to-indigo-500/8 transition-colors cursor-pointer"
+      className="relative w-full text-left rounded-2xl overflow-hidden border border-emerald-300/50 bg-gradient-to-br from-emerald-500/10 to-indigo-500/5 hover:from-emerald-500/15 hover:to-indigo-500/10 transition-colors cursor-pointer"
       style={{ boxShadow: '0 8px 20px -14px rgba(16,185,129,0.45)' }}
     >
       <div className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500" />
