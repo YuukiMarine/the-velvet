@@ -33,7 +33,7 @@ export function growth(c: Ctx, M: YearModel, S: Scene, t: number, st: GrowStyle)
     g.addColorStop(0, rgba(st.fill, 0.05)); g.addColorStop(1, rgba(st.fill, 0.42));
     poly(c, cur); c.fillStyle = g; c.fill();
     c.lineJoin = 'round';
-    for (let m = last - 1; m >= first; m--) { // 里头那些圈：越往外越清楚；最里面那圈单独提亮——说的就是它
+    for (let m = last - 1; m >= first; m--) { // 里头那些圈：越往外越清楚；最里面那圈单独提亮——就是从它长起来的
       if (m > at) continue;
       poly(c, shape(m));
       if (m === first) { c.fillStyle = rgba(st.ink, 0.2); c.fill(); }

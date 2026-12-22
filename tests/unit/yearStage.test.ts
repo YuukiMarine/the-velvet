@@ -89,12 +89,13 @@ describe('每一页的话', () => {
     expect(say(base({ daysMap: map, habit: { label: '早上', pct: 44 } as never })).days.s2).toBe('八月的灯最密，常常是早上亮的。');
   });
 
-  it('长出来的年轮：从真的开始长的那个月说起；重温时不说「现在」；只有一圈的另有说法', () => {
+  it('长出来的年轮：有几圈就是那句「就在此刻，见证你的成长」；只有一圈、没有每月的账各有说法', () => {
     const grow = (from: number, to = 11) => Array.from({ length: 12 }, (_, m) => (m >= from && m <= to ? [m + 1, 0, 0, 0, 0] : [0, 0, 0, 0, 0]));
-    expect(say(base({ growth: grow(0) })).growth.lead).toEqual(['最里面那圈是一月的你，', '最外面这圈是现在的你。']);
-    expect(say(base({ growth: grow(8) })).growth.lead[0]).toBe('最里面那圈是九月的你，');
-    expect(say(base({ growth: grow(0, 10) }), { now: new Date(2027, 0, 20, 12) }).growth.lead[1]).toBe('最外面这圈是现在的你。');
-    expect(say(base({ growth: grow(0, 10) }), { now: new Date(2027, 4, 3, 12) }).growth.lead[1]).toBe('最外面这圈是十一月的你。');
+    // 哪个月开始长的、当年看还是过后重温，都是同一句
+    for (const w of [say(base({ growth: grow(0) })), say(base({ growth: grow(8) })), say(base({ growth: grow(0, 10) }), { now: new Date(2027, 4, 3, 12) })]) {
+      expect(w.growth.lead).toEqual(['就在此刻，', '见证你的成长。']);
+      expect(w.growth.note).toBe('一圈是一个月');
+    }
     const one = say(base({ growth: grow(11) })).growth;
     expect(one.lead).toEqual(['第一圈，', '已经画下来了。']);
     expect(one.s2).toBe('明年这时候，圈就多了。');
