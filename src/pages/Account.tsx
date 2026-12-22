@@ -30,7 +30,7 @@ import { pullAll, syncOnLogin, syncNow } from '@/services/sync';
 import { tableLabel } from '@/services/syncMerge';
 import { downloadBackup, copyBackupToClipboard, readBackupFile } from '@/services/backup';
 import { ImagesBackupBlock } from '@/components/settings/ImagesBackupBlock';
-import { ReadableExportBlock } from '@/components/settings/ReadableExportBlock';
+import { ExportEntry } from '@/components/export/ExportEntry';
 import { isImagesBundleJson, importImagesBundle } from '@/utils/activityImages';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { P4Flower, P4Sparkle } from '@/ui/p4Kit';
@@ -716,7 +716,7 @@ export const Account = () => {
                   <span>导入会清空并覆盖当前所有数据，操作前请先导出备份。</span>
                 </p>
                 <ImagesBackupBlock />
-                <ReadableExportBlock />
+                <ExportEntry />
               </div>
 
               {/* 危险区域 */}
@@ -927,7 +927,7 @@ export const Account = () => {
                 <span>导入会清空并覆盖当前所有数据，操作前请先导出备份。</span>
               </p>
               <ImagesBackupBlock />
-              <ReadableExportBlock />
+              <ExportEntry />
             </div>
 
             {/* 危险区域（洋红实心大钮） */}
@@ -1178,7 +1178,7 @@ export const Account = () => {
                 ⚠️ 导入会清空并覆盖当前所有数据，操作前请先导出备份。
               </p>
               <ImagesBackupBlock />
-              <ReadableExportBlock />
+              <ExportEntry />
             </div>
 
             {/* 重置 */}

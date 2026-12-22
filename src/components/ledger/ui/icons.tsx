@@ -87,6 +87,8 @@ const GLYPHS = {
   // ── 零散项（第 38 批 cc 起）
   pin: <path d="M9 4h6l-1 6 3 3v2H7v-2l3-3-1-6ZM12 15v5" />,
   mute: <><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /><path d="m16 9.5 5 5M21 9.5l-5 5" /></>,
+  glass: <><path d="M6.5 3.5h11M6.5 20.5h11" /><path d="M8 3.5v2.4c0 1.7.8 3.2 2.2 4.2L12 12l1.8-1.9A5.2 5.2 0 0 0 16 5.9V3.5M8 20.5v-2.4c0-1.7.8-3.2 2.2-4.2L12 12l1.8 1.9a5.2 5.2 0 0 1 2.2 4.2v2.4" /></>,
+  arcana: <><rect x="5.5" y="3" width="13" height="18" rx="2" /><path d="M12 7.6l1.2 3.2 3.2 1.2-3.2 1.2L12 16.4l-1.2-3.2L7.6 12l3.2-1.2Z" /></>,
 } satisfies Record<string, ReactNode>;
 
 export type LkIconName = keyof typeof GLYPHS;

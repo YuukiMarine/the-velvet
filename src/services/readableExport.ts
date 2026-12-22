@@ -1,8 +1,8 @@
 /**
- * services/readableExport.ts — 「给人看的」导出：读库 + 落文件（第 38 批 o）。
+ * services/readableExport.ts — 「给人看的」导出：读库 + 落文件（第 38 批 o；ff 起能挑几样打成一个压缩包）。
  *
- * 文本怎么生成在 utils/readableExport（纯函数）；这里把库里的表读出来、接上属性名 / 人格名 / 卡片注册表，
- * 再交给 native.exportTextFile（原生：分享面板；网页：下载）。
+ * 文本怎么生成在 utils/readableExport、utils/readableExportPlay（纯函数）；这里把库里的表读出来、接上属性名 / 人格名 / 卡片注册表，
+ * 再交给 utils/native（原生：分享面板；网页：下载）。只挑一样 = 直接给那个文件；两样以上 = utils/zip 装成一包。
  *
  * 和备份不是一回事：这些文件只出不进。记账流水、聊天原文平时只存在本机——这里是用户自己点的导出，
  * 文件落在用户自己选的地方，不经过任何服务器。
@@ -11,34 +11,38 @@ import { db } from '@/db';
 import { toLocalDateKey, useAppStore } from '@/store';
 import { mergedNavigatorPresets } from '@/constants/navigatorPresets';
 import { getAttributeLevelTitle } from '@/utils/attributeLevelTitles';
-import { exportTextFile } from '@/utils/native';
+import { exportBinaryFile, exportTextFile } from '@/utils/native';
 import { ACTION_META, buildPreviewLines, navAttrName, type NavigatorDraft } from '@/utils/navigatorRegistry';
 import {
-  EXPORT_ATTRS, buildChatMd, buildJournalMd, buildLedgerCsv, buildRecordsCsv, buildSummariesMd, buildTodosCsv, dayKey, inRange,
+  EXPORT_ATTRS, buildChatMd, buildJournalMd, buildLedgerCsv, buildRecordsCsv, buildSummariesMd, buildTodosCsv, dayKey, exportFilename, inRange,
   type AttrNames, type ExportFile, type ExportRange,
 } from '@/utils/readableExport';
+import { buildTarotCsv, buildTrialsCsv, buildWishesCsv, cardsInRange, trialsInRange, wishesInRange } from '@/utils/readableExportPlay';
+import { zipEntry, zipFiles, zipSize, type ZipEntry } from '@/utils/zip';
 import type { Activity, NavigatorMessageRow } from '@/types';
 
-export type ReadableKind = 'journal' | 'records' | 'todos' | 'ledger' | 'summaries' | 'chat';
+export type ReadableKind = 'journal' | 'records' | 'todos' | 'ledger' | 'summaries' | 'chat' | 'trials' | 'tarot' | 'wishes';
 
 export interface ReadableItem {
   kind: ReadableKind;
   title: string;
-  format: 'Markdown' | 'CSV';
+  /** 打开以后是什么：文档（Markdown，按天排好能从头读）/ 表格（CSV，一行一条） */
+  format: '文档' | '表格';
   desc: string;
   /** 数量后面跟的量词 */
   unit: string;
-  /** 受不受时间范围管（任务清单是「现在的样子」，不分时间） */
-  ranged: boolean;
 }
 
 export const READABLE_ITEMS: ReadableItem[] = [
-  { kind: 'journal', title: '成长档案', format: 'Markdown', desc: '记录按月、按天排好，开头带属性面板。放进笔记软件，或者打印出来', unit: '条记录', ranged: true },
-  { kind: 'records', title: '成长记录', format: 'CSV', desc: '一条记录一行，五项加点各占一列', unit: '条', ranged: true },
-  { kind: 'todos', title: '任务清单', format: 'CSV', desc: '一条任务一行，带状态和累计完成次数。不分时间范围', unit: '条', ranged: false },
-  { kind: 'ledger', title: '记账流水', format: 'CSV', desc: '一笔一行。「收支」那一列直接求和就是结余', unit: '笔', ranged: true },
-  { kind: 'summaries', title: '成长总结', format: 'Markdown', desc: '周 / 月 / 年总结的全文，连同追问', unit: '篇', ranged: true },
-  { kind: 'chat', title: '和助手的对话', format: 'Markdown', desc: '聊天原文，按天排好。图片只留一个记号', unit: '条', ranged: true },
+  { kind: 'journal', title: '成长档案', format: '文档', desc: '记录按月、按天排好，开头带属性面板，能从头读下去', unit: '条' },
+  { kind: 'records', title: '成长记录', format: '表格', desc: '一条记录一行，五项加点各占一列', unit: '条' },
+  { kind: 'todos', title: '任务清单', format: '表格', desc: '一条任务一行，带状态和累计完成次数；是现在的样子，不分时间', unit: '条' },
+  { kind: 'ledger', title: '记账流水', format: '表格', desc: '一笔一行，「收支」那一列直接求和就是结余', unit: '笔' },
+  { kind: 'summaries', title: '成长总结', format: '文档', desc: '周、月、年总结的全文，连同追问', unit: '篇' },
+  { kind: 'chat', title: '助手的对话', format: '文档', desc: '聊天原文，按天排好，图片只留一个记号', unit: '条' },
+  { kind: 'trials', title: '试炼记录', format: '表格', desc: '一场一行：几点开始、约了多久、走了多久、有没有通过', unit: '场' },
+  { kind: 'tarot', title: '塔罗', format: '表格', desc: '一张牌一行：每日抽的、占卜的、追问的，连同解读', unit: '张' },
+  { kind: 'wishes', title: '愿望与倒计时', format: '表格', desc: '一个一行：走到哪儿了、哪天到、拆成了哪几步', unit: '个' },
 ];
 
 const attrNames = (): AttrNames => Object.fromEntries(EXPORT_ATTRS.map((k) => [k, navAttrName(k)])) as AttrNames;
@@ -64,12 +68,16 @@ export async function countReadable(range: ExportRange): Promise<Record<Readable
   const s = useAppStore.getState();
   const acts = s.activities.filter((a) => actInRange(a, range)).length;
   const [lo, hi] = msBounds(range);
-  const [ledger, summaries, chat] = await Promise.all([
-    db.ledgerEntries.toArray().then((rows) => rows.filter((e) => typeof e.date === 'string' && inRange(e.date, range)).length).catch(() => 0),
-    db.summaries.toArray().then((rows) => rows.filter((x) => summaryInRange(x, range)).length).catch(() => 0),
-    db.navigatorMessages.where('createdAt').between(lo, hi, true, true).count().catch(() => 0),
+  const none = () => 0;
+  const [ledger, summaries, chat, tarot, wishes] = await Promise.all([
+    db.ledgerEntries.toArray().then((rows) => rows.filter((e) => typeof e.date === 'string' && inRange(e.date, range)).length).catch(none),
+    db.summaries.toArray().then((rows) => rows.filter((x) => summaryInRange(x, range)).length).catch(none),
+    db.navigatorMessages.where('createdAt').between(lo, hi, true, true).count().catch(none),
+    // 张数的口径（占卜几张、追问算不算）只在 buildTarotCsv 里写一份
+    buildReadable('tarot', range).then((f) => f.count).catch(none),
+    Promise.all([db.wishes.toArray(), db.callingCards.toArray()]).then(([w, c]) => wishesInRange(w, range).length + cardsInRange(c, range).length).catch(none),
   ]);
-  return { journal: acts, records: acts, todos: s.todos.length, ledger, summaries, chat };
+  return { journal: acts, records: acts, todos: s.todos.length, ledger, summaries, chat, trials: trialsInRange(s.activities, range).length, tarot, wishes };
 }
 
 const wishTitleMap = async (): Promise<Record<string, string>> => {
@@ -112,6 +120,16 @@ export async function buildReadable(kind: ReadableKind, range: ExportRange): Pro
       return buildLedgerCsv({ entries: await db.ledgerEntries.toArray(), range, today });
     case 'summaries':
       return buildSummariesMd({ summaries: await db.summaries.toArray(), range, today });
+    case 'trials':
+      return buildTrialsCsv({ activities: await db.activities.toArray(), names, range, today });
+    case 'tarot': {
+      const [daily, readings, glimpses] = await Promise.all([db.dailyDivinations.toArray(), db.longReadings.toArray(), db.fateGlimpses.toArray().catch(() => [])]);
+      return buildTarotCsv({ daily, readings, glimpses, names, range, today });
+    }
+    case 'wishes': {
+      const [wishes, cards, todos] = await Promise.all([db.wishes.toArray(), db.callingCards.toArray(), db.todos.toArray()]);
+      return buildWishesCsv({ wishes, cards, todos, range, today });
+    }
     case 'chat': {
       const [lo, hi] = msBounds(range);
       const messages: NavigatorMessageRow[] = [];
@@ -130,17 +148,25 @@ export async function buildReadable(kind: ReadableKind, range: ExportRange): Pro
   }
 }
 
-export interface ReadableSaved {
-  file: ExportFile;
-  /** 网页端：留给界面的「另存为」链接；原生端走分享面板，是 null */
-  link: { url: string; filename: string; size: string } | null;
+/** 备好的一样：文件本身 + 压好准备装包的那一份 */
+export interface ReadablePrepared { kind: ReadableKind; file: ExportFile; entry: ZipEntry }
+
+export async function prepareReadable(kind: ReadableKind, range: ExportRange): Promise<ReadablePrepared> {
+  const file = await buildReadable(kind, range), title = READABLE_ITEMS.find((x) => x.kind === kind)!.title;
+  // 包里的文件名用中文（解开就认得是什么）；包本身和单个文件走 ASCII，见 exportFilename
+  return { kind, file, entry: await zipEntry(`${title}${file.filename.slice(file.filename.lastIndexOf('.'))}`, file.text, new Date()) };
 }
 
-/** 生成并交出去。范围里什么都没有就不落文件（file.count === 0，界面提示一句） */
-export async function saveReadable(kind: ReadableKind, range: ExportRange): Promise<ReadableSaved> {
-  const file = await buildReadable(kind, range);
-  if (!file.count) return { file, link: null };
-  const title = READABLE_ITEMS.find((x) => x.kind === kind)?.title ?? '导出';
-  const link = await exportTextFile(file.filename, file.text, { mime: file.mime, title: `靛蓝色房间 · ${title}` });
-  return { file, link };
+/** 交出去的东西多大：一样 = 那个文件，几样 = 压缩包 */
+export const readableSize = (list: ReadablePrepared[]): number => (list.length === 1 ? list[0].entry.rawSize : zipSize(list.map((x) => x.entry)));
+
+/** 网页端留给界面的「另存为」链接；原生端走分享面板，是 null */
+export type ReadableLink = { url: string; filename: string; size: string } | null;
+
+export async function shareReadable(list: ReadablePrepared[], range: ExportRange): Promise<ReadableLink> {
+  if (list.length === 1) {
+    const { kind, file } = list[0];
+    return exportTextFile(file.filename, file.text, { mime: file.mime, title: `靛蓝色房间 · ${READABLE_ITEMS.find((x) => x.kind === kind)!.title}` });
+  }
+  return exportBinaryFile(exportFilename('export', range, toLocalDateKey(), 'zip'), zipFiles(list.map((x) => x.entry)), { mime: 'application/zip', title: '靛蓝色房间 · 导出' });
 }
