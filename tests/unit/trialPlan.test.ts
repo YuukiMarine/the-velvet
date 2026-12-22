@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Activity, AttributeId } from '@/types';
-import { newFocusRun, newRestRun, pauseRun, seriesRestOf, type TrialRun } from '@/utils/trial';
-import { buildTrialPlan, trialNotifs } from '@/utils/trialPlan';
+import { newFocusRun, newRestRun, pauseRun, resumeRun, seriesRestOf, type TrialRun } from '@/utils/trial';
+import { buildTrialPlan, fillPlanText, trialNotifs } from '@/utils/trialPlan';
+import type { TrialPlan } from '@/utils/trialNative';
 import { attrsToDecay } from '@/utils/countercurrent';
 import { prepDrawCount, prepExtraFromTrials, prepTrialDays } from '@/battle/preparation';
 
@@ -12,23 +13,36 @@ const nameOf = (id: AttributeId) => NAMES[id];
 const run = (over: Partial<Parameters<typeof newFocusRun>[0]> = {}): TrialRun =>
   newFocusRun({ id: 'r', mode: 'countdown', minutes: 25, label: '写周报', attribute: 'kindness', now: T0, ...over });
 
+/** 空位都填上之后，每一段说的是什么 */
+const said = (p: TrialPlan) => p.segments.map((s, i) => {
+  const v = { end: s.endsAt, next: p.segments[i + 1]?.endsAt };
+  return [s.phase, s.title, fillPlanText(s.text, v), s.doneTitle, fillPlanText(s.doneText, v)];
+});
+
 describe('往后要响的每一声', () => {
   it('单独一场：走着写几点到点，走完说通过', () => {
     const p = buildTrialPlan(run(), nameOf);
-    expect(p).toMatchObject({ countUp: false, strictMs: 0, extras: [] });
+    expect(p).toMatchObject({ countUp: false, extras: [] });
+    expect(p.strict).toBeUndefined();
+    expect(p.pausedAt).toBeUndefined();
     expect(p.segments).toEqual([{
-      id: 'r', phase: 'focus', startsAt: T0, endsAt: T0 + 25 * MIN, title: '写周报', text: '温柔 · 09:46 到点',
+      id: 'r', phase: 'focus', ms: 25 * MIN, endsAt: T0 + 25 * MIN, title: '写周报', text: '{end} 到点 · 温柔',
       doneTitle: '试炼通过：写周报', doneText: '25 分钟到了，回来看看这一笔',
     }]);
+    expect(said(p)[0][2]).toBe('09:46 到点 · 温柔');
+    // 走满以后通知上能直接歇：id 和页面上歇的是同一个
+    expect(p.rest).toMatchObject({ id: 'r.r', ms: 5 * MIN, label: '歇 5 分钟' });
+    expect(buildTrialPlan(run(), nameOf, 15).rest).toMatchObject({ ms: 15 * MIN, label: '歇 15 分钟' });
   });
 
   it('连着的一轮：说清歇多久、几点接第几场；最后一场收尾', () => {
     const p = buildTrialPlan(run({ rounds: 2, strict: true }), nameOf);
-    expect(p.strictMs).toBe(30_000);
-    expect(p.segments.map((s) => [s.phase, s.title, s.text, s.doneTitle, s.doneText])).toEqual([
-      ['focus', '写周报', '第 1 / 2 场 · 温柔 · 09:46 到点', '试炼通过：写周报', '歇 5 分钟，09:51 接第 2 场'],
+    expect(p.strict).toMatchObject({ ms: 30_000 });
+    expect(p.rest).toBeUndefined();
+    expect(said(p)).toEqual([
+      ['focus', '写周报', '09:46 到点 · 第 1/2 场', '试炼通过：写周报', '歇 5 分钟，09:51 接第 2 场'],
       ['rest', '歇一会儿', '09:51 接第 2 场：写周报', '第 2 场开始了', '写周报 · 25 分钟，到 10:16'],
-      ['focus', '写周报', '第 2 / 2 场 · 温柔 · 10:16 到点', '试炼通过：写周报', '2 场都到头了，回来看看这一轮'],
+      ['focus', '写周报', '10:16 到点 · 第 2/2 场', '试炼通过：写周报', '2 场都到头了，回来看看这一轮'],
     ]);
     // 歇着的时候重排：只剩后半截，话不变
     const rest = seriesRestOf(run({ rounds: 2, strict: true }), T0 + 25 * MIN) as TrialRun;
@@ -37,7 +51,7 @@ describe('往后要响的每一声', () => {
 
   it('没写做什么：叫「专注」；单独歇一会儿不提下一场', () => {
     expect(buildTrialPlan(run({ label: ' ' }), nameOf).segments[0].title).toBe('专注');
-    expect(buildTrialPlan(newRestRun('b', 5, 'guts', T0), nameOf).segments[0]).toMatchObject({ title: '歇一会儿', text: '歇到 09:26', doneTitle: '歇好了' });
+    expect(said(buildTrialPlan(newRestRun('b', 5, 'guts', T0), nameOf))[0].slice(1, 4)).toEqual(['歇一会儿', '歇到 09:26', '歇好了']);
   });
 
   it('正计时：往上走，满一小时说一声「还开着」，到 2 小时替你收', () => {
@@ -47,11 +61,19 @@ describe('往后要响的每一声', () => {
     expect(p.segments[0]).toMatchObject({ endsAt: T0 + 120 * MIN, doneTitle: '替你收工了' });
   });
 
-  it('停着：没有往后的段，10 分钟时提醒一次，15 分钟到头', () => {
-    const p = buildTrialPlan(pauseRun(run(), T0 + 12 * MIN), nameOf);
-    expect(p.segments).toEqual([]);
-    expect(p.paused).toMatchObject({ id: 'r', at: T0 + 12 * MIN, leftMs: 13 * MIN, expiresAt: T0 + 27 * MIN, title: '写周报 · 停着' });
-    expect(p.extras).toEqual([{ at: T0 + 22 * MIN, title: '还停着', text: '「写周报」再停 5 分钟，就按停之前的 12 分钟收工了' }]);
+  it('停着：给的是停下那一刻的样子；10 分钟时提醒一次，15 分钟到头', () => {
+    const p = buildTrialPlan(pauseRun(run({ rounds: 2 }), T0 + 12 * MIN), nameOf);
+    expect(p.pausedAt).toBe(T0 + 12 * MIN);
+    expect(p.pause).toMatchObject({ warnMs: 10 * MIN, maxMs: 15 * MIN, title: '停着 · 写周报' });
+    expect(p.segments.map((s) => (s.endsAt - T0) / MIN)).toEqual([25, 30, 55]);
+    expect(trialNotifs(p, T0 + 13 * MIN)).toEqual([{ id: 46010, at: T0 + 22 * MIN, title: '还停着', body: '「写周报」再停 5 分钟，就按停之前的 12 分钟收工了' }]);
+    expect(trialNotifs(p, T0 + 23 * MIN)).toEqual([]);
+  });
+
+  it('停过再继续：一共多长不变，结束往后推；正计时的「还开着」也跟着推', () => {
+    const back = (r: TrialRun) => buildTrialPlan(resumeRun(pauseRun(r, T0 + 10 * MIN), T0 + 16 * MIN), nameOf);
+    expect(back(run()).segments[0]).toMatchObject({ ms: 25 * MIN, endsAt: T0 + 31 * MIN });
+    expect(back(run({ mode: 'stopwatch' })).extras[0].at).toBe(T0 + 66 * MIN);
   });
 
   it('折成普通本地通知：号段里各占一个，已经过去的不排，排在到点后一点点', () => {

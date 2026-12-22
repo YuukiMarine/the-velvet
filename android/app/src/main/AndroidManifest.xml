@@ -125,6 +125,15 @@
             android:name=".VelvetKeepAliveService"
             android:exported="false" />
 
+        <!-- 逆境试炼（第 38 批 x）：走着的时候挂在通知栏 / 锁屏上的倒计时，收工就撤；闹钟和通知上的按钮。都不导出。
+             targetSdk 升到 34+ 时，这个服务也要照上面那段说的补 foregroundServiceType。 -->
+        <service
+            android:name=".VelvetTrialService"
+            android:exported="false" />
+        <receiver
+            android:name=".VelvetTrialReceiver"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

@@ -175,6 +175,9 @@ export function newRestRun(id: string, minutes: number, attribute: AttributeId, 
 const seriesRunId = (id: string, index: number, phase: TrialPhase): string =>
   phase === 'rest' ? `${id}.${index}r` : index <= 1 ? id : `${id}.${index}`;
 
+/** 单独一场走满以后接着歇的那一段：通知上按的和页面上按的是同一个 id，之后再按「歇够了」也对得上 */
+export const singleRestId = (focusId: string): string => `${focusId}.r`;
+
 /** 通过了这么多场之后歇多久：每守住 4 场歇一次长的 */
 export const suggestedRestMin = (passedTodayIncludingThis: number): number =>
   passedTodayIncludingThis > 0 && passedTodayIncludingThis % TRIAL_REST_LONG_EVERY === 0 ? TRIAL_REST_LONG_MIN : TRIAL_REST_SHORT_MIN;

@@ -31,6 +31,8 @@ public class VelvetWidgetClock extends BroadcastReceiver {
         // 零点那一下起不了也没关系（revive 自己吞异常），至少把常驻通知的正文换到新的一天
         VelvetKeepAliveService.revive(ctx);
         VelvetKeepAliveService.refresh(ctx);
+        // 试炼（第 38 批 x）：重启把闹钟清了、改时间把钟面弄歪了——走到此刻，重新挂上
+        try { VelvetTrial.tick(ctx); } catch (Throwable ignored) { /* 别连累下面的零点闹钟 */ }
         arm(ctx);
     }
 

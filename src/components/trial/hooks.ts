@@ -6,7 +6,8 @@ import { isPhoneLayout, subscribeLayoutMode } from '@/ui/layoutMode';
 import { overrideBarStyle } from '@/utils/nativeBars';
 import type { TrialRun } from '@/utils/trial';
 import { isPaused, nextDueAt } from '@/utils/trial';
-import { settleIfDue } from '@/utils/trialRun';
+import { keepScreenOn } from '@/utils/trialNative';
+import { settleIfDue, useTrialStore } from '@/utils/trialRun';
 
 /** 现在是不是手机布局（有底栏）；开关左侧栏、转屏时跟着变 */
 export const usePhoneLayout = (): boolean => useSyncExternalStore(subscribeLayoutMode, isPhoneLayout, () => true);
@@ -58,9 +59,14 @@ type WakeLockLike = { release: () => Promise<void> };
 type WakeLockNavigator = Navigator & { wakeLock?: { request: (type: 'screen') => Promise<WakeLockLike> } };
 export const wakeLockSupported = (): boolean => typeof navigator !== 'undefined' && !!(navigator as WakeLockNavigator).wakeLock;
 
-/** 屏幕常亮：钟在走、这页在前台的时候拿着；切走会被系统收回，回来再拿 */
+/** 屏幕常亮：钟在走、这页在前台的时候拿着；切走会被系统收回，回来再拿。安卓壳里走原生那一路（WebView 没有 wakeLock） */
 export function useWakeLock(active: boolean): void {
+  const native = useTrialStore((s) => s.nativeSide);
   useEffect(() => {
+    if (active && native) {
+      void keepScreenOn(true);
+      return () => { void keepScreenOn(false); };
+    }
     if (!active || !wakeLockSupported()) return;
     let lock: WakeLockLike | null = null;
     let dead = false;
@@ -80,7 +86,7 @@ export function useWakeLock(active: boolean): void {
       document.removeEventListener('visibilitychange', onVisible);
       void lock?.release().catch(() => undefined);
     };
-  }, [active]);
+  }, [active, native]);
 }
 
 /** 没人碰这么久，按钮就退到暗处，只剩钟；一碰就回来（按钮一直在原地、照样按得到） */

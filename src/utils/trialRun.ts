@@ -22,7 +22,7 @@ import { triggerLightHaptic, triggerSuccessFeedback } from '@/utils/feedback';
 import {
   TRIAL_ATTRS, TRIAL_CUSTOM_MAX, TRIAL_CUSTOM_MIN, TRIAL_NOTIF_BASE, TRIAL_NOTIF_COUNT, TRIAL_PRESETS, TRIAL_ROUNDS_MAX, TRIAL_UNIT_MIN,
   adversityAttrs, clampMinutes, clampRounds, dueReason, elapsedSec, endsAt, isGuarding, newFocusRun, newRestRun, nextDueAt, outcomeOf,
-  parseTrialSound, pauseRun, resumeRun, retargetRest, seriesFocusOf, seriesRestOf, suggestedRestMin, targetOf, trialDayKey, trialDayTotals, trialDescription, trialOf,
+  parseTrialSound, pauseRun, resumeRun, retargetRest, seriesFocusOf, seriesRestOf, singleRestId, suggestedRestMin, targetOf, trialDayKey, trialDayTotals, trialDescription, trialOf,
   trialReward, type TrialMode, type TrialRun, type TrialSeries, type TrialSound, type TrialTarget,
 } from '@/utils/trial';
 import { buildTrialPlan, trialNotifs } from '@/utils/trialPlan';
@@ -218,7 +218,7 @@ async function syncBells(ask = false): Promise<void> {
     const native = await trialNativeOn();
     // 上面都是等的：等的时候这一场可能已经停了 / 换段了，永远按最新的那一段排
     const run = state().run;
-    const plan = run ? buildTrialPlan(run, attrName) : null;
+    const plan = run ? buildTrialPlan(run, attrName, restAfter(run)) : null;
     if (native && !plan) await clearTrialPlan();
     const carried = !!plan && native && await pushTrialPlan(plan);
     const { LocalNotifications } = await import('@capacitor/local-notifications');
@@ -236,6 +236,8 @@ async function syncBells(ask = false): Promise<void> {
   } catch { /* 插件不可用：到点不响，回到这页照常结算 */ }
 }
 const attrName = (id: AttributeId): string => useAppStore.getState().settings?.attributeNames?.[id] ?? '';
+/** 这一场要是走满了，接着该歇几分钟 */
+const restAfter = (run: TrialRun): number => suggestedRestMin(trialDayTotals(useAppStore.getState().activities, trialDayKey(run.startedAt)).passed + 1);
 
 /** 连着几次改动（结算→歇→下一场）只排最后一次 */
 let bellsQueue: Promise<void> = Promise.resolve();
@@ -449,22 +451,27 @@ async function guarded(job: () => Promise<void>): Promise<void> {
   }
 }
 
-/** 安卓那边记下的一件事，按它发生的时刻补进来 */
-async function applyNative(e: TrialNativeEvent): Promise<void> {
+/** 安卓那边记下的一件事，按它发生的时刻补进来。返回 false = 现在还补不了（库没读完），留着下次 */
+async function applyNative(e: TrialNativeEvent): Promise<boolean> {
   // 先走到它发生的那一刻：10 点按的暂停，要按 10 点时的样子来
-  if (!(await settleDue(e.at))) return;
+  if (!(await settleDue(e.at))) return false;
   const run = state().run;
   if (!run || run.id !== e.id) {
-    if (e.type === 'rest' && !run) restFrom(state().result, e.at);
-    return;
+    const done = state().result;
+    // 走满以后在通知上点了「歇 5 分钟」：接在刚收下的那一场后面
+    if (e.type === 'rest' && !run && done?.runId === e.id) restFrom(done, e.at);
+    return true;
   }
   if (e.type === 'pause') patchRun(pauseRun(run, e.at));
   else if (e.type === 'resume') patchRun(resumeRun(run, e.at));
-  else if (e.type === 'finish' && run.phase === 'focus') await settleFocus(run, e.at, { end: 'hand' });
-  else if (e.type === 'strict' && run.phase === 'focus') await settleFocus(run, e.at, { end: 'strict' });
+  else if (e.type === 'finish' && run.phase === 'focus') return settleFocus(run, e.at, { end: 'hand' });
+  else if (e.type === 'strict' && run.phase === 'focus') return settleFocus(run, e.at, { end: 'strict' });
   else if (e.type === 'skip' && run.phase === 'rest') leaveRest(run, e.at);
   else if ((e.type === 'stop' || e.type === 'finish') && run.phase === 'rest') replaceRun(run.id, null);
+  return true;
 }
+/** 从安卓那边取来、还没补进来的（那边取完就清了，丢了就真丢了） */
+let owed: TrialNativeEvent[] = [];
 
 /**
  * 追上现在：先把安卓那边记下的事补进来，再把该收的收掉。整件事排在一条队里——
@@ -476,7 +483,8 @@ export function settleIfDue(): Promise<void> {
     if (await trialNativeOn()) {
       const rep = await drainTrialReport();
       for (const a of rep.away) awayOf.set(a.id, a);
-      if (rep.events.length) await guarded(async () => { for (const e of rep.events) await applyNative(e); });
+      owed = [...owed, ...rep.events];
+      if (owed.length) await guarded(async () => { while (owed.length && await applyNative(owed[0])) owed = owed.slice(1); });
       // 还在走的这一段：离开次数跟上，界面上看得到
       const cur = state().run;
       const next = cur && withAway(cur);
@@ -600,7 +608,7 @@ export function retargetNext(t: TrialTarget): void {
 
 function restFrom(after: TrialResult | null, at: number, minutes?: number): void {
   const { attribute } = after ?? state().prefs;
-  const run = newRestRun(uuidv4(), minutes ?? suggestedRestMin(after?.passedThatDay ?? 0), attribute, at, after ? targetOf(after) : undefined);
+  const run = newRestRun(after ? singleRestId(after.runId) : uuidv4(), minutes ?? suggestedRestMin(after?.passedThatDay ?? 0), attribute, at, after ? targetOf(after) : undefined);
   persistRun(run);
   useTrialStore.setState((s) => ({ run, result: null, last: s.result ?? s.last }));
   armWatcher();
@@ -662,6 +670,7 @@ export function __resetTrialForTest(): void {
   settleChain = Promise.resolve();
   bellsQueue = Promise.resolve();
   awayOf.clear();
+  owed = [];
   useTrialStore.setState({
     run: null, result: null, last: null, draft: null, prefs: DEFAULT_PREFS, settling: false, notifBlocked: false, nativeSide: false, hydrated: false,
   });

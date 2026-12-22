@@ -99,8 +99,8 @@ export const Trial = () => {
   const tools = useMemo<FocusProps['tools']>(() => [
     { key: 'sound', icon: 'music', label: '音律', on: !!prefs.sound, onClick: () => setPop('sound') },
     { key: 'note', icon: 'note', label: '随手记', badge: notes, onClick: () => setPop('notes') },
-    ...(wakeLockSupported() ? [{ key: 'awake', icon: 'bulb' as const, label: '常亮', on: prefs.keepAwake, pressed: prefs.keepAwake, onClick: () => setTrialPrefs({ keepAwake: !prefs.keepAwake }) }] : []),
-  ], [notes, prefs.keepAwake, prefs.sound]);
+    ...(wakeLockSupported() || nativeSide ? [{ key: 'awake', icon: 'bulb' as const, label: '常亮', on: prefs.keepAwake, pressed: prefs.keepAwake, onClick: () => setTrialPrefs({ keepAwake: !prefs.keepAwake }) }] : []),
+  ], [notes, prefs.keepAwake, prefs.sound, nativeSide]);
 
   return (
     <P3RPage active={skin === 'p3'}>

@@ -15,6 +15,7 @@ import { borrowBgmContext, getBgmState, holdBgmContext, isBgmHeldForRecording, l
 import { isSystemMuted, subscribeSystemMute } from '@/utils/nativeAudio';
 import { synthNoise } from '@/utils/noise';
 import { TRIAL_MUSIC_ALL, nextTrack, soundPlanOf, type TrialNoise, type TrialSound } from '@/utils/trial';
+import { onTrialNative } from '@/utils/trialNative';
 import { setTrialPrefs, useTrialStore } from '@/utils/trialRun';
 
 export const NOISE_NAMES: Record<TrialNoise, string> = { rain: '雨', wind: '风', sea: '海浪', fire: '柴火' };
@@ -239,6 +240,8 @@ export function initTrialSound(): void {
     // 该放的那首没了（多半是刚在设置里删掉）：重新看一眼歌单
     if (music?.opts.trackId && b.taken && !b.trackId) void playMusic(music.id, useTrialStore.getState().prefs.soundVolume, true);
   });
+  // 锁着屏歇完了：网页的定时器跟着手机一起睡着了，安卓那边到点叫一声
+  void onTrialNative(sync);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     if (noise) borrowBgmContext(); // 苹果切走会把上下文挂起，回来拉一把

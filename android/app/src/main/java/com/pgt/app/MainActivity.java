@@ -1,5 +1,6 @@
 package com.pgt.app;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -30,6 +31,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BackgroundKeepAlivePlugin.class);
         // 第 30 批：响应系统静音模式（铃声模式 → 网页压声）
         registerPlugin(SystemAudioPlugin.class);
+        // 第 38 批 x：逆境试炼的通知栏 / 锁屏倒计时、数离开、严格模式、屏幕常亮
+        registerPlugin(VelvetTrialPlugin.class);
         super.onCreate(savedInstanceState);
 
         // 关掉 WebView 缩放（v2.7，用户上报「安卓设置页双指能把整页放大」）。
@@ -43,6 +46,17 @@ public class MainActivity extends BridgeActivity {
         settings.setDisplayZoomControls(false);
 
         setupEdgeToEdge();
+    }
+
+    /**
+     * App 自己打开的相册 / 文件选择器 / 相机：人还在用这个 App，试炼不能算他「离开」（第 38 批 x）。
+     * 插件、网页里的文件框走的都是这一个入口。
+     */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void startActivityForResult(Intent intent, int requestCode, Bundle options) {
+        VelvetTrial.excuse();
+        super.startActivityForResult(intent, requestCode, options);
     }
 
     /**

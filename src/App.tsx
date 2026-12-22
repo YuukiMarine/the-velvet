@@ -435,6 +435,11 @@ function App() {
       });
   }, []);
 
+  // 点了通知栏上走着的试炼倒计时（安卓前台服务那一条，不走下面的本地通知插件，第 38 批 x）
+  useEffect(() => {
+    void import('@/utils/trialNative').then((m) => m.onTrialOpen(() => useAppStore.getState().setCurrentPage('trial')));
+  }, []);
+
   // 点开通知：「成长总结写好了」直达那一份；一起进步的去首页 / 羁绊页（v2.7.0.6；仅原生平台有本地通知）
   useEffect(() => {
     if (!isNative()) return;

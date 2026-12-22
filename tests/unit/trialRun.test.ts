@@ -554,6 +554,7 @@ describe('安卓那边记下的事', () => {
       plan: async ({ plan }) => { box.plans.push(plan); return { ok: true }; },
       clear: async () => undefined,
       drain: async () => { const r = box.report; box.report = {}; return r; },
+      screen: async () => undefined,
       addListener: () => ({ remove: () => undefined }),
     });
     return box;
@@ -607,6 +608,42 @@ describe('安卓那边记下的事', () => {
     await settleIfDue();
     expect(added().map((a) => (new Date(a.date).getTime() - T0) / MIN)).toEqual([25, 51]);
     expect(useTrialStore.getState().run).toBeNull();
+  });
+
+  it('到点那条通知上点「歇 5 分钟」：接在这一场后面歇；再点「歇够了」对得上', async () => {
+    const box = side();
+    start(25);
+    const id = runId();
+    box.report = { events: [{ id, type: 'rest', at: T0 + 26 * MIN }] };
+    vi.setSystemTime(T0 + 27 * MIN);
+    await settleIfDue();
+    expect(added()).toHaveLength(1);
+    expect(useTrialStore.getState().run).toMatchObject({ id: `${id}.r`, phase: 'rest', startedAt: T0 + 26 * MIN, plannedSec: 300 });
+    box.report = { events: [{ id: `${id}.r`, type: 'skip', at: T0 + 28 * MIN }] };
+    vi.setSystemTime(T0 + 29 * MIN);
+    await settleIfDue();
+    expect(useTrialStore.getState().run).toBeNull();
+    // 冲着别的场来的「歇」不理
+    box.report = { events: [{ id: '别的场', type: 'rest', at: T0 + 30 * MIN }] };
+    vi.setSystemTime(T0 + 31 * MIN);
+    await settleIfDue();
+    expect(useTrialStore.getState().run).toBeNull();
+  });
+
+  it('取来的时候库还没读完：留着，读完了再补，不丢', async () => {
+    const box = side();
+    start(45);
+    const id = runId();
+    const user = world.user;
+    world.user = null;
+    box.report = { events: [{ id, type: 'finish', at: T0 + 20 * MIN }] };
+    vi.setSystemTime(T0 + 21 * MIN);
+    await settleIfDue();
+    expect(added()).toHaveLength(0);
+    world.user = user;
+    await settleIfDue();
+    expect(added()).toHaveLength(1);
+    expect(added()[0].trial).toMatchObject({ sec: 1200, passed: false });
   });
 });
 
