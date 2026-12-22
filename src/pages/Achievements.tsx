@@ -1132,7 +1132,7 @@ const AchievementsTab = () => {
                     >
                       <div className="text-[10px] font-bold tracking-wider" style={{ color: unlocked ? 'rgba(255,255,255,0.65)' : P3R.grey }}>{attrDisplayName}</div>
                       <div className="truncate text-[16px] font-black" style={{ color: unlocked ? '#fff' : P3R.ink }}>{achievement.title}</div>
-                      <div className="truncate text-[11px] font-semibold" style={{ color: unlocked ? 'rgba(255,255,255,0.85)' : P3R.grey }}>{achievement.description}</div>
+                      <div className="line-clamp-2 text-[11px] font-semibold leading-snug" style={{ color: unlocked ? 'rgba(255,255,255,0.85)' : P3R.grey }}>{achievement.description}</div>
                       {!unlocked && (
                         <div className="mt-1.5 h-[4px] w-[85%] overflow-hidden" style={{ background: 'rgba(53,209,232,0.18)' }}>
                           <motion.div
@@ -1233,7 +1233,7 @@ const AchievementsTab = () => {
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[16px] font-black" style={{ color: unlocked ? '#fff' : P3R.ink }}>{face.title}</div>
-                    <div className="truncate text-[11px] font-semibold" style={{ color: unlocked ? 'rgba(255,255,255,0.85)' : P3R.grey }}>{face.description}</div>
+                    <div className="line-clamp-2 text-[11px] font-semibold leading-snug" style={{ color: unlocked ? 'rgba(255,255,255,0.85)' : P3R.grey }}>{face.description}</div>
                     {!unlocked && !face.masked && (
                       <div className="mt-1.5 h-[4px] w-[85%] overflow-hidden" style={{ background: 'rgba(53,209,232,0.18)' }}>
                         <motion.div

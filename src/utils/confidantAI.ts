@@ -239,7 +239,7 @@ export function matchOffline(input: ConfidantMatchInput): ConfidantMatchResult {
   const card = TAROT_BY_ID[arcanaId];
   const meaning = orientation === 'upright' ? card.upright : card.reversed;
   const initialIntimacy = 1; // 离线统一起点
-  const interpretation = `${name} 给你的印象落在了《${card.name}》${orientation === 'upright' ? '正位' : '逆位'}——` +
+  const interpretation = `${name} 对上的是《${card.name}》${orientation === 'upright' ? '正位' : '逆位'}：` +
     `${meaning.keywords.slice(0, 3).join('、')}。${meaning.meaning}`;
   const advice = orientation === 'upright'
     ? `下次见面，多说说你自己最近的事。`

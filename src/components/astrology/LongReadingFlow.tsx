@@ -766,7 +766,7 @@ export function LongReadingFlow({ initialReading, onBack }: Props) {
                 progress={progress}
                 size={140}
                 color={p3 ? '#1b57ff' : '#d4af37'}
-                label={thinking ? '三张牌正在被放在一起推演' : '正在展开牌阵'}
+                label={thinking ? '正在把三张牌连起来看' : '正在展开牌阵'}
                 showPercent={thinking}
               />
             </div>

@@ -375,6 +375,6 @@ export function summarizeCounselOffline(messages: CounselMessage[]): string {
   const core = userMsgs.length === 1
     ? `客人聊到：${first}`
     : `客人先说到「${first}」，最后落在「${last}」`;
-  const tail = '朋友静静听完，陪 Ta 慢慢把心放回去。';
+  const tail = '朋友听完了，没急着给建议。';
   return `${core}。${tail}`.slice(0, 100);
 }
