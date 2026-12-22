@@ -15,7 +15,7 @@ import { residentSupported } from '@/utils/nativeResident';
 import { P3RPage, P3R, slantClip } from '@/components/p3r/kit';
 import { P5RPage, P5R, P5_TITLE_FONT, P5Rough, P5Star } from '@/components/p5r/kit';
 import { P4Flower } from '@/ui/p4Kit';
-import { Card, Glyph, HubHeader, HubTile, SearchBox, SettingsFlashContext, SubHero, useRowFlash, useSettingsSkin, skinTokens, type SearchHit, type SectionMeta } from './kit';
+import { Glyph, HubHeader, HubTile, SearchBox, SettingsFlashContext, SubHero, useRowFlash, useSettingsSkin, skinTokens, type SearchHit, type SectionMeta } from './kit';
 import { SettingsNavContext, type SettingsSectionId } from './nav';
 import { AppearanceSection } from './sections/AppearanceSection';
 import { DisplaySection } from './sections/DisplaySection';
@@ -268,11 +268,6 @@ export const SettingsHub = () => {
                   <motion.div key={active} className="space-y-4" initial={anim ? { opacity: 0, x: 44 } : false} animate={{ opacity: 1, x: 0 }} exit={anim ? { opacity: 0, x: 44, pointerEvents: 'none' } : { pointerEvents: 'none' }} transition={slide}>
                     {meta && <SubHero section={meta} onBack={back} />}
                     {body}
-                    {active !== 'appearance' && (
-                      <Card index={9}>
-                        <p className="text-[11px] font-semibold" style={{ color: skinTokens(skin).sub }}>想回旧版竖排设置：外观与声音 → 最下面关掉「使用新版设置」。</p>
-                      </Card>
-                    )}
                   </motion.div>
                 )}
               </AnimatePresence>

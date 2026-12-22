@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { useAppStore } from '@/store';
 import { Toggle } from '@/components/Toggle';
+import { InfoLine } from './InfoHint';
+import { SETTING_INFO } from './settingInfo';
 import { BufferedTextInput } from '@/components/ui/BufferedTextInput';
 import { ModelPickerSheet, type ModelPickerMode } from '@/components/ai/ModelPickerSheet';
 import { BoltMiniIcon, EyeIcon, MicIcon, MoonIcon } from '@/components/settingsIcons';
@@ -33,6 +35,8 @@ const PURPOSE_LABEL: Record<string, string> = {
   ownday: '助手 · 自己的一天', 'early-summary': '助手 · 早些时候摘要', 'persona-anchor': '人格 · 人设锚', 'persona-examples': '人格 · 口吻示例',
   persona: '人格 · 生成', traits: '人格 · 喜好', counsel: '谏言 · 对话', 'counsel-sum': '谏言 · 归档', vision: '视觉 · 看图', notifvoice: '推送 · 文案', 其他: '其他',
 };
+/** 模型分档里每一档的小标题 */
+const TIER_TITLE = 'flex items-center gap-1 text-xs font-medium text-gray-500 dark:text-gray-400';
 const fmtTok = (n: number): string => (n >= 10000 ? `${(n / 10000).toFixed(1)} 万` : String(n));
 
 export function AIServiceSettings({ openConnection = false }: {
@@ -416,10 +420,7 @@ export function AIServiceSettings({ openConnection = false }: {
 
           {/* 提供商：每家一份独立存档，点即切换（打勾=已存 Key，绿点=测过且成功） */}
           <div className="space-y-1.5">
-            <div className="flex items-baseline justify-between gap-2">
-              <p className="text-xs font-medium text-gray-500 dark:text-gray-400">提供商</p>
-              <p className="text-[11px] text-gray-400 dark:text-gray-500">各家 Key 独立保存，点一下即切换</p>
-            </div>
+            <InfoLine as="p" title="提供商" titleClassName="text-xs font-medium text-gray-500 dark:text-gray-400" info={SETTING_INFO.aiProvider} />
             <div className="grid grid-cols-3 gap-1.5">
               {AI_PROVIDERS.map(p => {
                 const isActive = provider === p.id;
@@ -507,48 +508,51 @@ export function AIServiceSettings({ openConnection = false }: {
                   className="min-w-0 flex-1 px-3 py-1.5 text-sm border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:border-primary"
                 />
               </div>
-              <div className="flex items-center gap-2">
-                <span className="w-10 shrink-0 text-[12px] text-gray-500 dark:text-gray-400">协议</span>
-                <div className="flex overflow-hidden rounded-lg border border-gray-200 dark:border-gray-600" role="radiogroup" aria-label="请求协议">
-                  {(['openai', 'anthropic'] as const).map(pt => (
-                    <button
-                      key={pt}
-                      type="button"
-                      role="radio"
-                      aria-checked={customProto === pt}
-                      data-testid={`custom-protocol-${pt}`}
-                      onClick={() => { if (customProto !== pt) { updateSettings({ customProviderProtocol: pt }); setApiTestStatus('idle'); setApiTestMessage(''); } }}
-                      className={`px-3 py-1 text-[12px] font-bold ${customProto === pt ? 'bg-primary text-white' : 'bg-white text-gray-600 dark:bg-gray-700 dark:text-gray-300'}`}
-                    >
-                      {pt === 'openai' ? 'OpenAI 兼容' : 'Anthropic'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <p className="text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
-                {customProto === 'anthropic'
-                  ? 'Anthropic 协议走 /v1/messages（官方 Claude、只给 Anthropic 格式地址的中转站、DeepSeek 等的 /anthropic 口）；听觉档在这个协议上用不了。'
-                  : '绝大多数中转站和平台都是 OpenAI 兼容（/chat/completions）。'}
-              </p>
+              <InfoLine
+                as="span"
+                title="协议"
+                titleClassName="text-[12px] text-gray-500 dark:text-gray-400"
+                info={SETTING_INFO.aiProtocol}
+                control={
+                  <div className="flex overflow-hidden rounded-lg border border-gray-200 dark:border-gray-600" role="radiogroup" aria-label="请求协议">
+                    {(['openai', 'anthropic'] as const).map(pt => (
+                      <button
+                        key={pt}
+                        type="button"
+                        role="radio"
+                        aria-checked={customProto === pt}
+                        data-testid={`custom-protocol-${pt}`}
+                        onClick={() => { if (customProto !== pt) { updateSettings({ customProviderProtocol: pt }); setApiTestStatus('idle'); setApiTestMessage(''); } }}
+                        className={`px-3 py-1 text-[12px] font-bold ${customProto === pt ? 'bg-primary text-white' : 'bg-white text-gray-600 dark:bg-gray-700 dark:text-gray-300'}`}
+                      >
+                        {pt === 'openai' ? 'OpenAI 兼容' : 'Anthropic'}
+                      </button>
+                    ))}
+                  </div>
+                }
+              />
             </div>
           )}
 
           {/* API Key */}
           <div className="space-y-1.5">
-            <div className="flex items-baseline justify-between gap-2">
-              <p className="text-xs font-medium text-gray-500 dark:text-gray-400">{getProviderConfig(provider).label} 的 API 密钥</p>
-              {/* 当前这一家的控制台直达。跟着 provider 走，切哪家给哪家的门 */}
-              {getProviderConfig(provider).keyUrl && (
+            <InfoLine
+              as="p"
+              title={`${getProviderConfig(provider).label} 的 API 密钥`}
+              titleClassName="text-xs font-medium text-gray-500 dark:text-gray-400"
+              info={SETTING_INFO.aiKey}
+              // 当前这一家的控制台直达。跟着 provider 走，切哪家给哪家的门
+              control={getProviderConfig(provider).keyUrl ? (
                 <a
                   href={getProviderConfig(provider).keyUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="shrink-0 text-[11px] font-bold text-primary hover:underline"
+                  className="text-[11px] font-bold text-primary hover:underline"
                 >
                   去申请 ↗
                 </a>
-              )}
-            </div>
+              ) : undefined}
+            />
             <div className="flex gap-2">
               <input
                 type="password"
@@ -598,20 +602,16 @@ export function AIServiceSettings({ openConnection = false }: {
             {customModelNote && provider === 'custom' && (
               <p className="text-[11px] font-bold leading-relaxed text-primary" data-testid="custom-model-note">{customModelNote}</p>
             )}
-            <p className="text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
-              Key 保存在这台设备上，也会跟着本地备份走；默认不上云，在「账号与数据」的「云同步 · 数据类目选择」里打开「AI 模型 API」才会随同步上传。
-              测试连接成功后这家会亮绿灯（换 Key 需重新测试）。
-            </p>
           </div>
 
           {/* 高级：自定义地址（连接级配置，跟 provider/Key 同卡） */}
           <div className="space-y-1.5 pt-1 border-t border-gray-100 dark:border-gray-700/50">
-            <p className="text-xs text-gray-500 dark:text-gray-400">{provider === 'custom' ? 'API 地址（必填）' : '自定义 API 地址（可选）'}</p>
-            <p className="text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
-              {provider === 'custom' && customProto === 'anthropic'
-                ? '填它给的 Anthropic 地址（如 https://api.anthropic.com、https://api.deepseek.com/anthropic），带不带 /v1 都行。'
-                : '用中转站就填它给的接口地址，一般以 /v1 结尾；多贴的 /chat/completions 会自动去掉，少了 /v1 测试连接时会自动补上。'}
-            </p>
+            <InfoLine
+              as="p"
+              title={provider === 'custom' ? 'API 地址（必填）' : '自定义 API 地址（可选）'}
+              titleClassName="text-xs text-gray-500 dark:text-gray-400"
+              info={provider === 'custom' && customProto === 'anthropic' ? SETTING_INFO.aiBaseUrlAnthropic : SETTING_INFO.aiBaseUrl}
+            />
             {/* 本地缓冲（停手 / 失焦才落库）：以前每敲一个字就写一次设置，中途半截地址会被余额、
                 原生通道判断这些依赖地址的逻辑拿去用；失焦时没改就不重置测试结果 */}
             <BufferedTextInput
@@ -711,11 +711,7 @@ export function AIServiceSettings({ openConnection = false }: {
               <>
                 {/* 快速响应：绑定当前连接（换服务商 = 换连接） */}
                 <div className="space-y-1.5">
-                  <p className="flex items-center gap-1 text-xs font-medium text-gray-500 dark:text-gray-400"><BoltMiniIcon className="h-3.5 w-3.5" /> 快速响应</p>
-                  <p className="text-[11px] text-gray-400 dark:text-gray-500">
-                    记账解析、每日塔罗、活动打分、成长总结等批量任务走这档——要快、便宜够用。
-                    跑在当前连接（{getProviderConfig(provider).label}）上。
-                  </p>
+                  <InfoLine as="p" title={<><BoltMiniIcon className="h-3.5 w-3.5" /> 快速响应</>} label="快速响应" titleClassName={TIER_TITLE} info={SETTING_INFO.tierFast(getProviderConfig(provider).label)} />
                   <button
                     type="button"
                     onClick={() => setModelPicker('fast')}
@@ -735,42 +731,26 @@ export function AIServiceSettings({ openConnection = false }: {
                 </div>
 
                 {/* 每日塔罗默认走快速响应；这里可以让它单独升到深思熟虑（v2.7.0.6，默认关） */}
-                <div className="flex items-center justify-between gap-3 pt-1">
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium text-gray-800 dark:text-white">每日塔罗改走深思熟虑</div>
-                    <div className="text-[11px] text-gray-400 dark:text-gray-500">
-                      每天一次，多等几秒换更贴的解读；深思熟虑没配时自动退回快速响应。
-                    </div>
-                  </div>
-                  <Toggle
-                    checked={!!settings.tarotDailyDeliberate}
-                    onChange={(v) => updateSettings({ tarotDailyDeliberate: v })}
-                    aria-label="每日塔罗改走深思熟虑"
-                  />
-                </div>
+                <InfoLine
+                  className="pt-1"
+                  title="每日塔罗改走深思熟虑"
+                  titleClassName="text-sm font-medium text-gray-800 dark:text-white"
+                  info={SETTING_INFO.tarotDailyDeliberate}
+                  control={<Toggle checked={!!settings.tarotDailyDeliberate} onChange={(v) => updateSettings({ tarotDailyDeliberate: v })} aria-label="每日塔罗改走深思熟虑" />}
+                />
 
                 {/* 成长总结同理（v2.7.0.6，默认关）：一期一封信，多等一两分钟换更贴的写法 */}
-                <div className="flex items-center justify-between gap-3 pt-1">
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium text-gray-800 dark:text-white">成长总结改走深思熟虑</div>
-                    <div className="text-[11px] text-gray-400 dark:text-gray-500">
-                      周报月报一期一封，多等一两分钟换更贴的信；它在后台写，关掉页面也不会断。
-                    </div>
-                  </div>
-                  <Toggle
-                    checked={!!settings.summaryDeliberate}
-                    onChange={(v) => updateSettings({ summaryDeliberate: v })}
-                    aria-label="成长总结改走深思熟虑"
-                  />
-                </div>
+                <InfoLine
+                  className="pt-1"
+                  title="成长总结改走深思熟虑"
+                  titleClassName="text-sm font-medium text-gray-800 dark:text-white"
+                  info={SETTING_INFO.summaryDeliberate}
+                  control={<Toggle checked={!!settings.summaryDeliberate} onChange={(v) => updateSettings({ summaryDeliberate: v })} aria-label="成长总结改走深思熟虑" />}
+                />
 
                 {/* 深思熟虑：可跨服务商（按厂家分组），Key 已配好即可直选别家模型 */}
                 <div className="space-y-1.5 pt-3 border-t border-gray-100 dark:border-gray-700/50">
-                  <p className="flex items-center gap-1 text-xs font-medium text-gray-500 dark:text-gray-400"><MoonIcon className="h-3.5 w-3.5" /> 深思熟虑</p>
-                  <p className="text-[11px] text-gray-400 dark:text-gray-500">
-                    助手对话、中长期占卜，以及逆影战场的生成（召唤 Persona、区层 / 伪神 / 满月心魔显形）走这档——
-                    值得等的深答案，可跨服务商选更强的模型（用那家已存的 Key 直连）。留空跟随快速响应。
-                  </p>
+                  <InfoLine as="p" title={<><MoonIcon className="h-3.5 w-3.5" /> 深思熟虑</>} label="深思熟虑" titleClassName={TIER_TITLE} info={SETTING_INFO.tierDeliberate} />
                   <button
                     type="button"
                     onClick={() => setModelPicker('deliberate')}
@@ -799,11 +779,7 @@ export function AIServiceSettings({ openConnection = false }: {
 
                 {/* 👁 视觉（FS3）：看图。没配就是没配——不回落文本模型（发图过去只会报错） */}
                 <div className="space-y-1.5 pt-3 border-t border-gray-100 dark:border-gray-700/50">
-                  <p className="flex items-center gap-1 text-xs font-medium text-gray-500 dark:text-gray-400"><EyeIcon className="h-3.5 w-3.5" /> 视觉</p>
-                  <p className="text-[11px] text-gray-400 dark:text-gray-500">
-                    拍小票记账等看图任务走这档。没配也能用——记账会退到本机离线识字（需原生 App），
-                    再不行就手输。图片只发给你自己配的服务商。
-                  </p>
+                  <InfoLine as="p" title={<><EyeIcon className="h-3.5 w-3.5" /> 视觉</>} label="视觉" titleClassName={TIER_TITLE} info={SETTING_INFO.tierVision} />
                   <button
                     type="button"
                     onClick={() => setModelPicker('vision')}
@@ -826,12 +802,7 @@ export function AIServiceSettings({ openConnection = false }: {
 
                 {/* 🎤 听觉（FS3）：语音转写，走 /audio/transcriptions */}
                 <div className="space-y-1.5 pt-3 border-t border-gray-100 dark:border-gray-700/50">
-                  <p className="flex items-center gap-1 text-xs font-medium text-gray-500 dark:text-gray-400"><MicIcon className="h-3.5 w-3.5" /> 听觉</p>
-                  <p className="text-[11px] text-gray-400 dark:text-gray-500">
-                    配好后助手输入栏出现话筒：按住说话、松手转成文字填进输入框（发不发你决定）。
-                    走 /audio/transcriptions 端点，模型名如 whisper-1 / SenseVoiceSmall / qwen3-asr-flash。
-                    不配也没关系——输入法自带的语音键一直都能用。
-                  </p>
+                  <InfoLine as="p" title={<><MicIcon className="h-3.5 w-3.5" /> 听觉</>} label="听觉" titleClassName={TIER_TITLE} info={SETTING_INFO.tierAudio} />
                   <button
                     type="button"
                     onClick={() => setModelPicker('audio')}
@@ -887,17 +858,12 @@ export function AIServiceSettings({ openConnection = false }: {
             <span className="shrink-0 text-xs text-gray-400">{usageOpen ? '▲' : '▼'}</span>
           </button>
           {usageOpen && (<div className="px-4 pb-3">
-          <div className="mt-0.5 text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
-            {usage.calls} 次请求
-            {usage.metered > 0 && (
-              <>
-                {' · '}输入 {fmtTok(usage.inTok)}
-                {usage.inTok > 0 && `（命中缓存 ${Math.round((usage.cacheTok / usage.inTok) * 100)}%）`}
-                {' · '}输出 {fmtTok(usage.outTok)}
-                {usage.reasonTok > 0 && `（其中思考 ${fmtTok(usage.reasonTok)}）`}
-              </>
-            )}
-            。只在本机统计，不上云。
+          <div className="text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
+            {[
+              usage.metered > 0 && usage.inTok > 0 && `输入里命中缓存 ${Math.round((usage.cacheTok / usage.inTok) * 100)}%`,
+              usage.metered > 0 && usage.reasonTok > 0 && `输出里思考占 ${fmtTok(usage.reasonTok)}`,
+              '只在本机统计',
+            ].filter(Boolean).join(' · ')}
           </div>
           <div className="mt-2 space-y-1">
             {usage.byPurpose.slice(0, 8).map((p) => (
@@ -915,18 +881,19 @@ export function AIServiceSettings({ openConnection = false }: {
       )}
 
       {/* ── 诊断（第 13 轮）：最近请求的状态，一键复制给开发者 ── */}
-      <div className="flex items-center justify-between gap-3 rounded-2xl border border-gray-100 px-4 py-3 dark:border-gray-700/60" data-testid="ai-diagnostics">
-        <div className="min-w-0">
-          <div className="text-sm font-medium text-gray-800 dark:text-white">复制 AI 诊断信息</div>
-          <div className="text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
-            最近 {diagCount} 次请求的成败、耗时和服务商，不含聊天内容和 Key。遇到连不上时复制给我们。
-          </div>
-        </div>
-        <button type="button" onClick={() => void copyDiagnostics()}
-          className={`shrink-0 rounded-lg px-3 py-1.5 text-[12px] font-bold ${diagCopied === 'ok' ? 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400' : diagCopied === 'fail' ? 'bg-red-100 text-red-500' : 'bg-primary/10 text-primary'}`}>
-          {diagCopied === 'ok' ? '已复制' : diagCopied === 'fail' ? '复制失败' : '复制'}
-        </button>
-      </div>
+      <InfoLine
+        className="rounded-2xl border border-gray-100 px-4 py-3 dark:border-gray-700/60"
+        testId="ai-diagnostics"
+        title="复制 AI 诊断信息"
+        titleClassName="text-sm font-medium text-gray-800 dark:text-white"
+        info={SETTING_INFO.aiDiagnostics(diagCount)}
+        control={
+          <button type="button" onClick={() => void copyDiagnostics()}
+            className={`rounded-lg px-3 py-1.5 text-[12px] font-bold ${diagCopied === 'ok' ? 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400' : diagCopied === 'fail' ? 'bg-red-100 text-red-500' : 'bg-primary/10 text-primary'}`}>
+            {diagCopied === 'ok' ? '已复制' : diagCopied === 'fail' ? '复制失败' : '复制'}
+          </button>
+        }
+      />
 
       {/* 模型选择面板（SheetModal，portal 渲染） */}
       <ModelPickerSheet

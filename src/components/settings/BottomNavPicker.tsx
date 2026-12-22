@@ -109,7 +109,6 @@ export function BottomNavPicker() {
       <div>
         <p className="mb-2 text-[12px] font-bold leading-snug" style={{ color: t.sub, opacity: skin === 'p4' ? 0.72 : 1 }}>
           选中的这一格放：<span style={{ color: t.ink }} className="font-black">{current.label}</span>
-          <span className="font-semibold"> —— {current.hint}</span>
         </p>
         <div className="flex flex-wrap gap-2" role="group" aria-label="可以放进这一格的入口">
           {candidates.map((e, i) => {

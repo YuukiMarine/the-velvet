@@ -6,6 +6,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { useRevealJobs } from '@/utils/revealJobs';
 import { useWatchAIJob, useAIJobFocus, consumeAIJobFocus } from '@/utils/aiJobs';
 import { Toggle } from '@/components/Toggle';
+import { InfoLine } from '@/components/settings/InfoHint';
+import { SETTING_INFO } from '@/components/settings/settingInfo';
 import { toLocalDateKey } from '@/store';
 import { isInShadowTime, SHADOW_LEVEL_CONFIG } from '@/constants';
 import { BOSS_ATTACK_BY_LEVEL } from '@/battle/numbers';
@@ -1297,15 +1299,16 @@ export const BattleArena = () => {
                     className="space-y-5"
                   >
                     {/* ── 战场开关 ── */}
-                    <div className={`${battleCard} overflow-hidden`}>
-                      <div className="flex items-center gap-3 px-4 py-3.5">
-                        <div className="flex-1">
-                          <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">启用逆影战场</p>
-                          <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">关掉后，首页和菜单里都不再出现战场</p>
-                        </div>
-                        {/* 统一 Toggle（v2.7）：此前是手搓圆角开关——P5 毯式重皮盖不到它，
-                            黑白斜切世界里孤零零一颗圆角胶囊（用户上报「开关底部不该是圆角」），
-                            顺带没有 role/aria。换制式件后四频道皮肤与可达性全部继承。 */}
+                    <InfoLine
+                      className={`${battleCard} overflow-hidden px-4 py-3.5`}
+                      as="p"
+                      title="启用逆影战场"
+                      titleClassName="text-sm font-semibold text-gray-800 dark:text-gray-100"
+                      info={SETTING_INFO.battleEnabled}
+                      // 统一 Toggle（v2.7）：此前是手搓圆角开关——P5 毯式重皮盖不到它，
+                      // 黑白斜切世界里孤零零一颗圆角胶囊（用户上报「开关底部不该是圆角」），
+                      // 顺带没有 role/aria。换制式件后四频道皮肤与可达性全部继承。
+                      control={
                         <Toggle
                           checked={battleEnabled}
                           onChange={(next) => {
@@ -1314,32 +1317,24 @@ export const BattleArena = () => {
                           }}
                           aria-label="启用逆影战场"
                         />
-                      </div>
-                    </div>
+                      }
+                    />
 
                     {/* ── 影之评语开关（批3 §7.3） ── */}
-                    <div className={`${battleCard} overflow-hidden`}>
-                      <div className="flex items-center gap-3 px-4 py-3.5">
-                        <div className="flex-1">
-                          <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">影之评语</p>
-                          <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">下塔结算时 AI 说一句，要填 API Key</p>
-                        </div>
-                        <Toggle
-                          checked={settings.battleCommentEnabled !== false}
-                          onChange={(v) => void saveSettings({ battleCommentEnabled: v })}
-                          aria-label="影之评语"
-                        />
-                      </div>
-                    </div>
+                    <InfoLine
+                      className={`${battleCard} overflow-hidden px-4 py-3.5`}
+                      as="p"
+                      title="影之评语"
+                      titleClassName="text-sm font-semibold text-gray-800 dark:text-gray-100"
+                      info={SETTING_INFO.battleVerdict}
+                      control={<Toggle checked={settings.battleCommentEnabled !== false} onChange={(v) => void saveSettings({ battleCommentEnabled: v })} aria-label="影之评语" />}
+                    />
 
                     {/* ── Persona 洗牌 ── */}
                     {persona && (
                       <div className={`${battleCard} overflow-hidden`}>
                         <div className="flex items-center gap-3 px-4 py-3.5">
-                          <div className="flex-1">
-                            <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">Persona 洗牌</p>
-                            <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">对不满意的属性Persona进行重新匹配</p>
-                          </div>
+                          <p className="flex-1 text-sm font-semibold text-gray-800 dark:text-gray-100">Persona 洗牌</p>
                           <button
                             onClick={() => setShowPersonaShuffle(true)}
                             className="px-4 py-2 rounded-xl text-xs font-bold text-purple-400 transition-all"

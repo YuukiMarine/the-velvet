@@ -3,7 +3,7 @@
  * 编辑器的状态与保存规则和旧版设置页共用 usePersonaEditor；这里只管长相（三频道游戏语言 + 中性）。
  * 测试钩子沿用旧版：data-persona-* / data-testid=daydream|native-tools / 各开关的 aria-label / 「编辑 名字」。
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '@/store';
@@ -20,6 +20,8 @@ import { TONE_WORDS, usePersonaEditor } from '@/components/navigator/usePersonaE
 import { ModelPickerSheet } from '@/components/ai/ModelPickerSheet';
 import { ImageCropDialog } from '@/components/ImageCropDialog';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { InfoMark, InfoPanel } from '@/components/settings/InfoHint';
+import { SETTING_INFO } from '@/components/settings/settingInfo';
 import { P3R, slantClip } from '@/components/p3r/kit';
 import { P5R, P5_TITLE_FONT, P5Rough, P5Star, roughQuad } from '@/components/p5r/kit';
 import { P4Flower } from '@/ui/p4Kit';
@@ -32,7 +34,7 @@ import { CONTEXT_SIZES, CONTEXT_SIZE_DESC, CONTEXT_SIZE_LABELS, contextSizeOf } 
 import { webSearchDesc, webSearchState } from '@/utils/navigatorWeb';
 import { DayTrack } from '../dayTrack';
 import { useSettingsNav } from '../nav';
-import { ALERT_LIMITS, ALERT_WHEN, alertPrefsOf } from '@/utils/ledgerAlerts';
+import { ALERT_WHEN, alertPrefsOf } from '@/utils/ledgerAlerts';
 import type { LedgerAlertPrefs } from '@/types';
 
 /** 名册里一位人格：整张卡点了就切换；右边是编辑 / 删除 / 恢复默认 */
@@ -141,7 +143,7 @@ const BudgetAlertCard = ({ name }: { name: string }) => {
   const cap = (text: string) => <p className="mb-1.5 text-[12px] font-black" style={{ color: t.sub }}>{text}</p>;
   return (
     <Card title="记账" index={5}>
-      <Row id="ledgerAlert" glyph="coin" label="预算提醒" desc={`花得快了，${name}会在对话里说一声。设了预算才会说`}
+      <Row id="ledgerAlert" glyph="coin" label="预算提醒" info={SETTING_INFO.ledgerAlert(name)}
         control={<Toggle checked={p.on} onChange={(v) => set({ on: v })} aria-label="预算提醒" />} />
       {p.on && (
         <div className="space-y-3 pb-1.5 pt-1" data-testid="budget-alert-prefs">
@@ -159,7 +161,7 @@ const BudgetAlertCard = ({ name }: { name: string }) => {
           {p.push && !settings.notificationsEnabled && (
             <Note tone="warn" action={<Btn small tone="soft" onClick={() => nav.open('notifications', { row: 'notificationsEnabled' })}>去打开</Btn>}>要先打开「每日提醒」，通知才发得出来。</Note>
           )}
-          <p className="text-[11.5px] font-semibold leading-snug" style={{ color: t.sub }}>{ALERT_LIMITS}。{p.push ? '通知里会写出花了多少，锁屏上看得见。' : ''}</p>
+          {p.push && <p className="text-[11.5px] font-semibold leading-snug" style={{ color: t.sub }}>通知里会写出花了多少，锁屏上看得见。</p>}
         </div>
       )}
     </Card>
@@ -212,13 +214,21 @@ const AvatarTile = ({ selected, onClick, label, children, index }: { selected: b
 };
 
 /** 编辑器里的小标题 */
-const FieldLabel = ({ children, extra }: { children: ReactNode; extra?: ReactNode }) => {
+const FieldLabel = ({ children, info, extra }: { children: string; info?: ReactNode; extra?: ReactNode }) => {
   const skin = useSettingsSkin();
   const t = skinTokens(skin);
+  const [open, setOpen] = useState(false);
+  const id = useId();
   return (
-    <div className="mb-1.5 flex items-center justify-between gap-2">
-      <span className="text-[12px] font-black" style={{ color: t.ink, fontFamily: skin === 'p5' ? P5_TITLE_FONT : undefined }}>{children}</span>
-      {extra}
+    <div className="mb-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2">
+          <span className="text-[12px] font-black" style={{ color: t.ink, fontFamily: skin === 'p5' ? P5_TITLE_FONT : undefined }}>{children}</span>
+          {info && <InfoMark label={children} open={open} onToggle={() => setOpen(v => !v)} controls={id} />}
+        </span>
+        {extra}
+      </div>
+      {info && <InfoPanel open={open} id={id}>{info}</InfoPanel>}
     </div>
   );
 };
@@ -241,7 +251,6 @@ const PaceReadoutBlock = () => {
       <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] font-bold leading-snug" style={{ color: t.ink }}>
         {readout.channels.map((c) => <span key={c.id} className="whitespace-nowrap">{c.label}：{c.text}</span>)}
       </p>
-      <p className="mt-1 text-[11px] font-semibold leading-snug" style={sub}>只在这台设备上算，只记次数、不记聊了什么。</p>
     </div>
   );
 };
@@ -296,10 +305,7 @@ export const AssistantSection = () => {
   return (
     <>
       {/* ── 人格 ── */}
-      <Card title="人格" meta={`当前 · ${activePreset.name}`} index={0}>
-        <p className="mb-3 text-[12px] font-semibold leading-snug" style={{ color: t.sub, opacity: skin === 'p4' ? 0.72 : 1 }}>
-          点一下就换人格，会开启（或恢复）它今天的对话。能力不变，变的只是性格和嘴。
-        </p>
+      <Card title="人格" meta={`当前 · ${activePreset.name}`} info={SETTING_INFO.personas} index={0}>
         <div role="radiogroup" aria-label="人格" className="space-y-2.5" data-setting-row="navigatorPersonas">
           {allPresets.map((p, i) => (
             <PersonaCard
@@ -341,7 +347,7 @@ export const AssistantSection = () => {
                   <Input value={gen.name} aria-label="名字" onChange={(e) => setGen((s) => ({ ...s, name: e.target.value }))} placeholder="比如：白手套 / 老班长" />
                 </div>
                 <div>
-                  <FieldLabel>头像</FieldLabel>
+                  <FieldLabel info={SETTING_INFO.personaAvatar}>头像</FieldLabel>
                   <div className="flex flex-wrap items-center gap-2">
                     {PRESET_GLYPH_IDS.map((g, i) => (
                       <AvatarTile key={g} index={i} label={`剪影 ${g}`} selected={gen.avatar === g} onClick={() => setGen((s) => ({ ...s, avatar: g }))}>
@@ -357,7 +363,6 @@ export const AssistantSection = () => {
                     <input ref={fileRef} type="file" accept="image/*" className="hidden" data-plain="1"
                       onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void snapshotFile(f).then(setCropFile).catch(() => setCropFile(f)); }} />
                   </div>
-                  <p className="mt-1.5 text-[11px] font-semibold" style={{ color: t.sub }}>上传的头像只存本机，永不上云。</p>
                 </div>
 
                 {!gen.editId && (
@@ -390,33 +395,30 @@ export const AssistantSection = () => {
                 {(gen.personaPrompt || gen.editId) && (
                   <>
                     <div>
-                      <FieldLabel>人格设定（保存前可随意修改）</FieldLabel>
+                      <FieldLabel>人格设定</FieldLabel>
                       <Textarea value={gen.personaPrompt} aria-label="人格设定" rows={6} onChange={(e) => setGen((s) => ({ ...s, personaPrompt: e.target.value }))} />
                     </div>
                     <div data-persona-examples>
-                      <FieldLabel extra={hasAI && (
+                      <FieldLabel info={SETTING_INFO.personaExamples} extra={hasAI && (
                         <Btn small tone="soft" disabled={gen.examplesBusy || !gen.personaPrompt.trim()} onClick={() => void editor.runExamples()}>{gen.examplesBusy ? '写着…' : '让 AI 写三句'}</Btn>
                       )}>口吻示例</FieldLabel>
                       <Textarea value={gen.examples} aria-label="口吻示例" rows={3} onChange={(e) => setGen((s) => ({ ...s, examples: e.target.value }))} placeholder={'嗯，我在听。\n书架第三排，慢慢找。'} />
-                      <p className="mt-1 text-[11px] font-semibold" style={{ color: t.sub }}>一行一句，最多 5 句；只教语气和长短，不是台词库。</p>
                     </div>
                     <div data-persona-coach>
-                      <FieldLabel>相处方式</FieldLabel>
+                      <FieldLabel info={SETTING_INFO.personaCoach}>相处方式</FieldLabel>
                       <Segmented ariaLabel="相处方式" value={gen.coach} onChange={(v) => setGen((s) => ({ ...s, coach: v }))}
                         options={[{ value: 'accompany', label: '陪伴型' }, { value: 'push', label: '督促型' }]} />
-                      <p className="mt-1.5 text-[11px] font-semibold" style={{ color: t.sub }}>督促型会提你没做的事（一天一次、只说事实）；陪伴型只提好事和快到的事。</p>
                     </div>
                     {!editor.editingBuiltin && (
                       <div data-persona-know-since>
-                        <FieldLabel>认识你多久了</FieldLabel>
+                        <FieldLabel info={SETTING_INFO.personaKnowSince}>认识你多久了</FieldLabel>
                         <Segmented ariaLabel="认识你多久了" value={gen.knowSince} onChange={(v) => setGen((s) => ({ ...s, knowSince: v }))}
                           options={[{ value: 'always', label: '一直都在' }, { value: 'fresh', label: '刚认识' }]} />
-                        <p className="mt-1.5 text-[11px] font-semibold" style={{ color: t.sub }}>「刚认识」的头 7 天它只知道今天的状态，之后才看得到你的记录。</p>
                       </div>
                     )}
                     {!editor.editingBuiltin && (
                       <div data-persona-traits>
-                        <FieldLabel>喜好</FieldLabel>
+                        <FieldLabel info={SETTING_INFO.personaTraits}>喜好</FieldLabel>
                         <div className="space-y-2">
                           {([['likes', '喜欢', '晒太阳、热可可'], ['dislikes', '讨厌', '下雨、闹钟'], ['habits', '小习惯', '下雨天话变少']] as const).map(([k, label, ph]) => (
                             <label key={k} className="flex items-center gap-2.5">
@@ -425,7 +427,6 @@ export const AssistantSection = () => {
                             </label>
                           ))}
                         </div>
-                        <p className="mt-1.5 text-[11px] font-semibold" style={{ color: t.sub }}>它每天的小状态会用到；用「、」隔开，留空的话第一次用到时按人格设定自动写。</p>
                       </div>
                     )}
                   </>
@@ -444,11 +445,11 @@ export const AssistantSection = () => {
 
       {/* ── 聊天 ── */}
       <Card title="聊天" index={2}>
-        <Row id="navigatorImmersive" glyph="bubble" label="拟真增强" desc="回复像真人打字：一句句冒出来，括号里的颜文字不拆开；低性能模式下自动停用"
+        <Row id="navigatorImmersive" glyph="bubble" label="拟真增强" info={SETTING_INFO.navigatorImmersive}
           control={<Toggle checked={!!settings.navigatorImmersive} onChange={(v) => updateSettings({ navigatorImmersive: v })} aria-label="拟真增强" />} />
         <Divider />
         <div data-testid="records-level">
-          <Row id="navigatorBriefing" glyph="doc" label="让助手了解你的记录" desc={`${RECORDS_LEVEL_LABELS[recordsLevel]}：${RECORDS_LEVEL_DESC[recordsLevel]}`}>
+          <Row id="navigatorBriefing" glyph="doc" label="让助手了解你的记录" info={SETTING_INFO.navigatorBriefing}>
             <Segmented ariaLabel="让助手了解你的记录" size="sm" value={recordsLevel} onChange={(v) => updateSettings(recordsLevelPatch(v))}
               options={RECORDS_LEVELS.map((v) => ({ value: v, label: RECORDS_LEVEL_LABELS[v], hint: RECORDS_LEVEL_DESC[v] }))} />
           </Row>
@@ -457,13 +458,12 @@ export const AssistantSection = () => {
         {/* 联网搜索（第 38 批 e；第 38 批 q 起用各家自带的联网）：在用的服务商都不带联网时开关是灰的 */}
         <div data-testid="web-search">
           <Row id="navigatorWebSearch" glyph="globe" label="联网搜索"
-            desc={webSearchDesc(web)}
+            {...(web.available ? { info: `${webSearchDesc(web)}。` } : { desc: webSearchDesc(web) })}
             control={<Toggle checked={web.on} disabled={!web.available} onChange={(v) => updateSettings({ navigatorWebSearch: v })} aria-label="联网搜索" />} />
         </div>
         <Divider />
         <div data-testid="temperament">
-          <Row id="navigatorTemperament" glyph="bubble" label="性格"
-            desc={`${temperament === 'auto' ? '自适应' : `手动调整 · ${TEMPERAMENT_LABELS[temperament]}`}：${TEMPERAMENT_DESC[temperament]}。读空气不受它管`}>
+          <Row id="navigatorTemperament" glyph="bubble" label="性格" info={SETTING_INFO.navigatorTemperament}>
             {/* 两项：自适应 / 手动调整；点了手动才出三档（第一次切过去先选自适应此刻落在的那一档） */}
             <Segmented ariaLabel="性格" size="sm" value={temperamentModeOf(temperament)}
               onChange={(m) => updateSettings({ navigatorTemperament: m === 'auto' ? 'auto' : manualTemperamentFrom(temperament) })}
@@ -478,60 +478,54 @@ export const AssistantSection = () => {
         </div>
         <Divider />
         <div data-testid="daydream">
-          <Row id="navigatorDaydream" glyph="thought" label="走神" desc="闲聊时偶尔像真人那样想起一件旧事；你心情不好、在倾诉时不会，五轮内不重复">
+          <Row id="navigatorDaydream" glyph="thought" label="走神" info={SETTING_INFO.navigatorDaydream}>
             <Segmented ariaLabel="走神" size="sm" value={settings.navigatorDaydream ?? 'sometimes'} onChange={(v) => updateSettings({ navigatorDaydream: v })}
               options={[{ value: 'off', label: '不走神' }, { value: 'sometimes', label: '偶尔' }, { value: 'often', label: '经常' }]} />
           </Row>
         </div>
         <Divider />
-        <Row id="wishAgentProposals" glyph="wish" label="主动提议更新愿望进度" desc="你提到某个愿望有推进时问一句要不要更新；同一个愿望 6 小时内最多一次，落库永远要你点确认"
+        <Row id="wishAgentProposals" glyph="wish" label="主动提议更新愿望进度" info={SETTING_INFO.wishAgentProposals}
           control={<Toggle checked={settings.wishAgentProposals !== false} onChange={(v) => updateSettings({ wishAgentProposals: v })} aria-label="主动提议更新愿望进度" />} />
       </Card>
 
       {/* ── 记忆 ── */}
       <Card title="记忆" index={3}>
-        <Row id="navigatorNotebook" glyph="notebook" label="记事本" desc="它记住的关于你的事：长期画像 + 零散记忆，可改可删，只存本机"
+        <Row id="navigatorNotebook" glyph="notebook" label="记事本" info={SETTING_INFO.navigatorNotebook}
           control={<Btn small onClick={() => setNotebookOpen(true)} ariaLabel="打开记事本">打开</Btn>} />
         <Divider />
-        <Row id="navigatorProfileAuto" glyph="pen" label="画像自动更新"
-          desc="开着：聊天收进记忆时，它会按对话更新记事本里的画像（长期目标、偏好与雷区…），锁住的块不动。关掉：画像只有你自己改，它只记零散的事"
+        <Row id="navigatorProfileAuto" glyph="pen" label="画像自动更新" info={SETTING_INFO.navigatorProfileAuto}
           control={<Toggle checked={settings.navigatorProfileAuto !== false} onChange={(v) => updateSettings({ navigatorProfileAuto: v })} aria-label="画像自动更新" />} />
         {settings.navigatorProfileAuto !== false && (
           <>
             <Divider />
-            <Row id="navigatorProfileFromRecords" glyph="doc" label="画像参考我的记录"
-              desc={recordsLevel === 'off'
-                ? '「让助手了解你的记录」关着，这一项不生效'
-                : '每 5 天按你的愿望、倒计时、宣告卡、做成的大事、坚持的每日任务和本周目标，整理一次「长期目标」和「近况」；偏好与雷区只认你在聊天里亲口说的'}
+            <Row id="navigatorProfileFromRecords" glyph="doc" label="画像参考我的记录" info={SETTING_INFO.navigatorProfileFromRecords}
+              desc={recordsLevel === 'off' ? '「让助手了解你的记录」关着，这一项不生效' : undefined}
               control={<Toggle checked={settings.navigatorProfileFromRecords !== false} onChange={(v) => updateSettings({ navigatorProfileFromRecords: v })} aria-label="画像参考我的记录" />} />
           </>
         )}
         <Divider />
-        <Row id="navigatorMemoryIsolated" glyph="users" label="记忆按人格隔离"
-          desc="关着：所有人格共用一本记事本。开着：各记各的，像换了个人；以前没标人格的算「共享」，谁都读得到。关掉不会丢东西"
+        <Row id="navigatorMemoryIsolated" glyph="users" label="记忆按人格隔离" info={SETTING_INFO.navigatorMemoryIsolated}
           control={<Toggle checked={!!settings.navigatorMemoryIsolated} onChange={(v) => updateSettings({ navigatorMemoryIsolated: v })} aria-label="记忆按人格隔离" />} />
         <Divider />
         {/* 对话记多长（第 38 批 · 连续上下文）：跨天不断，超出的最早一段收成前情提要；聊天记录本身不删 */}
         <div data-testid="context-size">
-          <Row id="navigatorContextSize" glyph="clock" label="对话记多长"
-            desc={`${CONTEXT_SIZE_LABELS[contextSize]}：${CONTEXT_SIZE_DESC[contextSize]}。过了零点也接着记；超出的最早一段它只记大意。聊天记录本身一直留在这台设备上，往上翻都在`}>
+          <Row id="navigatorContextSize" glyph="clock" label="对话记多长" info={SETTING_INFO.navigatorContextSize}>
             <Segmented ariaLabel="对话记多长" size="sm" value={contextSize} onChange={(v) => updateSettings({ navigatorContextSize: v })}
               options={CONTEXT_SIZES.map((v) => ({ value: v, label: CONTEXT_SIZE_LABELS[v], hint: CONTEXT_SIZE_DESC[v] }))} />
           </Row>
         </div>
         <Divider />
-        <Row id="navigatorShowRecall" glyph="eye" label="显示「想起了几件事」" desc="在回复下面标出这句话用到了哪几条记忆，点开能改、删、别再提。默认不显示"
+        <Row id="navigatorShowRecall" glyph="eye" label="显示「想起了几件事」" info={SETTING_INFO.navigatorShowRecall}
           control={<Toggle checked={!!settings.navigatorShowRecall} onChange={(v) => updateSettings({ navigatorShowRecall: v })} aria-label="显示想起了几件事" />} />
         <Divider />
-        <Row id="navigatorArchive" glyph="archive" label="整理旧对话" desc="把之前没归档的聊天收进记忆（平时它会自己做）"
+        <Row id="navigatorArchive" glyph="archive" label="整理旧对话" info={SETTING_INFO.navigatorArchive}
           control={<Btn small tone="soft" disabled={archiving} onClick={() => void runArchive()} ariaLabel="整理旧对话">{archiving ? '整理中…' : '整理'}</Btn>} />
         {archiveDone && <p className="pb-1 text-[11.5px] font-semibold" style={{ color: t.sub }}>{archiveDone}</p>}
       </Card>
 
       {/* ── 主动找你 ── */}
       <Card title="主动找你" index={4}>
-        <Row id="navigatorPush" glyph="bell" label="主动找你"
-          desc={`每天最多一条：约好的事过后问一句结果、认识满一个月这样的日子、好几天没见时说一次想念。锁屏上只写「${activePreset.name}有话想跟你说」`}
+        <Row id="navigatorPush" glyph="bell" label="主动找你" info={SETTING_INFO.navigatorPush(activePreset.name)}
           control={<Toggle checked={settings.navigatorPushEnabled !== false} onChange={(v) => updateSettings({ navigatorPushEnabled: v })} aria-label="主动找你" />} />
         {settings.navigatorPushEnabled !== false && (
           <div className="pb-1 pt-1">
@@ -550,7 +544,7 @@ export const AssistantSection = () => {
 
       {/* ── 进阶 ── */}
       <Card title="进阶" index={settings.ledgerEnabled !== false ? 6 : 5}>
-        <Row id="assistantModel" glyph="chip" label="对话模型" desc="只给助手（对话 / 问候 / 人格生成）单独指定，可跨服务商；不影响其它走深思熟虑的功能"
+        <Row id="assistantModel" glyph="chip" label="对话模型" info={SETTING_INFO.assistantModel}
           onClick={() => (hasAI ? setPickerOpen(true) : nav.open('ai', { aiJump: true }))}
           control={<LinkValue>{hasAI ? (settings.assistantModel?.trim() ? '已指定' : '跟随') : '先配 Key'}</LinkValue>} />
         <p className="-mt-1 pb-2 pl-12 text-[11.5px] font-bold" style={{ color: t.ink }} data-testid="assistant-model-value">{modelText}</p>
@@ -561,8 +555,7 @@ export const AssistantSection = () => {
         )}
         <Divider />
         <div data-testid="native-tools">
-          <Row id="navigatorNativeTools" glyph="flask" label="实验：原生工具调用"
-            desc="开着：判断要不要开卡、要不要先查你的记录时改用厂商的工具调用接口（最多两步）；回复不受影响，不支持会自动退回。只在 OpenAI 兼容接口上生效"
+          <Row id="navigatorNativeTools" glyph="flask" label="实验：原生工具调用" info={SETTING_INFO.navigatorNativeTools}
             control={<Toggle checked={!!settings.navigatorNativeTools} onChange={(v) => updateSettings({ navigatorNativeTools: v })} aria-label="实验：原生工具调用" />} />
         </div>
       </Card>

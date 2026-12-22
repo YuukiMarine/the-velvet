@@ -22,9 +22,11 @@ import { MANUAL_TEMPERAMENTS, TEMPERAMENT_DESC, TEMPERAMENT_LABELS, TEMPERAMENT_
 import { usePaceReadout } from './usePaceReadout';
 import { CONTEXT_SIZES, CONTEXT_SIZE_DESC, CONTEXT_SIZE_LABELS, contextSizeOf } from '@/utils/navigatorThread';
 import { webSearchDesc, webSearchState } from '@/utils/navigatorWeb';
-import { ALERT_LIMITS, ALERT_WHEN, alertPrefsOf } from '@/utils/ledgerAlerts';
+import { ALERT_WHEN, alertPrefsOf } from '@/utils/ledgerAlerts';
 import { TONE_WORDS, closedGenerator, usePersonaEditor } from './usePersonaEditor';
 import { Toggle } from '@/components/Toggle';
+import { InfoLine } from '@/components/settings/InfoHint';
+import { SETTING_INFO } from '@/components/settings/settingInfo';
 import { PresetAvatar, PRESET_GLYPH_IDS } from './PresetAvatar';
 import { NavigatorNotebook } from './NavigatorNotebook';
 import { ImageCropDialog } from '@/components/ImageCropDialog';
@@ -32,6 +34,9 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import type { LedgerAlertPrefs, NavigatorPreset } from '@/types';
 
 // 编辑器的状态与动作在 usePersonaEditor（第 30 批 b：新版设置页共用）
+
+const ROW_TITLE = 'text-sm font-semibold text-gray-700 dark:text-gray-200';
+const FIELD_TITLE = 'text-xs text-gray-400 dark:text-gray-500';
 
 export const NavigatorSettings = () => {
   const { settings, updateSettings } = useAppStore(useShallow(s => ({ settings: s.settings, updateSettings: s.updateSettings })));
@@ -90,89 +95,57 @@ export const NavigatorSettings = () => {
   return (
     <div className="space-y-5">
       {/* ── 拟真增强 ── */}
-      <div className="flex items-start justify-between gap-3 rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700">
-        <div>
-          <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">拟真增强</div>
-          <p className="mt-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
-            回复像真人打字：流式生成 + 按句子切成碎气泡逐条冒出（1.2s 一条）；括号里的颜文字、括注不拆开。低性能模式下自动停用。
-          </p>
-        </div>
-        <div className="mt-0.5 shrink-0">
-          <Toggle
-            checked={!!settings.navigatorImmersive}
-            onChange={(v) => updateSettings({ navigatorImmersive: v })}
-            aria-label="拟真增强"
-          />
-        </div>
-      </div>
+      <InfoLine
+        className="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700"
+        title="拟真增强"
+        titleClassName={ROW_TITLE}
+        info={SETTING_INFO.navigatorImmersive}
+        control={<Toggle checked={!!settings.navigatorImmersive} onChange={(v) => updateSettings({ navigatorImmersive: v })} aria-label="拟真增强" />}
+      />
 
       {/* ── 联网搜索（第 38 批 e；第 38 批 q 起用各家自带的联网）：在用的服务商都不带联网时开关是灰的 ── */}
-      <div className="flex items-start justify-between gap-3 rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700" data-testid="web-search">
-        <div>
-          <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">联网搜索</div>
-          <p className="mt-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
-            {`${webSearchDesc(web)}。`}
-          </p>
-        </div>
-        <div className="mt-0.5 shrink-0">
-          <Toggle
-            checked={web.on}
-            disabled={!web.available}
-            onChange={(v) => updateSettings({ navigatorWebSearch: v })}
-            aria-label="联网搜索"
-          />
-        </div>
-      </div>
+      <InfoLine
+        className="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700"
+        testId="web-search"
+        title="联网搜索"
+        titleClassName={ROW_TITLE}
+        info={web.available ? `${webSearchDesc(web)}。` : undefined}
+        control={<Toggle checked={web.on} disabled={!web.available} onChange={(v) => updateSettings({ navigatorWebSearch: v })} aria-label="联网搜索" />}
+      >
+        {/* 用不了的原因直接写出来（开关是灰的，得说清为什么） */}
+        {!web.available && <p className="mt-0.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">{webSearchDesc(web)}。</p>}
+      </InfoLine>
 
       {/* ── 愿望进度的主动提议（PRD_V2.6 §8）──
           关掉之后它照旧读得到愿望（聊天时能自然接话），只是不再弹确认卡 */}
-      <div className="flex items-start justify-between gap-3 rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700">
-        <div>
-          <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">主动提议更新愿望进度</div>
-          <p className="mt-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
-            你在对话里提到某个愿望有推进时，它会问一句「要不要更新进度」。
-            只在<b>明确指向单个愿望且确有推进</b>时才问，同一个愿望 6 小时内至多一次；
-            落库永远要你点确认。关掉后它照旧知道你的愿望，只是不再主动问。
-          </p>
-        </div>
-        <div className="mt-0.5 shrink-0">
-          <Toggle
-            checked={settings.wishAgentProposals !== false}
-            onChange={(v) => updateSettings({ wishAgentProposals: v })}
-            aria-label="主动提议更新愿望进度"
-          />
-        </div>
-      </div>
+      <InfoLine
+        className="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700"
+        title="主动提议更新愿望进度"
+        titleClassName={ROW_TITLE}
+        info={SETTING_INFO.wishAgentProposals}
+        control={<Toggle checked={settings.wishAgentProposals !== false} onChange={(v) => updateSettings({ wishAgentProposals: v })} aria-label="主动提议更新愿望进度" />}
+      />
 
       {/* ── 助手找你（第二批 C）：和提醒设置里那个是同一个开关 ── */}
-      <div className="flex items-start justify-between gap-3 rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700">
-        <div>
-          <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">主动找你</div>
-          <p className="mt-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
-            每天最多一条推送：约好的事过后问你一句结果、认识满一个月这样的日子、好几天没见时说一次想念。
-            夜里不发；锁屏上只写「{activePresetName}有话想跟你说」。
-            {!settings.notificationsEnabled && <b> 要先在「提醒」里打开每日提醒。</b>}
-          </p>
-        </div>
-        <div className="mt-0.5 shrink-0">
-          <Toggle
-            checked={settings.navigatorPushEnabled !== false}
-            onChange={(v) => updateSettings({ navigatorPushEnabled: v })}
-            aria-label="主动找你"
-          />
-        </div>
-      </div>
+      <InfoLine
+        className="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700"
+        title="主动找你"
+        titleClassName={ROW_TITLE}
+        info={SETTING_INFO.navigatorPush(activePresetName)}
+        control={<Toggle checked={settings.navigatorPushEnabled !== false} onChange={(v) => updateSettings({ navigatorPushEnabled: v })} aria-label="主动找你" />}
+      >
+        {!settings.notificationsEnabled && <p className="mt-0.5 text-xs leading-relaxed text-amber-600 dark:text-amber-400">要先在「通知提醒」里打开每日提醒。</p>}
+      </InfoLine>
 
       {/* ── 预算提醒（第 38 批 t）── */}
       {settings.ledgerEnabled !== false && (
         <div className="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700" data-testid="budget-alert-prefs">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">预算提醒</div>
-              <p className="mt-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">花得快了，{activePresetName}会在对话里说一声。设了预算才会说。</p>
-            </div>
-            <div className="mt-0.5 shrink-0"><Toggle checked={alerts.on} onChange={(v) => setAlerts({ on: v })} aria-label="预算提醒" /></div>
-          </div>
+          <InfoLine
+            title="预算提醒"
+            titleClassName={ROW_TITLE}
+            info={SETTING_INFO.ledgerAlert(activePresetName)}
+            control={<Toggle checked={alerts.on} onChange={(v) => setAlerts({ on: v })} aria-label="预算提醒" />}
+          />
           {alerts.on && (
             <div className="mt-3 space-y-3 border-t border-gray-100 pt-3 dark:border-gray-700/60">
               <div className="flex flex-wrap gap-2" role="group" aria-label="什么时候说">
@@ -183,72 +156,56 @@ export const NavigatorSettings = () => {
                   </button>
                 ))}
               </div>
-              <p className="text-xs leading-relaxed text-gray-400 dark:text-gray-500">
-                {ALERT_LIMITS}。{alerts.push && (settings.notificationsEnabled ? '通知里会写出花了多少，锁屏上看得见。' : '要先在「提醒」里打开每日提醒，通知才发得出来。')}
-              </p>
+              {alerts.push && (
+                <p className={`text-xs leading-relaxed ${settings.notificationsEnabled ? 'text-gray-500 dark:text-gray-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                  {settings.notificationsEnabled ? '通知里会写出花了多少，锁屏上看得见。' : '要先在「通知提醒」里打开每日提醒，通知才发得出来。'}
+                </p>
+              )}
             </div>
           )}
         </div>
       )}
 
       {/* ── 人格管理 ── */}
-      <div className="flex items-center gap-2 pb-2 border-b border-gray-200 dark:border-gray-700/80">
-        <span aria-hidden className="text-gray-500 dark:text-gray-300"><DiamondMarkIcon className="h-[18px] w-[18px]" /></span>
-        <h4 className="text-sm font-bold text-gray-800 dark:text-white tracking-wide">人格</h4>
-      </div>
-      <p className="-mt-2 text-sm text-gray-500 dark:text-gray-400">切换人格会开启（或恢复）它今天的对话。能力不变，变的只是性格和嘴。</p>
+      <InfoLine
+        className="pb-2 border-b border-gray-200 dark:border-gray-700/80"
+        as="h4"
+        lead={<span aria-hidden className="text-gray-500 dark:text-gray-300"><DiamondMarkIcon className="h-[18px] w-[18px]" /></span>}
+        title="人格"
+        titleClassName="text-sm font-bold text-gray-800 dark:text-white tracking-wide"
+        info={SETTING_INFO.personas}
+      />
       {/* ── 画像自动更新 / 参考我的记录（第 33 批）── */}
       <div className="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700" data-testid="profile-auto">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">画像自动更新</div>
-            <p className="mt-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
-              开着：聊天收进记忆时，它会按对话更新记事本里的画像（长期目标、偏好与雷区…），锁住的块不动。关掉：画像只有你自己改，它只记零散的事。
-            </p>
-          </div>
-          <div className="mt-0.5 shrink-0">
-            <Toggle checked={settings.navigatorProfileAuto !== false} onChange={(v) => updateSettings({ navigatorProfileAuto: v })} aria-label="画像自动更新" />
-          </div>
-        </div>
+        <InfoLine
+          title="画像自动更新"
+          titleClassName={ROW_TITLE}
+          info={SETTING_INFO.navigatorProfileAuto}
+          control={<Toggle checked={settings.navigatorProfileAuto !== false} onChange={(v) => updateSettings({ navigatorProfileAuto: v })} aria-label="画像自动更新" />}
+        />
         {settings.navigatorProfileAuto !== false && (
-          <div className="mt-3 flex items-start justify-between gap-3 border-t border-gray-100 pt-3 dark:border-gray-700/60">
-            <div>
-              <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">画像参考我的记录</div>
-              <p className="mt-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
-                {recordsLevel === 'off'
-                  ? '「让助手了解你的记录」关着，这一项不生效。'
-                  : '每 5 天按你的愿望、倒计时、宣告卡、做成的大事、坚持的每日任务和本周目标，整理一次「长期目标」和「近况」；偏好与雷区只认你在聊天里亲口说的。'}
-              </p>
-            </div>
-            <div className="mt-0.5 shrink-0">
-              <Toggle checked={settings.navigatorProfileFromRecords !== false} onChange={(v) => updateSettings({ navigatorProfileFromRecords: v })} aria-label="画像参考我的记录" />
-            </div>
-          </div>
+          <InfoLine
+            className="mt-3 border-t border-gray-100 pt-3 dark:border-gray-700/60"
+            title="画像参考我的记录"
+            titleClassName={ROW_TITLE}
+            info={SETTING_INFO.navigatorProfileFromRecords}
+            control={<Toggle checked={settings.navigatorProfileFromRecords !== false} onChange={(v) => updateSettings({ navigatorProfileFromRecords: v })} aria-label="画像参考我的记录" />}
+          >
+            {recordsLevel === 'off' && <p className="mt-0.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">「让助手了解你的记录」关着，这一项不生效。</p>}
+          </InfoLine>
         )}
       </div>
       {/* ── 记忆按人格隔离（第 23 批）── */}
-      <div className="flex items-start justify-between gap-3 rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700">
-        <div>
-          <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">记忆按人格隔离</div>
-          <p className="mt-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
-            关着：所有人格共用一本记事本（一个助手、几张面孔）。开着：各人格各记各的，像换了个人；以前记下的、没标人格的算「共享」，谁都读得到。
-            记事本里能按人格翻看、改动，也能把一条挪给别的人格或设为共享。关掉不会丢东西，只是又合在一起读。
-          </p>
-        </div>
-        <div className="mt-0.5 shrink-0">
-          <Toggle
-            checked={!!settings.navigatorMemoryIsolated}
-            onChange={(v) => updateSettings({ navigatorMemoryIsolated: v })}
-            aria-label="记忆按人格隔离"
-          />
-        </div>
-      </div>
+      <InfoLine
+        className="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700"
+        title="记忆按人格隔离"
+        titleClassName={ROW_TITLE}
+        info={SETTING_INFO.navigatorMemoryIsolated}
+        control={<Toggle checked={!!settings.navigatorMemoryIsolated} onChange={(v) => updateSettings({ navigatorMemoryIsolated: v })} aria-label="记忆按人格隔离" />}
+      />
       {/* ── 对话记多长（第 38 批 · 连续上下文）：跨天不断，超出的最早一段收成前情提要；聊天记录本身不删 ── */}
       <div className="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700" data-testid="context-size">
-        <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">对话记多长</div>
-        <p className="mt-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
-          每次回话时带上多少之前的原话。过了零点也接着记；超出的最早一段它只记大意。聊天记录本身一直留在这台设备上，往上翻都在。{CONTEXT_SIZE_LABELS[contextSize]}：{CONTEXT_SIZE_DESC[contextSize]}。
-        </p>
+        <InfoLine title="对话记多长" titleClassName={ROW_TITLE} info={SETTING_INFO.navigatorContextSize} />
         <div className="mt-2 flex gap-1.5" role="radiogroup" aria-label="对话记多长">
           {CONTEXT_SIZES.map((v) => {
             const on = contextSize === v;
@@ -262,23 +219,16 @@ export const NavigatorSettings = () => {
         </div>
       </div>
       {/* ── 显示「想起了几件事」（第 38 批：默认不显示）── */}
-      <div className="flex items-start justify-between gap-3 rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700">
-        <div>
-          <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">显示「想起了几件事」</div>
-          <p className="mt-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
-            在回复下面标出这句话用到了哪几条记忆，点开能改、删、别再提。默认不显示。
-          </p>
-        </div>
-        <div className="mt-0.5 shrink-0">
-          <Toggle checked={!!settings.navigatorShowRecall} onChange={(v) => updateSettings({ navigatorShowRecall: v })} aria-label="显示想起了几件事" />
-        </div>
-      </div>
+      <InfoLine
+        className="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700"
+        title="显示「想起了几件事」"
+        titleClassName={ROW_TITLE}
+        info={SETTING_INFO.navigatorShowRecall}
+        control={<Toggle checked={!!settings.navigatorShowRecall} onChange={(v) => updateSettings({ navigatorShowRecall: v })} aria-label="显示想起了几件事" />}
+      />
       {/* ── 性格（第 36 批 · LIVE MODE）：对用户只开这一个分档 ── */}
       <div className="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700" data-testid="temperament">
-        <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">性格</div>
-        <p className="mt-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
-          管它有多主动：回完过一会儿要不要再补一句、要不要起话头、心里的想法露多少。读空气不受它管。{temperament === 'auto' ? '自适应' : `手动调整 · ${TEMPERAMENT_LABELS[temperament]}`}：{TEMPERAMENT_DESC[temperament]}。
-        </p>
+        <InfoLine title="性格" titleClassName={ROW_TITLE} info={SETTING_INFO.navigatorTemperament} />
         {/* 两项：自适应 / 手动调整；点了手动才出三档（第一次切过去先选自适应此刻落在的那一档） */}
         <div className="mt-2 flex gap-1.5" role="radiogroup" aria-label="性格">
           {TEMPERAMENT_MODES.map((m) => {
@@ -319,20 +269,12 @@ export const NavigatorSettings = () => {
             <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
               {pace.readout.channels.map((c) => <span key={c.id} className="whitespace-nowrap">{c.label}：{c.text}</span>)}
             </p>
-            <p className="mt-1 text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">只在这台设备上算，只记次数、不记聊了什么。</p>
           </div>
         )}
       </div>
       {/* ── 走神（第 26 批 · 联想）：闲聊时偶尔顺口想起一条不那么相关的旧事 ── */}
       <div className="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700" data-testid="daydream">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">走神</div>
-            <p className="mt-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
-              闲聊时偶尔像真人那样联想：说到咖啡想起你那次把咖啡洒键盘上，下雨天想起上次下雨的事。只在你心情不差、没在倾诉时才会；五轮内不重复。记事本里能看到它想起了什么。
-            </p>
-          </div>
-        </div>
+        <InfoLine title="走神" titleClassName={ROW_TITLE} info={SETTING_INFO.navigatorDaydream} />
         <div className="mt-2 flex gap-1.5">
           {([['off', '不走神'], ['sometimes', '偶尔'], ['often', '经常']] as const).map(([v, label]) => {
             const on = (settings.navigatorDaydream ?? 'sometimes') === v;
@@ -347,10 +289,7 @@ export const NavigatorSettings = () => {
       </div>
       {/* ── 让助手了解你的记录（第 25 批 · 用户简报；第 35 批 f 改三档）── */}
       <div className="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700" data-testid="records-level">
-        <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">让助手了解你的记录</div>
-        <p className="mt-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
-          记录是你的，不受「记忆按人格隔离」影响；「刚认识」的人格头 7 天看不到。{RECORDS_LEVEL_LABELS[recordsLevel]}：{RECORDS_LEVEL_DESC[recordsLevel]}。
-        </p>
+        <InfoLine title="让助手了解你的记录" titleClassName={ROW_TITLE} info={SETTING_INFO.navigatorBriefing} />
         <div className="mt-2 flex gap-1.5" role="radiogroup" aria-label="让助手了解你的记录">
           {RECORDS_LEVELS.map((v) => {
             const on = recordsLevel === v;
@@ -364,22 +303,14 @@ export const NavigatorSettings = () => {
         </div>
       </div>
       {/* ── 实验：原生工具调用（第 28 批 · PRD §24.10.4，默认关）── */}
-      <div className="flex items-start justify-between gap-3 rounded-xl border border-dashed border-gray-300 px-4 py-3 dark:border-gray-600" data-testid="native-tools">
-        <div>
-          <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">实验：原生工具调用</div>
-          <p className="mt-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
-            开着：助手判断「要不要开卡、要不要先查你的记录」时改用模型厂商的工具调用接口，理论上判得更准、能先查再出卡（最多两步）。
-            回复本身不受影响。服务商不支持会自动退回现在的方式并记住。只在 OpenAI 兼容接口上生效，默认关。
-          </p>
-        </div>
-        <div className="mt-0.5 shrink-0">
-          <Toggle
-            checked={!!settings.navigatorNativeTools}
-            onChange={(v) => updateSettings({ navigatorNativeTools: v })}
-            aria-label="实验：原生工具调用"
-          />
-        </div>
-      </div>
+      <InfoLine
+        className="rounded-xl border border-dashed border-gray-300 px-4 py-3 dark:border-gray-600"
+        testId="native-tools"
+        title="实验：原生工具调用"
+        titleClassName={ROW_TITLE}
+        info={SETTING_INFO.navigatorNativeTools}
+        control={<Toggle checked={!!settings.navigatorNativeTools} onChange={(v) => updateSettings({ navigatorNativeTools: v })} aria-label="实验：原生工具调用" />}
+      />
       <div className="space-y-2">
         {allPresets.map((p) => (
           <div key={p.id} className={`flex items-center gap-3 rounded-xl border-2 px-3 py-2.5 transition ${activeId === p.id ? 'border-primary/60 bg-primary/5 dark:bg-primary/10' : 'border-gray-200 dark:border-gray-700'}`}>
@@ -443,7 +374,7 @@ export const NavigatorSettings = () => {
           />
           {/* 头像：剪影集 + 本地上传（local-only） */}
           <div>
-            <div className="mb-1.5 text-xs text-gray-400 dark:text-gray-500">头像</div>
+            <InfoLine className="mb-1.5" title="头像" titleClassName={FIELD_TITLE} info={SETTING_INFO.personaAvatar} />
             <div className="flex flex-wrap items-center gap-2">
               {PRESET_GLYPH_IDS.map((g) => (
                 <button key={g} type="button" onClick={() => setGen((s) => ({ ...s, avatar: g }))} aria-label={`剪影 ${g}`}
@@ -463,7 +394,6 @@ export const NavigatorSettings = () => {
               <input ref={fileRef} type="file" accept="image/*" className="hidden"
                 onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void snapshotFile(f).then(setCropFile).catch(() => setCropFile(f)); }} />
             </div>
-            <p className="mt-1 text-[10px] text-gray-400 dark:text-gray-500">上传头像只存本机，永不上云。</p>
           </div>
           {!gen.editId && (
             <>
@@ -499,7 +429,7 @@ export const NavigatorSettings = () => {
           )}
           {(gen.personaPrompt || gen.editId) && (
             <>
-              <div className="text-xs text-gray-400 dark:text-gray-500">人格设定（保存前可随意修改）</div>
+              <div className="text-xs text-gray-400 dark:text-gray-500">人格设定</div>
               <textarea
                 value={gen.personaPrompt}
                 onChange={(e) => setGen((s) => ({ ...s, personaPrompt: e.target.value }))}
@@ -507,15 +437,17 @@ export const NavigatorSettings = () => {
                 className="w-full resize-none rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-primary dark:border-gray-700 dark:bg-gray-900 dark:text-white"
               />
               <div className="space-y-1.5" data-persona-examples>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-xs text-gray-400 dark:text-gray-500">口吻示例（一行一句，最多 5 句；只教语气和长短，不是台词库）</div>
-                  {hasAI && (
+                <InfoLine
+                  title="口吻示例"
+                  titleClassName={FIELD_TITLE}
+                  info={SETTING_INFO.personaExamples}
+                  control={hasAI ? (
                     <button type="button" disabled={gen.examplesBusy || !gen.personaPrompt.trim()} onClick={() => void runExamples()}
-                      className="shrink-0 text-xs font-bold text-primary disabled:opacity-40">
+                      className="text-xs font-bold text-primary disabled:opacity-40">
                       {gen.examplesBusy ? '写着…' : '让 AI 写三句'}
                     </button>
-                  )}
-                </div>
+                  ) : undefined}
+                />
                 <textarea
                   value={gen.examples}
                   onChange={(e) => setGen((s) => ({ ...s, examples: e.target.value }))}
@@ -527,7 +459,7 @@ export const NavigatorSettings = () => {
               </div>
               {/* 相处方式（第 25 批）：督促型会提「断了 / 没做」的事，陪伴型只提好事和快到的事；生成设定时也按它写 */}
               <div className="space-y-1.5" data-persona-coach>
-                <div className="text-xs text-gray-400 dark:text-gray-500">相处方式（督促型：会提你没做的事，一天一次、只说事实；陪伴型：只提好事和快到的事）</div>
+                <InfoLine title="相处方式" titleClassName={FIELD_TITLE} info={SETTING_INFO.personaCoach} />
                 <div className="flex gap-1.5">
                   <button type="button" className={chip(gen.coach === 'accompany')} onClick={() => setGen((s) => ({ ...s, coach: 'accompany' }))}>陪伴型</button>
                   <button type="button" className={chip(gen.coach === 'push')} onClick={() => setGen((s) => ({ ...s, coach: 'push' }))}>督促型</button>
@@ -535,7 +467,7 @@ export const NavigatorSettings = () => {
               </div>
               {!editingBuiltin && (
                 <div className="space-y-1.5" data-persona-know-since>
-                  <div className="text-xs text-gray-400 dark:text-gray-500">认识你多久了（「刚认识」的头 7 天它只知道今天的状态，之后才看得到你的记录）</div>
+                  <InfoLine title="认识你多久了" titleClassName={FIELD_TITLE} info={SETTING_INFO.personaKnowSince} />
                   <div className="flex gap-1.5">
                     <button type="button" className={chip(gen.knowSince === 'always')} onClick={() => setGen((s) => ({ ...s, knowSince: 'always' }))}>一直都在</button>
                     <button type="button" className={chip(gen.knowSince === 'fresh')} onClick={() => setGen((s) => ({ ...s, knowSince: 'fresh' }))}>刚认识</button>
@@ -544,7 +476,7 @@ export const NavigatorSettings = () => {
               )}
               {!editingBuiltin && (
                 <div className="space-y-2" data-persona-traits>
-                  <div className="text-xs text-gray-400 dark:text-gray-500">喜好（它每天的小状态会用到；用「、」隔开，留空的话第一次用到时按人格设定自动写）</div>
+                  <InfoLine title="喜好" titleClassName={FIELD_TITLE} info={SETTING_INFO.personaTraits} />
                   {([['likes', '喜欢'], ['dislikes', '讨厌'], ['habits', '小习惯']] as const).map(([k, label]) => (
                     <label key={k} className="flex items-center gap-2">
                       <span className="w-12 shrink-0 text-xs font-bold text-gray-500 dark:text-gray-400">{label}</span>
@@ -576,32 +508,37 @@ export const NavigatorSettings = () => {
       )}
 
       {/* ── 记事本（弹窗；含 AI 维护的用户画像 + 原子记忆） ── */}
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700">
-        <div>
-          <div className="flex items-center gap-1.5 text-sm font-semibold text-gray-700 dark:text-gray-200"><NotebookIcon className="h-4 w-4" /> 记事本</div>
-          <p className="text-xs text-gray-400 dark:text-gray-500">它记住的关于你的事：长期画像 + 零散记忆，可改可删，只存本机。</p>
-        </div>
-        <button type="button" onClick={() => setNotebookOpen(true)}
-          className="shrink-0 rounded-full border border-primary/40 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10">
-          打开
-        </button>
-      </div>
+      <InfoLine
+        className="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700"
+        lead={<span aria-hidden className="text-gray-700 dark:text-gray-200"><NotebookIcon className="h-4 w-4" /></span>}
+        title="记事本"
+        titleClassName={ROW_TITLE}
+        info={SETTING_INFO.navigatorNotebook}
+        control={
+          <button type="button" onClick={() => setNotebookOpen(true)}
+            className="rounded-full border border-primary/40 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10">
+            打开
+          </button>
+        }
+      />
 
       {/* ── 手动归档（compact 主泵手动入口） ── */}
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700">
-        <div>
-          <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">整理旧对话</div>
-          <p className="text-xs text-gray-400 dark:text-gray-500">把之前没归档的聊天收进记忆（平时它会自己做）。</p>
-        </div>
-        <button type="button" disabled={archiving} onClick={() => void runArchive()}
-          className="shrink-0 rounded-full border border-primary/40 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 disabled:opacity-50">
-          {archiving ? '整理中…' : '整理'}
-        </button>
-      </div>
+      <InfoLine
+        className="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700"
+        title="整理旧对话"
+        titleClassName={ROW_TITLE}
+        info={SETTING_INFO.navigatorArchive}
+        control={
+          <button type="button" disabled={archiving} onClick={() => void runArchive()}
+            className="rounded-full border border-primary/40 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 disabled:opacity-50">
+            {archiving ? '整理中…' : '整理'}
+          </button>
+        }
+      />
       {archiveDone && <p className="text-xs text-gray-400 dark:text-gray-500">{archiveDone}</p>}
 
       {/* ── 对话模型（副入口，默认收起）──
-          正式入口在「设置 → AI 智能功能 → 模型分档」；这里留一个就近快捷位，
+          正式入口在「设置 → AI 服务 → 模型分档」；这里留一个就近快捷位，
           按用户口径放在助手区最下方并默认折叠，不占日常视线。 */}
       <div className="rounded-xl border border-gray-200 dark:border-gray-700">
         <button
@@ -620,14 +557,10 @@ export const NavigatorSettings = () => {
         </button>
         {modelCardOpen && (
         <div className="border-t border-gray-200 px-4 py-3 dark:border-gray-700">
-        {/* 标题由上面的折叠头承担，这里只留说明 */}
-        <p className="text-xs leading-relaxed text-gray-400 dark:text-gray-500">
-          只给<b>助手</b>（对话 / 每日问候 / 人格生成）单独指定模型，可跨服务商
-          （用那家已存的 Key 直连）。留空 = 跟随「深思熟虑」档；这里的选择<b>不会</b>
-          影响中长期占卜等其它走深思熟虑的功能。
-        </p>
         {hasAI ? (
-          <div className="mt-2.5 space-y-2">
+          <div className="space-y-2">
+            {/* 折叠头整行是按钮，「!」放不进去，挂在展开后的第一行 */}
+            <InfoLine title="单独给助手挑一个模型" titleClassName={FIELD_TITLE} info={SETTING_INFO.assistantModel} />
             <button
               type="button"
               onClick={() => setPickerOpen(true)}
@@ -652,7 +585,7 @@ export const NavigatorSettings = () => {
             <ModelPickerSheet mode="assistant" isOpen={pickerOpen} onClose={() => setPickerOpen(false)} />
           </div>
         ) : (
-          <p className="mt-2 text-xs text-gray-400 dark:text-gray-500">先在「设置 → AI 智能功能」里配置 API Key，这里才能选模型。</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">先在「AI 服务」里填好 API Key，这里才能选模型。</p>
         )}
         </div>
         )}

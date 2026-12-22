@@ -8,6 +8,7 @@ import { downscaleDataUrl } from '@/utils/imageCrop';
 import { getLayoutModeVersion, setSidebarEnabled, sidebarEnabled, sidebarSettingVisible, subscribeLayoutMode } from '@/ui/layoutMode';
 import { WeatherSettings } from '@/components/settings/WeatherSettings';
 import { BottomNavPicker } from '@/components/settings/BottomNavPicker';
+import { SETTING_INFO } from '@/components/settings/settingInfo';
 import { P3R } from '@/components/p3r/kit';
 import { P5R, P5Rough, P5Star } from '@/components/p5r/kit';
 import { P4Check } from '@/ui/p4Kit';
@@ -73,18 +74,18 @@ export const DisplaySection = () => {
     <>
       {showSidebarSetting && (
         <Card title="布局" index={cardIndex++}>
-          <Row id="sidebarLayout" glyph="sidebar" label="左侧栏布局" desc={sidebarOn ? '宽屏时导航在左边一列；只影响这台设备' : '改用手机布局（底部导航），平板上按屏幕放大铺满'}
+          <Row id="sidebarLayout" glyph="sidebar" label="左侧栏布局" info={SETTING_INFO.sidebarLayout}
             control={<Toggle checked={sidebarOn} onChange={(v) => setSidebarEnabled(v)} aria-label="左侧栏布局" />} />
         </Card>
       )}
 
       {/* 底部栏自定义（第 38 批 j）：首页和助手固定，其余三格自己挑；开着左侧栏时侧栏跟着同一个顺序 */}
-      <Card title="底部栏" meta={showSidebarSetting && sidebarOn ? '首页和助手固定 · 左侧栏同序' : '首页和助手固定'} index={cardIndex++}>
+      <Card title="底部栏" info={SETTING_INFO.bottomNav} index={cardIndex++}>
         <BottomNavPicker />
       </Card>
 
       {!settings.backgroundImage && (
-        <Card title="背景动画" meta={user?.theme === 'red' ? '最多开两个' : '最多开两个 · 跟随主题色'} index={cardIndex++}>
+        <Card title="背景动画" meta="最多两个" index={cardIndex++}>
           <div className="grid grid-cols-4 gap-2" data-setting-row="backgroundAnimation">
             {ANIM_OPTIONS.map((opt, i) => {
               const on = current.includes(opt.value);
@@ -101,7 +102,7 @@ export const DisplaySection = () => {
         </Card>
       )}
 
-      <Card title="开屏动画" meta="启动时的过场" index={cardIndex++}>
+      <Card title="开屏动画" index={cardIndex++}>
         <div className={skin === 'p3' ? 'grid grid-cols-4 gap-2' : 'grid grid-cols-2 gap-2'} data-setting-row="splashStyle">
           {SPLASH_OPTIONS.map(opt => (
             <SplashStyleButton key={opt.value} opt={opt} active={(settings.splashStyle ?? 'velvet') === opt.value} onSelect={() => { playSound(opt.sound, 0.55); updateSettings({ splashStyle: opt.value }); }} />

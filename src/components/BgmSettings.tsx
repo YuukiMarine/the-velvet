@@ -4,11 +4,13 @@
  * 导入（隐藏 file input）/ 曲目列表（试听 / 删除）/ 开关 / 音量（草稿值 + 松手落库）/
  * 战斗 · 爬塔 · 各主题主页的曲目选择 / 版权提示。曲目本体只在本机（utils/bgm）。
  */
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { Toggle } from '@/components/Toggle';
+import { InfoMark, InfoPanel } from '@/components/settings/InfoHint';
+import { SETTING_INFO } from '@/components/settings/settingInfo';
 import type { BgmTrack, ThemeType } from '@/types';
 import {
   BGM_MAX_TRACKS, bgmVolumeOf, getBgmState, importBgmTrack, listBgmTracks, previewBgmVolume, refreshBgm, removeBgmTrack, subscribeBgm, unlockBgm,
@@ -20,6 +22,8 @@ const fmtSize = (n: number) => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` :
 export function BgmSettings({ p5 }: { p5: boolean }) {
   const { settings, updateSettings } = useAppStore(useShallow(s => ({ settings: s.settings, updateSettings: s.updateSettings })));
   const [open, setOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const infoId = useId();
   const [tracks, setTracks] = useState<BgmTrack[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,14 +99,9 @@ export function BgmSettings({ p5 }: { p5: boolean }) {
             transition={{ duration: 0.22 }} className="overflow-hidden"
           >
             <div className="pt-3 space-y-3">
-              <p className="text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
-                把自己的音乐导进来当背景音：只在本机播放，不上云、不进备份，最多 {BGM_MAX_TRACKS} 首、单首 20 MB。
-                逆境试炼里的「音律」也能挑这些歌。请只导入你有权使用的音频；录屏或分享时注意版权。
-              </p>
-
               {/* 导入 */}
               <input ref={fileRef} type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac" className="hidden" onChange={e => void onPick(e.target.files?.[0])} />
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <button
                   type="button"
                   disabled={busy || tracks.length >= BGM_MAX_TRACKS}
@@ -111,6 +110,7 @@ export function BgmSettings({ p5 }: { p5: boolean }) {
                 >
                   {busy ? '导入中…' : tracks.length >= BGM_MAX_TRACKS ? `已满 ${BGM_MAX_TRACKS} 首` : '导入音乐'}
                 </button>
+                <InfoMark label="导入音乐" open={infoOpen} onToggle={() => setInfoOpen(v => !v)} controls={infoId} />
                 {tracks.length > 0 && (
                   <div className="flex-1 flex items-center justify-between bg-gray-50 dark:bg-gray-700 rounded-lg px-3 py-2">
                     <span className="text-sm text-gray-800 dark:text-white">播放</span>
@@ -118,6 +118,8 @@ export function BgmSettings({ p5 }: { p5: boolean }) {
                   </div>
                 )}
               </div>
+              <InfoPanel open={infoOpen} id={infoId} className="!mt-0">{SETTING_INFO.bgm}</InfoPanel>
+              {!tracks.length && !infoOpen && <p className="text-[11px] text-gray-400 dark:text-gray-500">请只导入你有权使用的音频。</p>}
               {error && <p className="text-xs text-rose-500">{error}</p>}
 
               {/* 曲目列表 */}
@@ -167,7 +169,7 @@ export function BgmSettings({ p5 }: { p5: boolean }) {
                       />
                       <span className="text-base select-none">🔊</span>
                     </div>
-                    <p className="text-[10px] text-gray-400 dark:text-gray-500">与音效音量各自独立；「静音模式」开着时音乐也静音。</p>
+                    {settings.soundMuted && <p className="text-[11px] text-amber-600 dark:text-amber-400">「静音模式」开着，音乐不出声。</p>}
                   </div>
 
                   {/* 曲目分配 */}

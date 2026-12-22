@@ -4,13 +4,14 @@
  * 三件事：
  *   · 拖动期间用草稿值画滑块（原来受控值在异步写库期间会回跳）；
  *   · 松手 / 键盘松开才落库，并按新音量播一声试听（拖到哪听到哪）；
- *   · 下面一行小字写当前音效走的通道（Web Audio 缓冲 / 元素+增益 / 裸元素）——
- *     iOS 用户截个图就能看出是不是掉进了「音量不可调」的那条路。
+ *   · 「!」里写当前音效走的通道（Web Audio 缓冲 / 元素+增益 / 裸元素）——
+ *     iOS 用户点开截个图就能看出是不是掉进了「音量不可调」的那条路；真掉进去了，下面直接写出来。
  */
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { getSoundPipelineInfo, playVolumePreview, type SoundPipelineInfo } from '@/utils/feedback';
+import { InfoLine } from '@/components/settings/InfoHint';
 
 const LAST_PLAYED_LABEL: Record<NonNullable<SoundPipelineInfo['lastPlayed']>, string> = {
   'buffer': 'Web Audio 缓冲（音量可调）',
@@ -46,10 +47,17 @@ export function SoundVolumeRow({ p5 }: { p5: boolean }) {
 
   return (
     <div className="bg-gray-50 dark:bg-gray-700 rounded-lg px-4 py-3 space-y-2">
-      <div className="flex items-center justify-between">
-        <div className="text-sm font-medium text-gray-800 dark:text-white">音量大小</div>
-        <span className="text-xs font-semibold tabular-nums text-primary">{shown}%</span>
-      </div>
+      <InfoLine
+        title="音量大小"
+        titleClassName="text-sm font-medium text-gray-800 dark:text-white"
+        info={
+          <span data-testid="sound-pipeline">
+            松手会响一声试听。{pipelineText}
+            {info.lastFallback && info.fallbacks > 0 ? `（最近：${info.lastFallback.reason}）` : ''}
+          </span>
+        }
+        control={<span className="text-xs font-semibold tabular-nums text-primary">{shown}%</span>}
+      />
       <div className="flex items-center gap-3">
         <span className="text-base select-none">🔈</span>
         <input
@@ -70,10 +78,9 @@ export function SoundVolumeRow({ p5 }: { p5: boolean }) {
         />
         <span className="text-base select-none">🔊</span>
       </div>
-      <p className="text-[10px] leading-relaxed text-gray-400 dark:text-gray-500" data-testid="sound-pipeline">
-        松手会响一声试听 · {pipelineText}
-        {info.lastFallback && info.fallbacks > 0 ? `（最近：${info.lastFallback.reason}）` : ''}
-      </p>
+      {info.lastPlayed === 'element' && (
+        <p className="text-[11px] leading-relaxed text-amber-600 dark:text-amber-400">这台设备上调不了音效音量，请用手机的音量键。</p>
+      )}
     </div>
   );
 }

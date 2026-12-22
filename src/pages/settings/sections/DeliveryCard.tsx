@@ -68,10 +68,9 @@ export const DeliveryCard = ({ index, remindersOn }: { index: number; remindersO
   if (!d.supported || !d.state) return null;
   if (!remindersOn && !d.state.enabled) return null;
   return (
-    <Card title={DELIVERY_COPY.title} meta={d.problems ? `${d.problems} 项待放行` : '查得到的都已放行'} index={index}>
+    <Card title={DELIVERY_COPY.title} meta={d.problems ? `${d.problems} 项待放行` : '查得到的都已放行'} info={DELIVERY_COPY.lead} index={index}>
       <div data-testid="delivery-card">
-        <p className="mb-1 text-[12px] font-semibold leading-snug" style={{ color: t.sub, opacity: skin === 'p4' ? 0.72 : 1 }}>{DELIVERY_COPY.lead}</p>
-        <Row id="residentMode" glyph="pin" label={DELIVERY_COPY.residentLabel} desc={DELIVERY_COPY.residentDesc}
+        <Row id="residentMode" glyph="pin" label={DELIVERY_COPY.residentLabel} info={DELIVERY_COPY.residentDesc}
           control={<Toggle checked={d.state.enabled} onChange={(v) => void d.toggleResident(v)} aria-label={DELIVERY_COPY.residentLabel} />} />
         {d.hiccup === 'revived' && <div className="mb-1.5"><Note>{DELIVERY_COPY.residentRevived}</Note></div>}
         {d.hiccup === 'refused' && <div className="mb-1.5"><Note tone="warn">{DELIVERY_COPY.residentRefused}</Note></div>}

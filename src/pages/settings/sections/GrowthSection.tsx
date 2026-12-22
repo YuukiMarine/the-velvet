@@ -11,6 +11,8 @@ import { generateAttributeLevelTitles, normalizeAttributeLevelTitles, patchAttri
 import { generatePresetNameMatches, type PresetNameMatchResult } from '@/utils/presetNameMatcher';
 import { ModalPortal } from '@/components/ModalPortal';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { InfoLine } from '@/components/settings/InfoHint';
+import { SETTING_INFO } from '@/components/settings/settingInfo';
 import { Card, Row, Divider, Toggle, Segmented, Btn, Input, useSettingsSkin, skinTokens } from '../kit';
 import { ATTRIBUTE_META, AttributeNameField, LevelTitleField } from '../pickers';
 
@@ -203,12 +205,11 @@ export const GrowthSection = () => {
   return (
     <>
       <Card title="逆流" meta="实验性" index={0}>
-        <Row id="countercurrentEnabled" glyph="wave" label="逆流" desc="一项属性连着 3 天没加过点，第 4 天起每天扣 1 点。前一天首页会提醒，当天加过点就不扣"
+        <Row id="countercurrentEnabled" glyph="wave" label="逆流" info={SETTING_INFO.countercurrentEnabled}
           control={<Toggle checked={!!settings.countercurrentEnabled} onChange={(enabling) => updateSettings({ countercurrentEnabled: enabling, countercurrentEnabledAt: enabling ? toLocalDateKey() : settings.countercurrentEnabledAt })} aria-label="逆流" />} />
       </Card>
 
-      <Card title="属性名称" meta="5 维" index={1}>
-        <p className="mb-3 text-[12px] font-semibold" style={{ color: t.sub }}>给五个维度取个贴合你的名字，命名会立刻在整个房间里生效。</p>
+      <Card title="属性名称" info={SETTING_INFO.attributeNames} index={1}>
         <div className={p5 ? 'space-y-3.5 pr-1' : 'space-y-2'} data-setting-row="attributeNames">
           {ATTRIBUTE_META.map((meta, mi) => (
             <AttributeNameField key={meta.id} id={meta.id} icon={meta.icon} color={meta.color} defaultLabel={meta.defaultLabel} value={settings.attributeNames[meta.id]} index={mi}
@@ -220,16 +221,13 @@ export const GrowthSection = () => {
           <Btn tone="soft" onClick={handleRestorePresetNames} disabled={presetNameRefreshing || !hasPresetNameBackup}>还原</Btn>
         </div>
         {presetNameMessage && <p className="mt-2 text-[11px] font-semibold" style={{ color: t.sub }}>{presetNameMessage}</p>}
-        {hasPresetNameBackup && !presetNameMessage && <p className="mt-2 text-[11px] font-semibold" style={{ color: t.accent }}>当前有 AI 覆写记录，可还原到覆写前版本。</p>}
       </Card>
 
-      <Card title="等级需求" meta={`${settings.levelThresholds.length} / 10 级`} index={2}>
-        <p className="mb-3 text-[12px] font-semibold" style={{ color: t.sub }}>达到对应等级所需的累计点数；数值随时可调，建议保持单调递增。</p>
+      <Card title="等级需求" meta={`${settings.levelThresholds.length} / 10 级`} info={SETTING_INFO.levelThresholds} index={2}>
         <div data-setting-row="levelDifficulty">
           <Segmented ariaLabel="难度档" value={curDifficulty}
             options={[{ value: 'easy', label: `简单 · LV5 需 ${LEVEL_PRESETS.easy.base[4]} 点` }, { value: 'hard', label: `困难 · LV5 需 ${LEVEL_PRESETS.hard.base[4]} 点` }]}
             onChange={(d) => applyDifficulty(d)} />
-          <p className="mt-1.5 text-[11px] font-semibold" style={{ color: t.sub }}>困难档的等级标签会换成一套专属配色——菜单、同伴塔罗、以及别人看到的你，都认得出来。</p>
         </div>
         <div className="mt-3 space-y-1.5" data-setting-row="levelThresholds">
           {settings.levelThresholds.map((threshold, index) => {
@@ -261,16 +259,19 @@ export const GrowthSection = () => {
         </div>
         <Divider />
         <div data-setting-row="levelTitles">
-          <div className="flex items-start gap-3 py-1">
-            <div className="min-w-0 flex-1">
-              <div className="text-[14px] font-black" style={{ color: t.ink }}>等级称号</div>
-              <p className="mt-0.5 text-[11px] font-semibold" style={{ color: t.sub }}>每个属性的 Lv 显示一个四字称号；AI 刷新会先生成建议，再选要应用的属性。</p>
-            </div>
-            <div className="flex shrink-0 gap-1.5">
-              <Btn small onClick={handleRefreshLevelTitles} disabled={levelTitleRefreshing}>{levelTitleRefreshing ? '刷新中' : 'AI 刷新'}</Btn>
-              <Btn small tone="soft" onClick={() => { updateSettings({ attributeLevelTitles: normalizeAttributeLevelTitles(undefined, settings.levelThresholds.length) }); setLevelTitleMessage('已填入默认等级称号'); }}>默认</Btn>
-            </div>
-          </div>
+          <InfoLine
+            className="py-1.5"
+            title="等级称号"
+            titleClassName="text-[14px] font-black"
+            titleStyle={{ color: t.ink }}
+            info={SETTING_INFO.levelTitles}
+            control={
+              <span className="flex gap-1.5">
+                <Btn small onClick={handleRefreshLevelTitles} disabled={levelTitleRefreshing}>{levelTitleRefreshing ? '刷新中' : 'AI 刷新'}</Btn>
+                <Btn small tone="soft" onClick={() => { updateSettings({ attributeLevelTitles: normalizeAttributeLevelTitles(undefined, settings.levelThresholds.length) }); setLevelTitleMessage('已填入默认等级称号'); }}>默认</Btn>
+              </span>
+            }
+          />
           {levelTitleMessage && <div className="pt-1 text-[11px] font-semibold" style={{ color: t.sub }}>{levelTitleMessage}</div>}
           <div className="mt-2 flex items-center gap-2 py-1">
             <button type="button" onClick={() => setLevelTitleAttrIndex(i => (i + ATTRIBUTE_META.length - 1) % ATTRIBUTE_META.length)} className="flex h-8 w-8 items-center justify-center rounded-lg font-black" style={{ background: t.chip, color: t.ink }} aria-label="上一个属性">‹</button>

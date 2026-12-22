@@ -9,6 +9,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useBoldness } from '@/utils/boldness';
 import { useCalendarCapabilities } from '@/utils/nativeCalendar';
 import { CONTENT_META, useNotificationSettings } from '@/components/useNotificationSettings';
+import { SETTING_INFO } from '@/components/settings/settingInfo';
+import { useNavigatorStore } from '@/store/navigator';
 import type { NotifContentType, NotifSlot } from '@/types';
 import { P3R, slantClip } from '@/components/p3r/kit';
 import { P5R, P5_TITLE_FONT, P5Rough } from '@/components/p5r/kit';
@@ -144,6 +146,7 @@ export const NotificationsSection = () => {
   const skin = useSettingsSkin();
   const t = skinTokens(skin);
   const calendarCaps = useCalendarCapabilities();
+  const navigatorName = useNavigatorStore(s => s.activePreset().name);
   const now = new Date();
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const onCount = slots.filter(s => s.enabled).length;
@@ -152,7 +155,7 @@ export const NotificationsSection = () => {
     <>
       {/* ── 每日提醒 ── */}
       <Card index={0}>
-        <Row id="notificationsEnabled" glyph="bell" label="每日提醒" desc="在你选的时段提醒抽塔罗、没做完的待办、逆流预警等；文案在手机上生成，不经服务器"
+        <Row id="notificationsEnabled" glyph="bell" label="每日提醒" info={SETTING_INFO.notificationsEnabled}
           control={<Toggle checked={enabled} onChange={(v) => void n.handleMasterToggle(v)} aria-label="每日提醒总开关" />} />
         {!n.supported && (
           <div className="mt-1.5"><Note>网页版收不到本地通知。可以先在这里配好时段和内容，装上 Android / iOS 客户端后就生效。</Note></div>
@@ -169,9 +172,6 @@ export const NotificationsSection = () => {
             <DayTrack ariaLabel={`今天的提醒：${slots.filter(s => s.enabled).map(s => s.time).join('、') || '没有'}`} now={nowMin}
               marks={slots.map(s => ({ id: s.id, time: s.time, on: s.enabled, label: s.label }))} />
           </div>
-        )}
-        {!enabled && (
-          <p className="mt-1 text-[11.5px] font-semibold" style={{ color: t.sub, opacity: skin === 'p4' ? 0.72 : 1 }}>打开后可以设几个时段，每个时段挑要提醒的内容。</p>
         )}
       </Card>
 
@@ -203,13 +203,13 @@ export const NotificationsSection = () => {
       {/* ── 还会提醒你 ── */}
       {enabled && (
         <Card title="还会提醒你" index={2}>
-          <Row id="notifAIVoice" glyph="pen" label="让助手来写提醒文案" desc="每天用当前人格的口吻写一套推送文案（走助手档模型，一天一次）；没配 AI 或失败时用内置文案"
+          <Row id="notifAIVoice" glyph="pen" label="让助手来写提醒文案" info={SETTING_INFO.notifAIVoice}
             control={<Toggle checked={!!settings.notifAIVoice} onChange={(v) => updateSettings({ notifAIVoice: v })} aria-label="让助手来写提醒文案" />} />
           <Divider />
-          <Row id="navigatorPushNotif" glyph="bubble" label="助手会主动找你" desc="每天最多一条：约好的事过后问一句结果、纪念日、好几天没见时说一次想念。夜里 22:30～08:30 不发"
+          <Row id="navigatorPushNotif" glyph="bubble" label="助手会主动找你" info={SETTING_INFO.navigatorPush(navigatorName)}
             control={<Toggle checked={settings.navigatorPushEnabled !== false} onChange={(v) => updateSettings({ navigatorPushEnabled: v })} aria-label="助手会主动找你" />} />
           <Divider />
-          <Row id="aiJobDoneNotify" glyph="spark" label="AI 写完了提醒你" desc="塔罗解读、成长总结、区层显形在后台写完时，你不在 App 里就提醒一条，每个任务只提醒一次"
+          <Row id="aiJobDoneNotify" glyph="spark" label="AI 写完了提醒你" info={SETTING_INFO.aiJobDoneNotify}
             control={<Toggle checked={settings.aiJobDoneNotify !== false} onChange={(v) => updateSettings({ aiJobDoneNotify: v })} aria-label="AI 写完了提醒你" />} />
         </Card>
       )}
@@ -221,8 +221,7 @@ export const NotificationsSection = () => {
       {calendarCaps.calendar && (
         <Card title="任务截止" index={4}>
           <div data-testid="auto-calendar">
-            <Row id="todoAutoCalendar" glyph="calendar" label="保存带截止日的任务后自动加到日历"
-              desc="任务页保存、或助手的任务卡确认后，直接拉起手机日历的新建页（都填好了，你点保存就行）。关着也能在长按菜单里手动加"
+            <Row id="todoAutoCalendar" glyph="calendar" label="保存带截止日的任务后自动加到日历" info={SETTING_INFO.todoAutoCalendar}
               control={<Toggle checked={!!settings.todoAutoCalendar} onChange={(v) => updateSettings({ todoAutoCalendar: v })} aria-label="保存带截止日的任务后自动加到日历" />} />
           </div>
         </Card>

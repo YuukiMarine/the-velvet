@@ -11,13 +11,14 @@
  * 动效全部经 useBoldness() 闸门（D0 直出终态）。
  */
 import { motion, AnimatePresence } from 'motion/react';
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { P3R, slantClip, GhostWords, P3Highlight } from '@/components/p3r/kit';
 import { P5R, P5_TITLE_FONT, roughQuad, P5Panel, P5Rough, P5Star, P5Btn, P5CollageTitle, P5SubBar, P5Chip } from '@/components/p5r/kit';
 import { P4Flower, P4Sparkle, P4Scanlines, P4StickerPanel } from '@/ui/p4Kit';
 import { Toggle } from '@/components/Toggle';
+import { InfoMark, InfoPanel } from '@/components/settings/InfoHint';
 
 export type SettingsSkin = 'p3' | 'p4' | 'p5' | 'neutral';
 
@@ -448,7 +449,6 @@ export const SubHero = ({ section, onBack }: { section: SectionMeta; onBack: () 
           </motion.span>
           <motion.div {...titleMotion} className="min-w-0">
             <h2 className="text-[28px] font-black italic leading-none" style={{ color: t.ink }}>{section.title}</h2>
-            <p className="mt-1.5 text-[12px] font-semibold" style={{ color: t.sub }}>{section.desc}</p>
           </motion.div>
         </div>
       </div>
@@ -490,47 +490,59 @@ export const SubHero = ({ section, onBack }: { section: SectionMeta; onBack: () 
       </motion.span>
       <motion.div {...titleMotion} className="min-w-0">
         <h2 className="text-[26px] font-black italic leading-none" style={{ color: t.ink }}>{section.title}</h2>
-        <p className="mt-1.5 text-[12px]" style={{ color: t.sub }}>{section.desc}</p>
       </motion.div>
     </div>
   );
 };
 
 // ── 分组卡 ───────────────────────────────────────────────────────────────────
-export const Card = ({ title, meta, children, index = 0, className }: { title?: ReactNode; meta?: ReactNode; children: ReactNode; index?: number; className?: string }) => {
+export const Card = ({ title, meta, info, children, index = 0, className }: { title?: ReactNode; meta?: ReactNode; /** 整张卡的说明：标题旁「!」点开才看得见（title 要是纯文字） */ info?: ReactNode; children: ReactNode; index?: number; className?: string }) => {
   const skin = useSettingsSkin();
   const anim = useBoldness();
   const t = skinTokens(skin);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const infoId = useId();
+  const mark = info ? <InfoMark label={typeof title === 'string' ? title : ''} open={infoOpen} onToggle={() => setInfoOpen(v => !v)} controls={infoId} /> : null;
   const enter = {
     initial: anim ? { opacity: 0, y: 14 } : (false as const),
     animate: { opacity: 1, y: 0 },
     transition: { type: 'spring' as const, stiffness: 360, damping: 30, delay: anim ? 0.12 + index * 0.06 : 0 },
   };
-  const head = title ? (
+  const headLine = title ? (
     skin === 'p3' ? (
-      <div className="mb-3 flex items-center gap-2">
+      <div className="flex items-center gap-2">
         <span aria-hidden className="h-[14px] w-[9px]" style={{ background: P3R.blue, clipPath: 'polygon(35% 0, 100% 0, 65% 100%, 0 100%)' }} />
         <h3 className="text-[14px] font-black tracking-wide" style={{ color: t.ink }}>{title}</h3>
+        {mark}
         {meta && <span className="ml-auto text-[11px] font-bold" style={{ color: t.sub }}>{meta}</span>}
       </div>
     ) : skin === 'p4' ? (
-      <div className="mb-3 flex items-center gap-2">
+      <div className="flex items-center gap-2">
         <h3 className="text-[18px] font-black leading-none" style={{ color: t.ink, fontFamily: 'var(--p4-display-font, serif)' }}>{title}</h3>
         <P4Sparkle size={13} color="var(--ui-accent)" />
+        {mark}
         {meta && <span className="ml-auto text-[11px] font-bold" style={{ color: t.sub, opacity: 0.7 }}>{meta}</span>}
       </div>
     ) : skin === 'p5' ? (
-      <div className="mb-3 flex items-center gap-2">
+      <div className="flex items-center gap-2">
         <P5Chip tone="ink" rot={-1.5}>{title}</P5Chip>
+        {mark}
         {meta && <span className="ml-auto text-[11px] font-bold" style={{ color: P5R.grey }}>{meta}</span>}
       </div>
     ) : (
-      <div className="mb-3 flex items-center gap-2">
+      <div className="flex items-center gap-2">
         <h3 className="text-[13px] font-extrabold tracking-wide" style={{ color: t.sub }}>{title}</h3>
+        {mark}
         {meta && <span className="ml-auto text-[11px] font-bold" style={{ color: t.sub }}>{meta}</span>}
       </div>
     )
   ) : null;
+  const head = headLine && (
+    <div className="mb-3">
+      {headLine}
+      {info && <InfoPanel open={infoOpen} id={infoId}>{info}</InfoPanel>}
+    </div>
+  );
 
   if (skin === 'p5') {
     return (
@@ -567,10 +579,13 @@ export const Card = ({ title, meta, children, index = 0, className }: { title?: 
 };
 
 // ── 行 ───────────────────────────────────────────────────────────────────────
-export const Row = ({ id, glyph, label, desc, control, onClick, children, flash }: {
+export const Row = ({ id, glyph, label, info, desc, control, onClick, children, flash }: {
   id?: string;
   glyph?: GlyphName;
   label: ReactNode;
+  /** 说明：标题旁「!」点开才看得见（做什么、花什么、有什么限制）。文字放 components/settings/settingInfo */
+  info?: ReactNode;
+  /** 标题下面一直露着的小字：只给当前状态 / 为什么用不了，标题说得清的别写 */
   desc?: ReactNode;
   /** 右侧控件（开关 / 链接文字 / 小按钮） */
   control?: ReactNode;
@@ -584,6 +599,8 @@ export const Row = ({ id, glyph, label, desc, control, onClick, children, flash 
   const t = skinTokens(skin);
   const flashCtx = useContext(SettingsFlashContext);
   const flashing = flash ?? (!!id && flashCtx === id);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const infoId = useId();
   const iconBox: CSSProperties = skin === 'p3'
     ? { background: 'rgba(27,87,255,0.1)', color: P3R.blue, clipPath: slantClip(5) }
     : skin === 'p4'
@@ -591,17 +608,22 @@ export const Row = ({ id, glyph, label, desc, control, onClick, children, flash 
       : skin === 'p5'
         ? { background: P5R.ink, color: P5R.paper, clipPath: roughQuad(880 + (id?.length ?? 0), 3) }
         : { background: 'rgba(27,87,255,0.08)', color: 'var(--color-primary, #1b57ff)', borderRadius: 10 };
+  const icon = glyph && <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center" style={iconBox}><Glyph name={glyph} size={19} /></span>;
+  const mark = info ? <InfoMark label={typeof label === 'string' ? label : ''} open={infoOpen} onToggle={() => setInfoOpen(v => !v)} controls={infoId} /> : null;
+  const labelEl = <span className="block text-[15px] font-black leading-tight" style={{ color: t.ink, fontFamily: skin === 'p5' ? P5_TITLE_FONT : undefined }}>{label}</span>;
+  const descEl = desc && <span className="mt-0.5 block text-[12px] font-semibold leading-snug" style={{ color: t.sub, opacity: skin === 'p4' ? 0.68 : 1 }}>{desc}</span>;
   const body = (
     <>
-      {glyph && <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center" style={iconBox}><Glyph name={glyph} size={19} /></span>}
+      {icon}
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-black leading-tight" style={{ color: t.ink, fontFamily: skin === 'p5' ? P5_TITLE_FONT : undefined }}>{label}</span>
-        {desc && <span className="mt-0.5 block text-[12px] font-semibold leading-snug" style={{ color: t.sub, opacity: skin === 'p4' ? 0.68 : 1 }}>{desc}</span>}
+        <span className="flex items-center gap-2">{labelEl}{mark}</span>
+        {descEl}
       </span>
-      {control && <span className="shrink-0">{control}</span>}
+      {control && <span className="flex shrink-0 items-center">{control}</span>}
     </>
   );
-  const cls = `relative flex items-center gap-3 py-2.5 ${onClick ? 'cursor-pointer' : ''}`;
+  // 没有图标、也没有小字的行，和带图标的行一样高
+  const cls = 'relative flex min-h-[56px] items-center gap-3 py-2.5';
   return (
     <motion.div
       data-setting-row={id}
@@ -609,11 +631,22 @@ export const Row = ({ id, glyph, label, desc, control, onClick, children, flash 
       animate={flashing ? { backgroundColor: ['rgba(53,209,232,0)', 'rgba(53,209,232,0.35)', 'rgba(53,209,232,0)'] } : undefined}
       transition={{ duration: 1.4 }}
     >
-      {onClick ? (
-        <button type="button" onClick={onClick} className={`${cls} w-full text-left focus-visible:outline-none`}>{body}</button>
+      {onClick && info ? (
+        // 整行能点、又带「!」：按钮里不能再套按钮，拆成「标题 / ! / 右边」三截，左右两截点了都一样
+        <div className={cls}>
+          <button type="button" onClick={onClick} className="flex min-w-0 cursor-pointer items-center gap-3 text-left focus-visible:outline-none">
+            {icon}
+            <span className="min-w-0">{labelEl}{descEl}</span>
+          </button>
+          {mark}
+          <button type="button" onClick={onClick} tabIndex={-1} aria-hidden className="flex min-h-[36px] flex-1 cursor-pointer items-center justify-end">{control}</button>
+        </div>
+      ) : onClick ? (
+        <button type="button" onClick={onClick} className={`${cls} w-full cursor-pointer text-left focus-visible:outline-none`}>{body}</button>
       ) : (
         <div className={cls}>{body}</div>
       )}
+      {info && <InfoPanel open={infoOpen} id={infoId} className={glyph ? '-mt-1.5 pb-1.5 pl-12' : '-mt-1.5 pb-1.5'}>{info}</InfoPanel>}
       {children && <div className="pb-2.5 pt-0.5">{children}</div>}
     </motion.div>
   );

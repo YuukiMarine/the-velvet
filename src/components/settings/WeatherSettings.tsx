@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useAppStore } from '@/store';
 import { BufferedTextInput } from '@/components/ui/BufferedTextInput';
+import { InfoLine } from './InfoHint';
+import { SETTING_INFO } from './settingInfo';
 import {
   OPEN_METEO_SITE, QWEATHER_CONSOLE, QWEATHER_SITE,
   fetchWeatherNow, normalizeQWeatherHost, qweatherHostHint, qweatherHostIssue, qweatherKeyHint, qweatherKeyIssue,
@@ -75,11 +77,7 @@ export function WeatherSettings() {
 
   return (
     <div className="space-y-3" data-testid="weather-settings">
-      <h4 className="font-medium text-gray-800 dark:text-white">天气</h4>
-      <p className="text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
-        配好之后，首页的<b>月相</b>点一下就能切成天气，切换会被记住。
-        <b className="text-gray-600 dark:text-gray-300">Key 与城市只存本机</b>——不随云同步上传，但会进本地备份文件。
-      </p>
+      <InfoLine as="h4" title="天气" titleClassName="font-medium text-gray-800 dark:text-white" info={SETTING_INFO.weather} />
 
       {/* 服务商 */}
       <div className="flex gap-2">
@@ -153,13 +151,6 @@ export function WeatherSettings() {
               <p className={hintCls} data-testid="weather-host-hint">{qweatherHostHint(hostIssue)}</p>
             )}
           </div>
-          <p className="text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
-            不想注册？
-            <button type="button" className={linkCls} onClick={() => { updateSettings({ weatherProvider: 'openmeteo' }); setMsg(null); setHits(null); }}>
-              先用 Open-Meteo
-            </button>
-            ，免 Key，但服务器在欧美，国内偶尔连不上。
-          </p>
         </>
       )}
 
@@ -196,9 +187,6 @@ export function WeatherSettings() {
             {busy ? '…' : '搜索'}
           </button>
         </div>
-        {provider === 'qweather' && (missing.includes('key') || missing.includes('host')) && (
-          <p className="text-[11px] text-gray-400 dark:text-gray-500">先填好 API KEY 和 API Host，才能用和风搜城市。</p>
-        )}
         {hits && hits.length > 0 && (
           <div className="space-y-1">
             {hits.map((c, i) => (

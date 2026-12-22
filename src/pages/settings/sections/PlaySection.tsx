@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { cycleDayLabel, cycleInForce } from '@/utils/ledgerPeriods';
-import { TRIAL_FINE_DAILY_MAX } from '@/utils/trial';
+import { SETTING_INFO } from '@/components/settings/settingInfo';
 import { Card, Row, Divider, Toggle, Select, Btn, Input, LinkValue, useSettingsSkin, skinTokens } from '../kit';
 import { ATTRIBUTE_META } from '../pickers';
 
@@ -22,8 +22,8 @@ export const PlaySection = () => {
 
   return (
     <>
-      <Card title="记账" meta={ledgerOn ? '数据只存本地、不上云' : '已关闭'} index={0}>
-        <Row id="ledgerEnabled" glyph="coin" label="记账" desc="低摩擦记账：总余额 / 预算 / 结转 + 四轴觉察"
+      <Card title="记账" meta={ledgerOn ? undefined : '已关闭'} index={0}>
+        <Row id="ledgerEnabled" glyph="coin" label="记账" info={SETTING_INFO.ledger}
           control={<Toggle checked={ledgerOn} onChange={(v) => updateSettings({ ledgerEnabled: v })} aria-label="记账" />} />
         {ledgerOn && (
           <>
@@ -32,9 +32,9 @@ export const PlaySection = () => {
               <Select value={settings.currency ?? 'CNY'} aria-label="货币" onChange={(e) => updateSettings({ currency: e.target.value })}>
                 <option value="CNY">¥ 人民币</option><option value="USD">$ 美元</option><option value="EUR">€ 欧元</option><option value="JPY">¥ 日元</option><option value="GBP">£ 英镑</option><option value="HKD">HK$ 港币</option><option value="KRW">₩ 韩元</option>
               </Select>} />
-            <Row id="spendEvalEnabled" label="消费评估" desc="记账时可评「值 / 不值」，值得 +1 SP，比例进月报"
+            <Row id="spendEvalEnabled" label="消费评估" info={SETTING_INFO.spendEval}
               control={<Toggle checked={!!settings.spendEvalEnabled} onChange={(v) => updateSettings({ spendEvalEnabled: v })} aria-label="消费评估" />} />
-            <Row id="ledgerCycle" label="预算周期" desc={cycle.pending ? `下一期起改成${cycleDayLabel(cycle.pending.day)}` : '按自然月，或按发薪日算；在「本期预算」里改'}
+            <Row id="ledgerCycle" label="预算周期" desc={cycle.pending ? `下一期起改成${cycleDayLabel(cycle.pending.day)}` : undefined}
               onClick={() => { setLedgerJump('budget'); setCurrentPage('ledger'); }}
               control={<LinkValue>{cycleDayLabel(cycle.day)}</LinkValue>} />
           </>
@@ -42,24 +42,24 @@ export const PlaySection = () => {
       </Card>
 
       <Card title="逆境试炼" meta={settings.trialEnabled !== false ? '番茄钟' : '已关闭'} index={1}>
-        <Row id="trialEnabled" glyph="clock" label="逆境试炼" desc="番茄钟：一次只做一件事，专注的时间折成属性点。关掉后菜单、首页和任务菜单里的入口都收起来，已有的记录不动"
+        <Row id="trialEnabled" glyph="clock" label="逆境试炼" info={SETTING_INFO.trial}
           control={<Toggle checked={settings.trialEnabled !== false} onChange={(v) => updateSettings({ trialEnabled: v })} aria-label="逆境试炼" />} />
         {settings.trialEnabled !== false && (
           <>
             <Divider />
-            <Row id="trialFineEnabled" label="没走满扣 1 点" desc={`倒计时没走满就收工，从记着的那一项扣 1 点。头 1 分钟反悔不扣，一天最多扣 ${TRIAL_FINE_DAILY_MAX} 点，扣到 0 为止；走满了也不多给点`}
+            <Row id="trialFineEnabled" label="没走满扣 1 点" info={SETTING_INFO.trialFine}
               control={<Toggle checked={!!settings.trialFineEnabled} onChange={(v) => updateSettings({ trialFineEnabled: v })} aria-label="没走满扣 1 点" />} />
           </>
         )}
       </Card>
 
       <Card title="委托板" index={2}>
-        <Row id="lifeQuestAiCard" glyph="quest" label="今日委托多一张 AI 写的" desc="三张题库卡之外，每天再多一张按你最近 7 天的记录写的；会把记录标题发给你配的 AI 服务，没配 AI 时不出现"
+        <Row id="lifeQuestAiCard" glyph="quest" label="今日委托多一张 AI 写的" info={SETTING_INFO.lifeQuestAiCard}
           control={<Toggle checked={!!settings.lifeQuestAiCard} onChange={(v) => updateSettings({ lifeQuestAiCard: v })} aria-label="今日委托多一张 AI 写的" />} />
       </Card>
 
-      <Card title="关键词规则" meta={`${keywordTotal} 词 · 命中即加分`} index={3}>
-        <Row id="keywordRules" glyph="tag" label="记录里出现关键词就自动加分" desc="回车或点 + 添加，点标签移除" onClick={() => setKeywordOpen(v => !v)}
+      <Card title="关键词规则" meta={`${keywordTotal} 个词`} index={3}>
+        <Row id="keywordRules" glyph="tag" label="记录里出现关键词就自动加分" onClick={() => setKeywordOpen(v => !v)}
           control={<span className="text-[13px] font-black" style={{ color: t.accent }}>{keywordOpen ? '收起' : '展开'} <span aria-hidden>{keywordOpen ? '▴' : '▾'}</span></span>} />
         <AnimatePresence initial={false}>
           {keywordOpen && (
@@ -126,7 +126,7 @@ export const PlaySection = () => {
 
       {!settings.battleEnabled && (
         <Card title="逆影战场" meta="已关闭" index={4}>
-          <Row id="battleEnabled" glyph="swords" label="逆影战场" desc="召唤 Persona，识破并击败内心的暗影"
+          <Row id="battleEnabled" glyph="swords" label="逆影战场"
             control={<Btn small onClick={() => updateSettings({ battleEnabled: true })}>开启</Btn>} />
         </Card>
       )}

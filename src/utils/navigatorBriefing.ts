@@ -24,7 +24,7 @@ export const RECORDS_LEVELS: RecordsLevel[] = ['off', 'mid', 'high'];
 export const RECORDS_LEVEL_LABELS: Record<RecordsLevel, string> = { off: '关', mid: '中', high: '高' };
 /** 各档的一句说明（设置页两处共用） */
 export const RECORDS_LEVEL_DESC: Record<RecordsLevel, string> = {
-  off: '只知道今天的状态和聊天里记下的事——想要纯净一点的角色陪伴、或让它按你定的世界观来，就选这档',
+  off: '只知道今天的状态和聊天里记下的事。想让它单纯当个角色，或者按你定的世界观来，选这档',
   mid: '知道你用了多久、常练的属性、坚持的习惯、做成的大事、愿望、最近发生的事；聊到相关的会想起对应的记录，问起能查',
   high: '中档的全部，再加上最近两周抽的塔罗、进行中的占卜（含一句解读结论）和生效中的窥探命运',
 };

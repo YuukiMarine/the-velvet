@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { ModalPortal } from '@/components/ModalPortal';
-import { useEffect, useRef, useState, useCallback, useSyncExternalStore } from 'react';
+import { useEffect, useId, useRef, useState, useCallback, useSyncExternalStore } from 'react';
 import { useAppStore, DEFAULT_SUMMARY_PROMPT_PRESETS, FAMILIAR_FACE_PRESETS, toLocalDateKey, applyCustomThemeColor, settingsAfterPendingEdits } from '@/store';
 import { useNavigatorStore } from '@/store/navigator';
 import { NAVIGATOR_VOICE_ID, isNavigatorVoice } from '@/utils/summaryAI';
@@ -21,6 +21,8 @@ import {
 } from '@/components/settingsIcons';
 import { WeatherSettings } from '@/components/settings/WeatherSettings';
 import { AIServiceSettings } from '@/components/settings/AIServiceSettings';
+import { InfoLine, InfoMark, InfoPanel } from '@/components/settings/InfoHint';
+import { SETTING_INFO } from '@/components/settings/settingInfo';
 import { Toggle } from '@/components/Toggle';
 import NotificationSettings from '@/components/NotificationSettings';
 import { NavigatorSettings } from '@/components/navigator/NavigatorSettings';
@@ -548,6 +550,8 @@ export const Settings = () => {
   const ledgerCycleNow = cycleInForce(useAppStore(s => s.ledgerCycleRules), toLocalDateKey());
   // 成长总结「用当前助手的口吻写」那一行要显示人格名（第 35 批 i）
   const navigatorName = useNavigatorStore(s => s.activePreset().name);
+  const [voiceInfoOpen, setVoiceInfoOpen] = useState(false);
+  const voiceInfoId = useId();
   const [activeSection, setActiveSection] = useState<string | null>('theme');
   // 第 13 轮：从「AI 总结」里的路标跳到「AI 服务」时，顺手把连接卡展开（老教程都教「在 AI 总结里填 Key」）
   const [aiJump, setAiJump] = useState(false);
@@ -1103,7 +1107,6 @@ export const Settings = () => {
                       )}
                       <h4 className="text-sm font-bold text-gray-800 dark:text-white tracking-wide">颜色与声音</h4>
                     </div>
-                    <p className="text-gray-600 dark:text-gray-400 -mt-2 mb-1 text-sm">选择你喜欢的主题颜色</p>
                     <div className="flex gap-2">
                       {themes.map(theme => (
                         <ThemeColorButton
@@ -1158,7 +1161,6 @@ export const Settings = () => {
                                 placeholder="#6366F1"
                                 className="w-full px-3 py-2 text-sm font-mono border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 dark:text-white focus:outline-none focus:border-primary"
                               />
-                              <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1">输入 HEX 色值或使用色盘选取</p>
                             </div>
                           </div>
                         </div>
@@ -1190,7 +1192,7 @@ export const Settings = () => {
                         {/* 塔罗卡面 —— 只有自定义主题需要挑：蓝/黄/红三个频道各自的牌
                             是频道视觉的一部分，钉死。自定义主题原先无条件借蓝那套水下卡。 */}
                         <div className="space-y-2">
-                          <p className="text-sm font-medium text-gray-800 dark:text-white">塔罗卡面</p>
+                          <InfoLine as="p" title="塔罗卡面" titleClassName="text-sm font-medium text-gray-800 dark:text-white" info={SETTING_INFO.customTarotSet} />
                           <div className="grid grid-cols-3 gap-2">
                             {([
                               { value: 'p3', label: '蓝', swatch: '#3B82F6' },
@@ -1218,40 +1220,27 @@ export const Settings = () => {
                               );
                             })}
                           </div>
-                          <p className="text-[10px] text-gray-400 dark:text-gray-500">
-                            换的是星象页抽到的牌长什么样。小组件上的牌面不跟随，始终是蓝那套。
-                          </p>
                         </div>
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between bg-gray-50 dark:bg-gray-700 rounded-lg px-4 py-3">
-                      <div>
-                        <div className="text-sm font-medium text-gray-800 dark:text-white">静音模式</div>
-                        <div className="text-xs text-gray-500 dark:text-gray-400">开启后所有音效静音</div>
-                      </div>
-                      <Toggle
-                        checked={!!settings.soundMuted}
-                        onChange={(v) => updateSettings({ soundMuted: v })}
-                        aria-label="静音模式"
-                      />
-                    </div>
+                    <InfoLine
+                      className="px-4 py-3 bg-gray-50 dark:bg-gray-700 rounded-lg"
+                      title="静音模式"
+                      titleClassName="font-medium text-gray-800 dark:text-white"
+                      control={<Toggle checked={!!settings.soundMuted} onChange={(v) => updateSettings({ soundMuted: v })} aria-label="静音模式" />}
+                    />
 
                     {/* 音量大小滑块：仅非静音时显示（第 13 轮：草稿值 + 松手试听 + 通道小字，见 SoundVolumeRow） */}
                     {!settings.soundMuted && <SoundVolumeRow p5={p5} />}
 
                     {/* 夜间模式 */}
-                    <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                      <div>
-                        <h4 className="font-medium text-gray-800 dark:text-white">夜间模式</h4>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">降低屏幕亮度，保护眼睛</p>
-                      </div>
-                      <Toggle
-                        checked={!!settings.darkMode}
-                        onChange={(v) => updateSettings({ darkMode: v })}
-                        aria-label="夜间模式"
-                      />
-                    </div>
+                    <InfoLine
+                      className="px-4 py-3 bg-gray-50 dark:bg-gray-700 rounded-lg"
+                      title="夜间模式"
+                      titleClassName="font-medium text-gray-800 dark:text-white"
+                      control={<Toggle checked={!!settings.darkMode} onChange={(v) => updateSettings({ darkMode: v })} aria-label="夜间模式" />}
+                    />
 
                     {/* ── 子板块：显示 ────────────────────────────── */}
                     <div className="flex items-center gap-2 pt-3 pb-2 border-b border-gray-200 dark:border-gray-700/80">
@@ -1265,38 +1254,27 @@ export const Settings = () => {
 
                     {/* 左侧栏布局（第 20 批 · iPad）：只在 iPad 或宽横屏窗口出现；偏好只存这台设备 */}
                     {showSidebarSetting && (
-                      <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                        <div className="min-w-0 pr-3">
-                          <h4 className="font-medium text-gray-800 dark:text-white">左侧栏布局</h4>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">
-                            {sidebarOn ? '宽屏时导航在左边一列；只影响这台设备' : '改用手机布局（底部导航），平板上按屏幕放大铺满'}
-                          </p>
-                        </div>
-                        <Toggle checked={sidebarOn} onChange={(v) => setSidebarEnabled(v)} aria-label="左侧栏布局" />
-                      </div>
+                      <InfoLine
+                        className="px-4 py-3 bg-gray-50 dark:bg-gray-700 rounded-lg"
+                        title="左侧栏布局"
+                        titleClassName="font-medium text-gray-800 dark:text-white"
+                        info={SETTING_INFO.sidebarLayout}
+                        control={<Toggle checked={sidebarOn} onChange={(v) => setSidebarEnabled(v)} aria-label="左侧栏布局" />}
+                      />
                     )}
 
                     {/* 底部栏自定义（第 38 批 j）：首页和助手固定，其余三格自己挑；选择器与新版设置页共用 */}
                     <div className="space-y-3 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                      <div>
-                        <h4 className="font-medium text-gray-800 dark:text-white">底部栏</h4>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">
-                          首页和助手固定；点下面三格里的一格，再挑一个放进去{showSidebarSetting && sidebarOn ? '。左侧栏跟着同一个顺序' : ''}
-                        </p>
-                      </div>
+                      <InfoLine as="h4" title="底部栏" titleClassName="font-medium text-gray-800 dark:text-white" info={SETTING_INFO.bottomNav} />
                       <BottomNavPicker />
                     </div>
 
                     {/* 背景动画 — 多选 toggle（p3：一行四个斜切预览块 + 块下标签，p3-settings 设计稿） */}
                     {!settings.backgroundImage && (
                       <div className={p3 ? 'space-y-3' : 'space-y-3 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg'}>
-                        <div>
+                        <div className="flex items-baseline justify-between gap-3">
                           <h4 className={p3 ? 'text-[15px] font-black' : 'font-medium text-gray-800 dark:text-white'} style={p3 ? { color: P3R.ink } : undefined}>背景动画</h4>
-                          <p className={p3 ? 'text-[12px] font-semibold' : 'text-sm text-gray-600 dark:text-gray-400'} style={p3 ? { color: P3R.grey } : undefined}>
-                            {user?.theme === 'red'
-                              ? '最多同时开启两个。'
-                              : '最多同时开启两个，跟随主题色'}
-                          </p>
+                          <span className={p3 ? 'text-[11px] font-bold' : 'text-xs text-gray-500 dark:text-gray-400'} style={p3 ? { color: P3R.grey } : undefined}>最多两个</span>
                         </div>
                         <div className={p3 ? 'grid grid-cols-4 gap-2' : 'grid grid-cols-2 gap-2'}>
                           {([
@@ -1348,7 +1326,6 @@ export const Settings = () => {
                                   <span className={`w-3 h-3 rounded-sm border flex-shrink-0 transition-colors ${active ? 'bg-primary border-primary' : 'border-gray-300 dark:border-gray-500'}`} />
                                   {opt.label}
                                 </div>
-                                <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 pl-4">{opt.desc}</div>
                               </button>
                             );
                           })}
@@ -1360,10 +1337,7 @@ export const Settings = () => {
 
                     {/* 开屏动画 */}
                     <div className={p3 ? 'space-y-3' : 'space-y-3 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg'}>
-                      <div>
-                        <h4 className={p3 ? 'text-[15px] font-black' : 'font-medium text-gray-800 dark:text-white'} style={p3 ? { color: P3R.ink } : undefined}>开屏动画</h4>
-                        <p className={p3 ? 'text-[12px] font-semibold' : 'text-sm text-gray-600 dark:text-gray-400'} style={p3 ? { color: P3R.grey } : undefined}>启动时的过场风格与速率</p>
-                      </div>
+                      <h4 className={p3 ? 'text-[15px] font-black' : 'font-medium text-gray-800 dark:text-white'} style={p3 ? { color: P3R.ink } : undefined}>开屏动画</h4>
                       <div className={p3 ? 'grid grid-cols-4 gap-2' : 'grid grid-cols-2 gap-2'}>
                         {([
                           {
@@ -1556,17 +1530,13 @@ export const Settings = () => {
                     <BgmSettings p5={p5} />
 
                     {/* 第 30 批 b：新版宫格设置页按版本逐步开放——默认是本页（竖排），打开就换成宫格并记住 */}
-                    <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                      <div>
-                        <h4 className="font-medium text-gray-800 dark:text-white">使用新版设置</h4>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">打开就换成宫格式的新设置页（还在逐步开放）；两版改的是同一份数据，随时能换回来</p>
-                      </div>
-                      <Toggle
-                        checked={usesNewSettingsUi(settings)}
-                        onChange={(v) => updateSettings({ newSettingsUi: v })}
-                        aria-label="使用新版设置"
-                      />
-                    </div>
+                    <InfoLine
+                      className="px-4 py-3 bg-gray-50 dark:bg-gray-700 rounded-lg"
+                      title="使用新版设置"
+                      titleClassName="font-medium text-gray-800 dark:text-white"
+                      info={SETTING_INFO.newSettingsUiOff}
+                      control={<Toggle checked={usesNewSettingsUi(settings)} onChange={(v) => updateSettings({ newSettingsUi: v })} aria-label="使用新版设置" />}
+                    />
                   </div>
                 )}
 
@@ -1584,18 +1554,14 @@ export const Settings = () => {
                         ? 'border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/20'
                         : 'border-gray-200 dark:border-gray-700'
                     }`}>
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
-                            <span aria-hidden className="text-gray-500 dark:text-gray-300"><WaveIcon className="h-[18px] w-[18px]" /></span>
-                            <h4 className="text-sm font-bold text-gray-800 dark:text-white">逆流</h4>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 font-semibold">实验性</span>
-                          </div>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                            连续3日某属性无增长，次日起每天该属性自动 −1，并在首页提前一天预警。
-                          </p>
-                        </div>
-                        <div className="flex-shrink-0 mt-0.5">
+                      <InfoLine
+                        as="h4"
+                        lead={<span aria-hidden className="text-gray-500 dark:text-gray-300"><WaveIcon className="h-[18px] w-[18px]" /></span>}
+                        title="逆流"
+                        titleClassName="text-sm font-bold text-gray-800 dark:text-white"
+                        badge={<span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 font-semibold">实验性</span>}
+                        info={SETTING_INFO.countercurrentEnabled}
+                        control={
                           <Toggle
                             checked={!!settings.countercurrentEnabled}
                             onChange={(enabling) => {
@@ -1607,8 +1573,8 @@ export const Settings = () => {
                             }}
                             aria-label="逆流"
                           />
-                        </div>
-                      </div>
+                        }
+                      />
                     </div>
 
                     {/* 记账开关 + 货币（F5） */}
@@ -1617,25 +1583,21 @@ export const Settings = () => {
                         ? 'border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/20'
                         : 'border-gray-200 dark:border-gray-700'
                     }`}>
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
-                            <span aria-hidden className="text-gray-500 dark:text-gray-300"><CoinIcon className="h-[18px] w-[18px]" /></span>
-                            <h4 className="text-sm font-bold text-gray-800 dark:text-white">记账</h4>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 font-semibold">新</span>
-                          </div>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                            低摩擦记账：总余额 / 预算 / 结转 + 四轴觉察。数据始终只存本地、不上云。
-                          </p>
-                        </div>
-                        <div className="flex-shrink-0 mt-0.5">
+                      <InfoLine
+                        as="h4"
+                        lead={<span aria-hidden className="text-gray-500 dark:text-gray-300"><CoinIcon className="h-[18px] w-[18px]" /></span>}
+                        title="记账"
+                        titleClassName="text-sm font-bold text-gray-800 dark:text-white"
+                        badge={<span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 font-semibold">新</span>}
+                        info={SETTING_INFO.ledger}
+                        control={
                           <Toggle
                             checked={settings.ledgerEnabled !== false}
                             onChange={(v) => updateSettings({ ledgerEnabled: v })}
                             aria-label="记账"
                           />
-                        </div>
-                      </div>
+                        }
+                      />
                       {settings.ledgerEnabled !== false && (
                         <div className="mt-3 flex items-center justify-between gap-3 pt-3 border-t border-blue-200/60 dark:border-blue-800/40">
                           <span className="text-xs font-medium text-gray-700 dark:text-gray-300">货币</span>
@@ -1656,29 +1618,23 @@ export const Settings = () => {
                         </div>
                       )}
                       {settings.ledgerEnabled !== false && (
-                        <div className="mt-2 flex items-center justify-between gap-3">
-                          <div className="flex-1">
-                            <span className="text-xs font-medium text-gray-700 dark:text-gray-300">消费评估</span>
-                            <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5 leading-relaxed">记账时可评「值 / 不值」，值得 +1 SP，比例进月报</p>
-                          </div>
-                          <Toggle
-                            checked={!!settings.spendEvalEnabled}
-                            onChange={(v) => updateSettings({ spendEvalEnabled: v })}
-                            aria-label="消费评估"
-                          />
-                        </div>
+                        <InfoLine
+                          className="mt-3"
+                          as="span"
+                          title="消费评估"
+                          titleClassName="text-xs font-medium text-gray-700 dark:text-gray-300"
+                          info={SETTING_INFO.spendEval}
+                          control={<Toggle checked={!!settings.spendEvalEnabled} onChange={(v) => updateSettings({ spendEvalEnabled: v })} aria-label="消费评估" />}
+                        />
                       )}
                       {/* 预算周期只在「本期预算」里改（以前这里也有一份开关，两处各改各的） */}
                       {settings.ledgerEnabled !== false && (
                         <button
                           type="button"
                           onClick={() => { setLedgerJump('budget'); setCurrentPage('ledger'); }}
-                          className="mt-2 w-full flex items-center justify-between gap-3 text-left"
+                          className="mt-2 w-full flex items-center justify-between gap-3 py-1 text-left"
                         >
-                          <span className="flex-1">
-                            <span className="block text-xs font-medium text-gray-700 dark:text-gray-300">预算周期</span>
-                            <span className="block text-[11px] text-gray-400 dark:text-gray-500 mt-0.5 leading-relaxed">按自然月，或按发薪日算；在「本期预算」里改</span>
-                          </span>
+                          <span className="flex-1 text-xs font-medium text-gray-700 dark:text-gray-300">预算周期</span>
                           <span className="text-xs font-bold text-primary whitespace-nowrap">{cycleDayLabel(ledgerCycleNow.day)} ›</span>
                         </button>
                       )}
@@ -1690,40 +1646,34 @@ export const Settings = () => {
                         ? 'border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/20'
                         : 'border-gray-200 dark:border-gray-700'
                     }`}>
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
-                            <h4 className="text-sm font-bold text-gray-800 dark:text-white">逆境试炼</h4>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 font-semibold">新</span>
-                          </div>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                            番茄钟：一次只做一件事，专注的时间折成属性点。关掉后菜单、首页和任务菜单里的入口都收起来，已有的记录不动。
-                          </p>
-                        </div>
-                        <div className="flex-shrink-0 mt-0.5">
+                      <InfoLine
+                        as="h4"
+                        title="逆境试炼"
+                        titleClassName="text-sm font-bold text-gray-800 dark:text-white"
+                        badge={<span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 font-semibold">新</span>}
+                        info={SETTING_INFO.trial}
+                        control={
                           <Toggle
                             checked={settings.trialEnabled !== false}
                             onChange={(v) => updateSettings({ trialEnabled: v })}
                             aria-label="逆境试炼"
                           />
-                        </div>
-                      </div>
+                        }
+                      />
                     </div>
 
                     {/* F3 治疗终端开关已退役（TASKS_MERGE_PRD）：能力并入任务系统 */}
 
                     {/* ── 属性名称 ───────────────────────────── */}
                     <div className="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white/60 dark:bg-gray-800/30 overflow-hidden">
-                      <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-800/60 flex items-center gap-2">
-                        <span aria-hidden className="text-gray-500 dark:text-gray-300"><TagIcon className="h-[18px] w-[18px]" /></span>
-                        <h4 className="text-sm font-bold text-gray-800 dark:text-white">属性名称</h4>
-                        <span className="ml-auto text-[10px] px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 font-semibold">
-                          5 维
-                        </span>
-                      </div>
-                      <p className="px-4 pt-3 pb-1 text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">
-                        给五个维度取个贴合你的名字，命名会立刻在整个房间里生效。
-                      </p>
+                      <InfoLine
+                        className="px-4 py-3 border-b border-gray-100 dark:border-gray-800/60"
+                        as="h4"
+                        lead={<span aria-hidden className="text-gray-500 dark:text-gray-300"><TagIcon className="h-[18px] w-[18px]" /></span>}
+                        title="属性名称"
+                        titleClassName="text-sm font-bold text-gray-800 dark:text-white"
+                        info={SETTING_INFO.attributeNames}
+                      />
                       <div className={p5 ? 'space-y-3.5 p-3 pr-4' : 'p-3 space-y-2'}>
                         {ATTRIBUTE_META.map((meta, mi) => (
                           <AttributeNameField
@@ -1776,28 +1726,26 @@ export const Settings = () => {
                             {presetNameMessage}
                           </p>
                         )}
-                        {hasPresetNameBackup && !presetNameMessage && (
-                          <p className="text-[10px] text-primary leading-relaxed">
-                            当前有 AI 覆写记录，可还原到覆写前版本。
-                          </p>
-                        )}
                       </div>
                     </div>
 
                     {/* ── 等级需求 ───────────────────────────── */}
                     <div className="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white/60 dark:bg-gray-800/30 overflow-hidden">
-                      <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-800/60 flex items-center gap-2">
-                        <span aria-hidden className="text-gray-500 dark:text-gray-300"><BarsIcon className="h-[18px] w-[18px]" /></span>
-                        <h4 className="text-sm font-bold text-gray-800 dark:text-white">等级需求</h4>
-                        <span className="ml-auto text-[10px] px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 font-semibold tabular-nums">
-                          {settings.levelThresholds.length} / 10 级
-                        </span>
-                      </div>
-                      <p className="px-4 pt-3 pb-2 text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">
-                        达到对应等级所需的累计点数（数值可随时调整；建议保持单调递增）。
-                      </p>
+                      <InfoLine
+                        className="px-4 py-3 border-b border-gray-100 dark:border-gray-800/60"
+                        as="h4"
+                        lead={<span aria-hidden className="text-gray-500 dark:text-gray-300"><BarsIcon className="h-[18px] w-[18px]" /></span>}
+                        title="等级需求"
+                        titleClassName="text-sm font-bold text-gray-800 dark:text-white"
+                        info={SETTING_INFO.levelThresholds}
+                        control={
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 font-semibold tabular-nums">
+                            {settings.levelThresholds.length} / 10 级
+                          </span>
+                        }
+                      />
                       {/* 难度档（R19）：换档 = 把该档的阈值整套套上（已开到几级就套到几级） */}
-                      <div className="px-3 pb-1">
+                      <div className="px-3 pb-1 pt-3">
                         <div className="flex gap-2">
                           {(['easy', 'hard'] as const).map(d => {
                             const on = curDifficulty === d;
@@ -1822,9 +1770,6 @@ export const Settings = () => {
                             );
                           })}
                         </div>
-                        <p className="mt-1.5 text-[10px] leading-relaxed text-gray-400 dark:text-gray-500">
-                          困难档的等级标签会换成一套专属配色——菜单、同伴塔罗、以及别人看到的你，都认得出来。
-                        </p>
                       </div>
                       <div className="p-3 space-y-1.5">
                         {settings.levelThresholds.map((threshold, index) => {
@@ -1902,16 +1847,13 @@ export const Settings = () => {
                         </motion.button>
                       </div>
                       <div className="mx-3 mb-3 rounded-2xl border border-gray-200/70 dark:border-gray-700/60 bg-gray-50/80 dark:bg-gray-900/35 overflow-hidden">
-                        <div className="px-3 py-3 border-b border-gray-200/70 dark:border-gray-700/60 flex items-start gap-3">
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs font-black text-gray-800 dark:text-white">
-                              等级称号
-                            </div>
-                            <p className="mt-1 text-[10px] leading-relaxed text-gray-500 dark:text-gray-400">
-                              每个属性的 Lv 会显示一个四字称号；点击 AI 刷新会先生成建议，再选择要应用的属性。
-                            </p>
-                          </div>
-                          <div className="flex gap-1.5 flex-shrink-0">
+                        <InfoLine
+                          className="px-3 py-3 border-b border-gray-200/70 dark:border-gray-700/60"
+                          title="等级称号"
+                          titleClassName="text-xs font-black text-gray-800 dark:text-white"
+                          info={SETTING_INFO.levelTitles}
+                          control={
+                          <div className="flex gap-1.5">
                             <button
                               type="button"
                               onClick={handleRefreshLevelTitles}
@@ -1933,7 +1875,8 @@ export const Settings = () => {
                               默认
                             </button>
                           </div>
-                        </div>
+                          }
+                        />
                         {levelTitleMessage && (
                           <div className="px-3 pt-2 text-[10px] leading-relaxed text-gray-500 dark:text-gray-400">
                             {levelTitleMessage}
@@ -2019,24 +1962,20 @@ export const Settings = () => {
                         ? 'border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/20'
                         : 'border-gray-200 dark:border-gray-700'
                     }`}>
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
-                            <span aria-hidden className="text-gray-500 dark:text-gray-300"><SparklesIcon className="h-[18px] w-[18px]" /></span>
-                            <h4 className="text-sm font-bold text-gray-800 dark:text-white">今日委托多一张 AI 写的</h4>
-                          </div>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                            委托板的今日委托在三张题库卡之外，每天再多一张按你最近的记录写的。会把最近 7 天的记录标题发给你配的 AI 服务；没配 AI 时不出现。
-                          </p>
-                        </div>
-                        <div className="flex-shrink-0 mt-0.5">
+                      <InfoLine
+                        as="h4"
+                        lead={<span aria-hidden className="text-gray-500 dark:text-gray-300"><SparklesIcon className="h-[18px] w-[18px]" /></span>}
+                        title="今日委托多一张 AI 写的"
+                        titleClassName="text-sm font-bold text-gray-800 dark:text-white"
+                        info={SETTING_INFO.lifeQuestAiCard}
+                        control={
                           <Toggle
                             checked={!!settings.lifeQuestAiCard}
                             onChange={(v) => updateSettings({ lifeQuestAiCard: v })}
                             aria-label="今日委托多一张 AI 写的"
                           />
-                        </div>
-                      </div>
+                        }
+                      />
                     </div>
 
                     {/* ── 子板块：关键词规则（默认收起，点击展开） ─────────────────────── */}
@@ -2048,7 +1987,7 @@ export const Settings = () => {
                     >
                       <span aria-hidden className="text-gray-500 dark:text-gray-300"><KeyIcon className="h-[18px] w-[18px]" /></span>
                       <h4 className="text-sm font-bold text-gray-800 dark:text-white tracking-wide">关键词规则</h4>
-                      <span className="ml-auto text-[10px] text-gray-400 dark:text-gray-500">命中即加分</span>
+                      <span className="ml-auto text-[10px] text-gray-400 dark:text-gray-500">记录里出现就加分</span>
                       <motion.svg
                         animate={{ rotate: keywordRulesExpanded ? 180 : 0 }}
                         transition={{ duration: 0.2 }}
@@ -2069,9 +2008,6 @@ export const Settings = () => {
                       transition={{ duration: 0.22 }}
                       className="overflow-hidden"
                     >
-                    <p className="text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed pt-2">
-                      记录中出现某属性的关键词时，自动为该属性 +1 点。回车或点 <span className="font-mono font-bold">+</span> 添加，点击标签可移除。
-                    </p>
                     <div className="space-y-3 pt-3">
                       {settings.keywordRules.map((rule, index) => {
                         const meta = ATTRIBUTE_META.find(m => m.id === rule.attribute);
@@ -2222,20 +2158,15 @@ export const Settings = () => {
                     {/* 逆影战场开关 — 关闭后在此重新开启 */}
                     {!settings.battleEnabled && (
                       <div className="rounded-xl border-2 border-purple-200 dark:border-purple-800/50 bg-purple-50 dark:bg-purple-900/15 p-4">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2">
-                              <span aria-hidden className="text-gray-500 dark:text-gray-300"><SwordsIcon className="h-[18px] w-[18px]" /></span>
-                              <h4 className="text-sm font-bold text-gray-800 dark:text-white">逆影战场</h4>
-                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400 font-semibold">已关闭</span>
-                            </div>
-                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                              召唤 Persona，识破并击败内心的暗影。
-                            </p>
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2">
+                            <span aria-hidden className="text-gray-500 dark:text-gray-300"><SwordsIcon className="h-[18px] w-[18px]" /></span>
+                            <h4 className="text-sm font-bold text-gray-800 dark:text-white">逆影战场</h4>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400 font-semibold">已关闭</span>
                           </div>
                           <button
                             onClick={() => updateSettings({ battleEnabled: true })}
-                            className="flex-shrink-0 mt-0.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white transition-colors"
+                            className="flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold text-white transition-colors"
                             style={{ background: 'linear-gradient(135deg, #7c3aed, #4f46e5)' }}
                           >
                             开启
@@ -2256,10 +2187,10 @@ export const Settings = () => {
                   const activePresetId = settings.summaryActivePresetId ?? 'igor';
                   const activeFamiliar = FAMILIAR_FACE_PRESETS.find(p => p.id === activePresetId);
                   const familiarTaglines: Record<string, string> = {
-                    'elizabeth': '好奇探索，郑重记录',
-                    'theodore': '恭谨诚挚，深情服侍',
-                    'margaret': '典雅沉思，潜能鉴证',
-                    'caroline-justine': '急峻与冷静，双声问讯',
+                    'elizabeth': '看什么都新鲜，爱感叹',
+                    'theodore': '客气得过头，动不动就道歉',
+                    'margaret': '话少，省略号多，偶尔夸一句',
+                    'caroline-justine': '两个人轮着说，一个凶一个冷',
                   };
                   return (
                   <div className="space-y-3 pb-1">
@@ -2337,11 +2268,13 @@ export const Settings = () => {
                           <div className={`w-3.5 h-3.5 rounded-full border-2 flex-shrink-0 transition-all ${
                             isNavigatorVoice(activePresetId) ? 'bg-primary border-primary' : 'border-gray-300 dark:border-gray-500'
                           }`} />
-                          <div className="flex-1 min-w-0">
-                            <span className="text-sm font-semibold text-gray-800 dark:text-white">助手 · {navigatorName}</span>
-                            <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">用你现在的助手人格来写：它平时的口吻，但是一封信；换了助手就换人写，信不会进它的聊天记录</p>
-                          </div>
+                          <span className="min-w-0 truncate text-sm font-semibold text-gray-800 dark:text-white">助手 · {navigatorName}</span>
+                          {/* 点「!」只看说明，不顺手把它选上 */}
+                          <span className="flex" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                            <InfoMark label={`助手 · ${navigatorName}`} open={voiceInfoOpen} onToggle={() => setVoiceInfoOpen(v => !v)} controls={voiceInfoId} />
+                          </span>
                         </div>
+                        <InfoPanel open={voiceInfoOpen} id={voiceInfoId} className="!mt-0">{SETTING_INFO.summaryNavigatorVoice}</InfoPanel>
 
                         {/* 内置 / 自定义预设列表 */}
                         <div className="space-y-1.5 pt-1 border-t border-gray-100 dark:border-gray-700/50">
@@ -2425,19 +2358,13 @@ export const Settings = () => {
                     </div>
 
                     {/* ── 自动撰写（v2.7.0.6，默认开）：新周期第一次打开时后台补写上一期总结 ── */}
-                    <div className="flex items-center justify-between gap-3 rounded-2xl border border-gray-100 px-4 py-3 dark:border-gray-700/60">
-                      <div className="min-w-0">
-                        <div className="text-sm font-medium text-gray-800 dark:text-white">自动撰写上一期总结</div>
-                        <div className="text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
-                          新的一周、一个月第一次打开时，上一期还没写就在后台写好，写完提醒你一次「可以查看了」。用当前选的风格。
-                        </div>
-                      </div>
-                      <Toggle
-                        checked={settings.summaryAutoWrite !== false}
-                        onChange={(v) => updateSettings({ summaryAutoWrite: v })}
-                        aria-label="自动撰写上一期总结"
-                      />
-                    </div>
+                    <InfoLine
+                      className="rounded-2xl border border-gray-100 px-4 py-3 dark:border-gray-700/60"
+                      title="自动撰写上一期总结"
+                      titleClassName="text-sm font-medium text-gray-800 dark:text-white"
+                      info={SETTING_INFO.summaryAutoWrite}
+                      control={<Toggle checked={settings.summaryAutoWrite !== false} onChange={(v) => updateSettings({ summaryAutoWrite: v })} aria-label="自动撰写上一期总结" />}
+                    />
 
 
                   </div>

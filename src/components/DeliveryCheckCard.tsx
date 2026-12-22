@@ -5,6 +5,7 @@
  */
 import { Toggle } from '@/components/Toggle';
 import { DELIVERY_COPY, useDeliveryCheck } from '@/components/useDeliveryCheck';
+import { InfoLine } from '@/components/settings/InfoHint';
 
 const MARK: Record<'true' | 'false' | 'unknown', { cls: string; ch: string }> = {
   true: { cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300', ch: '✓' },
@@ -19,22 +20,23 @@ export default function DeliveryCheckCard({ remindersOn }: { remindersOn: boolea
   if (!remindersOn && !d.state.enabled) return null;
   return (
     <div className="rounded-xl border border-gray-200 p-4 dark:border-gray-700" data-testid="delivery-card">
-      <div className="flex items-baseline justify-between gap-3">
-        <h4 className="text-sm font-bold text-gray-800 dark:text-white">{DELIVERY_COPY.title}</h4>
-        <span className="text-[11px] font-semibold text-gray-400">{d.problems ? `${d.problems} 项待放行` : '查得到的都已放行'}</span>
-      </div>
-      <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400">{DELIVERY_COPY.lead}</p>
+      <InfoLine
+        as="h4"
+        title={DELIVERY_COPY.title}
+        titleClassName="text-sm font-bold text-gray-800 dark:text-white"
+        info={DELIVERY_COPY.lead}
+        control={<span className="text-[11px] font-semibold text-gray-400">{d.problems ? `${d.problems} 项待放行` : '查得到的都已放行'}</span>}
+      />
 
       {/* 常驻模式 */}
-      <div className="mt-3 flex items-start justify-between gap-3 border-t border-gray-100 pt-3 dark:border-gray-800/60">
-        <div className="flex-1">
-          <h5 className="text-sm font-bold text-gray-800 dark:text-white">{DELIVERY_COPY.residentLabel}</h5>
-          <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400">{DELIVERY_COPY.residentDesc}</p>
-        </div>
-        <div className="mt-0.5 flex-shrink-0">
-          <Toggle checked={d.state.enabled} onChange={v => void d.toggleResident(v)} aria-label={DELIVERY_COPY.residentLabel} />
-        </div>
-      </div>
+      <InfoLine
+        className="mt-3 border-t border-gray-100 pt-3 dark:border-gray-800/60"
+        as="h5"
+        title={DELIVERY_COPY.residentLabel}
+        titleClassName="text-sm font-bold text-gray-800 dark:text-white"
+        info={DELIVERY_COPY.residentDesc}
+        control={<Toggle checked={d.state.enabled} onChange={v => void d.toggleResident(v)} aria-label={DELIVERY_COPY.residentLabel} />}
+      />
       {d.hiccup === 'revived' && (
         <p className="mt-2 rounded-lg bg-gray-100 px-3 py-2 text-xs leading-relaxed text-gray-600 dark:bg-gray-800 dark:text-gray-300">{DELIVERY_COPY.residentRevived}</p>
       )}

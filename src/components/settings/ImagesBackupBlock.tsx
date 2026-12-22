@@ -10,6 +10,8 @@ import { downloadImagesBackup, readBackupFile } from '@/services/backup';
 import { importImagesBundle, estimateImagesBundleBytes } from '@/utils/activityImages';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { isNative, isShareCancel } from '@/utils/native';
+import { InfoLine } from './InfoHint';
+import { SETTING_INFO } from './settingInfo';
 
 const fmtBytes = (n: number) => (n < 1024 * 1024 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
@@ -68,13 +70,14 @@ export function ImagesBackupBlock() {
 
   return (
     <div className={`mt-3 space-y-2 rounded-xl border p-3 ${ch === 'p5' ? 'border-[#050505]' : ch === 'p3' ? 'border-[rgba(27,87,255,0.35)]' : 'border-gray-200 dark:border-gray-700'}`}>
-      <div className="flex items-baseline justify-between gap-2">
-        <p className={`text-[12px] font-black ${ink ? '' : 'text-gray-800 dark:text-gray-100'}`} style={ink ? { color: ink } : undefined}>记录配图 · 单独备份</p>
-        {stat && <span className={`text-[11px] ${sub ? '' : 'text-gray-400 dark:text-gray-500'}`} style={sub ? { color: sub } : undefined}>{stat.count} 张 · 约 {fmtBytes(stat.bytes)}</span>}
-      </div>
-      <p className={`text-[11px] leading-relaxed ${sub ? '' : 'text-gray-500 dark:text-gray-400'}`} style={sub ? { color: sub } : undefined}>
-        图片不在主备份里，也不上云。换机时先导主备份恢复记录，再导图片包，图片会按记录挂回去。
-      </p>
+      <InfoLine
+        as="p"
+        title="记录配图 · 单独备份"
+        titleClassName={`text-[12px] font-black ${ink ? '' : 'text-gray-800 dark:text-gray-100'}`}
+        titleStyle={ink ? { color: ink } : undefined}
+        info={SETTING_INFO.imagesBackup}
+        control={stat ? <span className={`text-[11px] ${sub ? '' : 'text-gray-400 dark:text-gray-500'}`} style={sub ? { color: sub } : undefined}>{stat.count} 张 · 约 {fmtBytes(stat.bytes)}</span> : undefined}
+      />
       <div className="flex gap-2">
         <button type="button" onClick={() => void handleExport()} disabled={busy || !stat?.count}
           className={`flex-1 rounded-lg py-2 text-[12px] font-black disabled:opacity-40 ${btn}`}>

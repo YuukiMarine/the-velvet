@@ -1,5 +1,5 @@
 /** AI 总结：路标（Key 在 AI 服务）· 熟悉的人 · 内置 / 自定义预设 · 自动撰写上一期 */
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { motion } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore, DEFAULT_SUMMARY_PROMPT_PRESETS, FAMILIAR_FACE_PRESETS } from '@/store';
@@ -8,14 +8,16 @@ import { NAVIGATOR_VOICE_ID, isNavigatorVoice } from '@/utils/summaryAI';
 import type { SummaryPromptPreset } from '@/types';
 import { P3R } from '@/components/p3r/kit';
 import { P5R, P5Rough, P5Star } from '@/components/p5r/kit';
-import { Card, Row, Divider, Toggle, Btn, Input, Textarea, Glyph, useSettingsSkin, skinTokens } from '../kit';
+import { InfoMark, InfoPanel } from '@/components/settings/InfoHint';
+import { SETTING_INFO } from '@/components/settings/settingInfo';
+import { Card, Row, Divider, Toggle, Btn, Input, Textarea, useSettingsSkin, skinTokens } from '../kit';
 import { useSettingsNav } from '../nav';
 
 const FACES = [
-  { id: 'elizabeth', icon: '🦋', name: '蓝蝶', tagline: '好奇探索，郑重记录' },
-  { id: 'theodore', icon: '🌿', name: '青侍', tagline: '恭谨诚挚，深情服侍' },
-  { id: 'margaret', icon: '📖', name: '典藏', tagline: '典雅沉思，潜能鉴证' },
-  { id: 'caroline-justine', icon: '⚔️', name: '双子审官', tagline: '急峻与冷静，双声问讯' },
+  { id: 'elizabeth', icon: '🦋', name: '蓝蝶', tagline: '看什么都新鲜，爱感叹' },
+  { id: 'theodore', icon: '🌿', name: '青侍', tagline: '客气得过头，动不动就道歉' },
+  { id: 'margaret', icon: '📖', name: '典藏', tagline: '话少，省略号多，偶尔夸一句' },
+  { id: 'caroline-justine', icon: '⚔️', name: '双子审官', tagline: '两个人轮着说，一个凶一个冷' },
 ] as const;
 
 const FaceButton = ({ icon, name, active, onClick, seed }: { icon: string; name: string; active: boolean; onClick: () => void; seed: number }) => {
@@ -67,6 +69,8 @@ export const SummarySection = () => {
   // 用当前助手的口吻写（第 35 批 i）
   const navigatorName = useNavigatorStore(s => s.activePreset().name);
   const navigatorOn = isNavigatorVoice(activePresetId);
+  const [voiceInfoOpen, setVoiceInfoOpen] = useState(false);
+  const voiceInfoId = useId();
 
   const handleSavePreset = (preset: SummaryPromptPreset) => {
     const idx = effectivePresets.findIndex(p => p.id === preset.id);
@@ -88,7 +92,7 @@ export const SummarySection = () => {
   return (
     <>
       <Card index={0}>
-        <Row id="summaryToAIService" glyph="key" label="API Key 和模型在「AI 服务」" desc="连接、服务商、模型分档都在那边" onClick={() => nav.open('ai', { aiJump: true })}
+        <Row id="summaryToAIService" glyph="key" label="API Key 和模型在「AI 服务」" onClick={() => nav.open('ai', { aiJump: true })}
           control={<span className="text-[13px] font-black" style={{ color: t.accent }} data-testid="summary-to-ai-service">前往 ›</span>} />
       </Card>
 
@@ -108,11 +112,13 @@ export const SummarySection = () => {
           className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 transition-colors"
           style={{ boxShadow: navigatorOn ? `inset 0 0 0 2px ${t.accent}` : `inset 0 0 0 1px ${skin === 'p5' ? P5R.ink : 'rgba(107,122,153,0.25)'}`, background: navigatorOn ? (skin === 'p5' ? '#f4dcd4' : 'rgba(27,87,255,0.06)') : 'transparent' }}>
           <span aria-hidden className="h-3.5 w-3.5 shrink-0 rounded-full border-2" style={{ borderColor: navigatorOn ? t.accent : t.sub, background: navigatorOn ? t.accent : 'transparent' }} />
-          <div className="min-w-0 flex-1">
-            <span className="text-[14px] font-black" style={{ color: t.ink }}>助手 · {navigatorName}</span>
-            <p className="mt-0.5 text-[11px] font-semibold" style={{ color: t.sub }}>用你现在的助手人格来写：它平时的口吻，但是一封信（可以有标题和表格）；换了助手就换人写，信不会进它的聊天记录</p>
-          </div>
+          <span className="min-w-0 truncate text-[14px] font-black" style={{ color: t.ink }}>助手 · {navigatorName}</span>
+          {/* 点「!」只看说明，不顺手把它选上 */}
+          <span className="flex" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+            <InfoMark label={`助手 · ${navigatorName}`} open={voiceInfoOpen} onToggle={() => setVoiceInfoOpen(v => !v)} controls={voiceInfoId} />
+          </span>
         </div>
+        <InfoPanel open={voiceInfoOpen} id={voiceInfoId}>{SETTING_INFO.summaryNavigatorVoice}</InfoPanel>
         <Divider />
         <div className="flex items-center justify-between py-1" data-setting-row="summaryPresets">
           <span className="text-[13px] font-black" style={{ color: t.ink }}>内置 / 自定义</span>
@@ -156,9 +162,8 @@ export const SummarySection = () => {
       </Card>
 
       <Card index={2}>
-        <Row id="summaryAutoWrite" glyph="spark" label="自动撰写上一期总结" desc="新的一周、一个月第一次打开时，上一期还没写就在后台写好，写完提醒你一次「可以查看了」。用当前选的风格"
+        <Row id="summaryAutoWrite" glyph="spark" label="自动撰写上一期总结" info={SETTING_INFO.summaryAutoWrite}
           control={<Toggle checked={settings.summaryAutoWrite !== false} onChange={(v) => updateSettings({ summaryAutoWrite: v })} aria-label="自动撰写上一期总结" />} />
-        <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold" style={{ color: t.sub }}><Glyph name="clock" size={13} /> 写好后会在顶部横幅提醒</p>
       </Card>
     </>
   );

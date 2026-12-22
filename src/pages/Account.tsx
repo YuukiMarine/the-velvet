@@ -653,7 +653,8 @@ export const Account = () => {
                   </div>
                 )}
 
-                <p className="text-[12px] font-bold" style={{ color: P5R.grey }}>背景图与 API Key 不会在备份中。</p>
+                <p className="text-[12.5px] font-black leading-relaxed" style={{ color: P5R.ink }}>备份里带着你填过的 API Key，别发给别人。</p>
+                <p className="!mt-1 text-[12px] font-bold leading-relaxed" style={{ color: P5R.grey }}>背景图、头像、导入的音乐和助手的聊天原文不在里面。</p>
               </div>
 
               {/* 从备份恢复 */}
@@ -869,7 +870,8 @@ export const Account = () => {
                 </div>
               )}
 
-              <p className="text-[12px] font-semibold" style={{ color: P3R.grey }}>背景图与 API Key 不会在备份中。</p>
+              <p className="text-[12px] font-bold leading-relaxed" style={{ color: P3R.ink }}>备份里带着你填过的 API Key，别发给别人。</p>
+              <p className="!mt-1 text-[12px] font-semibold leading-relaxed" style={{ color: P3R.grey }}>背景图、头像、导入的音乐和助手的聊天原文不在里面。</p>
             </div>
 
             {/* 从备份恢复（白斜 textarea + 右下青斜纹角 + 浅青文件条） */}
@@ -1121,9 +1123,8 @@ export const Account = () => {
                 </div>
               )}
 
-              <p className="text-xs text-gray-400 dark:text-gray-500 leading-relaxed">
-                背景图与 API Key 不含在备份中。
-              </p>
+              <p className="text-xs font-semibold leading-relaxed text-gray-700 dark:text-gray-200">备份里带着你填过的 API Key，别发给别人。</p>
+              <p className="!mt-1 text-xs leading-relaxed text-gray-400 dark:text-gray-500">背景图、头像、导入的音乐和助手的聊天原文不在里面。</p>
             </div>
 
             {/* 导入 */}
