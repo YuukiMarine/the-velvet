@@ -92,7 +92,7 @@ export function tvPainter(M: YearModel, sky: HTMLImageElement | null): Painter {
       }
       default: room(c, S, t, V);
     }
-    growth(c, M, S, t, { kind: 'tv', pa: YL, pb: OR, edge: K, core: '#e0461f' });
+    growth(c, M, S, t, { kind: 'tv', pa: YL, pb: OR, edge: K, core: '#e0461f', spark: CR });
     if (S.dialA > 0) { c.save(); c.translate(195, S.dy); c.scale(S.dk, S.dk); c.fillStyle = K; disc(c, 0, 0, 84); c.fillStyle = CR; disc(c, 0, 0, 76); c.restore(); }
     dial(c, M, S, { kind: 'tv', key: OR, hot: '#e0461f', edge: K, dot: 'rgba(19,19,19,.3)', lab: K }, 92, 60, 19);
   }

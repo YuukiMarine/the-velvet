@@ -148,7 +148,7 @@ export function yearWords(r: YearRecap, M: YearModel, names: WordNames, world: W
     s2: nightTail(nh),
   };
 
-  // ── 长出来的年轮 ──
+  // ── 努力的痕迹 ──
   const sorted = [...r.attrs].sort((a, b) => b.points - a.points), top = sorted[0], second = sorted[1];
   const gone = M.firstRing > M.lastRing || !M.rings ? 0 : M.lastRing - M.firstRing + 1;
   const monthSum = M.rings ? Array.from({ length: 12 }, (_, m) => M.attrs.reduce((s, a) => s + a.cum[m] - (m ? a.cum[m - 1] : 0), 0)) : [];

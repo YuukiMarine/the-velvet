@@ -9,12 +9,21 @@ import type { Scene } from './scene';
 export const GROW_X = 195;
 export const GROW_R = 122;
 const axis = (i: number): number => -Math.PI / 2 + (i * TAU) / 5;
-/** 花瓣从花心外面开始长：头一个月再小也露得出来 */
-const petalR = (M: YearModel, v: number): number => 29 + reach(M, v, GROW_R - 13);
+const sum = (xs: readonly number[]): number => xs.reduce((s, x) => s + x, 0);
+
+// 黄：一颗磨圆了的胖五角星（第 38 批 bb 补；原来是五片花瓣，五项差得一多就歪成一块姜）
+const STAR_R = 138, STAR_EDGE = 5.5;
+/** 底子占几成：再偏科也还是一颗星，哪个角长照样看得出来 */
+const STAR_BASE = 0.58;
+/** 长到第 m 个月时五个角各多长：大小跟着总数走，长短跟着各项走 */
+export function starTips(M: YearModel, m: number): number[] {
+  const v = M.attrs.map(a => (M.rings ? grownAt(a, m) : a.v * clamp(m / 12))), all = sum(M.attrs.map(a => a.v)), g = all ? Math.sqrt(clamp(sum(v) / all)) : 0;
+  return v.map(x => STAR_BASE * STAR_R * g + reach(M, x, (1 - STAR_BASE) * STAR_R));
+}
 
 export type GrowStyle =
   | { kind: 'sea'; ink: Paint; line: Paint; fill: Paint; glow: Paint; soft?: boolean }
-  | { kind: 'tv'; pa: string; pb: string; edge: string; core: string }
+  | { kind: 'tv'; pa: string; pb: string; edge: string; core: string; spark: string }
   | { kind: 'red'; edge: string; paper: string; pa: string };
 
 /** 每个月一圈，从里往外；S.growM 是长到第几个月（小数） */
@@ -47,14 +56,33 @@ export function growth(c: Ctx, M: YearModel, S: Scene, t: number, st: GrowStyle)
       if (st.soft) { c.fillStyle = rgba(st.ink); disc(c, x, y, 5.4 + 0.5 * Math.sin(t * 1.6 + i)); }
       else spark(c, x, y, 11 + 2 * Math.sin(t * 1.6 + i), rgba(st.ink), 0.26);
     });
-  } else if (st.kind === 'tv') { // 五片花瓣，各长各的；一层一个月
-    for (let m = last; m >= first; m--) {
-      const q = Math.min(m, at);
-      if (at < m - 1) continue;
-      const outer = m === last || at < m;
-      M.attrs.forEach((a, i) => petal(c, axis(i), petalR(M, grownAt(a, q)) * clamp(at / first, 0.2, 1), outer ? 5 : 0, (m - first) % 2 ? st.pb : st.pa, st.edge));
+  } else if (st.kind === 'tv') { // 一圈一个月，黄橙相间；边转边长，长好了停正
+    const from = M.rings ? first - 1 : 0, p = clamp((at - from) / Math.max(1, last - from));
+    if (p > 0) {
+      let tips = starTips(M, at);
+      const big = sum(tips) / n / STAR_R, edge = STAR_EDGE * (0.4 + 0.6 * big);
+      c.save();
+      c.rotate(-0.7 * Math.pow(1 - p, 2.2));
+      c.lineJoin = 'round'; c.fillStyle = c.strokeStyle = st.edge; c.lineWidth = edge * 2;
+      c.save(); c.translate(8 * big, 10 * big); fatStar(c, tips); c.fill(); c.stroke(); c.restore(); // 硬影子
+      fatStar(c, tips); c.stroke();
+      for (let m = last; m >= first; m--) {
+        if (at < m - 1) continue;
+        // 扣过点数的月份可能比上个月小一点：里圈不许伸到外圈外面去
+        const lim = tips;
+        tips = starTips(M, Math.min(m, at)).map((x, i) => Math.min(x, lim[i]));
+        fatStar(c, tips);
+        c.fillStyle = (last - m) % 2 ? st.pb : st.pa;
+        c.fill();
+      }
+      fatStar(c, M.attrs.map(() => 31 * clamp(p * 2.4)), 4); c.lineWidth = 8 * clamp(p * 2.4); c.stroke(); c.fillStyle = st.core; c.fill();
+      c.restore();
+      const pop = clamp((p - 0.9) * 10);
+      if (pop > 0) { // 小闪带一圈黑边：底下一半是蓝天、一半是白云，光有奶油色在云上看不见
+        c.lineJoin = 'round'; c.strokeStyle = st.edge; c.lineWidth = 5;
+        for (const [a, r, s] of TWINKLES) { const x = Math.cos(a) * STAR_R * r, y = Math.sin(a) * STAR_R * r, q = s * pop * (0.86 + 0.18 * Math.sin(t * 2.6 + a * 3)); spark(c, x, y, q, st.spark, 0.34); c.stroke(); c.fill(); }
+      }
     }
-    if (at > 0) { c.fillStyle = st.core; disc(c, 0, 0, 25 * clamp(at * 1.4)); c.lineWidth = 3.6; c.strokeStyle = st.edge; c.stroke(); }
   } else { // 五角星：五个尖长短不一；一圈一圈红白相间，最里面那颗是黑的
     const star = (m: number, k: number): Pt[] => {
       const tips = M.attrs.map(a => Math.max(7, reach(M, grownAt(a, m), GROW_R)) * k), inner = (tips.reduce((x, y) => x + y, 0) / n) * 0.46;
@@ -72,20 +100,29 @@ export function growth(c: Ctx, M: YearModel, S: Scene, t: number, st: GrowStyle)
   }
   c.restore();
 }
-function petal(c: Ctx, a: number, r: number, lw: number, fill: string, edge: string): void {
-  c.save();
-  c.rotate(a + Math.PI / 2);
-  c.beginPath(); c.moveTo(0, 0);
-  c.bezierCurveTo(-r * 0.2 - 12, -r * 0.35, -r * 0.24 - 16, -r, 0, -r);
-  c.bezierCurveTo(r * 0.24 + 16, -r, r * 0.2 + 12, -r * 0.35, 0, 0);
+/** 星旁边的小闪：都落在两个角中间的空档里（方向、离多远、多大） */
+const TWINKLES: readonly (readonly [number, number, number])[] = [[-1.02, 0.9, 13], [4.17, 0.86, 8], [0.4, 0.98, 9], [2.78, 0.96, 12]];
+/** 胖五角星，尖和凹处都磨圆。凹进去的地方跟着两边的尖走：哪个角长，根上也跟着宽一点 */
+function fatStar(c: Ctx, tips: readonly number[], round = 1.1 + (9 * sum(tips)) / tips.length / STAR_R): void {
+  const avg = sum(tips) / tips.length, p: Pt[] = [];
+  tips.forEach((x, i) => {
+    const a = axis(i), b = a + TAU / 10, q = 0.54 * (avg / 2 + (x + tips[(i + 1) % tips.length]) / 4);
+    p.push([Math.cos(a) * x, Math.sin(a) * x], [Math.cos(b) * q, Math.sin(b) * q]);
+  });
+  const n = p.length, half = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], from = half(p[n - 1], p[0]);
+  c.beginPath(); c.moveTo(from[0], from[1]);
+  p.forEach((q, i) => { // 从一条边的中点拐到下一条边的中点；圆角大不过半条边
+    const o = p[(i + n - 1) % n], e = p[(i + 1) % n], z = half(q, e), ax = o[0] - q[0], ay = o[1] - q[1], bx = e[0] - q[0], by = e[1] - q[1], la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+    const turn = Math.acos(clamp((ax * bx + ay * by) / (la * lb || 1), -1, 1)) / 2;
+    c.arcTo(q[0], q[1], z[0], z[1], Math.min(i % 2 ? round * 1.7 : round, Math.min(la, lb) * 0.46 * Math.tan(turn)));
+    c.lineTo(z[0], z[1]);
+  });
   c.closePath();
-  if (lw) { c.lineWidth = lw * 2; c.strokeStyle = edge; c.lineJoin = 'round'; c.stroke(); }
-  c.fillStyle = fill; c.fill();
-  c.restore();
 }
-/** 第 i 项的名字写在哪（按最后长到的长度往外推一点）；坐标是相对圆心的 */
+/** 第 i 项最后长到哪（往外再推 extra）；坐标是相对圆心的 */
 export function growTip(M: YearModel, i: number, extra: number, kind: GrowStyle['kind']): Pt {
-  const v = M.attrs[i].v, r = (kind === 'tv' ? petalR(M, v) : reach(M, v, GROW_R) * (kind === 'red' ? 1.19 : 1)) + extra;
+  // 星的尖磨圆了要短一截，黑边又补回来一点：看到的尖比算出来的短 7
+  const r = (kind === 'tv' ? starTips(M, 12)[i] - 7 : reach(M, M.attrs[i].v, GROW_R) * (kind === 'red' ? 1.19 : 1)) + extra;
   return [Math.cos(axis(i)) * r, Math.sin(axis(i)) * r];
 }
 

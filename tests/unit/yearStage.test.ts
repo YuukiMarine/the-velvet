@@ -5,6 +5,9 @@
 import { describe, expect, it } from 'vitest';
 import type { YearRecap } from '@/types';
 import { buildYearModel, dayKey, grownAt, litUpTo } from '@/components/annual/art/model';
+import { starTips } from '@/components/annual/art/figures';
+import { viewOf } from '@/components/annual/art/kit';
+import { growLabel, growPlace } from '@/components/annual/scenes';
 import { type PageKey, type World, clauses, isFew, nextOf, posterFigs, posterTitle, recapPages, yearWords } from '@/components/annual/words';
 import { timeLike } from '@/utils/timeLike';
 
@@ -77,6 +80,45 @@ describe('一天一扇窗', () => {
   });
 });
 
+describe('五项长成的那颗星（黄）', () => {
+  /** 每月按 w 的比例长，五项各长 points */
+  const grown = (points: number[], w = [3, 3, 5, 5, 7, 9, 8, 20, 18, 10, 5, 7]) => {
+    const all = w.reduce((s, n) => s + n, 0);
+    return buildYearModel(base({ attrs: points.map((p, i) => ({ id: ATTRS[i][0], name: ATTRS[i][1], points: p })), growth: w.map(n => points.map(p => (p * n) / all)) } as never));
+  };
+  const YEARS = { 差得多: grown([633, 118, 183, 105, 107]), 差不多: grown([120, 104, 131, 96, 112]), 只有一样: grown([300, 0, 0, 0, 0]), 底下最长: grown([10, 20, 310, 290, 15]), 两边最长: grown([5, 400, 8, 6, 380]), 才一圈: grown([6, 3, 4, 2, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]), 没有每月的账: buildYearModel(base()) };
+
+  it('再偏科也是一颗星：最短的角不短于最长的五成八；一个月比一个月大，不会缩回去', () => {
+    for (const [name, M] of Object.entries(YEARS)) {
+      const last = starTips(M, 12);
+      expect(Math.max(...last), name).toBeCloseTo(138, 5);
+      expect(Math.min(...last), name).toBeGreaterThanOrEqual(138 * 0.58 - 1e-6);
+      for (let m = 1; m <= 12; m++) starTips(M, m).forEach((r, i) => expect(r, `${name} ${m} 月`).toBeGreaterThanOrEqual(starTips(M, m - 1)[i] - 1e-9));
+    }
+  });
+
+  it('名牌：不出屏、不互相碰、不盖住星尖、不掉进底下那块板子（各种屏高、长短名字）', () => {
+    for (const [vw, vh] of [[390, 844], [360, 640], [375, 667], [430, 932], [412, 915], [1280, 800], [844, 390]] as const) {
+      const V = viewOf(vw, vh), { gy, gk } = growPlace('tv', V);
+      for (const [name, M] of Object.entries(YEARS)) for (const half of [24, 42, 72]) {
+        const at = M.attrs.map((_, i) => growLabel('tv', M, i, V, half)), tips = starTips(M, 12), tag = `${vw}×${vh} ${name} 半宽 ${half}`;
+        at.forEach((p, i) => {
+          expect(p.left - half, tag).toBeGreaterThanOrEqual(7.9);
+          expect(p.left + half, tag).toBeLessThanOrEqual(382.1);
+          expect(p.top - 14, tag).toBeGreaterThanOrEqual(198); // 标题底下
+          expect(p.top + 14, tag).toBeLessThanOrEqual(572 + V.dk * 0.85); // 板子上沿
+          // 每个角的尖都露在外头
+          tips.forEach((r, j) => {
+            const a = -Math.PI / 2 + (j * Math.PI * 2) / 5, x = 195 + Math.cos(a) * (r - 7) * gk, y = gy + Math.sin(a) * (r - 7) * gk;
+            expect(Math.abs(x - p.left) < half && Math.abs(y - p.top) < 14, `${tag}：${i} 盖住了 ${j}`).toBe(false);
+          });
+          at.slice(0, i).forEach(q => expect(Math.abs(q.left - p.left) < half * 2 && Math.abs(q.top - p.top) < 28, tag).toBe(false));
+        });
+      }
+    }
+  });
+});
+
 describe('每一页的话', () => {
   it('来过的日子：那句话、灯最密的月份、几点亮的，都从这一年来', () => {
     const map = Array.from({ length: 365 }, (_, i) => (i >= 212 && i < 243 ? '3' : i % 4 === 0 ? '1' : '0')).join('');
@@ -89,7 +131,7 @@ describe('每一页的话', () => {
     expect(say(base({ daysMap: map, habit: { label: '早上', pct: 44 } as never })).days.s2).toBe('八月的灯最密，常常是早上亮的。');
   });
 
-  it('长出来的年轮：有几圈就是那句「就在此刻，见证你的成长」；只有一圈、没有每月的账各有说法', () => {
+  it('努力的痕迹：有几圈就是那句「就在此刻，见证你的成长」；只有一圈、没有每月的账各有说法', () => {
     const grow = (from: number, to = 11) => Array.from({ length: 12 }, (_, m) => (m >= from && m <= to ? [m + 1, 0, 0, 0, 0] : [0, 0, 0, 0, 0]));
     // 哪个月开始长的、当年看还是过后重温，都是同一句
     for (const w of [say(base({ growth: grow(0) })), say(base({ growth: grow(8) })), say(base({ growth: grow(0, 10) }), { now: new Date(2027, 4, 3, 12) })]) {
