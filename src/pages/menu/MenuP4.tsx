@@ -4,6 +4,7 @@
  * 对着原作来的：黄到橙的底、斜着切开的一条蓝天、压着半边画面的黑色大剪影（这里是戴眼镜的黑猫）；高反差衬线字
  * 一行行往右下走，全都朝同一个方向抬头，在黄底上是黑字、到天空和剪影上翻成黄字；选中的放大一倍，字缘带彩色错位，
  * 开头压一块反色；白、黄、黑三朵六瓣花，黄花瓣一直在飘；右下一条深色药丸写说明，前面一颗 ✦。
+ * 入场照官方预告片逐帧对的：斜光条扫过去 → 剪影先是一片橙、再露出细节 → 天空斜着切进来 → 花一朵朵弹开。
  * 9:16 改的：剪影从左侧占到底部，下半截的字全落在它身上；队员栏只留自己，放右上。
  */
 import type { CSSProperties } from 'react';
@@ -27,6 +28,7 @@ export const MenuP4 = ({ entries, selected, profile, gesture, onKey, live }: Men
       <div aria-hidden className="m4-stage">
         <div className="m4-sky"><img src="/assets/terminal/p4-cloud-sky-1200.webp" alt="" decoding="async" /></div>
         <div className="m4-sky m4-sky2"><img src="/assets/terminal/p4-cloud-sky-480.webp" alt="" decoding="async" /></div>
+        <i className="m4-beam" />
         {PETALS.map(([left, size, sec, delay], i) => <i key={i} className="m4-petal" style={{ left: `${left}%`, width: size, height: size * 1.7, animationDuration: `${sec}s`, animationDelay: `${delay}s` }} />)}
       </div>
 

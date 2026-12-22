@@ -4,10 +4,12 @@
  * 对着原作来的：整屏是海，左边一条白、上面压着竖排黑字，人（这里是黑猫）头朝下沉着；词一个叠一个往下落，
  * 每个的角度、缩进、颜色都不同，离水面越远越暗；选中的那个放大、转起来，黑字被一片白色尖片切过，切到的部分翻红；
  * 左上白签是「钱包」，右上是队员栏，右下一句说明拖一条线到屏幕边。
+ * 入场照官方预告片逐帧对的：水柱从上砸开露出海 → 人倒着落下来 → 字从最下面一行往上浮 → 选中的那行最后亮，边上再补一道粉。
  * 9:16 改的：队员栏只留自己、并到右上角；词列从中间挪到右边，给左边的白条和猫让位；入口名写在大字右侧。
  */
 import type { CSSProperties } from 'react';
 import { Sea } from '@/components/p3r/Sea';
+import { Splash } from '@/components/p3r/Splash';
 import { useT } from '@/i18n/core';
 import { CatSinking } from './CatSinking';
 import type { MenuFormProps } from './types';
@@ -24,6 +26,7 @@ export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live }: Men
   return (
     <div className="m3" data-still={live ? undefined : ''}>
       <div aria-hidden className="m3-stage"><Sea live={live} /></div>
+      {live && <div aria-hidden className="m3-splash"><Splash /></div>}
       <div aria-hidden className="m3-fig">
         <i className="m3-slab" /><i className="m3-band" />
         <b className="m3-title"><span>{t('menu.title')}</span><small>01</small></b>
@@ -51,7 +54,7 @@ export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live }: Men
             <button
               key={e.key} ref={e.ref} type="button" data-menu-key={e.key} aria-current={on ? 'true' : undefined} aria-label={e.name}
               className="m3-row" data-tone={tone} data-on={on ? '' : undefined}
-              style={{ '--x': x, '--r': `${rot}deg`, '--i': i } as CSSProperties}
+              style={{ '--x': x, '--r': `${rot}deg`, '--i': entries.length - 1 - i } as CSSProperties}
               onClick={(ev) => { if (ev.detail === 0) onKey(e); }}
             >
               <span className="m3-in">

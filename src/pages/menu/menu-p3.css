@@ -1,12 +1,13 @@
 /* 蓝频道主菜单（MenuP3.tsx）。尺寸按 390 宽的稿子写，--u 是一个稿子像素 */
 .m3 { --u: calc(min(100vw, 460px) / 390); position: relative; min-height: calc(100dvh - 88px - env(safe-area-inset-top, 0px)); margin: 0 -16px; padding: calc(var(--u) * 6) 0 calc(var(--u) * 30); display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; font-weight: 900; overflow: clip; }
 .m3-stage { position: fixed; inset: 0; z-index: 0; }
+.m3-splash { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
 .m3-fig { position: absolute; inset: calc(var(--u) * -60) 0 0; z-index: 1; pointer-events: none; }
-.m3-band { position: absolute; left: 0; top: 0; bottom: -40px; width: calc(var(--u) * 122); background: var(--m3-paper, #fff); clip-path: polygon(0 0, 100% 0, 58% 100%, 0 100%); animation: m3-side .34s cubic-bezier(.16, 1, .3, 1) both; }
-.m3-slab { position: absolute; left: 0; top: 0; bottom: -40px; width: calc(var(--u) * 150); background: var(--m3-slab, #35d9ff); opacity: .55; clip-path: polygon(0 0, 100% 0, 46% 100%, 0 100%); animation: m3-side .44s .04s cubic-bezier(.16, 1, .3, 1) both; }
-.m3-title { position: absolute; left: calc(var(--u) * -18); top: calc(var(--u) * 26); display: flex; gap: .18em; writing-mode: vertical-rl; font: 900 calc(var(--u) * 148)/.78 "Velvet Blue Display", "Noto Sans SC Black", sans-serif; letter-spacing: -.06em; text-transform: uppercase; color: var(--m3-ink, #050a1e); animation: m3-drop .46s .06s cubic-bezier(.16, 1, .3, 1) both; }
+.m3-band { position: absolute; left: 0; top: 0; bottom: -40px; width: calc(var(--u) * 122); background: var(--m3-paper, #fff); clip-path: polygon(0 0, 100% 0, 58% 100%, 0 100%); animation: m3-side .34s .2s cubic-bezier(.16, 1, .3, 1) both; }
+.m3-slab { position: absolute; left: 0; top: 0; bottom: -40px; width: calc(var(--u) * 150); background: var(--m3-slab, #35d9ff); opacity: .55; clip-path: polygon(0 0, 100% 0, 46% 100%, 0 100%); animation: m3-side .44s .24s cubic-bezier(.16, 1, .3, 1) both; }
+.m3-title { position: absolute; left: calc(var(--u) * -18); top: calc(var(--u) * 26); display: flex; gap: .18em; writing-mode: vertical-rl; font: 900 calc(var(--u) * 148)/.78 "Velvet Blue Display", "Noto Sans SC Black", sans-serif; letter-spacing: -.06em; text-transform: uppercase; color: var(--m3-ink, #050a1e); animation: m3-drop .5s .24s cubic-bezier(.16, 1, .3, 1) both; }
 .m3-title small { order: -1; font-size: .62em; line-height: 1.2; color: var(--m3-ghost, #8b919c); }
-.m3-fall { position: absolute; left: calc(var(--u) * -30); top: calc(var(--u) * 246); width: calc(var(--u) * 206); animation: m3-fall 1.1s .08s cubic-bezier(.12, .9, .2, 1) both; }
+.m3-fall { position: absolute; left: calc(var(--u) * -30); top: calc(var(--u) * 246); width: calc(var(--u) * 206); animation: m3-fall .9s .22s cubic-bezier(.12, .9, .2, 1) both; }
 .m3-cat { display: block; width: 100%; color: var(--m3-ink, #050a1e); transform: rotate(196deg); animation: m3-float 8s ease-in-out infinite; }
 .m3-cat .cat-halo { stroke: var(--m3-halo, #fff); stroke-width: 11; stroke-linejoin: round; color: var(--m3-halo, #fff); }
 .m3-cat .cat-cord { stroke: var(--m3-cord, #0a4dff); stroke-width: 4; stroke-linecap: round; }
@@ -33,7 +34,7 @@
 .m3-face img { width: 100%; height: 100%; object-fit: cover; }
 
 .m3-list { position: relative; z-index: 2; margin: auto 0 0 calc(var(--u) * 142); padding: calc(var(--u) * 26) 0 calc(var(--u) * 10); touch-action: pan-y; }
-.m3-row { position: relative; display: block; width: 100%; height: calc(var(--u) * 50); padding: 0; background: none; border: 0; text-align: left; color: var(--m3-t1, #17c6fb); transition: height .18s cubic-bezier(.16, 1, .3, 1); animation: m3-in .36s calc(.1s + var(--i) * .032s) cubic-bezier(.16, 1, .3, 1) both; }
+.m3-row { position: relative; display: block; width: 100%; height: calc(var(--u) * 50); padding: 0; background: none; border: 0; text-align: left; color: var(--m3-t1, #17c6fb); transition: height .18s cubic-bezier(.16, 1, .3, 1); animation: m3-rise .3s calc(.16s + var(--i) * .036s) cubic-bezier(.16, 1, .3, 1) both; }
 .m3-row[data-tone="2"] { color: var(--m3-t2, #71ecff); } .m3-row[data-tone="3"] { color: var(--m3-t3, #b4fdff); } .m3-row[data-tone="4"] { color: var(--m3-t4, #3f84ff); } .m3-row[data-tone="5"] { color: var(--m3-t5, #4c8cff); }
 .m3-in { position: absolute; left: calc(var(--u) * var(--x)); top: 50%; display: flex; align-items: baseline; white-space: nowrap; transform: translateY(-50%) rotate(var(--r)); transform-origin: 30% 50%; transition: transform .2s cubic-bezier(.16, 1, .3, 1); }
 .m3-word { font: 900 calc(var(--u) * 45)/.9 "Velvet Blue Display", "Noto Sans SC Black", sans-serif; letter-spacing: -.055em; text-transform: uppercase; padding-right: .06em; }
@@ -46,7 +47,7 @@
 .m3-cut { position: absolute; inset: calc(var(--u) * -26) calc(var(--u) * -54) calc(var(--u) * -10) calc(var(--u) * -22); animation: m3-cut .22s cubic-bezier(.16, 1, .3, 1) both; }
 .m3-shard, .m3-red { clip-path: polygon(0 88%, 100% 6%, 86% 64%); }
 .m3-shard { position: absolute; inset: 0; background: #fff; }
-.m3-shard2 { position: absolute; inset: 0; background: var(--m3-pink, #ff5fae); clip-path: polygon(2% 90%, 104% -4%, 90% 70%); }
+.m3-shard2 { position: absolute; inset: 0; background: var(--m3-pink, #ff5fae); clip-path: polygon(2% 90%, 104% -4%, 90% 70%); animation: m3-edge .2s .2s cubic-bezier(.16, 1, .3, 1) both; }
 .m3-cut .m3-red { position: absolute; inset: 0; box-sizing: border-box; padding: calc(var(--u) * 26) 0 0 calc(var(--u) * 22); color: #ff0a1e; font-size: calc(var(--u) * 70); line-height: .9; }
 
 .m3-note { position: relative; z-index: 2; align-self: flex-end; margin: calc(var(--u) * 4) 0 0; padding: 0 calc(var(--u) * 16) 0 calc(var(--u) * 30); text-align: right; color: #fff; animation: m3-note .28s cubic-bezier(.16, 1, .3, 1) both; }
@@ -55,6 +56,8 @@
 
 @keyframes m3-side { from { transform: translateX(-100%); } }
 @keyframes m3-drop { from { transform: translateY(-36%); opacity: 0; } }
+@keyframes m3-rise { from { transform: translateY(18px); opacity: 0; } }
+@keyframes m3-edge { from { transform: translate(-7px, 5px); } }
 @keyframes m3-in { from { transform: translateX(56px) skewX(-14deg); opacity: 0; } }
 @keyframes m3-note { from { transform: translateX(40px); opacity: 0; } }
 @keyframes m3-cut { from { transform: rotate(-9deg) scaleX(.2); opacity: 0; } }

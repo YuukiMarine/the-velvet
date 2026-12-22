@@ -5,14 +5,15 @@
 .m4-sky img { position: absolute; left: -10%; top: 0; width: 125%; height: 100%; object-fit: cover; object-position: 50% 60%; transform: scaleX(-1); filter: saturate(1.35) hue-rotate(-12deg) brightness(1.05); animation: m4-cloud 40s ease-in-out infinite alternate; }
 .m4-sky2 { top: auto; bottom: 0; height: calc(var(--u) * 190); clip-path: polygon(100% 40%, 100% 78%, 60% 100%, 40% 100%); opacity: .9; }
 .m4-art { position: absolute; z-index: -1; left: 0; top: calc(var(--u) * -152); width: calc(var(--u) * 390); height: calc(var(--u) * 1200); pointer-events: none; }
-.m4-cat { position: absolute; inset: 0; width: 100%; height: 100%; animation: m4-cat .42s cubic-bezier(.16, 1, .3, 1) both; }
+.m4-cat { position: absolute; inset: 0; width: 100%; height: 100%; animation: m4-cat .4s cubic-bezier(.16, 1, .3, 1) both, m4-flat .14s step-end both; }
 .m4-bloom { position: absolute; display: block; }
 .m4-bloom > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.m4-bloom1 { right: calc(var(--u) * -38); top: calc(var(--u) * 562); width: calc(var(--u) * 142); height: calc(var(--u) * 142); animation: m4-spin 46s linear infinite; }
+.m4-bloom1 { right: calc(var(--u) * -38); top: calc(var(--u) * 562); width: calc(var(--u) * 142); height: calc(var(--u) * 142); animation: m4-pop .34s .26s cubic-bezier(.2, 1.7, .4, 1) both, m4-spin 46s .6s linear infinite; }
 .m4-bloom1 > svg:first-child { left: -5%; top: 4%; }
-.m4-bloom2 { left: calc(var(--u) * 14); top: calc(var(--u) * 632); width: calc(var(--u) * 92); height: calc(var(--u) * 92); animation: m4-spin 34s linear infinite reverse; }
+.m4-bloom2 { left: calc(var(--u) * 14); top: calc(var(--u) * 632); width: calc(var(--u) * 92); height: calc(var(--u) * 92); animation: m4-pop .34s .38s cubic-bezier(.2, 1.7, .4, 1) both, m4-spin 34s .72s linear infinite reverse; }
 .m4-bloom2 > svg:nth-child(1) { left: 3%; } .m4-bloom2 > svg:nth-child(2) { left: -3%; }
-.m4-bloom3 { right: calc(var(--u) * 82); top: calc(var(--u) * 664); width: calc(var(--u) * 42); height: calc(var(--u) * 42); animation: m4-spin 20s linear infinite; }
+.m4-bloom3 { right: calc(var(--u) * 82); top: calc(var(--u) * 664); width: calc(var(--u) * 42); height: calc(var(--u) * 42); animation: m4-pop .3s .32s cubic-bezier(.2, 1.7, .4, 1) both, m4-spin 20s .62s linear infinite; }
+.m4-beam { position: absolute; inset: -20% -60%; background: repeating-linear-gradient(56deg, transparent 0 34px, rgba(255, 255, 255, .9) 34px 37px, transparent 37px 58px, rgba(255, 170, 0, .75) 58px 78px, transparent 78px 96px, #fff200 96px 124px); -webkit-mask-image: linear-gradient(56deg, transparent 30%, #000 46% 54%, transparent 70%); mask-image: linear-gradient(56deg, transparent 30%, #000 46% 54%, transparent 70%); animation: m4-beam .62s cubic-bezier(.3, 0, .2, 1) both; }
 .m4-petal { position: absolute; top: -40px; background: #ffee00; border-radius: 0 80% 0 80%; animation: m4-petal 12s linear infinite; }
 
 .m4-head { position: relative; z-index: 3; display: flex; justify-content: flex-end; padding: 0 calc(var(--u) * 12); }
@@ -57,6 +58,10 @@
 @keyframes m4-sky { from { transform: translate(60%, -22%); } }
 @keyframes m4-cloud { to { transform: scaleX(-1) translateX(-7%); } }
 @keyframes m4-cat { from { transform: translate(-46%, 9%); } }
+@keyframes m4-beam { from { transform: translateX(-70%); } to { transform: translateX(70%); } }
+/* 头两帧只有一片橙色的剪影 */
+@keyframes m4-flat { from { filter: brightness(0) invert(70%) sepia(98%) saturate(2200%) hue-rotate(1deg); } }
+@keyframes m4-pop { from { transform: scale(0) rotate(-90deg); } }
 @keyframes m4-spin { to { transform: rotate(360deg); } }
 @keyframes m4-petal { from { transform: translate3d(0, 0, 0) rotate(0) rotateY(0); } to { transform: translate3d(-90px, 112vh, 0) rotate(420deg) rotateY(720deg); } }
 @keyframes m4-in { from { transform: translate(46px, -14px); opacity: 0; } }
@@ -64,6 +69,7 @@
 @keyframes m4-slip { from { transform: scaleX(0); } }
 @keyframes m4-flip { from { transform: translateX(calc(var(--u) * 240)); } }
 .m4[data-still] * { animation: none !important; transition: none !important; }
+.m4[data-still] .m4-beam { display: none; }
 /* 夜间：黄底换成紫的夜空，黑影不变，字全翻黄 */
 :root.dark[data-ui-channel="p4"] .m4-stage { background: linear-gradient(162deg, #41217c 0 24%, #2b1558 56%, #160a30 100%); }
 :root.dark[data-ui-channel="p4"] .m4 .m4-sky img, :root.dark[data-ui-channel="p4"] .m4 .m4-slip img { filter: saturate(.8) hue-rotate(28deg) brightness(.5); }

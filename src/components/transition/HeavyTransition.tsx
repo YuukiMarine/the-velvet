@@ -5,8 +5,8 @@
  * playHeavyTransition(midpoint) 触发当前频道的演出：
  *   P5 star-tear   ：主题色条+黑条 -20° 斜扫铺满 → midpoint → 幕布被星形「反撕」离场
  *                    （clip 幕布为星形，expanded→collapsed morph，新页从四缘向中心显现）；
- *   P4 stripe-sweep：五色信号带横扫铺满 → midpoint → 续扫出右缘（切镜）；
- *   P3 wave-slice  ：四片深蓝斜切片左右交错合拢 → midpoint → 反向滑开（水面切片）；
+ *   P4 iris        ：四角星从正中炸开，黑、天空、黄三圈撑满 → midpoint → 黄幕正中再开一颗星（curtains.tsx）；
+ *   P3 splash      ：水柱从上砸下来灌满 → midpoint → 从中间裂开、流走（curtains.tsx）；
  *   neutral fade   ：黑幕淡入淡出。
  * 总时长 0.7~1.0s（guide §7.1 重 cut-in 档）；只用 transform/clip-path/opacity。
  *
@@ -21,6 +21,7 @@ import { gsap } from '@/utils/gsap';
 import { useBoldness } from '@/utils/boldness';
 import { zClass } from '@/utils/zIndex';
 import { buildStar, STAR_SPIKES } from './starPath';
+import { IrisAct, SplashAct } from './curtains';
 import { _registerTransitionLayer, type HeavyTransitionRequest } from '@/ui/transitionDirector';
 
 interface ActProps {
@@ -179,158 +180,6 @@ const starPts5 = (R: number): string => {
 const STAMP_OUTER = starPts5(50);
 const STAMP_MID = starPts5(41);
 const STAMP_CORE = starPts5(33);
-
-// ── P4：斜楔切镜 v2 ─────────────────────────────────────────────────────────
-// 旧版是五条水平色带横扫（与频道现行语汇脱节，用户口径「不符合主题风格/太简陋」）。
-// 现在：墨楔自上、黄楔自下沿斜缝合拢（各带奶油棱线），缝上一条六色彩虹缎带扫过，
-// 中心奶油四角星砸下 → midpoint → 楔沿原方向继续滑出（切镜）。
-// 楔的 clip 顶点用负/超界百分比外扩，滑入滑出全程无露缝。
-const P4_RAINBOW = ['#e94b4b', '#f9a11b', '#ffd900', '#57c15e', '#39a8e0', '#8d6bc7'];
-/** 星外彩虹圈几何（viewBox 100 坐标系）：半径/环宽/周长/单段弧长（六等分） */
-const P4_RING_R = 38;
-const P4_RING_W = 6.5;
-const P4_RING_C = 2 * Math.PI * P4_RING_R;
-const P4_RING_SEG = P4_RING_C / 6;
-/** 长尖四角星（与轮盘同形：二次曲线、腰收 0.14R） */
-const p4StarD = (() => {
-  const R = 46, q = R * 0.14, c = 50;
-  return `M${c} ${c - R} Q${c + q} ${c - q} ${c + R} ${c} Q${c + q} ${c + q} ${c} ${c + R} Q${c - q} ${c + q} ${c - R} ${c} Q${c - q} ${c - q} ${c} ${c - R}Z`;
-})();
-
-const WedgeCutAct = ({ midpoint, onDone }: ActProps) => {
-  const [phase, setPhase] = useState<'in' | 'out'>('in');
-  useTimeline([
-    [300, midpoint],
-    [430, () => setPhase('out')],
-    [780, onDone],
-  ]);
-  const EASE: [number, number, number, number] = [0.85, 0, 0.15, 1];
-  return (
-    <div className={`fixed inset-0 ${zClass.transition} pointer-events-auto overflow-hidden`} aria-hidden>
-      {/* 墨楔（带奶油底衬露出棱线）：自上砸下，out 继续向下走完（切镜，不回头） */}
-      <motion.div
-        className="absolute inset-0"
-        initial={{ y: '-115%' }}
-        animate={{ y: phase === 'in' ? '0%' : '118%' }}
-        transition={{ duration: phase === 'in' ? 0.24 : 0.3, ease: EASE }}
-      >
-        <div className="absolute inset-0" style={{ background: '#fff6d0', clipPath: 'polygon(-40% -40%, 140% -40%, 140% 45%, -40% 77%)' }} />
-        <div className="absolute inset-0" style={{ background: '#131313', clipPath: 'polygon(-40% -40%, 140% -40%, 140% 42.5%, -40% 74.5%)' }} />
-        {/* 彩虹缎带：贴着墨楔下缘（同一层里，跟着楔进出） */}
-        <div
-          className="absolute left-[-30%] right-[-30%]"
-          style={{
-            top: '54%',
-            height: 13,
-            transform: 'rotate(-11.3deg)',
-            background: `linear-gradient(180deg, ${P4_RAINBOW.map((c, i) => `${c} ${(i / 6) * 100}% ${((i + 1) / 6) * 100}%`).join(', ')})`,
-          }}
-        />
-      </motion.div>
-      {/* 黄楔：自下顶上，out 继续向上走完 */}
-      <motion.div
-        className="absolute inset-0"
-        initial={{ y: '115%' }}
-        animate={{ y: phase === 'in' ? '0%' : '-118%' }}
-        transition={{ duration: phase === 'in' ? 0.24 : 0.3, delay: phase === 'in' ? 0.03 : 0, ease: EASE }}
-      >
-        <div className="absolute inset-0" style={{ background: '#fff6d0', clipPath: 'polygon(-40% 71%, 140% 39%, 140% 140%, -40% 140%)' }} />
-        <div className="absolute inset-0" style={{ background: 'var(--ui-bg, #ffd900)', clipPath: 'polygon(-40% 73.5%, 140% 41.5%, 140% 140%, -40% 140%)' }} />
-      </motion.div>
-      {/* 中心四角星 + 环绕的六色彩虹圈：合拢后一起砸下，out 随黄楔方向甩出。
-          圈是星的伴生件，放同一个 motion 容器里，位移/缩放全程咬合不脱节。 */}
-      <motion.div
-        className="absolute left-1/2 top-1/2"
-        style={{ width: 170, height: 170, marginLeft: -85, marginTop: -85 }}
-        initial={{ scale: 0, rotate: -120 }}
-        animate={phase === 'in' ? { scale: 1, rotate: 0, y: 0 } : { scale: 0.7, rotate: 40, y: '-140vh' }}
-        transition={phase === 'in' ? { type: 'spring', stiffness: 320, damping: 17, delay: 0.2 } : { duration: 0.3, ease: EASE }}
-      >
-        {/* 彩虹圈：六段等分弧（各 60°），自转一圈半；描边式圆环不遮星，
-            墨色底环压在彩虹下当锁边（黄舞台上纯彩虹会发飘）。 */}
-        <motion.svg
-          className="absolute left-1/2 top-1/2"
-          viewBox="0 0 100 100"
-          width={244}
-          height={244}
-          style={{ marginLeft: -122, marginTop: -122, overflow: 'visible' }}
-          initial={{ rotate: -70, opacity: 0 }}
-          animate={{ rotate: 130, opacity: 1 }}
-          transition={{ rotate: { duration: 0.72, ease: 'easeOut' }, opacity: { duration: 0.14, delay: 0.18 } }}
-        >
-          <circle cx="50" cy="50" r={P4_RING_R} fill="none" stroke="rgba(19,19,19,0.42)" strokeWidth={P4_RING_W + 1.6} />
-          {P4_RAINBOW.map((c, i) => (
-            <circle
-              key={i}
-              cx="50"
-              cy="50"
-              r={P4_RING_R}
-              fill="none"
-              stroke={c}
-              strokeWidth={P4_RING_W}
-              strokeDasharray={`${P4_RING_SEG} ${P4_RING_C - P4_RING_SEG}`}
-              strokeDashoffset={-i * P4_RING_SEG}
-              transform="rotate(-90 50 50)"
-            />
-          ))}
-        </motion.svg>
-        <svg viewBox="0 0 100 100" width={170} height={170} style={{ overflow: 'visible' }}>
-          <path d={p4StarD} fill="#fff6d0" />
-        </svg>
-      </motion.div>
-    </div>
-  );
-};
-
-// ── P3：白日水面斜栅 v2 ─────────────────────────────────────────────────────
-// 旧版四片深蓝在近白的「白日水面」频道里像换了个 App（用户口径「不符合主题风格」），
-// 且逐片各自 skew 时屏角会露缝。现在：白/浅青/亮蓝/青交替的五条竖栅左右交错合拢，
-// skew 写在**外层容器**上（容器 inset -30% 出血）——所有栅条同一坐标系，
-// 任何高度上的水平偏移都一致，几何上不可能开缝。合拢后中心洋红双片一戳，
-// 栅条反向滑开。总时长 0.74s。
-const P3_SLATS = [
-  { bg: '#ffffff', from: -1 },
-  { bg: 'var(--p3r-cyan-pale, #cfeaf6)', from: 1 },
-  { bg: 'var(--p3r-blue, #1b57ff)', from: -1 },
-  { bg: 'var(--p3r-cyan, #35d1e8)', from: 1 },
-  { bg: '#eef5f9', from: -1 },
-];
-
-const WaveSliceAct = ({ midpoint, onDone }: ActProps) => {
-  const [phase, setPhase] = useState<'in' | 'out'>('in');
-  useTimeline([
-    [300, midpoint],
-    [400, () => setPhase('out')],
-    [740, onDone],
-  ]);
-  return (
-    <div className={`fixed inset-0 ${zClass.transition} pointer-events-auto overflow-hidden`} aria-hidden>
-      <div className="absolute inset-[-30%]" style={{ transform: 'skewX(-12deg)' }}>
-        {P3_SLATS.map((sl, i) => (
-          <motion.div
-            key={i}
-            className="absolute bottom-0 top-0"
-            style={{ background: sl.bg, width: '21%', left: `${i * 20}%`, borderRight: i % 2 ? undefined : '2px solid rgba(53,209,232,0.55)' }}
-            initial={{ x: `${sl.from * 160}vw` }}
-            animate={{ x: phase === 'in' ? '0vw' : `${-sl.from * 160}vw` }}
-            transition={{ duration: phase === 'in' ? 0.26 : 0.3, delay: i * 0.035, ease: [0.16, 1, 0.3, 1] }}
-          />
-        ))}
-      </div>
-      {/* 中心签名句点：青片 + 洋红片错位戳入（频道句点语法），随栅条滑开一并淡走 */}
-      <motion.div
-        className="absolute left-1/2 top-1/2"
-        style={{ width: 84, height: 40, marginLeft: -42, marginTop: -20 }}
-        initial={{ scale: 0, opacity: 0 }}
-        animate={phase === 'in' ? { scale: 1, opacity: 1 } : { scale: 0.6, opacity: 0 }}
-        transition={phase === 'in' ? { type: 'spring', stiffness: 420, damping: 18, delay: 0.24 } : { duration: 0.16 }}
-      >
-        <span className="absolute left-0 top-0 h-full w-[52px]" style={{ background: 'var(--p3r-cyan, #35d1e8)', clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />
-        <span className="absolute left-[44px] top-[10px] h-[26px] w-[36px]" style={{ background: 'var(--p3r-magenta, #f0417f)', clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />
-      </motion.div>
-    </div>
-  );
-};
 
 // ── water：纯粗波纹擦洗（P8.4 试验，底部栏切换指定）──────────────────────────
 // 无蒙版无填充：2 圈粗蓝系波纹从点击点外扩、速率各异；切页与波纹**同帧开始**
@@ -504,9 +353,9 @@ export const TransitionLayer = () => {
     case 'p5':
       return <StarTearAct key={req.id} {...props} />;
     case 'p4':
-      return <WedgeCutAct key={req.id} {...props} />;
+      return <IrisAct key={req.id} {...props} />;
     case 'p3':
-      return <WaveSliceAct key={req.id} {...props} />;
+      return <SplashAct key={req.id} {...props} />;
     default:
       return <FadeAct key={req.id} {...props} />;
   }
