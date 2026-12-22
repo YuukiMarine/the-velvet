@@ -287,7 +287,7 @@ import { generateDefeatLetter, type FinalBossFacts } from '@/utils/battleAI';
 import { ATTRIBUTE_IDS, normalizeAttributeLevelTitles } from '@/utils/attributeLevelTitles';
 import { levelForPoints, masteryOf, thresholdsOf } from '@/utils/levels';
 import { peekWeatherNow, RECORD_WEATHER_MAX_AGE_MS, weatherConfigOf } from '@/utils/weather';
-import { seasonMarkOf } from '@/utils/calendar';
+import { seasonMarksOn } from '@/utils/calendar';
 import { generateWeekQuests, previousWeekKey, questBoardUnlocked, questDone, questTitle, swapQuestFor, weekRangeOf, weekRangeOfKey, type QuestData } from '@/utils/questBoard';
 import { meetingReminder } from '@/utils/orgLogic';
 import { resolveLevelDifficulty } from '@/utils/levelDifficulty';
@@ -2011,8 +2011,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     // 岁时印章（第 6 轮）：当天是节气 / 节日、且这条是当下记的用户记录 → 收进岁时册（只打开 App 不算，用户口径）
     if (isTodayUserRecord) {
       try {
-        const mark = seasonMarkOf(toLocalDateKey(activityDate));
-        if (mark && !(await db.stamps.get(mark.key))) {
+        for (const mark of seasonMarksOn(toLocalDateKey(activityDate))) {
+          if (await db.stamps.get(mark.key)) continue;
           await db.stamps.put({ id: mark.key, kind: mark.kind, name: mark.name, date: mark.date, year: Number(mark.date.slice(0, 4)), collectedAt: new Date().toISOString() });
         }
       } catch { /* 印章收不进不影响记录本身 */ }

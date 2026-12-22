@@ -13,7 +13,7 @@
  *
  * 不 import store（store 反过来 import 这里），日期键等小工具本地实现。
  */
-import { seasonMarkOf } from '@/utils/calendar';
+import { seasonNamesOn } from '@/utils/calendar';
 import { db } from '@/db';
 import type { Activity, Attribute, AttributeId, NavigatorPreset, PeriodSummary, Settings, SummaryPeriod, SummaryPromptPreset } from '@/types';
 import { TAROT_BY_ID } from '@/constants/tarot';
@@ -209,8 +209,6 @@ const seasonOf = (d: Date): string => {
 
 // 节日表（公历 + 农历查表）已并入 utils/calendar（第 6 轮：岁时印章与首页节令共用）；
 // 简报里节气也算「节日」——那天的印章就是它。
-const festivalOf = (key: string): string | undefined => seasonMarkOf(key)?.name;
-
 /** 遍历 [start, end] 的日期键 */
 function eachDay(start: string, end: string): string[] {
   const out: string[] = [];
@@ -492,10 +490,10 @@ export async function buildSummaryBrief(params: {
     ongoing ? `（本期还没过完，到今天是第 ${eachDay(startDate, effectiveEnd).length} 天）` : '（本期已结束）'}`);
   if (joinedKey) lines.push(`客人是这一年的${mdOf(fromKey(joinedKey))}才开始在这里记录的：在那之前没有记录不算空白，下面「有记录的日子」也从这天算起`);
   // 年度不列：一年二十来个节日排成一串只是噪音（实测模型会挨个点名）
-  const fest = annual ? [] : eachDay(startDate, endDate).map(k => ({ k, f: festivalOf(k) })).filter(x => x.f);
+  const fest = annual ? [] : eachDay(startDate, endDate).map(k => ({ k, f: seasonNamesOn(k) })).filter(x => x.f);
   if (fest.length) lines.push(`本期里的节日：${fest.map(x => `${x.f}（${shortMd(fromKey(x.k))}）`).join('、')}`);
   const after = eachDay(dateKeyOf(new Date(endD.getTime() + 86400000)), dateKeyOf(new Date(endD.getTime() + 10 * 86400000)))
-    .map(k => ({ k, f: festivalOf(k) })).filter(x => x.f);
+    .map(k => ({ k, f: seasonNamesOn(k) })).filter(x => x.f);
   if (after.length) lines.push(`下期临近：${after.slice(0, 2).map(x => `${x.f}（${shortMd(fromKey(x.k))}）`).join('、')}`);
   lines.push('');
 

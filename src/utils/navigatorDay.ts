@@ -14,7 +14,7 @@
 import { db } from '@/db';
 import { chatComplete, getAIConfig } from '@/utils/aiClient';
 import { moonPhaseOf } from '@/utils/moonPhase';
-import { seasonMarkOf, seasonOfDate, SEASON_META } from '@/utils/calendar';
+import { seasonNamesOn, seasonOfDate, SEASON_META } from '@/utils/calendar';
 import { fetchWeatherNow, peekWeatherNow, weatherConfigOf, weatherReady, type WeatherNow } from '@/utils/weather';
 import { dayLabelCN, daysBetween, keyOfDate, weekdayCN } from '@/utils/navigatorClock';
 import { BUILTIN_NAVIGATOR_PRESETS, personaWithExamples } from '@/constants/navigatorPresets';
@@ -134,7 +134,7 @@ export async function ownDayFacts(settings: Settings, now: Date = new Date()): P
     dateKey,
     dayLabel: dayLabelCN(dateKey),
     season: SEASON_META[seasonOfDate(dateKey)].name,
-    mark: seasonMarkOf(dateKey)?.name,
+    mark: seasonNamesOn(dateKey),
     moon: { name: moon.name, full: moon.full, illum: Math.round(moon.illum * 100) },
     weather: w ? { text: w.text, temp: w.temp, icon: w.icon } : null,
     timeOfDay: timeOfDayOf(now.getHours()),

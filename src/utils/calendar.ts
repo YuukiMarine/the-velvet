@@ -1,19 +1,25 @@
 /**
- * 岁时（2.7.0.6 第 6 轮）：二十四节气 + 节日 + 每天一句小注。
+ * 岁时（2.7.0.6 第 6 轮）：二十四节气 + 节日。卡上的字在 constants/seasonCopy。
  *
  * 节气按天文算（太阳视黄经 = k × 15°，Meeus 低精度公式 + 牛顿迭代），按**北京时间**取日期——
- * 年历上的节气就是这么定的；与 2025、2026 两年的年历逐一对过（48/48）。每年只算一次，缓存。
- * 农历节日本地算不出（要闰月规则），查表：2026～2028 那份从成长总结搬过来，2029～2030 是按年历抄的，
- * 2028 年底前再对一次年历（见 PRD §11.5）。
+ * 年历上的节气就是这么定的。每年只算一次，缓存。
+ * 农历节日本地算不出（要闰月规则），查表到 2035 年。
+ * 两样都和香港天文台的「公历与农历日期对照表」2026～2035 逐天对过（tests/unit/calendar.test.ts，第 39 批）；
+ * 别拿浏览器自带的农历（Intl 的 chinese 历）去核——它把 2027、2030 两年的春节都算错了一天。
  */
+import { FESTIVAL_NOTES, SEASON_YEAR_LINES, SOLAR_TERM_HOU, SOLAR_TERM_NOTES } from '@/constants/seasonCopy';
 
 export interface SeasonMark {
   /** 唯一键：`${YYYY-MM-DD}-${kind}-${slug}` */
   key: string;
   name: string;
   kind: 'term' | 'festival';
-  /** 一行小注（写死，不走 AI） */
+  /** 一两句小注（写死，不走 AI） */
   note: string;
+  /** 节气的三候 */
+  hou?: readonly [string, string, string];
+  /** 只跟这一年有关的一行：放假安排、中秋的月亮几点最圆 */
+  yearLine?: string;
   /** 节气序号 0=小寒 … 23=冬至；节日为 -1 */
   index: number;
   date: string;
@@ -45,33 +51,6 @@ const SOLAR_TERM_SLUGS = [
   'xiaohan', 'dahan', 'lichun', 'yushui', 'jingzhe', 'chunfen', 'qingming', 'guyu', 'lixia', 'xiaoman', 'mangzhong', 'xiazhi',
   'xiaoshu', 'dashu', 'liqiu', 'chushu', 'bailu', 'qiufen', 'hanlu', 'shuangjiang', 'lidong', 'xiaoxue', 'daxue', 'dongzhi',
 ] as const;
-
-export const SOLAR_TERM_NOTES: Record<(typeof SOLAR_TERM_NAMES)[number], string> = {
-  小寒: '一年最冷的日子开头了，手别离开口袋太久。',
-  大寒: '冷到头了，再往前就是春天。',
-  立春: '春天从今天起算，风里已经有软的了。',
-  雨水: '雨多起来，地气回暖，出门带把伞。',
-  惊蛰: '雷一响，藏了一冬的都醒了。',
-  春分: '昼夜平分，从今天起白天占上风。',
-  清明: '天清地明，适合走一走、想一想。',
-  谷雨: '雨生百谷，种什么都来得及。',
-  立夏: '夏天开始，晚饭后可以多待一会儿。',
-  小满: '麦粒渐满，还没满——留一点余地正好。',
-  芒种: '有芒的种，有芒的收，忙起来的季节。',
-  夏至: '一年里最长的白天，太阳今天最慷慨。',
-  小暑: '热起来了，午后找个有风的地方。',
-  大暑: '一年最热，热到头就要往凉走了。',
-  立秋: '秋天报到，早晚先凉，中午还热。',
-  处暑: '暑气到此为止，夜里可以关空调了。',
-  白露: '草叶上有露水了，早上出门加件外套。',
-  秋分: '昼夜再度平分，从今天起夜长了。',
-  寒露: '露水带了寒意，夜里别再穿凉鞋。',
-  霜降: '早晚添衣，霜要来了。',
-  立冬: '冬天开始，把厚被子翻出来。',
-  小雪: '开始飘雪的时节，南方是冷雨。',
-  大雪: '雪大了，路滑，慢一点。',
-  冬至: '一年最长的夜，从今天起白天一天天回来。',
-};
 
 const D2R = Math.PI / 180;
 const norm360 = (x: number) => ((x % 360) + 360) % 360;
@@ -124,36 +103,13 @@ export function solarTermsOf(year: number): SeasonMark[] {
     const guess = Date.UTC(year, 0, 6) + i * 15.2184 * 86400000;
     const date = beijingDateKey(longitudeInstant(target, guess));
     const name = SOLAR_TERM_NAMES[i];
-    out.push({ key: `${date}-term-${SOLAR_TERM_SLUGS[i]}`, name, kind: 'term', note: SOLAR_TERM_NOTES[name], index: i, date });
+    out.push({ key: `${date}-term-${SOLAR_TERM_SLUGS[i]}`, name, kind: 'term', note: SOLAR_TERM_NOTES[name], hou: SOLAR_TERM_HOU[name], yearLine: SEASON_YEAR_LINES[year]?.[name], index: i, date });
   }
   termCache.set(year, out);
   return out;
 }
 
 // ── 节日 ────────────────────────────────────────────────────────────────
-
-const FESTIVAL_NOTES: Record<string, string> = {
-  元旦: '新的一年，先把今天记下来。',
-  情人节: '对喜欢的人说一句，对自己也说一句。',
-  妇女节: '给身边的她一句谢谢。',
-  劳动节: '歇一天，或者做点想做很久的事。',
-  青年节: '年轻不是年纪，是还想试的劲。',
-  儿童节: '今天允许幼稚。',
-  教师节: '想想那个改变过你的人。',
-  国庆节: '长假开始，别忘了记录。',
-  万圣夜: '戴上面具的一晚，也可以摘下来。',
-  双十一: '买之前先看一眼记账。',
-  平安夜: '平安就好。',
-  圣诞节: '给自己一份礼物。',
-  跨年夜: '回头看一眼这一年，再往前走。',
-  除夕: '团圆的一晚，把手机放一会儿。',
-  春节: '新年快乐，万事从头。',
-  元宵: '灯一亮，年就过完了。',
-  端午: '粽子、艾草、龙舟——也别忘了午睡。',
-  七夕: '鹊桥今晚搭起来了。',
-  中秋: '月亮圆的时候，人也该聚一聚。',
-  重阳: '登高望远，给家里长辈打个电话。',
-};
 
 export const FESTIVAL_EN: Record<string, string> = {
   元旦: "New Year's Day", 情人节: "Valentine's Day", 妇女节: "Women's Day", 劳动节: 'Labour Day', 青年节: 'Youth Day',
@@ -169,58 +125,68 @@ const SOLAR_FESTIVALS: Record<string, string> = {
   '11-11': '双十一', '12-24': '平安夜', '12-25': '圣诞节', '12-31': '跨年夜',
 };
 
-/**
- * 农历节日（查表）。2026～2028 沿用成长总结那份；2029～2030 按年历抄录，2028 年底前再核一次。
- */
+/** 农历节日（查表，2026～2035，与香港天文台对照表一致） */
 const LUNAR_FESTIVALS: Record<string, string> = {
   '2026-02-16': '除夕', '2026-02-17': '春节', '2026-03-03': '元宵', '2026-06-19': '端午', '2026-08-19': '七夕', '2026-09-25': '中秋', '2026-10-18': '重阳',
   '2027-02-05': '除夕', '2027-02-06': '春节', '2027-02-20': '元宵', '2027-06-09': '端午', '2027-08-08': '七夕', '2027-09-15': '中秋', '2027-10-08': '重阳',
-  '2028-01-25': '除夕', '2028-01-26': '春节', '2028-02-09': '元宵', '2028-05-28': '端午', '2028-07-27': '七夕', '2028-10-03': '中秋', '2028-10-26': '重阳',
+  '2028-01-25': '除夕', '2028-01-26': '春节', '2028-02-09': '元宵', '2028-05-28': '端午', '2028-08-26': '七夕', '2028-10-03': '中秋', '2028-10-26': '重阳',
   '2029-02-12': '除夕', '2029-02-13': '春节', '2029-02-27': '元宵', '2029-06-16': '端午', '2029-08-16': '七夕', '2029-09-22': '中秋', '2029-10-16': '重阳',
   '2030-02-02': '除夕', '2030-02-03': '春节', '2030-02-17': '元宵', '2030-06-05': '端午', '2030-08-05': '七夕', '2030-09-12': '中秋', '2030-10-05': '重阳',
+  '2031-01-22': '除夕', '2031-01-23': '春节', '2031-02-06': '元宵', '2031-06-24': '端午', '2031-08-24': '七夕', '2031-10-01': '中秋', '2031-10-24': '重阳',
+  '2032-02-10': '除夕', '2032-02-11': '春节', '2032-02-25': '元宵', '2032-06-12': '端午', '2032-08-12': '七夕', '2032-09-19': '中秋', '2032-10-12': '重阳',
+  '2033-01-30': '除夕', '2033-01-31': '春节', '2033-02-14': '元宵', '2033-06-01': '端午', '2033-08-01': '七夕', '2033-09-08': '中秋', '2033-10-01': '重阳',
+  '2034-02-18': '除夕', '2034-02-19': '春节', '2034-03-05': '元宵', '2034-06-20': '端午', '2034-08-20': '七夕', '2034-09-27': '中秋', '2034-10-20': '重阳',
+  '2035-02-07': '除夕', '2035-02-08': '春节', '2035-02-22': '元宵', '2035-06-10': '端午', '2035-08-10': '七夕', '2035-09-16': '中秋', '2035-10-09': '重阳',
 };
 
-/** 某天的节日名（先农历表、再公历表）；成长总结的简报也用它 */
-export function festivalOf(dateKey: string): string | undefined {
-  return LUNAR_FESTIVALS[dateKey] ?? SOLAR_FESTIVALS[dateKey.slice(5)];
-}
+const ZODIAC = ['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪'] as const;
+/** 春节那天起算的生肖（2020 = 鼠） */
+export const zodiacOf = (year: number): string => ZODIAC[(((year - 2020) % 12) + 12) % 12];
 
 const slugOf = (s: string) => Array.from(s).map((ch) => ch.codePointAt(0)!.toString(16)).join('');
 
-/** 某天的节日印记（没有返回 null） */
-export function festivalMarkOf(dateKey: string): SeasonMark | null {
-  const name = festivalOf(dateKey);
-  if (!name) return null;
-  return { key: `${dateKey}-festival-${slugOf(name)}`, name, kind: 'festival', note: FESTIVAL_NOTES[name] ?? '', index: -1, date: dateKey };
-}
-
-/** 某天的节气印记（没有返回 null） */
-export function termMarkOf(dateKey: string): SeasonMark | null {
+const festivalMark = (dateKey: string, name: string): SeasonMark => {
   const year = Number(dateKey.slice(0, 4));
-  if (!Number.isFinite(year)) return null;
-  return solarTermsOf(year).find((t) => t.date === dateKey) ?? null;
+  return {
+    key: `${dateKey}-festival-${slugOf(name)}`, name, kind: 'festival', index: -1, date: dateKey,
+    note: (FESTIVAL_NOTES[name] ?? '').replace('{生肖}', zodiacOf(year)),
+    yearLine: SEASON_YEAR_LINES[year]?.[name],
+  };
+};
+
+/**
+ * 这天该收的岁时卡：节气、农历节日、公历节日，有几样算几样。
+ * 会撞在一起：2027 年七夕就是立秋、2031 年中秋就是国庆。以前一天只认一张，撞上的那张当年就收不到（第 39 批）。
+ */
+export function seasonMarksOn(dateKey: string): SeasonMark[] {
+  const year = Number(dateKey.slice(0, 4));
+  if (!Number.isFinite(year)) return [];
+  return [
+    ...solarTermsOf(year).filter((t) => t.date === dateKey),
+    ...[LUNAR_FESTIVALS[dateKey], SOLAR_FESTIVALS[dateKey.slice(5)]].filter(Boolean).map((name) => festivalMark(dateKey, name)),
+  ];
 }
 
-/** 今天该盖的印：节气优先（清明既是节气也是节日，按节气算），其次节日 */
-export function seasonMarkOf(dateKey: string): SeasonMark | null {
-  return termMarkOf(dateKey) ?? festivalMarkOf(dateKey);
+/** 这天的节气 / 节日名（撞上了用顿号连），没有返回 undefined；助手和成长总结用 */
+export function seasonNamesOn(dateKey: string): string | undefined {
+  return seasonMarksOn(dateKey).map((m) => m.name).join('、') || undefined;
 }
 
 /** 岁时册一年的格子：24 节气 + 当年有的节日，按日期排 */
 export function seasonMarksOfYear(year: number): SeasonMark[] {
-  const marks = [...solarTermsOf(year)];
-  const seen = new Set(marks.map((m) => m.date));
-  for (const md of Object.keys(SOLAR_FESTIVALS)) {
-    const key = `${year}-${md}`;
-    if (!seen.has(key)) marks.push(festivalMarkOf(key)!);
-  }
-  for (const key of Object.keys(LUNAR_FESTIVALS)) {
-    if (key.startsWith(`${year}-`) && !seen.has(key)) {
-      const m = festivalMarkOf(key);
-      if (m && !marks.some((x) => x.key === m.key)) marks.push(m);
-    }
-  }
-  return marks.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const days = new Set([
+    ...solarTermsOf(year).map((t) => t.date),
+    ...Object.keys(SOLAR_FESTIVALS).map((md) => `${year}-${md}`),
+    ...Object.keys(LUNAR_FESTIVALS).filter((k) => k.startsWith(`${year}-`)),
+  ]);
+  return Array.from(days).sort().flatMap(seasonMarksOn);
+}
+
+/** 岁时册能翻到哪几年（新的在前）：今年、盖过章的年份；十二月起多一本明年的，先看看都有哪些日子 */
+export function seasonBookYears(todayKey: string, stampYears: number[]): number[] {
+  const thisYear = Number(todayKey.slice(0, 4));
+  const next = todayKey.slice(5, 7) === '12' ? [thisYear + 1] : [];
+  return Array.from(new Set([thisYear, ...next, ...stampYears])).sort((a, b) => b - a);
 }
 
 // ── 岁时册的四季分页 ─────────────────────────────────────────────────────

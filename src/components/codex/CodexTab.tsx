@@ -98,18 +98,19 @@ const TarotBook = ({ tone }: { tone: Tone }) => {
 const SeasonFlipView = ({ mark, open, onClose, todayKey }: { mark: CollectedMark | null; open: boolean; onClose: () => void; todayKey: string }) => {
   if (!mark) return null;
   const en = seasonCardEn(mark);
+  const [y, m, d] = mark.date.split('-').map(Number);
+  const when = `${y} 年 ${m} 月 ${d} 日 · 周${'日一二三四五六'[new Date(y, m - 1, d).getDay()]}`;
   const status = mark.collected
-    ? `已收录 · ${(mark.collectedAt ?? mark.date).slice(0, 10)}`
-    : mark.date === todayKey ? '今天记一条，就收进岁时册'
-    : mark.date < todayKey ? '那天没有记录，这一枚空着了'
-    : `${mark.date.slice(5).replace('-', '/')} 那天记一条就能收`;
+    ? '已收录'
+    : mark.date === todayKey ? '今天记一条就能收'
+    : mark.date < todayKey ? '没收到：那天没有记录'
+    : '当天记一条就能收';
   return (
     <FlipCardView
       open={open}
       onClose={onClose}
       label={`${mark.name} · 岁时册`}
       resetKey={mark.key}
-      hint="点一下或左右拖动翻面 · 背面是小注"
       front={(w) => <SeasonCardSVG mark={mark} collected={mark.collected} width={w} />}
       back={() => (
         <FlipBackPanel>
@@ -118,10 +119,22 @@ const SeasonFlipView = ({ mark, open, onClose, todayKey }: { mark: CollectedMark
               <div className="text-[24px] font-black leading-none">{mark.name}</div>
               <div className="mt-1 text-[11px] font-bold tracking-[0.2em] opacity-60">{en.toUpperCase()}</div>
             </div>
-            <div className="text-[12px] font-black opacity-50">{mark.kind === 'term' ? '节气' : '节日'} · {mark.date.slice(5).replace('-', '/')}</div>
+            <div className="shrink-0 text-[12px] font-black opacity-50">{mark.kind === 'term' ? '节气' : '节日'}</div>
           </div>
-          <p className="mt-5 text-[15px] font-bold leading-relaxed">{mark.note}</p>
-          <div className="mt-5 border-t border-black/10 pt-3 text-[11px] font-bold opacity-70">{status}</div>
+          <div className="mt-2 text-[12px] font-bold opacity-70">{when}</div>
+          <p className="mt-4 text-[15px] font-bold leading-relaxed">{mark.note}</p>
+          {mark.yearLine && <p className="mt-3 text-[13px] font-bold leading-relaxed opacity-75">{mark.yearLine}</p>}
+          {mark.hou && (
+            <dl className="mt-4 space-y-1 border-t border-black/10 pt-3 text-[13px] leading-snug" style={{ fontFamily: "'Songti SC', 'STSong', 'Noto Serif SC', serif" }}>
+              {mark.hou.map((h, i) => (
+                <div key={h} className="flex gap-2">
+                  <dt className="shrink-0 opacity-50">{['初候', '二候', '三候'][i]}</dt>
+                  <dd className="font-bold">{h}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <div className="mt-4 border-t border-black/10 pt-3 text-[11px] font-bold opacity-70">{status}</div>
         </FlipBackPanel>
       )}
     />
@@ -174,7 +187,7 @@ const SeasonBook = ({ tone }: { tone: Tone }) => {
         )}
         tone={tone}
       >
-        <div className="mb-1 text-[11px] font-bold tabular-nums" style={{ color: tone.sub }}>{collected} / {all.length} · 节气或节日当天记一条就收一枚</div>
+        <div className="mb-1 text-[11px] font-bold tabular-nums" style={{ color: tone.sub }}>{collected} / {all.length} · 当天记过一条就收到</div>
         <Progress value={collected} max={all.length} tone={tone} />
 
         {/* 春夏秋冬页签 */}
@@ -251,6 +264,7 @@ const SeasonBook = ({ tone }: { tone: Tone }) => {
 
 export const CodexTab = () => {
   const tone = useTone();
+  const channel = useUiChannel();
   const [book, setBook] = useState<Book>('tarot');
   const books: Array<{ key: Book; label: string }> = [
     { key: 'tarot', label: '塔罗' },
@@ -258,7 +272,8 @@ export const CodexTab = () => {
   ];
   return (
     <div className="space-y-4">
-      <div className="flex gap-1 p-1" style={{ background: tone.soft, borderRadius: tone.radius }}>
+      {/* 黄皮夜里舞台是深紫：半透明的底上深字看不见，垫一块和册子同色的纸 */}
+      <div className="flex gap-1 p-1" style={{ background: channel === 'p4' ? tone.panel : tone.soft, borderRadius: tone.radius }}>
         {books.map((b) => {
           const on = book === b.key;
           return (
