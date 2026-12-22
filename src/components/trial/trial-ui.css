@@ -252,6 +252,10 @@
 .trs.pass .trs-col { padding-bottom: 0; }
 .trs.pass .trs-art { min-height: calc(120 * var(--u)); }
 .trs.pass .trs-moon { left: 0; right: 0; top: calc(2 * var(--u)); bottom: calc(-26 * var(--u)); }
+/* 自定义皮肤的标题没有底色：白字压在白月亮上会缺一截，月亮停在字的上面 */
+.k0.pass .trs-moon { bottom: calc(6 * var(--u)); }
+/* 星星只留在月亮那一截：落到下面的字旁边，像多出来一个标点 */
+@media (orientation: portrait) { .k3.pass .trs-sky, .k0.pass .trs-sky { height: 42%; } }
 .trp-ttl { position: relative; z-index: 1; flex: none; }
 .k3 .trp-ttl { margin: 0 24px 0 calc(50% - 56vw); padding: calc(5 * var(--u)) 0 calc(6 * var(--u)) calc(56vw - 50% - 2px); --c: polygon(0 10%, 100% 0, calc(100% - 26px) 90%, 0 100%); --bg: var(--tn-fill); }
 .k3 .trp-ttl > b { display: block; font-family: var(--tn-title); font-size: calc(76 * var(--u)); line-height: 1.18; font-weight: 900; font-style: italic; letter-spacing: calc(-5 * var(--u)); white-space: nowrap; color: #04182a; }
@@ -618,6 +622,8 @@
 :root[data-ui-channel="p5"] .tr-opts > button[aria-pressed="true"] { --bg: #5b0005; --ln: #5b0005; color: #fff; }
 
 /* 开始：一直停在底栏上面，往下滚也点得到。压着内容的时候背后垫一层底色 */
+/* 猫头顶那三道短线和黄色页面同色，平时看不见；这一页的大按钮正好停在它后面，会被戳一下，先收着 */
+html[data-trial-setup] .nav-rays { display: none; }
 .tr-cta { position: sticky; z-index: 5; bottom: calc(4rem + var(--app-bottom-safe-padding, var(--app-safe-bottom, 0px)) + var(--bottom-nav-overhang, 0px) + var(--trial-strip-h, 0px) + 8px); margin-top: 14px; }
 /* 正中那枚助手钮在这几套皮里高出底栏一截，再抬一点 */
 :root:not([data-ui-channel="p3"]) .tr-cta { bottom: calc(4rem + var(--app-bottom-safe-padding, var(--app-safe-bottom, 0px)) + var(--bottom-nav-overhang, 0px) + var(--trial-strip-h, 0px) + 20px); }

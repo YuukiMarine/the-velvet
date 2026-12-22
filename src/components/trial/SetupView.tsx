@@ -54,6 +54,12 @@ export function SetupView({ skin, onRecords, onRules, onSound }: { skin: Skin; o
     setTrialDraft(null);
   }, [draft]);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute('data-trial-setup', '1');
+    return () => root.removeAttribute('data-trial-setup');
+  }, []);
+
   // 一屏放得下吗：量一次（刘海、底部横条、字号都算在里头），放不下先收间距，还不行就一条一条少摆现成的，最少留一条
   const page = useRef<HTMLDivElement>(null);
   const [tight, setTight] = useState(0);

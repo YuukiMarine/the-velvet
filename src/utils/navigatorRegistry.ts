@@ -178,7 +178,7 @@ export const ACTION_META: Record<NavigatorActionKind, { label: string; icon: str
   bigdeal: { label: '拆一件大事', icon: '◆' },
   remember: { label: '记住一件事', icon: '🔖' },
   forget: { label: '忘掉一件事', icon: '🫥' },
-  trial: { label: '开一场试炼', icon: '⏳', done: '已开始 ✓', busy: '开始中…' },
+  trial: { label: '开始试炼', icon: '⏳', done: '已开始 ✓', busy: '开始中…' },
   editLedger: { label: '改记账', icon: '✏️', done: '已改 ✓', busy: '正在改…' },
   receipt: { label: '小票', icon: '🧾' },
   ledgerBatch: { label: '记几笔账', icon: '🧾' },

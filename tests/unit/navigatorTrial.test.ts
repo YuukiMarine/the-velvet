@@ -361,7 +361,7 @@ describe('接进助手之后', () => {
 
   describe('确认卡：执行与撤销', () => {
     it('动作表里有它：名字、章、空草稿、总能确认', () => {
-      expect(ACTION_META.trial).toMatchObject({ label: '开一场试炼', done: '已开始 ✓' });
+      expect(ACTION_META.trial).toMatchObject({ label: '开始试炼', done: '已开始 ✓' });
       const empty = emptyDraft('trial') as StartTrialDraft;
       expect(empty).toEqual({ kind: 'trial', label: '', attribute: 'knowledge', mode: 'countdown', minutes: 25 });
       expect(draftReady(empty)).toBe(true);
