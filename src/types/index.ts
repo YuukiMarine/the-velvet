@@ -662,6 +662,8 @@ export interface Settings {
   ledgerChallengeWonMonths?: string[];
   /** F5 资产页「存款」条目是否隐藏（默认显示）。 */
   ledgerSavingsHidden?: boolean;
+  /** 预算提醒（第 38 批 t）：说不说、什么时候说、要不要也发通知。只是开关，说过哪几句记在本机的 ledgerMeta 里。缺省见 utils/ledgerAlerts */
+  ledgerAlert?: Partial<LedgerAlertPrefs>;
   // ── 弹幕投稿（原 F3 终端遗产，二合一后由大事收官发放；字段名保留兼容存量数据）──
   /** 已累积但未发送的「鼓励弹幕」投稿机会数。 */
   terminalDanmakuTokens?: number;
@@ -1653,6 +1655,21 @@ export type LedgerMetaRow =
   | { id: 'cycle'; rules: LedgerCycleRule[]; confirmed?: string }
   | { id: 'nospend'; days: string[] }
   | { id: 'alerts'; lastDay?: string; raised: string[] };
+
+/** 预算提醒的开关（第 38 批 t，见 utils/ledgerAlerts） */
+export interface LedgerAlertPrefs {
+  on: boolean;
+  /** 花到 80% */
+  at80: boolean;
+  /** 超了预算 */
+  over: boolean;
+  /** 照现在的速度，期末会超 */
+  pace: boolean;
+  /** 单日花了日均的 2 倍以上 */
+  day: boolean;
+  /** 也发一条系统通知（默认只在对话里说） */
+  push: boolean;
+}
 
 /** 一期的预算（纪律层，独立于总余额）。一个 period 一条。 */
 export interface Budget {

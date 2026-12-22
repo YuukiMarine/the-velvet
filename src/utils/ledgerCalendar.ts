@@ -37,6 +37,14 @@ export function dayChip(day: string, today: string): { main: string; sub?: strin
   return y === Number(today.slice(0, 4)) ? { main: `${m}/${d}`, sub: weekdayCN(day) } : { main: `${y}/${m}/${d}` };
 }
 
+/** 一行小字里的日期：「今天」「12/19 周六」「2025/12/19」 */
+export function dayWord(day: string, today: string): string {
+  const near = nearDayName(day, today);
+  if (near) return near;
+  const c = dayChip(day, today);
+  return c.sub ? `${c.main} ${c.sub}` : c.main;
+}
+
 /** 一句话里的日期：「12 月 19 日 周六」；不是今年的带上年份 */
 export function dayText(day: string, today: string): string {
   const [y, m, d] = day.split('-').map(Number);

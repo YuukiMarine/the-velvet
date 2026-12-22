@@ -10,6 +10,8 @@
  *     下次打开助手窗口，第一句就是要说的那件事（问候层用 AI 现场写，没 Key 用模板）。
  *     约定在这一句真正问出口时才算「问过了」，推送本身不关它。
  *   · 每次切前台 / 数据变动都重排（与时段提醒同一个触发点）：在推送之前打开了 App、事情已经聊完，那条就撤掉。
+ *   · 预算提醒的「也发通知」（第 38 批 t，默认关）搭同一趟车：同样一天最多一条、深夜不发，有它的那天先推它；
+ *     它有自己的开关，不看「主动找你」。这一条锁屏上会写出数字——那是他自己打开的，设置里写明了。
  * 本地通知只在原生平台排；网页端排程是空操作（计划和送达的逻辑照样能测）。
  * 记账放 localStorage：节流状态，不上云、不进备份。
  */
@@ -19,6 +21,8 @@ import { resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import { keyOfDate, dateOfKey, daysBetween, shiftKey } from '@/utils/navigatorClock';
 import { listPromises, promiseDueAt, promiseExpireAt, promisePhase } from '@/utils/navigatorPromise';
 import { MILESTONES, togetherFacts } from '@/utils/navigatorBond';
+import { alertPushText, type BudgetAlertDraft } from '@/utils/ledgerAlerts';
+import { budgetAlertDue, budgetPushOn, noteBudgetAlert } from '@/utils/navigatorBudget';
 import type { NavigatorPreset, Settings } from '@/types';
 
 export const PUSH_ID_BASE = 43000;
@@ -30,14 +34,18 @@ export const MISS_YOU_DAYS = 5;
 /** 推送离现在太近就不排（人多半就在 App 里） */
 const MIN_LEAD_MS = 30 * 60 * 1000;
 
-export type PushKind = 'promise' | 'milestone' | 'missyou';
+/** 助手有话要说的那几种（送达后留一句开场） */
+export type TalkKind = 'promise' | 'milestone' | 'missyou';
+export type PushKind = TalkKind | 'budget';
 
 export interface PlannedPush {
   id: number;
   at: number;
   kind: PushKind;
-  /** promise：约定 id；milestone：天数；missyou：那次离开的 lastOpenedAt */
+  /** promise：约定 id；milestone：天数；missyou：那次离开的 lastOpenedAt；budget：说的是哪一件（AlertKind） */
   ref: string;
+  /** 预算提醒说的那几个数：送达后按它记「这件事说过了」 */
+  alert?: BudgetAlertDraft;
   /** 锁屏文案 */
   title: string;
   body: string;
@@ -56,6 +64,8 @@ export interface PushInput {
   missYouSentFor?: string;
   /** 平时聊天的钟点（分钟数，0～1439） */
   habitualMin: number;
+  /** 预算提醒：什么时候发、说什么 */
+  budget?: { at: number; alert: BudgetAlertDraft } | null;
 }
 
 const minOfDay = (t: number): number => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes(); };
@@ -73,6 +83,8 @@ function outOfQuiet(t: number, notBefore: number): number {
   const sameNight = atMinute(key, 21 * 60 + 30);
   return sameNight >= notBefore ? sameNight : atMinute(shiftKey(key, 1), QUIET_END);
 }
+/** 预算提醒最早什么时候发：半小时后（人多半已经不在 App 里了），落在深夜就挪到早上 */
+export const budgetPushAt = (now: number): number => outOfQuiet(now + MIN_LEAD_MS, now + MIN_LEAD_MS);
 const clampHabitual = (min: number): number => Math.min(21 * 60 + 30, Math.max(QUIET_END, min));
 
 /**
@@ -83,8 +95,11 @@ export function planAssistantPush(input: PushInput): PlannedPush[] {
   const today = keyOfDate(new Date(now));
   const habit = clampHabitual(input.habitualMin);
   const minAt = now + MIN_LEAD_MS;
-  type Cand = { at: number; kind: PushKind; ref: string; prio: number };
+  type Cand = { at: number; kind: PushKind; ref: string; prio: number; alert?: BudgetAlertDraft };
   const cands: Cand[] = [];
+
+  // ⓪ 预算提醒（他自己打开的）：该说了就先说它
+  if (input.budget) cands.push({ at: input.budget.at, kind: 'budget', ref: input.budget.alert.why, prio: -1, alert: input.budget.alert });
 
   // ① 回访约定：该问的时候（就近平时聊天的钟点）；已经过了就半小时后（还在问的窗口里、当天没到深夜）
   for (const p of input.promises) {
@@ -120,7 +135,8 @@ export function planAssistantPush(input: PushInput): PlannedPush[] {
     kind: c.kind,
     ref: c.ref,
     title: '靛蓝色房间',
-    body: `${input.presetName}有话想跟你说`,
+    body: c.alert ? alertPushText(c.alert) : `${input.presetName}有话想跟你说`,
+    ...(c.alert ? { alert: c.alert } : {}),
   }));
 }
 
@@ -128,9 +144,9 @@ export function planAssistantPush(input: PushInput): PlannedPush[] {
 
 const LEDGER_KEY = 'velvet.navPush.v1';
 
-/** 开场：送达过的推送，下次打开助手窗口时第一句就说这件事 */
-export interface PushOpener {
-  kind: PushKind;
+/** 开场：送达过的推送，下次打开助手窗口时第一句就说这件事（预算提醒是问候之后出那张卡） */
+export interface PushOpener<K extends PushKind = PushKind> {
+  kind: K;
   ref: string;
   /** 送达时刻 */
   at: number;
@@ -176,6 +192,13 @@ export function processDeliveredPushes(now: number = Date.now()): PlannedPush[] 
   l.opener = { kind: last.kind, ref: last.ref, at: last.at };
   l.planned = l.planned.filter((p) => p.at > now);
   writeLedger(l);
+  return delivered;
+}
+
+/** 判送达，预算提醒那条顺手记成说过了（记在账本的簿记里，和对话里说的同一本账） */
+export async function settleDeliveredPushes(now: number = Date.now()): Promise<PlannedPush[]> {
+  const delivered = processDeliveredPushes(now);
+  for (const p of delivered) if (p.alert) await noteBudgetAlert(p.alert, keyOfDate(new Date(p.at)));
   return delivered;
 }
 
@@ -238,9 +261,12 @@ export function simulatePushSchedulingForTest(on: boolean): void { simulateSched
  */
 export function syncAssistantPush(settings: Settings, now: number = Date.now()): Promise<PlannedPush[]> {
   const run = async (): Promise<PlannedPush[]> => {
-    processDeliveredPushes(now);
+    await settleDeliveredPushes(now);
     const l = readLedger();
-    if (!assistantPushOn(settings)) {
+    const talks = assistantPushOn(settings);
+    const budgetAt = budgetPushAt(now);
+    const alert = budgetPushOn(settings) ? await budgetAlertDue(new Date(budgetAt)) : null;
+    if (!talks && !alert) {
       await cancelOurs();
       writeLedger({ ...l, planned: [] });
       return [];
@@ -265,12 +291,14 @@ export function syncAssistantPush(settings: Settings, now: number = Date.now()):
     const plan = planAssistantPush({
       now,
       presetName: preset.name,
-      promises: open.map((m) => ({ id: m.id, dueAt: promiseDueAt(m), expireAt: promiseExpireAt(m) })),
+      // 「主动找你」关着：这三样都不排，只剩预算提醒
+      promises: talks ? open.map((m) => ({ id: m.id, dueAt: promiseDueAt(m), expireAt: promiseExpireAt(m) })) : [],
       pushedPromiseIds: l.pushedPromiseIds,
-      milestone,
-      lastOpenedAt: settings.lastOpenedAt,
+      milestone: talks ? milestone : null,
+      lastOpenedAt: talks ? settings.lastOpenedAt : undefined,
       missYouSentFor: l.missYouSentFor,
       habitualMin: await habitualMinute(),
+      budget: alert && { at: budgetAt, alert },
     });
     await cancelOurs();
     const canSchedule = isNative() || simulateScheduling;
@@ -301,7 +329,7 @@ export function syncAssistantPush(settings: Settings, now: number = Date.now()):
 // ── 开场的模板（没 Key 时；有 Key 由问候层用 AI 现场写） ─────────────────
 
 /** 开场那件事交给 AI 问候时的说明 */
-export function openerInstruction(kind: PushKind, presetName: string, detail: { topic?: string; label?: string }): string {
+export function openerInstruction(kind: TalkKind, presetName: string, detail: { topic?: string; label?: string }): string {
   const head = `【开场】你给他发过一条推送（锁屏上只写着「${presetName}有话想跟你说」），他现在进来了：第一句就说那件事——`;
   if (kind === 'promise') return `${head}问一句「${detail.topic ?? '那件事'}」的结果（只问这一句，别的晚点再说）。`;
   if (kind === 'milestone') return `${head}今天是你们认识满${detail.label ?? ''}的日子，轻轻提一句，别煽情。`;
@@ -332,7 +360,7 @@ const NEUTRAL_VOICE = {
 };
 
 /** 开场的模板句（按人格口吻；自定义人格走中性） */
-export function openerTemplate(kind: PushKind, presetId: string, detail: { rel?: string; topic?: string; label?: string }): string {
+export function openerTemplate(kind: TalkKind, presetId: string, detail: { rel?: string; topic?: string; label?: string }): string {
   const v = VOICE[presetId] ?? NEUTRAL_VOICE;
   if (kind === 'promise') return v.promise(detail.rel ?? '前两天', detail.topic ?? '那件事');
   if (kind === 'milestone') return v.milestone(detail.label ?? '');

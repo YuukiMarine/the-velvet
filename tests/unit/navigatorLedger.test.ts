@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LedgerAccount, LedgerAccountKind, LedgerEntry } from '@/types';
 import {
-  isRepayDraft, ledgerDigestLines, ledgerDraftFromAction, ledgerDraftLine, ledgerDraftProblem, ledgerEntryInput,
+  isRepayDraft, ledgerCardLine, ledgerDigestLines, ledgerDraftFromAction, ledgerDraftLine, ledgerDraftProblem, ledgerEntryInput,
   ledgerPreviewLines, ledgerReceipt, ledgerSummaryLines, looseAmount, weekSpendOf, type LedgerDraft,
 } from '@/utils/navigatorLedger';
 
@@ -202,6 +202,30 @@ describe('确认卡上的几行（只在本机显示）', () => {
   });
 });
 
+describe('聊天里那张卡 / 收起来那一行（和流水列表同一个写法）', () => {
+  const line = (p: Partial<LedgerDraft>, saved = false) => ledgerCardLine(draft(p), ALL, TODAY, '¥', saved);
+  it('支出 / 收入 / 退款 / 转账', () => {
+    expect(line({ channel: '微信' })).toMatchObject({ title: '午饭', sub: '餐饮 · 微信', amount: '−¥35', flow: 'out', tone: 'food', day: '今天' });
+    expect(line({ direction: 'income', amount: 8000, note: '', category: '工资', incomeType: 'labor', channel: '招行储蓄卡' })).toMatchObject({ amount: '+¥8,000', flow: 'in' });
+    expect(line({ refund: true, channel: '微信' })).toMatchObject({ amount: '+¥35', flow: 'in' });
+    const move = line({ direction: 'transfer', amount: 500, note: '', channel: '招行储蓄卡', toChannel: '' });
+    expect(move).toMatchObject({ amount: '¥500', flow: 'move' });
+    expect(`${move.title} ${move.sub}`).toContain('？'); // 还没说转到哪
+  });
+  it('没指定账户：等点头的卡上写明，记下以后就不提了', () => {
+    expect(line({}).sub).toBe('餐饮 · 不指定账户');
+    expect(line({}, true).sub).toBe('餐饮');
+  });
+  it('记下以后账户删了 / 改名了：照当时写的念', () => {
+    expect(line({ channel: '已经没有的卡' }).sub).toBe('餐饮 · 不指定账户');
+    expect(line({ channel: '已经没有的卡' }, true).sub).toBe('餐饮 · 已经没有的卡');
+  });
+  it('不是今天的写清哪天', () => {
+    expect(line({ date: '2026-12-18' }).day).toBe('前天');
+    expect(line({ date: '2026-12-15' }).day).toBe('12/15 周二');
+  });
+});
+
 describe('给模型看的东西不带账户', () => {
   const cases: LedgerDraft[] = [
     draft({ channel: '招行信用卡', date: '2026-12-19' }),
@@ -257,6 +281,13 @@ describe('草稿 → 落账的那一笔', () => {
     expect(ledgerEntryInput(draft({ channel: '微信支付' }), ALL, TODAY).channel).toBe('微信');
     expect(ledgerEntryInput(draft({ channel: 'Apple Pay' }), ALL, TODAY).channel).toBeUndefined();
     expect(ledgerEntryInput(draft({ channel: '微信' }), [], TODAY).channel).toBeUndefined();
+  });
+
+  it('表单里挑了细分 / 收入来源的，一起存', () => {
+    expect(ledgerEntryInput(draft({ category: '咖啡' }), ALL, TODAY)).toMatchObject({ type: 'food', category: '咖啡' });
+    expect(ledgerEntryInput(draft({ direction: 'income', category: '工资', incomeType: 'labor' }), ALL, TODAY)).toMatchObject({ category: '工资', incomeType: 'labor' });
+    expect(ledgerEntryInput(draft(), ALL, TODAY)).not.toHaveProperty('category');
+    expect(ledgerEntryInput(draft({ direction: 'transfer', category: '咖啡', channel: '微信', toChannel: '支付宝' }), ALL, TODAY)).not.toHaveProperty('category');
   });
 
   it('收入带到账账户和类型；退款带标记', () => {

@@ -32,6 +32,8 @@ import { CONTEXT_SIZES, CONTEXT_SIZE_DESC, CONTEXT_SIZE_LABELS, contextSizeOf } 
 import { webSearchDesc, webSearchState } from '@/utils/navigatorWeb';
 import { DayTrack } from '../dayTrack';
 import { useSettingsNav } from '../nav';
+import { ALERT_LIMITS, ALERT_WHEN, alertPrefsOf } from '@/utils/ledgerAlerts';
+import type { LedgerAlertPrefs } from '@/types';
 
 /** 名册里一位人格：整张卡点了就切换；右边是编辑 / 删除 / 恢复默认 */
 const PersonaCard = ({ preset, active, index, onSelect, actions }: {
@@ -126,6 +128,41 @@ const PersonaCard = ({ preset, active, index, onSelect, actions }: {
     <div className={`relative rounded-2xl transition-colors ${active ? 'bg-primary/10 ring-2 ring-primary' : 'ring-1 ring-gray-200 dark:ring-gray-700'}`} data-persona-card={preset.id}>
       {row}
     </div>
+  );
+};
+
+/** 预算提醒：什么时候说、怎么说。数在本机算；没设预算就不会说 */
+const BudgetAlertCard = ({ name }: { name: string }) => {
+  const { settings, updateSettings } = useAppStore(useShallow((s) => ({ settings: s.settings, updateSettings: s.updateSettings })));
+  const nav = useSettingsNav();
+  const t = skinTokens(useSettingsSkin());
+  const p = alertPrefsOf(settings);
+  const set = (patch: Partial<LedgerAlertPrefs>) => updateSettings({ ledgerAlert: { ...settings.ledgerAlert, ...patch } });
+  const cap = (text: string) => <p className="mb-1.5 text-[12px] font-black" style={{ color: t.sub }}>{text}</p>;
+  return (
+    <Card title="记账" index={5}>
+      <Row id="ledgerAlert" glyph="coin" label="预算提醒" desc={`花得快了，${name}会在对话里说一声。设了预算才会说`}
+        control={<Toggle checked={p.on} onChange={(v) => set({ on: v })} aria-label="预算提醒" />} />
+      {p.on && (
+        <div className="space-y-3 pb-1.5 pt-1" data-testid="budget-alert-prefs">
+          <div role="group" aria-label="什么时候说">
+            {cap('什么时候说')}
+            <div className="flex flex-wrap gap-2">
+              {ALERT_WHEN.map((w, i) => <Chip key={w.key} seed={i} on={p[w.key]} onClick={() => set({ [w.key]: !p[w.key] })}>{w.label}</Chip>)}
+            </div>
+          </div>
+          <div role="group" aria-label="怎么说">
+            {cap('怎么说')}
+            <Segmented ariaLabel="怎么说" size="sm" value={p.push ? 'push' : 'chat'} onChange={(v) => set({ push: v === 'push' })}
+              options={[{ value: 'chat', label: '只在对话里' }, { value: 'push', label: '也发通知' }]} />
+          </div>
+          {p.push && !settings.notificationsEnabled && (
+            <Note tone="warn" action={<Btn small tone="soft" onClick={() => nav.open('notifications', { row: 'notificationsEnabled' })}>去打开</Btn>}>要先打开「每日提醒」，通知才发得出来。</Note>
+          )}
+          <p className="text-[11.5px] font-semibold leading-snug" style={{ color: t.sub }}>{ALERT_LIMITS}。{p.push ? '通知里会写出花了多少，锁屏上看得见。' : ''}</p>
+        </div>
+      )}
+    </Card>
   );
 };
 
@@ -508,8 +545,11 @@ export const AssistantSection = () => {
         )}
       </Card>
 
+      {/* ── 预算提醒（第 38 批 t，样稿 D4）：没开记账就没有这张卡 ── */}
+      {settings.ledgerEnabled !== false && <BudgetAlertCard name={activePreset.name} />}
+
       {/* ── 进阶 ── */}
-      <Card title="进阶" index={5}>
+      <Card title="进阶" index={settings.ledgerEnabled !== false ? 6 : 5}>
         <Row id="assistantModel" glyph="chip" label="对话模型" desc="只给助手（对话 / 问候 / 人格生成）单独指定，可跨服务商；不影响其它走深思熟虑的功能"
           onClick={() => (hasAI ? setPickerOpen(true) : nav.open('ai', { aiJump: true }))}
           control={<LinkValue>{hasAI ? (settings.assistantModel?.trim() ? '已指定' : '跟随') : '先配 Key'}</LinkValue>} />

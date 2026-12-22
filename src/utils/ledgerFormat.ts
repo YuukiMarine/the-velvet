@@ -25,7 +25,6 @@ export const INCOME_META: Record<LedgerIncomeType, { label: string }> = {
   other: { label: '其它收入' },
 };
 export const CATEGORY_KEYS: LedgerExpenseType[] = ['food', 'transport', 'shopping', 'fun', 'home', 'study', 'other'];
-export const INCOME_TYPES: LedgerIncomeType[] = ['labor', 'other'];
 
 // ── 录入选项（可在确认卡手动增删、持久化到 settings；undefined 时回退以下默认） ──
 /** 出厂的几个账户名。第 38 批 k 起账户住在本机的 ledgerAccounts 表（见 utils/ledgerAccounts），这里只在第一次建表时当种子用 */
@@ -64,35 +63,6 @@ export function roundMoney(n: number): number {
   return n < 0 ? -r : r;
 }
 
-/** 金额不带千分位的纯文本（受控输入框回填用）：整数不带小数，小数去掉末尾 0。 */
-export function fmtPlain(n: number): string {
-  const v = roundMoney(n);
-  return Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/0$/, '');
-}
-
-/**
- * 金额输入清洗（第 13 轮 2.4）：金额框统一 type="text" inputMode="decimal"，键盘给什么都接——
- * 中文 / 欧洲区域的小数符号（，、。、,）归一成点；只留数字和一个点；最多两位小数；末尾的点保留（"12." 还在打）。
- * 原来 type="number"：iOS 区域小数符号是逗号时键盘只给「,」，数字框不认 → 值变空、保存钮灰；部分安卓键盘没有「.」。
- * allowNegative：对账目标余额可以是负数（透支 / 信用卡）。
- */
-export function sanitizeMoneyInput(raw: string, opts: { allowNegative?: boolean } = {}): string {
-  let s = String(raw ?? '').replace(/[，,。]/g, '.').replace(/[^\d.\-]/g, '');
-  const neg = !!opts.allowNegative && s.startsWith('-');
-  s = s.replace(/-/g, '');
-  const i = s.indexOf('.');
-  if (i >= 0) s = s.slice(0, i + 1) + s.slice(i + 1).replace(/\./g, '').slice(0, 2);
-  s = s.replace(/^0+(?=\d)/, '');
-  if (s.startsWith('.')) s = '0' + s;
-  return (neg ? '-' : '') + s;
-}
-
-/** 输入串 → 金额（取绝对值、到分）；空 / 非法 → 0。 */
-export function moneyFromInput(s: string): number {
-  const n = Number(String(s ?? '').replace(/[，,。]/g, '.'));
-  return Number.isFinite(n) ? roundMoney(Math.abs(n)) : 0;
-}
-
 /** 把 'YYYY-MM' 偏移 delta 个月。 */
 export function shiftMonth(period: string, delta: number): string {
   const [y, m] = period.split('-').map(Number);
@@ -105,13 +75,6 @@ const WEEKDAYS_CN = ['周日', '周一', '周二', '周三', '周四', '周五',
 export function weekdayCN(dateKey: string): string {
   const [y, m, d] = dateKey.split('-').map(Number);
   return WEEKDAYS_CN[new Date(y, m - 1, d).getDay()] ?? '';
-}
-
-/** 流水日期展示：当年只显示「M月D日」，往年才带年份「YYYY年M月D日」。 */
-export function ledgerDateLabel(dateKey: string): string {
-  const [y, m, d] = dateKey.split('-').map(Number);
-  const curY = new Date().getFullYear();
-  return y === curY ? `${m}月${d}日` : `${y}年${m}月${d}日`;
 }
 
 /** 'YYYY-MM' → 'YYYY年M月'。 */

@@ -17,7 +17,7 @@ import { showLkToast } from '@/components/ledger/ui/toast';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { P4Flower } from '@/ui/p4Kit';
 import { P3R, slantClip } from '@/components/p3r/kit';
-import { P5R, P5_FONT, P5Star, roughQuad, roughSlant, starPts } from '@/components/p5r/kit';
+import { P5R, P5Star, roughQuad, roughSlant, starPts } from '@/components/p5r/kit';
 import { triggerLightHaptic } from '@/utils/feedback';
 import { fitSize, fmtMoney, fmtSigned, roundMoney, sym } from '@/utils/ledgerFormat';
 import { activeDays, expenseOf, periodRecap, spendDayOf } from '@/utils/ledgerMath';
@@ -155,12 +155,12 @@ function StarHero({ h, onBudget, onAdjust }: { h: Hero } & Acts) {
           type="button" onClick={h.flip} aria-label={FLIP_LABEL[view]}
           className="absolute inset-0 flex cursor-pointer flex-col items-center justify-center focus-visible:outline-none"
         >
-          <span className="relative z-10 px-2 pb-[3px] pt-1 text-[13px] font-black leading-none text-white" style={{ background: P5R.red, fontFamily: P5_FONT, transform: 'rotate(-4deg) translateY(4px)' }}>
+          <span className="relative z-10 px-2 pb-[3px] pt-1 text-[13px] font-black leading-none text-white" style={{ background: P5R.red, transform: 'rotate(-4deg) translateY(4px)' }}>
             {view === 'total' ? '总余额' : hasBudget ? '月余额' : `${per}已花`}
           </span>
           <span
             className="mt-1.5 whitespace-nowrap px-3.5 pb-[7px] pt-1.5 font-black leading-none tabular-nums"
-            style={{ background: '#050505', color: P5R.paper, fontFamily: P5_FONT, fontSize: fitSize(h.main, 196, 42), transform: 'rotate(-3deg)', boxShadow: `5px 5px 0 ${P5R.red}, 0 0 0 3px ${P5R.paper}` }}
+            style={{ background: '#050505', color: P5R.paper, fontSize: fitSize(h.main, 196, 42), transform: 'rotate(-3deg)', boxShadow: `5px 5px 0 ${P5R.red}, 0 0 0 3px ${P5R.paper}` }}
           >
             {h.main}
           </span>
@@ -177,10 +177,10 @@ function StarHero({ h, onBudget, onAdjust }: { h: Hero } & Acts) {
       <div className="relative mt-2 text-center text-[13px] font-black tabular-nums" style={{ color: P5R.white, textShadow: '2px 2px 0 #000000' }}>{line}</div>
 
       <div className="lk relative mt-3 flex flex-wrap items-center justify-center gap-2">
-        <motion.button type="button" whileTap={{ x: 2, y: 3 }} onClick={onBudget} className={`${btn} text-white`} style={{ fontFamily: P5_FONT }}>
+        <motion.button type="button" whileTap={{ x: 2, y: 3 }} onClick={onBudget} className={`${btn} text-white`}>
           {slab(321, '#050505', P5R.paper)}<span className="relative">{hasBudget ? '编辑预算' : '设置预算'}</span>
         </motion.button>
-        <motion.button type="button" whileTap={{ x: 2, y: 3 }} onClick={onAdjust} className={btn} style={{ color: '#050505', fontFamily: P5_FONT }}>
+        <motion.button type="button" whileTap={{ x: 2, y: 3 }} onClick={onAdjust} className={btn} style={{ color: '#050505' }}>
           {slab(323, P5R.paper, '#050505')}<span className="relative">对账</span>
         </motion.button>
         <NoSpendBtn h={h} />
@@ -411,7 +411,7 @@ export function SetupBanner({ onClick }: { onClick: () => void }) {
         <span className="relative flex items-center gap-3 px-4 py-3">
           <P5Star size={30} fill={P5R.red} className="shrink-0" />
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-black" style={{ color: P5R.red, fontFamily: P5_FONT }}>{title}</span>
+            <span className="block text-[15px] font-black" style={{ color: P5R.red }}>{title}</span>
             <span className="mt-0.5 block text-[12.5px] font-bold leading-snug" style={{ color: '#050505' }}>{body}</span>
           </span>
           <span aria-hidden className="shrink-0" style={{ color: '#050505' }}><LkIcon name="right" size={20} sw={2.6} /></span>

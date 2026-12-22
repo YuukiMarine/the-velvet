@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { batchTotals, blankRow, changeKind, isBlankRow, rowFromParsed, rowMissing, rowToEntry, type BatchRow } from '@/utils/ledgerBatch';
+import type { LedgerAccount } from '@/types';
+import { batchTotals, blankRow, changeKind, isBlankRow, rowFromParsed, rowLine, rowMissing, rowToEntry, type BatchRow } from '@/utils/ledgerBatch';
 import type { LedgerParsed } from '@/utils/ledgerParse';
 
 const D = { expense: '微信', income: '招行储蓄卡' };
@@ -47,6 +48,23 @@ describe('一行还差什么', () => {
   it('刚加的空行收起来就丢掉；写了备注的留着', () => {
     expect(isBlankRow(blankRow(1, D, TODAY))).toBe(true);
     expect(isBlankRow({ ...blankRow(1, D, TODAY), note: '奶茶' })).toBe(false);
+  });
+});
+
+describe('一行怎么写', () => {
+  const acc = (name: string, kind: LedgerAccount['kind']): LedgerAccount => ({ id: name, name, kind, order: 1, createdAt: new Date(2026, 0, 1) });
+  const ALL = [acc('招行储蓄卡', 'debit'), acc('招行信用卡', 'credit'), acc('微信', 'ewallet')];
+  const line = (p: Partial<BatchRow>) => rowLine(row(p), ALL, TODAY);
+  it('支出 / 退款 / 收入', () => {
+    expect(line({ kind: 'expense', type: 'food', note: '午饭' })).toMatchObject({ title: '午饭', what: '餐饮', money: '−28', tone: 'out', icon: 'food', tint: 'food' });
+    expect(line({ kind: 'expense', type: 'food', note: '', category: '咖啡' })).toMatchObject({ title: '咖啡' });
+    expect(line({ kind: 'refund', type: 'food', note: '' })).toMatchObject({ what: '退款', money: '+28', tone: 'in', icon: 'refund' });
+    expect(line({ kind: 'income', note: '', incomeSource: '红包' })).toMatchObject({ title: '红包', what: '红包', money: '+28', tone: 'in' });
+  });
+  it('转进欠款账户的叫还款', () => {
+    expect(line({ kind: 'transfer', note: '', channel: '招行储蓄卡', toChannel: '招行信用卡' })).toMatchObject({ title: '还招行信用卡', what: '还款', money: '28', tone: 'move' });
+    expect(line({ kind: 'transfer', note: '', channel: '招行储蓄卡', toChannel: '' })).toMatchObject({ title: '转账', what: '转账' });
+    expect(line({ kind: 'transfer', note: '', channel: '招行储蓄卡', toChannel: '' }).sub).toContain('？');
   });
 });
 

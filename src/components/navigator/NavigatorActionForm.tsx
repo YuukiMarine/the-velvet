@@ -4,6 +4,7 @@
  * 用途双栖（已确认设计）：
  *   1. chips 直接新建（空白草稿）；2. 确认卡上「编辑」回改参数（带值草稿）。
  * 提交只回传草稿，不落库——落库统一走确认卡的「确认」（executeDraft）。
+ * 记账不在这里：用记账页那张 EntrySheet（LedgerCardSheets，第 38 批 t）。
  * 皮肤：board 频道 = P3R（p3-modal-14 稿 1:1）——LOG 竖排幽灵字 + 大黑斜体标题 +
  * 浅青斜切字段面 + 属性加点浅青斜条（青三角 ∓ 钮、逐级错位）+ 洋红旗重要事件 +
  * 「写好了」蓝斜块（洋红角）/「取消」白斜块（青角）；其余 = 中性深色兜底。
@@ -14,14 +15,11 @@ import { AnimatePresence, motion } from 'motion/react';
 import { zClass } from '@/utils/zIndex';
 import { useModalA11y } from '@/utils/useModalA11y';
 import { useBackHandler } from '@/utils/useBackHandler';
-import { CATEGORY_KEYS, CATEGORY_META, INCOME_TYPES, INCOME_META, sanitizeMoneyInput } from '@/utils/ledgerFormat';
-import { accountLabel, defaultAccountFor, findAccount, isDebtKind, kindMeta, pickerAccounts } from '@/utils/ledgerAccounts';
-import { ledgerDraftProblem } from '@/utils/navigatorLedger';
 import { TRIAL_PRESETS, TRIAL_STOPWATCH_PASS_MIN } from '@/utils/trial';
 import { WishMountPicker } from '@/components/wish/WishMountPicker';
 import {
   ACTION_META, ATTR_IDS, draftReady, navAttrName,
-  type NavigatorDraft,
+  type FormDraft,
 } from '@/utils/navigatorRegistry';
 import { P3R, slantClip, SlantButton } from '@/components/p3r/kit';
 import { useAppStore, toLocalDateKey } from '@/store';
@@ -34,19 +32,18 @@ export type NavFormChannel = 'p3' | 'p4' | 'p5' | 'neutral';
 
 interface Props {
   /** null = 关闭 */
-  draft: NavigatorDraft | null;
+  draft: FormDraft | null;
   channel: NavFormChannel;
   /** 记录卡随草稿一起回传的图片（第 28 批）：没确认前只在内存里，确认时随记录存 */
   images?: PreparedImage[];
-  onSubmit: (d: NavigatorDraft, images: PreparedImage[]) => void;
+  onSubmit: (d: FormDraft, images: PreparedImage[]) => void;
   onClose: () => void;
 }
 
 /** 表单左缘竖排幽灵词（整行横排词顺时针 90°，定稿口径） */
-const FORM_GHOST: Record<NavigatorDraft['kind'], string> = {
+const FORM_GHOST: Record<FormDraft['kind'], string> = {
   activity: 'LOG',
   todo: 'TODO',
-  ledger: 'NOTE',
   completeTodo: 'DONE',
   editTodo: 'EDIT',
   bigdeal: 'DEAL',
@@ -56,10 +53,9 @@ const FORM_GHOST: Record<NavigatorDraft['kind'], string> = {
 };
 
 /** 右上角装饰性无衬线大字（与左缘竖排词呼应，另择词避免重复） */
-const CORNER_GHOST: Record<NavigatorDraft['kind'], string> = {
+const CORNER_GHOST: Record<FormDraft['kind'], string> = {
   activity: 'REC.',
   todo: 'PLAN',
-  ledger: 'YEN',
   completeTodo: 'CLR',
   editTodo: 'FIX',
   bigdeal: 'BIG',
@@ -94,7 +90,7 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
   const a11yRef = useModalA11y(open, onClose, { closeOnEscape: true, trapFocus: true });
   useBackHandler(open, onClose);
   // key 由调用方通过重新挂载保证草稿刷新（draft 变化即换 key），这里持一份可编辑副本
-  const [d, setD] = useState<NavigatorDraft | null>(draft);
+  const [d, setD] = useState<FormDraft | null>(draft);
   if (draft !== null && d === null) setD(draft);
   if (draft === null && d !== null) setD(null);
   // 记录卡的图片（第 28 批）：表单打开时从卡上现有的接过来；最多 3 张；选图时压成配图规格（与记录页同一套）
@@ -124,18 +120,6 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
       setImgBusy(false);
     }
   };
-  // 第 13 轮 2.4：金额框持一份文本草稿——原来每键 Number() 回写，"12." 立刻变 12、"0." / "." 被清空，小数点永远打不出来
-  const [amountText, setAmountText] = useState(() => (draft?.kind === 'ledger' && draft.amount ? String(draft.amount) : ''));
-  const ledgerAmount = d?.kind === 'ledger' ? d.amount : undefined;
-  useEffect(() => {
-    if (ledgerAmount === undefined) return;
-    if (Number(amountText) !== ledgerAmount) setAmountText(ledgerAmount ? String(ledgerAmount) : '');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ledgerAmount]);
-
-  // 记账卡的账户（第 38 批 k）：从账户表里选，不再手敲名字（以前敲成「微信支付」就多出一个账户）
-  const ledgerAccounts = useAppStore((s) => s.ledgerAccounts);
-
   if (typeof document === 'undefined') return null;
 
   // p3 沿用原 bright 全套分支；p5=红黑剪报（纸底/黑描边/硬影）、p4=黄综艺（黄纸/黑描边/橙落影）
@@ -177,43 +161,10 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
       ? 'flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#131313] bg-white text-sm font-black text-[#131313] disabled:opacity-30'
       : 'flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-sm font-bold disabled:opacity-30';
 
-  const patch = (p: Partial<NavigatorDraft>) => setD((prev) => (prev ? ({ ...prev, ...p } as NavigatorDraft) : prev));
+  const patch = (p: Partial<FormDraft>) => setD((prev) => (prev ? ({ ...prev, ...p } as FormDraft) : prev));
 
-  // ── 记账卡 ──
-  const todayKey = toLocalDateKey();
-  const accountOptions = pickerAccounts(ledgerAccounts ?? []);
-  /** 草稿里的账户名对到账户表上（老版本留下的草稿里可能是手敲的名字：对不上就当没选） */
-  const pickedAccount = (name?: string) => findAccount(ledgerAccounts ?? [], name)?.name ?? '';
-  const optionText = (name: string) => {
-    const a = findAccount(ledgerAccounts ?? [], name);
-    return a ? `${kindMeta(a.kind).icon} ${accountLabel(a)}${a.archived ? '（已停用）' : ''}` : name;
-  };
-  /** 下拉里的账户：在用的 + 草稿里选着的那个（哪怕它停用了，也得看得出选的是谁） */
-  const optionsWith = (current: string) => {
-    const names = accountOptions.map((a) => a.name);
-    return current && !names.includes(current) ? [current, ...names] : names;
-  };
-  /** 交回去的草稿：记账卡的账户名收成账户表里的名字（对不上的当没选） */
-  const outgoing: NavigatorDraft | null = d && d.kind === 'ledger'
-    ? { ...d, channel: pickedAccount(d.channel), toChannel: d.direction === 'transfer' ? pickedAccount(d.toChannel) : undefined }
-    : d;
-  const ready = !!outgoing && draftReady(outgoing);
-  const submit = () => { if (outgoing && ready) onSubmit(outgoing, outgoing.kind === 'activity' ? imgs : []); };
-  const switchLedgerDirection = (dir: 'expense' | 'income' | 'transfer') => setD((prev) => {
-    if (!prev || prev.kind !== 'ledger' || prev.direction === dir) return prev;
-    const st = useAppStore.getState();
-    const accounts = st.ledgerAccounts ?? [];
-    const entries = st.ledgerEntries ?? [];
-    // 账户还是预选的那个（没动过）：跟着换成这个方向上次用的——工资进的卡和平时刷的卡往往不是同一张
-    const untouched = !prev.channel || (prev.direction !== 'transfer' && prev.channel === defaultAccountFor(entries, accounts, prev.direction));
-    return {
-      ...prev,
-      direction: dir,
-      channel: untouched ? defaultAccountFor(entries, accounts, dir) : prev.channel,
-      toChannel: dir === 'transfer' ? prev.toChannel : undefined,
-      refund: dir === 'expense' ? prev.refund : undefined,
-    };
-  });
+  const ready = !!d && draftReady(d);
+  const submit = () => { if (d && ready) onSubmit(d, d.kind === 'activity' ? imgs : []); };
 
   const body = d && (
     <div className="space-y-4">
@@ -707,123 +658,6 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
           </div>
         </>
       )}
-
-      {d.kind === 'ledger' && (() => {
-        const chan = pickedAccount(d.channel);
-        const toChan = pickedAccount(d.toChannel);
-        const repay = d.direction === 'transfer' && isDebtKind(findAccount(ledgerAccounts ?? [], toChan)?.kind);
-        const problem = d.amount > 0 ? ledgerDraftProblem({ ...d, channel: chan, toChannel: toChan }) : null;
-        const hintCls = bright ? 'mt-1.5 text-[12px] font-bold text-[#4b8fd9]' : p5 || p4 ? 'mt-1.5 text-[11px] font-bold text-[#131313]/60' : 'mt-1.5 text-[11px] text-gray-400';
-        return (
-          <>
-            <div className="flex gap-1.5" role="group" aria-label="记账方向">
-              {([['expense', '支出'], ['income', '收入'], ['transfer', '转账']] as const).map(([dir, label]) => (
-                <button key={dir} type="button" aria-pressed={d.direction === dir} onClick={() => switchLedgerDirection(dir)} className={chipCls(d.direction === dir)} style={bright && d.direction !== dir ? ink : undefined}>{label}</button>
-              ))}
-            </div>
-            <div>
-              <label className={labelCls} style={ink} htmlFor="nav-form-amount">金额（¥）</label>
-              <input
-                id="nav-form-amount"
-                autoFocus
-                type="text"
-                inputMode="decimal"
-                value={amountText}
-                onChange={(e) => {
-                  const v = sanitizeMoneyInput(e.target.value);
-                  setAmountText(v);
-                  const n = Number(v);
-                  patch({ amount: Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : 0 });
-                }}
-                placeholder="0.00"
-                className={inputCls}
-                style={inputStyle}
-              />
-            </div>
-            {d.direction === 'expense' && (
-              <div>
-                <div className={labelCls} style={ink}>类目</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {CATEGORY_KEYS.map((t) => (
-                    <button key={t} type="button" onClick={() => patch({ type: t })} className={chipCls(d.type === t)} style={bright && d.type !== t ? ink : undefined}>
-                      {CATEGORY_META[t].icon} {CATEGORY_META[t].label}
-                    </button>
-                  ))}
-                </div>
-                <div className="mt-2.5">
-                  <button type="button" aria-pressed={!!d.refund} onClick={() => patch({ refund: d.refund ? undefined : true })} className={chipCls(!!d.refund)} style={bright && !d.refund ? ink : undefined}>
-                    ↩ 这是退款 / 报销
-                  </button>
-                  {d.refund && <p className={hintCls}>钱退回来了：从支出里冲减，不算收入。</p>}
-                </div>
-              </div>
-            )}
-            {d.direction === 'income' && (
-              <div>
-                <div className={labelCls} style={ink}>来源</div>
-                <div className="flex gap-1.5">
-                  {INCOME_TYPES.map((t) => (
-                    <button key={t} type="button" onClick={() => patch({ incomeType: t })} className={chipCls(d.incomeType === t)} style={bright && d.incomeType !== t ? ink : undefined}>
-                      {INCOME_META[t].label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            {d.direction === 'transfer' ? (
-              <>
-                <div>
-                  <label className={labelCls} style={ink} htmlFor="nav-form-channel">从哪个账户转出</label>
-                  <select id="nav-form-channel" value={chan} onChange={(e) => patch({ channel: e.target.value })} className={inputCls} style={inputStyle}>
-                    <option value="">请选择…</option>
-                    {optionsWith(chan).map((n) => <option key={n} value={n} disabled={n === toChan}>{optionText(n)}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className={labelCls} style={ink} htmlFor="nav-form-to-channel">转到哪个账户</label>
-                  <select id="nav-form-to-channel" value={toChan} onChange={(e) => patch({ toChannel: e.target.value })} className={inputCls} style={inputStyle}>
-                    <option value="">请选择…</option>
-                    {optionsWith(toChan).map((n) => <option key={n} value={n} disabled={n === chan}>{optionText(n)}</option>)}
-                  </select>
-                  <p className={hintCls}>
-                    {problem ?? (repay ? '这是还款：不算支出——刷卡那时已经算过了。' : '钱在自己的账户之间挪：不算收入也不算支出。')}
-                  </p>
-                </div>
-              </>
-            ) : accountOptions.length > 0 || chan ? (
-              <div>
-                <label className={labelCls} style={ink} htmlFor="nav-form-channel">{d.direction === 'income' ? '到账账户' : d.refund ? '退回到哪个账户' : '付款账户'}（可选）</label>
-                <select id="nav-form-channel" value={chan} onChange={(e) => patch({ channel: e.target.value })} className={inputCls} style={inputStyle}>
-                  <option value="">不指定</option>
-                  {optionsWith(chan).map((n) => <option key={n} value={n}>{optionText(n)}</option>)}
-                </select>
-              </div>
-            ) : null}
-            <div>
-              <label className={labelCls} style={ink} htmlFor="nav-form-ledger-date">日期</label>
-              <input
-                id="nav-form-ledger-date"
-                type="date"
-                value={d.date ?? todayKey}
-                onChange={(e) => patch({ date: e.target.value && e.target.value !== todayKey ? e.target.value : undefined })}
-                className={inputCls}
-                style={inputStyle}
-              />
-            </div>
-            <div>
-              <label className={labelCls} style={ink} htmlFor="nav-form-note">备注（可选）</label>
-              <input
-                id="nav-form-note"
-                value={d.note}
-                onChange={(e) => patch({ note: e.target.value.slice(0, 30) })}
-                placeholder={d.direction === 'transfer' ? '还信用卡 / 提现…' : '星巴克咖啡…'}
-                className={inputCls}
-                style={inputStyle}
-              />
-            </div>
-          </>
-        );
-      })()}
     </div>
   );
 

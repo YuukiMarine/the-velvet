@@ -12,8 +12,10 @@
 import type { LedgerAccount, LedgerEntry, LedgerExpenseType, LedgerIncomeType } from '@/types';
 import { CATEGORY_META, INCOME_META } from '@/utils/ledgerFormat';
 import { accountLabel, defaultAccountFor, findAccount, isDebtKind, resolveAccountName } from '@/utils/ledgerAccounts';
+import { dayWord } from '@/utils/ledgerCalendar';
 import { entriesWithin, expenseOf, isSpend, spendDayOf } from '@/utils/ledgerMath';
 import { normalizeAIResult } from '@/utils/ledgerParse';
+import { entryLine, type EntryLine } from '@/utils/ledgerRow';
 import { dayLabelCN, relativeDayCN, shiftKey } from '@/utils/navigatorClock';
 
 export interface LedgerDraft {
@@ -32,6 +34,8 @@ export interface LedgerDraft {
   date?: string;
   /** 退款 / 报销：冲减支出（direction 仍是 expense），钱回到 channel */
   refund?: boolean;
+  /** 支出的细分（夜宵）/ 收入的来源（工资）：在表单里选的才有（第 38 批 t） */
+  category?: string;
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -133,6 +137,24 @@ export function ledgerPreviewLines(d: LedgerDraft, accounts: readonly LedgerAcco
 }
 
 /**
+ * 确认卡 / 「已记」那一行怎么写：和流水列表同一个写法（记下去长什么样，卡上就长什么样）。只在本机显示，带账户名。
+ * saved = 已经记下了：账户照当时写的念，后来改名 / 删掉也不变；没指定的就不提了
+ */
+export function ledgerCardLine(
+  d: LedgerDraft, accounts: readonly LedgerAccount[], todayKey: string, $: string, saved = false,
+): EntryLine & { day: string } {
+  const has = (name?: string) => (saved ? (name ?? '').trim() : resolveAccountName(name ?? '', accounts));
+  const transfer = d.direction === 'transfer';
+  const date = dateOf(d, todayKey);
+  const line = entryLine({
+    id: '', currency: '', createdAt: new Date(0), source: 'manual', direction: d.direction, amount: d.amount, date, type: d.type, incomeType: d.incomeType,
+    note: d.note.trim() || undefined, category: d.category || undefined, refund: d.refund || undefined,
+    channel: has(d.channel) || (transfer ? '？' : saved ? undefined : '不指定账户'), toChannel: transfer ? has(d.toChannel) || '？' : undefined,
+  }, { $, accounts });
+  return { ...line, amount: line.amount.replace(/^[+−]?/, (sign) => sign + $), day: dayWord(date, todayKey) };
+}
+
+/**
  * 给模型看的摘要（卡片实录用）：**不带账户名**。记账的财务数据只留本机，账户表（名字、尾号、余额）不出设备；
  * 账户表在这里只用来分辨「转账」还是「还款」。
  */
@@ -166,8 +188,9 @@ export function ledgerEntryInput(d: LedgerDraft, accounts: readonly LedgerAccoun
     ...(channel ? { channel } : {}),
   };
   if (d.direction === 'transfer') return { ...base, direction: 'transfer', toChannel };
-  if (d.direction === 'income') return { ...base, direction: 'income', incomeType: d.incomeType === 'labor' ? 'labor' : 'other' };
-  return { ...base, direction: 'expense', type: d.type, ...(d.refund ? { refund: true } : {}) };
+  const category = d.category?.trim() ? { category: d.category.trim() } : {};
+  if (d.direction === 'income') return { ...base, direction: 'income', incomeType: d.incomeType === 'labor' ? 'labor' : 'other', ...category };
+  return { ...base, direction: 'expense', type: d.type, ...category, ...(d.refund ? { refund: true } : {}) };
 }
 
 /** 落账后的回执（会进卡片实录给模型看，所以也不带账户名） */

@@ -13,19 +13,18 @@ import { AccountPop } from '@/components/ledger/ui/AccountPop';
 import { AmountBar } from '@/components/ledger/ui/AmountBar';
 import { DayPicker } from '@/components/ledger/ui/DayPicker';
 import { LkKeypad, useKeypadKeys } from '@/components/ledger/ui/Keypad';
-import { LkIcon, accountIcon, categoryIcon } from '@/components/ledger/ui/icons';
+import { LkIcon, accountIcon } from '@/components/ledger/ui/icons';
 import { LkBtn, LkCategories, LkChips, LkIc, LkMeta, LkSeg, cx } from '@/components/ledger/ui/parts';
 import { useTyping } from '@/components/ledger/ui/useTyping';
-import { catMeta, fmtMoney, DEFAULT_INCOME_SOURCES, incomeTypeFromSource } from '@/utils/ledgerFormat';
-import { defaultAccountFor, findAccount, isDebtKind } from '@/utils/ledgerAccounts';
+import { fmtMoney, DEFAULT_INCOME_SOURCES } from '@/utils/ledgerFormat';
+import { defaultAccountFor, findAccount } from '@/utils/ledgerAccounts';
 import {
-  batchTotals, blankRow, changeKind, isBlankRow, rowFromParsed, rowMissing, rowToEntry, type BatchDefaults, type BatchKind, type BatchRow,
+  batchTotals, blankRow, changeKind, isBlankRow, rowFromParsed, rowLine, rowMissing, rowToEntry, type BatchDefaults, type BatchKind, type BatchRow,
 } from '@/utils/ledgerBatch';
 import { dayChip } from '@/utils/ledgerCalendar';
 import { evalExpr } from '@/utils/ledgerKeypad';
 import { springSoft } from '@/utils/motion';
 import type { LedgerParsed } from '@/utils/ledgerParse';
-import type { LedgerAccount } from '@/types';
 
 export interface BatchRequest {
   rows: LedgerParsed[];
@@ -35,39 +34,11 @@ export interface BatchRequest {
 const DIRS = [{ key: 'expense', label: '支出' }, { key: 'income', label: '收入' }, { key: 'transfer', label: '转账' }] as const;
 let rowSeq = 0;
 
-/** 摘要行上的三样：标题 / 说明 / 金额 */
-function summary(r: BatchRow, accounts: readonly LedgerAccount[], today: string) {
-  const day = dayChip(r.date, today);
-  const when = day.sub ? `${day.main} ${day.sub}` : day.main;
-  const n = evalExpr(r.expr);
-  const money = n > 0 ? fmtMoney(n) : '0';
-  if (r.kind === 'transfer') {
-    const repay = isDebtKind(findAccount(accounts, r.toChannel)?.kind);
-    return {
-      title: r.note.trim() || (repay ? `还${r.toChannel}` : '转账'), money, tone: 'move' as const, icon: 'swap' as const, tint: 'move',
-      sub: `${r.channel || '？'} → ${r.toChannel || '？'} · ${when}`,
-    };
-  }
-  if (r.kind === 'income') {
-    const labor = incomeTypeFromSource(r.incomeSource) === 'labor';
-    return {
-      title: r.note.trim() || r.incomeSource || '收入', money: `+${money}`, tone: 'in' as const, icon: 'coin' as const, tint: 'in',
-      sub: [labor ? '劳动所得' : r.incomeSource || '收入', r.channel || '不指定账户', when].join(' · '),
-    };
-  }
-  const refund = r.kind === 'refund';
-  return {
-    title: r.note.trim() || r.category || catMeta(r.type).label, money: `${refund ? '+' : '−'}${money}`, tone: refund ? ('in' as const) : ('out' as const),
-    icon: refund ? ('refund' as const) : categoryIcon(r.type), tint: refund ? 'in' : r.type,
-    sub: [...(refund ? ['退款'] : []), catMeta(r.type).label, r.channel || '不指定账户', when].join(' · '),
-  };
-}
-
 export function BatchSheet({ request, onClose, onDone, $ }: {
   request: BatchRequest | null;
   onClose: () => void;
-  /** n = 落账了几笔；date = 其中最晚的那一天（页面跳到那个月） */
-  onDone: (n: number, date: string) => void;
+  /** n = 落账了几笔；date = 其中最晚的那一天（页面跳到那个月）；ids = 记下的是哪几笔（助手那张卡的「撤销」要用） */
+  onDone: (n: number, date: string, ids: string[]) => void;
   $: string;
 }) {
   const { settings, ledgerEntries, ledgerAccounts, updateSettings, addLedgerEntry, rewardForLedgerEntry } = useAppStore(useShallow(s => ({
@@ -85,6 +56,8 @@ export function BatchSheet({ request, onClose, onDone, $ }: {
   // 双击「记下」会整批记两遍：state 给按钮变灰，ref 挡同一 tick 的第二下
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
+  /** 这一批已经记下的（中途没存上、再点一次时接着攒） */
+  const saved = useRef<{ ids: string[]; date: string }>({ ids: [], date: '' });
   const [err, setErr] = useState<string | null>(null);
   const { yielding, stop: stopTyping, bind: typingBind } = useTyping(!!request);
 
@@ -103,6 +76,7 @@ export function BatchSheet({ request, onClose, onDone, $ }: {
     const sources = st.settings.ledgerIncomeSources ?? DEFAULT_INCOME_SOURCES;
     setRows(request.rows.map(p => rowFromParsed(++rowSeq, p, defaults.current, sources, toLocalDateKey())));
     setSource(request.source);
+    saved.current = { ids: [], date: '' };
     setOpen(null); setPad(false); setPicking(null); setErr(null);
   }, [request]);
 
@@ -133,6 +107,10 @@ export function BatchSheet({ request, onClose, onDone, $ }: {
   const at = rows.findIndex(r => r.key === open);
   const next = rows[at + 1];
 
+  const finish = () => onDone(saved.current.ids.length, saved.current.date || toLocalDateKey(), saved.current.ids);
+  /** 存了一半就关掉：已经记下的那几笔照样算数 */
+  const close = () => (saved.current.ids.length ? finish() : onClose());
+
   const save = async () => {
     if (!canSave || savingRef.current) return;
     savingRef.current = true;
@@ -141,14 +119,14 @@ export function BatchSheet({ request, onClose, onDone, $ }: {
     // 存一行记一行：中途断了，已经落账的行从表里拿掉，再点保存只会存剩下的，不会重复
     const done = new Set<number>();
     try {
-      let lastDate = '';
       for (const r of rows) {
-        const saved = await addLedgerEntry(rowToEntry(r, source));
+        const entry = await addLedgerEntry(rowToEntry(r, source));
         done.add(r.key);
-        await rewardForLedgerEntry(saved); // 转账 / 退款是空操作
-        if (saved.date > lastDate) lastDate = saved.date;
+        saved.current.ids.push(entry.id);
+        if (entry.date > saved.current.date) saved.current.date = entry.date;
+        await rewardForLedgerEntry(entry); // 转账 / 退款是空操作
       }
-      onDone(done.size, lastDate || toLocalDateKey());
+      finish();
     } catch {
       setRows(rs => rs.filter(r => !done.has(r.key)));
       setErr(done.size > 0 ? `存上了 ${done.size} 笔，剩下的没存上——再点一次` : '没存上，再试一次');
@@ -179,7 +157,7 @@ export function BatchSheet({ request, onClose, onDone, $ }: {
     <>
       <SheetModal
         isOpen={!!request}
-        onClose={onClose}
+        onClose={close}
         busy={saving}
         title={`记 ${rows.length} 笔`}
         tight
@@ -214,7 +192,7 @@ export function BatchSheet({ request, onClose, onDone, $ }: {
           {rows.map(r => {
             const lack = rowMissing(r);
             if (r.key !== open || !cur) {
-              const s = summary(r, ledgerAccounts, today);
+              const s = rowLine(r, ledgerAccounts, today);
               return (
                 <button key={r.key} type="button" data-batch-row={r.kind} className={cx('lk-card lk-s lk-li', lack && 'need')} onClick={() => expand(r.key)}>
                   <LkIc name={s.icon} tone={s.tint} />

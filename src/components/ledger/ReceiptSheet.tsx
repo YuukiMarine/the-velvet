@@ -17,7 +17,7 @@ import { LkPop } from '@/components/ledger/ui/Pop';
 import { LkIcon, accountIcon, categoryIcon } from '@/components/ledger/ui/icons';
 import { LkBtn, LkCategories, LkIc, LkMeta, LkSeg, cx } from '@/components/ledger/ui/parts';
 import { useTyping } from '@/components/ledger/ui/useTyping';
-import { catMeta, fmtMoney } from '@/utils/ledgerFormat';
+import { catMeta, fmtMoney, roundMoney } from '@/utils/ledgerFormat';
 import { defaultAccountFor, findAccount } from '@/utils/ledgerAccounts';
 import { dayChip } from '@/utils/ledgerCalendar';
 import { evalExpr, exprText, isPending, toExpr } from '@/utils/ledgerKeypad';
@@ -29,6 +29,8 @@ export interface ReceiptRequest {
   receipt: Receipt;
   /** 小票照片（只在这张表里当缩略图看，不存） */
   image?: string;
+  /** 打开时先选哪种记法（助手的卡片上已经选过） */
+  how?: 'each' | 'one';
 }
 
 interface Item { key: number; name: string; type: LedgerExpenseType; expr: string }
@@ -38,7 +40,8 @@ let itemSeq = 0;
 export function ReceiptSheet({ request, onClose, onDone, $ }: {
   request: ReceiptRequest | null;
   onClose: () => void;
-  onDone: (n: number, date: string, total: number) => void;
+  /** ids = 记下的是哪几笔（助手那张卡的「撤销」要用） */
+  onDone: (n: number, date: string, total: number, ids: string[]) => void;
   $: string;
 }) {
   const { ledgerEntries, ledgerAccounts, addLedgerEntry, rewardForLedgerEntry } = useAppStore(useShallow(s => ({
@@ -60,6 +63,8 @@ export function ReceiptSheet({ request, onClose, onDone, $ }: {
   const [picking, setPicking] = useState<null | 'day' | 'account' | number>(null);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
+  /** 这张小票已经记下的（中途没存上、再点一次时接着攒） */
+  const saved = useRef<{ ids: string[]; total: number }>({ ids: [], total: 0 });
   const [err, setErr] = useState<string | null>(null);
   const { yielding, stop: stopTyping, bind: typingBind } = useTyping(!!request);
   const today = toLocalDateKey();
@@ -75,7 +80,8 @@ export function ReceiptSheet({ request, onClose, onDone, $ }: {
     setItems(s.rows.map(i => ({ key: ++itemSeq, name: i.name, type: i.type, expr: toExpr(i.amount) })));
     setFace({ n: r.items.length, listed: s.listed, discount: s.discount });
     setOne({ key: ONE, name: receiptNote(r), type: mainType(s.rows), expr: toExpr(r.paid > 0 ? r.paid : s.rows.reduce((t, i) => t + i.amount, 0)) });
-    setHow('each');
+    setHow(request.how ?? 'each');
+    saved.current = { ids: [], total: 0 };
     setChannel(r.channel ?? defaultAccountFor(st.ledgerEntries, st.ledgerAccounts, 'expense'));
     setDate(r.date ?? toLocalDateKey());
     setEditing(null); setPicking(null); setErr(null);
@@ -108,6 +114,10 @@ export function ReceiptSheet({ request, onClose, onDone, $ }: {
     setEditing(null);
   };
 
+  const finish = () => onDone(saved.current.ids.length, date, roundMoney(saved.current.total), saved.current.ids);
+  /** 存了一半就关掉：已经记下的那几笔照样算数 */
+  const close = () => (saved.current.ids.length ? finish() : onClose());
+
   const save = async () => {
     if (!receipt || !canSave || savingRef.current) return;
     savingRef.current = true;
@@ -116,16 +126,20 @@ export function ReceiptSheet({ request, onClose, onDone, $ }: {
     const done = new Set<number>();
     try {
       for (const i of list) {
-        const saved = await addLedgerEntry({
+        const entry = await addLedgerEntry({
           direction: 'expense', amount: evalExpr(i.expr), type: i.type, date, source: 'ai',
           note: (how === 'one' ? i.name.trim() : itemNote(i.name, receipt.merchant)) || undefined, channel: channel || undefined,
         });
         done.add(i.key);
-        await rewardForLedgerEntry(saved);
+        saved.current.ids.push(entry.id);
+        saved.current.total += entry.amount;
+        await rewardForLedgerEntry(entry);
       }
-      onDone(done.size, date, check.total);
+      finish();
     } catch {
       setItems(xs => xs.filter(x => !done.has(x.key)));
+      // 逐项记了一半：这时候改成「合成 1 笔」，只合剩下的
+      if (done.size > 0) setOne(o => ({ ...o, expr: toExpr(Math.max(0, roundMoney(evalExpr(o.expr) - list.filter(i => done.has(i.key)).reduce((t, i) => t + evalExpr(i.expr), 0)))) }));
       setErr(done.size > 0 ? `记上了 ${done.size} 笔，剩下的没存上——再点一次` : '没存上，再试一次');
     } finally {
       savingRef.current = false;
@@ -148,11 +162,11 @@ export function ReceiptSheet({ request, onClose, onDone, $ }: {
     <>
       <SheetModal
         isOpen={!!request}
-        onClose={onClose}
+        onClose={close}
         busy={saving}
         title={`小票 · ${face.n} 项`}
         tight
-        titleSide={<div className="lk"><button type="button" className="lk-iconbtn" aria-label="关闭" onClick={onClose}><LkIcon name="x" size={22} /></button></div>}
+        titleSide={<div className="lk"><button type="button" className="lk-iconbtn" aria-label="关闭" onClick={close}><LkIcon name="x" size={22} /></button></div>}
         footer={padUp || yielding ? undefined : (
           <div className="lk lk-form">
             <LkBtn tone="pri" disabled={!canSave} onClick={() => void save()}>

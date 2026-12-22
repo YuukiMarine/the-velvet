@@ -5,7 +5,9 @@
  *   · new    空着点「记一笔」手动填（数字键盘直接升起）；或一句话 / 小票解析出来的草稿（键盘收着——用户是来核对的）；
  *   · refund 从一笔支出点「记一笔退款」：带着原来的类别 / 账户 / 金额开一张退款；
  *   · edit   点流水里的一行：金额 / 日期 / 账户 / 类别 / 备注照改，奖励不重算；
- *   · resume 填到一半去管理账户，回来接着填。
+ *   · resume 填到一半去管理账户，回来接着填；
+ *   · card   助手确认卡上点「编辑」：卡上写的什么就带进来什么，不再替他预选账户（第 38 批 t）。
+ * 助手那边开的（onDraft）只交回一张草稿、不落账：落账和奖励都等确认卡点了「确认」。
  *
  * 排布（样稿 A1–B4）：方向收进标题右边 → 类别七个图标一行 → 选了类别才有的细分 → 只在用得上时才插进来的几块
  * （加点 / 登记资产 / 值得吗）→ 账户、日期、退款一排小块 → 金额条贴着键盘。每一块都有默认值，只填金额就能存。
@@ -33,6 +35,7 @@ import { evalExpr, isPending, toExpr } from '@/utils/ledgerKeypad';
 import { subChoices } from '@/utils/ledgerSubs';
 import { springSoft } from '@/utils/motion';
 import type { LedgerParsed } from '@/utils/ledgerParse';
+import type { LedgerDraft } from '@/utils/navigatorLedger';
 import type { AttributeId, LedgerAccount, LedgerEntry, LedgerExpenseType, Settings, SpendWorth } from '@/types';
 
 type Dir = 'expense' | 'income' | 'transfer';
@@ -59,6 +62,7 @@ export type EntryRequest =
     }
   | { kind: 'refund'; of: LedgerEntry }
   | { kind: 'edit'; entry: LedgerEntry }
+  | { kind: 'card'; of: LedgerDraft }
   | { kind: 'resume'; parked: ParkedEntry };
 
 /** 填到一半的一张表（去管理账户时先放着） */
@@ -109,7 +113,7 @@ export interface EntryDraft {
 }
 
 /** 解析结果里的收入 → 来源标签：备注 / 类目里提到哪个现成的来源就选哪个 */
-function guessIncomeSource(p: LedgerParsed, sources: readonly string[]): string {
+function guessIncomeSource(p: Pick<LedgerParsed, 'category' | 'note' | 'incomeType'>, sources: readonly string[]): string {
   const hay = `${p.category ?? ''} ${p.note ?? ''}`;
   const hit = sources.find(s => s && hay.includes(s));
   if (hit) return hit;
@@ -165,6 +169,27 @@ function buildDraft(
       },
     };
   }
+  if (req.kind === 'card') {
+    const c = req.of;
+    const channel = findAccount(accounts, c.channel)?.name ?? '';
+    return {
+      // 账户还是预选的那个（没动过）：切方向时照样跟着换
+      auto: !!channel && channel === defaultAccountFor(entries, accounts, c.direction),
+      draft: {
+        ...base,
+        direction: c.direction,
+        expr: c.amount > 0 ? toExpr(c.amount) : '',
+        type: c.direction === 'expense' ? c.type : 'other',
+        incomeSource: c.direction === 'income' ? guessIncomeSource(c, settings.ledgerIncomeSources ?? DEFAULT_INCOME_SOURCES) || (c.category ?? '') : '',
+        category: c.direction === 'expense' ? (c.category ?? '') : '',
+        channel,
+        toChannel: c.direction === 'transfer' ? (findAccount(accounts, c.toChannel)?.name ?? '') : '',
+        refund: c.direction === 'expense' && !!c.refund,
+        note: c.note,
+        date: c.date ?? today,
+      },
+    };
+  }
   const p = req.parsed ?? null;
   const direction: Dir = req.direction ?? p?.direction ?? 'expense';
   const given = req.channel ?? p?.channel ?? '';
@@ -188,10 +213,27 @@ function buildDraft(
   };
 }
 
-export function EntrySheet({ request, onClose, onDone, onRefund, onManageAccounts, $ }: {
+/** 表单里填的 → 助手的确认卡（不落账） */
+function cardOf(d: EntryDraft, x: { amount: number; category?: string; incomeSource: string }, today: string): LedgerDraft {
+  const expense = d.direction === 'expense';
+  const category = expense ? x.category : d.direction === 'income' ? x.incomeSource : '';
+  return {
+    kind: 'ledger', direction: d.direction, amount: x.amount, note: d.note.trim(),
+    type: expense ? d.type : 'other', incomeType: d.direction === 'income' ? incomeTypeFromSource(x.incomeSource) : 'other',
+    channel: d.channel,
+    ...(d.direction === 'transfer' ? { toChannel: d.toChannel } : {}),
+    ...(category ? { category } : {}),
+    ...(expense && d.refund ? { refund: true } : {}),
+    ...(d.date !== today ? { date: d.date } : {}),
+  };
+}
+
+export function EntrySheet({ request, onClose, onDone, onDraft, onRefund, onManageAccounts, $ }: {
   request: EntryRequest | null;
   onClose: () => void;
   onDone: (r: EntryDone) => void;
+  /** 有它 = 从助手那边开的：新记的交回一张草稿，不落账（改账照样直接改） */
+  onDraft?: (d: LedgerDraft) => void;
   /** 改一笔支出时点了「记一笔退款」：页面关掉这张，另开一张退款 */
   onRefund?: (entry: LedgerEntry) => void;
   /** 选账户时点了「管理」：把填到一半的表交出去，页面切到账户页，回来用 resume 接着填 */
@@ -243,8 +285,8 @@ export function EntrySheet({ request, onClose, onDone, onRefund, onManageAccount
       d = built.draft;
       autoChannel.current = built.auto;
       setEditing(request.kind === 'edit' ? request.entry : null);
-      setMode(request.kind);
-      setParsed(request.kind === 'new' && !!request.parsed);
+      setMode(request.kind === 'card' ? 'new' : request.kind);
+      setParsed(request.kind === 'card' || (request.kind === 'new' && !!request.parsed));
     }
     setDraft(d);
     // 手动记：键盘直接升起。改账 / 核对解析结果：收着，点金额才弹——不然半张表被挡住
@@ -289,6 +331,8 @@ export function EntrySheet({ request, onClose, onDone, onRefund, onManageAccount
   const canSave = !!draft && amount > 0 && transferOk && !saving;
   const repay = isTransfer && isDebtKind(findAccount(ledgerAccounts, draft?.toChannel)?.kind);
   const isEdit = mode === 'edit' && !!editing;
+  /** 只交回草稿：加点 / 登记资产 / 值不值得 这些落账那一刻才结算的都不出现 */
+  const asCard = !!onDraft && !isEdit;
   const account = findAccount(ledgerAccounts, draft?.channel);
   const refunded = draft?.refundOf ? ledgerEntries.find(e => e.id === draft.refundOf) : undefined;
   const padUp = pad && !yielding;
@@ -319,6 +363,7 @@ export function EntrySheet({ request, onClose, onDone, onRefund, onManageAccount
       const incomeSource = (draft.direction === 'income' && typed ? typed : draft.incomeSource).trim();
       if (typed && draft.direction === 'expense') addOption('ledgerCategories', settings.ledgerCategories ?? [])(typed);
       if (typed && draft.direction === 'income') addOption('ledgerIncomeSources', incomeSources)(typed);
+      if (asCard) { onDraft(cardOf(draft, { amount, category, incomeSource }, today)); return; }
       if (isEdit && editing) {
         const patch: LedgerEntryPatch = draft.direction === 'transfer'
           ? { direction: 'transfer', amount, date: draft.date, note, channel: draft.channel, toChannel: draft.toChannel }
@@ -406,7 +451,7 @@ export function EntrySheet({ request, onClose, onDone, onRefund, onManageAccount
 
   const setExpr = (expr: string) => up({ expr });
   const shake = () => setBad(n => n + 1);
-  const goLabel = saving ? '保存中' : amount > 0 && !transferOk ? '选好两头账户' : isEdit || parsed ? '保存' : '完成';
+  const goLabel = saving ? '保存中' : amount > 0 && !transferOk ? '选好两头账户' : asCard ? '写好了' : isEdit || parsed ? '保存' : '完成';
   // 有没算完的式子时键盘上是「=」；算出来 ≤ 0 就存不了
   useKeypadKeys(!!request && padUp && !picking && !confirmDel, {
     expr: draft?.expr ?? '', onExpr: setExpr, onBad: shake, onGo: () => void save(), goDisabled: !canSave,
@@ -419,9 +464,9 @@ export function EntrySheet({ request, onClose, onDone, onRefund, onManageAccount
     : '';
   const day = draft ? dayChip(draft.date, today) : { main: '' };
   const expense = draft?.direction === 'expense';
-  const canGrow = !isEdit && expense && !draft?.refund && isGrowthCategory(draft?.type);
-  const canAsset = !isEdit && expense && !draft?.refund && amount >= ASSET_FROM;
-  const canEval = expense && !draft?.refund && !!settings.spendEvalEnabled;
+  const canGrow = !isEdit && !asCard && expense && !draft?.refund && isGrowthCategory(draft?.type);
+  const canAsset = !isEdit && !asCard && expense && !draft?.refund && amount >= ASSET_FROM;
+  const canEval = !asCard && expense && !draft?.refund && !!settings.spendEvalEnabled;
   const evalRow = draft && canEval && (
     <div className="flex items-center gap-2" role="group" aria-label="这笔值得吗">
       <span className="lk-lbl mr-1">这笔值得吗？</span>
@@ -447,7 +492,7 @@ export function EntrySheet({ request, onClose, onDone, onRefund, onManageAccount
           <div className="lk lk-form lk-btns">
             {isEdit && <LkBtn tone="dng" disabled={saving} onClick={() => setConfirmDel(true)}>删除</LkBtn>}
             <LkBtn tone="pri" main disabled={!canSave || isPending(draft?.expr ?? '')} onClick={() => void save()}>
-              {saving ? '保存中…' : amount > 0 && !transferOk ? '先选好转出和转入的账户' : isEdit ? '保存修改' : '保存'}
+              {saving ? '保存中…' : amount > 0 && !transferOk ? '先选好转出和转入的账户' : asCard ? '写好了' : isEdit ? '保存修改' : '保存'}
             </LkBtn>
           </div>
         )}
@@ -458,7 +503,7 @@ export function EntrySheet({ request, onClose, onDone, onRefund, onManageAccount
                 <LkKeypad
                   expr={draft.expr} onExpr={setExpr} onBad={shake}
                   goLabel={goLabel} goDisabled={!canSave} onGo={() => void save()}
-                  side={mode === 'new' && !parsed ? { label: '再记', run: () => void save(true), disabled: !canSave } : { label: '收起', run: () => setPad(false) }}
+                  side={mode === 'new' && !parsed && !asCard ? { label: '再记', run: () => void save(true), disabled: !canSave } : { label: '收起', run: () => setPad(false) }}
                 />
               </motion.div>
             )}

@@ -78,6 +78,7 @@ const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string; label:
   { sectionId: 'assistant', rowId: 'navigatorShowRecall', label: '显示「想起了几件事」', keys: '想起 记忆 显示 召回' },
   { sectionId: 'assistant', rowId: 'navigatorArchive', label: '整理旧对话', keys: '整理 归档 对话' },
   { sectionId: 'assistant', rowId: 'navigatorPush', label: '主动找你', keys: '主动 推送 想念' },
+  { sectionId: 'assistant', rowId: 'ledgerAlert', label: '预算提醒', keys: '记账 预算 提醒 超支 花钱 通知', when: () => useAppStore.getState().settings.ledgerEnabled !== false },
   { sectionId: 'assistant', rowId: 'assistantModel', label: '对话模型', keys: '模型 助手 深思熟虑' },
   { sectionId: 'assistant', rowId: 'navigatorNativeTools', label: '实验：原生工具调用', keys: '工具 tools 实验' },
   { sectionId: 'notifications', rowId: 'notificationsEnabled', label: '每日提醒', keys: '提醒 通知 每日 总开关 权限' },

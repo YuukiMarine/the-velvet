@@ -18,17 +18,26 @@ import { TAROT_BY_ID } from '@/constants/tarot';
 import { reportForGreeting, annualEntrySeen, annualGreeted } from '@/utils/reportNotice';
 import { annualPromptYear, annualSummaryOf } from '@/utils/summaryAI';
 import { topicAllowance } from '@/utils/navigatorTopics';
-import { defaultAccountFor } from '@/utils/ledgerAccounts';
 import {
-  ledgerDigestLines, ledgerDraftProblem, ledgerEntryInput, ledgerPreviewLines, ledgerReceipt, type LedgerDraft,
+  ledgerDigestLines, ledgerDraftProblem, ledgerEntryInput, ledgerPreviewLines, ledgerReceipt, type LedgerDraft, type LedgerEntryInput,
 } from '@/utils/navigatorLedger';
+import {
+  editLedgerDigest, entryTitle, ledgerChange, ledgerEditDiff, ledgerEditProblem, ledgerEditReceipt, ledgerEditRows, ledgerEditStorePatch,
+  type EditLedgerDraft,
+} from '@/utils/navigatorLedgerEdit';
+import {
+  batchDigest, batchInputs, batchReady, batchRows, batchTotalText, bulkReceipt, receiptCheck, receiptDigest, receiptInputs, receiptReady,
+  type LedgerBatchDraft, type ReceiptDraft,
+} from '@/utils/navigatorReceipt';
+import { alertDigest, type BudgetAlertDraft } from '@/utils/ledgerAlerts';
+import { DEFAULT_INCOME_SOURCES } from '@/utils/ledgerFormat';
 import { deadlineLabelCN } from '@/utils/navigatorClock';
 import { trialBusyReceipt, trialPreviewLines, trialReceipt, type StartTrialDraft } from '@/utils/navigatorTrial';
 import { clearTrialResult, finishTrial, hydrateTrial, startTrial, useTrialStore } from '@/utils/trialRun';
 import { isDeadlineTime } from '@/utils/deadline';
 import { addActivityImages } from '@/utils/activityImages';
 import { takeCardImages } from '@/utils/navigatorCardImages';
-import type { AttributeId, Todo } from '@/types';
+import type { AttributeId, LedgerEntry, Todo } from '@/types';
 
 export const ATTR_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
 
@@ -115,27 +124,32 @@ export interface ForgetDraft {
 }
 /** 开一场逆境试炼（第 38 批 n）：用户说「帮我开个番茄钟」→ 一张确认卡，确认后钟开始走 */
 export type { StartTrialDraft } from '@/utils/navigatorTrial';
-export type NavigatorDraft = ActivityDraft | TodoDraft | LedgerDraft | CompleteTodoDraft | EditTodoDraft | BigDealDraft | RememberDraft | ForgetDraft | StartTrialDraft;
+/** 改一笔记过的账 / 一张小票 / 账单截图里的几笔 / 预算提醒（第 38 批 t） */
+export type { EditLedgerDraft } from '@/utils/navigatorLedgerEdit';
+export type { LedgerBatchDraft, ReceiptDraft } from '@/utils/navigatorReceipt';
+export type { BudgetAlertDraft } from '@/utils/ledgerAlerts';
+export type NavigatorDraft =
+  | ActivityDraft | TodoDraft | LedgerDraft | CompleteTodoDraft | EditTodoDraft | BigDealDraft | RememberDraft | ForgetDraft | StartTrialDraft
+  | EditLedgerDraft | ReceiptDraft | LedgerBatchDraft | BudgetAlertDraft;
+/** 记账那几样卡：用记账页同一套零件画（components/navigator/LedgerCards），办完收成一行 */
+export type LedgerCardDraft = LedgerDraft | EditLedgerDraft | ReceiptDraft | LedgerBatchDraft | BudgetAlertDraft;
+export const isLedgerCard = (d: NavigatorDraft): d is LedgerCardDraft =>
+  d.kind === 'ledger' || d.kind === 'editLedger' || d.kind === 'receipt' || d.kind === 'ledgerBatch' || d.kind === 'budgetAlert';
 
 /** 改待办卡里真正要改的字段（除去 kind / todoId / todoTitle） */
 export const editTodoChanges = (d: EditTodoDraft) =>
   (['title', 'attribute', 'points', 'repeatDaily', 'deadline', 'deadlineTime', 'archive'] as const).filter((k) => d[k] !== undefined);
 export type NavigatorActionKind = NavigatorDraft['kind'];
 
-export const emptyDraft = (kind: NavigatorActionKind): NavigatorDraft => {
+/** 走迷你表单（NavigatorActionForm）的几种；记账那几样用记账页自己的表（第 38 批 t） */
+export type FormDraft = Exclude<NavigatorDraft, LedgerCardDraft>;
+
+export const emptyDraft = (kind: FormDraft['kind']): FormDraft => {
   switch (kind) {
     case 'activity':
       return { kind, text: '', points: { knowledge: 0, guts: 0, dexterity: 0, kindness: 0, charm: 0 }, important: false };
     case 'todo':
       return { kind, title: '', attribute: 'guts', points: 2, extraAttribute: null, extraPoints: 1, repeatDaily: false };
-    case 'ledger': {
-      // 账户预选「上次记支出用的那个」（和记账页一样）；收入类型缺省「其它」——以前缺省劳动所得，随手记个红包也白拿 10 SP
-      const s = useAppStore.getState();
-      return {
-        kind, direction: 'expense', amount: 0, note: '', type: 'food', incomeType: 'other',
-        channel: defaultAccountFor(s.ledgerEntries ?? [], s.ledgerAccounts ?? [], 'expense'),
-      };
-    }
     case 'completeTodo':
       return { kind, todoId: '', todoTitle: '' };
     case 'editTodo':
@@ -164,7 +178,14 @@ export const ACTION_META: Record<NavigatorActionKind, { label: string; icon: str
   remember: { label: '记住一件事', icon: '🔖' },
   forget: { label: '忘掉一件事', icon: '🫥' },
   trial: { label: '开一场试炼', icon: '⏳', done: '已开始 ✓', busy: '开始中…' },
+  editLedger: { label: '改记账', icon: '✏️', done: '已改 ✓', busy: '正在改…' },
+  receipt: { label: '小票', icon: '🧾' },
+  ledgerBatch: { label: '记几笔账', icon: '🧾' },
+  budgetAlert: { label: '预算提醒', icon: '📊', done: '知道了' },
 };
+
+const ledgerSources = (): readonly string[] => useAppStore.getState().settings.ledgerIncomeSources ?? DEFAULT_INCOME_SOURCES;
+const entryById = (id: string): LedgerEntry | undefined => (useAppStore.getState().ledgerEntries ?? []).find((e) => e.id === id);
 
 /** 确认卡的参数预览行 */
 export function buildPreviewLines(draft: NavigatorDraft): string[] {
@@ -228,15 +249,32 @@ export function buildPreviewLines(draft: NavigatorDraft): string[] {
       return [`「${draft.memoText}」`, '这条记忆会作废：不再想起、不再提；记事本里还能看到'];
     case 'trial':
       return trialPreviewLines(draft, navAttrName, draft.todoId ? useAppStore.getState().todos.find((t) => t.id === draft.todoId)?.title : undefined);
+    // 下面几样在聊天里有自己的卡；这几行给「它替你做过的事」和聊天导出用（都只在本机，可以写账户名）
+    case 'editLedger': {
+      const accounts = useAppStore.getState().ledgerAccounts ?? [];
+      const e = entryById(draft.entryId);
+      if (!e) return editLedgerDigest(draft, undefined, accounts);
+      const rows = ledgerEditRows(e, ledgerEditDiff(e, draft.patch), toLocalDateKey(), '¥');
+      return [`改「${entryTitle(e, accounts)}」`, ...rows.map((r) => `${r.label}：${r.from} → ${r.to}`)];
+    }
+    case 'receipt':
+      return [...receiptDigest(draft), ...(draft.receipt.channel ? [`账户：${draft.receipt.channel}`] : [])];
+    case 'ledgerBatch':
+      return batchDigest(draft);
+    case 'budgetAlert':
+      return alertDigest(draft);
   }
 }
 
 /**
- * 卡片实录里给模型看的那两行（第 38 批 k）。和 buildPreviewLines 的前两行一样，只有记账例外：
+ * 卡片实录里给模型看的那两行（第 38 批 k）。和 buildPreviewLines 的前两行一样，只有记账那几样例外：
  * 确认卡上会写账户名，那一行不发给模型（记账的账户、余额只留本机）。
  */
 export function buildDigestLines(draft: NavigatorDraft): string[] {
-  if (draft.kind === 'ledger') return ledgerDigestLines(draft, useAppStore.getState().ledgerAccounts ?? [], toLocalDateKey());
+  const accounts = useAppStore.getState().ledgerAccounts ?? [];
+  if (draft.kind === 'ledger') return ledgerDigestLines(draft, accounts, toLocalDateKey());
+  if (draft.kind === 'editLedger') return editLedgerDigest(draft, entryById(draft.entryId), accounts);
+  if (draft.kind === 'receipt') return receiptDigest(draft);
   return buildPreviewLines(draft).slice(0, 2);
 }
 
@@ -254,6 +292,15 @@ export function draftReady(draft: NavigatorDraft): boolean {
     case 'forget': return draft.memoId.length > 0;
     // 做什么可以不写（记录上写「专注」），所以这张卡总是能确认
     case 'trial': return true;
+    case 'editLedger': {
+      const e = entryById(draft.entryId);
+      const diff = e ? ledgerEditDiff(e, draft.patch) : {};
+      return !!e && Object.keys(diff).length > 0 && ledgerEditProblem(e, diff) === null;
+    }
+    case 'receipt': return receiptReady(draft);
+    case 'ledgerBatch': return batchReady(batchRows(draft, useAppStore.getState().ledgerAccounts ?? [], ledgerSources(), toLocalDateKey()));
+    // 提醒不用确认：那几个按钮各走各的
+    case 'budgetAlert': return false;
   }
 }
 
@@ -272,7 +319,25 @@ export type UndoSpec =
   | { kind: 'memoDelete'; memoId: string }
   | { kind: 'memoRestore'; memoId: string; before: { muted?: boolean; pinned?: boolean } }
   /** 助手替你开的那一场试炼：撤销 = 这一场作废（只在它还在走的时候） */
-  | { kind: 'trial'; runId: string };
+  | { kind: 'trial'; runId: string }
+  /** 改一笔账：和 editTodo 一个做法（原来没有的字段存 null；后来别处又改过的不往回改） */
+  | { kind: 'editLedger'; entryId: string; before: Record<string, unknown>; after: Record<string, unknown> }
+  /** 一次记了好几笔：撤销 = 还在的都删掉 */
+  | { kind: 'ledgerBatch'; entryIds: string[] };
+
+/** 一次落好几笔账：中途没存上就把已经存的撤回去，要么全记、要么一笔都没记。奖励等都落稳了再发 */
+async function addLedgerBulk(inputs: readonly LedgerEntryInput[]): Promise<string[]> {
+  const s = useAppStore.getState();
+  const saved: LedgerEntry[] = [];
+  try {
+    for (const input of inputs) saved.push(await s.addLedgerEntry(input));
+  } catch (e) {
+    for (const x of saved) { try { await s.deleteLedgerEntry(x.id); } catch { /* 下面照样把失败说出来 */ } }
+    throw e;
+  }
+  for (const x of saved) await s.rewardForLedgerEntry(x);
+  return saved.map((x) => x.id);
+}
 
 /** 执行草稿 → 回执文案（直接调用现有 store action，反馈弹窗免费继承）。日志 / 撤销走 executeDraftDetailed */
 export async function executeDraft(draft: NavigatorDraft, opts: { cardId?: string } = {}): Promise<string> {
@@ -423,6 +488,33 @@ export async function executeDraftDetailed(draft: NavigatorDraft, opts: { cardId
       if (!ok || !run) return { receipt: '这一场没开起来，去试炼页再试一次。', undo: null };
       return { receipt: trialReceipt(draft, navAttrName), undo: { kind: 'trial', runId: run.id } };
     }
+    case 'editLedger': {
+      // 旧值现读：卡片躺着的这段时间里那笔可能在别处改过、删过
+      const accounts = s.ledgerAccounts ?? [];
+      const was = entryById(draft.entryId);
+      if (!was) return { receipt: '那笔账已经不在了，这次没改。', undo: null };
+      const diff = ledgerEditDiff(was, draft.patch);
+      if (!Object.keys(diff).length) return { receipt: `「${entryTitle(was, accounts)}」已经是这样了，没有改动。`, undo: null };
+      const problem = ledgerEditProblem(was, diff);
+      if (problem) throw new Error(problem);
+      const now = await s.updateLedgerEntry(was.id, ledgerEditStorePatch(was, diff));
+      if (!now) throw new Error('这笔没改成，去记账页看一下');
+      const change = ledgerChange(was, now);
+      return { receipt: ledgerEditReceipt(entryTitle(was, accounts), change, toLocalDateKey()), undo: { kind: 'editLedger', entryId: was.id, ...change } };
+    }
+    case 'receipt': {
+      if (!receiptReady(draft)) throw new Error('各项加起来和实付对不上，先点「先看看」核对一下');
+      const entryIds = await addLedgerBulk(receiptInputs(draft, s.ledgerAccounts ?? [], toLocalDateKey()));
+      return { receipt: bulkReceipt(entryIds.length, `支出 ¥${receiptCheck(draft).total}`), undo: { kind: 'ledgerBatch', entryIds } };
+    }
+    case 'ledgerBatch': {
+      const rows = batchRows(draft, s.ledgerAccounts ?? [], ledgerSources(), toLocalDateKey());
+      if (!batchReady(rows)) throw new Error('有几笔还差东西，先点「先看看」补上');
+      const entryIds = await addLedgerBulk(batchInputs(rows));
+      return { receipt: bulkReceipt(entryIds.length, batchTotalText(rows)), undo: { kind: 'ledgerBatch', entryIds } };
+    }
+    case 'budgetAlert':
+      return { receipt: '', undo: null };
   }
 }
 

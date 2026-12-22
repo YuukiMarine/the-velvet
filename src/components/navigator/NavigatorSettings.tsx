@@ -22,13 +22,14 @@ import { MANUAL_TEMPERAMENTS, TEMPERAMENT_DESC, TEMPERAMENT_LABELS, TEMPERAMENT_
 import { usePaceReadout } from './usePaceReadout';
 import { CONTEXT_SIZES, CONTEXT_SIZE_DESC, CONTEXT_SIZE_LABELS, contextSizeOf } from '@/utils/navigatorThread';
 import { webSearchDesc, webSearchState } from '@/utils/navigatorWeb';
+import { ALERT_LIMITS, ALERT_WHEN, alertPrefsOf } from '@/utils/ledgerAlerts';
 import { TONE_WORDS, closedGenerator, usePersonaEditor } from './usePersonaEditor';
 import { Toggle } from '@/components/Toggle';
 import { PresetAvatar, PRESET_GLYPH_IDS } from './PresetAvatar';
 import { NavigatorNotebook } from './NavigatorNotebook';
 import { ImageCropDialog } from '@/components/ImageCropDialog';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import type { NavigatorPreset } from '@/types';
+import type { LedgerAlertPrefs, NavigatorPreset } from '@/types';
 
 // 编辑器的状态与动作在 usePersonaEditor（第 30 批 b：新版设置页共用）
 
@@ -39,6 +40,8 @@ export const NavigatorSettings = () => {
   const pace = usePaceReadout();
   const contextSize = contextSizeOf(settings);
   const web = webSearchState(settings);
+  const alerts = alertPrefsOf(settings);
+  const setAlerts = (patch: Partial<LedgerAlertPrefs>) => updateSettings({ ledgerAlert: { ...settings.ledgerAlert, ...patch } });
   const nav = useNavigatorStore();
   const hasAI = !!getAIConfig(settings);
   const activeId = nav.activePreset().id;
@@ -159,6 +162,34 @@ export const NavigatorSettings = () => {
           />
         </div>
       </div>
+
+      {/* ── 预算提醒（第 38 批 t）── */}
+      {settings.ledgerEnabled !== false && (
+        <div className="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700" data-testid="budget-alert-prefs">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">预算提醒</div>
+              <p className="mt-0.5 text-xs leading-relaxed text-gray-400 dark:text-gray-500">花得快了，{activePresetName}会在对话里说一声。设了预算才会说。</p>
+            </div>
+            <div className="mt-0.5 shrink-0"><Toggle checked={alerts.on} onChange={(v) => setAlerts({ on: v })} aria-label="预算提醒" /></div>
+          </div>
+          {alerts.on && (
+            <div className="mt-3 space-y-3 border-t border-gray-100 pt-3 dark:border-gray-700/60">
+              <div className="flex flex-wrap gap-2" role="group" aria-label="什么时候说">
+                {[...ALERT_WHEN, { key: 'push' as const, label: '也发通知' }].map((w) => (
+                  <button key={w.key} type="button" aria-pressed={alerts[w.key]} onClick={() => setAlerts({ [w.key]: !alerts[w.key] })}
+                    className={`rounded-full px-3 py-1.5 text-xs font-bold ${alerts[w.key] ? 'bg-primary text-white' : 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300'}`}>
+                    {w.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs leading-relaxed text-gray-400 dark:text-gray-500">
+                {ALERT_LIMITS}。{alerts.push && (settings.notificationsEnabled ? '通知里会写出花了多少，锁屏上看得见。' : '要先在「提醒」里打开每日提醒，通知才发得出来。')}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ── 人格管理 ── */}
       <div className="flex items-center gap-2 pb-2 border-b border-gray-200 dark:border-gray-700/80">

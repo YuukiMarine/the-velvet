@@ -7,12 +7,13 @@
  *   · 执行成功才写日志行（失败不写，重试会再执行——这是对的）；行里带撤销要用的改前值。
  *   · 撤销：回执旁「撤销」10 分钟内有效——记录删掉（点数扣回、配图一起删）、任务删掉（做过就归档）、记账删掉（奖励回滚）、
  *     完成撤回、改动还原、「记住」的删掉、「忘掉」的恢复。撤销后卡片标「已撤销」、实录写【已撤销】。
+ *   · 有几样是在表单里存下的（小票「逐条看」、改账「在表单里改」）：存完用 `logCardAction` 补一行日志，撤销照样能用（第 38 批 t）。
  *   · 记事本「它替你做过的事」列最近 50 条。
  * 日志表 `navigatorActions` 是本机表：不上云、不进主备份；「清空数据」清。
  */
 import { create } from 'zustand';
 import { db } from '@/db';
-import { useAppStore } from '@/store';
+import { useAppStore, type LedgerEntryPatch } from '@/store';
 import { ACTION_META, buildPreviewLines, executeDraftDetailed, undoStartedTrial, type NavigatorDraft, type UndoSpec } from '@/utils/navigatorRegistry';
 import type { NavigatorActionRow, Todo } from '@/types';
 
@@ -70,26 +71,45 @@ export async function runCardAction(
   }
   inFlight.add(card.id);
   try {
+    // 摘要在动手之前取：改账那张写的是「旧 → 新」，改完再取就没有旧的了
+    const summary = summaryOf(card.draft);
     const { receipt, undo } = await executeDraftDetailed(card.draft, { cardId: card.id });
-    const row: NavigatorActionRow = {
-      id: card.id,
-      sessionId: ctx.sessionId,
-      presetId: ctx.presetId,
-      kind: card.draft.kind,
-      label: ACTION_META[card.draft.kind].label,
-      summary: buildPreviewLines(card.draft).slice(0, 2).join('；').slice(0, 120),
-      draftJson: JSON.stringify(card.draft),
-      undoJson: undo ? JSON.stringify(undo) : undefined,
-      receipt,
-      createdAt: Date.now(),
-    };
-    try { await db.navigatorActions.put(row); } catch (e) { console.warn('[navigator] 操作日志没写上', e); }
-    cache(row);
+    await writeRow(card, { receipt, undo, summary }, ctx);
     return { receipt, reused: false };
   } finally {
     inFlight.delete(card.id);
   }
 }
+
+export const summaryOf = (draft: NavigatorDraft): string => buildPreviewLines(draft).slice(0, 2).join('；').slice(0, 120);
+
+async function writeRow(
+  card: { id: string; draft: NavigatorDraft },
+  done: { receipt: string; undo: UndoSpec | null; summary: string },
+  ctx: { sessionId?: string; presetId?: string },
+): Promise<void> {
+  const row: NavigatorActionRow = {
+    id: card.id,
+    sessionId: ctx.sessionId,
+    presetId: ctx.presetId,
+    kind: card.draft.kind,
+    label: ACTION_META[card.draft.kind].label,
+    summary: done.summary,
+    draftJson: JSON.stringify(card.draft),
+    undoJson: done.undo ? JSON.stringify(done.undo) : undefined,
+    receipt: done.receipt,
+    createdAt: Date.now(),
+  };
+  try { await db.navigatorActions.put(row); } catch (e) { console.warn('[navigator] 操作日志没写上', e); }
+  cache(row);
+}
+
+/** 这张卡是在表单里存下的（没走 runCardAction）：把结果和撤销要用的东西记上 */
+export const logCardAction = (
+  card: { id: string; draft: NavigatorDraft },
+  done: { receipt: string; undo: UndoSpec | null; summary: string },
+  ctx: { sessionId?: string; presetId?: string } = {},
+): Promise<void> => writeRow(card, done, ctx);
 
 /** 把改前值写回去；返回给用户看的一句话 */
 async function applyUndo(spec: UndoSpec): Promise<string> {
@@ -148,6 +168,22 @@ async function applyUndo(spec: UndoSpec): Promise<string> {
     }
     case 'trial':
       return undoStartedTrial(spec.runId);
+    case 'editLedger': {
+      const e = s.ledgerEntries.find((x) => x.id === spec.entryId);
+      if (!e) return '那笔账已经不在了。';
+      const cur = e as unknown as Record<string, unknown>;
+      // 改完之后别处又动过的几项不往回改（和 editTodo 同口径）
+      const keys = Object.keys(spec.after).filter((k) => (cur[k] ?? null) === (spec.after[k] ?? null));
+      if (!keys.length) return '那笔账后来又被改过了，这次就不往回改了。';
+      const patch = Object.fromEntries(keys.map((k) => [k, spec.before[k] ?? undefined])) as LedgerEntryPatch;
+      if (!(await s.updateLedgerEntry(spec.entryId, patch))) throw new Error('那笔账改不回去了，去记账页看一下');
+      return keys.length < Object.keys(spec.after).length ? '改回去了；后来又改过的那几项没动。' : '那笔账改回原来的样子了。';
+    }
+    case 'ledgerBatch': {
+      const left = spec.entryIds.filter((id) => s.ledgerEntries.some((e) => e.id === id));
+      for (const id of left) await s.deleteLedgerEntry(id);
+      return left.length ? `那 ${left.length} 笔账删掉了，奖励已回滚。` : '那几笔账已经不在了。';
+    }
   }
 }
 

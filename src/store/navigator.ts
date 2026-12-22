@@ -23,7 +23,7 @@ import { isThinkingModel } from '@/utils/aiProviders';
 import { isNativeHost } from '@/utils/aiTransport';
 import {
   ACTION_META, buildDailyGreeting, buildDigestLines, buildFallbackReply, buildShortGreeting,
-  buildSnapshot, type NavigatorDraft,
+  buildSnapshot, isLedgerCard, type NavigatorDraft,
 } from '@/utils/navigatorRegistry';
 import {
   generateAIGreeting, runNavigatorTurn, splitSegments, startTriage,
@@ -58,8 +58,12 @@ import {
   sniffPromises, type PromiseMemo,
 } from '@/utils/navigatorPromise';
 import {
-  openerInstruction, openerTemplate, processDeliveredPushes, takePushOpener, type PushOpener,
+  openerInstruction, openerTemplate, settleDeliveredPushes, takePushOpener, type PushOpener, type TalkKind,
 } from '@/utils/navigatorPush';
+import { budgetAlertAgain, budgetAlertDue, budgetAlertLines, noteBudgetAlert } from '@/utils/navigatorBudget';
+import type { AlertKind } from '@/utils/ledgerAlerts';
+import { looksLikeBill, saysBill, shotCard, type ShotCard } from '@/utils/navigatorReceipt';
+import { parseLedgerShot } from '@/utils/ledgerAI';
 import { MILESTONES } from '@/utils/navigatorBond';
 import { dayLabelCN, relativeDayCN } from '@/utils/navigatorClock';
 import {
@@ -299,6 +303,7 @@ export function resetNavigatorThread(): void {
   threadRetryAt = 0;
   lastTurn = null;
   lastWeb = null;
+  billReads.clear();
 }
 /**
  * 最近一次查成的联网结果（第 38 批 e）：之后一小段时间里接着聊同一件事时当背景带着（追问「那篇里第三点怎么说的」不用重查；
@@ -308,6 +313,14 @@ let lastWeb: { at: number; presetId: string; lookup: WebLookup } | null = null;
 const WEB_CARRY_MS = 20 * 60_000;
 /** 联网查证那一段的卡顿提示放宽到这么久（查证自己 45 秒超时，见 navigatorWeb.WEB_TIMEOUT_MS；比它长，别查着查着跳出「重新连接」） */
 const STALL_HINT_WEB_MS = 60_000;
+/**
+ * 发来的照片读出来的记账卡（第 38 批 t），按图片消息的 id 记着：这一轮被打断、或者重试时接着用，不再读一遍。
+ * null = 按账单读过了，里面没有账。只在内存里
+ */
+const billReads = new Map<string, ShotCard | null>();
+/** 一轮里最多按账单细读这么多张（每张都要再过一遍视觉模型）；读太久就算了，照常聊 */
+const MAX_BILLS_PER_TURN = 3;
+const BILL_READ_MS = 45_000;
 /** 上一轮带着的记忆（第 26 批）：分诊的 forget 卡只认这些 id；预跑分诊时也用它 */
 let lastMemoRefs: MemoRef[] = [];
 
@@ -667,7 +680,8 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       .slice(-10)
       .map((m) => {
         // 撤销过的（第 28 批）：模型得知道它已经不生效了，别再当成办完了
-        const status = m.undone ? '已撤销' : m.cardStatus === 'done' ? '已确认生效' : m.cardStatus === 'cancelled' ? '已取消' : '待用户确认';
+        const status = m.draft!.kind === 'budgetAlert' ? '已经跟他说过，不用确认'
+          : m.undone ? '已撤销' : m.cardStatus === 'done' ? '已确认生效' : m.cardStatus === 'cancelled' ? '已取消' : '待用户确认';
         // 用户手改过就显式标出来：否则改后的卡和模型自己提议的那版在实录里长得一模一样，
         // 模型无从得知内容被动过（用户上报「Agent 不知道我改没改 / 取消没取消卡片」）
         const edited = m.userEdited ? ' · 用户已手改' : '';
@@ -778,7 +792,9 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
           : d.kind === 'editTodo' ? `e:${d.todoId}:${JSON.stringify([d.title, d.attribute, d.points, d.repeatDaily, d.deadline, d.archive])}`
             // 开试炼的卡场上只留一张（第 38 批 n）：钟一次只能走一场，还有一张等确认就别再出第二张
             : d.kind === 'trial' ? 'trial'
-              : '';
+              // 改同一笔账的同一种改法，场上只留一张（第 38 批 t）
+              : d.kind === 'editLedger' ? `l:${d.entryId || d.candidates?.join()}:${JSON.stringify(d.patch)}`
+                : '';
     const blocked = new Set<string>();
     for (const m of currentSessionMessages()) {
       if (m.role === 'card' && m.draft && m.cardStatus === 'pending') {
@@ -809,8 +825,64 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
     return phase === 'due' || phase === 'today' ? m : null;
   };
 
+  /**
+   * 预算提醒（第 38 批 t，样稿 D1）：打开对话之后、在这里记完一笔之后看一眼，该说就说一句、带一张进度卡。
+   * 半夜不说；今天沉下来过、正在守一场试炼、他正在打字都不说——没说出口就不算说过，下次再看。
+   */
+  let budgetTelling = false;
+  const tellBudget = async (again?: AlertKind | null) => {
+    const free = () => get().isOpen && get().phase === 'idle' && !get().turnIssue && !inputActive;
+    if (budgetTelling || !free() || new Date().getHours() < 6) return;
+    if (currentSessionMessages().some((m) => m.heavy)) return;
+    const { settings } = useAppStore.getState();
+    if (settings.trialEnabled !== false && trialFocusing(useTrialStore.getState().run, Date.now())) return;
+    budgetTelling = true;
+    try {
+      const gen = generation;
+      const sid = get().sessionId;
+      const d = (again ? await budgetAlertAgain(again) : null) ?? await budgetAlertDue();
+      if (!d) return;
+      const lines = await budgetAlertLines(d, get().activePreset());
+      if (gen !== generation || get().sessionId !== sid || !free()) return;
+      await noteBudgetAlert(d);
+      for (const line of lines) get().pushCat(line);
+      get().pushCard(d);
+      void useAppStore.getState().syncNotifications(); // 已经当面说了：排着的那条通知撤掉
+    } catch (e) {
+      console.warn('[navigator] 预算提醒没说成', e);
+    } finally {
+      budgetTelling = false;
+    }
+  };
+
+  /**
+   * 照片里是小票 / 账单就再细读一遍，读成一张记账卡（第 38 批 t，样稿 D3）。读不成返回空，照常聊。
+   * 只读还没按账单读过的；读过的（被打断 / 重试）接着用
+   */
+  const readBills = async (msgs: NavigatorMessage[], signal: AbortSignal): Promise<void> => {
+    const todo = msgs.filter((m) => m.imageDataUrl && !billReads.has(m.id)).slice(0, MAX_BILLS_PER_TURN);
+    if (!todo.length) return;
+    const ac = new AbortController();
+    const stop = () => ac.abort();
+    if (signal.aborted) stop(); else signal.addEventListener('abort', stop, { once: true });
+    const timer = setTimeout(stop, BILL_READ_MS);
+    try {
+      await Promise.all(todo.map(async (m) => {
+        const { settings, ledgerAccounts, ledgerEntries } = useAppStore.getState();
+        const read = await parseLedgerShot(m.imageDataUrl!, settings, ledgerAccounts, ac.signal);
+        if (ac.signal.aborted || read.via === 'none') return; // 没读完 / 没读成的不记：重试时再读
+        billReads.set(m.id, shotCard(read, { entries: ledgerEntries, accounts: ledgerAccounts }, toLocalDateKey(), m.id));
+      }));
+    } catch (e) {
+      if (import.meta.env.DEV) console.warn('[navigator] 小票没读成，照常聊', e);
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', stop);
+    }
+  };
+
   /** 今天已经聊过了又从推送进来：开场句接在后面（模板，按人格口吻） */
-  const deliverOpenerInline = async (op: PushOpener) => {
+  const deliverOpenerInline = async (op: PushOpener<TalkKind>) => {
     const preset = get().activePreset();
     const today = toLocalDateKey();
     let line = '';
@@ -926,15 +998,25 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
        * 失败时如实告知模型「你没看到图」，让它向用户交代而不是装看过）。
        */
       let turnBatch = batch;
+      let opened: ShotCard[] = [];
       if (images.length) {
         // 已转述过的（上一轮被打断、这轮重来）直接复用；没转述的限并发逐张转述，读出来一张记一张（第 38 批 d：
         // 以前任何一张失败整批作废、读到的也不留——多图时一张超时就全白读）
         const todo = imageMsgs.filter((m) => !m.imageDesc);
         let errorHint = '';
         let fresh: ImageDescResult[] = [];
+        // 小票 / 账单（第 38 批 t）：他自己说了是来记账的，就和转述一起读；没说就等转述出来，像消费凭证再细读
+        const canBill = useAppStore.getState().settings.ledgerEnabled !== false;
+        const billStage = (msgs: NavigatorMessage[]) => {
+          if (!msgs.some((m) => !billReads.has(m.id))) return Promise.resolve();
+          set({ turnNote: '正在读小票…' });
+          armStall(gen, STALL_HINT_WEB_MS);
+          return readBills(msgs, turnAbort!.signal);
+        };
+        const early = canBill && saysBill(batch) ? billStage(imageMsgs) : null;
         try {
           fresh = todo.length
-            ? await describeImagesSettled(todo.map((m) => m.imageDataUrl!), useAppStore.getState().settings, turnAbort.signal, { onEach: () => turnBeat(gen) })
+            ? await describeImagesSettled(todo.map((m) => m.imageDataUrl!), useAppStore.getState().settings, turnAbort.signal, { onEach: () => { if (!early) turnBeat(gen); } })
             : [];
         } catch (e) {
           // 整批都没法读（没配视觉档之类）
@@ -948,9 +1030,20 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
           else if (r && !errorHint) errorHint = r.error.slice(0, 60);
         });
         if (gen !== generation) return;
+        const descOf = (m: NavigatorMessage): string => m.imageDesc ?? freshById.get(m.id) ?? '';
+        if (canBill) {
+          await (early ?? billStage(imageMsgs.filter((m) => looksLikeBill(descOf(m)))));
+          if (gen !== generation) return;
+          set({ turnNote: null });
+          opened = imageMsgs.flatMap((m) => billReads.get(m.id) ?? []);
+        }
         turnBeat(gen);
-        const block = imageBlockForTurn(imageMsgs.map((m) => m.imageDesc ?? freshById.get(m.id) ?? ''), errorHint);
-        turnBatch = [batch, block].filter(Boolean).join('\n');
+        // 转述没成、小票却读出来了（比如没配视觉档、本机识字）：把读到的写给它，别让它说「没看到图」
+        const seen = (m: NavigatorMessage): string => {
+          const card = descOf(m) ? null : billReads.get(m.id);
+          return card ? `一张消费凭证：${buildDigestLines(card).join('；')}` : descOf(m);
+        };
+        turnBatch = [batch, imageBlockForTurn(imageMsgs.map(seen), errorHint)].filter(Boolean).join('\n');
       }
       // 素材并行取（第 24 批把串行改成并行：记忆 / 画像 / 相处 / 约定 / 最近几次聊天 / 按日子回溯 / 人设锚）
       const presetNow = get().activePreset();
@@ -988,7 +1081,10 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       void noteBitsUsed(batch, bits.bits);
       // 活用记录（第 25 批）：近况流（本地算，按话题配额去掉提过的）+ 和这句话有关的记录（本地索引）+ 用户简报（天级）
       // 「让助手了解你的记录」关着（第 35 批 f 三档的 off）：近况流、记录检索也一并不给——只剩今日状态和聊天记忆
-      const happenings = recordsLevel === 'off' ? [] : unmentionedHappenings(buildHappenings(sinceKey, coach, todayKey)).slice(0, 5);
+      // 今天刚说过预算（第 38 批 t）：「这周花得比平时多」就别再提一遍
+      const toldBudget = currentSessionMessages().some((m) => m.draft?.kind === 'budgetAlert');
+      const happenings = recordsLevel === 'off' ? [] : unmentionedHappenings(buildHappenings(sinceKey, coach, todayKey))
+        .filter((h) => !(toldBudget && h.key.startsWith('spend:'))).slice(0, 5);
       const recordHits = recordsLevel === 'off' ? [] : searchRecords(batch, 4);
       // 常驻记忆清单放最前：它只在记忆变了才变，比后面按天变的几块更稳，前缀缓存能多吃一段
       const dayLevel = [memory.rosterBlock, briefingBlock(presetNow, settingsNow, todayKey), freshIntroLine(presetNow, settingsNow, todayKey), tarot, evolve, diaries].filter(Boolean).join('\n');
@@ -1077,6 +1173,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         serious,
         coachLine,
         memoRefs,
+        opened,
         dayLevel,
         leading: [threadLeadBlock()].filter(Boolean),
         trailing: [
@@ -1163,6 +1260,8 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         persistMessage(upd);
       });
       if (!alreadySettled) {
+        // 小票 / 账单读出来的卡排在前面，不占「一轮最多三张」（第 38 批 t）；沉下来的那一轮什么卡都不出
+        if (!result.heavy) for (const d of opened) get().pushCard(d);
         const pushed = dedupDrafts(result.drafts).map((d) => ({ id: get().pushCard(d), kind: d.kind }));
         // 这一批里用户随消息发了图（第 28 批）：第一张记录卡自动带上它，确认时随记录存（卡片上能看到缩略图）
         const sentImages = currentSessionMessages().filter((m) => batchMsgIds.includes(m.id) && m.imageDataUrl).map((m) => m.imageDataUrl!);
@@ -1435,6 +1534,13 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
     },
 
     greet: () => {
+      // 从预算提醒的通知点进来的：问候完把那件事说了（第 38 批 t）；不是从通知来的，也看一眼这会儿该不该说
+      let budgetWhy: AlertKind | null = null;
+      const takeOpener = (): PushOpener<TalkKind> | null => {
+        const op = takePushOpener();
+        if (op?.kind === 'budget') { budgetWhy = op.ref as AlertKind; return null; }
+        return op as PushOpener<TalkKind> | null;
+      };
       void (async () => {
         await get().ensurePresets();
         get().rolloverIfNewDay();
@@ -1470,7 +1576,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         // 有缓存立刻返回、同一天同人格只跑一份，这里多调一次没有额外开销
         void ensureOwnDay(get().activePreset(), useAppStore.getState().settings);
         // 「助手找你」（第二批 C）：从推送点进来时重排可能还没跑，先判一次送达，取开场
-        processDeliveredPushes();
+        await settleDeliveredPushes();
         {
           // 今天已经聊着了、或者刚聊完不久又打开（哪怕过了零点，第 38 批）：不另起问候，推送开场接在后面（模板句）。
           // 以前只看「消息流空不空」：零点一过就清流、从头问候一遍，聊到一半的话被打断；反过来，上拉看过旧消息又会让当天的问候再也不出来。
@@ -1481,12 +1587,12 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
           const recentlyActive = Date.now() - lastAt < CONTINUE_GAP_MS;
           const greeted = greetedToday(useAppStore.getState().settings, get().activePreset().id, toLocalDateKey());
           if (recentlyActive || (todays.length > 0 && greeted)) {
-            const op = takePushOpener();
+            const op = takeOpener();
             if (op) await deliverOpenerInline(op);
             return;
           }
         }
-        const opener = takePushOpener();
+        const opener = takeOpener();
         const snap = buildSnapshot();
         const app = useAppStore.getState();
         const preset = get().activePreset();
@@ -1636,7 +1742,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
           markGreeted(fallback);
           set({ phase: 'idle' });
         }
-      })();
+      })().then(() => tellBudget(budgetWhy));
     },
 
     pushCat: (text, sep) => {
@@ -1662,6 +1768,10 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       }));
       const updated = get().messages.find((m) => m.id === id);
       if (updated) persistMessage(updated);
+      // 在这里记完一笔 / 改完一笔：看一眼预算到没到该说一声的时候（等卡片先收好）
+      if (patch.cardStatus === 'done' && updated?.draft && isLedgerCard(updated.draft) && updated.draft.kind !== 'budgetAlert') {
+        setTimeout(() => void tellBudget(), 1200);
+      }
     },
   };
 });

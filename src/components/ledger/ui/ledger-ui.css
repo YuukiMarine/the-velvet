@@ -82,7 +82,8 @@
   line-height: 1.45;
   -webkit-tap-highlight-color: transparent;
 }
-:root.dark:not([data-ui-channel]) .lk {
+:root.dark:not([data-ui-channel]) .lk,
+:root:not([data-ui-channel]) .lk.lk-night {
   --lk-ink: #f3f4f6;
   --lk-sub: #aeb6c2;
   --lk-mute: #8b94a3;
@@ -428,6 +429,8 @@
 .lk-s::before { background: var(--ln); }
 .lk-s::after { inset: var(--lw); background: var(--bg); box-shadow: var(--sh); }
 
+/* 红：正文圆体、加粗的字和数字黑体（两张脸合成的一个字体名，见 index.css） */
+:root[data-ui-channel="p5"] .lk { font-family: 'Velvet Ledger P5', 'Velvet Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; }
 .lk button { -webkit-appearance: none; appearance: none; font-family: inherit; text-align: inherit; cursor: pointer; touch-action: manipulation; }
 .lk button:disabled { cursor: default; }
 /* 焦点圈只给用鼠标 / 键盘的设备：手机上用系统键盘敲过回车之后，焦点回到小块上也会被当成「键盘操作」，套出一个方框 */
@@ -448,11 +451,8 @@
 
 .lk-lbl { font-size: 12.5px; font-weight: 700; color: var(--lk-sub); }
 .lk-fine { font-size: 12px; line-height: 1.55; color: var(--lk-sub); }
-/* 平板 / 电脑：表单和数字键盘收成居中的一列（键盘的底色照样铺满） */
-@media (min-width: 640px) {
-  .lk-form { width: 100%; max-width: 560px; margin-left: auto; margin-right: auto; }
-  .lk .lk-pad, .lk.lk-pad { padding-left: calc(50% - 280px); padding-right: calc(50% - 280px); }
-}
+/* 平板 / 电脑：表单收成居中的一列（数字键盘同宽，见下面键盘那一段的末尾） */
+@media (min-width: 640px) { .lk-form { width: 100%; max-width: 560px; margin-left: auto; margin-right: auto; } }
 /* 红皮的纸面右边是斜的，越往下越窄：表单往里收一点，不然右边的黑框和纸边黏在一起 */
 :root[data-ui-channel="p5"] .lk-form { padding-right: 9px; }
 .lk-err { font-size: 12.5px; font-weight: 700; line-height: 1.5; color: var(--lk-bad); }
@@ -554,6 +554,8 @@
 .lk-meta[aria-pressed="true"] { --bg: var(--lk-good-bg); color: var(--lk-good); }
 .lk-meta[aria-pressed="true"] > svg:first-child { color: inherit; }
 .lk-meta.need { --bg: var(--lk-warn-bg); color: var(--lk-warn); }
+/* 360 宽的手机（安卓最常见）：账户 / 日期 / 退款三块刚好差几像素排不进一行，收一收 */
+@media (max-width: 374px) { .lk-metas { gap: 6px; } .lk-meta { padding-left: 9px; padding-right: 9px; } }
 .lk-meta.need > svg, .lk-meta.need .chev { color: inherit; }
 :root[data-ui-channel="p4"] .lk-meta { --sh: 0 2px 0 var(--lk-edge); }
 :root[data-ui-channel="p4"] .lk-meta[aria-pressed="true"] { --bg: var(--lk-tint); --sh: none; color: var(--lk-tint-ink); }
@@ -662,6 +664,8 @@
 :root[data-ui-channel="p5"] .lk-key:nth-child(2n):not(.go) { --c: polygon(0 2px, calc(100% - 2px) 0, 100% calc(100% - 2px), 2px 100%); }
 :root[data-ui-channel="p5"] .lk-key.down { --bg: #f0e9df; color: #050505; }
 :root[data-ui-channel="p5"] .lk-key.go.down { --bg: #8e0000; color: #f8f8f6; opacity: 1; }
+/* 平板 / 电脑：键盘和表单同宽、居中，底色照样铺满。得排在各皮肤的内边距后面，不然蓝 / 黄会被它们盖回去（第 38 批 t） */
+@media (min-width: 640px) { .lk-pad, :root[data-ui-channel] .lk-pad { padding-left: calc(50% - 280px); padding-right: calc(50% - 280px); } }
 
 /* ═════════ 按钮 ═════════ */
 .lk-btn {
@@ -918,16 +922,16 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-k-in { --tb: #ddf5e8; --tf: #0b7a4b; }
 .lk-k-move { --tb: #e4ecff; --tf: #1d4ed8; }
 .lk-k-book { --tb: #eceff3; --tf: #5f6e84; }
-.dark .lk-k-food { --tb: rgba(251, 191, 36, 0.2); --tf: #ffd27a; }
-.dark .lk-k-transport { --tb: rgba(56, 189, 248, 0.2); --tf: #8fdcff; }
-.dark .lk-k-shopping { --tb: rgba(244, 114, 182, 0.22); --tf: #ffb3d6; }
-.dark .lk-k-fun { --tb: rgba(167, 139, 250, 0.24); --tf: #d3c4ff; }
-.dark .lk-k-home { --tb: rgba(45, 212, 191, 0.2); --tf: #8ff0e0; }
-.dark .lk-k-study { --tb: rgba(129, 140, 248, 0.24); --tf: #c3caff; }
-.dark .lk-k-other { --tb: rgba(148, 163, 184, 0.22); --tf: #d0d9e6; }
-.dark .lk-k-in { --tb: rgba(52, 211, 153, 0.2); --tf: #8af0c0; }
-.dark .lk-k-move { --tb: rgba(96, 165, 250, 0.22); --tf: #b5d6ff; }
-.dark .lk-k-book { --tb: rgba(148, 163, 184, 0.18); --tf: #b7c3d4; }
+:is(.dark, .lk-night) .lk-k-food { --tb: rgba(251, 191, 36, 0.2); --tf: #ffd27a; }
+:is(.dark, .lk-night) .lk-k-transport { --tb: rgba(56, 189, 248, 0.2); --tf: #8fdcff; }
+:is(.dark, .lk-night) .lk-k-shopping { --tb: rgba(244, 114, 182, 0.22); --tf: #ffb3d6; }
+:is(.dark, .lk-night) .lk-k-fun { --tb: rgba(167, 139, 250, 0.24); --tf: #d3c4ff; }
+:is(.dark, .lk-night) .lk-k-home { --tb: rgba(45, 212, 191, 0.2); --tf: #8ff0e0; }
+:is(.dark, .lk-night) .lk-k-study { --tb: rgba(129, 140, 248, 0.24); --tf: #c3caff; }
+:is(.dark, .lk-night) .lk-k-other { --tb: rgba(148, 163, 184, 0.22); --tf: #d0d9e6; }
+:is(.dark, .lk-night) .lk-k-in { --tb: rgba(52, 211, 153, 0.2); --tf: #8af0c0; }
+:is(.dark, .lk-night) .lk-k-move { --tb: rgba(96, 165, 250, 0.22); --tf: #b5d6ff; }
+:is(.dark, .lk-night) .lk-k-book { --tb: rgba(148, 163, 184, 0.18); --tf: #b7c3d4; }
 
 /* ═════════ 从底下升起来的选择面板 ═════════ */
 .lk-popback { --lk-sheet: var(--lk-pop-bg); }
@@ -1024,8 +1028,9 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
   font-size: 14px; font-weight: 700; color: var(--lk-toast-ink);
 }
 .lk-toast > .act { margin-left: auto; flex: none; min-height: 40px; padding: 0 14px; font-weight: 800; color: var(--lk-toast-act); }
+:root[data-ui-channel="p3"] .lk-toast { --r: 0; }
 :root[data-ui-channel="p4"] .lk-toast { --r: 999px; }
-:root[data-ui-channel="p5"] .lk-toast { --ln: #f8f8f6; --lw: 2.5px; }
+:root[data-ui-channel="p5"] .lk-toast { --r: 0; --ln: #f8f8f6; --lw: 2.5px; }
 
 /* ═════════ 直接排在页面上的一层（流水 / 账户 / 资产） ═════════
    红皮的页面是黑的：裸排的字翻成纸色，落在纸卡 / 按钮里的再翻回墨色。 */
@@ -1073,7 +1078,7 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 :root[data-ui-channel="p4"] .lk-rows { border-radius: 18px; }
 :root[data-ui-channel="p4"] .lk-new { border-radius: 999px; }
 :root[data-ui-channel="p5"] .lk-list { --lw: 3px 4px 4px 3px; }
-:root[data-ui-channel="p5"] .lk-rows { border-radius: 0; }
+:root[data-ui-channel="p5"] .lk-rows, :root[data-ui-channel="p5"] .lk-new { border-radius: 0; }
 :root[data-ui-channel="p5"] .lk-new { border-radius: 0; background: #c00008; color: #f8f8f6; transform: rotate(-3deg); }
 
 /* 往左滑：底下垫着按钮，上面那层跟着手指走。平时按钮藏起来，免得行与行之间露出一丝颜色 */
@@ -1168,7 +1173,7 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 :root[data-ui-channel="p3"] .lk-entry > .lk-field { --c: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); padding-left: 20px; padding-right: 16px; }
 :root[data-ui-channel="p3"] .lk-entry > .lk-field:not(:focus-within) { --ln: var(--lk-field); }
 :root[data-ui-channel="p3"] .lk-entry > .lk-btn { --c: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); margin-left: -8px; }
-:root[data-ui-channel="p3"] .lk-entry .cam { width: 40px; height: 38px; }
+:root[data-ui-channel="p3"] .lk-entry .cam { --r: 0; width: 40px; height: 38px; }
 /* 黄：六瓣花按钮整朵收进页边，相机键是黄圆片 */
 :root[data-ui-channel="p4"] .lk-entry { align-items: center; }
 :root[data-ui-channel="p4"] .lk-entry > .lk-field { min-height: 58px; padding-right: 8px; }
@@ -1185,7 +1190,7 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 :root[data-ui-channel="p5"] .lk-entry { gap: 0; }
 :root[data-ui-channel="p5"] .lk-entry > .lk-field { --c: polygon(17px 2px, calc(100% - 1px) 0, calc(100% - 16px) 100%, 0 calc(100% - 2px)); --bg: #f0e9df; --ln: #f0e9df; --lw: 2.5px; padding-left: 24px; padding-right: 20px; }
 :root[data-ui-channel="p5"] .lk-entry > .lk-field:focus-within { --ln: #c00008; }
-:root[data-ui-channel="p5"] .lk-entry .cam { --c: polygon(4px 0, 100% 2px, calc(100% - 4px) 100%, 0 calc(100% - 2px)); --bg: #dcd4c4; width: 40px; height: 38px; }
+:root[data-ui-channel="p5"] .lk-entry .cam { --r: 0; --c: polygon(4px 0, 100% 2px, calc(100% - 4px) 100%, 0 calc(100% - 2px)); --bg: #dcd4c4; width: 40px; height: 38px; }
 :root[data-ui-channel="p5"] .lk-entry > .lk-btn { --c: polygon(11px 0, 100% 2px, calc(100% - 11px) 100%, 0 calc(100% - 2px)); --ln: #f0e9df; --lw: 2.5px; z-index: 1; margin-left: -12px; }
 
 /* 「今天没花钱」：今天还没有真收支时才出现，点了变成打上勾的 */
@@ -1194,15 +1199,137 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-nospend:active { transform: scale(0.96); }
 .lk-nospend[aria-pressed="true"] { --bg: var(--lk-good-bg); color: var(--lk-good); }
 .lk-nospend[aria-pressed="true"] > svg { color: inherit; }
-:root[data-ui-channel="p3"] .lk-nospend { --bg: var(--p3r-panel-glass, rgba(255, 255, 255, 0.86)); padding: 0 18px; font-size: 14px; }
+:root[data-ui-channel="p3"] .lk-nospend { --r: 0; --bg: var(--p3r-panel-glass, rgba(255, 255, 255, 0.86)); padding: 0 18px; font-size: 14px; }
 :root[data-ui-channel="p3"] .lk-nospend[aria-pressed="true"] { --bg: var(--lk-good-bg); }
 :root[data-ui-channel="p4"] .lk-nospend { --r: 16px; --bg: #fff6d0; --sh: 0 3px 0 rgba(120, 90, 0, 0.3); height: 42px; padding: 0 13px; font-size: 14px; font-weight: 900; color: #131313; transform: rotate(-2deg); }
 :root[data-ui-channel="p4"] .lk-nospend:active { transform: rotate(-2deg) scale(0.96); }
 :root[data-ui-channel="p4"] .lk-nospend[aria-pressed="true"] { --bg: #131313; --sh: none; color: #ffd900; }
 :root.dark[data-ui-channel="p4"] .lk-nospend { --bg: var(--lk-chip); --sh: 0 3px 0 var(--lk-edge); color: var(--lk-ink); }
 :root.dark[data-ui-channel="p4"] .lk-nospend[aria-pressed="true"] { --bg: #ffd900; --sh: none; color: #1b0f3a; }
-:root[data-ui-channel="p5"] .lk-nospend { --c: polygon(7px 0, 100% 2px, calc(100% - 7px) 100%, 0 calc(100% - 1px)); --bg: #f0e9df; height: 38px; padding: 0 17px; font-family: var(--lk-font-num); font-size: 15px; font-weight: 900; color: #050505; }
+:root[data-ui-channel="p5"] .lk-nospend { --r: 0; --c: polygon(7px 0, 100% 2px, calc(100% - 7px) 100%, 0 calc(100% - 1px)); --bg: #f0e9df; height: 38px; padding: 0 17px; font-family: var(--lk-font-num); font-size: 15px; font-weight: 900; color: #050505; }
 :root[data-ui-channel="p5"] .lk-nospend[aria-pressed="true"] { --bg: #c00008; --ln: #f0e9df; --lw: 2.5px; color: #f8f8f6; }
+
+/* ═════════ 聊天里的记账卡（助手；第 38 批 t，样稿 D1–D3） ═════════
+   和记账页同一套零件；整张卡的外形跟着聊天窗里别的卡走。蓝 / 粉：一律斜切，没有圆角 */
+.nlc { width: 100%; max-width: 440px; }
+.nlc-card { padding: 13px 14px 14px; }
+.nlc .lk-li { gap: 10px; }
+.nlc-hd { display: flex; align-items: center; gap: 9px; min-height: 30px; font-size: 14px; font-weight: 900; line-height: 1.35; }
+.nlc-hd .r { flex: none; font-size: 12px; font-weight: 700; color: var(--lk-sub); }
+.nlc-hd > .lk-ic { width: 28px; height: 28px; --r: 8px; --bg: var(--lk-tint); color: var(--lk-tint-ink); }
+.nlc-hint { margin-top: 10px; }
+.nlc-same { margin-top: 9px; font-size: 12px; font-weight: 500; line-height: 1.55; color: var(--lk-sub); }
+.nlc-txt { flex: none; height: 40px; padding: 0 9px; font-size: 13.5px; font-weight: 700; color: var(--lk-sub); }
+.nlc-txt.back { display: inline-flex; align-items: center; gap: 2px; height: 34px; margin: 4px 0 -6px -6px; padding: 0 8px 0 4px; font-size: 12.5px; }
+.nlc-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 13px; }
+.nlc-acts > .lk-btn { flex: none; width: auto; padding: 0 16px; font-size: 13.5px; }
+.nlc-acts > .lk-btn > svg { margin-left: -3px; }
+.nlc-acts > .nlc-txt:only-child { margin: -6px 0 -6px -9px; }
+@media (max-width: 374px) { .nlc-acts { gap: 6px; } .nlc-acts > .lk-btn { padding: 0 12px; } }
+
+/* 旧 → 新 */
+.nlc-diff { display: grid; row-gap: 8px; margin: 11px 0 0; }
+.nlc-diff > div { display: flex; align-items: baseline; gap: 10px; }
+.nlc-diff dt { flex: none; width: 30px; font-size: 12.5px; font-weight: 700; color: var(--lk-sub); }
+.nlc-diff dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; margin: 0; font-size: 14px; font-weight: 800; line-height: 1.5; overflow-wrap: anywhere; }
+.nlc-diff dd > svg { color: var(--lk-mute); }
+.nlc-diff s { font-weight: 600; color: var(--lk-mute); text-decoration-thickness: 1.5px; }
+.nlc-diff .new { --r: 6px; --c: var(--lk-c-chip); --bg: var(--lk-tint); padding: 1px 9px; color: var(--lk-tint-ink); }
+
+/* 都像的那几笔 */
+.nlc-pool { display: grid; gap: 7px; margin-top: 11px; }
+.nlc-pool > .lk-li { --r: var(--lk-r-chip); --c: var(--lk-c-tile); --bg: var(--lk-chip); padding: 8px 14px 8px 11px; transition: transform 0.14s ease; }
+.nlc-pool > .lk-li:active { transform: scale(0.98); }
+.nlc-pool .lk-ic { width: 30px; height: 30px; --r: 8px; }
+.nlc-pool .t1 { font-size: 14px; }
+.nlc-pool .am { font-size: 15px; }
+
+/* 小票 / 几笔账 */
+.nlc-rows { margin-top: 7px; }
+.nlc-row { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 14px; }
+.nlc-row + .nlc-row, .nlc-row + .nlc-more { box-shadow: inset 0 1px 0 var(--lk-line); }
+.nlc-row > .lk-ic { width: 25px; height: 25px; --r: 7px; }
+.nlc-row .nm { flex: 1 1 auto; font-weight: 700; }
+.nlc-row .cg { flex: none; font-size: 12px; font-weight: 700; color: var(--lk-sub); }
+.nlc-row .am { flex: none; min-width: 52px; font-weight: 800; text-align: right; }
+.nlc-row .am.in { color: var(--lk-good); }
+.nlc-row.lack .cg { color: var(--lk-warn); }
+.nlc-more { display: flex; align-items: center; justify-content: center; gap: 3px; width: 100%; height: 38px; font-size: 12.5px; font-weight: 700; color: var(--lk-sub); }
+.nlc-tot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 5px; padding-top: 9px; box-shadow: inset 0 1px 0 var(--lk-line); font-size: 12.5px; font-weight: 700; color: var(--lk-sub); }
+.nlc-tot .wh { display: grid; min-width: 0; line-height: 1.5; }
+.nlc-tot .wh > :last-child { font-size: 12px; font-weight: 600; }
+.nlc-tot .s { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
+.nlc-tot b { font-size: 16px; font-weight: 900; color: var(--lk-ink); }
+.nlc-tot b.sm { font-size: 14px; }
+.nlc-tot .ok { color: var(--lk-good); }
+.nlc-tot.bad .s, .nlc-tot.bad .s b { color: var(--lk-warn); }
+.lk-seg.mini > button { height: 30px; min-width: 44px; padding: 0 10px; font-size: 12px; }
+
+/* 预算提醒：进度条上那根竖线 = 这一期过了多少 */
+.nlc-kv { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 12.5px; font-weight: 600; color: var(--lk-sub); }
+.nlc-kv b { font-weight: 800; color: var(--lk-ink); }
+.nlc-bar { position: relative; margin: 8px 0 -2px; }
+.nlc-bar > .lk-bar { height: 10px; }
+.nlc-bar > .lk-bar.heat > i { background: linear-gradient(90deg, var(--lk-accent), #f59e0b); }
+.nlc-bar > u { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--lk-ink); }
+
+/* 办完的一行 */
+.nlc-line {
+  --r: 13px; --c: var(--lk-c-btn); --bg: var(--lk-card); --ln: var(--lk-card-line); --lw: 1px;
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 6px 6px 13px; font-size: 13.5px; font-weight: 600; line-height: 1.45; color: var(--lk-sub);
+}
+.nlc-line > svg { color: var(--lk-good); }
+.nlc-line .tx { flex: 1 1 auto; min-width: 0; padding: 2px 0; overflow: hidden; overflow-wrap: anywhere; }
+/* 主 · 次：次的那段放不下就整个换行，隔开的点落在左边外头、被裁掉 */
+.nlc-line .in { display: flex; flex-wrap: wrap; margin-left: -13px; }
+.nlc-line .in > * { position: relative; min-width: 0; margin-left: 13px; }
+.nlc-line .in > .sub::before { content: '·'; position: absolute; left: -13px; width: 13px; text-align: center; }
+.nlc-line b { font-weight: 800; color: var(--lk-ink); }
+.nlc-line .u { flex: none; height: 34px; padding: 0 11px; font-size: 13.5px; font-weight: 800; color: var(--lk-accent); }
+.nlc-line.off { opacity: 0.66; }
+.nlc-line.off > svg { color: inherit; }
+.nlc-line.pop { animation: nlc-fold 0.24s ease-out; }
+@keyframes nlc-fold { from { opacity: 0; transform: translateY(-6px); } }
+
+/* 蓝 / 粉：大平行四边形，里头的小块也都斜着；左右让开斜角，字不会被裁 */
+:root[data-ui-channel="p3"] .nlc-card { --c: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); padding: 13px 22px 15px; }
+:root[data-ui-channel="p3"] .nlc .lk-ic { --r: 0; --c: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+:root[data-ui-channel="p3"] .nlc-row > .lk-ic { --c: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
+:root[data-ui-channel="p3"] .nlc-diff .new { --r: 0; }
+:root[data-ui-channel="p3"] .nlc-line { --r: 0; --lw: 0px; padding: 6px 13px 6px 19px; }
+/* 聊天里的小按钮和旁边几张卡的一样：不带那个洋红角 */
+:root[data-ui-channel="p3"] .nlc-acts > .lk-btn.pri:not(:disabled)::after { background: var(--bg); }
+:root[data-ui-channel="p3"] .nlc-acts > .lk-btn:not(.pri):not(:disabled) { --bg: var(--lk-tint); color: var(--lk-tint-ink); }
+
+/* 黄：奶油贴纸 */
+:root[data-ui-channel="p4"] .nlc-card { padding: 14px 16px 16px; }
+:root[data-ui-channel="p4"] .nlc-hd > .lk-ic { --r: 50%; --bg: #131313; color: #ffe100; }
+:root[data-ui-channel="p4"] .nlc-line { --r: 16px; --lw: 0px; --sh: 0 3px 0 var(--lk-edge); padding-left: 15px; }
+:root[data-ui-channel="p4"] .nlc-line.off { --sh: none; }
+:root[data-ui-channel="p4"] .nlc-row > .lk-ic, :root[data-ui-channel="p4"] .nlc-pool .lk-ic { --r: 50%; }
+:root[data-ui-channel="p4"] .nlc .lk-hint { --bg: var(--lk-chip); }
+:root[data-ui-channel="p4"] .nlc .lk-hint.warn { --bg: var(--lk-warn-bg); }
+
+/* 红：黑框剪报，框四边不一样粗、一块都不是正矩形；影子和气泡同一支暗红 */
+:root[data-ui-channel="p5"] .nlc { max-width: 460px; }
+:root[data-ui-channel="p5"] .nlc-card {
+  --c: polygon(9px 3px, 40% 0, calc(100% - 3px) 7px, calc(100% - 10px) calc(100% - 4px), 50% 100%, 3px calc(100% - 9px)); --bg: #f0e9df; --lw: 3px 6px 6px 4px;
+  padding: 17px 20px 19px 18px; filter: drop-shadow(5px 6px 0 #6d0000);
+}
+:root[data-ui-channel="p5"] .nlc-hd { font-family: var(--lk-font-num); }
+:root[data-ui-channel="p5"] .nlc-hd > .lk-ic { --r: 0; --bg: #050505; color: #f8f8f6; }
+:root[data-ui-channel="p5"] .nlc-row > .lk-ic, :root[data-ui-channel="p5"] .nlc-pool .lk-ic { --r: 0; }
+:root[data-ui-channel="p5"] .nlc-diff .new { --r: 0; --bg: #c00008; color: #f8f8f6; }
+:root[data-ui-channel="p5"] .nlc-pool > .lk-li { --bg: #f8f8f6; --ln: #050505; --lw: 2px; --c: polygon(3px 0, 100% 3px, calc(100% - 4px) 100%, 0 calc(100% - 3px)); }
+:root[data-ui-channel="p5"] .nlc-pool > .lk-li:nth-child(2n) { --c: polygon(0 3px, calc(100% - 3px) 0, 100% calc(100% - 3px), 4px 100%); }
+:root[data-ui-channel="p5"] .nlc-bar > .lk-bar { height: 13px; }
+:root[data-ui-channel="p5"] .nlc-bar > .lk-bar.heat > i { background: #c00008; }
+:root[data-ui-channel="p5"] .nlc-bar > u { width: 3px; margin-left: -1.5px; background: #050505; box-shadow: 0 0 0 1.5px #f0e9df; }
+:root[data-ui-channel="p5"] .nlc-line { --r: 0; --c: polygon(4px 0, 100% 3px, calc(100% - 6px) 100%, 0 calc(100% - 3px)); --bg: #f0e9df; --ln: #050505; --lw: 2px 4px 4px 3px; min-height: 48px; padding: 8px 12px 9px 15px; }
+:root[data-ui-channel="p5"] .nlc-line > svg { color: #c00008; }
+
+/* 自定义：聊天窗恒暗，卡面和气泡同一块深色 */
+:root:not([data-ui-channel]) .nlc { --lk-card: #171c27; --lk-card-line: rgba(255, 255, 255, 0.12); }
 
 /* ═════════ 校直模式 / 系统减少动效：一律直接到位 ═════════ */
 :root[data-boldness="0"] .lk *, :root[data-boldness="0"] .lk *::before, :root[data-boldness="0"] .lk *::after { animation: none !important; transition: none !important; }

@@ -9,11 +9,11 @@
  * thief/tv = 中性深色兜底（其风格化随各自频道批次）。
  * 会话：当日延续、跨天清流（store/navigator，Batch1 仅内存）。
  */
-import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, useLayoutEffect } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, useLayoutEffect } from 'react';
 import { snapshotFile } from '@/utils/imageCrop';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { useAppStore } from '@/store';
+import { toLocalDateKey, useAppStore } from '@/store';
 import { db } from '@/db';
 import { useNavigatorStore, formatBubbleTime, TIME_GAP_MS, MAX_CHAT_IMAGES, type NavigatorMessage, type NavigatorTurnIssue } from '@/store/navigator';
 import { buildAlbums } from '@/utils/navigatorAlbums';
@@ -30,6 +30,8 @@ import { minimalStep } from '@/utils/minimalStep';
 import type { Wish } from '@/types';
 import { P4ArcRings, P4Flower, P4Sparkle } from '@/ui/p4Kit';
 import { NavigatorActionForm } from './NavigatorActionForm';
+import { LedgerCard, type LedgerCardActs } from './LedgerCards';
+import type { LedgerSheetJob } from './LedgerCardSheets';
 import { PresetAvatar } from './PresetAvatar';
 import { BubbleMark, bubbleMarkOf, type MarkChannel } from '@/components/p5r/kit';
 import { NavigatorNotebook } from './NavigatorNotebook';
@@ -37,13 +39,15 @@ import { peekOwnDay, subscribeOwnDay } from '@/utils/navigatorDay';
 import { ImageCropDialog } from '@/components/ImageCropDialog';
 import { mergedNavigatorPresets } from '@/constants/navigatorPresets';
 import {
-  ACTION_META, buildPreviewLines, draftReady, emptyDraft, navAttrName,
-  type NavigatorActionKind, type NavigatorDraft,
+  ACTION_META, buildPreviewLines, emptyDraft, isLedgerCard, navAttrName,
+  type FormDraft, type NavigatorDraft,
 } from '@/utils/navigatorRegistry';
+import { pinDay } from '@/utils/navigatorReceipt';
+import { recordsLevelOf } from '@/utils/navigatorBriefing';
 import { themeToChannel } from '@/ui/channel';
 import { speechAvailable, recorderSupported, startRecording, transcribe, type Recording } from '@/utils/speech';
 import { readAsDataUrl, downscaleDataUrl } from '@/utils/imageCrop';
-import { getVisionAIConfig } from '@/utils/aiClient';
+import { getAssistantAIConfig, getVisionAIConfig } from '@/utils/aiClient';
 import { freshUnreadSummary, requestOpenSummary } from '@/utils/reportNotice';
 import { CameraIcon, MicIcon } from '@/components/settingsIcons';
 import { cardImagesOf, setCardImages, takeCardImages, useCardImageList } from '@/utils/navigatorCardImages';
@@ -51,6 +55,9 @@ import { runCardAction, undoCardAction, useActionRow, hydrateAction, canUndo } f
 import { useCalendarCapabilities, addTodoToCalendar, maybeAutoCalendar, type TodoLike } from '@/utils/nativeCalendar';
 import type { PreparedImage } from '@/utils/activityImages';
 import { useTrialStore } from '@/utils/trialRun';
+
+/** 从聊天里开的记账表（第 38 批 t）：第一次用到才加载 */
+const LedgerCardSheets = lazy(() => import('./LedgerCardSheets'));
 
 /** 当前人格的头像（剪影集/上传双轨；订阅 sessionId——切人格必换会话，借它触发重渲染）
  *
@@ -105,6 +112,8 @@ const skinOf = (bright: boolean, p4 = false, p5 = false) => p5
     inputBarStyle: { background: 'transparent' } as React.CSSProperties,
     input: 'min-w-0 flex-1 bg-[#f0e9df] px-4 py-2.5 text-[16px] font-bold outline-none placeholder:text-[#6b6862]',
     inputStyle: { color: '#050505', clipPath: 'polygon(6px 0, 100% 2px, calc(100% - 4px) 100%, 0 calc(100% - 3px))', boxShadow: '0 0 0 2.5px #050505' } as React.CSSProperties,
+    key: 'w-12 [clip-path:polygon(6px_0,100%_2px,calc(100%-5px)_100%,0_calc(100%-3px))]',
+    keyTone: 'bg-[#f0e9df] text-[#050505]',
     send: 'flex h-11 w-14 shrink-0 items-center justify-center text-lg font-black text-white disabled:opacity-40',
     sendStyle: { background: '#c00008', clipPath: 'polygon(11px 2px, calc(100% - 2px) 0, calc(100% - 8px) calc(100% - 2px), 0 100%)', boxShadow: '0 0 0 2.5px #050505, 4px 4px 0 #000000' } as React.CSSProperties,
     card: 'bg-[#f0e9df] text-[#050505]',
@@ -136,6 +145,8 @@ const skinOf = (bright: boolean, p4 = false, p5 = false) => p5
     inputBarStyle: { background: 'transparent' } as React.CSSProperties,
     input: 'min-w-0 flex-1 bg-[#fff6d0] px-4 py-2.5 text-[16px] font-bold outline-none placeholder:text-[#131313]/40 rounded-2xl',
     inputStyle: { color: 'var(--ui-ink, #131313)', clipPath: 'polygon(0 0, 100% 0, 98% 100%, 0 100%)' } as React.CSSProperties,
+    key: 'w-11 rounded-full shadow-[0_3px_0_rgba(19,19,19,0.15)]',
+    keyTone: 'bg-[#fff6d0] text-[color:var(--ui-ink,#131313)]',
     send: 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg font-black text-white disabled:opacity-40',
     sendStyle: { background: 'var(--ui-accent, #2e6be0)', boxShadow: '0 3px 0 rgba(19,19,19,0.25)' } as React.CSSProperties,
     card: 'bg-[#fff6d0] shadow-[0_5px_0_rgba(19,19,19,0.15)]',
@@ -168,6 +179,8 @@ const skinOf = (bright: boolean, p4 = false, p5 = false) => p5
     inputBarStyle: undefined as React.CSSProperties | undefined,
     input: 'min-w-0 flex-1 bg-white px-4 py-3 text-[15px] font-bold outline-none placeholder:text-[#9ab4c9] shadow-[0_8px_18px_rgba(38,96,140,.08)]',
     inputStyle: { color: 'var(--p3r-ink, #0a1230)', clipPath: 'polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%)' } as React.CSSProperties,
+    key: `w-12 ${SLANT_MD}`,
+    keyTone: 'bg-white text-[color:var(--p3r-blue,#1b57ff)]',
     send: 'flex h-12 w-16 shrink-0 items-center justify-center text-lg font-black text-white disabled:opacity-40',
     sendStyle: { background: 'var(--p3r-blue, #1b57ff)', clipPath: 'polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)' } as React.CSSProperties,
     card: 'bg-white shadow-[0_14px_32px_rgba(38,96,140,.16)]',
@@ -198,6 +211,8 @@ const skinOf = (bright: boolean, p4 = false, p5 = false) => p5
     // color-scheme:dark 让浏览器的自动填充 / 输入法候选也按暗色画
     input: 'min-w-0 flex-1 rounded-xl border border-white/10 bg-[#1f2433] px-3 py-2.5 text-[16px] text-white caret-white outline-none [color-scheme:dark] placeholder:text-gray-500 focus:border-white/25',
     inputStyle: undefined as React.CSSProperties | undefined,
+    key: 'w-11 rounded-full',
+    keyTone: 'bg-white/10 text-gray-300',
     send: 'flex h-11 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-lg font-black text-white disabled:opacity-40',
     sendStyle: undefined as React.CSSProperties | undefined,
     card: 'rounded-2xl border border-white/10 bg-[#171c27] text-gray-100',
@@ -434,9 +449,12 @@ export const NavigatorWindow = () => {
   // 全屏聊天窗开着 → 背景动画暂停（见 ui/overlayPause）
   useOverlayPresence(nav.isOpen);
 
-  const [formDraft, setFormDraft] = useState<NavigatorDraft | null>(null);
+  const [formDraft, setFormDraft] = useState<FormDraft | null>(null);
   const [formKey, setFormKey] = useState(0);
   const [editingCardId, setEditingCardId] = useState<string | null>(null);
+  // 记账那几样用记账页自己的表（第 38 批 t）；挂上以后就留着，关表的退场动画才放得完
+  const [sheetJob, setSheetJob] = useState<LedgerSheetJob | null>(null);
+  const [sheetsOn, setSheetsOn] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [input, setInput] = useState('');
   const [busyCardId, setBusyCardId] = useState<string | null>(null);
@@ -631,19 +649,26 @@ export const NavigatorWindow = () => {
     });
   };
 
-  const openForm = (kind: NavigatorActionKind) => {
+  const openSheet = (job: LedgerSheetJob) => { setSheetsOn(true); setSheetJob(job); };
+  const openForm = (kind: 'activity' | 'todo' | 'ledger' | 'completeTodo') => {
     if (kind === 'completeTodo') { setPickerOpen(true); return; }
+    if (kind === 'ledger') { openSheet({ kind }); return; }
     setEditingCardId(null);
     setFormDraft(emptyDraft(kind));
     setFormKey((k) => k + 1);
   };
   const editCard = (m: NavigatorMessage) => {
-    if (!m.draft) return;
+    const draft = draftOf(m);
+    if (!draft) return;
+    if (isLedgerCard(draft)) {
+      if (draft.kind !== 'budgetAlert') openSheet({ kind: draft.kind, id: m.id, draft } as LedgerSheetJob);
+      return;
+    }
     setEditingCardId(m.id);
-    setFormDraft(m.draft);
+    setFormDraft(draft);
     setFormKey((k) => k + 1);
   };
-  const onFormSubmit = (d: NavigatorDraft, images: PreparedImage[]) => {
+  const onFormSubmit = (d: FormDraft, images: PreparedImage[]) => {
     // userEdited 一并落下：卡片实录里会标出「用户已手改」，模型才知道内容被动过
     // 图片（第 28 批）跟着卡走：确认时随记录存
     if (editingCardId) { nav.updateCard(editingCardId, { draft: d, userEdited: true }); setCardImages(editingCardId, images); }
@@ -652,15 +677,16 @@ export const NavigatorWindow = () => {
     setEditingCardId(null);
   };
   const confirmCard = async (m: NavigatorMessage) => {
-    if (!m.draft || busyCardId) return;
+    const draft = draftOf(m);
+    if (!draft || busyCardId) return;
     setBusyCardId(m.id);
     try {
       // 第 28 批 · G2：走操作日志（同一张卡只执行一次；带撤销材料）
-      const prevTodo = m.draft.kind === 'editTodo' ? useAppStore.getState().todos.find((t) => t.id === (m.draft as { todoId: string }).todoId) : null;
-      const { receipt } = await runCardAction({ id: m.id, draft: m.draft }, { sessionId: nav.sessionId ?? undefined, presetId: preset.id });
-      nav.updateCard(m.id, { cardStatus: 'done', receipt, actionAt: Date.now() });
+      const prevTodo = draft.kind === 'editTodo' ? useAppStore.getState().todos.find((t) => t.id === draft.todoId) : null;
+      const { receipt } = await runCardAction({ id: m.id, draft }, { sessionId: nav.sessionId ?? undefined, presetId: preset.id });
+      nav.updateCard(m.id, { draft, cardStatus: 'done', receipt, actionAt: Date.now() });
       // 第 29 批：设置开着就顺手拉起系统日历（带截止的新任务 / 改了截止的任务）
-      const after = cardTodoLike(m.draft);
+      const after = cardTodoLike(draft);
       if (after) void maybeAutoCalendar(after, prevTodo ? { title: prevTodo.title, deadline: prevTodo.deadline, deadlineTime: prevTodo.deadlineTime } : null);
     } catch (e) {
       nav.pushCat(e instanceof Error ? `没记上：${e.message}` : '没记上，稍后再试一次。');
@@ -750,6 +776,27 @@ export const NavigatorWindow = () => {
     }
   };
   const jump = (page: string) => { nav.close(); setCurrentPage(page); };
+  // 预算提醒的「看看花在哪」（第 38 批 t）：接了 AI、也让它看记录，就让它查了说给你听；不然直接去统计页看图
+  const askSpend = (m: NavigatorMessage, from: string | null) => {
+    nav.updateCard(m.id, { cardStatus: 'done' });
+    const { settings, setLedgerJump } = useAppStore.getState();
+    if (getAssistantAIConfig(settings) && recordsLevelOf(settings) !== 'off') {
+      nav.userSend(from ? `从 ${Number(from.slice(5, 7))} 月 ${Number(from.slice(8))} 号到现在，钱都花在哪了？` : '这个月的钱都花在哪了？');
+      return;
+    }
+    setLedgerJump('stats');
+    jump('ledger');
+  };
+  const ledgerActs = (m: NavigatorMessage): LedgerCardActs => ({
+    confirm: () => void confirmCard(m),
+    form: () => editCard(m),
+    cancel: () => nav.updateCard(m.id, { cardStatus: 'cancelled' }),
+    undo: () => void undoCard(m),
+    patch: (draft) => nav.updateCard(m.id, { draft }),
+    askSpend: (d) => askSpend(m, d.monthly ? null : d.start),
+    budget: () => { nav.updateCard(m.id, { cardStatus: 'done' }); useAppStore.getState().setLedgerJump('budget'); jump('ledger'); },
+    seen: () => nav.updateCard(m.id, { cardStatus: 'done' }),
+  });
 
   const dueTodos = nav.isOpen
     ? getDueTodosToday().filter((t) => !getTodayTodoProgress(t.id).isComplete)
@@ -1069,7 +1116,7 @@ export const NavigatorWindow = () => {
                       <MessageRow m={m} sk={sk} bright={bright} p5={isP5} p4={isP4} busy={busyCardId === m.id}
                         album={album?.map((x) => x.imageDataUrl!)} onViewImages={(images, index) => setViewer({ images, index })}
                         onConfirm={() => void confirmCard(m)} onEdit={() => editCard(m)} onUndo={() => void undoCard(m)}
-                        onOpenTrial={() => jump('trial')}
+                        onOpenTrial={() => jump('trial')} ledgerActs={ledgerActs}
                         onCancel={() => { takeCardImages(m.id); nav.updateCard(m.id, { cardStatus: 'cancelled' }); }} />
                     </div>
                   );
@@ -1117,7 +1164,7 @@ export const NavigatorWindow = () => {
               )}
               {/* chips：快捷动作 + 跳转（bright：白斜块 + 左侧蓝/青竖斜片，p3-navigator 设计稿） */}
               <div className="flex gap-2 overflow-x-auto px-4 pb-2 pt-1">
-                {(['activity', 'todo', 'ledger', 'completeTodo'] as NavigatorActionKind[]).map((kind, i) => (
+                {(['activity', 'todo', 'ledger', 'completeTodo'] as const).map((kind, i) => (
                   <button key={kind} type="button" onClick={() => openForm(kind)}
                     className={`shrink-0 ${bright ? 'flex items-center gap-2 py-2 pl-2.5 pr-3.5' : 'px-3.5 py-2'} ${sk.chip}`} style={sk.chipStyle}>
                     {bright && <span aria-hidden className="h-[16px] w-[7px] shrink-0" style={{ background: i === 0 ? 'var(--p3r-blue, #1b57ff)' : i % 2 ? 'var(--p3r-cyan, #35d1e8)' : '#7fd8ee', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />}
@@ -1149,19 +1196,19 @@ export const NavigatorWindow = () => {
                   <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pr-1 pt-2" data-testid="shot-strip">
                     {shots.map((src, i) => (
                       <span key={`${i}-${src.length}`} className="relative inline-block shrink-0">
-                        <img src={src} alt={`待发送的图片 ${i + 1}`} className="h-14 w-14 rounded-lg object-cover" />
+                        <img src={src} alt={`待发送的图片 ${i + 1}`} className={`h-14 w-14 object-cover ${bright ? SLANT_SM : 'rounded-lg'}`} />
                         <button
                           type="button"
                           onClick={() => { setShots((prev) => prev.filter((_, j) => j !== i)); setShotHint(null); }}
                           aria-label={shots.length > 1 ? `移除第 ${i + 1} 张图片` : '移除图片'}
-                          className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-[10px] font-black text-white"
+                          className={`absolute -top-1.5 flex h-5 items-center justify-center text-[10px] font-black text-white ${bright ? 'right-[-5px] w-6 bg-[#0a1230]/80 [clip-path:polygon(4px_0,100%_0,calc(100%-4px)_100%,0_100%)]' : '-right-1.5 w-5 rounded-full bg-black/70'}`}
                         >
                           ✕
                         </button>
                       </span>
                     ))}
                     {Array.from({ length: shotBusy }, (_, i) => (
-                      <span key={`busy-${i}`} aria-hidden className={`h-14 w-14 shrink-0 animate-pulse rounded-lg ${bright ? 'bg-white/60' : 'bg-white/15'}`} />
+                      <span key={`busy-${i}`} aria-hidden className={`h-14 w-14 shrink-0 animate-pulse ${bright ? `bg-white/60 ${SLANT_SM}` : 'rounded-lg bg-white/15'}`} />
                     ))}
                   </div>
                 )}
@@ -1198,7 +1245,7 @@ export const NavigatorWindow = () => {
                         }}
                         aria-label="发送图片"
                         title={`发送图片（可以一次选多张，最多 ${MAX_CHAT_IMAGES} 张；票据 / 日程表 / 截图都行）`}
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${bright ? 'bg-white/80 text-[#26608c]' : 'bg-white/10 text-gray-300'} ${shotRoom <= 0 ? 'opacity-50' : ''}`}
+                        className={`flex h-11 shrink-0 items-center justify-center ${sk.key} ${sk.keyTone} ${shotRoom <= 0 ? 'opacity-50' : ''}`}
                       >
                         <CameraIcon className="h-5 w-5" />
                       </button>
@@ -1251,8 +1298,8 @@ export const NavigatorWindow = () => {
                       disabled={micState === 'transcribing'}
                       aria-label={micState === 'recording' ? '松手结束录音' : '按住说话'}
                       title={micState === 'recording' ? '松手结束' : '按住说话'}
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-transform disabled:opacity-50 ${
-                        micState === 'recording' ? 'scale-110 bg-red-500 text-white' : bright ? 'bg-white/80 text-[#26608c]' : 'bg-white/10 text-gray-300'
+                      className={`flex h-11 shrink-0 items-center justify-center transition-transform disabled:opacity-50 ${sk.key} ${
+                        micState === 'recording' ? 'scale-110 bg-red-500 text-white' : sk.keyTone
                       }`}
                       style={{ touchAction: 'none' }}
                     >
@@ -1329,6 +1376,12 @@ export const NavigatorWindow = () => {
         onSubmit={onFormSubmit}
         onClose={() => { setFormDraft(null); setEditingCardId(null); }}
       />
+      {/* 记账那几张表（第 38 批 t）：和记账页同一套 */}
+      {sheetsOn && (
+        <Suspense fallback={null}>
+          <LedgerCardSheets job={nav.isOpen ? sheetJob : null} onClose={() => setSheetJob(null)} />
+        </Suspense>
+      )}
       {/* 记事本（头像菜单入口） */}
       <NavigatorNotebook isOpen={notebookOpen} onClose={() => setNotebookOpen(false)} />
       {/* 当前人格头像上传（内置人格 → 同 id 影子行覆盖，删除影子即恢复默认） */}
@@ -1531,7 +1584,18 @@ const SourcesNote = ({ sources: all, bright, p4, p5 }: { sources: WebSource[]; b
   );
 };
 
+/** 蓝 / 粉：小图和图标键也是斜切的，不留圆角（第 38 批 t） */
+const SLANT_SM = '[clip-path:polygon(7px_0,100%_0,calc(100%-7px)_100%,0_100%)]';
+const SLANT_MD = '[clip-path:polygon(9px_0,100%_0,calc(100%-9px)_100%,0_100%)]';
+
 // ── 单条消息 ──
+/**
+ * 这张卡现在的内容。还没点头的卡放过了夜（第 38 批 t）：没写日期的账算开卡那天的，不算点头这天的；
+ * 点头时把补上的日期一起写回卡里，收成一行时就写得对
+ */
+const draftOf = (m: NavigatorMessage): NavigatorDraft | undefined =>
+  m.draft && m.cardStatus === 'pending' ? pinDay(m.draft, toLocalDateKey(new Date(m.createdAt)), toLocalDateKey()) : m.draft;
+
 /** 这张卡落下去之后的任务（标题 / 截止 / 时刻）：建任务卡从草稿取；改任务卡从清单里取改后的那条；其它卡没有 */
 function cardTodoLike(d: NavigatorDraft): TodoLike | null {
   if (d.kind === 'todo') return d.deadline ? { title: d.title, deadline: d.deadline, deadlineTime: d.deadlineTime } : null;
@@ -1542,7 +1606,7 @@ function cardTodoLike(d: NavigatorDraft): TodoLike | null {
   return null;
 }
 
-const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onViewImages, onConfirm, onEdit, onCancel, onUndo, onOpenTrial }: {
+const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onViewImages, onConfirm, onEdit, onCancel, onUndo, onOpenTrial, ledgerActs }: {
   m: NavigatorMessage; sk: Skin; bright: boolean; p5?: boolean; p4?: boolean; busy: boolean;
   /** 一次发出的多张图（含这条自己的那张，按发出顺序）；单张 / 没图时不传 */
   album?: string[];
@@ -1550,6 +1614,8 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
   onConfirm: () => void; onEdit: () => void; onCancel: () => void; onUndo?: () => void;
   /** 去试炼页看钟（助手替你开的那一场还在走的时候，回执旁给一个入口） */
   onOpenTrial?: () => void;
+  /** 记账那几样卡上的按钮（第 38 批 t） */
+  ledgerActs: (m: NavigatorMessage) => LedgerCardActs;
 }) => {
   // 角标频道：红 / 黄 / 蓝（其余中性也借蓝套配色）
   const markCh: MarkChannel = p5 ? 'p5' : p4 ? 'p4' : 'p3';
@@ -1606,7 +1672,7 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
       <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, width: gridWidth }} data-testid="chat-album">
         {imgs.map((src, i) => (
           <button key={i} type="button" onClick={() => openAt(i)} aria-label={`查看第 ${i + 1} 张图片，共 ${imgs.length} 张`}
-            className="relative block aspect-square overflow-hidden rounded-md">
+            className={`relative block aspect-square overflow-hidden ${bright ? '' : 'rounded-md'}`}>
             <img src={src} alt={`发送的图片 ${i + 1}`} className="absolute inset-0 h-full w-full object-cover" />
           </button>
         ))}
@@ -1615,7 +1681,7 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
       <img src={imgs[0]} alt="发送的图片" role="button" tabIndex={0} aria-label="查看图片"
         onClick={() => openAt(0)}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAt(0); } }}
-        className="block max-h-56 w-auto max-w-full cursor-zoom-in rounded-lg" />
+        className={`block max-h-56 w-auto max-w-full cursor-zoom-in ${bright ? '[clip-path:polygon(0_0,calc(100%-12px)_0,100%_100%,12px_100%)]' : 'rounded-lg'}`} />
     ) : null;
     return (
       <div className="flex flex-col items-end gap-1.5" data-spine-side="user">
@@ -1670,16 +1736,22 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
       </div>
     );
   }
-  // 确认卡
+  // 确认卡：左边和气泡对齐（第 38 批 t：头像 42 + 间距 10）；红频道的头像大、纸片本来就通栏，照旧
   if (!m.draft) return null;
+  const draft = draftOf(m);
+  if (draft && isLedgerCard(draft)) {
+    return (
+      <div className={p5 ? undefined : 'ml-[52px]'}>
+        <LedgerCard m={m} draft={draft} busy={busy} night={!bright && !p4 && !p5} undoable={undoable} row={actionRow} act={ledgerActs(m)} />
+      </div>
+    );
+  }
   const meta = ACTION_META[m.draft.kind];
   const lines = buildPreviewLines(m.draft);
-  // 记账卡还缺东西（转账没说从哪转 / 没读出金额）：主按钮先带去补全，别让人点了确认才被告知没记上
-  const needsFix = m.draft.kind === 'ledger' && !draftReady(m.draft);
   const cancelled = m.cardStatus === 'cancelled';
   const done = m.cardStatus === 'done';
   return (
-    <div className={`break-words px-4 py-4 [overflow-wrap:anywhere] ${sk.card} ${cancelled ? 'opacity-55' : ''}`} style={sk.cardStyle}>
+    <div className={`break-words py-4 [overflow-wrap:anywhere] ${bright ? 'px-[22px]' : 'px-4'} ${p5 ? '' : 'ml-[52px]'} ${sk.card} ${cancelled ? 'opacity-55' : ''}`} style={sk.cardStyle}>
       <div className="flex items-center gap-2">
         <span aria-hidden>{meta.icon}</span>
         <span className="flex-1 text-[15.4px] font-black">{meta.label}</span>
@@ -1695,16 +1767,16 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
       {cardImgs.length > 0 && m.cardStatus === 'pending' && (
         <div className="mt-2 flex flex-wrap gap-2" data-card-images>
           {cardImgs.map((im, i) => (
-            <img key={i} src={im.thumbDataUrl} alt={`附图 ${i + 1}`} className="h-14 w-14 rounded-lg object-cover" draggable={false} />
+            <img key={i} src={im.thumbDataUrl} alt={`附图 ${i + 1}`} className={`h-14 w-14 object-cover ${bright ? SLANT_SM : 'rounded-lg'}`} draggable={false} />
           ))}
         </div>
       )}
       {m.cardStatus === 'pending' && (
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={needsFix ? onEdit : onConfirm} className={sk.cardBtn}>
-            {busy ? (meta.busy ?? '记录中…') : needsFix ? '✎ 补全' : '✓ 确认'}
+          <button type="button" disabled={busy} onClick={onConfirm} className={sk.cardBtn}>
+            {busy ? (meta.busy ?? '记录中…') : '✓ 确认'}
           </button>
-          {!needsFix && <button type="button" disabled={busy} onClick={onEdit} className={sk.cardBtnGhost}>编辑</button>}
+          <button type="button" disabled={busy} onClick={onEdit} className={sk.cardBtnGhost}>编辑</button>
           <button type="button" disabled={busy} onClick={onCancel} className={sk.cardBtnText}>取消</button>
         </div>
       )}

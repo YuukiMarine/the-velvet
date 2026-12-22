@@ -7856,3 +7856,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 // 自定义服务商的名字 / 协议 / 取 Key 入口跟着设置走（第 14 批）：getProviderConfig('custom') 和没带 protocol 的请求头都读这份
 syncCustomProvider(useAppStore.getState().settings);
 useAppStore.subscribe((s, prev) => { if (s.settings !== prev.settings) syncCustomProvider(s.settings); });
+// 预算提醒开了「也发通知」（第 38 批 t）：账一动 / 预算一改，排着的那条按新的数重排；开关动了也重排（关掉的要撤下来）
+useAppStore.subscribe((s, prev) => {
+  if (!s.settings.notificationsEnabled) return;
+  const flipped = s.settings.ledgerAlert !== prev.settings.ledgerAlert;
+  const moved = s.settings.ledgerAlert?.push && prev.ledgerLoaded && (s.ledgerEntries !== prev.ledgerEntries || s.budgets !== prev.budgets);
+  if (flipped || moved) void s.syncNotifications();
+});

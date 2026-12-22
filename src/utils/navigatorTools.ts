@@ -16,6 +16,7 @@ import { quirksFor, rememberQuirk } from '@/utils/aiQuirks';
 import { isChatQuery, parseQueries, runQueries, MAX_QUERIES_PER_TURN } from '@/utils/navigatorQueries';
 import { recordsLevelOf } from '@/utils/navigatorBriefing';
 import { TOOLS_SYSTEM_TRIAL, TRIAL_TOOL } from '@/utils/navigatorTrial';
+import { LEDGER_EDIT_TOOL, TOOLS_SYSTEM_LEDGER_EDIT } from '@/utils/navigatorLedgerEdit';
 import { useAppStore } from '@/store';
 
 const ATTR_ENUM = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
@@ -135,10 +136,10 @@ export const TRIAGE_RESULT_TOOL = {
   },
 };
 
-/** OpenAI 兼容口的 tools 数组（从上面三张表生成）；trial = 逆境试炼开着：动作里多一个 start_trial（第 38 批 n） */
-export function buildTriageTools(web = false, trial = false): ToolDef[] {
+/** OpenAI 兼容口的 tools 数组（从上面三张表生成）；trial = 动作里多一个 start_trial（第 38 批 n），ledgerEdit = 多一个 edit_ledger（第 38 批 t） */
+export function buildTriageTools(web = false, trial = false, ledgerEdit = false): ToolDef[] {
   const wrap = (t: { name: string; description: string; parameters: Record<string, unknown> }): ToolDef => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } });
-  return [...ACTION_TOOLS.map(wrap), ...(trial ? [wrap(TRIAL_TOOL)] : []), ...QUERY_TOOLS.map(wrap), ...(web ? [wrap(WEB_TOOL)] : []), wrap(TRIAGE_RESULT_TOOL)];
+  return [...ACTION_TOOLS.map(wrap), ...(trial ? [wrap(TRIAL_TOOL)] : []), ...(ledgerEdit ? [wrap(LEDGER_EDIT_TOOL)] : []), ...QUERY_TOOLS.map(wrap), ...(web ? [wrap(WEB_TOOL)] : []), wrap(TRIAGE_RESULT_TOOL)];
 }
 
 /** 工具版的系统提示：规则与文本版同源，只是「出卡 = 调工具」 */
@@ -198,17 +199,17 @@ export async function triageViaTools(
   cfg: AIConfig,
   userBlock: string,
   presetId: string,
-  opts: { signal?: AbortSignal; instant?: boolean; purpose?: string; /** 联网开着：工具表里多一个 search_web */ web?: boolean; /** 逆境试炼开着：多一个 start_trial */ trial?: boolean } = {},
+  opts: { signal?: AbortSignal; instant?: boolean; purpose?: string; /** 联网开着：工具表里多一个 search_web */ web?: boolean; /** 逆境试炼开着：多一个 start_trial */ trial?: boolean; /** 话里像在改账：多一个 edit_ledger */ ledgerEdit?: boolean } = {},
 ): Promise<ToolsTriageOutcome> {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), TOOLS_BUDGET_MS);
   const onOuter = () => ac.abort();
   opts.signal?.addEventListener('abort', onOuter);
-  const tools = buildTriageTools(!!opts.web, !!opts.trial);
+  const tools = buildTriageTools(!!opts.web, !!opts.trial, !!opts.ledgerEdit);
   const actionByName = new Map(ACTION_TOOLS.map((t) => [t.name, t.kind]));
   const queryByName = new Map(QUERY_TOOLS.map((t) => [t.name, t.kind]));
   const messages: AIMessage[] = [
-    { role: 'system', content: TOOLS_SYSTEM + (opts.trial ? TOOLS_SYSTEM_TRIAL : '') + (opts.web ? TOOLS_SYSTEM_WEB : '') },
+    { role: 'system', content: TOOLS_SYSTEM + (opts.trial ? TOOLS_SYSTEM_TRIAL : '') + (opts.ledgerEdit ? TOOLS_SYSTEM_LEDGER_EDIT : '') + (opts.web ? TOOLS_SYSTEM_WEB : '') },
     { role: 'user', content: userBlock },
   ];
   const actions: Record<string, unknown>[] = [];
@@ -235,6 +236,7 @@ export async function triageViaTools(
         if (call.name === TRIAGE_RESULT_TOOL.name) { result = args; continue; }
         if (call.name === WEB_TOOL.name) { if (opts.web && !webQueries.length) webQueries.push({ kind: WEB_TOOL.kind, ...args }); continue; }
         if (call.name === TRIAL_TOOL.name) { if (opts.trial) actions.push({ kind: TRIAL_TOOL.kind, ...args }); continue; }
+        if (call.name === LEDGER_EDIT_TOOL.name) { if (opts.ledgerEdit) actions.push({ kind: LEDGER_EDIT_TOOL.kind, ...args }); continue; }
         const ak = actionByName.get(call.name);
         if (ak) { actions.push({ kind: ak, ...args }); continue; }
         const qk = queryByName.get(call.name);

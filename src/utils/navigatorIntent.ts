@@ -16,6 +16,12 @@ import { useAppStore, toLocalDateKey } from '@/store';
 import { chatComplete, chatStream, getAIConfig, getAssistantAIConfig } from '@/utils/aiClient';
 import { ledgerDraftFromAction, ledgerDraftLine } from '@/utils/navigatorLedger';
 import {
+  editLedgerDraftLine, editLedgerFromAction, ledgerEditCue, ledgerRefsBlock, LEDGER_EDIT_ACTION_PROTOCOL, LEDGER_EDIT_EXAMPLES,
+  LEDGER_EDIT_RULE_PROTOCOL, pickLedgerRefs, type LedgerRef,
+} from '@/utils/navigatorLedgerEdit';
+import { batchDraftLine, coveredAmounts, receiptDraftLine, type ShotCard } from '@/utils/navigatorReceipt';
+import { alertDigest } from '@/utils/ledgerAlerts';
+import {
   ATTR_IDS, buildPreviewLines, buildSnapshot, editTodoChanges, navAttrName,
   type EditTodoDraft, type NavigatorDraft, type NavigatorSnapshot,
 } from '@/utils/navigatorRegistry';
@@ -181,19 +187,28 @@ ${QUERY_PROTOCOL}
  */
 const TRIAGE_PROTOCOL_WEB = `${TRIAGE_PROTOCOL.replace(QUERY_PROTOCOL, () => `${QUERY_PROTOCOL}\n${WEB_QUERY_PROTOCOL}`)}\n${WEB_QUERY_EXAMPLES}`;
 /**
- * 带「开一场逆境试炼」的分诊协议（第 38 批 n）：actions 多一种 trial（接在清单末尾）、规则多一条（接在查询表前面）、末尾补几条示例。
- * 只在试炼开着、而且这几轮话里提到了番茄钟 / 专注 / 计时 / 试炼时才用它（见 triageActions 里的 trialOn）；
- * 其余的轮次用的还是上面那两份，一个字都不变。
+ * 平时不带、用得着才接进协议的几种卡：actions 多一种（接在清单末尾）、规则多一条（接在查询表前面）、末尾补几条示例。
+ *   · trial（第 38 批 n）：试炼开着、而且这几轮话里提到了番茄钟 / 专注 / 计时 / 试炼（见 triageActions 的 trialOn）；
+ *   · ledgerEdit（第 38 批 t）：记账开着、有账、而且话里像在改一笔记过的账。
+ * 其余的轮次用的还是上面那两份，一个字都不变（判定行为、前缀缓存都不受影响）。
  */
-const withTrial = (p: string): string => `${p
-  .replace('\n\n规则：\n', () => `\n${TRIAL_ACTION_PROTOCOL}\n\n规则：\n`)
-  .replace(QUERY_PROTOCOL, () => `${TRIAL_RULE_PROTOCOL}\n${QUERY_PROTOCOL}`)}\n${TRIAL_EXAMPLES}`;
-const TRIAGE_PROTOCOL_TRIAL = withTrial(TRIAGE_PROTOCOL);
-const TRIAGE_PROTOCOL_WEB_TRIAL = withTrial(TRIAGE_PROTOCOL_WEB);
-const triageProtocolFor = (web: boolean, trial: boolean): string =>
-  (trial ? (web ? TRIAGE_PROTOCOL_WEB_TRIAL : TRIAGE_PROTOCOL_TRIAL) : (web ? TRIAGE_PROTOCOL_WEB : TRIAGE_PROTOCOL));
-/** 测试用：四份分诊协议（联网 × 试炼） */
-export const _triageProtocolForTest = (web: boolean, trial = false): string => triageProtocolFor(web, trial);
+const withKind = (p: string, action: string, rule: string, examples: string): string => `${p
+  .replace('\n\n规则：\n', () => `\n${action}\n\n规则：\n`)
+  .replace(QUERY_PROTOCOL, () => `${rule}\n${QUERY_PROTOCOL}`)}\n${examples}`;
+const protocols = new Map<string, string>();
+const triageProtocolFor = (web: boolean, trial: boolean, ledgerEdit: boolean): string => {
+  const key = `${web}/${trial}/${ledgerEdit}`;
+  let p = protocols.get(key);
+  if (!p) {
+    p = web ? TRIAGE_PROTOCOL_WEB : TRIAGE_PROTOCOL;
+    if (trial) p = withKind(p, TRIAL_ACTION_PROTOCOL, TRIAL_RULE_PROTOCOL, TRIAL_EXAMPLES);
+    if (ledgerEdit) p = withKind(p, LEDGER_EDIT_ACTION_PROTOCOL, LEDGER_EDIT_RULE_PROTOCOL, LEDGER_EDIT_EXAMPLES);
+    protocols.set(key, p);
+  }
+  return p;
+};
+/** 测试用：几份分诊协议（联网 × 试炼 × 改账） */
+export const _triageProtocolForTest = (web: boolean, trial = false, ledgerEdit = false): string => triageProtocolFor(web, trial, ledgerEdit);
 
 // ── 阶段2 · 表演规范（人格侧；输出纯文本，无任何格式负担） ──
 const PERFORM_RULES = `
@@ -369,6 +384,8 @@ export interface TurnExtras {
   coachLine?: string;
   /** 这一轮带着的记忆（第 26 批）：分诊的 forget 卡只认这里面的 id */
   memoRefs?: MemoRef[];
+  /** 读他发的照片读出来的小票 / 账单卡（第 38 批 t），这一轮已经开好了：告诉表演层，也别让分诊把同一笔钱再开一张 */
+  opened?: ShotCard[];
   /** 收口窗口里预跑的「读」（第 36 批）：拿到就用；没有就在回合里和分诊并行现跑 */
   preread?: Promise<ReadResult | null>;
   /** 读用的本地事实（隔了多久 / 连问几轮 / 前几条开头 / 上一轮想的）；没给就现算 */
@@ -412,7 +429,7 @@ const NO_CARD_FALLBACK = '这一张没能开出来：把关键信息再说一遍
 export interface MemoRef { id: string; text: string }
 
 /** action 原始对象 → 校验收口后的 NavigatorDraft（非法则丢弃返回 undefined） */
-function toDraft(a: Record<string, unknown> | null | undefined, memoRefs: MemoRef[] = []): NavigatorDraft | undefined {
+function toDraft(a: Record<string, unknown> | null | undefined, memoRefs: MemoRef[] = [], ledgerRefs: LedgerRef[] = []): NavigatorDraft | undefined {
   if (!a || typeof a !== 'object') return undefined;
   const kind = a.kind;
   if (kind === 'remember') {
@@ -462,6 +479,9 @@ function toDraft(a: Record<string, unknown> | null | undefined, memoRefs: MemoRe
     // 账户只在本机对到账户表上（对不上留空，不新建）、日期、转账 / 还款、退款冲减；收入类型缺省「其它」
     const s = useAppStore.getState();
     return ledgerDraftFromAction(a, s.ledgerAccounts ?? [], s.ledgerEntries ?? [], toLocalDateKey());
+  }
+  if (kind === 'editLedger') {
+    return editLedgerFromAction(a, { refs: ledgerRefs, accounts: useAppStore.getState().ledgerAccounts ?? [], todayKey: toLocalDateKey() });
   }
   if (kind === 'completeTodo') {
     const todoId = String(a.todoId ?? '');
@@ -604,7 +624,8 @@ async function triageActions(
   const due = s.getDueTodosToday().filter((t) => !s.getTodayTodoProgress(t.id).isComplete);
   // 只带最近 3 轮摘录（第 24 批：以前是最后 6 个气泡，常常 5 条都是 AI 自己的话、看不到用户上一句）：
   // 指代消解够用，且上下文永远短小——判定质量不随对话变长而劣化
-  const recent = turnsOf(history).slice(-3).flatMap((t) => turnLines(t, 120)).join('\n');
+  const lastTurns = turnsOf(history).slice(-3);
+  const recent = lastTurns.flatMap((t) => turnLines(t, 120)).join('\n');
   /**
    * 查重素材（用户上报「重复多提一句就重复生成卡片，也不看任务列表里已有什么」）：
    * 分诊此前只看得到「今日未完成待办」——排期在别天的任务、今天已记过的活动、
@@ -629,6 +650,12 @@ async function triageActions(
   // 逆境试炼（第 38 批 n）：试炼开着、而且这几轮话里提到了番茄钟 / 专注 / 计时 / 试炼，协议里才有 trial 这一种卡
   // （和上面的日历表一个做法：平时不常驻，分诊提示词和以前一个字都不差）；有一场在走就在数据里写明，别再开第二场
   const trialOn = s.settings.trialEnabled !== false && (TRIAL_CUE_RE.test(userText) || TRIAL_CUE_RE.test(recent));
+  // 改一笔记过的账（第 38 批 t）：这一句或上一轮像在改账，才带上最近记的十来笔（不带账户）；「不给看记录」时只说有最近那一笔
+  const ledger = s.ledgerEntries ?? [];
+  const said = [userText, ...(lastTurns[lastTurns.length - 1] ?? []).map((h) => h.text)].join('\n');
+  const blind = recordsLevelOf(s.settings) === 'off';
+  const ledgerRefs = s.settings.ledgerEnabled !== false && ledger.length && ledgerEditCue(said, blind ? [] : ledger, todayKey)
+    ? pickLedgerRefs(ledger, said, todayKey).slice(0, blind ? 1 : undefined) : [];
   const user = [
     `【今天】${todayKey}（周${weekdayCN}）`,
     calendar,
@@ -637,6 +664,7 @@ async function triageActions(
     todoLines.length ? `【任务清单已有（查重 / editTodo 用）】\n${todoLines.join('\n')}` : '',
     todayActs.length ? `【今天已记录的活动】\n${todayActs.join('\n')}` : '',
     trialOn ? trialTriageLine(useTrialStore.getState().run, Date.now()) : '',
+    ledgerRefsBlock(ledgerRefs, { accounts: s.ledgerAccounts ?? [], todayKey, blind }),
     pendingCards.length ? `【本会话卡片（含状态）】\n${pendingCards.join('\n')}` : '【本会话尚无卡片】',
     memoRefs.length ? `【这一轮带着的记忆（forget 用）】\n${memoRefs.slice(0, 8).map((m) => `- id=${m.id} 「${m.text.slice(0, 40)}」`).join('\n')}` : '',
     `【最新消息】${userText}`,
@@ -648,7 +676,7 @@ async function triageActions(
     let raw = '';
     if (s.settings.navigatorNativeTools && toolsBackendUsable(cfg)) {
       try {
-        const out = await triageViaTools(cfg, user, effectivePresetId(s.settings.navigatorPresetId), { signal, instant, purpose: 'triage-tools', web: webOn, trial: trialOn });
+        const out = await triageViaTools(cfg, user, effectivePresetId(s.settings.navigatorPresetId), { signal, instant, purpose: 'triage-tools', web: webOn, trial: trialOn, ledgerEdit: ledgerRefs.length > 0 });
         parsed = out.parsed;
         raw = JSON.stringify(out.parsed);
         if (import.meta.env.DEV) console.debug('[navigator] 分诊（工具版）:', out.trace, out.parsed);
@@ -659,7 +687,7 @@ async function triageActions(
     }
     if (!parsed) {
       const ask = () => callJson(cfg, [
-        { role: 'system', content: triageProtocolFor(webOn, trialOn) },
+        { role: 'system', content: triageProtocolFor(webOn, trialOn, ledgerRefs.length > 0) },
         { role: 'user', content: user },
       ], { temperature: 0.1, maxTokens: 800, signal, instant, purpose: 'triage' });
       try {
@@ -677,7 +705,7 @@ async function triageActions(
     if (!parsed) return { drafts: [], queryDays: null, stance: null, energy: null, dated: null, gravity: null, queries: [], raw };
     const rawActions = Array.isArray(parsed.actions) ? (parsed.actions as Array<Record<string, unknown>>) : [];
     const drafts = rawActions.slice(0, 3).map((a) => {
-      const d = toDraft(a, memoRefs);
+      const d = toDraft(a, memoRefs, ledgerRefs);
       if (!d && import.meta.env.DEV) console.warn('[navigator] 分诊 action 校验未通过被丢弃:', a);
       return d;
     }).filter((d): d is NavigatorDraft => !!d);
@@ -744,7 +772,23 @@ function draftLine(d: NavigatorDraft): string {
       return `- 忘掉「${d.memoText}」（这条记忆作废）`;
     case 'trial':
       return trialDraftLine(d, navAttrName);
+    case 'editLedger': {
+      const s = useAppStore.getState();
+      return editLedgerDraftLine(d, (s.ledgerEntries ?? []).find((e) => e.id === d.entryId), s.ledgerAccounts ?? [], toLocalDateKey());
+    }
+    case 'receipt':
+      return receiptDraftLine(d);
+    case 'ledgerBatch':
+      return batchDraftLine(d);
+    case 'budgetAlert':
+      return `- 预算提醒：${alertDigest(d).join('；')}`;
   }
+}
+
+/** 同一笔钱别记两遍：小票卡已经盖住的金额、这一轮正在改的那笔，分诊又照着开出来的 ledger 丢掉 */
+function withoutTwins(drafts: NavigatorDraft[], opened: ShotCard[]): NavigatorDraft[] {
+  const taken = new Set([...opened.flatMap(coveredAmounts), ...drafts.flatMap((d) => (d.kind === 'editLedger' && d.patch.amount ? [d.patch.amount] : []))]);
+  return taken.size ? drafts.filter((d) => d.kind !== 'ledger' || !taken.has(d.amount)) : drafts;
 }
 
 // ── 回合执行 ──
@@ -807,10 +851,16 @@ export async function runNavigatorTurn(
     try { tri = await turnExtras.pretriage; } catch { tri = null; }
     if (signal.aborted) throw new DOMException('aborted', 'AbortError');
   }
-  if (!tri) tri = await triageActions(triageCfg, history, userText, cards, signal, TRIAGE_INSTANT, turnExtras.memoRefs ?? []);
+  const opened = turnExtras.opened ?? [];
+  if (!tri) {
+    const seen = opened.length ? [...cards, ...opened.map((d) => `${draftLine(d)}【待用户确认】`)] : cards;
+    tri = await triageActions(triageCfg, history, userText, seen, signal, TRIAGE_INSTANT, turnExtras.memoRefs ?? []);
+  }
   // 沉下来（第 25 批）：分诊判 heavy、或本地词表命中 → 不出卡、不查、不闲聊，换成陪着的那一套
   const heavy = tri.gravity === 'heavy' || isHeavyText(userText);
-  const drafts = heavy ? [] : tri.drafts;
+  const drafts = heavy ? [] : withoutTwins(tri.drafts, opened);
+  /** 用户这一轮会看到的所有卡（读照片开的在前） */
+  const shown = heavy ? [] : [...opened, ...drafts];
   const { stance, energy, dated } = tri;
   // 联网（第 38 批 e）：分诊说要查、或这一轮的话里有链接 → 表演之前先查一趟，和「读」并行着等。沉下来的那一轮不查。
   // 查不成不抛（被取消除外）：结果里带着原因，下面如实贴给表演层
@@ -867,8 +917,8 @@ export async function runNavigatorTurn(
         buildTopicPermission(stance, energy, true),
       ]
     : [
-        drafts.length
-          ? `【本轮你已开出的卡片（用户马上会看到确认卡）】\n${drafts.map(draftLine).join('\n')}`
+        shown.length
+          ? `【本轮你已开出的卡片（用户马上会看到确认卡）】\n${shown.map(draftLine).join('\n')}`
           : '【本轮没有开卡】',
         ...queryBlocks,
         ...webLines,
@@ -907,7 +957,7 @@ export async function runNavigatorTurn(
     let jsonHead: boolean | null = mode === 'paragraph' ? null : false;
     let jsonBuf = '';
     // 承诺守卫只在普通模式按段检查（拟真按句切，一句里看不出前后文；分诊先行定卡，嘴瓢概率本就极小）
-    const guard = mode === 'paragraph' && drafts.length === 0;
+    const guard = mode === 'paragraph' && shown.length === 0;
     let droppedAny = false;
     const emit = (b: string, sep?: string): boolean => {
       let text = b;
@@ -1032,7 +1082,7 @@ export async function runNavigatorTurn(
       if (emitted.length === 0) {
         // 断了、又一泡都没留下：不拿「嗯。」糊弄，整轮按没回上算
         if (cut) throw new Error('回复没收完就断了，请重试');
-        const fb = guard && droppedAny ? NO_CARD_FALLBACK : drafts.length ? '卡片给你，看一眼没问题就确认。' : '嗯。';
+        const fb = guard && droppedAny ? NO_CARD_FALLBACK : shown.length ? '卡片给你，看一眼没问题就确认。' : '嗯。';
         emitted.push(fb);
         immersive.onSegment(fb);
       }
@@ -1054,7 +1104,7 @@ export async function runNavigatorTurn(
   }
 
   // 明知无卡还声称开了卡 / 记下了 → 删掉那一句（规则见 dropFalseClaims）；删空了才用改口句
-  if (drafts.length === 0) {
+  if (shown.length === 0) {
     const g = dropFalseClaims(reply);
     if (g.dropped) {
       if (import.meta.env.DEV) console.warn('[navigator] 表演阶段明知无卡仍声称开了卡，删掉那一句');
@@ -1062,7 +1112,7 @@ export async function runNavigatorTurn(
     }
   }
 
-  if (!reply) reply = drafts.length ? '卡片给你，看一眼没问题就确认。' : '嗯。';
+  if (!reply) reply = shown.length ? '卡片给你，看一眼没问题就确认。' : '嗯。';
   noteTopicsMentioned(reply);
   turnExtras.afterReply?.(reply, stance, energy, casualShown && casual.length > 0);
   return { segments: splitSegments(reply), drafts, sniffHint: heavy ? false : dated, heavy, read, stance, energy, triage: tri, web };
