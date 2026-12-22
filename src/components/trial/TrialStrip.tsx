@@ -1,7 +1,8 @@
 /**
  * 底栏上沿的一条（第 38 批 v）：试炼中 / 停着 / 歇着 / 刚通过还没看——每一页都是它，像音乐软件的迷你播放条。
  *
- * 替掉左下角那枚压着内容的小钟。它长在底栏里头，把高度写进 --trial-strip-h，页面底边、悬浮按钮跟着让开。
+ * 替掉左下角那枚压着内容的小钟。它长在底栏里头，把高度写进 --trial-strip-h，页面底边、悬浮按钮跟着让开；
+ * 宽屏没有底栏，浮在右下角，占的高度写进 --trial-float-h（右下角的「＋」照样往上让）。
  * 到点结算也由它叫：无论在哪一页它都挂着（试炼页自己也会叫，结算是排队幂等的）。
  */
 import { useEffect } from 'react';
@@ -20,6 +21,8 @@ import './where';
 import './strip.css';
 
 const HEIGHT = { p3: 46, p4: 52, p5: 52, neutral: 52 } as const;
+/** 宽屏那块浮着的：自己 54 高，再留一道缝 */
+const FLOAT_ROOM = 66;
 
 /** 现在该不该有这一条：试炼页自己有整屏，不用它 */
 function useStrip() {
@@ -104,10 +107,16 @@ export function TrialStrip() {
 export function TrialStripFloat() {
   const { show } = useStrip();
   const channel = useUiChannel();
-  const phone = usePhoneLayout();
+  const on = !usePhoneLayout() && show;
+  useEffect(() => {
+    if (!on) return;
+    const root = document.documentElement;
+    root.style.setProperty('--trial-float-h', `${FLOAT_ROOM}px`);
+    return () => { root.style.removeProperty('--trial-float-h'); };
+  }, [on]);
   return createPortal(
     <AnimatePresence>
-      {show && !phone && (
+      {on && (
         <motion.div key="float" className={`tr-float ${channel} ${zClass.nav}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22 }}>
           <Body />
         </motion.div>

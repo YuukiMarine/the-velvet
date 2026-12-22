@@ -594,6 +594,8 @@
 .tr-attrs > button[aria-pressed="true"] { --bg: var(--lk-accent); --ln: var(--lk-accent); color: var(--lk-on); }
 .tr-attrs > button > .w { position: absolute; right: 9px; top: 4px; display: flex; color: var(--lk-bad); }
 .tr-attrs > button[aria-pressed="true"] > .w { color: inherit; opacity: 0.8; }
+/* 手机上一格就六十来宽，波浪贴着右上角放，不压字 */
+@media (max-width: 479px) { .tr-attrs > button > .w { right: 5px; top: 1px; } .tr-attrs > button > .w > svg { width: 13px; height: 13px; } }
 :root[data-ui-channel="p4"] .tr-attrs > button { --r: 16px; --sh: 0 2px 0 var(--lk-edge); }
 :root[data-ui-channel="p4"] .tr-attrs > button[aria-pressed="true"] { --bg: #131313; --sh: none; color: #ffd900; }
 :root.dark[data-ui-channel="p4"] .tr-attrs > button[aria-pressed="true"] { --bg: #ffd900; color: #1b0f3a; }

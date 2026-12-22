@@ -90,7 +90,8 @@ export function PassView({ result: r, skin, names, seriesResting, onClose, onRes
 
   const facts: string[] = [];
   if (record) {
-    if (r.leaves !== undefined) facts.push(leaveText(r.leaves, r.awaySec ?? 0));
+    // 严格收工的那一次，上面那句已经说了；离开过不止一次才再报个总数
+    if (r.leaves !== undefined && !(r.end === 'strict' && r.leaves <= 1)) facts.push(leaveText(r.leaves, r.awaySec ?? 0));
     if (extra > 0) facts.push(`其中 +${extra} 来自今天的加成`);
     if (prep) facts.push(prep);
     else if (ammo && main) facts.push(`今晚${names[main.id]}技能多一发`);

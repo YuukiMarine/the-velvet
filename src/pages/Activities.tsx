@@ -1692,7 +1692,7 @@ export const ActivitiesView = () => {
           calendarSelectedDay >= sevenDaysAgo;
         return (
           /* 让位壳（第 22 批）：fixed 定位放外壳上；记录卡的钮打 data-fab-avoid 后同样会让 */
-          <div ref={fabDodge.ref} style={fabDodge.style} className="fixed bottom-[calc(6rem+var(--trial-strip-h,0px))] right-5 wide:bottom-8 wide:right-8 z-40">
+          <div ref={fabDodge.ref} style={fabDodge.style} className="fixed bottom-[calc(6rem+var(--trial-strip-h,0px))] right-5 wide:bottom-[calc(2rem+var(--trial-float-h,0px))] wide:right-8 z-40">
           <motion.button
             whileHover={{ scale: 1.08 }}
             whileTap={{ scale: 0.92 }}

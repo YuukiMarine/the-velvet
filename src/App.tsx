@@ -1023,8 +1023,8 @@ function App() {
                 // 避免 iPhone home bar 设备上出现多余的灰色空白条。
                 // --bottom-nav-overhang 是 BottomNav 运行时实测写入的错位补偿：常规平台恒为
                 // 0px（此式与改动前逐像素相同），只有 iOS PWA 的 100vh/内缩视口错位才 > 0。
-                // --trial-strip-h 是底栏上沿那条试炼（TrialStrip）的高度，没有试炼在走就是 0。
-                className="wide:ml-60 px-4 wide:px-8 pt-[calc(1rem+var(--app-safe-top))] wide:pt-8 pb-[calc(4rem+var(--app-bottom-safe-padding,var(--app-safe-bottom))+var(--bottom-nav-overhang,0px)+var(--trial-strip-h,0px)+0.5rem)] wide:pb-8"
+                // --trial-strip-h 是底栏上沿那条试炼（TrialStrip）的高度，没有试炼在走就是 0；宽屏浮在右下角，走 --trial-float-h。
+                className="wide:ml-60 px-4 wide:px-8 pt-[calc(1rem+var(--app-safe-top))] wide:pt-8 pb-[calc(4rem+var(--app-bottom-safe-padding,var(--app-safe-bottom))+var(--bottom-nav-overhang,0px)+var(--trial-strip-h,0px)+0.5rem)] wide:pb-[calc(2rem+var(--trial-float-h,0px))]"
                 // 横向兜底：页面的出血装饰（P5 的红斜块、P4 的头图 bleed）用负偏移探出屏缘，
                 // 这些绝对定位层会把 shell 的 scrollWidth 撑大，用户就能把整页往左划出 70~90px 空白。
                 // overflow-x:clip 只裁不滚——不建立滚动容器，不影响 sticky，也不影响页内自己的横滑组件。

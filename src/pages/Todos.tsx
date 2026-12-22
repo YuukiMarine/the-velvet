@@ -1137,7 +1137,7 @@ export const TodosView = () => {
           子页切换时两枚 FAB 静止视觉完全一致、不跳变 */}
       {p3 ? (
         /* P3R：右下蓝色斜切「接入」（设计稿 CTA 形态） */
-        <div ref={fabDodge.ref} style={fabDodge.style} className="fixed bottom-[calc(6rem+var(--trial-strip-h,0px))] right-5 z-40 wide:bottom-8 wide:right-8">
+        <div ref={fabDodge.ref} style={fabDodge.style} className="fixed bottom-[calc(6rem+var(--trial-strip-h,0px))] right-5 z-40 wide:bottom-[calc(2rem+var(--trial-float-h,0px))] wide:right-8">
           <SlantButton
             tone="primary"
             ariaLabel={isWishPane ? '添加愿望' : '添加任务'}
@@ -1156,7 +1156,7 @@ export const TodosView = () => {
         </div>
       ) : (
         /* 让位壳（第 22 批）：fixed 定位放外壳上，motion.button 自己管 transform 不受影响 */
-        <div ref={fabDodge.ref} style={fabDodge.style} className="fixed bottom-[calc(6rem+var(--trial-strip-h,0px))] right-5 wide:bottom-8 wide:right-8 z-40">
+        <div ref={fabDodge.ref} style={fabDodge.style} className="fixed bottom-[calc(6rem+var(--trial-strip-h,0px))] right-5 wide:bottom-[calc(2rem+var(--trial-float-h,0px))] wide:right-8 z-40">
         <motion.button
           whileTap={TAP}
           onClick={() => {

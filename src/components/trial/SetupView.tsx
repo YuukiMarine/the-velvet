@@ -9,9 +9,10 @@ import { useAppStore } from '@/store';
 import type { AttributeId } from '@/types';
 import { LkIcon } from '@/components/ledger/ui/icons';
 import { LkBtn, LkSeg } from '@/components/ledger/ui/parts';
+import { showLkToast } from '@/components/ledger/ui/toast';
 import { triggerNavFeedback } from '@/utils/feedback';
 import {
-  TRIAL_ATTRS, TRIAL_CUSTOM_MAX, TRIAL_CUSTOM_MIN, TRIAL_CUSTOM_STEP, TRIAL_PRESETS, TRIAL_ROUNDS_MAX, TRIAL_STOPWATCH_CAP_MIN, TRIAL_STOPWATCH_PASS_MIN,
+  TRIAL_ATTRS, TRIAL_CUSTOM_MAX, TRIAL_CUSTOM_MIN, TRIAL_CUSTOM_STEP, TRIAL_PRESETS, TRIAL_ROUNDS_MAX, TRIAL_STOPWATCH_CAP_MIN, TRIAL_STOPWATCH_PASS_MIN, TRIAL_STRICT_AWAY_SEC,
   clampMinutes, clampRounds, fmtMinutes, fmtTime, newFocusRun, previewReward, trialOf, wrapsUpAt, type TrialMode, type TrialTarget,
 } from '@/utils/trial';
 import { setTrialDraft, setTrialPrefs, startTrial, useTrialStore } from '@/utils/trialRun';
@@ -53,12 +54,12 @@ export function SetupView({ skin, onRecords, onRules, onSound }: { skin: Skin; o
     setTrialDraft(null);
   }, [draft]);
 
-  // 一屏放得下吗：量一次（刘海、底部横条、字号都算在里头），放不下先收间距，还不行再少摆一条现成的
+  // 一屏放得下吗：量一次（刘海、底部横条、字号都算在里头），放不下先收间距，还不行就一条一条少摆现成的，最少留一条
   const page = useRef<HTMLDivElement>(null);
   const [tight, setTight] = useState(0);
   useLayoutEffect(() => {
     const el = page.current, main = el?.closest('main');
-    if (!el || !main || tight >= 2) return;
+    if (!el || !main || tight >= 3) return;
     const pad = getComputedStyle(main);
     if (el.offsetHeight + parseFloat(pad.paddingTop) + parseFloat(pad.paddingBottom) > window.innerHeight + 2) setTight(tight + 1);
   }, [tight]);
@@ -81,7 +82,7 @@ export function SetupView({ skin, onRecords, onRules, onSound }: { skin: Skin; o
 
   const chosen = target.label.trim() ? keyOfTarget(target) : '';
   const rest = options.filter((o) => o.key !== chosen);
-  const rows = rest.slice(0, tight > 1 ? 2 : 3);
+  const rows = rest.slice(0, tight > 1 ? 4 - tight : 3);
   const countdown = mode === 'countdown';
   const many = countdown ? rounds : 1;
   const tide = tides.includes(target.attribute);
@@ -96,6 +97,12 @@ export function SetupView({ skin, onRecords, onRules, onSound }: { skin: Skin; o
   const begin = () => {
     triggerNavFeedback();
     startTrial({ mode, minutes, rounds: many, label: target.label.trim(), attribute: target.attribute, todoId: target.todoId, stepId: target.stepId, strict: nativeSide && prefs.strict });
+  };
+  // 严格是什么：打开的那一下说一句，不常年占着一行（「怎么算」里也写着）
+  const toggleStrict = () => {
+    const on = !prefs.strict;
+    setTrialPrefs({ strict: on });
+    if (on) showLkToast({ text: `离开超过 ${TRIAL_STRICT_AWAY_SEC} 秒当场收工，锁屏不算`, icon: 'flag', ms: 4000 });
   };
   const ink = skin === 'p5' ? 'tr-onink' : '';
 
@@ -177,9 +184,8 @@ export function SetupView({ skin, onRecords, onRules, onSound }: { skin: Skin; o
         <div className="tr-opts tr-gap" role="group" aria-label="试炼的时候">
           <button type="button" className="lk-s" aria-pressed={!!prefs.sound} onClick={onSound} data-testid="trial-sound-open"><LkIcon name="music" size={16} />音律{soundName && <em>{soundName}</em>}</button>
           {(wakeLockSupported() || nativeSide) && <button type="button" className="lk-s" aria-pressed={prefs.keepAwake} onClick={() => setTrialPrefs({ keepAwake: !prefs.keepAwake })}><LkIcon name="bulb" size={16} />{nativeSide ? '常亮' : '屏幕常亮'}</button>}
-          {nativeSide && <button type="button" className="lk-s" aria-pressed={prefs.strict} onClick={() => setTrialPrefs({ strict: !prefs.strict })} data-testid="trial-strict"><LkIcon name="flag" size={16} />严格</button>}
+          {nativeSide && <button type="button" className="lk-s" aria-pressed={prefs.strict} onClick={toggleStrict} data-testid="trial-strict"><LkIcon name="flag" size={16} />严格</button>}
         </div>
-        {nativeSide && prefs.strict && <p className={`tr-line ${ink}`} style={{ marginTop: 6 }}>严格：离开这个 App 超过 30 秒就当场收工，不算通过。锁屏不算离开。</p>}
 
         <div className="tr-cta" data-over={over ? '1' : '0'}>
           <LkBtn tone="pri" onClick={begin} data-testid="trial-start">开始试炼<b className="lk-s" data-testid="trial-preview">{chip}</b></LkBtn>

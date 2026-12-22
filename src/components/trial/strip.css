@@ -25,6 +25,8 @@ html[data-trial-strip] .nav-p4 { background: var(--p4-stage, var(--ui-bg, #ffd90
 .tr-strip.p5 .ck { font-family: 'Noto Sans SC Black', 'Velvet Sans SC', sans-serif; letter-spacing: 0; }
 .tr-strip.p5 .st { color: #ff8a8d; }
 .tr-strip.neutral { --st-bg: #1f2937; --st-sub: #d1d5db; --st-fill: #ffffff; }
+/* 进度线骑在页面和这一条的交界上：白线叠在白页面上像缺了一角，用主色 */
+.tr-strip.neutral > .bar { background: var(--color-primary); }
 :root[data-theme="pink"] .tr-strip.p3 { --st-bg: #3a0a24; --st-sub: #ffd9e9; --st-fill: #ff8cc0; }
 :root.dark .tr-strip.p3 { --st-bg: #050c1d; --st-fill: #3ecf8e; }
 :root.dark[data-theme="pink"] .tr-strip.p3 { --st-bg: #17050f; --st-fill: #ff5fa2; }
@@ -35,6 +37,9 @@ html[data-trial-strip] .nav-p4 { background: var(--p4-stage, var(--ui-bg, #ffd90
 .tr-float { position: fixed; right: 28px; bottom: 24px; width: 344px; box-shadow: 0 10px 30px -8px rgba(5, 12, 30, 0.45); }
 .tr-float .tr-strip { height: 54px; padding-bottom: 0; padding-left: 18px; }
 .tr-float.p4, .tr-float.p4 .tr-strip { border-radius: 27px; }
+/* 黄皮首页那张大卡也是黑的：套一圈奶油边，叠上去才分得出是两样东西 */
+.tr-float.p4 { box-shadow: 0 0 0 3px #fff6d6, 0 10px 26px -6px rgba(60, 40, 0, 0.45); }
+:root.dark .tr-float.p4 { box-shadow: 0 0 0 3px #5b43a3, 0 10px 26px -6px rgba(10, 4, 30, 0.6); }
 .tr-float.neutral, .tr-float.neutral .tr-strip { border-radius: 16px; }
 .tr-float.p3 { box-shadow: none; filter: drop-shadow(0 8px 16px rgba(5, 12, 30, 0.35)); }
 .tr-float.p3 .tr-strip { clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); padding-left: 26px; padding-right: 12px; }
