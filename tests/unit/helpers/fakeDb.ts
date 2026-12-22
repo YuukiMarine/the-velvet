@@ -94,6 +94,7 @@ export class FakeDb {
     const fn = args[args.length - 1] as () => unknown;
     if (txScope.getStore()) return fn(); // 嵌套：并进外层
     const tables = args.slice(1, -1).flat() as FakeTable[];
+    await null; // Dexie 的事务要晚一个微任务才真正开：同一拍里跟在后面的读会抢到前面
     let release = () => {};
     const done = new Promise<void>(r => { release = r; });
     await Promise.all(tables.map(t => t.hold(done)));

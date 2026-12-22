@@ -1312,9 +1312,17 @@ let notifSyncPending: { promise: Promise<void>; resolve: () => void; timer: Retu
  * 后写的把先写的整份盖掉——毒杀 / 无伤的壮举就是这么没的：写进去了，又被后面那笔不含它的快照冲回去，
  * 紧接着 unlockAchievement 一查进度是 0，静默放弃。内存先改之后，「读 → 改 → 写」在一拍里做完，谁也看不到旧的。
  *
- * loadBattleData 读库要好几拍：读的时候有人写过（这个数变了），手里那份就可能是写之前的，得重读，不能拿去盖内存。
+ * 反过来，读库的那边（loadBattleData）就得防着拿旧的盖内存，两种情形都要重读：读的那几拍里有人写过（这个数变了）；
+ * 开始读的时候还有一笔没落完（battleWritesPending 不是 0）——Dexie 的事务要晚一个微任务才真正开，紧跟着发出去的读会抢到前面。
  */
 let battleWriteSeq = 0;
+let battleWritesPending = 0;
+/** 战场的一笔写。内存要在调用的同一拍里先改好；要动几张表的放进同一个事务，别分几步落 */
+async function battleWrite(run: () => PromiseLike<unknown>): Promise<void> {
+  battleWriteSeq++;
+  battleWritesPending++;
+  try { await run(); } finally { battleWritesPending--; }
+}
 /** 战场壮举写入串行锁：一场胜利会连发好几笔，见 recordBattleFeat 的注释 */
 let featWriteLock: Promise<void> = Promise.resolve();
 /** 排队等着弹的「成就解锁」（一次解锁好几个时一张张来） */
@@ -5878,15 +5886,16 @@ export const useAppStore = create<AppState>((set, get) => ({
         db.battleStates.toArray(),
         db.strata.toArray(),
       ]);
-      let seq = battleWriteSeq;
-      let rows = await readAll();
-      // 读库这几拍里有人写过战场数据 → 手里这份可能是写之前的，重读（写已经排在前面，重读一定读得到）。
+      // 前后都没有人在写的那一次才算数（见 battleWriteSeq 的注释），不然重读。
       // 一直有人在写就算了：内存里的本来就是最新的，不拿库里的盖它
-      for (let i = 0; i < 3 && seq !== battleWriteSeq; i++) {
-        seq = battleWriteSeq;
-        rows = await readAll();
+      let rows: Awaited<ReturnType<typeof readAll>> | null = null;
+      for (let i = 0; i < 4 && !rows; i++) {
+        const seq = battleWriteSeq;
+        const quiet = battleWritesPending === 0;
+        const got = await readAll();
+        if (quiet && seq === battleWriteSeq) rows = got;
       }
-      if (seq !== battleWriteSeq) return;
+      if (!rows) return;
       const [personas, shadows, battleStates, strata] = rows;
       const latestStratum = strata
         .slice()
@@ -5918,33 +5927,29 @@ export const useAppStore = create<AppState>((set, get) => ({
   // 四个写入口都是「内存先改、库随后落」（见 battleWriteSeq 的注释）。
   // 「清表 + 写入」包成一个事务：以前是分开的两步，正好卡在中间读库的那一次会读到空表，心魔本体就从内存里消失了
   savePersona: async (persona: Persona) => {
-    battleWriteSeq++;
     set({ persona });
-    await db.transaction('rw', db.personas, async () => {
+    await battleWrite(() => db.transaction('rw', db.personas, async () => {
       await db.personas.clear();
       await db.personas.put(persona);
-    });
+    }));
   },
 
   saveShadow: async (shadow: Shadow) => {
-    battleWriteSeq++;
     set({ shadow });
-    await db.transaction('rw', db.shadows, async () => {
+    await battleWrite(() => db.transaction('rw', db.shadows, async () => {
       await db.shadows.clear();
       await db.shadows.put(shadow);
-    });
+    }));
   },
 
   clearShadow: async () => {
-    battleWriteSeq++;
     set({ shadow: null });
-    await db.shadows.clear();
+    await battleWrite(() => db.shadows.clear());
   },
 
   saveBattleState: async (state: BattleState) => {
-    battleWriteSeq++;
     set({ battleState: state });
-    await db.battleStates.put(state);
+    await battleWrite(() => db.battleStates.put(state));
   },
 
   patchBattleState: async (fn) => {
@@ -5955,13 +5960,12 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   // 分两笔写的话，中间被杀进程就会留下「血已经是 0、状态还在战斗中」的坏档
   saveBattleTurn: async (shadow, state) => {
-    battleWriteSeq++;
     set({ shadow, battleState: state });
-    await db.transaction('rw', db.shadows, db.battleStates, async () => {
+    await battleWrite(() => db.transaction('rw', db.shadows, db.battleStates, async () => {
       await db.shadows.clear();
       await db.shadows.put(shadow);
       await db.battleStates.put(state);
-    });
+    }));
   },
 
   healDeadShadow: async () => {
@@ -6171,30 +6175,29 @@ export const useAppStore = create<AppState>((set, get) => ({
           shadowsDefeated: 0,
         }
       : null;
-    battleWriteSeq++;
     set({ persona: null, shadow: null, battleState: freshState, stratum: null });
-    await db.personas.clear();
-    await db.shadows.clear();
-    await db.battleStates.clear();
-    await db.strata.clear();
-    if (freshState) await db.battleStates.put(freshState);
+    await battleWrite(() => db.transaction('rw', db.personas, db.shadows, db.battleStates, db.strata, async () => {
+      await db.personas.clear();
+      await db.shadows.clear();
+      await db.battleStates.clear();
+      await db.strata.clear();
+      if (freshState) await db.battleStates.put(freshState);
+    }));
   },
 
   equipMask: async (attr: AttributeId | null) => {
     const { persona } = get();
     if (!persona) return;
     const updated = { ...persona, equippedMaskAttribute: attr };
-    battleWriteSeq++;
     set({ persona: updated });
-    await db.personas.put(updated);
+    await battleWrite(() => db.personas.put(updated));
   },
 
   // ── 影时间高塔（批2）：区层攀登 ─────────────────────────
 
   saveStratum: async (s: TowerStratum) => {
-    battleWriteSeq++;
     set({ stratum: s });
-    await db.strata.put(s);
+    await battleWrite(() => db.strata.put(s));
   },
 
   revealStratum: async ({ level, name, description, themeAttribute, boss: rawBoss }) => {
@@ -6755,15 +6758,21 @@ export const useAppStore = create<AppState>((set, get) => ({
       attackPower: BOSS_ATTACK_BY_LEVEL[lv - 1],
       archivedName: archived,
     });
-    await get().saveBattleState({
+    const next: BattleState = {
       ...battleState,
       maxStratumLevel: get().highestClearedStratum(),
       parkedStratum: alreadyParked ? battleState.parkedStratum : (stratum ?? undefined),
       parkedShadow: alreadyParked ? battleState.parkedShadow : (shadow ?? undefined),
       status: 'idle',
-    });
-    await get().saveShadow(boss);
-    await get().saveStratum(rv);
+    };
+    // 「主线寄存好了」和「换上重游层」一起成：只成了一半的话，下次会把寄存的那份旧主线当成最新的还回来
+    set({ battleState: next, shadow: boss, stratum: rv });
+    await battleWrite(() => db.transaction('rw', db.battleStates, db.shadows, db.strata, async () => {
+      await db.battleStates.put(next);
+      await db.shadows.clear();
+      await db.shadows.put(boss);
+      await db.strata.put(rv);
+    }));
   },
 
   endRevisit: async () => {
@@ -6771,17 +6780,19 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!bs) return;
     const parked = bs.parkedStratum;
     const parkedShadow = bs.parkedShadow;
-    // 三样一起在内存里换好（中间不隔 await）：不然有一瞬间是「主塔的层 + 残响的心魔」
+    // 三样一起换、一个事务落库：不然有一瞬间是「主塔的层 + 残响的心魔」；分几步落的话，正好这时候读库
+    // （比如云同步刚拉完）会把内存盖回重游层，下次再进重游就把它当主线寄存，主塔的进度就丢了
     const next = { ...bs, status: 'idle' as const };
     delete next.parkedStratum;
     delete next.parkedShadow;
-    battleWriteSeq++;
     set({ stratum: parked ?? null, shadow: parkedShadow ?? null, battleState: next });
-    await db.strata.clear();
-    if (parked) await db.strata.put(parked);
-    await db.shadows.clear();
-    if (parkedShadow) await db.shadows.put(parkedShadow);
-    await db.battleStates.put(next);
+    await battleWrite(() => db.transaction('rw', db.battleStates, db.shadows, db.strata, async () => {
+      await db.strata.clear();
+      if (parked) await db.strata.put(parked);
+      await db.shadows.clear();
+      if (parkedShadow) await db.shadows.put(parkedShadow);
+      await db.battleStates.put(next);
+    }));
   },
 
   // ── 满月心魔（第 6 轮 · PRD §11.6）──────────────────────────────

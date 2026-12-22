@@ -140,6 +140,34 @@ describe('读库的时候有人在写：不拿旧的盖新的', () => {
     expect(useAppStore.getState().shadow?.currentHp).toBe(12);
   });
 
+  it('换面具存到一半读库：内存里还是新的', async () => {
+    setup();
+    const persona = { id: 'p1', name: '试作人格', skills: {}, attributePersonas: {}, equippedMaskAttribute: 'guts' };
+    const saving = useAppStore.getState().savePersona(persona as never);
+    await useAppStore.getState().loadBattleData();
+    await saving;
+    expect(useAppStore.getState().persona?.name).toBe('试作人格');
+  });
+
+  it('离开重游时正好读库：主塔还是主塔，再进一次重游也不会把它弄丢', async () => {
+    setup({ shadow: bossOf() });
+    const now = () => ({
+      层: useAppStore.getState().stratum?.name, 心魔: useAppStore.getState().shadow?.name, 寄存: mem().parkedStratum?.name,
+    });
+    for (const lag of [0, 1, 2, 4]) {
+      await useAppStore.getState().startRevisit(1);
+      expect(now().寄存).toBe('测试区层');
+      expect(now().层).not.toBe('测试区层');
+      const leaving = useAppStore.getState().endRevisit();
+      if (lag) await settle(lag);
+      await useAppStore.getState().loadBattleData();
+      await leaving;
+      expect(now()).toEqual({ 层: '测试区层', 心魔: '测试心魔', 寄存: undefined });
+    }
+    await useAppStore.getState().loadBattleData();
+    expect(now()).toEqual({ 层: '测试区层', 心魔: '测试心魔', 寄存: undefined });
+  });
+
   it('一回合的结果：心魔的血和战况一起落', async () => {
     setup({ shadow: bossOf() });
     await useAppStore.getState().saveBattleTurn(bossOf({ currentHp: 0 }) as never, { ...mem(), status: 'victory' });
