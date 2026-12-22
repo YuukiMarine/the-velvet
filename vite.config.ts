@@ -4,6 +4,8 @@ import path from 'path'
 import { VitePWA } from 'vite-plugin-pwa'
 import pkg from './package.json'
 import copyPlugin from './scripts/copyPlugin'
+import type { CopyHit } from './scripts/copyPlugin'
+import { groupHits, scanCopy } from './scripts/copyScan'
 
 /**
  * 生产构建时校验云同步后端地址是否配上了。
@@ -42,11 +44,24 @@ function assertCloudEnv() {
   };
 }
 
+/** 构建时接上的每一句界面文案，记下来写成 theme-pack/strings.json：给主题作者按原句改字用，和真正接上的永远是同一批 */
+const copyHits: CopyHit[] = [];
+function themeStrings() {
+  return {
+    name: 'velvet-theme-strings',
+    apply: 'build' as const,
+    generateBundle(this: { emitFile: (f: { type: 'asset'; fileName: string; source: string }) => string }) {
+      this.emitFile({ type: 'asset', fileName: 'theme-pack/strings.json', source: JSON.stringify(groupHits([...copyHits, ...scanCopy('src', 'ts')], pkg.version), null, 1) });
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     assertCloudEnv(),
+    themeStrings(),
     // 界面上写死的中文在构建时自动接进 i18n / 主题包（只动 JSX 里拿来显示的那些，见 scripts/copyPlugin.ts）
-    react({ babel: (id) => ({ plugins: /\/src\/.*\.tsx$/.test(id.replace(/\\/g, '/')) ? [copyPlugin] : [] }) }),
+    react({ babel: (id) => ({ plugins: /\/src\/.*\.tsx$/.test(id.replace(/\\/g, '/')) ? [[copyPlugin, { onHit: (h: CopyHit) => { copyHits.push(h); } }]] : [] }) }),
     VitePWA({
       // ⚠️ 这里用 'prompt' 而不是 'autoUpdate'。原因：
       //   - autoUpdate 依赖浏览器自己调度 SW 更新检查；iOS Safari PWA 下这个调度很保守

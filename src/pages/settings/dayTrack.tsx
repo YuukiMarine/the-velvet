@@ -45,7 +45,7 @@ export const DayTrack = ({ marks = [], bands = [], now, ariaLabel }: {
         ? { background: P5R.paperDim, clipPath: 'polygon(0 1px, 100% 0, 99.6% 100%, 0.4% calc(100% - 1px))', boxShadow: `0 2px 0 ${P5R.ink}` }
         : { background: 'rgba(107,122,153,0.14)', borderRadius: 999 };
   // 蓝：P3R.ink 夜间会翻成浅色（夜段反倒发亮），夜段固定用深靛斜纹，白天黑夜都读作「夜里」
-  const bandColor = skin === 'p3' ? 'repeating-linear-gradient(115deg, #0a1230 0 6px, #22346b 6px 9px)' : skin === 'p4' ? '#131313' : skin === 'p5' ? P5R.ink : 'rgba(30,41,59,0.78)';
+  const bandColor = skin === 'p3' ? 'repeating-linear-gradient(115deg, var(--p3d-ink, #0a1230) 0 6px, #22346b 6px 9px)' : skin === 'p4' ? '#131313' : skin === 'p5' ? P5R.ink : 'rgba(30,41,59,0.78)';
   const nowColor = skin === 'p3' ? P3R.magenta : skin === 'p4' ? 'var(--p4-orange, #f9a11b)' : skin === 'p5' ? P5R.red : '#f43f5e';
   const sorted = [...marks].sort((x, y) => minutesOf(x.time) - minutesOf(y.time));
 

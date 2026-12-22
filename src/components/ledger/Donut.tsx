@@ -33,7 +33,7 @@ export function Donut({ segments, total, variant = 'card', track = true, classNa
       <svg viewBox={`0 0 ${vb} ${vb}`} className="w-full h-full -rotate-90">
         {track && (
           isP4 ? (
-            <circle cx={c} cy={c} r={r} fill="none" strokeWidth={stroke} stroke="rgba(255,246,208,0.75)" />
+            <circle cx={c} cy={c} r={r} fill="none" strokeWidth={stroke} stroke="rgba(var(--p4-cream-rgb,255,246,208),0.75)" />
           ) : (
             <circle cx={c} cy={c} r={r} fill="none" strokeWidth={stroke} className="stroke-gray-100 dark:stroke-gray-800" />
           )

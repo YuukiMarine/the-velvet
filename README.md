@@ -6,7 +6,7 @@
 <p align="center"><em>The Other Me — Growth Tracker</em></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-2.8.3-8B5CF6?style=flat-square" />
+  <img src="https://img.shields.io/badge/version-2.8.5-8B5CF6?style=flat-square" />
   <img src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react" />
   <img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript" />
   <img src="https://img.shields.io/badge/PWA-ready-5A0FC8?style=flat-square" />
@@ -117,6 +117,14 @@ iOS 与 Android 双端桌面小组件：**清单组件**（今日任务 + 完成
 | 自定义 | 中性皮，整族从你选的主色派生 |
 
 每套都配有各自的长按轮盘、庆祝演出、页对页转场、按压反馈与夜间模式。
+
+### 主题包
+
+一个文件换掉整套界面：颜色、版式、图标、字体、音效和用词，连 App 名都能换，功能和数据不动。
+在「设置 → 外观与声音 → 主题包」载入，内置的「纸灯笼」是一份可以导出来改的示例。
+
+- 怎么做：<https://the-velvet.com/theme-pack/>
+- 在电脑上做：`npm run theme:pack -- --new my-pack`，改完 `npm run theme:pack -- my-pack`
 
 ---
 

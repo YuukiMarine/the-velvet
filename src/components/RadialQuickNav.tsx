@@ -25,6 +25,7 @@ import { useUiChannel } from '@/ui/useUiChannel';
 import { RadialWheelP5 } from '@/components/RadialWheelP5';
 import { RadialWheelP3, p3Pick, p3Strip } from '@/components/RadialWheelP3';
 import { RadialWheelP4 } from '@/components/RadialWheelP4';
+import { copyTable, copyText, useCopyVersion } from '@/i18n/core';
 
 export interface WheelItem {
   id: string;
@@ -34,7 +35,7 @@ export interface WheelItem {
   en: string;
 }
 
-export const WHEEL_ITEMS: WheelItem[] = [
+export const WHEEL_ITEMS: WheelItem[] = copyTable([
   { id: 'astrology', label: '塔罗', icon: '🔮', en: 'TAROT' },
   { id: 'activities', label: '记录', icon: '✍️', en: 'RECORD' },
   { id: 'todos', label: '任务', icon: '⚡', en: 'TASKS' },
@@ -42,13 +43,13 @@ export const WHEEL_ITEMS: WheelItem[] = [
   { id: 'ledger', label: '记账', icon: '💰', en: 'ACCOUNT' },
   { id: 'achievements', label: '成就', icon: '🏆', en: 'ACHIEVE' },
   { id: 'settings', label: '设置', icon: '⚙️', en: 'SETTING' },
-];
+]);
 
 /**
  * 「菜单」被用户从底部栏换下去时（第 38 批 j，见 utils/bottomNav），轮盘上「设置」那一瓣换成它：
  * 菜单是全部功能的总入口（设置也在里面），不能没有明面上的路；瓣数不变，四套轮盘的排布都不用动。
  */
-const MENU_WHEEL_ITEM: WheelItem = { id: 'menu', label: '菜单', icon: '🧭', en: 'MENU' };
+const MENU_WHEEL_ITEM: WheelItem = copyTable({ id: 'menu', label: '菜单', icon: '🧭', en: 'MENU' });
 
 const DEAD_ZONE = 48;      // ◈ 周围取消死区（px）
 const SPAN = 180;          // 七瓣铺满的上半环角度
@@ -69,7 +70,12 @@ export const RadialQuickNav = ({ open, origin, onClose, onNavigate }: RadialQuic
   const [active, setActive] = useState<number | null>(null);
   const activeRef = useRef<number | null>(null);
   const menuOnBar = useAppStore(s => resolveBottomNav(s.settings).includes('menu'));
-  const items = useMemo(() => (menuOnBar ? WHEEL_ITEMS : WHEEL_ITEMS.map(it => (it.id === 'settings' ? MENU_WHEEL_ITEM : it))), [menuOnBar]);
+  const copyVersion = useCopyVersion();
+  const items = useMemo(
+    () => (menuOnBar ? WHEEL_ITEMS : WHEEL_ITEMS.map(it => (it.id === 'settings' ? MENU_WHEEL_ITEM : it))).map(it => ({ ...it, label: copyText(it.label) })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [menuOnBar, copyVersion],
+  );
   const gestureRef = useRef({ onClose, onNavigate, items });
   gestureRef.current = { onClose, onNavigate, items };
 

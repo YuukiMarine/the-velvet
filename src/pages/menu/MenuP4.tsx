@@ -49,7 +49,7 @@ export const MenuP4 = ({ entries, selected, profile, gesture, onKey, live }: Men
         {/* 剪影和花跟着词列走，不跟着屏幕走：哪几行落在黑影上、哪几行落在天上，各种屏高都一样 */}
         <div aria-hidden className="m4-art">
           <CatGlasses className="m4-cat" />
-          <span className="m4-bloom m4-bloom1"><P4Flower size={200} color="#e98a00" /><P4Flower size={200} color="#ffee00" /></span>
+          <span className="m4-bloom m4-bloom1"><P4Flower size={200} color="var(--p4-honey, #e98a00)" /><P4Flower size={200} color="var(--p4-neon, #ffee00)" /></span>
           <span className="m4-bloom m4-bloom2"><P4Flower size={120} color="#00e08a" /><P4Flower size={120} color="#ff1f4e" /><P4Flower size={120} color="#fff" /></span>
           <span className="m4-bloom m4-bloom3"><P4Flower size={60} color="#160309" /></span>
         </div>
@@ -75,7 +75,7 @@ export const MenuP4 = ({ entries, selected, profile, gesture, onKey, live }: Men
 
       <footer className="m4-foot">
         <span className="m4-money"><b>{profile.points.toLocaleString('en-US')}</b><small>{t('menu.wallet')}</small></span>
-        <p className="m4-note" key={selected}><P4Sparkle size={13} color="#ffee00" /><span>{entries[at]?.note}</span></p>
+        <p className="m4-note" key={selected}><P4Sparkle size={13} color="var(--p4-neon, #ffee00)" /><span>{entries[at]?.note}</span></p>
       </footer>
     </div>
   );

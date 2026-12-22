@@ -18,6 +18,7 @@ import { P3R, slantClip, GhostWords, P3Highlight } from '@/components/p3r/kit';
 import { P5R, P5_TITLE_FONT, roughQuad, P5Panel, P5Rough, P5Star, P5Btn, P5CollageTitle, P5SubBar, P5Chip } from '@/components/p5r/kit';
 import { P4Flower, P4Sparkle, P4Scanlines, P4StickerPanel } from '@/ui/p4Kit';
 import { Toggle } from '@/components/Toggle';
+import { copyText } from '@/i18n/core';
 
 export type SettingsSkin = 'p3' | 'p4' | 'p5' | 'neutral';
 
@@ -208,7 +209,7 @@ export const HubTile = ({ section, summary, status, index, onOpen }: {
         onPointerDown={fire}
         onClick={onOpen}
         data-settings-tile={section.id}
-        className="relative block w-full overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
+        className="relative block w-full overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
         style={{ clipPath: slantClip(13), background: t.panel, boxShadow: '0 8px 18px rgba(38,96,140,0.08)' }}
       >
         {/* 青斜纹底（P3R 面板质感；夜间整层压到一成，见 index.css .p3-hub-stripes） */}
@@ -222,7 +223,7 @@ export const HubTile = ({ section, summary, status, index, onOpen }: {
             >
               <Glyph name={section.glyph} size={20} />
             </motion.span>
-            <FitTitle className="pr-1 font-black italic" style={{ color: t.ink }}>{section.title}</FitTitle>
+            <FitTitle className="pr-1 font-black italic" style={{ color: t.ink }}>{copyText(section.title)}</FitTitle>
           </span>
           <span className="block min-h-[32px] text-[11.5px] font-semibold leading-snug" style={{ color: t.sub }}>{summary}</span>
           <span aria-hidden className="absolute bottom-3 right-3 flex gap-1">
@@ -249,7 +250,7 @@ export const HubTile = ({ section, summary, status, index, onOpen }: {
       >
         {/* 午夜频道：顶端一条黑带 + 扫描线 */}
         <span aria-hidden className="relative block h-[22px] overflow-hidden" style={{ background: '#131313' }}>
-          <P4Scanlines opacity={0.35} line="#fff6d0" />
+          <P4Scanlines opacity={0.35} line="var(--p4-cream, #fff6d0)" />
           <span className="absolute left-3 top-[5px] text-[9px] font-black uppercase tracking-[0.2em]" style={{ color: 'var(--ui-bg, #ffd900)', fontFamily: 'var(--p4-display-font, serif)' }}>{section.en}</span>
         </span>
         <span className="relative flex flex-col gap-2 px-3.5 pb-3.5 pt-3">
@@ -261,7 +262,7 @@ export const HubTile = ({ section, summary, status, index, onOpen }: {
             >
               <Glyph name={section.glyph} size={20} />
             </motion.span>
-            <FitTitle className="font-black" style={{ color: t.ink, fontFamily: 'var(--p4-display-font, serif)' }}>{section.title}</FitTitle>
+            <FitTitle className="font-black" style={{ color: t.ink, fontFamily: 'var(--p4-display-font, serif)' }}>{copyText(section.title)}</FitTitle>
           </span>
           <span className="block min-h-[32px] text-[11.5px] font-bold leading-snug" style={{ color: t.sub, opacity: 0.68 }}>{summary}</span>
         </span>
@@ -279,7 +280,7 @@ export const HubTile = ({ section, summary, status, index, onOpen }: {
         whileTap={{ x: 3, y: 4 }}
         onClick={onOpen}
         data-settings-tile={section.id}
-        className="relative block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+        className="relative block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
         style={{ rotate: index % 2 ? 0.8 : -0.8 }}
       >
         <P5Rough seed={400 + index * 7} jag={7} frame={3} face={P5R.paper} shadow={{ x: 4, y: 5 }} />
@@ -292,7 +293,7 @@ export const HubTile = ({ section, summary, status, index, onOpen }: {
             >
               <Glyph name={section.glyph} size={20} />
             </motion.span>
-            <FitTitle className="font-black" style={{ color: P5R.ink, fontFamily: P5_TITLE_FONT }}>{section.title}</FitTitle>
+            <FitTitle className="font-black" style={{ color: P5R.ink, fontFamily: P5_TITLE_FONT }}>{copyText(section.title)}</FitTitle>
           </span>
           <span className="block min-h-[32px] text-[11.5px] font-bold leading-snug" style={{ color: P5R.grey }}>{summary}</span>
         </span>
@@ -309,15 +310,15 @@ export const HubTile = ({ section, summary, status, index, onOpen }: {
       whileTap={{ scale: 0.965 }}
       onClick={onOpen}
       data-settings-tile={section.id}
-      className="relative block w-full overflow-hidden rounded-[18px] bg-white text-left shadow-[0_10px_24px_rgba(27,87,255,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:bg-gray-800"
+      className="relative block w-full overflow-hidden rounded-[18px] bg-white text-left shadow-[0_10px_24px_rgba(var(--p3r-blue-rgb,27,87,255),0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:bg-gray-800"
     >
-      <span aria-hidden className="pointer-events-none absolute -right-3 -top-3 h-14 w-14" style={{ background: 'rgba(53,209,232,0.18)', clipPath: 'polygon(40% 0, 100% 0, 100% 60%)' }} />
+      <span aria-hidden className="pointer-events-none absolute -right-3 -top-3 h-14 w-14" style={{ background: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.18)', clipPath: 'polygon(40% 0, 100% 0, 100% 60%)' }} />
       <span className="relative flex flex-col gap-2.5 px-3.5 pb-3.5 pt-3.5">
         <span className="flex items-center gap-2">
           <motion.span layoutId={iconId} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-primary/10 text-primary">
             <Glyph name={section.glyph} size={20} />
           </motion.span>
-          <FitTitle className="font-extrabold text-gray-900 dark:text-white">{section.title}</FitTitle>
+          <FitTitle className="font-extrabold text-gray-900 dark:text-white">{copyText(section.title)}</FitTitle>
         </span>
         <span className="block min-h-[32px] text-[12px] leading-snug text-gray-500 dark:text-gray-400">{summary}</span>
       </span>
@@ -364,8 +365,8 @@ export const HubHeader = ({ onBack }: { onBack: () => void }) => {
           {back}
           <P4StickerPanel rotate={-1.5} cuts={[16, 10, 18, 8]} contentClassName="px-5 py-2.5" className="inline-block">
             <div className="relative overflow-hidden">
-              <P4Scanlines opacity={0.25} line="#fff6d0" />
-              <h1 className="relative text-[40px] font-black leading-none" style={{ color: 'var(--ui-bg, #ffd900)', fontFamily: 'var(--p4-display-font, serif)' }}>设置</h1>
+              <P4Scanlines opacity={0.25} line="var(--p4-cream, #fff6d0)" />
+              <h1 data-vt="title" className="relative text-[40px] font-black leading-none" style={{ color: 'var(--ui-bg, #ffd900)', fontFamily: 'var(--p4-display-font, serif)' }}>设置</h1>
             </div>
           </P4StickerPanel>
           <span className="mt-1 text-[22px] font-bold italic leading-none" style={{ color: 'var(--p4-orange, #f9a11b)', fontFamily: "'Caveat', 'Segoe Script', cursive" }}>Midnight Config</span>
@@ -394,7 +395,7 @@ export const HubHeader = ({ onBack }: { onBack: () => void }) => {
     <div className="relative">
       <div className="flex items-end gap-3">
         {back}
-        <h1 className="text-[40px] font-black italic leading-none" style={{ color: t.ink }}>设置</h1>
+        <h1 data-vt="title" className="text-[40px] font-black italic leading-none" style={{ color: t.ink }}>设置</h1>
         <span aria-hidden className="mb-2 flex gap-1"><span className="h-[10px] w-[14px] bg-primary" style={{ clipPath: 'polygon(35% 0, 100% 0, 65% 100%, 0 100%)' }} /><span className="h-[10px] w-[14px] bg-primary/50" style={{ clipPath: 'polygon(35% 0, 100% 0, 65% 100%, 0 100%)' }} /></span>
       </div>
     </div>
@@ -405,7 +406,7 @@ export const BackTriangle = ({ onClick, label = '返回', dataBack }: { onClick:
   const skin = useSettingsSkin();
   if (skin === 'p5') {
     return (
-      <button type="button" onClick={onClick} aria-label={label} data-settings-back={dataBack} className="relative mt-1 flex h-9 w-9 shrink-0 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]">
+      <button type="button" onClick={onClick} aria-label={label} data-settings-back={dataBack} className="relative mt-1 flex h-9 w-9 shrink-0 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]">
         <P5Rough seed={533} jag={3.5} frame={2.5} />
         <span aria-hidden className="relative h-0 w-0 border-y-[7px] border-y-transparent border-r-[11px]" style={{ borderRightColor: P5R.ink }} />
       </button>
@@ -443,12 +444,12 @@ export const SubHero = ({ section, onBack }: { section: SectionMeta; onBack: () 
         <GhostWords words={[section.en.split(' ')[0] ?? '', <span style={{ fontSize: '0.8em' }}>{section.en.split(' ').slice(1).join(' ')}</span>]} className="right-[4px] top-[-10px] text-right text-[64px]" style={{ lineHeight: 1.02 }} />
         <div className="relative flex items-center gap-3 pt-1">
           <BackTriangle onClick={onBack} dataBack="sub" />
-          <motion.span layoutId={iconId} className="flex h-14 w-14 shrink-0 items-center justify-center text-white" style={{ background: P3R.blue, clipPath: slantClip(9) }}>
+          <motion.span layoutId={iconId} className="flex h-14 w-14 shrink-0 items-center justify-center" style={{ background: P3R.blue, color: P3R.on, clipPath: slantClip(9) }}>
             <Glyph name={section.glyph} size={30} />
           </motion.span>
           <motion.div {...titleMotion} className="min-w-0">
-            <h2 className="text-[28px] font-black italic leading-none" style={{ color: t.ink }}>{section.title}</h2>
-            <p className="mt-1.5 text-[12px] font-semibold" style={{ color: t.sub }}>{section.desc}</p>
+            <h2 className="text-[28px] font-black italic leading-none" style={{ color: t.ink }}>{copyText(section.title)}</h2>
+            <p className="mt-1.5 text-[12px] font-semibold" style={{ color: t.sub }}>{copyText(section.desc)}</p>
           </motion.div>
         </div>
       </div>
@@ -462,7 +463,7 @@ export const SubHero = ({ section, onBack }: { section: SectionMeta; onBack: () 
           <Glyph name={section.glyph} size={30} />
         </motion.span>
         <motion.div {...titleMotion} className="min-w-0">
-          <h2 className="text-[30px] font-black leading-none" style={{ color: t.ink, fontFamily: 'var(--p4-display-font, serif)' }}>{section.title}</h2>
+          <h2 className="text-[30px] font-black leading-none" style={{ color: t.ink, fontFamily: 'var(--p4-display-font, serif)' }}>{copyText(section.title)}</h2>
           <p className="mt-1 text-[13px] font-bold italic leading-none" style={{ color: 'var(--p4-orange, #f9a11b)', fontFamily: "'Caveat', 'Segoe Script', cursive" }}>{section.en}</p>
         </motion.div>
       </div>
@@ -476,7 +477,7 @@ export const SubHero = ({ section, onBack }: { section: SectionMeta; onBack: () 
           <Glyph name={section.glyph} size={30} />
         </motion.span>
         <motion.div {...titleMotion} className="min-w-0">
-          <h2 className="text-[26px] font-black leading-none" style={{ color: P5R.white, fontFamily: P5_TITLE_FONT, textShadow: `2px 2px 0 ${P5R.ink}` }}>{section.title}</h2>
+          <h2 className="text-[26px] font-black leading-none" style={{ color: P5R.white, fontFamily: P5_TITLE_FONT, textShadow: `2px 2px 0 ${P5R.ink}` }}>{copyText(section.title)}</h2>
           <P5SubBar segs={[{ t: section.en }]} star={false} rot={-1.2} className="mt-1.5 !px-2.5 !py-0.5 [&_span]:!text-[12px]" />
         </motion.div>
       </div>
@@ -489,8 +490,8 @@ export const SubHero = ({ section, onBack }: { section: SectionMeta; onBack: () 
         <Glyph name={section.glyph} size={30} />
       </motion.span>
       <motion.div {...titleMotion} className="min-w-0">
-        <h2 className="text-[26px] font-black italic leading-none" style={{ color: t.ink }}>{section.title}</h2>
-        <p className="mt-1.5 text-[12px]" style={{ color: t.sub }}>{section.desc}</p>
+        <h2 className="text-[26px] font-black italic leading-none" style={{ color: t.ink }}>{copyText(section.title)}</h2>
+        <p className="mt-1.5 text-[12px]" style={{ color: t.sub }}>{copyText(section.desc)}</p>
       </motion.div>
     </div>
   );
@@ -559,7 +560,7 @@ export const Card = ({ title, meta, children, index = 0, className }: { title?: 
     );
   }
   return (
-    <motion.div {...enter} className={`relative rounded-[18px] bg-white px-4 py-4 shadow-[0_10px_24px_rgba(27,87,255,0.08)] dark:bg-gray-800 ${className ?? ''}`}>
+    <motion.div {...enter} className={`relative rounded-[18px] bg-white px-4 py-4 shadow-[0_10px_24px_rgba(var(--p3r-blue-rgb,27,87,255),0.08)] dark:bg-gray-800 ${className ?? ''}`}>
       {head}
       {children}
     </motion.div>
@@ -585,12 +586,12 @@ export const Row = ({ id, glyph, label, desc, control, onClick, children, flash 
   const flashCtx = useContext(SettingsFlashContext);
   const flashing = flash ?? (!!id && flashCtx === id);
   const iconBox: CSSProperties = skin === 'p3'
-    ? { background: 'rgba(27,87,255,0.1)', color: P3R.blue, clipPath: slantClip(5) }
+    ? { background: 'rgba(var(--p3r-blue-rgb,27,87,255),0.1)', color: P3R.blue, clipPath: slantClip(5) }
     : skin === 'p4'
       ? { background: '#131313', color: 'var(--ui-bg, #ffd900)', borderRadius: 10 }
       : skin === 'p5'
         ? { background: P5R.ink, color: P5R.paper, clipPath: roughQuad(880 + (id?.length ?? 0), 3) }
-        : { background: 'rgba(27,87,255,0.08)', color: 'var(--color-primary, #1b57ff)', borderRadius: 10 };
+        : { background: 'rgba(var(--p3r-blue-rgb,27,87,255),0.08)', color: 'var(--color-primary, #1b57ff)', borderRadius: 10 };
   const body = (
     <>
       {glyph && <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center" style={iconBox}><Glyph name={glyph} size={19} /></span>}
@@ -606,7 +607,9 @@ export const Row = ({ id, glyph, label, desc, control, onClick, children, flash 
     <motion.div
       data-setting-row={id}
       className="relative"
-      animate={flashing ? { backgroundColor: ['rgba(53,209,232,0)', 'rgba(53,209,232,0.35)', 'rgba(53,209,232,0)'] } : undefined}
+      // 从搜索跳过来闪一下：动的是透明度那一格，颜色留给主题
+      style={{ backgroundColor: 'rgb(var(--color-primary-rgb, 53 209 232) / var(--flash, 0))' }}
+      animate={flashing ? { '--flash': [0, 0.35, 0] } : undefined}
       transition={{ duration: 1.4 }}
     >
       {onClick ? (
@@ -622,7 +625,7 @@ export const Row = ({ id, glyph, label, desc, control, onClick, children, flash 
 /** 行与行之间的分隔线（按频道） */
 export const Divider = () => {
   const skin = useSettingsSkin();
-  const color = skin === 'p3' ? 'rgba(53,209,232,0.35)' : skin === 'p4' ? 'rgba(19,19,19,0.18)' : skin === 'p5' ? P5R.ink : 'rgba(107,122,153,0.16)';
+  const color = skin === 'p3' ? 'rgba(var(--p3r-cyan-rgb,53,209,232),0.35)' : skin === 'p4' ? 'rgba(19,19,19,0.18)' : skin === 'p5' ? P5R.ink : 'rgba(107,122,153,0.16)';
   return <div aria-hidden className="my-0.5" style={{ height: skin === 'p5' ? 2 : 1, background: skin === 'p3' ? `repeating-linear-gradient(90deg, ${color} 0 10px, transparent 10px 16px)` : color }} />;
 };
 
@@ -662,7 +665,7 @@ export const Chip = ({ on, onClick, children, ariaLabel, title, glyph, seed = 0 
     return (
       <motion.button type="button" whileTap={{ scale: 0.95 }} onClick={onClick} aria-pressed={on} aria-label={ariaLabel} title={title}
         className="relative inline-flex items-center px-3.5 py-1.5 text-[12.5px] font-black transition-colors"
-        style={{ clipPath: clip, background: on ? P3R.blue : 'rgba(53,209,232,0.65)', color: on ? '#fff' : t.ink }}>
+        style={{ clipPath: clip, background: on ? P3R.blue : 'rgba(var(--p3r-cyan-rgb,53,209,232),0.65)', color: on ? P3R.on : t.ink }}>
         {!on && <span aria-hidden className="absolute inset-[1.5px]" style={{ clipPath: clip, background: 'var(--p3r-panel, #fff)' }} />}
         <span className="relative inline-flex items-center gap-1">{icon}{children}</span>
       </motion.button>
@@ -746,7 +749,7 @@ export const Segmented = <V extends string>({ value, options, onChange, ariaLabe
           return (
             <motion.button key={o.value} type="button" role="radio" aria-checked={on} whileTap={{ scale: 0.95 }} onClick={() => onChange(o.value)} title={o.hint}
               className={`flex-1 font-black transition-colors ${pad}`}
-              style={{ clipPath: 'polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%)', background: on ? P3R.blue : t.chip, color: on ? '#fff' : t.ink }}>
+              style={{ clipPath: 'polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%)', background: on ? P3R.blue : t.chip, color: on ? P3R.on : t.ink }}>
               {o.label}
             </motion.button>
           );
@@ -811,7 +814,7 @@ export const Btn = ({ children, tone = 'primary', onClick, disabled, className, 
     );
   }
   if (skin === 'p3') {
-    const skinStyle: CSSProperties = tone === 'primary' ? { background: P3R.blue, color: '#fff' } : tone === 'danger' ? { background: P3R.magenta, color: '#fff' } : { background: P3R.cyanFaint, color: P3R.ink };
+    const skinStyle: CSSProperties = tone === 'primary' ? { background: P3R.blue, color: P3R.on } : tone === 'danger' ? { background: P3R.magenta, color: '#fff' } : { background: P3R.cyanFaint, color: P3R.ink };
     return (
       <button type="button" onClick={onClick} onPointerDown={fire} disabled={disabled} aria-label={ariaLabel}
         className={`relative select-none overflow-hidden font-black disabled:cursor-not-allowed disabled:opacity-40 ${small ? 'px-3 py-1.5 text-[12px]' : 'px-5 py-2.5 text-[14px]'} ${className ?? ''}`}
@@ -869,7 +872,7 @@ export const SearchBox = ({ value, onChange, hits, onPick, placeholder = '搜索
       ? { background: 'var(--ui-paper, #fff6d0)', borderRadius: 999, boxShadow: '0 0 0 2.5px #131313' }
       : skin === 'p5'
         ? { background: P5R.paper, clipPath: roughQuad(910, 4), boxShadow: `3px 3px 0 ${P5R.ink}` }
-        : { background: 'var(--ui-paper, #fff)', borderRadius: 14, boxShadow: '0 10px 24px rgba(27,87,255,0.08)' };
+        : { background: 'var(--ui-paper, #fff)', borderRadius: 14, boxShadow: '0 10px 24px rgba(var(--p3r-blue-rgb,27,87,255),0.08)' };
   return (
     <div className="relative">
       <label className="relative flex items-center gap-2.5 px-4 py-2.5" style={box}>
@@ -904,7 +907,7 @@ export const SearchBox = ({ value, onChange, hits, onPick, placeholder = '搜索
             {hits.map(h => (
               <li key={`${h.sectionId}:${h.rowId ?? ''}:${h.label}`}>
                 <button type="button" onClick={() => onPick(h)} className="flex w-full items-center gap-2 px-3 py-2 text-left">
-                  <span className="text-[13px] font-black" style={{ color: t.ink }}>{h.label}</span>
+                  <span className="text-[13px] font-black" style={{ color: t.ink }}>{copyText(h.label)}</span>
                   <span className="ml-auto shrink-0 text-[11px] font-bold" style={{ color: t.sub }}>{h.sectionTitle} ›</span>
                 </button>
               </li>

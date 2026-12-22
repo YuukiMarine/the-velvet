@@ -20,13 +20,13 @@ import { motion } from 'motion/react';
 import { P4Flower, P4Sparkle, P4_FLOWER_PATH } from '@/ui/p4Kit';
 import type { WheelItem } from './RadialQuickNav';
 
-const CREAM = '#fff6d0';
+const CREAM = 'var(--p4-cream, #fff6d0)';
 const INK = '#131313';
 const ORANGE = 'var(--p4-orange, #f9a11b)';
 const YELLOW = 'var(--ui-bg, #ffd900)';
 
 /** P4G 味的六色彩虹（在暗幕与黄底上都立得住的饱和度） */
-const RAINBOW = ['#e94b4b', '#f9a11b', '#ffd900', '#57c15e', '#39a8e0', '#8d6bc7'];
+const RAINBOW = ['#e94b4b', 'var(--p4-orange, #f9a11b)', 'var(--p4-yellow, #ffd900)', '#57c15e', '#39a8e0', '#8d6bc7'];
 
 /**
  * 四角星路径：二次曲线 + 控制点收到 k·R。
@@ -219,7 +219,7 @@ const Dial = ({ origin, R }: { origin: { x: number; y: number }; R: number }) =>
       </svg>
       {/* 细虚线环（反向慢转） */}
       <svg {...box} className="p4-dial-spin-rev absolute inset-0">
-        <circle cx={R} cy={R} r={R * 0.66} fill="none" stroke="rgba(255,246,208,0.55)" strokeWidth={2.5} strokeDasharray="3 7" />
+        <circle cx={R} cy={R} r={R * 0.66} fill="none" stroke="rgba(var(--p4-cream-rgb,255,246,208),0.55)" strokeWidth={2.5} strokeDasharray="3 7" />
       </svg>
     </motion.div>
   );
@@ -402,7 +402,7 @@ export const RadialWheelP4 = ({ items, origin, radius, active }: RadialWheelP4Pr
           >
             <path
               d={`M100 100 L${100 + 96 * Math.cos((-90 - 90 / items.length) * Math.PI / 180)} ${100 + 96 * Math.sin((-90 - 90 / items.length) * Math.PI / 180)} A96 96 0 0 1 ${100 + 96 * Math.cos((-90 + 90 / items.length) * Math.PI / 180)} ${100 + 96 * Math.sin((-90 + 90 / items.length) * Math.PI / 180)} Z`}
-              fill="rgba(255,217,0,0.5)"
+              fill="rgba(var(--p4-yellow-rgb,255,217,0),0.5)"
             />
           </motion.svg>
         </motion.div>

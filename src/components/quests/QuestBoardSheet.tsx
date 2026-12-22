@@ -25,6 +25,7 @@ import { useUiChannel } from '@/ui/useUiChannel';
 import { P5R, P5_TITLE_FONT, P5Btn, P5Chip, P5Rough, roughQuad, roughSlant } from '@/components/p5r/kit';
 import { useBoldness } from '@/utils/boldness';
 import type { AttributeId, Quest } from '@/types';
+import { copyText } from '@/i18n/core';
 
 /**
  * 委托板（2.7.0.6 第 6 轮 · PRD §11.3）：任务页里和「命运会替你选择」并排的入口 + 这张抽屉。
@@ -92,7 +93,7 @@ const useTone = () => {
     switch (channel) {
       case 'p3': return { channel, on: 'var(--p3r-on)', accent: 'var(--p3r-blue)', ink: 'var(--p3r-ink)', sub: 'var(--p3r-ink-soft)', card: 'var(--p3r-chip)', bar: 'var(--p3r-track)', radius: 6, clip: 'polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)' };
       case 'p4': return { channel, on: '#fff', accent: 'var(--ui-accent, #ff8a2b)', ink: '#131313', sub: 'rgba(19,19,19,0.62)', card: 'var(--p4-paper, #fff7b0)', bar: 'rgba(19,19,19,0.10)', radius: 18, clip: undefined as string | undefined };
-      case 'p5': return { channel, on: '#fff', accent: '#c00008', ink: '#131313', sub: '#4a4640', card: '#f0e9df', bar: 'rgba(0,0,0,0.12)', radius: 2, clip: undefined as string | undefined };
+      case 'p5': return { channel, on: '#fff', accent: 'var(--p5-red, #c00008)', ink: '#131313', sub: '#4a4640', card: 'var(--p5-paper, #f0e9df)', bar: 'rgba(0,0,0,0.12)', radius: 2, clip: undefined as string | undefined };
       default: return { channel, on: '#fff', accent: 'var(--color-primary)', ink: 'var(--ui-ink, #111827)', sub: 'var(--ui-muted, #6b7280)', card: 'rgba(0,0,0,0.04)', bar: 'rgba(0,0,0,0.08)', radius: 14, clip: undefined as string | undefined };
     }
   }, [channel]);
@@ -149,7 +150,7 @@ const QuestCard = ({ item, tone, names, onClaim, flash, onSwap }: {
   const stampStyle: CSSProperties = p5
     ? { background: P5R.red, color: P5R.white, fontFamily: P5_TITLE_FONT, clipPath: roughQuad(60 + quest.slot, 5), filter: 'drop-shadow(3px 3px 0 #000)' }
     : tone.channel === 'p3'
-      ? { background: '#1b57ff', color: '#fff', fontStyle: 'italic', clipPath: 'polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)', filter: 'drop-shadow(0 6px 10px rgba(27,87,255,0.35))' }
+      ? { background: 'var(--p3r-solid, #1b57ff)', color: '#fff', fontStyle: 'italic', clipPath: 'polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)', filter: 'drop-shadow(0 6px 10px rgba(var(--p3r-blue-rgb,27,87,255),0.35))' }
       : tone.channel === 'p4'
         ? { background: '#131313', color: 'var(--ui-bg, #ffd900)', borderRadius: 14, boxShadow: '0 0 0 2px var(--p4-orange, #f9a11b), 0 4px 0 rgba(19,19,19,0.3)' }
         : { background: 'var(--color-primary, #1b57ff)', color: '#fff', borderRadius: 12, boxShadow: '0 8px 18px rgba(0,0,0,0.18)' };
@@ -184,8 +185,8 @@ const QuestCard = ({ item, tone, names, onClaim, flash, onSwap }: {
             {quest.autoClaimed && <span className="text-[10px] font-bold" style={{ color: tone.sub }}>上周替你领的</span>}
             {quest.swapped && <span className="text-[10px] font-bold" style={{ color: tone.sub }} data-testid="quest-swapped">换来的</span>}
           </div>
-          <div className="mt-1.5 text-[15px] font-black leading-snug">{questTitle(quest, names)}</div>
-          <div className="mt-0.5 text-[11px] font-semibold" style={{ color: tone.sub }}>{questHint(quest)}</div>
+          <div className="mt-1.5 text-[15px] font-black leading-snug">{quest.params?.attribute ? questTitle(quest, names) /* 带着用户自己起的属性名 */ : copyText(questTitle(quest, names))}</div>
+          <div className="mt-0.5 text-[11px] font-semibold" style={{ color: tone.sub }}>{copyText(questHint(quest))}</div>
           {onSwap && (
             <button type="button" onClick={onSwap} data-testid="quest-swap" className="mt-1.5 text-[11px] font-black underline" style={{ color: tone.accent }}>
               换一张
@@ -417,7 +418,7 @@ const LifeQuestCard = ({ q, status, tone, names, onAdd, index, total }: {
         <span className="tabular-nums">{index + 1} / {total}</span>
       </div>
       <div className="mt-1.5 text-[17px] font-black leading-snug" data-testid="life-quest-title">{q.title}</div>
-      <div className="mt-1 text-[12px] font-semibold" style={{ color: tone.sub }}>{q.hint}</div>
+      <div className="mt-1 text-[12px] font-semibold" style={{ color: tone.sub }}>{copyText(q.hint)}</div>
       <div className="mt-3">
         {status === 'new' ? (
           p5 ? (

@@ -31,7 +31,7 @@ const SEATS = Array.from({ length: 7 }, (_, i) => {
 });
 /** 团战那三晚的月亮挂在正上方（1 号座位再往上） */
 const MOON = { x: 180, y: 26 };
-const MOON_HALO: Record<OrgTone['channel'], string> = { p3: '#35d1e8', p4: '#f9a11b', p5: '#f0e9df', neutral: '#a5b4fc' };
+const MOON_HALO: Record<OrgTone['channel'], string> = { p3: 'var(--p3r-cyan, #35d1e8)', p4: 'var(--p4-orange, #f9a11b)', p5: 'var(--p5-paper, #f0e9df)', neutral: '#a5b4fc' };
 const LANDMARKS: Array<{ id: HideoutSection; label: string; en: string; x: number; y: number }> = [
   { id: 'roster', label: '名册', en: 'MEMBERS', x: 62, y: 46 },
   { id: 'board', label: '公告板', en: 'BOARD', x: 298, y: 46 },
@@ -190,7 +190,7 @@ function Landmark({ tone, label, en, on, dot }: { tone: OrgTone; label: string; 
     // 斜切形状会把角上的红点裁掉：形状画在里层，红点挂在外层
     return (
       <span className="relative block">
-        <span className="relative flex flex-col items-center px-3 py-1" style={{ background: on ? P3R.blue : P3R.panel, color: on ? '#ffffff' : P3R.blueDeep, clipPath: slantClip(8), boxShadow: '0 4px 10px rgba(38,96,140,0.18)' }}>
+        <span className="relative flex flex-col items-center px-3 py-1" style={{ background: on ? P3R.blue : P3R.panel, color: on ? P3R.on : P3R.blueDeep, clipPath: slantClip(8), boxShadow: '0 4px 10px rgba(38,96,140,0.18)' }}>
           <span className="text-[13px] font-black leading-none">{label}</span>
           <span className="mt-0.5 text-[7px] font-black tracking-[0.18em] opacity-80">{en}</span>
           {on && <span aria-hidden className="absolute bottom-0 right-2 h-[5px] w-[12px]" style={{ background: P3R.magenta, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />}
@@ -201,7 +201,7 @@ function Landmark({ tone, label, en, on, dot }: { tone: OrgTone; label: string; 
   }
   if (tone.channel === 'p4') {
     return (
-      <span className="relative flex flex-col items-center rounded-[12px] px-3 py-1" style={{ background: on ? '#131313' : '#fff6d0', color: on ? '#fff6d0' : '#131313', boxShadow: '0 0 0 2px #131313, 0 3px 0 2px rgba(19,19,19,0.28)', transform: 'rotate(-2deg)' }}>
+      <span className="relative flex flex-col items-center rounded-[12px] px-3 py-1" style={{ background: on ? '#131313' : 'var(--p4-cream, #fff6d0)', color: on ? 'var(--p4-cream, #fff6d0)' : '#131313', boxShadow: '0 0 0 2px #131313, 0 3px 0 2px rgba(19,19,19,0.28)', transform: 'rotate(-2deg)' }}>
         <span className="text-[13px] font-black leading-none" style={{ fontFamily: 'var(--p4-display-font, serif)' }}>{label}</span>
         <span className="mt-0.5 text-[7px] font-black tracking-[0.16em]" style={{ color: on ? 'var(--p4-orange, #f9a11b)' : 'rgba(19,19,19,0.55)' }}>{en}</span>
         {on && <P4Sparkle size={12} color="var(--p4-orange, #f9a11b)" className="absolute -right-2 -top-2" />}
@@ -242,7 +242,7 @@ function SeatPin({ tone, text, avatarUrl, mine, seat }: { tone: OrgTone; text: s
   }
   if (tone.channel === 'p4') {
     return (
-      <span className="relative flex h-[30px] w-[30px] items-center justify-center rounded-full text-[12px] font-black" style={{ background: mine ? 'var(--p4-orange, #f9a11b)' : '#fff6d0', color: '#131313', boxShadow: '0 0 0 2px #131313' }}>
+      <span className="relative flex h-[30px] w-[30px] items-center justify-center rounded-full text-[12px] font-black" style={{ background: mine ? 'var(--p4-orange, #f9a11b)' : 'var(--p4-cream, #fff6d0)', color: '#131313', boxShadow: '0 0 0 2px #131313' }}>
         {avatarUrl ? img({ borderRadius: 999 }) : text}
       </span>
     );
@@ -268,9 +268,9 @@ function MoonSky({ tone }: { tone: OrgTone }) {
   const disc: CSSProperties = c === 'p4'
     ? { background: '#ffe066', boxShadow: '0 0 0 2px #131313' }
     : c === 'p5'
-      ? { background: 'radial-gradient(circle at 38% 35%, #fffdf5, #f0e9df 60%, #d9cfbf)', boxShadow: '0 0 16px rgba(240,233,223,0.6)' }
+      ? { background: 'radial-gradient(circle at 38% 35%, #fffdf5, var(--p5-paper, #f0e9df) 60%, #d9cfbf)', boxShadow: '0 0 16px rgba(var(--p5-paper-rgb,240,233,223),0.6)' }
       : c === 'p3'
-        ? { background: 'radial-gradient(circle at 38% 35%, #ffffff, #e6f6ff 60%, #bfe7f7)', boxShadow: '0 0 16px rgba(53,209,232,0.65)' }
+        ? { background: 'radial-gradient(circle at 38% 35%, #ffffff, #e6f6ff 60%, #bfe7f7)', boxShadow: '0 0 16px rgba(var(--p3r-cyan-rgb,53,209,232),0.65)' }
         : { background: 'radial-gradient(circle at 38% 35%, #ffffff, #eef0ff 60%, #c7cbfa)', boxShadow: '0 0 16px rgba(99,102,241,0.5)' };
   return (
     <span className="relative block h-[26px] w-[26px]">
@@ -288,16 +288,16 @@ function RaidMarker({ tone, raid }: { tone: OrgTone; raid: MapRaid }) {
   const c = tone.channel;
   const shape: CSSProperties = c === 'p3' ? { clipPath: slantClip(8) } : c === 'p5' ? { clipPath: roughQuad(4.2, 3) } : { borderRadius: 999 };
   const bg = c === 'p4' ? '#131313' : c === 'p5' ? '#000000' : '#1b1240';
-  const fg = c === 'p4' ? '#ffe066' : c === 'p5' ? '#f0e9df' : '#ffffff';
+  const fg = c === 'p4' ? '#ffe066' : c === 'p5' ? 'var(--p5-paper, #f0e9df)' : '#ffffff';
   const bar = c === 'p3' ? P3R.magenta : c === 'p4' ? 'var(--p4-orange, #f9a11b)' : c === 'p5' ? P5R.red : '#a78bfa';
   return (
     <span className="relative flex flex-col items-center">
       <span className="relative block">
         <span
           className="relative flex h-11 w-11 items-center justify-center"
-          style={{ background: bg, boxShadow: c === 'p4' ? '0 0 0 2px #fff6d0, 0 0 0 4px #131313' : c === 'p5' ? undefined : '0 6px 16px rgba(27,18,64,0.45)', ...shape }}
+          style={{ background: bg, boxShadow: c === 'p4' ? '0 0 0 2px var(--p4-cream, #fff6d0), 0 0 0 4px #131313' : c === 'p5' ? undefined : '0 6px 16px rgba(27,18,64,0.45)', ...shape }}
         >
-          {c === 'p5' && <span aria-hidden className="absolute inset-[3px]" style={{ background: '#c00008', clipPath: roughQuad(5.1, 3) }} />}
+          {c === 'p5' && <span aria-hidden className="absolute inset-[3px]" style={{ background: 'var(--p5-red, #c00008)', clipPath: roughQuad(5.1, 3) }} />}
           <OrgEmblem id="moon" size={22} color={fg} className="relative" />
         </span>
         {raid.defeated && (
@@ -308,7 +308,7 @@ function RaidMarker({ tone, raid }: { tone: OrgTone; raid: MapRaid }) {
         {raid.dot && !raid.defeated && <Dot color={c === 'p3' ? P3R.magenta : c === 'p4' ? '#e8452c' : c === 'p5' ? P5R.red : '#f43f5e'} />}
       </span>
       {!raid.defeated && (
-        <span className="mt-1 block h-[5px] w-[54px] overflow-hidden" style={{ background: c === 'p4' ? '#fff6d0' : 'rgba(0,0,0,0.38)', borderRadius: c === 'p4' || c === 'neutral' ? 99 : 0, boxShadow: c === 'p4' ? '0 0 0 1.5px #131313' : undefined }}>
+        <span className="mt-1 block h-[5px] w-[54px] overflow-hidden" style={{ background: c === 'p4' ? 'var(--p4-cream, #fff6d0)' : 'rgba(0,0,0,0.38)', borderRadius: c === 'p4' || c === 'neutral' ? 99 : 0, boxShadow: c === 'p4' ? '0 0 0 1.5px #131313' : undefined }}>
           <span className="block h-full" style={{ width: `${Math.max(3, Math.round(raid.left * 100))}%`, background: bar }} />
         </span>
       )}
@@ -501,36 +501,36 @@ function MapP5({ level }: { level: number }) {
       <rect x="250" y="0" width="110" height="60" fill="url(#org-p5-dots)" />
       {level >= 4 && (
         <g data-grow="4">
-          <polygon points={`22,${H} 4,0 44,0`} fill="#f0e9df" fillOpacity="0.07" />
-          <polygon points={`326,${H} 312,0 352,0`} fill="#f0e9df" fillOpacity="0.07" />
+          <polygon points={`22,${H} 4,0 44,0`} fill="var(--p5-paper, #f0e9df)" fillOpacity="0.07" />
+          <polygon points={`326,${H} 312,0 352,0`} fill="var(--p5-paper, #f0e9df)" fillOpacity="0.07" />
         </g>
       )}
       <path d={back} fill="#161616" />
-      <polygon points={`0,168 ${W},76 ${W},104 0,196`} fill="#c00008" fillOpacity="0.92" />
+      <polygon points={`0,168 ${W},76 ${W},104 0,196`} fill="var(--p5-red, #c00008)" fillOpacity="0.92" />
       <path d={front} fill="#242424" />
-      {windows.map(([x, y, red], i) => <rect key={i} x={x} y={y} width="5" height="7" fill={red ? '#c00008' : '#f0e9df'} fillOpacity={red ? 0.95 : 0.7} />)}
+      {windows.map(([x, y, red], i) => <rect key={i} x={x} y={y} width="5" height="7" fill={red ? 'var(--p5-red, #c00008)' : 'var(--p5-paper, #f0e9df)'} fillOpacity={red ? 0.95 : 0.7} />)}
       {level >= 2 && (
         <g data-grow="2">
           {([[58, 78, true], [128, 84, false], [262, 70, false], [318, 84, true], [342, 92, false], [150, 140, false], [278, 140, true], [10, 104, true]] as const).map(([x, y, red], i) => (
-            <rect key={i} x={x} y={y} width="5" height="7" fill={red ? '#c00008' : '#f0e9df'} fillOpacity={red ? 0.95 : 0.7} />
+            <rect key={i} x={x} y={y} width="5" height="7" fill={red ? 'var(--p5-red, #c00008)' : 'var(--p5-paper, #f0e9df)'} fillOpacity={red ? 0.95 : 0.7} />
           ))}
         </g>
       )}
       {level >= 3 && (
         <g data-grow="3">
           <path d="M243 52V24M238 52L243 36L248 52M239 42H247" fill="none" stroke="#3a3a3a" strokeWidth="1.6" />
-          <circle cx="243" cy="22" r="2.6" fill="#c00008" />
-          <circle cx="243" cy="22" r="6" fill="#c00008" fillOpacity="0.25" />
+          <circle cx="243" cy="22" r="2.6" fill="var(--p5-red, #c00008)" />
+          <circle cx="243" cy="22" r="6" fill="var(--p5-red, #c00008)" fillOpacity="0.25" />
         </g>
       )}
       {level >= 5 && (
         <g data-grow="5">
-          <rect x="216" y="128" width="24" height="10" fill="#c00008" />
-          <path d="M219 131H233M219 135H229" stroke="#f0e9df" strokeWidth="1.4" />
+          <rect x="216" y="128" width="24" height="10" fill="var(--p5-red, #c00008)" />
+          <path d="M219 131H233M219 135H229" stroke="var(--p5-paper, #f0e9df)" strokeWidth="1.4" />
         </g>
       )}
-      {ROADS.map((d, i) => <path key={i} d={d} fill="none" stroke="#f0e9df" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />)}
-      {LANDMARKS.map((l) => <circle key={l.id} cx={l.x} cy={l.y} r="6" fill="#000000" stroke="#f0e9df" strokeWidth="3" />)}
+      {ROADS.map((d, i) => <path key={i} d={d} fill="none" stroke="var(--p5-paper, #f0e9df)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />)}
+      {LANDMARKS.map((l) => <circle key={l.id} cx={l.x} cy={l.y} r="6" fill="#000000" stroke="var(--p5-paper, #f0e9df)" strokeWidth="3" />)}
     </>
   );
 }

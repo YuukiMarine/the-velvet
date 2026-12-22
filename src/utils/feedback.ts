@@ -2,6 +2,7 @@ import { useAppStore } from '@/store';
 import { isSystemMuted } from '@/utils/nativeAudio';
 import { sampleRateMismatch } from '@/utils/audioRoute';
 import type { ThemeType } from '@/types';
+import { packSound } from '@/themepack/runtime';
 
 type FeedbackKind = 'theme_switch' | 'nav' | 'success' | 'level';
 
@@ -331,7 +332,8 @@ export const triggerLightHaptic = (): void => {
 const playThemeSound = (kind: FeedbackKind, themeOverride?: ThemeType, volumeOverride?: number): void => {
   if (isMuted()) return;
   const theme = themeOverride || getActiveTheme();
-  const src = THEME_SOUNDS[theme][kind];
+  // 主题包自带的音效优先；点名要听某个主题的（切主题时的预听）不走包
+  const src = (themeOverride ? null : packSound(kind)) ?? THEME_SOUNDS[theme][kind];
   const baseVolume = kind === 'nav' || kind === 'theme_switch' ? 0.48 : 0.54;
   const userVolume = volumeOverride ?? getVolume();
   void playBuffered(src, clampVolume(baseVolume * userVolume * THEME_SOUND_BOOST));

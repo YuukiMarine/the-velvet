@@ -263,12 +263,12 @@ function WallFace({ view, member, tone, radius, center, blocked }: { view: OrgVi
   const frame: CSSProperties = tone.channel === 'p3'
     ? { boxShadow: `inset 0 0 0 4px ${f.mine ? P3R.magenta : P3R.blue}` }
     : tone.channel === 'p4'
-      ? { boxShadow: `inset 0 0 0 5px #131313, inset 0 0 0 8px ${f.mine ? 'var(--p4-orange, #f9a11b)' : '#fff6d0'}` }
+      ? { boxShadow: `inset 0 0 0 5px #131313, inset 0 0 0 8px ${f.mine ? 'var(--p4-orange, #f9a11b)' : 'var(--p4-cream, #fff6d0)'}` }
       : tone.channel === 'p5'
         ? { boxShadow: `inset 0 0 0 4px ${P5R.ink}, inset 0 0 0 7px ${f.mine ? P5R.red : P5R.paper}` }
         : { boxShadow: `inset 0 0 0 ${f.mine ? 3 : 1}px ${f.mine ? 'var(--ui-accent, #6366f1)' : 'rgba(255,255,255,0.25)'}` };
   const chipSkin: CSSProperties = tone.channel === 'p3'
-    ? { background: P3R.blue, color: '#ffffff', clipPath: slantClip(4) }
+    ? { background: P3R.blue, color: P3R.on, clipPath: slantClip(4) }
     : tone.channel === 'p4'
       ? { background: 'var(--p4-orange, #f9a11b)', color: '#131313', borderRadius: 999, boxShadow: '0 0 0 1.5px #131313' }
       : tone.channel === 'p5'
@@ -313,7 +313,7 @@ function WallFace({ view, member, tone, radius, center, blocked }: { view: OrgVi
 }
 
 function InviteCard({ tone, empty, radius }: { tone: OrgTone; empty: number; radius: number }) {
-  const line = tone.channel === 'p5' ? 'rgba(240,233,223,0.55)' : tone.channel === 'p3' ? 'rgba(27,87,255,0.45)' : tone.line;
+  const line = tone.channel === 'p5' ? 'rgba(var(--p5-paper-rgb,240,233,223),0.55)' : tone.channel === 'p3' ? 'rgba(var(--p3r-blue-rgb,27,87,255),0.45)' : tone.line;
   return (
     <div
       className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-center"
@@ -335,11 +335,11 @@ function MemberPlate({ view, member, minutes, tone, accent, blocked, onMore, onS
   const honors = memberHonors(minutes, member.userId);
   const canSync = !f.mine && shownPersonas(member.card).length > 0;
   const weekOn = tone.channel === 'p3' ? P3R.blue : tone.channel === 'p4' ? 'var(--ui-ink, #131313)' : tone.channel === 'p5' ? P5R.red : 'var(--ui-accent, #6366f1)';
-  const weekOff = tone.channel === 'p5' ? 'rgba(240,233,223,0.25)' : 'rgba(127,127,127,0.28)';
+  const weekOff = tone.channel === 'p5' ? 'rgba(var(--p5-paper-rgb,240,233,223),0.25)' : 'rgba(127,127,127,0.28)';
   const nameColor = tone.channel === 'p5' ? P5R.white : tone.channel === 'p3' ? P3R.ink : tone.stageInk;
   return (
     <div>
-      <div className={`text-[12px] font-black tracking-[0.14em] ${tone.channel === 'p3' ? 'italic' : ''}`} style={{ color: tone.channel === 'p5' ? '#d90008' : accent }}>
+      <div className={`text-[12px] font-black tracking-[0.14em] ${tone.channel === 'p3' ? 'italic' : ''}`} style={{ color: tone.channel === 'p5' ? 'var(--p5-red-hot, #d90008)' : accent }}>
         {f.card ? `${f.card.roman ?? ''} · ${f.card.name}`.replace(/^ · /, '') : '还没选代表牌'}
         {f.mine && <span className="ml-1.5">· 我</span>}
         {blocked && <span className="ml-1.5">· 已屏蔽</span>}
@@ -388,7 +388,7 @@ function InvitePlate({ tone, empty, onInvite }: { tone: OrgTone; empty: number; 
 
 function PlateChip({ tone, muted = false, children }: { tone: OrgTone; muted?: boolean; children: string }) {
   const style: CSSProperties = muted
-    ? { color: tone.stageSub, boxShadow: `inset 0 0 0 1px ${tone.channel === 'p5' ? 'rgba(240,233,223,0.45)' : 'rgba(127,127,127,0.45)'}`, borderRadius: tone.channel === 'p4' || tone.channel === 'neutral' ? 999 : 0 }
+    ? { color: tone.stageSub, boxShadow: `inset 0 0 0 1px ${tone.channel === 'p5' ? 'rgba(var(--p5-paper-rgb,240,233,223),0.45)' : 'rgba(127,127,127,0.45)'}`, borderRadius: tone.channel === 'p4' || tone.channel === 'neutral' ? 999 : 0 }
     : tone.channel === 'p3'
       ? { background: P3R.magenta, color: '#ffffff', clipPath: slantClip(3) }
       : tone.channel === 'p4'

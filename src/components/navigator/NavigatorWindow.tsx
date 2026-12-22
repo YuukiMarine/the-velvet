@@ -84,12 +84,12 @@ const skinOf = (bright: boolean, p4 = false, p5 = false) => p5
     // p5-navigator-reference-v2：红舞台（黑斜杠装饰）+ 纸信头 + 黑/纸尖角气泡（白圈硬影）+ 红发送
     root: undefined as string | undefined,
     // 纯红舞台：黑色图形全交给生长折线脊（背景斜纹会与之打架）
-    rootStyle: { background: '#c00008' } as React.CSSProperties,
-    headerSlab: 'bg-[#f0e9df]',
+    rootStyle: { background: 'var(--p5-red, #c00008)' } as React.CSSProperties,
+    headerSlab: 'bg-[color:var(--p5-paper,#f0e9df)]',
     headerStyle: { clipPath: 'polygon(2px 3px, 46% 0, calc(100% - 3px) 5px, calc(100% - 16px) calc(100% - 2px), 40% 100%, 0 calc(100% - 5px))', boxShadow: '0 5px 0 #000000' } as React.CSSProperties,
     headerText: { color: '#050505' } as React.CSSProperties,
     // 猫话：黑面白字，左缘一个尖尾指向头像（p5-navigator 稿）
-    catBubble: 'text-[#f0e9df] font-bold',
+    catBubble: 'text-[color:var(--p5-paper,#f0e9df)] font-bold',
     catBubbleStyle: {
       background: '#050505',
       clipPath: 'polygon(14px 6px, 62% 0, 100% 5px, calc(100% - 5px) calc(100% - 4px), 40% 100%, 15px calc(100% - 7px), 0 46%)',
@@ -99,30 +99,30 @@ const skinOf = (bright: boolean, p4 = false, p5 = false) => p5
     // 用户话：纸面黑字，右缘尖尾
     userBubble: 'text-[#050505] font-bold',
     userBubbleStyle: {
-      background: '#f0e9df',
+      background: 'var(--p5-paper, #f0e9df)',
       clipPath: 'polygon(0 4px, 55% 0, calc(100% - 14px) 6px, 100% 48%, calc(100% - 15px) calc(100% - 6px), 42% 100%, 4px calc(100% - 5px))',
       filter: 'drop-shadow(5px 6px 0 #6d0000)',
       borderRadius: 0,
     } as React.CSSProperties,
-    avatar: 'text-[#c00008]',
+    avatar: 'text-[color:var(--p5-red,#c00008)]',
     avatarStyle: { background: '#050505' } as React.CSSProperties,
-    chip: 'text-[13px] font-black bg-[#f0e9df] text-[#050505]',
+    chip: 'text-[13px] font-black bg-[color:var(--p5-paper,#f0e9df)] text-[#050505]',
     chipStyle: { clipPath: 'polygon(10px 1px, calc(100% - 1px) 3px, calc(100% - 8px) calc(100% - 1px), 0 calc(100% - 3px))', boxShadow: '0 0 0 2px #050505, 3px 3.5px 0 #000000', paddingLeft: 16, paddingRight: 16 } as React.CSSProperties,
     inputBar: undefined as string | undefined,
     inputBarStyle: { background: 'transparent' } as React.CSSProperties,
-    input: 'min-w-0 flex-1 bg-[#f0e9df] px-4 py-2.5 text-[16px] font-bold outline-none placeholder:text-[#6b6862]',
+    input: 'min-w-0 flex-1 bg-[color:var(--p5-paper,#f0e9df)] px-4 py-2.5 text-[16px] font-bold outline-none placeholder:text-[#6b6862]',
     inputStyle: { color: '#050505', clipPath: 'polygon(6px 0, 100% 2px, calc(100% - 4px) 100%, 0 calc(100% - 3px))', boxShadow: '0 0 0 2.5px #050505' } as React.CSSProperties,
     key: 'w-12 [clip-path:polygon(6px_0,100%_2px,calc(100%-5px)_100%,0_calc(100%-3px))]',
-    keyTone: 'bg-[#f0e9df] text-[#050505]',
+    keyTone: 'bg-[color:var(--p5-paper,#f0e9df)] text-[#050505]',
     send: 'flex h-11 w-14 shrink-0 items-center justify-center text-lg font-black text-white disabled:opacity-40',
-    sendStyle: { background: '#c00008', clipPath: 'polygon(11px 2px, calc(100% - 2px) 0, calc(100% - 8px) calc(100% - 2px), 0 100%)', boxShadow: '0 0 0 2.5px #050505, 4px 4px 0 #000000' } as React.CSSProperties,
-    card: 'bg-[#f0e9df] text-[#050505]',
+    sendStyle: { background: 'var(--p5-red, #c00008)', clipPath: 'polygon(11px 2px, calc(100% - 2px) 0, calc(100% - 8px) calc(100% - 2px), 0 100%)', boxShadow: '0 0 0 2.5px #050505, 4px 4px 0 #000000' } as React.CSSProperties,
+    card: 'bg-[color:var(--p5-paper,#f0e9df)] text-[#050505]',
     cardStyle: { clipPath: 'polygon(8px 2px, 40% 0, calc(100% - 4px) 6px, calc(100% - 9px) calc(100% - 4px), 50% 100%, 4px calc(100% - 8px))', boxShadow: '0 0 0 2.5px #050505, 4px 5px 0 #000000' } as React.CSSProperties,
-    cardBtn: 'min-h-10 px-4 text-[13px] font-black text-white disabled:opacity-40 bg-[#c00008] [clip-path:polygon(4px_1px,calc(100%-1px)_3px,calc(100%-4px)_calc(100%-1px),1px_calc(100%-3px))]',
-    cardBtnGhost: 'min-h-10 px-3.5 text-[13px] font-black text-[#050505] bg-[#dcd4c4] [clip-path:polygon(4px_1px,calc(100%-1px)_3px,calc(100%-4px)_calc(100%-1px),1px_calc(100%-3px))]',
+    cardBtn: 'min-h-10 px-4 text-[13px] font-black text-white disabled:opacity-40 bg-[color:var(--p5-red,#c00008)] [clip-path:polygon(4px_1px,calc(100%-1px)_3px,calc(100%-4px)_calc(100%-1px),1px_calc(100%-3px))]',
+    cardBtnGhost: 'min-h-10 px-3.5 text-[13px] font-black text-[#050505] bg-[color:var(--p5-paper-dim,#dcd4c4)] [clip-path:polygon(4px_1px,calc(100%-1px)_3px,calc(100%-4px)_calc(100%-1px),1px_calc(100%-3px))]',
     cardBtnText: 'min-h-10 px-2 text-[13px] font-bold text-[#6b6862]',
     stamp: 'px-2 py-0.5 text-[10px] font-black tracking-[0.12em]',
-    stampStyle: { background: '#050505', color: '#f0e9df', transform: 'rotate(-2deg)' } as React.CSSProperties,
+    stampStyle: { background: '#050505', color: 'var(--p5-paper, #f0e9df)', transform: 'rotate(-2deg)' } as React.CSSProperties,
   }
   : p4
   ? {
@@ -130,29 +130,29 @@ const skinOf = (bright: boolean, p4 = false, p5 = false) => p5
     root: undefined as string | undefined,
     // 舞台底走 --p4-stage：夜间紫舞台自动跟随（--ui-bg 保持黄当强调，不能用）
     rootStyle: { background: 'var(--p4-stage, #ffd900)' } as React.CSSProperties,
-    headerSlab: 'bg-[#fff6d0] shadow-[0_6px_0_rgba(19,19,19,0.15)]',
+    headerSlab: 'bg-[color:var(--p4-cream-face,#fff6d0)] shadow-[0_6px_0_rgba(19,19,19,0.15)]',
     headerStyle: { clipPath: 'polygon(0 0, 100% 0, 97% 100%, 0 100%)', borderRadius: 18 } as React.CSSProperties,
     headerText: { color: 'var(--ui-ink, #131313)' } as React.CSSProperties,
-    catBubble: 'bg-[#fff6d0] shadow-[0_4px_0_rgba(19,19,19,0.12)] font-bold',
+    catBubble: 'bg-[color:var(--p4-cream-face,#fff6d0)] shadow-[0_4px_0_rgba(19,19,19,0.12)] font-bold',
     catBubbleStyle: { clipPath: 'polygon(0 4%, 100% 0, 98.4% 100%, 0.8% 100%)', borderRadius: 16, color: 'var(--ui-ink, #131313)' } as React.CSSProperties,
-    userBubble: 'text-[#ffd900] shadow-[0_4px_0_rgba(19,19,19,0.25)] font-bold',
+    userBubble: 'text-[color:var(--p4-yellow,#ffd900)] shadow-[0_4px_0_rgba(19,19,19,0.25)] font-bold',
     userBubbleStyle: { background: '#131313', clipPath: 'polygon(1.6% 0, 100% 4%, 99.2% 100%, 0 100%)', borderRadius: 16 } as React.CSSProperties,
     avatar: 'text-[#131313]',
     avatarStyle: { background: 'var(--ui-accent, #2e6be0)', borderRadius: 9999, boxShadow: '0 0 0 3px #131313' } as React.CSSProperties,
-    chip: 'text-[13px] font-black bg-[#fff6d0] text-[#131313] shadow-[0_3px_0_rgba(19,19,19,0.18)]',
+    chip: 'text-[13px] font-black bg-[color:var(--p4-cream-face,#fff6d0)] text-[#131313] shadow-[0_3px_0_rgba(19,19,19,0.18)]',
     chipStyle: { clipPath: 'polygon(8% 0, 100% 0, 92% 100%, 0 100%)', borderRadius: 10, paddingLeft: 18, paddingRight: 18 } as React.CSSProperties,
     inputBar: undefined as string | undefined,
     inputBarStyle: { background: 'transparent' } as React.CSSProperties,
-    input: 'min-w-0 flex-1 bg-[#fff6d0] px-4 py-2.5 text-[16px] font-bold outline-none placeholder:text-[#131313]/40 rounded-2xl',
+    input: 'min-w-0 flex-1 bg-[color:var(--p4-cream-face,#fff6d0)] px-4 py-2.5 text-[16px] font-bold outline-none placeholder:text-[#131313]/40 rounded-2xl',
     inputStyle: { color: 'var(--ui-ink, #131313)', clipPath: 'polygon(0 0, 100% 0, 98% 100%, 0 100%)' } as React.CSSProperties,
     key: 'w-11 rounded-full shadow-[0_3px_0_rgba(19,19,19,0.15)]',
-    keyTone: 'bg-[#fff6d0] text-[color:var(--ui-ink,#131313)]',
+    keyTone: 'bg-[color:var(--p4-cream-face,#fff6d0)] text-[color:var(--ui-ink,#131313)]',
     send: 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg font-black text-white disabled:opacity-40',
     sendStyle: { background: 'var(--ui-accent, #2e6be0)', boxShadow: '0 3px 0 rgba(19,19,19,0.25)' } as React.CSSProperties,
-    card: 'bg-[#fff6d0] shadow-[0_5px_0_rgba(19,19,19,0.15)]',
+    card: 'bg-[color:var(--p4-cream-face,#fff6d0)] shadow-[0_5px_0_rgba(19,19,19,0.15)]',
     cardStyle: { borderRadius: 18, color: 'var(--ui-ink, #131313)' } as React.CSSProperties,
     cardBtn: 'min-h-10 px-4 text-[13px] font-black text-white disabled:opacity-40 rounded-xl bg-[var(--ui-accent,#2e6be0)]',
-    cardBtnGhost: 'p4-onlight min-h-10 px-3.5 text-[13px] font-black text-[#131313] rounded-xl bg-[#ffd900]',
+    cardBtnGhost: 'p4-onlight min-h-10 px-3.5 text-[13px] font-black text-[#131313] rounded-xl bg-[color:var(--p4-yellow,#ffd900)]',
     cardBtnText: 'min-h-10 px-2 text-[13px] font-bold text-[#131313]/60',
     stamp: 'px-2 py-0.5 text-[10px] font-black tracking-[0.12em]',
     stampStyle: { background: 'var(--p4-orange, #f9a11b)', color: '#131313', transform: 'rotate(-2deg)', borderRadius: 6 } as React.CSSProperties,
@@ -162,22 +162,22 @@ const skinOf = (bright: boolean, p4 = false, p5 = false) => p5
     // 配色全部走 --p3r-* / --p3nav-* 变量（浅色值为 fallback）：夜间模式只覆盖变量，
     // 白日水面自动翻成深海面（bg-white 类由夜间毯式规则接管）。
     root: undefined as string | undefined,
-    rootStyle: { background: 'var(--p3nav-root, linear-gradient(168deg, #f2f9fd 0%, #e6f3fa 52%, #cfeaf6 100%))' },
+    rootStyle: { background: 'var(--p3nav-root, linear-gradient(168deg, #f2f9fd 0%, #e6f3fa 52%, var(--p3d-cyan-pale, #cfeaf6) 100%))' },
     headerSlab: 'bg-white shadow-[0_10px_26px_rgba(38,96,140,.14)]',
     headerStyle: { clipPath: 'polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%)' } as React.CSSProperties,
     headerText: { color: 'var(--p3r-ink, #0a1230)' },
     catBubble: 'shadow-[0_8px_22px_rgba(38,96,140,.12)]',
     // 右下角青三角：渐变在右下 14px 处硬切一刀（clip 斜切后正好是设计稿的小角）
-    catBubbleStyle: { clipPath: 'polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%)', background: 'var(--p3nav-cat-bub, linear-gradient(315deg, #35d1e8 13px, #c9e9f6 13px))', color: 'var(--p3r-ink, #0a1230)' } as React.CSSProperties,
-    userBubble: 'text-white shadow-[0_8px_22px_rgba(27,87,255,.25)]',
+    catBubbleStyle: { clipPath: 'polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%)', background: 'var(--p3nav-cat-bub, linear-gradient(315deg, var(--p3r-cyan, #35d1e8) 13px, #c9e9f6 13px))', color: 'var(--p3r-ink, #0a1230)' } as React.CSSProperties,
+    userBubble: 'text-white shadow-[0_8px_22px_rgba(var(--p3r-blue-rgb,27,87,255),.25)]',
     userBubbleStyle: { background: 'var(--p3r-blue, #1b57ff)', clipPath: 'polygon(0 0, calc(100% - 14px) 0, 100% 100%, 14px 100%)' } as React.CSSProperties,
-    avatar: 'text-[#1b57ff]',
+    avatar: 'text-[color:var(--p3r-blue,#1b57ff)]',
     avatarStyle: { background: 'var(--p3r-cyan-pale, #cfeaf6)' } as React.CSSProperties,
     chip: 'bg-white text-[13px] font-black shadow-[0_6px_14px_rgba(38,96,140,.08)]',
     chipStyle: { color: 'var(--p3r-ink, #0a1230)', clipPath: 'polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%)' } as React.CSSProperties,
     inputBar: undefined as string | undefined,
     inputBarStyle: undefined as React.CSSProperties | undefined,
-    input: 'min-w-0 flex-1 bg-white px-4 py-3 text-[15px] font-bold outline-none placeholder:text-[#9ab4c9] shadow-[0_8px_18px_rgba(38,96,140,.08)]',
+    input: 'min-w-0 flex-1 bg-white px-4 py-3 text-[15px] font-bold outline-none placeholder:text-[color:var(--p3r-ph,#9ab4c9)] shadow-[0_8px_18px_rgba(38,96,140,.08)]',
     inputStyle: { color: 'var(--p3r-ink, #0a1230)', clipPath: 'polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%)' } as React.CSSProperties,
     key: `w-12 ${SLANT_MD}`,
     keyTone: 'bg-white text-[color:var(--p3r-blue,#1b57ff)]',
@@ -185,8 +185,8 @@ const skinOf = (bright: boolean, p4 = false, p5 = false) => p5
     sendStyle: { background: 'var(--p3r-blue, #1b57ff)', clipPath: 'polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)' } as React.CSSProperties,
     card: 'bg-white shadow-[0_14px_32px_rgba(38,96,140,.16)]',
     cardStyle: { clipPath: 'polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%)', color: 'var(--p3r-ink, #0a1230)' } as React.CSSProperties,
-    cardBtn: 'min-h-10 px-4 text-[13px] font-black text-white disabled:opacity-40 [clip-path:polygon(8px_0,100%_0,calc(100%-8px)_100%,0_100%)] bg-[#1b57ff]',
-    cardBtnGhost: 'min-h-10 px-3.5 text-[13px] font-black text-[#0a3bd6] [clip-path:polygon(8px_0,100%_0,calc(100%-8px)_100%,0_100%)] bg-[#cfeaf6]',
+    cardBtn: 'min-h-10 px-4 text-[13px] font-black text-white disabled:opacity-40 [clip-path:polygon(8px_0,100%_0,calc(100%-8px)_100%,0_100%)] bg-[color:var(--p3r-solid,#1b57ff)]',
+    cardBtnGhost: 'min-h-10 px-3.5 text-[13px] font-black text-[color:var(--p3r-blue-deep,#0a3bd6)] [clip-path:polygon(8px_0,100%_0,calc(100%-8px)_100%,0_100%)] bg-[color:var(--p3r-cyan-pale,#cfeaf6)]',
     cardBtnText: 'min-h-10 px-2 text-[13px] font-bold opacity-60',
     stamp: 'px-2 py-0.5 text-[11px] font-black tracking-[0.14em]',
     stampStyle: { color: 'var(--p3r-blue, #1b57ff)' } as React.CSSProperties,
@@ -245,10 +245,10 @@ const P5Avatar = ({ size = 38, children }: { size?: number; children: React.Reac
     style={{ width: size, height: size * (91.56 / 103.12) }}
   >
     <span aria-hidden className="absolute inset-0" style={{ background: '#050505', clipPath: P5_AV_BLACK }} />
-    <span aria-hidden className="absolute inset-0" style={{ background: '#f0e9df', clipPath: P5_AV_WHITE }} />
+    <span aria-hidden className="absolute inset-0" style={{ background: 'var(--p5-paper, #f0e9df)', clipPath: P5_AV_WHITE }} />
     <span aria-hidden className="absolute inset-0" style={{ background: '#050505', clipPath: P5_AV_FACE }} />
     {/* 内容层满框：上传照片靠 absolute inset-0 铺满，剪影仍居中 */}
-    <span className="relative flex h-full w-full items-center justify-center overflow-hidden text-[#c00008]" style={{ clipPath: P5_AV_FACE }}>{children}</span>
+    <span className="relative flex h-full w-full items-center justify-center overflow-hidden text-[color:var(--p5-red,#c00008)]" style={{ clipPath: P5_AV_FACE }}>{children}</span>
   </span>
 );
 
@@ -317,11 +317,11 @@ const P5Bubble = ({ side, children }: { side: 'cat' | 'user'; children: React.Re
   const left = side === 'cat';
   return (
     <div className="relative" style={{ minHeight: 62 }}>
-      <span aria-hidden className="absolute inset-0" style={{ background: left ? '#f0e9df' : '#050505', clipPath: left ? BUB_EDGE_L : BUB_EDGE_R }} />
-      <span aria-hidden className="absolute inset-0" style={{ background: left ? '#050505' : '#f0e9df', clipPath: left ? BUB_FACE_L : BUB_FACE_R }} />
+      <span aria-hidden className="absolute inset-0" style={{ background: left ? 'var(--p5-paper, #f0e9df)' : '#050505', clipPath: left ? BUB_EDGE_L : BUB_EDGE_R }} />
+      <span aria-hidden className="absolute inset-0" style={{ background: left ? '#050505' : 'var(--p5-paper, #f0e9df)', clipPath: left ? BUB_FACE_L : BUB_FACE_R }} />
       <div
         className={`relative flex min-h-[62px] items-center whitespace-pre-wrap text-[15.4px] font-bold leading-relaxed ${
-          left ? 'pl-[51px] pr-[35px] text-[#f0e9df]' : 'pl-[35px] pr-[51px] text-[#050505]'
+          left ? 'pl-[51px] pr-[35px] text-[color:var(--p5-paper,#f0e9df)]' : 'pl-[35px] pr-[51px] text-[#050505]'
         }`}
         // overflowWrap:anywhere：用户粘一千字无空格长串时不会把气泡撞爆
         style={{ paddingTop: 13, paddingBottom: 15, overflowWrap: 'anywhere', wordBreak: 'break-word' }}
@@ -839,7 +839,7 @@ export const NavigatorWindow = () => {
                   className="absolute"
                   style={{
                     right: 0, top: 0, width: 150, height: 190,
-                    backgroundImage: 'radial-gradient(circle, #8e0000 2px, transparent 2.4px)',
+                    backgroundImage: 'radial-gradient(circle, var(--p5-red-deep, #8e0000) 2px, transparent 2.4px)',
                     backgroundSize: '11px 11px',
                   }}
                 />
@@ -847,7 +847,7 @@ export const NavigatorWindow = () => {
                   className="absolute"
                   style={{
                     left: 0, bottom: 90, width: 120, height: 170,
-                    backgroundImage: 'radial-gradient(circle, #8e0000 1.7px, transparent 2.1px)',
+                    backgroundImage: 'radial-gradient(circle, var(--p5-red-deep, #8e0000) 1.7px, transparent 2.1px)',
                     backgroundSize: '10px 10px',
                   }}
                 />
@@ -865,7 +865,7 @@ export const NavigatorWindow = () => {
                     NAVIGATOR
                   </span>
                 </div>
-                <div className="absolute right-[-18%] top-[-10%] h-[150%] w-[42%]" style={{ background: 'var(--p3nav-slab, linear-gradient(180deg, rgba(53,209,232,0.28) 0%, rgba(127,216,238,0.5) 100%))', transform: 'skewX(-14deg)' }} />
+                <div className="absolute right-[-18%] top-[-10%] h-[150%] w-[42%]" style={{ background: 'var(--p3nav-slab, linear-gradient(180deg, rgba(var(--p3r-cyan-rgb,53,209,232),0.28) 0%, rgba(127,216,238,0.5) 100%))', transform: 'skewX(-14deg)' }} />
                 <div className="absolute inset-x-0 bottom-0 h-[24%] opacity-60">
                   {/* 水面照片是亮青素材：夜间靠 filter 变量压暗成深夜海面（像素改不了色相只能滤） */}
                   <img
@@ -925,7 +925,7 @@ export const NavigatorWindow = () => {
                     onClick={() => setPersonaMenuOpen((v) => !v)}
                     className={
                       isP5
-                        ? 'relative flex h-[54px] w-[54px] shrink-0 items-center justify-center transition hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]'
+                        ? 'relative flex h-[54px] w-[54px] shrink-0 items-center justify-center transition hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]'
                         : `relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden transition hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current ${sk.avatar}`
                     }
                     style={isP5 ? undefined : { ...sk.avatarStyle, clipPath: bright ? 'polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%)' : undefined, borderRadius: bright ? undefined : isP4 ? 9999 : '0.75rem' }}
@@ -999,7 +999,7 @@ export const NavigatorWindow = () => {
                                     marginLeft: active ? 0 : i * 10,
                                     background: active ? 'var(--p3r-blue, #1b57ff)' : undefined,
                                     clipPath: 'polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%)',
-                                    boxShadow: active ? '0 10px 26px rgba(27,87,255,.35)' : '0 8px 20px rgba(7,40,120,.14)',
+                                    boxShadow: active ? '0 10px 26px rgba(var(--p3r-blue-rgb,27,87,255),.35)' : '0 8px 20px rgba(7,40,120,.14)',
                                   }}
                                 >
                                   <span className="flex h-6 w-6 shrink-0 items-center justify-center" style={{ color: active ? '#ffffff' : 'var(--p3r-cyan, #35d1e8)' }}>
@@ -1079,7 +1079,7 @@ export const NavigatorWindow = () => {
               <div ref={listRef} onScroll={() => void onListScroll()} className="relative flex-1 space-y-3 overflow-y-auto overflow-x-hidden px-4 pb-3 pt-4">
                 {isP5 && <P5Spine containerRef={listRef} count={nav.messages.length} phase={nav.phase} />}
                 {nav.hasOlder && (
-                  <div className={`pb-1 text-center text-[11px] font-bold ${bright ? 'text-[#3c69c9]' : 'text-gray-500'}`}>
+                  <div className={`pb-1 text-center text-[11px] font-bold ${bright ? 'text-[color:var(--p3r-blue-deep,#3c69c9)]' : 'text-gray-500'}`}>
                     {bright && <span aria-hidden className="mb-0.5 block text-[13px] leading-none">⌃</span>}
                     上拉查看更早的对话
                   </div>
@@ -1096,18 +1096,18 @@ export const NavigatorWindow = () => {
                   return (
                     <div key={m.id} className="relative space-y-3" style={{ zIndex: 1 }}>
                       {foldLine && (
-                        <div data-context-line className={`flex items-center gap-2 pt-1 text-[10px] font-bold ${bright ? 'text-[#3c69c9]' : isP5 ? 'text-[#f0e9df]/70' : 'text-gray-500'}`}>
+                        <div data-context-line className={`flex items-center gap-2 pt-1 text-[10px] font-bold ${bright ? 'text-[color:var(--p3r-blue-deep,#3c69c9)]' : isP5 ? 'text-[#f0e9df]/70' : 'text-gray-500'}`}>
                           <span aria-hidden className="h-px flex-1 bg-current opacity-30" />
                           <span>这条线往上的，助手只记得大意</span>
                           <span aria-hidden className="h-px flex-1 bg-current opacity-30" />
                         </div>
                       )}
                       {showStamp && (
-                        <div className={`pt-1 text-center text-[10px] font-bold ${bright ? 'text-[#3c69c9]' : isP5 ? '' : 'text-gray-500'}`}>
+                        <div className={`pt-1 text-center text-[10px] font-bold ${bright ? 'text-[color:var(--p3r-blue-deep,#3c69c9)]' : isP5 ? '' : 'text-gray-500'}`}>
                           {isP5 ? (
-                            <span className="relative inline-flex items-center px-3 py-1 text-[11px] font-black" style={{ color: '#f0e9df' }}>
-                              <span aria-hidden className="absolute inset-0" style={{ background: '#f0e9df', clipPath: 'polygon(4px 0, 100% 2px, calc(100% - 5px) 100%, 0 calc(100% - 3px))' }} />
-                              <span aria-hidden className="absolute inset-[2.5px]" style={{ background: '#c00008', clipPath: 'polygon(3px 0, 100% 2px, calc(100% - 4px) 100%, 0 calc(100% - 2px))' }} />
+                            <span className="relative inline-flex items-center px-3 py-1 text-[11px] font-black" style={{ color: 'var(--p5-paper, #f0e9df)' }}>
+                              <span aria-hidden className="absolute inset-0" style={{ background: 'var(--p5-paper, #f0e9df)', clipPath: 'polygon(4px 0, 100% 2px, calc(100% - 5px) 100%, 0 calc(100% - 3px))' }} />
+                              <span aria-hidden className="absolute inset-[2.5px]" style={{ background: 'var(--p5-red, #c00008)', clipPath: 'polygon(3px 0, 100% 2px, calc(100% - 4px) 100%, 0 calc(100% - 2px))' }} />
                               <span className="relative">{formatBubbleTime(head.createdAt)}</span>
                             </span>
                           ) : formatBubbleTime(head.createdAt)}
@@ -1139,15 +1139,15 @@ export const NavigatorWindow = () => {
                     disabled={stuckBusy}
                     className={`flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left text-xs font-bold transition disabled:opacity-60 ${
                       bright
-                        ? 'bg-white text-[#0a1230] shadow-[0_6px_16px_rgba(7,40,120,.14)] [clip-path:polygon(10px_0,100%_0,calc(100%_-_10px)_100%,0_100%)]'
+                        ? 'bg-white text-[color:var(--p3r-ink,#0a1230)] shadow-[0_6px_16px_rgba(7,40,120,.14)] [clip-path:polygon(10px_0,100%_0,calc(100%_-_10px)_100%,0_100%)]'
                         : user?.theme === 'red'
-                          ? 'border-2 border-[#050505] bg-[#f0e9df] text-[#131313] shadow-[3px_3px_0_rgba(0,0,0,0.45)]'
+                          ? 'border-2 border-[#050505] bg-[color:var(--p5-paper,#f0e9df)] text-[#131313] shadow-[3px_3px_0_rgba(0,0,0,0.45)]'
                           : user?.theme === 'yellow'
-                            ? 'rounded-full border-2 border-[#ffe100]/70 bg-[#131313] text-[#ffe100]'
+                            ? 'rounded-full border-2 border-[#ffe100]/70 bg-[#131313] text-[color:var(--p4-sun,#ffe100)]'
                             : 'rounded-full border border-white/20 bg-white/10 text-gray-100'
                     }`}
                   >
-                    <span aria-hidden className={user?.theme === 'red' ? 'text-[#c00008]' : user?.theme === 'yellow' ? 'text-[#ffe100]' : 'text-primary'}>◆</span>
+                    <span aria-hidden className={user?.theme === 'red' ? 'text-[color:var(--p5-red,#c00008)]' : user?.theme === 'yellow' ? 'text-[color:var(--p4-sun,#ffe100)]' : 'text-primary'}>◆</span>
                     <span className="min-w-0 flex-1 truncate">
                       {stuckBusy ? '正在拆成能下手的小步…' : `听起来卡住了——要${preset.id === 'builtin-cat' ? '吾辈' : '我'}把它拆成小步吗？`}
                     </span>
@@ -1156,7 +1156,7 @@ export const NavigatorWindow = () => {
                     type="button"
                     aria-label="先不拆"
                     onClick={() => { setStuckDismissed(true); setSentStuck(null); }}
-                    className={`shrink-0 p-1.5 text-sm font-black ${bright ? 'text-[#8a97ad]' : 'text-white/40'}`}
+                    className={`shrink-0 p-1.5 text-sm font-black ${bright ? 'text-[color:var(--p3r-grey,#8a97ad)]' : 'text-white/40'}`}
                   >
                     ✕
                   </button>
@@ -1167,7 +1167,7 @@ export const NavigatorWindow = () => {
                 {(['activity', 'todo', 'ledger', 'completeTodo'] as const).map((kind, i) => (
                   <button key={kind} type="button" onClick={() => openForm(kind)}
                     className={`shrink-0 ${bright ? 'flex items-center gap-2 py-2 pl-2.5 pr-3.5' : 'px-3.5 py-2'} ${sk.chip}`} style={sk.chipStyle}>
-                    {bright && <span aria-hidden className="h-[16px] w-[7px] shrink-0" style={{ background: i === 0 ? 'var(--p3r-blue, #1b57ff)' : i % 2 ? 'var(--p3r-cyan, #35d1e8)' : '#7fd8ee', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />}
+                    {bright && <span aria-hidden className="h-[16px] w-[7px] shrink-0" style={{ background: i === 0 ? 'var(--p3r-blue, #1b57ff)' : i % 2 ? 'var(--p3r-cyan, #35d1e8)' : 'var(--p3r-cyan-mid, #7fd8ee)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />}
                     {bright ? ACTION_META[kind].label : <>{ACTION_META[kind].icon} {ACTION_META[kind].label}</>}
                   </button>
                 ))}
@@ -1213,7 +1213,7 @@ export const NavigatorWindow = () => {
                   </div>
                 )}
                 {(shots.length > 0 || shotBusy > 0 || shotHint) && (
-                  <p className={`mb-2 mt-1 text-[11px] font-bold leading-snug [overflow-wrap:anywhere] ${bright ? 'text-[#3c69c9]' : 'text-gray-400'}`} data-testid="shot-caption">
+                  <p className={`mb-2 mt-1 text-[11px] font-bold leading-snug [overflow-wrap:anywhere] ${bright ? 'text-[color:var(--p3r-blue-deep,#3c69c9)]' : 'text-gray-400'}`} data-testid="shot-caption">
                     {(shots.length > 0 || shotBusy > 0) && (
                       <span>{shotBusy > 0 ? '正在处理图片…' : shots.length > 1 ? `${shots.length} 张，随下一条消息发出` : '随下一条消息发出'}</span>
                     )}
@@ -1311,7 +1311,7 @@ export const NavigatorWindow = () => {
                   </button>
                 </div>
                 {micHint && (
-                  <p className={`mt-1 text-center text-[11px] [overflow-wrap:anywhere] ${bright ? 'text-[#3c69c9]' : 'text-gray-400'}`}>{micHint}</p>
+                  <p className={`mt-1 text-center text-[11px] [overflow-wrap:anywhere] ${bright ? 'text-[color:var(--p3r-blue-deep,#3c69c9)]' : 'text-gray-400'}`}>{micHint}</p>
                 )}
               </div>
             </div>
@@ -1459,18 +1459,18 @@ const TurnIssueRow = ({ issue, bright, p4, p5, onRetry }: {
 }) => {
   const { text, action } = issueCopy(issue);
   const box = p5
-    ? 'bg-[#050505] text-[#f0e9df] [clip-path:polygon(6px_2px,100%_0,calc(100%-5px)_calc(100%-2px),0_100%)]'
+    ? 'bg-[#050505] text-[color:var(--p5-paper,#f0e9df)] [clip-path:polygon(6px_2px,100%_0,calc(100%-5px)_calc(100%-2px),0_100%)]'
     : p4
-      ? 'rounded-xl bg-[#131313] text-[#fff6d0]'
+      ? 'rounded-xl bg-[#131313] text-[color:var(--p4-cream,#fff6d0)]'
       : bright
-        ? 'bg-white text-[#0a1230] shadow-[0_6px_16px_rgba(38,96,140,.12)] [clip-path:polygon(10px_0,100%_0,calc(100%-10px)_100%,0_100%)]'
+        ? 'bg-white text-[color:var(--p3r-ink,#0a1230)] shadow-[0_6px_16px_rgba(38,96,140,.12)] [clip-path:polygon(10px_0,100%_0,calc(100%-10px)_100%,0_100%)]'
         : 'rounded-xl border border-white/15 bg-white/5 text-gray-200';
   const btn = p5
-    ? 'bg-[#f0e9df] text-[#050505] [clip-path:polygon(4px_1px,calc(100%-1px)_3px,calc(100%-4px)_calc(100%-1px),1px_calc(100%-3px))]'
+    ? 'bg-[color:var(--p5-paper,#f0e9df)] text-[#050505] [clip-path:polygon(4px_1px,calc(100%-1px)_3px,calc(100%-4px)_calc(100%-1px),1px_calc(100%-3px))]'
     : p4
-      ? 'p4-onlight rounded-lg bg-[#ffd900] text-[#131313]'
+      ? 'p4-onlight rounded-lg bg-[color:var(--p4-yellow,#ffd900)] text-[#131313]'
       : bright
-        ? 'bg-[#1b57ff] text-white [clip-path:polygon(6px_0,100%_0,calc(100%-6px)_100%,0_100%)]'
+        ? 'bg-[color:var(--p3r-solid,#1b57ff)] text-white [clip-path:polygon(6px_0,100%_0,calc(100%-6px)_100%,0_100%)]'
         : 'rounded-lg bg-primary text-white';
   return (
     <div data-testid="turn-issue" data-kind={issue.kind} role="status" className={`flex items-center gap-3 py-2 pl-4 pr-3 text-xs font-bold ${box}`}>
@@ -1507,7 +1507,7 @@ const RecalledNote = ({ ids, bright }: { ids: string[]; bright: boolean }) => {
         想起了 {n} 件事 {open ? '▴' : '▾'}
       </button>
       {open && (
-        <ul className={`mt-1 space-y-1 ${bright ? 'text-[#0a1230]' : 'text-gray-300'}`}>
+        <ul className={`mt-1 space-y-1 ${bright ? 'text-[color:var(--p3r-ink,#0a1230)]' : 'text-gray-300'}`}>
           {items.map((it) => (
             <li key={it.id} className="flex items-start gap-2 text-[12px] leading-relaxed">
               {edit?.id === it.id ? (
@@ -1545,11 +1545,11 @@ const SourcesNote = ({ sources: all, bright, p4, p5 }: { sources: WebSource[]; b
   const n = sources.length;
   if (!n) return null;
   const box = p5
-    ? 'bg-[#050505] text-[#f0e9df]'
+    ? 'bg-[#050505] text-[color:var(--p5-paper,#f0e9df)]'
     : p4
-      ? 'rounded-xl bg-[#131313] text-[#fff6d0]'
+      ? 'rounded-xl bg-[#131313] text-[color:var(--p4-cream,#fff6d0)]'
       : bright
-        ? 'bg-white text-[#0a1230] shadow-[0_6px_16px_rgba(38,96,140,.12)]'
+        ? 'bg-white text-[color:var(--p3r-ink,#0a1230)] shadow-[0_6px_16px_rgba(38,96,140,.12)]'
         : 'rounded-xl border border-white/15 bg-white/5 text-gray-200';
   return (
     <div data-testid="web-sources" className={`mt-1.5 max-w-full overflow-hidden text-[12px] font-bold ${box}`}>

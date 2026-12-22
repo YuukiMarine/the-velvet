@@ -3,8 +3,9 @@
  *   Field 字段（标签 + 控件 + 说明）  Chips 单选 / 多选的小格子  CheckRow 勾选行  FormError 报错条
  *   SheetActions 底部那排按钮  AltButton 正文里的次要按钮  DangerButton 删除这一条  .vf-group 把几项归成一组的底板
  */
+import { useEffect, useRef } from 'react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import { t } from '@/i18n/core';
+import { t, copyText } from '@/i18n/core';
 import './parts.css';
 
 /** 一个字段。控件放在 children 里；不止一个控件（步进器、一排选项）时传 group，外层就不用 <label> 包，免得点空白处误触第一个；row = 标签在左、控件在右 */
@@ -19,7 +20,23 @@ export const Field = ({ label, hint, group = false, row = false, className = '',
   );
 };
 
-export const FormError = ({ children }: { children?: ReactNode }) => (children ? <p role="alert" className="vf-err">{children}</p> : null);
+/** 底部按钮一直看得见，结果却写在正文末尾：表单长的时候自己滚进来，不然像点了没反应 */
+const useReveal = (children: ReactNode) => {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const text = typeof children === 'string' ? children : !!children;
+  useEffect(() => { if (text) ref.current?.scrollIntoView({ block: 'nearest' }); }, [text]);
+  return ref;
+};
+/** 没成：报错条 */
+export const FormError = ({ children }: { children?: ReactNode }) => {
+  const ref = useReveal(children);
+  return children ? <p ref={ref} role="alert" className="vf-err">{typeof children === 'string' ? copyText(children) : children}</p> : null;
+};
+/** 成了：一句回话，不抢眼 */
+export const FormNote = ({ children }: { children?: ReactNode }) => {
+  const ref = useReveal(children);
+  return children ? <p ref={ref} role="status" className="vf-note">{typeof children === 'string' ? copyText(children) : children}</p> : null;
+};
 
 /** 放进 SheetModal 的 footer：左取消、右主操作 */
 export const SheetActions = ({ ok, onOk, onCancel, cancel, busy = false, disabled = false, danger = false }: {

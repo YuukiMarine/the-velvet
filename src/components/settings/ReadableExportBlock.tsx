@@ -81,19 +81,19 @@ export function ReadableExportBlock() {
   const subCls = sub ? '' : 'text-gray-500 dark:text-gray-400';
   const inkStyle = ink ? { color: ink } : undefined;
   const subStyle = sub ? { color: sub } : undefined;
-  const solid = p5 ? 'bg-[#050505] text-[#f0e9df]' : p3 ? 'bg-[#1b57ff] text-white' : 'bg-primary text-white';
+  const solid = p5 ? 'bg-[#050505] text-[color:var(--p5-paper,#f0e9df)]' : p3 ? 'bg-[color:var(--p3r-solid,#1b57ff)] text-white' : 'bg-primary text-white';
   const ghost = p5
     ? 'border-2 border-[#050505] text-[#050505]'
     : p3
-      ? 'border-2 border-[#1b57ff] text-[#1b57ff]'
+      ? 'border-2 border-[color:var(--p3r-blue,#1b57ff)] text-[color:var(--p3r-blue,#1b57ff)]'
       : 'border border-gray-300 text-gray-700 dark:border-gray-600 dark:text-gray-200';
-  const line = p5 ? 'border-[#050505]' : p3 ? 'border-[rgba(27,87,255,0.35)]' : 'border-gray-200 dark:border-gray-700';
-  const rowLine = p5 ? 'border-[rgba(5,5,5,0.2)]' : p3 ? 'border-[rgba(27,87,255,0.18)]' : 'border-gray-100 dark:border-gray-700';
+  const line = p5 ? 'border-[#050505]' : p3 ? 'border-[rgba(var(--p3r-blue-rgb,27,87,255),0.35)]' : 'border-gray-200 dark:border-gray-700';
+  const rowLine = p5 ? 'border-[rgba(5,5,5,0.2)]' : p3 ? 'border-[rgba(var(--p3r-blue-rgb,27,87,255),0.18)]' : 'border-gray-100 dark:border-gray-700';
   // 夜间配色下让系统画的日历小图标也跟着变浅（color-scheme）
   const field = p5
     ? 'border-2 border-[#050505] bg-white text-[#050505]'
     : p3
-      ? 'border border-[rgba(27,87,255,0.35)] bg-white text-[#0a1230] dark:[color-scheme:dark]'
+      ? 'border border-[rgba(var(--p3r-blue-rgb,27,87,255),0.35)] bg-white text-[color:var(--p3r-ink,#0a1230)] dark:[color-scheme:dark]'
       : 'border border-gray-300 bg-white text-gray-800 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:[color-scheme:dark]';
 
   return (

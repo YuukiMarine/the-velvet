@@ -21,7 +21,7 @@
  *   收场层必须 portal 到 body：App 树是 z-10 堆叠上下文，SheetModal 又 portal
  *   在 body（z-50），不出树的话 cutin 层 z 再高也被弹窗整个压住。
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAppStore } from '@/store';
@@ -31,10 +31,12 @@ import { BufferedTextInput } from '@/components/ui/BufferedTextInput';
 import { ReturnBackfillCalendar } from './ReturnBackfillCalendar';
 import { triggerSuccessFeedback } from '@/utils/feedback';
 import { useUiChannel } from '@/ui/useUiChannel';
+import { Field } from '@/ui/dialog/parts';
+import { useDialogBase } from '@/ui/dialog/base';
 import { useBoldness } from '@/utils/boldness';
 import { zClass } from '@/utils/zIndex';
-import { P5R, roughQuad, starPts, P5_TITLE_FONT } from '@/components/p5r/kit';
-import { P3R, slantClip } from '@/components/p3r/kit';
+import { P5R, starPts, P5_TITLE_FONT } from '@/components/p5r/kit';
+import { P3R } from '@/components/p3r/kit';
 
 /**
  * 欢迎语（用户定稿的文案红线）：
@@ -56,137 +58,12 @@ function welcomeLines(p: ReturnPayload): Seg[][] {
 type Mode = 'welcome' | 'calendar' | 'summary';
 type Chan = ReturnType<typeof useUiChannel>;
 
-/** 频道皮肤 token（内容层用；外壳皮肤由 SheetModal 基座负责） */
-const skinOf = (ch: Chan) => {
-  switch (ch) {
-    case 'p5':
-      return {
-        accent: P5R.red,
-        body: 'text-[#1c1a17]',
-        meta: 'text-[#6b675f]',
-        divider: 'border-[#05050526]',
-        outroVeil: 'rgba(5,5,5,0.8)',
-      };
-    case 'p3':
-      return {
-        accent: P3R.blue,
-        body: 'text-gray-800 dark:text-gray-100',
-        meta: 'text-gray-400 dark:text-gray-500',
-        divider: 'border-gray-100 dark:border-gray-700/60',
-        outroVeil: 'rgba(9,24,45,0.7)',
-      };
-    case 'p4':
-      return {
-        accent: '#e8890c',
-        body: 'text-[#131313] dark:text-gray-100',
-        meta: 'text-[#131313]/55 dark:text-gray-500',
-        divider: 'border-[#13131322] dark:border-gray-700/60',
-        outroVeil: 'rgba(42,30,2,0.66)',
-      };
-    default:
-      return {
-        accent: 'var(--color-primary)',
-        body: 'text-gray-800 dark:text-gray-100',
-        meta: 'text-gray-400 dark:text-gray-500',
-        divider: 'border-gray-100 dark:border-gray-700/60',
-        outroVeil: 'rgba(15,23,42,0.66)',
-      };
-  }
-};
-
-/** 元信息徽章（上次日期 / 第 N 次回来）：小而有形，频道化描边 */
-const MetaBadge = ({ ch, rot = 0, children }: { ch: Chan; rot?: number; children: React.ReactNode }) => {
-  if (ch === 'p5') {
-    return (
-      <span
-        className="inline-block bg-[#faf6ee] px-2.5 py-1 text-[11px] font-black text-[#050505]"
-        style={{ border: '2px solid #050505', boxShadow: '2px 2px 0 #050505', transform: `rotate(${rot}deg)` }}
-      >
-        {children}
-      </span>
-    );
-  }
-  if (ch === 'p3') {
-    return (
-      <span
-        className="inline-block px-3 py-1 text-[11px] font-black"
-        style={{ background: P3R.cyanFaint, color: P3R.ink, clipPath: slantClip(6) }}
-      >
-        {children}
-      </span>
-    );
-  }
-  if (ch === 'p4') {
-    return (
-      <span className="inline-block rounded-lg px-2.5 py-1 text-[11px] font-black text-[#131313]" style={{ background: 'var(--ui-paper, #fff6d0)', border: '1.5px solid #13131333' }}>
-        {children}
-      </span>
-    );
-  }
-  return (
-    <span className="inline-block rounded-lg bg-gray-100 px-2.5 py-1 text-[11px] font-bold text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-      {children}
-    </span>
-  );
-};
-
-/**
- * 大按钮（各频道主按钮制式）。首屏的两个入口与二级的「我回来了」共用同一副骨架——
- * 用户定稿：**首屏不放「我回来了」**，只给两个入口；进了二级、真的做出选择之后，
- * 才出现提交键。这样就不存在"什么都没选、手一滑就直接进去了"。
- * tone='ghost' 是同制式的次要皮（弱一档的底色，形状/投影全都保留）。
- */
-const ReturnButton = ({ ch, label, tone = 'solid', disabled, onPress }: {
-  ch: Chan; label: string; tone?: 'solid' | 'ghost'; disabled?: boolean; onPress: () => void;
-}) => {
-  const ghost = tone === 'ghost';
-  if (ch === 'p5') {
-    return (
-      <motion.button type="button" whileTap={disabled ? undefined : { x: 2, y: 3 }} onClick={onPress} disabled={disabled} className="relative mb-1 mr-1 w-full disabled:opacity-60">
-        <span aria-hidden className="absolute inset-0" style={{ transform: 'translate(4px,5px)', background: '#050505', clipPath: roughQuad(ghost ? 91.3 : 77.3, 6) }} />
-        <span aria-hidden className="absolute inset-0" style={{ background: ghost ? '#faf6ee' : P5R.red, clipPath: roughQuad(ghost ? 91.7 : 77.7, 5) }} />
-        <span className="relative block py-3.5 text-center text-[16px] font-black tracking-[0.14em]" style={{ fontFamily: P5_TITLE_FONT, color: ghost ? '#050505' : '#ffffff' }}>
-          {label}
-        </span>
-      </motion.button>
-    );
-  }
-  if (ch === 'p3') {
-    return (
-      <motion.button type="button" whileTap={disabled ? undefined : { scale: 0.97 }} onClick={onPress} disabled={disabled} className="relative w-full disabled:opacity-60">
-        <span className="block py-3.5 text-center text-[15px] font-black tracking-[0.14em] text-white" style={{ background: ghost ? P3R.grey : P3R.blue, clipPath: slantClip(12) }}>
-          {label}
-        </span>
-        {!ghost && <span aria-hidden className="absolute bottom-0 right-5 h-[6px] w-[16px]" style={{ background: P3R.magenta, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />}
-      </motion.button>
-    );
-  }
-  if (ch === 'p4') {
-    return (
-      <motion.button type="button" whileTap={disabled ? undefined : { scale: 0.97 }} onClick={onPress} disabled={disabled} className="w-full disabled:opacity-60">
-        <span
-          className="block py-3.5 text-center text-[15px] font-black tracking-[0.1em]"
-          style={ghost
-            ? { background: 'var(--ui-paper, #fff6d0)', color: '#131313', border: '2px solid #131313', borderRadius: 16, transform: 'skewX(-6deg)' }
-            : { background: '#131313', color: 'var(--ui-bg, #ffd900)', borderRadius: 16, transform: 'skewX(-6deg)' }}
-        >
-          <span className="inline-block" style={{ transform: 'skewX(6deg)' }}>{label}</span>
-        </span>
-      </motion.button>
-    );
-  }
-  return (
-    <button
-      type="button"
-      onClick={onPress}
-      disabled={disabled}
-      className={ghost
-        ? 'w-full rounded-2xl border border-gray-300 py-3.5 text-sm font-black text-gray-600 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300'
-        : 'w-full rounded-2xl bg-primary py-3.5 text-sm font-black text-white disabled:opacity-50'}
-    >
-      {label}
-    </button>
-  );
+/** 收场时盖上来的那层纱 */
+const OUTRO_VEIL: Record<Chan, string> = {
+  p5: 'rgba(5,5,5,0.8)',
+  p3: 'rgba(9,24,45,0.7)',
+  p4: 'rgba(42,30,2,0.66)',
+  neutral: 'rgba(15,23,42,0.66)',
 };
 
 // ── 收场演出「返场印章 · 三幕」──────────────────────────────────────────────
@@ -221,8 +98,7 @@ const ShockRing = ({ delay, to, color }: { delay: number; to: number; color: str
  *  初版 1.9s 里字母 1.3s 才落位，只剩 0.6s 就整层撤走，观感是「大字没出现过」。 */
 const OUTRO_MS = 2600;
 
-const ReturnOutro = ({ ch }: { ch: Chan }) => {
-  const sk = skinOf(ch);
+const ReturnOutro = ({ ch, boxRef }: { ch: Chan; boxRef: RefObject<HTMLDivElement> }) => {
   const starFill = ch === 'p5' ? P5R.red : ch === 'p3' ? P3R.blue : ch === 'p4' ? 'var(--p4-orange, #f9a11b)' : 'var(--color-primary)';
   const lineColor = ch === 'p5' ? P5R.red : ch === 'p3' ? P3R.cyan : ch === 'p4' ? '#f9a11b' : 'var(--color-primary)';
   const sealInk = ch === 'p4' ? '#131313' : '#ffffff';
@@ -254,9 +130,9 @@ const ReturnOutro = ({ ch }: { ch: Chan }) => {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.22 }}
-      className={`fixed inset-0 ${zClass.cutin} flex items-center justify-center overflow-hidden backdrop-blur-md`}
-      style={{ background: sk.outroVeil }}
-      aria-hidden
+      ref={boxRef} role="dialog" aria-modal="true" aria-label="欢迎回来"
+      className={`fixed inset-0 ${zClass.cutin} flex items-center justify-center overflow-hidden outline-none backdrop-blur-md`}
+      style={{ background: OUTRO_VEIL[ch] }}
     >
       {/* 背景装饰巨字（用户定稿）：WELCOME 从左推入、BACK 从右推入，
           **压在星章底下的一层**——不是排在星章下方的一行小字。
@@ -353,18 +229,26 @@ const ReturnOutro = ({ ch }: { ch: Chan }) => {
   );
 };
 
+/** 底部那排的两种按钮（皮由 .vs-foot 按频道给） */
+const GO = 'flex-1 rounded-xl bg-primary text-white disabled:opacity-50', QUIET = 'flex-1 rounded-xl bg-gray-100 disabled:opacity-50 dark:bg-gray-800';
+
 export function ReturnPanel({ payload, onClose }: { payload: ReturnPayload | null; onClose: () => void }) {
   const commitReturn = useAppStore(s => s.commitReturn);
   const ch = useUiChannel();
   const anim = useBoldness();
-  const sk = skinOf(ch);
   const [mode, setMode] = useState<Mode>('welcome');
   const [entries, setEntries] = useState<BackfillEntry[]>([]);
   const [summary, setSummary] = useState('');
   const [busy, setBusy] = useState(false);
   const [outro, setOutro] = useState(false);
+  const [left, setLeft] = useState(false);
+  // 收场演出不能中途退出：焦点关在里面，返回键和 ESC 都不做事
+  const { ref: outroRef } = useDialogBase(outro, () => {}, true);
 
   const lines2 = useMemo(() => (payload ? welcomeLines(payload) : []), [payload]);
+
+  /** 外面一收到 onClose 就把整块卸掉，退场没机会播：先在里面关上，播完再告诉它 */
+  const leave = () => { setLeft(true); window.setTimeout(onClose, 240); };
 
   const finish = async () => {
     if (!payload || busy) return;
@@ -372,10 +256,10 @@ export function ReturnPanel({ payload, onClose }: { payload: ReturnPayload | nul
     try {
       await commitReturn(payload, entries, mode === 'summary' ? summary : undefined);
       triggerSuccessFeedback();
-      if (!anim) { onClose(); return; }
+      if (!anim) { leave(); return; }
       // 收场演出：面板保持锁死（busy），三幕播完再真正关闭
       setOutro(true);
-      window.setTimeout(() => { setOutro(false); onClose(); }, OUTRO_MS);
+      window.setTimeout(() => { setOutro(false); leave(); }, OUTRO_MS);
     } catch {
       setBusy(false); // 只有失败才解锁重试；成功路径面板即将关闭
     }
@@ -384,42 +268,36 @@ export function ReturnPanel({ payload, onClose }: { payload: ReturnPayload | nul
   return (
     <>
       <SheetModal
-        isOpen={!!payload}
-        onClose={onClose}
+        isOpen={!!payload && !left}
+        onClose={leave}
         position="center"
         title="欢迎回来"
+        ghost="WELCOME"
         busy={busy}
         backdropBlur
         footer={
-          mode === 'welcome' ? (
-            /* 首屏只给两个入口，**不放「我回来了」**（用户定稿）：
-               提交键必须出现在做完选择之后的二级页，否则一次误触就算走完了整个回归。
-               真的什么都不想写，走标题栏的关闭键即可（那条路不落任何记录）。 */
-            <div className="space-y-2.5">
-              <p className={`text-center text-[11px] leading-relaxed ${sk.meta}`}>
-                {payload?.tier === 'recent'
-                  ? '想补上这几天也行，不补也行，空着的日子也是日子。'
-                  : '隔了有一阵子了。逐日回忆多半不准，不如用一句话说说这段时间。'}
-              </p>
-              {payload?.tier === 'recent' && (
-                <ReturnButton ch={ch} label="补记这几天" onPress={() => setMode('calendar')} />
-              )}
-              <ReturnButton
-                ch={ch}
-                label="用一句话概括"
-                tone={payload?.tier === 'recent' ? 'ghost' : 'solid'}
-                onPress={() => setMode('summary')}
-              />
-            </div>
-          ) : (
-            <ReturnButton ch={ch} label={busy ? '…' : '我回来了'} disabled={busy} onPress={() => void finish()} />
-          )
+          <div className="flex gap-3">
+            {mode === 'welcome' ? (
+              /* 首屏只给两个入口，**不放「我回来了」**（用户定稿）：
+                 提交键必须出现在做完选择之后的二级页，否则一次误触就算走完了整个回归。
+                 真的什么都不想写，走标题栏的关闭键即可（那条路不落任何记录）。 */
+              <>
+                <button type="button" onClick={() => setMode('summary')} className={payload?.tier === 'recent' ? QUIET : GO}>用一句话概括</button>
+                {payload?.tier === 'recent' && <button type="button" onClick={() => setMode('calendar')} className={GO}>补记这几天</button>}
+              </>
+            ) : (
+              <>
+                {mode === 'summary' && <button type="button" onClick={() => { setSummary(''); setMode('welcome'); }} disabled={busy} className={QUIET}>返回</button>}
+                <button type="button" onClick={() => void finish()} disabled={busy} aria-busy={busy || undefined} className={GO}>{busy ? '…' : '我回来了'}</button>
+              </>
+            )}
+          </div>
         }
       >
         {payload && (
-          <div className="space-y-4">
-            {/* ── 第一屏：两句欢迎，逐句换行、句末无句号；数字与属性名抬成频道强调色大字 ── */}
-            <div className={`text-[15px] font-bold leading-[1.7] ${sk.body}`}>
+          <div className="space-y-4 text-gray-800 dark:text-gray-100">
+            {/* ── 第一屏：两句欢迎，逐句换行、句末无句号；天数抬成频道强调色大字 ── */}
+            <div className="text-[15px] font-bold leading-[1.7]">
               {lines2.map((line, li) => (
                 <motion.p
                   key={li}
@@ -436,7 +314,8 @@ export function ReturnPanel({ payload, onClose }: { payload: ReturnPayload | nul
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ type: 'spring', stiffness: 380, damping: 22, delay: 0.2 + li * 0.12 + i * 0.05 }}
                         className="mx-0.5 inline-block align-baseline text-[24px] font-black not-italic leading-none tabular-nums"
-                        style={{ color: sk.accent }}
+                        // 强调色借勾选框那支（每个频道都压得住面板）；黄的那支是黑，天数要跳出来，单给一支深橙
+                        style={{ color: ch === 'p4' ? '#e8890c' : 'var(--fk-on)' }}
                       >
                         {s.t}
                       </motion.em>
@@ -452,11 +331,19 @@ export function ReturnPanel({ payload, onClose }: { payload: ReturnPayload | nul
               initial={anim ? { opacity: 0, y: 6 } : false}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: anim ? 0.16 : 0 }}
-              className="flex flex-wrap items-center gap-2"
+              className="flex flex-wrap gap-x-4 text-xs font-bold"
             >
-              <MetaBadge ch={ch} rot={-1.2}>上次 · {payload.lastSeenKey}</MetaBadge>
-              <MetaBadge ch={ch} rot={0.9}>第 {payload.returnCount} 次回来</MetaBadge>
+              <span>上次 · {payload.lastSeenKey}</span>
+              <span>第 {payload.returnCount} 次回来</span>
             </motion.div>
+
+            {mode === 'welcome' && (
+              <p className="text-sm leading-relaxed">
+                {payload.tier === 'recent'
+                  ? '想补上这几天也行，不补也行，空着的日子也是日子。'
+                  : '隔了有一阵子了。逐日回忆多半不准，不如用一句话说说这段时间。'}
+              </p>
+            )}
 
             {mode === 'calendar' && (
               <ReturnBackfillCalendar
@@ -468,34 +355,19 @@ export function ReturnPanel({ payload, onClose }: { payload: ReturnPayload | nul
             )}
 
             {mode === 'summary' && (
-              <div className="space-y-2">
-                <div className="flex items-baseline justify-between">
-                  <label className={`text-[12px] font-black ${sk.body}`}>这段时间过得怎么样</label>
-                  <button
-                    type="button"
-                    onClick={() => { setSummary(''); setMode('welcome'); }}
-                    className={`inline-flex items-center gap-1 text-[11px] font-bold ${sk.meta}`}
-                  >
-                    {/* 带回箭头：这是一步「返回」，不带箭头看起来像不可逆的放弃 */}
-                    <span aria-hidden>←</span>
-                    算了
-                  </button>
-                </div>
+              <Field label="这段时间过得怎么样" hint={`会记在 ${payload.lastSeenKey} 那一天，讲的是那段时间的事，不是今天的。`}>
                 <BufferedTextInput
                   value={summary}
                   onCommit={setSummary}
                   debounceMs={150}
                   placeholder="一句话就够，比如：忙完了一个大项目"
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-primary dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                  className="w-full px-3 py-2"
                   aria-label="这段时间的一句话概括"
                 />
-                <p className={`text-[10px] leading-relaxed ${sk.meta}`}>
-                  会记在 {payload.lastSeenKey} 那一天，讲的是那段时间的事，不是今天的。
-                </p>
-              </div>
+              </Field>
             )}
 
-            <p className={`border-t pt-3 text-[10px] leading-relaxed ${sk.divider} ${sk.meta}`}>
+            <p className="text-xs leading-relaxed opacity-80">
               补记的条目<b>不加点数</b>，也<b>不会修复连续天数</b>。
               那个数字记的是「没有断过」，补得回来它就不再代表任何东西了。
               回来这件事，本来就该有自己的名字。
@@ -504,7 +376,7 @@ export function ReturnPanel({ payload, onClose }: { payload: ReturnPayload | nul
         )}
       </SheetModal>
       {/* 收场演出 portal 到 body（原因见文件头注释） */}
-      {createPortal(<AnimatePresence>{outro && <ReturnOutro ch={ch} />}</AnimatePresence>, document.body)}
+      {createPortal(<AnimatePresence>{outro && <ReturnOutro ch={ch} boxRef={outroRef} />}</AnimatePresence>, document.body)}
     </>
   );
 }

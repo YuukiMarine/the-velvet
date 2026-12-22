@@ -32,7 +32,7 @@ const FaceButton = ({ icon, name, active, onClick, seed }: { icon: string; name:
   if (skin === 'p3') {
     return (
       <motion.button type="button" whileTap={{ scale: 0.94 }} onClick={onClick} aria-label={name} aria-pressed={active} title={name} className="flex min-h-[58px] items-center justify-center"
-        style={{ clipPath: 'polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)', background: active ? P3R.blue : 'var(--p3r-chip, #ddeef7)', boxShadow: active ? '0 8px 18px rgba(27,87,255,0.22)' : 'none' }}>
+        style={{ clipPath: 'polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)', background: active ? P3R.blue : 'var(--p3r-chip, #ddeef7)', boxShadow: active ? '0 8px 18px rgba(var(--p3r-blue-rgb,27,87,255),0.22)' : 'none' }}>
         <span className="text-[26px] leading-none">{icon}</span>
       </motion.button>
     );
@@ -106,7 +106,7 @@ export const SummarySection = () => {
         <Divider />
         <div role="button" tabIndex={0} data-setting-row="summaryNavigatorVoice" onClick={() => updateSettings({ summaryActivePresetId: NAVIGATOR_VOICE_ID })} onKeyDown={(e) => { if (e.key === 'Enter') updateSettings({ summaryActivePresetId: NAVIGATOR_VOICE_ID }); }}
           className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 transition-colors"
-          style={{ boxShadow: navigatorOn ? `inset 0 0 0 2px ${t.accent}` : `inset 0 0 0 1px ${skin === 'p5' ? P5R.ink : 'rgba(107,122,153,0.25)'}`, background: navigatorOn ? (skin === 'p5' ? '#f4dcd4' : 'rgba(27,87,255,0.06)') : 'transparent' }}>
+          style={{ boxShadow: navigatorOn ? `inset 0 0 0 2px ${t.accent}` : `inset 0 0 0 1px ${skin === 'p5' ? P5R.ink : 'rgba(107,122,153,0.25)'}`, background: navigatorOn ? (skin === 'p5' ? '#f4dcd4' : 'rgba(var(--p3r-blue-rgb,27,87,255),0.06)') : 'transparent' }}>
           <span aria-hidden className="h-3.5 w-3.5 shrink-0 rounded-full border-2" style={{ borderColor: navigatorOn ? t.accent : t.sub, background: navigatorOn ? t.accent : 'transparent' }} />
           <div className="min-w-0 flex-1">
             <span className="text-[14px] font-black" style={{ color: t.ink }}>助手 · {navigatorName}</span>
@@ -122,7 +122,7 @@ export const SummarySection = () => {
           {effectivePresets.map(preset => (
             <div key={preset.id}>
               {editingPresetId === preset.id && presetDraft ? (
-                <div className="space-y-2.5 rounded-xl p-3" style={{ boxShadow: `inset 0 0 0 1.5px ${t.accent}`, background: skin === 'p5' ? P5R.paperDim : 'rgba(27,87,255,0.05)' }}>
+                <div className="space-y-2.5 rounded-xl p-3" style={{ boxShadow: `inset 0 0 0 1.5px ${t.accent}`, background: skin === 'p5' ? P5R.paperDim : 'rgba(var(--p3r-blue-rgb,27,87,255),0.05)' }}>
                   <Input type="text" value={presetDraft.name} aria-label="风格名称" onChange={e => setPresetDraft({ ...presetDraft, name: e.target.value })} placeholder="风格名称" />
                   <Textarea value={presetDraft.systemPrompt} aria-label="system prompt" onChange={e => setPresetDraft({ ...presetDraft, systemPrompt: e.target.value })} placeholder="输入 system prompt…" rows={5} />
                   <div className="flex gap-2">
@@ -133,7 +133,7 @@ export const SummarySection = () => {
               ) : (
                 <div role="button" tabIndex={0} onClick={() => updateSettings({ summaryActivePresetId: preset.id })} onKeyDown={(e) => { if (e.key === 'Enter') updateSettings({ summaryActivePresetId: preset.id }); }}
                   className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 transition-colors"
-                  style={{ boxShadow: activePresetId === preset.id ? `inset 0 0 0 2px ${t.accent}` : `inset 0 0 0 1px ${skin === 'p5' ? P5R.ink : 'rgba(107,122,153,0.25)'}`, background: activePresetId === preset.id ? (skin === 'p5' ? '#f4dcd4' : 'rgba(27,87,255,0.06)') : 'transparent' }}>
+                  style={{ boxShadow: activePresetId === preset.id ? `inset 0 0 0 2px ${t.accent}` : `inset 0 0 0 1px ${skin === 'p5' ? P5R.ink : 'rgba(107,122,153,0.25)'}`, background: activePresetId === preset.id ? (skin === 'p5' ? '#f4dcd4' : 'rgba(var(--p3r-blue-rgb,27,87,255),0.06)') : 'transparent' }}>
                   <span aria-hidden className="h-3.5 w-3.5 shrink-0 rounded-full border-2" style={{ borderColor: activePresetId === preset.id ? t.accent : t.sub, background: activePresetId === preset.id ? t.accent : 'transparent' }} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">

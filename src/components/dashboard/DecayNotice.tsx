@@ -1,56 +1,26 @@
-import { AnimatePresence, motion } from 'motion/react';
-import { ModalPortal } from '@/components/ModalPortal';
+import { useState } from 'react';
+import { SheetModal } from '@/components/SheetModal';
+import { SheetActions } from '@/ui/dialog/parts';
 import { useAppStore } from '@/store';
 import type { AttributeId } from '@/types';
 
-/** 逆流衰减通知（中性皮）。portal 到 body：页内渲染会被 PageShell 的 stacking context 压在底部导航之下，见 ModalPortal */
+/** 逆流衰减通知：昨天有哪几项属性被扣了点 */
 export const DecayNotice = ({ attrs, onClose }: { attrs: AttributeId[]; onClose: () => void }) => {
   const names = useAppStore((s) => s.settings.attributeNames);
+  // 关的时候名单会被清空，退场那几帧接着显示原来那几项
+  const [shown, setShown] = useState(attrs);
+  if (attrs.length > 0 && attrs !== shown) setShown(attrs);
   return (
-    <ModalPortal>
-      <AnimatePresence>
-        {attrs.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
-            onClick={onClose}
-          >
-            <motion.div
-              initial={{ scale: 0.85, opacity: 0, y: 16 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              transition={{ type: 'spring', damping: 18, stiffness: 260 }}
-              className="bg-white dark:bg-gray-900 rounded-3xl p-6 max-w-sm w-full shadow-2xl"
-              onClick={e => e.stopPropagation()}
-            >
-              <div className="text-center mb-4">
-                <div className="text-4xl mb-3">🌊</div>
-                <h3 className="text-lg font-bold text-gray-900 dark:text-white">逆流侵蚀</h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                  以下属性连续3日无增长，已各扣减 1 点
-                </p>
-              </div>
-              <div className="space-y-2 mb-5">
-                {attrs.map(id => (
-                  <div key={id} className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800">
-                    <span className="text-sm font-semibold text-blue-800 dark:text-blue-300">{names[id]}</span>
-                    <span className="text-sm font-bold text-red-500">−1</span>
-                  </div>
-                ))}
-              </div>
-              <motion.button
-                whileTap={{ scale: 0.97 }}
-                onClick={onClose}
-                className="w-full py-2.5 rounded-xl bg-primary text-white text-sm font-bold"
-              >
-                知道了
-              </motion.button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </ModalPortal>
+    <SheetModal isOpen={attrs.length > 0} onClose={onClose} position="center" title="逆流侵蚀" footer={<SheetActions ok="知道了" onOk={onClose} />}>
+      <p className="mb-3 text-[14px] leading-relaxed text-gray-700 dark:text-gray-200">这几项连续 3 天没有增长，各扣 1 点。</p>
+      <ul className="vf-group space-y-2">
+        {shown.map((id) => (
+          <li key={id} className="flex items-baseline justify-between gap-3">
+            <span className="min-w-0 truncate text-[16px] font-bold text-gray-900 dark:text-white">{names[id]}</span>
+            <span className="shrink-0 text-[18px] font-black tabular-nums text-red-500">−1</span>
+          </li>
+        ))}
+      </ul>
+    </SheetModal>
   );
 };

@@ -3,6 +3,7 @@ import { CelebrationCutIn } from '@/components/CelebrationCutIn';
 import { UnlockCutInP5 } from '@/components/p5r/cutins';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { triggerLevelFeedback } from '@/utils/feedback';
+import { inSlot } from '@/themepack/SlotScope';
 
 /** 技能解锁庆祝 —— P7.2 第一波收编进 CelebrationCutIn 基座。
  *  P5R：与成就解锁共用 UnlockCutInP5 壳（同一张 p5-modal-07 制式，只换标题与副文）。 */
@@ -12,7 +13,7 @@ interface SkillUnlockModalProps {
   skillName: string;
 }
 
-export const SkillUnlockModal = ({ isOpen, onClose, skillName }: SkillUnlockModalProps) => {
+const SkillUnlockModalInner = ({ isOpen, onClose, skillName }: SkillUnlockModalProps) => {
   const channel = useUiChannel();
   if (channel === 'p5') {
     return (
@@ -52,3 +53,6 @@ export const SkillUnlockModal = ({ isOpen, onClose, skillName }: SkillUnlockModa
     </CelebrationCutIn>
   );
 };
+
+/** 主题包可以单独给庆祝弹窗指定一套形制 */
+export const SkillUnlockModal = inSlot('celebrate', SkillUnlockModalInner);

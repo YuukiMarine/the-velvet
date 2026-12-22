@@ -30,7 +30,7 @@ export function DeadlineTag({ todo, done = false }: { todo: Todo; done?: boolean
   }
   if (channel === 'p4') {
     const bg = hot(tone) ? '#e0301e' : tone === 'soon' ? 'var(--p4-orange, #f9a11b)' : '#131313';
-    const fg = tone === 'soon' ? '#131313' : '#fff6d0';
+    const fg = tone === 'soon' ? '#131313' : 'var(--p4-cream, #fff6d0)';
     return <span aria-label={label} className={`${base} rounded-full px-2 py-[3px]`} style={{ background: bg, color: fg }}>{text}</span>;
   }
   if (channel === 'p5') {

@@ -1,7 +1,5 @@
 import { forwardRef, useEffect, useRef, useState } from 'react';
-import type { ForwardedRef, KeyboardEvent, ReactNode } from 'react';
-import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import type { ForwardedRef, KeyboardEvent } from 'react';
 import {
   loginWithPassword,
   requestLoginOrSignupOTP,
@@ -11,7 +9,9 @@ import {
 } from '@/services/auth';
 import { useBackHandler } from '@/utils/useBackHandler';
 import { useAppStore } from '@/store';
-import { CloudConsentNotice } from './CloudConsentNotice';
+import { SheetModal } from '@/components/SheetModal';
+import { AltButton, Chips, Field, FormError, FormNote, SheetActions } from '@/ui/dialog/parts';
+import { CloudConsentModal } from './CloudConsentNotice';
 import type { RecordModel } from 'pocketbase';
 
 interface Props {
@@ -28,7 +28,7 @@ const RESEND_COOLDOWN = 60;
 
 export const LoginModal = ({ isOpen, onClose, onSuccess, origin = 'settings' }: Props) => {
   const [mode, setMode] = useState<AuthMode>('otp');
-  // 免责声明闸门（FS1.2）：没同意过就先出声明页，同意后本弹窗原地切到登录表单。
+  // 免责声明闸门（FS1.2）：没同意过就先出声明页，同意后换成登录表单。
   // 同意态存在 settings 里并随账号上云，多设备只需同意一次。
   const cloudConsentAt = useAppStore(s => s.settings.cloudConsentAt);
   const updateSettings = useAppStore(s => s.updateSettings);
@@ -81,20 +81,16 @@ export const LoginModal = ({ isOpen, onClose, onSuccess, origin = 'settings' }: 
     return () => clearTimeout(t);
   }, [cooldown]);
 
-  // Android 返回键：
-  //   - OTP 已进到验证码输入步骤（code）→ 先回到邮箱输入步骤（匹配组件内"返回"按钮）
-  //   - 其他情况 → 关闭整个登录弹窗（匹配"稍后再说"按钮）
-  //   注意：login 流程 loading 期间，"稍后再说"按钮本就没 disabled，因此 back 同样允许
-  useBackHandler(isOpen, () => {
-    if (mode === 'otp' && otpStep === 'code') {
-      setOtpStep('input');
-      setError('');
-      setInfo('');
-      setSignupInProgress(false);
-    } else {
-      onClose();
-    }
-  });
+  const backToInput = () => {
+    setOtpStep('input');
+    setError('');
+    setInfo('');
+    setSignupInProgress(false);
+  };
+  // Android 返回键：填验证码那一步先退回填邮箱（和「换个身份」一样）；其余时候由 SheetModal 关掉整个弹窗（和「稍后再说」一样，
+  // 登录请求在路上时也能关）。这一条在弹窗开着之后才入栈，所以压得住 SheetModal 自己那条
+  const inCode = mode === 'otp' && otpStep === 'code';
+  useBackHandler(isOpen && inCode, backToInput);
 
   // ── 登录 · 密码 ──────────────────────────────────
   const handlePasswordLogin = async () => {
@@ -189,151 +185,73 @@ export const LoginModal = ({ isOpen, onClose, onSuccess, origin = 'settings' }: 
     }
   };
 
-  const title = needConsent
-    ? '把数据交给云端之前'
-    : origin === 'welcome'
-      ? '欢迎归来，客人'
-      : '登录靛蓝色房间';
-  const subtitle = needConsent
-    ? '几句实话，读完再决定'
-    : '验证码最省心——没登记过的邮箱也能直接进';
+  // 密码登录失败会带好几行解释和服务端原话：报错条里只放第一句，其余当正文写在下面
+  const [errorHead, ...errorMore] = error.split('\n');
+  const submit = mode === 'password' ? handlePasswordLogin : inCode ? handleVerifyOTP : handleSendOTP;
+  const okText = mode === 'password'
+    ? (loading ? '登录中…' : '进入房间')
+    : !inCode
+      ? (loading ? '发送中…' : '发送验证码')
+      : loading ? '验证中…' : signupInProgress ? <>完成登记<small className="block text-[12px] leading-tight">进入房间</small></> : '进入房间';
 
-  // portal 到 body：脱离 App.tsx `relative z-10` stacking context（见 zIndex.ts 头注释）。
-  // createPortal 必须包在 AnimatePresence 外侧，否则 exit 失效（参考 ConfirmDialog）。
-  return createPortal(
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          // z-[150]：system 段（见 zIndex.ts），值沿用
-          className="fixed inset-0 z-[150] flex items-center justify-center p-4"
-          style={{
-            background:
-              'radial-gradient(ellipse at center, rgba(30,20,60,0.85) 0%, rgba(8,6,20,0.96) 100%)',
-            backdropFilter: 'blur(8px)',
-          }}
-          // 不在蒙层点击时关闭——用底部"稍后再说"按钮或右上关闭；避免误触丢掉输入
-        >
-          <motion.div
-            initial={{ scale: 0.92, opacity: 0, y: 20 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.95, opacity: 0, y: 10 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-            onClick={e => e.stopPropagation()}
-            className="relative w-full max-w-md rounded-2xl overflow-hidden"
-            style={{
-              background: 'linear-gradient(180deg, #1a1a3e 0%, #0f0f2e 100%)',
-              border: '1px solid rgba(196, 181, 253, 0.25)',
-              boxShadow: '0 30px 80px rgba(0,0,0,0.5), 0 0 40px rgba(124,58,237,0.25)',
-            }}
-          >
-            <div className="px-7 pt-7 pb-2 text-center">
-              <div className="text-[11px] tracking-[0.5em] font-semibold" style={{ color: '#a78bfa' }}>
-                THE VELVET
-              </div>
-              <div className="text-lg leading-none my-2" style={{ color: '#6b7ca8' }}>◆</div>
-              <h2 className="text-xl font-serif" style={{ color: '#f5e6ff' }}>{title}</h2>
-              <p className="text-xs mt-2 leading-relaxed" style={{ color: '#a89dc0' }}>{subtitle}</p>
-            </div>
+  return (
+    <>
+      <CloudConsentModal
+        variant="gate"
+        isOpen={isOpen && needConsent}
+        onAccept={() => { void updateSettings({ cloudConsentAt: new Date().toISOString() }); }}
+        onDecline={onClose}
+      />
+      <SheetModal
+        isOpen={isOpen && !needConsent}
+        onClose={onClose}
+        position="center"
+        // 点外面不关：误触一下，填到一半的邮箱、验证码就没了
+        closeOnBackdrop={false}
+        title={origin === 'welcome' ? '欢迎归来' : '登录云端'}
+        footer={<SheetActions cancel="稍后再说" onCancel={onClose} ok={okText} onOk={() => { void submit(); }} disabled={loading} />}
+      >
+        {/* 两个 Tab：验证码（默认） / 密码 */}
+        <Chips
+          label="登录方式"
+          cols={2}
+          value={mode}
+          onPick={setMode}
+          items={[{ value: 'otp', label: '验证码 · 推荐' }, { value: 'password', label: '密码' }]}
+        />
 
-            <div
-              className="mx-7 my-4 h-px"
-              style={{
-                background: 'linear-gradient(90deg, transparent, rgba(196,181,253,0.4), transparent)',
-              }}
-            />
-
-            {needConsent ? (
-              <CloudConsentNotice
-                onAccept={() => { void updateSettings({ cloudConsentAt: new Date().toISOString() }); }}
-                onDecline={onClose}
+        {inCode ? (
+          <OTPCodeStep
+            code={code}
+            setCode={setCode}
+            loading={loading}
+            cooldown={cooldown}
+            signupInProgress={signupInProgress}
+            onBack={backToInput}
+            onVerify={handleVerifyOTP}
+            onResend={handleResendOTP}
+            firstInputRef={firstInputRef}
+          />
+        ) : (
+          <>
+            <Field
+              label="UserID 或邮箱"
+              hint={mode === 'otp' ? '新客人直接填邮箱——第一次验证就相当于登记。' : '验证码最省心——没登记过的邮箱也能直接进'}
+              className="mt-4"
+            >
+              <TextInput
+                ref={firstInputRef}
+                type="text"
+                value={identity}
+                onChange={v => setIdentity(v.toLowerCase())}
+                placeholder="alice_in_velvet 或 your@email.com"
+                autoComplete="username email"
+                onEnter={mode === 'otp' ? handleSendOTP : handlePasswordLogin}
               />
-            ) : (
-            <div className="px-7 pb-6">
-              {/* 两个 Tab：验证码（默认） / 密码 */}
-              <div
-                className="grid grid-cols-2 gap-1 p-1 rounded-lg mb-5"
-                style={{ background: 'rgba(124,58,237,0.08)', border: '1px solid rgba(196,181,253,0.15)' }}
-              >
-                {([
-                  { id: 'otp', label: '验证码' },
-                  { id: 'password', label: '密码' },
-                ] as Array<{ id: AuthMode; label: string }>).map(t => {
-                  const active = mode === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      onClick={() => setMode(t.id)}
-                      className="py-1.5 rounded-md text-[11px] font-semibold tracking-wider transition-all"
-                      style={{
-                        background: active ? 'rgba(167,139,250,0.25)' : 'transparent',
-                        color: active ? '#f5e6ff' : '#a89dc0',
-                        border: active ? '1px solid rgba(196,181,253,0.4)' : '1px solid transparent',
-                      }}
-                    >
-                      {t.label}
-                      {t.id === 'otp' && <span className="ml-1 text-[9px]" style={{ color: '#86efac' }}>· 推荐</span>}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {mode === 'otp' ? (
-                otpStep === 'input' ? (
-                  <>
-                    <Label>UserID 或邮箱</Label>
-                    <TextInput
-                      ref={firstInputRef}
-                      type="text"
-                      value={identity}
-                      onChange={v => setIdentity(v.toLowerCase())}
-                      placeholder="alice_in_velvet 或 your@email.com"
-                      autoComplete="username email"
-                      onEnter={handleSendOTP}
-                    />
-                    <p className="mt-2 text-[10px] leading-relaxed" style={{ color: '#8b7ca8' }}>
-                      新客人直接填邮箱——第一次验证就相当于登记。
-                    </p>
-                    {error && <ErrorText>{error}</ErrorText>}
-                    {info && <InfoText>{info}</InfoText>}
-                    <div className="mt-6">
-                      <PrimaryButton loading={loading} onClick={handleSendOTP}>
-                        {loading ? '发送中…' : '发送验证码'}
-                      </PrimaryButton>
-                    </div>
-                  </>
-                ) : (
-                  <OTPCodeStep
-                    code={code}
-                    setCode={setCode}
-                    error={error}
-                    info={info}
-                    loading={loading}
-                    cooldown={cooldown}
-                    signupInProgress={signupInProgress}
-                    onBack={() => { setOtpStep('input'); setError(''); setInfo(''); setSignupInProgress(false); }}
-                    onVerify={handleVerifyOTP}
-                    onResend={handleResendOTP}
-                    firstInputRef={firstInputRef}
-                  />
-                )
-              ) : (
-                <>
-                  <Label>UserID 或邮箱</Label>
-                  <TextInput
-                    ref={firstInputRef}
-                    type="text"
-                    value={identity}
-                    onChange={v => setIdentity(v.toLowerCase())}
-                    placeholder="alice_in_velvet 或 your@email.com"
-                    autoComplete="username email"
-                    onEnter={handlePasswordLogin}
-                  />
-                  <div className="h-4" />
-                  <Label>密码</Label>
+            </Field>
+            {mode === 'password' && (
+              <>
+                <Field label="密码" className="mt-4">
                   <TextInput
                     type="password"
                     value={password}
@@ -342,73 +260,31 @@ export const LoginModal = ({ isOpen, onClose, onSuccess, origin = 'settings' }: 
                     autoComplete="current-password"
                     onEnter={handlePasswordLogin}
                   />
-                  {error && <ErrorText>{error}</ErrorText>}
-                  {info && <InfoText>{info}</InfoText>}
-                  <div className="mt-6">
-                    <PrimaryButton loading={loading} onClick={handlePasswordLogin}>
-                      {loading ? '登录中…' : '进入房间'}
-                    </PrimaryButton>
-                  </div>
-                </>
-              )}
-
-              {/* 忘记密码（仅密码 Tab 可见） */}
-              {mode === 'password' && (
-                <div className="mt-5 text-right">
-                  <button
-                    onClick={handleForgotPassword}
-                    disabled={loading}
-                    className="text-[11px] hover:opacity-80 transition-opacity disabled:opacity-40"
-                    style={{ color: '#8b7ca8' }}
-                  >
-                    忘记密码？
-                  </button>
+                </Field>
+                <div className="mt-2.5 text-right">
+                  <AltButton className="vf-sm" onClick={handleForgotPassword} disabled={loading}>忘记密码？</AltButton>
                 </div>
-              )}
-
-              <div
-                className="mt-5 pt-4 border-t text-[10px] text-center leading-relaxed"
-                style={{ borderColor: 'rgba(196,181,253,0.15)', color: '#6b7ca8' }}
-              >
-                新客人也可以直接填邮箱，第一次验证就等于登记
-              </div>
-
-              <div className="mt-3 text-center">
-                <button
-                  onClick={onClose}
-                  className="text-xs hover:opacity-80 transition-opacity"
-                  style={{ color: '#6b7ca8' }}
-                >
-                  稍后再说
-                </button>
-              </div>
-            </div>
+              </>
             )}
+          </>
+        )}
 
-            <div
-              className="pb-5 pt-1 text-center text-[10px] tracking-[0.3em]"
-              style={{ color: '#4c4878' }}
-            >
-              —— THE VELVET ——
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>,
-    document.body,
+        <FormError>{errorHead}</FormError>
+        {errorMore.length > 0 && <p className="mt-2 whitespace-pre-wrap text-[13px] leading-relaxed">{errorMore.join('\n')}</p>}
+        <FormNote>{info}</FormNote>
+      </SheetModal>
+    </>
   );
 };
 
 // ── OTP 验证码输入步骤 ─────────────────────────────────────
 
 function OTPCodeStep({
-  code, setCode, error, info, loading, cooldown, signupInProgress,
+  code, setCode, loading, cooldown, signupInProgress,
   onBack, onVerify, onResend, firstInputRef,
 }: {
   code: string;
   setCode: (v: string) => void;
-  error: string;
-  info: string;
   loading: boolean;
   cooldown: number;
   signupInProgress: boolean;
@@ -424,54 +300,29 @@ function OTPCodeStep({
 
   return (
     <>
-      {signupInProgress && (
-        <div
-          className="mb-3 px-3 py-2 rounded-lg text-[11px] leading-relaxed"
-          style={{
-            background: 'rgba(16,185,129,0.12)',
-            border: '1px solid rgba(16,185,129,0.35)',
-            color: '#86efac',
-          }}
-        >
-          新客人登记中——输入验证码即为你开一个房间。UserID 可以稍后在设置里补。
-        </div>
-      )}
-      <Label>验证码</Label>
-      <TextInput
-        ref={firstInputRef}
-        type="text"
-        inputMode="numeric"
-        value={code}
-        onChange={v => setCode(v.replace(/\D/g, '').slice(0, 8))}
-        placeholder="----"
-        autoComplete="one-time-code"
-        onEnter={onVerify}
-        centered
-        mono
-      />
-      {error && <ErrorText>{error}</ErrorText>}
-      {info && <InfoText>{info}</InfoText>}
-      <div className="mt-6">
-        <PrimaryButton loading={loading} onClick={onVerify}>
-          {loading ? '验证中…' : (signupInProgress ? '完成登记 · 进入房间' : '进入房间')}
-        </PrimaryButton>
-      </div>
-      <div className="mt-4 flex items-center justify-between text-xs">
-        <button
-          onClick={onBack}
-          className="hover:opacity-80 transition-opacity"
-          style={{ color: '#6b7ca8' }}
-        >
-          ← 换个身份
-        </button>
-        <button
-          onClick={onResend}
-          disabled={cooldown > 0 || loading}
-          className="transition-opacity disabled:opacity-40"
-          style={{ color: cooldown > 0 ? '#4c4878' : '#a78bfa' }}
-        >
+      <Field
+        label="验证码"
+        hint={signupInProgress ? '输入验证码即为你开一个房间。UserID 可以稍后在设置里补。' : undefined}
+        className="mt-4"
+      >
+        <TextInput
+          ref={firstInputRef}
+          type="text"
+          inputMode="numeric"
+          value={code}
+          onChange={v => setCode(v.replace(/\D/g, '').slice(0, 8))}
+          placeholder="----"
+          autoComplete="one-time-code"
+          onEnter={onVerify}
+          centered
+          mono
+        />
+      </Field>
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <AltButton className="vf-sm" onClick={onBack}>← 换个身份</AltButton>
+        <AltButton className="vf-sm" onClick={onResend} disabled={cooldown > 0 || loading}>
           {cooldown > 0 ? `重发 (${cooldown}s)` : '重新发送'}
-        </button>
+        </AltButton>
       </div>
     </>
   );
@@ -480,13 +331,7 @@ function OTPCodeStep({
 // 保留 requestOTPByEmail 以备后续使用（当前 UI 未直接调用）
 void requestOTPByEmail;
 
-// ── 共享小组件 ─────────────────────────────────────────────
-
-const Label = ({ children }: { children: ReactNode }) => (
-  <label className="block text-xs mb-2 tracking-wider" style={{ color: '#c8c2e0' }}>
-    {children}
-  </label>
-);
+// ── 输入框 ─────────────────────────────────────────────
 
 interface TextInputProps {
   type: string;
@@ -521,8 +366,7 @@ const TextInput = forwardRef(
       }
     };
     const className = [
-      'w-full px-4 py-3 rounded-lg text-sm outline-none transition-colors',
-      'focus:border-violet-400',
+      'w-full px-4 py-3',
       centered ? 'text-center' : '',
       mono ? 'font-mono tracking-[0.4em] text-lg' : '',
     ].join(' ');
@@ -550,60 +394,8 @@ const TextInput = forwardRef(
         autoComplete={autoComplete}
         inputMode={inputMode}
         className={className}
-        style={{
-          background: 'rgba(124,58,237,0.08)',
-          border: '1px solid rgba(196,181,253,0.22)',
-          color: '#f5e6ff',
-        }}
       />
     );
   }
 );
 TextInput.displayName = 'LoginTextInput';
-
-const ErrorText = ({ children }: { children: ReactNode }) => (
-  <motion.p
-    initial={{ opacity: 0, y: -4 }}
-    animate={{ opacity: 1, y: 0 }}
-    className="mt-3 text-xs leading-relaxed whitespace-pre-wrap"
-    style={{ color: '#fca5a5' }}
-  >
-    {children}
-  </motion.p>
-);
-
-const InfoText = ({ children }: { children: ReactNode }) => (
-  <motion.p
-    initial={{ opacity: 0, y: -4 }}
-    animate={{ opacity: 1, y: 0 }}
-    className="mt-3 text-xs leading-relaxed"
-    style={{ color: '#86efac' }}
-  >
-    {children}
-  </motion.p>
-);
-
-const PrimaryButton = ({
-  loading,
-  onClick,
-  children,
-}: {
-  loading: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) => (
-  <motion.button
-    whileHover={{ scale: loading ? 1 : 1.01 }}
-    whileTap={{ scale: loading ? 1 : 0.98 }}
-    disabled={loading}
-    onClick={onClick}
-    className="w-full py-3 rounded-lg text-sm font-medium disabled:opacity-60 transition-opacity"
-    style={{
-      background: 'linear-gradient(135deg, #7c3aed, #6d28d9, #4f46e5)',
-      boxShadow: '0 4px 22px rgba(124,58,237,0.38)',
-      color: '#fff',
-    }}
-  >
-    {children}
-  </motion.button>
-);

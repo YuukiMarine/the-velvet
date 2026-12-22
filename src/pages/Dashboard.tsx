@@ -37,6 +37,8 @@ import { BigDealPanel } from '@/components/bigdeal/BigDealPanel';
 import { HomeYearCard } from '@/components/annual/HomeYearCard';
 import { useSkyBadge } from '@/components/sky/useSkyBadge';
 import { WeatherGlyph } from '@/components/sky/WeatherGlyph';
+import { useCopyVersion } from '@/i18n/core';
+import { usePack } from '@/themepack/runtime';
 
 // Seeded random: picks a stable index per session (changes on every page open)
 const sessionSeed = Math.random();
@@ -564,7 +566,7 @@ const P4SkyBadge = () => {
       ) : (
         <svg viewBox="0 0 36 36" width={14} height={14} aria-hidden>
           <circle cx="18" cy="18" r="16" fill="#3a3a3a" />
-          <path d={p4MoonLit(m.phase, 16, 18)} fill="#ffd900" />
+          <path d={p4MoonLit(m.phase, 16, 18)} fill="var(--p4-yellow, #ffd900)" />
         </svg>
       )}
       <span className="truncate text-[9px] font-black leading-none tracking-wide" style={{ color: '#fff3c4' }}>
@@ -587,12 +589,13 @@ export const Dashboard = () => {
   const p4TitleRef = useRef<HTMLHeadingElement | null>(null);
   // 只在挂载 / 换主题时量一次（第 4 轮）：以前没写依赖，每次重渲染都强制回流两次
   const themeForFit = useAppStore(s => s.user?.theme);
+  const copyVersion = useCopyVersion(); // 主题包换了名字也要重量
   useEffect(() => {
     const fit = () => fitOneLine(p4TitleRef.current, { min: 24, baseFontSize: 46 });
     fit();
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
-  }, [themeForFit]);
+  }, [themeForFit, copyVersion]);
   // 逐字段订阅（v2.6.5 性能整改 A2）：原来是一句无选择器的 useAppStore()，
   // 于是订阅目标是**整个 state 对象**——setState 每次都换新对象，任何一次写入
   // （记账、同步落库、战斗状态…）都会重渲染整张首页。首页是常驻页，代价最大。
@@ -722,8 +725,10 @@ export const Dashboard = () => {
   // In dark mode the UI background is dark, so light text always reads better on the colored banner
   // P4（p4-redraw 定稿）：问候卡是黑色斜板，文字奶油/黄，覆盖亮暗判定
   const isP4 = useUiChannel() === 'p4';
-  const useLightText = settings.darkMode || !bannerLight;
-  const textClass = isP4 ? 'text-[#fff6d0]' : useLightText ? 'text-white' : 'text-black/90';
+  const pack = usePack();
+  // 主题包的问候卡底色（--vt-hero）一律按白字调好了深浅
+  const useLightText = !!pack || settings.darkMode || !bannerLight;
+  const textClass = isP4 ? 'text-[color:var(--p4-cream,#fff6d0)]' : useLightText ? 'text-white' : 'text-black/90';
   const textMutedClass = isP4 ? 'text-[var(--ui-bg)]' : useLightText ? 'text-white/70' : 'text-black/50';
   const textSecondaryClass = isP4 ? 'text-[#fff6d0]/80' : useLightText ? 'text-white/80' : 'text-black/60';
   const trackClass = isP4 ? 'bg-white/15' : useLightText ? 'bg-white/20' : 'bg-black/10';
@@ -908,6 +913,7 @@ export const Dashboard = () => {
           <h1
             ref={p4TitleRef}
             // 不再 break-words：宁可缩小也不折行（见上面的 fitOneLine effect）
+            data-vt="title"
             className="relative w-[62%] whitespace-nowrap text-[46px] font-black leading-[1.05] tracking-tight text-[#131313]"
             style={{ fontFamily: 'var(--p4-display-font, serif)' }}
           >
@@ -936,7 +942,7 @@ export const Dashboard = () => {
         style={
           isP4
             ? { background: '#131313', borderRadius: 18, transform: 'skewX(-2deg)', boxShadow: '0 5px 0 rgba(19,19,19,0.2)' }
-            : { background: 'color-mix(in srgb, color-mix(in hsl, var(--color-primary) 30%, gray) 92%, transparent)' }
+            : { background: 'var(--vt-hero, color-mix(in srgb, color-mix(in hsl, var(--color-primary) 30%, gray) 92%, transparent))' }
         }
       >
        <div style={isP4 ? { transform: 'skewX(2deg)' } : undefined}>
@@ -1005,7 +1011,7 @@ export const Dashboard = () => {
                 style={{
                   background: isP4
                     ? 'linear-gradient(to right, var(--p4-orange, #f9a11b), var(--ui-bg))'
-                    : 'linear-gradient(to right, #EF4444, #3B82F6, #F59E0B)',
+                    : 'var(--vt-hero-bar, linear-gradient(to right, #EF4444, #3B82F6, #F59E0B))',
                 }}
                 initial={{ width: 0 }}
                 animate={{ width: `${totalCount > 0 ? (completedCount / totalCount) * 100 : 0}%` }}
@@ -1322,7 +1328,7 @@ export const Dashboard = () => {
                   key={rp.id}
                   aria-hidden
                   className="pointer-events-none absolute z-30 rounded-full"
-                  style={{ left: rp.x, top: rp.y, border: '3px solid var(--p4-orange, #f9a11b)', background: 'radial-gradient(circle, rgba(255,214,90,0.45) 0%, rgba(249,161,27,0) 70%)' }}
+                  style={{ left: rp.x, top: rp.y, border: '3px solid var(--p4-orange, #f9a11b)', background: 'radial-gradient(circle, rgba(255,214,90,0.45) 0%, rgba(var(--p4-orange-rgb,249,161,27),0) 70%)' }}
                   initial={{ width: 16, height: 16, x: '-50%', y: '-50%', opacity: 0.9 }}
                   animate={{ width: 250, height: 250, opacity: 0 }}
                   exit={{ opacity: 0 }}

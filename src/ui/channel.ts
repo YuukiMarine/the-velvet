@@ -14,6 +14,7 @@
  * 挂载时机与 data-theme 完全同步（store 三个写点），不单独持久化。
  */
 import type { ThemeType } from '@/types';
+import { pokePackForm } from '@/themepack/runtime';
 
 export type UIChannel = 'p5' | 'p4' | 'p3' | 'neutral';
 
@@ -52,6 +53,7 @@ export const currentChannel = (): UIChannel =>
  */
 export const syncDarkClass = (darkMode: boolean): void => {
   document.documentElement.classList.toggle('dark', darkMode && currentChannel() !== 'p5');
+  pokePackForm();
 };
 
 // ── ChannelSkin：频道级语气与文案词典（guide §10.1 / §12.2）──────────────────

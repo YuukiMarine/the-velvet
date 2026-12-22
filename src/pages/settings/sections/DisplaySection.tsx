@@ -29,7 +29,7 @@ const OptionBlock = ({ on, label, hint, onToggle, seed }: { on: boolean; label: 
   if (skin === 'p3') {
     return (
       <motion.button type="button" whileTap={{ scale: 0.94 }} onClick={onToggle} aria-pressed={on} title={hint} className="relative flex flex-col items-center gap-1.5">
-        <span className="relative h-12 w-full overflow-hidden" style={{ clipPath: 'polygon(11px 0, 100% 0, calc(100% - 11px) 100%, 0 100%)', background: on ? P3R.blue : t.chip, boxShadow: on ? '0 8px 18px rgba(27,87,255,0.22)' : 'none' }}>
+        <span className="relative h-12 w-full overflow-hidden" style={{ clipPath: 'polygon(11px 0, 100% 0, calc(100% - 11px) 100%, 0 100%)', background: on ? P3R.blue : t.chip, boxShadow: on ? '0 8px 18px rgba(var(--p3r-blue-rgb,27,87,255),0.22)' : 'none' }}>
           <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: `repeating-linear-gradient(115deg, transparent 0 12px, ${on ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.55)'} 12px 15px)` }} />
         </span>
         <span className="whitespace-nowrap text-[11px] font-black leading-tight" style={{ color: on ? P3R.blue : t.ink }}>{label}</span>

@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { useState, useEffect, useRef, type CSSProperties } from 'react';
 import { VelvetRoomSplash } from '@/components/splash/VelvetRoomSplash';
+import { latinName, latinWord } from '@/i18n/core';
 
 type SplashStyle = 'velvet' | 'p5' | 'p3' | 'p4';
 type SplashSpeedOption = 'fast' | 'normal' | 'slow';
@@ -408,7 +409,7 @@ function P5Splash({ onComplete, s }: { onComplete: () => void; s: number }) {
               color: '#cc0018',
               letterSpacing: '0.45em',
               textTransform: 'uppercase' as const,
-            }}>THE VELVET</span>
+            }}>{latinName()}</span>
           </div>
         </div>
       )}
@@ -447,10 +448,10 @@ function P5Splash({ onComplete, s }: { onComplete: () => void; s: number }) {
       {phase >= 3 && (
         <>
           {[
-            { text: 'THE', top: '26%', left: '5%', rot: -12, delay: 0.05 },
-            { text: 'VELVET', top: '28%', left: '20%', rot: 5, delay: 0.08 },
-            { text: 'THE', top: '66%', right: '5%', rot: -8, delay: 0.10 },
-            { text: 'VELVET', top: '68%', right: '18%', rot: 6, delay: 0.13 },
+            { text: latinName().split(' ')[0], top: '26%', left: '5%', rot: -12, delay: 0.05 },
+            { text: latinWord(), top: '28%', left: '20%', rot: 5, delay: 0.08 },
+            { text: latinName().split(' ')[0], top: '66%', right: '5%', rot: -8, delay: 0.10 },
+            { text: latinWord(), top: '68%', right: '18%', rot: 6, delay: 0.13 },
           ].map((frag, i) => (
             <motion.div key={i}
               initial={{ opacity: 0, scale: 0 }}
@@ -918,7 +919,7 @@ function P3Splash({ onComplete, s }: { onComplete: () => void; s: number }) {
                 color: 'transparent', WebkitTextStroke: '1px rgba(53,209,232,0.24)',
                 animation: `p3s-vdrift ${1.6 * s}s linear ${0.4 * s}s both`,
               }}>
-                THE VELVET
+                {latinName()}
               </div>
             </div>
             <div className="absolute right-[2%] top-0 bottom-0 flex items-center pointer-events-none select-none overflow-hidden">
@@ -929,7 +930,7 @@ function P3Splash({ onComplete, s }: { onComplete: () => void; s: number }) {
                 color: 'transparent', WebkitTextStroke: '1px rgba(27,87,255,0.28)',
                 animation: `p3s-vdrift-r ${1.6 * s}s linear ${0.55 * s}s both`,
               }}>
-                THE VELVET
+                {latinName()}
               </div>
             </div>
           </>
@@ -1380,7 +1381,7 @@ function P4Splash({ onComplete, s }: { onComplete: () => void; s: number }) {
           <div className="inline-block bg-black py-2 px-1"
             style={{ fontSize: 'clamp(0.6rem,2vw,0.82rem)' }}>
             <span className="font-black tracking-[0.25em] uppercase" style={{ color: '#f4cc0a' }}>
-              {'⚠ THE VELVET ⚠ CAUTION ⚠ THE VELVET ⚠ DANGER ⚠ THE VELVET ⚠ CAUTION ⚠ THE VELVET ⚠ DANGER ⚠ THE VELVET ⚠ CAUTION ⚠ THE VELVET ⚠ DANGER '}
+              {'⚠ THE VELVET ⚠ CAUTION ⚠ THE VELVET ⚠ DANGER ⚠ THE VELVET ⚠ CAUTION ⚠ THE VELVET ⚠ DANGER ⚠ THE VELVET ⚠ CAUTION ⚠ THE VELVET ⚠ DANGER '.split('THE VELVET').join(latinName())}
             </span>
           </div>
         </div>
@@ -1401,7 +1402,7 @@ function P4Splash({ onComplete, s }: { onComplete: () => void; s: number }) {
           <div className="inline-block bg-[#1a1a1a]/90 py-1.5 px-1"
             style={{ fontSize: 'clamp(0.5rem,1.6vw,0.7rem)' }}>
             <span className="font-black tracking-[0.3em] uppercase" style={{ color: '#f4cc0a' }}>
-              {'THE VELVET ▪ THE VELVET ▪ THE VELVET ▪ THE VELVET ▪ THE VELVET ▪ THE VELVET ▪ THE VELVET ▪ THE VELVET ▪ '}
+              {'THE VELVET ▪ THE VELVET ▪ THE VELVET ▪ THE VELVET ▪ THE VELVET ▪ THE VELVET ▪ THE VELVET ▪ THE VELVET ▪ '.split('THE VELVET').join(latinName())}
             </span>
           </div>
         </div>
@@ -1443,7 +1444,7 @@ function P4Splash({ onComplete, s }: { onComplete: () => void; s: number }) {
               transform: 'skewX(-10deg)',
             }}
           >
-            THE VELVET
+            {latinName()}
           </motion.div>
         </motion.div>
       </div>

@@ -6,16 +6,19 @@
  *   P4R  Stats 那一屏——一只大圆盘：柠檬黄底、橙色圆环，环上一圈衬线大字；深灰斜签「✦ 标题」，内容放在浅黄卡片上
  *   P5   剪报——黑边一格一格错开的纸，后面压一块红；标题是剪下来的字
  */
-import type { ReactNode } from 'react';
+import { useId, type CSSProperties, type ReactNode } from 'react';
 import { P4Sparkle } from '@/ui/p4Kit';
 import { P5CollageTitle } from '@/components/p5r/kit';
 import { Plate } from './Plate';
-import { t } from '@/i18n/core';
+import { fitName, latinWord, t } from '@/i18n/core';
 import type { UIChannel } from '@/ui/channel';
 import './sheet.css';
 
+/** 大字按 VELVET 的宽度排，词长了就等比缩（--fit），缩到一半还放不下的只能露一截 */
+const fit = (word: string) => ({ '--fit': Math.max(0.5, fitName(word, 'VELVET')) }) as CSSProperties;
+
 const P3Back = ({ ghost }: { ghost: string }) => (
-  <div aria-hidden className="vs3-art">
+  <div aria-hidden className="vs3-art" style={fit(ghost)}>
     <i className="vs3-slab" />
     <div className="vs3-face">
       <svg viewBox="0 0 390 560" preserveAspectRatio="xMidYMin slice" className="vs3-water">
@@ -28,23 +31,27 @@ const P3Back = ({ ghost }: { ghost: string }) => (
     </div>
   </div>
 );
-const P4Back = ({ ghost }: { ghost: string }) => (
-  <div aria-hidden className="vs4-art">
-    <div className="vs4-face" />
-    {/* 圆盘比屏幕大得多，露出来的只是顶上这一段弧 */}
-    <svg viewBox="0 0 390 150" className="vs4-dial">
-      <circle cx="195" cy="452" r="452" className="vs4-c0" /><circle cx="195" cy="452" r="446" className="vs4-c1" /><circle cx="195" cy="452" r="440" className="vs4-c2" />
-      <circle cx="195" cy="452" r="394" className="vs4-c3" /><circle cx="195" cy="452" r="388" className="vs4-c4" /><circle cx="195" cy="452" r="380" className="vs4-c5" /><circle cx="195" cy="452" r="376" className="vs4-c1" />
-      <path id="vs4-arc" d="M-30 71.7A442 442 0 0 1 420 71.7" fill="none" transform="translate(0 38)" />
-      <text className="vs4-ghost"><textPath href="#vs4-arc" startOffset="89%" textAnchor="end">{ghost}</textPath></text>
-    </svg>
-  </div>
-);
+const P4Back = ({ ghost }: { ghost: string }) => {
+  const arc = useId();
+  return (
+    <div aria-hidden className="vs4-art" style={fit(ghost)}>
+      <div className="vs4-face" />
+      {/* 圆盘比屏幕大得多，露出来的只是顶上这一段弧 */}
+      <svg viewBox="0 0 390 150" className="vs4-dial">
+        <circle cx="195" cy="452" r="452" className="vs4-c0" /><circle cx="195" cy="452" r="446" className="vs4-c1" /><circle cx="195" cy="452" r="440" className="vs4-c2" />
+        <circle cx="195" cy="452" r="394" className="vs4-c3" /><circle cx="195" cy="452" r="388" className="vs4-c4" /><circle cx="195" cy="452" r="380" className="vs4-c5" /><circle cx="195" cy="452" r="376" className="vs4-c1" />
+        <path id={arc} d="M-30 71.7A442 442 0 0 1 420 71.7" fill="none" transform="translate(0 38)" />
+        {/* 收在关闭键左边：压在键底下像是印歪了 */}
+        <text className="vs4-ghost"><textPath href={`#${arc}`} startOffset="80%" textAnchor="end">{ghost}</textPath></text>
+      </svg>
+    </div>
+  );
+};
 const P5Back = () => (
-  <div aria-hidden className="vs5-art"><i className="vs5-red" /><i className="vs5-torn" /><i className="vs5-ink" /><i className="vs5-paper" /><i className="vs5-dots" /></div>
+  <div aria-hidden className="vs5-art"><i className="vs5-red" /><i className="vs5-torn" /><i className="vs5-paper" /><i className="vs5-dots" /></div>
 );
 export const SheetBack = ({ skin, ghost }: { skin: UIChannel; ghost?: string }) => {
-  const word = ghost ?? t('dialog.sheet.ghost');
+  const word = ghost ?? latinWord();
   return skin === 'p3' ? <P3Back ghost={word} /> : skin === 'p4' ? <P4Back ghost={word} /> : skin === 'p5' ? <P5Back /> : null;
 };
 
@@ -55,19 +62,22 @@ const CloseKey = ({ onClose, disabled }: { onClose: () => void; disabled: boolea
   </button>
 );
 
-export const SheetHead = ({ skin, title, titleId, side, onClose, busy, closable }: {
-  skin: UIChannel; title?: string; titleId: string; side?: ReactNode; onClose: () => void; busy: boolean; closable: boolean;
+export const SheetHead = ({ skin, title, titleId, side, onClose, busy, closable, center }: {
+  skin: UIChannel; title?: string; titleId: string; side?: ReactNode; onClose: () => void; busy: boolean; closable: boolean; center: boolean;
 }) => {
   // 红：八个字以内用一块块剪下来的字，再长就换成名牌（不然要叠成三四行）
   const n = Array.from(title ?? '').length, tiles = n <= 8;
+  // 一块字占 1.2 倍字号加 3px 缝；窄屏上整行放不下就把字号收小，不折行
+  const room = Math.min(window.innerWidth, 448) - (center ? 32 : 0) - 84;
+  const tile = Math.min(side || n > 7 ? 28 : n > 5 ? 32 : 40, side ? 28 : Math.floor((room / Math.max(1, n) - 3) / 1.2));
   const end = side ?? (closable ? <CloseKey onClose={onClose} disabled={busy} /> : null);
   if (!title && !end) return null;
   return (
-    <div className={`vs-head ${side ? 'vs-head-side' : ''}`}>
+    <div className={`vs-head ${side ? 'vs-head-side' : ''} ${title ? '' : 'vs-head-bare'}`}>
       {title ? (
         <h2 id={titleId} className="vs-title">
           {skin === 'p4' && <P4Sparkle size={16} color="var(--vs4-star, #fff200)" className="shrink-0" />}
-          {skin !== 'p5' ? <span>{title}</span> : tiles ? <><span className="sr-only">{title}</span><P5CollageTitle text={title} size={side || n > 7 ? 28 : n > 5 ? 32 : 40} star={!side && n < 5} /></> : <span className="vs5-plate"><span><Plate text={title} /></span></span>}
+          {skin !== 'p5' ? <span>{title}</span> : tiles ? <><span className="sr-only">{title}</span><P5CollageTitle text={title} size={tile} star={!side && n < 5} /></> : <span className="vs5-plate"><span><Plate text={title} /></span></span>}
         </h2>
       ) : <span />}
       {end}

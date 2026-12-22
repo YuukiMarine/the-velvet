@@ -13,7 +13,7 @@ import { Card, Row, Divider, Toggle, Btn, Note, Glyph, useSettingsSkin, skinToke
 /** 体检行左边的记号：过了 / 没过 / 查不到 */
 const markStyle = (skin: SettingsSkin, ok: boolean | null): CSSProperties => {
   if (skin === 'p3') {
-    return { clipPath: slantClip(4), ...(ok === true ? { background: P3R.blue, color: '#fff' } : ok === false ? { background: P3R.magenta, color: '#fff' } : { background: P3R.cyanFaint, color: P3R.ink }) };
+    return { clipPath: slantClip(4), ...(ok === true ? { background: P3R.blue, color: P3R.on } : ok === false ? { background: P3R.magenta, color: '#fff' } : { background: P3R.cyanFaint, color: P3R.ink }) };
   }
   if (skin === 'p4') {
     return ok === true

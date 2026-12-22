@@ -336,7 +336,7 @@ const SkillsTab = () => {
                         clipPath: 'polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)',
                         background: isBlessing
                           ? skill.unlocked ? 'var(--p3r-claim, #fff4d6)' : 'var(--p3r-skill-locked, #f2f7fb)'
-                          : skill.unlocked ? 'rgba(var(--p3r-cyan-rgb, 53,209,232), 0.16)' : canUnlockSkill ? 'var(--p3r-skill-ready, rgba(27,87,255,0.08))' : 'var(--p3r-skill-locked, #f2f7fb)',
+                          : skill.unlocked ? 'rgba(var(--p3r-cyan-rgb, 53,209,232), 0.16)' : canUnlockSkill ? 'var(--p3r-skill-ready, rgba(var(--p3r-blue-rgb,27,87,255),0.08))' : 'var(--p3r-skill-locked, #f2f7fb)',
                       } : undefined}
                     >
                       {/* Status icon（p3：斜切小块） */}
@@ -809,7 +809,7 @@ const AchievementsTab = () => {
               const nextIndex = (filterCycle.indexOf(filterStatus) + 1) % filterCycle.length;
               setFilterStatus(filterCycle[nextIndex]);
             }}
-            className="px-4 py-2 text-[14px] font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
+            className="px-4 py-2 text-[14px] font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
             style={{ clipPath: slantClip(8), background: P3R.panel, color: P3R.ink, boxShadow: '0 6px 14px rgba(38,96,140,0.08)' }}
           >
             {filterLabels[filterStatus]}
@@ -817,7 +817,7 @@ const AchievementsTab = () => {
           <button
             type="button"
             onClick={() => { setShowAddForm(true); setEditForm(defaultEditForm); }}
-            className="px-4 py-2 text-[14px] font-black text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
+            className="px-4 py-2 text-[14px] font-black text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
             style={{ clipPath: slantClip(8), background: P3R.cyan }}
           >
             添加成就
@@ -895,7 +895,7 @@ const AchievementsTab = () => {
                       <div className="truncate text-[16px] font-black" style={{ color: unlocked ? '#fff' : P3R.ink }}>{achievement.title}</div>
                       <div className="truncate text-[11px] font-semibold" style={{ color: unlocked ? 'rgba(255,255,255,0.85)' : P3R.grey }}>{achievement.description}</div>
                       {!unlocked && (
-                        <div className="mt-1.5 h-[4px] w-[85%] overflow-hidden" style={{ background: 'rgba(53,209,232,0.18)' }}>
+                        <div className="mt-1.5 h-[4px] w-[85%] overflow-hidden" style={{ background: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.18)' }}>
                           <motion.div
                             className="h-full"
                             style={{ background: canUnlock ? '#f5a623' : P3R.cyan }}
@@ -927,7 +927,7 @@ const AchievementsTab = () => {
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); handleEdit(achievement); }}
-                  className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
+                  className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
                   style={{ color: unlocked ? 'rgba(255,255,255,0.7)' : P3R.grey }}
                   aria-label={`编辑成就 ${achievement.title}`}
                 >
@@ -947,7 +947,7 @@ const AchievementsTab = () => {
                         style={{
                           width: i === idx ? 16 : 6,
                           height: 5,
-                          background: i === idx ? (unlocked ? 'rgba(255,255,255,0.85)' : P3R.cyan) : (unlocked ? 'rgba(255,255,255,0.35)' : 'rgba(53,209,232,0.3)'),
+                          background: i === idx ? (unlocked ? 'rgba(255,255,255,0.85)' : P3R.cyan) : (unlocked ? 'rgba(255,255,255,0.35)' : 'rgba(var(--p3r-cyan-rgb,53,209,232),0.3)'),
                           clipPath: slantClip(2),
                           transition: 'all .2s',
                         }}
@@ -996,7 +996,7 @@ const AchievementsTab = () => {
                     <div className="truncate text-[16px] font-black" style={{ color: unlocked ? '#fff' : P3R.ink }}>{face.title}</div>
                     <div className="truncate text-[11px] font-semibold" style={{ color: unlocked ? 'rgba(255,255,255,0.85)' : P3R.grey }}>{face.description}</div>
                     {!unlocked && !face.masked && (
-                      <div className="mt-1.5 h-[4px] w-[85%] overflow-hidden" style={{ background: 'rgba(53,209,232,0.18)' }}>
+                      <div className="mt-1.5 h-[4px] w-[85%] overflow-hidden" style={{ background: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.18)' }}>
                         <motion.div
                           className="h-full"
                           style={{ background: canUnlock ? '#f5a623' : P3R.cyan }}
@@ -1031,7 +1031,7 @@ const AchievementsTab = () => {
                     <button
                       type="button"
                       onClick={(e) => { e.stopPropagation(); handleEdit(achievement); }}
-                      className="flex h-6 w-6 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
+                      className="flex h-6 w-6 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
                       style={{ color: unlocked ? 'rgba(255,255,255,0.7)' : P3R.grey }}
                       aria-label={`编辑成就 ${achievement.title}`}
                     >
@@ -1044,7 +1044,7 @@ const AchievementsTab = () => {
                     <button
                       type="button"
                       onClick={(e) => { e.stopPropagation(); handleDelete(achievement.id); }}
-                      className="flex h-6 w-6 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0417f]"
+                      className="flex h-6 w-6 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-magenta,#f0417f)]"
                       style={{ color: unlocked ? 'rgba(255,255,255,0.7)' : P3R.magenta }}
                       aria-label={`删除成就 ${achievement.title}`}
                     >
@@ -1449,7 +1449,7 @@ export const Achievements = () => {
                   key={tab.key}
                   type="button"
                   onClick={() => { triggerNavFeedback(); setActiveTab(tab.key); }}
-                  className={`relative flex-1 py-3 text-center text-[20px] font-black tracking-wide ${active ? 'text-white' : ''} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]`}
+                  className={`relative flex-1 py-3 text-center text-[20px] font-black tracking-wide ${active ? 'text-white' : ''} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]`}
                   style={{
                     clipPath: slantClip(14),
                     background: active ? P3R.blue : P3R.panel,
@@ -1503,7 +1503,7 @@ export const Achievements = () => {
               type="button"
               onClick={() => setCurrentPage('menu')}
               aria-label="返回"
-              className="relative mb-1 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+              className="relative mb-1 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
               style={{ background: P5R.paper, border: '2.5px solid #050505', boxShadow: '3px 3px 0 #000000', clipPath: 'polygon(2px 1px, calc(100% - 1px) 3px, calc(100% - 3px) calc(100% - 1px), 1px calc(100% - 3px))' }}
             >
               <span aria-hidden className="h-0 w-0 border-y-[7px] border-y-transparent border-r-[11px]" style={{ borderRightColor: '#050505' }} />
@@ -1523,7 +1523,7 @@ export const Achievements = () => {
                     background: activeTab === tab.key ? P5R.red : P5R.paper,
                     color: activeTab === tab.key ? '#ffffff' : P5R.grey,
                     border: '3px solid #050505',
-                    boxShadow: '0 0 0 2.5px #f0e9df, 5px 6px 0 #000000',
+                    boxShadow: '0 0 0 2.5px var(--p5-paper, #f0e9df), 5px 6px 0 #000000',
                     // 黑体真 Black 字重（之前是圆体合成加粗，撑不起页头大字）
                     fontFamily: P5_TITLE_FONT,
                   }}
@@ -1541,7 +1541,7 @@ export const Achievements = () => {
         <div className="relative -mx-4 min-h-[136px] px-4 pb-1 pt-1" style={P4_HEADER_BLEED}>
           <P4ArcRings size={210} className="absolute -right-16 -top-24" />
           <P4SkyCircle size={128} className="absolute -right-6 top-0" />
-          <P4Flower size={90} color="rgba(255,246,208,0.55)" className="absolute -left-6 -top-6" />
+          <P4Flower size={90} color="rgba(var(--p4-cream-rgb,255,246,208),0.55)" className="absolute -left-6 -top-6" />
           <P4Sparkle size={16} color="var(--ui-accent)" className="absolute right-[30%] top-16" />
           <div className="relative flex items-end gap-2">
             <BackButton onClick={() => setCurrentPage('menu')} className="mb-3 -ml-1" />

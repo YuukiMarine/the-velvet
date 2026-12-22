@@ -19,8 +19,8 @@ import { P5R } from '@/components/p5r/kit';
 interface Skin { bg: string; fg: string; sub: string; accent: string; border: string; radius: number }
 
 const skinOf = (channel: string, dark: boolean): Skin => {
-  if (channel === 'p5') return { bg: '#050505', fg: P5R.paper, sub: 'rgba(240,233,223,0.7)', accent: P5R.red, border: `1.5px solid ${P5R.paper}`, radius: 4 };
-  if (channel === 'p3') return { bg: '#0a1230', fg: '#ffffff', sub: 'rgba(255,255,255,0.72)', accent: P3R.cyan, border: 'none', radius: 6 };
+  if (channel === 'p5') return { bg: '#050505', fg: P5R.paper, sub: 'rgba(var(--p5-paper-rgb,240,233,223),0.7)', accent: P5R.red, border: `1.5px solid ${P5R.paper}`, radius: 4 };
+  if (channel === 'p3') return { bg: 'var(--p3d-ink, #0a1230)', fg: '#ffffff', sub: 'rgba(255,255,255,0.72)', accent: P3R.cyan, border: 'none', radius: 6 };
   if (channel === 'p4') return { bg: '#131313', fg: '#ffffff', sub: 'rgba(255,255,255,0.72)', accent: 'var(--p4-orange, #f9a11b)', border: 'none', radius: 18 };
   return dark
     ? { bg: 'rgba(243,244,246,0.96)', fg: '#111827', sub: 'rgba(17,24,39,0.65)', accent: '#6366f1', border: 'none', radius: 16 }

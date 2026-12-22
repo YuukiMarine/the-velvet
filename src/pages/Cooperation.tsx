@@ -418,7 +418,7 @@ export function Cooperation() {
         <div className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap">
           {p5 ? (
             /* P5UI/p5-cooperation：N / 22 黑底斜章 + 白星 */
-            <span className="flex items-center gap-1.5 px-2.5 py-1" style={{ background: '#050505', clipPath: 'polygon(6px 0, 100% 2px, calc(100% - 5px) 100%, 0 calc(100% - 3px))', boxShadow: '0 0 0 2px #f0e9df' }} aria-label={`已缔结 ${activeCount} / ${MAJOR_ARCANA_IDS.length}`}>
+            <span className="flex items-center gap-1.5 px-2.5 py-1" style={{ background: '#050505', clipPath: 'polygon(6px 0, 100% 2px, calc(100% - 5px) 100%, 0 calc(100% - 3px))', boxShadow: '0 0 0 2px var(--p5-paper, #f0e9df)' }} aria-label={`已缔结 ${activeCount} / ${MAJOR_ARCANA_IDS.length}`}>
               <span className="text-[14px] font-black leading-none tabular-nums text-white" style={{ fontFamily: P5_FONT }}>{activeCount} / {MAJOR_ARCANA_IDS.length}</span>
               <P5Star size={13} fill="#f8f8f6" />
             </span>
@@ -459,15 +459,15 @@ export function Cooperation() {
               // P5：原来落在通用分支 = 半透明靛蓝圆 + 靛蓝字，压在黑舞台上几乎看不见。
               // 换成纸底 + 不规则黑描边（两层异形错位），✧ 用黑 / 打开时翻猩红。
               style={p5
-                ? { color: menuOpen ? '#f0e9df' : '#050505' }
-                : p3 ? { clipPath: slantClip(6), background: menuOpen ? P3R.blue : P3R.cyanPale, color: menuOpen ? '#fff' : P3R.blueDeep } : undefined}
+                ? { color: menuOpen ? 'var(--p5-paper, #f0e9df)' : '#050505' }
+                : p3 ? { clipPath: slantClip(6), background: menuOpen ? P3R.blue : P3R.cyanPale, color: menuOpen ? P3R.on : P3R.blueDeep } : undefined}
               aria-label={showMenuTriggerDot ? `同伴系统菜单（${unreadCount} 条新通知）` : '同伴系统菜单'}
             >
               {p5 && (
                 <span aria-hidden className="pointer-events-none absolute inset-0">
                   <span className="absolute inset-0" style={{ transform: 'translate(2.5px,3px)', background: '#050505', clipPath: 'polygon(2px 1px, calc(100% - 1px) 3px, calc(100% - 3px) calc(100% - 1px), 1px calc(100% - 3px))' }} />
                   <span className="absolute inset-0" style={{ background: '#050505', clipPath: 'polygon(1.5px 2.5px, calc(100% - 2px) 0.5px, calc(100% - 0.5px) calc(100% - 2.5px), 0.5px calc(100% - 1px))' }} />
-                  <span className="absolute inset-[2.5px]" style={{ background: menuOpen ? '#c00008' : '#f0e9df', clipPath: 'polygon(1px 0.5px, calc(100% - 0.5px) 1.5px, calc(100% - 1.5px) calc(100% - 0.5px), 0.5px calc(100% - 1.5px))' }} />
+                  <span className="absolute inset-[2.5px]" style={{ background: menuOpen ? 'var(--p5-red, #c00008)' : 'var(--p5-paper, #f0e9df)', clipPath: 'polygon(1px 0.5px, calc(100% - 0.5px) 1.5px, calc(100% - 1.5px) calc(100% - 0.5px), 0.5px calc(100% - 1.5px))' }} />
                 </span>
               )}
               <span className="relative">✧</span>
@@ -646,7 +646,7 @@ export function Cooperation() {
                   key={t.id}
                   type="button"
                   onClick={() => setFilter(t.id)}
-                  className="relative flex flex-1 flex-col items-center gap-1 py-1.5 text-[15px] font-black transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
+                  className="relative flex flex-1 flex-col items-center gap-1 py-1.5 text-[15px] font-black transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
                   style={{ color: active ? '#ffffff' : P3R.ink }}
                 >
                   {active && (
@@ -661,7 +661,7 @@ export function Cooperation() {
                     </motion.span>
                   )}
                   <span className="relative">{t.label}</span>
-                  <span aria-hidden className="relative h-[3px] w-5" style={{ background: active ? 'transparent' : 'rgba(53,209,232,0.65)', transform: 'skewX(-24deg)' }} />
+                  <span aria-hidden className="relative h-[3px] w-5" style={{ background: active ? 'transparent' : 'rgba(var(--p3r-cyan-rgb,53,209,232),0.65)', transform: 'skewX(-24deg)' }} />
                 </button>
               );
             })}
@@ -689,13 +689,13 @@ export function Cooperation() {
                   whileTap={anim ? { x: 1.5, y: 1.5 } : undefined}
                   className={`relative mx-0.5 cursor-pointer py-2 text-[13px] font-black transition-colors ${active ? 'text-white' : 'text-[#d9d3c7]'}`}
                 >
-                  <span aria-hidden className="absolute inset-0" style={{ background: '#f0e9df', clipPath: `polygon(${3 + (t.id.length % 3)}px 1px, calc(100% - 1px) 3px, calc(100% - 4px) calc(100% - 1px), 1px calc(100% - 3px))` }} />
+                  <span aria-hidden className="absolute inset-0" style={{ background: 'var(--p5-paper, #f0e9df)', clipPath: `polygon(${3 + (t.id.length % 3)}px 1px, calc(100% - 1px) 3px, calc(100% - 4px) calc(100% - 1px), 1px calc(100% - 3px))` }} />
                   <motion.span
                     aria-hidden
                     className="absolute inset-[2px]"
                     animate={anim && active ? { scale: [1.25, 1] } : { scale: 1 }}
                     transition={{ duration: 0.16, ease: 'easeOut' }}
-                    style={{ background: active ? '#c00008' : '#050505', clipPath: `polygon(2px 1px, calc(100% - 1px) 2px, calc(100% - 3px) calc(100% - 1px), 1px calc(100% - 2px))` }}
+                    style={{ background: active ? 'var(--p5-red, #c00008)' : '#050505', clipPath: `polygon(2px 1px, calc(100% - 1px) 2px, calc(100% - 3px) calc(100% - 1px), 1px calc(100% - 2px))` }}
                   />
                   <span className="relative">{t.label}</span>
                 </motion.button>
@@ -780,7 +780,7 @@ export function Cooperation() {
             {isP4 ? (
               <P4Sparkle size={44} color="var(--ui-paper)" className="mx-auto mb-3" />
             ) : (
-              <div className="text-5xl mb-3 opacity-40">✧</div>
+              <div className="mb-3 text-5xl text-gray-900 opacity-40 dark:text-gray-100">✧</div>
             )}
             <p className={`text-sm ${isP4 ? 'font-black text-[#131313]' : 'text-gray-500 dark:text-gray-400'}`}>
               {filter === 'archived' ? '暂无归档的同伴' : '尚未与任何同伴建立羁绊'}
@@ -801,7 +801,7 @@ export function Cooperation() {
                 style={isP4
                   ? { background: 'var(--ui-accent)', borderRadius: 16, transform: 'skewX(-6deg)', boxShadow: '0 3px 0 rgba(19,19,19,0.25)' }
                   : p5
-                    ? { background: '#c00008', clipPath: 'polygon(5px 2px, calc(100% - 2px) 5px, calc(100% - 5px) calc(100% - 2px), 2px calc(100% - 5px))', boxShadow: '0 0 0 2.5px #f0e9df, 4px 4px 0 #000000', transform: 'rotate(-1deg)' }
+                    ? { background: 'var(--p5-red, #c00008)', clipPath: 'polygon(5px 2px, calc(100% - 2px) 5px, calc(100% - 5px) calc(100% - 2px), 2px calc(100% - 5px))', boxShadow: '0 0 0 2.5px var(--p5-paper, #f0e9df), 4px 4px 0 #000000', transform: 'rotate(-1deg)' }
                     : undefined}
               >
                 <span style={isP4 ? { display: 'inline-block', transform: 'skewX(6deg)' } : undefined}>邀请第一位同伴</span>
@@ -948,8 +948,8 @@ export function Cooperation() {
               : p3
                 ? {
                     clipPath: 'polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%)',
-                    background: 'linear-gradient(135deg, #35d1e8, #7fd8ee)',
-                    boxShadow: '0 12px 30px rgba(53,209,232,0.45)',
+                    background: 'linear-gradient(135deg, var(--p3r-cyan, #35d1e8), var(--p3r-cyan-mid, #7fd8ee))',
+                    boxShadow: '0 12px 30px rgba(var(--p3r-cyan-rgb,53,209,232),0.45)',
                   }
                 : {
                     background: 'linear-gradient(135deg, rgb(var(--color-bond-rgb)), rgb(var(--color-bond-bright-rgb)))',

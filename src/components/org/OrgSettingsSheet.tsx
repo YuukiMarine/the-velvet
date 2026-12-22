@@ -213,7 +213,7 @@ export function OrgSettingsSheet({ view, open, onClose, onEditCard, onEditTitles
               {!editing ? (
                 <div className={row}>
                   <div className="flex min-w-0 items-center gap-2">
-                    <OrgEmblem id={view.org.emblem} size={20} color={tone.channel === 'p5' ? '#c00008' : 'currentColor'} />
+                    <OrgEmblem id={view.org.emblem} size={20} color={tone.channel === 'p5' ? 'var(--p5-red, #c00008)' : 'currentColor'} />
                     <div className="min-w-0">
                       <div className="truncate text-[14px] font-black text-gray-900 dark:text-white">{view.org.name}</div>
                       <div className="truncate text-[11px] font-semibold text-gray-500 dark:text-gray-400">{view.org.motto || '还没有口号'}</div>

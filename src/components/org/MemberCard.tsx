@@ -303,7 +303,7 @@ export function LvTag({ tone, lv, size = 'sm' }: { tone: OrgTone; lv: number; si
   const cap = size === 'lg' ? 'text-[10px]' : size === 'md' ? 'text-[9px]' : 'text-[8px]';
   const pad = size === 'lg' ? 'px-2.5 py-[3px]' : size === 'md' ? 'px-2 py-[2px]' : 'px-1.5 py-[1px]';
   const skin: CSSProperties = tone.channel === 'p3'
-    ? { background: P3R.blue, color: '#ffffff', clipPath: slantClip(size === 'sm' ? 3 : 5) }
+    ? { background: P3R.blue, color: P3R.on, clipPath: slantClip(size === 'sm' ? 3 : 5) }
     : tone.channel === 'p4'
       ? { background: 'var(--p4-orange, #f9a11b)', color: '#131313', borderRadius: 999, boxShadow: '0 0 0 1.5px #131313' }
       : tone.channel === 'p5'
@@ -345,7 +345,7 @@ export function MemberCardFront({ view, member, minutes, width, height }: { view
       <div className="absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-black/90 via-black/60 to-transparent" />
       <div aria-hidden className="pointer-events-none absolute inset-0" style={frame} />
       <div className="absolute left-4 top-4 flex items-center gap-2">
-        <span className="px-2 py-1 text-[11px] font-black tracking-[0.18em]" style={{ background: tone.channel === 'p4' ? 'var(--p4-orange, #f9a11b)' : tone.channel === 'p5' ? P5R.red : tone.channel === 'p3' ? P3R.blue : 'rgba(0,0,0,0.55)', color: tone.channel === 'p4' ? '#131313' : '#ffffff', clipPath: tone.channel === 'p3' ? slantClip(5) : tone.channel === 'p5' ? roughQuad(1.7, 2) : undefined, borderRadius: tone.channel === 'p4' ? 999 : tone.channel === 'neutral' ? 8 : 0, fontFamily: tone.titleFont }}>
+        <span className="px-2 py-1 text-[11px] font-black tracking-[0.18em]" style={{ background: tone.channel === 'p4' ? 'var(--p4-orange, #f9a11b)' : tone.channel === 'p5' ? P5R.red : tone.channel === 'p3' ? P3R.blue : 'rgba(0,0,0,0.55)', color: tone.channel === 'p4' ? '#131313' : tone.channel === 'p3' ? P3R.on : '#ffffff', clipPath: tone.channel === 'p3' ? slantClip(5) : tone.channel === 'p5' ? roughQuad(1.7, 2) : undefined, borderRadius: tone.channel === 'p4' ? 999 : tone.channel === 'neutral' ? 8 : 0, fontFamily: tone.titleFont }}>
           SEAT {seatNo(member.seat)}
         </span>
         {f.lv && <LvTag tone={tone} lv={f.lv} size="md" />}
@@ -412,7 +412,7 @@ export function MemberCardBack({ view, member, width, height, initialTab = 'stat
   const tabBtn = (id: 'stats' | 'masks' | 'titles', label: string, i: number) => {
     const on = tab === id;
     const skin: CSSProperties = tone.channel === 'p3'
-      ? { background: on ? P3R.blue : 'transparent', color: on ? '#ffffff' : sub, clipPath: slantClip(5), boxShadow: on ? undefined : `inset 0 0 0 1px ${P3R.cyanPale}` }
+      ? { background: on ? P3R.blue : 'transparent', color: on ? P3R.on : sub, clipPath: slantClip(5), boxShadow: on ? undefined : `inset 0 0 0 1px ${P3R.cyanPale}` }
       : tone.channel === 'p4'
         ? { background: on ? '#131313' : 'transparent', color: on ? '#fff6d0' : '#131313', borderRadius: 999, boxShadow: '0 0 0 1.5px #131313' }
         : tone.channel === 'p5'

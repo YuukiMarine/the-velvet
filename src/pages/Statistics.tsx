@@ -239,7 +239,7 @@ const P5Seg = ({ active, children, onClick, seed }: { active: boolean; children:
     type="button"
     whileTap={{ x: 2, y: 2 }}
     onClick={onClick}
-    className="relative px-2.5 py-1.5 text-[13px] font-black leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+    className="relative px-2.5 py-1.5 text-[13px] font-black leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
     style={{ color: active ? P5R.white : P5R.ink, fontFamily: P5_FONT }}
   >
     <P5Rough seed={seed} jag={4} frame={2.5} face={active ? P5R.red : P5R.paper} shadow={{ x: 2.5, y: 3 }} />
@@ -279,7 +279,7 @@ const AttrTrendChartP5 = ({ data, attrIds, attrNames, range }: {
               key={id}
               type="button"
               onClick={() => toggle(id)}
-              className="relative px-2.5 py-1 text-[11px] font-black leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+              className="relative px-2.5 py-1 text-[11px] font-black leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
               style={{
                 background: on ? P5_ATTR_COLORS[id] : '#b9b3a8',
                 color: on ? P5R.white : '#2a2926',
@@ -581,7 +581,7 @@ export const Statistics = () => {
             type="button"
             onClick={() => setCurrentPage('menu')}
             aria-label="返回"
-            className="relative mt-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+            className="relative mt-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
             style={{ background: P5R.paper, border: '2.5px solid #050505', boxShadow: '3px 3px 0 #000000', clipPath: 'polygon(2px 1px, calc(100% - 1px) 3px, calc(100% - 3px) calc(100% - 1px), 1px calc(100% - 3px))' }}
           >
             <span aria-hidden className="h-0 w-0 border-y-[7px] border-y-transparent border-r-[11px]" style={{ borderRightColor: '#050505' }} />
@@ -607,6 +607,7 @@ export const Statistics = () => {
             <BackButton onClick={() => setCurrentPage('menu')} className="mt-3 -ml-1" />
             <div>
               <h1
+                data-vt="title"
                 className="text-[52px] font-black leading-[1.02] tracking-tight text-[#131313]"
                 style={{ fontFamily: 'var(--p4-display-font, serif)' }}
               >
@@ -621,7 +622,7 @@ export const Statistics = () => {
           <P3PageHeader ticks title="统计" onBack={() => setCurrentPage('menu')} className="pt-2" />
           <div className="mt-1.5 inline-block pl-1">
             <span className="text-[15px] font-black" style={{ color: P3R.blue }}>命运轨迹</span>
-            <span aria-hidden className="mt-0.5 block h-[3px] w-full" style={{ background: 'rgba(53,209,232,0.7)', transform: 'skewX(-24deg)' }} />
+            <span aria-hidden className="mt-0.5 block h-[3px] w-full" style={{ background: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.7)', transform: 'skewX(-24deg)' }} />
           </div>
         </div>
       ) : (
@@ -659,12 +660,12 @@ export const Statistics = () => {
           </div>
           <div className="relative mx-auto h-[400px] max-w-[400px]">
             {/* 两侧奶油花瓣缀饰 */}
-            <P4Flower size={54} color="rgba(255,246,208,0.85)" className="absolute -left-3 top-1/2 -mt-7" />
-            <P4Flower size={54} color="rgba(255,246,208,0.85)" className="absolute -right-3 top-1/2 -mt-7" />
+            <P4Flower size={54} color="rgba(var(--p4-cream-rgb,255,246,208),0.85)" className="absolute -left-3 top-1/2 -mt-7" />
+            <P4Flower size={54} color="rgba(var(--p4-cream-rgb,255,246,208),0.85)" className="absolute -right-3 top-1/2 -mt-7" />
             {/* 中央太阳圆：橙环 + 奶油面 */}
             <div
               className="absolute left-1/2 top-1/2 h-[252px] w-[252px] -translate-x-1/2 -translate-y-1/2 rounded-full p-2.5"
-              style={{ background: 'var(--p4-orange, #f9a11b)', boxShadow: '0 0 0 12px rgba(255, 246, 208, 0.55)' }}
+              style={{ background: 'var(--p4-orange, #f9a11b)', boxShadow: '0 0 0 12px rgba(var(--p4-cream-rgb, 255, 246, 208), 0.55)' }}
             >
               <div className="p4-onlight flex h-full w-full flex-col items-center justify-center rounded-full px-5 text-center" style={{ background: '#fff9dd' }}>
                 <div className="text-[13px] font-black text-[#131313]/80">累计点数</div>
@@ -688,7 +689,7 @@ export const Statistics = () => {
               <div
                 key={s.label}
                 className={`absolute ${s.pos} flex h-[108px] w-[108px] flex-col items-center justify-center rounded-full text-white`}
-                style={{ background: s.bg, boxShadow: '0 0 0 6px rgba(255, 246, 208, 0.9)' }}
+                style={{ background: s.bg, boxShadow: '0 0 0 6px rgba(var(--p4-cream-rgb, 255, 246, 208), 0.9)' }}
               >
                 {s.flower ? <P4Flower size={18} color="#ffffff" /> : <P4Sparkle size={16} color="#ffffff" />}
                 <div className="mt-0.5 text-[12px] font-black">{s.label}</div>
@@ -714,7 +715,7 @@ export const Statistics = () => {
             <div className="relative pt-16">
               <GrowthCurve activities={activities} />
             </div>
-            <span aria-hidden className="absolute bottom-0 right-8 h-4 w-8" style={{ background: 'rgba(53,209,232,0.85)', clipPath: 'polygon(100% 0, 100% 100%, 0 100%)' }} />
+            <span aria-hidden className="absolute bottom-0 right-8 h-4 w-8" style={{ background: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.85)', clipPath: 'polygon(100% 0, 100% 100%, 0 100%)' }} />
           </div>
         </motion.div>
       ) : (
@@ -845,7 +846,7 @@ export const Statistics = () => {
                             : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
                         }`
                 }
-                style={p3 ? { clipPath: slantClip(7), background: timeRange === v ? P3R.blue : 'var(--p3r-chip, #ddeef7)', color: timeRange === v ? '#fff' : P3R.ink, marginLeft: -3 } : undefined}
+                style={p3 ? { clipPath: slantClip(7), background: timeRange === v ? P3R.blue : 'var(--p3r-chip, #ddeef7)', color: timeRange === v ? P3R.on : P3R.ink, marginLeft: -3 } : undefined}
               >
                 {isP4 && timeRange === v && (
                   <>
@@ -1008,7 +1009,7 @@ export const Statistics = () => {
                       animate={{ width: `${Math.max(6, pct)}%` }}
                       transition={{ duration: 0.8, delay: 0.5 + i * 0.06, ease: 'easeOut' }}
                       className="relative h-full"
-                      style={{ background: 'linear-gradient(90deg, #35d1e8, #7fd8ee)' }}
+                      style={{ background: 'linear-gradient(90deg, var(--p3r-cyan, #35d1e8), var(--p3r-cyan-mid, #7fd8ee))' }}
                     >
                       {/* 洋红端点（设计稿：条末一小段洋红斜块） */}
                       <span aria-hidden className="absolute right-0 top-0 h-full w-[9px]" style={{ background: P3R.magenta, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />
@@ -1054,7 +1055,7 @@ export const Statistics = () => {
       {/* P3R：STATISTICS 巨幽灵字（页底） */}
       {p3 && (
         <div aria-hidden className="relative h-14">
-          <GhostWords words={['STATISTICS']} className="left-[6px] top-[-4px] text-[46px]" style={{ transform: 'rotate(0deg)', color: 'rgba(53,209,232,0.28)' }} />
+          <GhostWords words={['STATISTICS']} className="left-[6px] top-[-4px] text-[46px]" style={{ transform: 'rotate(0deg)', color: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.28)' }} />
         </div>
       )}
       </PagePlane>

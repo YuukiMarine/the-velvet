@@ -1,5 +1,7 @@
+import { useContext } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { ChannelScope, formAttr } from '@/ui/useUiChannel';
 
 /**
  * 把浮层挂到 <body> 下渲染。
@@ -22,9 +24,13 @@ import { createPortal } from 'react-dom';
  * **祖先类**——浮层一旦搬到 body 就掉出作用域，红/黄主题下会变回一张原始白卡。
  * 传进来的类名套在 portal 根上（静态 div，不建 stacking context，fixed 子层照旧
  * 相对视口），换肤照常命中。
+ *
+ * 主题包让这一块借了别的频道时，把借来的频道也写到 portal 根上（搬到 body 之后就够不着原来外层的 data-form 了）。
  */
-export const ModalPortal = ({ children, className }: { children: ReactNode; className?: string }) =>
-  createPortal(
-    className?.trim() ? <div className={className}>{children}</div> : <>{children}</>,
+export const ModalPortal = ({ children, className }: { children: ReactNode; className?: string }) => {
+  const form = formAttr(useContext(ChannelScope));
+  return createPortal(
+    className?.trim() || form ? <div className={className} data-form={form}>{children}</div> : <>{children}</>,
     document.body,
   );
+};

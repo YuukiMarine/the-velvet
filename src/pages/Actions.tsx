@@ -28,9 +28,9 @@ type ActionsSubTab = 'todos' | 'activities';
 
 /** P5 切换头逐字瓷砖配色循环（与 P5CollageTitle 同一采样） */
 const P5_TAB_TILE = [
-  { bg: '#f0e9df', fg: '#c00008' },
+  { bg: 'var(--p5-paper, #f0e9df)', fg: 'var(--p5-red, #c00008)' },
   { bg: '#050505', fg: '#f8f8f6' },
-  { bg: '#c00008', fg: '#f8f8f6' },
+  { bg: 'var(--p5-red, #c00008)', fg: '#f8f8f6' },
   { bg: '#9b9791', fg: '#050505' },
 ] as const;
 
@@ -139,7 +139,7 @@ export const Actions = () => {
                                 background: active ? pal.bg : P5R.paper,
                                 color: active ? pal.fg : P5R.grey,
                                 border: '3px solid #050505',
-                                boxShadow: '0 0 0 2.5px #f0e9df, 5px 6px 0 #000000',
+                                boxShadow: '0 0 0 2.5px var(--p5-paper, #f0e9df), 5px 6px 0 #000000',
                                 // 页面标题级拼贴砖：走标题字体（思源黑 Black）——曾被并进正文圆体，
                                 // 用户上报「记录/任务 标题被认成正文」
                                 fontFamily: P5_TITLE_FONT,
@@ -201,11 +201,11 @@ export const Actions = () => {
                   aria-selected={active}
                   aria-controls={`actions-panel-${tab.key}`}
                   onClick={() => switchTab(tab.key)}
-                  className="relative select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff] focus-visible:ring-offset-2"
+                  className="relative select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)] focus-visible:ring-offset-2"
                 >
                   {active ? (
                     <span className="relative inline-block px-7 py-2.5" style={{ clipPath: slantClip(12), background: P3R.blue }}>
-                      <span className="text-[22px] font-black leading-none text-white">{tab.label}</span>
+                      <span className="text-[22px] font-black leading-none" style={{ color: P3R.on }}>{tab.label}</span>
                       {/* 右下洋红小角（设计稿签名细节） */}
                       <span aria-hidden className="absolute bottom-0 right-[10px] h-[7px] w-[12px]" style={{ background: P3R.magenta, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />
                     </span>

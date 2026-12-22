@@ -1,7 +1,7 @@
-import { motion, AnimatePresence } from 'motion/react';
-import { createPortal } from 'react-dom';
 import type { SyncDiff } from '@/services/sync';
 import { DownloadIcon, UploadIcon } from '@/components/icons';
+import { SheetModal } from '@/components/SheetModal';
+import { DangerButton, Field, SheetActions } from '@/ui/dialog/parts';
 import { tableLabel } from '@/services/syncMerge';
 
 /** 中文表名映射（只展示有差异的条目） */
@@ -51,8 +51,7 @@ function formatTimestamp(d: Date | null): string {
 }
 
 export function SyncDiffDialog({ isOpen, diff, onKeepLocal, onKeepCloud, onReview, onDismiss }: Props) {
-  // 不做组件级早退：早退会连 AnimatePresence 一起卸载，exit 动画从不播放（B14 模式）。
-  // 条件渲染放在 AnimatePresence 内部；diff 为空时下面的派生值走空安全默认。
+  // diff 置空就是关：退场那一下 SheetModal 会留住上一帧，下面的派生值走空安全默认即可
   const changed = diff ? diff.tables.filter(t => t.diff !== 0) : [];
   const isConsistent = !!diff && !diff.hasDiff;
   const isMinor = !!diff && diff.hasDiff && !diff.significant;
@@ -67,11 +66,6 @@ export function SyncDiffDialog({ isOpen, diff, onKeepLocal, onKeepCloud, onRevie
     : isMinor
     ? '差距较小，通常是最近几条增减；如需同步请手动选择方向。'
     : '为避免误覆盖，请参考时间戳与条目差后确认同步方向。';
-  const iconBg = isConsistent
-    ? { bg: 'rgba(16,185,129,0.15)', color: '#059669', glyph: '✓' }
-    : isMinor
-    ? { bg: 'rgba(59,130,246,0.15)', color: '#2563eb', glyph: 'ⓘ' }
-    : { bg: 'rgba(245,158,11,0.15)', color: '#d97706', glyph: '⚠' };
 
   const recommendLabel = diff?.recommend === 'push'
     ? '本地记录更多 → 可选择推送到云端'
@@ -79,179 +73,84 @@ export function SyncDiffDialog({ isOpen, diff, onKeepLocal, onKeepCloud, onRevie
     ? '云端记录更多 → 可选择拉取到本地'
     : '两侧记录总数相同';
 
-  // portal 到 body：脱离 App.tsx `relative z-10` stacking context（见 zIndex.ts 头注释）。
-  // createPortal 必须包在 AnimatePresence 外侧，否则 exit 失效（参考 ConfirmDialog）。
-  return createPortal(
-    <AnimatePresence>
-      {isOpen && diff && (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        // z-[170]：system 段（见 zIndex.ts），值沿用
-        className="fixed inset-0 z-[170] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-        onClick={onDismiss}
-      >
-        <motion.div
-          initial={{ scale: 0.95, opacity: 0, y: 10 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          exit={{ scale: 0.95, opacity: 0 }}
-          transition={{ type: 'spring', damping: 22, stiffness: 280 }}
-          className="w-full max-w-md max-h-[88vh] overflow-y-auto bg-white dark:bg-gray-900 rounded-3xl shadow-2xl"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="px-6 pt-6 pb-3 border-b border-gray-100 dark:border-gray-800">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl"
-                   style={{ background: iconBg.bg, color: iconBg.color }}>
-                {iconBg.glyph}
-              </div>
-              <div>
-                <h2 className="text-base font-bold text-gray-900 dark:text-white">
-                  {headline}
-                </h2>
-                <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-                  {subline}
-                </p>
-              </div>
-            </div>
+  return (
+    <SheetModal
+      isOpen={isOpen && !!diff}
+      // 只有真的点了（点外面、✕）才算「暂不处理」；返回键、ESC、往下拖都不算，免得手一滑把这次提醒划掉
+      onClose={how => { if (how === 'tap') onDismiss(); }}
+      title={isConsistent ? '两边一致' : '两边不同'}
+      footer={
+        isConsistent ? (
+          <SheetActions ok="知道了" onOk={onDismiss} />
+        ) : onReview ? (
+          // 高亮的是两边都留的那条路，不是覆盖
+          <SheetActions
+            cancel="暂不处理"
+            onCancel={onDismiss}
+            ok={<>逐表对一对<small className="block text-[12px] leading-tight">不覆盖，两边都留</small></>}
+            onOk={onReview}
+          />
+        ) : (
+          <button type="button" onClick={onDismiss} className="w-full rounded-xl bg-gray-100 dark:bg-gray-800">暂不处理</button>
+        )
+      }
+    >
+      {diff && (
+        <>
+          <p className="text-[13px] leading-relaxed"><b className="block text-[15px] font-black">{headline}</b>{subline}</p>
+
+          <div className="mt-3.5 grid grid-cols-2 gap-2.5">
+            <SummaryCard label="本地" total={diff.localTotal} latest={diff.localLatest} />
+            <SummaryCard label="云端" total={diff.cloudTotal} latest={diff.cloudLatest} />
           </div>
 
-          <div className="p-6 space-y-3">
-            <div className="grid grid-cols-2 gap-2">
-              <SummaryCard
-                label="本地"
-                total={diff.localTotal}
-                accent="#3B82F6"
-                latest={diff.localLatest}
-              />
-              <SummaryCard
-                label="云端"
-                total={diff.cloudTotal}
-                accent="#10B981"
-                latest={diff.cloudLatest}
-              />
-            </div>
+          {!isConsistent && <p className="mt-3.5 text-[14px] font-black leading-relaxed">{recommendLabel}</p>}
 
-            {!isConsistent && (
-              <div className={`p-3 rounded-xl text-xs ${
-                isMinor
-                  ? 'bg-blue-500/10 border border-blue-500/30 text-blue-700 dark:text-blue-300'
-                  : 'bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300'
-              }`}>
-                {recommendLabel}
-              </div>
-            )}
+          {/* 差异明细 */}
+          {changed.length > 0 && (
+            <Field group label="条目差异（按云端 - 本地）" className="mt-3.5">
+              {/* 一张网格（li 用 contents）：每行位数不一样，三列数字也对得齐 */}
+              <ul className="vf-group grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-3 gap-y-2 text-[13px] tabular-nums">
+                {changed.map(t => (
+                  <li key={t.key} className="contents">
+                    <span className="truncate">{TABLE_LABELS[t.key] || tableLabel(t.key)}</span>
+                    <span className="text-right">本地 {t.localCount}</span>
+                    <span className="text-right">云端 {t.cloudCount}</span>
+                    <span className="text-right font-black">{t.diff > 0 ? '+' : ''}{t.diff}</span>
+                  </li>
+                ))}
+              </ul>
+            </Field>
+          )}
 
-            {/* 差异明细 */}
-            {changed.length > 0 && (
-              <div className="space-y-1 rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden">
-                <div className="px-3 py-2 bg-gray-50 dark:bg-gray-800/50 text-[10px] font-bold tracking-widest text-gray-500 dark:text-gray-400">
-                  条目差异（按云端 - 本地）
-                </div>
-                <div className="divide-y divide-gray-100 dark:divide-gray-800">
-                  {changed.map(t => {
-                    const label = TABLE_LABELS[t.key] || tableLabel(t.key);
-                    const sign = t.diff > 0 ? '+' : '';
-                    const colorClass = t.diff > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
-                    return (
-                      <div key={t.key} className="px-3 py-2 flex items-center gap-3 text-xs">
-                        <span className="flex-1 text-gray-700 dark:text-gray-200 font-medium">{label}</span>
-                        <span className="tabular-nums text-gray-500 dark:text-gray-400 text-[11px]">
-                          本地 {t.localCount}
-                        </span>
-                        <span className="tabular-nums text-gray-500 dark:text-gray-400 text-[11px]">
-                          云端 {t.cloudCount}
-                        </span>
-                        <span className={`tabular-nums font-bold ${colorClass} w-10 text-right`}>
-                          {sign}{t.diff}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+          {/* 文案与 ConflictDialog 统一成"谁动、往哪动"（用户口径：「X 覆盖 Y」两句话长得太像，读一遍分不清方向）。
+              上下排：两句是 8/10 个汉字，并排塞在半幅按钮里，小屏（SE 320px 宽）必折行断在「端」上。
+              两颗都会抹掉一边，都用危险样式 */}
+          {!isConsistent && (
+            <>
+              <DangerButton onClick={() => void onKeepCloud()}>
+                <span className="inline-flex items-center gap-2"><DownloadIcon className="h-[18px] w-[18px]" />从云端下载并覆盖</span>
+              </DangerButton>
+              <DangerButton onClick={() => void onKeepLocal()}>
+                <span className="inline-flex items-center gap-2"><UploadIcon className="h-[18px] w-[18px]" />上传本地数据覆盖云端</span>
+              </DangerButton>
+            </>
+          )}
 
-            <p className="text-[10px] text-gray-500 dark:text-gray-400 leading-relaxed">
-              自动同步只动变了的内容；遇到会让某一边少掉一大截的情况（比如本机数据清空过），才弹出本窗口请你确认方向。
-            </p>
-
-            {isConsistent ? (
-              <button
-                onClick={onDismiss}
-                className="w-full py-2.5 rounded-xl text-sm font-bold text-white"
-                style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}
-              >
-                知道了
-              </button>
-            ) : (
-              <>
-                {/* 文案与 ConflictDialog 统一成"谁动、往哪动"（用户口径：
-                    「X 覆盖 Y」两句话长得太像，读一遍分不清方向）。
-                    配色改同色系两档深浅：深靛=下载覆盖本机、浅靛=上传覆盖云端 */}
-                {/* 改上下排：两句新文案是 8/10 个汉字，并排塞在半幅按钮里，
-                    小屏（SE 320px 宽）必折行断在「端」上。整幅也让这两个不可撤销的
-                    动作各有一条明确的行动条。 */}
-                <div className="space-y-2 pt-1">
-                  <button
-                    onClick={() => void onKeepCloud()}
-                    className="w-full py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-sm font-bold shadow-md shadow-indigo-900/20 flex items-center justify-center gap-2"
-                  >
-                    <DownloadIcon className="h-[18px] w-[18px]" />
-                    从云端下载并覆盖
-                  </button>
-                  <button
-                    onClick={() => void onKeepLocal()}
-                    className="w-full py-2.5 rounded-xl border border-indigo-300 dark:border-indigo-500/50 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-200 text-sm font-bold flex items-center justify-center gap-2"
-                  >
-                    <UploadIcon className="h-[18px] w-[18px]" />
-                    上传本地数据覆盖云端
-                  </button>
-                </div>
-                {onReview && (
-                  <button
-                    onClick={onReview}
-                    className="w-full py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 text-sm font-bold"
-                  >
-                    不覆盖，逐表对一对（两边都留）
-                  </button>
-                )}
-                <button
-                  onClick={onDismiss}
-                  className="w-full py-2 rounded-xl text-xs font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
-                >
-                  暂不处理
-                </button>
-              </>
-            )}
-          </div>
-        </motion.div>
-      </motion.div>
+          <p className="mt-3.5 text-[12px] leading-relaxed">
+            自动同步只动变了的内容；遇到会让某一边少掉一大截的情况（比如本机数据清空过），才弹出本窗口请你确认方向。
+          </p>
+        </>
       )}
-    </AnimatePresence>,
-    document.body,
+    </SheetModal>
   );
 }
 
-function SummaryCard({ label, total, accent, latest }: { label: string; total: number; accent: string; latest: Date | null }) {
+function SummaryCard({ label, total, latest }: { label: string; total: number; latest: Date | null }) {
   return (
-    <div
-      className="p-3 rounded-xl border"
-      style={{ borderColor: `${accent}44`, background: `${accent}08` }}
-    >
-      <div className="text-[10px] font-bold tracking-widest" style={{ color: accent }}>
-        {label}
-      </div>
-      <div className="text-2xl font-black tabular-nums mt-0.5" style={{ color: accent }}>
-        {total}
-      </div>
-      <div className="text-[10px] text-gray-500 dark:text-gray-400">
-        条目总数
-      </div>
-      <div className="mt-1.5 text-[10px] text-gray-500 dark:text-gray-400 truncate">
-        最新：<span className="font-semibold text-gray-700 dark:text-gray-300">{formatTimestamp(latest)}</span>
-      </div>
-    </div>
+    <Field group label={label} className="vf-group">
+      <div className="text-[26px] font-black leading-tight tabular-nums">{total}</div>
+      <div className="text-[12px] leading-relaxed">条目总数<br />最新：{formatTimestamp(latest)}</div>
+    </Field>
   );
 }

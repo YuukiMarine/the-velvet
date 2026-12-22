@@ -43,8 +43,8 @@ export const COLOR_ROLES = {
   line: '分隔线与描边',
   onAccent: '压在主色上的字',
   accent2: '第二强调色',
-  danger: '删除 / 警告',
-  ok: '完成 / 正常',
+  danger: '删除、警告（连同整族红）',
+  ok: '完成、正常（连同整族绿）',
 } as const;
 export type ColorRole = keyof typeof COLOR_ROLES;
 export const REQUIRED_ROLES: ColorRole[] = ['stage', 'surface', 'ink', 'accent'];
@@ -86,19 +86,19 @@ export type LayoutSpec = Partial<Record<LayoutSlot, LayoutForm>>;
  * 零件名是公开接口；右边的选择器是内部实现，页面改了类名由我们改这里，主题包不用动。
  * 只收「长相」，不收显隐 / 定位 / 点击穿透——免得一份包把删除确认藏起来或盖住。
  */
-export const PARTS: Record<string, { note: string; selector: string }> = {
-  card: { note: '卡片', selector: '.bg-white:is(.rounded-xl,.rounded-2xl,.rounded-3xl):not(button)' },
-  'card.sunken': { note: '卡片里的分块', selector: ':is(.bg-gray-50,.bg-gray-100):is(.rounded-lg,.rounded-xl,.rounded-2xl):not(button)' },
-  'button.primary': { note: '主按钮', selector: ':is(button,a).bg-primary' },
-  'button.secondary': { note: '次级按钮', selector: 'button:is(.bg-gray-100,.bg-gray-200)' },
-  input: { note: '输入框', selector: ':is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),textarea,select)' },
-  dialog: { note: '弹窗', selector: '[role="dialog"] .bg-white:is(.rounded-2xl,.rounded-3xl)' },
-  nav: { note: '底部栏', selector: '[data-vt="nav"]' },
-  'nav.item': { note: '底部栏的一格', selector: '[data-vt="nav-item"]' },
-  'nav.item.active': { note: '底部栏选中的那格', selector: '[data-vt="nav-item"][aria-current="page"]' },
-  'nav.center': { note: '底部栏中间的助手键', selector: '[data-vt="nav-center"]' },
-  title: { note: '各页大标题', selector: '[data-vt="title"]' },
-  'title.sub': { note: '大标题下的小注', selector: '[data-vt="title-sub"]' },
+export const PARTS: Record<string, { note: string; /** 平时垫在什么颜色上：查字看不看得清用 */ on: ColorRole; selector: string }> = {
+  card: { note: '卡片', on: 'surface', selector: '.bg-white:is(.rounded-xl,.rounded-2xl,.rounded-3xl):not(button)' },
+  'card.sunken': { note: '卡片里的分块', on: 'sunken', selector: ':is(.bg-gray-50,.bg-gray-100):is(.rounded-lg,.rounded-xl,.rounded-2xl):not(button)' },
+  'button.primary': { note: '主按钮', on: 'accent', selector: ':is(button,a).bg-primary' },
+  'button.secondary': { note: '次级按钮', on: 'sunken', selector: 'button:is(.bg-gray-100,.bg-gray-200)' },
+  input: { note: '输入框', on: 'sunken', selector: ':is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),textarea,select)' },
+  dialog: { note: '弹窗', on: 'surface', selector: '[role="dialog"] .bg-white:is(.rounded-2xl,.rounded-3xl)' },
+  nav: { note: '底部栏', on: 'surface', selector: '[data-vt="nav"]' },
+  'nav.item': { note: '底部栏的一格', on: 'surface', selector: '[data-vt="nav-item"]' },
+  'nav.item.active': { note: '底部栏选中的那格', on: 'surface', selector: '[data-vt="nav-item"][aria-current="page"]' },
+  'nav.center': { note: '底部栏中间的助手键', on: 'accent', selector: '[data-vt="nav-center"]' },
+  title: { note: '各页大标题', on: 'stage', selector: '[data-vt="title"]' },
+  'title.sub': { note: '大标题下的小注', on: 'stage', selector: '[data-vt="title-sub"]' },
 };
 
 export const PART_PROPERTIES = [
@@ -115,8 +115,9 @@ export const TAROT_MAJORS = [
 ] as const;
 export const IMAGE_SLOTS: string[] = [
   'stage.light', 'stage.dark', 'logo',
-  ...NAV_ICON_IDS.map((id) => `icon.${id}`),
-  ...TAROT_MAJORS.map((id) => `tarot.${id}`),
+  // icon.menu 是平时的样子，icon.menu.on 是选中时的（不给就两种状态同一张）
+  ...NAV_ICON_IDS.flatMap((id) => [`icon.${id}`, `icon.${id}.on`]),
+  'tarot.back', ...TAROT_MAJORS.map((id) => `tarot.${id}`),
 ];
 export const FONT_SLOTS = ['display', 'body', 'numeral'] as const;
 export type FontSlot = typeof FONT_SLOTS[number];
@@ -130,6 +131,8 @@ export const SOUND_MIME = ['audio/mpeg', 'audio/ogg', 'audio/wav', 'audio/mp4', 
 // ── 整包 ─────────────────────────────────────────────────────────────────────
 export const EXTENDS = { neutral: 'custom', blue: 'blue', yellow: 'yellow', red: 'red', pink: 'pink' } as const satisfies Record<string, ThemeType>;
 export type ExtendsId = keyof typeof EXTENDS;
+
+export interface PackColors { light: ColorSet; dark?: ColorSet }
 
 export interface PackCopy {
   /** 品牌词：一处改，全 App 的界面文案跟着改（id 见 i18n/terms.ts） */
@@ -153,12 +156,12 @@ export interface ThemePack {
   homepage?: string;
   /** 以哪套现有皮肤打底：neutral 最干净，改得最透 */
   extends: ExtendsId;
-  colors: { light: ColorSet; dark?: ColorSet };
+  /** null = 作者没写：频道打底的包保持那套频道原来的颜色（neutral 打底必须写） */
+  colors: PackColors | null;
   palette: Partial<Record<PaletteFamily, string>>;
   domains: Partial<Record<Domain, string>>;
   shape: { radius: number; shadow: 'none' | 'soft' | 'hard' };
   type: { displayWeight: number; displayItalic: boolean; displayTracking: number };
-  motion: { speed: number };
   layout: LayoutSpec;
   parts: Record<string, Record<string, string>>;
   copy: PackCopy;

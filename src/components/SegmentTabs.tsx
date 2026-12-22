@@ -16,6 +16,7 @@ import { springSnappy, TAP } from '@/utils/motion';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { P4Flower } from '@/ui/p4Kit';
 import { roughSlant } from '@/components/p5r/kit';
+import { copyText } from '@/i18n/core';
 
 interface SegmentTabItem<K extends string> {
   key: K;
@@ -70,20 +71,20 @@ export const SegmentTabs = <K extends string>({
               {/* 斜平行四边形三层：黑硬影 → 黑框 → 纸面（设计稿「记账/资产」「流水/统计」制式） */}
               <span aria-hidden className="absolute inset-0" style={{ transform: 'translate(4px, 5px)', background: '#050505', clipPath: roughSlant(seed, 15, 4) }} />
               <span aria-hidden className="absolute inset-0" style={{ background: '#050505', clipPath: roughSlant(seed, 15, 4) }} />
-              <span aria-hidden className="absolute inset-[2.5px]" style={{ background: '#f0e9df', clipPath: roughSlant(seed + 0.3, 14, 3) }} />
+              <span aria-hidden className="absolute inset-[2.5px]" style={{ background: 'var(--p5-paper, #f0e9df)', clipPath: roughSlant(seed + 0.3, 14, 3) }} />
               {active && (
                 <motion.div layoutId={indicatorId} transition={springSnappy} className="absolute inset-[2.5px]" aria-hidden="true">
-                  <div className="absolute inset-0" style={{ clipPath: roughSlant(seed + 0.5, 14, 3), background: '#c00008' }} />
+                  <div className="absolute inset-0" style={{ clipPath: roughSlant(seed + 0.5, 14, 3), background: 'var(--p5-red, #c00008)' }} />
                 </motion.div>
               )}
               <span className={`relative z-10 flex items-center justify-center gap-1.5 transition-colors ${active ? 'text-white' : 'text-[#050505]'}`}>
-                {item.label}
+                {copyText(item.label)}
                 {item.badge !== undefined && (
                   <span
                     className="text-2xs leading-none px-1.5 py-0.5"
                     style={{
                       clipPath: 'polygon(3px 0, 100% 1px, calc(100% - 3px) 100%, 0 calc(100% - 1px))',
-                      background: active ? '#050505' : '#c00008',
+                      background: active ? '#050505' : 'var(--p5-red, #c00008)',
                       color: '#fff',
                     }}
                   >
@@ -125,15 +126,15 @@ export const SegmentTabs = <K extends string>({
                   <span className="absolute bottom-0 right-3 h-[8px] w-[20px]" style={{ background: 'var(--p3r-magenta, #f0417f)', clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />
                 </motion.div>
               )}
-              <span className={`relative z-10 flex items-center justify-center gap-1.5 transition-colors ${active ? 'text-white' : 'text-[#0a1230]'}`}>
-                {item.label}
+              <span className={`relative z-10 flex items-center justify-center gap-1.5 transition-colors ${active ? 'text-[color:var(--p3r-on,#ffffff)]' : 'text-[color:var(--p3r-ink,#0a1230)]'}`}>
+                {copyText(item.label)}
                 {item.badge !== undefined && (
                   <span
                     className="text-2xs leading-none px-1.5 py-0.5"
                     style={{
                       clipPath: 'polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%)',
                       background: active ? 'rgba(255,255,255,0.25)' : 'var(--p3r-cyan-pale, #cfeaf6)',
-                      color: active ? '#fff' : 'var(--p3r-blue-deep, #0a3bd6)',
+                      color: active ? 'inherit' : 'var(--p3r-blue-deep, #0a3bd6)',
                     }}
                   >
                     {item.badge}
@@ -200,7 +201,7 @@ export const SegmentTabs = <K extends string>({
               }`}
             >
               {isP4 && active && <P4Flower size={13} color="var(--ui-bg)" />}
-              {item.label}
+              {copyText(item.label)}
               {item.badge !== undefined && (
                 <span
                   className={`text-2xs leading-none px-1.5 py-0.5 rounded-full ${

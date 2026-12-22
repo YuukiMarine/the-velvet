@@ -76,7 +76,7 @@ export function OrgSwitcher({ orgs, current, dots, onPick }: { orgs: OrgView[]; 
       {orgs.map((v, i) => {
         const on = v.org.id === current;
         const skin = tone.channel === 'p3'
-          ? { background: on ? P3R.blue : P3R.panelGlass, color: on ? '#ffffff' : P3R.ink, clipPath: slantClip(8) }
+          ? { background: on ? P3R.blue : P3R.panelGlass, color: on ? P3R.on : P3R.ink, clipPath: slantClip(8) }
           : tone.channel === 'p4'
             ? { background: on ? 'var(--p4-orange, #f9a11b)' : 'var(--ui-paper, #fff6d0)', color: on ? '#131313' : 'var(--ui-ink, #131313)', borderRadius: 14, boxShadow: '0 0 0 2px var(--ui-line, #131313)' }
             : tone.channel === 'p5'
@@ -117,7 +117,7 @@ export function SlotLinks({ orgs, onCreate, onJoin }: { orgs: OrgView[]; onCreat
 /** 「会议日」小签：周日全天到周一凌晨 4 点；写完了挂个勾 */
 export function MeetingDayChip({ tone, done }: { tone: OrgTone; done: boolean }) {
   const text = done ? '会议日 ✓' : '会议日';
-  if (tone.channel === 'p3') return <span className="shrink-0 whitespace-nowrap px-1.5 py-[2px] text-[9px] font-black text-white" style={{ background: done ? P3R.blue : P3R.magenta, clipPath: slantClip(4) }}>{text}</span>;
+  if (tone.channel === 'p3') return <span className="shrink-0 whitespace-nowrap px-1.5 py-[2px] text-[9px] font-black" style={{ background: done ? P3R.blue : P3R.magenta, color: done ? P3R.on : '#ffffff', clipPath: slantClip(4) }}>{text}</span>;
   if (tone.channel === 'p4') return <span className="shrink-0 whitespace-nowrap rounded-full px-2 py-[2px] text-[9px] font-black text-[#131313]" style={{ background: 'var(--p4-orange, #f9a11b)', boxShadow: '0 0 0 1.5px #131313' }}>{text}</span>;
   if (tone.channel === 'p5') return <span className="shrink-0 whitespace-nowrap px-1.5 py-[2px] text-[9px] font-black" style={{ background: done ? P5R.ink : P5R.red, color: P5R.white, clipPath: roughQuad(3.7, 2), fontFamily: P5_TITLE_FONT }}>{text}</span>;
   return <span className="shrink-0 whitespace-nowrap rounded-full px-1.5 py-[1px] text-[9px] font-black text-white" style={{ background: done ? 'var(--ui-accent, #6366f1)' : '#f43f5e' }}>{text}</span>;
@@ -126,7 +126,7 @@ export function MeetingDayChip({ tone, done }: { tone: OrgTone; done: boolean })
 export function LeaderChip() {
   const tone = useOrgTone();
   if (tone.channel === 'p3') return <span className="shrink-0 px-1.5 py-[2px] text-[9px] font-black tracking-wider text-white" style={{ background: P3R.magenta, clipPath: slantClip(4) }}>LEADER</span>;
-  if (tone.channel === 'p4') return <span className="shrink-0 rounded-full bg-[#131313] px-2 py-[2px] text-[9px] font-black text-[#fff6d0]">队长</span>;
+  if (tone.channel === 'p4') return <span className="shrink-0 rounded-full bg-[#131313] px-2 py-[2px] text-[9px] font-black text-[color:var(--p4-cream,#fff6d0)]">队长</span>;
   if (tone.channel === 'p5') return <span className="shrink-0 px-1.5 py-[2px] text-[9px] font-black text-white" style={{ background: P5R.red, clipPath: roughQuad(4.2, 2), fontFamily: P5_TITLE_FONT }}>LEADER</span>;
   return <span className="shrink-0 rounded-full px-1.5 py-[1px] text-[9px] font-black" style={{ background: 'rgba(99,102,241,0.12)', color: tone.accent }}>队长</span>;
 }
@@ -140,13 +140,13 @@ export function OrgLevelLine({ view }: { view: OrgView }) {
   const name = orgLevelName(view.org.custom, lv.level);
   const pct = lv.next ? Math.max(0, Math.min(1, (lv.xp - lv.floor) / (lv.next - lv.floor))) : 1;
   const badge = tone.channel === 'p3'
-    ? { background: P3R.blue, color: '#ffffff', clipPath: slantClip(4) }
+    ? { background: P3R.blue, color: P3R.on, clipPath: slantClip(4) }
     : tone.channel === 'p5'
       ? { background: P5R.red, color: P5R.white, clipPath: roughQuad(lv.level + 2.3, 1.5), fontFamily: P5_TITLE_FONT }
       : tone.channel === 'p4'
-        ? { background: '#131313', color: '#fff6d0', borderRadius: 999 }
+        ? { background: '#131313', color: 'var(--p4-cream, #fff6d0)', borderRadius: 999 }
         : { background: 'var(--ui-accent, #6366f1)', color: '#ffffff', borderRadius: 999 };
-  const track = tone.channel === 'p5' ? 'rgba(240,233,223,0.22)' : tone.channel === 'p4' ? 'rgba(19,19,19,0.14)' : 'rgba(127,127,127,0.2)';
+  const track = tone.channel === 'p5' ? 'rgba(var(--p5-paper-rgb,240,233,223),0.22)' : tone.channel === 'p4' ? 'rgba(19,19,19,0.14)' : 'rgba(127,127,127,0.2)';
   const fill = tone.channel === 'p3' ? P3R.blue : tone.channel === 'p5' ? P5R.red : tone.channel === 'p4' ? 'var(--p4-orange, #f9a11b)' : 'var(--ui-accent, #6366f1)';
   return (
     <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-label={`据点 Lv.${lv.level} ${name}，${lv.next ? `离 Lv.${lv.level + 1} 还差 ${lv.next - lv.xp}` : '已经满级'}，同调威力 ×${lv.mult.toFixed(1)}`} className="mt-2.5 block w-full text-left">

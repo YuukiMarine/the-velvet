@@ -14,6 +14,7 @@ import {
   BGM_MAX_TRACKS, bgmVolumeOf, getBgmState, importBgmTrack, listBgmTracks, previewBgmVolume, refreshBgm, removeBgmTrack, subscribeBgm, unlockBgm,
 } from '@/utils/bgm';
 import { Range } from '@/ui/components/Range';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 
 const THEME_LABEL: Array<[ThemeType, string]> = [['blue', '蓝'], ['yellow', '黄'], ['red', '红'], ['pink', '粉'], ['custom', '自定义']];
 const fmtSize = (n: number) => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`;
@@ -25,6 +26,7 @@ export function BgmSettings({ p5 }: { p5: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [volDraft, setVolDraft] = useState<number | null>(null);
+  const [toDelete, setToDelete] = useState<BgmTrack | null>(null);
   const [, bump] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const volume = bgmVolumeOf(settings);
@@ -135,7 +137,7 @@ export function BgmSettings({ p5 }: { p5: boolean }) {
                         </div>
                         <button
                           type="button"
-                          onClick={() => { if (confirm(`删除「${t.name}」？`)) void removeBgmTrack(t.id).then(reload); }}
+                          onClick={() => setToDelete(t)}
                           className="text-xs text-gray-400 hover:text-rose-500 px-2 py-1"
                           aria-label={`删除 ${t.name}`}
                         >
@@ -206,6 +208,15 @@ export function BgmSettings({ p5 }: { p5: boolean }) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ConfirmDialog
+        isOpen={!!toDelete}
+        tone="danger"
+        title={`删除「${toDelete?.name ?? ''}」？`}
+        confirmText="删除"
+        onConfirm={() => { if (toDelete) void removeBgmTrack(toDelete.id).then(reload); setToDelete(null); }}
+        onCancel={() => setToDelete(null)}
+      />
     </div>
   );
 }

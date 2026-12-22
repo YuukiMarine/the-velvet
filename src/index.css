@@ -322,11 +322,11 @@
 /* dimmed 卡（未到日期 / 已完成）：纯灰面，不用 opacity 表状态 */
 :root[data-ui-channel="p5"] .p5-card.opacity-75 {
   opacity: 1 !important;
-  background-color: #cdc7ba !important;
+  background-color: var(--p5-paper-off, #cdc7ba) !important;
 }
 /* 卡左缘强调条：琥珀 → 猩红 */
 :root[data-ui-channel="p5"] .p5-card :is(.bg-amber-400, .bg-amber-500, .bg-yellow-400) {
-  background-color: #c00008 !important;
+  background-color: var(--p5-red, #c00008) !important;
 }
 /* ── 成就 / 技能条目（p5-ach）──────────────────────────────────────────────
    条目与按钮同样换不规则四边形；状态一律纯色表达（用户铁律：不用透明度、
@@ -350,7 +350,7 @@
   position: absolute;
   inset: 3px;
   z-index: -1;
-  background: #b8b2a6;   /* 缺省 = 未达成的纯灰 */
+  background: var(--p5-paper-worn, #b8b2a6);   /* 缺省 = 未达成的纯灰 */
   /* 与外形不同的多边形 → 四边黑边宽度各不相同、且沿边渐变 */
   clip-path: polygon(1px 5px, calc(100% - 6px) 0, 100% calc(100% - 6px), 6px 100%);
 }
@@ -371,7 +371,7 @@
 :root[data-ui-channel="p5"] .p5-ach :is(.mt-1, .mt-1\.5) { margin-top: 3px !important; }
 /* 已解锁（原琥珀渐变）→ 猩红实面 */
 :root[data-ui-channel="p5"] .p5-ach[class*="from-amber-400"] {
-  background-color: #c00008 !important;
+  background-color: var(--p5-red, #c00008) !important;
   color: #f8f8f6 !important;
 }
 /* 已达成待领（原 amber-50）→ 纸面 */
@@ -389,7 +389,7 @@
 }
 /* amber/yellow 提示系 → 红黑纸三色律（「标记为重要」黄卡等） */
 :root[data-ui-channel="p5"] .p5-reskin [class*="bg-amber-400/"] {
-  background-color: #e7dfd0 !important;
+  background-color: var(--p5-paper-mid, #e7dfd0) !important;
 }
 :root[data-ui-channel="p5"] .p5-reskin :is(.bg-amber-50, .bg-yellow-50, .bg-amber-100, .bg-yellow-100, [class*="bg-amber-50/"], [class*="bg-yellow-50/"]) {
   background-color: var(--ui-paper) !important;
@@ -398,7 +398,7 @@
   border-color: #050505 !important;
 }
 :root[data-ui-channel="p5"] .p5-reskin :is(.text-amber-600, .text-amber-700, .text-yellow-600, .text-yellow-700, .text-amber-500) {
-  color: #c00008 !important;
+  color: var(--p5-red, #c00008) !important;
 }
 /* 灰系文字 → 黑（分级保层级，纯色不透明） */
 :root[data-ui-channel="p5"] .p5-reskin :is(.text-gray-700, .text-gray-800, .text-gray-900, .dark\:text-white) {
@@ -417,7 +417,7 @@
   color: var(--ui-paper) !important;
 }
 :root[data-ui-channel="p5"] .p5-onink :is(.text-gray-500, .text-gray-600) {
-  color: #cdc6b8 !important;
+  color: var(--p5-paper-far, #cdc6b8) !important;
 }
 :root[data-ui-channel="p5"] .p5-onink .text-gray-400 {
   color: #a9a49b !important;
@@ -532,7 +532,7 @@
 :root[data-ui-channel="p5"] .p5-ach.bg-white::before,
 :root[data-ui-channel="p5"] .p5-ach.bg-gray-50::before,
 :root[data-ui-channel="p5"] .p5-ach[class*="bg-gray-50"]::before {
-  background: #b8b2a6;
+  background: var(--p5-paper-worn, #b8b2a6);
 }
 :root[data-ui-channel="p5"] .p5-ach[class*="from-amber-400"],
 :root[data-ui-channel="p5"] .p5-ach[class*="from-amber-500"],
@@ -543,7 +543,7 @@
 :root[data-ui-channel="p5"] .p5-ach[class*="from-amber-400"]::before,
 :root[data-ui-channel="p5"] .p5-ach[class*="from-amber-500"]::before,
 :root[data-ui-channel="p5"] .p5-ach[class*="from-violet-500"]::before {
-  background: #c00008;
+  background: var(--p5-red, #c00008);
 }
 :root[data-ui-channel="p5"] .p5-ach[class*="from-amber-400"] :is(h3, h4, p, span, div),
 :root[data-ui-channel="p5"] .p5-ach[class*="from-amber-500"] :is(h3, h4, p, span, div),
@@ -560,14 +560,14 @@
 }
 /* 技能开关：琥珀 → 猩红；未解锁轨道 → 纯灰 */
 :root[data-ui-channel="p5"] .p5-reskin :is(.bg-amber-500, .bg-violet-500) {
-  background-color: #c00008 !important;
+  background-color: var(--p5-red, #c00008) !important;
 }
 :root[data-ui-channel="p5"] .p5-reskin :is(.bg-gray-200, .bg-gray-300) {
   background-color: #8f8b82 !important;
 }
 /* 成就进度轨 / 条：轨灰、条红（去掉圆头，跟直角语言一致） */
 :root[data-ui-channel="p5"] .p5-ach :is(.bg-primary, .bg-amber-500) {
-  background-color: #c00008 !important;
+  background-color: var(--p5-red, #c00008) !important;
 }
 
 /* P3 蓝 —— 午夜/宿命：深海空间，青色资源线，洋红刀口 */
@@ -619,6 +619,10 @@
 :root[data-theme="pink"] {
   --p3r-blue: #e11d74;
   --p3r-blue-deep: #a8105a;
+  --p3r-cyan-mid: #d8b4fe;
+  /* --p3d-*：不跟着夜间翻的那批（压在恒白 / 恒浅底上的墨、浅底本身） */
+  --p3d-ink: #2b0a1c; --p3d-ink-soft: #6d4a5c; --p3d-grey: #a68d99; --p3d-blue-deep: #a8105a;
+  --p3d-cyan-pale: #fbdcec; --p3d-cyan-faint: #fdeff6; --p3d-magenta: #ff8a3d;
   --p3r-ink: #2b0a1c;
   --p3r-ink-soft: #6d4a5c;
   --p3r-grey: #a68d99;
@@ -686,7 +690,7 @@
 /* iOS PWA 安全区背景色 — 防止顶部/底部出现白色/黑色条带
    html.dark 由 App.tsx 在 darkMode 变化时同步写入 */
 html, body {
-  background-color: #f9fafb; /* 亮色：gray-50 */
+  background-color: rgba(var(--vt-gray-50, 249, 250, 251), 1);
   /* 缩放闸（跨引擎的那一道）。**必须是 pan-x pan-y 而不是 manipulation**：
      manipulation 只去掉双击缩放，捏合照样放行——安卓上"设置页双指能放大"就漏在这。
      pan-x pan-y = 只保留横竖平移，捏合缩放与双击缩放一起没了；滚动、页内横滑、
@@ -698,7 +702,7 @@ html, body {
   touch-action: pan-x pan-y;
 }
 html.dark, html.dark body {
-  background-color: #111827; /* 暗色：gray-900 */
+  background-color: rgba(var(--vt-gray-900, 17, 24, 39), 1);
 }
 
 body {
@@ -964,9 +968,9 @@ html[data-ios-standalone="true"] {
   --p3r-cyan-pale: color-mix(in srgb, var(--color-primary) 14%, #ffffff);
   --p3r-cyan-faint: color-mix(in srgb, var(--color-primary) 7%, #ffffff);
   --p3r-magenta: color-mix(in srgb, var(--color-primary) 55%, #f43f5e);
-  --p3r-ink: #111827;
-  --p3r-ink-soft: #4b5563;
-  --p3r-grey: #9ca3af;
+  --p3r-ink: rgba(var(--vt-gray-900, 17, 24, 39), 1);
+  --p3r-ink-soft: rgba(var(--vt-gray-600, 75, 85, 99), 1);
+  --p3r-grey: rgba(var(--vt-gray-400, 156, 163, 175), 1);
   --p3r-chip: color-mix(in srgb, var(--color-primary) 10%, #ffffff);
   --p3r-track: color-mix(in srgb, var(--color-primary) 14%, #e5e7eb);
 }
@@ -1091,25 +1095,25 @@ html[data-ios-standalone="true"] {
   border-style: solid !important;
   border-color: #050505 !important;
   border-radius: 3px !important;
-  background: #f7f1e4 !important;
+  background: var(--p5-paper-lit, #f7f1e4) !important;
   box-shadow: 2.5px 3px 0 #050505 !important;
 }
 :root[data-ui-channel="p5"] .p5-ledgerform :is([class*="border-gray-2"], [class*="border-gray-3"]):focus-within {
-  border-color: #c00008 !important;
-  box-shadow: 2.5px 3px 0 #c00008 !important;
+  border-color: var(--p5-red, #c00008) !important;
+  box-shadow: 2.5px 3px 0 var(--p5-red, #c00008) !important;
 }
 :root[data-ui-channel="p5"] .p5-ledgerform [class*="border-primary"] {
-  border: 2.5px solid #c00008 !important;
+  border: 2.5px solid var(--p5-red, #c00008) !important;
   border-radius: 3px !important;
-  background: #ffece9 !important;
-  color: #c00008 !important;
-  box-shadow: 2.5px 3px 0 #7a0004 !important;
+  background: var(--p5-blush, #ffece9) !important;
+  color: var(--p5-red, #c00008) !important;
+  box-shadow: 2.5px 3px 0 var(--p5-red-line2, #7a0004) !important;
 }
 /* 实底选中态（border-primary + bg-primary + text-white）。
    上面那条把 border-primary 系的字一律翻红，而实底又被 .p5-reskin button.bg-primary 涂成红——红字红底，选中的那格读不出字。
    这里把实底的那种单独拎出来：红底 + 白字 + 墨边（第 38 批 k）。 */
 :root[data-ui-channel="p5"] .p5-ledgerform [class*="border-primary"].bg-primary {
-  background: #c00008 !important;
+  background: var(--p5-red, #c00008) !important;
   color: #ffffff !important;
   border-color: #050505 !important;
   box-shadow: 2.5px 3px 0 #050505 !important;
@@ -1119,11 +1123,11 @@ html[data-ios-standalone="true"] {
    琥珀字配淡琥珀底，再叠在黄纸上，看不出选了哪一个。翻成节目蓝（和主按钮同一个蓝）：蓝描边 + 淡蓝底 + 深蓝字。
    夜间的黄主题是紫底，琥珀字读得清，不动（第 38 批 k）。 */
 :root:not(.dark)[data-ui-channel="p4"] .ledger-page :is(.bg-primary\/10, .bg-primary\/5) {
-  background-color: #e6edff !important;
+  background-color: var(--p4-blue-pale, #e6edff) !important;
   border-color: var(--ui-accent) !important;
 }
 :root:not(.dark)[data-ui-channel="p4"] .ledger-page :is(.text-primary, .text-primary\/80, .text-primary\/70, .text-primary\/60) {
-  color: #1d4fc4 !important;
+  color: var(--p4-blue-deep, #1d4fc4) !important;
 }
 /* 账号页「导出成表格 / 文档」里的两个日期框直接排在奶油卡上（不在弹窗里）：「奶油面无描边」的输入件落在奶油卡上等于没有框，
    看不出那里能写字——压一层浅墨当底（第 38 批 o；夜间的黄主题输入件本来就比卡面深，不动）。 */
@@ -1150,6 +1154,7 @@ html[data-ios-standalone="true"] {
    P3 页面的配色几乎全部经 P3R 常量内联（kit 里已变量化），这里覆盖变量即全站生效。
    洋红句点是频道签名件，夜间保持不变。 */
 :root.dark[data-ui-channel="p3"] {
+  --p3-title: var(--p3r-ink);   /* 首页大标题：白天的藏青压在夜色底上看不见，字翻白，只有三角盖住的那截保持深色 */
   --p3r-bg: #081226;
   --p3r-panel: #10203f;
   --p3r-ink: #e9f6f1;
@@ -1158,6 +1163,7 @@ html[data-ios-standalone="true"] {
   --p3r-blue: #3ecf8e;        /* 浅绿强调（原亮蓝的对位） */
   --p3r-blue-deep: #2aa974;
   --p3r-cyan: #35e0b8;
+  --p3r-cyan-mid: #7ff0cf;
   --p3r-cyan-pale: #12382f;
   --p3r-cyan-faint: #0d2b26;
   --p3r-ghost: rgba(62,207,142,0.13);
@@ -1189,7 +1195,7 @@ html[data-ios-standalone="true"] {
 /* 行动域列表卡（ListCard 的 .p4-card 钩子）：黄舞台上纯白卡底发冷（用户反馈
    「白色底不符合黄色主题」），白天翻成奶油浅黄；夜间跟纸面 token 走紫。 */
 :root[data-ui-channel="p4"] .p4-card {
-  background-color: #fff9e3 !important;
+  background-color: var(--p4-card-face, #fff9e3) !important;
   border-color: rgba(19, 19, 19, 0.10) !important;
 }
 :root.dark[data-ui-channel="p4"] .p4-card {
@@ -1197,24 +1203,12 @@ html[data-ios-standalone="true"] {
   border-color: var(--ui-line, #47327c) !important;
 }
 
-:root.dark[data-ui-channel="p4"] [class*="text-[#131313]"] { color: #f3ecff !important; }
-:root.dark[data-ui-channel="p4"] [class*="bg-[#fff6d0]"] { background-color: #3a2a68 !important; }
-:root.dark[data-ui-channel="p4"] [class*="bg-[#fff6d0]"] :is([class*="text-[#131313]"]) { color: #f3ecff !important; }
-:root.dark[data-ui-channel="p4"] [class*="border-[#131313]"] { border-color: rgba(243,236,255,0.4) !important; }
-:root.dark[data-ui-channel="p4"] [class*="bg-[#131313]"] { background-color: #150b33 !important; }
+:root.dark[data-ui-channel="p4"] [class*="text-[#131313]"] { color: var(--p4-n-ink, #f3ecff) !important; }
+:root.dark[data-ui-channel="p4"] [class*="bg-[#fff6d0]"] { background-color: var(--p4-n-soft, #3a2a68) !important; }
+:root.dark[data-ui-channel="p4"] [class*="bg-[#fff6d0]"] :is([class*="text-[#131313]"]) { color: var(--p4-n-ink, #f3ecff) !important; }
+:root.dark[data-ui-channel="p4"] [class*="border-[#131313]"] { border-color: rgba(var(--p4-n-ink-rgb, 243, 236, 255),0.4) !important; }
+:root.dark[data-ui-channel="p4"] [class*="bg-[#131313]"] { background-color: var(--p4-n-well, #150b33) !important; }
 
-/* 助手记录表单（NavigatorActionForm，第 37 批）：底板 / 输入框 / 加点行以前写死浅色，字却跟着夜间变浅，蓝 / 粉 / 黄夜间成了浅底浅字。
-   组件里写 var(--navform-*, 白天原色)，这里只在夜间给值；粉主题夜间的 --p3r-panel / --p3r-field / --p3r-ph 会自己换成粉的那套。 */
-.navform-input::placeholder { color: var(--navform-ph, #8fb1dc); }
-:root.dark[data-ui-channel="p3"] {
-  --navform-panel: var(--p3r-panel);
-  --navform-field: var(--p3r-field);
-  --navform-ph: var(--p3r-ph);
-}
-:root.dark[data-ui-channel="p4"] {
-  /* 取舞台紫而不是纸面紫：输入框（bg-white 夜间翻成纸面紫）在底板上才看得出是个框 */
-  --navform-p4-panel: var(--p4-stage);
-}
 /* 夜间 · 蓝频道补漏：--color-primary 是 store 往 :root 内联写的（主题主色），
    内联普通声明干不过样式表 !important——借此在夜间把旧蓝体系（底导航高亮、
    text-primary/bg-primary 族）整体翻到浅绿强调。 */
@@ -1223,18 +1217,20 @@ html[data-ios-standalone="true"] {
   --color-primary-rgb: 62 207 142 !important;
   --color-secondary: #6fe3b0 !important;
 }
+/* 夜间的绿 / 粉是亮色，压在上面的白字看不清：主色块上的字跟着翻深 */
+:root.dark[data-ui-channel="p3"] .bg-primary.text-white { color: var(--p3r-on); }
 /* 夜间 · 黄频道补漏：半透明白面（bg-white/70 一族）压在紫舞台上泛灰紫，
    上面的浅字直接没了对比——统一翻成深紫半透明面。 */
 :root.dark[data-ui-channel="p4"] :is([class*="bg-white/"], .bg-white) {
-  background-color: rgba(27, 15, 58, 0.78) !important;
+  background-color: rgba(var(--p4-n-card-rgb, 27, 15, 58), 0.78) !important;
 }
-:root.dark[data-ui-channel="p4"] [class*="text-[#a35a00]"] { color: #f5c76b !important; }
+:root.dark[data-ui-channel="p4"] [class*="text-[#a35a00]"] { color: var(--p4-n-gold, #f5c76b) !important; }
 /* 夜间 · 黄频道：text-primary 一族还是白天的暗琥珀 #F59E0B——压在紫面上 11px 小字看着发棕发暗
    （用户上报：总结「归档 / 查看」、名片状态胶囊、总点数）。翻成与 text-[#a35a00] 同一支的柔金，
    半透明底 / 描边跟着翻；实色 bg-primary 不动（上面压的是白字，翻亮就不可读了）。 */
-:root.dark[data-ui-channel="p4"] .text-primary { color: #f5c76b !important; }
-:root.dark[data-ui-channel="p4"] [class*="bg-primary/"] { background-color: rgba(245, 199, 107, 0.16) !important; }
-:root.dark[data-ui-channel="p4"] [class*="border-primary/"] { border-color: rgba(245, 199, 107, 0.4) !important; }
+:root.dark[data-ui-channel="p4"] .text-primary { color: var(--p4-n-gold, #f5c76b) !important; }
+:root.dark[data-ui-channel="p4"] [class*="bg-primary/"] { background-color: rgba(var(--p4-n-gold-rgb, 245, 199, 107), 0.16) !important; }
+:root.dark[data-ui-channel="p4"] [class*="border-primary/"] { border-color: rgba(var(--p4-n-gold-rgb, 245, 199, 107), 0.4) !important; }
 :root.dark[data-ui-channel="p3"] {
   --p3r-row: rgba(16, 32, 63, 0.92);
   --p3r-row-alt: rgba(13, 27, 54, 0.95);
@@ -1292,25 +1288,25 @@ html[data-ios-standalone="true"] {
   background-color: var(--p3r-panel, #10203f) !important;
 }
 :root.dark[data-ui-channel="p3"] :is(.bg-gray-50, .bg-gray-100, [class*="dark:bg-gray-800"]) {
-  background-color: #182b52 !important;
+  background-color: var(--p3-n-soft, #182b52) !important;
 }
 :root.dark[data-ui-channel="p3"] .bg-gray-200 {
-  background-color: #24395f !important;
+  background-color: var(--p3-n-line, #24395f) !important;
 }
 :root.dark[data-ui-channel="p3"] :is(.text-gray-900, .text-gray-800, .text-gray-700, .text-black) {
-  color: #e9f6f1 !important;
+  color: var(--p3-n-ink, #e9f6f1) !important;
 }
 :root.dark[data-ui-channel="p3"] :is(.text-gray-600, .text-gray-500) {
-  color: #9fb6c8 !important;
+  color: var(--p3-n-ink-soft, #9fb6c8) !important;
 }
 :root.dark[data-ui-channel="p3"] .text-gray-400 {
-  color: #7e94ab !important;
+  color: var(--p3-n-grey, #7e94ab) !important;
 }
 :root.dark[data-ui-channel="p3"] :is(.border-gray-100, .border-gray-200, .border-gray-300, [class*="dark:border-gray-800"], [class*="dark:border-gray-700"]) {
-  border-color: #24395f !important;
+  border-color: var(--p3-n-line, #24395f) !important;
 }
 /* p3 页面手写的任意值类 */
-:root.dark[data-ui-channel="p3"] [class*="text-[#0a1230]"] { color: #e9f6f1 !important; }
+:root.dark[data-ui-channel="p3"] [class*="text-[#0a1230]"] { color: var(--p3-n-ink, #e9f6f1) !important; }
 :root.dark[data-ui-channel="p3"] [class*="text-[#1b57ff]"] { color: #3ecf8e !important; }
 :root.dark[data-ui-channel="p3"] [class*="text-[#0a3bd6]"] { color: #6fe3b0 !important; }
 :root.dark[data-ui-channel="p3"] [class*="bg-[#1b57ff]"] { background-color: #2aa974 !important; }
@@ -1336,6 +1332,7 @@ html[data-ios-standalone="true"] {
   --p3r-blue: #ff5fa2;
   --p3r-blue-deep: #ff8cbd;
   --p3r-cyan: #c084fc;
+  --p3r-cyan-mid: #d8b4fe;
   --p3r-cyan-rgb: 192, 132, 252;
   --p3r-cyan-pale: #3d1830;
   --p3r-cyan-faint: #2f1226;
@@ -1407,6 +1404,7 @@ html[data-ios-standalone="true"] {
 
 /* ── 黄 · 新变量 ── */
 :root.dark[data-ui-channel="p4"] {
+  --p4-cream-face: #3a2a68;         /* 奶油色的面（助手的气泡、输入框）→ 纸面紫 */
   --p4-menu-ink: #a9c6ff;           /* 菜单未高亮字 → 浅蓝（用户点名） */
   /* 菜单图标常态 brightness(0) 压墨；夜间转近似浅蓝（先压黑→反相提亮→sepia 造彩→转蓝） */
   --p4-menu-icon-filter: brightness(0) invert(0.82) sepia(0.9) hue-rotate(175deg) saturate(2.2);
@@ -1423,16 +1421,16 @@ html[data-ios-standalone="true"] {
 
 /* ── 黄 · 页面级灰系文字/面块翻浅紫（第一轮只盖了弹窗内）── */
 :root.dark[data-ui-channel="p4"] :is(.text-gray-900, .text-gray-800, .text-gray-700) {
-  color: #f3ecff !important;
+  color: var(--p4-n-ink, #f3ecff) !important;
 }
 :root.dark[data-ui-channel="p4"] :is(.text-gray-600, .text-gray-500) {
-  color: rgba(243, 236, 255, 0.75) !important;
+  color: rgba(var(--p4-n-ink-rgb, 243, 236, 255), 0.75) !important;
 }
 :root.dark[data-ui-channel="p4"] .text-gray-400 {
-  color: rgba(243, 236, 255, 0.55) !important;
+  color: rgba(var(--p4-n-ink-rgb, 243, 236, 255), 0.55) !important;
 }
 :root.dark[data-ui-channel="p4"] :is(.bg-gray-50, .bg-gray-100) {
-  background-color: #3a2a68 !important;
+  background-color: var(--p4-n-soft, #3a2a68) !important;
 }
 :root.dark[data-ui-channel="p4"] :is([class*="dark:bg-gray-900"], [class*="dark:bg-gray-800"]) {
   background-color: var(--ui-surface, #2f1c5c) !important;
@@ -1443,40 +1441,40 @@ html[data-ios-standalone="true"] {
 /* 带透明度修饰的墨字（done 行删除线等）：夜间转半透明浅紫——
    必须排在 [class*="text-[#131313]"] 基础翻色之后（同权重，后者胜） */
 :root.dark[data-ui-channel="p4"] [class*="text-[#131313]/"] {
-  color: rgba(243, 236, 255, 0.55) !important;
+  color: rgba(var(--p4-n-ink-rgb, 243, 236, 255), 0.55) !important;
 }
 /* 笔记本横格线等手写墨色 rgba 边框类 */
 :root.dark[data-ui-channel="p4"] [class*="border-[rgba(19,19,19"] {
-  border-color: var(--p4-rule, rgba(243, 236, 255, 0.22)) !important;
+  border-color: var(--p4-rule, rgba(var(--p4-n-ink-rgb, 243, 236, 255), 0.22)) !important;
 }
 /* 墨色占位符（黑猫聊天输入等）：深纸面上 40% 墨直接隐身 */
 :root.dark[data-ui-channel="p4"] [class*="placeholder:text-[#131313]"]::placeholder {
-  color: rgba(243, 236, 255, 0.4) !important;
+  color: rgba(var(--p4-n-ink-rgb, 243, 236, 255), 0.4) !important;
 }
 
 /* ── 黄 · 弹窗表单皮的墨字面量补翻（第一轮皮写死 #131313）── */
 :root.dark[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) :is(.text-gray-700, .text-gray-800) {
-  color: #f3ecff !important;
+  color: var(--p4-n-ink, #f3ecff) !important;
 }
 :root.dark[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) :is(.text-gray-500, .text-gray-600) {
-  color: rgba(243, 236, 255, 0.72) !important;
+  color: rgba(var(--p4-n-ink-rgb, 243, 236, 255), 0.72) !important;
 }
 :root.dark[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) .text-gray-400 {
-  color: rgba(243, 236, 255, 0.55) !important;
+  color: rgba(var(--p4-n-ink-rgb, 243, 236, 255), 0.55) !important;
 }
 :root.dark[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) :is(.border-gray-100, .border-gray-200, .border-gray-300) {
-  border-color: rgba(243, 236, 255, 0.16) !important;
+  border-color: rgba(var(--p4-n-ink-rgb, 243, 236, 255), 0.16) !important;
 }
 
 /* ── 黄 · 亮黄件上的灰字补丁（.p4-onbright）在紫底夜间反转成浅字 ── */
 :root.dark[data-ui-channel="p4"] .p4-onbright :is(.text-gray-400, .dark\:text-gray-400, .dark\:text-gray-500) {
-  color: rgba(243, 236, 255, 0.6) !important;
+  color: rgba(var(--p4-n-ink-rgb, 243, 236, 255), 0.6) !important;
 }
 :root.dark[data-ui-channel="p4"] .p4-onbright :is(.text-gray-500, .text-gray-600, .dark\:text-gray-300) {
-  color: rgba(243, 236, 255, 0.78) !important;
+  color: rgba(var(--p4-n-ink-rgb, 243, 236, 255), 0.78) !important;
 }
 :root.dark[data-ui-channel="p4"] .p4-onbright :is(.text-gray-700, .text-gray-800, .text-gray-900, .dark\:text-white) {
-  color: #f3ecff !important;
+  color: var(--p4-n-ink, #f3ecff) !important;
 }
 
 /* ── 黄 · .p4-onlight：仍是亮面的件（奶油太阳盘/天空日期牌）上墨字钉死不翻——
@@ -1773,25 +1771,25 @@ html[data-ios-standalone="true"] {
 /* P5：纸面黑框，表头黑底纸字，不做圆角 */
 :root[data-ui-channel="p5"] .md-table th {
   background: #000000;
-  color: #f0e9df;
+  color: var(--p5-paper, #f0e9df);
   border-color: #000000;
 }
 :root[data-ui-channel="p5"] .md-table td {
   border-color: #050505;
-  background: #f0e9df !important;
+  background: var(--p5-paper, #f0e9df) !important;
   color: #050505;
 }
 :root[data-ui-channel="p5"] .md-hr { border-top: 2px solid #050505; }
 /* P3：蓝描边，表头浅蓝 */
 :root[data-ui-channel="p3"] .md-table th {
-  background: rgba(27, 87, 255, 0.12);
+  background: rgba(var(--p3r-blue-rgb, 27, 87, 255), 0.12);
   color: var(--p3r-ink, #0a1230);
-  border-color: rgba(27, 87, 255, 0.28);
+  border-color: rgba(var(--p3r-blue-rgb, 27, 87, 255), 0.28);
 }
-:root[data-ui-channel="p3"] .md-table td { border-color: rgba(27, 87, 255, 0.18); }
+:root[data-ui-channel="p3"] .md-table td { border-color: rgba(var(--p3r-blue-rgb, 27, 87, 255), 0.18); }
 /* P4：奶油表头 + 黑描边 */
 :root[data-ui-channel="p4"] .md-table th {
-  background: #fff1a8;
+  background: var(--p4-table, #fff1a8);
   color: #131313;
   border-color: #131313;
 }

@@ -289,9 +289,9 @@ function OpRowItem({ tone, r, big, mine, dim, children }: { tone: OrgTone; r: Op
     ? tone.channel === 'p3'
       ? { background: P3R.cyanFaint, clipPath: slantClip(6) }
       : tone.channel === 'p5'
-        ? { background: 'rgba(192,0,8,0.08)', clipPath: roughQuad(3.7, 2.5) }
+        ? { background: 'rgba(var(--p5-red-rgb,192,0,8),0.08)', clipPath: roughQuad(3.7, 2.5) }
         : tone.channel === 'p4'
-          ? { background: 'rgba(249,161,27,0.18)', borderRadius: 10 }
+          ? { background: 'rgba(var(--p4-orange-rgb,249,161,27),0.18)', borderRadius: 10 }
           : { background: 'rgba(99,102,241,0.08)', borderRadius: 10 }
     : {};
   const doneColor = tone.channel === 'p3' ? P3R.blue : tone.channel === 'p5' ? P5R.red : tone.channel === 'p4' ? '#1668d8' : '#10b981';
@@ -329,11 +329,11 @@ function OpHistoryRow({ p, tone, view }: { p: OpProgress; tone: OrgTone; view: O
   const day = p.status === 'achieved' ? p.achievedDay : p.status === 'cancelled' ? undefined : p.op.deadline;
   const on = p.status === 'achieved';
   const chip: CSSProperties = on
-    ? tone.channel === 'p3' ? { background: P3R.blue, color: '#fff', clipPath: slantClip(3) }
+    ? tone.channel === 'p3' ? { background: P3R.blue, color: P3R.on, clipPath: slantClip(3) }
       : tone.channel === 'p5' ? { background: P5R.red, color: P5R.white, clipPath: roughQuad(2.4, 1.5), fontFamily: P5_TITLE_FONT }
         : tone.channel === 'p4' ? { background: 'var(--p4-orange, #f9a11b)', color: '#131313', borderRadius: 999, boxShadow: '0 0 0 1px #131313' }
           : { background: '#10b981', color: '#fff', borderRadius: 999 }
-    : { color: tone.channel === 'p5' ? P5R.greyLight : tone.stageSub, boxShadow: `inset 0 0 0 1px ${tone.channel === 'p5' ? 'rgba(240,233,223,0.4)' : 'rgba(127,127,127,0.45)'}`, borderRadius: tone.channel === 'p4' || tone.channel === 'neutral' ? 999 : 0 };
+    : { color: tone.channel === 'p5' ? P5R.greyLight : tone.stageSub, boxShadow: `inset 0 0 0 1px ${tone.channel === 'p5' ? 'rgba(var(--p5-paper-rgb,240,233,223),0.4)' : 'rgba(127,127,127,0.45)'}`, borderRadius: tone.channel === 'p4' || tone.channel === 'neutral' ? 999 : 0 };
   return (
     <div className="flex items-center gap-2.5 py-1" style={{ color: tone.stageInk }}>
       <span className="inline-flex shrink-0 items-center whitespace-nowrap px-1.5 py-[3px] text-[10px] font-black leading-none" style={chip}>{label}</span>
@@ -350,11 +350,11 @@ function OpHistoryRow({ p, tone, view }: { p: OpProgress; tone: OrgTone; view: O
 function KindChip({ tone, big }: { tone: OrgTone; big: boolean }) {
   const text = big ? OP_KIND_LABEL.big : OP_KIND_LABEL.small;
   const style: CSSProperties = tone.channel === 'p3'
-    ? { background: big ? P3R.magenta : P3R.blue, color: '#ffffff', clipPath: slantClip(4) }
+    ? { background: big ? P3R.magenta : P3R.blue, color: big ? '#ffffff' : P3R.on, clipPath: slantClip(4) }
     : tone.channel === 'p5'
       ? { background: big ? P5R.red : P5R.ink, color: P5R.white, clipPath: roughQuad(big ? 3.1 : 2.1, 2), fontFamily: P5_TITLE_FONT }
       : tone.channel === 'p4'
-        ? { background: big ? 'var(--p4-orange, #f9a11b)' : '#131313', color: big ? '#131313' : '#fff6d0', borderRadius: 999, boxShadow: big ? '0 0 0 1.5px #131313' : undefined }
+        ? { background: big ? 'var(--p4-orange, #f9a11b)' : '#131313', color: big ? '#131313' : 'var(--p4-cream, #fff6d0)', borderRadius: 999, boxShadow: big ? '0 0 0 1.5px #131313' : undefined }
         : { background: big ? '#f43f5e' : 'var(--ui-accent, #6366f1)', color: '#ffffff', borderRadius: 999 };
   return <span className="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-[3px] text-[11px] font-black leading-none" style={style}>{text}</span>;
 }

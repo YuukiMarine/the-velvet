@@ -7,8 +7,11 @@
 import {
   COLOR_ROLES, DOMAINS, EXTENDS, FONT_MIME, FONT_SLOTS, IMAGE_MIME, IMAGE_SLOTS, LAYOUT_FORMS, LAYOUT_SLOTS, LIMITS, PACK_FORMAT, PALETTE_FAMILIES, PARTS, PART_PROPERTIES, REQUIRED_ROLES, RESERVED_PREFIX, SOUND_MIME, SOUND_SLOTS,
 } from './contract';
-import type { ColorRole, ColorSet, ExtendsId, LayoutForm, LayoutSlot, LayoutSpec, ThemePack } from './contract';
+import type { ColorRole, ColorSet, ExtendsId, LayoutForm, LayoutSlot, LayoutSpec, PackColors, ThemePack } from './contract';
 import { contrast, isHex } from './color';
+import { darkSetOf, ownForm, resolveRoles } from './css';
+import type { Roles } from './css';
+import { checkPartValue } from './partValue';
 import { placeholdersOf } from '@/i18n/format';
 import { TERMS } from '@/i18n/terms';
 
@@ -27,29 +30,6 @@ const cleanText = (s: string): string =>
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)+$/;
 const VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
-const CSS_CHARS = /^[a-zA-Z0-9#.,%()\s+\-*/'"_]+$/;
-const CSS_FUNCS = new Set([
-  'rgb', 'rgba', 'hsl', 'hsla', 'linear-gradient', 'radial-gradient', 'conic-gradient', 'repeating-linear-gradient', 'repeating-radial-gradient',
-  'polygon', 'inset', 'circle', 'ellipse', 'calc', 'min', 'max', 'clamp', 'var', 'skew', 'skewx', 'skewy', 'rotate', 'scale', 'translate', 'translatex', 'translatey',
-  'drop-shadow', 'brightness', 'saturate', 'contrast', 'hue-rotate', 'grayscale', 'sepia',
-]);
-
-/** 零件的一条样式值能不能收。返回 null = 可以，否则是原因 */
-export const checkPartValue = (prop: string, value: unknown): string | null => {
-  if (typeof value !== 'string' || !value.trim()) return '要写成文字';
-  if (value.length > LIMITS.partValue) return `太长（最多 ${LIMITS.partValue} 个字符）`;
-  if (!CSS_CHARS.test(value) || value.includes('/*') || value.includes('//')) return '有不允许的字符';
-  for (const m of value.matchAll(/([a-zA-Z-]+)\s*\(/g)) {
-    if (!CSS_FUNCS.has(m[1].toLowerCase())) return `不支持 ${m[1]}()`;
-  }
-  for (const m of value.matchAll(/var\(\s*([^\s,)]*)/g)) {
-    if (!/^--(vt|ui|color)-[a-z0-9-]+$/.test(m[1])) return `变量 ${m[1]} 不在开放范围里`;
-  }
-  // 字色写成透明 = 把字藏起来
-  if (prop === 'color' && !isHex(value.trim()) && !/^var\(\s*--[a-z0-9-]+\s*\)$/.test(value.trim())) return '字色只收 #十六进制 或 var(--vt-…-hex)';
-  return null;
-};
-
 const DATA_URL = /^data:([a-z0-9+.-]+\/[a-z0-9+.-]+);base64,([A-Za-z0-9+/]+={0,2})$/;
 const checkAsset = (value: unknown, mimes: string[], max: number): string | null => {
   if (typeof value !== 'string') return '要写成 data: 形式的内嵌素材';
@@ -125,8 +105,10 @@ export const validatePack = (raw: unknown, opts: { builtin?: boolean; messages?:
       if (!isHex(c)) { err(`${path}.${k}`, '颜色要写成 #RRGGBB'); continue; }
       set[k as ColorRole] = c.toLowerCase();
     }
-    const missing = REQUIRED_ROLES.filter((k) => !set[k]);
-    if (missing.length) { err(path, `缺少：${missing.join('、')}`); return null; }
+    // 写了但写错的上面已经单独报过，这里只说完全没写的
+    const missing = REQUIRED_ROLES.filter((k) => !(k in v));
+    if (missing.length) err(path, `缺少：${missing.join('、')}`);
+    if (REQUIRED_ROLES.some((k) => !set[k])) return null;
     const need = (fg: string, bg: string, min: number, what: string) => {
       const c = contrast(fg, bg);
       if (c < min) err(path, `${what}看不清（对比度 ${c.toFixed(1)}，至少要 ${min}）`);
@@ -137,9 +119,12 @@ export const validatePack = (raw: unknown, opts: { builtin?: boolean; messages?:
     if (contrast(set.accent!, set.surface!) < 3) warn(`${path}.accent`, '主色在卡片上偏淡，用它写的字会不好认');
     return set;
   };
-  const colorsRaw = objOf(raw.colors, 'colors');
-  const light = readColors(colorsRaw.light, 'colors.light');
+  // 频道打底的包可以整段不写：颜色保持那套频道原来的（只想换名字、换图标的包就这样写）
+  const plain = raw.colors === undefined || raw.colors === null;
+  const colorsRaw = objOf(raw.colors ?? undefined, 'colors');
+  const light = plain && ext !== 'neutral' ? null : readColors(colorsRaw.light, 'colors.light');
   const dark = colorsRaw.dark === undefined ? undefined : readColors(colorsRaw.dark, 'colors.dark') ?? undefined;
+  const colors: PackColors | null = light && { light, ...(dark ? { dark } : {}) };
 
   const hexMap = <K extends string>(v: unknown, path: string, known: readonly K[]): Partial<Record<K, string>> => {
     const out: Partial<Record<K, string>> = {};
@@ -158,7 +143,7 @@ export const validatePack = (raw: unknown, opts: { builtin?: boolean; messages?:
     if (v < min || v > max) warn(`${path}.${key}`, `超出范围（${min}～${max}），已收回到边上`);
     return Math.min(max, Math.max(min, v));
   };
-  const shapeRaw = objOf(raw.shape, 'shape'), typeRaw = objOf(raw.type, 'type'), motionRaw = objOf(raw.motion, 'motion');
+  const shapeRaw = objOf(raw.shape, 'shape'), typeRaw = objOf(raw.type, 'type');
   let shadow: ThemePack['shape']['shadow'] = 'soft';
   if (shapeRaw.shadow !== undefined) {
     if (shapeRaw.shadow === 'none' || shapeRaw.shadow === 'soft' || shapeRaw.shadow === 'hard') shadow = shapeRaw.shadow;
@@ -174,6 +159,24 @@ export const validatePack = (raw: unknown, opts: { builtin?: boolean; messages?:
   }
 
   // ── 零件 ──
+  // 写死的颜色昼夜共用一份：白天挑的深色字，夜里可能就看不见了。按这个零件平时垫着的颜色两头都量一遍
+  const modes: Array<[string, Roles]> = colors && !ownForm({ extends: ext })
+    ? [['日间', resolveRoles(colors.light)], ['夜间', resolveRoles(darkSetOf(colors))]] : [];
+  const hexOf = (v: string | undefined, r: Roles): string | null => {
+    if (!v) return null;
+    if (isHex(v)) return v;
+    const role = /^var\(\s*--vt-([a-z0-9-]+)-hex\s*\)$/.exec(v)?.[1].replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+    return role && role in r ? r[role as ColorRole] : null;
+  };
+  /** 字和它底下的颜色分不分得清；说不准的（渐变、频道形制）不管 */
+  const faint = (part: string, decls: Record<string, string>): { prop: string; why: string } | null => {
+    const back = decls['background-color'] ?? decls.background, own = PARTS[part].on;
+    for (const [mode, r] of modes) {
+      const bg = back === undefined ? r[own] : hexOf(back, r), ink = decls.color === undefined ? r[own === 'accent' ? 'onAccent' : 'ink'] : hexOf(decls.color, r);
+      if (bg && ink && contrast(ink, bg) < 3) return { prop: decls.color === undefined ? (decls['background-color'] ? 'background-color' : 'background') : 'color', why: `${mode}看不清字（对比度 ${contrast(ink, bg).toFixed(1)}，至少要 3），已忽略` };
+    }
+    return null;
+  };
   const parts: ThemePack['parts'] = {};
   for (const [part, decls] of entries(objOf(raw.parts, 'parts'))) {
     if (!Object.prototype.hasOwnProperty.call(PARTS, part) || !isObj(decls)) { warn(`parts.${part}`, '不认识的零件，已忽略'); continue; }
@@ -184,6 +187,8 @@ export const validatePack = (raw: unknown, opts: { builtin?: boolean; messages?:
       if (why) warn(`parts.${part}.${prop}`, `${why}，已忽略`);
       else out[prop] = (value as string).trim();
     }
+    // 去掉看不清的那一条再量一次：底色和字色可能要各去掉一个
+    for (let bad = faint(part, out), i = 0; bad && i < 3; bad = faint(part, out), i++) { warn(`parts.${part}.${bad.prop}`, bad.why); delete out[bad.prop]; }
     if (Object.keys(out).length) parts[part] = out;
   }
 
@@ -237,15 +242,15 @@ export const validatePack = (raw: unknown, opts: { builtin?: boolean; messages?:
     sounds: readAssets('sounds', SOUND_SLOTS, SOUND_MIME, LIMITS.sound),
   };
 
-  const KNOWN = ['$schema', 'format', 'id', 'name', 'version', 'author', 'license', 'description', 'homepage', 'extends', 'colors', 'palette', 'domains', 'shape', 'type', 'motion', 'layout', 'parts', 'copy', 'assets'];
+  const KNOWN = ['$schema', 'format', 'id', 'name', 'version', 'author', 'license', 'description', 'homepage', 'extends', 'colors', 'palette', 'domains', 'shape', 'type', 'layout', 'parts', 'copy', 'assets'];
   for (const k of Object.keys(raw)) if (!KNOWN.includes(k)) warn(k.slice(0, 40), '不认识的字段，已忽略');
 
-  if (errors.length || !light) return { pack: null, errors, warnings };
+  if (errors.length) return { pack: null, errors, warnings };
   return {
     errors, warnings,
     pack: {
       format: 1, id, name, version, author, license, description, homepage, extends: ext,
-      colors: { light, dark },
+      colors,
       palette: hexMap(raw.palette, 'palette', Object.keys(PALETTE_FAMILIES) as (keyof typeof PALETTE_FAMILIES)[]),
       domains: hexMap(raw.domains, 'domains', DOMAINS),
       shape: { radius: num(shapeRaw, 'radius', 'shape', 0, 28, 12), shadow },
@@ -254,7 +259,6 @@ export const validatePack = (raw: unknown, opts: { builtin?: boolean; messages?:
         displayItalic: typeRaw.displayItalic === true,
         displayTracking: num(typeRaw, 'displayTracking', 'type', -0.06, 0.12, 0),
       },
-      motion: { speed: num(motionRaw, 'speed', 'motion', 0.6, 1.6, 1) },
       layout, parts,
       copy: { terms, messages, source }, assets,
     },

@@ -37,8 +37,8 @@ import { aiConfigured } from '@/utils/aiClient';
 /** P3R 青双斜杠（p3-modal-16 稿的节标签尾饰） */
 const CyanSlashes = ({ soft = false }: { soft?: boolean }) => (
   <span aria-hidden className="inline-flex gap-1">
-    <span className="h-[13px] w-[10px]" style={{ background: soft ? 'rgba(53,209,232,0.45)' : 'var(--p3r-cyan, #35d1e8)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
-    <span className="h-[13px] w-[10px]" style={{ background: soft ? 'rgba(53,209,232,0.25)' : 'rgba(53,209,232,0.55)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
+    <span className="h-[13px] w-[10px]" style={{ background: soft ? 'rgba(var(--p3r-cyan-rgb,53,209,232),0.45)' : 'var(--p3r-cyan, #35d1e8)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
+    <span className="h-[13px] w-[10px]" style={{ background: soft ? 'rgba(var(--p3r-cyan-rgb,53,209,232),0.25)' : 'rgba(var(--p3r-cyan-rgb,53,209,232),0.55)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
   </span>
 );
 
@@ -324,7 +324,7 @@ export function LongReadingFlow({ initialReading, onBack }: Props) {
       return (
         <div className="space-y-6">
           {pendingLong && (
-            <div className="space-y-2.5 px-4 py-3" style={{ background: 'rgba(53,209,232,0.14)', clipPath: slantClip(10) }}>
+            <div className="space-y-2.5 px-4 py-3" style={{ background: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.14)', clipPath: slantClip(10) }}>
               <p className="text-[13px] font-black" style={{ color: P3R.ink }}>上次的占卜没有生成完</p>
               <p className="line-clamp-2 text-[12px] font-semibold" style={{ color: P3R.grey }}>「{pendingLong.question}」· {PERIOD_LABELS[pendingLong.period].label}</p>
               <div className="flex gap-2">
@@ -385,13 +385,13 @@ export function LongReadingFlow({ initialReading, onBack }: Props) {
                     key={p}
                     type="button"
                     onClick={() => setPeriod(p)}
-                    className="relative flex-1 px-1 py-2.5 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
+                    className="relative flex-1 px-1 py-2.5 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
                     style={{
                       clipPath: slantClip(12),
                       background: active ? P3R.blue : P3R.panel,
                       marginLeft: i > 0 ? -7 : 0,
                       zIndex: active ? 2 : 1,
-                      boxShadow: active ? '0 8px 20px rgba(27,87,255,.28)' : '0 5px 14px rgba(7,40,120,.08)',
+                      boxShadow: active ? '0 8px 20px rgba(var(--p3r-blue-rgb,27,87,255),.28)' : '0 5px 14px rgba(7,40,120,.08)',
                     }}
                   >
                     <div className="text-[14px] font-black leading-tight" style={{ color: active ? '#fff' : P3R.ink }}>{meta.label}</div>
@@ -417,7 +417,7 @@ export function LongReadingFlow({ initialReading, onBack }: Props) {
                   key={i}
                   className="h-[148px] flex-1"
                   style={{
-                    background: 'linear-gradient(115deg, transparent 46%, rgba(53,209,232,.4) 46%, rgba(53,209,232,.4) 50%, transparent 50%), linear-gradient(160deg, #daeef8 0%, #c2e3f2 100%)',
+                    background: 'linear-gradient(115deg, transparent 46%, rgba(var(--p3r-cyan-rgb,53,209,232),.4) 46%, rgba(var(--p3r-cyan-rgb,53,209,232),.4) 50%, transparent 50%), linear-gradient(160deg, #daeef8 0%, #c2e3f2 100%)',
                     clipPath: 'polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%)',
                   }}
                 />
@@ -548,7 +548,7 @@ export function LongReadingFlow({ initialReading, onBack }: Props) {
           </p>
         </div>
         <div className="flex justify-center">
-          <HoldToDraw color={p3 ? '#1b57ff' : '#d4af37'} done={!!baseCard} onDone={handleBaseDrawn} />
+          <HoldToDraw color={p3 ? 'var(--p3r-blue, #1b57ff)' : '#d4af37'} done={!!baseCard} onDone={handleBaseDrawn} />
         </div>
         {!baseCard && (
           <div className="flex justify-center">
@@ -765,7 +765,7 @@ export function LongReadingFlow({ initialReading, onBack }: Props) {
                 variant="hexagram"
                 progress={progress}
                 size={140}
-                color={p3 ? '#1b57ff' : '#d4af37'}
+                color={p3 ? 'var(--p3r-blue, #1b57ff)' : '#d4af37'}
                 label={thinking ? '三张牌正在被放在一起推演' : '正在展开牌阵'}
                 showPercent={thinking}
               />
@@ -1002,7 +1002,7 @@ function FollowUpPanel({
               />
             ) : (
               <div className="flex justify-center py-1">
-                <ThinkingCircle variant="hexagram" progress={progress ?? 0} size={96} color={p3 ? '#1b57ff' : '#d4af37'} label={thinking ? '正在思索' : '正在回应'} showPercent={!!thinking} />
+                <ThinkingCircle variant="hexagram" progress={progress ?? 0} size={96} color={p3 ? 'var(--p3r-blue, #1b57ff)' : '#d4af37'} label={thinking ? '正在思索' : '正在回应'} showPercent={!!thinking} />
               </div>
             )}
             {isStreaming && (
@@ -1347,7 +1347,7 @@ function HoldToDraw({ color, done, onDone }: { color: string; done: boolean; onD
   };
 
   const p = done ? 1 : progress;
-  const soft = color === '#1b57ff' ? 'rgba(27,87,255,0.45)' : 'rgba(212,175,55,0.55)';
+  const soft = color === 'var(--p3r-blue, #1b57ff)' ? 'rgba(var(--p3r-blue-rgb,27,87,255),0.45)' : 'rgba(212,175,55,0.55)';
   const R = 96;
   const circ = 2 * Math.PI * R;
   return (

@@ -10,10 +10,10 @@
  *   · 足迹：它替你做过的事（卡片确认过的操作，撤销过的标着）。
  * 皮肤用新版设置那套原语（四个频道各一套，夜间全走变量）。入口：设置 → 助手 + 对话窗头像菜单。所有内容只存本机。
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { db } from '@/db';
 import { SheetModal } from '@/components/SheetModal';
+import { ActionSheet } from '@/components/ActionSheet';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import {
   findDuplicateMemos, getProfileState, isMetaMemo, isRecentStale, listBits, memoOwners, mergeMemos, ownersPatch, PROFILE_KEYS, PROFILE_LABELS, PROFILE_LIMITS,
@@ -237,66 +237,6 @@ const OwnerPicker = ({ skin, owners, personas, onChange }: { skin: SettingsSkin;
   );
 };
 
-/**
- * 「⋯」菜单：浮在最上层（portal 到 body），按按钮的位置弹出，下面放不下就往上开（第 37 批）。
- * 以前挂在卡片里往下展开：记忆隔离关掉时卡片变矮、最后一张卡离底近，菜单被卡片的斜切 / 撕纸或记事本底边裁掉，「删」点不到。
- * 滚动 / 改尺寸时跟着按钮重新定位；点外面收起。
- */
-const MENU_ITEM_PX = 34; // 每项 py-2 + 12.5px 字
-const MoreMenu = ({ skin, open, onToggle, items }: { skin: SettingsSkin; open: boolean; onToggle: () => void; items: Array<{ label: string; onClick: () => void; danger?: boolean }> }) => {
-  const t = skinTokens(skin);
-  const anchorRef = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
-  useLayoutEffect(() => {
-    if (!open) { setPos(null); return undefined; }
-    const place = () => {
-      const r = anchorRef.current?.getBoundingClientRect();
-      if (!r) return;
-      const h = items.length * MENU_ITEM_PX + 8;
-      const below = r.bottom + 4;
-      setPos({
-        top: below + h > window.innerHeight - 12 ? Math.max(12, r.top - 4 - h) : below,
-        right: Math.max(8, window.innerWidth - r.right),
-      });
-    };
-    place();
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
-    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
-  }, [open, items.length]);
-  return (
-    <div ref={anchorRef} className="relative shrink-0">
-      <IconBtn skin={skin} glyph="dots" label="更多操作" onClick={onToggle} />
-      {open && pos && typeof document !== 'undefined' && createPortal(
-        <>
-          <button type="button" aria-label="收起菜单" className="fixed inset-0 z-[1000] cursor-default" onClick={onToggle} />
-          <div role="menu" className={`fixed z-[1001] min-w-[7.5em] py-1 ${skin === 'p4' || skin === 'neutral' ? 'rounded-xl' : ''}`}
-            style={{
-              top: pos.top,
-              right: pos.right,
-              ...(skin === 'p5'
-                ? { background: P5R.paper, boxShadow: `0 0 0 2px ${P5R.ink}, 3px 3px 0 ${P5R.red}` }
-                : skin === 'p4'
-                  ? { background: 'var(--ui-paper, #fff6d0)', boxShadow: '0 0 0 2px #131313, 0 4px 0 rgba(19,19,19,0.2)' }
-                  : skin === 'p3'
-                    ? { background: P3R.panel, boxShadow: '0 10px 24px rgba(7,40,120,.22)', clipPath: slantClip(6) }
-                    : { background: 'var(--ui-paper, #ffffff)', boxShadow: '0 10px 24px rgba(0,0,0,.16)' }),
-            }}>
-            {items.map((it) => (
-              <button key={it.label} type="button" role="menuitem" onClick={() => { onToggle(); it.onClick(); }}
-                className="block w-full px-3.5 py-2 text-left text-[12.5px] font-black"
-                style={{ color: it.danger ? (skin === 'p5' ? P5R.red : skin === 'p3' ? P3R.magenta : '#e11d48') : (skin === 'p5' ? P5R.ink : t.ink) }}>
-                {it.label}
-              </button>
-            ))}
-          </div>
-        </>,
-        document.body,
-      )}
-    </div>
-  );
-};
-
 /** 页签里的小标题 + 说明 */
 const Lead = ({ skin, children, action }: { skin: SettingsSkin; children: ReactNode; action?: ReactNode }) => {
   const t = skinTokens(skin);
@@ -493,6 +433,10 @@ export const NavigatorNotebook = ({ isOpen, onClose }: { isOpen: boolean; onClos
   const shownMemos = filter === 'archived' ? [] : memos.filter((m) => (filter === 'pinned' ? m.pinned : filter === 'topic' ? !!m.followUp : true) && matches(m));
   const shownArchived = archived.filter(matches);
   const openPromises = promises.filter((m) => (m.promiseState ?? 'waiting') === 'waiting').length;
+  // 「⋯」点的是哪一条（记忆和约定同一张表，id 不会撞）
+  const menuMemo = memos.find((m) => m.id === menuFor);
+  const menuPromise = promises.find((m) => m.id === menuFor);
+  const menuTitle = menuMemo?.text ?? menuPromise?.promiseTopic ?? '';
 
   // ── 画像页 ──
   const profileTab = (
@@ -602,12 +546,7 @@ export const NavigatorNotebook = ({ isOpen, onClose }: { isOpen: boolean; onClos
             )}
             {isolated && <div className="mt-1.5"><OwnerPicker skin={skin} owners={owners} personas={personas} onChange={(ids) => void setOwners(m.id, ids)} /></div>}
           </div>
-          <MoreMenu skin={skin} open={menuFor === m.id} onToggle={() => setMenuFor((v) => (v === m.id ? null : m.id))}
-            items={[
-              { label: m.pinned ? '取消置顶' : '置顶', onClick: () => void togglePin(m) },
-              { label: '改', onClick: () => setMemoEdit({ id: m.id, text: m.text }) },
-              { label: '删', onClick: () => setDeleteId(m.id), danger: true },
-            ]} />
+          <IconBtn skin={skin} glyph="dots" label="更多操作" onClick={() => setMenuFor(m.id)} />
         </div>
       </Panel>
     );
@@ -702,11 +641,7 @@ export const NavigatorNotebook = ({ isOpen, onClose }: { isOpen: boolean; onClos
                         </p>
                         {isolated && <div className="mt-1.5"><OwnerPicker skin={skin} owners={memoOwners(m)} personas={personas} onChange={(ids) => void setOwners(m.id, ids)} /></div>}
                       </div>
-                      <MoreMenu skin={skin} open={menuFor === m.id} onToggle={() => setMenuFor((v) => (v === m.id ? null : m.id))}
-                        items={[
-                          ...(open ? [{ label: '改日子', onClick: () => setDateEdit({ id: m.id, date: m.dueDate }) }] : []),
-                          { label: '删掉', onClick: () => setDeletePromiseId(m.id), danger: true },
-                        ]} />
+                      <IconBtn skin={skin} glyph="dots" label="更多操作" onClick={() => setMenuFor(m.id)} />
                     </div>
                   )}
                 </Panel>
@@ -867,6 +802,21 @@ export const NavigatorNotebook = ({ isOpen, onClose }: { isOpen: boolean; onClos
           </div>
         </div>
       </SheetModal>
+      <ActionSheet
+        isOpen={isOpen && !!(menuMemo || menuPromise)}
+        onClose={() => setMenuFor(null)}
+        // 只为认出是哪一条，截到小屏上也放得下一行
+        title={menuTitle.length > 9 ? `${menuTitle.slice(0, 8)}…` : menuTitle}
+        actions={menuMemo ? [
+          { label: menuMemo.pinned ? '取消置顶' : '置顶', icon: <Glyph name="pin" size={17} />, onClick: () => void togglePin(menuMemo) },
+          { label: '改', icon: <Glyph name="pen" size={17} />, onClick: () => setMemoEdit({ id: menuMemo.id, text: menuMemo.text }) },
+          { label: '删', icon: <Glyph name="trash" size={17} />, tone: 'danger', onClick: () => setDeleteId(menuMemo.id) },
+        ] : menuPromise ? [
+          ...((menuPromise.promiseState ?? 'waiting') === 'waiting'
+            ? [{ label: '改日子', icon: <Glyph name="calendar" size={17} />, onClick: () => setDateEdit({ id: menuPromise.id, date: menuPromise.dueDate }) }] : []),
+          { label: '删掉', icon: <Glyph name="trash" size={17} />, tone: 'danger', onClick: () => setDeletePromiseId(menuPromise.id) },
+        ] : []}
+      />
       <ConfirmDialog
         isOpen={merges !== null}
         tone="warning"

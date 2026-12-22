@@ -12,6 +12,7 @@ import { useBackHandler } from '@/utils/useBackHandler';
 import { useFeedbackOnce } from '@/utils/useFeedbackOnce';
 import { useModalA11y } from '@/utils/useModalA11y';
 import { zClass } from '@/utils/zIndex';
+import { inSlot } from '@/themepack/SlotScope';
 
 /**
  * 属性升级庆祝 —— P7.2 第一波收编：视觉内容保留，行为（portal/celebration 层/
@@ -66,7 +67,7 @@ const LevelUpP3 = ({ attributeName, newLevel, isOpen, onClose, masteryStars }: L
             className="relative w-full max-w-sm overflow-hidden pb-9 pt-7 shadow-2xl"
             style={{
               // 底色走 --p3r-sheet-grad：以前写死浅色，夜间浅绿强调字压在浅底上看不清（第 19 批）
-              background: 'var(--p3r-sheet-grad, linear-gradient(170deg, #eef7fc 0%, #dff0f9 55%, #cfeaf6 100%))',
+              background: 'var(--p3r-sheet-grad, linear-gradient(170deg, #eef7fc 0%, #dff0f9 55%, var(--p3d-cyan-pale, #cfeaf6) 100%))',
               clipPath: 'polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%)',
             }}
           >
@@ -105,7 +106,7 @@ const LevelUpP3 = ({ attributeName, newLevel, isOpen, onClose, masteryStars }: L
             <motion.span
               aria-hidden
               className="absolute bottom-0 left-0 h-[72px] w-[42%]"
-              style={{ background: 'rgba(53,209,232,0.75)', clipPath: 'polygon(0 100%, 0 20%, 100% 100%)' }}
+              style={{ background: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.75)', clipPath: 'polygon(0 100%, 0 20%, 100% 100%)' }}
               initial={anim ? { y: 44, opacity: 0 } : false}
               animate={{ y: 0, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.16 }}
@@ -142,7 +143,7 @@ const LevelUpP3 = ({ attributeName, newLevel, isOpen, onClose, masteryStars }: L
                 {/* 蓝斜带：超大白字属性名 slam 就位 + 白闪一帧（格斗 hit-flash，B2） */}
                 <motion.div
                   className="relative -mt-1 px-5 py-3 text-center"
-                  style={{ background: 'var(--p3r-blue, #1b57ff)', clipPath: 'polygon(0 10%, 100% 0, 100% 90%, 3% 100%)', boxShadow: '0 14px 34px rgba(27,87,255,0.35)' }}
+                  style={{ background: 'var(--p3r-blue, #1b57ff)', clipPath: 'polygon(0 10%, 100% 0, 100% 90%, 3% 100%)', boxShadow: '0 14px 34px rgba(var(--p3r-blue-rgb,27,87,255),0.35)' }}
                   initial={anim ? { scale: 1.18, opacity: 0 } : false}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={{ type: 'spring', stiffness: 420, damping: 24, delay: 0.32 }}
@@ -163,7 +164,7 @@ const LevelUpP3 = ({ attributeName, newLevel, isOpen, onClose, masteryStars }: L
 
               {/* Lv.N-1 → Lv.N */}
               <div className="mt-5 flex items-end justify-center gap-3">
-                <span className="text-[20px] font-black italic leading-none" style={{ color: 'var(--p3r-ink-soft, rgba(27,87,255,0.55))' }}>{isMastery ? `★${stars - 1}` : `Lv.${newLevel - 1}`}</span>
+                <span className="text-[20px] font-black italic leading-none" style={{ color: 'var(--p3r-ink-soft, rgba(var(--p3r-blue-rgb,27,87,255),0.55))' }}>{isMastery ? `★${stars - 1}` : `Lv.${newLevel - 1}`}</span>
                 <span aria-hidden className="pb-0.5 text-[18px] font-black" style={{ color: 'var(--p3r-blue, #1b57ff)' }}>→</span>
                 <span className="relative text-[34px] font-black italic leading-none" style={{ color: 'var(--p3r-blue, #1b57ff)' }}>
                   {isMastery ? `★${stars}` : `Lv.${newLevel}`}
@@ -182,7 +183,7 @@ const LevelUpP3 = ({ attributeName, newLevel, isOpen, onClose, masteryStars }: L
   );
 };
 
-export const LevelUpModal = (props: LevelUpModalProps) => {
+const LevelUpModalInner = (props: LevelUpModalProps) => {
   const channel = useUiChannel();
   // P5R（p5-modal-05 稿）：红频道换「猩红大板砸落」全屏演出
   if (channel === 'p5') return <LevelUpP5 {...props} />;
@@ -221,3 +222,6 @@ export const LevelUpModal = (props: LevelUpModalProps) => {
   </CelebrationCutIn>
   );
 };
+
+/** 主题包可以单独给庆祝弹窗指定一套形制 */
+export const LevelUpModal = inSlot('celebrate', LevelUpModalInner);

@@ -1,4 +1,5 @@
 import type { UIChannel } from '@/ui/channel';
+import { packImage } from '@/themepack/runtime';
 
 /**
  * 塔罗牌面美术 —— 三个频道各一套 22 张大阿卡纳（用户提供的 PNG 原稿经压缩后存
@@ -34,5 +35,6 @@ export const tarotSetOf = (channel: UIChannel, custom?: TarotArtSet): TarotArtSe
       : channel === 'p3' ? 'p3'
         : (custom ?? 'p3');
 
+/** 主题包给了这张牌就用包里的，没给用当前那套 */
 export const tarotArtUrl = (cardId: string, set: TarotArtSet): string | null =>
-  MAJOR_WITH_ART.has(cardId) ? `${import.meta.env.BASE_URL}tarot/${set}/${cardId}.webp` : null;
+  packImage(`tarot.${cardId}`) ?? (MAJOR_WITH_ART.has(cardId) ? `${import.meta.env.BASE_URL}tarot/${set}/${cardId}.webp` : null);

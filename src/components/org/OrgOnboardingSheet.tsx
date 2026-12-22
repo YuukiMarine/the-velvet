@@ -6,12 +6,15 @@
  * 选代表牌是滑动选牌（TarotCoverflow，和同伴专辑墙一个手感），选定之后再定代号。
  * 建好 / 加入之后中途关掉也不要紧：组织已经在了，据点里会提示「还没选代表牌」。
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAppStore } from '@/store';
 import { useCloudSocialStore } from '@/store/cloudSocial';
 import { SheetModal } from '@/components/SheetModal';
+import { Chips, Field, FormError, SheetActions } from '@/ui/dialog/parts';
+import { useDialogBase } from '@/ui/dialog/base';
+import { copyText } from '@/i18n/core';
 import { MAJOR_ARCANA } from '@/constants/tarot';
 import { tarotArtUrl } from '@/constants/tarotArt';
 import { useTarotArtSet } from '@/ui/useTarotArtSet';
@@ -27,7 +30,7 @@ import {
 import {
   acceptOrgRules, createOrgFromUi, joinOrgFromUi, orgRulesAccepted, previewOrg, saveMyCardFromUi,
 } from '@/services/orgSync';
-import { EmblemBadge, OrgButton, OrgEmblem, useOrgTone } from './orgUi';
+import { EmblemBadge, OrgEmblem, useOrgTone } from './orgUi';
 import { TarotCoverflow, coverflowStart } from './TarotCoverflow';
 import type { Org, OrgCodenameKind } from '@/types';
 
@@ -105,6 +108,10 @@ export function OrgOnboardingSheet({ mode, orgId: editOrgId, onClose, onDone }: 
   const pickTaken = !!pickCard && taken.has(pickCard.id);
   const codenamePreview = kind === 'tarot' ? (tarotCardOf(tarotId)?.name ?? '（先选一张牌）') : kind === 'nickname' ? ([...nickname.trim()].slice(0, ORG_CODENAME_MAX).join('') || '（还没有昵称）') : (custom.trim() || '（写一个代号）');
 
+  // 换一步就回到顶上：上一步滚下去过，下一步会从半截开始
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { bodyRef.current?.closest('.vs-body')?.scrollTo(0, 0); }, [step]);
+
   const run = async (fn: () => Promise<void>) => {
     if (busy) return;
     setBusy(true);
@@ -149,30 +156,20 @@ export function OrgOnboardingSheet({ mode, orgId: editOrgId, onClose, onDone }: 
   };
 
   const footer = (() => {
-    if (step === 'rules') return <OrgButton onClick={() => { acceptOrgRules(); setStep(mode === 'create' ? 'form' : 'code'); }} className="w-full">同意并继续</OrgButton>;
-    if (step === 'form') return <OrgButton onClick={doCreate} disabled={busy || !name.trim()} className="w-full">{busy ? '建立中…' : '建立组织'}</OrgButton>;
-    if (step === 'code') return <OrgButton onClick={doLookup} disabled={busy || !isInviteCode(normalizeInviteInput(code))} className="w-full">{busy ? '查找中…' : '查找'}</OrgButton>;
-    if (step === 'preview') {
-      return (
-        <div className="flex gap-2.5">
-          <OrgButton tone="ghost" onClick={() => { setStep('code'); setError(''); }} disabled={busy}>换个码</OrgButton>
-          <OrgButton onClick={doJoin} disabled={busy} className="flex-1">{busy ? '加入中…' : '加入'}</OrgButton>
-        </div>
-      );
-    }
+    if (step === 'rules') return <SheetActions ok={<span>同意并继续</span>} onOk={() => { acceptOrgRules(); setStep(mode === 'create' ? 'form' : 'code'); }} onCancel={onClose} />;
+    if (step === 'form') return <SheetActions ok={<span>{busy ? '建立中…' : '建立组织'}</span>} onOk={doCreate} onCancel={onClose} busy={busy} disabled={!name.trim()} />;
+    if (step === 'code') return <SheetActions ok={<span>{busy ? '查找中…' : '查找'}</span>} onOk={doLookup} onCancel={onClose} busy={busy} disabled={!isInviteCode(normalizeInviteInput(code))} />;
+    if (step === 'preview') return <SheetActions ok={<span>{busy ? '加入中…' : '加入'}</span>} onOk={doJoin} cancel={copyText('换个码')} onCancel={() => { setStep('code'); setError(''); }} busy={busy} />;
     if (step === 'card') {
       return (
-        <OrgButton onClick={() => { if (pickCard && !pickTaken) { setTarotId(pickCard.id); setError(''); setStep('codename'); } }} disabled={!pickCard || pickTaken} className="w-full">
-          {pickTaken ? '这张已经有人了' : `就选「${pickCard?.name ?? ''}」`}
-        </OrgButton>
+        <SheetActions
+          ok={<span>{pickTaken ? '这张已经有人了' : `就选「${pickCard?.name ?? ''}」`}</span>}
+          onOk={() => { if (pickCard && !pickTaken) { setTarotId(pickCard.id); setError(''); setStep('codename'); } }}
+          disabled={!pickCard || pickTaken}
+        />
       );
     }
-    return (
-      <div className="flex gap-2.5">
-        <OrgButton tone="ghost" onClick={() => { setStep('card'); setError(''); }} disabled={busy}>换一张</OrgButton>
-        <OrgButton onClick={doSaveCard} disabled={busy || !tarotId} className="flex-1">{busy ? '保存中…' : mode === 'card' ? '保存' : '放进名册'}</OrgButton>
-      </div>
-    );
+    return <SheetActions ok={<span>{busy ? '保存中…' : mode === 'card' ? '保存' : '放进名册'}</span>} onOk={doSaveCard} cancel={copyText('换一张')} onCancel={() => { setStep('card'); setError(''); }} busy={busy} disabled={!tarotId} />;
   })();
 
   return (
@@ -181,135 +178,100 @@ export function OrgOnboardingSheet({ mode, orgId: editOrgId, onClose, onDone }: 
         isOpen={!!mode && !ritual}
         onClose={onClose}
         title={titles[step]}
+        ghost="HIDEOUT"
         busy={busy}
-        footer={<div className="px-4 pb-3 pt-2">{footer}</div>}
+        footer={footer}
         maxHeightClass="max-h-[88vh]"
       >
-        <div className="space-y-4 px-4 pb-4">
+        <div key={step} ref={bodyRef} className="space-y-5 text-gray-800 dark:text-gray-100">
           {step === 'rules' && (
-            <div className="space-y-3">
-              <p className="text-[13px] font-semibold leading-relaxed text-gray-600 dark:text-gray-300">组织是一小群人互相看见、互相打气的地方。第一次建立或加入之前，先读一下这几条：</p>
-              <ol className="space-y-2">
-                {ORG_RULES.map((r, i) => (
-                  <li key={i} className="flex gap-2.5 text-[13px] font-semibold leading-relaxed text-gray-800 dark:text-gray-100">
-                    <span className="mt-[1px] flex h-5 w-5 shrink-0 items-center justify-center text-[11px] font-black text-white" style={{ background: tone.accent, borderRadius: tone.channel === 'p3' ? 0 : 999, clipPath: tone.channel === 'p3' ? slantClip(3) : tone.channel === 'p5' ? roughQuad(i + 1.3, 2) : undefined }}>{i + 1}</span>
-                    <span>{r}</span>
-                  </li>
-                ))}
+            <>
+              <p className="text-sm leading-relaxed">组织是一小群人互相看见、互相打气的地方。第一次建立或加入之前，先读一下这几条：</p>
+              <ol className="vf-group list-decimal space-y-2 !pl-9 text-sm leading-relaxed marker:font-black marker:text-[color:var(--fk-on)]">
+                {ORG_RULES.map((r, i) => <li key={i}>{r}</li>)}
               </ol>
-            </div>
+            </>
           )}
 
           {step === 'form' && (
             <>
-              <Field label="组织名" count={`${[...name].length} / ${ORG_NAME_MAX}`}>
-                <input value={name} onChange={e => setName([...e.target.value].slice(0, ORG_NAME_MAX).join(''))} placeholder="比如：夜读小队" className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-[15px] font-bold text-gray-900 outline-none focus:border-indigo-400 dark:border-gray-700 dark:bg-gray-800 dark:text-white" />
+              <Field label="组织名" hint={`${[...name].length} / ${ORG_NAME_MAX}`}>
+                <input value={name} onChange={e => setName([...e.target.value].slice(0, ORG_NAME_MAX).join(''))} placeholder="比如：夜读小队" className="w-full px-3 py-2" />
               </Field>
-              <Field label="口号（可以不写）" count={`${[...motto].length} / ${ORG_MOTTO_MAX}`}>
-                <input value={motto} onChange={e => setMotto([...e.target.value].slice(0, ORG_MOTTO_MAX).join(''))} placeholder="一句大家都认的话" className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-[14px] font-semibold text-gray-900 outline-none focus:border-indigo-400 dark:border-gray-700 dark:bg-gray-800 dark:text-white" />
+              <Field label="口号（可以不写）" hint={`${[...motto].length} / ${ORG_MOTTO_MAX}`}>
+                <input value={motto} onChange={e => setMotto([...e.target.value].slice(0, ORG_MOTTO_MAX).join(''))} placeholder="一句大家都认的话" className="w-full px-3 py-2" />
               </Field>
-              <Field label="徽记">
-                <div className="grid grid-cols-6 gap-2">
-                  {ORG_EMBLEMS.map(e => {
-                    const on = e.id === emblem;
-                    return (
-                      <button
-                        key={e.id}
-                        type="button"
-                        onClick={() => setEmblem(e.id)}
-                        aria-pressed={on}
-                        aria-label={`徽记：${e.label}`}
-                        className="flex aspect-square items-center justify-center transition-transform"
-                        style={{
-                          background: on ? tone.accent : 'rgba(127,127,127,0.10)',
-                          color: on ? '#ffffff' : 'currentColor',
-                          borderRadius: tone.channel === 'p3' ? 0 : tone.channel === 'p5' ? 0 : 14,
-                          clipPath: tone.channel === 'p3' ? slantClip(5) : tone.channel === 'p5' ? roughQuad(e.id.length + 2.1, 3) : undefined,
-                          transform: on ? 'scale(1.06)' : undefined,
-                        }}
-                      >
-                        <OrgEmblem id={e.id} size={22} />
-                      </button>
-                    );
-                  })}
-                </div>
+              <Field label="徽记" group>
+                <Chips
+                  label="徽记"
+                  cols={6}
+                  value={emblem}
+                  onPick={setEmblem}
+                  items={ORG_EMBLEMS.map(e => ({ value: e.id as string, label: <><OrgEmblem id={e.id} size={22} className="mx-auto my-1.5" /><span className="sr-only">{e.label}</span></> }))}
+                />
               </Field>
-              <p className="text-[11px] font-semibold leading-relaxed text-gray-500 dark:text-gray-400">建好之后你是队长，坐 1 号座位；把邀请码发给朋友，最多 7 个人。每人最多自建一个、加入一个组织。</p>
-              <p className="text-[11px] font-semibold leading-relaxed text-gray-500 dark:text-gray-400">{ORG_PRIVACY_NOTE}</p>
+              <p className="text-xs leading-relaxed opacity-80">建好之后你是队长，坐 1 号座位；把邀请码发给朋友，最多 7 个人。每人最多自建一个、加入一个组织。</p>
+              <p className="text-xs leading-relaxed opacity-80">{ORG_PRIVACY_NOTE}</p>
             </>
           )}
 
           {step === 'code' && (
-            <>
-              <Field label="邀请码">
-                <input
-                  value={code}
-                  onChange={e => setCode(normalizeInviteInput(e.target.value).slice(0, 8))}
-                  inputMode="text"
-                  autoCapitalize="characters"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  placeholder="8 位字母和数字"
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-3 text-center font-mono text-[22px] font-black tracking-[0.35em] text-gray-900 outline-none focus:border-indigo-400 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-                />
-              </Field>
-              <p className="text-[11px] font-semibold leading-relaxed text-gray-500 dark:text-gray-400">邀请码在队长的据点页底部。码里没有 0、O、1、I，看着像的都按别的字母输。</p>
-            </>
+            <Field label="邀请码" hint="邀请码在队长的据点页底部。码里没有 0、O、1、I，看着像的都按别的字母输。">
+              <input
+                value={code}
+                onChange={e => setCode(normalizeInviteInput(e.target.value).slice(0, 8))}
+                inputMode="text"
+                autoCapitalize="characters"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder="8 位字母和数字"
+                className="w-full px-3 py-3 text-center font-mono text-[22px] font-black tracking-[0.35em]"
+              />
+            </Field>
           )}
 
           {step === 'preview' && preview && (
-            <div className="flex flex-col items-center py-2 text-center">
+            <div className="flex flex-col items-center text-center">
               <EmblemBadge id={preview.emblem} size={72} />
-              <div className="mt-3 text-[22px] font-black text-gray-900 dark:text-white" style={{ fontFamily: tone.titleFont }}>{preview.name}</div>
-              {preview.motto && <div className="mt-1 text-[13px] font-semibold text-gray-500 dark:text-gray-400">「{preview.motto}」</div>}
-              <div className="mt-3 font-mono text-[12px] font-black tracking-[0.2em] text-gray-400">{formatInviteCode(preview.inviteCode)}</div>
-              <p className="mt-3 text-[11px] font-semibold leading-relaxed text-gray-500 dark:text-gray-400">{ORG_PRIVACY_NOTE}</p>
+              <div className="mt-3 text-[22px] font-black" style={{ fontFamily: tone.titleFont }}>{preview.name}</div>
+              {preview.motto && <div className="mt-1 text-sm">「{preview.motto}」</div>}
+              <div className="mt-3 font-mono text-xs font-black tracking-[0.2em] opacity-80">{formatInviteCode(preview.inviteCode)}</div>
+              <p className="mt-3 text-xs leading-relaxed opacity-80">{ORG_PRIVACY_NOTE}</p>
             </div>
           )}
 
           {step === 'card' && (
             <>
-              <TarotCoverflow index={pick} onIndex={setPick} taken={taken} />
+              {/* 两侧的牌探到面板外面去：在这儿裁掉，不然整张抽屉能左右拖 */}
+              <div className="-mx-4 overflow-x-clip px-4"><TarotCoverflow index={pick} onIndex={setPick} taken={taken} /></div>
               {/* 提示放在刻度条下面：黄频道弹层右上角有贴纸，放上面会被压住；矮屏上收起来 */}
-              <p className="-mt-2 text-center text-[11px] font-semibold text-gray-500 dark:text-gray-400 [@media(max-height:640px)]:hidden">左右滑动挑一张 · 同一组织里每张只能一个人</p>
+              <p className="!mt-2 text-center text-xs opacity-80 [@media(max-height:640px)]:hidden">左右滑动挑一张 · 同一组织里每张只能一个人</p>
             </>
           )}
 
           {step === 'codename' && (
             <>
               <ChosenCard tarotId={tarotId} />
-              <Field label="代号">
-                <div className="grid grid-cols-3 gap-2">
-                  {([['nickname', '用昵称'], ['tarot', '用牌名'], ['custom', '自己写']] as const).map(([k, label]) => {
-                    const on = kind === k;
-                    return (
-                      <button
-                        key={k}
-                        type="button"
-                        onClick={() => setKind(k)}
-                        aria-pressed={on}
-                        className="py-2 text-[13px] font-black"
-                        style={{
-                          background: on ? tone.accent : 'rgba(127,127,127,0.10)',
-                          color: on ? '#ffffff' : 'currentColor',
-                          borderRadius: tone.channel === 'p3' || tone.channel === 'p5' ? 0 : 12,
-                          clipPath: tone.channel === 'p3' ? slantClip(6) : tone.channel === 'p5' ? roughQuad(k.length + 0.4, 2.5) : undefined,
-                        }}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
+              <Field label="代号" hint={<>名册上显示为：<b>{codenamePreview}</b></>} group>
+                <Chips
+                  label="代号"
+                  cols={3}
+                  value={kind}
+                  onPick={setKind}
+                  items={[
+                    { value: 'nickname', label: <span>用昵称</span> },
+                    { value: 'tarot', label: <span>用牌名</span> },
+                    { value: 'custom', label: <span>自己写</span> },
+                  ]}
+                />
                 {kind === 'custom' && (
-                  <input value={custom} onChange={e => setCustom([...e.target.value].slice(0, ORG_CODENAME_MAX).join(''))} placeholder={`最多 ${ORG_CODENAME_MAX} 个字`} className="mt-2 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-[15px] font-bold text-gray-900 outline-none focus:border-indigo-400 dark:border-gray-700 dark:bg-gray-800 dark:text-white" />
+                  <input value={custom} onChange={e => setCustom([...e.target.value].slice(0, ORG_CODENAME_MAX).join(''))} placeholder={`最多 ${ORG_CODENAME_MAX} 个字`} aria-label="代号" className="mt-3 w-full px-3 py-2" />
                 )}
-                <div className="mt-2 text-[12px] font-bold text-gray-500 dark:text-gray-400">名册上显示为：<span className="text-gray-900 dark:text-white">{codenamePreview}</span></div>
               </Field>
             </>
           )}
 
-          {error && <p role="alert" className="text-[12px] font-bold leading-relaxed text-rose-500">{error}</p>}
+          <FormError>{error}</FormError>
         </div>
       </SheetModal>
 
@@ -322,18 +284,6 @@ export function OrgOnboardingSheet({ mode, orgId: editOrgId, onClose, onDone }: 
         }}
       />
     </>
-  );
-}
-
-function Field({ label, count, children }: { label: string; count?: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <div className="mb-1.5 flex items-baseline justify-between gap-2">
-        <span className="text-[12px] font-black text-gray-600 dark:text-gray-300">{label}</span>
-        {count && <span className="text-[11px] font-bold tabular-nums text-gray-400">{count}</span>}
-      </div>
-      {children}
-    </div>
   );
 }
 
@@ -358,9 +308,9 @@ function ChosenCard({ tarotId }: { tarotId: string }) {
         {url && <img src={url} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" />}
       </span>
       <div className="min-w-0">
-        <div className="text-[11px] font-black tracking-[0.18em] text-gray-400">{c.roman} · {c.nameEn.toUpperCase()}</div>
-        <div className="text-[20px] font-black leading-tight text-gray-900 dark:text-white" style={{ fontFamily: tone.titleFont }}>{c.name}</div>
-        <div className="mt-1 text-[12px] font-semibold leading-relaxed text-gray-500 dark:text-gray-400">{c.upright.meaning}</div>
+        <div className="text-xs font-black tracking-[0.18em] opacity-80">{c.roman} · {c.nameEn.toUpperCase()}</div>
+        <div className="text-[20px] font-black leading-tight" style={{ fontFamily: tone.titleFont }}>{c.name}</div>
+        <div className="mt-1 text-xs leading-relaxed">{c.upright.meaning}</div>
       </div>
     </div>
   );
@@ -375,6 +325,7 @@ function JoinRitual({ data, onDone }: { data: { orgName: string; emblem: string;
   const tone = useOrgTone();
   const set = useTarotArtSet();
   const anim = useBoldness();
+  const { ref } = useDialogBase(!!data, onDone); // 返回键 / ESC 和点一下一样：跳过
   useEffect(() => {
     if (!data) return;
     const t = setTimeout(onDone, anim ? RITUAL_MS : 1100);
@@ -398,10 +349,10 @@ function JoinRitual({ data, onDone }: { data: { orgName: string; emblem: string;
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className={`fixed inset-0 ${zClass.celebration} flex flex-col items-center justify-center overflow-hidden`}
+          className={`fixed inset-0 ${zClass.celebration} flex flex-col items-center justify-center overflow-hidden outline-none`}
           style={{ background: bg }}
           onClick={onDone}
-          role="dialog"
+          ref={ref} role="dialog" aria-modal="true"
           aria-label={line}
         >
           {/* 背景：蓝＝斜光带，黄＝太阳放射，红＝两道红斜刀 */}

@@ -61,13 +61,13 @@ export function ImagesBackupBlock() {
   const ink = ch === 'p5' ? '#050505' : ch === 'p3' ? 'var(--p3r-ink, #0a1230)' : undefined;
   const sub = ch === 'p5' ? '#6b6862' : ch === 'p3' ? 'var(--p3r-grey, #8a97ad)' : undefined;
   const btn = ch === 'p5'
-    ? 'bg-[#050505] text-[#f0e9df]'
+    ? 'bg-[#050505] text-[color:var(--p5-paper,#f0e9df)]'
     : ch === 'p3'
-      ? 'bg-[#1b57ff] text-white'
+      ? 'bg-[color:var(--p3r-solid,#1b57ff)] text-white'
       : 'bg-primary text-white';
 
   return (
-    <div className={`mt-3 space-y-2 rounded-xl border p-3 ${ch === 'p5' ? 'border-[#050505]' : ch === 'p3' ? 'border-[rgba(27,87,255,0.35)]' : 'border-gray-200 dark:border-gray-700'}`}>
+    <div className={`mt-3 space-y-2 rounded-xl border p-3 ${ch === 'p5' ? 'border-[#050505]' : ch === 'p3' ? 'border-[rgba(var(--p3r-blue-rgb,27,87,255),0.35)]' : 'border-gray-200 dark:border-gray-700'}`}>
       <div className="flex items-baseline justify-between gap-2">
         <p className={`text-[12px] font-black ${ink ? '' : 'text-gray-800 dark:text-gray-100'}`} style={ink ? { color: ink } : undefined}>记录配图 · 单独备份</p>
         {stat && <span className={`text-[11px] ${sub ? '' : 'text-gray-400 dark:text-gray-500'}`} style={sub ? { color: sub } : undefined}>{stat.count} 张 · 约 {fmtBytes(stat.bytes)}</span>}
@@ -81,7 +81,7 @@ export function ImagesBackupBlock() {
           {busy ? '处理中…' : '导出图片包'}
         </button>
         <button type="button" onClick={() => fileRef.current?.click()} disabled={busy}
-          className={`flex-1 rounded-lg py-2 text-[12px] font-black disabled:opacity-40 ${ch === 'p5' ? 'border-2 border-[#050505] text-[#050505]' : ch === 'p3' ? 'border-2 border-[#1b57ff] text-[#1b57ff]' : 'border border-gray-300 text-gray-700 dark:border-gray-600 dark:text-gray-200'}`}>
+          className={`flex-1 rounded-lg py-2 text-[12px] font-black disabled:opacity-40 ${ch === 'p5' ? 'border-2 border-[#050505] text-[#050505]' : ch === 'p3' ? 'border-2 border-[color:var(--p3r-blue,#1b57ff)] text-[color:var(--p3r-blue,#1b57ff)]' : 'border border-gray-300 text-gray-700 dark:border-gray-600 dark:text-gray-200'}`}>
           {isNative() ? '从文件导入图片包' : '导入图片包'}
         </button>
       </div>

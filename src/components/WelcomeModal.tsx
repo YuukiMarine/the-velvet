@@ -8,6 +8,7 @@ import { isNative } from '@/utils/native';
 import { prefersReducedMotion } from '@/utils/boldness';
 import { LoginModal } from '@/components/auth/LoginModal';
 import { syncOnLogin } from '@/services/sync';
+import { copyTable, copyText } from '@/i18n/core';
 
 // ── Constants ─────────────────────────────────────────────────────────
 
@@ -67,7 +68,7 @@ const DEFAULT_ATTR_PLACEHOLDERS: Record<AttributeId, string> = {
  *   · 全文不再出现「黑猫」：那是开发期的临时代号，对外一律叫「助手」
  *     （内置人格里那只叫「黑猫」的角色是另一回事，那是它的名字，保留）。
  */
-const GUIDE_SLIDES = [
+const GUIDE_SLIDES = copyTable([
   {
     icon: '✍',
     title: '记录',
@@ -154,7 +155,7 @@ const GUIDE_SLIDES = [
       '聊天原文只存在你的设备上，永远不上传',
     ],
   },
-];
+]);
 
 // Deterministic particle data (avoids Math.random in render)
 const PARTICLES = Array.from({ length: 36 }, (_, i) => ({
@@ -337,7 +338,7 @@ const GuideStep = ({ name, onFinish, onBack }: GuideStepProps) => {
             <button
               key={i}
               onClick={() => go(i)}
-              aria-label={`第 ${i + 1} 条：${s.title}`}
+              aria-label={`第 ${i + 1} 条：${copyText(s.title)}`}
               aria-current={i === slideIndex}
               className="rounded-full transition-all duration-300"
               style={{
@@ -396,7 +397,7 @@ const GuideStep = ({ name, onFinish, onBack }: GuideStepProps) => {
                   {slide.icon}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-lg font-extrabold leading-tight text-white">{slide.title}</div>
+                  <div className="text-lg font-extrabold leading-tight text-white">{copyText(slide.title)}</div>
                   <div className="mt-0.5 text-[10px] font-bold tracking-[0.22em]" style={{ color: slide.accent }}>
                     {slide.subtitle}
                   </div>
@@ -404,7 +405,7 @@ const GuideStep = ({ name, onFinish, onBack }: GuideStepProps) => {
               </div>
 
               <ul className="space-y-2.5">
-                {slide.points.map((text, i) => (
+                {slide.points.map(copyText).map((text, i) => (
                   <motion.li
                     key={i}
                     className="flex items-start gap-2.5"

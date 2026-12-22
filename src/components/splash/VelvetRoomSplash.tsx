@@ -20,6 +20,7 @@ import { useState, useEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import { motion } from 'motion/react';
 import { prefersReducedMotion } from '@/utils/boldness';
+import { copyText, fitName, latinName } from '@/i18n/core';
 
 /**
  * 推进段总时长（秒，未乘 s）。
@@ -397,10 +398,10 @@ export function VelvetRoomSplash({ onComplete, s, reduced = false }: { onComplet
       {phase === 'title' && anim && (
         <>
           <div className="pointer-events-none absolute left-0 right-0 top-[7%] select-none overflow-hidden">
-            <div className="vlv-marquee" style={{ animation: `vlv-marquee-l ${3.4 * s}s linear forwards` }}>THE VELVET</div>
+            <div className="vlv-marquee" style={{ animation: `vlv-marquee-l ${3.4 * s}s linear forwards` }}>{latinName()}</div>
           </div>
           <div className="pointer-events-none absolute bottom-[7%] left-0 right-0 select-none overflow-hidden">
-            <div className="vlv-marquee" style={{ animation: `vlv-marquee-r ${3.4 * s}s linear forwards` }}>THE VELVET</div>
+            <div className="vlv-marquee" style={{ animation: `vlv-marquee-r ${3.4 * s}s linear forwards` }}>{latinName()}</div>
           </div>
         </>
       )}
@@ -437,10 +438,10 @@ export function VelvetRoomSplash({ onComplete, s, reduced = false }: { onComplet
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 1.0 * s, ease: [0.2, 0, 0.1, 1] }}
             className="relative flex text-[clamp(2.1rem,11vw,4rem)] font-black leading-none text-white"
-            style={{ fontFamily: '"Noto Sans SC Black", "Noto Sans SC", "Arial Black", Arial, sans-serif' }}
+            style={{ zoom: fitName(copyText('靛蓝色房间'), '靛蓝色房间'), fontFamily: '"Noto Sans SC Black", "Noto Sans SC", "Arial Black", Arial, sans-serif' }}
             aria-label="靛蓝色房间"
           >
-            {'靛蓝色房间'.split('').map((ch, i) => (
+            {Array.from(copyText('靛蓝色房间')).map((ch, i) => (
               <motion.span
                 key={i}
                 aria-hidden
@@ -460,7 +461,7 @@ export function VelvetRoomSplash({ onComplete, s, reduced = false }: { onComplet
             className="relative mt-3 text-[clamp(0.7rem,3.4vw,0.95rem)] italic text-[#a9bcff]"
             style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
           >
-            THE VELVET
+            {latinName()}
           </motion.p>
         </div>
       )}

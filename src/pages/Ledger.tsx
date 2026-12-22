@@ -245,7 +245,7 @@ export const Ledger = () => {
             type="button"
             onClick={() => setCurrentPage('menu')}
             aria-label="返回"
-            className="relative mt-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+            className="relative mt-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
             style={{ background: P5R.paper, border: '2.5px solid #050505', boxShadow: '3px 3px 0 #000000', clipPath: 'polygon(2px 1px, calc(100% - 1px) 3px, calc(100% - 3px) calc(100% - 1px), 1px calc(100% - 3px))' }}
           >
             <span aria-hidden className="h-0 w-0 border-y-[7px] border-y-transparent border-r-[11px]" style={{ borderRightColor: '#050505' }} />
@@ -270,6 +270,7 @@ export const Ledger = () => {
           <BackButton onClick={() => setCurrentPage('menu')} className="mt-3 -ml-1" />
           <div>
             <h1
+              data-vt="title"
               className="text-[42px] font-black leading-[1.05] tracking-tight text-[#131313]"
               style={{ fontFamily: 'var(--p4-display-font, serif)' }}
             >

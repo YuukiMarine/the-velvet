@@ -695,7 +695,7 @@ export const TodosView = () => {
             /* p5-modal-04 稿：黑楞区标 + 右缘红计数章（坐在纸卡顶缘上） */
             <div className="relative z-10 mb-[-6px] flex items-center justify-between pl-1 pr-2">
               <button type="button" onClick={togglePane} aria-label={paneLabel} className="text-left">
-                <P5Wedge tone="ink" rot={-1.4}>{isWishPane ? '愿望' : '今日任务'}<PaneSwapMark tone="#c00008" /></P5Wedge>
+                <P5Wedge tone="ink" rot={-1.4}>{isWishPane ? '愿望' : '今日任务'}<PaneSwapMark tone="var(--p5-red, #c00008)" /></P5Wedge>
               </button>
               <P5Chip tone="red" rot={1.6}>{isWishPane ? `${activeWishCount} 个` : `${activeTodos.length} 项`}</P5Chip>
             </div>
@@ -739,12 +739,12 @@ export const TodosView = () => {
                   // p4-onlight：纸条夜间仍是亮黄面，墨字必须钉死不随毯式翻白（白底白字，用户点名）
                   ? 'p4-onlight rounded-full border-2 border-[#131313]/70 bg-[var(--p4-paper,#fff7b0)] text-[#131313]'
                   : p5
-                    ? 'relative z-10 border-2 border-[#050505] bg-[#f0e9df] text-[#131313] shadow-[3px_3px_0_rgba(0,0,0,0.45)]'
+                    ? 'relative z-10 border-2 border-[#050505] bg-[color:var(--p5-paper,#f0e9df)] text-[#131313] shadow-[3px_3px_0_rgba(0,0,0,0.45)]'
                     : 'rounded-xl border border-dashed border-gray-300 text-gray-500 dark:border-gray-600 dark:text-gray-400'
             }`}
             style={p3 ? { clipPath: 'polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)', background: 'var(--p3r-panel-glass, rgba(255,255,255,0.85))', color: P3R.ink, boxShadow: '0 4px 12px rgba(38,96,140,0.08)' } : undefined}
           >
-            <span aria-hidden className={p5 ? 'text-[#c00008]' : isP4 ? 'text-[#f9a11b]' : 'text-primary'}>✦</span>
+            <span aria-hidden className={p5 ? 'text-[color:var(--p5-red,#c00008)]' : isP4 ? 'text-[color:var(--p4-orange,#f9a11b)]' : 'text-primary'}>✦</span>
             {/* 窄屏（和委托按钮并排时）长句会被截成「命运会…」：400px 以下换短句 */}
             <span className="min-w-0 flex-1 truncate">
               <span className="min-[400px]:hidden">让命运替你挑一件</span>
@@ -767,12 +767,12 @@ export const TodosView = () => {
                   : isP4
                     ? 'p4-onlight rounded-full border-2 border-[#131313]/70 bg-[var(--p4-paper,#fff7b0)] text-[#131313]'
                     : p5
-                      ? 'relative z-10 border-2 border-[#050505] bg-[#f0e9df] text-[#131313] shadow-[3px_3px_0_rgba(0,0,0,0.45)]'
+                      ? 'relative z-10 border-2 border-[#050505] bg-[color:var(--p5-paper,#f0e9df)] text-[#131313] shadow-[3px_3px_0_rgba(0,0,0,0.45)]'
                       : 'rounded-xl border border-dashed border-gray-300 text-gray-500 dark:border-gray-600 dark:text-gray-400'
               }`}
             style={p3 ? { clipPath: 'polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)', background: 'var(--p3r-panel-glass, rgba(255,255,255,0.85))', color: P3R.ink, boxShadow: '0 4px 12px rgba(38,96,140,0.08)' } : undefined}
             >
-              <span aria-hidden className={p5 ? 'text-[#c00008]' : isP4 ? 'text-[#f9a11b]' : 'text-primary'}>📜</span>
+              <span aria-hidden className={p5 ? 'text-[color:var(--p5-red,#c00008)]' : isP4 ? 'text-[color:var(--p4-orange,#f9a11b)]' : 'text-primary'}>📜</span>
               <span>委托</span>
             </button>
             {questBoard.claimable > 0 ? (
@@ -789,7 +789,7 @@ export const TodosView = () => {
               <>
                 <span aria-hidden className="pointer-events-none absolute inset-0" style={{ transform: 'translate(4px,5px)', background: '#000000', clipPath: roughQuad(371, 8), zIndex: -1 }} />
                 <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: '#050505', clipPath: roughQuad(372, 7), zIndex: -1 }} />
-                <span aria-hidden className="pointer-events-none absolute inset-[3px]" style={{ background: '#f0e9df', clipPath: roughQuad(373, 5), zIndex: -1 }} />
+                <span aria-hidden className="pointer-events-none absolute inset-[3px]" style={{ background: 'var(--p5-paper, #f0e9df)', clipPath: roughQuad(373, 5), zIndex: -1 }} />
               </>
             )}
             {/* 两面切换有进出动效（PRD_V2.6 反馈 §6）：mode="wait" 让旧面先退场，
@@ -879,7 +879,7 @@ export const TodosView = () => {
               <>
                 <span aria-hidden className="pointer-events-none absolute inset-0" style={{ transform: 'translate(4px,5px)', background: '#000000', clipPath: roughQuad(381, 8), zIndex: -1 }} />
                 <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: '#050505', clipPath: roughQuad(382, 7), zIndex: -1 }} />
-                <span aria-hidden className="pointer-events-none absolute inset-[3px]" style={{ background: '#f0e9df', clipPath: roughQuad(383, 5), zIndex: -1 }} />
+                <span aria-hidden className="pointer-events-none absolute inset-[3px]" style={{ background: 'var(--p5-paper, #f0e9df)', clipPath: roughQuad(383, 5), zIndex: -1 }} />
               </>
             )}
 
@@ -978,7 +978,7 @@ export const TodosView = () => {
             {completedArchivedTodos.length > 0 && (
               <>
                 {(pendingDateTodos.length > 0 || inactiveArchivedTodos.length > 0) && <div className="border-t border-gray-100 dark:border-gray-800 my-1" />}
-                <div className={`px-1 pt-1 pb-0.5 text-[10px] font-semibold uppercase tracking-wider ${p5 ? 'font-black' : 'text-emerald-500 dark:text-emerald-400'}`} style={p5 ? { color: '#c00008' } : undefined}>已完成</div>
+                <div className={`px-1 pt-1 pb-0.5 text-[10px] font-semibold uppercase tracking-wider ${p5 ? 'font-black' : 'text-emerald-500 dark:text-emerald-400'}`} style={p5 ? { color: 'var(--p5-red, #c00008)' } : undefined}>已完成</div>
               </>
             )}
             {(expandCompleted ? completedArchivedTodos : completedArchivedTodos.slice(0, 5)).map(todo => {
@@ -1143,7 +1143,7 @@ export const TodosView = () => {
             tone="primary"
             ariaLabel={isWishPane ? '添加愿望' : '添加任务'}
             className="text-[20px]"
-            style={{ paddingTop: 14, paddingBottom: 14, paddingLeft: 34, paddingRight: 34, boxShadow: '0 14px 28px rgba(27,87,255,0.32)' }}
+            style={{ paddingTop: 14, paddingBottom: 14, paddingLeft: 34, paddingRight: 34, boxShadow: '0 14px 28px rgba(var(--p3r-blue-rgb,27,87,255),0.32)' }}
             onClick={() => {
               triggerNavFeedback();
               if (isWishPane) { setWishDraft(''); setWishAddOpen(true); return; }

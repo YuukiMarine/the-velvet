@@ -4,6 +4,8 @@ import { P4_FLOWER_PATH } from '@/ui/p4Kit';
 import { P5R, P5_FONT, starPts } from '@/components/p5r/kit';
 // 卡背与卡面共用同一套撕边轮廓（都是 200×320），形状语言必须同源
 import { roughRectPts as backRectPts } from './TarotFaces';
+import { latinName } from '@/i18n/core';
+import { usePackImage } from '@/themepack/runtime';
 
 /** P4 卡背用的六瓣小花（与 P4Flower 同一条并集轮廓，只是内联进 SVG 并按 r 缩放） */
 const P4BackFlower = ({ cx, cy, r = 10, color = '#f0b428' }: { cx: number; cy: number; r?: number; color?: string }) => (
@@ -45,6 +47,30 @@ export function CardBack({
   const channel = useUiChannel();
   const isP4 = channel === 'p4';
   const isP3 = channel === 'p3';
+  const art = usePackImage('tarot.back');
+
+  // 主题包给了卡背图就用它的，不分频道
+  if (art) {
+    return (
+      <motion.div
+        onClick={interactive ? onClick : undefined}
+        whileHover={hoverable && interactive ? { y: -4 } : undefined}
+        whileTap={interactive ? { scale: 0.97 } : undefined}
+        className={`relative inline-block select-none ${interactive ? 'cursor-pointer' : ''} ${className}`}
+        style={{ width, height, opacity: disabled ? 0.5 : 1 }}
+      >
+        <img src={art} alt="" draggable={false} className="block h-full w-full object-cover" style={{ borderRadius: width * 0.06 }} />
+        {selected && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="pointer-events-none absolute inset-0"
+            style={{ boxShadow: '0 0 0 4px var(--ui-accent)', borderRadius: width * 0.06 }}
+          />
+        )}
+      </motion.div>
+    );
+  }
 
   // ── P5R 卡背（PRD_V2.6 §5）：纸面 + 黑撕边 + 猩红三环星 + 半调网点 ──
   // 此前红频道没有分支，翻牌前看到的是通用金框深紫卡——整个占卜入口都在破功。
@@ -101,7 +127,7 @@ export function CardBack({
             letterSpacing="4"
             fill={P5R.paper}
           >
-            THE VELVET
+            {latinName()}
           </text>
           <text
             x={VB_W / 2}
@@ -327,7 +353,7 @@ export function CardBack({
         <text x={VB_W / 2} y="34" textAnchor="middle"
               fontFamily="Georgia, serif" fontSize="9" letterSpacing="3"
               fill="#F6E5B5" opacity="0.7">
-          THE VELVET
+          {latinName()}
         </text>
         <text x={VB_W / 2} y={VB_H - 22} textAnchor="middle"
               fontFamily="Georgia, serif" fontSize="7" letterSpacing="2"

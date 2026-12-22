@@ -12,30 +12,30 @@
 
 .lk {
   /* ── 自定义主题（没有频道属性）：干净的圆角皮，强调色 = 用户的主色 ── */
-  --lk-ink: #111827;
-  --lk-sub: #5b6472;
-  --lk-mute: #7d8796;
+  --lk-ink: rgba(var(--vt-gray-900, 17, 24, 39), 1);
+  --lk-sub: var(--vt-muted-hex, #5b6472);
+  --lk-mute: var(--vt-faint-hex, #7d8796);
   --lk-accent: var(--color-primary);
-  --lk-on: #ffffff;
+  --lk-on: var(--vt-on-accent-hex, #ffffff);
   --lk-pop: var(--color-primary);          /* 点缀：日历上的小点、提示气泡的动作 */
   --lk-tint: rgb(var(--color-primary-rgb) / 0.13);
   --lk-tint-ink: var(--color-primary);
-  --lk-chip: #eef1f5;
-  --lk-chip-ink: #3f4856;
+  --lk-chip: var(--vt-sunken-hex, #eef1f5);
+  --lk-chip-ink: rgba(var(--vt-gray-700, 63, 72, 86), 1);
   --lk-chip-line: transparent;
   --lk-sel: var(--lk-tint);                /* 小标签选中 */
   --lk-sel-ink: var(--lk-tint-ink);
-  --lk-tile: #eef1f5;                      /* 类别方块 */
-  --lk-tile-ink: #1f2937;
+  --lk-tile: var(--vt-sunken-hex, #eef1f5);                      /* 类别方块 */
+  --lk-tile-ink: rgba(var(--vt-gray-800, 31, 41, 55), 1);
   --lk-tile-on: var(--lk-accent);
   --lk-tile-on-ink: var(--lk-on);
-  --lk-card: #ffffff;
-  --lk-card-line: #e6e9ee;
-  --lk-field: #f3f5f8;
-  --lk-field-line: #dde2e9;
-  --lk-line: #e6e9ee;
-  --lk-ghost-line: #cbd2dc;                /* 「＋ 细分」这类空心件的边 */
-  --lk-good: #0b7a4b;
+  --lk-card: var(--vt-surface-hex, #ffffff);
+  --lk-card-line: var(--vt-line-hex, #e6e9ee);
+  --lk-field: var(--vt-sunken-hex, #f3f5f8);
+  --lk-field-line: var(--vt-line-hex, #dde2e9);
+  --lk-line: var(--vt-line-hex, #e6e9ee);
+  --lk-ghost-line: rgba(var(--vt-gray-300, 203, 210, 220), 1);                /* 「＋ 细分」这类空心件的边 */
+  --lk-good: var(--vt-ok-hex, #0b7a4b);
   --lk-good-bg: #ddf5e8;
   --lk-bad: #c3164f;
   --lk-bad-bg: #fde8ee;
@@ -44,20 +44,20 @@
   --lk-warn-line: #f0bd6a;
   --lk-info: var(--color-primary);
   --lk-info-bg: rgb(var(--color-primary-rgb) / 0.1);
-  --lk-pad: #e7ebf1;
-  --lk-key: #ffffff;
-  --lk-key-ink: #111827;
-  --lk-key-edge: rgba(17, 24, 39, 0.12);
+  --lk-pad: var(--vt-sunken-hex, #e7ebf1);
+  --lk-key: var(--vt-surface-hex, #ffffff);
+  --lk-key-ink: rgba(var(--vt-gray-900, 17, 24, 39), 1);
+  --lk-key-edge: rgba(var(--vt-gray-900, 17, 24, 39), 0.12);
   --lk-op: var(--color-primary);
-  --lk-sheet: #ffffff;                     /* 底下那张表单的底色：空心的斜块、对调钮的一圈白边用它 */
-  --lk-under: #ffffff;                     /* 表单靠下那段的底色（蓝皮是渐变，越往下越蓝）：金额条压着内容时垫它 */
-  --lk-under-0: rgba(255, 255, 255, 0);
-  --lk-pop-bg: #ffffff;                    /* 从底下升起来的那张选择面板 */
-  --lk-toast: #111827;
-  --lk-toast-ink: #ffffff;
+  --lk-sheet: var(--vt-surface-hex, #ffffff);                     /* 底下那张表单的底色：空心的斜块、对调钮的一圈白边用它 */
+  --lk-under: var(--vt-surface-hex, #ffffff);                     /* 表单靠下那段的底色（蓝皮是渐变，越往下越蓝）：金额条压着内容时垫它 */
+  --lk-under-0: rgba(var(--vt-surface, 255, 255, 255), 0);
+  --lk-pop-bg: var(--vt-surface-hex, #ffffff);                    /* 从底下升起来的那张选择面板 */
+  --lk-toast: rgba(var(--vt-gray-900, 17, 24, 39), 1);
+  --lk-toast-ink: var(--vt-surface-hex, #ffffff);
   --lk-toast-act: #93c5fd;
-  --lk-track: #e5e9ef;
-  --lk-book: #f6f8fa;                      /* 列表里的簿记行（初始余额 / 对账）：比卡面灰一点 */
+  --lk-track: var(--vt-line-hex, #e5e9ef);
+  --lk-book: rgba(var(--vt-gray-50, 246, 248, 250), 1);                      /* 列表里的簿记行（初始余额 / 对账）：比卡面灰一点 */
   --lk-fresh: rgb(var(--color-primary-rgb) / 0.16);  /* 刚记下的那一行 */
   --lk-del: #d6304f;                       /* 往左滑出来的「删」 */
 
@@ -84,21 +84,21 @@
 }
 :root.dark:not([data-ui-channel]) .lk,
 :root:not([data-ui-channel]) .lk.lk-night {
-  --lk-ink: #f3f4f6;
-  --lk-sub: #aeb6c2;
-  --lk-mute: #8b94a3;
-  --lk-chip: #273142;
-  --lk-chip-ink: #d5dae2;
+  --lk-ink: rgba(var(--vt-gray-100, 243, 244, 246), 1);
+  --lk-sub: var(--vt-muted-hex, #aeb6c2);
+  --lk-mute: var(--vt-faint-hex, #8b94a3);
+  --lk-chip: var(--vt-sunken-hex, #273142);
+  --lk-chip-ink: rgba(var(--vt-gray-200, 213, 218, 226), 1);
   --lk-tint: rgb(var(--color-primary-rgb) / 0.24);
-  --lk-tint-ink: #ffffff;
-  --lk-tile: #273142;
-  --lk-tile-ink: #e5e7eb;
-  --lk-card: #1c2636;
-  --lk-card-line: #2c384a;
-  --lk-field: #1c2636;
-  --lk-field-line: #37445a;
-  --lk-line: #2c384a;
-  --lk-ghost-line: #46546b;
+  --lk-tint-ink: rgba(var(--vt-gray-50, 255, 255, 255), 1);
+  --lk-tile: var(--vt-sunken-hex, #273142);
+  --lk-tile-ink: rgba(var(--vt-gray-200, 229, 231, 235), 1);
+  --lk-card: var(--vt-surface-hex, #1c2636);
+  --lk-card-line: var(--vt-line-hex, #2c384a);
+  --lk-field: var(--vt-sunken-hex, #1c2636);
+  --lk-field-line: var(--vt-line-hex, #37445a);
+  --lk-line: var(--vt-line-hex, #2c384a);
+  --lk-ghost-line: rgba(var(--vt-gray-600, 70, 84, 107), 1);
   --lk-good: #6ee7b0;
   --lk-good-bg: rgba(16, 185, 129, 0.18);
   --lk-bad: #ff9db3;
@@ -106,22 +106,22 @@
   --lk-warn: #fbc97a;
   --lk-warn-bg: #352d23;
   --lk-warn-line: #7d6025;
-  --lk-info: #dbe4ff;
+  --lk-info: rgba(var(--vt-gray-100, 219, 228, 255), 1);
   --lk-info-bg: rgb(var(--color-primary-rgb) / 0.2);
-  --lk-pad: #0b1220;
-  --lk-key: #243044;
-  --lk-key-ink: #f3f4f6;
+  --lk-pad: var(--vt-stage-hex, #0b1220);
+  --lk-key: var(--vt-sunken-hex, #243044);
+  --lk-key-ink: rgba(var(--vt-gray-100, 243, 244, 246), 1);
   --lk-key-edge: rgba(0, 0, 0, 0.5);
-  --lk-op: #c7d2fe;
-  --lk-sheet: #111827;
-  --lk-under: #111827;
-  --lk-under-0: rgba(17, 24, 39, 0);
-  --lk-pop-bg: #141d2c;
-  --lk-toast: #f3f4f6;
-  --lk-toast-ink: #111827;
+  --lk-op: rgba(var(--vt-gray-100, 199, 210, 254), 1);
+  --lk-sheet: rgba(var(--vt-gray-900, 17, 24, 39), 1);
+  --lk-under: rgba(var(--vt-gray-900, 17, 24, 39), 1);
+  --lk-under-0: rgba(var(--vt-gray-900, 17, 24, 39), 0);
+  --lk-pop-bg: var(--vt-surface-hex, #141d2c);
+  --lk-toast: rgba(var(--vt-gray-100, 243, 244, 246), 1);
+  --lk-toast-ink: rgba(var(--vt-gray-900, 17, 24, 39), 1);
   --lk-toast-act: var(--color-primary);
-  --lk-track: #2c384a;
-  --lk-book: #172030;
+  --lk-track: var(--vt-line-hex, #2c384a);
+  --lk-book: var(--vt-stage-hex, #172030);
   --lk-fresh: rgb(var(--color-primary-rgb) / 0.34);
   --lk-del: #b7294a;
 }
@@ -370,7 +370,7 @@
   --lk-edge: #d6b300;                      /* 奶油件底下那道影 */
   --lk-icbg: #ffe777;                      /* 奶油卡上的小图标底：比卡深一点 */
   --lk-info: #4b3f12;
-  --lk-info-bg: rgba(255, 246, 208, 0.72);
+  --lk-info-bg: rgba(var(--p4-cream-rgb, 255, 246, 208), 0.72);
   --lk-pad: transparent;
   --lk-key: #fff6d0;
   --lk-key-ink: #131313;
@@ -378,7 +378,7 @@
   --lk-op: #a85a00;
   --lk-sheet: #ffd900;
   --lk-under: #ffd900;
-  --lk-under-0: rgba(255, 217, 0, 0);
+  --lk-under-0: rgba(var(--p4-yellow-rgb, 255, 217, 0), 0);
   --lk-pop-bg: #ffe04a;
   --lk-toast: #131313;
   --lk-toast-act: #ffd900;
@@ -436,7 +436,7 @@
   --lk-toast-act: #6a35d8;
   --lk-track: rgba(243, 236, 255, 0.18);
   --lk-book: #362566;
-  --lk-fresh: rgba(255, 217, 0, 0.26);
+  --lk-fresh: rgba(var(--p4-yellow-rgb, 255, 217, 0), 0.26);
   --lk-del: #c23b5c;
 }
 
@@ -478,7 +478,7 @@
   --lk-op: #ff5257;
   --lk-sheet: #f0e9df;
   --lk-under: #f0e9df;
-  --lk-under-0: rgba(240, 233, 223, 0);
+  --lk-under-0: rgba(var(--p5-paper-rgb, 240, 233, 223), 0);
   --lk-pop-bg: #f0e9df;
   --lk-toast: #050505;
   --lk-toast-ink: #f8f8f6;
@@ -844,7 +844,7 @@
 .lk-card.soft { --bg: var(--lk-soft, #f5f7fa); --ln: transparent; }
 :root.dark:not([data-ui-channel]) .lk-card.soft { --lk-soft: #1a2434; }
 :root[data-ui-channel="p3"] .lk-card.soft { --lk-soft: var(--lk-card); }
-:root[data-ui-channel="p4"] .lk-card.soft { --lk-soft: rgba(255, 246, 208, 0.62); --sh: none; }
+:root[data-ui-channel="p4"] .lk-card.soft { --lk-soft: rgba(var(--p4-cream-rgb, 255, 246, 208), 0.62); --sh: none; }
 :root.dark[data-ui-channel="p4"] .lk-card.soft { --lk-soft: rgba(243, 236, 255, 0.09); }
 :root[data-ui-channel="p5"] .lk-card.soft { --lk-soft: #f8f8f6; --ln: #050505; }
 
@@ -913,7 +913,7 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-pair > .lk-meta { width: 100%; }
 
 /* 小票：缩略图 / 对总数 / 逐项 */
-.lk-paper { flex: none; display: flex; flex-direction: column; gap: 4px; width: 56px; height: 72px; padding: 8px 7px; overflow: hidden; background: #ffffff; box-shadow: 0 0 0 1px rgba(17, 24, 39, 0.1), 0 4px 10px -5px rgba(0, 0, 0, 0.35); transform: rotate(-4deg); }
+.lk-paper { flex: none; display: flex; flex-direction: column; gap: 4px; width: 56px; height: 72px; padding: 8px 7px; overflow: hidden; background: #ffffff; box-shadow: 0 0 0 1px rgba(var(--vt-gray-900, 17, 24, 39), 0.1), 0 4px 10px -5px rgba(0, 0, 0, 0.35); transform: rotate(-4deg); }
 .lk-paper > i { display: block; height: 3px; background: #cfd7e1; }
 .lk-paper > i:last-child { background: #9fb0c4; }
 .lk-paper > img { width: calc(100% + 14px); height: calc(100% + 16px); max-width: none; margin: -8px -7px; object-fit: cover; }
@@ -1268,7 +1268,7 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 /* 黄：六瓣花按钮整朵收进页边，相机键是黄圆片 */
 :root[data-ui-channel="p4"] .lk-entry { align-items: center; }
 :root[data-ui-channel="p4"] .lk-entry > .lk-field { min-height: 58px; padding-right: 8px; }
-:root[data-ui-channel="p4"] .lk-entry .cam { --r: 50%; --bg: rgba(255, 217, 0, 0.55); }
+:root[data-ui-channel="p4"] .lk-entry .cam { --r: 50%; --bg: rgba(var(--p4-yellow-rgb, 255, 217, 0), 0.55); }
 :root.dark[data-ui-channel="p4"] .lk-entry .cam { --bg: #56409a; }
 .lk-flower { position: relative; flex: none; display: grid; place-items: center; width: 62px; height: 62px; font-size: 13px; font-weight: 900; color: #ffffff; transition: transform 0.14s ease; }
 .lk .lk-flower { text-align: center; }

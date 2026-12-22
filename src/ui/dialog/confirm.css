@@ -107,6 +107,7 @@
 .c5-plate b { display: inline-block; margin: 0 1px; padding: 0 2px; background: #000; color: #fff; transform: rotate(3deg); }
 .c5[data-tone="danger"] .c5-plate b, .c5[data-tone="warning"] .c5-plate b { background: #e60012; }
 .c5-text { position: relative; margin: 0; font-size: 15px; line-height: 1.62; font-weight: 700; white-space: pre-line; color: #fff; animation: c5-fade .1s .12s backwards; }
+.c5-only { padding: 6px 0 4px; font: 900 21px/1.45 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; text-wrap: balance; }
 .c5-extra { position: relative; margin-top: 12px; animation: c5-fade .1s .14s backwards; }
 .c5-opts { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 26px 0 0 26px; }
 .c5-opt { position: relative; display: flex; align-items: center; justify-content: center; min-width: 172px; max-width: 100%; min-height: 56px; padding: 6px 30px; border: 0; background: none; color: #fff; font: 900 20px/1.15 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; transform: rotate(var(--r, 0deg)); animation: c5-opt .14s calc(.13s + var(--i) * .045s) cubic-bezier(.2, 1.4, .5, 1) backwards; }

@@ -15,6 +15,7 @@ import { P5R, P5_TITLE_FONT, P5Rough } from '@/components/p5r/kit';
 import { Card, Row, Divider, Toggle, Btn, Input, Chip, Note, Glyph, useSettingsSkin, skinTokens, type GlyphName, type SettingsSkin } from '../kit';
 import { DayTrack, minutesOf } from '../dayTrack';
 import { DeliveryCard } from './DeliveryCard';
+import { copyText } from '@/i18n/core';
 
 const CONTENT_GLYPH: Record<NotifContentType, GlyphName> = {
   tarot: 'cards', todos: 'check', countercurrent: 'wave', summary: 'spark', record: 'pen', together: 'link', quests: 'quest', meeting: 'calendar',
@@ -56,7 +57,7 @@ const SlotCard = ({ slot, index, onPatch, onToggleContent, onRemove }: {
       ? { background: '#131313', borderRadius: 14 }
       : skin === 'p5'
         ? {}
-        : { background: 'rgba(27,87,255,0.1)', borderRadius: 14 };
+        : { background: 'rgba(var(--p3r-blue-rgb,27,87,255),0.1)', borderRadius: 14 };
   const timeText: CSSProperties = {
     fontSize: 26, fontWeight: 900, letterSpacing: '0.01em',
     fontStyle: skin === 'p3' ? 'italic' : undefined,
@@ -97,7 +98,7 @@ const SlotCard = ({ slot, index, onPatch, onToggleContent, onRemove }: {
   const chips = (
     <div className="mt-3 flex flex-wrap gap-2" style={{ opacity: off ? 0.5 : 1 }}>
       {CONTENT_META.map((c, i) => (
-        <Chip key={c.id} seed={index * 10 + i} on={slot.contents.includes(c.id)} onClick={() => onToggleContent(c.id)} title={c.hint} glyph={CONTENT_GLYPH[c.id]}>{c.label}</Chip>
+        <Chip key={c.id} seed={index * 10 + i} on={slot.contents.includes(c.id)} onClick={() => onToggleContent(c.id)} title={copyText(c.hint)} glyph={CONTENT_GLYPH[c.id]}>{copyText(c.label)}</Chip>
       ))}
     </div>
   );
@@ -126,7 +127,7 @@ const SlotCard = ({ slot, index, onPatch, onToggleContent, onRemove }: {
   if (skin === 'p3') {
     return (
       <motion.div {...enter} className="relative py-3 pl-4 pr-3.5" data-notif-slot={slot.id} style={{ clipPath: slantClip(10), background: 'var(--p3r-chip, #ddeef7)' }}>
-        <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'repeating-linear-gradient(115deg, transparent 0 18px, rgba(53,209,232,0.08) 18px 21px)' }} />
+        <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'repeating-linear-gradient(115deg, transparent 0 18px, rgba(var(--p3r-cyan-rgb,53,209,232),0.08) 18px 21px)' }} />
         <div className="relative">{head}{chips}</div>
       </motion.div>
     );

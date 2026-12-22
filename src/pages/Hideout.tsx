@@ -265,7 +265,7 @@ export function Hideout() {
                 type="button"
                 onClick={() => void invite()}
                 className="flex min-h-[104px] flex-col items-center justify-center gap-1 text-center"
-                style={{ border: `2px dashed ${channel === 'p5' ? 'rgba(240,233,223,0.45)' : tone.line}`, borderRadius: channel === 'p4' ? 16 : channel === 'neutral' ? 16 : 0, color: tone.stageSub }}
+                style={{ border: `2px dashed ${channel === 'p5' ? 'rgba(var(--p5-paper-rgb,240,233,223),0.45)' : tone.line}`, borderRadius: channel === 'p4' ? 16 : channel === 'neutral' ? 16 : 0, color: tone.stageSub }}
               >
                 <span className="text-[20px] font-black leading-none">＋</span>
                 <span className="text-[12px] font-black">还有 {empty} 个空座位</span>

@@ -48,7 +48,7 @@ const P5CloseKey = ({ onClose, variant = 'tile', className, style }: {
       animate={{ scale: 1, rotate: variant === 'star' ? -8 : -4 }}
       transition={{ type: 'spring', stiffness: 420, damping: 18, delay: 0.5 }}
       className={`group absolute z-30 flex items-center justify-center focus-visible:outline-none ${
-        variant === 'star' ? '' : 'focus-visible:ring-2 focus-visible:ring-[#f0e9df]'
+        variant === 'star' ? '' : 'focus-visible:ring-2 focus-visible:ring-[color:var(--p5-paper,#f0e9df)]'
       } ${className ?? ''}`}
       style={style}
     >
@@ -112,7 +112,7 @@ const Shards = ({ delay = 0.34 }: { delay?: number }) => (
 
 // ── 舞台 ─────────────────────────────────────────────────────────────────────
 /** 背景同心星层：由中心向外一圈圈铺开的暗红/黑星带（换幕之后的主结构底噪） */
-const STAGE_STAR_BANDS = ['#150001', '#3f0004', '#0f0001', '#4c0005', '#0b0000', '#340003', '#070000', '#280002', '#050000'];
+const STAGE_STAR_BANDS = ['var(--p5-b1, #150001)', 'var(--p5-b2, #3f0004)', 'var(--p5-b3, #0f0001)', 'var(--p5-b4, #4c0005)', 'var(--p5-b5, #0b0000)', 'var(--p5-b6, #340003)', 'var(--p5-b7, #070000)', 'var(--p5-b8, #280002)', 'var(--p5-b9, #050000)'];
 
 interface StageProps {
   isOpen: boolean;
@@ -160,7 +160,7 @@ const StageStarRipples = () => {
             '--wb-fade': 'wheel-burst-fade-cutin',
           } as CSSProperties}
         >
-          <polygon points={starPts(50, 50, 46)} fill="none" stroke="#7d0007" strokeWidth={2.4} strokeLinejoin="miter" />
+          <polygon points={starPts(50, 50, 46)} fill="none" stroke="var(--p5-red-line, #7d0007)" strokeWidth={2.4} strokeLinejoin="miter" />
         </svg>
       ))}
     </>
@@ -225,10 +225,10 @@ const P5CutInStage = ({ isOpen, onClose, ariaLabel, autoCloseMs, onShown, maxW =
           {/* 星形涟漪：三圈描边星接力向外扩，坐实「辐射」这件事（CSS 合成器版，见组件注释） */}
           {anim && <StageStarRipples />}
           {/* 大圆环（替掉原先左上角那块网点补丁） */}
-          <span aria-hidden className="pointer-events-none absolute rounded-full" style={{ left: -78, top: '8%', width: 200, height: 200, border: '14px solid #45000a' }} />
+          <span aria-hidden className="pointer-events-none absolute rounded-full" style={{ left: -78, top: '8%', width: 200, height: 200, border: '14px solid var(--p5-red-dusk2, #45000a)' }} />
           <span aria-hidden className="pointer-events-none absolute rounded-full" style={{ left: -28, top: 'calc(8% + 52px)', width: 108, height: 108, border: '11px solid #2f2d2a' }} />
           <span aria-hidden className="pointer-events-none absolute rounded-full" style={{ right: -64, bottom: '11%', width: 172, height: 172, border: '13px solid #2f2d2a' }} />
-          <span aria-hidden className="pointer-events-none absolute rounded-full" style={{ right: -18, bottom: 'calc(11% + 46px)', width: 84, height: 84, border: '9px solid #45000a' }} />
+          <span aria-hidden className="pointer-events-none absolute rounded-full" style={{ right: -18, bottom: 'calc(11% + 46px)', width: 84, height: 84, border: '9px solid var(--p5-red-dusk2, #45000a)' }} />
 
           {/* 集中线：从中心爆开的黑色放射条（P5 的「命中」标点） */}
           {anim && <CollectLines />}
@@ -244,7 +244,7 @@ const P5CutInStage = ({ isOpen, onClose, ariaLabel, autoCloseMs, onShown, maxW =
             />
           )}
           {/* 底噪：描边星（网点补丁已换成上面的大圆环） */}
-          <P5StarOutline size={92} color="#3d0004" width={9} rot={-16} className="absolute left-[-22px] bottom-[16%]" />
+          <P5StarOutline size={92} color="var(--p5-red-dusk3, #3d0004)" width={9} rot={-16} className="absolute left-[-22px] bottom-[16%]" />
           <P5StarOutline size={70} color="#3a3831" width={8} rot={14} className="absolute right-[-14px] top-[12%]" />
 
           {/* 砸落层（scale/rotate） */}
@@ -335,7 +335,7 @@ export const LevelUpP5 = ({ attributeName, newLevel, isOpen, onClose, masterySta
             style={{ width: 620, height: 620, marginLeft: -310, marginTop: -310 }}
           >
             {[6, 9, 13.5, 20.3, 30.4, 45.6, 68.4].map((r) => (
-              <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="#e8464e" strokeWidth={r * 0.15} />
+              <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="var(--p5-red-soft, #e8464e)" strokeWidth={r * 0.15} />
             ))}
           </svg>
           {/* 巨星：灰影星在后、纸白星在前（稿上是错位双层） */}
@@ -375,7 +375,7 @@ export const LevelUpP5 = ({ attributeName, newLevel, isOpen, onClose, masterySta
               transition={{ type: 'spring', stiffness: 340, damping: 24, delay: 0.58 }}
             >
               <span className="relative px-3.5 py-1.5 text-[30px] font-black leading-none" style={{ color: P5R.paper, fontFamily: P5_FONT }}>
-                <span aria-hidden className="absolute inset-0" style={{ transform: 'translate(3px,4px)', background: '#5c0004', clipPath: roughQuad(414, 5) }} />
+                <span aria-hidden className="absolute inset-0" style={{ transform: 'translate(3px,4px)', background: 'var(--p5-red-dark, #5c0004)', clipPath: roughQuad(414, 5) }} />
                 <span aria-hidden className="absolute inset-0" style={{ background: P5R.paper, clipPath: roughQuad(415, 4) }} />
                 <span aria-hidden className="absolute inset-[3px]" style={{ background: P5R.ink, clipPath: roughQuad(416, 3) }} />
                 <span className="relative tabular-nums">{isMastery ? `★${stars - 1}` : `Lv.${Math.max(0, newLevel - 1)}`}</span>
@@ -459,7 +459,7 @@ export const TodoCompleteP5 = ({ isOpen, onClose, title, totalPoints, unlockHint
               style={{ width: 640, height: 640, marginLeft: -320, marginTop: -320 }}
             >
               {[6, 9, 13.5, 20.3, 30.4, 45.6, 68.4].map((r) => (
-                <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="#e8464e" strokeWidth={r * 0.15} />
+                <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="var(--p5-red-soft, #e8464e)" strokeWidth={r * 0.15} />
               ))}
             </svg>
           </span>
@@ -520,7 +520,7 @@ export const TodoCompleteP5 = ({ isOpen, onClose, title, totalPoints, unlockHint
               className="absolute inset-[3px]"
               style={{
                 clipPath: roughQuad(435, 4),
-                backgroundImage: 'repeating-linear-gradient(118deg, rgba(192,0,8,0.09) 0 3px, transparent 3px 9px)',
+                backgroundImage: 'repeating-linear-gradient(118deg, rgba(var(--p5-red-rgb,192,0,8),0.09) 0 3px, transparent 3px 9px)',
               }}
             />
             <span aria-hidden className="relative flex h-[26px] w-[26px] shrink-0 items-center justify-center" style={{ background: P5R.paper, boxShadow: `inset 0 0 0 3px ${P5R.ink}`, clipPath: roughQuad(436, 3) }}>
@@ -574,7 +574,7 @@ export const UnlockCutInP5 = ({ isOpen, onClose, heading, name, lines }: {
         {/* 纸板背后探出的红/黑碎块 */}
         <span aria-hidden className="pointer-events-none absolute -left-4 -top-2 h-[64%] w-[52%]" style={{ background: P5R.red, clipPath: roughQuad(451, 14), transform: 'rotate(-4deg)' }} />
         <span aria-hidden className="pointer-events-none absolute -right-5 top-[18%] h-[58%] w-[46%]" style={{ background: P5R.ink, clipPath: roughQuad(452, 14), transform: 'rotate(5deg)' }} />
-        <span aria-hidden className="pointer-events-none absolute -bottom-4 left-[12%] h-[26%] w-[70%]" style={{ background: '#5c0004', clipPath: roughQuad(453, 13), transform: 'rotate(-2deg)' }} />
+        <span aria-hidden className="pointer-events-none absolute -bottom-4 left-[12%] h-[26%] w-[70%]" style={{ background: 'var(--p5-red-dark, #5c0004)', clipPath: roughQuad(453, 13), transform: 'rotate(-2deg)' }} />
 
         <P5Panel seed={450} jag={13} frame={4} keyline={0} face={P5R.paper} shadow={{ x: 6, y: 8 }} bodyClassName="px-4 pb-4 pt-10">
           {/* 多环巨星（黑/纸/红/纸/黑）+ 两侧小星（右边原来还有两根红 / 黑斜刺，验收说看着像两条多余的线，拿掉了） */}

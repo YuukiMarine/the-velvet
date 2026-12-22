@@ -32,7 +32,7 @@ export const SeasonStampBadge = ({ dateKey, className = '', align = 'left', pop 
   if (!mark) return null;
   const collected = !!stamp;
 
-  const P5_RED = '#c00008', P5_PAPER = '#f0e9df', INK = '#0b0b0b';
+  const P5_RED = 'var(--p5-red, #c00008)', P5_PAPER = 'var(--p5-paper, #f0e9df)', INK = '#0b0b0b';
   let chipStyle: React.CSSProperties;
   let chipClass = 'relative inline-flex h-[18px] shrink-0 items-center whitespace-nowrap px-1.5 text-[10px] font-black leading-none tracking-[0.06em] select-none transition-transform active:scale-95';
   if (channel === 'p3') {

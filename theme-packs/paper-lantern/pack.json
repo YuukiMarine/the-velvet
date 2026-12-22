@@ -1,0 +1,92 @@
+{
+  "$schema": "https://the-velvet.com/theme-pack/schema.json",
+  "format": 1,
+  "id": "velvet.paper-lantern",
+  "name": "纸灯笼",
+  "version": "1.0.0",
+  "author": "靛蓝色房间",
+  "license": "图标和底图都是为这份示例画的，随便用、随便改",
+  "description": "一盏灯，一张纸。连名字一起换掉的示例：照着它改就行。",
+  "extends": "neutral",
+  "colors": {
+    "light": {
+      "stage": "#f5ebd8",
+      "surface": "#fffaf0",
+      "ink": "#2f231b",
+      "accent": "#b8391f",
+      "accent2": "#c9822b",
+      "sunken": "#f3e7d2",
+      "line": "#dfcba8"
+    },
+    "dark": {
+      "stage": "#1a1310",
+      "surface": "#271c16",
+      "ink": "#f6e9d3",
+      "accent": "#f0a24a",
+      "accent2": "#e2673f",
+      "line": "#4a372a"
+    }
+  },
+  "domains": { "battle": "#5b4b8a", "bond": "#b8391f" },
+  "shape": { "radius": 6, "shadow": "none" },
+  "type": { "displayWeight": 900, "displayTracking": 0.02 },
+  "parts": {
+    "card": { "border": "1px solid var(--vt-line-hex)", "box-shadow": "0 2px 0 var(--vt-line-hex)" },
+    "button.primary": { "border-radius": "999px", "letter-spacing": "0.06em" },
+    "nav": { "background": "var(--vt-surface-hex)", "border": "1px solid var(--vt-line-hex)" },
+    "nav.center": { "background": "var(--vt-accent-hex)", "color": "var(--vt-on-accent-hex)" }
+  },
+  "copy": {
+    "terms": {
+      "app.name": "纸灯笼",
+      "app.latin": "PAPER LANTERN",
+      "shadow": "夜雾",
+      "shadow.hour": "起雾时分",
+      "companion": "同路人",
+      "bond": "灯缘",
+      "calling.card": "灯笺",
+      "assistant": "掌灯人",
+      "trial": "一炷香",
+      "ledger": "流水簿",
+      "countercurrent": "灯暗",
+      "abyss": "雾底",
+      "quest.board": "告示墙",
+      "astrology": "求签",
+      "org": "灯会",
+      "hideout": "茶棚"
+    },
+    "messages": {
+      "menu.title": "Fan",
+      "menu.command": "Lantern",
+      "menu.trial.note": "点一炷香，专心做一件事",
+      "menu.astrology.note": "抽今天的签"
+    },
+    "source": {
+      "从三张牌中选择一张": "从三支签里抽一支",
+      "今年已经亮了 {0} 盏灯": "今年挂了 {0} 盏灯笼"
+    }
+  },
+  "assets": {
+    "images": {
+      "logo": "logo.svg",
+      "stage.light": "stage-light.svg",
+      "stage.dark": "stage-dark.svg",
+      "tarot.back": "tarot-back.svg",
+      "icon.dashboard": "icons/dashboard.svg",
+      "icon.dashboard.on": "icons/dashboard.on.svg",
+      "icon.actions": "icons/actions.svg",
+      "icon.actions.on": "icons/actions.on.svg",
+      "icon.todos": "icons/todos.svg",
+      "icon.activities": "icons/activities.svg",
+      "icon.cooperation": "icons/cooperation.svg",
+      "icon.cooperation.on": "icons/cooperation.on.svg",
+      "icon.menu": "icons/menu.svg",
+      "icon.menu.on": "icons/menu.on.svg",
+      "icon.ledger": "icons/ledger.svg",
+      "icon.trial": "icons/trial.svg",
+      "icon.astrology": "icons/astrology.svg",
+      "icon.battle": "icons/battle.svg",
+      "icon.assistant": "icons/assistant.svg"
+    }
+  }
+}

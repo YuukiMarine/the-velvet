@@ -8,13 +8,13 @@
  *    · 输入旧密码直接改（适用于已经设过密码的用户）
  *  - 只读展示当前邮箱
  *
- * 关闭：右上 ✕ 或点蒙层外（这里允许蒙层关，因为不是首次登录流程）
+ * 关闭：右上 ✕、点外面、返回键都行（不是首次登录流程）
  */
 
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { createPortal } from 'react-dom';
 import { useCloudStore } from '@/store/cloud';
+import { SheetModal } from '@/components/SheetModal';
+import { AltButton, Field, FormError, FormNote, SheetActions } from '@/ui/dialog/parts';
 import {
   setOrChangeUserId,
   changePasswordWithOld,
@@ -62,8 +62,6 @@ export function AccountManagePanel({ isOpen, onClose }: Props) {
     setError('');
     setInfo('');
   }, [view]);
-
-  if (!isOpen) return null;
 
   const currentUserId = (cloudUser?.username as string | undefined) || '';
   const currentEmail = (cloudUser?.email as string | undefined) || '';
@@ -118,240 +116,81 @@ export function AccountManagePanel({ isOpen, onClose }: Props) {
     }
   };
 
-  return createPortal(
-    <AnimatePresence>
-      <motion.div
-        key="bg"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[170] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
-        onClick={onClose}
-      >
-        <motion.div
-          key="modal"
-          initial={{ opacity: 0, y: 12, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 12, scale: 0.98 }}
-          transition={{ type: 'spring', damping: 24, stiffness: 280 }}
-          onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-sm bg-white dark:bg-gray-900 rounded-3xl shadow-2xl overflow-hidden"
-        >
-          <div
-            className="px-5 pt-5 pb-4 border-b border-gray-100 dark:border-gray-800 flex items-center gap-3"
-            style={{
-              background: 'linear-gradient(135deg, rgba(99,102,241,0.08), rgba(168,85,247,0.04))',
-            }}
-          >
-            <div className="flex-1">
-              <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <span className="text-indigo-500">⚙</span>
-                账号管理
-              </h3>
-              <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-                {view === 'home' ? '修改 UserID / 密码等账号信息'
-                  : view === 'userid' ? (currentUserId ? '修改 UserID' : '设置 UserID')
-                  : view === 'password_change' ? '修改密码'
-                  : '邮件链接重置密码'}
-              </div>
+  const title = view === 'home' ? '账号管理'
+    : view === 'userid' ? (currentUserId ? '修改 UserID' : '设置 UserID')
+    : view === 'password_change' ? '修改密码'
+    : '重置密码';
+  const toHome = () => setView('home');
+  const footer = view === 'home' ? undefined
+    : view === 'userid' ? (
+      <SheetActions onCancel={toHome} onOk={() => { void handleSetUserId(); }} busy={loading} ok={loading ? '保存中…' : currentUserId ? '保存' : '设置 UserID'} />
+    ) : view === 'password_change' ? (
+      <SheetActions onCancel={toHome} onOk={() => { void handleChangePassword(); }} busy={loading} ok={loading ? '保存中…' : '确认修改'} />
+    ) : (
+      <SheetActions cancel="返回" onCancel={toHome} onOk={() => { void handleSendResetEmail(); }} busy={loading} ok={loading ? '发送中…' : '发送重置邮件'} />
+    );
+
+  return (
+    <SheetModal isOpen={isOpen} onClose={onClose} position="center" title={title} footer={footer}>
+      {view === 'home' ? (
+        <div className="space-y-5">
+          <Field group label="邮箱">
+            <div className="truncate text-[15px] font-bold">{currentEmail || '—'}</div>
+          </Field>
+
+          <Field group label="UserID" hint={currentUserId ? undefined : '需要它才能让其他客人通过 UserID 找到你、发起好友申请。'}>
+            <div className="flex items-center justify-between gap-3">
+              <span className="min-w-0 truncate text-[15px] font-bold">{currentUserId ? `@${currentUserId}` : '还没设置'}</span>
+              <AltButton className="vf-sm shrink-0" onClick={() => { setNewUserId(currentUserId); setView('userid'); }}>
+                {currentUserId ? '修改' : '设置'}
+              </AltButton>
             </div>
-            <button
-              onClick={onClose}
-              className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 text-gray-500 flex items-center justify-center"
-              aria-label="关闭"
-            >✕</button>
-          </div>
+          </Field>
 
-          <div className="p-5">
-            {view === 'home' ? (
-              <div className="space-y-3">
-                {/* 邮箱（只读） */}
-                <div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-700">
-                  <div className="text-[10px] font-bold tracking-widest text-gray-400 dark:text-gray-500 uppercase mb-1">邮箱</div>
-                  <div className="text-sm font-medium text-gray-800 dark:text-gray-100 truncate">{currentEmail || '—'}</div>
-                </div>
-
-                {/* UserID */}
-                <button
-                  onClick={() => { setNewUserId(currentUserId); setView('userid'); }}
-                  className={`w-full p-3 rounded-xl text-left transition-colors border ${
-                    currentUserId
-                      ? 'bg-gray-50 dark:bg-gray-800/40 border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800'
-                      : 'bg-amber-500/10 border-amber-500/40 hover:bg-amber-500/15'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[10px] font-bold tracking-widest text-gray-400 dark:text-gray-500 uppercase">UserID</span>
-                    {!currentUserId && (
-                      <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400">· 未设置</span>
-                    )}
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="text-sm font-medium text-gray-800 dark:text-gray-100 font-mono truncate">
-                      {currentUserId ? `@${currentUserId}` : '还没设置'}
-                    </div>
-                    <span className="text-[11px] text-indigo-500 flex-shrink-0">
-                      {currentUserId ? '修改 →' : '设置 →'}
-                    </span>
-                  </div>
-                  {!currentUserId && (
-                    <div className="mt-1.5 text-[11px] text-amber-700 dark:text-amber-300 leading-relaxed">
-                      需要它才能让其他客人通过 UserID 找到你、发起好友申请。
-                    </div>
-                  )}
-                </button>
-
-                {/* 密码 */}
-                <div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-700 space-y-2">
-                  <div className="text-[10px] font-bold tracking-widest text-gray-400 dark:text-gray-500 uppercase">密码</div>
-                  <button
-                    onClick={() => setView('password_reset')}
-                    className="w-full text-left py-2 px-2.5 rounded-lg text-sm text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 transition-colors flex items-center justify-between gap-2"
-                  >
-                    <span>📨 用邮件链接设置 / 重置密码</span>
-                    <span className="text-[10px] text-gray-400">→</span>
-                  </button>
-                  <button
-                    onClick={() => setView('password_change')}
-                    className="w-full text-left py-2 px-2.5 rounded-lg text-sm text-gray-700 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/5 transition-colors flex items-center justify-between gap-2"
-                  >
-                    <span>🔑 我知道旧密码，直接改</span>
-                    <span className="text-[10px] text-gray-400">→</span>
-                  </button>
-                  <p className="text-[10px] text-gray-400 dark:text-gray-500 leading-relaxed px-2.5">
-                    仅用邮箱验证码登录过的老账号，旧密码是随机生成的——请用"邮件链接"那条设一个。
-                  </p>
-                </div>
-              </div>
-            ) : view === 'userid' ? (
-              <>
-                <label className="block text-[11px] font-bold tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
-                  {currentUserId ? '新的 UserID' : 'UserID'}
-                </label>
-                <input
-                  type="text"
-                  value={newUserId}
-                  onChange={(e) => setNewUserId(e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 18))}
-                  placeholder="alice_in_velvet"
-                  autoComplete="username"
-                  onKeyDown={(e) => { if (e.key === 'Enter') handleSetUserId(); }}
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm font-mono text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:border-indigo-500 transition-colors"
-                />
-                <p className="mt-1.5 text-[10px] text-gray-400 dark:text-gray-500 leading-relaxed">
-                  3-18 位小写字母 / 数字 / ._-；注册后仍可修改，但要注意好友会通过它找你。
-                </p>
-
-                {error && <p className="mt-3 text-[11px] text-rose-500 leading-relaxed whitespace-pre-wrap">{error}</p>}
-                {info && <p className="mt-3 text-[11px] text-emerald-600 leading-relaxed">{info}</p>}
-
-                <div className="mt-5 grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => setView('home')}
-                    disabled={loading}
-                    className="py-2.5 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 disabled:opacity-40"
-                  >
-                    取消
-                  </button>
-                  <motion.button
-                    whileTap={{ scale: 0.97 }}
-                    onClick={handleSetUserId}
-                    disabled={loading}
-                    className="py-2.5 rounded-xl text-sm font-bold text-white shadow-md disabled:opacity-40"
-                    style={{
-                      background: 'linear-gradient(135deg, #6366f1, #a855f7)',
-                    }}
-                  >
-                    {loading ? '保存中…' : (currentUserId ? '保存新的 UserID' : '设置 UserID')}
-                  </motion.button>
-                </div>
-              </>
-            ) : view === 'password_change' ? (
-              <>
-                <PwLabel>当前密码</PwLabel>
-                <PwInput value={oldPassword} onChange={setOldPassword} autoComplete="current-password" />
-                <div className="h-3" />
-                <PwLabel>新密码 <span className="text-gray-400 text-[10px] ml-1">(至少 8 位)</span></PwLabel>
-                <PwInput value={newPassword} onChange={setNewPassword} autoComplete="new-password" />
-                <div className="h-3" />
-                <PwLabel>再次输入新密码</PwLabel>
-                <PwInput value={newPasswordConfirm} onChange={setNewPasswordConfirm} autoComplete="new-password" onEnter={handleChangePassword} />
-
-                {error && <p className="mt-3 text-[11px] text-rose-500 leading-relaxed whitespace-pre-wrap">{error}</p>}
-                {info && <p className="mt-3 text-[11px] text-emerald-600 leading-relaxed">{info}</p>}
-
-                <p className="mt-3 text-[10px] text-gray-400 dark:text-gray-500 leading-relaxed">
-                  如果忘记了旧密码，请回上一步选"用邮件链接"。
-                </p>
-
-                <div className="mt-5 grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => setView('home')}
-                    disabled={loading}
-                    className="py-2.5 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 disabled:opacity-40"
-                  >
-                    取消
-                  </button>
-                  <motion.button
-                    whileTap={{ scale: 0.97 }}
-                    onClick={handleChangePassword}
-                    disabled={loading}
-                    className="py-2.5 rounded-xl text-sm font-bold text-white shadow-md disabled:opacity-40"
-                    style={{
-                      background: 'linear-gradient(135deg, #6366f1, #a855f7)',
-                    }}
-                  >
-                    {loading ? '保存中…' : '确认修改'}
-                  </motion.button>
-                </div>
-              </>
-            ) : view === 'password_reset' ? (
-              <>
-                <p className="text-sm text-gray-700 dark:text-gray-200 leading-relaxed">
-                  点击下方按钮，我们会给 <span className="font-semibold">{currentEmail || '你的邮箱'}</span> 发一条重置链接，
-                  在链接里设置新密码即可。
-                </p>
-                <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">
-                  没登录过密码的老账号（OTP 注册），这是最稳的设密码方式。
-                </p>
-
-                {error && <p className="mt-3 text-[11px] text-rose-500 leading-relaxed whitespace-pre-wrap">{error}</p>}
-                {info && <p className="mt-3 text-[11px] text-emerald-600 leading-relaxed">{info}</p>}
-
-                <div className="mt-5 grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => setView('home')}
-                    disabled={loading}
-                    className="py-2.5 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 disabled:opacity-40"
-                  >
-                    返回
-                  </button>
-                  <motion.button
-                    whileTap={{ scale: 0.97 }}
-                    onClick={handleSendResetEmail}
-                    disabled={loading}
-                    className="py-2.5 rounded-xl text-sm font-bold text-white shadow-md disabled:opacity-40"
-                    style={{
-                      background: 'linear-gradient(135deg, #6366f1, #a855f7)',
-                    }}
-                  >
-                    {loading ? '发送中…' : '发送重置邮件'}
-                  </motion.button>
-                </div>
-              </>
-            ) : null}
-          </div>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>,
-    document.body,
+          <Field group label="密码" hint={'仅用邮箱验证码登录过的老账号，旧密码是随机生成的——请用"邮件链接"那条设一个。'}>
+            <div className="space-y-2.5">
+              <AltButton className="w-full" onClick={() => setView('password_reset')}>用邮件链接设置 / 重置密码</AltButton>
+              <AltButton className="w-full" onClick={() => setView('password_change')}>我知道旧密码，直接改</AltButton>
+            </div>
+          </Field>
+        </div>
+      ) : view === 'userid' ? (
+        <Field label={currentUserId ? '新的 UserID' : 'UserID'} hint="3-18 位小写字母 / 数字 / ._-；注册后仍可修改，但要注意好友会通过它找你。">
+          <input
+            type="text"
+            value={newUserId}
+            onChange={(e) => setNewUserId(e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 18))}
+            placeholder="alice_in_velvet"
+            autoComplete="username"
+            onKeyDown={(e) => { if (e.key === 'Enter') handleSetUserId(); }}
+            className="w-full px-3 py-2.5"
+          />
+        </Field>
+      ) : view === 'password_change' ? (
+        <div className="space-y-4">
+          <Field label="当前密码" hint={'如果忘记了旧密码，请回上一步选"用邮件链接"。'}>
+            <PwInput value={oldPassword} onChange={setOldPassword} autoComplete="current-password" />
+          </Field>
+          <Field label="新密码（至少 8 位）">
+            <PwInput value={newPassword} onChange={setNewPassword} autoComplete="new-password" />
+          </Field>
+          <Field label="再次输入新密码">
+            <PwInput value={newPasswordConfirm} onChange={setNewPasswordConfirm} autoComplete="new-password" onEnter={handleChangePassword} />
+          </Field>
+        </div>
+      ) : (
+        <>
+          <p className="text-[14px] leading-relaxed">
+            点击下方按钮，我们会给 <b className="font-black">{currentEmail || '你的邮箱'}</b> 发一条重置链接，在链接里设置新密码即可。
+          </p>
+          <p className="mt-2 text-[13px] leading-relaxed">没登录过密码的老账号（OTP 注册），这是最稳的设密码方式。</p>
+        </>
+      )}
+      <FormError>{error}</FormError>
+      <FormNote>{info}</FormNote>
+    </SheetModal>
   );
 }
-
-const PwLabel = ({ children }: { children: React.ReactNode }) => (
-  <label className="block text-[11px] font-bold tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
-    {children}
-  </label>
-);
 
 const PwInput = ({
   value,
@@ -370,6 +209,6 @@ const PwInput = ({
     onChange={(e) => onChange(e.target.value)}
     onKeyDown={(e) => { if (e.key === 'Enter' && onEnter) { e.preventDefault(); onEnter(); } }}
     autoComplete={autoComplete}
-    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:border-indigo-500 transition-colors"
+    className="w-full px-3 py-2.5"
   />
 );

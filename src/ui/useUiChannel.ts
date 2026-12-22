@@ -23,6 +23,10 @@ const getSnapshot = (): UIChannel =>
 
 export const ChannelScope = createContext<UIChannel | null>(null);
 
+/** 借来的频道写在 DOM 上的样子：表单皮（ui/forms.css）和主题包的配色都认最近的这个属性 */
+export const formAttr = (channel: UIChannel | null): string | undefined =>
+  channel ? (channel === 'neutral' ? 'plain' : channel) : undefined;
+
 export const useUiChannel = (): UIChannel => {
   const scoped = useContext(ChannelScope);
   const root = useSyncExternalStore(subscribe, getSnapshot);

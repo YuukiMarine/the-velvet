@@ -55,7 +55,7 @@ export const BigDealHomeCard = ({ todo, channel, onOpen, onMenu, trials = 0 }: P
   const shell = p4
     ? 'relative w-full overflow-hidden rounded-[20px] bg-[var(--ui-paper,#fff7b0)] p-4 text-left'
     : p5
-      ? 'relative w-full overflow-hidden border-[3px] border-[#050505] bg-[#f0e9df] p-4 text-left text-[#131313] shadow-[6px_6px_0_rgba(0,0,0,0.5)]'
+      ? 'relative w-full overflow-hidden border-[3px] border-[#050505] bg-[color:var(--p5-paper,#f0e9df)] p-4 text-left text-[#131313] shadow-[6px_6px_0_rgba(0,0,0,0.5)]'
       : p3
         ? 'relative w-full overflow-hidden p-4 text-left'
         : 'relative w-full overflow-hidden rounded-2xl border border-gray-100 bg-white p-4 text-left shadow-sm dark:border-gray-800 dark:bg-gray-900';
@@ -74,11 +74,11 @@ export const BigDealHomeCard = ({ todo, channel, onOpen, onMenu, trials = 0 }: P
   const dim = p3 ? 'text-[color:var(--p3r-ink-soft,#8a97ad)]' : p4 || p5 ? 'text-[#131313]/55' : 'text-gray-400 dark:text-gray-500';
   // 黄主题走墨色变量（夜里翻浅）：写死 bg-[#131313] 的话，夜间那条统一翻色会把底轨和进度刷成同一个深紫，进度条看着像没有
   const barTrack = p5 ? 'bg-[#131313]/15' : p4 ? 'bg-black/10 dark:bg-white/20' : p3 ? 'bg-[color:var(--p3r-track,#dcecf6)]' : 'bg-gray-200 dark:bg-gray-700';
-  const barFill = p5 ? 'bg-[#c00008]' : p4 ? 'bg-[var(--ui-ink,#131313)]' : 'bg-primary';
+  const barFill = p5 ? 'bg-[color:var(--p5-red,#c00008)]' : p4 ? 'bg-[var(--ui-ink,#131313)]' : 'bg-primary';
   const tag = p5
-    ? 'border-2 border-[#050505] bg-[#c00008] px-1.5 py-0.5 text-[9px] font-black uppercase text-white'
+    ? 'border-2 border-[#050505] bg-[color:var(--p5-red,#c00008)] px-1.5 py-0.5 text-[9px] font-black uppercase text-white'
     : p4
-      ? 'rounded-full border-2 border-[#131313] bg-[#131313] px-2 py-0.5 text-[9px] font-black uppercase text-[#ffe100]'
+      ? 'rounded-full border-2 border-[#131313] bg-[#131313] px-2 py-0.5 text-[9px] font-black uppercase text-[color:var(--p4-sun,#ffe100)]'
       : `${p3 ? 'px-2.5' : 'rounded-full px-2'} bg-primary/10 py-0.5 text-[9px] font-black uppercase text-primary`;
 
   return (
@@ -144,7 +144,7 @@ export const BigDealHomeCard = ({ todo, channel, onOpen, onMenu, trials = 0 }: P
 
       {/* 下一步预览（永远只亮一个入口） */}
       <div className={`mt-2 flex items-center gap-1.5 text-xs ${next ? ink : dim}`}>
-        <span aria-hidden className={`h-0 w-0 border-y-[4px] border-l-[7px] border-y-transparent ${next ? '' : 'opacity-40'}`} style={{ borderLeftColor: p5 ? '#c00008' : p4 ? 'var(--ui-ink, #131313)' : 'var(--color-primary)' }} />
+        <span aria-hidden className={`h-0 w-0 border-y-[4px] border-l-[7px] border-y-transparent ${next ? '' : 'opacity-40'}`} style={{ borderLeftColor: p5 ? 'var(--p5-red, #c00008)' : p4 ? 'var(--ui-ink, #131313)' : 'var(--color-primary)' }} />
         <span className="min-w-0 truncate font-bold">
           {total === 0 ? '去拆第一步' : next ? `下一步：${next.title}` : '全部完成——进去收官'}
         </span>

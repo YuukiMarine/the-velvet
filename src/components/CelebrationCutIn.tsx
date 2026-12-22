@@ -10,6 +10,7 @@ import { useModalA11y } from '@/utils/useModalA11y';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { zClass } from '@/utils/zIndex';
 import { P4Flower, P4Sparkle } from '@/ui/p4Kit';
+import { inSlot } from '@/themepack/SlotScope';
 
 /**
  * CelebrationCutIn —— 庆祝弹窗基座（UI_AUDIT_V2.5.md §5：收口庆祝四件套
@@ -61,7 +62,7 @@ const THEME_PARTICLES: Record<CelebrationTheme, string[]> = {
   slate: ['bg-slate-300', 'bg-gray-200', 'bg-slate-400', 'bg-white'],
 };
 
-export const CelebrationCutIn = ({
+const CelebrationCutInInner = ({
   isOpen,
   onClose,
   theme = 'gold',
@@ -116,7 +117,7 @@ export const CelebrationCutIn = ({
                 ? {
                     background: 'radial-gradient(circle at 50% 42%, #ffc93f 0 42%, var(--p4-orange, #f9a11b) 43% 100%)',
                     borderRadius: '50%',
-                    boxShadow: '0 0 0 4px #ffd900, 0 0 0 11px #fff6d0, 0 10px 0 11px rgba(19,19,19,0.25)',
+                    boxShadow: '0 0 0 4px var(--p4-yellow, #ffd900), 0 0 0 11px var(--p4-cream, #fff6d0), 0 10px 0 11px rgba(19,19,19,0.25)',
                   }
                 : p3
                   ? { clipPath: 'polygon(22px 0, 100% 0, calc(100% - 22px) 100%, 0 100%)' }
@@ -145,8 +146,8 @@ export const CelebrationCutIn = ({
               <>
                 <P4Sparkle size={34} color="#ffffff" className="pointer-events-none absolute left-1/2 -top-5 -ml-4" />
                 <P4Sparkle size={24} color="var(--ui-accent)" className="pointer-events-none absolute -left-2 top-16" />
-                <P4Sparkle size={20} color="#ffd900" className="pointer-events-none absolute -right-1 top-14" />
-                <P4Flower size={54} color="#ffd900" className="pointer-events-none absolute -right-4 bottom-20" />
+                <P4Sparkle size={20} color="var(--p4-yellow, #ffd900)" className="pointer-events-none absolute -right-1 top-14" />
+                <P4Flower size={54} color="var(--p4-yellow, #ffd900)" className="pointer-events-none absolute -right-4 bottom-20" />
                 <P4Flower size={60} color="var(--ui-accent)" className="pointer-events-none absolute -left-6 bottom-10" />
               </>
             )}
@@ -214,3 +215,6 @@ export const CelebrationCutIn = ({
     document.body,
   );
 };
+
+/** 主题包可以单独给庆祝弹窗指定一套形制 */
+export const CelebrationCutIn = inSlot('celebrate', CelebrationCutInInner);

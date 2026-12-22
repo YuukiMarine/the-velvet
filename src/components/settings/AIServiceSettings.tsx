@@ -16,6 +16,7 @@ import {
 } from '@/utils/aiClient';
 import { buildAIDiagnostics, readAIDiag, summarizeAIUsage } from '@/utils/aiDiagnostics';
 import { balanceEndpoint, fetchProviderBalance, type ProviderBalance } from '@/utils/aiBalance';
+import { copyTable, copyText } from '@/i18n/core';
 
 /**
  * 设置 → AI 服务（第 13 轮从「AI 总结」里拆出来的独立分区；「AI 总结」原处留了跳转入口）。
@@ -28,11 +29,11 @@ import { balanceEndpoint, fetchProviderBalance, type ProviderBalance } from '@/u
  * 连接卡与分档卡的交互保持原样（只是搬家）。
  */
 /** 用途标签的中文名（aiClient ChatOptions.purpose；没打标签的归「其他」） */
-const PURPOSE_LABEL: Record<string, string> = {
+const PURPOSE_LABEL: Record<string, string> = copyTable({
   triage: '助手 · 分诊', perform: '助手 · 对话', web: '助手 · 联网查证', greet: '助手 · 问候', compact: '助手 · 归档', sniff: '助手 · 约定嗅探',
   ownday: '助手 · 自己的一天', 'early-summary': '助手 · 早些时候摘要', 'persona-anchor': '人格 · 人设锚', 'persona-examples': '人格 · 口吻示例',
   persona: '人格 · 生成', traits: '人格 · 喜好', counsel: '谏言 · 对话', 'counsel-sum': '谏言 · 归档', vision: '视觉 · 看图', notifvoice: '推送 · 文案', 其他: '其他',
-};
+});
 const fmtTok = (n: number): string => (n >= 10000 ? `${(n / 10000).toFixed(1)} 万` : String(n));
 
 export function AIServiceSettings({ openConnection = false }: {
@@ -902,7 +903,7 @@ export function AIServiceSettings({ openConnection = false }: {
           <div className="mt-2 space-y-1">
             {usage.byPurpose.slice(0, 8).map((p) => (
               <div key={p.purpose} className="flex items-baseline justify-between gap-3 text-[11px] text-gray-500 dark:text-gray-400">
-                <span className="shrink-0 font-bold text-gray-700 dark:text-gray-200">{PURPOSE_LABEL[p.purpose] ?? p.purpose}</span>
+                <span className="shrink-0 font-bold text-gray-700 dark:text-gray-200">{copyText(PURPOSE_LABEL[p.purpose] ?? p.purpose)}</span>
                 <span className="truncate">
                   {p.calls} 次 · {p.avgMs >= 1000 ? `${(p.avgMs / 1000).toFixed(1)}s` : `${p.avgMs}ms`}
                   {p.avgIn > 0 && ` · 输入 ${p.avgIn}${p.hitRate !== null ? `（命中 ${Math.round(p.hitRate * 100)}%）` : ''} · 输出 ${p.avgOut}`}

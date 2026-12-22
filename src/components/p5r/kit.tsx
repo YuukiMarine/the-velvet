@@ -19,18 +19,19 @@ import { motion } from 'motion/react';
 import { useBoldness } from '@/utils/boldness';
 import { useAppStore } from '@/store';
 import { bgAnimOn } from '@/ui/bgAnim';
+import { copyText, fitName, useCopyVersion } from '@/i18n/core';
 
 export const P5R = {
-  red: '#c00008',      // 主红（横幅 / 选中 / 大按钮）
-  redDeep: '#8e0000',  // 暗红（背景碎片 / 影）
-  redHot: '#d90008',   // 亮红（日期大数字 / 强调）
+  red: 'var(--p5-red, #c00008)',      // 主红（横幅 / 选中 / 大按钮）
+  redDeep: 'var(--p5-red-deep, #8e0000)',  // 暗红（背景碎片 / 影）
+  redHot: 'var(--p5-red-hot, #d90008)',   // 亮红（日期大数字 / 强调）
   ink: '#000000',      // 纯黑（舞台 / 描边 / 硬影）
   panel: '#0d0d0d',    // 面板黑（微浮于纯黑舞台的卡面）
-  paper: '#f0e9df',    // 米白纸面
-  paperDim: '#dcd4c4', // 纸阴影面（水印 / 分隔）
+  paper: 'var(--p5-paper, #f0e9df)',    // 米白纸面
+  paperDim: 'var(--p5-paper-dim, #dcd4c4)', // 纸阴影面（水印 / 分隔）
   grey: '#6b6862',     // 灰星 / 图标灰
   greyLight: '#9b9791',// 浅灰（占卜磁贴 / 次级块）
-  orange: '#e06808',   // 橙（成就数字专用点缀）
+  orange: 'var(--p5-orange, #e06808)',   // 橙（成就数字专用点缀）
   white: '#f8f8f6',    // 近白（黑底上的字）
 } as const;
 
@@ -303,8 +304,8 @@ export type MarkChannel = 'p5' | 'p4' | 'p3';
 
 /** 字形填色 + 粗描边色（不是方块底：描边直接长在字上） */
 const MARK_SKIN: Record<MarkChannel, { ink: string; edge: string }> = {
-  p5: { ink: '#f0e9df', edge: '#050505' },
-  p4: { ink: '#131313', edge: '#fff6d0' },
+  p5: { ink: 'var(--p5-paper, #f0e9df)', edge: '#050505' },
+  p4: { ink: '#131313', edge: 'var(--p4-cream, #fff6d0)' },
   p3: { ink: '#ffffff', edge: 'var(--p3r-ink, #0a1230)' },
 };
 
@@ -515,6 +516,13 @@ export const P5Collage = ({ tiles, size = 52, gap = 5, className, delay = 0 }: {
   delay?: number;
 }) => {
   const anim = useBoldness();
+  useCopyVersion();
+  // 主题包把这个词改了：字数多半对不上，沿用原来几块的配色和歪法往下轮，字多就缩一点
+  const word = tiles.map((t) => t.ch).join(''), shown = copyText(word);
+  if (shown !== word) {
+    size *= fitName(shown, word);
+    tiles = Array.from(shown).map((ch, i) => ({ ...tiles[i % tiles.length], ch }));
+  }
   return (
     <div className={`flex items-start ${className ?? ''}`} style={{ gap }}>
       {tiles.map((t, i) => {
@@ -572,10 +580,11 @@ export const P5CollageTitle = ({ text, size = 30, star = true, className }: {
   className?: string;
 }) => {
   const anim = useBoldness();
-  const chars = Array.from(text.trim());
+  useCopyVersion();
+  const chars = Array.from(copyText(text.trim()));
   let tileIdx = 0;
   return (
-    <span className={`flex flex-wrap items-start gap-[3px] ${className ?? ''}`} aria-hidden>
+    <span data-vt="title" className={`flex flex-wrap items-start gap-[3px] ${className ?? ''}`} aria-hidden>
       {chars.map((ch, i) => {
         // 标点/空格不做瓷砖（做出来像掉字），直接以黑字排在基线上。
         // 例外：！？ 在稿上（成就解锁！/ 恭喜升级！）是实打实的一块瓷砖，不能落成裸字
@@ -714,7 +723,7 @@ export const P5Chip = ({ children, tone = 'red', rot = 0, className, style, onCl
   };
   if (onClick) {
     return (
-      <motion.button type="button" whileTap={{ scale: 0.94 }} onClick={onClick} aria-label={ariaLabel} className={`${cls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008] focus-visible:ring-offset-1`} style={st}>
+      <motion.button type="button" whileTap={{ scale: 0.94 }} onClick={onClick} aria-label={ariaLabel} className={`${cls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)] focus-visible:ring-offset-1`} style={st}>
         {children}
       </motion.button>
     );
@@ -766,7 +775,7 @@ export const P5Btn = ({ children, tone = 'red', seed = 9, onClick, disabled = fa
       onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}
-      className={`relative cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008] focus-visible:ring-offset-2 ${className ?? ''}`}
+      className={`relative cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)] focus-visible:ring-offset-2 ${className ?? ''}`}
       style={{ rotate: rot }}
     >
       <span aria-hidden className="pointer-events-none absolute inset-0" style={{ transform: 'translate(4px, 5px)', background: P5R.ink, clipPath: roughQuad(seed + 0.13, 7) }} />
@@ -825,7 +834,7 @@ export const P5RPage = ({ children, className, active = true, decor = true }: {
             {/* 右上暗红斜块（探出屏缘） */}
             <P5Slab color={P5R.redDeep} seed={11} rot={14} style={{ right: -90, top: -60, width: 230, height: 190 }} />
             {/* 左中暗红楔 */}
-            <P5Slab color="#4a0000" seed={12} rot={-9} style={{ left: -110, top: '38%', width: 200, height: 240 }} />
+            <P5Slab color="var(--p5-red-dusk, #4a0000)" seed={12} rot={-9} style={{ left: -110, top: '38%', width: 200, height: 240 }} />
             {/* 底部左暗红 */}
             <P5Slab color={P5R.redDeep} seed={13} rot={7} style={{ left: -70, bottom: -80, width: 240, height: 200 }} />
             {/* 半调网点两片（纯色暗灰点——舞台上不用透明度表达） */}
@@ -833,7 +842,7 @@ export const P5RPage = ({ children, className, active = true, decor = true }: {
             <P5Dots className="absolute" style={{ right: 0, bottom: '24%', width: 76, height: 150 }} dot={1.3} gap={8} color="#4a4741" />
             {/* 散落描边星（纯色暗灰 / 暗红） */}
             <P5StarOutline size={30} color="#57534c" rot={-14} className="absolute" style={{ right: 24, top: '30%' }} />
-            <P5StarOutline size={20} color="#5c0004" rot={18} className="absolute" style={{ left: 14, top: '58%' }} />
+            <P5StarOutline size={20} color="var(--p5-red-dark, #5c0004)" rot={18} className="absolute" style={{ left: 14, top: '58%' }} />
             <P5Star size={14} fill="#4a4741" rot={10} className="absolute" style={{ right: 52, bottom: '14%' }} />
           </>
         )}

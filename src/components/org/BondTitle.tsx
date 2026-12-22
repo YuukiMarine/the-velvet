@@ -19,6 +19,7 @@ import { boardUnread, meetingPending } from '@/utils/orgLogic';
 import { opsUnread } from '@/utils/orgOps';
 import { raidStrikeAvailable } from '@/utils/orgRaid';
 import { useOrgTone } from './orgUi';
+import { copyText } from '@/i18n/core';
 
 export type BondView = 'companions' | 'orgs';
 
@@ -83,8 +84,8 @@ export function BondTitle({ view }: { view: BondView }) {
   const orgs = view === 'orgs';
   const p5 = tone.channel === 'p5';
   const tabs: Array<{ key: BondView; label: string }> = [
-    { key: 'companions', label: p5 ? '羁绊' : '同伴' },
-    { key: 'orgs', label: '组织' },
+    { key: 'companions', label: copyText(p5 ? '羁绊' : '同伴') },
+    { key: 'orgs', label: copyText('组织') },
   ];
   // 没配云端 / 组织还没拉到：只有「同伴」这一页，标题就是普通标题
   const shown = available ? tabs : tabs.filter(t => t.key === view);
@@ -104,7 +105,7 @@ export function BondTitle({ view }: { view: BondView }) {
     type: 'button' as const,
     role: 'tab',
     'aria-selected': key === view,
-    'aria-label': key === view ? `${label}（现在这页）` : `点一下切换到${label}${dot && key === 'orgs' ? '（组织里有新动静）' : ''}`,
+    'aria-label': key === view ? `${label}（现在这页）` : `点一下切换到${label}${dot && key === 'orgs' ? copyText('（组织里有新动静）') : ''}`,
     onClick: () => go(key),
   });
 
@@ -126,7 +127,7 @@ export function BondTitle({ view }: { view: BondView }) {
                         animate={{ fontSize: active ? '27px' : '17px', rotate: active ? (ci % 2 ? 2.6 : -3) : (ci % 2 ? -2 : 2), y: active ? (ci % 2 ? 5 : 0) : (ci % 2 ? 3 : 0) }}
                         transition={springSnappy}
                         className="inline-flex items-center justify-center font-black leading-none"
-                        style={{ padding: active ? '7px 8px' : '5px 6px', background: active ? pal.bg : P5R.paper, color: active ? pal.fg : P5R.grey, border: '3px solid #050505', boxShadow: '0 0 0 2.5px #f0e9df, 5px 6px 0 #000000', fontFamily: P5_TITLE_FONT }}
+                        style={{ padding: active ? '7px 8px' : '5px 6px', background: active ? pal.bg : P5R.paper, color: active ? pal.fg : P5R.grey, border: '3px solid #050505', boxShadow: '0 0 0 2.5px var(--p5-paper, #f0e9df), 5px 6px 0 #000000', fontFamily: P5_TITLE_FONT }}
                       >
                         {ch}
                       </motion.span>
@@ -148,10 +149,10 @@ export function BondTitle({ view }: { view: BondView }) {
         {shown.map(t => {
           const active = t.key === view;
           return (
-            <button key={t.key} {...tabProps(t.key, t.label)} className="relative select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff] focus-visible:ring-offset-2">
+            <button key={t.key} {...tabProps(t.key, t.label)} className="relative select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)] focus-visible:ring-offset-2">
               {active ? (
                 <span className="relative inline-block px-7 py-2.5" style={{ clipPath: slantClip(12), background: P3R.blue }}>
-                  <span className="text-[22px] font-black leading-none text-white">{t.label}</span>
+                  <span className="text-[22px] font-black leading-none" style={{ color: P3R.on }}>{t.label}</span>
                   <span aria-hidden className="absolute bottom-0 right-[10px] h-[7px] w-[12px]" style={{ background: P3R.magenta, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />
                 </span>
               ) : (
@@ -230,8 +231,8 @@ export function BondTitle({ view }: { view: BondView }) {
 
 /** 红频道切换头逐字瓷砖配色（和行动页同一组） */
 const P5_TAB_TILE = [
-  { bg: '#f0e9df', fg: '#c00008' },
+  { bg: 'var(--p5-paper, #f0e9df)', fg: 'var(--p5-red, #c00008)' },
   { bg: '#050505', fg: '#f8f8f6' },
-  { bg: '#c00008', fg: '#f8f8f6' },
+  { bg: 'var(--p5-red, #c00008)', fg: '#f8f8f6' },
   { bg: '#9b9791', fg: '#050505' },
 ] as const;

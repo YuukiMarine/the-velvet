@@ -73,11 +73,11 @@ export const BattleDashboardWidget = () => {
         whileTap={{ x: 2, y: 3 }}
         onClick={() => setCurrentPage('battle')}
         aria-label={inShadowTime ? '逆影战场：影时间进行中' : '逆影战场'}
-        className="relative block h-full min-h-[86px] w-full cursor-pointer select-none text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+        className="relative block h-full min-h-[86px] w-full cursor-pointer select-none text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
       >
         <span aria-hidden className="pointer-events-none absolute inset-0" style={{ transform: 'translate(5px, 6px)', background: P5R.ink, clipPath: roughBanner(47.7) }} />
         <span aria-hidden className="pointer-events-none absolute -inset-x-1 -top-1 bottom-1" style={{ background: inShadowTime ? P5R.ink : P5R.redDeep, clipPath: roughBanner(47.4) }} />
-        <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: inShadowTime ? '#5c0004' : P5R.red, clipPath: roughBanner(47) }} />
+        <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: inShadowTime ? 'var(--p5-red-dark, #5c0004)' : P5R.red, clipPath: roughBanner(47) }} />
         {/* 影时间：幅面上洒一层黑网点当「夜」 */}
         {inShadowTime && (
           <P5Dots className="pointer-events-none absolute inset-0" style={{ clipPath: roughBanner(47) }} dot={1.4} gap={9} color="#2a0002" />
@@ -140,7 +140,7 @@ export const BattleDashboardWidget = () => {
     ? inShadowTime
       ? {
           background: 'linear-gradient(150deg, #10101c 0%, #1d1533 55%, #0d0d16 100%)',
-          boxShadow: '0 4px 0 rgba(19,19,19,0.35), 0 0 22px rgba(249,161,27,0.35)',
+          boxShadow: '0 4px 0 rgba(19,19,19,0.35), 0 0 22px rgba(var(--p4-orange-rgb,249,161,27),0.35)',
           border: '2px solid var(--p4-orange, #f9a11b)',
         }
       // 白昼：与同组的星象入口卡同制式——直接坐在奶油仪式卡上，不再套一层卡壳
@@ -163,7 +163,7 @@ export const BattleDashboardWidget = () => {
       {/* 影时间扫描线（用户口径）：P4 影时间在暗底上叠 CRT 横纹；非 P4 也顺带受益 */}
       {inShadowTime && <ScanLines opacity={isP4 ? 0.65 : 0.4} />}
       {/* P4 白昼：奶油卡右上角压一朵橙花当"战场徽" */}
-      {p4Day && <P4Flower size={34} color="rgba(249,161,27,0.18)" className="pointer-events-none absolute right-0 top-0" />}
+      {p4Day && <P4Flower size={34} color="rgba(var(--p4-orange-rgb,249,161,27),0.18)" className="pointer-events-none absolute right-0 top-0" />}
 
       {/* Left icon */}
       {isP4 ? (

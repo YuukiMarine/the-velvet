@@ -24,5 +24,8 @@ const partsOf = (template: string): string[] => {
 export const __copyFill = (source: string, ...values: unknown[]): string =>
   partsOf(copyText(source)).map((p, i) => (i % 2 ? String(values[Number(p)]) : p)).join('');
 
+/** 手写时用这个名字：句子是模板，别人写的字只走参数，不会被当成原句去查 */
+export const copyFill = __copyFill;
+
 export const __copyNodes = (source: string, ...values: ReactNode[]): ReactNode =>
   createElement(Fragment, null, ...partsOf(copyText(source)).map((p, i): ReactNode => (i % 2 ? values[Number(p)] : p)));

@@ -30,7 +30,7 @@ const Cell = ({ label, icon, on = false, locked = false, onClick, seed, ariaLabe
   const skin = useSettingsSkin();
   const t = skinTokens(skin);
   const shape: CSSProperties = skin === 'p3'
-    ? { clipPath: slantClip(7), background: on ? P3R.blue : t.chip, color: on ? '#fff' : t.ink }
+    ? { clipPath: slantClip(7), background: on ? P3R.blue : t.chip, color: on ? P3R.on : t.ink }
     : skin === 'p5'
       ? { clipPath: roughQuad(1200 + seed * 11, 4), background: on ? P5R.red : P5R.ink, color: on ? P5R.white : P5R.paper }
       : skin === 'p4'

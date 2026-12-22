@@ -14,6 +14,8 @@ import { MAJOR_ARCANA, TAROT_BY_ID } from '@/constants/tarot';
 import { TarotCardSVG } from '@/components/astrology/TarotCardSVG';
 import { getArcanaAttribute, INTIMACY_LABELS, MAX_INTIMACY } from '@/utils/confidantLevels';
 import { useAppStore } from '@/store';
+import { Range } from '@/ui/components/Range';
+import { CheckRow, Chips, Field } from '@/ui/dialog/parts';
 import type { AttributeId, AttributeNames, TarotOrientation } from '@/types';
 
 export interface ArcanaPickerValue {
@@ -75,81 +77,29 @@ export function ArcanaPickerForm({ takenArcanaIds, initial, recommendedArcanaId,
   }, [arcanaId, orientation, intimacyLevel, skillAttribute, message, onChange, taken]);
 
   const selectedCard = arcanaId ? TAROT_BY_ID[arcanaId] : null;
-  const accent = selectedCard?.accent ?? 'rgb(var(--color-bond-rgb))';
 
   return (
-    <div className="space-y-4">
-      {/* 已选预览 / 正逆切换 */}
-      <div
-        className="p-3 rounded-2xl border"
-        style={{
-          borderColor: selectedCard ? `${accent}66` : 'rgba(148,163,184,0.25)',
-          background: selectedCard ? `${accent}0d` : 'rgba(148,163,184,0.05)',
-        }}
-      >
+    <div className="space-y-5">
+      {/* 已选的那张 + 正逆位 */}
+      <div className="vf-group">
         {selectedCard ? (
-          <div className="flex items-center gap-3">
-            <TarotCardSVG
-              card={selectedCard}
-              orientation={orientation}
-              width={56}
-              staticCard
-              showOrientationTag={false}
-            />
-            <div className="flex-1 min-w-0">
-              <div className="font-bold text-sm text-gray-900 dark:text-white">
-                《{selectedCard.name}》{orientation === 'reversed' ? '逆位' : '正位'}
-              </div>
-              <div className="text-[10px] text-gray-500 mt-0.5 tracking-wider">
-                {selectedCard.nameEn}
-              </div>
-              <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 line-clamp-2 leading-relaxed">
+          <div className="flex items-center gap-3.5">
+            <TarotCardSVG card={selectedCard} orientation={orientation} width={64} staticCard showOrientationTag={false} />
+            <div className="min-w-0 flex-1">
+              <p className="text-[16px] font-black leading-snug text-gray-900 dark:text-white">《{selectedCard.name}》</p>
+              <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-gray-600 dark:text-gray-300">
                 {orientation === 'reversed' ? selectedCard.reversed.meaning : selectedCard.upright.meaning}
-              </div>
-            </div>
-            <div className="flex flex-col gap-1">
-              <button
-                type="button"
-                onClick={() => setOrientation('upright')}
-                className={`px-2 py-1 rounded-md text-[10px] font-bold transition-colors ${
-                  orientation === 'upright'
-                    ? 'text-white'
-                    : 'text-gray-500 bg-black/5 dark:bg-white/5'
-                }`}
-                style={{
-                  background: orientation === 'upright' ? accent : undefined,
-                }}
-              >
-                正位
-              </button>
-              <button
-                type="button"
-                onClick={() => setOrientation('reversed')}
-                className={`px-2 py-1 rounded-md text-[10px] font-bold transition-colors ${
-                  orientation === 'reversed'
-                    ? 'text-white'
-                    : 'text-gray-500 bg-black/5 dark:bg-white/5'
-                }`}
-                style={{
-                  background: orientation === 'reversed' ? accent : undefined,
-                }}
-              >
-                逆位
-              </button>
+              </p>
+              <Chips className="mt-2.5" label="正位还是逆位" value={orientation} onPick={setOrientation} items={[{ value: 'upright', label: '正位' }, { value: 'reversed', label: '逆位' }]} />
             </div>
           </div>
         ) : (
-          <div className="py-3 text-center text-[11px] text-gray-400">
-            {hint ?? '从下方挑一张塔罗代表 Ta'}
-          </div>
+          <p className="py-4 text-center text-[14px] text-gray-600 dark:text-gray-300">{hint ?? '从下方挑一张塔罗代表 Ta'}</p>
         )}
       </div>
 
-      {/* 塔罗网格 */}
-      <div
-        className="grid grid-cols-4 sm:grid-cols-5 gap-2 max-h-52 overflow-y-auto p-1"
-        style={{ scrollbarWidth: 'thin' }}
-      >
+      {/* 22 张大阿卡那：别人占着的那几张点不动 */}
+      <div className="-mx-1 grid max-h-64 grid-cols-4 gap-1.5 overflow-y-auto overscroll-contain p-1 sm:grid-cols-5">
         {MAJOR_ARCANA.map(card => {
           const isTaken = taken.has(card.id);
           const isActive = arcanaId === card.id;
@@ -157,132 +107,36 @@ export function ArcanaPickerForm({ takenArcanaIds, initial, recommendedArcanaId,
             <motion.button
               key={card.id}
               type="button"
-              whileHover={!isTaken ? { y: -2 } : {}}
               whileTap={!isTaken ? { scale: 0.96 } : {}}
               onClick={() => { if (!isTaken) setArcanaId(card.id); }}
               disabled={isTaken}
-              className="relative rounded-xl flex flex-col items-center gap-0.5 p-1.5 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-              style={{
-                background: isActive ? `${card.accent}22` : 'transparent',
-                border: `1.5px solid ${isActive ? card.accent : 'rgba(148,163,184,0.2)'}`,
-              }}
+              aria-pressed={isActive}
+              data-plain
+              className="relative flex flex-col items-center gap-1 rounded-lg p-1.5 disabled:cursor-not-allowed disabled:opacity-35"
+              style={isActive ? { background: `${card.accent}33`, boxShadow: `inset 0 0 0 2.5px ${card.accent}` } : undefined}
             >
-              <TarotCardSVG
-                card={card}
-                orientation={isActive ? orientation : 'upright'}
-                width={42}
-                staticCard
-                showOrientationTag={false}
-              />
-              <span
-                className="text-[9px] leading-tight truncate w-full text-center"
-                style={{ color: isActive ? card.accent : '#64748b' }}
-              >
-                {card.name}
-              </span>
-              {isTaken && (
-                <span className="absolute top-1 right-1 text-[8px] font-bold px-1 py-0.5 rounded bg-black/40 text-white">
-                  占
-                </span>
-              )}
+              <TarotCardSVG card={card} orientation={isActive ? orientation : 'upright'} width={48} staticCard showOrientationTag={false} />
+              <span className={`w-full truncate text-center text-[12px] leading-tight text-gray-700 dark:text-gray-200 ${isActive ? 'font-black' : ''}`}>{card.name}</span>
+              {isTaken && <span className="absolute right-1 top-1 bg-black/70 px-1.5 text-[11px] font-bold leading-[18px] text-white">已占</span>}
             </motion.button>
           );
         })}
       </div>
 
-      {/* 羁绊等级 */}
-      <div
-        className="p-3 rounded-xl border"
-        style={{
-          borderColor: selectedCard ? `${accent}44` : 'rgba(148,163,184,0.25)',
-          background: selectedCard ? `${accent}08` : 'rgba(148,163,184,0.04)',
-        }}
-      >
-        <div className="flex items-center justify-between mb-1.5">
-          <div className="text-[10px] font-bold tracking-widest text-gray-500">
-            羁绊等级（期望值）
-          </div>
-          <div className="text-[11px] font-bold" style={{ color: accent }}>
-            Lv.{intimacyLevel} · {INTIMACY_LABELS[intimacyLevel]}
-          </div>
+      <Field group label="羁绊等级（期望值）" hint="两个人填的不一样时取中间，向下取整。">
+        <div className="flex items-center gap-4">
+          <Range className="flex-1" min={1} max={MAX_INTIMACY} value={intimacyLevel} onChange={e => setIntimacyLevel(Number(e.target.value))} aria-label="羁绊等级" aria-valuetext={`Lv.${intimacyLevel} ${INTIMACY_LABELS[intimacyLevel]}`} />
+          <b className="w-28 shrink-0 text-right text-[15px] font-black tabular-nums text-gray-900 dark:text-white">Lv.{intimacyLevel} {INTIMACY_LABELS[intimacyLevel]}</b>
         </div>
-        <div className="grid grid-cols-10 gap-1">
-          {Array.from({ length: MAX_INTIMACY }, (_, i) => i + 1).map(lv => {
-            const active = intimacyLevel === lv;
-            return (
-              <button
-                key={lv}
-                type="button"
-                onClick={() => setIntimacyLevel(lv)}
-                className="h-7 rounded-md text-[10px] font-bold transition-all select-none"
-                style={{
-                  background: active ? accent : 'transparent',
-                  color: active ? '#fff' : accent,
-                  border: `1px solid ${active ? accent : accent + '55'}`,
-                }}
-              >
-                {lv}
-              </button>
-            );
-          })}
-        </div>
-        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1.5 leading-relaxed">
-          双方的期望值不同时，最终按 <span className="font-bold">取中</span>（下取整）生效。
-        </p>
-      </div>
+      </Field>
 
-      {/* 能力加成属性 */}
-      <div
-        className="p-3 rounded-xl border"
-        style={{
-          borderColor: 'rgba(148,163,184,0.25)',
-          background: 'rgba(148,163,184,0.04)',
-        }}
-      >
-        <div className="text-[10px] font-bold tracking-widest text-gray-500 mb-1.5">
-          能力加成属性
-        </div>
-        <div className="grid grid-cols-5 gap-1">
-          {ATTR_ORDER.map(id => {
-            const active = skillAttribute === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => { attrTouched.current = true; setSkillAttribute(id); }}
-                className="py-1.5 rounded-md text-[11px] font-bold transition-all select-none"
-                style={{
-                  background: active ? accent : 'transparent',
-                  color: active ? '#fff' : accent,
-                  border: `1px solid ${active ? accent : accent + '55'}`,
-                }}
-              >
-                {attributeNames[id]?.slice(0, 4) || id}
-              </button>
-            );
-          })}
-        </div>
-        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1.5 leading-relaxed">
-          Lv2 日常加点、Lv7 战斗固伤、Lv10 SP 道具都会指向这个属性。
-        </p>
-      </div>
+      <Field group label="能力加成属性" hint="Lv2 日常加点、Lv7 战斗固伤、Lv10 SP 道具都会指向这个属性。">
+        <Chips label="能力加成属性" value={skillAttribute} onPick={id => { attrTouched.current = true; setSkillAttribute(id); }} items={ATTR_ORDER.map(id => ({ value: id, label: attributeNames[id] || id }))} />
+      </Field>
 
-      {/* 留言 */}
-      <div>
-        <label className="block text-[10px] font-bold tracking-widest text-gray-500 mb-1">
-          留一句话（可选，≤ 200 字）
-        </label>
-        <textarea
-          value={message}
-          onChange={(e) => setMessage(e.target.value.slice(0, 200))}
-          rows={2}
-          placeholder={messagePlaceholder ?? '想对 Ta 说的话……'}
-          className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:border-indigo-500 transition-colors resize-none"
-        />
-        <div className="text-right text-[10px] text-gray-400 mt-0.5">
-          {message.length} / 200
-        </div>
-      </div>
+      <Field label="留一句话（可选）" hint={`${message.length} / 200`}>
+        <textarea value={message} onChange={(e) => setMessage(e.target.value.slice(0, 200))} rows={2} placeholder={messagePlaceholder ?? '想对 Ta 说的话……'} className="w-full resize-none px-3 py-2" />
+      </Field>
 
       {/* AI 解读开关（默认开） */}
       <NoAIToggle />
@@ -299,21 +153,7 @@ function NoAIToggle() {
   const useAI = useAppStore(s => s.settings.coopUseAIInterpretation !== false);
   const updateSettings = useAppStore(s => s.updateSettings);
   return (
-    <label className="flex items-start gap-2 px-2 py-2 rounded-lg cursor-pointer">
-      <input
-        type="checkbox"
-        checked={!useAI}
-        onChange={(e) => { void updateSettings({ coopUseAIInterpretation: !e.target.checked }); }}
-        className="mt-0.5 accent-indigo-500"
-      />
-      <div>
-        <div className="text-[11px] font-semibold text-gray-700 dark:text-gray-200">
-          不使用 AI 内容
-        </div>
-        <p className="text-[10px] text-gray-500 dark:text-gray-400 leading-relaxed">
-          默认：契约建立后 AI 会根据塔罗 + 对方留言生成「解读 / 未来」。勾上则跳过 AI，用对方留言或牌意模板兜底。
-        </p>
-      </div>
-    </label>
+    <CheckRow checked={!useAI} onChange={(off) => { void updateSettings({ coopUseAIInterpretation: !off }); }} title="不使用 AI 内容"
+      hint="平时契约建立后，AI 会按塔罗和对方的留言写「解读 / 未来」。勾上就跳过，改用对方的留言或牌意。" />
   );
 }

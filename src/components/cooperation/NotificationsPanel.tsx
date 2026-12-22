@@ -8,8 +8,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LocalErrorBoundary } from '@/components/ui/LocalErrorBoundary';
-import { motion, AnimatePresence } from 'motion/react';
-import { createPortal } from 'react-dom';
+import { SheetModal } from '@/components/SheetModal';
+import { Toggle } from '@/components/Toggle';
+import { AltButton, Field, SheetActions } from '@/ui/dialog/parts';
+import { copyTable, copyText, useCopyVersion } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 import { useCloudSocialStore } from '@/store/cloudSocial';
 import { useCloudStore } from '@/store/cloud';
 import {
@@ -23,8 +26,6 @@ import { loadSocial } from '@/services/social';
 import { pactNoticeKind } from '@/services/coopPacts';
 import { answerPact } from '@/services/pactSync';
 import { PactAcceptModal, describePactTerms } from './PactModals';
-import { useModalA11y } from '@/utils/useModalA11y';
-import { useBackHandler } from '@/utils/useBackHandler';
 import type { CoopBond, CoopPact, NotificationEntry, PactKind, PactMode } from '@/types';
 
 interface Props {
@@ -35,7 +36,6 @@ interface Props {
 }
 
 export function NotificationsPanel({ isOpen, onClose, onOpenCoopAccept }: Props) {
-  const dialogRef = useModalA11y(isOpen, onClose);
   const notifications = useCloudSocialStore(s => s.notifications);
   const unreadCount = useCloudSocialStore(s => s.unreadCount);
   const loading = useCloudSocialStore(s => s.loading);
@@ -91,17 +91,9 @@ export function NotificationsPanel({ isOpen, onClose, onOpenCoopAccept }: Props)
     }
   }, [isOpen]);
 
-  // Android 返回键：
-  //   - 多选模式下 → 先退出多选（匹配点"取消"按钮），不关闭面板
-  //   - 其余 → 关闭面板（匹配点 ✕ 按钮 / 点遮罩）
-  useBackHandler(isOpen, () => {
-    if (selectionMode) {
-      setSelectionMode(false);
-      setSelectedIds(new Set());
-    } else {
-      onClose();
-    }
-  });
+  const leaveSelection = () => { setSelectionMode(false); setSelectedIds(new Set()); };
+  // 多选的时候，返回键 / 点遮罩 / 关闭键都先退出多选，不关面板
+  const handleBack = () => { if (selectionMode) leaveSelection(); else onClose(); };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -270,190 +262,64 @@ export function NotificationsPanel({ isOpen, onClose, onOpenCoopAccept }: Props)
     }
   };
 
-  if (!isOpen) return null;
+  const list = (label: string, items: NotificationEntry[]) => items.length > 0 && (
+    <section className="space-y-2.5" aria-label={label}>
+      <span className="vf-l">{label}</span>
+      {items.map(n => (
+        <LocalErrorBoundary key={n.id} fallback={<BrokenNotice />}>
+          <NotificationItem
+            n={n}
+            working={working === n.id}
+            coopBondStatus={resolveCoopBondStatus(n, coopBonds)}
+            selectionMode={selectionMode}
+            isSelected={selectedIds.has(n.id)}
+            onLongPress={handleLongPressEnter}
+            onToggleSelect={handleToggleSelect}
+            onAccept={handleAccept}
+            onReject={handleReject}
+            onCoopOpen={handleCoopProposalOpen}
+            onCoopReject={handleCoopProposalReject}
+            pactStatus={resolvePactStatus(n, pacts)}
+            onPactOpen={n2 => void handlePactOpen(n2)}
+            onPactDecline={n2 => void handlePactDecline(n2)}
+            onMarkRead={handleMarkRead}
+            onDelete={handleDelete}
+          />
+        </LocalErrorBoundary>
+      ))}
+    </section>
+  );
 
-  return createPortal(
-    <AnimatePresence>
-      <motion.div
-        key="bg"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[180] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
-        onClick={onClose}
+  return (
+    <>
+      <SheetModal
+        isOpen={isOpen} onClose={handleBack} title="通知" ghost="MAIL" busy={working === 'batch-delete'}
+        footer={selectionMode
+          ? <SheetActions ok={`删除 ${selectedIds.size} 条`} onOk={handleDeleteSelected} onCancel={leaveSelection} busy={working === 'batch-delete'} disabled={selectedIds.size === 0} danger />
+          : undefined}
       >
-        <motion.div
-          key="modal"
-          ref={dialogRef}
-          role="dialog"
-          aria-modal="true"
-          aria-label="通知"
-          initial={{ opacity: 0, y: 12, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 12, scale: 0.98 }}
-          transition={{ type: 'spring', damping: 24, stiffness: 280 }}
-          onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-md max-h-[86vh] bg-white dark:bg-gray-900 rounded-3xl shadow-2xl overflow-hidden flex flex-col"
-        >
-          {/* Header —— 多选模式下切换到 "删除 + 取消 + 计数" */}
-          <div
-            className="px-5 pt-5 pb-4 border-b border-gray-100 dark:border-gray-800 flex items-center gap-3"
-            style={{
-              background: selectionMode
-                ? 'linear-gradient(135deg, rgba(244,63,94,0.1), rgba(248,113,113,0.04))'
-                : 'linear-gradient(135deg, rgb(var(--color-bond-rgb) / 0.08), rgb(var(--color-bond-bright-rgb) / 0.04))',
-            }}
-          >
-            {selectionMode ? (
-              <>
-                <div className="flex-1">
-                  <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                    <span className="text-rose-500">☑</span>
-                    多选模式
-                  </h3>
-                  <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 tabular-nums">
-                    已选 {selectedIds.size} 条
-                  </div>
-                </div>
-                <button
-                  onClick={handleDeleteSelected}
-                  disabled={selectedIds.size === 0 || working === 'batch-delete'}
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-white disabled:opacity-40 active:scale-95 transition"
-                  style={{ background: 'linear-gradient(135deg, #dc2626, #f43f5e)' }}
-                  aria-label="删除所选"
-                  title={`删除 ${selectedIds.size} 条`}
-                >
-                  <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="3 6 5 6 21 6" />
-                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                    <path d="M10 11v6M14 11v6" />
-                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                  </svg>
-                </button>
-                <button
-                  onClick={() => { setSelectionMode(false); setSelectedIds(new Set()); }}
-                  className="text-[11px] px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200"
-                >
-                  取消
-                </button>
-              </>
-            ) : (
-              <>
-                <div className="flex-1">
-                  <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                    <span className="text-indigo-500">✦</span>
-                    通知
-                  </h3>
-                  <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-                    {unreadCount > 0 ? `${unreadCount} 条未读` : '没有新消息'}
-                  </div>
-                </div>
-                {grouped.unread.length > 0 && (
-                  <button
-                    onClick={handleMarkAllRead}
-                    className="text-[11px] px-2 py-1 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/15"
-                  >
-                    全部已读
-                  </button>
-                )}
-                <button
-                  onClick={onClose}
-                  className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 text-gray-500 flex items-center justify-center"
-                  aria-label="关闭"
-                >✕</button>
-              </>
-            )}
-          </div>
-
-          {/* 筛选 · 战斗消息开关（仅当存在羁绊之影相关通知时显示） */}
-          {battleHiddenCount > 0 && !selectionMode && (
-            <div className="px-5 py-2 border-b border-gray-100 dark:border-gray-800 flex items-center gap-2 text-[11px]">
-              <span className="text-gray-500 dark:text-gray-400">筛选</span>
-              <button
-                onClick={handleToggleHideBattle}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border transition-all active:scale-95 ${
-                  hideBattle
-                    ? 'bg-purple-500/10 border-purple-500/40 text-purple-600 dark:text-purple-400'
-                    : 'bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400'
-                }`}
-              >
-                <span>⚔️</span>
-                <span>{hideBattle ? '已隐藏战斗消息' : '显示战斗消息'}</span>
-                <span className="tabular-nums opacity-70">({battleHiddenCount})</span>
-              </button>
+        <div className="space-y-4">
+          {!selectionMode && notifications.length > 0 && (
+            <div className="flex min-h-[36px] items-center justify-between gap-3">
+              <span className="text-[14px] font-bold text-gray-700 dark:text-gray-200">{unreadCount > 0 ? `${unreadCount} 条未读` : '没有新消息'}</span>
+              {grouped.unread.length > 0 && <AltButton className="vf-sm" onClick={handleMarkAllRead}>全部已读</AltButton>}
             </div>
           )}
-
-          {/* Body */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-2">
-            {loading && notifications.length === 0 && (
-              <div className="text-center text-xs text-gray-400 py-8">加载中…</div>
-            )}
-            {!loading && notifications.length === 0 && (
-              <div className="py-16 text-center">
-                <div className="text-5xl opacity-30 mb-3">✦</div>
-                <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-                  这里空无一物。
-                  <br />好友申请、回应、祈愿都会在这里提醒你。
-                </p>
-              </div>
-            )}
-            {grouped.unread.length > 0 && (
-              <SectionHeader label="新消息" />
-            )}
-            {grouped.unread.map(n => (
-              <LocalErrorBoundary key={n.id} fallback={<BrokenNotice />}>
-              <NotificationItem
-                n={n}
-                working={working === n.id}
-                coopBondStatus={resolveCoopBondStatus(n, coopBonds)}
-                selectionMode={selectionMode}
-                isSelected={selectedIds.has(n.id)}
-                onLongPress={handleLongPressEnter}
-                onToggleSelect={handleToggleSelect}
-                onAccept={handleAccept}
-                onReject={handleReject}
-                onCoopOpen={handleCoopProposalOpen}
-                onCoopReject={handleCoopProposalReject}
-                pactStatus={resolvePactStatus(n, pacts)}
-                onPactOpen={n2 => void handlePactOpen(n2)}
-                onPactDecline={n2 => void handlePactDecline(n2)}
-                onMarkRead={handleMarkRead}
-                onDelete={handleDelete}
-              />
-              </LocalErrorBoundary>
-            ))}
-            {grouped.read.length > 0 && (
-              <SectionHeader label="已读" />
-            )}
-            {grouped.read.map(n => (
-              <LocalErrorBoundary key={n.id} fallback={<BrokenNotice />}>
-              <NotificationItem
-                n={n}
-                working={working === n.id}
-                coopBondStatus={resolveCoopBondStatus(n, coopBonds)}
-                selectionMode={selectionMode}
-                isSelected={selectedIds.has(n.id)}
-                onLongPress={handleLongPressEnter}
-                onToggleSelect={handleToggleSelect}
-                onAccept={handleAccept}
-                onReject={handleReject}
-                onCoopOpen={handleCoopProposalOpen}
-                onCoopReject={handleCoopProposalReject}
-                pactStatus={resolvePactStatus(n, pacts)}
-                onPactOpen={n2 => void handlePactOpen(n2)}
-                onPactDecline={n2 => void handlePactDecline(n2)}
-                onMarkRead={handleMarkRead}
-                onDelete={handleDelete}
-              />
-              </LocalErrorBoundary>
-            ))}
-          </div>
-        </motion.div>
-      </motion.div>
-      <PactAcceptModal key="pact-accept" open={!!pactTarget} onClose={() => setPactTarget(null)} pact={pactTarget ? (pacts.find(p => p.id === pactTarget.id) ?? pactTarget) : null} />
-    </AnimatePresence>,
-    document.body,
+          {battleHiddenCount > 0 && !selectionMode && (
+            <Field label="隐藏战斗消息" hint={`共 ${battleHiddenCount} 条`} group row>
+              <Toggle checked={hideBattle} onChange={handleToggleHideBattle} aria-label="隐藏战斗消息" />
+            </Field>
+          )}
+          {loading && notifications.length === 0 && <p className="py-10 text-center text-[14px] text-gray-500 dark:text-gray-400">加载中…</p>}
+          {!loading && notifications.length === 0 && (
+            <p className="py-14 text-center text-[14px] leading-relaxed text-gray-500 dark:text-gray-400">这里空无一物。<br />好友申请、回应、祈愿都会在这里提醒你。</p>
+          )}
+          {list('新消息', grouped.unread)}
+          {list('已读', grouped.read)}
+        </div>
+      </SheetModal>
+      <PactAcceptModal open={!!pactTarget} onClose={() => setPactTarget(null)} pact={pactTarget ? (pacts.find(p => p.id === pactTarget.id) ?? pactTarget) : null} />
+    </>
   );
 }
 
@@ -465,12 +331,6 @@ function resolvePactStatus(n: NotificationEntry, pacts: CoopPact[]): CoopPact['s
 }
 
 // ── 子组件 ─────────────────────────────────────────────
-
-const SectionHeader = ({ label }: { label: string }) => (
-  <div className="text-[10px] font-bold tracking-widest text-gray-400 uppercase px-2 pt-2 pb-1">
-    {label}
-  </div>
-);
 
 /**
  * 对 coop_proposal 通知，把对应 bond 的最新状态抓出来。
@@ -522,6 +382,7 @@ function NotificationItem({
   onMarkRead: (n: NotificationEntry) => void;
   onDelete: (n: NotificationEntry) => void;
 }) {
+  useCopyVersion();
   const isPendingFriend = n.type === 'friend_request';
   const isCoopProposal = n.type === 'coop_proposal';
   const coopPending = isCoopProposal && coopBondStatus === 'pending';
@@ -532,7 +393,7 @@ function NotificationItem({
   // 识破借了「降临」的类型、payload.event='identify' 区分（第 6 轮：以前面板不看 event，识破也显示成「降临」）
   const isIdentify = n.type === 'coop_shadow_spawned' && n.payload?.event === 'identify';
   const isAllOut = n.type === 'coop_shadow_attacked' && !!n.payload?.all_out;
-  const title = pactKind ? PACT_TITLES[pactKind] : isIdentify ? '识破了羁绊之影' : isAllOut ? '发动了总攻击' : (TITLE_BY_TYPE[n.type] ?? '系统消息');
+  const title = copyText(pactKind ? PACT_TITLES[pactKind] : isIdentify ? '识破了羁绊之影' : isAllOut ? '发动了总攻击' : (TITLE_BY_TYPE[n.type] ?? '系统消息'));
   const fromName = n.fromProfile?.nickname || n.fromProfile?.userId || '陌生人';
   const detail = describePayload(n);
   const timeText = formatRelative(n.createdAt);
@@ -569,187 +430,59 @@ function NotificationItem({
     }
   };
 
+  /** 等你回应的那一对按钮 */
+  const ask = (yes: string, onYes: () => void, no: string, onNo: () => void) => (
+    <div className="mt-2.5 flex gap-2">
+      <button type="button" onClick={onYes} disabled={working} className="vf-sm flex-1 rounded-xl bg-primary text-white disabled:opacity-50">{yes}</button>
+      <AltButton className="vf-sm flex-1" onClick={onNo} disabled={working}>{no}</AltButton>
+    </div>
+  );
+  const settled = coopResolved
+    ? copyText(coopBondStatus === 'linked' ? '已缔结 COOP' : coopBondStatus === 'rejected' ? '已拒绝' : coopBondStatus === 'severed' ? '这段 COOP 已解除' : coopBondStatus === 'expired' ? '提议已过期' : coopBondStatus === 'withdrawn' ? '对方撤回了提议' : '提议已失效')
+    : pactInviteResolved
+      ? copyText(pactStatus === 'active' || pactStatus === 'finished' ? '已接受这份约定' : pactStatus === 'declined' ? '已婉拒' : pactStatus === 'expired' ? '邀请已过期' : '邀请已撤回')
+      : null;
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 4 }}
-      animate={{ opacity: 1, y: 0 }}
+    <article
+      role={selectionMode ? 'checkbox' : undefined} aria-checked={selectionMode ? isSelected : undefined} tabIndex={selectionMode ? 0 : undefined}
       onClick={handleCardClick}
+      onKeyDown={(e) => { if (selectionMode && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); onToggleSelect(n); } }}
       onPointerDown={handlePointerDown}
       onPointerUp={cancelLongPress}
       onPointerLeave={cancelLongPress}
       onPointerCancel={cancelLongPress}
       onContextMenu={(e) => { if (!selectionMode) { e.preventDefault(); didLongPress.current = true; onLongPress(n); } }}
-      className={`relative p-3 rounded-2xl border transition-all ${
-        isSelected
-          ? 'bg-rose-500/10 border-rose-500/50 ring-2 ring-rose-500/30'
-          : selectionMode
-          ? 'bg-white dark:bg-gray-800/40 border-gray-200/70 dark:border-gray-700/60 cursor-pointer'
-          : n.read
-          ? 'bg-white dark:bg-gray-800/40 border-gray-100 dark:border-gray-700/50'
-          : 'bg-indigo-500/5 border-indigo-500/25'
-      }`}
+      className={`vf-msg ${selectionMode ? 'cursor-pointer' : ''}`} data-new={n.read ? undefined : ''} data-on={isSelected || undefined}
     >
-      {/* 多选态下右上角的 checkbox（视觉指示，不可独立点击） */}
-      {selectionMode && (
-        <div
-          className={`absolute top-2 right-2 w-5 h-5 rounded-md border-2 flex items-center justify-center text-white text-[11px] font-black pointer-events-none ${
-            isSelected
-              ? 'bg-rose-500 border-rose-500'
-              : 'bg-white/80 dark:bg-gray-900/60 border-gray-300 dark:border-gray-600'
-          }`}
-        >
-          {isSelected && '✓'}
-        </div>
-      )}
-      <div className="flex items-start gap-2.5">
-        {/* 头像占位 */}
-        <div className="flex-shrink-0 w-10 h-10 rounded-full overflow-hidden bg-indigo-500/20 text-indigo-500 font-bold text-base flex items-center justify-center">
-          {n.fromProfile?.avatarUrl ? (
-            <img src={n.fromProfile.avatarUrl} alt={fromName} className="w-full h-full object-cover" />
-          ) : (
-            (fromName[0] || '?').toUpperCase()
-          )}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-bold text-gray-800 dark:text-white">
-              {title}
-            </span>
-            {!n.read && (
-              <span className="inline-block w-1.5 h-1.5 rounded-full bg-indigo-500" />
-            )}
-            <span className="text-[10px] text-gray-400 ml-auto">{timeText}</span>
+      <span className="vf-face">{n.fromProfile?.avatarUrl ? <img src={n.fromProfile.avatarUrl} alt="" /> : (fromName[0] || '?').toUpperCase()}</span>
+      <div className="min-w-0 flex-1">
+        <header className="flex items-center gap-2">
+          {!n.read && <span className="vf-new">NEW</span>}
+          <b className="min-w-0 truncate text-[15px] font-black">{title}</b>
+          <time className="ml-auto shrink-0 text-[12px] opacity-70">{timeText}</time>
+        </header>
+        <p className="mt-1 text-[13.5px] leading-relaxed"><b>{fromName}</b> {detail}</p>
+
+        {!selectionMode && isPendingFriend && !n.read && ask(copyText(working ? '处理中…' : '接受'), () => onAccept(n), copyText('拒绝'), () => onReject(n))}
+        {!selectionMode && coopPending && ask(copyText('看看提议'), () => onCoopOpen(n), copyText('拒绝'), () => onCoopReject(n))}
+        {!selectionMode && pactInvitePending && ask(copyText('看看约定'), () => onPactOpen(n), copyText('婉拒'), () => onPactDecline(n))}
+        {settled && <p className="mt-1 text-[12.5px] font-bold opacity-75">{settled}</p>}
+
+        {!selectionMode && (n.read || (!isPendingFriend && !isCoopProposal && !pactInvitePending)) && (
+          <div className="-mb-1.5 mt-0.5 flex justify-end gap-4 text-[12.5px] font-bold">
+            {!n.read && <button type="button" className="min-h-[36px] opacity-85" onClick={() => onMarkRead(n)}>标为已读</button>}
+            <button type="button" className="min-h-[36px] opacity-70" onClick={() => onDelete(n)} disabled={working}>删除</button>
           </div>
-          <div className="text-[11px] text-gray-600 dark:text-gray-300 mt-0.5 leading-relaxed">
-            <span className="font-semibold" style={{ color: 'var(--color-primary, rgb(var(--color-bond-rgb)))' }}>{fromName}</span>
-            {' '}
-            {detail}
-          </div>
-
-          {isPendingFriend && !n.read && !selectionMode && (
-            <div className="flex gap-2 mt-2">
-              <button
-                onClick={() => onAccept(n)}
-                disabled={working}
-                className="flex-1 py-1.5 rounded-lg text-[11px] font-bold text-white shadow-sm disabled:opacity-40"
-                style={{ background: 'linear-gradient(135deg, rgb(var(--color-bond-rgb)), rgb(var(--color-bond-bright-rgb)))' }}
-              >
-                {working ? '处理中…' : '接受'}
-              </button>
-              <button
-                onClick={() => onReject(n)}
-                disabled={working}
-                className="flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-500/10 text-rose-500 border border-rose-500/30 disabled:opacity-40"
-              >
-                拒绝
-              </button>
-            </div>
-          )}
-
-          {coopPending && !selectionMode && (
-            <div className="flex gap-2 mt-2">
-              <button
-                onClick={() => onCoopOpen(n)}
-                disabled={working}
-                className="flex-1 py-1.5 rounded-lg text-[11px] font-bold text-white shadow-sm disabled:opacity-40"
-                style={{ background: 'linear-gradient(135deg, #ec4899, #db2777)' }}
-              >
-                响应
-              </button>
-              <button
-                onClick={() => onCoopReject(n)}
-                disabled={working}
-                className="flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-500/10 text-rose-500 border border-rose-500/30 disabled:opacity-40"
-              >
-                {working ? '…' : '拒绝'}
-              </button>
-            </div>
-          )}
-
-          {coopResolved && (
-            <div className="mt-2 px-2.5 py-1.5 rounded-lg text-[11px]"
-              style={{
-                background: 'rgba(148,163,184,0.1)',
-                color: '#64748b',
-                border: '1px dashed rgba(148,163,184,0.3)',
-              }}>
-              {coopBondStatus === 'linked' ? '· 已缔结 COOP，无需再响应。'
-                : coopBondStatus === 'rejected' ? '· 已拒绝这次提议。'
-                : coopBondStatus === 'severed' ? '· 此 COOP 已被解除。'
-                : coopBondStatus === 'expired' ? '· 提议已过期。'
-                : coopBondStatus === 'withdrawn' ? '· 对方撤回了这次提议。'
-                : '· 此提议已不可响应。'}
-            </div>
-          )}
-
-          {pactInvitePending && !selectionMode && (
-            <div className="flex gap-2 mt-2">
-              <button
-                onClick={() => onPactOpen(n)}
-                disabled={working}
-                className="flex-1 py-1.5 rounded-lg text-[11px] font-bold text-white shadow-sm disabled:opacity-40"
-                style={{ background: 'linear-gradient(135deg, rgb(var(--color-bond-rgb)), rgb(var(--color-bond-bright-rgb)))' }}
-              >
-                查看
-              </button>
-              <button
-                onClick={() => onPactDecline(n)}
-                disabled={working}
-                className="flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-500/10 text-rose-500 border border-rose-500/30 disabled:opacity-40"
-              >
-                {working ? '…' : '婉拒'}
-              </button>
-            </div>
-          )}
-
-          {pactInviteResolved && (
-            <div className="mt-2 px-2.5 py-1.5 rounded-lg text-[11px]"
-              style={{ background: 'rgba(148,163,184,0.1)', color: '#64748b', border: '1px dashed rgba(148,163,184,0.3)' }}>
-              {pactStatus === 'active' || pactStatus === 'finished' ? '· 已接受这份约定。'
-                : pactStatus === 'declined' ? '· 已婉拒。'
-                : pactStatus === 'expired' ? '· 邀请已过期。'
-                : '· 这份邀请已撤回。'}
-            </div>
-          )}
-
-          {!isPendingFriend && !isCoopProposal && !pactInvitePending && !n.read && !selectionMode && (
-            <div className="flex items-center gap-2 mt-1.5">
-              <button
-                onClick={() => onMarkRead(n)}
-                className="text-[10px] text-indigo-500 hover:text-indigo-600"
-              >
-                标为已读
-              </button>
-              <button
-                onClick={() => onDelete(n)}
-                disabled={working}
-                className="ml-auto text-[10px] text-rose-400 hover:text-rose-500 disabled:opacity-40"
-              >
-                删除
-              </button>
-            </div>
-          )}
-
-          {n.read && !selectionMode && (
-            <div className="flex items-center gap-2 mt-1.5">
-              <button
-                onClick={() => onDelete(n)}
-                disabled={working}
-                className="ml-auto text-[10px] text-gray-400 hover:text-rose-500 disabled:opacity-40"
-              >
-                删除
-              </button>
-            </div>
-          )}
-        </div>
+        )}
       </div>
-    </motion.div>
+    </article>
   );
 }
 
 // ── 辅助 ─────────────────────────────────────────────
 
-const TITLE_BY_TYPE: Record<string, string> = {
+const TITLE_BY_TYPE: Record<string, string> = copyTable({
   friend_request: '好友申请',
   friend_accepted: '接受了你的申请',
   friend_rejected: '拒绝了你的申请',
@@ -766,27 +499,27 @@ const TITLE_BY_TYPE: Record<string, string> = {
   coop_shadow_defeated: '共同封印了羁绊之影',
   coop_shadow_retreated: '羁绊之影已撤退',
   system: '系统消息',
-};
+});
 
 /** 一起进步的消息标题 */
-const PACT_TITLES: Record<string, string> = {
+const PACT_TITLES: Record<string, string> = copyTable({
   pact_invite: '邀请你一起进步',
   pact_accepted: '接受了一起进步',
   pact_declined: '婉拒了一起进步',
   pact_nudge: '催你了',
   pact_ended: '结束了一起进步',
-};
+});
 
 /** 一条通知的载荷坏到渲染都抛错（别人写来的数据）：只换成一行提示，长按多选照样能删 */
 function BrokenNotice() {
-  return <p className="px-3 py-2 text-[11px] text-gray-400 dark:text-gray-500">这条通知的内容有问题，先跳过了（长按可以删）。</p>;
+  return <p className="px-1 py-2 text-[13px] text-gray-500 dark:text-gray-400">这条通知的内容有问题，先跳过了（长按可以删）。</p>;
 }
 
 function describePayload(n: NotificationEntry): string {
   const pk = pactNoticeKind(n);
   if (pk) {
     const t = ((n.payload?.title as string | undefined) || '').trim();
-    const quoted = t ? `「${t.slice(0, 30)}」` : '约定';
+    const quoted = t ? `「${t.slice(0, 30)}」` : copyText('约定');
     if (pk === 'pact_invite') {
       const terms = describePactTerms({
         kind: (n.payload?.pact_kind === 'once' ? 'once' : 'daily') as PactKind,
@@ -795,42 +528,42 @@ function describePayload(n: NotificationEntry): string {
         deadline: (n.payload?.deadline as string | undefined) || undefined,
       });
       const msg = ((n.payload?.message as string | undefined) || '').trim();
-      return `想和你一起：${quoted}（${terms}）${msg ? ` 「${msg.slice(0, 40)}」` : ''}`;
+      return copyFill('想和你一起：{0}（{1}）{2}', quoted, terms, msg ? ` 「${msg.slice(0, 40)}」` : '');
     }
-    if (pk === 'pact_accepted') return `接受了${quoted}，这件事已经放进你的今日任务。`;
-    if (pk === 'pact_declined') return `这次没接受${quoted}。`;
-    if (pk === 'pact_nudge') return `${quoted}今天还没完成，Ta 在等你。`;
-    return `${quoted}的约定结束了。`;
+    if (pk === 'pact_accepted') return copyFill('接受了{0}，这件事已经放进你的今日任务。', quoted);
+    if (pk === 'pact_declined') return copyFill('这次没接受{0}。', quoted);
+    if (pk === 'pact_nudge') return copyFill('{0}今天还没完成，Ta 在等你。', quoted);
+    return copyFill('{0}的约定结束了。', quoted);
   }
   if (n.type === 'friend_request') {
     const msg = (n.payload?.message as string | undefined)?.trim();
-    return msg ? `想加你为好友：「${msg.slice(0, 60)}」` : '想加你为好友。';
+    return msg ? copyFill('想加你为好友：「{0}」', msg.slice(0, 60)) : copyText('想加你为好友。');
   }
-  if (n.type === 'friend_accepted') return '通过了好友申请，可以在同伴列表里看到对方了。';
-  if (n.type === 'friend_rejected') return '这次没接受；1 天后可再试。';
-  if (n.type === 'prayer_received') return n.read ? '送来了 2 点 SP（已入账）。' : '送来了 2 点 SP，待入账。';
-  if (n.type === 'prayer_reciprocal') return '今天你们互相祈愿了 ——愿望之光反射回你。';
+  if (n.type === 'friend_accepted') return copyText('通过了好友申请，可以在同伴列表里看到对方了。');
+  if (n.type === 'friend_rejected') return copyText('这次没接受；1 天后可再试。');
+  if (n.type === 'prayer_received') return copyText(n.read ? '送来了 2 点 SP（已入账）。' : '送来了 2 点 SP，待入账。');
+  if (n.type === 'prayer_reciprocal') return copyText('今天你们互相祈愿了，愿望之光反射回你。');
   if (n.type === 'coop_proposal') {
     const msg = (n.payload?.message as string | undefined)?.trim();
-    return msg ? `想与你缔结 COOP：「${msg.slice(0, 60)}」` : '想与你缔结 COOP 关系。';
+    return msg ? copyFill('想与你缔结 COOP：「{0}」', msg.slice(0, 60)) : copyText('想与你缔结 COOP 关系。');
   }
-  if (n.type === 'coop_accepted') return '接受了你的 COOP 提议 —— 在同伴列表里看 Ta。';
-  if (n.type === 'coop_rejected') return '这次没接受你的 COOP 提议；1 天后可再试。';
-  if (n.type === 'coop_severed') return '解除了 COOP 关系。';
-  if (n.type === 'event_logged') return '在你们之间写了一笔。';
+  if (n.type === 'coop_accepted') return copyText('接受了你的 COOP 提议，在同伴列表里看 Ta。');
+  if (n.type === 'coop_rejected') return copyText('这次没接受你的 COOP 提议；1 天后可再试。');
+  if (n.type === 'coop_severed') return copyText('解除了 COOP 关系。');
+  if (n.type === 'event_logged') return copyText('在你们之间写了一笔。');
   if (n.type === 'coop_event_logged') {
     const narrative = (n.payload?.narrative as string | undefined)?.trim();
-    return narrative ? `在历史里记下：「${narrative.slice(0, 60)}」` : '在 COOP 历史里记下了一笔（已同步到你这边）。';
+    return narrative ? copyFill('在历史里记下：「{0}」', narrative.slice(0, 60)) : copyText('在 COOP 历史里记下了一笔（已同步到你这边）。');
   }
   if (n.type === 'coop_shadow_spawned') {
-    if (n.payload?.event === 'identify') return 'Ta 已经识破了那只影——你也识破之后，战斗就开始。';
-    return '一只羁绊之影降临了。10 天之内，每晚 18:00 到次日 07:00 可以挑战它。';
+    if (n.payload?.event === 'identify') return copyText('Ta 已经识破了那只影，你也识破之后，战斗就开始。');
+    return copyText('一只羁绊之影降临了。10 天之内，每晚 18:00 到次日 07:00 可以挑战它。');
   }
   if (n.type === 'coop_shadow_attacked') {
     if (n.payload?.all_out) {
       const dmg = typeof n.payload?.damage === 'number' ? (n.payload.damage as number) : null;
       const hpLeft = typeof n.payload?.hp_remaining === 'number' ? (n.payload.hp_remaining as number) : null;
-      return `发动了总攻击${dmg !== null ? `，造成 ${dmg} 伤害` : ''}${hpLeft !== null ? ` · Boss 剩余 HP ${hpLeft}` : ''}。`;
+      return [copyText('发动了总攻击'), dmg !== null ? copyFill('造成 {0} 伤害', dmg) : null, hpLeft !== null ? copyFill('Boss 剩余 HP {0}', hpLeft) : null].filter(Boolean).join(' · ');
     }
     const persona = (n.payload?.persona_name as string | undefined)?.trim();
     const skill = (n.payload?.skill_name as string | undefined)?.trim();
@@ -838,30 +571,30 @@ function describePayload(n: NotificationEntry): string {
     const resonance = Boolean(n.payload?.resonance_bonus);
     const weakness = Boolean(n.payload?.weakness_bonus);
     const hpLeft = typeof n.payload?.hp_remaining === 'number' ? (n.payload.hp_remaining as number) : null;
-    const badges = [resonance && '共鸣', weakness && '弱点'].filter(Boolean).join(' · ');
+    const badges = [resonance && copyText('共鸣'), weakness && copyText('弱点')].filter(Boolean).join(' · ');
     const bits = [
-      persona && skill ? `使用 ${persona} · ${skill}` : null,
-      dmg !== null ? `造成 ${dmg} 伤害` : null,
+      persona && skill ? copyFill('使用 {0} · {1}', persona, skill) : null,
+      dmg !== null ? copyFill('造成 {0} 伤害', dmg) : null,
       badges ? `(${badges})` : null,
-      hpLeft !== null ? `Boss 剩余 HP ${hpLeft}` : null,
+      hpLeft !== null ? copyFill('Boss 剩余 HP {0}', hpLeft) : null,
     ].filter(Boolean).join(' · ');
-    return bits || '对羁绊之影出手了。';
+    return bits || copyText('对羁绊之影出手了。');
   }
   if (n.type === 'coop_shadow_defeated') {
-    return '一起封印了这只影 —— 进入「同伴」卡片中的「共战纪念」查看图章。';
+    return copyText('一起封印了这只影。图章在「同伴」卡片的「共战纪念」里。');
   }
   if (n.type === 'coop_shadow_retreated') {
-    return '羁绊之影在 10 天的期限后悄然离去。下次月相之夜再会。';
+    return copyText('羁绊之影在 10 天的期限后悄然离去。下次月相之夜再会。');
   }
   return '';
 }
 
 function formatRelative(d: Date): string {
   const diff = Date.now() - d.getTime();
-  if (diff < 60_000) return '刚刚';
-  if (diff < 3600_000) return `${Math.floor(diff / 60_000)} 分钟前`;
-  if (diff < 86400_000) return `${Math.floor(diff / 3600_000)} 小时前`;
-  if (diff < 7 * 86400_000) return `${Math.floor(diff / 86400_000)} 天前`;
+  if (diff < 60_000) return copyText('刚刚');
+  if (diff < 3600_000) return copyFill('{0} 分钟前', Math.floor(diff / 60_000));
+  if (diff < 86400_000) return copyFill('{0} 小时前', Math.floor(diff / 3600_000));
+  if (diff < 7 * 86400_000) return copyFill('{0} 天前', Math.floor(diff / 86400_000));
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');

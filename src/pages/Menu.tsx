@@ -46,6 +46,7 @@ import { useUiChannel } from '@/ui/useUiChannel';
 import { themeToChannel } from '@/ui/channel';
 import { computeTotalLv } from '@/utils/lvTiers';
 import { usePack, usePackForm } from '@/themepack/runtime';
+import { SlotScope } from '@/themepack/SlotScope';
 import { useT } from '@/i18n/core';
 import type { CopyKey } from '@/i18n/zh-CN';
 import type { MenuEntry } from './menu/types';
@@ -247,7 +248,7 @@ export const Menu = () => {
   const aboutTriggerRef = useRef<HTMLButtonElement>(null);
   // 「主题」Sheet：主题瓷砖点开的色板选择（快切上浮的第二形态：block 入口 + 面板选色）
   const [themeSheetOpen, setThemeSheetOpen] = useState(false);
-  const currentThemeLabel = THEME_SWATCHES.find((sw) => sw.value === user?.theme)?.label ?? '默认';
+  const currentThemeLabel = pack?.name ?? THEME_SWATCHES.find((sw) => sw.value === user?.theme)?.label ?? '默认';
   const [profileSheetOpen, setProfileSheetOpen] = useState(false);
   // P3R 菜单选项「游戏化选择」：selectedKey 驱动高亮（深蓝从左揭入 + 长度伸缩）；
   // pointerdown 即选中预览、松手延时进入（让滑入动效播完）。默认选中首项「统计」。
@@ -491,7 +492,7 @@ export const Menu = () => {
           <p className="text-sm text-gray-500 dark:text-gray-400">选择你喜欢的主题，整个房间随之换色。</p>
           <div className="grid grid-cols-5 gap-3">
             {THEME_SWATCHES.map((t) => {
-              const selected = user?.theme === t.value;
+              const selected = !pack && user?.theme === t.value;
               const swatch =
                 t.value === 'custom'
                   ? settings.customThemeColor ||
@@ -548,21 +549,23 @@ export const Menu = () => {
   if (Form) {
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
-        <Form
-          entries={entries}
-          selected={selectedKey}
-          live={bold}
-          profile={{
-            name: user?.name || '客人', avatar: user?.avatarDataUrl, lv: computeTotalLv(attributes), points: totalPoints, hard: hardInk, goal: status.pct,
-            status: status.preset ? <><span aria-hidden>{status.preset.emoji}</span>{status.preset.label}</> : null,
-            onPress: () => { triggerNavFeedback(); setProfileSheetOpen(true); },
-          }}
-          gesture={{
-            onPointerDown: beginPress, onPointerMove: trackPress, onPointerCancel: () => { press.current.active = false; },
-            onPointerUp: () => endPress((key) => entries.find((e) => e.key === key)?.onPress()),
-          }}
-          onKey={(e) => { setSelectedKey(e.key); e.onPress(); }}
-        />
+        <SlotScope slot="menu">
+          <Form
+            entries={entries}
+            selected={selectedKey}
+            live={bold}
+            profile={{
+              name: user?.name || '客人', avatar: user?.avatarDataUrl, lv: computeTotalLv(attributes), points: totalPoints, hard: hardInk, goal: status.pct,
+              status: status.preset ? <><span aria-hidden>{status.preset.emoji}</span>{status.preset.label}</> : null,
+              onPress: () => { triggerNavFeedback(); setProfileSheetOpen(true); },
+            }}
+            gesture={{
+              onPointerDown: beginPress, onPointerMove: trackPress, onPointerCancel: () => { press.current.active = false; },
+              onPointerUp: () => endPress((key) => entries.find((e) => e.key === key)?.onPress()),
+            }}
+            onKey={(e) => { setSelectedKey(e.key); e.onPress(); }}
+          />
+        </SlotScope>
         {sheetsJsx}
         <SheetModal isOpen={profileSheetOpen} onClose={() => setProfileSheetOpen(false)} position="bottom" title="用户资料">
           <UserProfileCard />

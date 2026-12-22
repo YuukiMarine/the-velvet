@@ -242,7 +242,7 @@ function FilterChip({ tone, seed, label, count, on, onClick }: { tone: OrgTone; 
     );
   }
   const style = tone.channel === 'p3'
-    ? { background: on ? P3R.blue : P3R.panelGlass, color: on ? '#ffffff' : P3R.ink, clipPath: slantClip(6) }
+    ? { background: on ? P3R.blue : P3R.panelGlass, color: on ? P3R.on : P3R.ink, clipPath: slantClip(6) }
     : tone.channel === 'p4'
       ? { background: on ? 'var(--ui-ink, #131313)' : 'var(--ui-paper, #fff6d0)', color: on ? 'var(--ui-paper, #fff6d0)' : 'var(--ui-ink, #131313)', borderRadius: 999, boxShadow: '0 0 0 2px var(--ui-line, #131313)' }
       : { background: on ? tone.accent : 'rgba(127,127,127,0.12)', color: on ? '#ffffff' : tone.ink, borderRadius: 999 };
@@ -319,7 +319,7 @@ function PostCard({ post, view, tone, blocked, index, onReact, onMore }: {
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-1.5">
               <span className="truncate text-[13px] font-black" style={{ fontFamily: tone.titleFont }}>{codename}</span>
-              {mine && <span className="shrink-0 px-1 py-[1px] text-[9px] font-black leading-none" style={{ background: tone.channel === 'p5' ? P5R.red : tone.channel === 'p3' ? P3R.magenta : tone.channel === 'p4' ? '#131313' : tone.accent, borderRadius: tone.channel === 'p4' || tone.channel === 'neutral' ? 999 : 0, color: tone.channel === 'p4' ? '#fff6d0' : '#ffffff' }}>我</span>}
+              {mine && <span className="shrink-0 px-1 py-[1px] text-[9px] font-black leading-none" style={{ background: tone.channel === 'p5' ? P5R.red : tone.channel === 'p3' ? P3R.magenta : tone.channel === 'p4' ? '#131313' : tone.accent, borderRadius: tone.channel === 'p4' || tone.channel === 'neutral' ? 999 : 0, color: tone.channel === 'p4' ? 'var(--p4-cream, #fff6d0)' : '#ffffff' }}>我</span>}
             </div>
             <div className="text-[10px] font-bold" style={{ color: tone.sub }}>{timeAgo(post.createdAt)}</div>
           </div>
@@ -494,7 +494,7 @@ function TagChip({ tone, seed, label, count, on, onClick }: { tone: OrgTone; see
     );
   }
   const style = tone.channel === 'p3'
-    ? { background: on ? P3R.blue : P3R.cyanFaint, color: on ? '#ffffff' : P3R.ink, clipPath: slantClip(5) }
+    ? { background: on ? P3R.blue : P3R.cyanFaint, color: on ? P3R.on : P3R.ink, clipPath: slantClip(5) }
     : tone.channel === 'p4'
       ? { background: on ? 'var(--p4-orange, #f9a11b)' : 'transparent', color: on ? '#131313' : 'var(--ui-ink, #131313)', borderRadius: 999, boxShadow: `inset 0 0 0 1.5px ${on ? '#131313' : 'var(--ui-line, #131313)'}` }
       : { background: on ? tone.accent : 'rgba(127,127,127,0.1)', color: on ? '#ffffff' : tone.ink, borderRadius: 999 };

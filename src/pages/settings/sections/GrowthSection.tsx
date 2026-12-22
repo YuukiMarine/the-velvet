@@ -1,26 +1,24 @@
 /** 属性与成长：逆流 · 属性名称（+ AI 匹配成就 / 技能名）· 等级需求（难度档 / 阈值 / 等级称号） */
 import { useCallback, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore, toLocalDateKey, settingsAfterPendingEdits } from '@/store';
 import { db } from '@/db';
 import { LEVEL_PRESETS } from '@/constants';
 import { resolveLevelDifficulty } from '@/utils/levelDifficulty';
-import type { AttributeId, AttributeLevelTitles, LevelDifficulty } from '@/types';
+import type { AttributeLevelTitles, LevelDifficulty } from '@/types';
 import { generateAttributeLevelTitles, normalizeAttributeLevelTitles, patchAttributeLevelTitle } from '@/utils/attributeLevelTitles';
 import { generatePresetNameMatches, type PresetNameMatchResult } from '@/utils/presetNameMatcher';
-import { ModalPortal } from '@/components/ModalPortal';
+import { LevelTitleSheet, PresetNameSheet } from '@/components/settings/AiNameSheets';
+import type { LevelTitleSelection, PresetNameSelection } from '@/components/settings/AiNameSheets';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Card, Row, Divider, Toggle, Segmented, Btn, Input, useSettingsSkin, skinTokens } from '../kit';
 import { ATTRIBUTE_META, AttributeNameField, LevelTitleField } from '../pickers';
 
-type PresetNameSelection = { achievements: Record<string, boolean>; skills: Record<string, boolean> };
-type LevelTitleSelection = Record<AttributeId, boolean>;
 const createLevelTitleSelection = (selected: boolean): LevelTitleSelection => ({ knowledge: selected, guts: selected, dexterity: selected, kindness: selected, charm: selected });
 const emptyPresetNameSelection = (): PresetNameSelection => ({ achievements: {}, skills: {} });
 
 export const GrowthSection = () => {
-  const { settings, updateSettings, loadData, achievements, skills } = useAppStore(useShallow(s => ({ settings: s.settings, updateSettings: s.updateSettings, loadData: s.loadData, achievements: s.achievements, skills: s.skills })));
+  const { settings, updateSettings, loadData } = useAppStore(useShallow(s => ({ settings: s.settings, updateSettings: s.updateSettings, loadData: s.loadData })));
   const skin = useSettingsSkin();
   const t = skinTokens(skin);
   const isP4 = skin === 'p4';
@@ -45,10 +43,8 @@ export const GrowthSection = () => {
   const [levelTitleSuggestions, setLevelTitleSuggestions] = useState<AttributeLevelTitles | null>(null);
   const [levelTitleSelection, setLevelTitleSelection] = useState<LevelTitleSelection>(() => createLevelTitleSelection(false));
   const [levelTitleModalOpen, setLevelTitleModalOpen] = useState(false);
-  const [levelTitleConfirmAttrIndex, setLevelTitleConfirmAttrIndex] = useState(0);
   const currentLevelTitles = normalizeAttributeLevelTitles(settings.attributeLevelTitles, settings.levelThresholds.length);
   const activeLevelTitleMeta = ATTRIBUTE_META[levelTitleAttrIndex] ?? ATTRIBUTE_META[0];
-  const activeLevelTitleConfirmMeta = ATTRIBUTE_META[levelTitleConfirmAttrIndex] ?? ATTRIBUTE_META[0];
 
   const handleRefreshLevelTitles = useCallback(async () => {
     if (levelTitleRefreshing) return;
@@ -59,7 +55,6 @@ export const GrowthSection = () => {
       const titles = await generateAttributeLevelTitles(fresh, fresh.levelThresholds.length);
       setLevelTitleSuggestions(titles);
       setLevelTitleSelection(createLevelTitleSelection(true));
-      setLevelTitleConfirmAttrIndex(levelTitleAttrIndex);
       setLevelTitleModalOpen(true);
       setLevelTitleMessage('已生成建议，请选择要刷新的属性');
     } catch (err) {
@@ -67,7 +62,7 @@ export const GrowthSection = () => {
     } finally {
       setLevelTitleRefreshing(false);
     }
-  }, [levelTitleAttrIndex, levelTitleRefreshing]);
+  }, [levelTitleRefreshing]);
   const handleCloseLevelTitleModal = useCallback(() => {
     if (levelTitleRefreshing) return;
     setLevelTitleModalOpen(false);
@@ -103,8 +98,6 @@ export const GrowthSection = () => {
   const [presetNameSuggestions, setPresetNameSuggestions] = useState<PresetNameMatchResult | null>(null);
   const [presetNameSelection, setPresetNameSelection] = useState<PresetNameSelection>(() => emptyPresetNameSelection());
   const [presetNameModalOpen, setPresetNameModalOpen] = useState(false);
-  const [presetNameAttrIndex, setPresetNameAttrIndex] = useState(0);
-  const activePresetNameMeta = ATTRIBUTE_META[presetNameAttrIndex] ?? ATTRIBUTE_META[0];
   const hasPresetNameBackup = Boolean(settings.aiPresetNameBackup && (Object.keys(settings.aiPresetNameBackup.achievements ?? {}).length > 0 || Object.keys(settings.aiPresetNameBackup.skills ?? {}).length > 0));
 
   const handleRefreshPresetNames = useCallback(async () => {
@@ -119,7 +112,6 @@ export const GrowthSection = () => {
       for (const id of Object.keys(result.skills)) nextSelection.skills[id] = true;
       setPresetNameSuggestions(result);
       setPresetNameSelection(nextSelection);
-      setPresetNameAttrIndex(0);
       setPresetNameModalOpen(true);
       setPresetNameMessage('已生成建议，请选择要覆写的名称');
     } catch (err) {
@@ -186,19 +178,6 @@ export const GrowthSection = () => {
       setPresetNameRefreshing(false);
     }
   }, [loadData, settings.aiPresetNameBackup, updateSettings]);
-
-  const modalCard = 'w-full max-w-md max-h-[86vh] overflow-hidden rounded-2xl bg-white dark:bg-gray-800 shadow-2xl border border-gray-200/80 dark:border-gray-700';
-  const attrNav = (index: number, setIndex: (f: (i: number) => number) => void, selected?: (id: AttributeId) => boolean) => (
-    <div className="flex items-center gap-2 border-b border-gray-100 px-4 py-3 dark:border-gray-700/60">
-      <button type="button" onClick={() => setIndex(i => (i + ATTRIBUTE_META.length - 1) % ATTRIBUTE_META.length)} className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300" aria-label="上一个属性">‹</button>
-      <div className="flex flex-1 justify-center gap-1.5">
-        {ATTRIBUTE_META.map((meta, i) => (
-          <button key={meta.id} type="button" onClick={() => setIndex(() => i)} className={`h-1.5 rounded-full transition-all ${i === index ? 'w-5 bg-primary' : selected?.(meta.id) ? 'w-2.5 bg-primary/45' : 'w-1.5 bg-gray-300 dark:bg-gray-600'}`} aria-label={`切换到${settings.attributeNames[meta.id] || meta.defaultLabel}`} />
-        ))}
-      </div>
-      <button type="button" onClick={() => setIndex(i => (i + 1) % ATTRIBUTE_META.length)} className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300" aria-label="下一个属性">›</button>
-    </div>
-  );
 
   return (
     <>
@@ -295,118 +274,10 @@ export const GrowthSection = () => {
         </div>
       </Card>
 
-      {/* ── 两个确认弹窗：portal 到 body（页内会被底导的 stacking context 压住） ── */}
-      <ModalPortal className={`${isP4 ? 'p4-reskin' : ''} ${p5 ? 'p5-reskin' : ''}`.trim()}>
-        <AnimatePresence>
-          {levelTitleModalOpen && levelTitleSuggestions && (() => {
-            const attrName = settings.attributeNames[activeLevelTitleConfirmMeta.id] || activeLevelTitleConfirmMeta.defaultLabel;
-            const normalizedSuggestions = normalizeAttributeLevelTitles(levelTitleSuggestions, settings.levelThresholds.length);
-            const currentTitles = currentLevelTitles[activeLevelTitleConfirmMeta.id];
-            const suggestionTitles = normalizedSuggestions[activeLevelTitleConfirmMeta.id];
-            const selectedCount = ATTRIBUTE_META.filter(meta => levelTitleSelection[meta.id]).length;
-            const activeSelected = Boolean(levelTitleSelection[activeLevelTitleConfirmMeta.id]);
-            return (
-              <motion.div key="level-title-confirm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm" onClick={handleCloseLevelTitleModal}>
-                <motion.div initial={{ scale: 0.94, opacity: 0, y: 12 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.94, opacity: 0, y: 12 }} onClick={(e) => e.stopPropagation()} className={modalCard}>
-                  <div className="flex items-center gap-3 border-b border-gray-100 px-4 py-3 dark:border-gray-700/70">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg" style={{ background: `${activeLevelTitleConfirmMeta.color}1f`, color: activeLevelTitleConfirmMeta.color }}>{activeLevelTitleConfirmMeta.icon}</div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-sm font-black text-gray-900 dark:text-white">确认刷新：{attrName}</h3>
-                      <p className="mt-0.5 text-[10px] text-gray-500 dark:text-gray-400">{levelTitleConfirmAttrIndex + 1} / {ATTRIBUTE_META.length} · 已选 {selectedCount} 个属性</p>
-                    </div>
-                    <button type="button" onClick={handleCloseLevelTitleModal} disabled={levelTitleRefreshing} className="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-100 text-gray-500 disabled:opacity-50 dark:bg-gray-700 dark:text-gray-300" aria-label="关闭">×</button>
-                  </div>
-                  {attrNav(levelTitleConfirmAttrIndex, (f) => setLevelTitleConfirmAttrIndex(f), (id) => levelTitleSelection[id])}
-                  <div className="max-h-[56vh] space-y-3 overflow-y-auto p-4">
-                    <button type="button" onClick={() => setLevelTitleSelection(prev => ({ ...prev, [activeLevelTitleConfirmMeta.id]: !prev[activeLevelTitleConfirmMeta.id] }))}
-                      className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors ${activeSelected ? 'border-primary/45 bg-primary/5 dark:bg-primary/10' : 'border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/35'}`}>
-                      <span className={`flex h-5 w-5 items-center justify-center rounded-md border text-[11px] font-black ${activeSelected ? 'border-primary bg-primary text-white' : 'border-gray-300 text-transparent dark:border-gray-600'}`}>✓</span>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-black text-gray-800 dark:text-white">刷新这个属性</div>
-                        <div className="truncate text-[10px] text-gray-500 dark:text-gray-400">{attrName} · LV1-LV{settings.levelThresholds.length}</div>
-                      </div>
-                    </button>
-                    <div className="overflow-hidden rounded-xl border border-gray-200/70 dark:border-gray-700/60">
-                      <div className="grid grid-cols-[42px_1fr_1fr] bg-gray-50 px-3 py-2 text-[10px] font-black text-gray-400 dark:bg-gray-900/45"><span>等级</span><span>当前</span><span>建议</span></div>
-                      <div className="divide-y divide-gray-100 dark:divide-gray-700/60">
-                        {settings.levelThresholds.map((_, index) => (
-                          <div key={`${activeLevelTitleConfirmMeta.id}-${index}`} className="grid grid-cols-[42px_1fr_1fr] items-center gap-2 px-3 py-2 text-[11px]">
-                            <span className="font-bold tabular-nums text-gray-400">LV{index + 1}</span>
-                            <span className="min-w-0 truncate font-semibold text-gray-700 dark:text-gray-200">{currentTitles[index]}</span>
-                            <span className="min-w-0 truncate font-black text-primary">{suggestionTitles[index]}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex gap-2 border-t border-gray-100 p-4 dark:border-gray-700/70">
-                    <button type="button" onClick={handleCloseLevelTitleModal} disabled={levelTitleRefreshing} className="flex-1 rounded-xl bg-gray-100 py-2.5 text-sm font-bold text-gray-700 disabled:opacity-50 dark:bg-gray-700 dark:text-gray-200">取消</button>
-                    <button type="button" onClick={handleApplyLevelTitleSuggestions} disabled={levelTitleRefreshing || selectedCount === 0} className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">{levelTitleRefreshing ? '应用中' : `应用 ${selectedCount} 个`}</button>
-                  </div>
-                </motion.div>
-              </motion.div>
-            );
-          })()}
-        </AnimatePresence>
-
-        <AnimatePresence>
-          {presetNameModalOpen && presetNameSuggestions && (() => {
-            const attrName = settings.attributeNames[activePresetNameMeta.id] || activePresetNameMeta.defaultLabel;
-            const attrAchievements = achievements.filter(item => item.condition.type === 'attribute_level' && item.condition.attribute === activePresetNameMeta.id && Boolean(presetNameSuggestions.achievements[item.id]));
-            const attrSkills = skills.filter(item => item.requiredAttribute === activePresetNameMeta.id && Boolean(presetNameSuggestions.skills[item.id]));
-            const selectedCount = Object.values(presetNameSelection.achievements).filter(Boolean).length + Object.values(presetNameSelection.skills).filter(Boolean).length;
-            const toggleItem = (kind: keyof PresetNameSelection, id: string) => setPresetNameSelection(prev => ({ ...prev, [kind]: { ...prev[kind], [id]: !prev[kind][id] } }));
-            const itemCard = (selected: boolean, onClick: () => void, head: React.ReactNode, current: string, suggestion: string, key: string) => (
-              <button key={key} type="button" onClick={onClick} className={`w-full rounded-xl border p-3 text-left transition-colors ${selected ? 'border-primary/45 bg-primary/5 dark:bg-primary/10' : 'border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/35'}`}>
-                <div className="flex items-start gap-2.5">
-                  <span className={`mt-0.5 flex h-5 w-5 items-center justify-center rounded-md border text-[11px] font-black ${selected ? 'border-primary bg-primary text-white' : 'border-gray-300 text-transparent dark:border-gray-600'}`}>✓</span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-gray-800 dark:text-white">{head}</div>
-                    <div className="mt-2 grid grid-cols-[42px_1fr] gap-x-2 gap-y-1 text-[11px] leading-relaxed">
-                      <span className="text-gray-400">当前</span><span className="truncate font-semibold text-gray-700 dark:text-gray-200">{current}</span>
-                      <span className="text-gray-400">建议</span><span className="truncate font-black text-primary">{suggestion}</span>
-                    </div>
-                  </div>
-                </div>
-              </button>
-            );
-            return (
-              <motion.div key="preset-name-confirm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm" onClick={handleClosePresetNameModal}>
-                <motion.div initial={{ scale: 0.94, opacity: 0, y: 12 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.94, opacity: 0, y: 12 }} onClick={(e) => e.stopPropagation()} className={modalCard}>
-                  <div className="flex items-center gap-3 border-b border-gray-100 px-4 py-3 dark:border-gray-700/70">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg" style={{ background: `${activePresetNameMeta.color}1f`, color: activePresetNameMeta.color }}>{activePresetNameMeta.icon}</div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-sm font-black text-gray-900 dark:text-white">确认覆写：{attrName}</h3>
-                      <p className="mt-0.5 text-[10px] text-gray-500 dark:text-gray-400">{presetNameAttrIndex + 1} / {ATTRIBUTE_META.length} · 已选 {selectedCount} 项</p>
-                    </div>
-                    <button type="button" onClick={handleClosePresetNameModal} disabled={presetNameRefreshing} className="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-100 text-gray-500 disabled:opacity-50 dark:bg-gray-700 dark:text-gray-300" aria-label="关闭">×</button>
-                  </div>
-                  {attrNav(presetNameAttrIndex, (f) => setPresetNameAttrIndex(f))}
-                  <div className="max-h-[56vh] space-y-3 overflow-y-auto p-4">
-                    {attrAchievements.length > 0 && (
-                      <div className="space-y-2">
-                        <div className="text-[10px] font-black uppercase tracking-[0.18em] text-gray-400">Achievements</div>
-                        {attrAchievements.map(item => itemCard(Boolean(presetNameSelection.achievements[item.id]), () => toggleItem('achievements', item.id), <><span className="text-sm leading-none">{item.icon}</span><span className="truncate">{item.description}</span></>, item.title, presetNameSuggestions.achievements[item.id], item.id))}
-                      </div>
-                    )}
-                    {attrSkills.length > 0 && (
-                      <div className="space-y-2">
-                        <div className="text-[10px] font-black uppercase tracking-[0.18em] text-gray-400">Skills</div>
-                        {attrSkills.map(item => itemCard(Boolean(presetNameSelection.skills[item.id]), () => toggleItem('skills', item.id), <span className="truncate">Lv.{item.requiredLevel} · {item.description}</span>, item.name, presetNameSuggestions.skills[item.id], item.id))}
-                      </div>
-                    )}
-                    {attrAchievements.length === 0 && attrSkills.length === 0 && <div className="py-8 text-center text-xs text-gray-400 dark:text-gray-500">这一维没有可覆写的建议。</div>}
-                  </div>
-                  <div className="flex gap-2 border-t border-gray-100 p-4 dark:border-gray-700/70">
-                    <button type="button" onClick={handleClosePresetNameModal} disabled={presetNameRefreshing} className="flex-1 rounded-xl bg-gray-100 py-2.5 text-sm font-bold text-gray-700 disabled:opacity-50 dark:bg-gray-700 dark:text-gray-200">取消</button>
-                    <button type="button" onClick={handleApplyPresetNameSuggestions} disabled={presetNameRefreshing || selectedCount === 0} className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">{presetNameRefreshing ? '应用中' : `应用 ${selectedCount} 项`}</button>
-                  </div>
-                </motion.div>
-              </motion.div>
-            );
-          })()}
-        </AnimatePresence>
-      </ModalPortal>
+      <LevelTitleSheet isOpen={levelTitleModalOpen} start={activeLevelTitleMeta.id} suggestions={levelTitleSuggestions} selection={levelTitleSelection} busy={levelTitleRefreshing}
+        onToggle={(id) => setLevelTitleSelection(prev => ({ ...prev, [id]: !prev[id] }))} onClose={handleCloseLevelTitleModal} onApply={handleApplyLevelTitleSuggestions} />
+      <PresetNameSheet isOpen={presetNameModalOpen} suggestions={presetNameSuggestions} selection={presetNameSelection} busy={presetNameRefreshing}
+        onToggle={(kind, id) => setPresetNameSelection(prev => ({ ...prev, [kind]: { ...prev[kind], [id]: !prev[kind][id] } }))} onClose={handleClosePresetNameModal} onApply={handleApplyPresetNameSuggestions} />
 
       <ConfirmDialog isOpen={showResetThresholdsConfirm} icon="↺" title="恢复默认等级阈值？" description={`将等级阈值恢复为${curDifficulty === 'hard' ? '困难' : '简单'}档的 5 级默认配置。`} confirmText="恢复默认" cancelText="取消"
         onConfirm={() => { updateSettings({ levelThresholds: [...LEVEL_PRESETS[curDifficulty].base] }); setShowResetThresholdsConfirm(false); }} onCancel={() => setShowResetThresholdsConfirm(false)}>

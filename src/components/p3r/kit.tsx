@@ -29,6 +29,8 @@ import { useAnyOverlayOpen } from '@/ui/overlayPause';
 export const P3R = {
   blue: 'var(--p3r-blue, #1b57ff)',
   blueDeep: 'var(--p3r-blue-deep, #0a3bd6)',
+  /** 压在 blue 色块上的字：白天的蓝够深用白字，夜里的绿 / 粉是亮的，字要反过来 */
+  on: 'var(--p3r-on, #ffffff)',
   ink: 'var(--p3r-ink, #0a1230)',
   inkSoft: 'var(--p3r-ink-soft, #3d4a66)',
   grey: 'var(--p3r-grey, #8a97ad)',
@@ -228,12 +230,12 @@ export const SectionMark = ({ title, meta, variant = 'ink', marker = 'slab', tri
 /** 碎裂星徽碎片表（点集 + 填色规则 + 可选透明度）；centroid 供入场"从中心炸开"计算位移向量 */
 const STAR_SHARDS: Array<{ pts: string; fill: (magenta: boolean) => string; op?: number }> = [
   { pts: '112,4 150,64 94,54', fill: () => 'var(--p3r-blue, #1b57ff)' },
-  { pts: '158,34 196,88 142,76', fill: (m) => (m ? 'var(--p3r-magenta, #f0417f)' : '#8fdcef') },
+  { pts: '158,34 196,88 142,76', fill: (m) => (m ? 'var(--p3r-magenta, #f0417f)' : 'var(--p3r-shard-a, #8fdcef)') },
   { pts: '26,80 68,60 54,108', fill: () => 'var(--p3r-blue-deep, #0a3bd6)' },
-  { pts: '182,124 216,152 172,168', fill: () => '#2a63ff' },
+  { pts: '182,124 216,152 172,168', fill: () => 'var(--p3r-shard-b, #2a63ff)' },
   { pts: '58,172 96,204 44,202', fill: () => 'var(--p3r-cyan, #35d1e8)' },
   { pts: '150,180 180,214 130,206', fill: (m) => (m ? 'var(--p3r-magenta, #f0417f)' : 'var(--p3r-blue-deep, #0a3bd6)') },
-  { pts: '14,138 42,124 38,158', fill: () => '#a8e4f2' },
+  { pts: '14,138 42,124 38,158', fill: () => 'var(--p3r-shard-c, #a8e4f2)' },
   { pts: '196,60 212,92 184,84', fill: () => 'var(--p3r-blue, #1b57ff)', op: 0.75 },
 ];
 
@@ -286,7 +288,7 @@ export const ShatteredStar = ({ className = 'mx-auto w-[190px]', magenta = false
       {/* 中央星：白描边 + 青填充（入场 pop 就位，作为碎片的锚不悬浮） */}
       <motion.path
         d={`${d}Z`}
-        fill="#7fd8ee"
+        fill="var(--p3r-cyan-mid, #7fd8ee)"
         stroke="#ffffff"
         strokeWidth="8"
         strokeLinejoin="miter"
@@ -329,7 +331,7 @@ export const P3PageHeader = ({
           type="button"
           onClick={onBack}
           aria-label="返回"
-          className="mb-2 flex h-10 w-10 items-center justify-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
+          className="mb-2 flex h-10 w-10 items-center justify-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
         >
           <span aria-hidden className="block h-[15px] w-[13px]" style={{ background: P3R.ink, clipPath: 'polygon(100% 0, 100% 100%, 0 50%)' }} />
         </button>
@@ -346,6 +348,7 @@ export const P3PageHeader = ({
           />
         )}
         <motion.h1
+          data-vt="title"
           className="text-[46px] font-black italic leading-[0.95] tracking-tight"
           style={{ color: P3R.ink, fontFamily: '"Noto Sans SC Black", "Velvet Sans SC", sans-serif' }}
           // 终态用负 inset 外扩:inset(0%) 会贴盒裁掉 Arial Black 斜体的右侧突出部(统计页标题截断根因)
@@ -358,7 +361,7 @@ export const P3PageHeader = ({
         {ticks && (
           <span aria-hidden className="mb-2.5 flex shrink-0 items-start gap-1">
             <motion.span className="h-[13px] w-[17px]" style={{ background: P3R.cyan, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} {...tickMotion(0.3)} />
-            <motion.span className="mt-[3px] h-[11px] w-[13px]" style={{ background: '#9adcee', clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} {...tickMotion(0.4)} />
+            <motion.span className="mt-[3px] h-[11px] w-[13px]" style={{ background: 'var(--p3r-shard-d, #9adcee)', clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} {...tickMotion(0.4)} />
           </span>
         )}
       </div>
@@ -456,8 +459,8 @@ export const SlantButton = ({
   disabled?: boolean;
 }) => {
   const skin: Record<string, CSSProperties> = {
-    primary: { background: P3R.blue, color: '#fff' },
-    soft: { background: '#aee5f2', color: P3R.ink },
+    primary: { background: P3R.blue, color: P3R.on },
+    soft: { background: 'var(--p3r-soft, #aee5f2)', color: P3R.ink },
     ghost: { background: P3R.cyanFaint, color: P3R.ink },
     danger: { background: P3R.magenta, color: '#fff' },
   };
@@ -477,7 +480,7 @@ export const SlantButton = ({
       }}
       aria-label={ariaLabel}
       disabled={disabled}
-      className={`relative select-none px-6 py-2.5 text-[16px] font-black tracking-wide active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff] focus-visible:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed ${className ?? ''}`}
+      className={`relative select-none px-6 py-2.5 text-[16px] font-black tracking-wide active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)] focus-visible:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed ${className ?? ''}`}
       style={{ clipPath: slantClip(10), ...skin[tone], ...style }}
     >
       {children}

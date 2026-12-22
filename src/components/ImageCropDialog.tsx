@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'motion/react';
 import { cropAndCompressRect, cropAndCompressSquare, readAsDataUrl } from '@/utils/imageCrop';
 import { Range } from '@/ui/components/Range';
+import { SheetModal } from '@/components/SheetModal';
+import { AltButton, FormError } from '@/ui/dialog/parts';
+import { Z } from '@/utils/zIndex';
 
 /**
  * 用户交互式头像裁切弹窗
@@ -10,7 +11,6 @@ import { Range } from '@/ui/components/Range';
  * - 滑块缩放 + 拖动定位
  * - 计算基于 CSS transform，确认时用 Canvas 绘制最终图
  * - 自适应压缩到 ≤ 80 KB（默认）再返回给调用方
- * - 通过 React Portal 直接挂到 body，避开父级 transform 的定位陷阱
  */
 
 const VIEW_LONG = 280;   // 视窗长边像素
@@ -32,6 +32,12 @@ interface Props {
   onCancel: () => void;
   onConfirm: (dataUrl: string) => void | Promise<void>;
 }
+
+/** 同伴详情是自己铺的 z-150 整屏层，SheetModal 固定在 50，从那里打开会被盖住：把裁切这一层抬到同一段，后开的在上面 */
+const lift = (el: HTMLElement | null) => {
+  const layer = el?.closest<HTMLElement>('.vs');
+  if (layer) layer.style.zIndex = String(Z.system);
+};
 
 export function ImageCropDialog({
   isOpen,
@@ -212,159 +218,100 @@ export function ImageCropDialog({
     }
   };
 
-  if (!isOpen || !file) return null;
+  const ratio = aspectRatio === 1 ? '1:1' : aspectRatio < 1 ? `1:${(1 / aspectRatio).toFixed(1)}` : `${aspectRatio.toFixed(1)}:1`;
 
-  const content = (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
-        style={{ position: 'fixed' }}
-        onClick={() => !busy && onCancel()}
-      >
-        <motion.div
-          initial={{ scale: 0.95, opacity: 0, y: 8 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          exit={{ scale: 0.95, opacity: 0 }}
-          transition={{ type: 'spring', damping: 22, stiffness: 280 }}
-          className="w-full max-w-md max-h-[92vh] overflow-y-auto bg-white dark:bg-gray-900 rounded-3xl shadow-2xl"
-          onClick={(e) => e.stopPropagation()}
+  return (
+    <SheetModal
+      isOpen={isOpen && !!file}
+      onClose={onCancel}
+      busy={busy}
+      title={title}
+      // 小屏（320 宽）上要给 280 的视窗留够左右
+      tight
+      footer={
+        <div className="flex gap-2.5">
+          <button type="button" onClick={onCancel} disabled={busy} className="flex-1 rounded-xl bg-gray-100 disabled:opacity-50 dark:bg-gray-800">取消</button>
+          <button type="button" onClick={useAutoCenter} disabled={!file || busy} className="flex-1 rounded-xl bg-gray-100 disabled:opacity-50 dark:bg-gray-800">自动居中</button>
+          <button type="button" onClick={confirm} disabled={!src || busy} className="flex-1 rounded-xl bg-primary text-white disabled:opacity-50">{busy ? '处理中…' : '完成裁切'}</button>
+        </div>
+      }
+    >
+      {/* 预览视窗。touchAction: none + 指针捕获：手指在图上怎么拖，抽屉和页面都不跟着动 */}
+      <div ref={lift} className="flex justify-center">
+        <div
+          className="relative overflow-hidden rounded-2xl select-none"
+          style={{
+            width: VIEW_W,
+            height: VIEW_H,
+            background:
+              'repeating-conic-gradient(rgba(148,163,184,0.18) 0% 25%, rgba(148,163,184,0.06) 0% 50%) 50% / 20px 20px',
+            cursor: isDragging ? 'grabbing' : 'grab',
+            touchAction: 'none',
+          }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
         >
-          <div className="px-6 pt-5 pb-3 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between sticky top-0 bg-white dark:bg-gray-900 z-10">
-            <div>
-              <h2 className="text-base font-bold text-gray-900 dark:text-white">{title}</h2>
-              <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-                拖动定位 · 滑块缩放 · 输出为 {aspectRatio === 1 ? '1:1' : aspectRatio < 1 ? `1:${(1 / aspectRatio).toFixed(1)}` : `${aspectRatio.toFixed(1)}:1`} 画幅
-              </p>
-            </div>
-            <button
-              onClick={() => !busy && onCancel()}
-              className="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 flex items-center justify-center"
-              aria-label="取消"
-            >✕</button>
-          </div>
+          {src && natural ? (
+            // 关键点：
+            // 1. 仅显式给 width，height 用 'auto' 交给浏览器按自然比例算出
+            // 2. 追加 aspect-ratio CSS 作为第二道保险（若浏览器不支持 auto height 计算）
+            // 3. 外层 transform 统一用 scale(zoom) 放大，不会破坏内部比例
+            <img
+              ref={imgRef}
+              src={src}
+              alt="preview"
+              draggable={false}
+              width={Math.round(natural.w * baseScale)}
+              height={Math.round(natural.h * baseScale)}
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                width: natural.w * baseScale,
+                height: 'auto',
+                aspectRatio: `${natural.w} / ${natural.h}`,
+                transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})`,
+                transformOrigin: '0 0',
+                pointerEvents: 'none',
+                userSelect: 'none',
+                maxWidth: 'none',
+                maxHeight: 'none',
+                display: 'block',
+              }}
+            />
+          ) : (
+            !err && <div className="flex h-full w-full items-center justify-center text-[13px]">加载中…</div>
+          )}
+          <div className="pointer-events-none absolute inset-0 ring-2 ring-white/50 rounded-2xl" />
+          <div className="pointer-events-none absolute inset-0 rounded-2xl" style={{
+            boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.25)',
+          }} />
+        </div>
+      </div>
 
-          <div className="p-6 space-y-4">
-            {/* 预览视窗 */}
-            <div className="flex justify-center">
-              <div
-                className="relative overflow-hidden rounded-2xl select-none"
-                style={{
-                  width: VIEW_W,
-                  height: VIEW_H,
-                  background:
-                    'repeating-conic-gradient(rgba(148,163,184,0.18) 0% 25%, rgba(148,163,184,0.06) 0% 50%) 50% / 20px 20px',
-                  cursor: isDragging ? 'grabbing' : 'grab',
-                  touchAction: 'none',
-                }}
-                onPointerDown={onPointerDown}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerUp}
-                onPointerCancel={onPointerUp}
-              >
-                {src && natural ? (
-                  // 关键点：
-                  // 1. 仅显式给 width，height 用 'auto' 交给浏览器按自然比例算出
-                  // 2. 追加 aspect-ratio CSS 作为第二道保险（若浏览器不支持 auto height 计算）
-                  // 3. 外层 transform 统一用 scale(zoom) 放大，不会破坏内部比例
-                  <img
-                    ref={imgRef}
-                    src={src}
-                    alt="preview"
-                    draggable={false}
-                    width={Math.round(natural.w * baseScale)}
-                    height={Math.round(natural.h * baseScale)}
-                    style={{
-                      position: 'absolute',
-                      left: 0,
-                      top: 0,
-                      width: natural.w * baseScale,
-                      height: 'auto',
-                      aspectRatio: `${natural.w} / ${natural.h}`,
-                      transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})`,
-                      transformOrigin: '0 0',
-                      pointerEvents: 'none',
-                      userSelect: 'none',
-                      maxWidth: 'none',
-                      maxHeight: 'none',
-                      display: 'block',
-                    }}
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-xs text-gray-400">
-                    {err ? err : '加载中…'}
-                  </div>
-                )}
-                <div className="pointer-events-none absolute inset-0 ring-2 ring-white/50 rounded-2xl" />
-                <div className="pointer-events-none absolute inset-0 rounded-2xl" style={{
-                  boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.25)',
-                }} />
-              </div>
-            </div>
+      {/* 缩放滑块 */}
+      <div className="mt-3 flex items-center gap-3 text-[13px]">
+        <span aria-hidden>缩小</span>
+        <Range
+          aria-label="缩放"
+          min={1}
+          max={3}
+          step={0.02}
+          value={zoom}
+          onChange={(e) => setZoom(parseFloat(e.target.value))}
+          disabled={!src || busy}
+          className="min-w-0 flex-1"
+        />
+        <span aria-hidden>放大</span>
+        <AltButton className="vf-sm" onClick={reset} disabled={busy}>重置</AltButton>
+      </div>
+      <p className="mt-2 text-center text-[13px] leading-relaxed">拖动定位 · 滑块缩放 · 输出为 {ratio} 画幅</p>
 
-            {/* 缩放滑块 */}
-            <div className="flex items-center gap-3">
-              <span className="text-[10px] text-gray-400">缩小</span>
-              <Range
-                min={1}
-                max={3}
-                step={0.02}
-                value={zoom}
-                onChange={(e) => setZoom(parseFloat(e.target.value))}
-                disabled={!src || busy}
-                className="flex-1"
-              />
-              <span className="text-[10px] text-gray-400">放大</span>
-              <button
-                onClick={reset}
-                disabled={busy}
-                className="text-[10px] font-semibold text-gray-500 dark:text-gray-400 px-2 py-1 rounded-md bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-40"
-              >
-                重置
-              </button>
-            </div>
-
-            {err && (
-              <div className="text-xs text-rose-500 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2">
-                {err}
-              </div>
-            )}
-
-            <div className="grid grid-cols-3 gap-2 pt-1">
-              <button
-                onClick={() => !busy && onCancel()}
-                disabled={busy}
-                className="py-2.5 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors disabled:opacity-50"
-              >
-                取消
-              </button>
-              <button
-                onClick={useAutoCenter}
-                disabled={!file || busy}
-                className="py-2.5 rounded-xl text-sm font-semibold bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors disabled:opacity-50"
-              >
-                自动居中
-              </button>
-              <motion.button
-                whileTap={{ scale: 0.97 }}
-                onClick={confirm}
-                disabled={!src || busy}
-                className="py-2.5 rounded-xl text-sm font-bold text-white shadow-md disabled:opacity-50 bg-gradient-to-br from-indigo-500 to-purple-600"
-              >
-                {busy ? '处理中…' : '完成裁切'}
-              </motion.button>
-            </div>
-          </div>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+      <FormError>{err}</FormError>
+    </SheetModal>
   );
-
-  // Portal 到 document.body，避免父级 motion.div (transform) 创建的 containing block 把 fixed 定位卡在祖先内部
-  if (typeof document === 'undefined') return null;
-  return createPortal(content, document.body);
 }
 
 /** dataURL 近似字节数 */

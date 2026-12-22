@@ -7,15 +7,14 @@
  *   - 最近同步时间
  *
  * 操作：
- *   - 祈愿（每日一次，+3 SP 给对方；双向互祈会额外显示）
- *   - 邀请 COOP（占位，disabled，"即将开放"）
- *   - 解除好友（移到"更多"里，二次确认）
+ *   - 祈愿（每日一次；双向互祈会额外显示）和 COOP（邀请 / 响应 / 撤回，按 bond 状态走）：放在弹窗底部
+ *   - 解除好友（二次确认）
+ *
+ * 名片本身是固定的深紫底，不跟频道换；外壳、按钮、确认窗都是标准件。
  */
 
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { OnlineStarBadge } from './OnlineStarBadge';
-import { motion, AnimatePresence } from 'motion/react';
-import { createPortal } from 'react-dom';
 // 雷达图（recharts，400KB 上下）按需分包：只有打开资料卡才下载（第 4 轮）
 const ConfidantRadar = lazy(() => import('./ConfidantRadar'));
 import { useCloudSocialStore } from '@/store/cloudSocial';
@@ -36,6 +35,10 @@ import { GUEST_LV_HARD, GUEST_LV_NORMAL } from '@/utils/levelDifficulty';
 import { PactPanel } from './PactPanel';
 import { usePactStatus } from './PactTag';
 import { GoalLine, PRESENCE_NIGHT, SwapFaces, swapTagProps, useStatusSwap } from '@/components/profile/PresenceLine';
+import { SheetModal } from '@/components/SheetModal';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { DangerButton, FormError } from '@/ui/dialog/parts';
+import { OverDetail } from './PactModals';
 
 const ATTR_ORDER: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
 const DEFAULT_ATTR_LABELS: Record<AttributeId, string> = {
@@ -131,6 +134,8 @@ export function OnlineConfidantProfileCard({
   const [severing, setSevering] = useState(false);
   const [severConfirm, setSeverConfirm] = useState(false);
   const [severError, setSeverError] = useState('');
+  // 组件一直挂着：确认窗开着时名片从外面被关掉（比如对方先解除了），不收起来的话，下次打开别人的名片它会自己弹出来
+  useEffect(() => { setSeverConfirm(false); setSeverError(''); }, [isOpen, profile?.id]);
   const [selectedAttr, setSelectedAttr] = useState<AttributeId>('knowledge');
   // 选项卡：五维（默认）/ 一起进步（v2.7.0.6：面板从卡底挪进来，名片不再拉得很长）
   const [tab, setTab] = useState<'attrs' | 'pact'>('attrs');
@@ -191,446 +196,199 @@ export function OnlineConfidantProfileCard({
     }
   };
 
-  if (!isOpen || !profile) return null;
+  const name = profile?.nickname || profile?.userId || '未命名客人';
+  const initial = (profile?.nickname?.[0] || profile?.userId?.[0] || '?').toUpperCase();
 
-  const name = profile.nickname || profile.userId || '未命名客人';
-  const initial = (profile.nickname?.[0] || profile.userId?.[0] || '?').toUpperCase();
-  const canPrayDisabledReason = !cloudUser
-    ? '登录后可祈愿'
-    : alreadyPrayed
-      ? `今天已祈愿 · ${resetText}刷新`
-      : '';
+  // 底部两个按钮，各自带一行小字。平时祈愿是主按钮；对方发来提议时换成 COOP。
+  // 字写成 JSX 不写成字符串：主题包改文案只认 JSX 里的字
+  const coopCalls = coopStatus === 'pending_theirs';
+  const coop: { label: ReactNode; note: ReactNode; onClick?: () => void } =
+    coopStatus === 'linked' ? { label: <>已缔结 COOP</>, note: <>{localCardArchived === true ? '在「归档」里找 Ta' : localCardArchived === false ? '在同伴列表里找 Ta' : '同步后会出现在同伴里'}</> }
+    : coopStatus === 'pending_mine' ? { label: <>等 Ta 响应</>, note: <>提议已发出，可以撤回</>, onClick: () => setWithdrawConfirm(true) }
+    : coopCalls ? { label: <>响应 COOP</>, note: <>Ta 发来了提议</>, onClick: () => { if (relatedBond) onAcceptCoop(relatedBond); } }
+    : coopStatus === 'cooldown_rejected' || coopStatus === 'cooldown_severed' ? { label: <>冷却中</>, note: cooldownText }
+    : { label: <>邀请 COOP</>, note: <>缔结在线同伴</>, onClick: onProposeCoop };
+  const actionCls = (main: boolean) => `w-full rounded-xl disabled:opacity-50 ${main ? 'bg-primary text-white' : 'bg-gray-100 dark:bg-gray-800'}`;
+  const noteCls = 'mb-1 text-center text-xs text-gray-600 dark:text-gray-300';
 
-  return createPortal(
-    <AnimatePresence>
-      <motion.div
-        key="bg"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[190] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-        onClick={onClose}
-      >
-        <motion.div
-          key="modal"
-          initial={{ opacity: 0, y: 14, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 10, scale: 0.97 }}
-          transition={{ type: 'spring', damping: 22, stiffness: 260 }}
-          onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl"
-          style={{
-            background: 'linear-gradient(180deg, #1c1b3a 0%, #0e0e25 100%)',
-            border: '1px solid rgba(196,181,253,0.22)',
-            boxShadow: '0 30px 80px rgba(0,0,0,0.5), 0 0 50px rgb(var(--color-battle-rgb) / 0.22)',
-          }}
-        >
-          {/* Header */}
-          <div className="relative px-5 pt-5 pb-4">
-            <div
-              className="text-[10px] tracking-[0.5em] font-bold mb-2"
-              style={{ color: '#fbbf24' }}
-            >
-              GUEST PROFILE
+  return (
+    <>
+      <SheetModal
+        isOpen={isOpen && !!profile} onClose={onClose} title="客人名片" ghost="GUEST"
+        footer={
+          <div className="flex items-end gap-3">
+            <div className="min-w-0 flex-1">
+              <p className={noteCls}>{coop.note}</p>
+              <button type="button" onClick={coop.onClick} disabled={!coop.onClick} aria-label={coopStatus === 'pending_mine' ? '等 Ta 响应（点这里可以撤回提议）' : undefined} className={actionCls(coopCalls)}>{coop.label}</button>
             </div>
-            <div className="flex items-start gap-3">
-              <div className="w-16 h-16 rounded-full overflow-hidden bg-indigo-500/20 text-indigo-200 font-black text-2xl flex items-center justify-center flex-shrink-0 border border-white/10">
-                {profile.avatarUrl ? (
-                  <img src={profile.avatarUrl} alt={name} className="w-full h-full object-cover" draggable={false} />
-                ) : (
-                  initial
-                )}
-              </div>
-              <div className="flex-1 min-w-0 pt-0.5">
-                <div className="flex min-w-0 items-center gap-1.5 text-lg font-serif" style={{ color: '#f5e6ff' }}>
-                  <OnlineStarBadge glow={beenPrayedByThem && !alreadyPrayed} ink="#c9a6ff" size={13} />
-                  {/* 同 ConfidantCard：行内 overflow:hidden 会按字体内容区裁掉字的下沿 */}
-                  <span className="block truncate">{name}</span>
-                </div>
-                <div className="text-[11px] truncate" style={{ color: '#a89dc0' }}>
-                  @{profile.userId ?? '—'}
-                </div>
-                <div className="flex items-center gap-2 mt-1.5 text-[10px]">
-                  <span
-                    className="px-1.5 py-0.5 rounded-full font-bold tracking-widest"
-                    style={{
-                      background: 'rgba(16,185,129,0.15)',
-                      color: '#6ee7b7',
-                      border: '1px solid rgba(16,185,129,0.35)',
-                    }}
-                  >
-                    ONLINE
-                  </span>
-                  {/* 困难档的人，等级在别人眼里也是红的（R19）。
-                      对方档位靠 CloudProfile.levelDifficulty 带过来；拿不到就按普通显示。 */}
-                  <span
-                    className={`tabular-nums font-bold ${lvSwap.preset ? 'cursor-pointer' : ''}`}
-                    style={{ color: profile.levelDifficulty === 'hard' ? GUEST_LV_HARD : GUEST_LV_NORMAL }}
-                    {...swapTagProps(lvSwap, `LV ${totalLv}`)}
-                  >
-                    <SwapFaces swap={lvSwap} lv={<>LV {totalLv}</>} />
-                  </span>
-                </div>
-              </div>
-              <button
-                onClick={onClose}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-sm"
-                style={{ background: 'rgba(255,255,255,0.06)', color: '#c8c2e0' }}
-                aria-label="关闭"
-              >✕</button>
+            <div className="min-w-0 flex-1">
+              <p className={noteCls}>{!cloudUser ? '登录后可祈愿' : alreadyPrayed ? `${resetText}刷新` : beenPrayedByThem ? 'Ta 已为你祈愿 · 双方各 +2 SP' : '双方各 +2 SP'}</p>
+              <button type="button" onClick={() => void handlePray()} disabled={!cloudUser || alreadyPrayed || prayerPending} className={actionCls(!coopCalls)}>
+                {prayerPending ? '祈愿中…' : alreadyPrayed ? '今日已祈愿' : '为 Ta 祈愿'}
+              </button>
             </div>
-            {/* 名片目标（v2.7.0.6 第 6 项） */}
-            {profile.goal && (
-              <div className="mt-3 rounded-xl px-3 py-2" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(196,181,253,0.18)' }}>
-                <GoalLine goal={profile.goal} colors={PRESENCE_NIGHT} />
-                {profile.goal.subtitle && <div className="mt-0.5 truncate text-[10px]" style={{ color: '#8f86ad' }}>{profile.goal.subtitle}</div>}
-              </div>
-            )}
           </div>
-
-          <div
-            className="mx-5 h-px"
-            style={{ background: 'linear-gradient(90deg, transparent, rgba(196,181,253,0.35), transparent)' }}
-          />
-
-          {/* 选项卡：FIVE ATTRIBUTES / TOGETHER（不是好友就只有五维） */}
-          <div className="px-5 pt-3 pb-2">
-            <div className="flex items-end justify-between mb-1.5">
-              {friendship ? (
-                <div role="tablist" className="flex items-end gap-4">
-                  <ProfileTab on={tab === 'attrs'} onClick={() => setTab('attrs')}>FIVE ATTRIBUTES</ProfileTab>
-                  <ProfileTab on={tab === 'pact'} onClick={() => setTab('pact')} dot={pactStatus?.tone === 'hot'}>TOGETHER</ProfileTab>
-                </div>
-              ) : (
-                <div
-                  className="text-[10px] tracking-[0.3em] font-bold"
-                  style={{ color: '#8b84a8' }}
-                >
-                  FIVE ATTRIBUTES
-                </div>
-              )}
-              {tab === 'attrs' && (
-                <div className="pb-1.5 text-[9px] tracking-wider" style={{ color: '#6b6591' }}>
-                  外圈 = LV {radarMax}
-                </div>
-              )}
-            </div>
-            {tab === 'pact' && friendship ? (
-              <div className="flex flex-col justify-center pt-1" style={{ minHeight: attrsHeight || undefined }}>
-                <PactPanel partnerId={profile.id} partnerName={name} isConfidant={isConfidant} surface="night" bare proposeLabel="发起共同行动" />
-              </div>
-            ) : (
-            <div ref={attrsRef}>
-            <div className="h-48 -mx-2">
-              <Suspense fallback={null}>
-                <ConfidantRadar radarData={radarData} radarMax={radarMax} />
-              </Suspense>
-            </div>
-            <div className="grid grid-cols-5 gap-1.5 mt-1">
-              {radarData.map(axis => {
-                const active = axis.id === selectedAttr;
-                return (
-                  <button
-                    key={axis.id}
-                    type="button"
-                    onClick={() => setSelectedAttr(axis.id)}
-                    className="min-w-0 rounded-lg px-1.5 py-1.5 text-center border transition-colors"
-                    style={{
-                      background: active ? 'rgb(var(--color-battle-rgb) / 0.26)' : 'rgba(255,255,255,0.04)',
-                      borderColor: active ? 'rgba(196,181,253,0.5)' : 'rgba(196,181,253,0.14)',
-                      color: active ? '#f5e6ff' : '#a89dc0',
-                    }}
-                  >
-                    <div className="text-[9px] font-bold truncate">{axis.axis}</div>
-                    <div className="text-[9px] tabular-nums opacity-75">LV{axis.value}</div>
-                  </button>
-                );
-              })}
-            </div>
+        }
+      >
+        {profile && (
+          <div className="space-y-3">
+            <OverDetail />
             <div
-              className="mt-2 rounded-xl px-3 py-2 text-center border"
+              className="overflow-hidden rounded-3xl"
               style={{
-                background: 'linear-gradient(135deg, rgba(196,181,253,0.14), rgb(var(--color-battle-rgb) / 0.06))',
-                borderColor: 'rgba(196,181,253,0.25)',
+                background: 'linear-gradient(180deg, #1c1b3a 0%, #0e0e25 100%)',
+                border: '1px solid rgba(196,181,253,0.22)',
+                boxShadow: '0 12px 30px rgba(0,0,0,0.35), 0 0 30px rgb(var(--color-battle-rgb) / 0.22)',
               }}
             >
-              <div className="text-[9px] tracking-[0.18em] font-bold uppercase" style={{ color: '#8b84a8' }}>
-                {selectedName}
-              </div>
-              <div className="mt-0.5 text-sm font-black tabular-nums" style={{ color: '#f5e6ff' }}>
-                LV{selectedLevel}: {selectedTitle}
-              </div>
-            </div>
-            {/* 两枚迷你统计：总点数 / 已解锁 */}
-            <div className="grid grid-cols-2 gap-2 mt-2">
-              <div
-                className="rounded-xl px-3 py-2 text-center border"
-                style={{
-                  background: 'linear-gradient(135deg, rgb(var(--color-battle-rgb) / 0.18), rgb(var(--color-battle-rgb) / 0.06))',
-                  borderColor: 'rgba(196,181,253,0.25)',
-                }}
-              >
-                <div className="text-[9px] tracking-[0.18em] font-bold" style={{ color: '#8b84a8' }}>
-                  TOTAL POINTS
+              <div className="px-4 pb-4 pt-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-indigo-500/20 text-2xl font-black text-indigo-200">
+                    {profile.avatarUrl ? <img src={profile.avatarUrl} alt="" className="h-full w-full object-cover" draggable={false} /> : initial}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 items-center gap-1.5 text-lg font-serif" style={{ color: '#f5e6ff' }}>
+                      <OnlineStarBadge glow={beenPrayedByThem && !alreadyPrayed} ink="#c9a6ff" size={13} />
+                      {/* 同 ConfidantCard：行内 overflow:hidden 会按字体内容区裁掉字的下沿 */}
+                      <span className="block truncate">{name}</span>
+                    </div>
+                    <div className="truncate text-xs" style={{ color: '#a89dc0' }}>@{profile.userId ?? '—'}</div>
+                    <div className="mt-1.5 flex items-center gap-2 text-xs">
+                      <span
+                        className="rounded-full px-2 py-0.5 font-bold tracking-wider"
+                        style={{ background: 'rgba(16,185,129,0.15)', color: '#6ee7b7', border: '1px solid rgba(16,185,129,0.35)' }}
+                      >
+                        ONLINE
+                      </span>
+                      {/* 困难档的人，等级在别人眼里也是红的（R19）。
+                          对方档位靠 CloudProfile.levelDifficulty 带过来；拿不到就按普通显示。 */}
+                      <span
+                        className={`tabular-nums font-bold ${lvSwap.preset ? 'cursor-pointer' : ''}`}
+                        style={{ color: profile.levelDifficulty === 'hard' ? GUEST_LV_HARD : GUEST_LV_NORMAL }}
+                        {...swapTagProps(lvSwap, `LV ${totalLv}`)}
+                      >
+                        <SwapFaces swap={lvSwap} lv={<>LV {totalLv}</>} />
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div className="text-base font-black tabular-nums mt-0.5" style={{ color: '#e9d5ff' }}>
-                  {(profile.totalPoints ?? 0).toLocaleString()}
-                </div>
-              </div>
-              <div
-                className="rounded-xl px-3 py-2 text-center border"
-                style={{
-                  background: 'linear-gradient(135deg, rgba(245,158,11,0.18), rgba(245,158,11,0.06))',
-                  borderColor: 'rgba(252,211,77,0.25)',
-                }}
-              >
-                <div className="text-[9px] tracking-[0.18em] font-bold" style={{ color: '#a89070' }}>
-                  UNLOCKED
-                </div>
-                <div className="text-base font-black tabular-nums mt-0.5" style={{ color: '#fde68a' }}>
-                  {profile.unlockedCount ?? 0}
-                </div>
-              </div>
-            </div>
-            {profile.lastSyncedAt && (
-              <div className="text-[10px] text-center mt-2" style={{ color: '#6b6591' }}>
-                最近同步：{formatLastSync(profile.lastSyncedAt)}
-              </div>
-            )}
-            </div>
-            )}
-          </div>
-
-          {/* 行动区 */}
-          <div className="px-5 pt-3 pb-5">
-            <div className="grid grid-cols-2 gap-2">
-              {/* 祈愿按钮 */}
-              <motion.button
-                whileTap={{ scale: alreadyPrayed || prayerPending ? 1 : 0.97 }}
-                onClick={handlePray}
-                disabled={!cloudUser || alreadyPrayed || prayerPending}
-                className="relative py-3 rounded-xl overflow-hidden text-sm font-bold text-white disabled:opacity-55"
-                style={{
-                  background: alreadyPrayed
-                    ? 'linear-gradient(135deg, #4b5563, #374151)'
-                    : 'linear-gradient(135deg, #f59e0b, #d97706)',
-                  boxShadow: alreadyPrayed ? 'none' : '0 6px 20px rgba(245,158,11,0.35)',
-                }}
-              >
-                <div className="flex items-center justify-center gap-1.5">
-                  <span className="text-base">✦</span>
-                  <span>{prayerPending ? '祈愿中…' : alreadyPrayed ? '今日已祈愿' : '为 Ta 祈愿'}</span>
-                </div>
-                <div className="text-[10px] opacity-80 mt-0.5">
-                  {alreadyPrayed ? `${resetText}刷新` : '双方各 +2 SP'}
-                </div>
-                {/* 对方已为我祈愿 / 双向互祈 提示徽标 */}
-                {!alreadyPrayed && beenPrayedByThem && (
-                  <span
-                    className="absolute top-1.5 right-1.5 px-1 py-[1px] rounded text-[9px] font-black tracking-wider"
-                    style={{
-                      background: 'rgba(255,255,255,0.9)',
-                      color: '#b45309',
-                    }}
-                  >
-                    RECIP?
-                  </span>
+                {/* 名片目标（v2.7.0.6 第 6 项） */}
+                {profile.goal && (
+                  <div className="mt-3 rounded-xl px-3 py-2" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(196,181,253,0.18)' }}>
+                    <GoalLine goal={profile.goal} colors={PRESENCE_NIGHT} />
+                    {profile.goal.subtitle && <div className="mt-0.5 truncate text-xs" style={{ color: '#a89dc0' }}>{profile.goal.subtitle}</div>}
+                  </div>
                 )}
-              </motion.button>
+              </div>
 
-              {/* COOP 按钮：根据 bond 状态分岔 */}
-              {coopStatus === 'linked' ? (
-                <button
-                  disabled
-                  className="py-3 rounded-xl text-sm font-bold text-white cursor-default"
-                  style={{
-                    background: 'linear-gradient(135deg, #10b981, #059669)',
-                    boxShadow: '0 6px 20px rgba(16,185,129,0.35)',
-                  }}
-                >
-                  <div className="flex items-center justify-center gap-1.5">
-                    <span className="text-base">✦</span>
-                    <span>已缔结 COOP</span>
-                  </div>
-                  <div className="text-[10px] opacity-80 mt-0.5">{localCardArchived === true ? '在「归档」里找 Ta' : localCardArchived === false ? '在同伴列表里找 Ta' : '同步后会出现在同伴里'}</div>
-                </button>
-              ) : coopStatus === 'pending_mine' && withdrawConfirm ? (
-                <div
-                  className="flex flex-col justify-center gap-1.5 rounded-xl px-2 py-2"
-                  style={{ background: 'rgba(148,163,184,0.12)', border: '1px solid rgba(196,181,253,0.3)' }}
-                >
-                  <div className="text-center text-[11px] font-bold" style={{ color: '#f5e6ff' }}>撤回这次提议？</div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <button
-                      onClick={() => setWithdrawConfirm(false)}
-                      disabled={withdrawing}
-                      className="rounded-md py-1 text-[11px] disabled:opacity-40"
-                      style={{ background: 'rgba(255,255,255,0.08)', color: '#c8c2e0' }}
-                    >
-                      不撤
-                    </button>
-                    <button
-                      onClick={() => void handleWithdraw()}
-                      disabled={withdrawing}
-                      className="rounded-md py-1 text-[11px] font-bold text-white disabled:opacity-40"
-                      style={{ background: 'linear-gradient(135deg, rgb(var(--color-bond-rgb)), rgba(79,70,229,0.9))' }}
-                    >
-                      {withdrawing ? '…' : '撤回'}
-                    </button>
-                  </div>
+              <div className="mx-4 h-px" style={{ background: 'linear-gradient(90deg, transparent, rgba(196,181,253,0.35), transparent)' }} />
+
+              {/* 选项卡：FIVE ATTRIBUTES / TOGETHER（不是好友就只有五维） */}
+              <div className="px-4 pb-4 pt-3">
+                <div className="mb-1.5 flex flex-wrap items-end justify-between gap-x-3">
+                  {friendship ? (
+                    <div role="tablist" className="flex items-end gap-4">
+                      <ProfileTab on={tab === 'attrs'} onClick={() => setTab('attrs')}>FIVE ATTRIBUTES</ProfileTab>
+                      <ProfileTab on={tab === 'pact'} onClick={() => setTab('pact')} dot={pactStatus?.tone === 'hot'}>TOGETHER</ProfileTab>
+                    </div>
+                  ) : (
+                    <div className="text-xs font-bold tracking-wider" style={{ color: '#a89dc0' }}>FIVE ATTRIBUTES</div>
+                  )}
+                  {tab === 'attrs' && <div className="pb-1.5 text-xs" style={{ color: '#8f86ad' }}>外圈 = LV {radarMax}</div>}
                 </div>
-              ) : coopStatus === 'pending_mine' ? (
-                <motion.button
-                  whileTap={{ scale: 0.97 }}
-                  onClick={() => setWithdrawConfirm(true)}
-                  aria-label="等 Ta 响应（点这里可以撤回提议）"
-                  className="py-3 rounded-xl text-sm font-bold text-gray-200"
-                  style={{
-                    background: 'linear-gradient(135deg, rgb(var(--color-bond-rgb) / 0.6), rgba(79,70,229,0.5))',
-                  }}
-                >
-                  <div className="flex items-center justify-center gap-1.5">
-                    <span className="text-base animate-pulse">…</span>
-                    <span>等 Ta 响应</span>
+                {tab === 'pact' && friendship ? (
+                  <div className="flex flex-col justify-center pt-1" style={{ minHeight: attrsHeight || undefined }}>
+                    <PactPanel partnerId={profile.id} partnerName={name} isConfidant={isConfidant} surface="night" bare proposeLabel="发起共同行动" />
                   </div>
-                  <div className="text-[10px] opacity-75 mt-0.5">点这里可以撤回</div>
-                </motion.button>
-              ) : coopStatus === 'pending_theirs' ? (
-                <motion.button
-                  whileTap={{ scale: 0.97 }}
-                  onClick={() => { if (relatedBond) onAcceptCoop(relatedBond); }}
-                  className="py-3 rounded-xl text-sm font-bold text-white shadow-md"
-                  style={{
-                    background: 'linear-gradient(135deg, #ec4899, #db2777)',
-                    boxShadow: '0 6px 20px rgba(236,72,153,0.4)',
-                  }}
-                >
-                  <div className="flex items-center justify-center gap-1.5">
-                    <span className="text-base">✦</span>
-                    <span>响应 COOP</span>
+                ) : (
+                  <div ref={attrsRef}>
+                    <div className="-mx-2 h-48">
+                      <Suspense fallback={null}>
+                        <ConfidantRadar radarData={radarData} radarMax={radarMax} />
+                      </Suspense>
+                    </div>
+                    <div className="mt-1 grid grid-cols-5 gap-1.5">
+                      {radarData.map(axis => {
+                        const active = axis.id === selectedAttr;
+                        return (
+                          <button
+                            key={axis.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setSelectedAttr(axis.id)}
+                            className="min-w-0 rounded-lg border px-1 py-1.5 text-center text-xs transition-colors"
+                            style={{
+                              background: active ? 'rgb(var(--color-battle-rgb) / 0.26)' : 'rgba(255,255,255,0.04)',
+                              borderColor: active ? 'rgba(196,181,253,0.5)' : 'rgba(196,181,253,0.14)',
+                              color: active ? '#f5e6ff' : '#a89dc0',
+                            }}
+                          >
+                            <div className="truncate font-bold">{axis.axis}</div>
+                            <div className="tabular-nums opacity-75">LV{axis.value}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div
+                      className="mt-2 rounded-xl border px-3 py-2 text-center"
+                      style={{
+                        background: 'linear-gradient(135deg, rgba(196,181,253,0.14), rgb(var(--color-battle-rgb) / 0.06))',
+                        borderColor: 'rgba(196,181,253,0.25)',
+                      }}
+                    >
+                      <div className="text-xs font-bold" style={{ color: '#a89dc0' }}>{selectedName}</div>
+                      <div className="mt-0.5 text-sm font-black tabular-nums" style={{ color: '#f5e6ff' }}>LV{selectedLevel}: {selectedTitle}</div>
+                    </div>
+                    {/* 两枚迷你统计：总点数 / 已解锁 */}
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      <div
+                        className="rounded-xl border px-2 py-2 text-center"
+                        style={{
+                          background: 'linear-gradient(135deg, rgb(var(--color-battle-rgb) / 0.18), rgb(var(--color-battle-rgb) / 0.06))',
+                          borderColor: 'rgba(196,181,253,0.25)',
+                        }}
+                      >
+                        <div className="text-xs font-bold" style={{ color: '#a89dc0' }}>TOTAL POINTS</div>
+                        <div className="mt-0.5 text-base font-black tabular-nums" style={{ color: '#e9d5ff' }}>{(profile.totalPoints ?? 0).toLocaleString()}</div>
+                      </div>
+                      <div
+                        className="rounded-xl border px-2 py-2 text-center"
+                        style={{
+                          background: 'linear-gradient(135deg, rgba(245,158,11,0.18), rgba(245,158,11,0.06))',
+                          borderColor: 'rgba(252,211,77,0.25)',
+                        }}
+                      >
+                        <div className="text-xs font-bold" style={{ color: '#c4a983' }}>UNLOCKED</div>
+                        <div className="mt-0.5 text-base font-black tabular-nums" style={{ color: '#fde68a' }}>{profile.unlockedCount ?? 0}</div>
+                      </div>
+                    </div>
+                    {profile.lastSyncedAt && <div className="mt-2 text-center text-xs" style={{ color: '#8f86ad' }}>最近同步：{formatLastSync(profile.lastSyncedAt)}</div>}
                   </div>
-                  <div className="text-[10px] opacity-85 mt-0.5">Ta 发来了提议</div>
-                </motion.button>
-              ) : coopStatus === 'cooldown_rejected' || coopStatus === 'cooldown_severed' ? (
-                <button
-                  disabled
-                  className="py-3 rounded-xl text-sm font-bold text-gray-400 cursor-default"
-                  style={{
-                    background: 'linear-gradient(135deg, rgba(148,163,184,0.15), rgba(148,163,184,0.1))',
-                    border: '1px dashed rgba(148,163,184,0.3)',
-                  }}
-                >
-                  <div className="flex items-center justify-center gap-1.5">
-                    <span className="text-base">⌛</span>
-                    <span>冷却中</span>
-                  </div>
-                  <div className="text-[10px] opacity-70 mt-0.5">
-                    {cooldownText}
-                  </div>
-                </button>
-              ) : (
-                <motion.button
-                  whileTap={{ scale: 0.97 }}
-                  onClick={onProposeCoop}
-                  className="py-3 rounded-xl text-sm font-bold text-white shadow-md"
-                  style={{
-                    background: 'linear-gradient(135deg, rgb(var(--color-bond-rgb)), rgb(var(--color-bond-bright-rgb)))',
-                    boxShadow: '0 6px 20px rgb(var(--color-bond-rgb) / 0.35)',
-                  }}
-                >
-                  <div className="flex items-center justify-center gap-1.5">
-                    <span className="text-base">⚔</span>
-                    <span>邀请 COOP</span>
-                  </div>
-                  <div className="text-[10px] opacity-85 mt-0.5">缔结在线同伴</div>
-                </motion.button>
-              )}
+                )}
+              </div>
             </div>
-
-            {withdrawError && (
-              <p className="mt-2 text-[10px] text-center" style={{ color: '#fca5a5' }}>{withdrawError}</p>
-            )}
-            {coopStatus === 'pending_mine' && withdrawConfirm && (
-              <p className="mt-2 text-[10px] text-center leading-relaxed" style={{ color: '#8f86ad' }}>撤回后 Ta 那边的邀请就失效了；不算冷却，想好了随时能重新发起。</p>
-            )}
 
             {/* SP 归处提示 */}
-            {!battleState && (
-              <p className="mt-3 text-[10px] text-center leading-relaxed" style={{ color: '#6b6591' }}>
-                Ta 给你的 SP 会先攒在通知里；开启逆影战场后自动入账。
-              </p>
-            )}
-            {canPrayDisabledReason && (
-              <p className="mt-3 text-[10px] text-center" style={{ color: '#6b6591' }}>
-                {canPrayDisabledReason}
-              </p>
-            )}
+            {!battleState && <p className="text-center text-xs leading-relaxed opacity-80">Ta 给你的 SP 会先攒在通知里；开启逆影战场后自动入账。</p>}
+            <DangerButton onClick={() => setSeverConfirm(true)} disabled={!friendship}>解除好友关系</DangerButton>
           </div>
+        )}
+      </SheetModal>
 
-          <div
-            className="mx-5 h-px"
-            style={{ background: 'linear-gradient(90deg, transparent, rgba(196,181,253,0.2), transparent)' }}
-          />
-
-          {/* 更多 / 解除 */}
-          <div className="px-5 pt-3 pb-5">
-            {!severConfirm ? (
-              <button
-                onClick={() => setSeverConfirm(true)}
-                disabled={!friendship}
-                className="w-full py-2 rounded-lg text-[11px] disabled:opacity-40"
-                style={{
-                  background: 'rgba(239,68,68,0.05)',
-                  color: '#fca5a5',
-                  border: '1px solid rgba(239,68,68,0.15)',
-                }}
-              >
-                解除好友关系
-              </button>
-            ) : (
-              <div
-                className="p-3 rounded-lg space-y-2"
-                style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}
-              >
-                <p className="text-[11px] leading-relaxed" style={{ color: '#fecaca' }}>
-                  确认要与 {name} 解除好友？<br />
-                  解除后 3 天内无法再次相互邀请。{hasLivePact && <><br />你们进行中的「一起进步」约定也会一起结束。</>}
-                </p>
-                {severError && (
-                  <p className="text-[10px]" style={{ color: '#fca5a5' }}>{severError}</p>
-                )}
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => { setSeverConfirm(false); setSeverError(''); }}
-                    disabled={severing}
-                    className="py-1.5 rounded-md text-[11px] disabled:opacity-40"
-                    style={{ background: 'rgba(255,255,255,0.06)', color: '#c8c2e0' }}
-                  >
-                    再想想
-                  </button>
-                  <button
-                    onClick={handleSever}
-                    disabled={severing}
-                    className="py-1.5 rounded-md text-[11px] font-bold text-white disabled:opacity-40"
-                    style={{ background: 'linear-gradient(135deg, #ef4444, #b91c1c)' }}
-                  >
-                    {severing ? '处理中…' : '确认解除'}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div
-            className="pb-4 pt-1 text-center text-[10px] tracking-[0.3em]"
-            style={{ color: '#4c4878' }}
-          >
-            —— THE VELVET ——
-          </div>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>,
-    document.body,
+      <ConfirmDialog
+        isOpen={isOpen && withdrawConfirm} title="撤回这次提议？" description="撤回后 Ta 那边的邀请就失效了；不算冷却，想好了随时能重新发起。"
+        cancelText="不撤" confirmText="撤回" busy={withdrawing} onCancel={() => setWithdrawConfirm(false)} onConfirm={() => void handleWithdraw()}
+      >
+        <OverDetail /><FormError>{withdrawError}</FormError>
+      </ConfirmDialog>
+      <ConfirmDialog
+        isOpen={isOpen && severConfirm} tone="danger" title="解除好友关系？"
+        description={hasLivePact ? `解除后，你和 ${name} 3 天内无法再次相互邀请。你们进行中的「一起进步」约定也会一起结束。` : `解除后，你和 ${name} 3 天内无法再次相互邀请。`}
+        cancelText="再想想" confirmText="确认解除" busy={severing} onCancel={() => { setSeverConfirm(false); setSeverError(''); }} onConfirm={() => void handleSever()}
+      >
+        <OverDetail /><FormError>{severError}</FormError>
+      </ConfirmDialog>
+    </>
   );
 }
 
@@ -644,8 +402,8 @@ function ProfileTab({ on, onClick, dot, children }: { on: boolean; onClick: () =
       role="tab"
       aria-selected={on}
       onClick={onClick}
-      className="relative pb-1.5 text-[10px] font-bold tracking-[0.22em]"
-      style={{ color: on ? '#f5e6ff' : '#8b84a8' }}
+      className="relative pb-1.5 text-xs font-bold tracking-wider"
+      style={{ color: on ? '#f5e6ff' : '#a89dc0' }}
     >
       {children}
       {dot && <span aria-hidden className="absolute -right-2 top-0 h-1.5 w-1.5 rounded-full bg-rose-400" />}

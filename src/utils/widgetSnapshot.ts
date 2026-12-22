@@ -350,7 +350,7 @@ export function buildWidgetSnapshot(pacts: CoopPact[] = []): WidgetSnapshot {
     dark: !!s.settings.darkMode && channel !== 'p5',
     channel,
     // 用着主题包：组件的强调色跟包走
-    accent: getActivePack()?.colors.light.accent ?? (channel === 'neutral' ? (s.settings.customThemeColor || ACCENT.neutral) : ACCENT[channel]),
+    accent: getActivePack()?.colors?.light.accent ?? (channel === 'neutral' ? (s.settings.customThemeColor || ACCENT.neutral) : ACCENT[channel]),
   };
 }
 

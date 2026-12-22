@@ -16,6 +16,9 @@ import { P5R, roughQuad, starPts } from '@/components/p5r/kit';
 import { TrialStrip } from '@/components/trial/TrialStrip';
 import { activeNavId, navEntry, navPress, resolveBottomNav, sidebarNavIds } from '@/utils/bottomNav';
 import type { NavEntryId, NavPress } from '@/utils/bottomNav';
+import { PackGlyph } from '@/components/themepack/PackGlyph';
+import { copyTable, copyText, latinName, useCopyVersion } from '@/i18n/core';
+import { usePackImage } from '@/themepack/runtime';
 
 // P5 侧栏选中角标的五角星点集（模块级算一次）
 const starPtsSidebar = starPts(50, 50, 48);
@@ -85,9 +88,11 @@ const ConfidantIcon = ({ filled }: { filled?: boolean }) => (
 // 黑猫剪影：猫头轮廓 + 双耳的最小表达（实心 currentColor，颜色交给使用处）。
 // 路径手工绘制：双耳直线锚定头顶，头部用单段椭圆弧合拢——顶点少，缩放到任意尺寸都干净。
 const CatSilhouetteIcon = ({ className = 'w-6 h-6' }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
-    <path d="M6.6 2.3 L10 5.55 Q12 5.1 14 5.55 L17.4 2.3 L18.33 7.3 A8 8.5 0 1 1 5.67 7.3 Z" />
-  </svg>
+  <PackGlyph slot="icon.assistant" className={className}>
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M6.6 2.3 L10 5.55 Q12 5.1 14 5.55 L17.4 2.3 L18.33 7.3 A8 8.5 0 1 1 5.67 7.3 Z" />
+    </svg>
+  </PackGlyph>
 );
 
 // 「记账」：¥ 硬币——与设置域 CoinIcon 同一图形语言；filled 态加粗笔画表达选中
@@ -159,7 +164,7 @@ interface NavItem { id: string; label: string; Icon: NavIcon }
 
 // 导航的形制（B+C 混合 IA 定稿）：首页固定在第 1 格、黑猫 ◈ 固定在中央（非路由），其余三格可在设置里自定义
 // （第 38 批 j，见 utils/bottomNav）；出厂是 行动 / 羁绊 / 菜单。settings 经「菜单」宫格到达；任务+记录已合并为「行动」页。
-const HOME_ITEM: NavItem = { id: 'dashboard', label: '首页', Icon: HomeIcon };
+const HOME_ITEM: NavItem = copyTable({ id: 'dashboard', label: '首页', Icon: HomeIcon });
 
 const NAV_ICONS: Record<NavEntryId, NavIcon> = {
   actions: BoltIcon,
@@ -178,10 +183,15 @@ const NAV_ICONS: Record<NavEntryId, NavIcon> = {
 
 const toNavItem = (id: NavEntryId): NavItem => ({ id, label: navEntry(id).label, Icon: NAV_ICONS[id] });
 
+/** 一格的图标：主题包给了就画包里的 */
+const ItemGlyph = ({ item, active }: { item: NavItem; active: boolean }) => (
+  <PackGlyph slot={`icon.${item.id}`} on={active}><item.Icon filled={active} /></PackGlyph>
+);
+
 /** 设置里的选择器要画同一套图标（components/settings/BottomNavPicker） */
 export const NavEntryIcon = ({ id, filled }: { id: NavEntryId | 'dashboard'; filled?: boolean }) => {
   const Icon = id === 'dashboard' ? HomeIcon : NAV_ICONS[id];
-  return <Icon filled={filled} />;
+  return <PackGlyph slot={`icon.${id}`} on={filled}><Icon filled={filled} /></PackGlyph>;
 };
 export { CatSilhouetteIcon };
 
@@ -237,6 +247,8 @@ const AIJobsDot = ({ channel }: { channel: 'neutral' | 'p3' | 'p4' | 'p5' }) => 
 export { TrophyIcon };
 
 const SidebarInner = () => {
+  useCopyVersion();
+  const logo = usePackImage('logo');
   // 逐字段订阅：无选择器的 useAppStore() 会让**任何**一次 store 写入都重渲染整条侧栏
   // （记一笔账、勾一个任务、同步落库……）。侧栏真正在意的只有这几个值。
   const currentPage = useAppStore(s => s.currentPage);
@@ -258,6 +270,7 @@ const SidebarInner = () => {
         key={item.id}
         whileTap={{ scale: 0.97 }}
         aria-current={active ? 'page' : undefined}
+        data-vt="nav-item"
         data-nav-id={item.id}
         onClick={() => {
           triggerNavFeedback();
@@ -267,7 +280,7 @@ const SidebarInner = () => {
         }}
         className={p3
           ? `relative w-full flex items-center gap-3 px-4 py-2.5 transition-all duration-150 cursor-pointer text-sm font-black ${
-              active ? 'text-white' : 'hover:bg-[#e2f2fa]'
+              active ? 'text-[color:var(--p3r-on,#ffffff)]' : 'hover:bg-[color:var(--p3r-cyan-faint,#e2f2fa)]'
             }`
           : p5
             ? `relative w-full flex items-center gap-3 px-4 py-2.5 transition-all duration-150 cursor-pointer text-sm font-black ${
@@ -284,8 +297,8 @@ const SidebarInner = () => {
             ? (active ? { clipPath: roughQuad(310 + item.id.charCodeAt(0), 5), background: P5R.red } : { clipPath: roughQuad(310 + item.id.charCodeAt(0), 5) })
             : undefined}
       >
-        <item.Icon filled={active} />
-        <span className={p3 || p5 ? 'text-sm' : `text-sm font-medium ${active ? 'font-semibold' : ''}`}>{item.label}</span>
+        <ItemGlyph item={item} active={active} />
+        <span className={p3 || p5 ? 'text-sm' : `text-sm font-medium ${active ? 'font-semibold' : ''}`}>{copyText(item.label)}</span>
         {p3 ? (
           active && <span aria-hidden className="absolute bottom-0 right-4 h-[6px] w-[15px]" style={{ background: P3R.magenta, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />
         ) : p5 ? (
@@ -305,6 +318,7 @@ const SidebarInner = () => {
 
   return (
     <motion.aside
+      data-vt="nav"
       initial={{ x: -280 }}
       animate={{ x: 0 }}
       transition={{ type: 'spring', stiffness: 300, damping: 30 }}
@@ -313,15 +327,15 @@ const SidebarInner = () => {
         p3 || p5 ? '' : 'bg-white dark:bg-gray-900 border-r border-gray-100 dark:border-gray-800 shadow-sm'
       }`}
       style={p3
-        ? { background: 'var(--p3r-sheet-grad, linear-gradient(175deg, #f8fcff 0%, #eaf5fb 60%, #dfeff8 100%))', borderRight: '1px solid rgba(53,209,232,0.4)', boxShadow: '0 0 24px rgba(38,96,140,0.08)' }
+        ? { background: 'var(--p3r-sheet-grad, linear-gradient(175deg, #f8fcff 0%, #eaf5fb 60%, #dfeff8 100%))', borderRight: '1px solid rgba(var(--p3r-cyan-rgb,53,209,232),0.4)', boxShadow: '0 0 24px rgba(38,96,140,0.08)' }
         : p5
-          ? { background: '#050505', borderRight: '2px solid rgba(240,233,223,0.35)' }
+          ? { background: '#050505', borderRight: '2px solid rgba(var(--p5-paper-rgb,240,233,223),0.35)' }
           : undefined}
     >
       <div className="px-6 pt-8 pb-6">
         <div className="flex items-center gap-3">
           <div className={`w-8 h-8 overflow-hidden flex-shrink-0 ${p3 ? '' : 'rounded-xl'}`} style={p3 ? { clipPath: slantClip(5) } : undefined}>
-            <img src="/icon.png" alt="靛蓝色房间" className="w-full h-full object-cover" />
+            <img src={logo ?? '/icon.png'} alt="靛蓝色房间" className="w-full h-full object-cover" />
           </div>
           <div>
             {p3 ? (
@@ -334,7 +348,7 @@ const SidebarInner = () => {
             ) : (
               <h1 className="text-base font-bold text-gray-900 dark:text-white leading-none">靛蓝色房间</h1>
             )}
-            <p className={p3 || p5 ? 'mt-0.5 text-[10px] font-black tracking-[0.14em]' : 'text-[11px] text-gray-400 dark:text-gray-500 mt-0.5'} style={p3 ? { color: P3R.blue } : p5 ? { color: P5R.red } : undefined}>THE VELVET</p>
+            <p className={p3 || p5 ? 'mt-0.5 text-[10px] font-black tracking-[0.14em]' : 'text-[11px] text-gray-400 dark:text-gray-500 mt-0.5'} style={p3 ? { color: P3R.blue } : p5 ? { color: P5R.red } : undefined}>{latinName()}</p>
           </div>
         </div>
       </div>
@@ -352,7 +366,7 @@ const SidebarInner = () => {
             openNavigator();
           }}
           className={p3
-            ? 'w-full flex items-center gap-3 px-4 py-2.5 transition-all duration-150 cursor-pointer text-sm font-black hover:bg-[#e2f2fa]'
+            ? 'w-full flex items-center gap-3 px-4 py-2.5 transition-all duration-150 cursor-pointer text-sm font-black hover:bg-[color:var(--p3r-cyan-faint,#e2f2fa)]'
             : p5
               ? 'w-full flex items-center gap-3 px-4 py-2.5 transition-all duration-150 cursor-pointer text-sm font-black text-[#d9d3c7] hover:bg-[#1f1e1c]'
               : 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-150 cursor-pointer text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-200'}
@@ -362,11 +376,11 @@ const SidebarInner = () => {
             <AIJobsDot channel={p3 ? 'p3' : p5 ? 'p5' : 'neutral'} />
             {p3 ? (
               <span className="flex h-[20px] w-[20px] items-center justify-center" style={{ background: P3R.cyan, clipPath: slantClip(4) }}>
-                <CatSilhouetteIcon className="h-3.5 w-3.5 text-[#0a1230]" />
+                <CatSilhouetteIcon className="h-3.5 w-3.5 text-[color:var(--p3r-ink,#0a1230)]" />
               </span>
             ) : p5 ? (
-              <span className="flex h-[20px] w-[20px] items-center justify-center" style={{ background: '#050505', border: '1.5px solid rgba(240,233,223,0.7)' }}>
-                <CatSilhouetteIcon className="h-3.5 w-3.5 text-[#c00008]" />
+              <span className="flex h-[20px] w-[20px] items-center justify-center" style={{ background: '#050505', border: '1.5px solid rgba(var(--p5-paper-rgb,240,233,223),0.7)' }}>
+                <CatSilhouetteIcon className="h-3.5 w-3.5 text-[color:var(--p5-red,#c00008)]" />
               </span>
             ) : (
               <span className="w-[18px] h-[18px] rotate-45 rounded-[5px] bg-primary shadow-sm shadow-primary/40 flex items-center justify-center">
@@ -397,8 +411,9 @@ const NavTab = ({ item, active, onSelect, p3 = false, p5 = false }: { item: NavI
         whileTap={{ scale: 0.93 }}
         onClick={onSelect}
         aria-current={active ? 'page' : undefined}
+        data-vt="nav-item"
         data-nav-id={item.id}
-        className={`relative mx-1 flex h-[54px] flex-1 cursor-pointer flex-col items-center justify-center self-center ${active ? 'text-white' : 'text-[#f0e9df]'}`}
+        className={`relative mx-1 flex h-[54px] flex-1 cursor-pointer flex-col items-center justify-center self-center ${active ? 'text-white' : 'text-[color:var(--p5-paper,#f0e9df)]'}`}
       >
         <span aria-hidden className="absolute inset-0" style={{ background: P5R.paper, clipPath: roughQuad(seed, 5) }} />
         <span aria-hidden className="absolute inset-[2.5px]" style={{ background: active ? P5R.red : '#050505', clipPath: roughQuad(seed + 0.3, 4) }} />
@@ -407,13 +422,15 @@ const NavTab = ({ item, active, onSelect, p3 = false, p5 = false }: { item: NavI
           style={{ transform: 'translateY(var(--bottom-nav-content-shift, 0px))' }}
         >
           {item.id === 'dashboard' ? (
-            <svg viewBox="0 0 100 100" className="h-6 w-6" aria-hidden>
-              <polygon points={starPtsSidebar} fill="none" stroke="currentColor" strokeWidth={9} strokeLinejoin="miter" />
-            </svg>
+            <PackGlyph slot="icon.dashboard" on={active}>
+              <svg viewBox="0 0 100 100" className="h-6 w-6" aria-hidden>
+                <polygon points={starPtsSidebar} fill="none" stroke="currentColor" strokeWidth={9} strokeLinejoin="miter" />
+              </svg>
+            </PackGlyph>
           ) : (
-            <item.Icon filled={active} />
+            <ItemGlyph item={item} active={active} />
           )}
-          <span className="text-[10px] font-black leading-none">{item.label}</span>
+          <span className="text-[10px] font-black leading-none">{copyText(item.label)}</span>
         </div>
       </motion.button>
     );
@@ -425,6 +442,7 @@ const NavTab = ({ item, active, onSelect, p3 = false, p5 = false }: { item: NavI
         whileTap={{ scale: 0.92 }}
         onClick={onSelect}
         aria-current={active ? 'page' : undefined}
+        data-vt="nav-item"
         data-nav-id={item.id}
         className="relative mx-0.5 flex h-full flex-1 cursor-pointer flex-col items-center justify-center rounded-t-2xl bg-[var(--ui-paper)] text-[#131313]"
       >
@@ -439,8 +457,8 @@ const NavTab = ({ item, active, onSelect, p3 = false, p5 = false }: { item: NavI
           className="flex flex-col items-center justify-center gap-1"
           style={{ transform: 'translateY(var(--bottom-nav-content-shift, 0px))' }}
         >
-          <item.Icon filled={active} />
-          <span className="text-[10px] font-black leading-none">{item.label}</span>
+          <ItemGlyph item={item} active={active} />
+          <span className="text-[10px] font-black leading-none">{copyText(item.label)}</span>
         </div>
       </motion.button>
     );
@@ -451,9 +469,10 @@ const NavTab = ({ item, active, onSelect, p3 = false, p5 = false }: { item: NavI
       whileTap={{ scale: 0.88 }}
       onClick={onSelect}
       aria-current={active ? 'page' : undefined}
+      data-vt="nav-item"
       data-nav-id={item.id}
       className={`relative flex flex-col items-center justify-center flex-1 h-full cursor-pointer transition-colors duration-150 ${
-        active ? (p3 ? 'text-white' : 'text-primary') : 'text-gray-400 dark:text-gray-500'
+        active ? (p3 ? 'text-[color:var(--p3r-on,#ffffff)]' : 'text-primary') : 'text-gray-400 dark:text-gray-500'
       }`}
     >
       {active && (
@@ -483,9 +502,9 @@ const NavTab = ({ item, active, onSelect, p3 = false, p5 = false }: { item: NavI
         className="relative flex flex-col items-center justify-center gap-1"
         style={{ transform: 'translateY(var(--bottom-nav-content-shift, 0px))' }}
       >
-        <item.Icon filled={active} />
+        <ItemGlyph item={item} active={active} />
         <span className={`text-[10px] leading-none ${active ? 'font-semibold' : 'font-normal'}`}>
-          {item.label}
+          {copyText(item.label)}
         </span>
       </div>
     </motion.button>
@@ -564,6 +583,7 @@ const useNavOverhangProbe = (ref: React.RefObject<HTMLElement>) => {
 };
 
 const BottomNavInner = () => {
+  useCopyVersion();
   // 同 Sidebar：逐字段订阅，别让每次 store 写入都重渲染底导
   const currentPage = useAppStore(s => s.currentPage);
   const setCurrentPage = useAppStore(s => s.setCurrentPage);
@@ -662,6 +682,7 @@ const BottomNavInner = () => {
   return (
     <motion.nav
       ref={navRef}
+      data-vt="nav"
       initial={{ y: 100 }}
       animate={{ y: 0 }}
       transition={{ type: 'spring', stiffness: 300, damping: 30 }}
@@ -699,6 +720,7 @@ const BottomNavInner = () => {
             h-16 容器高度不被 w-14 按钮撑破，安全区 padding 与四格 tab 布局零跳动 */}
         <div className="relative flex-1 h-full">
           <motion.button
+            data-vt="nav-center"
             aria-label="助手（长按打开快捷跳转）"
             whileTap={{ scale: 0.9 }}
             onClick={() => {
@@ -730,7 +752,7 @@ const BottomNavInner = () => {
                 : p3
                   ? 'top-0 bottom-0 my-auto -ml-[30px] w-[60px] h-[60px] text-[color:var(--p3-cat,#0a1230)]'
                   : p5
-                    ? '-top-4 -ml-[38px] w-[76px] h-[72px] text-[#c00008]'
+                    ? '-top-4 -ml-[38px] w-[76px] h-[72px] text-[color:var(--p5-red,#c00008)]'
                     : '-top-3.5 -ml-[30px] w-[60px] h-[60px] rounded-2xl bg-primary shadow-lg shadow-primary/30 text-white'
             }`}
           >

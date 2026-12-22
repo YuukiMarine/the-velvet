@@ -3,6 +3,7 @@
  *
  *   t('nav.home')          按 id 取（i18n/zh-CN.ts）
  *   copyText('再次点击…')   按原句取——JSX 里的中文由 scripts/copyPlugin.ts 在构建时自动套上，不用手写
+ *   copyTable({…})         写在常量表里的标签：定义处包一层登记进清单，显示处再 copyText(表里的字)
  */
 import { useSyncExternalStore } from 'react';
 import type { PackCopy } from '@/themepack/contract';
@@ -76,6 +77,26 @@ export const copyText = (source: string): string => {
   if (!pack) return source;
   return own(pack.source, source) ?? (swaps ? swapTerms(source, swaps) : source);
 };
+
+/** 原样返回。只是给 scripts/copyPlugin.ts 看的记号：这张表里的字会经 copyText 显示，把它们列进「能改的句子」 */
+export const copyTable = <T>(table: T): T => table;
+
+/**
+ * 换了名字的大标题按长短缩字号：版面是照原来那几个字排的，长了会顶出屏幕。汉字算 1，拉丁字母算 0.58。
+ * fitName('纸灯笼', '靛蓝色房间') → 1；名字更长时小于 1，乘在字号上。
+ */
+export const fitName = (shown: string, designed: string): number => {
+  const w = (s: string) => Array.from(s).reduce((n, c) => n + (c.codePointAt(0)! > 0x2e7f ? 1 : 0.58), 0);
+  return Math.min(1, w(designed) / Math.max(1, w(shown)));
+};
+
+/** App 名下面那行拉丁小字。原词没有中文，构建插件不会自动接，用的地方自己调；caps=false 给首字母大写的写法 */
+export const latinName = (caps = true): string => {
+  const s = term('app.latin') ?? '';
+  return caps ? s : s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+};
+/** 拉丁名里最有辨识度的那个词（最后一个，跳过 THE），垫底的大字用 */
+export const latinWord = (): string => latinName().trim().split(/\s+/).pop() ?? '';
 
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 /** 文案换了就重渲染；返回值可以当 key 用 */

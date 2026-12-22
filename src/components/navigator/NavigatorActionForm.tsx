@@ -5,17 +5,10 @@
  *   1. chips 直接新建（空白草稿）；2. 确认卡上「编辑」回改参数（带值草稿）。
  * 提交只回传草稿，不落库——落库统一走确认卡的「确认」（executeDraft）。
  * 记账不在这里：用记账页那张 EntrySheet（LedgerCardSheets，第 38 批 t）。
- * 皮肤：board 频道 = P3R（p3-modal-14 稿 1:1）——LOG 竖排幽灵字 + 大黑斜体标题 +
- * 浅青斜切字段面 + 属性加点浅青斜条（青三角 ∓ 钮、逐级错位）+ 洋红旗重要事件 +
- * 「写好了」蓝斜块（洋红角）/「取消」白斜块（青角）；其余 = 中性深色兜底。
+ * 外壳和小件都是标准件（SheetModal + ui/dialog/parts）；自定义主题的助手窗恒为暗色，表单跟着走暗的那套。
  */
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'motion/react';
 import type { AttributeId } from '@/types';
-import { zClass } from '@/utils/zIndex';
-import { useModalA11y } from '@/utils/useModalA11y';
-import { useBackHandler } from '@/utils/useBackHandler';
 import { TRIAL_ATTR_MAX, TRIAL_PRESETS, TRIAL_ROUNDS_MAX, TRIAL_RUN_POINT_CAP, TRIAL_STOPWATCH_PASS_MIN, attrsOf, splitAttrs } from '@/utils/trial';
 import { fineIfStarted } from '@/utils/trialRun';
 import { roundsOf } from '@/utils/navigatorTrial';
@@ -24,13 +17,13 @@ import {
   ACTION_META, ATTR_IDS, draftReady, navAttrName,
   type FormDraft,
 } from '@/utils/navigatorRegistry';
-import { P3R, slantClip, SlantButton } from '@/components/p3r/kit';
+import { SheetModal } from '@/components/SheetModal';
+import { Stepper } from '@/components/Stepper';
+import { AltButton, CheckRow, Chips, Field, SheetActions } from '@/ui/dialog/parts';
 import { useAppStore, toLocalDateKey } from '@/store';
-import { P5Collage } from '@/components/p5r/kit';
 import { prepareActivityImage, MAX_IMAGES_PER_ACTIVITY, type PreparedImage } from '@/utils/activityImages';
 
-/** 表单频道皮：p3=P3R 亮蓝斜面（原 bright）/ p4=黄综艺 / p5=红黑剪报。主题→频道映射在调用方。 */
-/** 与 UIChannel 同口径：neutral（自定义主题）走下面各处的暗色分支——它们本来就写好了，只是以前没人传得进来 */
+/** 助手窗的频道皮（主题→频道映射在调用方）；neutral = 自定义主题 */
 export type NavFormChannel = 'p3' | 'p4' | 'p5' | 'neutral';
 
 interface Props {
@@ -43,7 +36,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** 表单左缘竖排幽灵词（整行横排词顺时针 90°，定稿口径） */
+/** 垫在面板底下的英文大字（蓝、黄） */
 const FORM_GHOST: Record<FormDraft['kind'], string> = {
   activity: 'LOG',
   todo: 'TODO',
@@ -55,43 +48,35 @@ const FORM_GHOST: Record<FormDraft['kind'], string> = {
   trial: 'FOCUS',
 };
 
-/** 右上角装饰性无衬线大字（与左缘竖排词呼应，另择词避免重复） */
-const CORNER_GHOST: Record<FormDraft['kind'], string> = {
-  activity: 'REC.',
-  todo: 'PLAN',
-  completeTodo: 'CLR',
-  editTodo: 'FIX',
-  bigdeal: 'BIG',
-  remember: 'KEEP',
-  forget: 'BYE',
-  trial: 'TIME',
-};
+/** 正计时在「试炼多久」那排里的值（倒计时的都是分钟数） */
+const STOPWATCH = 0;
 
-/** 青色三角步进钮（p3-modal-14 稿：◀− / ▶＋） */
-const TriStepBtn = ({ dir, disabled, onClick, label }: {
-  dir: 'left' | 'right';
-  disabled: boolean;
-  onClick: () => void;
-  label: string;
+/** 五个属性一排，和任务页那张表一样 */
+const AttrChips = ({ value, onPick }: { value: AttributeId; onPick: (id: AttributeId) => void }) => (
+  <Chips cols={5} label="绑定属性" value={value} onPick={onPick} items={ATTR_IDS.map((id) => ({ value: id, label: navAttrName(id) }))} />
+);
+
+const DailyChips = ({ daily, onPick }: { daily: boolean; onPick: (daily: boolean) => void }) => (
+  <Chips
+    label="频率"
+    value={daily ? 'daily' : 'once'}
+    onPick={(v) => onPick(v === 'daily')}
+    items={[{ value: 'once', label: <span>单次</span> }, { value: 'daily', label: <span>每日</span> }]}
+  />
+);
+
+/** 截止日 + 时刻 + 清除（第 28 批）：只记日子和几点，不发通知 */
+const DeadlineInputs = ({ id, date, time, min, onDate, onTime, onClear }: {
+  id: string; date: string; time: string; min?: string; onDate: (v: string) => void; onTime: (v: string) => void; onClear: () => void;
 }) => (
-  <button
-    type="button"
-    aria-label={label}
-    disabled={disabled}
-    onClick={onClick}
-    className="relative flex h-9 w-10 shrink-0 items-center justify-center disabled:opacity-30"
-  >
-    <span aria-hidden className="absolute inset-0" style={{ background: 'var(--p3r-cyan, #35d1e8)', clipPath: dir === 'left' ? 'polygon(100% 0, 100% 100%, 0 50%)' : 'polygon(0 0, 0 100%, 100% 50%)' }} />
-    <span className="relative text-[15px] font-black leading-none text-white" style={dir === 'left' ? { marginLeft: 10 } : { marginRight: 10 }}>
-      {dir === 'left' ? '−' : '＋'}
-    </span>
-  </button>
+  <div className="flex flex-wrap items-center gap-2">
+    <input id={id} type="date" value={date} min={min} onChange={(e) => onDate(e.target.value)} className="min-w-[9.5rem] flex-1 px-3 py-2" />
+    {date && <input type="time" aria-label="截止时刻" value={time} onChange={(e) => onTime(e.target.value)} className="min-h-11 w-[7.5rem] px-3 py-2" />}
+    {date && <AltButton className="vf-sm" onClick={onClear}>清除</AltButton>}
+  </div>
 );
 
 export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose }: Props) => {
-  const open = draft !== null;
-  const a11yRef = useModalA11y(open, onClose, { closeOnEscape: true, trapFocus: true });
-  useBackHandler(open, onClose);
   // key 由调用方通过重新挂载保证草稿刷新（draft 变化即换 key），这里持一份可编辑副本
   const [d, setD] = useState<FormDraft | null>(draft);
   if (draft !== null && d === null) setD(draft);
@@ -125,147 +110,60 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
   };
   if (typeof document === 'undefined') return null;
 
-  // p3 沿用原 bright 全套分支；p5=红黑剪报（纸底/黑描边/硬影）、p4=黄综艺（黄纸/黑描边/橙落影）
-  const bright = channel === 'p3';
-  const p5 = channel === 'p5';
-  const p4 = channel === 'p4';
-
-  const ink = bright ? { color: P3R.ink } : undefined;
-  const panelCls = bright
-    ? 'shadow-[0_24px_60px_rgba(6,30,90,.4)]'
-    : p5
-      ? 'border-[3px] border-[#050505] bg-[#f0e9df] text-[#131313] shadow-[10px_10px_0_rgba(0,0,0,0.5)]'
-      : p4
-        ? 'border-[3px] border-[#131313] text-[#131313] shadow-[0_8px_0_#ff9a00]'
-        : 'border border-white/10 bg-[#15181f] text-gray-100 shadow-2xl';
-  const labelCls = bright
-    ? 'mb-2 block text-[15px] font-black'
-    : p5 || p4
-      ? 'mb-1.5 block text-[13px] font-black'
-      : 'mb-1.5 block text-xs font-bold text-gray-400';
-  const inputCls = bright
-    ? 'navform-input w-full px-4 py-3 text-[16px] font-bold outline-none'
-    : p5
-      ? 'w-full border-[3px] border-[#050505] bg-white px-3 py-2.5 text-[16px] font-bold text-[#131313] outline-none placeholder:text-[#131313]/30 focus:shadow-[3px_3px_0_#050505]'
-      : p4
-        ? 'w-full rounded-[12px] border-[3px] border-[#131313] bg-white px-3 py-2.5 text-[16px] font-bold text-[#131313] outline-none placeholder:text-[#131313]/30 focus:border-[#20bff2]'
-        : 'w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2.5 text-[16px] outline-none placeholder:text-gray-500 focus:border-primary';
-  const inputStyle = bright ? { ...ink, clipPath: slantClip(12), background: 'var(--navform-field, #dbeff8)' } : ink;
-  const chipCls = (active: boolean) => bright
-    ? `px-3.5 py-1.5 text-xs font-black transition [clip-path:polygon(8px_0,100%_0,calc(100%_-_8px)_100%,0_100%)] ${active ? 'bg-[#1b57ff] text-white shadow-[0_6px_16px_rgba(27,87,255,.3)]' : 'bg-white shadow-[0_4px_12px_rgba(7,40,120,.10)]'}`
-    : p5
-      ? `border-2 border-[#050505] px-3 py-1.5 text-xs font-black transition ${active ? 'bg-[#c00008] text-white shadow-[2px_2px_0_#050505]' : 'bg-white text-[#131313]'}`
-      : p4
-        ? `rounded-full border-2 border-[#131313] px-3 py-1.5 text-xs font-black transition ${active ? 'bg-[#131313] text-[#ffe100]' : 'bg-white text-[#131313]'}`
-        : `rounded-full px-3 py-1.5 text-xs font-bold transition ${active ? 'bg-primary text-white' : 'border border-white/15 bg-white/5 text-gray-300'}`;
-  const stepBtnCls = p5
-    ? 'flex h-8 w-8 items-center justify-center border-2 border-[#050505] bg-white text-sm font-black text-[#131313] disabled:opacity-30'
-    : p4
-      ? 'flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#131313] bg-white text-sm font-black text-[#131313] disabled:opacity-30'
-      : 'flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-sm font-bold disabled:opacity-30';
-
   const patch = (p: Partial<FormDraft>) => setD((prev) => (prev ? ({ ...prev, ...p } as FormDraft) : prev));
 
   const ready = !!d && draftReady(d);
   const submit = () => { if (d && ready) onSubmit(d, d.kind === 'activity' ? imgs : []); };
 
+  // 字色写在这一层：forceDark 只管控件，说明和裸文字不会自己变浅（白天的自定义主题会成深底黑字）
   const body = d && (
-    <div className="space-y-4">
+    <div className="space-y-5 text-gray-900 dark:text-gray-100">
       {d.kind === 'remember' && (
-        <div>
-          <label className={labelCls} style={ink}>要记住的事（写成关于你的一句话）</label>
+        <Field label="要记住的事（写成关于你的一句话）" hint="会置顶记下，不会被遗忘；记事本里随时能改、能删。">
           <textarea
             value={d.text}
             onChange={(e) => patch({ text: e.target.value.slice(0, 80) })}
             rows={3}
             placeholder="例：我对花生过敏"
             aria-label="要记住的事"
-            className={`${inputCls} resize-none`}
-            style={inputStyle}
+            className="w-full resize-none px-3 py-2"
           />
-          <p className={bright ? 'mt-1.5 text-[12px] font-bold text-[#4b8fd9]' : 'mt-1.5 text-[11px] text-gray-400'}>会置顶记下，不会被遗忘；记事本里随时能改、能删。</p>
-        </div>
+        </Field>
       )}
       {d.kind === 'forget' && (
-        <div>
-          <label className={labelCls} style={ink}>要忘掉的这条</label>
-          <p className={`${inputCls} whitespace-pre-wrap`} style={inputStyle}>{d.memoText}</p>
-          <p className={bright ? 'mt-1.5 text-[12px] font-bold text-[#4b8fd9]' : 'mt-1.5 text-[11px] text-gray-400'}>确认后它不再想起、不再提；记事本的「已作废」里还能看到。</p>
-        </div>
+        <Field label="要忘掉的这条" hint="确认后它不再想起、不再提；记事本的「已作废」里还能看到。" group>
+          <p className="vf-group whitespace-pre-wrap text-[15px] font-bold leading-relaxed [overflow-wrap:anywhere]">{d.memoText}</p>
+        </Field>
       )}
       {d.kind === 'activity' && (
         <>
           {/* 挂到愿望（PRD_V2.6 §1.3）：黑猫这张卡也要有，否则从黑猫记的事永远不计入愿望进度 */}
           <WishMountPicker compact value={d.wishId} onChange={(wishId) => patch({ wishId })} />
-          <div>
-            <label className={labelCls} style={ink} htmlFor="nav-form-text">做了什么</label>
-            {bright ? (
-              <div className="relative">
-                <textarea
-                  id="nav-form-text"
-                  autoFocus
-                  rows={4}
-                  value={d.text}
-                  onChange={(e) => patch({ text: e.target.value })}
-                  placeholder="用一句话描述你的行动…"
-                  className={`${inputCls} resize-none`}
-                  style={inputStyle}
-                />
-                <span aria-hidden className="pointer-events-none absolute bottom-2 right-1 h-[12px] w-[20px]" style={{ background: 'var(--p3r-cyan, #35d1e8)', clipPath: 'polygon(35% 0, 100% 0, 65% 100%, 0 100%)' }} />
-              </div>
-            ) : (
-              <textarea
-                id="nav-form-text"
-                autoFocus
-                rows={3}
-                value={d.text}
-                onChange={(e) => patch({ text: e.target.value })}
-                placeholder="用一句话描述你的行动…"
-                className={`${inputCls} resize-none`}
-                style={ink}
-              />
-            )}
-          </div>
-          <div>
-            <div className={labelCls} style={ink}>加点（0–5）</div>
-            <div className="space-y-2">
-              {ATTR_IDS.map((id, i) => bright ? (
-                // p3-modal-14 稿：浅青斜条行，逐级右移错位；青三角 ∓ 钮 + 大黑数字
-                <div key={id} className="flex items-center gap-2 py-1.5 pl-5 pr-3" style={{ background: 'var(--navform-field, #dbeff8)', clipPath: slantClip(12), marginLeft: i * 7, marginRight: (4 - i) * 3 }}>
-                  <span className="w-14 truncate text-[16px] font-black" style={ink}>{navAttrName(id)}</span>
-                  <span className="flex-1" />
-                  <TriStepBtn dir="left" disabled={d.points[id] <= 0} label={`${navAttrName(id)} 减一`}
-                    onClick={() => patch({ points: { ...d.points, [id]: d.points[id] - 1 } })} />
-                  <span className="w-12 text-center text-[24px] font-black italic leading-none" style={ink}>{d.points[id]}</span>
-                  <TriStepBtn dir="right" disabled={d.points[id] >= 5} label={`${navAttrName(id)} 加一`}
-                    onClick={() => patch({ points: { ...d.points, [id]: d.points[id] + 1 } })} />
-                </div>
-              ) : (
-                <div key={id} className="flex items-center gap-3">
-                  <span className="w-16 truncate text-sm font-bold">{navAttrName(id)}</span>
-                  <button type="button" className={stepBtnCls} disabled={d.points[id] <= 0}
-                    onClick={() => patch({ points: { ...d.points, [id]: d.points[id] - 1 } })} aria-label={`${navAttrName(id)} 减一`}>−</button>
-                  <span className="w-6 text-center text-sm font-black">{d.points[id]}</span>
-                  <button type="button" className={stepBtnCls} disabled={d.points[id] >= 5}
-                    onClick={() => patch({ points: { ...d.points, [id]: d.points[id] + 1 } })} aria-label={`${navAttrName(id)} 加一`}>＋</button>
+          <Field label="做了什么">
+            <textarea
+              id="nav-form-text"
+              autoFocus
+              rows={3}
+              value={d.text}
+              onChange={(e) => patch({ text: e.target.value })}
+              placeholder="用一句话描述你的行动…"
+              className="w-full resize-none px-3 py-2"
+            />
+          </Field>
+          <Field label="加点（0–5）" group>
+            <div className="vf-group space-y-2">
+              {ATTR_IDS.map((id) => (
+                <div key={id} className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 truncate text-sm font-bold">{navAttrName(id)}</span>
+                  <Stepper value={d.points[id]} min={0} max={5} aria-label={`${navAttrName(id)}点数`} onChange={(v) => patch({ points: { ...d.points, [id]: v } })} />
                 </div>
               ))}
             </div>
-          </div>
-          {bright ? (
-            <button type="button" onClick={() => patch({ important: !d.important })} className="flex items-center gap-2.5 text-[16px] font-black" style={ink} aria-pressed={d.important}>
-              <span aria-hidden className="h-0 w-0 border-t-[18px] border-r-[22px] border-r-transparent transition-colors" style={{ borderTopColor: d.important ? 'var(--p3r-magenta, #f0417f)' : '#bcd3e2' }} />
-              重要事件{d.important ? '（已标记）' : ''}
-            </button>
-          ) : (
-            <button type="button" onClick={() => patch({ important: !d.important })} className={chipCls(d.important)}>
-              ⭐ 重要事件{d.important ? '（已标记）' : ''}
-            </button>
-          )}
+          </Field>
+          <CheckRow checked={d.important} onChange={(important) => patch({ important })} title="重要事件" />
           {/* 图片（第 28 批）：最多 3 张，确认时随记录存进图片表（卡片没确认就只在内存里） */}
-          <div>
-            <div className={labelCls} style={ink}>图片（可选，最多 {MAX_IMAGES_PER_ACTIVITY} 张）</div>
-            <div className="flex flex-wrap items-center gap-2" data-form-images>
+          <Field label={<span>图片（可选，最多 {MAX_IMAGES_PER_ACTIVITY} 张）</span>} hint={imgHint} group>
+            <div className="flex flex-wrap items-center gap-3" data-form-images>
               {imgs.map((im, i) => (
                 <span key={i} className="relative inline-block">
                   <img src={im.thumbDataUrl} alt={`附图 ${i + 1}`} className="h-14 w-14 rounded-lg object-cover" draggable={false} />
@@ -273,7 +171,7 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
                     type="button"
                     aria-label="移除这张图"
                     onClick={() => setImgs((prev) => prev.filter((_, j) => j !== i))}
-                    className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-[10px] font-black text-white"
+                    className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-xs font-black text-white"
                   >
                     ✕
                   </button>
@@ -290,141 +188,65 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
                     className="hidden"
                     onChange={(e) => { const files = Array.from(e.target.files ?? []); e.target.value = ''; void addImages(files); }}
                   />
-                  <button type="button" onClick={() => imgFileRef.current?.click()} disabled={imgBusy} className={chipCls(false)} style={bright ? ink : undefined}>
+                  <AltButton className="vf-sm" onClick={() => imgFileRef.current?.click()} disabled={imgBusy}>
                     {imgBusy ? '处理中…' : imgs.length ? '＋ 再加一张' : '＋ 添加图片'}
-                  </button>
+                  </AltButton>
                 </>
               )}
             </div>
-            {imgHint && <p className={bright ? 'mt-1.5 text-[12px] font-bold text-[#4b8fd9]' : 'mt-1.5 text-[11px] text-gray-400'}>{imgHint}</p>}
-          </div>
+          </Field>
         </>
       )}
 
       {d.kind === 'todo' && (
         <>
-          <div>
-            <label className={labelCls} style={ink} htmlFor="nav-form-title">任务名</label>
+          <Field label="任务名">
             <input
               id="nav-form-title"
               autoFocus
               value={d.title}
               onChange={(e) => patch({ title: e.target.value })}
               placeholder="要做的事…"
-              className={inputCls}
-              style={inputStyle}
+              className="w-full px-3 py-2"
             />
-          </div>
-          <div>
-            <div className={labelCls} style={ink}>绑定属性</div>
-            <div className="flex flex-wrap gap-1.5">
-              {ATTR_IDS.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  // 主属性切到与副属性同名时清掉副奖励，避免同维双发
-                  onClick={() => patch(d.extraAttribute === id ? { attribute: id, extraAttribute: null } : { attribute: id })}
-                  className={chipCls(d.attribute === id)}
-                  style={bright && d.attribute !== id ? ink : undefined}
-                >
-                  {navAttrName(id)}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="flex items-center gap-6">
-            <div>
-              <div className={labelCls} style={ink}>奖励点数</div>
-              <div className="flex items-center gap-2">
-                {bright ? (
-                  <>
-                    <TriStepBtn dir="left" disabled={d.points <= 1} label="点数减一" onClick={() => patch({ points: d.points - 1 })} />
-                    <span className="w-8 text-center text-[22px] font-black italic" style={ink}>{d.points}</span>
-                    <TriStepBtn dir="right" disabled={d.points >= 5} label="点数加一" onClick={() => patch({ points: d.points + 1 })} />
-                  </>
-                ) : (
-                  <>
-                    <button type="button" className={stepBtnCls} disabled={d.points <= 1}
-                      onClick={() => patch({ points: d.points - 1 })} aria-label="点数减一">−</button>
-                    <span className="w-6 text-center text-sm font-black">{d.points}</span>
-                    <button type="button" className={stepBtnCls} disabled={d.points >= 5}
-                      onClick={() => patch({ points: d.points + 1 })} aria-label="点数加一">＋</button>
-                  </>
-                )}
-              </div>
-            </div>
-            <div>
-              <div className={labelCls} style={ink}>频率</div>
-              <div className="flex gap-1.5">
-                <button type="button" onClick={() => patch({ repeatDaily: false })} className={chipCls(!d.repeatDaily)} style={bright && d.repeatDaily ? ink : undefined}>单次</button>
-                <button type="button" onClick={() => patch({ repeatDaily: true })} className={chipCls(d.repeatDaily)} style={bright && !d.repeatDaily ? ink : undefined}>每日</button>
-              </div>
-            </div>
-          </div>
-          <div>
-            <div className={labelCls} style={ink}>副奖励（可选）</div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button type="button" onClick={() => patch({ extraAttribute: null })} className={chipCls(d.extraAttribute === null)} style={bright && d.extraAttribute !== null ? ink : undefined}>
-                无
-              </button>
-              {ATTR_IDS.filter((id) => id !== d.attribute).map((id) => (
-                <button key={id} type="button" onClick={() => patch({ extraAttribute: id })} className={chipCls(d.extraAttribute === id)} style={bright && d.extraAttribute !== id ? ink : undefined}>
-                  {navAttrName(id)}
-                </button>
-              ))}
-            </div>
-            {d.extraAttribute && (
-              <div className="mt-2 flex items-center gap-2">
-                <span className={bright || p5 || p4 ? 'text-[13px] font-black' : 'text-xs font-bold text-gray-400'} style={ink}>
-                  {navAttrName(d.extraAttribute)} 点数
-                </span>
-                {bright ? (
-                  <>
-                    <TriStepBtn dir="left" disabled={d.extraPoints <= 1} label="副奖励点数减一" onClick={() => patch({ extraPoints: d.extraPoints - 1 })} />
-                    <span className="w-8 text-center text-[22px] font-black italic" style={ink}>{d.extraPoints}</span>
-                    <TriStepBtn dir="right" disabled={d.extraPoints >= 5} label="副奖励点数加一" onClick={() => patch({ extraPoints: d.extraPoints + 1 })} />
-                  </>
-                ) : (
-                  <>
-                    <button type="button" className={stepBtnCls} disabled={d.extraPoints <= 1}
-                      onClick={() => patch({ extraPoints: d.extraPoints - 1 })} aria-label="副奖励点数减一">−</button>
-                    <span className="w-6 text-center text-sm font-black">{d.extraPoints}</span>
-                    <button type="button" className={stepBtnCls} disabled={d.extraPoints >= 5}
-                      onClick={() => patch({ extraPoints: d.extraPoints + 1 })} aria-label="副奖励点数加一">＋</button>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-          {/* 截止日 / 时刻（第 28 批）：只记日子和几点，不发通知；与每日互斥（填了日子就按单次） */}
+          </Field>
+          <Field label="绑定属性" group>
+            {/* 主属性切到与副属性同名时清掉副奖励，避免同维双发 */}
+            <AttrChips value={d.attribute} onPick={(id) => patch(d.extraAttribute === id ? { attribute: id, extraAttribute: null } : { attribute: id })} />
+          </Field>
+          <Field label="奖励点数" group row>
+            <Stepper value={d.points} min={1} max={5} aria-label="奖励点数" onChange={(points) => patch({ points })} />
+          </Field>
+          <Field label="频率" group row>
+            <DailyChips daily={d.repeatDaily} onPick={(repeatDaily) => patch({ repeatDaily })} />
+          </Field>
+          <Field label="副奖励（可选）" group>
+            <Chips
+              cols={5}
+              label="副奖励"
+              value={d.extraAttribute ?? 'none'}
+              onPick={(v) => patch({ extraAttribute: v === 'none' ? null : v })}
+              items={[{ value: 'none' as const, label: <span>无</span> }, ...ATTR_IDS.filter((id) => id !== d.attribute).map((id) => ({ value: id, label: navAttrName(id) }))]}
+            />
+          </Field>
+          {d.extraAttribute && (
+            <Field label={<span>{navAttrName(d.extraAttribute)} 点数</span>} group row>
+              <Stepper value={d.extraPoints} min={1} max={5} aria-label="副奖励点数" onChange={(extraPoints) => patch({ extraPoints })} />
+            </Field>
+          )}
+          {/* 截止与每日互斥（填了日子就按单次） */}
           {!d.repeatDaily && (
-            <div>
-              <label className={labelCls} style={ink} htmlFor="nav-form-todo-deadline">截止（可选）</label>
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  id="nav-form-todo-deadline"
-                  type="date"
-                  value={d.deadline ?? ''}
-                  min={toLocalDateKey()}
-                  onChange={(e) => patch({ deadline: e.target.value || undefined, ...(e.target.value ? {} : { deadlineTime: undefined }) })}
-                  className={inputCls}
-                  style={inputStyle}
-                />
-                {d.deadline && (
-                  <input
-                    type="time"
-                    aria-label="截止时刻"
-                    value={d.deadlineTime ?? ''}
-                    onChange={(e) => patch({ deadlineTime: e.target.value || undefined })}
-                    className={inputCls}
-                    style={inputStyle}
-                  />
-                )}
-                {d.deadline && (
-                  <button type="button" onClick={() => patch({ deadline: undefined, deadlineTime: undefined })} className={chipCls(false)} style={bright ? ink : undefined}>清除</button>
-                )}
-              </div>
-            </div>
+            <Field label={<label htmlFor="nav-form-todo-deadline">截止（可选）</label>} group>
+              <DeadlineInputs
+                id="nav-form-todo-deadline"
+                date={d.deadline ?? ''}
+                time={d.deadlineTime ?? ''}
+                min={toLocalDateKey()}
+                onDate={(v) => patch({ deadline: v || undefined, ...(v ? {} : { deadlineTime: undefined }) })}
+                onTime={(v) => patch({ deadlineTime: v || undefined })}
+                onClear={() => patch({ deadline: undefined, deadlineTime: undefined })}
+              />
+            </Field>
           )}
         </>
       )}
@@ -434,77 +256,58 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
         const boundTodo = d.todoId ? useAppStore.getState().todos.find((t) => t.id === d.todoId) : undefined;
         // 助手给的时长不在那几档里（比如 40 分）：多出一枚选中的档位，别悄悄改成别的
         const spans = TRIAL_PRESETS.includes(d.minutes) ? TRIAL_PRESETS : [...TRIAL_PRESETS, d.minutes].sort((a, b) => a - b);
-        // 说明小字：红 / 黄两套的纸面上，通用的浅灰看不清——跟着面板的字色走、压淡一点（夜间的黄主题面板是紫的，同样适用）
-        const hintCls = bright ? 'mt-1.5 text-[12px] font-bold text-[#4b8fd9]' : p5 || p4 ? 'mt-1.5 text-[11px] font-bold opacity-60' : 'mt-1.5 text-[11px] text-gray-400';
         const picked = attrsOf(d);
         const full = picked.length >= TRIAL_ATTR_MAX;
-        const toggleAttr = (id: AttributeId, on: boolean) => patch({ more: undefined, ...splitAttrs(on ? picked.filter((k) => k !== id) : [...picked, id]) });
+        // 至少留一项：剩最后一项时点它不动
+        const toggleAttr = (id: AttributeId) => {
+          const on = picked.includes(id);
+          if (on ? picked.length === 1 : full) return;
+          patch({ more: undefined, ...splitAttrs(on ? picked.filter((k) => k !== id) : [...picked, id]) });
+        };
         const fined = fineIfStarted(d);
         return (
           <>
-            <div>
-              <label className={labelCls} style={ink} htmlFor="nav-form-trial-label">这一场做什么</label>
+            <Field label="这一场做什么" hint={boundTodo && `对着任务「${boundTodo.title}」开的：通过以后可以顺手勾掉它。`}>
               <input
                 id="nav-form-trial-label"
                 autoFocus
                 value={d.label}
                 onChange={(e) => patch({ label: e.target.value.slice(0, 60) })}
                 placeholder="可以不写"
-                className={inputCls}
-                style={inputStyle}
+                className="w-full px-3 py-2"
               />
-              {boundTodo && <p className={hintCls}>对着任务「{boundTodo.title}」开的：通过以后可以顺手勾掉它。</p>}
-            </div>
-            <div>
-              <div className={labelCls} style={ink}>记在哪几项</div>
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label={`记在哪几项属性，最多 ${TRIAL_ATTR_MAX} 项`}>
-                {ATTR_IDS.map((id) => {
-                  const on = picked.includes(id);
-                  return (
-                    <button key={id} type="button" aria-pressed={on} disabled={on ? picked.length === 1 : full} onClick={() => toggleAttr(id, on)}
-                      className={`${chipCls(on)}${!on && full ? ' opacity-40' : ''}`} style={bright && !on ? ink : undefined}>
-                      {navAttrName(id)}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className={hintCls}>{full ? `最多 ${TRIAL_ATTR_MAX} 项，想换先点掉一项。` : `最多 ${TRIAL_ATTR_MAX} 项，一场的点数加起来最多 +${TRIAL_RUN_POINT_CAP}。`}</p>
-            </div>
-            <div>
-              <div className={labelCls} style={ink}>试炼多久</div>
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="试炼多久">
-                {spans.map((m) => {
-                  const on = d.mode === 'countdown' && d.minutes === m;
-                  return (
-                    <button key={m} type="button" aria-pressed={on} onClick={() => patch({ mode: 'countdown', minutes: m })}
-                      className={chipCls(on)} style={bright && !on ? ink : undefined}>
-                      {m} 分
-                    </button>
-                  );
-                })}
-                <button type="button" aria-pressed={d.mode === 'stopwatch'} onClick={() => patch({ mode: 'stopwatch' })}
-                  className={chipCls(d.mode === 'stopwatch')} style={bright && d.mode !== 'stopwatch' ? ink : undefined}>
-                  正计时
-                </button>
-              </div>
-              {d.mode === 'stopwatch' && <p className={hintCls}>{`满 ${TRIAL_STOPWATCH_PASS_MIN} 分钟算通过，自己收工。`}</p>}
-            </div>
+            </Field>
+            <Field label="记在哪几项" hint={full ? `最多 ${TRIAL_ATTR_MAX} 项，想换先点掉一项。` : `最多 ${TRIAL_ATTR_MAX} 项，一场的点数加起来最多 +${TRIAL_RUN_POINT_CAP}。`} group>
+              <Chips
+                cols={5}
+                label={`记在哪几项属性，最多 ${TRIAL_ATTR_MAX} 项`}
+                value={picked}
+                onPick={toggleAttr}
+                items={ATTR_IDS.map((id) => ({ value: id, label: navAttrName(id), disabled: full && !picked.includes(id) }))}
+              />
+            </Field>
+            <Field label="试炼多久" hint={d.mode === 'stopwatch' && `满 ${TRIAL_STOPWATCH_PASS_MIN} 分钟算通过，自己收工。`} group>
+              <Chips
+                label="试炼多久"
+                value={d.mode === 'stopwatch' ? STOPWATCH : d.minutes}
+                onPick={(m) => patch(m === STOPWATCH ? { mode: 'stopwatch' } : { mode: 'countdown', minutes: m })}
+                items={[...spans.map((m) => ({ value: m, label: <span>{m} 分</span> })), { value: STOPWATCH, label: <span>正计时</span> }]}
+              />
+            </Field>
             {d.mode === 'countdown' && (
-              <div>
-                <div className={labelCls} style={ink}>连着几场</div>
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label="连着几场">
-                  {Array.from({ length: TRIAL_ROUNDS_MAX }, (_, i) => i + 1).map((n) => {
-                    const on = roundsOf(d) === n;
-                    return (
-                      <button key={n} type="button" aria-pressed={on} onClick={() => patch({ rounds: n > 1 ? n : undefined })}
-                        className={chipCls(on)} style={bright && !on ? ink : undefined}>
-                        {n} 场
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className={hintCls}>{roundsOf(d) > 1 ? '中间会歇，歇完自动接下一场；确认后马上开始。' : '走满算通过；确认后钟马上开始走。'}{fined && `没走满扣 1 点${fined}。`}</p>
-              </div>
+              <Field
+                label="连着几场"
+                hint={<span>{roundsOf(d) > 1 ? '中间会歇，歇完自动接下一场；确认后马上开始。' : '走满算通过；确认后钟马上开始走。'}{fined && `没走满扣 1 点${fined}。`}</span>}
+                group
+              >
+                <Chips
+                  cols={TRIAL_ROUNDS_MAX}
+                  label="连着几场"
+                  value={roundsOf(d)}
+                  onPick={(n) => patch({ rounds: n > 1 ? n : undefined })}
+                  items={Array.from({ length: TRIAL_ROUNDS_MAX }, (_, i) => ({ value: i + 1, label: <span>{i + 1} 场</span> }))}
+                />
+              </Field>
             )}
           </>
         );
@@ -513,7 +316,7 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
       {d.kind === 'editTodo' && (() => {
         // 改待办（第 13 轮）：表单里显示「改后的样子」，跟原任务一样的字段存成 undefined——卡片只列真正改了的
         const orig = useAppStore.getState().todos.find((t) => t.id === d.todoId);
-        if (!orig) return <p className={labelCls} style={ink}>这条任务已经不在清单里了。</p>;
+        if (!orig) return <p className="text-sm font-bold">这条任务已经不在清单里了。</p>;
         const curTitle = d.title ?? orig.title;
         const curAttr = d.attribute ?? orig.attribute;
         const curPoints = d.points ?? orig.points;
@@ -533,81 +336,45 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
         });
         return (
           <>
-            <p className={`[overflow-wrap:anywhere] ${bright || p5 || p4 ? 'text-[14px] font-black' : 'text-sm font-bold text-gray-300'}`} style={ink}>
-              修改「{orig.title}」
-            </p>
-            <div>
-              <div className={labelCls} style={ink}>这条任务</div>
-              <div className="flex gap-1.5">
-                <button type="button" onClick={() => patch({ archive: undefined })} className={chipCls(!d.archive)} style={bright && d.archive ? ink : undefined}>继续做</button>
-                <button type="button" onClick={() => patch({ archive: true })} className={chipCls(!!d.archive)} style={bright && !d.archive ? ink : undefined}>不做了（移到归档）</button>
-              </div>
-            </div>
+            <p className="text-sm font-bold [overflow-wrap:anywhere]">修改「{orig.title}」</p>
+            <Field label="这条任务" group>
+              <Chips
+                label="这条任务"
+                value={d.archive ? 'archive' : 'keep'}
+                onPick={(v) => patch({ archive: v === 'archive' ? true : undefined })}
+                items={[{ value: 'keep', label: <span>继续做</span> }, { value: 'archive', label: <span>不做了（移到归档）</span> }]}
+              />
+            </Field>
             {!d.archive && (
               <>
-                <div>
-                  <label className={labelCls} style={ink} htmlFor="nav-form-edit-title">任务名</label>
+                <Field label="任务名">
                   <input
                     id="nav-form-edit-title"
                     value={curTitle}
                     onChange={(e) => patch({ title: e.target.value === orig.title ? undefined : e.target.value })}
-                    className={inputCls}
-                    style={inputStyle}
+                    className="w-full px-3 py-2"
                   />
-                </div>
-                <div>
-                  <div className={labelCls} style={ink}>绑定属性</div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {ATTR_IDS.map((id) => (
-                      <button key={id} type="button" onClick={() => patch({ attribute: id === orig.attribute ? undefined : id })}
-                        className={chipCls(curAttr === id)} style={bright && curAttr !== id ? ink : undefined}>
-                        {navAttrName(id)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-6">
-                  <div>
-                    <div className={labelCls} style={ink}>奖励点数</div>
-                    <div className="flex items-center gap-2">
-                      {bright ? (
-                        <>
-                          <TriStepBtn dir="left" disabled={curPoints <= 1} label="点数减一" onClick={() => setPoints(curPoints - 1)} />
-                          <span className="w-8 text-center text-[22px] font-black italic" style={ink}>{curPoints}</span>
-                          <TriStepBtn dir="right" disabled={curPoints >= 5} label="点数加一" onClick={() => setPoints(curPoints + 1)} />
-                        </>
-                      ) : (
-                        <>
-                          <button type="button" className={stepBtnCls} disabled={curPoints <= 1} onClick={() => setPoints(curPoints - 1)} aria-label="点数减一">−</button>
-                          <span className="w-6 text-center text-sm font-black">{curPoints}</span>
-                          <button type="button" className={stepBtnCls} disabled={curPoints >= 5} onClick={() => setPoints(curPoints + 1)} aria-label="点数加一">＋</button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  {!orig.isBigDeal && (
-                    <div>
-                      <div className={labelCls} style={ink}>频率</div>
-                      <div className="flex gap-1.5">
-                        <button type="button" onClick={() => setDaily(false)} className={chipCls(!curDaily)} style={bright && curDaily ? ink : undefined}>单次</button>
-                        <button type="button" onClick={() => setDaily(true)} className={chipCls(curDaily)} style={bright && !curDaily ? ink : undefined}>每日</button>
-                      </div>
-                    </div>
-                  )}
-                </div>
+                </Field>
+                <Field label="绑定属性" group>
+                  <AttrChips value={curAttr} onPick={(id) => patch({ attribute: id === orig.attribute ? undefined : id })} />
+                </Field>
+                <Field label="奖励点数" group row>
+                  <Stepper value={curPoints} min={1} max={5} aria-label="奖励点数" onChange={setPoints} />
+                </Field>
+                {!orig.isBigDeal && (
+                  <Field label="频率" group row><DailyChips daily={curDaily} onPick={setDaily} /></Field>
+                )}
                 {!curDaily && (
-                  <div>
-                    <label className={labelCls} style={ink} htmlFor="nav-form-edit-deadline">截止日（可空）</label>
-                    <div className="flex items-center gap-2">
-                      <input id="nav-form-edit-deadline" type="date" value={curDeadline} onChange={(e) => setDeadline(e.target.value)} className={inputCls} style={inputStyle} />
-                      {curDeadline && (
-                        <input type="time" aria-label="截止时刻" value={curTime} onChange={(e) => setTime(e.target.value)} className={inputCls} style={inputStyle} />
-                      )}
-                      {curDeadline && (
-                        <button type="button" onClick={() => { setDeadline(''); if (orig.deadlineTime) patch({ deadlineTime: '' }); }} className={chipCls(false)} style={bright ? ink : undefined}>清除</button>
-                      )}
-                    </div>
-                  </div>
+                  <Field label={<label htmlFor="nav-form-edit-deadline">截止日（可空）</label>} group>
+                    <DeadlineInputs
+                      id="nav-form-edit-deadline"
+                      date={curDeadline}
+                      time={curTime}
+                      onDate={setDeadline}
+                      onTime={setTime}
+                      onClear={() => { setDeadline(''); if (orig.deadlineTime) patch({ deadlineTime: '' }); }}
+                    />
+                  </Field>
                 )}
               </>
             )}
@@ -617,278 +384,60 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
 
       {d.kind === 'bigdeal' && (
         <>
-          <div>
-            <label className={labelCls} style={ink} htmlFor="nav-form-deal-title">这件大事</label>
+          <Field label="这件大事">
             <input
               id="nav-form-deal-title"
               autoFocus
               value={d.title}
               onChange={(e) => patch({ title: e.target.value })}
               placeholder="想搞定的一件大事…"
-              className={inputCls}
-              style={inputStyle}
+              className="w-full px-3 py-2"
             />
-          </div>
-          <div>
-            <div className={labelCls} style={ink}>拆好的小步（可改可删）</div>
-            <div className="space-y-1.5">
+          </Field>
+          <Field label="拆好的小步（可改可删）" group>
+            <div className="space-y-2">
               {d.steps.map((s, i) => (
-                <div key={i} className="flex items-center gap-2">
+                <div key={i} className="flex items-center gap-1">
                   <input
                     value={s}
                     onChange={(e) => patch({ steps: d.steps.map((x, j) => (j === i ? e.target.value : x)) })}
                     placeholder="一个够得着的小步…"
-                    className={inputCls}
-                    style={inputStyle}
+                    className="min-w-0 flex-1 px-3 py-2"
                   />
                   <button
                     type="button"
                     aria-label="删除这一步"
                     onClick={() => patch({ steps: d.steps.filter((_, j) => j !== i) })}
-                    className="shrink-0 p-1 text-base font-black opacity-40 hover:opacity-80"
+                    className="shrink-0 p-2.5 text-base font-black text-gray-500 dark:text-gray-400"
                   >
                     ✕
                   </button>
                 </div>
               ))}
-              <button
-                type="button"
-                onClick={() => patch({ steps: [...d.steps, ''] })}
-                className={chipCls(false)}
-                style={bright ? ink : undefined}
-              >
-                + 再加一步
-              </button>
+              <AltButton className="vf-sm" onClick={() => patch({ steps: [...d.steps, ''] })}>+ 再加一步</AltButton>
             </div>
-          </div>
-          <div>
-            <div className={labelCls} style={ink}>绑定属性 · 每步 +{d.points}</div>
-            <div className="flex flex-wrap gap-1.5">
-              {ATTR_IDS.map((id) => (
-                <button key={id} type="button" onClick={() => patch({ attribute: id })} className={chipCls(d.attribute === id)} style={bright && d.attribute !== id ? ink : undefined}>
-                  {navAttrName(id)}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <label className={labelCls} style={ink} htmlFor="nav-form-deal-deadline">截止日（可选）</label>
-            <input
-              id="nav-form-deal-deadline"
-              type="date"
-              value={d.deadline}
-              onChange={(e) => patch({ deadline: e.target.value })}
-              className={inputCls}
-              style={inputStyle}
-            />
-          </div>
+          </Field>
+          <Field label={<span>绑定属性 · 每步 +{d.points}</span>} group>
+            <AttrChips value={d.attribute} onPick={(attribute) => patch({ attribute })} />
+          </Field>
+          <Field label="截止日（可选）">
+            <input id="nav-form-deal-deadline" type="date" value={d.deadline} onChange={(e) => patch({ deadline: e.target.value })} className="w-full px-3 py-2" />
+          </Field>
         </>
       )}
     </div>
   );
 
-  return createPortal(
-    <AnimatePresence>
-      {open && d && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className={`fixed inset-0 ${zClass.confirm} flex items-end justify-center bg-black/70 px-3 pb-4 pt-10 backdrop-blur-sm sm:items-center sm:p-6`}
-          onMouseDown={onClose}
-        >
-          <motion.div
-            ref={a11yRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label={ACTION_META[d.kind].label}
-            initial={{ y: 18, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 12, opacity: 0 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className={`relative w-full max-w-md overflow-hidden ${panelCls}`}
-            // 底板走 CSS 变量（第 37 批）：白天是原来的浅青 / 浅黄，夜间按频道翻成深色（index.css 的 --navform-*）——
-            // 以前写死浅色，字却跟着夜间变浅，蓝 / 粉 / 黄夜间成了浅底浅字
-            style={bright
-              ? { clipPath: 'polygon(0 2%, 100% 0, 99% 100%, 0 98%)', background: 'var(--navform-panel, #f4fafd)' }
-              : p5
-                ? { clipPath: 'polygon(0 1.5%, 100% 0, 99.2% 100%, 0.8% 98.5%)' }
-                : p4
-                  ? { borderRadius: '22px', background: 'var(--navform-p4-panel, #fff7b0)' }
-                  : { borderRadius: '1.25rem' }}
-            onMouseDown={(e) => e.stopPropagation()}
-          >
-            {/* LOG/TODO/NOTE 竖排幽灵字（整行横排词顺时针 90°，沿左缘）——三频道各自的水印色 */}
-            <div aria-hidden className="pointer-events-none absolute inset-y-0 left-[-14px] flex w-[72px] select-none items-center justify-center overflow-hidden">
-              <span className="whitespace-nowrap font-black italic leading-none" style={{ fontFamily: 'Arial, sans-serif', fontSize: '4.8rem', color: bright ? 'rgba(53,209,232,0.22)' : p5 ? 'rgba(192,0,8,0.13)' : p4 ? 'rgba(255,106,0,0.20)' : 'rgba(255,255,255,0.05)', transform: 'rotate(90deg)' }}>
-                {FORM_GHOST[d.kind]}
-              </span>
-            </div>
-            {/* 右上角装饰性无衬线大字（水印层，被内容盖压；与左缘竖排词呼应） */}
-            <span aria-hidden className="pointer-events-none absolute right-4 top-[52px] select-none whitespace-nowrap font-black italic leading-none" style={{ fontFamily: 'Arial, sans-serif', fontSize: '2.7rem', color: bright ? 'rgba(27,87,255,0.11)' : p5 ? 'rgba(5,5,5,0.08)' : p4 ? 'rgba(19,19,19,0.08)' : 'rgba(255,255,255,0.04)', letterSpacing: '0.03em' }}>
-              {CORNER_GHOST[d.kind]}
-            </span>
-            {/* p4 签名细节：右上角半调点阵 */}
-            {p4 && (
-              <span aria-hidden className="pointer-events-none absolute right-3 top-3 h-10 w-20 opacity-20" style={{ backgroundImage: 'radial-gradient(circle, #131313 1.4px, transparent 1.9px)', backgroundSize: '8px 8px' }} />
-            )}
-
-            {bright ? (
-              <header className="relative flex items-center gap-2.5 px-5 pt-5">
-                <span aria-hidden className="h-[24px] w-[9px] shrink-0" style={{ background: 'var(--p3r-cyan, #35d1e8)', transform: 'skewX(-18deg)' }} />
-                <h2 className="flex-1 text-[26px] font-black italic leading-none" style={{ color: P3R.ink, fontFamily: '"Noto Sans SC Black", "Velvet Sans SC", sans-serif' }}>
-                  {ACTION_META[d.kind].label}
-                </h2>
-                <button
-                  type="button"
-                  aria-label="关闭"
-                  onClick={onClose}
-                  className="flex h-9 w-12 shrink-0 items-center justify-center text-lg font-black text-white"
-                  style={{ background: 'var(--p3r-cyan, #35d1e8)', clipPath: slantClip(10) }}
-                >
-                  ✕
-                </button>
-              </header>
-            ) : p5 ? (
-              <header className="relative flex items-center gap-2.5 px-5 pt-5">
-                <span aria-hidden className="h-[22px] w-[9px] shrink-0 bg-[#c00008]" style={{ transform: 'skewX(-16deg)' }} />
-                {/* 拼贴瓷砖题（用户点名：与全站 P5 表单同语法；显式四色循环防黑底暗字） */}
-                <div role="heading" aria-level={2} aria-label={ACTION_META[d.kind].label} className="flex-1">
-                  <P5Collage
-                    size={24}
-                    gap={3}
-                    tiles={Array.from(ACTION_META[d.kind].label).map((ch, i) => {
-                      const pal = [
-                        { bg: '#f0e9df', fg: '#c00008' },
-                        { bg: '#050505', fg: '#f8f8f6' },
-                        { bg: '#c00008', fg: '#f8f8f6' },
-                        { bg: '#9b9791', fg: '#050505' },
-                      ][i % 4];
-                      return { ch, bg: pal.bg, fg: pal.fg };
-                    })}
-                  />
-                </div>
-                <button
-                  type="button"
-                  aria-label="关闭"
-                  onClick={onClose}
-                  className="flex h-9 w-11 shrink-0 items-center justify-center border-[3px] border-[#050505] bg-[#050505] text-lg font-black text-[#f0e9df]"
-                >
-                  ✕
-                </button>
-              </header>
-            ) : p4 ? (
-              <header className="relative flex items-center gap-2.5 px-5 pt-5">
-                <span aria-hidden className="h-4 w-4 shrink-0 rounded-full border-2 border-[#131313]" style={{ background: 'radial-gradient(circle at 42% 36%, #ffc23f 0 45%, #f9a11b 46% 100%)' }} />
-                <h2 className="flex-1 text-[22px] font-black leading-none text-[#131313]" style={{ fontFamily: 'var(--p4-display-font, Georgia, serif)' }}>
-                  {ACTION_META[d.kind].label}
-                </h2>
-                <button
-                  type="button"
-                  aria-label="关闭"
-                  onClick={onClose}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-[3px] border-[#131313] bg-[#131313] text-base font-black text-[#ffe100]"
-                >
-                  ✕
-                </button>
-              </header>
-            ) : (
-              <header className="flex items-center gap-2 px-5 pt-4">
-                <span aria-hidden>{ACTION_META[d.kind].icon}</span>
-                <h2 className="flex-1 text-base font-black">{ACTION_META[d.kind].label}</h2>
-                <button
-                  type="button"
-                  aria-label="关闭"
-                  onClick={onClose}
-                  className="flex h-8 w-8 items-center justify-center text-lg font-black text-gray-400"
-                >
-                  ✕
-                </button>
-              </header>
-            )}
-            <div className={`relative max-h-[62vh] overflow-y-auto overflow-x-hidden py-4 ${bright ? 'pl-8 pr-5' : 'px-5'}`}>{body}</div>
-            <footer className={`relative flex gap-2.5 pb-5 ${bright ? 'pl-8 pr-5' : 'px-5'}`}>
-              {bright ? (
-                <>
-                  <SlantButton
-                    tone="primary"
-                    magentaCorner
-                    disabled={!ready}
-                    className="min-h-12 flex-1 text-[17px]"
-                    onClick={submit}
-                  >
-                    写好了
-                  </SlantButton>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="relative min-h-12 bg-white px-6 text-[15px] font-black"
-                    style={{ color: P3R.ink, clipPath: slantClip(10), boxShadow: '0 8px 20px rgba(7,40,120,.12)' }}
-                  >
-                    取消
-                    <span aria-hidden className="absolute bottom-0 right-1 h-[8px] w-[14px]" style={{ background: 'var(--p3r-cyan, #35d1e8)', clipPath: 'polygon(35% 0, 100% 0, 65% 100%, 0 100%)' }} />
-                  </button>
-                </>
-              ) : p5 ? (
-                <>
-                  <button
-                    type="button"
-                    disabled={!ready}
-                    onClick={submit}
-                    className="min-h-11 flex-1 border-[3px] border-[#050505] bg-[#c00008] px-4 text-[15px] font-black text-white shadow-[4px_4px_0_#050505] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_#050505] disabled:opacity-40"
-                  >
-                    写好了
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="min-h-11 border-[3px] border-[#050505] bg-white px-5 text-sm font-black text-[#131313] shadow-[4px_4px_0_#050505] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_#050505]"
-                  >
-                    取消
-                  </button>
-                </>
-              ) : p4 ? (
-                <>
-                  <button
-                    type="button"
-                    disabled={!ready}
-                    onClick={submit}
-                    className="min-h-11 flex-1 rounded-full border-[3px] border-[#131313] bg-[#131313] px-4 text-[15px] font-black tracking-[0.08em] text-[#ffe100] shadow-[0_5px_0_#ff6a00] transition active:translate-y-0.5 active:shadow-[0_1px_0_#ff6a00] disabled:opacity-40"
-                  >
-                    写好了
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="min-h-11 rounded-full border-[3px] border-[#131313] bg-white px-5 text-sm font-black text-[#131313] transition hover:bg-[#fff4b8]"
-                  >
-                    取消
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    disabled={!ready}
-                    onClick={submit}
-                    className="min-h-11 flex-1 rounded-xl bg-primary px-4 text-sm font-bold text-white disabled:opacity-40"
-                  >
-                    写好了
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="min-h-11 rounded-xl border border-white/15 px-4 text-sm font-bold text-gray-300"
-                  >
-                    取消
-                  </button>
-                </>
-              )}
-            </footer>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>,
-    document.body,
+  return (
+    <SheetModal
+      isOpen={draft !== null && d !== null}
+      onClose={onClose}
+      title={d ? ACTION_META[d.kind].label : undefined}
+      ghost={d ? FORM_GHOST[d.kind] : undefined}
+      forceDark={channel === 'neutral'}
+      footer={<SheetActions ok={<span>写好了</span>} onOk={submit} onCancel={onClose} disabled={!ready} />}
+    >
+      {body}
+    </SheetModal>
   );
 };

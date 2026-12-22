@@ -137,13 +137,15 @@ export const ConfirmP4 = (v: ConfirmViewProps) => {
 const Cut = ({ text }: { text: string }) => <>{Array.from(text).map((ch, i) => <span key={i} style={{ fontSize: `${[1.06, 0.92, 1, 1.1, 0.95][(ch.charCodeAt(0) + i) % 5]}em` }}>{ch}</span>)}</>;
 export const ConfirmP5 = (v: ConfirmViewProps) => {
   const c = useChoice(v.options);
+  // 只有一句话：不另挂名牌，直接写进黑板（原作的提问就是这样）
+  const bare = !v.description && !v.children;
   return (
     <Frame v={v} name="c5" boxClass="c5-box">
       <i className="c5-shard" />
       <div className="c5-bubble p5-onink">
         <i className="c5-l1" /><i className="c5-l2" /><i className="c5-l3" />
         <svg aria-hidden viewBox="0 0 120 84" className="c5-bolt"><path d="M120 6 62 0l10 22-30-8 10 24L0 78l74-22-8-16 26 10 28-8z" className="c5-bolt0" /><path d="M120 13 72 9l8 20-28-7 9 21-34 24 40-13-7-15 30 11 30-9z" className="c5-bolt1" /></svg>
-        <h2 id={v.titleId} className="c5-plate"><span>{v.icon}<Plate text={v.title} /></span></h2>
+        {bare ? <h2 id={v.titleId} className="c5-text c5-only">{v.title}</h2> : <h2 id={v.titleId} className="c5-plate"><span>{v.icon}<Plate text={v.title} /></span></h2>}
         {v.description && <p id={v.descId} className="c5-text">{v.description}</p>}
         {v.children && <div className="c5-extra">{v.children}</div>}
       </div>

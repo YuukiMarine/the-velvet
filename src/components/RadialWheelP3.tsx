@@ -16,6 +16,7 @@
  * 该分带函数 p3Pick 与本文件的布局 p3Strip 同源，父级 RadialQuickNav 直接调用，
  * 保证"手指在哪"和"哪条亮"永远是同一套几何。
  */
+import { fitName, latinWord } from '@/i18n/core';
 import { motion } from 'motion/react';
 import { P3R, P3Highlight, slantClip } from '@/components/p3r/kit';
 import type { WheelItem } from './RadialQuickNav';
@@ -124,7 +125,8 @@ const RingBurst = ({ origin }: { origin: { x: number; y: number } }) => {
 
 // ── 2 · 背景大字 VELVET TIME ───────────────────────────────────────────────
 const VelvetTime = ({ cx, cy }: { cx: number; cy: number }) => {
-  const size = Math.min(96, window.innerWidth * 0.21);
+  const word = latinWord();
+  const size = Math.min(96, window.innerWidth * 0.21) * fitName(word, 'VELVET');
   const line = (text: string, color: string, delay: number, drift: number) => (
     <motion.div
       className="whitespace-nowrap font-black italic leading-[0.84] tracking-[-0.03em]"
@@ -152,7 +154,7 @@ const VelvetTime = ({ cx, cy }: { cx: number; cy: number }) => {
       className="pointer-events-none absolute select-none"
       style={{ left: cx, top: cy, transform: 'translate(-50%, -50%) rotate(-9deg)' }}
     >
-      {line('VELVET', 'rgba(255,255,255,0.17)', 0.1, 7)}
+      {line(word, 'rgba(255,255,255,0.17)', 0.1, 7)}
       <div className="pl-[8%]">{line('TIME', 'var(--p3r-velvet, rgba(43,104,255,0.62))', 0.2, -9)}</div>
     </div>
   );
@@ -225,7 +227,7 @@ const Bar = ({
           style={{
             fontFamily: '"Noto Sans SC Black", "Velvet Sans SC", sans-serif',
             fontSize: enSize,
-            color: active ? 'rgba(255,255,255,0.34)' : 'var(--p3r-bar-ghost, rgba(27,87,255,0.16))',
+            color: active ? 'rgba(255,255,255,0.34)' : 'var(--p3r-bar-ghost, rgba(var(--p3r-blue-rgb,27,87,255),0.16))',
             transform: 'translate(-50%,-50%) rotate(90deg)',
             transformOrigin: 'center',
           }}

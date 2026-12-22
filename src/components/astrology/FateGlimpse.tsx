@@ -40,6 +40,7 @@ import { useUiChannel } from '@/ui/useUiChannel';
 import { slantClip } from '@/components/p3r/kit';
 import { roughQuad } from '@/components/p5r/kit';
 import { zClass } from '@/utils/zIndex';
+import { latinName } from '@/i18n/core';
 
 const GOLD = '#d4af37';
 const GOLD_SOFT = 'rgba(212,175,55,0.55)';
@@ -93,20 +94,20 @@ const sectionSkin = (channel: string): SectionSkin => {
       shellClass: 'rounded-[18px] px-4 pb-4 pt-3.5',
       shellStyle: { background: 'var(--ui-paper, #fff6d0)', boxShadow: '0 5px 0 rgba(19,19,19,0.15)' },
       btnStyle: { background: 'var(--p4-orange, #f9a11b)', color: '#131313', borderRadius: 14 },
-      chipStyle: { background: 'rgba(249,161,27,0.2)', color: 'var(--ui-ink, #131313)', borderRadius: 9999 },
+      chipStyle: { background: 'rgba(var(--p4-orange-rgb,249,161,27),0.2)', color: 'var(--ui-ink, #131313)', borderRadius: 9999 },
     };
   }
   if (channel === 'p5') {
     return {
       ink: '#050505',
       sub: '#494540',
-      accent: '#c00008',
-      accentInk: '#f0e9df',
-      faint: '#dcd4c4',
+      accent: 'var(--p5-red, #c00008)',
+      accentInk: 'var(--p5-paper, #f0e9df)',
+      faint: 'var(--p5-paper-dim, #dcd4c4)',
       shellClass: 'p5-paper px-4 pb-4 pt-3.5',
-      shellStyle: { background: '#f0e9df', clipPath: roughQuad(611, 5), boxShadow: '0 0 0 2.5px #050505, 5px 6px 0 #000000' },
-      btnStyle: { background: '#c00008', color: '#f0e9df', clipPath: 'polygon(8px 2px, calc(100% - 2px) 0, calc(100% - 10px) calc(100% - 2px), 0 100%)', boxShadow: '0 0 0 2px #050505' },
-      chipStyle: { background: '#050505', color: '#f0e9df', clipPath: 'polygon(4px 1px, calc(100% - 1px) 3px, calc(100% - 5px) calc(100% - 1px), 0 calc(100% - 3px))' },
+      shellStyle: { background: 'var(--p5-paper, #f0e9df)', clipPath: roughQuad(611, 5), boxShadow: '0 0 0 2.5px #050505, 5px 6px 0 #000000' },
+      btnStyle: { background: 'var(--p5-red, #c00008)', color: 'var(--p5-paper, #f0e9df)', clipPath: 'polygon(8px 2px, calc(100% - 2px) 0, calc(100% - 10px) calc(100% - 2px), 0 100%)', boxShadow: '0 0 0 2px #050505' },
+      chipStyle: { background: '#050505', color: 'var(--p5-paper, #f0e9df)', clipPath: 'polygon(4px 1px, calc(100% - 1px) 3px, calc(100% - 5px) calc(100% - 1px), 0 calc(100% - 3px))' },
     };
   }
   return {
@@ -770,7 +771,7 @@ function FateCardFace({ verdict, width }: { verdict: string | null; width: numbe
       <div className="min-h-[30px] px-1 text-center text-[11px] font-black leading-snug" style={{ color: '#efe6c8' }}>
         {verdict ?? '……'}
       </div>
-      <div className="text-[7px] font-bold tracking-[0.3em]" style={{ color: 'rgba(239,230,200,0.4)' }}>THE VELVET</div>
+      <div className="text-[7px] font-bold tracking-[0.3em]" style={{ color: 'rgba(239,230,200,0.4)' }}>{latinName()}</div>
     </div>
   );
 }

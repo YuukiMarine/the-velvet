@@ -42,6 +42,7 @@ import { StarChartP3, type StarItem } from '@/components/StarChartP3';
 import { OnThisDayGlyph, OnThisDaySlide, useOnThisDay } from '@/components/dashboard/OnThisDaySheet';
 import { SeasonStampBadge } from '@/components/dashboard/SeasonStampBadge';
 import { moonPhaseOf } from '@/utils/moonPhase';
+import { copyText, fitName, latinName, useCopyVersion } from '@/i18n/core';
 
 // 问候副题池（与 Dashboard.tsx SUBTEXTS 同源；P3R 版去 emoji——设计稿为纯文字蓝副题）
 const SUBTEXTS: Record<string, string[]> = {
@@ -164,7 +165,7 @@ const MoonPhase = ({ date }: { date: Date }) => {
             animate={{ clipPath: 'inset(0% 0% 0% 0%)', opacity: 1 }}
             transition={{ duration: 0.8, ease: [0.3, 0, 0.2, 1], delay: 0.2 }}
           />
-          <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(27,87,255,0.35)" strokeWidth="1.5" />
+          <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(var(--p3r-blue-rgb,27,87,255),0.35)" strokeWidth="1.5" />
         </svg>
         <span aria-hidden className="absolute right-[3px] top-[3px] h-[7px] w-[9px]" style={{ background: P3R.magenta, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />
       </span>
@@ -239,8 +240,8 @@ const AttrDetailInline = ({ attrId, level: fallbackLevel, onBack }: { attrId: At
       >
         <div className="text-[52px] font-black italic leading-none" style={{ color: P3R.ink, fontFamily: '"Noto Sans SC Black", "Velvet Sans SC", sans-serif' }}>{name}</div>
         <div className="mt-2.5 flex items-center gap-2.5">
-          <span className="relative inline-flex items-baseline gap-1 px-4 py-1 text-white" style={{ clipPath: slantClip(8), background: P3R.blue }}>
-            <span className="text-[11px] font-black tracking-wider text-white/85">LV</span>
+          <span className="relative inline-flex items-baseline gap-1 px-4 py-1" style={{ clipPath: slantClip(8), background: P3R.blue, color: P3R.on }}>
+            <span className="text-[11px] font-black tracking-wider opacity-85">LV</span>
             <span className="text-[20px] font-black italic leading-none tabular-nums">{level}{stars > 0 && <span className="ml-0.5 text-[11px] not-italic">★{stars}</span>}</span>
             <span aria-hidden className="absolute -bottom-[2px] right-1 h-[5px] w-[12px]" style={{ background: P3R.magenta, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />
           </span>
@@ -269,7 +270,7 @@ const AttrDetailInline = ({ attrId, level: fallbackLevel, onBack }: { attrId: At
             const reached = level >= lv;
             const current = level === lv;
             return (
-              <div key={lv} className="flex items-center gap-2.5 px-3 py-1.5 text-[13px]" style={{ background: current ? P3R.blue : reached ? 'rgba(var(--p3r-wash, 207,234,246), 0.7)' : 'transparent', clipPath: current || reached ? slantClip(6) : undefined, color: current ? '#fff' : reached ? P3R.ink : P3R.grey }}>
+              <div key={lv} className="flex items-center gap-2.5 px-3 py-1.5 text-[13px]" style={{ background: current ? P3R.blue : reached ? 'rgba(var(--p3r-wash, 207,234,246), 0.7)' : 'transparent', clipPath: current || reached ? slantClip(6) : undefined, color: current ? P3R.on : reached ? P3R.ink : P3R.grey }}>
                 <span className="w-9 shrink-0 text-[11px] font-black tabular-nums">Lv.{lv}</span>
                 <span className="flex-1 font-bold">{getAttributeLevelTitle(settings.attributeLevelTitles, attrId, lv)}</span>
                 {current && <span className="text-[10px] font-black">◀ 现在</span>}
@@ -289,7 +290,7 @@ const AttrDetailInline = ({ attrId, level: fallbackLevel, onBack }: { attrId: At
               const reached = k <= stars;
               const current = k === stars && reached;
               return (
-                <div key={k} className="flex items-center gap-2.5 px-3 py-1.5 text-[13px]" style={{ background: current ? P3R.blue : reached ? 'rgba(var(--p3r-wash, 207,234,246), 0.7)' : 'transparent', clipPath: current || reached ? slantClip(6) : undefined, color: current ? '#fff' : reached ? P3R.ink : P3R.grey }}>
+                <div key={k} className="flex items-center gap-2.5 px-3 py-1.5 text-[13px]" style={{ background: current ? P3R.blue : reached ? 'rgba(var(--p3r-wash, 207,234,246), 0.7)' : 'transparent', clipPath: current || reached ? slantClip(6) : undefined, color: current ? P3R.on : reached ? P3R.ink : P3R.grey }}>
                   <span className="w-9 shrink-0 text-[11px] font-black tabular-nums">★{k}</span>
                   <span className="flex-1 font-bold">{getMasteryTitle(attrId, k)}</span>
                   {current && <span className="text-[10px] font-black">◀ 现在</span>}
@@ -370,7 +371,7 @@ const RitualSlab = ({
   <button
     type="button"
     onClick={onClick}
-    className="flex h-full min-h-[76px] w-full items-center gap-3 px-5 py-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
+    className="flex h-full min-h-[76px] w-full items-center gap-3 px-5 py-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
     style={{ clipPath: slantClip(12), background: P3R.cyanPale }}
   >
     {/* 斜杠标签的斜度与卡片 slantClip(12) 的斜边锁定：atan(12/76) ≈ 9°（原 -20° 与卡不平行） */}
@@ -624,13 +625,16 @@ export const DashboardP3 = () => {
     );
   }
 
+  useCopyVersion();
+  const nameK = fitName(copyText('靛蓝色房间'), '靛蓝色房间');
+
   return (
     <P3RPage>
       <motion.div ref={rootRef} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="relative pb-6">
         {/* 斜界引力线已按用户裁决移除（2026-07-12："删除主页背景那条莫名其妙的生长线"） */}
 
         {/* 幽灵字（右上，随页滚动） */}
-        <GhostWords words={['THE', 'VELVET']} className="right-[10px] top-[10px] text-right text-[58px]" />
+        <GhostWords words={latinName().split(' ')} className="right-[10px] top-[10px] text-right text-[58px]" />
         {/* 幽灵字（左缘竖排：顺时针 90° 贴左侧；关视差防竖排字横漂） */}
         {/* 竖排 WILD HEART：放大到 104px 并整体下移到首屏下半（用户口径"平移到屏幕底部、
             放大一些"）。rotate(90deg)+origin:left top 下，字样占的横向宽度 = 行高
@@ -640,8 +644,9 @@ export const DashboardP3 = () => {
         {/* ── 页头 ── */}
         <header className="relative pt-4">
           <h1
+            data-vt="title"
             className="relative inline-flex items-end text-[54px] font-black italic leading-[0.95] tracking-tight"
-            style={{ color: '#021c36', fontSize: 'min(54px, 13.4vw)', isolation: 'isolate' }}
+            style={{ color: 'var(--p3-title, #021c36)', fontSize: `min(${54 * nameK}px, ${13.4 * nameK}vw)`, isolation: 'isolate' }}
           >
             靛蓝色房间
             <TitlePeriod className="mb-1.5 ml-1.5" />
@@ -693,7 +698,7 @@ export const DashboardP3 = () => {
           <button
             type="button"
             onClick={jumpToCallingCardSection}
-            className="mt-5 flex w-full items-center gap-3 px-5 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
+            className="mt-5 flex w-full items-center gap-3 px-5 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
             style={{ clipPath: slantClip(10), background: P3R.panel, boxShadow: '0 10px 24px rgba(38,96,140,0.10)' }}
           >
             <span aria-hidden className="h-9 w-[4px] shrink-0" style={{ background: P3R.blue, transform: 'skewX(-20deg)' }} />
@@ -716,7 +721,7 @@ export const DashboardP3 = () => {
           <button
             type="button"
             onClick={jumpToCallingCardSection}
-            className="mt-5 flex w-full items-center gap-2.5 px-5 py-2.5 text-left text-[12px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
+            className="mt-5 flex w-full items-center gap-2.5 px-5 py-2.5 text-left text-[12px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
             style={{ clipPath: slantClip(8), background: P3R.cyanFaint, color: P3R.inkSoft }}
           >
             <span className="min-w-0 flex-1 truncate">你有 {unpinnedCount} 张倒计时未钉到主页</span>
@@ -725,12 +730,12 @@ export const DashboardP3 = () => {
         ) : ccHintDismissed ? null : (
           <div
             className="relative mt-5 flex w-full items-center gap-1 py-2.5 pl-5 pr-2 text-[12px] font-bold"
-            style={{ clipPath: slantClip(8), background: 'transparent', border: '1.5px dashed rgba(27,87,255,0.4)', color: P3R.inkSoft }}
+            style={{ clipPath: slantClip(8), background: 'transparent', border: '1.5px dashed rgba(var(--p3r-blue-rgb,27,87,255),0.4)', color: P3R.inkSoft }}
           >
             <button
               type="button"
               onClick={jumpToCallingCardSection}
-              className="flex min-w-0 flex-1 items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
+              className="flex min-w-0 flex-1 items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
             >
               <span className="min-w-0 flex-1 truncate">还没有宣言卡——立下一个倒计时或目标宣言</span>
               <span aria-hidden style={{ color: P3R.blue }}>›</span>
@@ -743,7 +748,7 @@ export const DashboardP3 = () => {
                 try { localStorage.setItem('velvet_cc_hint_dismissed', '1'); } catch { /* 隐私模式忽略 */ }
                 setCcHintDismissed(true);
               }}
-              className="flex h-7 w-7 shrink-0 items-center justify-center text-base leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
+              className="flex h-7 w-7 shrink-0 items-center justify-center text-base leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
               style={{ color: P3R.grey }}
             >×</button>
           </div>
@@ -760,7 +765,7 @@ export const DashboardP3 = () => {
             tri
             title="今日任务"
             meta={
-              <button type="button" onClick={() => go('todos')} className="flex items-baseline gap-1.5 text-[14px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]" style={{ color: P3R.blue }} aria-label="打开任务页">
+              <button type="button" onClick={() => go('todos')} className="flex items-baseline gap-1.5 text-[14px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]" style={{ color: P3R.blue }} aria-label="打开任务页">
                 {totalCount > 0 && (
                   <span className="font-black italic tabular-nums">
                     {completedCount}<span className="mx-0.5" style={{ color: P3R.grey }}>/</span>{totalCount}
@@ -784,8 +789,8 @@ export const DashboardP3 = () => {
                   <button
                     type="button"
                     onClick={() => go('todos')}
-                    className="shrink-0 px-3.5 py-2 text-[13px] font-black text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
-                    style={{ clipPath: slantClip(8), background: P3R.blue }}
+                    className="shrink-0 px-3.5 py-2 text-[13px] font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
+                    style={{ clipPath: slantClip(8), background: P3R.blue, color: P3R.on }}
                   >
                     去添加 ›
                   </button>
@@ -827,10 +832,10 @@ export const DashboardP3 = () => {
                             setModalBlocker(true);
                           }
                         }}
-                        className={`flex w-full items-center gap-3 px-1.5 py-2 text-left transition-colors ${done ? 'cursor-not-allowed opacity-55' : 'active:bg-[#e2f2fa]'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]`}
+                        className={`flex w-full items-center gap-3 px-1.5 py-2 text-left transition-colors ${done ? 'cursor-not-allowed opacity-55' : 'active:bg-[color:var(--p3r-cyan-faint,#e2f2fa)]'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]`}
                       >
                         {/* 斜切勾选框（P3R：完成 = 亮青底白勾） */}
-                        <span aria-hidden className="relative h-[18px] w-[18px] shrink-0" style={{ clipPath: slantClip(4), background: done ? P3R.cyan : 'rgba(53,209,232,0.45)' }}>
+                        <span aria-hidden className="relative h-[18px] w-[18px] shrink-0" style={{ clipPath: slantClip(4), background: done ? P3R.cyan : 'rgba(var(--p3r-cyan-rgb,53,209,232),0.45)' }}>
                           {!done && <span className="absolute inset-[2.5px]" style={{ clipPath: slantClip(3), background: P3R.panel }} />}
                           {done && (
                             <svg viewBox="0 0 12 12" className="absolute inset-0 m-auto h-3 w-3" fill="none">
@@ -955,7 +960,7 @@ export const DashboardP3 = () => {
                   key={rp.id}
                   aria-hidden
                   className="pointer-events-none absolute z-30 rounded-full"
-                  style={{ left: rp.x, top: rp.y, border: `3px solid ${P3R.blue}`, background: 'radial-gradient(circle, rgba(53,209,232,0.4) 0%, rgba(27,87,255,0) 70%)' }}
+                  style={{ left: rp.x, top: rp.y, border: `3px solid ${P3R.blue}`, background: 'radial-gradient(circle, rgba(var(--p3r-cyan-rgb,53,209,232),0.4) 0%, rgba(var(--p3r-blue-rgb,27,87,255),0) 70%)' }}
                   initial={{ width: 16, height: 16, x: '-50%', y: '-50%', opacity: 0.85 }}
                   animate={{ width: 250, height: 250, opacity: 0 }}
                   exit={{ opacity: 0 }}
@@ -1007,7 +1012,7 @@ export const DashboardP3 = () => {
               className="fixed left-1/2 -translate-x-1/2 z-[140] pointer-events-none"
               style={{ top: 'calc(var(--app-safe-top) + 12px)' }}
             >
-              <div className="flex items-center gap-2 whitespace-nowrap px-5 py-2.5 text-sm font-black text-white shadow-2xl" style={{ clipPath: slantClip(8), background: P3R.blue }}>
+              <div className="flex items-center gap-2 whitespace-nowrap px-5 py-2.5 text-sm font-black shadow-2xl" style={{ clipPath: slantClip(8), background: P3R.blue, color: P3R.on }}>
                 <span aria-hidden>⏳</span>
                 <span>{urgentToast}</span>
               </div>

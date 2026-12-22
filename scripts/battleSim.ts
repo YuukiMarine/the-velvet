@@ -125,7 +125,7 @@ function checkNumbersHealthy(e: BattleEngine, label: string) {
 }
 
 // ── A. 混合压力战（聪明策略：看意图防御 / 低血奶 / 弱点输出 / 窗口总攻击） ──
-function runMixedBattle(level: number, seed: number): { outcome: string; actions: number; turns: number } {
+function runMixedBattle(level: number, seed: number): { outcome: string; actions: number; turns: number; progress: number } {
   const e = new BattleEngine(makeSetup(level, seed));
   e.openingTurn();
   const rng = mulberry32(seed ^ 0xBEEF);
@@ -222,7 +222,6 @@ console.log('── B. 蓄力打断 ──');
 {
   const e = new BattleEngine(makeSetup(5, 7));
   e.openingTurn();
-  const skills = makeSkills();
   // 第一回合：蓄力（charge 是 Lv5 attack_boost？不——本套技能没有 charge；直接注入一个 charge 技能）
   const chargeSkill: PersonaSkill = { level: 5, name: '模拟蓄力', description: '', type: 'charge', power: 40, spCost: 35 };
   const r1 = e.act({ kind: 'skill', skill: chargeSkill });
@@ -448,7 +447,7 @@ console.log('── J. 遗物修正 ──');
 {
   const mods = {
     weaknessAdd: 0.15, addAll: 0.08, chargeAdd: 0.25, oneMoreAdd: 0.2, maskSwitchAdd: 0.15,
-    critAdd: 0, spPerTurn: 2, blockHeal: 3, poisonAmp: 0.5, lowHpGuard: 0.18,
+    critAdd: 0, spPerTurn: 2, blockHeal: 3, poisonAmp: 0.5, lowHpGuard: 0.18, spCostCut: 0, atkPct: 0,
   };
   const setupJ = makeSetup(2, 888);
   setupJ.playerHp = 200; setupJ.playerMaxHp = 9999; // 受损态：验证徽记回复

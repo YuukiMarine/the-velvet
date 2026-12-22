@@ -1,6 +1,6 @@
 /* 红频道主菜单（MenuP5.tsx）。尺寸按 390 宽的稿子写，--u 是一个稿子像素 */
 .m5 { --u: calc(min(100vw, 460px) / 390); position: relative; min-height: calc(100dvh - 88px - env(safe-area-inset-top, 0px)); margin: 0 -16px; padding: 0 0 calc(var(--u) * 18); display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; font-weight: 900; overflow: clip; }
-.m5-stage { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: radial-gradient(90% 46% at 34% 40%, #ff1020 0, #d0000c 42%, #7a0006 78%, #3a0003 100%); }
+.m5-stage { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: radial-gradient(90% 46% at 34% 40%, var(--m5-lit, #ff1020) 0, var(--m5-mid, #d0000c) 42%, var(--m5-deep, #7a0006) 78%, var(--m5-dark, #3a0003) 100%); }
 .m5-grit { position: absolute; inset: 0; opacity: .5; background: repeating-linear-gradient(94deg, transparent 0 17px, rgba(60, 0, 0, .55) 17px 19px, transparent 19px 41px, rgba(40, 0, 0, .4) 41px 44px), radial-gradient(circle at 2px 2px, rgba(30, 0, 0, .8) 1.4px, transparent 1.8px) 0 0 / 7px 7px; -webkit-mask-image: linear-gradient(180deg, #000, transparent 70%); mask-image: linear-gradient(180deg, #000, transparent 70%); }
 .m5-art { position: absolute; left: 50%; top: 0; width: max(100%, calc(var(--u) * 390)); height: 100%; transform: translateX(-50%); }
 .m5-art .paw-strip { animation: m5-strip .3s cubic-bezier(.2, 1.2, .4, 1) both; }
@@ -28,7 +28,7 @@
 .m5-me-row small i { font-style: normal; font-size: 1.25em; }
 .m5-status { display: inline-flex; gap: 3px; font-size: calc(var(--u) * 12); }
 .m5-goal { width: calc(var(--u) * 92); height: 7px; background: #050505; border: 1.5px solid #fff; transform: skewX(-20deg); }
-.m5-goal i { display: block; height: 100%; background: #ff1020; }
+.m5-goal i { display: block; height: 100%; background: var(--m5-lit, #ff1020); }
 
 .m5-list { position: relative; z-index: 2; margin-top: auto; padding: calc(var(--u) * 4) 0; touch-action: pan-y; }
 .m5-row { position: relative; display: block; width: 100%; height: calc(var(--u) * 52); padding: 0; background: none; border: 0; animation: m5-left .26s calc(.06s + var(--i) * .024s) cubic-bezier(.2, 1.3, .4, 1) both; transition: height .14s; }
@@ -39,7 +39,7 @@
 .m5-row[data-on] .m5-in { transform: translate(calc(var(--u) * 34), -50%) rotate(-6deg); }
 .m5-row[data-on] .m5-word { font-size: calc(var(--u) * 54); --rsm-fg: #dcffd6; animation: m5-pop .2s cubic-bezier(.2, 1.8, .4, 1); }
 .m5-row[data-on] .m5-name { background: #fff; color: #050505; font-size: calc(var(--u) * 15); left: auto; right: calc(var(--u) * -30); bottom: calc(var(--u) * -20); }
-.m5-fang { position: absolute; z-index: -1; inset: calc(var(--u) * -12) calc(var(--u) * -48) calc(var(--u) * 6) calc(var(--u) * -30); background: #ff1020; clip-path: polygon(0 74%, 22% 8%, 100% 0, 74% 62%, 30% 100%); animation: m5-fang .2s cubic-bezier(.2, 1.7, .4, 1) both; }
+.m5-fang { position: absolute; z-index: -1; inset: calc(var(--u) * -12) calc(var(--u) * -48) calc(var(--u) * 6) calc(var(--u) * -30); background: var(--m5-lit, #ff1020); clip-path: polygon(0 74%, 22% 8%, 100% 0, 74% 62%, 30% 100%); animation: m5-fang .2s cubic-bezier(.2, 1.7, .4, 1) both; }
 .m5-fang2 { inset: calc(var(--u) * -6) calc(var(--u) * -62) calc(var(--u) * 12) calc(var(--u) * 40); background: #18f0e4; clip-path: polygon(0 40%, 100% 0, 80% 70%, 34% 100%); animation-delay: .04s; }
 
 .m5-foot { position: relative; z-index: 3; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 calc(var(--u) * 14) 0 calc(var(--u) * 12); margin-top: calc(var(--u) * 4); }

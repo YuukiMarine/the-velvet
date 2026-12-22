@@ -12,6 +12,7 @@ import { P5R, P5_TITLE_FONT, roughQuad, P5Rough, P5Star, P5AttrGlyph } from '@/c
 import { P4Flower, P4Sparkle } from '@/ui/p4Kit';
 import type { AttributeId } from '@/types';
 import { inputClass, useSettingsSkin } from './kit';
+import { copyText } from '@/i18n/core';
 
 /** 五维属性的展示元数据（图标 + 主色 + 默认中文名） */
 export const ATTRIBUTE_META: Array<{ id: AttributeId; icon: string; color: string; defaultLabel: string }> = [
@@ -113,7 +114,7 @@ export const SplashStyleButton = ({ opt, active, onSelect }: { opt: SplashOpt; a
             {active && <P5Star size={18} fill={P5R.red} className="-mr-0.5 -mt-0.5" />}
           </span>
           <span className="block px-3 pb-2.5 pt-1.5">
-            <span className="block text-[13px] font-black leading-tight" style={{ color: '#050505' }}>{opt.label}</span>
+            <span className="block text-[13px] font-black leading-tight" style={{ color: '#050505' }}>{copyText(opt.label)}</span>
             <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wide" style={{ color: active ? P5R.red : P5R.grey, fontFamily: P5_TITLE_FONT }}>{opt.sub}</span>
           </span>
         </span>
@@ -129,7 +130,7 @@ export const SplashStyleButton = ({ opt, active, onSelect }: { opt: SplashOpt; a
           <span className="text-xl leading-none" style={{ opacity: active ? 0.95 : 0.6 }} aria-hidden>{opt.icon}</span>
           <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: `repeating-linear-gradient(115deg, transparent 0 14px, ${active ? 'rgba(255,255,255,0.16)' : 'var(--p3r-chip-stripe, rgba(255,255,255,0.5))'} 14px 17px)` }} />
         </span>
-        <span className="whitespace-nowrap text-[11px] font-black leading-tight" style={{ color: active ? P3R.blue : P3R.ink }}>{opt.label}</span>
+        <span className="whitespace-nowrap text-[11px] font-black leading-tight" style={{ color: active ? P3R.blue : P3R.ink }}>{copyText(opt.label)}</span>
       </motion.button>
     );
   }
@@ -143,7 +144,7 @@ export const SplashStyleButton = ({ opt, active, onSelect }: { opt: SplashOpt; a
           {active && <P4Sparkle size={14} color="var(--p4-orange, #f9a11b)" />}
         </span>
         <span className="block px-3 pb-2.5 pt-1">
-          <span className="block text-[12px] font-black leading-tight">{opt.label}</span>
+          <span className="block text-[12px] font-black leading-tight">{copyText(opt.label)}</span>
           <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wide opacity-70">{opt.sub}</span>
         </span>
       </motion.button>
@@ -155,7 +156,7 @@ export const SplashStyleButton = ({ opt, active, onSelect }: { opt: SplashOpt; a
       {ripples}
       <div className="px-3 py-3">
         <div className="mb-2 flex items-center justify-between"><span className="text-xl leading-none">{opt.icon}</span></div>
-        <div className="text-xs font-bold leading-tight" style={{ color: active ? opt.color : undefined }}><span className={active ? '' : 'text-gray-800 dark:text-white'}>{opt.label}</span></div>
+        <div className="text-xs font-bold leading-tight" style={{ color: active ? opt.color : undefined }}><span className={active ? '' : 'text-gray-800 dark:text-white'}>{copyText(opt.label)}</span></div>
         <div className="mt-0.5 text-[10px] font-medium uppercase tracking-wide" style={{ color: active ? `${opt.color}99` : undefined }}><span className={active ? '' : 'text-gray-400 dark:text-gray-500'}>{opt.sub}</span></div>
       </div>
     </motion.button>
@@ -203,7 +204,7 @@ export const AttributeNameField = ({ id, icon, color, defaultLabel, value, onCom
     );
   }
   const frame = skin === 'p3'
-    ? { clipPath: 'polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)', background: focused ? 'rgba(27,87,255,0.08)' : 'rgba(255,255,255,0.6)', boxShadow: focused ? `0 0 0 2px ${color}` : 'none' }
+    ? { clipPath: 'polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)', background: focused ? 'rgba(var(--p3r-blue-rgb,27,87,255),0.08)' : 'rgba(255,255,255,0.6)', boxShadow: focused ? `0 0 0 2px ${color}` : 'none' }
     : skin === 'p4'
       ? { borderRadius: 14, background: 'var(--ui-paper, #fff6d0)', boxShadow: focused ? `0 0 0 2.5px ${color}` : '0 0 0 2px #131313' }
       : { borderRadius: 12, border: `1px solid ${focused ? color : 'rgba(148,163,184,0.28)'}`, boxShadow: focused ? `0 0 0 3px ${color}26` : undefined };

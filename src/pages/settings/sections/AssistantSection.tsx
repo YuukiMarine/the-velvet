@@ -54,14 +54,14 @@ const PersonaCard = ({ preset, active, index, onSelect, actions }: {
     </>
   );
   const ink = active ? (skin === 'p4' ? 'var(--ui-bg, #ffd900)' : skin === 'neutral' ? t.ink : '#fff') : t.ink;
-  const sub = active ? (skin === 'p4' ? 'rgba(255,217,0,0.75)' : skin === 'neutral' ? t.sub : 'rgba(255,255,255,0.82)') : t.sub;
+  const sub = active ? (skin === 'p4' ? 'rgba(var(--p4-yellow-rgb,255,217,0),0.75)' : skin === 'neutral' ? t.sub : 'rgba(255,255,255,0.82)') : t.sub;
   const avatarBox = skin === 'p3'
-    ? { background: active ? '#fff' : P3R.blue, color: active ? P3R.blue : '#fff', clipPath: slantClip(6) }
+    ? { background: active ? '#fff' : P3R.blue, color: active ? P3R.blue : P3R.on, clipPath: slantClip(6) }
     : skin === 'p4'
       ? { background: active ? 'var(--ui-bg, #ffd900)' : '#131313', color: active ? '#131313' : 'var(--ui-bg, #ffd900)', borderRadius: 12 }
       : skin === 'p5'
         ? { background: active ? P5R.paper : P5R.ink, color: active ? P5R.red : P5R.paper, clipPath: roughQuad(1200 + index * 13, 3) }
-        : { background: active ? 'var(--color-primary, #1b57ff)' : 'rgba(27,87,255,0.1)', color: active ? '#fff' : 'var(--color-primary, #1b57ff)', borderRadius: 12 };
+        : { background: active ? 'var(--color-primary, #1b57ff)' : 'rgba(var(--p3r-blue-rgb,27,87,255),0.1)', color: active ? '#fff' : 'var(--color-primary, #1b57ff)', borderRadius: 12 };
   const body = (
     <button type="button" role="radio" aria-checked={active} onClick={onSelect} aria-label={`${preset.name}${active ? '（当前）' : ''}`}
       className="relative flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-3 text-left focus-visible:outline-none">
@@ -200,7 +200,7 @@ const AvatarTile = ({ selected, onClick, label, children, index }: { selected: b
     );
   }
   const style = skin === 'p3'
-    ? { clipPath: slantClip(6), background: selected ? P3R.blue : 'var(--p3r-chip, #ddeef7)', color: selected ? '#fff' : t.ink }
+    ? { clipPath: slantClip(6), background: selected ? P3R.blue : 'var(--p3r-chip, #ddeef7)', color: selected ? P3R.on : t.ink }
     : skin === 'p4'
       ? { borderRadius: 12, background: selected ? '#131313' : 'var(--ui-paper, #fff6d0)', color: selected ? 'var(--ui-bg, #ffd900)' : 'var(--ui-ink, #131313)', boxShadow: '0 0 0 2px #131313' }
       : { borderRadius: 12, background: selected ? 'var(--color-primary, #1b57ff)' : 'rgba(107,122,153,0.12)', color: selected ? '#fff' : t.sub };

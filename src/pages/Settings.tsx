@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from 'motion/react';
-import { ModalPortal } from '@/components/ModalPortal';
+import { LevelTitleSheet, PresetNameSheet } from '@/components/settings/AiNameSheets';
+import type { LevelTitleSelection, PresetNameSelection } from '@/components/settings/AiNameSheets';
 import { useEffect, useRef, useState, useCallback, useSyncExternalStore } from 'react';
 import { useAppStore, DEFAULT_SUMMARY_PROMPT_PRESETS, FAMILIAR_FACE_PRESETS, toLocalDateKey, applyCustomThemeColor, settingsAfterPendingEdits } from '@/store';
 import { useNavigatorStore } from '@/store/navigator';
@@ -44,6 +45,9 @@ import { downscaleDataUrl } from '@/utils/imageCrop';
 import { SoundVolumeRow } from '@/components/SoundVolumeRow';
 import { BgmSettings } from '@/components/BgmSettings';
 import { Range } from '@/ui/components/Range';
+import { ThemePackPanel } from '@/components/themepack/ThemePackPanel';
+import { usePack } from '@/themepack/runtime';
+import { copyTable, useT } from '@/i18n/core';
 
 /** 五维属性的展示元数据（图标 + 主色 + 默认中文名），仅用于设置页 UI */
 const ATTRIBUTE_META: Array<{
@@ -58,13 +62,6 @@ const ATTRIBUTE_META: Array<{
   { id: 'kindness',  icon: '🌿', color: '#10B981', defaultLabel: '温柔' },
   { id: 'charm',     icon: '✨', color: '#EC4899', defaultLabel: '魅力' },
 ];
-
-type PresetNameSelection = {
-  achievements: Record<string, boolean>;
-  skills: Record<string, boolean>;
-};
-
-type LevelTitleSelection = Record<AttributeId, boolean>;
 
 const createLevelTitleSelection = (selected: boolean): LevelTitleSelection => ({
   knowledge: selected,
@@ -342,8 +339,8 @@ const ThemeColorButton = ({
         aria-pressed={active}
       >
         <span className="relative h-12 w-full" style={{ transform: 'rotate(-1.5deg)' }}>
-          <span aria-hidden className="absolute inset-0" style={{ background: active ? '#c00008' : '#050505', clipPath: 'polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)' }} />
-          <span className="absolute inset-[3px] overflow-hidden" style={{ background: active ? '#c00008' : '#3a3a3a', clipPath: 'polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%)' }}>
+          <span aria-hidden className="absolute inset-0" style={{ background: active ? 'var(--p5-red, #c00008)' : '#050505', clipPath: 'polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)' }} />
+          <span className="absolute inset-[3px] overflow-hidden" style={{ background: active ? 'var(--p5-red, #c00008)' : '#3a3a3a', clipPath: 'polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%)' }}>
             {ripples}
             {/* 斜高光切（纯色，不用透明度） */}
             <span aria-hidden className="absolute -top-3 left-1/4 h-20 w-5" style={{ background: active ? '#d64046' : '#6f6f6f', transform: 'rotate(26deg)' }} />
@@ -429,16 +426,16 @@ const SplashStyleButton = ({
         className="relative cursor-pointer select-none text-left"
         aria-pressed={active}
       >
-        <P5Rough seed={seed} jag={5} frame={2.8} face={active ? '#f4dcd4' : '#f0e9df'} frameColor={active ? '#c00008' : '#050505'} shadow={{ x: 3, y: 3 }} />
+        <P5Rough seed={seed} jag={5} frame={2.8} face={active ? '#f4dcd4' : 'var(--p5-paper, #f0e9df)'} frameColor={active ? 'var(--p5-red, #c00008)' : '#050505'} shadow={{ x: 3, y: 3 }} />
         <span className="relative block overflow-hidden" style={{ clipPath: roughQuad(seed + 0.47, 2.5) }}>
           {ripples}
           <span className="flex items-start justify-between px-3 pt-2.5">
-            <span aria-hidden className="mt-0.5 inline-block h-4 w-4" style={{ background: active ? '#c00008' : '#050505', transform: 'rotate(-3deg)', boxShadow: active ? '0 0 0 2px #050505' : undefined }} />
-            {active && <P5Star size={18} fill="#c00008" className="-mr-0.5 -mt-0.5" />}
+            <span aria-hidden className="mt-0.5 inline-block h-4 w-4" style={{ background: active ? 'var(--p5-red, #c00008)' : '#050505', transform: 'rotate(-3deg)', boxShadow: active ? '0 0 0 2px #050505' : undefined }} />
+            {active && <P5Star size={18} fill="var(--p5-red, #c00008)" className="-mr-0.5 -mt-0.5" />}
           </span>
           <span className="block px-3 pb-2.5 pt-1.5">
             <span className="block text-[13px] font-black leading-tight" style={{ color: '#050505' }}>{opt.label}</span>
-            <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wide" style={{ color: active ? '#c00008' : '#6b6862', fontFamily: P5_TITLE_FONT }}>{opt.sub}</span>
+            <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wide" style={{ color: active ? 'var(--p5-red, #c00008)' : '#6b6862', fontFamily: P5_TITLE_FONT }}>{opt.sub}</span>
           </span>
         </span>
       </motion.button>
@@ -530,6 +527,9 @@ const SplashStyleButton = ({
 };
 
 export const Settings = () => {
+  // 用着主题包时五个色块都不算选中：点其中一个 = 停用主题包
+  const pack = usePack();
+  const copy = useT();
   const {
     user,
     settings,
@@ -542,8 +542,6 @@ export const Settings = () => {
   const sidebarOn = sidebarEnabled();
   const showSidebarSetting = sidebarSettingVisible();
   const isP4 = useUiChannel() === 'p4';
-  const achievements = useAppStore(s => s.achievements);
-  const skills = useAppStore(s => s.skills);
   const setCurrentPage = useAppStore(s => s.setCurrentPage);
   const setLedgerJump = useAppStore(s => s.setLedgerJump);
   const ledgerCycleNow = cycleInForce(useAppStore(s => s.ledgerCycleRules), toLocalDateKey());
@@ -591,21 +589,17 @@ export const Settings = () => {
   const [levelTitleSuggestions, setLevelTitleSuggestions] = useState<AttributeLevelTitles | null>(null);
   const [levelTitleSelection, setLevelTitleSelection] = useState<LevelTitleSelection>(() => createLevelTitleSelection(false));
   const [levelTitleModalOpen, setLevelTitleModalOpen] = useState(false);
-  const [levelTitleConfirmAttrIndex, setLevelTitleConfirmAttrIndex] = useState(0);
   const [presetNameRefreshing, setPresetNameRefreshing] = useState(false);
   const [presetNameMessage, setPresetNameMessage] = useState<string | null>(null);
   const [presetNameSuggestions, setPresetNameSuggestions] = useState<PresetNameMatchResult | null>(null);
   const [presetNameSelection, setPresetNameSelection] = useState<PresetNameSelection>(() => emptyPresetNameSelection());
   const [presetNameModalOpen, setPresetNameModalOpen] = useState(false);
-  const [presetNameAttrIndex, setPresetNameAttrIndex] = useState(0);
   const [keywordDrafts, setKeywordDrafts] = useState<Record<number, string>>({});
   // 关键词规则折叠状态：默认收起，点击标题展开
   const [keywordRulesExpanded, setKeywordRulesExpanded] = useState(false);
   const opacityDraftRef = useRef(settings.backgroundOpacity ?? 0.3);
   const currentLevelTitles = normalizeAttributeLevelTitles(settings.attributeLevelTitles, settings.levelThresholds.length);
   const activeLevelTitleMeta = ATTRIBUTE_META[levelTitleAttrIndex] ?? ATTRIBUTE_META[0];
-  const activeLevelTitleConfirmMeta = ATTRIBUTE_META[levelTitleConfirmAttrIndex] ?? ATTRIBUTE_META[0];
-  const activePresetNameMeta = ATTRIBUTE_META[presetNameAttrIndex] ?? ATTRIBUTE_META[0];
   const hasPresetNameBackup = Boolean(
     settings.aiPresetNameBackup &&
     (
@@ -623,7 +617,6 @@ export const Settings = () => {
       const titles = await generateAttributeLevelTitles(fresh, fresh.levelThresholds.length);
       setLevelTitleSuggestions(titles);
       setLevelTitleSelection(createLevelTitleSelection(true));
-      setLevelTitleConfirmAttrIndex(levelTitleAttrIndex);
       setLevelTitleModalOpen(true);
       setLevelTitleMessage('已生成建议，请选择要刷新的属性');
     } catch (err) {
@@ -631,7 +624,7 @@ export const Settings = () => {
     } finally {
       setLevelTitleRefreshing(false);
     }
-  }, [levelTitleAttrIndex, levelTitleRefreshing]);
+  }, [levelTitleRefreshing]);
 
   const handleToggleLevelTitleAttribute = useCallback((id: AttributeId) => {
     setLevelTitleSelection(prev => ({ ...prev, [id]: !prev[id] }));
@@ -692,7 +685,6 @@ export const Settings = () => {
       for (const id of Object.keys(result.skills)) nextSelection.skills[id] = true;
       setPresetNameSuggestions(result);
       setPresetNameSelection(nextSelection);
-      setPresetNameAttrIndex(0);
       setPresetNameModalOpen(true);
       setPresetNameMessage('已生成建议，请选择要覆写的名称');
     } catch (err) {
@@ -827,13 +819,13 @@ export const Settings = () => {
     }
   }, [loadData, settings.aiPresetNameBackup, updateSettings]);
 
-  const themes: { value: ThemeType; label: string; color: string }[] = [
+  const themes: { value: ThemeType; label: string; color: string }[] = copyTable([
     { value: 'blue', label: '蓝色', color: '#3B82F6' },
     { value: 'yellow', label: '黄色', color: '#F59E0B' },
     { value: 'red', label: '红色', color: '#EF4444' },
     { value: 'pink', label: '粉色', color: '#EC4899' },
     { value: 'custom', label: '自定义', color: settings.customThemeColor || '#1c1c1c' }
-  ];
+  ]);
   const [customColorDraft, setCustomColorDraft] = useState(settings.customThemeColor || '#1c1c1c');
 
   // ── AI 总结设置状态 ─────────────────────────────────────
@@ -913,6 +905,7 @@ export const Settings = () => {
             <BackButton onClick={() => setCurrentPage('menu')} className="mt-3 -ml-1" />
             <div>
               <h1
+                data-vt="title"
                 className="text-[52px] font-black leading-[1.02] tracking-tight text-[#131313]"
                 style={{ fontFamily: 'var(--p4-display-font, serif)' }}
               >
@@ -934,7 +927,7 @@ export const Settings = () => {
           <P3PageHeader ticks title="设置" onBack={() => setCurrentPage('menu')} className="relative pt-2" />
           <div aria-hidden className="mt-2 flex gap-1 pl-1">
             {Array.from({ length: 9 }).map((_, i) => (
-              <span key={i} className="h-[8px] w-[10px]" style={{ background: i < 5 ? 'rgba(53,209,232,0.75)' : 'rgba(53,209,232,0.35)', clipPath: 'polygon(35% 0, 100% 0, 65% 100%, 0 100%)' }} />
+              <span key={i} className="h-[8px] w-[10px]" style={{ background: i < 5 ? 'rgba(var(--p3r-cyan-rgb,53,209,232),0.75)' : 'rgba(var(--p3r-cyan-rgb,53,209,232),0.35)', clipPath: 'polygon(35% 0, 100% 0, 65% 100%, 0 100%)' }} />
             ))}
           </div>
         </div>
@@ -952,7 +945,7 @@ export const Settings = () => {
               type="button"
               onClick={() => setCurrentPage('menu')}
               aria-label="返回"
-              className="relative mt-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+              className="relative mt-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
             >
               <P5Rough seed={533} jag={3.5} frame={2.5} />
               <span aria-hidden className="relative h-0 w-0 border-y-[7px] border-y-transparent border-r-[11px]" style={{ borderRightColor: '#050505' }} />
@@ -1098,7 +1091,7 @@ export const Settings = () => {
                     {/* ── 子板块：颜色与声音 ─────────────────────────── */}
                     <div className="flex items-center gap-2 pb-2 border-b border-gray-200 dark:border-gray-700/80">
                       {p5 ? (
-                        <span aria-hidden className="h-0 w-0 border-y-[6px] border-y-transparent border-l-[10px]" style={{ borderLeftColor: '#c00008' }} />
+                        <span aria-hidden className="h-0 w-0 border-y-[6px] border-y-transparent border-l-[10px]" style={{ borderLeftColor: 'var(--p5-red, #c00008)' }} />
                       ) : (
                         <span aria-hidden className="text-gray-500 dark:text-gray-300"><PaletteIcon className="h-[18px] w-[18px]" /></span>
                       )}
@@ -1110,7 +1103,7 @@ export const Settings = () => {
                         <ThemeColorButton
                           key={theme.value}
                           theme={theme}
-                          active={user?.theme === theme.value}
+                          active={!pack && user?.theme === theme.value}
                           onSelect={() => {
                             triggerThemeSwitchFeedback(theme.value);
                             setTheme(theme.value);
@@ -1125,7 +1118,7 @@ export const Settings = () => {
                     </div>
 
                     {/* 自定义颜色 + 音效方案 — 选中 custom 主题时展开 */}
-                    {user?.theme === 'custom' && (
+                    {!pack && user?.theme === 'custom' && (
                       <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-700 space-y-4">
                         <div className="space-y-2">
                           <p className="text-sm font-medium text-gray-800 dark:text-white">自定义颜色</p>
@@ -1226,6 +1219,11 @@ export const Settings = () => {
                       </div>
                     )}
 
+                    <div className="rounded-xl bg-gray-50 p-4 dark:bg-gray-700">
+                      <p className="mb-1 text-sm font-medium text-gray-800 dark:text-white">{copy('pack.title')}</p>
+                      <ThemePackPanel button={({ onClick, busy, children }) => <button type="button" onClick={onClick} disabled={busy} className="min-h-[44px] rounded-xl bg-primary px-5 text-sm font-bold text-white disabled:opacity-50">{children}</button>} />
+                    </div>
+
                     <div className="flex items-center justify-between bg-gray-50 dark:bg-gray-700 rounded-lg px-4 py-3">
                       <div>
                         <div className="text-sm font-medium text-gray-800 dark:text-white">静音模式</div>
@@ -1257,7 +1255,7 @@ export const Settings = () => {
                     {/* ── 子板块：显示 ────────────────────────────── */}
                     <div className="flex items-center gap-2 pt-3 pb-2 border-b border-gray-200 dark:border-gray-700/80">
                       {p5 ? (
-                        <span aria-hidden className="h-0 w-0 border-y-[6px] border-y-transparent border-l-[10px]" style={{ borderLeftColor: '#c00008' }} />
+                        <span aria-hidden className="h-0 w-0 border-y-[6px] border-y-transparent border-l-[10px]" style={{ borderLeftColor: 'var(--p5-red, #c00008)' }} />
                       ) : (
                         <span aria-hidden className="text-gray-500 dark:text-gray-300"><ImageIcon className="h-[18px] w-[18px]" /></span>
                       )}
@@ -1327,7 +1325,7 @@ export const Settings = () => {
                                 <button key={opt.value} onClick={toggle} aria-pressed={active} title={opt.desc} className="relative flex flex-col items-center gap-1.5">
                                   <span
                                     className="relative h-12 w-full overflow-hidden"
-                                    style={{ clipPath: 'polygon(11px 0, 100% 0, calc(100% - 11px) 100%, 0 100%)', background: active ? P3R.blue : 'var(--p3r-chip, #ddeef7)', boxShadow: active ? '0 8px 18px rgba(27,87,255,0.22)' : 'none' }}
+                                    style={{ clipPath: 'polygon(11px 0, 100% 0, calc(100% - 11px) 100%, 0 100%)', background: active ? P3R.blue : 'var(--p3r-chip, #ddeef7)', boxShadow: active ? '0 8px 18px rgba(var(--p3r-blue-rgb,27,87,255),0.22)' : 'none' }}
                                   >
                                     <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: `repeating-linear-gradient(115deg, transparent 0 12px, ${active ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.55)'} 12px 15px)` }} />
                                   </span>
@@ -1440,7 +1438,7 @@ export const Settings = () => {
                                   className="relative cursor-pointer px-4 py-1.5 text-sm font-black transition-all"
                                   style={{ color: active ? '#fff' : '#050505' }}
                                 >
-                                  <P5Rough seed={575 + opt.value.length * 9} jag={4} frame={2.5} face={active ? '#c00008' : '#f0e9df'} shadow={{ x: 2.5, y: 3 }} />
+                                  <P5Rough seed={575 + opt.value.length * 9} jag={4} frame={2.5} face={active ? 'var(--p5-red, #c00008)' : 'var(--p5-paper, #f0e9df)'} shadow={{ x: 2.5, y: 3 }} />
                                   <span className="relative inline-flex items-center gap-1">
                                     {opt.label}
                                     {active && <P5Star size={12} fill="#f8f8f6" />}
@@ -1459,7 +1457,7 @@ export const Settings = () => {
                                         ? 'border-primary bg-primary text-white'
                                         : 'border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300'
                                     }`}
-                                style={p3 ? { clipPath: 'polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%)', background: active ? P3R.blue : 'var(--p3r-chip, #ddeef7)', color: active ? '#fff' : P3R.ink } : undefined}
+                                style={p3 ? { clipPath: 'polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%)', background: active ? P3R.blue : 'var(--p3r-chip, #ddeef7)', color: active ? P3R.on : P3R.ink } : undefined}
                               >
                                 {opt.label}
                               </button>
@@ -2523,390 +2521,10 @@ export const Settings = () => {
       </motion.button>
       )}
 
-      {/* 属性称号 / 预设命名两个确认弹窗：portal 到 body —— 页内渲染会被 PageShell
-          的 stacking context 压在底部导航之下（见 components/ModalPortal.tsx）。
-          页根的 p4/p5 毯式换肤类跟着搬：那套规则认祖先类，掉出去就是原始白卡 */}
-      <ModalPortal className={`${isP4 ? 'p4-reskin' : ''} ${p5 ? 'p5-reskin' : ''}`.trim()}>
-      <AnimatePresence>
-        {levelTitleModalOpen && levelTitleSuggestions && (() => {
-          const attrName = settings.attributeNames[activeLevelTitleConfirmMeta.id] || activeLevelTitleConfirmMeta.defaultLabel;
-          const normalizedSuggestions = normalizeAttributeLevelTitles(levelTitleSuggestions, settings.levelThresholds.length);
-          const currentTitles = currentLevelTitles[activeLevelTitleConfirmMeta.id];
-          const suggestionTitles = normalizedSuggestions[activeLevelTitleConfirmMeta.id];
-          const selectedCount = ATTRIBUTE_META.filter(meta => levelTitleSelection[meta.id]).length;
-          const activeSelected = Boolean(levelTitleSelection[activeLevelTitleConfirmMeta.id]);
-
-          return (
-            <motion.div
-              key="level-title-confirm"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm"
-              onClick={handleCloseLevelTitleModal}
-            >
-              <motion.div
-                initial={{ scale: 0.94, opacity: 0, y: 12 }}
-                animate={{ scale: 1, opacity: 1, y: 0 }}
-                exit={{ scale: 0.94, opacity: 0, y: 12 }}
-                onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-md max-h-[86vh] overflow-hidden rounded-2xl bg-white dark:bg-gray-800 shadow-2xl border border-gray-200/80 dark:border-gray-700"
-              >
-                <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-700/70 flex items-center gap-3">
-                  <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0"
-                    style={{ background: `${activeLevelTitleConfirmMeta.color}1f`, color: activeLevelTitleConfirmMeta.color }}
-                  >
-                    {activeLevelTitleConfirmMeta.icon}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-black text-gray-900 dark:text-white truncate">
-                      确认刷新：{attrName}
-                    </h3>
-                    <p className="mt-0.5 text-[10px] text-gray-500 dark:text-gray-400">
-                      {levelTitleConfirmAttrIndex + 1} / {ATTRIBUTE_META.length} · 已选 {selectedCount} 个属性
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleCloseLevelTitleModal}
-                    disabled={levelTitleRefreshing}
-                    className="w-8 h-8 rounded-lg flex items-center justify-center bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-300 disabled:opacity-50"
-                    aria-label="关闭"
-                  >
-                    ×
-                  </button>
-                </div>
-
-                <div className="px-4 py-3 flex items-center gap-2 border-b border-gray-100 dark:border-gray-700/60">
-                  <button
-                    type="button"
-                    onClick={() => setLevelTitleConfirmAttrIndex(i => (i + ATTRIBUTE_META.length - 1) % ATTRIBUTE_META.length)}
-                    className="w-9 h-9 rounded-xl flex items-center justify-center bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-300"
-                    aria-label="上一个属性"
-                  >
-                    ‹
-                  </button>
-                  <div className="flex-1 flex justify-center gap-1.5">
-                    {ATTRIBUTE_META.map((meta, index) => (
-                      <button
-                        key={meta.id}
-                        type="button"
-                        onClick={() => setLevelTitleConfirmAttrIndex(index)}
-                        className={`h-1.5 rounded-full transition-all ${
-                          index === levelTitleConfirmAttrIndex
-                            ? 'w-5 bg-primary'
-                            : levelTitleSelection[meta.id]
-                              ? 'w-2.5 bg-primary/45'
-                              : 'w-1.5 bg-gray-300 dark:bg-gray-600'
-                        }`}
-                        aria-label={`切换到${settings.attributeNames[meta.id] || meta.defaultLabel}`}
-                      />
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setLevelTitleConfirmAttrIndex(i => (i + 1) % ATTRIBUTE_META.length)}
-                    className="w-9 h-9 rounded-xl flex items-center justify-center bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-300"
-                    aria-label="下一个属性"
-                  >
-                    ›
-                  </button>
-                </div>
-
-                <div className="p-4 space-y-3 overflow-y-auto max-h-[56vh]">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleLevelTitleAttribute(activeLevelTitleConfirmMeta.id)}
-                    className={`w-full rounded-xl border px-3 py-2.5 flex items-center gap-2.5 text-left transition-colors ${
-                      activeSelected
-                        ? 'border-primary/45 bg-primary/5 dark:bg-primary/10'
-                        : 'border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/35'
-                    }`}
-                  >
-                    <span className={`w-5 h-5 rounded-md border flex items-center justify-center text-[11px] font-black ${
-                      activeSelected
-                        ? 'bg-primary border-primary text-white'
-                        : 'border-gray-300 dark:border-gray-600 text-transparent'
-                    }`}>
-                      ✓
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs font-black text-gray-800 dark:text-white">
-                        刷新这个属性
-                      </div>
-                      <div className="text-[10px] text-gray-500 dark:text-gray-400 truncate">
-                        {attrName} · LV1-LV{settings.levelThresholds.length}
-                      </div>
-                    </div>
-                  </button>
-
-                  <div className="rounded-xl border border-gray-200/70 dark:border-gray-700/60 overflow-hidden">
-                    <div className="grid grid-cols-[42px_1fr_1fr] px-3 py-2 bg-gray-50 dark:bg-gray-900/45 text-[10px] font-black text-gray-400">
-                      <span>等级</span>
-                      <span>当前</span>
-                      <span>建议</span>
-                    </div>
-                    <div className="divide-y divide-gray-100 dark:divide-gray-700/60">
-                      {settings.levelThresholds.map((_, index) => (
-                        <div
-                          key={`${activeLevelTitleConfirmMeta.id}-${index}`}
-                          className="grid grid-cols-[42px_1fr_1fr] gap-2 px-3 py-2 text-[11px] items-center"
-                        >
-                          <span className="text-gray-400 font-bold tabular-nums">LV{index + 1}</span>
-                          <span className="min-w-0 truncate font-semibold text-gray-700 dark:text-gray-200">
-                            {currentTitles[index]}
-                          </span>
-                          <span className="min-w-0 truncate font-black text-primary">
-                            {suggestionTitles[index]}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-4 border-t border-gray-100 dark:border-gray-700/70 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={handleCloseLevelTitleModal}
-                    disabled={levelTitleRefreshing}
-                    className="flex-1 py-2.5 rounded-xl text-sm font-bold bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 disabled:opacity-50"
-                  >
-                    取消
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleApplyLevelTitleSuggestions}
-                    disabled={levelTitleRefreshing || selectedCount === 0}
-                    className="flex-1 py-2.5 rounded-xl text-sm font-bold bg-primary text-white disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {levelTitleRefreshing ? '应用中' : `应用 ${selectedCount} 个`}
-                  </button>
-                </div>
-              </motion.div>
-            </motion.div>
-          );
-        })()}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {presetNameModalOpen && presetNameSuggestions && (() => {
-          const attrName = settings.attributeNames[activePresetNameMeta.id] || activePresetNameMeta.defaultLabel;
-          const attrAchievements = achievements.filter(item => (
-            item.condition.type === 'attribute_level' &&
-            item.condition.attribute === activePresetNameMeta.id &&
-            Boolean(presetNameSuggestions.achievements[item.id])
-          ));
-          const attrSkills = skills.filter(item => (
-            item.requiredAttribute === activePresetNameMeta.id &&
-            Boolean(presetNameSuggestions.skills[item.id])
-          ));
-          const selectedCount =
-            Object.values(presetNameSelection.achievements).filter(Boolean).length +
-            Object.values(presetNameSelection.skills).filter(Boolean).length;
-
-          return (
-            <motion.div
-              key="preset-name-confirm"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm"
-              onClick={handleClosePresetNameModal}
-            >
-              <motion.div
-                initial={{ scale: 0.94, opacity: 0, y: 12 }}
-                animate={{ scale: 1, opacity: 1, y: 0 }}
-                exit={{ scale: 0.94, opacity: 0, y: 12 }}
-                onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-md max-h-[86vh] overflow-hidden rounded-2xl bg-white dark:bg-gray-800 shadow-2xl border border-gray-200/80 dark:border-gray-700"
-              >
-                <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-700/70 flex items-center gap-3">
-                  <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0"
-                    style={{ background: `${activePresetNameMeta.color}1f`, color: activePresetNameMeta.color }}
-                  >
-                    {activePresetNameMeta.icon}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-black text-gray-900 dark:text-white truncate">
-                      确认覆写：{attrName}
-                    </h3>
-                    <p className="mt-0.5 text-[10px] text-gray-500 dark:text-gray-400">
-                      {presetNameAttrIndex + 1} / {ATTRIBUTE_META.length} · 已选 {selectedCount} 项
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleClosePresetNameModal}
-                    disabled={presetNameRefreshing}
-                    className="w-8 h-8 rounded-lg flex items-center justify-center bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-300 disabled:opacity-50"
-                    aria-label="关闭"
-                  >
-                    ×
-                  </button>
-                </div>
-
-                <div className="px-4 py-3 flex items-center gap-2 border-b border-gray-100 dark:border-gray-700/60">
-                  <button
-                    type="button"
-                    onClick={() => setPresetNameAttrIndex(i => (i + ATTRIBUTE_META.length - 1) % ATTRIBUTE_META.length)}
-                    className="w-9 h-9 rounded-xl flex items-center justify-center bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-300"
-                    aria-label="上一个属性"
-                  >
-                    ‹
-                  </button>
-                  <div className="flex-1 flex justify-center gap-1.5">
-                    {ATTRIBUTE_META.map((meta, index) => (
-                      <button
-                        key={meta.id}
-                        type="button"
-                        onClick={() => setPresetNameAttrIndex(index)}
-                        className={`h-1.5 rounded-full transition-all ${
-                          index === presetNameAttrIndex ? 'w-5 bg-primary' : 'w-1.5 bg-gray-300 dark:bg-gray-600'
-                        }`}
-                        aria-label={`切换到${settings.attributeNames[meta.id] || meta.defaultLabel}`}
-                      />
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setPresetNameAttrIndex(i => (i + 1) % ATTRIBUTE_META.length)}
-                    className="w-9 h-9 rounded-xl flex items-center justify-center bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-300"
-                    aria-label="下一个属性"
-                  >
-                    ›
-                  </button>
-                </div>
-
-                <div className="p-4 space-y-3 overflow-y-auto max-h-[56vh]">
-                  {attrAchievements.length > 0 && (
-                    <div className="space-y-2">
-                      <div className="text-[10px] font-black tracking-[0.18em] text-gray-400 uppercase">
-                        Achievements
-                      </div>
-                      {attrAchievements.map(item => {
-                        const suggestion = presetNameSuggestions.achievements[item.id];
-                        const selected = Boolean(presetNameSelection.achievements[item.id]);
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => handleTogglePresetNameItem('achievements', item.id)}
-                            className={`w-full rounded-xl border p-3 text-left transition-colors ${
-                              selected
-                                ? 'border-primary/45 bg-primary/5 dark:bg-primary/10'
-                                : 'border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/35'
-                            }`}
-                          >
-                            <div className="flex items-start gap-2.5">
-                              <span className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center text-[11px] font-black ${
-                                selected
-                                  ? 'bg-primary border-primary text-white'
-                                  : 'border-gray-300 dark:border-gray-600 text-transparent'
-                              }`}>
-                                ✓
-                              </span>
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-1.5">
-                                  <span className="text-sm leading-none">{item.icon}</span>
-                                  <span className="text-xs font-bold text-gray-800 dark:text-white truncate">
-                                    {item.description}
-                                  </span>
-                                </div>
-                                <div className="mt-2 grid grid-cols-[42px_1fr] gap-x-2 gap-y-1 text-[11px] leading-relaxed">
-                                  <span className="text-gray-400">当前</span>
-                                  <span className="font-semibold text-gray-700 dark:text-gray-200 truncate">{item.title}</span>
-                                  <span className="text-gray-400">建议</span>
-                                  <span className="font-black text-primary truncate">{suggestion}</span>
-                                </div>
-                              </div>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {attrSkills.length > 0 && (
-                    <div className="space-y-2">
-                      <div className="text-[10px] font-black tracking-[0.18em] text-gray-400 uppercase">
-                        Skills
-                      </div>
-                      {attrSkills.map(item => {
-                        const suggestion = presetNameSuggestions.skills[item.id];
-                        const selected = Boolean(presetNameSelection.skills[item.id]);
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => handleTogglePresetNameItem('skills', item.id)}
-                            className={`w-full rounded-xl border p-3 text-left transition-colors ${
-                              selected
-                                ? 'border-primary/45 bg-primary/5 dark:bg-primary/10'
-                                : 'border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/35'
-                            }`}
-                          >
-                            <div className="flex items-start gap-2.5">
-                              <span className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center text-[11px] font-black ${
-                                selected
-                                  ? 'bg-primary border-primary text-white'
-                                  : 'border-gray-300 dark:border-gray-600 text-transparent'
-                              }`}>
-                                ✓
-                              </span>
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="text-xs font-bold text-gray-800 dark:text-white truncate">
-                                    Lv.{item.requiredLevel} · {item.description}
-                                  </span>
-                                </div>
-                                <div className="mt-2 grid grid-cols-[42px_1fr] gap-x-2 gap-y-1 text-[11px] leading-relaxed">
-                                  <span className="text-gray-400">当前</span>
-                                  <span className="font-semibold text-gray-700 dark:text-gray-200 truncate">{item.name}</span>
-                                  <span className="text-gray-400">建议</span>
-                                  <span className="font-black text-primary truncate">{suggestion}</span>
-                                </div>
-                              </div>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {attrAchievements.length === 0 && attrSkills.length === 0 && (
-                    <div className="py-8 text-center text-xs text-gray-400 dark:text-gray-500">
-                      这一维没有可覆写的建议。
-                    </div>
-                  )}
-                </div>
-
-                <div className="p-4 border-t border-gray-100 dark:border-gray-700/70 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={handleClosePresetNameModal}
-                    disabled={presetNameRefreshing}
-                    className="flex-1 py-2.5 rounded-xl text-sm font-bold bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 disabled:opacity-50"
-                  >
-                    取消
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleApplyPresetNameSuggestions}
-                    disabled={presetNameRefreshing || selectedCount === 0}
-                    className="flex-1 py-2.5 rounded-xl text-sm font-bold bg-primary text-white disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {presetNameRefreshing ? '应用中' : `应用 ${selectedCount} 项`}
-                  </button>
-                </div>
-              </motion.div>
-            </motion.div>
-          );
-        })()}
-      </AnimatePresence>
-      </ModalPortal>
+      <LevelTitleSheet isOpen={levelTitleModalOpen} start={activeLevelTitleMeta.id} suggestions={levelTitleSuggestions} selection={levelTitleSelection} busy={levelTitleRefreshing}
+        onToggle={handleToggleLevelTitleAttribute} onClose={handleCloseLevelTitleModal} onApply={handleApplyLevelTitleSuggestions} />
+      <PresetNameSheet isOpen={presetNameModalOpen} suggestions={presetNameSuggestions} selection={presetNameSelection} busy={presetNameRefreshing}
+        onToggle={handleTogglePresetNameItem} onClose={handleClosePresetNameModal} onApply={handleApplyPresetNameSuggestions} />
 
       {/* 恢复默认阈值确认 —— 升 ConfirmDialog 基座（AnimatePresence 在基座内，exit 可播，根治 B14） */}
       <ConfirmDialog

@@ -12,6 +12,7 @@ import { useBackHandler } from '@/utils/useBackHandler';
 import { useFeedbackOnce } from '@/utils/useFeedbackOnce';
 import { useModalA11y } from '@/utils/useModalA11y';
 import { zClass } from '@/utils/zIndex';
+import { inSlot } from '@/themepack/SlotScope';
 
 /**
  * 任务完成庆祝 —— P7.2 第一波收编进 CelebrationCutIn 基座。
@@ -40,9 +41,9 @@ const ShatterCheck = () => (
     <polygon points="76,152 94,130 182,20 202,44 98,164" fill="#5fd9ec" />
     <polygon points="94,130 182,20 160,14 88,110" fill="#8fe4f2" />
     <polygon points="186,6 202,0 196,22" fill="var(--p3r-cyan, #35d1e8)" />
-    <polygon points="16,82 32,72 28,94" fill="#7fd8ee" />
+    <polygon points="16,82 32,72 28,94" fill="var(--p3r-cyan-mid, #7fd8ee)" />
     <polygon points="106,164 122,154 114,176" fill="var(--p3r-blue, #1b57ff)" opacity="0.55" />
-    <polygon points="200,54 210,48 206,64" fill="#7fd8ee" opacity="0.8" />
+    <polygon points="200,54 210,48 206,64" fill="var(--p3r-cyan-mid, #7fd8ee)" opacity="0.8" />
   </svg>
 );
 
@@ -116,7 +117,7 @@ export const BandCutInP3 = ({ isOpen, onClose, title, totalPoints, unlockHint, e
                     key={k}
                     aria-hidden
                     className="pointer-events-none absolute z-10 rounded-full"
-                    style={{ left: '82%', top: '50%', x: '-50%', y: '-50%', border: '3px solid rgba(53,209,232,0.85)' }}
+                    style={{ left: '82%', top: '50%', x: '-50%', y: '-50%', border: '3px solid rgba(var(--p3r-cyan-rgb,53,209,232),0.85)' }}
                     initial={{ width: 26, height: 26, opacity: 0 }}
                     animate={{ width: 240, height: 240, opacity: [0, 0.85, 0] }}
                     transition={{ duration: 1.15, delay: 0.15 + k * 0.26, ease: 'easeOut', repeat: Infinity, repeatDelay: 0.35 }}
@@ -126,7 +127,7 @@ export const BandCutInP3 = ({ isOpen, onClose, title, totalPoints, unlockHint, e
                 <motion.div
                   aria-hidden
                   className="pointer-events-none absolute -right-3 bottom-0 select-none font-black italic leading-none"
-                  style={{ fontFamily: 'Arial, sans-serif', fontSize: '5.2rem', color: 'rgba(53,209,232,0.22)' }}
+                  style={{ fontFamily: 'Arial, sans-serif', fontSize: '5.2rem', color: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.22)' }}
                   initial={anim ? { x: 46, opacity: 0 } : false}
                   animate={{ x: 0, opacity: 1 }}
                   transition={{ duration: 0.35, delay: 0.26, ease: [0.2, 0.8, 0.3, 1] }}
@@ -159,7 +160,7 @@ export const BandCutInP3 = ({ isOpen, onClose, title, totalPoints, unlockHint, e
                       animate={{ clipPath: 'inset(-6% -3% -6% -3%)' }}
                       transition={{ duration: 0.38, delay: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
                     >
-                      <div className="inline-block max-w-full px-5 py-2.5" style={{ background: 'var(--p3r-blue, #1b57ff)', clipPath: 'polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%)', boxShadow: '0 10px 26px rgba(27,87,255,0.35)' }}>
+                      <div className="inline-block max-w-full px-5 py-2.5" style={{ background: 'var(--p3r-blue, #1b57ff)', clipPath: 'polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%)', boxShadow: '0 10px 26px rgba(var(--p3r-blue-rgb,27,87,255),0.35)' }}>
                         <span className="block truncate text-[24px] font-black text-white">{title}</span>
                       </div>
                     </motion.div>
@@ -204,7 +205,7 @@ export const BandCutInP3 = ({ isOpen, onClose, title, totalPoints, unlockHint, e
             {/* 底部自动关闭提示 */}
             <div aria-hidden className="mt-5 flex items-center justify-center gap-3 text-[12px] font-black" style={{ color: 'rgba(255,255,255,0.9)' }}>
               <span className="h-px w-12 bg-white/60" />
-              即将自动关闭 <span style={{ color: '#7fd8ee' }}>3s</span>
+              即将自动关闭 <span style={{ color: 'var(--p3r-cyan-mid, #7fd8ee)' }}>3s</span>
               <span className="h-px w-12 bg-white/60" />
             </div>
           </div>
@@ -218,7 +219,7 @@ export const BandCutInP3 = ({ isOpen, onClose, title, totalPoints, unlockHint, e
   );
 };
 
-export const TodoCompleteModal = (props: TodoCompleteModalProps) => {
+const TodoCompleteModalInner = (props: TodoCompleteModalProps) => {
   const channel = useUiChannel();
   // P5R（p5-modal-06 稿）：红频道换「纸白巨星嵌黑勾」全屏演出
   if (channel === 'p5') return <TodoCompleteP5 {...props} />;
@@ -253,3 +254,6 @@ export const TodoCompleteModal = (props: TodoCompleteModalProps) => {
   </CelebrationCutIn>
   );
 };
+
+/** 主题包可以单独给庆祝弹窗指定一套形制 */
+export const TodoCompleteModal = inSlot('celebrate', TodoCompleteModalInner);

@@ -11,12 +11,14 @@
  */
 
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { createPortal } from 'react-dom';
 import { useCloudStore } from '@/store/cloud';
 import { searchUserByUserId, sendFriendRequest } from '@/services/friends';
 import { loadSocial } from '@/services/social';
 import { isValidUserId } from '@/services/auth';
+import { useBackHandler } from '@/utils/useBackHandler';
+import { SheetModal } from '@/components/SheetModal';
+import { Field, FormError, SheetActions } from '@/ui/dialog/parts';
+import { Notice } from './PactModals';
 import type { CloudProfile } from '@/types';
 
 interface Props {
@@ -92,176 +94,56 @@ export function AddOnlineConfidantModal({ isOpen, onClose }: Props) {
     }
   };
 
-  if (!isOpen) return null;
+  const backToSearch = () => { setError(''); setPhase('search'); };
+  // 安卓返回键在看名片时退回搜索（登记得比 SheetModal 自己那个晚，先轮到它）
+  useBackHandler(isOpen && phase === 'preview' && !loading, backToSearch);
 
-  return createPortal(
-    <AnimatePresence>
-      <motion.div
-        key="bg"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[185] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
-        onClick={onClose}
-      >
-        <motion.div
-          key="modal"
-          initial={{ opacity: 0, y: 12, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 12, scale: 0.98 }}
-          transition={{ type: 'spring', damping: 24, stiffness: 280 }}
-          onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-sm bg-white dark:bg-gray-900 rounded-3xl shadow-2xl overflow-hidden"
-        >
-          <div
-            className="px-5 pt-5 pb-4 border-b border-gray-100 dark:border-gray-800 flex items-center gap-3"
-            style={{
-              background: 'linear-gradient(135deg, rgba(16,185,129,0.08), rgb(var(--color-bond-rgb) / 0.04))',
-            }}
-          >
-            <div className="flex-1">
-              <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <span className="text-emerald-500">✦</span>
-                邀请在线同伴
-              </h3>
-              <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-                输入对方的 UserID 来发起好友申请
-              </div>
+  const footer =
+    !cloudUser ? <SheetActions ok="知道了" onOk={onClose} />
+    : phase === 'search' ? <SheetActions ok={loading ? '查找中…' : '搜索'} onOk={() => void handleSearch()} onCancel={onClose} busy={loading} disabled={!userId.trim()} />
+    : phase === 'preview' ? <SheetActions ok={loading ? '发送中…' : '发送申请'} onOk={() => void handleSend()} cancel="返回搜索" onCancel={backToSearch} busy={loading} />
+    : <SheetActions ok="好的" onOk={onClose} />;
+
+  // 只在发送途中锁住：查找要等网络，等烦了得能直接关掉
+  return (
+    <SheetModal isOpen={isOpen} onClose={onClose} title="邀请在线同伴" position="center" busy={loading && phase === 'preview'} footer={footer}>
+      {!cloudUser ? (
+        <p className="text-sm leading-relaxed text-gray-700 dark:text-gray-200">邀请之前，请先在设置页登录云端账号。</p>
+      ) : phase === 'search' ? (
+        <>
+          <Field label="对方的 UserID" hint="对方注册时选的唯一标识，要完全一致才找得到。3-18 位小写字母 / 数字 / ._-，不区分大小写。">
+            <input
+              type="text"
+              value={userId}
+              onChange={(e) => setUserId(e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 18))}
+              onKeyDown={(e) => { if (e.key === 'Enter') void handleSearch(); }}
+              placeholder="alice_in_velvet"
+              className="w-full px-3 py-2.5"
+            />
+          </Field>
+          <FormError>{error}</FormError>
+        </>
+      ) : phase === 'preview' && found ? (
+        <>
+          <div className="vf-group mb-4 flex items-center gap-3">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-200 text-xl font-black text-gray-700 dark:bg-gray-700 dark:text-gray-100">
+              {found.avatarUrl
+                ? <img src={found.avatarUrl} alt="" className="h-full w-full object-cover" />
+                : (found.nickname?.[0] ?? found.userId?.[0] ?? '?').toUpperCase()}
             </div>
-            <button
-              onClick={onClose}
-              className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 text-gray-500 flex items-center justify-center"
-              aria-label="关闭"
-            >✕</button>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-base font-black text-gray-900 dark:text-white">{found.nickname || found.userId}</div>
+              <div className="truncate text-xs opacity-80">@{found.userId} · LV {found.totalLv ?? 0}</div>
+            </div>
           </div>
-
-          <div className="p-5">
-            {!cloudUser ? (
-              <div className="text-center py-6">
-                <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
-                  邀请在线同伴之前，请先在设置页登录云端账号。
-                </p>
-              </div>
-            ) : phase === 'search' ? (
-              <>
-                <label className="block text-[11px] font-bold tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
-                  对方的 UserID
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={userId}
-                    onChange={(e) => setUserId(e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 18))}
-                    onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(); }}
-                    placeholder="alice_in_velvet"
-                    className="flex-1 px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:border-emerald-500 transition-colors"
-                  />
-                  <motion.button
-                    whileTap={{ scale: 0.96 }}
-                    onClick={handleSearch}
-                    disabled={loading || !userId.trim()}
-                    className="px-4 py-2.5 rounded-xl text-xs font-bold text-white shadow-md disabled:opacity-40"
-                    style={{
-                      background: 'linear-gradient(135deg, #10b981, #059669)',
-                    }}
-                  >
-                    {loading ? '查找中…' : '搜索'}
-                  </motion.button>
-                </div>
-                {error && (
-                  <p className="mt-3 text-[11px] text-rose-500 leading-relaxed">{error}</p>
-                )}
-                <p className="mt-4 text-[10px] text-gray-400 dark:text-gray-500 leading-relaxed">
-                  UserID 是对方在注册时选的唯一标识（3-18 位小写字母/数字/._-），
-                  <br />不区分大小写，精确匹配后才能找到。
-                </p>
-              </>
-            ) : phase === 'preview' && found ? (
-              <>
-                <div className="flex items-center gap-3 p-3 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
-                  <div className="w-14 h-14 rounded-full overflow-hidden bg-emerald-500/20 text-emerald-600 font-black text-xl flex items-center justify-center flex-shrink-0">
-                    {found.avatarUrl ? (
-                      <img src={found.avatarUrl} alt={found.nickname ?? found.userId} className="w-full h-full object-cover" />
-                    ) : (
-                      (found.nickname?.[0] ?? found.userId?.[0] ?? '?').toUpperCase()
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-bold text-gray-900 dark:text-white truncate">
-                      {found.nickname || found.userId}
-                    </div>
-                    <div className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
-                      @{found.userId}
-                    </div>
-                    <div className="text-[10px] text-gray-400 mt-0.5">
-                      LV {found.totalLv ?? 0}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-4">
-                  <label className="block text-[11px] font-bold tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
-                    留言（可选，≤ 200 字）
-                  </label>
-                  <textarea
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value.slice(0, 200))}
-                    rows={3}
-                    placeholder="嗨，是我……"
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:border-emerald-500 transition-colors resize-none"
-                  />
-                  <div className="text-right text-[10px] text-gray-400 mt-1">
-                    {message.length} / 200
-                  </div>
-                </div>
-
-                {error && (
-                  <p className="mt-2 text-[11px] text-rose-500 leading-relaxed">{error}</p>
-                )}
-
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => setPhase('search')}
-                    disabled={loading}
-                    className="py-2.5 rounded-xl text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 disabled:opacity-40"
-                  >
-                    返回搜索
-                  </button>
-                  <motion.button
-                    whileTap={{ scale: 0.97 }}
-                    onClick={handleSend}
-                    disabled={loading}
-                    className="py-2.5 rounded-xl text-xs font-bold text-white shadow-md disabled:opacity-40"
-                    style={{
-                      background: 'linear-gradient(135deg, #10b981, #059669)',
-                    }}
-                  >
-                    {loading ? '发送中…' : '发送申请'}
-                  </motion.button>
-                </div>
-              </>
-            ) : phase === 'success' ? (
-              <div className="text-center py-6">
-                <div className="text-4xl mb-3">🤝</div>
-                <p className="text-sm font-semibold text-gray-800 dark:text-white mb-1">
-                  申请已送出
-                </p>
-                <p className="text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">
-                  对方接受后，你们会在各自的同伴列表顶部出现。
-                  <br />14 天未响应，申请会自动作废。
-                </p>
-                <button
-                  onClick={onClose}
-                  className="mt-5 px-5 py-2 rounded-xl text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200"
-                >
-                  好的
-                </button>
-              </div>
-            ) : null}
-          </div>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>,
-    document.body,
+          <Field label="留言（可选）" hint={`${message.length} / 200`}>
+            <textarea value={message} onChange={(e) => setMessage(e.target.value.slice(0, 200))} rows={3} placeholder="嗨，是我……" className="w-full px-3 py-2 resize-none" />
+          </Field>
+          <FormError>{error}</FormError>
+        </>
+      ) : phase === 'success' ? (
+        <Notice icon="✦" title="申请已送出">对方接受后，你们会在各自的同伴列表顶部出现。<br />14 天未响应，申请会自动作废。</Notice>
+      ) : null}
+    </SheetModal>
   );
 }

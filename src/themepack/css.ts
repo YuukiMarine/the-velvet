@@ -4,9 +4,12 @@
  * 作者只写十来个颜色角色，这里推出全站在用的灰阶、色族、圆角、阴影变量（tailwind.config.js 里那批 --vt-*），
  * 再把既有的 --color-* / --ui-* 一并接上。输出里的每个值都来自校验过的字段，不拼用户的原始字符串。
  */
-import type { ColorRole, ColorSet, PaletteFamily, ThemePack } from './contract';
+import type { ColorRole, ColorSet, ExtendsId, PackColors, PaletteFamily, ThemePack } from './contract';
 import { COLOR_ROLES, DOMAINS, PARTS } from './contract';
-import { bestOn, commaTriplet, contrast, mix, ramp, readable, spaceTriplet } from './color';
+import { DANGER, bestOn, commaTriplet, contrast, isDark, mix, ramp, readable, spaceTriplet } from './color';
+import { formCss } from './recolor';
+import type { Form } from './recolor';
+import type { FORM_PALETTE } from './formPalette';
 
 export type Roles = Record<ColorRole, string>;
 
@@ -21,15 +24,17 @@ export const resolveRoles = (set: ColorSet): Roles => {
     line: set.line ?? mix(surface, ink, 0.17),
     onAccent: set.onAccent ?? bestOn(accent, ['#ffffff', ink, stage]),
     accent2: set.accent2 ?? mix(accent, ink, 0.3),
-    danger: set.danger ?? '#c8321f',
+    danger: set.danger ?? DANGER,
     ok: set.ok ?? '#16825d',
   };
 };
 
 /** 夜间没单独写：用同一套主色配一套由正文色压出来的深底 */
-export const darkSetOf = (pack: Pick<ThemePack, 'colors'>): ColorSet => {
-  if (pack.colors.dark) return pack.colors.dark;
-  const { ink, accent, surface } = pack.colors.light;
+export const darkSetOf = (colors: PackColors): ColorSet => {
+  if (colors.dark) return colors.dark;
+  const { ink, accent, surface, stage: day } = colors.light;
+  // 日间那套本来就是深底浅字：夜间照用
+  if (isDark(day!)) return colors.light;
   const stage = mix(ink!, '#000000', 0.42);
   const face = mix(stage, '#ffffff', 0.07);
   const text = contrast(surface!, face) >= 9 ? surface! : mix(surface!, '#ffffff', 0.6);
@@ -55,6 +60,7 @@ const SHADOWS: Record<ThemePack['shape']['shadow'], (ink: string) => string> = {
   soft: (ink) => `0 6px 18px rgba(${commaTriplet(ink)},0.1)`,
   hard: (ink) => `3px 4px 0 rgba(${commaTriplet(ink)},0.9)`,
 };
+const STATE_FAMILIES = { danger: ['red', 'rose'], ok: ['green', 'emerald'] } as const;
 const RADII: Record<string, number> = { md: 0.5, lg: 0.7, xl: 1, '2xl': 1.3, '3xl': 1.9 };
 
 const block = (selector: string, decls: string[]): string => `${selector}{${decls.join(';')}}`;
@@ -72,51 +78,82 @@ const modeVars = (set: ColorSet, dark: boolean): string[] => {
     ...(Object.keys(COLOR_ROLES) as ColorRole[]).map((k) => `--vt-${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}-hex:${r[k]}`),
     // 夜间的 bg-white 只剩「没写夜间变体的白块」，它上面的字是 text-gray-900（夜间 = 舞台色），所以要给亮的
     `--vt-surface:${commaTriplet(dark ? r.ink : r.surface)}`,
+    // 首页问候卡：上面固定压白字，所以底色要够深
+    `--vt-hero:${readable(dark ? mix(r.surface, r.accent, 0.24) : mix(r.accent, r.ink, 0.3), '#ffffff', '#000000', 6)}`,
+    `--vt-hero-bar:${mix(r.accent2, '#ffffff', 0.35)}`,
     ...Object.entries(gray).map(([shade, hex]) => `--vt-gray-${shade}:${commaTriplet(hex)}`),
   ];
 };
 
-export const ROOT = ':root[data-theme-pack][data-theme-pack]';
+/** 属性选择器重复三次是为了压过各频道最具体的那条（:root.dark[data-theme] .p3-sea[data-form]） */
+export const ROOT = ':root[data-theme-pack][data-theme-pack][data-theme-pack]';
 
-export const compilePackCss = (pack: ThemePack): string => {
+const FORM_OF: Record<ExtendsId, Form | null> = { neutral: null, blue: 'p3', pink: 'p3', yellow: 'p4', red: 'p5' };
+export const ownForm = (pack: Pick<ThemePack, 'extends'>): Form | null => FORM_OF[pack.extends];
+/** 除了打底的那套，布局槽位里还借了哪几套 */
+export const borrowedForms = (pack: Pick<ThemePack, 'extends' | 'layout'>): Form[] =>
+  [...new Set(Object.values(pack.layout).map((f) => (f && f !== 'base' ? FORM_OF[f] : null)))].filter((f): f is Form => !!f && f !== ownForm(pack));
+
+/** forms：三套形制的颜色表，用到频道形制时才需要（runtime 按需加载，不进主包） */
+export const compilePackCss = (pack: ThemePack, forms?: typeof FORM_PALETTE): string => {
+  const own = ownForm(pack);
   const shared: string[] = [];
-  for (const [family, base] of Object.entries(pack.palette) as [PaletteFamily, string][]) {
-    for (const [shade, hex] of Object.entries(ramp(base))) shared.push(`--vt-${family}-${shade}:${commaTriplet(hex)}`);
-  }
+  // 干净打底的包：战场、羁绊没单独给色就跟主色走，那两处按钮用的靛 / 紫 / 堇也一起（频道形制自己有画法，不动）
+  // 频道打底、又没写颜色的包：那套频道原来什么样就什么样，下面用到 colors 的都是 neutral 或写了颜色的
+  const colors: PackColors = pack.colors ?? { light: {} };
+  const accent = colors.light.accent!, bond = pack.domains.bond ?? accent, battle = pack.domains.battle ?? accent;
+  const palette: ThemePack['palette'] = own ? pack.palette : { indigo: bond, purple: bond, violet: battle, ...pack.palette };
+  const family = (name: string, base: string): string[] => Object.entries(ramp(base)).map(([shade, hex]) => `--vt-${name}-${shade}:${commaTriplet(hex)}`);
+  // 写了删除色 / 完成色，页面里的整族红、绿跟着换；palette 里点了名的听 palette 的
+  const states = (set: ColorSet): string[] => (['danger', 'ok'] as const).flatMap((k) =>
+    (set[k] ? STATE_FAMILIES[k].filter((f) => !palette[f]).flatMap((f) => family(f, set[k]!)) : []));
+  for (const [name, base] of Object.entries(palette) as [PaletteFamily, string][]) shared.push(...family(name, base));
+  shared.push(...states(colors.light));
+  const nightStates = states(colors.dark ?? {});
   for (const d of DOMAINS) {
-    const c = pack.domains[d];
+    const c = pack.domains[d] ?? (own || d === 'gold' ? null : accent); // 塔罗的金不动
     if (!c) continue;
     shared.push(`--color-${d}-rgb:${spaceTriplet(c)}`);
     if (d !== 'gold') shared.push(`--color-${d}-bright-rgb:${spaceTriplet(mix(c, '#ffffff', 0.22))}`);
     if (d === 'battle') shared.push(`--color-battle-indigo-rgb:${spaceTriplet(mix(c, '#000000', 0.18))}`);
   }
   for (const [name, k] of Object.entries(RADII)) shared.push(`--vt-r-${name}:${Math.round(pack.shape.radius * k * 10) / 10}px`);
-  shared.push(`--ui-radius:${pack.shape.radius}px`, `--vt-speed:${pack.motion.speed}`);
+  shared.push(`--ui-radius:${pack.shape.radius}px`);
   // 包里的字体排最前，缺的字（多半是中文）按原来的顺序往后落
   const { body, display, numeral } = pack.assets.fonts;
   const sans = `'Velvet Sans SC','PingFang SC','Microsoft YaHei',sans-serif`, black = `'Noto Sans SC Black',${sans}`;
   shared.push(`--vt-display-stack:${display ? `'vt-display',` : ''}${black}`, `--vt-numeral-stack:${numeral ? `'vt-numeral',` : ''}${display ? `'vt-display',` : ''}${black}`);
 
-  const light = resolveRoles(pack.colors.light), dark = resolveRoles(darkSetOf(pack));
   const shadowRule = (ink: string) => `--tw-shadow:${SHADOWS[pack.shape.shadow](ink)}`;
   const shadowSel = ':is(.shadow-sm,.shadow,.shadow-md,.shadow-lg,.shadow-xl,.shadow-2xl)';
+  const { displayWeight, displayItalic, displayTracking } = pack.type;
   const out = [
-    block(ROOT, [...modeVars(pack.colors.light, false), ...shared]),
-    block(`${ROOT}.dark`, modeVars(darkSetOf(pack), true)),
-    block(`${ROOT} ${shadowSel}`, [shadowRule(light.ink)]),
-    block(`${ROOT}.dark ${shadowSel}`, [shadowRule(mix(dark.stage, '#000000', 0.6))]),
-    // 主色块上写死 text-white 的按钮：主色偏亮时白字看不清，换成算好的那个字色
-    block(`${ROOT} .bg-primary.text-white`, ['color:var(--vt-on-accent-hex)']),
+    ...(own ? [
+      // 整体就是某个频道的形制：灰阶和卡片面沿用那套皮自己的，只换色相（见 recolor.ts）
+      block(ROOT, shared),
+      ...(nightStates.length ? [block(`${ROOT}.dark`, nightStates)] : []),
+      ...(pack.colors ? formCss(own, forms?.[own] ?? [], pack.colors, ROOT, false) : []),
+      ...(pack.shape.shadow === 'soft' ? [] : [block(`${ROOT} ${shadowSel}`, [shadowRule('#050505')])]),
+    ] : [
+      block(ROOT, [...modeVars(colors.light, false), ...shared]),
+      block(`${ROOT}.dark`, [...modeVars(darkSetOf(colors), true), ...nightStates]),
+      block(`${ROOT} ${shadowSel}`, [shadowRule(colors.light.ink!)]),
+      block(`${ROOT}.dark ${shadowSel}`, [shadowRule(mix(darkSetOf(colors).stage!, '#000000', 0.6))]),
+      // 主色块上写死 text-white 的按钮：主色偏亮时白字看不清，换成算好的那个字色
+      block(`${ROOT} .bg-primary.text-white`, ['color:var(--vt-on-accent-hex)']),
+    ]),
+    ...borrowedForms(pack).flatMap((f) => formCss(f, forms?.[f] ?? [], pack.colors, ROOT, true)),
     ...(body ? [block(`${ROOT} body`, [`font-family:'vt-body',${sans}`])] : []),
     ...(display ? [block(`${ROOT} .font-black`, ['font-family:var(--vt-display-stack)'])] : []),
     // 数字字体只给大数字用：窄粗的展示体缩到小字就糊成一团
     ...(numeral ? [block(`${ROOT} .tabular-nums:is(.text-xl,.text-2xl,.text-3xl,.text-4xl,.text-5xl,.text-6xl)`, ['font-family:var(--vt-numeral-stack)'])] : []),
-    block(`${ROOT} :is(h1,h2,h3)`, [
-      'font-family:var(--vt-display-stack)',
-      `letter-spacing:${pack.type.displayTracking}em`,
-      ...(pack.type.displayItalic ? ['font-style:italic'] : []),
-    ]),
-    block(`${ROOT} :is(h1,h2)`, [`font-weight:${pack.type.displayWeight}`]),
+    // 频道形制的标题字体、字距是它长相的一部分：包里没给展示字体、没改字距就不碰
+    ...(!own || display || displayTracking || displayItalic ? [block(`${ROOT} :is(h1,h2,h3)`, [
+      ...(!own || display ? ['font-family:var(--vt-display-stack)'] : []),
+      ...(!own || displayTracking ? [`letter-spacing:${displayTracking}em`] : []),
+      ...(displayItalic ? ['font-style:italic'] : []),
+    ])] : []),
+    ...(own ? [] : [block(`${ROOT} :is(h1,h2)`, [`font-weight:${displayWeight}`])]),
   ];
   for (const [part, decls] of Object.entries(pack.parts)) {
     const target = PARTS[part];

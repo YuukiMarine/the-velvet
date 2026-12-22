@@ -13,6 +13,7 @@ import { useUiChannel } from '@/ui/useUiChannel';
 import { TRIAL_ATTR_MAX, fmtMinutes, splitAttrs, trialDayTotals } from '@/utils/trial';
 import { currentAdversity, openTrialWith, useTrialStore } from '@/utils/trialRun';
 import { attrText } from './shared';
+import { copyText } from '@/i18n/core';
 
 export interface TrialSlideView { title: string; sub: string; onClick: () => void }
 
@@ -31,10 +32,10 @@ export const TrialSlide = ({ render }: { render: (p: TrialSlideView) => ReactNod
   if (tides.length > 0) {
     // 一场最多记三项：逆流里的不止三项时，先带上前三项
     const sub = `${tides.length > TRIAL_ATTR_MAX ? `${tides.length} 项` : attrText(names, tides)}在逆流里：${tides.length > 1 ? `一场能顶回${tides.length > TRIAL_ATTR_MAX ? ` ${TRIAL_ATTR_MAX} 项` : '去'}` : '对着它通过一场，多 +1'}`;
-    return <>{render({ title: '逆境试炼', sub, onClick: () => openTrialWith(splitAttrs(tides)) })}</>;
+    return <>{render({ title: copyText('逆境试炼'), sub, onClick: () => openTrialWith(splitAttrs(tides)) })}</>;
   }
   const sub = totals.sessions > 0 ? `今天专注 ${fmtMinutes(totals.minutes)} · 通过 ${totals.passed} 场` : '一次只做一件事，时间折成属性点';
-  return <>{render({ title: '逆境试炼', sub, onClick: () => openTrialWith(null) })}</>;
+  return <>{render({ title: copyText('逆境试炼'), sub, onClick: () => openTrialWith(null) })}</>;
 };
 
 const NONE: readonly AttributeId[] = [];

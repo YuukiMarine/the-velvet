@@ -1724,7 +1724,7 @@ export const ActivitiesView = () => {
                 style={{ filter: 'drop-shadow(0 3px 0 rgba(19,19,19,0.3))' }}
               />
             )}
-            {p5 && <P5StarFab face={isPastDaySelected ? '#e08a00' : '#c00008'} seed={6} />}
+            {p5 && <P5StarFab face={isPastDaySelected ? '#e08a00' : 'var(--p5-red, #c00008)'} seed={6} />}
             {isPastDaySelected ? (
               <span className="relative text-xl font-black leading-none">补</span>
             ) : (
@@ -1909,7 +1909,7 @@ export const ActivitiesView = () => {
             )}
             {Object.entries(manualPoints).map(([attr, pts]) => (
               <div key={attr} className="flex items-center justify-between">
-                <span className={p3 ? 'text-sm font-black text-[#0a1230]' : 'text-sm text-gray-700 dark:text-gray-300'}>
+                <span className={p3 ? 'text-sm font-black text-[color:var(--p3r-ink,#0a1230)]' : 'text-sm text-gray-700 dark:text-gray-300'}>
                   {settings.attributeNames[attr as AttributeId]}
                 </span>
                 {/* §3.2 统一步进器：0–5 区间沿用原 adjustPoints 的夹紧限制 */}

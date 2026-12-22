@@ -28,10 +28,10 @@ import { useModalA11y } from '@/utils/useModalA11y';
 import { zClass } from '@/utils/zIndex';
 import { MusicalNotes } from '@/components/MusicalNotes';
 
-const CREAM = '#fff6d0';
+const CREAM = 'var(--p4-cream, #fff6d0)';
 const INK = '#131313';
 const ORANGE = 'var(--p4-orange, #f9a11b)';
-const BLUE = '#1668d8';
+const BLUE = 'var(--p4-azure, #1668d8)';
 const GREEN = '#3faa4a';
 
 /**
@@ -399,7 +399,7 @@ export const LevelUpP4 = ({ isOpen, onClose, attributeName, newLevel, masterySta
             <svg viewBox="0 0 200 200" width={260} height={260} style={softShadow} aria-hidden>
               <circle cx="100" cy="100" r="92" fill={ORANGE} stroke={CREAM} strokeWidth={10} paintOrder="stroke" />
               {[80, 62].map((r) => (
-                <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="rgba(255,246,208,0.28)" strokeWidth="8" />
+                <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="rgba(var(--p4-cream-rgb,255,246,208),0.28)" strokeWidth="8" />
               ))}
             </svg>
             <span aria-hidden className="absolute left-1/2 top-[-12%] -translate-x-1/2" style={softShadow}>

@@ -117,7 +117,7 @@ const BACK_SKIN = {
     face: P3R.panel, line: 'rgba(147,190,222,0.45)', radius: 14,
     ink: P3R.ink, sub: P3R.inkSoft, meta: P3R.blue, accent: P3R.blue,
     track: 'var(--p3r-track, #e4eef5)', bar: 'linear-gradient(90deg, #35d1e8, #7fd8ee)',
-    advice: P3R.magenta, btnBg: P3R.blue, btnInk: '#ffffff',
+    advice: P3R.magenta, btnBg: P3R.blue, btnInk: P3R.on,
     shadow: '0 16px 36px -14px rgba(38,96,140,0.35)',
   },
   neutral: {
@@ -1018,7 +1018,7 @@ export const ConfidantAlbumWall = ({ confidants, onOpenDetail, onCreate, canCrea
             </div>
             {/* LV 蓝斜块（洋红角）+ 属性青斜块 */}
             <div className="mt-2.5 flex items-center justify-center gap-2">
-              <span className={`relative inline-flex items-center px-4 py-1 text-white ${captionSwap.preset ? 'cursor-pointer' : ''}`} style={{ clipPath: slantClip(8), background: P3R.blue }}
+              <span className={`relative inline-flex items-center px-4 py-1 ${captionSwap.preset ? 'cursor-pointer' : ''}`} style={{ clipPath: slantClip(8), background: P3R.blue, color: P3R.on }}
                     {...swapTagProps(captionSwap, `LV ${current.intimacy}`)}>
                 <SwapFaces
                   swap={captionSwap}

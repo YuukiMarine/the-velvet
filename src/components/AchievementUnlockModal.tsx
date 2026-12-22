@@ -12,6 +12,7 @@ import { useFeedbackOnce } from '@/utils/useFeedbackOnce';
 import { useModalA11y } from '@/utils/useModalA11y';
 import { zClass } from '@/utils/zIndex';
 import { DEFAULT_ACHIEVEMENT_UNLOCK_LINES } from '@/constants';
+import { inSlot } from '@/themepack/SlotScope';
 
 /**
  * 成就解锁庆祝 —— P7.2 第一波收编进 CelebrationCutIn 基座。
@@ -33,7 +34,7 @@ const CyanCrest = () => (
   <svg viewBox="0 0 150 110" className="w-[108px]" aria-hidden>
     <polygon points="46,72 108,10 96,84" fill="var(--p3r-cyan, #35d1e8)" />
     <polygon points="46,72 96,84 60,102" fill="#0fb8d8" />
-    <polygon points="108,10 118,64 96,84" fill="#7fd8ee" />
+    <polygon points="108,10 118,64 96,84" fill="var(--p3r-cyan-mid, #7fd8ee)" />
     <polygon points="96,84 132,70 122,92" fill="var(--p3r-magenta, #f0417f)" />
     <polygon points="28,80 44,74 38,92" fill="#8fe4f2" />
   </svg>
@@ -131,7 +132,7 @@ const AchievementUnlockP3 = ({ isOpen, onClose, achievementTitle, lines = DEFAUL
             }}
           >
             {/* 左下青三角 */}
-            <span aria-hidden className="absolute bottom-1 left-2 h-0 w-0 border-b-[26px] border-r-[38px] border-r-transparent" style={{ borderBottomColor: 'rgba(53,209,232,0.8)' }} />
+            <span aria-hidden className="absolute bottom-1 left-2 h-0 w-0 border-b-[26px] border-r-[38px] border-r-transparent" style={{ borderBottomColor: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.8)' }} />
 
             <div className="relative z-10 flex flex-col items-center px-6">
               <motion.div
@@ -213,13 +214,13 @@ const AchievementUnlockP3 = ({ isOpen, onClose, achievementTitle, lines = DEFAUL
                 transition={{ type: 'spring', stiffness: 340, damping: 26, delay: 0.6 }}
               >
                 <span aria-hidden className="flex gap-1">
-                  <span className="h-[12px] w-[10px]" style={{ background: 'rgba(53,209,232,0.8)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
-                  <span className="h-[12px] w-[10px]" style={{ background: 'rgba(53,209,232,0.45)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
+                  <span className="h-[12px] w-[10px]" style={{ background: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.8)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
+                  <span className="h-[12px] w-[10px]" style={{ background: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.45)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
                 </span>
                 <span className="max-w-[70%] truncate text-[30px] font-black leading-none" style={{ color: 'var(--p3r-blue, #1b57ff)' }}>{achievementTitle}</span>
                 <span aria-hidden className="flex gap-1">
-                  <span className="h-[12px] w-[10px]" style={{ background: 'rgba(53,209,232,0.45)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
-                  <span className="h-[12px] w-[10px]" style={{ background: 'rgba(53,209,232,0.8)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
+                  <span className="h-[12px] w-[10px]" style={{ background: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.45)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
+                  <span className="h-[12px] w-[10px]" style={{ background: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.8)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
                 </span>
               </motion.div>
 
@@ -233,7 +234,7 @@ const AchievementUnlockP3 = ({ isOpen, onClose, achievementTitle, lines = DEFAUL
   );
 };
 
-export const AchievementUnlockModal = (props: AchievementUnlockModalProps) => {
+const AchievementUnlockModalInner = (props: AchievementUnlockModalProps) => {
   const channel = useUiChannel();
   const lines = props.lines ?? DEFAULT_ACHIEVEMENT_UNLOCK_LINES;
   // P5R（p5-modal-07 稿；面板按用户定稿改成不规则四边形）
@@ -276,3 +277,6 @@ export const AchievementUnlockModal = (props: AchievementUnlockModalProps) => {
   </CelebrationCutIn>
   );
 };
+
+/** 主题包可以单独给庆祝弹窗指定一套形制 */
+export const AchievementUnlockModal = inSlot('celebrate', AchievementUnlockModalInner);

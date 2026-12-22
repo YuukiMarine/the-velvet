@@ -31,6 +31,7 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import { gsap, SplitText, useGSAP } from '@/utils/gsap';
 import { useBoldness } from '@/utils/boldness';
+import { useCopyVersion, latinName } from '@/i18n/core';
 
 interface BrandTitleRevealProps {
   /** 暗色模式决定流光渐变取浅底深字还是深底浅字（沿用原 vr-title-light / -dark） */
@@ -44,6 +45,8 @@ export const BrandTitleReveal = ({ darkMode }: BrandTitleRevealProps) => {
   const velvetRef = useRef<HTMLSpanElement>(null);
   const dividerRef = useRef<HTMLDivElement>(null);
   const bold = useBoldness();
+  // 名字换了要整块重拆：SplitText 改写过 <h1> 的子节点
+  const copyVersion = useCopyVersion();
 
   /**
    * 一行装不下就缩字号（用户上报：某些分辨率下「间」被挤到第二行，孤字换行很难看）。
@@ -67,7 +70,8 @@ export const BrandTitleReveal = ({ darkMode }: BrandTitleRevealProps) => {
     if (!base) return;
 
     const probe = document.createElement('div');
-    probe.textContent = '靛蓝色房间';
+    // 主题包可能换了名字：量现在显示的这几个字
+    probe.textContent = h.textContent;
     probe.setAttribute('aria-hidden', 'true');
     probe.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;white-space:nowrap;';
     // 逐项抄而不是用 font 简写：简写在部分内核里回读为空串，量出来就是 0
@@ -151,7 +155,7 @@ export const BrandTitleReveal = ({ darkMode }: BrandTitleRevealProps) => {
         split.revert();
       };
     },
-    { scope: rootRef, dependencies: [bold, darkMode] },
+    { scope: rootRef, dependencies: [bold, darkMode, copyVersion], revertOnUpdate: true },
   );
 
   return (
@@ -216,7 +220,7 @@ export const BrandTitleReveal = ({ darkMode }: BrandTitleRevealProps) => {
           className="absolute -bottom-1.5 -right-1 text-lg leading-none text-primary opacity-75 pointer-events-none"
           style={{ fontFamily: "'Caveat', cursive", fontWeight: 600 }}
         >
-          The Velvet
+          {latinName(false)}
         </span>
       </div>
 

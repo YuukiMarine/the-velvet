@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>做一个主题包 · 靛蓝色房间</title>
+<meta name="description" content="主题包的格式、字段和素材要求：给「靛蓝色房间」换颜色、版式、图标、字体和用词。">
+<style>
+  :root { color-scheme: light dark; --bg: #f5f8fb; --face: #ffffff; --ink: #1a2340; --soft: #55607c; --line: #d5deea; --link: #1b4fd8; --code: #e9eff7; --mark: #1b57ff; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0b1220; --face: #131c2e; --ink: #dce6f2; --soft: #9dabc2; --line: #2a3750; --link: #8fb4ff; --code: #1a2540; --mark: #6d97ff; } }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 20px; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.8 -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif; }
+  .page { max-width: 1080px; margin: 0 auto; padding: 48px 20px 96px; }
+  main { min-width: 0; max-width: 720px; }
+  h1 { margin: 0 0 16px; font-size: clamp(30px, 6vw, 44px); line-height: 1.2; letter-spacing: -.01em; }
+  h2 { margin: 72px 0 12px; padding-top: 20px; border-top: 3px solid var(--ink); font-size: 26px; line-height: 1.35; }
+  h3 { margin: 36px 0 8px; font-size: 18px; line-height: 1.5; }
+  p, ul, ol { margin: 0 0 16px; }
+  ul, ol { padding-left: 1.3em; }
+  li { margin: 4px 0; }
+  a { color: var(--link); text-underline-offset: 3px; }
+  a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+  .lead { font-size: 18px; line-height: 1.75; }
+  .soft { color: var(--soft); font-size: 14px; }
+  code { padding: 2px 5px; border-radius: 4px; background: var(--code); font: .88em/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  pre { position: relative; margin: 0 0 20px; padding: 16px 18px; overflow-x: auto; border-radius: 8px; background: #111a2e; color: #dfe8f6; font: 13.5px/1.7 ui-monospace, "SF Mono", Menlo, Consolas, monospace; tab-size: 2; }
+  pre code { padding: 0; background: none; font: inherit; overflow-wrap: normal; }
+  pre.prose { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; font-size: 15px; }
+  .block { position: relative; }
+  .copy { position: absolute; top: 8px; right: 8px; z-index: 1; min-height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: #dfe8f6; color: #111a2e; font: 600 13px/1 inherit; cursor: pointer; }
+  .block pre { padding-top: 48px; }
+  .scroll { margin: 0 0 20px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.6; }
+  th, td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--soft); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  td:first-child { white-space: nowrap; }
+  details { margin: 0 0 20px; }
+  summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+  summary::before { content: "＋"; width: 1.5em; color: var(--soft); }
+  details[open] > summary::before { content: "－"; }
+  .two { display: grid; gap: 0 40px; margin: 28px 0 8px; }
+  .two h3 { margin-top: 12px; }
+  nav { margin: 32px 0 0; }
+  nav ol { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; margin: 0; padding: 0; list-style: none; font-size: 15px; }
+  nav a { display: flex; align-items: center; min-height: 40px; color: var(--ink); text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+  @media (min-width: 640px) { .two { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 980px) {
+    .page { display: grid; grid-template-columns: 200px minmax(0, 720px); gap: 0 72px; justify-content: center; }
+    header { grid-column: 2; }
+    nav { position: sticky; top: 24px; align-self: start; grid-column: 1; grid-row: 1 / span 2; margin: 0; }
+    nav ol { display: block; }
+    nav a { min-height: 34px; }
+    main { grid-column: 2; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <h1>做一个主题包</h1>
+  <p class="lead">主题包是一个文件，能把「靛蓝色房间」换成另一副样子：颜色、版式、图标、字体、音效、用词，连名字都能换。功能不变，你记下的东西也不动。</p>
+  <p>在 App 里打开「设置 → 外观与声音 → 主题包」，点「载入主题包」选中文件。换上之后先试穿 15 秒，点「保留」才算数。</p>
+  <div class="two">
+    <div>
+      <h3>能换的</h3>
+      <ul>
+        <li>日间、夜间两套颜色</li>
+        <li>首页、导航、菜单、弹窗、转场、庆祝各用哪种画法</li>
+        <li>圆角、阴影、描边、裁切</li>
+        <li>底图、图标、塔罗牌、字体、音效</li>
+        <li>App 名、专有名词，和界面上的几千句话</li>
+      </ul>
+    </div>
+    <div>
+      <h3>换不了的</h3>
+      <ul>
+        <li>功能、流程，页面里东西的先后</li>
+        <li>手机桌面上的图标和名字</li>
+        <li>AI 的提示词和它写的回信</li>
+        <li>你已经写下的内容，成就和技能的名字</li>
+      </ul>
+    </div>
+  </div>
+</header>
+<nav aria-label="目录">
+  <ol>
+    <li><a href="#first">五分钟做第一个</a></li>
+    <li><a href="#base">选一个起点</a></li>
+    <li><a href="#colors">颜色</a></li>
+    <li><a href="#shape">形状、标题和零件</a></li>
+    <li><a href="#assets">图、字体、音效</a></li>
+    <li><a href="#copy">换用词，换 IP</a></li>
+    <li><a href="#folder">在电脑上做</a></li>
+    <li><a href="#agent">让 Agent 来做</a></li>
+    <li><a href="#limits">限制和退路</a></li>
+    <li><a href="#rights">素材授权</a></li>
+    <li><a href="#fork">改代码的人</a></li>
+    <li><a href="#lang">加一门语言</a></li>
+  </ol>
+</nav>
+<main>
+
+<h2 id="first">五分钟做第一个</h2>
+<p>把下面这段存成 <code>first.velvet-theme.json</code>，传到手机上，在 App 里载入。</p>
+<pre><code>{
+  "format": 1,
+  "id": "me.first",
+  "name": "我的第一个",
+  "version": "1.0.0",
+  "author": "我",
+  "license": "没有用别人的素材",
+  "colors": {
+    "light": {
+      "stage": "#eef3ea",
+      "surface": "#ffffff",
+      "ink": "#1d2b22",
+      "accent": "#2f7d4f"
+    }
+  }
+}</code></pre>
+<p>只有这四个颜色必填：页面底色、卡片、文字、主色。其余的分隔线、小字、输入框都按它们推出来，夜间那套也会自动推一份。</p>
+<p>装不上的时候，App 会说是哪个字段、为什么。写错但不要紧的地方会跳过，其余照常生效。</p>
+<p>想看一份完整的，打开内置的「纸灯笼」，点「导出一份来改」。它连 App 名带图标都换了。</p>
+
+<h2 id="base">选一个起点</h2>
+<p><code>extends</code> 决定从哪套画法开始，不写就是 <code>neutral</code>。两种起点差别很大：</p>
+<ul>
+  <li><code>neutral</code>：没有频道装饰的干净版式。颜色全听你的，改得最透。要换 IP 选它。</li>
+  <li><code>blue</code>、<code>yellow</code>、<code>red</code>、<code>pink</code>：连同那套频道的版式、图形和动效一起拿来。你给的颜色只决定往哪个色相转、转多浓，明暗层次保持原样，因为那些画面是靠明暗搭起来的。不写 <code>colors</code> 就保持原来的颜色。</li>
+</ul>
+<h3>只换名字，不换颜色</h3>
+<p>喜欢现在的画面、只想改成自己的 IP，这样就够：</p>
+<pre><code>{
+  "format": 1,
+  "id": "lin.night-library",
+  "name": "夜班图书馆",
+  "version": "1.0.0",
+  "author": "林",
+  "license": "只改了文字",
+  "extends": "red",
+  "copy": {
+    "terms": {
+      "app.name": "夜班图书馆",
+      "app.latin": "NIGHT LIBRARY"
+    }
+  }
+}</code></pre>
+<h3>一块一块地借</h3>
+<p>也可以混着来。<code>layout</code> 让某一块单独用另一套画法，颜色仍然是你的：</p>
+<pre><code>"extends": "neutral",
+"layout": {
+  "menu": "red",
+  "dialog": "blue"
+}</code></pre>
+<!-- auto:layout --><div class="scroll"><table><thead><tr><th scope="col">槽位</th><th scope="col">管哪一块</th></tr></thead><tbody>
+<tr><td><code>home</code></td><td>首页</td></tr>
+<tr><td><code>nav</code></td><td>底部栏与左侧栏</td></tr>
+<tr><td><code>menu</code></td><td>菜单页</td></tr>
+<tr><td><code>dialog</code></td><td>弹窗、抽屉、确认框与表单</td></tr>
+<tr><td><code>transition</code></td><td>换页转场</td></tr>
+<tr><td><code>celebrate</code></td><td>完成 / 升级 / 解锁的庆祝</td></tr>
+</tbody></table></div><!-- /auto -->
+<p>每个槽位可以写 <!-- auto:forms --><code>base</code>、<code>neutral</code>、<code>blue</code>、<code>yellow</code>、<code>red</code><!-- /auto -->，<code>base</code> 就是跟着 <code>extends</code> 走。红的画法没有夜间版：首页和弹窗借了它，到夜里会换回 <code>extends</code> 那套。</p>
+
+<h2 id="colors">颜色</h2>
+<p>颜色一律写 <code>#RRGGBB</code>。<code>colors.light</code> 必填；<code>colors.dark</code> 可以不写，要写就同样写齐那四个。</p>
+<!-- auto:roles --><div class="scroll"><table><thead><tr><th scope="col">角色</th><th scope="col">管什么</th></tr></thead><tbody>
+<tr><td><code>stage</code></td><td>页面底色（<b>必填</b>）</td></tr>
+<tr><td><code>surface</code></td><td>卡片 / 弹窗的面（<b>必填</b>）</td></tr>
+<tr><td><code>ink</code></td><td>正文与标题（<b>必填</b>）</td></tr>
+<tr><td><code>accent</code></td><td>主色：主按钮、选中、进度（<b>必填</b>）</td></tr>
+<tr><td><code>sunken</code></td><td>凹下去的面：输入框、次级按钮、卡片里的分块</td></tr>
+<tr><td><code>muted</code></td><td>次级文字</td></tr>
+<tr><td><code>faint</code></td><td>说明小字</td></tr>
+<tr><td><code>line</code></td><td>分隔线与描边</td></tr>
+<tr><td><code>onAccent</code></td><td>压在主色上的字</td></tr>
+<tr><td><code>accent2</code></td><td>第二强调色</td></tr>
+<tr><td><code>danger</code></td><td>删除、警告（连同整族红）</td></tr>
+<tr><td><code>ok</code></td><td>完成、正常（连同整族绿）</td></tr>
+</tbody></table></div><!-- /auto -->
+<p>正文在卡片和页面底色上的对比度都要到 4.5，主按钮上的字要到 3，不够就装不上。次级文字和小字不用操心，偏淡了会自动加深。</p>
+<h3>功能色</h3>
+<p>收入的绿、支出的红这些，在 <code>palette</code> 里给一个基准色，深浅十一档自动推。只写想换的。</p>
+<!-- auto:palette --><div class="scroll"><table><thead><tr><th scope="col">色族</th><th scope="col">管什么</th></tr></thead><tbody>
+<tr><td><code>blue</code></td><td>提示、信息</td></tr>
+<tr><td><code>sky</code></td><td>天气、浅提示</td></tr>
+<tr><td><code>cyan</code></td><td>点缀</td></tr>
+<tr><td><code>teal</code></td><td>点缀</td></tr>
+<tr><td><code>emerald</code></td><td>收入、完成</td></tr>
+<tr><td><code>green</code></td><td>完成</td></tr>
+<tr><td><code>yellow</code></td><td>高亮</td></tr>
+<tr><td><code>amber</code></td><td>重要标记、塔罗、成就</td></tr>
+<tr><td><code>orange</code></td><td>点缀</td></tr>
+<tr><td><code>red</code></td><td>删除、支出</td></tr>
+<tr><td><code>rose</code></td><td>支出、爱心</td></tr>
+<tr><td><code>pink</code></td><td>点缀</td></tr>
+<tr><td><code>purple</code></td><td>羁绊、技能</td></tr>
+<tr><td><code>violet</code></td><td>战场</td></tr>
+<tr><td><code>indigo</code></td><td>羁绊</td></tr>
+<tr><td><code>slate</code></td><td>低等级</td></tr>
+</tbody></table></div><!-- /auto -->
+<p><code>domains</code> 管三块自成一派的地方。战场和羁绊不写就跟主色走，金色不写就不动。</p>
+<!-- auto:domains --><div class="scroll"><table><thead><tr><th scope="col">域</th><th scope="col">管什么</th></tr></thead><tbody>
+<tr><td><code>battle</code></td><td>战场</td></tr>
+<tr><td><code>bond</code></td><td>羁绊</td></tr>
+<tr><td><code>gold</code></td><td>塔罗、成就用的金色</td></tr>
+</tbody></table></div><!-- /auto -->
+
+<h2 id="shape">形状、标题和零件</h2>
+<pre><code>"shape": {
+  "radius": 6,
+  "shadow": "none"
+},
+"type": {
+  "displayWeight": 900,
+  "displayItalic": false,
+  "displayTracking": 0.02
+}</code></pre>
+<ul>
+  <li><code>radius</code>：卡片的圆角，0～28，默认 12。大一号、小一号的圆角按比例跟着变。</li>
+  <li><code>shadow</code>：<code>none</code> 不要、<code>soft</code> 柔的、<code>hard</code> 硬边错位的。</li>
+  <li><code>displayWeight</code>、<code>displayItalic</code>、<code>displayTracking</code>：大标题的粗细（400～900）、斜体、字距（-0.06～0.12，单位 em）。</li>
+</ul>
+<h3>零件</h3>
+<p>想单独改某种控件，写在 <code>parts</code> 里：</p>
+<pre><code>"parts": {
+  "button.primary": {
+    "border-radius": "999px"
+  },
+  "card": {
+    "border": "1px solid var(--vt-line-hex)"
+  }
+}</code></pre>
+<!-- auto:parts --><div class="scroll"><table><thead><tr><th scope="col">零件</th><th scope="col">是什么</th></tr></thead><tbody>
+<tr><td><code>card</code></td><td>卡片</td></tr>
+<tr><td><code>card.sunken</code></td><td>卡片里的分块</td></tr>
+<tr><td><code>button.primary</code></td><td>主按钮</td></tr>
+<tr><td><code>button.secondary</code></td><td>次级按钮</td></tr>
+<tr><td><code>input</code></td><td>输入框</td></tr>
+<tr><td><code>dialog</code></td><td>弹窗</td></tr>
+<tr><td><code>nav</code></td><td>底部栏</td></tr>
+<tr><td><code>nav.item</code></td><td>底部栏的一格</td></tr>
+<tr><td><code>nav.item.active</code></td><td>底部栏选中的那格</td></tr>
+<tr><td><code>nav.center</code></td><td>底部栏中间的助手键</td></tr>
+<tr><td><code>title</code></td><td>各页大标题</td></tr>
+<tr><td><code>title.sub</code></td><td>大标题下的小注</td></tr>
+</tbody></table></div><!-- /auto -->
+<p>颜色想跟着昼夜走，就用变量，不要写死。每个颜色角色都有一个，名字是 <code>--vt-角色-hex</code>：<code>var(--vt-accent-hex)</code>、<code>var(--vt-on-accent-hex)</code>。</p>
+<details>
+  <summary>能写哪些属性</summary>
+  <!-- auto:props --><div class="scroll"><table><thead><tr><th scope="col">属性</th><th scope="col">限制</th></tr></thead><tbody>
+<tr><td><code>background</code></td><td>纯色、渐变，或 var(--vt-…-hex)</td></tr>
+<tr><td><code>background-color</code></td><td>#十六进制 或 var(--vt-…-hex)</td></tr>
+<tr><td><code>color</code></td><td>#十六进制 或 var(--vt-…-hex)，和底色对比至少 3</td></tr>
+<tr><td><code>border</code></td><td>最粗 8px</td></tr>
+<tr><td><code>border-color</code></td><td></td></tr>
+<tr><td><code>border-width</code></td><td>最粗 8px</td></tr>
+<tr><td><code>border-style</code></td><td></td></tr>
+<tr><td><code>border-radius</code></td><td></td></tr>
+<tr><td><code>box-shadow</code></td><td>每个长度最多 40px</td></tr>
+<tr><td><code>clip-path</code></td><td>polygon(…) 或 inset(…)，至少留一半</td></tr>
+<tr><td><code>font-weight</code></td><td></td></tr>
+<tr><td><code>font-style</code></td><td></td></tr>
+<tr><td><code>letter-spacing</code></td><td>-0.1em～0.4em</td></tr>
+<tr><td><code>text-transform</code></td><td></td></tr>
+<tr><td><code>font-family</code></td><td>自带字体写 vt-display / vt-body / vt-numeral</td></tr>
+<tr><td><code>transform</code></td><td>rotate ±12deg、scale 0.8～1.2、translate ±12px、skew ±20deg</td></tr>
+<tr><td><code>filter</code></td><td>brightness 0.6～1.6、contrast 0.7～1.6、saturate、hue-rotate、grayscale、sepia、drop-shadow</td></tr>
+</tbody></table></div><!-- /auto -->
+</details>
+<p>没有显隐、定位、尺寸这些属性，也写不了选择器。主题包不能把删除确认藏起来，或者盖住别的按钮。</p>
+
+<h2 id="assets">图、字体、音效</h2>
+<p>素材写在 <code>assets</code> 里。单个文件的包要把素材转成 <code>data:</code> 形式内嵌；在电脑上做就写相对路径，打包命令会替你转。不能用外链。</p>
+<!-- auto:limits --><div class="scroll"><table><thead><tr><th scope="col">项目</th><th scope="col">上限</th></tr></thead><tbody>
+<tr><td>整个包</td><td>24 MB</td></tr>
+<tr><td>单张图</td><td>4 MB</td></tr>
+<tr><td>单个字体</td><td>8 MB</td></tr>
+<tr><td>单段音效</td><td>1.5 MB</td></tr>
+<tr><td>单条文案</td><td>400 字</td></tr>
+<tr><td>文案条数</td><td>6000 条</td></tr>
+</tbody></table></div><!-- /auto -->
+<h3>图</h3>
+<ul>
+  <li><code>stage.light</code>、<code>stage.dark</code>：全屏底图。竖图，宽 780 左右就够，画面要淡：上面直接压着字。</li>
+  <li><code>logo</code>：宽屏左侧栏上的方形标志。</li>
+  <li><code>icon.…</code>：图标。用 24×24 视框的 SVG，颜色写 <code>currentColor</code>，它就会跟着选中、昼夜自己变。选中时想换一张，另外给一个 <code>.on</code>，比如 <code>icon.menu.on</code>。</li>
+  <li><code>tarot.back</code> 和牌面：比例 5∶8，宽 560 左右。</li>
+</ul>
+<details>
+  <summary>全部图标位</summary>
+  <!-- auto:icons --><div class="scroll"><table><thead><tr><th scope="col">图标位</th><th scope="col">在哪</th></tr></thead><tbody>
+<tr><td><code>icon.dashboard</code></td><td>首页</td></tr>
+<tr><td><code>icon.actions</code></td><td>行动</td></tr>
+<tr><td><code>icon.todos</code></td><td>任务</td></tr>
+<tr><td><code>icon.activities</code></td><td>记录</td></tr>
+<tr><td><code>icon.cooperation</code></td><td>羁绊</td></tr>
+<tr><td><code>icon.menu</code></td><td>菜单</td></tr>
+<tr><td><code>icon.ledger</code></td><td>记账</td></tr>
+<tr><td><code>icon.trial</code></td><td>试炼</td></tr>
+<tr><td><code>icon.statistics</code></td><td>统计</td></tr>
+<tr><td><code>icon.achievements</code></td><td>成就</td></tr>
+<tr><td><code>icon.astrology</code></td><td>占卜</td></tr>
+<tr><td><code>icon.battle</code></td><td>战场</td></tr>
+<tr><td><code>icon.settings</code></td><td>设置</td></tr>
+<tr><td><code>icon.assistant</code></td><td>中间的助手键</td></tr>
+</tbody></table></div><!-- /auto -->
+</details>
+<details>
+  <summary>全部牌面</summary>
+  <p><!-- auto:tarot --><code>tarot.fool</code>、<code>tarot.magician</code>、<code>tarot.high_priestess</code>、<code>tarot.empress</code>、<code>tarot.emperor</code>、<code>tarot.hierophant</code>、<code>tarot.lovers</code>、<code>tarot.chariot</code>、<code>tarot.strength</code>、<code>tarot.hermit</code>、<code>tarot.wheel_of_fortune</code>、<code>tarot.justice</code>、<code>tarot.hanged_man</code>、<code>tarot.death</code>、<code>tarot.temperance</code>、<code>tarot.devil</code>、<code>tarot.tower</code>、<code>tarot.star</code>、<code>tarot.moon</code>、<code>tarot.sun</code>、<code>tarot.judgement</code>、<code>tarot.world</code><!-- /auto --></p>
+</details>
+<p>PNG、JPEG、WebP、GIF、SVG 都行。SVG 里不能有脚本和外链。</p>
+<h3>字体</h3>
+<!-- auto:fonts --><div class="scroll"><table><thead><tr><th scope="col">字体位</th><th scope="col">用在哪</th></tr></thead><tbody>
+<tr><td><code>display</code></td><td>各页大标题和加粗的大字</td></tr>
+<tr><td><code>body</code></td><td>正文</td></tr>
+<tr><td><code>numeral</code></td><td>大号数字，不给就跟 display</td></tr>
+</tbody></table></div><!-- /auto -->
+<p>推荐 WOFF2。中文字体很大，可以只裁出用得到的字；字体里没有的字会自动用系统字补上。</p>
+<h3>音效</h3>
+<!-- auto:sounds --><div class="scroll"><table><thead><tr><th scope="col">音效位</th><th scope="col">什么时候响</th></tr></thead><tbody>
+<tr><td><code>theme_switch</code></td><td>换主题</td></tr>
+<tr><td><code>nav</code></td><td>点底部栏</td></tr>
+<tr><td><code>success</code></td><td>完成一件事</td></tr>
+<tr><td><code>level</code></td><td>升级</td></tr>
+</tbody></table></div><!-- /auto -->
+<p>MP3、OGG、WAV、M4A、WebM。都是一秒上下的短音，别放音乐。</p>
+
+<h2 id="copy">换用词，换 IP</h2>
+<p>有三层，从大到小。能用上一层解决的，就不用往下走。</p>
+<h3>第一层：专有名词</h3>
+<p><code>copy.terms</code> 改一处，整个界面跟着改。把 <code>shadow</code> 写成「夜雾」，「逆影战场」就会变成「夜雾战场」。最多 24 个字。</p>
+<!-- auto:terms --><div class="scroll"><table><thead><tr><th scope="col">id</th><th scope="col">原来叫</th><th scope="col">是什么</th></tr></thead><tbody>
+<tr><td><code>app.name</code></td><td>靛蓝色房间</td><td>App 名</td></tr>
+<tr><td><code>app.latin</code></td><td>THE VELVET</td><td>App 名下面的拉丁小字</td></tr>
+<tr><td><code>shadow</code></td><td>逆影</td><td>战斗里的敌人</td></tr>
+<tr><td><code>shadow.hour</code></td><td>影时间</td><td>敌人出现的时段</td></tr>
+<tr><td><code>companion</code></td><td>同伴</td><td>羁绊页里的人</td></tr>
+<tr><td><code>bond</code></td><td>羁绊</td><td>羁绊系统</td></tr>
+<tr><td><code>calling.card</code></td><td>宣告卡</td><td>目标 / 倒计时卡</td></tr>
+<tr><td><code>assistant</code></td><td>助手</td><td>底部中间的对话助手</td></tr>
+<tr><td><code>trial</code></td><td>逆境试炼</td><td>番茄钟</td></tr>
+<tr><td><code>ledger</code></td><td>心相记账</td><td>记账</td></tr>
+<tr><td><code>countercurrent</code></td><td>逆流</td><td>连着几天没长的属性会掉点</td></tr>
+<tr><td><code>abyss</code></td><td>深渊回廊</td><td>高塔最深处</td></tr>
+<tr><td><code>quest.board</code></td><td>委托板</td><td>每周委托</td></tr>
+<tr><td><code>astrology</code></td><td>星象</td><td>塔罗占卜页</td></tr>
+<tr><td><code>org</code></td><td>组织</td><td>多人小组</td></tr>
+<tr><td><code>hideout</code></td><td>据点</td><td>组织的家</td></tr>
+</tbody></table></div><!-- /auto -->
+<h3>第二层：按 id 改</h3>
+<p><code>copy.messages</code> 改菜单、弹窗、主题包页面这些地方的字。<code>{n}</code>、<code>{name}</code> 这种花括号要原样留着，位置可以换。</p>
+<details>
+  <summary>全部 id</summary>
+  <!-- auto:messages --><div class="scroll"><table><thead><tr><th scope="col">id</th><th scope="col">原文</th></tr></thead><tbody>
+<tr><td><code>nav.home</code></td><td>首页</td></tr>
+<tr><td><code>nav.assistant</code></td><td>{@assistant}</td></tr>
+<tr><td><code>nav.assistant.hint</code></td><td>{@assistant}（长按打开快捷跳转）</td></tr>
+<tr><td><code>menu.title</code></td><td>Main</td></tr>
+<tr><td><code>menu.command</code></td><td>Command</td></tr>
+<tr><td><code>menu.wallet</code></td><td>总点数</td></tr>
+<tr><td><code>menu.profile</code></td><td>资料：{name}，等级 {lv}</td></tr>
+<tr><td><code>menu.goal</code></td><td>目标 {n}%</td></tr>
+<tr><td><code>menu.statistics.word</code></td><td>Stats</td></tr>
+<tr><td><code>menu.statistics.name</code></td><td>统计</td></tr>
+<tr><td><code>menu.statistics.note</code></td><td>连续 {n} 天</td></tr>
+<tr><td><code>menu.battle.word</code></td><td>Battle</td></tr>
+<tr><td><code>menu.battle.name</code></td><td>{@shadow}战场</td></tr>
+<tr><td><code>menu.battle.note</code></td><td>还没到{@shadow.hour}</td></tr>
+<tr><td><code>menu.battle.open</code></td><td>{@shadow.hour}进行中</td></tr>
+<tr><td><code>menu.theme.word</code></td><td>Theme</td></tr>
+<tr><td><code>menu.theme.name</code></td><td>主题</td></tr>
+<tr><td><code>menu.theme.note</code></td><td>现在是{name}</td></tr>
+<tr><td><code>menu.achievements.word</code></td><td>Skills</td></tr>
+<tr><td><code>menu.achievements.name</code></td><td>成就 · 技能</td></tr>
+<tr><td><code>menu.achievements.note</code></td><td>{n, plural, =0 {看看解锁了哪些} other {# 项待解锁}}</td></tr>
+<tr><td><code>menu.astrology.word</code></td><td>Arcana</td></tr>
+<tr><td><code>menu.astrology.name</code></td><td>占卜</td></tr>
+<tr><td><code>menu.astrology.note</code></td><td>抽今天的塔罗牌</td></tr>
+<tr><td><code>menu.ledger.word</code></td><td>Ledger</td></tr>
+<tr><td><code>menu.ledger.name</code></td><td>{@ledger}</td></tr>
+<tr><td><code>menu.ledger.note</code></td><td>记一笔，看看钱花在哪</td></tr>
+<tr><td><code>menu.trial.word</code></td><td>Trial</td></tr>
+<tr><td><code>menu.trial.name</code></td><td>{@trial}</td></tr>
+<tr><td><code>menu.trial.note</code></td><td>定一段时间，专心做一件事</td></tr>
+<tr><td><code>menu.settings.word</code></td><td>System</td></tr>
+<tr><td><code>menu.settings.name</code></td><td>设置</td></tr>
+<tr><td><code>menu.settings.note</code></td><td>外观、声音、提醒和数据</td></tr>
+<tr><td><code>menu.about.word</code></td><td>About</td></tr>
+<tr><td><code>menu.about.name</code></td><td>关于</td></tr>
+<tr><td><code>menu.about.note</code></td><td>版本 {v}</td></tr>
+<tr><td><code>menu.about.update</code></td><td>有新版本 {v}</td></tr>
+<tr><td><code>dialog.check</code></td><td>CHECK</td></tr>
+<tr><td><code>dialog.caution</code></td><td>CAUTION</td></tr>
+<tr><td><code>dialog.ghost</code></td><td>ARE YOU<br>SURE?</td></tr>
+<tr><td><code>dialog.ghost.danger</code></td><td>REALLY<br>SURE?</td></tr>
+<tr><td><code>dialog.close</code></td><td>关闭</td></tr>
+<tr><td><code>dialog.cancel</code></td><td>取消</td></tr>
+<tr><td><code>pack.title</code></td><td>主题包</td></tr>
+<tr><td><code>pack.desc</code></td><td>换掉整个 App 的颜色、字体、版式、音效和用词。只改长相，你的数据不动。</td></tr>
+<tr><td><code>pack.import</code></td><td>载入主题包</td></tr>
+<tr><td><code>pack.importing</code></td><td>正在检查…</td></tr>
+<tr><td><code>pack.try</code></td><td>试穿 {n} 秒</td></tr>
+<tr><td><code>pack.using</code></td><td>使用中</td></tr>
+<tr><td><code>pack.trying</code></td><td>试穿中</td></tr>
+<tr><td><code>pack.leave</code></td><td>停用</td></tr>
+<tr><td><code>pack.export</code></td><td>导出</td></tr>
+<tr><td><code>pack.export.base</code></td><td>导出一份来改</td></tr>
+<tr><td><code>pack.remove</code></td><td>删除</td></tr>
+<tr><td><code>pack.remove.confirm</code></td><td>再点一次就删掉</td></tr>
+<tr><td><code>pack.by</code></td><td>{author} · {version}</td></tr>
+<tr><td><code>pack.failed</code></td><td>装不上</td></tr>
+<tr><td><code>pack.gotIt</code></td><td>知道了</td></tr>
+<tr><td><code>pack.tooBig</code></td><td>文件太大（上限 {mb} MB）</td></tr>
+<tr><td><code>pack.more</code></td><td>还有 {n} 处</td></tr>
+<tr><td><code>pack.warnings</code></td><td>有 {n} 处没用上，其余照常生效</td></tr>
+<tr><td><code>pack.license</code></td><td>素材授权</td></tr>
+<tr><td><code>pack.rights</code></td><td>主题包是别人做的，素材版权由作者负责。</td></tr>
+<tr><td><code>pack.change.base</code></td><td>打底</td></tr>
+<tr><td><code>pack.change.layout</code></td><td>版式</td></tr>
+<tr><td><code>pack.change.images</code></td><td>图</td></tr>
+<tr><td><code>pack.change.fonts</code></td><td>字体</td></tr>
+<tr><td><code>pack.change.sounds</code></td><td>音效</td></tr>
+<tr><td><code>pack.change.copy</code></td><td>文案</td></tr>
+<tr><td><code>pack.count.images</code></td><td>{n} 张</td></tr>
+<tr><td><code>pack.count.fonts</code></td><td>{n} 款</td></tr>
+<tr><td><code>pack.count.sounds</code></td><td>{n} 段</td></tr>
+<tr><td><code>pack.count.copy</code></td><td>{n} 条</td></tr>
+<tr><td><code>pack.base.neutral</code></td><td>素净</td></tr>
+<tr><td><code>pack.base.blue</code></td><td>蓝</td></tr>
+<tr><td><code>pack.base.yellow</code></td><td>黄</td></tr>
+<tr><td><code>pack.base.red</code></td><td>红</td></tr>
+<tr><td><code>pack.base.pink</code></td><td>粉</td></tr>
+<tr><td><code>pack.slot.home</code></td><td>首页</td></tr>
+<tr><td><code>pack.slot.nav</code></td><td>导航</td></tr>
+<tr><td><code>pack.slot.menu</code></td><td>菜单</td></tr>
+<tr><td><code>pack.slot.dialog</code></td><td>弹窗</td></tr>
+<tr><td><code>pack.slot.transition</code></td><td>转场</td></tr>
+<tr><td><code>pack.slot.celebrate</code></td><td>庆祝</td></tr>
+<tr><td><code>pack.docs</code></td><td>自己做一个</td></tr>
+<tr><td><code>pack.trial.title</code></td><td>保留「{name}」吗？</td></tr>
+<tr><td><code>pack.trial.body</code></td><td>{n} 秒后自动换回去</td></tr>
+<tr><td><code>pack.trial.keep</code></td><td>保留</td></tr>
+<tr><td><code>pack.trial.revert</code></td><td>换回去</td></tr>
+</tbody></table></div><!-- /auto -->
+</details>
+<h3>第三层：按原句改</h3>
+<p><code>copy.source</code> 的键就是界面上那句话，一个字都不能差：</p>
+<pre><code>"source": {
+  "从三张牌中选择一张": "从三支签里抽一支",
+  "今年已经亮了 {0} 盏灯": "今年挂了 {0} 盏灯笼"
+}</code></pre>
+<p>全部原句在 <a href="strings.json">strings.json</a>，按页面分好了组。<code>{0}</code>、<code>{1}</code> 是会变的数字和名字，一个都不能少。</p>
+<p class="soft">原句以后可能会改，改了那一条就不再生效，别的不受影响。专有名词和 id 不会改。</p>
+
+<h2 id="folder">在电脑上做</h2>
+<p>素材多的时候，用文件夹写方便得多。需要装好 Node，并把<a href="https://github.com/YuukiMarine/the-velvet">项目源码</a>拿到本地：</p>
+<pre><code>npm install
+# 从「纸灯笼」起一份新的
+npm run theme:pack -- --new my-pack
+# 检查，打成一个文件
+npm run theme:pack -- my-pack</code></pre>
+<p>文件夹里是一份 <code>pack.json</code> 加素材，素材写相对路径：</p>
+<pre><code>my-pack/
+  pack.json
+  stage-light.svg
+  icons/menu.svg</code></pre>
+<p><code>pack.json</code> 第一行写上 <code>"$schema": "https://the-velvet.com/theme-pack/schema.json"</code>，VS Code 这类编辑器就会提示字段名和取值。打包命令用的检查和 App 里是同一套，这里过了，App 里就装得上。</p>
+
+<h2 id="agent">让 Agent 来做</h2>
+<p>把想要的样子说清楚，连同下面这段一起发给它：</p>
+<pre class="prose"><code>给「靛蓝色房间」做一个主题包。
+规范：https://the-velvet.com/theme-pack/
+字段校验：https://the-velvet.com/theme-pack/schema.json
+
+要求：
+1. 只写 pack.json 和素材，不改 App 源码。
+2. extends 用 neutral，除非我指定了频道。
+3. 图标画成 24×24 的 SVG，颜色用 currentColor。
+4. 底图要淡，正文直接压在上面。
+5. 素材自己画，或用授权允许的，在 license 里写明来源。
+6. 最后跑 npm run theme:pack -- 文件夹，把提示都处理掉。
+
+我想要的样子：</code></pre>
+
+<h2 id="limits">限制和退路</h2>
+<p>主题包是数据，不是代码。没有脚本，没有自由的 CSS，也没有外链：App 里有日记、账本和 AI 密钥，别人做的包不该碰得到。</p>
+<ul>
+  <li>装上以后随时能在同一个地方停用或删除。选别的主题色，也会停用它。</li>
+  <li>网页版进不去，在地址后面加 <code>?pack=off</code>。</li>
+  <li>App 连着两次没能启动，会自动停用正在用的包。</li>
+  <li>主题包不跟云同步走，也不进备份。换手机要重新载入。</li>
+</ul>
+<p>规范只加不改。现在是 <code>format: 1</code>，以后就算改到 2，老的包也照样能用。不认识的字段会跳过，不会装不上。</p>
+
+<h2 id="rights">素材授权</h2>
+<p><code>license</code> 必填，写清楚图、字体、音效是自己做的，还是按什么许可用的。载入时会显示给用的人看。</p>
+<p>从游戏、动画里截的图，提取的字体和音效，别放进要分享的包里。想要那种感觉，就照着自己画。</p>
+
+<h2 id="fork">改代码的人</h2>
+<p>自己改过源码、在维护一个分叉的，先看看能不能搬成主题包：搬过来之后，更新版本不用再合并冲突。确实要动代码的话，照这几条写，以后主题包也能跟着换色：</p>
+<ul>
+  <li>频道专属的颜色写成变量加原色：<code>var(--p5-red, #c00008)</code>。加了新变量，跑一次 <code>npm run theme:palette</code>。</li>
+  <li>界面里的灰、圆角、阴影用 Tailwind 原来的类，<code>bg-white</code>、<code>text-gray-500</code>、<code>rounded-xl</code>，它们已经接上主题包了。主色用 <code>bg-primary</code>、<code>text-primary</code>。</li>
+  <li>弹窗用 <code>SheetModal</code>、<code>ConfirmDialog</code>、<code>ActionSheet</code>，表单用 <code>src/ui/dialog/parts.tsx</code> 里那几件，换皮时会一起变。</li>
+  <li>庆祝类的演出用 <code>inSlot('celebrate', 组件)</code> 包一层，主题包就能单独给它换画法。</li>
+  <li>JSX 里直接写中文就行，构建时会自动接上换词。JSX 之外拼出来的字，放进 <code>src/i18n/zh-CN.ts</code>，用 <code>t('键')</code> 取。</li>
+  <li>想把自己的包做进安装包：<code>npm run theme:pack -- 文件夹 --builtin</code>，再到 <code>src/themepack/builtin/index.ts</code> 登记一行。</li>
+</ul>
+
+<h2 id="lang">加一门语言</h2>
+<p>换词和翻译走的是同一条路：主题包给的词优先，其次是当前语言，最后是中文。英文开了个头，在 <code>src/i18n/en.ts</code>，键和 <code>zh-CN.ts</code> 一一对应，缺的会退回中文。网页版加 <code>?lang=en</code> 可以预览。</p>
+<p>数量要变形的写成 <code>{n, plural, one{# day} other{# days}}</code>，专有名词写成 <code>{@shadow}</code>。设置里还没有语言开关，等翻得差不多了再放出来。</p>
+
+</main>
+</div>
+<script>
+  // 代码块右上角的复制按钮
+  document.querySelectorAll('pre').forEach(function (pre) {
+    if (!navigator.clipboard) return;
+    var box = document.createElement('div'), b = document.createElement('button');
+    box.className = 'block'; b.className = 'copy'; b.type = 'button'; b.textContent = '复制';
+    pre.replaceWith(box); box.append(pre, b);
+    b.onclick = function () {
+      navigator.clipboard.writeText(pre.textContent).then(function () { b.textContent = '已复制'; setTimeout(function () { b.textContent = '复制'; }, 1500); });
+    };
+  });
+</script>
+</body>
+</html>

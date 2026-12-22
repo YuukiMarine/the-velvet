@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { Settings } from '@/types';
 import { deleteAllCloudData } from '@/services/sync';
-import { ModalPortal } from '@/components/ModalPortal';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { Toggle } from '@/components/Toggle';
+import { FormError } from '@/ui/dialog/parts';
 
 interface Group {
   id: string;
@@ -33,7 +34,7 @@ const GROUPS: Group[] = [
   {
     id: 'apiKey',
     label: 'AI 模型 API',
-    hint: 'API Key（AI 摘要 / 谏言 / Persona / 同伴解读 都用这把钥匙）。**默认不上传**——钥匙留在本机最安全，代价是换设备要重填一次。打开则随同步上云，方便多设备共用同一把。',
+    hint: 'API Key（AI 摘要 / 谏言 / Persona / 同伴解读 都用这把钥匙）。默认不上传——钥匙留在本机最安全，代价是换设备要重填一次。打开则随同步上云，方便多设备共用同一把。',
     field: { settingKey: 'syncCloudApiKey', defaultWhenUndefined: false },
   },
   {
@@ -108,7 +109,6 @@ export function SyncPrivacyPanel({ excluded, syncConfidantsToCloud, syncCloudApi
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [result, setResult] = useState<string | null>(null);
-  const panelChannel = useUiChannel();
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -200,10 +200,10 @@ export function SyncPrivacyPanel({ excluded, syncConfidantsToCloud, syncCloudApi
         className="w-full px-4 py-3 flex items-center justify-between text-left"
       >
         <div>
-          <div className="text-xs font-bold text-gray-700 dark:text-gray-200">
+          <div className="text-sm font-bold text-gray-700 dark:text-gray-200">
             云同步 · 数据类目选择
           </div>
-          <div className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">
+          <div className="text-[12px] text-gray-500 dark:text-gray-400 mt-0.5">
             当前开启 {enabledCount} / {totalCount} 组
           </div>
         </div>
@@ -232,63 +232,46 @@ export function SyncPrivacyPanel({ excluded, syncConfidantsToCloud, syncCloudApi
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-gray-800 dark:text-gray-100">
+                        <span className="text-[13px] font-bold text-gray-800 dark:text-gray-100">
                           {g.label}
                         </span>
                         {g.protected && (
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-300 border border-blue-500/30">
+                          <span className="text-[12px] font-bold px-1.5 py-0.5 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-300 border border-blue-500/30">
                             必须同步
                           </span>
                         )}
                       </div>
-                      <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5 leading-relaxed">
+                      <p className="text-[12px] text-gray-500 dark:text-gray-400 mt-0.5 leading-relaxed">
                         {g.hint}
                       </p>
                     </div>
 
-                    {/* 滑块 */}
-                    <button
-                      type="button"
-                      disabled={g.protected}
-                      onClick={() => toggleGroup(g, !on)}
-                      className="relative w-10 h-5 rounded-full transition-colors flex-shrink-0 disabled:opacity-60"
-                      style={{
-                        background: on ? '#10b981' : 'rgba(148,163,184,0.4)',
-                      }}
-                      aria-label={`切换 ${g.label}`}
-                    >
-                      <motion.span
-                        layout
-                        transition={{ type: 'spring', stiffness: 400, damping: 28 }}
-                        className="absolute top-0.5 w-4 h-4 rounded-full bg-white shadow"
-                        style={{ left: on ? 'calc(100% - 18px)' : '2px' }}
-                      />
-                    </button>
+                    <Toggle checked={on} onChange={(v) => toggleGroup(g, v)} disabled={g.protected} aria-label={`切换 ${g.label}`} />
                   </div>
                 );
               })}
-              <p className="text-[10px] text-gray-400 dark:text-gray-500 leading-relaxed px-1 pt-1">
+              <p className="text-[12px] text-gray-400 dark:text-gray-500 leading-relaxed px-1 pt-1">
                 关闭某组后，这些表将仅保留在本地；推送 / 拉取都会跳过它们，登录其他设备时不会看到这些数据。
               </p>
 
               {/* 删除云端数据（危险操作） */}
               <div className="mt-2 pt-3 border-t border-rose-500/20 space-y-1.5">
-                <div className="text-[10px] font-bold tracking-widest text-rose-500 dark:text-rose-400">
+                <div className="text-[12px] font-bold tracking-widest text-rose-500 dark:text-rose-400">
                   危险区
                 </div>
                 <button
                   type="button"
-                  onClick={() => setConfirmOpen(true)}
+                  onClick={() => { setResult(null); setConfirmOpen(true); }}
                   disabled={deleting}
                   className="w-full py-2 rounded-lg text-xs font-semibold bg-rose-500/10 border border-rose-500/40 text-rose-600 dark:text-rose-300 hover:bg-rose-500/20 transition-colors disabled:opacity-50"
                 >
                   {deleting ? '正在删除……' : '🗑 删除云端数据'}
                 </button>
-                <p className="text-[10px] text-gray-500 dark:text-gray-400 leading-relaxed">
+                <p className="text-[12px] text-gray-500 dark:text-gray-400 leading-relaxed">
                   仅删除云端存档，本地数据完整保留。下次同步前云端都会是空的。
                 </p>
                 {result && (
-                  <div className="text-[10px] text-rose-600 dark:text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-lg px-2 py-1.5 mt-1">
+                  <div className="text-[12px] text-rose-600 dark:text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-lg px-2 py-1.5 mt-1">
                     {result}
                   </div>
                 )}
@@ -298,77 +281,26 @@ export function SyncPrivacyPanel({ excluded, syncConfidantsToCloud, syncCloudApi
         )}
       </AnimatePresence>
 
-      {/* 二级确认弹窗（portal 到 body：页内渲染会被 PageShell 的 stacking context
-          压到底部导航之下，z-[200] 也没用——见 components/ModalPortal.tsx）。
-          账号页根上的 p4-reskin 跟着搬，毯式换肤认祖先类 */}
-      <ModalPortal className={panelChannel === 'p4' ? 'p4-reskin' : ''}>
-      <AnimatePresence>
-        {confirmOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-            onClick={() => !deleting && setConfirmOpen(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0, y: 8 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="w-full max-w-sm bg-white dark:bg-gray-900 rounded-3xl shadow-2xl overflow-hidden"
-              onClick={e => e.stopPropagation()}
-            >
-              <div className="px-6 pt-6 pb-3 border-b border-gray-100 dark:border-gray-800">
-                <div className="flex items-center gap-3">
-                  <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center text-xl"
-                    style={{ background: 'rgba(244,63,94,0.15)', color: '#e11d48' }}
-                  >
-                    ⚠
-                  </div>
-                  <div>
-                    <h3 className="text-base font-bold text-gray-900 dark:text-white">
-                      确认删除云端数据？
-                    </h3>
-                    <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-                      此操作不可撤销
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-5 space-y-3">
-                <ul className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed space-y-1.5 list-disc list-inside">
-                  <li>仅清空你本账号在云端的所有 <code className="font-mono text-[10px] px-1 py-0.5 bg-gray-100 dark:bg-gray-800 rounded">user_data</code> 记录</li>
-                  <li>本地数据 <span className="font-bold">不会</span> 被动到；浏览器里照常使用</li>
-                  <li>若再次触发"立即同步到云端"，本地数据会重新上传</li>
-                  <li>其他设备登录后，会看到云端为空，并可选择拉取本地覆盖</li>
-                </ul>
-
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  <button
-                    onClick={() => setConfirmOpen(false)}
-                    disabled={deleting}
-                    className="py-2.5 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors disabled:opacity-50"
-                  >
-                    取消
-                  </button>
-                  <motion.button
-                    whileTap={{ scale: 0.97 }}
-                    onClick={handleDelete}
-                    disabled={deleting}
-                    className="py-2.5 rounded-xl text-sm font-bold text-white shadow-md disabled:opacity-60"
-                    style={{ background: 'linear-gradient(135deg, #e11d48, #be123c)' }}
-                  >
-                    {deleting ? '删除中…' : '确认删除'}
-                  </motion.button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      </ModalPortal>
+      <ConfirmDialog
+        isOpen={confirmOpen}
+        tone="danger"
+        title="确认删除云端数据？"
+        description="此操作不可撤销"
+        confirmText={deleting ? '删除中…' : '确认删除'}
+        cancelText="取消"
+        busy={deleting}
+        onConfirm={() => { void handleDelete(); }}
+        onCancel={() => setConfirmOpen(false)}
+      >
+        <ul className="list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed">
+          <li>仅清空你本账号在云端的所有 user_data 记录</li>
+          <li>本地数据<b className="font-black">不会</b>被动到；浏览器里照常使用</li>
+          <li>若再次触发"立即同步到云端"，本地数据会重新上传</li>
+          <li>其他设备登录后，会看到云端为空，并可选择拉取本地覆盖</li>
+        </ul>
+        {/* 删除失败时这一层不关，原因要在这里也看得见（底下面板那行被盖住了） */}
+        <FormError>{result}</FormError>
+      </ConfirmDialog>
     </div>
   );
 }

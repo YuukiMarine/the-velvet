@@ -10,6 +10,7 @@ import { Toggle } from '@/components/Toggle';
 import { useCalendarCapabilities } from '@/utils/nativeCalendar';
 import { CONTENT_META, useNotificationSettings } from '@/components/useNotificationSettings';
 import DeliveryCheckCard from '@/components/DeliveryCheckCard';
+import { copyText } from '@/i18n/core';
 
 export default function NotificationSettings() {
   // 状态与动作在 useNotificationSettings（第 30 批 b：新版设置页共用）
@@ -197,7 +198,7 @@ export default function NotificationSettings() {
                     <button
                       key={c.id}
                       onClick={() => toggleContent(slot, c.id)}
-                      title={c.hint}
+                      title={copyText(c.hint)}
                       aria-pressed={on}
                       className={`text-xs px-2.5 py-1.5 rounded-full font-medium border transition-colors ${
                         on
@@ -205,7 +206,7 @@ export default function NotificationSettings() {
                           : 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-400'
                       }`}
                     >
-                      {c.icon} {c.label}
+                      {c.icon} {copyText(c.label)}
                     </button>
                   );
                 })}

@@ -13,7 +13,8 @@
  *   - 演出进行中再次触发 → midpoint 直接执行、不叠加演出（防连点开两层幕布）。
  *   - Layer 未挂载（异常/极早期调用）→ midpoint 直接执行，导航永不被吞。
  */
-import { currentChannel, type UIChannel } from './channel';
+import { packForm } from '@/themepack/runtime';
+import { currentChannel, themeToChannel, type UIChannel } from './channel';
 
 /** 指定演出效果（覆盖频道默认幕布）。'water' = 水波纹涨潮转场（P8.4 试验） */
 export type HeavyTransitionEffect = 'water';
@@ -93,7 +94,9 @@ export const playHeavyTransition = (midpoint: () => void, opts?: HeavyTransition
           curtainMidpointAt = Date.now();
           midpoint();
         };
-  const accepted = listener?.({ id: ++seq, channel: currentChannel(), midpoint: staged, effect: opts?.effect, origin }) ?? false;
+  // 主题包可以单独给转场指定一套；底部栏的水波纹是手势反馈，不归它管
+  const form = packForm('transition');
+  const accepted = listener?.({ id: ++seq, channel: form ? themeToChannel(form) : currentChannel(), midpoint: staged, effect: opts?.effect, origin }) ?? false;
   // 未接演出 = 没有幕布：直接执行原始 midpoint（不打标，走常规淡切）
   if (!accepted) midpoint();
   return accepted;

@@ -70,7 +70,7 @@ export const BigDealPanel = ({ todoId, onClose }: Props) => {
   // 黄主题的面板底就是正黄（夜间深紫）：主色是橙，压上去几乎看不见——标签反成黑底黄字，字和圈按墨色走。
   // 夜间不用另写：index.css 里有一条把 [#131313] 的字和描边统一翻浅
   const p4 = channel === 'p4';
-  const tagCls = p4 ? 'bg-[#131313] text-[#ffd900]' : 'bg-primary/10 text-primary';
+  const tagCls = p4 ? 'bg-[#131313] text-[color:var(--p4-yellow,#ffd900)]' : 'bg-primary/10 text-primary';
   const inkCls = p4 ? 'text-[#131313]' : 'text-primary';
   const faintCls = p4 ? 'text-[#131313]/60' : 'text-gray-400 dark:text-gray-500';
   const trialOn = settings.trialEnabled !== false;

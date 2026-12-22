@@ -254,9 +254,9 @@ function EmptyList({ text }: { text: string }) {
     return (
       <div className="flex flex-col items-center gap-4 py-10">
         <span aria-hidden className="flex flex-col items-start gap-1.5">
-          <span className="h-0 w-0 border-y-[13px] border-y-transparent border-l-[20px]" style={{ borderLeftColor: 'rgba(53,209,232,0.75)' }} />
+          <span className="h-0 w-0 border-y-[13px] border-y-transparent border-l-[20px]" style={{ borderLeftColor: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.75)' }} />
           <span className="ml-5 h-0 w-0 border-y-[10px] border-y-transparent border-l-[16px]" style={{ borderLeftColor: 'rgba(127,216,238,0.75)' }} />
-          <span className="ml-1 h-0 w-0 border-y-[7px] border-y-transparent border-l-[11px]" style={{ borderLeftColor: 'rgba(53,209,232,0.45)' }} />
+          <span className="ml-1 h-0 w-0 border-y-[7px] border-y-transparent border-l-[11px]" style={{ borderLeftColor: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.45)' }} />
         </span>
         <span className="text-[15px] font-black" style={{ color: P3R.grey }}>{text}</span>
       </div>

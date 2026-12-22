@@ -31,6 +31,7 @@ const DashboardP3 = lazy(() => import('@/pages/p3/DashboardP3').then(m => ({ def
 const DashboardP5 = lazy(() => import('@/pages/p5/DashboardP5').then(m => ({ default: m.DashboardP5 })));
 import { PackTrialBar } from '@/components/themepack/PackTrialBar';
 import { packStage, usePack, usePackForm, usePackImage } from '@/themepack/runtime';
+import { SlotScope } from '@/themepack/SlotScope';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { syncDarkClass, themeToChannel } from '@/ui/channel';
 import { getLayoutModeVersion, isPhoneLayout, subscribeLayoutMode } from '@/ui/layoutMode';
@@ -817,9 +818,13 @@ function App() {
   const renderPage = (page: string) => {
     switch (page) {
       case 'dashboard':
-        return homeChannel === 'p3' ? lazyPage(<DashboardP3 />, true)
-          : homeChannel === 'p5' ? lazyPage(<DashboardP5 />, true)
-            : <Dashboard />;
+        return (
+          <SlotScope slot="home">
+            {homeChannel === 'p3' ? lazyPage(<DashboardP3 />, true)
+              : homeChannel === 'p5' ? lazyPage(<DashboardP5 />, true)
+                : <Dashboard />}
+          </SlotScope>
+        );
       // 'todos'/'activities' 是合并前的旧路由 id：散落的 setCurrentPage('todos') 调用点
       // （问候卡提示条等）继续可用，Actions 内部会按旧 id 落到对应子页并归一为 'actions'
       case 'actions':
@@ -1023,8 +1028,10 @@ function App() {
           
           {user && (
             <>
-              <Sidebar />
-              <BottomNav />
+              <SlotScope slot="nav">
+                <Sidebar />
+                <BottomNav />
+              </SlotScope>
               {/* F6 黑猫：窗口本体挂一次（portal 到 body），Sidebar/BottomNav 只负责 open() */}
               <Suspense fallback={null}><NavigatorWindow /></Suspense>
               {/* 第 27 批：AI 后台任务横幅（正在写 / 写好了），portal 到 body */}

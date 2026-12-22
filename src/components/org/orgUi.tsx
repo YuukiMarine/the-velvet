@@ -34,7 +34,7 @@ export interface OrgTone {
 const TONES: Record<UIChannel, OrgTone> = {
   p3: {
     channel: 'p3', ink: P3R.ink, sub: P3R.inkSoft, stageInk: P3R.ink, stageSub: P3R.inkSoft,
-    accent: P3R.blue, accentInk: '#ffffff', paper: P3R.panel, line: 'rgba(27,87,255,0.16)', soft: P3R.cyanFaint, hot: P3R.magenta,
+    accent: P3R.blue, accentInk: P3R.on, paper: P3R.panel, line: 'rgba(var(--p3r-blue-rgb,27,87,255),0.16)', soft: P3R.cyanFaint, hot: P3R.magenta,
   },
   p4: {
     channel: 'p4', ink: 'var(--ui-ink, #131313)', sub: 'var(--ui-muted, #837a58)', stageInk: 'var(--ui-ink, #131313)', stageSub: 'var(--ui-muted, #837a58)',
@@ -106,7 +106,7 @@ export function EmblemBadge({ id, size = 40, className }: { id: string; size?: n
   if (tone.channel === 'p3') {
     return (
       <span className={`relative inline-flex shrink-0 items-center justify-center ${className ?? ''}`} style={{ width: size, height: size }}>
-        <span aria-hidden className="absolute inset-[9%]" style={{ background: P3R.blue, transform: 'rotate(45deg)', boxShadow: '0 6px 14px rgba(27,87,255,0.28)' }} />
+        <span aria-hidden className="absolute inset-[9%]" style={{ background: P3R.blue, transform: 'rotate(45deg)', boxShadow: '0 6px 14px rgba(var(--p3r-blue-rgb,27,87,255),0.28)' }} />
         <span aria-hidden className="absolute" style={{ right: '4%', bottom: '10%', width: size * 0.3, height: size * 0.12, background: P3R.magenta, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />
         <OrgEmblem id={id} size={glyph} color="#ffffff" className="relative" />
       </span>
@@ -307,7 +307,7 @@ export function OrgPanel({ children, className, style, seed = 3, padded = true }
 export function OrgChoice({ seed = 0, on, onClick, children, disabled = false, small = false }: { seed?: number; on: boolean; onClick: () => void; children: ReactNode; disabled?: boolean; small?: boolean }) {
   const tone = useOrgTone();
   const style = tone.channel === 'p3'
-    ? { background: on ? P3R.blue : P3R.cyanFaint, color: on ? '#ffffff' : P3R.ink, clipPath: slantClip(6) }
+    ? { background: on ? P3R.blue : P3R.cyanFaint, color: on ? P3R.on : P3R.ink, clipPath: slantClip(6) }
     : tone.channel === 'p5'
       ? { background: on ? P5R.red : 'rgba(0,0,0,0.08)', color: on ? P5R.white : P5R.ink, clipPath: roughQuad(seed + 2.3, 2.5), fontFamily: P5_TITLE_FONT }
       : tone.channel === 'p4'

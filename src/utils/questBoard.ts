@@ -7,6 +7,7 @@ import { calcCurrentStreak, daysSinceFirstRecord, streakDates } from '@/utils/st
 import { isRewardable } from '@/utils/ledgerMath';
 import { completedOn, isDueOn } from '@/utils/tarotContext';
 import { trialOf, trialTotalsBetween } from '@/utils/trial';
+import { copyTable } from '@/i18n/core';
 
 /**
  * 委托板（2.7.0.6 第 6 轮 · PRD §11.3）——纯逻辑，不碰 store / Dexie。
@@ -107,7 +108,7 @@ export interface QuestTemplate {
   hint: string;
 }
 
-export const QUEST_TEMPLATES: Record<QuestTemplateId, QuestTemplate> = {
+export const QUEST_TEMPLATES: Record<QuestTemplateId, QuestTemplate> = copyTable({
   attr_least: { id: 'attr_least', tier: 10, hint: '补短：最近记得最少的一维' },
   attr_most: { id: 'attr_most', tier: 5, hint: '扬长：最近记得最多的一维' },
   bigdeal_steps: { id: 'bigdeal_steps', tier: 15, target: 2, hint: '任一进行中的 BIG DEAL，勾掉 2 个子步' },
@@ -125,7 +126,7 @@ export const QUEST_TEMPLATES: Record<QuestTemplateId, QuestTemplate> = {
   // 逆境试炼（第 38 批 m）：只有开过试炼的人才会抽到（见 eligible）
   trial_3: { id: 'trial_3', tier: 10, target: 3, hint: '在逆境试炼里走满约定的时长，才算一场' },
   focus_150: { id: 'focus_150', tier: 15, target: 150, hint: '逆境试炼里专注的分钟，通过没通过都算' },
-};
+});
 export const QUEST_TEMPLATE_IDS = Object.keys(QUEST_TEMPLATES) as QuestTemplateId[];
 
 export function questTitle(q: Quest, names: Record<AttributeId, string>): string {

@@ -41,7 +41,7 @@ const P5Sheet = ({ seed, children, className }: { seed: number; children: React.
   <div className={`p5-paper relative px-4 py-3.5 ${className ?? ''}`}>
     <span aria-hidden className="absolute inset-0" style={{ transform: 'translate(4px,5px)', background: '#050505', clipPath: roughQuad(seed, 6) }} />
     <span aria-hidden className="absolute inset-0" style={{ background: '#050505', clipPath: roughQuad(seed + 0.31, 5) }} />
-    <span aria-hidden className="absolute inset-[3px]" style={{ background: '#f0e9df', clipPath: roughQuad(seed + 0.63, 4) }} />
+    <span aria-hidden className="absolute inset-[3px]" style={{ background: 'var(--p5-paper, #f0e9df)', clipPath: roughQuad(seed + 0.63, 4) }} />
     <div className="relative" style={{ color: '#050505' }}>{children}</div>
   </div>
 );
@@ -53,8 +53,8 @@ const Wrap = ({ p5, seed, children }: { p5: boolean; seed: number; children: Rea
 /** P3R 标题两侧的青双斜杠装饰（p3-astrology 设计稿「// 正在洗牌… //」式） */
 const CyanSlashes = () => (
   <span aria-hidden className="flex gap-1">
-    <span className="h-[13px] w-[11px]" style={{ background: 'rgba(53,209,232,0.75)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
-    <span className="h-[13px] w-[11px]" style={{ background: 'rgba(53,209,232,0.4)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
+    <span className="h-[13px] w-[11px]" style={{ background: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.75)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
+    <span className="h-[13px] w-[11px]" style={{ background: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.4)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
   </span>
 );
 
@@ -284,7 +284,7 @@ export function DailyDraw() {
                 : 'text-sm font-bold text-gray-800 dark:text-gray-100 tracking-[3px]'
           }
           // P5：这行字直接坐在纯黑舞台上，走通用灰系类会被重皮压成黑字（隐形）
-          style={p3 ? { color: P3R.blueDeep } : p5 ? { color: '#f0e9df', textShadow: '2px 2px 0 #050505' } : undefined}
+          style={p3 ? { color: P3R.blueDeep } : p5 ? { color: 'var(--p5-paper, #f0e9df)', textShadow: '2px 2px 0 #050505' } : undefined}
         >
           {p3 && <CyanSlashes />}
           <span>
@@ -322,7 +322,7 @@ export function DailyDraw() {
               <button
                 type="button"
                 onClick={() => setPhase('pick')}
-                className="relative block w-[88%] py-4 text-[26px] font-black tracking-[0.18em] active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
+                className="relative block w-[88%] py-4 text-[26px] font-black tracking-[0.18em] active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
                 style={{ clipPath: 'polygon(8% 0, 100% 0, 92% 100%, 0 100%)', background: '#a5e3f3', color: '#0b2a66' }}
               >
                 <span
@@ -463,7 +463,7 @@ function StreamPanel({ text, thinking, progress, p5, p3 }: { text: string; think
               variant="pentagram"
               progress={progress}
               size={124}
-              color={p3 ? '#1b57ff' : p5 ? '#c00008' : '#d4af37'}
+              color={p3 ? 'var(--p3r-blue, #1b57ff)' : p5 ? 'var(--p5-red, #c00008)' : '#d4af37'}
               label={thinking ? '解读者正在思索' : '正在解读星象'}
               textColor={p5 ? '#494540' : undefined}
             />

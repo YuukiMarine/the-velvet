@@ -3,6 +3,7 @@
  * 旧版竖排设置页（components/NotificationSettings）和新版宫格设置页（pages/settings/sections/NotificationsSection）共用。
  * 所有写入走 updateSettings → store.syncNotifications() 自动重排（见 utils/notifications.ts 的「快照 + 前台重排」策略）。
  */
+import { copyTable } from '@/i18n/core';
 import { useEffect, useRef, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { useShallow } from 'zustand/react/shallow';
@@ -16,7 +17,7 @@ import {
   type NotifPermission,
 } from '@/utils/notifications';
 
-export const CONTENT_META: { id: NotifContentType; icon: string; label: string; hint: string }[] = [
+export const CONTENT_META: { id: NotifContentType; icon: string; label: string; hint: string }[] = copyTable([
   { id: 'tarot', icon: '🔮', label: '今日塔罗', hint: '今天还没抽塔罗时提醒' },
   { id: 'todos', icon: '✅', label: '今日待办', hint: '仍有未完成的每日待办时提醒' },
   { id: 'countercurrent', icon: '🌊', label: '逆流预警', hint: '有属性明日将逆流扣减时提醒' },
@@ -25,7 +26,7 @@ export const CONTENT_META: { id: NotifContentType; icon: string; label: string; 
   { id: 'together', icon: '🤝', label: '一起进步', hint: '约好的事今天还没完成时提醒；好友催你、发来邀请也会尽快告诉你' },
   { id: 'quests', icon: '📜', label: '委托板', hint: '每周一委托刷新时提醒一次（委托板解锁后才会有）' },
   { id: 'meeting', icon: '🗓️', label: '据点会议', hint: '周日提醒给这周打分、写下周目标（加入组织后才会有；默认不开）' },
-];
+]);
 
 export function useNotificationSettings() {
   const { settings, updateSettings } = useAppStore(useShallow(s => ({ settings: s.settings, updateSettings: s.updateSettings })));

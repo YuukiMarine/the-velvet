@@ -556,14 +556,14 @@ export const Account = () => {
               <P5Star size={30} fill={P5R.red} rot={-14} className="absolute" style={{ left: 4, top: 0 }} />
               <P5Star size={22} fill={P5R.red} rot={12} className="absolute" style={{ right: 10, top: 8 }} />
               <P5Star size={18} fill="#050505" rot={20} className="absolute" style={{ right: 60, top: 130 }} />
-              <P5Dots className="absolute" style={{ left: 0, top: 130, width: 80, height: 80 }} color="#5c0004" />
+              <P5Dots className="absolute" style={{ left: 0, top: 130, width: 80, height: 80 }} color="var(--p5-red-dark, #5c0004)" />
             </div>
             <div className="flex items-start gap-2">
               <button
                 type="button"
                 onClick={() => setCurrentPage('menu')}
                 aria-label="返回"
-                className="relative mt-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+                className="relative mt-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
               >
                 <P5Rough seed={169} jag={3.5} frame={2.5} />
                 <span aria-hidden className="relative h-0 w-0 border-y-[7px] border-y-transparent border-r-[11px]" style={{ borderRightColor: '#050505' }} />
@@ -614,7 +614,7 @@ export const Account = () => {
                     type="button"
                     whileTap={{ x: 2, y: 3 }}
                     onClick={handleDownload}
-                    className="relative flex cursor-pointer flex-col items-center gap-1.5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+                    className="relative flex cursor-pointer flex-col items-center gap-1.5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
                     style={{ color: P5R.ink }}
                   >
                     <P5Rough seed={177} jag={6} frame={3} shadow={{ x: 4, y: 4 }} />
@@ -625,7 +625,7 @@ export const Account = () => {
                     type="button"
                     whileTap={{ x: 2, y: 3 }}
                     onClick={handleCopy}
-                    className="relative flex cursor-pointer flex-col items-center gap-1.5 py-4 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+                    className="relative flex cursor-pointer flex-col items-center gap-1.5 py-4 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
                   >
                     <P5Rough seed={178} jag={6} frame={3} face={copyState === 'ok' ? '#050505' : P5R.red} shadow={{ x: 4, y: 4 }} />
                     <span className="relative"><DocIcon /></span>
@@ -685,7 +685,7 @@ export const Account = () => {
                   onClick={() => fileInputRef.current?.click()}
                   onDragOver={e => e.preventDefault()}
                   onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) handleFileSelect(f); }}
-                  className="relative flex w-full cursor-pointer items-center justify-center gap-2.5 py-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+                  className="relative flex w-full cursor-pointer items-center justify-center gap-2.5 py-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
                 >
                   <P5Rough seed={184} jag={6} frame={3} shadow={{ x: 4, y: 4 }} />
                   <svg viewBox="0 0 24 24" className="relative h-5 w-5 shrink-0" fill="#050505" aria-hidden>
@@ -703,7 +703,7 @@ export const Account = () => {
                     whileTap={{ x: 2, y: 3 }}
                     onClick={handleImportData}
                     disabled={importLoading}
-                    className="relative w-full cursor-pointer py-3.5 text-[16px] font-black tracking-wider text-white disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+                    className="relative w-full cursor-pointer py-3.5 text-[16px] font-black tracking-wider text-white disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
                     style={{ fontFamily: P5_FONT }}
                   >
                     <P5Rough seed={185} jag={6.5} frame={3} face={importLoading ? P5R.grey : P5R.red} shadow={{ x: 4, y: 4 }} />
@@ -726,7 +726,7 @@ export const Account = () => {
                   type="button"
                   whileTap={{ x: 2, y: 3 }}
                   onClick={() => setShowResetConfirm(true)}
-                  className="relative block w-full cursor-pointer py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+                  className="relative block w-full cursor-pointer py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
                 >
                   <P5Rough seed={186} jag={7.5} frame={3} face={P5R.red} shadow={{ x: 5, y: 5 }} />
                   {/* 右端黑色半调渐入（设计稿签名件；裁进面层形内） */}
@@ -772,7 +772,7 @@ export const Account = () => {
                     type="button"
                     whileTap={{ x: 2, y: 3 }}
                     onClick={() => setShowLoginModal(true)}
-                    className="relative w-full cursor-pointer py-3.5 text-[16px] font-black tracking-wider text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+                    className="relative w-full cursor-pointer py-3.5 text-[16px] font-black tracking-wider text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
                     style={{ fontFamily: P5_FONT }}
                   >
                     <P5Rough seed={189} jag={6.5} frame={3} face={P5R.red} shadow={{ x: 4, y: 4 }} />
@@ -829,7 +829,7 @@ export const Account = () => {
                 <button
                   type="button"
                   onClick={handleDownload}
-                  className="flex flex-col items-center gap-1.5 py-4 text-white active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff] focus-visible:ring-offset-2"
+                  className="flex flex-col items-center gap-1.5 py-4 text-white active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)] focus-visible:ring-offset-2"
                   style={{ clipPath: slantClip(12), background: P3R.blue }}
                 >
                   <DiskIcon />
@@ -838,7 +838,7 @@ export const Account = () => {
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="flex flex-col items-center gap-1.5 py-4 active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
+                  className="flex flex-col items-center gap-1.5 py-4 active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
                   style={{
                     clipPath: slantClip(12),
                     background: copyState === 'ok' ? P3R.cyan : '#bfe9f5',
@@ -888,7 +888,7 @@ export const Account = () => {
                   aria-hidden
                   className="pointer-events-none absolute bottom-0 right-0 h-11 w-11"
                   style={{
-                    background: `repeating-linear-gradient(45deg, ${P3R.cyan} 0 5px, rgba(53,209,232,0.12) 5px 11px)`,
+                    background: `repeating-linear-gradient(45deg, ${P3R.cyan} 0 5px, rgba(var(--p3r-cyan-rgb,53,209,232),0.12) 5px 11px)`,
                     clipPath: 'polygon(100% 0, 100% 100%, 0 100%)',
                   }}
                 />
@@ -906,7 +906,7 @@ export const Account = () => {
                 onClick={() => fileInputRef.current?.click()}
                 onDragOver={e => e.preventDefault()}
                 onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) handleFileSelect(f); }}
-                className="flex w-full items-center justify-center gap-2.5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
+                className="flex w-full items-center justify-center gap-2.5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
                 style={{ clipPath: slantClip(12), background: P3R.cyanPale }}
               >
                 <span aria-hidden className="h-0 w-0 border-y-[7px] border-y-transparent border-l-[12px]" style={{ borderLeftColor: P3R.blue }} />
@@ -994,6 +994,7 @@ export const Account = () => {
           <BackButton onClick={() => setCurrentPage('menu')} className="mt-3 -ml-1" />
           <div>
             <h1
+              data-vt="title"
               className="text-[42px] font-black leading-[1.05] tracking-tight text-[#131313]"
               style={{ fontFamily: 'var(--p4-display-font, serif)' }}
             >
@@ -1193,10 +1194,10 @@ export const Account = () => {
                   style={{ background: 'var(--ui-danger)', borderRadius: 16, transform: 'skewX(-6deg)', boxShadow: '0 3px 0 rgba(19,19,19,0.25)' }}
                 >
                   <span className="flex items-center justify-center gap-2.5" style={{ transform: 'skewX(6deg)' }}>
-                    <P4Flower size={18} color="#fff6d0" />
+                    <P4Flower size={18} color="var(--p4-cream, #fff6d0)" />
                     重置所有数据
                   </span>
-                  <P4Sparkle size={16} color="#fff6d0" className="absolute -top-1.5 right-3" />
+                  <P4Sparkle size={16} color="var(--p4-cream, #fff6d0)" className="absolute -top-1.5 right-3" />
                 </motion.button>
               ) : (
               <motion.button

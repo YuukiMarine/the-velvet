@@ -1,0 +1,2320 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "靛蓝色房间 · 主题包",
+ "type": "object",
+ "properties": {
+  "$schema": {
+   "type": "string"
+  },
+  "format": {
+   "const": 1,
+   "description": "格式版本"
+  },
+  "id": {
+   "type": "string",
+   "maxLength": 64,
+   "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(\\.[a-z0-9]+(-[a-z0-9]+)*)+$",
+   "description": "作者.包名，全小写，例如 lin.paper-lantern"
+  },
+  "name": {
+   "type": "string",
+   "description": "显示的名字",
+   "maxLength": 24
+  },
+  "version": {
+   "type": "string",
+   "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}$",
+   "description": "例如 1.0.0"
+  },
+  "author": {
+   "type": "string",
+   "description": "作者",
+   "maxLength": 40
+  },
+  "license": {
+   "type": "string",
+   "description": "素材授权：自己做的，还是按什么许可用的",
+   "maxLength": 200
+  },
+  "description": {
+   "type": "string",
+   "description": "一两句介绍",
+   "maxLength": 200
+  },
+  "homepage": {
+   "type": "string",
+   "pattern": "^https://"
+  },
+  "extends": {
+   "enum": [
+    "neutral",
+    "blue",
+    "yellow",
+    "red",
+    "pink"
+   ],
+   "description": "打底：neutral 干净，其余连同那套频道的形制一起拿来",
+   "default": "neutral"
+  },
+  "colors": {
+   "type": "object",
+   "properties": {
+    "light": {
+     "type": "object",
+     "properties": {
+      "stage": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "页面底色"
+      },
+      "surface": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "卡片 / 弹窗的面"
+      },
+      "ink": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "正文与标题"
+      },
+      "accent": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "主色：主按钮、选中、进度"
+      },
+      "sunken": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "凹下去的面：输入框、次级按钮、卡片里的分块"
+      },
+      "muted": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "次级文字"
+      },
+      "faint": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "说明小字"
+      },
+      "line": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "分隔线与描边"
+      },
+      "onAccent": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "压在主色上的字"
+      },
+      "accent2": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "第二强调色"
+      },
+      "danger": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "删除、警告（连同整族红）"
+      },
+      "ok": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "完成、正常（连同整族绿）"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "stage",
+      "surface",
+      "ink",
+      "accent"
+     ]
+    },
+    "dark": {
+     "type": "object",
+     "properties": {
+      "stage": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "页面底色"
+      },
+      "surface": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "卡片 / 弹窗的面"
+      },
+      "ink": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "正文与标题"
+      },
+      "accent": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "主色：主按钮、选中、进度"
+      },
+      "sunken": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "凹下去的面：输入框、次级按钮、卡片里的分块"
+      },
+      "muted": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "次级文字"
+      },
+      "faint": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "说明小字"
+      },
+      "line": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "分隔线与描边"
+      },
+      "onAccent": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "压在主色上的字"
+      },
+      "accent2": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "第二强调色"
+      },
+      "danger": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "删除、警告（连同整族红）"
+      },
+      "ok": {
+       "type": "string",
+       "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+       "description": "完成、正常（连同整族绿）"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "stage",
+      "surface",
+      "ink",
+      "accent"
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "light"
+   ]
+  },
+  "palette": {
+   "type": "object",
+   "properties": {
+    "blue": {
+     "type": "string",
+     "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+     "description": "提示、信息"
+    },
+    "sky": {
+     "type": "string",
+     "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+     "description": "天气、浅提示"
+    },
+    "cyan": {
+     "type": "string",
+     "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+     "description": "点缀"
+    },
+    "teal": {
+     "type": "string",
+     "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+     "description": "点缀"
+    },
+    "emerald": {
+     "type": "string",
+     "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+     "description": "收入、完成"
+    },
+    "green": {
+     "type": "string",
+     "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+     "description": "完成"
+    },
+    "yellow": {
+     "type": "string",
+     "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+     "description": "高亮"
+    },
+    "amber": {
+     "type": "string",
+     "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+     "description": "重要标记、塔罗、成就"
+    },
+    "orange": {
+     "type": "string",
+     "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+     "description": "点缀"
+    },
+    "red": {
+     "type": "string",
+     "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+     "description": "删除、支出"
+    },
+    "rose": {
+     "type": "string",
+     "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+     "description": "支出、爱心"
+    },
+    "pink": {
+     "type": "string",
+     "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+     "description": "点缀"
+    },
+    "purple": {
+     "type": "string",
+     "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+     "description": "羁绊、技能"
+    },
+    "violet": {
+     "type": "string",
+     "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+     "description": "战场"
+    },
+    "indigo": {
+     "type": "string",
+     "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+     "description": "羁绊"
+    },
+    "slate": {
+     "type": "string",
+     "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+     "description": "低等级"
+    }
+   },
+   "additionalProperties": false
+  },
+  "domains": {
+   "type": "object",
+   "properties": {
+    "battle": {
+     "type": "string",
+     "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+     "description": "战场"
+    },
+    "bond": {
+     "type": "string",
+     "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+     "description": "羁绊"
+    },
+    "gold": {
+     "type": "string",
+     "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+     "description": "塔罗、成就用的金色"
+    }
+   },
+   "additionalProperties": false
+  },
+  "shape": {
+   "type": "object",
+   "properties": {
+    "radius": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 28,
+     "default": 12
+    },
+    "shadow": {
+     "enum": [
+      "none",
+      "soft",
+      "hard"
+     ],
+     "default": "soft"
+    }
+   },
+   "additionalProperties": false
+  },
+  "type": {
+   "type": "object",
+   "properties": {
+    "displayWeight": {
+     "type": "number",
+     "minimum": 400,
+     "maximum": 900,
+     "default": 900
+    },
+    "displayItalic": {
+     "type": "boolean",
+     "default": false
+    },
+    "displayTracking": {
+     "type": "number",
+     "minimum": -0.06,
+     "maximum": 0.12,
+     "default": 0
+    }
+   },
+   "additionalProperties": false
+  },
+  "layout": {
+   "type": "object",
+   "properties": {
+    "home": {
+     "enum": [
+      "base",
+      "neutral",
+      "blue",
+      "yellow",
+      "red"
+     ],
+     "default": "base",
+     "description": "首页"
+    },
+    "nav": {
+     "enum": [
+      "base",
+      "neutral",
+      "blue",
+      "yellow",
+      "red"
+     ],
+     "default": "base",
+     "description": "底部栏与左侧栏"
+    },
+    "menu": {
+     "enum": [
+      "base",
+      "neutral",
+      "blue",
+      "yellow",
+      "red"
+     ],
+     "default": "base",
+     "description": "菜单页"
+    },
+    "dialog": {
+     "enum": [
+      "base",
+      "neutral",
+      "blue",
+      "yellow",
+      "red"
+     ],
+     "default": "base",
+     "description": "弹窗、抽屉、确认框与表单"
+    },
+    "transition": {
+     "enum": [
+      "base",
+      "neutral",
+      "blue",
+      "yellow",
+      "red"
+     ],
+     "default": "base",
+     "description": "换页转场"
+    },
+    "celebrate": {
+     "enum": [
+      "base",
+      "neutral",
+      "blue",
+      "yellow",
+      "red"
+     ],
+     "default": "base",
+     "description": "完成 / 升级 / 解锁的庆祝"
+    }
+   },
+   "additionalProperties": false
+  },
+  "parts": {
+   "type": "object",
+   "properties": {
+    "card": {
+     "description": "卡片",
+     "type": "object",
+     "properties": {
+      "background": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "纯色、渐变，或 var(--vt-…-hex)"
+      },
+      "background-color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)"
+      },
+      "color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)，和底色对比至少 3"
+      },
+      "border": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-color": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-width": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-radius": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "box-shadow": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "每个长度最多 40px"
+      },
+      "clip-path": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "polygon(…) 或 inset(…)，至少留一半"
+      },
+      "font-weight": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "letter-spacing": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "-0.1em～0.4em"
+      },
+      "text-transform": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-family": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "自带字体写 vt-display / vt-body / vt-numeral"
+      },
+      "transform": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "rotate ±12deg、scale 0.8～1.2、translate ±12px、skew ±20deg"
+      },
+      "filter": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "brightness 0.6～1.6、contrast 0.7～1.6、saturate、hue-rotate、grayscale、sepia、drop-shadow"
+      }
+     },
+     "additionalProperties": false
+    },
+    "card.sunken": {
+     "description": "卡片里的分块",
+     "type": "object",
+     "properties": {
+      "background": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "纯色、渐变，或 var(--vt-…-hex)"
+      },
+      "background-color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)"
+      },
+      "color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)，和底色对比至少 3"
+      },
+      "border": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-color": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-width": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-radius": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "box-shadow": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "每个长度最多 40px"
+      },
+      "clip-path": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "polygon(…) 或 inset(…)，至少留一半"
+      },
+      "font-weight": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "letter-spacing": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "-0.1em～0.4em"
+      },
+      "text-transform": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-family": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "自带字体写 vt-display / vt-body / vt-numeral"
+      },
+      "transform": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "rotate ±12deg、scale 0.8～1.2、translate ±12px、skew ±20deg"
+      },
+      "filter": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "brightness 0.6～1.6、contrast 0.7～1.6、saturate、hue-rotate、grayscale、sepia、drop-shadow"
+      }
+     },
+     "additionalProperties": false
+    },
+    "button.primary": {
+     "description": "主按钮",
+     "type": "object",
+     "properties": {
+      "background": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "纯色、渐变，或 var(--vt-…-hex)"
+      },
+      "background-color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)"
+      },
+      "color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)，和底色对比至少 3"
+      },
+      "border": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-color": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-width": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-radius": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "box-shadow": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "每个长度最多 40px"
+      },
+      "clip-path": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "polygon(…) 或 inset(…)，至少留一半"
+      },
+      "font-weight": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "letter-spacing": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "-0.1em～0.4em"
+      },
+      "text-transform": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-family": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "自带字体写 vt-display / vt-body / vt-numeral"
+      },
+      "transform": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "rotate ±12deg、scale 0.8～1.2、translate ±12px、skew ±20deg"
+      },
+      "filter": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "brightness 0.6～1.6、contrast 0.7～1.6、saturate、hue-rotate、grayscale、sepia、drop-shadow"
+      }
+     },
+     "additionalProperties": false
+    },
+    "button.secondary": {
+     "description": "次级按钮",
+     "type": "object",
+     "properties": {
+      "background": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "纯色、渐变，或 var(--vt-…-hex)"
+      },
+      "background-color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)"
+      },
+      "color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)，和底色对比至少 3"
+      },
+      "border": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-color": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-width": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-radius": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "box-shadow": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "每个长度最多 40px"
+      },
+      "clip-path": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "polygon(…) 或 inset(…)，至少留一半"
+      },
+      "font-weight": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "letter-spacing": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "-0.1em～0.4em"
+      },
+      "text-transform": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-family": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "自带字体写 vt-display / vt-body / vt-numeral"
+      },
+      "transform": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "rotate ±12deg、scale 0.8～1.2、translate ±12px、skew ±20deg"
+      },
+      "filter": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "brightness 0.6～1.6、contrast 0.7～1.6、saturate、hue-rotate、grayscale、sepia、drop-shadow"
+      }
+     },
+     "additionalProperties": false
+    },
+    "input": {
+     "description": "输入框",
+     "type": "object",
+     "properties": {
+      "background": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "纯色、渐变，或 var(--vt-…-hex)"
+      },
+      "background-color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)"
+      },
+      "color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)，和底色对比至少 3"
+      },
+      "border": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-color": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-width": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-radius": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "box-shadow": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "每个长度最多 40px"
+      },
+      "clip-path": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "polygon(…) 或 inset(…)，至少留一半"
+      },
+      "font-weight": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "letter-spacing": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "-0.1em～0.4em"
+      },
+      "text-transform": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-family": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "自带字体写 vt-display / vt-body / vt-numeral"
+      },
+      "transform": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "rotate ±12deg、scale 0.8～1.2、translate ±12px、skew ±20deg"
+      },
+      "filter": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "brightness 0.6～1.6、contrast 0.7～1.6、saturate、hue-rotate、grayscale、sepia、drop-shadow"
+      }
+     },
+     "additionalProperties": false
+    },
+    "dialog": {
+     "description": "弹窗",
+     "type": "object",
+     "properties": {
+      "background": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "纯色、渐变，或 var(--vt-…-hex)"
+      },
+      "background-color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)"
+      },
+      "color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)，和底色对比至少 3"
+      },
+      "border": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-color": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-width": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-radius": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "box-shadow": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "每个长度最多 40px"
+      },
+      "clip-path": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "polygon(…) 或 inset(…)，至少留一半"
+      },
+      "font-weight": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "letter-spacing": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "-0.1em～0.4em"
+      },
+      "text-transform": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-family": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "自带字体写 vt-display / vt-body / vt-numeral"
+      },
+      "transform": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "rotate ±12deg、scale 0.8～1.2、translate ±12px、skew ±20deg"
+      },
+      "filter": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "brightness 0.6～1.6、contrast 0.7～1.6、saturate、hue-rotate、grayscale、sepia、drop-shadow"
+      }
+     },
+     "additionalProperties": false
+    },
+    "nav": {
+     "description": "底部栏",
+     "type": "object",
+     "properties": {
+      "background": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "纯色、渐变，或 var(--vt-…-hex)"
+      },
+      "background-color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)"
+      },
+      "color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)，和底色对比至少 3"
+      },
+      "border": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-color": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-width": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-radius": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "box-shadow": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "每个长度最多 40px"
+      },
+      "clip-path": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "polygon(…) 或 inset(…)，至少留一半"
+      },
+      "font-weight": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "letter-spacing": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "-0.1em～0.4em"
+      },
+      "text-transform": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-family": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "自带字体写 vt-display / vt-body / vt-numeral"
+      },
+      "transform": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "rotate ±12deg、scale 0.8～1.2、translate ±12px、skew ±20deg"
+      },
+      "filter": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "brightness 0.6～1.6、contrast 0.7～1.6、saturate、hue-rotate、grayscale、sepia、drop-shadow"
+      }
+     },
+     "additionalProperties": false
+    },
+    "nav.item": {
+     "description": "底部栏的一格",
+     "type": "object",
+     "properties": {
+      "background": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "纯色、渐变，或 var(--vt-…-hex)"
+      },
+      "background-color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)"
+      },
+      "color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)，和底色对比至少 3"
+      },
+      "border": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-color": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-width": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-radius": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "box-shadow": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "每个长度最多 40px"
+      },
+      "clip-path": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "polygon(…) 或 inset(…)，至少留一半"
+      },
+      "font-weight": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "letter-spacing": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "-0.1em～0.4em"
+      },
+      "text-transform": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-family": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "自带字体写 vt-display / vt-body / vt-numeral"
+      },
+      "transform": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "rotate ±12deg、scale 0.8～1.2、translate ±12px、skew ±20deg"
+      },
+      "filter": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "brightness 0.6～1.6、contrast 0.7～1.6、saturate、hue-rotate、grayscale、sepia、drop-shadow"
+      }
+     },
+     "additionalProperties": false
+    },
+    "nav.item.active": {
+     "description": "底部栏选中的那格",
+     "type": "object",
+     "properties": {
+      "background": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "纯色、渐变，或 var(--vt-…-hex)"
+      },
+      "background-color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)"
+      },
+      "color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)，和底色对比至少 3"
+      },
+      "border": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-color": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-width": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-radius": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "box-shadow": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "每个长度最多 40px"
+      },
+      "clip-path": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "polygon(…) 或 inset(…)，至少留一半"
+      },
+      "font-weight": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "letter-spacing": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "-0.1em～0.4em"
+      },
+      "text-transform": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-family": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "自带字体写 vt-display / vt-body / vt-numeral"
+      },
+      "transform": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "rotate ±12deg、scale 0.8～1.2、translate ±12px、skew ±20deg"
+      },
+      "filter": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "brightness 0.6～1.6、contrast 0.7～1.6、saturate、hue-rotate、grayscale、sepia、drop-shadow"
+      }
+     },
+     "additionalProperties": false
+    },
+    "nav.center": {
+     "description": "底部栏中间的助手键",
+     "type": "object",
+     "properties": {
+      "background": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "纯色、渐变，或 var(--vt-…-hex)"
+      },
+      "background-color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)"
+      },
+      "color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)，和底色对比至少 3"
+      },
+      "border": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-color": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-width": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-radius": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "box-shadow": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "每个长度最多 40px"
+      },
+      "clip-path": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "polygon(…) 或 inset(…)，至少留一半"
+      },
+      "font-weight": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "letter-spacing": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "-0.1em～0.4em"
+      },
+      "text-transform": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-family": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "自带字体写 vt-display / vt-body / vt-numeral"
+      },
+      "transform": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "rotate ±12deg、scale 0.8～1.2、translate ±12px、skew ±20deg"
+      },
+      "filter": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "brightness 0.6～1.6、contrast 0.7～1.6、saturate、hue-rotate、grayscale、sepia、drop-shadow"
+      }
+     },
+     "additionalProperties": false
+    },
+    "title": {
+     "description": "各页大标题",
+     "type": "object",
+     "properties": {
+      "background": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "纯色、渐变，或 var(--vt-…-hex)"
+      },
+      "background-color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)"
+      },
+      "color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)，和底色对比至少 3"
+      },
+      "border": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-color": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-width": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-radius": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "box-shadow": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "每个长度最多 40px"
+      },
+      "clip-path": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "polygon(…) 或 inset(…)，至少留一半"
+      },
+      "font-weight": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "letter-spacing": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "-0.1em～0.4em"
+      },
+      "text-transform": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-family": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "自带字体写 vt-display / vt-body / vt-numeral"
+      },
+      "transform": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "rotate ±12deg、scale 0.8～1.2、translate ±12px、skew ±20deg"
+      },
+      "filter": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "brightness 0.6～1.6、contrast 0.7～1.6、saturate、hue-rotate、grayscale、sepia、drop-shadow"
+      }
+     },
+     "additionalProperties": false
+    },
+    "title.sub": {
+     "description": "大标题下的小注",
+     "type": "object",
+     "properties": {
+      "background": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "纯色、渐变，或 var(--vt-…-hex)"
+      },
+      "background-color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)"
+      },
+      "color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)，和底色对比至少 3"
+      },
+      "border": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-color": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-width": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-radius": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "box-shadow": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "每个长度最多 40px"
+      },
+      "clip-path": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "polygon(…) 或 inset(…)，至少留一半"
+      },
+      "font-weight": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "letter-spacing": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "-0.1em～0.4em"
+      },
+      "text-transform": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-family": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "自带字体写 vt-display / vt-body / vt-numeral"
+      },
+      "transform": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "rotate ±12deg、scale 0.8～1.2、translate ±12px、skew ±20deg"
+      },
+      "filter": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "brightness 0.6～1.6、contrast 0.7～1.6、saturate、hue-rotate、grayscale、sepia、drop-shadow"
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "additionalProperties": false
+  },
+  "copy": {
+   "type": "object",
+   "properties": {
+    "terms": {
+     "type": "object",
+     "properties": {
+      "app.name": {
+       "type": "string",
+       "description": "原来叫「靛蓝色房间」：App 名",
+       "maxLength": 24
+      },
+      "app.latin": {
+       "type": "string",
+       "description": "原来叫「THE VELVET」：App 名下面的拉丁小字",
+       "maxLength": 24
+      },
+      "shadow": {
+       "type": "string",
+       "description": "原来叫「逆影」：战斗里的敌人",
+       "maxLength": 24
+      },
+      "shadow.hour": {
+       "type": "string",
+       "description": "原来叫「影时间」：敌人出现的时段",
+       "maxLength": 24
+      },
+      "companion": {
+       "type": "string",
+       "description": "原来叫「同伴」：羁绊页里的人",
+       "maxLength": 24
+      },
+      "bond": {
+       "type": "string",
+       "description": "原来叫「羁绊」：羁绊系统",
+       "maxLength": 24
+      },
+      "calling.card": {
+       "type": "string",
+       "description": "原来叫「宣告卡」：目标 / 倒计时卡",
+       "maxLength": 24
+      },
+      "assistant": {
+       "type": "string",
+       "description": "原来叫「助手」：底部中间的对话助手",
+       "maxLength": 24
+      },
+      "trial": {
+       "type": "string",
+       "description": "原来叫「逆境试炼」：番茄钟",
+       "maxLength": 24
+      },
+      "ledger": {
+       "type": "string",
+       "description": "原来叫「心相记账」：记账",
+       "maxLength": 24
+      },
+      "countercurrent": {
+       "type": "string",
+       "description": "原来叫「逆流」：连着几天没长的属性会掉点",
+       "maxLength": 24
+      },
+      "abyss": {
+       "type": "string",
+       "description": "原来叫「深渊回廊」：高塔最深处",
+       "maxLength": 24
+      },
+      "quest.board": {
+       "type": "string",
+       "description": "原来叫「委托板」：每周委托",
+       "maxLength": 24
+      },
+      "astrology": {
+       "type": "string",
+       "description": "原来叫「星象」：塔罗占卜页",
+       "maxLength": 24
+      },
+      "org": {
+       "type": "string",
+       "description": "原来叫「组织」：多人小组",
+       "maxLength": 24
+      },
+      "hideout": {
+       "type": "string",
+       "description": "原来叫「据点」：组织的家",
+       "maxLength": 24
+      }
+     },
+     "additionalProperties": false
+    },
+    "messages": {
+     "type": "object",
+     "properties": {
+      "nav.home": {
+       "type": "string",
+       "description": "原文：首页",
+       "maxLength": 400
+      },
+      "nav.assistant": {
+       "type": "string",
+       "description": "原文：{@assistant}",
+       "maxLength": 400
+      },
+      "nav.assistant.hint": {
+       "type": "string",
+       "description": "原文：{@assistant}（长按打开快捷跳转）",
+       "maxLength": 400
+      },
+      "menu.title": {
+       "type": "string",
+       "description": "原文：Main",
+       "maxLength": 400
+      },
+      "menu.command": {
+       "type": "string",
+       "description": "原文：Command",
+       "maxLength": 400
+      },
+      "menu.wallet": {
+       "type": "string",
+       "description": "原文：总点数",
+       "maxLength": 400
+      },
+      "menu.profile": {
+       "type": "string",
+       "description": "原文：资料：{name}，等级 {lv}",
+       "maxLength": 400
+      },
+      "menu.goal": {
+       "type": "string",
+       "description": "原文：目标 {n}%",
+       "maxLength": 400
+      },
+      "menu.statistics.word": {
+       "type": "string",
+       "description": "原文：Stats",
+       "maxLength": 400
+      },
+      "menu.statistics.name": {
+       "type": "string",
+       "description": "原文：统计",
+       "maxLength": 400
+      },
+      "menu.statistics.note": {
+       "type": "string",
+       "description": "原文：连续 {n} 天",
+       "maxLength": 400
+      },
+      "menu.battle.word": {
+       "type": "string",
+       "description": "原文：Battle",
+       "maxLength": 400
+      },
+      "menu.battle.name": {
+       "type": "string",
+       "description": "原文：{@shadow}战场",
+       "maxLength": 400
+      },
+      "menu.battle.note": {
+       "type": "string",
+       "description": "原文：还没到{@shadow.hour}",
+       "maxLength": 400
+      },
+      "menu.battle.open": {
+       "type": "string",
+       "description": "原文：{@shadow.hour}进行中",
+       "maxLength": 400
+      },
+      "menu.theme.word": {
+       "type": "string",
+       "description": "原文：Theme",
+       "maxLength": 400
+      },
+      "menu.theme.name": {
+       "type": "string",
+       "description": "原文：主题",
+       "maxLength": 400
+      },
+      "menu.theme.note": {
+       "type": "string",
+       "description": "原文：现在是{name}",
+       "maxLength": 400
+      },
+      "menu.achievements.word": {
+       "type": "string",
+       "description": "原文：Skills",
+       "maxLength": 400
+      },
+      "menu.achievements.name": {
+       "type": "string",
+       "description": "原文：成就 · 技能",
+       "maxLength": 400
+      },
+      "menu.achievements.note": {
+       "type": "string",
+       "description": "原文：{n, plural, =0 {看看解锁了哪些} other {# 项待解锁}}",
+       "maxLength": 400
+      },
+      "menu.astrology.word": {
+       "type": "string",
+       "description": "原文：Arcana",
+       "maxLength": 400
+      },
+      "menu.astrology.name": {
+       "type": "string",
+       "description": "原文：占卜",
+       "maxLength": 400
+      },
+      "menu.astrology.note": {
+       "type": "string",
+       "description": "原文：抽今天的塔罗牌",
+       "maxLength": 400
+      },
+      "menu.ledger.word": {
+       "type": "string",
+       "description": "原文：Ledger",
+       "maxLength": 400
+      },
+      "menu.ledger.name": {
+       "type": "string",
+       "description": "原文：{@ledger}",
+       "maxLength": 400
+      },
+      "menu.ledger.note": {
+       "type": "string",
+       "description": "原文：记一笔，看看钱花在哪",
+       "maxLength": 400
+      },
+      "menu.trial.word": {
+       "type": "string",
+       "description": "原文：Trial",
+       "maxLength": 400
+      },
+      "menu.trial.name": {
+       "type": "string",
+       "description": "原文：{@trial}",
+       "maxLength": 400
+      },
+      "menu.trial.note": {
+       "type": "string",
+       "description": "原文：定一段时间，专心做一件事",
+       "maxLength": 400
+      },
+      "menu.settings.word": {
+       "type": "string",
+       "description": "原文：System",
+       "maxLength": 400
+      },
+      "menu.settings.name": {
+       "type": "string",
+       "description": "原文：设置",
+       "maxLength": 400
+      },
+      "menu.settings.note": {
+       "type": "string",
+       "description": "原文：外观、声音、提醒和数据",
+       "maxLength": 400
+      },
+      "menu.about.word": {
+       "type": "string",
+       "description": "原文：About",
+       "maxLength": 400
+      },
+      "menu.about.name": {
+       "type": "string",
+       "description": "原文：关于",
+       "maxLength": 400
+      },
+      "menu.about.note": {
+       "type": "string",
+       "description": "原文：版本 {v}",
+       "maxLength": 400
+      },
+      "menu.about.update": {
+       "type": "string",
+       "description": "原文：有新版本 {v}",
+       "maxLength": 400
+      },
+      "dialog.check": {
+       "type": "string",
+       "description": "原文：CHECK",
+       "maxLength": 400
+      },
+      "dialog.caution": {
+       "type": "string",
+       "description": "原文：CAUTION",
+       "maxLength": 400
+      },
+      "dialog.ghost": {
+       "type": "string",
+       "description": "原文：ARE YOU\nSURE?",
+       "maxLength": 400
+      },
+      "dialog.ghost.danger": {
+       "type": "string",
+       "description": "原文：REALLY\nSURE?",
+       "maxLength": 400
+      },
+      "dialog.close": {
+       "type": "string",
+       "description": "原文：关闭",
+       "maxLength": 400
+      },
+      "dialog.cancel": {
+       "type": "string",
+       "description": "原文：取消",
+       "maxLength": 400
+      },
+      "pack.title": {
+       "type": "string",
+       "description": "原文：主题包",
+       "maxLength": 400
+      },
+      "pack.desc": {
+       "type": "string",
+       "description": "原文：换掉整个 App 的颜色、字体、版式、音效和用词。只改长相，你的数据不动。",
+       "maxLength": 400
+      },
+      "pack.import": {
+       "type": "string",
+       "description": "原文：载入主题包",
+       "maxLength": 400
+      },
+      "pack.importing": {
+       "type": "string",
+       "description": "原文：正在检查…",
+       "maxLength": 400
+      },
+      "pack.try": {
+       "type": "string",
+       "description": "原文：试穿 {n} 秒",
+       "maxLength": 400
+      },
+      "pack.using": {
+       "type": "string",
+       "description": "原文：使用中",
+       "maxLength": 400
+      },
+      "pack.trying": {
+       "type": "string",
+       "description": "原文：试穿中",
+       "maxLength": 400
+      },
+      "pack.leave": {
+       "type": "string",
+       "description": "原文：停用",
+       "maxLength": 400
+      },
+      "pack.export": {
+       "type": "string",
+       "description": "原文：导出",
+       "maxLength": 400
+      },
+      "pack.export.base": {
+       "type": "string",
+       "description": "原文：导出一份来改",
+       "maxLength": 400
+      },
+      "pack.remove": {
+       "type": "string",
+       "description": "原文：删除",
+       "maxLength": 400
+      },
+      "pack.remove.confirm": {
+       "type": "string",
+       "description": "原文：再点一次就删掉",
+       "maxLength": 400
+      },
+      "pack.by": {
+       "type": "string",
+       "description": "原文：{author} · {version}",
+       "maxLength": 400
+      },
+      "pack.failed": {
+       "type": "string",
+       "description": "原文：装不上",
+       "maxLength": 400
+      },
+      "pack.gotIt": {
+       "type": "string",
+       "description": "原文：知道了",
+       "maxLength": 400
+      },
+      "pack.tooBig": {
+       "type": "string",
+       "description": "原文：文件太大（上限 {mb} MB）",
+       "maxLength": 400
+      },
+      "pack.more": {
+       "type": "string",
+       "description": "原文：还有 {n} 处",
+       "maxLength": 400
+      },
+      "pack.warnings": {
+       "type": "string",
+       "description": "原文：有 {n} 处没用上，其余照常生效",
+       "maxLength": 400
+      },
+      "pack.license": {
+       "type": "string",
+       "description": "原文：素材授权",
+       "maxLength": 400
+      },
+      "pack.rights": {
+       "type": "string",
+       "description": "原文：主题包是别人做的，素材版权由作者负责。",
+       "maxLength": 400
+      },
+      "pack.change.base": {
+       "type": "string",
+       "description": "原文：打底",
+       "maxLength": 400
+      },
+      "pack.change.layout": {
+       "type": "string",
+       "description": "原文：版式",
+       "maxLength": 400
+      },
+      "pack.change.images": {
+       "type": "string",
+       "description": "原文：图",
+       "maxLength": 400
+      },
+      "pack.change.fonts": {
+       "type": "string",
+       "description": "原文：字体",
+       "maxLength": 400
+      },
+      "pack.change.sounds": {
+       "type": "string",
+       "description": "原文：音效",
+       "maxLength": 400
+      },
+      "pack.change.copy": {
+       "type": "string",
+       "description": "原文：文案",
+       "maxLength": 400
+      },
+      "pack.count.images": {
+       "type": "string",
+       "description": "原文：{n} 张",
+       "maxLength": 400
+      },
+      "pack.count.fonts": {
+       "type": "string",
+       "description": "原文：{n} 款",
+       "maxLength": 400
+      },
+      "pack.count.sounds": {
+       "type": "string",
+       "description": "原文：{n} 段",
+       "maxLength": 400
+      },
+      "pack.count.copy": {
+       "type": "string",
+       "description": "原文：{n} 条",
+       "maxLength": 400
+      },
+      "pack.base.neutral": {
+       "type": "string",
+       "description": "原文：素净",
+       "maxLength": 400
+      },
+      "pack.base.blue": {
+       "type": "string",
+       "description": "原文：蓝",
+       "maxLength": 400
+      },
+      "pack.base.yellow": {
+       "type": "string",
+       "description": "原文：黄",
+       "maxLength": 400
+      },
+      "pack.base.red": {
+       "type": "string",
+       "description": "原文：红",
+       "maxLength": 400
+      },
+      "pack.base.pink": {
+       "type": "string",
+       "description": "原文：粉",
+       "maxLength": 400
+      },
+      "pack.slot.home": {
+       "type": "string",
+       "description": "原文：首页",
+       "maxLength": 400
+      },
+      "pack.slot.nav": {
+       "type": "string",
+       "description": "原文：导航",
+       "maxLength": 400
+      },
+      "pack.slot.menu": {
+       "type": "string",
+       "description": "原文：菜单",
+       "maxLength": 400
+      },
+      "pack.slot.dialog": {
+       "type": "string",
+       "description": "原文：弹窗",
+       "maxLength": 400
+      },
+      "pack.slot.transition": {
+       "type": "string",
+       "description": "原文：转场",
+       "maxLength": 400
+      },
+      "pack.slot.celebrate": {
+       "type": "string",
+       "description": "原文：庆祝",
+       "maxLength": 400
+      },
+      "pack.docs": {
+       "type": "string",
+       "description": "原文：自己做一个",
+       "maxLength": 400
+      },
+      "pack.trial.title": {
+       "type": "string",
+       "description": "原文：保留「{name}」吗？",
+       "maxLength": 400
+      },
+      "pack.trial.body": {
+       "type": "string",
+       "description": "原文：{n} 秒后自动换回去",
+       "maxLength": 400
+      },
+      "pack.trial.keep": {
+       "type": "string",
+       "description": "原文：保留",
+       "maxLength": 400
+      },
+      "pack.trial.revert": {
+       "type": "string",
+       "description": "原文：换回去",
+       "maxLength": 400
+      }
+     },
+     "additionalProperties": false
+    },
+    "source": {
+     "type": "object",
+     "description": "键是界面上的原句，值是要显示的",
+     "additionalProperties": {
+      "type": "string",
+      "maxLength": 400
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "assets": {
+   "type": "object",
+   "properties": {
+    "images": {
+     "type": "object",
+     "properties": {
+      "stage.light": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "stage.dark": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "logo": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.dashboard": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.dashboard.on": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.actions": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.actions.on": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.todos": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.todos.on": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.activities": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.activities.on": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.cooperation": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.cooperation.on": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.menu": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.menu.on": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.ledger": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.ledger.on": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.trial": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.trial.on": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.statistics": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.statistics.on": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.achievements": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.achievements.on": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.astrology": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.astrology.on": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.battle": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.battle.on": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.settings": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.settings.on": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.assistant": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "icon.assistant.on": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.back": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.fool": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.magician": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.high_priestess": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.empress": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.emperor": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.hierophant": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.lovers": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.chariot": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.strength": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.hermit": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.wheel_of_fortune": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.justice": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.hanged_man": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.death": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.temperance": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.devil": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.tower": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.star": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.moon": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.sun": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.judgement": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "tarot.world": {
+       "type": "string",
+       "description": "图片的相对路径"
+      }
+     },
+     "additionalProperties": false
+    },
+    "fonts": {
+     "type": "object",
+     "properties": {
+      "display": {
+       "type": "string",
+       "description": "各页大标题和加粗的大字"
+      },
+      "body": {
+       "type": "string",
+       "description": "正文"
+      },
+      "numeral": {
+       "type": "string",
+       "description": "大号数字，不给就跟 display"
+      }
+     },
+     "additionalProperties": false
+    },
+    "sounds": {
+     "type": "object",
+     "properties": {
+      "theme_switch": {
+       "type": "string",
+       "description": "换主题"
+      },
+      "nav": {
+       "type": "string",
+       "description": "点底部栏"
+      },
+      "success": {
+       "type": "string",
+       "description": "完成一件事"
+      },
+      "level": {
+       "type": "string",
+       "description": "升级"
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ "additionalProperties": false,
+ "required": [
+  "format",
+  "id",
+  "name",
+  "version",
+  "author",
+  "license"
+ ],
+ "if": {
+  "properties": {
+   "extends": {
+    "enum": [
+     "blue",
+     "yellow",
+     "red",
+     "pink"
+    ]
+   }
+  },
+  "required": [
+   "extends"
+  ]
+ },
+ "else": {
+  "required": [
+   "colors"
+  ]
+ }
+}

@@ -7,16 +7,26 @@
  * 发送成功后 bond.status = pending，对方会收到 coop_proposal 通知。
  */
 
-import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useState, useEffect, useCallback } from 'react';
-import { createPortal } from 'react-dom';
 import { useAppStore } from '@/store';
 import { useCloudSocialStore } from '@/store/cloudSocial';
 import { proposeCoopBond, rememberPendingBondDescription } from '@/services/coopBonds';
 import { loadSocial } from '@/services/social';
+import { useBackHandler } from '@/utils/useBackHandler';
+import { SheetModal } from '@/components/SheetModal';
+import { Chips, FormError, SheetActions } from '@/ui/dialog/parts';
 import { ArcanaPickerForm, type ArcanaPickerValue } from './ArcanaPickerForm';
 import { CoopAiMatchModal } from './CoopAiMatchModal';
+import { Lead, Notice, OverDetail } from './PactModals';
 import type { CloudProfile } from '@/types';
+
+/** 挑这张塔罗的两条路，发起和回应（CoopAcceptModal）共用 */
+export const WayPicker = ({ onPick }: { onPick: (way: 'ai' | 'manual') => void }) => (
+  <Chips big cols={1} label="怎么挑这张塔罗" value={[]} onPick={onPick} items={[
+    { value: 'ai', label: <><b>星象匹配</b><span className="text-xs leading-relaxed opacity-80">星象从 22 张里推演一张。结果页可改加成属性和留言。</span></> },
+    { value: 'manual', label: <><b>手动输入</b><span className="text-xs leading-relaxed opacity-80">自己挑塔罗、正逆位、等级、加成属性，写一句想说的话。</span></> },
+  ]} />
+);
 
 interface Props {
   isOpen: boolean;
@@ -39,7 +49,7 @@ export function CoopProposeModal({ isOpen, onClose, target }: Props) {
   const [valid, setValid] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  // choice = 入口选择页（手动 / 星象）；manual = 手动表单；ai = AI 流程（CoopAiMatchModal 覆盖）；success = 提议已送出
+  // choice = 入口选择页（手动 / 星象）；manual = 手动表单；ai = 上面盖着 CoopAiMatchModal；success = 提议已送出
   const [phase, setPhase] = useState<'choice' | 'manual' | 'ai' | 'success'>('choice');
   // AI 失败回落到 manual 时，用这个让 ArcanaPickerForm 带着 AI 结果重新 mount
   const [formInitial, setFormInitial] = useState<Partial<ArcanaPickerValue> | undefined>(undefined);
@@ -113,197 +123,61 @@ export function CoopProposeModal({ isOpen, onClose, target }: Props) {
     void submitProposal(v);
   };
 
-  if (!isOpen || !target) return null;
+  // 安卓返回键在填表时退回两条路那一屏（登记得比 SheetModal 自己那个晚，先轮到它）
+  useBackHandler(isOpen && phase === 'manual' && !submitting, () => setPhase('choice'));
+
+  // 关上时 target 会被清空，壳得一直挂着才放得出退场（退场时的内容由 AnimatePresence 留着）
+  if (!target) return <><SheetModal isOpen={false} onClose={onClose}>{null}</SheetModal></>;
 
   const targetName = target.nickname || target.userId || '未命名客人';
 
-  return createPortal(
-    <AnimatePresence>
-      <motion.div
-        key="bg"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[200] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-        onClick={onClose}
+  return (
+    <>
+      <SheetModal
+        isOpen={isOpen} onClose={onClose} title="缔结契约" busy={submitting}
+        footer={
+          phase === 'manual' ? <SheetActions ok={submitting ? '发送中…' : '发出提议'} onOk={handleSubmit} cancel="换一种方式" onCancel={() => setPhase('choice')} busy={submitting} disabled={!valid} />
+          : phase === 'success' ? <SheetActions ok="好的" onOk={onClose} />
+          : undefined
+        }
       >
-        <motion.div
-          key="modal"
-          initial={{ opacity: 0, y: 14, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 10, scale: 0.97 }}
-          transition={{ type: 'spring', damping: 22, stiffness: 260 }}
-          onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-md max-h-[92vh] bg-white dark:bg-gray-900 rounded-3xl shadow-2xl overflow-hidden flex flex-col"
-        >
-          {/* Header */}
-          <div
-            className="px-5 pt-5 pb-3 border-b border-gray-100 dark:border-gray-800 flex items-start gap-3"
-            style={{
-              background: 'linear-gradient(135deg, rgb(var(--color-bond-rgb) / 0.08), rgb(var(--color-bond-bright-rgb) / 0.04))',
-            }}
-          >
-            <div className="flex-1 min-w-0">
-              <div className="text-[10px] tracking-[0.4em] font-bold text-indigo-500">
-                COOP · PROPOSAL
-              </div>
-              <h2 className="text-base font-bold text-gray-900 dark:text-white mt-0.5">
-                和 {targetName} 缔结契约
-              </h2>
-              <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                挑一张塔罗代表 Ta 在你眼里的样子。Ta 接受后，你们的在线同伴卡会自动建立。
-              </p>
-            </div>
-            <button
-              onClick={onClose}
-              className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 text-gray-500 flex items-center justify-center"
-              aria-label="关闭"
-            >✕</button>
-          </div>
-
-          {/* Body */}
-          <div className="flex-1 overflow-y-auto p-5">
-            {phase === 'choice' ? (
-              <div className="space-y-3">
-                <p className="text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">
-                  选一种方式为 {targetName} 挑一张塔罗 —— 两种方式最终都会发出提议，对方接受后建立 COOP 契约。
-                </p>
-
-                {/* 星象匹配卡片 */}
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => setPhase('ai')}
-                  className="w-full text-left rounded-2xl px-4 py-4 border-2 transition-all active:scale-95"
-                  style={{
-                    background: 'linear-gradient(135deg, rgb(var(--color-bond-bright-rgb) / 0.12), rgb(var(--color-bond-rgb) / 0.06))',
-                    borderColor: 'rgb(var(--color-bond-bright-rgb) / 0.45)',
-                  }}
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="text-2xl leading-none flex-shrink-0 mt-0.5">✨</div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-black text-purple-700 dark:text-purple-300">
-                        星象匹配
-                      </div>
-                      <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                        星象从 22 张里推演一张。结果页可改加成属性和留言。
-                      </p>
-                    </div>
-                    <span className="text-gray-400 mt-0.5">›</span>
-                  </div>
-                </motion.button>
-
-                {/* 手动输入卡片 */}
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => setPhase('manual')}
-                  className="w-full text-left rounded-2xl px-4 py-4 border-2 transition-all active:scale-95"
-                  style={{
-                    background: 'linear-gradient(135deg, rgb(var(--color-bond-rgb) / 0.10), rgb(var(--color-bond-bright-rgb) / 0.05))',
-                    borderColor: 'rgb(var(--color-bond-rgb) / 0.4)',
-                  }}
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="text-2xl leading-none flex-shrink-0 mt-0.5">📝</div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-black text-indigo-700 dark:text-indigo-300">
-                        手动输入
-                      </div>
-                      <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                        自己挑塔罗、正逆位、等级、加成属性，写一句想说的话。契约建立时默认仍由 AI 生成解读，可用下方开关关闭。
-                      </p>
-                    </div>
-                    <span className="text-gray-400 mt-0.5">›</span>
-                  </div>
-                </motion.button>
-              </div>
-            ) : phase === 'manual' ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setPhase('choice')}
-                  className="mb-3 text-[11px] text-gray-500 dark:text-gray-400 hover:text-indigo-500 transition-colors"
-                >
-                  ‹ 换一种方式
-                </button>
-                <ArcanaPickerForm
-                  key={formKey}
-                  takenArcanaIds={takenArcanaIds}
-                  attributeNames={attributeNames}
-                  initial={formInitial}
-                  onChange={handleChange}
-                  hint="从下方 22 张大阿卡纳中挑一张"
-                  messagePlaceholder={`对 ${targetName} 说点什么（可选）`}
-                />
-                {error && (
-                  <p className="mt-3 text-[11px] text-rose-500">{error}</p>
-                )}
-              </>
-            ) : phase === 'ai' ? (
-              <div className="text-center py-10 text-xs text-gray-400 dark:text-gray-500 leading-relaxed">
-                星象匹配进行中……<br />
-                在弹出的窗口里完成几个小问题即可返回。
-              </div>
-            ) : (
-              <div className="text-center py-6">
-                <div className="text-5xl mb-3">✦</div>
-                <p className="text-sm font-semibold text-gray-800 dark:text-white mb-1">
-                  提议已送出
-                </p>
-                <p className="text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">
-                  {targetName} 收到后会挑一张自己的塔罗。<br />
-                  接受后，你们的在线同伴卡会自动建立。14 天未响应会自动过期；没回应之前，在 Ta 的名片上随时能撤回。
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Footer */}
-          {phase === 'manual' ? (
-            <div className="p-4 border-t border-gray-100 dark:border-gray-800 grid grid-cols-2 gap-2">
-              <button
-                onClick={onClose}
-                disabled={submitting}
-                className="py-2.5 rounded-xl text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 disabled:opacity-40"
-              >
-                再想想
-              </button>
-              <motion.button
-                whileTap={{ scale: valid && !submitting ? 0.97 : 1 }}
-                onClick={handleSubmit}
-                disabled={!valid || submitting}
-                className="py-2.5 rounded-xl text-xs font-bold text-white shadow-md disabled:opacity-40"
-                style={{
-                  background: 'linear-gradient(135deg, rgb(var(--color-bond-rgb)), rgb(var(--color-bond-bright-rgb)))',
-                }}
-              >
-                {submitting ? '发送中…' : '发出提议'}
-              </motion.button>
-            </div>
-          ) : phase === 'success' ? (
-            <div className="p-4 border-t border-gray-100 dark:border-gray-800">
-              <button
-                onClick={onClose}
-                className="w-full py-2.5 rounded-xl text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200"
-              >
-                好的
-              </button>
-            </div>
-          ) : null}
-        </motion.div>
-      </motion.div>
-
+        <div className="space-y-4">
+          <OverDetail />
+          {phase === 'success' ? (
+            <Notice icon="✦" title="提议已送出">
+              {targetName} 收到后会挑一张自己的塔罗。<br />
+              接受后，你们的在线同伴卡会自动建立。14 天未响应会自动过期；没回应之前，在 Ta 的名片上随时能撤回。
+            </Notice>
+          ) : (
+            <>
+              <Lead title={`和 ${targetName} 缔结契约`}>挑一张塔罗代表 Ta 在你眼里的样子。Ta 接受后，你们的在线同伴卡会自动建立。</Lead>
+              {phase === 'manual' ? (
+                <>
+                  <ArcanaPickerForm
+                    key={formKey}
+                    takenArcanaIds={takenArcanaIds}
+                    attributeNames={attributeNames}
+                    initial={formInitial}
+                    onChange={handleChange}
+                    hint="从下方 22 张大阿卡纳中挑一张"
+                    messagePlaceholder={`对 ${targetName} 说点什么（可选）`}
+                  />
+                  <FormError>{error}</FormError>
+                </>
+              ) : <WayPicker onPick={setPhase} />}
+            </>
+          )}
+        </div>
+      </SheetModal>
       <CoopAiMatchModal
-        isOpen={phase === 'ai'}
-        onClose={() => { if (phase === 'ai') setPhase('choice'); }}
+        isOpen={isOpen && phase === 'ai'}
+        // 用了 AI 结果时它会先 onApply 再 onClose：得按最新的 phase 判断，不然刚切到的填表屏会被盖回选择页，失败的报错就没人看见
+        onClose={() => setPhase(p => (p === 'ai' ? 'choice' : p))}
         targetName={targetName}
         takenArcanaIds={takenArcanaIds}
         attributeNames={attributeNames}
         onApply={handleAiComplete}
       />
-    </AnimatePresence>,
-    document.body,
+    </>
   );
 }

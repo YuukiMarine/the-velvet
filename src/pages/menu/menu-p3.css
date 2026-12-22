@@ -25,12 +25,12 @@
 .m3-me { display: flex; align-items: center; gap: calc(var(--u) * 9); min-height: 48px; padding: 0; background: none; border: 0; color: #fff; text-align: right; animation: m3-in .34s .14s cubic-bezier(.16, 1, .3, 1) both; }
 .m3-me-text { display: grid; justify-items: end; gap: 3px; min-width: 0; }
 .m3-me-text > b { max-width: calc(var(--u) * 130); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(var(--u) * 17); line-height: 1.15; font-style: italic; }
-.m3-me-text > small { padding: 1px 8px 1px 12px; background: #fff; color: #0a35d8; clip-path: polygon(7px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); font: 900 calc(var(--u) * 12)/1.25 "Velvet Blue Display", sans-serif; }
+.m3-me-text > small { padding: 1px 8px 1px 12px; background: #fff; color: var(--m3-lv, #0a35d8); clip-path: polygon(7px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); font: 900 calc(var(--u) * 12)/1.25 "Velvet Blue Display", sans-serif; }
 .m3-me-text > small i { font-size: 1.3em; }
 .m3-goal { width: calc(var(--u) * 82); height: 6px; background: rgba(3, 12, 74, .6); transform: skewX(-24deg); overflow: hidden; }
 .m3-goal i { display: block; height: 100%; background: #ffe12b; }
 .m3-status { display: inline-flex; gap: 3px; font-size: calc(var(--u) * 12); }
-.m3-face { display: grid; place-items: center; width: calc(var(--u) * 54); height: calc(var(--u) * 54); background: var(--m3-hot, #18d3ff); color: #06104a; overflow: hidden; clip-path: polygon(12% 0, 100% 6%, 90% 100%, 0 92%); font-size: calc(var(--u) * 28); font-style: italic; }
+.m3-face { display: grid; place-items: center; width: calc(var(--u) * 54); height: calc(var(--u) * 54); background: var(--m3-hot, #18d3ff); color: var(--m3-deep, #06104a); overflow: hidden; clip-path: polygon(12% 0, 100% 6%, 90% 100%, 0 92%); font-size: calc(var(--u) * 28); font-style: italic; }
 .m3-face img { width: 100%; height: 100%; object-fit: cover; }
 
 .m3-list { position: relative; z-index: 2; margin: auto 0 0 calc(var(--u) * 142); padding: calc(var(--u) * 26) 0 calc(var(--u) * 10); touch-action: pan-y; }
@@ -48,7 +48,7 @@
 .m3-shard, .m3-red { clip-path: polygon(0 88%, 100% 6%, 86% 64%); }
 .m3-shard { position: absolute; inset: 0; background: #fff; }
 .m3-shard2 { position: absolute; inset: 0; background: var(--m3-pink, #ff5fae); clip-path: polygon(2% 90%, 104% -4%, 90% 70%); animation: m3-edge .2s .2s cubic-bezier(.16, 1, .3, 1) both; }
-.m3-cut .m3-red { position: absolute; inset: 0; box-sizing: border-box; padding: calc(var(--u) * 26) 0 0 calc(var(--u) * 22); color: #ff0a1e; font-size: calc(var(--u) * 70); line-height: .9; }
+.m3-cut .m3-red { position: absolute; inset: 0; box-sizing: border-box; padding: calc(var(--u) * 26) 0 0 calc(var(--u) * 22); color: var(--m3-red, #ff0a1e); font-size: calc(var(--u) * 70); line-height: .9; }
 
 .m3-note { position: relative; z-index: 2; align-self: flex-end; margin: calc(var(--u) * 4) 0 0; padding: 0 calc(var(--u) * 16) 0 calc(var(--u) * 30); text-align: right; color: #fff; animation: m3-note .28s cubic-bezier(.16, 1, .3, 1) both; }
 .m3-note b { display: block; padding-bottom: 4px; border-bottom: 1.5px solid #fff; margin-right: calc(var(--u) * -16); padding-right: calc(var(--u) * 16); font-size: calc(var(--u) * 17); line-height: 1.2; font-style: italic; }

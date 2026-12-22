@@ -74,7 +74,7 @@ export function Astrology() {
             key={t.id}
             type="button"
             onClick={() => { setTab(t.id); setDetailReading(null); }}
-            className="relative flex-1 px-1 py-2.5 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
+            className="relative flex-1 px-1 py-2.5 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
             style={{
               clipPath: slantClip(12),
               background: active ? P3R.blue : P3R.panel,
@@ -165,7 +165,7 @@ export function Astrology() {
               style={{ width: 'min(150%, 560px)', aspectRatio: '1 / 1', transform: 'translate(-50%, -50%)' }}
             >
               {[50, 39, 28, 17, 6].map((r) => (
-                <polygon key={r} points={starPts(50, 50, r, -90 + 14)} fill="none" stroke="#4a0004" strokeWidth={2.4} strokeLinejoin="miter" />
+                <polygon key={r} points={starPts(50, 50, r, -90 + 14)} fill="none" stroke="var(--p5-red-dusk, #4a0000)" strokeWidth={2.4} strokeLinejoin="miter" />
               ))}
             </svg>
           </div>
@@ -185,7 +185,7 @@ export function Astrology() {
             type="button"
             onClick={() => setCurrentPage('dashboard')}
             aria-label="返回首页"
-            className="relative mt-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+            className="relative mt-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
             style={{ background: P5R.paper, border: '2.5px solid #050505', boxShadow: '3px 3px 0 #000000', clipPath: 'polygon(2px 1px, calc(100% - 1px) 3px, calc(100% - 3px) calc(100% - 1px), 1px calc(100% - 3px))' }}
           >
             <span aria-hidden className="h-0 w-0 border-y-[7px] border-y-transparent border-r-[11px]" style={{ borderRightColor: '#050505' }} />
@@ -212,6 +212,7 @@ export function Astrology() {
             <BackButton onClick={() => setCurrentPage('dashboard')} label="返回首页" className="mt-3" />
             <div>
               <h1
+                data-vt="title"
                 className="text-[52px] font-black leading-[1.02] tracking-tight text-[#131313]"
                 style={{ fontFamily: 'var(--p4-display-font, serif)' }}
               >
@@ -274,7 +275,7 @@ export function Astrology() {
                 type="button"
                 whileTap={{ x: 2, y: 3 }}
                 onClick={() => { setTab(t.id); setDetailReading(null); }}
-                className="relative flex-1 px-1 py-2.5 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+                className="relative flex-1 px-1 py-2.5 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
                 style={{ marginLeft: i > 0 ? -9 : 0, zIndex: active ? 4 : 3 - i }}
               >
                 <span aria-hidden className="absolute inset-0" style={{ transform: 'translate(3px,4px)', background: P5R.ink, clipPath: roughSlant(280 + i, 13, 3) }} />

@@ -25,8 +25,10 @@ import { SummarySection } from './sections/SummarySection';
 import { AIServiceSection } from './sections/wrapped';
 import { AssistantSection } from './sections/AssistantSection';
 import { NotificationsSection } from './sections/NotificationsSection';
+import { usePack } from '@/themepack/runtime';
+import { copyTable } from '@/i18n/core';
 
-export const SECTIONS: Array<SectionMeta & { id: SettingsSectionId }> = [
+export const SECTIONS: Array<SectionMeta & { id: SettingsSectionId }> = copyTable([
   { id: 'appearance', title: '外观与声音', en: 'LOOK & SOUND', glyph: 'palette', desc: '主题色、夜间、音效与音乐' },
   { id: 'display', title: '显示与动效', en: 'DISPLAY & MOTION', glyph: 'display', desc: '底部栏、背景动画、开屏、天气与背景图' },
   { id: 'ai', title: 'AI 服务', en: 'AI SERVICE', glyph: 'key', desc: '连接、服务商、模型分档' },
@@ -35,11 +37,12 @@ export const SECTIONS: Array<SectionMeta & { id: SettingsSectionId }> = [
   { id: 'notifications', title: '通知提醒', en: 'NOTICE', glyph: 'bell', desc: '每日提醒、主动找你、写完提醒' },
   { id: 'growth', title: '属性与成长', en: 'GROWTH', glyph: 'growth', desc: '属性名称、等级需求、逆流' },
   { id: 'play', title: '玩法扩展', en: 'EXTRAS', glyph: 'play', desc: '记账、委托 AI 卡、关键词、战场' },
-];
+]);
 
 /** 搜索索引：行 id 优先（新页的行都带 data-setting-row），独立组件的行用它的 aria-label 当 id */
-const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string; label: string; keys: string; /** 只在这个条件成立时才出现在搜索里（平台专属的行） */ when?: () => boolean }> = [
+const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string; label: string; keys: string; /** 只在这个条件成立时才出现在搜索里（平台专属的行） */ when?: () => boolean }> = copyTable([
   { sectionId: 'appearance', rowId: 'theme', label: '主题色', keys: '颜色 蓝 黄 红 粉 自定义 theme color' },
+  { sectionId: 'appearance', rowId: 'themePack', label: '主题包', keys: '主题包 皮肤 载入 导入 换皮 字体 文案 自定义 theme pack skin' },
   { sectionId: 'appearance', rowId: 'customSoundScheme', label: '音效方案', keys: '自定义 音效 清亮 复古 霓虹' },
   { sectionId: 'appearance', rowId: 'customTarotSet', label: '塔罗卡面', keys: '自定义 牌 卡面' },
   { sectionId: 'appearance', rowId: 'soundMuted', label: '静音模式', keys: '静音 音效 mute' },
@@ -102,7 +105,7 @@ const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string; label:
   { sectionId: 'play', rowId: 'lifeQuestAiCard', label: '今日委托多一张 AI 写的', keys: '委托 AI 卡 委托板' },
   { sectionId: 'play', rowId: 'keywordRules', label: '关键词规则', keys: '关键词 加分 规则' },
   { sectionId: 'play', rowId: 'battleEnabled', label: '逆影战场', keys: '战场 战斗 persona 开启' },
-];
+]);
 
 /** 页面滚动容器是 #root（App 换页时也是复位它），不是 window */
 const scrollRootTop = (smooth: boolean) => {
@@ -118,8 +121,9 @@ const SPLASH_LABEL: Record<string, string> = { velvet: '靛蓝色房间', p5: '�
 const useSummaries = (): Record<SettingsSectionId, { text: string; status?: 'ok' | 'warn' | 'off' }> => {
   const { user, settings } = useAppStore(useShallow(s => ({ user: s.user, settings: s.settings })));
   const presets = useNavigatorStore(s => s.presets);
+  const packName = usePack()?.name;
   return useMemo(() => {
-    const theme = THEME_LABEL[user?.theme ?? 'blue'] ?? '蓝';
+    const theme = packName ?? THEME_LABEL[user?.theme ?? 'blue'] ?? '蓝';
     const sound = settings.soundMuted ? '静音' : `音效 ${settings.soundVolume ?? 80}%`;
     const night = user?.theme === 'red' ? '' : ` · 夜间${settings.darkMode ? '开' : '关'}`;
     const anim = (settings.backgroundAnimation ?? []).length;
@@ -141,7 +145,7 @@ const useSummaries = (): Record<SettingsSectionId, { text: string; status?: 'ok'
       growth: { text: `${settings.levelThresholds.length} 级 · ${difficulty}档 · 逆流${settings.countercurrentEnabled ? '开' : '关'}` },
       play: { text: `记账${settings.ledgerEnabled !== false ? '开' : '关'} · 试炼${settings.trialEnabled !== false ? '开' : '关'} · 委托 AI 卡${settings.lifeQuestAiCard ? '开' : '关'} · 关键词 ${keywordTotal} 词` },
     };
-  }, [user?.theme, settings, presets]);
+  }, [user?.theme, packName, settings, presets]);
 };
 
 const AccountEntry = ({ onClick }: { onClick: () => void }) => {
@@ -183,14 +187,14 @@ const AccountEntry = ({ onClick }: { onClick: () => void }) => {
     return (
       <motion.button type="button" {...enter} whileTap={{ scale: 0.98 }} onClick={onClick} className="relative flex w-full items-center gap-3 px-5 py-4 text-left" data-settings-tile="account"
         style={{ clipPath: slantClip(14), background: t.panel, boxShadow: '0 8px 18px rgba(38,96,140,0.07)' }}>
-        <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center text-white" style={{ background: P3R.blue, clipPath: slantClip(6) }}><Glyph name="cloud" size={22} /></span>
+        <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center" style={{ background: P3R.blue, color: P3R.on, clipPath: slantClip(6) }}><Glyph name="cloud" size={22} /></span>
         {body}
         <span aria-hidden className="h-0 w-0 border-y-[6px] border-y-transparent border-l-[9px]" style={{ borderLeftColor: P3R.blue }} />
       </motion.button>
     );
   }
   return (
-    <motion.button type="button" {...enter} whileTap={{ scale: 0.98 }} onClick={onClick} className="relative flex w-full items-center gap-3 rounded-[18px] bg-white px-5 py-4 text-left shadow-[0_10px_24px_rgba(27,87,255,0.08)] dark:bg-gray-800" data-settings-tile="account">
+    <motion.button type="button" {...enter} whileTap={{ scale: 0.98 }} onClick={onClick} className="relative flex w-full items-center gap-3 rounded-[18px] bg-white px-5 py-4 text-left shadow-[0_10px_24px_rgba(var(--p3r-blue-rgb,27,87,255),0.08)] dark:bg-gray-800" data-settings-tile="account">
       <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Glyph name="cloud" size={22} /></span>
       {body}
       <span className="text-gray-400" aria-hidden>›</span>

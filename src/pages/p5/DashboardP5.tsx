@@ -46,6 +46,7 @@ import { WeatherGlyph } from '@/components/sky/WeatherGlyph';
 import type { WeatherIcon } from '@/utils/weather';
 import { BigDealPanel } from '@/components/bigdeal/BigDealPanel';
 import { HomeYearCard } from '@/components/annual/HomeYearCard';
+import { latinName } from '@/i18n/core';
 
 // 问候副题池（与 Dashboard.tsx SUBTEXTS 同源；设计稿日期卡上按「，」拆成两行）
 const SUBTEXTS: Record<string, string[]> = {
@@ -284,7 +285,7 @@ const StarRadarP5 = ({ items, onSelect, showLabels = true }: {
             return <path key={lvl} d={starPathAt([r, r, r, r, r])} fill={ringColor(lvl, ringCount)} />;
           })}
           {/* 中心红星 = 数据星：五臂各自随等级长短，角尖落在对应档位的环带上 */}
-          <path d={dataPath} fill="#5c0004" transform="translate(4 5)" />
+          <path d={dataPath} fill="var(--p5-red-dark, #5c0004)" transform="translate(4 5)" />
           <path d={dataPath} fill={P5R.red} strokeLinejoin="miter" />
         </svg>
         {showLabels && items.slice(0, 5).map((it, i) => {
@@ -295,7 +296,7 @@ const StarRadarP5 = ({ items, onSelect, showLabels = true }: {
               ref={register(i, pos.leftPct, pos.tx, pos.topPct, pos.ty)}
               type="button"
               onClick={(e) => onSelect(it.id, e)}
-              className="absolute flex flex-col items-start whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008] focus-visible:ring-offset-1"
+              className="absolute flex flex-col items-start whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)] focus-visible:ring-offset-1"
               style={{ left: `${pos.leftPct}%`, top: `${pos.topPct}%`, transform: `translate(${pos.tx}%, ${pos.ty}%) skewX(${-STAR_SKEW}deg) scaleY(${1 / STAR_SCALEY})` }}
               aria-label={`${it.name} 等级 ${it.level}，${it.title}`}
             >
@@ -368,7 +369,7 @@ const AttrDetailInlineP5 = ({ attrId, level: fallbackLevel, onBack }: { attrId: 
         animate={{ x: ['34%', '9%', '0%'], y: [44, -10, 0], scale: [0.56, 0.94, 1], transition: { duration: 0.5, ease: [0.4, 0, 0.2, 1], times: [0, 0.58, 1] } }}
         exit={{ opacity: 0, transition: { duration: 0.2 } }}
       >
-        <div className="text-[50px] font-black leading-none" style={{ color: P5R.paper, fontFamily: P5_TITLE_FONT, textShadow: '4px 4px 0 #8e0000' }}>{name}</div>
+        <div className="text-[50px] font-black leading-none" style={{ color: P5R.paper, fontFamily: P5_TITLE_FONT, textShadow: '4px 4px 0 var(--p5-red-deep, #8e0000)' }}>{name}</div>
         <div className="mt-2.5 flex items-center gap-2.5">
           <span className="relative inline-flex items-baseline gap-1 px-3.5 py-1" style={{ background: P5R.red, clipPath: 'polygon(4px 0, 100% 2px, calc(100% - 4px) 100%, 0 calc(100% - 2px))', boxShadow: `3px 3px 0 ${P5R.ink}` }}>
             <span className="text-[11px] font-black tracking-wider text-white/90">LV</span>
@@ -514,7 +515,7 @@ const RitualSlabP5 = ({ icon, title, sub, onClick, trailing, seed = 21 }: {
   <button
     type="button"
     onClick={onClick}
-    className="relative block h-full min-h-[86px] w-full cursor-pointer select-none text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+    className="relative block h-full min-h-[86px] w-full cursor-pointer select-none text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
   >
     {/* 影 + 暗红衬 + 红面（撕边八点形） */}
     <span aria-hidden className="pointer-events-none absolute inset-0" style={{ transform: 'translate(5px, 6px)', background: P5R.ink, clipPath: roughOctLocal(seed + 0.7) }} />
@@ -840,7 +841,7 @@ export const DashboardP5 = () => {
             <P5Slab color={P5R.grey} seed={53} rot={20} style={{ right: -28, top: -30, width: 120, height: 90 }} />
             {/* 暗红同心五角星（用户拍板落位）：标题字正下方第一层——装饰层内画在最后
                 压过红方块群，仅被拼贴标题字（内容层）盖住；暗红叠在红斜块上同心环才读得出 */}
-            <P5Star size={128} fill={P5R.redDeep} ring={P5R.ink} ring2="#f0e9df" rot={-10} className="absolute" style={{ left: 14, top: 20 }} />
+            <P5Star size={128} fill={P5R.redDeep} ring={P5R.ink} ring2="var(--p5-paper, #f0e9df)" rot={-10} className="absolute" style={{ left: 14, top: 20 }} />
           </div>
 
           <FitRow designWidth={HEAD_DESIGN_W} className="flex items-start justify-between gap-3">
@@ -859,7 +860,7 @@ export const DashboardP5 = () => {
                 ]}
               />
               <div className="mt-3 pl-6">
-                <P5SubBar segs={[{ t: 'THE', c: P5R.red }, { t: 'VELVET', c: P5R.white }]} />
+                <P5SubBar segs={latinName().split(' ').map((w, i) => ({ t: w, c: i ? P5R.white : P5R.red }))} />
               </div>
             </div>
 
@@ -928,7 +929,7 @@ export const DashboardP5 = () => {
             <motion.button
               type="button"
               onClick={jumpToCallingCardSection}
-              className="relative mt-4 block w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+              className="relative mt-4 block w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
               {...enter(0.18)}
             >
               <span aria-hidden className="absolute inset-0" style={{ transform: 'translate(4px,5px)', background: P5R.ink, clipPath: roughQuad(55, 6) }} />
@@ -954,7 +955,7 @@ export const DashboardP5 = () => {
             <motion.button
               type="button"
               onClick={jumpToCallingCardSection}
-              className="relative mt-4 block w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+              className="relative mt-4 block w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
               {...enter(0.18)}
             >
               <span aria-hidden className="absolute inset-0" style={{ transform: 'translate(3px,4px)', background: P5R.ink, clipPath: roughQuad(57, 5) }} />
@@ -973,7 +974,7 @@ export const DashboardP5 = () => {
                 <button
                   type="button"
                   onClick={jumpToCallingCardSection}
-                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left text-[12.5px] font-black leading-snug focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left text-[12.5px] font-black leading-snug focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
                   style={{ color: P5R.ink }}
                 >
                   <P5Sparkle size={13} color={P5R.red} className="shrink-0" />
@@ -986,7 +987,7 @@ export const DashboardP5 = () => {
                     try { localStorage.setItem('velvet_cc_hint_dismissed', '1'); } catch { /* 隐私模式忽略 */ }
                     setCcHintDismissed(true);
                   }}
-                  className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center text-base font-black leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+                  className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center text-base font-black leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
                   style={{ color: P5R.ink }}
                 >×</button>
               </div>
@@ -1014,7 +1015,7 @@ export const DashboardP5 = () => {
             <button
               type="button"
               onClick={() => go('todos')}
-              className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+              className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
               aria-label="打开任务页"
             >
               <P5Chip tone="ink" rot={1.5}>
@@ -1075,7 +1076,7 @@ export const DashboardP5 = () => {
                           setModalBlocker(true);
                         }
                       }}
-                      className={`flex w-full items-center gap-3 px-1 py-2 text-left transition-colors ${done ? 'cursor-not-allowed' : 'cursor-pointer active:bg-[#e3dccd]'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]`}
+                      className={`flex w-full items-center gap-3 px-1 py-2 text-left transition-colors ${done ? 'cursor-not-allowed' : 'cursor-pointer active:bg-[color:var(--p5-paper-press,#e3dccd)]'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]`}
                     >
                       {/* 方黑框勾选：完成 = 红底白勾（完成态整行不降透明度，用灰字+删除线表达） */}
                       <span aria-hidden className="relative h-[19px] w-[19px] shrink-0" style={{ border: `2.5px solid ${done ? P5R.grey : P5R.ink}`, background: done ? P5R.red : P5R.paper, transform: 'rotate(-2deg)' }}>
@@ -1141,7 +1142,7 @@ export const DashboardP5 = () => {
 
         {/* ── 人格星象：黑面板 + 灰星点轨雷达 ── */}
         <motion.section className="relative mt-7" aria-label="人格星象" {...enter(0.34)}>
-          <P5Panel seed={71} jag={7} frame={2.5} keyline={0} face={P5R.panel} frameColor={P5R.paper} shadow={{ x: 5, y: 7, color: 'rgba(192,0,8,0.5)' }} bodyClassName="pb-2">
+          <P5Panel seed={71} jag={7} frame={2.5} keyline={0} face={P5R.panel} frameColor={P5R.paper} shadow={{ x: 5, y: 7, color: 'rgba(var(--p5-red-rgb,192,0,8),0.5)' }} bodyClassName="pb-2">
             {/* 面板角饰（裁在面板形内）：暗红角斜块 + 半调 + 右缘红爆炸星 */}
             <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" style={{ clipPath: roughQuad(71.57, 5) }}>
               <P5Slab color="#1c1c1c" seed={72} rot={-16} style={{ left: -50, top: -40, width: 170, height: 120 }} />
@@ -1306,7 +1307,7 @@ export const DashboardP5 = () => {
                   </div>
                   <div className="mb-5 space-y-2">
                     {decayedAttrs.map((id, di) => (
-                      <div key={id} className="flex items-center justify-between px-4 py-2.5" style={{ clipPath: roughQuad(98 + di, 5), background: '#e3dccd' }}>
+                      <div key={id} className="flex items-center justify-between px-4 py-2.5" style={{ clipPath: roughQuad(98 + di, 5), background: 'var(--p5-paper-press, #e3dccd)' }}>
                         <span className="text-sm font-black" style={{ color: P5R.ink }}>{settings.attributeNames[id]}</span>
                         <span className="text-sm font-black" style={{ color: P5R.red }}>−1</span>
                       </div>
@@ -1316,7 +1317,7 @@ export const DashboardP5 = () => {
                     type="button"
                     whileTap={{ x: 2, y: 3 }}
                     onClick={() => setDecayedAttrs([])}
-                    className="relative w-full cursor-pointer py-3 text-[16px] font-black tracking-wider text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+                    className="relative w-full cursor-pointer py-3 text-[16px] font-black tracking-wider text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
                     style={{ background: P5R.red, clipPath: roughQuad(99, 6), boxShadow: `4px 4px 0 ${P5R.ink}` }}
                   >
                     知道了

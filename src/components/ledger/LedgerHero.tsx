@@ -124,7 +124,7 @@ function StarHero({ h, onBudget, onAdjust }: { h: Hero } & Acts) {
       <span aria-hidden className="absolute inset-[2.5px]" style={{ background: face, clipPath: roughSlant(seed + 1, 12, 2.5) }} />
     </>
   );
-  const btn = 'relative shrink-0 cursor-pointer whitespace-nowrap px-5 py-2 text-[15px] font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]';
+  const btn = 'relative shrink-0 cursor-pointer whitespace-nowrap px-5 py-2 text-[15px] font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]';
   return (
     <motion.section {...popIn} className="relative mt-5 pb-1">
       {/* 红爆炸底衬（撑满通栏，尖刺边缘）+ 黑碎片 */}
@@ -141,7 +141,7 @@ function StarHero({ h, onBudget, onAdjust }: { h: Hero } & Acts) {
           <circle cx="120" cy="120" r="101" fill="none" stroke={P5R.paper} strokeWidth="9" />
           {hasBudget && (
             <motion.circle
-              cx="120" cy="120" r="101" fill="none" stroke={over ? '#8e0000' : P5R.red} strokeWidth="9"
+              cx="120" cy="120" r="101" fill="none" stroke={over ? 'var(--p5-red-deep, #8e0000)' : P5R.red} strokeWidth="9"
               strokeLinecap="butt" transform="rotate(-90 120 120)"
               initial={{ strokeDasharray: `0 ${R}` }}
               animate={{ strokeDasharray: `${Math.max(0, Math.min(1, lim > 0 ? h.spent / lim : 0)) * R} ${R}` }}
@@ -208,10 +208,10 @@ function useLast9(h: Hero) {
 function SlantHero({ h, onBudget, onAdjust }: { h: Hero } & Acts) {
   const { $, per, hasBudget, lim, over, view } = h;
   const last9 = useLast9(h);
-  const btn = 'px-5 py-2.5 text-[14px] font-black whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]';
+  const btn = 'px-5 py-2.5 text-[14px] font-black whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]';
   const btnStyle = { clipPath: slantClip(9), background: P3R.panelGlass, color: P3R.ink };
   const pill = (tone: 'bad' | 'ok', label: string, value: number) => (
-    <div className="inline-flex items-baseline gap-1.5 px-4 py-1" style={{ clipPath: slantClip(8), background: tone === 'bad' ? 'rgba(240,65,127,0.1)' : 'rgba(53,209,232,0.16)', color: tone === 'bad' ? P3R.magenta : P3R.blueDeep }}>
+    <div className="inline-flex items-baseline gap-1.5 px-4 py-1" style={{ clipPath: slantClip(8), background: tone === 'bad' ? 'rgba(240,65,127,0.1)' : 'rgba(var(--p3r-cyan-rgb,53,209,232),0.16)', color: tone === 'bad' ? P3R.magenta : P3R.blueDeep }}>
       <span className="text-[12.5px] font-bold">{label}</span>
       <span className="text-lg font-black tabular-nums">{$}{fmtMoney(value)}</span>
     </div>
@@ -230,7 +230,7 @@ function SlantHero({ h, onBudget, onAdjust }: { h: Hero } & Acts) {
                 style={{
                   width: d.spent === 0 ? 8 : 12 + (d.spent / last9.max) * 36,
                   marginLeft: (last9.days.length - 1 - i) * 1.6,
-                  background: d.spent === 0 ? 'rgba(138,151,173,0.35)' : isToday ? P3R.blue : hot ? P3R.magenta : 'rgba(53,209,232,0.9)',
+                  background: d.spent === 0 ? 'rgba(138,151,173,0.35)' : isToday ? P3R.blue : hot ? P3R.magenta : 'rgba(var(--p3r-cyan-rgb,53,209,232),0.9)',
                   clipPath: 'polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%)',
                 }}
               />
@@ -240,11 +240,11 @@ function SlantHero({ h, onBudget, onAdjust }: { h: Hero } & Acts) {
         </div>
         <button
           type="button" onClick={h.flip} aria-label={FLIP_LABEL[view]}
-          className="relative mx-auto block w-full pl-14 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
+          className="relative mx-auto block w-full pl-14 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
         >
           <div className="text-[16px] font-black" style={{ color: P3R.blue }}>{view === 'total' ? '总余额' : hasBudget ? '月余额' : `${per}已花`}</div>
           <div className="mt-1 whitespace-nowrap font-black italic tabular-nums" style={{ color: P3R.blue, fontSize: fitSize(h.main, 232, 56), lineHeight: '56px' }}>{h.main}</div>
-          <div aria-hidden className="mx-auto mt-3.5 flex h-[2px] w-[210px] max-w-full items-center" style={{ background: 'rgba(27,87,255,0.45)' }}>
+          <div aria-hidden className="mx-auto mt-3.5 flex h-[2px] w-[210px] max-w-full items-center" style={{ background: 'rgba(var(--p3r-blue-rgb,27,87,255),0.45)' }}>
             <span className="h-[4px] w-8" style={{ background: P3R.blue }} />
           </div>
           {view === 'month' ? (
@@ -258,7 +258,7 @@ function SlantHero({ h, onBudget, onAdjust }: { h: Hero } & Acts) {
           )}
         </button>
         {/* 卡右下青三角 */}
-        <span aria-hidden className="absolute bottom-0 right-10 h-5 w-9" style={{ background: 'rgba(53,209,232,0.85)', clipPath: 'polygon(100% 0, 100% 100%, 0 100%)' }} />
+        <span aria-hidden className="absolute bottom-0 right-10 h-5 w-9" style={{ background: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.85)', clipPath: 'polygon(100% 0, 100% 100%, 0 100%)' }} />
       </div>
 
       {!h.cycle.monthly && <div className="mt-1.5 text-center text-[12px] font-bold" style={{ color: P3R.grey }}>本期 {h.cycle.label}</div>}
@@ -304,7 +304,7 @@ function SlantHero({ h, onBudget, onAdjust }: { h: Hero } & Acts) {
 // ── 黄 / 自定义：预算环 ───────────────────────────────────────
 function RingHero({ h, p4, onBudget, onAdjust }: { h: Hero; p4: boolean } & Acts) {
   const { $, per, hasBudget, lim, over, view } = h;
-  const ringColor = !hasBudget ? '#cbd5e1' : over ? '#ef4444' : h.ratio <= 0.2 ? '#f59e0b' : '#10b981';
+  const ringColor = !hasBudget ? 'var(--vt-line-hex, #cbd5e1)' : over ? '#ef4444' : h.ratio <= 0.2 ? '#f59e0b' : '#10b981';
   const num = 'mt-0.5 whitespace-nowrap font-black text-gray-900 dark:text-white tabular-nums';
   const pill = (bad: boolean, label: string, value: number) => (
     <div className={`inline-flex items-baseline gap-1.5 px-3.5 py-1 rounded-full ${bad ? 'bg-rose-50 dark:bg-rose-500/15' : 'bg-emerald-50 dark:bg-emerald-900/20'}`}>
@@ -335,7 +335,7 @@ function RingHero({ h, p4, onBudget, onAdjust }: { h: Hero; p4: boolean } & Acts
               <circle r="92" fill="#fff9dd" />
               {/* 两圈同心装饰：橙粗环贴着进度环外缘，再外一圈奶油细环 */}
               <circle r="118" fill="none" stroke="var(--p4-orange, #f9a11b)" strokeWidth="12" />
-              <circle r="140" fill="none" stroke="#fff6d0" strokeWidth="7" />
+              <circle r="140" fill="none" stroke="var(--p4-cream, #fff6d0)" strokeWidth="7" />
             </svg>
           </div>
         )}
@@ -403,7 +403,7 @@ export function SetupBanner({ onClick }: { onClick: () => void }) {
     return (
       <motion.button
         type="button" onClick={onClick} whileTap={{ x: 2, y: 3 }}
-        className="relative mt-4 block w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+        className="relative mt-4 block w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
       >
         <span aria-hidden className="pointer-events-none absolute inset-0" style={{ transform: 'translate(4px,5px)', background: '#050505', clipPath: roughQuad(311, 7) }} />
         <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: '#050505', clipPath: roughQuad(312, 6) }} />

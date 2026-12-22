@@ -63,7 +63,7 @@ export const Stepper = ({
   };
 
   const btnClass = p3
-    ? 'w-9 h-8 text-[#0a3bd6] font-black text-lg flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed'
+    ? 'w-9 h-8 text-[color:var(--p3r-blue-deep,#0a3bd6)] font-black text-lg flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed'
     : p5
       ? 'w-9 h-8 text-white font-black text-lg flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed'
       : BTN_CLASS;
@@ -73,7 +73,7 @@ export const Stepper = ({
     : undefined;
   // p5：减 = 黑块微左斜，加 = 红块微右斜（不规则四边形铁律）
   const p5DecStyle = { background: '#050505', clipPath: 'polygon(2.5px 1px, calc(100% - 1px) 2.5px, calc(100% - 2px) calc(100% - 1.5px), 1px calc(100% - 2.5px))', transform: 'rotate(-1.5deg)' };
-  const p5IncStyle = { background: '#c00008', clipPath: 'polygon(1px 2px, calc(100% - 2.5px) 1px, calc(100% - 1px) calc(100% - 2.5px), 2px calc(100% - 1px))', transform: 'rotate(1.5deg)', boxShadow: '2px 2px 0 #050505' };
+  const p5IncStyle = { background: 'var(--p5-red, #c00008)', clipPath: 'polygon(1px 2px, calc(100% - 2.5px) 1px, calc(100% - 1px) calc(100% - 2.5px), 2px calc(100% - 1px))', transform: 'rotate(1.5deg)', boxShadow: '2px 2px 0 #050505' };
 
   return (
     <div role="group" aria-label={ariaLabel} className={`flex items-center ${p3 || p5 ? 'gap-2' : 'gap-1'}`}>
@@ -92,7 +92,7 @@ export const Stepper = ({
       <span
         aria-live="polite"
         className={p3
-          ? 'min-w-[36px] text-center text-[22px] font-black italic tabular-nums text-[#0a1230]'
+          ? 'min-w-[36px] text-center text-[22px] font-black italic tabular-nums text-[color:var(--p3r-ink,#0a1230)]'
           : p5
             ? 'min-w-[36px] text-center text-[21px] font-black tabular-nums text-[#050505]'
             : 'min-w-[32px] px-0.5 text-center font-bold tabular-nums text-gray-800 dark:text-white'}

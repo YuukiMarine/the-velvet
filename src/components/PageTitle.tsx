@@ -19,10 +19,11 @@ interface PageTitleProps {
 export const PageTitle = ({ title, en }: PageTitleProps) => {
   return (
     <div className="relative inline-block select-none mb-1">
-      <h2 className="text-3xl font-black tracking-tight text-gray-900 dark:text-white leading-none">
+      <h2 data-vt="title" className="text-3xl font-black tracking-tight text-gray-900 dark:text-white leading-none">
         {title}
       </h2>
       <div
+        data-vt="title-sub"
         className="-mt-0.5 pl-6 text-[17px] font-bold italic leading-none text-primary pointer-events-none"
         style={{ fontFamily: "'Caveat', 'Segoe Script', cursive" }}
       >

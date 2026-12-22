@@ -244,7 +244,7 @@ function LiveBadge({ tone }: { tone: OrgTone }) {
 
 function RollChip({ tone, ok, mine, children }: { tone: OrgTone; ok: boolean; mine: boolean; children: string }) {
   const onBg = tone.channel === 'p3' ? P3R.blue : tone.channel === 'p5' ? P5R.ink : tone.channel === 'p4' ? '#131313' : tone.accent;
-  const onFg = tone.channel === 'p4' ? '#fff6d0' : '#ffffff';
+  const onFg = tone.channel === 'p4' ? 'var(--p4-cream, #fff6d0)' : '#ffffff';
   const style = {
     background: ok ? onBg : 'transparent',
     color: ok ? onFg : tone.sub,
@@ -261,7 +261,7 @@ function RollChip({ tone, ok, mine, children }: { tone: OrgTone; ok: boolean; mi
 }
 
 function mineSkin(tone: OrgTone): CSSProperties {
-  if (tone.channel === 'p3') return { background: P3R.blue, color: '#ffffff', clipPath: slantClip(8) };
+  if (tone.channel === 'p3') return { background: P3R.blue, color: P3R.on, clipPath: slantClip(8) };
   if (tone.channel === 'p5') return { background: P5R.ink, color: P5R.white, clipPath: roughQuad(4.1, 3), fontFamily: P5_TITLE_FONT };
   if (tone.channel === 'p4') return { background: 'var(--p4-orange, #f9a11b)', color: '#131313', borderRadius: 12, boxShadow: '0 0 0 2px #131313' };
   return { background: 'var(--ui-accent, #6366f1)', color: '#ffffff', borderRadius: 12 };

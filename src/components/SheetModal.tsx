@@ -13,7 +13,7 @@
  * 形状记忆生长（UI_DESIGN_BOLD_V2.5.md §4.3）：originRef 在场时，打开瞬间测一次触发器矩形，
  * 面板从"触发器中心、scale 0.2"长到位，关闭逆向缩回原位。
  */
-import { useId, useRef, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useDragControls, useIsPresent, type Target, type TargetAndTransition, type Transition } from 'motion/react';
 import { springSoft } from '@/utils/motion';
@@ -27,7 +27,8 @@ import { SheetBack, SheetHead } from '@/ui/dialog/sheetSkins';
 
 export interface SheetModalProps {
   isOpen: boolean;
-  onClose: () => void;
+  /** how：点了遮罩或关闭键 / 按了 ESC、返回键 / 往下拖。只有「点了才算数」的弹窗才需要看它 */
+  onClose: (how: 'tap' | 'key' | 'drag') => void;
   /** bottom=底部抽屉（默认），center=居中卡片 */
   position?: 'bottom' | 'center';
   title?: string;
@@ -82,11 +83,15 @@ const Sheet = ({ p, skin, box, kb, grow, titleId }: {
 }) => {
   const { onClose, position = 'bottom', title, children, footer, busy = false, maxHeightClass = 'max-h-[90vh]', showHandle = true, closeOnBackdrop = true, forceDark = false, backdropBlur = false, titleSide, dock, tight = false, closable = !!title, ghost, list = false } = p;
   const here = useIsPresent();
+  // 正文一行行滑进来只在打开时播；多步的弹窗换一步，新内容不用再等一遍
+  const [fresh, setFresh] = useState(true);
+  useEffect(() => { const id = window.setTimeout(() => setFresh(false), 600); return () => window.clearTimeout(id); }, []);
   const bold = useBoldness();
   const drag = useDragControls();
   const bottom = position === 'bottom';
   const move: { initial: Target; animate: Target; exit: TargetAndTransition } = !bold
-    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
+    // x / y 这些也要写：抽屉正升到一半时动效可能被降档（低端机的帧率守护），不写就停在半路，底部按钮在屏幕外
+    ? { initial: { opacity: 0 }, animate: { opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }, exit: { opacity: 0 } }
     : grow
       ? { initial: { x: grow.x, y: grow.y, scale: 0.2, opacity: 0.6 }, animate: { x: 0, y: 0, scale: 1, opacity: 1 }, exit: { x: grow.x, y: grow.y, scale: 0.2, opacity: 0 } }
       : bottom
@@ -101,8 +106,8 @@ const Sheet = ({ p, skin, box, kb, grow, titleId }: {
   return (
     <div
       className={`vs vs-${skin} vs-${position} ${list ? 'vs-list' : ''} fixed inset-0 ${zClass.modal} flex justify-center ${bottom ? 'items-end' : 'items-center'} ${skin === 'p3' ? 'p3-sea dark' : forceDark ? 'dark' : ''}`}
-      data-form={skin === 'neutral' ? 'plain' : skin} data-out={here ? undefined : ''} data-still={bold ? undefined : ''} data-tight={tight || undefined}
-      onClick={() => { if (closeOnBackdrop && !busy) onClose(); }}
+      data-form={skin === 'neutral' ? 'plain' : skin} data-out={here ? undefined : ''} data-still={bold ? undefined : ''} data-fresh={fresh ? '' : undefined} data-tight={tight || undefined}
+      onClick={() => { if (closeOnBackdrop && !busy) onClose('tap'); }}
       style={kb ? { top: kb.top, paddingBottom: kb.inset } : undefined}
     >
       <motion.div aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className={`vs-veil ${backdropBlur ? 'vs-veil-deep' : ''}`} />
@@ -110,7 +115,7 @@ const Sheet = ({ p, skin, box, kb, grow, titleId }: {
         ref={box as RefObject<HTMLDivElement>} role="dialog" aria-modal="true" aria-labelledby={title ? titleId : undefined}
         {...move} transition={grow || !bottom ? springSoft : bold ? ENTER[skin].to : { duration: 0.15 }}
         drag={bottom && bold ? 'y' : false} dragListener={false} dragControls={drag} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.9 }}
-        onDragEnd={(_, i) => { if (!busy && (i.offset.y > 110 || i.velocity.y > 650)) onClose(); }}
+        onDragEnd={(_, i) => { if (!busy && (i.offset.y > 110 || i.velocity.y > 650)) onClose('drag'); }}
         onClick={(e) => e.stopPropagation()}
         className={`vs-panel ${maxHeightClass} ${safe} ${skin === 'p5' ? 'p5-reskin' : ''}`}
         // 键盘在的时候面板不能比可见区域高（第 22 批）
@@ -119,7 +124,7 @@ const Sheet = ({ p, skin, box, kb, grow, titleId }: {
         <SheetBack skin={skin} ghost={ghost} />
         <div className="vs-grip" onPointerDown={pull}>
           {skin === 'neutral' && bottom && showHandle && <div aria-hidden className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-gray-300 dark:bg-gray-600" />}
-          <SheetHead skin={skin} title={title} titleId={titleId} side={titleSide} onClose={onClose} busy={busy} closable={closable} />
+          <SheetHead skin={skin} title={title} titleId={titleId} side={titleSide} onClose={() => onClose('tap')} busy={busy} closable={closable} center={!bottom} />
         </div>
         <div className="vs-body">{children}</div>
         {footer && <div className="vs-foot">{footer}</div>}
@@ -132,7 +137,7 @@ const Sheet = ({ p, skin, box, kb, grow, titleId }: {
 export const SheetModal = (props: SheetModalProps) => {
   const { isOpen, onClose, position = 'bottom', originRef, busy = false, forceDark = false } = props;
   const titleId = useId();
-  const { ref, kb } = useDialogBase(isOpen, onClose, busy);
+  const { ref, kb } = useDialogBase(isOpen, () => onClose('key'), busy);
   const skin = useDialogSkin(forceDark);
 
   // 打开瞬间测一次触发器矩形（渲染期只读 DOM，幂等，StrictMode 双调安全）。

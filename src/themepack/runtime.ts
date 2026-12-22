@@ -5,11 +5,12 @@
  */
 import { useSyncExternalStore } from 'react';
 import type { ThemeType } from '@/types';
-import { setPackCopy } from '@/i18n/core';
+import { copyText, setPackCopy } from '@/i18n/core';
 import { zhCN } from '@/i18n/zh-CN';
 import type { FontSlot, LayoutSlot, SoundSlot, ThemePack } from './contract';
-import { EXTENDS, PACK_FILE_SUFFIX } from './contract';
-import { compilePackCss, darkSetOf } from './css';
+import { EXTENDS, PACK_FILE_SUFFIX, RESERVED_PREFIX } from './contract';
+import { borrowedForms, compilePackCss, darkSetOf, ownForm } from './css';
+import { formStage } from './recolor';
 import { isDark } from './color';
 import { BUILTIN_PACKS } from './builtin';
 import type { PackReport } from './validate';
@@ -17,9 +18,12 @@ import { deletePackRow, getPackRow, listPackRows, putPackRow } from './storage';
 import { STYLE_ID, readSession, writeSession } from './session';
 
 let active: ThemePack | null = null;
-let trial: { prev: string | null; until: number } | null = null;
+/** back：换之前用着的那份。留一份在内存里——试穿的可能是同一个包的新版本，库里的旧版已经被盖掉了 */
+let trial: { prev: string | null; until: number; back: ThemePack | null } | null = null;
 let images = new Map<string, string>();
 let sounds = new Map<string, string>();
+/** 按遮罩画的单色图标：SVG 里写了 currentColor 的那些 */
+let tinted = new Set<string>();
 let faces: FontFace[] = [];
 let blobs: string[] = [];
 let version = 0;
@@ -34,16 +38,24 @@ export const bindPackTheme = (fn: () => void): void => { themeSink = fn; };
 export const getActivePack = (): ThemePack | null => active;
 export const packTheme = (): ThemeType | null => (active ? EXTENDS[active.extends] : null);
 export const packImage = (slot: string): string | null => images.get(slot) ?? null;
+export const packTinted = (slot: string): boolean => tinted.has(slot);
 export const packSound = (slot: SoundSlot): string | null => sounds.get(slot) ?? null;
 /** 这一块要不要单独换一套形制；null = 跟着整体走 */
 export const packForm = (slot: LayoutSlot): ThemeType | null => {
   const form = active?.layout[slot];
-  return form && form !== 'base' ? EXTENDS[form] : null;
+  if (!form || form === 'base') return null;
+  // 红的形制没有夜间版（米白纸面上会点亮夜间的浅色字）：首页和弹窗到了夜间退回打底的那套，其余几块自带底色不受影响
+  if (form === 'red' && (slot === 'home' || slot === 'dialog') && document.documentElement.classList.contains('dark')) return null;
+  return EXTENDS[form];
 };
+/** 昼夜切换之后喊一声：上面那条要跟着重新判断 */
+export const pokePackForm = (): void => { if (active) listeners.forEach((fn) => fn()); };
 /** 页面底色（App 根、安全区、状态栏图标明暗都认它）和底部栏的面色（系统手势条那一截跟它同色） */
 export const packStage = (dark: boolean): { color: string; bar: string; dark: boolean } | null => {
   if (!active) return null;
-  const set = dark ? darkSetOf(active) : active.colors.light;
+  const own = ownForm(active);
+  if (own || !active.colors) return own && formStage(own, active.colors, dark);
+  const set = dark ? darkSetOf(active.colors) : active.colors.light;
   return { color: set.stage!, bar: dark ? set.stage! : set.surface!, dark: isDark(set.stage!) };
 };
 
@@ -75,13 +87,18 @@ const toUrl = (value: string): string => {
   return url;
 };
 
+const isTintedSvg = (value: string): boolean => {
+  if (!value.startsWith('data:image/svg+xml')) return false;
+  return new TextDecoder().decode(toBytes(value).bytes).includes('currentColor');
+};
+
 const unmount = () => {
   const root = document.documentElement;
   root.removeAttribute('data-theme-pack');
   document.getElementById(STYLE_ID)?.remove();
   faces.forEach((f) => document.fonts?.delete(f));
   blobs.forEach((u) => URL.revokeObjectURL(u));
-  faces = []; blobs = []; images = new Map(); sounds = new Map();
+  faces = []; blobs = []; images = new Map(); sounds = new Map(); tinted = new Set();
 };
 
 const mount = (pack: ThemePack, css: string) => {
@@ -92,6 +109,7 @@ const mount = (pack: ThemePack, css: string) => {
   style.textContent = css;
   root.setAttribute('data-theme-pack', pack.id);
   images = new Map(Object.entries(pack.assets.images).map(([k, v]) => [k, toUrl(v)]));
+  tinted = new Set(Object.entries(pack.assets.images).filter(([, v]) => isTintedSvg(v)).map(([k]) => k));
   sounds = new Map(Object.entries(pack.assets.sounds).map(([k, v]) => [k, toUrl(v as string)]));
   for (const [slot, src] of Object.entries(pack.assets.fonts) as [FontSlot, string][]) {
     if (typeof FontFace === 'undefined') break;
@@ -103,22 +121,33 @@ const mount = (pack: ThemePack, css: string) => {
 };
 
 let css = '';
-const swap = (pack: ThemePack | null) => {
-  css = pack ? compilePackCss(pack) : '';
+/** index.html 里写的原标题 */
+let pageTitle: string | null = null;
+const swap = (pack: ThemePack | null, nextCss = '') => {
+  css = nextCss;
   if (pack) mount(pack, css); else unmount();
   active = pack;
   setPackCopy(pack?.copy ?? null);
+  // 浏览器标签页上的名字
+  pageTitle ??= document.title;
+  document.title = copyText(pageTitle);
   themeSink?.();
 };
 
 export const findPack = async (id: string): Promise<ThemePack | null> =>
-  BUILTIN_PACKS.find((p) => p.id === id) ?? (await getPackRow(id))?.pack ?? null;
+  (await BUILTIN_PACKS.find((p) => p.id === id)?.load()) ?? (await getPackRow(id))?.pack ?? null;
 
 /** 换上一份包。trialSeconds > 0：先试穿，到点没点「保留」就退回去 */
-export const applyPack = (pack: ThemePack, trialSeconds = 0): void => {
-  const prev = active?.id ?? null;
-  swap(pack);
-  trial = trialSeconds > 0 ? { prev, until: Date.now() + trialSeconds * 1000 } : null;
+export const applyPack = async (pack: ThemePack, trialSeconds = 0): Promise<void> => {
+  // 频道的颜色表只有借了频道形制的包才用得上，不进主包
+  const palette = ownForm(pack) || borrowedForms(pack).length ? (await import('./formPalette')).FORM_PALETTE : undefined;
+  const nextCss = compilePackCss(pack, palette);
+  // 试穿途中又换了一份：退回去的应该是最早点过「保留」的那份，不是刚才那份没点头的
+  const back = trial ? trial.back : active;
+  swap(pack, nextCss);
+  // 同一个包的新版本：重开之后库里只剩新版，退不回旧的，就退到不用包
+  const prev = back && back.id !== pack.id ? back.id : null;
+  trial = trialSeconds > 0 ? { prev, until: Date.now() + trialSeconds * 1000, back } : null;
   writeSession({ v: 1, id: pack.id, css, trial: trial ? { prev } : null });
   emit();
 };
@@ -137,8 +166,11 @@ export const leavePack = (): void => {
 };
 /** 试穿不满意：回到换之前的那份（之前没用包就回到原来的皮肤） */
 export const revertPack = async (): Promise<void> => {
-  const prev = trial?.prev ? await findPack(trial.prev).catch(() => null) : null;
-  if (prev) applyPack(prev); else leavePack();
+  // 倒计时四分之一秒查一次，换回去又是异步的：第一次就把 trial 摘掉，免得连着退两回
+  if (!trial) return;
+  const { back } = trial;
+  trial = null;
+  if (back) await applyPack(back); else leavePack();
 };
 
 /**
@@ -155,7 +187,7 @@ export const bootPack = async (opts: { safeMode: boolean }): Promise<void> => {
     const pack = await Promise.race([findPack(wanted), new Promise<null>((r) => { window.setTimeout(() => r(null), 1500); })]);
     // 数据库被占着、1.5 秒没读出来：这次用原来的皮肤进，设置留着，下次再试
     if (!pack) { unmount(); return; }
-    applyPack(pack);
+    await applyPack(pack);
   } catch { unmount(); }
 };
 
@@ -168,12 +200,19 @@ export const installPack = async (fileText: string): Promise<PackReport> => {
   return report;
 };
 export const listPacks = async (): Promise<Array<{ pack: ThemePack; builtin: boolean; bytes: number }>> => {
-  const rows = await listPackRows().catch(() => []);
-  return [...BUILTIN_PACKS.map((pack) => ({ pack, builtin: true, bytes: 0 })), ...rows.map((r) => ({ pack: r.pack, builtin: false, bytes: r.bytes }))];
+  const [rows, own] = await Promise.all([
+    listPackRows().catch(() => []),
+    // 离线又没缓存过的时候取不到，那就先不列
+    Promise.all(BUILTIN_PACKS.map((b) => b.load().catch(() => null))),
+  ]);
+  return [...own.flatMap((pack) => (pack ? [{ pack, builtin: true, bytes: 0 }] : [])), ...rows.map((r) => ({ pack: r.pack, builtin: false, bytes: r.bytes }))];
 };
 export const removePack = async (id: string): Promise<void> => {
   if (active?.id === id) leavePack();
   await deletePackRow(id);
 };
 export const packFileName = (pack: ThemePack): string => `${pack.id}-${pack.version}${PACK_FILE_SUFFIX}`;
+/** 导出内置包 = 拿去改：id 换成自己的前缀，不然装回来会被当成冒充官方的 */
+export const packForExport = (pack: ThemePack): ThemePack =>
+  pack.id.startsWith(RESERVED_PREFIX) ? { ...pack, id: `my.${pack.id.slice(RESERVED_PREFIX.length)}` } : pack;
 export const packFileText = (pack: ThemePack): string => JSON.stringify(pack, null, 2);

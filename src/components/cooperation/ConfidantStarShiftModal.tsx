@@ -1,13 +1,16 @@
 import { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
-import { useBackHandler } from '@/utils/useBackHandler';
 import type { Confidant } from '@/types';
 import { TAROT_BY_ID } from '@/constants/tarot';
 import { starShiftConfidant, type StarShiftResult } from '@/utils/confidantAI';
 import { INTIMACY_LABELS, formatBuffDisplay } from '@/utils/confidantLevels';
 import { TarotCardSVG } from '@/components/astrology/TarotCardSVG';
+import { SheetModal } from '@/components/SheetModal';
+import { Field, SheetActions } from '@/ui/dialog/parts';
+import { Waiting } from './ConfidantCreateModal';
+import { Lead, Notice, OverDetail } from './PactModals';
 
 type Stage = 'celebrate' | 'input' | 'thinking' | 'preview' | 'done' | 'error';
 
@@ -39,14 +42,6 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, onClos
       setErr(null);
     }
   }, [isOpen, initialMode, confidant?.id]);
-
-  // Android 返回键：
-  //   - thinking 阶段（AI 生成星移内容）→ 点遮罩已被阻止，back 同样 no-op
-  //   - 其余阶段 → 关闭弹窗（等同点 ✕ / 点遮罩）
-  useBackHandler(isOpen, () => {
-    if (stage === 'thinking') return;
-    onClose();
-  });
 
   // 截取最近 6 条与此同伴"一起做的事" ——
   // 严格只用 conversation 事件里用户自己输入的原话 + 当时馆长给的建议；
@@ -83,7 +78,8 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, onClos
     return merged.slice(0, 6).map(m => ({ date: m.date, text: m.text }));
   }, [confidant, activities, confidantEvents]);
 
-  if (!isOpen || !confidant) return null;
+  // 数据空着时壳也得挂着，才放得出退场（退场时的内容由 AnimatePresence 留着）
+  if (!confidant) return <SheetModal isOpen={false} onClose={onClose}>{null}</SheetModal>;
 
   const card = TAROT_BY_ID[confidant.arcanaId];
   const accent = card?.accent || 'rgb(var(--color-bond-rgb))';
@@ -138,366 +134,149 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, onClos
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
   const recentUnlocks = confidant.buffs.filter(b => b.unlockAtLevel === confidant.intimacy);
 
+  const footer =
+    stage === 'celebrate' ? (charges > 0
+      ? <SheetActions ok="使用星移" onOk={() => setStage('input')} cancel="稍后再说" onCancel={onClose} />
+      : <SheetActions ok="欣然接受" onOk={onClose} />)
+    : stage === 'input' ? <SheetActions ok="重新落墨" onOk={() => void handleStartShift()} onCancel={onClose} disabled={charges <= 0} />
+    : stage === 'preview' ? <SheetActions ok="落墨" onOk={() => void handleConfirm()} cancel="再想想" onCancel={() => setStage('input')} />
+    : stage === 'error' ? <SheetActions ok="返回重试" onOk={() => setStage('input')} />
+    : undefined;
+
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[180] flex items-center justify-center p-4 bg-black/75"
-        onClick={stage === 'thinking' ? undefined : onClose}
-      >
-        <motion.div
-          initial={{ scale: 0.92, opacity: 0, y: 12 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          exit={{ scale: 0.92, opacity: 0 }}
-          transition={{ type: 'spring', damping: 22, stiffness: 280 }}
-          className="w-full max-w-md max-h-[92vh] overflow-y-auto bg-white dark:bg-gray-900 rounded-3xl shadow-2xl relative"
-          onClick={(e) => e.stopPropagation()}
-          style={{
-            boxShadow: `0 20px 60px -20px ${accent}66, 0 0 0 1px ${accent}22`,
-          }}
-        >
-          <AnimatePresence mode="wait">
-            {/* ── 恭喜阶段 ─────────────────────────── */}
-            {stage === 'celebrate' && (
-              <motion.div
-                key="celebrate"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="relative px-6 pt-8 pb-6"
-              >
+    <SheetModal isOpen={isOpen} onClose={onClose} title={stage === 'celebrate' ? '亲密度升级' : '星移'} busy={stage === 'thinking'} footer={footer}>
+      <div>
+        <OverDetail />
+        <motion.div key={stage} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.16 }} className="space-y-4">
+          {/* ── 恭喜阶段 ─────────────────────────── */}
+          {stage === 'celebrate' && (
+            <>
+              <div className="relative space-y-3 text-center">
                 {/* 背景光晕 */}
-                <motion.div
-                  className="absolute inset-0 pointer-events-none rounded-3xl"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  style={{
-                    background: `radial-gradient(circle at 50% 30%, ${accent}33, transparent 60%)`,
-                  }}
-                />
+                <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(circle at 50% 38%, ${accent}55, transparent 62%)` }} />
                 {/* 星星粒子 */}
                 <Sparkles accent={accent} reduceMotion={shouldReduceMotion} />
-
-                <div className="relative text-center space-y-4">
-                  <motion.div
-                    initial={{ scale: 0.4, opacity: 0, rotate: -20 }}
-                    animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                    transition={{ type: 'spring', damping: 10, stiffness: 180 }}
-                    className="inline-block"
-                  >
-                    {card && (
-                      <TarotCardSVG
-                        card={card}
-                        orientation={confidant.orientation}
-                        width={120}
-                        staticCard
-                        showOrientationTag={false}
-                      />
-                    )}
-                  </motion.div>
-
-                  <motion.div
-                    initial={{ y: 20, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.3 }}
-                    className="space-y-1"
-                  >
-                    <div className="text-[11px] font-bold tracking-widest uppercase opacity-70" style={{ color: accent }}>
-                      亲密度升级
-                    </div>
-                    <div className="text-3xl font-black text-gray-900 dark:text-white">
-                      Lv.{confidant.intimacy}
-                    </div>
-                    <div className="text-sm text-gray-600 dark:text-gray-300">
-                      《{card?.name}》· {INTIMACY_LABELS[confidant.intimacy]}
-                    </div>
-                    <div className="text-base font-bold text-gray-800 dark:text-gray-100 mt-2">
-                      {confidant.name}
-                    </div>
-                    {latestLevelUpEvent?.narrative && (
-                      <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 italic">
-                        {latestLevelUpEvent.narrative}
-                      </div>
-                    )}
-                  </motion.div>
-
-                  {recentUnlocks.length > 0 && (
-                    <motion.div
-                      initial={{ y: 16, opacity: 0 }}
-                      animate={{ y: 0, opacity: 1 }}
-                      transition={{ delay: 0.55 }}
-                      className="p-3 rounded-xl border text-left"
-                      style={{ background: `${accent}12`, borderColor: `${accent}44` }}
-                    >
-                      <div className="text-[10px] font-bold tracking-widest mb-1" style={{ color: accent }}>
-                        新解锁的能力
-                      </div>
-                      {recentUnlocks.map(b => {
-                        const d = formatBuffDisplay(b, confidant.arcanaId, settings.attributeNames);
-                        return (
-                          <div key={b.id} className="mt-1">
-                            <div className="text-sm font-bold text-gray-900 dark:text-white">{d.title}</div>
-                            <div className="text-[11px] text-gray-600 dark:text-gray-400">{d.description}</div>
-                          </div>
-                        );
-                      })}
-                    </motion.div>
-                  )}
-
-                  <motion.div
-                    initial={{ y: 16, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.75 }}
-                    className="space-y-2 pt-2"
-                  >
-                    <div className="p-3 rounded-xl text-left"
-                         style={{ background: `${accent}10`, border: `1px dashed ${accent}55` }}>
-                      <div className="text-[10px] font-bold tracking-widest mb-1" style={{ color: accent }}>
-                        ✧ 获得一次星移机会（余 {charges}）
-                      </div>
-                      <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-                        星移可以以当前的相处状态，为这段关系重新撰写描述、解读与未来；
-                        若关系发生质变（上一阶段 vs 现在），很值得用一次。
-                      </p>
-                    </div>
-
-                    {charges > 0 ? (
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          onClick={onClose}
-                          className="py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-medium text-gray-600 dark:text-gray-300"
-                        >
-                          稍后再说
-                        </button>
-                        <motion.button
-                          whileTap={{ scale: 0.97 }}
-                          onClick={() => setStage('input')}
-                          className="py-2.5 rounded-xl text-white text-sm font-bold"
-                          style={{ background: `linear-gradient(135deg, ${accent}, ${accent}cc)` }}
-                        >
-                          ✧ 使用星移
-                        </motion.button>
-                      </div>
-                    ) : (
-                      <button
-                        onClick={onClose}
-                        className="w-full py-2.5 rounded-xl text-white text-sm font-bold"
-                        style={{ background: `linear-gradient(135deg, ${accent}, ${accent}cc)` }}
-                      >
-                        欣然接受
-                      </button>
-                    )}
-                  </motion.div>
-                </div>
-              </motion.div>
-            )}
-
-            {/* ── 星移输入阶段 ─────────────────────── */}
-            {stage === 'input' && (
-              <motion.div key="input" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="p-6 space-y-4">
-                <Header confidant={confidant} accent={accent} onClose={onClose} subtitle={`星移 · 余 ${charges}`} />
-                <div>
-                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">
-                    你觉得你们的关系发生了什么变化？（可不填）
-                  </label>
-                  <textarea
-                    value={changeNote}
-                    onChange={(e) => setChangeNote(e.target.value)}
-                    rows={5}
-                    maxLength={300}
-                    placeholder="例如：最近几次见面 Ta 愿意和我谈更深入的事情了 / 吵了一架之后我们之间多了一份小心翼翼……"
-                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-primary/30 resize-none"
-                  />
-                  <p className="text-[10px] text-gray-400 mt-1 text-right">{changeNote.length} / 300</p>
-                </div>
-
-                {recentActs.length > 0 && (
-                  <div className="rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 overflow-hidden">
-                    <div className="px-3 py-2 text-[10px] font-bold tracking-widest text-gray-400">
-                      最近 {recentActs.length} 条与 Ta 相关的记录（一同纳入星象推演）
-                    </div>
-                    <div className="max-h-40 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800">
-                      {recentActs.map((a, i) => (
-                        <div key={i} className="px-3 py-2 text-[11px]">
-                          <span className="text-gray-400 tabular-nums mr-2">{a.date}</span>
-                          <span className="text-gray-700 dark:text-gray-200">{a.text}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <motion.button
-                  whileTap={{ scale: 0.97 }}
-                  onClick={handleStartShift}
-                  disabled={charges <= 0}
-                  className="w-full py-3 rounded-xl text-white font-bold text-sm shadow-lg disabled:opacity-40"
-                  style={{
-                    background: `linear-gradient(135deg, ${accent}, ${accent}cc)`,
-                    boxShadow: `0 10px 28px -12px ${accent}80`,
-                  }}
-                >
-                  ✧ 重新落墨（消耗 1 次）
-                </motion.button>
-              </motion.div>
-            )}
-
-            {/* ── AI 生成中 ────────────────────────── */}
-            {stage === 'thinking' && (
-              <motion.div key="thinking" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="p-6">
-                <Header confidant={confidant} accent={accent} onClose={onClose} subtitle="星象正在重写这段关系" hideClose />
-                <div className="py-12 text-center">
-                  <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 3, repeat: Infinity, ease: 'linear' }}
-                    className="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center text-3xl text-white"
-                    style={{ background: `linear-gradient(135deg, ${accent}, ${accent}99)` }}
-                  >
-                    ✦
-                  </motion.div>
-                  <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-4">
-                    星移中……
-                  </p>
-                </div>
-              </motion.div>
-            )}
-
-            {/* ── 预览（新旧对比） ──────────────────── */}
-            {stage === 'preview' && result && (
-              <motion.div key="preview" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="p-6 space-y-4">
-                <Header confidant={confidant} accent={accent} onClose={onClose} subtitle="预览新的落墨" />
-
-                {result.summary && (
-                  <div className="p-3 rounded-xl text-center" style={{ background: `${accent}14`, border: `1px solid ${accent}44` }}>
-                    <div className="text-[10px] font-bold tracking-widest mb-1" style={{ color: accent }}>
-                      ✧ 这次的变化
-                    </div>
-                    <div className="text-sm font-bold text-gray-800 dark:text-gray-100">
-                      {result.summary}
-                    </div>
-                  </div>
-                )}
-
-                <DiffBlock title="关系描述" prev={confidant.description} next={result.description} accent={accent} />
-                <DiffBlock title="解读" prev={confidant.aiInterpretation} next={result.interpretation} accent={accent} />
-                <DiffBlock title="未来" prev={confidant.aiAdvice} next={result.advice} accent={accent} />
-
-                {result.orientation !== confidant.orientation && (
-                  <div className="p-2.5 rounded-lg text-xs bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-center">
-                    牌面将从 <b>{confidant.orientation === 'upright' ? '正位' : '逆位'}</b> 调整为 <b>{result.orientation === 'upright' ? '正位' : '逆位'}</b>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => setStage('input')}
-                    className="py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-medium text-gray-600 dark:text-gray-300"
-                  >
-                    再想想
-                  </button>
-                  <motion.button
-                    whileTap={{ scale: 0.97 }}
-                    onClick={handleConfirm}
-                    className="py-2.5 rounded-xl text-white text-sm font-bold shadow-md"
-                    style={{ background: `linear-gradient(135deg, ${accent}, ${accent}cc)` }}
-                  >
-                    落墨
-                  </motion.button>
-                </div>
-                {result.source === 'offline' && (
-                  <div className="text-[10px] text-gray-400 text-center">· 本次为离线星移 ·</div>
-                )}
-              </motion.div>
-            )}
-
-            {/* ── 完成 ──────────────────────────────── */}
-            {stage === 'done' && (
-              <motion.div key="done" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="p-10 text-center space-y-3">
                 <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1, rotate: [0, 15, 0] }}
-                  transition={{ type: 'spring', damping: 10, stiffness: 200 }}
-                  className="w-16 h-16 rounded-full mx-auto flex items-center justify-center text-3xl text-white"
-                  style={{ background: accent }}
-                >✧</motion.div>
-                <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                  这一次的落墨已经收进档案
-                </p>
-              </motion.div>
-            )}
-
-            {/* ── 错误 ──────────────────────────────── */}
-            {stage === 'error' && (
-              <motion.div key="error" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="p-10 text-center space-y-3">
-                <div className="text-3xl">☁</div>
-                <p className="text-sm text-gray-700 dark:text-gray-200">{err || '出了点问题'}</p>
-                <button
-                  onClick={() => setStage('input')}
-                  className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-sm font-medium"
+                  initial={{ scale: 0.4, opacity: 0, rotate: -20 }}
+                  animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                  transition={{ type: 'spring', damping: 10, stiffness: 180 }}
+                  className="relative inline-block"
                 >
-                  返回重试
-                </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                  {card && <TarotCardSVG card={card} orientation={confidant.orientation} width={120} staticCard showOrientationTag={false} />}
+                </motion.div>
+                <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3 }} className="relative">
+                  <div className="text-3xl font-black text-gray-900 dark:text-white">Lv.{confidant.intimacy}</div>
+                  <div className="mt-0.5 text-base font-black text-gray-900 dark:text-white">{confidant.name}</div>
+                  <div className="text-sm opacity-80">《{card?.name}》· {INTIMACY_LABELS[confidant.intimacy]}</div>
+                  {latestLevelUpEvent?.narrative && <p className="mt-1.5 text-xs leading-relaxed opacity-80">{latestLevelUpEvent.narrative}</p>}
+                </motion.div>
+              </div>
+
+              {recentUnlocks.length > 0 && (
+                <Field label="新解锁的能力" group>
+                  <div className="vf-group space-y-2">
+                    {recentUnlocks.map(b => {
+                      const d = formatBuffDisplay(b, confidant.arcanaId, settings.attributeNames);
+                      return (
+                        <div key={b.id}>
+                          <div className="text-sm font-black text-gray-900 dark:text-white">{d.title}</div>
+                          <div className="text-xs leading-relaxed opacity-80">{d.description}</div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Field>
+              )}
+
+              <Field label={`获得一次星移机会（余 ${charges}）`} group>
+                <p className="text-xs leading-relaxed opacity-80">
+                  星移可以以当前的相处状态，为这段关系重新撰写描述、解读与未来；若关系发生质变（上一阶段 vs 现在），很值得用一次。
+                </p>
+              </Field>
+            </>
+          )}
+
+          {(stage === 'input' || stage === 'preview') && (
+            <Lead title={confidant.name}>《{card?.name}》· Lv.{confidant.intimacy} · {stage === 'input' ? `星移余 ${charges} 次` : '预览新的落墨'}</Lead>
+          )}
+
+          {/* ── 星移输入阶段 ─────────────────────── */}
+          {stage === 'input' && (
+            <>
+              <Field label="你觉得你们的关系发生了什么变化？（可不填）" hint={`${changeNote.length} / 300 · 落墨会用掉 1 次星移`}>
+                <textarea
+                  value={changeNote}
+                  onChange={(e) => setChangeNote(e.target.value)}
+                  rows={5}
+                  maxLength={300}
+                  placeholder="例如：最近几次见面 Ta 愿意和我谈更深入的事情了 / 吵了一架之后我们之间多了一份小心翼翼……"
+                  className="w-full px-4 py-2.5 resize-none"
+                />
+              </Field>
+              {recentActs.length > 0 && (
+                <Field label={`一同纳入推演的 ${recentActs.length} 条记录`} group>
+                  <div className="vf-group max-h-40 space-y-2 overflow-y-auto">
+                    {recentActs.map((a, i) => (
+                      <p key={i} className="text-xs leading-relaxed text-gray-700 dark:text-gray-200">
+                        <span className="mr-2 tabular-nums opacity-80">{a.date}</span>{a.text}
+                      </p>
+                    ))}
+                  </div>
+                </Field>
+              )}
+            </>
+          )}
+
+          {/* ── AI 生成中 ────────────────────────── */}
+          {stage === 'thinking' && <Waiting title="星移中……" hint="星象正在重写这段关系" />}
+
+          {/* ── 预览（新旧对比） ──────────────────── */}
+          {stage === 'preview' && result && (
+            <>
+              {result.summary && (
+                <Field label="这次的变化" group><p className="text-base font-black leading-snug text-gray-900 dark:text-white">{result.summary}</p></Field>
+              )}
+              <DiffBlock title="关系描述" prev={confidant.description} next={result.description} />
+              <DiffBlock title="解读" prev={confidant.aiInterpretation} next={result.interpretation} />
+              <DiffBlock title="未来" prev={confidant.aiAdvice} next={result.advice} />
+              {result.orientation !== confidant.orientation && (
+                <p className="vf-group text-center text-sm text-gray-700 dark:text-gray-200">
+                  牌面将从 <b>{confidant.orientation === 'upright' ? '正位' : '逆位'}</b> 调整为 <b>{result.orientation === 'upright' ? '正位' : '逆位'}</b>
+                </p>
+              )}
+              {result.source === 'offline' && <p className="text-center text-xs opacity-80">本次为离线星移</p>}
+            </>
+          )}
+
+          {/* ── 完成 ──────────────────────────────── */}
+          {stage === 'done' && (
+            <div role="status" className="space-y-3 py-10 text-center">
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1, rotate: [0, 15, 0] }}
+                transition={{ type: 'spring', damping: 10, stiffness: 200 }}
+                className="mx-auto flex h-16 w-16 items-center justify-center rounded-full text-3xl text-white"
+                style={{ background: accent }}
+              >✧</motion.div>
+              <p className="text-base font-black text-gray-900 dark:text-white">这一次的落墨已经收进档案</p>
+            </div>
+          )}
+
+          {/* ── 错误 ──────────────────────────────── */}
+          {stage === 'error' && <Notice icon="☁">{err || '出了点问题'}</Notice>}
         </motion.div>
-      </motion.div>
-    </AnimatePresence>
+      </div>
+    </SheetModal>
   );
 }
 
-function Header({
-  confidant,
-  accent,
-  subtitle,
-  onClose,
-  hideClose,
-}: {
-  confidant: Confidant;
-  accent: string;
-  subtitle?: string;
-  onClose: () => void;
-  hideClose?: boolean;
-}) {
-  const card = TAROT_BY_ID[confidant.arcanaId];
+/** 一段文字的新旧对比：旧的划掉放在上面，新的垫一块底 */
+function DiffBlock({ title, prev, next }: { title: string; prev: string; next: string }) {
   return (
-    <div className="flex items-center justify-between mb-2">
-      <div>
-        <h2 className="text-base font-bold text-gray-900 dark:text-white">
-          {confidant.name}
-          <span className="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: `${accent}22`, color: accent }}>
-            Lv.{confidant.intimacy}
-          </span>
-        </h2>
-        <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-          《{card?.name}》{subtitle ? ` · ${subtitle}` : ''}
-        </p>
-      </div>
-      {!hideClose && (
-        <button
-          onClick={onClose}
-          className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 text-gray-500 flex items-center justify-center"
-          aria-label="关闭"
-        >✕</button>
-      )}
-    </div>
-  );
-}
-
-function DiffBlock({ title, prev, next, accent }: { title: string; prev: string; next: string; accent: string }) {
-  return (
-    <div className="space-y-2">
-      <div className="text-[10px] font-bold tracking-widest text-gray-400">{title}</div>
-      <div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200/60 dark:border-gray-700/60 text-xs text-gray-500 dark:text-gray-400 line-through decoration-gray-400/60">
-        {prev || '（无）'}
-      </div>
-      <div className="p-3 rounded-xl text-sm text-gray-800 dark:text-gray-100"
-           style={{ background: `${accent}10`, border: `1px solid ${accent}44` }}>
-        {next}
-      </div>
-    </div>
+    <Field label={title} group>
+      <p className="text-xs leading-relaxed line-through opacity-70">{prev || '（无）'}</p>
+      <p className="vf-group mt-2 text-sm leading-relaxed text-gray-800 dark:text-gray-100">{next}</p>
+    </Field>
   );
 }
 

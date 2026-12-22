@@ -24,9 +24,9 @@ const useTone = () => {
   const channel = useUiChannel();
   return useMemo(() => {
     switch (channel) {
-      case 'p3': return { accent: '#1b57ff', ink: '#0a1230', sub: '#3d4a66', panel: '#ffffff', soft: '#e2f2fa', chip: '#cfeaf6', dark: false, radius: 6 };
-      case 'p4': return { accent: 'var(--ui-accent, #ff8a2b)', ink: '#131313', sub: 'rgba(19,19,19,0.62)', panel: '#fff6d0', soft: 'rgba(19,19,19,0.06)', chip: 'rgba(19,19,19,0.09)', dark: false, radius: 16 };
-      case 'p5': return { accent: '#c00008', ink: '#f0e9df', sub: '#b8b0a4', panel: '#161412', soft: '#2a2724', chip: '#3a3631', dark: true, radius: 4 };
+      case 'p3': return { accent: 'var(--p3r-blue, #1b57ff)', ink: 'var(--p3d-ink, #0a1230)', sub: 'var(--p3d-ink-soft, #3d4a66)', panel: '#ffffff', soft: 'var(--p3d-cyan-faint, #e2f2fa)', chip: 'var(--p3d-cyan-pale, #cfeaf6)', dark: false, radius: 6 };
+      case 'p4': return { accent: 'var(--ui-accent, #ff8a2b)', ink: '#131313', sub: 'rgba(19,19,19,0.62)', panel: 'var(--p4-cream, #fff6d0)', soft: 'rgba(19,19,19,0.06)', chip: 'rgba(19,19,19,0.09)', dark: false, radius: 16 };
+      case 'p5': return { accent: 'var(--p5-red, #c00008)', ink: 'var(--p5-paper, #f0e9df)', sub: '#b8b0a4', panel: '#161412', soft: '#2a2724', chip: '#3a3631', dark: true, radius: 4 };
       default: return { accent: 'var(--color-primary)', ink: 'var(--ui-ink, #111827)', sub: 'var(--ui-muted, #6b7280)', panel: 'var(--ui-paper, #ffffff)', soft: 'rgba(0,0,0,0.05)', chip: 'rgba(0,0,0,0.07)', dark: false, radius: 14 };
     }
   }, [channel]);

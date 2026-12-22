@@ -95,7 +95,10 @@ export function useModalA11y(
       document.removeEventListener('keydown', handleKey);
       const idx = a11yStack.lastIndexOf(token);
       if (idx !== -1) a11yStack.splice(idx, 1);
-      // 关闭时把焦点交还给打开前的元素（仍在文档内才还）——避免键盘/读屏丢失定位
+      // 关闭时把焦点交还给打开前的元素（仍在文档内才还）——避免键盘/读屏丢失定位。
+      // 关的同时别处已经拿到焦点的不抢：动作单点「改」，底下的输入框正在自动聚焦
+      const now = document.activeElement;
+      if (now && now !== document.body && root && !root.contains(now)) return;
       if (previouslyFocused && previouslyFocused.isConnected && typeof previouslyFocused.focus === 'function') {
         previouslyFocused.focus({ preventScroll: true });
       }
