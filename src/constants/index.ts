@@ -235,7 +235,7 @@ export const ACHIEVEMENTS = [
   {
     id: 'battle_allout',
     title: '五面之力',
-    description: '首次发动总攻击——五副面具的力量汇于一击',
+    description: '第一次发动总攻击',
     icon: '💥',
     unlocked: false,
     condition: { type: 'battle_feat' as const, value: 1, feat: 'allout' }
@@ -243,7 +243,7 @@ export const ACHIEVEMENTS = [
   {
     id: 'battle_flawless',
     title: '月下无瑕',
-    description: '一场战斗中不损一滴体力讨伐心魔或强敌',
+    description: '打赢一场强敌战或心魔战，全程没掉过血',
     icon: '🌕',
     unlocked: false,
     condition: { type: 'battle_feat' as const, value: 1, feat: 'flawless' }
@@ -251,7 +251,7 @@ export const ACHIEVEMENTS = [
   {
     id: 'battle_poison_elite',
     title: '蚀骨之谋',
-    description: '让毒素替你终结一名强敌',
+    description: '最后一击来自中毒伤害，打倒一名强敌或心魔',
     icon: '☠️',
     unlocked: false,
     condition: { type: 'battle_feat' as const, value: 1, feat: 'poison_elite' }
@@ -259,7 +259,7 @@ export const ACHIEVEMENTS = [
   {
     id: 'battle_five_masks',
     title: '千面登台',
-    description: '一场战斗中让五副面具全部上场',
+    description: '一场战斗里五副面具都出过手，并且打赢',
     icon: '🎭',
     unlocked: false,
     condition: { type: 'battle_feat' as const, value: 1, feat: 'five_masks' }
@@ -267,7 +267,7 @@ export const ACHIEVEMENTS = [
   {
     id: 'battle_first_clear',
     title: '第一层月光',
-    description: '首次通关一个区层——上方的黑暗开始注视你',
+    description: '第一次打通一个区层',
     icon: '🗼',
     unlocked: false,
     condition: { type: 'battle_feat' as const, value: 1, feat: 'first_clear' }
@@ -275,7 +275,7 @@ export const ACHIEVEMENTS = [
   {
     id: 'battle_night_climb',
     title: '一夜通天',
-    description: '单夜从区层入口一路攀至心魔并将其讨伐',
+    description: '一晚上从区层入口打到心魔，并击败它',
     icon: '🌠',
     unlocked: false,
     condition: { type: 'battle_feat' as const, value: 1, feat: 'night_climb' }

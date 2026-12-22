@@ -2,7 +2,7 @@
  * 战斗演出组件包（批1 拆分：自 BattleModal 抽离 + 引擎 v2 新增件）
  * 纯演出、无战斗逻辑；均为叠加层，由 BattleModal 按 fx 事件挂载。
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { playSound } from '@/utils/feedback';
 
@@ -172,12 +172,14 @@ export function NarrationBox({
     return () => clearInterval(t);
   }, [content, typingDone]);
 
-  // 自动推进：从"打完"起计 4.2s
+  // 自动推进：从"打完"起计 4.2s。回调走 ref：它每次父级重渲染都换新的，放进依赖里计时会一直从头来
+  const onAdvanceRef = useRef(onAdvance);
+  onAdvanceRef.current = onAdvance;
   useEffect(() => {
     if (!canAdvance || !typingDone) return;
-    const timer = setTimeout(onAdvance, 4200);
+    const timer = setTimeout(() => onAdvanceRef.current(), 4200);
     return () => clearTimeout(timer);
-  }, [index, canAdvance, onAdvance, typingDone]);
+  }, [index, canAdvance, typingDone]);
 
   const handleTap = () => {
     if (!canAdvance) return;

@@ -159,6 +159,8 @@ export const BattleArena = () => {
   );
 
   useEffect(() => {
+    // 心魔血已打空却没判胜利的坏档：先补上，再做别的——下面的「异变加深」会把它回满血，那一仗就白打了
+    void useAppStore.getState().healDeadShadow();
     // 第 6 轮 满月心魔：满月当天（App 跨夜开着也算）进战场页就在后台开始显形
     void useAppStore.getState().ensureMoonShadow();
     // 批3：熟练度/解锁字段惰性迁移（存量技能不回锁，unlocked 缺省按当前属性等级置位）
@@ -193,8 +195,9 @@ export const BattleArena = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 胜利结算恢复：status 'victory' 持久化后（刷新 / PWA 被杀）重新拉起 VictoryModal，
-  // 避免奖励悬空、Shadow 尸体被每日回血复活后还得重打一遍
+  // 胜利结算恢复：status 'victory' 持久化后（刷新 / PWA 被杀）重新走一遍胜利流程，
+  // 避免奖励悬空、Shadow 尸体被每日回血复活后还得重打一遍。
+  // 走的是和正常打赢同一条路（handleVictory）：以前这里直接弹领奖屏，心魔节点的 SP、战利品和「第一层月光 / 一夜通天」就都没了
   useEffect(() => {
     // Lv6 终局：三条血归零后 status 也是 'victory'，但结算归 FinalBossFinale 管，不弹胜利屏
     if (battleState?.finalBossStage === 'finale') return;
@@ -218,9 +221,7 @@ export const BattleArena = () => {
       void useAppStore.getState().repairOrphanVictory();
       return;
     }
-    if (battleState.status === 'victory' && !showBattle && !showVictory) {
-      setShowVictory(true);
-    }
+    if (battleState.status === 'victory' && !showBattle && !showVictory) void handleVictory();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [battleState?.status, battleState?.finalBossStage]);
 
@@ -269,13 +270,11 @@ export const BattleArena = () => {
     const st = useAppStore.getState();
     if (st.battleState?.finalBossStage === 'finale') return; // 交给终局演出
     if (st.battleState?.status === 'victory' && st.shadow?.isFinalBoss) { void st.beginFinalBossFinale(); return; } // 伪神不弹胜利屏
-    if (victoryFlowRef.current) return; // handleVictory 在接管
-    if (battleState?.status === 'victory') {
-      setShowVictory(true);
-    }
+    if (st.battleState?.status === 'victory') void handleVictory(); // 已经在走就会自己让开
   };
 
   const handleVictory = async () => {
+    if (victoryFlowRef.current) return;
     victoryFlowRef.current = true;
     try {
       await runVictoryFlow();
@@ -285,18 +284,22 @@ export const BattleArena = () => {
   };
   const runVictoryFlow = async () => {
     setShowBattle(false);
-    if (useAppStore.getState().battleState?.finalBossStage === 'finale') return; // 伪神不走常规心魔结算
-    // 主影节点结算：SP 即发 + 标记通关节点 + 批3 心魔战利品（必得遗物 / 35% 共鸣链 / 25% 誓约石）
-    const bossNode = stratum?.nodes.find(n => n.type === 'boss');
-    if (bossNode && !bossNode.cleared) {
-      const sp = await completeTowerNode(bossNode.id);
-      const drops = await useAppStore.getState().rollTowerLoot('boss', 1);
-      // 回头看看：残响不给属性点、不进档案（VictoryModal 就是发属性点的那一屏，跳过）
-      if (stratum?.revisit) {
-        await useAppStore.getState().defeatShadow();
-        setLootReveal({ source: 'boss', drops, sp });
-        return;
-      }
+    // 从 store 现读：开机恢复时这一份闭包里的可能还是空的
+    const { battleState: bs, stratum: st } = useAppStore.getState();
+    if (bs?.finalBossStage === 'finale') return; // 伪神不走常规心魔结算
+    // 主影节点结算：SP 即发 + 标记通关节点 + 批3 心魔战利品（必得遗物 / 35% 共鸣链 / 25% 誓约石）。
+    // 节点已经结过（抽战利品那一屏时被杀了进程）→ 直接去领奖，不重复发
+    const bossNode = st?.nodes.find(n => n.type === 'boss');
+    const settle = !!bossNode && !bossNode.cleared;
+    const sp = settle ? await completeTowerNode(bossNode.id) : 0;
+    const drops = settle ? await useAppStore.getState().rollTowerLoot('boss', 1) : [];
+    // 回头看看：残响不给属性点、不进档案（VictoryModal 就是发属性点的那一屏，跳过）
+    if (st?.revisit) {
+      await useAppStore.getState().defeatShadow();
+      if (settle) setLootReveal({ source: 'boss', drops, sp });
+      return;
+    }
+    if (settle) {
       // 批4 §6.8：通关类壮举——首区层通关 / 一夜通层（本 session 从区层入口爬到心魔）
       const st4 = useAppStore.getState();
       void st4.recordBattleFeat('first_clear');

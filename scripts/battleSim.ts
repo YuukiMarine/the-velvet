@@ -280,6 +280,24 @@ console.log('── D. 中毒时长口径 ──');
   }
   assert(ticks === 3, 'D: 3 回合中毒应恰好跳伤 3 次', `实际 ${ticks} 次`);
   console.log(`  ✓ 中毒 3 回合 → ${ticks} 跳`);
+
+  // 每回合都补一层：第一回合刚挂上不跳，之后回回都得跳（以前补一层就停一回合，永远毒不死）
+  const setupStack = makeSetup(5, 5);
+  setupStack.playerHp = 9999; setupStack.playerMaxHp = 9999;
+  setupStack.shadow.attackScalePct = 10;
+  const st = new BattleEngine(setupStack);
+  st.openingTurn();
+  st.act({ kind: 'switchMask', attribute: 'dexterity' });
+  let turns = 0;
+  let stackTicks = 0;
+  for (let i = 0; i < 12 && turns < 6 && st.snapshot.over === null; i++) {
+    const r = st.act({ kind: 'skill', skill: poisonSkill });
+    if (r.oneMore) continue; // 追加行动：这一回合还没过完
+    turns++;
+    stackTicks += r.lines.filter(l => l.includes('中毒侵蚀')).length;
+  }
+  assert(stackTicks === turns - 1, 'D: 每回合补毒时，除了刚挂上的那回合都该跳伤', `${turns} 回合只跳了 ${stackTicks} 次`);
+  console.log(`  ✓ 每回合补毒 ${turns} 回合 → ${stackTicks} 跳`);
 }
 
 // ── E. 大招前摇被失衡打断（确定性剧本：充能到 68 → 等前摇 → 一击打断） ──

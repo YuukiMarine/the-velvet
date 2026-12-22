@@ -718,7 +718,16 @@ interface AppState {
   loadBattleData: () => Promise<void>;
   savePersona: (persona: Persona) => Promise<void>;
   saveShadow: (shadow: Shadow) => Promise<void>;
+  /** 整份写回战况。⚠️ 传进来的必须是**这一拍**现读的 get().battleState 改出来的——中间隔过 await 就用 patchBattleState */
   saveBattleState: (state: BattleState) => Promise<void>;
+  /** 改战况的一部分：现读最新的一份、改、写回，一步做完（隔着网络 / 读库之后再写的地方都用它） */
+  patchBattleState: (fn: (cur: BattleState) => Partial<BattleState>) => Promise<void>;
+  /** 心魔战打完一回合：心魔的血和战况放在同一个事务里写 */
+  saveBattleTurn: (shadow: Shadow, state: BattleState) => Promise<void>;
+  /** 心魔血已经打空、状态却没写成胜利的坏档 → 补成胜利（战场页见到 victory 会照常结算发奖）；返回有没有补 */
+  healDeadShadow: () => Promise<boolean>;
+  /** 领完奖 / 演出收尾：把心魔本体从内存和库里一起拿掉 */
+  clearShadow: () => Promise<void>;
   earnSP: (amount: number) => Promise<void>;
   // ── 满月心魔（第 6 轮 · PRD §11.6）──
   /** 满月当天：建本月的月度心魔并在后台生成；满月那天没进战场的过后作废；生成到一半被杀的接着跑 */
@@ -1251,8 +1260,26 @@ function settingsEquivalent(a: Settings | undefined, b: Settings): boolean {
 
 /** 通知重排的合并计时（第 4 轮）：记一条 + 完成待办各叫一次 syncNotifications，实际只排一次 */
 let notifSyncPending: { promise: Promise<void>; resolve: () => void; timer: ReturnType<typeof setTimeout> } | null = null;
+/**
+ * 战场四张单例表（人格 / 心魔 / 战况 / 区层）的写入口径（第 39 批）：**内存先改、库随后落**，每写一次这个数 +1。
+ *
+ * 以前是反过来的：先 `await db.put(state)`，落完库才 `set`。而一场胜利收尾会在同一拍里发出五六笔
+ * 「读当前战况 → 改一处 → 整份写回」（面具羁绊、登塔统计、壮举、节点结算、掉落），它们读到的是同一份旧快照，
+ * 后写的把先写的整份盖掉——毒杀 / 无伤的壮举就是这么没的：写进去了，又被后面那笔不含它的快照冲回去，
+ * 紧接着 unlockAchievement 一查进度是 0，静默放弃。内存先改之后，「读 → 改 → 写」在一拍里做完，谁也看不到旧的。
+ *
+ * loadBattleData 读库要好几拍：读的时候有人写过（这个数变了），手里那份就可能是写之前的，得重读，不能拿去盖内存。
+ */
+let battleWriteSeq = 0;
 /** 战场壮举写入串行锁：一场胜利会连发好几笔，见 recordBattleFeat 的注释 */
 let featWriteLock: Promise<void> = Promise.resolve();
+/** 排队等着弹的「成就解锁」（一次解锁好几个时一张张来） */
+const achievementQueue: Array<{ id: string; title: string }> = [];
+
+/** 改背包的一部分：现读最新的一份再改（前面常隔着一次存人格面具，别拿那之前的背包写回去） */
+async function patchArsenal(get: () => AppState, fn: (cur: BattleArsenal) => Partial<BattleArsenal>): Promise<void> {
+  await get().patchBattleState(bs => (bs.arsenal ? { arsenal: { ...bs.arsenal, ...fn(bs.arsenal) } } : {}));
+}
 
 /** 满月心魔换进当前回廊环的顶层（shadows 单例 = 这一环的守卫） */
 async function installMoonGuard(get: () => AppState, ms: MoonShadowState): Promise<void> {
@@ -3174,8 +3201,8 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   loadData: async () => {
     try {
-      const attributes = await db.attributes.toArray();
-      const activities = await db.activities.orderBy('date').reverse().toArray();
+      let attributes = await db.attributes.toArray();
+      let activities = await db.activities.orderBy('date').reverse().toArray();
       const achievements = await db.achievements.toArray();
       let skills = await db.skills.toArray();
        const settingsArray = await db.settings.toArray();
@@ -3220,7 +3247,11 @@ export const useAppStore = create<AppState>((set, get) => ({
 
       // 少数系统成就的口径跟着代码走（第 31 批）：还没解锁的，描述 / 条件和代码里不一样就更新——存量用户库里存的是
       // 当初补种时的那份，代码改了也到不了他们那儿。只同步列在这里的几条：别的系统成就的描述会被属性改名改写，不能一刀切
-      const SYNC_DEFINITION_IDS = new Set(['quest_taker']);
+      const SYNC_DEFINITION_IDS = new Set([
+        'quest_taker',
+        // 第 39 批：战场成就把条件写清楚了（毒杀放宽到心魔也算）
+        'battle_allout', 'battle_flawless', 'battle_poison_elite', 'battle_five_masks', 'battle_first_clear', 'battle_night_climb',
+      ]);
       for (const def of ACHIEVEMENTS) {
         if (!SYNC_DEFINITION_IDS.has(def.id)) continue;
         const row = achievements.find(a => a.id === def.id);
@@ -3421,7 +3452,17 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   setAchievementNotification: (notification) => {
-    set({ achievementNotification: notification });
+    if (notification) {
+      const cur = get().achievementNotification;
+      if (!cur) { set({ achievementNotification: notification }); return; }
+      // 已经有一张在弹（一场硬仗常常一口气解锁两三个）：排到后面，以前是后来的把前面的顶掉，只看得见最后一个
+      if (cur.id !== notification.id && !achievementQueue.some(q => q.id === notification.id)) achievementQueue.push(notification);
+      return;
+    }
+    set({ achievementNotification: null });
+    const next = achievementQueue.shift();
+    // 隔一小会儿再弹下一张：上一张先卸掉，进场动画和自动关闭的计时才会重来
+    if (next) setTimeout(() => get().setAchievementNotification(next), 350);
   },
 
   setSkillNotification: (notification) => {
@@ -3455,6 +3496,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       resetNavigatorThread();
     } catch { /* 尚未加载过黑猫模块则无需重置 */ }
 
+    achievementQueue.length = 0;
+    battleWriteSeq++;
     set({
       user: null,
       attributes: [],
@@ -5179,7 +5222,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     return decayInflight;
   },
 
-  // 返回明天将要扣减的属性（今天是连续无增长天，明天会触decay  // 逻辑：今+ 过去2天（天）均无增长，且今天没有decay记录（已经decay就不再预警）  // 且距离开启日至少2 天（否则明天也不会触发）
   // ── F5 心相记账 ──────────────────────────────────────────
   loadLedger: async () => {
     if (loadLedgerInflight) return loadLedgerInflight;
@@ -5823,12 +5865,22 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   loadBattleData: async () => {
     try {
-      const [personas, shadows, battleStates, strata] = await Promise.all([
+      const readAll = () => Promise.all([
         db.personas.toArray(),
         db.shadows.toArray(),
         db.battleStates.toArray(),
         db.strata.toArray(),
       ]);
+      let seq = battleWriteSeq;
+      let rows = await readAll();
+      // 读库这几拍里有人写过战场数据 → 手里这份可能是写之前的，重读（写已经排在前面，重读一定读得到）。
+      // 一直有人在写就算了：内存里的本来就是最新的，不拿库里的盖它
+      for (let i = 0; i < 3 && seq !== battleWriteSeq; i++) {
+        seq = battleWriteSeq;
+        rows = await readAll();
+      }
+      if (seq !== battleWriteSeq) return;
+      const [personas, shadows, battleStates, strata] = rows;
       const latestStratum = strata
         .slice()
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0] || null;
@@ -5849,29 +5901,71 @@ export const useAppStore = create<AppState>((set, get) => ({
           memoryEcho: memoryEchoCandidates(get().activities).length >= MEMORY_ECHO_MIN_CANDIDATES,
           chestSp: (floor) => nodeSpReward(sh.level, floor, 0, Math.random) + 5,
         });
-        await db.strata.put(migrated);
-        set({ stratum: migrated });
+        await get().saveStratum(migrated);
       }
       // 满月心魔（第 6 轮）：满月当天第一次打开就在后台开始显形
       void get().ensureMoonShadow();
     } catch { /* ignore */ }
   },
 
+  // 四个写入口都是「内存先改、库随后落」（见 battleWriteSeq 的注释）。
+  // 「清表 + 写入」包成一个事务：以前是分开的两步，正好卡在中间读库的那一次会读到空表，心魔本体就从内存里消失了
   savePersona: async (persona: Persona) => {
-    await db.personas.clear();
-    await db.personas.put(persona);
+    battleWriteSeq++;
     set({ persona });
+    await db.transaction('rw', db.personas, async () => {
+      await db.personas.clear();
+      await db.personas.put(persona);
+    });
   },
 
   saveShadow: async (shadow: Shadow) => {
-    await db.shadows.clear();
-    await db.shadows.put(shadow);
+    battleWriteSeq++;
     set({ shadow });
+    await db.transaction('rw', db.shadows, async () => {
+      await db.shadows.clear();
+      await db.shadows.put(shadow);
+    });
+  },
+
+  clearShadow: async () => {
+    battleWriteSeq++;
+    set({ shadow: null });
+    await db.shadows.clear();
   },
 
   saveBattleState: async (state: BattleState) => {
-    await db.battleStates.put(state);
+    battleWriteSeq++;
     set({ battleState: state });
+    await db.battleStates.put(state);
+  },
+
+  patchBattleState: async (fn) => {
+    const cur = get().battleState;
+    if (!cur) return;
+    await get().saveBattleState({ ...cur, ...fn(cur) });
+  },
+
+  // 分两笔写的话，中间被杀进程就会留下「血已经是 0、状态还在战斗中」的坏档
+  saveBattleTurn: async (shadow, state) => {
+    battleWriteSeq++;
+    set({ shadow, battleState: state });
+    await db.transaction('rw', db.shadows, db.battleStates, async () => {
+      await db.shadows.clear();
+      await db.shadows.put(shadow);
+      await db.battleStates.put(state);
+    });
+  },
+
+  healDeadShadow: async () => {
+    const { battleState: bs, shadow: sh, stratum: st } = get();
+    if (!bs || !sh || bs.status === 'victory' || st?.status !== 'climbing') return false;
+    // 只有真有这条血、而且打空了才算（currentHp2 / 3 没写过 = 还没打到，按满血看）
+    const empty = (hp: number | undefined, max: number | undefined) => max === undefined || (hp ?? max) <= 0;
+    if (sh.currentHp > 0 || !empty(sh.currentHp2, sh.maxHp2) || !empty(sh.currentHp3, sh.maxHp3)) return false;
+    console.warn('[battle] 心魔血已打空但状态没写成胜利：补成胜利');
+    await get().saveBattleState({ ...bs, status: 'victory' });
+    return true;
   },
 
   earnSP: async (amount: number) => {
@@ -5964,16 +6058,11 @@ export const useAppStore = create<AppState>((set, get) => ({
       shadow.currentHp <= 0 && (shadow.currentHp2 ?? shadow.maxHp2) > 0;
     const newStatus = alreadyPhase2 ? 'shadow_phase2' as const : 'in_battle' as const;
     const updated = { ...battleState, playerHp: maxHp, playerMaxHp: maxHp, status: newStatus, lastChallengeDate: toLocalDateKey() };
-    set({ battleState: updated });
-    get().saveBattleState(updated);
+    void get().saveBattleState(updated);
   },
 
   endBattleSession: () => {
-    const { battleState } = get();
-    if (!battleState) return;
-    const updated = { ...battleState, status: 'idle' as const };
-    set({ battleState: updated });
-    get().saveBattleState(updated);
+    void get().patchBattleState(() => ({ status: 'idle' }));
   },
 
   defeatShadow: async () => {
@@ -6039,16 +6128,15 @@ export const useAppStore = create<AppState>((set, get) => ({
         ? { ...battleState.moonShadow, status: 'defeated' as const, name: shadow!.name }
         : battleState.moonShadow,
     };
-    await get().saveBattleState(updated);
+    // 批2：区层主影被击破 → 区层通关（上方新区层随「显形仪式」解锁；深渊环通关 → 同晚可深入下一环）。
+    // 和战况在同一拍里写：只写了一半的话，下次进来会以为奖还没领
+    const writes = [get().saveBattleState(updated)];
+    if (stratum && stratum.status === 'climbing') writes.push(get().saveStratum({ ...stratum, status: 'cleared' }));
+    await Promise.all(writes);
     if (isMoon && shadow) {
       await get().earnSP(MOON_BOSS_SP);
       const dk = toLocalDateKey();
       await db.stamps.put({ id: `${dk}-moon`, kind: 'moon', name: shadow.name, date: dk, year: Number(dk.slice(0, 4)), collectedAt: new Date().toISOString() });
-    }
-    // 批2：区层主影被击破 → 区层通关（上方新区层随「显形仪式」解锁；深渊环通关 → 同晚可深入下一环）
-    const st = get().stratum;
-    if (st && st.status === 'climbing') {
-      await get().saveStratum({ ...st, status: 'cleared' });
     }
   },
 
@@ -6065,40 +6153,41 @@ export const useAppStore = create<AppState>((set, get) => ({
     const { battleState: prev } = get();
     const preservedSp = prev?.sp ?? 0;
     const preservedTotalSp = prev?.totalSpEarned ?? 0;
+    const freshState: BattleState | null = preservedSp > 0
+      ? {
+          id: 'current',
+          playerHp: 10,
+          playerMaxHp: 10,
+          sp: preservedSp,
+          totalSpEarned: preservedTotalSp,
+          status: 'idle',
+          shadowsDefeated: 0,
+        }
+      : null;
+    battleWriteSeq++;
+    set({ persona: null, shadow: null, battleState: freshState, stratum: null });
     await db.personas.clear();
     await db.shadows.clear();
     await db.battleStates.clear();
     await db.strata.clear();
-    if (preservedSp > 0) {
-      const freshState: BattleState = {
-        id: 'current',
-        playerHp: 10,
-        playerMaxHp: 10,
-        sp: preservedSp,
-        totalSpEarned: preservedTotalSp,
-        status: 'idle',
-        shadowsDefeated: 0,
-      };
-      await db.battleStates.put(freshState);
-      set({ persona: null, shadow: null, battleState: freshState, stratum: null });
-    } else {
-      set({ persona: null, shadow: null, battleState: null, stratum: null });
-    }
+    if (freshState) await db.battleStates.put(freshState);
   },
 
   equipMask: async (attr: AttributeId | null) => {
     const { persona } = get();
     if (!persona) return;
     const updated = { ...persona, equippedMaskAttribute: attr };
-    await db.personas.put(updated);
+    battleWriteSeq++;
     set({ persona: updated });
+    await db.personas.put(updated);
   },
 
   // ── 影时间高塔（批2）：区层攀登 ─────────────────────────
 
   saveStratum: async (s: TowerStratum) => {
-    await db.strata.put(s);
+    battleWriteSeq++;
     set({ stratum: s });
+    await db.strata.put(s);
   },
 
   revealStratum: async ({ level, name, description, themeAttribute, boss: rawBoss }) => {
@@ -6207,7 +6296,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     const { nodeSpPct } = towerRelicBonus(battleState.arsenal?.relics);
     if (sp > 0 && nodeSpPct > 0) sp = Math.round(sp * (1 + nodeSpPct));
     const nodes = stratum.nodes.map(n => (n.id === nodeId ? { ...n, cleared: true } : n));
-    await get().saveStratum({ ...stratum, nodes });
+    // 「节点算打完了」和「SP 发了」在同一拍里写，不会只落一半
+    const cleared = get().saveStratum({ ...stratum, nodes });
     const bs = get().battleState!;
     const ts = bs.towerSession;
     const session = ts && ts.dateKey === toLocalDateKey()
@@ -6219,7 +6309,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           spEarned: ts.spEarned + sp,
         }
       : ts;
-    await get().saveBattleState({ ...bs, sp: bs.sp + sp, towerSession: session });
+    await Promise.all([cleared, get().saveBattleState({ ...bs, sp: bs.sp + sp, towerSession: session })]);
     return sp;
   },
 
@@ -6674,25 +6764,17 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!bs) return;
     const parked = bs.parkedStratum;
     const parkedShadow = bs.parkedShadow;
-    if (parked) {
-      await db.strata.clear();
-      await db.strata.put(parked);
-      set({ stratum: parked });
-    } else {
-      await db.strata.clear();
-      set({ stratum: null });
-    }
-    await db.shadows.clear();
-    if (parkedShadow) {
-      await db.shadows.put(parkedShadow);
-      set({ shadow: parkedShadow });
-    } else {
-      set({ shadow: null });
-    }
+    // 三样一起在内存里换好（中间不隔 await）：不然有一瞬间是「主塔的层 + 残响的心魔」
     const next = { ...bs, status: 'idle' as const };
     delete next.parkedStratum;
     delete next.parkedShadow;
-    await get().saveBattleState(next);
+    battleWriteSeq++;
+    set({ stratum: parked ?? null, shadow: parkedShadow ?? null, battleState: next });
+    await db.strata.clear();
+    if (parked) await db.strata.put(parked);
+    await db.shadows.clear();
+    if (parkedShadow) await db.shadows.put(parkedShadow);
+    await db.battleStates.put(next);
   },
 
   // ── 满月心魔（第 6 轮 · PRD §11.6）──────────────────────────────
@@ -6721,12 +6803,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     const slot = fullMoonSlotOnDay(now);
     if (slot === null || ms?.slot === slot) return;
     const month = monthKeyOf(now);
+    // 上面 import 过一次，战况可能已经变了：写之前按最新的一份算
+    const cur = get().battleState;
+    if (!cur || cur.moonShadow?.slot === slot) return;
     // 今天已经进过战场才走到这里（App 跨夜一直开着）：这个月忽略
-    if (bs.lastChallengeDate === today) {
-      await get().saveBattleState({ ...bs, moonShadow: { slot, month, date: today, status: 'skipped', eligible: false } });
+    if (cur.lastChallengeDate === today) {
+      await get().saveBattleState({ ...cur, moonShadow: { slot, month, date: today, status: 'skipped', eligible: false } });
       return;
     }
-    await get().saveBattleState({ ...bs, moonShadow: { slot, month, date: today, status: 'generating' } });
+    await get().saveBattleState({ ...cur, moonShadow: { slot, month, date: today, status: 'generating' } });
     void job.startMoonJob(slot);
   },
 
@@ -6955,10 +7040,9 @@ export const useAppStore = create<AppState>((set, get) => ({
         socket: { stoneId: stone.id, kind: stone.kind, value: stone.value, permanent: true },
       } : s)),
     };
-    // 石头消耗：从背包移除（烧进技能里了）
-    const nextArsenal = { ...arsenal, myths: arsenal.myths.filter(m => m.id !== stoneId) };
     await get().savePersona({ ...persona, skills: nextSkills });
-    await get().saveBattleState({ ...get().battleState!, arsenal: nextArsenal });
+    // 石头消耗：从背包移除（烧进技能里了）
+    await patchArsenal(get, a => ({ myths: a.myths.filter(m => m.id !== stoneId) }));
     return null;
   },
 
@@ -6981,15 +7065,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (cached) oathSkill = { ...oathSkill, name: cached.name, description: cached.description };
     const nextSkills = { ...persona.skills, [attr]: skills.map((s, i) => (i === idx ? oathSkill : s)) };
     await get().savePersona({ ...persona, skills: nextSkills });
-    await get().saveBattleState({
-      ...get().battleState!,
-      arsenal: { ...arsenal, oaths: arsenal.oaths.map(o => (o.id === stoneId ? { ...o, equippedAttr: attr } : o)) },
-    });
+    await patchArsenal(get, a => ({ oaths: a.oaths.map(o => (o.id === stoneId ? { ...o, equippedAttr: attr } : o)) }));
     return null;
   },
 
   unequipOathStone: async (attr) => {
-    const { persona, battleState: bs } = get();
+    const { persona } = get();
     if (!persona) return;
     const skills = persona.skills[attr];
     const oathSkill = skills.find(s => s.oath);
@@ -6998,17 +7079,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     // 完整可逆：原技能快照恢复（保留置换期间攒下的熟练度不回写——快照即当时状态）
     const nextSkills = { ...persona.skills, [attr]: skills.map(s => (s.oath ? s.oath.original : s)) };
     await get().savePersona({ ...persona, skills: nextSkills });
-    const arsenal = bs?.arsenal;
-    if (bs && arsenal) {
-      await get().saveBattleState({
-        ...get().battleState!,
-        arsenal: { ...arsenal, oaths: arsenal.oaths.map(o => (o.id === stoneId ? { ...o, equippedAttr: undefined } : o)) },
-      });
-    }
+    await patchArsenal(get, a => ({ oaths: a.oaths.map(o => (o.id === stoneId ? { ...o, equippedAttr: undefined } : o)) }));
   },
 
   renameOathSkill: async (attr, name, description) => {
-    const { persona, battleState: bs } = get();
+    const { persona } = get();
     if (!persona) return;
     const skills = persona.skills[attr];
     const oathSkill = skills.find(s => s.oath);
@@ -7016,18 +7091,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     const nextSkills = { ...persona.skills, [attr]: skills.map(s => (s.oath ? { ...s, name, description } : s)) };
     await get().savePersona({ ...persona, skills: nextSkills });
     // 缓存到石头：重复装备不再调 AI
-    const arsenal = bs?.arsenal;
-    if (bs && arsenal) {
-      await get().saveBattleState({
-        ...get().battleState!,
-        arsenal: {
-          ...arsenal,
-          oaths: arsenal.oaths.map(o => (o.id === oathSkill.oath!.stoneId
-            ? { ...o, namedCache: { ...o.namedCache, [attr]: { name, description } } }
-            : o)),
-        },
-      });
-    }
+    await patchArsenal(get, a => ({
+      oaths: a.oaths.map(o => (o.id === oathSkill.oath!.stoneId
+        ? { ...o, namedCache: { ...o.namedCache, [attr]: { name, description } } }
+        : o)),
+    }));
   },
 
   setActiveChain: async (key) => {

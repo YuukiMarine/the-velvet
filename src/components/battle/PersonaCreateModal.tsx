@@ -136,7 +136,7 @@ const P5StepRow = ({ current }: { current: number }) => (
 );
 
 export function PersonaCreateModal({ isOpen, onClose }: Props) {
-  const { settings, savePersona, saveBattleState, battleState, user } = useAppStore(useShallow(s => ({ settings: s.settings, savePersona: s.savePersona, saveBattleState: s.saveBattleState, battleState: s.battleState, user: s.user })));
+  const { settings, savePersona, saveBattleState, user } = useAppStore(useShallow(s => ({ settings: s.settings, savePersona: s.savePersona, saveBattleState: s.saveBattleState, user: s.user })));
 
   const hasApi = aiConfigured(settings);
 
@@ -250,7 +250,8 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
       };
       await savePersona(persona);
 
-      if (!battleState) {
+      // 召唤要等 AI 一两分钟：现查一次，别用打开弹窗时的那份判断——中途从云端拉回来的战况会被空档盖掉
+      if (!useAppStore.getState().battleState) {
         const bs: BattleState = {
           id: 'current',
           playerHp: settings.battlePlayerMaxHp ?? PLAYER_BASE_HP,

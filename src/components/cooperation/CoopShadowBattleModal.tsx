@@ -326,11 +326,8 @@ export function CoopShadowBattleModal({ isOpen, shadow: shadowProp, partnerName,
         history: useCloudSocialStore.getState().coopShadows,
       });
 
-      // 联机模式玩家没有血条 —— 只扣 SP
-      await useAppStore.getState().saveBattleState({
-        ...battleState,
-        sp: battleState.sp - skill.spCost,
-      });
+      // 联机模式玩家没有血条 —— 只扣 SP。上面隔了一次网络请求，按这一刻的战况扣，别拿出手前的快照写回去
+      await useAppStore.getState().patchBattleState(bs => ({ sp: Math.max(0, bs.sp - skill.spCost) }));
 
       upsertCoopShadow(result.updatedShadow);
       setAttackLog(prev => [result.attack, ...prev]);

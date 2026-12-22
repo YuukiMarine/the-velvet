@@ -306,6 +306,14 @@ describe('合并引擎的比较口径（和自动同步同一个）', () => {
     expect(r.rows).toEqual([local]);
   });
 
+  it('战场状态按选的一边，但两台设备各自做到过的壮举都留着（毒杀 / 无伤这些成就按它判）', () => {
+    const row = (sp: number, battleFeats?: string[]) => ({ id: 'current', sp, ...(battleFeats ? { battleFeats } : {}) });
+    const merged = (l: Record<string, unknown>, c: Record<string, unknown>, wins: 'local' | 'cloud' = 'local') => mergeTable('battleStates', [l], [c], { ...opts, conflictWins: wins }).rows[0];
+    expect(merged(row(10, ['flawless', 'allout']), row(20, ['poison_elite', 'allout']))).toEqual(row(10, ['flawless', 'allout', 'poison_elite']));
+    expect(merged(row(10), row(20, ['poison_elite']))).toEqual(row(10, ['poison_elite']));
+    expect(merged(row(10), row(20), 'cloud')).toEqual(row(20));
+  });
+
   it('助手记忆的召回簿记：同一条取两边大的，别的字段照 base', () => {
     const mine: Row = { id: 'm1', text: '喜欢喝茶', recallCount: 5, usedCount: 1, lastRecalledAt: '2026-12-02T00:00:00.000Z', followUpOffered: 1 };
     const theirs: Row = { id: 'm1', text: '喜欢喝热茶', recallCount: 2, usedCount: 4, lastRecalledAt: '2026-12-01T00:00:00.000Z', followUpOffered: 2 };

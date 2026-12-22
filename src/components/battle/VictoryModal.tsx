@@ -10,7 +10,6 @@ import { HP_BONUS_PER_DEFEAT, ATTR_REWARD_PER_DEFEAT } from '@/constants';
 import { MOON_BOSS_SP } from '@/battle/numbers';
 import { monthLabelOf } from '@/battle/moonBoss';
 import { orphanBossOf } from '@/battle/tower';
-import { db } from '@/db';
 import { useBackHandler } from '@/utils/useBackHandler';
 
 interface Props {
@@ -106,9 +105,7 @@ export function VictoryModal({ isOpen, onClose }: Props) {
         awardedRef.current = true;
       }
       await defeatShadow();
-      // Clear shadow from store and DB
-      await db.shadows.clear();
-      useAppStore.setState({ shadow: null });
+      await useAppStore.getState().clearShadow();
     } catch (err) {
       claimingRef.current = false; // 没领成：放开锁让用户再点一次
       setClaiming(false);
