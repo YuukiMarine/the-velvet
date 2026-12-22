@@ -2,7 +2,7 @@
  * 底部栏自定义（第 38 批 j）：首页和助手固定，其余三格由用户在设置里挑。
  *
  * 这里只有纯逻辑——有哪些候选、设置里存的那份怎么解析成真正显示的三格、哪一格算「当前页」、点一下该做什么。
- * 图标和长相在 components/Navigation，设置里的选择器在 components/settings/BottomNavPicker。
+ * 图标和长相在 components/Navigation，换底部栏在 components/nav/NavEditor。
  *
  * 宽屏的左侧栏跟着同一份设置走（见 sidebarNavIds）：三格之外补上「记账」和「菜单」，侧栏地方够，入口不能少。
  */

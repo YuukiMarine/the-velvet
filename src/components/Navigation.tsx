@@ -1,10 +1,10 @@
 import { motion } from 'motion/react';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import type { MouseEvent as ReactMouseEvent } from 'react';
+import { Suspense, lazy, memo, useEffect, useMemo, useRef, useState } from 'react';
+import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { useAppStore } from '@/store';
 import { useNavigatorStore } from '@/store/navigator';
 import { useAIJobs } from '@/utils/aiJobs';
-import { triggerNavFeedback, triggerWheelOpenFeedback } from '@/utils/feedback';
+import { triggerLightHaptic, triggerNavFeedback, triggerWheelOpenFeedback } from '@/utils/feedback';
 import { springSnappy } from '@/utils/motion';
 import { zClass } from '@/utils/zIndex';
 import { RadialQuickNav } from '@/components/RadialQuickNav';
@@ -16,6 +16,9 @@ import { P5R, roughQuad, starPts } from '@/components/p5r/kit';
 import { TrialStrip } from '@/components/trial/TrialStrip';
 import { activeNavId, navEntry, navPress, resolveBottomNav, sidebarNavIds } from '@/utils/bottomNav';
 import type { NavEntryId, NavPress } from '@/utils/bottomNav';
+
+// 长按底部栏出来的「换底部栏」（第 38 批 ee）：用到才下载
+const NavEditorSheet = lazy(() => import('@/components/nav/NavEditorSheet'));
 
 // P5 侧栏选中角标的五角星点集（模块级算一次）
 const starPtsSidebar = starPts(50, 50, 48);
@@ -178,11 +181,18 @@ const NAV_ICONS: Record<NavEntryId, NavIcon> = {
 
 const toNavItem = (id: NavEntryId): NavItem => ({ id, label: navEntry(id).label, Icon: NAV_ICONS[id] });
 
-/** 设置里的选择器要画同一套图标（components/settings/BottomNavPicker） */
-export const NavEntryIcon = ({ id, filled }: { id: NavEntryId | 'dashboard'; filled?: boolean }) => {
-  const Icon = id === 'dashboard' ? HomeIcon : NAV_ICONS[id];
+/** 「换底部栏」（components/nav/NavEditor）要照着真底栏画，用同一套图标 */
+export const NavEntryIcon = ({ id, filled }: { id: NavEntryId; filled?: boolean }) => {
+  const Icon = NAV_ICONS[id];
   return <Icon filled={filled} />;
 };
+/** P5 首页格：设计稿首格是描边五角星 */
+const HomeStar = () => (
+  <svg viewBox="0 0 100 100" className="h-6 w-6" aria-hidden>
+    <polygon points={starPtsSidebar} fill="none" stroke="currentColor" strokeWidth={9} strokeLinejoin="miter" />
+  </svg>
+);
+export const NavHomeIcon = () => (useUiChannel() === 'p5' ? <HomeStar /> : <HomeIcon />);
 export { CatSilhouetteIcon };
 
 /** 底部栏可自定义的三格。选择器返回字符串：设置里别的字段怎么变都不会让导航重渲染 */
@@ -383,9 +393,42 @@ const SidebarInner = () => {
   );
 };
 
+type HoldProps = Pick<React.HTMLAttributes<HTMLButtonElement>, 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerLeave' | 'onPointerCancel' | 'onContextMenu'>;
+
+/** 长按已经用掉了这一下：松手后补来的那次点击不管落在谁身上（底栏的格子、刚弹出来的面板）都吃掉 */
+const swallowNextClick = () => {
+  const eat = (e: MouseEvent) => { e.stopPropagation(); e.preventDefault(); };
+  const off = () => window.removeEventListener('click', eat, true);
+  const up = () => { window.setTimeout(off, 350); window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true); window.removeEventListener('touchend', up, true); };
+  window.addEventListener('click', eat, true);
+  window.addEventListener('pointerup', up, true);
+  window.addEventListener('pointercancel', up, true);
+  window.addEventListener('touchend', up, true);
+};
+/** 长按半秒（同中间的助手），手指挪开就不算 */
+const useHoldTab = (run: () => void): HoldProps => {
+  const s = useRef({ timer: 0, x: 0, y: 0 }), fn = useRef(run);
+  fn.current = run;
+  useEffect(() => { const h = s.current; return () => window.clearTimeout(h.timer); }, []);
+  return useMemo(() => {
+    const h = s.current, stop = () => window.clearTimeout(h.timer);
+    return {
+      onPointerDown: (e: ReactPointerEvent) => {
+        stop();
+        if (e.button !== 0) return;
+        h.x = e.clientX; h.y = e.clientY;
+        h.timer = window.setTimeout(() => { swallowNextClick(); fn.current(); }, 500);
+      },
+      onPointerMove: (e: ReactPointerEvent) => { if (Math.hypot(e.clientX - h.x, e.clientY - h.y) > 10) stop(); },
+      onPointerUp: stop, onPointerLeave: stop, onPointerCancel: stop,
+      onContextMenu: (e: ReactMouseEvent) => e.preventDefault(),
+    };
+  }, []);
+};
+
 /** 常规 tab（移动端）：激活指示条 = 斜切平行四边形，layoutId 在四格之间滑动。
  *  P4：奶油圆顶瓷砖 + 橙星角标；P3：整格蓝斜块白字；其余：顶部小条。 */
-const NavTab = ({ item, active, onSelect, p3 = false, p5 = false }: { item: NavItem; active: boolean; onSelect: (e: ReactMouseEvent<HTMLButtonElement>) => void; p3?: boolean; p5?: boolean }) => {
+const NavTab = ({ item, active, onSelect, hold, p3 = false, p5 = false }: { item: NavItem; active: boolean; onSelect: (e: ReactMouseEvent<HTMLButtonElement>) => void; hold: HoldProps; p3?: boolean; p5?: boolean }) => {
   const isP4 = useUiChannel() === 'p4';
 
   if (p5) {
@@ -396,9 +439,10 @@ const NavTab = ({ item, active, onSelect, p3 = false, p5 = false }: { item: NavI
       <motion.button
         whileTap={{ scale: 0.93 }}
         onClick={onSelect}
+        {...hold}
         aria-current={active ? 'page' : undefined}
         data-nav-id={item.id}
-        className={`relative mx-1 flex h-[54px] flex-1 cursor-pointer flex-col items-center justify-center self-center ${active ? 'text-white' : 'text-[#f0e9df]'}`}
+        className={`relative mx-1 flex h-[54px] flex-1 cursor-pointer select-none flex-col items-center justify-center self-center ${active ? 'text-white' : 'text-[#f0e9df]'}`}
       >
         <span aria-hidden className="absolute inset-0" style={{ background: P5R.paper, clipPath: roughQuad(seed, 5) }} />
         <span aria-hidden className="absolute inset-[2.5px]" style={{ background: active ? P5R.red : '#050505', clipPath: roughQuad(seed + 0.3, 4) }} />
@@ -406,13 +450,7 @@ const NavTab = ({ item, active, onSelect, p3 = false, p5 = false }: { item: NavI
           className="relative flex flex-col items-center justify-center gap-1"
           style={{ transform: 'translateY(var(--bottom-nav-content-shift, 0px))' }}
         >
-          {item.id === 'dashboard' ? (
-            <svg viewBox="0 0 100 100" className="h-6 w-6" aria-hidden>
-              <polygon points={starPtsSidebar} fill="none" stroke="currentColor" strokeWidth={9} strokeLinejoin="miter" />
-            </svg>
-          ) : (
-            <item.Icon filled={active} />
-          )}
+          {item.id === 'dashboard' ? <HomeStar /> : <item.Icon filled={active} />}
           <span className="text-[10px] font-black leading-none">{item.label}</span>
         </div>
       </motion.button>
@@ -424,9 +462,10 @@ const NavTab = ({ item, active, onSelect, p3 = false, p5 = false }: { item: NavI
       <motion.button
         whileTap={{ scale: 0.92 }}
         onClick={onSelect}
+        {...hold}
         aria-current={active ? 'page' : undefined}
         data-nav-id={item.id}
-        className="relative mx-0.5 flex h-full flex-1 cursor-pointer flex-col items-center justify-center rounded-t-2xl bg-[var(--ui-paper)] text-[#131313]"
+        className="relative mx-0.5 flex h-full flex-1 cursor-pointer select-none flex-col items-center justify-center rounded-t-2xl bg-[var(--ui-paper)] text-[#131313]"
       >
         {active && (
           <P4Sparkle
@@ -450,9 +489,10 @@ const NavTab = ({ item, active, onSelect, p3 = false, p5 = false }: { item: NavI
     <motion.button
       whileTap={{ scale: 0.88 }}
       onClick={onSelect}
+      {...hold}
       aria-current={active ? 'page' : undefined}
       data-nav-id={item.id}
-      className={`relative flex flex-col items-center justify-center flex-1 h-full cursor-pointer transition-colors duration-150 ${
+      className={`relative flex flex-col items-center justify-center flex-1 h-full cursor-pointer select-none transition-colors duration-150 ${
         active ? (p3 ? 'text-white' : 'text-primary') : 'text-gray-400 dark:text-gray-500'
       }`}
     >
@@ -588,6 +628,10 @@ const BottomNavInner = () => {
   const holdTimer = useRef<number | null>(null);
   const suppressClick = useRef(false);
 
+  // 第 38 批 ee：长按首页 / 三格里任意一格 → 换底部栏。null = 还没打开过（那一包还没下载）
+  const [editing, setEditing] = useState<boolean | null>(null);
+  const holdTab = useHoldTab(() => { triggerLightHaptic(); setEditing(true); });
+
   // iOS PWA 底部错位补偿：量出 #root 与本栏底边的差，写进 --bottom-nav-overhang
   const navRef = useRef<HTMLElement>(null);
   useNavOverhangProbe(navRef);
@@ -631,6 +675,7 @@ const BottomNavInner = () => {
         p3={p3}
         p5={p5}
         active={active}
+        hold={holdTab}
         onSelect={(e) => {
           triggerNavFeedback();
           /**
@@ -782,6 +827,7 @@ const BottomNavInner = () => {
         onClose={() => setWheelOpen(false)}
         onNavigate={wheelNavigate}
       />
+      {editing !== null && <Suspense fallback={null}><NavEditorSheet isOpen={editing} onClose={() => setEditing(false)} /></Suspense>}
     </motion.nav>
   );
 };
