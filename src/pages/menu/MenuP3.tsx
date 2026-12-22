@@ -1,0 +1,75 @@
+/**
+ * 蓝频道主菜单 —— P3R 的主菜单排成 9:16。
+ *
+ * 对着原作来的：整屏是海，左边一条白、上面压着竖排黑字，人（这里是黑猫）头朝下沉着；词一个叠一个往下落，
+ * 每个的角度、缩进、颜色都不同，离水面越远越暗；选中的那个放大、转起来，黑字被一片白色尖片切过，切到的部分翻红；
+ * 左上白签是「钱包」，右上是队员栏，右下一句说明拖一条线到屏幕边。
+ * 9:16 改的：队员栏只留自己、并到右上角；词列从中间挪到右边，给左边的白条和猫让位；入口名写在大字右侧。
+ */
+import type { CSSProperties } from 'react';
+import { Sea } from '@/components/p3r/Sea';
+import { useT } from '@/i18n/core';
+import { CatSinking } from './CatSinking';
+import type { MenuFormProps } from './types';
+import './menu-p3.css';
+
+/** 每一行的缩进（设计稿像素）、角度、颜色号。多出来的行从头循环 */
+const ROWS: Array<[x: number, rot: number, tone: number]> = [
+  [0, -11, 1], [8, -5, 1], [26, -9, 2], [-10, -11, 3], [6, -3, 1], [2, -8, 4], [16, -7, 5], [-12, -5, 5], [18, 7, 1],
+];
+
+export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live }: MenuFormProps) => {
+  const t = useT();
+  const at = Math.max(0, entries.findIndex((e) => e.key === selected));
+  return (
+    <div className="m3" data-still={live ? undefined : ''}>
+      <div aria-hidden className="m3-stage"><Sea live={live} /></div>
+      <div aria-hidden className="m3-fig">
+        <i className="m3-slab" /><i className="m3-band" />
+        <b className="m3-title"><span>{t('menu.title')}</span><small>01</small></b>
+        <div className="m3-fall"><CatSinking className="m3-cat" /></div>
+      </div>
+
+      <h1 className="sr-only">菜单</h1>
+      <header className="m3-head">
+        <span className="m3-wallet"><b>{profile.points.toLocaleString('en-US')}</b><small>{t('menu.wallet')}</small></span>
+        <button type="button" className="m3-me" onClick={profile.onPress} aria-label={t('menu.profile', { name: profile.name, lv: profile.lv })}>
+          <span className="m3-me-text">
+            <b>{profile.name}</b>
+            <small style={profile.hard ? { color: profile.hard.ink } : undefined}>LV <i>{profile.lv}</i></small>
+            {profile.goal !== null && <span className="m3-goal" aria-label={t('menu.goal', { n: profile.goal })}><i style={{ width: `${profile.goal}%` }} /></span>}
+            {profile.status && <span className="m3-status">{profile.status}</span>}
+          </span>
+          <span className="m3-face">{profile.avatar ? <img src={profile.avatar} alt="" /> : <b>{profile.name.slice(0, 1)}</b>}</span>
+        </button>
+      </header>
+
+      <nav aria-label="功能入口" className="m3-list" {...gesture}>
+        {entries.map((e, i) => {
+          const [x, rot, tone] = ROWS[i % ROWS.length], on = i === at;
+          return (
+            <button
+              key={e.key} ref={e.ref} type="button" data-menu-key={e.key} aria-current={on ? 'true' : undefined} aria-label={e.name}
+              className="m3-row" data-tone={tone} data-on={on ? '' : undefined}
+              style={{ '--x': x, '--r': `${rot}deg`, '--i': i } as CSSProperties}
+              onClick={(ev) => { if (ev.detail === 0) onKey(e); }}
+            >
+              <span className="m3-in">
+                <span className="m3-word">{e.word}</span>
+                {on && (
+                  <span aria-hidden className="m3-cut" key={e.key}>
+                    <i className="m3-shard2" /><i className="m3-shard" />
+                    <span className="m3-word m3-red">{e.word}</span>
+                  </span>
+                )}
+                <span className="m3-name">{e.name}{e.badge}</span>
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+
+      <p className="m3-note" key={selected}><b>{entries[at]?.note}</b><small>{t('menu.command')}</small></p>
+    </div>
+  );
+};

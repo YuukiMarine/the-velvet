@@ -1,0 +1,74 @@
+/* 黄频道主菜单（MenuP4.tsx）。尺寸按 390 宽的稿子写，--u 是一个稿子像素 */
+.m4 { --u: calc(min(100vw, 460px) / 390); --tilt: -14deg; position: relative; min-height: calc(100dvh - 88px - env(safe-area-inset-top, 0px)); margin: 0 -16px; padding: 0 0 calc(var(--u) * 26); display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; font-family: var(--p4-display-font, "Velvet Serif SC", serif); font-weight: 900; overflow: clip; }
+.m4-stage { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: linear-gradient(162deg, #fff200 0 34%, #ffd900 56%, #ff9d00 100%); }
+.m4-sky { position: absolute; left: -10%; top: 0; width: 120%; height: calc(var(--u) * 560); overflow: hidden; clip-path: polygon(100% 2%, 100% 55%, 0 98%, 0 60%); animation: m4-sky .46s cubic-bezier(.16, 1, .3, 1) both; }
+.m4-sky img { position: absolute; left: -10%; top: 0; width: 125%; height: 100%; object-fit: cover; object-position: 50% 60%; transform: scaleX(-1); filter: saturate(1.35) hue-rotate(-12deg) brightness(1.05); animation: m4-cloud 40s ease-in-out infinite alternate; }
+.m4-sky2 { top: auto; bottom: 0; height: calc(var(--u) * 190); clip-path: polygon(100% 40%, 100% 78%, 60% 100%, 40% 100%); opacity: .9; }
+.m4-art { position: absolute; z-index: -1; left: 0; top: calc(var(--u) * -152); width: calc(var(--u) * 390); height: calc(var(--u) * 1200); pointer-events: none; }
+.m4-cat { position: absolute; inset: 0; width: 100%; height: 100%; animation: m4-cat .42s cubic-bezier(.16, 1, .3, 1) both; }
+.m4-bloom { position: absolute; display: block; }
+.m4-bloom > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.m4-bloom1 { right: calc(var(--u) * -38); top: calc(var(--u) * 562); width: calc(var(--u) * 142); height: calc(var(--u) * 142); animation: m4-spin 46s linear infinite; }
+.m4-bloom1 > svg:first-child { left: -5%; top: 4%; }
+.m4-bloom2 { left: calc(var(--u) * 14); top: calc(var(--u) * 632); width: calc(var(--u) * 92); height: calc(var(--u) * 92); animation: m4-spin 34s linear infinite reverse; }
+.m4-bloom2 > svg:nth-child(1) { left: 3%; } .m4-bloom2 > svg:nth-child(2) { left: -3%; }
+.m4-bloom3 { right: calc(var(--u) * 82); top: calc(var(--u) * 664); width: calc(var(--u) * 42); height: calc(var(--u) * 42); animation: m4-spin 20s linear infinite; }
+.m4-petal { position: absolute; top: -40px; background: #ffee00; border-radius: 0 80% 0 80%; animation: m4-petal 12s linear infinite; }
+
+.m4-head { position: relative; z-index: 3; display: flex; justify-content: flex-end; padding: 0 calc(var(--u) * 12); }
+.m4-me { display: flex; align-items: center; gap: calc(var(--u) * 8); min-height: 48px; padding: 0; background: none; border: 0; color: #22070f; text-align: right; animation: m4-in .3s .1s cubic-bezier(.16, 1, .3, 1) both; }
+.m4-me-text { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 3px 6px; max-width: calc(var(--u) * 170); }
+.m4-me-text > b { max-width: calc(var(--u) * 110); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(var(--u) * 18); line-height: 1.2; font-weight: 900; }
+.m4-me-text > small { padding: 2px 9px; border-radius: 99px; background: #22070f; color: #ffee00; font: 800 calc(var(--u) * 13)/1.2 "Velvet Yellow Display", serif; font-feature-settings: "lnum"; }
+.m4-status { display: inline-flex; gap: 3px; font: 700 calc(var(--u) * 12)/1.3 "Velvet Sans SC", sans-serif; }
+.m4-goal { width: calc(var(--u) * 96); height: 7px; border-radius: 9px; border: 1.5px solid #22070f; background: #fff6dd; overflow: hidden; }
+.m4-goal i { display: block; height: 100%; background: linear-gradient(90deg, #14c8ff, #4be04b); }
+.m4-face { display: grid; place-items: center; width: calc(var(--u) * 52); height: calc(var(--u) * 52); border-radius: 50%; background: #22a7ff; border: 3px solid #22070f; box-shadow: 0 0 0 3px #ffee00; overflow: hidden; }
+.m4-face img { width: 100%; height: 100%; object-fit: cover; }
+
+.m4-list { position: relative; z-index: 2; margin-top: auto; padding: calc(var(--u) * 26) 0 calc(var(--u) * 4); touch-action: pan-y; }
+.m4-row { position: relative; display: block; width: 100%; height: calc(var(--u) * 54); padding: 0; background: none; border: 0; text-align: left; transition: height .16s cubic-bezier(.85, 0, .15, 1); animation: m4-in .3s calc(.06s + var(--i) * .026s) cubic-bezier(.16, 1, .3, 1) both; }
+.m4-in { position: absolute; left: calc(var(--u) * var(--x)); top: 50%; display: flex; align-items: baseline; white-space: nowrap; transform: translateY(-50%) rotate(var(--tilt)); transform-origin: 0 60%; }
+.m4-word { position: relative; font: 800 calc(var(--u) * var(--s))/1 "Velvet Yellow Display", "Velvet Serif SC", serif; letter-spacing: -.012em; transition: font-size .16s cubic-bezier(.85, 0, .15, 1); }
+.m4-name { position: relative; display: inline-flex; align-items: center; gap: 6px; margin-left: calc(var(--u) * 9); font-size: calc(var(--u) * 14.500); font-weight: 900; line-height: 1; }
+.m4-row[data-tone="ink"] { color: #1c050c; }
+.m4-row[data-tone="ink"] .m4-word { text-shadow: 1px 0 0 rgba(0, 190, 255, .75), -1px 0 0 rgba(255, 0, 90, .6); }
+.m4-row[data-tone="sun"] { color: #ffee00; }
+.m4-row[data-tone="sun"] .m4-word { text-shadow: calc(var(--u) * 2) calc(var(--u) * 2.500) 0 rgba(40, 14, 0, .62); }
+.m4-row[data-tone="sun"] .m4-name { color: #fff6dd; text-shadow: 0 1px 4px rgba(30, 6, 0, .8); }
+.m4-row[data-on] { height: calc(var(--u) * 92); z-index: 3; color: #ffee00; }
+.m4-row[data-on] .m4-in { left: calc(var(--u) * (var(--x) - 26)); }
+.m4-row[data-on] .m4-word { font-size: calc(var(--u) * 82); text-shadow: calc(var(--u) * 3) calc(var(--u) * 3) 0 rgba(0, 60, 110, .5), 2px 0 0 #ff2bd6, -2px 0 0 #00e5ff; }
+.m4-row[data-on] .m4-name { position: absolute; right: 0; top: calc(100% - var(--u) * 9); margin: 0; padding: 4px 11px; border-radius: 99px 0 0 99px; background: #22070f; color: #ffee00; font-size: calc(var(--u) * 15); text-shadow: none; }
+/* 选中项身后从左边甩出来的一片天，和字头那块反色 */
+.m4-slip { position: absolute; left: calc(var(--u) * -14); top: 6%; width: calc(var(--u) * 460); height: 88%; overflow: hidden; clip-path: polygon(2% 0, 100% 0, 98% 100%, 0 100%); animation: m4-slip .2s cubic-bezier(.16, 1, .3, 1) both; transform-origin: 0 50%; }
+.m4-slip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 62%; filter: saturate(1.5) hue-rotate(-14deg) brightness(1.06); }
+.m4-flip { position: absolute; left: calc(var(--u) * -24); top: -4%; width: calc(var(--u) * 84); height: 112%; overflow: hidden; background: linear-gradient(200deg, #f3d9ff 0 40%, #fff 72%); clip-path: polygon(9% 0, 100% 0, 88% 100%, 0 100%); animation: m4-flip .26s .05s cubic-bezier(.85, 0, .15, 1) both; }
+.m4-flip::after { content: ""; position: absolute; left: 0; bottom: 0; width: 52%; height: 46%; background: #1818ff; clip-path: polygon(0 0, 100% 100%, 0 100%); }
+.m4-row[data-on] .m4-flip .m4-word { position: absolute; left: calc(var(--u) * 24); top: 4%; z-index: 1; background: linear-gradient(180deg, #ff49c0 10%, #8b6bff 55%, #23b6ff 92%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
+
+.m4-foot { position: relative; z-index: 3; display: flex; align-items: flex-end; justify-content: space-between; padding-left: calc(var(--u) * 116); }
+.m4-money { display: flex; align-items: baseline; gap: 6px; color: #ffee00; }
+.m4-money b { font: 800 calc(var(--u) * 27)/1 "Velvet Yellow Display", serif; font-feature-settings: "lnum"; }
+.m4-money small { font: 700 calc(var(--u) * 12)/1.2 "Velvet Sans SC", sans-serif; color: #fff6dd; }
+.m4-note { display: flex; align-items: center; gap: 7px; margin: 0; max-width: 62%; padding: calc(var(--u) * 7) calc(var(--u) * 14) calc(var(--u) * 7) calc(var(--u) * 12); border-radius: 99px 0 0 99px; background: linear-gradient(90deg, rgba(34, 7, 15, .94), rgba(34, 7, 15, .78)); color: #fff; font: 700 calc(var(--u) * 14.500)/1.3 "Velvet Sans SC", sans-serif; animation: m4-note .22s cubic-bezier(.16, 1, .3, 1) both; }
+.m4-note svg { flex: none; }
+
+@keyframes m4-sky { from { transform: translate(60%, -22%); } }
+@keyframes m4-cloud { to { transform: scaleX(-1) translateX(-7%); } }
+@keyframes m4-cat { from { transform: translate(-46%, 9%); } }
+@keyframes m4-spin { to { transform: rotate(360deg); } }
+@keyframes m4-petal { from { transform: translate3d(0, 0, 0) rotate(0) rotateY(0); } to { transform: translate3d(-90px, 112vh, 0) rotate(420deg) rotateY(720deg); } }
+@keyframes m4-in { from { transform: translate(46px, -14px); opacity: 0; } }
+@keyframes m4-note { from { transform: translateX(100%); } }
+@keyframes m4-slip { from { transform: scaleX(0); } }
+@keyframes m4-flip { from { transform: translateX(calc(var(--u) * 240)); } }
+.m4[data-still] * { animation: none !important; transition: none !important; }
+/* 夜间：黄底换成紫的夜空，黑影不变，字全翻黄 */
+:root.dark[data-ui-channel="p4"] .m4-stage { background: linear-gradient(162deg, #41217c 0 24%, #2b1558 56%, #160a30 100%); }
+:root.dark[data-ui-channel="p4"] .m4 .m4-sky img, :root.dark[data-ui-channel="p4"] .m4 .m4-slip img { filter: saturate(.8) hue-rotate(28deg) brightness(.5); }
+:root.dark[data-ui-channel="p4"] .m4-row[data-tone="ink"] { color: #ffee00; }
+:root.dark[data-ui-channel="p4"] .m4-row[data-tone="ink"]:not([data-on]) .m4-name { color: #fff6dd; }
+:root.dark[data-ui-channel="p4"] .m4-me { color: #fff6dd; }
+:root.dark[data-ui-channel="p4"] .m4-me-text > small { background: #ffee00; color: #22070f; }
+@media (min-width: 768px) { .m4 { --u: 1.12px; max-width: 520px; margin-inline: auto; overflow: visible; } }

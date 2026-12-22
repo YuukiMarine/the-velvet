@@ -1,0 +1,26 @@
+/* P3R 的海（Sea.tsx）。颜色全走变量：粉皮、夜间、主题包各自改值 */
+.sea { position: absolute; inset: 0; overflow: hidden; contain: strict; background: linear-gradient(180deg, var(--sea-0, #21e2ff) 0%, var(--sea-1, #0fa3f2) 13%, var(--sea-2, #0d5fdc) 34%, var(--sea-3, #0834c4) 64%, var(--sea-4, #0420a4) 100%); }
+.sea-top { position: absolute; left: -12%; top: -3%; width: 124%; height: 32%; opacity: .95; filter: var(--sea-top-filter, none); -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent); mask-image: linear-gradient(180deg, #000 55%, transparent); }
+.sea-ray { position: absolute; left: 34%; top: -6%; width: 30%; height: 82%; background: linear-gradient(180deg, var(--sea-ray, rgba(170, 250, 255, .42)), transparent 88%); clip-path: polygon(46% 0, 62% 0, 100% 100%, 0 100%); transform-origin: 50% 0; animation: sea-ray 9s ease-in-out infinite alternate; }
+.sea-ray2 { left: 62%; width: 22%; height: 66%; opacity: .6; animation-duration: 13s; animation-delay: -5s; }
+.sea-stairs { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 62%; }
+.sea-tread { fill: var(--sea-tread, #1a63e2); }
+.sea-riser { fill: var(--sea-riser, #0527a8); }
+.sea-wall { fill: var(--sea-wall, #0a3cc6); opacity: .5; }
+.sea-pillar { fill: var(--sea-pillar, #1d74ea); opacity: .32; }
+.sea-bit { position: absolute; bottom: -40px; animation: sea-bit 14s linear infinite; }
+.sea-bit0 { clip-path: polygon(0 18%, 78% 0, 100% 72%, 34% 100%); }
+.sea-bit1 { clip-path: polygon(22% 0, 100% 34%, 60% 100%, 0 62%); }
+.sea-bit2 { clip-path: polygon(0 0, 100% 22%, 40% 100%); }
+.sea-tone0 { background: var(--sea-bit-0, #2ce6ff); }
+.sea-tone1 { background: var(--sea-bit-1, #0a2cff); }
+.sea-tone2 { background: var(--sea-bit-2, #ff4fae); opacity: .8; }
+.sea-tone3 { background: var(--sea-bit-3, #050b33); }
+@keyframes sea-ray { from { transform: rotate(5deg) scaleX(.9); } to { transform: rotate(-6deg) scaleX(1.12); } }
+@keyframes sea-bit { from { transform: translate3d(0, 0, 0) rotate(0); } to { transform: translate3d(26px, -112vh, 0) rotate(300deg); } }
+.sea[data-still] * { animation-play-state: paused !important; }
+
+:root[data-theme="pink"] { --sea-0: #ffb3dc; --sea-1: #ff5fae; --sea-2: #e11d74; --sea-3: #a30f63; --sea-4: #6d0a55; --sea-ray: rgba(255, 232, 246, .45); --sea-tread: #ec4a94; --sea-riser: #8a0c58; --sea-wall: #b81468; --sea-pillar: #ff7dbb; --sea-top-filter: hue-rotate(140deg) saturate(.7) brightness(1.1); --sea-bit-0: #ffc4e4; --sea-bit-1: #7c3aed; --sea-bit-2: #ff8a3d; --sea-bit-3: #3a0626; }
+/* 夜间 = 影时间：整片海变绿，和夜间导航、强调色是同一个绿 */
+:root.dark[data-ui-channel="p3"] { --sea-0: #63f2b0; --sea-1: #14a878; --sea-2: #0a6a58; --sea-3: #073b41; --sea-4: #06182b; --sea-tread: #0f7a62; --sea-riser: #052831; --sea-wall: #094d4b; --sea-pillar: #14916f; --sea-ray: rgba(170, 255, 214, .3); --sea-top-filter: hue-rotate(-38deg) saturate(1.1) brightness(.92); --sea-bit-0: #54f0b0; --sea-bit-1: #0b8f6d; --sea-bit-2: #e8ff6a; --sea-bit-3: #021018; }
+:root.dark[data-theme="pink"] { --sea-0: #e26bab; --sea-1: #b32f79; --sea-2: #7d1656; --sea-3: #4f0d43; --sea-4: #2c0730; --sea-tread: #97276a; --sea-riser: #3c0a36; --sea-wall: #651550; --sea-pillar: #b03a80; }

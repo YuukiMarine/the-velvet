@@ -1,0 +1,8 @@
+.rsm { position: relative; z-index: 0; display: inline-flex; align-items: baseline; white-space: nowrap; line-height: 1; color: var(--rsm-fg, #fff); }
+.rsm-gap { width: .28em; }
+.rsm-l { position: relative; display: inline-block; margin: 0 .012em; line-height: 1; }
+.rsm-l::before { content: attr(data-t); position: absolute; left: 0; top: 0; z-index: -1; color: var(--rsm-back, #000); -webkit-text-stroke: .3em var(--rsm-back, #000); }
+.rsm-l[data-tile] { padding: 0 .1em; margin: 0 .05em; }
+.rsm-l[data-tile="paper"] { background: var(--rsm-fg, #fff); color: var(--rsm-back, #000); box-shadow: 0 0 0 .09em var(--rsm-back, #000); }
+.rsm-l[data-tile="ink"] { background: var(--rsm-back, #000); box-shadow: 0 0 0 .05em var(--rsm-back, #000), 0 0 0 .1em var(--rsm-fg, #fff); }
+.rsm-l[data-tile]::before { display: none; }

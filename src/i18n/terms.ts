@@ -14,6 +14,7 @@ export const TERMS: Record<string, { zh: string; en: string; note: string }> = {
   'calling.card': { zh: '宣告卡', en: 'Declaration', note: '目标 / 倒计时卡' },
   'assistant': { zh: '助手', en: 'Assistant', note: '底部中间的对话助手' },
   'trial': { zh: '逆境试炼', en: 'Trial', note: '番茄钟' },
+  'ledger': { zh: '心相记账', en: 'Ledger', note: '记账' },
   'countercurrent': { zh: '逆流', en: 'Countercurrent', note: '连着几天没长的属性会掉点' },
   'abyss': { zh: '深渊回廊', en: 'The Abyss', note: '高塔最深处' },
   'quest.board': { zh: '委托板', en: 'Quest Board', note: '每周委托' },

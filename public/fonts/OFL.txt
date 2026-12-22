@@ -5,6 +5,12 @@
 #   velvet-round-sc.v4.woff2  —— 寒蝉全圆体 ChillRoundF v3.200 子集
 #       （© 2023 ChillType，基于小杉圆体/justfont粉圆/猫啃糖圆体；
 #        https://github.com/Warren2060/ChillRound）
+#   velvet-blue-display.v1.woff2   —— Inter Tight Black Italic 子集（Copyright 2022 The Inter Project Authors, https://github.com/rsms/inter-tight）
+#   velvet-yellow-display.v1.woff2 —— Playfair Display ExtraBold 子集（Copyright 2017 The Playfair Display Project Authors, https://github.com/clauseggers/Playfair-Display）
+#   velvet-red-slab.v1.woff2       —— Alfa Slab One 子集（Copyright 2016 The Alfa Slab One Project Authors, http://www.jmsole.cl）
+#   velvet-red-narrow.v1.woff2     —— Anton 子集（Copyright 2020 The Anton Project Authors, https://github.com/googlefonts/AntonFont.git）
+#   velvet-red-fat.v1.woff2        —— Bowlby One 子集（Copyright (c) 2011 by vernon adams）
+#   以上五份只含拉丁字母、数字和标点，已按许可改名（不沿用原字体的保留名称）。
 
 靛蓝色房间 内嵌字体说明 / Bundled font notice
 ================================================
