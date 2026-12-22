@@ -268,10 +268,24 @@ export function annualTeaserYear(now: Date = new Date()): number | null {
 export const yearRangeOf = (year: number): { startDate: string; endDate: string } =>
   ({ startDate: `${year}-01-01`, endDate: `${year}-12-31` });
 
-/** 某一年的年度总结（新老格式都认）；没有则 undefined */
+/** 一年里没几条的，先不往首页放、助手也不提（第 38 批 bb）；成长总结里照样能看 */
+const ANNUAL_FEW = 3;
+export function annualWorthTelling(acts: readonly Activity[], year: number, includeSpecial: boolean): boolean {
+  let n = 0;
+  // 记录按日期倒着排，这一年的都在最前面，数够就停
+  for (const a of acts) if (new Date(a.date).getFullYear() === year && includeActivity(a, includeSpecial) && ++n >= ANNUAL_FEW) return true;
+  return false;
+}
+
+/** 只存了开场、没有信的年度存档（第 38 批 c：没配 AI 服务 / 信没写成时的兜底） */
+export const LOCAL_RECAP_ID = 'local-recap';
+export const isLocalRecap = (s: Pick<PeriodSummary, 'promptPresetId'>): boolean => s.promptPresetId === LOCAL_RECAP_ID;
+
+/** 某一年的年度总结（新老格式都认）；没有则 undefined。同一年有好几份：带信的在先，再挑最新的 */
 export function annualSummaryOf(summaries: PeriodSummary[], year: number): PeriodSummary | undefined {
-  const start = `${year}-01-01`;
-  return summaries.find(x => summaryKindOf(x) === 'year' && x.startDate === start);
+  const start = `${year}-01-01`, at = (s: PeriodSummary) => new Date(s.createdAt).getTime();
+  return summaries.filter(x => summaryKindOf(x) === 'year' && x.startDate === start)
+    .sort((a, b) => Number(isLocalRecap(a)) - Number(isLocalRecap(b)) || at(b) - at(a))[0];
 }
 
 function prevRange(period: SummaryPeriod, startDate: string, endDate: string): { start: string; end: string } {

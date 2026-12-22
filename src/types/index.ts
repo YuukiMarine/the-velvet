@@ -943,6 +943,8 @@ export interface PeriodSummaryFollowUp {
 export interface YearRecapLine {
   date: string;
   text: string;
+  /** 哪条记录（第 38 批 bb，只有高光带）：那天拍了照片就配上 */
+  id?: string;
 }
 
 /**
@@ -984,7 +986,8 @@ export interface YearRecap {
   attrs: Array<{ id: AttributeId; name: string; points: number }>;
   /** 去年的总加点（去年有记录才给） */
   prevPoints?: number;
-  streak?: { days: number; start: string; end: string };
+  /** records / todo（第 38 批 bb）：那段日子里记了多少条、每天都在做的是哪件待办（days = 勾了几天） */
+  streak?: { days: number; start: string; end: string; records?: number; todo?: { title: string; days: number } };
   todos?: { checkins: number; top?: { title: string; count: number } };
   highlights: YearRecapLine[];
   /** 带配图的记录 id：配图只存本机，重温时本机有图才显示 */
@@ -1006,7 +1009,8 @@ export interface YearRecap {
     fulfilledCount?: number;
     closer: Array<{ title: string; gained: number; now: number }>;
   };
-  memory?: { first: YearRecapLine; last: YearRecapLine; days: number; records: number; firstEver: boolean };
+  /** hand（第 38 批 bb）：records 数的是不是都亲手写的（一条手写的都没有时会退到打卡） */
+  memory?: { first: YearRecapLine; last: YearRecapLine; days: number; records: number; firstEver: boolean; hand?: boolean };
   /** 逆境试炼（第 38 批 y）：这一年有三场以上才给这张卡 */
   trial?: {
     minutes: number;
@@ -1021,6 +1025,17 @@ export interface YearRecap {
     /** 最长的一场（没写做什么的就没有名字） */
     longest?: { date: string; minutes: number; title?: string };
   };
+  // ── 第 38 批 bb：年终总结重做以后多存的几样。老存档没有这些，重温时本机还有数据就现补，没有就画得简单一点 ──
+  /** 一年里每一天：一天一个字，'0' 没来，'1'～'9' 那天记了几条（九条以上都是 9）。平年 365 个，闰年 366 个 */
+  daysMap?: string;
+  /** 每个月五项各加了多少：12 行，每行按 attrs 的顺序 */
+  growth?: number[][];
+  /** 记得最多的一天 */
+  busiest?: { date: string; count: number };
+  /** 快进那一页掠过去的短句：从一月到十二月撒开，最多二十四句 */
+  stream?: YearRecapLine[];
+  /** 这一年的牌（utils/yearCard 按数据挑的大阿卡纳）+ 为什么是它 */
+  card?: { id: string; why: string };
 }
 
 export interface PeriodSummary {

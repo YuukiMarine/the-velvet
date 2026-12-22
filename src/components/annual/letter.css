@@ -1,0 +1,80 @@
+/*
+ * 年度信的信纸（第 38 批 bb）。开场末页和归档里是同一张纸，大小全用 em（1em = 设计稿的 17px）。
+ * --paper 是纸色的三个数：最上面那条海要淡进纸里，画的时候来这儿取。
+ */
+.lp { position: relative; line-height: 1.9; word-wrap: break-word; font-family: 'Velvet Sans SC', sans-serif; -webkit-user-select: text; user-select: text; }
+.lp-top { display: block; width: 100%; height: 12.353em; }
+.lp-in { position: relative; max-width: 36em; margin: 0 auto; padding: 0 1.647em 2.1em; }
+.lp-ttl { line-height: 1.32; font-weight: 900; text-wrap: balance; }
+.lp-dt { font-size: .775em; line-height: 1.5; font-weight: 700; }
+.lp-b { margin-top: .5em; }
+.lp-b p { margin: .82em 0 0; }
+.lp-b strong { font-weight: 900; }
+.lp-b ul, .lp-b ol { margin: .82em 0 0 1.35em; } .lp-b li { margin-top: .2em; }
+.lp-b .lp-h { margin-top: 1.5em; font-size: 1.14em; line-height: 1.45; font-weight: 900; }
+.lp-b .lp-hr { height: 0; margin: 1.3em 0 0; border: 0; border-top: .12em solid currentColor; opacity: .22; }
+.lp-b .lp-q { margin: .95em 0 0; padding: .1em 0 .1em .95em; border-left: .2em solid currentColor; font-weight: 700; }
+/* 还在写：光标跟在最后一段后面 */
+.lp.writing .lp-b > :last-child:not(.lp-tw)::after { content: ''; display: inline-block; width: .13em; height: 1.05em; margin-left: .22em; vertical-align: -.16em; background: currentColor; animation: lp-blink .9s steps(2, start) infinite; }
+@keyframes lp-blink { to { visibility: hidden; } }
+/* 那张表：照留，换成和纸配套的样子 */
+.lp-tw { overflow-x: auto; margin-top: 1.15em; -webkit-overflow-scrolling: touch; }
+.lp-tb { width: 100%; border-collapse: collapse; font-size: .84em; line-height: 1.5; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lp-tb th, .lp-tb td { padding: .52em .7em; text-align: left; vertical-align: top; }
+.lp-tb th { font-weight: 900; white-space: nowrap; }
+/* 落款 */
+.lp-sig { display: flex; align-items: center; justify-content: flex-end; margin-top: 1em; font-size: 1.12em; line-height: 1.3; font-weight: 900; }
+.lp-sig > span { min-width: 0; text-align: right; }
+.lp-seal { flex: none; display: grid; place-items: center; width: 2.42em; height: 2.42em; margin-left: .55em; overflow: hidden; border-radius: 50%; font-style: normal; }
+.lp-seal svg { width: 1.34em; height: 1.34em; } .lp-seal .pic { width: 100%; height: 100%; } .lp-seal .emo { font-size: 1.25em; line-height: 1; } .lp-seal .chr { font-size: 1.16em; line-height: 1; font-weight: 900; }
+
+/* ═════ 海：天亮以后 ═════ */
+.lp.w-sea { --paper: 244, 250, 254; background: rgb(244, 250, 254); color: #12305f; }
+.w-sea .lp-ttl { padding-top: .72em; font-size: 1.824em; } .w-sea .lp-in.bare .lp-ttl { padding-top: .95em; } .lp.k-p3 .lp-ttl, .lp.k-pink .lp-ttl { font-style: italic; }
+.w-sea .lp-ttl .sm { font-size: .8em; } .w-sea .lp-dt { margin-top: .2em; opacity: .66; }
+.w-sea .lp-b { font-weight: 500; } .w-sea .lp-b strong { color: #0a2350; }
+.w-sea .lp-h { position: relative; padding-left: .85em; color: #0a2350; } .w-sea .lp-h::before { content: ''; position: absolute; left: .1em; top: .28em; width: .34em; height: .92em; background: #1a57ff; transform: skewX(-18deg); }
+.lp.k-p3 .lp-h, .lp.k-pink .lp-h { font-style: italic; }
+.w-sea .lp-q { border-left-color: #35d1e8; }
+.w-sea .lp-tb th { background: #0a2350; color: #fff; } .w-sea .lp-tb td { border-bottom: 1px solid rgba(18, 48, 95, .16); } .w-sea .lp-tb td:first-child { color: #0a2350; font-weight: 900; } .w-sea .lp-tb tr:nth-child(even) td { background: rgba(26, 87, 255, .05); }
+.w-sea .lp-seal { background: #0a2350; color: #fff; }
+.lp.k-pink { --paper: 255, 247, 251; background: rgb(255, 247, 251); color: #5a2042; }
+.k-pink .lp-b strong, .k-pink .lp-h, .k-pink .lp-tb td:first-child { color: #4a0f33; } .k-pink .lp-h::before { background: #e0327f; } .k-pink .lp-q { border-left-color: #ff8cc0; }
+.k-pink .lp-tb th, .k-pink .lp-seal { background: #4a0f33; } .k-pink .lp-tb td { border-bottom-color: rgba(74, 15, 51, .16); } .k-pink .lp-tb tr:nth-child(even) td { background: rgba(224, 50, 127, .05); }
+/* 自定义：不斜，圆角 */
+.k-n .lp-h::before { width: .26em; border-radius: .13em; background: #3b82f6; transform: none; } .k-n .lp-tw { border-radius: .7em; background: rgba(18, 48, 95, .045); } .k-n .lp-tb th { background: rgba(18, 48, 95, .1); color: #0a2350; } .k-n .lp-tb tr:nth-child(even) td { background: none; } .k-n .lp-tb tr:last-child td { border-bottom: 0; }
+/* 夜间模式里翻归档：纸也暗下来，最上面是夜里的城 */
+.lp.night.w-sea { --paper: 14, 27, 54; background: rgb(14, 27, 54); color: #cfdef3; }
+.night.w-sea .lp-b strong, .night.w-sea .lp-h, .night.w-sea .lp-tb td:first-child { color: #fff; } .night.w-sea .lp-tb th { background: rgba(120, 170, 255, .2); color: #fff; } .night.w-sea .lp-tb td { border-bottom-color: rgba(207, 222, 243, .18); } .night.w-sea .lp-tb tr:nth-child(even) td { background: rgba(120, 170, 255, .06); } .night.w-sea .lp-seal { background: #cfdef3; color: #0e1b36; }
+.lp.night.k-pink { --paper: 46, 12, 37; background: rgb(46, 12, 37); color: #f3d5e4; } .night.k-pink .lp-tb th { background: rgba(255, 140, 192, .2); } .night.k-pink .lp-seal { background: #f3d5e4; color: #2e0c25; }
+
+/* ═════ 午夜电视：奶油纸 ═════ */
+.lp.w-tv { background: #131313; color: #131313; }
+.w-tv .lp-in { margin-top: -.5em; padding-top: 1.5em; border-radius: 2em 2em 0 0; background: #fff6d0; } .w-tv .lp-in.bare { margin-top: 0; }
+.w-tv .lp-ttl > span { display: inline-block; max-width: 100%; padding: .2em .8em .3em; border-radius: .9em; background: #131313; color: #ffd900; font-family: 'Velvet Serif SC', serif; font-size: 1.588em; line-height: 1.3; transform: rotate(-2deg); }
+.w-tv .lp-ttl > .sm { font-size: 1.22em; }
+.w-tv .lp-dt { margin-top: .85em; font-weight: 800; color: #7a6c38; }
+.w-tv .lp-b { font-weight: 600; } .w-tv .lp-b strong { background: linear-gradient(transparent 58%, #ffd900 58%); }
+.w-tv .lp-h { font-family: 'Velvet Serif SC', serif; font-size: 1.24em; } .w-tv .lp-h::before { content: '✦'; margin-right: .3em; color: #f0801a; }
+.w-tv .lp-q { border-left-color: #f9a11b; }
+.w-tv .lp-tw { border-radius: 1em; background: #fffbe8; } .w-tv .lp-tb th { background: #131313; color: #ffd900; } .w-tv .lp-tb th:first-child { padding-left: 1.05em; } .w-tv .lp-tb td { border-bottom: 2px solid #f6e9b4; } .w-tv .lp-tb td:first-child { padding-left: 1.05em; font-weight: 900; } .w-tv .lp-tb tr:last-child td { border-bottom: 0; }
+.w-tv .lp-sig { font-family: 'Velvet Serif SC', serif; font-size: 1.3em; } .w-tv .lp-seal { width: 2.17em; height: 2.17em; background: #f9a11b; } .w-tv .lp-seal .chr { font-family: 'Velvet Serif SC', serif; }
+.lp.night.w-tv .lp-in { background: #2b2413; color: #f3e6b8; } .night.w-tv .lp-dt { color: #b7a763; } .night.w-tv .lp-ttl > span { background: #ffd900; color: #131313; } .night.w-tv .lp-b strong { background: none; color: #ffd900; } .night.w-tv .lp-tw { background: #37301b; } .night.w-tv .lp-tb td { border-bottom-color: #4a4126; } .night.w-tv .lp-seal { color: #131313; }
+
+/* ═════ 预告状：撕了边的旧纸 ═════ */
+.lp.w-red { padding-bottom: .6em; background: #070707; color: #14110d; font-family: 'Velvet Round SC', 'Velvet Sans SC', sans-serif; }
+.w-red .lp-in { width: calc(100% - 1.2em); padding: 1.5em 1.4em 2.2em; background: #f0e9df; clip-path: polygon(0 .6em, 34% 0, 70% .55em, 100% .12em, 99.2% 50%, 100% calc(100% - .5em), 52% 100%, 0 calc(100% - .6em), 1% 50%); } .w-red .lp-top + .lp-in { margin-top: -.85em; }
+.w-red .lp-ttl { display: flex; flex-wrap: wrap; margin: 0 -.12em; } .w-red .lp-ttl b { display: grid; place-items: center; width: 1.44em; height: 1.56em; margin: .06em; font: 900 1.88em/1 'Noto Sans SC Black', 'Velvet Sans SC', sans-serif; }
+.w-red .lp-ttl .t0 { background: #f8f8f6; color: #070707; } .w-red .lp-ttl .t1 { background: #070707; color: #f8f8f6; } .w-red .lp-ttl .t2 { background: #c00008; color: #fff; } .w-red .lp-ttl .t3 { background: #8f887c; color: #070707; } .w-red .lp-ttl .t4 { background: #f8f8f6; color: #c00008; }
+.w-red .lp-dt { margin-top: .8em; color: #6b6458; }
+.w-red .lp-b { font-weight: 700; } .w-red .lp-b strong { color: #c00008; font-weight: 700; }
+.w-red .lp-h { display: table; padding: .08em .6em .14em; background: #070707; color: #f8f8f6; font-family: 'Noto Sans SC Black', 'Velvet Sans SC', sans-serif; transform: rotate(-1.2deg); }
+.w-red .lp-q { border-left-color: #c00008; }
+.w-red .lp-tb { border-top: 3px solid #070707; border-bottom: 3px solid #070707; } .w-red .lp-tb th { background: #070707; color: #f8f8f6; font-family: 'Noto Sans SC Black', 'Velvet Sans SC', sans-serif; } .w-red .lp-tb td { border-bottom: 1.5px solid rgba(7, 7, 7, .28); } .w-red .lp-tb td:first-child { font-family: 'Noto Sans SC Black', 'Velvet Sans SC', sans-serif; } .w-red .lp-tb tr:last-child td { border-bottom: 0; }
+.w-red .lp-sig { font-family: 'Noto Sans SC Black', 'Velvet Sans SC', sans-serif; font-size: 1.35em; } .w-red .lp-seal { width: 2em; height: 2em; border-radius: 0; background: #c00008; color: #fff; transform: rotate(7deg); }
+
+/* 弹层里的那一张：边角跟着皮肤走，右上角一个「再放一遍」 */
+.lp-box { position: relative; overflow: hidden; } .lp-box.k-n { border-radius: 18px; } .lp-box.k-p4 { border-radius: 24px; } .lp-box.k-p3, .lp-box.k-pink { box-shadow: 0 0 0 1px rgba(18, 48, 95, .1); }
+.lp-re { position: absolute; right: 12px; top: 12px; display: inline-flex; align-items: center; height: 30px; padding: 0 14px 0 12px; border: 0; background: #0a2350; color: #fff; font: 900 12.5px/1 'Velvet Sans SC', sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; } .lp-re:active { opacity: .72; } .lp-re svg { width: 11px; height: 11px; margin-right: 6px; fill: currentColor; }
+.k-p3 .lp-re, .k-pink .lp-re { clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); } .k-pink .lp-re { background: #4a0f33; } .k-n .lp-re { border-radius: 15px; }
+.k-p4 .lp-re { border-radius: 15px; background: #131313; color: #ffd900; font-family: 'Velvet Serif SC', serif; font-size: 13.5px; } .k-p5 .lp-re { background: #070707; font-family: 'Noto Sans SC Black', 'Velvet Sans SC', sans-serif; clip-path: polygon(0 3px, 98% 0, 100% 96%, 3% 100%); }

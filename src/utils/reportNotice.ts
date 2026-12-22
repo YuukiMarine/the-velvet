@@ -85,23 +85,32 @@ export function reportForGreeting(summaries: PeriodSummary[]): PeriodSummary | n
 // 入口开在 12/24～1 月底，主动提醒只在头两周（annualPromptYear）。以前记录页的红点只能靠「归档一份年度总结」消掉：
 // 没配 AI 服务的人写不了，红点就亮足两周。现在看过入口（开过总结弹层）就算知道了；助手问候也只提一次。
 // 同样是提醒节流状态：放 localStorage，不上云、不进备份。
+// 第 38 批 bb：首页那张卡也看这份账——开场放到过最后一页就收起来，信拆开看过就整个撤掉。
 
 const ANNUAL_KEY = 'velvet.annualNotice.v1';
-interface AnnualNotice { seen?: number; greeted?: number }
+/** 都记年份：seen 知道有这个入口了；greeted 助手提过了；shown 开场放到过最后一页；read 信拆开看过 */
+export interface AnnualNotice { seen?: number; greeted?: number; shown?: number; read?: number }
 
 const readAnnual = (): AnnualNotice => {
   try { return JSON.parse(localStorage.getItem(ANNUAL_KEY) || '{}') as AnnualNotice; } catch { return {}; }
 };
-const writeAnnual = (p: AnnualNotice) => {
-  try { localStorage.setItem(ANNUAL_KEY, JSON.stringify({ ...readAnnual(), ...p })); } catch { /* 隐私模式：最多多亮一次 */ }
+/** 首页卡订阅这一份：记一笔，卡当场跟着变 */
+export const useAnnualNotice = create<AnnualNotice>(() => readAnnual());
+const mark = (key: keyof AnnualNotice, year: number): void => {
+  if (useAnnualNotice.getState()[key] === year) return;
+  useAnnualNotice.setState({ [key]: year });
+  try { localStorage.setItem(ANNUAL_KEY, JSON.stringify({ ...readAnnual(), [key]: year })); } catch { /* 隐私模式：最多多亮一次 */ }
 };
 
 /** 这一年的年度入口客人看到过了（红点不再亮） */
-export const annualEntrySeen = (year: number): boolean => readAnnual().seen === year;
-export const markAnnualEntrySeen = (year: number): void => { if (readAnnual().seen !== year) writeAnnual({ seen: year }); };
+export const annualEntrySeen = (year: number): boolean => useAnnualNotice.getState().seen === year;
+export const markAnnualEntrySeen = (year: number): void => mark('seen', year);
 /** 助手问候提过这一年的年度总结了 */
-export const annualGreeted = (year: number): boolean => readAnnual().greeted === year;
-export const markAnnualGreeted = (year: number): void => { if (readAnnual().greeted !== year) writeAnnual({ greeted: year }); };
+export const annualGreeted = (year: number): boolean => useAnnualNotice.getState().greeted === year;
+export const markAnnualGreeted = (year: number): void => mark('greeted', year);
+/** 开场放到过最后一页 / 信拆开看过（或者说了不用再提醒） */
+export const markAnnualShown = (year: number): void => mark('shown', year);
+export const markAnnualRead = (year: number): void => mark('read', year);
 
 // ── 「打开这份总结」的请求通道 ────────────────────────────────────────────
 // 助手窗口的「看总结」、通知点击都要把用户带到记录页并直接打开某份总结；

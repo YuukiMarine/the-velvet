@@ -16,7 +16,7 @@ import { memoOwner } from '@/utils/navigatorMemoryScope';
 import { effectivePresetId } from '@/constants/navigatorPresets';
 import { TAROT_BY_ID } from '@/constants/tarot';
 import { reportForGreeting, annualEntrySeen, annualGreeted } from '@/utils/reportNotice';
-import { annualPromptYear, annualSummaryOf } from '@/utils/summaryAI';
+import { annualPromptYear, annualSummaryOf, annualWorthTelling } from '@/utils/summaryAI';
 import { topicAllowance } from '@/utils/navigatorTopics';
 import {
   ledgerDigestLines, ledgerDraftProblem, ledgerEntryInput, ledgerPreviewLines, ledgerReceipt, type LedgerDraft, type LedgerEntryInput,
@@ -579,6 +579,7 @@ export function buildSnapshot(): NavigatorSnapshot {
   const unread = reportForGreeting(s.summaries);
   const annualYear = annualPromptYear();
   const annualOpenYear = annualYear !== null && !annualSummaryOf(s.summaries, annualYear) && !annualEntrySeen(annualYear) && !annualGreeted(annualYear)
+    && annualWorthTelling(s.activities, annualYear, s.settings.summaryIncludeSpecial === true) // 首页没有那张卡的，就别说「首页那张卡」
     ? annualYear : undefined;
   const todayDeadlines = s.todos
     .filter((t) => t.isActive && !t.archivedAt && t.deadline === dateKey && !(t.completedAt && toLocalDateKey(new Date(t.completedAt)) === dateKey) && !s.getTodayTodoProgress(t.id).isComplete)
@@ -657,7 +658,7 @@ const GREET_VOICES: Record<string, GreetVoice> = {
       [`晚上好，${n}。今天过得怎么样？`, `夜里好。今天的事，记完就放下。`],
     ],
     summary: (l) => `对了，「${l}」的总结写好了，在记录页的「成长总结」里，下面有个「看总结」也能直接打开。`,
-    annual: (y) => `对了，${y} 的年度总结可以看了：记录页的「成长总结」里那张金色的卡。一整年的账，我可都给你留着。`,
+    annual: (y) => `对了，${y} 的年终总结可以翻了，首页那张卡，点开就行。一整年的账，我可都给你留着。`,
     todosDone: (d, t) => `今日任务全清了，${d}/${t}——少见，值得记一笔。`,
     todosLeft: (d, t) => `今日任务 ${d}/${t}，还有得做。`,
     tarotDrawn: (c) => `今天的牌面是「${c}」，我瞄过了。`,
@@ -687,7 +688,7 @@ const GREET_VOICES: Record<string, GreetVoice> = {
       [`晚上好，${n}阁下。今日过得如何，本机体想知道。`, `报告：已进入夜间时段。今日的事项，记录完毕即可放下。`],
     ],
     summary: (l) => `报告：「${l}」的总结已生成，在记录页的「成长总结」里，也可以点下方的「看总结」直接查看。`,
-    annual: (y) => `报告：${y} 年度总结已开放，入口在记录页「成长总结」里的金色卡片。阁下这一年的记录，本机体均已存档。`,
+    annual: (y) => `报告：${y} 年终总结已开放，入口为首页的那张卡片。阁下这一年的记录，本机体均已存档。`,
     todosDone: (d, t) => `报告：今日任务 ${d}/${t} 全部完成。本机体判定，值得记录。`,
     todosLeft: (d, t) => `今日任务进度 ${d}/${t}，尚有未完成项。`,
     tarotDrawn: (c) => `今日牌面为「${c}」，已记录在案。`,
@@ -717,7 +718,7 @@ const GREET_VOICES: Record<string, GreetVoice> = {
       [`晚上好熊！${n}今天过得怎么样熊？`, `晚上好熊！今天的事记完就放下吧熊。`],
     ],
     summary: (l) => `对了熊！「${l}」的总结写好啦，在记录页的「成长总结」里，下面的「看总结」也能直接打开熊！`,
-    annual: (y) => `对了熊！${y} 的年度总结可以看啦，就在记录页「成长总结」里那张金色的卡上熊！一整年的事帅熊都记着熊！`,
+    annual: (y) => `对了熊！${y} 的年终总结可以看啦，就是首页那张卡，点开就行熊！一整年的事帅熊都记着熊！`,
     todosDone: (d, t) => `今日任务全清了熊！${d}/${t}，太厉害了熊！`,
     todosLeft: (d, t) => `今日任务 ${d}/${t}，还差一点点熊！`,
     tarotDrawn: (c) => `今天的牌是「${c}」熊，帅熊偷偷看过了！`,
@@ -749,7 +750,7 @@ const NEUTRAL_GREET_VOICE: GreetVoice = {
     [`晚上好，${n}。今天过得怎么样？`, `晚上好。今天的事，记完就放下吧。`],
   ],
   summary: (l) => `对了，「${l}」的总结写好了，在记录页的「成长总结」里，下面的「看总结」也能直接打开。`,
-  annual: (y) => `对了，${y} 的年度总结可以看了，在记录页「成长总结」里那张金色的卡上。`,
+  annual: (y) => `对了，${y} 的年终总结可以看了，就是首页那张卡，点开就行。`,
   todosDone: (d, t) => `今日任务全部完成了，${d}/${t}，很棒。`,
   todosLeft: (d, t) => `今日任务 ${d}/${t}，还有几件。`,
   tarotDrawn: (c) => `今天的牌是「${c}」。`,

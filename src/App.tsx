@@ -54,6 +54,8 @@ import { OrphanImagesPrompt } from '@/components/OrphanImagesPrompt';
 import { TrialStripFloat } from '@/components/trial/TrialStrip';
 import { BigDealClearCutIn } from '@/components/bigdeal/BigDealClearCutIn';
 import { sweepDanmakuApprovals } from '@/services/danmakuWatch';
+// 第 38 批 bb：年终总结的开场从首页、成长总结、归档、「信写好了」都能放，挂在最外层，换页不断
+const AnnualShowHost = lazy(() => import('@/components/annual/AnnualShowHost'));
 const ReturnPanel = lazy(() => import('@/components/return/ReturnPanel').then(m => ({ default: m.ReturnPanel })));
 import { WishProgressCutIn } from '@/components/wish/WishProgressCutIn';
 import { OrgCelebrationCutIn } from '@/components/org/OrgCelebrationCutIn';
@@ -67,6 +69,7 @@ import { initBgm, unlockBgm } from '@/utils/bgm';
 import { BackgroundAnimation } from '@/components/BackgroundAnimation';
 import { PWAUpdateToast } from '@/components/PWAUpdateToast';
 import { AIJobsBanner } from '@/components/AIJobsBanner';
+import { useAnnualShow } from '@/utils/annualShow';
 import { setBarStyle } from '@/utils/nativeBars';
 import { initNativeCalendar } from '@/utils/nativeCalendar';
 import { initKeepAlive } from '@/utils/nativeKeepAlive';
@@ -238,6 +241,7 @@ function App() {
   const user = useAppStore(s => s.user);
   const settings = useAppStore(s => s.settings);
   const modalBlocker = useAppStore(s => s.modalBlocker);
+  const annualShow = useAnnualShow(s => !!s.stage);
   const levelUpNotification = useAppStore(s => s.levelUpNotification);
   const setLevelUpNotification = useAppStore(s => s.setLevelUpNotification);
   const achievementNotification = useAppStore(s => s.achievementNotification);
@@ -1010,6 +1014,7 @@ function App() {
               <Suspense fallback={null}><NavigatorWindow /></Suspense>
               {/* 第 27 批：AI 后台任务横幅（正在写 / 写好了），portal 到 body */}
               <AIJobsBanner />
+              {annualShow && <Suspense fallback={null}><AnnualShowHost /></Suspense>}
               {/* 第 38 批 v：试炼在走、人不在试炼页——手机上底栏上沿多一条（BottomNav 里），左侧栏布局没有底栏，浮在右下角（portal 到 body） */}
               <TrialStripFloat />
 

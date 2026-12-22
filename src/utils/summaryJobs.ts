@@ -208,12 +208,17 @@ async function stream(settings: Settings, job: SummaryJob, messages: SummaryRequ
       if (cur && cur.id === job.id) await finalize(settings, cur, full, 'interrupted');
       return;
     }
+    // 接着写的那一下没接上：半封信还在，退回「断了」的样子，还能再接（第 38 批 bb；以前直接算失败，重试就从头写了）
+    if (job.draft) {
+      patch({ status: 'done', thinking: false, truncated: true, full: job.full, text: job.draft.content, continues: Math.max(0, job.continues - 1), error: formatApiError(e) });
+      return;
+    }
     patch({ status: 'error', thinking: false, error: formatApiError(e) });
   }
 }
 
 /** 启动一份总结。已有在跑的任务则忽略（防双击 / StrictMode 双跑）。 */
-export function startSummaryJob(args: { settings: Settings; period: SummaryPeriod; startDate: string; endDate: string }): void {
+export function startSummaryJob(args: { settings: Settings; period: SummaryPeriod; startDate: string; endDate: string; recap?: YearRecap }): void {
   const cur = useSummaryJobs.getState().job;
   if (isSummaryJobRunning(cur)) return;
   const { settings, period, startDate, endDate } = args;
@@ -223,13 +228,13 @@ export function startSummaryJob(args: { settings: Settings; period: SummaryPerio
   const job: SummaryJob = {
     id, status: 'preparing', period, startDate, endDate,
     req: null, full: '', text: '', thinking: false, tracker: null,
-    truncated: false, continues: 0, startedAt: Date.now(),
+    truncated: false, continues: 0, startedAt: Date.now(), recap: args.recap,
   };
   useSummaryJobs.setState({ job });
   const ac = new AbortController();
   controller = ac;
-  // 年度：开场的数字先算（几十毫秒），开场就能先放起来，信在后面慢慢写
-  if (period === 'year') {
+  // 年度：开场的数字先算（几十毫秒），开场就能先放起来，信在后面慢慢写（从入口点进来的已经算好了，直接用）
+  if (period === 'year' && !args.recap) {
     void buildYearRecap(Number(startDate.slice(0, 4)), settings)
       .then(recap => { if (useSummaryJobs.getState().job?.id === id) patch({ recap }); })
       .catch(e => { if (import.meta.env.DEV) console.warn('[summaryJobs] 年度开场数字没算出来，只写信', e); });

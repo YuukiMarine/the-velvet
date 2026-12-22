@@ -45,6 +45,7 @@ import { useSkyBadge } from '@/components/sky/useSkyBadge';
 import { WeatherGlyph } from '@/components/sky/WeatherGlyph';
 import type { WeatherIcon } from '@/utils/weather';
 import { BigDealPanel } from '@/components/bigdeal/BigDealPanel';
+import { HomeYearCard } from '@/components/annual/HomeYearCard';
 
 // 问候副题池（与 Dashboard.tsx SUBTEXTS 同源；设计稿日期卡上按「，」拆成两行）
 const SUBTEXTS: Record<string, string[]> = {
@@ -1018,6 +1019,9 @@ export const DashboardP5 = () => {
         </header>
 
         <BigDealPanel todoId={dealPanelId} onClose={() => setDealPanelId(null)} />
+
+        {/* 第 38 批 bb：年终总结（12/24～1/31，看过就收起） */}
+        <HomeYearCard className="relative mt-6" />
 
         {/* ── 今日任务：黑楔标 + 红斜块底衬上的米白大纸卡 ── */}
         <motion.section className="relative mt-7" aria-label="今日任务" {...enter(0.22)}>

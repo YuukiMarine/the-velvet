@@ -7,10 +7,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/db', () => ({ db: {} }));
 
-import type { Activity, CallingCard, DailyDivination, Settings, Todo, TodoCompletion, Wish } from '@/types';
-import { computeYearRecap, composeLocalYearLetter, type YearRecapData } from '@/utils/yearRecap';
+import type { Activity, CallingCard, DailyDivination, PeriodSummary, Settings, Todo, TodoCompletion, Wish } from '@/types';
+import { computeYearRecap, composeLocalYearLetter, fillYearRecap, shortLine, yearGlance, type YearRecapData } from '@/utils/yearRecap';
 import {
-  annualPromptYear, annualTeaserYear, annualWindowYear, makeHighlightScorer, pickTopActivities,
+  LOCAL_RECAP_ID, annualPromptYear, annualSummaryOf, annualTeaserYear, annualWindowYear, annualWorthTelling, makeHighlightScorer, pickTopActivities,
 } from '@/utils/summaryAI';
 import { calcMaxStreak, streakDates } from '@/utils/streak';
 
@@ -231,13 +231,13 @@ describe('computeYearRecap：没断过的日子', () => {
       act(at(2026, 5, 4), '四'), act(at(2026, 5, 5), '五'), act(at(2026, 5, 6), '六'),
     ];
     const r = computeYearRecap(2026, settings(), data({ acts }), NOW);
-    expect(r.streak).toEqual({ days: 3, start: '2026-05-04', end: '2026-05-06' });
+    expect(r.streak).toMatchObject({ days: 3, start: '2026-05-04', end: '2026-05-06' });
   });
 
   it('去年连到今年的那一段，只数年内的部分', () => {
     const acts = [act(at(2025, 12, 30), 'a'), act(at(2025, 12, 31), 'b'), act(at(2026, 1, 1), 'c'), act(at(2026, 1, 2), 'd')];
     const r = computeYearRecap(2026, settings(), data({ acts }), NOW);
-    expect(r.streak).toEqual({ days: 2, start: '2026-01-01', end: '2026-01-02' });
+    expect(r.streak).toMatchObject({ days: 2, start: '2026-01-01', end: '2026-01-02' });
   });
 });
 
@@ -393,5 +393,132 @@ describe('composeLocalYearLetter：只存开场时的正文', () => {
     const text = composeLocalYearLetter(computeYearRecap(2026, settings(), data({}), NOW));
     expect(text).toContain('| 来过的日子 | 0 天（358 天里） |');
     expect(text).not.toContain('高光时刻');
+  });
+});
+
+describe('第 38 批 bb：重做以后多存的几样', () => {
+  const daily = (from: Date, n: number, o: ActOpts = {}) => Array.from({ length: n }, (_x, i) => act(new Date(from.getFullYear(), from.getMonth(), from.getDate() + i, from.getHours(), 5, 7), `第 ${i + 1} 天的事`, o));
+
+  it('daysMap：一天一个字，来过的写几条，九条以上都是 9；亮着的窗数 = 来过的天数', () => {
+    const acts = [
+      act(at(2026, 1, 1), '元旦'),
+      ...Array.from({ length: 12 }, (_x, i) => act(at(2026, 3, 1, 9, i), `三月 ${i}`)),
+      act(at(2026, 12, 24, 8), '平安夜'), act(at(2026, 12, 24, 9), '又一条'),
+      act(at(2025, 12, 31), '去年的'),
+    ];
+    const r = computeYearRecap(2026, settings(), data({ acts }), NOW);
+    expect(r.daysMap).toHaveLength(365);
+    expect(r.daysMap![0]).toBe('1');
+    expect(r.daysMap![31 + 28]).toBe('9');
+    expect(r.daysMap![357]).toBe('2');
+    expect([...r.daysMap!].filter(c => c !== '0')).toHaveLength(r.daysRecorded);
+    expect(r.busiest).toEqual({ date: '2026-03-01', count: 12 });
+    expect(computeYearRecap(2028, settings(), data({ acts: [act(at(2028, 2, 29), '闰日')] }), at(2028, 12, 30)).daysMap).toHaveLength(366);
+  });
+
+  it('growth：每月五项各加多少，合起来等于总点数', () => {
+    const acts = [act(at(2026, 1, 5), 'a', { pts: { knowledge: 3, charm: 1 } }), act(at(2026, 1, 9), 'b', { pts: { knowledge: 2 } }), act(at(2026, 10, 9), 'c', { pts: { guts: 4 } })];
+    const r = computeYearRecap(2026, settings(), data({ acts }), NOW);
+    expect(r.growth).toHaveLength(12);
+    expect(r.growth![0]).toEqual([5, 0, 0, 0, 1]);
+    expect(r.growth![9]).toEqual([0, 4, 0, 0, 0]);
+    expect(r.growth!.flat().reduce((s, n) => s + n, 0)).toBe(r.points);
+    r.attrs.forEach((a, i) => expect(r.growth!.reduce((s, row) => s + row[i], 0)).toBe(a.points));
+  });
+
+  it('最长一段里：记了几条、哪件待办几乎天天在做', () => {
+    const acts = daily(at(2026, 8, 3), 10);
+    const todos = [{ id: 't1', title: '背单词' }, { id: 't2', title: '跑步' }] as unknown as Todo[];
+    const day = (i: number) => `2026-08-${String(3 + i).padStart(2, '0')}`;
+    const completions = [...Array.from({ length: 9 }, (_x, i) => ({ id: `c${i}`, todoId: 't1', date: day(i), count: 1 })), { id: 'x', todoId: 't2', date: day(1), count: 1 }] as unknown as TodoCompletion[];
+    const r = computeYearRecap(2026, settings(), data({ acts, todos, completions }), NOW);
+    expect(r.streak).toEqual({ days: 10, start: '2026-08-03', end: '2026-08-12', records: 10, todo: { title: '背单词', days: 9 } });
+    // 只偶尔做一次的不算
+    expect(computeYearRecap(2026, settings(), data({ acts, todos, completions: completions.slice(-1) }), NOW).streak!.todo).toBeUndefined();
+  });
+
+  it('快进的短句：最多二十四句、从头到尾撒开、不重样，也不和头尾那两条重复', () => {
+    const many = Array.from({ length: 200 }, (_x, i) => act(new Date(2026, 0, 1 + i, 9, 0, 7), i % 5 === 0 ? '下楼走走' : `今天是第 ${i} 天，走得有点累但是还行。回来睡了`));
+    const r = computeYearRecap(2026, settings(), data({ acts: many }), NOW);
+    expect(r.stream).toHaveLength(24);
+    expect(new Set(r.stream!.map(x => x.text)).size).toBe(24);
+    expect(r.stream!.every((x, i, a) => i === 0 || x.date >= a[i - 1].date)).toBe(true);
+    expect(r.stream![0].date < '2026-01-10').toBe(true);
+    expect(r.stream![23].date > '2026-07-01').toBe(true);
+    expect(r.stream!.every(x => x.text.length <= 18)).toBe(true);
+    // 头尾那两条（下楼走走 / 最后一条）不再出现
+    expect(r.stream!.some(x => x.text === '下楼走走')).toBe(false);
+    expect(r.memory!.hand).toBe(true);
+  });
+
+  it('一句话取最前面那一小句', () => {
+    expect(shortLine('终于把第三章的图全部重画完了。窗外已经有鸟叫了。')).toBe('终于把第三章的图全部重画完了');
+    expect(shortLine('跑了五公里，没停')).toBe('跑了五公里，没停');
+    expect(shortLine('今天和很久没见的老朋友一起，去吃了一家开了二十年的面馆')).toBe('今天和很久没见的老朋友一起');
+    expect(shortLine('一二三四五六七八九十一二三四五六七八九十')).toBe('一二三四五六七八九十一二三四五六七…');
+    expect(shortLine('   ')).toBe('');
+  });
+
+  it('高光带着是哪条记录（好配那天的照片）', () => {
+    const a = act(at(2026, 6, 21), '论文初稿写完了', { important: true, pts: { knowledge: 5 } });
+    expect(computeYearRecap(2026, settings(), data({ acts: [a, ...daily(at(2026, 2, 1), 5)] }), NOW).highlights.find(h => h.text === '论文初稿写完了')!.id).toBe(a.id);
+  });
+
+  it('老存档：缺的补上，原来的数字一个不改；本机对不上就不补', () => {
+    const acts = daily(at(2026, 5, 1), 30, { pts: { knowledge: 1 } });
+    const now = computeYearRecap(2026, settings(), data({ acts }), NOW);
+    const old = { ...now, records: 29, daysMap: undefined, growth: undefined, stream: undefined, busiest: undefined, card: undefined, highlights: now.highlights.map(({ id: _id, ...h }) => h) };
+    const filled = fillYearRecap(old, now);
+    expect(filled.records).toBe(29);
+    expect(filled.daysMap).toBe(now.daysMap);
+    expect(filled.growth).toEqual(now.growth);
+    expect(filled.card).toEqual(now.card);
+    expect(filled.highlights[0].id).toBe(now.highlights[0].id);
+    // 换了设备、本机几乎没记录：不拿对不上的数据去画，牌只按存档里的数字挑
+    const empty = computeYearRecap(2026, settings(), data({}), NOW);
+    const bare = fillYearRecap(old, empty);
+    expect(bare.daysMap).toBeUndefined();
+    expect(bare.growth).toBeUndefined();
+    expect(bare.stream).toBeUndefined();
+    expect(bare.card!.id).toBeTruthy();
+    // 新存档原样返回
+    expect(fillYearRecap(now, empty)).toBe(now);
+  });
+});
+
+describe('第 38 批 bb：入口那张卡', () => {
+  it('卡上的数和点开以后看到的一样：同一套口径（特殊条目看设置、只算这一年）', () => {
+    const acts = [
+      act(at(2026, 1, 5), '新的一年', { pts: { knowledge: 2 } }), act(at(2026, 1, 5, 22), '又一条'), act(at(2026, 7, 9), '跑步'),
+      act(at(2026, 7, 10), '逆流', { category: 'countercurrent' as Activity['category'] }), act(at(2025, 12, 31, 23), '去年的'), act(at(2027, 1, 1, 0), '明年的'),
+    ];
+    for (const special of [false, true]) {
+      const s = settings({ summaryIncludeSpecial: special } as Partial<Settings>), full = computeYearRecap(2026, s, data({ acts }), NOW), card = yearGlance(2026, acts, s, NOW);
+      expect(card).toEqual({ year: 2026, asOf: '2026-12-24', records: full.records, daysRecorded: full.daysRecorded, monthly: full.monthly, daysMap: full.daysMap, attrs: [] });
+    }
+    // 过了年再看：截止到 12/31
+    expect(yearGlance(2026, acts, settings(), at(2027, 1, 20)).asOf).toBe('2026-12-31');
+  });
+
+  it('不到三条的一年：首页不放卡，助手的问候也不提', () => {
+    const three = [act(at(2027, 1, 2), '今年的'), act(at(2026, 12, 20), '一'), act(at(2026, 5, 2), '二'), act(at(2026, 3, 1), '三')];
+    expect(annualWorthTelling(three, 2026, false)).toBe(true);
+    expect(annualWorthTelling(three.slice(0, 3), 2026, false)).toBe(false);
+    expect(annualWorthTelling([], 2026, true)).toBe(false);
+  });
+
+  it('同一年有好几份：带信的在先，再挑最新的；只存了开场的垫底；老格式也认', () => {
+    const one = (id: string, created: Date, over: Partial<PeriodSummary> = {}): PeriodSummary => ({
+      id, period: 'year', startDate: '2026-01-01', endDate: '2026-12-31', label: '2026年度总结', content: '…', promptPresetId: 'igor', promptPresetName: '馆长',
+      totalPoints: 0, attributePoints: {}, activityCount: 0, createdAt: created, ...over,
+    } as unknown as PeriodSummary);
+    const early = one('early', at(2026, 12, 25)), late = one('late', at(2027, 1, 20)), bare = one('bare', at(2027, 1, 30), { promptPresetId: LOCAL_RECAP_ID });
+    expect(annualSummaryOf([bare, early, late], 2026)!.id).toBe('late');
+    expect(annualSummaryOf([bare], 2026)!.id).toBe('bare');
+    expect(annualSummaryOf([early], 2025)).toBeUndefined();
+    // 以前按月存、名字里写着「年度总结」的
+    expect(annualSummaryOf([one('old', at(2026, 12, 26), { period: 'month' })], 2026)!.id).toBe('old');
+    // 从存储里读回来的日期是字符串也排得对
+    expect(annualSummaryOf([{ ...late, createdAt: late.createdAt.toISOString() } as unknown as PeriodSummary, early], 2026)!.id).toBe('late');
   });
 });

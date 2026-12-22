@@ -66,7 +66,7 @@ async function makeBuffers(kind: TrialNoise, ctx: AudioContext): Promise<AudioBu
     }
   } finally { lane.port1.close(); }
 }
-function buffersOf(kind: TrialNoise, ctx: AudioContext): Promise<AudioBuffer[]> {
+export function buffersOf(kind: TrialNoise, ctx: AudioContext): Promise<AudioBuffer[]> {
   const had = buffers.get(kind);
   if (had) { buffers.delete(kind); buffers.set(kind, had); return had; }
   const job = makeBuffers(kind, ctx);

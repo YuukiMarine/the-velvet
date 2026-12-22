@@ -34,6 +34,7 @@ import { FlowerChart } from '@/components/FlowerChart';
 import { AttrDetailInlineP4 } from '@/components/AttrDetailInlineP4';
 import { BigDealHomeCard } from '@/components/bigdeal/BigDealHomeCard';
 import { BigDealPanel } from '@/components/bigdeal/BigDealPanel';
+import { HomeYearCard } from '@/components/annual/HomeYearCard';
 import { useSkyBadge } from '@/components/sky/useSkyBadge';
 import { WeatherGlyph } from '@/components/sky/WeatherGlyph';
 
@@ -950,6 +951,9 @@ export const Dashboard = () => {
       ) : (
         <BrandTitleReveal darkMode={settings.darkMode} />
       )}
+
+      {/* 第 38 批 bb：年终总结（12/24～1/31，看过就收起） */}
+      <HomeYearCard />
 
       {/* 顶部问候卡：P4 = 黑色斜切题板（黄小字 + 奶油大字），日期已上移到页头 */}
       <motion.div

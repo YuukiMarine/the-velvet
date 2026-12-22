@@ -37,6 +37,7 @@ import { TAROT_BY_ID } from '@/constants/tarot';
 import { triggerNavFeedback, playSound } from '@/utils/feedback';
 import { BigDealHomeCard } from '@/components/bigdeal/BigDealHomeCard';
 import { BigDealPanel } from '@/components/bigdeal/BigDealPanel';
+import { HomeYearCard } from '@/components/annual/HomeYearCard';
 import { StarChartP3, type StarItem } from '@/components/StarChartP3';
 import { OnThisDayGlyph, OnThisDaySlide, useOnThisDay } from '@/components/dashboard/OnThisDaySheet';
 import { SeasonStampBadge } from '@/components/dashboard/SeasonStampBadge';
@@ -773,6 +774,9 @@ export const DashboardP3 = () => {
         )}
 
         <BigDealPanel todoId={dealPanelId} onClose={() => setDealPanelId(null)} />
+
+        {/* 第 38 批 bb：年终总结（12/24～1/31，看过就收起） */}
+        <HomeYearCard className="mt-5" />
 
         {/* ── 今日任务（白斜卡列表：直接打卡；接入 CTA 探出右缘）── */}
         <section className="mt-7" aria-label="今日任务">

@@ -1,0 +1,26 @@
+/* 年终总结的入口卡（第 38 批 bb）：首页、成长总结、归档里同一张 */
+.yc { position: relative; display: block; width: 100%; padding: 0; overflow: hidden; border: 0; text-align: left; color: #fff; background: #04183a; font-family: 'Velvet Sans SC', sans-serif; -webkit-tap-highlight-color: transparent; }
+button.yc { cursor: pointer; transition: transform .12s ease-out; } button.yc:active { transform: scale(.985); } .yc:disabled, .yc button:disabled { cursor: default; }
+.yc > canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.yc .in { position: absolute; left: 20px; top: 0; right: 12px; bottom: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+.yc .h, .yc .s, .yc .tg { display: block; max-width: 76%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.yc .h { font-size: 23px; line-height: 1.3; font-weight: 900; } .yc .s { max-width: 88%; margin-top: 4px; font-size: 13px; line-height: 1.4; font-weight: 700; opacity: .88; }
+.yc .tg { max-width: 60%; margin-bottom: 8px; padding: 3px 13px 4px; font-size: 12.5px; line-height: 1.4; font-weight: 900; }
+.yc .g { display: inline-flex; align-items: center; height: 38px; margin-top: 13px; padding: 0 24px; border: 0; font: 900 15px/1 'Velvet Sans SC', sans-serif; }
+.yc .two { display: flex; } .yc .two .g { height: 31px; margin-top: 9px; padding: 0 15px; font-size: 13px; cursor: pointer; } .yc .two .g + .g { margin-left: 8px; } .yc .two .g:active { opacity: .72; }
+.yc .x { position: absolute; right: 4px; top: 2px; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; } .yc .x svg { width: 24px; height: 24px; padding: 7px; background: rgba(0, 0, 0, .42); fill: none; stroke: currentColor; stroke-width: 3.8; stroke-linecap: round; }
+.yc.m-tease .h, .yc.m-small .h { font-size: 19px; }
+/* 海 */
+.yc.w-sea { clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%); } .yc.w-sea .in { left: 30px; } .yc.k-p3 .h, .yc.k-pink .h { font-style: italic; }
+.yc.w-sea .tg { background: #35d1e8; color: #04182a; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); } .yc.w-sea .g { background: #fff; color: #04182a; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); } .yc.w-sea .g.q { background: rgba(255, 255, 255, .2); color: #fff; }
+.yc.k-pink { background: #340a2c; } .yc.k-pink .tg { background: #ff8cc0; color: #3a0a24; } .yc.k-pink .g { color: #3a0a24; } .yc.k-pink .g.q { color: #fff; }
+.yc.k-n { background: #0c142c; border-radius: 22px; clip-path: none; } .yc.k-n .in { left: 22px; } .yc.k-n .tg { border-radius: 12px; background: rgba(255, 255, 255, .2); color: #fff; clip-path: none; } .yc.k-n .g { border-radius: 19px; clip-path: none; } .yc.k-n .x svg { border-radius: 50%; }
+/* 午夜电视 */
+.yc.w-tv { background: #f9a81e; color: #131313; border-radius: 26px; } .yc.w-tv .h { font-size: 22px; } .yc.w-tv.m-tease .h, .yc.w-tv.m-small .h { font-size: 19px; } .yc.w-tv .s { opacity: 1; }
+.yc.w-tv .tg { border-radius: 14px; background: #131313; color: #ffd900; font-family: 'Velvet Serif SC', serif; font-size: 14px; transform: rotate(-2deg); } .yc.w-tv .g { border-radius: 19px; background: #131313; color: #ffd900; font-family: 'Velvet Serif SC', serif; font-size: 16px; } .yc.w-tv .two .g { font-size: 14px; } .yc.w-tv .g.q { background: #fff6d0; color: #131313; } .yc.w-tv .x { right: 8px; top: 5px; } .yc.w-tv .x svg { border-radius: 50%; background: rgba(255, 246, 208, .72); }
+/* 预告状 */
+.yc.w-red { background: #070707; clip-path: polygon(0 5px, 99% 0, 100% 97%, 1% 100%); font-family: 'Velvet Round SC', 'Velvet Sans SC', sans-serif; } .yc.w-red .in { left: 18px; } .yc.w-red .h { font-family: 'Noto Sans SC Black', 'Velvet Sans SC', sans-serif; font-size: 21px; } .yc.w-red.m-tease .h, .yc.w-red.m-small .h { font-size: 19px; }
+.yc.w-red .tg { display: flex; max-width: none; margin-left: -2px; padding: 2px; overflow: visible; } .yc.w-red .tg b { display: grid; place-items: center; width: 27px; height: 29px; margin-right: 3px; font: 900 18px/1 'Noto Sans SC Black', 'Velvet Sans SC', sans-serif; transform: rotate(-4deg); } .yc.w-red .tg b:nth-child(even) { transform: rotate(4deg); }
+.yc.w-red .t0 { background: #f8f8f6; color: #070707; } .yc.w-red .t1 { background: #070707; color: #f8f8f6; box-shadow: inset 0 0 0 2px #f8f8f6; } .yc.w-red .t2 { background: #c00008; color: #fff; } .yc.w-red .t3 { background: #8f887c; color: #070707; } .yc.w-red .t4 { background: #f0e9df; color: #c00008; }
+.yc.w-red .g { background: #c00008; color: #fff; font-family: 'Noto Sans SC Black', 'Velvet Sans SC', sans-serif; clip-path: polygon(0 3px, 98% 0, 100% 96%, 3% 100%); } .yc.w-red .g.q { background: #f0e9df; color: #070707; }
+@media (prefers-reduced-motion: reduce) { button.yc { transition: none; } }

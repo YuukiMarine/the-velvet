@@ -18,6 +18,7 @@ import { useEffect } from 'react';
 import { create } from 'zustand';
 import { useAppStore } from '@/store';
 import { isNative } from '@/utils/native';
+import { openAnnualShow } from '@/utils/annualShow';
 import { requestOpenSummary } from '@/utils/reportNotice';
 import type { Settings } from '@/types';
 import type { useTarotJobs } from '@/utils/tarotJobs';
@@ -52,9 +53,12 @@ export interface AIJobView {
   label: string;
   state: AIJobState;
   startedAt: number;
-  /** 直达用：long = 将来的 reading id；follow = 所属 reading id */
+  /** 直达用：long = 将来的 reading id；follow = 所属 reading id；summary = 年度的信写 year:<哪一年>（周 / 月的没有） */
   ref?: string;
 }
+
+/** summary 的 ref 说的是哪一年的信；不是年度的就是 null */
+export const annualYearOf = (ref?: string | null): number | null => { const m = /^year:(\d{4})$/.exec(ref ?? ''); return m ? Number(m[1]) : null; };
 
 /** 写完 / 中断时用户不在那一页：横幅里留的一条 */
 export interface AIJobNote {
@@ -142,7 +146,11 @@ export function summaryJobViews(s: SummaryState): AIJobView[] {
   const j = s.job;
   if (!j) return [];
   const running = j.status === 'preparing' || j.status === 'thinking' || j.status === 'streaming';
-  return [{ key: 'summary', id: j.id, label: AI_JOB_LABELS.summary, state: running ? 'running' : j.status === 'done' ? 'done' : 'error', startedAt: j.startedAt }];
+  const year = j.period === 'year';
+  return [{
+    key: 'summary', id: j.id, label: year ? '年终的信' : AI_JOB_LABELS.summary, state: running ? 'running' : j.status === 'done' ? 'done' : 'error', startedAt: j.startedAt,
+    ...(year ? { ref: `year:${j.startDate.slice(0, 4)}` } : {}),
+  }];
 }
 
 export function revealJobViews(s: RevealState): AIJobView[] {
@@ -281,12 +289,16 @@ export function openAIJob(key: AIJobKey, ref?: string): void {
       requestAIJobFocus(key, ref);
       st.setCurrentPage('astrology');
       return;
-    case 'summary':
+    case 'summary': {
+      // 年度的信在年终总结的开场里拆，不去弹层（第 38 批 bb）
+      const year = annualYearOf(ref);
+      if (year !== null) { void openAnnualShow(year, { atLetter: true }); return; }
       // 总结弹层挂在记录页里：走它现成的「打开总结」信箱（没指定 id = 有在跑的任务 / 草稿就进结果页）
       requestOpenSummary();
       st.setActionsSubTab('activities');
       st.setCurrentPage('actions');
       return;
+    }
     case 'stratum':
     case 'final':
     case 'moon':
@@ -330,7 +342,7 @@ async function notifyJobDone(v: AIJobView): Promise<boolean> {
       notifications: [{
         id: AI_JOB_NOTIF_ID_BASE + KEY_INDEX[v.key],
         title: `${v.label}写好了`,
-        body: DONE_BODY[v.key],
+        body: v.key === 'summary' && annualYearOf(v.ref) !== null ? '写给你的，一年就这一封。点开拆。' : DONE_BODY[v.key],
         extra: { content: 'aijob', key: v.key, ref: v.ref ?? null },
       }],
     });
