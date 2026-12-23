@@ -1,76 +1,246 @@
 import SwiftUI
 
-/// 调色板（逐值对位 Android 的 VelvetP3.Pal）。
-/// 白天 = P3R「白日水面」，夜间 = index.css 里那套深靛底 + 浅绿强调。
-/// 注意夜间的强调色**不是**蓝而是 #3ecf8e —— 这是 Web 端定过的对位，不要改回蓝。
-struct Pal {
-    let bg, panel, blue, blueDeep, ink, inkSoft, cyan, cyanPale, cyanFaint, magenta, ghost: Color
+/// 一个颜色（sRGB，四个 0–1 的数）。不直接用 SwiftUI 的 Color 存：
+/// 要算对比度、要在两个颜色之间取中间色，Color 拆不开。
+struct Ink: Equatable {
+    var r = 0.0, g = 0.0, b = 0.0, a = 1.0
 
-    /// 主屏「色调」模式（iOS 18 起，第 5 轮）：系统把整块画布当模板图——只认 alpha，按主色单色染。
-    /// 彩色在这里没有意义（实测：原样画出来是一整块白板），所以换成「白 + 不透明度分层」，
-    /// 和锁屏 vibrancy 同一套口径：亮 = 主角，暗 = 底板 / 轨道。
-    var mono = false
-
-    /// 承载白字的实心板（连续徽章 / BIG DEAL / 罗马签 / 运势旗）：彩色下就是强调色；
-    /// 单色下必须比板上的白字暗得多，否则字和板一个亮度、字就没了
-    var plate: Color { mono ? .white.opacity(0.30) : blue }
-    /// 急迫态板（≤2 天）：彩色洋红；单色下略亮一档的板
-    var urgentPlate: Color { mono ? .white.opacity(0.45) : magenta }
-    /// BIG DEAL 板上的急迫小签：彩色 = 白板 + 洋红字；单色 = 淡板 + 白字
-    var chipBg: Color { mono ? .white.opacity(0.18) : .white }
-    var chipInk: Color { mono ? .white : magenta }
-
-    static let mono = Pal(
-        bg: .clear, panel: .white.opacity(0.10),
-        blue: .white, blueDeep: .white.opacity(0.9),
-        ink: .white, inkSoft: .white.opacity(0.72),
-        cyan: .white.opacity(0.85), cyanPale: .white.opacity(0.24), cyanFaint: .white.opacity(0.10),
-        magenta: .white.opacity(0.92),
-        ghost: .white.opacity(0.06),
-        mono: true)
-
-    static let light = Pal(
-        bg: c("#eef5f9"), panel: c("#ffffff"),
-        blue: c("#1b57ff"), blueDeep: c("#0a3bd6"),
-        ink: c("#0a1230"), inkSoft: c("#3d4a66"),
-        cyan: c("#35d1e8"), cyanPale: c("#cfeaf6"), cyanFaint: c("#e2f2fa"),
-        magenta: c("#f0417f"),
-        ghost: Color(.sRGB, red: 27/255, green: 87/255, blue: 255/255, opacity: 18/255))
-
-    static let dark = Pal(
-        bg: c("#081226"), panel: c("#10203f"),
-        blue: c("#3ecf8e"), blueDeep: c("#2aa974"),
-        ink: c("#e9f6f1"), inkSoft: c("#b9cfdc"),
-        cyan: c("#35e0b8"), cyanPale: c("#12382f"), cyanFaint: c("#0d2b26"),
-        magenta: c("#f0417f"),
-        ghost: Color(.sRGB, red: 62/255, green: 207/255, blue: 142/255, opacity: 30/255))
-
-    static func of(_ s: VelvetSnapshot) -> Pal { s.mono ? .mono : s.dark ? .dark : .light }
-
-    private static func c(_ hex: String) -> Color { Color(hex: hex) ?? .gray }
-
-    /// 记录条数 → 强调色的四档明度。
-    /// 用**色阶**而不是透明度——组件底是近白水面（夜间是深靛），半透明格子在任一边都会糊成一片。
-    func heatShade(_ count: Int) -> Color {
-        let t: Double = count >= 5 ? 1 : count >= 3 ? 0.76 : count >= 2 ? 0.55 : 0.34
-        if mono { return .white.opacity(0.30 + 0.70 * t) }   // 单色：明度换成不透明度四档
-        return mix(cyanFaint, blue, t)
+    init(_ r: Double, _ g: Double, _ b: Double, _ a: Double = 1) {
+        self.r = r; self.g = g; self.b = b; self.a = a
     }
 
-    private func mix(_ a: Color, _ b: Color, _ t: Double) -> Color {
-        let ca = UIColor(a).rgba, cb = UIColor(b).rgba
-        return Color(.sRGB,
-                     red: ca.r + (cb.r - ca.r) * t,
-                     green: ca.g + (cb.g - ca.g) * t,
-                     blue: ca.b + (cb.b - ca.b) * t,
-                     opacity: 1)
+    /// "#rrggbb"；读不出来就给 nil
+    init?(hex: String) {
+        var t = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.hasPrefix("#") { t.removeFirst() }
+        guard t.count == 6, let v = UInt32(t, radix: 16) else { return nil }
+        self.init(Double((v >> 16) & 0xFF) / 255, Double((v >> 8) & 0xFF) / 255, Double(v & 0xFF) / 255)
+    }
+
+    /// 写死在代码里的色值用这个（0x1b57ff）
+    init(_ v: UInt32) {
+        self.init(Double((v >> 16) & 0xFF) / 255, Double((v >> 8) & 0xFF) / 255, Double(v & 0xFF) / 255)
+    }
+
+    static let white = Ink(1, 1, 1), black = Ink(0, 0, 0), clear = Ink(0, 0, 0, 0)
+
+    var color: Color { Color(.sRGB, red: r, green: g, blue: b, opacity: a) }
+
+    /// 往 o 走 t（0–1）
+    func mix(_ o: Ink, _ t: Double) -> Ink {
+        Ink(r + (o.r - r) * t, g + (o.g - g) * t, b + (o.b - b) * t, a + (o.a - a) * t)
+    }
+
+    func alpha(_ v: Double) -> Ink { Ink(r, g, b, v) }
+
+    /// 亮度（sRGB → 线性），算对比度用
+    var lum: Double {
+        func lin(_ x: Double) -> Double { x <= 0.03928 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+        return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+    }
+
+    func contrast(_ o: Ink) -> Double {
+        let x = lum, y = o.lum
+        return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+    }
+
+    /// 用户挑的颜色可能太浅或太深：往黑 / 白方向挪到在 bg 上读得清为止
+    func legible(on bg: Ink, _ want: Double) -> Ink {
+        let to: Ink = bg.lum > 0.4 ? .black : .white
+        for i in 0...10 {
+            let v = mix(to, Double(i) * 0.09)
+            if v.contrast(bg) >= want { return v }
+        }
+        return to
     }
 }
 
-extension UIColor {
-    var rgba: (r: Double, g: Double, b: Double, a: Double) {
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        getRed(&r, green: &g, blue: &b, alpha: &a)
-        return (Double(r), Double(g), Double(b), Double(a))
+/// 小组件的皮肤（第 38 批 hh）：App 用哪套，桌面上就是哪套。逐值对位安卓的 VelvetSkin.java，改色时两边一起改；
+/// 颜色都取自网页端 index.css 里同一套变量。
+///   · p3    蓝 / 粉：斜切板、斜体大数字、底色上一条薄纱；
+///   · p4    黄：奶油纸、药丸形、衬线数字、四角星、大圆环；
+///   · p5    红：黑底红碎片、剪贴字块、毛边纸、五角星；
+///   · plain 自定义：圆角卡片，强调色用用户自己挑的那个。
+/// 夜间按快照的 dark 位换一组颜色（红的本来就不进夜间）。蓝皮肤夜间的强调色是绿 #3ecf8e，网页端就是这么定的，别改回蓝。
+struct Skin {
+    enum Kind { case p3, p4, p5, plain }
+
+    let kind: Kind
+    let dark: Bool
+
+    /// 主屏「色调」模式（iOS 18 起）：系统把整块画布当模板图——只认不透明度，按主色单色染。
+    /// 彩色在这里没有意义（实测：原样画出来是一整块白板），所以换成「白 + 不透明度分层」：
+    /// 亮 = 主角，暗 = 底板和空槽；压着字的板子必须比字暗得多，不然字就没了。
+    var mono = false
+
+    /// 整块的底、底上的装饰（薄纱 / 圆环）
+    var bg = Ink.clear, veil = Ink.clear
+    /// 直接写在底上的字：正文、次要、大数字
+    var onBg = Ink.black, onBgSoft = Ink.black, hero = Ink.black
+    /// 放内容的那张纸，和纸上的字
+    var sheet = Ink.white, sheetLine = Ink.white, ink = Ink.black, soft = Ink.black
+    /// 强调色、压在强调色上的字、当文字用的强调色（保证读得清）
+    var accent = Ink.black, onAccent = Ink.white, accentInk = Ink.black
+    /// 进度条的空槽：纸上的、底上的
+    var track = Ink.clear, trackBg = Ink.clear
+    /// 截止日记号；来不及了（逾期 / 今天 / 两天内）；重要
+    var due = Ink.black, urgent = Ink.black, star = Ink.black
+    /// 月历里「今天」那一格
+    var today = Ink.black, onToday: Ink?
+    /// 记录深浅四档，和没记的那一格
+    var heat: [Ink] = []
+    var none = Ink.clear
+
+    init(_ kind: Kind, dark: Bool) { self.kind = kind; self.dark = dark }
+
+    static func of(_ s: VelvetSnapshot) -> Skin {
+        let v = colored(s)
+        return s.mono ? tinted(v.kind) : v
+    }
+
+    /// 锁屏只要形状（颜色由系统染）
+    static func kind(_ s: VelvetSnapshot) -> Kind { colored(s).kind }
+
+    private static func colored(_ s: VelvetSnapshot) -> Skin {
+        guard s.present else { return blue(false) } // 从没打开过：App 的默认皮肤就是蓝
+        switch s.skinName {
+        case "yellow": return yellow(s.dark)
+        case "red": return red()
+        case "pink": return pink(s.dark)
+        case "custom": return plain(s.dark, s.accent)
+        default: return blue(s.dark)
+        }
+    }
+
+    /// 记了几条 → 深浅。0 条是「没记」那一格的颜色
+    func shade(_ count: Int) -> Ink {
+        count <= 0 ? none : heat[count >= 6 ? 3 : count >= 4 ? 2 : count >= 2 ? 1 : 0]
+    }
+
+    /// 压在 plate 上的字用深的还是浅的
+    func on(_ plate: Ink) -> Ink {
+        if mono { return .white }
+        let light = ink.lum < bg.lum
+        let a = light || kind == .p5 ? ink : bg
+        let b = kind == .p5 ? Ink(0xf8f8f6) : light ? .white : ink
+        return a.contrast(plate) >= b.contrast(plate) ? a : b
+    }
+
+    // ── 各套颜色 ────────────────────────────────────────────────────
+
+    private mutating func steps(_ t: [Double]) { heat = t.map { sheet.mix(accent, $0) } }
+
+    /// 没单独指定的那几样，按这套颜色推出来
+    private mutating func settle() {
+        onBg = ink; onBgSoft = soft; hero = accent; accentInk = accent; trackBg = track
+        today = ink
+        if onToday == nil { onToday = bg }
+        steps([0.17, 0.40, 0.70, 1])
+    }
+
+    private static func blue(_ dark: Bool) -> Skin {
+        var s = Skin(.p3, dark: dark)
+        if dark {
+            s.bg = Ink(0x081226); s.veil = Ink(0x0d2b26); s.sheet = Ink(0x10203f); s.sheetLine = Ink(0x1f6b52)
+            s.ink = Ink(0xe9f6f1); s.soft = Ink(0x9fb6c6); s.accent = Ink(0x3ecf8e); s.onAccent = Ink(0x062015)
+            s.track = Ink(0x223a66); s.none = Ink(0x1a2d55); s.due = Ink(0xff5a93); s.urgent = Ink(0xff8fb4); s.star = Ink(0xfbbf24)
+            s.onToday = s.bg
+        } else {
+            s.bg = Ink(0xeef5f9); s.veil = Ink(0xe2f2fa); s.sheet = .white; s.sheetLine = Ink(0xb9dcf2)
+            s.ink = Ink(0x0a1230); s.soft = Ink(0x5d6b86); s.accent = Ink(0x1b57ff); s.onAccent = .white
+            s.track = Ink(0xdbe8f2); s.none = Ink(0xe6eff6); s.due = Ink(0xf0417f); s.urgent = Ink(0xd81e60); s.star = Ink(0xf59e0b)
+            s.onToday = .white
+        }
+        s.settle()
+        return s
+    }
+
+    private static func pink(_ dark: Bool) -> Skin {
+        var s = Skin(.p3, dark: dark)
+        if dark {
+            s.bg = Ink(0x1a0a14); s.veil = Ink(0x2f1226); s.sheet = Ink(0x2a1020); s.sheetLine = Ink(0x7a2d54)
+            s.ink = Ink(0xffeaf4); s.soft = Ink(0xd9aec4); s.accent = Ink(0xff5fa2); s.onAccent = Ink(0x2b0714)
+            s.track = Ink(0x4a2038); s.none = Ink(0x3d1830); s.due = Ink(0xff9a55); s.urgent = Ink(0xffb27a); s.star = Ink(0xfbbf24)
+            s.onToday = s.bg
+        } else {
+            s.bg = Ink(0xfdf2f7); s.veil = Ink(0xfbe3ef); s.sheet = .white; s.sheetLine = Ink(0xf5c3da)
+            s.ink = Ink(0x2b0a1c); s.soft = Ink(0x836274); s.accent = Ink(0xe11d74); s.onAccent = .white
+            s.track = Ink(0xf6dce8); s.none = Ink(0xfbe9f2); s.due = Ink(0xff8a3d); s.urgent = Ink(0xc2410c); s.star = Ink(0xf59e0b)
+            s.onToday = .white
+        }
+        s.settle()
+        return s
+    }
+
+    private static func yellow(_ dark: Bool) -> Skin {
+        var s = Skin(.p4, dark: dark)
+        if dark {
+            s.bg = Ink(0x241447); s.veil = Ink(0x2f1c5c); s.sheet = Ink(0x33205f); s.sheetLine = Ink(0x47327c)
+            s.ink = Ink(0xf3ecff); s.soft = Ink(0xb7a6dc); s.accent = Ink(0xffd900); s.onAccent = Ink(0x131313)
+            s.track = Ink(0x4b3685); s.none = Ink(0x3d2870); s.due = Ink(0x8fd0f4); s.urgent = Ink(0xffab8a); s.star = Ink(0xffd900)
+        } else {
+            s.bg = Ink(0xffd900); s.veil = Ink(0xffcf0a); s.sheet = Ink(0xfff6d0); s.sheetLine = Ink(0xf0dc8c)
+            s.ink = Ink(0x131313); s.soft = Ink(0x716746); s.accent = Ink(0xf9a11b); s.onAccent = Ink(0x131313)
+            s.track = Ink(0xf0e1a4); s.none = Ink(0xf7eab4); s.due = Ink(0x2e6be0); s.urgent = Ink(0xcf3418); s.star = Ink(0xf08a00)
+        }
+        s.settle()
+        s.onBg = s.ink
+        s.onBgSoft = dark ? s.soft : Ink(0x6b5a00)
+        s.hero = s.ink                       // 黄底上橙字读不清，大数字一律墨色
+        s.accentInk = s.ink
+        s.today = s.ink
+        s.onToday = dark ? s.bg : Ink(0xffd900)
+        s.trackBg = dark ? Ink(0x4b3685) : Ink(0xe8bf00)
+        if dark { s.heat = [Ink(0x48338a), Ink(0x6b50b8), Ink(0xa68ce8), Ink(0xffd900)] }
+        return s
+    }
+
+    private static func red() -> Skin {
+        var s = Skin(.p5, dark: false)
+        s.bg = .black; s.veil = Ink(0x8e0000); s.sheet = Ink(0xf0e9df); s.sheetLine = Ink(0xf8f8f6)
+        s.ink = Ink(0x050505); s.soft = Ink(0x66625b); s.accent = Ink(0xc00008); s.onAccent = Ink(0xf8f8f6)
+        s.track = Ink(0xd6ccbd); s.none = Ink(0xe0d7ca); s.due = Ink(0x050505); s.urgent = Ink(0xc00008); s.star = Ink(0xc00008)
+        s.onBg = Ink(0xf8f8f6); s.onBgSoft = Ink(0xc9c3b9); s.hero = Ink(0xf8f8f6); s.accentInk = s.accent
+        s.trackBg = Ink(0x4a4744)
+        s.today = s.ink; s.onToday = Ink(0xf8f8f6)
+        s.steps([0.20, 0.46, 0.80, 1])
+        return s
+    }
+
+    private static func plain(_ dark: Bool, _ color: Ink) -> Skin {
+        var s = Skin(.plain, dark: dark)
+        if dark {
+            s.bg = Ink(0x111827); s.sheet = Ink(0x1f2937); s.ink = Ink(0xf3f4f6); s.soft = Ink(0x9ca3af)
+            s.track = Ink(0x374151); s.none = Ink(0x2b3646); s.due = Ink(0xf87171); s.urgent = Ink(0xfca5a5); s.star = Ink(0xfbbf24)
+            s.onToday = s.bg
+        } else {
+            s.bg = .white; s.sheet = Ink(0xf3f4f8); s.ink = Ink(0x111827); s.soft = Ink(0x616876)
+            s.track = Ink(0xdfe2ea); s.none = Ink(0xe6e8ef); s.due = Ink(0xef4444); s.urgent = Ink(0xdc2626); s.star = Ink(0xf59e0b)
+            s.onToday = .white
+        }
+        s.sheetLine = s.sheet
+        s.accent = color.legible(on: s.sheet, 1.9)
+        s.veil = s.bg.mix(s.accent, dark ? 0.16 : 0.09)
+        s.onAccent = Ink.white.contrast(s.accent) >= 2.6 ? .white : Ink(0x111827)
+        s.settle()
+        s.accentInk = color.legible(on: s.sheet, 3.4)
+        s.hero = color.legible(on: s.bg, 3.4)
+        return s
+    }
+
+    /// 「色调」模式：形状还是这套皮肤的，颜色换成白 + 不透明度
+    static func tinted(_ kind: Kind) -> Skin {
+        var s = Skin(kind, dark: false)
+        s.mono = true
+        let w = Ink.white
+        s.onBg = w; s.onBgSoft = w.alpha(0.72); s.hero = w
+        s.sheet = w.alpha(0.11); s.ink = w; s.soft = w.alpha(0.70)
+        s.accent = w; s.onAccent = w; s.accentInk = w
+        s.track = w.alpha(0.22); s.trackBg = w.alpha(0.22)
+        s.due = w; s.urgent = w; s.star = w
+        s.today = w; s.onToday = w              // 今天那格是整块白，数字从白里挖出来（见 Pen.cut）
+        s.heat = [w.alpha(0.36), w.alpha(0.55), w.alpha(0.78), w]
+        s.none = w.alpha(0.12)
+        return s
     }
 }

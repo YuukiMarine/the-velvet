@@ -1228,7 +1228,7 @@ export const Settings = () => {
                             })}
                           </div>
                           <p className="text-[10px] text-gray-400 dark:text-gray-500">
-                            换的是星象页抽到的牌长什么样。小组件上的牌面不跟随，始终是蓝那套。
+                            换的是星象页抽到的牌长什么样，桌面小组件也跟着换。
                           </p>
                         </div>
                       </div>

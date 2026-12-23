@@ -14,9 +14,10 @@
  * 连续天数按明天零点算），原生侧按当前日期在今天和明天之间挑；两份都过期就显示最后一份的内容，
  * 只把日期换成真实日期、塔罗复位成「今日未抽」、连续天数标成「待续」。
  *
- * 【为什么快照里带 channel/accent】
- * 小组件不在 WebView 里，拿不到 CSS 变量。主题跟随只能靠把当前频道和强调色
- * 一起写进快照，由原生侧照着画。
+ * 【为什么快照里带 channel / skin / tarotSet / accent】
+ * 小组件不在 WebView 里，拿不到 CSS 变量。跟着皮肤走只能靠把这几样一起写进快照，由原生侧照着画：
+ * channel 分不出蓝和粉（都是 p3），所以第 38 批 hh 加了 skin（五套皮肤的名字）；
+ * tarotSet 是 App 里正在用的那套牌面（自定义主题可以自己挑）；accent 只有自定义主题真正用得上。
  *
  * 【隐私】
  * 快照只放**已经显示在首页上的聚合数字**：任务计数、月相、塔罗牌名、
@@ -32,12 +33,13 @@ import { moonPhaseOf } from '@/utils/moonPhase';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { themeToChannel } from '@/ui/channel';
 import { TAROT_BY_ID, FORTUNE_META } from '@/constants/tarot';
+import { tarotSetOf, type TarotArtSet } from '@/constants/tarotArt';
 import { STATUS_TTL_MS, statusPreset } from '@/constants/profileStatus';
 import { isNative } from '@/utils/native';
 import { calcCurrentStreak, streakDates } from '@/utils/streak';
 import { pactTodayView, pickTogetherReminder } from '@/utils/pactLogic';
 import { buildWidgetMonth, type WidgetMonth } from '@/utils/widgetMonth';
-import type { CoopPact, Todo } from '@/types';
+import type { CoopPact, ThemeType, Todo } from '@/types';
 
 /** 热力图取多少天（4×2 组件一行放得下 ~28 格） */
 const HEAT_DAYS = 28;
@@ -83,7 +85,7 @@ export interface WidgetDayView {
   monthEn: string;
   weekdayEn: string;
   /**
-   * id 是给原生侧找图用的：小组件按 `assets/public/tarot/p3/<id>.webp` 直接读牌面原图
+   * id 是给原生侧找图用的：小组件按 `assets/public/tarot/<tarotSet>/<id>.webp` 直接读牌面原图
    * （用户口径「抽完的塔罗牌就对应图片文件」）。小阿卡纳没有配图，原生侧读不到就退回
    * 程序化卡面——和 Web 端 tarotArtUrl 的兜底口径一致。明日预演里恒为 null（明天还没抽）。
    */
@@ -140,19 +142,24 @@ export interface WidgetSnapshot extends WidgetDayView {
   /** 夜间模式：组件读不到 CSS，只能跟着快照走（红频道永远 false：它本来就不进夜间） */
   dark: boolean;
   channel: 'p3' | 'p4' | 'p5' | 'neutral';
-  /** 强调色 hex（原生侧描边/进度条用） */
+  /** 皮肤（第 38 批 hh）：组件的配色和造型按它挑；旧快照没有这一项时原生侧按 channel 猜 */
+  skin: ThemeType;
+  /** 牌面用哪一套（与星象页同一个口径，见 constants/tarotArt.tarotSetOf） */
+  tarotSet: TarotArtSet;
+  /** 强调色 hex（自定义主题整块组件的主色；其余皮肤原生侧自己有整套配色） */
   accent: string;
 }
 
 /** 月相读数统一到 utils/moonPhase（第 6 轮） */
 const moonOf = moonPhaseOf;
 
-/** 频道 → 强调色。与各频道 CSS 变量同值，硬编在这里是因为原生侧读不到 CSS。 */
-const ACCENT: Record<WidgetSnapshot['channel'], string> = {
-  p5: '#c00008',
-  p4: '#f9a11b',
-  p3: '#1b57ff',
-  neutral: '#6366f1',
+/** 皮肤 → 强调色。与各皮肤 CSS 变量同值，硬编在这里是因为原生侧读不到 CSS。 */
+const ACCENT: Record<ThemeType, string> = {
+  red: '#c00008',
+  yellow: '#f9a11b',
+  blue: '#1b57ff',
+  pink: '#e11d74',
+  custom: '#6366f1',
 };
 
 const DAY_MS = 86400000;
@@ -325,7 +332,8 @@ export function buildWidgetSnapshot(pacts: CoopPact[] = []): WidgetSnapshot {
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
   const next = buildDayView(tomorrow, false);
 
-  const channel = themeToChannel(s.user?.theme);
+  const skin: ThemeType = s.user?.theme ?? 'blue';
+  const channel = themeToChannel(skin);
 
   // 名片状态：预设 emoji + 标签，24 小时后过期（原生侧到点自己收）
   let status: WidgetSnapshot['status'] = null;
@@ -348,7 +356,9 @@ export function buildWidgetSnapshot(pacts: CoopPact[] = []): WidgetSnapshot {
     // 红频道本来就不进夜间（ui/channel.syncDarkClass 同一条规则）：组件也不该自己变黑
     dark: !!s.settings.darkMode && channel !== 'p5',
     channel,
-    accent: channel === 'neutral' ? (s.settings.customThemeColor || ACCENT.neutral) : ACCENT[channel],
+    skin,
+    tarotSet: tarotSetOf(channel, s.settings.customTarotSet),
+    accent: skin === 'custom' ? (s.settings.customThemeColor || ACCENT.custom) : ACCENT[skin],
   };
 }
 

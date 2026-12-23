@@ -80,7 +80,7 @@ export const AppearanceSection = () => {
                 onChange={v => updateSettings({ customSoundScheme: v })}
               />
             </Row>
-            <Row id="customTarotSet" label="塔罗卡面" desc="换的是星象页抽到的牌长什么样；小组件上的牌面不跟随，始终是蓝那套">
+            <Row id="customTarotSet" label="塔罗卡面" desc="换的是星象页抽到的牌长什么样，桌面小组件也跟着换">
               <Segmented
                 ariaLabel="塔罗卡面"
                 value={(settings.customTarotSet ?? 'p3') as 'p3' | 'p4' | 'p5'}

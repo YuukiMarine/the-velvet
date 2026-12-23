@@ -144,6 +144,14 @@ const CalendarView = ({ activities, deadlines = [], selectedDay, onDaySelect }: 
   const [viewMonth, setViewMonth] = useState(today.getMonth()); // 0-based
   const [primaryColor, setPrimaryColor] = useState('#3B82F6');
 
+  // 从桌面组件点进来的那天可能不在正看着的这个月：翻过去（在格子里点选时本来就是这个月，等于没动）
+  useEffect(() => {
+    if (!selectedDay) return;
+    const [y, m] = selectedDay.split('-').map(Number);
+    setViewYear(y);
+    setViewMonth(m - 1);
+  }, [selectedDay]);
+
   useEffect(() => {
     const read = () => {
       const raw = getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim();
@@ -1069,6 +1077,21 @@ export const ActivitiesView = () => {
     return () => window.clearTimeout(t);
   }, [activitiesJumpDate, setActivitiesJumpDate]);
 
+  // 桌面「月历」组件上点了某一天（第 38 批 hh）：日历收着也打开这一次（不改「平时开不开」的记忆），选中那天
+  const activitiesCalendarDay = useAppStore(s => s.activitiesCalendarDay);
+  const setActivitiesCalendarDay = useAppStore(s => s.setActivitiesCalendarDay);
+  const calendarBoxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!activitiesCalendarDay) return;
+    setShowCalendar(true);
+    setCalendarSelectedDay(activitiesCalendarDay);
+    const t = window.setTimeout(() => {
+      calendarBoxRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      setActivitiesCalendarDay(null);
+    }, 420);
+    return () => window.clearTimeout(t);
+  }, [activitiesCalendarDay, setActivitiesCalendarDay]);
+
   const isMonthOpen = (monthKey: string, hasToday: boolean) => {
     if (openMonths[monthKey] !== undefined) return openMonths[monthKey];
     return hasToday;
@@ -1268,16 +1291,18 @@ export const ActivitiesView = () => {
       </div>
 
       {/* 日历视图 */}
-      <AnimatePresence>
-        {showCalendar && (
-          <CalendarView
-            activities={activities}
-            deadlines={calendarDeadlines}
-            selectedDay={calendarSelectedDay}
-            onDaySelect={setCalendarSelectedDay}
-          />
-        )}
-      </AnimatePresence>
+      <div ref={calendarBoxRef}>
+        <AnimatePresence>
+          {showCalendar && (
+            <CalendarView
+              activities={activities}
+              deadlines={calendarDeadlines}
+              selectedDay={calendarSelectedDay}
+              onDaySelect={setCalendarSelectedDay}
+            />
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* 筛选面板 */}
       <AnimatePresence>

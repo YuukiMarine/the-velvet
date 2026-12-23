@@ -15,7 +15,7 @@
     <string name="widget_agenda_name">清单</string>
     <string name="widget_agenda_desc">未完成任务 · 完成进度 · BIG DEAL 倒计时（会显示任务标题）</string>
     <string name="widget_calendar_name">月历</string>
-    <string name="widget_calendar_desc">本月日历 · 每天的记录 · 截止日标记（只有数字，不显示标题）</string>
+    <string name="widget_calendar_desc">本月日历 · 每天的记录 · 截止日标记，点哪天看哪天（只有数字，不显示标题）</string>
     <!-- 整块组件是一张位图，无障碍读屏靠这一条 -->
     <string name="widget_face_desc">靛蓝色房间小组件</string>
 </resources>

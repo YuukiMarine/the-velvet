@@ -322,6 +322,8 @@ interface AppState {
   currentPage: string;
   /** 「当年今日」→ 记录页：要定位到的那一天（YYYY-MM-DD），记录页消费后清空（第 6 轮） */
   activitiesJumpDate: string | null;
+  /** 桌面「月历」组件上点了哪天 → 记录页的日历翻过去、选中它；记录页消费后清空（第 38 批 hh） */
+  activitiesCalendarDay: string | null;
   /** 打开记账页之后直接去哪（设置里的「去改」、助手的预算提醒）；记账页拿到就清掉 */
   ledgerJump: LedgerJump | null;
   /** 行动页（任务+记录合并）当前子页；菜单/首页等外部入口可在导航前指定 */
@@ -346,6 +348,7 @@ interface AppState {
   unlockSkill: (skillId: string) => Promise<void>;
   setCurrentPage: (page: string) => void;
   setActivitiesJumpDate: (key: string | null) => void;
+  setActivitiesCalendarDay: (key: string | null) => void;
   setLedgerJump: (to: LedgerJump | null) => void;
   setActionsSubTab: (tab: 'todos' | 'activities') => void;
   updateSettings: (newSettings: Partial<Settings>) => Promise<void>;
@@ -1401,6 +1404,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   settings: DEFAULT_SETTINGS,
   currentPage: 'dashboard',
   activitiesJumpDate: null,
+  activitiesCalendarDay: null,
   ledgerJump: null,
   questNotice: null,
   // 每次启动首进「行动」先落记录页（内存态不持久化，会话内仍记忆上次停留）
@@ -2114,6 +2118,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   setActivitiesJumpDate: (key: string | null) => set({ activitiesJumpDate: key }),
+  setActivitiesCalendarDay: (key: string | null) => set({ activitiesCalendarDay: key }),
   setLedgerJump: (to) => set({ ledgerJump: to }),
 
   setCurrentPage: (page: string) => {
@@ -3491,6 +3496,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       settings: DEFAULT_SETTINGS,
       currentPage: 'dashboard',
       activitiesJumpDate: null,
+      activitiesCalendarDay: null,
       ledgerJump: null,
   questNotice: null,
       levelUpNotification: null,

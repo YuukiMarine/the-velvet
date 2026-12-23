@@ -7,11 +7,10 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.DisplayMetrics;
 import android.util.SizeF;
-import android.util.TypedValue;
 import android.widget.RemoteViews;
 
 import java.util.ArrayList;
@@ -22,9 +21,9 @@ import java.util.Map;
 /**
  * 各种规格共用的骨架（PRD_V2.6 §8）。
  *
- * v2.6.1 起画法整个换掉：不再用 RemoteViews 控件拼版，改由子类交出**一整张位图**
- * （见 VelvetP3 的类注释）。子类因此只需回答一个问题：这块组件长什么样。
- * 点击一律拉起 MainActivity——组件是入口不是终点。
+ * v2.6.1 起画法整个换掉：不再用 RemoteViews 控件拼版，每种尺寸一张**整块位图**（为什么见 VelvetPen 的类注释）。
+ * 子类只回答「我是哪一块」，版面在 VelvetFaces / VelvetMonthFace，长相跟着 App 的皮肤走（VelvetSkin，第 38 批 hh）。
+ * 点击拉起 MainActivity——组件是入口不是终点；月历再多一层：点哪天就开哪天（见 VelvetWidgetCalendar）。
  *
  * 第 5 轮两处改动：
  *   ① 按**每种尺寸**各画一张：以前只按 MIN_WIDTH × MIN_HEIGHT 画一张再 fitXY 铺满，
@@ -45,8 +44,14 @@ abstract class VelvetWidgetBase extends AppWidgetProvider {
         VelvetWidgetAgenda.class, VelvetWidgetCalendar.class,
     };
 
-    /** 画出这块组件的整幅画面。wPx/hPx 已按位图预算压过，直接当画布尺寸用。 */
-    abstract Bitmap face(Context ctx, VelvetSnapshot s, int wPx, int hPx);
+    /** 这是哪一块（VelvetFaces.DAILY …） */
+    abstract int which();
+
+    /** 用哪个布局：默认就是一张图铺满 */
+    int layout() { return R.layout.widget_velvet_face; }
+
+    /** 图上还要再铺东西的在这里铺（月历的点击区）。ux / uy = 一格在组件里实际占几个像素 */
+    void dress(Context ctx, RemoteViews rv, VelvetSnapshot s, VelvetFaces.Box box, float ux, float uy) { }
 
     /** 构造一个指向某个 provider 的更新广播（插件写完快照后用它催刷新） */
     static Intent updateIntent(Context ctx, Class<?> provider, int[] ids) {
@@ -96,35 +101,54 @@ abstract class VelvetWidgetBase extends AppWidgetProvider {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && sizes != null && !sizes.isEmpty()) {
             // 系统给了这块组件在各种姿态下的精确尺寸：逐个出图，RemoteViews 按当下尺寸自选
             Map<SizeF, RemoteViews> byS = new HashMap<>();
-            for (SizeF sz : sizes) {
-                byS.put(sz, build(ctx, s, Math.round(sz.getWidth()), Math.round(sz.getHeight())));
-            }
+            float[] all = new float[sizes.size() * 2];
+            for (int i = 0; i < sizes.size(); i++) { all[i * 2] = sizes.get(i).getWidth(); all[i * 2 + 1] = sizes.get(i).getHeight(); }
+            float d = density(ctx, all);
+            for (SizeF sz : sizes) byS.put(sz, build(ctx, s, sz.getWidth(), sz.getHeight(), d));
             rv = new RemoteViews(byS);
         } else if (maxW != minW || maxH != minH) {
             // 老系统：AppWidget 的口径是竖屏 = minW × maxH、横屏 = maxW × minH
-            RemoteViews portrait = build(ctx, s, minW, maxH);
-            RemoteViews landscape = build(ctx, s, maxW, minH);
+            float d = density(ctx, minW, maxH, maxW, minH);
+            RemoteViews portrait = build(ctx, s, minW, maxH, d);
+            RemoteViews landscape = build(ctx, s, maxW, minH, d);
             rv = new RemoteViews(landscape, portrait);
         } else {
-            rv = build(ctx, s, minW, minH);
+            rv = build(ctx, s, minW, minH, density(ctx, minW, minH));
         }
         mgr.updateAppWidget(id, rv);
     }
 
-    /** 按一个 dp 尺寸画一张位图并塞进空壳布局 */
-    private RemoteViews build(Context ctx, VelvetSnapshot s, int wDp, int hDp) {
-        RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_velvet_face);
-        int[] px = VelvetP3.canvasSize(ctx, wDp, hDp);
-        VelvetP3.Pal pal = VelvetP3.Pal.of(s);
+    /**
+     * 画多细。系统规定一次更新里所有位图加起来不能超过 1.5 屏，超了**整次更新都不要**（组件停在旧样子上）——
+     * 四种姿态各一张、又被拉到 4×4 的时候会顶到，这里按 1.1 屏封顶，不够就一起画粗一点。
+     */
+    static float density(Context ctx, float... wh) {
+        DisplayMetrics m = ctx.getResources().getDisplayMetrics();
+        double sum = 0;
+        for (int i = 0; i + 1 < wh.length; i += 2) {
+            float k = VelvetFaces.scale(wh[i], wh[i + 1], m.density);
+            sum += (double) wh[i] * wh[i + 1] * k * k;
+        }
+        double most = 1.1 * Math.max(480d * 800, (double) m.widthPixels * m.heightPixels);
+        return sum <= most ? m.density : (float) (m.density * Math.sqrt(most / sum));
+    }
+
+    /** 按一个 dp 尺寸画一张位图并塞进布局 */
+    private RemoteViews build(Context ctx, VelvetSnapshot s, float wDp, float hDp, float density) {
+        RemoteViews rv = new RemoteViews(ctx.getPackageName(), layout());
+        VelvetFaces.Box box = new VelvetFaces.Box(which(), wDp, hDp, density, VelvetPen.cornerDp(ctx));
         try {
-            // 从没打开过 App / 快照读不出来：说清楚下一步，别只给一块空白
-            Bitmap bmp = s.present ? face(ctx, s, px[0], px[1]) : VelvetP3.notSynced(pal, px[0], px[1]);
-            if (bmp != null) rv.setImageViewBitmap(R.id.velvet_face, bmp);
+            // 从没打开过 App / 快照读不出来：render 会画「打开一次靛蓝色房间」，别只给一块空白
+            rv.setImageViewBitmap(R.id.velvet_face, VelvetFaces.render(ctx, s, which(), box));
         } catch (Throwable t) {
             // 画崩了也要给出一块能读的组件，而不是让启动器显示「加载中」的灰块
-            try { rv.setImageViewBitmap(R.id.velvet_face, VelvetP3.notSynced(pal, px[0], px[1])); } catch (Throwable ignored) { }
+            try { rv.setImageViewBitmap(R.id.velvet_face, VelvetFaces.render(ctx, new VelvetSnapshot(), which(), box)); } catch (Throwable ignored) { }
         }
+        rv.setContentDescription(R.id.velvet_face, VelvetFaces.spoken(ctx, s, which()));
         rv.setOnClickPendingIntent(R.id.velvet_root, launchApp(ctx));
+        // 图按 density 画、按屏幕真实密度铺满：点击区要用真实的像素
+        float real = ctx.getResources().getDisplayMetrics().density;
+        try { dress(ctx, rv, s, box, wDp * real / box.W, hDp * real / box.H); } catch (Throwable ignored) { /* 点不开某一天，也别让整块组件没了 */ }
         return rv;
     }
 
@@ -134,11 +158,6 @@ abstract class VelvetWidgetBase extends AppWidgetProvider {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
         return PendingIntent.getActivity(ctx, 0, i, flags);
-    }
-
-    static int dp(Context ctx, float v) {
-        return Math.round(TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP, v, ctx.getResources().getDisplayMetrics()));
     }
 
     /** 让子类少写一遍「这块 provider 的全部 id」 */

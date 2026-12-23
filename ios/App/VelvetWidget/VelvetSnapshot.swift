@@ -13,7 +13,7 @@ let kVelvetSnapshotVersion = 2
 /// 「清单」组件的一行未完成任务（V2.7）
 struct VelvetAgendaItem {
     var title = ""
-    /// App 内「⭐ 重要」旗标——组件侧画琥珀高亮
+    /// App 内「⭐ 重要」旗标——行首的小记号换成这套皮肤的星
     var important = false
     /// 计次任务的当前值 / 目标值（单次任务恒 0/1，组件不画）
     var count = 0
@@ -103,7 +103,7 @@ struct VelvetSnapshot {
     var maxLevel = 5
 
     var fortuneLabel: String?
-    var fortuneAccent = Color(hex: "#D4AF37") ?? .yellow
+    var fortuneAccent = Ink(0xd4af37)
 
     /// 「清单」组件（V2.7）：未完成任务明细 + BIG DEAL。
     /// agendaLeft = 未完成总数（可能多于 agendaItems 长度，画「还有 N 项」用）。
@@ -128,8 +128,31 @@ struct VelvetSnapshot {
 
     var dark = false
     var channel = "neutral"
-    /// 主屏「色调」模式（视图层按 widgetRenderingMode 打的记号，不来自快照本身）：Pal.of 据此换单色板
+    /// App 现在用的皮肤（第 38 批 hh）：blue / pink / yellow / red / custom；旧快照没有这个字段
+    var skin = ""
+    /// 牌面用的是哪一套图：p3 / p4 / p5（图由主 App 拷好，这里只用来决定裁多少边）
+    var tarotSet = "p3"
+    /// 自定义皮肤的那个强调色
+    var accent = Ink(0x6366f1)
+    /// 主屏「色调」模式（视图层按 widgetRenderingMode 打的记号，不来自快照本身）：Skin.of 据此换单色板
     var mono = false
+
+    /// 皮肤：旧快照只写了频道，粉色混在 p3 里认不出来，先按蓝的画，打开一次 App 就对了
+    var skinName: String {
+        if !skin.isEmpty { return skin }
+        switch channel {
+        case "p4": return "yellow"
+        case "p5": return "red"
+        case "p3": return "blue"
+        default: return "custom"
+        }
+    }
+
+    /// 今天抽过牌没有
+    var drawn: Bool { !(tarotName ?? "").isEmpty }
+
+    /// 有没有在途的宣告卡
+    var hasCard: Bool { !(cardTitle ?? "").isEmpty }
 
     /// 名片状态的到期时刻（时间线要在这一刻换帧）
     var statusUntil: Date? { status?.until }
@@ -220,6 +243,9 @@ struct VelvetSnapshot {
         if let lv = o["levels"] as? [Int] { chosen.levels = lv }
         chosen.dark = o["dark"] as? Bool ?? false
         chosen.channel = o["channel"] as? String ?? "neutral"
+        chosen.skin = o["skin"] as? String ?? ""
+        chosen.tarotSet = o["tarotSet"] as? String ?? "p3"
+        if let a = o["accent"] as? String, let col = Ink(hex: a) { chosen.accent = col }
         if let st = o["status"] as? [String: Any] {
             var v = VelvetStatus()
             v.emoji = st["emoji"] as? String ?? ""
@@ -271,7 +297,7 @@ struct VelvetSnapshot {
         s.streak = o["streak"] as? Int ?? 0
         if let f = o["fortune"] as? [String: Any] {
             s.fortuneLabel = f["label"] as? String
-            if let a = f["accent"] as? String, let col = Color(hex: a) { s.fortuneAccent = col }
+            if let a = f["accent"] as? String, let col = Ink(hex: a) { s.fortuneAccent = col }
         }
         if let ag = o["agenda"] as? [String: Any] {
             s.agendaKnown = true
@@ -333,29 +359,4 @@ struct VelvetSnapshot {
 
     /// 连续天数的数字（待续时给「待续」）
     var streakText: String { streakPending ? "待续" : String(streak) }
-}
-
-extension Color {
-    /// "#rrggbb" / "#aarrggbb" → Color（脏串返回 nil，调用方用缺省色兜底）
-    init?(hex: String) {
-        var t = hex.trimmingCharacters(in: .whitespacesAndNewlines)
-        if t.hasPrefix("#") { t.removeFirst() }
-        guard let v = UInt64(t, radix: 16) else { return nil }
-        let r, g, b, a: Double
-        switch t.count {
-        case 6:
-            r = Double((v & 0xFF0000) >> 16) / 255
-            g = Double((v & 0x00FF00) >> 8) / 255
-            b = Double(v & 0x0000FF) / 255
-            a = 1
-        case 8:
-            a = Double((v & 0xFF000000) >> 24) / 255
-            r = Double((v & 0x00FF0000) >> 16) / 255
-            g = Double((v & 0x0000FF00) >> 8) / 255
-            b = Double(v & 0x000000FF) / 255
-        default:
-            return nil
-        }
-        self = Color(.sRGB, red: r, green: g, blue: b, opacity: a)
-    }
 }

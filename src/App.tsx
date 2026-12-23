@@ -441,6 +441,25 @@ function App() {
     void import('@/utils/trialNative').then((m) => m.onTrialOpen(() => useAppStore.getState().setCurrentPage('trial')));
   }, []);
 
+  // 在桌面的「月历」组件上点了某一天：翻到记录页、日历选中那天（第 38 批 hh）
+  useEffect(() => {
+    if (!isNative()) return;
+    let stop: (() => void) | undefined;
+    let gone = false;
+    void import('@/utils/deepLink')
+      .then((m) => m.listenDayLinks((day) => {
+        const st = useAppStore.getState();
+        st.setActivitiesCalendarDay(day);
+        st.setActionsSubTab('activities');
+        st.setCurrentPage('actions');
+        // 助手窗口盖在所有页面上面：上次没关的话，那天就被挡住了
+        void import('@/store/navigator').then((n) => { const nav = n.useNavigatorStore.getState(); if (nav.isOpen) nav.close(); });
+      }))
+      .then((off) => { if (gone) off(); else stop = off; })
+      .catch(() => { /* 插件不可用：点哪天都只是打开 App */ });
+    return () => { gone = true; stop?.(); };
+  }, []);
+
   // 点开通知：「成长总结写好了」直达那一份；一起进步的去首页 / 羁绊页（v2.7.0.6；仅原生平台有本地通知）
   useEffect(() => {
     if (!isNative()) return;

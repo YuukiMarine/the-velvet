@@ -20,6 +20,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        dropUsedLink(savedInstanceState != null);
         // 小组件快照通道（PRD_V2.6 §8）。必须在 super.onCreate 之前注册，
         // 否则 Bridge 已经建好了插件表，registerPlugin 不会被采纳。
         registerPlugin(VelvetWidgetPlugin.class);
@@ -46,6 +47,18 @@ public class MainActivity extends BridgeActivity {
         settings.setDisplayZoomControls(false);
 
         setupEdgeToEdge();
+    }
+
+    /**
+     * 月历组件点的那一天（velvet://day/…，第 38 批 hh）只算一次：从「最近任务」回来、界面被系统重建时，
+     * 系统会把当初那个 intent 原样再送一遍，不收掉的话每次回来都会跳到那天。
+     */
+    private void dropUsedLink(boolean rebuilt) {
+        Intent i = getIntent();
+        if (i == null || i.getData() == null || !"velvet".equals(i.getData().getScheme())) return;
+        if (rebuilt || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
+            setIntent(new Intent(this, MainActivity.class).setAction(Intent.ACTION_MAIN));
+        }
     }
 
     /**

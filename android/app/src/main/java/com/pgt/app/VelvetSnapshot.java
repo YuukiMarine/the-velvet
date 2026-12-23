@@ -82,7 +82,7 @@ class VelvetSnapshot {
     String monthEn = "";
     String weekdayEn = "";
 
-    String tarotId;       // 牌面图文件名（assets/public/tarot/p3/<id>.webp）；小阿卡纳没有图
+    String tarotId;       // 牌面图文件名（assets/public/tarot/<tarotSet>/<id>.webp）；小阿卡纳没有图
     String tarotName;     // null = 今天还没抽
     String tarotRoman = "";
     boolean tarotReversed;
@@ -139,6 +139,23 @@ class VelvetSnapshot {
 
     String channel = "neutral";
     int accent = Color.parseColor("#6366f1");
+    /** App 现在用的皮肤（第 38 批 hh）：blue / pink / yellow / red / custom；旧快照没有这个字段 */
+    private String skin = "";
+    /** 牌面用哪一套图（第 38 批 hh）：p3 / p4 / p5 */
+    private String tarotSet = "";
+
+    /** 皮肤：旧快照只写了频道，粉色混在 p3 里认不出来，先按蓝的画，打开一次 App 就对了 */
+    String skin() {
+        if (!present) return "blue"; // 从没打开过：App 的默认皮肤就是蓝
+        if (skin.length() > 0) return skin;
+        return "p4".equals(channel) ? "yellow" : "p5".equals(channel) ? "red" : "p3".equals(channel) ? "blue" : "custom";
+    }
+
+    /** 牌面图在 assets/public/tarot/ 下的哪个文件夹 */
+    String tarotSet() {
+        if ("p3".equals(tarotSet) || "p4".equals(tarotSet) || "p5".equals(tarotSet)) return tarotSet;
+        return "p4".equals(channel) || "p5".equals(channel) ? channel : "p3";
+    }
 
     // ── 日期工具（与 Web 端 toLocalDateKey 同口径：本地日历日） ──
 
@@ -242,6 +259,8 @@ class VelvetSnapshot {
             }
             chosen.dark = o.optBoolean("dark", false);
             chosen.channel = o.optString("channel", "neutral");
+            chosen.skin = o.optString("skin", "");
+            chosen.tarotSet = o.optString("tarotSet", "");
             try {
                 chosen.accent = Color.parseColor(o.optString("accent", "#6366f1"));
             } catch (IllegalArgumentException ignored) {
