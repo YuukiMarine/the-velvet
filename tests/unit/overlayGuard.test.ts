@@ -23,7 +23,7 @@ const SHOWS: Record<string, number> = {
   'components/battle/AwakeningOverlay.tsx': 1,
   'components/battle/BattleModal.tsx': 1,
   'components/battle/FinalBossFinale.tsx': 3,
-  'components/battle/InfiltrationOverlay.tsx': 2,
+  'components/battle/InfiltrationOverlay.tsx': 1,
   'components/battle/LootReveal.tsx': 1,
   'components/battle/PersonaCreateModal.tsx': 3,
   'components/battle/ShadowWarningOverlay.tsx': 1,

@@ -9,6 +9,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { fitPx } from '@/components/cheer/fit';
 import { starPts } from '@/components/p5r/kit';
+import { SUN_RAYS, SunMoonFace } from '@/components/SuitCard';
 import { useAppStore } from '@/store';
 import { useAnyOverlayOpen } from '@/ui/overlayPause';
 import { useUiChannel } from '@/ui/useUiChannel';
@@ -20,22 +21,12 @@ const SPIN = { type: 'spring' as const, stiffness: 120, damping: 17 };
 
 // ── 场景 ────────────────────────────────────────────────────────────────────
 
-/** 半日半月的面具：左半是太阳、右半是月亮，中间一张猫脸。外圈的芒每翻一张牌转一格 */
+/** 半日半月的面具：外圈的芒每翻一张牌转一格 */
 const Mask = ({ index }: { index: number }) => (
   <span className="bw-mask">
     <svg viewBox="0 0 200 200"><path className="m-day" d="M100 2a98 98 0 0 0 0 196Z" /></svg>
-    <motion.svg viewBox="0 0 200 200" initial={false} animate={{ rotate: index * 15 }} transition={SPIN}>
-      <path className="m-ray" d={Array.from({ length: 24 }, (_, i) => {
-        const a = (i * 15 * Math.PI) / 180, p = (r: number, d: number) => `${(100 + r * Math.cos(a + d)).toFixed(1)} ${(100 + r * Math.sin(a + d)).toFixed(1)}`;
-        return `M${p(64, -0.115)}L${p(i % 2 ? 84 : 96, 0)} ${p(64, 0.115)}Z`;
-      }).join('')} />
-    </motion.svg>
-    <svg viewBox="0 0 200 200">
-      <path className="m-mid" d="M100 26C78 26 66 36 58 48L40 22c-8 22-8 42-2 60-6 40 22 90 62 92Z" />
-      <path className="m-deep" d="M100 26c22 0 34 10 42 22l18-26c8 22 8 42 2 60 6 40-22 90-62 92Z" />
-      <path className="m-deep" d="M52 92c10-14 26-16 38 0-6 14-28 16-38 0ZM56 74c8-8 20-10 30-4-10-1-20 1-30 4ZM100 128H90l10 11ZM100 146c-6 8-16 8-22 1 8 3 15 1 22-6Z" />
-      <path className="m-mid" d="M148 92c-10-14-26-16-38 0 6 14 28 16 38 0ZM144 74c-8-8-20-10-30-4 10-1 20 1 30 4ZM100 128h10l-10 11ZM100 146c6 8 16 8 22 1-8 3-15 1-22-6Z" />
-    </svg>
+    <motion.svg viewBox="0 0 200 200" initial={false} animate={{ rotate: index * 15 }} transition={SPIN}><path className="m-ray" d={SUN_RAYS} /></motion.svg>
+    <svg viewBox="0 0 200 200"><SunMoonFace /></svg>
   </span>
 );
 
@@ -66,10 +57,10 @@ const Scene = ({ index, ring }: { index: number; ring: boolean }) => {
 };
 
 /** 舞台：场景铺满，里面一层层往下排。关掉动效时全部静止；开着弹层时先停一停 */
-export const BondStage = ({ index, children, box = false, ring = false, className = '' }: { index: number; children: ReactNode; /** 不满幅，只占自己那一格 */ box?: boolean; /** 自定义频道：铭牌背后加一圈虚线环（组织名册有，同伴墙没有） */ ring?: boolean; className?: string }) => {
-  const channel = useUiChannel(), bold = useBoldness(), busy = useAnyOverlayOpen(), wallpaper = useAppStore((s) => !!s.settings.backgroundImage);
+export const BondStage = ({ index, children, box = false, full = false, ring = false, className = '' }: { index: number; children: ReactNode; /** 不满幅，只占自己那一格 */ box?: boolean; /** 整屏演出拿它当底：自己就是弹层，不跟着停；也不给背景图让位 */ full?: boolean; /** 自定义频道：铭牌背后加一圈虚线环（组织名册有，同伴墙没有） */ ring?: boolean; className?: string }) => {
+  const channel = useUiChannel(), bold = useBoldness(), busy = useAnyOverlayOpen() && !full, wallpaper = useAppStore((s) => !!s.settings.backgroundImage) && !full;
   return (
-    <div className={`bw bw-${channel === 'neutral' ? 'p0' : channel} ${className}`} data-box={box || undefined} data-still={bold ? undefined : ''} data-hold={busy || undefined} data-wallpaper={wallpaper || undefined}>
+    <div className={`bw bw-${channel === 'neutral' ? 'p0' : channel} ${className}`} data-box={box || undefined} data-full={full || undefined} data-still={bold ? undefined : ''} data-hold={busy || undefined} data-wallpaper={wallpaper || undefined}>
       <Scene index={index} ring={ring} />
       {children}
     </div>

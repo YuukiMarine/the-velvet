@@ -3681,6 +3681,61 @@
        "description": "原文：TAP! TAP! TAP!",
        "maxLength": 400
       },
+      "battle.warning": {
+       "type": "string",
+       "description": "原文：WARNING",
+       "maxLength": 400
+      },
+      "battle.infiltrate": {
+       "type": "string",
+       "description": "原文：INFILTRATE",
+       "maxLength": 400
+      },
+      "battle.shadow": {
+       "type": "string",
+       "description": "原文：SHADOW",
+       "maxLength": 400
+      },
+      "loot.shuffle": {
+       "type": "string",
+       "description": "原文：SHUFFLE TIME",
+       "maxLength": 400
+      },
+      "loot.case": {
+       "type": "string",
+       "description": "原文：MOON CASE",
+       "maxLength": 400
+      },
+      "loot.draw": {
+       "type": "string",
+       "description": "原文：DRAW",
+       "maxLength": 400
+      },
+      "loot.relic": {
+       "type": "string",
+       "description": "原文：RELIC",
+       "maxLength": 400
+      },
+      "loot.myth": {
+       "type": "string",
+       "description": "原文：MYTH",
+       "maxLength": 400
+      },
+      "loot.oath": {
+       "type": "string",
+       "description": "原文：OATH",
+       "maxLength": 400
+      },
+      "loot.chain": {
+       "type": "string",
+       "description": "原文：CHAIN",
+       "maxLength": 400
+      },
+      "loot.sp": {
+       "type": "string",
+       "description": "原文：SPIRIT",
+       "maxLength": 400
+      },
       "cheer.level": {
        "type": "string",
        "description": "原文：LEVEL UP!",

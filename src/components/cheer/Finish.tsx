@@ -64,8 +64,8 @@ const BARS = ['#e8203c', '#ff8a1c', '#ffee14', '#b6ff14', '#fff', '#2fe0f0', '#1
 const star4 = (x: number, y: number, r: number) => `M${x} ${y - r}Q${x + r * 0.14} ${y - r * 0.14} ${x + r} ${y}Q${x + r * 0.14} ${y + r * 0.14} ${x} ${y + r}Q${x - r * 0.14} ${y + r * 0.14} ${x - r} ${y}Q${x - r * 0.14} ${y - r * 0.14} ${x} ${y - r}Z`;
 const star5 = (x: number, y: number, r: number, rot = 0) => `M${Array.from({ length: 10 }, (_, i) => { const a = ((i * 36 - 90 + rot) * Math.PI) / 180, q = i % 2 ? r * 0.42 : r; return `${(x + Math.cos(a) * q).toFixed(1)} ${(y + Math.sin(a) * q).toFixed(1)}`; }).join('L')}Z`;
 
-/** 谢幕舞台：追光、两块斜大屏、红横幅、滚动字 */
-export const StageP4 = ({ words }: { words: string[] }) => {
+/** 谢幕舞台：追光、两块斜大屏、红横幅、滚动字。左边那块屏里放什么由 pic 给，不给就是主角 */
+export const StageP4 = ({ words, pic }: { words: string[]; pic?: ReactNode }) => {
   const id = useId().replace(/[^a-z0-9]/gi, ''), tick = `${words.join(' ')}   `;
   return (
       <svg aria-hidden className="ch-art" viewBox="0 0 390 844">
@@ -82,7 +82,7 @@ export const StageP4 = ({ words }: { words: string[] }) => {
           <g clipPath={`url(#a${id})`}>
             <rect x="-80" y="0" width="360" height="580" fill="var(--fi4-lit)" />
             <g transform="rotate(-24 90 300)">{BARS.map((c, i) => <rect key={c} x="-300" y={30 + i * 30} width="900" height={i % 2 ? 16 : 26} fill={c} />)}{BARS.map((c, i) => <rect key={c} x="-300" y={430 + i * 26} width="900" height={i % 2 ? 22 : 12} fill={c} />)}</g>
-            <CatBust look="p4" x="-122" y="58" width="420" height="498" />
+            {pic ?? <CatBust look="p4" x="-122" y="58" width="420" height="498" />}
             <rect x="-80" y="0" width="360" height="580" fill={`url(#l${id})`} />
           </g>
           <g clipPath={`url(#c${id})`}><rect x="270" y="0" width="260" height="560" fill={`url(#s${id})`} /><rect x="270" y="0" width="260" height="560" fill={`url(#t${id})`} /><path d={star4(330, 264, 92)} fill="var(--fi4-lit)" /><path d={star4(372, 120, 34)} fill="var(--fi4-lit)" /><path d={`${star5(306, 150, 16, 12)}${star5(362, 392, 22, -14)}${star5(300, 420, 11)}`} fill="#fff" /><rect x="270" y="0" width="260" height="560" fill={`url(#l${id})`} /></g>

@@ -15,6 +15,7 @@ import { Foe } from '@/components/battle/stage/Foe';
 import { OnThisDaySheet, onThisDaySub, useOnThisDay } from '@/components/dashboard/OnThisDaySheet';
 import { Ransom } from '@/components/p5r/Ransom';
 import { StackCarousel } from '@/components/StackCarousel';
+import { SuitCard } from '@/components/SuitCard';
 import { useTideCard, useTrialEntry, useTrialLive } from '@/components/trial/trialEntry';
 import { TAROT_BY_ID } from '@/constants/tarot';
 import { copyText, t, useCopyVersion } from '@/i18n/core';
@@ -22,7 +23,6 @@ import { toLocalDateKey, useAppStore } from '@/store';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { useNow, useShadowTime } from '@/utils/dayTime';
 import { triggerNavFeedback } from '@/utils/feedback';
-import '@/components/shuffle.css';
 import './ritual.css';
 
 interface Ritual {
@@ -33,29 +33,6 @@ interface Ritual {
   tone?: 'hot' | 'dark';
   onClick?: () => void;
 }
-
-// ── 花色牌 ──────────────────────────────────────────────────────────────────
-
-const SUITS = {
-  /** 沙漏 */ glass: 'M29 38h42v7H29ZM29 95h42v7H29ZM35 48h30c0 11-6 16-11 20v4c5 4 11 9 11 20H35c0-11 6-16 11-20v-4c-5-4-11-9-11-20Z',
-  /** 往回走的钟 */ clock: 'M50 38a32 32 0 1 1-29 18.500l-8-3 18-13 5 21-8-3A23 23 0 1 0 50 47ZM46 54h8v15l11 8-5 7-14-10Z',
-  /** 剑 */ sword: 'M50 24l8 13v44H42V37ZM31 83h38v8H31ZM46 92h8v15h-8ZM50 106a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z',
-};
-const WAVE = ['M16 96V74c5-24 27-41 48-31 13 6 14 21 3 25-7 2-14-3-12-10-14 0-21 13-14 24 9 13 28 12 43 2v12Z', 'M16 104c11-7 22-7 34 0s23 7 34 0v9H16Z'];
-
-/** 一张花色牌：金属边框、右上和左下各缺一角写着数字、菱形格底 */
-const SuitCard = ({ suit, n, children }: { suit?: keyof typeof SUITS | 'wave'; n: string; children?: ReactNode }) => (
-  <span className="rt-card">
-    <svg viewBox="0 0 100 140" aria-hidden>
-      <path className="rt-c-in" d="M9 9h58a24 24 0 0 0 24 24v98H33A24 24 0 0 0 9 107Z" />
-      <g className="rt-c-grid">{[0, 1, 2, 3, 4, 5].flatMap((y) => [0, 1, 2, 3].map((x) => <path key={`${x}${y}`} d={`M${13 + x * 21 + (y % 2) * 10.5} ${30 + y * 17}l9 -14 9 14 -9 14Z`} />))}</g>
-      <path className="rt-c-line" d="M9 9h58a24 24 0 0 0 24 24v98H33A24 24 0 0 0 9 107Z" />
-      {suit && <g className="rt-c-suit">{suit === 'wave' ? WAVE.map((d) => <path key={d} d={d} />) : <path d={SUITS[suit]} />}</g>}
-      <text x="80" y="25" fontSize={n.length > 1 ? 15 : 22}>{n}</text><text x="20" y="131" fontSize={n.length > 1 ? 15 : 22}>{n}</text>
-    </svg>
-    {children}
-  </span>
-);
 
 // ── 有哪几张 ────────────────────────────────────────────────────────────────
 

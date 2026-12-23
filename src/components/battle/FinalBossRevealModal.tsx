@@ -99,6 +99,7 @@ export function FinalBossRevealModal({ isOpen, onClose }: Props) {
           isOpen={warn}
           shadowName={verdict?.name ?? ''}
           level={6}
+          gold
           weakAttribute={verdict?.weak}
           weakAttributeName={verdict ? attrNames[verdict.weak] : undefined}
           onDone={() => { setWarn(false); ackFinalJob(); onClose(); }}

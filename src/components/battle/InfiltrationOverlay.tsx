@@ -2,15 +2,23 @@
  * 潜入战场 · 入场演出（批2 验收反馈 #4）
  *
  * 构成：大无衬线单词 INFILTRATE + 水波纹外扩 + 破碎的钟表（影时间=时间碎裂）+ 故障切片特效。
- * 时长 ~2.3s；D0（useBoldness=false / reduce-motion）降级为 0.5s 渐隐直接进入。
+ * 蓝、粉、自定义用这一版；黄和红各有自己的（shows/EnterScenes.tsx）：午夜电视、进宫殿。节拍和声音是同一份。
+ * 时长 ~2.3s；D0（useBoldness=false / reduce-motion）只留最后那一张，0.5s 后直接进入。
  */
-import { useEffect } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { motion, useIsPresent } from 'motion/react';
+import { useBoardScale } from '@/components/cheer/Cheer';
+import { ModalPortal } from '@/components/ModalPortal';
+import { useT } from '@/i18n/core';
+import { inSlot } from '@/themepack/SlotScope';
+import { useDialogBase } from '@/ui/dialog/base';
+import { formAttr, useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { playSound } from '@/utils/feedback';
-import { ModalPortal } from '@/components/ModalPortal';
 import { zClass } from '@/utils/zIndex';
-import { useDialogBase } from '@/ui/dialog/base';
+import { EnterP4, EnterP5 } from './shows/EnterScenes';
+import '@/components/cheer/cheer.css';
+import './shows/enter.css';
 
 interface Props {
   onDone: () => void;
@@ -26,45 +34,11 @@ const CLOCK_SHARDS = [
   { points: '-44,-14 -26,-28 -22,-6', dx: -70, dy: -34, rot: 80 },
 ];
 
-export function InfiltrationOverlay({ onDone }: Props) {
-  const bold = useBoldness();
-  // 自己会放完，中途不给退。淡出一开始就撒手，焦点好让给紧接着出来的塔屏
-  const here = useIsPresent();
-  const { ref } = useDialogBase(here, () => { /* no-op */ }, true);
-
-  useEffect(() => {
-    playSound('/battle-start.mp3', 0.85);
-    const t = setTimeout(onDone, bold ? 2300 : 500);
-    return () => clearTimeout(t);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // portal 到 body：战场页在 PageShell 的 stacking context 内，页内浮层对外只等效
-  // z=1，底部导航（z-40）会盖在潜入演出上（见 components/ModalPortal.tsx）。
-  if (!bold) {
-    return (
-      <ModalPortal>
-      <motion.div
-        ref={ref} role="dialog" aria-modal="true" aria-label="潜入 · 影时间"
-        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-        className={`fixed inset-0 ${zClass.pop} flex items-center justify-center outline-none`}
-        style={{ background: '#050a1e' }}
-      >
-        <p className="text-white font-black text-3xl tracking-[0.2em]">INFILTRATE</p>
-      </motion.div>
-      </ModalPortal>
-    );
-  }
-
+/** 碎钟：蓝、粉、自定义 */
+const EnterClock = () => {
+  const t = useT();
   return (
-    <ModalPortal>
-    <motion.div
-      ref={ref} role="dialog" aria-modal="true" aria-label="潜入 · 影时间"
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      transition={{ duration: 0.16 }}
-      className={`fixed inset-0 ${zClass.pop} flex flex-col items-center justify-center overflow-hidden select-none outline-none`}
-      style={{ background: 'radial-gradient(ellipse at 50% 42%, #0a1436 0%, #050a1e 62%, #02040f 100%)' }}
-    >
+    <>
       {/* 水波纹：从中心外扩的青色细环 */}
       {RIPPLES.map((delay, i) => (
         <motion.div
@@ -172,7 +146,7 @@ export function InfiltrationOverlay({ onDone }: Props) {
           textShadow: '0 0 34px rgba(var(--p3r-cyan-rgb,53,209,232),0.65), 0 0 90px rgba(var(--p3r-blue-rgb,27,87,255),0.4)',
         }}
       >
-        INFILTRATE
+        {t('battle.infiltrate')}
       </motion.p>
       <motion.p
         initial={{ opacity: 0, letterSpacing: '0.9em' }}
@@ -208,7 +182,39 @@ export function InfiltrationOverlay({ onDone }: Props) {
         transition={{ duration: 2.3, times: [0, 0.86, 0.93, 1] }}
         style={{ background: 'radial-gradient(ellipse at center, rgba(220,240,255,0.95), rgba(120,180,255,0.35) 55%, transparent 80%)' }}
       />
-    </motion.div>
+    </>
+  );
+};
+
+const InfiltrationInner = ({ onDone }: Props) => {
+  const bold = useBoldness(), channel = useUiChannel(), t = useT(), k = useBoardScale(true);
+  // 自己会放完，中途不给退。淡出一开始就撒手，焦点好让给紧接着出来的塔屏
+  const here = useIsPresent();
+  const { ref } = useDialogBase(here, () => { /* no-op */ }, true);
+
+  useEffect(() => {
+    playSound('/battle-start.mp3', 0.85);
+    const timer = setTimeout(onDone, bold ? 2300 : 500);
+    return () => clearTimeout(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const Scene = channel === 'p4' ? EnterP4 : channel === 'p5' ? EnterP5 : null;
+  // portal 到 body：战场页在 PageShell 的 stacking context 内，页内浮层对外只等效
+  // z=1，底部导航（z-40）会盖在潜入演出上（见 components/ModalPortal.tsx）。
+  return (
+    <ModalPortal>
+      <motion.div
+        ref={ref} role="dialog" aria-modal="true" aria-label="潜入 · 影时间"
+        data-form={formAttr(channel)} data-still={!bold || undefined}
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
+        className={`nf nf-${channel === 'neutral' ? 'p0' : channel} fixed inset-0 ${zClass.pop} flex flex-col items-center justify-center overflow-hidden select-none outline-none`}
+      >
+        {Scene ? <div className="ch-b" style={{ '--k': k } as CSSProperties}><Scene /></div>
+          : bold ? <EnterClock />
+            : <p className="text-3xl font-black tracking-[0.2em] text-white">{t('battle.infiltrate')}</p>}
+      </motion.div>
     </ModalPortal>
   );
-}
+};
+export const InfiltrationOverlay = inSlot('battle', InfiltrationInner);

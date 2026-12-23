@@ -1,18 +1,28 @@
-import { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { AttributeId } from '@/types';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useBoardScale } from '@/components/cheer/Cheer';
+import { fitPx } from '@/components/cheer/fit';
+import { P5AttrGlyph } from '@/components/p5r/kit';
 import { SHADOW_ACCENT_BY_WEAKNESS } from '@/constants';
-import { zClass } from '@/utils/zIndex';
+import { useT } from '@/i18n/core';
+import { inSlot } from '@/themepack/SlotScope';
+import type { AttributeId } from '@/types';
 import { useDialogBase } from '@/ui/dialog/base';
+import { formAttr, useUiChannel } from '@/ui/useUiChannel';
+import { useBoldness } from '@/utils/boldness';
+import { zClass } from '@/utils/zIndex';
+import { WarnP3, WarnP4, WarnP5, WarnPlain } from './shows/WarnScenes';
+import '@/components/cheer/cheer.css';
+import './shows/warn.css';
 
 /**
- * Shadow 识破完成时播放的 WARNING 动画
- * 红色扫描 + "WARNING" 字样闪烁 + Shadow 名字/等级/弱点闪现
- * 总时长 3.55 秒（reveal 阶段延长 0.75s 让名称/弱点停留更久）
+ * Shadow 识破完成时播放的 WARNING 动画：警告大字闪三下，影子现身，报上名字 / 等级 / 弱点。
+ * 四个频道四张底图（shows/WarnScenes.tsx），节拍是同一份，总时长 3.55 秒（名字和弱点停 2.25 秒）。
  * 两处用它的显形仪式都已经把它放进 ModalPortal，这里不再单独挂 body
  */
 
 const stay = () => { /* 自己会放完，不给退 */ };
+const SCENES = { p3: WarnP3, p4: WarnP4, p5: WarnP5, neutral: WarnPlain } as const;
 
 interface Props {
   isOpen: boolean;
@@ -20,12 +30,15 @@ interface Props {
   level: number;
   weakAttribute?: AttributeId;
   weakAttributeName?: string;
+  /** 终局的伪神：整屏镀金 */
+  gold?: boolean;
   onDone: () => void;
   /** 返回键 / ESC 怎么走；不给 = 只能等它放完 */
   onBack?: () => void;
 }
 
-export function ShadowWarningOverlay({ isOpen, shadowName, level, weakAttribute, weakAttributeName, onDone, onBack }: Props) {
+const WarningInner = ({ isOpen, shadowName, level, weakAttribute, weakAttributeName, gold, onDone, onBack }: Props) => {
+  const t = useT(), channel = useUiChannel(), bold = useBoldness(), k = useBoardScale(isOpen);
   const [phase, setPhase] = useState<'warn' | 'reveal' | 'out'>('warn');
   // 回调走 ref（第 17 批）：以前 onDone 进依赖，调用方每次渲染都给新的，一重渲染就从头计时，这层全屏迟迟不退
   const onDoneRef = useRef(onDone);
@@ -41,159 +54,33 @@ export function ShadowWarningOverlay({ isOpen, shadowName, level, weakAttribute,
     return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
   }, [isOpen]);
 
-  const accent = weakAttribute ? SHADOW_ACCENT_BY_WEAKNESS[weakAttribute].eye : '#ef4444';
-
+  const Scene = SCENES[channel], word = t('battle.warning');
   return (
     <AnimatePresence>
       {isOpen && (
         <motion.div
           ref={ref} role="dialog" aria-modal="true" aria-label={`${shadowName} 显形`}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.25 }}
-          className={`fixed inset-0 ${zClass.celebration} overflow-hidden pointer-events-auto cursor-default select-none outline-none`}
-          style={{ background: 'rgba(0,0,0,0.92)' }}
+          data-form={formAttr(channel)} data-phase={phase} data-still={!bold || undefined} data-gold={gold || undefined}
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
+          className={`ch wr wr-${channel === 'neutral' ? 'p0' : channel} fixed inset-0 ${zClass.celebration} cursor-default select-none overflow-hidden outline-none`}
+          style={{ '--wr-weak': weakAttribute ? SHADOW_ACCENT_BY_WEAKNESS[weakAttribute].eye : '#ef4444' } as CSSProperties}
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Red scan lines */}
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background: 'repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(239,68,68,0.05) 3px, rgba(239,68,68,0.05) 4px)',
-            }}
-          />
-
-          {/* Sweeping scan bar */}
-          <motion.div
-            initial={{ top: '-10%' }}
-            animate={{ top: '110%' }}
-            transition={{ duration: 1.6, repeat: Infinity, ease: 'linear' }}
-            className="absolute left-0 right-0 pointer-events-none"
-            style={{
-              height: 6,
-              background: 'linear-gradient(180deg, transparent, rgba(239,68,68,0.55), transparent)',
-              filter: 'blur(2px)',
-            }}
-          />
-
-          {/* Border corners */}
-          {phase === 'warn' && [
-            { top: 12, left: 12, rotate: 0 },
-            { top: 12, right: 12, rotate: 90 },
-            { bottom: 12, right: 12, rotate: 180 },
-            { bottom: 12, left: 12, rotate: 270 },
-          ].map((p, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: [0, 1, 0.5, 1] }}
-              transition={{ duration: 0.9, delay: i * 0.08 }}
-              className="absolute pointer-events-none"
-              style={{
-                ...p,
-                width: 48,
-                height: 48,
-                borderTop: '3px solid #ef4444',
-                borderLeft: '3px solid #ef4444',
-                transform: `rotate(${p.rotate}deg)`,
-              }}
-            />
-          ))}
-
-          {/* Content */}
-          <div className="absolute inset-0 flex items-center justify-center">
-            <AnimatePresence mode="wait">
-              {phase === 'warn' && (
-                <motion.div
-                  key="warn"
-                  initial={{ scale: 0.6, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 1.15, opacity: 0 }}
-                  transition={{ duration: 0.4 }}
-                  className="text-center"
-                >
-                  <motion.div
-                    animate={{ opacity: [1, 0.3, 1, 0.5, 1] }}
-                    transition={{ duration: 0.6, repeat: Infinity }}
-                    className="text-6xl sm:text-7xl font-black tracking-[0.3em]"
-                    style={{
-                      color: '#ef4444',
-                      textShadow: '0 0 20px #ef4444, 0 0 40px rgba(239,68,68,0.6)',
-                      fontFamily: '"Impact", "Arial Black", sans-serif',
-                    }}
-                  >
-                    WARNING
-                  </motion.div>
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 0.85 }}
-                    transition={{ delay: 0.3 }}
-                    className="mt-3 text-xs tracking-[0.5em] uppercase text-red-300"
-                  >
-                    shadow manifested
-                  </motion.div>
-                </motion.div>
-              )}
-
-              {phase === 'reveal' && (
-                <motion.div
-                  key="reveal"
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.45 }}
-                  className="text-center px-6"
-                >
-                  <motion.div
-                    animate={{ textShadow: [`0 0 12px ${accent}`, `0 0 28px ${accent}`, `0 0 12px ${accent}`] }}
-                    transition={{ duration: 1.5, repeat: Infinity }}
-                    className="text-[10px] tracking-[0.6em] uppercase font-bold"
-                    style={{ color: accent }}
-                  >
-                    Lv.{level} Shadow
-                  </motion.div>
-                  <motion.h2
-                    initial={{ scale: 0.8, letterSpacing: '0.5em', opacity: 0 }}
-                    animate={{ scale: 1, letterSpacing: '0.15em', opacity: 1 }}
-                    transition={{ duration: 0.7, delay: 0.1 }}
-                    className="text-3xl sm:text-4xl font-black mt-3 text-white"
-                    style={{
-                      fontFamily: '"Noto Serif SC", "Songti SC", serif',
-                      textShadow: `0 0 18px ${accent}80`,
-                    }}
-                  >
-                    {shadowName}
-                  </motion.h2>
-                  {weakAttributeName && (
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ delay: 0.7 }}
-                      className="mt-4 inline-flex items-center gap-2 px-3 py-1 rounded-full"
-                      style={{
-                        background: `${accent}15`,
-                        border: `1px solid ${accent}60`,
-                      }}
-                    >
-                      <span className="text-[10px] tracking-[0.3em] uppercase text-red-300">weak</span>
-                      <span className="text-xs font-bold" style={{ color: accent }}>{weakAttributeName}</span>
-                    </motion.div>
-                  )}
-                  <motion.p
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 0.65 }}
-                    transition={{ delay: 1.0 }}
-                    className="mt-5 text-xs text-red-200/70 tracking-[0.2em]"
-                  >
-                    已具现于你的内心 —— 准备好战斗
-                  </motion.p>
-                </motion.div>
-              )}
-            </AnimatePresence>
+          <div className="ch-b" style={{ '--k': k } as CSSProperties}>
+            <Scene level={level} weak={weakAttribute} />
+            <p aria-hidden className="wr-w" style={{ '--n': [...word].length } as CSSProperties}>{[...word].map((c, i) => <b key={i} style={{ '--i': i } as CSSProperties}>{c}</b>)}</p>
+            {phase !== 'warn' && (
+              <div className="wr-who">
+                <p className="wr-lv">Lv.{level} <i>{t('battle.shadow')}</i></p>
+                <h2 style={{ fontSize: fitPx(shadowName, 318, 42) }}>{shadowName}</h2>
+                {weakAttributeName && <p className="wr-weak"><small>弱点</small>{weakAttribute && <P5AttrGlyph id={weakAttribute} size={17} color="currentColor" />}{weakAttributeName}</p>}
+                <p className="wr-line">已具现于你的内心，准备好战斗。</p>
+              </div>
+            )}
           </div>
         </motion.div>
       )}
     </AnimatePresence>
   );
-}
+};
+export const ShadowWarningOverlay = inSlot('battle', WarningInner);
