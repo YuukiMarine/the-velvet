@@ -3,11 +3,13 @@ import { useMemo, useRef, useState, useEffect } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
-import { OrgOpTodoTag, PactTodoTag } from '@/components/cooperation/PactTag';
+import { OrgOpTodoTag, PactTodoTag, TagShell } from '@/components/cooperation/PactTag';
 import { PactPanelModal } from '@/components/cooperation/PactPanel';
+import { useToday } from '@/components/home/TodayList';
 import { DeadlineTag } from '@/components/todo/DeadlineTag';
+import { PaneHead } from '@/components/todo/PaneHead';
+import { QuestAct, QuestCap, QuestEmpty, QuestEntries, QuestEntry, QuestList, QuestRow, QuestStar, type QuestRowProps } from '@/components/todo/QuestRow';
 import { WishBoard, useWishPane, wishSkinFor } from '@/components/wish/WishBoard';
-import { PaneSwapMark } from '@/components/wish/PaneSwapMark';
 import { BufferedTextInput } from '@/components/ui/BufferedTextInput';
 import { minimalStep } from '@/utils/minimalStep';
 import { BigDealPanel } from '@/components/bigdeal/BigDealPanel';
@@ -18,7 +20,7 @@ import { useFabDodge } from '@/ui/useFabDodge';
 import { AttributeId, Todo, TodoFrequency } from '@/types';
 import { useCloudSocialStore } from '@/store/cloudSocial';
 import { isPactLive } from '@/utils/pactLogic';
-import { OP_KIND_LABEL, opProgress } from '@/utils/orgOps';
+import { opProgress } from '@/utils/orgOps';
 import { goBondView } from '@/components/org/BondTitle';
 import { triggerSuccessFeedback, triggerNavFeedback } from '@/utils/feedback';
 import { TAP } from '@/utils/motion';
@@ -26,247 +28,42 @@ import { GoalDeck } from '@/components/weeklyGoal/GoalDeck';
 // ── 行动域统一基元（UI_AUDIT_V2.5.md §3.2 + §4.6 交互协议）──
 import { Toggle } from '@/components/Toggle';
 import { Stepper } from '@/components/Stepper';
-import { EmptyState } from '@/components/EmptyState';
-import { ListCard } from '@/components/ListCard';
-import { ActionSheet } from '@/components/ActionSheet';
+import { ActionSheet, type ActionSheetAction } from '@/components/ActionSheet';
 import { useCalendarCapabilities, addTodoToCalendar, addTodoAlarm, maybeAutoCalendar } from '@/utils/nativeCalendar';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { SheetModal } from '@/components/SheetModal';
-import { ArchiveIcon, CalendarIcon, EditIcon, HourglassIcon, MoveDownIcon, MoveUpIcon, RestoreIcon, TrashIcon } from '@/components/icons';
+import { AgainIcon, ArchiveIcon, BoardIcon, CalendarIcon, DrawIcon, EditIcon, HourglassIcon, MoveDownIcon, MoveUpIcon, RestoreIcon, TrashIcon } from '@/components/icons';
 import { TrialLiveTag } from '@/components/trial/TrialStrip';
 import { openTrialWith, useTrialFocusing } from '@/utils/trialRun';
 import { todoTarget } from '@/utils/trial';
 import { trialCounts } from '@/utils/trialReport';
 import { canMoveInTier, compareTodos, reorderInTier } from '@/utils/todoOrder';
 import { useUiChannel } from '@/ui/useUiChannel';
-import { P4CountPill, P4EmptyBloom, P4SectionTitle, P4Sparkle } from '@/ui/p4Kit';
-import { BigSlantTitle, GhostWords, P3EmptySlab, P3R, SlantButton } from '@/components/p3r/kit';
-import { roughQuad, P5Wedge, P5Chip, P5StarFab } from '@/components/p5r/kit';
+import { P4Sparkle } from '@/ui/p4Kit';
+import { SlantButton } from '@/components/p3r/kit';
+import { roughQuad, P5StarFab } from '@/components/p5r/kit';
+import { copyTable, copyText, t } from '@/i18n/core';
 import { AltButton, CheckRow, Chips, Field, SheetActions } from '@/ui/dialog/parts';
 import { extractScheduleFromImage, type ScheduleIntakeItem } from '@/utils/visionIntake';
 import { readAsDataUrl, downscaleDataUrl } from '@/utils/imageCrop';
 import { getVisionAIConfig } from '@/utils/aiClient';
 
-const weekdayLabels = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-
-// 今日任务卡：长按 = 唤出上下文菜单（§4.6 协议，不再直接进编辑）
-const ActiveTodoCard = ({
-  todo,
-  progress,
-  attrName,
-  allAttrNames,
-  pct,
-  onOpenMenu,
-  onArchive,
-  renderFrequencyBadge,
-  trials,
-}: {
-  todo: ReturnType<typeof useAppStore.getState>['todos'][number];
-  /** 拿它试炼过几场（第 38 批 y）；没有就不写 */
-  trials: number;
-  progress: { count: number; target: number; isComplete: boolean };
-  attrName: string;
-  allAttrNames: Record<string, string>;
-  pct: number;
-  onOpenMenu: (id: string) => void;
-  onArchive: (id: string) => void;
-  renderFrequencyBadge: (frequency: import('@/types').TodoFrequency, targetCount?: number, isLongTerm?: boolean) => string;
-}) => {
-  // 按压期提示：ListCard 不外露 pressing 态，外层 wrapper 旁观指针起落自行维护
-  //（只旁观不拦截，事件照常冒泡给 ListCard 的长按计时；菜单弹出时由回调强制收起，防残留）
-  const [pressHint, setPressHint] = useState(false);
-  const hideHint = () => setPressHint(false);
-
-  return (
-    <div
-      onPointerDown={(e) => {
-        // 与 useLongPress 同口径：鼠标右键/中键不算按压
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-        setPressHint(true);
-      }}
-      onPointerUp={hideHint}
-      onPointerCancel={hideHint}
-      onPointerLeave={hideHint}
-    >
-    {/* 重要性表达 = 左强调条 + 现有 ⭐pill（amber 满底填充取消，向 Activities 的强调条语言看齐） */}
-    <ListCard
-      accent={todo.important ? 'bg-amber-400' : undefined}
-      onLongPress={() => {
-        hideHint();
-        onOpenMenu(todo.id);
-      }}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1.5 flex-wrap mb-1">
-            {todo.important && (
-              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-700 dark:text-amber-300 font-semibold">⭐ 重要</span>
-            )}
-            {todo.fateDrawnDate === toLocalDateKey() && (
-              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/15 text-primary font-semibold">✦ 签</span>
-            )}
-            <TrialLiveTag todoId={todo.id} />
-            <PactTodoTag todo={todo} />
-            <OrgOpTodoTag todo={todo} />
-            <DeadlineTag todo={todo} done={progress.isComplete} />
-            <h4 className="font-semibold text-sm text-gray-800 dark:text-white truncate">{todo.title}</h4>
-          </div>
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {/* 主属性 */}
-            <span className="text-[10px] text-gray-400 dark:text-gray-500">{attrName} +{todo.points}</span>
-            {/* 额外属性加成 */}
-            {todo.extraBoosts && todo.extraBoosts.map((b, i) => (
-              <span key={i} className="text-[10px] text-gray-400 dark:text-gray-500">
-                {allAttrNames[b.attribute] ?? b.attribute} +{b.points}
-              </span>
-            ))}
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">
-              {renderFrequencyBadge(todo.frequency, todo.targetCount, todo.isLongTerm)}
-            </span>
-            {todo.repeatDaily && !todo.isLongTerm && (
-              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">每日</span>
-            )}
-            {todo.weekdays && todo.weekdays.length > 0 && (
-              <span className="text-[10px] text-gray-400 dark:text-gray-500">{todo.weekdays.map((d: number) => weekdayLabels[d]).join(' ')}</span>
-            )}
-            {trials > 0 && <span className="text-[10px] text-gray-400 dark:text-gray-500" data-testid="todo-trials">试炼过 {trials} 场</span>}
-          </div>
-        </div>
-        <div className="flex items-center gap-1 flex-shrink-0" data-fab-avoid>
-          {/* 归档（不启用）按钮；约定 / 作战的待办跟着约定 / 作战走，不能手动归档（第 8 轮） */}
-          {!isLinkedTodo(todo) && (
-          <button
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={() => onArchive(todo.id)}
-            className="w-7 h-7 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-orange-100 dark:hover:bg-orange-900/30 hover:text-orange-500 transition-colors"
-            title="归档（不启用）"
-          >
-            <ArchiveIcon />
-          </button>
-          )}
-        </div>
-      </div>
-      {/* Progress bar */}
-      <div className="mt-2.5">
-        <div className="flex items-center justify-between text-[10px] text-gray-400 dark:text-gray-500 mb-1">
-          <span>{todo.isLongTerm ? '长期进度' : '今日进度'}</span>
-          <span>{progress.count}/{progress.target}</span>
-        </div>
-        <div className="h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-          <motion.div
-            className="h-full bg-primary rounded-full"
-            initial={{ width: 0 }}
-            animate={{ width: `${pct}%` }}
-            transition={{ duration: 0.5, ease: 'easeOut' }}
-          />
-        </div>
-      </div>
-      {pressHint && (
-        <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1.5 text-center">长按打开菜单</p>
-      )}
-    </ListCard>
-    </div>
-  );
-};
-
-// ── PendingWeekdayTodoCard（日期未到，在归档区显示）：长按同款菜单 ───────────
-const PendingWeekdayTodoCard = ({
-  todo,
-  attrName,
-  onOpenMenu,
-  onArchive,
-  onDelete,
-  renderFrequencyBadge,
-}: {
-  todo: ReturnType<typeof useAppStore.getState>['todos'][number];
-  attrName: string;
-  onOpenMenu: (id: string) => void;
-  onArchive: (id: string) => void;
-  /** 快捷删除钮：交给页面级 ConfirmDialog 二段确认（§4.6 删除协议） */
-  onDelete: (id: string) => void;
-  renderFrequencyBadge: (frequency: import('@/types').TodoFrequency, targetCount?: number, isLongTerm?: boolean) => string;
-}) => {
-  // 同 ActiveTodoCard：wrapper 旁观指针起落，维护"长按打开菜单"提示
-  const [pressHint, setPressHint] = useState(false);
-  const hideHint = () => setPressHint(false);
-
-  return (
-    <div
-      onPointerDown={(e) => {
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-        setPressHint(true);
-      }}
-      onPointerUp={hideHint}
-      onPointerCancel={hideHint}
-      onPointerLeave={hideHint}
-    >
-    {/* 未到日期 = dimmed 降明度（统一替代旧的灰底 + opacity-75 自绘） */}
-    <ListCard
-      dimmed
-      onLongPress={() => {
-        hideHint();
-        onOpenMenu(todo.id);
-      }}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1.5 flex-wrap mb-1">
-            {/* 未到日期标签 */}
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400 font-medium">
-              {todo.startDate ? `📅 ${todo.startDate} 启用` : '📅 未到日期'}
-            </span>
-            {todo.important && (
-              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-700 dark:text-amber-300">⭐</span>
-            )}
-            <h4 className="font-semibold text-sm text-gray-500 dark:text-gray-400 truncate">{todo.title}</h4>
-          </div>
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[10px] text-gray-400 dark:text-gray-500">{attrName} +{todo.points}</span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-200/60 dark:bg-gray-700/60 text-gray-400 dark:text-gray-500">
-              {renderFrequencyBadge(todo.frequency, todo.targetCount, todo.isLongTerm)}
-            </span>
-            {todo.weekdays && todo.weekdays.length > 0 && (
-              <span className="text-[10px] text-gray-400 dark:text-gray-500">
-                {todo.weekdays.map((d: number) => weekdayLabels[d]).join(' ')}
-              </span>
-            )}
-          </div>
-        </div>
-        {!isLinkedTodo(todo) && (
-        <div className="flex items-center gap-1 flex-shrink-0" data-fab-avoid>
-          {/* 归档（禁用）按钮 */}
-          <button
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={() => onArchive(todo.id)}
-            className="w-7 h-7 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-gray-400 dark:text-gray-500 hover:bg-orange-100 dark:hover:bg-orange-900/30 hover:text-orange-500 transition-colors"
-            title="归档"
-          >
-            <ArchiveIcon />
-          </button>
-          {/* 彻底删除：唤起页面级 ConfirmDialog（旧"二次点按确认"机制已移除） */}
-          <button
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={() => onDelete(todo.id)}
-            className="w-7 h-7 rounded-full flex items-center justify-center transition-colors bg-red-50 dark:bg-red-900/20 text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40"
-            title="删除"
-          >
-            <TrashIcon />
-          </button>
-        </div>
-        )}
-      </div>
-      {pressHint && (
-        <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1.5 text-center">长按打开菜单</p>
-      )}
-    </ListCard>
-    </div>
-  );
-};
+const weekdayLabels = copyTable(['周日', '周一', '周二', '周三', '周四', '周五', '周六']);
+const dayText = (d: Date) => d.toLocaleDateString('zh-CN', { ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }), month: 'long', day: 'numeric' });
 
 /** 跟着「一起进步」约定或组织作战走的待办：标题、日期、归档 / 删除都由约定 / 作战决定（第 8 轮顺带修） */
 const isLinkedTodo = (t: Pick<import('@/types').Todo, 'pact' | 'orgOp'>): boolean => !!t.pact || !!t.orgOp;
 
 const ATTR_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
+
+/** 红频道愿望那面垫的旧纸（愿望板是照着纸面画的） */
+const PaperSheet = ({ seed }: { seed: number }) => (
+  <>
+    <span aria-hidden className="pointer-events-none absolute inset-0" style={{ transform: 'translate(4px,5px)', background: '#000000', clipPath: roughQuad(seed, 8), zIndex: -1 }} />
+    <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: '#050505', clipPath: roughQuad(seed + 1, 7), zIndex: -1 }} />
+    <span aria-hidden className="pointer-events-none absolute inset-[3px]" style={{ background: 'var(--p5-paper, #f0e9df)', clipPath: roughQuad(seed + 2, 5), zIndex: -1 }} />
+  </>
+);
 
 // 行动页子视图（任务）：页头/页级转场由宿主 Actions.tsx 承担，本组件只渲染内容
 export const TodosView = () => {
@@ -444,8 +241,8 @@ export const TodosView = () => {
   const moveItems = (id: string) => {
     const out: Array<{ label: string; icon: JSX.Element; onClick: () => void }> = [];
     if (!activeTodos.some(t => t.id === id)) return out;
-    if (canMoveInTier(activeTodos, id, -1)) out.push({ label: '上移', icon: <MoveUpIcon />, onClick: () => { const u = reorderInTier(activeTodos, id, -1); if (u) void setTodoOrder(u); } });
-    if (canMoveInTier(activeTodos, id, 1)) out.push({ label: '下移', icon: <MoveDownIcon />, onClick: () => { const u = reorderInTier(activeTodos, id, 1); if (u) void setTodoOrder(u); } });
+    if (canMoveInTier(activeTodos, id, -1)) out.push({ label: copyText('上移'), icon: <MoveUpIcon />, onClick: () => { const u = reorderInTier(activeTodos, id, -1); if (u) void setTodoOrder(u); } });
+    if (canMoveInTier(activeTodos, id, 1)) out.push({ label: copyText('下移'), icon: <MoveDownIcon />, onClick: () => { const u = reorderInTier(activeTodos, id, 1); if (u) void setTodoOrder(u); } });
     return out;
   };
   // 对着这条任务开一场逆境试炼（第 38 批 m）：只给今天清单里的；试炼总开关关了就没有
@@ -457,7 +254,7 @@ export const TodosView = () => {
   const trialItems = (t: Todo) => {
     if (!trialOn || focusing || !activeTodos.some(x => x.id === t.id)) return [];
     const step = t.isBigDeal ? t.steps?.find(s => !s.done) : undefined;
-    return [{ label: step ? '对着下一步开一场试炼' : '对着它开一场试炼', icon: <HourglassIcon />, onClick: () => openTrialWith(todoTarget(t, step)) }];
+    return [{ label: copyText(step ? '对着下一步开一场试炼' : '对着它开一场试炼'), icon: <HourglassIcon />, onClick: () => openTrialWith(todoTarget(t, step)) }];
   };
   const pendingDeleteTodo = pendingDeleteId ? todos.find(t => t.id === pendingDeleteId) : undefined;
   const pendingArchiveTodo = pendingArchiveId ? todos.find(t => t.id === pendingArchiveId) : undefined;
@@ -466,6 +263,15 @@ export const TodosView = () => {
     setForm(emptyForm);
     setAiError(null);
     setShowMore(false);
+  };
+
+  /** 「+」：任务那面加任务，愿望那面加愿望（用户口径：切换后添加按钮也要跟着变） */
+  const openAdd = () => {
+    triggerNavFeedback();
+    if (isWishPane) { setWishDraft(''); setWishAddOpen(true); return; }
+    setEditingTodoId(null);
+    resetForm();
+    setShowAdd(true);
   };
 
   /** 统一关闭表单弹窗：SheetModal 的 backdrop/ESC/Android back 与"取消"按钮共用同一条路径 */
@@ -663,14 +469,69 @@ export const TodosView = () => {
     });
   };
 
-  const renderFrequencyBadge = (frequency: TodoFrequency, targetCount?: number, isLongTerm?: boolean) => {
-    if (frequency === 'single') return '单次';
-    if (frequency === 'count') {
-      if (isLongTerm) return `长期 · ${targetCount || 1}次`;
-      return `多次 · ${targetCount || 1}次`;
+  // ── 列表：今天的、日期没到的、收起来的、做完的，都是同一种任务条，点一下（或长按）弹出能做的事 ──
+  const { nextId } = useToday();
+  const names = settings.attributeNames;
+  /** 第二行：别的属性加成、每日 / 长期 / 几次、星期、试炼过几场 */
+  const notesOf = (td: Todo, resting = false) => [
+    ...(td.extraBoosts ?? []).map((b) => `${names[b.attribute] ?? b.attribute} +${b.points}`),
+    td.frequency === 'count' && td.isLongTerm ? t('quest.long') : td.repeatDaily ? t('quest.daily') : '',
+    resting && td.frequency === 'count' ? t('quest.times', { n: td.targetCount || 1 }) : '',
+    (td.weekdays ?? []).map((d) => copyText(weekdayLabels[d])).join(' '),
+    !resting && trialTimes?.get(td.id) ? <span data-testid="todo-trials">{t('quest.tried', { n: trialTimes.get(td.id)! })}</span> : '',
+  ].filter(Boolean);
+  const again = (td: Todo) => addTodo({
+    title: td.title, attribute: td.attribute, points: td.points, extraBoosts: td.extraBoosts, frequency: td.frequency, repeatDaily: td.repeatDaily,
+    isLongTerm: td.isLongTerm, targetCount: td.targetCount, weekdays: td.weekdays, important: td.important, isActive: true,
+  });
+  const revive = (td: Todo) => updateTodo(td.id, { isActive: true, archivedAt: undefined });
+
+  /** 菜单里有什么。约定 / 作战的待办跟着约定 / 作战走，不能手动归档，结束了才给删 */
+  const menuOf = (td: Todo): ActionSheetAction[] => {
+    const linked = isLinkedTodo(td), gone = !(linked && linkLive(td));
+    const drop: ActionSheetAction[] = gone ? [{ label: copyText('删除'), icon: <TrashIcon />, tone: 'danger', onClick: () => setPendingDeleteId(td.id) }] : [];
+    if (!td.isActive && td.completedAt) {
+      // 当天的「恢复」就是撤销：连点数、历史记录、打卡一起退回；作战已经达成的那条不能再撤
+      return [
+        ...(progressOf(td.id).isComplete
+          ? opAchieved(td) ? [] : [{ label: copyText('撤销今天的完成（点数和记录一起退回）'), icon: <RestoreIcon />, onClick: () => void undoTodayTodoCompletion(td.id) }]
+          : [{ label: copyText('照这样再建一条'), icon: <AgainIcon />, onClick: () => void again(td) }]),
+        ...drop,
+      ];
     }
-    return '';
+    if (!td.isActive) {
+      return [
+        ...(linked ? [] : [
+          { label: copyText('恢复（重新开始算）'), icon: <RestoreIcon />, onClick: () => void revive(td) },
+          { label: copyText('编辑'), icon: <EditIcon />, onClick: () => handleEdit(td.id) },
+        ]),
+        ...drop,
+      ];
+    }
+    return [
+      { label: copyText(linked ? '编辑（属性 / 分值）' : '编辑'), icon: <EditIcon />, onClick: () => handleEdit(td.id) },
+      ...trialItems(td),
+      ...moveItems(td.id),
+      ...(linked
+        // 给一个去约定 / 作战那边的入口
+        ? [{ label: copyText(td.orgOp ? (td.orgOp.kind === 'big' ? '打开这场作战' : '打开这个目标') : '打开这个约定'), icon: <ArchiveIcon />, onClick: () => openLinked(td) }]
+        : [
+          // 加到日历 / 闹钟（第 29 批）：拉起系统日历的新建页 / 系统时钟；只有带截止日的任务才有，闹钟还要有时刻且只有安卓
+          ...(calendarCaps.calendar && td.deadline ? [{ label: copyText('加到日历'), icon: <CalendarIcon />, onClick: () => { void addTodoToCalendar(td); } }] : []),
+          ...(calendarCaps.alarm && td.deadline && td.deadlineTime ? [{ label: copyText('加到闹钟'), icon: <CalendarIcon />, onClick: () => { void addTodoAlarm(td); } }] : []),
+          { label: copyText('归档'), icon: <ArchiveIcon />, onClick: () => setPendingArchiveId(td.id) },
+          ...drop,
+        ]),
+    ];
   };
+  const rowOf = (td: Todo, i: number, extra: Partial<QuestRowProps>) => {
+    const open = menuOf(td).length ? () => setMenuTodoId(td.id) : undefined;
+    return <QuestRow key={td.id} i={i} attr={td.attribute} name={names[td.attribute]} points={td.points} title={td.title} star={td.important} onTap={open} onHold={open} {...extra} />;
+  };
+  const kept = completedArchivedTodos.length + inactiveArchivedTodos.length + pendingDateTodos.length;
+  const shownDone = expandCompleted ? completedArchivedTodos : completedArchivedTodos.slice(0, 5);
+  const shell = channel === 'neutral' ? 'overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900' : 'relative';
+  const inner = channel === 'neutral' ? 'px-3 pb-3' : '';
 
   return (
     // 子视图化：页级 motion 容器（opacity 进出场）移交宿主 Actions 的 tabpanel 包装层，
@@ -687,450 +548,80 @@ export const TodosView = () => {
         getWeeklyGoalProgress={getWeeklyGoalProgress}
       />
 
-      <div className={isP4 ? 'grid grid-cols-1 wide-lg:grid-cols-2 gap-6' : p3 ? 'relative mt-8 space-y-10' : 'grid grid-cols-1 wide-lg:grid-cols-2 gap-4'}>
-        {p3 && <GhostWords words={['PLAN']} className="left-[6px] top-[36%] text-[84px]" />}
-        {/* 今日任务：P4 = 无卡壳，衬线区题直压黄底 + 黑胶囊计数（p4-actions-reference-v2）；p3 = 水面底大斜体节题 */}
-        <div className={isP4 ? '' : p3 ? 'relative' : p5 ? 'relative' : 'rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden'}>
-          {p5 ? (
-            /* p5-modal-04 稿：黑楞区标 + 右缘红计数章（坐在纸卡顶缘上） */
-            <div className="relative z-10 mb-[-6px] flex items-center justify-between pl-1 pr-2">
-              <button type="button" onClick={togglePane} aria-label={paneLabel} className="text-left">
-                <P5Wedge tone="ink" rot={-1.4}>{isWishPane ? '愿望' : '今日任务'}<PaneSwapMark tone="var(--p5-red, #c00008)" /></P5Wedge>
-              </button>
-              <P5Chip tone="red" rot={1.6}>{isWishPane ? `${activeWishCount} 个` : `${activeTodos.length} 项`}</P5Chip>
-            </div>
-          ) : isP4 ? (
-            <button type="button" onClick={togglePane} aria-label={paneLabel} className="block w-full text-left">
-              <P4SectionTitle meta={<P4CountPill>{isWishPane ? `${activeWishCount} 个` : `${activeTodos.length} 项`}</P4CountPill>} className="px-1 pb-2">
-                {isWishPane ? '愿望' : '今日任务'}<PaneSwapMark tone="var(--p4-orange, #f9a11b)" />
-              </P4SectionTitle>
-            </button>
-          ) : p3 ? (
-            <button type="button" onClick={togglePane} aria-label={paneLabel} className="block w-full text-left">
-              <BigSlantTitle
-                title={isWishPane ? '愿望' : '今日任务'}
-                titleSuffix={<PaneSwapMark tone="var(--p3r-blue, #1b57ff)" />}
-                count={isWishPane ? `${activeWishCount} 个` : `${activeTodos.length} 项`}
-                className="mb-4"
-              />
-            </button>
-          ) : (
-            <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-gray-100 dark:border-gray-800">
-              <button type="button" onClick={togglePane} aria-label={paneLabel} className="flex items-center gap-1.5 text-left">
-                <h3 className="font-bold text-gray-900 dark:text-white">{isWishPane ? '愿望' : '今日任务'}</h3>
-                <PaneSwapMark tone="var(--color-primary)" />
-              </button>
-              <span className="text-xs text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-800 px-2.5 py-1 rounded-full">
-                {isWishPane ? `${activeWishCount} 个` : `${activeTodos.length} 项`}
-              </span>
-            </div>
-          )}
-          {/* 抽签入口（TASKS_MERGE_PRD §4.2）：决策短路——不知道先做哪个，交给命运单抽。
-              愿望面下隐藏：抽签抽的是"今天做什么"，与"远处的灯"不是一件事 */}
-          {!isWishPane && (
-          <div className={`mb-2 flex items-stretch gap-2 ${p3 || isP4 || p5 ? '' : 'mx-3 mt-3'}`}>
-          <button
-            type="button"
-            onClick={() => setFateOpen(true)}
-            className={`flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left text-xs font-bold transition ${
-              p3
-                ? ''
-                : isP4
-                  // p4-onlight：纸条夜间仍是亮黄面，墨字必须钉死不随毯式翻白（白底白字，用户点名）
-                  ? 'p4-onlight rounded-full border-2 border-[#131313]/70 bg-[var(--p4-paper,#fff7b0)] text-[#131313]'
-                  : p5
-                    ? 'relative z-10 border-2 border-[#050505] bg-[color:var(--p5-paper,#f0e9df)] text-[#131313] shadow-[3px_3px_0_rgba(0,0,0,0.45)]'
-                    : 'rounded-xl border border-dashed border-gray-300 text-gray-500 dark:border-gray-600 dark:text-gray-400'
-            }`}
-            style={p3 ? { clipPath: 'polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)', background: 'var(--p3r-panel-glass, rgba(255,255,255,0.85))', color: P3R.ink, boxShadow: '0 4px 12px rgba(38,96,140,0.08)' } : undefined}
-          >
-            <span aria-hidden className={p5 ? 'text-[color:var(--p5-red,#c00008)]' : isP4 ? 'text-[color:var(--p4-orange,#f9a11b)]' : 'text-primary'}>✦</span>
-            {/* 窄屏（和委托按钮并排时）长句会被截成「命运会…」：400px 以下换短句 */}
-            <span className="min-w-0 flex-1 truncate">
-              <span className="min-[400px]:hidden">让命运替你挑一件</span>
-              <span className="hidden min-[400px]:inline">不知道做什么好？命运会替你选择</span>
-            </span>
-            <span aria-hidden className="opacity-50">›</span>
-          </button>
-          {/* 委托板入口（第 6 轮）：角标 = 可领取张数；第 14 批：周一刷出新委托、还没打开看过时挂一个红点。第 13 轮起常驻——里面的「今日委托」不需要记录史，
-              「本周委托」没解锁时在抽屉里写明条件。
-              角标放在按钮外面那层：蓝频道按钮有斜切 clip-path，放在里面会被裁掉一角 */}
-          {(
-            <span className="relative flex shrink-0">
-            <button
-              type="button"
-              onClick={() => setQuestOpen(true)}
-              aria-label={`委托板${questBoard.claimable ? `，${questBoard.claimable} 张可领取` : questBoard.unseen ? '，本周有新委托' : ''}`}
-              className={`relative flex shrink-0 items-center gap-1.5 px-3 py-2 text-xs font-bold transition ${
-                p3
-                  ? ''
-                  : isP4
-                    ? 'p4-onlight rounded-full border-2 border-[#131313]/70 bg-[var(--p4-paper,#fff7b0)] text-[#131313]'
-                    : p5
-                      ? 'relative z-10 border-2 border-[#050505] bg-[color:var(--p5-paper,#f0e9df)] text-[#131313] shadow-[3px_3px_0_rgba(0,0,0,0.45)]'
-                      : 'rounded-xl border border-dashed border-gray-300 text-gray-500 dark:border-gray-600 dark:text-gray-400'
-              }`}
-            style={p3 ? { clipPath: 'polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)', background: 'var(--p3r-panel-glass, rgba(255,255,255,0.85))', color: P3R.ink, boxShadow: '0 4px 12px rgba(38,96,140,0.08)' } : undefined}
-            >
-              <span aria-hidden className={p5 ? 'text-[color:var(--p5-red,#c00008)]' : isP4 ? 'text-[color:var(--p4-orange,#f9a11b)]' : 'text-primary'}>📜</span>
-              <span>委托</span>
-            </button>
-            {questBoard.claimable > 0 ? (
-              <span aria-hidden className="pointer-events-none absolute -right-1.5 -top-1.5 z-20 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#e02020] px-1 text-[10px] font-black leading-none text-white">{questBoard.claimable}</span>
-            ) : questBoard.unseen ? (
-              <span aria-hidden data-testid="quest-new-dot" className="pointer-events-none absolute -right-1 -top-1 z-20 h-2.5 w-2.5 rounded-full bg-[#e02020] ring-2 ring-white dark:ring-gray-900" />
-            ) : null}
-            </span>
-          )}
-          </div>
-          )}
-          <div className={isP4 || p3 ? 'space-y-2' : p5 ? 'relative space-y-2 px-3 pb-3 pt-5' : 'p-3 space-y-2'}>
-            {p5 && (
-              <>
-                <span aria-hidden className="pointer-events-none absolute inset-0" style={{ transform: 'translate(4px,5px)', background: '#000000', clipPath: roughQuad(371, 8), zIndex: -1 }} />
-                <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: '#050505', clipPath: roughQuad(372, 7), zIndex: -1 }} />
-                <span aria-hidden className="pointer-events-none absolute inset-[3px]" style={{ background: 'var(--p5-paper, #f0e9df)', clipPath: roughQuad(373, 5), zIndex: -1 }} />
-              </>
-            )}
-            {/* 两面切换有进出动效（PRD_V2.6 反馈 §6）：mode="wait" 让旧面先退场，
-                否则两份列表会在同一帧里叠着算高度，视觉上"抖一下"。
-                只动 opacity + x，D0 下 motion 会自动退化成直给。 */}
+      <div className={`grid grid-cols-1 wide-lg:grid-cols-2 ${channel === 'neutral' ? 'gap-4' : 'gap-8'}`}>
+        <section className={shell} aria-label={isWishPane ? '愿望' : '今日任务'}>
+          <PaneHead title={isWishPane ? copyText('愿望') : copyText('今日任务')} count={isWishPane ? t('quest.count', { n: activeWishCount }) : t('quest.items', { n: activeTodos.length })} onSwap={togglePane} swapLabel={paneLabel} />
+          <div className={inner}>
+            {/* 两面切换：旧的先退场再进新的，不然两份列表会在同一帧里叠着算高度 */}
             <AnimatePresence mode="wait" initial={false}>
-              {isWishPane && (
-                <motion.div
-                  key="wish-pane"
-                  initial={{ opacity: 0, x: 18 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -18 }}
-                  transition={{ duration: 0.2, ease: [0.2, 0, 0.1, 1] }}
-                >
+              {isWishPane ? (
+                <motion.div key="wish" className={p5 ? 'relative px-3 pb-3 pt-4' : ''} initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -18 }} transition={{ duration: 0.2, ease: [0.2, 0, 0.1, 1] }}>
+                  {p5 && <PaperSheet seed={371} />}
                   <WishBoard skin={wishSkin} />
+                </motion.div>
+              ) : (
+                <motion.div key="todo" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -18 }} transition={{ duration: 0.2, ease: [0.2, 0, 0.1, 1] }}>
+                  {/* 抽签（TASKS_MERGE_PRD §4.2：不知道先做哪个就抽一件）和委托板（第 6 轮；角标 = 可领取张数，周一刷出新的还没看过时挂红点）。
+                      愿望那面不放：抽签抽的是「今天做什么」 */}
+                  <QuestEntries>
+                    <QuestEntry wide icon={<DrawIcon />} label={t('quest.draw')} onTap={() => setFateOpen(true)} />
+                    <QuestEntry icon={<BoardIcon />} label={t('quest.board')} count={questBoard.claimable} dot={questBoard.unseen} onTap={() => setQuestOpen(true)}
+                      aria={questBoard.claimable ? t('quest.board.ready', { n: questBoard.claimable }) : questBoard.unseen ? t('quest.board.new') : t('quest.board.plain')} />
+                  </QuestEntries>
+                  <QuestList ghost={t('quest.plan')} slots={3}>
+                    {activeTodos.length === 0 && <QuestEmpty text={t('quest.none')} action={t('quest.none.add')} onTap={openAdd} />}
+                    {activeTodos.map((td, i) => {
+                      // 大事是聚合卡：进度从子步算，点开二级面板，⋯ 走同一份菜单
+                      if (td.isBigDeal) return <BigDealHomeCard key={td.id} todo={td} onOpen={() => setDealPanelId(td.id)} onMenu={() => setMenuTodoId(td.id)} trials={trialTimes?.get(td.id)} />;
+                      const p = progressOf(td.id);
+                      return rowOf(td, i, {
+                        state: p.isComplete ? 'done' : td.id === nextId ? 'next' : 'open', count: p.count, target: p.target, drawn: td.fateDrawnDate === todayDateKey, notes: notesOf(td),
+                        tags: <><TrialLiveTag todoId={td.id} /><PactTodoTag todo={td} /><OrgOpTodoTag todo={td} /><DeadlineTag todo={td} done={p.isComplete} /></>,
+                      });
+                    })}
+                  </QuestList>
                 </motion.div>
               )}
             </AnimatePresence>
-            {!isWishPane && activeTodos.map(todo => {
-              // BIG DEAL：聚合卡（进度=子步派生，点击进二级面板；⋯ 走同一长按菜单）
-              if (todo.isBigDeal) {
-                return (
-                  <BigDealHomeCard
-                    key={todo.id}
-                    todo={todo}
-                    channel={p3 ? 'p3' : isP4 ? 'p4' : p5 ? 'p5' : 'plain'}
-                    onOpen={() => setDealPanelId(todo.id)}
-                    onMenu={() => setMenuTodoId(todo.id)}
-                    trials={trialTimes?.get(todo.id)}
-                  />
-                );
-              }
-              const progress = progressOf(todo.id);
-              const attrName = settings.attributeNames[todo.attribute];
-              const pct = Math.min(100, (progress.count / progress.target) * 100);
-              return (
-                <ActiveTodoCard
-                  key={todo.id}
-                  todo={todo}
-                  progress={progress}
-                  attrName={attrName}
-                  allAttrNames={settings.attributeNames}
-                  pct={pct}
-                  onOpenMenu={setMenuTodoId}
-                  onArchive={(id) => updateTodo(id, { isActive: false })}
-                  renderFrequencyBadge={renderFrequencyBadge}
-                  trials={trialTimes?.get(todo.id) ?? 0}
-                />
-              );
-            })}
-            {activeTodos.length === 0 && (
-              isP4 ? <P4EmptyBloom text="还没有任务，添加一个开始吧" /> : p3 ? <P3EmptySlab /> : <EmptyState text="还没有任务，添加一个开始吧" />
-            )}
           </div>
-        </div>
+        </section>
 
-        {/* 已归档 */}
-        <div className={isP4 ? '' : p3 ? 'relative' : p5 ? 'relative' : 'rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden'}>
-          {p5 ? (
-            <div className="relative z-10 mb-[-6px] flex items-center justify-between pl-1 pr-2">
-              <P5Wedge tone="ink" rot={-1.2}>已归档</P5Wedge>
-              <P5Chip tone="red" rot={1.4}>{completedArchivedTodos.length + inactiveArchivedTodos.length + pendingDateTodos.length} 项</P5Chip>
-            </div>
-          ) : isP4 ? (
-            <P4SectionTitle
-              meta={<P4CountPill>{completedArchivedTodos.length + inactiveArchivedTodos.length + pendingDateTodos.length} 项</P4CountPill>}
-              className="px-1 pb-2"
-            >
-              已归档
-            </P4SectionTitle>
-          ) : p3 ? (
-            <BigSlantTitle
-              title="已归档"
-              count={`${completedArchivedTodos.length + inactiveArchivedTodos.length + pendingDateTodos.length} 项`}
-              className="mb-4"
-            />
-          ) : (
-            <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-gray-100 dark:border-gray-800">
-              <h3 className="font-bold text-gray-900 dark:text-white">已归档</h3>
-              <span className="text-xs text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-800 px-2.5 py-1 rounded-full">
-                {completedArchivedTodos.length + inactiveArchivedTodos.length + pendingDateTodos.length} 项
-              </span>
-            </div>
-          )}
-          <div className={isP4 || p3 ? 'space-y-2' : p5 ? 'relative space-y-2 px-3 pb-3 pt-5' : 'p-3 space-y-2'}>
-            {p5 && (
-              <>
-                <span aria-hidden className="pointer-events-none absolute inset-0" style={{ transform: 'translate(4px,5px)', background: '#000000', clipPath: roughQuad(381, 8), zIndex: -1 }} />
-                <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: '#050505', clipPath: roughQuad(382, 7), zIndex: -1 }} />
-                <span aria-hidden className="pointer-events-none absolute inset-[3px]" style={{ background: 'var(--p5-paper, #f0e9df)', clipPath: roughQuad(383, 5), zIndex: -1 }} />
-              </>
-            )}
-
-            {/* ── 未到日期（startDate 在未来 / 今日不在指定星期内）── */}
-            {pendingDateTodos.length > 0 && (
-              <div className="text-[10px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider px-1 pt-1 pb-0.5">未到日期</div>
-            )}
-            {pendingDateTodos.map(todo => (
-              <PendingWeekdayTodoCard
-                key={todo.id}
-                todo={todo}
-                attrName={settings.attributeNames[todo.attribute]}
-                onOpenMenu={setMenuTodoId}
-                onArchive={(id) => updateTodo(id, { isActive: false })}
-                onDelete={setPendingDeleteId}
-                renderFrequencyBadge={renderFrequencyBadge}
-              />
-            ))}
-
-            {/* ── 未启用（手动归档）── */}
-            {inactiveArchivedTodos.length > 0 && (
-              <>
-                {pendingDateTodos.length > 0 && <div className="border-t border-gray-100 dark:border-gray-800 my-1" />}
-                <div className="text-[10px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider px-1 pt-1 pb-0.5">未启用</div>
-              </>
-            )}
-            {inactiveArchivedTodos.map(todo => (
-              // 入场微动效留在外层 wrapper（ListCard 不承载动画 props）；未启用 = dimmed
-              <motion.div key={todo.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
-              <ListCard dimmed>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                      {todo.archivedAt && getTodoDateLabel(new Date(todo.archivedAt)) && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
-                          {getTodoDateLabel(new Date(todo.archivedAt))}
-                        </span>
-                      )}
-                      {todo.important && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-700 dark:text-amber-300">⭐</span>
-                      )}
-                      <span className="font-semibold text-sm truncate text-gray-700 dark:text-gray-200">
-                        {todo.title}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-[10px] text-gray-400 dark:text-gray-500">
-                        {settings.attributeNames[todo.attribute]} +{todo.points}
-                      </span>
-                      {todo.extraBoosts && todo.extraBoosts.map((b, i) => (
-                        <span key={i} className="text-[10px] text-gray-400 dark:text-gray-500">
-                          {settings.attributeNames[b.attribute] ?? b.attribute} +{b.points}
-                        </span>
-                      ))}
-                      {todo.weekdays && todo.weekdays.length > 0 && (
-                        <span className="text-[10px] text-gray-400 dark:text-gray-500">{todo.weekdays.map(d => weekdayLabels[d]).join(' ')}</span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1 flex-shrink-0" data-fab-avoid>
-                    {/* 约定 / 作战的待办：由约定 / 作战收起来的，不给编辑和恢复；结束了的可以删掉 */}
-                    {!isLinkedTodo(todo) && (
-                    <button
-                      onClick={() => handleEdit(todo.id)}
-                      className="w-7 h-7 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-                      title="编辑"
-                    >
-                      <EditIcon />
-                    </button>
-                    )}
-                    {!(isLinkedTodo(todo) && linkLive(todo)) && (
-                    <button
-                      onClick={() => setPendingDeleteId(todo.id)}
-                      className="w-7 h-7 rounded-full flex items-center justify-center transition-colors bg-red-50 dark:bg-red-900/20 text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40"
-                      title="删除"
-                    >
-                      <TrashIcon />
-                    </button>
-                    )}
-                    {!isLinkedTodo(todo) && (
-                    <button
-                      onClick={() => updateTodo(todo.id, { isActive: true, archivedAt: undefined })}
-                      className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-primary hover:bg-primary/20 transition-colors"
-                      title="恢复（重置为未完成）"
-                    >
-                      <RestoreIcon />
-                    </button>
-                    )}
-                  </div>
-                </div>
-              </ListCard>
-              </motion.div>
-            ))}
-
-            {/* ── 已完成 ── */}
-            {completedArchivedTodos.length > 0 && (
-              <>
-                {(pendingDateTodos.length > 0 || inactiveArchivedTodos.length > 0) && <div className="border-t border-gray-100 dark:border-gray-800 my-1" />}
-                <div className={`px-1 pt-1 pb-0.5 text-[10px] font-semibold uppercase tracking-wider ${p5 ? 'font-black' : 'text-emerald-500 dark:text-emerald-400'}`} style={p5 ? { color: 'var(--p5-red, #c00008)' } : undefined}>已完成</div>
-              </>
-            )}
-            {(expandCompleted ? completedArchivedTodos : completedArchivedTodos.slice(0, 5)).map(todo => {
-              const archivedProgress = progressOf(todo.id);
-              const wasCompletedToday = archivedProgress.isComplete;
-              return (
-                // 已完成 = dimmed（emerald 满底取消，完成态由 ✓ 徽章 + 删除线表达）
-                <motion.div key={todo.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
-                <ListCard dimmed>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                        {wasCompletedToday ? (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold">✓ 今日已完成</span>
-                        ) : (
-                          todo.completedAt && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                              ✓ {new Date(todo.completedAt).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })}完成
-                            </span>
-                          )
-                        )}
-                        {todo.important && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-700 dark:text-amber-300">⭐</span>
-                        )}
-                        {/* 归档区身份标签（PRD_V2.6 §2.3）：一屏几十条历史里，
-                            "这条当年是一件大事"和"这是普通待办"必须一眼分得出 */}
-                        {todo.isBigDeal && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-500/15 font-black text-indigo-600 dark:text-indigo-300">◆ BIG DEAL</span>
-                        )}
-                        {todo.wishId && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/15 font-black text-primary">✦ 愿望</span>
-                        )}
-                        <span className="font-semibold text-sm truncate line-through text-gray-400 dark:text-gray-500">
-                          {todo.title}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[10px] text-gray-400 dark:text-gray-500">
-                          {settings.attributeNames[todo.attribute]} +{todo.points}
-                        </span>
-                        {todo.extraBoosts && todo.extraBoosts.map((b, i) => (
-                          <span key={i} className="text-[10px] text-gray-400 dark:text-gray-500">
-                            {settings.attributeNames[b.attribute] ?? b.attribute} +{b.points}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 flex-shrink-0" data-fab-avoid>
-                      {!(isLinkedTodo(todo) && linkLive(todo)) && (
-                      <button
-                        onClick={() => setPendingDeleteId(todo.id)}
-                        className="w-7 h-7 rounded-full flex items-center justify-center transition-colors bg-red-50 dark:bg-red-900/20 text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40"
-                        title="删除"
-                      >
-                        <TrashIcon />
-                      </button>
-                      )}
-                      {wasCompletedToday && opAchieved(todo) ? null : wasCompletedToday ? (
-                        <button
-                          // 当天的"恢复" = "撤销"：连点数 + 历史记录 + todoCompletion 一并回滚
-                          onClick={() => undoTodayTodoCompletion(todo.id)}
-                          className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-primary hover:bg-primary/20 transition-colors"
-                          title="撤销今日完成（同时回退点数和记录）"
-                        >
-                          <RestoreIcon />
-                        </button>
-                      ) : (
-                        <button
-                          onClick={async () => {
-                            await addTodo({
-                              title: todo.title,
-                              attribute: todo.attribute,
-                              points: todo.points,
-                              extraBoosts: todo.extraBoosts,
-                              frequency: todo.frequency,
-                              repeatDaily: todo.repeatDaily,
-                              isLongTerm: todo.isLongTerm,
-                              targetCount: todo.targetCount,
-                              weekdays: todo.weekdays,
-                              important: todo.important,
-                              isActive: true,
-                            });
-                          }}
-                          className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-primary hover:bg-primary/20 transition-colors"
-                          title="按此配置新建任务"
-                        >
-                          <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.5">
-                            <path d="M2.5 8A5.5 5.5 0 1 1 13 5.5" strokeLinecap="round" />
-                            <path d="M13 2.5v3h-3" strokeLinecap="round" strokeLinejoin="round" />
-                          </svg>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </ListCard>
-                </motion.div>
-              );
-            })}
-            {completedArchivedTodos.length > 5 && (
-              <button
-                onClick={() => setExpandCompleted(v => !v)}
-                className="w-full py-1.5 text-center text-[11px] font-semibold text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition-colors border-t border-dashed border-gray-200 dark:border-gray-700"
-              >
-                {expandCompleted ? '收起' : `展开全部（共 ${completedArchivedTodos.length} 项）`}
-              </button>
-            )}
-
-            {/* 离场的愿望（PRD_V2.6 §1.4）：实现的与收起的都落在这里。
-                「已实现」靠 fulfilledAt 判定而不是 status —— archivedAt 只说明"离场"，
-                分不出是达成了还是放弃了，而这两件事对用户的意义完全相反。 */}
-            {archivedWishes.length > 0 && (
-              <div className="space-y-1.5 pt-2">
-                {archivedWishes.map(w => (
-                  <ListCard key={w.id} dimmed>
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-black ${
-                        w.fulfilledAt
-                          ? 'bg-primary/15 text-primary'
-                          : 'bg-gray-400/15 text-gray-500 dark:text-gray-400'
-                      }`}>
-                        {w.fulfilledAt ? '✦ 愿望 · 已实现' : '✦ 愿望 · 已收起'}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-400 dark:text-gray-500">
-                        {w.title}
-                      </span>
-                      {w.fulfilledAt ? (
-                        <span className="shrink-0 text-[10px] text-gray-400 dark:text-gray-500">
-                          {new Date(w.fulfilledAt).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })}
-                        </span>
-                      ) : (
-                        // 只有「收起」的能恢复；已实现的不给回头路——
-                        // 实现是不可逆的仪式，能撤销就不成其为仪式了（要改只能删了重写）
-                        <button
-                          type="button"
-                          onClick={() => void setWishStatus(w.id, 'active')}
-                          className="shrink-0 rounded-full border border-primary/40 px-2 py-0.5 text-[10px] font-black text-primary"
-                        >
-                          恢复
-                        </button>
-                      )}
-                    </div>
-                  </ListCard>
-                ))}
-              </div>
-            )}
-
-            {completedArchivedTodos.length === 0 && inactiveArchivedTodos.length === 0 && pendingDateTodos.length === 0 && archivedWishes.length === 0 && (
-              isP4 ? <P4EmptyBloom text="归档区暂无内容" /> : p3 ? <P3EmptySlab /> : <EmptyState text="归档区暂无内容" />
-            )}
+        <section className={shell} aria-label="已归档">
+          <PaneHead title={copyText('已归档')} count={t('quest.items', { n: kept })} />
+          <div className={inner}>
+            <QuestList ghost={t('quest.kept')}>
+              {kept + archivedWishes.length === 0 && <QuestEmpty text={t('quest.kept.none')} />}
+              {pendingDateTodos.length > 0 && <QuestCap key="wait">{t('quest.wait')}</QuestCap>}
+              {pendingDateTodos.map((td, i) => rowOf(td, i, { state: 'off', notes: notesOf(td, true), lead: td.startDate ? t('quest.from', { date: dayText(new Date(`${td.startDate}T00:00:00`)) }) : undefined }))}
+              {inactiveArchivedTodos.length > 0 && <QuestCap key="off">{t('quest.off')}</QuestCap>}
+              {inactiveArchivedTodos.map((td, i) => rowOf(td, i, {
+                state: 'off', notes: notesOf(td, true), lead: (td.archivedAt && getTodoDateLabel(new Date(td.archivedAt))) || undefined,
+                side: isLinkedTodo(td) ? undefined : <QuestAct label="恢复" onClick={() => void revive(td)}><RestoreIcon /></QuestAct>,
+              }))}
+              {completedArchivedTodos.length > 0 && <QuestCap key="done">{t('quest.done')}</QuestCap>}
+              {shownDone.map((td, i) => {
+                const today = progressOf(td.id).isComplete;
+                return rowOf(td, i, {
+                  state: 'done', notes: notesOf(td, true), lead: today ? t('quest.done.today') : td.completedAt ? t('quest.done.at', { date: dayText(new Date(td.completedAt)) }) : undefined,
+                  // 「这条当年是一件大事」和「这是普通待办」要一眼分得出（PRD_V2.6 §2.3）
+                  tags: <>{td.isBigDeal && <TagShell tone="plain" seed={9}>BIG DEAL</TagShell>}{td.wishId && <TagShell tone="plain" seed={11}>{t('quest.wish')}</TagShell>}</>,
+                  side: today
+                    ? opAchieved(td) ? undefined : <QuestAct label="撤销今日完成（同时回退点数和记录）" onClick={() => void undoTodayTodoCompletion(td.id)}><RestoreIcon /></QuestAct>
+                    : <QuestAct label="照这样再建一条" onClick={() => void again(td)}><AgainIcon /></QuestAct>,
+                });
+              })}
+              {completedArchivedTodos.length > 5 && <QuestCap key="more" open={expandCompleted} onTap={() => setExpandCompleted((v) => !v)}>{expandCompleted ? t('quest.less') : t('quest.more', { n: completedArchivedTodos.length })}</QuestCap>}
+              {/* 离场的愿望（PRD_V2.6 §1.4）。已实现看 fulfilledAt，不看 status：archivedAt 只说明「离场」，分不出达成还是放弃。
+                  收起的能恢复；实现了的不给回头路 */}
+              {archivedWishes.length > 0 && <QuestCap key="wish">{t('quest.wish')}</QuestCap>}
+              {archivedWishes.map((w, i) => (
+                <QuestRow key={w.id} i={i} name={t('quest.wish')} glyph={<QuestStar />} title={w.title} state="off"
+                  lead={w.fulfilledAt ? `${t('quest.wish.won')} · ${dayText(new Date(w.fulfilledAt))}` : t('quest.wish.kept')}
+                  side={w.fulfilledAt ? undefined : <QuestAct label="恢复" onClick={() => void setWishStatus(w.id, 'active')}><RestoreIcon /></QuestAct>} />
+              ))}
+            </QuestList>
           </div>
-        </div>
-        {p3 && <GhostWords words={['LOG']} className="bottom-[6px] right-[8px] text-[84px]" />}
+        </section>
       </div>
 
       {/* 添加任务 FAB：替代原页头「+ 添加任务」按钮。
@@ -1144,13 +635,7 @@ export const TodosView = () => {
             ariaLabel={isWishPane ? '添加愿望' : '添加任务'}
             className="text-[20px]"
             style={{ paddingTop: 14, paddingBottom: 14, paddingLeft: 34, paddingRight: 34, boxShadow: '0 14px 28px rgba(var(--p3r-blue-rgb,27,87,255),0.32)' }}
-            onClick={() => {
-              triggerNavFeedback();
-              if (isWishPane) { setWishDraft(''); setWishAddOpen(true); return; }
-              setEditingTodoId(null);
-              resetForm();
-              setShowAdd(true);
-            }}
+            onClick={openAdd}
           >
             {isWishPane ? '许愿' : '接入'}
           </SlantButton>
@@ -1160,14 +645,7 @@ export const TodosView = () => {
         <div ref={fabDodge.ref} style={fabDodge.style} className="fixed bottom-[calc(6rem+var(--trial-strip-h,0px))] right-5 wide:bottom-[calc(2rem+var(--trial-float-h,0px))] wide:right-8 z-40">
         <motion.button
           whileTap={TAP}
-          onClick={() => {
-            triggerNavFeedback();
-            // 愿望面下 FAB 直接变成「添加愿望」（用户口径：切换后添加按钮也要跟着变）
-            if (isWishPane) { setWishDraft(''); setWishAddOpen(true); return; }
-            setEditingTodoId(null);
-            resetForm();
-            setShowAdd(true);
-          }}
+          onClick={openAdd}
           aria-label={isWishPane ? '添加愿望' : '添加任务'}
           className={`relative flex items-center justify-center cursor-pointer ${
             isP4
@@ -1689,29 +1167,7 @@ export const TodosView = () => {
         isOpen={!!menuTodo}
         onClose={() => setMenuTodoId(null)}
         title={menuTodo?.title}
-        actions={
-          menuTodo
-            ? isLinkedTodo(menuTodo)
-              // 约定 / 作战的待办：不能手动归档 / 删除，给一个去约定 / 作战那边的入口
-              ? [
-                  { label: '编辑（属性 / 分值）', icon: <EditIcon />, onClick: () => handleEdit(menuTodo.id) },
-                  ...trialItems(menuTodo),
-                  ...moveItems(menuTodo.id),
-                  { label: menuTodo.orgOp ? (menuTodo.orgOp.kind === 'big' ? '打开这场作战' : `打开这个${OP_KIND_LABEL.small}`) : '打开这个约定', icon: <ArchiveIcon />, onClick: () => openLinked(menuTodo) },
-                ]
-              : [
-                  { label: '编辑', icon: <EditIcon />, onClick: () => handleEdit(menuTodo.id) },
-                  ...trialItems(menuTodo),
-                  ...moveItems(menuTodo.id),
-                  // 加到日历 / 闹钟（第 29 批）：拉起系统日历的新建页 / 系统时钟；只有带截止日的任务才有，闹钟还要有时刻且只有安卓
-                  ...(calendarCaps.calendar && menuTodo.deadline ? [{ label: '加到日历', icon: <CalendarIcon />, onClick: () => { void addTodoToCalendar(menuTodo); } }] : []),
-                  ...(calendarCaps.alarm && menuTodo.deadline && menuTodo.deadlineTime ? [{ label: '加到闹钟', icon: <CalendarIcon />, onClick: () => { void addTodoAlarm(menuTodo); } }] : []),
-                  { label: '归档', icon: <ArchiveIcon />, onClick: () => setPendingArchiveId(menuTodo.id) },
-                  // active 卡此前没有删除入口，按协议补上；真正删除走下方 ConfirmDialog
-                  { label: '删除', icon: <TrashIcon />, tone: 'danger', onClick: () => setPendingDeleteId(menuTodo.id) },
-                ]
-            : []
-        }
+        actions={menuTodo ? menuOf(menuTodo) : []}
       />
 
       {/* ── 删除协议：所有删除入口（长按菜单 + 归档区快捷钮）汇于此单实例确认 ── */}

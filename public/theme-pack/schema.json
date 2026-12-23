@@ -1756,6 +1756,556 @@
        "description": "原文：有新版本 {v}",
        "maxLength": 400
       },
+      "home.slot.dawn": {
+       "type": "string",
+       "description": "原文：清晨",
+       "maxLength": 400
+      },
+      "home.slot.morning": {
+       "type": "string",
+       "description": "原文：上午",
+       "maxLength": 400
+      },
+      "home.slot.noon": {
+       "type": "string",
+       "description": "原文：中午",
+       "maxLength": 400
+      },
+      "home.slot.afternoon": {
+       "type": "string",
+       "description": "原文：下午",
+       "maxLength": 400
+      },
+      "home.slot.dusk": {
+       "type": "string",
+       "description": "原文：傍晚",
+       "maxLength": 400
+      },
+      "home.slot.evening": {
+       "type": "string",
+       "description": "原文：夜晚",
+       "maxLength": 400
+      },
+      "home.slot.night": {
+       "type": "string",
+       "description": "原文：深夜",
+       "maxLength": 400
+      },
+      "home.slot.dark": {
+       "type": "string",
+       "description": "原文：{@shadow.hour}",
+       "maxLength": 400
+      },
+      "home.word.work": {
+       "type": "string",
+       "description": "原文：WEEKDAY",
+       "maxLength": 400
+      },
+      "home.word.rest": {
+       "type": "string",
+       "description": "原文：WEEKEND",
+       "maxLength": 400
+      },
+      "home.word.dark": {
+       "type": "string",
+       "description": "原文：DARKHOUR",
+       "maxLength": 400
+      },
+      "home.moon.limit": {
+       "type": "string",
+       "description": "原文：LIMIT",
+       "maxLength": 400
+      },
+      "home.moon.half": {
+       "type": "string",
+       "description": "原文：HALF",
+       "maxLength": 400
+      },
+      "home.moon.full": {
+       "type": "string",
+       "description": "原文：FULL",
+       "maxLength": 400
+      },
+      "home.moon": {
+       "type": "string",
+       "description": "原文：{name}，亮了 {pct}%，{n, plural, =0 {今晚满月} other {离满月 # 天}}。点一下看天气",
+       "maxLength": 400
+      },
+      "home.weather": {
+       "type": "string",
+       "description": "原文：天气：{text}。点一下看月相",
+       "maxLength": 400
+      },
+      "home.weather.setup": {
+       "type": "string",
+       "description": "原文：去设置天气",
+       "maxLength": 400
+      },
+      "home.weather.bad": {
+       "type": "string",
+       "description": "原文：天气设置有误",
+       "maxLength": 400
+      },
+      "home.weather.fail": {
+       "type": "string",
+       "description": "原文：天气取不到",
+       "maxLength": 400
+      },
+      "home.weather.busy": {
+       "type": "string",
+       "description": "原文：取数中…",
+       "maxLength": 400
+      },
+      "home.weather.feels": {
+       "type": "string",
+       "description": "原文：体感 {n}°",
+       "maxLength": 400
+      },
+      "home.goal.set": {
+       "type": "string",
+       "description": "原文：SET",
+       "maxLength": 400
+      },
+      "home.goal.open": {
+       "type": "string",
+       "description": "原文：NEW",
+       "maxLength": 400
+      },
+      "home.goal.word": {
+       "type": "string",
+       "description": "原文：LIMIT",
+       "maxLength": 400
+      },
+      "home.goal.left": {
+       "type": "string",
+       "description": "原文：剩",
+       "maxLength": 400
+      },
+      "home.goal.days": {
+       "type": "string",
+       "description": "原文：天",
+       "maxLength": 400
+      },
+      "home.goal.now": {
+       "type": "string",
+       "description": "原文：就是今天",
+       "maxLength": 400
+      },
+      "home.goal.loose": {
+       "type": "string",
+       "description": "原文：你有 {n} 张倒计时没钉到首页",
+       "maxLength": 400
+      },
+      "home.goal.pin": {
+       "type": "string",
+       "description": "原文：点这里挑一张钉上",
+       "maxLength": 400
+      },
+      "home.goal.new": {
+       "type": "string",
+       "description": "原文：写一张「{@calling.card}」",
+       "maxLength": 400
+      },
+      "home.goal.why": {
+       "type": "string",
+       "description": "原文：为重要的事倒数，随时在这里看到",
+       "maxLength": 400
+      },
+      "home.goal.soon": {
+       "type": "string",
+       "description": "原文：「{title}」还剩 {n} 天",
+       "maxLength": 400
+      },
+      "home.ritual.arcana": {
+       "type": "string",
+       "description": "原文：ARCANA",
+       "maxLength": 400
+      },
+      "home.ritual.arcana.title": {
+       "type": "string",
+       "description": "原文：今日{@astrology}尚未展开",
+       "maxLength": 400
+      },
+      "home.ritual.arcana.sub": {
+       "type": "string",
+       "description": "原文：从三张塔罗里抽一张，看看今天偏向哪项属性",
+       "maxLength": 400
+      },
+      "home.ritual.battle": {
+       "type": "string",
+       "description": "原文：SHADOW",
+       "maxLength": 400
+      },
+      "home.ritual.battle.title": {
+       "type": "string",
+       "description": "原文：{@shadow}战场",
+       "maxLength": 400
+      },
+      "home.ritual.battle.wake": {
+       "type": "string",
+       "description": "原文：还没唤醒 Persona",
+       "maxLength": 400
+      },
+      "home.ritual.battle.you": {
+       "type": "string",
+       "description": "原文：反抗者",
+       "maxLength": 400
+      },
+      "home.ritual.battle.find": {
+       "type": "string",
+       "description": "原文：等区层显形",
+       "maxLength": 400
+      },
+      "home.ritual.battle.now": {
+       "type": "string",
+       "description": "原文：{@shadow.hour}进行中",
+       "maxLength": 400
+      },
+      "home.ritual.battle.at": {
+       "type": "string",
+       "description": "原文：{h}:00 显形",
+       "maxLength": 400
+      },
+      "home.ritual.trial": {
+       "type": "string",
+       "description": "原文：TRIAL",
+       "maxLength": 400
+      },
+      "home.ritual.trial.sub": {
+       "type": "string",
+       "description": "原文：一次只做一件事，时间折成属性点",
+       "maxLength": 400
+      },
+      "home.ritual.trial.today": {
+       "type": "string",
+       "description": "原文：今天专注 {time} · 通过 {n} 场",
+       "maxLength": 400
+      },
+      "home.ritual.trial.one": {
+       "type": "string",
+       "description": "原文：{who}在{@countercurrent}里：对着它通过一场，多 +1",
+       "maxLength": 400
+      },
+      "home.ritual.trial.many": {
+       "type": "string",
+       "description": "原文：{who}在{@countercurrent}里：一场就能顶回去{what}",
+       "maxLength": 400
+      },
+      "home.ritual.trial.items": {
+       "type": "string",
+       "description": "原文： {n} 项",
+       "maxLength": 400
+      },
+      "home.ritual.memory": {
+       "type": "string",
+       "description": "原文：MEMORY",
+       "maxLength": 400
+      },
+      "home.ritual.memory.title": {
+       "type": "string",
+       "description": "原文：一年前的今天",
+       "maxLength": 400
+      },
+      "home.ritual.tide": {
+       "type": "string",
+       "description": "原文：WARNING",
+       "maxLength": 400
+      },
+      "home.ritual.tide.title": {
+       "type": "string",
+       "description": "原文：{@countercurrent}预警",
+       "maxLength": 400
+      },
+      "quest.next": {
+       "type": "string",
+       "description": "原文：NEXT",
+       "maxLength": 400
+      },
+      "quest.clear": {
+       "type": "string",
+       "description": "原文：CLEAR",
+       "maxLength": 400
+      },
+      "quest.today": {
+       "type": "string",
+       "description": "原文：TODAY",
+       "maxLength": 400
+      },
+      "quest.plan": {
+       "type": "string",
+       "description": "原文：PLAN",
+       "maxLength": 400
+      },
+      "quest.kept": {
+       "type": "string",
+       "description": "原文：ARCHIVE",
+       "maxLength": 400
+      },
+      "quest.daily": {
+       "type": "string",
+       "description": "原文：每日",
+       "maxLength": 400
+      },
+      "quest.times": {
+       "type": "string",
+       "description": "原文：{n} 次",
+       "maxLength": 400
+      },
+      "quest.long": {
+       "type": "string",
+       "description": "原文：长期",
+       "maxLength": 400
+      },
+      "quest.tried": {
+       "type": "string",
+       "description": "原文：试炼过 {n} 场",
+       "maxLength": 400
+      },
+      "quest.from": {
+       "type": "string",
+       "description": "原文：{date} 启用",
+       "maxLength": 400
+      },
+      "quest.wait": {
+       "type": "string",
+       "description": "原文：未到日期",
+       "maxLength": 400
+      },
+      "quest.off": {
+       "type": "string",
+       "description": "原文：未启用",
+       "maxLength": 400
+      },
+      "quest.done": {
+       "type": "string",
+       "description": "原文：已完成",
+       "maxLength": 400
+      },
+      "quest.done.today": {
+       "type": "string",
+       "description": "原文：今日已完成",
+       "maxLength": 400
+      },
+      "quest.done.at": {
+       "type": "string",
+       "description": "原文：{date} 完成",
+       "maxLength": 400
+      },
+      "quest.wish": {
+       "type": "string",
+       "description": "原文：愿望",
+       "maxLength": 400
+      },
+      "quest.wish.won": {
+       "type": "string",
+       "description": "原文：已实现",
+       "maxLength": 400
+      },
+      "quest.wish.kept": {
+       "type": "string",
+       "description": "原文：已收起",
+       "maxLength": 400
+      },
+      "quest.items": {
+       "type": "string",
+       "description": "原文：{n} 项",
+       "maxLength": 400
+      },
+      "quest.count": {
+       "type": "string",
+       "description": "原文：{n} 个",
+       "maxLength": 400
+      },
+      "quest.draw": {
+       "type": "string",
+       "description": "原文：让命运替你挑一件",
+       "maxLength": 400
+      },
+      "quest.board": {
+       "type": "string",
+       "description": "原文：委托",
+       "maxLength": 400
+      },
+      "quest.board.ready": {
+       "type": "string",
+       "description": "原文：{@quest.board}，{n} 张可领取",
+       "maxLength": 400
+      },
+      "quest.board.new": {
+       "type": "string",
+       "description": "原文：{@quest.board}，本周有新委托",
+       "maxLength": 400
+      },
+      "quest.board.plain": {
+       "type": "string",
+       "description": "原文：{@quest.board}",
+       "maxLength": 400
+      },
+      "quest.none": {
+       "type": "string",
+       "description": "原文：还没有任务",
+       "maxLength": 400
+      },
+      "quest.none.add": {
+       "type": "string",
+       "description": "原文：添加一个开始吧",
+       "maxLength": 400
+      },
+      "quest.kept.none": {
+       "type": "string",
+       "description": "原文：归档区暂无内容",
+       "maxLength": 400
+      },
+      "quest.none.today": {
+       "type": "string",
+       "description": "原文：今日暂无任务",
+       "maxLength": 400
+      },
+      "quest.none.p3": {
+       "type": "string",
+       "description": "原文：暂无可追踪的信号",
+       "maxLength": 400
+      },
+      "quest.none.p4": {
+       "type": "string",
+       "description": "原文：暂无待播行动",
+       "maxLength": 400
+      },
+      "quest.none.go": {
+       "type": "string",
+       "description": "原文：去「行动」页添加 ›",
+       "maxLength": 400
+      },
+      "quest.more": {
+       "type": "string",
+       "description": "原文：展开全部（共 {n} 项）",
+       "maxLength": 400
+      },
+      "quest.less": {
+       "type": "string",
+       "description": "原文：收起",
+       "maxLength": 400
+      },
+      "goal.week.word": {
+       "type": "string",
+       "description": "原文：WEEKLY",
+       "maxLength": 400
+      },
+      "goal.week.set": {
+       "type": "string",
+       "description": "原文：设定本周目标",
+       "maxLength": 400
+      },
+      "goal.week.why": {
+       "type": "string",
+       "description": "原文：挑几件事，这周做完领奖励",
+       "maxLength": 400
+      },
+      "goal.week.reward": {
+       "type": "string",
+       "description": "原文：奖励：{what}",
+       "maxLength": 400
+      },
+      "goal.week.won": {
+       "type": "string",
+       "description": "原文：已获得 {attr} +{n}",
+       "maxLength": 400
+      },
+      "goal.week.todo": {
+       "type": "string",
+       "description": "原文：任务",
+       "maxLength": 400
+      },
+      "goal.week.point": {
+       "type": "string",
+       "description": "原文：点数",
+       "maxLength": 400
+      },
+      "goal.week.focus": {
+       "type": "string",
+       "description": "原文：专注",
+       "maxLength": 400
+      },
+      "goal.week.do.activity": {
+       "type": "string",
+       "description": "原文：完成 {n} 次{attr}活动",
+       "maxLength": 400
+      },
+      "goal.week.do.todo": {
+       "type": "string",
+       "description": "原文：完成 {n} 次任务",
+       "maxLength": 400
+      },
+      "goal.week.do.attr": {
+       "type": "string",
+       "description": "原文：获得 {n} 点{attr}",
+       "maxLength": 400
+      },
+      "goal.week.do.total": {
+       "type": "string",
+       "description": "原文：获得 {n} 点总点数",
+       "maxLength": 400
+      },
+      "goal.week.do.focus": {
+       "type": "string",
+       "description": "原文：专注 {n} 分钟",
+       "maxLength": 400
+      },
+      "goal.card.word": {
+       "type": "string",
+       "description": "原文：LIMIT",
+       "maxLength": 400
+      },
+      "goal.card.name": {
+       "type": "string",
+       "description": "原文：TASK",
+       "maxLength": 400
+      },
+      "goal.card.none": {
+       "type": "string",
+       "description": "原文：还没有倒计时",
+       "maxLength": 400
+      },
+      "goal.card.first": {
+       "type": "string",
+       "description": "原文：写下日子，立个约定",
+       "maxLength": 400
+      },
+      "goal.card.add": {
+       "type": "string",
+       "description": "原文：新建倒计时",
+       "maxLength": 400
+      },
+      "goal.card.kept": {
+       "type": "string",
+       "description": "原文：归档 · {n}",
+       "maxLength": 400
+      },
+      "goal.card.today": {
+       "type": "string",
+       "description": "原文：今天",
+       "maxLength": 400
+      },
+      "goal.card.tasks": {
+       "type": "string",
+       "description": "原文：已完成 {a}/{b} 项",
+       "maxLength": 400
+      },
+      "goal.card.won": {
+       "type": "string",
+       "description": "原文：已达成",
+       "maxLength": 400
+      },
+      "goal.card.over": {
+       "type": "string",
+       "description": "原文：已至期",
+       "maxLength": 400
+      },
+      "goal.card.saved": {
+       "type": "string",
+       "description": "原文：已收存",
+       "maxLength": 400
+      },
       "welcome.lead": {
        "type": "string",
        "description": "原文：在这里，每一次行动都将化作灵魂成长的印记。",

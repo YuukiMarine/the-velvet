@@ -29,31 +29,38 @@ export const TrashIcon = ({ className = 'w-3.5 h-3.5' }: IconProps) => (
   </svg>
 );
 
-/** 归档旗（归档/停用）。原 Todos.tsx:84/172 共 2 处重复 */
+/** 归档（收进盒子）。以前画的是漏斗，看着像「筛选」 */
 export const ArchiveIcon = ({ className = 'w-3.5 h-3.5' }: IconProps) => (
   <svg viewBox="0 0 16 16" className={className} fill="currentColor" aria-hidden="true">
-    <path d="M2 3a1 1 0 011-1h10a1 1 0 011 1v1.5a1 1 0 01-.4.8L9 8.5V13a1 1 0 01-1.447.894l-2-1A1 1 0 015 12V8.5L2.4 5.3A1 1 0 012 4.5V3zm1 0v1.5l3 3.75V12l2 1V8.25L11 4.5V3H3z" />
+    <path fillRule="evenodd" d="M1.500 2h13v3.600h-13ZM2.500 6.700h11V14h-11Zm3.300 1.500v1.500h4.400V8.200Z" />
   </svg>
 );
 
-/**
- * 循环箭头（恢复/撤销完成）。原 Todos.tsx:1408/1484 共 2 处重复。
- * 注意：这是 stroke 图标（其余三个是 fill），rotate(110 8 8) 让开口朝向
- * 左下——与原版完全一致，改角度会变成另一个图标。
- */
+/** 两张错开的牌（抽签） */
+export const DrawIcon = ({ className = 'w-3.5 h-3.5' }: IconProps) => (
+  <svg viewBox="0 0 16 16" className={className} fill="currentColor" aria-hidden="true">
+    <path d="M1.200 4.300 4 3.500v9.700l-.5.100Z" /><path fillRule="evenodd" d="m5.200 2.200 8-.9 1.300 12-8 .900Zm4.100 3 .5 2 2 .1-1.700 1.100.6 2-1.600-1.300-1.700 1.200.6-2-1.600-1.200 2-.1Z" />
+  </svg>
+);
+
+/** 钉着的委托单 */
+export const BoardIcon = ({ className = 'w-3.5 h-3.5' }: IconProps) => (
+  <svg viewBox="0 0 16 16" className={className} fill="currentColor" aria-hidden="true">
+    <path fillRule="evenodd" d="M2.500 3h3.300a2.300 2.300 0 0 1 4.400 0h3.300v12h-11ZM8 2.300a1 1 0 1 0 0 2 1 1 0 0 0 0-2ZM4.700 7v1.400h6.600V7Zm0 3v1.400h4.600V10Z" />
+  </svg>
+);
+
+/** 照着再来一次 */
+export const AgainIcon = ({ className = 'w-3.5 h-3.5' }: IconProps) => (
+  <svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.800" aria-hidden="true">
+    <path d="M2.500 8A5.500 5.500 0 1 1 13 5.500" strokeLinecap="round" /><path d="M13 2.200v3.300H9.700" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+/** 往回绕的箭头（恢复 / 撤销完成） */
 export const RestoreIcon = ({ className = 'w-3.5 h-3.5' }: IconProps) => (
-  <svg
-    viewBox="0 0 16 16"
-    className={className}
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.5"
-    aria-hidden="true"
-  >
-    <g transform="rotate(110 8 8)">
-      <path d="M13.5 8A5.5 5.5 0 103 5.5" strokeLinecap="round" />
-      <path d="M3 2.5v3h3" strokeLinecap="round" strokeLinejoin="round" />
-    </g>
+  <svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.900" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5.600 2 2.500 5.100l3.100 3.100" /><path d="M2.800 5.100h6.400a4.200 4.200 0 0 1 0 8.400H5.500" />
   </svg>
 );
 

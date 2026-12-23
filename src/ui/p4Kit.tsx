@@ -239,7 +239,7 @@ export const P4SkyFan = ({ size = 180, className, style, photo = true, flower = 
 }) => (
   <div
     aria-hidden
-    className={`pointer-events-none absolute right-0 top-0 overflow-hidden ${className ?? ''}`}
+    className={`p4-sky pointer-events-none absolute right-0 top-0 overflow-hidden ${className ?? ''}`}
     // zIndex -1：页头出血已上下全放行，装饰得沉到内容之后才不会盖住下方按钮
     style={{ zIndex: -1, width: size, height: size, borderBottomLeftRadius: size, ...style }}
   >
@@ -393,7 +393,7 @@ export const P4SkyCircle = ({ size = 160, className, style, photo = true, flower
 }) => (
   <div
     aria-hidden
-    className={`pointer-events-none overflow-hidden rounded-full ${className ?? ''}`}
+    className={`p4-sky pointer-events-none overflow-hidden rounded-full ${className ?? ''}`}
     style={{
       position: 'absolute',
       zIndex: -1,

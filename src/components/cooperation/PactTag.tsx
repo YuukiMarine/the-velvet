@@ -20,24 +20,25 @@ import type { CoopPact, Todo } from '@/types';
 
 type Tone = PactTone;
 
-/** night：放在固定深色底上（专辑墙的卡背），中性频道的浅色皮在那上面发灰，换一套浅字 */
-function TagShell({ tone, children, seed = 3, night = false }: { tone: Tone; children: string; seed?: number; night?: boolean }) {
+/** 任务条上的小标记（四个频道各一套皮）。行动页的「BIG DEAL」「愿望」也用它。
+ *  night：放在固定深色底上（专辑墙的卡背），中性频道的浅色皮在那上面发灰，换一套浅字 */
+export function TagShell({ tone, children, seed = 3, night = false }: { tone: Tone; children: string; seed?: number; night?: boolean }) {
   const channel = useUiChannel();
   // max-w-full + truncate：字号被系统放得很大时，标记自己比一行还宽也只截断、不撑破（第 14 批）
   const base = 'inline-block max-w-full shrink-0 truncate whitespace-nowrap align-middle text-[10px] font-black leading-none';
   if (channel === 'p3') {
-    const bg = tone === 'hot' ? P3R.magenta : tone === 'warm' ? P3R.blue : tone === 'done' ? P3R.cyan : P3R.cyanFaint;
-    const fg = tone === 'plain' ? P3R.blueDeep : '#fff';
+    const bg = tone === 'hot' ? P3R.magenta : tone === 'warm' ? P3R.blue : tone === 'done' ? P3R.cyan : `var(--tag-plain, ${P3R.cyanFaint})`;
+    const fg = tone === 'plain' ? `var(--tag-plain-on, ${P3R.blueDeep})` : '#fff';
     return <span className={`${base} px-2 py-[3px]`} style={{ background: bg, color: fg, clipPath: slantClip(4) }}>{children}</span>;
   }
   if (channel === 'p4') {
-    const bg = tone === 'hot' ? 'var(--p4-orange, #f9a11b)' : tone === 'done' ? '#1668d8' : '#131313';
-    const fg = tone === 'hot' ? '#131313' : 'var(--p4-cream, #fff6d0)';
+    const bg = tone === 'hot' ? 'var(--p4-orange, #f9a11b)' : tone === 'done' ? '#1668d8' : 'var(--tag-plain, #131313)';
+    const fg = tone === 'hot' ? '#131313' : tone === 'plain' || tone === 'warm' ? 'var(--tag-plain-on, var(--p4-cream, #fff6d0))' : 'var(--p4-cream, #fff6d0)';
     return <span className={`${base} rounded-full px-2 py-[3px]`} style={{ background: bg, color: fg }}>{children}</span>;
   }
   if (channel === 'p5') {
-    const bg = tone === 'hot' || tone === 'warm' ? P5R.red : tone === 'done' ? P5R.grey : P5R.ink;
-    const style: CSSProperties = { background: bg, color: P5R.white, fontFamily: P5_FONT, clipPath: roughQuad(seed, 2) };
+    const bg = tone === 'hot' || tone === 'warm' ? `var(--tag-hot, ${P5R.red})` : tone === 'done' ? P5R.grey : `var(--tag-plain, ${P5R.ink})`;
+    const style: CSSProperties = { background: bg, color: tone === 'plain' ? `var(--tag-plain-on, ${P5R.white})` : P5R.white, fontFamily: P5_FONT, clipPath: roughQuad(seed, 2) };
     return <span className={`${base} px-2 py-[3px]`} style={style}>{children}</span>;
   }
   if (night) {

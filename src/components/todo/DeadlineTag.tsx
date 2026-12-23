@@ -24,17 +24,17 @@ export function DeadlineTag({ todo, done = false }: { todo: Todo; done?: boolean
   const label = `截止日 ${todo.deadline}${todo.deadlineTime ? ` ${todo.deadlineTime}` : ''}，${text}`;
 
   if (channel === 'p3') {
-    const bg = hot(tone) ? P3R.magenta : tone === 'soon' ? P3R.blue : P3R.cyanFaint;
-    const fg = tone === 'plain' ? P3R.blueDeep : '#fff';
+    const bg = hot(tone) ? P3R.magenta : tone === 'soon' ? P3R.blue : `var(--tag-plain, ${P3R.cyanFaint})`;
+    const fg = tone === 'plain' ? `var(--tag-plain-on, ${P3R.blueDeep})` : '#fff';
     return <span aria-label={label} className={`${base} px-2 py-[3px]`} style={{ background: bg, color: fg, clipPath: slantClip(4) }}>{text}</span>;
   }
   if (channel === 'p4') {
-    const bg = hot(tone) ? '#e0301e' : tone === 'soon' ? 'var(--p4-orange, #f9a11b)' : '#131313';
-    const fg = tone === 'soon' ? '#131313' : 'var(--p4-cream, #fff6d0)';
+    const bg = hot(tone) ? '#e0301e' : tone === 'soon' ? 'var(--p4-orange, #f9a11b)' : 'var(--tag-plain, #131313)';
+    const fg = tone === 'soon' ? '#131313' : tone === 'plain' ? 'var(--tag-plain-on, var(--p4-cream, #fff6d0))' : 'var(--p4-cream, #fff6d0)';
     return <span aria-label={label} className={`${base} rounded-full px-2 py-[3px]`} style={{ background: bg, color: fg }}>{text}</span>;
   }
   if (channel === 'p5') {
-    const style: CSSProperties = { background: tone === 'plain' ? P5R.ink : P5R.red, color: P5R.white, fontFamily: P5_FONT, clipPath: roughQuad(7, 2) };
+    const style: CSSProperties = { background: tone === 'plain' ? `var(--tag-plain, ${P5R.ink})` : `var(--tag-hot, ${P5R.red})`, color: tone === 'plain' ? `var(--tag-plain-on, ${P5R.white})` : P5R.white, fontFamily: P5_FONT, clipPath: roughQuad(7, 2) };
     return <span aria-label={label} className={`${base} px-2 py-[3px]`} style={style}>{text}</span>;
   }
   const cls = hot(tone)

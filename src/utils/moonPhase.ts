@@ -10,6 +10,8 @@
  *   - 首页 / 小组件共用的月相读数 moonPhaseOf（第 6 轮：原来三套首页 + 小组件各抄一份）
  */
 
+import { copyTable, copyText } from '@/i18n/core';
+
 /** 已知的参考新月：2000-01-06 18:14 UTC（NASA ephemeris） */
 const REFERENCE_NEW_MOON_UTC = new Date('2000-01-06T18:14:00Z').getTime();
 /** 合朔周期（秒）—— 29.530588 天 */
@@ -62,7 +64,7 @@ export function isDailyAttackWindow(at: Date = new Date()): boolean {
 }
 
 /** 八个月相名（首页 / 小组件同一份） */
-export const MOON_PHASE_NAMES = ['新月', '娥眉月', '上弦月', '盈凸月', '满月', '亏凸月', '下弦月', '残月'] as const;
+export const MOON_PHASE_NAMES = copyTable(['新月', '娥眉月', '上弦月', '盈凸月', '满月', '亏凸月', '下弦月', '残月'] as const);
 const SYNODIC_DAYS = 29.530588853;
 
 /** 月相读数：phase 0 新月 → 0.5 满月 → 1；name 八分相；illum 亮面比例；full = 满月那一档 */
@@ -70,7 +72,7 @@ export function moonPhaseOf(date: Date = new Date()): { phase: number; name: str
   const days = (date.getTime() - REFERENCE_NEW_MOON_UTC) / 86400000;
   const phase = (((days % SYNODIC_DAYS) + SYNODIC_DAYS) % SYNODIC_DAYS) / SYNODIC_DAYS;
   const idx = Math.round(phase * 8) % 8;
-  return { phase, name: MOON_PHASE_NAMES[idx], illum: (1 - Math.cos(2 * Math.PI * phase)) / 2, full: idx === 4 };
+  return { phase, name: copyText(MOON_PHASE_NAMES[idx]), illum: (1 - Math.cos(2 * Math.PI * phase)) / 2, full: idx === 4 };
 }
 
 // ── 满月心魔（第 6 轮）──────────────────────────────────────────
@@ -100,4 +102,18 @@ export function nextFullMoon(from: Date = new Date()): Date {
   if (!isOdd(s)) s -= 1;
   while (moonInstantOfSlot(s) < dayStart) s += 2;
   return new Date(moonInstantOfSlot(s));
+}
+
+/** 离下一次满月还有几天（当天满月是 0） */
+export function daysToFullMoon(from: Date = new Date()): number {
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  return Math.round((day(nextFullMoon(from)) - day(from)) / 86400000);
+}
+
+/** 月亮的亮面：外缘半圆 + 明暗界线那条椭圆弧，盈亏自己换边。c 是圆心，r 是半径 */
+export function moonLitPath(phase: number, r: number, c: number): string {
+  const rx = Math.max(0.01, Math.abs(Math.cos(2 * Math.PI * phase)) * r);
+  const outer = phase < 0.5 ? 1 : 0; // 盈月亮右缘，亏月亮左缘
+  const term = phase > 0.25 && phase < 0.75 ? outer : 1 - outer; // 凸月界线鼓向暗面
+  return `M ${c} ${c - r} A ${r} ${r} 0 0 ${outer} ${c} ${c + r} A ${rx} ${r} 0 0 ${term} ${c} ${c - r} Z`;
 }

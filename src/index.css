@@ -1193,6 +1193,13 @@ html[data-ios-standalone="true"] {
   background-color: var(--p4-card-face, #fff9e3) !important;
   border-color: rgba(19, 19, 19, 0.10) !important;
 }
+/* 夜里的天空圆换成星夜：白天那张蓝天白云留在紫舞台上，压在它上面的浅色标题就看不清了 */
+:root.dark[data-ui-channel="p4"] .p4-sky::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 22% 34%, var(--p4-n-star, #fff3b0) 0 1.4px, transparent 2px), radial-gradient(circle at 41% 21%, var(--p4-n-star, #fff3b0) 0 1px, transparent 1.6px), radial-gradient(circle at 58% 71%, var(--p4-n-star, #fff3b0) 0 1.5px, transparent 2.1px), radial-gradient(circle at 34% 62%, var(--p4-n-star, #fff3b0) 0 1px, transparent 1.6px), radial-gradient(circle at 74% 82%, var(--p4-n-star, #fff3b0) 0 1.2px, transparent 1.8px),
+    linear-gradient(205deg, rgba(var(--p4-n-sky-rgb, 22, 12, 74), 0.94), rgba(var(--p4-n-sky2-rgb, 74, 44, 158), 0.84) 74%);
+}
 :root.dark[data-ui-channel="p4"] .p4-card {
   background-color: var(--ui-paper, #33205f) !important;
   border-color: var(--ui-line, #47327c) !important;

@@ -2,134 +2,48 @@
  * DashboardP5 —— 红主题（p5 频道）首页，P5UI/p5-dashboard-flat-newsprint-v1.png 1:1。
  *
  * 设计稿区块（自上而下）：拼贴信纸大字「夺回今天」+「TAKE BACK ☆」黑条 + 红星爆炸背景
- * → 日期纸卡（月相 + 问候两行 + 大红日数字 + JUL/SAT）→ 宣告卡提示条
- * → 今日任务（黑楔标 + 米白大纸卡 + 红斜块底衬）→ 今日仪式（红横幅轮播：星象/逆流/终端/战场）
+ * → 日期牌（home/DateCard：P5 左上角那组叠着贴的剪字）→ 宣告卡提示条
+ * → 今日任务（home/TodayList：P5 人格名单那样的错边黑底）→ 今日仪式（红横幅轮播：星象/逆流/终端/战场）
  * → 人格星象（黑面板 + 灰大星点轨雷达 + 中心红星，角长 = 等级）→ 2×3 统计表格卡。
  *
  * 框架基座 = DashboardP3（用户裁决：P5 重构以 P3 框架为基础，继承全部 UX 优化）：
  * 宣言卡三态 / 任务直接打卡 / 今日仪式 StackCarousel / 属性点击就地展开档案（AttrDetailInlineP5）
  * / 逆流衰减弹窗 / 临期 Toast / 终端 24h 卡。数据逻辑与 Dashboard.tsx 同源，口径零改动。
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { tickableOf, todayTodosOf } from '@/utils/todayTodos';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ModalPortal } from '@/components/ModalPortal';
 import { useBoldness } from '@/utils/boldness';
 import { useAppStore, toLocalDateKey } from '@/store';
-import { OrgOpTodoTag, PactTodoTag } from '@/components/cooperation/PactTag';
-import { DeadlineTag } from '@/components/todo/DeadlineTag';
-import type { AttributeId, CallingCard } from '@/types';
+import type { AttributeId } from '@/types';
 import {
-  P5R, roughQuad, roughBanner, starPts,
-  P5Panel, P5Collage, P5SubBar, P5Wedge, P5Chip, P5Star, P5Burst, P5Sparkle, P5Dots, P5Slab, P5RPage, P5_TITLE_FONT,
+  P5R, roughQuad, starPts,
+  P5Panel, P5Collage, P5SubBar, P5Wedge, P5Chip, P5Star, P5Burst, P5Dots, P5Slab, P5RPage, P5_TITLE_FONT,
 } from '@/components/p5r/kit';
-import { TodoCompleteModal } from '@/components/cheer/shows';
-import { TrialSlide, TrialGlyph, useTideCard, useTrialLive } from '@/components/trial/TrialSlide';
-import { TrialLiveTag } from '@/components/trial/TrialStrip';
+import { DecayNotice } from '@/components/dashboard/DecayNotice';
 import { useDailyDecay } from '@/components/dashboard/useDailyDecay';
-import { BattleDashboardWidget } from '@/components/BattleDashboardWidget';
-import { StackCarousel } from '@/components/StackCarousel';
+import { DateCard } from '@/components/home/DateCard';
+import { PinnedGoal } from '@/components/home/PinnedGoal';
+import { Rituals } from '@/components/home/Rituals';
+import { TodayList, useToday } from '@/components/home/TodayList';
+import { useGreeting } from '@/components/home/greetings';
 import { getAttributeLevelTitle, getMasteryTitle } from '@/utils/attributeLevelTitles';
-import { OnThisDayGlyph, OnThisDaySlide, useOnThisDay } from '@/components/dashboard/OnThisDaySheet';
-import { SeasonStampBadge } from '@/components/dashboard/SeasonStampBadge';
 import { useSideLabelClamp } from '@/components/starLabelClamp';
-import { moonPhaseOf } from '@/utils/moonPhase';
 import { masteryOf } from '@/utils/levels';
 import { resolveLevelDifficulty } from '@/utils/levelDifficulty';
 import { calcMaxStreak, streakDates } from '@/utils/streak';
-import { TAROT_BY_ID } from '@/constants/tarot';
-import { triggerNavFeedback, playSound } from '@/utils/feedback';
-import { BigDealHomeCard } from '@/components/bigdeal/BigDealHomeCard';
-import { useSkyBadge } from '@/components/sky/useSkyBadge';
-import { WeatherGlyph } from '@/components/sky/WeatherGlyph';
-import type { WeatherIcon } from '@/utils/weather';
-import { BigDealPanel } from '@/components/bigdeal/BigDealPanel';
+import { triggerNavFeedback } from '@/utils/feedback';
 import { HomeYearCard } from '@/components/annual/HomeYearCard';
 import { latinName } from '@/i18n/core';
 
-// 问候副题池（与 Dashboard.tsx SUBTEXTS 同源；设计稿日期卡上按「，」拆成两行）
-const SUBTEXTS: Record<string, string[]> = {
-  dawn: ['新的一天，从现在开始', '破晓时分，充满希望', '清晨最是宝贵的时光', '早起的鸟儿有虫吃'],
-  morning: ['上午阳光正好，继续加油', '来杯茶，开始高效的上午', '今天的努力从这里出发', '专注一件事，今天就够了'],
-  noon: ['记得好好吃饭休息', '午休一会儿，下午更清醒', '日正当中，能量满格', '犒劳一下自己吧'],
-  afternoon: ['喝杯水，起来活动一下', '下午适合深度学习', '放首歌，找回状态', '离目标又近了一步'],
-  dusk: ['今天的努力都算数', '收获感悟的黄金时刻', '傍晚散个步，清空思绪', '夕阳下的你格外有魅力'],
-  evening: ['享受宁静的夜晚时光', '记录今天的收获吧', '夜晚适合沉淀与反思', '适当放松，明天更精彩'],
-  night: ['注意休息，明天继续', '夜深了，给自己点掌声', '深夜努力的人终会发光', '好好睡一觉，明天见'],
-};
-const getSlot = (h: number) => {
-  if (h >= 5 && h < 9) return 'dawn';
-  if (h >= 9 && h < 12) return 'morning';
-  if (h >= 12 && h < 14) return 'noon';
-  if (h >= 14 && h < 17) return 'afternoon';
-  if (h >= 17 && h < 19) return 'dusk';
-  if (h >= 19 && h < 22) return 'evening';
-  return 'night';
-};
-
-const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-
-// ── 真实月相（历元推算与 P3 版同源；渲染为设计稿的黑月牙图形）────────────────
-/** 满月专用暖黄（与蓝频道同一个常量口径）：只有月满时亮面翻黄，其余相位仍是纸色 */
-const MOON_YELLOW = '#ffcf1a';
-// 月相读数统一到 utils/moonPhase（第 6 轮），这里只剩渲染
-const moonLitPath = (phase: number, r: number, c: number) => {
-  const rx = Math.max(0.01, Math.abs(Math.cos(2 * Math.PI * phase)) * r);
-  const outer = phase < 0.5 ? 1 : 0;
-  const term = phase > 0.25 && phase < 0.75 ? outer : 1 - outer;
-  return `M ${c} ${c - r} A ${r} ${r} 0 0 ${outer} ${c} ${c + r} A ${rx} ${r} 0 0 ${term} ${c} ${c - r} Z`;
-};
-/**
- * 月相块（P3 同口径，换 P5 皮）：黑饼打底、亮面留纸色 + 黑锁边圈，
- * 亮面按盈亏方向裁切生长入场；旁边给出月相名与 LUNAR 亮面百分比——
- * 否则满月时只剩一个纸色圆，读不出「这是月相」。
- */
-const MoonGlyph = ({ date }: { date: Date }) => {
-  const { phase, full } = moonPhaseOf(date);
-  const anim = useBoldness();
-  const waxing = phase < 0.5;
-  return (
-    <span aria-hidden className="relative flex h-10 w-10 shrink-0 items-center justify-center" style={{ background: P5R.ink, clipPath: roughQuad(7.3, 4) }}>
-      <svg viewBox="0 0 36 36" className="h-[30px] w-[30px]">
-        <circle cx="18" cy="18" r="15" fill="#2a2926" />
-        <motion.path
-          d={moonLitPath(phase, 15, 18)}
-          fill={full ? MOON_YELLOW : P5R.paper}
-          initial={anim ? { clipPath: waxing ? 'inset(0% 0% 0% 100%)' : 'inset(0% 100% 0% 0%)' } : false}
-          animate={{ clipPath: 'inset(0% 0% 0% 0%)' }}
-          transition={{ duration: 0.8, ease: [0.3, 0, 0.2, 1], delay: 0.2 }}
-        />
-        <circle cx="18" cy="18" r="15" fill="none" stroke={P5R.paper} strokeWidth="2" />
-      </svg>
-      <span className="absolute -right-[3px] -top-[3px] h-[8px] w-[10px]" style={{ background: P5R.red, clipPath: 'polygon(28% 0, 100% 0, 72% 100%, 0 100%)' }} />
-    </span>
-  );
-};
-
-/**
- * P5 天气块（PRD_V2.6 §7 补齐项）：与 MoonGlyph 同尺同形，只换里面画什么。
- * 尺寸必须一致——两态在同一个位置切换，块一变大整张日期纸卡就会跳。
- */
-const WeatherGlyphP5 = ({ icon }: { icon: WeatherIcon | undefined }) => (
-  <span aria-hidden className="relative flex h-10 w-10 shrink-0 items-center justify-center" style={{ background: P5R.ink, clipPath: roughQuad(7.3, 4) }}>
-    <WeatherGlyph icon={icon} size={26} ink={P5R.paper} accent={P5R.red} />
-    <span className="absolute -right-[3px] -top-[3px] h-[8px] w-[10px]" style={{ background: P5R.red, clipPath: 'polygon(28% 0, 100% 0, 72% 100%, 0 100%)' }} />
-  </span>
-);
-
-/**
- * 页头一行的设计宽度：拼贴五块（43 × 1.24 = 53.3，四道 3px 间隙）+ gap-3 + 日期卡 134。
- * 5 × 53.3 + 4 × 3 + 12 + 134 ≈ 425px。
- */
-const HEAD_DESIGN_W = 441;
+/** 页头一行的设计宽度：拼贴五块（43 × 1.24 = 53.3，四道 3px 间隙）≈ 279，加日期牌 180，日期牌压住标题 14px */
+const HEAD_DESIGN_W = 445;
 
 /**
  * FitRow —— 放不下就整体等比缩小，而不是把右边裁掉。
  *
- * 页头是「拼贴标题 + 日期纸卡」两块**都不能压缩**的东西：瓷砖是固定 px 的方块，
- * 日期卡里塞着月相/天气块、两行问候、大号日数字。两块加起来要 441px（日期卡 150：天气读数「23°C 多云」+ FEELS 在 134 宽时偶尔被截），
+ * 页头是「拼贴标题 + 日期牌」两块**都不能压缩**的东西：瓷砖是固定 px 的方块，日期牌是叠着贴的剪字。
+ * 两块加起来要 441px（日期卡 150：天气读数「23°C 多云」+ FEELS 在 134 宽时偶尔被截），
  * 而 360dp 的机子扣掉 px-4 只剩 328px —— P5RPage 又裁横向溢出，
  * 于是右边那张卡直接被切掉一角，问候语和天气读数缺一块（用户上报）。
  * 就算 450dp 宽也只有 418px，仍然差 7px，所以这不是"个别分辨率"，是几乎所有机型。
@@ -501,193 +415,28 @@ const AttrDetailInlineP5 = ({ attrId, level: fallbackLevel, onBack }: { attrId: 
   );
 };
 
-// ── 红横幅仪式条（「今日星象尚未展开」式）：左黑星块 + 白字两行 + 右饰件 ──────
-const RitualSlabP5 = ({ icon, title, sub, onClick, trailing, seed = 21 }: {
-  /** 左侧黑块内的图形（默认纸星） */
-  icon?: ReactNode;
-  title: ReactNode;
-  sub?: ReactNode;
-  onClick?: () => void;
-  /** 右端饰件（塔罗小卡堆 / › …） */
-  trailing?: ReactNode;
-  seed?: number;
-}) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className="relative block h-full min-h-[86px] w-full cursor-pointer select-none text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
-  >
-    {/* 影 + 暗红衬 + 红面（撕边八点形） */}
-    <span aria-hidden className="pointer-events-none absolute inset-0" style={{ transform: 'translate(5px, 6px)', background: P5R.ink, clipPath: roughOctLocal(seed + 0.7) }} />
-    <span aria-hidden className="pointer-events-none absolute -inset-x-1 -top-1 bottom-1" style={{ background: P5R.redDeep, clipPath: roughOctLocal(seed + 0.4) }} />
-    <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: P5R.red, clipPath: roughOctLocal(seed) }} />
-    <span className="relative flex h-full min-h-[86px] items-center gap-3.5 py-3 pl-3 pr-4">
-      <span aria-hidden className="relative flex h-14 w-14 shrink-0 items-center justify-center" style={{ background: P5R.ink, clipPath: roughQuad(seed + 1.3, 6), boxShadow: `0 0 0 2.5px ${P5R.paper}` }}>
-        {icon ?? <P5Star size={30} fill={P5R.paper} />}
-      </span>
-      <span className="min-w-0 flex-1">
-        {/* 大标题按标题制式走黑体（v2.7.1 用户口径：仪式卡大标题也是标题） */}
-        <span className="block truncate text-[17px] font-black leading-tight" style={{ color: P5R.white, fontFamily: P5_TITLE_FONT, textShadow: '2px 2px 0 #000000' }}>{title}</span>
-        {sub && <span className="mt-1 block truncate text-[12px] font-bold" style={{ color: P5R.white }}>{sub}</span>}
-      </span>
-      {trailing ?? <span aria-hidden className="shrink-0 text-xl font-black" style={{ color: P5R.white }}>›</span>}
-    </span>
-  </button>
-);
-/** RitualSlabP5 专用撕边形 —— 已上收到 kit（roughBanner），黑猫窗/战场挂件共用同一形 */
-const roughOctLocal = roughBanner;
-
-/** 塔罗三连小卡堆（横幅右端饰件） */
-const TarotStackGlyph = () => (
-  <span aria-hidden className="relative mr-1 block h-12 w-14 shrink-0">
-    {[{ r: -14, x: 0 }, { r: -4, x: 9 }, { r: 8, x: 18 }].map((c, i) => (
-      <span
-        key={i}
-        className="absolute top-1/2 h-11 w-8 -translate-y-1/2"
-        style={{ left: c.x, transform: `translateY(-50%) rotate(${c.r}deg)`, background: P5R.ink, border: `2px solid ${P5R.paper}`, borderRadius: 2 }}
-      >
-        {i === 2 && <P5Star size={16} fill={P5R.red} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" />}
-      </span>
-    ))}
-  </span>
-);
-
-/** 剪贴板空态图标（今日任务空态，灰 + 角落黑星） */
-const ClipboardGlyph = () => (
-  <span aria-hidden className="relative inline-block">
-    <svg viewBox="0 0 64 64" className="h-16 w-16" fill="none">
-      <rect x="10" y="8" width="44" height="50" rx="4" fill={P5R.grey} />
-      <rect x="15" y="15" width="34" height="38" rx="2" fill={P5R.paper} />
-      <rect x="24" y="4" width="16" height="10" rx="3" fill={P5R.grey} />
-      <circle cx="32" cy="8" r="2.6" fill={P5R.paper} />
-      <g stroke={P5R.grey} strokeWidth="3.4" strokeLinecap="square">
-        <line x1="20" y1="24" x2="36" y2="24" />
-        <line x1="20" y1="32" x2="42" y2="32" />
-        <line x1="20" y1="40" x2="33" y2="40" />
-      </g>
-    </svg>
-    <P5Star size={22} fill={P5R.ink} className="absolute -bottom-0.5 -right-1" />
-  </span>
-);
-
 // ── 页面 ────────────────────────────────────────────────────────────────────
 export const DashboardP5 = () => {
   // 逐字段订阅（v2.6.5 性能整改 A2）：原来是一句无选择器的 useAppStore()，
   // 于是订阅目标是**整个 state 对象**——setState 每次都换新对象，任何一次写入
   // （记账、同步落库、战斗状态…）都会重渲染整张首页。首页是常驻页，代价最大。
   const user = useAppStore(s => s.user);
-  const todos = useAppStore(s => s.todos);
   const activities = useAppStore(s => s.activities);
   const achievements = useAppStore(s => s.achievements);
   const skills = useAppStore(s => s.skills);
   const attributes = useAppStore(s => s.attributes);
   const settings = useAppStore(s => s.settings);
-  const dailyDivination = useAppStore(s => s.dailyDivination);
-  const completeTodo = useAppStore(s => s.completeTodo);
-  const getTodayTodoProgress = useAppStore(s => s.getTodayTodoProgress);
-  const setModalBlocker = useAppStore(s => s.setModalBlocker);
   const setCurrentPage = useAppStore(s => s.setCurrentPage);
-  const getCountercurrentWarnings = useAppStore(s => s.getCountercurrentWarnings);
-  const callingCards = useAppStore(s => s.callingCards);
   const anim = useBoldness();
   const [dossierAttr, setDossierAttr] = useState<AttributeId | null>(null);
-  const [completedTitle, setCompletedTitle] = useState<string | null>(null);
-  const [completedPoints, setCompletedPoints] = useState(1);
-  const [unlockHint, setUnlockHint] = useState<{ achievements: number; skills: number }>({ achievements: 0, skills: 0 });
   const [decayedAttrs, setDecayedAttrs] = useState<AttributeId[]>([]);
   const [starRipples, setStarRipples] = useState<{ id: number; x: number; y: number }[]>([]);
   const starSectionRef = useRef<HTMLDivElement>(null);
-  const [ccHintDismissed, setCcHintDismissed] = useState(() => {
-    try { return localStorage.getItem('velvet_cc_hint_dismissed') === '1'; } catch { return false; }
-  });
-
-  const now = new Date();
-  const moon = moonPhaseOf(now);
-  const sky = useSkyBadge();
-  const subtext = useMemo(() => {
-    const pool = SUBTEXTS[getSlot(now.getHours())];
-    return pool[Math.floor(Math.random() * pool.length)];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  // 日期卡两行问候：按第一个「，」拆行（设计稿「夜深了 / 给自己点掌声」）
-  // 问候语开头自带 emoji（夜间是 🌙/🌟）。首页日期卡旁边就是真实月相图形，
-  // 再挂一个系统黄色月亮 emoji 既撞义又破配色——这里摘掉开头的 emoji 只留文字。
-  const greeting = useMemo(() => subtext.replace(/^\s*\p{Extended_Pictographic}[️‍\p{Extended_Pictographic}]*\s*/u, ''), [subtext]);
-  const [subLine1, subLine2] = useMemo(() => {
-    const i = greeting.indexOf('，');
-    return i > 0 ? [greeting.slice(0, i), greeting.slice(i + 1)] : [greeting, ''];
-  }, [greeting]);
-
-  // ── BIG DEAL 聚合卡数据 + 二级面板 ──
-  const [dealPanelId, setDealPanelId] = useState<string | null>(null);
-
-  // ── 今日任务（口径同 Dashboard）────────────────────────────────────────────
-  const todayKey = toLocalDateKey(now);
-  const todayTodos = todayTodosOf(todos, (id) => getTodayTodoProgress(id).count, now);
-  const tickableTodos = tickableOf(todayTodos);
-  const completedCount = tickableTodos.filter((t) => getTodayTodoProgress(t.id).isComplete).length;
-  const totalCount = tickableTodos.length;
-
-  // ── 宣言卡（钉选三态）─────────────────────────────────────────────────────
-  const realCallingCards = callingCards.filter((c) => !c.terminal);
-  const pinned: CallingCard | null = realCallingCards.find((c) => c.pinned && !c.archived) ?? null;
-  const unpinnedCount = realCallingCards.filter((c) => !c.archived).length;
-  const daysLeft = pinned?.targetDate
-    ? Math.max(0, Math.round((new Date(pinned.targetDate + 'T00:00:00').getTime() - new Date(todayKey + 'T00:00:00').getTime()) / 86400000))
-    : null;
-
-  // 临期 Toast（≤3 天当日首见弹一次；口径同 Dashboard）
-  const [urgentToast, setUrgentToast] = useState<string | null>(null);
-  useEffect(() => {
-    if (!pinned || !pinned.targetDate) return;
-    const today = new Date(toLocalDateKey() + 'T00:00:00');
-    const target = new Date(pinned.targetDate + 'T00:00:00');
-    const left = Math.max(0, Math.round((target.getTime() - today.getTime()) / 86400000));
-    if (left > 3 || left <= 0) return;
-    const storageKey = `velvet_cc_urgent_${pinned.id}_${toLocalDateKey()}`;
-    try {
-      if (localStorage.getItem(storageKey) === '1') return;
-      localStorage.setItem(storageKey, '1');
-    } catch { /* 隐私模式 → 跳过节流 */ }
-    setUrgentToast(`「${pinned.title}」还剩 ${left} 天`);
-    playSound('/themec-switch.mp3', 0.6);
-    const t = setTimeout(() => setUrgentToast(null), 3600);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pinned?.id, pinned?.targetDate]);
-
-  const jumpToCallingCardSection = () => {
-    try {
-      sessionStorage.setItem('velvet:todos-goal-panel', 'countdown');
-    } catch { /* ignore */ }
-    setCurrentPage('todos');
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        window.dispatchEvent(new CustomEvent('velvet:open-calling-card-panel'));
-        document.getElementById('calling-card-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    });
-  };
+  const { note } = useGreeting(user?.name ?? '');
+  const today = useToday();
 
   // ── 逆流：进入首页执行衰减；预警 false→true 沿仪式组跳回第一页 ────────────
   useDailyDecay(setDecayedAttrs);
-  const countercurrentWarnings = settings.countercurrentEnabled ? getCountercurrentWarnings() : [];
-  const hasCountercurrentWarning = countercurrentWarnings.length > 0;
-  const tide = useTideCard(countercurrentWarnings);
-  const trialLive = useTrialLive();
-  const [ritualPage, setRitualPage] = useState<number | undefined>(undefined);
-  const prevWarningRef = useRef(false);
-  useEffect(() => {
-    const prev = prevWarningRef.current;
-    prevWarningRef.current = hasCountercurrentWarning;
-    if (prev || !hasCountercurrentWarning) return;
-    setRitualPage(0);
-    const t = setTimeout(() => setRitualPage(undefined), 600);
-    return () => clearTimeout(t);
-  }, [hasCountercurrentWarning]);
-
-  const drawn = dailyDivination && dailyDivination.date === toLocalDateKey() ? dailyDivination : null;
-  const drawnCard = drawn ? TAROT_BY_ID[drawn.cardId] : null;
 
   // 星角方位定序（顶=知识 → 顺时针 胆量/灵巧/温柔/魅力），与 store 属性顺序解耦
   const starItems: StarItem[] = useMemo(() => {
@@ -730,92 +479,11 @@ export const DashboardP5 = () => {
     setCurrentPage(page);
   };
 
-  // ──「今日仪式」slides（条件在组装处拦截）──────────────────────────────────
-  const onThisDay = useOnThisDay();
-  const ritualSlides: ReactNode[] = [];
-  if (hasCountercurrentWarning) {
-    ritualSlides.push(
-      <div key="countercurrent" className="h-full [&>*]:h-full">
-        <RitualSlabP5
-          seed={31}
-          icon={<span className="text-2xl" aria-hidden>🌊</span>}
-          // 逆境试炼开着（第 38 批 m）：点预警卡 = 带着这项属性去开一场，通过了就把这次逆流顶回去
-          onClick={tide.onClick}
-          title={tide.onClick
-            ? <>逆流预警<span className="ml-2 text-[11px] font-bold" style={{ textShadow: 'none', fontFamily: 'inherit' }}>{tide.cta}</span></>
-            : '逆流预警'}
-          sub={tide.sub}
-        />
-      </div>,
-    );
-  }
-  ritualSlides.push(
-    <div key="astrology" className="h-full [&>*]:h-full">
-      <RitualSlabP5
-        seed={21}
-        onClick={() => go('astrology')}
-        title={drawn && drawnCard ? `${drawnCard.name} · ${drawn.orientation === 'upright' ? '正位' : '逆位'}` : '今日星象尚未展开'}
-        sub={
-          drawn && drawnCard
-            ? `${settings.attributeNames[drawn.effect.attribute]} × ${drawn.effect.multiplier}${drawn.advice ? ` · ${drawn.advice}` : ''}`
-            : '点击进入星象，从三张塔罗中抽取一张'
-        }
-        trailing={(
-          <span className="flex items-center gap-1">
-            <TarotStackGlyph />
-            <span aria-hidden className="text-xl font-black" style={{ color: P5R.white }}>›</span>
-          </span>
-        )}
-      />
-    </div>,
-  );
-  // F3 治疗终端入口已退役（TASKS_MERGE_PRD）：能力并入任务系统
-  if (settings.battleEnabled !== false) {
-    ritualSlides.push(
-      <div key="battle" className="h-full [&>*]:h-full">
-        <BattleDashboardWidget />
-      </div>,
-    );
-  }
-
   const enter = (delay: number) => ({
     initial: anim ? { opacity: 0, y: 26 } : false,
     animate: { opacity: 1, y: 0 },
     transition: { type: 'spring' as const, stiffness: 260, damping: 26, delay },
   });
-
-  // 逆境试炼（第 38 批 m）：番茄钟的入口；跟着总开关。试炼在走的时候收起来——底栏上沿已经有一条钟了（第 38 批 v）
-  if (settings.trialEnabled !== false && !trialLive) {
-    ritualSlides.push(
-      <div key="trial" className="h-full [&>*]:h-full">
-        <TrialSlide
-          render={(p) => (
-            <RitualSlabP5
-              seed={51}
-              icon={<TrialGlyph color={P5R.paper} size={28} />}
-              onClick={() => { triggerNavFeedback(); p.onClick(); }}
-              title={p.title}
-              sub={p.sub}
-            />
-          )}
-        />
-      </div>,
-    );
-  }
-
-  // 当年今日（第 6 轮）：满一年且去年今日有记录才有；放在逆影战场那张之后
-  if (onThisDay) {
-    ritualSlides.push(
-      <div key="onthisday" className="h-full [&>*]:h-full">
-        <OnThisDaySlide
-          view={onThisDay}
-          render={(p) => (
-            <RitualSlabP5 seed={41} icon={<OnThisDayGlyph color={P5R.paper} size={28} />} onClick={p.onClick} title={p.title} sub={p.sub} />
-          )}
-        />
-      </div>,
-    );
-  }
 
   return (
     // 页面壳不裁任何方向：早年的 overflow-hidden 把上探/侧探的装饰（-top-4 红斜块、
@@ -844,7 +512,7 @@ export const DashboardP5 = () => {
             <P5Star size={128} fill={P5R.redDeep} ring={P5R.ink} ring2="var(--p5-paper, #f0e9df)" rot={-10} className="absolute" style={{ left: 14, top: 20 }} />
           </div>
 
-          <FitRow designWidth={HEAD_DESIGN_W} className="flex items-start justify-between gap-3">
+          <FitRow designWidth={HEAD_DESIGN_W} className="flex items-start justify-between">
             {/* 拼贴大字「靛蓝色房间」（五块瓷砖异色穿插，配色循环沿用稿上口径） */}
             <div className="min-w-0 pt-1">
               {/* 字号 +30%（33→43）；瓷砖变宽后日期卡同步收窄，两块在 450 宽下仍互不挤压 */}
@@ -862,154 +530,22 @@ export const DashboardP5 = () => {
               <div className="mt-3 pl-6">
                 <P5SubBar segs={latinName().split(' ').map((w, i) => ({ t: w, c: i ? P5R.white : P5R.red }))} />
               </div>
+              {/* 问候：白纸条黑字，贴在标题下面 */}
+              <p className="ml-3 mt-2.5 inline-block max-w-[262px] -rotate-1 px-3 py-1.5 text-[14px] font-black leading-tight" style={{ background: P5R.paper, color: P5R.ink, clipPath: roughQuad(77, 3) }}>{note}</p>
             </div>
 
-            {/* 日期纸卡：切角 + 月相 + 两行问候 + 大红日数字 + JUL / SAT */}
-            <motion.div className="relative w-[150px] shrink-0" {...enter(0.12)}>
-              <div aria-hidden className="absolute inset-0" style={{ transform: 'translate(4px,5px)', background: P5R.ink, clipPath: 'polygon(18px 0, 100% 0, 100% 100%, 0 100%, 0 18px)' }} />
-              <div aria-hidden className="absolute inset-0" style={{ background: P5R.paper, clipPath: 'polygon(18px 0, 100% 0, 100% 100%, 0 100%, 0 18px)', boxShadow: `inset 0 0 0 2.5px ${P5R.ink}` }} />
-              <div className="relative px-2.5 py-2.5">
-                <div className="flex items-center gap-2">
-                  {/* 天空位：整块可点，月相 ⇄ 天气，模式记进 settings（§7 P5 接线） */}
-                  <button
-                    type="button"
-                    onClick={sky.toggle}
-                    aria-label={sky.mode === 'weather' ? '天气（点击切回月相）' : '月相（点击切到天气）'}
-                  >
-                    {sky.mode === 'weather' ? <WeatherGlyphP5 icon={sky.weather?.icon} /> : <MoonGlyph date={now} />}
-                  </button>
-                  {subLine2 ? (
-                    <div className="min-w-0 text-[12px] font-black leading-[1.35]" style={{ color: P5R.ink }}>
-                      <div className="truncate">{subLine1}</div>
-                      <div className="truncate">{subLine2}</div>
-                    </div>
-                  ) : (
-                    <div className="line-clamp-2 min-w-0 text-[12px] font-black leading-[1.35]" style={{ color: P5R.ink }}>{subLine1}</div>
-                  )}
-                </div>
-                {/* 读数行：月相名 + LUNAR%，或温度 + 天气词。
-                    没配好时照说「去设置天气」而不是静默切回月相——静默回退会被读成点击失灵 */}
-                <div className="mt-1.5 flex items-center gap-1.5">
-                  {sky.mode === 'weather' ? (
-                    <>
-                      <span className="truncate text-[11px] font-black leading-none" style={{ color: P5R.ink, fontFamily: P5_TITLE_FONT }}>
-                        {!sky.ready ? '去设置天气' : sky.errorKind === 'config' ? '天气设置有误' : sky.error ? '天气取不到' : sky.loading ? '取数中…' : `${sky.weather?.temp}°C ${sky.weather?.text}`}
-                      </span>
-                      {/* 天气词长（「强雷阵雨伴冰雹」这种）时让出体感温度那一截，天气词整句放下 */}
-                      {(!sky.ready || sky.error || [...(sky.weather?.text ?? '')].length <= 4) && (
-                        <span className="shrink-0 text-[9px] font-black leading-none tracking-[0.14em]" style={{ color: P5R.red }}>
-                          {!sky.ready || sky.errorKind === 'config' ? 'SET UP' : sky.error ? 'RETRY' : `FEELS ${sky.weather?.feelsLike ?? '--'}°`}
-                        </span>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <span className="text-[11px] font-black leading-none" style={{ color: P5R.ink, fontFamily: P5_TITLE_FONT }}>{moon.name}</span>
-                      <span className="text-[9px] font-black leading-none tracking-[0.14em]" style={{ color: P5R.red }}>
-                        LUNAR {Math.round(moon.illum * 100)}%
-                      </span>
-                    </>
-                  )}
-                </div>
-                <div className="mt-1 flex items-end justify-end gap-1.5">
-                  <span className="text-[46px] font-black leading-none tabular-nums" style={{ color: P5R.redHot, fontFamily: P5_TITLE_FONT }}>{now.getDate()}</span>
-                  <span className="flex flex-col items-center gap-1 pb-1">
-                    <span className="text-[14px] font-black leading-none" style={{ color: P5R.ink }}>{MONTHS[now.getMonth()]}</span>
-                    <span className="px-1.5 py-0.5 text-[11px] font-black leading-none text-white" style={{ background: P5R.red }}>{WEEKDAYS[now.getDay()]}</span>
-                  </span>
-                  {/* 岁时小签（第 6 轮）：和星期几齐底、一般大 */}
-                  <SeasonStampBadge dateKey={toLocalDateKey(now)} className="mb-1 ml-0.5" align="right" pop="above" />
-                </div>
-              </div>
-            </motion.div>
+            <DateCard className="-ml-[14px] -mt-1 shrink-0" />
           </FitRow>
 
-          {/* ── 宣告卡三态提示条（设计稿：✦ 白条嵌在头部纸卡组里）── */}
-          {pinned ? (
-            <motion.button
-              type="button"
-              onClick={jumpToCallingCardSection}
-              className="relative mt-4 block w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
-              {...enter(0.18)}
-            >
-              <span aria-hidden className="absolute inset-0" style={{ transform: 'translate(4px,5px)', background: P5R.ink, clipPath: roughQuad(55, 6) }} />
-              <span aria-hidden className="absolute inset-0" style={{ background: P5R.paper, clipPath: roughQuad(56, 5) }} />
-              <span className="relative flex items-center gap-2.5 px-4 py-2.5">
-                <P5Sparkle size={15} color={P5R.red} className="shrink-0" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[10px] font-black tracking-[0.18em]" style={{ color: P5R.grey }}>PINNED · 宣言</span>
-                  <span className="block truncate text-[15px] font-black" style={{ color: P5R.ink }}>{pinned.title}</span>
-                </span>
-                {daysLeft !== null ? (
-                  <span className="flex shrink-0 items-baseline gap-1">
-                    <span className="text-[11px] font-bold" style={{ color: P5R.grey }}>剩</span>
-                    <span className="text-[26px] font-black leading-none tabular-nums" style={{ color: P5R.redHot }}>{daysLeft}</span>
-                    <span className="text-[11px] font-bold" style={{ color: P5R.grey }}>天</span>
-                  </span>
-                ) : (
-                  <span aria-hidden className="shrink-0 text-lg font-black" style={{ color: P5R.red }}>›</span>
-                )}
-              </span>
-            </motion.button>
-          ) : unpinnedCount > 0 ? (
-            <motion.button
-              type="button"
-              onClick={jumpToCallingCardSection}
-              className="relative mt-4 block w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
-              {...enter(0.18)}
-            >
-              <span aria-hidden className="absolute inset-0" style={{ transform: 'translate(3px,4px)', background: P5R.ink, clipPath: roughQuad(57, 5) }} />
-              <span aria-hidden className="absolute inset-0" style={{ background: P5R.paper, clipPath: roughQuad(58, 5) }} />
-              <span className="relative flex items-center gap-2.5 px-4 py-2.5 text-[12.5px] font-black" style={{ color: P5R.ink }}>
-                <P5Sparkle size={13} color={P5R.red} className="shrink-0" />
-                <span className="min-w-0 flex-1 truncate">你有 {unpinnedCount} 张倒计时未钉到主页</span>
-                <span aria-hidden style={{ color: P5R.red }}>›</span>
-              </span>
-            </motion.button>
-          ) : ccHintDismissed ? null : (
-            <motion.div className="relative mt-4" {...enter(0.18)}>
-              <span aria-hidden className="absolute inset-0" style={{ transform: 'translate(3px,4px)', background: P5R.ink, clipPath: roughQuad(59, 5) }} />
-              <span aria-hidden className="absolute inset-0" style={{ background: P5R.paper, clipPath: roughQuad(60, 5) }} />
-              <div className="relative flex items-center gap-1 py-2.5 pl-4 pr-2">
-                <button
-                  type="button"
-                  onClick={jumpToCallingCardSection}
-                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left text-[12.5px] font-black leading-snug focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
-                  style={{ color: P5R.ink }}
-                >
-                  <P5Sparkle size={13} color={P5R.red} className="shrink-0" />
-                  <span className="min-w-0 flex-1">为重要的事写一张「宣告卡」，倒计时随时在此映入眼帘</span>
-                </button>
-                <button
-                  type="button"
-                  aria-label="不再提示"
-                  onClick={() => {
-                    try { localStorage.setItem('velvet_cc_hint_dismissed', '1'); } catch { /* 隐私模式忽略 */ }
-                    setCcHintDismissed(true);
-                  }}
-                  className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center text-base font-black leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
-                  style={{ color: P5R.ink }}
-                >×</button>
-              </div>
-            </motion.div>
-          )}
+          <PinnedGoal className="mt-5" />
         </header>
-
-        <BigDealPanel todoId={dealPanelId} onClose={() => setDealPanelId(null)} />
 
         {/* 第 38 批 bb：年终总结（12/24～1/31，看过就收起） */}
         <HomeYearCard className="relative mt-6" />
 
-        {/* ── 今日任务：黑楔标 + 红斜块底衬上的米白大纸卡 ── */}
+        {/* ── 今日任务：P5 人格名单那样的错边黑底，红块衬在后面 ── */}
         <motion.section className="relative mt-7" aria-label="今日任务" {...enter(0.22)}>
-          {/* 区块底衬：红斜块从卡后冲出（沉底） */}
-          <div aria-hidden className="pointer-events-none absolute -inset-x-5 -inset-y-4" style={{ zIndex: -1 }}>
-            <P5Slab color={P5R.red} seed={61} rot={-2} style={{ left: 0, top: 10, right: 14, bottom: 12 }} />
-            <P5Slab color={P5R.redDeep} seed={62} rot={4} style={{ right: 0, top: 30, width: 130, height: 110 }} />
-            <P5Slab color={P5R.ink} seed={63} rot={-8} style={{ left: 6, bottom: 0, width: 150, height: 60 }} />
-            <P5Dots className="absolute" style={{ right: 10, top: 0, width: 80, height: 70 }} color="#000000" />
-          </div>
-
+          <P5Dots className="absolute" style={{ right: 0, top: -14, width: 80, height: 70, zIndex: -1 }} color="#4a4741" />
           <div className="flex items-center justify-between px-1">
             <P5Wedge tone="ink">今日任务</P5Wedge>
             <button
@@ -1019,125 +555,19 @@ export const DashboardP5 = () => {
               aria-label="打开任务页"
             >
               <P5Chip tone="ink" rot={1.5}>
-                {totalCount > 0 ? (
-                  <span className="tabular-nums">{completedCount} / {totalCount}</span>
+                {today.total > 0 ? (
+                  <span className="tabular-nums">{today.done} / {today.total}</span>
                 ) : '暂无'}
               </P5Chip>
             </button>
           </div>
 
-          <P5Panel seed={64} jag={9} frame={5} keyline={0} shadow={{ x: 5, y: 6 }} className="mt-2" bodyClassName="px-4 py-4">
-            {/* 纸面右侧大星水印：实心、尖角（原来是描边星，尖被 SVG 边框切平了，右下角露出一个钝头的灰三角）。
-                位置照旧——星的上沿在纸面一半高度、往右探出去，下面那个尖由纸面切掉一半 */}
-            <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" style={{ clipPath: roughQuad(64.57, 5) }}>
-              <svg viewBox="0 0 100 100" width={190} height={190} className="absolute -right-8 top-1/2" style={{ transform: 'rotate(-12deg)' }} aria-hidden>
-                <polygon points={starPts(50, 50, 48)} fill={P5R.paperDim} />
-              </svg>
-            </div>
-            {todayTodos.length === 0 ? (
-              <div className="relative flex min-h-[150px] flex-col items-center justify-center gap-3 py-3 text-center">
-                <ClipboardGlyph />
-                <span className="text-[14.5px] font-black" style={{ color: P5R.grey }}>今日暂无任务，去「任务」页添加吧</span>
-              </div>
-            ) : (
-              <div className="relative flex flex-col gap-0.5 py-0.5">
-                {todayTodos.map((todo) => {
-              // BIG DEAL 并入列表内部（PRD_V2.6 §2.1 / 反馈 §9）：
-              // 它以前是今日任务**上方的独立板块**，同时又作为普通行落在列表里，
-              // 于是同一件事出现两次、且列表里那行点了没反应
-              // （completeTodo 对大事直接返回 null，"大事只能逐子步完成"）。
-              // 现在统一走聚合卡、排序已把它顶到最前，独立板块整段删除。
-              if (todo.isBigDeal) {
-                return (
-                  <BigDealHomeCard
-                    key={todo.id}
-                    todo={todo}
-                    channel={"p5"}
-                    onOpen={() => setDealPanelId(todo.id)}
-                  />
-                );
-              }
-                  const progress = getTodayTodoProgress(todo.id);
-                  const attrName = settings.attributeNames[todo.attribute as keyof typeof settings.attributeNames];
-                  const done = progress.isComplete;
-                  return (
-                    <button
-                      key={todo.id}
-                      type="button"
-                      disabled={done}
-                      onClick={async () => {
-                        const result = await completeTodo(todo.id);
-                        const updated = getTodayTodoProgress(todo.id);
-                        if (updated.isComplete) {
-                          setCompletedTitle(todo.title);
-                          const pts = todo.points + (todo.extraBoosts?.reduce((s, b) => s + b.points, 0) ?? 0);
-                          setCompletedPoints(pts);
-                          setUnlockHint(result?.unlockHints ?? { achievements: 0, skills: 0 });
-                          setModalBlocker(true);
-                        }
-                      }}
-                      className={`flex w-full items-center gap-3 px-1 py-2 text-left transition-colors ${done ? 'cursor-not-allowed' : 'cursor-pointer active:bg-[color:var(--p5-paper-press,#e3dccd)]'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]`}
-                    >
-                      {/* 方黑框勾选：完成 = 红底白勾（完成态整行不降透明度，用灰字+删除线表达） */}
-                      <span aria-hidden className="relative h-[19px] w-[19px] shrink-0" style={{ border: `2.5px solid ${done ? P5R.grey : P5R.ink}`, background: done ? P5R.red : P5R.paper, transform: 'rotate(-2deg)' }}>
-                        {done && (
-                          <svg viewBox="0 0 12 12" className="absolute inset-0 m-auto h-3 w-3" fill="none">
-                            <path d="M2 6l3 3 5-5" stroke="#fff" strokeWidth="2.4" strokeLinecap="square" />
-                          </svg>
-                        )}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        {/* 第 14 批：允许折行——标记放不下就去第二行，不跟任务名挤成两个省略号（系统字号调很大时） */}
-                        <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                          <span className="flex min-w-0 max-w-full items-center gap-1.5">
-                            {todo.important && <P5Star size={12} fill={P5R.red} className="shrink-0" />}
-                            {todo.fateDrawnDate === todayKey && (
-                              <span className="shrink-0 text-[11px] font-black" style={{ color: P5R.red }} title="今日抽签选中">✦</span>
-                            )}
-                            <span className={`min-w-0 truncate text-[15px] font-black ${done ? 'line-through' : ''}`} style={{ color: done ? P5R.grey : P5R.ink }}>
-                              {todo.title}
-                            </span>
-                          </span>
-                          <TrialLiveTag todoId={todo.id} />
-                          <PactTodoTag todo={todo} />
-                          <OrgOpTodoTag todo={todo} />
-                          <DeadlineTag todo={todo} done={done} />
-                        </span>
-                        <span className="mt-0.5 block truncate text-[11px] font-bold" style={{ color: P5R.grey }}>
-                          {attrName} +{todo.points}
-                          {todo.extraBoosts?.map((b, bi) => (
-                            <span key={bi}> · {settings.attributeNames[b.attribute as keyof typeof settings.attributeNames]} +{b.points}</span>
-                          ))}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-[12px] font-black tabular-nums" style={{ color: done ? P5R.red : P5R.grey }}>
-                        {progress.count}/{progress.target}
-                      </span>
-                    </button>
-                  );
-                })}
-                {/* 卡底整体进度条 */}
-                {totalCount > 0 && (
-                  <div aria-hidden className="mt-2 h-[7px] w-full" style={{ background: P5R.paperDim }}>
-                    <motion.div
-                      className="h-full"
-                      style={{ background: P5R.red }}
-                      initial={{ width: 0 }}
-                      animate={{ width: `${(completedCount / totalCount) * 100}%` }}
-                      transition={{ duration: 0.5, ease: 'easeOut' }}
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-          </P5Panel>
+          <div className="mt-1.5"><TodayList today={today} onAdd={() => go('todos')} /></div>
         </motion.section>
 
         {/* ──「今日仪式」红横幅轮播 ── */}
         <motion.section className="mt-7" aria-label="今日仪式" {...enter(0.28)}>
-          <StackCarousel id="ritual-p5" page={ritualPage} itemWidthClass="w-full" autoPlayMs={6000}>
-            {ritualSlides}
-          </StackCarousel>
+          <Rituals />
         </motion.section>
 
         {/* ── 人格星象：黑面板 + 灰星点轨雷达 ── */}
@@ -1248,86 +678,7 @@ export const DashboardP5 = () => {
         </motion.div>
 
         {/* ── 弹窗 / Toast 族 ── */}
-        <TodoCompleteModal
-          isOpen={!!completedTitle}
-          onClose={() => {
-            setCompletedTitle(null);
-            setModalBlocker(false);
-          }}
-          title={completedTitle || ''}
-          totalPoints={completedPoints}
-          unlockHint={unlockHint}
-        />
-
-        {/* 临期 Toast（≤3 天，每卡每天最多一次） */}
-        <AnimatePresence>
-          {urgentToast && (
-            <motion.div
-              key={urgentToast}
-              initial={{ opacity: 0, y: -16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.3 }}
-              className="pointer-events-none fixed left-1/2 z-[140] -translate-x-1/2"
-              style={{ top: 'calc(var(--app-safe-top) + 12px)' }}
-            >
-              <div className="flex items-center gap-2 whitespace-nowrap px-5 py-2.5 text-sm font-black text-white" style={{ background: P5R.red, clipPath: roughQuad(95, 5), boxShadow: `4px 4px 0 ${P5R.ink}` }}>
-                <span aria-hidden>⏳</span>
-                <span>{urgentToast}</span>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* 逆流衰减通知（纸面板 + 黑框）。
-            portal 到 body：页内渲染会被 PageShell 的 stacking context 压在底部导航之下 */}
-        <ModalPortal>
-        <AnimatePresence>
-          {decayedAttrs.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-              onClick={() => setDecayedAttrs([])}
-            >
-              <motion.div
-                initial={{ scale: 0.85, opacity: 0, y: 16, rotate: -2 }}
-                animate={{ scale: 1, opacity: 1, y: 0, rotate: -1 }}
-                exit={{ scale: 0.9, opacity: 0 }}
-                transition={{ type: 'spring', damping: 18, stiffness: 260 }}
-                className="w-full max-w-sm"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <P5Panel seed={97} jag={8} frame={3.5} keyline={2.5} shadow={{ x: 6, y: 7 }} bodyClassName="p-6">
-                  <div className="mb-4 text-center">
-                    <div className="mb-3 text-4xl" aria-hidden>🌊</div>
-                    <h3 className="text-lg font-black" style={{ color: P5R.ink }}>逆流侵蚀</h3>
-                    <p className="mt-1 text-sm font-bold" style={{ color: P5R.grey }}>以下属性连续3日无增长，已各扣减 1 点</p>
-                  </div>
-                  <div className="mb-5 space-y-2">
-                    {decayedAttrs.map((id, di) => (
-                      <div key={id} className="flex items-center justify-between px-4 py-2.5" style={{ clipPath: roughQuad(98 + di, 5), background: 'var(--p5-paper-press, #e3dccd)' }}>
-                        <span className="text-sm font-black" style={{ color: P5R.ink }}>{settings.attributeNames[id]}</span>
-                        <span className="text-sm font-black" style={{ color: P5R.red }}>−1</span>
-                      </div>
-                    ))}
-                  </div>
-                  <motion.button
-                    type="button"
-                    whileTap={{ x: 2, y: 3 }}
-                    onClick={() => setDecayedAttrs([])}
-                    className="relative w-full cursor-pointer py-3 text-[16px] font-black tracking-wider text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
-                    style={{ background: P5R.red, clipPath: roughQuad(99, 6), boxShadow: `4px 4px 0 ${P5R.ink}` }}
-                  >
-                    知道了
-                  </motion.button>
-                </P5Panel>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-        </ModalPortal>
+        <DecayNotice attrs={decayedAttrs} onClose={() => setDecayedAttrs([])} />
 
         {/* 读屏可达的问候（视觉由拼贴标题承担） */}
         <h2 className="sr-only">{user?.name ? `${user.name}的靛蓝色房间` : '靛蓝色房间'}</h2>

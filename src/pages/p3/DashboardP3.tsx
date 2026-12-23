@@ -1,71 +1,34 @@
 /**
  * DashboardP3 —— 蓝主题（p3 频道）首页，p3-redraw/p3-dashboard-reference-v3.png 1:1。
  *
- * 设计稿区块（自上而下）：幽灵字 MIDNIGHT/STATUS → 大黑斜体「午夜状态」+青洋红句点
- * → 蓝色问候副题 → 日期块（大蓝日数字 + JUL/SAT + 斜线）→ 今日任务（白斜卡 + 接入 CTA）
- * → 人格指数（数据驱动五角星：角长 = 等级，升级变长）→ 六格统计条。
+ * 自上而下：幽灵字 → 大黑斜体标题 + 青洋红句点 → 蓝色问候副题 → 日期牌（home/DateCard：P3R 右上角那片海浪）
+ * → 今日任务（home/TodayList：P3R 歌单那样的深蓝板）→ 今日仪式 → 人格指数（五角星：角长 = 等级）→ 统计条。
  *
  * 旧首页功能区块按用户裁决全部回归、以 P3R 语言重制（不照搬旧样式）：
  * 钉选宣言卡三态 / 任务列表可直接打卡（TodoCompleteModal）/「今日仪式」StackCarousel
  * （逆流预警 + 星象 + 治疗终端 + 逆影战场）/ 斜界引力线 / 逆流衰减弹窗 / 临期 Toast /
  * 终端 24h 限时任务卡。数据逻辑与 Dashboard.tsx 同源，口径零改动。
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { tickableOf, todayTodosOf } from '@/utils/todayTodos';
-import type { ReactNode } from 'react';
-import { motion, AnimatePresence, useMotionValue, useTransform, animate as animateValue } from 'motion/react';
-import { ModalPortal } from '@/components/ModalPortal';
-import { useBoldness } from '@/utils/boldness';
+import { useMemo, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useAppStore, toLocalDateKey } from '@/store';
-import { OrgOpTodoTag, PactTodoTag } from '@/components/cooperation/PactTag';
-import { DeadlineTag } from '@/components/todo/DeadlineTag';
-import { useSkyBadge } from '@/components/sky/useSkyBadge';
-import { WeatherGlyph } from '@/components/sky/WeatherGlyph';
-import type { AttributeId, CallingCard } from '@/types';
-import { P3R, P3RPage, GhostWords, SectionMark, SlantButton, TitlePeriod, TitleTri, slantClip } from '@/components/p3r/kit';
-import { TodoCompleteModal } from '@/components/cheer/shows';
-import { TrialSlide, TrialGlyph, useTideCard, useTrialLive } from '@/components/trial/TrialSlide';
-import { TrialLiveTag } from '@/components/trial/TrialStrip';
+import type { AttributeId } from '@/types';
+import { P3R, P3RPage, GhostWords, SectionMark, TitlePeriod, TitleTri, slantClip } from '@/components/p3r/kit';
+import { DecayNotice } from '@/components/dashboard/DecayNotice';
 import { useDailyDecay } from '@/components/dashboard/useDailyDecay';
-import { BattleDashboardWidget } from '@/components/BattleDashboardWidget';
-import { StackCarousel } from '@/components/StackCarousel';
+import { DateCard } from '@/components/home/DateCard';
+import { PinnedGoal } from '@/components/home/PinnedGoal';
+import { Rituals } from '@/components/home/Rituals';
+import { TodayList, useToday } from '@/components/home/TodayList';
+import { useGreeting } from '@/components/home/greetings';
 import { getAttributeLevelTitle, getMasteryTitle } from '@/utils/attributeLevelTitles';
 import { masteryOf } from '@/utils/levels';
 import { resolveLevelDifficulty } from '@/utils/levelDifficulty';
 import { calcMaxStreak, streakDates } from '@/utils/streak';
-import { TAROT_BY_ID } from '@/constants/tarot';
-import { triggerNavFeedback, playSound } from '@/utils/feedback';
-import { BigDealHomeCard } from '@/components/bigdeal/BigDealHomeCard';
-import { BigDealPanel } from '@/components/bigdeal/BigDealPanel';
+import { triggerNavFeedback } from '@/utils/feedback';
 import { HomeYearCard } from '@/components/annual/HomeYearCard';
 import { StarChartP3, type StarItem } from '@/components/StarChartP3';
-import { OnThisDayGlyph, OnThisDaySlide, useOnThisDay } from '@/components/dashboard/OnThisDaySheet';
-import { SeasonStampBadge } from '@/components/dashboard/SeasonStampBadge';
-import { moonPhaseOf } from '@/utils/moonPhase';
 import { copyText, fitName, latinName, useCopyVersion } from '@/i18n/core';
-
-// 问候副题池（与 Dashboard.tsx SUBTEXTS 同源；P3R 版去 emoji——设计稿为纯文字蓝副题）
-const SUBTEXTS: Record<string, string[]> = {
-  dawn: ['新的一天，从现在开始', '破晓时分，充满希望', '清晨最是宝贵的时光', '早起的鸟儿有虫吃'],
-  morning: ['上午阳光正好，继续加油', '来杯茶，开始高效的上午', '今天的努力从这里出发', '专注一件事，今天就够了'],
-  noon: ['记得好好吃饭休息', '午休一会儿，下午更清醒', '日正当中，能量满格', '犒劳一下自己吧'],
-  afternoon: ['喝杯水，起来活动一下', '下午适合深度学习', '放首歌，找回状态', '离目标又近了一步'],
-  dusk: ['今天的努力都算数', '收获感悟的黄金时刻', '傍晚散个步，清空思绪', '夕阳下的你格外有魅力'],
-  evening: ['享受宁静的夜晚时光', '记录今天的收获吧', '夜晚适合沉淀与反思', '适当放松，明天更精彩'],
-  night: ['注意休息，明天继续', '夜深了，给自己点掌声', '深夜努力的人终会发光', '好好睡一觉，明天见'],
-};
-const getSlot = (h: number) => {
-  if (h >= 5 && h < 9) return 'dawn';
-  if (h >= 9 && h < 12) return 'morning';
-  if (h >= 12 && h < 14) return 'noon';
-  if (h >= 14 && h < 17) return 'afternoon';
-  if (h >= 17 && h < 19) return 'dusk';
-  if (h >= 19 && h < 22) return 'evening';
-  return 'night';
-};
-
-const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
 /**
  * 页头三角蒙版染字（手稿四稿）：与底衬 TitleTri 同形状同位置的暗红三角，作为标题字的
@@ -78,106 +41,6 @@ const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
  * path，平移并进 backgroundPosition。
  */
 const TRI_MASK_URI = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 60' preserveAspectRatio='none'%3E%3Cpath d='M2 32 L296 6 L70 74 Z' transform='rotate(3 150 30)' fill='%230e3a63'/%3E%3C/svg%3E")`;
-
-// ── 真实月相（月龄按 2000-01-06 18:14 UTC 新月历元 + 朔望月 29.5306 天推算）──
-
-/** 满月专用暖黄：只有月满时亮面才翻黄，其余相位仍走频道色（红/蓝两个首页同款） */
-export const MOON_YELLOW = '#ffcf1a';
-
-// 月相读数统一到 utils/moonPhase（第 6 轮），这里只剩渲染
-
-/** 亮面路径：外缘半圆 + 明暗界线椭圆弧（两弧法，盈亏自动换边） */
-const moonLitPath = (phase: number, r: number, c: number) => {
-  const rx = Math.max(0.01, Math.abs(Math.cos(2 * Math.PI * phase)) * r);
-  const outer = phase < 0.5 ? 1 : 0; // 盈月亮右缘，亏月亮左缘
-  const term = phase > 0.25 && phase < 0.75 ? outer : 1 - outer; // 凸月界线鼓向暗面
-  return `M ${c} ${c - r} A ${r} ${r} 0 0 ${outer} ${c} ${c + r} A ${rx} ${r} 0 0 ${term} ${c} ${c - r} Z`;
-};
-
-/**
- * 天空位：月相 ⇄ 天气。整块可点，点一下换模式，模式记在 settings.homeSkyMode。
- * 天气没配好时不静默回退——照常切过去并显示「去设置天气」，
- * 否则用户会以为点击失灵。配置入口在 设置 → 体验个性化 → 天气。
- */
-const SkyBadge = ({ date }: { date: Date }) => {
-  const { mode, toggle, weather, loading, error, errorKind, ready } = useSkyBadge();
-  if (mode === 'weather') {
-    return (
-      <span className="flex flex-col items-start gap-1">
-      <button
-        type="button"
-        onClick={toggle}
-        aria-label="天气（点击切回月相）"
-        className="ml-0.5 flex items-center gap-2 text-left"
-      >
-        <span className="relative flex h-11 w-12 shrink-0 items-center justify-center"
-              style={{ background: P3R.cyanFaint, clipPath: slantClip(8) }}>
-          {/* 双色 SVG 而不是 emoji：emoji 自带系统彩色，落在频道配色里就是一块补丁（§7） */}
-          <WeatherGlyph icon={weather?.icon} size={24} ink={P3R.ink} accent={P3R.blue} />
-          <span aria-hidden className="absolute right-[3px] top-[3px] h-[7px] w-[9px]"
-                style={{ background: P3R.magenta, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />
-        </span>
-        <span className="flex flex-col gap-1 leading-none">
-          <span className="text-[13px] font-black" style={{ color: P3R.ink }}>
-            {!ready ? '去设置天气' : errorKind === 'config' ? '天气设置有误' : error ? '天气取不到' : loading ? '取数中…' : `${weather?.temp}°C ${weather?.text}`}
-          </span>
-          <span className="text-[9px] font-black tracking-[0.16em]" style={{ color: P3R.blue }}>
-            {!ready || errorKind === 'config' ? 'SET UP' : error ? 'RETRY' : `FEELS ${weather?.feelsLike ?? '--'}°`}
-          </span>
-        </span>
-      </button>
-      </span>
-    );
-  }
-  return (
-    <button type="button" onClick={toggle} aria-label="月相（点击切到天气）" className="text-left">
-      <MoonPhase date={date} />
-    </button>
-  );
-};
-
-const MoonPhase = ({ date }: { date: Date }) => {
-  const { phase, name, illum, full } = moonPhaseOf(date);
-  const anim = useBoldness();
-  const illumPct = Math.round(illum * 100);
-  // 动效（A7）：LUNAR % 数字从 0 滚动到当前亮面比；D0 直接显示终值
-  const pct = useMotionValue(anim ? 0 : illumPct);
-  const pctText = useTransform(pct, (v) => `${Math.round(v)}`);
-  useEffect(() => {
-    if (!anim) {
-      pct.set(illumPct);
-      return;
-    }
-    const ctrl = animateValue(pct, illumPct, { duration: 0.9, ease: 'easeOut', delay: 0.25 });
-    return () => ctrl.stop();
-  }, [anim, illumPct, pct]);
-  // 亮面生长方向沿盈亏：盈月亮面在右缘（从右往左长出），亏月反之
-  const waxing = phase < 0.5;
-  return (
-    <span className="ml-0.5 flex items-center gap-2" role="img" aria-label={`月相 ${name}，亮面 ${illumPct}%`}>
-      <span className="relative flex h-11 w-12 shrink-0 items-center justify-center" style={{ background: P3R.cyanFaint, clipPath: slantClip(8) }}>
-        <svg viewBox="0 0 36 36" className="h-8 w-8" aria-hidden>
-          <circle cx="18" cy="18" r="15" fill={P3R.ink} />
-          <motion.path
-            d={moonLitPath(phase, 15, 18)}
-            fill={full ? MOON_YELLOW : P3R.cyan}
-            initial={anim ? { clipPath: waxing ? 'inset(0% 0% 0% 100%)' : 'inset(0% 100% 0% 0%)', opacity: 0.4 } : false}
-            animate={{ clipPath: 'inset(0% 0% 0% 0%)', opacity: 1 }}
-            transition={{ duration: 0.8, ease: [0.3, 0, 0.2, 1], delay: 0.2 }}
-          />
-          <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(var(--p3r-blue-rgb,27,87,255),0.35)" strokeWidth="1.5" />
-        </svg>
-        <span aria-hidden className="absolute right-[3px] top-[3px] h-[7px] w-[9px]" style={{ background: P3R.magenta, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />
-      </span>
-      <span className="flex flex-col gap-1 leading-none">
-        <span className="text-[13px] font-black" style={{ color: P3R.ink }}>{name}</span>
-        <span className="text-[9px] font-black tracking-[0.16em]" style={{ color: P3R.blue }}>
-          LUNAR <motion.span>{pctText}</motion.span>%
-        </span>
-      </span>
-    </span>
-  );
-};
 
 // 星象仪本体已提取为共享件 components/StarChartP3（FS2.2）：
 // 自定义主题的旧星象过时，改用同一个组件 + 中性调色板，两边从此同源。
@@ -354,151 +217,30 @@ const AttrDetailInline = ({ attrId, level: fallbackLevel, onBack }: { attrId: At
   );
 };
 
-// ── P3R 仪式横条（今日仪式 StackCarousel 的统一卡形：浅青斜条 + 左标 + 副行 + ›）──
-const RitualSlab = ({
-  icon,
-  title,
-  sub,
-  onClick,
-  accent,
-}: {
-  icon: ReactNode;
-  title: ReactNode;
-  sub?: ReactNode;
-  onClick?: () => void;
-  accent?: string;
-}) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className="flex h-full min-h-[76px] w-full items-center gap-3 px-5 py-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
-    style={{ clipPath: slantClip(12), background: P3R.cyanPale }}
-  >
-    {/* 斜杠标签的斜度与卡片 slantClip(12) 的斜边锁定：atan(12/76) ≈ 9°（原 -20° 与卡不平行） */}
-    <span aria-hidden className="h-9 w-[4px] shrink-0" style={{ background: accent ?? P3R.blue, transform: 'skewX(-9deg)' }} />
-    <span aria-hidden className="shrink-0 text-xl leading-none">{icon}</span>
-    <span className="min-w-0 flex-1">
-      <span className="block truncate text-[15px] font-black" style={{ color: P3R.ink }}>{title}</span>
-      {sub && <span className="mt-0.5 block truncate text-[12px] font-semibold" style={{ color: P3R.inkSoft }}>{sub}</span>}
-    </span>
-    <span aria-hidden className="shrink-0 text-lg font-black" style={{ color: P3R.blue }}>›</span>
-  </button>
-);
-
 // ── 页面 ────────────────────────────────────────────────────────────────────
 export const DashboardP3 = () => {
   // 逐字段订阅（v2.6.5 性能整改 A2）：原来是一句无选择器的 useAppStore()，
   // 于是订阅目标是**整个 state 对象**——setState 每次都换新对象，任何一次写入
   // （记账、同步落库、战斗状态…）都会重渲染整张首页。首页是常驻页，代价最大。
   const user = useAppStore(s => s.user);
-  const todos = useAppStore(s => s.todos);
   const activities = useAppStore(s => s.activities);
   const achievements = useAppStore(s => s.achievements);
   const skills = useAppStore(s => s.skills);
   const attributes = useAppStore(s => s.attributes);
   const settings = useAppStore(s => s.settings);
-  const dailyDivination = useAppStore(s => s.dailyDivination);
-  const completeTodo = useAppStore(s => s.completeTodo);
-  const getTodayTodoProgress = useAppStore(s => s.getTodayTodoProgress);
-  const setModalBlocker = useAppStore(s => s.setModalBlocker);
   const setCurrentPage = useAppStore(s => s.setCurrentPage);
-  const getCountercurrentWarnings = useAppStore(s => s.getCountercurrentWarnings);
-  const callingCards = useAppStore(s => s.callingCards);
   const [dossierAttr, setDossierAttr] = useState<AttributeId | null>(null);
-  const [completedTitle, setCompletedTitle] = useState<string | null>(null);
-  const [completedPoints, setCompletedPoints] = useState(1);
-  const [unlockHint, setUnlockHint] = useState<{ achievements: number; skills: number }>({ achievements: 0, skills: 0 });
   const [decayedAttrs, setDecayedAttrs] = useState<AttributeId[]>([]);
   // 五维点击波纹：状态放在维度区（不在会被旋转/淡出的星层内），才看得见
   const [starRipples, setStarRipples] = useState<{ id: number; x: number; y: number }[]>([]);
   const starSectionRef = useRef<HTMLDivElement>(null);
-  // 首页空态「无宣言卡」虚线框可关闭（与非蓝主题 CallingCardEmptyHint 共用同一 localStorage 键）
-  const [ccHintDismissed, setCcHintDismissed] = useState(() => {
-    try { return localStorage.getItem('velvet_cc_hint_dismissed') === '1'; } catch { return false; }
-  });
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const now = new Date();
-  const subtext = useMemo(() => {
-    const pool = SUBTEXTS[getSlot(now.getHours())];
-    return pool[Math.floor(Math.random() * pool.length)];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  // 问候语开头自带 emoji（夜间是 🌙/🌟）。首页日期卡旁边就是真实月相图形，
-  // 再挂一个系统黄色月亮 emoji 既撞义又破配色——这里摘掉开头的 emoji 只留文字。
-  const greeting = useMemo(() => subtext.replace(/^\s*\p{Extended_Pictographic}[️‍\p{Extended_Pictographic}]*\s*/u, ''), [subtext]);
-
-  // ── BIG DEAL 聚合卡数据 + 二级面板 ──
-  const [dealPanelId, setDealPanelId] = useState<string | null>(null);
-
-  // ── 今日任务（口径同 Dashboard：启用+星期匹配+未来启用日过滤；今天完成后归档的仍显示；重要在前）──
-  const todayKey = toLocalDateKey(now);
-  const todayTodos = todayTodosOf(todos, (id) => getTodayTodoProgress(id).count, now);
-  const tickableTodos = tickableOf(todayTodos);
-  const completedCount = tickableTodos.filter((t) => getTodayTodoProgress(t.id).isComplete).length;
-  const totalCount = tickableTodos.length;
-
-  // ── 宣言卡（钉选三态；终端任务卡存表但不是宣言卡）──────────────────────
-  const realCallingCards = callingCards.filter((c) => !c.terminal);
-  const pinned: CallingCard | null = realCallingCards.find((c) => c.pinned && !c.archived) ?? null;
-  const unpinnedCount = realCallingCards.filter((c) => !c.archived).length;
-  const daysLeft = pinned?.targetDate
-    ? Math.max(0, Math.round((new Date(pinned.targetDate + 'T00:00:00').getTime() - new Date(todayKey + 'T00:00:00').getTime()) / 86400000))
-    : null;
-
-  // 临期 Toast（D1）：≤ 3 天且当日首次见到时弹一次（localStorage 防骚扰；逻辑同 Dashboard）
-  const [urgentToast, setUrgentToast] = useState<string | null>(null);
-  useEffect(() => {
-    if (!pinned || !pinned.targetDate) return;
-    const today = new Date(toLocalDateKey() + 'T00:00:00');
-    const target = new Date(pinned.targetDate + 'T00:00:00');
-    const left = Math.max(0, Math.round((target.getTime() - today.getTime()) / 86400000));
-    if (left > 3 || left <= 0) return;
-    const storageKey = `velvet_cc_urgent_${pinned.id}_${toLocalDateKey()}`;
-    try {
-      if (localStorage.getItem(storageKey) === '1') return;
-      localStorage.setItem(storageKey, '1');
-    } catch { /* 隐私模式 → 跳过节流 */ }
-    setUrgentToast(`「${pinned.title}」还剩 ${left} 天`);
-    playSound('/themec-switch.mp3', 0.6);
-    const t = setTimeout(() => setUrgentToast(null), 3600);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pinned?.id, pinned?.targetDate]);
-
-  // 跳转任务页 + 滚到宣言卡区（同 Dashboard）
-  const jumpToCallingCardSection = () => {
-    try {
-      sessionStorage.setItem('velvet:todos-goal-panel', 'countdown');
-    } catch { /* ignore */ }
-    setCurrentPage('todos');
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        window.dispatchEvent(new CustomEvent('velvet:open-calling-card-panel'));
-        document.getElementById('calling-card-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    });
-  };
+  const { note } = useGreeting(user?.name ?? '');
+  const today = useToday();
 
   // ── 逆流：进入首页执行衰减；预警条 false→true 沿触发仪式组跳回第一页（同 Dashboard）──
   useDailyDecay(setDecayedAttrs);
-  const countercurrentWarnings = settings.countercurrentEnabled ? getCountercurrentWarnings() : [];
-  const hasCountercurrentWarning = countercurrentWarnings.length > 0;
-  const tide = useTideCard(countercurrentWarnings);
-  const trialLive = useTrialLive();
-  const [ritualPage, setRitualPage] = useState<number | undefined>(undefined);
-  const prevWarningRef = useRef(false);
-  useEffect(() => {
-    const prev = prevWarningRef.current;
-    prevWarningRef.current = hasCountercurrentWarning;
-    if (prev || !hasCountercurrentWarning) return;
-    setRitualPage(0);
-    const t = setTimeout(() => setRitualPage(undefined), 600);
-    return () => clearTimeout(t);
-  }, [hasCountercurrentWarning]);
-
-  const drawn = dailyDivination && dailyDivination.date === toLocalDateKey() ? dailyDivination : null;
-  const drawnCard = drawn ? TAROT_BY_ID[drawn.cardId] : null;
 
   // 星角方位按设计稿定序（顶=知识 → 顺时针 胆量/灵巧/温柔/魅力），与 store 内属性顺序解耦
   const starItems: StarItem[] = useMemo(() => {
@@ -542,88 +284,6 @@ export const DashboardP3 = () => {
     triggerNavFeedback();
     setCurrentPage(page);
   };
-
-  // ──「今日仪式」slides（约束照旧：条件在组装处拦截，不让内部 return null 的组件变空白页）──
-  const onThisDay = useOnThisDay();
-  const ritualSlides: ReactNode[] = [];
-  if (hasCountercurrentWarning) {
-    ritualSlides.push(
-      <div key="countercurrent" className="h-full [&>*]:h-full">
-        <RitualSlab
-          icon="🌊"
-          accent={P3R.magenta}
-          // 逆境试炼开着（第 38 批 m）：点预警卡 = 带着这项属性去开一场，通过了就把这次逆流顶回去
-          onClick={tide.onClick && (() => { triggerNavFeedback(); tide.onClick?.(); })}
-          title={
-            <span style={{ color: P3R.magenta }}>
-              逆流预警
-              {tide.onClick && <span className="ml-2 text-[11px] font-bold" style={{ color: P3R.blue }}>{tide.cta}</span>}
-            </span>
-          }
-          sub={tide.sub}
-        />
-      </div>,
-    );
-  }
-  ritualSlides.push(
-    <div key="astrology" className="h-full [&>*]:h-full">
-      <RitualSlab
-        icon={
-          <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden>
-            {/* 塔罗仪式卡的月亮：整站唯一一处暖黄，作为「今日星象」的记号色 */}
-            <path d="M20.5 15.2A9 9 0 1 1 9.2 3.8a7.2 7.2 0 0 0 11.3 11.4Z" fill={MOON_YELLOW} />
-          </svg>
-        }
-        onClick={() => go('astrology')}
-        title={drawn && drawnCard ? `${drawnCard.name} · ${drawn.orientation === 'upright' ? '正位' : '逆位'}` : '今日星象尚未展开'}
-        sub={
-          drawn && drawnCard
-            ? `${settings.attributeNames[drawn.effect.attribute]} × ${drawn.effect.multiplier}${drawn.advice ? ` · ${drawn.advice}` : ''}`
-            : '点击进入星象，从三张塔罗中抽取一张'
-        }
-      />
-    </div>,
-  );
-  // F3 治疗终端入口已退役（TASKS_MERGE_PRD）：能力并入任务系统
-  if (settings.battleEnabled !== false) {
-    ritualSlides.push(
-      <div key="battle" className="h-full [&>*]:h-full">
-        <BattleDashboardWidget />
-      </div>,
-    );
-  }
-
-  // 逆境试炼（第 38 批 m）：番茄钟的入口；跟着总开关。试炼在走的时候收起来——底栏上沿已经有一条钟了（第 38 批 v）
-  if (settings.trialEnabled !== false && !trialLive) {
-    ritualSlides.push(
-      <div key="trial" className="h-full [&>*]:h-full">
-        <TrialSlide
-          render={(p) => (
-            <RitualSlab
-              icon={<TrialGlyph color={P3R.blue} />}
-              onClick={() => { triggerNavFeedback(); p.onClick(); }}
-              title={p.title}
-              sub={p.sub}
-            />
-          )}
-        />
-      </div>,
-    );
-  }
-
-  // 当年今日（第 6 轮）：满一年且去年今日有记录才有；放在逆影战场那张之后
-  if (onThisDay) {
-    ritualSlides.push(
-      <div key="onthisday" className="h-full [&>*]:h-full">
-        <OnThisDaySlide
-          view={onThisDay}
-          render={(p) => (
-            <RitualSlab icon={<OnThisDayGlyph color={P3R.blue} />} accent={P3R.magenta} onClick={p.onClick} title={p.title} sub={p.sub} />
-          )}
-        />
-      </div>,
-    );
-  }
 
   useCopyVersion();
   const nameK = fitName(copyText('靛蓝色房间'), '靛蓝色房间');
@@ -675,86 +335,11 @@ export const DashboardP3 = () => {
               }}
             >靛蓝色房间</span>
           </h1>
-          <p className="mt-2 text-[15px] font-bold" style={{ color: P3R.blue }}>{greeting}</p>
-
-          {/* 日期块 */}
-          <div className="mt-4 flex items-center gap-2.5">
-            <span className="text-[56px] font-black italic leading-none" style={{ color: P3R.blue }}>
-              {now.getDate()}
-            </span>
-            <span className="flex flex-col gap-0.5 text-[13px] font-black leading-none" style={{ color: P3R.blue }}>
-              <span>{MONTHS[now.getMonth()]}</span>
-              <span>{WEEKDAYS[now.getDay()]}</span>
-            </span>
-            {/* 岁时小签（第 6 轮）：节气 / 节日当天贴在星期旁，和星期几一般大 */}
-            <SeasonStampBadge dateKey={toLocalDateKey(now)} className="self-center" />
-            <span aria-hidden className="ml-1 h-10 w-[3px]" style={{ background: P3R.blue, transform: 'skewX(-24deg)' }} />
-            <SkyBadge date={now} />
-          </div>
+          <p className="mt-2 text-[15px] font-bold" style={{ color: P3R.blue }}>{note}</p>
+          <div className="-mx-4 mt-1 flex justify-end"><DateCard /></div>
         </header>
 
-        {/* ── 钉选宣言卡 / 倒计时（三态，P3R 横条形）── */}
-        {pinned ? (
-          <button
-            type="button"
-            onClick={jumpToCallingCardSection}
-            className="mt-5 flex w-full items-center gap-3 px-5 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
-            style={{ clipPath: slantClip(10), background: P3R.panel, boxShadow: '0 10px 24px rgba(38,96,140,0.10)' }}
-          >
-            <span aria-hidden className="h-9 w-[4px] shrink-0" style={{ background: P3R.blue, transform: 'skewX(-20deg)' }} />
-            <span className="min-w-0 flex-1">
-              <span className="block text-[10px] font-black tracking-[0.18em]" style={{ color: P3R.grey }}>PINNED · 宣言</span>
-              <span className="mt-0.5 block truncate text-[15px] font-black" style={{ color: P3R.ink }}>{pinned.title}</span>
-              {pinned.subtitle && <span className="mt-0.5 block truncate text-[11px] font-semibold" style={{ color: P3R.inkSoft }}>{pinned.subtitle}</span>}
-            </span>
-            {daysLeft !== null ? (
-              <span className="flex shrink-0 items-baseline gap-1">
-                <span className="text-[11px] font-bold" style={{ color: P3R.inkSoft }}>剩</span>
-                <span className="text-[26px] font-black italic leading-none tabular-nums" style={{ color: daysLeft <= 3 ? P3R.magenta : P3R.blue }}>{daysLeft}</span>
-                <span className="text-[11px] font-bold" style={{ color: P3R.inkSoft }}>天</span>
-              </span>
-            ) : (
-              <span aria-hidden className="shrink-0 text-lg font-black" style={{ color: P3R.blue }}>›</span>
-            )}
-          </button>
-        ) : unpinnedCount > 0 ? (
-          <button
-            type="button"
-            onClick={jumpToCallingCardSection}
-            className="mt-5 flex w-full items-center gap-2.5 px-5 py-2.5 text-left text-[12px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
-            style={{ clipPath: slantClip(8), background: P3R.cyanFaint, color: P3R.inkSoft }}
-          >
-            <span className="min-w-0 flex-1 truncate">你有 {unpinnedCount} 张倒计时未钉到主页</span>
-            <span aria-hidden style={{ color: P3R.blue }}>›</span>
-          </button>
-        ) : ccHintDismissed ? null : (
-          <div
-            className="relative mt-5 flex w-full items-center gap-1 py-2.5 pl-5 pr-2 text-[12px] font-bold"
-            style={{ clipPath: slantClip(8), background: 'transparent', border: '1.5px dashed rgba(var(--p3r-blue-rgb,27,87,255),0.4)', color: P3R.inkSoft }}
-          >
-            <button
-              type="button"
-              onClick={jumpToCallingCardSection}
-              className="flex min-w-0 flex-1 items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
-            >
-              <span className="min-w-0 flex-1 truncate">还没有宣言卡——立下一个倒计时或目标宣言</span>
-              <span aria-hidden style={{ color: P3R.blue }}>›</span>
-            </button>
-            {/* 关闭：拆成并列 button（不嵌套），主体 min-w-0 可收缩，× 不会被挤出被裁 */}
-            <button
-              type="button"
-              aria-label="不再提示"
-              onClick={() => {
-                try { localStorage.setItem('velvet_cc_hint_dismissed', '1'); } catch { /* 隐私模式忽略 */ }
-                setCcHintDismissed(true);
-              }}
-              className="flex h-7 w-7 shrink-0 items-center justify-center text-base leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
-              style={{ color: P3R.grey }}
-            >×</button>
-          </div>
-        )}
-
-        <BigDealPanel todoId={dealPanelId} onClose={() => setDealPanelId(null)} />
+        <PinnedGoal className="mt-4" />
 
         {/* 第 38 批 bb：年终总结（12/24～1/31，看过就收起） */}
         <HomeYearCard className="mt-5" />
@@ -766,140 +351,23 @@ export const DashboardP3 = () => {
             title="今日任务"
             meta={
               <button type="button" onClick={() => go('todos')} className="flex items-baseline gap-1.5 text-[14px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]" style={{ color: P3R.blue }} aria-label="打开任务页">
-                {totalCount > 0 && (
+                {today.total > 0 && (
                   <span className="font-black italic tabular-nums">
-                    {completedCount}<span className="mx-0.5" style={{ color: P3R.grey }}>/</span>{totalCount}
+                    {today.done}<span className="mx-0.5" style={{ color: P3R.grey }}>/</span>{today.total}
                   </span>
                 )}
                 <span aria-hidden>›</span>
               </button>
             }
           />
-          <div className="relative mt-3 flex items-stretch">
-            {/* min-w-0：flex 子项默认不肯比内容窄，长任务名会把整张卡撑出屏幕（右侧计数、截止标签都被挤没） */}
-            <div
-              className="relative min-h-[96px] min-w-0 flex-1"
-              style={{ clipPath: slantClip(14), background: P3R.panel, boxShadow: '0 14px 30px rgba(38,96,140,0.10)' }}
-            >
-              {todayTodos.length === 0 ? (
-                <div className="flex h-full min-h-[96px] items-center gap-2.5 pl-7 pr-5">
-                  <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: P3R.cyan }} />
-                  <span className="min-w-0 flex-1 text-[17px] font-black" style={{ color: P3R.ink }}>暂无可追踪的信号</span>
-                  {/* 空态行动出口（UI 审计 U3）：没有它，新用户要自己悟出去「行动」页建任务 */}
-                  <button
-                    type="button"
-                    onClick={() => go('todos')}
-                    className="shrink-0 px-3.5 py-2 text-[13px] font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
-                    style={{ clipPath: slantClip(8), background: P3R.blue, color: P3R.on }}
-                  >
-                    去添加 ›
-                  </button>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-0.5 py-3 pl-6 pr-3">
-                  {todayTodos.map((todo) => {
-              // BIG DEAL 并入列表内部（PRD_V2.6 §2.1 / 反馈 §9）：
-              // 它以前是今日任务**上方的独立板块**，同时又作为普通行落在列表里，
-              // 于是同一件事出现两次、且列表里那行点了没反应
-              // （completeTodo 对大事直接返回 null，"大事只能逐子步完成"）。
-              // 现在统一走聚合卡、排序已把它顶到最前，独立板块整段删除。
-              if (todo.isBigDeal) {
-                return (
-                  <BigDealHomeCard
-                    key={todo.id}
-                    todo={todo}
-                    channel={"p3"}
-                    onOpen={() => setDealPanelId(todo.id)}
-                  />
-                );
-              }
-                    const progress = getTodayTodoProgress(todo.id);
-                    const attrName = settings.attributeNames[todo.attribute as keyof typeof settings.attributeNames];
-                    const done = progress.isComplete;
-                    return (
-                      <button
-                        key={todo.id}
-                        type="button"
-                        disabled={done}
-                        onClick={async () => {
-                          const result = await completeTodo(todo.id);
-                          const updated = getTodayTodoProgress(todo.id);
-                          if (updated.isComplete) {
-                            setCompletedTitle(todo.title);
-                            const pts = todo.points + (todo.extraBoosts?.reduce((s, b) => s + b.points, 0) ?? 0);
-                            setCompletedPoints(pts);
-                            setUnlockHint(result?.unlockHints ?? { achievements: 0, skills: 0 });
-                            setModalBlocker(true);
-                          }
-                        }}
-                        className={`flex w-full items-center gap-3 px-1.5 py-2 text-left transition-colors ${done ? 'cursor-not-allowed opacity-55' : 'active:bg-[color:var(--p3r-cyan-faint,#e2f2fa)]'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]`}
-                      >
-                        {/* 斜切勾选框（P3R：完成 = 亮青底白勾） */}
-                        <span aria-hidden className="relative h-[18px] w-[18px] shrink-0" style={{ clipPath: slantClip(4), background: done ? P3R.cyan : 'rgba(var(--p3r-cyan-rgb,53,209,232),0.45)' }}>
-                          {!done && <span className="absolute inset-[2.5px]" style={{ clipPath: slantClip(3), background: P3R.panel }} />}
-                          {done && (
-                            <svg viewBox="0 0 12 12" className="absolute inset-0 m-auto h-3 w-3" fill="none">
-                              <path d="M2 6l3 3 5-5" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
-                          )}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          {/* 第 14 批：允许折行——标记放不下就去第二行，不跟任务名挤成两个省略号（系统字号调很大时） */}
-                          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                            <span className="flex min-w-0 max-w-full items-center gap-1.5">
-                              {todo.important && <span aria-hidden className="h-2 w-2 shrink-0" style={{ background: P3R.magenta, clipPath: 'polygon(50% 0, 100% 100%, 0 100%)' }} />}
-                              {todo.fateDrawnDate === todayKey && (
-                                <span className="shrink-0 text-[11px] font-black" style={{ color: P3R.blue }} title="今日抽签选中">✦</span>
-                              )}
-                              <span className={`min-w-0 truncate text-[15px] font-black ${done ? 'line-through' : ''}`} style={{ color: done ? P3R.grey : P3R.ink }}>
-                                {todo.title}
-                              </span>
-                            </span>
-                            <TrialLiveTag todoId={todo.id} />
-                            <PactTodoTag todo={todo} />
-                            <OrgOpTodoTag todo={todo} />
-                            <DeadlineTag todo={todo} done={done} />
-                          </span>
-                          <span className="mt-0.5 block truncate text-[11px] font-semibold" style={{ color: P3R.grey }}>
-                            {attrName} +{todo.points}
-                            {todo.extraBoosts?.map((b, bi) => (
-                              <span key={bi}> · {settings.attributeNames[b.attribute as keyof typeof settings.attributeNames]} +{b.points}</span>
-                            ))}
-                          </span>
-                        </span>
-                        <span className="shrink-0 text-[12px] font-bold tabular-nums" style={{ color: done ? P3R.cyan : P3R.grey }}>
-                          {progress.count}/{progress.target}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              {/* 卡底整体进度细条（completed/total） */}
-              {totalCount > 0 && (
-                <div aria-hidden className="absolute bottom-0 left-0 right-0 h-[5px]" style={{ background: 'rgba(var(--p3r-wash, 207,234,246), 0.9)' }}>
-                  <motion.div
-                    className="h-full"
-                    style={{ background: P3R.cyan }}
-                    initial={{ width: 0 }}
-                    animate={{ width: `${(completedCount / totalCount) * 100}%` }}
-                    transition={{ duration: 0.5, ease: 'easeOut' }}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
+          <div className="mt-2.5"><TodayList today={today} onAdd={() => go('todos')} /></div>
         </section>
 
         {/* ──「今日仪式」横滑组（逆流预警[条件] / 星象 / 治疗终端[条件] / 逆影战场[条件]）── */}
         <section className="mt-7" aria-label="今日仪式">
           <SectionMark tri title="今日仪式" meta={<span className="text-[11px] font-bold" style={{ color: P3R.grey }}>滑动切换</span>} />
-          <div className="mt-3">
-            {/* 全局裁决（2026-07-12）：仪式卡撑满一屏 + 自动轮播（第二张不再探出一截） */}
-            <StackCarousel id="ritual-p3" page={ritualPage} itemWidthClass="w-full" autoPlayMs={6000}>
-              {ritualSlides}
-            </StackCarousel>
-          </div>
+          {/* 全局裁决（2026-07-12）：仪式卡撑满一屏 + 自动轮播（第二张不再探出一截） */}
+          <Rituals className="mt-3" />
         </section>
 
         {/* ── 人格指数（数据驱动五角星）── */}
@@ -989,79 +457,7 @@ export const DashboardP3 = () => {
 
         {/* ── 弹窗 / Toast 族（复用现有基座；P3R 弹窗形态属 modals 批次）── */}
 
-        <TodoCompleteModal
-          isOpen={!!completedTitle}
-          onClose={() => {
-            setCompletedTitle(null);
-            setModalBlocker(false);
-          }}
-          title={completedTitle || ''}
-          totalPoints={completedPoints}
-          unlockHint={unlockHint}
-        />
-
-        {/* 临期 Toast（D1）：≤ 3 天，每张卡每天最多弹一次 */}
-        <AnimatePresence>
-          {urgentToast && (
-            <motion.div
-              key={urgentToast}
-              initial={{ opacity: 0, y: -16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.3 }}
-              className="fixed left-1/2 -translate-x-1/2 z-[140] pointer-events-none"
-              style={{ top: 'calc(var(--app-safe-top) + 12px)' }}
-            >
-              <div className="flex items-center gap-2 whitespace-nowrap px-5 py-2.5 text-sm font-black shadow-2xl" style={{ clipPath: slantClip(8), background: P3R.blue, color: P3R.on }}>
-                <span aria-hidden>⏳</span>
-                <span>{urgentToast}</span>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* 逆流衰减通知（弹窗基座复用；内容与 Dashboard 相同）。
-            portal 到 body：页内渲染会被 PageShell 的 stacking context 压在底部导航之下 */}
-        <ModalPortal>
-        <AnimatePresence>
-          {decayedAttrs.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
-              onClick={() => setDecayedAttrs([])}
-            >
-              <motion.div
-                initial={{ scale: 0.85, opacity: 0, y: 16 }}
-                animate={{ scale: 1, opacity: 1, y: 0 }}
-                exit={{ scale: 0.9, opacity: 0 }}
-                transition={{ type: 'spring', damping: 18, stiffness: 260 }}
-                className="w-full max-w-sm bg-white p-6 shadow-2xl"
-                style={{ clipPath: slantClip(16) }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="mb-4 text-center">
-                  <div className="mb-3 text-4xl" aria-hidden>🌊</div>
-                  <h3 className="text-lg font-black" style={{ color: P3R.ink }}>逆流侵蚀</h3>
-                  <p className="mt-1 text-sm font-semibold" style={{ color: P3R.inkSoft }}>以下属性连续3日无增长，已各扣减 1 点</p>
-                </div>
-                <div className="mb-5 space-y-2">
-                  {decayedAttrs.map((id) => (
-                    <div key={id} className="flex items-center justify-between px-4 py-2.5" style={{ clipPath: slantClip(8), background: P3R.cyanFaint }}>
-                      <span className="text-sm font-black" style={{ color: P3R.ink }}>{settings.attributeNames[id]}</span>
-                      <span className="text-sm font-black" style={{ color: P3R.magenta }}>−1</span>
-                    </div>
-                  ))}
-                </div>
-                <SlantButton tone="primary" onClick={() => setDecayedAttrs([])} className="w-full">
-                  知道了
-                </SlantButton>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-        </ModalPortal>
+        <DecayNotice attrs={decayedAttrs} onClose={() => setDecayedAttrs([])} />
 
         {/* 读屏可达的问候（视觉由上方标题承担） */}
         <h2 className="sr-only">{user?.name ? `${user.name}的靛蓝色房间` : '靛蓝色房间'}</h2>

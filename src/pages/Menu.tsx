@@ -37,7 +37,7 @@ import { checkForUpdate, useAppUpdate, UPDATE_LINK } from '@/utils/appUpdate';
 import { useMyPresence } from '@/components/profile/MenuPresence';
 import { resolveLevelDifficulty, hardTagInk } from '@/utils/levelDifficulty';
 import { TrophyIcon } from '@/components/Navigation';
-import { isInShadowTime } from '@/constants';
+import { useShadowTime } from '@/utils/dayTime';
 import { calcCurrentStreak, streakDates } from '@/utils/streak';
 import { triggerNavFeedback, triggerThemeSwitchFeedback } from '@/utils/feedback';
 import { useBoldness } from '@/utils/boldness';
@@ -329,23 +329,7 @@ export const Menu = () => {
     return pendingSkills + pendingAchievements;
   }, [skills, achievements, attributes, questClaimedTotal]);
 
-  // 影时间判定：与 BattleDashboardWidget 同一份口径（默认 周五六日 20:00–7:00，
-  // 60s 轮询跨界变化）。battleEnabled === false 时瓷砖整块不渲染，hook 仍无条件跑。
-  const [inShadowTime, setInShadowTime] = useState(false);
-  useEffect(() => {
-    const check = () => {
-      setInShadowTime(
-        isInShadowTime(
-          settings.battleShadowTimeDays ?? [5, 6, 0],
-          settings.battleShadowTimeStart ?? 20,
-          settings.battleShadowTimeEnd ?? 7
-        )
-      );
-    };
-    check();
-    const interval = setInterval(check, 60_000);
-    return () => clearInterval(interval);
-  }, [settings.battleShadowTimeDays, settings.battleShadowTimeStart, settings.battleShadowTimeEnd]);
+  const inShadowTime = useShadowTime();
 
   // 断层线（对角 atan2 量角 + --fault-angle）已随 FS2.2 下架：
   // 中性皮现在只剩 custom 主题在用，用户口径是"干净"——那条横贯宫格的斜线连同

@@ -64,12 +64,6 @@ const LAYERS: Record<string, [number, string]> = {
   'ui/p4Kit.tsx': [1, '黄频道的舞台装饰，点不到'],
 };
 
-/** 重画中：先不管。画完把文件挪到上面两张表里，这里删掉 */
-const REDRAWING = [
-  'pages/p3/DashboardP3.tsx',
-  'pages/p5/DashboardP5.tsx',
-];
-
 /** 层级写死成 z-[数字] 的：只有「和自己画面里的东西比高低」才说得过去。其余用 utils/zIndex.ts 的 zClass */
 const OWN_Z: Record<string, string> = {
   'components/battle/FinalBossFinale.tsx': '演出里的闪白，只压自己的画面',
@@ -130,12 +124,11 @@ const found = new Map(files('src').flatMap((p): [string, Layer[]][] => {
   const layers = code.includes('inset-0') ? layersIn(code) : [];
   return layers.length ? [[p.replace(/\\/g, '/').replace(/^src\//, ''), layers]] : [];
 }));
-const redrawing = (file: string) => REDRAWING.some((r) => (r.endsWith('/') ? file.startsWith(r) : file === r));
 const lines = (layers: Layer[]) => layers.map((l) => l.line).join('、');
 
 describe('整屏层', () => {
   it('都登记过', () => {
-    const strangers = [...found].filter(([f]) => !(f in SHOWS) && !(f in LAYERS) && !redrawing(f)).map(([f, l]) => `src/${f} 第 ${lines(l)} 行`);
+    const strangers = [...found].filter(([f]) => !(f in SHOWS) && !(f in LAYERS)).map(([f, l]) => `src/${f} 第 ${lines(l)} 行`);
     expect(strangers, `有没登记的整屏层（fixed inset-0）。\n${HOW}`).toEqual([]);
   });
 
@@ -160,7 +153,7 @@ describe('整屏层', () => {
   });
 
   it('层级用 zClass，不写死 z-[数字]', () => {
-    const hard = [...found].filter(([f]) => !(f in OWN_Z) && !redrawing(f)).flatMap(([f, layers]) => layers
+    const hard = [...found].filter(([f]) => !(f in OWN_Z)).flatMap(([f, layers]) => layers
       .flatMap((l) => l.tokens.filter((t) => /^!?z-\[\d+\]!?$/.test(t)).map((t) => `src/${f} 第 ${l.line} 行 ${t}`)));
     expect(hard, '整屏层谁压谁只看 src/utils/zIndex.ts 这一张表：className={`fixed inset-0 ${zClass.modal} …`}').toEqual([]);
   });

@@ -1,88 +1,30 @@
 import { motion, AnimatePresence } from 'motion/react';
-import { tickableOf, todayTodosOf } from '@/utils/todayTodos';
 import { DecayNotice } from '@/components/dashboard/DecayNotice';
 import { useState, useEffect, useRef, useMemo } from 'react';
-import type { ReactNode } from 'react';
 import { useAppStore, toLocalDateKey } from '@/store';
-import { OrgOpTodoTag, PactTodoTag } from '@/components/cooperation/PactTag';
-import { DeadlineTag } from '@/components/todo/DeadlineTag';
-import { TodoCompleteModal } from '@/components/cheer/shows';
-import { TrialSlide, TrialNeutralCard, useTideCard, useTrialLive } from '@/components/trial/TrialSlide';
-import { TrialLiveTag } from '@/components/trial/TrialStrip';
 import { useDailyDecay } from '@/components/dashboard/useDailyDecay';
-import { BattleDashboardWidget } from '@/components/BattleDashboardWidget';
-import { StackCarousel } from '@/components/StackCarousel';
 import { EyebrowLabel } from '@/components/EyebrowLabel';
 import { BrandTitleReveal } from '@/components/BrandTitleReveal';
 import { StarChartP3, NEUTRAL_STAR_PALETTE } from '@/components/StarChartP3';
 import { AttributeDossier } from '@/components/AttributeDossier';
-import { OnThisDayNeutralCard, OnThisDaySlide, useOnThisDay } from '@/components/dashboard/OnThisDaySheet';
 import { SeasonStampBadge } from '@/components/dashboard/SeasonStampBadge';
-import { moonPhaseOf } from '@/utils/moonPhase';
-import { TAROT_BY_ID } from '@/constants/tarot';
-import { CallingCardCard } from '@/components/callingCard/CallingCardCard';
-import { CallingCardEmptyHint } from '@/components/callingCard/CallingCardEmptyHint';
-import { playSound } from '@/utils/feedback';
 import { fitOneLine } from '@/utils/fitOneLine';
 import { getAttributeLevelTitle, getMasteryTitle } from '@/utils/attributeLevelTitles';
 import { masteryOf } from '@/utils/levels';
 import { resolveLevelDifficulty } from '@/utils/levelDifficulty';
-import type { AttributeId, CallingCard } from '@/types';
+import type { AttributeId } from '@/types';
 import { useUiChannel } from '@/ui/useUiChannel';
-import { P4Flower, P4Sparkle, P4SkyCircle, P4_HEADER_BLEED } from '@/ui/p4Kit';
+import { P4CountPill, P4Flower, P4SectionTitle, P4Sparkle, P4SkyCircle, P4_HEADER_BLEED } from '@/ui/p4Kit';
 import { FlowerChart } from '@/components/FlowerChart';
 import { AttrDetailInlineP4 } from '@/components/AttrDetailInlineP4';
-import { BigDealHomeCard } from '@/components/bigdeal/BigDealHomeCard';
-import { BigDealPanel } from '@/components/bigdeal/BigDealPanel';
 import { HomeYearCard } from '@/components/annual/HomeYearCard';
-import { useSkyBadge } from '@/components/sky/useSkyBadge';
-import { WeatherGlyph } from '@/components/sky/WeatherGlyph';
-import { useCopyVersion } from '@/i18n/core';
+import { DateCard } from '@/components/home/DateCard';
+import { PinnedGoal } from '@/components/home/PinnedGoal';
+import { Rituals } from '@/components/home/Rituals';
+import { TodayList, useToday } from '@/components/home/TodayList';
+import { useGreeting } from '@/components/home/greetings';
+import { copyText, useCopyVersion } from '@/i18n/core';
 import { usePack } from '@/themepack/runtime';
-
-// Seeded random: picks a stable index per session (changes on every page open)
-const sessionSeed = Math.random();
-const pick = (arr: string[]) => arr[Math.floor(sessionSeed * arr.length)];
-
-const GREETINGS: Record<string, string[]> = {
-  dawn:    ['n，新的一天开始了', 'n，晨光已到，起身了', 'n，早安，今天也要加油', 'n，清晨的空气真好'],
-  morning: ['n，上午好呀', 'n，精神抖擞地来了', 'n，今天也是充满可能的一天', 'n，感觉今天会很顺利'],
-  noon:    ['n，午安', 'n，吃饭了吗', 'n，中午好，休息一下吧', 'n，下午前先补充点能量'],
-  afternoon: ['n，下午好', 'n，继续保持状态', 'n，距离傍晚还有一段时光', 'n，喝点水，动一动'],
-  dusk:    ['n，傍晚好', 'n，今天辛苦了', 'n，夕阳西下，你还在努力', 'n，快到收工时间了'],
-  evening: ['n，晚上好', 'n，夜幕降临了', 'n，今天过得怎么样', 'n，享受安静的夜晚吧'],
-  night:   ['n，还没睡呀', 'n，夜深了，注意休息', 'n，深夜的努力有人看见', 'n，该去睡觉了'],
-};
-
-const SUBTEXTS: Record<string, string[]> = {
-  dawn:    ['🌅 新的一天，从现在开始', '🌄 破晓时分，充满希望', '🌿 清晨最是宝贵的时光', '☀️ 早起的鸟儿有虫吃'],
-  morning: ['☀️ 上午阳光正好，继续加油', '🍵 来杯茶，开始高效的上午', '💪 今天的努力从这里出发', '🎯 专注一件事，今天就够了'],
-  noon:    ['🍽️ 记得好好吃饭休息', '😴 午休一会儿，下午更清醒', '🌞 日正当中，能量满格', '🥗 犒劳一下自己吧'],
-  afternoon: ['🌤️ 喝杯水，起来活动一下', '📖 下午适合深度学习', '🎵 放首歌，找回状态', '🌿 离目标又近了一步'],
-  dusk:    ['🌇 今天的努力都算数', '🌆 收获感悟的黄金时刻', '🍊 傍晚散个步，清空思绪', '✨ 夕阳下的你格外有魅力'],
-  evening: ['🌙 享受宁静的夜晚时光', '📝 记录今天的收获吧', '🕯️ 夜晚适合沉淀与反思', '🎮 适当放松，明天更精彩'],
-  night:   ['🌟 注意休息，明天继续', '🌙 夜深了，给自己点掌声', '💫 深夜努力的人终会发光', '🛌 好好睡一觉，明天见'],
-};
-
-const getSlot = (h: number) => {
-  if (h >= 5  && h < 9)  return 'dawn';
-  if (h >= 9  && h < 12) return 'morning';
-  if (h >= 12 && h < 14) return 'noon';
-  if (h >= 14 && h < 17) return 'afternoon';
-  if (h >= 17 && h < 19) return 'dusk';
-  if (h >= 19 && h < 22) return 'evening';
-  return 'night';
-};
-
-const getTimeGreeting = (userName: string) => {
-  const slot = getSlot(new Date().getHours());
-  return pick(GREETINGS[slot]).replace('n', userName);
-};
-
-const getTimeSubtext = () => {
-  const slot = getSlot(new Date().getHours());
-  return pick(SUBTEXTS[slot]);
-};
 
 // Level colors: a progression from cool to warm
 const LV_COLORS = [
@@ -529,54 +471,6 @@ const isLightColor = (hex: string): boolean => {
   return luminance > 0.4;
 };
 
-// ── P4 天空角标（PRD_V2.6 §7）────────────────────────────────────────────────
-/** 月相读数统一到 utils/moonPhase（第 6 轮），这里只剩渲染 */
-const p4MoonOf = moonPhaseOf;
-
-const p4MoonLit = (phase: number, r: number, c: number) => {
-  const rx = Math.max(0.01, Math.abs(Math.cos(2 * Math.PI * phase)) * r);
-  const outer = phase < 0.5 ? 1 : 0;
-  const term = phase > 0.25 && phase < 0.75 ? outer : 1 - outer;
-  return `M ${c} ${c - r} A ${r} ${r} 0 0 ${outer} ${c} ${c + r} A ${rx} ${r} 0 0 ${term} ${c} ${c - r} Z`;
-};
-
-/**
- * 黑药丸角标，压在大日期牌下沿。做成「角标」而不是像 P3/P5 那样一整块，
- * 是因为 P4 页头右上已经被日期牌 + 天空圆占满了——再塞一块读数区会把标题挤下去。
- * p4-onlight：墨字在浅色天空圆上，夜间不许跟全局翻浅（用户 R16 口径）。
- */
-const P4SkyBadge = () => {
-  const { mode, toggle, weather, loading, error, errorKind, ready } = useSkyBadge();
-  const m = p4MoonOf(new Date());
-  const label = mode === 'weather'
-    ? (!ready ? '设置天气' : errorKind === 'config' ? '设置有误' : error ? '取不到' : loading ? '取数中' : `${weather?.temp}° ${weather?.text}`)
-    : `${m.name} ${Math.round(m.illum * 100)}%`;
-
-  return (
-    <span className="flex flex-col items-start">
-    <button
-      type="button"
-      onClick={toggle}
-      aria-label={mode === 'weather' ? '天气（点击切回月相）' : '月相（点击切到天气）'}
-      className="mt-1.5 flex max-w-[112px] items-center gap-1 rounded-full px-2 py-1"
-      style={{ background: '#131313' }}
-    >
-      {mode === 'weather' ? (
-        <WeatherGlyph icon={weather?.icon} size={14} ink="#fff3c4" accent="var(--p4-orange, #f9a11b)" />
-      ) : (
-        <svg viewBox="0 0 36 36" width={14} height={14} aria-hidden>
-          <circle cx="18" cy="18" r="16" fill="#3a3a3a" />
-          <path d={p4MoonLit(m.phase, 16, 18)} fill="var(--p4-yellow, #ffd900)" />
-        </svg>
-      )}
-      <span className="truncate text-[9px] font-black leading-none tracking-wide" style={{ color: '#fff3c4' }}>
-        {label}
-      </span>
-    </button>
-    </span>
-  );
-};
-
 export const Dashboard = () => {
   /**
    * P4 页头标题：窄屏下缩字号而不是折行。
@@ -602,75 +496,12 @@ export const Dashboard = () => {
   const attributes = useAppStore(s => s.attributes);
   const user = useAppStore(s => s.user);
   const settings = useAppStore(s => s.settings);
-  const todos = useAppStore(s => s.todos);
-  const todoCompletions = useAppStore(s => s.todoCompletions);
   const activities = useAppStore(s => s.activities);
   const achievements = useAppStore(s => s.achievements);
   const skills = useAppStore(s => s.skills);
-  const completeTodo = useAppStore(s => s.completeTodo);
-  const getTodayTodoProgress = useAppStore(s => s.getTodayTodoProgress);
-  const setModalBlocker = useAppStore(s => s.setModalBlocker);
   const setCurrentPage = useAppStore(s => s.setCurrentPage);
-  const getCountercurrentWarnings = useAppStore(s => s.getCountercurrentWarnings);
-  const callingCards = useAppStore(s => s.callingCards);
-  const [completedTitle, setCompletedTitle] = useState<string | null>(null);
-  const [completedPoints, setCompletedPoints] = useState(1);
-  const [unlockHint, setUnlockHint] = useState<{ achievements: number; skills: number }>({ achievements: 0, skills: 0 });
-  // 涟漪反馈（任务按钮列表）
-  const [todoRipples, setTodoRipples] = useState<Record<string, Array<{id: number; x: number; y: number}>>>({});
-  const todoRippleId = useRef(0);
-  const spawnTodoRipple = (todoId: string, e: React.MouseEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const id = todoRippleId.current++;
-    setTodoRipples(prev => ({ ...prev, [todoId]: [...(prev[todoId] ?? []), { id, x, y }] }));
-    setTimeout(() => setTodoRipples(prev => ({ ...prev, [todoId]: (prev[todoId] ?? []).filter(r => r.id !== id) })), 600);
-  };
   // 逆流衰减弹窗
   const [decayedAttrs, setDecayedAttrs] = useState<import('@/types').AttributeId[]>([]);
-
-  // ── 宣告卡 / 倒计时 ─────────────────────────────────────────
-  // F3 终端任务存于 callingCards 表但不是宣告卡：钉选 / 空态 / 计数都按非终端卡口径
-  const realCallingCards = callingCards.filter(c => !c.terminal);
-  const pinnedCallingCard: CallingCard | null = realCallingCards.find(c => c.pinned && !c.archived) ?? null;
-  // 注：CutIn 已经移到 App.tsx 顶层（GlobalCallingCardCutIn），这里只关心"钉选展示"
-
-  // 临期 Toast（D1）：≤ 3 天且当日首次见到时弹一次（localStorage 防骚扰）
-  const [urgentToast, setUrgentToast] = useState<string | null>(null);
-  useEffect(() => {
-    if (!pinnedCallingCard || !pinnedCallingCard.targetDate) return;
-    const today = new Date(toLocalDateKey() + 'T00:00:00');
-    const target = new Date(pinnedCallingCard.targetDate + 'T00:00:00');
-    const daysLeft = Math.max(0, Math.round((target.getTime() - today.getTime()) / 86400000));
-    if (daysLeft > 3 || daysLeft <= 0) return;
-    const storageKey = `velvet_cc_urgent_${pinnedCallingCard.id}_${toLocalDateKey()}`;
-    try {
-      if (localStorage.getItem(storageKey) === '1') return;
-      localStorage.setItem(storageKey, '1');
-    } catch { /* 隐私模式 → 跳过节流 */ }
-    setUrgentToast(`「${pinnedCallingCard.title}」还剩 ${daysLeft} 天`);
-    // 红主题切换音，仪式感
-    playSound('/themec-switch.mp3', 0.6);
-    const t = setTimeout(() => setUrgentToast(null), 3600);
-    return () => clearTimeout(t);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pinnedCallingCard?.id, pinnedCallingCard?.targetDate]);
-
-  // 跳转 Tasks 页 + 滚到 calling card 区
-  const jumpToCallingCardSection = () => {
-    try {
-      sessionStorage.setItem('velvet:todos-goal-panel', 'countdown');
-    } catch { /* ignore unavailable sessionStorage */ }
-    setCurrentPage('todos');
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        window.dispatchEvent(new CustomEvent('velvet:open-calling-card-panel'));
-        const el = document.getElementById('calling-card-section');
-        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    });
-  };
 
   // Detect primary color luminance for banner text contrast
   const [bannerLight, setBannerLight] = useState(false);
@@ -687,33 +518,6 @@ export const Dashboard = () => {
 
   // 逆流：进入首页时检查并执行衰减（等开机追平、等没走完的试炼，见 useDailyDecay）
   useDailyDecay(setDecayedAttrs);
-
-  // 逆流预警（今天是第3日无增长，明天将扣减）
-  // 逆流预警是 5 属性 × 3 天 × 全部记录的扫描：只在记录 / 属性 / 开关变了才重算（第 4 轮）
-  const countercurrentWarnings = useMemo(
-    () => (settings.countercurrentEnabled ? getCountercurrentWarnings() : []),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [settings.countercurrentEnabled, settings.countercurrentEnabledAt, activities, attributes],
-  );
-  const hasCountercurrentWarning = countercurrentWarnings.length > 0;
-  const tide = useTideCard(countercurrentWarnings);
-  const trialLive = useTrialLive();
-
-  // ──「今日仪式」叠放：预警条件 false→true 的沿触发自动滑到第一页（预警页恒在第 0 页）。
-  // StackCarousel 的 page 语义是"值变化时跳页"而非强受控，所以跳完必须复位回 undefined，
-  // 否则下一次沿到来时 0→0 无变化、不会再触发；复位本身因 page == null 直接 return，不产生滚动。
-  // prevWarningRef 初值取 false：带着预警进入本页也算一次沿——规格 §3.1 要求"有事时自动滑到第一页"，
-  // 不能因为页位记忆停在别页而让预警藏在视野外。
-  const [ritualPage, setRitualPage] = useState<number | undefined>(undefined);
-  const prevWarningRef = useRef(false);
-  useEffect(() => {
-    const prev = prevWarningRef.current;
-    prevWarningRef.current = hasCountercurrentWarning;
-    if (prev || !hasCountercurrentWarning) return;
-    setRitualPage(0);
-    const t = setTimeout(() => setRitualPage(undefined), 600);
-    return () => clearTimeout(t);
-  }, [hasCountercurrentWarning]);
 
   // 「成长」叠放锁：属性卡排序编辑期间锁死外层横滑（拖拽与横滑同为水平手势，会互抢 pointer）
   // P8.1 星象仪：点角打开的属性档案（非 P4 走弹窗；P4 走花瓣图原地展开，见下）
@@ -754,22 +558,8 @@ export const Dashboard = () => {
   });
 
   const today = new Date();
-  const todayKey = toLocalDateKey(today);
-
-  // BIG DEAL 聚合卡数据 + 二级面板（批2）
-  const [dealPanelId, setDealPanelId] = useState<string | null>(null);
-
-  // 今日待办与每行进度按 [todos, todoCompletions, 日期] 算一次（第 4 轮）：以前每次渲染都全量扫、每行再各查一遍
-  const { todayTodos, progressById } = useMemo(() => {
-    const progressById = new Map(todos.map(t => [t.id, getTodayTodoProgress(t.id)]));
-    return { todayTodos: todayTodosOf(todos, id => progressById.get(id)?.count ?? 0, new Date()), progressById };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [todos, todoCompletions, todayKey]);
-  const progressOf = (id: string) => progressById.get(id) ?? getTodayTodoProgress(id);
-
-  const tickableTodos = tickableOf(todayTodos);
-  const completedCount = tickableTodos.filter(t => progressOf(t.id).isComplete).length;
-  const totalCount = tickableTodos.length;
+  const tasks = useToday();
+  const { hello, note } = useGreeting(user?.name || copyText('朋友'));
 
   // 统计数据
   const totalPoints = attributes.reduce((sum, attr) => sum + attr.points, 0);
@@ -796,79 +586,6 @@ export const Dashboard = () => {
     return { uniqueDays, maxStreak };
   }, [activities]);
 
-  // ──「今日仪式」叠放页组装（规格 §3.1 槽位 4）────────────────────────
-  // 约束：children 必须用数组按条件组入，不能把"内部可能 return null 的组件"直接
-  // 挂进 StackCarousel——它按 children 个数生成 slide 与圆点，null 会变成空白页。
-  // 各 slide 外包 h-full + [&>*]:h-full：carousel 用 items-stretch 把 slide 撑到
-  // 最高页等高，arbitrary variant 穿透一层让卡片根元素（button/div）纵向跟满。
-  const onThisDay = useOnThisDay();
-  const ritualSlides: ReactNode[] = [];
-  if (hasCountercurrentWarning) {
-    // 预警条件成立时才入组、且恒为第一页（规格：条件插入并置顶）；JSX 自原全宽预警条原样搬入，视觉不改
-    const ccBody = (
-      <>
-        <span className="text-lg flex-shrink-0">🌊</span>
-        <div className="flex-1 min-w-0">
-          <p className="text-xs font-semibold text-blue-800 dark:text-blue-300">逆流预警</p>
-          <p className="text-[11px] text-blue-700/80 dark:text-blue-400/80 mt-0.5">{tide.sub}</p>
-        </div>
-      </>
-    );
-    const ccCls = 'rounded-2xl border border-blue-200 dark:border-blue-700/50 bg-blue-50 dark:bg-blue-900/20 px-4 py-3 flex items-center gap-3';
-    ritualSlides.push(
-      <div key="countercurrent" className="h-full [&>*]:h-full">
-        {tide.onClick ? (
-          // 逆境试炼开着（第 38 批 m）：预警卡可以点——带着这项属性去开一场，通过了就把这次逆流顶回去
-          <motion.button
-            type="button"
-            onClick={tide.onClick}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={`${ccCls} w-full text-left`}
-            data-testid="cc-to-trial"
-          >
-            {ccBody}
-            <span className="flex-shrink-0 text-[11px] font-bold text-blue-800 dark:text-blue-300">{trialLive ? '试炼中' : '开一场试炼'} ›</span>
-          </motion.button>
-        ) : (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={ccCls}>
-            {ccBody}
-          </motion.div>
-        )}
-      </div>
-    );
-  }
-  ritualSlides.push(
-    <div key="astrology" className="h-full [&>*]:h-full">
-      <AstrologyEntryCard onOpen={() => setCurrentPage('astrology')} />
-    </div>
-  );
-  // F3 治疗终端已并入任务系统（TASKS_MERGE_PRD）：入口退役，能力由 BIG DEAL / 抽签承接
-  if (settings.battleEnabled !== false) {
-    // BattleDashboardWidget 在 battleEnabled === false 时内部 return null，必须在此处就拦下不入数组
-    ritualSlides.push(
-      <div key="battle" className="h-full [&>*]:h-full">
-        <BattleDashboardWidget />
-      </div>
-    );
-  }
-  // 逆境试炼（第 38 批 m）：番茄钟的入口；跟着总开关。试炼在走的时候收起来——底栏上沿已经有一条钟了（第 38 批 v）
-  if (settings.trialEnabled !== false && !trialLive) {
-    ritualSlides.push(
-      <div key="trial" className="h-full [&>*]:h-full">
-        <TrialSlide render={(p) => <TrialNeutralCard {...p} />} />
-      </div>
-    );
-  }
-  // 当年今日（第 6 轮）：满一年且去年今日有记录才有；放在逆影战场那张之后（用户批注：不占首页顶部）
-  if (onThisDay) {
-    ritualSlides.push(
-      <div key="onthisday" className="h-full [&>*]:h-full">
-        <OnThisDaySlide view={onThisDay} render={(p) => <OnThisDayNeutralCard {...p} />} />
-      </div>
-    );
-  }
-
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -885,31 +602,14 @@ export const Dashboard = () => {
           P4（p4-dashboard-reference-v2 1:1）：衬线特大标题 + TODAY'S SHOW 眉标 + 右上大日期，
           右上角橙色太阳环 + 天空扇 + 花朵，元素出血到屏幕右缘。 */}
       {isP4 ? (
-        <div className="relative -mx-4 min-h-[126px] px-4 pb-1 pt-2" style={P4_HEADER_BLEED}>
+        <div className="relative -mx-4 min-h-[150px] px-4 pb-1 pt-[42px]" style={P4_HEADER_BLEED}>
           {/* 首页天空改与行动页同制式：整圆出血到右上角外（用户对照：行动页的圆没问题，
               扇形的弧线终点落在屏幕右缘内、末段近乎水平，看着像被水平切了一刀）。
               圆的弧永远越出屏幕边缘，不存在"终点落在屏内"这回事。-top 同时抵掉 main 的 pt。 */}
-          <P4SkyCircle size={210} className="absolute -right-16 -top-16 opacity-95" flower={false} />
-          <P4Sparkle size={20} color="#ffffff" className="absolute right-[44%] top-3" />
-          <P4Sparkle size={14} color="var(--ui-accent)" className="absolute right-[40%] top-[96px]" />
-          {/* 大日期牌（压在天空上）：p4-onlight——牌坐在浅色天空圆上，
-              夜间墨字不许跟全局翻浅（用户 R16：角标保持黑） */}
-          {/* z-[1]：标题 / TODAY'S SHOW 两行是后画的 relative 整宽盒子，不抬一层会盖住牌下面的天空小签（点不到） */}
-          <div className="p4-onlight absolute right-5 top-1 z-[1] text-center">
-            <div className="text-[40px] font-black leading-none tabular-nums text-[#131313]">
-              {String(today.getDate()).padStart(2, '0')}
-            </div>
-            <div className="text-[13px] font-black tracking-[0.2em] text-[#131313]">
-              {today.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()}
-            </div>
-            <div className="relative mt-0.5 text-[11px] font-black tracking-[0.2em] text-[#131313]/80">
-              {today.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}
-            </div>
-            {/* 天空角标（PRD_V2.6 §7）：黄频道此前**没有天空位**——
-                天空圆只是张背景图，月相/天气无处可落。这里补一枚压在日期牌下沿的小角标，
-                点一下在月相 ⇄ 天气之间切，模式记进 settings（与 P3/P5 同口径）。 */}
-            <P4SkyBadge />
-          </div>
+          <P4SkyCircle size={290} className="absolute -right-[88px] -top-[112px] opacity-95" flower={false} />
+          <P4Sparkle size={14} color="var(--ui-accent)" className="absolute left-[50%] top-[124px]" />
+          {/* 日期牌从屏幕右边伸进来，压在天空上。z-[1]：标题那两行是后画的整宽盒子，不抬一层会盖住牌（点不到） */}
+          <DateCard className="p4-onlight !absolute right-0 top-0 z-[1]" />
           <h1
             ref={p4TitleRef}
             // 不再 break-words：宁可缩小也不折行（见上面的 fitOneLine effect）
@@ -922,10 +622,10 @@ export const Dashboard = () => {
           <div className="relative mt-1.5 text-[13px] font-black tracking-[0.16em] text-[#131313]">
             TODAY&apos;S SHOW · <span className="text-[var(--p4-orange,#f9a11b)]">04</span>
           </div>
-          {/* 岁时小签（第 6 轮）：挂在 TODAY'S SHOW 下面一行。原来贴在右上日期牌的星期左边——
-              夹在标题和日期牌之间，被标题 / TODAY'S SHOW 的盒子盖住点不到，窄屏还压在「04」上。
-              页头本来就有 126 高，这一行不撑高；气泡往上弹（往下会被问候卡盖住） */}
+          {/* 岁时小签（第 6 轮）：挂在 TODAY'S SHOW 下面一行，气泡往上弹（往下会被问候卡盖住） */}
           <SeasonStampBadge dateKey={toLocalDateKey(today)} className="mt-2" align="left" pop="above" />
+          {/* 宣告卡：日期牌下面那条任务追踪 */}
+          <PinnedGoal className="mt-2" />
         </div>
       ) : (
         <BrandTitleReveal darkMode={settings.darkMode} />
@@ -948,8 +648,8 @@ export const Dashboard = () => {
        <div style={isP4 ? { transform: 'skewX(2deg)' } : undefined}>
         <div className="flex items-start justify-between">
           <div className="flex-1 min-w-0 pr-3">
-            <p className={`text-xs mb-1.5 font-bold ${textMutedClass}`}>{getTimeSubtext()}</p>
-            <h2 className={`text-2xl font-black tracking-tight leading-tight ${textClass}`}>{getTimeGreeting(user?.name || '朋友')}</h2>
+            <p className={`text-xs mb-1.5 font-bold ${textMutedClass}`}>{note}</p>
+            <h2 className={`text-2xl font-black tracking-tight leading-tight ${textClass}`}>{hello}</h2>
           </div>
           {!isP4 && (
             <div className="flex flex-col items-center gap-0 flex-shrink-0">
@@ -969,41 +669,13 @@ export const Dashboard = () => {
             </div>
           )}
         </div>
-        {/* 钉选的宣告卡 / 倒计时 —— 极简横条嵌在问候卡中，今日进度上方 */}
-        {pinnedCallingCard && (
-          <div className={`mt-4 ${textClass}`}>
-            <CallingCardCard
-              card={pinnedCallingCard}
-              variant="inline"
-              onProgressClick={jumpToCallingCardSection}
-            />
-          </div>
-        )}
+        {!isP4 && <PinnedGoal className={`mt-4 ${textClass}`} />}
 
-        {/* 占位符：从未建 / 有但未钉选时分别给两种 hint */}
-        {!pinnedCallingCard && realCallingCards.length === 0 && (
-          <div className="mt-4">
-            <CallingCardEmptyHint onJump={jumpToCallingCardSection} />
-          </div>
-        )}
-        {!pinnedCallingCard && realCallingCards.filter(c => !c.archived).length > 0 && (
-          <button
-            onClick={jumpToCallingCardSection}
-            className={`mt-4 w-full text-left px-3 py-2 rounded-xl text-[11px] flex items-center gap-2 ${useLightText ? 'bg-white/[0.12] text-white/80 hover:bg-white/20' : 'bg-black/[0.08] text-black/65 hover:bg-black/15'} transition-colors`}
-          >
-            <span>📌</span>
-            <span className="flex-1">
-              你有 {realCallingCards.filter(c => !c.archived).length} 张倒计时未钉到主页
-            </span>
-            <span className="opacity-60">›</span>
-          </button>
-        )}
-
-        {totalCount > 0 && (
+        {tasks.total > 0 && (
           <div className="mt-4">
             <div className={`flex items-center justify-between text-sm mb-1.5 ${textSecondaryClass}`}>
               <span>今日进度</span>
-              <span>{completedCount}/{totalCount} 项完成</span>
+              <span>{tasks.done}/{tasks.total} 项完成</span>
             </div>
             <div className={`h-1.5 rounded-full overflow-hidden ${trackClass}`}>
               <motion.div
@@ -1014,7 +686,7 @@ export const Dashboard = () => {
                     : 'var(--vt-hero-bar, linear-gradient(to right, #EF4444, #3B82F6, #F59E0B))',
                 }}
                 initial={{ width: 0 }}
-                animate={{ width: `${totalCount > 0 ? (completedCount / totalCount) * 100 : 0}%` }}
+                animate={{ width: `${(tasks.done / tasks.total) * 100}%` }}
                 transition={{ duration: 0.8, ease: 'easeOut' }}
               />
             </div>
@@ -1023,34 +695,19 @@ export const Dashboard = () => {
        </div>
       </motion.div>
 
-      <BigDealPanel todoId={dealPanelId} onClose={() => setDealPanelId(null)} />
-
       {/* 今日任务 ×「今日仪式」：竖屏上下排（并排时两栏都太挤，用户口径），宽屏才回双列 */}
       <div className={isP4 ? 'grid grid-cols-1 items-stretch gap-3 wide:grid-cols-2' : 'space-y-5'}>
-      <div
-        className={
-          isP4
-            ? 'relative overflow-hidden rounded-[20px] bg-[var(--ui-paper)]'
-            : 'relative rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden'
-        }
-        style={isP4 ? { boxShadow: '0 3px 0 rgba(19,19,19,0.12)' } : undefined}
+      <section
+        aria-label="今日任务"
+        className={isP4 ? 'relative mt-2' : 'relative rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden'}
       >
         {isP4 ? (
-          <div className="flex items-center justify-between gap-2 border-b-2 border-[#131313]/10 px-4 pb-2.5 pt-4">
-            <div className="flex min-w-0 items-center gap-2">
-              <P4Flower size={18} color="var(--ui-bg)" />
-              <h3 className="truncate text-[15px] font-black text-[#131313]">今日任务</h3>
-            </div>
-            <button
-              type="button"
-              onClick={() => setCurrentPage('todos')}
-              aria-label="查看全部任务"
-              className="shrink-0 rounded-full px-2 py-0.5 text-[13px] font-black tabular-nums text-[#131313] transition active:scale-95"
-              style={{ background: 'rgba(19,19,19,0.08)' }}
-            >
-              {totalCount === 0 ? '0 项' : `${completedCount}/${totalCount}`} ›
-            </button>
-          </div>
+          <P4SectionTitle
+            className="px-1 pb-2.5"
+            meta={<button type="button" onClick={() => setCurrentPage('todos')} aria-label="查看全部任务" className="shrink-0"><P4CountPill>{tasks.total === 0 ? '0 项' : `${tasks.done}/${tasks.total}`} ›</P4CountPill></button>}
+          >
+            今日任务
+          </P4SectionTitle>
         ) : (
           <div className="flex items-center justify-between px-5 pt-5 pb-3">
             <div>
@@ -1058,206 +715,19 @@ export const Dashboard = () => {
               <h3 className="font-extrabold text-gray-900 dark:text-white">今日任务</h3>
             </div>
             <span className="text-xs text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-800 px-2.5 py-1 rounded-full">
-              {totalCount === 0 ? '暂无' : `${completedCount}/${totalCount}`}
+              {tasks.total === 0 ? '暂无' : `${tasks.done}/${tasks.total}`}
             </span>
           </div>
         )}
 
-        {todayTodos.length === 0 ? (
-          isP4 ? (
-            <div className="px-4 py-7 text-center">
-              <p className="text-[13px] font-black text-[#a35a00]">暂无待播行动</p>
-              <p className="mt-1 text-[11px] font-semibold text-[var(--ui-muted)]">去「行动」页添加吧</p>
-              <P4Sparkle size={14} color="var(--p4-orange, #f9a11b)" className="absolute bottom-3 right-4" />
-            </div>
-          ) : (
-            <div className="px-5 pb-5 text-center text-sm text-gray-400 dark:text-gray-500 py-8">
-              今日暂无任务，去「任务」页添加吧
-            </div>
-          )
-        ) : (
-          <div className="px-3 pb-3 space-y-2">
-            {todayTodos.map((todo, i) => {
-              // BIG DEAL 并入列表内部（PRD_V2.6 §2.1 / 反馈 §9）：
-              // 它以前是今日任务**上方的独立板块**，同时又作为普通行落在列表里，
-              // 于是同一件事出现两次、且列表里那行点了没反应
-              // （completeTodo 对大事直接返回 null，"大事只能逐子步完成"）。
-              // 现在统一走聚合卡、排序已把它顶到最前，独立板块整段删除。
-              if (todo.isBigDeal) {
-                return (
-                  <BigDealHomeCard
-                    key={todo.id}
-                    todo={todo}
-                    channel={isP4 ? 'p4' : 'plain'}
-                    onOpen={() => setDealPanelId(todo.id)}
-                  />
-                );
-              }
-              const progress = progressOf(todo.id);
-              const attrName = settings.attributeNames[todo.attribute as keyof typeof settings.attributeNames];
-              const pct = Math.min(100, (progress.count / progress.target) * 100);
+        <div className={isP4 ? '' : 'px-3 pb-3'}><TodayList today={tasks} onAdd={() => setCurrentPage('todos')} /></div>
+      </section>
 
-              return (
-                <motion.button
-                  key={todo.id}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.04 }}
-                  whileTap={progress.isComplete ? undefined : { scale: 0.985 }}
-                  disabled={progress.isComplete}
-                  onClick={async (e) => {
-                    if (!progress.isComplete) spawnTodoRipple(todo.id, e);
-                    const result = await completeTodo(todo.id);
-                    // 打完卡要读 store 里的最新进度（与蓝 / 红首页同口径）。progressOf 读的是这次渲染时算好的
-                    // progressById（第 4 轮 V2.7.0.6k 的 useMemo），await 之后还是点之前的旧值——黄 / 自定义主题首页的
-                    // 「今日完成」从那时起就不弹了（第 19 批）
-                    const updated = getTodayTodoProgress(todo.id);
-                    if (updated.isComplete) {
-                      setCompletedTitle(todo.title);
-                      const pts = todo.points + (todo.extraBoosts?.reduce((s, b) => s + b.points, 0) ?? 0);
-                      setCompletedPoints(pts);
-                      setUnlockHint(result?.unlockHints ?? { achievements: 0, skills: 0 });
-                      setModalBlocker(true);
-                    }
-                  }}
-                  className={`relative overflow-hidden w-full text-left rounded-xl transition-all duration-150 cursor-pointer ${
-                    isP4 ? 'px-3 py-2.5' : 'px-4 py-3.5'
-                  } ${
-                    isP4
-                      ? progress.isComplete
-                        ? 'bg-[var(--p4-paper-green,#eef3cf)] opacity-75 cursor-not-allowed'
-                        : todo.important
-                          ? 'bg-white/85'
-                          : 'bg-white/60'
-                      : progress.isComplete
-                        ? 'bg-gray-50 dark:bg-gray-800/50 opacity-60 cursor-not-allowed'
-                        : todo.important
-                          ? 'bg-amber-50 dark:bg-amber-900/20 border border-amber-200/70 dark:border-amber-700/50 hover:border-amber-300 dark:hover:border-amber-600'
-                          : 'bg-gray-50 dark:bg-gray-800/60 border border-transparent hover:border-primary/20 hover:bg-primary/5 dark:hover:bg-primary/10'
-                  }`}
-                >
-                  {(todoRipples[todo.id] ?? []).map(rp => (
-                    <span key={rp.id} className="pointer-events-none absolute rounded-full" style={{ left: rp.x, top: rp.y, width: 8, height: 8, marginLeft: -4, marginTop: -4, background: 'var(--color-primary)', opacity: 0, transform: 'scale(0)', animation: 'splashRipple 0.55s ease-out forwards' }} />
-                  ))}
-                  <div className="flex items-center gap-3">
-                    {/* 完成圆圈 */}
-                    <div className={`flex-shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
-                      progress.isComplete
-                        ? isP4
-                          ? 'bg-[var(--p4-green,#55c34f)] border-[var(--p4-green,#55c34f)]'
-                          : 'bg-primary border-primary'
-                        : isP4
-                          ? 'border-[#131313]/30'
-                          : 'border-gray-300 dark:border-gray-600'
-                    }`}>
-                      {progress.isComplete && (
-                        <svg className="w-3 h-3 text-white" viewBox="0 0 12 12" fill="none">
-                          <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      )}
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      {/* 第 14 批：星标 / 签 / 任务名一组，标记放不下时整组留在第一行、标记去第二行 */}
-                      <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
-                        <span className="flex min-w-0 max-w-full items-center gap-2">
-                        {todo.important && (
-                          <span className="shrink-0 text-amber-500 text-xs">⭐</span>
-                        )}
-                        {todo.fateDrawnDate === todayKey && (
-                          <span className={`shrink-0 text-[10px] font-black ${isP4 ? 'text-[#131313]' : 'text-primary'}`} title="今日抽签选中">✦</span>
-                        )}
-                        <span className={`min-w-0 text-sm truncate ${
-                          isP4
-                            ? progress.isComplete
-                              ? 'font-black line-through text-[#131313]/45'
-                              : 'font-black text-[#131313]'
-                            : progress.isComplete
-                              ? 'font-medium line-through text-gray-400 dark:text-gray-500'
-                              : 'font-medium text-gray-800 dark:text-white'
-                        }`}>
-                          {todo.title}
-                        </span>
-                        </span>
-                        <TrialLiveTag todoId={todo.id} />
-                        <PactTodoTag todo={todo} />
-                        <OrgOpTodoTag todo={todo} />
-                        <DeadlineTag todo={todo} done={progress.isComplete} />
-                      </div>
-                      <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                        <span className="text-xs text-gray-400 dark:text-gray-500">
-                          {attrName} +{todo.points}
-                        </span>
-                        {todo.extraBoosts?.map((boost, bi) => (
-                          <span key={bi} className="text-xs text-gray-400 dark:text-gray-500">
-                            · {settings.attributeNames[boost.attribute as keyof typeof settings.attributeNames]} +{boost.points}
-                          </span>
-                        ))}
-                        <span className="text-xs text-gray-400 dark:text-gray-500">
-                          · {progress.count}/{progress.target}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 进度条（所有任务都显示） */}
-                  <div className={`mt-2.5 h-1 rounded-full overflow-hidden ${isP4 ? 'bg-[#131313]/10' : 'bg-gray-200 dark:bg-gray-700'}`}>
-                    <motion.div
-                      className="h-full rounded-full"
-                      style={{
-                        background: isP4
-                          ? 'linear-gradient(to right, var(--p4-orange, #f9a11b), var(--ui-bg))'
-                          : 'color-mix(in hsl, var(--color-primary) 70%, gray)',
-                      }}
-                      initial={{ width: 0 }}
-                      animate={{ width: `${pct}%` }}
-                      transition={{ duration: 0.5, ease: 'easeOut' }}
-                    />
-                  </div>
-                </motion.button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* ──「今日仪式」叠放（规格 §3.1 槽位 4）────────────────────────
-          原 星象入口卡 / 逆影战场 / 逆流预警条 三个全宽区块合并为一个横滑组：
-          信息零删除、各卡点击行为不变，只换挂载位置。后续区块被压缩后，
-          今日任务自然回到首屏——本次重组的核心收益。slides 组装见 ritualSlides。
-          P4：并入右列奶油卡（花朵题头 + 星闪），滑动组不变。 */}
-      {isP4 ? (
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden rounded-[20px] bg-[var(--ui-paper)]"
-          style={{ boxShadow: '0 3px 0 rgba(19,19,19,0.12)' }}
-        >
-          <div className="flex items-center justify-between gap-2 border-b-2 border-[#131313]/10 px-4 pb-2.5 pt-4">
-            <div className="flex min-w-0 items-center gap-2">
-              <P4Flower size={18} color="var(--ui-bg)" />
-              <h3 className="truncate text-[15px] font-black text-[#131313]">今日仪式</h3>
-            </div>
-            <P4Sparkle size={14} color="var(--p4-orange, #f9a11b)" className="shrink-0" />
-          </div>
-          <div className="p-2">
-            {/* 满宽 slide：默认 86% 会让下一张探出右缘，宽屏下探出的那截尤其大——
-                首页只有两三张仪式卡，靠圆点指示就够，不需要"露一角"的暗示（用户上报
-                "宽屏下右边战场的卡片会露出来"）。 */}
-            <StackCarousel id="ritual" page={ritualPage} itemWidthClass="w-full">
-              {ritualSlides}
-            </StackCarousel>
-          </div>
-        </motion.div>
-      ) : (
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-          <EyebrowLabel className="mb-2 px-0.5">今日仪式 · 滑动</EyebrowLabel>
-          {/* 全局裁决（2026-07-12）：仪式卡撑满一屏 + 自动轮播（非 P4 频道保留） */}
-          <StackCarousel id="ritual" page={ritualPage} itemWidthClass="w-full" autoPlayMs={6000}>
-            {ritualSlides}
-          </StackCarousel>
-        </motion.div>
-      )}
+      {/* ──「今日仪式」：逆流预警 / 星象 / 逆影战场 / 逆境试炼 / 一年前的今天，见 home/Rituals */}
+      <motion.section aria-label="今日仪式" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className={isP4 ? 'mt-2' : ''}>
+        {isP4 ? <P4SectionTitle className="px-1 pb-2.5">今日仪式</P4SectionTitle> : <EyebrowLabel className="mb-2 px-0.5">今日仪式 · 滑动</EyebrowLabel>}
+        <Rituals />
+      </motion.section>
       </div>{/* /P4 双列（今日任务 × 今日仪式）；非 P4 时该包装为 display:contents */}
 
       {/* ──「成长」＝ 星象仪（P8.1）────────────────────────────────
@@ -1425,132 +895,7 @@ export const Dashboard = () => {
           P4 已改成花瓣图原地展开（AttrDetailInlineP4），不再叠这层弹窗。 */}
       <AttributeDossier attrId={isP4 ? null : dossierAttr} onClose={() => setDossierAttr(null)} />
 
-      <TodoCompleteModal
-        isOpen={!!completedTitle}
-        onClose={() => {
-          setCompletedTitle(null);
-          setModalBlocker(false);
-        }}
-        title={completedTitle || ''}
-        totalPoints={completedPoints}
-        unlockHint={unlockHint}
-      />
-
-      {/* CutIn 已移到 App.tsx 全局渲染（GlobalCallingCardCutIn），不在此页处理 */}
-
-      {/* 临期 Toast（D1）：≤ 3 天，每张卡每天最多弹一次 */}
-      <AnimatePresence>
-        {urgentToast && (
-          <motion.div
-            key={urgentToast}
-            initial={{ opacity: 0, y: -16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.3 }}
-            className="fixed left-1/2 -translate-x-1/2 z-[140] pointer-events-none"
-            style={{ top: 'calc(var(--app-safe-top) + 12px)' }}
-          >
-            <div className="px-4 py-2.5 rounded-2xl bg-gray-900/95 dark:bg-gray-100/95 text-white dark:text-gray-900 text-sm font-bold shadow-2xl backdrop-blur-sm flex items-center gap-2 whitespace-nowrap">
-              <span className="text-base">⏳</span>
-              <span>{urgentToast}</span>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       <DecayNotice attrs={decayedAttrs} onClose={() => setDecayedAttrs([])} />
     </motion.div>
   );
 };
-
-// ── 星象入口卡 ─────────────────────────────────────────────
-// 未抽：邀请进入星象页抽卡
-// 已抽：展示牌名 + 属性加成 + 一行建议，仍可点击进入查看详情
-
-function AstrologyEntryCard({ onOpen }: { onOpen: () => void }) {
-  // 逐字段订阅（A2）：首页常驻件，别让每次 store 写入都把它重算一遍
-  const dailyDivination = useAppStore(s => s.dailyDivination);
-  const settings = useAppStore(s => s.settings);
-  const drawn = dailyDivination && dailyDivination.date === toLocalDateKey() ? dailyDivination : null;
-  const isP4 = useUiChannel() === 'p4';
-
-  if (!drawn) {
-    // P4：挂在奶油仪式卡内 —— 蓝色圆角月亮图标 + 黑粗标题（p4-dashboard-reference-v2）
-    if (isP4) {
-      return (
-        <motion.button
-          onClick={onOpen}
-          whileTap={{ scale: 0.98 }}
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="relative w-full overflow-hidden rounded-2xl p-2 text-left"
-        >
-          <div className="flex items-start gap-2.5">
-            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl text-lg" style={{ background: 'var(--ui-accent)' }}>
-              🌙
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-black leading-snug text-[#131313]">今日星象尚未展开</div>
-              <div className="mt-0.5 text-[11px] font-semibold leading-snug text-[var(--ui-muted)]">
-                点击进入星象，从三张塔罗中抽取一张
-              </div>
-            </div>
-          </div>
-        </motion.button>
-      );
-    }
-    return (
-      <motion.button
-        onClick={onOpen}
-        whileTap={{ scale: 0.98 }}
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full text-left rounded-2xl border border-indigo-200 dark:border-indigo-700/40 bg-gradient-to-br from-indigo-50 to-violet-50 dark:from-indigo-950/40 dark:to-violet-950/30 p-4 overflow-hidden relative"
-      >
-        <div className="absolute -right-4 -top-4 text-6xl opacity-10 select-none">🔮</div>
-        <div className="flex items-center gap-3">
-          <div className="text-2xl flex-shrink-0">🌙</div>
-          <div className="flex-1 min-w-0">
-            <div className="text-sm font-black text-indigo-800 dark:text-indigo-200">今日星象尚未展开</div>
-            <div className="text-[11px] text-indigo-600/80 dark:text-indigo-300/70 mt-0.5">
-              点击进入星象，从三张塔罗中抽取一张
-            </div>
-          </div>
-          <div className="text-indigo-400 dark:text-indigo-500 text-xl flex-shrink-0">›</div>
-        </div>
-      </motion.button>
-    );
-  }
-
-  const card = TAROT_BY_ID[drawn.cardId];
-  const attrName = settings.attributeNames[drawn.effect.attribute];
-
-  return (
-    <motion.button
-      onClick={onOpen}
-      whileTap={{ scale: 0.98 }}
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="w-full text-left rounded-2xl border border-amber-200 dark:border-amber-700/40 bg-gradient-to-br from-amber-50 to-yellow-50 dark:from-amber-900/20 dark:to-yellow-900/10 p-4 overflow-hidden relative"
-    >
-      <div className="flex items-center gap-3">
-        <div className="text-2xl flex-shrink-0">🔮</div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-black text-amber-800 dark:text-amber-200 truncate">
-              {card?.name ?? '?'} · {drawn.orientation === 'upright' ? '正位' : '逆位'}
-            </span>
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-200/70 dark:bg-amber-800/40 text-amber-800 dark:text-amber-200 font-bold">
-              {attrName} × {drawn.effect.multiplier}
-            </span>
-          </div>
-          <div className="text-[11px] text-amber-700/90 dark:text-amber-300/90 mt-1 line-clamp-2 leading-snug">
-            {drawn.advice}
-          </div>
-        </div>
-        <div className="text-amber-400 dark:text-amber-500 text-xl flex-shrink-0">›</div>
-      </div>
-    </motion.button>
-  );
-}
-

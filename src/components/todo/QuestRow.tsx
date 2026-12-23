@@ -1,0 +1,194 @@
+/**
+ * 任务条：四套首页的「今日任务」和「行动」页共用的一行。结构一样，四个频道各穿各的（quest.css）：
+ *   蓝 —— P3R 的歌单和技能表：深蓝底、青字、双环徽记；轮到的那条是压着粉线的白条，徽记换成黑方块
+ *   黄 —— P4R 的队伍表：左边橙块写大数字，右边奶黄写名字；轮到的那条是上绿下红的深灰条
+ *   红 —— P5 的人格名单：黑底错边，白块写属性、大数字、圆点、名字；轮到的那条是往左伸出去的红条
+ * 手指按住的那条直接穿「轮到的那条」的样子——手机上没有光标，手指就是光标。
+ */
+import { Children, useRef, useState } from 'react';
+import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import { fitPx } from '@/components/cheer/fit';
+import { P5AttrGlyph } from '@/components/p5r/kit';
+import { t, useCopyVersion } from '@/i18n/core';
+import type { AttributeId } from '@/types';
+import { useUiChannel } from '@/ui/useUiChannel';
+import { useBoldness } from '@/utils/boldness';
+import { useLongPress } from '@/utils/useLongPress';
+import './quest.css';
+
+/** open 还没做 · next 轮到它了 · done 做完了 · off 没在用（归档、日期没到） */
+export type QuestState = 'open' | 'next' | 'done' | 'off';
+
+const digit = (c: string) => c.slice(1);
+const Tick = () => <svg className="qr-tick" viewBox="0 0 16 16" aria-hidden><path d="M1.500 8.600 5 6.300l2.200 2.900L13.200 2.500l1.800 1.700L7.500 14Z" /></svg>;
+/** 白条里外两种颜色的一个词：条子里是黑字，伸出条子的部分是白字 */
+const Strip = ({ text }: { text: string }) => <span className="q5-strip"><i aria-hidden>{text}</i><b>{text}</b></span>;
+
+/** 一组任务条。ghost 是垫在底下的大字（只有蓝频道画）；ratio 是整组做完了几成（蓝：右边那根滚动条，红：底下一条） */
+export const QuestList = ({ children, ghost, ratio, slots = 0, className = '' }: { children: ReactNode; ghost?: string; ratio?: number; /** 红频道：不满这么多行就用虚线补齐 */ slots?: number; className?: string }) => {
+  const channel = useUiChannel(), bold = useBoldness(), rows = Children.count(children);
+  return (
+    <div className={`ql q${channel === 'neutral' ? 0 : digit(channel)} ${className}`} data-still={bold ? undefined : ''}>
+      {channel === 'p3' && <span aria-hidden className="q3-panel">{ghost && <b>{ghost}</b>}</span>}
+      {channel === 'p5' && <span aria-hidden className="q5-slab" />}
+      {children}
+      {channel === 'p3' && ratio != null && <span aria-hidden className="q3-roll"><i style={{ '--p': ratio } as CSSProperties} /></span>}
+      {channel === 'p5' && Array.from({ length: Math.max(0, slots - rows) }, (_, k) => <span key={k} aria-hidden className="q5-slot" style={jag(rows + k)} />)}
+      {channel === 'p5' && ratio != null && <span aria-hidden className="q5-roll"><i style={{ '--p': ratio } as CSSProperties} /></span>}
+    </div>
+  );
+};
+
+/** 红频道每条的左右边各错开一点，整列往左下斜 */
+const jag = (i: number) => ({ '--i': i, '--l': `${18 - Math.min(i, 9) * 1.6 + [0, 5, -3, 4, -2][i % 5]}px`, '--r': `${[4, 0, 9, 3, 7][i % 5]}px`, '--tilt': `${[0.5, -0.4, 0.3, -0.6][i % 4]}deg` }) as CSSProperties;
+
+/** 行尾的小按钮（归档、删除……）。点它不算按住这一行 */
+export const QuestAct = ({ label, danger = false, onClick, children }: { label: string; danger?: boolean; onClick: () => void; children: ReactNode }) => (
+  <button type="button" className="qr-act" data-danger={danger || undefined} title={label} aria-label={label} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onClick(); }}>
+    <span>{children}</span>
+  </button>
+);
+
+export interface QuestRowProps {
+  attr?: AttributeId; /** 属性叫什么（用户能改名） */ name: string; points?: number; title: string;
+  /** 不是任务的条目（离场的愿望）：没有属性和点数，行首画这个 */ glyph?: ReactNode;
+  state?: QuestState;
+  count?: number; target?: number;
+  /** 行尾不是「做了几次」而是别的数（倒计时还剩几天） */ tail?: { big: ReactNode; small?: ReactNode; hot?: boolean };
+  /** 做到几成（0～1）。不给就按 count / target 算 */ fill?: number;
+  /** 轮到的那条盖什么字，默认 NEXT */ stamp?: string; /** 铺在底上的纹理 */ skin?: ReactNode;
+  /** 重要 */ star?: boolean; /** 今天抽签抽中的 */ drawn?: boolean;
+  /** 名字后面的标记（截止、约定……） */ tags?: ReactNode;
+  /** 第二行：别的属性加成、频次……。黄和红的属性写在行首，这里只剩后面那些 */ notes?: ReactNode[];
+  /** 名字上面的小标（哪天启用、哪天做完的） */ lead?: ReactNode;
+  side?: ReactNode;
+  /** 第几条：错边和进场的先后 */ i?: number;
+  onTap?: () => void; onHold?: () => void;
+  testId?: string;
+}
+
+export const QuestRow = ({ attr = 'knowledge', name, points, title, glyph, state = 'open', count, target = 1, tail, fill, stamp, skin, star, drawn, tags, notes = [], lead, side, i = 0, onTap, onHold, testId }: QuestRowProps) => {
+  const channel = useUiChannel(), done = state === 'done', next = state === 'next';
+  useCopyVersion();
+  const held = useRef(false);
+  const { pressing, bindings } = useLongPress(() => { if (onHold) { held.current = true; onHold(); } });
+  const [drops, setDrops] = useState<{ id: number; x: number; y: number }[]>([]);
+  // 状态是刚刚变的（不是一打开页面就这样）：蓝频道让光标离开的那条闪一下粉
+  const [was, setWas] = useState(state), [turned, setTurned] = useState(false);
+  if (was !== state) { setWas(state); setTurned(true); }
+
+  // 做完的条目在首页点不动；「行动」页的还能点开菜单（给了 onHold）
+  const dead = done && !onHold, live = (!!onTap || !!onHold) && !dead;
+  const press = live ? { ...bindings, onPointerDown: (e: ReactPointerEvent) => { held.current = false; bindings.onPointerDown(e); } } : {};
+  const tap = (e: React.MouseEvent<HTMLElement>) => {
+    if (held.current) { held.current = false; return; }
+    if (channel === 'neutral') {
+      const box = e.currentTarget.getBoundingClientRect(), id = Date.now();
+      setDrops((list) => [...list, { id, x: e.clientX - box.left, y: e.clientY - box.top }]);
+    }
+    onTap?.();
+  };
+
+  const gain = points == null ? '' : `+${points}`;
+  // 黄、红把主属性写在行首的大块里，第二行就不再重复
+  const line = channel === 'p4' || channel === 'p5' || points == null ? notes : [`${name} ${gain}`, ...notes];
+  const share = fill ?? (count == null ? undefined : Math.min(1, count / target)), word = stamp ?? t('quest.next');
+  const lit = next || (pressing && !dead);
+  const icon = glyph ?? <P5AttrGlyph id={attr} size={15} color="currentColor" />;
+  // 没有点数的条目（周目标、倒计时）：黄、红那块大数字的位置放图标
+  const lead0 = points == null ? glyph ?? <P5AttrGlyph id={attr} size={channel === 'p4' ? 25 : 19} color="currentColor" /> : null;
+  const mark = channel === 'p3' ? (
+    <span className="q3-mark" aria-hidden>
+      <span className="q3-ring">{done ? <Tick /> : icon}</span>
+      {next && <span className="q3-stamp">{word}</span>}
+    </span>
+  ) : channel === 'p4' ? (
+    <span className="q4-mark">
+      <span className="q4-num" style={{ fontSize: fitPx(gain, 46, 31, 0.62) }}>{done ? <Tick /> : lead0 ?? gain}</span>
+      <span className="q4-attr" style={{ fontSize: fitPx(name, 36, 12.5, 0.66) }}>{name}</span>
+    </span>
+  ) : channel === 'p5' ? (
+    <span className="q5-mark">
+      {next && <span className="q5-turn" aria-hidden>{word}</span>}
+      <span className="q5-chip"><b style={{ fontSize: fitPx(name, 50, 16, 0.5) }}>{name}</b></span>
+      <span className="q5-num">{done ? <Tick /> : lead0 ?? points}</span>
+    </span>
+  ) : <span className="q0-ring" data-icon={points == null && !done ? '' : undefined} aria-hidden>{done ? <Tick /> : points == null ? icon : null}</span>;
+
+  const body = (
+    <>
+      {mark}
+      <span className="qr-text">
+        {lead && <span className="qr-lead">{lead}</span>}
+        <span className="qr-line">
+          <span className="qr-name">
+            {star && <><i className="qr-star" aria-hidden /><span className="sr-only">重要</span></>}
+            {drawn && <i className="qr-drawn" title="今日抽签选中">✦</i>}
+            {title}
+          </span>
+          {tags}
+        </span>
+        {line.length > 0 && <span className="qr-note">{line.map((x, k) => <span key={k}>{x}</span>)}</span>}
+      </span>
+      {tail || count != null ? (done && channel === 'p5' && !tail ? <Strip text={t('quest.clear')} /> : (
+        <span className="qr-count" data-hot={tail?.hot || undefined} data-word={(tail && !tail.small) || undefined}>
+          <span className="qr-figs"><b>{tail ? tail.big : count}</b>{tail ? tail.small && <i>{tail.small}</i> : <i>/{target}</i>}</span>
+          {channel === 'p4' && share != null && <span aria-hidden className="q4-gauge"><em style={{ '--p': share } as CSSProperties} /></span>}
+        </span>
+      )) : null}
+    </>
+  );
+  return (
+    <div className="qr" data-state={state} data-lit={lit || undefined} data-press={(pressing && !dead) || undefined} data-turned={turned || undefined} data-side={side ? '' : undefined} data-testid={testId} style={jag(i)} {...press}>
+      <span aria-hidden className="qr-bg">{skin}</span>
+      {onTap ? <button type="button" className="qr-main" disabled={dead} onClick={tap}>{body}</button> : <div className="qr-main">{body}</div>}
+      {side && <span className="qr-side" data-fab-avoid>{side}</span>}
+      {(fill != null || target > 1) && share != null && channel !== 'p4' && <span aria-hidden className="qr-fill"><i style={{ '--p': share } as CSSProperties} /></span>}
+      {drops.map((d) => <span key={d.id} aria-hidden className="qr-drop" style={{ left: d.x, top: d.y }} onAnimationEnd={() => setDrops((list) => list.filter((x) => x.id !== d.id))} />)}
+    </div>
+  );
+};
+
+/** 一条都没有的时候：整行就是「去添加」，样子和轮到的那条一样 */
+export const QuestEmpty = ({ text, action, onTap }: { text: string; action?: string; onTap?: () => void }) => {
+  const channel = useUiChannel();
+  useCopyVersion();
+  const plus = <span aria-hidden className="qr-plus" />;
+  const body = (
+    <>
+      {channel === 'p3' ? <span className="q3-mark"><span className="q3-ring">{plus}</span></span> : channel === 'p4' ? <span className="q4-mark"><span className="q4-num" style={{ fontSize: 26 }}>{plus}</span></span> : channel === 'p5' ? <span className="q5-mark"><span className="q5-chip">{plus}</span></span> : <span className="q0-ring">{plus}</span>}
+      <span className="qr-text"><span className="qr-name">{text}</span>{action && <span className="qr-note"><span>{action}</span></span>}</span>
+    </>
+  );
+  return (
+    <div className="qr" data-state="next" data-lit data-empty="" style={jag(0)}>
+      <span aria-hidden className="qr-bg" />
+      {onTap ? <button type="button" className="qr-main" onClick={onTap}>{body}</button> : <div className="qr-main">{body}</div>}
+    </div>
+  );
+};
+
+/** 列表里的分组小标（未到日期 / 未启用 / 已完成）；给了 onTap 就是一颗按钮（展开全部、新建） */
+export const QuestCap = ({ children, onTap, plus = false, open }: { children: ReactNode; onTap?: () => void; /** 前面带个加号 */ plus?: boolean; /** 能展开的：现在开着没有 */ open?: boolean }) => {
+  const body = <span>{plus && <i aria-hidden className="qr-plus" />}{children}{open != null && <i aria-hidden className="qr-fold" />}</span>;
+  return onTap ? <button type="button" className="qr-cap" aria-expanded={open} onClick={onTap}>{body}</button> : <p className="qr-cap">{body}</p>;
+};
+
+/** 没有属性的条目，行首那颗星 */
+export const QuestStar = () => <svg className="qr-mark-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden><path d="M8 0c.7 4.900 3.100 7.300 8 8-4.900.7-7.300 3.100-8 8-.7-4.900-3.100-7.300-8-8 4.900-.7 7.300-3.100 8-8Z" /></svg>;
+
+/** 列表上面那排入口：抽签、委托板 */
+export const QuestEntries = ({ children }: { children: ReactNode }) => {
+  const channel = useUiChannel();
+  return <div className={`qe-row q${channel === 'neutral' ? 0 : digit(channel)}`}>{children}</div>;
+};
+
+/** 一个入口。count = 角上的数字，dot = 只亮一个红点（有新的、还没看过） */
+export const QuestEntry = ({ icon, label, wide = false, count = 0, dot = false, aria, onTap }: { icon: ReactNode; label: string; wide?: boolean; count?: number; dot?: boolean; aria?: string; onTap: () => void }) => (
+  <button type="button" className="qe" data-wide={wide || undefined} aria-label={aria} onClick={onTap}>
+    <span aria-hidden className="qe-bg" />
+    <span aria-hidden className="qe-icon">{icon}</span>
+    <span className="qe-label"><b style={{ fontSize: fitPx(label, wide ? 168 : 60, 14.5, 0.6) }}>{label}</b></span>
+    {count > 0 ? <span aria-hidden className="qe-badge">{count}</span> : dot ? <span aria-hidden className="qe-badge" data-dot="" data-testid="quest-new-dot" /> : null}
+  </button>
+);
