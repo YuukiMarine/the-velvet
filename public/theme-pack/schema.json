@@ -3616,6 +3616,41 @@
        "description": "原文：SUPPORT",
        "maxLength": 400
       },
+      "battle.mask": {
+       "type": "string",
+       "description": "原文：MASK",
+       "maxLength": 400
+      },
+      "battle.equip": {
+       "type": "string",
+       "description": "原文：EQUIP",
+       "maxLength": 400
+      },
+      "battle.word": {
+       "type": "string",
+       "description": "原文：BATTLE",
+       "maxLength": 400
+      },
+      "battle.midnight": {
+       "type": "string",
+       "description": "原文：Midnight Battle",
+       "maxLength": 400
+      },
+      "battle.tower": {
+       "type": "string",
+       "description": "原文：TOWER",
+       "maxLength": 400
+      },
+      "battle.where": {
+       "type": "string",
+       "description": "原文：SELECT MAP",
+       "maxLength": 400
+      },
+      "battle.town": {
+       "type": "string",
+       "description": "原文：TACTICAL",
+       "maxLength": 400
+      },
       "battle.allout": {
        "type": "string",
        "description": "原文：ALL-OUT ATTACK",

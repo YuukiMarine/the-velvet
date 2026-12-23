@@ -47,7 +47,7 @@ export function bossHpPct(shadow: Shadow | null | undefined): number | null {
 }
 
 /** 这一环 / 这只敌人的弱点是不是藏着（月蚀词缀，或深渊本周规则是月蚀） */
-const weakHidden = (stratum: TowerStratum, affixes: string[] | undefined) =>
+export const weakHidden = (stratum: TowerStratum, affixes: string[] | undefined) =>
   !!affixes?.includes('eclipse') || (!!stratum.abyssRing && stratum.abyssRuleId === 'eclipse');
 
 export function RouteMap({ stratum, shadow, skin, reachable, selected, interactive, still, onPick }: {

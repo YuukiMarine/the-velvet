@@ -437,7 +437,7 @@ export const zhCN = {
 
   // 庆祝画面里的拉丁大字。两个词的，蓝和黄只放第一个
   // 战斗：指令盘上的大字（原作就是英文），换 IP 时一起换
-  'battle.command': 'COMMAND', 'battle.persona': 'PERSONA', 'battle.attack': 'ATTACK', 'battle.guard': 'GUARD', 'battle.item': 'ITEM', 'battle.support': 'SUPPORT',
+  'battle.command': 'COMMAND', 'battle.persona': 'PERSONA', 'battle.attack': 'ATTACK', 'battle.guard': 'GUARD', 'battle.item': 'ITEM', 'battle.support': 'SUPPORT', 'battle.mask': 'MASK', 'battle.equip': 'EQUIP', 'battle.word': 'BATTLE', 'battle.midnight': 'Midnight Battle', 'battle.tower': 'TOWER', 'battle.where': 'SELECT MAP', 'battle.town': 'TACTICAL',
   'battle.allout': 'ALL-OUT ATTACK', 'battle.kill': 'FINISH IT!', 'battle.form2': 'SECOND FORM', 'battle.form3': 'FINAL FORM', 'battle.over': 'DAWN BREAKS', 'battle.tap': 'TAP! TAP! TAP!',
   'cheer.level': 'LEVEL UP!',
   'cheer.mastery': 'MASTERED!',

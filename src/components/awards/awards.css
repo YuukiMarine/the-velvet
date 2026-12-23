@@ -4,7 +4,7 @@
 .aw[data-still] :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
 
 /* ── 蓝：P3R「NEW SKILL」的上半截 ─────────────────────────────────────── */
-.aw-p3 { --aw-navy: #04042e; --aw-blue: #0b14d8; --aw-deep: #0a0a8c; --aw-line: #e0142f; --aw-band: #ffffff; --aw-ghost: #c9ccd4; --aw-ink: #08080f; --aw-pale: #a3a5ad; --aw-word: #ffee1c; --aw-cyan: #17eaee; --aw-track: #06122f; --aw-chip: #05060f; --aw-ring: #ffffff; margin: 0 -16px; height: 232px; overflow: hidden; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), 0 100%); }
+.aw-p3 { --aw-navy: #04042e; --aw-blue: #0b14d8; --aw-deep: #0a0a8c; --aw-line: #e0142f; --aw-band: #ffffff; --aw-ghost: #c9ccd4; --aw-ink: #08080f; --aw-pale: #a3a5ad; --aw-word: #ffee1c; --aw-cyan: #17eaee; --aw-track: #06122f; --aw-chip: #05060f; --aw-ring: #ffffff; margin: 0 -16px; height: 232px; overflow: clip; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), 0 100%); }
 .aw3-bg { position: absolute; inset: 0; z-index: -1; background: linear-gradient(172deg, transparent 58%, var(--aw-navy) 58.400% 88%, transparent 88.400%), linear-gradient(172deg, var(--aw-navy) 34%, var(--aw-blue) 34.400% 74%, var(--aw-deep) 74.400%); }
 .aw3-tilt { position: absolute; left: -30px; right: -30px; top: 50px; transform: rotate(-8deg); }
 .aw3-who { position: absolute; left: 50px; top: -23px; max-width: 270px; overflow: hidden; color: var(--aw-cyan); font-size: 12.500px; font-weight: 700; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; animation: aw3-in .22s .06s ease-out backwards; }

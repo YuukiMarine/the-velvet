@@ -398,27 +398,6 @@ export const BubbleMark = ({ mark, channel = 'p5', size = 34, className, style }
 };
 
 /**
- * 同心多环星 —— 由外到内逐层缩半径铺色（p5-modal-07 主视觉：黑/纸/红/纸/黑 五环）。
- * 比 P5Star 的三层版自由：环数、每环占比都由 rings 数组决定。
- */
-export const P5RingStar = ({ size = 120, rings = [P5R.ink, P5R.paper, P5R.red, P5R.paper, P5R.ink], step = 0.145, rot = 0, className, style }: {
-  size?: number;
-  /** 由外到内的环色 */
-  rings?: string[];
-  /** 每层半径相对最外层的递减比例 */
-  step?: number;
-  rot?: number;
-  className?: string;
-  style?: CSSProperties;
-}) => (
-  <svg viewBox="0 0 100 100" width={size} height={size} className={className} style={{ transform: rot ? `rotate(${rot}deg)` : undefined, ...style }} aria-hidden>
-    {rings.map((c, i) => (
-      <polygon key={i} points={starPts(50, 50, 49 * (1 - i * step))} fill={c} />
-    ))}
-  </svg>
-);
-
-/**
  * 五属性字形（p5-statistics 稿「属性分布」行首黑磁贴里的白色图标）。
  * 纯路径单色——不引 emoji，保住红/黑/纸三色律。
  */

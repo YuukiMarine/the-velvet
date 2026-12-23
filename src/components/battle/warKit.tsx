@@ -6,13 +6,10 @@
  * 战斗/塔内深色域专用（与 p3r/kit 的亮蓝页面语言分工：这里是"影时间内部"的暗面语言）。
  */
 import { CSSProperties } from 'react';
-import { motion } from 'motion/react';
 
 // ── 斜切基元 ────────────────────────────────────────────────
 /** 平行四边形斜切（左上/右下切角），px 为水平切入量 */
 export const slantPoly = (px = 8) => `polygon(${px}px 0, 100% 0, calc(100% - ${px}px) 100%, 0 100%)`;
-/** 右向箭头式斜切（右侧切角更深） */
-export const slantEdge = (px = 10) => `polygon(0 0, 100% 0, calc(100% - ${px}px) 100%, 0 100%)`;
 
 /** 区层色温（⑩）：等级 → 主色/辅色/背景端色 */
 export const STRATUM_PALETTE: Record<number, { accent: string; accentRgb: string; deep: string; mist: string }> = {
@@ -62,46 +59,6 @@ export function WarGhost({ text, className, style }: { text: string; className?:
     >
       {text}
     </span>
-  );
-}
-
-// ── 斜切分段量表（⑤ HP/失衡通用基元） ───────────────────────
-interface SlantGaugeProps {
-  value: number;
-  max: number;
-  segments?: number;
-  height?: number;
-  onColor: string;
-  offColor?: string;
-  glow?: string;
-  /** 分段间隙 */
-  gap?: number;
-}
-
-export function SlantGauge({ value, max, segments = 12, height = 10, onColor, offColor = 'rgba(255,255,255,0.09)', glow, gap = 2 }: SlantGaugeProps) {
-  const litExact = Math.max(0, Math.min(segments, (value / Math.max(1, max)) * segments));
-  const lit = Math.ceil(litExact);
-  return (
-    <div className="flex w-full" style={{ gap }}>
-      {Array.from({ length: segments }, (_, i) => {
-        const on = i < lit;
-        const partial = i === lit - 1 && litExact % 1 !== 0;
-        return (
-          <motion.span
-            key={i}
-            layout
-            className="flex-1"
-            animate={{ opacity: on ? (partial ? 0.75 : 1) : 1 }}
-            style={{
-              height,
-              clipPath: slantPoly(Math.min(5, height * 0.45)),
-              background: on ? onColor : offColor,
-              boxShadow: on && glow ? `0 0 6px ${glow}` : 'none',
-            }}
-          />
-        );
-      })}
-    </div>
   );
 }
 

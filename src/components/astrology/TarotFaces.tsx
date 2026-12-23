@@ -133,7 +133,7 @@ export function P5Face(p: TarotFaceProps) {
         <polygon points={`0,${VB_H - 96} ${VB_W},${VB_H - 128} ${VB_W},${VB_H - 108} 0,${VB_H - 74}`} fill={P5R.red} opacity="0.9" />
       </g>
 
-      {/* 中心：黑 → 红 → 纸 三环星（同 P5RingStar 的叠法，尖角处自然更厚） */}
+      {/* 中心：黑 → 红 → 纸 三环星（一层层往里缩，尖角处自然更厚） */}
       <polygon points={starPts(cx, cy, 74, -90 - 7)} fill={P5R.ink} />
       <polygon points={starPts(cx, cy, 60, -90 - 7)} fill={P5R.red} />
       <polygon points={starPts(cx, cy, 42, -90 - 7)} fill={P5R.paper} />
