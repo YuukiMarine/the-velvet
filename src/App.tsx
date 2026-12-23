@@ -3,12 +3,9 @@ import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { useCloudStore } from '@/store/cloud';
-import { readLastSync, trySyncInBackground, tryCatchUp, beginBoot, noteBootLoaded, resolveConflictKeepLocal, resolveConflictKeepCloud, acceptDiffKeepLocal, acceptDiffKeepCloud } from '@/services/sync';
+import { readLastSync, trySyncInBackground, tryCatchUp, beginBoot, noteBootLoaded } from '@/services/sync';
 import { pb as pbClient } from '@/services/pocketbase';
-import { SyncStatusBadge } from '@/components/auth/SyncStatusBadge';
-import { ConflictDialog } from '@/components/auth/ConflictDialog';
-import { SyncMergeSheet } from '@/components/auth/SyncMergeSheet';
-import { SyncDiffDialog } from '@/components/auth/SyncDiffDialog';
+import { SyncHost } from '@/components/sync/SyncHost';
 import { Sidebar, BottomNav } from '@/components/Navigation';
 // 欢迎页 / 黑猫窗 / 回归面板改按需分包（第 4 轮，主包瘦身）：都不在首屏关键路径上
 const WelcomeModal = lazy(() => import('@/components/WelcomeModal').then(m => ({ default: m.WelcomeModal })));
@@ -529,7 +526,7 @@ function App() {
       if (today !== lastDateRef.current) {
         lastDateRef.current = today;
         // 第 38 批 i：跨日的重载 / 清扫会动本机数据——先追平云端（限时 1.5 秒；没有别的设备在用时内部一小时才看一次），
-        // 让它们跑在新数据上，不然同一张表又成了「两边都改过」
+        // 让它们跑在新数据上，别拿旧数据又改一遍
         await Promise.race([tryCatchUp({ fresh: true }), new Promise<void>(r => setTimeout(r, 1500))]);
         await loadData();
         await loadDailyDivination(); // 换日后重置今日塔罗状态
@@ -1112,12 +1109,8 @@ function App() {
             </>
           )}
 
-          {/* 云同步：浮动状态徽章 + 冲突解决弹窗（全局，无论 WelcomeModal 或主界面都可见） */}
-          <SyncStatusBadge />
-          <GlobalConflictDialog />
-          {/* 「和云端对一对」（查阅并合并）：账号页入口 / 推送发现别处改过时打开 */}
-          <SyncMergeSheet />
-          <GlobalDiffDialog />
+          {/* 云同步：合好了顶上说一句；真要问的和「同步记录」是面板（第 38 批 gg）。欢迎页上登录也要看得见，所以挂在最外层 */}
+          <SyncHost />
           {/* dev 临时件已随收官下架（2026-08-01 用户口径）；斜界调参（SlantTuner）仍在
               components/dev/ 备查。星形撕页演示与原语样品间连同其专属库
               （StarTearOverlay/motifs）已删（v2.7 审计：生产零引用，星形技法在
@@ -1634,51 +1627,6 @@ const GlobalCallingCardCutIn = () => {
         // markCallingCardCutInShown 在 CutIn 内部已调用；这里只是触发 state 切换
         setActiveId(null);
       }}
-    />
-  );
-};
-
-/** 订阅 cloudStore.conflictPending 全局呈现冲突解决弹窗 */
-const GlobalConflictDialog = () => {
-  const pending = useCloudStore(s => s.conflictPending);
-  const setPending = useCloudStore(s => s.setConflictPending);
-  return (
-    <ConflictDialog
-      isOpen={pending}
-      onClose={() => setPending(false)}
-      onKeepLocal={async () => {
-        await resolveConflictKeepLocal();
-        setPending(false);
-      }}
-      onKeepCloud={async () => {
-        await resolveConflictKeepCloud();
-        setPending(false);
-      }}
-    />
-  );
-};
-
-/** 订阅 cloudStore.diffWarning 全局呈现条目差异提示 */
-const GlobalDiffDialog = () => {
-  const diff = useCloudStore(s => s.diffWarning);
-  const setDiff = useCloudStore(s => s.setDiffWarning);
-  return (
-    <SyncDiffDialog
-      isOpen={!!diff}
-      diff={diff}
-      onKeepLocal={async () => {
-        await acceptDiffKeepLocal();
-        setDiff(null);
-      }}
-      onKeepCloud={async () => {
-        await acceptDiffKeepCloud();
-        setDiff(null);
-      }}
-      onReview={() => {
-        setDiff(null);
-        useCloudStore.getState().openMerge(null);
-      }}
-      onDismiss={() => setDiff(null)}
     />
   );
 };

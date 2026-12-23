@@ -1025,7 +1025,7 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-toast {
   --r: 13px; --c: var(--lk-c-btn); --bg: var(--lk-toast);
   pointer-events: auto; display: flex; align-items: center; gap: 10px; width: 100%; max-width: 420px; min-height: 50px; padding: 4px 8px 4px 16px;
-  font-size: 14px; font-weight: 700; color: var(--lk-toast-ink);
+  font-size: 14px; font-weight: 700; color: var(--lk-toast-ink); white-space: pre-line;
 }
 .lk-toast > .act { margin-left: auto; flex: none; min-height: 40px; padding: 0 14px; font-weight: 800; color: var(--lk-toast-act); }
 :root[data-ui-channel="p3"] .lk-toast { --r: 0; }

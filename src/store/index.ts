@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { Table } from 'dexie';
 import { User, Attribute, Activity, Achievement, Skill, Settings, ThemeType, AttributeId, AttributeNamesKey, DailyEvent, Todo, TodoCompletion, TodoStep, FateCandidate, BigDealClearPayload, PeriodSummary, SummaryPeriod, SummaryPromptPreset, WeeklyGoal, WeeklyGoalItem, Persona, Shadow, BattleState, TowerStratum, StratumNode, DailyDivination, LongReading, LongReadingFollowUp, FateGlimpse, Confidant, ConfidantEvent, ConfidantBuff, CounselSession, CounselMessage, CounselArchive, CallingCard, NotifSlot, LedgerEntry, Budget, SpendWorth, LedgerAsset, LedgerAccount, LedgerAccountKind, LedgerCycleRule, LedgerMetaRow, Wish, WishProgressPoint, WishProgressSource, WishProgressCutPayload, WishProposalPayload, ReturnPayload, ReturnTier, BackfillEntry, BattleArsenal, ChainKey, AffixKind, NavigatorPreset, NavigatorMemo, NavigatorSessionRow, RelicInstance, FinalBossFlaw, FinalePhase , MoonShadowState , SeasonStamp, Quest, TarotOrientation, CloudProfile } from '@/types';
 import { TAROT_BY_ID } from '@/constants/tarot';
 import { summarizeCounsel, type CounselContext, type CounselConfidantBrief, type CounselRecentEvent } from '@/utils/counselAI';
@@ -28,7 +29,7 @@ import { accountBalances, buildAccounts, missingAccountNames, normalizeAccountNa
 import { chatComplete, getAIConfig, type AIConfig, type AIMessage } from '@/utils/aiClient';
 import { keepLocalAISecrets } from '@/utils/aiSecrets';
 import { clearLocalDataCaches } from '@/utils/localCaches';
-import { forgetSyncBook } from '@/services/syncState';
+import { forgetSyncBook, NO_REVIEW } from '@/services/syncState';
 import { BACKUP_VERSION, BACKUP_TABLE_KEYS, slimSessionRow } from '@/services/backupFormat';
 import { syncCustomProvider } from '@/utils/aiProviders';
 import { buildSummaryRequest as buildSummaryRequestAI, getActiveSummaryPreset as getActiveSummaryPresetAI, type SummaryRequestData } from '@/utils/summaryAI';
@@ -93,6 +94,8 @@ export const ALL_LOCAL_TABLES = [
   'quests',
   // 未缔结在线好友的自裁卡面（本地缓存；第 31 批补进来：以前「清空数据」清不掉别人的头像）
   'onlineCardFaces',
+  // 第 38 批 gg 同步的底和同步记录（本地专属；不上云、不进主备份）：本机数据整体换掉时一起清
+  'syncBase', 'syncLog',
 ] as const;
 
 /** 新建 / 修改账户时能填的字段（第 38 批 k） */
@@ -995,6 +998,18 @@ async function decayOnce(get: () => AppState): Promise<AttributeId[]> {
   });
   if (decayed.length) await get().loadData();
   return decayed;
+}
+
+/**
+ * 只留这一行的表（面具 / 心魔）：别的行清掉、这一行改写。不先整张清空——那样每次存都算「新建」，
+ * 同步要的「最后一次真改动是什么时候」就盖不上了（见 db/touch）。
+ */
+async function putOnly<T extends { id: string }>(table: Table<T>, row: T): Promise<void> {
+  await db.transaction('rw', table, async () => {
+    const others = (await table.toCollection().primaryKeys()).filter(k => k !== row.id);
+    if (others.length) await table.bulkDelete(others as never);
+    await table.put(row);
+  });
 }
 
 // ── 记录顺带写下的「升级」行 ──
@@ -3445,7 +3460,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     // 账本不作数了——留着的话，清空后的空表会被判成「本机删光了」去覆盖云端。忘掉之后回到「没对过账」：两边不一样就问用户
     forgetSyncBook();
     // 账号页「还有几张表没合上」的名单跟着账本一起作废（内存里那份也清掉）
-    void import('@/store/cloud').then(m => m.useCloudStore.getState().setPendingReview({ both: [], guarded: [] })).catch(() => { /* ignore */ });
+    void import('@/store/cloud').then(m => m.useCloudStore.getState().setPendingReview(NO_REVIEW)).catch(() => { /* ignore */ });
     // 黑猫是独立 store：表清了，内存里的人格列表/消息流还留着，不重置会出现
     //「数据已清空但猫还在接着上一句说」的错乱。人格表「读过了」的标记也要撤掉，不然导入回来的自定义人格要重启才读得到
     try {
@@ -3734,6 +3749,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     for (const t of ALL_LOCAL_TABLES) {
       if (t === 'bgmTracks') continue; // 导入音乐的 Blob（最多 120MB）不进内存快照：导入时不清它，也不需要恢复
       if (t === 'navigatorMessages') continue; // 助手的聊天原文（第 38 批起一直留着，可能带图、很大）同口径：导入时不清它
+      if (t === 'syncBase' || t === 'syncLog') continue; // 同步自己的账：跟着同步账本一起作废，导入失败也不用恢复（下次同步重新记）
       snapshot[t] = await db.table(t).toArray();
     }
 
@@ -5858,14 +5874,12 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   savePersona: async (persona: Persona) => {
-    await db.personas.clear();
-    await db.personas.put(persona);
+    await putOnly(db.personas, persona);
     set({ persona });
   },
 
   saveShadow: async (shadow: Shadow) => {
-    await db.shadows.clear();
-    await db.shadows.put(shadow);
+    await putOnly(db.shadows, shadow);
     set({ shadow });
   },
 

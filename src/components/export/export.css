@@ -39,7 +39,7 @@
   .xp-grid { gap: 6px; }
   .xp-tile { padding-left: 9px; }
   .xp-tile b { font-size: 12.5px; letter-spacing: -.02em; }
-  .xp-days .lk-pick > svg:first-child { display: none; }
+  .xp-days .lk-pick > svg:first-child { display: none !important; } /* LkIcon 自带内联 display */
   :root[data-ui-channel="p3"] .xp-tile { padding-left: 10px; }
 }
 

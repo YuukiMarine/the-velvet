@@ -1,5 +1,8 @@
 import Dexie, { Table } from 'dexie';
+import { installTouch } from './touch';
 import { User, Attribute, Activity, Achievement, Skill, DailyEvent, DailyDivination, LongReading, FateGlimpse, Settings, Todo, TodoCompletion, PeriodSummary, WeeklyGoal, Persona, Shadow, BattleState, Confidant, ConfidantEvent, CounselSession, CounselArchive, CallingCard, LedgerEntry, Budget, LedgerAsset, LedgerAccount, LedgerMetaRow, Wish, NavigatorSessionRow, NavigatorMessageRow, NavigatorMemo, NavigatorPreset, TowerStratum, OnlineCardFace, ActivityImage, ActivityImageData, SeasonStamp, Quest, BgmTrack, NavigatorActionRow } from '@/types';
+import type { SyncBaseRow } from '@/services/syncBase';
+import type { SyncLogRow } from '@/services/syncLog';
 
 export class PGTDatabase extends Dexie {
   users!: Table<User>;
@@ -42,6 +45,8 @@ export class PGTDatabase extends Dexie {
   activityImages!: Table<ActivityImage>;            // v2.7.0.6 记录配图（元数据 + 缩略图；本地专属）
   activityImageData!: Table<ActivityImageData>;     // v2.7.0.6 记录配图原图（灯箱才取；本地专属）
   bgmTracks!: Table<BgmTrack>;                      // v19 导入音乐（Blob；本地专属，不上云不备份）
+  syncBase!: Table<SyncBaseRow>;                    // v23 同步的底（上次两边对齐时每张表的样子；本地专属，不上云不备份）
+  syncLog!: Table<SyncLogRow>;                      // v23 同步记录 + 没用上的那一份（留 7 天；同上）
 
   constructor() {
     super('PGTDatabase');
@@ -346,6 +351,16 @@ export class PGTDatabase extends Dexie {
     this.version(22).stores({
       ledgerMeta: 'id'
     });
+
+    // v23（第 38 批 gg）：同步要逐条合并，得知道「上次两边对齐时是什么样」（syncBase：一张表一行 JSON），
+    // 没用上的那一份留 7 天能换回来（syncLog）。都是同步自己的账：本地专属，不进 SYNC_TABLES、不进主备份；
+    // 清空数据 / 导入备份时一起清（在 ALL_LOCAL_TABLES 里）——数据整体换了一份，它们就不作数了。
+    this.version(23).stores({
+      syncBase: 'id',
+      syncLog: 'id, at'
+    });
+
+    installTouch(this);
   }
 }
 

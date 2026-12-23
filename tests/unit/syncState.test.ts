@@ -1,13 +1,13 @@
 /**
- * 同步账本与判定的纯函数（第 38 批 i）：内容指纹、逐表判定、缩水保护、账本读写、合并引擎的比较口径。
- * 场景级的行为（丢回执、两台设备、登录…）在 syncReconcile.test.ts。
+ * 同步账本与判定的纯函数（第 38 批 i）：内容指纹、逐表判定、缩水保护、账本读写、比较口径。
+ * 场景级的行为（丢回执、两台设备、登录…）在 syncReconcile.test.ts，逐条合并在 syncRows.test.ts。
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   fingerprintRows, hashString, judge, shrinksTooMuch, loadBook, saveBook, settleTable, dropTable, forgetSyncBook,
-  hasRecentPeer, readPeerAt, readPendingReview, savePendingReview, PEER_WINDOW_MS, type JudgeInput,
+  hasRecentPeer, readPeerAt, readPendingReview, savePendingReview, NO_REVIEW, PEER_WINDOW_MS, type GuardedTable, type JudgeInput,
 } from '@/services/syncState';
-import { comparableRow, mergeMemoBookkeeping, mergeTable, SETTINGS_DEVICE_KEYS, SETTINGS_VOLATILE_KEYS } from '@/services/syncMerge';
+import { comparableRow, mergeMemoBookkeeping, SETTINGS_DEVICE_KEYS, SETTINGS_VOLATILE_KEYS } from '@/services/syncMerge';
 
 type Row = Record<string, unknown>;
 
@@ -241,7 +241,7 @@ describe('账本', () => {
     expect(loadBook('u1', null).base).toEqual({});
     store.set('velvet:syncBook', JSON.stringify({ v: 1, owner: 'u1', seen: [1], base: { a: 1, b: 'ok' }, rows: { a: 'x', b: 3 }, pending: null }));
     expect(loadBook('u1', null)).toEqual({ v: 1, owner: 'u1', seen: {}, base: { b: 'ok' }, rows: { b: 3 }, pending: {} });
-    savePendingReview('u1', { both: ['todos'], guarded: [] });
+    savePendingReview('u1', { archives: true, guarded: [] });
     store.set('velvet:cloudSeen', '{}');
     forgetSyncBook();
     expect(store.size).toBe(0);
@@ -255,8 +255,8 @@ describe('账本', () => {
     expect(book.base).toEqual({});
     expect(() => saveBook(book)).not.toThrow();
     expect(() => forgetSyncBook()).not.toThrow();
-    expect(readPendingReview('u1')).toEqual({ both: [], guarded: [] });
-    expect(() => savePendingReview('u1', { both: ['a'], guarded: [] })).not.toThrow();
+    expect(readPendingReview('u1')).toEqual(NO_REVIEW);
+    expect(() => savePendingReview('u1', { archives: true, guarded: [] })).not.toThrow();
   });
 
   it('「最近有别的设备在写」：14 天内见过才算', () => {
@@ -267,45 +267,36 @@ describe('账本', () => {
     expect(hasRecentPeer({ peerAt: now - PEER_WINDOW_MS }, now)).toBe(false);
   });
 
-  it('待定名单按账号记；空名单 = 删掉', () => {
-    savePendingReview('u1', { both: ['todos'], guarded: ['activities'] });
-    expect(readPendingReview('u1')).toEqual({ both: ['todos'], guarded: ['activities'] });
-    expect(readPendingReview('u2')).toEqual({ both: [], guarded: [] });
-    expect(readPendingReview(null)).toEqual({ both: [], guarded: [] });
-    savePendingReview('u1', { both: [], guarded: [] });
+  it('等用户定的事按账号记；没有了 = 删掉；上一版的格式当没有', () => {
+    const guarded: GuardedTable[] = [{ key: 'activities', dir: 'push', local: 18, cloud: 30, lost: 12 }];
+    savePendingReview('u1', { archives: false, guarded });
+    expect(readPendingReview('u1')).toEqual({ archives: false, guarded });
+    expect(readPendingReview('u2')).toEqual(NO_REVIEW);
+    expect(readPendingReview(null)).toEqual(NO_REVIEW);
+    savePendingReview('u1', { archives: true, guarded: [] });
+    expect(readPendingReview('u1')).toEqual({ archives: true, guarded: [] });
+    savePendingReview('u1', NO_REVIEW);
     expect(store.has('velvet:syncReview')).toBe(false);
+    store.set('velvet:syncReview', JSON.stringify({ owner: 'u1', both: ['todos'], guarded: ['activities'] }));
+    expect(readPendingReview('u1')).toEqual(NO_REVIEW);
   });
 });
 
-describe('合并引擎的比较口径（和自动同步同一个）', () => {
-  const opts = { conflictWins: 'local' as const, dropOnlyCloud: new Set<string>() };
-
-  it('设置只差簿记 / 设备开关：算一样，留本机那行', () => {
-    const local: Row = { id: 'default', darkMode: true, lastOpenedAt: 'L', syncWishesToCloud: true };
-    const cloud: Row = { id: 'default', darkMode: true, lastOpenedAt: 'C', ledgerSpToday: 4 };
-    const r = mergeTable('settings', [local], [cloud], opts);
-    expect(r.stats.conflict).toBe(0);
-    expect(r.stats.same).toBe(1);
-    expect(r.rows).toEqual([local]);
+describe('两边各加各的表（点数、SP、打卡）', () => {
+  const at = (more: Partial<JudgeInput>): JudgeInput => ({ local: 'x', cloud: 'x', base: 'b', pending: undefined, versionUnchanged: false, canAutoSide: false, localEmpty: false, cloudEmpty: false, adds: true, ...more });
+  it('两边碰巧变得一样、又都和基线不一样：两份增量，要合', () => {
+    expect(judge(at({}))).toBe('both');
+    expect(judge(at({ adds: false }))).toBe('same');
   });
-
-  it('设置真的不同：算冲突，按选的一边', () => {
-    const local: Row = { id: 'default', darkMode: true };
-    const cloud: Row = { id: 'default', darkMode: false };
-    expect(mergeTable('settings', [local], [cloud], opts).stats.conflict).toBe(1);
-    expect(mergeTable('settings', [local], [cloud], { ...opts, conflictWins: 'cloud' }).rows).toEqual([cloud]);
+  it('正是本机上次写上去的那份 / 没有基线 / 版本没变：真的一样', () => {
+    expect(judge(at({ pending: 'x' }))).toBe('same');
+    expect(judge(at({ base: undefined }))).toBe('same');
+    expect(judge(at({ base: 'x' }))).toBe('same');
+    expect(judge(at({ versionUnchanged: true }))).toBe('same');
   });
+});
 
-  it('调用方给的口径（这台设备不传的字段）：云端多带的不算不同，合出来的仍是本机那行', () => {
-    const local: Row = { id: 'default', darkMode: true };
-    const cloud: Row = { id: 'default', darkMode: true, summaryApiKey: 'sk-别的设备传的' };
-    const strip = (_t: string, row: Row): Row => { const { summaryApiKey: _k, ...rest } = row; void _k; return rest; };
-    expect(mergeTable('settings', [local], [cloud], opts).stats.conflict).toBe(1);
-    const r = mergeTable('settings', [local], [cloud], { ...opts, comparable: strip });
-    expect(r.stats.conflict).toBe(0);
-    expect(r.rows).toEqual([local]);
-  });
-
+describe('比较口径', () => {
   it('助手记忆的召回簿记：同一条取两边大的，别的字段照 base', () => {
     const mine: Row = { id: 'm1', text: '喜欢喝茶', recallCount: 5, usedCount: 1, lastRecalledAt: '2026-12-02T00:00:00.000Z', followUpOffered: 1 };
     const theirs: Row = { id: 'm1', text: '喜欢喝热茶', recallCount: 2, usedCount: 4, lastRecalledAt: '2026-12-01T00:00:00.000Z', followUpOffered: 2 };

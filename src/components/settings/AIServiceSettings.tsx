@@ -599,7 +599,7 @@ export function AIServiceSettings({ openConnection = false }: {
               <p className="text-[11px] font-bold leading-relaxed text-primary" data-testid="custom-model-note">{customModelNote}</p>
             )}
             <p className="text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
-              Key 保存在这台设备上，也会跟着本地备份走；默认不上云，在「账号与数据」的「云同步 · 数据类目选择」里打开「AI 模型 API」才会随同步上传。
+              Key 保存在这台设备上，也会跟着本地备份走；默认不上云，在「账号与数据」的「同步哪些内容」里打开「AI 的 API Key」才会随同步上传。
               测试连接成功后这家会亮绿灯（换 Key 需重新测试）。
             </p>
           </div>

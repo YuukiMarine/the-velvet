@@ -7,7 +7,7 @@
  *   · 本机删了一条（过期的本周目标自动清掉、撤销一次打卡……）：云端条数比本机多 → 被当成「推上去会丢」。
  * 现在改成看**内容**：每张表按行算指纹（与行的顺序无关），记下「上次同步完两边一致时」的那份（基线），
  * 于是每张表都能分清是 本机变了 / 云端变了 / 两边都变了 / 其实一样：
- *   same → 不动；push → 只推这一张；pull → 只拉这一张；both → 才需要用户「对一对」。
+ *   same → 不动；push → 只推这一张；pull → 只拉这一张；both → 逐条合起来（第 38 批 gg，见 syncPlan）。
  * 写云端之前先登记「正要写的是哪一份」（pending），写完一张记一张——中途断了，下次也认得出云端那份是自己写的。
  */
 import { comparableRow, stableStringify } from './syncMerge';
@@ -80,7 +80,16 @@ export interface JudgeInput {
   canAutoSide: boolean;
   localEmpty: boolean;
   cloudEmpty: boolean;
+  /** 两边各加各的表（syncRows 的 ADDS） */
+  adds?: boolean;
 }
+
+/**
+ * 两边都和基线不一样、又变成了一模一样的：各自动过，只是碰巧动得一样（两台各删了同一条、各加了同样多的点）。
+ * 正是本机上次写上去的那份（回执丢了）不算——那才是真的「一样」。
+ */
+export const movedAlike = (i: Pick<JudgeInput, 'local' | 'cloud' | 'base' | 'pending' | 'versionUnchanged'>): boolean =>
+  i.local === i.cloud && !i.versionUnchanged && i.base !== undefined && i.local !== i.base && i.cloud !== i.pending;
 
 /** 一张表该怎么办 */
 export function judge(i: JudgeInput): Verdict {
@@ -88,7 +97,8 @@ export function judge(i: JudgeInput): Verdict {
   if (i.cloud === null) return i.localEmpty ? 'same' : 'push';
   // 没下载：云端还是基线那份，只看本机变没变
   if (i.cloud === undefined) return i.local === i.base ? 'same' : 'push';
-  if (i.local === i.cloud) return 'same';
+  // 各加各的表（SP、打卡次数）：两台各加了同样多，结果碰巧一模一样——那是两份增量，不是「没差别」
+  if (i.local === i.cloud) return i.adds && movedAlike(i) ? 'both' : 'same';
   // 版本号没变 = 云端是本机上次推 / 拉时的那份，没人动过：差出来的只能是本机后来的改动
   if (i.versionUnchanged) return i.base !== undefined && i.local === i.base ? 'same' : 'push';
   // 版本号变了，但内容正是本机上次写上去的那份：回执丢了 / 写到一半被杀，不是别处改的
@@ -213,27 +223,40 @@ export function forgetSyncBook(): void {
   } catch { /* ignore */ }
 }
 
-// ── 等用户定夺的表 ───────────────────────────────────────────────────────────
+// ── 等用户定的事 ─────────────────────────────────────────────────────────────
+
+/** 一同步就会让某一边少掉一大截、先没动的一张表 */
+export interface GuardedTable {
+  key: string;
+  /** push = 这台少了，推上去云端也会跟着少；pull = 云端少了，拉下来这台也会跟着少 */
+  dir: 'push' | 'pull';
+  local: number;
+  cloud: number;
+  /** 会少掉几条 */
+  lost: number;
+}
 
 /**
- * 自动同步没敢动的表：both = 两边都改过；guarded = 同步会让某一边少掉一大截。
- * 弹窗 24 小时只提一次，这份名单常驻在账号页——不然状态写着「已同步」，其实有几张表还悬着。
+ * 自动同步没敢替用户定的（第 38 批 gg 起只剩两种）：guarded = 一下少了很多；archives = 这台设备和这个账号没对过账、两边各有一份档案。
+ * 弹窗 24 小时只提一次，这份名单常驻在账号页——不然状态写着「已同步」，其实还悬着。
  */
-export interface PendingReview { both: string[]; guarded: string[] }
-export const NO_REVIEW: PendingReview = { both: [], guarded: [] };
+export interface PendingReview { archives: boolean; guarded: GuardedTable[] }
+export const NO_REVIEW: PendingReview = { archives: false, guarded: [] };
+export const hasReview = (r: PendingReview): boolean => r.archives || r.guarded.length > 0;
 const REVIEW_KEY = 'velvet:syncReview';
-const strList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 
-/** 读名单（按账号记：不是 owner 的那份当没有） */
+/** 读名单（按账号记：不是 owner 的那份当没有；上一版的格式也当没有——那几张表下次同步就自己合了） */
 export function readPendingReview(owner: string | null | undefined): PendingReview {
   const raw = readJson(REVIEW_KEY);
   if (!owner || !isRecord(raw) || raw.owner !== owner) return NO_REVIEW;
-  return { both: strList(raw.both), guarded: strList(raw.guarded) };
+  const guarded = (Array.isArray(raw.guarded) ? raw.guarded : []).filter((g): g is GuardedTable =>
+    isRecord(g) && typeof g.key === 'string' && (g.dir === 'push' || g.dir === 'pull') && typeof g.lost === 'number');
+  return raw.archives === true || guarded.length ? { archives: raw.archives === true, guarded } : NO_REVIEW;
 }
 
 export function savePendingReview(owner: string, review: PendingReview): void {
   try {
-    if (review.both.length || review.guarded.length) localStorage.setItem(REVIEW_KEY, JSON.stringify({ owner, both: review.both, guarded: review.guarded }));
+    if (hasReview(review)) localStorage.setItem(REVIEW_KEY, JSON.stringify({ owner, ...review }));
     else localStorage.removeItem(REVIEW_KEY);
   } catch { /* ignore */ }
 }
