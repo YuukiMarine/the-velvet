@@ -16,7 +16,8 @@ import { LkIcon } from '@/components/ledger/ui/icons';
 import { elapsedSec, fmtClock, isPaused, progressOf, remainingSec } from '@/utils/trial';
 import { pauseTrial, resumeTrial, useTrialStore } from '@/utils/trialRun';
 import { MoonDot } from './art';
-import { useNow, usePhoneLayout, useSettleWhenDue } from './hooks';
+import { usePhoneLayout } from '@/ui/usePhoneLayout';
+import { useNow, useSettleWhenDue } from './hooks';
 import './where';
 import './strip.css';
 

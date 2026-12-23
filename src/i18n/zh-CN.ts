@@ -454,6 +454,11 @@ export const zhCN = {
   'record.cal.kept': '记了 {n} 条，+{pts}',
   'record.cal.due': '{n} 件到期',
   'record.cal.sum': '这个月记了 {d} 天 · +{pts}',
+  'record.cal.none': '这个月没有记录',
+  'record.cal.total': '合计',
+  'record.cal.total.word': 'TOTAL',
+  'record.cal.word': 'CALENDAR',
+  'record.cal.now': 'TODAY',
   /** 一条记录是怎么来的：kind 是全名，short 是行首那一小格里的 */
   'record.kind.achievement': '成就解锁',
   'record.kind.skill': '技能解锁',

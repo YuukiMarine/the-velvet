@@ -3696,6 +3696,31 @@
        "description": "原文：这个月记了 {d} 天 · +{pts}",
        "maxLength": 400
       },
+      "record.cal.none": {
+       "type": "string",
+       "description": "原文：这个月没有记录",
+       "maxLength": 400
+      },
+      "record.cal.total": {
+       "type": "string",
+       "description": "原文：合计",
+       "maxLength": 400
+      },
+      "record.cal.total.word": {
+       "type": "string",
+       "description": "原文：TOTAL",
+       "maxLength": 400
+      },
+      "record.cal.word": {
+       "type": "string",
+       "description": "原文：CALENDAR",
+       "maxLength": 400
+      },
+      "record.cal.now": {
+       "type": "string",
+       "description": "原文：TODAY",
+       "maxLength": 400
+      },
       "record.kind.achievement": {
        "type": "string",
        "description": "原文：成就解锁",

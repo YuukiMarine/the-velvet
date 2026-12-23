@@ -401,6 +401,11 @@ export const en: Partial<Record<CopyKey, string>> = {
   'record.cal.kept': '{n, plural, one{# entry} other{# entries}}, +{pts}',
   'record.cal.due': '{n} due',
   'record.cal.sum': '{d, plural, one{# day} other{# days}} logged this month · +{pts}',
+  'record.cal.none': 'Nothing logged this month',
+  'record.cal.total': 'Total',
+  'record.cal.total.word': 'TOTAL',
+  'record.cal.word': 'CALENDAR',
+  'record.cal.now': 'TODAY',
 
   'record.kind.achievement': 'Achievement',
   'record.kind.skill': 'New skill',

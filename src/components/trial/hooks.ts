@@ -1,16 +1,12 @@
 /**
  * 试炼界面用的几个小钩子（第 38 批 v）：走字的钟、屏幕常亮、没人碰就暗下去、状态栏跟着入夜。
  */
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { isPhoneLayout, subscribeLayoutMode } from '@/ui/layoutMode';
+import { useEffect, useRef, useState } from 'react';
 import { overrideBarStyle } from '@/utils/nativeBars';
 import type { TrialRun } from '@/utils/trial';
 import { isPaused, nextDueAt } from '@/utils/trial';
 import { keepScreenOn } from '@/utils/trialNative';
 import { settleIfDue, useTrialStore } from '@/utils/trialRun';
-
-/** 现在是不是手机布局（有底栏）；开关左侧栏、转屏时跟着变 */
-export const usePhoneLayout = (): boolean => useSyncExternalStore(subscribeLayoutMode, isPhoneLayout, () => true);
 
 /** 现在几点。有钟在走才每秒走一次字，卡在整秒的边上换（数字不会忽快忽慢） */
 export function useNow(run: TrialRun | null): number {

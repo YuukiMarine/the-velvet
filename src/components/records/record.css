@@ -2,6 +2,8 @@
 /* 滚出屏幕的日子跳过排版和绘制（一个月上百条时省一大截），占位高度先估着。
    这么一来超出这层的东西都会被裁掉，而列表的底板、按住的那条都会往两边伸，所以把这层放宽到贴着屏幕边 */
 .rc-day { content-visibility: auto; contain-intrinsic-size: auto 190px; margin-left: -16px; margin-right: -16px; padding: 2px 16px; } .rc-day + .rc-day { margin-top: 12px; } .rc-month { margin-bottom: 22px; }
+/* 黄频道的月历圆盘会往下垂到列表后面 */
+.rc { position: relative; }
 /* 往年：年份是大标题，底下的月份小一号 */
 .rc-year { margin-top: 34px; } .rc-year .rc-month > .pt-head { width: 125%; transform: scale(.8); transform-origin: 0 50%; }
 .rc-sky { display: inline-flex; align-items: center; gap: 4px; vertical-align: -2px; } .rc-sky > svg { flex: none; }

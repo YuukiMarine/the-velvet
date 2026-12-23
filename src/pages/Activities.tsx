@@ -15,6 +15,7 @@ import { ImageLightbox } from '@/components/ImageLightbox';
 import { filterCount, filterRecords, isFiltering, NO_FILTER } from '@/components/records/filter';
 import type { RecordFilter } from '@/components/records/filter';
 import { FilterSheet, sourceName } from '@/components/records/FilterSheet';
+import { pointsOf } from '@/components/records/kinds';
 import { MonthCal } from '@/components/records/MonthCal';
 import type { DueTask } from '@/components/records/MonthCal';
 import { RecordList } from '@/components/records/RecordList';
@@ -108,15 +109,14 @@ export const ActivitiesView = () => {
 
   const stepsOf = (deal: string) => activities.filter((a) => a.category === 'bigdeal_step' && a.bigDealId === deal).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   const row = (a: Activity, i: number) => <RecordRow key={a.id} a={a} i={i} stepsOf={stepsOf} onMenu={() => setMenuId(a.id)} onImage={(index) => setLight({ id: a.id, index })} />;
-  /** 月历底下：选中那天到期的任务、记下的事 */
-  const dayList = (due: DueTask[]) => {
-    if (!day) return null;
-    const [, m, d] = day.split('-').map(Number), list = activities.filter((a) => toLocalDateKey(new Date(a.date)) === day);
+  /** 月历里某一天到期的任务、记下的事 */
+  const dayList = (on: string, due: DueTask[]) => {
+    const [, m, d] = on.split('-').map(Number), list = activities.filter((a) => toLocalDateKey(new Date(a.date)) === on), pts = list.reduce((s, a) => s + pointsOf(a), 0);
     return (
-      <div className="mc-list" key={day}>
+      <div className="mc-list" key={on}>
         <QuestList ghost={String(d)}>
-          <QuestCap>{`${m}/${d}${day === today ? ` ${t('record.today')}` : ''}`}</QuestCap>
-          {due.map((x, i) => <div key={x.id} data-cal-due-list><QuestRow i={i} title={x.title} name={t('record.day.due')} glyph={<QuestStar />} notes={[t('record.day.due')]} tail={x.deadlineTime ? { big: x.deadlineTime, hot: day === today } : undefined} /></div>)}
+          <QuestCap>{[`${m}/${d}${on === today ? ` ${t('record.today')}` : ''}`, pts > 0 && `+${pts}`].filter(Boolean).join(' · ')}</QuestCap>
+          {due.map((x, i) => <div key={x.id} data-cal-due-list><QuestRow i={i} title={x.title} name={t('record.day.due')} glyph={<QuestStar />} notes={[t('record.day.due')]} tail={x.deadlineTime ? { big: x.deadlineTime, hot: on === today } : undefined} /></div>)}
           {list.map((a, i) => row(a, i + due.length))}
           {!list.length && !due.length && <QuestEmpty text={t('record.day.none')} action={past ? t('record.day.add') : undefined} onTap={past ? () => write(past) : undefined} />}
         </QuestList>
@@ -155,7 +155,7 @@ export const ActivitiesView = () => {
         )}
       </div>
 
-      {showCal && <div className="p5-body-sans"><MonthCal activities={activities} deadlines={dueTasks} selected={day} onSelect={setDay}>{dayList}</MonthCal></div>}
+      {showCal && <div className="p5-body-sans mc-wrap"><MonthCal activities={activities} deadlines={dueTasks} selected={day} onSelect={setDay}>{dayList}</MonthCal></div>}
 
       <RecordList list={shown} all={activities} filtering={isFiltering(live)} onMenu={setMenuId} onImage={(id, index) => setLight({ id, index })} onReset={reset} onAdd={() => write(null)} />
 

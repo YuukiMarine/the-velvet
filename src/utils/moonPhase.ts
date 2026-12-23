@@ -110,6 +110,16 @@ export function daysToFullMoon(from: Date = new Date()): number {
   return Math.round((day(nextFullMoon(from)) - day(from)) / 86400000);
 }
 
+export type MoonMark = 'new' | 'first' | 'full' | 'last';
+const QUARTERS = ['new', 'first', 'full', 'last'] as const;
+
+/** 这一天（本地日）里月亮正好走到新月、上弦、满月、下弦中的哪一个。月历画的就是这几天，满月和上面两个函数是同一天 */
+export function moonMarkOf(y: number, month0: number, day: number): MoonMark | undefined {
+  const quarter = SYNODIC_MS / 4, from = new Date(y, month0, day).getTime() - REFERENCE_NEW_MOON_UTC, to = new Date(y, month0, day + 1).getTime() - REFERENCE_NEW_MOON_UTC;
+  const at = Math.ceil(from / quarter);
+  return at * quarter < to ? QUARTERS[((at % 4) + 4) % 4] : undefined;
+}
+
 /** 月亮的亮面：外缘半圆 + 明暗界线那条椭圆弧，盈亏自己换边。c 是圆心，r 是半径 */
 export function moonLitPath(phase: number, r: number, c: number): string {
   const rx = Math.max(0.01, Math.abs(Math.cos(2 * Math.PI * phase)) * r);
