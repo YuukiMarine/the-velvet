@@ -591,7 +591,8 @@ export function Cooperation() {
           >
             <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-500/10 to-purple-500/5 border border-indigo-500/20">
               <p className="text-sm text-gray-700 dark:text-gray-200 leading-relaxed">
-                每位同伴对应一张塔罗大阿卡纳。记互动会涨亲密度，涨到几个等级会解锁日常加成、战斗道具和永久技能。
+                每一段关系都对应一张塔罗大阿卡纳。记录下 Ta，让这段羁绊随着你的真诚一起成长——
+                亲密度提升会解锁日常加成、战斗道具与永久技能。
               </p>
               <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-2 leading-relaxed">
                 · 22 张大阿卡纳，每位同伴唯一占用一张<br />
@@ -610,11 +611,11 @@ export function Cooperation() {
             <span className="text-base mt-0.5 flex-shrink-0">⚠️</span>
             <div className="flex-1 min-w-0">
               <div className="font-bold text-amber-700 dark:text-amber-300 mb-0.5">
-                有 {materializeBlockers.length} 位 COOP 同伴的卡没生成出来
+                有 {materializeBlockers.length} 位已缔结 COOP 的同伴因塔罗冲突未能生成本地卡片
               </div>
               <div className="text-amber-700/85 dark:text-amber-200/80">
-                {materializeBlockers.map(b => `@${b.otherName}`).join('、')} 要用的塔罗已经被别的同伴占了。
-                把占着的那位归档，或者让对方换一张，下次刷新会自动补上。
+                {materializeBlockers.map(b => `@${b.otherName}`).join('、')} 想占用的塔罗已被其他活跃同伴使用。
+                请先把冲突的同伴归档（或让对方改选塔罗），然后下次刷新会自动补齐。
               </div>
             </div>
           </div>
@@ -778,7 +779,7 @@ export function Cooperation() {
               <div className="text-5xl mb-3 opacity-40">✧</div>
             )}
             <p className={`text-sm ${isP4 ? 'font-black text-[#131313]' : 'text-gray-500 dark:text-gray-400'}`}>
-              {filter === 'archived' ? '没有归档的同伴' : '还没有同伴'}
+              {filter === 'archived' ? '暂无归档的同伴' : '尚未与任何同伴建立羁绊'}
             </p>
             {filter !== 'archived' && (
               p3 ? (

@@ -241,7 +241,7 @@ export function CallingCardEditor({ isOpen, initialCard, onClose }: Props) {
                   ))}
                 </div>
                 <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1.5 leading-relaxed">
-                  {mode === 'deadline' && '只看日期：到那天自动归档'}
+                  {mode === 'deadline' && '只看日期：到那天自动归档（"时之至"）'}
                   {mode === 'todos' && '只看任务：选中的全部做完就自动归档'}
                   {mode === 'both' && '两条都设：哪条先满足就按哪条归档'}
                 </p>

@@ -357,8 +357,8 @@ const materializeCoopBonds = async (bonds: CoopBond[]): Promise<void> => {
         let interpretation: string | undefined;
         let advice: string | undefined;
         if (arcanaChanged) {
-          interpretation = view.theirMessage ? `Ta 写给你：${view.theirMessage.slice(0, 140)}` : '你们重新缔结了 COOP，牌换成了现在这张。';
-          advice = '下次见面，带点 Ta 爱吃的。';
+          interpretation = view.theirMessage ? `Ta 写给你：${view.theirMessage.slice(0, 140)}` : '契约重新缔结 —— 两张塔罗在暗处再次互相照亮。';
+          advice = '下一次见面，记得为 Ta 做一件此前没做过的小事。';
           if (appStore.settings.coopUseAIInterpretation !== false) {
             try {
               const r = await interpretLockedArcana({
@@ -387,7 +387,7 @@ const materializeCoopBonds = async (bonds: CoopBond[]): Promise<void> => {
             name: other.nickname || other.userId || existing.name,
             narrative: targetArcana !== existing.arcanaId
               ? `重新缔结 COOP · 塔罗换成「${TAROT_BY_ID[targetArcana]?.name ?? targetArcana}」`
-              : '重新缔结 COOP',
+              : '重新缔结 COOP · 两张塔罗再次互相照亮',
           });
         } catch (err) {
           console.warn('[velvet-social] relink confidant failed', existing.id, err);
@@ -448,8 +448,8 @@ const materializeCoopBonds = async (bonds: CoopBond[]): Promise<void> => {
     const useAI = appStore.settings.coopUseAIInterpretation !== false;
     let interpretation = view.theirMessage
       ? `Ta 写给你：${view.theirMessage.slice(0, 140)}`
-      : '你们缔结了 COOP。';
-    let advice = '下次见面，带点 Ta 爱吃的。';
+      : '契约已成 —— 两张塔罗在暗处互相照亮。';
+    let advice = '下一次见面，记得为 Ta 做一件此前没做过的小事。';
     if (useAI) {
       try {
         const r = await interpretLockedArcana({
@@ -956,7 +956,7 @@ async function claimRetreatReward(
       confidant.id,
       1,
       'conversation',
-      '一起打了羁绊之影，没封印成',
+      '虽然这一次没能封印那只影，但我们一起面对过。',
       { eventId: `coop-shadow-retreat-${shadow.id}` },
     );
   } catch (err) {

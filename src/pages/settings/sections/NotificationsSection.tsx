@@ -10,7 +10,6 @@ import { useBoldness } from '@/utils/boldness';
 import { useCalendarCapabilities } from '@/utils/nativeCalendar';
 import { CONTENT_META, useNotificationSettings } from '@/components/useNotificationSettings';
 import { SETTING_INFO } from '@/components/settings/settingInfo';
-import { useNavigatorStore } from '@/store/navigator';
 import ReminderCard from '@/components/reminders/ReminderCard';
 import { useReminders } from '@/components/reminders/useReminders';
 import type { NotifContentType, NotifSlot } from '@/types';
@@ -147,7 +146,6 @@ export const NotificationsSection = () => {
   const skin = useSettingsSkin();
   const t = skinTokens(skin);
   const calendarCaps = useCalendarCapabilities();
-  const navigatorName = useNavigatorStore(s => s.activePreset().name);
   const now = new Date();
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const onCount = slots.filter(s => s.enabled).length;
@@ -214,7 +212,7 @@ export const NotificationsSection = () => {
           <Row id="notifAIVoice" glyph="pen" label="让助手来写提醒文案" info={SETTING_INFO.notifAIVoice}
             control={<Toggle checked={!!settings.notifAIVoice} onChange={(v) => updateSettings({ notifAIVoice: v })} aria-label="让助手来写提醒文案" />} />
           <Divider />
-          <Row id="navigatorPushNotif" glyph="bubble" label="助手会主动找你" info={SETTING_INFO.navigatorPush(navigatorName)}
+          <Row id="navigatorPushNotif" glyph="bubble" label="助手会主动找你" info={SETTING_INFO.navigatorPushNotif}
             control={<Toggle checked={settings.navigatorPushEnabled !== false} onChange={(v) => updateSettings({ navigatorPushEnabled: v })} aria-label="助手会主动找你" />} />
           <Divider />
           <Row id="aiJobDoneNotify" glyph="spark" label="AI 写完了提醒你" info={SETTING_INFO.aiJobDoneNotify}

@@ -239,11 +239,11 @@ export function matchOffline(input: ConfidantMatchInput): ConfidantMatchResult {
   const card = TAROT_BY_ID[arcanaId];
   const meaning = orientation === 'upright' ? card.upright : card.reversed;
   const initialIntimacy = 1; // 离线统一起点
-  const interpretation = `${name} 对上的是《${card.name}》${orientation === 'upright' ? '正位' : '逆位'}：` +
+  const interpretation = `${name} 给你的印象落在了《${card.name}》${orientation === 'upright' ? '正位' : '逆位'}——` +
     `${meaning.keywords.slice(0, 3).join('、')}。${meaning.meaning}`;
   const advice = orientation === 'upright'
-    ? `下次见面，多说说你自己最近的事。`
-    : `有话没说开的话，先发一句不带要求的问候试试。`;
+    ? `不妨多分享些你自己的生活片段，让这段关系自然生长；每一次真诚的互动都会让它更稳固。`
+    : `留意自己与 Ta 之间是否有未说出口的期待；缓和的第一步，常始于一句不带要求的问候。`;
 
   return {
     arcanaId,
@@ -316,8 +316,8 @@ function lockedInterpretOffline(input: LockedArcanaInterpretInput): LockedArcana
     ? `Ta 写给你：${input.message.slice(0, 140)}`
     : `《${card.name}》${input.orientation === 'upright' ? '正位' : '逆位'} —— ${meaning.keywords.slice(0, 3).join('、')}。${meaning.meaning.slice(0, 60)}`;
   const advice = input.orientation === 'upright'
-    ? `这张牌是好兆头，照现在这样来往就行。`
-    : `逆位多半是有点别扭。先别急着问，隔几天再约一次。`;
+    ? `保持你们当下的节奏 —— 这张牌已是好兆头。下一次见 Ta，多说一句"我看见了"。`
+    : `先不要急着修复 —— 可能只是需要一段安静的距离，再回头时光会自己折回来。`;
   return { interpretation, advice, source: 'offline' };
 }
 
@@ -465,17 +465,17 @@ export function evalOffline(input: InteractionEvalInput): InteractionEvalResult 
   if (/崩溃|和好|告白|坦白|真心|危机|救|决定|承诺|陪我走过|从今以后|誓/.test(t)) delta = 5;
   if (t.length < 10) delta = Math.min(delta, 1);
   const narrative = delta >= 3
-    ? `今天处得不错，亲密度比平时涨得多。`
+    ? `烛火偏暖了一些——你们之间那层薄纱被轻轻掀起，一缕光顺着门缝探进来，把"放心"这个词悄悄还给你。`
     : delta === 2
-    ? `今天挺好，亲密度涨了一点。`
+    ? `潮汐温和地起伏。你被某种熟悉的柔软托了一下，松了半寸肩膀。`
     : delta === 1
-    ? `平平常常的一次，记下了。`
-    : `今天不太顺，亲密度没涨。`;
+    ? `烛火平稳地燃着。丝线没有断，也没有收紧——维系本身，就是你今天得到的那份力量。`
+    : `倒影起了一丝涟漪。先让情绪像薄雾一样停留，光线会自己寻路。`;
   const advice = delta >= 3
-    ? `下次见面，跟 Ta 提一句今天的事。`
+    ? `下次见面，把今日的感动用一句具体的话告诉 Ta——越具体越好。`
     : delta >= 1
-    ? `过两天找 Ta 说句话，别断了联系。`
-    : `先缓一缓，气消了再说。`;
+    ? `主动发起一次轻量的问候，让节奏不要断。`
+    : `先处理自己的情绪，不用强行沟通。`;
   return { delta, narrative, advice, source: 'offline' };
 }
 
@@ -596,15 +596,15 @@ function starShiftOffline(input: StarShiftInput): StarShiftResult {
   const description = hasChange
     ? `${input.previousDescription}\n\n（近况）${input.changeNote.trim()}`
     : input.previousDescription;
-  const interpretation = `《${input.arcanaName}》${orientation === 'upright' ? '正位' : '逆位'}。亲密度到了 Lv.${input.currentLevel}，你们${positive ? '比之前更近了' : negative ? '最近有点远了' : '跟之前差不多'}。`;
+  const interpretation = `《${input.arcanaName}》${orientation === 'upright' ? '正位' : '逆位'} —— 亲密度到达 Lv.${input.currentLevel} 后，这段关系在 ${positive ? '向前推进' : negative ? '略有回落' : '延续其原本的节奏'}。`;
   const advice = positive
-    ? `照现在这样来往就行。`
+    ? `保持这样的频率，让这份默契稳稳沉淀下来。`
     : negative
-    ? `先各自待几天，别急着把话说开。`
-    : `没什么要特意改的，该联系就联系。`;
+    ? `给彼此一点独处时间，不必强行修复，先照顾好自己的情绪。`
+    : `继续做最自然的你；关系会自己长成它该有的形状。`;
   const summary = orientation !== input.orientation
-    ? (orientation === 'upright' ? '逆位转正位' : '正位转逆位')
-    : '牌没变，亲密度涨了';
+    ? (orientation === 'upright' ? '从逆位走向正位' : '从正位滑入逆位')
+    : '底色延续，亲密加深';
   return { orientation, description, interpretation, advice, summary, source: 'offline' };
 }
 

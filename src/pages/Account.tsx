@@ -332,7 +332,7 @@ export const Account = () => {
 
               {!isNative() && (
                 <p className="text-[13.5px] font-black leading-relaxed" style={{ color: P5R.ink }}>
-                  数据存在这个浏览器里。清缓存之前，先导出一份备份。
+                  数据保存在本地，已构建防护但以防万一如需清理浏览器缓存请注意备份数据哦
                 </p>
               )}
 
@@ -383,7 +383,7 @@ export const Account = () => {
                   </div>
                 )}
 
-                <p className="text-[12.5px] font-black leading-relaxed" style={{ color: P5R.ink }}>备份里带着你填过的 API Key，别发给别人。</p>
+                <p className="text-[12.5px] font-black leading-relaxed" style={{ color: P5R.ink }}>方便起见，备份里带着你填过的 API Key，不要给别人哦。</p>
                 <p className="!mt-1 text-[12px] font-bold leading-relaxed" style={{ color: P5R.grey }}>背景图、头像、导入的音乐和助手的聊天原文不在里面。</p>
               </div>
 
@@ -549,7 +549,7 @@ export const Account = () => {
 
             {!isNative() && (
               <p className="px-1 text-[13px] font-semibold leading-relaxed" style={{ color: P3R.ink }}>
-                数据存在这个浏览器里。清缓存之前，先导出一份备份。
+                数据保存在本地，已构建防护但以防万一如需清理浏览器缓存请注意备份数据哦
               </p>
             )}
 
@@ -600,7 +600,7 @@ export const Account = () => {
                 </div>
               )}
 
-              <p className="text-[12px] font-bold leading-relaxed" style={{ color: P3R.ink }}>备份里带着你填过的 API Key，别发给别人。</p>
+              <p className="text-[12px] font-bold leading-relaxed" style={{ color: P3R.ink }}>方便起见，备份里带着你填过的 API Key，不要给别人哦。</p>
               <p className="!mt-1 text-[12px] font-semibold leading-relaxed" style={{ color: P3R.grey }}>背景图、头像、导入的音乐和助手的聊天原文不在里面。</p>
             </div>
 
@@ -766,7 +766,7 @@ export const Account = () => {
             {/* 非安卓端提示 */}
             {!isNative() && (
               <p className="text-xs text-gray-400 dark:text-gray-500 leading-relaxed">
-                数据存在这个浏览器里。清缓存之前，先导出一份备份。
+                数据保存在本地，已构建防护但以防万一如需清理浏览器缓存请注意备份数据哦
               </p>
             )}
 
@@ -853,7 +853,7 @@ export const Account = () => {
                 </div>
               )}
 
-              <p className="text-xs font-semibold leading-relaxed text-gray-700 dark:text-gray-200">备份里带着你填过的 API Key，别发给别人。</p>
+              <p className="text-xs font-semibold leading-relaxed text-gray-700 dark:text-gray-200">方便起见，备份里带着你填过的 API Key，不要发给别人哦。</p>
               <p className="!mt-1 text-xs leading-relaxed text-gray-400 dark:text-gray-500">背景图、头像、导入的音乐和助手的聊天原文不在里面。</p>
             </div>
 

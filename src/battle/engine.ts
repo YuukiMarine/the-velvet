@@ -505,7 +505,7 @@ export class BattleEngine {
           return this.result(['SP 不足，无法施展这个技能。'], [], false, false);
         }
         if (input.skill.oathEffect === 'sp_once' && this.oathSpUsed) {
-          return this.result(['誓约技一场只能用一次，这场已经用过了。'], [], false, false);
+          return this.result(['誓约之力只能兑现一次，这场已经用过了。'], [], false, false);
         }
         return this.doTurnAction(input);
       case 'borrowed': {
@@ -708,7 +708,7 @@ export class BattleEngine {
     if (cost === 0 && skill.spCost > 0) {
       if (this.blazeFree()) {
         this.blazeUsed.add(this.activeMask);
-        lines.push('🔥 白天的待办做得勤，这一击不耗 SP！');
+        lines.push('🔥 面具燃起——白昼的勤勉化作火焰，这一击不耗 SP！');
       } else if (this.activeMask === 'charm' && !this.charmFreeUsed) {
         this.charmFreeUsed = true;
         lines.push('面具之力：本次技能不消耗SP！');
@@ -773,7 +773,7 @@ export class BattleEngine {
         adds.push(this.setup.fateGlimpseAdd!);
         if (!this.fateNoticed) {
           this.fateNoticed = true;
-          lines.push(`【窥探命运】生效，你知道它下一步要干什么！（伤害 +${Math.round(this.setup.fateGlimpseAdd! * 100)}%）`);
+          lines.push(`【窥探命运】——你已窥见此战的走向，出手格外笃定！（伤害 +${Math.round(this.setup.fateGlimpseAdd! * 100)}%）`);
         }
       }
       // 批4 物欲缠身：本月超支 → 心魔开场 2 回合受到的伤害被削
@@ -781,7 +781,7 @@ export class BattleEngine {
         mults.push(SPEND_CURSE_MULT);
         if (!this.curseNoticed) {
           this.curseNoticed = true;
-          lines.push(`【物欲缠身】钱花多了，手上没劲……（开场${SPEND_CURSE_TURNS}回合伤害 ×${SPEND_CURSE_MULT}）`);
+          lines.push(`【物欲缠身】——消费的执念钝化了你的锋刃……（开场${SPEND_CURSE_TURNS}回合伤害 ×${SPEND_CURSE_MULT}）`);
         }
       }
       // ── 批3 加算段：熟练度星级（R18 觉醒轮翻倍）/ 音叉 / 单片镜·破绽洞察（弱点） / 烈焰亮相（首回合） ──
@@ -1561,7 +1561,7 @@ export class BattleEngine {
     if (this.defending) {
       // 静默（第 6 轮 深渊周常）：防御不回 SP
       const regen = this.setup.abyssRule === 'silence' ? 0 : Math.max(0, Math.min(DEFEND_SP_REGEN, DEFEND_SP_CAP_PER_BATTLE - this.defendSpGained));
-      if (this.setup.abyssRule === 'silence') lines.push('【静默】这一周防御不回 SP。');
+      if (this.setup.abyssRule === 'silence') lines.push('【静默】——回廊吞掉了你的喘息，SP 没有回来。');
       this.sp += regen;
       this.defendSpGained += regen;
       if (this.relicMods.blockHeal > 0 && this.playerHp < this.playerMaxHp && this.playerHp > 0) {

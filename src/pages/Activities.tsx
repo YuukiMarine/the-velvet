@@ -807,7 +807,7 @@ export const ActivitiesView = () => {
         setShotHint('这张图里没读出能记的事，换一张试试');
       } else if (items.length === 1) {
         appendDescription(items[0].text);
-        setShotHint('已经填进去了，点「分析」配点');
+        setShotHint('已填写，点「分析」配点');
       } else {
         setShotPicks(items);
       }
@@ -1433,7 +1433,7 @@ export const ActivitiesView = () => {
             <EmptyState
               icon="📭"
               text={hasActiveFilter ? '没有符合条件的记录' : '还没有任何记录'}
-              hint={hasActiveFilter ? '换个条件，或者清掉筛选' : '随便记一件今天做过的事'}
+              hint={hasActiveFilter ? '试试调整或清除筛选条件' : '随便记一件今天做过的事吧'}
             />
           </div>
         ) : (
@@ -1839,7 +1839,7 @@ export const ActivitiesView = () => {
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="刚才做了什么？"
+            placeholder="描述你刚才做了什么..."
             className="with-toolbar w-full px-4 pt-3 pb-11 text-sm border border-gray-200 dark:border-gray-700 rounded-2xl focus:outline-none focus:border-primary dark:bg-gray-800 dark:text-white resize-none"
             rows={4}
             autoFocus

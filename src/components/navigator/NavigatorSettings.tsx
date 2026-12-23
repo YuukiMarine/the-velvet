@@ -374,7 +374,7 @@ export const NavigatorSettings = () => {
           />
           {/* 头像：剪影集 + 本地上传（local-only） */}
           <div>
-            <InfoLine className="mb-1.5" title="头像" titleClassName={FIELD_TITLE} info={SETTING_INFO.personaAvatar} />
+            <InfoLine className="mb-1.5" title="头像" titleClassName={FIELD_TITLE} />
             <div className="flex flex-wrap items-center gap-2">
               {PRESET_GLYPH_IDS.map((g) => (
                 <button key={g} type="button" onClick={() => setGen((s) => ({ ...s, avatar: g }))} aria-label={`剪影 ${g}`}

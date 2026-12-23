@@ -164,7 +164,7 @@ export const BandCutInP3 = ({ isOpen, onClose, title, totalPoints, unlockHint, e
                       </div>
                     </motion.div>
                     {unlockHint && (unlockHint.achievements > 0 || unlockHint.skills > 0) && (
-                      <div className="mt-2.5 text-[13px] font-black" style={{ color: 'var(--p3r-magenta, #f0417f)' }}>✦ 有新成就 / 新技能，去看看</div>
+                      <div className="mt-2.5 text-[13px] font-black" style={{ color: 'var(--p3r-magenta, #f0417f)' }}>✦ 您解锁了新成就 / 新技能！</div>
                     )}
                   </div>
                   {/* 巨大青色碎裂勾 + 落地迸溅碎片（B1） */}

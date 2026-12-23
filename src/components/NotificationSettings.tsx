@@ -11,7 +11,6 @@ import { useCalendarCapabilities } from '@/utils/nativeCalendar';
 import { CONTENT_META, useNotificationSettings } from '@/components/useNotificationSettings';
 import { InfoLine } from '@/components/settings/InfoHint';
 import { SETTING_INFO } from '@/components/settings/settingInfo';
-import { useNavigatorStore } from '@/store/navigator';
 import ReminderCard from '@/components/reminders/ReminderCard';
 import { useReminders } from '@/components/reminders/useReminders';
 
@@ -20,7 +19,6 @@ export default function NotificationSettings() {
   const { settings, updateSettings, supported, enabled, slots, perm, testSent, handleMasterToggle, updateSlot, toggleContent, addSlot, removeSlot, handleTest, requestPermission } = useNotificationSettings();
   // 加到日历（第 29 批）：原生且插件在才有这一块
   const calendarCaps = useCalendarCapabilities();
-  const navigatorName = useNavigatorStore(s => s.activePreset().name);
   // 提醒能不能准时到（第 38 批 ii，只有安卓）：有事要办顶在最前面，都好了排在后面
   const r = useReminders(enabled, requestPermission);
   const reach = (at: typeof r.place) => r.st && r.place === at && <div className="rounded-xl border border-gray-200 p-4 dark:border-gray-700"><ReminderCard r={r} /></div>;
@@ -37,7 +35,7 @@ export default function NotificationSettings() {
       {/* 平台降级提示 */}
       {!supported && (
         <div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/60 px-4 py-3 text-xs text-amber-700 dark:text-amber-300 leading-relaxed">
-          网页版收不到本地通知。可以先在这里配好时段和内容，装上 Android / iOS 客户端后就生效。
+          本地通知在 <b>Android / iOS 客户端</b> 送达（网页版没有这个能力）。你仍可在此预先配置时段与内容，装上客户端后即生效。
         </div>
       )}
 
@@ -70,7 +68,7 @@ export default function NotificationSettings() {
         {/* 权限未授予提示 */}
         {supported && enabled && perm !== 'granted' && r.verdict?.next !== 'notifications' && (
           <div className="mt-3 rounded-lg bg-red-50 dark:bg-red-900/20 px-3 py-2 text-xs text-red-600 dark:text-red-400 flex items-center justify-between gap-2">
-            <span>通知权限没给，提醒送不到。</span>
+            <span>通知权限未授予，提醒不会送达。</span>
             <button
               onClick={() => void requestPermission()}
               className="px-2 py-1 rounded bg-red-100 dark:bg-red-900/40 font-semibold whitespace-nowrap"
@@ -102,7 +100,7 @@ export default function NotificationSettings() {
           as="h4"
           title="助手会主动找你"
           titleClassName="text-sm font-bold text-gray-800 dark:text-white"
-          info={SETTING_INFO.navigatorPush(navigatorName)}
+          info={SETTING_INFO.navigatorPushNotif}
           control={<Toggle checked={settings.navigatorPushEnabled !== false} onChange={v => updateSettings({ navigatorPushEnabled: v })} aria-label="助手会主动找你" />}
         />
       )}

@@ -20,7 +20,7 @@ import { hydrateTrial, trialGuarding, useTrialStore } from '@/utils/trialRun';
 import type { AttributeId } from '@/types';
 
 /** 扣完弹的那张卡上的话（三张首页共用一句） */
-export const decayedNote = (n: number): string => `连着 3 天没长，${n > 1 ? '各' : ''}扣 1 点。今天再给它加点，扣掉的会退回来。`;
+export const DECAYED_NOTE = '以下属性连续3日无增长，已各扣减 1 点';
 
 /** 等追平最多等这么久（断网时追平根本不会开始，不用等） */
 const CATCH_UP_WAIT_MS = 20_000;

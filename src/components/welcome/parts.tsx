@@ -85,9 +85,17 @@ export const StepHud = ({ n, total, word }: { n: number; total: number; word: st
 );
 
 /** 每一步的大标题 */
-export const StepTitle = ({ title, sub, className = 'mb-6' }: { title: ReactNode; sub?: ReactNode; className?: string }) => (
+/**
+ * fitChars：标题有几个字、想让它在窄屏上也排成一行时传。
+ * 八个字的标题在 360 宽的手机上会把句尾那个小标记单独挤到第二行，这时候字号跟着屏宽缩一点（最大还是 36）。
+ * 48 是两边的留白，46 是小标记加一点余量，0.975 是 tracking-tight 收掉的字距。
+ */
+export const StepTitle = ({ title, sub, className = 'mb-6', fitChars }: { title: ReactNode; sub?: ReactNode; className?: string; fitChars?: number }) => (
   <div className={className}>
-    <h1 className="break-words text-[36px] font-black italic leading-[1.08] tracking-tight text-white wide:text-[44px]" style={{ fontFamily: TITLE_FONT }}>
+    <h1
+      className="break-words text-[length:min(36px,var(--st-fit,36px))] font-black italic leading-[1.08] tracking-tight text-white wide:text-[44px]"
+      style={{ fontFamily: TITLE_FONT, ...(fitChars ? { ['--st-fit' as string]: `calc((100vw - 94px) / ${(fitChars * 0.975).toFixed(2)})` } : null) }}
+    >
       {title}
       <TitlePeriod className="ml-2" />
     </h1>
@@ -181,10 +189,7 @@ export const GuestCard = ({ name, attrNames, blessing, layout, reached }: {
 }) => (
   <Paper>
     <div className={layout === 'rows' ? 'px-8 pb-7 pt-5' : 'px-7 pb-5 pt-4'}>
-      <div className="flex items-center justify-between">
-        <span className="text-[12px] font-black tracking-[0.16em]" style={{ color: SEA.blue }}>来客登记</span>
-        <Cap color={SEA.blue}>GUEST</Cap>
-      </div>
+      <Cap color={SEA.blue}>GUEST</Cap>
       <div
         className={`mt-2 min-h-[1.2em] break-words font-black italic leading-[1.15] tracking-tight ${layout === 'rows' ? 'text-[34px]' : 'text-[26px]'}`}
         style={{ fontFamily: TITLE_FONT }}

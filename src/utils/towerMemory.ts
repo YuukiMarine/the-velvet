@@ -26,7 +26,7 @@ export function pickMemoryEcho(candidates: Activity[], seed: string): Activity |
 
 /** 把事件文案里的 {date} / {title} 换成那条记录 */
 export function memoryEchoText(text: string, a: Activity | null): string {
-  if (!a) return text.replace('{date}', '那天').replace('{title}', '字迹看不清了');
+  if (!a) return text.replace('{date}', '那天').replace('{title}', '继续向上，别停下');
   const d = new Date(a.date);
   const title = a.description.replace(/\s+/g, ' ').trim();
   return text

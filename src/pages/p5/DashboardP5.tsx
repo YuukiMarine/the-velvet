@@ -27,7 +27,7 @@ import {
 import { TodoCompleteModal } from '@/components/TodoCompleteModal';
 import { TrialSlide, TrialGlyph, useTideCard, useTrialLive } from '@/components/trial/TrialSlide';
 import { TrialLiveTag } from '@/components/trial/TrialStrip';
-import { decayedNote, useDailyDecay } from '@/components/dashboard/useDailyDecay';
+import { DECAYED_NOTE, useDailyDecay } from '@/components/dashboard/useDailyDecay';
 import { BattleDashboardWidget } from '@/components/BattleDashboardWidget';
 import { StackCarousel } from '@/components/StackCarousel';
 import { getAttributeLevelTitle, getMasteryTitle } from '@/utils/attributeLevelTitles';
@@ -759,11 +759,11 @@ export const DashboardP5 = () => {
       <RitualSlabP5
         seed={21}
         onClick={() => go('astrology')}
-        title={drawn && drawnCard ? `${drawnCard.name} · ${drawn.orientation === 'upright' ? '正位' : '逆位'}` : '今天还没抽牌'}
+        title={drawn && drawnCard ? `${drawnCard.name} · ${drawn.orientation === 'upright' ? '正位' : '逆位'}` : '今日星象尚未展开'}
         sub={
           drawn && drawnCard
             ? `${settings.attributeNames[drawn.effect.attribute]} × ${drawn.effect.multiplier}${drawn.advice ? ` · ${drawn.advice}` : ''}`
-            : '三张里翻一张'
+            : '点击进入星象，从三张塔罗中抽取一张'
         }
         trailing={(
           <span className="flex items-center gap-1">
@@ -983,7 +983,7 @@ export const DashboardP5 = () => {
                   style={{ color: P5R.ink }}
                 >
                   <P5Sparkle size={13} color={P5R.red} className="shrink-0" />
-                  <span className="min-w-0 flex-1">给要紧的事写一张「宣告卡」，倒计时会挂在这里</span>
+                  <span className="min-w-0 flex-1">为重要的事写一张「宣告卡」，倒计时随时映入眼帘</span>
                 </button>
                 <button
                   type="button"
@@ -1042,7 +1042,7 @@ export const DashboardP5 = () => {
             {todayTodos.length === 0 ? (
               <div className="relative flex min-h-[150px] flex-col items-center justify-center gap-3 py-3 text-center">
                 <ClipboardGlyph />
-                <span className="text-[14.5px] font-black" style={{ color: P5R.grey }}>今天还没有任务，去「行动」页加一条</span>
+                <span className="text-[14.5px] font-black" style={{ color: P5R.grey }}>今日暂无任务，去「任务」页添加吧</span>
               </div>
             ) : (
               <div className="relative flex flex-col gap-0.5 py-0.5">
@@ -1312,8 +1312,8 @@ export const DashboardP5 = () => {
                 <P5Panel seed={97} jag={8} frame={3.5} keyline={2.5} shadow={{ x: 6, y: 7 }} bodyClassName="p-6">
                   <div className="mb-4 text-center">
                     <div className="mb-3 text-4xl" aria-hidden>🌊</div>
-                    <h3 className="text-lg font-black" style={{ color: P5R.ink }}>逆流扣点</h3>
-                    <p className="mt-1 text-sm font-bold" style={{ color: P5R.grey }}>{decayedNote(decayedAttrs.length)}</p>
+                    <h3 className="text-lg font-black" style={{ color: P5R.ink }}>逆流侵蚀</h3>
+                    <p className="mt-1 text-sm font-bold" style={{ color: P5R.grey }}>{DECAYED_NOTE}</p>
                   </div>
                   <div className="mb-5 space-y-2">
                     {decayedAttrs.map((id, di) => (

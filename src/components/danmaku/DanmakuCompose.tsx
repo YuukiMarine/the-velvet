@@ -41,7 +41,7 @@ export const DanmakuCompose = ({ isOpen, onClose, forceDark }: Props) => {
     if (sendingRef.current) return; // 防同 tick 双击重入（多发一条只扣一次）
     setError('');
     if (tokens <= 0) {
-      setError('这会儿没有发送次数了');
+      setError('暂时没有鼓励机会了');
       return;
     }
     // 三天一发（PRD_V2.6 §3 反馈）：机会攒得再多也不能连着刷屏
@@ -80,12 +80,12 @@ export const DanmakuCompose = ({ isOpen, onClose, forceDark }: Props) => {
         <div className="py-6 text-center">
           <div className="mb-2 text-3xl">✦</div>
           <p className="text-sm leading-relaxed text-gray-700 dark:text-gray-200">
-            送出去了。审核过了，正卡住的人就能看到。
+            已送出。过审后，它会出现在同样困扰着的人面前。
           </p>
           {/* 说清楚"什么时候会知道结果"——不然用户只能反复回来看有没有变化。
               过审提醒走开 App 时自查（FS4 C 路线：danmaku 匿名，服务端不知道该推给谁） */}
           <p className="mt-1.5 text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
-            审核结果下次打开时告诉你。
+            过审后下次打开时会告诉你。
           </p>
           <button
             type="button"

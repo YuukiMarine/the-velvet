@@ -84,7 +84,7 @@ export function CoopMemorialPanel({ isOpen, confidant, onClose }: Props) {
             {memorials.length === 0 ? (
               <div className="text-center py-10 text-[12px] text-gray-400 dark:text-gray-500 italic">
                 还没有共战记录。<br />
-                月相之夜打赢羁绊之影就有了。
+                下一次月相之夜，等待羁绊之影的降临。
               </div>
             ) : (
               memorials

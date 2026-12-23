@@ -209,7 +209,7 @@ export function ArsenalModal({ open, onClose }: { open: boolean; onClose: () => 
               <span className="opacity-60">（随区层等级：Lv1期1 · Lv2-4期2 · Lv5期3）</span>
             </p>
             {(arsenal?.relics.length ?? 0) === 0 && (
-              <p className="text-center text-sm text-gray-500 py-10">还没有遗物。开月匣、打强敌和心魔会掉</p>
+              <p className="text-center text-sm text-gray-500 py-10">还没有遗物——月匣、强敌与心魔会掉落它们</p>
             )}
             {arsenal?.relics.map(r => (
               <Card key={r.id} edge={r.equipped ? 'rgba(125,211,252,0.55)' : QUALITY_STYLE[r.quality].edge}>
@@ -244,7 +244,7 @@ export function ArsenalModal({ open, onClose }: { open: boolean; onClose: () => 
           <>
             <p className="text-[11px] text-indigo-200/60 font-bold">镶入普通技能追加附带效果 · 每技能 1 枚 · 可自由拆装 · 誓约技不可镶</p>
             {(arsenal?.myths.length ?? 0) === 0 && (
-              <p className="text-center text-sm text-gray-500 py-10">还没有迷思石。和遗物掉在一样的地方</p>
+              <p className="text-center text-sm text-gray-500 py-10">还没有迷思石——与遗物同渠道掉落</p>
             )}
             {arsenal?.myths.map(m => {
               const loc = mythLocation.get(m.id);
@@ -282,7 +282,7 @@ export function ArsenalModal({ open, onClose }: { open: boolean; onClose: () => 
           <>
             <p className="text-[11px] text-indigo-200/60 font-bold">占一个技能槽 · 每 Persona 限 1 · 随时解除、原技能完整复原</p>
             {(arsenal?.oaths.length ?? 0) === 0 && (
-              <p className="text-center text-sm text-gray-500 py-10">还没有誓约石。打赢心魔有机会掉</p>
+              <p className="text-center text-sm text-gray-500 py-10">还没有誓约石，可击破心魔获取。</p>
             )}
             {arsenal?.oaths.map(o => {
               const def = OATH_POOL[o.kind];
@@ -336,7 +336,7 @@ export function ArsenalModal({ open, onClose }: { open: boolean; onClose: () => 
                         {owned ? def.name : '？？？'}
                         <span className="text-[10px] font-bold text-indigo-300/70">{pairLabel}</span>
                       </p>
-                      <p className="text-[11px] text-indigo-200/70">{owned ? def.effectText : '还没有'}</p>
+                      <p className="text-[11px] text-indigo-200/70">{owned ? def.effectText : '尚未缔结的共鸣'}</p>
                     </div>
                     {owned && (
                       <ActionBtn
@@ -456,11 +456,11 @@ export function ShadowArchiveModal({ open, onClose }: { open: boolean; onClose: 
           <p className="text-white font-black text-base tracking-widest">阴影档案馆</p>
           <span className="text-[11px] font-bold text-indigo-300/70 w-14 text-right">{records.length} 座</span>
         </div>
-        <p className="text-[11px] text-indigo-200/50 mt-1 text-center">打赢过的心魔都在这儿</p>
+        <p className="text-[11px] text-indigo-200/50 mt-1 text-center">被你击败的心魔在此永久收录——它们曾是你的一部分</p>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto px-4 space-y-2.5" style={{ paddingBottom: 'calc(1.2rem + var(--app-safe-bottom))' }}>
         {records.length === 0 && (
-          <p className="text-center text-sm text-gray-500 py-12">还是空的。打赢第一个心魔就有了</p>
+          <p className="text-center text-sm text-gray-500 py-12">档案馆空无一物——第一座雕像等待着你的凯旋</p>
         )}
         {records.map((rec, i) => {
           // Lv6 = 伪神：档案里单独一档「终局」，镀金而不是紫——它不与常规心魔混在一起

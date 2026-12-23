@@ -46,7 +46,7 @@ export function CallingCardEmptyHint({ onJump }: Props) {
             否则长文案撑满 flex-1 会把右侧 × 挤出容器被裁掉（× 点不到的根因） */}
         <button type="button" onClick={handleClick} className="flex min-w-0 flex-1 items-center gap-2 text-left transition-opacity hover:opacity-80">
           <span className="shrink-0 text-xs text-primary">✦</span>
-          <span className="min-w-0 flex-1 leading-snug">给要紧的事写一张「宣告卡」，倒计时会挂在这里</span>
+          <span className="min-w-0 flex-1 leading-snug">为重要的事写一张「宣告卡」，倒计时随时映入眼帘</span>
         </button>
         <button
           type="button"

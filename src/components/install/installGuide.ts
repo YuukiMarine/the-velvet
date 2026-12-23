@@ -145,8 +145,9 @@ export function nudgeCopy(way: InstallWay, app: string | null, touch: boolean): 
 }
 
 /** 欢迎页（还没建档）那一条：装完是空的几种，得在建档之前说 */
-export function welcomeInstallCopy(way: InstallWay, app: string | null): { title: string; body: string; action: string } {
+export function welcomeInstallCopy(way: InstallWay, app: string | null): { title?: string; body: string; action: string } {
+  // 浏览器里打开的那条只留正文和按钮（审文案时作者定的：不要「先加到…再开始」那句标题）
   return way === 'inapp'
     ? { title: '先换浏览器打开', body: `在${app ?? '这个 App '}里建的档，换个地方就看不到了。`, action: '怎么换' }
-    : { title: `先加到${placeOf(way)}再开始`, body: `在浏览器里建的档，从${placeOf(way)}打开看不到。`, action: '怎么加' };
+    : { body: `在浏览器里建的档，从${placeOf(way)}打开看不到。`, action: '怎么加' };
 }

@@ -182,7 +182,7 @@ export function VictoryModal({ isOpen, onClose }: Props) {
         {/* Reward selection */}
         {!claimed ? (
           <div>
-            <p className="text-gray-400 text-sm italic mb-2">它散了，留下这些</p>
+            <p className="text-gray-400 text-sm italic mb-2">阴影消散，化为了你的力量</p>
             {foe && (
               <p className="text-emerald-400 text-sm font-semibold mb-1">
                 HP 上限 +{hpReward}

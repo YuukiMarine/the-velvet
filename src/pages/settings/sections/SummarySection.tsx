@@ -14,10 +14,10 @@ import { Card, Row, Divider, Toggle, Btn, Input, Textarea, useSettingsSkin, skin
 import { useSettingsNav } from '../nav';
 
 const FACES = [
-  { id: 'elizabeth', icon: '🦋', name: '蓝蝶', tagline: '看什么都新鲜，爱感叹' },
-  { id: 'theodore', icon: '🌿', name: '青侍', tagline: '客气得过头，动不动就道歉' },
-  { id: 'margaret', icon: '📖', name: '典藏', tagline: '话少，省略号多，偶尔夸一句' },
-  { id: 'caroline-justine', icon: '⚔️', name: '双子审官', tagline: '两个人轮着说，一个凶一个冷' },
+  { id: 'elizabeth', icon: '🦋', name: '蓝蝶', tagline: '好奇探索，郑重记录' },
+  { id: 'theodore', icon: '🌿', name: '青侍', tagline: '恭谨诚挚，深情服侍' },
+  { id: 'margaret', icon: '📖', name: '典藏', tagline: '典雅沉思，潜能鉴证' },
+  { id: 'caroline-justine', icon: '⚔️', name: '双子审官', tagline: '急峻与冷静，轮番问讯' },
 ] as const;
 
 const FaceButton = ({ icon, name, active, onClick, seed }: { icon: string; name: string; active: boolean; onClick: () => void; seed: number }) => {

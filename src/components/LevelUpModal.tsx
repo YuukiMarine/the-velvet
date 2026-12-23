@@ -174,7 +174,7 @@ const LevelUpP3 = ({ attributeName, newLevel, isOpen, onClose, masteryStars, lev
                 </span>
               </div>
 
-              {levelTitle && <p className="mt-5 text-[14px] font-black" style={{ color: 'var(--p3r-blue, #1b57ff)' }}>新称号「{levelTitle}」</p>}
+              {(!isMastery || levelTitle) && <p className="mt-5 text-[14px] font-black" style={{ color: 'var(--p3r-blue, #1b57ff)' }}>{isMastery ? `新称号「${levelTitle}」` : '继续加油，你越来越强了！'}</p>}
             </div>
           </motion.div>
         </motion.div>
@@ -219,7 +219,7 @@ export const LevelUpModal = (props: LevelUpModalProps) => {
       <span>→</span>
       <span className="text-yellow-200">{isMastery ? `★${stars}` : `Lv.${newLevel}`}</span>
     </div>
-    {levelTitle && <p className="mt-5 text-lg text-white/90">新称号「{levelTitle}」</p>}
+    {(!isMastery || levelTitle) && <p className="mt-5 text-lg text-white/90">{isMastery ? `新称号「${levelTitle}」` : '继续加油，你越来越强了！'}</p>}
   </CelebrationCutIn>
   );
 };

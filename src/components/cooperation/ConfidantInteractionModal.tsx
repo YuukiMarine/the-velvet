@@ -87,7 +87,7 @@ export function ConfidantInteractionModal({ isOpen, onClose, confidant }: Props)
 
   const handleEval = async () => {
     if (!description.trim() || description.trim().length < 4) {
-      setErr('再多写几个字');
+      setErr('请再多描述一点，星象才能洞悉');
       return;
     }
     setErr(null);
@@ -196,15 +196,15 @@ export function ConfidantInteractionModal({ isOpen, onClose, confidant }: Props)
           <div className="p-6 space-y-4">
             {alreadyToday && stage === 'input' && (
               <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-700 dark:text-amber-300">
-                今天和 Ta 的互动已经记过了。一天一次，明天再来。
+                今天已经记录过和 Ta 的互动了。同一天反复加点容易失真，明天再来吧。
               </div>
             )}
 
             {/* 在线同伴 + 未登录 → AI 走不起来；明确告诉用户 */}
             {confidant.source === 'online' && !cloudUser && stage === 'input' && (
               <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 text-xs text-sky-700 dark:text-sky-300 leading-relaxed">
-                这是在线同伴，登录云端后才能用 AI 解读。
-                <span className="opacity-70"> 没登录就按通用模板记，不调 AI。</span>
+                这是一位在线同伴 —— 需要登录云端后才能让 AI 读懂你们之间的互动。
+                <span className="opacity-70"> 当前会退回到通用模板记录，不会调 AI。</span>
               </div>
             )}
 
@@ -213,7 +213,7 @@ export function ConfidantInteractionModal({ isOpen, onClose, confidant }: Props)
                 <motion.div key="input" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-3">
                   <div>
                     <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">
-                      今天和 Ta 做了什么？
+                      今天和 Ta 做了什么？发生了什么？
                     </label>
                     <textarea
                       value={description}
@@ -221,7 +221,7 @@ export function ConfidantInteractionModal({ isOpen, onClose, confidant }: Props)
                       rows={6}
                       maxLength={400}
                       disabled={alreadyToday}
-                      placeholder="越具体越好：一起吃了什么、聊了什么、Ta 说了哪句话。吵架了也可以写。"
+                      placeholder="可以很具体——一起吃了什么饭、聊了什么话题、Ta 说了一句让你印象深刻的话…… 也可以写下一次小小的矛盾。"
                       className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-primary/30 resize-none disabled:opacity-50"
                     />
                     <p className="text-[10px] text-gray-400 mt-1 text-right">
@@ -245,7 +245,7 @@ export function ConfidantInteractionModal({ isOpen, onClose, confidant }: Props)
                           同步到「记录」（带「同伴」标签）
                         </div>
                         <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">
-                          在记录列表里也生成一条，可以顺便给一项属性加点（最多 +3）。
+                          会在记录列表里生成一条专属条目；可选择将这次相处经验换算为某一属性的加点（最多 +3）。
                         </p>
                       </div>
                     </label>
@@ -352,7 +352,7 @@ export function ConfidantInteractionModal({ isOpen, onClose, confidant }: Props)
                     <span className="text-white">✧</span>
                   </motion.div>
                   <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-4">
-                    水晶球亮了一下……
+                    水晶球散发出了淡蓝色的微光……
                   </p>
                 </motion.div>
               )}
@@ -438,7 +438,7 @@ export function ConfidantInteractionModal({ isOpen, onClose, confidant }: Props)
                           同步到「记录」（带「同伴」标签）
                         </div>
                         <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">
-                          勾上后可以给一项属性加 1–3 点
+                          勾选后可选任一属性加 1–3 点，确认时会有音符弹起～
                         </p>
                       </div>
                     </label>
@@ -552,7 +552,7 @@ export function ConfidantInteractionModal({ isOpen, onClose, confidant }: Props)
                     />
                   </motion.div>
                   <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 relative z-10">
-                    记下了
+                    今日的这一页被写进了你们的故事里
                   </p>
                   {syncToActivity && activityAttr && (
                     <p className="text-xs text-gray-500 dark:text-gray-400 relative z-10">

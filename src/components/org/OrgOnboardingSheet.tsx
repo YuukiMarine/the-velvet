@@ -188,7 +188,7 @@ export function OrgOnboardingSheet({ mode, orgId: editOrgId, onClose, onDone }: 
         <div className="space-y-4 px-4 pb-4">
           {step === 'rules' && (
             <div className="space-y-3">
-              <p className="text-[13px] font-semibold leading-relaxed text-gray-600 dark:text-gray-300">第一次建立或加入组织之前，先看一下这几条：</p>
+              <p className="text-[13px] font-semibold leading-relaxed text-gray-600 dark:text-gray-300">组织是一小群人互相看见、互相打气的地方。第一次建立或加入之前，先读一下这几条：</p>
               <ol className="space-y-2">
                 {ORG_RULES.map((r, i) => (
                   <li key={i} className="flex gap-2.5 text-[13px] font-semibold leading-relaxed text-gray-800 dark:text-gray-100">
@@ -387,7 +387,7 @@ function JoinRitual({ data, onDone }: { data: { orgName: string; emblem: string;
     : tone.channel === 'p4' ? 'var(--p4-stage, #ffd900)'
       : tone.channel === 'p5' ? '#000000'
         : 'radial-gradient(circle at 50% 42%, rgba(99,102,241,0.55) 0%, rgba(17,24,39,0.96) 70%)';
-  const line = tone.channel === 'p4' ? `今天起，你是「${data?.orgName}」的一员` : tone.channel === 'p5' ? `你的名字上了「${data?.orgName}」的名册` : `欢迎加入「${data?.orgName}」`;
+  const line = tone.channel === 'p4' ? `今天起，你是「${data?.orgName}」的一员` : tone.channel === 'p5' ? `「${data?.orgName}」收下了你的名字` : `欢迎加入「${data?.orgName}」`;
 
   return createPortal(
     <AnimatePresence>

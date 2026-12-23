@@ -61,7 +61,7 @@ export const SaveSuccessModal = ({ isOpen, onClose, description, pointsAwarded, 
         <div className="text-lg font-bold text-white">获得 {totalPoints} 点！</div>
       </div>
       {unlockHint && (unlockHint.achievements > 0 || unlockHint.skills > 0) && (
-        <div className="mt-3 text-sm text-white/90">有新成就 / 新技能，去看看</div>
+        <div className="mt-3 text-sm text-white/90">您解锁了新成就/新技能！</div>
       )}
     </CelebrationCutIn>
   );

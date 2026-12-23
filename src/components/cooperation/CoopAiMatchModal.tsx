@@ -45,40 +45,40 @@ interface TraitQ {
 
 const TRAIT_QUESTIONS: TraitQ[] = [
   {
-    question: 'Ta 平时是什么样的人：',
+    question: 'Ta 给你的整体印象更接近：',
     short: '性格基调',
     options: [
-      '脾气好，跟 Ta 待着安心',
-      '有话直说，不绕弯',
-      '慢热，熟了才放得开',
-      '高兴难过都写在脸上',
-      '稳，话说一半留一半',
+      '温和包容，让人安心',
+      '直率有棱角，说话不绕圈',
+      '慢热敏感，需要时间打开',
+      '情绪丰富，起伏鲜明',
+      '稳重克制，什么都先留一手',
     ],
   },
   {
-    question: '跟 Ta 待在一起，你一般：',
+    question: '你们在一起时，你通常感觉：',
     short: '相处压力',
     options: [
-      '很放松，什么都能说',
-      '大部分时候轻松，有些话会先想一下',
-      '有点绷着，但还是想见',
-      '挺累的，但戒不掉',
-      '像下棋，每句话都要想',
+      '完全放松，什么都能说',
+      '大致轻松，偶有小心翼翼',
+      '有些绷着，但依然珍贵',
+      '常觉得累，但离不开',
+      '像在博弈，时时权衡',
     ],
   },
   {
-    question: '你们之间，一般是：',
+    question: '这段关系里，你更多是：',
     short: '关系位置',
     options: [
-      '我照顾 Ta 多一些',
-      'Ta 照顾我多一些',
-      '谁有事，另一个都会来',
+      '我更多是给予的那一方',
+      '我更多是被陪伴/照顾的一方',
+      '相互依赖，彼此撑着',
       '不常联系，但互相信任',
-      '说不清，一阵一个样',
+      '暧昧不定，角色在变',
     ],
   },
   {
-    question: '你们认识多久了：',
+    question: '你们已经认识：',
     short: '认识时长',
     options: [
       '不到半年',
@@ -248,7 +248,7 @@ export function CoopAiMatchModal({ isOpen, onClose, targetName, takenArcanaIds, 
                       onChange={(e) => setDescription(e.target.value)}
                       rows={6}
                       maxLength={300}
-                      placeholder="比如：认识十年的网友，半夜会突然发一段没头没尾的语音，第二天又说忘了……"
+                      placeholder="比如：跟我一起十年的朋友，会在我说不出话的夜里发一段没头没尾的语音……"
                       className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-primary/30 resize-none"
                       autoFocus
                     />
@@ -274,7 +274,7 @@ export function CoopAiMatchModal({ isOpen, onClose, targetName, takenArcanaIds, 
                     disabled={!descriptionValid}
                     className="w-full py-3 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white font-bold text-sm shadow-lg shadow-purple-500/30 disabled:opacity-40"
                   >
-                    {descriptionValid ? '下一步（4 个小问题）' : '先写几个字'}
+                    {descriptionValid ? '下一步（4 个小问题）' : '至少几个字，让塔罗有内容可参考'}
                   </motion.button>
                 </motion.div>
               )}
@@ -350,10 +350,10 @@ export function CoopAiMatchModal({ isOpen, onClose, targetName, takenArcanaIds, 
                     <span className="text-white">✦</span>
                   </motion.div>
                   <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-4">
-                    正在翻牌……
+                    品尝命运的果实吧……
                   </p>
                   <p className="text-xs text-gray-400 mt-1">
-                    从 22 张大阿卡纳里找最像 Ta 的一张
+                    一段关系的倒影，正从 22 张牌里浮现
                   </p>
                 </motion.div>
               )}
@@ -398,7 +398,7 @@ export function CoopAiMatchModal({ isOpen, onClose, targetName, takenArcanaIds, 
                   <div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700">
                     <div className="flex items-center justify-between mb-1.5">
                       <div className="text-[10px] font-bold tracking-widest text-gray-400">
-                        起始羁绊（你说了算）
+                        起点羁绊（你最终决定）
                       </div>
                       <div className="text-[11px] font-bold" style={{ color: accent }}>
                         Lv.{pickedLevel}

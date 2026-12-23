@@ -235,7 +235,7 @@ export const ACHIEVEMENTS = [
   {
     id: 'battle_allout',
     title: '五面之力',
-    description: '第一次发动总攻击',
+    description: '首次发动总攻击——五副面具的力量汇于一击',
     icon: '💥',
     unlocked: false,
     condition: { type: 'battle_feat' as const, value: 1, feat: 'allout' }
@@ -243,7 +243,7 @@ export const ACHIEVEMENTS = [
   {
     id: 'battle_flawless',
     title: '月下无瑕',
-    description: '打赢一场强敌战或心魔战，全程没掉过血',
+    description: '一场战斗中不损一滴体力讨伐心魔或强敌',
     icon: '🌕',
     unlocked: false,
     condition: { type: 'battle_feat' as const, value: 1, feat: 'flawless' }
@@ -251,7 +251,7 @@ export const ACHIEVEMENTS = [
   {
     id: 'battle_poison_elite',
     title: '蚀骨之谋',
-    description: '最后一击来自中毒伤害，打倒一名强敌或心魔',
+    description: '让毒素替你终结一名强敌',
     icon: '☠️',
     unlocked: false,
     condition: { type: 'battle_feat' as const, value: 1, feat: 'poison_elite' }
@@ -259,7 +259,7 @@ export const ACHIEVEMENTS = [
   {
     id: 'battle_five_masks',
     title: '千面登台',
-    description: '一场战斗里五副面具都出过手，并且打赢',
+    description: '一场战斗中让五副面具全部上场',
     icon: '🎭',
     unlocked: false,
     condition: { type: 'battle_feat' as const, value: 1, feat: 'five_masks' }
@@ -267,7 +267,7 @@ export const ACHIEVEMENTS = [
   {
     id: 'battle_first_clear',
     title: '第一层月光',
-    description: '第一次打通一个区层',
+    description: '首次通关一个区层——上方的黑暗开始注视你',
     icon: '🗼',
     unlocked: false,
     condition: { type: 'battle_feat' as const, value: 1, feat: 'first_clear' }
@@ -275,7 +275,7 @@ export const ACHIEVEMENTS = [
   {
     id: 'battle_night_climb',
     title: '一夜通天',
-    description: '一晚上从区层入口打到心魔，并击败它',
+    description: '单夜从区层入口一路攀至心魔并将其讨伐',
     icon: '🌠',
     unlocked: false,
     condition: { type: 'battle_feat' as const, value: 1, feat: 'night_climb' }
@@ -330,7 +330,11 @@ export const HIDDEN_ACHIEVEMENT_IDS = new Set<string>(['your_memory']);
 /** 不给编辑的系统成就：终极成就与隐藏成就 */
 export const SEALED_ACHIEVEMENT_IDS = new Set<string>(['wild_heart', 'your_memory']);
 
-/** 成就解锁弹窗的副文（两行：P5 分行排，其余频道连成一句）。没写在这里的成就用它自己的说明（App.tsx） */
+/**
+ * 成就解锁弹窗的副文（两行：P5 分行排，其余频道连成一句）。
+ * 默认那句「继续努力解锁更多内容」放在终极成就上不对——它已经是最后一个了。
+ */
+export const DEFAULT_ACHIEVEMENT_UNLOCK_LINES: [string, string] = ['恭喜你达成新成就！', '继续努力解锁更多内容'];
 export const ACHIEVEMENT_UNLOCK_LINES: Record<string, [string, string]> = {
   wild_heart: ['感谢您的努力，', '您是最棒的客人。'],
   your_memory: ['您完成了生命中富有意义的其中一年，', '继续向前吧。'],

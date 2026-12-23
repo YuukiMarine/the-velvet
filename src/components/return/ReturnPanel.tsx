@@ -398,7 +398,7 @@ export function ReturnPanel({ payload, onClose }: { payload: ReturnPayload | nul
             <div className="space-y-2.5">
               <p className={`text-center text-[11px] leading-relaxed ${sk.meta}`}>
                 {payload?.tier === 'recent'
-                  ? '想补就补，不补也行。'
+                  ? '想补上这几天也行，不补也行，空着的日子也是日子。'
                   : '隔得有点久，一天天回忆多半不准，用一句话说说这段时间就好。'}
               </p>
               {payload?.tier === 'recent' && (

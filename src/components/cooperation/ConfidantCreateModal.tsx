@@ -36,40 +36,40 @@ interface TraitQ {
 
 const TRAIT_QUESTIONS: TraitQ[] = [
   {
-    question: 'Ta 平时是什么样的人：',
+    question: 'Ta 给你的整体印象更接近：',
     short: '性格基调',
     options: [
-      '脾气好，跟 Ta 待着安心',
-      '有话直说，不绕弯',
-      '慢热，熟了才放得开',
-      '高兴难过都写在脸上',
-      '稳，话说一半留一半',
+      '温和包容，让人安心',
+      '直率有棱角，说话不绕圈',
+      '慢热敏感，需要时间打开',
+      '情绪丰富，起伏鲜明',
+      '稳重克制，什么都先留一手',
     ],
   },
   {
-    question: '跟 Ta 待在一起，你一般：',
+    question: '你们在一起时，你通常感觉：',
     short: '相处压力',
     options: [
-      '很放松，什么都能说',
-      '大部分时候轻松，有些话会先想一下',
-      '有点绷着，但还是想见',
-      '挺累的，但戒不掉',
-      '像下棋，每句话都要想',
+      '完全放松，什么都能说',
+      '大致轻松，偶有小心翼翼',
+      '有些绷着，但依然珍贵',
+      '常觉得累，但离不开',
+      '像在博弈，时时权衡',
     ],
   },
   {
-    question: '你们之间，一般是：',
+    question: '这段关系里，你更多是：',
     short: '关系位置',
     options: [
-      '我照顾 Ta 多一些',
-      'Ta 照顾我多一些',
-      '谁有事，另一个都会来',
+      '我更多是给予的那一方',
+      '我更多是被陪伴/照顾的一方',
+      '相互依赖，彼此撑着',
       '不常联系，但互相信任',
-      '说不清，一阵一个样',
+      '暧昧不定，角色在变',
     ],
   },
   {
-    question: '你们认识多久了：',
+    question: '你们已经认识：',
     short: '认识时长',
     options: [
       '不到半年',
@@ -155,7 +155,7 @@ export function ConfidantCreateModal({ isOpen, onClose, onCreated, onPickOnline 
 
   const handleNextFromBasic = () => {
     if (!basicValid) {
-      setErr('先填 Ta 的名字');
+      setErr('请先告诉我 Ta 叫什么名字');
       return;
     }
     setErr(null);
@@ -164,7 +164,7 @@ export function ConfidantCreateModal({ isOpen, onClose, onCreated, onPickOnline 
 
   const handleNextFromDescription = () => {
     if (!descriptionValid) {
-      setErr('先写几个字，说说 Ta 是什么样的人');
+      setErr('请用至少几个字描述 Ta，让塔罗有内容可参考');
       return;
     }
     if (takenIds.length >= MAJOR_ARCANA_IDS.length) {
@@ -211,7 +211,7 @@ export function ConfidantCreateModal({ isOpen, onClose, onCreated, onPickOnline 
           break;
         }
       }
-      if (!result) throw new Error('没配到合适的牌，改改描述再试');
+      if (!result) throw new Error('未能找到合适的阿卡纳，请调整描述后再试');
       setMatchResult(result);
       setPickedLevel(Math.max(1, result.initialIntimacy));
       setStage('result');
@@ -298,11 +298,11 @@ export function ConfidantCreateModal({ isOpen, onClose, onCreated, onPickOnline 
                 {p5 ? (
                   /* 红：拼贴瓷砖题（与全站 P5 表单标题同语法，用户点名口径）。
                      显式四色循环（Actions 切换头同采样）——默认循环会出黑底暗字不可读块 */
-                  <div role="heading" aria-level={2} aria-label={stage === 'result' ? '匹配结果' : '结识一位同伴'} className="pt-1">
+                  <div role="heading" aria-level={2} aria-label={stage === 'result' ? '塔罗的回响' : '结识一位同伴'} className="pt-1">
                     <P5Collage
                       size={26}
                       gap={3}
-                      tiles={Array.from(stage === 'result' ? '匹配结果' : '结识一位同伴').map((ch, i) => {
+                      tiles={Array.from(stage === 'result' ? '塔罗的回响' : '结识一位同伴').map((ch, i) => {
                         const pal = [
                           { bg: '#f0e9df', fg: '#c00008' },
                           { bg: '#050505', fg: '#f8f8f6' },
@@ -327,7 +327,7 @@ export function ConfidantCreateModal({ isOpen, onClose, onCreated, onPickOnline 
                         : undefined
                   }
                 >
-                  {stage === 'result' ? '匹配结果' : '结识一位同伴'}
+                  {stage === 'result' ? '塔罗的回响' : '结识一位同伴'}
                 </h2>
                 )}
               </div>
@@ -528,7 +528,7 @@ export function ConfidantCreateModal({ isOpen, onClose, onCreated, onPickOnline 
                       onChange={(e) => setDescription(e.target.value)}
                       rows={6}
                       maxLength={300}
-                      placeholder="比如：小学同桌，现在在外地上班，过年才见得上；打游戏很菜，瘾还大……"
+                      placeholder="比如：一起长大的朋友，现在在外地上班，过年才见得上。打游戏很菜瘾还大……"
                       className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-primary/30 resize-none"
                       autoFocus
                     />
@@ -634,10 +634,10 @@ export function ConfidantCreateModal({ isOpen, onClose, onCreated, onPickOnline 
                     <span className="text-white">✦</span>
                   </motion.div>
                   <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-4">
-                    正在翻牌……
+                    品尝命运的果实吧……
                   </p>
                   <p className="text-xs text-gray-400 mt-1">
-                    从 22 张大阿卡纳里找最像 Ta 的一张
+                    一段关系的倒影，正从 22 张牌里浮现
                   </p>
                 </motion.div>
               )}
@@ -696,7 +696,7 @@ export function ConfidantCreateModal({ isOpen, onClose, onCreated, onPickOnline 
                       })}
                     </div>
                     <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-2">
-                      AI 给的只是参考，等级你说了算。选到哪一级，那一级的能力马上就有。
+                      AI 只给参考，最终等级由你判断。不同等级会立即解锁对应的日常/战斗能力。
                     </p>
                   </div>
 

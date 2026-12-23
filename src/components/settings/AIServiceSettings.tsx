@@ -860,8 +860,8 @@ export function AIServiceSettings({ openConnection = false }: {
           {usageOpen && (<div className="px-4 pb-3">
           <div className="text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
             {[
-              usage.metered > 0 && usage.inTok > 0 && `输入里命中缓存 ${Math.round((usage.cacheTok / usage.inTok) * 100)}%`,
-              usage.metered > 0 && usage.reasonTok > 0 && `输出里思考占 ${fmtTok(usage.reasonTok)}`,
+              usage.metered > 0 && usage.inTok > 0 && `输入 ${fmtTok(usage.inTok)}（命中缓存 ${Math.round((usage.cacheTok / usage.inTok) * 100)}%）`,
+              usage.metered > 0 && usage.reasonTok > 0 && `输出 ${fmtTok(usage.outTok)}（其中思考 ${fmtTok(usage.reasonTok)}）`,
               '只在本机统计',
             ].filter(Boolean).join(' · ')}
           </div>

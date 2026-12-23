@@ -227,7 +227,7 @@ export function FateGlimpseSection() {
           ) : (
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] leading-relaxed" style={{ color: sk.sub }}>
-                连着七天抽每日塔罗，就能窥探一次命运。
+                连续七日抽取每日塔罗，七星连缀之时，可窥探一次命运。
               </p>
               {win?.lastGlimpse && (
                 <button
@@ -562,10 +562,10 @@ function FateRitual({
 
         {/* 引导语 */}
         <div className="mb-3 h-4 text-[11px] font-semibold" style={{ color: 'rgba(239,230,200,0.55)' }}>
-          {stage === 'gather' && '七天的牌正在收拢……'}
-          {stage === 'await' && (progress > 0.04 ? '别松手' : '长按中央的命运之牌')}
+          {stage === 'gather' && '七日的牌正在聚拢……'}
+          {stage === 'await' && (progress > 0.04 ? '别松手——命运正在显形' : '长按中央的命运之牌')}
           {stage === 'flipping' && '……'}
-          {revealed && (aiStatus === 'pending' ? '正在写……' : ' ')}
+          {revealed && (aiStatus === 'pending' ? '命运正在凝聚成文字……' : ' ')}
         </div>
 
         {/* ── 牌阵 ── */}
@@ -634,7 +634,7 @@ function FateRitual({
                       progress={thinkProgress}
                       size={136}
                       color={GOLD}
-                      label={thinking ? '正在一张张看这七张牌' : '正在把七张牌连起来看'}
+                      label={thinking ? '七张牌正在被逐一推演' : '七张牌的线索正在汇成一段命运'}
                       showPercent={thinking}
                       textColor="rgba(239,230,200,0.7)"
                     />
@@ -652,7 +652,7 @@ function FateRitual({
                     <motion.span animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.4, ease: 'linear' }}>
                       <FourStar size={12} color={GOLD} />
                     </motion.span>
-                    还在写……
+                    命运仍在落笔……
                   </div>
                 </>
               )}
@@ -710,7 +710,7 @@ function FateRitual({
                   </motion.div>
 
                   <button type="button" onClick={handleClose} className="mx-auto block rounded-full px-6 py-2 text-[12px] font-bold" style={{ color: 'rgba(239,230,200,0.65)' }}>
-                    收下
+                    收下命运的低语
                   </button>
                 </>
               )}

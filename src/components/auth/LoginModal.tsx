@@ -195,8 +195,8 @@ export const LoginModal = ({ isOpen, onClose, onSuccess, origin = 'settings' }: 
       ? '欢迎归来，客人'
       : '登录靛蓝色房间';
   const subtitle = needConsent
-    ? '看完再决定用不用'
-    : '用验证码登录，没登记过的邮箱也能直接进';
+    ? '看完再决定'
+    : '验证码最省心——没登记过的邮箱也能直接进';
 
   // portal 到 body：脱离 App.tsx `relative z-10` stacking context（见 zIndex.ts 头注释）。
   // createPortal 必须包在 AnimatePresence 外侧，否则 exit 失效（参考 ConfirmDialog）。

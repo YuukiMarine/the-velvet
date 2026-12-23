@@ -26,7 +26,7 @@ import { P3R, P3RPage, GhostWords, SectionMark, SlantButton, TitlePeriod, TitleT
 import { TodoCompleteModal } from '@/components/TodoCompleteModal';
 import { TrialSlide, TrialGlyph, useTideCard, useTrialLive } from '@/components/trial/TrialSlide';
 import { TrialLiveTag } from '@/components/trial/TrialStrip';
-import { decayedNote, useDailyDecay } from '@/components/dashboard/useDailyDecay';
+import { DECAYED_NOTE, useDailyDecay } from '@/components/dashboard/useDailyDecay';
 import { BattleDashboardWidget } from '@/components/BattleDashboardWidget';
 import { StackCarousel } from '@/components/StackCarousel';
 import { getAttributeLevelTitle, getMasteryTitle } from '@/utils/attributeLevelTitles';
@@ -580,11 +580,11 @@ export const DashboardP3 = () => {
           </svg>
         }
         onClick={() => go('astrology')}
-        title={drawn && drawnCard ? `${drawnCard.name} · ${drawn.orientation === 'upright' ? '正位' : '逆位'}` : '今天还没抽牌'}
+        title={drawn && drawnCard ? `${drawnCard.name} · ${drawn.orientation === 'upright' ? '正位' : '逆位'}` : '今日星象尚未展开'}
         sub={
           drawn && drawnCard
             ? `${settings.attributeNames[drawn.effect.attribute]} × ${drawn.effect.multiplier}${drawn.advice ? ` · ${drawn.advice}` : ''}`
-            : '三张里翻一张'
+            : '点击进入星象，从三张塔罗中抽取一张'
         }
       />
     </div>,
@@ -738,7 +738,7 @@ export const DashboardP3 = () => {
               onClick={jumpToCallingCardSection}
               className="flex min-w-0 flex-1 items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
             >
-              <span className="min-w-0 flex-1 truncate">还没有宣告卡，给要紧的事立个倒计时</span>
+              <span className="min-w-0 flex-1 truncate">还没有宣告卡，立下一个倒计时或目标宣言</span>
               <span aria-hidden style={{ color: P3R.blue }}>›</span>
             </button>
             {/* 关闭：拆成并列 button（不嵌套），主体 min-w-0 可收缩，× 不会被挤出被裁 */}
@@ -1048,8 +1048,8 @@ export const DashboardP3 = () => {
               >
                 <div className="mb-4 text-center">
                   <div className="mb-3 text-4xl" aria-hidden>🌊</div>
-                  <h3 className="text-lg font-black" style={{ color: P3R.ink }}>逆流扣点</h3>
-                  <p className="mt-1 text-sm font-semibold" style={{ color: P3R.inkSoft }}>{decayedNote(decayedAttrs.length)}</p>
+                  <h3 className="text-lg font-black" style={{ color: P3R.ink }}>逆流侵蚀</h3>
+                  <p className="mt-1 text-sm font-semibold" style={{ color: P3R.inkSoft }}>{DECAYED_NOTE}</p>
                 </div>
                 <div className="mb-5 space-y-2">
                   {decayedAttrs.map((id) => (

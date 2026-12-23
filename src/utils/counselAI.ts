@@ -219,8 +219,8 @@ function offlineReply(ctx: CounselContext, opts: { greeting?: boolean } = {}): s
     // 离线开场：一两句温柔的问候
     const name = ctx.mentionedConfidants[0]?.name;
     return name
-      ? `欸，你来啦。\n要说 ${name} 的事？坐，从哪儿说起都行。`
-      : `欸，你来啦。\n坐。想到什么说什么。`;
+      ? `欸，你来啦。\n……我刚才其实一直在等你。关于 ${name}，你想从哪儿说起都可以。`
+      : `欸，你来啦。\n坐这儿就好——不急着开口，我把耳朵留给你。`;
   }
 
   const last = [...ctx.messages].reverse().find(m => m.role === 'user');
@@ -228,21 +228,21 @@ function offlineReply(ctx: CounselContext, opts: { greeting?: boolean } = {}): s
   const name = ctx.mentionedConfidants[0]?.name ?? '那个人';
 
   if (/累|倦|疲|喘不过|压抑/.test(t)) {
-    return `嗯，听着是真累了。今晚先别想着解决，早点睡。\n\n跟 ${name} 的那件事，明天再说也来得及。`;
+    return `嗯，听起来你这阵子是真的很累。别急着"把它解决掉"，先给自己半个晚上什么都不做。你还没垮——你只是肩膀被压歪了一点。\n\n跟 ${name} 之间的那件事，让它明天再说也没关系。把窗户打开一条缝，让屋里的空气先换一换。`;
   }
   if (/想不通|纠结|犹豫|不知道怎么办|不确定/.test(t)) {
-    return `两边都放不下，是吧。那就两边各写一条最怕的，写完看哪条你更受不了。\n\n今晚不用定，睡醒了再看一遍。`;
+    return `我听见你在两个答案之间来回。有时候不是答案难找，是你怕选完要承担。\n\n今晚先不逼自己定案，明天醒来第一个念头是什么，就往那个方向走一小步，一小步就好——路是在走的过程里自己亮起来的。`;
   }
   if (/生气|气|委屈|凭什么|不公平/.test(t)) {
-    return `该气就气。想骂的先写下来，别急着发。\n\n隔一晚再看，要不要跟 ${name} 说，到时候你就有数了。`;
+    return `生气是你在替自己说话，别先把它压下去。先承认："我现在就是不爽。"然后再想要不要让 ${name} 知道。\n\n有些情绪像烫手的汤，等它凉一点再端出来，话也会顺一点。`;
   }
   if (/想 ta|想 他|想她|想念|舍不得|分开|离开|分手/.test(t)) {
-    return `想 ${name} 了就是想了，不用装没事。\n\n想说的话先写下来，今晚别发。过两天还想发，再发。`;
+    return `想念的时候你别骗自己说"没事"。那份在意你可以保留，但不一定要靠联系来填。\n\n也许今晚就写几句给自己——不发出去。等几天再回头看，你会更清楚你想的是 ${name}，还是想的是那段时光里的自己。`;
   }
   if (/开心|被看见|感动|温暖|支持/.test(t)) {
-    return `啊，这事真好。\n\n下次见到 ${name}，把刚才这段原样讲给 Ta 听。`;
+    return `这种被接住的感觉，值得你认真收好。和 ${name} 之间能有这样一刻，不是理所当然的。\n\n下次见 Ta 的时候，把这份感受用一句最简单的话告诉 Ta——具体一点点就好，像递一颗糖那样，轻轻的。`;
   }
-  return `嗯，我在听。想到哪儿说到哪儿，不用先理顺。`;
+  return `我在听。你慢慢说——不用一次把所有话讲完，也不用先整理好。\n\n有时候把它说出来本身，就已经比闷在心里轻一些了。慢一点没关系，门在这儿开着。`;
 }
 
 /**
@@ -293,7 +293,7 @@ export async function* streamCounselReply(
     opts.onFallback?.('connect-error', err instanceof Error ? err : new Error(String(err)));
     // 第 4 轮：已经说出口一半了就到此为止——再接一段离线模板，等于同一句话换两副嗓子说
     if (yielded > 0) return;
-    yield '\n\n（网络没接通，下面是离线时的固定回复：）\n\n';
+    yield '\n\n（网络似乎没接通——我再凭感觉陪你说两句：）\n\n';
     const reply = offlineReply(ctx, opts);
     yield reply;
   }
@@ -375,6 +375,6 @@ export function summarizeCounselOffline(messages: CounselMessage[]): string {
   const core = userMsgs.length === 1
     ? `客人聊到：${first}`
     : `客人先说到「${first}」，最后落在「${last}」`;
-  const tail = '朋友听完了，没急着给建议。';
+  const tail = '朋友静静听完，陪 Ta 慢慢把心放回去。';
   return `${core}。${tail}`.slice(0, 100);
 }

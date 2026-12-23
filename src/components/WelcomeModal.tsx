@@ -29,10 +29,10 @@ import { PentaHero } from '@/components/welcome/hero';
 // ── 填什么 ────────────────────────────────────────────────────────────
 
 const PRESETS: Array<{ label: string; desc: string; names: AttributeNames }> = [
-  { label: '学习成长', desc: '五个词都偏日常', names: { knowledge: '知识', guts: '胆量', dexterity: '灵巧', kindness: '温柔', charm: '魅力' } },
-  { label: '冒险勇士', desc: '五个词都像游戏角色的面板', names: { knowledge: '智慧', guts: '勇气', dexterity: '敏捷', kindness: '仁慈', charm: '威望' } },
+  { label: '学习成长', desc: '适合注重知识积累与综合成长的你', names: { knowledge: '知识', guts: '胆量', dexterity: '灵巧', kindness: '温柔', charm: '魅力' } },
+  { label: '冒险勇士', desc: '适合喜欢挑战与行动导向的你', names: { knowledge: '智慧', guts: '勇气', dexterity: '敏捷', kindness: '仁慈', charm: '威望' } },
 ];
-const CUSTOM = { label: '自定义', desc: '五个名字自己起' };
+const CUSTOM = { label: '自定义', desc: '自由设定五项属性的名称' };
 const CUSTOM_INDEX = PRESETS.length;
 const EMPTY_NAMES: AttributeNames = { knowledge: '', guts: '', dexterity: '', kindness: '', charm: '' };
 
@@ -85,17 +85,17 @@ const FADE = {
  * 要填的那几步：上面能滚，按钮钉在底下。
  * 手机占满一屏，标题跟着内容一起滚。
  * 够宽（1024 起，左边放得下来客卡）就跟着内容高，最高到一屏；标题不动，只滚它下面那块——
- * 清单点开变长了，标题和「进房间」都还在原地。
+ * 清单点开变长了，标题和底下的按钮都还在原地。
  * 768–1023（竖着的平板、横着的手机）还是手机那种一栏，只是居中。
  *
  * 能滚的那块上下两头各淡出 14px（--wl-fade 挂在根上），滚到一半的东西不会被一刀切掉；
  * 所以它自己上下都留了 16px 的空，停在头尾时什么也不会被淡掉。
  * 宽屏那圈 -mx-3 / px-3 是留给纸板错开的蓝底的，不留会被滚动区裁掉。
  */
-const Frame = ({ title, sub, children, footer }: { title: ReactNode; sub?: ReactNode; children: ReactNode; footer: ReactNode }) => (
+const Frame = ({ title, sub, children, footer, fitChars }: { title: ReactNode; sub?: ReactNode; children: ReactNode; footer: ReactNode; fitChars?: number }) => (
   <div className="flex h-full flex-col wide-lg:h-auto wide-lg:min-h-0">
     <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4 pt-4 [-webkit-mask-image:var(--wl-fade)] [mask-image:var(--wl-fade)] wide-lg:flex wide-lg:flex-col wide-lg:overflow-visible wide-lg:p-0 wide-lg:[-webkit-mask-image:none] wide-lg:[mask-image:none]">
-      <StepTitle title={title} sub={sub} className="mb-6 wide-lg:mb-2 wide-lg:shrink-0" />
+      <StepTitle title={title} sub={sub} fitChars={fitChars} className="mb-6 wide-lg:mb-2 wide-lg:shrink-0" />
       <div className="wide-lg:-mx-3 wide-lg:min-h-0 wide-lg:flex-1 wide-lg:overflow-y-auto wide-lg:px-3 wide-lg:py-4 wide-lg:[-webkit-mask-image:var(--wl-fade)] wide-lg:[mask-image:var(--wl-fade)]">
         {children}
       </div>
@@ -113,7 +113,7 @@ const Sheet = ({ children, way }: { children: ReactNode; way?: string }) => (
 
 /** 标题页的两条指令 */
 const Command = ({ primary, label, sub, cap, onClick, testId, anim, delay }: {
-  primary?: boolean; label: string; sub: string; cap: string; onClick: () => void; testId: string; anim: boolean; delay: number;
+  primary?: boolean; label: string; sub?: string; cap: string; onClick: () => void; testId: string; anim: boolean; delay: number;
 }) => (
   <motion.button
     type="button"
@@ -133,7 +133,7 @@ const Command = ({ primary, label, sub, cap, onClick, testId, anim, delay }: {
     </span>
     <span className="relative min-w-0 flex-1">
       <span className="block text-[20px] font-black leading-tight">{label}</span>
-      <span className="mt-0.5 block truncate text-[12.5px] font-bold" style={{ color: primary ? SEA.inkSoft : SEA.dim }}>{sub}</span>
+      {sub && <span className="mt-0.5 block truncate text-[12.5px] font-bold" style={{ color: primary ? SEA.inkSoft : SEA.dim }}>{sub}</span>}
     </span>
     <Cap className="relative" color={primary ? SEA.blue : SEA.faint}>{cap}</Cap>
     <Tri className="relative" color={primary ? SEA.blue : SEA.cyan} />
@@ -141,7 +141,7 @@ const Command = ({ primary, label, sub, cap, onClick, testId, anim, delay }: {
 );
 
 /** 标题页上的一条提醒：左边两行字，右边一个动作（第 39 批 g） */
-const Tip = ({ title, body, action, onClick, testId }: { title: string; body: string; action: string; onClick: () => void; testId: string }) => (
+const Tip = ({ title, body, action, onClick, testId }: { title?: string; body: string; action: string; onClick: () => void; testId: string }) => (
   <button
     type="button"
     onClick={onClick}
@@ -150,8 +150,9 @@ const Tip = ({ title, body, action, onClick, testId }: { title: string; body: st
     style={{ background: 'rgba(53,209,232,0.13)', boxShadow: 'inset 0 0 0 1.5px rgba(53,209,232,0.6)' }}
   >
     <span className="min-w-0 flex-1">
-      <span className="block text-[14px] font-black leading-snug text-white">{title}</span>
-      <span className="mt-0.5 block text-[12px] font-medium leading-snug" style={{ color: SEA.dim }}>{body}</span>
+      {title && <span className="block text-[14px] font-black leading-snug text-white">{title}</span>}
+      {/* 没有标题的那条（浏览器里打开）：正文自己当主句，字放大一档 */}
+      <span className={title ? 'mt-0.5 block text-[12px] font-medium leading-snug' : 'block text-[13px] font-bold leading-snug text-white'} style={title ? { color: SEA.dim } : undefined}>{body}</span>
     </span>
     <span className="shrink-0 px-3 text-[12px] font-black leading-[26px]" style={{ background: SEA.cyan, color: SEA.ink, clipPath: slantClip(6) }}>{action}</span>
   </button>
@@ -315,8 +316,8 @@ export const WelcomeModal = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, delay: 0.45 }}
           >
-            <p className="mt-6 text-[18px] font-black text-white">把做过的事记下来</p>
-            <p className="mt-1.5 text-[14px] font-medium leading-relaxed" style={{ color: SEA.dim }}>记一笔，五项属性里有一项就长几点。</p>
+            <p className="mt-6 text-[18px] font-black text-white">欢迎来到你的成长空间</p>
+            <p className="mt-1.5 text-[14px] font-medium leading-relaxed" style={{ color: SEA.dim }}>在这里，每一次行动都将化作灵魂成长的印记。</p>
           </motion.div>
         </div>
 
@@ -339,8 +340,9 @@ export const WelcomeModal = () => {
               testId="welcome-carry"
             />
           )}
-          <Command primary label="第一次来" sub="起名字，定五项属性" cap="New" onClick={() => go('name')} testId="welcome-start" anim={anim} delay={0.55} />
-          <Command label="我已经是客人了" sub={cloudEnabled ? '登录，或者导入备份' : '导入备份'} cap="Continue" onClick={() => go('restore')} testId="welcome-return" anim={anim} delay={0.63} />
+          {/* 「开始设定 →」的箭头就是右边那个三角 */}
+          <Command primary label="开始设定" cap="New" onClick={() => go('name')} testId="welcome-start" anim={anim} delay={0.55} />
+          <Command label="我已经是客人了" cap="Continue" onClick={() => go('restore')} testId="welcome-return" anim={anim} delay={0.63} />
         </div>
       </div>
     </div>
@@ -349,8 +351,6 @@ export const WelcomeModal = () => {
   // ── 接回记录 ──
   const restoreScreen = (
     <Sheet>
-      <StepTitle title="接回之前的记录" sub={cloudEnabled ? '登录云端，或者导入一份备份' : undefined} />
-
       {cloudEnabled && (
         <>
           <button
@@ -365,7 +365,7 @@ export const WelcomeModal = () => {
             </span>
             <span className="relative min-w-0 flex-1">
               <span className="block text-[19px] font-black leading-tight">登录云端同步</span>
-              <span className="mt-0.5 block truncate text-[12.5px] font-bold" style={{ color: SEA.inkSoft }}>用邮箱验证码登录，把数据拉回来</span>
+              <span className="mt-0.5 block truncate text-[12.5px] font-bold" style={{ color: SEA.inkSoft }}>邮箱验证码登录，自动拉取你的所有数据</span>
             </span>
             <Tri className="relative" color={SEA.blue} />
           </button>
@@ -415,7 +415,7 @@ export const WelcomeModal = () => {
         }}
       >
         <SeaButton tone="line" onClick={() => fileInputRef.current?.click()} className="w-full !text-[15px]">
-          {importJson ? '文件已加载' : isNative() ? '从文件管理器选择备份文件' : <>选择备份文件<span className="hidden font-bold wide:inline" style={{ color: SEA.faint }}>或拖到这里</span></>}
+          {importJson ? '文件已加载' : isNative() ? '从文件管理器选择备份文件' : <>选择备份文件<span className="hidden font-bold wide:inline" style={{ color: SEA.faint }}>或拖拽至此</span></>}
         </SeaButton>
       </div>
 
@@ -443,7 +443,7 @@ export const WelcomeModal = () => {
 
   // ── 要填的四步 ──
   const flowStep = scene === 'name' ? (
-    <Frame title="你叫什么名字？" sub="以后都这么叫你，随时能改" footer={<NextButton disabled={!canName} onClick={() => go('attrs')} />}>
+    <Frame title="你叫什么名字？" sub="你在这里的称呼，随时能改" footer={<NextButton disabled={!canName} onClick={() => go('attrs')} />}>
       <Paper>
         <label className="block px-8 pb-6 pt-4">
           <Cap color={SEA.blue}>Name</Cap>
@@ -463,11 +463,12 @@ export const WelcomeModal = () => {
     </Frame>
   ) : scene === 'attrs' ? (
     <Frame
-      title="五项属性叫什么"
-      sub={activePreset === CUSTOM_INDEX ? CUSTOM.desc : PRESETS[activePreset].desc}
+      title="选择你的成长风格"
+      fitChars={8}
+      sub="这将预设你的五项属性名称，之后也可以在设置中修改"
       footer={<NextButton disabled={!canAttrs} onClick={() => go('blessing')} />}
     >
-      <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="现成的叫法">
+      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="现成的叫法">
         {[...PRESETS, CUSTOM].map((p, i) => {
           const on = i === activePreset;
           return (
@@ -485,6 +486,11 @@ export const WelcomeModal = () => {
           );
         })}
       </div>
+      {/* 选中那套的说明；选的是现成的，再带一句「可以改」 */}
+      <p className="mb-4 text-[12.5px] font-medium leading-relaxed" style={{ color: SEA.dim }} aria-live="polite">
+        <span className="block font-bold" style={{ color: SEA.cyanPale }}>{activePreset === CUSTOM_INDEX ? CUSTOM.desc : PRESETS[activePreset].desc}</span>
+        {activePreset !== CUSTOM_INDEX && <span className="block">以下是基于预设的属性名，可以自由修改。初始化后也可随时在设置中调整。</span>}
+      </p>
       <Paper>
         <ol className="px-8 pb-3 pt-2">
           {ATTR_IDS.map((id, i) => (
@@ -512,13 +518,13 @@ export const WelcomeModal = () => {
         </ol>
       </Paper>
       <p className="mt-5 text-balance text-[12.5px] font-medium" style={{ color: canAttrs ? SEA.dim : '#ff9ab8' }}>
-        {canAttrs ? '之后在设置里还能改，技能和成就里的属性名跟着变。' : '五个名字都要填'}
+        {canAttrs ? '之后在设置里还能改，技能和成就里的属性名跟着变。' : '填写你的五项属性名称'}
       </p>
     </Frame>
   ) : scene === 'blessing' ? (
-    <Frame title="馆长的赐福" footer={<NextButton label="就选它" disabled={!blessingAttr} onClick={() => go('guide')} />}>
+    <Frame title="馆长的赐福" footer={<NextButton label="接受赐福，开始旅程 🦋" disabled={!blessingAttr} onClick={() => go('guide')} />}>
       <TalkBox who="馆长" cap="Curator">
-        客人，欢迎来到靛蓝色房间。按规矩，第一次来的人可以挑一项属性，以后它每次加点都多 1 点。
+        客人，欢迎来到靛蓝色房间。踏入此处说明你并非等闲之辈，按规矩，第一次来的人可以挑一项属性，以后它每次加点都多 1 点。
       </TalkBox>
       <div className="mt-6" role="radiogroup" aria-label="挑一项属性">
         {ATTR_IDS.map((id, i) => {
@@ -532,7 +538,7 @@ export const WelcomeModal = () => {
               role="radio"
               onClick={() => setBlessingAttr(id)}
               testId={`welcome-bless-${id}`}
-              meta={on ? <span className="px-2 text-[12px] font-black leading-[22px] text-white" style={{ background: SEA.ink, clipPath: slantClip(5) }}>每次 +1</span> : null}
+              meta={on ? <span className="px-2 text-[12px] font-black leading-[22px] text-white" style={{ background: SEA.ink, clipPath: slantClip(5) }}>每次 额外+1</span> : null}
             />
           );
         })}
@@ -541,7 +547,7 @@ export const WelcomeModal = () => {
   ) : (
     <Frame
       title={`你好，${name.trim()}`}
-      sub="五项属性都从 Lv.1 开始"
+      sub="你的五项属性已就绪"
       footer={(
         <>
           {submitError && (
@@ -550,16 +556,16 @@ export const WelcomeModal = () => {
               <span className="break-all">{submitError}</span>
             </div>
           )}
-          <NextButton label={submitting ? '正在建档…' : submitError ? '再试一次' : '进房间'} disabled={submitting} onClick={handleSubmit} testId="welcome-enter" />
+          <NextButton label={submitting ? '正在建档…' : submitError ? '再试一次' : '开始旅程 🦋'} disabled={submitting} onClick={handleSubmit} testId="welcome-enter" />
         </>
       )}
     >
       <div className="mb-7 pr-2 wide-lg:hidden">
         <GuestCard name={name} attrNames={attrNames} blessing={blessingAttr} layout="chips" reached={reached} />
       </div>
-      <div className="mb-1 flex items-end justify-between pr-1.5">
+      <div className="mb-2">
         <h2 className="text-[20px] font-black italic leading-none text-white" style={{ fontFamily: TITLE_FONT }}>快速上手</h2>
-        <span className="text-[13px] font-black italic leading-none" style={{ color: SEA.cyan }}>{GUIDE_TOPICS.length} 条</span>
+        <p className="mt-1.5 break-words text-[12.5px] font-bold leading-snug" style={{ color: SEA.cyan }}>{name.trim()}，七件事，看完就能开始</p>
       </div>
       <div>
         {GUIDE_TOPICS.map((t, i) => {
@@ -574,7 +580,7 @@ export const WelcomeModal = () => {
                 ariaExpanded={on}
                 onClick={() => toggleTopic(i)}
                 testId={`welcome-topic-${i + 1}`}
-                meta={<><span className="truncate">{t.brief}</span><Tri dir={on ? 'down' : 'right'} size={8} color={on ? SEA.blue : SEA.cyan} /></>}
+                meta={<>{t.brief && <span className="truncate">{t.brief}</span>}<Tri dir={on ? 'down' : 'right'} size={8} color={on ? SEA.blue : SEA.cyan} /></>}
               />
               <AnimatePresence initial={false}>
                 {on && (

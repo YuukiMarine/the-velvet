@@ -403,7 +403,7 @@ export const LevelUpP5 = ({ attributeName, newLevel, isOpen, onClose, masterySta
               <span aria-hidden className="absolute inset-0" style={{ transform: 'translate(4px,5px)', background: P5R.ink, clipPath: 'polygon(0 52%, 16px 2px, 100% 0, calc(100% - 14px) 100%, 12px calc(100% - 3px))' }} />
               <span aria-hidden className="absolute inset-0" style={{ background: P5R.ink, clipPath: 'polygon(0 52%, 16px 2px, 100% 0, calc(100% - 14px) 100%, 12px calc(100% - 3px))' }} />
               <span aria-hidden className="absolute inset-[3px]" style={{ background: P5R.paper, clipPath: 'polygon(0 52%, 15px 2px, 100% 0, calc(100% - 13px) 100%, 11px calc(100% - 3px))' }} />
-              <span className="relative text-[16px] font-black" style={{ color: P5R.ink, fontFamily: P5_FONT }}>{levelTitle ? `新称号「${levelTitle}」` : isMastery ? `★${stars}` : `Lv.${newLevel}`}</span>
+              <span className="relative text-[16px] font-black" style={{ color: P5R.ink, fontFamily: P5_FONT }}>{!isMastery ? '继续加油，你越来越强了！' : levelTitle ? `新称号「${levelTitle}」` : `★${stars}`}</span>
             </motion.div>
           </div>
         </P5Panel>
@@ -542,7 +542,7 @@ export const TodoCompleteP5 = ({ isOpen, onClose, title, totalPoints, unlockHint
 
           {unlockHint && (unlockHint.achievements > 0 || unlockHint.skills > 0) && (
             <div className="relative mt-2 text-center text-[12px] font-black" style={{ color: P5R.paper, fontFamily: P5_FONT }}>
-              ★ 有新成就 / 新技能，去看看
+              ★ 你解锁了新成就 / 新技能！
             </div>
           )}
         </div>

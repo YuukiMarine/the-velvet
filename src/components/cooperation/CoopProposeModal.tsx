@@ -151,7 +151,7 @@ export function CoopProposeModal({ isOpen, onClose, target }: Props) {
                 和 {targetName} 缔结契约
               </h2>
               <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                给 Ta 挑一张塔罗。Ta 接受后，你们的同伴卡会自动建好。
+                挑一张塔罗代表 Ta 在你眼里的样子。Ta 接受后，你们的在线同伴卡会自动建立。
               </p>
             </div>
             <button
@@ -166,7 +166,7 @@ export function CoopProposeModal({ isOpen, onClose, target }: Props) {
             {phase === 'choice' ? (
               <div className="space-y-3">
                 <p className="text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">
-                  给 {targetName} 挑一张塔罗，挑完就发出提议，对方接受后缔结 COOP。
+                  选一种方式为 {targetName} 挑一张塔罗 —— 两种方式最终都会发出提议，对方接受后建立 COOP 契约。
                 </p>
 
                 {/* 星象匹配卡片 */}
@@ -187,7 +187,7 @@ export function CoopProposeModal({ isOpen, onClose, target }: Props) {
                         星象匹配
                       </div>
                       <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                        答几个问题，AI 帮你挑一张。加成属性和留言之后还能改。
+                        星象从 22 张里推演一张。结果页可改加成属性和留言。
                       </p>
                     </div>
                     <span className="text-gray-400 mt-0.5">›</span>

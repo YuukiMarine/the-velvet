@@ -436,14 +436,14 @@ export function PersonaCodex({ attrIdx, onSelectAttr }: { attrIdx: number; onSel
                 {awakenTarget.name}
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-white/55">
-                满星以后可以吃掉一颗迷思石，变成永久词条；星级清零重练，每颗星的加成翻倍
-                （+{Math.round(MASTERY_STAR_ADD * 100 * ((awakenTarget.awakenRound ?? 0) + 2))}%/星）。迷思石会用掉。
+                满星的技艺将烧录一颗迷思为「永久词条」，星级清零进入下一轮——每星价值翻倍
+                （+{Math.round(MASTERY_STAR_ADD * 100 * ((awakenTarget.awakenRound ?? 0) + 2))}%/星）。迷思石将被消耗。
               </p>
 
               <p className="mt-3 text-[10px] font-black tracking-[0.2em] text-white/45">选择要烧录的迷思</p>
               <div className="mt-1.5 max-h-[168px] space-y-1.5 overflow-y-auto pr-1">
                 {freeMyths.length === 0 ? (
-                  <p className="py-3 text-center text-[11px] text-white/35">背包里没有能用的迷思石，去塔里找</p>
+                  <p className="py-3 text-center text-[11px] text-white/35">背包里没有可用的迷思石——去塔里搜刮吧</p>
                 ) : freeMyths.map(m => (
                   <button
                     key={m.id}

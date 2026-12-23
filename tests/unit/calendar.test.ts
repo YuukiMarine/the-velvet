@@ -86,7 +86,8 @@ describe('岁时册：每年四十四张，一张不少', () => {
 describe('卡上的字', () => {
   it('每张都有一句，不超过五十个字，没有漏填的占位', () => {
     for (const y of [2026, 2027, 2028]) for (const m of seasonMarksOfYear(y)) {
-      expect(m.note.length, m.name).toBeGreaterThan(8);
+      // 作者自己定的几句很短（「小心路滑。」「平安就好。」），只卡「不是空的」
+      expect(m.note.trim().length, m.name).toBeGreaterThan(3);
       expect(m.note.length, m.name).toBeLessThanOrEqual(50);
       expect(`${m.note}${m.yearLine ?? ''}`, m.name).not.toMatch(/[{}]/);
       if (m.kind === 'term') expect(m.hou, m.name).toHaveLength(3);

@@ -177,7 +177,7 @@ export function ShadowWarningOverlay({ isOpen, shadowName, level, weakAttribute,
                     transition={{ delay: 1.0 }}
                     className="mt-5 text-xs text-red-200/70 tracking-[0.2em]"
                   >
-                    它来了，准备开打
+                    已具现于你的内心 —— 准备好战斗
                   </motion.p>
                 </motion.div>
               )}

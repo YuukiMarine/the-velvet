@@ -9,7 +9,7 @@ import { DeadlineTag } from '@/components/todo/DeadlineTag';
 import { TodoCompleteModal } from '@/components/TodoCompleteModal';
 import { TrialSlide, TrialNeutralCard, useTideCard, useTrialLive } from '@/components/trial/TrialSlide';
 import { TrialLiveTag } from '@/components/trial/TrialStrip';
-import { decayedNote, useDailyDecay } from '@/components/dashboard/useDailyDecay';
+import { DECAYED_NOTE, useDailyDecay } from '@/components/dashboard/useDailyDecay';
 import { BattleDashboardWidget } from '@/components/BattleDashboardWidget';
 import { StackCarousel } from '@/components/StackCarousel';
 import { EyebrowLabel } from '@/components/EyebrowLabel';
@@ -41,7 +41,7 @@ import { holdStepTick, useStepsToday } from '@/utils/healthRun';
 import { LkIcon } from '@/components/ledger/ui/icons';
 import { useSkyBadge } from '@/components/sky/useSkyBadge';
 import { WeatherGlyph } from '@/components/sky/WeatherGlyph';
-import { HOME_GREETINGS, HOME_SUBTEXTS, SLOT_ICONS, daySlotOf } from '@/constants/homeGreetings';
+import { HOME_GREETINGS, HOME_SUBTEXTS, HOME_SUBTEXT_ICONS, daySlotOf } from '@/constants/homeGreetings';
 
 // Seeded random: picks a stable index per session (changes on every page open)
 const sessionSeed = Math.random();
@@ -51,7 +51,8 @@ const getTimeGreeting = (userName: string) => `${userName}，${pick(HOME_GREETIN
 
 const getTimeSubtext = () => {
   const slot = daySlotOf(new Date().getHours());
-  return `${SLOT_ICONS[slot]} ${pick(HOME_SUBTEXTS[slot])}`;
+  // 图标和句子一句对一个：两边用同一个种子取，下标是同一个
+  return `${pick(HOME_SUBTEXT_ICONS[slot])} ${pick(HOME_SUBTEXTS[slot])}`;
 };
 
 // Level colors: a progression from cool to warm
@@ -1061,12 +1062,12 @@ export const Dashboard = () => {
           isP4 ? (
             <div className="px-4 py-7 text-center">
               <p className="text-[13px] font-black text-[#a35a00]">今天还没有任务</p>
-              <p className="mt-1 text-[11px] font-semibold text-[var(--ui-muted)]">去「行动」页加一条</p>
+              <p className="mt-1 text-[11px] font-semibold text-[var(--ui-muted)]">去「行动」页添加吧</p>
               <P4Sparkle size={14} color="var(--p4-orange, #f9a11b)" className="absolute bottom-3 right-4" />
             </div>
           ) : (
             <div className="px-5 pb-5 text-center text-sm text-gray-400 dark:text-gray-500 py-8">
-              今天还没有任务，去「行动」页加一条
+              今日暂无任务，去「任务」页添加吧
             </div>
           )
         ) : (
@@ -1478,9 +1479,9 @@ export const Dashboard = () => {
             >
               <div className="text-center mb-4">
                 <div className="text-4xl mb-3">🌊</div>
-                <h3 className="text-lg font-bold text-gray-900 dark:text-white">逆流扣点</h3>
+                <h3 className="text-lg font-bold text-gray-900 dark:text-white">逆流侵蚀</h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                  {decayedNote(decayedAttrs.length)}
+                  {DECAYED_NOTE}
                 </p>
               </div>
               <div className="space-y-2 mb-5">
@@ -1534,9 +1535,9 @@ function AstrologyEntryCard({ onOpen }: { onOpen: () => void }) {
               🌙
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-black leading-snug text-[#131313]">今天还没抽牌</div>
+              <div className="text-[13px] font-black leading-snug text-[#131313]">今日星象尚未展开</div>
               <div className="mt-0.5 text-[11px] font-semibold leading-snug text-[var(--ui-muted)]">
-                三张里翻一张
+                点击进入星象，从三张塔罗中抽取一张
               </div>
             </div>
           </div>
@@ -1555,9 +1556,9 @@ function AstrologyEntryCard({ onOpen }: { onOpen: () => void }) {
         <div className="flex items-center gap-3">
           <div className="text-2xl flex-shrink-0">🌙</div>
           <div className="flex-1 min-w-0">
-            <div className="text-sm font-black text-indigo-800 dark:text-indigo-200">今天还没抽牌</div>
+            <div className="text-sm font-black text-indigo-800 dark:text-indigo-200">今日星象尚未展开</div>
             <div className="text-[11px] text-indigo-600/80 dark:text-indigo-300/70 mt-0.5">
-              三张里翻一张
+              点击进入星象，从三张塔罗中抽取一张
             </div>
           </div>
           <div className="text-indigo-400 dark:text-indigo-500 text-xl flex-shrink-0">›</div>

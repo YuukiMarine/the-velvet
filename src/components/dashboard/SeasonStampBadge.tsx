@@ -94,7 +94,7 @@ export const SeasonStampBadge = ({ dateKey, className = '', align = 'left', pop 
               {m.note}
             </span>
           ))}
-          <span className="mt-1 block text-[11px] font-bold opacity-70">{collected ? '已收进岁时册' : '今天记一条，就能收进岁时册'}</span>
+          <span className="mt-1 block text-[11px] font-bold opacity-70">{collected ? '岁时册 · 已收录' : '今天记一条，就能收进岁时册'}</span>
         </span>
       )}
     </span>

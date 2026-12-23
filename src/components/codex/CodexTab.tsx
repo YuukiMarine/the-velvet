@@ -102,7 +102,7 @@ const SeasonFlipView = ({ mark, open, onClose, todayKey }: { mark: CollectedMark
   const when = `${y} 年 ${m} 月 ${d} 日 · 周${'日一二三四五六'[new Date(y, m - 1, d).getDay()]}`;
   const status = mark.collected
     ? '已收录'
-    : mark.date === todayKey ? '今天记一条就能收'
+    : mark.date === todayKey ? '今天记一条，就收进岁时册'
     : mark.date < todayKey ? '没收到：那天没有记录'
     : '当天记一条就能收';
   return (

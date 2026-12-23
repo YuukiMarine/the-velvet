@@ -1211,7 +1211,7 @@ export const TodosView = () => {
       <SheetModal
         isOpen={wishAddOpen}
         onClose={() => setWishAddOpen(false)}
-        title="写一个愿望"
+        title="写下一个愿望"
         footer={
           <button
             onClick={async () => {

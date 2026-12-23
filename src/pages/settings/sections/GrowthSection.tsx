@@ -209,7 +209,7 @@ export const GrowthSection = () => {
           control={<Toggle checked={!!settings.countercurrentEnabled} onChange={(enabling) => updateSettings({ countercurrentEnabled: enabling, countercurrentEnabledAt: enabling ? toLocalDateKey() : settings.countercurrentEnabledAt })} aria-label="逆流" />} />
       </Card>
 
-      <Card title="属性名称" info={SETTING_INFO.attributeNames} index={1}>
+      <Card title="属性名称" index={1}>
         <div className={p5 ? 'space-y-3.5 pr-1' : 'space-y-2'} data-setting-row="attributeNames">
           {ATTRIBUTE_META.map((meta, mi) => (
             <AttributeNameField key={meta.id} id={meta.id} icon={meta.icon} color={meta.color} defaultLabel={meta.defaultLabel} value={settings.attributeNames[meta.id]} index={mi}
@@ -223,7 +223,7 @@ export const GrowthSection = () => {
         {presetNameMessage && <p className="mt-2 text-[11px] font-semibold" style={{ color: t.sub }}>{presetNameMessage}</p>}
       </Card>
 
-      <Card title="等级需求" meta={`${settings.levelThresholds.length} / 10 级`} info={SETTING_INFO.levelThresholds} index={2}>
+      <Card title="等级需求" meta={`${settings.levelThresholds.length} / 10 级`} index={2}>
         <div data-setting-row="levelDifficulty">
           <Segmented ariaLabel="难度档" value={curDifficulty}
             options={[{ value: 'easy', label: `简单 · LV5 需 ${LEVEL_PRESETS.easy.base[4]} 点` }, { value: 'hard', label: `困难 · LV5 需 ${LEVEL_PRESETS.hard.base[4]} 点` }]}

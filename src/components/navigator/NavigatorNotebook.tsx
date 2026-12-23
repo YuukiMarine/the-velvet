@@ -722,7 +722,7 @@ export const NavigatorNotebook = ({ isOpen, onClose }: { isOpen: boolean; onClos
   const bitsTab = (
     <div>
       <Lead skin={skin}>你们之间的说法：昵称、代号、只有你们懂的梗。它偶尔会用，不想再听到的就删。标着「习惯」的是你平时怎么说话，它回你的时候会照着来一点。</Lead>
-      {bits.length === 0 ? <Empty skin={skin}>还没有，聊多了会有的。</Empty> : (
+      {bits.length === 0 ? <Empty skin={skin}>还没有，聊多了自然会有。</Empty> : (
         <div className="flex flex-wrap gap-2" data-bits-list>
           {bits.map((b, i) => (
             <span key={b.id} data-bit={b.text} title={[b.bitMeaning, b.bitOrigin].filter(Boolean).join(' · ')}

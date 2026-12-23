@@ -14,7 +14,7 @@ const FACES = [
   { id: 'elizabeth', icon: '🦋', line: '好奇探索，郑重记录' },
   { id: 'theodore', icon: '🌿', line: '恭谨诚挚，深情服侍' },
   { id: 'margaret', icon: '📖', line: '典雅沉思，潜能鉴证' },
-  { id: 'caroline-justine', icon: '⚔️', line: '急峻与冷静，双声问讯' },
+  { id: 'caroline-justine', icon: '⚔️', line: '急峻与冷静，轮番问讯' },
 ] as const;
 const ICON = new Map<string, string>(FACES.map(f => [f.id, f.icon]));
 

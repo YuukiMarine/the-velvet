@@ -165,7 +165,7 @@ export function PrayerEffectOverlay({ isOpen, kind, targetName, onDismiss }: Pro
             {isRecip ? 'RECIPROCAL' : 'A PRAYER SENT'}
           </div>
           <div className="text-base font-serif" style={{ color: '#fef3c7' }}>
-            {isRecip ? '互相祈愿了' : '祈愿送到了'}
+            {isRecip ? '愿望之光交汇' : '愿望已送达'}
           </div>
           <div className="text-[11px] mt-1 leading-relaxed" style={{ color: '#e0d4a8' }}>
             {isRecip

@@ -129,7 +129,7 @@ export const PlaySection = () => {
 
       {!settings.battleEnabled && (
         <Card title="逆影战场" meta="已关闭" index={5}>
-          <Row id="battleEnabled" glyph="swords" label="逆影战场"
+          <Row id="battleEnabled" glyph="swords" label="逆影战场" info={SETTING_INFO.battle}
             control={<Btn small onClick={() => updateSettings({ battleEnabled: true })}>开启</Btn>} />
         </Card>
       )}

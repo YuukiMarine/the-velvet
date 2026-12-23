@@ -248,7 +248,7 @@ export const BigDealPanel = ({ todoId, onClose }: Props) => {
               </div>
             ))}
             {steps.length === 0 && (
-              <p className="py-2 text-center text-sm text-gray-400 dark:text-gray-500">还没有子步</p>
+              <p className="py-2 text-center text-sm text-gray-400 dark:text-gray-500">还没有子步——先拆第一步</p>
             )}
           </div>
 
@@ -260,7 +260,7 @@ export const BigDealPanel = ({ todoId, onClose }: Props) => {
                   value={newStep}
                   onChange={(e) => setNewStep(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) void addStep(); }}
-                  placeholder="再加一步…"
+                  placeholder="追加一个够得着的小步…"
                   className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none focus:border-primary dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                 />
                 <button

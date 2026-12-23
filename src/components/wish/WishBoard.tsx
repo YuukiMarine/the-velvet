@@ -276,7 +276,7 @@ export function WishBoard({ skin }: { skin: WishBoardSkin }) {
           className="w-full py-2 text-[11px] font-black"
           style={{ border: `1px dashed ${stageLine}`, color: stageSub, borderRadius: skin.radius }}
         >
-          ＋ 写一个愿望
+          ＋ 写下一个愿望
         </button>
       )}
 

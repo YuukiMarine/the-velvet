@@ -234,7 +234,7 @@ export function PresencePanels() {
                       })}
                     </div>
                     <label className="mt-2.5 block">
-                      <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400">别人看到的名字（可选）</span>
+                      <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400">对外显示为（可选：别人眼里你的目标叫什么）</span>
                       <input
                         value={alias}
                         maxLength={PROFILE_GOAL_MAX}
@@ -245,7 +245,7 @@ export function PresencePanels() {
                     </label>
                   </>
                 ) : (
-                  <p className="text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">还没有进行中的宣告卡。先去首页写一张，再回来挂。</p>
+                  <p className="text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">还没有进行中的宣告卡——先去首页立一张，再回来把它挂上名片。</p>
                 )}
                 {error && <p className="mt-2 text-[11px] font-semibold text-rose-500">{error}</p>}
                 <div className="mt-2.5 flex items-center justify-end gap-1.5">

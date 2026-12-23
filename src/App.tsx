@@ -16,7 +16,7 @@ import type { AttributeId, ReturnPayload, Settings } from '@/types';
 import { getAttributeLevelTitle, getMasteryTitle } from '@/utils/attributeLevelTitles';
 import { resolveBottomNav } from '@/utils/bottomNav';
 import { AchievementUnlockModal } from '@/components/AchievementUnlockModal';
-import { ACHIEVEMENT_UNLOCK_LINES } from '@/constants';
+import { ACHIEVEMENT_UNLOCK_LINES, DEFAULT_ACHIEVEMENT_UNLOCK_LINES } from '@/constants';
 import { SkillUnlockModal } from '@/components/SkillUnlockModal';
 import { db } from '@/db';
 // 首页三个频道变体：中性/黄用这份（也是 default 路由的兜底，故静态），
@@ -1107,8 +1107,7 @@ function App() {
                {achievementNotification && !modalBlocker && !levelUpNotification && (
                  <AchievementUnlockModal
                    achievementTitle={achievementNotification.title}
-                   lines={ACHIEVEMENT_UNLOCK_LINES[achievementNotification.id]
-                     ?? [useAppStore.getState().achievements.find(a => a.id === achievementNotification.id)?.description ?? '', '']}
+                   lines={ACHIEVEMENT_UNLOCK_LINES[achievementNotification.id] ?? DEFAULT_ACHIEVEMENT_UNLOCK_LINES}
                    isOpen={!!achievementNotification}
                    onClose={() => setAchievementNotification(null)}
                  />

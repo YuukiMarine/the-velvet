@@ -188,7 +188,7 @@ export function CoopAcceptModal({ isOpen, onClose, bond }: Props) {
                 {proposerName} 想与你缔结契约
               </h2>
               <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                这张是 Ta 给你选的塔罗。看完也给 Ta 挑一张。
+                Ta 为你选了一张塔罗。看看代表你的这张牌 —— 然后挑一张代表 Ta。
               </p>
             </div>
             <button
@@ -271,7 +271,7 @@ export function CoopAcceptModal({ isOpen, onClose, bond }: Props) {
                   在你眼里的 {proposerName}
                 </div>
                 <p className="text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">
-                  怎么挑都行，挑完就算接受。
+                  选一种方式回应 —— 两种方式最终都会完成接受。
                 </p>
 
                 <motion.button
@@ -291,7 +291,7 @@ export function CoopAcceptModal({ isOpen, onClose, bond }: Props) {
                         星象匹配
                       </div>
                       <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                        答几个问题，AI 帮你挑一张。加成属性和留言之后还能改。
+                        星象推演一张塔罗。结果页可改加成属性和留言。
                       </p>
                     </div>
                     <span className="text-gray-400 mt-0.5">›</span>
@@ -353,8 +353,8 @@ export function CoopAcceptModal({ isOpen, onClose, bond }: Props) {
 
             {bondStillPending && phase === 'ai' && (
               <div className="text-center py-10 text-xs text-gray-400 dark:text-gray-500 leading-relaxed">
-                正在用 AI 匹配……<br />
-                在弹出的窗口里答完几个小问题就回来。
+                星象匹配进行中……<br />
+                在弹出的窗口里完成几个小问题即可返回。
               </div>
             )}
 

@@ -382,7 +382,7 @@ function ArchivedRow({
         isOpen={confirmOpen}
         tone="danger"
         title={`删除「${card.title}」？`}
-        description={'删掉以后找不回来。\n之前「留下记录」写的那条不受影响。'}
+        description={'删掉以后找不回来。\n之前「留下记录」写的不受影响。'}
         confirmText="删除"
         cancelText="取消"
         onConfirm={async () => { await onDelete(); setConfirmOpen(false); }}

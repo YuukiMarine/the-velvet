@@ -394,7 +394,7 @@ export function RaidSheet({ view, open, onClose, onFlash }: {
           <RaidStage tone={tone} raid={raid} state={state} hit={hit} weakName={weakName} />
         ) : (
           <p className="text-[13px] font-semibold text-gray-600 dark:text-gray-300">
-            {now.phase === 'open' && view.raidsFailed ? '团战暂时拉不到（可能是网络，或者服务器还没准备好）。稍后刷新再看看。' : '首领还没出来，刷新一下看看。'}
+            {now.phase === 'open' && view.raidsFailed ? '团战暂时拉不到（可能是网络，或者服务器还没准备好）。稍后刷新再看看。' : '月亮正在升起……刷新一下就能看到首领。'}
           </p>
         )}
 

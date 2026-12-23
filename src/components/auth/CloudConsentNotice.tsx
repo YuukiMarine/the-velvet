@@ -25,8 +25,8 @@ interface Props {
 const CLAUSES: { icon: string; title: string; body: string }[] = [
   {
     icon: '🕯',
-    title: '不保证一直开着',
-    body: '同步服务器是开发者自己掏钱维护的，哪天费用或精力跟不上，可能会停。真要关，会尽量提前公告，留出导出的时间。',
+    title: '用爱发电，不保证永远在线',
+    body: '同步服务器开发者自费维护，哪天费用或精力跟不上可能会关停。如果真要关（大概不会）会提前公告，留出导出的时间。',
   },
   {
     icon: '🔒',
@@ -45,8 +45,8 @@ const CLAUSES: { icon: string; title: string; body: string }[] = [
   },
   {
     icon: '🧺',
-    title: '自己也存一份',
-    body: '同步随时能关，云端数据能一键删掉。隔一阵子用「数据与备份」导出一份，自己留着。',
+    title: '重要的东西请自己也存一份',
+    body: '同步随时能关，云端数据能一键删掉。可以隔一阵子用「数据与备份」导出一份，自己留着。',
   },
 ];
 

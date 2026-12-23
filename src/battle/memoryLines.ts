@@ -20,11 +20,11 @@ export interface MemoryFacts {
 
 /** 召唤台词模板兜底（无 Key / 未生成时） */
 export const SUMMON_FALLBACK: Record<string, string> = {
-  knowledge: '你的底细，我查过了。',
-  guts: '怕什么，上！',
-  dexterity: '别眨眼。',
-  kindness: '我好说话，它可不好说话。',
-  charm: '都看我。',
+  knowledge: '来吧——用真理撕开黑暗。',
+  guts: '燃烧吧，我的胆魄！',
+  dexterity: '看不清的，才是致命的。',
+  kindness: '温柔，也是一种锋利。',
+  charm: '目光聚来——舞台是我的。',
 };
 
 /** 按事实优先级挑一句记忆台词；无事实或掷空返回 null */
@@ -32,25 +32,25 @@ export function pickMemoryLine(facts: MemoryFacts, shadowName: string, rng: () =
   const pool: string[] = [];
   if (facts.deepenCount > 0) {
     pool.push(
-      `${shadowName}：你晚来一周，我就多长一圈。`,
-      `${shadowName}：都第${facts.deepenCount}周了才来，我等得都变样了。`,
+      `${shadowName}：月亮圆了又缺。你迟到的每一周，都在喂养我。`,
+      `${shadowName}：异变第${facts.deepenCount}重——这是你拖延的形状。`,
     );
   }
   if (facts.daysSinceLastClimb >= 3) {
     pool.push(
-      `${shadowName}：${facts.daysSinceLastClimb}天没来了，我还以为你不来了。`,
-      `${shadowName}：你不在这几天，楼梯我都数过两遍了。`,
+      `${shadowName}：${facts.daysSinceLastClimb}天没来了。我还以为你认输了。`,
+      `${shadowName}：缺席的日子里，塔又长高了一寸。`,
     );
   }
   if (facts.everRetreated) {
     pool.push(
-      `${shadowName}：又是你。上回跑得挺快。`,
-      `${shadowName}：这回下楼的门我堵上了。`,
+      `${shadowName}：又是你。上次转身下塔的背影，我记得很清楚。`,
+      `${shadowName}：逃跑的滋味如何？这次的楼梯，不会再让你轻易下去。`,
     );
   }
   if (facts.archiveCount >= 1) {
     pool.push(
-      `${shadowName}：打赢过${facts.archiveCount}个就了不起？它们都是我陪练。`,
+      `${shadowName}：斩落${facts.archiveCount}座心魔又如何——我和它们不同。`,
     );
   }
   if (pool.length === 0) return null;

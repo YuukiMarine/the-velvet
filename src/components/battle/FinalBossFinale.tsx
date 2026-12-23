@@ -394,7 +394,7 @@ export function FinalBossFinale({ isOpen, onDone }: Props) {
                     <p className="mt-1.5 text-[15px] leading-relaxed text-white/95">
                       「{allyList
                         ? allyList[step].line
-                        : '整座塔你是一个人爬完的。哪一晚来过，房间都有数。这一下算它的。'}」
+                        : '你一个人爬完了整座塔。房间记得每一晚——现在换它借你力气。'}」
                     </p>
                     <p className="mt-2 text-[12px] font-bold" style={{ color: GOLD }}>
                       + {allyList ? allyList[step].sp : FINALE_ROOM_SP} SP
@@ -488,7 +488,7 @@ export function FinalBossFinale({ isOpen, onDone }: Props) {
                     {relic ? relicEntryText(relic) : 'SP 消耗 −5 · 攻击 +20%'}
                   </p>
                   <p className="mt-3 text-[11px] leading-relaxed text-amber-200/45">
-                    伪神什么也没掉。<br />这一件是你一层一层爬上来，自己攒的。
+                    它不是从伪神身上掉下来的。<br />是你走到这里的那些天，自己攒出来的。
                   </p>
                 </motion.div>
                 <motion.p

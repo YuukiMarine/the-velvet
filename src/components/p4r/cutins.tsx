@@ -305,7 +305,7 @@ export const TodoCompleteP4 = ({ isOpen, onClose, title, totalPoints, unlockHint
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: 0.7 }}
             >
-              ✦ 有新成就 / 新技能，去看看
+              ✦ 你解锁了新成就 / 新技能！
             </motion.p>
           )}
         </div>
@@ -445,7 +445,7 @@ export const LevelUpP4 = ({ isOpen, onClose, attributeName, newLevel, masterySta
 
         <div className="relative z-20 -mt-[30px]">
           <Plate delay={0.28} anim={anim} size={26} rot={-3} stars={false}>{isMastery ? '精通提升！' : '恭喜升级！'}</Plate>
-          {levelTitle && <Ribbon delay={0.76} anim={anim} lift={-3}>新称号「{levelTitle}」</Ribbon>}
+          {(!isMastery || levelTitle) && <Ribbon delay={0.76} anim={anim} lift={-3}>{isMastery ? `新称号「${levelTitle}」` : '继续加油，你越来越强了！'}</Ribbon>}
         </div>
         <Confetti anim={anim} />
         <P4CloseKey onClose={onClose} tone={ORANGE} style={{ right: -6, top: 40 }} />

@@ -347,7 +347,7 @@ export const AssistantSection = () => {
                   <Input value={gen.name} aria-label="名字" onChange={(e) => setGen((s) => ({ ...s, name: e.target.value }))} placeholder="比如：白手套 / 老班长" />
                 </div>
                 <div>
-                  <FieldLabel info={SETTING_INFO.personaAvatar}>头像</FieldLabel>
+                  <FieldLabel>头像</FieldLabel>
                   <div className="flex flex-wrap items-center gap-2">
                     {PRESET_GLYPH_IDS.map((g, i) => (
                       <AvatarTile key={g} index={i} label={`剪影 ${g}`} selected={gen.avatar === g} onClick={() => setGen((s) => ({ ...s, avatar: g }))}>
@@ -399,19 +399,19 @@ export const AssistantSection = () => {
                       <Textarea value={gen.personaPrompt} aria-label="人格设定" rows={6} onChange={(e) => setGen((s) => ({ ...s, personaPrompt: e.target.value }))} />
                     </div>
                     <div data-persona-examples>
-                      <FieldLabel info={SETTING_INFO.personaExamples} extra={hasAI && (
+                      <FieldLabel extra={hasAI && (
                         <Btn small tone="soft" disabled={gen.examplesBusy || !gen.personaPrompt.trim()} onClick={() => void editor.runExamples()}>{gen.examplesBusy ? '写着…' : '让 AI 写三句'}</Btn>
                       )}>口吻示例</FieldLabel>
                       <Textarea value={gen.examples} aria-label="口吻示例" rows={3} onChange={(e) => setGen((s) => ({ ...s, examples: e.target.value }))} placeholder={'嗯，我在听。\n书架第三排，慢慢找。'} />
                     </div>
                     <div data-persona-coach>
-                      <FieldLabel info={SETTING_INFO.personaCoach}>相处方式</FieldLabel>
+                      <FieldLabel>相处方式</FieldLabel>
                       <Segmented ariaLabel="相处方式" value={gen.coach} onChange={(v) => setGen((s) => ({ ...s, coach: v }))}
                         options={[{ value: 'accompany', label: '陪伴型' }, { value: 'push', label: '督促型' }]} />
                     </div>
                     {!editor.editingBuiltin && (
                       <div data-persona-know-since>
-                        <FieldLabel info={SETTING_INFO.personaKnowSince}>认识你多久了</FieldLabel>
+                        <FieldLabel>认识你多久了</FieldLabel>
                         <Segmented ariaLabel="认识你多久了" value={gen.knowSince} onChange={(v) => setGen((s) => ({ ...s, knowSince: v }))}
                           options={[{ value: 'always', label: '一直都在' }, { value: 'fresh', label: '刚认识' }]} />
                       </div>

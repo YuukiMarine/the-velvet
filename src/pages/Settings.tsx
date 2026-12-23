@@ -1699,7 +1699,6 @@ export const Settings = () => {
                         lead={<span aria-hidden className="text-gray-500 dark:text-gray-300"><TagIcon className="h-[18px] w-[18px]" /></span>}
                         title="属性名称"
                         titleClassName="text-sm font-bold text-gray-800 dark:text-white"
-                        info={SETTING_INFO.attributeNames}
                       />
                       <div className={p5 ? 'space-y-3.5 p-3 pr-4' : 'p-3 space-y-2'}>
                         {ATTRIBUTE_META.map((meta, mi) => (
@@ -1764,7 +1763,6 @@ export const Settings = () => {
                         lead={<span aria-hidden className="text-gray-500 dark:text-gray-300"><BarsIcon className="h-[18px] w-[18px]" /></span>}
                         title="等级需求"
                         titleClassName="text-sm font-bold text-gray-800 dark:text-white"
-                        info={SETTING_INFO.levelThresholds}
                         control={
                           <span className="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 font-semibold tabular-nums">
                             {settings.levelThresholds.length} / 10 级
@@ -2184,13 +2182,15 @@ export const Settings = () => {
 
                     {/* 逆影战场开关 — 关闭后在此重新开启 */}
                     {!settings.battleEnabled && (
-                      <div className="rounded-xl border-2 border-purple-200 dark:border-purple-800/50 bg-purple-50 dark:bg-purple-900/15 p-4">
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2">
-                            <span aria-hidden className="text-gray-500 dark:text-gray-300"><SwordsIcon className="h-[18px] w-[18px]" /></span>
-                            <h4 className="text-sm font-bold text-gray-800 dark:text-white">逆影战场</h4>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400 font-semibold">已关闭</span>
-                          </div>
+                      <InfoLine
+                        className="rounded-xl border-2 border-purple-200 dark:border-purple-800/50 bg-purple-50 dark:bg-purple-900/15 p-4"
+                        as="h4"
+                        lead={<span aria-hidden className="text-gray-500 dark:text-gray-300"><SwordsIcon className="h-[18px] w-[18px]" /></span>}
+                        title="逆影战场"
+                        titleClassName="text-sm font-bold text-gray-800 dark:text-white"
+                        badge={<span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400 font-semibold">已关闭</span>}
+                        info={SETTING_INFO.battle}
+                        control={
                           <button
                             onClick={() => updateSettings({ battleEnabled: true })}
                             className="flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold text-white transition-colors"
@@ -2198,8 +2198,8 @@ export const Settings = () => {
                           >
                             开启
                           </button>
-                        </div>
-                      </div>
+                        }
+                      />
                     )}
                   </div>
                 )}
@@ -2214,10 +2214,10 @@ export const Settings = () => {
                   const activePresetId = settings.summaryActivePresetId ?? 'igor';
                   const activeFamiliar = FAMILIAR_FACE_PRESETS.find(p => p.id === activePresetId);
                   const familiarTaglines: Record<string, string> = {
-                    'elizabeth': '看什么都新鲜，爱感叹',
-                    'theodore': '客气得过头，动不动就道歉',
-                    'margaret': '话少，省略号多，偶尔夸一句',
-                    'caroline-justine': '两个人轮着说，一个凶一个冷',
+                    'elizabeth': '好奇探索，郑重记录',
+                    'theodore': '恭谨诚挚，深情服侍',
+                    'margaret': '典雅沉思，潜能鉴证',
+                    'caroline-justine': '急峻与冷静，轮番问讯',
                   };
                   return (
                   <div className="space-y-3 pb-1">

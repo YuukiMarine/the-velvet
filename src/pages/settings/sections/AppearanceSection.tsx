@@ -125,7 +125,7 @@ export const AppearanceSection = () => {
       </Card>
 
       <Card index={4}>
-        <Row id="newSettingsUi" glyph="legacy" label="使用新版设置" info={SETTING_INFO.newSettingsUiOn}
+        <Row id="newSettingsUi" glyph="legacy" label="使用新版设置"
           control={<Toggle checked={usesNewSettingsUi(settings)} onChange={(v) => updateSettings({ newSettingsUi: v })} aria-label="使用新版设置" />} />
       </Card>
     </>

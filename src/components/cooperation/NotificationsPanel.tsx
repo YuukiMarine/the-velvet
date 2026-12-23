@@ -393,7 +393,7 @@ export function NotificationsPanel({ isOpen, onClose, onOpenCoopAccept }: Props)
               <div className="py-16 text-center">
                 <div className="text-5xl opacity-30 mb-3">✦</div>
                 <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-                  还没有消息。
+                  这里空无一物。
                   <br />好友申请、回应、祈愿都会在这里提醒你。
                 </p>
               </div>
@@ -754,7 +754,7 @@ const TITLE_BY_TYPE: Record<string, string> = {
   friend_accepted: '接受了你的申请',
   friend_rejected: '拒绝了你的申请',
   prayer_received: '为你祈愿',
-  prayer_reciprocal: '互相祈愿了',
+  prayer_reciprocal: '愿望之光交汇',
   coop_proposal: 'COOP 关系提议',
   coop_accepted: '接受了 COOP 提议',
   coop_rejected: '拒绝了 COOP 提议',
@@ -809,7 +809,7 @@ function describePayload(n: NotificationEntry): string {
   if (n.type === 'friend_accepted') return '通过了好友申请，可以在同伴列表里看到对方了。';
   if (n.type === 'friend_rejected') return '这次没接受；1 天后可再试。';
   if (n.type === 'prayer_received') return n.read ? '送来了 2 点 SP（已入账）。' : '送来了 2 点 SP，待入账。';
-  if (n.type === 'prayer_reciprocal') return '今天你们互相祈愿了，多拿 1 点 SP。';
+  if (n.type === 'prayer_reciprocal') return '今天你们互相祈愿了 ——愿望之光反射回你。';
   if (n.type === 'coop_proposal') {
     const msg = (n.payload?.message as string | undefined)?.trim();
     return msg ? `想与你缔结 COOP：「${msg.slice(0, 60)}」` : '想与你缔结 COOP 关系。';
@@ -823,7 +823,7 @@ function describePayload(n: NotificationEntry): string {
     return narrative ? `在历史里记下：「${narrative.slice(0, 60)}」` : '在 COOP 历史里记下了一笔（已同步到你这边）。';
   }
   if (n.type === 'coop_shadow_spawned') {
-    if (n.payload?.event === 'identify') return 'Ta 已经识破了，等你也识破就开打。';
+    if (n.payload?.event === 'identify') return 'Ta 已经识破了那只影——你也识破之后，战斗就开始。';
     return '一只羁绊之影降临了。10 天之内，每晚 18:00 到次日 07:00 可以挑战它。';
   }
   if (n.type === 'coop_shadow_attacked') {
@@ -848,10 +848,10 @@ function describePayload(n: NotificationEntry): string {
     return bits || '对羁绊之影出手了。';
   }
   if (n.type === 'coop_shadow_defeated') {
-    return '一起封印了这只影，图章在同伴卡的「共战纪念」里。';
+    return '一起封印了这只影 —— 进入「同伴」卡片中的「共战纪念」查看图章。';
   }
   if (n.type === 'coop_shadow_retreated') {
-    return '10 天到了，羁绊之影跑了。下次月相之夜还会来。';
+    return '羁绊之影在 10 天的期限后悄然离去。下次月相之夜再会。';
   }
   return '';
 }

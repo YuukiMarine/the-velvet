@@ -3,8 +3,10 @@
  *
  * 写法：说这一项做什么、花什么、有什么限制，一两句大白话；标题自己说得清的不写进来。
  * 当前状态、警告、缺 Key、缺权限不放这里——那些要直接露在行上。
+ *
+ * 作者逐条审过（第 39 批 l）：有几条换回了原来行上那句灰字的原话（句尾没有句号的就是），有的是作者自己写的。
+ * 这些是定稿，别顺手改成别的说法；审的时候说了不要的几条（头像、属性名称、等级需求、「使用新版设置」）没有「!」，别再加回来。
  */
-import { ALERT_LIMITS } from '@/utils/ledgerAlerts';
 import { BGM_MAX_TRACKS } from '@/utils/bgm';
 import { TRIAL_FINE_DAILY_MAX } from '@/utils/trial';
 import { RECORDS_LEVELS, RECORDS_LEVEL_DESC, RECORDS_LEVEL_LABELS } from '@/utils/navigatorBriefing';
@@ -15,7 +17,6 @@ import { InfoOptions } from './InfoHint';
 export const SETTING_INFO = {
   // ── 外观与声音 ──
   customTarotSet: '星象页抽到的牌用哪套画面，桌面小组件上的牌也跟着换。',
-  newSettingsUiOn: '关掉就回到竖排的旧设置页；想换回来，在那边「主题」最下面打开。两版改的是同一份数据。',
   newSettingsUiOff: '打开后换成宫格式的新设置页，还在逐步开放。两版改的是同一份数据，随时能换回来。',
   bgm: `只在这台设备上播放，不上云、不进备份，最多 ${BGM_MAX_TRACKS} 首、单首 20 MB。逆境试炼里的「音律」也能挑这些歌。请只导入你有权使用的音频，录屏或分享时注意版权。`,
 
@@ -42,7 +43,7 @@ export const SETTING_INFO = {
   summaryAutoWrite: '新的一周、一个月第一次打开时，上一期还没写就在后台写好，写完在顶部提醒你一次。用当前选的风格。',
 
   // ── 助手 ──
-  personas: '换人格会打开它今天的对话，原来那段还在。换的是性格和说话方式，能做的事一样。',
+  personas: '换人格会打开它今天的对话，原对话封存。换的是性格和说话方式，能做的事一样。',
   navigatorImmersive: '回复一句一句冒出来，像真人打字。低性能模式下自动停用。',
   navigatorBriefing: (
     <InfoOptions
@@ -61,7 +62,7 @@ export const SETTING_INFO = {
   navigatorNotebook: '它记住的关于你的事：长期画像和零散记忆。可以改、可以删，只存在这台设备上。',
   navigatorProfileAuto: '开着：聊天收进记忆时，顺手更新记事本里的画像（长期目标、偏好、雷区这些），锁住的块不动。关着：画像只有你自己改，它只记零散的事。',
   navigatorProfileFromRecords: '每 5 天看一次你的愿望、倒计时、宣告卡、做成的大事、每日任务和本周目标，整理「长期目标」和「近况」。偏好和雷区只认你在聊天里说过的。',
-  navigatorMemoryIsolated: '关着：所有人格共用一本记事本。开着：各记各的，以前没标人格的算「共享」，谁都读得到；在记事本里可以把一条挪给别的人格。关掉不会丢东西。',
+  navigatorMemoryIsolated: '关着：所有人格共用一本记事本。开着：各记各的，像换了个人；以前没标人格的算「共享」，谁都读得到。关掉不会丢东西',
   navigatorContextSize: (
     <InfoOptions
       lead="每次回话时带上多少之前的原话。过了零点也接着记，超出的最早一段它只记大意。聊天记录一直留在这台设备上，往上翻都在。"
@@ -70,11 +71,12 @@ export const SETTING_INFO = {
   ),
   navigatorShowRecall: '在回复下面标出这句话用到了哪几条记忆，点开可以改、删，或让它别再提。',
   navigatorArchive: '把还没归档的聊天收进记忆。平时它会自己做。',
-  navigatorPush: (name: string) => `每天最多一条：约好的事过后问你一句结果，认识满一个月这样的日子，或者好几天没见。锁屏上只写「${name}有话想跟你说」，夜里 22:30 到早上 8:30 不发。`,
-  ledgerAlert: (name: string) => `花得快了，${name}会在对话里说一声；没设预算就不说。${ALERT_LIMITS}。`,
-  assistantModel: '只管助手的对话、每日问候和生成人格，可以用别家的模型（用那家已存的 Key）。不选就跟随「深思熟虑」档；在这里换，不影响占卜等其他用深思熟虑的功能。',
+  navigatorPush: (name: string) => `每天最多一条：约好的事过后问一句结果、认识满一个月这样的日子、好几天没见时说一次想念。锁屏上只写「${name}有话想跟你说」`,
+  /** 同一个开关在「通知」那页的说明（那边原来的写法不一样） */
+  navigatorPushNotif: '每天最多一条：约好的事过后问一句结果、纪念日、好几天没见时说一次想念。夜里 22:30～08:30 不发',
+  ledgerAlert: (name: string) => `花得快了，${name}会在对话里说一声。设了预算才会说`,
+  assistantModel: '只给助手（对话 / 问候 / 人格生成）单独指定，可跨服务商；不影响其它走深思熟虑的功能',
   navigatorNativeTools: '判断要不要开卡、要不要先查你的记录时，改用模型厂商的工具调用接口。回复不受影响，服务商不支持会自动退回。只在 OpenAI 兼容接口上生效。',
-  personaAvatar: '上传的图只存在这台设备上，不上云。',
   personaExamples: '一行一句，最多 5 句。它照着学语气和长短，不会照着念。',
   personaCoach: (
     <InfoOptions items={[['陪伴型', '只提好事和快到的事。'], ['督促型', '会提你没做的事，一天一次，只说事实。']]} />
@@ -85,23 +87,23 @@ export const SETTING_INFO = {
   // ── 通知提醒 ──
   notificationsEnabled: '在你选的时段提醒抽塔罗、没做完的待办、逆流预警这些。文案在手机上生成，不经服务器。',
   notifAIVoice: '每天用当前人格的口吻写一套推送文案，一天一次，走助手档模型。没配 AI 或没写成，就用内置文案。',
-  aiJobDoneNotify: '塔罗解读、成长总结、区层显形在后台写完时，你不在 App 里就提醒一条；人在 App 里只在顶部横幅提示。',
+  aiJobDoneNotify: '塔罗解读、成长总结、区层显形在后台写完时，你不在 App 里就提醒一条，每个任务只提醒一次',
   todoAutoCalendar: '在任务页保存、或确认了助手的任务卡之后，直接打开手机日历的新建页，标题和时间都填好，你点保存就行。关着也能在任务的长按菜单里手动加。',
 
   // ── 属性与成长 ──
-  countercurrentEnabled: '一项属性连着 3 天没加过点，第 4 天起每天扣 1 点。前一天首页会提醒，当天加过点就不扣。',
-  attributeNames: '改了名字以后，可以让 AI 把成就和技能的名字也换成对得上的：先给建议，你挑着用，随时能还原。',
-  levelThresholds: '每一级一共要攒多少点，后一级要比前一级多。换成困难档，要攒的点更多，等级标签也会换一套配色，别人看你时也看得到。',
+  countercurrentEnabled: '连续 3 日某属性无增长，次日起每天该属性自动 −1，并在首页提前一天预警',
   levelTitles: '每个属性的每一级显示一个四字称号。「AI 刷新」先给建议，你再选用到哪几个属性上。',
 
   // ── 玩法 ──
   ledger: '账目只存在这台设备上，不上云。',
-  spendEval: '记账时可以评「值」或「不值」。评了值的 +1 SP，比例写进月报。',
+  spendEval: '记账时可评「值 / 不值」，值得 +1 SP，比例进月报',
   trial: '番茄钟：一次只做一件事，专注的时间折成属性点。关掉后各处的入口都收起来，已有的记录不动。',
   trialFine: `倒计时没走满就收工，从记着的那一项扣 1 点。头 1 分钟反悔不扣，一天最多扣 ${TRIAL_FINE_DAILY_MAX} 点，扣到 0 为止。走满了也不多给点。`,
   lifeQuestAiCard: '三张题库卡之外，每天再多一张按你最近 7 天的记录写的。会把记录标题发给你配的 AI 服务；没配 AI 时不出现。',
-  battleEnabled: '关掉后，首页和菜单里都不再出现战场。',
-  battleVerdict: '下塔结算时让 AI 说一句，要先填好 API Key。',
+  battle: '召唤 Persona，识破并击败内心的暗影',
+  battleEnabled: '关闭后将隐藏战斗功能及其全部入口（首页与菜单）',
+  battleVerdict: '登塔回顾附一句 AI 点评（需配置 API Key）',
+  battlePersonaShuffle: '对不满意的属性Persona进行重新匹配',
 
   // ── 账号与数据 ──
   imagesBackup: '图片不在主备份里，也不上云。换机时先导主备份恢复记录，再导图片包，图片会按记录挂回去。',

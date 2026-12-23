@@ -1019,11 +1019,11 @@ export async function completeStratumReveal(
   const stratumName = (typeof parsed.stratumName === 'string' && parsed.stratumName) ? parsed.stratumName : `第${level}之域`;
   const stratumDescription = (typeof parsed.stratumDescription === 'string' && parsed.stratumDescription)
     ? parsed.stratumDescription
-    : '月光照不太进来的一层，栏杆后面有人小声说话。';
+    : '月光照不进的塔层，影子在栏杆间低语。';
   const name = (typeof parsed.name === 'string' && parsed.name) ? parsed.name : `区层之主Lv${level}`;
   const description = (typeof parsed.description === 'string' && parsed.description)
     ? parsed.description
-    : '占着这一层最高处的暗影，谁上来都得先过它这关。';
+    : '盘踞在区层之巅的暗影，等待着登塔者。';
   const invertedAttributes = (parsed.invertedAttributes && typeof parsed.invertedAttributes === 'object')
     ? parsed.invertedAttributes as Record<AttributeId, string>
     : Object.fromEntries(ATTRS.map(a => [a, `缺乏${attributeNames[a]}的力量`])) as Record<AttributeId, string>;
@@ -1284,7 +1284,7 @@ export async function completeMoonReveal(prep: PreparedMoonReveal, attributeName
   );
   const rawName = typeof parsed.name === 'string' ? parsed.name.trim() : '';
   const name = rawName ? (rawName.startsWith('月之') ? rawName.slice(0, 5) : `月之${rawName.slice(0, 2)}`) : '月之影';
-  const description = typeof parsed.description === 'string' && parsed.description ? parsed.description : '这个月没记下的那些，凑成了它。';
+  const description = typeof parsed.description === 'string' && parsed.description ? parsed.description : '这个月的阴影在满月下凝成了形。';
   const invertedAttributes = parsed.invertedAttributes && typeof parsed.invertedAttributes === 'object'
     ? parsed.invertedAttributes as Record<AttributeId, string>
     : Object.fromEntries(ATTRS.map(a => [a, `被月光噬去的${attributeNames[a]}`])) as Record<AttributeId, string>;
@@ -1300,13 +1300,13 @@ export async function completeMoonReveal(prep: PreparedMoonReveal, attributeName
 
 const MOON_OFFLINE_NAMES = ['月之噬', '月之潮', '月之蚀', '月之冕', '月之隙', '月之霜', '月之井', '月之钟', '月之茧', '月之棱', '月之烬', '月之渊'];
 const MOON_OFFLINE_LINES = [
-  '这个月有好几晚你没记，都在我这儿。',
+  '满月照着的，都是你没记下的那些夜晚。',
   '这个月你最少碰的{weak}，现在就在我手里。',
-  '月亮这么亮，你往哪儿躲。',
-  '记得再勤，我也还在。',
+  '月亮不评判。它只是把一切照得很亮。',
+  '你以为记录会保护你——它只是让影子更清楚。',
   '再来。月亮还没落。',
-  '这个月的你，攒成了我。',
-  '别回头，这条回廊只有一个方向。',
+  '这个月的你，凝成了我。',
+  '别急着回头看。回廊里没有过去，只有更深。',
   '等月亮落下，我们再算这个月的账。',
 ];
 
@@ -1316,7 +1316,7 @@ export function offlineMoonShadow(facts: MoonShadowFacts, attributeNames: Record
   const weak = attributeNames[facts.weakAttribute];
   return {
     name: MOON_OFFLINE_NAMES[(m - 1) % MOON_OFFLINE_NAMES.length],
-    description: `${m} 月的 ${facts.totalRecords} 条记录凑成了它。这个月「${weak}」记得最少，它就是从那儿钻出来的。`,
+    description: `${m} 月的 ${facts.totalRecords} 条记录在满月下凝成了它。它盘踞在你这个月记得最少的那一维——「${weak}」——的空缺处。`,
     invertedAttributes: Object.fromEntries(ATTRS.map(a => [a, `被月光噬去的${attributeNames[a]}`])) as Record<AttributeId, string>,
     responseLines: MOON_OFFLINE_LINES.map(l => l.replace('{weak}', `「${weak}」`)),
     weakAttribute: facts.weakAttribute,
@@ -1332,7 +1332,7 @@ export async function generateVictoryNarrative(
   level: number
 ): Promise<string> {
   const cfg = getAIConfig(settings);
-  if (!cfg) return `「${personaName}」击败了「${shadowName}」！\n下一只会更难打，先歇一晚。`;
+  if (!cfg) return `你的Persona「${personaName}」击败了「${shadowName}」！\n你用成长战胜了内心的黑暗。前方还有更强大的Shadow……`;
 
   const customTemplate = settings.battleVictoryPromptTemplate;
   const prompt = customTemplate
@@ -1342,7 +1342,7 @@ export async function generateVictoryNarrative(
   try {
     return await callAIWithRetry(cfg, [{ role: 'user', content: prompt }]);
   } catch {
-    return `你操控${personaName}，将Shadow ${shadowName}彻底击溃！\n它散了。不过再往里走，还有动静。`;
+    return `你操控${personaName}，将Shadow ${shadowName}彻底击溃！\n黑暗在你面前碎裂，但你感知到——更深处，还有什么正在苏醒……`;
   }
 }
 

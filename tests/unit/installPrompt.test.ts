@@ -226,6 +226,8 @@ describe('小卡和设置里的字', () => {
     expect(nudgeCopy('inapp', '微信', true).body).toBe('现在是在微信里开的网页，记录也只存在微信里。');
     expect(nudgeCopy('inapp', null, true).body).toBe('现在是在别的 App 里开的网页，换个地方打开就看不到这里的记录。');
     expect(welcomeInstallCopy('inapp', '微信').body).toBe('在微信里建的档，换个地方就看不到了。');
-    expect(welcomeInstallCopy('ios-safari', null).title).toBe('先加到主屏幕再开始');
+    expect(welcomeInstallCopy('inapp', '微信').title).toBe('先换浏览器打开');
+    // 浏览器里打开的那条只有正文和按钮，没有标题（审文案时定的）
+    expect(welcomeInstallCopy('ios-safari', null)).toEqual({ body: '在浏览器里建的档，从主屏幕打开看不到。', action: '怎么加' });
   });
 });

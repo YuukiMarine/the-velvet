@@ -71,7 +71,7 @@ export function CounselArchiveModal({ isOpen, onClose }: Props) {
                 <h3 className={`flex items-center gap-2 ${sk.title}`} style={sk.titleStyle}>
                   <span style={sk.star} aria-hidden>✧</span>谏言归档库
                 </h3>
-                <div className={`mt-0.5 ${sk.sub}`} style={sk.subStyle}>存了 {sorted.length} 次谈话</div>
+                <div className={`mt-0.5 ${sk.sub}`} style={sk.subStyle}>存了 {sorted.length} 次被你亲手存下的谈话</div>
               </div>
               <button type="button" onClick={onClose} aria-label="关闭" className={`flex h-8 w-8 shrink-0 items-center justify-center text-base font-black opacity-70 transition hover:opacity-100 ${sk.icon}`} style={{ color: sk.titleStyle?.color }}>✕</button>
             </div>

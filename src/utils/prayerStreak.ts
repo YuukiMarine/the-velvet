@@ -37,8 +37,8 @@ export const nextPrayerStreak = (
 export const prayerNarrative = (streak: number, reciprocal: boolean): string => {
   if (streak >= 2) {
     return reciprocal
-      ? `已连续祈愿 ${streak} 天 · 今天互相祈愿`
+      ? `已连续祈愿 ${streak} 天 · 今日互相祈愿，愿望之光交汇`
       : `已连续祈愿 ${streak} 天`;
   }
-  return reciprocal ? '今天互相祈愿' : '送出今天的祈愿';
+  return reciprocal ? '今日互相祈愿。愿望之光交汇' : '送出今日的祈愿';
 };

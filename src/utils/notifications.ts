@@ -148,25 +148,25 @@ const COPY: Record<NotifContentType, CopyFn[]> = {
     (c) => ({ title: `「${c.orgName}」开会了`, body: '写一句下周想做到的事就行。' }),
   ],
   quests: [
-    () => ({ title: '委托板', body: '委托板换了三张新的，有空来看看。' }),
+    () => ({ title: '委托板', body: '新的一周，委托板换了三张新委托，有空来看看。' }),
     () => ({ title: '本周委托', body: '本周的三张委托贴出来了，做完记得来领。' }),
   ],
   tarot: [
-    () => ({ title: '靛蓝色房间', body: '客人，今天的塔罗还没抽。' }),
-    () => ({ title: '今日塔罗', body: '牌洗好了，抽一张再出门？' }),
-    () => ({ title: '靛蓝色房间', body: '今天的牌还扣着。' }),
+    () => ({ title: '靛蓝色房间', body: '客人，今日的塔罗尚未翻开……命运在等你窥探。' }),
+    () => ({ title: '今日塔罗', body: '牌阵已为你铺好。来翻开属于今天的那一张吧。' }),
+    () => ({ title: '靛蓝色房间', body: '黎明的牌面尚未翻开。今天的指引要现在揭晓吗？' }),
   ],
   todos: [
-    (c) => ({ title: '夜间结算', body: `今天还剩 ${c.n} 件没做，先挑最小的一件？` }),
+    (c) => ({ title: '夜间结算', body: `还有 ${c.n} 件修行未竟。今夜，要不要再走一步？` }),
     (c) => ({ title: '今日待办', body: `还剩 ${c.n} 件。做不完的，改到明天也行。` }),
   ],
   countercurrent: [
-    (c) => ({ title: '逆流预警', body: `「${c.attrNames}」3 天没长了，明天要扣 1 点。今晚记一笔还来得及。` }),
-    (c) => ({ title: '逆流预警', body: `「${c.attrNames}」好几天没动过。今天给它加过点，明天就不扣。` }),
+    (c) => ({ title: '逆流预警', body: `你的「${c.attrNames}」已数日沉睡，明日将悄然退潮。要在今夜唤醒它吗？` }),
+    (c) => ({ title: '暗流将至', body: `「${c.attrNames}」连日无增长——明天它会逆流而下。现在还来得及。` }),
   ],
   summary: [
     () => ({ title: '成长总结', body: '上一期的总结写好了，在记录页。' }),
-    () => ({ title: '总结写好了', body: '点开看看这段时间都记了什么。' }),
+    () => ({ title: '新的回响', body: '你的旅程被记成了一篇总结。点开看看这段时间的自己吧。' }),
   ],
   together: [
     (c) => (c.pactNudged
@@ -174,12 +174,12 @@ const COPY: Record<NotifContentType, CopyFn[]> = {
       : { title: '一起进步', body: `和${c.pactPartner}约好的「${c.pactTitle}」，今天还没完成。` }),
     (c) => (c.pactNudged
       ? { title: `${c.pactPartner}催你了`, body: `约好的「${c.pactTitle}」，还差你这一份。` }
-      : { title: '一起进步', body: `和${c.pactPartner}约好的「${c.pactTitle}」，今天还没打卡。` }),
+      : { title: '一起进步', body: `${c.pactPartner}在等你——「${c.pactTitle}」今天还差一步。` }),
   ],
   record: [
-    () => ({ title: '夜间结算', body: '客人，今天还没记过一条。' }),
-    () => ({ title: '今日记录', body: '今天的记录还是空的，睡前记一条？' }),
-    () => ({ title: '靛蓝色房间', body: '今天做过什么？写一句就算记上了。' }),
+    () => ({ title: '夜间结算', body: '客人，今天还没有在房间里留下痕迹……此刻的你在做什么呢？' }),
+    () => ({ title: '今日记录', body: '今天还未留下痕迹，睡前记一条？' }),
+    () => ({ title: '靛蓝色房间', body: '房间为你留着灯。今天的故事，还没有人书写。' }),
   ],
 };
 
@@ -484,7 +484,7 @@ export async function sendTestNotification(): Promise<boolean> {
       notifications: [{
         id: NOTIF_ID_TEST,
         title: '靛蓝色房间',
-        body: '客人，这是一条测试提醒。能看到它，通知就没问题。',
+        body: '欢迎回来，客人。这是一条测试提醒——通知链路已就绪。',
         extra: { source: 'f2a-test' },
       }],
     });

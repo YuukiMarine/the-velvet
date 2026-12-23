@@ -141,7 +141,7 @@ export function CoopVictoryScreen({ isOpen, shadow, partnerName, selfPbId, onClo
               {isVictory ? (
                 <>你们封印了《<span className="text-amber-200">{shadowName}</span>》</>
               ) : (
-                <>《{shadowName}》跑了</>
+                <>《{shadowName}》悄然离去</>
               )}
             </motion.h3>
             <motion.p
@@ -207,7 +207,7 @@ export function CoopVictoryScreen({ isOpen, shadow, partnerName, selfPbId, onClo
                 <>
                   <RewardRow
                     icon="♡"
-                    label="没封印成，一起打过也算数"
+                    label="虽然没封印，但我们都在。"
                     value="+1 亲密度"
                     valueColor="#f9a8d4"
                   />

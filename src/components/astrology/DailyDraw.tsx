@@ -150,7 +150,7 @@ export function DailyDraw() {
         if (pending.pickedIndex !== null && restored[pending.pickedIndex]) {
           // 选过牌但任务不在内存里（进程被杀过）：直接回到「重试 / 离线兜底」，牌面保持不变
           setPickedIndex(pending.pickedIndex);
-          setErrorMsg('上次的解读没写完，牌还留着，点一下接着来。');
+          setErrorMsg('上次的解读没写完，牌还留着，点一下继续。');
           setPhase('error');
         } else {
           setPhase('pick');
@@ -287,10 +287,10 @@ export function DailyDraw() {
           {p3 && <CyanSlashes />}
           <span>
             {phase === 'intro'  && '正在洗牌…'}
-            {phase === 'pick'    && '三张里选一张'}
-            {phase === 'flipping' && '翻开…'}
-            {phase === 'calling'  && (jobText ? '正在写解读…' : '正在看牌…')}
-            {phase === 'error'    && '解读没写出来'}
+            {phase === 'pick'    && '从三张牌中选择一张'}
+            {phase === 'flipping' && '揭示命运…'}
+            {phase === 'calling'  && (jobText ? '解读者正在落笔' : '正在解读星象…')}
+            {phase === 'error'    && '解读遇到了阻碍'}
           </span>
           {p3 && <CyanSlashes />}
         </h2>
@@ -298,10 +298,10 @@ export function DailyDraw() {
           className={p3 ? 'mt-1.5 text-[12px] font-semibold' : p5 ? 'mt-1.5 text-[12px] font-bold' : 'text-[11px] text-gray-400 dark:text-gray-500 mt-1'}
           style={p3 ? { color: P3R.grey } : p5 ? { color: '#a9a49b' } : undefined}
         >
-          {phase === 'intro'   && '每天抽一次'}
-          {phase === 'pick'    && '每天只能抽一次'}
-          {phase === 'flipping' && '正位、逆位各有各的意思'}
-          {phase === 'calling'  && (thinking && !jobText ? '离开这页也不会中断' : '会参考你最近的记录')}
+          {phase === 'intro'   && '今日的星象正在汇聚'}
+          {phase === 'pick'    && '每日仅一次，慎重选择'}
+          {phase === 'flipping' && '正位 / 逆位皆有意义，不代表运势好坏'}
+          {phase === 'calling'  && (thinking && !jobText ? '离开这页也不会中断' : '结合您近期的处境')}
           {phase === 'error'    && '可以重试，或者直接用牌面说明'}
         </p>
       </div>
@@ -406,7 +406,7 @@ export function DailyDraw() {
               className={p3 ? 'flex-1 py-3 font-black text-sm' : 'flex-1 py-3 rounded-2xl font-bold text-sm bg-black/5 dark:bg-white/10 text-gray-700 dark:text-gray-200'}
               style={p3 ? { clipPath: slantClip(10), background: '#dcebf4', color: '#0a1230' } : undefined}
             >
-              用牌面说明
+              使用离线兜底
             </button>
           </div>
         </div>
@@ -448,7 +448,7 @@ function StreamPanel({ text, thinking, progress, p5, p3 }: { text: string; think
               progress={progress}
               size={124}
               color={p3 ? '#1b57ff' : p5 ? '#c00008' : '#d4af37'}
-              label={thinking ? '正在看牌' : '正在写解读'}
+              label={thinking ? '解读者正在思索' : '正在解读星象'}
               textColor={p5 ? '#494540' : undefined}
             />
           </div>
@@ -693,7 +693,7 @@ function DoneView({ d }: { d: DailyDivination }) {
           transition={{ delay: 0.4 }}
           className="text-center text-[10px] text-gray-400 dark:text-gray-500"
         >
-          今天抽过了，明天再来。
+          每日一抽，明日再会。
         </motion.div>
       </AnimatePresence>
     </div>

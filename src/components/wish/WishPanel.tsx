@@ -132,7 +132,7 @@ export function WishPanel({ wishId, onClose }: Props) {
               disabled={evalBusy}
               className="rounded-full bg-primary px-3.5 py-1.5 text-xs font-black text-white disabled:opacity-45"
             >
-              {evalBusy ? '正在估…' : ring.evaluated ? '↻ 重新估一次' : '✦ 估一下进度'}
+              {evalBusy ? '正在估…' : ring.evaluated ? '↻ 重新估一次' : '✦ 评估一下进度'}
             </button>
             <button
               type="button"
@@ -146,7 +146,7 @@ export function WishPanel({ wishId, onClose }: Props) {
           {manualOpen && (
             <div className="rounded-xl border border-gray-200 p-3 dark:border-gray-700">
               <div className="flex items-center justify-between text-[11px] font-bold text-gray-500 dark:text-gray-400">
-                <span>自己定一个数</span>
+                <span>你觉得走到哪了？</span>
                 <span className="tabular-nums text-primary">{ring.pct}%</span>
               </div>
               <input

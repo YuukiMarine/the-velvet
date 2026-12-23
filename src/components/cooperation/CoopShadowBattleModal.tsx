@@ -634,7 +634,7 @@ export function CoopShadowBattleModal({ isOpen, shadow: shadowProp, partnerName,
               >
                 {attackLog.length === 0 && !logLoading && (
                   <div className="px-3 py-3 text-center text-purple-200/40 italic">
-                    还没人出手
+                    尚无交手记录 —— 谁先出手？
                   </div>
                 )}
                 {attackLog.slice(0, 8).map(a => {
