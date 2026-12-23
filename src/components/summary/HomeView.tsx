@@ -6,6 +6,7 @@ import { LkBtn, LkChips, LkSeg, LkSwitchRow, cx } from '@/components/ledger/ui/p
 import { useAppStore } from '@/store';
 import type { PeriodSummary } from '@/types';
 import { aiConfigured } from '@/utils/aiClient';
+import { forOthers } from '@/utils/healthBorn';
 import { freshUnreadSummary } from '@/utils/reportNotice';
 import { askSettingsSection } from '@/utils/settingsUi';
 import { annualSummaryOf, annualTeaserYear, annualWindowYear } from '@/utils/summaryAI';
@@ -28,7 +29,9 @@ const usePeriod = (pick: HomePick) => {
   const stats = useMemo(() => periodStats(acts, range, special), [acts, range, special]);
   /** 没算进去的那些（升级、成就、战场……）有几条 */
   const left = useMemo(() => (stats.count || special ? 0 : periodStats(acts, range, true).count), [acts, range, special, stats.count]);
-  return { range, stats, left };
+  /** 手机替他记的那几条（第 38 批 kk）：这里的数算上它们，写信的人一条都看不到 */
+  const born = useMemo(() => { const seen = forOthers(acts); return seen.length === acts.length ? 0 : stats.count - periodStats(seen, range, special).count; }, [acts, range, special, stats.count]);
+  return { range, stats, left, born };
 };
 
 const WD = ['一', '二', '三', '四', '五', '六', '日'];
@@ -49,8 +52,8 @@ function Bars({ days, period }: { days: PeriodDay[]; period: PickPeriod }) {
   );
 }
 
-function WeekCard({ range, stats, left, period, letters, onOpen }: {
-  range: PeriodRange; stats: ReturnType<typeof periodStats>; left: number; period: PickPeriod; letters: PeriodSummary[]; onOpen: (s: PeriodSummary) => void;
+function WeekCard({ range, stats, left, born, period, letters, onOpen }: {
+  range: PeriodRange; stats: ReturnType<typeof periodStats>; left: number; born: number; period: PickPeriod; letters: PeriodSummary[]; onOpen: (s: PeriodSummary) => void;
 }) {
   const names = useAppStore(s => s.settings.attributeNames), word = periodWord(range);
   return (
@@ -64,6 +67,7 @@ function WeekCard({ range, stats, left, period, letters, onOpen }: {
               {stats.top && <span><b className="cn">{names[stats.top]}</b><i>长得最多</i></span>}
             </div>
             <Bars days={stats.days} period={period} />
+            {born > 0 && <p className="born" data-testid="summary-born">{born < stats.count ? `其中 ${born} 条是手机记的，写信的人看不到` : <>都是手机记的，写信的人看不到。<span className="inline-block">自己记上几条，再请人来写</span></>}</p>}
           </div>
         ) : (
           <div key={range.startDate} className="none">
@@ -106,7 +110,7 @@ function WhoWrites({ onSettings }: { onSettings: () => void }) {
 
 export function HomeView({ pick, onPick, onOpen, onSettings }: { pick: HomePick; onPick: (p: HomePick) => void; onOpen: (s: PeriodSummary) => void; onSettings: (to: 'ai' | 'summary') => void }) {
   const { settings, summaries, updateSettings } = useAppStore(useShallow(s => ({ settings: s.settings, summaries: s.summaries, updateSettings: s.updateSettings })));
-  const { range, stats, left } = usePeriod(pick), unit = pick.period === 'week' ? '周' : '月';
+  const { range, stats, left, born } = usePeriod(pick), unit = pick.period === 'week' ? '周' : '月';
   const letters = useMemo(() => lettersOf(summaries, range), [summaries, range]);
   const fresh = freshUnreadSummary(summaries), year = annualWindowYear(), soon = year === null ? annualTeaserYear() : null;
   return (
@@ -125,7 +129,7 @@ export function HomeView({ pick, onPick, onOpen, onSettings }: { pick: HomePick;
             <button type="button" aria-label={`下一${unit}`} disabled={pick.offset >= 0} onClick={() => onPick({ ...pick, offset: Math.min(0, pick.offset + 1) })}><LkIcon name="right" size={18} sw={2.6} /></button>
           </span>
         </div>
-        <WeekCard range={range} stats={stats} left={left} period={pick.period} letters={letters} onOpen={onOpen} />
+        <WeekCard range={range} stats={stats} left={left} born={born} period={pick.period} letters={letters} onOpen={onOpen} />
       </div>
       <WhoWrites onSettings={() => onSettings('summary')} />
       <div className="sw">
@@ -138,7 +142,7 @@ export function HomeView({ pick, onPick, onOpen, onSettings }: { pick: HomePick;
 
 /** 底下那颗大按钮：请谁写哪一期；没配 AI 就带去配；手上已经有一封，就回到那一封 */
 export function HomeFoot({ pick, job, onWrite, onJob, onSettings }: { pick: HomePick; job: 'running' | 'draft' | null; onWrite: (r: PeriodRange) => void; onJob: () => void; onSettings: (to: 'ai') => void }) {
-  const ai = useAppStore(s => aiConfigured(s.settings)), summaries = useAppStore(s => s.summaries), { active } = useWriters(), { range, stats } = usePeriod(pick);
+  const ai = useAppStore(s => aiConfigured(s.settings)), summaries = useAppStore(s => s.summaries), { active } = useWriters(), { range, stats, born } = usePeriod(pick);
   if (job) return <div className="lk lk-form"><LkBtn tone="pri" main icon="pen" onClick={onJob} data-testid="summary-back-job">{job === 'running' ? '回到正在写的那封' : '回到还没存的那封'}</LkBtn></div>;
   if (!ai) {
     return (
@@ -149,7 +153,7 @@ export function HomeFoot({ pick, job, onWrite, onJob, onSettings }: { pick: Home
     );
   }
   const again = lettersOf(summaries, range).length > 0;
-  return <div className="lk lk-form"><LkBtn tone="pri" main icon="pen" disabled={!stats.count} onClick={() => onWrite(range)} data-testid="summary-generate">{askTo(active.name)}{again ? '再写一封' : `写${periodWord(range)}`}</LkBtn></div>;
+  return <div className="lk lk-form"><LkBtn tone="pri" main icon="pen" disabled={stats.count <= born} onClick={() => onWrite(range)} data-testid="summary-generate">{askTo(active.name)}{again ? '再写一封' : `写${periodWord(range)}`}</LkBtn></div>;
 }
 
 export const goSettings = (to: 'ai' | 'summary'): void => { askSettingsSection(to); useAppStore.getState().setCurrentPage('settings'); };

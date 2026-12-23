@@ -97,7 +97,7 @@ const POLICIES: Record<string, Policy> = {
   longReadings: { on: ['archived'], lists: { followUps: {} } },
   todos: {
     groups: [
-      { u: 'freq', f: ['frequency', 'targetCount', 'repeatDaily', 'isLongTerm', 'weekdays'] },
+      { u: 'freq', f: ['frequency', 'targetCount', 'repeatDaily', 'isLongTerm', 'weekdays', 'stepGoal'] },
       { u: 'due', f: ['deadline', 'deadlineTime'] },
       { u: 'state', f: ['isActive', 'archivedAt', 'completedAt'] },
       { u: 'worth', f: ['attribute', 'points', 'extraBoosts'] },

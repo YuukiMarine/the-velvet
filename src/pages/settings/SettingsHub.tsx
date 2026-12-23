@@ -27,6 +27,7 @@ import { SummarySection } from './sections/SummarySection';
 import { AIServiceSection } from './sections/wrapped';
 import { AssistantSection } from './sections/AssistantSection';
 import { NotificationsSection } from './sections/NotificationsSection';
+import { useHealth } from '@/utils/healthRun';
 
 export const SECTIONS: Array<SectionMeta & { id: SettingsSectionId }> = [
   { id: 'appearance', title: '外观与声音', en: 'LOOK & SOUND', glyph: 'palette', desc: '主题色、夜间、音效与音乐' },
@@ -103,6 +104,7 @@ const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string; label:
   { sectionId: 'play', rowId: 'ledgerCycle', label: '预算周期', keys: '记账 预算 周期 发薪日 自然月' },
   { sectionId: 'play', rowId: 'trialEnabled', label: '逆境试炼', keys: '试炼 番茄钟 专注 计时 番茄' },
   { sectionId: 'play', rowId: 'trialFineEnabled', label: '没走满扣 1 点', keys: '试炼 番茄钟 扣点 惩罚 提前收工 半途', when: () => useAppStore.getState().settings.trialEnabled !== false },
+  { sectionId: 'play', rowId: 'health', label: '步数和运动', keys: '健康 步数 计步 走路 跑步 骑行 运动 手环 手表', when: () => !!useHealth.getState().device?.able },
   { sectionId: 'play', rowId: 'lifeQuestAiCard', label: '今日委托多一张 AI 写的', keys: '委托 AI 卡 委托板' },
   { sectionId: 'play', rowId: 'keywordRules', label: '关键词规则', keys: '关键词 加分 规则' },
   { sectionId: 'play', rowId: 'battleEnabled', label: '逆影战场', keys: '战场 战斗 persona 开启' },

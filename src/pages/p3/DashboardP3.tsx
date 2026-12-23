@@ -38,6 +38,9 @@ import { triggerNavFeedback, playSound } from '@/utils/feedback';
 import { BigDealHomeCard } from '@/components/bigdeal/BigDealHomeCard';
 import { BigDealPanel } from '@/components/bigdeal/BigDealPanel';
 import { HomeYearCard } from '@/components/annual/HomeYearCard';
+import { HealthHints } from '@/components/health/HealthHints';
+import { progressLook } from '@/utils/health';
+import { holdStepTick, useStepsToday } from '@/utils/healthRun';
 import { StarChartP3, type StarItem } from '@/components/StarChartP3';
 import { OnThisDayGlyph, OnThisDaySlide, useOnThisDay } from '@/components/dashboard/OnThisDaySheet';
 import { SeasonStampBadge } from '@/components/dashboard/SeasonStampBadge';
@@ -380,6 +383,7 @@ export const DashboardP3 = () => {
   const dailyDivination = useAppStore(s => s.dailyDivination);
   const completeTodo = useAppStore(s => s.completeTodo);
   const getTodayTodoProgress = useAppStore(s => s.getTodayTodoProgress);
+  const steps = useStepsToday();
   const setModalBlocker = useAppStore(s => s.setModalBlocker);
   const setCurrentPage = useAppStore(s => s.setCurrentPage);
   const getCountercurrentWarnings = useAppStore(s => s.getCountercurrentWarnings);
@@ -819,6 +823,7 @@ export const DashboardP3 = () => {
                         type="button"
                         disabled={done}
                         onClick={async () => {
+                          if (holdStepTick(todo)) return;
                           const result = await completeTodo(todo.id);
                           const updated = getTodayTodoProgress(todo.id);
                           if (updated.isComplete) {
@@ -865,7 +870,7 @@ export const DashboardP3 = () => {
                           </span>
                         </span>
                         <span className="shrink-0 text-[12px] font-bold tabular-nums" style={{ color: done ? P3R.cyan : P3R.grey }}>
-                          {progress.count}/{progress.target}
+                          {progressLook(todo, progress, steps).text}
                         </span>
                       </button>
                     );
@@ -887,6 +892,9 @@ export const DashboardP3 = () => {
             </div>
           </div>
         </section>
+
+        {/* 第 38 批 kk：手机记到的步数和运动，问一句要不要记 */}
+        <HealthHints />
 
         {/* ──「今日仪式」横滑组（逆流预警[条件] / 星象 / 治疗终端[条件] / 逆影战场[条件]）── */}
         <section className="mt-7" aria-label="今日仪式">

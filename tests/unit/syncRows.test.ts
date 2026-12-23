@@ -423,6 +423,8 @@ describe('给人看的说法', () => {
   it('任务多久一次、截止、加点', () => {
     expect(partText('todos', 'freq', { frequency: 'count', targetCount: 40, repeatDaily: true }, w)).toBe('每天 40 次');
     expect(partText('todos', 'freq', { frequency: 'count', targetCount: 2, weekdays: [0, 1, 3] }, w)).toBe('每周一、三、日 2 次');
+    expect(partText('todos', 'freq', { frequency: 'single', stepGoal: 8000, repeatDaily: true }, w)).toBe('每天走到 8,000 步');
+    expect(partText('todos', 'freq', { frequency: 'single', stepGoal: 12000 }, w)).toBe('一次走到 12,000 步');
     expect(partText('todos', 'due', { deadline: '2026-12-25', deadlineTime: '21:30' }, w)).toBe('12 月 25 日 21:30截止');
     expect(partText('todos', 'due', {}, w)).toBe('没有截止日');
     expect(partText('activities', 'worth', { pointsAwarded: { guts: 2, knowledge: 0 } }, w)).toBe('勇气 +2');

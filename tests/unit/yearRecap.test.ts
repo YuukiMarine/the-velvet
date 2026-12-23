@@ -21,7 +21,7 @@ const settings = (over: Partial<Settings> = {}): Settings => ({
 } as unknown as Settings);
 
 let seq = 0;
-type ActOpts = Partial<Pick<Activity, 'method' | 'important' | 'category' | 'backfilled' | 'weather'>> & { pts?: Partial<Activity['pointsAwarded']> };
+type ActOpts = Partial<Pick<Activity, 'method' | 'important' | 'category' | 'backfilled' | 'weather' | 'fromHealth'>> & { pts?: Partial<Activity['pointsAwarded']> };
 function act(date: Date, description: string, o: ActOpts = {}): Activity {
   const { pts, ...rest } = o;
   return {
@@ -266,6 +266,17 @@ describe('computeYearRecap：你写下的话', () => {
     expect(r.memory?.first.text).toBe('完成任务: 晨跑');
     expect(r.memory?.records).toBe(2);
     expect(r.lateNight).toBeUndefined();
+  });
+
+  it('手机替他记的步数、运动不是「你写下的」：第一条、最近一条、补进高光的都不拿它', () => {
+    const r = computeYearRecap(2026, settings(), data({ acts: [
+      act(at(2026, 3, 1, 7), '晨跑 5 公里', { fromHealth: ['w:1'], pts: { dexterity: 2 } }),
+      act(at(2026, 3, 2, 20), '读完一本小说', { pts: { knowledge: 1 } }),
+      act(at(2026, 3, 5, 7), '晨跑 6 公里', { fromHealth: ['w:2'], pts: { dexterity: 2 } }),
+    ] }), NOW);
+    expect(r.memory).toMatchObject({ first: { text: '读完一本小说' }, last: { text: '读完一本小说' }, firstEver: true });
+    expect(r.highlights.map(h => h.text)).toEqual(['读完一本小说']);
+    expect(r.records).toBe(3); // 数还是全的
   });
 
   it('往年手写过：今年的第一条就不是「你写下的第一条」', () => {

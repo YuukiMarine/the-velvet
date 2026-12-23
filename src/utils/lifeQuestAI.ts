@@ -2,6 +2,7 @@ import type { Activity, AttributeId, Settings, Todo } from '@/types';
 import { LIFE_QUEST_PRESETS } from '@/constants/lifeQuestPresets';
 import { chatComplete, getAIConfig } from '@/utils/aiClient';
 import { tryExtractJSON } from '@/utils/aiJson';
+import { forOthers } from '@/utils/healthBorn';
 import { LIFE_ATTR_IDS, customLifeAttrs, lifeAttrMapSig, type LifeQuestAttrMap } from '@/utils/lifeQuestAttrMap';
 import { lifeContextNow, lifeDayKeyOf, normTitle, type LifeQuest } from '@/utils/lifeQuests';
 
@@ -162,7 +163,7 @@ export function ensureLifeQuestAiCard(opts: {
   const names = settings.attributeNames as Record<AttributeId, string>;
   const attrLines = LIFE_ATTR_IDS.map((a, i) => `${i + 1}. ${(names?.[a] ?? '').trim() || a}`).join('\n');
   const since = now.getTime() - 7 * 86400_000;
-  const recent = opts.activities
+  const recent = forOthers(opts.activities) // 手机记的不写进去（第 38 批 kk）
     .filter((a) => a.method === 'local' && !a.category && new Date(a.date).getTime() >= since)
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 20)

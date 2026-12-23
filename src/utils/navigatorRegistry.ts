@@ -12,6 +12,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '@/db';
 import { useAppStore, toLocalDateKey } from '@/store';
+import { forAI } from '@/utils/healthBorn';
 import { memoOwner } from '@/utils/navigatorMemoryScope';
 import { effectivePresetId } from '@/constants/navigatorPresets';
 import { TAROT_BY_ID } from '@/constants/tarot';
@@ -569,7 +570,7 @@ export interface NavigatorSnapshot {
 }
 
 export function buildSnapshot(): NavigatorSnapshot {
-  const s = useAppStore.getState();
+  const s = forAI(useAppStore.getState()); // 本地问候也留在聊天记录里、下一轮跟着进提示词，数目得是同一份（第 38 批 kk）
   const dateKey = toLocalDateKey();
   const due = s.getDueTodosToday();
   const done = due.filter((t) => s.getTodayTodoProgress(t.id).isComplete).length;

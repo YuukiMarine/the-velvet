@@ -17,6 +17,7 @@ import { db } from '@/db';
 import { useAppStore, toLocalDateKey } from '@/store';
 import type { PeriodSummary, SummaryPeriod } from '@/types';
 import { aiConfigured, chatStream } from '@/utils/aiClient';
+import { forOthers } from '@/utils/healthBorn';
 import { isNative } from '@/utils/native';
 import {
   buildContinueMessages, extractSummaryMemo, looksTruncated, parseSummaryResult, summaryKindOf, trimSeam, SUMMARY_MAX_TOKENS,
@@ -86,7 +87,8 @@ async function run(): Promise<void> {
     if (draft && draft.period === t.period && draft.startDate === t.start) continue;
     // 那期一条自己的记录都没有：没什么可写的
     const acts = await db.activities.toArray();
-    const count = acts.filter(a => { const k = toLocalDateKey(new Date(a.date)); return k >= t.start && k <= t.end && !a.category; }).length;
+    // 只有手机替他记的步数、运动（第 38 批 kk），写信的人一条都看不到，也不写
+    const count = forOthers(acts).filter(a => { const k = toLocalDateKey(new Date(a.date)); return k >= t.start && k <= t.end && !a.category; }).length;
     if (count === 0) { writeRec(key, { status: 'skipped', attempts: 0, lastAt: Date.now() }); continue; }
 
     try {

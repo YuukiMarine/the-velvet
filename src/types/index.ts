@@ -76,6 +76,11 @@ export interface Activity {
    * 试炼记录**不带 category**——它就是一条用户自己的记录（连续天数 / 逆流 / 弹药 / 委托板都照常认），只是多了一段时长。
    */
   trial?: ActivityTrial;
+  /**
+   * 手机记到的（第 38 批 kk）：这条是由步数 / 运动读数记下的，写着盖住了哪几样读数（utils/health 的 stepsKey / workoutKey / autoKey），
+   * 认得出「这个记过了」。带着它的记录不给任何 AI 看、也不能发到据点：见 utils/healthBorn。跟着记录同步，换台设备也认得。
+   */
+  fromHealth?: string[];
   levelUps?: Array<{
     attribute: AttributeId;
     fromLevel: number;
@@ -245,6 +250,12 @@ export interface Todo {
   repeatDaily?: boolean;
   isLongTerm?: boolean;
   targetCount?: number;
+  /**
+   * 数步数的任务（第 38 批 kk）：那天走到这么多步，打开 App 时自己勾上（utils/healthRun）。
+   * 存成 frequency 'single'：勾、撤销、同步、小组件全走「做一次」的老路，老版本看到的也是一条普通任务，还能手动勾。
+   * 不能是长期任务，也不和别人一起进步。
+   */
+  stepGoal?: number;
   weekdays?: number[];
   isActive: boolean;
   important?: boolean;

@@ -28,6 +28,9 @@ import { useUiChannel } from '@/ui/useUiChannel';
 import { P4Sparkle } from '@/ui/p4Kit';
 import { SectionMark, SlantButton } from '@/components/p3r/kit';
 import { P5R, P5_FONT, roughSlant, starPts, P5Star, P5StarFab } from '@/components/p5r/kit';
+import { dayWord, type HealthHint } from '@/utils/health';
+import { useHealthDraft } from '@/utils/healthDraft';
+import { acceptHint } from '@/utils/healthRun';
 import { extractActivitiesFromImage, type ActivityIntakeItem } from '@/utils/visionIntake';
 import { readAsDataUrl, downscaleDataUrl } from '@/utils/imageCrop';
 import { getVisionAIConfig } from '@/utils/aiClient';
@@ -823,6 +826,18 @@ export const ActivitiesView = () => {
   /** 本次记录挂到哪个愿望（PRD_V2.6 §1.3），undefined = 不挂 */
   const [wishMount, setWishMount] = useState<string | undefined>(undefined);
 
+  // 首页「手机记到的」点了字：带着那一句来改（第 38 批 kk）。点数照它给的填好；这一条不给 AI，所以没有「AI 分析」
+  const [fromHint, setFromHint] = useState<HealthHint | null>(null);
+  const draftHint = useHealthDraft(s => s.hint);
+  useEffect(() => {
+    if (!draftHint) return;
+    useHealthDraft.setState({ hint: null });
+    setFromHint(draftHint); setDescription(draftHint.text);
+    setAnalyzedPoints(draftHint.points); setManualPoints({ ...draftHint.points });
+    setBackdateTarget(null); setAiError(null); setAiReason(null);
+    setShowInput(true);
+  }, [draftHint]);
+
   // ---- AI 二次分析 ----
   // analyzedPoints 非 null 时（说明已经做过本地关键词分析），按钮文案切到 "AI 分析"
   const [aiAnalyzing, setAiAnalyzing] = useState(false);
@@ -1019,11 +1034,14 @@ export const ActivitiesView = () => {
     const backdateDate = backdateTarget
       ? new Date(`${backdateTarget}T12:00:00`)
       : undefined;
-    const result = await addActivity(description, manualPoints, 'local', {
-      important: importantOnly,
-      date: backdateDate,
-      wishId: wishMount,
-    });
+    const result = fromHint
+      ? await acceptHint(fromHint, { text: description, points: manualPoints, important: importantOnly, wishId: wishMount })
+      : await addActivity(description, manualPoints, 'local', {
+        important: importantOnly,
+        date: backdateDate,
+        wishId: wishMount,
+      });
+    if (!result) return; // 连点了两下，前一下正在记
     if (pendingImages.length) {
       try { await addActivityImages(result.activityId, pendingImages); } catch (e) { console.warn('[activities] attach images failed', e); }
     }
@@ -1038,6 +1056,7 @@ export const ActivitiesView = () => {
     setWishMount(undefined);
     setShowInput(false);
     setBackdateTarget(null);
+    setFromHint(null);
     setAiError(null);
     setAiReason(null);
   };
@@ -1552,9 +1571,9 @@ export const ActivitiesView = () => {
                                                 )}
                                                 {/* 回归补记的标记（PRD_V2.6 §12）：这条是事后补上的，不是当天记的。
                                                     做得很轻——它是一条注脚，不是一枚差评。 */}
-                                                {activity.backfilled && (
+                                                {activity.backfilled && !activity.fromHealth && (
                                                   <span
-                                                    title="回归时补记"
+                                                    title="事后补记"
                                                     className="mr-1.5 inline-block translate-y-[-1px] rounded px-1 py-0.5 align-middle text-[9px] font-black text-gray-400 ring-1 ring-gray-300 dark:text-gray-500 dark:ring-gray-600"
                                                   >
                                                     补
@@ -1629,6 +1648,12 @@ export const ActivitiesView = () => {
                                                 {isTodo && (
                                                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-600 dark:text-sky-300 bg-sky-100/80 dark:bg-sky-900/30 px-2 py-0.5 rounded-md">
                                                     ✓ 任务
+                                                  </span>
+                                                )}
+                                                {/* 第 38 批 kk：由手机的步数 / 运动记下的（数步数的任务已经有「任务」了） */}
+                                                {activity.fromHealth && !isTodo && (
+                                                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 dark:text-teal-300 bg-teal-100/80 dark:bg-teal-900/30 px-2 py-0.5 rounded-md">
+                                                    👟 手机记的
                                                   </span>
                                                 )}
                                                 {trial && (
@@ -1762,7 +1787,7 @@ export const ActivitiesView = () => {
           （portal 到 body、内置 AnimatePresence/焦点陷阱/ESC/安卓返回键；FAB 仍是唯一触发入口） */}
       <SheetModal
         isOpen={showInput}
-        onClose={() => { setShowInput(false); setAnalyzedPoints(null); setBackdateTarget(null); resetImages(); }}
+        onClose={() => { setShowInput(false); setAnalyzedPoints(null); setBackdateTarget(null); if (fromHint) { setFromHint(null); setDescription(''); } resetImages(); }}
         position="bottom"
         title={backdateTarget ? '补录历史记录' : '记录一件事'}
         footer={
@@ -1801,6 +1826,11 @@ export const ActivitiesView = () => {
           <p className="text-xs text-amber-600 dark:text-amber-400 -mt-1 mb-3 flex items-center gap-1">
             <span>📅</span>
             <span>记录日期：{backdateTarget.replace(/-/g, '/')}</span>
+          </p>
+        )}
+        {fromHint && (
+          <p className="text-xs text-gray-500 dark:text-gray-400 -mt-1 mb-3" data-testid="from-hint">
+            {fromHint.day === todayKey ? '' : `记在${dayWord(fromHint.day, new Date())}。`}手机记的，助手看不到这一条{fromHint.todo ? `。单独记，不勾「${fromHint.todo.title}」` : ''}
           </p>
         )}
 
@@ -1919,7 +1949,7 @@ export const ActivitiesView = () => {
           2) 之后 → "AI 分析"：把同一段描述交给 AI 给出五维评分，覆写 调整点数
           AI 失败 / 描述太短时按钮仍可重复点（错误提示在下面单独显示）。
         */}
-        {!analyzedPoints ? (
+        {fromHint ? null : !analyzedPoints ? (
           p5 ? (
             /* p5-modal-03 稿：黑长条 + 白字 + 右端灰星，黑硬影错位 */
             <motion.button
@@ -1999,7 +2029,7 @@ export const ActivitiesView = () => {
                 此时用户已经确认"这件事值多少"，正是接着回答"它属于哪个远期目标"的位置 */}
             <WishMountPicker value={wishMount} onChange={setWishMount} />
             {p3 ? (
-              <SectionMark marker="tri" title="关键词分析" className="pb-1" />
+              <SectionMark marker="tri" title={fromHint ? '调整点数' : '关键词分析'} className="pb-1" />
             ) : (
               <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">调整点数</p>
             )}

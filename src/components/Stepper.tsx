@@ -29,6 +29,8 @@ export interface StepperProps {
   max?: number;
   /** 步长，默认 1 */
   step?: number;
+  /** 中间那个数怎么写（如 8000 → 8,000）；不传就照原样 */
+  format?: (v: number) => string;
   /** 数值代表的含义（如「点数」「目标次数」），供读屏器使用 */
   'aria-label': string;
 }
@@ -46,6 +48,7 @@ export const Stepper = ({
   min,
   max,
   step = 1,
+  format,
   'aria-label': ariaLabel,
 }: StepperProps) => {
   const canDec = min === undefined || value > min;
@@ -97,7 +100,7 @@ export const Stepper = ({
             ? 'min-w-[36px] text-center text-[21px] font-black tabular-nums text-[#050505]'
             : 'min-w-[32px] px-0.5 text-center font-bold tabular-nums text-gray-800 dark:text-white'}
       >
-        {value}
+        {format ? format(value) : value}
       </span>
       <motion.button
         type="button"

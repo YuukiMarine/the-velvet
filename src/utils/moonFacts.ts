@@ -1,6 +1,7 @@
 import type { Activity, AttributeId, BattleState, DailyDivination, Todo } from '@/types';
 import { TAROT_BY_ID } from '@/constants/tarot';
 import type { MoonShadowFacts } from '@/utils/battleAI';
+import { forOthers } from '@/utils/healthBorn';
 
 /**
  * 满月心魔的素材（第 6 轮）：只喂当月的结构化事实，不喂记录原文（与战场 AI 的隐私口径一致）。
@@ -20,7 +21,8 @@ export function collectMoonFacts(input: {
   const { now } = input;
   const month = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
   const inMonth = (d: Date | string) => keyOf(d).startsWith(month) && new Date(d).getTime() <= now.getTime();
-  const own = input.activities.filter((a) => !a.category && !a.backfilled && inMonth(a.date));
+  const mine = input.activities.filter((a) => !a.category && !a.backfilled && inMonth(a.date));
+  const own = forOthers(mine); // 手机记的步数、运动不算（第 38 批 kk · healthBorn）；有几天有记录照全的数
   const attrPoints = Object.fromEntries(ATTRS.map((k) => [k, 0])) as Record<AttributeId, number>;
   const attrRecords = Object.fromEntries(ATTRS.map((k) => [k, 0])) as Record<AttributeId, number>;
   for (const a of own) {
@@ -43,7 +45,7 @@ export function collectMoonFacts(input: {
   return {
     month,
     attrPoints,
-    recordDays: new Set(own.map((a) => keyOf(a.date))).size,
+    recordDays: new Set(mine.map((a) => keyOf(a.date))).size,
     totalRecords: own.length,
     categoryCounts,
     tarotNames,

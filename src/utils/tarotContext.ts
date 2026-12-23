@@ -16,6 +16,7 @@
  */
 import { db } from '@/db';
 import { useAppStore, toLocalDateKey } from '@/store';
+import { forAI, forOthers } from '@/utils/healthBorn';
 import { getProfile } from '@/utils/navigatorMemory';
 import type { Activity, AttributeId, Attribute, DailyDivination, LongReading, LongReadingPeriod, Todo, TodoCompletion, Wish } from '@/types';
 import { TAROT_BY_ID, PERIOD_LABELS, FORTUNE_META } from '@/constants/tarot';
@@ -158,6 +159,7 @@ function activityLine(a: Activity, attrNames: AttrNames, now: Date, withTime: bo
 }
 
 /**
+ * 手机记的步数、运动不写出来（第 38 批 kk · healthBorn），但只有它们的那几天不能说成空窗。
  * @param windowDays 只取这么多天内的记录；窗内为空时说明"空窗"而不是往前翻
  */
 function recentBlock(activities: Activity[], attrNames: AttrNames, now: Date, windowDays: number, max: number): { text: string; count: number } {
@@ -175,9 +177,11 @@ function recentBlock(activities: Activity[], attrNames: AttrNames, now: Date, wi
       count: 0,
     };
   }
-  const lines = inWindow.slice(0, max).map(a => activityLine(a, attrNames, now, windowDays <= 2));
-  if (inWindow.length > max) lines.push(`- （另有 ${inWindow.length - max} 条略去）`);
-  return { text: `${header}\n${lines.join('\n')}`, count: inWindow.length };
+  const shown = forOthers(inWindow);
+  if (shown.length === 0) return { text: `${header}\n- 这几天有记录，没有写在这里（不是空窗，也别去猜是什么）。`, count: 0 };
+  const lines = shown.slice(0, max).map(a => activityLine(a, attrNames, now, windowDays <= 2));
+  if (shown.length > max) lines.push(`- （另有 ${shown.length - max} 条略去）`);
+  return { text: `${header}\n${lines.join('\n')}`, count: shown.length };
 }
 
 // ── 案头：一次性事项 / 期限 / 愿望 ──────────────────────────────
@@ -286,13 +290,15 @@ async function echoBlock(
   const buffName = attrNames[last.effect.attribute] ?? last.effect.attribute;
 
   // 那天实际发生了什么
-  const dayActs = activities.filter(a => isPlainActivity(a) && toLocalDateKey(new Date(a.date)) === last.date);
+  const everyAct = activities.filter(a => isPlainActivity(a) && toLocalDateKey(new Date(a.date)) === last.date);
+  const dayActs = forOthers(everyAct); // 手机记的不数进去，但那天不算没有记录（第 38 批 kk）
   const buffGained = dayActs.some(a => (a.pointsAwarded?.[last.effect.attribute] ?? 0) > 0);
   const due = todos.filter(t => isDueOn(t, drawDate) && isOneOff(t));
   const done = due.filter(t => completedOn(t, last.date, completions)).length;
 
   const what = [
-    dayActs.length === 0 ? '那天没有记录' : `那天记了 ${dayActs.length} 条${buffGained ? `，加成属性「${buffName}」有增长` : `，加成属性「${buffName}」没有动`}`,
+    everyAct.length === 0 ? '那天没有记录' : dayActs.length === 0 ? '那天有记录'
+      : `那天记了 ${dayActs.length} 条${buffGained ? `，加成属性「${buffName}」有增长` : everyAct.length > dayActs.length ? '' : `，加成属性「${buffName}」没有动`}`,
     due.length ? `一次性事项完成 ${done}/${due.length}` : '',
   ].filter(Boolean).join('；');
 
@@ -392,12 +398,13 @@ async function recentKeys(now: Date, days: number, field: 'focusKey' | 'nudgeKey
 
 export async function buildDailyBrief(params: { card: TarotCardData; orientation: TarotOrientation; now?: Date }): Promise<DailyBrief> {
   const now = params.now ?? new Date();
-  const s = useAppStore.getState();
+  // 说得出是哪一条的用 s；哪项在长、哪天有记录按全的 all 算（第 38 批 kk）
+  const all = useAppStore.getState(), s = forAI(all);
   const attrNames = s.settings.attributeNames as AttrNames;
 
   const wishes = await loadWishes(s.wishes);
   const policy = dailyTouchPolicy(now);
-  const attrs = attributeBlock(s.attributes, s.activities, attrNames, now, {
+  const attrs = attributeBlock(s.attributes, all.activities, attrNames, now, {
     allow: policy.allowNudge,
     pickIndex: policy.pickIndex,
     recentKeys: await recentKeys(now, 4, 'nudgeKey'),
@@ -405,12 +412,12 @@ export async function buildDailyBrief(params: { card: TarotCardData; orientation
   });
   const recent = policy.allowRecent
     ? [
-        recentBlock(s.activities, attrNames, now, 2, 6).text,
+        recentBlock(all.activities, attrNames, now, 2, 6).text,
         `- 用法：近况只能以"知道的语气"带过一处，不复述事件本身——记录里有跑步，只说"你为身体花的功夫"，不说"你早上跑了步"。`,
       ].join('\n')
     : `近况：今天不把近况带进正文，只读牌（昨日回声与手记照常）。`;
   const plate = await plateBlock(s.todos, s.todoCompletions, wishes, now, policy.allowPlate, policy.pickIndex);
-  const echo = await echoBlock(now, attrNames, s.activities, s.todos, s.todoCompletions);
+  const echo = await echoBlock(now, attrNames, all.activities, s.todos, s.todoCompletions);
   const notes = await notesBlock(now, { dailyMax: 5, longMax: 2, excludeDate: toLocalDateKey(now) });
   const profile = await profileBlock();
   const preset = pickWritingPreset(now, params.card.id, echo.hasEcho);
@@ -499,12 +506,12 @@ async function priorReadingsBlock(now: Date, excludeId?: string): Promise<string
 
 export async function buildLongBrief(params: { question: string; period: LongReadingPeriod; now?: Date }): Promise<string> {
   const now = params.now ?? new Date();
-  const s = useAppStore.getState();
+  const all = useAppStore.getState(), s = forAI(all);
   const attrNames = s.settings.attributeNames as AttrNames;
   const windowDays = params.period === 'recent' ? 7 : 14;
 
   const wishes = await loadWishes(s.wishes);
-  const recent = recentBlock(s.activities, attrNames, now, windowDays, 16);
+  const recent = recentBlock(all.activities, attrNames, now, windowDays, 16);
   const clues = cluesBlock(params.question, s.todos, wishes, now);
   const prior = await priorReadingsBlock(now);
   const notes = await notesBlock(now, { dailyMax: 4, longMax: 0 });
@@ -514,7 +521,7 @@ export async function buildLongBrief(params: { question: string; period: LongRea
     formatNowLine(now),
     ``,
     // 中长期是问题导向：属性只给底子与在长的，不给"没动静"的提醒
-    attributeBlock(s.attributes, s.activities, attrNames, now).text,
+    attributeBlock(s.attributes, all.activities, attrNames, now).text,
     ``,
     recent.text,
     ``,

@@ -161,8 +161,8 @@ final class VelvetReminders {
             JSONObject o = say.optJSONObject(i);
             if (o == null) continue;
             String when = o.optString("when");
-            if ("record".equals(when) ? wrote : "todos".equals(when) ? known && s.agendaLeft == 0 : "pact".equals(when) && s.tickedOff.contains(o.optString("todo"))) continue;
-            String left = String.valueOf(known ? s.agendaLeft : o.optInt("n", 1));
+            if ("record".equals(when) ? wrote : "todos".equals(when) ? known && s.remindLeft == 0 : "pact".equals(when) && s.tickedOff.contains(o.optString("todo"))) continue;
+            String left = String.valueOf(known ? s.remindLeft : o.optInt("n", 1));
             try {
                 JSObject x = new JSObject(n.getSource());
                 x.put("title", o.optString("title").replace("{n}", left));

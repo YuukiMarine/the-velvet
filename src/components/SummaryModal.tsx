@@ -26,6 +26,7 @@ import { aiConfigured } from '@/utils/aiClient';
 import { useWatchAIJob } from '@/utils/aiJobs';
 import { archiveDraft, archiveRecap } from '@/utils/annualRun';
 import { useBoldness } from '@/utils/boldness';
+import { forOthers } from '@/utils/healthBorn';
 import { markAnnualEntrySeen } from '@/utils/reportNotice';
 import { annualWindowYear, isLocalRecap, summaryKindOf } from '@/utils/summaryAI';
 import {
@@ -50,7 +51,7 @@ function JobBody({ job, onSavedRecap }: { job: SummaryJob; onSavedRecap: (s: Per
   const { acts, settings } = useAppStore(useShallow(s => ({ acts: s.activities, settings: s.settings })));
   const src = job.req ?? job.draft, year = job.period === 'year', writing = isSummaryJobRunning(job), text = job.status === 'streaming' || job.status === 'done';
   // 简报还没组好的那一小会儿：先按同一个口径自己数
-  const stats = useMemo(() => (src || year ? null : periodStats(acts, job, settings.summaryIncludeSpecial === true)), [src, year, acts, job, settings.summaryIncludeSpecial]);
+  const stats = useMemo(() => (src || year ? null : periodStats(forOthers(acts), job, settings.summaryIncludeSpecial === true)), [src, year, acts, job, settings.summaryIncludeSpecial]);
   const more = job.continues < SUMMARY_CONTINUE_LIMIT;
   return (
     <>

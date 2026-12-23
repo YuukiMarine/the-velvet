@@ -51,6 +51,7 @@ class VelvetSnapshot {
         Integer daysLeft;    // 截止日（v2）：距截止几天（0=今天截止，负=已逾期）；null = 没设截止日
         boolean once;        // 做完就收走的（不重复）
         boolean longTerm;    // 长期任务：count 是所有天加起来的
+        boolean auto;        // 数步数的：走够了自己会勾上（第 38 批 kk）
         String with = "";    // 一起进步：和谁、Ta 做完没有
         boolean nudged;      // Ta 今天催过
         /** 刚在桌面上勾完的：划掉，停几秒 */
@@ -144,6 +145,8 @@ class VelvetSnapshot {
      */
     AgendaItem[] agendaItems = new AgendaItem[0];
     int agendaLeft;
+    /** 到点提醒说的「还有 N 件」：数步数的不算，走够了自己会勾上，催错了更烦人（第 38 批 kk） */
+    int remindLeft;
     /** 今天做完的名字，刚做完的在前：纸上还有空行时排在没做完的下面（第 38 批 jj） */
     String[] agendaDone = new String[0];
     AgendaDeal agendaDeal;
@@ -349,7 +352,7 @@ class VelvetSnapshot {
     // ── 桌面上勾的（第 38 批 jj） ─────────────────────────────────────
 
     private void noList() {
-        todosDone = todosTotal = agendaLeft = 0;
+        todosDone = todosTotal = agendaLeft = remindLeft = 0;
         agendaItems = new AgendaItem[0];
         agendaDone = new String[0];
         agendaDeal = null;
@@ -383,6 +386,13 @@ class VelvetSnapshot {
         return it != null && it.count < it.target;
     }
 
+    /** 在桌面上勾完了一条：少一件 */
+    private void drop(AgendaItem it) {
+        agendaLeft--;
+        if (!it.auto) remindLeft--;
+        tickedOff.add(it.id);
+    }
+
     /**
      * 把勾了、还没算进 App 的叠上来。已经数进这份快照的（root.ticked）跳过。
      * 今天勾的：加一次，满了就是做完；刚勾的在原地停几秒，之后沉到「做完的」里。
@@ -414,13 +424,13 @@ class VelvetSnapshot {
                 had = (onDay.containsKey(k) ? onDay.get(k) : countOn(root, t.day, t.todo)) + 1;
                 onDay.put(k, had);
             } else continue;
-            if (had >= it.target && open.remove(it)) { todosTotal--; agendaLeft--; tickedOff.add(it.id); }
+            if (had >= it.target && open.remove(it)) { todosTotal--; drop(it); }
         }
 
         List<AgendaItem> stay = new ArrayList<>();
         for (AgendaItem it : open) {
             boolean full = it.tick != null && it.count >= it.target;
-            if (full) { tickedDone++; todosDone++; agendaLeft--; tickedOff.add(it.id); }
+            if (full) { tickedDone++; todosDone++; drop(it); }
             if (it.tick != null && now >= it.tickAt && now - it.tickAt < LINGER_MS) {
                 long at = it.tickAt + LINGER_MS;
                 sinkAt = sinkAt == 0 ? at : Math.min(sinkAt, at);
@@ -431,6 +441,7 @@ class VelvetSnapshot {
         }
         agendaItems = stay.toArray(new AgendaItem[0]);
         agendaLeft = Math.max(0, agendaLeft);
+        remindLeft = Math.max(0, remindLeft);
         if (!sunk.isEmpty()) {
             Collections.sort(sunk, (a, b) -> Long.compare(b.tickAt, a.tickAt));
             List<String> names = new ArrayList<>();
@@ -560,6 +571,7 @@ class VelvetSnapshot {
                         if (!io.isNull("daysLeft")) it.daysLeft = io.optInt("daysLeft");
                         it.once = io.optBoolean("once", false);
                         it.longTerm = io.optBoolean("long", false);
+                        it.auto = io.optBoolean("auto", false);
                         it.with = io.optString("with", "");
                         it.nudged = io.optBoolean("nudged", false);
                     }
@@ -567,6 +579,7 @@ class VelvetSnapshot {
                 }
             }
             s.agendaLeft = Math.max(ag.optInt("left", 0), s.agendaItems.length);
+            s.remindLeft = Math.max(0, s.agendaLeft - ag.optInt("auto", 0));
             JSONArray dn = ag.optJSONArray("done");
             s.agendaDone = new String[dn == null ? 0 : dn.length()];
             for (int i = 0; i < s.agendaDone.length; i++) s.agendaDone[i] = dn.optString(i, "");

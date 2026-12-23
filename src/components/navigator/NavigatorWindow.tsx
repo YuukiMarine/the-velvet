@@ -43,6 +43,7 @@ import {
   type FormDraft, type NavigatorDraft,
 } from '@/utils/navigatorRegistry';
 import { pinDay } from '@/utils/navigatorReceipt';
+import { hidesProgress } from '@/utils/healthBorn';
 import { recordsLevelOf } from '@/utils/navigatorBriefing';
 import { themeToChannel } from '@/ui/channel';
 import { speechAvailable, recorderSupported, startRecording, transcribe, type Recording } from '@/utils/speech';
@@ -799,7 +800,7 @@ export const NavigatorWindow = () => {
   });
 
   const dueTodos = nav.isOpen
-    ? getDueTodosToday().filter((t) => !getTodayTodoProgress(t.id).isComplete)
+    ? getDueTodosToday().filter((t) => !hidesProgress(t) && !getTodayTodoProgress(t.id).isComplete) // 数步数的不从这里勾：卡片会进聊天记录（第 38 批 kk）
     : [];
 
   if (typeof document === 'undefined') return null;

@@ -31,6 +31,7 @@
 .sm-home .bars.m > span { position: relative; width: 3px; }
 .sm-home .bars.m u { width: 3px; }
 .sm-home .bars.m i { position: absolute; top: 100%; left: 50%; margin-top: 4px; transform: translateX(-50%); }
+.sm-home .wk .born { flex: 0 0 100%; margin-top: -1px; font-size: 12px; line-height: 1.5; color: var(--lk-sub); }
 .sm-home .wk > .none { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-height: 66px; }
 .sm-home .none b { font-size: 16.5px; font-weight: 900; color: var(--lk-ink); }
 .sm-home .none i { font-style: normal; font-size: 12.5px; line-height: 1.5; color: var(--lk-sub); }

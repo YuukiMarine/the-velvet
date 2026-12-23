@@ -6,6 +6,7 @@ import { MAJOR_ARCANA } from '@/constants/tarot';
 import { DEFAULT_ATTRIBUTE_NAMES } from '@/constants/index';
 import { auditText } from '@/utils/textAudit';
 import { liveStatus } from '@/constants/profileStatus';
+import { isHealthBorn } from '@/utils/healthBorn';
 import { calcCurrentStreak, streakDates } from '@/utils/streak';
 import { meetingState, nextWeekKey, orgWeekKey, shiftDayKey, weekDayKeys, zonedDay } from './orgTime';
 import { raidStrikesInWeek } from './orgRaid';
@@ -300,11 +301,15 @@ export const ORG_TAGS: ReadonlyArray<{ id: OrgReactionTag; label: string }> = [
 ];
 export const isOrgTag = (s: unknown): s is OrgReactionTag => typeof s === 'string' && ORG_TAGS.some(t => t.id === s);
 
+type Shareable = Pick<Activity, 'category' | 'important' | 'fromHealth'>;
+
 /**
  * 这条记录能不能分享、分享出去挂什么类型（7b 拍板：自己记的 + 收官 / 愿望实现 / 宣告卡达成 / 周目标完成；
  * 升级、解锁、记账、同伴互动这类系统记录不能分享）。null = 不能分享。
+ * 手机替他记的步数、运动也不能（第 38 批 kk · healthBorn）：想说跑了步，自己写一条就能分享。
  */
-export function shareKindOf(a: Pick<Activity, 'category' | 'important'>): OrgPostSnapshot['kind'] | undefined | null {
+export function shareKindOf(a: Shareable): OrgPostSnapshot['kind'] | undefined | null {
+  if (isHealthBorn(a)) return null;
   if (!a.category) return a.important ? 'important' : undefined;
   switch (a.category) {
     case 'bigdeal_clear': return 'bigdeal';
@@ -314,7 +319,7 @@ export function shareKindOf(a: Pick<Activity, 'category' | 'important'>): OrgPos
     default: return null;
   }
 }
-export const canShareActivity = (a: Pick<Activity, 'category' | 'important'>): boolean => shareKindOf(a) !== null;
+export const canShareActivity = (a: Shareable): boolean => shareKindOf(a) !== null;
 
 export const SHARE_KIND_LABEL: Record<NonNullable<OrgPostSnapshot['kind']>, string> = {
   important: '重要', bigdeal: 'BIG DEAL 收官', wish: '愿望实现', card: '宣告卡达成', weekly: '周目标完成',
@@ -324,7 +329,7 @@ export const SHARE_KIND_LABEL: Record<NonNullable<OrgPostSnapshot['kind']>, stri
 export const defaultShareText = (description: string): string => [...description.replace(/\s+/g, ' ').trim()].slice(0, ORG_POST_TEXT_MAX).join('');
 
 /** 分享快照：日期、加点（带分享者自己的属性名）、类型、补记、是谁——不带记录原文 */
-export function buildPostSnapshot(a: Pick<Activity, 'date' | 'pointsAwarded' | 'category' | 'important' | 'backfilled'>, names: AttributeNames, by: { codename: string; tarotId?: string }): OrgPostSnapshot {
+export function buildPostSnapshot(a: Pick<Activity, 'date' | 'pointsAwarded' | 'category' | 'important' | 'backfilled' | 'fromHealth'>, names: AttributeNames, by: { codename: string; tarotId?: string }): OrgPostSnapshot {
   const pts: Partial<Record<AttributeId, number>> = {};
   const nm: Partial<Record<AttributeId, string>> = {};
   for (const [k, v] of Object.entries(a.pointsAwarded ?? {}) as Array<[AttributeId, number]>) {

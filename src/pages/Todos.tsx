@@ -26,6 +26,7 @@ import { GoalDeck } from '@/components/weeklyGoal/GoalDeck';
 // ── 行动域统一基元（UI_AUDIT_V2.5.md §3.2 + §4.6 交互协议）──
 import { Toggle } from '@/components/Toggle';
 import { Stepper } from '@/components/Stepper';
+import { Segmented } from '@/pages/settings/kit';
 import { EmptyState } from '@/components/EmptyState';
 import { ListCard } from '@/components/ListCard';
 import { ActionSheet } from '@/components/ActionSheet';
@@ -37,6 +38,8 @@ import { TrialLiveTag } from '@/components/trial/TrialStrip';
 import { openTrialWith, useTrialFocusing } from '@/utils/trialRun';
 import { todoTarget } from '@/utils/trial';
 import { trialCounts } from '@/utils/trialReport';
+import { STEP_GOAL, commas, progressLook } from '@/utils/health';
+import { useHealth, useStepsToday } from '@/utils/healthRun';
 import { canMoveInTier, compareTodos, reorderInTier } from '@/utils/todoOrder';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { P4CountPill, P4EmptyBloom, P4SectionTitle, P4Sparkle } from '@/ui/p4Kit';
@@ -48,16 +51,22 @@ import { getVisionAIConfig } from '@/utils/aiClient';
 
 const weekdayLabels = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 
+/** 这条怎么算做完：单次 / 多次 · 3次 / 长期 · 20次 / 8,000 步 */
+const frequencyBadge = (t: Pick<Todo, 'frequency' | 'targetCount' | 'isLongTerm' | 'stepGoal'>): string => {
+  if (t.stepGoal) return `${commas(t.stepGoal)} 步`;
+  if (t.frequency !== 'count') return '单次';
+  return `${t.isLongTerm ? '长期' : '多次'} · ${t.targetCount || 1}次`;
+};
+
 // 今日任务卡：长按 = 唤出上下文菜单（§4.6 协议，不再直接进编辑）
 const ActiveTodoCard = ({
   todo,
   progress,
   attrName,
   allAttrNames,
-  pct,
+  look,
   onOpenMenu,
   onArchive,
-  renderFrequencyBadge,
   trials,
 }: {
   todo: ReturnType<typeof useAppStore.getState>['todos'][number];
@@ -66,10 +75,10 @@ const ActiveTodoCard = ({
   progress: { count: number; target: number; isComplete: boolean };
   attrName: string;
   allAttrNames: Record<string, string>;
-  pct: number;
+  /** 进度条上写什么、走到哪儿（数步数的按步数走，第 38 批 kk） */
+  look: { text: string; part: number };
   onOpenMenu: (id: string) => void;
   onArchive: (id: string) => void;
-  renderFrequencyBadge: (frequency: import('@/types').TodoFrequency, targetCount?: number, isLongTerm?: boolean) => string;
 }) => {
   // 按压期提示：ListCard 不外露 pressing 态，外层 wrapper 旁观指针起落自行维护
   //（只旁观不拦截，事件照常冒泡给 ListCard 的长按计时；菜单弹出时由回调强制收起，防残留）
@@ -120,7 +129,7 @@ const ActiveTodoCard = ({
               </span>
             ))}
             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">
-              {renderFrequencyBadge(todo.frequency, todo.targetCount, todo.isLongTerm)}
+              {frequencyBadge(todo)}
             </span>
             {todo.repeatDaily && !todo.isLongTerm && (
               <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">每日</span>
@@ -149,13 +158,13 @@ const ActiveTodoCard = ({
       <div className="mt-2.5">
         <div className="flex items-center justify-between text-[10px] text-gray-400 dark:text-gray-500 mb-1">
           <span>{todo.isLongTerm ? '长期进度' : '今日进度'}</span>
-          <span>{progress.count}/{progress.target}</span>
+          <span>{look.text}</span>
         </div>
         <div className="h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
           <motion.div
             className="h-full bg-primary rounded-full"
             initial={{ width: 0 }}
-            animate={{ width: `${pct}%` }}
+            animate={{ width: `${look.part * 100}%` }}
             transition={{ duration: 0.5, ease: 'easeOut' }}
           />
         </div>
@@ -175,7 +184,6 @@ const PendingWeekdayTodoCard = ({
   onOpenMenu,
   onArchive,
   onDelete,
-  renderFrequencyBadge,
 }: {
   todo: ReturnType<typeof useAppStore.getState>['todos'][number];
   attrName: string;
@@ -183,7 +191,6 @@ const PendingWeekdayTodoCard = ({
   onArchive: (id: string) => void;
   /** 快捷删除钮：交给页面级 ConfirmDialog 二段确认（§4.6 删除协议） */
   onDelete: (id: string) => void;
-  renderFrequencyBadge: (frequency: import('@/types').TodoFrequency, targetCount?: number, isLongTerm?: boolean) => string;
 }) => {
   // 同 ActiveTodoCard：wrapper 旁观指针起落，维护"长按打开菜单"提示
   const [pressHint, setPressHint] = useState(false);
@@ -222,7 +229,7 @@ const PendingWeekdayTodoCard = ({
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-[10px] text-gray-400 dark:text-gray-500">{attrName} +{todo.points}</span>
             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-200/60 dark:bg-gray-700/60 text-gray-400 dark:text-gray-500">
-              {renderFrequencyBadge(todo.frequency, todo.targetCount, todo.isLongTerm)}
+              {frequencyBadge(todo)}
             </span>
             {todo.weekdays && todo.weekdays.length > 0 && (
               <span className="text-[10px] text-gray-400 dark:text-gray-500">
@@ -353,7 +360,11 @@ export const TodosView = () => {
     points: 2,
     extraBoosts: [] as Array<{ attribute: AttributeId; points: number }>,
     targetCount: 1,
+    /** 数步数：走到多少步（第 38 批 kk）。0 = 数次数 */
+    stepGoal: 0,
     repeatDaily: false,
+    /** 切到「数步数」之前的「每日重置」：切回来时照旧 */
+    dailyBefore: false,
     isLongTerm: false,
     weekdays: [] as number[],
     isActive: true,
@@ -367,6 +378,12 @@ export const TodosView = () => {
     steps: [] as Array<{ id?: string; title: string; attribute?: AttributeId; done?: boolean; doneAt?: string; source: 'manual' | 'ai' }>,
   };
   const [form, setForm] = useState(emptyForm);
+  // 数步数：这台手机数得了、又开着「步数和运动」，才让选；步数多半是每天都要走的，选上就顺手勾上「每日重置」
+  const steps = useStepsToday();
+  const canCountSteps = useHealth(s => s.on && !!s.device);
+  const countBy = (what: 'times' | 'steps') => setForm(prev => (what === 'steps') === prev.stepGoal > 0 ? prev : what === 'steps'
+    ? { ...prev, stepGoal: useHealth.getState().goal, isLongTerm: false, dailyBefore: prev.repeatDaily, repeatDaily: prev.repeatDaily || !prev.deadline }
+    : { ...prev, stepGoal: 0, repeatDaily: prev.dailyBefore });
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
 
@@ -537,6 +554,7 @@ export const TodosView = () => {
   const handleSave = async () => {
     if (!form.title.trim()) return;
     const isBig = form.mode === 'big';
+    const byTimes = form.mode === 'count' && !form.stepGoal;
     const pactLocked = !!editingPactTodo;
     const validExtraBoosts = form.extraBoosts
       .filter(b => b.points >= 1)
@@ -546,10 +564,11 @@ export const TodosView = () => {
       attribute: form.attribute,
       points: Math.max(1, Math.min(5, form.points)),
       extraBoosts: validExtraBoosts.length > 0 ? validExtraBoosts : undefined,
-      frequency: (form.mode === 'count' ? 'count' : 'single') as TodoFrequency,
-      targetCount: form.mode === 'count' ? Math.max(1, form.targetCount) : undefined,
+      frequency: (byTimes ? 'count' : 'single') as TodoFrequency,
+      targetCount: byTimes ? Math.max(1, form.targetCount) : undefined,
+      stepGoal: form.mode === 'count' && form.stepGoal ? form.stepGoal : undefined,
       repeatDaily: isBig ? false : pactLocked ? !!editingPactTodo?.repeatDaily : form.repeatDaily,
-      isLongTerm: form.mode === 'count' ? form.isLongTerm : false,
+      isLongTerm: byTimes ? form.isLongTerm : false,
       weekdays: isBig ? [] : pactLocked ? (editingPactTodo?.weekdays ?? []) : form.weekdays.sort(),
       isActive: pactLocked ? editingPactTodo!.isActive : form.isActive,
       important: form.important,
@@ -591,12 +610,14 @@ export const TodosView = () => {
     setEditingTodoId(todoId);
     setForm({
       title: todo.title,
-      mode: todo.isBigDeal ? 'big' : todo.frequency === 'count' ? 'count' : 'single',
+      mode: todo.isBigDeal ? 'big' : todo.frequency === 'count' || todo.stepGoal ? 'count' : 'single',
       attribute: todo.attribute,
       points: todo.points,
       extraBoosts: todo.extraBoosts ? [...todo.extraBoosts] : [],
       targetCount: todo.targetCount || 1,
+      stepGoal: todo.stepGoal ?? 0,
       repeatDaily: !!todo.repeatDaily,
+      dailyBefore: false,
       isLongTerm: !!todo.isLongTerm,
       weekdays: todo.weekdays || [],
       isActive: todo.isActive,
@@ -660,15 +681,6 @@ export const TodosView = () => {
       const updated = exists ? prev.weekdays.filter(d => d !== day) : [...prev.weekdays, day];
       return { ...prev, weekdays: updated };
     });
-  };
-
-  const renderFrequencyBadge = (frequency: TodoFrequency, targetCount?: number, isLongTerm?: boolean) => {
-    if (frequency === 'single') return '单次';
-    if (frequency === 'count') {
-      if (isLongTerm) return `长期 · ${targetCount || 1}次`;
-      return `多次 · ${targetCount || 1}次`;
-    }
-    return '';
   };
 
   return (
@@ -823,7 +835,6 @@ export const TodosView = () => {
               }
               const progress = progressOf(todo.id);
               const attrName = settings.attributeNames[todo.attribute];
-              const pct = Math.min(100, (progress.count / progress.target) * 100);
               return (
                 <ActiveTodoCard
                   key={todo.id}
@@ -831,10 +842,9 @@ export const TodosView = () => {
                   progress={progress}
                   attrName={attrName}
                   allAttrNames={settings.attributeNames}
-                  pct={pct}
+                  look={progressLook(todo, progress, steps)}
                   onOpenMenu={setMenuTodoId}
                   onArchive={(id) => updateTodo(id, { isActive: false })}
-                  renderFrequencyBadge={renderFrequencyBadge}
                   trials={trialTimes?.get(todo.id) ?? 0}
                 />
               );
@@ -894,7 +904,6 @@ export const TodosView = () => {
                 onOpenMenu={setMenuTodoId}
                 onArchive={(id) => updateTodo(id, { isActive: false })}
                 onDelete={setPendingDeleteId}
-                renderFrequencyBadge={renderFrequencyBadge}
               />
             ))}
 
@@ -1057,6 +1066,7 @@ export const TodosView = () => {
                               repeatDaily: todo.repeatDaily,
                               isLongTerm: todo.isLongTerm,
                               targetCount: todo.targetCount,
+                              stepGoal: todo.stepGoal,
                               weekdays: todo.weekdays,
                               important: todo.important,
                               isActive: true,
@@ -1423,8 +1433,25 @@ export const TodosView = () => {
                 {/* 模式附属 · 计数 */}
                 {form.mode === 'count' && (
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 px-3 py-2.5">
-                      <span className="text-sm font-medium text-gray-700 dark:text-gray-300">目标次数</span>
+                    {canCountSteps && !editingTodoId && (
+                      <Segmented ariaLabel="数什么" value={form.stepGoal ? 'steps' : 'times'} onChange={countBy}
+                        options={[{ value: 'times', label: '数次数' }, { value: 'steps', label: '数步数' }]} />
+                    )}
+                    <div
+                      className={`flex items-center justify-between gap-3 py-2.5 ${p3 ? 'pl-5 pr-4' : 'rounded-xl border border-gray-200 bg-gray-50 px-3 dark:border-gray-600 dark:bg-gray-800'}`}
+                      style={p3 ? { clipPath: 'polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)', background: P3R.panel } : undefined}
+                    >
+                      <span className="min-w-0 text-sm font-medium text-gray-700 dark:text-gray-300">
+                        {form.stepGoal ? '走到多少步' : '目标次数'}
+                        {!!form.stepGoal && <span className="mt-0.5 block text-xs opacity-70">走够了自己勾上，不用你点</span>}
+                      </span>
+                      {form.stepGoal ? (
+                        <Stepper
+                          value={form.stepGoal} min={STEP_GOAL.min} max={STEP_GOAL.max} step={STEP_GOAL.step} format={commas}
+                          aria-label="走到多少步"
+                          onChange={(v) => setForm(prev => ({ ...prev, stepGoal: v }))}
+                        />
+                      ) : (
                       <Stepper
                         value={form.targetCount}
                         min={1}
@@ -1432,7 +1459,9 @@ export const TodosView = () => {
                         aria-label="目标次数"
                         onChange={(v) => setForm(prev => ({ ...prev, targetCount: v }))}
                       />
+                      )}
                     </div>
+                    {!form.stepGoal && (
                     <label className={`flex items-start gap-2.5 text-sm rounded-xl px-3 py-2.5 cursor-pointer ${
                       form.isLongTerm
                         ? 'bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-300'
@@ -1449,6 +1478,7 @@ export const TodosView = () => {
                         <p className="text-xs opacity-70 mt-0.5">进度一直留着，做完为止</p>
                       </div>
                     </label>
+                    )}
                   </div>
                 )}
 

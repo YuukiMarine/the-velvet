@@ -1,4 +1,4 @@
-/** 玩法扩展：记账（货币 / 消费评估；预算周期只读，去记账页改）· 今日委托 AI 卡 · 关键词规则 · 逆影战场重开 */
+/** 玩法扩展：记账（货币 / 消费评估；预算周期只读，去记账页改）· 逆境试炼 · 步数和运动 · 今日委托 AI 卡 · 关键词规则 · 逆影战场重开 */
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
@@ -7,6 +7,7 @@ import { cycleDayLabel, cycleInForce } from '@/utils/ledgerPeriods';
 import { SETTING_INFO } from '@/components/settings/settingInfo';
 import { Card, Row, Divider, Toggle, Select, Btn, Input, LinkValue, useSettingsSkin, skinTokens } from '../kit';
 import { ATTRIBUTE_META } from '../pickers';
+import { HealthCard } from '@/components/health/HealthCard';
 
 export const PlaySection = () => {
   const { settings, updateSettings, cycleRules, setCurrentPage, setLedgerJump } = useAppStore(useShallow(s => ({
@@ -53,12 +54,14 @@ export const PlaySection = () => {
         )}
       </Card>
 
-      <Card title="委托板" index={2}>
+      <HealthCard index={2} />
+
+      <Card title="委托板" index={3}>
         <Row id="lifeQuestAiCard" glyph="quest" label="今日委托多一张 AI 写的" info={SETTING_INFO.lifeQuestAiCard}
           control={<Toggle checked={!!settings.lifeQuestAiCard} onChange={(v) => updateSettings({ lifeQuestAiCard: v })} aria-label="今日委托多一张 AI 写的" />} />
       </Card>
 
-      <Card title="关键词规则" meta={`${keywordTotal} 个词`} index={3}>
+      <Card title="关键词规则" meta={`${keywordTotal} 个词`} index={4}>
         <Row id="keywordRules" glyph="tag" label="记录里出现关键词就自动加分" onClick={() => setKeywordOpen(v => !v)}
           control={<span className="text-[13px] font-black" style={{ color: t.accent }}>{keywordOpen ? '收起' : '展开'} <span aria-hidden>{keywordOpen ? '▴' : '▾'}</span></span>} />
         <AnimatePresence initial={false}>
@@ -125,7 +128,7 @@ export const PlaySection = () => {
       </Card>
 
       {!settings.battleEnabled && (
-        <Card title="逆影战场" meta="已关闭" index={4}>
+        <Card title="逆影战场" meta="已关闭" index={5}>
           <Row id="battleEnabled" glyph="swords" label="逆影战场"
             control={<Btn small onClick={() => updateSettings({ battleEnabled: true })}>开启</Btn>} />
         </Card>
