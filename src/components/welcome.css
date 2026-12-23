@@ -11,7 +11,7 @@
 .wl-plain small { display: block; max-width: 17em; margin-top: 16px; font-size: 16px; line-height: 1.7; opacity: .74; }
 .wl-plain nav { display: grid; gap: 12px; }
 .wl-plain button { min-height: 54px; border: 0; border-radius: 16px; font-size: 17px; font-weight: 800; }
-.wl-plain .wl-ghost { background: rgba(var(--color-primary-rgb), .12); color: inherit; }
+.wl-plain .wl-ghost { background: rgb(var(--color-primary-rgb) / .12); color: inherit; }
 
 /* 五项属性：一行一格，左边图标右边名字 */
 .wl-attrs { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }

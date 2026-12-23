@@ -50,6 +50,31 @@ export const BoardIcon = ({ className = 'w-3.5 h-3.5' }: IconProps) => (
   </svg>
 );
 
+/** 漏斗（筛选） */
+export const FilterIcon = ({ className = 'w-3.5 h-3.5' }: IconProps) => (
+  <svg viewBox="0 0 16 16" className={className} fill="currentColor" aria-hidden="true"><path d="M.800 1.500h14.400L10 8.300v6.200l-4-2V8.300Z" /></svg>
+);
+
+/** 折线往上走的一页纸（总结） */
+export const ReportIcon = ({ className = 'w-3.5 h-3.5' }: IconProps) => (
+  <svg viewBox="0 0 16 16" className={className} fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M2 .500h12v15H2Zm2 10.800 2.900-3.200 2.300 2L12.200 5.400l-1.200-.9-2.100 3.200-2.200-1.900L4 8.900Zm0 1.700v1h8v-1Z" /></svg>
+);
+
+/** 放大镜（搜索） */
+export const FindIcon = ({ className = 'w-3.5 h-3.5' }: IconProps) => (
+  <svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="6.500" cy="6.500" r="4.700" /><path d="m10 10 4.800 4.800" strokeLinecap="round" /></svg>
+);
+
+/** 叉（清掉、收起） */
+export const CrossIcon = ({ className = 'w-3.5 h-3.5' }: IconProps) => (
+  <svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="2.600" aria-hidden="true"><path d="m2.500 2.500 11 11m0-11-11 11" strokeLinecap="round" /></svg>
+);
+
+/** 喇叭（分享给大家） */
+export const ShoutIcon = ({ className = 'w-3.5 h-3.5' }: IconProps) => (
+  <svg viewBox="0 0 16 16" className={className} fill="currentColor" aria-hidden="true"><path d="M1 5.500h3.200L11 1.500v12L4.200 9.800H1Zm3.500 5.300h2.200l1 4H5.200ZM12.500 5c1.700.700 1.700 4.300 0 5Z" /></svg>
+);
+
 /** 照着再来一次 */
 export const AgainIcon = ({ className = 'w-3.5 h-3.5' }: IconProps) => (
   <svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.800" aria-hidden="true">

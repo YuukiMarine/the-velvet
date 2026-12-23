@@ -51,9 +51,9 @@ export const Stepper = ({
   const canDec = min === undefined || value > min;
   const canInc = max === undefined || value < max;
   // P3R（p3-modal-02/04 稿）：−/+ = 浅青斜块，中值 = 大黑斜体数字
-  const p3 = useUiChannel() === 'p3';
+  const channel = useUiChannel(), p3 = channel === 'p3', p4 = channel === 'p4';
   // P5R（p5-modal-14 稿）：− 黑块 / + 红块（微斜方块），中值大黑数字
-  const p5 = useUiChannel() === 'p5';
+  const p5 = channel === 'p5';
 
   const nudge = (dir: 1 | -1) => {
     const next = round6(value + dir * step);
@@ -66,7 +66,7 @@ export const Stepper = ({
     ? 'w-9 h-8 text-[color:var(--p3r-blue-deep,#0a3bd6)] font-black text-lg flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed'
     : p5
       ? 'w-9 h-8 text-white font-black text-lg flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed'
-      : BTN_CLASS;
+      : p4 ? 'st4 disabled:opacity-40 disabled:cursor-not-allowed' : BTN_CLASS; // 黄：深色圆片配柠檬黄符号，和日历的翻页钮一样
   const btnStyle = p3
     // 浅青斜块走变量（夜间翻深、粉翻粉；第 33 批：以前写死浅青，夜间 −/+ 是浅绿字压浅青底）
     ? { clipPath: 'polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%)', background: 'var(--p3r-cyan-pale, #c9e9f6)' }
@@ -76,7 +76,7 @@ export const Stepper = ({
   const p5IncStyle = { background: 'var(--p5-red, #c00008)', clipPath: 'polygon(1px 2px, calc(100% - 2.5px) 1px, calc(100% - 1px) calc(100% - 2.5px), 2px calc(100% - 1px))', transform: 'rotate(1.5deg)', boxShadow: '2px 2px 0 #050505' };
 
   return (
-    <div role="group" aria-label={ariaLabel} className={`flex items-center ${p3 || p5 ? 'gap-2' : 'gap-1'}`}>
+    <div role="group" aria-label={ariaLabel} className={`flex items-center ${channel === 'neutral' ? 'gap-1' : 'gap-2'}`}>
       <motion.button
         type="button"
         whileTap={TAP}
@@ -95,7 +95,7 @@ export const Stepper = ({
           ? 'min-w-[36px] text-center text-[22px] font-black italic tabular-nums text-[color:var(--p3r-ink,#0a1230)]'
           : p5
             ? 'min-w-[36px] text-center text-[21px] font-black tabular-nums text-[#050505]'
-            : 'min-w-[32px] px-0.5 text-center font-bold tabular-nums text-gray-800 dark:text-white'}
+            : `min-w-[32px] px-0.5 text-center tabular-nums text-gray-800 dark:text-white ${p4 ? 'text-xl font-black' : 'font-bold'}`}
       >
         {value}
       </span>

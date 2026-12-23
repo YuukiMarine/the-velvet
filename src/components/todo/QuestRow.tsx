@@ -62,12 +62,13 @@ export interface QuestRowProps {
   /** 第二行：别的属性加成、频次……。黄和红的属性写在行首，这里只剩后面那些 */ notes?: ReactNode[];
   /** 名字上面的小标（哪天启用、哪天做完的） */ lead?: ReactNode;
   side?: ReactNode;
+  /** 名字一个字也不省（记录是写给自己看的） */ full?: boolean; /** 名字和行尾底下再垫一层：照片、大事的步骤 */ foot?: ReactNode;
   /** 第几条：错边和进场的先后 */ i?: number;
   onTap?: () => void; onHold?: () => void;
   testId?: string;
 }
 
-export const QuestRow = ({ attr = 'knowledge', name, points, title, glyph, state = 'open', count, target = 1, tail, fill, stamp, skin, star, drawn, tags, notes = [], lead, side, i = 0, onTap, onHold, testId }: QuestRowProps) => {
+export const QuestRow = ({ attr = 'knowledge', name, points, title, glyph, state = 'open', count, target = 1, tail, fill, stamp, skin, star, drawn, tags, notes = [], lead, side, full = false, foot, i = 0, onTap, onHold, testId }: QuestRowProps) => {
   const channel = useUiChannel(), done = state === 'done', next = state === 'next';
   useCopyVersion();
   const held = useRef(false);
@@ -113,7 +114,7 @@ export const QuestRow = ({ attr = 'knowledge', name, points, title, glyph, state
       <span className="q5-chip"><b style={{ fontSize: fitPx(name, 50, 16, 0.5) }}>{name}</b></span>
       <span className="q5-num">{done ? <Tick /> : lead0 ?? points}</span>
     </span>
-  ) : <span className="q0-ring" data-icon={points == null && !done ? '' : undefined} aria-hidden>{done ? <Tick /> : points == null ? icon : null}</span>;
+  ) : <span className="q0-ring" data-icon={(glyph || full || points == null) && !done ? '' : undefined} aria-hidden>{done ? <Tick /> : glyph || full || points == null ? icon : null}</span>;
 
   const body = (
     <>
@@ -131,7 +132,7 @@ export const QuestRow = ({ attr = 'knowledge', name, points, title, glyph, state
         {line.length > 0 && <span className="qr-note">{line.map((x, k) => <span key={k}>{x}</span>)}</span>}
       </span>
       {tail || count != null ? (done && channel === 'p5' && !tail ? <Strip text={t('quest.clear')} /> : (
-        <span className="qr-count" data-hot={tail?.hot || undefined} data-word={(tail && !tail.small) || undefined}>
+        <span className="qr-count" data-hot={tail?.hot || undefined} data-word={(tail && !tail.small && !(typeof tail.big === 'string' && /^[\d:]+$/.test(tail.big))) || undefined}>
           <span className="qr-figs"><b>{tail ? tail.big : count}</b>{tail ? tail.small && <i>{tail.small}</i> : <i>/{target}</i>}</span>
           {channel === 'p4' && share != null && <span aria-hidden className="q4-gauge"><em style={{ '--p': share } as CSSProperties} /></span>}
         </span>
@@ -139,10 +140,11 @@ export const QuestRow = ({ attr = 'knowledge', name, points, title, glyph, state
     </>
   );
   return (
-    <div className="qr" data-state={state} data-lit={lit || undefined} data-press={(pressing && !dead) || undefined} data-turned={turned || undefined} data-side={side ? '' : undefined} data-testid={testId} style={jag(i)} {...press}>
+    <div className="qr" data-state={state} data-lit={lit || undefined} data-press={(pressing && !dead) || undefined} data-turned={turned || undefined} data-side={side ? '' : undefined} data-full={full ? (title.length > 44 ? 'long' : '') : undefined} data-foot={foot ? '' : undefined} data-testid={testId} style={jag(i)} {...press}>
       <span aria-hidden className="qr-bg">{skin}</span>
       {onTap ? <button type="button" className="qr-main" disabled={dead} onClick={tap}>{body}</button> : <div className="qr-main">{body}</div>}
       {side && <span className="qr-side" data-fab-avoid>{side}</span>}
+      {foot && <div className="qr-foot" onPointerDown={(e) => e.stopPropagation()}>{foot}</div>}
       {(fill != null || target > 1) && share != null && channel !== 'p4' && <span aria-hidden className="qr-fill"><i style={{ '--p': share } as CSSProperties} /></span>}
       {drops.map((d) => <span key={d.id} aria-hidden className="qr-drop" style={{ left: d.x, top: d.y }} onAnimationEnd={() => setDrops((list) => list.filter((x) => x.id !== d.id))} />)}
     </div>
@@ -150,10 +152,10 @@ export const QuestRow = ({ attr = 'knowledge', name, points, title, glyph, state
 };
 
 /** 一条都没有的时候：整行就是「去添加」，样子和轮到的那条一样 */
-export const QuestEmpty = ({ text, action, onTap }: { text: string; action?: string; onTap?: () => void }) => {
+export const QuestEmpty = ({ text, action, undo = false, onTap }: { text: string; action?: string; /** 点下去是清掉条件，不是新增：加号转成叉 */ undo?: boolean; onTap?: () => void }) => {
   const channel = useUiChannel();
   useCopyVersion();
-  const plus = <span aria-hidden className="qr-plus" />;
+  const plus = <span aria-hidden className="qr-plus" style={undo ? { transform: 'rotate(45deg)' } : undefined} />;
   const body = (
     <>
       {channel === 'p3' ? <span className="q3-mark"><span className="q3-ring">{plus}</span></span> : channel === 'p4' ? <span className="q4-mark"><span className="q4-num" style={{ fontSize: 26 }}>{plus}</span></span> : channel === 'p5' ? <span className="q5-mark"><span className="q5-chip">{plus}</span></span> : <span className="q0-ring">{plus}</span>}
@@ -178,17 +180,17 @@ export const QuestCap = ({ children, onTap, plus = false, open }: { children: Re
 export const QuestStar = () => <svg className="qr-mark-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden><path d="M8 0c.7 4.900 3.100 7.300 8 8-4.900.7-7.300 3.100-8 8-.7-4.900-3.100-7.300-8-8 4.900-.7 7.300-3.100 8-8Z" /></svg>;
 
 /** 列表上面那排入口：抽签、委托板 */
-export const QuestEntries = ({ children }: { children: ReactNode }) => {
+export const QuestEntries = ({ children, tight = false }: { children: ReactNode; /** 一排三个 */ tight?: boolean }) => {
   const channel = useUiChannel();
-  return <div className={`qe-row q${channel === 'neutral' ? 0 : digit(channel)}`}>{children}</div>;
+  return <div className={`qe-row q${channel === 'neutral' ? 0 : digit(channel)}`} data-tight={tight || undefined}>{children}</div>;
 };
 
 /** 一个入口。count = 角上的数字，dot = 只亮一个红点（有新的、还没看过） */
-export const QuestEntry = ({ icon, label, wide = false, count = 0, dot = false, aria, onTap }: { icon: ReactNode; label: string; wide?: boolean; count?: number; dot?: boolean; aria?: string; onTap: () => void }) => (
-  <button type="button" className="qe" data-wide={wide || undefined} aria-label={aria} onClick={onTap}>
+export const QuestEntry = ({ icon, label, wide = false, tight = false, on, busy = false, count = 0, dot = false, aria, onTap }: { icon: ReactNode; label: string; wide?: boolean; /** 一排挤三个的时候 */ tight?: boolean; /** 开关：现在开着没有 */ on?: boolean; /** 后台正在忙它的事 */ busy?: boolean; count?: number; dot?: boolean; aria?: string; onTap: () => void }) => (
+  <button type="button" className="qe" data-wide={wide || undefined} data-tight={tight || undefined} data-busy={busy || undefined} aria-pressed={on} aria-label={aria} onClick={onTap}>
     <span aria-hidden className="qe-bg" />
     <span aria-hidden className="qe-icon">{icon}</span>
-    <span className="qe-label"><b style={{ fontSize: fitPx(label, wide ? 168 : 60, 14.5, 0.6) }}>{label}</b></span>
+    <span className="qe-label"><b style={{ fontSize: fitPx(label, wide ? 168 : 60, tight ? 13.5 : 14.5, 0.6) }}>{label}</b></span>
     {count > 0 ? <span aria-hidden className="qe-badge">{count}</span> : dot ? <span aria-hidden className="qe-badge" data-dot="" data-testid="quest-new-dot" /> : null}
   </button>
 );

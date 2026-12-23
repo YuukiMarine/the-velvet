@@ -170,3 +170,7 @@
 
 /* 红：黑气泡里的格子（确认窗）是一块白纸片，不用再套黑框 */
 [data-form="p5"] .c5-extra { --fc-paint: linear-gradient(225deg, var(--p5-red, #c00008) 10px, transparent 10.5px), #ffffff; --fc-on-paint: linear-gradient(225deg, var(--p5-red-lit, #d40010) 20px, transparent 20.5px), #ffffff; --fc-frame: 0px; }
+
+/* 黄频道的 −/+：深色圆片配柠檬黄符号，夜里反过来 */
+.st4 { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(118deg, #55554f 50%, #393938 50.500%); color: #fff200; font-size: 19px; font-weight: 900; line-height: 1; }
+.dark .st4 { background: #ffe98a; color: #2a1d4d; }

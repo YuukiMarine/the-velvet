@@ -1,0 +1,35 @@
+/* 「记录」页：列表、条目里垫着的照片和步骤、搜索框、接着看下个月 */
+/* 滚出屏幕的日子跳过排版和绘制（一个月上百条时省一大截），占位高度先估着。
+   这么一来超出这层的东西都会被裁掉，而列表的底板、按住的那条都会往两边伸，所以把这层放宽到贴着屏幕边 */
+.rc-day { content-visibility: auto; contain-intrinsic-size: auto 190px; margin-left: -16px; margin-right: -16px; padding: 2px 16px; } .rc-day + .rc-day { margin-top: 12px; } .rc-month { margin-bottom: 22px; }
+/* 往年：年份是大标题，底下的月份小一号 */
+.rc-year { margin-top: 34px; } .rc-year .rc-month > .pt-head { width: 125%; transform: scale(.8); transform-origin: 0 50%; }
+.rc-sky { display: inline-flex; align-items: center; gap: 4px; vertical-align: -2px; } .rc-sky > svg { flex: none; }
+.rc-thumbs { display: flex; gap: 8px; padding-top: 4px; } .rc-thumbs > button { position: relative; flex: none; width: 58px; height: 58px; -webkit-tap-highlight-color: transparent; } .rc-thumbs > button:active { transform: scale(.94); } .rc-thumbs > button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; } .rc-thumbs img { width: 100%; height: 100%; object-fit: cover; }
+.rc-steps > button { display: inline-flex; align-items: center; min-height: 36px; font-family: inherit; font-size: 12px; font-weight: 800; -webkit-tap-highlight-color: transparent; } .rc-steps > button > i { width: 0; height: 0; margin-left: 8px; border: 5px solid transparent; border-top: 7px solid currentColor; border-bottom: 0; transition: transform .16s; } .rc-steps > button[aria-expanded="true"] > i { transform: rotate(180deg); }
+.rc-steps > ol { margin-left: 3px; padding-bottom: 4px; border-left: 2px solid var(--rc-line, currentColor); } .rc-steps li { position: relative; display: flex; align-items: baseline; gap: 10px; padding: 3px 0 3px 14px; font-size: 12.500px; } .rc-steps li::before { content: ""; position: absolute; left: -5px; top: 9px; width: 8px; height: 8px; background: var(--rc-line, currentColor); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); } .rc-steps li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .rc-steps li > small { flex: none; font-size: 11px; font-variant-numeric: tabular-nums; opacity: .72; } .rc-steps > p { font-size: 12px; opacity: .72; }
+
+.rc-p3 { --rc-line: #13eff4; } .rc-p3 .rc-thumbs > button { clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+.rc-p4 { --rc-line: #f9a30a; } .rc-p4 .rc-thumbs > button { padding: 3px; border-radius: 12px; background: #ffffff; box-shadow: 0 0 0 1.500px #393938; } .rc-p4 .rc-thumbs img { border-radius: 9px; }
+.rc-p5 { --rc-line: #e60012; } .rc-p5 .rc-thumbs > button { padding: 4px; background: #ffffff; clip-path: polygon(0 4%, 97% 0, 100% 95%, 4% 100%); } .rc-p5 .rc-thumbs > button:nth-child(2n) { transform: rotate(3deg); } .rc-p5 .rc-thumbs > button:nth-child(2n + 1) { transform: rotate(-2.500deg); }
+.rc-p0 { --rc-line: var(--color-primary); } .rc-p0 .rc-month { margin-bottom: 12px; border: 1px solid var(--vt-line-hex, #f3f4f6); border-radius: 16px; background: var(--vt-surface-hex, #ffffff); } .rc-p0 .rc-day { margin: 0; padding: 0 12px 12px; } .rc-p0 .rc-day + .rc-day { margin-top: 0; } .rc-p0 .rc-thumbs > button { overflow: hidden; border-radius: 10px; }
+
+/* 接着看下个月：翻到底，底色从左往右涨满就开 */
+.rc-next { position: relative; isolation: isolate; display: block; min-height: 44px; margin: 0 auto; padding: 0 30px; font-size: 14px; font-weight: 800; -webkit-tap-highlight-color: transparent; } .rc-next:active { transform: scale(.96); } .rc-next:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.rc-next::before, .rc-next::after { content: ""; position: absolute; z-index: -1; inset: 3px 0; background: var(--rc-n); clip-path: var(--rc-cut); border-radius: var(--rc-r, 0); } .rc-next::after { background: var(--rc-n2); transform: scaleX(0); transform-origin: 0 50%; } .rc-next[data-due]::after { transform: none; transition: transform 1.150s linear; }
+.rc-p3 .rc-next { --rc-n: #0e1656; --rc-n2: #1450f0; --rc-cut: polygon(11px 0, 100% 0, calc(100% - 11px) 100%, 0 100%); color: #13eff4; font-style: italic; }
+.rc-p4 .rc-next { --rc-n: #393938; --rc-n2: #b86a08; --rc-r: 99px; color: #fff200; font-family: var(--p4-display-font, serif); overflow: hidden; }
+.rc-p5 .rc-next { --rc-n: #000000; --rc-n2: #dc0012; --rc-cut: polygon(0 12%, 98% 0, 100% 88%, 3% 100%); color: #ffffff; font: 900 14px/1.3 "Velvet Sans SC", sans-serif; } .rc-p5 .rc-steps { font-family: "Velvet Sans SC", sans-serif; } .rc-p5 .rc-next > span::before { content: ""; position: absolute; z-index: -2; inset: 0 -3px; background: #ffffff; clip-path: polygon(0 12%, 98% 0, 100% 88%, 3% 100%); }
+.rc-p0 .rc-next { --rc-n: rgba(var(--vt-gray-100, 243, 244, 246), 1); --rc-n2: rgb(var(--color-primary-rgb) / .24); --rc-r: 12px; color: rgba(var(--vt-gray-600, 75, 85, 99), 1); font-size: 13px; }
+.dark .rc-p0 .rc-next { --rc-n: rgba(var(--vt-gray-800, 31, 41, 55), 1); color: rgba(var(--vt-gray-300, 209, 213, 219), 1); }
+
+/* 自定义·夜 */
+.dark .rc-p0 .rc-month { border-color: var(--vt-line-hex, #1f2937); background: var(--vt-surface-hex, #111827); }
+
+/* 搜索框：图标和清除叉压在输入框上，皮肤是页面统一的输入框 */
+.rc-find { position: relative; display: block; color: #2b3145; } .dark .rc-find { color: #e5e7eb; } .rc-find > input { width: 100%; padding-left: 42px !important; padding-right: 42px !important; } .rc-find > input::-webkit-search-cancel-button { display: none; } .rc-find > svg { position: absolute; left: 14px; top: 50%; width: 17px; height: 17px; margin-top: -8.500px; pointer-events: none; opacity: .55; } .rc-find > button { position: absolute; right: 2px; top: 50%; display: grid; place-items: center; width: 40px; height: 40px; margin-top: -20px; } .rc-find > button svg { width: 13px; height: 13px; opacity: .6; }
+.rc-chips { display: flex; flex-wrap: wrap; gap: 7px; } .rc-chips svg { display: inline-block; width: 9px; height: 9px; margin-left: 7px; vertical-align: 0; }
+
+:root[data-theme="pink"] .rc-p3 { --rc-line: #ffb3d6; } :root[data-theme="pink"] .rc-p3 .rc-next { --rc-n: #4a0c30; --rc-n2: #d41a70; color: #ffb3d6; }
+.dark .rc-p3 { --rc-line: #6dffb0; } .dark .rc-p3 .rc-next { --rc-n: #06262a; --rc-n2: #0a7a5c; color: #6dffb0; } :root.dark[data-theme="pink"] .rc-p3 { --rc-line: #ff9ccc; } :root.dark[data-theme="pink"] .rc-p3 .rc-next { --rc-n: #2a0a1d; --rc-n2: #a01858; color: #ff9ccc; }
+.dark .rc-p4 .rc-next { --rc-n: var(--p4-n-well, #150b33); --rc-n2: #6b4a12; color: #ffe98a; }

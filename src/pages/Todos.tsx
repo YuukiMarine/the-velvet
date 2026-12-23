@@ -5,6 +5,7 @@ import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { OrgOpTodoTag, PactTodoTag, TagShell } from '@/components/cooperation/PactTag';
 import { PactPanelModal } from '@/components/cooperation/PactPanel';
+import { AddFab } from '@/components/AddFab';
 import { useToday } from '@/components/home/TodayList';
 import { DeadlineTag } from '@/components/todo/DeadlineTag';
 import { PaneHead } from '@/components/todo/PaneHead';
@@ -16,14 +17,12 @@ import { BigDealPanel } from '@/components/bigdeal/BigDealPanel';
 import { BigDealHomeCard } from '@/components/bigdeal/BigDealHomeCard';
 import { FateDrawSheet } from '@/components/fate/FateDrawSheet';
 import { QuestBoardSheet, useQuestBoard } from '@/components/quests/QuestBoardSheet';
-import { useFabDodge } from '@/ui/useFabDodge';
 import { AttributeId, Todo, TodoFrequency } from '@/types';
 import { useCloudSocialStore } from '@/store/cloudSocial';
 import { isPactLive } from '@/utils/pactLogic';
 import { opProgress } from '@/utils/orgOps';
 import { goBondView } from '@/components/org/BondTitle';
 import { triggerSuccessFeedback, triggerNavFeedback } from '@/utils/feedback';
-import { TAP } from '@/utils/motion';
 import { GoalDeck } from '@/components/weeklyGoal/GoalDeck';
 // ── 行动域统一基元（UI_AUDIT_V2.5.md §3.2 + §4.6 交互协议）──
 import { Toggle } from '@/components/Toggle';
@@ -39,9 +38,7 @@ import { todoTarget } from '@/utils/trial';
 import { trialCounts } from '@/utils/trialReport';
 import { canMoveInTier, compareTodos, reorderInTier } from '@/utils/todoOrder';
 import { useUiChannel } from '@/ui/useUiChannel';
-import { P4Sparkle } from '@/ui/p4Kit';
-import { SlantButton } from '@/components/p3r/kit';
-import { roughQuad, P5StarFab } from '@/components/p5r/kit';
+import { roughQuad } from '@/components/p5r/kit';
 import { copyTable, copyText, t } from '@/i18n/core';
 import { AltButton, CheckRow, Chips, Field, SheetActions } from '@/ui/dialog/parts';
 import { extractScheduleFromImage, type ScheduleIntakeItem } from '@/utils/visionIntake';
@@ -290,8 +287,6 @@ export const TodosView = () => {
   // 委托板（第 6 轮）：解锁后与抽签并排；周一后第一次进任务页顺手刷新
   const [questOpen, setQuestOpen] = useState(false);
   const questBoard = useQuestBoard();
-  // FAB 让位（第 22 批）：归档区卡片右侧的钮被「+」盖住时，「+」往上滑
-  const fabDodge = useFabDodge();
   const refreshQuests = useAppStore((s) => s.refreshQuests);
   useEffect(() => { if (questBoard.unlocked) void refreshQuests(); }, [questBoard.unlocked, refreshQuests]);
   /**
@@ -624,53 +619,7 @@ export const TodosView = () => {
         </section>
       </div>
 
-      {/* 添加任务 FAB：替代原页头「+ 添加任务」按钮。
-          与记录子页 FAB 同制式（fixed bottom-24 right-5 z-40 w-14 h-14 圆形 bg-primary），
-          子页切换时两枚 FAB 静止视觉完全一致、不跳变 */}
-      {p3 ? (
-        /* P3R：右下蓝色斜切「接入」（设计稿 CTA 形态） */
-        <div ref={fabDodge.ref} style={fabDodge.style} className="fixed bottom-[calc(6rem+var(--trial-strip-h,0px))] right-5 z-40 wide:bottom-[calc(2rem+var(--trial-float-h,0px))] wide:right-8">
-          <SlantButton
-            tone="primary"
-            ariaLabel={isWishPane ? '添加愿望' : '添加任务'}
-            className="text-[20px]"
-            style={{ paddingTop: 14, paddingBottom: 14, paddingLeft: 34, paddingRight: 34, boxShadow: '0 14px 28px rgba(var(--p3r-blue-rgb,27,87,255),0.32)' }}
-            onClick={openAdd}
-          >
-            {isWishPane ? '许愿' : '接入'}
-          </SlantButton>
-        </div>
-      ) : (
-        /* 让位壳（第 22 批）：fixed 定位放外壳上，motion.button 自己管 transform 不受影响 */
-        <div ref={fabDodge.ref} style={fabDodge.style} className="fixed bottom-[calc(6rem+var(--trial-strip-h,0px))] right-5 wide:bottom-[calc(2rem+var(--trial-float-h,0px))] wide:right-8 z-40">
-        <motion.button
-          whileTap={TAP}
-          onClick={openAdd}
-          aria-label={isWishPane ? '添加愿望' : '添加任务'}
-          className={`relative flex items-center justify-center cursor-pointer ${
-            isP4
-              ? 'h-16 w-16 text-white' // p4-redraw：蓝色四角星 FAB（星形本体当按钮面）
-              : p5
-                ? 'h-16 w-16 text-white' // p5-redraw：纸边黑影红五角星
-                : 'w-14 h-14 rounded-full bg-primary text-white shadow-lg shadow-primary/30'
-          }`}
-        >
-          {isP4 && (
-            <P4Sparkle
-              size={64}
-              color="var(--ui-accent)"
-              className="absolute inset-0"
-              style={{ filter: 'drop-shadow(0 3px 0 rgba(19,19,19,0.3))' }}
-            />
-          )}
-          {p5 && <P5StarFab seed={11} />}
-          {/* 白色加号（与记录子页 FAB 的 PlusIcon 同款笔画） */}
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={isP4 || p5 ? 2.6 : 2} className={`relative ${isP4 ? 'w-5 h-5' : 'w-6 h-6'}`} aria-hidden="true">
-            <path d="M12 4.5v15m7.5-7.5h-15" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </motion.button>
-        </div>
-      )}
+      <AddFab label={isWishPane ? '添加愿望' : '添加任务'} word={t(isWishPane ? 'quest.add.wish' : 'quest.add')} onTap={openAdd} />
 
       {/* 添加/编辑任务：SheetModal 底部抽屉——自带 backdrop 点关/ESC/Android back
           （修审计"遮罩不可点关、无返回键处理"问题），exit 动画由其内部 AnimatePresence 承担 */}

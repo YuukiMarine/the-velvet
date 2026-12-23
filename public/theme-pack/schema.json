@@ -2151,6 +2151,16 @@
        "description": "原文：添加一个开始吧",
        "maxLength": 400
       },
+      "quest.add": {
+       "type": "string",
+       "description": "原文：接入",
+       "maxLength": 400
+      },
+      "quest.add.wish": {
+       "type": "string",
+       "description": "原文：许愿",
+       "maxLength": 400
+      },
       "quest.kept.none": {
        "type": "string",
        "description": "原文：归档区暂无内容",
@@ -2304,6 +2314,296 @@
       "goal.card.saved": {
        "type": "string",
        "description": "原文：已收存",
+       "maxLength": 400
+      },
+      "record.summary": {
+       "type": "string",
+       "description": "原文：成长总结",
+       "maxLength": 400
+      },
+      "record.summary.busy": {
+       "type": "string",
+       "description": "原文：总结书写中…",
+       "maxLength": 400
+      },
+      "record.summary.draft": {
+       "type": "string",
+       "description": "原文：总结草稿",
+       "maxLength": 400
+      },
+      "record.filter": {
+       "type": "string",
+       "description": "原文：筛选",
+       "maxLength": 400
+      },
+      "record.new": {
+       "type": "string",
+       "description": "原文：NEW",
+       "maxLength": 400
+      },
+      "record.word": {
+       "type": "string",
+       "description": "原文：记录",
+       "maxLength": 400
+      },
+      "record.back": {
+       "type": "string",
+       "description": "原文：补录",
+       "maxLength": 400
+      },
+      "record.back.mark": {
+       "type": "string",
+       "description": "原文：补",
+       "maxLength": 400
+      },
+      "record.back.note": {
+       "type": "string",
+       "description": "原文：补录的时间算在那天中午 12:00",
+       "maxLength": 400
+      },
+      "record.today": {
+       "type": "string",
+       "description": "原文：今天",
+       "maxLength": 400
+      },
+      "record.yesterday": {
+       "type": "string",
+       "description": "原文：昨天",
+       "maxLength": 400
+      },
+      "record.month": {
+       "type": "string",
+       "description": "原文：{m} 月",
+       "maxLength": 400
+      },
+      "record.year": {
+       "type": "string",
+       "description": "原文：{y} 年",
+       "maxLength": 400
+      },
+      "record.count": {
+       "type": "string",
+       "description": "原文：{n} 条",
+       "maxLength": 400
+      },
+      "record.none": {
+       "type": "string",
+       "description": "原文：还没有任何记录",
+       "maxLength": 400
+      },
+      "record.none.add": {
+       "type": "string",
+       "description": "原文：把今天做过的一件小事记下来吧",
+       "maxLength": 400
+      },
+      "record.miss": {
+       "type": "string",
+       "description": "原文：没有符合条件的记录",
+       "maxLength": 400
+      },
+      "record.miss.fix": {
+       "type": "string",
+       "description": "原文：清掉筛选条件 ›",
+       "maxLength": 400
+      },
+      "record.day.none": {
+       "type": "string",
+       "description": "原文：这天没有记录",
+       "maxLength": 400
+      },
+      "record.day.add": {
+       "type": "string",
+       "description": "原文：补一条 ›",
+       "maxLength": 400
+      },
+      "record.day.due": {
+       "type": "string",
+       "description": "原文：到期",
+       "maxLength": 400
+      },
+      "record.more": {
+       "type": "string",
+       "description": "原文：接着看 {month}",
+       "maxLength": 400
+      },
+      "record.level": {
+       "type": "string",
+       "description": "原文：{attr} {a}→{b}",
+       "maxLength": 400
+      },
+      "record.first": {
+       "type": "string",
+       "description": "原文：首杀",
+       "maxLength": 400
+      },
+      "record.early": {
+       "type": "string",
+       "description": "原文：提前收工",
+       "maxLength": 400
+      },
+      "record.steps": {
+       "type": "string",
+       "description": "原文：一共走了 {n} 步",
+       "maxLength": 400
+      },
+      "record.steps.none": {
+       "type": "string",
+       "description": "原文：每一步的记录已经单独清理过",
+       "maxLength": 400
+      },
+      "record.cal": {
+       "type": "string",
+       "description": "原文：日历",
+       "maxLength": 400
+      },
+      "record.cal.month": {
+       "type": "string",
+       "description": "原文：{y}年{m}月",
+       "maxLength": 400
+      },
+      "record.cal.pick": {
+       "type": "string",
+       "description": "原文：{y}年{m}月，点一下挑别的月份",
+       "maxLength": 400
+      },
+      "record.cal.pick.title": {
+       "type": "string",
+       "description": "原文：看哪个月",
+       "maxLength": 400
+      },
+      "record.cal.year": {
+       "type": "string",
+       "description": "原文：年份",
+       "maxLength": 400
+      },
+      "record.cal.months": {
+       "type": "string",
+       "description": "原文：月份",
+       "maxLength": 400
+      },
+      "record.cal.prev": {
+       "type": "string",
+       "description": "原文：上个月",
+       "maxLength": 400
+      },
+      "record.cal.next": {
+       "type": "string",
+       "description": "原文：下个月",
+       "maxLength": 400
+      },
+      "record.cal.kept": {
+       "type": "string",
+       "description": "原文：记了 {n} 条，+{pts}",
+       "maxLength": 400
+      },
+      "record.cal.due": {
+       "type": "string",
+       "description": "原文：{n} 件到期",
+       "maxLength": 400
+      },
+      "record.cal.sum": {
+       "type": "string",
+       "description": "原文：这个月记了 {d} 天 · +{pts}",
+       "maxLength": 400
+      },
+      "record.kind.achievement": {
+       "type": "string",
+       "description": "原文：成就解锁",
+       "maxLength": 400
+      },
+      "record.kind.skill": {
+       "type": "string",
+       "description": "原文：技能解锁",
+       "maxLength": 400
+      },
+      "record.kind.level": {
+       "type": "string",
+       "description": "原文：升级",
+       "maxLength": 400
+      },
+      "record.kind.shadow": {
+       "type": "string",
+       "description": "原文：击破{@shadow}",
+       "maxLength": 400
+      },
+      "record.kind.bond": {
+       "type": "string",
+       "description": "原文：{@companion}",
+       "maxLength": 400
+      },
+      "record.kind.week": {
+       "type": "string",
+       "description": "原文：本周目标",
+       "maxLength": 400
+      },
+      "record.kind.card": {
+       "type": "string",
+       "description": "原文：倒计时",
+       "maxLength": 400
+      },
+      "record.kind.deal": {
+       "type": "string",
+       "description": "原文：BIG DEAL",
+       "maxLength": 400
+      },
+      "record.kind.trial": {
+       "type": "string",
+       "description": "原文：试炼",
+       "maxLength": 400
+      },
+      "record.kind.todo": {
+       "type": "string",
+       "description": "原文：任务",
+       "maxLength": 400
+      },
+      "record.short.achievement": {
+       "type": "string",
+       "description": "原文：成就",
+       "maxLength": 400
+      },
+      "record.short.skill": {
+       "type": "string",
+       "description": "原文：技能",
+       "maxLength": 400
+      },
+      "record.short.level": {
+       "type": "string",
+       "description": "原文：升级",
+       "maxLength": 400
+      },
+      "record.short.shadow": {
+       "type": "string",
+       "description": "原文：击破",
+       "maxLength": 400
+      },
+      "record.short.bond": {
+       "type": "string",
+       "description": "原文：{@companion}",
+       "maxLength": 400
+      },
+      "record.short.week": {
+       "type": "string",
+       "description": "原文：本周",
+       "maxLength": 400
+      },
+      "record.short.card": {
+       "type": "string",
+       "description": "原文：倒数",
+       "maxLength": 400
+      },
+      "record.short.deal": {
+       "type": "string",
+       "description": "原文：大事",
+       "maxLength": 400
+      },
+      "record.short.trial": {
+       "type": "string",
+       "description": "原文：试炼",
+       "maxLength": 400
+      },
+      "record.short.todo": {
+       "type": "string",
+       "description": "原文：任务",
        "maxLength": 400
       },
       "welcome.lead": {
