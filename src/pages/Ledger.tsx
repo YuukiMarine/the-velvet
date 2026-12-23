@@ -31,7 +31,8 @@ import { ReceiptSheet, type ReceiptRequest } from '@/components/ledger/ReceiptSh
 import type { BudgetMode } from '@/components/ledger/useBudgetForm';
 import { LkIcon } from '@/components/ledger/ui/icons';
 import { LkToastHost } from '@/components/ledger/ui/toast';
-import { LedgerBoard, SetupBanner } from '@/components/ledger/wallet/Wallet';
+import { SetupBanner } from '@/components/ledger/wallet/Wallet';
+import { SlantBoard } from '@/components/p3r/SlantBoard';
 import { PaneTabs } from '@/components/todo/PaneHead';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { copyText } from '@/i18n/core';
@@ -262,9 +263,9 @@ export const Ledger = () => {
       word={channel === 'p4' ? 'LEDGER SHOW' : 'ledger'}
     >
       {mode === 'ledger' && needsSetup && <SetupBanner onClick={() => setAdjust({})} />}
-      <LedgerBoard word={mode === 'ledger' ? 'LEDGER' : mode === 'accounts' ? 'ACCOUNT' : 'ASSETS'}>
+      <SlantBoard word={mode === 'ledger' ? 'LEDGER' : mode === 'accounts' ? 'ACCOUNT' : 'ASSETS'}>
         <PagePanel name="ledger" value={mode} order={ORDER}>{pane}</PagePanel>
-      </LedgerBoard>
+      </SlantBoard>
 
       {/* 落账庆祝：复用各频道「今日完成」演出，标题换「记账完成」 */}
       <LedgerSavedModal isOpen={!!savedNote} onClose={() => setSavedNote(null)} title={savedNote ?? ''} />

@@ -12,6 +12,7 @@ import { zClass } from '@/utils/zIndex';
 import { cx } from '@/components/ledger/ui/parts';
 import '@/components/ledger/ui/ledger-ui.css';
 import './trial-ui.css';
+import './stage.css';
 import { useStageChrome } from './hooks';
 import { skinClass, type Skin } from './shared';
 
@@ -21,8 +22,8 @@ export type Enter = 'full' | 'quick' | 'none';
 
 /** 状态栏 / 浏览器地址栏跟着这一屏走的颜色 */
 const CHROME: Record<Scene, (skin: Skin, night: boolean) => [string, boolean]> = {
-  focus: (s) => [s === 'p4' ? '#1a1408' : s === 'p5' ? '#080808' : '#030d19', true],
-  pass: (s) => (s === 'p4' ? ['#4d9dea', false] : s === 'p5' ? ['#c00008', true] : ['#030d19', true]),
+  focus: (s, night) => (s === 'p4' ? ['#fff200', false] : [s === 'p5' ? '#070707' : s === 'p3' && night ? '#010b08' : '#030d19', true]),
+  pass: (s, night) => (s === 'p4' ? ['#1f8fee', false] : s === 'p5' ? ['#d40010', true] : [s === 'p3' && night ? '#010b08' : '#030d19', true]),
   rest: (s, night) => (night && s !== 'p5' ? ['#13274c', true] : [s === 'p4' ? '#ffd900' : s === 'p5' ? '#f0e9df' : '#eef5f9', false]),
 };
 

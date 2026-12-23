@@ -6,9 +6,10 @@ import { useMemo, type CSSProperties } from 'react';
 import { LkIcon } from '@/components/ledger/ui/icons';
 import { cx } from '@/components/ledger/ui/parts';
 import { P4_FLOWER_PATH } from '@/ui/p4Kit';
-import { endsAt, fmtClock, fmtMinutes, fmtTime, progressOf, remainingSec, type TrialRun } from '@/utils/trial';
+import { elapsedSec, endsAt, fmtClock, fmtMinutes, fmtTime, remainingSec, type TrialRun } from '@/utils/trial';
 import { RoundMarks } from './art';
-import { Digits, Ol } from './FocusView';
+import { Blocks, Ol } from './FocusView';
+import { Count, FlatKnife } from './scenes';
 import { whatOf, type Skin } from './shared';
 
 const TIPS = ['站起来走两步，看看远处', '喝口水，动动肩膀和脖子', '先别刷手机，让眼睛歇一会儿', '推开窗，换口气'];
@@ -46,7 +47,7 @@ export function RestView({ run, now, skin, passedToday, hasLast, onLeave, onSkip
         <div className="trs-art">
           {skin !== 'p5' && <Sun flower={skin === 'p4'} align={skin === 'p3' ? 'xMaxYMid' : 'xMidYMid'} />}
           {skin === 'p3' && <div className="trs-slash" />}
-          {skin === 'p5' && <><div className="trs-band" aria-hidden><i style={{ width: `${(12 + progressOf(run, now) * 80).toFixed(2)}%` }} /></div><Digits text={clock} day /></>}
+          {skin === 'p5' && <><Blocks text={clock} day /><FlatKnife /></>}
         </div>
         <div className="trs-body">
           {skin !== 'p5' && (
@@ -54,7 +55,7 @@ export function RestView({ run, now, skin, passedToday, hasLast, onLeave, onSkip
               <div className="trs-tag lk-s trs-in">歇一会儿</div>
               {skin === 'p4'
                 ? <div className={cx('trs-clock', clock.length > 5 && 'long')} role="timer" aria-label={clock}><Ol t={clock} testId="trial-clock" /></div>
-                : <div className={cx('trs-clock', clock.length > 5 && 'long', 'trs-in')} role="timer" aria-label={clock} data-testid="trial-clock" style={{ '--i': 1 } as CSSProperties}>{clock}</div>}
+                : <Count text={clock} tick={Math.floor(elapsedSec(run, now))} className="trs-in" />}
             </>
           )}
           <div className="trr-tip trs-in" style={{ '--i': 2 } as CSSProperties}>{tip}</div>
@@ -62,8 +63,8 @@ export function RestView({ run, now, skin, passedToday, hasLast, onLeave, onSkip
           {s && (
             <div className="trr-next lk-s trs-in" style={{ '--i': 3 } as CSSProperties}>
               <div className="g">
-                <div className="a">{end ? fmtTime(end) : ''} 自动接第 {s.index + 1} 场</div>
-                <div className="b lk-cut">{whatOf(run)} · {fmtMinutes(s.minutes)}</div>
+                <div className="a">{end ? fmtTime(end) : ''} 自动接第 {s.index + 1} 场 · {fmtMinutes(s.minutes)}</div>
+                <div className="b lk-cut">{whatOf(run)}</div>
               </div>
               <button type="button" onClick={onSwap} data-testid="trial-swap">换一件</button>
             </div>
@@ -84,7 +85,7 @@ const Sun = ({ flower, align }: { flower: boolean; align: string }) => (
       <defs><radialGradient id="trr-h"><stop offset="0" stopColor="var(--tr-halo)" /><stop offset=".6" stopColor="var(--tr-halo)" stopOpacity=".72" /><stop offset="1" stopColor="var(--tr-halo)" stopOpacity="0" /></radialGradient></defs>
       <circle r="172" fill="url(#trr-h)" opacity={flower ? 0.5 : 0.9} />
       {flower
-        ? <><path d={P4_FLOWER_PATH} transform="scale(8.7)" fill="#fff6d0" /><path d={P4_FLOWER_PATH} transform="scale(7.9)" fill="#f9a11b" /><circle r="35" fill="#fff6d0" /></>
+        ? <><path d={P4_FLOWER_PATH} transform="scale(8.7)" fill="var(--k4-cream)" /><path d={P4_FLOWER_PATH} transform="scale(7.9)" fill="var(--k4-edge)" /><circle r="35" fill="var(--k4-cream)" /></>
         : <circle r="98" fill="var(--tr-sun)" />}
     </svg>
   </div>

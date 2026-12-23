@@ -35,11 +35,11 @@ const splitSelectors = (s: string): string[] => {
 /** 变量名自己就说明了归谁（写在 :root 上、或者只出现在 var() 后备值里的那些） */
 const formOfVar = (name: string): Form | null =>
   // 主色缺省就是蓝频道的那支
-  /^--(?:p3|p3r|p3nav|sea|m3|c3|q3|vs3|vl3|hb)-|^--color-(?:primary|secondary)/.test(name) ? 'p3'
-    : /^--(?:p4|p4dec|m4|c4|q4|vs4|vl4|tv)-/.test(name) ? 'p4'
-      : /^--(?:p5|m5|c5|q5|vs5|vl5|hd)-/.test(name) ? 'p5' : null;
+  /^--(?:p3|p3r|p3nav|sea|m3|c3|q3|k3|vs3|vl3|hb)-|^--color-(?:primary|secondary)/.test(name) ? 'p3'
+    : /^--(?:p4|p4dec|m4|c4|q4|k4|vs4|vl4|tv)-/.test(name) ? 'p4'
+      : /^--(?:p5|m5|c5|q5|k5|vs5|vl5|hd)-/.test(name) ? 'p5' : null;
 const formOfScope = (rest: string): Form | null => {
-  const m = /\[data-form="(p[345])"\]/.exec(rest) ?? /\.(?:m|c|q|vs-p|vl-p|dt-p|pg-p|rt-p|pt-p|mc-p|rc-p|aw-p|sk-p|kx-p|bw-p|hk-p|mt-p|mk-p|cz-p|cz|ly|ah-s|ah|cg|tgl-p|lt-p|wr-p|nf-p|wk-p|zt-p|wl-p|p|tr-strip\.p)([345])(?![\w])/.exec(rest) ?? /\.p([345])-/.exec(rest);
+  const m = /\[data-form="(p[345])"\]/.exec(rest) ?? /\.(?:m|c|q|vs-p|vl-p|dt-p|pg-p|rt-p|pt-p|mc-p|rc-p|aw-p|sk-p|kx-p|bw-p|hk-p|mt-p|mk-p|cz-p|cz|ly|ah-s|ah|cg|tgl-p|lt-p|wr-p|nf-p|wk-p|zt-p|wl-p|bd-p|tp-p|k|p|tr-strip\.p)([345])(?![\w])/.exec(rest) ?? /\.p([345])-/.exec(rest);
   return m ? (m[1].startsWith('p') ? m[1] : `p${m[1]}`) as Form : null;
 };
 
@@ -80,12 +80,12 @@ export const collectFormPalette = (srcDir: string): FormPalette => {
   };
   // ① css 里的定义
   for (const file of files(srcDir, /\.css$/)) {
-    // 番茄钟、年报是自带场景的整屏演出，各有一套固定色，不归形制管
-    if (/components\/(?:trial\/trial-ui|annual\/)/.test(file.replace(/\\/g, '/'))) continue;
+    // 年报是自带场景的整屏演出，有一套固定色，不归形制管
+    if (/components\/annual\//.test(file.replace(/\\/g, '/'))) continue;
     for (const rule of rulesOf(readFileSync(file, 'utf8'))) {
       for (const sel of splitSelectors(rule.selector)) {
         // .vs-final、data-gold：顶阙那几屏的金是固定含义（终局镀过金），不跟着包的主色转
-        if (/data-theme="(?:pink|custom)"|data-boldness|\.vs-final|data-gold/.test(sel)) continue;
+        if (/data-theme="(?:pink|custom)"|data-boldness|\.vs-final|data-gold/.test(sel.replace(/:not\([^)]*\)/g, ''))) continue;
         const root = /^(?::root(?:\[[^\]]*\]|\.dark|:not\([^)]*\))*|(?:html)?\.dark(?=\s))/.exec(sel)?.[0] ?? '';
         const rest = sel.slice(root.length).trim();
         const dark = /\.dark/.test(root.replace(/:not\([^)]*\)/g, ''));

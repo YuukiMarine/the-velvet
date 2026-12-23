@@ -10,8 +10,6 @@ import { isInShadowTime } from '@/constants';
 import { LkIcon } from '@/components/ledger/ui/icons';
 import { LkBtn, cx } from '@/components/ledger/ui/parts';
 import { showLkToast } from '@/components/ledger/ui/toast';
-import { starPts } from '@/components/p5r/kit';
-import { P4_FLOWER_PATH } from '@/ui/p4Kit';
 import { PREP_TRIAL_EXTRA_MAX, prepTrialDays } from '@/battle/preparation';
 import { triggerSuccessFeedback } from '@/utils/feedback';
 import {
@@ -19,7 +17,8 @@ import {
 } from '@/utils/trial';
 import type { TrialResult } from '@/utils/trialRun';
 import { noteToTodo, useTrialNotes } from '@/utils/trialNotes';
-import { BigMoon, RoundMarks, Stars } from './art';
+import { RoundMarks, Stars } from './art';
+import { PassHero } from './scenes';
 import { gainedList, leaveText, whatOf, type Names, type Skin } from './shared';
 
 /** 大字：四个字，正好横着排满 */
@@ -153,23 +152,11 @@ export function PassView({ result: r, skin, names, seriesResting, onClose, onRes
           </div>
         </div>
         <div className="trs-art">
-          {(skin === 'p3' || skin === 'neutral') && <div className="trs-moon"><BigMoon f={f} tilt={-10} align="xMidYMax" /></div>}
-          {skin === 'p4' && (
-            <div className="trp-bloom" aria-hidden>
-              <svg viewBox="-13 -13 26 26" width="100%" height="100%">
-                <path d={P4_FLOWER_PATH} fill={r.passed ? '#fff6d0' : '#e3d6a4'} transform="scale(1.07)" /><path d={P4_FLOWER_PATH} fill={r.passed ? '#ffd900' : '#fff6d0'} /><circle r="4.3" fill={r.passed ? '#f9a11b' : '#e0c65c'} />
-              </svg>
-            </div>
-          )}
-          {skin === 'p5' && (
-            <svg className="trp-star" viewBox="0 0 300 300" aria-hidden>
-              <polygon points={starPts(150, 156, 146, -84)} fill="#000" /><polygon points={starPts(150, 156, 122, -84)} fill="#f8f8f6" /><polygon points={starPts(150, 156, 96, -84)} fill={r.passed ? '#c00008' : '#8b857c'} />
-            </svg>
-          )}
+          <PassHero skin={skin} passed={r.passed} f={f} />
         </div>
         <div className={cx('trp-ttl', skin === 'p3' && 'lk-s', !r.passed && 'dimmed')} role="heading" aria-level={1} aria-label={title}>
           {skin === 'p4' ? <span className="trs-ol" data-t={title}>{title}</span>
-            : skin === 'p5' ? title.split('').map((ch, i) => <i key={i} aria-hidden style={{ background: ['#000000', '#f8f8f6', '#000000', '#f8f8f6'][i], color: ['#f8f8f6', '#000000', '#ffffff', '#c00008'][i], transform: `rotate(${[-5, 3, -3, 5][i]}deg) translateY(${[0, 6, -2, 5][i]}px)`, '--i': i } as CSSProperties}>{ch}</i>)
+            : skin === 'p5' ? title.split('').map((ch, i) => <i key={i} aria-hidden style={{ background: ['#000000', '#f8f8f6', '#000000', '#f8f8f6'][i], color: ['#f8f8f6', '#000000', '#ffffff', 'var(--k5-red)'][i], transform: `rotate(${[-5, 3, -3, 5][i]}deg) translateY(${[0, 6, -2, 5][i]}px)`, '--i': i } as CSSProperties}>{ch}</i>)
               : <b>{title}</b>}
         </div>
         <div className="trp-ln trs-in">{line}</div>
@@ -215,14 +202,15 @@ export function PassView({ result: r, skin, names, seriesResting, onClose, onRes
           )}
         </div>
       </div>
+      {skin === 'p5' && <div className="sh" aria-hidden><i /><i /></div>}
     </>
   );
 }
 
 const DecoPass = () => (
   <svg className="trs-deco" viewBox="0 0 390 844" preserveAspectRatio="xMidYMin slice" aria-hidden>
-    <defs><pattern id="trp-ht" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2" fill="#8e0006" /></pattern></defs>
-    <polygon points="0,0 210,0 96,320 0,380" fill="#a30007" /><polygon points="390,120 390,470 250,430" fill="#8e0006" />
+    <defs><pattern id="trp-ht" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2" fill="var(--k5-shade2)" /></pattern></defs>
+    <polygon points="0,0 210,0 96,320 0,380" fill="var(--k5-shade)" /><polygon points="390,120 390,470 250,430" fill="var(--k5-shade2)" />
     <rect x="210" y="20" width="180" height="150" fill="url(#trp-ht)" /><rect x="0" y="330" width="130" height="130" fill="url(#trp-ht)" />
     <polygon points="-20,420 410,352 410,372 -20,450" fill="#000" opacity=".22" />
   </svg>

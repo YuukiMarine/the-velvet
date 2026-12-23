@@ -16,7 +16,7 @@ import { useUiChannel } from '@/ui/useUiChannel';
 import { triggerNavFeedback } from '@/utils/feedback';
 import { springSnappy, TAP } from '@/utils/motion';
 
-export interface PageTab<T extends string> { id: T; label: string; /** 里面有新动静：右上角一颗红点 */ dot?: boolean; /** 读屏念什么 */ aria?: string }
+export interface PageTab<T extends string> { id: T; label: string; /** 里面有新动静：右上角一颗红点 */ dot?: boolean; /** 读屏念什么 */ aria?: string; testId?: string }
 
 /** 红频道选中的那个词，一字一种底 */
 const TILES = [
@@ -38,7 +38,7 @@ export const PageTabs = <T extends string>({ items, value, onPick, label, name, 
   const list = { role: 'tablist', 'aria-label': label };
   const drag = { drag: solo ? (false as const) : ('x' as const), dragConstraints: { left: 0, right: 0 }, dragElastic: 0.15, onDragEnd };
   const tab = (x: PageTab<T>) => ({
-    type: 'button' as const, role: 'tab', id: name && `${name}-tab-${x.id}`, 'aria-selected': x.id === value, 'aria-controls': name && `${name}-panel-${x.id}`, 'aria-label': x.aria, onClick: () => pick(x),
+    type: 'button' as const, role: 'tab', id: name && `${name}-tab-${x.id}`, 'aria-selected': x.id === value, 'aria-controls': name && `${name}-panel-${x.id}`, 'aria-label': x.aria, 'data-testid': x.testId, onClick: () => pick(x),
   });
   const dot = (x: PageTab<T>, on: string, ring: string) => x.dot && x.id !== value
     ? <span aria-hidden className="absolute -right-1.5 -top-1 z-10 h-2.5 w-2.5 rounded-full" style={{ background: on, boxShadow: `0 0 0 2px ${ring}` }} /> : null;

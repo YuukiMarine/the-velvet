@@ -1,10 +1,10 @@
 /**
  * 试炼的图形零件（第 38 批 v）：月相、星空、电视雪花、场次标记。
  *
- * 进度用画面本身讲（月亮圆多少 / 雪花散多少 / 红幕拉多远），不再是三种颜色的同一个圆环。
- * 颜色全走 CSS 变量（--moon-*，见 trial-ui.css），蓝和粉共用一个月亮。都是装饰，读屏念的是旁边的字。
+ * 进度用画面本身讲（月亮圆多少 / 雪花散多少 / 黑幕划开多远），不再是三种颜色的同一个圆环。
+ * 颜色全走 CSS 变量（--moon-*，见 stage.css），蓝和粉共用一个月亮。都是装饰，读屏念的是旁边的字。
  */
-import { useId, useMemo, type CSSProperties } from 'react';
+import { useId, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { starPts } from '@/components/p5r/kit';
 
 /** 月相：f = 亮的比例（0 新月 → 1 满月），右侧先亮。圆心在原点 */
@@ -32,8 +32,10 @@ const CRATERS: ReadonlyArray<readonly [number, number, number]> = [
 ];
 
 /** 大月亮。撑满父容器，靠 align 决定贴哪边（装不下就等比缩小） */
-export const BigMoon = ({ f, tilt = -24, align = 'xMaxYMax', className, style }: {
+export const BigMoon = ({ f, tilt = -24, align = 'xMaxYMax', className, style, children }: {
   f: number; tilt?: number; align?: string; className?: string; style?: CSSProperties;
+  /** 停在月亮前面的东西：跟月亮用同一套格子（半径 100），屏幕怎么变都不会跑偏 */
+  children?: ReactNode;
 }) => {
   const id = useId().replace(/:/g, '');
   const d = litPath(100, shown(f));
@@ -59,6 +61,7 @@ export const BigMoon = ({ f, tilt = -24, align = 'xMaxYMax', className, style }:
         <path d={d} fill={`url(#${id}l)`} />
         <g clipPath={`url(#${id}c)`} style={{ fill: 'var(--moon-mare)' }} opacity=".34">{CRATERS.map(([x, y, r]) => <circle key={`${x}${y}`} cx={x * 100} cy={y * 100} r={r * 100} />)}</g>
       </g>
+      {children}
     </svg>
   );
 };
@@ -76,6 +79,9 @@ export const Stars = ({ n = 46, seed = 77, className }: { n?: number; seed?: num
     </svg>
   );
 };
+
+/** 白天那两页的蓝底板：夜空（颜色在 setup.css 的 .bd-night） */
+export const NightBed = () => <em className="bd-sky"><Stars n={54} seed={19} /></em>;
 
 let noiseUrl: string | null = null;
 /** 电视雪花：现画一小张 128×128 的噪点，平铺。一次画好一直用；画不了（没有 canvas）就没有雪花 */
@@ -112,7 +118,7 @@ export const RoundMarks = ({ skin, done, total, cur, size = 18 }: { skin: string
         const on = i < done, now = i === done && cur > 0;
         return (
           <svg key={i} width={size + 1} height={size + 1} viewBox="0 0 24 24" aria-hidden style={{ display: 'block', flex: 'none' }}>
-            <polygon points={starPts(12, 12, 11)} fill={on ? 'var(--tn-mark)' : now ? '#c00008' : 'none'} stroke="var(--tn-mark)" strokeOpacity={on || now ? 1 : 0.55} strokeWidth="2" />
+            <polygon points={starPts(12, 12, 11)} fill={on ? 'var(--tn-mark)' : now ? 'var(--k5-red, #d40010)' : 'none'} stroke="var(--tn-mark)" strokeOpacity={on || now ? 1 : 0.55} strokeWidth="2" />
           </svg>
         );
       }

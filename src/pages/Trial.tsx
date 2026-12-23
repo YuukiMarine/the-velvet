@@ -7,8 +7,10 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '@/store';
-import { P3RPage } from '@/components/p3r/kit';
-import { P5RPage } from '@/components/p5r/kit';
+import { HeadKey } from '@/components/HeadKey';
+import { PagePanel } from '@/components/PageTabs';
+import { TabbedPage } from '@/components/TabbedPage';
+import { SlantBoard } from '@/components/p3r/SlantBoard';
 import { LkToastHost, showLkToast } from '@/components/ledger/ui/toast';
 import { FocusView, type FocusProps } from '@/components/trial/FocusView';
 import { PassView } from '@/components/trial/PassView';
@@ -17,11 +19,14 @@ import { RestView } from '@/components/trial/RestView';
 import { SetupView } from '@/components/trial/SetupView';
 import { TrialStage, type Enter, type Scene } from '@/components/trial/Stage';
 import { SoundPop } from '@/components/trial/SoundPop';
+import { NightBed } from '@/components/trial/art';
 import { TargetPop } from '@/components/trial/TargetPicker';
 import { useIdle, useNow, useSettleWhenDue, useWakeLock, wakeLockSupported } from '@/components/trial/hooks';
 import { keyOfTarget, useFineBlock, useNames, useSkin, useTargets, useTrialDay } from '@/components/trial/shared';
 import { EndPop, NotesPop, RulesPop, ShortenPop } from '@/components/trial/sheets';
 import { leaveTrial } from '@/components/trial/where';
+import { copyText } from '@/i18n/core';
+import { Mark } from '@/ui/Mark';
 import { useBoldness } from '@/utils/boldness';
 import { useBackHandler } from '@/utils/useBackHandler';
 import { TRIAL_MIN_RECORD_MIN, isPaused, targetOf, trialDayKey } from '@/utils/trial';
@@ -34,6 +39,7 @@ import { useTrialNotes } from '@/utils/trialNotes';
 const PASS_HOLD_MS = 9000;
 /** 离发生多近算「刚发生」：走整套入场 */
 const JUST_MS = 2500;
+const ORDER = ['setup', 'records'] as const;
 
 export const Trial = () => {
   const { run, result, last, prefs, settling, notifBlocked, nativeSide } = useTrialStore(useShallow((s) => ({
@@ -50,7 +56,8 @@ export const Trial = () => {
   const notes = useTrialNotes((s) => s.notes.length);
   const fineOff = useFineBlock(run?.attribute ?? prefs.attribute, trialDayKey(run?.startedAt ?? now));
 
-  const [view, setView] = useState<'setup' | 'records'>('setup');
+  const setCurrentPage = useAppStore((s) => s.setCurrentPage);
+  const [view, setView] = useState<(typeof ORDER)[number]>('setup');
   const [pop, setPop] = useState<'end' | 'notes' | 'swap' | 'shorten' | 'rules' | 'sound' | null>(null);
   const close = () => setPop(null);
   // 立约页和战绩是同一页里换的内容，滚动条不会自己回去：换了就回到顶上，不然标题会切掉半截
@@ -107,50 +114,56 @@ export const Trial = () => {
   ], [notes, prefs.keepAwake, prefs.sound, nativeSide]);
 
   return (
-    <P3RPage active={skin === 'p3'}>
-      <P5RPage active={skin === 'p5'}>
-        {view === 'records'
-          ? <RecordsView skin={skin} onBack={() => setView('setup')} onAgainst={(id) => { setTrialDraft({ attribute: id }); setView('setup'); }} />
-          : <SetupView skin={skin} onRecords={() => setView('records')} onRules={() => setPop('rules')} onSound={() => setPop('sound')} />}
+    <TabbedPage
+      name="trial" label="开一场，还是看战绩" value={view} onPick={setView} onBack={() => setCurrentPage('menu')} seed={271} word={skin === 'p4' ? 'TRIAL HOUR' : 'trial'}
+      items={[{ id: 'setup', label: copyText('试炼') }, { id: 'records', label: copyText('战绩'), testId: 'trial-records' }]}
+      side={<HeadKey label="怎么算" onTap={() => setPop('rules')}><Mark name="ask" size={18} /></HeadKey>}
+    >
+      <SlantBoard word={view === 'setup' ? 'TRIAL' : 'RECORDS'} className={`bd-night${view === 'setup' ? ' bd-fit' : ''}`} bed={<NightBed />}>
+        <PagePanel name="trial" value={view} order={ORDER}>
+          {view === 'records'
+            ? <RecordsView skin={skin} onStart={() => setView('setup')} onAgainst={(id) => { setTrialDraft({ attribute: id }); setView('setup'); }} />
+            : <SetupView skin={skin} onSound={() => setPop('sound')} />}
+        </PagePanel>
+      </SlantBoard>
 
-        <TrialStage
-          scene={scene} skin={skin} enter={enter} idle={idle} paused={scene === 'focus' && paused}
-          label={scene === 'pass' ? '这一场的结果' : scene === 'rest' ? '歇一会儿' : '试炼中'}
-        >
-          {scene === 'focus' && run && (
-            <FocusView
-              run={run} now={now} skin={skin} names={names} totals={totals} nth={totals.sessions + 1} settling={settling} fining={!!run.fine && !fineOff} notifBlocked={notifBlocked} tools={tools}
-              onLeave={leaveTrial} onPause={pauseTrial} onResume={resumeTrial} onEnd={() => setPop('end')}
-            />
-          )}
-          {scene === 'rest' && run && (
-            <RestView
-              run={run} now={now} skin={skin} passedToday={totals.passed} hasLast={last?.kind === 'record'}
-              onLeave={leaveTrial} onSkip={skipRest} onStop={stopSeries} onSwap={() => setPop('swap')} onLast={reopenTrialResult}
-            />
-          )}
-          {scene === 'pass' && result && (
-            <PassView
-              result={result} skin={skin} names={names} seriesResting={!!resting && !!run?.series}
-              onClose={clearTrialResult} onRest={(m) => { startRest(m); }} onShorten={() => setPop('shorten')}
-              onStop={() => { if (resting) stopSeries(); clearTrialResult(); }}
-              onAgain={() => { useTrialStore.setState({ draft: targetOf(result) }); if (resting) stopSeries(); clearTrialResult(); setView('setup'); }}
-            />
-          )}
-        </TrialStage>
+      <TrialStage
+        scene={scene} skin={skin} enter={enter} idle={idle} paused={scene === 'focus' && paused}
+        label={scene === 'pass' ? '这一场的结果' : scene === 'rest' ? '歇一会儿' : '试炼中'}
+      >
+        {scene === 'focus' && run && (
+          <FocusView
+            run={run} now={now} skin={skin} names={names} totals={totals} nth={totals.sessions + 1} settling={settling} fining={!!run.fine && !fineOff} notifBlocked={notifBlocked} tools={tools}
+            onLeave={leaveTrial} onPause={pauseTrial} onResume={resumeTrial} onEnd={() => setPop('end')}
+          />
+        )}
+        {scene === 'rest' && run && (
+          <RestView
+            run={run} now={now} skin={skin} passedToday={totals.passed} hasLast={last?.kind === 'record'}
+            onLeave={leaveTrial} onSkip={skipRest} onStop={stopSeries} onSwap={() => setPop('swap')} onLast={reopenTrialResult}
+          />
+        )}
+        {scene === 'pass' && result && (
+          <PassView
+            result={result} skin={skin} names={names} seriesResting={!!resting && !!run?.series}
+            onClose={clearTrialResult} onRest={(m) => { startRest(m); }} onShorten={() => setPop('shorten')}
+            onStop={() => { if (resting) stopSeries(); clearTrialResult(); }}
+            onAgain={() => { useTrialStore.setState({ draft: targetOf(result) }); if (resting) stopSeries(); clearTrialResult(); setView('setup'); }}
+          />
+        )}
+      </TrialStage>
 
-        <EndPop open={pop === 'end'} run={run} now={now} names={names} onClose={close} />
-        <NotesPop open={pop === 'notes'} onClose={close} />
-        <SoundPop open={pop === 'sound'} onClose={close} />
-        <ShortenPop open={pop === 'shorten'} result={result ?? last} names={names} onClose={close} />
-        <RulesPop open={pop === 'rules'} onClose={close} nativeSide={nativeSide} />
-        <TargetPop
-          open={pop === 'swap'} onClose={close} title="下一场换一件" options={options} tides={tides} free={run ?? prefs}
-          selected={run ? keyOfTarget(run) : undefined}
-          onPick={(t) => { retargetNext(t); showLkToast({ text: `下一场：${t.label}`, ...(run ? { ms: 2200 } : {}) }); }}
-        />
-        <LkToastHost />
-      </P5RPage>
-    </P3RPage>
+      <EndPop open={pop === 'end'} run={run} now={now} names={names} onClose={close} />
+      <NotesPop open={pop === 'notes'} onClose={close} />
+      <SoundPop open={pop === 'sound'} onClose={close} />
+      <ShortenPop open={pop === 'shorten'} result={result ?? last} names={names} onClose={close} />
+      <RulesPop open={pop === 'rules'} onClose={close} nativeSide={nativeSide} />
+      <TargetPop
+        open={pop === 'swap'} onClose={close} title="下一场换一件" options={options} tides={tides} free={run ?? prefs}
+        selected={run ? keyOfTarget(run) : undefined}
+        onPick={(t) => { retargetNext(t); showLkToast({ text: `下一场：${t.label}`, ...(run ? { ms: 2200 } : {}) }); }}
+      />
+      <LkToastHost />
+    </TabbedPage>
   );
 };

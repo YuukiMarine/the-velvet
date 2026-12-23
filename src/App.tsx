@@ -995,10 +995,11 @@ function App() {
           // 用户自定义了背景图时让位——这层不透明黄会把图整块盖没（"背景图片没反应"）
           // 舞台底走 --p4-stage（夜间=紫），fallback 到 --ui-bg（白天=黄，黄同时兼任强调色）
           // 红频道：页面自己铺不透明的纯黑舞台（P5RPage），App 根也跟着黑——转场 / 安卓状态栏底下那条一旦露底，
-          // 露出来的不再是一块浅灰（第 33 批：切页时顶条先泛白再变黑）。开了背景图 / 背景动画时页面让位，这里不动
+          // 露出来的不再是一块浅灰（第 33 批：切页时顶条先泛白再变黑）。开了背景图时页面让位，图的下面仍然是黑：
+          // 红频道的字直接写在页面上、全是白的，垫浅灰就看不见了。开了背景动画的不动（P5RPage 会盖一层暗幕）
           style={stage ? { background: stage.color } : user?.theme === 'yellow' && !settings.backgroundImage
             ? { background: 'var(--p4-stage, var(--ui-bg, #ffd900))' }
-            : user?.theme === 'red' && !bgImageOn && !bgAnimOn ? { background: '#000000' } : undefined}
+            : user?.theme === 'red' && !bgAnimOn ? { background: '#000000' } : undefined}
         >
           {/* 背景图片（与擦除垫底层复刻的是同一个节点，见 bgImageLayer） */}
           {bgImageLayer}
@@ -1068,7 +1069,7 @@ function App() {
                   stageBg={
                     stage ? stage.color : user?.theme === 'yellow' && !bgImageOn
                       ? 'var(--p4-stage, var(--ui-bg, #ffd900))'
-                      : user?.theme === 'red' && !bgImageOn && !bgAnimOn ? '#000000'
+                      : user?.theme === 'red' && !bgAnimOn ? '#000000'
                       : settings.darkMode ? '#111827' : '#f9fafb'
                   }
                   // 擦除垫底层要把**所有全局背景层**都复刻一份，否则垫层期间它们被盖成

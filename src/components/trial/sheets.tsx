@@ -128,7 +128,7 @@ export function ShortenPop({ open, result, names, onClose }: { open: boolean; re
         <div className="tr-dur">
           <div className="tr-big"><span className="n">{min}</span><b>分钟</b></div>
           {quick.length > 0 && (
-            <div className="tr-durside">
+            <div>
               <div className="tr-quick" role="group" aria-label="常用时长">
                 {quick.map((m) => <button key={m} type="button" aria-pressed={min === m} aria-label={`${m} 分钟`} onClick={() => setMin(m)}><span>{m}</span></button>)}
               </div>

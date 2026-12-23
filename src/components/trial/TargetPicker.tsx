@@ -9,16 +9,18 @@ import { LkPop } from '@/components/ledger/ui/Pop';
 import { LkBtn, LkField } from '@/components/ledger/ui/parts';
 import type { AttributeId } from '@/types';
 import { attrsOf, type TrialTarget } from '@/utils/trial';
+import { P5AttrGlyph } from '@/components/p5r/kit';
 import { attrBrief, targetFrom, useNames, type TargetOption } from './shared';
 
 const GROUPS: ReadonlyArray<[TargetOption['group'], string]> = [['big', '大事件的下一步'], ['todo', '今天的任务'], ['recent', '最近试炼过的']];
 
-/** 右边那句：挑了它会记在哪几项，试炼过的再写上几场 */
-export const TargetRow = ({ o, tides, on, onPick }: { o: TargetOption; tides: readonly AttributeId[]; on?: boolean; onPick: (o: TargetOption) => void }) => {
+/** 右边那句：挑了它会记在哪几项，试炼过的再写上几场。bare = 立约页上的那几条，样子在 setup.css，不套弹层里的底 */
+export const TargetRow = ({ o, tides, on, bare, onPick }: { o: TargetOption; tides: readonly AttributeId[]; on?: boolean; bare?: boolean; onPick: (o: TargetOption) => void }) => {
   const names = useNames();
   const attrs = attrsOf(o);
   return (
-  <button type="button" className="tr-row lk-s" aria-pressed={!!on} onClick={() => onPick(o)}>
+  <button type="button" className={bare ? 'tr-row' : 'tr-row lk-s'} aria-pressed={!!on} onClick={() => onPick(o)}>
+    <span className="g" aria-hidden><P5AttrGlyph id={attrs[0]} size={18} color="currentColor" /></span>
     <span className="n lk-cut">{o.label}</span>
     {o.group === 'big' && <span className="tr-tag lk-s">大事件</span>}
     <span className="c">

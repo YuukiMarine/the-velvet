@@ -4,18 +4,22 @@
  * 用浏览器自己的横向滚动 + 吸附，惯性和手感都是系统的；指针固定，尺子在底下走。
  * 鼠标没有「滑」：按住拖、点某一格、方向键都行。值由外面给（旁边那排常用档一点，尺子自己滑过去）。
  */
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
 import { cx } from '@/components/ledger/ui/parts';
 import { triggerLightHaptic } from '@/utils/feedback';
 
 /** 一格多宽 */
 const STEP = 23;
 
-export function Ruler({ values, value, onChange, label, ptr = 62, big = (v) => v % 15 === 0, text = (v) => `${v} 分钟` }: {
+export function Ruler({ values, value, onChange, onMoving, needle, label, ptr = 62, big = (v) => v % 15 === 0, text = (v) => `${v} 分钟` }: {
   /** 每一格的值，从小到大 */
   values: readonly number[];
   value: number;
   onChange: (v: number) => void;
+  /** 尺子动起来 / 停稳了 */
+  onMoving?: (on: boolean) => void;
+  /** 自己带的指针（红频道的匕首）；不给就是一枚小三角 */
+  needle?: ReactNode;
   label: string;
   /** 指针离左边多远。只能往小了选的时候靠右放，小的那一头才看得见 */
   ptr?: number;
@@ -46,9 +50,19 @@ export function Ruler({ values, value, onChange, label, ptr = 62, big = (v) => v
     if (seen.current !== at) { seen.current = at; move(at, true); }
   }, [at]);
 
+  const calm = useRef(0);
+  useEffect(() => () => window.clearTimeout(calm.current), []);
+  const stir = () => {
+    if (!onMoving) return;
+    if (!calm.current) onMoving(true);
+    window.clearTimeout(calm.current);
+    calm.current = window.setTimeout(() => { calm.current = 0; onMoving(false); }, 130);
+  };
+
   const onScroll = () => {
     const el = box.current;
     if (!el) return;
+    stir();
     const i = Math.max(0, Math.min(values.length - 1, Math.round(el.scrollLeft / STEP)));
     if (going.current !== null) {
       if (Math.abs(el.scrollLeft - going.current * STEP) < 1.5) going.current = null;
@@ -123,7 +137,7 @@ export function Ruler({ values, value, onChange, label, ptr = 62, big = (v) => v
           </svg>
         </div>
       </div>
-      <i className="ptr" aria-hidden />
+      {needle ? <span className="nd" aria-hidden>{needle}</span> : <i className="ptr" aria-hidden />}
     </div>
   );
 }

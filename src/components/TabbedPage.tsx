@@ -14,14 +14,19 @@ import { useUiChannel } from '@/ui/useUiChannel';
 
 const FADE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } };
 
-export const TabbedPage = <T extends string>({ ghost, seed = 281, className = '', children, ...tabs }: Omit<ComponentProps<typeof PageTabs<T>>, 'className'> & {
+export const TabbedPage = <T extends string>({ ghost, side, seed = 281, className = '', children, ...tabs }: Omit<ComponentProps<typeof PageTabs<T>>, 'className'> & {
   ghost?: string;
+  /** 页头右边的一两颗小键（HeadKey） */
+  side?: ReactNode;
   /** 红频道碎片的形状：每页给一个不一样的数，边缘就不会一模一样 */
   seed?: number;
   className?: string;
   children: ReactNode;
 }) => {
-  const channel = useUiChannel(), head = (cls: string) => <PageTabs {...tabs} className={cls} />;
+  const channel = useUiChannel();
+  const head = (cls: string) => side
+    ? <div className={`flex items-start justify-between gap-2 ${cls}`}><PageTabs {...tabs} className={`min-w-0 ${channel === 'p5' && window.innerWidth < 360 ? 'origin-left scale-90' : ''}`} /><div className="flex shrink-0 items-center gap-1.5 pt-2">{side}</div></div>
+    : <PageTabs {...tabs} className={cls} />;
   if (channel === 'p5') {
     return (
       <motion.div {...FADE}>
@@ -30,7 +35,7 @@ export const TabbedPage = <T extends string>({ ghost, seed = 281, className = ''
             <div aria-hidden className="pointer-events-none absolute -inset-x-4 -top-4 h-[160px] wide:-inset-x-8" style={{ zIndex: -1 }}>
               <P5Slab color={P5R.red} seed={seed} rot={-9} style={{ left: -60, top: -30, width: 210, height: 120 }} />
               <P5Slab color={P5R.redDeep} seed={seed + 1} rot={11} style={{ right: -70, top: 10, width: 220, height: 120 }} />
-              <P5Star size={30} fill={P5R.red} ring2={P5R.paper} rot={-14} className="absolute" style={{ right: 26, top: 4 }} />
+              {!side && <P5Star size={30} fill={P5R.red} ring2={P5R.paper} rot={-14} className="absolute" style={{ right: 26, top: 4 }} />}
               <P5Dots className="absolute" style={{ right: 0, top: 84, width: 74, height: 60 }} color="#4a4741" />
             </div>
             {head('mb-3')}

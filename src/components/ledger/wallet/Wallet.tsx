@@ -7,9 +7,8 @@
  * 下面跟着用量（Meter / Split / DayBars）和几颗小按钮，都从 children 和 keys 进来。
  */
 import type { CSSProperties, ReactNode } from 'react';
-import { wordEm } from '@/components/cheer/fit';
 import { LkIcon, type LkIconName } from '@/components/ledger/ui/icons';
-import { boardProps, useUiChannel } from '@/ui/useUiChannel';
+import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { fmtMoney } from '@/utils/ledgerFormat';
 import type { DaySpend } from './useWallet';
@@ -96,18 +95,6 @@ export function Wallet({ $, label, amount, turn, line, gauge, keys, children, te
     </section>
   );
 }
-
-/** 蓝频道整页的底：P3R 委托列表（REQUEST）那块靛蓝板子，上沿斜着抬到右上角，大词一半压在白页上、一半沉进板里。别的频道原样 */
-export const LedgerBoard = ({ word, children }: { word: string; children: ReactNode }) => {
-  const channel = useUiChannel();
-  if (channel !== 'p3') return <>{children}</>;
-  return (
-    <div {...boardProps(channel, 'lgb')}>
-      <div aria-hidden className="lgb-bed"><div><i /><b><u /></b></div><span className="lgb-word" style={v({ '--w': Math.min(58, 224 / wordEm(word)).toFixed(1) })}><em>{word}</em><em>{word}</em></span></div>
-      {children}
-    </div>
-  );
-};
 
 /** 已花 / 预算：一行字、一条量，蓝频道右边还有百分比 */
 export const Meter = ({ $, spent, lim, over, lead }: { $: string; spent: number; lim: number; over: boolean; lead?: ReactNode }) => {
