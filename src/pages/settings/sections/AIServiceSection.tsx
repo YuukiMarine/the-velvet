@@ -77,7 +77,7 @@ const Connection = ({ ai, jump }: { ai: AIService; jump: boolean }) => {
               <Btn tone="soft" disabled={ai.testStatus === 'testing'} onClick={() => void ai.testConnection()}>{ai.testStatus === 'testing' ? '测试中…' : ai.testStatus === 'ok' ? '连接正常' : ai.testStatus === 'error' ? '连接失败' : '测试连接'}</Btn>
               {ai.testMessage && <Note tone={ai.testStatus === 'ok' ? 'info' : 'warn'} word={ai.testStatus === 'ok' ? '通了' : '没通'}><span className="whitespace-pre-wrap break-words">{ai.testMessage}</span></Note>}
               {ai.customModelNote && custom && <Note testId="custom-model-note">{ai.customModelNote}</Note>}
-              <Say>Key 保存在这台设备上，也会跟着本地备份走；默认不上云，在「账号与数据」的「云同步 · 数据类目选择」里打开「AI 模型 API」才会随同步上传。测试连接成功后这家会亮绿灯（换 Key 需重新测试）。</Say>
+              <Say>Key 保存在这台设备上，也会跟着本地备份走；默认不上云，在「账号与数据」的「上云的内容」里打开「AI 模型 API」才会随同步上传。测试连接成功后这家会亮绿灯（换 Key 需重新测试）。</Say>
             </div>
           </Row>
           <Row label={custom ? 'API 地址（必填）' : '自定义 API 地址（可选）'} desc={custom && ai.customProto === 'anthropic'

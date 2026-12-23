@@ -110,8 +110,9 @@ export const PageTabs = <T extends string>({ items, value, onPick, label, name, 
   }
 
   if (channel === 'p4') {
-    // 三个词在 360 以下的窄屏再收一号，不压到右上角那轮天
-    const [big, rest] = !many ? ['50px', '28px'] : window.innerWidth < 360 ? ['34px', '20px'] : ['42px', '24px'];
+    // 三个词、单独一个长词在 360 以下的窄屏再收一号，不压到右上角那轮天
+    const tight = many || (solo && items[0].label.length > 4);
+    const [big, rest] = !tight ? ['50px', '28px'] : window.innerWidth < 360 ? ['34px', '20px'] : ['42px', '24px'];
     return (
       <div className={`relative flex min-w-0 items-start ${className}`}>
         {onBack && <BackButton onClick={onBack} className="-ml-2.5 mr-0.5 mt-1.5" />}

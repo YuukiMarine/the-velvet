@@ -35,7 +35,9 @@
 .cg-row { position: relative; min-width: 0; }
 .cg-line { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) var(--cg-col); align-items: center; gap: 0 14px; width: 100%; min-height: 50px; margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; -webkit-tap-highlight-color: transparent; }
 button.cg-line { cursor: pointer; } button.cg-line:focus-visible { outline: 0; }
-.cg-line[data-solo] { grid-template-columns: minmax(0, 1fr); } .cg-line[data-free] { grid-template-columns: minmax(0, 1fr) auto; }
+.cg-line[data-solo] { grid-template-columns: minmax(0, 1fr); }
+/* 值多长列多宽，但左边那几个字总有地方站（很长的 UserID 会折行，不会把标题挤成一字一行） */
+.cg-line[data-free] { grid-template-columns: minmax(92px, 1fr) minmax(0, auto); }
 .cg-say { display: block; min-width: 0; }
 .cg-say > b { display: block; font-size: 16px; line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; }
 .cg-say > small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.5; font-weight: 500; overflow-wrap: anywhere; }
@@ -193,7 +195,7 @@ html.dark .cg3.cg3 { --p3-dim: 3 17 15; --p3r-ph: #6f9e8e; --fc-ph: #6f9e8e; --f
 @keyframes cg4-bar { from { transform: scale(.94, .7); } }
 @media (max-width: 359px) { .cg4 { --cg-col: 112px; } .cg4 .cg-card { padding-left: 13px; padding-right: 13px; } }
 @media (min-width: 768px) { :root.layout-wide .cg4 { --cg-col: 190px; } }
-html.dark .cg4 { --cg-or: #f0a21a; --cg-or2: #dd8a0c; --cg-cres: #80604f; --cg-cream: var(--p4-n-soft, #3a2a68); --cg-ink: #fff3d8; --cg-soft: #cbb9ee; --cg-dim: #8f7cc0; --cg-line: rgba(255, 255, 255, .18); --cg-warn: #ff8a8a; } html.dark .cg4 .cg-ico { color: #2a1d4d; } html.dark .cg4 .cg-seg { background: rgba(10, 4, 30, .4); }
+html.dark .cg4 { --cg-or: #f0a21a; --cg-or2: #dd8a0c; --cg-cres: #80604f; --cg-cream: var(--p4-n-soft, #3a2a68); --cg-ink: #fff3d8; --cg-soft: #cbb9ee; --cg-dim: #8f7cc0; --cg-line: rgba(255, 255, 255, .18); --cg-dark: #150a36; --cg-dark2: #5d45a3; --cg-warn: #ff8a8a; } html.dark .cg4 .cg-ico { color: #2a1d4d; } html.dark .cg4 .cg-seg { background: rgba(10, 4, 30, .4); }
 
 /* ═══ 自定义：白卡片 ═══ */
 .cg0 { --cg-face: var(--vt-surface-hex, #ffffff); --cg-ink: rgba(var(--vt-gray-900, 17, 24, 39), 1); --cg-soft: rgba(var(--vt-gray-500, 107, 114, 128), 1); --cg-dim: rgba(var(--vt-gray-300, 209, 213, 219), 1); --cg-line: rgba(var(--vt-gray-500, 107, 114, 128), .16); --cg-accent: var(--color-primary); --cg-ok: var(--vt-ok-hex, #22c55e); --cg-warn: var(--vt-danger-hex, #dc2626); --cg-col: auto; color: var(--cg-ink); }

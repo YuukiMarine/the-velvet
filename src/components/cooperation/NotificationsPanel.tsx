@@ -25,6 +25,7 @@ import { rejectCoopBond } from '@/services/coopBonds';
 import { loadSocial } from '@/services/social';
 import { pactNoticeKind } from '@/services/coopPacts';
 import { answerPact } from '@/services/pactSync';
+import { agoText } from '@/utils/ago';
 import { PactAcceptModal, describePactTerms } from './PactModals';
 import type { CoopBond, CoopPact, NotificationEntry, PactKind, PactMode } from '@/types';
 
@@ -396,7 +397,7 @@ function NotificationItem({
   const title = copyText(pactKind ? PACT_TITLES[pactKind] : isIdentify ? '识破了羁绊之影' : isAllOut ? '发动了总攻击' : (TITLE_BY_TYPE[n.type] ?? '系统消息'));
   const fromName = n.fromProfile?.nickname || n.fromProfile?.userId || '陌生人';
   const detail = describePayload(n);
-  const timeText = formatRelative(n.createdAt);
+  const timeText = agoText(n.createdAt);
 
   // 长按 480ms 进入多选；被点击的这一条预选中
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -587,16 +588,4 @@ function describePayload(n: NotificationEntry): string {
     return copyText('羁绊之影在 10 天的期限后悄然离去。下次月相之夜再会。');
   }
   return '';
-}
-
-function formatRelative(d: Date): string {
-  const diff = Date.now() - d.getTime();
-  if (diff < 60_000) return copyText('刚刚');
-  if (diff < 3600_000) return copyFill('{0} 分钟前', Math.floor(diff / 60_000));
-  if (diff < 86400_000) return copyFill('{0} 小时前', Math.floor(diff / 3600_000));
-  if (diff < 7 * 86400_000) return copyFill('{0} 天前', Math.floor(diff / 86400_000));
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
 }

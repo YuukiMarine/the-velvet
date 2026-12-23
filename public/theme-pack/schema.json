@@ -4211,6 +4211,136 @@
        "description": "原文：ALL-OUT ATTACK",
        "maxLength": 400
       },
+      "save.here": {
+       "type": "string",
+       "description": "原文：这台设备",
+       "maxLength": 400
+      },
+      "save.cloud": {
+       "type": "string",
+       "description": "原文：云端",
+       "maxLength": 400
+      },
+      "save.file": {
+       "type": "string",
+       "description": "原文：备份文件",
+       "maxLength": 400
+      },
+      "save.images": {
+       "type": "string",
+       "description": "原文：图片包",
+       "maxLength": 400
+      },
+      "save.ask.here": {
+       "type": "string",
+       "description": "原文：要把现在的记录带走一份吗？",
+       "maxLength": 400
+      },
+      "save.ask.cloud": {
+       "type": "string",
+       "description": "原文：要和云端对一遍吗？",
+       "maxLength": 400
+      },
+      "save.ask.login": {
+       "type": "string",
+       "description": "原文：要让几台设备共用一份记录吗？",
+       "maxLength": 400
+      },
+      "save.ask.file": {
+       "type": "string",
+       "description": "原文：要回到哪一天？",
+       "maxLength": 400
+      },
+      "save.ask.load": {
+       "type": "string",
+       "description": "原文：要回到这一天吗？",
+       "maxLength": 400
+      },
+      "save.none.off": {
+       "type": "string",
+       "description": "原文：没接云端",
+       "maxLength": 400
+      },
+      "save.none.login": {
+       "type": "string",
+       "description": "原文：还没登录",
+       "maxLength": 400
+      },
+      "save.none.sync": {
+       "type": "string",
+       "description": "原文：还没同步过",
+       "maxLength": 400
+      },
+      "save.none.file": {
+       "type": "string",
+       "description": "原文：还没选文件",
+       "maxLength": 400
+      },
+      "save.none.bad": {
+       "type": "string",
+       "description": "原文：认不出来",
+       "maxLength": 400
+      },
+      "save.none.date": {
+       "type": "string",
+       "description": "原文：没写是哪天的",
+       "maxLength": 400
+      },
+      "save.none.images": {
+       "type": "string",
+       "description": "原文：{n} 张图",
+       "maxLength": 400
+      },
+      "save.cap.days": {
+       "type": "string",
+       "description": "原文：DAYS",
+       "maxLength": 400
+      },
+      "save.cap.sync": {
+       "type": "string",
+       "description": "原文：SYNC",
+       "maxLength": 400
+      },
+      "save.say.days": {
+       "type": "string",
+       "description": "原文：第 {n} 天",
+       "maxLength": 400
+      },
+      "save.say.sync": {
+       "type": "string",
+       "description": "原文：{time} 同步",
+       "maxLength": 400
+      },
+      "save.easy": {
+       "type": "string",
+       "description": "原文：EASY",
+       "maxLength": 400
+      },
+      "save.hard": {
+       "type": "string",
+       "description": "原文：HARD",
+       "maxLength": 400
+      },
+      "save.state.ok": {
+       "type": "string",
+       "description": "原文：已同步",
+       "maxLength": 400
+      },
+      "save.state.busy": {
+       "type": "string",
+       "description": "原文：同步中",
+       "maxLength": 400
+      },
+      "save.state.bad": {
+       "type": "string",
+       "description": "原文：没同步上",
+       "maxLength": 400
+      },
+      "save.state.wait": {
+       "type": "string",
+       "description": "原文：等你定",
+       "maxLength": 400
+      },
       "pack.title": {
        "type": "string",
        "description": "原文：主题包",

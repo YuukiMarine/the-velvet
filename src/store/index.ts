@@ -30,7 +30,7 @@ import { chatComplete, getAIConfig, type AIConfig, type AIMessage } from '@/util
 import { keepLocalAISecrets } from '@/utils/aiSecrets';
 import { clearLocalDataCaches } from '@/utils/localCaches';
 import { forgetSyncBook } from '@/services/syncState';
-import { BACKUP_VERSION, BACKUP_TABLE_KEYS, slimSessionRow } from '@/services/backupFormat';
+import { BACKUP_TABLE_KEYS, parseBackup, slimSessionRow } from '@/services/backupFormat';
 import { syncCustomProvider } from '@/utils/aiProviders';
 import { buildSummaryRequest as buildSummaryRequestAI, getActiveSummaryPreset as getActiveSummaryPresetAI, type SummaryRequestData } from '@/utils/summaryAI';
 import {
@@ -3591,56 +3591,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   importData: async (jsonData: string) => {
-    // 1. 解析 JSON（在修改任何数据前提前报格式错误）
-    // 防御性清理：
-    //   - 去掉 UTF-8 BOM（\uFEFF），iOS / 一些文本编辑器会在文件开头插入
-    //   - 去掉两端空白：从分享面板 / 剪贴板拿到的文本可能带换行或制表符
-    //   - 去掉 NULL 字节 \u0000：部分系统的"另存为"或文件往返会注入
-    const cleaned = jsonData
-      .replace(/^\uFEFF/, '')
-      // eslint-disable-next-line no-control-regex -- 就是要剥掉混进备份文本里的 NUL
-      .replace(/\u0000/g, '')
-      .trim();
-
-    let data: Record<string, unknown>;
-    try {
-      data = JSON.parse(cleaned);
-    } catch (e) {
-      // 把真实的 parse 错误暴露出来，便于定位
-      const msg = e instanceof Error ? e.message : String(e);
-      // 从错误消息里抠出 position N，截取该位置前后 20 字节，连同 unicode 码点一并展示
-      const posMatch = /position\s+(\d+)/i.exec(msg);
-      let context = '';
-      if (posMatch) {
-        const pos = Number(posMatch[1]);
-        const from = Math.max(0, pos - 20);
-        const to = Math.min(cleaned.length, pos + 20);
-        const slice = cleaned.slice(from, to);
-        const bad = cleaned.charAt(pos);
-        const code = bad ? `U+${bad.charCodeAt(0).toString(16).padStart(4, '0').toUpperCase()}` : '(文件结尾)';
-        context = `；错误位置附近："${slice}"（位置 ${pos} 处字符：${code}）`;
-      } else {
-        const head = cleaned.slice(0, 80).replace(/\s+/g, ' ');
-        context = `；内容开头："${head}"`;
-      }
-      throw new Error(`JSON 格式错误：${msg}${context}`);
-    }
-
-    // 1.5 认一认是不是一份能导的备份（第 31 批 · PRD §25.3 第 3 条）：以前任何能解析的 JSON 都会先清空本地再写，
-    //     回滚只在抛异常时——空的 / 残缺的 / 别的东西的 JSON 会把数据清掉还报成功
-    if (!data || typeof data !== 'object' || Array.isArray(data)) {
-      throw new Error('这不是靛蓝色房间的备份文件（内容不是一份备份），本机数据没动');
-    }
-    if (Array.isArray((data as { images?: unknown }).images) && !Array.isArray(data.user)) {
-      throw new Error('这是「记录配图」图片包，不是主备份：先导入主备份（velvet-room-backup-日期.json），再到「账号与数据」导入图片包。本机数据没动');
-    }
-    const fileVersion = typeof data._version === 'number' ? data._version : 0;
-    if (fileVersion > BACKUP_VERSION) {
-      throw new Error(`这份备份来自更新版本的 App（格式 v${fileVersion}，这一版只认到 v${BACKUP_VERSION}），请先更新 App 再导入。本机数据没动`);
-    }
-    if (!Array.isArray(data.user) || data.user.length === 0 || !Array.isArray(data.attributes)) {
-      throw new Error('这份备份里没有客人档案或属性，不像是完整的备份，没有导入（本机数据没动）');
-    }
+    // 1. 先认一认是不是一份能导的备份：不是就在这里抛错，本机一个字都没动
+    const data = parseBackup(jsonData);
 
     // 2. 快照当前所有数据，用于失败时恢复。
     //    ⚠️ 逐表手写会漂（FS7 审查实证：旧版快照漏了 ledgerEntries/budgets/assets，

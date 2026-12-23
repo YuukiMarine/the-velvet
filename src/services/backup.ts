@@ -12,7 +12,7 @@
  *     不带聊天原文和吞话片段（navigatorMessages 永不进备份；第 38 批起原文一直留在本机，导入备份时也不清它）。
  *
  * 本文件只做纯函数 / IO（IndexedDB 读取、文件下载/分享、剪贴板、FileReader）；
- * 一切 UI 状态（提示文案、复制成功标记等 setState）由调用方（pages/Account.tsx）自行维护。
+ * 一切 UI 状态（提示文案、复制成功标记等 setState）由调用方（components/account）自行维护。
  */
 import { db } from '@/db';
 import { toLocalDateKey } from '@/store';

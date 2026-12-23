@@ -360,7 +360,7 @@ export function CounselChatModal({ isOpen, onClose, initialMentionId }: Props) {
         onConfirm={() => void handleExitStay()}
         onCancel={() => setExitOpen(false)}
         actions={[
-          { label: '再想想', onClick: () => setExitOpen(false) },
+          { label: '再想想', tone: 'cancel', onClick: () => setExitOpen(false) },
           { label: '先离开一会', tone: 'primary', onClick: () => void handleExitStay() },
           { label: '结束并归档', tone: 'danger', onClick: () => void doArchive() },
         ]}

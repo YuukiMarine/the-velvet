@@ -2,32 +2,8 @@ import type { SyncDiff } from '@/services/sync';
 import { DownloadIcon, UploadIcon } from '@/components/icons';
 import { SheetModal } from '@/components/SheetModal';
 import { DangerButton, Field, SheetActions } from '@/ui/dialog/parts';
-import { tableLabel } from '@/services/syncMerge';
-
-/** 中文表名映射（只展示有差异的条目） */
-const TABLE_LABELS: Record<string, string> = {
-  users: '用户档案',
-  attributes: '五维属性',
-  activities: '成长记录',
-  achievements: '成就',
-  skills: '技能',
-  dailyEvents: '旧版每日事件',
-  dailyDivinations: '每日塔罗',
-  longReadings: '中长期塔罗',
-  fateGlimpses: '窥探命运',
-  stamps: '岁时印章',
-  quests: '委托',
-  settings: '设置',
-  todos: '任务',
-  todoCompletions: '任务完成',
-  summaries: '周/月总结',
-  weeklyGoals: '本周目标',
-  personas: 'Persona',
-  shadows: 'Shadow',
-  battleStates: '战斗状态',
-  confidants: '同伴',
-  confidantEvents: '同伴事件',
-};
+import { tableLabel } from '@/services/backupFormat';
+import { agoText } from '@/utils/ago';
 
 interface Props {
   isOpen: boolean;
@@ -37,17 +13,6 @@ interface Props {
   /** 不整体覆盖，改去「和云端对一对」逐表看、两边都留（第 38 批 i）。不传就不显示这个出口 */
   onReview?: () => void;
   onDismiss: () => void;
-}
-
-function formatTimestamp(d: Date | null): string {
-  if (!d) return '—';
-  const now = Date.now();
-  const diff = now - d.getTime();
-  if (diff < 60_000) return '刚刚';
-  if (diff < 3600_000) return `${Math.floor(diff / 60_000)} 分钟前`;
-  if (diff < 86400_000) return `${Math.floor(diff / 3600_000)} 小时前`;
-  if (diff < 7 * 86400_000) return `${Math.floor(diff / 86400_000)} 天前`;
-  return d.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
 export function SyncDiffDialog({ isOpen, diff, onKeepLocal, onKeepCloud, onReview, onDismiss }: Props) {
@@ -113,7 +78,7 @@ export function SyncDiffDialog({ isOpen, diff, onKeepLocal, onKeepCloud, onRevie
               <ul className="vf-group grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-3 gap-y-2 text-[13px] tabular-nums">
                 {changed.map(t => (
                   <li key={t.key} className="contents">
-                    <span className="truncate">{TABLE_LABELS[t.key] || tableLabel(t.key)}</span>
+                    <span className="truncate">{tableLabel(t.key)}</span>
                     <span className="text-right">本地 {t.localCount}</span>
                     <span className="text-right">云端 {t.cloudCount}</span>
                     <span className="text-right font-black">{t.diff > 0 ? '+' : ''}{t.diff}</span>
@@ -150,7 +115,7 @@ function SummaryCard({ label, total, latest }: { label: string; total: number; l
   return (
     <Field group label={label} className="vf-group">
       <div className="text-[26px] font-black leading-tight tabular-nums">{total}</div>
-      <div className="text-[12px] leading-relaxed">条目总数<br />最新：{formatTimestamp(latest)}</div>
+      <div className="text-[12px] leading-relaxed">条目总数<br />最新：{agoText(latest)}</div>
     </Field>
   );
 }

@@ -1,82 +1,49 @@
-import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useState } from 'react';
-import { Mark } from '@/ui/Mark';
-import { useCloudStore } from '@/store/cloud';
-
 /**
- * 浮动的同步状态徽章。
- * 仅在已登录时呈现，会在以下状态显示：
- *  - syncing：持续显示（紫色 + 转圈）
- *  - success：显示约 2.8 秒后淡出（绿色 + 对勾 + 方向文案）
- *  - error  ：持续显示，直到下次操作（红色 + 警告）
+ * 右下角的同步小条，停在加号键上面：同步中一直在；成了停 2.8 秒自己走；
+ * 没成的话 5 秒后缩成一枚小叹号留着（不占地方，也不会让人以为已经同步了），等下一次同步。
+ * 账号页自己写着同步到哪一步（云端那格存档、「同步」那张卡），在那一页就不再冒出来盖住内容。
  */
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { copyTable, copyText } from '@/i18n/core';
+import { useAppStore } from '@/store';
+import { useCloudStore, type SyncStatus } from '@/store/cloud';
+import { Mark } from '@/ui/Mark';
+import { useUiChannel } from '@/ui/useUiChannel';
+import './syncBadge.css';
+
+const WORDS = copyTable({
+  syncing: { pull: '拉取中…', push: '上传中…', any: '同步中…' },
+  success: { pull: '已从云端拉取', push: '已同步到云端', any: '已同步到云端' },
+  error: { pull: '同步失败', push: '同步失败', any: '同步失败' },
+});
+
 export const SyncStatusBadge = () => {
-  const cloudEnabled = useCloudStore(s => s.cloudEnabled);
-  const cloudUser = useCloudStore(s => s.cloudUser);
-  const status = useCloudStore(s => s.syncStatus);
-  const direction = useCloudStore(s => s.lastSyncDirection);
-  const error = useCloudStore(s => s.lastError);
-
-  const [showSuccess, setShowSuccess] = useState(false);
-
+  const channel = useUiChannel();
+  const inside = useCloudStore((s) => s.cloudEnabled && !!s.cloudUser), status = useCloudStore((s) => s.syncStatus), way = useCloudStore((s) => s.lastSyncDirection), error = useCloudStore((s) => s.lastError);
+  const home = useAppStore((s) => s.currentPage === 'account');
+  /** 这一种状态已经亮够了 */
+  const [seen, setSeen] = useState<SyncStatus | null>(null);
   useEffect(() => {
-    if (status !== 'success') return;
-    setShowSuccess(true);
-    const t = setTimeout(() => setShowSuccess(false), 2800);
-    return () => clearTimeout(t);
+    setSeen(null);
+    if (status !== 'success' && status !== 'error') return;
+    const timer = setTimeout(() => setSeen(status), status === 'success' ? 2800 : 5000);
+    return () => clearTimeout(timer);
   }, [status]);
 
-  if (!cloudEnabled || !cloudUser) return null;
-
-  const visible =
-    status === 'syncing' || status === 'error' || (status === 'success' && showSuccess);
-  if (!visible) return null;
-
-  const variants: Record<'syncing' | 'success' | 'error', { bg: string; icon: React.ReactNode; label: string }> = {
-    syncing: {
-      bg: 'rgba(124,58,237,0.95)',
-      icon: (
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 1.2, repeat: Infinity, ease: 'linear' }}
-          className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full"
-        />
-      ),
-      label: direction === 'pull' ? '拉取中…' : direction === 'push' ? '上传中…' : '同步中…',
-    },
-    success: {
-      bg: 'rgba(34,197,94,0.95)',
-      icon: <Mark name="tick" size={14} />,
-      label: direction === 'pull' ? '已从云端拉取' : '已同步到云端',
-    },
-    error: {
-      bg: 'rgba(239,68,68,0.95)',
-      icon: <Mark name="warn" size={15} />,
-      label: '同步失败',
-    },
-  };
-
-  const v = variants[status as 'syncing' | 'success' | 'error'];
-
+  const now = inside && !home && (status === 'syncing' || status === 'error' || (status === 'success' && seen !== 'success')) ? status : null;
   return (
     <AnimatePresence mode="wait">
-      <motion.div
-        key={`${status}-${direction ?? ''}`}
-        initial={{ opacity: 0, y: 12, scale: 0.9 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 6, scale: 0.95 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 22 }}
-        className="fixed bottom-[calc(6rem+var(--trial-strip-h,0px))] wide:bottom-[calc(1.5rem+var(--trial-float-h,0px))] right-4 z-[80] pointer-events-none"
-      >
-        <div
-          className="px-4 py-2.5 rounded-full flex items-center gap-2.5 text-sm font-medium text-white shadow-xl backdrop-blur-sm"
-          style={{ background: v.bg, boxShadow: '0 10px 30px rgba(0,0,0,0.25)' }}
-          title={status === 'error' ? (error ?? undefined) : undefined}
+      {now && (
+        <motion.div
+          key={now} role="status" data-tone={now} data-small={(now === 'error' && seen === 'error') || undefined} title={now === 'error' ? error ?? undefined : undefined}
+          className={`syb syb-p${channel === 'neutral' ? 0 : channel.slice(1)} pointer-events-none fixed bottom-[calc(10.5rem+var(--trial-strip-h,0px))] right-4 z-[80] wide:bottom-[calc(6.5rem+var(--trial-float-h,0px))]`}
+          initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.18 }}
         >
-          {v.icon}
-          <span>{v.label}</span>
-        </div>
-      </motion.div>
+          {now === 'syncing' ? <i aria-hidden /> : <Mark name={now === 'success' ? 'tick' : 'warn'} size={15} />}
+          <span>{copyText(WORDS[now][way ?? 'any'])}</span>
+        </motion.div>
+      )}
     </AnimatePresence>
   );
 };

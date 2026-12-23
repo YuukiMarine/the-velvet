@@ -24,7 +24,8 @@ type ConfirmTone = 'default' | 'danger' | 'warning';
 export interface ConfirmAction {
   label: string;
   onClick: () => void;
-  tone?: 'default' | 'danger' | 'primary';
+  /** cancel = 什么都不做就走的那条：三套皮都给它画叉 */
+  tone?: 'default' | 'cancel' | 'danger' | 'primary';
 }
 
 export interface ConfirmDialogProps {
@@ -47,7 +48,7 @@ export interface ConfirmDialogProps {
 }
 
 const VIEW = { p3: ConfirmP3, p4: ConfirmP4, p5: ConfirmP5, neutral: ConfirmPlain };
-const KIND: Record<NonNullable<ConfirmAction['tone']>, DialogOption['kind']> = { default: 'plain', primary: 'primary', danger: 'danger' };
+const KIND: Record<NonNullable<ConfirmAction['tone']>, DialogOption['kind']> = { default: 'plain', cancel: 'cancel', primary: 'primary', danger: 'danger' };
 
 export const ConfirmDialog = ({
   isOpen, title = '确认操作', description, children, icon, tone = 'default', confirmText = '确认', cancelText = '取消', onConfirm, onCancel, actions, busy = false, forceDark = false,

@@ -173,7 +173,7 @@ export const ActivitiesView = () => {
         isOpen={!!target} tone="danger" title="确认删除这条记录？" onConfirm={() => setRemoveId(null)} onCancel={() => setRemoveId(null)}
         description={target ? `「${clip(target.description, 40)}」\n「删除并回档」会同时收回这条记录获得的点数；「仅删除条目」只移除记录本身。` : undefined}
         actions={[
-          { label: '取消', onClick: () => setRemoveId(null) },
+          { label: '取消', tone: 'cancel', onClick: () => setRemoveId(null) },
           { label: '仅删除条目', onClick: () => remove(deleteActivityRecordOnly) },
           { label: '删除并回档', tone: 'danger', onClick: () => remove(deleteActivity) },
         ]}

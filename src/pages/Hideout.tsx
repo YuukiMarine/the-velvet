@@ -32,6 +32,7 @@ import { OpsSection } from '@/components/org/OpsSection';
 import { OrgSettingsSheet } from '@/components/org/OrgSettingsSheet';
 import { OrgOnboardingSheet } from '@/components/org/OrgOnboardingSheet';
 import { BondTitle } from '@/components/org/BondTitle';
+import { openAccountAt } from '@/components/account/saves';
 import { LeaderChip, MeetingDayChip, OrgEmptyPanel, OrgLevelLine, OrgLoginPrompt, OrgNoticeBar, OrgSwitcher, SlotLinks } from '@/components/org/OrgHome';
 import { BorrowMaskSheet } from '@/components/org/BorrowMaskSheet';
 import { RosterWall } from '@/components/org/RosterWall';
@@ -102,7 +103,6 @@ export function Hideout() {
   const orgOpsSeen = useCloudSocialStore(s => s.orgOpsSeen);
   const orgId = useCloudSocialStore(s => s.hideoutOrgId);
   const blockedList = useCloudSocialStore(s => s.orgBlocked);
-  const setCurrentPage = useAppStore(s => s.setCurrentPage);
   const rosterView = useAppStore(s => s.settings.orgRosterView ?? 'grid');
   const updateSettings = useAppStore(s => s.updateSettings);
   const view = orgs.find(v => v.org.id === orgId);
@@ -215,7 +215,7 @@ export function Hideout() {
   })();
 
   const body = (() => {
-    if (!signedIn) return <OrgLoginPrompt onLogin={() => setCurrentPage('account')} />;
+    if (!signedIn) return <OrgLoginPrompt onLogin={() => openAccountAt('cloud')} />;
     if (!orgsLoaded) return <OrgPanel seed={9}><div className="text-[13px] font-bold" style={{ color: tone.sub }}>正在找你的组织…</div></OrgPanel>;
     if (!orgs.length) return <OrgEmptyPanel onCreate={() => setHomeMode('create')} onJoin={() => setHomeMode('join')} />;
     if (!view) return null;

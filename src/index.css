@@ -932,11 +932,6 @@ html[data-ios-standalone="true"] {
   border-color: #050505 !important;
   box-shadow: 2.5px 3px 0 #050505 !important;
 }
-/* 账号页「导出成表格 / 文档」里的两个日期框直接排在奶油卡上（不在弹窗里）：「奶油面无描边」的输入件落在奶油卡上等于没有框，
-   看不出那里能写字——压一层浅墨当底（第 38 批 o；夜间的黄主题输入件本来就比卡面深，不动）。 */
-:root:not(.dark)[data-ui-channel="p4"] .readable-export input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) {
-  background-color: rgba(19, 19, 19, 0.06) !important;
-}
 /* ── R19 异空间：战场页永紫（p5 红舞台除外）。频道页头原是各自的墨色，
    在虚空上统一漂白——只圈页头，卡内黑字不受波及 ── */
 .battle-void-head {
@@ -1019,8 +1014,8 @@ html[data-ios-standalone="true"] {
 /* 夜间的绿 / 粉是亮色，压在上面的白字看不清：主色块上的字跟着翻深 */
 :root.dark[data-ui-channel="p3"] .bg-primary.text-white { color: var(--p3r-on); }
 /* 夜间 · 黄频道补漏：半透明白面（bg-white/70 一族）压在紫舞台上泛灰紫，
-   上面的浅字直接没了对比——统一翻成深紫半透明面。 */
-:root.dark[data-ui-channel="p4"] :is([class*="bg-white/"], .bg-white) {
+   上面的浅字直接没了对比——统一翻成深紫半透明面。只认真的有底的：光写了 hover:bg-white/… 的（返回键、几颗小图标）不算。 */
+:root.dark[data-ui-channel="p4"] :is([class^="bg-white/"], [class*=" bg-white/"], [class*="dark:bg-white/"], .bg-white) {
   background-color: rgba(var(--p4-n-card-rgb, 27, 15, 58), 0.78) !important;
 }
 

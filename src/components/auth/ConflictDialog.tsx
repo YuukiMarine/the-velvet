@@ -7,6 +7,7 @@ import { useCloudStore } from '@/store/cloud';
 import { DownloadIcon, UploadIcon } from '@/components/icons';
 import { SheetModal } from '@/components/SheetModal';
 import { AltButton, DangerButton, Field, FormError } from '@/ui/dialog/parts';
+import { agoText } from '@/utils/ago';
 
 interface Props {
   isOpen: boolean;
@@ -152,7 +153,7 @@ export const ConflictDialog = ({ isOpen, onKeepLocal, onKeepCloud, onClose }: Pr
       )}
 
       <p className="mt-2.5 text-[13px] leading-relaxed">
-        被覆盖的一侧将永久消失，无法恢复。若想保险一点，可先到"设置 → 数据管理"导出本机备份。
+        被覆盖的一侧将永久消失，无法恢复。若想保险一点，可以先到「账号与数据」下载一份本机备份。
       </p>
 
       {/* 失败的原因放在两颗按钮上面：放最底下的话，小屏上要再往下滚才看得见 */}
@@ -200,7 +201,7 @@ function SideColumn({ title, name, total, latest, loading, count, other }: {
       <div className="mt-0.5 text-[12px] leading-relaxed">
         {loading ? '读取中…' : `合计 ${total ?? '—'} 条`}
         <br />
-        最近活动：{formatLatest(latest)}
+        最近活动：{agoText(latest)}
       </div>
       <dl className="mt-auto space-y-1 pt-2 text-[13px]">
         {HIGHLIGHT_TABLES.map(t => {
@@ -218,21 +219,6 @@ function SideColumn({ title, name, total, latest, loading, count, other }: {
       </dl>
     </Field>
   );
-}
-
-function formatLatest(d: Date | null | undefined): string {
-  if (!d) return '—';
-  const dt = d instanceof Date ? d : new Date(d);
-  if (isNaN(dt.getTime())) return '—';
-  const diff = Date.now() - dt.getTime();
-  if (diff < 60_000) return '刚刚';
-  if (diff < 3600_000) return `${Math.floor(diff / 60_000)} 分钟前`;
-  if (diff < 86400_000) return `${Math.floor(diff / 3600_000)} 小时前`;
-  if (diff < 7 * 86400_000) return `${Math.floor(diff / 86400_000)} 天前`;
-  const y = dt.getFullYear();
-  const m = String(dt.getMonth() + 1).padStart(2, '0');
-  const day = String(dt.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
 }
 
 const Choice = ({ disabled, loading, onClick, icon, title, subtitle }: {

@@ -38,6 +38,7 @@ import { GoalLine, PRESENCE_NIGHT, SwapFaces, swapTagProps, useStatusSwap } from
 import { SheetModal } from '@/components/SheetModal';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DangerButton, FormError } from '@/ui/dialog/parts';
+import { agoText } from '@/utils/ago';
 
 const ATTR_ORDER: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
 const DEFAULT_ATTR_LABELS: Record<AttributeId, string> = {
@@ -360,7 +361,7 @@ export function OnlineConfidantProfileCard({
                         <div className="mt-0.5 text-base font-black tabular-nums" style={{ color: '#fde68a' }}>{profile.unlockedCount ?? 0}</div>
                       </div>
                     </div>
-                    {profile.lastSyncedAt && <div className="mt-2 text-center text-xs" style={{ color: '#8f86ad' }}>最近同步：{formatLastSync(profile.lastSyncedAt)}</div>}
+                    {profile.lastSyncedAt && <div className="mt-2 text-center text-xs" style={{ color: '#8f86ad' }}>最近同步：{agoText(profile.lastSyncedAt)}</div>}
                   </div>
                 )}
               </div>
@@ -447,18 +448,6 @@ function buildRadarData(profile: CloudProfile | null): {
     })),
     domainMax,
   };
-}
-
-function formatLastSync(d: Date): string {
-  const diff = Date.now() - d.getTime();
-  if (diff < 60_000) return '刚刚';
-  if (diff < 3600_000) return `${Math.floor(diff / 60_000)} 分钟前`;
-  if (diff < 86400_000) return `${Math.floor(diff / 3600_000)} 小时前`;
-  if (diff < 7 * 86400_000) return `${Math.floor(diff / 86400_000)} 天前`;
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
 }
 
 function formatReset(next: Date): string {

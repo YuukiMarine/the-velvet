@@ -135,7 +135,7 @@ export const GhostWords = ({ words, className, style, parallax = true }: { words
   );
 };
 
-/** 节标记：蓝色小斜块 + 标题 + 右侧 meta 槽（variant='blue'：蓝色斜体，account 页「数据管理 · DATA」式；
+/** 节标记：蓝色小斜块 + 标题 + 右侧 meta 槽（variant='blue'：蓝色斜体；
  *  marker='tri'：蓝色实心倒三角 + 黑粗斜体，p3-modal-03「▼ 关键词分析」式） */
 /**
  * 标题底衬三角（用户 2026-08-30 手稿二稿）：主题蓝 80% 的实心不规则长扁三角，
@@ -335,16 +335,6 @@ export const P3Highlight = ({ className, color = 'rgba(255,255,255,0.24)', live 
     </svg>
   );
 };
-
-/** 行内代码片（account 云同步说明的 .env.local / VITE_PB_URL 式） */
-export const CodeChip = ({ children, tone = 'grey' }: { children: ReactNode; tone?: 'grey' | 'cyan' }) => (
-  <code
-    className="px-1.5 py-0.5 font-mono text-[12px] font-bold"
-    style={tone === 'cyan' ? { background: P3R.cyanPale, color: P3R.blueDeep } : { background: 'var(--p3r-chip, #e6edf3)', color: P3R.ink }}
-  >
-    {children}
-  </code>
-);
 
 /** 超大黑斜体节题（今日任务 / 已归档 式），右侧计数槽 */
 export const BigSlantTitle = ({ title, count, className, titleSuffix }: { title: string; count?: ReactNode; className?: string; titleSuffix?: ReactNode }) => (
