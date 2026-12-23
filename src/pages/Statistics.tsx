@@ -3,6 +3,8 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { calcCurrentStreak, calcMaxStreak, streakDates } from '@/utils/streak';
+import { copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 import { BackButton } from '@/components/BackButton';
 import { PageTitle } from '@/components/PageTitle';
 import { PagePlane, PlaneLevel } from '@/components/PagePlane';
@@ -187,7 +189,7 @@ const GrowthCurveP5 = ({ activities }: { activities: ReturnType<typeof useAppSto
           <Area
             type="linear"
             dataKey="total"
-            name="累计点数"
+            name={copyText('累计点数')}
             stroke={P5R.ink}
             strokeWidth={3.4}
             fill={P5R.red}
@@ -401,7 +403,7 @@ const GrowthCurve = ({ activities }: { activities: ReturnType<typeof useAppStore
           <Area
             type="monotone"
             dataKey="total"
-            name="累计点数"
+            name={copyText('累计点数')}
             stroke={primaryColor}
             strokeWidth={2.5}
             fill="url(#growthGrad)"
@@ -743,7 +745,7 @@ export const Statistics = () => {
         <div className="grid grid-cols-2 gap-x-3 gap-y-4">
           <StatCardP5 seed={301} label="累计点数" value={totalPoints} sub="所有属性总和" delay={0.15} />
           <StatCardP5 seed={302} label="记录天数" value={uniqueDays} sub={`共 ${totalRecords} 条记录`} delay={0.2} />
-          <StatCardP5 seed={303} label="最长连续" value={`${maxStreak}天`} sub={todayStreak > 0 ? `当前连续 ${todayStreak} 天` : '继续加油！'} delay={0.25} />
+          <StatCardP5 seed={303} label="最长连续" value={copyFill('{0}天', maxStreak)} sub={todayStreak > 0 ? `当前连续 ${todayStreak} 天` : '继续加油！'} delay={0.25} />
           <StatCardP5 seed={304} label="日均点数" value={avgPerDay} sub={topAttr?.total > 0 ? `最强：${settings.attributeNames[topAttr.id]}` : '平均每日获得'} delay={0.3} />
           <StatCardP5 seed={305} label="成就解锁" value={achievements.filter(a => a.unlocked).length} sub={`共 ${achievements.length} 项`} delay={0.35} />
           <StatCardP5 seed={306} label="技能解锁" value={skills.filter(s => s.unlocked).length} sub={`共 ${skills.length} 项`} delay={0.4} />
@@ -752,7 +754,7 @@ export const Statistics = () => {
         <div className={p3 ? 'grid grid-cols-2 gap-2 sm:grid-cols-4' : 'grid grid-cols-2 gap-3'}>
           <StatCard label="累计点数" value={totalPoints} sub="所有属性总和" delay={0.15} />
           <StatCard label="记录天数" value={uniqueDays} sub={`共 ${totalRecords} 条记录`} delay={0.2} />
-          <StatCard label="最长连续" value={`${maxStreak}天`} sub={todayStreak > 0 ? `当前连续 ${todayStreak} 天` : '继续加油！'} delay={0.25} />
+          <StatCard label="最长连续" value={copyFill('{0}天', maxStreak)} sub={todayStreak > 0 ? `当前连续 ${todayStreak} 天` : '继续加油！'} delay={0.25} />
           <StatCard label="日均点数" value={avgPerDay} sub={topAttr?.total > 0 ? `最强：${settings.attributeNames[topAttr.id]}` : ''} delay={0.3} />
           {/* 成就·技能已解锁（从首页人格指数条挪来） */}
           <StatCard label="成就已解锁" value={achievements.filter(a => a.unlocked).length} sub={`共 ${achievements.length} 项`} delay={0.35} />

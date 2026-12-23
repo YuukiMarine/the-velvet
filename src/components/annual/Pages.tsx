@@ -5,6 +5,7 @@
  * 时间那页红的是四块翻字牌。名字、头像、属性名都是客人自己的，长了就自动收小，不撑破版面。
  */
 import type { CSSProperties, ReactNode } from 'react';
+import { copyText } from '@/i18n/core';
 import type { YearModel } from './art/model';
 import { GROW_X, growTip } from './art/figures';
 import { type View, W, clamp, ems } from './art/kit';
@@ -107,7 +108,7 @@ function Cover({ world, words, sound, next }: PageCtx) {
 function Days({ world, words: { days: w } }: PageCtx) {
   return (
     <>
-      <Tag s="来过的日子" world={world} />
+      <Tag s={copyText('来过的日子')} world={world} />
       <Lead lines={w.lead} world={world} />
       <Num n={String(w.num)} unit="天" />
       <div className="txt"><p className="s1">{w.s1.includes('*') ? <Emph s={w.s1} /> : <Cl s={w.s1} />}</p><p className="s2"><Cl s={w.s2} /></p><p className="key"><Cl s={w.key} /></p></div>
@@ -129,7 +130,7 @@ function Streak({ world, words: { streak: w } }: PageCtx) {
 function Night({ world, words: { night: w } }: PageCtx) {
   return (
     <>
-      <Tag s="最晚的一夜" world={world} />
+      <Tag s={copyText('最晚的一夜')} world={world} />
       <Lead lines={w.lead} world={world} />
       {world === 'red'
         ? <div className="num dg" aria-label={w.clock}>{[...w.clock].map((x, i) => (x === ':' ? <u key={i} aria-hidden><i /><i /></u> : <b key={i} className={`g${i}`} aria-hidden>{x}</b>))}</div>
@@ -155,7 +156,7 @@ function Growth({ world, words: { growth: w }, M, V }: PageCtx) {
   const num = <Num n={`+${w.num}`} unit="点" />;
   return (
     <>
-      <Tag s="长出来的年轮" world={world} />
+      <Tag s={copyText('长出来的年轮')} world={world} />
       <Lead lines={w.lead} world={world} />
       {labs}
       {w.note && <p className="mon"><b>{M.rings ? M.lastRing : 12}</b> 月<span>{w.note}</span></p>}
@@ -167,7 +168,7 @@ function Growth({ world, words: { growth: w }, M, V }: PageCtx) {
 function Trial({ world, words: { trial: w } }: PageCtx) {
   return (
     <>
-      <Tag s="试炼过的时间" world={world} />
+      <Tag s={copyText('试炼过的时间')} world={world} />
       <Lead lines={['坐下来专心做一件事，', '加起来有这么久。']} world={world} />
       <Num n={String(w.num)} unit={w.unit} />
       <div className="txt">{w.s1 && <p className="s1"><Cl s={w.s1} /></p>}{w.s2 && <p className="s2"><Cl s={w.s2} /></p>}</div>
@@ -210,7 +211,7 @@ function Wait({ world, words: { wait: w } }: PageCtx) {
   );
   return (
     <>
-      <Tag s="等到的日子" world={world} />
+      <Tag s={copyText('等到的日子')} world={world} />
       <Lead lines={w.lead} world={world} />
       {w.reached.length > 0 && <ul className="wl">{w.reached.map((x, i) => <li key={i}><b className={long(x.title)}>{x.title}</b><span>{x.when}</span><em>{x.how}</em></li>)}</ul>}
       {world === 'tv' ? wishes : <div className="txt">{wishes}{line && <p className="s2"><Cl s={line} /></p>}</div>}
@@ -239,7 +240,7 @@ function Memory({ world, words: { memory: w }, stream }: PageCtx) {
         : <p>{w.days > 0 && <><b>{w.days}</b> 天<br /></>}<b>{w.records}</b> {w.tail}</p>;
   return (
     <>
-      <Tag s="第一条和最近一条" world={world} />
+      <Tag s={copyText('第一条和最近一条')} world={world} />
       {world === 'tv' && <p className="osd" aria-hidden><svg viewBox="0 0 12 14" width=".8em" height=".9em" fill="currentColor"><path d="M0 0l12 7-12 7Z" /></svg> 播放</p>}
       <div className={`ends${one ? ' one' : ''}`}>
         <div className="e1"><b>{w.first.when}</b><p className={big(w.first.text)}><Cl s={w.first.text} /></p></div>
@@ -258,7 +259,7 @@ function Memory({ world, words: { memory: w }, stream }: PageCtx) {
 function Arcana({ world, words: { arcana: w }, card }: PageCtx) {
   return (
     <>
-      <Tag s="这一年的牌" world={world} />
+      <Tag s={copyText('这一年的牌')} world={world} />
       <Lead lines={w.lead} world={world} />
       <div className="cdw"><div className="cd"><div className="fa">{card ? <img src={card} alt={w.name} draggable={false} /> : <b>{w.name}</b>}</div><div className="bk"><i /></div></div></div>
       <div className="txt"><div className="nm"><i>{w.roman}</i><b>{w.name}</b></div><p className="s1"><Cl s={w.why} /></p>{w.s2 && <p className="s2"><Cl s={w.s2} /></p>}</div>

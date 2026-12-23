@@ -40,6 +40,11 @@ describe('接上的', () => {
     expect(out).toContain("value: '支出'");
     expect(out).toContain("title: '新名字'");
   });
+  it('组件参数里的缺省字；别处的解构缺省不碰', () => {
+    const { out, hits } = run("const A = ({ title = '确认操作', onClose, id = '甲' }) => { const { label = '乙' } = onClose; return <p title={title}>{label}{id}</p>; };");
+    expect(hits).toEqual(['确认操作']);
+    expect(out).toContain('title = __copy("确认操作")');
+  });
   it('手写的查找只记进清单，不再套一层；别的文件自己起的同名函数不算', () => {
     const { hits, out } = run("import { copyTable, copyText } from '@/i18n/core'; import { copyFill } from '@/i18n/source'; const T = copyTable({ a: { id: '甲', label: '标签' }, f: () => '不带参数', g: (n) => '带参数' }); const s = copyText(x ? '一句' : T.a.label); const u = copyFill('还有 {0} 天', n);");
     expect(hits.sort()).toEqual(['标签', '不带参数', '一句', '还有 {0} 天'].sort());

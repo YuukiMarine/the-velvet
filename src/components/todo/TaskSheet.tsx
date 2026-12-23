@@ -127,7 +127,7 @@ export const TaskSheet = ({ open, todoId, onClose }: { open: boolean; /** 编辑
               <Field label="拆成小步" hint={`做完一步，主属性 +${f.points}；全部做完再发收官奖励（SP，碰过的属性各 +1）`} group>
                 <div className="space-y-3">
                   {f.steps.length > 0 && (
-                    <Lines name="小步" placeholder="一个够得着的小步…" items={f.steps.map((s, i) => ({ key: s.id ?? `new-${i}`, text: s.title, done: s.done, mark: s.source === 'ai' ? 'AI' : undefined }))}
+                    <Lines name={copyText('小步')} placeholder="一个够得着的小步…" items={f.steps.map((s, i) => ({ key: s.id ?? `new-${i}`, text: s.title, done: s.done, mark: s.source === 'ai' ? 'AI' : undefined }))}
                       onText={(i, title) => setF((v) => ({ ...v, steps: v.steps.map((s, k) => (k === i ? { ...s, title } : s)) }))} onRemove={(i) => setF((v) => ({ ...v, steps: v.steps.filter((_, k) => k !== i) }))} />
                   )}
                   <div className="flex flex-wrap gap-2">

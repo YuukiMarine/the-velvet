@@ -266,7 +266,7 @@ export const WelcomeModal = () => {
       body: (
         <div className="space-y-5">
           <div>
-            <TalkBox side="them" name="馆长" fresh><>你好，{name.trim()}。既然你踏入了靛蓝色房间，说明你并非等闲之辈。</></TalkBox>
+            <TalkBox side="them" name={copyText('馆长')} fresh><>你好，{name.trim()}。既然你踏入了靛蓝色房间，说明你并非等闲之辈。</></TalkBox>
             <TalkBox side="them" last fresh>作为初次来访的礼遇，馆长将为你的专长赐予一项永久祝福。</TalkBox>
           </div>
           <Field group label="你最擅长的领域" hint={bless ? <>以后每次给「{names[bless]}」加点，都多拿 1 点。</> : '选中的那项，以后每次加点都多拿 1 点。'}>

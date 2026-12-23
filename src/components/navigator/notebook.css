@@ -1,0 +1,16 @@
+/* 记事本：只有排版，颜色和形状全是弹窗标准件的（ui/dialog/parts.css）。最小高度：几页长短差很多，切页时弹层别跟着一伸一缩 */
+.nb { display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); gap: 16px; min-height: 64vh; padding-bottom: 8px; }
+.nb-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; } .nb-blocks { gap: 18px; }
+.nb-lead { display: flex; align-items: center; gap: 12px; } .nb-lead > p { flex: 1; min-width: 0; font-size: 13px; line-height: 1.6; }
+.nb-two { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.nb-none { padding: 26px 18px; font-size: 14px; line-height: 1.6; text-align: center; }
+.nb-scope { overflow-x: auto; margin: 0 -4px; padding: 2px 4px 4px; scrollbar-width: none; } .nb-scope .vf-chips { flex-wrap: nowrap; } .nb-scope .vf-chip { flex: none; }
+.nb-top { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; } .nb-top > .vf-l { margin: 0; } .nb-top > .vf-l > svg { display: inline-block; vertical-align: -2px; } .nb-top > small { flex: 1; font-size: 12px; opacity: .72; font-variant-numeric: tabular-nums; }
+.nb-top > .vf-x { margin: -6px 0; }
+.nb-review { display: grid; gap: 12px; } .nb-review > b { font-size: 15px; } .nb-review small { font-size: 12px; opacity: .8; } .nb-review del { display: block; font-size: 13px; line-height: 1.55; opacity: .66; } .nb-review div > p { font-size: 14px; line-height: 1.6; font-weight: 700; }
+.nb-imp { display: inline-flex; gap: 2px; } .nb-imp > i { width: 6px; height: 8px; background: currentColor; opacity: .26; clip-path: polygon(30% 0, 100% 0, 70% 100%, 0 100%); } .nb-imp > i[data-on] { opacity: 1; }
+.nb-cues { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin-top: 6px; } .vf-entry .nb-cues { font-size: 12px; font-weight: 600; opacity: .84; }
+.nb-own { margin-top: 9px; } .nb-own .vf-chips { gap: 6px; } .nb-own .vf-chip { display: inline-grid; place-items: center; min-width: 36px; min-height: 34px; padding: 4px 9px; font-size: 12px; }
+.nb-edit { display: grid; gap: 9px; } .nb-edit > div { display: flex; justify-content: flex-end; gap: 9px; } .nb-edit button { min-height: 38px; }
+.nb-diary { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; } .nb-diary > small { display: block; font-size: 12px; opacity: .8; }
+.nb-diary > span { display: -webkit-box; overflow: hidden; margin: 3px 0; font-size: 15px; line-height: 1.6; font-weight: 600; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } .nb-diary > span[data-on] { display: block; white-space: pre-wrap; }

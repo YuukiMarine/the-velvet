@@ -1,12 +1,13 @@
 /**
- * 设置里的「主题包」：载入、试穿、停用、导出、删除。新旧两版设置页共用这一块，外层卡片由各自的页面给。
+ * 设置里的「主题包」：载入、试穿、停用、导出、删除。
  *
  * 载入只是把包存下来；真正换上永远先走 15 秒试穿（PackTrialBar），到点没点「保留」就换回去。
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { SheetModal } from '@/components/SheetModal';
 import { AltButton, DangerButton, SheetActions } from '@/ui/dialog/parts';
+import { Btn, Pick, PickGrid, Row, Say } from '@/pages/settings/kit';
 import { t, useCopyVersion } from '@/i18n/core';
 import type { CopyKey } from '@/i18n/zh-CN';
 import { LIMITS } from '@/themepack/contract';
@@ -51,10 +52,7 @@ const Issues = ({ list, max = 6 }: { list: PackIssue[]; max?: number }) => (
   </ul>
 );
 
-export const ThemePackPanel = ({ button }: {
-  /** 主按钮按所在的设置页画：两版设置的按钮长相不一样 */
-  button: (props: { onClick: () => void; busy: boolean; children: ReactNode }) => ReactNode;
-}) => {
+export const ThemePackPanel = () => {
   useCopyVersion();
   const active = usePack();
   const trying = !!usePackTrial();
@@ -96,7 +94,7 @@ export const ThemePackPanel = ({ button }: {
     catch (e) { if (!isShareCancel(e)) setNote(e instanceof Error ? e.message : String(e)); }
   };
   const remove = async (pack: ThemePack) => {
-    if (!sure) { setSure(true); return; }
+    setSure(false);
     await removePack(pack.id);
     setOpen(null);
     refresh();
@@ -105,34 +103,23 @@ export const ThemePackPanel = ({ button }: {
   const p = open?.entry.pack;
   const using = !!p && active?.id === p.id;
   return (
-    <div data-setting-row="themePack">
-      <p className="text-[13px] leading-relaxed text-gray-600 dark:text-gray-400">{t('pack.desc')}</p>
-
-      {packs.length > 0 && (
-        <ul className="mt-3 space-y-1">
-          {packs.map((e) => {
-            const on = active?.id === e.pack.id;
-            return (
-              <li key={e.pack.id}>
-                <button type="button" onClick={() => show({ entry: e, warnings: [], fresh: false })} aria-current={on || undefined} className="flex w-full items-center gap-3 py-1.5 text-left">
-                  <PackThumb pack={e.pack} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-bold text-gray-900 dark:text-white">{e.pack.name}</span>
-                    <span className="mt-0.5 block truncate text-[12px] text-gray-500 dark:text-gray-400">{t('pack.by', { author: e.pack.author, version: e.pack.version })}</span>
-                  </span>
-                  {on && <span className="shrink-0 rounded-full bg-primary px-2.5 py-1 text-[12px] font-bold text-white">{t(trying ? 'pack.trying' : 'pack.using')}</span>}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-        {button({ onClick: () => fileRef.current?.click(), busy, children: busy ? t('pack.importing') : t('pack.import') })}
-        <a href={DOCS_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center text-[13px] font-bold text-gray-700 underline underline-offset-4 dark:text-gray-200">{t('pack.docs')}</a>
-      </div>
-      <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" aria-label={t('pack.import')} data-testid="theme-pack-file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void load(f); }} />
+    <>
+      <Row id="themePack">
+        <div className="cg-stack">
+          <Say>{t('pack.desc')}</Say>
+          {packs.length > 0 && (
+            <PickGrid cols={3} label={t('pack.title')}>
+              {packs.map((e) => {
+                const on = active?.id === e.pack.id;
+                return <Pick key={e.pack.id} on={on} onPick={() => show({ entry: e, warnings: [], fresh: false })} label={e.pack.name} sub={on ? t(trying ? 'pack.trying' : 'pack.using') : e.pack.author} art={<PackThumb pack={e.pack} className="h-[104px] w-[74px]" />} />;
+              })}
+            </PickGrid>
+          )}
+          <Btn disabled={busy} onClick={() => fileRef.current?.click()}>{busy ? t('pack.importing') : t('pack.import')}</Btn>
+          <Say><a href={DOCS_URL} target="_blank" rel="noopener noreferrer" className="cg-link">{t('pack.docs')}</a></Say>
+          <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" aria-label={t('pack.import')} data-testid="theme-pack-file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void load(f); }} />
+        </div>
+      </Row>
 
       <SheetModal
         isOpen={!!open}
@@ -173,7 +160,7 @@ export const ThemePackPanel = ({ button }: {
             {note && <p role="alert" className="text-[13px] text-red-500">{note}</p>}
             <div className="space-y-3">
               <AltButton onClick={() => void exportPack(p)}>{t(open.entry.builtin ? 'pack.export.base' : 'pack.export')}</AltButton>
-              {!open.entry.builtin && <DangerButton onClick={() => void remove(p)}>{sure ? t('pack.remove.confirm') : t('pack.remove')}</DangerButton>}
+              {!open.entry.builtin && <DangerButton onClick={() => setSure(true)}>{t('pack.remove')}</DangerButton>}
             </div>
           </div>
         )}
@@ -182,6 +169,8 @@ export const ThemePackPanel = ({ button }: {
       <SheetModal isOpen={!!failed} onClose={() => setFailed(null)} position="center" title={t('pack.failed')} footer={<SheetActions ok={t('pack.gotIt')} onOk={() => setFailed(null)} />}>
         {failed && <Issues list={failed} max={8} />}
       </SheetModal>
-    </div>
+
+      <ConfirmDialog isOpen={sure} tone="danger" title={t('pack.remove.title', { name: p?.name ?? '' })} description={t('pack.remove.note')} confirmText={t('pack.remove')} onConfirm={() => { if (p) void remove(p); }} onCancel={() => setSure(false)} />
+    </>
   );
 };

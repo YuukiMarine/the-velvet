@@ -1,6 +1,5 @@
 /**
- * 本地提醒设置的状态与动作（第 30 批 b 从 NotificationSettings 抽出来）：
- * 旧版竖排设置页（components/NotificationSettings）和新版宫格设置页（pages/settings/sections/NotificationsSection）共用。
+ * 本地提醒设置的状态与动作；画面在 pages/settings/sections/NotificationsSection。
  * 所有写入走 updateSettings → store.syncNotifications() 自动重排（见 utils/notifications.ts 的「快照 + 前台重排」策略）。
  */
 import { copyTable } from '@/i18n/core';

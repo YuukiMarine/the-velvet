@@ -1,8 +1,8 @@
-/** 属性与成长：逆流 · 属性名称（+ AI 匹配成就 / 技能名）· 等级需求（难度档 / 阈值 / 等级称号） */
+/** 属性与成长：逆流、属性名称（+ AI 匹配成就 / 技能名）、等级需求（难度档 / 阈值 / 等级称号）。每张卡单独导出，旧版竖排按自己的顺序拼 */
 import { useCallback, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { P5AttrGlyph } from '@/components/p5r/kit';
-import { Mark } from '@/ui/Mark';
+import { MiniTag } from '@/ui/dialog/parts';
 import { useAppStore, toLocalDateKey, settingsAfterPendingEdits } from '@/store';
 import { db } from '@/db';
 import { LEVEL_PRESETS } from '@/constants';
@@ -13,88 +13,26 @@ import { generatePresetNameMatches, type PresetNameMatchResult } from '@/utils/p
 import { LevelTitleSheet, PresetNameSheet } from '@/components/settings/AiNameSheets';
 import type { LevelTitleSelection, PresetNameSelection } from '@/components/settings/AiNameSheets';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { Card, Row, Divider, Toggle, Segmented, Btn, Input, useSettingsSkin, skinTokens } from '../kit';
+import { Btn, Card, LinkValue, Note, NumberBox, Pick, PickGrid, Row, Toggle } from '../kit';
 import { ATTRIBUTE_META, AttributeNameField, LevelTitleField } from '../pickers';
 
 const createLevelTitleSelection = (selected: boolean): LevelTitleSelection => ({ knowledge: selected, guts: selected, dexterity: selected, kindness: selected, charm: selected });
 const emptyPresetNameSelection = (): PresetNameSelection => ({ achievements: {}, skills: {} });
+const useSettings = () => useAppStore(useShallow((s) => ({ settings: s.settings, updateSettings: s.updateSettings })));
 
-export const GrowthSection = () => {
-  const { settings, updateSettings, loadData } = useAppStore(useShallow(s => ({ settings: s.settings, updateSettings: s.updateSettings, loadData: s.loadData })));
-  const skin = useSettingsSkin();
-  const t = skinTokens(skin);
-  const isP4 = skin === 'p4';
-  const p5 = skin === 'p5';
+export const CountercurrentCard = ({ index }: { index?: number }) => {
+  const { settings, updateSettings } = useSettings();
+  return (
+    <Card title="逆流" meta="实验性" index={index}>
+      <Row id="countercurrentEnabled" label="逆流" desc="连续 3 日某属性无增长，次日起每天该属性自动 −1，并在首页提前一天预警"
+        control={<Toggle checked={!!settings.countercurrentEnabled} onChange={(on) => updateSettings({ countercurrentEnabled: on, countercurrentEnabledAt: on ? toLocalDateKey() : settings.countercurrentEnabledAt })} aria-label="逆流" />} />
+    </Card>
+  );
+};
 
-  // ── 等级 / 难度 ──
-  const curDifficulty = resolveLevelDifficulty(settings);
-  const applyDifficulty = (d: LevelDifficulty) => {
-    if (d === curDifficulty && settings.levelDifficulty === d) return;
-    const count = settings.levelThresholds.length;
-    const full = [...LEVEL_PRESETS[d].base, ...LEVEL_PRESETS[d].ext];
-    updateSettings({ levelDifficulty: d, levelThresholds: full.slice(0, Math.min(Math.max(count, 5), full.length)) });
-  };
-  const [showLevelWarning, setShowLevelWarning] = useState(false);
-  const [showResetThresholdsConfirm, setShowResetThresholdsConfirm] = useState(false);
-  const [deleteLevelIndex, setDeleteLevelIndex] = useState<number | null>(null);
-
-  // ── 等级称号 ──
-  const [levelTitleRefreshing, setLevelTitleRefreshing] = useState(false);
-  const [levelTitleMessage, setLevelTitleMessage] = useState<string | null>(null);
-  const [levelTitleAttrIndex, setLevelTitleAttrIndex] = useState(0);
-  const [levelTitleSuggestions, setLevelTitleSuggestions] = useState<AttributeLevelTitles | null>(null);
-  const [levelTitleSelection, setLevelTitleSelection] = useState<LevelTitleSelection>(() => createLevelTitleSelection(false));
-  const [levelTitleModalOpen, setLevelTitleModalOpen] = useState(false);
-  const currentLevelTitles = normalizeAttributeLevelTitles(settings.attributeLevelTitles, settings.levelThresholds.length);
-  const activeLevelTitleMeta = ATTRIBUTE_META[levelTitleAttrIndex] ?? ATTRIBUTE_META[0];
-
-  const handleRefreshLevelTitles = useCallback(async () => {
-    if (levelTitleRefreshing) return;
-    setLevelTitleRefreshing(true);
-    setLevelTitleMessage(null);
-    try {
-      const fresh = await settingsAfterPendingEdits(); // 同「AI 匹配」：改完名字直接点也按新名字（第 34 批）
-      const titles = await generateAttributeLevelTitles(fresh, fresh.levelThresholds.length);
-      setLevelTitleSuggestions(titles);
-      setLevelTitleSelection(createLevelTitleSelection(true));
-      setLevelTitleModalOpen(true);
-      setLevelTitleMessage('已生成建议，请选择要刷新的属性');
-    } catch (err) {
-      setLevelTitleMessage(err instanceof Error ? err.message : '刷新等级称号失败');
-    } finally {
-      setLevelTitleRefreshing(false);
-    }
-  }, [levelTitleRefreshing]);
-  const handleCloseLevelTitleModal = useCallback(() => {
-    if (levelTitleRefreshing) return;
-    setLevelTitleModalOpen(false);
-    setLevelTitleSuggestions(null);
-    setLevelTitleSelection(createLevelTitleSelection(false));
-  }, [levelTitleRefreshing]);
-  const handleApplyLevelTitleSuggestions = useCallback(async () => {
-    if (!levelTitleSuggestions || levelTitleRefreshing) return;
-    const selectedIds = ATTRIBUTE_META.map(meta => meta.id).filter(id => levelTitleSelection[id]);
-    if (selectedIds.length === 0) { setLevelTitleMessage('请至少选择一个需要刷新的属性'); return; }
-    setLevelTitleRefreshing(true);
-    setLevelTitleMessage(null);
-    try {
-      const levelCount = settings.levelThresholds.length;
-      const nextTitles = normalizeAttributeLevelTitles(settings.attributeLevelTitles, levelCount);
-      const normalizedSuggestions = normalizeAttributeLevelTitles(levelTitleSuggestions, levelCount);
-      for (const id of selectedIds) nextTitles[id] = [...normalizedSuggestions[id]];
-      await updateSettings({ attributeLevelTitles: nextTitles });
-      setLevelTitleModalOpen(false);
-      setLevelTitleSuggestions(null);
-      setLevelTitleSelection(createLevelTitleSelection(false));
-      setLevelTitleMessage(`已刷新 ${selectedIds.length} 个属性的等级称号`);
-    } catch (err) {
-      setLevelTitleMessage(err instanceof Error ? err.message : '应用等级称号失败');
-    } finally {
-      setLevelTitleRefreshing(false);
-    }
-  }, [levelTitleRefreshing, levelTitleSelection, levelTitleSuggestions, settings.attributeLevelTitles, settings.levelThresholds.length, updateSettings]);
-
-  // ── AI 匹配成就 / 技能名称 ──
+/** AI 按新的属性名给成就 / 技能改名：先出建议、挑着覆写，留一份原名能还原 */
+const usePresetNames = () => {
+  const { settings, updateSettings } = useSettings(), loadData = useAppStore((s) => s.loadData);
   const [presetNameRefreshing, setPresetNameRefreshing] = useState(false);
   const [presetNameMessage, setPresetNameMessage] = useState<string | null>(null);
   const [presetNameSuggestions, setPresetNameSuggestions] = useState<PresetNameMatchResult | null>(null);
@@ -180,136 +118,171 @@ export const GrowthSection = () => {
       setPresetNameRefreshing(false);
     }
   }, [loadData, settings.aiPresetNameBackup, updateSettings]);
+  return {
+    busy: presetNameRefreshing, message: presetNameMessage, backup: hasPresetNameBackup, match: handleRefreshPresetNames, restore: handleRestorePresetNames,
+    sheet: {
+      isOpen: presetNameModalOpen, suggestions: presetNameSuggestions, selection: presetNameSelection, busy: presetNameRefreshing, onClose: handleClosePresetNameModal, onApply: handleApplyPresetNameSuggestions,
+      onToggle: (kind: 'achievements' | 'skills', id: string) => setPresetNameSelection((prev) => ({ ...prev, [kind]: { ...prev[kind], [id]: !prev[kind][id] } })),
+    },
+  };
+};
 
+export const AttributeNamesCard = ({ index }: { index?: number }) => {
+  const { settings, updateSettings } = useSettings(), ai = usePresetNames();
   return (
-    <>
-      <Card title="逆流" meta="实验性" index={0}>
-        <Row id="countercurrentEnabled" glyph="wave" label="逆流" desc="连续 3 日某属性无增长，次日起每天该属性自动 −1，并在首页提前一天预警"
-          control={<Toggle checked={!!settings.countercurrentEnabled} onChange={(enabling) => updateSettings({ countercurrentEnabled: enabling, countercurrentEnabledAt: enabling ? toLocalDateKey() : settings.countercurrentEnabledAt })} aria-label="逆流" />} />
-      </Card>
-
-      <Card title="属性名称" meta="5 维" index={1}>
-        <p className="mb-3 text-[12px] font-semibold" style={{ color: t.sub }}>给五个维度取个贴合你的名字，命名会立刻在整个房间里生效。</p>
-        <div className={p5 ? 'space-y-3.5 pr-1' : 'space-y-2'} data-setting-row="attributeNames">
-          {ATTRIBUTE_META.map((meta, mi) => (
-            <AttributeNameField key={meta.id} id={meta.id} color={meta.color} defaultLabel={meta.defaultLabel} value={settings.attributeNames[meta.id]} index={mi}
-              onCommit={(v) => updateSettings({ attributeNames: { ...settings.attributeNames, [meta.id]: v } })} />
+    <Card title="属性名称" meta="立刻在整个房间里生效" index={index}>
+      <Row id="attributeNames">
+        <div className="cg-attrs">
+          {ATTRIBUTE_META.map((meta, i) => (
+            <AttributeNameField key={meta.id} id={meta.id} color={meta.color} defaultLabel={meta.defaultLabel} value={settings.attributeNames[meta.id]} index={i} onCommit={(v) => updateSettings({ attributeNames: { ...settings.attributeNames, [meta.id]: v } })} />
           ))}
         </div>
-        <div className="mt-3 flex gap-2" data-setting-row="aiPresetNames">
-          <Btn className="flex-1" onClick={handleRefreshPresetNames} disabled={presetNameRefreshing}>{presetNameRefreshing ? '匹配中…' : 'AI 匹配成就 / 技能名称'}</Btn>
-          <Btn tone="soft" onClick={handleRestorePresetNames} disabled={presetNameRefreshing || !hasPresetNameBackup}>还原</Btn>
+      </Row>
+      <Row id="aiPresetNames" label="让成就和技能也换个名字" desc="AI 按你改过的属性名给成就 / 技能起名：先出建议，你挑着覆写，随时能还原">
+        <div className="cg-stack">
+          <Btn onClick={ai.match} disabled={ai.busy}>{ai.busy ? '匹配中…' : 'AI 匹配成就 / 技能名称'}</Btn>
+          {ai.backup && <Btn tone="soft" onClick={ai.restore} disabled={ai.busy}>还原成覆写前的名字</Btn>}
+          {ai.message && <Note>{ai.message}</Note>}
         </div>
-        {presetNameMessage && <p className="mt-2 text-[11px] font-semibold" style={{ color: t.sub }}>{presetNameMessage}</p>}
-        {hasPresetNameBackup && !presetNameMessage && <p className="mt-2 text-[11px] font-semibold" style={{ color: t.accent }}>当前有 AI 覆写记录，可还原到覆写前版本。</p>}
-      </Card>
-
-      <Card title="等级需求" meta={`${settings.levelThresholds.length} / 10 级`} index={2}>
-        <p className="mb-3 text-[12px] font-semibold" style={{ color: t.sub }}>达到对应等级所需的累计点数；数值随时可调，建议保持单调递增。</p>
-        <div data-setting-row="levelDifficulty">
-          <Segmented ariaLabel="难度档" value={curDifficulty}
-            options={[{ value: 'easy', label: `简单 · LV5 需 ${LEVEL_PRESETS.easy.base[4]} 点` }, { value: 'hard', label: `困难 · LV5 需 ${LEVEL_PRESETS.hard.base[4]} 点` }]}
-            onChange={(d) => applyDifficulty(d)} />
-          <p className="mt-1.5 text-[11px] font-semibold" style={{ color: t.sub }}>困难档的等级标签会换成一套专属配色——菜单、同伴塔罗、以及别人看到的你，都认得出来。</p>
-        </div>
-        <div className="mt-3 space-y-1.5" data-setting-row="levelThresholds">
-          {settings.levelThresholds.map((threshold, index) => {
-            const isLast = index === settings.levelThresholds.length - 1;
-            const canRemove = isLast && index >= 5;
-            return (
-              <div key={index} className="flex items-center gap-2">
-                <div className="w-12 shrink-0 text-center">
-                  <div className="text-[9px] font-black tracking-widest" style={{ color: t.sub }}>LV</div>
-                  <div className="text-base font-black leading-tight" style={{ color: isP4 ? t.ink : t.accent }}>{index + 1}</div>
-                </div>
-                <div className="relative min-w-0 flex-1">
-                  <Input type="number" value={threshold} min="0" placeholder="需求点数" aria-label={`LV${index + 1} 需求点数`} className="tabular-nums !pr-9"
-                    onChange={(e) => { const next = [...settings.levelThresholds]; next[index] = parseInt(e.target.value) || 0; updateSettings({ levelThresholds: next }); }} />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold" style={{ color: t.sub }}>点</span>
-                </div>
-                {canRemove ? (
-                  <button type="button" onClick={() => setDeleteLevelIndex(index)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-rose-500" aria-label="移除最高等级" title="移除最高等级"><span className="text-base leading-none">−</span></button>
-                ) : (
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center" title={index < 5 ? 'Lv.1–5 不可删除' : ''} style={{ color: t.sub }}>{index < 5 ? <Mark name="lock" size={13} className="opacity-60" /> : null}</div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        <div className="mt-3 flex gap-2">
-          <Btn className="flex-1" tone="soft" disabled={settings.levelThresholds.length >= 10} onClick={() => { if (settings.levelThresholds.length < 10) setShowLevelWarning(true); }}>+ 添加一级</Btn>
-          <Btn tone="soft" onClick={() => setShowResetThresholdsConfirm(true)} ariaLabel="恢复默认阈值">↺ 默认</Btn>
-        </div>
-        <Divider />
-        <div data-setting-row="levelTitles">
-          <div className="flex items-start gap-3 py-1">
-            <div className="min-w-0 flex-1">
-              <div className="text-[14px] font-black" style={{ color: t.ink }}>等级称号</div>
-              <p className="mt-0.5 text-[11px] font-semibold" style={{ color: t.sub }}>每个属性的 Lv 显示一个四字称号；AI 刷新会先生成建议，再选要应用的属性。</p>
-            </div>
-            <div className="flex shrink-0 gap-1.5">
-              <Btn small onClick={handleRefreshLevelTitles} disabled={levelTitleRefreshing}>{levelTitleRefreshing ? '刷新中' : 'AI 刷新'}</Btn>
-              <Btn small tone="soft" onClick={() => { updateSettings({ attributeLevelTitles: normalizeAttributeLevelTitles(undefined, settings.levelThresholds.length) }); setLevelTitleMessage('已填入默认等级称号'); }}>默认</Btn>
-            </div>
-          </div>
-          {levelTitleMessage && <div className="pt-1 text-[11px] font-semibold" style={{ color: t.sub }}>{levelTitleMessage}</div>}
-          <div className="mt-2 flex items-center gap-2 py-1">
-            <button type="button" onClick={() => setLevelTitleAttrIndex(i => (i + ATTRIBUTE_META.length - 1) % ATTRIBUTE_META.length)} className="flex h-8 w-8 items-center justify-center rounded-lg font-black" style={{ background: t.chip, color: t.ink }} aria-label="上一个属性">‹</button>
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-lg" style={{ background: `${activeLevelTitleMeta.color}1f`, color: activeLevelTitleMeta.color }}><P5AttrGlyph id={activeLevelTitleMeta.id} size={19} color="currentColor" /></div>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[13px] font-black" style={{ color: t.ink }}>{settings.attributeNames[activeLevelTitleMeta.id] || activeLevelTitleMeta.defaultLabel}</div>
-              <div className="text-[9px] font-bold uppercase tracking-[0.18em]" style={{ color: t.sub }}>{activeLevelTitleMeta.id}</div>
-            </div>
-            <button type="button" onClick={() => setLevelTitleAttrIndex(i => (i + 1) % ATTRIBUTE_META.length)} className="flex h-8 w-8 items-center justify-center rounded-lg font-black" style={{ background: t.chip, color: t.ink }} aria-label="下一个属性">›</button>
-          </div>
-          <div className="grid grid-cols-2 gap-2 pt-1">
-            {settings.levelThresholds.map((_, levelIndex) => (
-              <LevelTitleField key={`${activeLevelTitleMeta.id}-${levelIndex}`} level={levelIndex + 1} value={currentLevelTitles[activeLevelTitleMeta.id][levelIndex]}
-                onCommit={(value) => updateSettings({ attributeLevelTitles: patchAttributeLevelTitle(settings.attributeLevelTitles, activeLevelTitleMeta.id, levelIndex, value, settings.levelThresholds.length) })} />
-            ))}
-          </div>
-          <div className="mt-2 flex justify-center gap-1.5">
-            {ATTRIBUTE_META.map((meta, index) => (
-              <button key={meta.id} type="button" onClick={() => setLevelTitleAttrIndex(index)} className="h-1.5 rounded-full transition-all" style={{ width: index === levelTitleAttrIndex ? 20 : 6, background: index === levelTitleAttrIndex ? t.accent : t.chip }} aria-label={`切换到${settings.attributeNames[meta.id] || meta.defaultLabel}`} />
-            ))}
-          </div>
-        </div>
-      </Card>
-
-      <LevelTitleSheet isOpen={levelTitleModalOpen} start={activeLevelTitleMeta.id} suggestions={levelTitleSuggestions} selection={levelTitleSelection} busy={levelTitleRefreshing}
-        onToggle={(id) => setLevelTitleSelection(prev => ({ ...prev, [id]: !prev[id] }))} onClose={handleCloseLevelTitleModal} onApply={handleApplyLevelTitleSuggestions} />
-      <PresetNameSheet isOpen={presetNameModalOpen} suggestions={presetNameSuggestions} selection={presetNameSelection} busy={presetNameRefreshing}
-        onToggle={(kind, id) => setPresetNameSelection(prev => ({ ...prev, [kind]: { ...prev[kind], [id]: !prev[kind][id] } }))} onClose={handleClosePresetNameModal} onApply={handleApplyPresetNameSuggestions} />
-
-      <ConfirmDialog isOpen={showResetThresholdsConfirm} icon="again" title="恢复默认等级阈值？" description={`将等级阈值恢复为${curDifficulty === 'hard' ? '困难' : '简单'}档的 5 级默认配置。`} confirmText="恢复默认" cancelText="取消"
-        onConfirm={() => { updateSettings({ levelThresholds: [...LEVEL_PRESETS[curDifficulty].base] }); setShowResetThresholdsConfirm(false); }} onCancel={() => setShowResetThresholdsConfirm(false)}>
-        <div className="text-center">
-          <div className="mx-auto inline-flex flex-wrap justify-center gap-1.5">
-            {LEVEL_PRESETS[curDifficulty].base.map((v, i) => <span key={i} className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-bold tabular-nums text-primary"><span className="opacity-60">LV{i + 1}</span>{v}</span>)}
-          </div>
-          <p className="mt-3 text-[10px] text-rose-500">若你当前有 Lv.6 及以上自定义等级，它们会一并被清除。</p>
-        </div>
-      </ConfirmDialog>
-
-      <ConfirmDialog isOpen={deleteLevelIndex !== null} tone="danger" icon="warn" title={`移除 Lv.${(deleteLevelIndex ?? 0) + 1}？`} confirmText="确认移除" cancelText="再想想"
-        onConfirm={() => { const idx = deleteLevelIndex; if (idx === null) return; if (idx !== settings.levelThresholds.length - 1 || idx < 5) { setDeleteLevelIndex(null); return; } updateSettings({ levelThresholds: settings.levelThresholds.slice(0, -1) }); setDeleteLevelIndex(null); }}
-        onCancel={() => setDeleteLevelIndex(null)}>
-        <div className="text-center">
-          <p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400">这是当前的最高等级，所需点数 <b className="tabular-nums text-primary">{deleteLevelIndex !== null ? settings.levelThresholds[deleteLevelIndex] ?? 0 : 0}</b>。移除后，已达到此等级的属性会回落到上一级。</p>
-          <p className="mt-2 text-[10px] text-gray-400">（Lv.1–5 为系统保护等级，无法删除。）</p>
-        </div>
-      </ConfirmDialog>
-
-      <ConfirmDialog isOpen={showLevelWarning} icon="warn" title="温馨提示" description="该操作不可逆：前方是未曾有人达到过的领域！" confirmText="继续添加" cancelText="取消"
-        onConfirm={() => {
-          const last = settings.levelThresholds[settings.levelThresholds.length - 1] || 0;
-          const nextLevel = settings.levelThresholds.length + 1;
-          const preset = LEVEL_PRESETS[curDifficulty].ext[nextLevel - 6];
-          const next = preset !== undefined && preset > last ? preset : last + 300;
-          updateSettings({ levelThresholds: [...settings.levelThresholds, next] });
-          setShowLevelWarning(false);
-        }}
-        onCancel={() => setShowLevelWarning(false)} />
-    </>
+      </Row>
+      <PresetNameSheet {...ai.sheet} />
+    </Card>
   );
 };
+
+/** 每个属性一套四字称号：AI 先出建议，再选要应用到哪几项 */
+const useLevelTitles = () => {
+  const { settings, updateSettings } = useSettings();
+  const [levelTitleRefreshing, setLevelTitleRefreshing] = useState(false);
+  const [levelTitleMessage, setLevelTitleMessage] = useState<string | null>(null);
+  const [levelTitleSuggestions, setLevelTitleSuggestions] = useState<AttributeLevelTitles | null>(null);
+  const [levelTitleSelection, setLevelTitleSelection] = useState<LevelTitleSelection>(() => createLevelTitleSelection(false));
+  const [levelTitleModalOpen, setLevelTitleModalOpen] = useState(false);
+
+  const handleRefreshLevelTitles = useCallback(async () => {
+    if (levelTitleRefreshing) return;
+    setLevelTitleRefreshing(true);
+    setLevelTitleMessage(null);
+    try {
+      const fresh = await settingsAfterPendingEdits(); // 同「AI 匹配」：改完名字直接点也按新名字（第 34 批）
+      const titles = await generateAttributeLevelTitles(fresh, fresh.levelThresholds.length);
+      setLevelTitleSuggestions(titles);
+      setLevelTitleSelection(createLevelTitleSelection(true));
+      setLevelTitleModalOpen(true);
+      setLevelTitleMessage('已生成建议，请选择要刷新的属性');
+    } catch (err) {
+      setLevelTitleMessage(err instanceof Error ? err.message : '刷新等级称号失败');
+    } finally {
+      setLevelTitleRefreshing(false);
+    }
+  }, [levelTitleRefreshing]);
+  const handleCloseLevelTitleModal = useCallback(() => {
+    if (levelTitleRefreshing) return;
+    setLevelTitleModalOpen(false);
+    setLevelTitleSuggestions(null);
+    setLevelTitleSelection(createLevelTitleSelection(false));
+  }, [levelTitleRefreshing]);
+  const handleApplyLevelTitleSuggestions = useCallback(async () => {
+    if (!levelTitleSuggestions || levelTitleRefreshing) return;
+    const selectedIds = ATTRIBUTE_META.map(meta => meta.id).filter(id => levelTitleSelection[id]);
+    if (selectedIds.length === 0) { setLevelTitleMessage('请至少选择一个需要刷新的属性'); return; }
+    setLevelTitleRefreshing(true);
+    setLevelTitleMessage(null);
+    try {
+      const levelCount = settings.levelThresholds.length;
+      const nextTitles = normalizeAttributeLevelTitles(settings.attributeLevelTitles, levelCount);
+      const normalizedSuggestions = normalizeAttributeLevelTitles(levelTitleSuggestions, levelCount);
+      for (const id of selectedIds) nextTitles[id] = [...normalizedSuggestions[id]];
+      await updateSettings({ attributeLevelTitles: nextTitles });
+      setLevelTitleModalOpen(false);
+      setLevelTitleSuggestions(null);
+      setLevelTitleSelection(createLevelTitleSelection(false));
+      setLevelTitleMessage(`已刷新 ${selectedIds.length} 个属性的等级称号`);
+    } catch (err) {
+      setLevelTitleMessage(err instanceof Error ? err.message : '应用等级称号失败');
+    } finally {
+      setLevelTitleRefreshing(false);
+    }
+  }, [levelTitleRefreshing, levelTitleSelection, levelTitleSuggestions, settings.attributeLevelTitles, settings.levelThresholds.length, updateSettings]);
+  return {
+    busy: levelTitleRefreshing, message: levelTitleMessage, refresh: handleRefreshLevelTitles,
+    reset: () => { updateSettings({ attributeLevelTitles: normalizeAttributeLevelTitles(undefined, settings.levelThresholds.length) }); setLevelTitleMessage('已填入默认等级称号'); },
+    sheet: {
+      isOpen: levelTitleModalOpen, suggestions: levelTitleSuggestions, selection: levelTitleSelection, busy: levelTitleRefreshing, onClose: handleCloseLevelTitleModal, onApply: handleApplyLevelTitleSuggestions,
+      onToggle: (id: keyof LevelTitleSelection) => setLevelTitleSelection((prev) => ({ ...prev, [id]: !prev[id] })),
+    },
+  };
+};
+
+const MAX_LEVEL = 10;
+export const LevelsCard = ({ index }: { index?: number }) => {
+  const { settings, updateSettings } = useSettings(), ai = useLevelTitles();
+  const difficulty = resolveLevelDifficulty(settings), needs = settings.levelThresholds, top = needs.length;
+  const [ask, setAsk] = useState<'add' | 'drop' | 'reset' | null>(null), [attr, setAttr] = useState(ATTRIBUTE_META[0].id);
+  const titles = normalizeAttributeLevelTitles(settings.attributeLevelTitles, top)[attr];
+  const setNeeds = (levelThresholds: number[]) => updateSettings({ levelThresholds });
+  // 换档只换数值，已经开到第几级不变
+  const setDifficulty = (d: LevelDifficulty) => {
+    if (d === difficulty && settings.levelDifficulty === d) return;
+    const full = [...LEVEL_PRESETS[d].base, ...LEVEL_PRESETS[d].ext];
+    updateSettings({ levelDifficulty: d, levelThresholds: full.slice(0, Math.min(Math.max(top, 5), full.length)) });
+  };
+  const add = () => {
+    const last = needs[top - 1] || 0, preset = LEVEL_PRESETS[difficulty].ext[top - 5];
+    setNeeds([...needs, preset !== undefined && preset > last ? preset : last + 300]);
+    setAsk(null);
+  };
+  return (
+    <Card title="等级需求" meta={`${top} / ${MAX_LEVEL} 级`} index={index}>
+      <Row id="levelDifficulty" label="难度档" desc="困难档的等级标签会换成一套专属配色——菜单、同伴塔罗、以及别人看到的你，都认得出来">
+        <PickGrid label="难度档">
+          <Pick on={difficulty === 'easy'} onPick={() => setDifficulty('easy')} label="简单" sub={`LV5 需 ${LEVEL_PRESETS.easy.base[4]} 点`} />
+          <Pick on={difficulty === 'hard'} onPick={() => setDifficulty('hard')} label="困难" sub={`LV5 需 ${LEVEL_PRESETS.hard.base[4]} 点`} />
+        </PickGrid>
+      </Row>
+      <Row id="levelThresholds" label="每一级要多少点" desc="累计点数，随时可调，一级比一级多就行。LV1–5 不能删" />
+      {needs.map((need, i) => (
+        <Row key={i} label={<span className="cg-lvn">LV{i + 1}</span>}
+          control={<NumberBox unit="点" value={need} min="0" aria-label={`LV${i + 1} 需求点数`} onChange={(e) => { const next = [...needs]; next[i] = parseInt(e.target.value) || 0; setNeeds(next); }} />} />
+      ))}
+      <Row>
+        <div className="cg-acts">
+          <Btn tone="soft" small disabled={top >= MAX_LEVEL} onClick={() => setAsk('add')}>+ 添加一级</Btn>
+          {top > 5 && <Btn tone="soft" small ariaLabel="移除最高等级" onClick={() => setAsk('drop')}>移除 LV{top}</Btn>}
+          <Btn tone="soft" small ariaLabel="恢复默认阈值" onClick={() => setAsk('reset')}>恢复默认</Btn>
+        </div>
+      </Row>
+      <Row id="levelTitles" label="等级称号" desc="每个属性的每一级显示一个四字称号" control={<LinkValue go={false}>{settings.attributeNames[attr]}</LinkValue>}>
+        <div className="cg-stack">
+          <PickGrid cols={5} label="看哪个属性的称号">
+            {ATTRIBUTE_META.map((m) => <Pick key={m.id} on={attr === m.id} onPick={() => setAttr(m.id)} label={settings.attributeNames[m.id] || m.defaultLabel} art={<P5AttrGlyph id={m.id} size={24} color="currentColor" />} />)}
+          </PickGrid>
+          <div className="cg-lvs">
+            {needs.map((_, i) => (
+              <LevelTitleField key={`${attr}-${i}`} level={i + 1} value={titles[i]} onCommit={(v) => updateSettings({ attributeLevelTitles: patchAttributeLevelTitle(settings.attributeLevelTitles, attr, i, v, top) })} />
+            ))}
+          </div>
+          <Btn onClick={ai.refresh} disabled={ai.busy}>{ai.busy ? '正在想…' : '让 AI 重新起一套'}</Btn>
+          <Btn tone="soft" onClick={ai.reset}>填回默认称号</Btn>
+          {ai.message && <Note>{ai.message}</Note>}
+        </div>
+      </Row>
+
+      <LevelTitleSheet start={attr} {...ai.sheet} />
+      <ConfirmDialog isOpen={ask === 'reset'} icon="again" title="恢复默认等级阈值？" description={`回到${difficulty === 'hard' ? '困难' : '简单'}档的 5 级默认数值。${top > 5 ? '你加的 LV6 及以上会一起清掉。' : ''}`} confirmText="恢复默认" cancelText="取消"
+        onConfirm={() => { setNeeds([...LEVEL_PRESETS[difficulty].base]); setAsk(null); }} onCancel={() => setAsk(null)}>
+        <span className="flex flex-wrap justify-center gap-1.5">{LEVEL_PRESETS[difficulty].base.map((v, i) => <MiniTag key={i}>LV{i + 1} · {v}</MiniTag>)}</span>
+      </ConfirmDialog>
+      <ConfirmDialog isOpen={ask === 'drop'} tone="danger" title={`移除 LV${top}？`} description={`这是现在的最高等级，要 ${needs[top - 1] ?? 0} 点。移除后，已经到这一级的属性会回落到上一级。`} confirmText="确认移除" cancelText="再想想" onConfirm={() => { if (top > 5) setNeeds(needs.slice(0, -1)); setAsk(null); }} onCancel={() => setAsk(null)} />
+      <ConfirmDialog isOpen={ask === 'add'} icon="warn" title="温馨提示" description="前方是未曾有人达到过的领域！加上之后，只能从最高一级开始往下移除。" confirmText="继续添加" cancelText="取消" onConfirm={add} onCancel={() => setAsk(null)} />
+    </Card>
+  );
+};
+
+export const GrowthSection = () => (
+  <>
+    <CountercurrentCard index={0} />
+    <AttributeNamesCard index={1} />
+    <LevelsCard index={2} />
+  </>
+);

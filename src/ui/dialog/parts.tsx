@@ -3,6 +3,7 @@
  *   Field 字段（标签 + 控件 + 说明）  Chips 单选 / 多选的小格子  CheckRow 勾选行  FormError 报错条
  *   SheetActions 底部那排按钮  AltButton 正文里的次要按钮  DangerButton 删除这一条  .vf-group 把几项归成一组的底板
  *   WhenInput 日子和几点  Lines 能增减的几行字  AddLine 写一句就加进去  Fold 收起来的一段（更多设置）  Meter 做到哪了的大字牌
+ *   Entry 一条记录（小章 + 一句话 + 小字 + 右边的小按键）
  */
 import { useEffect, useRef, useState } from 'react';
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
@@ -58,14 +59,14 @@ export const CheckRow = ({ checked, onChange, title, hint, disabled }: { checked
   </label>
 );
 
-export interface ChipItem<T> { value: T; label: ReactNode; disabled?: boolean }
+export interface ChipItem<T> { value: T; label: ReactNode; /** label 是图形时给读屏的名字 */ aria?: string; disabled?: boolean; /** 测试钩子之类的 data-* */ attrs?: Record<`data-${string}`, string> }
 /** 一排小格子：单选传一个值，多选传数组。cols = 平分成几列；big = 每格里有好几行字（模式卡） */
 export const Chips = <T extends string | number>({ items, value, onPick, label, cols, big = false, className = '' }: {
   items: ChipItem<T>[]; value: T | T[]; onPick: (v: T) => void; label: string; cols?: number; big?: boolean; className?: string;
 }) => (
   <div role="group" aria-label={label} className={`vf-chips ${big ? 'vf-big' : ''} ${className}`} style={cols ? { display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined}>
     {items.map((it) => (
-      <button key={it.value} type="button" className="vf-chip" disabled={it.disabled} aria-pressed={Array.isArray(value) ? value.includes(it.value) : value === it.value} onClick={() => onPick(it.value)}>{it.label}</button>
+      <button key={it.value} type="button" className="vf-chip" {...it.attrs} disabled={it.disabled} aria-label={it.aria} aria-pressed={Array.isArray(value) ? value.includes(it.value) : value === it.value} onClick={() => onPick(it.value)}>{it.label}</button>
     ))}
   </div>
 );
@@ -134,3 +135,16 @@ export const Meter = ({ big, small, ratio, tags, children }: { big: ReactNode; s
 );
 /** 大字牌、条目上的小标 */
 export const MiniTag = ({ hot = false, children }: { hot?: boolean; children: ReactNode }) => <span className="vf-tag" data-hot={hot || undefined}>{children}</span>;
+
+/** 一条记录：左边一枚小章，中间一句话、小字和别的，右边小按键。gone = 作废了，划掉变淡 */
+export const Entry = ({ face, wide = false, text, note, side, gone = false, fresh = false, attrs, children }: {
+  face?: ReactNode; /** 小章里有两行字（日子） */ wide?: boolean; text?: ReactNode; note?: ReactNode; side?: ReactNode; gone?: boolean; fresh?: boolean; attrs?: Record<`data-${string}`, string | undefined>; children?: ReactNode;
+}) => (
+  <div className="vf-msg vf-entry" data-gone={gone || undefined} data-new={fresh || undefined} {...attrs}>
+    {face && <span className="vf-face" data-wide={wide || undefined}>{face}</span>}
+    <div>{text && <p>{text}</p>}{note && <small>{note}</small>}{children}</div>
+    {side && <div>{side}</div>}
+  </div>
+);
+/** 条目、字段右边的小图标键 */
+export const TinyKey = ({ label, on, onTap, children }: { label: string; on?: boolean; onTap: () => void; children: ReactNode }) => <button type="button" data-plain className="vf-x vf-tiny" aria-label={label} title={label} aria-pressed={on} onClick={onTap}>{children}</button>;

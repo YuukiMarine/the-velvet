@@ -20,7 +20,8 @@ const CJK = /[\u3400-\u9fff\uf900-\ufaff]/;
 const TEXT_PROPS = new Set([
   'placeholder', 'aria-label', 'ariaLabel', 'title', 'alt', 'label', 'desc', 'description', 'hint', 'subtitle', 'sub', 'meta', 'note', 'tip',
   'caption', 'eyebrow', 'heading', 'message', 'confirmText', 'cancelText', 'confirmLabel', 'cancelLabel', 'emptyText', 'emptyTitle', 'emptyHint',
-  'ok', 'cancel',
+  'ok', 'cancel', 'aria', 'text', 'unit', 'lo', 'hi', 'none', 'empty', 'verb', 'zh', 'busyLabel', 'goLabel', 'addLabel', 'proposeLabel', 'faceLabel',
+  'addPlaceholder', 'notePlaceholder', 'messagePlaceholder',
 ]);
 /** 值是「一项或一列选项」的属性：里面的 label / hint 只拿来显示，选中的是 value、key */
 const LIST_PROPS = new Set(['items', 'options', 'actions', 'act', 'off', 'side', 'second']);
@@ -172,6 +173,13 @@ export default function copyPlugin({ types: t }: { types: typeof BabelTypes }, o
         const attr = t.isJSXAttribute(parent) && t.isJSXIdentifier(parent.name) ? parent.name.name : '';
         if (t.isJSXElement(parent) || t.isJSXFragment(parent) || TEXT_PROPS.has(attr)) path.node.expression = wrap(expression);
         else if (LIST_PROPS.has(attr)) wrapList(expression);
+      },
+      /** 组件自带的缺省字：({ title = '确认操作' })。缺省值每次渲染都会重取，换了文案立刻生效 */
+      AssignmentPattern(path) {
+        const { parent, parentPath } = path;
+        if (!t.isObjectProperty(parent) || !t.isIdentifier(parent.key) || !TEXT_PROPS.has(parent.key.name)) return;
+        const pattern = parentPath?.parentPath;
+        if (pattern?.isObjectPattern() && pattern.listKey === 'params') path.node.right = wrap(path.node.right);
       },
       CallExpression(path) {
         const { callee, arguments: args } = path.node;

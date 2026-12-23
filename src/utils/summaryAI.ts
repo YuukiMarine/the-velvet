@@ -124,6 +124,13 @@ ${TOPIC_TAIL}`,
 export const NAVIGATOR_VOICE_ID = 'navigator';
 export const isNavigatorVoice = (id: string | undefined): boolean => !!id && (id === NAVIGATOR_VOICE_ID || id.startsWith(`${NAVIGATOR_VOICE_ID}:`));
 
+/** 现在写总结用的是谁的口吻（设置里那行状态、分组标题右边） */
+export const summaryVoiceName = (settings: Pick<Settings, 'summaryActivePresetId' | 'summaryPromptPresets'>, navigator: string): string => {
+  const id = settings.summaryActivePresetId ?? 'igor', own = settings.summaryPromptPresets?.length ? settings.summaryPromptPresets : DEFAULT_SUMMARY_PROMPT_PRESETS;
+  if (isNavigatorVoice(id)) return `助手 · ${navigator}`;
+  return (FAMILIAR_FACE_PRESETS.find((p) => p.id === id) ?? own.find((p) => p.id === id) ?? own[0]).name;
+};
+
 /** 风格条 / 年度开场要显示的占位（名字由调用方传当前人格名；没传就叫「助手」） */
 export const navigatorVoicePlaceholder = (name = '助手'): SummaryPromptPreset => ({ id: NAVIGATOR_VOICE_ID, name, isBuiltin: true, systemPrompt: '' });
 

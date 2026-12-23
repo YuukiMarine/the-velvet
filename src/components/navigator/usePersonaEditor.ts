@@ -1,9 +1,7 @@
 /**
- * 人格编辑器的状态与动作（第 30 批 b 从 NavigatorSettings 抽出来）：
- * 旧版竖排设置页（NavigatorSettings）和新版宫格设置页（pages/settings/sections/AssistantSection）共用一份逻辑，
- * 只有长相不同。字段口径、保存规则以这里为准。
+ * 人格编辑器的状态与动作；画面在 pages/settings/sections/PersonaSheet。字段口径、保存规则以这里为准。
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { useAppStore } from '@/store';
 import { useNavigatorStore } from '@/store/navigator';
@@ -50,8 +48,11 @@ export const splitTraits = (v: string): string[] =>
 export function usePersonaEditor() {
   const settings = useAppStore((s) => s.settings);
   const [gen, setGen] = useState<GeneratorState>(closedGenerator);
+  /** 第几次打开：AI 写到一半关掉又开了别的人格，迟到的结果不能写进新的这份 */
+  const round = useRef(0);
 
-  const openEditor = (p?: NavigatorPreset) =>
+  const openEditor = (p?: NavigatorPreset) => {
+    round.current += 1;
     setGen(p
       ? {
           ...closedGenerator, open: true, editId: p.id, name: p.name, personaPrompt: p.personaPrompt, avatar: p.avatar ?? 'star',
@@ -62,21 +63,24 @@ export function usePersonaEditor() {
           knowSince: p.knowSince ?? 'always',
         }
       : { ...closedGenerator, open: true });
-  const closeEditor = () => setGen(closedGenerator);
+  };
+  // 内容留着：弹层退场的那一下还要画；下次打开会从头填
+  const closeEditor = () => setGen((s) => ({ ...s, open: false }));
   /** 内置人格（改头像时存的是同 id 的影子行）的喜好写在代码里，不在这里改 */
   const editingBuiltin = !!gen.editId && BUILTIN_NAVIGATOR_PRESETS.some((b) => b.id === gen.editId);
 
   const runGenerate = async () => {
     if (!gen.name.trim()) { setGen((s) => ({ ...s, error: '先给它起个名字' })); return; }
     setGen((s) => ({ ...s, generating: true, error: undefined }));
+    const at = round.current;
     try {
       const text = await generatePersonaPrompt({
         name: gen.name.trim(), callUser: gen.callUser.trim(),
         toneWords: gen.toneWords, coach: gen.coach, freeText: gen.freeText.trim(),
       });
-      setGen((s) => ({ ...s, generating: false, personaPrompt: text }));
+      if (at === round.current) setGen((s) => ({ ...s, generating: false, personaPrompt: text }));
     } catch (e) {
-      setGen((s) => ({ ...s, generating: false, error: e instanceof Error ? e.message : '生成失败' }));
+      if (at === round.current) setGen((s) => ({ ...s, generating: false, error: e instanceof Error ? e.message : '生成失败' }));
     }
   };
 
@@ -85,11 +89,12 @@ export function usePersonaEditor() {
     const prompt = gen.personaPrompt.trim();
     if (!name || !prompt) { setGen((s) => ({ ...s, error: '先把名字和人格设定填好' })); return; }
     setGen((s) => ({ ...s, examplesBusy: true, error: undefined }));
+    const at = round.current;
     try {
       const lines = await generatePersonaExamples(name, prompt, settings);
-      setGen((s) => ({ ...s, examplesBusy: false, examples: lines.join('\n') }));
+      if (at === round.current) setGen((s) => ({ ...s, examplesBusy: false, examples: lines.join('\n') }));
     } catch (e) {
-      setGen((s) => ({ ...s, examplesBusy: false, error: e instanceof Error ? e.message : '生成失败' }));
+      if (at === round.current) setGen((s) => ({ ...s, examplesBusy: false, error: e instanceof Error ? e.message : '生成失败' }));
     }
   };
 
@@ -117,7 +122,7 @@ export function usePersonaEditor() {
       coachStyle: gen.coach,
       knowSince: !editingBuiltin && gen.knowSince === 'fresh' ? 'fresh' : undefined,
     });
-    setGen(closedGenerator);
+    closeEditor();
   };
 
   return { gen, setGen, openEditor, closeEditor, editingBuiltin, runGenerate, runExamples, savePreset };

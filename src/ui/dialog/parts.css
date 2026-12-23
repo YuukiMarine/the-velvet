@@ -67,6 +67,13 @@
 .vf-msg[data-on] { box-shadow: inset 0 0 0 2.5px var(--color-primary); }
 .vf-face { display: grid; width: 42px; height: 42px; flex: none; place-items: center; overflow: hidden; border-radius: 50%; background: var(--color-primary); color: var(--vt-on-accent-hex, #fff); font-size: 17px; font-weight: 900; }
 .vf-face img { width: 100%; height: 100%; object-fit: cover; }
+/* 一条记录（Entry）：比消息行矮，小章也小一号 */
+.vf-entry { align-items: center; gap: 11px; padding: 10px 6px 10px 12px; } .vf-entry > div:nth-last-child(1):not(:only-of-type) { flex: none; } .vf-entry > div:first-of-type { flex: 1; min-width: 0; }
+.vf-entry > .vf-face { width: 36px; height: 36px; } .vf-entry > .vf-face[data-wide] { width: 56px; height: 46px; border-radius: 12px; line-height: 1.1; } .vf-face[data-wide] > :is(b, i) { display: block; font-style: inherit; } .vf-face[data-wide] > b { font-size: 17px; } .vf-face[data-wide] > i { margin-top: -6px; font-size: 11px; opacity: .85; }
+.vf-entry p { font-size: 15px; line-height: 1.5; font-weight: 700; overflow-wrap: anywhere; } .vf-entry small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.5; opacity: .8; }
+.vf-entry[data-gone] { opacity: .66; } .vf-entry[data-gone] p { text-decoration: line-through; }
+.vf-tiny { width: 38px; height: 38px; } .vf-tiny svg { width: 18px; height: 18px; opacity: .8; } .vf-tiny[aria-pressed="true"] { background: var(--fb-go, var(--color-primary)); color: var(--fb-go-ink, #ffffff); clip-path: inset(3px round 10px); } .vf-tiny[aria-pressed="true"] svg { opacity: 1; }
+[data-form="p3"] .vf-tiny[aria-pressed="true"] { clip-path: polygon(9px 3px, calc(100% - 2px) 3px, calc(100% - 9px) calc(100% - 3px), 2px calc(100% - 3px)); } [data-form="p4"] .vf-tiny[aria-pressed="true"] { background: #2d2a25; color: var(--p4-lemon, #fff200); clip-path: circle(16px); } [data-form="p5"] .vf-tiny[aria-pressed="true"] { clip-path: polygon(3px 5px, calc(100% - 3px) 2px, calc(100% - 5px) calc(100% - 3px), 5px calc(100% - 5px)); }
 .vf-new { flex: none; padding: 1px 8px; border-radius: 999px; background: var(--color-primary); color: var(--vt-on-accent-hex, #fff); font-size: 11px; line-height: 1.5; font-weight: 900; }
 
 /* 蓝频道的页面上（白卡、水面）：跟页面按钮一个形状。黄、红的页面皮由 scripts/scopeToForm.js 照弹窗那份自动补 */

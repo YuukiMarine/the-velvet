@@ -1,16 +1,17 @@
 /**
  * 「送达保障」卡的状态与动作（第 38 批 h）：常驻模式开关 + 送达体检 + 一分钟后的测试提醒。
- * 旧版竖排设置页（components/NotificationSettings）和新版宫格设置页（sections/NotificationsSection）共用，各自只管长相。
+ * 画面在 pages/settings/sections/DeliveryCard。
  * 只有安卓、且安装包里有这几个原生方法时 state 才不是 null——是 null 就整张卡不显示。
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { copyTable } from '@/i18n/core';
 import {
   deliveryItems, getResidentState, openSystemSettings, residentSupported, setResident,
   type DeliveryItem, type ResidentState, type SystemSettingsPage,
 } from '@/utils/nativeResident';
 import { scheduleDelayedTestNotification } from '@/utils/notifications';
 
-export const DELIVERY_COPY = {
+export const DELIVERY_COPY = copyTable({
   title: '送达保障',
   lead: '这个 App 没有接厂商推送，提醒全靠手机本地的闹钟。系统把 App 清出后台时，闹钟可能跟着被撤——下面几项放行了，提醒才稳。',
   residentLabel: '常驻模式',
@@ -21,7 +22,7 @@ export const DELIVERY_COPY = {
   testLabel: '一分钟后发一条测试提醒',
   testArmed: '排好了。现在把 App 划掉（或者锁屏放一分钟）：到点收到了，说明划掉后提醒也送得到；没收到就是系统在拦，照上面几项放行后再试一次。',
   testFailed: '没排上——先把通知权限打开。',
-} as const;
+} as const);
 
 export function useDeliveryCheck() {
   const supported = residentSupported();

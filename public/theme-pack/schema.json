@@ -3906,9 +3906,14 @@
        "description": "原文：删除",
        "maxLength": 400
       },
-      "pack.remove.confirm": {
+      "pack.remove.title": {
        "type": "string",
-       "description": "原文：再点一次就删掉",
+       "description": "原文：删除「{name}」？",
+       "maxLength": 400
+      },
+      "pack.remove.note": {
+       "type": "string",
+       "description": "原文：只删这份主题包，你的数据不动。想再用，重新载入一次就好。",
        "maxLength": 400
       },
       "pack.by": {

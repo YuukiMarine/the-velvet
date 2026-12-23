@@ -1,78 +1,49 @@
 /**
- * SoundVolumeRow —— 设置 → 颜色与声音 → 「音量大小」（第 13 轮抽出来）。
- *
- * 三件事：
- *   · 拖动期间用草稿值画滑块（原来受控值在异步写库期间会回跳）；
- *   · 松手 / 键盘松开才落库，并按新音量播一声试听（拖到哪听到哪）；
- *   · 下面一行小字写当前音效走的通道（Web Audio 缓冲 / 元素+增益 / 裸元素）——
- *     iOS 用户截个图就能看出是不是掉进了「音量不可调」的那条路。
+ * 设置 → 声音 →「音量大小」。拖动时滑块走草稿值（受控值在异步写库期间会回跳），松手才落库，并按新音量响一声；
+ * 下面那行小字写着音效走的哪条通道——iOS 用户截个图就能看出是不是掉进了「音量不可调」的那条路。
  */
 import { useEffect, useState } from 'react';
-import { Mark } from '@/ui/Mark';
-import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
+import { useAppStore } from '@/store';
 import { getSoundPipelineInfo, playVolumePreview, type SoundPipelineInfo } from '@/utils/feedback';
-import { Range } from '@/ui/components/Range';
+import { LinkValue, Row, Slide } from '@/pages/settings/kit';
+import { copyTable } from '@/i18n/core';
 
-const LAST_PLAYED_LABEL: Record<NonNullable<SoundPipelineInfo['lastPlayed']>, string> = {
+const LAST_PLAYED_LABEL: Record<NonNullable<SoundPipelineInfo['lastPlayed']>, string> = copyTable({
   'buffer': 'Web Audio 缓冲（音量可调）',
   'element+gain': '原生播放 + 增益（音量可调）',
   'element': '原生播放（本机音量不可调）',
+});
+
+/** 松手 / 键盘松开才提交的滑条：拖动时只改草稿 */
+export const useVolumeDraft = (value: number, commit: (v: number, moved: boolean) => void) => {
+  const [draft, setDraft] = useState<number | null>(null);
+  const done = () => { if (draft === null) return; setDraft(null); commit(draft, draft !== value); };
+  return { shown: draft ?? value, setDraft, bind: { onPointerUp: done, onTouchEnd: done, onBlur: done, onKeyUp: (e: { key: string }) => { if (/^Arrow|^Home$|^End$|^Page/.test(e.key)) done(); } } };
 };
 
 export function SoundVolumeRow() {
-  const { volume, updateSettings } = useAppStore(useShallow(s => ({ volume: s.settings.soundVolume ?? 80, updateSettings: s.updateSettings })));
-  const [draft, setDraft] = useState<number | null>(null);
+  const { volume, updateSettings } = useAppStore(useShallow((s) => ({ volume: s.settings.soundVolume ?? 80, updateSettings: s.updateSettings })));
   const [info, setInfo] = useState<SoundPipelineInfo>(() => getSoundPipelineInfo());
-  const shown = draft ?? volume;
+  const { shown, setDraft, bind } = useVolumeDraft(volume, (v, moved) => { if (moved) void updateSettings({ soundVolume: v }); playVolumePreview(v); });
 
-  // 试听后半秒刷新一次通道信息（播放是异步的，走哪条路要等它跑完才知道）
+  // 试听后等一会儿再看通道（播放是异步的，走哪条路要等它跑完才知道）
   useEffect(() => {
     const t = window.setTimeout(() => setInfo(getSoundPipelineInfo()), 700);
     return () => window.clearTimeout(t);
   }, [volume]);
 
-  const commit = () => {
-    const v = draft;
-    setDraft(null);
-    if (v == null || v === volume) { if (v != null) playVolumePreview(v); return; }
-    void updateSettings({ soundVolume: v });
-    playVolumePreview(v);
-  };
-
-  const pipelineText = !info.webAudio && info.lastPlayed === null
+  const line = !info.webAudio && info.lastPlayed === null
     ? '音效通道：还没播过音效'
     : info.lastPlayed
       ? `音效通道：${LAST_PLAYED_LABEL[info.lastPlayed]}${info.fallbacks > 0 ? ` · 降级 ${info.fallbacks} 次` : ''}`
       : `音效通道：${info.webAudio ? 'Web Audio 就绪' : '无 AudioContext'}`;
-
   return (
-    <div className="bg-gray-50 dark:bg-gray-700 rounded-lg px-4 py-3 space-y-2">
-      <div className="flex items-center justify-between">
-        <div className="text-sm font-medium text-gray-800 dark:text-white">音量大小</div>
-        <span className="text-xs font-semibold tabular-nums text-primary">{shown}%</span>
-      </div>
-      <div className="flex items-center gap-3">
-        <Mark name="quiet" size={18} className="text-gray-400" />
-        <Range
-          min={0}
-          max={100}
-          step={5}
-          value={shown}
-          aria-label="音量大小"
-          onChange={(e) => setDraft(Number(e.target.value))}
-          onPointerUp={commit}
-          onTouchEnd={commit}
-          onKeyUp={(e) => { if (/^Arrow|^Home$|^End$|^Page/.test(e.key)) commit(); }}
-          onBlur={() => { if (draft != null) commit(); }}
-          className="flex-1"
-        />
-        <Mark name="speaker" size={18} className="text-gray-400" />
-      </div>
-      <p className="text-[10px] leading-relaxed text-gray-400 dark:text-gray-500" data-testid="sound-pipeline">
-        松手会响一声试听 · {pipelineText}
-        {info.lastFallback && info.fallbacks > 0 ? `（最近：${info.lastFallback.reason}）` : ''}
-      </p>
-    </div>
+    <Row
+      id="soundVolume" label="音量大小" control={<LinkValue go={false}>{shown}%</LinkValue>}
+      desc={<span data-testid="sound-pipeline">松手会响一声试听 · {line}{info.lastFallback && info.fallbacks > 0 ? `（最近：${info.lastFallback.reason}）` : ''}</span>}
+    >
+      <Slide min={0} max={100} step={5} value={shown} aria-label="音量大小" onChange={(e) => setDraft(Number(e.target.value))} {...bind} />
+    </Row>
   );
 }
