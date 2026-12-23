@@ -511,8 +511,8 @@ export const WelcomeModal = () => {
           ))}
         </ol>
       </Paper>
-      <p className="mt-5 text-[12.5px] font-medium" style={{ color: canAttrs ? SEA.dim : '#ff9ab8' }}>
-        {canAttrs ? '技能和成就里的属性名会跟着改。' : '五个名字都要填'}
+      <p className="mt-5 text-balance text-[12.5px] font-medium" style={{ color: canAttrs ? SEA.dim : '#ff9ab8' }}>
+        {canAttrs ? '之后在设置里还能改，技能和成就里的属性名跟着变。' : '五个名字都要填'}
       </p>
     </Frame>
   ) : scene === 'blessing' ? (
