@@ -508,17 +508,6 @@ export const SlantButton = ({
   );
 };
 
-/** 空态板：浅青大平行四边形 + 居中提示（设计稿「暂无可追踪的信号」区） */
-export const P3EmptySlab = ({ text = '暂无可追踪的信号', className }: { text?: string; className?: string }) => (
-  <div
-    className={`flex min-h-[168px] items-center justify-center px-6 ${className ?? ''}`}
-    // 浅青 wash 走变量（夜间翻深靛 / 粉翻粉；第 33 批：以前写死，夜间字翻浅后看不见）
-    style={{ clipPath: slantClip(26), background: 'rgba(var(--p3r-wash, 199, 231, 244), 0.72)' }}
-  >
-    <span className="text-[16px] font-black" style={{ color: P3R.ink }}>{text}</span>
-  </div>
-);
-
 /** 标题句点：青片 + 洋红小片错位（午夜状态 / 任务 tab 右下的签名符号）
  *  动效（A1）：两片先后戳入（spring 回弹），落定后洋红片低频眨动 + 错位小抖——"活着的句点"；D0 静态 */
 export const TitlePeriod = ({ className, style }: { className?: string; style?: CSSProperties }) => {

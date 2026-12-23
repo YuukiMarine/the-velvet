@@ -263,28 +263,6 @@ export const P4SkyFan = ({ size = 180, className, style, photo = true, flower = 
   </div>
 );
 
-/** 太阳同心环（dashboard 右上）：橙色实心核 + 两圈渐弱环，超出裁切交给父容器 */
-export const P4SunRings = ({ size = 220, className, style }: {
-  size?: number; className?: string; style?: CSSProperties;
-}) => (
-  <div
-    aria-hidden
-    className={`pointer-events-none ${className ?? ''}`}
-    style={{
-      width: size,
-      height: size,
-      borderRadius: '50%',
-      background: `radial-gradient(circle,
-        var(--p4-orange, #f9a11b) 0 30%,
-        #ffb628 30% 44%,
-        rgba(255, 200, 60, 0.55) 44% 58%,
-        rgba(255, 214, 90, 0.3) 58% 72%,
-        transparent 72%)`,
-      ...style,
-    }}
-  />
-);
-
 /** 巨型同心弧环（设计稿签名背景件：橙/浅黄粗环一圈套一圈，中心镂空所以能透出底下的
  *  天空/内容）。dashboard 右上的"太阳"与全站背景装饰共用同一个原语。
  *  rings：[相对半径0~1, 环宽px, 色] 三元组；容器只画环，圆心外的部分交给父级裁切。 */
@@ -368,18 +346,6 @@ export const P4CountPill = ({ children, className }: { children: ReactNode; clas
     {children}
     <P4Sparkle size={15} color="var(--p4-orange, #f9a11b)" className="absolute -right-2 -top-2" />
   </span>
-);
-
-/** 漂浮花空状态（actions 页式）：大奶油花 + 白星闪 + 黑粗文案 */
-export const P4EmptyBloom = ({ text, hint, className }: { text: string; hint?: string; className?: string }) => (
-  <div className={`relative flex flex-col items-center py-8 text-center ${className ?? ''}`}>
-    <span className="relative inline-block">
-      <P4Flower size={66} color="var(--ui-paper)" />
-      <P4Sparkle size={16} color="#ffffff" className="absolute -left-5 top-0" />
-    </span>
-    <p className="mt-3 text-[14px] font-black text-[#131313]">{text}</p>
-    {hint && <p className="mt-1 text-xs font-semibold text-[#131313]/60">{hint}</p>}
-  </div>
 );
 
 /** 天空圆窗（页头右上）：蓝天照片圆 + 黄花。photo=true（默认）走实景素材。

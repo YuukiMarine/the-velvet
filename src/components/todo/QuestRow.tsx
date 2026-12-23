@@ -17,8 +17,8 @@ import { useBoldness } from '@/utils/boldness';
 import { useLongPress } from '@/utils/useLongPress';
 import './quest.css';
 
-/** open 还没做 · next 轮到它了 · done 做完了 · off 没在用（归档、日期没到） */
-export type QuestState = 'open' | 'next' | 'done' | 'off';
+/** open 还没做 · next 轮到它了 · done 做完了 · off 没在用（归档、日期没到） · got 到手了（奖章：比没到手的更亮） */
+export type QuestState = 'open' | 'next' | 'done' | 'off' | 'got';
 
 const digit = (c: string) => c.slice(1);
 const Tick = () => <svg className="qr-tick" viewBox="0 0 16 16" aria-hidden><path d="M1.500 8.600 5 6.300l2.200 2.900L13.200 2.500l1.800 1.700L7.500 14Z" /></svg>;
@@ -113,7 +113,7 @@ export const QuestRow = ({ attr = 'knowledge', name, points, title, glyph, state
   ) : channel === 'p5' ? (
     <span className="q5-mark">
       {next && <span className="q5-turn" aria-hidden>{word}</span>}
-      <span className="q5-chip"><b style={{ fontSize: fitPx(name, 50, 16, 0.5) }}>{name}</b></span>
+      <span className="q5-chip"><b style={{ fontSize: fitPx(name, 41, 16, 0.5) }}>{name}</b></span>
       <span className="q5-num">{done ? <Tick /> : lead0 ?? points}</span>
     </span>
   ) : <span className="q0-ring" data-icon={(glyph || full || points == null) && !done ? '' : undefined} aria-hidden>{done ? <Tick /> : glyph || full || points == null ? icon : null}</span>;
@@ -134,7 +134,7 @@ export const QuestRow = ({ attr = 'knowledge', name, points, title, glyph, state
         {line.length > 0 && <span className="qr-note">{line.map((x, k) => <span key={k}>{x}</span>)}</span>}
       </span>
       {tail || count != null ? (done && channel === 'p5' && !tail ? <Strip text={t('quest.clear')} /> : (
-        <span className="qr-count" data-hot={tail?.hot || undefined} data-word={(tail && !tail.small && !(typeof tail.big === 'string' && /^[\d:]+$/.test(tail.big))) || undefined}>
+        <span className="qr-count" data-hot={tail?.hot || undefined} data-word={(tail && !tail.small && !(typeof tail.big === 'string' && /^[\d:/]+$/.test(tail.big))) || undefined}>
           <span className="qr-figs"><b>{tail ? tail.big : count}</b>{tail ? tail.small && <i>{tail.small}</i> : <i>/{target}</i>}</span>
           {channel === 'p4' && share != null && <span aria-hidden className="q4-gauge"><em style={{ '--p': share } as CSSProperties} /></span>}
         </span>

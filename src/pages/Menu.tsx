@@ -39,6 +39,7 @@ import { useMyPresence } from '@/components/profile/MenuPresence';
 import { resolveLevelDifficulty, hardTagInk } from '@/utils/levelDifficulty';
 import { TrophyIcon } from '@/components/Navigation';
 import { useShadowTime } from '@/utils/dayTime';
+import { deedCounter, isReady, isSkillReady } from '@/utils/achievements';
 import { calcCurrentStreak, streakDates } from '@/utils/streak';
 import { triggerNavFeedback, triggerThemeSwitchFeedback } from '@/utils/feedback';
 import { useBoldness } from '@/utils/boldness';
@@ -211,7 +212,7 @@ const THEME_SWATCHES: { value: ThemeType; label: string; color?: string }[] = [
 ];
 
 export const Menu = () => {
-  const { activities, achievements, skills, attributes, settings, user, setTheme, setCurrentPage, questClaimedTotal } = useAppStore(useShallow(s => ({ activities: s.activities, achievements: s.achievements, skills: s.skills, attributes: s.attributes, settings: s.settings, user: s.user, setTheme: s.setTheme, setCurrentPage: s.setCurrentPage, questClaimedTotal: s.questClaimedTotal })));
+  const { activities, achievements, skills, attributes, settings, user, setTheme, setCurrentPage, questClaimedTotal, todoCompletions, weeklyGoals, confidants, battleState } = useAppStore(useShallow(s => ({ todoCompletions: s.todoCompletions, weeklyGoals: s.weeklyGoals, confidants: s.confidants, battleState: s.battleState, activities: s.activities, achievements: s.achievements, skills: s.skills, attributes: s.attributes, settings: s.settings, user: s.user, setTheme: s.setTheme, setCurrentPage: s.setCurrentPage, questClaimedTotal: s.questClaimedTotal })));
   const bold = useBoldness();
   const t = useT();
   const pack = usePack();
@@ -300,35 +301,11 @@ export const Menu = () => {
 
   const currentStreak = useMemo(() => calcCurrentStreak(streakDates(activities)), [activities]);
 
-  // 待解锁数：与 Settings.tsx 成就入口同一份轻量判定口径——只算「基础属性条件
-  // 已满足但未解锁」的三类（attribute_level / total_points / all_attributes_max），
-  // blessing_* 由用户手动开关、不算待解锁；重计算条件（连续天数等）以成就页为准。
+  // 角标上的数 = 成就页里现在能领的条数
   const totalPendingUnlocks = useMemo(() => {
-    const pendingSkills = skills.filter(s => {
-      if (s.id.startsWith('blessing_')) return false;
-      const attr = attributes.find(a => a.id === s.requiredAttribute);
-      return !!attr && attr.level >= s.requiredLevel && !s.unlocked;
-    }).length;
-    const pendingAchievements = achievements.filter(a => {
-      if (a.unlocked) return false;
-      switch (a.condition.type) {
-        case 'attribute_level': {
-          const attr = attributes.find(x => x.id === a.condition.attribute);
-          return !!attr && attr.level >= a.condition.value;
-        }
-        case 'total_points':
-          return attributes.reduce((s, x) => s + (x.points ?? 0), 0) >= a.condition.value;
-        case 'all_attributes_max':
-          return attributes.filter(x => x.level >= a.condition.value).length >= attributes.length;
-        // 「受人之托」（第 31 批）：领够数了也算待解锁，菜单角标亮起来
-        case 'quests_claimed':
-          return questClaimedTotal >= a.condition.value;
-        default:
-          return false;
-      }
-    }).length;
-    return pendingSkills + pendingAchievements;
-  }, [skills, achievements, attributes, questClaimedTotal]);
+    const count = deedCounter({ attributes, activities, todoCompletions, weeklyGoals, confidants, shadows: battleState?.defeatedShadowLog?.length ?? 0, feats: battleState?.battleFeats ?? [], quests: questClaimedTotal });
+    return skills.filter((s) => isSkillReady(s, attributes)).length + achievements.filter((a) => isReady(a, count)).length;
+  }, [skills, achievements, attributes, activities, todoCompletions, weeklyGoals, confidants, battleState, questClaimedTotal]);
 
   const inShadowTime = useShadowTime();
 

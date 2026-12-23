@@ -15,7 +15,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { FATE_SOURCE_WEIGHT, fateHistoryCandidates, pickWeighted } from '@/utils/fateDraw';
 import { ensureLifeQuestDay, lifeDayKeyOf, normTitle, recordLifeQuestEvent } from '@/utils/lifeQuests';
 import { ensureLifeQuestAttrMap, lifeAttrMapStatus, readLifeQuestAiCard } from '@/utils/lifeQuestAI';
-import { calcMaxStreak, daysSinceFirstRecord, streakDates } from '@/utils/streak';
+import { deedCounter, isReady, isSkillReady } from '@/utils/achievements';
 import { applyUiChannel, syncDarkClass } from '@/ui/channel';
 import { bindPackTheme, leavePack, packTheme } from '@/themepack/runtime';
 import { computeAndSchedule, type NotifSnapshot } from '@/utils/notifications';
@@ -1873,71 +1873,15 @@ export const useAppStore = create<AppState>((set, get) => ({
         const needsStreak = achievements.some(
           a => !a.unlocked && a.condition.type === 'consecutive_days',
         );
-        const activities: Activity[] = needsStreak ? await db.activities.toArray() : [];
-        // 「你的记忆」要第一条记录的日子：用内存里 loadData 读好的全量记录，不为它再扫一遍表
-        // （这条成就要挂一整年，照 needsStreak 那样按需读表等于头一年每记一笔都全表扫描）
-        const needsFirstRecord = achievements.some(a => !a.unlocked && a.condition.type === 'days_since_first_record');
-        const firstRecordDays = needsFirstRecord ? daysSinceFirstRecord(streakDates(get().activities)) : 0;
+        // 用不上连续天数的时候，「你的记忆」要的第一条记录从内存里那份取（它要挂一整年，不为它每记一笔都扫一遍表）
+        const activities: Activity[] = needsStreak ? await db.activities.toArray() : get().activities;
         achievementsSnapshot = achievements;
         attributesSnapshot = attributes;
 
-        matchedAchievements = achievements.filter((achievement) => {
-          if (achievement.unlocked) return false;
-          const progress = (() => {
-            switch (achievement.condition.type) {
-              case 'consecutive_days': {
-                const streak = calcMaxStreak(streakDates(activities));
-                return Math.min(streak, achievement.condition.value);
-              }
-              case 'days_since_first_record':
-                return Math.min(firstRecordDays, achievement.condition.value);
-              case 'total_points': {
-                const total = attributes.reduce((sum, attr) => sum + attr.points, 0);
-                return Math.min(total, achievement.condition.value);
-              }
-              case 'attribute_level': {
-                const attr = attributes.find(a => a.id === achievement.condition.attribute);
-                const level = attr?.level || 0;
-                return Math.min(level, achievement.condition.value);
-              }
-              case 'keyword_match': {
-                return Math.min(achievement.condition.currentProgress || 0, achievement.condition.value);
-              }
-              case 'all_attributes_max': {
-                const maxLevelCount = attributes.filter(attr => attr.level >= achievement.condition.value).length;
-                return Math.min(maxLevelCount, attributes.length);
-              }
-              case 'todo_completions': {
-                const total = todoCompletions.reduce((sum, item) => sum + item.count, 0);
-                return Math.min(total, achievement.condition.value);
-              }
-              case 'weekly_goal_completions': {
-                const completedCount = weeklyGoals.filter(g => g.completed).length;
-                return Math.min(completedCount, achievement.condition.value);
-              }
-              case 'confidants_at_level': {
-                const minLv = achievement.condition.minLevel ?? 1;
-                const qualifying = get().confidants.filter(
-                  c => !c.archivedAt && c.intimacy >= minLv,
-                ).length;
-                return Math.min(qualifying, achievement.condition.value);
-              }
-              // 第 31 批：「受人之托」也进「新解锁」提示（以前落 default 0，够数了也没人告诉你）
-              case 'quests_claimed':
-                return Math.min(get().questClaimedTotal, achievement.condition.value);
-              default:
-                return 0;
-            }
-          })();
-          return progress >= achievement.condition.value;
-        });
-
-        matchedSkills = skills.filter((skill) => {
-          if (skill.unlocked) return false;
-          if (skill.id.startsWith('blessing_')) return false;
-          const attr = attributes.find(a => a.id === skill.requiredAttribute);
-          return !!attr && attr.level >= skill.requiredLevel;
-        });
+        const st = get();
+        const count = deedCounter({ attributes, activities, todoCompletions, weeklyGoals, confidants: st.confidants, shadows: st.battleState?.defeatedShadowLog?.length ?? 0, feats: st.battleState?.battleFeats ?? [], quests: st.questClaimedTotal });
+        matchedAchievements = achievements.filter((a) => isReady(a, count));
+        matchedSkills = skills.filter((s) => isSkillReady(s, attributes));
       },
     );
     // 引用快照以免 TS 判定为未使用（保留语义，便于未来扩展）
@@ -1997,54 +1941,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   unlockAchievement: async (achievementId: string) => {
     const achievement = await db.achievements.get(achievementId);
     if (achievement && !achievement.unlocked) {
-      const attributes = await db.attributes.toArray();
-      const todoCompletions = await db.todoCompletions.toArray();
-      const activities = await db.activities.toArray();
-      const weeklyGoalsAll = await db.weeklyGoals.toArray();
-      const questsAll = await db.quests.toArray();
-      const progress = (() => {
-        switch (achievement.condition.type) {
-          case 'quests_claimed':
-            return questsAll.filter(q => !!q.claimedAt).length;
-          case 'consecutive_days':
-            return calcMaxStreak(streakDates(activities));
-          case 'days_since_first_record':
-            return daysSinceFirstRecord(streakDates(activities));
-          case 'total_points':
-            return attributes.reduce((sum, attr) => sum + attr.points, 0);
-          case 'attribute_level': {
-            const attr = attributes.find(a => a.id === achievement.condition.attribute);
-            return attr?.level || 0;
-          }
-          case 'keyword_match':
-            return achievement.condition.currentProgress || 0;
-          case 'all_attributes_max':
-            return attributes.filter(attr => attr.level >= achievement.condition.value).length;
-          case 'todo_completions':
-            return todoCompletions.reduce((sum, item) => sum + item.count, 0);
-          case 'weekly_goal_completions':
-            return weeklyGoalsAll.filter(g => g.completed).length;
-          case 'confidants_at_level': {
-            const minLv = achievement.condition.minLevel ?? 1;
-            return get().confidants.filter(c => !c.archivedAt && c.intimacy >= minLv).length;
-          }
-          case 'battle_feat': {
-            // 批4 战场成就组：事实源 = BattleState.battleFeats（recordBattleFeat 写入）
-            const feats = get().battleState?.battleFeats ?? [];
-            return achievement.condition.feat && feats.includes(achievement.condition.feat) ? 1 : 0;
-          }
-          // 击破累计：事实源 = BattleState.defeatedShadowLog（与成就页 getProgress 同口径）。
-          // 此前漏了这一 case → 落 default 0 → 卡片显示"已达成，点击解锁"但这里被 progress<value
-          // 挡回，点了永远没反应（用户上报"已完成的成就无法解锁"）。
-          case 'shadow_defeats':
-            return get().battleState?.defeatedShadowLog?.length ?? 0;
-          default:
-            return 0;
-        }
-      })();
-      if (progress < achievement.condition.value) {
-        return;
-      }
+      // 领之前从库里重新数一遍，不信页面上那份
+      const [attributes, todoCompletions, activities, weeklyGoals, quests] = await Promise.all([db.attributes.toArray(), db.todoCompletions.toArray(), db.activities.toArray(), db.weeklyGoals.toArray(), db.quests.filter((q) => !!q.claimedAt).count()]);
+      const { confidants, battleState } = get();
+      if (!isReady(achievement, deedCounter({ attributes, activities, todoCompletions, weeklyGoals, confidants, shadows: battleState?.defeatedShadowLog?.length ?? 0, feats: battleState?.battleFeats ?? [], quests }))) return;
       await db.achievements.update(achievementId, { 
         unlocked: true, 
         unlockedDate: new Date() 

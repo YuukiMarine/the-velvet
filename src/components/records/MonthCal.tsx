@@ -6,8 +6,8 @@
  *   自定义 —— 圆角卡和圆点
  * 点一天看那天的，再点一次收起来；左右划换月；点月份挑年月、挑要不要标重要的事和截止日。
  */
-import { useMemo, useRef, useState } from 'react';
-import type { CSSProperties, PointerEvent, ReactNode } from 'react';
+import { useMemo, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { SheetModal } from '@/components/SheetModal';
 import { getLocale, t, useCopyVersion } from '@/i18n/core';
 import { toLocalDateKey } from '@/store';
@@ -17,6 +17,7 @@ import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { triggerLightHaptic } from '@/utils/feedback';
 import { moonLitPath, moonPhaseOf } from '@/utils/moonPhase';
+import { useFlick } from '@/utils/useFlick';
 import { City, CutText, Dagger } from './city';
 import { isKeyRecord, pointsOf } from './kinds';
 import './month.css';
@@ -96,15 +97,7 @@ export const MonthCal = ({ activities, deadlines, selected, onSelect, children }
   };
   const turn = (step: 1 | -1) => { triggerLightHaptic(); go(month0(new Date(y, m + step, 1))); };
 
-  // 左右划换月：只看抬手时划了多远。划完那一下不算点了哪天
-  const from = useRef<{ x: number; y: number } | null>(null), swiped = useRef(false);
-  const down = (e: PointerEvent) => { swiped.current = false; from.current = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY }; };
-  const up = (e: PointerEvent) => {
-    const a = from.current; from.current = null;
-    if (!a) return;
-    const dx = e.clientX - a.x, dy = e.clientY - a.y;
-    if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6) { swiped.current = true; turn(dx < 0 ? 1 : -1); }
-  };
+  const flick = useFlick(turn);
 
   const word = new Date(y, m, 1).toLocaleDateString('en-US', { month: 'long' }).toUpperCase();
   const week = Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(lang, { weekday: 'narrow' }));
@@ -133,7 +126,7 @@ export const MonthCal = ({ activities, deadlines, selected, onSelect, children }
         <button type="button" className="mc-go" data-next onClick={() => turn(1)} aria-label={t('record.cal.next')}><i aria-hidden /></button>
       </div>
       <div className="mc-week" aria-hidden>{week.map((w, i) => <span key={i} data-tone={i === 0 ? 'sun' : i === 6 ? 'sat' : undefined}>{channel === 'p5' ? <CutText text={w} size={13} w={26} h={20} mid /> : <b>{w}</b>}</span>)}</div>
-      <div key={prefix} className="mc-grid" data-way={way || undefined} onPointerDown={down} onPointerUp={up} onPointerCancel={() => { from.current = null; }}>
+      <div key={prefix} className="mc-grid" data-way={way || undefined} {...flick}>
         {rows.map((row, r) => (
           <div key={r} className="mc-row" style={{ '--r': r } as CSSProperties}>
             {row.map((d, c) => d ? (
@@ -141,7 +134,7 @@ export const MonthCal = ({ activities, deadlines, selected, onSelect, children }
                 key={d.key} type="button" className="mc-day" data-cal-day={d.key} data-today={d.today || undefined} data-ahead={d.ahead || undefined} data-kept={d.count > 0 || undefined} data-told={(selected === d.key && d.pts > 0) || undefined}
                 data-tone={c === 0 ? 'sun' : c === 6 ? 'sat' : undefined} aria-pressed={selected === d.key} aria-current={d.today ? 'date' : undefined} aria-label={say(d)}
                 style={{ '--p': d.share, '--c': c, '--n': d.n } as CSSProperties}
-                onClick={() => { if (swiped.current) { swiped.current = false; return; } onSelect(selected === d.key ? null : d.key); }}
+                onClick={() => onSelect(selected === d.key ? null : d.key)}
               >
                 <span aria-hidden className="mc-fill" />
                 {channel === 'p5' ? <CutText className="mc-num" text={String(d.n)} size={25} w={40} h={34} mid /> : <b className="mc-num">{d.n}</b>}

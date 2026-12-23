@@ -130,7 +130,7 @@
   --p3r-bg: #0a1196; --p3r-panel: #1426b4; --p3r-panel-glass: rgba(18, 32, 176, .94); --p3r-ink: #ffffff; --p3r-ink-soft: #d3e4ff; --p3r-grey: #a8c0ff; --p3r-blue: #4db4ff; --p3r-blue-deep: #8fd0ff;
   --p3r-cyan: #13dcf5; --p3r-cyan-pale: #1f43cc; --p3r-cyan-faint: #1631bd; --p3r-cyan-rgb: 19, 220, 245; --p3r-ghost: rgba(2, 3, 40, .3); --p3r-row: rgba(20, 38, 180, .9); --p3r-row-alt: rgba(14, 26, 158, .92);
   --p3r-field: rgba(3, 5, 74, .62); --p3r-field-focus: #ffffff; --p3r-ph: #8ea6ee; --p3r-chip: #2038c4; --p3r-chip-stripe: rgba(255, 255, 255, .08); --p3r-track: rgba(255, 255, 255, .22); --p3r-wash: 40, 84, 226;
-  --p3r-blank: rgba(10, 18, 140, .6); --p3r-claim: #6b4a00; --p3r-blessing-ink: #ffd968; --p3r-skill-locked: #1424a4; --p3r-skill-badge: #3850c8; --p3r-skill-ready: rgba(77, 180, 255, .2); --p3r-statstrip: rgba(10, 18, 140, .7); --p3r-statstrip-div: rgba(255, 255, 255, .16);
+  --p3r-blank: rgba(10, 18, 140, .6); --p3r-statstrip: rgba(10, 18, 140, .7); --p3r-statstrip-div: rgba(255, 255, 255, .16);
   --p3r-wheel-bar: #1a30c0; --p3r-bar-ghost: rgba(77, 180, 255, .22); --p3r-velvet: rgba(77, 180, 255, .5); --p3r-star-ring-pale: #2a49d6; --p3r-star-ring-deep: #0a1290; --p3r-magenta: #ff5c94; --p3r-pact-veil: rgba(4, 8, 66, .3);
   --p3r-sheet-grad: linear-gradient(178deg, #1426b4 0%, #0c17a0 60%, #0a1088 100%); --p3r-veil-grad: linear-gradient(180deg, rgba(8, 14, 130, .4) 0%, rgba(8, 14, 130, .84) 58%, rgba(8, 12, 116, .95) 100%);
   --ui-bg: #0a1196; --ui-surface: #1426b4; --ui-surface-ink: #ffffff; --ui-paper: #1426b4; --ui-ink: #ffffff; --ui-muted: #a8c0ff; --ui-accent: #4db4ff; --ui-line: rgba(255, 255, 255, .2);
@@ -140,7 +140,7 @@
   --p3r-on: #6b0644;
   --color-primary: #ffb0d8; --color-primary-rgb: 255 176 216;
   --p3r-bg: #8f0d58; --p3r-panel: #b01a6e; --p3r-panel-glass: rgba(166, 22, 102, .94); --p3r-ink-soft: #ffdcee; --p3r-grey: #ffb6da; --p3r-blue: #ffb0d8; --p3r-blue-deep: #ffd3ea; --p3r-cyan: #ffd0ea; --p3r-cyan-pale: #c22a80; --p3r-cyan-faint: #a5176a; --p3r-cyan-rgb: 255, 208, 234;
-  --p3r-row: rgba(176, 26, 110, .9); --p3r-row-alt: rgba(150, 16, 92, .92); --p3r-field: rgba(70, 2, 42, .55); --p3r-ph: #f3a3cd; --p3r-chip: #c02c80; --p3r-wash: 214, 60, 142; --p3r-blank: rgba(130, 10, 78, .6); --p3r-skill-locked: #9a1261; --p3r-skill-badge: #cf4c94; --p3r-skill-ready: rgba(255, 176, 216, .2); --p3r-statstrip: rgba(120, 8, 72, .7);
+  --p3r-row: rgba(176, 26, 110, .9); --p3r-row-alt: rgba(150, 16, 92, .92); --p3r-field: rgba(70, 2, 42, .55); --p3r-ph: #f3a3cd; --p3r-chip: #c02c80; --p3r-wash: 214, 60, 142; --p3r-blank: rgba(130, 10, 78, .6); --p3r-statstrip: rgba(120, 8, 72, .7);
   --p3r-wheel-bar: #b52273; --p3r-bar-ghost: rgba(255, 176, 216, .22); --p3r-velvet: rgba(255, 176, 216, .5); --p3r-star-ring-pale: #cf3f8d; --p3r-star-ring-deep: #7a0a4c; --p3r-magenta: #ffd0a8; --p3r-pact-veil: rgba(66, 4, 40, .3);
   --p3r-sheet-grad: linear-gradient(178deg, #b01a6e 0%, #98115f 60%, #800b50 100%); --p3r-veil-grad: linear-gradient(180deg, rgba(128, 11, 80, .4) 0%, rgba(128, 11, 80, .84) 58%, rgba(110, 8, 68, .95) 100%);
   --ui-bg: #8f0d58; --ui-surface: #b01a6e; --ui-paper: #b01a6e; --ui-muted: #ffb6da; --ui-accent: #ffb0d8;
@@ -161,12 +161,10 @@
 :root.dark[data-theme="pink"] .p3-sea[data-form="p3"] { --fk-on: #ff9ed0; --fk-tick: #2a0725; --fb-go: #fff0f8; --fb-go-ink: #96104f; --fb-back: rgba(20, 2, 16, .7); }
 :root:not(.dark)[data-ui-channel="p3"] .p3-sea :is(.bg-white, [class*="dark:bg-gray-900"], .bg-gray-50, .bg-gray-100, [class*="bg-gray-50/"], [class*="dark:bg-gray-800"]) { background-color: var(--sea-item) !important; }
 :root:not(.dark)[data-ui-channel="p3"] .p3-sea :is(.bg-gray-200, .bg-gray-300) { background-color: var(--sea-item-2) !important; }
-:root:not(.dark)[data-ui-channel="p3"] .p3-sea :is(.text-gray-900, .text-gray-800, .text-gray-700, .text-black, [class*="text-[#0a1230]"]) { color: var(--sea-ink) !important; }
+:root:not(.dark)[data-ui-channel="p3"] .p3-sea :is(.text-gray-900, .text-gray-800, .text-gray-700, .text-black) { color: var(--sea-ink) !important; }
 :root:not(.dark)[data-ui-channel="p3"] .p3-sea :is(.text-gray-600, .text-gray-500) { color: var(--sea-ink-2) !important; }
 :root:not(.dark)[data-ui-channel="p3"] .p3-sea :is(.text-gray-400, .text-gray-300) { color: var(--sea-ink-3) !important; }
 :root:not(.dark)[data-ui-channel="p3"] .p3-sea :is(.border-gray-100, .border-gray-200, .border-gray-300, [class*="dark:border-gray-800"], [class*="dark:border-gray-700"]) { border-color: var(--sea-line) !important; }
-:root:not(.dark)[data-ui-channel="p3"] .p3-sea :is([class*="text-[#1b57ff]"], [class*="text-[#0a3bd6]"]) { color: var(--p3r-blue) !important; }
-:root:not(.dark)[data-ui-channel="p3"] .p3-sea [class*="bg-[#cfeaf6]"] { background-color: var(--p3r-cyan-pale) !important; }
 
 /* 红：黑气泡里的格子（确认窗）是一块白纸片，不用再套黑框 */
 [data-form="p5"] .c5-extra { --fc-paint: linear-gradient(225deg, var(--p5-red, #c00008) 10px, transparent 10.5px), #ffffff; --fc-on-paint: linear-gradient(225deg, var(--p5-red-lit, #d40010) 20px, transparent 20.5px), #ffffff; --fc-frame: 0px; }

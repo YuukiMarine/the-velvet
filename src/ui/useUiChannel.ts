@@ -2,7 +2,7 @@
  * useUiChannel —— 订阅 <html data-ui-channel> 的响应式频道值。
  *
  * 频道由 store 在 data-theme 写点同步挂载（src/ui/channel.ts）；原语组件用本 hook
- * 自动继承当前频道，也可被显式 channel prop 覆盖（见各 Persona* 组件）。
+ * 自动继承当前频道。
  * 用 useSyncExternalStore + MutationObserver：与页面里既有的 data-theme 观察者
  * 同一套模式，但集中一处、去重订阅。
  *
@@ -32,3 +32,9 @@ export const useUiChannel = (): UIChannel => {
   const root = useSyncExternalStore(subscribe, getSnapshot);
   return scoped ?? root;
 };
+
+/** 页面上自带底色的一整块板（技能表、图鉴）：里面的按钮、圆片按弹窗那套画。蓝频道的弹窗是深蓝底，字和控件一起走深色 */
+export const boardProps = (channel: UIChannel, className: string): { className: string; 'data-form'?: string } => ({
+  className: channel === 'p3' ? `${className} p3-sea dark` : className,
+  'data-form': formAttr(channel),
+});

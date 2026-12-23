@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db';
 import { MAJOR_ARCANA } from '@/constants/tarot';
+import { toLocalDateKey } from '@/store';
 import { seasonMarksOfYear, seasonPagesOf, type SeasonMark, type SeasonPage } from '@/utils/calendar';
 import type { SeasonStamp, TarotOrientation } from '@/types';
 
@@ -38,7 +39,7 @@ export function useTarotCollection(): TarotCollection {
     if (rows) {
       for (const d of rows.daily) if (d.cardId) bump(entries, d.cardId, d.orientation, d.date);
       for (const r of rows.longs) {
-        const date = new Date(r.createdAt).toISOString().slice(0, 10);
+        const date = toLocalDateKey(new Date(r.createdAt));
         for (const p of r.picked ?? []) if (p?.cardId) bump(entries, p.cardId, p.orientation, date);
       }
     }

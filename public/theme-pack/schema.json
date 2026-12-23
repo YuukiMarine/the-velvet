@@ -2261,6 +2261,481 @@
        "description": "原文：{n} 条鼓励正在审核",
        "maxLength": 400
       },
+      "award.word": {
+       "type": "string",
+       "description": "原文：AWARD",
+       "maxLength": 400
+      },
+      "award.name": {
+       "type": "string",
+       "description": "原文：成就",
+       "maxLength": 400
+      },
+      "award.shout": {
+       "type": "string",
+       "description": "原文：NEW AWARD!",
+       "maxLength": 400
+      },
+      "award.got": {
+       "type": "string",
+       "description": "原文：已达成",
+       "maxLength": 400
+      },
+      "award.all": {
+       "type": "string",
+       "description": "原文：共",
+       "maxLength": 400
+      },
+      "award.say.ready": {
+       "type": "string",
+       "description": "原文：有 {n} 个达成了，点一下领走",
+       "maxLength": 400
+      },
+      "award.say.half": {
+       "type": "string",
+       "description": "原文：再来 {n} 个就过半了",
+       "maxLength": 400
+      },
+      "award.say.rest": {
+       "type": "string",
+       "description": "原文：还差 {n} 个就全齐了",
+       "maxLength": 400
+      },
+      "award.say.full": {
+       "type": "string",
+       "description": "原文：全都拿到了",
+       "maxLength": 400
+      },
+      "award.ask.a": {
+       "type": "string",
+       "description": "原文：奖章拿到了",
+       "maxLength": 400
+      },
+      "award.ask.b": {
+       "type": "string",
+       "description": "原文：几成",
+       "maxLength": 400
+      },
+      "award.ask.c": {
+       "type": "string",
+       "description": "原文：？",
+       "maxLength": 400
+      },
+      "award.anon.ready": {
+       "type": "string",
+       "description": "原文：匿名：有 {n} 个摆在那儿，没人来领",
+       "maxLength": 400
+      },
+      "award.anon.half": {
+       "type": "string",
+       "description": "原文：匿名：再来 {n} 个就过半了",
+       "maxLength": 400
+      },
+      "award.anon.rest": {
+       "type": "string",
+       "description": "原文：匿名：还差 {n} 个，我押全收",
+       "maxLength": 400
+      },
+      "award.anon.full": {
+       "type": "string",
+       "description": "原文：匿名：这人是认真的",
+       "maxLength": 400
+      },
+      "award.tab.all": {
+       "type": "string",
+       "description": "原文：全部",
+       "maxLength": 400
+      },
+      "award.tab.locked": {
+       "type": "string",
+       "description": "原文：未达成",
+       "maxLength": 400
+      },
+      "award.tab.unlocked": {
+       "type": "string",
+       "description": "原文：已达成",
+       "maxLength": 400
+      },
+      "award.cap.ready": {
+       "type": "string",
+       "description": "原文：可以领了",
+       "maxLength": 400
+      },
+      "award.cap.open": {
+       "type": "string",
+       "description": "原文：进行中",
+       "maxLength": 400
+      },
+      "award.cap.got": {
+       "type": "string",
+       "description": "原文：已达成",
+       "maxLength": 400
+      },
+      "award.claim": {
+       "type": "string",
+       "description": "原文：领取",
+       "maxLength": 400
+      },
+      "award.date": {
+       "type": "string",
+       "description": "原文：{date} 达成",
+       "maxLength": 400
+      },
+      "award.add": {
+       "type": "string",
+       "description": "原文：添加",
+       "maxLength": 400
+      },
+      "award.add.title": {
+       "type": "string",
+       "description": "原文：添加成就",
+       "maxLength": 400
+      },
+      "award.none.locked": {
+       "type": "string",
+       "description": "原文：没有还没完成的成就",
+       "maxLength": 400
+      },
+      "award.none.unlocked": {
+       "type": "string",
+       "description": "原文：还没有达成的成就",
+       "maxLength": 400
+      },
+      "award.hidden": {
+       "type": "string",
+       "description": "原文：隐藏成就",
+       "maxLength": 400
+      },
+      "award.new": {
+       "type": "string",
+       "description": "原文：NEW",
+       "maxLength": 400
+      },
+      "award.edit": {
+       "type": "string",
+       "description": "原文：编辑成就",
+       "maxLength": 400
+      },
+      "award.edit.pen": {
+       "type": "string",
+       "description": "原文：改名字和图标",
+       "maxLength": 400
+      },
+      "award.cond.points": {
+       "type": "string",
+       "description": "原文：总点数到 {n}",
+       "maxLength": 400
+      },
+      "award.cond.streak": {
+       "type": "string",
+       "description": "原文：连着记录 {n} 天",
+       "maxLength": 400
+      },
+      "award.cond.level": {
+       "type": "string",
+       "description": "原文：{attr}到 Lv.{n}",
+       "maxLength": 400
+      },
+      "award.cond.word": {
+       "type": "string",
+       "description": "原文：记录里提到「{words}」{n} 次",
+       "maxLength": 400
+      },
+      "award.cond.todo": {
+       "type": "string",
+       "description": "原文：完成任务 {n} 次",
+       "maxLength": 400
+      },
+      "award.kind.streak": {
+       "type": "string",
+       "description": "原文：连续",
+       "maxLength": 400
+      },
+      "award.kind.points": {
+       "type": "string",
+       "description": "原文：点数",
+       "maxLength": 400
+      },
+      "award.kind.todo": {
+       "type": "string",
+       "description": "原文：任务",
+       "maxLength": 400
+      },
+      "award.kind.week": {
+       "type": "string",
+       "description": "原文：每周",
+       "maxLength": 400
+      },
+      "award.kind.battle": {
+       "type": "string",
+       "description": "原文：战场",
+       "maxLength": 400
+      },
+      "award.kind.bond": {
+       "type": "string",
+       "description": "原文：{@companion}",
+       "maxLength": 400
+      },
+      "award.kind.quest": {
+       "type": "string",
+       "description": "原文：委托",
+       "maxLength": 400
+      },
+      "award.kind.all": {
+       "type": "string",
+       "description": "原文：全能",
+       "maxLength": 400
+      },
+      "award.kind.days": {
+       "type": "string",
+       "description": "原文：年月",
+       "maxLength": 400
+      },
+      "award.kind.word": {
+       "type": "string",
+       "description": "原文：关键字",
+       "maxLength": 400
+      },
+      "award.kind.hidden": {
+       "type": "string",
+       "description": "原文：？？",
+       "maxLength": 400
+      },
+      "skill.word": {
+       "type": "string",
+       "description": "原文：SKILL",
+       "maxLength": 400
+      },
+      "skill.shout": {
+       "type": "string",
+       "description": "原文：NEW SKILL!",
+       "maxLength": 400
+      },
+      "skill.none": {
+       "type": "string",
+       "description": "原文：NONE",
+       "maxLength": 400
+      },
+      "skill.next": {
+       "type": "string",
+       "description": "原文：NEXT SKILL",
+       "maxLength": 400
+      },
+      "skill.next.none": {
+       "type": "string",
+       "description": "原文：这一项的技能都学会了",
+       "maxLength": 400
+      },
+      "skill.next.far": {
+       "type": "string",
+       "description": "原文：还差 {n} 点",
+       "maxLength": 400
+      },
+      "skill.lv": {
+       "type": "string",
+       "description": "原文：Lv",
+       "maxLength": 400
+      },
+      "skill.top": {
+       "type": "string",
+       "description": "原文：MAX",
+       "maxLength": 400
+      },
+      "skill.next.over": {
+       "type": "string",
+       "description": "原文：超过满级",
+       "maxLength": 400
+      },
+      "skill.next.level": {
+       "type": "string",
+       "description": "原文：离下一级 {n} 点",
+       "maxLength": 400
+      },
+      "skill.next.top": {
+       "type": "string",
+       "description": "原文：已满级",
+       "maxLength": 400
+      },
+      "skill.effect.mult": {
+       "type": "string",
+       "description": "原文：{attr}积累额外提升 {n}%",
+       "maxLength": 400
+      },
+      "skill.effect.flat": {
+       "type": "string",
+       "description": "原文：{attr}每次加点额外 +{n}",
+       "maxLength": 400
+      },
+      "skill.count": {
+       "type": "string",
+       "description": "原文：已学会 {n}/{total}",
+       "maxLength": 400
+      },
+      "skill.edit": {
+       "type": "string",
+       "description": "原文：编辑技能",
+       "maxLength": 400
+      },
+      "skill.mult": {
+       "type": "string",
+       "description": "原文：合计 ×{n}",
+       "maxLength": 400
+      },
+      "skill.mult.top": {
+       "type": "string",
+       "description": "原文：已到上限 ×{n}",
+       "maxLength": 400
+      },
+      "skill.learn": {
+       "type": "string",
+       "description": "原文：学会",
+       "maxLength": 400
+      },
+      "skill.learned": {
+       "type": "string",
+       "description": "原文：已学会",
+       "maxLength": 400
+      },
+      "skill.on": {
+       "type": "string",
+       "description": "原文：生效中",
+       "maxLength": 400
+      },
+      "skill.off": {
+       "type": "string",
+       "description": "原文：已停用",
+       "maxLength": 400
+      },
+      "skill.need": {
+       "type": "string",
+       "description": "原文：{attr} Lv.{n} 可学",
+       "maxLength": 400
+      },
+      "skill.add": {
+       "type": "string",
+       "description": "原文：添加技能",
+       "maxLength": 400
+      },
+      "codex.tarot": {
+       "type": "string",
+       "description": "原文：塔罗",
+       "maxLength": 400
+      },
+      "codex.season": {
+       "type": "string",
+       "description": "原文：岁时",
+       "maxLength": 400
+      },
+      "codex.tarot.word": {
+       "type": "string",
+       "description": "原文：ARCANA",
+       "maxLength": 400
+      },
+      "codex.season.word": {
+       "type": "string",
+       "description": "原文：SEASON",
+       "maxLength": 400
+      },
+      "codex.tarot.name": {
+       "type": "string",
+       "description": "原文：大阿卡纳",
+       "maxLength": 400
+      },
+      "codex.season.name": {
+       "type": "string",
+       "description": "原文：岁时 {y}",
+       "maxLength": 400
+      },
+      "codex.got": {
+       "type": "string",
+       "description": "原文：已收录",
+       "maxLength": 400
+      },
+      "codex.tarot.how": {
+       "type": "string",
+       "description": "原文：正位、逆位各算一格，抽到就收",
+       "maxLength": 400
+      },
+      "codex.season.how": {
+       "type": "string",
+       "description": "原文：节气或节日当天记一条就收一枚",
+       "maxLength": 400
+      },
+      "codex.tarot.ask": {
+       "type": "string",
+       "description": "原文：塔罗收了",
+       "maxLength": 400
+      },
+      "codex.season.ask": {
+       "type": "string",
+       "description": "原文：岁时收了",
+       "maxLength": 400
+      },
+      "codex.none": {
+       "type": "string",
+       "description": "原文：未收录",
+       "maxLength": 400
+      },
+      "codex.kind.moon": {
+       "type": "string",
+       "description": "原文：满月",
+       "maxLength": 400
+      },
+      "codex.kind.quest": {
+       "type": "string",
+       "description": "原文：委托",
+       "maxLength": 400
+      },
+      "codex.kind.raid": {
+       "type": "string",
+       "description": "原文：团战",
+       "maxLength": 400
+      },
+      "codex.up": {
+       "type": "string",
+       "description": "原文：正",
+       "maxLength": 400
+      },
+      "codex.rev": {
+       "type": "string",
+       "description": "原文：逆",
+       "maxLength": 400
+      },
+      "codex.term": {
+       "type": "string",
+       "description": "原文：节气",
+       "maxLength": 400
+      },
+      "codex.feast": {
+       "type": "string",
+       "description": "原文：节日",
+       "maxLength": 400
+      },
+      "codex.day.today": {
+       "type": "string",
+       "description": "原文：今天记一条，就收进册子",
+       "maxLength": 400
+      },
+      "codex.day.missed": {
+       "type": "string",
+       "description": "原文：那天没有记录，这一枚空着了",
+       "maxLength": 400
+      },
+      "codex.day.ahead": {
+       "type": "string",
+       "description": "原文：{date} 那天记一条就能收",
+       "maxLength": 400
+      },
+      "codex.day.got": {
+       "type": "string",
+       "description": "原文：{date} 收录",
+       "maxLength": 400
+      },
+      "codex.marks": {
+       "type": "string",
+       "description": "原文：印记",
+       "maxLength": 400
+      },
       "goal.week.word": {
        "type": "string",
        "description": "原文：WEEKLY",
