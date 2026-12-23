@@ -60,8 +60,8 @@ export function CallingCardSection({ sectionId = 'calling-card-section' }: { sec
         <div className="flex items-baseline gap-2">
           {p5 ? (
             <>
-              <h3 className="text-sm font-black" style={{ color: '#f0e9df', textShadow: '2px 2px 0 #000000' }}>倒计时</h3>
-              <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: '#c00008' }}>
+              <h3 className="text-sm font-black" style={{ color: 'var(--p5-paper, #f0e9df)', textShadow: '2px 2px 0 #000000' }}>倒计时</h3>
+              <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: 'var(--p5-red, #c00008)' }}>
                 Calling Card
               </span>
             </>

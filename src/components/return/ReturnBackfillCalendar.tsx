@@ -19,10 +19,24 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useAppStore } from '@/store';
 import type { BackfillEntry } from '@/types';
 import { BufferedTextInput } from '@/components/ui/BufferedTextInput';
+import { AltButton } from '@/ui/dialog/parts';
 import { triggerLightHaptic } from '@/utils/feedback';
 
 const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
 const RESTING = '那几天在休息';
+/** 一行七天，上下两行的周几对得齐；屏幕太窄、一格不到 36px 时自动少排几列（每格自己写着周几，不靠对齐也认得出） */
+const DAY_GRID = { display: 'grid', gap: 6, gridTemplateColumns: 'repeat(auto-fill, minmax(max(36px, calc((100% - 37px) / 7)), 1fr))' } as const;
+
+/** 一排小号的格子：常做的事能有八条，用标准大小要多占两行，输入框就被挤到屏幕外面去了 */
+const Tags = ({ label, items, on = false, onPick }: { label: string; items: string[]; on?: boolean; onPick: (text: string) => void }) => (
+  <div role="group" aria-label={label} className="vf-chips !gap-1.5">
+    {items.map(t => (
+      <button key={t} type="button" className="vf-chip !min-h-9 !px-3 !py-1 !text-[13px]" aria-pressed={on} onClick={() => onPick(t)}>
+        {on ? `${t} ×` : `＋ ${t}`}
+      </button>
+    ))}
+  </div>
+);
 
 export function ReturnBackfillCalendar({
   days, entries, onChange, onBack,
@@ -47,52 +61,35 @@ export function ReturnBackfillCalendar({
   const removeAt = (dateKey: string, text: string) =>
     onChange(entries.filter(e => !(e.dateKey === dateKey && e.text === text)));
 
+  const recorded = entries.filter(e => e.dateKey === openDay).map(e => e.text);
+
   return (
     <div className="space-y-3">
-      <div className="flex items-baseline justify-between">
-        <span className="text-[12px] font-bold text-gray-600 dark:text-gray-300">
-          补记 · 已记 {entries.length} 条
-        </span>
-        <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-[11px] font-bold text-gray-400 dark:text-gray-500">
-          {/* 带回箭头：这是一步「返回」，不带箭头看起来像不可逆的放弃 */}
-          <span aria-hidden>←</span>
-          算了
-        </button>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm font-bold">补记 · 已记 {entries.length} 条</span>
+        {/* 带回箭头：这是一步「返回」，不带箭头看起来像不可逆的放弃 */}
+        <AltButton className="vf-sm" onClick={onBack}><span aria-hidden>←</span>算了</AltButton>
       </div>
 
       {/* 日期格 */}
-      <div className="grid grid-cols-7 gap-1.5">
+      <div role="group" aria-label="挑一天" className="vf-chips" style={DAY_GRID}>
         {days.map(k => {
           const d = new Date(k + 'T00:00:00');
           const n = countOf(k);
-          const isOpen = openDay === k;
           const weekend = d.getDay() === 0 || d.getDay() === 6;
           return (
             <button
-              key={k}
-              type="button"
-              onClick={() => { setOpenDay(isOpen ? null : k); setDraft(''); }}
-              className="flex flex-col items-center rounded-lg py-1.5 transition-colors"
-              style={{
-                background: isOpen
-                  ? 'color-mix(in srgb, var(--color-primary) 18%, transparent)'
-                  : n > 0
-                    ? 'color-mix(in srgb, var(--color-primary) 9%, transparent)'
-                    : 'var(--ui-surface-2, rgba(127,127,127,0.09))',
-                boxShadow: isOpen ? 'inset 0 0 0 1.5px var(--color-primary)' : undefined,
-              }}
+              key={k} type="button" className="vf-chip" aria-pressed={openDay === k}
+              aria-label={`${d.getMonth() + 1}月${d.getDate()}日 周${WEEK[d.getDay()]}${n ? `，记了 ${n} 条` : ''}`}
+              onClick={() => { setOpenDay(openDay === k ? null : k); setDraft(''); }}
             >
-              <span className={`text-[9px] leading-none ${weekend ? 'text-primary/70' : 'text-gray-400 dark:text-gray-500'}`}>
-                {WEEK[d.getDay()]}
-              </span>
-              <span className="mt-0.5 text-[13px] font-black leading-none tabular-nums text-gray-700 dark:text-gray-200">
-                {d.getDate()}
-              </span>
-              {/* 有几条就画几个点——不用数字，格子太小 */}
-              <span className="mt-1 flex h-1.5 items-center gap-[2px]">
-                {Array.from({ length: Math.min(3, n) }).map((_, i) => (
-                  <span key={i} className="h-1 w-1 rounded-full bg-primary" />
-                ))}
+              <span className="flex flex-col items-center gap-1 leading-none">
+                <span className={`text-xs leading-none ${weekend ? 'font-black' : 'font-medium opacity-70'}`}>{WEEK[d.getDay()]}</span>
+                <span className="text-[15px] leading-none tabular-nums">{d.getDate()}</span>
+                {/* 有几条就画几个点——不用数字，格子太小 */}
+                <span className="flex h-1 items-center gap-[3px]">
+                  {Array.from({ length: Math.min(3, n) }).map((_, i) => <span key={i} className="h-1 w-1 rounded-full bg-current" />)}
+                </span>
               </span>
             </button>
           );
@@ -110,69 +107,27 @@ export function ReturnBackfillCalendar({
             transition={{ duration: 0.18 }}
             className="overflow-hidden"
           >
-            <div className="space-y-2 rounded-xl border border-gray-200 p-3 dark:border-gray-700">
-              {/* 已记下的 */}
-              {countOf(openDay) > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {entries.filter(e => e.dateKey === openDay).map(e => (
-                    <button
-                      key={e.text}
-                      type="button"
-                      onClick={() => removeAt(openDay, e.text)}
-                      className="rounded-full bg-primary px-2.5 py-1 text-[11px] font-bold text-white"
-                    >
-                      {e.text} ×
-                    </button>
-                  ))}
-                </div>
-              )}
-
+            <div className="vf-group space-y-3">
+              {recorded.length > 0 && <Tags on label="已记下的，点一下拿掉" items={recorded} onPick={t => removeAt(openDay, t)} />}
               {/* 常做的事 —— 靠识别不靠回忆 */}
               {suggestions.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {suggestions
-                    .filter(s => !entries.some(e => e.dateKey === openDay && e.text === s.text))
-                    .map(s => (
-                      <button
-                        key={s.text}
-                        type="button"
-                        onClick={() => add(openDay, s.text)}
-                        className="rounded-full border border-gray-300 px-2.5 py-1 text-[11px] font-bold text-gray-500 dark:border-gray-600 dark:text-gray-300"
-                      >
-                        ＋ {s.text}
-                      </button>
-                    ))}
-                </div>
+                <Tags label="常做的事，点一下记上" items={suggestions.map(s => s.text).filter(t => !recorded.includes(t))} onPick={t => add(openDay, t)} />
               )}
 
-              <div className="flex gap-1.5">
+              <div className="flex items-stretch gap-2">
                 <BufferedTextInput
                   value={draft}
                   onCommit={setDraft}
                   debounceMs={150}
                   placeholder="那天还做了什么…"
-                  className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-[13px] outline-none focus:border-primary dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                  className="min-w-0 flex-1 px-3 py-2"
                   aria-label={`${openDay} 的记录`}
                 />
-                <button
-                  type="button"
-                  onClick={() => { add(openDay, draft); setDraft(''); }}
-                  disabled={!draft.trim()}
-                  className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-[12px] font-bold text-white disabled:opacity-40"
-                >
-                  记下
-                </button>
+                <AltButton className="shrink-0" onClick={() => { add(openDay, draft); setDraft(''); }} disabled={!draft.trim()}>记下</AltButton>
               </div>
 
               {/* 把"空"变成"我选择的" */}
-              <button
-                type="button"
-                onClick={() => add(openDay, RESTING)}
-                disabled={entries.some(e => e.dateKey === openDay && e.text === RESTING)}
-                className="w-full rounded-lg border border-dashed border-gray-300 py-1.5 text-[11px] font-bold text-gray-400 disabled:opacity-40 dark:border-gray-600 dark:text-gray-500"
-              >
-                那天在休息
-              </button>
+              <AltButton className="vf-sm w-full" onClick={() => add(openDay, RESTING)} disabled={recorded.includes(RESTING)}>那天在休息</AltButton>
             </div>
           </motion.div>
         )}

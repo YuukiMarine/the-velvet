@@ -99,9 +99,9 @@
 .v-range::-moz-range-thumb { width: var(--fr-knob-w); height: var(--fr-knob-h); border: 0; border-radius: var(--fr-knob-radius); clip-path: var(--fr-knob-clip); background: var(--fr-knob); box-shadow: var(--fr-knob-edge); }
 .v-range:disabled { opacity: .45; cursor: default; }
 
-/* ── 按钮：弹窗和换过皮的页面里，bg-primary 就是「亮着的那条」（主操作、选中的格子） ── */
-:root:not(#_) :is([role="dialog"], [role="alertdialog"], .p4-reskin, .p5-reskin) button.bg-primary:not([data-plain]) { background: var(--fb-go) !important; color: var(--fb-go-ink) !important; border: 0 !important; box-shadow: var(--fb-go-edge) !important; font-weight: 900; font-style: var(--fb-style); }
-:root:not(#_) :is([role="dialog"], [role="alertdialog"], .p4-reskin, .p5-reskin) button.bg-primary:not([data-plain], .rounded-full) { border-radius: var(--fb-radius) !important; clip-path: var(--fb-clip); }
+/* ── 按钮：弹窗、换过皮的页面、标了 .vf-page 的页面里，bg-primary 就是「亮着的那条」（主操作、选中的格子） ── */
+:root:not(#_) :is([role="dialog"], [role="alertdialog"], .p4-reskin, .p5-reskin, .vf-page) button.bg-primary:not([data-plain]) { background: var(--fb-go) !important; color: var(--fb-go-ink) !important; border: 0 !important; box-shadow: var(--fb-go-edge) !important; font-weight: 900; font-style: var(--fb-style); }
+:root:not(#_) :is([role="dialog"], [role="alertdialog"], .p4-reskin, .p5-reskin, .vf-page) button.bg-primary:not([data-plain], .rounded-full) { border-radius: var(--fb-radius) !important; clip-path: var(--fb-clip); }
 /* 弹窗底下那一排：取消 / 主操作 / 危险 */
 .vs-foot button:is(.bg-primary, .bg-gray-100, .bg-gray-200, .bg-red-500) { min-height: 48px; font-size: 16px; font-weight: 900; }
 :root:not(#_) .vs-foot button:is(.bg-gray-100, .bg-gray-200) { background: var(--fb-back) !important; color: var(--fb-back-ink) !important; border: 0 !important; border-radius: var(--fb-radius) !important; clip-path: var(--fb-clip); box-shadow: var(--fb-back-edge) !important; font-style: var(--fb-style); }

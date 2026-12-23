@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import { useAppStore } from '@/store';
 import { zClass } from '@/utils/zIndex';
 import { useUiChannel } from '@/ui/useUiChannel';
-import { useBackHandler } from '@/utils/useBackHandler';
+import { useDialogBase } from '@/ui/dialog/base';
 import { triggerLightHaptic, playSound } from '@/utils/feedback';
 import type { CallingCard } from '@/types';
 
@@ -105,8 +105,8 @@ const CUTIN_SKIN: Record<CutinSkinKey, CutinSkin> = {
   p3: {
     bg: 'linear-gradient(150deg, #061437 0%, #0a2358 52%, #02060f 100%)',
     texture: 'caustics',
-    flash: 'rgba(53,209,232,0.55)',
-    flashSoft: 'rgba(27,87,255,0.28)',
+    flash: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.55)',
+    flashSoft: 'rgba(var(--p3r-blue-rgb,27,87,255),0.28)',
     eyebrowInk: 'rgba(207,234,246,0.75)',
     eyebrowTrack: '6px',
     headFont: '"Noto Sans SC Black", "Velvet Sans SC", sans-serif',
@@ -114,7 +114,7 @@ const CUTIN_SKIN: Record<CutinSkinKey, CutinSkin> = {
     headInk: '#ffffff',
     headItalic: true,
     headStroke: undefined,
-    headShadow: '0 4px 26px rgba(53,209,232,0.6)',
+    headShadow: '0 4px 26px rgba(var(--p3r-cyan-rgb,53,209,232),0.6)',
     hintInk: 'rgba(207,234,246,0.72)',
     panelBg: 'rgba(255,255,255,0.95)',
     panelBorder: 'transparent',
@@ -122,19 +122,19 @@ const CUTIN_SKIN: Record<CutinSkinKey, CutinSkin> = {
     panelClip: 'polygon(20px 0, 100% 0, calc(100% - 20px) 100%, 0 100%)',
     panelShadow: '0 22px 50px rgba(3,20,58,0.6)',
     titleFont: '"Noto Sans SC Black", "Noto Sans SC", sans-serif',
-    titleInk: '#0a3bd6',
+    titleInk: 'var(--p3d-blue-deep, #0a3bd6)',
     titleShadow: 'none',
-    subInk: '#3d4a66',
-    iconInk: '#35d1e8',
+    subInk: 'var(--p3d-ink-soft, #3d4a66)',
+    iconInk: 'var(--p3r-cyan, #35d1e8)',
     stampInk: '#ffffff',
-    stampBg: '#1b57ff',
-    stampBorder: '#1b57ff',
+    stampBg: 'var(--p3r-blue, #1b57ff)',
+    stampBorder: 'var(--p3r-blue, #1b57ff)',
     stampRadius: 0,
     stampRotate: -7,
     particle: '#7fe3f4',
-    btnBg: '#1b57ff',
+    btnBg: 'var(--p3r-blue, #1b57ff)',
     btnInk: '#ffffff',
-    btnDoneBg: 'rgba(27,87,255,0.35)',
+    btnDoneBg: 'rgba(var(--p3r-blue-rgb,27,87,255),0.35)',
     ghostBg: 'rgba(255,255,255,0.1)',
     ghostInk: 'rgba(226,242,250,0.85)',
     signInk: 'rgba(207,234,246,0.6)',
@@ -143,10 +143,10 @@ const CUTIN_SKIN: Record<CutinSkinKey, CutinSkin> = {
 
   /** 黄 · 拼贴贴纸：奶油底 + 墨色斜章标题 + 硬投影卡身 + 橙星花 */
   p4: {
-    bg: 'linear-gradient(160deg, #ffd900 0%, #ffb61c 58%, #f08a00 100%)',
+    bg: 'linear-gradient(160deg, var(--p4-yellow, #ffd900) 0%, #ffb61c 58%, #f08a00 100%)',
     texture: 'bokeh',
     flash: 'rgba(255,255,255,0.7)',
-    flashSoft: 'rgba(255,246,208,0.42)',
+    flashSoft: 'rgba(var(--p4-cream-rgb,255,246,208),0.42)',
     eyebrowInk: 'rgba(19,19,19,0.72)',
     eyebrowTrack: '5px',
     headFont: 'var(--p4-display-font, Georgia, serif)',
@@ -163,15 +163,15 @@ const CUTIN_SKIN: Record<CutinSkinKey, CutinSkin> = {
     titleInk: '#131313',
     titleShadow: 'none',
     subInk: 'rgba(19,19,19,0.62)',
-    iconInk: '#f9a11b',
-    stampInk: '#ffd900',
+    iconInk: 'var(--p4-orange, #f9a11b)',
+    stampInk: 'var(--p4-yellow, #ffd900)',
     stampBg: '#131313',
     stampBorder: '#131313',
     stampRadius: 8,
     stampRotate: -10,
-    particle: '#fff6d0',
+    particle: 'var(--p4-cream, #fff6d0)',
     btnBg: '#131313',
-    btnInk: '#ffd900',
+    btnInk: 'var(--p4-yellow, #ffd900)',
     btnDoneBg: 'rgba(19,19,19,0.35)',
     ghostBg: 'rgba(19,19,19,0.1)',
     ghostInk: '#131313',
@@ -183,38 +183,38 @@ const CUTIN_SKIN: Record<CutinSkinKey, CutinSkin> = {
   p5: {
     bg: 'linear-gradient(135deg, #000000 0%, #1a0003 55%, #000000 100%)',
     texture: 'halftone',
-    flash: 'rgba(192,0,8,0.7)',
-    flashSoft: 'rgba(192,0,8,0.3)',
-    eyebrowInk: 'rgba(240,233,223,0.7)',
+    flash: 'rgba(var(--p5-red-rgb,192,0,8),0.7)',
+    flashSoft: 'rgba(var(--p5-red-rgb,192,0,8),0.3)',
+    eyebrowInk: 'rgba(var(--p5-paper-rgb,240,233,223),0.7)',
     eyebrowTrack: '7px',
     headFont: '"Noto Sans SC Black", "Velvet Sans SC", sans-serif',
     headSize: '3.3rem',
-    headInk: '#f0e9df',
+    headInk: 'var(--p5-paper, #f0e9df)',
     headItalic: true,
-    headShadow: '4px 4px 0 #c00008',
-    hintInk: 'rgba(240,233,223,0.68)',
-    panelBg: '#f0e9df',
+    headShadow: '4px 4px 0 var(--p5-red, #c00008)',
+    hintInk: 'rgba(var(--p5-paper-rgb,240,233,223),0.68)',
+    panelBg: 'var(--p5-paper, #f0e9df)',
     panelBorder: '#050505',
     panelRadius: 0,
     panelClip: 'polygon(1.5% 0, 100% 2%, 98% 100%, 0 97%)',
-    panelShadow: '7px 8px 0 #c00008',
+    panelShadow: '7px 8px 0 var(--p5-red, #c00008)',
     titleFont: '"Noto Sans SC Black", "Noto Sans SC", sans-serif',
     titleInk: '#050505',
     titleShadow: 'none',
     subInk: '#494540',
-    iconInk: '#c00008',
-    stampInk: '#f0e9df',
-    stampBg: '#c00008',
+    iconInk: 'var(--p5-red, #c00008)',
+    stampInk: 'var(--p5-paper, #f0e9df)',
+    stampBg: 'var(--p5-red, #c00008)',
     stampBorder: '#050505',
     stampRadius: 0,
     stampRotate: -14,
     particle: '#ff5a5a',
-    btnBg: '#c00008',
-    btnInk: '#f0e9df',
-    btnDoneBg: 'rgba(192,0,8,0.38)',
-    ghostBg: 'rgba(240,233,223,0.12)',
-    ghostInk: 'rgba(240,233,223,0.85)',
-    signInk: 'rgba(240,233,223,0.6)',
+    btnBg: 'var(--p5-red, #c00008)',
+    btnInk: 'var(--p5-paper, #f0e9df)',
+    btnDoneBg: 'rgba(var(--p5-red-rgb,192,0,8),0.38)',
+    ghostBg: 'rgba(var(--p5-paper-rgb,240,233,223),0.12)',
+    ghostInk: 'rgba(var(--p5-paper-rgb,240,233,223),0.85)',
+    signInk: 'rgba(var(--p5-paper-rgb,240,233,223),0.6)',
     signFont: "'Caveat', cursive",
   },
 
@@ -330,6 +330,27 @@ const CutinTexture = ({ kind, ink }: { kind: CutinSkin['texture']; ink: string }
   );
 };
 
+/** 一张卡一层壳：排队的下一张接上来时，前一张还在淡出——焦点、返回键要跟着新的那张走 */
+const CutInShell = ({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) => {
+  const { ref } = useDialogBase(useIsPresent(), onClose);
+  return (
+    <motion.div
+      ref={ref}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.3 }}
+      className={`fixed inset-0 ${zClass.cutin} flex items-center justify-center p-6 outline-none`}
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={label}
+    >
+      {children}
+    </motion.div>
+  );
+};
+
 export function CallingCardCutIn({ card, onClose }: Props) {
   // 逐字段订阅（A2）：本组件在 App 顶层常驻（多数时间不显形），
   // 无选择器订阅会让它跟着每一次 store 写入白重渲染一遍，连带整棵子树
@@ -377,8 +398,6 @@ export function CallingCardCutIn({ card, onClose }: Props) {
     if (card) await markCallingCardCutInShown(card.id);
     onClose();
   };
-
-  useBackHandler(!!card, handleClose);
 
   const onLedger = async () => {
     if (!card || ledgered || ledgerWriting) return;
@@ -449,18 +468,7 @@ export function CallingCardCutIn({ card, onClose }: Props) {
   return createPortal(
     <AnimatePresence>
       {card && (
-        <motion.div
-          key={card.id}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.3 }}
-          className={`fixed inset-0 ${zClass.cutin} flex items-center justify-center p-6`}
-          onClick={handleClose}
-          role="dialog"
-          aria-modal="true"
-          aria-label="宣告卡 · 达成"
-        >
+        <CutInShell key={card.id} label={reasonHeading} onClose={() => void handleClose()}>
           {/* ① 黑底 + 主题色径向冲击波（从中心向外脉冲） */}
           <div className="absolute inset-0 pointer-events-none" style={{ background: S.bg }} />
           <motion.div
@@ -787,7 +795,7 @@ export function CallingCardCutIn({ card, onClose }: Props) {
               ─ Velvet
             </motion.div>
           </motion.div>
-        </motion.div>
+        </CutInShell>
       )}
     </AnimatePresence>,
     document.body,

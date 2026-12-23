@@ -1,5 +1,5 @@
 /**
- * 布局槽位：主题包可以让导航、首页、庆祝这几块各自借另一套形制（contract.ts 的 LAYOUT_SLOTS）。
+ * 布局槽位：主题包可以让导航、首页、庆祝、战斗这几块各自借另一套形制（contract.ts 的 LAYOUT_SLOTS）。
  * 包在哪一块外面，里面的 useUiChannel() 读到的就是借来的频道；没指定就跟着整体走。
  */
 import { useContext } from 'react';

@@ -31,7 +31,7 @@ export const Z = {
   pop: 55,
   /** 确认层（可叠在 modal 之上） */
   confirm: 60,
-  /** 庆祝弹窗（CelebrationCutIn） */
+  /** 庆祝画面（components/cheer） */
   celebration: 90,
   /** 全屏 cut-in 演出（CallingCardCutIn / 黑猫剪影过场） */
   cutin: 120,
@@ -40,7 +40,7 @@ export const Z = {
   /**
    * Toast（PWAUpdateToast 等，永远最顶）。
    * 230 而非 200：coop 域现存 z-[201]~z-[220] 的 portaled 浮层
-   * （CounselChat/AiMatch/AllOut/PrayerEffect），200 压不住「永远最顶」不成立。
+   * （谏言、AI 塔罗匹配），200 压不住「永远最顶」不成立。
    */
   toast: 230,
   /** 重转场幕布（TransitionLayer）：全屏演出，盖过一切 */

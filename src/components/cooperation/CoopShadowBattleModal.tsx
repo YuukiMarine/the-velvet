@@ -24,7 +24,7 @@ import { archetypeById } from '@/constants/coopShadowPool';
 import { isDailyAttackWindow } from '@/utils/moonPhase';
 import type { AttributeId, CoopAttack, CoopShadow, PersonaSkill } from '@/types';
 import { triggerLightHaptic, playSound } from '@/utils/feedback';
-import { AllOutOverlay } from '@/components/cooperation/AllOutOverlay';
+import { Finish } from '@/components/cheer/Finish';
 import { ShadowBossSVG } from '@/components/cooperation/ShadowBossSVG';
 import { SheetModal } from '@/components/SheetModal';
 import { Chips, Field, FormError, SheetActions } from '@/ui/dialog/parts';
@@ -455,7 +455,7 @@ export function CoopShadowBattleModal({ isOpen, shadow: shadowProp, partnerName,
       </SheetModal>
 
       {/* 总攻击：全屏的终结画面 */}
-      <AllOutOverlay isFiring={allOutFiring} personaName={equippedName} partnerName={partnerName} damage={allOutDamage} />
+      <Finish open={allOutFiring} by={equippedName} partner={partnerName} damage={allOutDamage} />
     </>
   );
 }

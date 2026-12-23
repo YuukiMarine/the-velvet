@@ -24,7 +24,7 @@ const DOCS_URL = isNative() ? 'https://the-velvet.com/theme-pack/' : `${import.m
 type Entry = { pack: ThemePack; builtin: boolean };
 type Open = { entry: Entry; warnings: PackIssue[]; fresh: boolean };
 
-const SLOT_COPY: Record<LayoutSlot, CopyKey> = { home: 'pack.slot.home', nav: 'pack.slot.nav', menu: 'pack.slot.menu', dialog: 'pack.slot.dialog', transition: 'pack.slot.transition', celebrate: 'pack.slot.celebrate' };
+const SLOT_COPY: Record<LayoutSlot, CopyKey> = { home: 'pack.slot.home', nav: 'pack.slot.nav', menu: 'pack.slot.menu', dialog: 'pack.slot.dialog', transition: 'pack.slot.transition', celebrate: 'pack.slot.celebrate', battle: 'pack.slot.battle' };
 
 /** 这份包动了哪些东西，一行一项 */
 const changesOf = (pack: ThemePack): Array<[string, string]> => {

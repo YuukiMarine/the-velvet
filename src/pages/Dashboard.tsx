@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { OrgOpTodoTag, PactTodoTag } from '@/components/cooperation/PactTag';
 import { DeadlineTag } from '@/components/todo/DeadlineTag';
-import { TodoCompleteModal } from '@/components/TodoCompleteModal';
+import { TodoCompleteModal } from '@/components/cheer/shows';
 import { TrialSlide, TrialNeutralCard, useTideCard, useTrialLive } from '@/components/trial/TrialSlide';
 import { TrialLiveTag } from '@/components/trial/TrialStrip';
 import { useDailyDecay } from '@/components/dashboard/useDailyDecay';
@@ -730,7 +730,7 @@ export const Dashboard = () => {
   const useLightText = !!pack || settings.darkMode || !bannerLight;
   const textClass = isP4 ? 'text-[color:var(--p4-cream,#fff6d0)]' : useLightText ? 'text-white' : 'text-black/90';
   const textMutedClass = isP4 ? 'text-[var(--ui-bg)]' : useLightText ? 'text-white/70' : 'text-black/50';
-  const textSecondaryClass = isP4 ? 'text-[#fff6d0]/80' : useLightText ? 'text-white/80' : 'text-black/60';
+  const textSecondaryClass = isP4 ? 'text-[color:rgba(var(--p4-cream-rgb,255,246,208),0.8)]' : useLightText ? 'text-white/80' : 'text-black/60';
   const trackClass = isP4 ? 'bg-white/15' : useLightText ? 'bg-white/20' : 'bg-black/10';
 
 

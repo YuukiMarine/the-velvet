@@ -15,7 +15,7 @@ import { useAppStore, toLocalDateKey, type SettledPeriod } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { PageTitle } from '@/components/PageTitle';
 import { BackButton } from '@/components/BackButton';
-import { LedgerSavedModal } from '@/components/LedgerSavedModal';
+import { LedgerSavedModal } from '@/components/cheer/shows';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { SegmentTabs } from '@/components/SegmentTabs';
 import { AccountBoard } from '@/components/ledger/AccountBoard';

@@ -1,0 +1,112 @@
+/**
+ * 庆祝画面：升级、解锁、做完一件事。全站的庆祝都从这里走，画法按频道分在 p3 / p4 / p5 / plain 里。
+ *
+ *   level   属性升级        整屏，五维等级一起摆出来
+ *   unlock  成就、技能、喜报  整屏
+ *   done    做完一件事      横在当中的一条，底下的页面还看得见
+ *
+ * 守着的规矩：随时能关（到点自己关、点任意处、✕，安卓返回键和 ESC 也算）；声音每次打开只响一次；
+ * 跳音符的个数 = 加的点数，四个频道都有，挂在幕布层。
+ *
+ * 画面都在 390×844 的画板上按像素摆，中间 700 高是安全区，出界的只有底图；--k 把画板缩到屏幕里。
+ */
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ModalPortal } from '@/components/ModalPortal';
+import { MusicalNotes } from '@/components/MusicalNotes';
+import { inSlot } from '@/themepack/SlotScope';
+import type { AttributeId } from '@/types';
+import { useDialogBase } from '@/ui/dialog/base';
+import { CloseKey } from '@/ui/dialog/sheetSkins';
+import { formAttr, useUiChannel } from '@/ui/useUiChannel';
+import { useBoldness } from '@/utils/boldness';
+import { useAutoClose } from '@/utils/useAutoClose';
+import { useFeedbackOnce } from '@/utils/useFeedbackOnce';
+import { zClass } from '@/utils/zIndex';
+import type { EmblemKind } from './emblems';
+import { DoneP3, LevelP3, UnlockP3 } from './p3';
+import { DoneP4, LevelP4, UnlockP4 } from './p4';
+import { DoneP5, LevelP5, UnlockP5 } from './p5';
+import { ScenePlain } from './plain';
+import './cheer.css';
+
+export interface CheerStat { id: AttributeId; name: string; level: number; /** 离下一级走了多少 0–1 */ pct: number; /** 这次升的就是它 */ up: boolean }
+
+export interface CheerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  scene: 'level' | 'unlock' | 'done';
+  /** 画面里那句拉丁大字 */
+  shout: string;
+  /** 中文标题：恭喜升级 / 今日完成 */
+  heading: string;
+  /** 主角：属性名 / 成就名 / 任务名（用户写的字原样放） */
+  name: string;
+  /** 等级从多少到多少；star = 满级以后的精通星 */
+  from?: number; to?: number; star?: boolean;
+  /** 离下一级还差多少点 */
+  next?: number;
+  stats?: CheerStat[];
+  /** 加了多少点：跳几个音符，也是大字前面的那个数 */
+  points?: number;
+  /** 一条进度：愿望、大事走到哪了 */
+  meter?: { pct: number; value: ReactNode; label?: ReactNode };
+  lines?: ReactNode[];
+  /** 解锁画面里那张牌上的图案 */
+  emblem?: EmblemKind;
+  /** 几毫秒后自己关 */
+  ms?: number;
+  /** 每次打开只叫一次：音效、震动接在这 */
+  onShown?: () => void;
+}
+export type SceneProps = Omit<CheerProps, 'isOpen' | 'onClose' | 'onShown' | 'ms'>;
+
+const scaleNow = () => Math.min(window.innerWidth / 390, window.innerHeight / 700, 1.35);
+export const useBoardScale = (on: boolean): number => {
+  const [k, setK] = useState(scaleNow);
+  useEffect(() => {
+    if (!on) return;
+    const fit = () => setK(scaleNow());
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [on]);
+  return k;
+};
+
+const SCENES = {
+  p3: { level: LevelP3, unlock: UnlockP3, done: DoneP3 },
+  p4: { level: LevelP4, unlock: UnlockP4, done: DoneP4 },
+  p5: { level: LevelP5, unlock: UnlockP5, done: DoneP5 },
+  neutral: { level: ScenePlain, unlock: ScenePlain, done: ScenePlain },
+} as const;
+
+const CheerInner = ({ isOpen, onClose, onShown, ms = 3000, ...scene }: CheerProps) => {
+  const skin = useUiChannel(), k = useBoardScale(isOpen), bold = useBoldness();
+  const { ref } = useDialogBase(isOpen, onClose);
+  useAutoClose(isOpen, ms, onClose);
+  useFeedbackOnce(isOpen, onShown);
+  const Scene = SCENES[skin][scene.scene];
+  return (
+    <ModalPortal>
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            ref={ref} role="dialog" aria-modal="true" aria-label={`${scene.heading}：${scene.name}`}
+            data-form={formAttr(skin)} data-scene={scene.scene} data-still={!bold || undefined}
+            className={`ch fixed inset-0 ${zClass.celebration} overflow-hidden outline-none`}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
+            onClick={onClose}
+          >
+            <div className="ch-b" style={{ '--k': k } as CSSProperties}><Scene {...scene} /></div>
+            <div className={`ch-x vs-${skin}`}><CloseKey onClose={onClose} /></div>
+            {bold && (scene.points ?? 0) > 0 && <MusicalNotes count={scene.points!} />}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </ModalPortal>
+  );
+};
+
+/** 主题包可以单独给庆祝画面指定一套形制 */
+export const Cheer = inSlot('celebrate', CheerInner);

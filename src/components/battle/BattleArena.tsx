@@ -1,5 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import { useState, useEffect, useRef, type CSSProperties } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
@@ -35,18 +34,50 @@ import { PersonaShuffleModal } from '@/components/battle/PersonaShuffleModal';
 import { TowerScreen } from '@/components/battle/TowerScreen';
 import { InfiltrationOverlay } from '@/components/battle/InfiltrationOverlay';
 import { TowerRecapModal } from '@/components/battle/TowerModals';
-import { ArsenalModal, ShadowArchiveModal } from '@/components/battle/ArsenalModal';
+import { ArsenalModal, ShadowArchiveModal, useOpenWhilePresent } from '@/components/battle/ArsenalModal';
 import { PersonaCodex } from '@/components/battle/PersonaCodex';
-import { ModalPortal } from '@/components/ModalPortal';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { SheetModal } from '@/components/SheetModal';
+import { AltButton, Chips, DangerButton } from '@/ui/dialog/parts';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { LkToastHost, showLkToast } from '@/components/ledger/ui/toast';
+import { formAttr, useUiChannel } from '@/ui/useUiChannel';
 import { P3R, P3RPage, GhostWords, P3PageHeader, ShatteredStar, slantClip } from '@/components/p3r/kit';
 import { P4Sparkle, P4Magnifier, P4Scanlines, P4CautionStripes } from '@/ui/p4Kit';
-import { NoiseLayer } from '@/components/battle/warKit';
+import { IconCase, IconCrescent, IconEvilEye, IconGuard, IconMask, IconOrb, IconSpark, IconSword, IconTower, NoiseLayer } from '@/components/battle/warKit';
 import {
   P5R, P5_FONT, roughQuad, roughSlant,
   P5RPage, P5Panel, P5Btn, P5Collage, P5Star, P5StarOutline, P5RingStar, P5Dots, P5Slab, P5_TITLE_FONT,} from '@/components/p5r/kit';
 
 type TabKey = 'battle' | 'persona' | 'settings';
+
+/** 「第几区层」那枚小签：各频道标签的画法 */
+const LEVEL_TAG: Record<string, CSSProperties> = {
+  p3: { clipPath: slantClip(5), background: P3R.cyanPale, color: P3R.blueDeep, padding: '2px 11px' },
+  p4: { clipPath: slantClip(5), background: '#3a362c', color: '#ffffff', padding: '2px 12px' },
+  p5: { clipPath: roughQuad(640, 2.4), background: P5R.ink, color: P5R.paper, padding: '3px 10px' },
+  plain: { borderRadius: 6, background: 'rgb(var(--color-battle-bright-rgb) / 0.14)', color: 'rgb(var(--color-battle-rgb))' },
+};
+
+/** 影时间开放日，周一打头 */
+const WEEK = [{ value: 1, label: '一' }, { value: 2, label: '二' }, { value: 3, label: '三' }, { value: 4, label: '四' }, { value: 5, label: '五' }, { value: 6, label: '六' }, { value: 0, label: '日' }];
+
+const stay = () => { /* 必须挑一张：不响应返回键和点遮罩 */ };
+/** 备战抽取：几张里挑 1 张。挑了才走得开，所以没有关闭键 */
+const PrepDraw = ({ options, why, onPick }: { options: PrepBuff[]; why: string; onPick: (opt: PrepBuff) => void }) => {
+  const open = useOpenWhilePresent();
+  return (
+    <SheetModal isOpen={open} onClose={stay} position="center" title="备战抽取" ghost="PREPARE" busy closable={false}>
+      <div className="space-y-4 pb-2 text-gray-900 dark:text-gray-100">
+        <p className="text-sm leading-relaxed">{why}——<span className="inline-block">{options.length} 张里挑 1 张</span></p>
+        <Chips
+          big cols={1} label="挑一张" value={[]}
+          onPick={(id) => { const opt = options.find(o => o.id === id); if (opt) onPick(opt); }}
+          items={options.map(o => ({ value: o.id, label: <b>{o.label}</b> }))}
+        />
+      </div>
+    </SheetModal>
+  );
+};
 
 /** P5 取景框（p5-battle 稿：空态巨星外那四个黑 L 角标） */
 const P5Viewfinder = ({ children }: { children: React.ReactNode }) => {
@@ -110,11 +141,12 @@ export const BattleArena = () => {
   }, [jobFocus]);
   const revealButtonLabel = (idle: string): string => {
     if (!stratumJob) return idle;
-    if (stratumJob.status === 'running') return '🗼 区层正在显形…';
-    if (stratumJob.status === 'done') return '🗼 区层已显形，查看';
-    return '🗼 显形中断，点击处理';
+    if (stratumJob.status === 'running') return '区层正在显形…';
+    if (stratumJob.status === 'done') return '区层已显形，查看';
+    return '显形中断，点击处理';
   };
   const [revisitPick, setRevisitPick] = useState(false);
+  const bag = battleState?.arsenal, arsenalCount = (bag?.relics.length ?? 0) + (bag?.myths.length ?? 0) + (bag?.oaths.length ?? 0), archiveCount = battleState?.defeatedShadowLog?.length ?? 0;
   const [showBattle, setShowBattle] = useState(false);
   const [showVictory, setShowVictory] = useState(false);
   const [personaCardIdx, setPersonaCardIdx] = useState(0);
@@ -130,7 +162,6 @@ export const BattleArena = () => {
   const [lootReveal, setLootReveal] = useState<{ source: LootRevealSource; drops: LootDrop[]; sp: number; thenVictory?: boolean } | null>(null);
   const [recap, setRecap] = useState<'descend' | 'defeat' | 'clear' | null>(null);
   const [recapComment, setRecapComment] = useState<string | null>(null);
-  const [spToast, setSpToast] = useState<string | null>(null);
   const [deepenNotice, setDeepenNotice] = useState(false);
   const [towerOpen, setTowerOpen] = useState(false);
   const [infiltrating, setInfiltrating] = useState(false);
@@ -252,10 +283,8 @@ export const BattleArena = () => {
   // 深渊回廊：伪神倒下之后才开（无 Key 又已在回廊里的照常往下）
   const towerTopReached = !!stratumCleared && (stratum?.level ?? 0) >= 5 && (finalDefeated || abyssWithoutKey) && !stratum?.revisit;
 
-  const showSpToast = (text: string) => {
-    setSpToast(text);
-    setTimeout(() => setSpToast(null), 1900);
-  };
+  /** 顶上那条提示：和装备库、记账用同一条，在最上层，塔屏盖不住。条子自带图标，句首的 emoji 就不重复画了 */
+  const showSpToast = (text: string) => { showLkToast({ text: text.replace(/^[^\p{L}\p{N}+]+/u, ''), icon: 'spark', ms: 1900 }); };
 
   /**
    * 胜利流程由 handleVictory 接管（第 17 批）：BATTLE FINISH 同一拍先调 onVictory 再调 onClose，
@@ -341,7 +370,7 @@ export const BattleArena = () => {
         // R17 #5：有掉落 → 抽卡仪式；空手（强敌 40%）与小怪保持轻量 toast
         setLootReveal({ source: enc.mob.golden ? 'golden' : 'elite', drops, sp });
       } else if (sp > 0) {
-        showSpToast(`${enc.mob.golden ? '✨ 金色回响散去' : '⚔️ 节点攻略'} · +${sp} SP`);
+        showSpToast(`${enc.mob.golden ? '金色回响散去' : '节点攻略'} · +${sp} SP`);
       }
     } else if (outcome === 'defeat') {
       setRecap('defeat');
@@ -438,8 +467,6 @@ export const BattleArena = () => {
     saveSettings({ battleShadowTimeDays: next });
   };
 
-  const inputCls = "w-full rounded-xl border border-gray-200 dark:border-purple-800/40 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-purple-400/50";
-
   // Persona card navigation
 
   // ── P3R 玩家卡（p3-battle 设计稿：PLAYER eyebrow + 名 + Lv + HP 青条 + SP 黄斜块段）──
@@ -461,7 +488,7 @@ export const BattleArena = () => {
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <span className="text-[11px] font-black" style={{ color: P3R.ink }}>HP</span>
           <div className="h-[7px] min-w-0 flex-1 overflow-hidden" style={{ background: 'var(--p3r-track, #e4eef5)', clipPath: 'polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%)' }}>
-            <div className="h-full" style={{ width: `${Math.max(0, Math.min(100, (p3Hp / Math.max(1, p3HpMax)) * 100))}%`, background: 'linear-gradient(90deg, #35d1e8, #7fd8ee)' }} />
+            <div className="h-full" style={{ width: `${Math.max(0, Math.min(100, (p3Hp / Math.max(1, p3HpMax)) * 100))}%`, background: 'linear-gradient(90deg, var(--p3r-cyan, #35d1e8), var(--p3r-cyan-mid, #7fd8ee))' }} />
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -541,7 +568,7 @@ export const BattleArena = () => {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className={`relative isolate space-y-5 ${p3 ? 'pb-10' : 'pb-8'} ${p5 ? 'p5-reskin' : ''}`}
+      className={`relative isolate space-y-5 ${p3 ? 'pb-10' : 'pb-8'} ${p5 ? 'p5-reskin' : 'vf-page'}`}
     >
       {!p5 && (
         <div
@@ -558,12 +585,12 @@ export const BattleArena = () => {
           {p4 ? (
             <>
               {/* 深夜档电视语汇：黄弧环 + 黄光地平线 + VHS 扫描线 + 顶/底警戒斜纹 */}
-              <div aria-hidden className="absolute -right-40 -top-44 h-[420px] w-[420px] rounded-full" style={{ border: '30px solid rgba(249,161,27,0.08)' }} />
-              <div aria-hidden className="absolute -left-52 top-1/3 h-[480px] w-[480px] rounded-full" style={{ border: '22px solid rgba(255,217,0,0.05)' }} />
-              <div aria-hidden className="absolute inset-x-0 bottom-0 h-40" style={{ background: 'linear-gradient(0deg, rgba(249,161,27,0.12), transparent)' }} />
-              <P4Sparkle size={20} color="rgba(255,246,208,0.4)" className="absolute" style={{ left: '12%', top: '22%' }} />
-              <P4Sparkle size={14} color="rgba(249,161,27,0.45)" className="absolute" style={{ right: '16%', top: '58%' }} />
-              <P4Scanlines opacity={0.55} line="rgba(255, 246, 208, 0.09)" />
+              <div aria-hidden className="absolute -right-40 -top-44 h-[420px] w-[420px] rounded-full" style={{ border: '30px solid rgba(var(--p4-orange-rgb,249,161,27),0.08)' }} />
+              <div aria-hidden className="absolute -left-52 top-1/3 h-[480px] w-[480px] rounded-full" style={{ border: '22px solid rgba(var(--p4-yellow-rgb,255,217,0),0.05)' }} />
+              <div aria-hidden className="absolute inset-x-0 bottom-0 h-40" style={{ background: 'linear-gradient(0deg, rgba(var(--p4-orange-rgb,249,161,27),0.12), transparent)' }} />
+              <P4Sparkle size={20} color="rgba(var(--p4-cream-rgb,255,246,208),0.4)" className="absolute" style={{ left: '12%', top: '22%' }} />
+              <P4Sparkle size={14} color="rgba(var(--p4-orange-rgb,249,161,27),0.45)" className="absolute" style={{ right: '16%', top: '58%' }} />
+              <P4Scanlines opacity={0.55} line="rgba(var(--p4-cream-rgb, 255, 246, 208), 0.09)" />
               <P4CautionStripes height={8} className="absolute inset-x-0 bottom-0 opacity-80" />
             </>
           ) : (
@@ -595,7 +622,7 @@ export const BattleArena = () => {
                 type="button"
                 onClick={() => setCurrentPage('menu')}
                 aria-label="返回"
-                className="relative mt-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+                className="relative mt-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
                 style={{
                   background: P5R.paper,
                   border: '2.5px solid #050505',
@@ -676,14 +703,14 @@ export const BattleArena = () => {
           <div className="flex items-start gap-3">
             <BackButton onClick={() => setCurrentPage('menu')} className="mt-1 -ml-1" />
             <div className="min-w-0 flex-1">
-              <h1 className="text-[40px] font-black leading-none" style={{ color: '#fff6d0', fontFamily: 'var(--p4-display-font, serif)' }}>
+              <h1 className="text-[40px] font-black leading-none" style={{ color: 'var(--p4-cream, #fff6d0)', fontFamily: 'var(--p4-display-font, serif)' }}>
                 逆影战场
               </h1>
               <div className="-mt-0.5 pl-8 text-[21px] font-bold italic leading-none" style={{ color: 'var(--p4-orange, #f9a11b)', fontFamily: "'Caveat', 'Segoe Script', cursive" }}>
                 Midnight Battle
               </div>
             </div>
-            <P4Magnifier size={30} rim="rgba(255,246,208,0.85)" glass="rgba(249,161,27,0.35)" className="mt-1 shrink-0" />
+            <P4Magnifier size={30} rim="rgba(var(--p4-cream-rgb,255,246,208),0.85)" glass="rgba(var(--p4-orange-rgb,249,161,27),0.35)" className="mt-1 shrink-0" />
             {inShadowTime && (
               <span
                 // 呼吸改 CSS 关键帧 velvet-breathe（第 12 轮 P2）：Framer 版是 JS 逐帧写整条 style、没有自己的层。
@@ -733,7 +760,7 @@ export const BattleArena = () => {
                 type="button"
                 whileTap={{ x: 2, y: 3 }}
                 onClick={() => setActiveTab(tab.key)}
-                className="relative flex-1 px-1 py-3 text-center text-[15px] font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c00008]"
+                className="relative flex-1 px-1 py-3 text-center text-[15px] font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
                 style={{
                   marginLeft: i > 0 ? -9 : 0,
                   zIndex: active ? 4 : 3 - i,
@@ -765,7 +792,7 @@ export const BattleArena = () => {
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
-                className="relative flex-1 py-3 text-center text-[16px] font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
+                className="relative flex-1 py-3 text-center text-[16px] font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
                 style={{
                   clipPath: slantClip(12),
                   background: active ? P3R.blue : P3R.panel,
@@ -784,7 +811,7 @@ export const BattleArena = () => {
         </div>
       ) : p4 ? (
         /* 深夜档选台条：暗奶油槽 + 选中橙斜胶囊黑字（节目按钮语言） */
-        <div className="flex gap-1 rounded-2xl p-1" style={{ background: 'rgba(255,246,208,0.09)', border: '1px solid rgba(255,246,208,0.16)' }}>
+        <div className="flex gap-1 rounded-2xl p-1" style={{ background: 'rgba(var(--p4-cream-rgb,255,246,208),0.09)', border: '1px solid rgba(var(--p4-cream-rgb,255,246,208),0.16)' }}>
           {([
             { key: 'battle', label: '进入战场' },
             { key: 'persona', label: 'Persona' },
@@ -798,7 +825,7 @@ export const BattleArena = () => {
                 className="flex-1 py-2 text-sm font-black rounded-xl transition-all"
                 style={{
                   background: active ? 'var(--p4-orange, #f9a11b)' : 'transparent',
-                  color: active ? '#131313' : 'rgba(255,246,208,0.72)',
+                  color: active ? '#131313' : 'rgba(var(--p4-cream-rgb,255,246,208),0.72)',
                   transform: active ? 'skewX(-4deg)' : undefined,
                   boxShadow: active ? '0 3px 0 rgba(0,0,0,0.4)' : 'none',
                 }}
@@ -872,8 +899,8 @@ export const BattleArena = () => {
                             <button
                               type="button"
                               onClick={() => setShowPersonaCreate(true)}
-                              className="mx-auto block w-[82%] py-4 text-[24px] font-black tracking-wider text-white active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff] focus-visible:ring-offset-2"
-                              style={{ clipPath: 'polygon(9% 0, 100% 0, 91% 100%, 0 100%)', background: 'linear-gradient(135deg, #1b57ff 30%, #35d1e8)' }}
+                              className="mx-auto block w-[82%] py-4 text-[24px] font-black tracking-wider text-white active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)] focus-visible:ring-offset-2"
+                              style={{ clipPath: 'polygon(9% 0, 100% 0, 91% 100%, 0 100%)', background: 'linear-gradient(135deg, var(--p3r-blue, #1b57ff) 30%, var(--p3r-cyan, #35d1e8))' }}
                             >
                               召唤 Persona
                             </button>
@@ -888,8 +915,8 @@ export const BattleArena = () => {
                         </div>
                         <div className={`${battleCard} p-8 text-center space-y-4`}>
                           {p4
-                            ? <span className="inline-block"><P4Magnifier size={44} rim="#131313" glass="rgba(249,161,27,0.45)" /></span>
-                            : <p className="text-4xl">⚔️</p>}
+                            ? <span className="inline-block"><P4Magnifier size={44} rim="#131313" glass="rgba(var(--p4-orange-rgb,249,161,27),0.45)" /></span>
+                            : <IconSword size={44} className="mx-auto text-primary" />}
                           <p className="text-gray-500 dark:text-gray-400 text-sm">你尚未召唤 Persona</p>
                           <button
                             onClick={() => setShowPersonaCreate(true)}
@@ -915,7 +942,7 @@ export const BattleArena = () => {
                             <p className="text-gray-400 dark:text-gray-500 text-xs">反抗者 · Lv.{attributes.reduce((s, a) => s + a.level, 0)}</p>
                           </div>
                           {battleState && (
-                            <span className="text-xs font-bold px-2 py-0.5 rounded-full" style={{ background: 'rgb(var(--color-battle-bright-rgb) / 0.15)', color: 'rgb(var(--color-battle-rgb))', border: '1px solid rgb(var(--color-battle-bright-rgb) / 0.25)' }}>
+                            <span className="shrink-0 px-2 py-0.5 text-xs font-black" style={LEVEL_TAG[formAttr(uiChannel) ?? 'plain']}>
                               SP {battleState.sp}
                             </span>
                           )}
@@ -926,11 +953,11 @@ export const BattleArena = () => {
                             影时间高塔隐于夜色——第 1 区层尚未显形
                           </p>
                           <button
-                            onClick={() => setShowReveal(true)}
-                            className={p3 ? 'px-8 py-3 text-[17px] font-black text-white active:brightness-95' : 'px-6 py-3 rounded-xl font-bold text-white transition-colors'}
-                            style={p3 ? { clipPath: slantClip(10), background: P3R.magenta } : { background: 'linear-gradient(135deg, #dc2626, rgb(var(--color-battle-rgb)))' }}
+                            type="button" onClick={() => setShowReveal(true)}
+                            className={p3 ? 'px-8 py-3 text-[17px] font-black text-white active:brightness-95' : 'w-full rounded-xl bg-primary py-3 font-bold text-white'}
+                            style={p3 ? { clipPath: slantClip(10), background: P3R.magenta } : undefined}
                           >
-                            {revealButtonLabel('🗼 区层显形仪式')}
+                            {revealButtonLabel('区层显形仪式')}
                           </button>
                         </div>
                       </div>
@@ -949,7 +976,7 @@ export const BattleArena = () => {
                         ) : p3 ? renderPlayerCardP3(
                           persona.equippedMaskAttribute ? (
                             <span className="shrink-0 px-2.5 py-1 text-[12px] font-black" style={{ clipPath: slantClip(6), background: P3R.cyanPale, color: P3R.blueDeep }}>
-                              🎭 {settings.attributeNames[persona.equippedMaskAttribute]}
+                              <span className="inline-flex items-center gap-1"><IconMask size={13} />{settings.attributeNames[persona.equippedMaskAttribute]}</span>
                             </span>
                           ) : undefined,
                         ) : (
@@ -961,9 +988,9 @@ export const BattleArena = () => {
                           </div>
                           <div className="text-right">
                             {persona.equippedMaskAttribute && (
-                              <p className="text-purple-500 dark:text-purple-400 text-xs mb-1">🎭 {settings.attributeNames[persona.equippedMaskAttribute]}</p>
+                              <p className="text-primary text-xs mb-1">{settings.attributeNames[persona.equippedMaskAttribute]}</p>
                             )}
-                            <span className="text-xs font-bold px-2 py-0.5 rounded-full" style={{ background: 'rgb(var(--color-battle-bright-rgb) / 0.12)', color: 'rgb(var(--color-battle-rgb))', border: '1px solid rgb(var(--color-battle-bright-rgb) / 0.25)' }}>
+                            <span className="shrink-0 px-2 py-0.5 text-xs font-black" style={LEVEL_TAG[formAttr(uiChannel) ?? 'plain']}>
                               SP {battleState.sp}
                             </span>
                           </div>
@@ -974,9 +1001,10 @@ export const BattleArena = () => {
                         <div className={`${battleCard} px-4 py-3 space-y-2`}>
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2 min-w-0">
-                              <span className="font-black text-gray-900 dark:text-white truncate">🗼 {stratum.name}</span>
-                              <span className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded font-semibold" style={{ background: 'rgb(var(--color-battle-bright-rgb) / 0.14)', color: 'rgb(var(--color-battle-rgb))' }}>
-                                第{stratum.level}区层
+                              <IconTower size={17} className="shrink-0 text-gray-900 dark:text-white" />
+                              <span className="font-black text-gray-900 dark:text-white truncate">{stratum.name}</span>
+                              <span className="flex-shrink-0 px-2 py-0.5 text-xs font-black" style={LEVEL_TAG[formAttr(uiChannel) ?? 'plain']}>
+                                第 {stratum.level} 区层
                               </span>
                               {stratum.deepenCount > 0 && (
                                 <span className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded font-bold" style={{ background: 'rgba(220,38,38,0.12)', color: '#dc2626' }}>
@@ -991,7 +1019,7 @@ export const BattleArena = () => {
                           {shadow && (
                             <div>
                               <div className="flex justify-between text-xs text-gray-400 dark:text-gray-500 mb-1">
-                                <span>👁 {shadow.name} · 弱 {settings.attributeNames[shadow.weakAttribute]}</span>
+                                <span className="inline-flex items-center gap-1"><IconEvilEye size={13} />{shadow.name} · 弱 {settings.attributeNames[shadow.weakAttribute]}</span>
                                 <span>{shadow.currentHp + (shadow.currentHp2 ?? 0)}/{shadow.maxHp + (shadow.maxHp2 ?? 0)}</span>
                               </div>
                               <div className="h-2 rounded-full overflow-hidden bg-gray-100 dark:bg-gray-800">
@@ -1083,18 +1111,17 @@ export const BattleArena = () => {
                             <p className="text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
                               这里的收获照常进背包，但进度、HP 上限与档案都不动。
                             </p>
-                            <button
+                            <AltButton
+                              className="w-full"
                               onClick={async () => {
                                 playSound('/ui-menu.mp3', 0.6);
                                 await useAppStore.getState().endRevisit();
                                 setTowerOpen(false);
-                                showSpToast('🗼 已回到塔顶');
+                                showSpToast('已回到塔顶');
                               }}
-                              className="w-full py-2.5 rounded-xl text-sm font-black text-white"
-                              style={{ background: 'linear-gradient(135deg, #4b5563, #1f2937)' }}
                             >
-                              ↩ 回到塔顶
-                            </button>
+                              回到塔顶
+                            </AltButton>
                           </div>
                         )}
                         {stratumCleared ? (
@@ -1102,7 +1129,7 @@ export const BattleArena = () => {
                             hasAiKey ? (
                               /* Lv6 · 伪神显形入口（击败之前深渊入口不出现） */
                               <div className={`${battleCard} p-6 text-center space-y-3`}>
-                                <p className="text-3xl">✦</p>
+                                <IconSpark size={38} className="mx-auto text-primary" />
                                 <p className="font-black text-gray-900 dark:text-white">塔顶之上还有一层</p>
                                 <p className="text-xs text-gray-400 dark:text-gray-500 leading-relaxed">
                                   五个区层都空了，可上面的黑暗没有散。<br />
@@ -1124,24 +1151,18 @@ export const BattleArena = () => {
                             ) : (
                               /* 无 AI Key：不开放（用户拍板不做本地兜底——它必须读得懂你） */
                               <div className={`${battleCard} p-6 text-center space-y-3`}>
-                                <p className="text-3xl opacity-50">🔒</p>
+                                <IconGuard size={38} className="mx-auto text-primary" />
                                 <p className="font-black text-gray-900 dark:text-white">终局将至</p>
                                 <p className="text-xs text-gray-400 dark:text-gray-500 leading-relaxed">
                                   高塔之上还有一层，但它需要读得懂你。<br />
                                   去「设置 → AI 服务」配一个 Key，它才会显形。
                                 </p>
-                                <button
-                                  onClick={() => setCurrentPage('settings')}
-                                  className="px-6 py-2.5 rounded-xl text-sm font-bold text-white"
-                                  style={{ background: 'linear-gradient(135deg, #6b7280, #374151)' }}
-                                >
-                                  前往设置
-                                </button>
+                                <AltButton onClick={() => setCurrentPage('settings')}>前往设置</AltButton>
                               </div>
                             )
                           ) : towerTopReached ? (
                             <div className={`${battleCard} p-6 text-center space-y-3`}>
-                              <p className="text-3xl">🌌</p>
+                              <IconOrb size={38} className="mx-auto text-primary" />
                               <p className="font-black text-gray-900 dark:text-white">
                                 {stratum?.abyssRing ? `回廊·第${stratum.abyssRing}环已破` : '伪神已被终结'}
                               </p>
@@ -1155,7 +1176,7 @@ export const BattleArena = () => {
                                 onClick={async () => {
                                   playSound('/battle-seal.mp3', 0.6);
                                   await useAppStore.getState().enterAbyss();
-                                  showSpToast(`⛩ ${useAppStore.getState().stratum?.name ?? '深渊回廊'} · 显形`);
+                                  showSpToast(`${useAppStore.getState().stratum?.name ?? '深渊回廊'} · 显形`);
                                   if (sessionActive) setTowerOpen(true); // 同晚连环：直接回战场继续
                                 }}
                                 className="w-full py-3 font-black text-white"
@@ -1164,7 +1185,7 @@ export const BattleArena = () => {
                                   background: 'linear-gradient(135deg, #92610e, #e8b64c)',
                                 }}
                               >
-                                ⛩ {stratum?.abyssRing ? '深入下一环' : '踏入深渊回廊'}
+                                {stratum?.abyssRing ? '深入下一环' : '踏入深渊回廊'}
                               </motion.button>
                               {!sessionActive && (
                                 <p className="text-[10px] text-gray-400 dark:text-gray-500">
@@ -1178,86 +1199,45 @@ export const BattleArena = () => {
                                 区层已攻略——上方的黑暗开始蠕动
                               </p>
                               <button
-                                onClick={() => setShowReveal(true)}
-                                className={p3 ? 'px-8 py-3 text-[17px] font-black text-white active:brightness-95' : 'px-6 py-3 rounded-xl font-bold text-white transition-colors'}
-                                style={p3 ? { clipPath: slantClip(10), background: P3R.magenta } : { background: 'linear-gradient(135deg, #dc2626, rgb(var(--color-battle-rgb)))' }}
+                                type="button" onClick={() => setShowReveal(true)}
+                                className={p3 ? 'px-8 py-3 text-[17px] font-black text-white active:brightness-95' : 'w-full rounded-xl bg-primary py-3 font-bold text-white'}
+                                style={p3 ? { clipPath: slantClip(10), background: P3R.magenta } : undefined}
                               >
-                                {revealButtonLabel(`🗼 显形第 ${nextStratumLevel} 区层`)}
+                                {revealButtonLabel(`显形第 ${nextStratumLevel} 区层`)}
                               </button>
                             </div>
                           )
                         ) : todayLocked ? (
                           <div className={`${battleCard} p-5 text-center space-y-1`}>
-                            <p className="text-2xl">🌙</p>
+                            <IconCrescent size={30} className="mx-auto text-primary" />
                             <p className="text-sm font-bold text-gray-700 dark:text-gray-300">今晚的攀登已结束</p>
                             <p className="text-xs text-gray-400 dark:text-gray-500">进度已被月光标记——明晚再潜入。</p>
                           </div>
                         ) : (
-                          <motion.button
-                            whileTap={canInfiltrate ? { scale: 0.96 } : undefined}
-                            onClick={handleInfiltrate}
-                            disabled={!canInfiltrate}
-                            className={p3 ? 'w-full py-4 text-[19px] font-black text-white tracking-wide transition-all' : 'w-full py-3.5 rounded-2xl font-black text-white tracking-wide transition-all shadow-sm'}
-                            style={p3 ? {
-                              clipPath: 'polygon(7% 0, 100% 0, 93% 100%, 0 100%)',
-                              background: canInfiltrate ? 'linear-gradient(135deg, #1b57ff 30%, #35d1e8)' : '#dfe9f1',
-                            } : {
-                              background: canInfiltrate ? 'linear-gradient(135deg, rgb(var(--color-battle-rgb)), #dc2626)' : undefined,
-                            }}
+                          <button
+                            type="button" onClick={handleInfiltrate} disabled={!canInfiltrate}
+                            className={p3 ? 'flex w-full items-center justify-center gap-2 py-4 text-[19px] font-black tracking-wide text-white transition-transform active:scale-[.97]' : 'flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-[17px] font-black text-white'}
+                            style={p3 ? { clipPath: 'polygon(7% 0, 100% 0, 93% 100%, 0 100%)', background: canInfiltrate ? `linear-gradient(135deg, ${P3R.blue} 30%, ${P3R.cyan})` : 'rgba(var(--vt-gray-300, 209, 213, 219), .8)' } : undefined}
                           >
-                            {sessionActive
-                              ? '🗼 回到战场'
-                              : canInfiltrate
-                                ? '🌊 潜入战场'
-                                : <span className="text-gray-400 dark:text-gray-500">🌊 等待影时间</span>}
-                          </motion.button>
+                            <IconTower size={19} />{sessionActive ? '回到战场' : canInfiltrate ? '潜入战场' : '等待影时间'}
+                          </button>
                         )}
 
                         {/* R19「回头看看」：重开一层走过的区层（只刷战利品与 SP，不推进度） */}
                         {canRevisit && (
-                          <motion.button
-                            whileTap={{ scale: 0.96 }}
-                            onClick={() => { playSound('/ui-menu.mp3', 0.4); setRevisitPick(true); }}
-                            className={`w-full py-2.5 text-sm font-black ${p3 ? 'text-white' : 'rounded-2xl text-white'}`}
-                            style={p3
-                              ? { clipPath: 'polygon(5% 0, 100% 0, 95% 100%, 0 100%)', background: 'linear-gradient(135deg,#334155,#0f172a)' }
-                              : { background: 'linear-gradient(135deg,#334155,#0f172a)' }}
-                          >
-                            ↩ 回头看看
-                            <span className="ml-1.5 text-[10px] font-bold opacity-70">1–{maxCleared} 区层</span>
-                          </motion.button>
+                          <AltButton className="w-full" onClick={() => { playSound('/ui-menu.mp3', 0.4); setRevisitPick(true); }}>
+                            回头看看<small className="ml-2 opacity-80">1–{maxCleared} 区层</small>
+                          </AltButton>
                         )}
 
                         {/* 批3：装备库 + 阴影档案馆入口 */}
                         <div className="flex gap-2">
-                          <motion.button
-                            whileTap={{ scale: 0.96 }}
-                            onClick={() => { playSound('/ui-menu.mp3', 0.4); setShowArsenal(true); }}
-                            className={`flex-1 py-2.5 text-sm font-black ${p3 ? 'text-white' : 'rounded-2xl text-white'}`}
-                            style={p3
-                              ? { clipPath: 'polygon(6% 0, 100% 0, 94% 100%, 0 100%)', background: 'linear-gradient(135deg,#312e81,#4338ca)' }
-                              : { background: 'linear-gradient(135deg,#312e81,#4338ca)' }}
-                          >
-                            ⚙ 装备库
-                            {(() => {
-                              const a = battleState?.arsenal;
-                              const n = (a?.relics.length ?? 0) + (a?.myths.length ?? 0) + (a?.oaths.length ?? 0);
-                              return n > 0 ? <span className="ml-1.5 text-[10px] font-bold opacity-75">{n}</span> : null;
-                            })()}
-                          </motion.button>
-                          <motion.button
-                            whileTap={{ scale: 0.96 }}
-                            onClick={() => { playSound('/ui-menu.mp3', 0.4); setShowArchive(true); }}
-                            className={`flex-1 py-2.5 text-sm font-black ${p3 ? 'text-white' : 'rounded-2xl text-white'}`}
-                            style={p3
-                              ? { clipPath: 'polygon(6% 0, 100% 0, 94% 100%, 0 100%)', background: 'linear-gradient(135deg,#581c87,#7e22ce)' }
-                              : { background: 'linear-gradient(135deg,#581c87,#7e22ce)' }}
-                          >
-                            👁 阴影档案馆
-                            {(battleState?.defeatedShadowLog?.length ?? 0) > 0 && (
-                              <span className="ml-1.5 text-[10px] font-bold opacity-75">{battleState!.defeatedShadowLog!.length}</span>
-                            )}
-                          </motion.button>
+                          <AltButton className="flex-1" onClick={() => { playSound('/ui-menu.mp3', 0.4); setShowArsenal(true); }}>
+                            <span className="inline-flex items-center gap-1.5"><IconCase size={16} />装备库{arsenalCount > 0 && <small>{arsenalCount}</small>}</span>
+                          </AltButton>
+                          <AltButton className="flex-1" onClick={() => { playSound('/ui-menu.mp3', 0.4); setShowArchive(true); }}>
+                            <span className="inline-flex items-center gap-1.5"><IconEvilEye size={16} />阴影档案馆{archiveCount > 0 && <small>{archiveCount}</small>}</span>
+                          </AltButton>
                         </div>
                       </div>
                     )}
@@ -1337,13 +1317,7 @@ export const BattleArena = () => {
                             <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">Persona 洗牌</p>
                             <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">对不满意的属性Persona进行重新匹配</p>
                           </div>
-                          <button
-                            onClick={() => setShowPersonaShuffle(true)}
-                            className="px-4 py-2 rounded-xl text-xs font-bold text-purple-400 transition-all"
-                            style={{ background: 'rgb(var(--color-battle-bright-rgb) / 0.1)', border: '1px solid rgb(var(--color-battle-bright-rgb) / 0.3)' }}
-                          >
-                            洗牌
-                          </button>
+                          <AltButton className="vf-sm" onClick={() => setShowPersonaShuffle(true)}>洗牌</AltButton>
                         </div>
                       </div>
                     )}
@@ -1367,7 +1341,7 @@ export const BattleArena = () => {
                               const v = parseInt(playerMaxHp, 10);
                               if (!isNaN(v) && v > 0) saveSettings({ battlePlayerMaxHp: v });
                             }}
-                            className={`${inputCls} !w-20 text-center`}
+                            className="w-20 shrink-0 px-3 py-2 text-center"
                             min={1}
                           />
                         </div>
@@ -1387,7 +1361,7 @@ export const BattleArena = () => {
                               const v = parseInt(attackScale, 10);
                               if (!isNaN(v) && v > 0 && v <= 500) saveSettings({ battleAttackScale: v });
                             }}
-                            className={`${inputCls} !w-20 text-center`}
+                            className="w-20 shrink-0 px-3 py-2 text-center"
                             min={10} max={500}
                           />
                         </div>
@@ -1415,29 +1389,7 @@ export const BattleArena = () => {
                         {/* 星期选择 */}
                         <div>
                           <p className="text-xs text-gray-400 dark:text-gray-500 mb-2">开放日</p>
-                          <div className="flex gap-1.5">
-                            {[
-                              { day: 1, label: '一' }, { day: 2, label: '二' },
-                              { day: 3, label: '三' }, { day: 4, label: '四' },
-                              { day: 5, label: '五' }, { day: 6, label: '六' },
-                              { day: 0, label: '日' },
-                            ].map(({ day, label }) => {
-                              const active = shadowDays.includes(day);
-                              return (
-                                <button
-                                  key={day}
-                                  onClick={() => toggleDay(day)}
-                                  className={`flex-1 h-9 rounded-xl text-xs font-bold transition-all border ${
-                                    active
-                                      ? 'bg-purple-600 text-white border-purple-500 shadow-sm'
-                                      : 'bg-gray-50 dark:bg-gray-800 text-gray-400 dark:text-gray-500 border-gray-200 dark:border-gray-700 hover:border-purple-300 dark:hover:border-purple-700'
-                                  }`}
-                                >
-                                  {label}
-                                </button>
-                              );
-                            })}
-                          </div>
+                          <Chips cols={7} label="开放日" value={shadowDays} onPick={toggleDay} items={WEEK} />
                         </div>
 
                         {/* 时间范围 */}
@@ -1454,7 +1406,7 @@ export const BattleArena = () => {
                                   const v = parseInt(shadowTimeStart, 10);
                                   if (!isNaN(v) && v >= 0 && v <= 23) saveSettings({ battleShadowTimeStart: v });
                                 }}
-                                className={inputCls}
+                                className="w-full px-3 py-2"
                                 min={0} max={23}
                               />
                             </div>
@@ -1469,7 +1421,7 @@ export const BattleArena = () => {
                                   const v = parseInt(shadowTimeEnd, 10);
                                   if (!isNaN(v) && v >= 0 && v <= 23) saveSettings({ battleShadowTimeEnd: v });
                                 }}
-                                className={inputCls}
+                                className="w-full px-3 py-2"
                                 min={0} max={23}
                               />
                             </div>
@@ -1499,32 +1451,7 @@ export const BattleArena = () => {
                           </p>
                         </div>
                         <div className="px-4 pb-4">
-                          {!showResetConfirm ? (
-                            <button
-                              onClick={() => setShowResetConfirm(true)}
-                              className="w-full py-2.5 rounded-xl text-sm font-semibold bg-red-50 dark:bg-red-900/20 text-red-500 dark:text-red-400 border border-red-100 dark:border-red-800/40 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors"
-                            >
-                              重置战场数据
-                            </button>
-                          ) : (
-                            <div className="space-y-2">
-                              <p className="text-xs text-red-500 dark:text-red-400 text-center font-semibold">确认要重置所有战场数据吗？</p>
-                              <div className="flex gap-2">
-                                <button
-                                  onClick={() => setShowResetConfirm(false)}
-                                  className="flex-1 py-2.5 rounded-xl text-sm text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700"
-                                >
-                                  取消
-                                </button>
-                                <button
-                                  onClick={async () => { await resetBattle(); setShowResetConfirm(false); }}
-                                  className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white bg-red-500 hover:bg-red-600 transition-colors"
-                                >
-                                  确认重置
-                                </button>
-                              </div>
-                            </div>
-                          )}
+                          <DangerButton onClick={() => setShowResetConfirm(true)}>重置战场数据</DangerButton>
                         </div>
                       </div>
                     </div>
@@ -1536,68 +1463,41 @@ export const BattleArena = () => {
       {/* P3R 底部幽灵字 */}
       {p3 && (
         <div aria-hidden className="relative h-14">
-          <GhostWords words={['TACTICAL']} className="left-[6px] top-[-4px] text-[54px]" style={{ color: 'rgba(53,209,232,0.28)' }} />
+          <GhostWords words={['TACTICAL']} className="left-[6px] top-[-4px] text-[54px]" style={{ color: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.28)' }} />
         </div>
       )}
     </motion.div>
     </P3RPage>
     </P5RPage>
 
-    {/* R19「回头看看」：选一层重游。portal 到 body——页面内容层压不过底导（z-40），
-        不 portal 的话弹层底部那颗「先不去」会被 tab 栏切掉 */}
-    {createPortal(
-    <AnimatePresence>
-      {revisitPick && (
-        <motion.div
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[55] flex items-end justify-center p-4 sm:items-center"
-          style={{ background: 'rgba(0,0,0,0.86)' }}
-          onClick={e => { if (e.target === e.currentTarget) setRevisitPick(false); }}
-        >
-          <motion.div
-            initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 16, opacity: 0 }}
-            className="w-full max-w-sm rounded-2xl p-5"
-            style={{ background: 'linear-gradient(160deg, #0e1220 0%, #1a2136 60%, #0b0f1a 100%)', border: '1px solid rgba(255,255,255,0.12)' }}
-          >
-            <p className="text-center text-[10px] font-black uppercase tracking-[0.4em] text-gray-500">revisit</p>
-            <h3 className="mt-1 text-center text-lg font-black text-white">回头看看</h3>
-            <p className="mt-2 text-center text-[12px] leading-relaxed text-gray-400">
-              走过的区层还在原处。重游只为再刷一遍战利品与 SP——<br />
-              不推进度、不加 HP 上限，心魔也不会再入档案。
-            </p>
-            <div className="mt-4 space-y-2">
-              {Array.from({ length: maxCleared }, (_, i) => i + 1).map(lv => (
-                <button
-                  key={lv}
-                  onClick={async () => {
-                    setRevisitPick(false);
-                    playSound('/battle-seal.mp3', 0.5);
-                    await useAppStore.getState().startRevisit(lv);
-                    showSpToast(`↩ 回望 · 第 ${lv} 区层已展开`);
-                  }}
-                  className="w-full rounded-xl px-4 py-3 text-left transition-colors"
-                  style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }}
-                >
-                  <span className="text-sm font-black text-white">第 {lv} 区层</span>
-                  <span className="ml-2 text-[11px] text-gray-400">
-                    小影 Lv{lv} · 心魔 {SHADOW_LEVEL_CONFIG[lv - 1].maxHp}
-                    {SHADOW_LEVEL_CONFIG[lv - 1].maxHp2 ? `+${SHADOW_LEVEL_CONFIG[lv - 1].maxHp2}` : ''} HP
-                  </span>
-                </button>
-              ))}
-            </div>
-            <button
-              onClick={() => setRevisitPick(false)}
-              className="mt-4 w-full rounded-xl py-2.5 text-sm font-bold text-gray-300"
-              style={{ background: 'rgba(255,255,255,0.08)' }}
-            >
-              先不去
-            </button>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>,
-    document.body)}
+    {/* R19「回头看看」：选一层重游 */}
+    <SheetModal
+      isOpen={revisitPick} onClose={() => setRevisitPick(false)} title="回头看看" ghost="REVISIT"
+      footer={<div className="flex"><button type="button" onClick={() => setRevisitPick(false)} className="flex-1 rounded-xl bg-gray-100 dark:bg-gray-800">先不去</button></div>}
+    >
+      <div className="space-y-4 text-gray-900 dark:text-gray-100">
+        <p className="text-sm leading-relaxed">走过的区层还在原处。重游只为再刷一遍战利品与 SP——不推进度、不加 HP 上限，心魔也不会再入档案。</p>
+        <Chips
+          big cols={1} label="选一层重游" value={[]}
+          onPick={async (lv) => {
+            setRevisitPick(false);
+            playSound('/battle-seal.mp3', 0.5);
+            await useAppStore.getState().startRevisit(lv);
+            showSpToast(`↩ 回望 · 第 ${lv} 区层已展开`);
+          }}
+          items={Array.from({ length: maxCleared }, (_, i) => {
+            const { maxHp, maxHp2 } = SHADOW_LEVEL_CONFIG[i];
+            return { value: i + 1, label: <><b>第 {i + 1} 区层</b><small>小影 Lv{i + 1} · 心魔 {maxHp}{maxHp2 ? `+${maxHp2}` : ''} HP</small></> };
+          })}
+        />
+      </div>
+    </SheetModal>
+
+    <ConfirmDialog
+      isOpen={showResetConfirm} title="重置战场数据？" tone="danger" confirmText="重置" cancelText="取消"
+      description="所有 Persona、Shadow、击败史和 HP 上限加成都会清掉，不能撤销。没用掉的 SP 会留着。"
+      onConfirm={() => { setShowResetConfirm(false); void resetBattle(); }} onCancel={() => setShowResetConfirm(false)}
+    />
 
     {/* Sub-modals */}
     <PersonaCreateModal isOpen={showPersonaCreate} onClose={() => setShowPersonaCreate(false)} />
@@ -1661,42 +1561,20 @@ export const BattleArena = () => {
     <AnimatePresence>
       {infiltrating && <InfiltrationOverlay onDone={() => void handleInfiltrationDone()} />}
     </AnimatePresence>
-    {/* 批4 §6.2：备战抽取 · 抽2选1（今日待办≥3 的犒赏；z 高于塔屏）。
-        portal 到 body：同上，页内浮层被 PageShell 摁成 z=1，压不过底导（z-40） */}
-    <ModalPortal>
+    {/* 批4 §6.2：备战抽取（今日待办、试炼的犒赏）。和塔屏同一拍挂上、写在它后面：后挂的弹层在上，返回键先归它 */}
     <AnimatePresence>
       {prepChoice && (
-        <motion.div
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[55] flex items-center justify-center p-6"
-          style={{ background: 'rgba(0,0,0,0.82)' }}
-        >
-          <motion.div initial={{ scale: 0.9, y: 14 }} animate={{ scale: 1, y: 0 }} className="w-full max-w-xs space-y-3">
-            <div className="text-center">
-              <p className="text-3xl">🎴</p>
-              <p className="text-white font-black text-base mt-1">备战抽取</p>
-              <p className="text-[12px] text-indigo-200/75 mt-0.5">{prepWhy}——{prepChoice.length} 张里挑 1 张</p>
-            </div>
-            {prepChoice.map(opt => (
-              <button
-                key={opt.id}
-                onClick={() => {
-                  void useAppStore.getState().applyPrepBuff(opt);
-                  setPrepChoice(null);
-                  playSound('/battle-seal.mp3', 0.5);
-                  showSpToast(`🎴 备战抽取 · ${opt.label}`);
-                }}
-                className="w-full py-3 px-4 text-left text-sm font-bold text-indigo-100"
-                style={{ clipPath: 'polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)', background: 'rgba(49,46,129,0.85)', border: '1px solid rgba(99,102,241,0.5)' }}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </motion.div>
-        </motion.div>
+        <PrepDraw
+          options={prepChoice} why={prepWhy}
+          onPick={(opt) => {
+            void useAppStore.getState().applyPrepBuff(opt);
+            setPrepChoice(null);
+            playSound('/battle-seal.mp3', 0.5);
+            showSpToast(`🎴 备战抽取 · ${opt.label}`);
+          }}
+        />
       )}
     </AnimatePresence>
-    </ModalPortal>
     {/* 批3：装备库 + 阴影档案馆 */}
     <AnimatePresence>
       {showArsenal && <ArsenalModal open={showArsenal} onClose={() => setShowArsenal(false)} />}
@@ -1704,22 +1582,7 @@ export const BattleArena = () => {
     <AnimatePresence>
       {showArchive && <ShadowArchiveModal open={showArchive} onClose={() => setShowArchive(false)} />}
     </AnimatePresence>
-    {/* SP 即发 toast（全局层：塔屏之上也可见） */}
-    <AnimatePresence>
-      {spToast && (
-        <motion.div
-          initial={{ opacity: 0, y: -18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
-          className="fixed left-1/2 -translate-x-1/2 z-[70] px-5 py-2 rounded-full text-sm font-bold shadow-xl"
-          style={{
-            top: 'calc(1rem + var(--app-safe-top))',
-            background: 'rgba(30,22,4,0.92)', border: '1px solid rgba(250,204,21,0.5)', color: '#fde047',
-            backdropFilter: 'blur(6px)',
-          }}
-        >
-          {spToast}
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <LkToastHost />
     <AnimatePresence>
       {recap && stratum && (
         <TowerRecapModal

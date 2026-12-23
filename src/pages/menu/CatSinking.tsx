@@ -1,5 +1,10 @@
+import { usePackImage } from '@/themepack/runtime';
+
 /** 沉在海里的黑猫（P3R 主菜单里主角那个位置）：头朝下，戴着耳机，线往上飘。正着画、整只倒过来放 */
-export const CatSinking = ({ className = '' }: { className?: string }) => (
+export const CatSinking = ({ className = '' }: { className?: string }) => {
+  const hero = usePackImage('hero.menu');
+  if (hero) return <svg aria-hidden viewBox="-10 0 250 470" preserveAspectRatio="xMidYMid meet" className={className}><image href={hero} x="-10" y="0" width="250" height="470" preserveAspectRatio="xMidYMid meet" /></svg>;
+  return (
   <svg aria-hidden viewBox="-10 0 250 470" className={className} fill="none">
     {/* 外面一圈亮边：黑猫压在黑字上也分得开 */}
     <use href="#cat-sink-ink" className="cat-halo" />
@@ -17,4 +22,5 @@ export const CatSinking = ({ className = '' }: { className?: string }) => (
     <path className="cat-eye" d="M108 129h8l-4 5Z" />
     <g className="cat-cup"><ellipse cx="60" cy="118" rx="15" ry="19" /><ellipse cx="60" cy="118" rx="8" ry="11" className="cat-cup2" /><ellipse cx="163" cy="118" rx="11" ry="18" /><ellipse cx="165" cy="118" rx="5.500" ry="10" className="cat-cup2" /></g>
   </svg>
-);
+  );
+};

@@ -311,8 +311,8 @@ export function useWishPane() {
 export function wishSkinFor(channel: 'p5' | 'p4' | 'p3' | 'neutral'): WishBoardSkin {
   switch (channel) {
     case 'p5':
-      return { ink: '#050505', sub: '#494540', accent: '#c00008', line: 'rgba(5,5,5,0.22)',
-               rowBg: '#f0e9df', radius: 0,
+      return { ink: '#050505', sub: '#494540', accent: 'var(--p5-red, #c00008)', line: 'rgba(5,5,5,0.22)',
+               rowBg: 'var(--p5-paper, #f0e9df)', radius: 0,
                rowClip: 'polygon(2px 0, 100% 1.5px, calc(100% - 2px) 100%, 0 calc(100% - 1.5px))' };
     case 'p4':
       // stage* 走两个**只在夜间声明**的变量，回落值即白天值：

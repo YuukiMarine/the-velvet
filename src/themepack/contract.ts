@@ -74,6 +74,7 @@ export const LAYOUT_SLOTS = {
   dialog: '弹窗、抽屉、确认框与表单',
   transition: '换页转场',
   celebrate: '完成 / 升级 / 解锁的庆祝',
+  battle: '战斗画面',
 } as const;
 export type LayoutSlot = keyof typeof LAYOUT_SLOTS;
 /** base = 跟着 extends 走 */
@@ -115,6 +116,8 @@ export const TAROT_MAJORS = [
 ] as const;
 export const IMAGE_SLOTS: string[] = [
   'stage.light', 'stage.dark', 'logo',
+  // 主角（默认黑猫），背景透明。bust = 庆祝、总攻击画面里的半身，约 480×570；menu = 菜单页压着半边画面的那个，竖图；stand = 战斗里侧背对着你站着的全身，约 300×480
+  'hero.bust', 'hero.menu', 'hero.stand',
   // icon.menu 是平时的样子，icon.menu.on 是选中时的（不给就两种状态同一张）
   ...NAV_ICON_IDS.flatMap((id) => [`icon.${id}`, `icon.${id}.on`]),
   'tarot.back', ...TAROT_MAJORS.map((id) => `tarot.${id}`),

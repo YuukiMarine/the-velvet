@@ -50,11 +50,11 @@ const TITLE_BLACK = '"Noto Sans SC Black", "Velvet Sans SC", sans-serif';
 
 export const TOWER_SKINS: Record<UIChannel, TowerSkin> = {
   p3: {
-    ch: 'p3', accent: '#35d1e8', accentRgb: '53,209,232', onAccent: '#04131f', sel: '#35d1e8', selRgb: '53,209,232', onSel: '#04131f', hot: '#f0417f',
+    ch: 'p3', accent: 'var(--p3r-cyan, #35d1e8)', accentRgb: '53,209,232', onAccent: '#04131f', sel: 'var(--p3r-cyan, #35d1e8)', selRgb: '53,209,232', onSel: '#04131f', hot: 'var(--p3d-magenta, #f0417f)',
     shape: (_s, cut = 10) => twSlant(cut), radius: 0, titleFont: TITLE_BLACK,
   },
   p4: {
-    ch: 'p4', accent: '#ffd400', accentRgb: '255,212,0', onAccent: '#131313', sel: '#ffd400', selRgb: '255,212,0', onSel: '#131313', hot: '#f9a11b',
+    ch: 'p4', accent: '#ffd400', accentRgb: '255,212,0', onAccent: '#131313', sel: '#ffd400', selRgb: '255,212,0', onSel: '#131313', hot: 'var(--p4-orange, #f9a11b)',
     shape: () => undefined, radius: 12, titleFont: 'var(--p4-display-font, "Noto Serif SC", serif)',
   },
   p5: {
@@ -141,8 +141,8 @@ export function TowerDeco({ skin }: { skin: TowerSkin }) {
   if (skin.ch === 'p3') {
     return (
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-24 top-[12%] h-[38%] w-[150%] -rotate-[24deg]" style={{ background: 'linear-gradient(90deg, transparent, rgba(53,209,232,0.07), transparent)' }} />
-        <div className="absolute -left-10 top-[58%] h-[16%] w-[140%] -rotate-[24deg]" style={{ background: 'linear-gradient(90deg, transparent, rgba(27,87,255,0.12), transparent)' }} />
+        <div className="absolute -left-24 top-[12%] h-[38%] w-[150%] -rotate-[24deg]" style={{ background: 'linear-gradient(90deg, transparent, rgba(var(--p3r-cyan-rgb,53,209,232),0.07), transparent)' }} />
+        <div className="absolute -left-10 top-[58%] h-[16%] w-[140%] -rotate-[24deg]" style={{ background: 'linear-gradient(90deg, transparent, rgba(var(--p3r-blue-rgb,27,87,255),0.12), transparent)' }} />
       </div>
     );
   }

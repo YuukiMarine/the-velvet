@@ -123,7 +123,7 @@ export const GoalDeck = (props: GoalDeckProps) => {
                   **不存在任何 @font-face**，于是整条落空、直接掉到系统字体，
                   与旁边所有 P5 标题不是同一套字（用户上报「行动页字体不一致」的一份）。
                   改用与全站 P5 标题同源的 P5_TITLE_FONT。 */}
-              <h3 className="text-[21px] font-black leading-none" style={{ color: '#f0e9df', fontFamily: P5_TITLE_FONT, textShadow: '2px 2px 0 #000000' }}>目标</h3>
+              <h3 className="text-[21px] font-black leading-none" style={{ color: 'var(--p5-paper, #f0e9df)', fontFamily: P5_TITLE_FONT, textShadow: '2px 2px 0 #000000' }}>目标</h3>
               <p className="mt-1 text-[11px] font-bold" style={{ color: '#9b9791' }}>本周推进和重要倒计时</p>
             </div>
           ) : (
@@ -142,7 +142,7 @@ export const GoalDeck = (props: GoalDeckProps) => {
                     key={tab.id}
                     type="button"
                     onClick={() => openPanel(tab.id)}
-                    className="relative pb-1.5 text-[14px] font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b57ff]"
+                    className="relative pb-1.5 text-[14px] font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]"
                     style={{ color: selected ? P3R.blue : P3R.ink }}
                   >
                     {tab.label}

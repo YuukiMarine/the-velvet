@@ -1,48 +1,52 @@
 /**
- * 总攻击 · 拔河连击 QTE（BATTLE_UPGRADE_PLAN_V2.md §3.7）
- *
- * 3.5s：连点右推（+2.2%/次），Shadow 意志按等级回拉；结算档位 ×1.2/×1.5/×1.8/×2.2。
- * D0（useBoldness=false）时由调用方直接走 QTE_FALLBACK_MULT，不渲染本组件。
+ * 总攻击前的拔河：3.5 秒里连点，把分界线往上推，影子按等级往回压；停在哪一档就按哪一档算（×1.2 / 1.5 / 1.8 / 2.2）。
+ * 整屏就是那根绳子：下面是自己的颜色和主角，上面是影子。每一帧只挪一层，不走 React。
+ * 减弱动效时 BattleModal 直接按保底档结算，这里不会出现。
  */
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import {
-  QTE_DURATION_MS, QTE_TAP_GAIN, QTE_START, qtePullPer100ms, qteMultiplier,
-} from '@/battle/numbers';
-import { triggerLightHaptic, playSound } from '@/utils/feedback';
+import { QTE_DURATION_MS, QTE_START, QTE_TAP_GAIN, qteMultiplier, qtePullPer100ms } from '@/battle/numbers';
+import { CatBust } from '@/components/cheer/CatBust';
+import { fitPx } from '@/components/cheer/fit';
+import { Tiles } from '@/components/cheer/p5';
+import { useT } from '@/i18n/core';
+import { useUiChannel } from '@/ui/useUiChannel';
+import { playSound, triggerLightHaptic } from '@/utils/feedback';
+import { Foe } from './stage/Foe';
+import './stage/tug.css';
 
 interface Props {
   shadowLevel: number;
   shadowName: string;
   onDone: (multiplier: number, gauge: number) => void;
 }
+/** 分界线在屏幕高度的百分之几：0 → 84，满 → 16 */
+const lineAt = (gauge: number) => 84 - 0.68 * gauge;
+const MARKS = [50, 75, 100];
 
 export function TugQTE({ shadowLevel, shadowName, onDone }: Props) {
-  const [gauge, setGauge] = useState(QTE_START);
-  const [remainingMs, setRemainingMs] = useState(QTE_DURATION_MS);
-  const gaugeRef = useRef(QTE_START);
-  const doneRef = useRef(false);
-  const onDoneRef = useRef(onDone);
+  const t = useT(), skin = useUiChannel(), art = skin === 'neutral' ? null : skin;
+  const [mult, setMult] = useState(qteMultiplier(QTE_START));
+  const [taps, setTaps] = useState(0);
+  const gaugeRef = useRef(QTE_START), doneRef = useRef(false), onDoneRef = useRef(onDone);
+  const rootRef = useRef<HTMLDivElement>(null), oursRef = useRef<HTMLDivElement>(null), clockRef = useRef<HTMLElement>(null);
   onDoneRef.current = onDone;
 
   useEffect(() => {
-    const start = performance.now();
-    let last = start;
-    let raf = 0;
-    const pullPerMs = qtePullPer100ms(shadowLevel) / 100;
+    const start = performance.now(), pullPerMs = qtePullPer100ms(shadowLevel) / 100;
+    let last = start, raf = 0;
     const tick = (now: number) => {
-      const dt = now - last;
-      last = now;
       const elapsed = now - start;
-      // Shadow 回拉
-      gaugeRef.current = Math.max(0, gaugeRef.current - pullPerMs * dt);
-      setGauge(gaugeRef.current);
-      setRemainingMs(Math.max(0, QTE_DURATION_MS - elapsed));
-      // 满条提前收线 / 到时结算
-      if (gaugeRef.current >= 100 || elapsed >= QTE_DURATION_MS) {
+      gaugeRef.current = Math.max(0, gaugeRef.current - pullPerMs * (now - last));
+      last = now;
+      const g = Math.min(100, gaugeRef.current);
+      if (oursRef.current) oursRef.current.style.transform = `translateY(${lineAt(g)}%)`;
+      if (clockRef.current) clockRef.current.textContent = (Math.max(0, QTE_DURATION_MS - elapsed) / 1000).toFixed(1);
+      setMult(qteMultiplier(g));
+      // 推满提前收，或者到点结算
+      if (g >= 100 || elapsed >= QTE_DURATION_MS) {
         if (!doneRef.current) {
           doneRef.current = true;
-          const g = Math.min(100, gaugeRef.current);
           playSound('/battle-impact.mp3', 0.8);
           onDoneRef.current(qteMultiplier(g), g);
         }
@@ -51,89 +55,31 @@ export function TugQTE({ shadowLevel, shadowName, onDone }: Props) {
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
+    rootRef.current?.focus({ preventScroll: true });
     return () => cancelAnimationFrame(raf);
   }, [shadowLevel]);
 
-  const handleTap = () => {
+  const tap = () => {
     if (doneRef.current) return;
     gaugeRef.current = Math.min(100, gaugeRef.current + QTE_TAP_GAIN);
-    setGauge(gaugeRef.current);
+    setTaps(n => n + 1);
     triggerLightHaptic();
   };
-
-  const mult = qteMultiplier(gauge);
-  const secondsLeft = (remainingMs / 1000).toFixed(1);
+  const word = t('battle.tap');
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="absolute inset-0 z-50 flex flex-col items-center justify-center select-none"
-      style={{ background: 'rgba(2,0,12,0.92)' }}
-      onPointerDown={handleTap}
+      ref={rootRef} role="button" tabIndex={0} aria-label="连点压制" className="tg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
+      onPointerDown={tap} onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); tap(); } }}
     >
-      <motion.p
-        animate={{ opacity: [0.7, 1, 0.7] }}
-        transition={{ duration: 0.6, repeat: Infinity }}
-        className="text-yellow-300 text-xs font-bold tracking-[0.3em] uppercase mb-1"
-      >
-        连点压制 · {secondsLeft}s
-      </motion.p>
-      <p className="text-white/70 text-[11px] mb-4">与 {shadowName} 的意志拔河——把光条推满！</p>
-
-      {/* 拔河条 */}
-      <div className="w-[82%] max-w-sm">
-        <div
-          className="relative h-7 overflow-hidden rounded-md"
-          style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(250,204,21,0.4)' }}
-        >
-          {/* 档位刻度 */}
-          {[50, 75].map(g => (
-            <div key={g} className="absolute top-0 bottom-0 w-px bg-white/25" style={{ left: `${g}%` }} />
-          ))}
-          <motion.div
-            className="absolute inset-y-0 left-0"
-            animate={{ width: `${gauge}%` }}
-            transition={{ duration: 0.05, ease: 'linear' }}
-            style={{
-              background: gauge >= 75
-                ? 'linear-gradient(90deg, #f59e0b, #fde047)'
-                : gauge >= 50
-                  ? 'linear-gradient(90deg, #dc2626, #f59e0b)'
-                  : 'linear-gradient(90deg, #7f1d1d, #dc2626)',
-              boxShadow: '0 0 16px rgba(250,204,21,0.5)',
-            }}
-          />
-          {/* Shadow 意志（右端压迫感） */}
-          <motion.div
-            className="absolute inset-y-0 right-0 w-10 pointer-events-none"
-            animate={{ opacity: [0.5, 0.9, 0.5] }}
-            transition={{ duration: 0.8, repeat: Infinity }}
-            style={{ background: 'linear-gradient(270deg, rgba(88,28,135,0.8), transparent)' }}
-          />
-        </div>
-        <div className="mt-2 flex items-center justify-between text-[11px] font-bold">
-          <span className="text-white/50">{Math.round(gauge)}%</span>
-          <motion.span
-            key={mult}
-            initial={{ scale: 1.3 }}
-            animate={{ scale: 1 }}
-            className={gauge >= 75 ? 'text-yellow-300' : gauge >= 50 ? 'text-orange-300' : 'text-red-300'}
-          >
-            当前档位 ×{mult.toFixed(1)}
-          </motion.span>
-        </div>
+      <div className="tg-foe"><Foe level={shadowLevel} /></div>
+      <div ref={oursRef} className="tg-ours" style={{ transform: `translateY(${lineAt(QTE_START)}%)` }}>
+        <div className="tg-edge" /><div className="tg-fill" />
+        {art && <div className="tg-cat" key={taps % 2}><CatBust look={art} /></div>}
       </div>
-
-      <motion.p
-        animate={{ scale: [1, 1.06, 1] }}
-        transition={{ duration: 0.5, repeat: Infinity }}
-        className="mt-8 text-white font-black text-lg tracking-widest"
-        style={{ textShadow: '0 0 18px rgba(250,204,21,0.8)' }}
-      >
-        TAP! TAP! TAP!
-      </motion.p>
+      <ol aria-hidden className="tg-marks">{MARKS.map(m => <li key={m} data-on={mult >= qteMultiplier(m) || undefined} style={{ top: `${lineAt(m)}%` }}>×{qteMultiplier(m).toFixed(1)}</li>)}</ol>
+      <div className="tg-top"><p><strong>把线推到顶！</strong><span>和「{shadowName}」拔河，连点就行</span></p><b ref={clockRef}>{(QTE_DURATION_MS / 1000).toFixed(1)}</b></div>
+      <div className="tg-now"><b key={mult}>×{mult.toFixed(1)}</b><p key={`t${taps}`} data-hit={taps > 0 || undefined}>{art === 'p5' ? word.split(' ').map((w, i) => <Tiles key={i} text={w} cls="ch5-row" size={fitPx(word, 330, 34, 0.98)} />) : <span style={{ fontSize: fitPx(word, 330, 46, 0.62) }}>{word}</span>}</p></div>
     </motion.div>
   );
 }

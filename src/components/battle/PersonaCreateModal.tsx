@@ -113,7 +113,7 @@ const P4StepRow = ({ current }: { current: number }) => (
           <P4Magnifier
             size={isCur ? 40 : 34}
             rim={isCur ? 'var(--p4-orange, #f9a11b)' : 'var(--ui-ink, #131313)'}
-            glass={passed ? 'rgba(249, 161, 27, 0.8)' : 'rgba(255, 255, 255, 0.55)'}
+            glass={passed ? 'rgba(var(--p4-orange-rgb, 249, 161, 27), 0.8)' : 'rgba(255, 255, 255, 0.55)'}
           />
           <span className="mt-1 text-[14px] font-black leading-none" style={{ color: 'var(--ui-ink, #131313)', fontFamily: 'var(--p4-display-font, serif)' }}>{`0${i + 1}`}</span>
           {current < 0 && <span className="text-[7px] font-black tracking-[0.14em]" style={{ color: 'color-mix(in srgb, var(--ui-ink, #131313) 55%, transparent)' }}>QUESTION</span>}
@@ -409,10 +409,10 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
     return shell({ style: { background: 'var(--p3nav-root, linear-gradient(160deg, #f2f9fd 0%, #e2f0f9 55%, #cfe9f6 100%))' } }, (
       <>
         {/* 幽灵字：05 巨数字 + AWAKEN */}
-        <div aria-hidden className="pointer-events-none absolute -left-3 -top-6 select-none font-black italic leading-none" style={{ fontFamily: 'Arial, sans-serif', fontSize: '9.5rem', color: 'rgba(27,87,255,0.10)' }}>05</div>
-        <div aria-hidden className="pointer-events-none absolute right-[-28px] top-[66px] select-none font-black italic leading-none" style={{ fontFamily: 'Arial, sans-serif', fontSize: '4.6rem', color: 'rgba(53,209,232,0.30)' }}>AWAKEN</div>
+        <div aria-hidden className="pointer-events-none absolute -left-3 -top-6 select-none font-black italic leading-none" style={{ fontFamily: 'Arial, sans-serif', fontSize: '9.5rem', color: 'rgba(var(--p3r-blue-rgb,27,87,255),0.10)' }}>05</div>
+        <div aria-hidden className="pointer-events-none absolute right-[-28px] top-[66px] select-none font-black italic leading-none" style={{ fontFamily: 'Arial, sans-serif', fontSize: '4.6rem', color: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.30)' }}>AWAKEN</div>
         {/* 底部左蓝大三角装饰 */}
-        <span aria-hidden className="pointer-events-none fixed bottom-8 left-0 h-0 w-0 border-b-[52px] border-r-[76px] border-r-transparent" style={{ borderBottomColor: 'rgba(27,87,255,0.8)' }} />
+        <span aria-hidden className="pointer-events-none fixed bottom-8 left-0 h-0 w-0 border-b-[52px] border-r-[76px] border-r-transparent" style={{ borderBottomColor: 'rgba(var(--p3r-blue-rgb,27,87,255),0.8)' }} />
 
         {/* 顶部让过刘海/状态栏：iOS 上 ✕ 原来顶在 safe-area 里点不到（用户上报） */}
         <div className="relative mx-auto flex min-h-full w-full max-w-md flex-col px-5 pb-14" style={{ paddingTop: 'calc(1.75rem + var(--app-safe-top))' }}>
@@ -441,11 +441,11 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                 <div className="relative bg-white px-6 pb-11 pt-9" style={{ clipPath: 'polygon(7% 0, 100% 3%, 93% 100%, 0 97%)', boxShadow: '0 18px 44px rgba(38,96,140,0.16)' }}>
                   <span aria-hidden className="absolute left-5 top-4 flex gap-1">
                     <span className="h-[12px] w-[10px]" style={{ background: P3R.cyan, clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
-                    <span className="h-[12px] w-[10px]" style={{ background: 'rgba(53,209,232,0.5)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
+                    <span className="h-[12px] w-[10px]" style={{ background: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.5)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
                   </span>
                   <div className="whitespace-nowrap text-center font-black leading-none" style={{ fontSize: 'min(44px, 10.5vw)', color: P3R.ink, fontFamily: '"Noto Sans SC Black", "Velvet Sans SC", sans-serif' }}>吾即是汝，</div>
                 </div>
-                <div className="relative z-10 -mt-7 px-6 py-4" style={{ background: P3R.blue, clipPath: 'polygon(22px 0, 100% 0, calc(100% - 22px) 100%, 0 100%)', boxShadow: '0 14px 32px rgba(27,87,255,0.35)' }}>
+                <div className="relative z-10 -mt-7 px-6 py-4" style={{ background: P3R.blue, clipPath: 'polygon(22px 0, 100% 0, calc(100% - 22px) 100%, 0 100%)', boxShadow: '0 14px 32px rgba(var(--p3r-blue-rgb,27,87,255),0.35)' }}>
                   <span className="whitespace-nowrap font-black leading-none text-white" style={{ fontSize: 'min(38px, 9.2vw)', fontFamily: '"Noto Sans SC Black", "Velvet Sans SC", sans-serif' }}>
                     汝即是<span style={{ color: P3R.cyan }}>吾</span>
                   </span>
@@ -496,7 +496,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                   <motion.div
                     key={sp.id}
                     className="absolute h-1.5 w-1.5 rounded-full"
-                    style={{ left: '50%', top: '18%', background: 'rgba(53,209,232,0.9)', boxShadow: '0 0 6px rgba(53,209,232,0.6)' }}
+                    style={{ left: '50%', top: '18%', background: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.9)', boxShadow: '0 0 6px rgba(var(--p3r-cyan-rgb,53,209,232),0.6)' }}
                     initial={{ x: 0, y: 0, opacity: 0, scale: 0 }}
                     animate={{
                       x: Math.cos(sp.angle * Math.PI / 180) * sp.dist,
@@ -607,7 +607,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
               <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
                 <P4Panel tone="black" skew={-3} radius={24} className="relative px-4 pb-10 pt-8" contentClassName="text-center">
                   <span aria-hidden className="absolute left-4 top-3"><P4Sparkle size={14} color="var(--p4-orange, #f9a11b)" /></span>
-                  <div className="text-[42px] font-black leading-none" style={{ color: '#fff6d0', fontFamily: 'var(--p4-display-font, serif)' }}>吾即是汝，</div>
+                  <div className="text-[42px] font-black leading-none" style={{ color: 'var(--p4-cream, #fff6d0)', fontFamily: 'var(--p4-display-font, serif)' }}>吾即是汝，</div>
                 </P4Panel>
               </motion.div>
               <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }} className="relative z-10 -mt-6 mx-7">

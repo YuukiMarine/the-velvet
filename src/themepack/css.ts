@@ -111,7 +111,8 @@ export const compilePackCss = (pack: ThemePack, forms?: typeof FORM_PALETTE): st
   shared.push(...states(colors.light));
   const nightStates = states(colors.dark ?? {});
   for (const d of DOMAINS) {
-    const c = pack.domains[d] ?? (own || d === 'gold' ? null : accent); // 塔罗的金不动
+    // 塔罗的金不动；频道打底时战场跟着那套频道走，黄、红的战场色本来就是频道主色那一族，包改了主色它也得跟
+    const c = pack.domains[d] ?? (d === 'gold' ? null : own ? (d === 'battle' && own !== 'p3' && pack.colors ? accent : null) : accent);
     if (!c) continue;
     shared.push(`--color-${d}-rgb:${spaceTriplet(c)}`);
     if (d !== 'gold') shared.push(`--color-${d}-bright-rgb:${spaceTriplet(mix(c, '#ffffff', 0.22))}`);

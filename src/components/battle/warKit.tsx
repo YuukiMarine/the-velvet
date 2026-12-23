@@ -5,7 +5,7 @@
  *  ① 斜切语言替代圆角  ② 大字号数字排版  ③ 幽灵字层  ⑪ 噪点纹理 + 几何图标替代 emoji
  * 战斗/塔内深色域专用（与 p3r/kit 的亮蓝页面语言分工：这里是"影时间内部"的暗面语言）。
  */
-import { CSSProperties, ReactNode } from 'react';
+import { CSSProperties } from 'react';
 import { motion } from 'motion/react';
 
 // ── 斜切基元 ────────────────────────────────────────────────
@@ -17,7 +17,7 @@ export const slantEdge = (px = 10) => `polygon(0 0, 100% 0, calc(100% - ${px}px)
 /** 区层色温（⑩）：等级 → 主色/辅色/背景端色 */
 export const STRATUM_PALETTE: Record<number, { accent: string; accentRgb: string; deep: string; mist: string }> = {
   1: { accent: '#9fc0ff', accentRgb: '159,192,255', deep: '#0a1030', mist: 'rgba(159,192,255,0.08)' },
-  2: { accent: 'var(--p3r-cyan, #35d1e8)', accentRgb: '53,209,232', deep: '#071426', mist: 'rgba(53,209,232,0.08)' },
+  2: { accent: 'var(--p3r-cyan, #35d1e8)', accentRgb: '53,209,232', deep: '#071426', mist: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.08)' },
   3: { accent: '#7d8cff', accentRgb: '125,140,255', deep: '#0c0b2e', mist: 'rgba(125,140,255,0.09)' },
   4: { accent: '#b06cff', accentRgb: '176,108,255', deep: '#150a30', mist: 'rgba(176,108,255,0.09)' },
   5: { accent: '#ff5c7a', accentRgb: '255,92,122', deep: '#1c0716', mist: 'rgba(255,92,122,0.08)' },
@@ -106,43 +106,6 @@ export function SlantGauge({ value, max, segments = 12, height = 10, onColor, of
 }
 
 // ── 失衡水条（⑤）：表面张力水面，满时溢光 ────────────────────
-export function WaterGauge({ value, max, height = 7, full }: { value: number; max: number; height?: number; full?: boolean }) {
-  const pct = Math.max(0, Math.min(100, (value / Math.max(1, max)) * 100));
-  return (
-    <div
-      className="relative w-full overflow-hidden"
-      style={{ height, clipPath: slantPoly(height * 0.6), background: 'rgba(255,255,255,0.07)' }}
-    >
-      <motion.div
-        className="absolute inset-y-0 left-0"
-        animate={{
-          width: `${pct}%`,
-          backgroundPositionX: ['0%', '200%'],
-          boxShadow: full ? ['0 0 6px rgba(53,209,232,0.5)', '0 0 16px rgba(250,204,21,0.9)', '0 0 6px rgba(53,209,232,0.5)'] : undefined,
-        }}
-        transition={{
-          width: { duration: 0.35 },
-          backgroundPositionX: { duration: 2.2, repeat: Infinity, ease: 'linear' },
-          boxShadow: full ? { duration: 0.8, repeat: Infinity } : undefined,
-        }}
-        style={{
-          background: full
-            ? 'linear-gradient(90deg, #f59e0b, #fde047, #35d1e8, #fde047)'
-            : 'linear-gradient(90deg, #1b57ff, #35d1e8, #7fd8ee, #35d1e8)',
-          backgroundSize: '200% 100%',
-        }}
-      />
-      {/* 水面高光线 */}
-      <motion.div
-        className="absolute top-0 bottom-0 w-6 pointer-events-none"
-        animate={{ left: ['-10%', '104%'] }}
-        transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
-        style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent)', mixBlendMode: 'screen' }}
-      />
-    </div>
-  );
-}
-
 // ── 几何图标集（⑪ 替代 emoji；stroke 风格，继承 currentColor） ──
 interface IconProps { size?: number; className?: string }
 const svgBase = (size: number) => ({
@@ -344,49 +307,4 @@ export function SkillGlyph({ type, size = 14, className }: { type: string; size?
 }
 
 // ── 斜切描边卡（①）：clipPath 会切掉 border，用双层法造 1px 轮廓 ──
-interface SlantCardProps {
-  cut?: number;
-  /** 轮廓色（外层） */
-  edge: string;
-  /** 面色（内层） */
-  face: string;
-  className?: string;
-  style?: CSSProperties;
-  children: ReactNode;
-  onClick?: () => void;
-  disabled?: boolean;
-  as?: 'div' | 'button';
-}
-
-export function SlantCard({ cut = 10, edge, face, className, style, children, onClick, disabled, as = 'div' }: SlantCardProps) {
-  const Outer: 'div' | 'button' = as;
-  return (
-    <Outer
-      onClick={onClick}
-      disabled={as === 'button' ? disabled : undefined}
-      className={`relative block w-full text-left p-[1px] transition-all ${disabled ? 'opacity-50' : ''} ${className ?? ''}`}
-      style={{ clipPath: slantPoly(cut), background: edge, ...style }}
-    >
-      <div className="relative h-full w-full" style={{ clipPath: slantPoly(cut), background: face }}>
-        {children}
-      </div>
-    </Outer>
-  );
-}
-
 // ── 大数字排版基元（②） ────────────────────────────────────
-export function StatBig({ value, label, color = '#fff', align = 'right' }: { value: ReactNode; label: string; color?: string; align?: 'left' | 'right' }) {
-  return (
-    <div className={align === 'right' ? 'text-right' : 'text-left'}>
-      <span
-        className="block font-black tabular-nums leading-none"
-        style={{ fontSize: 22, color, letterSpacing: '-0.02em' }}
-      >
-        {value}
-      </span>
-      <span className="block text-[9px] font-bold uppercase tracking-[0.18em] mt-0.5" style={{ color: 'rgba(255,255,255,0.38)' }}>
-        {label}
-      </span>
-    </div>
-  );
-}

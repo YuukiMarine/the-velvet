@@ -426,6 +426,17 @@
      ],
      "default": "base",
      "description": "完成 / 升级 / 解锁的庆祝"
+    },
+    "battle": {
+     "enum": [
+      "base",
+      "neutral",
+      "blue",
+      "yellow",
+      "red"
+     ],
+     "default": "base",
+     "description": "战斗画面"
     }
    },
    "additionalProperties": false
@@ -1775,6 +1786,271 @@
        "description": "原文：取消",
        "maxLength": 400
       },
+      "battle.command": {
+       "type": "string",
+       "description": "原文：COMMAND",
+       "maxLength": 400
+      },
+      "battle.persona": {
+       "type": "string",
+       "description": "原文：PERSONA",
+       "maxLength": 400
+      },
+      "battle.attack": {
+       "type": "string",
+       "description": "原文：ATTACK",
+       "maxLength": 400
+      },
+      "battle.guard": {
+       "type": "string",
+       "description": "原文：GUARD",
+       "maxLength": 400
+      },
+      "battle.item": {
+       "type": "string",
+       "description": "原文：ITEM",
+       "maxLength": 400
+      },
+      "battle.support": {
+       "type": "string",
+       "description": "原文：SUPPORT",
+       "maxLength": 400
+      },
+      "battle.allout": {
+       "type": "string",
+       "description": "原文：ALL-OUT ATTACK",
+       "maxLength": 400
+      },
+      "battle.kill": {
+       "type": "string",
+       "description": "原文：FINISH IT!",
+       "maxLength": 400
+      },
+      "battle.form2": {
+       "type": "string",
+       "description": "原文：SECOND FORM",
+       "maxLength": 400
+      },
+      "battle.form3": {
+       "type": "string",
+       "description": "原文：FINAL FORM",
+       "maxLength": 400
+      },
+      "battle.over": {
+       "type": "string",
+       "description": "原文：DAWN BREAKS",
+       "maxLength": 400
+      },
+      "battle.tap": {
+       "type": "string",
+       "description": "原文：TAP! TAP! TAP!",
+       "maxLength": 400
+      },
+      "cheer.level": {
+       "type": "string",
+       "description": "原文：LEVEL UP!",
+       "maxLength": 400
+      },
+      "cheer.mastery": {
+       "type": "string",
+       "description": "原文：MASTERED!",
+       "maxLength": 400
+      },
+      "cheer.achievement": {
+       "type": "string",
+       "description": "原文：TROPHY UNLOCKED",
+       "maxLength": 400
+      },
+      "cheer.skill": {
+       "type": "string",
+       "description": "原文：SKILL UNLOCKED",
+       "maxLength": 400
+      },
+      "cheer.team": {
+       "type": "string",
+       "description": "原文：MISSION CLEARED",
+       "maxLength": 400
+      },
+      "cheer.base": {
+       "type": "string",
+       "description": "原文：UPGRADE COMPLETE",
+       "maxLength": 400
+      },
+      "cheer.raid": {
+       "type": "string",
+       "description": "原文：VICTORY TOGETHER",
+       "maxLength": 400
+      },
+      "cheer.done": {
+       "type": "string",
+       "description": "原文：DONE!",
+       "maxLength": 400
+      },
+      "cheer.saved": {
+       "type": "string",
+       "description": "原文：SAVED!",
+       "maxLength": 400
+      },
+      "cheer.reward": {
+       "type": "string",
+       "description": "原文：BONUS!",
+       "maxLength": 400
+      },
+      "cheer.closer": {
+       "type": "string",
+       "description": "原文：CLOSER!",
+       "maxLength": 400
+      },
+      "cheer.steady": {
+       "type": "string",
+       "description": "原文：STEADY!",
+       "maxLength": 400
+      },
+      "cheer.step": {
+       "type": "string",
+       "description": "原文：FORWARD!",
+       "maxLength": 400
+      },
+      "cheer.weak": {
+       "type": "string",
+       "description": "原文：WEAK!",
+       "maxLength": 400
+      },
+      "cheer.more": {
+       "type": "string",
+       "description": "原文：1 MORE",
+       "maxLength": 400
+      },
+      "cheer.over": {
+       "type": "string",
+       "description": "原文：BATTLE FINISH",
+       "maxLength": 400
+      },
+      "cheer.victory": {
+       "type": "string",
+       "description": "原文：VICTORY!",
+       "maxLength": 400
+      },
+      "cheer.retreat": {
+       "type": "string",
+       "description": "原文：NEXT TIME",
+       "maxLength": 400
+      },
+      "cheer.wish": {
+       "type": "string",
+       "description": "原文：WISH SENT!",
+       "maxLength": 400
+      },
+      "cheer.echo": {
+       "type": "string",
+       "description": "原文：ECHO!",
+       "maxLength": 400
+      },
+      "cheer.victory.title": {
+       "type": "string",
+       "description": "原文：共战胜利",
+       "maxLength": 400
+      },
+      "cheer.retreat.title": {
+       "type": "string",
+       "description": "原文：影子撤退了",
+       "maxLength": 400
+      },
+      "cheer.wish.title": {
+       "type": "string",
+       "description": "原文：愿望已送达",
+       "maxLength": 400
+      },
+      "cheer.echo.title": {
+       "type": "string",
+       "description": "原文：愿望之光交汇",
+       "maxLength": 400
+      },
+      "cheer.level.title": {
+       "type": "string",
+       "description": "原文：恭喜升级",
+       "maxLength": 400
+      },
+      "cheer.mastery.title": {
+       "type": "string",
+       "description": "原文：精通提升",
+       "maxLength": 400
+      },
+      "cheer.achievement.title": {
+       "type": "string",
+       "description": "原文：成就解锁",
+       "maxLength": 400
+      },
+      "cheer.skill.title": {
+       "type": "string",
+       "description": "原文：技能解锁",
+       "maxLength": 400
+      },
+      "cheer.done.title": {
+       "type": "string",
+       "description": "原文：今日完成",
+       "maxLength": 400
+      },
+      "cheer.saved.title": {
+       "type": "string",
+       "description": "原文：记录成功",
+       "maxLength": 400
+      },
+      "cheer.ledger.title": {
+       "type": "string",
+       "description": "原文：记账完成",
+       "maxLength": 400
+      },
+      "cheer.reward.title": {
+       "type": "string",
+       "description": "原文：奖励已领取",
+       "maxLength": 400
+      },
+      "cheer.closer.title": {
+       "type": "string",
+       "description": "原文：又近了一步",
+       "maxLength": 400
+      },
+      "cheer.steady.title": {
+       "type": "string",
+       "description": "原文：离这个愿望",
+       "maxLength": 400
+      },
+      "cheer.step.title": {
+       "type": "string",
+       "description": "原文：推进一步",
+       "maxLength": 400
+      },
+      "cheer.base.title": {
+       "type": "string",
+       "description": "原文：据点升级",
+       "maxLength": 400
+      },
+      "cheer.raid.title": {
+       "type": "string",
+       "description": "原文：满月团战 · 暗影击退",
+       "maxLength": 400
+      },
+      "cheer.finish.p3": {
+       "type": "string",
+       "description": "原文：DONE AND DUSTED.",
+       "maxLength": 400
+      },
+      "cheer.finish.p4": {
+       "type": "string",
+       "description": "原文：THE HERO!",
+       "maxLength": 400
+      },
+      "cheer.finish.p5": {
+       "type": "string",
+       "description": "原文：THE SHOW'S OVER",
+       "maxLength": 400
+      },
+      "cheer.finish.neutral": {
+       "type": "string",
+       "description": "原文：ALL-OUT ATTACK",
+       "maxLength": 400
+      },
       "pack.title": {
        "type": "string",
        "description": "原文：主题包",
@@ -1980,6 +2256,11 @@
        "description": "原文：庆祝",
        "maxLength": 400
       },
+      "pack.slot.battle": {
+       "type": "string",
+       "description": "原文：战斗",
+       "maxLength": 400
+      },
       "pack.docs": {
        "type": "string",
        "description": "原文：自己做一个",
@@ -2034,6 +2315,18 @@
        "description": "图片的相对路径"
       },
       "logo": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "hero.bust": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "hero.menu": {
+       "type": "string",
+       "description": "图片的相对路径"
+      },
+      "hero.stand": {
        "type": "string",
        "description": "图片的相对路径"
       },

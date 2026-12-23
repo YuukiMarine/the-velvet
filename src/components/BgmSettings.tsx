@@ -77,7 +77,7 @@ export function BgmSettings({ p5 }: { p5: boolean }) {
         aria-expanded={open}
       >
         {p5 ? (
-          <span aria-hidden className="h-0 w-0 border-y-[6px] border-y-transparent border-l-[10px]" style={{ borderLeftColor: '#c00008' }} />
+          <span aria-hidden className="h-0 w-0 border-y-[6px] border-y-transparent border-l-[10px]" style={{ borderLeftColor: 'var(--p5-red, #c00008)' }} />
         ) : (
           <span aria-hidden className="text-gray-500 dark:text-gray-300">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px]"><path d="M9 18V6l11-2v12" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" /></svg>

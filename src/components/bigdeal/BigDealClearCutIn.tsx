@@ -20,6 +20,7 @@ import { DanmakuLayer } from '@/components/danmaku/DanmakuLayer';
 import { cloudEnabled } from '@/services/pocketbase';
 import { DanmakuCompose } from '@/components/danmaku/DanmakuCompose';
 import { zClass } from '@/utils/zIndex';
+import { useDialogBase } from '@/ui/dialog/base';
 
 interface StageSkin {
   stage: string;
@@ -112,6 +113,8 @@ export const BigDealClearCutIn = () => {
   const contentRef = useRef<HTMLDivElement>(null);
 
   const open = !!bigDealClear;
+  // 返回键 / ESC = 按「记录这一刻」（账在弹出前就记好了，这里只是收起）。以前没人接，会退到底下的页面去
+  const { ref } = useDialogBase(open, clearBigDealClear);
   const tokens = settings.terminalDanmakuTokens ?? 0;
   const canCompose = cloudEnabled && !!cloudUser && tokens > 0;
   const attrName = (id: string) => settings.attributeNames?.[id as keyof typeof settings.attributeNames] ?? id;
@@ -136,10 +139,14 @@ export const BigDealClearCutIn = () => {
       <AnimatePresence>
         {open && bigDealClear && (
           <motion.div
+            ref={ref}
+            role="dialog"
+            aria-modal="true"
+            aria-label="大功告成"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className={`fixed inset-0 ${zClass.modal} flex items-center justify-center px-6`}
+            className={`fixed inset-0 ${zClass.modal} flex items-center justify-center px-6 outline-none`}
             style={{ background: sk.stage }}
           >
             {sk.texture && (

@@ -1,0 +1,318 @@
+/**
+ * 战斗画面。只管摆和画：数从引擎快照来，按下去的事交给 BattleModal。
+ *
+ *   ┌ 敌人名牌 ────── 支援（同伴、面具的一句话）┐
+ *   │            影子站在台上，头顶是它这回合要干嘛
+ *   │   弱点标 ▬▬▬▬ 血条 · 失衡
+ *   │ 主角背影              自己的血和 SP
+ *   │                 PERSONA
+ *   │             ITEM  ◉  GUARD      ← 蓝圆盘 / 黄旋钮 / 甩开的黑牌
+ *   └ 洞察 · 撤退      ATTACK        ┘
+ *
+ * PERSONA 和 ITEM 是换一张面板，镜头往上抬、主角让开；技能面板用完不收（原作的「光标记忆」），下一回合接着点。
+ */
+import { useId, type CSSProperties, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import type { AttributeId, PersonaSkill, StatusEffect } from '@/types';
+import type { BattleEngine } from '@/battle/engine';
+import type { IntentKind } from '@/battle/intents';
+import { AFFIX_POOL } from '@/battle/loot';
+import { STATUS_LABELS } from '@/constants';
+import { copyText, useT } from '@/i18n/core';
+import { CatBust } from '@/components/cheer/CatBust';
+import { fitPx } from '@/components/cheer/fit';
+import { Tiles } from '@/components/cheer/p5';
+import { P5AttrGlyph } from '@/components/p5r/kit';
+import { Plate } from '@/ui/dialog/Plate';
+import { useUiChannel } from '@/ui/useUiChannel';
+import { IconBolt, IconCase, IconDown, IconEvilEye, IconGuard, IconInsight, IconMask, IconSword, IconUp, SkillGlyph } from '../warKit';
+import { DeathExplosion } from '../cutins';
+import { CatFighter } from './CatFighter';
+import { Foe } from './Foe';
+import { Hall, Tube } from './Hall';
+import { Narrate } from './Narrate';
+import './battle.css';
+
+export type BattlePhase = 'battle_start' | 'intro' | 'waiting' | 'animating' | 'defeat';
+export type BattlePanel = 'command' | 'persona' | 'item';
+export interface BattleSkill {
+  key: string;
+  type: PersonaSkill['type'];
+  name: string;
+  desc: ReactNode;
+  /** 打伤害的给数，其余给一句效果 */
+  power?: number;
+  effect?: string;
+  /** 数是被蓄力 / 增伤顶高的 */
+  hot?: boolean;
+  cost: number;
+  /** 本来要花 SP，被面具免了 */
+  free?: boolean;
+  weak?: boolean;
+  tags: ReactNode[];
+  stars?: ReactNode;
+  ready: boolean;
+  use: () => void;
+}
+export interface BattleHelp { key: string; kind: 'hp' | 'sp'; who: string; note: ReactNode; gain: string; use: () => void }
+export interface BattleHit { id: number; value: number; hot: boolean; heal?: boolean }
+export interface BattleViewProps {
+  snap: BattleEngine['snapshot'];
+  phase: BattlePhase;
+  panel: BattlePanel;
+  onPanel: (next: BattlePanel) => void;
+  foeName: string;
+  foeLevel: number;
+  attrNames: Record<AttributeId, string>;
+  /** 要显示的血：挨打的那一下先压着，等说到那一句才掉 */
+  hp: number;
+  mask: { name: string; sub: ReactNode; note?: ReactNode; owner?: string; weak?: boolean; blaze?: boolean };
+  /** 面具一格一格的小点 */
+  slots: Array<{ id: string; on: boolean; lent?: boolean }>;
+  skills: BattleSkill[];
+  noSkill: ReactNode;
+  help: BattleHelp[];
+  basicPower: number;
+  busy: boolean;
+  /** 开场、收尾的时候不许撤 */
+  locked: boolean;
+  lines: string[];
+  lineIndex: number;
+  onAdvance: () => void;
+  foeHits: BattleHit[];
+  myHits: BattleHit[];
+  hurt: boolean;
+  /** 刚打中弱点：影子头上亮一块 WEAK（第一次另有整屏的切入，见 cheer/Shout） */
+  weakHit: boolean;
+  struck: boolean;
+  flash: boolean;
+  dying: boolean;
+  /** 刚变成第几形态 */
+  form: false | 2 | 3;
+  note: string | null;
+  onAttack: () => void;
+  onGuard: () => void;
+  onMask: (dir: 1 | -1) => void;
+  onAllOut: () => void;
+  onInsight: () => void;
+  onRetreat: () => void;
+  onLeave: () => void;
+}
+
+const IntentGlyph = ({ kind, size = 14 }: { kind: IntentKind; size?: number }) => {
+  switch (kind) {
+    case 'attack': return <IconSword size={size} />;
+    case 'heavy': case 'heavyRelease': return <IconBolt size={size} />;
+    case 'buff': return <IconUp size={size} />;
+    case 'debuff': return <IconDown size={size} />;
+    case 'guard': return <IconGuard size={size} />;
+    default: return <IconEvilEye size={size} />;
+  }
+};
+/** 三位数，前面补的 0 印得很淡 */
+const Digits = ({ n }: { n: number }) => { const s = String(Math.max(0, Math.round(n))); return <b className="bt-dg">{s.length < 3 && <s aria-hidden>{'0'.repeat(3 - s.length)}</s>}{s}</b>; };
+/** 血条：亮的那截马上缩，后面那截慢半拍跟上 */
+const Bar = ({ v, max, className = '' }: { v: number; max: number; className?: string }) => {
+  const w = { transform: `scaleX(${Math.max(0, Math.min(1, v / Math.max(1, max)))})` };
+  return <span className={`bt-bar ${className}`}><i className="bt-lag" style={w} /><i style={w} /></span>;
+};
+const crescent = (R: number, r: number, dx: number, dy: number): string => {
+  const d = Math.hypot(dx, dy), a = (R * R - r * r + d * d) / (2 * d), h = Math.sqrt(R * R - a * a), x = dx / d, y = dy / d;
+  const p = `${(a * x - h * y).toFixed(1)} ${(a * y + h * x).toFixed(1)}`, q = `${(a * x + h * y).toFixed(1)} ${(a * y - h * x).toFixed(1)}`;
+  return `M${p}A${R} ${R} 0 1 1 ${q}A${r} ${r} 0 1 0 ${p}Z`;
+};
+const MOON = crescent(150, 134, 26, 7);
+/** 挨打时划过屏幕的三道爪痕：两头尖、中间鼓 */
+const CLAWS = ['M372 20C300 250 190 540 44 806 150 600 262 300 332 40Z', 'M392 236C336 420 250 610 158 772 250 560 316 400 356 262Z', 'M236 8C176 210 90 420-6 596 60 420 140 200 204 22Z'];
+const STATUS_BAD: ReadonlySet<StatusEffect['kind']> = new Set(['poison', 'mark', 'fear', 'beguile', 'crit_debuff']);
+const Status = ({ list }: { list: StatusEffect[] }) => <>{list.map((e, i) => <li key={`${e.kind}${i}`} data-tone={STATUS_BAD.has(e.kind) ? 'bad' : 'good'}>{copyText(STATUS_LABELS[e.kind].label)}{e.stacks > 1 && `×${e.stacks}`}<small>{e.remainingTurns}</small></li>)}</>;
+
+/** 主角身后：蓝月牙和压在底下的 COMMAND（P3R）/ 炸开的红碎片（P5） */
+const Aura = ({ skin, word }: { skin: 'p3' | 'p4' | 'p5'; word: string }) => {
+  if (skin === 'p3') return <svg aria-hidden className="bt-aura" viewBox="-160 -160 330 330"><g className="bt-moon"><path d={MOON} /></g><text x="-116" y="-26" transform="rotate(-8)">{word}</text></svg>;
+  if (skin === 'p5') return <svg aria-hidden className="bt-aura" viewBox="-160 -160 330 330"><g>{['M0 0-70-158-46-160Z', 'M0 0-150-96-132-112Z', 'M0 0-158 6-156 26Z', 'M0 0-120 118-98 132Z', 'M0 0 24-160 52-158Z', 'M0 0-26 160-4 162Z'].map((d, i) => <path key={d} d={d} style={{ '--i': i } as CSSProperties} />)}</g></svg>;
+  return null;
+};
+/** 指令盘的底：蓝圆盘 / 带刻度的黄旋钮 / 甩出去的红碎片 */
+const WheelArt = ({ skin }: { skin: 'p3' | 'p4' | 'p5' | 'neutral' }) => {
+  if (skin === 'p3') return <svg aria-hidden className="bt-dial" viewBox="0 0 320 200"><circle cx="176" cy="98" r="68" /></svg>;
+  if (skin === 'p4') return (
+    <svg aria-hidden className="bt-dial" viewBox="0 0 320 236">
+      <circle cx="160" cy="120" r="94" className="bt-d0" /><circle cx="160" cy="120" r="66" className="bt-d1" />
+      <g className="bt-d2">{Array.from({ length: 24 }, (_, i) => <path key={i} d="M160 62v11" transform={`rotate(${i * 15} 160 120)`} />)}</g>
+      <circle cx="160" cy="120" r="43" className="bt-d3" /><g className="bt-knob"><path d="M126 138 184 86c5-4 12-1 13 5l1 12-58 52c-5 4-12 2-13-4Z" className="bt-d4" /><path d="M129 140 188 88" className="bt-d5" /></g>
+    </svg>
+  );
+  if (skin === 'p5') return <svg aria-hidden className="bt-dial" viewBox="0 0 340 250">{['M70 128 344-6 330 62Z', 'M70 128 318 82 306 124Z', 'M70 128 344 176 300 214Z', 'M70 128 262 252 196 256Z', 'M70 128 120-14 140-10Z'].map((d, i) => <path key={d} d={d} style={{ '--i': i } as CSSProperties} />)}</svg>;
+  return null;
+};
+
+export const BattleView = (p: BattleViewProps) => {
+  const { snap, phase, panel, foeName, attrNames, mask } = p;
+  const t = useT(), skin = useUiChannel(), id = useId();
+  const art = skin === 'neutral' ? null : skin, ready = phase === 'waiting', off = p.busy || !ready;
+  const talking = phase === 'intro' || phase === 'animating';
+  const word = { command: t('battle.command'), persona: t('battle.persona'), attack: t('battle.attack'), guard: t('battle.guard'), item: t('battle.item') };
+  const bars = [[snap.shadowHp, snap.shadowMaxHp], [snap.shadowHp2 ?? snap.shadowMaxHp2, snap.shadowMaxHp2], [snap.shadowHp3 ?? snap.shadowMaxHp3, snap.shadowMaxHp3]].filter((b): b is [number, number] => b[1] !== undefined);
+  const now = Math.min(snap.phase, bars.length) - 1, [hp, maxHp] = bars[now] ?? [snap.shadowHp, snap.shadowMaxHp];
+  const weakName = snap.weaknessHidden ? '？？？' : attrNames[snap.weakAttribute];
+  const view = ready ? panel : 'command', formWord = t(p.form === 3 ? 'battle.form3' : 'battle.form2');
+  const cmds = [
+    { id: 'persona', word: word.persona, note: <>使用技能</>, glyph: <IconMask size={15} />, ok: true, run: () => p.onPanel('persona') },
+    { id: 'item', word: word.item, note: p.help.length ? <>同伴支援 {p.help.length}</> : <>没有支援</>, glyph: <IconCase size={15} />, ok: p.help.length > 0, run: () => p.onPanel('item') },
+    { id: 'guard', word: word.guard, note: snap.defendSpGain > 0 ? <>减半 · +{snap.defendSpGain} SP</> : snap.defendSilence ? <>减半 · 静默</> : <>伤害减半</>, glyph: <IconGuard size={15} />, ok: true, run: p.onGuard },
+    { id: 'attack', word: word.attack, note: <>普攻 {p.basicPower} 伤害</>, glyph: <IconSword size={15} />, ok: true, run: p.onAttack },
+  ];
+  return (
+    <div className="bt" data-view={view} data-phase={phase} data-struck={p.struck || undefined} data-all={(ready && snap.staggerWindow) || undefined}>
+      <div className="bt-scene">
+        <Hall skin={skin} />
+        {phase !== 'defeat' && (
+          <div className="bt-foe" data-dying={p.dying || undefined}>
+            <Foe level={p.foeLevel} hurt={p.hurt} weak={snap.weaknessHidden ? undefined : snap.weakAttribute} />
+            {p.dying && <DeathExplosion />}
+            {snap.intent && phase !== 'battle_start' && !p.dying && (
+              <p key={`${snap.turn}${snap.intent.kind}`} className="bt-intent" data-warn={snap.windup || undefined}><IntentGlyph kind={snap.intent.kind} /><span>{copyText(snap.intent.label)}</span></p>
+            )}
+            {p.weakHit && <p className="bt-weak">{t('cheer.weak')}</p>}
+            <AnimatePresence>{p.foeHits.filter(h => !h.heal).map(h => <Hit key={h.id} hit={h} art={art} />)}</AnimatePresence>
+          </div>
+        )}
+      </div>
+      {art === 'p4' && <Tube />}
+
+      <header className="bt-top">
+        <div className="bt-plate"><small>Lv<b>{p.foeLevel}</b></small><strong style={{ fontSize: fitPx(foeName, 178, 19) }}>{skin === 'p5' ? <Plate text={foeName} /> : foeName}</strong>{snap.phase >= 2 && <em>{snap.phase === 3 ? 'III' : 'II'}</em>}</div>
+        <ul className="bt-tags">
+          {snap.berserk && <li data-tone="hot">狂化</li>}
+          {snap.affixes.map(a => <li key={a} title={AFFIX_POOL[a].desc}>{copyText(AFFIX_POOL[a].name)}</li>)}
+          {snap.staggerImmune > 0 && <li>失衡免疫<small>{snap.staggerImmune}</small></li>}
+          <Status list={snap.shadowStatuses} />
+        </ul>
+      </header>
+      <AnimatePresence>
+        {p.note && (
+          <motion.div key={p.note} role="status" className="bt-nav" initial={{ x: '104%' }} animate={{ x: 0 }} exit={{ x: '104%' }} transition={{ duration: 0.2, ease: [0.2, 0.8, 0.3, 1] }}>
+            <i aria-hidden>{t('battle.support')}</i><p>{p.note}</p>{art && <span aria-hidden><CatBust look={art} viewBox="30 -10 360 330" /></span>}
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {snap.comboCount >= 2 && phase !== 'defeat' && <p key={snap.comboCount} className="bt-combo"><b>{snap.comboCount}</b><small>COMBO</small></p>}
+
+      {art && phase !== 'defeat' && <div className="bt-hero"><Aura skin={art} word={word.command} /><CatFighter look={art} /></div>}
+
+      {phase === 'defeat' ? (
+        <div className="bt-end">
+          <p className="bt-endw">{t('battle.over')}</p><h2>影时间结束</h2>
+          <p>体力不支，被迫撤退。<br />对它造成的伤害将被保留——明晚再来。</p>
+          <button type="button" className="w-full rounded-xl bg-primary py-3 font-bold text-white" onClick={p.onLeave}>返回</button>
+        </div>
+      ) : (
+        <div className="bt-pad">
+          {/* 敌人：弱点标 + 血 + 失衡 */}
+          <div className="bt-target">
+            <span className="bt-dia" data-known={!snap.weaknessHidden || undefined}><i /><i />{snap.weaknessHidden ? <b>?</b> : <P5AttrGlyph id={snap.weakAttribute} size={21} color="currentColor" />}</span>
+            <div className="bt-gauge">
+              <p><span>弱点 {weakName}</span><b>{hp}<small>/{maxHp}</small></b></p>
+              <Bar v={hp} max={maxHp} />
+              {bars.length > 1 && <span className="bt-pips" aria-hidden>{bars.map((b, i) => <i key={i} data-on={b[0] > 0 || undefined} data-now={i === now || undefined} />)}</span>}
+              {snap.tier !== 'mob' && <div className="bt-stg" data-full={snap.staggerWindow || undefined}><span>{snap.staggerWindow ? '总攻击窗口！' : '失衡'}</span><Bar v={snap.staggerWindow ? 100 : snap.staggerGauge} max={100} /></div>}
+            </div>
+          </div>
+
+          {/* 自己 */}
+          <div className="bt-me" data-flash={p.flash || undefined}>
+            <span className="bt-face" aria-hidden>{art === 'p4' && <svg viewBox="0 0 100 100"><path id={`${id}r`} d="M50 92a42 42 0 1 1 .1 0" fill="none" /><text><textPath href={`#${id}r`} startOffset="28%">{word.command}</textPath></text></svg>}{art ? <CatBust look={art} viewBox="66 -8 296 266" /> : <IconMask size={24} />}</span>
+            <div className="bt-stat"><p data-k="hp"><small>HP</small><Digits n={p.hp} /><Bar v={p.hp} max={snap.playerMaxHp} /></p><p data-k="sp"><small>SP</small><Digits n={snap.sp} /><span className="bt-bar"><i /></span></p></div>
+            <AnimatePresence>{p.myHits.map(h => <Hit key={h.id} hit={h} art={art} mine />)}</AnimatePresence>
+          </div>
+          <ul className="bt-tags bt-buffs">
+            {snap.guardCounterReady && <li data-tone="good">反击预备</li>}
+            {snap.chargeActive && <li data-tone="good">蓄力×2</li>}
+            {snap.attackBuff && <li data-tone="good">攻击+50%</li>}
+            {snap.vulnerableArmed && <li data-tone="good">易伤+30%</li>}
+            {snap.attackBoostTurns > 0 && <li data-tone="good">增伤+6<small>{snap.attackBoostTurns}</small></li>}
+            {mask.weak && <li data-tone="hot">弱点 ×1.5</li>}
+            <Status list={snap.playerStatuses} />
+          </ul>
+
+          {ready && snap.staggerWindow && (
+            <button type="button" className="bt-all" data-kill={snap.executeReady || undefined} disabled={off || !snap.canAllOut} onClick={p.onAllOut}>
+              <b>{art === 'p5' ? <Tiles text={t(snap.executeReady ? 'battle.kill' : 'battle.allout')} cls="ch5-row" size={24} /> : t(snap.executeReady ? 'battle.kill' : 'battle.allout')}</b>
+              <small>{snap.executeReady ? <>处决 · 残焰将熄，{snap.allOutSpCost} SP 送它谢幕</> : <>总攻击 · {snap.allOutSpCost} SP</>}</small>
+            </button>
+          )}
+
+          {talking && <div className="bt-say"><Narrate lines={p.lines} index={p.lineIndex} onAdvance={p.onAdvance} /></div>}
+
+          {ready && panel === 'command' && (
+            <div className="bt-wheel" role="group" aria-label={word.command}>
+              <WheelArt skin={skin} />
+              {cmds.map((c, i) => (
+                <button key={c.id} type="button" className="bt-cmd" data-c={c.id} disabled={off || !c.ok} onClick={c.run} style={{ '--i': i } as CSSProperties}>
+                  <b style={{ '--w': fitPx(c.word, 150, 25, 0.98) } as CSSProperties}>{art === 'p5' ? <Tiles text={c.word} cls="ch5-row" size={25} /> : c.word}</b><small>{c.note}</small><i aria-hidden>{c.glyph}</i>
+                </button>
+              ))}
+            </div>
+          )}
+          {ready && panel !== 'command' && (
+            <div className="bt-panel" data-kind={panel}>
+              <p aria-hidden className="bt-ghost">{panel === 'persona' ? word.persona : word.item}</p>
+              <div className="bt-ph">
+                <button type="button" className="bt-back" aria-label="回到指令" onClick={() => p.onPanel('command')}><svg aria-hidden viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4.500 9H14a5.500 5.500 0 0 1 0 11h-4" /></svg></button>
+                {panel === 'persona' ? (
+                  <motion.div className="bt-mask" style={{ touchAction: 'pan-y' }} onPanEnd={(_, i) => { if (Math.abs(i.offset.x) > 36 && Math.abs(i.offset.x) > Math.abs(i.offset.y)) p.onMask(i.offset.x < 0 ? 1 : -1); }}>
+                    <button type="button" aria-label="上一张面具" disabled={off} onClick={() => p.onMask(-1)}>‹</button>
+                    <div data-weak={mask.weak || undefined}>
+                      <p>{mask.owner && <small>{mask.owner}</small>}<b>{mask.name}</b>{mask.weak && <em>弱点</em>}{mask.blaze && <em data-blaze title="白昼的勤勉：本面具首个技能免 SP">燃起</em>}</p>
+                      <small>{mask.sub}</small>{mask.note && <small>{mask.note}</small>}
+                      <span aria-hidden className="bt-dots">{p.slots.map(s => <i key={s.id} data-on={s.on || undefined} data-lent={s.lent || undefined} />)}</span>
+                    </div>
+                    <button type="button" aria-label="下一张面具" disabled={off} onClick={() => p.onMask(1)}>›</button>
+                  </motion.div>
+                ) : <p className="bt-pt">同伴支援</p>}
+              </div>
+              <ul className="bt-rows" key={panel === 'persona' ? mask.name : 'item'}>
+                {panel === 'persona' && (p.skills.length ? p.skills.map((s, i) => (
+                  <li key={s.key} style={{ '--i': i } as CSSProperties}>
+                    <button type="button" className="bt-row" data-weak={s.weak || undefined} disabled={off || !s.ready} onClick={s.use}>
+                      <i aria-hidden><SkillGlyph type={s.type} size={18} /></i>
+                      <span><b>{s.name}</b>{(s.tags.length > 0 || s.stars) && <span className="bt-rt">{s.tags.map((x, n) => <em key={n}>{x}</em>)}{s.stars}</span>}<small>{s.desc}</small></span>
+                      <span className="bt-rn">{s.power !== undefined ? <b data-hot={s.hot || undefined}>{s.power}{s.weak && <small>×1.5</small>}</b> : <em>{s.effect}</em>}<small data-free={s.free || undefined}>SP {s.cost}</small></span>
+                    </button>
+                  </li>
+                )) : <li className="bt-none">{p.noSkill}</li>)}
+                {panel === 'item' && p.help.map((h, i) => (
+                  <li key={h.key} style={{ '--i': i } as CSSProperties}>
+                    <button type="button" className="bt-row" disabled={off} onClick={h.use}><i aria-hidden><SkillGlyph type={h.kind === 'hp' ? 'heal' : 'charge'} size={18} /></i><span><b>{h.who}</b><small>{h.note}</small></span><span className="bt-rn"><em>{h.gain}</em></span></button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {view === 'command' && (
+            <div className="bt-keys">
+              {ready && <button type="button" disabled={off || !snap.insightAvailable} onClick={p.onInsight}><i aria-hidden><IconInsight size={15} /></i>洞察<small>{snap.insightCost} SP</small></button>}
+              <button type="button" disabled={p.locked} onClick={p.onRetreat}><i aria-hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.600"><path d="M13 5 6 12l7 7M7 12h13" /></svg></i>撤退</button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {p.struck && <svg aria-hidden className="bt-claw" viewBox="0 0 390 844" preserveAspectRatio="none">{CLAWS.map((d) => <g key={d}><path d={d} /><path d={d} className="bt-core" /></g>)}</svg>}
+      <AnimatePresence>
+        {p.form && <motion.div className="bt-form" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}><b style={{ fontSize: fitPx(formWord, 344, 54, 0.74) }}>{formWord}</b><p>{p.form === 3 ? '第三形态' : '第二形态'}</p></motion.div>}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+/** 蹦出来的数字：落点按编号错开，不叠在一起 */
+const Hit = ({ hit, art, mine }: { hit: BattleHit; art: 'p3' | 'p4' | 'p5' | null; mine?: boolean }) => (
+  <motion.b
+    aria-hidden className="bt-hit" data-hot={hit.hot || undefined} data-heal={hit.heal || undefined} data-mine={mine || undefined} data-n={hit.value}
+    style={{ left: `${(mine ? 20 : 34) + ((hit.id * 37) % 28)}%`, rotate: art === 'p5' ? ((hit.id * 29) % 23) - 11 : art === 'p4' ? -4 : 0 }}
+    initial={{ opacity: 0, scale: hit.hot ? 2.2 : 1.6, y: 0 }} animate={{ opacity: [0, 1, 1, 1, 0], scale: 1, y: [0, 0, -4, -8, -30] }} exit={{ opacity: 0 }} transition={{ duration: 1.25, times: [0, 0.07, 0.3, 0.74, 1], scale: { duration: 0.12 } }}
+  >{hit.heal ? `+${hit.value}` : hit.value}</motion.b>
+);

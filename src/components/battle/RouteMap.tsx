@@ -11,7 +11,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { AnimatePresence, motion } from 'motion/react';
 import type { AttributeId, RelicInstance, Shadow, StratumNode, TowerStratum } from '@/types';
 import { NodeGlyph, IconFigure, IconEvilEye, WarGhost } from '@/components/battle/warKit';
-import { ShadowSVG } from '@/components/battle/ShadowSVG';
+import { Foe } from '@/components/battle/stage/Foe';
 import { absoluteFloor } from '@/battle/tower';
 import { AFFIX_POOL, towerRelicBonus } from '@/battle/loot';
 import { ABYSS_RULE_THICK_SP, CHEST_MYTH_RATE, DEEPEN_SP_MULT, ECHO_HEAL_PCT, ELITE_LOOT_RATE, FLOOR_SP_BANDS, GOLDEN_SP_MULT, MOON_BOSS_SP, STRATUM_SP_COEF, bossSpReward } from '@/battle/numbers';
@@ -492,9 +492,7 @@ export function TowerScoutCard({ skin, stratum, node, shadow, relics, echoHealPc
             {!pending && (
               <div className="relative -my-4 -mr-2 shrink-0 overflow-hidden" style={{ width: 84, height: 84, flex: '0 0 84px' }}>
                 <span aria-hidden className="absolute inset-0 rounded-full" style={{ background: `radial-gradient(circle, rgba(${t.rgb},0.35), transparent 68%)` }} />
-                <div className="absolute left-1/2 top-1/2 flex items-center justify-center" style={{ width: 180, height: 190, marginLeft: -90, marginTop: -95, transform: 'scale(0.48)' }}>
-                  <ShadowSVG level={isBoss ? Math.max(3, stratum.level) : mob?.tier === 'elite' ? 3 : 2} isHurt={false} isWeak={false} offBalance={false} damageNumbers={[]} weakAttribute={hidden ? undefined : weak} />
-                </div>
+                <Foe still size={104} level={isBoss ? Math.max(3, stratum.level) : mob?.tier === 'elite' ? 3 : 2} weak={hidden ? undefined : weak} className="mx-auto" />
               </div>
             )}
           </div>

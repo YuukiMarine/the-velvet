@@ -6,8 +6,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useBackHandler } from '@/utils/useBackHandler';
-import { useModalA11y } from '@/utils/useModalA11y';
+import { useDialogBase } from '@/ui/dialog/base';
 import { zClass } from '@/utils/zIndex';
 
 interface Props {
@@ -21,8 +20,7 @@ interface Props {
 const SWIPE_PX = 44;
 
 export function ChatImageViewer({ images, index, onIndexChange, onClose }: Props) {
-  const ref = useModalA11y(true, onClose, { closeOnEscape: true, trapFocus: true });
-  useBackHandler(true, onClose);
+  const { ref } = useDialogBase(true, onClose);
   const safe = Math.min(Math.max(0, index), images.length - 1);
   const many = images.length > 1;
 
@@ -54,7 +52,7 @@ export function ChatImageViewer({ images, index, onIndexChange, onClose }: Props
       aria-modal="true"
       aria-label={many ? `查看图片，第 ${safe + 1} 张，共 ${images.length} 张` : '查看图片'}
       data-testid="chat-image-viewer"
-      className={`fixed inset-0 ${zClass.confirm} flex items-center justify-center`}
+      className={`fixed inset-0 ${zClass.confirm} flex items-center justify-center outline-none`}
       style={{ background: 'rgba(0,0,0,0.92)', touchAction: 'pan-y' }}
       onClick={() => { if (swiped.current) { swiped.current = false; return; } onClose(); }}
       onPointerDown={(e) => { startX.current = e.clientX; swiped.current = false; }}

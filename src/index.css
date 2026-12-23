@@ -208,6 +208,9 @@
   /* 塔罗 / 占卜域：琥珀金 */
   --color-gold-rgb: 245 158 11;          /* #f59e0b */
 }
+/* 战场的紫是蓝、粉和自定义主题那片深紫虚空的颜色。黄的战场是关了机的电视、红的是黑红舞台，紫块摆上去串味，各用自己的 */
+:root[data-ui-channel="p4"] { --color-battle-rgb: 176 88 0; --color-battle-bright-rgb: 249 161 27; --color-battle-indigo-rgb: 214 116 0; }
+:root[data-ui-channel="p5"] { --color-battle-rgb: 192 0 8; --color-battle-bright-rgb: 212 0 16; --color-battle-indigo-rgb: 142 0 0; }
 
 /* ── 频道 token（PERSONA_UI_REWRITE_GUIDE §3.1/§4，P7.1）────────────────────
    data-ui-channel 由 src/ui/channel.ts 与 data-theme 同步写入：
@@ -507,14 +510,6 @@
 :root[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) .border-gray-200,
 :root[data-ui-channel="p4"] :is([role="dialog"], [role="alertdialog"], .p4-reskin) .border-gray-300 {
   border-color: rgba(19, 19, 19, 0.12) !important;
-}
-/* P4 庆祝贴纸（CelebrationCutIn）：调用方 children 里的白系文字在橙圆上翻黑，
-   text-yellow-200（新等级高亮）转蓝强调 —— 免改四个庆祝弹窗调用点 */
-:root[data-ui-channel="p4"] .p4-cutin :is(.text-white, [class*="text-white/"]) {
-  color: #131313 !important;
-}
-:root[data-ui-channel="p4"] .p4-cutin .text-yellow-200 {
-  color: var(--ui-accent) !important;
 }
 
 /* 白卡（含 dark 变体）→ 奶油纸 */

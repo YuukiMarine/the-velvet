@@ -25,7 +25,7 @@ import { ConfidantNameFx } from '@/components/cooperation/ConfidantNameFx';
 import type { FriendWallItem } from '@/components/cooperation/ConfidantAlbumWall';
 import { ImageCropDialog } from '@/components/ImageCropDialog';
 import { getAllOnlineCardFaces, setOnlineCardFace } from '@/services/onlineCardFace';
-import { PrayerEffectOverlay, type PrayerEffectKind } from '@/components/cooperation/PrayerEffectOverlay';
+import { PrayerSentModal } from '@/components/cheer/shows';
 import { CoopProposeModal } from '@/components/cooperation/CoopProposeModal';
 import { CoopAcceptModal } from '@/components/cooperation/CoopAcceptModal';
 import { CoopShadowBattleModal } from '@/components/cooperation/CoopShadowBattleModal';
@@ -92,7 +92,7 @@ export function Cooperation() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [addOnlineOpen, setAddOnlineOpen] = useState(false);
   const [profileCard, setProfileCard] = useState<{ profile: CloudProfile; friendship: Friendship } | null>(null);
-  const [prayerEffect, setPrayerEffect] = useState<{ kind: PrayerEffectKind; name: string; seq: number } | null>(null);
+  const [prayerEffect, setPrayerEffect] = useState<{ kind: 'sent' | 'reciprocal'; name: string; seq: number } | null>(null);
   const [prayerInFlight, setPrayerInFlight] = useState<string | null>(null);
   const [prayerError, setPrayerError] = useState<{ id: string; message: string } | null>(null);
   const [coopProposeTarget, setCoopProposeTarget] = useState<CloudProfile | null>(null);
@@ -1048,12 +1048,7 @@ export function Cooperation() {
         bond={coopAcceptBond}
       />
 
-      <PrayerEffectOverlay
-        isOpen={!!prayerEffect}
-        kind={prayerEffect?.kind ?? 'sent'}
-        targetName={prayerEffect?.name ?? ''}
-        onDismiss={() => setPrayerEffect(null)}
-      />
+      <PrayerSentModal data={prayerEffect} onClose={() => setPrayerEffect(null)} />
 
       {/* 羁绊之影战斗面板 */}
       <CoopShadowBattleModal

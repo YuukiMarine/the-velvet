@@ -100,23 +100,23 @@ export interface ConfidantAlbumWallProps {
  */
 const BACK_SKIN = {
   p5: {
-    face: '#f0e9df', line: '#050505', radius: 2,
-    ink: '#050505', sub: '#494540', meta: '#c00008', accent: '#c00008',
-    track: '#cdc7ba', bar: 'linear-gradient(90deg, #c00008, #d90008)',
-    advice: '#8e0000', btnBg: '#c00008', btnInk: '#f0e9df',
+    face: 'var(--p5-paper, #f0e9df)', line: '#050505', radius: 2,
+    ink: '#050505', sub: '#494540', meta: 'var(--p5-red, #c00008)', accent: 'var(--p5-red, #c00008)',
+    track: '#cdc7ba', bar: 'linear-gradient(90deg, var(--p5-red, #c00008), var(--p5-red-hot, #d90008))',
+    advice: 'var(--p5-red-deep, #8e0000)', btnBg: 'var(--p5-red, #c00008)', btnInk: 'var(--p5-paper, #f0e9df)',
     shadow: '5px 6px 0 #050505',
   },
   p4: {
     face: '#fff9e3', line: '#131313', radius: 14,
     ink: '#131313', sub: 'rgba(19,19,19,0.66)', meta: '#b26a00', accent: 'var(--p4-orange, #f9a11b)',
-    track: 'rgba(19,19,19,0.12)', bar: 'linear-gradient(90deg, #f9a11b, #ffd900)',
-    advice: '#b26a00', btnBg: '#131313', btnInk: '#ffd900',
+    track: 'rgba(19,19,19,0.12)', bar: 'linear-gradient(90deg, var(--p4-orange, #f9a11b), var(--p4-yellow, #ffd900))',
+    advice: '#b26a00', btnBg: '#131313', btnInk: 'var(--p4-yellow, #ffd900)',
     shadow: '0 4px 0 rgba(19,19,19,0.25)',
   },
   p3: {
     face: P3R.panel, line: 'rgba(147,190,222,0.45)', radius: 14,
     ink: P3R.ink, sub: P3R.inkSoft, meta: P3R.blue, accent: P3R.blue,
-    track: 'var(--p3r-track, #e4eef5)', bar: 'linear-gradient(90deg, #35d1e8, #7fd8ee)',
+    track: 'var(--p3r-track, #e4eef5)', bar: 'linear-gradient(90deg, var(--p3r-cyan, #35d1e8), var(--p3r-cyan-mid, #7fd8ee))',
     advice: P3R.magenta, btnBg: P3R.blue, btnInk: P3R.on,
     shadow: '0 16px 36px -14px rgba(38,96,140,0.35)',
   },
@@ -288,7 +288,7 @@ const BlankCard = () => {
       className={p3
         ? 'flex h-full w-full flex-col items-center justify-center gap-3 rounded-[14px]'
         : 'flex h-full w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-indigo-300/50 bg-indigo-500/5 text-indigo-400'}
-      style={p3 ? { border: '2px dashed rgba(53,209,232,0.6)', background: 'var(--p3r-blank, rgba(226,243,250,0.6))', color: P3R.blue } : undefined}
+      style={p3 ? { border: '2px dashed rgba(var(--p3r-cyan-rgb,53,209,232),0.6)', background: 'var(--p3r-blank, rgba(226,243,250,0.6))', color: P3R.blue } : undefined}
     >
       <span className="text-5xl font-thin leading-none">+</span>
       <span className="text-xs font-bold tracking-wide">缔结新的羁绊</span>
@@ -343,9 +343,9 @@ const FriendCardFace = ({ f }: { f: FriendWallItem }) => {
       <span
         className="absolute right-1.5 top-1.5 px-1.5 py-0.5 text-[9px] font-black tracking-wider"
         style={{
-          color: p5 ? '#f0e9df' : '#ffffff',
+          color: p5 ? 'var(--p5-paper, #f0e9df)' : '#ffffff',
           background: 'rgba(0,0,0,0.45)',
-          border: `1px dashed ${p5 ? '#f0e9df' : 'rgba(255,255,255,0.75)'}`,
+          border: `1px dashed ${p5 ? 'var(--p5-paper, #f0e9df)' : 'rgba(255,255,255,0.75)'}`,
           borderRadius: p5 ? 0 : 6,
         }}
       >
@@ -945,7 +945,7 @@ export const ConfidantAlbumWall = ({ confidants, onOpenDetail, onCreate, canCrea
           /* 好友铭牌：客人版——眉标 GUEST，名字带星，提示缔结。四频道共用一版轻样式 */
           <div className="text-center">
             <div className={`text-[11px] font-black tracking-[0.16em] ${p3 ? '' : isP4 ? 'text-[var(--ui-accent)]' : isP5 ? '' : 'text-indigo-400 dark:text-indigo-300'}`}
-                 style={p3 ? { color: P3R.blue } : isP5 ? { color: '#d90008' } : undefined}>
+                 style={p3 ? { color: P3R.blue } : isP5 ? { color: 'var(--p5-red-hot, #d90008)' } : undefined}>
               GUEST · 未缔结 COOP
             </div>
             <div className="mt-0.5 flex items-center justify-center gap-2">
@@ -971,7 +971,7 @@ export const ConfidantAlbumWall = ({ confidants, onOpenDetail, onCreate, canCrea
               </motion.h3>
               {(typeof current.profile.totalLv === 'number' || captionSwap.preset) && (
                 <span className={`shrink-0 px-2 py-1 text-[11px] font-black leading-none text-white rounded-lg ${captionSwap.preset ? 'cursor-pointer' : ''}`}
-                      style={p3 ? { background: P3R.blue, borderRadius: 0, clipPath: slantClip(6) } : isP5 ? { background: '#c00008', borderRadius: 0, boxShadow: '0 0 0 2px #f0e9df' } : isP4 ? { background: 'var(--p4-orange, #f9a11b)', borderRadius: 8 } : { background: 'var(--color-primary)' }}
+                      style={p3 ? { background: P3R.blue, borderRadius: 0, clipPath: slantClip(6) } : isP5 ? { background: 'var(--p5-red, #c00008)', borderRadius: 0, boxShadow: '0 0 0 2px var(--p5-paper, #f0e9df)' } : isP4 ? { background: 'var(--p4-orange, #f9a11b)', borderRadius: 8 } : { background: 'var(--color-primary)' }}
                       {...swapTagProps(captionSwap, `LV ${current.profile.totalLv ?? ''}`)}>
                   <SwapFaces swap={captionSwap} lv={<>LV {current.profile.totalLv ?? '—'}</>} />
                 </span>
@@ -982,7 +982,7 @@ export const ConfidantAlbumWall = ({ confidants, onOpenDetail, onCreate, canCrea
                 回敬之后自然消失。 */}
             {current.prayer?.waitingReciprocity && !current.prayer.alreadyPrayed && (
               <p className="mx-auto mt-2 max-w-[21rem] text-[12px] font-black leading-relaxed"
-                 style={{ color: isP4 ? '#b26a00' : isP5 ? '#c00008' : p3 ? P3R.magenta : 'var(--color-primary)' }}>
+                 style={{ color: isP4 ? '#b26a00' : isP5 ? 'var(--p5-red, #c00008)' : p3 ? P3R.magenta : 'var(--color-primary)' }}>
                 ✦ 今日未回应对方祈愿
               </p>
             )}
@@ -1052,7 +1052,7 @@ export const ConfidantAlbumWall = ({ confidants, onOpenDetail, onCreate, canCrea
                     ? 'text-[12px] font-black tracking-[0.14em]'
                     : 'text-[11px] font-bold tracking-[0.14em] text-indigo-400 dark:text-indigo-300'
               }
-              style={isP5 ? { color: '#d90008' } : undefined}
+              style={isP5 ? { color: 'var(--p5-red-hot, #d90008)' } : undefined}
             >
               {TAROT_BY_ID[current.arcanaId]?.roman ? `${TAROT_BY_ID[current.arcanaId]?.roman} · ` : ''}
               {TAROT_BY_ID[current.arcanaId]?.name}
@@ -1083,7 +1083,7 @@ export const ConfidantAlbumWall = ({ confidants, onOpenDetail, onCreate, canCrea
                   isP4
                     ? { background: 'var(--p4-orange, #f9a11b)', borderRadius: 8, transform: 'skewX(-8deg)', boxShadow: '0 2px 0 rgba(19,19,19,0.25)' }
                     : isP5
-                      ? { background: '#c00008', borderRadius: 0, clipPath: 'polygon(3px 0, 100% 1px, calc(100% - 3px) 100%, 0 calc(100% - 2px))', boxShadow: '0 0 0 2px #f0e9df' }
+                      ? { background: 'var(--p5-red, #c00008)', borderRadius: 0, clipPath: 'polygon(3px 0, 100% 1px, calc(100% - 3px) 100%, 0 calc(100% - 2px))', boxShadow: '0 0 0 2px var(--p5-paper, #f0e9df)' }
                       : { background: 'linear-gradient(135deg, rgb(var(--color-bond-rgb)), rgb(var(--color-bond-bright-rgb)))' }
                 }
               >

@@ -70,6 +70,7 @@ export const en: Partial<Record<CopyKey, string>> = {
   'pack.slot.dialog': 'Dialogs',
   'pack.slot.transition': 'Transitions',
   'pack.slot.celebrate': 'Celebrations',
+  'pack.slot.battle': 'Battle',
   'pack.docs': 'Make your own',
   'pack.trial.title': 'Keep “{name}”?',
   'pack.trial.body': '{n, plural, one{Switching back in # second} other{Switching back in # seconds}}',

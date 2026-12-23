@@ -56,7 +56,7 @@ export const SheetBack = ({ skin, ghost }: { skin: UIChannel; ghost?: string }) 
 };
 
 /** 关闭键：三作里都是「圆键 + 字」的按键提示，手机上只留圆键 */
-const CloseKey = ({ onClose, disabled }: { onClose: () => void; disabled: boolean }) => (
+export const CloseKey = ({ onClose, disabled = false }: { onClose: () => void; disabled?: boolean }) => (
   <button type="button" aria-label={t('dialog.close')} onClick={onClose} disabled={disabled} className="vs-x">
     <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="11" className="vs-x0" /><circle cx="12" cy="12" r="9.2" className="vs-x1" /><path d="M8.2 8.2 15.8 15.8M15.8 8.2 8.2 15.8" /></svg>
   </button>

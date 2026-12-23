@@ -105,7 +105,7 @@ const Panel = ({ skin, seed, children, className, style, dim }: { skin: Settings
       </div>
     );
   }
-  return <div className={`relative rounded-2xl bg-white px-3.5 py-3 shadow-[0_8px_20px_rgba(27,87,255,0.07)] dark:bg-gray-800 ${className ?? ''}`} style={{ opacity: op, ...style }}>{children}</div>;
+  return <div className={`relative rounded-2xl bg-white px-3.5 py-3 shadow-[0_8px_20px_rgba(var(--p3r-blue-rgb,27,87,255),0.07)] dark:bg-gray-800 ${className ?? ''}`} style={{ opacity: op, ...style }}>{children}</div>;
 };
 
 /** 卡片上的字色：P5 是黑块上的纸色字，其余跟频道 token */
@@ -163,7 +163,7 @@ const Tag = ({ skin, children, tone = 'sub', className }: { skin: SettingsSkin; 
   const k = inkOf(skin);
   const accent = skin === 'p5' ? P5R.red : skin === 'p4' ? '#131313' : skin === 'p3' ? P3R.blue : 'var(--color-primary, #1b57ff)';
   const style: CSSProperties = tone === 'accent'
-    ? (skin === 'p5' ? { background: P5R.red, color: P5R.white } : skin === 'p4' ? { background: '#131313', color: 'var(--ui-bg, #ffd900)' } : { background: skin === 'p3' ? P3R.cyanFaint : 'rgba(27,87,255,0.1)', color: accent })
+    ? (skin === 'p5' ? { background: P5R.red, color: P5R.white } : skin === 'p4' ? { background: '#131313', color: 'var(--ui-bg, #ffd900)' } : { background: skin === 'p3' ? P3R.cyanFaint : 'rgba(var(--p3r-blue-rgb,27,87,255),0.1)', color: accent })
     : { color: k.sub, boxShadow: `inset 0 0 0 1px ${skin === 'p5' ? 'rgba(248,248,246,0.28)' : 'currentColor'}`, opacity: skin === 'p5' ? 1 : 0.85 };
   return (
     <span className={`inline-flex shrink-0 items-center whitespace-nowrap px-1.5 py-[1px] text-[10px] font-black leading-[15px] ${skin === 'p3' ? '' : 'rounded-[5px]'} ${className ?? ''}`}

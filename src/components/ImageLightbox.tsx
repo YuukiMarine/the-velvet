@@ -10,7 +10,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import type { ActivityImage } from '@/types';
 import { getActivityImageData, removeActivityImage } from '@/utils/activityImages';
 import { shareImage } from '@/utils/native';
-import { useBackHandler } from '@/utils/useBackHandler';
+import { useDialogBase } from '@/ui/dialog/base';
+import { zClass } from '@/utils/zIndex';
 import { triggerLightHaptic } from '@/utils/feedback';
 
 interface Props {
@@ -31,7 +32,7 @@ export function ImageLightbox({ images, index, onClose, onIndexChange, onDeleted
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
 
-  useBackHandler(true, onClose);
+  const { ref } = useDialogBase(!!cur, onClose);
 
   // 取原图（带缓存），顺手预取左右邻居
   useEffect(() => {
@@ -91,8 +92,9 @@ export function ImageLightbox({ images, index, onClose, onIndexChange, onDeleted
       {cur && (
         <motion.div
           key="lightbox"
+          ref={ref}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[70] flex flex-col bg-black/95 text-white"
+          className={`fixed inset-0 ${zClass.confirm} flex flex-col bg-black/95 text-white outline-none`}
           role="dialog"
           aria-modal="true"
           aria-label="查看图片"

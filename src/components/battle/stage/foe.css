@@ -1,0 +1,11 @@
+/* 影子（Foe.tsx）。只动 transform / opacity */
+.fo { position: relative; display: block; } .fo svg { display: block; width: 100%; height: auto; }
+.fo-body { transform-box: view-box; transform-origin: 50% 90%; animation: fo-breathe 3.2s ease-in-out infinite; }
+.fo-ring { transform-box: fill-box; transform-origin: center; animation: fo-ring 24s linear infinite; }
+.fo-flash { opacity: 0; }
+.fo[data-hurt] svg { animation: fo-hit .38s linear; } .fo[data-hurt] .fo-flash { animation: fo-flash .3s ease-out; }
+.fo[data-still] :is(.fo-body, .fo-ring) { animation: none; }
+@keyframes fo-breathe { 50% { transform: translateY(-5px) scale(1.012, .992); } }
+@keyframes fo-ring { to { transform: rotate(360deg); } }
+@keyframes fo-hit { 15% { transform: translate(9px, -2px) skewX(-4deg); } 38% { transform: translate(-8px, 1px) skewX(3deg); } 62% { transform: translate(5px, 0); } 82% { transform: translate(-3px, 0); } }
+@keyframes fo-flash { 0%, 40% { opacity: .92; } 100% { opacity: 0; } }

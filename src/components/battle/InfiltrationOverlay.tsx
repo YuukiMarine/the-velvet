@@ -70,7 +70,7 @@ export function InfiltrationOverlay({ onDone }: Props) {
         <motion.div
           key={i}
           className="absolute rounded-full pointer-events-none"
-          style={{ border: `${1.6 - i * 0.25}px solid rgba(53,209,232,${0.65 - i * 0.12})` }}
+          style={{ border: `${1.6 - i * 0.25}px solid rgba(var(--p3r-cyan-rgb,53,209,232),${0.65 - i * 0.12})` }}
           initial={{ width: 40, height: 40, opacity: 0 }}
           animate={{ width: 460 + i * 120, height: 460 + i * 120, opacity: [0, 0.9, 0] }}
           transition={{ duration: 1.5, delay: 0.15 + delay, ease: 'easeOut' }}
@@ -109,7 +109,7 @@ export function InfiltrationOverlay({ onDone }: Props) {
           />
           <motion.line
             x1="0" y1="8" x2="0" y2="-42"
-            stroke="rgba(53,209,232,0.95)" strokeWidth="2" strokeLinecap="round"
+            stroke="rgba(var(--p3r-cyan-rgb,53,209,232),0.95)" strokeWidth="2" strokeLinecap="round"
             initial={{ rotate: 140 }} animate={{ rotate: [140, -6, 0] }}
             transition={{ duration: 0.8, delay: 0.3, ease: 'circOut' }}
           />
@@ -135,7 +135,7 @@ export function InfiltrationOverlay({ onDone }: Props) {
               key={i}
               points={s.points}
               fill="rgba(190,215,255,0.85)"
-              stroke="rgba(53,209,232,0.6)"
+              stroke="rgba(var(--p3r-cyan-rgb,53,209,232),0.6)"
               strokeWidth="0.6"
               initial={{ x: 0, y: 0, rotate: 0, opacity: 0 }}
               animate={{ x: s.dx, y: s.dy, rotate: s.rot, opacity: [0, 1, 0] }}
@@ -149,7 +149,7 @@ export function InfiltrationOverlay({ onDone }: Props) {
           initial={{ opacity: 0 }}
           animate={{ opacity: [0, 0.85, 0] }}
           transition={{ duration: 0.3, delay: 1.16 }}
-          style={{ background: 'radial-gradient(circle, rgba(53,209,232,0.8), transparent 70%)' }}
+          style={{ background: 'radial-gradient(circle, rgba(var(--p3r-cyan-rgb,53,209,232),0.8), transparent 70%)' }}
         />
       </motion.div>
 
@@ -169,7 +169,7 @@ export function InfiltrationOverlay({ onDone }: Props) {
           letterSpacing: '0.14em',
           lineHeight: 1,
           color: '#f2f7ff',
-          textShadow: '0 0 34px rgba(53,209,232,0.65), 0 0 90px rgba(27,87,255,0.4)',
+          textShadow: '0 0 34px rgba(var(--p3r-cyan-rgb,53,209,232),0.65), 0 0 90px rgba(var(--p3r-blue-rgb,27,87,255),0.4)',
         }}
       >
         INFILTRATE
@@ -191,7 +191,7 @@ export function InfiltrationOverlay({ onDone }: Props) {
           style={{
             top: `${top * 100}%`,
             height: 7 + i * 4,
-            background: 'linear-gradient(90deg, transparent, rgba(53,209,232,0.28), rgba(255,255,255,0.14), transparent)',
+            background: 'linear-gradient(90deg, transparent, rgba(var(--p3r-cyan-rgb,53,209,232),0.28), rgba(255,255,255,0.14), transparent)',
             mixBlendMode: 'screen',
           }}
           initial={{ x: i === 0 ? '-100%' : '100%', opacity: 0 }}

@@ -29,6 +29,8 @@ import { detectStagnation, stagnationTitle } from '@/utils/stagnationHint';
 import { minimalStep } from '@/utils/minimalStep';
 import type { Wish } from '@/types';
 import { P4ArcRings, P4Flower, P4Sparkle } from '@/ui/p4Kit';
+import { SheetModal } from '@/components/SheetModal';
+import { Chips } from '@/ui/dialog/parts';
 import { NavigatorActionForm } from './NavigatorActionForm';
 import { LedgerCard, type LedgerCardActs } from './LedgerCards';
 import type { LedgerSheetJob } from './LedgerCardSheets';
@@ -389,6 +391,7 @@ export const NavigatorWindow = () => {
     micPressedRef.current = false;
     if (recRef.current) { recRef.current.cancel(); recRef.current = null; }
     setMicState((s) => (s === 'recording' ? 'idle' : s));
+    setPickerOpen(false); // 挑任务的抽屉也一样：不收的话，下次开窗它还在
   }, [nav.isOpen]);
 
   // 打开：挂载当日会话 + 问候（逻辑收在 store.greet：内部先把人格表读进来再 hydrate——
@@ -904,7 +907,7 @@ export const NavigatorWindow = () => {
                   return (
                     <div key={m.id} className="relative space-y-3" style={{ zIndex: 1 }}>
                       {foldLine && (
-                        <div data-context-line className={`flex items-center gap-2 pt-1 text-[10px] font-bold ${bright ? 'text-[color:var(--p3r-blue-deep,#3c69c9)]' : isP5 ? 'text-[#f0e9df]/70' : 'text-gray-500'}`}>
+                        <div data-context-line className={`flex items-center gap-2 pt-1 text-[10px] font-bold ${bright ? 'text-[color:var(--p3r-blue-deep,#3c69c9)]' : isP5 ? 'text-[color:rgba(var(--p5-paper-rgb,240,233,223),0.7)]' : 'text-gray-500'}`}>
                           <span aria-hidden className="h-px flex-1 bg-current opacity-30" />
                           <span>这条线往上的，助手只记得大意</span>
                           <span aria-hidden className="h-px flex-1 bg-current opacity-30" />
@@ -951,7 +954,7 @@ export const NavigatorWindow = () => {
                         : user?.theme === 'red'
                           ? 'border-2 border-[#050505] bg-[color:var(--p5-paper,#f0e9df)] text-[#131313] shadow-[3px_3px_0_rgba(0,0,0,0.45)]'
                           : user?.theme === 'yellow'
-                            ? 'rounded-full border-2 border-[#ffe100]/70 bg-[#131313] text-[color:var(--p4-sun,#ffe100)]'
+                            ? 'rounded-full border-2 border-[color:rgba(var(--p4-sun-rgb,255,225,0),0.7)] bg-[#131313] text-[color:var(--p4-sun,#ffe100)]'
                             : 'rounded-full border border-white/20 bg-white/10 text-gray-100'
                     }`}
                   >
@@ -1123,57 +1126,31 @@ export const NavigatorWindow = () => {
                 )}
               </div>
             </div>
-
-            {/* 完成任务：候选拣选 */}
-            <AnimatePresence>
-              {pickerOpen && (
-                <motion.div
-                  initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                  className={`absolute inset-0 ${zClass.confirm} flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center`}
-                  onMouseDown={() => setPickerOpen(false)}
-                >
-                  <motion.div
-                    role="dialog" aria-modal="true" aria-label="选择要完成的任务"
-                    initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 12, opacity: 0 }}
-                    className={`w-full max-w-md overflow-hidden ${sk.card}`}
-                    style={sk.cardStyle}
-                    onMouseDown={(e) => e.stopPropagation()}
-                  >
-                    <div className="px-5 pb-2 pt-4 text-base font-black">今天做到了哪件？</div>
-                    <div className="max-h-[50vh] overflow-y-auto px-5 pb-5">
-                      {dueTodos.length === 0 ? (
-                        <div className="py-6 text-center text-sm font-bold opacity-60">
-                          今天没有待完成的任务——要么全清了，要么清单还空着。
-                        </div>
-                      ) : (
-                        <div className="space-y-2">
-                          {dueTodos.map((t) => (
-                            <button
-                              key={t.id}
-                              type="button"
-                              onClick={() => {
-                                nav.pushCard({ kind: 'completeTodo', todoId: t.id, todoTitle: t.title });
-                                setPickerOpen(false);
-                              }}
-                              className={`block w-full px-4 py-3 text-left ${bright ? 'border-2 border-[#cfe4fb] bg-white' : 'rounded-xl border border-white/10 bg-white/5'}`}
-                            >
-                              <span className="block truncate text-sm font-black">{t.title}</span>
-                              <span className="mt-0.5 block text-[11px] font-bold opacity-60">
-                                {navAttrName(t.attribute)} +{t.points}{t.repeatDaily ? ' · 每日' : ''}
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </motion.div>
-                </motion.div>
-              )}
-            </AnimatePresence>
           </motion.div>
         )}
       </AnimatePresence>
 
+      {/* 完成任务：挑一件今天做到的，回到聊天里出确认卡。明暗跟下面的表单一样，自定义主题恒为暗色 */}
+      <SheetModal isOpen={nav.isOpen && pickerOpen} onClose={() => setPickerOpen(false)} title="今天做到了哪件？" ghost="DONE" forceDark={channel === 'neutral'}>
+        <div className="text-gray-900 dark:text-gray-100">
+          {dueTodos.length === 0 ? (
+            <p className="py-6 text-center text-sm leading-relaxed [text-wrap:balance]">今天没有待完成的任务——要么全清了，要么清单还空着。</p>
+          ) : (
+            <Chips
+              big cols={1} label="选择要完成的任务" value={[]}
+              onPick={(id) => {
+                const t = dueTodos.find((x) => x.id === id);
+                if (t) nav.pushCard({ kind: 'completeTodo', todoId: t.id, todoTitle: t.title });
+                setPickerOpen(false);
+              }}
+              items={dueTodos.map((t) => ({
+                value: t.id,
+                label: <><b className="w-full truncate">{t.title}</b><small>{navAttrName(t.attribute)} +{t.points}{t.repeatDaily ? ' · 每日' : ''}</small></>,
+              }))}
+            />
+          )}
+        </div>
+      </SheetModal>
       {/* 迷你表单（新建 / 编辑确认卡共用）——频道皮：红=剪报 / 黄=综艺 / 蓝=P3R 亮皮 / 自定义=中性暗皮。
           以前自定义主题被映射成 p3：亮皮永远亮着，夜间模式下「添加待办」表单一片白（第 35 批） */}
       <NavigatorActionForm

@@ -12,14 +12,12 @@ import { SyncDiffDialog } from '@/components/auth/SyncDiffDialog';
 import { Sidebar, BottomNav } from '@/components/Navigation';
 // 欢迎页 / 黑猫窗 / 回归面板改按需分包（第 4 轮，主包瘦身）：都不在首屏关键路径上
 const WelcomeModal = lazy(() => import('@/components/WelcomeModal').then(m => ({ default: m.WelcomeModal })));
-import { LevelUpModal } from '@/components/LevelUpModal';
+import { AchievementUnlockModal, LevelUpModal, SkillUnlockModal } from '@/components/cheer/shows';
 import { SplashScreen } from '@/components/SplashScreen';
 import type { SplashScreenProps } from '@/components/SplashScreen';
 import type { ReturnPayload, Settings } from '@/types';
 import { resolveBottomNav } from '@/utils/bottomNav';
-import { AchievementUnlockModal } from '@/components/AchievementUnlockModal';
 import { ACHIEVEMENT_UNLOCK_LINES } from '@/constants';
-import { SkillUnlockModal } from '@/components/SkillUnlockModal';
 import { db } from '@/db';
 // 首页三个频道变体：中性/黄用这份（也是 default 路由的兜底，故静态），
 // 蓝/红各有一份 1:1 重绘稿——**一次会话只可能用到其中一份**，全静态导入等于
@@ -1092,35 +1090,19 @@ function App() {
                 />
               </main>
 
-               {/* 升级弹窗 */}
-               {levelUpNotification && !modalBlocker && (
-                 <LevelUpModal
-                   attributeName={levelUpNotification.displayName}
-                   newLevel={levelUpNotification.level}
-                   masteryStars={levelUpNotification.masteryStars}
-                   isOpen={!!levelUpNotification}
-                   onClose={() => setLevelUpNotification(null)}
-                 />
-               )}
-
-               {/* 成就解锁弹窗 */}
-               {achievementNotification && !modalBlocker && !levelUpNotification && (
-                 <AchievementUnlockModal
-                   achievementTitle={achievementNotification.title}
-                   lines={ACHIEVEMENT_UNLOCK_LINES[achievementNotification.id]}
-                   isOpen={!!achievementNotification}
-                   onClose={() => setAchievementNotification(null)}
-                 />
-               )}
-
-               {/* 技能解锁弹窗 */}
-               {skillNotification && !modalBlocker && !levelUpNotification && !achievementNotification && (
-                 <SkillUnlockModal
-                   skillName={skillNotification.name}
-                   isOpen={!!skillNotification}
-                   onClose={() => setSkillNotification(null)}
-                 />
-               )}
+               {/* 升级 → 成就 → 技能，一次只出一张 */}
+               <LevelUpModal data={modalBlocker ? null : levelUpNotification} onClose={() => setLevelUpNotification(null)} />
+               <AchievementUnlockModal
+                 isOpen={!!achievementNotification && !modalBlocker && !levelUpNotification}
+                 achievementTitle={achievementNotification?.title ?? ''}
+                 lines={achievementNotification ? ACHIEVEMENT_UNLOCK_LINES[achievementNotification.id] : undefined}
+                 onClose={() => setAchievementNotification(null)}
+               />
+               <SkillUnlockModal
+                 isOpen={!!skillNotification && !modalBlocker && !levelUpNotification && !achievementNotification}
+                 skillName={skillNotification?.name ?? ''}
+                 onClose={() => setSkillNotification(null)}
+               />
 
                {/* PWA 新版本更新提示。
                    **原生容器里不挂**——useRegisterSW 是在组件里跑的，不渲染即不注册。

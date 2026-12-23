@@ -18,7 +18,6 @@
 .dark .vf-alt { background: rgba(var(--vt-gray-800, 31, 41, 55), 1); color: rgba(var(--vt-gray-200, 229, 231, 235), 1); }
 .vf-alt:disabled { opacity: .5; cursor: default; }
 
-.vf-sm { min-height: 36px; padding: 5px 14px; font-size: 13px; }
 .vf-group { padding: 14px; border-radius: 16px; background: rgb(0 0 0 / .04); }
 .dark .vf-group { background: rgb(255 255 255 / .06); }
 .vf-check { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgb(0 0 0 / .04); color: rgba(var(--vt-gray-800, 31, 41, 55), 1); cursor: pointer; }
@@ -38,6 +37,9 @@
 .vf-big b { font-size: 15px; line-height: 1.25; font-weight: 900; white-space: nowrap; }
 .vf-big small { font-size: 12px; line-height: 1.4; font-weight: 600; opacity: .85; }
 
+/* 小号：放在上面那几条后面，圆片、按钮都能缩 */
+.vf-sm, .vf-alt.vf-sm, .vf-chip.vf-sm { min-height: 36px; padding: 5px 14px; font-size: 13px; }
+
 /* 消息条：头像 + 几行字。没读的（data-new）更亮、带一枚 NEW；多选时选中的（data-on）翻色 */
 .vf-msg { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 13px 14px; border-radius: 16px; background: rgb(0 0 0 / .04); color: rgba(var(--vt-gray-800, 31, 41, 55), 1); }
 .dark .vf-msg { background: rgb(255 255 255 / .06); color: rgba(var(--vt-gray-100, 243, 244, 246), 1); }
@@ -46,6 +48,13 @@
 .vf-face { display: grid; width: 42px; height: 42px; flex: none; place-items: center; overflow: hidden; border-radius: 50%; background: var(--color-primary); color: var(--vt-on-accent-hex, #fff); font-size: 17px; font-weight: 900; }
 .vf-face img { width: 100%; height: 100%; object-fit: cover; }
 .vf-new { flex: none; padding: 1px 8px; border-radius: 999px; background: var(--color-primary); color: var(--vt-on-accent-hex, #fff); font-size: 11px; line-height: 1.5; font-weight: 900; }
+
+/* 蓝频道的页面上（白卡、水面）：跟页面按钮一个形状。黄、红的页面皮由 scripts/scopeToForm.js 照弹窗那份自动补 */
+[data-ui-channel="p3"] :is(.vf-alt, .vf-chip, .vf-del):not([data-form] *) { border-radius: 0; background: var(--fb-back); color: var(--fb-back-ink); font-style: italic; font-weight: 900; clip-path: var(--fb-clip); }
+[data-ui-channel="p3"] .vf-chips[style] .vf-chip:not([data-form] *) { clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+[data-ui-channel="p3"] .vf-chip[aria-pressed="true"]:not([data-form] *) { background: var(--fb-go); color: var(--fb-go-ink); }
+[data-ui-channel="p3"] .vf-del:not([data-form] *) { background: #e91067; color: #fff; }
+[data-ui-channel="p3"] .vf-l:not([data-form] *) { color: var(--p3r-blue, #1b57ff); font-style: italic; font-weight: 900; }
 
 /* P3R：青字，前面一小片斜块 */
 [data-form="p3"] .vf-l { position: relative; padding-left: 15px; color: var(--p3r-cyan) !important; font-size: 14px; font-weight: 900; font-style: italic; }

@@ -20,9 +20,8 @@ import { useUiChannel } from '@/ui/useUiChannel';
 import { getActivityImageData } from '@/utils/activityImages';
 import { useBoldness } from '@/utils/boldness';
 import { triggerLightHaptic } from '@/utils/feedback';
-import { useBackHandler } from '@/utils/useBackHandler';
 import { useFeedbackOnce } from '@/utils/useFeedbackOnce';
-import { useModalA11y } from '@/utils/useModalA11y';
+import { useDialogBase } from '@/ui/dialog/base';
 import { zClass } from '@/utils/zIndex';
 import { type LetterInfo, LetterSheet } from './LetterSheet';
 import { PAGE_VIEW, type PageCtx, type RecapLetterState, SpeakerIcon } from './Pages';
@@ -311,8 +310,7 @@ function Stage({ recap, writer, userName, letter, paper, atLetter, onSaveLetter,
 export default function YearRecapStage(props: YearRecapStageProps) {
   const { open, recap, onClose } = props;
   const skin = useRecapSkin(), anim = useBoldness();
-  const root = useModalA11y(open, onClose);
-  useBackHandler(open, onClose);
+  const { ref: root } = useDialogBase(open, onClose);
   useFeedbackOnce(open, triggerLightHaptic);
   // 焦点放在整块舞台上，不落到哪个按钮：空格和方向键才是翻页
   useEffect(() => { if (open) root.current?.focus({ preventScroll: true }); }, [open, root]);

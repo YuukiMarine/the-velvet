@@ -79,7 +79,7 @@ const TONES: Record<Tone, {
     chipStyle: (on) => ({ background: on ? 'var(--p4-orange, #f9a11b)' : 'var(--ui-paper, #fff6d0)', boxShadow: '0 3px 0 rgba(19,19,19,0.14)' }),
   },
   p5: {
-    eyebrow: 'rgba(240,233,223,0.85)', title: P5R.paper, text: P5R.paper, muted: P5R.greyLight, onText: P5R.paper, onHint: 'rgba(255,255,255,0.8)',
+    eyebrow: 'rgba(var(--p5-paper-rgb,240,233,223),0.85)', title: P5R.paper, text: P5R.paper, muted: P5R.greyLight, onText: P5R.paper, onHint: 'rgba(255,255,255,0.8)',
     shapeClass: '',
     chipStyle: (on) => ({ background: on ? P5R.red : '#171614', border: `1.5px solid ${on ? P5R.red : '#2c2a26'}` }),
   },

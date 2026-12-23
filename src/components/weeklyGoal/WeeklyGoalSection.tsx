@@ -12,7 +12,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { getCurrentWeekRange, makeDefaultItem, PRESET_GOAL_TYPES } from './weeklyGoalShared';
 import { GoalSetupForm } from './GoalSetupForm';
 import { CelebrationModal } from './CelebrationModal';
-import { ClaimedModal } from './ClaimedModal';
+import { ClaimedModal } from '@/components/cheer/shows';
 
 /** 还没设目标时的入口：各频道一个长相，点了都是开那张表单 */
 const SetGoalButton = ({ onClick }: { onClick: () => void }) => {
@@ -45,11 +45,11 @@ const SetGoalButton = ({ onClick }: { onClick: () => void }) => {
       >
         <span aria-hidden className="pointer-events-none absolute inset-0" style={{ transform: 'translate(4px,5px)', background: '#000000', clipPath: roughQuad(391, 8) }} />
         <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: '#050505', clipPath: roughQuad(392, 7) }} />
-        <span aria-hidden className="pointer-events-none absolute inset-[3px]" style={{ background: '#f0e9df', clipPath: roughQuad(393, 5) }} />
+        <span aria-hidden className="pointer-events-none absolute inset-[3px]" style={{ background: 'var(--p5-paper, #f0e9df)', clipPath: roughQuad(393, 5) }} />
         <span className="relative inline-flex items-center gap-2 text-[15px] font-black" style={{ color: '#050505' }}>
-          <P5Star size={16} fill="#c00008" />
+          <P5Star size={16} fill="var(--p5-red, #c00008)" />
           设定本周目标
-          <P5Star size={16} fill="#c00008" />
+          <P5Star size={16} fill="var(--p5-red, #c00008)" />
         </span>
       </motion.button>
     );

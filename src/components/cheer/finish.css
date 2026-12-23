@@ -1,0 +1,51 @@
+/* 「总攻击」定格（Finish.tsx）。进场都在 0.35 秒里落完，之后画面只慢慢推近 */
+.fi::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; animation: fi-flash .22s ease-out; }
+.fi-in { position: absolute; display: grid; justify-items: start; gap: 4px; }
+.fi-in p { margin: 0; font-weight: 800; line-height: 1.3; white-space: nowrap; } .fi-in i { margin: 0 2px; font-style: normal; } .fi-in .fi-ln { max-width: 340px; font-size: 14px; white-space: normal; }
+.fi-dm { font-weight: 400; line-height: .84; animation: fi-dm .16s ease-out backwards; }
+
+[data-form="p3"] { --fi3-in: #16c1ff; --fi3-out: #0089b3; --fi3-ink: #03123c; --fi3-wave: rgba(2, 56, 104, .62); --fi3-shade: #0c62b4; --fi3-badge: #ff2f62; }
+.fi3 text { font-family: "Velvet Blue Display", sans-serif; letter-spacing: -.03em; } .fi3-solid { fill: var(--fi3-ink); } .fi3-line { fill: none; stroke: var(--fi3-out); stroke-width: 2.4; }
+.fi3 .ch-art:first-child { animation: fi-push 1.9s ease-out; transform-origin: 260px 380px; }
+.fi3-cat { position: absolute; left: 42px; bottom: -40px; width: 462px; animation: fi3-cat 1.8s cubic-bezier(.05, .9, .2, 1) backwards; } .fi3-cat svg { width: 100%; filter: drop-shadow(-24px 10px 0 var(--fi3-shade)); }
+.fi3-wave { animation: fi3-wave 1.8s cubic-bezier(.05, .9, .2, 1) backwards; }
+.fi3-w { position: absolute; left: 0; top: 146px; display: grid; justify-items: end; width: 214px; }
+.fi3-w b { color: #fff; font: 400 48px/.86 "Velvet Blue Display", sans-serif; letter-spacing: -.05em; animation: fi3-w .16s calc(.16s + var(--i) * .07s) ease-out backwards; }
+.fi3-in { left: 22px; bottom: 92px; color: #fff; font-style: italic; } .fi3-in .fi-dm { font: 400 italic 84px/.84 "Velvet Blue Display", sans-serif; letter-spacing: -.04em; text-shadow: 5px 5px 0 var(--fi3-ink); } .fi3-in p { text-shadow: 0 1px 5px var(--fi3-ink); }
+
+[data-form="p4"] { --fi4-sky-0: #050a36; --fi4-sky-1: #1a4fd6; --fi4-lit: #ffe614; --fi4-red: #d81030; --fi4-lime: #d6ff14; --fi4-floor: #0a0d26; }
+.fi4-zoom { transform-origin: 195px 400px; animation: fi4-zoom 1.9s cubic-bezier(.08, .85, .2, 1); } .fi4-flare { transform-origin: 318px 26px; animation: fi4-flare 1.8s ease-out; }
+.fi4-tick { font: 400 44px/1 "Velvet Blue Display", sans-serif; fill: var(--fi4-lime); letter-spacing: .03em; white-space: pre; animation: fi4-tick 2s linear; } .fi4-red { font: 400 35px/1 "Velvet Blue Display", sans-serif; fill: #fff; letter-spacing: .02em; white-space: pre; }
+.fi4-cat { position: absolute; left: 116px; bottom: -56px; width: 360px; animation: fi4-cat .34s .1s cubic-bezier(.1, .9, .3, 1) backwards; } .fi4-cat svg { width: 100%; }
+.fi4-in { left: 20px; bottom: 84px; color: #fff; transform: rotate(-5deg); transform-origin: 0 100%; } .fi4-in .fi-dm { color: var(--fi4-lit); font: 400 100px/.8 "Velvet Yellow Display", serif; -webkit-text-stroke: 9px #17120a; paint-order: stroke fill; } .fi4-in p { padding: 4px 14px 5px; border-radius: 99px; background: rgba(23, 18, 10, .88); font-family: var(--p4-display-font, serif); }
+
+[data-form="p5"] { --fi5-red: #d8142c; --fi5-gray: #7b7b7d; }
+.fi5-star { transform-origin: 176px 300px; animation: fi5-star 1.9s cubic-bezier(.05, .9, .2, 1); } .fi5-floor { animation: ch3-l .16s ease-out backwards; }
+.fi5-v { position: absolute; left: 0; top: 22px; height: 812px; margin: 0 !important; color: #f4f3f1; font-family: "Velvet Red Slab", sans-serif; font-weight: 400; line-height: .86; letter-spacing: -.02em; white-space: nowrap; writing-mode: vertical-rl; text-orientation: sideways; -webkit-text-stroke: 7px #10181a; paint-order: stroke fill; animation: fi5-v .18s .1s cubic-bezier(.1, .9, .3, 1) backwards; }
+.fi5-cat { position: absolute; left: 46px; bottom: -30px; width: 440px; animation: fi5-cat 1.9s cubic-bezier(.05, .95, .15, 1) backwards; } .fi5-cat svg { width: 100%; }
+.fi5-spl { transform-origin: 368px 792px; animation: ch5-pop .16s .16s ease-out backwards; }
+.fi5-in { left: 84px; bottom: 64px; color: #fff; transform: rotate(-7deg); transform-origin: 0 100%; } .fi5-in .fi-dm { font: 400 96px/.8 "Velvet Red Slab", sans-serif; -webkit-text-stroke: 12px #000; paint-order: stroke fill; } .fi5-in p { padding: 5px 16px 6px; background: #000; box-shadow: 0 0 0 3px #fff; }
+
+.fi0-a { fill: var(--color-primary); } .fi0-b { fill: var(--vt-accent2-hex, #fff); } .fi0 .ch-art { animation: ch3-l .22s cubic-bezier(.1, .9, .3, 1) backwards; }
+[data-form="plain"].fi { background: rgba(6, 8, 16, .88); }
+.fi0-w { position: absolute; left: 0; right: 0; top: 330px; margin: 0; text-align: center; transform: rotate(-11.500deg); } .fi0-w b { display: block; color: var(--vt-on-accent-hex, #fff); font: 900 italic 62px/1 var(--font-display, system-ui), sans-serif; animation: fi3-w .16s calc(.14s + var(--i) * .07s) ease-out backwards; }
+.fi0-in { left: 0; right: 0; bottom: 128px; justify-items: center; color: #fff; } .fi0-in .fi-dm { font-size: 72px; font-weight: 900; }
+
+:root[data-theme="pink"] [data-form="p3"] { --fi3-in: #ff76bb; --fi3-out: #d02a7c; --fi3-ink: #3d0524; --fi3-wave: rgba(110, 8, 66, .6); --fi3-shade: #b01a68; --fi3-badge: #ffe14a; }
+:root.dark[data-ui-channel="p3"] [data-form="p3"] { --fi3-in: #1fae86; --fi3-out: #0a6456; --fi3-ink: #021a18; --fi3-wave: rgba(1, 40, 40, .66); --fi3-shade: #0a5a4a; --fi3-badge: #c9ff5a; }
+:root.dark[data-theme="pink"] [data-form="p3"] { --fi3-in: #c63a83; --fi3-out: #7a1a55; --fi3-ink: #22051a; --fi3-wave: rgba(50, 4, 40, .66); --fi3-shade: #5f1147; --fi3-badge: #ffe98a; }
+:root.dark[data-ui-channel="p4"] [data-form="p4"] { --fi4-sky-0: #0b0524; --fi4-sky-1: #5a2cc4; --fi4-lit: #ffc65a; --fi4-red: #c2246a; --fi4-lime: #ffe27a; --fi4-floor: #0e0720; }
+
+@keyframes fi-flash { from { opacity: .95; } }
+@keyframes fi-dm { from { transform: scale(2.8); opacity: 0; } }
+@keyframes fi-push { from { transform: scale(1.16); } }
+@keyframes fi3-cat { 0% { transform: translateX(240px); } 16% { transform: translateX(14px); } }
+@keyframes fi3-wave { 0% { transform: translateX(-300px); } 16% { transform: translateX(-18px); } }
+@keyframes fi3-w { from { transform: translateX(-60px); opacity: 0; } }
+@keyframes fi4-zoom { 0% { transform: scale(1.5) rotate(-4deg); } 18% { transform: scale(1.05); } }
+@keyframes fi4-flare { 0% { transform: scale(2.4) rotate(40deg); } 30% { transform: scale(.8); } }
+@keyframes fi4-tick { from { transform: translate(110px, 612px) rotate(-7.7deg); } }
+@keyframes fi4-cat { from { transform: translateY(300px); } }
+@keyframes fi5-star { 0% { transform: scale(2.4) rotate(-22deg); } 14% { transform: scale(1.05); } }
+@keyframes fi5-v { from { transform: translateX(-120px); } }
+@keyframes fi5-cat { 0% { transform: translate(260px, 60px) scale(1.2); } 14% { transform: translate(8px, 2px) scale(1.02); } }

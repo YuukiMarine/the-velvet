@@ -18,7 +18,7 @@ import { useBoldness } from '@/utils/boldness';
 const STAR_INK: Record<string, string> = {
   p3: 'var(--p3r-blue, #1b57ff)',
   p4: 'var(--p4-orange, #f9a11b)',
-  p5: '#c00008',
+  p5: 'var(--p5-red, #c00008)',
   neutral: 'var(--color-primary)',
 };
 

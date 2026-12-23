@@ -9,7 +9,7 @@ import { useCloudSocialStore } from '@/store/cloudSocial';
 import { canShareActivity } from '@/utils/orgLogic';
 import { WishMountPicker } from '@/components/wish/WishMountPicker';
 import { AttributeId, SummaryPeriod } from '@/types';
-import { SaveSuccessModal } from '@/components/SaveSuccessModal';
+import { SaveSuccessModal } from '@/components/cheer/shows';
 import SummaryModal from '@/components/SummaryModal';
 import { triggerNavFeedback, triggerLightHaptic } from '@/utils/feedback';
 import { trialOf } from '@/utils/trial';
@@ -1933,7 +1933,7 @@ export const ActivitiesView = () => {
         description={lastSavedDescription}
         pointsAwarded={lastSavedPoints}
         unlockHint={unlockHint}
-        tone={lastSavedImportant ? 'important' : 'default'}
+        important={lastSavedImportant}
       />
 
       {/*

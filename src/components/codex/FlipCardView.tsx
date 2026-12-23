@@ -1,8 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useMotionValue, useSpring, type PanInfo } from 'motion/react';
-import { useBackHandler } from '@/utils/useBackHandler';
-import { useOverlayPresence } from '@/ui/overlayPause';
+import { useDialogBase } from '@/ui/dialog/base';
 import { zClass } from '@/utils/zIndex';
 
 /**
@@ -27,9 +26,8 @@ export const FlipCardView = ({ open, onClose, label, resetKey, front, back, hint
   const drag = useMotionValue(0);
   // 阻尼：拖动时牌面跟手转，松手回弹到 0 或翻过去
   const dragSpring = useSpring(drag, { stiffness: 260, damping: 22, mass: 0.9 });
-  useBackHandler(open, onClose);
-  // 算一层弹层：背景动画暂停；组织的庆祝卡等它关了再弹（不然两层叠在一起）
-  useOverlayPresence(open);
+  // 算一层弹层：背景动画暂停；组织的庆祝卡等它关了再弹（不然两层叠在一起）。焦点、ESC、返回键也归它
+  const { ref } = useDialogBase(open, onClose);
   useEffect(() => { if (open) { setFlipped(false); drag.set(0); } }, [open, resetKey, drag]);
 
   const width = Math.min(300, Math.round(Math.min(window.innerWidth, 480) * 0.68));
@@ -45,10 +43,11 @@ export const FlipCardView = ({ open, onClose, label, resetKey, front, back, hint
     <AnimatePresence>
       {open && (
         <motion.div
+          ref={ref}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className={`fixed inset-0 ${zClass.celebration} flex flex-col items-center justify-center bg-black/80 p-5`}
+          className={`fixed inset-0 ${zClass.celebration} flex flex-col items-center justify-center bg-black/80 p-5 outline-none`}
           onClick={onClose}
           role="dialog"
           aria-modal="true"

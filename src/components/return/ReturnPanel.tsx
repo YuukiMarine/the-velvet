@@ -100,12 +100,12 @@ const OUTRO_MS = 2600;
 
 const ReturnOutro = ({ ch, boxRef }: { ch: Chan; boxRef: RefObject<HTMLDivElement> }) => {
   const starFill = ch === 'p5' ? P5R.red : ch === 'p3' ? P3R.blue : ch === 'p4' ? 'var(--p4-orange, #f9a11b)' : 'var(--color-primary)';
-  const lineColor = ch === 'p5' ? P5R.red : ch === 'p3' ? P3R.cyan : ch === 'p4' ? '#f9a11b' : 'var(--color-primary)';
+  const lineColor = ch === 'p5' ? P5R.red : ch === 'p3' ? P3R.cyan : ch === 'p4' ? 'var(--p4-orange, #f9a11b)' : 'var(--color-primary)';
   const sealInk = ch === 'p4' ? '#131313' : '#ffffff';
-  const sparkFill = ch === 'p5' ? '#f0e9df' : ch === 'p4' ? '#131313' : '#ffffff';
+  const sparkFill = ch === 'p5' ? 'var(--p5-paper, #f0e9df)' : ch === 'p4' ? '#131313' : '#ffffff';
   // 背景巨字：无衬线黑体、低透明度当装饰层（与 P3 GhostWords 同一语汇）
   const bigTypeFont = '"Noto Sans SC Black", Arial, Helvetica, sans-serif';
-  const bigTypeColor = ch === 'p5' ? 'rgba(240,233,223,0.14)'
+  const bigTypeColor = ch === 'p5' ? 'rgba(var(--p5-paper-rgb,240,233,223),0.14)'
     : ch === 'p4' ? 'rgba(19,19,19,0.16)'
     : 'rgba(255,255,255,0.15)';
 
@@ -184,7 +184,7 @@ const ReturnOutro = ({ ch, boxRef }: { ch: Chan; boxRef: RefObject<HTMLDivElemen
             <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full">
               <polygon points={starPts(50, 50, 49)} fill={ch === 'p5' ? '#050505' : 'rgba(0,0,0,0.28)'} transform="translate(2.6 3.2)" />
               <polygon points={starPts(50, 50, 49)} fill={starFill} />
-              <polygon points={starPts(50, 50, 49)} fill="none" stroke={ch === 'p5' ? '#f0e9df' : 'rgba(255,255,255,0.85)'} strokeWidth="1.8" />
+              <polygon points={starPts(50, 50, 49)} fill="none" stroke={ch === 'p5' ? 'var(--p5-paper, #f0e9df)' : 'rgba(255,255,255,0.85)'} strokeWidth="1.8" />
             </svg>
             <motion.span
               initial={{ scale: 1.5, opacity: 0 }}

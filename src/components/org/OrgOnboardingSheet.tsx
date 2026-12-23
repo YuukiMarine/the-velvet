@@ -334,7 +334,7 @@ function JoinRitual({ data, onDone }: { data: { orgName: string; emblem: string;
   }, [data]);
   const url = data ? tarotArtUrl(data.tarotId, set) : null;
   const card = tarotCardOf(data?.tarotId);
-  const bg = tone.channel === 'p3' ? 'radial-gradient(circle at 50% 42%, #1b57ff 0%, #0a2f9e 45%, #061847 100%)'
+  const bg = tone.channel === 'p3' ? 'radial-gradient(circle at 50% 42%, var(--p3r-blue, #1b57ff) 0%, #0a2f9e 45%, #061847 100%)'
     : tone.channel === 'p4' ? 'var(--p4-stage, #ffd900)'
       : tone.channel === 'p5' ? '#000000'
         : 'radial-gradient(circle at 50% 42%, rgba(99,102,241,0.55) 0%, rgba(17,24,39,0.96) 70%)';
@@ -359,14 +359,14 @@ function JoinRitual({ data, onDone }: { data: { orgName: string; emblem: string;
           {tone.channel === 'p3' && (
             <>
               {/* 旋转交给 motion 的 rotate：写成 CSS transform 会被位移动画整个覆盖掉 */}
-              <motion.span aria-hidden className="absolute -inset-x-20 top-[30%] h-24" style={{ background: 'rgba(53,209,232,0.18)', rotate: -14 }} initial={{ x: '-60%' }} animate={{ x: '0%' }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} />
+              <motion.span aria-hidden className="absolute -inset-x-20 top-[30%] h-24" style={{ background: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.18)', rotate: -14 }} initial={{ x: '-60%' }} animate={{ x: '0%' }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} />
               <motion.span aria-hidden className="absolute -inset-x-20 top-[58%] h-10" style={{ background: 'rgba(240,65,127,0.22)', rotate: -14 }} initial={{ x: '60%' }} animate={{ x: '0%' }} transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }} />
             </>
           )}
           {tone.channel === 'p4' && (
             <motion.svg aria-hidden viewBox="-100 -100 200 200" className="absolute h-[160vmax] w-[160vmax]" initial={{ rotate: -8, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} transition={{ duration: 0.8 }}>
               {Array.from({ length: 16 }, (_, i) => (
-                <path key={i} d="M0 0 L-9 -100 L9 -100 Z" fill={i % 2 ? 'rgba(249,161,27,0.35)' : 'rgba(255,255,255,0.35)'} transform={`rotate(${i * 22.5})`} />
+                <path key={i} d="M0 0 L-9 -100 L9 -100 Z" fill={i % 2 ? 'rgba(var(--p4-orange-rgb,249,161,27),0.35)' : 'rgba(255,255,255,0.35)'} transform={`rotate(${i * 22.5})`} />
               ))}
             </motion.svg>
           )}
@@ -422,7 +422,7 @@ function JoinRitual({ data, onDone }: { data: { orgName: string; emblem: string;
             {tone.channel === 'p5' && (
               <motion.div
                 className="absolute -left-12 -top-6 px-4 py-2 text-[15px] font-black"
-                style={{ background: P5R.paper, color: P5R.ink, clipPath: roughQuad(3.7, 4), fontFamily: P5_TITLE_FONT, boxShadow: '4px 5px 0 #c00008' }}
+                style={{ background: P5R.paper, color: P5R.ink, clipPath: roughQuad(3.7, 4), fontFamily: P5_TITLE_FONT, boxShadow: '4px 5px 0 var(--p5-red, #c00008)' }}
                 initial={anim ? { scale: 1.8, rotate: 10, opacity: 0 } : false}
                 animate={{ scale: 1, rotate: -6, opacity: 1 }}
                 transition={{ delay: 0.45, type: 'spring', stiffness: 480, damping: 20 }}

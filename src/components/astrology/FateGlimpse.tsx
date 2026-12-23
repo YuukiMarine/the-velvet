@@ -17,7 +17,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import DOMPurify from 'dompurify';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { TAROT_BY_ID, FORTUNE_META, inferFortune } from '@/constants/tarot';
@@ -34,8 +34,7 @@ import { ThinkingCircle } from './ThinkingCircle';
 import { renderMarkdown } from '@/utils/markdown';
 import { playSound, triggerLightHaptic } from '@/utils/feedback';
 import { useBoldness } from '@/utils/boldness';
-import { useModalA11y } from '@/utils/useModalA11y';
-import { useBackHandler } from '@/utils/useBackHandler';
+import { useDialogBase } from '@/ui/dialog/base';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { slantClip } from '@/components/p3r/kit';
 import { roughQuad } from '@/components/p5r/kit';
@@ -133,6 +132,8 @@ export function FateGlimpseSection() {
 
   const [win, setWin] = useState<FateWindowState | null>(null);
   const [ritual, setRitual] = useState<null | { mode: 'new' } | { mode: 'review'; glimpse: FateGlimpse }>(null);
+  // 关一次换一个号：淡出还没播完又点开，要的是新的一场，不是把正在退场的那场拉回来
+  const round = useRef(0);
   const [dayDetail, setDayDetail] = useState<DailyDivination | null>(null);
 
   const today = toLocalDateKey();
@@ -245,15 +246,20 @@ export function FateGlimpseSection() {
         </div>
       </div>
 
-      {ritual && win && (
-        <FateRitual
-          mode={ritual.mode}
-          window={win}
-          glimpse={ritual.mode === 'review' ? ritual.glimpse : null}
-          onClose={() => setRitual(null)}
-        />
-      )}
-      {dayDetail && <DayDetailSheet d={dayDetail} sk={sk} onClose={() => setDayDetail(null)} />}
+      <AnimatePresence>
+        {ritual && win && (
+          <FateRitual
+            key={round.current}
+            mode={ritual.mode}
+            window={win}
+            glimpse={ritual.mode === 'review' ? ritual.glimpse : null}
+            onClose={() => { round.current += 1; setRitual(null); }}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {dayDetail && <DayDetailSheet key={dayDetail.id} d={dayDetail} sk={sk} onClose={() => setDayDetail(null)} />}
+      </AnimatePresence>
     </div>
   );
 }
@@ -302,16 +308,19 @@ function DaySlot({ date, drawn, isToday, sk, onOpen }: {
 function DayDetailSheet({ d, sk, onClose }: { d: DailyDivination; sk: SectionSkin; onClose: () => void }) {
   const attributeNames = useAppStore(s => s.settings.attributeNames);
   const card = TAROT_BY_ID[d.cardId];
-  useBackHandler(true, onClose);
+  const { ref } = useDialogBase(useIsPresent() && !!card, onClose);
   if (!card || typeof document === 'undefined') return null;
   const date = new Date(`${d.date}T12:00:00`);
   const fortune = d.fortune ?? inferFortune(d.cardId, d.orientation);
   const fm = FORTUNE_META[fortune];
   return createPortal(
     <motion.div
+      ref={ref}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className={`fixed inset-0 ${zClass.modal} flex items-end justify-center bg-black/55 sm:items-center`}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
+      className={`fixed inset-0 ${zClass.modal} flex items-end justify-center bg-black/55 outline-none sm:items-center`}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -320,6 +329,7 @@ function DayDetailSheet({ d, sk, onClose }: { d: DailyDivination; sk: SectionSki
       <motion.div
         initial={{ y: 40, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
+        exit={{ y: 40 }}
         transition={{ type: 'spring', damping: 26, stiffness: 300 }}
         className={`max-h-[82vh] w-full max-w-md overflow-y-auto overscroll-contain ${sk.shellClass} !pt-4`}
         style={{ ...sk.shellStyle, clipPath: undefined }}
@@ -390,9 +400,10 @@ function FateRitual({
   const d0 = !useBoldness(); // bold=false 即 D0：校直/低机能/reduced-motion
   const holdMs = d0 ? HOLD_MS_D0 : HOLD_MS;
   // 关掉弹层：已结束的任务清掉；还在跑的留在后台，写完照样落库
-  const handleClose = () => { ackFateJob(); onClose(); };
-  const a11yRef = useModalA11y(true, handleClose, { closeOnEscape: true, trapFocus: true });
-  useBackHandler(true, handleClose);
+  const closing = useRef(false);
+  const handleClose = () => { closing.current = true; ackFateJob(); onClose(); };
+  const here = useIsPresent();
+  const { ref } = useDialogBase(here, handleClose);
 
   // 七日牌组：new 用窗口，review 用存档
   const winDays: FateGlimpseDay[] = useMemo(() => win.days
@@ -407,9 +418,12 @@ function FateRitual({
 
   // 总占卜是后台任务（tarotJobs）：这里只订阅；开场即起跑（长按仪式的时间刚好用来等 AI）
   const fateJob = useTarotJobs(s => s.fate);
-  const job = mode === 'new' ? fateJob : null;
+  // 一关就清任务，可人还看着它淡出：留住最后的样子，不然解读会先闪回「正在凝聚成文字」
+  const kept = useRef(fateJob);
+  if (!closing.current) kept.current = fateJob;
+  const job = mode === 'new' ? kept.current : null;
   // 第 27 批：仪式开着 = 人在看总占卜（顶部横幅不再提、写完不另发通知）
-  useWatchAIJob('fate', mode === 'new');
+  useWatchAIJob('fate', mode === 'new' && here);
   useEffect(() => {
     if (mode !== 'new') return;
     startFateJob({ settings: useAppStore.getState().settings, days: winDays });
@@ -523,14 +537,14 @@ function FateRitual({
 
   return createPortal(
     <motion.div
-      ref={a11yRef}
+      ref={ref}
       role="dialog"
       aria-modal="true"
       aria-label="窥探命运"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className={`fixed inset-0 ${zClass.modal} overflow-y-auto overscroll-contain`}
+      className={`fixed inset-0 ${zClass.modal} overflow-y-auto overscroll-contain outline-none`}
       style={{ background: INK_STAGE }}
     >
       <MiniStars seed={23} count={64} fixed />

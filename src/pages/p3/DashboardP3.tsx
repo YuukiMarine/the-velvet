@@ -23,7 +23,7 @@ import { useSkyBadge } from '@/components/sky/useSkyBadge';
 import { WeatherGlyph } from '@/components/sky/WeatherGlyph';
 import type { AttributeId, CallingCard } from '@/types';
 import { P3R, P3RPage, GhostWords, SectionMark, SlantButton, TitlePeriod, TitleTri, slantClip } from '@/components/p3r/kit';
-import { TodoCompleteModal } from '@/components/TodoCompleteModal';
+import { TodoCompleteModal } from '@/components/cheer/shows';
 import { TrialSlide, TrialGlyph, useTideCard, useTrialLive } from '@/components/trial/TrialSlide';
 import { TrialLiveTag } from '@/components/trial/TrialStrip';
 import { useDailyDecay } from '@/components/dashboard/useDailyDecay';

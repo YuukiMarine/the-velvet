@@ -1,5 +1,10 @@
+import { usePackImage } from '@/themepack/runtime';
+
 /** P4R 主菜单里压着半边画面的那个剪影：戴眼镜的黑猫，半身。打光照原作——一侧是烧亮的橙黄面，其余全黑 */
-export const CatGlasses = ({ className = '' }: { className?: string }) => (
+export const CatGlasses = ({ className = '' }: { className?: string }) => {
+  const hero = usePackImage('hero.menu');
+  if (hero) return <svg aria-hidden viewBox="0 0 390 1200" preserveAspectRatio="xMinYMin meet" className={className}><image href={hero} x="0" y="0" width="390" height="1200" preserveAspectRatio="xMinYMin meet" /></svg>;
+  return (
   <svg aria-hidden viewBox="0 0 390 1200" preserveAspectRatio="xMinYMin meet" className={className} fill="none">
     <defs>
       <linearGradient id="cg-lens" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="var(--p4-glow, #fffbe0)" /><stop offset=".45" stopColor="var(--p4-sunlit, #ffe93a)" /><stop offset="1" stopColor="var(--p4-mango, #ff9d00)" /></linearGradient>
@@ -28,4 +33,5 @@ export const CatGlasses = ({ className = '' }: { className?: string }) => (
       <path stroke="var(--p4-wheat, #ffe08a)" strokeWidth="2" strokeLinecap="round" d="M236 196l58-8M234 204l54 10" />
     </g>
   </svg>
-);
+  );
+};

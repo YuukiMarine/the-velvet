@@ -24,7 +24,7 @@ import {
   P5R, roughQuad, roughBanner, starPts,
   P5Panel, P5Collage, P5SubBar, P5Wedge, P5Chip, P5Star, P5Burst, P5Sparkle, P5Dots, P5Slab, P5RPage, P5_TITLE_FONT,
 } from '@/components/p5r/kit';
-import { TodoCompleteModal } from '@/components/TodoCompleteModal';
+import { TodoCompleteModal } from '@/components/cheer/shows';
 import { TrialSlide, TrialGlyph, useTideCard, useTrialLive } from '@/components/trial/TrialSlide';
 import { TrialLiveTag } from '@/components/trial/TrialStrip';
 import { useDailyDecay } from '@/components/dashboard/useDailyDecay';

@@ -32,7 +32,7 @@ function TagShell({ tone, children, seed = 3, night = false }: { tone: Tone; chi
   }
   if (channel === 'p4') {
     const bg = tone === 'hot' ? 'var(--p4-orange, #f9a11b)' : tone === 'done' ? '#1668d8' : '#131313';
-    const fg = tone === 'hot' ? '#131313' : '#fff6d0';
+    const fg = tone === 'hot' ? '#131313' : 'var(--p4-cream, #fff6d0)';
     return <span className={`${base} rounded-full px-2 py-[3px]`} style={{ background: bg, color: fg }}>{children}</span>;
   }
   if (channel === 'p5') {
