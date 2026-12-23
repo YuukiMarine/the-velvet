@@ -1,6 +1,9 @@
 import { useEffect, useState, useRef, useMemo, useImperativeHandle, forwardRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useBoldness } from '@/utils/boldness';
+import { zClass } from '@/utils/zIndex';
+import { useDialogBase } from '@/ui/dialog/base';
+import { ModalPortal } from '@/components/ModalPortal';
 
 /**
  * Persona 觉醒全屏动画 —— 覆盖在 PersonaCreateModal 之上，防止 AI 生成期间误触背景关闭
@@ -309,19 +312,24 @@ function AwakeningOverlayInner({ isOpen, previewRef, bufRef }: {
     setCurrentLine(n => Math.min(n + 1, LINES.length));
   };
 
+  // 生成完由父级收起，中途不给退：返回键 / ESC 只是吃掉
+  const { ref } = useDialogBase(isOpen, () => { /* no-op */ }, true);
+
   const visibleLines = LINES.slice(0, currentLine);
   const intensified = currentLine >= 4;
   const allRevealed = currentLine >= LINES.length;
 
   return (
+    <ModalPortal>
     <AnimatePresence>
       {isOpen && (
         <motion.div
+          ref={ref} role="dialog" aria-modal="true" aria-label="人格觉醒"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.35 }}
-          className="fixed inset-0 z-[60] overflow-hidden cursor-pointer select-none"
+          className={`fixed inset-0 ${zClass.confirm} overflow-hidden cursor-pointer select-none outline-none`}
           style={{
             background:
               'radial-gradient(ellipse at center, rgba(24,8,40,0.95) 0%, rgba(0,0,0,0.98) 70%)',
@@ -423,5 +431,6 @@ function AwakeningOverlayInner({ isOpen, previewRef, bufRef }: {
         </motion.div>
       )}
     </AnimatePresence>
+    </ModalPortal>
   );
 }

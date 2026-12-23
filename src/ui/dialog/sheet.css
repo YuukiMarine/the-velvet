@@ -59,7 +59,7 @@
 .vs-p3 .vs-head-side { padding-right: 14px; }
 .vs-p3 .vs-head-bare { min-height: 40px; }
 .vs-p3 .vs-body { padding: 18px 20px; color: #fff; }
-.vs-p3 .vs-foot { padding: 10px 20px 14px; }
+.vs-p3 .vs-foot { padding: 10px 20px 14px; color: #fff; }
 .vs-p3 .vs-x0 { fill: #fff; stroke: #06063a; } .vs-p3 .vs-x1 { fill: var(--vs3-ink); }
 [data-fresh].vs-p3 :is(.vs-body > *, .vs-foot) { animation: vs3-row .2s .16s ease-out backwards; }
 @keyframes vs3-slab { from { transform: translateX(-60%); } }
@@ -91,7 +91,7 @@
 /* 页面上的琥珀字压在浅黄卡片上只有 2:1，抽屉里换成深橙（夜间另有金色那条规则接管） */
 .vs-p4 .text-primary { color: var(--vs4-accent); }
 .vs-p4[data-tight] .vs-body { margin: 10px 6px 0; padding: 12px 10px; }
-.vs-p4 .vs-foot { padding: 12px 18px 14px; }
+.vs-p4 .vs-foot { padding: 12px 18px 14px; color: var(--vs4-ink); }
 .vs-p4 .vs-panel > .vs-body:last-child { margin-bottom: 12px; }
 .vs-p4 .vs-x0 { fill: #fff; stroke: #26221b; } .vs-p4 .vs-x1 { fill: #2d2a25; }
 @keyframes vs4-dial { from { transform: scale(.5) rotate(-16deg); } }

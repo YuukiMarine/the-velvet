@@ -20,7 +20,7 @@ import { DangerButton, Field, FormError, SheetActions } from '@/ui/dialog/parts'
 import { ArcanaPickerForm, type ArcanaPickerValue } from './ArcanaPickerForm';
 import { CoopAiMatchModal } from './CoopAiMatchModal';
 import { WayPicker } from './CoopProposeModal';
-import { Lead, OverDetail } from './PactModals';
+import { Lead } from './PactModals';
 import type { CoopBond } from '@/types';
 
 interface Props {
@@ -171,7 +171,6 @@ export function CoopAcceptModal({ isOpen, onClose, bond }: Props) {
         }
       >
         <div className="space-y-4">
-          <OverDetail />
           <Lead title={`${proposerName} 想与你缔结契约`}>{bondStillPending ? '看看 Ta 为你选的塔罗，再挑一张代表 Ta。' : staleHint}</Lead>
 
           {/* 对方给我选的那张 —— 故意不暴露 orientation；

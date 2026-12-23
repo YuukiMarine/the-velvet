@@ -16,7 +16,7 @@ import { SheetModal } from '@/components/SheetModal';
 import { Stepper } from '@/components/Stepper';
 import { CheckRow, Chips, Field, FormError, SheetActions } from '@/ui/dialog/parts';
 import { Waiting } from './ConfidantCreateModal';
-import { Lead, Notice, OverDetail } from './PactModals';
+import { Lead, Notice } from './PactModals';
 
 type Stage = 'input' | 'thinking' | 'result' | 'done' | 'error';
 
@@ -190,7 +190,6 @@ export function ConfidantInteractionModal({ isOpen, onClose, confidant }: Props)
     <>
       <SheetModal isOpen={isOpen} onClose={onClose} title="今日互动" closeOnBackdrop={stage !== 'thinking'} footer={footer}>
         <div>
-          <OverDetail />
           <motion.div key={stage} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.16 }} className="space-y-4">
             {(stage === 'input' || stage === 'result') && (
               <Lead title={confidant.name}>《{card?.name}》{confidant.orientation === 'reversed' ? '逆位' : '正位'} · Lv.{confidant.intimacy} · 每日一次</Lead>

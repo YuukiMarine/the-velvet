@@ -70,7 +70,7 @@ export const SheetHead = ({ skin, title, titleId, side, onClose, busy, closable,
   // 一块字占 1.2 倍字号加 3px 缝；窄屏上整行放不下就把字号收小，不折行
   const room = Math.min(window.innerWidth, 448) - (center ? 32 : 0) - 84;
   const tile = Math.min(side || n > 7 ? 28 : n > 5 ? 32 : 40, side ? 28 : Math.floor((room / Math.max(1, n) - 3) / 1.2));
-  const end = side ?? (closable ? <CloseKey onClose={onClose} disabled={busy} /> : null);
+  const end = (side || closable) && <>{side}{closable && <CloseKey onClose={onClose} disabled={busy} />}</>;
   if (!title && !end) return null;
   return (
     <div className={`vs-head ${side ? 'vs-head-side' : ''} ${title ? '' : 'vs-head-bare'}`}>

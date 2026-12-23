@@ -17,7 +17,7 @@ import { SheetModal } from '@/components/SheetModal';
 import { Chips, FormError, SheetActions } from '@/ui/dialog/parts';
 import { ArcanaPickerForm, type ArcanaPickerValue } from './ArcanaPickerForm';
 import { CoopAiMatchModal } from './CoopAiMatchModal';
-import { Lead, Notice, OverDetail } from './PactModals';
+import { Lead, Notice } from './PactModals';
 import type { CloudProfile } from '@/types';
 
 /** 挑这张塔罗的两条路，发起和回应（CoopAcceptModal）共用 */
@@ -142,7 +142,6 @@ export function CoopProposeModal({ isOpen, onClose, target }: Props) {
         }
       >
         <div className="space-y-4">
-          <OverDetail />
           {phase === 'success' ? (
             <Notice icon="✦" title="提议已送出">
               {targetName} 收到后会挑一张自己的塔罗。<br />

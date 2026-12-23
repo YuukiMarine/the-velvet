@@ -17,8 +17,16 @@ import { lastInputByKey } from '@/utils/inputModality';
  * 保证栈顺序不被重渲染打乱（与 useBackHandler 同一套约定）。
  */
 
-/** 打开顺序栈：元素是每个打开实例的身份 token */
-const a11yStack: object[] = [];
+/** 打开顺序栈。prev = 这层关掉以后焦点该还给谁 */
+interface Layer { root: HTMLElement | null; prev: HTMLElement | null }
+const a11yStack: Layer[] = [];
+
+const FOCUSABLE = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+/** 焦点停在弹窗本体上（不落在某个控件上） */
+const focusRoot = (root: HTMLElement) => {
+  if (!root.hasAttribute('tabindex')) root.setAttribute('tabindex', '-1');
+  root.focus({ preventScroll: true });
+};
 
 export function useModalA11y(
   isOpen: boolean,
@@ -34,11 +42,9 @@ export function useModalA11y(
   useEffect(() => {
     if (!isOpen) return;
 
-    const token = {};
-    a11yStack.push(token);
-
     // 打开前的焦点，关闭时归还（嵌套弹窗逐层退栈逐层交还）
-    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const layer: Layer = { root: containerRef.current, prev: document.activeElement as HTMLElement | null };
+    a11yStack.push(layer);
 
     // 打开时把焦点移进对话框（WCAG：模态打开焦点应入内）。
     // 仅当焦点尚未在容器内才移动——保住 autoFocus 输入框（它在挂载时已同步聚焦、落在容器内）。
@@ -51,16 +57,14 @@ export function useModalA11y(
     if (root && !root.contains(document.activeElement)) {
       // 手指点开的：焦点只进到弹窗容器，不落在第一个控件上——否则第一格要是输入框，安卓会直接把键盘弹起来，
       // 第一颗按钮也会平白带着焦点框。键盘操作的才直接落到第一个控件。
-      const target = lastInputByKey() ? root.querySelector<HTMLElement>(
-        'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      ) : null;
+      const target = lastInputByKey() ? root.querySelector<HTMLElement>(FOCUSABLE) : null;
       if (target) target.focus({ preventScroll: true });
-      else { if (!root.hasAttribute('tabindex')) root.setAttribute('tabindex', '-1'); root.focus({ preventScroll: true }); }
+      else focusRoot(root);
     }
 
     const handleKey = (e: KeyboardEvent) => {
       // 非栈顶实例不消费：ESC 与焦点陷阱都只属于最上层弹窗
-      if (a11yStack[a11yStack.length - 1] !== token) return;
+      if (a11yStack[a11yStack.length - 1] !== layer) return;
       const { closeOnEscape = true, trapFocus = true } = optionsRef.current;
       if (e.key === 'Escape' && closeOnEscape) {
         e.stopPropagation();
@@ -70,38 +74,34 @@ export function useModalA11y(
       if (!trapFocus || e.key !== 'Tab') return;
       const root = containerRef.current;
       if (!root) return;
-      const focusable = root.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      );
-      if (focusable.length === 0) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
+      const stops = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(el => el.getClientRects().length > 0);
+      // 这一段一颗按钮都没有（放动画、等生成）：没处可停，原地吃掉，别漏到底下看不见的页面
+      if (stops.length === 0) { e.preventDefault(); focusRoot(root); return; }
+      const first = stops[0], last = stops[stops.length - 1];
       const active = document.activeElement as HTMLElement | null;
-      if (e.shiftKey) {
-        if (active === first || !root.contains(active)) {
-          e.preventDefault();
-          last.focus();
-        }
-      } else {
-        if (active === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
+      // 刚按过的按钮随画面换掉了，焦点会掉回 body；停在弹窗本体上往回退也会退到外面。都收回来
+      const inside = !!active && active !== root && root.contains(active);
+      if (!inside || active === (e.shiftKey ? first : last)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
     };
 
     document.addEventListener('keydown', handleKey);
     return () => {
       document.removeEventListener('keydown', handleKey);
-      const idx = a11yStack.lastIndexOf(token);
+      const idx = a11yStack.lastIndexOf(layer);
+      const above = a11yStack[idx + 1];
       if (idx !== -1) a11yStack.splice(idx, 1);
+      // 上面还叠着一层：一次点击把两层都关掉时，下层先收尾，这时焦点还在上层手里。
+      // 该还给谁一并交给上层——它记着的是这层里的按钮，马上就要消失了
+      if (above) {
+        if (!above.prev || !above.prev.isConnected || root?.contains(above.prev)) above.prev = layer.prev;
+        return;
+      }
       // 关闭时把焦点交还给打开前的元素（仍在文档内才还）——避免键盘/读屏丢失定位。
       // 关的同时别处已经拿到焦点的不抢：动作单点「改」，底下的输入框正在自动聚焦
       const now = document.activeElement;
       if (now && now !== document.body && root && !root.contains(now)) return;
-      if (previouslyFocused && previouslyFocused.isConnected && typeof previouslyFocused.focus === 'function') {
-        previouslyFocused.focus({ preventScroll: true });
-      }
+      const prev = layer.prev;
+      if (prev && prev.isConnected && typeof prev.focus === 'function') prev.focus({ preventScroll: true });
     };
   }, [isOpen]);
 

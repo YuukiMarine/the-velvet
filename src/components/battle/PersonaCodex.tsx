@@ -24,8 +24,8 @@ import { MYTH_POOL, mythEntryText, QUALITY_LABEL } from '@/battle/loot';
 import { blazingAttrsToday } from '@/battle/preparation';
 import { playSound } from '@/utils/feedback';
 import { slantPoly, SlantGauge, SkillGlyph } from '@/components/battle/warKit';
-import { ModalPortal } from '@/components/ModalPortal';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { SheetModal } from '@/components/SheetModal';
+import { Chips, Field, FormError, SheetActions } from '@/ui/dialog/parts';
 
 const ATTR_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
 
@@ -102,7 +102,6 @@ const MasteryStrip = ({ skill, accent, onAwaken }: { skill: PersonaSkill; accent
 };
 
 export function PersonaCodex({ attrIdx, onSelectAttr }: { attrIdx: number; onSelectAttr: (i: number) => void }) {
-  const codexChannel = useUiChannel();
   const { persona, settings, attributes, equipMask, battleState, todos, todoCompletions } = useAppStore(useShallow(s => ({ persona: s.persona, settings: s.settings, attributes: s.attributes, equipMask: s.equipMask, battleState: s.battleState, todos: s.todos, todoCompletions: s.todoCompletions })));
   const [equipAnim, setEquipAnim] = useState<AttributeId | null>(null);
   // R18 觉醒：目标技能等级（弹层）+ 选中迷思 + 手动改名
@@ -411,93 +410,44 @@ export function PersonaCodex({ attrIdx, onSelectAttr }: { attrIdx: number; onSel
         )}
       </div>
 
-      {/* ── R18 觉醒弹层：满星技 + 一颗迷思 → 词条烧录 + 改名（可手动，留空 = 原名·觉醒） ──
-          portal 到 body：本组件长在战场页正文里，页内浮层被 PageShell 的 stacking
-          context 摁成 z=1，底部导航（z-40）会盖住弹层下缘（见 components/ModalPortal.tsx）。
-          战场页根带 .p5-reskin，红频道下要跟着搬，毯式换肤认祖先类。 */}
-      <ModalPortal className={codexChannel === 'p5' ? 'p5-reskin' : ''}>
-      <AnimatePresence>
+      {/* ── R18 觉醒弹层：满星技 + 一颗迷思 → 词条烧录 + 改名（可手动，留空 = 原名·觉醒） ── */}
+      <SheetModal
+        isOpen={!!awakenTarget} onClose={() => setAwakenLevel(null)} title="技能觉醒" ghost="AWAKEN"
+        footer={<SheetActions ok="觉醒" onOk={() => void doAwaken()} disabled={!awakenStone} cancel="再想想" onCancel={() => setAwakenLevel(null)} />}
+      >
         {awakenTarget && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[80] flex items-center justify-center px-6"
-            style={{ background: 'rgba(4,3,12,0.9)' }}
-            onClick={() => setAwakenLevel(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.9, y: 14 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.94, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-              className="w-full max-w-sm px-4 pb-4 pt-3.5"
-              style={{ clipPath: slantPoly(12), background: 'linear-gradient(170deg, #1c1503 0%, #0e0b20 55%)', border: '1px solid rgba(251,191,36,0.45)' }}
-              onClick={e => e.stopPropagation()}
-            >
-              <p className="text-[10px] font-black tracking-[0.24em] text-amber-300">☄ 技能觉醒</p>
-              <p className="mt-1.5 text-[18px] font-black text-white" style={{ fontFamily: 'Georgia, "Noto Serif SC", serif' }}>
-                {awakenTarget.name}
-              </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-white/55">
+          <div className="space-y-4">
+            <div>
+              <p className="text-[20px] font-black leading-tight">{awakenTarget.name}</p>
+              <p className="mt-1.5 text-[13px] leading-relaxed opacity-85">
                 满星的技艺将烧录一颗迷思为「永久词条」，星级清零进入下一轮——每星价值翻倍
                 （+{Math.round(MASTERY_STAR_ADD * 100 * ((awakenTarget.awakenRound ?? 0) + 2))}%/星）。迷思石将被消耗。
               </p>
-
-              <p className="mt-3 text-[10px] font-black tracking-[0.2em] text-white/45">选择要烧录的迷思</p>
-              <div className="mt-1.5 max-h-[168px] space-y-1.5 overflow-y-auto pr-1">
-                {freeMyths.length === 0 ? (
-                  <p className="py-3 text-center text-[11px] text-white/35">背包里没有可用的迷思石——去塔里搜刮吧</p>
-                ) : freeMyths.map(m => (
-                  <button
-                    key={m.id}
-                    onClick={() => { setAwakenStone(m.id); setAwakenErr(null); }}
-                    className="w-full px-2.5 py-2 text-left"
-                    style={{
-                      clipPath: slantPoly(6),
-                      background: awakenStone === m.id ? 'rgba(251,191,36,0.2)' : 'rgba(255,255,255,0.05)',
-                      border: `1px solid ${awakenStone === m.id ? 'rgba(251,191,36,0.7)' : 'rgba(255,255,255,0.1)'}`,
-                    }}
-                  >
-                    <span className="flex items-center justify-between text-[12px] font-black text-white">
-                      {MYTH_POOL[m.kind].name}
-                      <span className="text-[9px] font-bold" style={{ color: '#c4b5fd' }}>{QUALITY_LABEL[m.quality]}</span>
-                    </span>
-                    <span className="mt-0.5 block text-[10px] text-white/55">{mythEntryText(m)}</span>
-                  </button>
-                ))}
-              </div>
-
-              <p className="mt-3 text-[10px] font-black tracking-[0.2em] text-white/45">新的名号（可选）</p>
-              <input data-plain
-                value={awakenName}
-                onChange={e => setAwakenName(e.target.value)}
-                maxLength={14}
-                placeholder={`${awakenTarget.name}·觉醒`}
-                className="mt-1.5 w-full bg-transparent px-2.5 py-2 text-[13px] font-bold text-white outline-none placeholder:text-white/25"
-                style={{ clipPath: slantPoly(6), background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.14)' }}
-              />
-
-              {awakenErr && <p className="mt-2 text-[11px] font-bold text-red-300">{awakenErr}</p>}
-
-              <div className="mt-3.5 flex gap-2">
-                <button
-                  onClick={() => setAwakenLevel(null)}
-                  className="flex-1 py-2.5 text-[13px] font-black text-white/60"
-                  style={{ clipPath: slantPoly(8), background: 'rgba(255,255,255,0.08)' }}
-                >
-                  再想想
-                </button>
-                <button
-                  onClick={() => void doAwaken()}
-                  disabled={!awakenStone}
-                  className="flex-1 py-2.5 text-[13px] font-black text-black disabled:opacity-40"
-                  style={{ clipPath: slantPoly(8), background: 'linear-gradient(90deg, #fde68a, #fbbf24)' }}
-                >
-                  ☄ 觉醒
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
+            </div>
+            <Field label="选择要烧录的迷思" group>
+              {freeMyths.length === 0 ? (
+                <p className="py-4 text-center text-[13px] opacity-80">背包里没有可用的迷思石——去塔里搜刮吧</p>
+              ) : (
+                // 迷思多的时候自己滚，下面的名号不被推远；左右让出一点，红频道选中那格是歪的，别被滚动框裁掉
+                <div className="-mx-3 max-h-[36vh] overflow-y-auto px-3 py-1">
+                  <Chips
+                    big cols={1} label="选择要烧录的迷思" value={awakenStone ?? ''}
+                    onPick={(id) => { setAwakenStone(id); setAwakenErr(null); }}
+                    items={freeMyths.map(m => ({
+                      value: m.id,
+                      label: <><b>{MYTH_POOL[m.kind].name} · {QUALITY_LABEL[m.quality]}</b><small>{mythEntryText(m)}</small></>,
+                    }))}
+                  />
+                </div>
+              )}
+            </Field>
+            <Field label="新的名号（可选）">
+              <input value={awakenName} onChange={e => setAwakenName(e.target.value)} maxLength={14} placeholder={`${awakenTarget.name}·觉醒`} className="w-full px-3 py-2" />
+            </Field>
+            <FormError>{awakenErr}</FormError>
+          </div>
         )}
-      </AnimatePresence>
-      </ModalPortal>
+      </SheetModal>
     </div>
   );
 }

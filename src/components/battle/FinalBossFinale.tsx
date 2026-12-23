@@ -28,6 +28,8 @@ import { useBoldness } from '@/utils/boldness';
 import { HoldButton } from '@/components/battle/HoldButton';
 import { CardArena, StarFlash } from '@/components/battle/finaleCards';
 import { ModalPortal } from '@/components/ModalPortal';
+import { zClass } from '@/utils/zIndex';
+import { useDialogBase } from '@/ui/dialog/base';
 
 interface Props {
   isOpen: boolean;
@@ -80,7 +82,8 @@ export function FinalBossFinale({ isOpen, onDone }: Props) {
   /** 换 key 让长按按钮复位（它内部「已完成」的标记不会自己清） */
   const [finishTry, setFinishTry] = useState(0);
   const hitsRef = useRef(hits);
-  const consumedRef = useRef<Set<string>>(new Set());
+  /** 打出去的是哪几张。null = 还没按存档补记 */
+  const consumedRef = useRef<Set<string> | null>(null);
 
   // 落库的阶段是唯一事实源，本地 state 只是它的镜像。
   // go() 先改本地再落库，所以这个 effect 在自己触发的那一次上是 no-op；
@@ -112,7 +115,10 @@ export function FinalBossFinale({ isOpen, onDone }: Props) {
   const roundStart = (r: number) => rounds.slice(0, r).reduce((s, v) => s + v, 0);
   const curRound = roundOf(hits);
   const roundCards = cards.slice(roundStart(curRound), roundStart(curRound) + rounds[curRound]);
-  const shownCards = roundCards.slice(hits - roundStart(curRound));
+  // 存档只记了打掉几张，重入时按顺序把前几张算作打过。
+  // 剩下哪些要按「打过没有」来挑：以前总是从最前面去掉几张，先点后面的牌就会留下一张点不动的，凑不满数，终局卡死
+  if (!consumedRef.current && cards.length > 0) consumedRef.current = new Set(cards.slice(0, hits).map(c => c.id));
+  const shownCards = roundCards.filter(c => !consumedRef.current?.has(c.id));
 
   // ── 段①→②→③→④ 的自动推进（每段有停留，D0 也不跳） ──
   useEffect(() => {
@@ -173,7 +179,7 @@ export function FinalBossFinale({ isOpen, onDone }: Props) {
   // 连点会拿到同一份 hits 算出同一个 next，增量就丢了。consumed 再兜一层，
   // 保证同一张牌只算一次。
   const hitCard = (card: FinaleCard) => {
-    if (consumedRef.current.has(card.id)) return;
+    if (!consumedRef.current || consumedRef.current.has(card.id)) return;
     consumedRef.current.add(card.id);
     const next = hitsRef.current + 1;
     hitsRef.current = next;
@@ -209,6 +215,9 @@ export function FinalBossFinale({ isOpen, onDone }: Props) {
     }
   };
 
+  // 不给跳过：返回键 / ESC 只吃掉（以前没接，会漏到底下把塔屏关掉）；奖励已经到手的最后一屏 = 收下
+  const { ref } = useDialogBase(isOpen, onDone, phase !== 'reward');
+
   if (!isOpen) return null;
 
   const bossHpBars = rounds.map((n, r) => {
@@ -222,8 +231,9 @@ export function FinalBossFinale({ isOpen, onDone }: Props) {
     <ModalPortal>
     <AnimatePresence>
       <motion.div
+        ref={ref} role="dialog" aria-modal="true" aria-label={`终局 · ${shadow?.name ?? '伪神'}`}
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[80] flex flex-col overflow-y-auto"
+        className={`fixed inset-0 ${zClass.celebration} flex flex-col overflow-y-auto outline-none`}
         // 不留半透明：底下战场页的大字会透出来，一生一次的收尾不该看见上一屏
         style={{ background: '#040300' }}
       >

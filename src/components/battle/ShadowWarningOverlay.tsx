@@ -2,12 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { AttributeId } from '@/types';
 import { SHADOW_ACCENT_BY_WEAKNESS } from '@/constants';
+import { zClass } from '@/utils/zIndex';
+import { useDialogBase } from '@/ui/dialog/base';
 
 /**
  * Shadow 识破完成时播放的 WARNING 动画
  * 红色扫描 + "WARNING" 字样闪烁 + Shadow 名字/等级/弱点闪现
  * 总时长 3.55 秒（reveal 阶段延长 0.75s 让名称/弱点停留更久）
+ * 两处用它的显形仪式都已经把它放进 ModalPortal，这里不再单独挂 body
  */
+
+const stay = () => { /* 自己会放完，不给退 */ };
 
 interface Props {
   isOpen: boolean;
@@ -16,13 +21,16 @@ interface Props {
   weakAttribute?: AttributeId;
   weakAttributeName?: string;
   onDone: () => void;
+  /** 返回键 / ESC 怎么走；不给 = 只能等它放完 */
+  onBack?: () => void;
 }
 
-export function ShadowWarningOverlay({ isOpen, shadowName, level, weakAttribute, weakAttributeName, onDone }: Props) {
+export function ShadowWarningOverlay({ isOpen, shadowName, level, weakAttribute, weakAttributeName, onDone, onBack }: Props) {
   const [phase, setPhase] = useState<'warn' | 'reveal' | 'out'>('warn');
   // 回调走 ref（第 17 批）：以前 onDone 进依赖，调用方每次渲染都给新的，一重渲染就从头计时，这层全屏迟迟不退
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
+  const { ref } = useDialogBase(isOpen, onBack ?? stay, !onBack);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -39,11 +47,12 @@ export function ShadowWarningOverlay({ isOpen, shadowName, level, weakAttribute,
     <AnimatePresence>
       {isOpen && (
         <motion.div
+          ref={ref} role="dialog" aria-modal="true" aria-label={`${shadowName} 显形`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
-          className="fixed inset-0 z-[70] overflow-hidden pointer-events-auto cursor-default select-none"
+          className={`fixed inset-0 ${zClass.celebration} overflow-hidden pointer-events-auto cursor-default select-none outline-none`}
           style={{ background: 'rgba(0,0,0,0.92)' }}
           onClick={(e) => e.stopPropagation()}
         >

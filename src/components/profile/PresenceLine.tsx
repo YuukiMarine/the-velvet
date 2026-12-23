@@ -116,7 +116,7 @@ export function GoalLine({ goal, colors, compact = false, className = '' }: {
   const subStyle: CSSProperties | undefined = colors ? { color: colors.sub } : undefined;
   return (
     <div className={`flex min-w-0 items-baseline gap-1.5 ${compact ? 'text-[11px]' : 'text-xs'} ${className}`}>
-      <span className={`shrink-0 text-[9px] font-black tracking-[0.2em] ${colors ? '' : 'text-indigo-500 dark:text-indigo-300'}`} style={labelStyle}>TARGET</span>
+      <span className={`shrink-0 text-[10px] font-black tracking-[0.2em] ${colors ? '' : 'text-indigo-500 dark:text-indigo-300'}`} style={labelStyle}>TARGET</span>
       <span className={`min-w-0 truncate font-bold ${colors ? '' : 'text-gray-800 dark:text-gray-100'}`} style={titleStyle}>「{goal.title}」</span>
       {line && <span className={`shrink-0 tabular-nums ${colors ? '' : 'text-gray-500 dark:text-gray-400'}`} style={subStyle}>{line}</span>}
     </div>

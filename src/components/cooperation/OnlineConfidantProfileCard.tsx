@@ -38,7 +38,6 @@ import { GoalLine, PRESENCE_NIGHT, SwapFaces, swapTagProps, useStatusSwap } from
 import { SheetModal } from '@/components/SheetModal';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DangerButton, FormError } from '@/ui/dialog/parts';
-import { OverDetail } from './PactModals';
 
 const ATTR_ORDER: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
 const DEFAULT_ATTR_LABELS: Record<AttributeId, string> = {
@@ -232,7 +231,6 @@ export function OnlineConfidantProfileCard({
       >
         {profile && (
           <div className="space-y-3">
-            <OverDetail />
             <div
               className="overflow-hidden rounded-3xl"
               style={{
@@ -298,7 +296,7 @@ export function OnlineConfidantProfileCard({
                 </div>
                 {tab === 'pact' && friendship ? (
                   <div className="flex flex-col justify-center pt-1" style={{ minHeight: attrsHeight || undefined }}>
-                    <PactPanel partnerId={profile.id} partnerName={name} isConfidant={isConfidant} surface="night" bare proposeLabel="发起共同行动" />
+                    <PactPanel partnerId={profile.id} partnerName={name} isConfidant={isConfidant} surface="night" proposeLabel="发起共同行动" />
                   </div>
                 ) : (
                   <div ref={attrsRef}>
@@ -379,14 +377,14 @@ export function OnlineConfidantProfileCard({
         isOpen={isOpen && withdrawConfirm} title="撤回这次提议？" description="撤回后 Ta 那边的邀请就失效了；不算冷却，想好了随时能重新发起。"
         cancelText="不撤" confirmText="撤回" busy={withdrawing} onCancel={() => setWithdrawConfirm(false)} onConfirm={() => void handleWithdraw()}
       >
-        <OverDetail /><FormError>{withdrawError}</FormError>
+        <FormError>{withdrawError}</FormError>
       </ConfirmDialog>
       <ConfirmDialog
         isOpen={isOpen && severConfirm} tone="danger" title="解除好友关系？"
         description={hasLivePact ? `解除后，你和 ${name} 3 天内无法再次相互邀请。你们进行中的「一起进步」约定也会一起结束。` : `解除后，你和 ${name} 3 天内无法再次相互邀请。`}
         cancelText="再想想" confirmText="确认解除" busy={severing} onCancel={() => { setSeverConfirm(false); setSeverError(''); }} onConfirm={() => void handleSever()}
       >
-        <OverDetail /><FormError>{severError}</FormError>
+        <FormError>{severError}</FormError>
       </ConfirmDialog>
     </>
   );

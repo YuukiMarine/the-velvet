@@ -1,33 +1,26 @@
 /**
  * 影时间高塔 · 节点弹窗组：事件 / 镜之自问 / 回响 / 登塔回顾
- * 效果应用在 BattleArena（store 原语），弹窗只负责选择与结果演出。
+ * 效果应用在 TowerScreen / BattleArena（store 原语），弹窗只负责选择与结果。
+ * 事件、问答、回响都是必须作答的：返回键、点遮罩不响应（原来就这样），也没有关闭键。
  */
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { TowerEvent, TowerEventOption, TowerEventEffect } from '@/battle/events';
 import { TowerSessionStats, TowerStratum } from '@/types';
 import { ECHO_HEAL_PCT } from '@/battle/numbers';
 import type { MirrorQuestion } from '@/battle/quiz';
 import { playSound, triggerLightHaptic } from '@/utils/feedback';
-import { slantPoly, NoiseLayer, IconDrop, IconOrb, IconCase, IconMask, IconTower } from '@/components/battle/warKit';
+import { zClass } from '@/utils/zIndex';
+import { SheetModal } from '@/components/SheetModal';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { AltButton, SheetActions } from '@/ui/dialog/parts';
+import { IconDrop, IconOrb, IconCase, IconMask } from '@/components/battle/warKit';
+import { useOpenWhilePresent } from '@/components/battle/ArsenalModal';
 
-/** 斜切描边面板（clipPath 会切掉 border → 双层法） */
-function SlantPanel({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div className="w-full max-w-sm p-[1px]" style={{ clipPath: slantPoly(16), background: 'rgb(var(--color-battle-bright-rgb) / 0.5)' }}>
-      <div
-        className={`relative overflow-hidden ${className ?? ''}`}
-        style={{ clipPath: slantPoly(16), background: 'linear-gradient(160deg, rgba(14,6,44,0.98), rgba(8,8,34,0.98))' }}
-      >
-        <NoiseLayer opacity={0.04} />
-        <div className="relative">{children}</div>
-      </div>
-    </div>
-  );
-}
+const stay = () => { /* 必须作答：不响应返回键和点遮罩 */ };
 
-// ── R19 #3 影之商店：商人事件的图形化店面（其余事件走通用问答面）──────────
+// ── R19 #3 影之商店：商人事件的图形化店面（其余事件走确认窗）──────────
 /** 货品视觉：按效果推断图标与一句话（events.ts 的 label 里只有名字+价） */
 const wareVisual = (opt: TowerEventOption): { Icon: typeof IconDrop; desc: string } => {
   const kinds = opt.effects.map(e => e.kind);
@@ -36,110 +29,37 @@ const wareVisual = (opt: TowerEventOption): { Icon: typeof IconDrop; desc: strin
   return { Icon: IconCase, desc: '残月品质遗物' };
 };
 
-function MerchantFront({ event, playerSp, onPick }: {
-  event: TowerEvent; playerSp?: number; onPick: (opt: TowerEventOption) => void;
-}) {
-  const wares = event.options.filter(o => o.costSp !== undefined);
-  const pass = event.options.find(o => o.costSp === undefined);
-  return (
-    <div className="space-y-3">
-      {/* 遮篷：斜纹布 + 垂穗 */}
-      <motion.div
-        initial={{ y: -26, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-        className="relative -mx-5 -mt-5"
-      >
-        <div className="h-6" style={{ background: 'repeating-linear-gradient(100deg, rgba(139,124,246,0.55) 0 16px, rgba(24,16,58,0.9) 16px 32px)' }} />
-        <div className="flex">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <span key={i} className="h-2.5 flex-1" style={{ clipPath: 'polygon(0 0, 100% 0, 50% 100%)', background: i % 2 ? 'rgba(24,16,58,0.9)' : 'rgba(139,124,246,0.55)' }} />
-          ))}
-        </div>
-        {/* 招牌 */}
-        <motion.span
-          initial={{ y: -8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.1 }}
-          className="absolute left-1/2 top-[7px] -translate-x-1/2 whitespace-nowrap px-3 py-1 text-[12px] font-black tracking-[0.4em] text-white"
-          style={{ clipPath: slantPoly(6), background: 'rgba(12,7,30,0.95)', border: '1px solid rgba(139,124,246,0.6)' }}
-        >
-          影之商店
-        </motion.span>
-      </motion.div>
-      {/* 摊主：面具剪影 + 开场白 */}
-      <div className="flex items-start gap-2.5 px-0.5">
-        <motion.span
-          initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.12 }}
-          className="flex h-10 w-10 shrink-0 items-center justify-center text-indigo-200"
-          style={{ clipPath: slantPoly(7), background: 'rgba(139,124,246,0.2)', border: '1px solid rgba(139,124,246,0.5)' }}
-        >
-          <IconMask size={20} />
-        </motion.span>
-        <p className="text-[12px] leading-relaxed text-gray-300">{event.text}</p>
-      </div>
-      {/* 货架 */}
-      <div className="space-y-2">
-        {wares.map((opt, i) => {
-          const { Icon, desc } = wareVisual(opt);
-          const name = opt.label.split('（')[0];
-          const short = opt.costSp !== undefined && playerSp !== undefined && playerSp < opt.costSp;
-          return (
-            <motion.button
-              key={opt.label}
-              initial={{ x: -22, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              transition={{ delay: 0.16 + i * 0.09, type: 'spring', stiffness: 380, damping: 28 }}
-              whileTap={short ? undefined : { scale: 0.97 }}
-              onClick={() => !short && onPick(opt)}
-              disabled={short}
-              className="flex w-full items-center gap-2.5 px-2.5 py-2 text-left disabled:opacity-45"
-              style={{ clipPath: slantPoly(8), background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(139,124,246,0.35)' }}
-            >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center text-indigo-200" style={{ clipPath: slantPoly(6), background: 'rgba(139,124,246,0.16)' }}>
-                <Icon size={17} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[13px] font-black leading-tight text-white">{name}</span>
-                <span className="block text-[10px] text-white/50">{desc}</span>
-              </span>
-              <motion.span
-                initial={{ rotate: -6 }} animate={{ rotate: [-6, 3, -6] }} transition={{ duration: 2.6, repeat: Infinity, delay: i * 0.3 }}
-                className="shrink-0 px-2 py-1 text-[11px] font-black tabular-nums"
-                style={{
-                  clipPath: slantPoly(5),
-                  background: short ? 'rgba(255,255,255,0.08)' : 'rgba(250,204,21,0.18)',
-                  color: short ? 'rgba(255,255,255,0.4)' : '#fde047',
-                  border: `1px solid ${short ? 'rgba(255,255,255,0.15)' : 'rgba(250,204,21,0.5)'}`,
-                }}
-              >
-                {opt.costSp} SP
-              </motion.span>
-            </motion.button>
-          );
-        })}
-      </div>
-      {pass && (
-        <button onClick={() => onPick(pass)} className="w-full py-1.5 text-center text-[11px] font-semibold text-white/40">
-          {pass.label} ›
-        </button>
-      )}
+/** 遮篷：斜纹布 + 垂穗，条纹取频道的主色。自定义主题的卡片是白的，浅色那条压深一点，不然融进底里 */
+const Awning = () => (
+  <div aria-hidden className="mb-3 text-primary [--light:#fffdf4] [[data-form=plain]_&]:[--light:#d3deee]">
+    <div className="h-5" style={{ background: 'repeating-linear-gradient(100deg, currentColor 0 16px, var(--light) 16px 32px)' }} />
+    <div className="flex">
+      {Array.from({ length: 12 }, (_, i) => (
+        <span key={i} className="h-2.5 flex-1" style={{ clipPath: 'polygon(0 0, 100% 0, 50% 100%)', background: i % 2 ? 'var(--light)' : 'currentColor' }} />
+      ))}
     </div>
-  );
-}
+  </div>
+);
 
 // ── 事件弹窗 ────────────────────────────────────────────────
 interface EventProps {
-  event: TowerEvent;
+  /** null = 现在没有事件（组件常挂着，退场才播得出来） */
+  event: TowerEvent | null;
   /** 素材注入：{echo} 占位替换等 */
   materialize: (text: string) => string;
   onResolve: (effects: TowerEventEffect[]) => void;
   onFinish: () => void;
-  /** （批3）当前 SP：标价选项不足时置灰 */
+  /** （批3）当前 SP：标价选项不足时不能选 */
   playerSp?: number;
 }
 
 export function TowerEventModal({ event, materialize, onResolve, onFinish, playerSp }: EventProps) {
-  const [result, setResult] = useState<string | null>(null);
+  // 连事件一起记：月相祭坛洗掉最后一条烙印后，父级会当场把它换成别的事件，结果窗的标题不能跟着变
+  const [done, setDone] = useState<{ event: TowerEvent; text: string } | null>(null);
+  const isShort = (o: TowerEventOption) => o.costSp !== undefined && playerSp !== undefined && playerSp < o.costSp;
 
   const choose = (opt: TowerEventOption) => {
+    if (!event || done || isShort(opt)) return;
     triggerLightHaptic();
     playSound('/ui-menu.mp3', 0.5);
     let text = opt.resultText;
@@ -149,91 +69,74 @@ export function TowerEventModal({ event, materialize, onResolve, onFinish, playe
       effects = opt.elseEffects ?? opt.effects;
     }
     onResolve(effects);
-    setResult(materialize(text));
+    setDone({ event, text: materialize(text) });
   };
+  const finish = () => { setDone(null); onFinish(); };
+
+  const shop = event?.id === 'shadow-merchant';
+  const wares = event?.options.filter(o => o.costSp !== undefined) ?? [];
+  const pass = event?.options.find(o => o.costSp === undefined);
+  // 确认窗的次序是「主操作在最后」；事件数据里主选项写在最前，倒过来排
+  const open = event?.options.filter(o => !isShort(o)).reverse() ?? [];
+  // 开场文案也要过素材注入：回忆之光的 {date} / {title} 原来只在选项结果文案里替换，
+  // 开场那句原样露出占位符（用户上报「{date}你记下了「{title}」」）
+  const ask = event && [materialize(event.text), ...event.options.filter(isShort).map(o => `「${o.label}」SP 不足，现在只有 ${playerSp}。`)].join('\n');
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-5"
-      style={{ background: 'rgba(0,0,0,0.82)' }}
-    >
-      <motion.div
-        initial={{ scale: 0.88, y: 16, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }}
-        className="w-full flex justify-center"
+    <>
+      <ConfirmDialog
+        isOpen={!!event && !shop && !done}
+        title={event?.title} icon={event?.icon} description={ask ?? undefined}
+        actions={open.map((o, i) => ({ label: o.label, tone: i === open.length - 1 ? 'primary' : 'default', onClick: () => choose(o) }))}
+        onConfirm={stay} onCancel={stay}
+      />
+      <SheetModal
+        isOpen={!!event && shop && !done} onClose={stay} position="center" title="影之商店" ghost="SHOP" busy closable={false}
+        footer={pass && <SheetActions ok={pass.label} onOk={() => choose(pass)} />}
       >
-        <SlantPanel className="p-5 space-y-4">
-        {event.id !== 'shadow-merchant' && (
-          <div className="text-center">
-            <p className="text-3xl">{event.icon}</p>
-            <p className="text-white font-black text-base mt-1">{event.title}</p>
-          </div>
-        )}
-        <AnimatePresence mode="wait">
-          {result === null ? (
-            <motion.div key="ask" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-3">
-              {event.id === 'shadow-merchant' ? (
-                <MerchantFront event={event} playerSp={playerSp} onPick={choose} />
-              ) : (
-                <>
-                  {/* 开场文案也要过素材注入：回忆之光的 {date} / {title} 原来只在选项结果文案里替换，
-                      开场那句原样露出占位符（用户上报「{date}你记下了「{title}」」） */}
-                  <p className="text-gray-300 text-sm leading-relaxed">{materialize(event.text)}</p>
-                  <div className="space-y-2 pt-1">
-                    {event.options.map(opt => {
-                      const short = opt.costSp !== undefined && playerSp !== undefined && playerSp < opt.costSp;
-                      return (
-                        <button
-                          key={opt.label}
-                          onClick={() => !short && choose(opt)}
-                          disabled={short}
-                          className="w-full py-2.5 rounded-xl text-sm font-semibold text-purple-100 text-left px-4 transition-all active:scale-[0.98] disabled:opacity-40"
-                          style={{ background: 'rgb(var(--color-battle-bright-rgb) / 0.16)', border: '1px solid rgb(var(--color-battle-bright-rgb) / 0.4)' }}
-                        >
-                          {opt.label}
-                          {short && <span className="ml-2 text-[10px] text-gray-400">SP 不足</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-            </motion.div>
-          ) : (
-            <motion.div key="result" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
-              <p className="text-gray-200 text-sm leading-relaxed">{result}</p>
-              <button
-                onClick={onFinish}
-                className="w-full py-2.5 rounded-xl text-sm font-bold text-white"
-                style={{ background: 'rgb(var(--color-battle-bright-rgb) / 0.35)', border: '1px solid rgb(var(--color-battle-bright-rgb) / 0.6)' }}
-              >
-                继续攀登
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-        </SlantPanel>
-      </motion.div>
-    </motion.div>
+        <Awning />
+        <div className="mb-3 flex items-start gap-3">
+          <IconMask size={26} className="mt-0.5 shrink-0" />
+          <p className="text-[13px] leading-relaxed">{event?.text}</p>
+        </div>
+        <div className="space-y-2">
+          {wares.map(opt => {
+            const { Icon, desc } = wareVisual(opt);
+            const short = isShort(opt);
+            return (
+              <AltButton key={opt.label} onClick={() => choose(opt)} disabled={short} className="w-full !justify-start text-left">
+                <Icon size={20} className="mr-1.5 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px]">{opt.label.split('（')[0]}</span>
+                  <span className="block text-[12px] font-semibold opacity-80">{short ? 'SP 不足' : desc}</span>
+                </span>
+                <span className="shrink-0 tabular-nums">{opt.costSp} SP</span>
+              </AltButton>
+            );
+          })}
+        </div>
+      </SheetModal>
+      <ConfirmDialog
+        isOpen={!!done} title={done?.event.title} icon={done?.event.icon} description={done?.text}
+        actions={[{ label: '继续攀登', tone: 'primary', onClick: finish }]}
+        onConfirm={stay} onCancel={stay}
+      />
+    </>
   );
 }
 
 // ── 镜之自问弹窗（批3：真实两题问答，全对发奖、答错无惩罚） ──
-interface QuizProps {
-  questions: MirrorQuestion[];
-  reward: number;
-  onDone: (allCorrect: boolean) => void;
-}
+export interface TowerQuiz { questions: MirrorQuestion[]; reward: number }
 
-export function TowerQuizModal({ questions, reward, onDone }: QuizProps) {
+export function TowerQuizModal({ quiz, onDone }: { quiz: TowerQuiz | null; onDone: (allCorrect: boolean) => void }) {
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
-  const q = questions[idx];
-  const last = idx >= questions.length - 1;
+  const q = quiz?.questions[idx];
+  const last = !!quiz && idx >= quiz.questions.length - 1;
 
   const pick = (i: number) => {
-    if (picked !== null) return;
+    if (!q || picked !== null) return;
     triggerLightHaptic();
     playSound(i === q.correctIdx ? '/battle-seal.mp3' : '/ui-menu.mp3', 0.5);
     setPicked(i);
@@ -241,114 +144,50 @@ export function TowerQuizModal({ questions, reward, onDone }: QuizProps) {
   };
 
   const advance = () => {
-    if (last) {
-      onDone(correctCount === questions.length); // pick 时已计入本题
-      return;
-    }
-    setIdx(i => i + 1);
+    if (!quiz || picked === null) return;
     setPicked(null);
+    if (!last) { setIdx(i => i + 1); return; }
+    // 组件常挂着：答完就归零，下一次镜子从第一问开始
+    setIdx(0);
+    setCorrectCount(0);
+    onDone(correctCount === quiz.questions.length); // pick 时已计入本题
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-5"
-      style={{ background: 'rgba(0,0,0,0.85)' }}
+    <SheetModal
+      isOpen={!!q} onClose={stay} position="center" title="镜之自问" ghost="MIRROR" busy closable={false}
+      footer={<SheetActions ok={last ? '面对答案' : '下一问'} onOk={advance} disabled={picked === null} />}
     >
-      <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="w-full flex justify-center">
-        <SlantPanel className="p-5 space-y-4">
-          <div className="text-center">
-            <p className="text-3xl">🪞</p>
-            <p className="text-white font-black text-base mt-1">镜之自问</p>
-            <p className="text-[10px] font-bold text-indigo-300/60 mt-0.5">
-              第 {idx + 1}/{questions.length} 问 · 全对 +{reward} SP · 答错无惩罚
-            </p>
-          </div>
-          <p className="text-gray-200 text-sm leading-relaxed">{q.q}</p>
-          <div className="space-y-2">
-            {q.options.map((opt, i) => {
-              const revealed = picked !== null;
-              const isCorrect = i === q.correctIdx;
-              const isPicked = i === picked;
-              return (
-                <button
-                  key={i}
-                  onClick={() => pick(i)}
-                  disabled={revealed}
-                  className="w-full py-2.5 rounded-xl text-sm font-semibold text-left px-4 transition-all active:scale-[0.98]"
-                  style={{
-                    background: revealed && isCorrect ? 'rgba(16,185,129,0.25)'
-                      : revealed && isPicked ? 'rgba(239,68,68,0.22)'
-                      : 'rgb(var(--color-battle-bright-rgb) / 0.16)',
-                    border: revealed && isCorrect ? '1px solid rgba(16,185,129,0.6)'
-                      : revealed && isPicked ? '1px solid rgba(239,68,68,0.5)'
-                      : '1px solid rgb(var(--color-battle-bright-rgb) / 0.4)',
-                    color: revealed && isCorrect ? '#6ee7b7' : '#e9d5ff',
-                  }}
-                >
-                  {opt}
-                  {revealed && isCorrect && <span className="ml-2 text-[10px]">✓</span>}
-                  {revealed && isPicked && !isCorrect && <span className="ml-2 text-[10px]">✗</span>}
-                </button>
-              );
-            })}
-          </div>
-          {picked !== null && (
-            <button
-              onClick={advance}
-              className="w-full py-2.5 rounded-xl text-sm font-bold text-white"
-              style={{ background: 'rgb(var(--color-battle-bright-rgb) / 0.35)', border: '1px solid rgb(var(--color-battle-bright-rgb) / 0.6)' }}
+      <p className="text-[12px] font-bold opacity-80">第 {idx + 1}/{quiz?.questions.length} 问 · 全对 +{quiz?.reward} SP · 答错无惩罚</p>
+      <p className="mt-2 text-[15px] font-bold leading-relaxed">{q?.q}</p>
+      <div className="mt-3 space-y-2">
+        {q?.options.map((opt, i) => {
+          const mark = picked === null ? null : i === q.correctIdx ? '✓' : i === picked ? '✗' : null;
+          return (
+            <AltButton
+              key={i} onClick={() => pick(i)} aria-disabled={picked !== null || undefined}
+              className="w-full !justify-between text-left"
+              style={mark ? { background: mark === '✓' ? '#0b7a4b' : '#c8102e', color: '#fff' } : undefined}
             >
-              {last ? '面对答案' : '下一问'}
-            </button>
-          )}
-        </SlantPanel>
-      </motion.div>
-    </motion.div>
+              {opt}{mark && <span className="shrink-0">{mark}</span>}
+            </AltButton>
+          );
+        })}
+      </div>
+    </SheetModal>
   );
 }
 
 // ── 回响弹窗（回复 20% / 小增益 二选一） ────────────────────
-interface EchoProps {
-  onChoose: (choice: 'heal' | 'buff') => void;
-}
-
-export function TowerEchoModal({ onChoose }: EchoProps) {
+export function TowerEchoModal({ isOpen, onChoose }: { isOpen: boolean; onChoose: (choice: 'heal' | 'buff') => void }) {
+  const choose = (c: 'heal' | 'buff') => { triggerLightHaptic(); playSound('/pi.mp3', 0.4); onChoose(c); };
   return (
-    <motion.div
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-5"
-      style={{ background: 'rgba(0,0,0,0.82)' }}
-    >
-      <motion.div
-        initial={{ scale: 0.88, y: 16, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }}
-        className="w-full flex justify-center"
-      >
-        <SlantPanel className="p-5 space-y-4 text-center">
-        <p className="text-3xl">🌙</p>
-        <p className="text-white font-black text-base">月光回响</p>
-        <p className="text-gray-300 text-sm leading-relaxed">一小片月光落在塔层间。它愿意回应你一次——</p>
-        <div className="flex gap-2">
-          <button
-            onClick={() => { triggerLightHaptic(); playSound('/pi.mp3', 0.4); onChoose('heal'); }}
-            className="flex-1 py-3 rounded-xl text-sm font-bold text-emerald-200"
-            style={{ background: 'rgba(16,185,129,0.16)', border: '1px solid rgba(16,185,129,0.45)' }}
-          >
-            沐浴月光
-            <span className="block text-[10px] opacity-70 mt-0.5">回复 {Math.round(ECHO_HEAL_PCT * 100)}% 体力</span>
-          </button>
-          <button
-            onClick={() => { triggerLightHaptic(); playSound('/pi.mp3', 0.4); onChoose('buff'); }}
-            className="flex-1 py-3 rounded-xl text-sm font-bold text-purple-200"
-            style={{ background: 'rgb(var(--color-battle-bright-rgb) / 0.18)', border: '1px solid rgb(var(--color-battle-bright-rgb) / 0.45)' }}
-          >
-            汲取月辉
-            <span className="block text-[10px] opacity-70 mt-0.5">本次登塔伤害 +6%</span>
-          </button>
-        </div>
-        </SlantPanel>
-      </motion.div>
-    </motion.div>
+    <ConfirmDialog
+      isOpen={isOpen} title="月光回响" icon="🌙"
+      description={`一小片月光落在塔层间。它愿意回应你一次：\n沐浴月光：回复 ${Math.round(ECHO_HEAL_PCT * 100)}% 体力\n汲取月辉：本次登塔伤害 +6%`}
+      actions={[{ label: '沐浴月光', tone: 'primary', onClick: () => choose('heal') }, { label: '汲取月辉', tone: 'primary', onClick: () => choose('buff') }]}
+      onConfirm={stay} onCancel={stay}
+    />
   );
 }
 
@@ -372,15 +211,10 @@ const RecapRing = ({ r1, stroke, width, delay, duration }: { r1: number; stroke:
   />
 );
 
-/** R19 #1 重做：三档语气（攻略金 / 败退红 / 下塔靛）+ 分层级联——
- *  斜章大标题砸入 → 英雄三格（层数/讨伐/SP）→ 次要 2×2 → 评语 → CTA；
- *  攻略档追加全屏金环爆。portal 到 body（战斗层层叠语境修复同族）。 */
+/** 三档：攻略 / 败退 / 下塔。攻略档照旧有一圈金环爆开（纯装饰，不接点击） */
 export function TowerRecapModal({ reason, stats, stratum, comment, onClose }: RecapProps) {
-  const tone = reason === 'clear'
-    ? { accent: '#fbbf24', rgb: '251,191,36', title: '区层攻略', ink: '#1a1203' }
-    : reason === 'defeat'
-      ? { accent: '#f87171', rgb: '248,113,113', title: '败退……', ink: '#ffffff' }
-      : { accent: '#a5b4fc', rgb: '165,180,252', title: '下塔结算', ink: '#12102e' };
+  const open = useOpenWhilePresent();
+  const title = reason === 'clear' ? '区层攻略！' : reason === 'defeat' ? '败退' : '下塔结算';
   const flavor = reason === 'clear'
     ? `【${stratum.name}】的心魔已被讨伐——上方的黑暗开始蠕动。`
     : reason === 'defeat'
@@ -399,109 +233,44 @@ export function TowerRecapModal({ reason, stats, stratum, comment, onClose }: Re
     ['弱点命中', `${stats?.weaknessHits ?? 0}`],
   ];
 
-  return createPortal(
-    <motion.div
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[60] flex items-center justify-center overflow-hidden p-5"
-      style={{ background: 'radial-gradient(circle at 50% 40%, rgba(21,16,50,0.96) 0%, rgba(4,3,12,0.98) 64%)' }}
-    >
-      {/* 攻略档：金环爆 */}
-      {reason === 'clear' && (
-        <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full">
+  return (
+    <>
+      <SheetModal
+        isOpen={open} onClose={onClose} position="center" title={title} ghost="RESULT"
+        footer={<SheetActions ok={reason === 'clear' ? '静候上方显形' : '返回'} onOk={onClose} />}
+      >
+        <p className="text-[13px] leading-relaxed">{flavor}</p>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {hero.map(([k, v]) => (
+            <div key={k} className="vf-group !px-1 !py-3 text-center">
+              <p className="text-[28px] font-black italic leading-none tabular-nums">{v}</p>
+              <p className="mt-1.5 text-[12px] font-bold leading-tight opacity-80">{k}</p>
+            </div>
+          ))}
+        </div>
+        <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 px-1">
+          {minor.map(([k, v]) => (
+            <div key={k} className="flex items-baseline justify-between">
+              <dt className="text-[13px] opacity-80">{k}</dt>
+              <dd className="text-[16px] font-black tabular-nums">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        {comment && (
+          <div className="vf-group mt-3">
+            <p className="text-[13px] font-black">影之评语</p>
+            <p className="mt-1 text-[13px] leading-relaxed">{comment}</p>
+          </div>
+        )}
+      </SheetModal>
+      {open && reason === 'clear' && createPortal(
+        <svg aria-hidden className={`pointer-events-none fixed inset-0 ${zClass.confirm} h-full w-full`}>
           <RecapRing r1={330} stroke="rgba(251,191,36,0.9)" width={14} delay={0.05} duration={1.0} />
           <RecapRing r1={430} stroke="rgba(255,255,255,0.6)" width={8} delay={0.16} duration={1.15} />
           <RecapRing r1={540} stroke="rgba(251,191,36,0.45)" width={18} delay={0.28} duration={1.3} />
-        </svg>
+        </svg>,
+        document.body,
       )}
-      <motion.div
-        initial={{ scale: 0.92, y: 20 }} animate={{ scale: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 26 }}
-        className="w-full flex justify-center"
-      >
-        <SlantPanel className="p-5">
-          {/* ① 斜章标题：色块砸入 + 微斜 */}
-          <motion.div
-            initial={{ clipPath: 'inset(-10% 102% -10% -2%)', x: 24 }}
-            animate={{ clipPath: 'inset(-10% -4% -10% -2%)', x: 0 }}
-            transition={{ duration: 0.38, delay: 0.08, ease: [0.2, 0.9, 0.25, 1] }}
-            className="relative -mx-1 px-4 py-2.5"
-            style={{ clipPath: slantPoly(10), background: `linear-gradient(100deg, ${tone.accent}, rgba(${tone.rgb},0.65))`, rotate: '-1.5deg' }}
-          >
-            <p className="text-[26px] font-black leading-none tracking-wide" style={{ color: tone.ink, fontFamily: 'Georgia, "Noto Serif SC", serif' }}>
-              {tone.title}{reason === 'clear' && <span className="ml-1 align-top text-[15px]">！</span>}
-            </p>
-            <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 opacity-25" style={{ color: tone.ink }}>
-              <IconTower size={30} />
-            </span>
-          </motion.div>
-          <motion.p
-            initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
-            className="mt-2.5 px-0.5 text-[11px] leading-relaxed text-gray-400"
-          >
-            {flavor}
-          </motion.p>
-
-          {/* ② 英雄三格：大数字 */}
-          <div className="mt-3 grid grid-cols-3 gap-1.5">
-            {hero.map(([k, v], i) => (
-              <motion.div
-                key={k}
-                initial={{ opacity: 0, y: 14, scale: 0.9 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ delay: 0.38 + i * 0.09, type: 'spring', stiffness: 380, damping: 24 }}
-                className="px-1 py-2.5 text-center"
-                style={{ clipPath: slantPoly(8), background: `rgba(${tone.rgb},0.1)`, border: `1px solid rgba(${tone.rgb},0.35)` }}
-              >
-                <p className="text-[24px] font-black italic leading-none tabular-nums" style={{ color: tone.accent, letterSpacing: '-0.03em' }}>{v}</p>
-                <p className="mt-1 text-[9px] font-bold tracking-[0.14em] text-white/50">{k}</p>
-              </motion.div>
-            ))}
-          </div>
-
-          {/* ③ 次要 2×2 */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.66 }}
-            className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 px-3 py-2"
-            style={{ clipPath: slantPoly(8), background: 'rgba(255,255,255,0.04)' }}
-          >
-            {minor.map(([k, v]) => (
-              <div key={k} className="flex items-baseline justify-between">
-                <span className="text-[10px] font-semibold text-gray-500">{k}</span>
-                <span className="text-[14px] font-black tabular-nums text-white/85">{v}</span>
-              </div>
-            ))}
-          </motion.div>
-
-          {/* ④ 影之评语 */}
-          {comment && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }}
-              className="mt-2 px-3.5 py-2.5"
-              style={{ clipPath: slantPoly(10), background: 'rgba(99,102,241,0.12)' }}
-            >
-              <p className="mb-1 text-[10px] font-black tracking-[0.2em] text-indigo-300/70">影之评语</p>
-              <p className="text-[12px] italic leading-relaxed text-indigo-100/90">{comment}</p>
-            </motion.div>
-          )}
-
-          {/* ⑤ CTA */}
-          <motion.button
-            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: comment ? 0.92 : 0.8 }}
-            whileTap={{ scale: 0.97 }}
-            onClick={onClose}
-            className="mt-3 w-full py-3 text-sm font-black"
-            style={{
-              clipPath: slantPoly(10),
-              background: reason === 'clear' ? `linear-gradient(90deg, ${tone.accent}, rgba(${tone.rgb},0.7))` : `rgba(${tone.rgb},0.22)`,
-              color: reason === 'clear' ? tone.ink : '#ffffff',
-              border: reason === 'clear' ? 'none' : `1px solid rgba(${tone.rgb},0.5)`,
-            }}
-          >
-            {reason === 'clear' ? '静候上方显形' : '返回'}
-          </motion.button>
-        </SlantPanel>
-      </motion.div>
-    </motion.div>,
-    document.body,
+    </>
   );
 }

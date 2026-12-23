@@ -9,7 +9,7 @@ import type { Confidant, CoopMemorialStamp } from '@/types';
 import { archetypeById } from '@/constants/coopShadowPool';
 import { useAppStore } from '@/store';
 import { SheetModal } from '@/components/SheetModal';
-import { Notice, OverDetail } from './PactModals';
+import { Notice } from './PactModals';
 
 interface Props {
   isOpen: boolean;
@@ -36,7 +36,6 @@ export function CoopMemorialPanel({ isOpen, confidant, onClose }: Props) {
   return (
     <SheetModal isOpen={isOpen && !!confidant} onClose={onClose} title="共战纪念">
       <div className="space-y-2.5">
-        <OverDetail />
         {memorials.length === 0 ? (
           <Notice icon="☾" title="还没有共战记录">下一次月相之夜，等待羁绊之影的降临。</Notice>
         ) : (

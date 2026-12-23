@@ -11,7 +11,8 @@ import { MOON_BOSS_SP } from '@/battle/numbers';
 import { monthLabelOf } from '@/battle/moonBoss';
 import { orphanBossOf } from '@/battle/tower';
 import { db } from '@/db';
-import { useBackHandler } from '@/utils/useBackHandler';
+import { zClass } from '@/utils/zIndex';
+import { useDialogBase } from '@/ui/dialog/base';
 
 interface Props {
   isOpen: boolean;
@@ -21,8 +22,8 @@ interface Props {
 export function VictoryModal({ isOpen, onClose }: Props) {
   const { persona, shadow, stratum, settings, battleState, defeatShadow, addActivity } = useAppStore(useShallow(s => ({ persona: s.persona, shadow: s.shadow, stratum: s.stratum, settings: s.settings, battleState: s.battleState, defeatShadow: s.defeatShadow, addActivity: s.addActivity })));
   // VictoryModal 没有 X 按钮、点遮罩也不关 —— 原本就强制让用户点"领取奖励"完成结算。
-  // 为保持语义一致，Android 返回键在此阶段也做 no-op（消费事件但不关闭，防止误触跳过结算）。
-  useBackHandler(isOpen, () => { /* no-op */ });
+  // 为保持语义一致，返回键 / ESC 在此阶段也做 no-op（消费事件但不关闭，防止误触跳过结算）。
+  const { ref } = useDialogBase(isOpen, () => { /* no-op */ }, true);
   const [narrative, setNarrative] = useState('');
   const [selectedAttr, setSelectedAttr] = useState<AttributeId>('knowledge');
   const [claimed, setClaimed] = useState(false);
@@ -129,10 +130,11 @@ export function VictoryModal({ isOpen, onClose }: Props) {
   // R18：portal 到 body（页面内容层 z 语境压不过底导，结算屏不该露导航）
   return createPortal(
     <motion.div
+      ref={ref} role="dialog" aria-modal="true" aria-label="击破结算"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+      className={`fixed inset-0 ${zClass.confirm} flex items-center justify-center p-4 outline-none`}
       style={{ background: 'rgba(0,0,0,0.95)' }}
     >
       <motion.div
@@ -185,7 +187,7 @@ export function VictoryModal({ isOpen, onClose }: Props) {
         {/* Reward selection */}
         {!claimed ? (
           <div>
-            <p className="text-gray-400 text-sm italic mb-2">阴影消散，化为了你的力量</p>
+            <p className="text-[#9ca3af] text-sm italic mb-2">阴影消散，化为了你的力量</p>
             {foe && (
               <p className="text-emerald-400 text-sm font-semibold mb-1">
                 HP 上限 +{hpReward}
@@ -227,7 +229,7 @@ export function VictoryModal({ isOpen, onClose }: Props) {
             ) : (
               // 没有可领的（对手已经结算过 / 存档里找不到）：以前一直转圈、按钮没反应、也没有出口（第 17 批）
               <div className="space-y-2 text-center">
-                <p className="text-xs text-gray-400">这场的奖励已经处理过了，或者找不到这场的对手。</p>
+                <p className="text-xs text-[#9ca3af]">这场的奖励已经处理过了，或者找不到这场的对手。</p>
                 <button
                   onClick={() => { void repairOrphanVictory().finally(onClose); }}
                   className="w-full py-3 rounded-xl text-white font-bold text-sm"

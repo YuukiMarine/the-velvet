@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { BackButton } from '@/components/BackButton';
 import { PageTitle } from '@/components/PageTitle';
 import { P3PageHeader } from '@/components/p3r/kit';
-import { P5Collage, P5R, P5Slab, P5Star, P5SubBar, type CollageTile } from '@/components/p5r/kit';
+import { P5Collage, P5CollageTitle, P5R, P5Slab, P5Star, P5SubBar, type CollageTile } from '@/components/p5r/kit';
 import type { Skin } from './shared';
 
 const TILES: Record<string, CollageTile[]> = {
@@ -33,7 +33,8 @@ export function TrialHeader({ skin, title, en, onBack, side }: { skin: Skin; tit
             <span aria-hidden className="h-0 w-0 border-y-[7px] border-y-transparent border-r-[11px]" style={{ borderRightColor: '#050505' }} />
           </button>
           <div className="t">
-            <P5Collage size={30} tiles={TILES[title]} />
+            {/* 主题包改过名字的，查不到配好的那几块，按通用排法剪 */}
+            {TILES[title] ? <P5Collage size={30} tiles={TILES[title]} /> : <P5CollageTitle text={title} size={30} />}
             <div className="mt-2 pl-9"><P5SubBar segs={[{ t: en.toUpperCase() }]} star={false} rot={-1.2} className="!px-2.5 !py-0.5" /></div>
           </div>
           {right}

@@ -10,7 +10,7 @@ import { TarotCardSVG } from '@/components/astrology/TarotCardSVG';
 import { SheetModal } from '@/components/SheetModal';
 import { Field, SheetActions } from '@/ui/dialog/parts';
 import { Waiting } from './ConfidantCreateModal';
-import { Lead, Notice, OverDetail } from './PactModals';
+import { Lead, Notice } from './PactModals';
 
 type Stage = 'celebrate' | 'input' | 'thinking' | 'preview' | 'done' | 'error';
 
@@ -146,7 +146,6 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, onClos
   return (
     <SheetModal isOpen={isOpen} onClose={onClose} title={stage === 'celebrate' ? '亲密度升级' : '星移'} busy={stage === 'thinking'} footer={footer}>
       <div>
-        <OverDetail />
         <motion.div key={stage} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.16 }} className="space-y-4">
           {/* ── 恭喜阶段 ─────────────────────────── */}
           {stage === 'celebrate' && (

@@ -1,0 +1,136 @@
+/* 羁绊之影的战斗窗（CoopShadowBattleModal.tsx）：上半是对手的画面 .hu，下面的技能列表借羁绊能力那一套行（rank-plate.css 的 .rk-abs）。
+   画面一直是夜里：底色写死，不跟日夜走 */
+.hu { position: relative; height: 236px; overflow: hidden; border-radius: 16px; background: #0c1020; color: #fff; isolation: isolate; }
+.hu p { margin: 0; }
+.hu-bg, .hu-gh { position: absolute; z-index: -1; pointer-events: none; font-style: normal; }
+.hu-bg { inset: 0; }
+.hu-gh { left: 10px; bottom: 34px; color: rgb(255 255 255 / .07); font-size: 74px; font-weight: 900; line-height: 1; letter-spacing: -.04em; white-space: nowrap; }
+.hu-pic { position: absolute; right: 8px; top: 18px; line-height: 0; }
+/* 没识破：只剩剪影。黑底的几套（黄频道、素的）剪影要提亮一点，不然整个看不见 */
+.hu[data-veil] .hu-pic { filter: brightness(0) invert(.36); }
+[data-form="p3"] .hu[data-veil] .hu-pic, [data-form="p5"] .hu[data-veil] .hu-pic { filter: brightness(.12) contrast(1.3); }
+.hu-nm { position: absolute; left: 14px; top: 16px; max-width: 72%; font-size: 17px; font-weight: 900; line-height: 1.35; }
+.hu-wk { position: absolute; left: 16px; top: 56px; display: flex; align-items: baseline; gap: 6px; font-size: 15px; font-weight: 900; }
+.hu-wk small { font-size: 12px; opacity: .8; }
+.hu-no { position: absolute; left: 16px; bottom: 34px; display: flex; align-items: baseline; gap: 5px; line-height: 1; font-variant-numeric: tabular-nums; }
+.hu-no small { font-size: 13px; font-weight: 800; }
+.hu-no b { font-size: 34px; font-weight: 900; }
+.hu-no span { font-size: 13px; opacity: .75; }
+.hu-hp { position: absolute; left: 16px; right: 16px; bottom: 16px; height: 10px; overflow: hidden; border-radius: 99px; background: rgb(255 255 255 / .16); }
+.hu-hp > i { display: block; width: var(--hp); height: 100%; background: #e8344f; transition: width .4s cubic-bezier(.2, .8, .3, 1); }
+/* COMBO：没满只闪一下，满了一直挂着 */
+.hu-co { position: absolute; right: 14px; bottom: 36px; z-index: 2; display: flex; align-items: baseline; gap: 6px; font-weight: 900; line-height: 1; }
+.hu-co b { font-size: 30px; }
+.hu-co small { font-size: 13px; }
+.hu-dm { position: absolute; right: 40px; top: 74px; z-index: 3; font-size: 44px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.hu-dm small { display: block; font-size: 16px; }
+@media (prefers-reduced-motion: no-preference) {
+  :where(.vs:not([data-still])) .hu-dm { animation: hu-dm .9s cubic-bezier(.2, 1.4, .4, 1) both; }
+  :where(.vs:not([data-still])) .hu-co { animation: hu-co .26s cubic-bezier(.2, 1.4, .4, 1) both; }
+  :where(.vs:not([data-still])) .hu[data-hit] .hu-pic { animation: hu-hit .28s linear; }
+  :where(.vs:not([data-still])) .hu[data-in] .hu-pic { animation: hu-in .7s cubic-bezier(.2, .9, .3, 1) both; }
+  :where(.vs:not([data-still])) .hu[data-in] :is(.hu-nm, .hu-gh) { animation: hu-slide .34s .3s cubic-bezier(.16, 1, .3, 1) both; }
+}
+@keyframes hu-dm { 0% { opacity: 0; scale: 2.6; } 14%, 78% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1; translate: 0 -16px; } }
+@keyframes hu-co { from { opacity: 0; scale: 2; } }
+@keyframes hu-hit { 20% { translate: -9px 3px; } 45% { translate: 8px -4px; } 70% { translate: -4px 0; } }
+@keyframes hu-in { from { opacity: 0; scale: .3; } 60% { opacity: 1; scale: 1.18; } }
+@keyframes hu-slide { from { opacity: 0; translate: -60px 0; } }
+/* 现身那一段：整块拉高，影子站到中间 */
+.hu[data-in] { height: min(54vh, 440px); }
+.hu[data-in] .hu-pic { right: auto; left: 50%; top: 45%; transform: translate(-50%, -50%); }
+
+/* 技能行的右边：威力 / 几回合；整行是一个按钮 */
+.hu-sk li { transition: scale .1s; }
+.hu-sk li:has(button:active:not(:disabled)) { scale: .985; }
+.hu-sk li[data-off] > :not(button) { opacity: .45; }
+.hu-sk .rk-tx { flex: 1; }
+.hu-sk button { position: absolute; inset: 0; border: 0; background: none; }
+.hu-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.hu-tags i { padding: 0 6px; border-radius: 4px; background: rgb(127 127 127 / .22); font-size: 12px; font-style: normal; font-weight: 800; line-height: 18px; }
+.hu-pw { flex: none; text-align: right; line-height: 1; }
+.hu-pw small { display: block; font-size: 12px; font-weight: 700; opacity: .8; }
+.hu-pw b { font-size: 25px; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+/* 战斗记录 */
+.hu-log { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.45; }
+.hu-log li { display: flex; align-items: baseline; gap: 10px; }
+.hu-log li > span { flex: 1; min-width: 0; }
+.hu-log b { font-weight: 900; }
+.hu-log em { flex: none; font-style: normal; font-weight: 900; font-variant-numeric: tabular-nums; }
+.hu-log small { flex: none; font-size: 12px; opacity: .7; font-variant-numeric: tabular-nums; }
+
+/* ── P3R：影时间，绿黑的场子和一轮黄月亮；敌人的名牌是左上角一条暗红斜带 ── */
+[data-form="p3"] .hu { margin: 0 -20px; border-radius: 0; background: #03161b; clip-path: polygon(0 12px, 100% 0, 100% calc(100% - 12px), 0 100%); }
+[data-form="p3"] .hu-bg { background: radial-gradient(circle at 76% 30%, #f7f49a 0 66px, rgba(201, 234, 93, .5) 67px, rgba(56, 158, 88, .3) 118px, transparent 190px), linear-gradient(180deg, #0a4a3b, #04211f 58%, #010b10); }
+[data-form="p3"] .hu-bg::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 74px; background: repeating-linear-gradient(97deg, rgba(80, 255, 170, .13) 0 1px, transparent 1px 26px), linear-gradient(180deg, transparent, #000 74%); }
+[data-form="p3"] .hu-gh { left: -8px; bottom: 26px; color: transparent; font: 400 italic 92px/1 "Velvet Blue Display", sans-serif; letter-spacing: -.05em; -webkit-text-stroke: 1.5px rgba(143, 255, 190, .3); }
+[data-form="p3"] .hu-nm { left: 0; top: 22px; padding: 3px 26px 4px 20px; background: #a30d2c; font-size: 18px; font-style: italic; clip-path: polygon(0 0, 100% 0, calc(100% - 15px) 100%, 0 100%); }
+[data-form="p3"] .hu-wk { left: 20px; top: 62px; font-style: italic; color: #fff; }
+[data-form="p3"] .hu-wk small { padding: 1px 8px; background: #0b0d22; color: var(--p3r-cyan); opacity: 1; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+[data-form="p3"] .hu-no { left: 20px; bottom: 40px; font-style: italic; }
+[data-form="p3"] .hu-no small { font: 400 italic 17px/1 "Velvet Blue Display", sans-serif; color: #7ef0c4; }
+[data-form="p3"] .hu-no b { font: 400 italic 45px/1 "Velvet Blue Display", sans-serif; letter-spacing: -.04em; }
+[data-form="p3"] .hu-hp { left: 20px; right: 20px; bottom: 24px; height: 9px; border-radius: 0; background: #000; outline: 1.5px solid #000; clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
+[data-form="p3"] .hu-hp > i { background: linear-gradient(90deg, #ff2f55 calc(100% - 6px), #fff calc(100% - 6px)); }
+[data-form="p3"] .hu-co { right: 20px; bottom: 42px; color: #0b0d22; padding: 4px 16px 4px 14px; background: #f4e73b; font-style: italic; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+[data-form="p3"] .hu-co :is(b, small) { font: 400 italic 26px/1 "Velvet Blue Display", sans-serif; letter-spacing: -.03em; }
+[data-form="p3"] .hu-co small { font-size: 17px; }
+[data-form="p3"] .hu-dm { font: 400 italic 60px/1 "Velvet Blue Display", sans-serif; letter-spacing: -.05em; -webkit-text-stroke: 5px #0b0d22; paint-order: stroke fill; }
+[data-form="p3"] .hu-dm small { font: inherit; font-size: 28px; color: #6de9ff; }
+[data-form="p3"] .hu-tags i { border-radius: 0; background: #12122c; color: var(--p3r-cyan); font-style: italic; clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); padding: 0 9px; }
+[data-form="p3"] .hu-tags i[data-hot] { background: #f4e73b; color: #0b0d22; }
+[data-form="p3"] .hu-pw { margin-right: 8px; }
+[data-form="p3"] .hu-pw b { font: 400 italic 30px/1 "Velvet Blue Display", sans-serif; color: var(--p3r-cyan); letter-spacing: -.03em; }
+[data-form="p3"] .hu-log em { color: var(--p3r-cyan); font-style: italic; }
+
+/* ── P4R：黑场子、黄绿的地板灯带，整块装在一圈荧光黄的框里；名牌是深灰牌子压一道红 ── */
+[data-form="p4"] .hu { margin: -8px -6px 0; border-radius: 18px; background: #0b0d08; }
+[data-form="p4"] .hu::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 5px #d9f000, inset 0 0 0 7px #e8112d; pointer-events: none; }
+[data-form="p4"] .hu-bg { background: linear-gradient(180deg, #0b0d08 46%, transparent 62%), repeating-linear-gradient(174deg, #d9f000 0 7px, #0b0d08 7px 15px, #ffb400 15px 19px, #0b0d08 19px 34px, #19c3d6 34px 37px, #0b0d08 37px 46px); }
+[data-form="p4"] .hu-gh { left: 14px; bottom: 96px; color: #23271a; font: 400 66px/1 "Velvet Yellow Display", serif; letter-spacing: -.02em; }
+[data-form="p4"] .hu-nm { left: 16px; top: 18px; padding: 3px 18px 5px 14px; border-radius: 7px 16px 16px 5px; background: #4a4a47; box-shadow: 0 3px 0 #e8112d; font: 700 18px/1.35 var(--p4-display-font, serif); transform: rotate(-4deg); }
+[data-form="p4"] .hu-wk { left: 20px; top: 66px; }
+[data-form="p4"] .hu-wk small { padding: 1px 9px; border-radius: 99px; background: #d9f000; color: #17150c; opacity: 1; }
+[data-form="p4"] .hu-no { left: 18px; bottom: 38px; padding: 2px 12px 3px 10px; border-radius: 6px; background: rgb(11 13 8 / .86); }
+[data-form="p4"] .hu-no small { font: 400 16px/1 "Velvet Yellow Display", serif; color: #d9f000; }
+[data-form="p4"] .hu-no b { font: 400 36px/1 "Velvet Yellow Display", serif; }
+[data-form="p4"] .hu-hp { left: 18px; right: 18px; bottom: 20px; height: 12px; border-radius: 0; background: #0b0d08; box-shadow: 0 0 0 2px #0b0d08; transform: skewX(-20deg); }
+[data-form="p4"] .hu-hp > i { background: linear-gradient(180deg, #7ff0ff, #19b7dd 55%); }
+[data-form="p4"] .hu-co { right: 18px; bottom: 42px; padding: 3px 16px 6px; background: linear-gradient(180deg, #ffb000, #ff7a00); color: #17150c; transform: rotate(-7deg); border-radius: 99px; box-shadow: 0 0 0 3px #fff200; }
+[data-form="p4"] .hu-co b { font: 400 32px/1 "Velvet Yellow Display", serif; }
+[data-form="p4"] .hu-co small { font: 400 15px/1 "Velvet Yellow Display", serif; }
+[data-form="p4"] .hu-dm { color: #fff200; font: 400 58px/1 "Velvet Yellow Display", serif; -webkit-text-stroke: 7px #17150c; paint-order: stroke fill; transform: rotate(-6deg); }
+[data-form="p4"] .hu-dm small { font: inherit; font-size: 24px; color: #ff9b1a; }
+[data-form="p4"] .hu-tags i { border-radius: 99px; background: #2d2a25; color: #fff200; padding: 0 9px; }
+[data-form="p4"] .hu-tags i[data-hot] { background: #f9a80a; color: #1b1812; }
+[data-form="p4"] .hu-pw { margin-right: 8px; }
+[data-form="p4"] .hu-pw b { font: 400 30px/1 "Velvet Yellow Display", serif; }
+[data-form="p4"] .hu-pw small { margin-top: 5px; }
+:root.dark [data-form="p4"] .hu-tags i { background: var(--p4-n-well, #140b2e); color: var(--p4-n-gold, #f5c76b); }
+:root.dark [data-form="p4"] .hu-tags i[data-hot] { background: var(--p4-n-gold, #f5c76b); color: var(--p4-n-deep, #1a0f38); }
+
+/* ── P5：红底黑影，裂开的白线；名牌黑底白框斜着贴，数字是撕下来的白字 ── */
+[data-form="p5"] .hu { margin: -14px -11px 0; border-radius: 0; background: #000; clip-path: polygon(0 9px, 38% 2px, 38.500% 7px, 100% 0, calc(100% - 4px) 62%, 100% 62.500%, 99% calc(100% - 6px), 57% 100%, 56.500% calc(100% - 5px), 3px calc(100% - 2px)); }
+[data-form="p5"] .hu-bg { background: conic-gradient(from 8deg at 72% 46%, #c30010 0 7deg, #7d0009 7deg 19deg, #c30010 19deg 31deg, #000 31deg 37deg, #c30010 37deg 61deg, #7d0009 61deg 70deg, #c30010 70deg 96deg, #000 96deg 104deg, #c30010 104deg 139deg, #7d0009 139deg 152deg, #c30010 152deg 181deg, #000 181deg 188deg, #c30010 188deg 226deg, #7d0009 226deg 240deg, #c30010 240deg 268deg, #000 268deg 277deg, #c30010 277deg 311deg, #7d0009 311deg 322deg, #c30010 322deg); }
+[data-form="p5"] .hu-bg::after { content: ""; position: absolute; inset: auto 0 0; height: 96px; background: #000; clip-path: polygon(0 34%, 44% 20%, 45% 27%, 100% 0, 100% 100%, 0 100%); }
+[data-form="p5"] .hu-gh { display: none; }
+[data-form="p5"] .hu-pic { right: 6px; top: 6px; }
+[data-form="p5"] .hu-nm { left: 12px; top: 22px; padding: 4px 18px 5px 14px; background: #000; font: 900 18px/1.35 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; transform: rotate(-5deg); clip-path: polygon(0 5px, 100% 0, calc(100% - 7px) 100%, 5px calc(100% - 2px)); }
+[data-form="p5"] .hu-wk { left: 20px; top: 76px; transform: rotate(-5deg); padding: 1px 10px 2px 2px; background: #fff; color: #000; clip-path: polygon(2px 0, 100% 3px, calc(100% - 5px) 100%, 0 calc(100% - 1px)); }
+[data-form="p5"] .hu-wk small { padding: 1px 7px; background: #000; color: #fff; opacity: 1; }
+[data-form="p5"] .hu-no { left: 18px; bottom: 40px; }
+[data-form="p5"] .hu-no small { font: 400 italic 20px/1 "Velvet Red Fat", sans-serif; color: #f3ee22; }
+[data-form="p5"] .hu-no b { font: 400 italic 42px/1 "Velvet Red Fat", sans-serif; }
+[data-form="p5"] .hu-hp { left: 16px; right: 16px; bottom: 19px; height: 15px; border-radius: 0; padding: 3px; background: #fff; clip-path: polygon(0 3px, 100% 0, calc(100% - 6px) 100%, 4px calc(100% - 1px)); }
+[data-form="p5"] .hu-hp::before { content: ""; position: absolute; inset: 3px; background: #000; }
+[data-form="p5"] .hu-hp > i { position: relative; background: #e6001a; }
+[data-form="p5"] .hu-co { right: 14px; bottom: 44px; padding: 4px 16px 5px 12px; background: #fff; color: #000; transform: rotate(-6deg); box-shadow: none; clip-path: polygon(0 4px, 100% 0, calc(100% - 8px) 100%, 5px calc(100% - 3px)); }
+[data-form="p5"] .hu-co b { font: 400 italic 32px/1 "Velvet Red Fat", sans-serif; color: #d40010; }
+[data-form="p5"] .hu-co small { font: 400 19px/1 "Velvet Red Slab", sans-serif; }
+[data-form="p5"] .hu-dm { font: 400 italic 62px/1 "Velvet Red Fat", sans-serif; color: #fff; -webkit-text-stroke: 9px #000; paint-order: stroke fill; transform: rotate(-7deg); }
+[data-form="p5"] .hu-dm small { font: 400 27px/1 "Velvet Red Slab", sans-serif; color: #ff2338; }
+[data-form="p5"] .hu-tags i { border-radius: 0; background: #fff; color: #000; clip-path: polygon(0 2px, 100% 0, calc(100% - 4px) 100%, 3px calc(100% - 1px)); padding: 0 8px; }
+[data-form="p5"] .hu-tags i[data-hot] { background: var(--p5-red-lit, #d40010); color: #fff; }
+[data-form="p5"] .hu-pw { margin-right: 6px; }
+[data-form="p5"] .hu-pw b { font: 400 italic 29px/1 "Velvet Red Fat", sans-serif; color: #f3ee22; }

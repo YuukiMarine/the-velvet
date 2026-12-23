@@ -13,6 +13,7 @@
  *   Lv 5: 18     Lv 10: 100
  */
 
+import { copyTable } from '@/i18n/core';
 import type { AttributeId, AttributeNames, ConfidantBuff, ConfidantBuffKind } from '@/types';
 import { MAJOR_ARCANA, TAROT_BY_ID } from '@/constants/tarot';
 
@@ -54,7 +55,7 @@ export const INTIMACY_THRESHOLDS = [0, 4, 9, 16, 25, 36, 50, 70, 95, 125, 160] a
 export const MAX_INTIMACY = 10;
 
 /** 等级称谓 */
-export const INTIMACY_LABELS: Record<number, string> = {
+export const INTIMACY_LABELS: Record<number, string> = copyTable({
   0: '初见',
   1: '初识',
   2: '熟面孔',
@@ -66,7 +67,7 @@ export const INTIMACY_LABELS: Record<number, string> = {
   8: '共鸣',
   9: '灵魂伙伴',
   10: '圆满',
-};
+});
 
 /** 22 张大阿卡纳中的有效 ID 列表（用于唯一性校验） */
 export const MAJOR_ARCANA_IDS: string[] = MAJOR_ARCANA.map(c => c.id);

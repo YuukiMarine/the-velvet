@@ -5,12 +5,11 @@
  *       再选自己这条待办加到哪个属性、几点（本机偏好，不上服务器）。
  * 回应：看清对方的约定；不同目标时写自己要做的事；选属性和点数；接受或婉拒。
  */
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { proposePact, answerPact, DEFAULT_PACT_PREFS, type PactPrefs } from '@/services/pactSync';
 import { PACT_TITLE_MAX } from '@/services/coopPacts';
 import { PACT_DAYS_OPTIONS, addDays, partnerNameOf } from '@/utils/pactLogic';
-import { Z } from '@/utils/zIndex';
 import type { AttributeId, CoopPact, PactKind, PactMode } from '@/types';
 import { SheetModal } from '@/components/SheetModal';
 import { Stepper } from '@/components/Stepper';
@@ -25,19 +24,6 @@ export function describePactTerms(p: { kind: PactKind; mode: PactMode; days: num
   const when = p.kind === 'daily' ? (p.days ? `每天打卡 · ${p.days} 天` : '每天打卡 · 不设期限') : `一次性目标 · ${p.deadline ? `${md(p.deadline)}前` : '无截止日'}`;
   return `${when} · ${p.mode === 'same' ? '共同目标' : '各做各的'}`;
 }
-
-/**
- * 放在弹窗内容里的隐形记号：把所在那层抬到同伴详情（z-150）和通知（z-180）上面。
- * 那两个还是自己铺的高层，标准弹窗（z-50 / 60）从它们里面点开会被整张盖住；等它们也换成 SheetModal，这个就能删。
- */
-export const OverDetail = () => {
-  const ref = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const layer = ref.current?.closest<HTMLElement>('.vs, .vd');
-    if (layer) layer.style.zIndex = String(Z.system + (layer.matches('.vd') ? 60 : 50));
-  }, []);
-  return <i ref={ref} hidden />;
-};
 
 /** 只有一句话的那几屏：送出了、没成、已经处理过 */
 export const Notice = ({ icon, title, children }: { icon: ReactNode; title?: ReactNode; children?: ReactNode }) => (
@@ -63,7 +49,6 @@ export function PactShell({ open, onClose, title, subtitle, children, footer, bu
   return (
     <SheetModal isOpen={open} onClose={onClose} title="一起进步" position={footer ? 'bottom' : 'center'} footer={footer} busy={busy}>
       <div className="space-y-4">
-        <OverDetail />
         {title && <Lead title={title}>{subtitle}</Lead>}
         {children}
       </div>

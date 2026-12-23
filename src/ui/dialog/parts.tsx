@@ -40,7 +40,7 @@ export const FormNote = ({ children }: { children?: ReactNode }) => {
 
 /** 放进 SheetModal 的 footer：左取消、右主操作 */
 export const SheetActions = ({ ok, onOk, onCancel, cancel, busy = false, disabled = false, danger = false }: {
-  ok: ReactNode; onOk: () => void; onCancel?: () => void; cancel?: string; busy?: boolean; disabled?: boolean; danger?: boolean;
+  ok: ReactNode; onOk: () => void; onCancel?: () => void; cancel?: ReactNode; busy?: boolean; disabled?: boolean; danger?: boolean;
 }) => (
   <div className="flex gap-3">
     {onCancel && <button type="button" onClick={onCancel} disabled={busy} className="flex-1 rounded-xl bg-gray-100 disabled:opacity-50 dark:bg-gray-800">{cancel ?? t('dialog.cancel')}</button>}

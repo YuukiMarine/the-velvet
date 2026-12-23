@@ -11,12 +11,14 @@
  * 第 8 轮：借来的面具（组织队友展示的面具，每周带进 3 场；一场里第一次用时记一场）排在面具切换栏的最后一格，
  *         ‹ › 或左右划切过去，技能区换成借来的技能；出战位（防御克制、自己面具的被动）不变
  */
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
-import { useBackHandler } from '@/utils/useBackHandler';
+import { zClass } from '@/utils/zIndex';
+import { useDialogBase } from '@/ui/dialog/base';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { AttributeId, PersonaSkill, MobSpec } from '@/types';
 import { triggerLightHaptic, playSound } from '@/utils/feedback';
 import { SKILL_EFFECT_MAP } from '@/constants';
@@ -163,11 +165,12 @@ export function BattleModal({ isOpen, onClose, onVictory, encounter, onEncounter
   const attrNamesMap = settings.attributeNames as Record<AttributeId, string>;
   const snap = engineRef.current?.snapshot ?? null;
 
-  // Android 返回键：对齐 ✕ 撤退语义
-  useBackHandler(isOpen, () => {
-    if (phase === 'battle_start' || showBattleFinishAnim || qteOpen) return;
-    setShowRetreatConfirm(v => !v);
-  });
+  /** 这一屏真的画出来了（开场那一帧引擎还没建好） */
+  const shown = isOpen && !!persona && !!battleState && !!snap && (isEncounter || !!shadow);
+  /** 开场 / 收尾 / 拔河这几段不许撤退 */
+  const noRetreat = phase === 'battle_start' || showBattleFinishAnim || qteOpen;
+  // 返回键 / ESC：对齐 ✕ 撤退语义（确认窗开着时归它自己管，再按一次就是「继续战斗」）
+  const { ref } = useDialogBase(shown, () => { if (!noRetreat) setShowRetreatConfirm(true); });
 
   // 登塔统计回写（回顾用）：任何一场战斗收尾时调用一次
   const recordTowerStats = useCallback(() => {
@@ -754,8 +757,41 @@ export function BattleModal({ isOpen, onClose, onVictory, encounter, onEncounter
     setQteOpen(true);
   };
 
-  if (!isOpen || !persona || !battleState || !snap) return null;
-  if (!isEncounter && !shadow) return null;
+  // ── 撤退确认：四种局面，代价各不相同 ──────────────────
+  const retreat = isEncounter
+    ? {
+        icon: '💨', title: '撤离节点？', ok: '撤离', danger: false,
+        text: '退回塔层地图。这只影会恢复元气，今晚仍可重新挑战该节点。',
+        run: () => { recordTowerStats(); onEncounterEnd?.('retreat'); },
+      }
+    : stratum
+      ? { icon: '🌑', title: '暂时撤离心魔？', ok: '撤离', danger: true, text: '对它造成的伤害会保留。今晚体力尚存时仍可再次挑战。', run: recordTowerStats }
+      : actionsTakenRef.current === 0
+        ? {
+            icon: '🔄', title: '重整旗鼓？', ok: '重整旗鼓', danger: false,
+            text: '你还未出手，可以先撤退准备一下。本次挑战机会将保留。',
+            run: () => {
+              const bs = useAppStore.getState().battleState;
+              if (bs) saveBattleState({ ...bs, status: 'idle', lastChallengeDate: undefined });
+            },
+          }
+        : { icon: '🌑', title: '确认撤退？', ok: '撤退', danger: true, text: '今天的影时间挑战将会结束，明天才能再次进入战斗。', run: () => { endBattleSession(); } };
+  // 确认窗跟战斗画面并排放、一直挂着：撤退的那一下战斗画面立刻没了，它的退场照样播完
+  const shell = (stage: ReactNode) => (
+    <>
+      {stage}
+      <ConfirmDialog
+        isOpen={shown && showRetreatConfirm && !noRetreat}
+        title={retreat.title} description={retreat.text} icon={retreat.icon} tone={retreat.danger ? 'danger' : 'default'}
+        confirmText={retreat.ok} cancelText="继续战斗"
+        onConfirm={() => { setShowRetreatConfirm(false); retreat.run(); onClose(); }}
+        onCancel={() => setShowRetreatConfirm(false)}
+      />
+    </>
+  );
+
+  if (!isOpen || !persona || !battleState || !snap) return shell(null);
+  if (!isEncounter && !shadow) return shell(null);
   const foeName = isEncounter ? encounter!.mob.name : shadow!.name;
   const foeLevel = isEncounter ? encounter!.level : shadow!.level;
 
@@ -803,12 +839,13 @@ export function BattleModal({ isOpen, onClose, onVictory, encounter, onEncounter
 
   // R18：portal 到 body——原在页面内容层（z-10 语境）里，z-50 压不过底部导航（z-40），
   // 导航条会悬在技能面板/好友援助上（矮屏「按不到」上报的元凶之一）
-  return createPortal(
+  return shell(createPortal(
     <motion.div
+      ref={ref} role="dialog" aria-modal="true" aria-label={`战斗 · ${foeName}`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex flex-col overflow-hidden"
+      className={`fixed inset-0 ${zClass.modal} flex flex-col overflow-hidden outline-none`}
       style={{ background: 'linear-gradient(180deg, #0a0014 0%, #1a0030 50%, #0a0014 100%)' }}
     >
       {/* 质感层（批2c-i）：噪点 + 幽灵字 */}
@@ -852,123 +889,6 @@ export function BattleModal({ isOpen, onClose, onVictory, encounter, onEncounter
               <IconMask size={13} className="shrink-0 text-violet-200" />
               {maskHint}
             </span>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* 撤退确认 */}
-      <AnimatePresence>
-        {showRetreatConfirm && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="absolute inset-0 z-20 flex items-center justify-center p-6"
-            style={{ background: 'rgba(0,0,0,0.85)' }}
-          >
-            <motion.div
-              initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.85, opacity: 0 }}
-              className="w-full max-w-xs rounded-2xl p-6 text-center space-y-4"
-              style={{ background: 'rgba(10,0,30,0.95)', border: '1px solid rgb(var(--color-battle-bright-rgb) / 0.4)' }}
-            >
-              {isEncounter ? (
-                <>
-                  <p className="text-2xl">💨</p>
-                  <p className="text-white font-bold text-base">撤离节点？</p>
-                  <p className="text-gray-400 text-sm leading-relaxed">退回塔层地图。这只影会恢复元气，<br />今晚仍可重新挑战该节点。</p>
-                  <div className="flex gap-3 pt-1">
-                    <button
-                      onClick={() => setShowRetreatConfirm(false)}
-                      className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-gray-300"
-                      style={{ background: 'rgba(255,255,255,0.1)' }}
-                    >
-                      继续战斗
-                    </button>
-                    <button
-                      onClick={() => {
-                        setShowRetreatConfirm(false);
-                        recordTowerStats();
-                        onEncounterEnd?.('retreat');
-                        onClose();
-                      }}
-                      className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-purple-300"
-                      style={{ background: 'rgb(var(--color-battle-bright-rgb) / 0.2)', border: '1px solid rgb(var(--color-battle-bright-rgb) / 0.4)' }}
-                    >
-                      撤离
-                    </button>
-                  </div>
-                </>
-              ) : stratum ? (
-                <>
-                  <p className="text-2xl">🌑</p>
-                  <p className="text-white font-bold text-base">暂时撤离心魔？</p>
-                  <p className="text-gray-400 text-sm leading-relaxed">对它造成的伤害会保留。<br />今晚体力尚存时仍可再次挑战。</p>
-                  <div className="flex gap-3 pt-1">
-                    <button
-                      onClick={() => setShowRetreatConfirm(false)}
-                      className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-gray-300"
-                      style={{ background: 'rgba(255,255,255,0.1)' }}
-                    >
-                      继续战斗
-                    </button>
-                    <button
-                      onClick={() => { setShowRetreatConfirm(false); recordTowerStats(); onClose(); }}
-                      className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-red-400"
-                      style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)' }}
-                    >
-                      撤离
-                    </button>
-                  </div>
-                </>
-              ) : actionsTakenRef.current === 0 ? (
-                <>
-                  <p className="text-2xl">🔄</p>
-                  <p className="text-white font-bold text-base">重整旗鼓？</p>
-                  <p className="text-gray-400 text-sm leading-relaxed">你还未出手，可以先撤退准备一下。<br />本次挑战机会将保留。</p>
-                  <div className="flex gap-3 pt-1">
-                    <button
-                      onClick={() => setShowRetreatConfirm(false)}
-                      className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-gray-300"
-                      style={{ background: 'rgba(255,255,255,0.1)' }}
-                    >
-                      继续战斗
-                    </button>
-                    <button
-                      onClick={() => {
-                        setShowRetreatConfirm(false);
-                        const bs = useAppStore.getState().battleState;
-                        if (bs) saveBattleState({ ...bs, status: 'idle', lastChallengeDate: undefined });
-                        onClose();
-                      }}
-                      className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-purple-300"
-                      style={{ background: 'rgb(var(--color-battle-bright-rgb) / 0.2)', border: '1px solid rgb(var(--color-battle-bright-rgb) / 0.4)' }}
-                    >
-                      重整旗鼓
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p className="text-2xl">🌑</p>
-                  <p className="text-white font-bold text-base">确认撤退？</p>
-                  <p className="text-gray-400 text-sm leading-relaxed">今天的影时间挑战将会结束，明天才能再次进入战斗。</p>
-                  <div className="flex gap-3 pt-1">
-                    <button
-                      onClick={() => setShowRetreatConfirm(false)}
-                      className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-gray-300"
-                      style={{ background: 'rgba(255,255,255,0.1)' }}
-                    >
-                      继续战斗
-                    </button>
-                    <button
-                      onClick={() => { setShowRetreatConfirm(false); endBattleSession(); onClose(); }}
-                      className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-red-400"
-                      style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)' }}
-                    >
-                      撤退
-                    </button>
-                  </div>
-                </>
-              )}
-            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -1032,14 +952,14 @@ export function BattleModal({ isOpen, onClose, onVictory, encounter, onEncounter
         <div className="flex items-center justify-between">
           <button
             onClick={() => setShowRetreatConfirm(true)}
-            className="text-gray-400 text-sm px-2 py-1 rounded-lg"
+            className="text-[#9ca3af] text-sm px-2 py-1 rounded-lg"
             style={{ background: 'rgba(255,255,255,0.1)' }}
           >
             ✕ 撤退
           </button>
           <div className="text-center">
             <span className="text-red-400 font-bold text-sm">👁 {foeName}</span>
-            <span className="ml-2 text-gray-500 text-xs">Lv{foeLevel}</span>
+            <span className="ml-2 text-[#6b7280] text-xs">Lv{foeLevel}</span>
             {isPhase2 && <span className="ml-1 text-xs font-bold text-orange-400">{isPhase3 ? ' III' : ' II'}</span>}
           </div>
           <span
@@ -1083,9 +1003,9 @@ export function BattleModal({ isOpen, onClose, onVictory, encounter, onEncounter
         {/* ⑤ HP 条：斜切分段 + 破段闪光 */}
         <div className="relative">
           <div className="flex items-end justify-between mb-1">
-            <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-gray-500">HP</span>
+            <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#6b7280]">HP</span>
             <span className="text-sm font-black tabular-nums leading-none text-gray-200">
-              {snap.shadowHp}<span className="text-[10px] text-gray-500 font-bold">/{snap.shadowMaxHp}</span>
+              {snap.shadowHp}<span className="text-[10px] text-[#6b7280] font-bold">/{snap.shadowMaxHp}</span>
             </span>
           </div>
           <SlantGauge
@@ -1099,9 +1019,9 @@ export function BattleModal({ isOpen, onClose, onVictory, encounter, onEncounter
           {snap.shadowMaxHp2 !== undefined && (
             <div className="mt-1.5">
               <div className="flex items-end justify-between mb-1">
-                <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-gray-500">HP·II{isPhase2 ? ' ▶' : ''}</span>
+                <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#6b7280]">HP·II{isPhase2 ? ' ▶' : ''}</span>
                 <span className="text-sm font-black tabular-nums leading-none text-gray-200">
-                  {snap.shadowHp2 ?? snap.shadowMaxHp2}<span className="text-[10px] text-gray-500 font-bold">/{snap.shadowMaxHp2}</span>
+                  {snap.shadowHp2 ?? snap.shadowMaxHp2}<span className="text-[10px] text-[#6b7280] font-bold">/{snap.shadowMaxHp2}</span>
                 </span>
               </div>
               <SlantGauge
@@ -1118,9 +1038,9 @@ export function BattleModal({ isOpen, onClose, onVictory, encounter, onEncounter
           {snap.shadowMaxHp3 !== undefined && (
             <div className="mt-1.5">
               <div className="flex items-end justify-between mb-1">
-                <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-gray-500">HP·III{isPhase3 ? ' ▶' : ''}</span>
+                <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#6b7280]">HP·III{isPhase3 ? ' ▶' : ''}</span>
                 <span className="text-sm font-black tabular-nums leading-none text-gray-200">
-                  {snap.shadowHp3 ?? snap.shadowMaxHp3}<span className="text-[10px] text-gray-500 font-bold">/{snap.shadowMaxHp3}</span>
+                  {snap.shadowHp3 ?? snap.shadowMaxHp3}<span className="text-[10px] text-[#6b7280] font-bold">/{snap.shadowMaxHp3}</span>
                 </span>
               </div>
               <SlantGauge
@@ -1179,7 +1099,7 @@ export function BattleModal({ isOpen, onClose, onVictory, encounter, onEncounter
           <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} className="text-center">
             <p className="text-6xl mb-4">💀</p>
             <p className="text-white text-xl font-bold mb-2">影时间结束</p>
-            <p className="text-gray-400 text-sm mb-6">
+            <p className="text-[#9ca3af] text-sm mb-6">
               体力不支，被迫撤退。<br />对它造成的伤害将被保留——明晚再来。
             </p>
             <button
@@ -1371,7 +1291,7 @@ export function BattleModal({ isOpen, onClose, onVictory, encounter, onEncounter
                 })}
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
-                <span className="text-gray-400 text-xs whitespace-nowrap">HP {visibleHp}/{snap.playerMaxHp}</span>
+                <span className="text-[#9ca3af] text-xs whitespace-nowrap">HP {visibleHp}/{snap.playerMaxHp}</span>
                 <span className="inline-flex items-center gap-1 text-purple-400/70 text-xs whitespace-nowrap"><IconMask size={12} />{showBorrowed && borrowView ? borrowView.name : attrNamesMap[snap.activeMask]}</span>
                 {snap.guardCounterReady && (
                   <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap"
@@ -1746,7 +1666,7 @@ export function BattleModal({ isOpen, onClose, onVictory, encounter, onEncounter
                     })}
                   </>
                 ) : availableSkills.length === 0 ? (
-                  <p className="text-gray-500 text-sm text-center py-4">
+                  <p className="text-[#6b7280] text-sm text-center py-4">
                     提升{attrNamesMap[snap.activeMask]}等级以解锁技能
                   </p>
                 ) : (
@@ -1825,7 +1745,7 @@ export function BattleModal({ isOpen, onClose, onVictory, encounter, onEncounter
                                 )}
                                 <MasteryStars skill={skill} />
                               </span>
-                              <p className="mt-0.5 text-[11px] leading-snug text-gray-400">{skill.description}</p>
+                              <p className="mt-0.5 text-[11px] leading-snug text-[#9ca3af]">{skill.description}</p>
                             </div>
                             {/* 右：大数字 */}
                             <div className="flex flex-shrink-0 flex-col items-end justify-center py-1.5 pr-3">
@@ -1866,5 +1786,5 @@ export function BattleModal({ isOpen, onClose, onVictory, encounter, onEncounter
       )}
     </motion.div>,
     document.body,
-  );
+  ));
 }

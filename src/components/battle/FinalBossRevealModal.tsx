@@ -17,7 +17,8 @@ import { playSound } from '@/utils/feedback';
 import { ShadowWarningOverlay } from '@/components/battle/ShadowWarningOverlay';
 import { LiveStreamPreview } from '@/components/battle/AwakeningOverlay';
 import { ModalPortal } from '@/components/ModalPortal';
-import { useBackHandler } from '@/utils/useBackHandler';
+import { useDialogBase } from '@/ui/dialog/base';
+import { zClass } from '@/utils/zIndex';
 import {
   useRevealJobs, startFinalJob, resumeFinalJob, retryFinalJob, ackFinalJob,
   REVEAL_EXIT_AFTER_MS, REVEAL_RESUME_LIMIT,
@@ -96,12 +97,8 @@ export function FinalBossRevealModal({ isOpen, onClose }: Props) {
     }
   }, [isOpen, job]);
 
-  useBackHandler(isOpen, () => {
-    if (warn) return;                 // 演出中不可回退
-    if (generating && !canLeave) return;
-    if (step === 'verdict') return;   // 判词页：只能往前走
-    onClose();
-  });
+  // 生成的头 30 秒和判词页都退不出去（判词页只能往前走）；预警演出那一段归 ShadowWarningOverlay 自己管，同样不给退
+  const { ref } = useDialogBase(isOpen && !warn, onClose, (generating && !canLeave) || step === 'verdict');
 
   const doGenerate = () => {
     setError('');
@@ -131,8 +128,9 @@ export function FinalBossRevealModal({ isOpen, onClose }: Props) {
       <AnimatePresence>
         {isOpen && !warn && (
           <motion.div
+            ref={ref} role="dialog" aria-modal="true" aria-label="顶阙 · 伪神显形"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4"
+            className={`fixed inset-0 ${zClass.modal} flex items-end sm:items-center justify-center p-4 outline-none`}
             style={{ background: 'rgba(0,0,0,0.94)' }}
             onClick={e => {
               if ((generating && !canLeave) || step === 'verdict') return;
@@ -182,6 +180,7 @@ export function FinalBossRevealModal({ isOpen, onClose }: Props) {
                     >
                       <p className="text-center text-[11px] text-amber-200/45">它读得很慢。可以先去别处，读完了会回来找你。</p>
                       <button
+                        disabled={!canLeave}
                         onClick={onClose}
                         className="w-full py-2.5 rounded-xl text-sm text-amber-100"
                         style={{ background: 'rgba(232,182,76,0.12)', border: '1px solid rgba(232,182,76,0.35)' }}

@@ -29,7 +29,7 @@ export const COOP_SHADOW_POOL: CoopShadowArchetype[] = [
     description: '吞噬彼此信心的重雾，喜欢在安静的时刻出现。',
     weakness: 'kindness',
     accent: '#10B981',
-    line: '"你们真的知道彼此吗？"',
+    line: '“你们真的知道彼此吗？”',
   },
   {
     id: 'coop:apathy',
@@ -37,7 +37,7 @@ export const COOP_SHADOW_POOL: CoopShadowArchetype[] = [
     description: '把炽热变成冷水的无形之物，偏爱长时间的沉默。',
     weakness: 'guts',
     accent: '#EF4444',
-    line: '"让一切停下来吧。"',
+    line: '“让一切停下来吧。”',
   },
   {
     id: 'coop:envy',
@@ -45,15 +45,15 @@ export const COOP_SHADOW_POOL: CoopShadowArchetype[] = [
     description: '从沉默的缝隙里钻出的刺，最会抓对方的影子去吓你。',
     weakness: 'charm',
     accent: '#EC4899',
-    line: '"Ta 一定藏着什么。"',
+    line: '“Ta 一定藏着什么。”',
   },
   {
     id: 'coop:entropy',
     names: ['谬误的档案', '错乱的方程'],
-    description: '逐渐把"在意"稀释成空白；在它足够厚之前几乎看不见。',
+    description: '逐渐把“在意”稀释成空白；在它足够厚之前几乎看不见。',
     weakness: 'knowledge',
     accent: '#3B82F6',
-    line: '"不用刻意去记。"',
+    line: '“不用刻意去记。”',
   },
   {
     id: 'coop:inertia',
@@ -61,7 +61,7 @@ export const COOP_SHADOW_POOL: CoopShadowArchetype[] = [
     description: '每次想好好表达就绊住你的那股力气，专挑关键时刻发作。',
     weakness: 'dexterity',
     accent: '#F59E0B',
-    line: '"你永远说不对那一句。"',
+    line: '“你永远说不对那一句。”',
   },
 ];
 

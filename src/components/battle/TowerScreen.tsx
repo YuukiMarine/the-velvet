@@ -6,28 +6,29 @@
  *     今晚的增益、弹药、勤勉的光辉（点了全恢复）、心魔还剩多少；满月心魔 / 深渊周常各一行字。
  *   · 中间：常驻整屏的塔图（RouteMap）：走过的实线、能去的流动光轨、远处虚线、三层以外压雾、心魔钉在塔顶。
  *   · 底部：「选择前路」能去的房间一字排开；点房间（地图上或下面）先弹侦察卡，确认了才进。
- * 战斗（Shadow / 强敌 / 心魔）通过 onRequestBattle 委托给 BattleArena（BattleModal z-50 叠于本屏之上，盖着时动画定格）。
+ * 战斗（Shadow / 强敌 / 心魔）通过 onRequestBattle 委托给 BattleArena（BattleModal 叠于本屏之上，盖着时动画定格）。
  * 配色：底色是区层色温（深渊暗金），强调色跟频道（towerKit）。
  */
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { AttributeId, MobSpec, StratumNode } from '@/types';
 import { ammoFromActivities } from '@/battle/preparation';
 import { rollMobSpec, absoluteFloor, reachableNodeIds } from '@/battle/tower';
-import { getTowerEvent, TOWER_EVENTS, TowerEvent, TowerEventEffect } from '@/battle/events';
+import { getTowerEvent, TOWER_EVENTS, TowerEventEffect } from '@/battle/events';
 import { ECHO_HEAL_PCT } from '@/battle/numbers';
 import { towerRelicBonus, AFFIX_POOL, type LootDrop } from '@/battle/loot';
 import { LootReveal } from '@/components/battle/LootReveal';
 import { rollPrepDraw } from '@/battle/preparation';
-import { buildMirrorQuiz, type MirrorQuestion } from '@/battle/quiz';
+import { buildMirrorQuiz } from '@/battle/quiz';
 import { playSound } from '@/utils/feedback';
-import { useBackHandler } from '@/utils/useBackHandler';
+import { zClass } from '@/utils/zIndex';
 import { useBoldness } from '@/utils/boldness';
 import { useUiChannel } from '@/ui/useUiChannel';
-import { TowerEventModal, TowerEchoModal, TowerQuizModal } from '@/components/battle/TowerModals';
+import { useDialogBase } from '@/ui/dialog/base';
+import { TowerEventModal, TowerEchoModal, TowerQuizModal, type TowerQuiz } from '@/components/battle/TowerModals';
 import { abyssRuleById, abyssRuleLabel, abyssWeeklyWeakAttribute } from '@/battle/abyssRules';
 import { weekKeyOf } from '@/battle/tower';
 import { memoryEchoCandidates, memoryEchoText, pickMemoryEcho } from '@/utils/towerMemory';
@@ -69,7 +70,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
 
   const [eventNode, setEventNode] = useState<StratumNode | null>(null);
   const [echoNode, setEchoNode] = useState<StratumNode | null>(null);
-  const [quiz, setQuiz] = useState<{ questions: MirrorQuestion[]; reward: number } | null>(null);
+  const [quiz, setQuiz] = useState<TowerQuiz | null>(null);
   // R17 #2：月匣从 toast 升格为开匣抽取仪式
   const [chestReveal, setChestReveal] = useState<{ drops: LootDrop[]; sp: number } | null>(null);
   // 第 9 轮：点了哪个房间（侦察卡）；位置变了 / 这一层走完了就收起来
@@ -78,7 +79,8 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
   const currentNodeId = stratum?.currentNodeId ?? null;
   useEffect(() => { setSelected(null); }, [currentNodeId, interactive]);
 
-  useBackHandler(open, () => {
+  const here = useIsPresent(); // 父级包在 AnimatePresence 里：淡出一开始就撒手，焦点好让给回顾窗
+  const { ref } = useDialogBase(open && here && !!stratum && !!battleState, () => {
     if (eventNode || echoNode || quiz) return; // 节点弹窗处理中不响应
     if (selected) { setSelected(null); return; } // 侦察卡开着：先收起来
     onClose();
@@ -268,6 +270,16 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
     await completeTowerNode(node.id);
   };
 
+  const eventNow = (() => {
+    const ev = eventNode?.eventPoolId ? getTowerEvent(eventNode.eventPoolId) : undefined;
+    // 批4：月相祭坛仅在「已加深且主影带词缀」时有意义——否则就地换成一个无条件事件
+    if (eventNode && ev?.id === 'moon-altar' && (stratum.deepenCount === 0 || (shadow?.affixes?.length ?? 0) === 0)) {
+      const pool = TOWER_EVENTS.filter(e => e.id !== 'moon-altar' && e.id !== 'diligence-trial');
+      return pool[Math.abs(eventNode.id.split('').reduce((s, c) => s + c.charCodeAt(0), 0)) % pool.length];
+    }
+    return ev ?? null;
+  })();
+
   const enter = async (node: StratumNode) => {
     setSelected(null);
     await handleSelectNode(node);
@@ -283,8 +295,9 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
 
   return createPortal(
     <motion.div
+      ref={ref} role="dialog" aria-modal="true" aria-label={`影时间高塔 · ${stratum.name}`}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      className={`fixed inset-0 z-[45] flex flex-col overflow-hidden text-white ${bold ? '' : 'tw-still'} ${covered ? 'tw-paused' : ''}`}
+      className={`fixed inset-0 ${zClass.trial} flex flex-col overflow-hidden text-white outline-none ${bold ? '' : 'tw-still'} ${covered ? 'tw-paused' : ''}`}
       style={{ background: `linear-gradient(180deg, ${pal.deep} 0%, #0a1030 46%, #060a22 100%)` }}
     >
       <TowerDeco skin={skin} />
@@ -469,32 +482,16 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
         </AnimatePresence>
       </div>
 
-      {/* ── 节点弹窗 ── */}
-      <AnimatePresence>
-        {eventNode?.eventPoolId && (() => {
-          let ev: TowerEvent | undefined = getTowerEvent(eventNode.eventPoolId!);
-          // 批4：月相祭坛仅在「已加深且主影带词缀」时有意义——否则就地换成一个无条件事件
-          if (ev?.id === 'moon-altar' && (stratum.deepenCount === 0 || (shadow?.affixes?.length ?? 0) === 0)) {
-            const pool = TOWER_EVENTS.filter(e => e.id !== 'moon-altar' && e.id !== 'diligence-trial');
-            ev = pool[Math.abs(eventNode.id.split('').reduce((s, c) => s + c.charCodeAt(0), 0)) % pool.length];
-          }
-          return ev ? (
-            <TowerEventModal
-              event={ev}
-              materialize={materializeEventText}
-              onResolve={(effects) => void applyEventEffects(effects)}
-              onFinish={() => void finishEvent()}
-              playerSp={battleState.sp}
-            />
-          ) : null;
-        })()}
-      </AnimatePresence>
-      <AnimatePresence>
-        {echoNode && <TowerEchoModal onChoose={(c) => void handleEchoChoose(c)} />}
-      </AnimatePresence>
-      <AnimatePresence>
-        {quiz && <TowerQuizModal questions={quiz.questions} reward={quiz.reward} onDone={(ok) => void handleQuizDone(ok)} />}
-      </AnimatePresence>
+      {/* ── 节点弹窗：都常挂着，按有没有内容开关（退场才播得出来） ── */}
+      <TowerEventModal
+        event={eventNow}
+        materialize={materializeEventText}
+        onResolve={(effects) => void applyEventEffects(effects)}
+        onFinish={() => void finishEvent()}
+        playerSp={battleState.sp}
+      />
+      <TowerEchoModal isOpen={!!echoNode} onChoose={(c) => void handleEchoChoose(c)} />
+      <TowerQuizModal quiz={quiz} onDone={(ok) => void handleQuizDone(ok)} />
       <AnimatePresence>
         {chestReveal && (
           <LootReveal

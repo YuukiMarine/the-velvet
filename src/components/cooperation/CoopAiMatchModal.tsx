@@ -22,7 +22,7 @@ import { useBackHandler } from '@/utils/useBackHandler';
 import { SheetModal } from '@/components/SheetModal';
 import { Chips, Field, SheetActions } from '@/ui/dialog/parts';
 import { LevelField, MatchedCard, MatchReading, StepBar, TRAIT_QUESTIONS, TraitQuestion, Waiting } from './ConfidantCreateModal';
-import { Notice, OverDetail } from './PactModals';
+import { Notice } from './PactModals';
 
 const ATTR_ORDER: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
 
@@ -147,7 +147,6 @@ export function CoopAiMatchModal({ isOpen, onClose, targetName, takenArcanaIds, 
   return (
     <SheetModal isOpen={isOpen} onClose={onClose} title="星象匹配" busy={stage === 'matching'} footer={footer}>
       <div>
-        <OverDetail />
         {(stage === 'description' || stage === 'trait') && (
           <div className="mb-4">
             <StepBar at={stage === 'trait' ? 1 + traitStep : 0} of={1 + TRAIT_QUESTIONS.length} note={stage === 'trait' ? `第 ${traitStep + 1} / ${TRAIT_QUESTIONS.length} 问 · ${TRAIT_QUESTIONS[traitStep].short}` : undefined} />

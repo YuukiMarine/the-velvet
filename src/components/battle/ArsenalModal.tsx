@@ -1,15 +1,12 @@
 /**
- * 批3 · 装备库（遗物 / 迷思 / 誓约 / 共鸣链）+ 阴影档案馆
- *
- * 战斗域暗面语言（warKit 斜切 + 噪点），从战场页进入。
+ * 批3 · 装备库（遗物 / 迷思 / 誓约 / 共鸣链）+ 阴影档案馆，从战场页进入。
  *  - 遗物：区层期栏位（Lv1期1 / Lv2-4期2 / Lv5期3），装备/卸下/分解转SP
  *  - 迷思：镶入普通技能（每技能1枚、誓约技不可镶、淬毒仅伤害/暴击）
  *  - 誓约：占技能槽、每 Persona 限1、完全可逆；LLM 按人设命名并缓存
  *  - 共鸣链：两两缔结，同时生效 1 条，仅战斗内生效
  */
-import { useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'motion/react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { usePresence } from 'motion/react';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { AttributeId, MythStone, OathStone, PersonaSkill, RelicInstance } from '@/types';
@@ -21,56 +18,52 @@ import {
 import { generateOathSkill } from '@/utils/battleAI';
 import { monthLabelOf } from '@/battle/moonBoss';
 import { playSound } from '@/utils/feedback';
-import { useBackHandler } from '@/utils/useBackHandler';
-import { slantPoly, NoiseLayer, IconOrb, IconMask, IconCrescent, IconBolt } from '@/components/battle/warKit';
+import { SheetModal } from '@/components/SheetModal';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { AltButton, Chips } from '@/ui/dialog/parts';
+import { LkToastHost, showLkToast } from '@/components/ledger/ui/toast';
+import { IconOrb, IconMask, IconCrescent, IconBolt } from '@/components/battle/warKit';
 
 const ATTR_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
 
-const QUALITY_STYLE = {
-  waning: { color: '#94a3b8', bg: 'rgba(148,163,184,0.16)', edge: 'rgba(148,163,184,0.4)' },
-  half:   { color: '#7dd3fc', bg: 'rgba(125,211,252,0.14)', edge: 'rgba(125,211,252,0.45)' },
-  full:   { color: '#fcd34d', bg: 'rgba(252,211,77,0.14)', edge: 'rgba(252,211,77,0.5)' },
-} as const;
+/**
+ * 战场页的写法是 `<AnimatePresence>{open && <弹窗/>}</AnimatePresence>`：弹窗一卸载，抽屉自己的退场就没了。
+ * 借外层的在场信号来开关抽屉，等它收完再真的卸载。
+ */
+export const useOpenWhilePresent = (): boolean => {
+  const [here, gone] = usePresence();
+  useEffect(() => {
+    if (here) return;
+    const t = setTimeout(() => gone?.(), 260);
+    return () => clearTimeout(t);
+  }, [here, gone]);
+  return here;
+};
+
+/** 品质三档：实色小牌配深字，三个频道的面板上都看得清 */
+const QUALITY_BG = { waning: '#b6c3d8', half: '#7dd3fc', full: '#fcd34d' } as const;
 
 type SectionKey = 'relic' | 'myth' | 'oath' | 'chain';
 
-function QualityChip({ quality }: { quality: RelicInstance['quality'] }) {
-  const st = QUALITY_STYLE[quality];
-  return (
-    <span className="flex-shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-black"
-          style={{ color: st.color, background: st.bg, clipPath: slantPoly(4), lineHeight: 1.2 }}>
-      <IconCrescent size={9} />{QUALITY_LABEL[quality]}
-    </span>
-  );
-}
+const Tag = ({ bg, ink = '#14203a', children }: { bg: string; ink?: string; children: ReactNode }) => (
+  <span className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-black leading-tight" style={{ background: bg, color: ink }}>{children}</span>
+);
+const Quality = ({ quality }: { quality: RelicInstance['quality'] }) => <Tag bg={QUALITY_BG[quality]}><IconCrescent size={11} />{QUALITY_LABEL[quality]}</Tag>;
 
-/** 双层法斜切卡（描边随品质/状态变化） */
-function Card({ edge, children, dim }: { edge: string; children: React.ReactNode; dim?: boolean }) {
-  return (
-    <div style={{ clipPath: slantPoly(10), background: edge, padding: 1, opacity: dim ? 0.55 : 1 }}>
-      <div style={{ clipPath: slantPoly(10), background: 'rgba(16,10,40,0.96)' }} className="px-3 py-2.5">
-        {children}
-      </div>
+/** 一件东西一行：左边名字和词条，右边操作 */
+const Item = ({ name, tag, text, note, dim, children }: { name: ReactNode; tag?: ReactNode; text: string; note?: ReactNode; dim?: boolean; children?: ReactNode }) => (
+  <div className={`vf-group flex items-center gap-2.5 !px-3.5 !py-3 ${dim ? 'opacity-60' : ''}`}>
+    <div className="min-w-0 flex-1">
+      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[15px] font-black leading-tight">{name}{tag}</p>
+      <p className="mt-1 text-[12px] leading-snug opacity-80">{text}</p>
+      {note && <p className="mt-1 text-[12px] font-bold leading-snug">{note}</p>}
     </div>
-  );
-}
-
-function ActionBtn({ label, onClick, tone = 'normal', disabled }: {
-  label: string; onClick: () => void; tone?: 'normal' | 'danger' | 'primary'; disabled?: boolean;
-}) {
-  const style = tone === 'danger'
-    ? { color: '#fca5a5', background: 'rgba(239,68,68,0.14)', border: '1px solid rgba(239,68,68,0.35)' }
-    : tone === 'primary'
-      ? { color: '#0b1020', background: 'linear-gradient(135deg,#7dd3fc,#38bdf8)', border: '1px solid rgba(125,211,252,0.6)' }
-      : { color: '#c7d2fe', background: 'rgba(99,102,241,0.16)', border: '1px solid rgba(99,102,241,0.4)' };
-  return (
-    <button onClick={onClick} disabled={disabled}
-            className="flex-shrink-0 px-2.5 py-1 text-[11px] font-black disabled:opacity-40"
-            style={{ ...style, clipPath: slantPoly(6) }}>
-      {label}
-    </button>
-  );
-}
+    {children && <div className="flex shrink-0 gap-1.5">{children}</div>}
+  </div>
+);
+const Main = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => <button type="button" onClick={onClick} className="vf-sm rounded-xl bg-primary text-white">{children}</button>;
+const Rule = ({ children }: { children: ReactNode }) => <p className="text-[12px] font-bold leading-relaxed opacity-80">{children}</p>;
+const Empty = ({ children }: { children: ReactNode }) => <p className="py-10 text-center text-[14px] opacity-80">{children}</p>;
 
 // ── 主体 ─────────────────────────────────────────────────────
 export function ArsenalModal({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -79,18 +72,13 @@ export function ArsenalModal({ open, onClose }: { open: boolean; onClose: () => 
     toggleEquipRelic, salvageRelic, socketMyth, unsocketMyth,
     equipOathStone, unequipOathStone, renameOathSkill, setActiveChain,
   } = useAppStore(useShallow(s => ({ persona: s.persona, battleState: s.battleState, stratum: s.stratum, settings: s.settings, toggleEquipRelic: s.toggleEquipRelic, salvageRelic: s.salvageRelic, socketMyth: s.socketMyth, unsocketMyth: s.unsocketMyth, equipOathStone: s.equipOathStone, unequipOathStone: s.unequipOathStone, renameOathSkill: s.renameOathSkill, setActiveChain: s.setActiveChain })));
+  const isOpen = useOpenWhilePresent() && open;
   const [section, setSection] = useState<SectionKey>('relic');
-  const [confirmSalvageId, setConfirmSalvageId] = useState<string | null>(null);
+  const [salvaging, setSalvaging] = useState<RelicInstance | null>(null);
   const [pickerMyth, setPickerMyth] = useState<MythStone | null>(null);
   const [pickerOath, setPickerOath] = useState<OathStone | null>(null);
   const [pickerAttr, setPickerAttr] = useState<AttributeId | null>(null);
   const [namingStoneId, setNamingStoneId] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-
-  useBackHandler(open, () => {
-    if (pickerMyth || pickerOath) { setPickerMyth(null); setPickerOath(null); setPickerAttr(null); return; }
-    onClose();
-  });
 
   const arsenal = battleState?.arsenal;
   const attrNames = settings.attributeNames as Record<AttributeId, string>;
@@ -109,13 +97,11 @@ export function ArsenalModal({ open, onClose }: { open: boolean; onClose: () => 
     return map;
   }, [persona, attrNames]);
 
-  const showToast = (t: string) => { setToast(t); setTimeout(() => setToast(null), 2000); };
-
-  if (!open) return null;
+  const showToast = (text: string, icon: 'check' | 'info' = 'check') => { showLkToast({ text, icon, ms: 2000 }); };
+  const closePicker = () => { setPickerMyth(null); setPickerOath(null); setPickerAttr(null); };
 
   const handleSalvage = async (r: RelicInstance) => {
-    if (confirmSalvageId !== r.id) { setConfirmSalvageId(r.id); return; }
-    setConfirmSalvageId(null);
+    setSalvaging(null);
     const sp = await salvageRelic(r.id);
     playSound('/battle-seal.mp3', 0.4);
     showToast(`「${RELIC_POOL[r.kind].name}」化作月尘 · +${sp} SP`);
@@ -124,10 +110,10 @@ export function ArsenalModal({ open, onClose }: { open: boolean; onClose: () => 
   const handleSocket = async (skill: PersonaSkill) => {
     if (!pickerMyth || !pickerAttr) return;
     const err = await socketMyth(pickerAttr, skill.level, pickerMyth.id);
-    if (err) { showToast(err); return; }
+    if (err) { showToast(err, 'info'); return; }
     playSound('/battle-seal.mp3', 0.5);
     showToast(`「${MYTH_POOL[pickerMyth.kind].name}」已镶入 ${skill.name}`);
-    setPickerMyth(null); setPickerAttr(null);
+    closePicker();
   };
 
   const handleOathEquip = async (skill: PersonaSkill) => {
@@ -135,9 +121,9 @@ export function ArsenalModal({ open, onClose }: { open: boolean; onClose: () => 
     const stone = pickerOath;
     const attr = pickerAttr;
     const err = await equipOathStone(attr, skill.level, stone.id);
-    if (err) { showToast(err); return; }
+    if (err) { showToast(err, 'info'); return; }
     playSound('/battle-mask-swap.mp3', 0.6);
-    setPickerOath(null); setPickerAttr(null);
+    closePicker();
     const def = OATH_POOL[stone.kind];
     showToast(`誓约缔结——「${skill.name}」已被置换（可随时解除复原）`);
     // LLM 命名（缓存命中则 store 已直接使用，不再调 AI）
@@ -154,381 +140,216 @@ export function ArsenalModal({ open, onClose }: { open: boolean; onClose: () => 
 
   // 誓约技当前所在（attr → 誓约技能）
   const oathSkillOf = (attr: AttributeId) => persona?.skills[attr]?.find(s => s.oath);
+  const picking = pickerMyth ? MYTH_POOL[pickerMyth.kind].name : pickerOath ? OATH_POOL[pickerOath.kind].stoneName : null;
 
-  // R19 修复：这两块全屏面板原本渲染在 App 的 `relative z-10` 语境里——
-  // 无论标多少 z 都压不过底导（z-40 是它的兄弟节点），最后一条目就被 tab 栏
-  // 和宽屏左侧栏切掉。按 utils/zIndex.ts 的迁移口径 portal 到 body。
-  return createPortal(
-    <motion.div
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex flex-col overflow-hidden"
-      style={{ background: 'linear-gradient(180deg, #0b0620 0%, #140a2e 55%, #0b0620 100%)' }}
-    >
-      <NoiseLayer opacity={0.05} />
-      {/* 头部 */}
-      <div className="flex-shrink-0 px-4 pb-2" style={{ paddingTop: 'calc(1rem + var(--app-safe-top))' }}>
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <button onClick={onClose} className="text-gray-400 text-sm px-2 py-1 rounded-lg" style={{ background: 'rgba(255,255,255,0.1)' }}>
-            ✕ 返回
-          </button>
-          <p className="text-white font-black text-base tracking-widest">装 备 库</p>
-          <span className="w-14" />
-        </div>
-        <div className="flex">
-          {([
-            { key: 'relic', label: '遗物', count: arsenal?.relics.length ?? 0 },
-            { key: 'myth', label: '迷思', count: arsenal?.myths.length ?? 0 },
-            { key: 'oath', label: '誓约', count: arsenal?.oaths.length ?? 0 },
-            { key: 'chain', label: '共鸣链', count: arsenal?.chains.length ?? 0 },
-          ] as const).map((t, i) => {
-            const active = section === t.key;
-            return (
-              <button key={t.key} onClick={() => setSection(t.key)}
-                      className="relative flex-1 py-2 text-[13px] font-black"
-                      style={{
-                        clipPath: slantPoly(9),
-                        marginLeft: i > 0 ? -5 : 0,
-                        zIndex: active ? 2 : 1,
-                        background: active ? 'linear-gradient(135deg,#312e81,#4338ca)' : 'rgba(255,255,255,0.07)',
-                        color: active ? '#e0e7ff' : '#6b7280',
-                      }}>
-                {t.label}<span className="ml-1 text-[10px] opacity-70">{t.count}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+  return (
+    <>
+      <SheetModal isOpen={isOpen} onClose={onClose} title="装备库" ghost="ARSENAL">
+        {/* 四个分类长短差很多：定个最低高度，切换时抽屉不跳 */}
+        <div className="min-h-[58vh] space-y-2.5">
+          <Chips
+            label="装备分类" cols={4} value={section} onPick={setSection}
+            items={([['relic', '遗物', arsenal?.relics], ['myth', '迷思', arsenal?.myths], ['oath', '誓约', arsenal?.oaths], ['chain', '共鸣链', arsenal?.chains]] as const)
+              .map(([value, name, list]) => ({ value, label: `${name} ${list?.length ?? 0}` }))}
+          />
 
-      {/* 内容 */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-2" style={{ paddingBottom: 'calc(1.2rem + var(--app-safe-bottom))' }}>
-        {/* ── 遗物 ── */}
-        {section === 'relic' && (
-          <>
-            <p className="text-[11px] text-indigo-200/60 font-bold">
-              栏位 <span className="text-indigo-100">{equippedRelics.length}/{slots}</span>
-              <span className="opacity-60">（随区层等级：Lv1期1 · Lv2-4期2 · Lv5期3）</span>
-            </p>
-            {(arsenal?.relics.length ?? 0) === 0 && (
-              <p className="text-center text-sm text-gray-500 py-10">还没有遗物——月匣、强敌与心魔会掉落它们</p>
-            )}
-            {arsenal?.relics.map(r => (
-              <Card key={r.id} edge={r.equipped ? 'rgba(125,211,252,0.55)' : QUALITY_STYLE[r.quality].edge}>
-                <div className="flex items-center gap-2">
-                  <QualityChip quality={r.quality} />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-black text-white truncate">{RELIC_POOL[r.kind].name}</p>
-                    <p className="text-[11px] text-indigo-200/70">{relicEntryText(r)}</p>
-                  </div>
-                  <ActionBtn
-                    label={r.equipped ? '卸下' : '装备'}
-                    tone={r.equipped ? 'normal' : 'primary'}
-                    onClick={async () => {
+          {/* ── 遗物 ── */}
+          {section === 'relic' && (
+            <>
+              <Rule>栏位 {equippedRelics.length}/{slots}（随区层等级：Lv1期1 · Lv2-4期2 · Lv5期3）</Rule>
+              {(arsenal?.relics.length ?? 0) === 0 && <Empty>还没有遗物——月匣、强敌与心魔会掉落它们</Empty>}
+              {arsenal?.relics.map(r => (
+                <Item key={r.id} name={RELIC_POOL[r.kind].name} tag={<Quality quality={r.quality} />} text={relicEntryText(r)}>
+                  {(() => {
+                    const toggle = async () => {
                       const ok = await toggleEquipRelic(r.id);
-                      if (!ok && !r.equipped) showToast(`栏位已满（${slots} 格）——先卸下一件`);
+                      if (!ok && !r.equipped) showToast(`栏位已满（${slots} 格）——先卸下一件`, 'info');
                       else playSound('/ui-menu.mp3', 0.4);
-                    }}
-                  />
-                  <ActionBtn
-                    label={confirmSalvageId === r.id ? `确认 +${RELIC_SALVAGE_SP[r.quality]}SP` : '分解'}
-                    tone="danger"
-                    onClick={() => void handleSalvage(r)}
-                  />
-                </div>
-              </Card>
-            ))}
-          </>
-        )}
+                    };
+                    return r.equipped ? <AltButton className="vf-sm" onClick={() => void toggle()}>卸下</AltButton> : <Main onClick={() => void toggle()}>装备</Main>;
+                  })()}
+                  <AltButton className="vf-sm" onClick={() => setSalvaging(r)}>分解</AltButton>
+                </Item>
+              ))}
+            </>
+          )}
 
-        {/* ── 迷思 ── */}
-        {section === 'myth' && (
-          <>
-            <p className="text-[11px] text-indigo-200/60 font-bold">镶入普通技能追加附带效果 · 每技能 1 枚 · 可自由拆装 · 誓约技不可镶</p>
-            {(arsenal?.myths.length ?? 0) === 0 && (
-              <p className="text-center text-sm text-gray-500 py-10">还没有迷思石——与遗物同渠道掉落</p>
-            )}
-            {arsenal?.myths.map(m => {
-              const loc = mythLocation.get(m.id);
-              return (
-                <Card key={m.id} edge={loc ? 'rgba(196,181,253,0.55)' : QUALITY_STYLE[m.quality].edge}>
-                  <div className="flex items-center gap-2">
-                    <QualityChip quality={m.quality} />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-black text-white truncate inline-flex items-center gap-1">
-                        <IconOrb size={11} className="text-purple-300" />{MYTH_POOL[m.kind].name}
-                      </p>
-                      <p className="text-[11px] text-indigo-200/70">{mythEntryText(m)}</p>
-                      {loc && <p className="text-[10px] text-purple-300/80 mt-0.5">已镶 · {loc}</p>}
-                    </div>
+          {/* ── 迷思 ── */}
+          {section === 'myth' && (
+            <>
+              <Rule>镶入普通技能追加附带效果 · 每技能 1 枚 · 可自由拆装 · 誓约技不可镶</Rule>
+              {(arsenal?.myths.length ?? 0) === 0 && <Empty>还没有迷思石——与遗物同渠道掉落</Empty>}
+              {arsenal?.myths.map(m => {
+                const loc = mythLocation.get(m.id);
+                return (
+                  <Item
+                    key={m.id} name={<><IconOrb size={13} className="shrink-0" />{MYTH_POOL[m.kind].name}</>} tag={<Quality quality={m.quality} />}
+                    text={mythEntryText(m)} note={loc && `已镶 · ${loc}`}
+                  >
                     {loc ? (
-                      <ActionBtn label="拆下" onClick={() => {
+                      <AltButton className="vf-sm" onClick={() => {
                         if (!persona) return;
                         for (const attr of ATTR_IDS) {
                           const sk = persona.skills[attr]?.find(s => s.socket?.stoneId === m.id);
                           if (sk) { void unsocketMyth(attr, sk.level); showToast(`「${MYTH_POOL[m.kind].name}」已返还背包`); break; }
                         }
-                      }} />
+                      }}>拆下</AltButton>
                     ) : (
-                      <ActionBtn label="镶嵌" tone="primary" onClick={() => { setPickerMyth(m); setPickerAttr(null); }} />
+                      <Main onClick={() => { setPickerMyth(m); setPickerAttr(null); }}>镶嵌</Main>
                     )}
-                  </div>
-                </Card>
-              );
-            })}
-          </>
-        )}
+                  </Item>
+                );
+              })}
+            </>
+          )}
 
-        {/* ── 誓约 ── */}
-        {section === 'oath' && (
-          <>
-            <p className="text-[11px] text-indigo-200/60 font-bold">占一个技能槽 · 每 Persona 限 1 · 随时解除、原技能完整复原</p>
-            {(arsenal?.oaths.length ?? 0) === 0 && (
-              <p className="text-center text-sm text-gray-500 py-10">还没有誓约石——击破心魔时或有机缘</p>
-            )}
-            {arsenal?.oaths.map(o => {
-              const def = OATH_POOL[o.kind];
-              const equippedAttr = o.equippedAttr;
-              const naming = namingStoneId === o.id;
-              return (
-                <Card key={o.id} edge={equippedAttr ? 'rgba(252,211,77,0.5)' : 'rgba(99,102,241,0.45)'}>
-                  <div className="flex items-center gap-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-black text-white truncate inline-flex items-center gap-1">
-                        <IconMask size={12} className="text-amber-300" />{def.stoneName}
-                      </p>
-                      <p className="text-[11px] text-indigo-200/70">{def.effectText} · SP {def.skill.spCost}</p>
-                      {equippedAttr && (
-                        <p className="text-[10px] text-amber-300/80 mt-0.5">
-                          已缔结 · {attrNames[equippedAttr]}「{oathSkillOf(equippedAttr)?.name ?? '…'}」
-                          {naming && <span className="ml-1 animate-pulse">命名中…</span>}
-                        </p>
-                      )}
-                    </div>
+          {/* ── 誓约 ── */}
+          {section === 'oath' && (
+            <>
+              <Rule>占一个技能槽 · 每 Persona 限 1 · 随时解除、原技能完整复原</Rule>
+              {(arsenal?.oaths.length ?? 0) === 0 && <Empty>还没有誓约石——击破心魔时或有机缘</Empty>}
+              {arsenal?.oaths.map(o => {
+                const def = OATH_POOL[o.kind];
+                const equippedAttr = o.equippedAttr;
+                return (
+                  <Item
+                    key={o.id} name={<><IconMask size={14} className="shrink-0" />{def.stoneName}</>} text={`${def.effectText} · SP ${def.skill.spCost}`}
+                    note={equippedAttr && <>已缔结 · {attrNames[equippedAttr]}「{oathSkillOf(equippedAttr)?.name ?? '…'}」{namingStoneId === o.id && <span className="ml-1 animate-pulse">命名中…</span>}</>}
+                  >
                     {equippedAttr ? (
-                      <ActionBtn label="解除" tone="danger" onClick={() => {
-                        void unequipOathStone(equippedAttr);
-                        showToast('誓约解除——原技能已复原，石返还背包');
-                      }} />
+                      <AltButton className="vf-sm" onClick={() => { void unequipOathStone(equippedAttr); showToast('誓约解除——原技能已复原，石返还背包'); }}>解除</AltButton>
                     ) : (
-                      <ActionBtn label="缔结" tone="primary" onClick={() => { setPickerOath(o); setPickerAttr(null); }} />
+                      <Main onClick={() => { setPickerOath(o); setPickerAttr(null); }}>缔结</Main>
                     )}
-                  </div>
-                </Card>
-              );
-            })}
-          </>
-        )}
+                  </Item>
+                );
+              })}
+            </>
+          )}
 
-        {/* ── 共鸣链 ── */}
-        {section === 'chain' && (
-          <>
-            <p className="text-[11px] text-indigo-200/60 font-bold">击破心魔概率掉落 · 两两联系 · 同时生效 1 条 · 仅战斗内生效</p>
-            {CHAIN_KEYS.map(key => {
-              const def = CHAIN_POOL[key];
-              const owned = arsenal?.chains.some(c => c.key === key) ?? false;
-              const active = arsenal?.activeChainKey === key;
-              const pairLabel = `${attrNames[def.pair[0]]} × ${attrNames[def.pair[1]]}`;
+          {/* ── 共鸣链 ── */}
+          {section === 'chain' && (
+            <>
+              <Rule>击破心魔概率掉落 · 两两联系 · 同时生效 1 条 · 仅战斗内生效</Rule>
+              {CHAIN_KEYS.map(key => {
+                const def = CHAIN_POOL[key];
+                const owned = arsenal?.chains.some(c => c.key === key) ?? false;
+                const active = arsenal?.activeChainKey === key;
+                const flip = () => { void setActiveChain(active ? null : key); playSound('/ui-menu.mp3', 0.4); };
+                return (
+                  <Item
+                    key={key} dim={!owned} name={<><IconBolt size={13} className="shrink-0" />{owned ? def.name : '？？？'}</>}
+                    tag={<span className="text-[12px] font-bold opacity-80">{attrNames[def.pair[0]]} × {attrNames[def.pair[1]]}</span>}
+                    text={owned ? def.effectText : '尚未缔结的共鸣'}
+                  >
+                    {owned && (active ? <AltButton className="vf-sm" onClick={flip}>收起</AltButton> : <Main onClick={flip}>生效</Main>)}
+                  </Item>
+                );
+              })}
+            </>
+          )}
+        </div>
+      </SheetModal>
+
+      <ConfirmDialog
+        isOpen={!!salvaging} tone="danger" title="分解遗物" confirmText="分解"
+        description={salvaging ? `「${RELIC_POOL[salvaging.kind].name}」会化作月尘，换回 ${RELIC_SALVAGE_SP[salvaging.quality]} SP。` : undefined}
+        onConfirm={() => { if (salvaging) void handleSalvage(salvaging); }} onCancel={() => setSalvaging(null)}
+      />
+
+      {/* ── 镶嵌 / 缔结：先选 Persona，再选技能 ── */}
+      <SheetModal isOpen={isOpen && !!picking && !!persona} onClose={closePicker} title={pickerOath ? '缔结誓约' : '镶嵌迷思'}>
+        <Rule>「{picking}」{pickerAttr ? `放进${attrNames[pickerAttr]}的哪个技能` : '交给哪张 Persona'}</Rule>
+        <div className="mt-2.5 space-y-2">
+          {!pickerAttr ? (
+            ATTR_IDS.map(attr => {
+              const oathTaken = !!pickerOath && !!oathSkillOf(attr);
               return (
-                <Card key={key} edge={active ? 'rgba(252,211,77,0.55)' : owned ? 'rgba(125,211,252,0.4)' : 'rgba(75,85,99,0.35)'} dim={!owned}>
-                  <div className="flex items-center gap-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-black text-white truncate inline-flex items-center gap-1">
-                        <IconBolt size={11} className={active ? 'text-amber-300' : 'text-sky-300'} />
-                        {owned ? def.name : '？？？'}
-                        <span className="text-[10px] font-bold text-indigo-300/70">{pairLabel}</span>
-                      </p>
-                      <p className="text-[11px] text-indigo-200/70">{owned ? def.effectText : '尚未缔结的共鸣'}</p>
-                    </div>
-                    {owned && (
-                      <ActionBtn
-                        label={active ? '收起' : '生效'}
-                        tone={active ? 'normal' : 'primary'}
-                        onClick={() => { void setActiveChain(active ? null : key); playSound('/ui-menu.mp3', 0.4); }}
-                      />
-                    )}
-                  </div>
-                </Card>
+                <AltButton key={attr} disabled={oathTaken} onClick={() => setPickerAttr(attr)} className="w-full !justify-between text-left">
+                  <span className="min-w-0 truncate">{attrNames[attr]} · {persona?.attributePersonas?.[attr]?.name ?? '反抗者'}</span>
+                  {oathTaken && <span className="shrink-0 text-[12px]">已有誓约</span>}
+                </AltButton>
               );
-            })}
-          </>
-        )}
-      </div>
-
-      {/* Toast */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                      className="absolute bottom-16 left-1/2 -translate-x-1/2 z-30 px-4 py-2 max-w-[88%]"
-                      style={{ clipPath: slantPoly(8), background: 'rgba(30,20,70,0.96)', border: '1px solid rgba(125,211,252,0.4)' }}>
-            <span className="text-[12px] font-bold text-indigo-100">{toast}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ── 镶嵌 / 缔结选择器 ── */}
-      <AnimatePresence>
-        {(pickerMyth || pickerOath) && persona && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                      className="absolute inset-0 z-40 flex items-end justify-center"
-                      style={{ background: 'rgba(0,0,0,0.72)' }}
-                      onClick={() => { setPickerMyth(null); setPickerOath(null); setPickerAttr(null); }}>
-            <motion.div initial={{ y: 60 }} animate={{ y: 0 }} exit={{ y: 60 }}
-                        className="w-full max-h-[70%] overflow-y-auto px-4 pt-4 space-y-2"
-                        style={{ background: 'rgba(14,8,36,0.98)', borderTop: '1px solid rgba(99,102,241,0.4)',
-                                 paddingBottom: 'calc(1.2rem + var(--app-safe-bottom))' }}
-                        onClick={e => e.stopPropagation()}>
-              <p className="text-white font-black text-sm">
-                {pickerMyth ? `镶嵌「${MYTH_POOL[pickerMyth.kind].name}」` : `缔结「${OATH_POOL[pickerOath!.kind].stoneName}」`}
-                <span className="ml-2 text-[11px] font-bold text-indigo-300/70">
-                  {pickerAttr ? '选择技能' : '选择 Persona'}
-                </span>
-              </p>
-              {!pickerAttr ? (
-                ATTR_IDS.map(attr => {
-                  const p = persona.attributePersonas?.[attr];
-                  const oathTaken = pickerOath && oathSkillOf(attr);
-                  return (
-                    <button key={attr} disabled={!!oathTaken}
-                            onClick={() => setPickerAttr(attr)}
-                            className="w-full text-left px-3 py-2.5 disabled:opacity-40"
-                            style={{ clipPath: slantPoly(8), background: 'rgba(255,255,255,0.07)' }}>
-                      <span className="text-[13px] font-black text-white">{attrNames[attr]} · {p?.name ?? '反抗者'}</span>
-                      {oathTaken && <span className="ml-2 text-[10px] text-amber-300/80">已有誓约</span>}
-                    </button>
-                  );
-                })
-              ) : (
-                (persona.skills[pickerAttr] ?? []).map(sk => {
-                  const blockedMyth = pickerMyth && (
-                    sk.oath ? '誓约技' : sk.socket ? '已有迷思'
-                    : (MYTH_POOL[pickerMyth.kind].damageOnly && sk.type !== 'damage' && sk.type !== 'crit') ? '仅伤害/暴击' : null);
-                  const blockedOath = pickerOath && (sk.oath ? '已是誓约' : sk.socket ? '镶有迷思' : null);
-                  const blocked = pickerMyth ? blockedMyth : blockedOath;
-                  const locked = sk.unlocked === false;
-                  return (
-                    <button key={sk.level} disabled={!!blocked || locked}
-                            onClick={() => void (pickerMyth ? handleSocket(sk) : handleOathEquip(sk))}
-                            className="w-full text-left px-3 py-2.5 disabled:opacity-40"
-                            style={{ clipPath: slantPoly(8), background: 'rgba(255,255,255,0.07)' }}>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[13px] font-black text-white truncate">Lv{sk.level} · {sk.name}</span>
-                        <span className="flex-shrink-0 text-[10px] font-bold text-indigo-300/70">
-                          {locked ? '未解锁' : blocked ? blocked : pickerOath ? '置换此槽' : '镶入'}
-                        </span>
-                      </div>
-                      {pickerOath && !blocked && !locked && (
-                        <p className="text-[10px] text-gray-500 mt-0.5">原技能将被快照保存，解除誓约时完整复原</p>
-                      )}
-                    </button>
-                  );
-                })
-              )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.div>,
-    document.body,
+            })
+          ) : (
+            (persona?.skills[pickerAttr] ?? []).map(sk => {
+              const blockedMyth = pickerMyth && (
+                sk.oath ? '誓约技' : sk.socket ? '已有迷思'
+                : (MYTH_POOL[pickerMyth.kind].damageOnly && sk.type !== 'damage' && sk.type !== 'crit') ? '仅伤害/暴击' : null);
+              const blockedOath = pickerOath && (sk.oath ? '已是誓约' : sk.socket ? '镶有迷思' : null);
+              const blocked = pickerMyth ? blockedMyth : blockedOath;
+              const locked = sk.unlocked === false;
+              return (
+                <AltButton key={sk.level} disabled={!!blocked || locked} onClick={() => void (pickerMyth ? handleSocket(sk) : handleOathEquip(sk))} className="w-full !justify-between text-left">
+                  <span className="min-w-0 truncate">Lv{sk.level} · {sk.name}</span>
+                  <span className="shrink-0 text-[12px]">{locked ? '未解锁' : blocked ? blocked : pickerOath ? '置换此槽' : '镶入'}</span>
+                </AltButton>
+              );
+            })
+          )}
+        </div>
+        {pickerOath && pickerAttr && <p className="mt-3 text-[12px] opacity-80">原技能将被快照保存，解除誓约时完整复原</p>}
+      </SheetModal>
+      <LkToastHost />
+    </>
   );
 }
 
 // ── 阴影档案馆（批3 §5.2：替换战场页折叠列表） ────────────────
 export function ShadowArchiveModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { battleState, settings } = useAppStore(useShallow(s => ({ battleState: s.battleState, settings: s.settings })));
-  useBackHandler(open, onClose);
-  if (!open) return null;
-  const records = [...(battleState?.defeatedShadowLog ?? [])].reverse();
-  void settings;
-  // R19 修复：这两块全屏面板原本渲染在 App 的 `relative z-10` 语境里——
-  // 无论标多少 z 都压不过底导（z-40 是它的兄弟节点），最后一条目就被 tab 栏
-  // 和宽屏左侧栏切掉。按 utils/zIndex.ts 的迁移口径 portal 到 body。
-  return createPortal(
-    <motion.div
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex flex-col overflow-hidden"
-      style={{ background: 'linear-gradient(180deg, #0b0620 0%, #17092b 55%, #0b0620 100%)' }}
-    >
-      <NoiseLayer opacity={0.05} />
-      <div className="flex-shrink-0 px-4 pb-3" style={{ paddingTop: 'calc(1rem + var(--app-safe-top))' }}>
-        <div className="flex items-center justify-between gap-2">
-          <button onClick={onClose} className="text-gray-400 text-sm px-2 py-1 rounded-lg" style={{ background: 'rgba(255,255,255,0.1)' }}>
-            ✕ 返回
-          </button>
-          <p className="text-white font-black text-base tracking-widest">阴影档案馆</p>
-          <span className="text-[11px] font-bold text-indigo-300/70 w-14 text-right">{records.length} 座</span>
-        </div>
-        <p className="text-[11px] text-indigo-200/50 mt-1 text-center">被你击败的心魔在此永久收录——它们曾是你的一部分</p>
-      </div>
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 space-y-2.5" style={{ paddingBottom: 'calc(1.2rem + var(--app-safe-bottom))' }}>
-        {records.length === 0 && (
-          <p className="text-center text-sm text-gray-500 py-12">档案馆空无一物——第一座雕像等待着你的凯旋</p>
-        )}
+  const log = useAppStore(s => s.battleState?.defeatedShadowLog);
+  const isOpen = useOpenWhilePresent() && open;
+  const records = [...(log ?? [])].reverse();
+  return (
+    <SheetModal isOpen={isOpen} onClose={onClose} title="阴影档案馆" ghost="ARCHIVE">
+      <Rule>{records.length} 座 · 被你击败的心魔在此永久收录——它们曾是你的一部分</Rule>
+      {records.length === 0 && <Empty>档案馆空无一物——第一座雕像等待着你的凯旋</Empty>}
+      <div className="mt-2.5 space-y-2.5">
         {records.map((rec, i) => {
-          // Lv6 = 伪神：档案里单独一档「终局」，镀金而不是紫——它不与常规心魔混在一起
+          // Lv6 = 伪神：档案里单独一档「终局」，镀金——它不与常规心魔混在一起
           const isFinal = rec.level >= 6 || rec.stratumLevel === 6;
           // 第 6 轮：满月心魔单独一枚月光标
           const isMoon = !!rec.moonMonth;
           return (
-          <div key={i} style={{ clipPath: slantPoly(12), background: isFinal ? 'rgba(232,182,76,0.5)' : 'rgba(147,51,234,0.35)', padding: 1 }}>
-            <div style={{ clipPath: slantPoly(12), background: isFinal ? 'rgba(26,18,4,0.97)' : 'rgba(16,10,40,0.97)' }} className="px-4 py-3">
-              {isFinal && (
-                <p className="text-[9px] font-black tracking-[0.4em] uppercase mb-1" style={{ color: '#e8b64c' }}>finale</p>
-              )}
-              {isMoon && (
-                <p className="text-[10px] font-black tracking-[0.2em] mb-1" style={{ color: '#fde68a' }}>🌕 月度心魔 · {monthLabelOf(rec.moonMonth!)}</p>
-              )}
+            <div key={i} className="vf-group" style={isFinal ? { boxShadow: 'inset 0 0 0 3px #e8b64c' } : undefined}>
               <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-[15px] font-black text-white truncate">{rec.shadowName}</p>
-                  {rec.description && <p className="text-[11px] text-indigo-200/60 mt-0.5 line-clamp-2">{rec.description}</p>}
-                </div>
-                <span className="flex-shrink-0 text-[11px] font-black px-1.5 py-0.5"
-                      style={isFinal
-                        ? { clipPath: slantPoly(4), background: 'rgba(232,182,76,0.22)', color: '#e8b64c' }
-                        : isMoon
-                          ? { clipPath: slantPoly(4), background: 'rgba(253,230,138,0.16)', color: '#fde68a' }
-                          : { clipPath: slantPoly(4), background: 'rgba(239,68,68,0.2)', color: '#fca5a5' }}>
-                  {isFinal ? '终局' : isMoon ? '满月' : `Lv.${rec.level}`}
-                </span>
+                <p className="min-w-0 text-[16px] font-black leading-tight">{rec.shadowName}</p>
+                {isFinal ? <Tag bg="#e8b64c">终局</Tag> : isMoon ? <Tag bg="#fde68a">满月</Tag> : <Tag bg="#c8102e" ink="#fff">Lv.{rec.level}</Tag>}
               </div>
+              {isMoon && <p className="mt-1 text-[12px] font-bold">🌕 月度心魔 · {monthLabelOf(rec.moonMonth!)}</p>}
+              {rec.description && <p className="mt-1 line-clamp-2 text-[13px] leading-snug opacity-85">{rec.description}</p>}
               {(rec.affixes?.length ?? 0) > 0 && (
-                <div className="flex flex-wrap gap-1 mt-1.5">
-                  {rec.affixes!.map(a => (
-                    <span key={a} className="text-[9px] font-bold px-1.5 py-0.5"
-                          style={{ clipPath: slantPoly(4), background: 'rgba(147,51,234,0.22)', color: '#d8b4fe' }}>
-                      {AFFIX_POOL[a].name}
-                    </span>
-                  ))}
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {rec.affixes!.map(a => <span key={a} className="rounded border border-current px-1.5 text-[12px] font-bold">{AFFIX_POOL[a].name}</span>)}
                 </div>
               )}
-              {rec.quote && <p className="text-[11px] italic text-gray-400 mt-1.5">「{rec.quote}」</p>}
-              {/* 两段各自不断行、放不下就整段换到下一行（窄屏上原来会拆成「历时 1」「天」两截） */}
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 mt-2 text-[10px] text-gray-500 font-bold tabular-nums">
-                <span className="whitespace-nowrap">识破 {rec.breachDate} → 击败 {rec.defeatDate} · 历时 {rec.daysElapsed} 天</span>
+              {rec.quote && <p className="mt-2 text-[13px] italic">「{rec.quote}」</p>}
+              {/* 放不下就在分隔处换行，别把「历时 10 天」这种拆成两截 */}
+              <div className="mt-2 flex flex-wrap justify-between gap-x-3 text-[12px] tabular-nums opacity-80">
+                <span>识破 {rec.breachDate} → 击败 {rec.defeatDate} · <span className="whitespace-nowrap">历时 {rec.daysElapsed} 天</span></span>
                 <span className="whitespace-nowrap">
                   {rec.stratumLevel ? `${rec.stratumLevel === 6 ? '顶阙' : `第${rec.stratumLevel}区层`} · ` : ''}
                   {rec.playerTotalLevel ? `讨伐时的你 Lv${rec.playerTotalLevel}` : ''}
                 </span>
               </div>
             </div>
-          </div>
           );
         })}
       </div>
-    </motion.div>,
-    document.body,
+    </SheetModal>
   );
 }
 
-/** 技能行内的熟练度星显（批3 §4.1，Arena/BattleModal 复用） */
+/** 技能行内的熟练度星显（批3 §4.1，Arena/BattleModal 复用）。灰写死色值：黄频道会把弹层里的 text-gray-* 翻成墨色，战斗底是黑的 */
 export function MasteryStars({ skill, showCount }: { skill: PersonaSkill; showCount?: boolean }) {
   const stars = masteryStars(skill.mastery ?? 0, skill.level);
   const full = MASTERY_FULL_BY_LEVEL[Math.min(4, Math.max(0, skill.level - 1))];
   return (
     <span className="inline-flex items-center gap-0.5 flex-shrink-0" title={`熟练度 ${skill.mastery ?? 0}/${full}（每星伤害/效果+5%）`}>
       {[0, 1, 2].map(k => (
-        <span key={k} className={`text-[9px] leading-none ${k < stars ? 'text-amber-300' : 'text-gray-600'}`}>★</span>
+        <span key={k} className={`text-[9px] leading-none ${k < stars ? 'text-amber-300' : 'text-[#4b5563]'}`}>★</span>
       ))}
-      {showCount && <span className="ml-0.5 text-[9px] font-bold text-gray-500 tabular-nums">{Math.min(skill.mastery ?? 0, full)}/{full}</span>}
+      {showCount && <span className="ml-0.5 text-[9px] font-bold text-[#6b7280] tabular-nums">{Math.min(skill.mastery ?? 0, full)}/{full}</span>}
     </span>
   );
 }

@@ -3,7 +3,6 @@ import { cropAndCompressRect, cropAndCompressSquare, readAsDataUrl } from '@/uti
 import { Range } from '@/ui/components/Range';
 import { SheetModal } from '@/components/SheetModal';
 import { AltButton, FormError } from '@/ui/dialog/parts';
-import { Z } from '@/utils/zIndex';
 
 /**
  * 用户交互式头像裁切弹窗
@@ -32,12 +31,6 @@ interface Props {
   onCancel: () => void;
   onConfirm: (dataUrl: string) => void | Promise<void>;
 }
-
-/** 同伴详情是自己铺的 z-150 整屏层，SheetModal 固定在 50，从那里打开会被盖住：把裁切这一层抬到同一段，后开的在上面 */
-const lift = (el: HTMLElement | null) => {
-  const layer = el?.closest<HTMLElement>('.vs');
-  if (layer) layer.style.zIndex = String(Z.system);
-};
 
 export function ImageCropDialog({
   isOpen,
@@ -237,7 +230,7 @@ export function ImageCropDialog({
       }
     >
       {/* 预览视窗。touchAction: none + 指针捕获：手指在图上怎么拖，抽屉和页面都不跟着动 */}
-      <div ref={lift} className="flex justify-center">
+      <div className="flex justify-center">
         <div
           className="relative overflow-hidden rounded-2xl select-none"
           style={{

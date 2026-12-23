@@ -23,7 +23,8 @@ import { playSound } from '@/utils/feedback';
 import { ShadowWarningOverlay } from '@/components/battle/ShadowWarningOverlay';
 import { LiveStreamPreview } from '@/components/battle/AwakeningOverlay';
 import { ModalPortal } from '@/components/ModalPortal';
-import { useBackHandler } from '@/utils/useBackHandler';
+import { useDialogBase } from '@/ui/dialog/base';
+import { zClass } from '@/utils/zIndex';
 import {
   useRevealJobs, startStratumJob, resumeStratumJob, retryStratumJob, cancelStratumJob, ackStratumJob,
   REVEAL_EXIT_AFTER_MS, REVEAL_RESUME_LIMIT,
@@ -144,11 +145,8 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
     }
   }, [isOpen, job]);
 
-  useBackHandler(isOpen, () => {
-    if (warn) { setWarn(null); return; }
-    if (generating && !canLeave) return;
-    onClose();
-  });
+  // 生成的头 30 秒退不出去；预警演出那一段的返回键交给 ShadowWarningOverlay（onBack）
+  const { ref } = useDialogBase(isOpen && !warn, onClose, generating && !canLeave);
 
   const buildBoss = (data: {
     name: string; description: string;
@@ -235,12 +233,14 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
         weakAttribute={warn?.weakAttribute}
         weakAttributeName={warn ? attrNames[warn.weakAttribute] : undefined}
         onDone={handleWarnDone}
+        onBack={() => setWarn(null)}
       />
       <AnimatePresence>
         {isOpen && !warn && (
           <motion.div
+            ref={ref} role="dialog" aria-modal="true" aria-label="区层显形仪式"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4"
+            className={`fixed inset-0 ${zClass.modal} flex items-end sm:items-center justify-center p-4 outline-none`}
             style={{ background: 'rgba(0,0,0,0.87)' }}
             onClick={e => { if (generating && !canLeave) return; if (e.target === e.currentTarget) onClose(); }}
           >
@@ -280,6 +280,7 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
                       <p className="text-center text-[11px] text-indigo-200/50">它还在想。可以先去别处，显形时会回来找你。</p>
                       <div className="flex gap-2">
                         <button
+                          disabled={!canLeave}
                           onClick={onClose}
                           className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-indigo-100"
                           style={{ background: 'rgb(var(--color-battle-bright-rgb) / 0.16)', border: '1px solid rgb(var(--color-battle-bright-rgb) / 0.4)' }}
@@ -287,6 +288,7 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
                           转到后台
                         </button>
                         <button
+                          disabled={!canLeave}
                           onClick={() => { cancelStratumJob(); setStep('manual'); }}
                           className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-gray-300"
                           style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.18)' }}
@@ -323,7 +325,7 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
                         ))}
                       </motion.div>
                     </AnimatePresence>
-                    <p className="text-center text-[10px] text-gray-500">
+                    <p className="text-center text-[10px] text-[#6b7280]">
                       心魔 HP {cfg.maxHp}{cfg.maxHp2 ? ` + ${cfg.maxHp2}` : ''} · 攻击 {BOSS_ATTACK_BY_LEVEL[level - 1]}
                     </p>
                   </div>
@@ -383,7 +385,7 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
                       onKeyDown={e => e.key === 'Enter' && void doManual()}
                     />
                     <div>
-                      <p className="text-gray-400 text-xs mb-1.5">弱点属性（受到该属性技能×1.5伤害）</p>
+                      <p className="text-[#9ca3af] text-xs mb-1.5">弱点属性（受到该属性技能×1.5伤害）</p>
                       <div className="flex flex-wrap gap-1.5">
                         {(Object.keys(attrNames) as AttributeId[]).map(attr => (
                           <button

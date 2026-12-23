@@ -8,8 +8,8 @@
  * 终幕：战斗来源在全翻后进入 MG——水波纹环爆 + 无衬线巨字「DONE AND DUSTED.」；
  * 月匣走轻收尾（收下按钮），胜利语气的大字只留给战斗。
  *
- * 层级：z-[70]——压过塔屏(z-40)与战斗(z-50)，低于……没有更高的了；
- * 心魔流程是 reveal 关闭后才拉 VictoryModal(z-60)，两者不同帧共存。
+ * 层级：zClass.celebration——压过塔屏与战斗；
+ * 心魔流程是 reveal 关闭后才拉 VictoryModal，两者不同帧共存。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -21,7 +21,8 @@ import {
 } from '@/battle/loot';
 import type { LootQuality } from '@/types';
 import { playSound } from '@/utils/feedback';
-import { useBackHandler } from '@/utils/useBackHandler';
+import { zClass } from '@/utils/zIndex';
+import { useDialogBase } from '@/ui/dialog/base';
 import { slantPoly, NoiseLayer, IconCrescent, IconTower, IconCase, IconOrb, IconGuard, IconBolt, IconSpark } from '@/components/battle/warKit';
 
 export type LootRevealSource = 'chest' | 'elite' | 'golden' | 'boss';
@@ -216,8 +217,6 @@ export function LootReveal({ open, source, drops, sp = 0, onClose }: Props) {
     playSound('/battle-fanfare.mp3', 0.55);
   };
 
-  useBackHandler(open, () => { if (phase !== 'case') handleDone(); });
-
   /**
    * 收尾中（第 17 批）：这层淡出的那一下还盖在已经弹出的领奖屏上面，点击会被它吃掉；
    * 切后台时淡出停住，就成了一层看不见、点不透的罩子（用户反馈「结算点不动」的一种）。收尾一开始就让它不接点击。
@@ -229,6 +228,9 @@ export function LootReveal({ open, source, drops, sp = 0, onClose }: Props) {
     setClosing(true);
     onClose();
   };
+  // 返回键 / ESC = 收下（没走完仪式时 handleDone 自己会挡住）。收尾一开始就撒手：
+  // 淡出那一下再按一次，不能又收一遍；焦点也好让给紧接着弹出来的领奖屏
+  const { ref } = useDialogBase(open && !closing, () => { if (phase !== 'case') handleDone(); });
 
   const flipOne = (i: number) => {
     if (phase !== 'draw' || flipped[i]) return;
@@ -241,8 +243,9 @@ export function LootReveal({ open, source, drops, sp = 0, onClose }: Props) {
   // portal 到 body：仪式层不吃页面内容层的层叠上下文（否则底导会浮在终幕上）
   return createPortal(
     <motion.div
+      ref={ref} role="dialog" aria-modal="true" aria-label={SOURCE_LABEL[source]}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[70] flex flex-col items-center justify-center overflow-hidden px-6"
+      className={`fixed inset-0 ${zClass.celebration} flex flex-col items-center justify-center overflow-hidden px-6 outline-none`}
       style={{ background: 'radial-gradient(circle at 50% 38%, rgba(19,23,58,0.97) 0%, rgba(4,3,12,0.99) 62%)', pointerEvents: closing ? 'none' : undefined }}
       onClick={phase === 'finale' ? handleDone : advanceFinale}
       data-testid="loot-reveal"

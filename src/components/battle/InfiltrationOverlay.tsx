@@ -5,10 +5,12 @@
  * 时长 ~2.3s；D0（useBoldness=false / reduce-motion）降级为 0.5s 渐隐直接进入。
  */
 import { useEffect } from 'react';
-import { motion } from 'motion/react';
+import { motion, useIsPresent } from 'motion/react';
 import { useBoldness } from '@/utils/boldness';
 import { playSound } from '@/utils/feedback';
 import { ModalPortal } from '@/components/ModalPortal';
+import { zClass } from '@/utils/zIndex';
+import { useDialogBase } from '@/ui/dialog/base';
 
 interface Props {
   onDone: () => void;
@@ -26,6 +28,9 @@ const CLOCK_SHARDS = [
 
 export function InfiltrationOverlay({ onDone }: Props) {
   const bold = useBoldness();
+  // 自己会放完，中途不给退。淡出一开始就撒手，焦点好让给紧接着出来的塔屏
+  const here = useIsPresent();
+  const { ref } = useDialogBase(here, () => { /* no-op */ }, true);
 
   useEffect(() => {
     playSound('/battle-start.mp3', 0.85);
@@ -40,8 +45,9 @@ export function InfiltrationOverlay({ onDone }: Props) {
     return (
       <ModalPortal>
       <motion.div
+        ref={ref} role="dialog" aria-modal="true" aria-label="潜入 · 影时间"
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[55] flex items-center justify-center"
+        className={`fixed inset-0 ${zClass.pop} flex items-center justify-center outline-none`}
         style={{ background: '#050a1e' }}
       >
         <p className="text-white font-black text-3xl tracking-[0.2em]">INFILTRATE</p>
@@ -53,9 +59,10 @@ export function InfiltrationOverlay({ onDone }: Props) {
   return (
     <ModalPortal>
     <motion.div
+      ref={ref} role="dialog" aria-modal="true" aria-label="潜入 · 影时间"
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       transition={{ duration: 0.16 }}
-      className="fixed inset-0 z-[55] flex flex-col items-center justify-center overflow-hidden select-none"
+      className={`fixed inset-0 ${zClass.pop} flex flex-col items-center justify-center overflow-hidden select-none outline-none`}
       style={{ background: 'radial-gradient(ellipse at 50% 42%, #0a1436 0%, #050a1e 62%, #02040f 100%)' }}
     >
       {/* 水波纹：从中心外扩的青色细环 */}
