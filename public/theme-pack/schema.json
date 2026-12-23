@@ -2261,6 +2261,281 @@
        "description": "原文：{n} 条鼓励正在审核",
        "maxLength": 400
       },
+      "stat.guest": {
+       "type": "string",
+       "description": "原文：客人",
+       "maxLength": 400
+      },
+      "stat.role.me": {
+       "type": "string",
+       "description": "原文：Leader",
+       "maxLength": 400
+      },
+      "stat.role.no": {
+       "type": "string",
+       "description": "原文：No.{n}",
+       "maxLength": 400
+      },
+      "stat.points": {
+       "type": "string",
+       "description": "原文：累计点数",
+       "maxLength": 400
+      },
+      "stat.next": {
+       "type": "string",
+       "description": "原文：Next",
+       "maxLength": 400
+      },
+      "stat.top": {
+       "type": "string",
+       "description": "原文：已经满级",
+       "maxLength": 400
+      },
+      "stat.gauge.lv": {
+       "type": "string",
+       "description": "原文：本级",
+       "maxLength": 400
+      },
+      "stat.gauge.star": {
+       "type": "string",
+       "description": "原文：精通",
+       "maxLength": 400
+      },
+      "stat.gauge.share": {
+       "type": "string",
+       "description": "原文：占比",
+       "maxLength": 400
+      },
+      "stat.gauge.award": {
+       "type": "string",
+       "description": "原文：成就",
+       "maxLength": 400
+      },
+      "stat.gauge.skill": {
+       "type": "string",
+       "description": "原文：技能",
+       "maxLength": 400
+      },
+      "stat.lead.title": {
+       "type": "string",
+       "description": "原文：称号",
+       "maxLength": 400
+      },
+      "stat.lead.best": {
+       "type": "string",
+       "description": "原文：最强",
+       "maxLength": 400
+      },
+      "stat.lead.even": {
+       "type": "string",
+       "description": "原文：还没分出高下",
+       "maxLength": 400
+      },
+      "stat.flash.last": {
+       "type": "string",
+       "description": "原文：最近",
+       "maxLength": 400
+      },
+      "stat.flash.none": {
+       "type": "string",
+       "description": "原文：还没有记录",
+       "maxLength": 400
+      },
+      "stat.flash.streak": {
+       "type": "string",
+       "description": "原文：连续",
+       "maxLength": 400
+      },
+      "stat.flash.days": {
+       "type": "string",
+       "description": "原文：{n} 天",
+       "maxLength": 400
+      },
+      "stat.flash.best": {
+       "type": "string",
+       "description": "原文：最长 {n} 天",
+       "maxLength": 400
+      },
+      "stat.num.times": {
+       "type": "string",
+       "description": "原文：记录",
+       "maxLength": 400
+      },
+      "stat.num.days": {
+       "type": "string",
+       "description": "原文：天数",
+       "maxLength": 400
+      },
+      "stat.num.each": {
+       "type": "string",
+       "description": "原文：日均",
+       "maxLength": 400
+      },
+      "stat.act.all": {
+       "type": "string",
+       "description": "原文：成就与技能",
+       "maxLength": 400
+      },
+      "stat.act.one": {
+       "type": "string",
+       "description": "原文：称号与档案",
+       "maxLength": 400
+      },
+      "stat.prev": {
+       "type": "string",
+       "description": "原文：上一个",
+       "maxLength": 400
+      },
+      "stat.follow": {
+       "type": "string",
+       "description": "原文：下一个",
+       "maxLength": 400
+      },
+      "stat.who": {
+       "type": "string",
+       "description": "原文：要看谁的状态？",
+       "maxLength": 400
+      },
+      "stat.five.word": {
+       "type": "string",
+       "description": "原文：Social Stats",
+       "maxLength": 400
+      },
+      "stat.five.name": {
+       "type": "string",
+       "description": "原文：人格指数",
+       "maxLength": 400
+      },
+      "stat.five.pick": {
+       "type": "string",
+       "description": "原文：点一项，上下都换成它",
+       "maxLength": 400
+      },
+      "stat.max": {
+       "type": "string",
+       "description": "原文：MAX",
+       "maxLength": 400
+      },
+      "stat.track.name": {
+       "type": "string",
+       "description": "原文：成长轨迹",
+       "maxLength": 400
+      },
+      "stat.track.day": {
+       "type": "string",
+       "description": "原文：每天加的点数",
+       "maxLength": 400
+      },
+      "stat.track.week": {
+       "type": "string",
+       "description": "原文：每周加的点数",
+       "maxLength": 400
+      },
+      "stat.track.month": {
+       "type": "string",
+       "description": "原文：每月加的点数",
+       "maxLength": 400
+      },
+      "stat.track.none": {
+       "type": "string",
+       "description": "原文：{day} 没有记录",
+       "maxLength": 400
+      },
+      "stat.track.few": {
+       "type": "string",
+       "description": "原文：记录更多后这里会出现成长曲线",
+       "maxLength": 400
+      },
+      "stat.track.empty": {
+       "type": "string",
+       "description": "原文：{range}还没有记录",
+       "maxLength": 400
+      },
+      "stat.track.sum": {
+       "type": "string",
+       "description": "原文：{range}一共 +{n}",
+       "maxLength": 400
+      },
+      "stat.range.7": {
+       "type": "string",
+       "description": "原文：近 7 天",
+       "maxLength": 400
+      },
+      "stat.range.30": {
+       "type": "string",
+       "description": "原文：近 30 天",
+       "maxLength": 400
+      },
+      "stat.range.all": {
+       "type": "string",
+       "description": "原文：全部",
+       "maxLength": 400
+      },
+      "dossier.title": {
+       "type": "string",
+       "description": "原文：{name} · 档案",
+       "maxLength": 400
+      },
+      "dossier.points": {
+       "type": "string",
+       "description": "原文：累计 {n} 点",
+       "maxLength": 400
+      },
+      "dossier.next.lv": {
+       "type": "string",
+       "description": "原文：还差 {n} 点到 Lv.{lv}",
+       "maxLength": 400
+      },
+      "dossier.next.star": {
+       "type": "string",
+       "description": "原文：还差 {n} 点到下一颗星",
+       "maxLength": 400
+      },
+      "dossier.steps": {
+       "type": "string",
+       "description": "原文：称号阶梯",
+       "maxLength": 400
+      },
+      "dossier.sky": {
+       "type": "string",
+       "description": "原文：精通 · 每 {n} 点一颗星",
+       "maxLength": 400
+      },
+      "dossier.now": {
+       "type": "string",
+       "description": "原文：现在",
+       "maxLength": 400
+      },
+      "dossier.at": {
+       "type": "string",
+       "description": "原文：{n} 点",
+       "maxLength": 400
+      },
+      "dossier.short": {
+       "type": "string",
+       "description": "原文：还差 {n} 点",
+       "maxLength": 400
+      },
+      "dossier.deeds": {
+       "type": "string",
+       "description": "原文：有关的成就（{n}/{all}）",
+       "maxLength": 400
+      },
+      "dossier.got": {
+       "type": "string",
+       "description": "原文：已解锁",
+       "maxLength": 400
+      },
+      "dossier.open": {
+       "type": "string",
+       "description": "原文：未解锁",
+       "maxLength": 400
+      },
+      "dossier.none": {
+       "type": "string",
+       "description": "原文：这个方向还没有专属成就",
+       "maxLength": 400
+      },
       "award.word": {
        "type": "string",
        "description": "原文：AWARD",

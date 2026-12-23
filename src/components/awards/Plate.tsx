@@ -89,8 +89,7 @@ const P5 = ({ word, title, done, total, names, say, ask, anon, shout, share }: P
         : <p aria-hidden className="aw5-word" style={{ fontSize: narrow(32) }}><Ransom text={word} seed="award" tiles={0.55} /></p>}
       <p className="aw5-ask">{ask ? <>{ask[0]}<b>{ask[1]}</b>{ask[2]}</> : title}</p>
       <span aria-hidden className="aw5-bar"><i style={{ '--p': share } as CSSProperties} /></span>
-      <span aria-hidden className="aw5-yes">YES</span>
-      <p aria-hidden className="aw5-pct">{int}<small>{dec && `.${dec}`}%</small></p>
+      <p aria-hidden className="aw5-pct"><span className="aw5-yes">YES</span>{int}<small>{dec && `.${dec}`}%</small></p>
       <p className="aw5-foot"><span>{anon ?? say}</span><small>{names[0]}<b>{done}</b>/{total}</small></p>
     </>
   );

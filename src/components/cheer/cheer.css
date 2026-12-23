@@ -248,7 +248,7 @@
 .ch5-blob { position: absolute; right: 8px; top: 754px; display: grid; place-items: center; width: 268px; min-height: 76px; padding: 14px 34px 15px; font-size: 15px; font-weight: 800; line-height: 1.45; text-align: center; animation: ch5-pop .18s .4s cubic-bezier(.2, 1.4, .4, 1) backwards; }
 .ch5-blob svg { position: absolute; inset: 0; width: 100%; height: 100%; } .ch5-blob span { position: relative; text-wrap: balance; }
 .ch5-blob i { position: absolute; right: 26px; top: -26px; width: 46px; height: 44px; background: #fff; clip-path: polygon(62% 0, 100% 26%, 0 100%); }
-.ch5 .ch-hint { right: 18px; bottom: 34px; animation: ch-in .2s .5s backwards; -webkit-text-stroke: 4px #000; paint-order: stroke fill; } .ch5-lv .ch-hint { left: 11px; right: auto; bottom: 7px; }
+.ch5 .ch-hint { right: 18px; bottom: 34px; animation: ch-in .2s .5s backwards; -webkit-text-stroke: 4px #000; paint-order: stroke fill; } .ch5-lv .ch-hint { left: 8px; right: auto; bottom: 13px; }
 
 .ch5-eye { transform-origin: 195px 352px; animation: ch5-eye .22s cubic-bezier(.2, .8, .3, 1) backwards; } .ch5-slit { transform-origin: 195px 352px; animation: ch5-slit .5s .1s cubic-bezier(.3, 1.4, .4, 1) backwards; }
 .ch5-rays { transform-origin: 195px 352px; animation: ch5-rays .26s .06s ease-out backwards; }

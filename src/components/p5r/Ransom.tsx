@@ -38,7 +38,7 @@ export const Ransom = ({ text, seed = '', className = '', style, tiles = 0.22, e
         return (
           <span
             key={i} aria-hidden className="rsm-l" data-t={ch} data-tile={tile}
-            style={{ fontFamily: `${family}, "Noto Sans SC Black", sans-serif`, fontSize: `${(k * (even ? 1 : i === 0 ? 1.22 : 0.9 + r() * 0.24)).toFixed(2)}em`, transform: `translateY(${((r() - 0.5) * 0.14).toFixed(3)}em) rotate(${((r() - 0.5) * 11).toFixed(1)}deg)` }}
+            style={{ fontFamily: `${family}, "Noto Sans SC Black", "Velvet Sans SC", sans-serif`, fontWeight: c.codePointAt(0)! > 0x2e7f ? 900 : undefined, fontSize: `${(k * (even ? 1 : i === 0 ? 1.22 : 0.9 + r() * 0.24)).toFixed(2)}em`, transform: `translateY(${((r() - 0.5) * 0.14).toFixed(3)}em) rotate(${((r() - 0.5) * 11).toFixed(1)}deg)` }}
           >
             {ch}
           </span>

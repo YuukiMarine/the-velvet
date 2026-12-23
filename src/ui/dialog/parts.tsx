@@ -3,7 +3,7 @@
  *   Field 字段（标签 + 控件 + 说明）  Chips 单选 / 多选的小格子  CheckRow 勾选行  FormError 报错条
  *   SheetActions 底部那排按钮  AltButton 正文里的次要按钮  DangerButton 删除这一条  .vf-group 把几项归成一组的底板
  *   WhenInput 日子和几点  Lines 能增减的几行字  AddLine 写一句就加进去  Fold 收起来的一段（更多设置）  Meter 做到哪了的大字牌
- *   Entry 一条记录（小章 + 一句话 + 小字 + 右边的小按键）
+ *   Entry 一条记录（小章 + 一句话 + 小字 + 右边的小按键）  Ladder 一级一级的梯子（走过的、现在、还没到）
  */
 import { useEffect, useRef, useState } from 'react';
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
@@ -145,6 +145,11 @@ export const Entry = ({ face, wide = false, text, note, side, gone = false, fres
     <div>{text && <p>{text}</p>}{note && <small>{note}</small>}{children}</div>
     {side && <div>{side}</div>}
   </div>
+);
+/** 一级一级的梯子：no 是第几级，side 写「现在」或者还差多少 */
+export interface Rung { key: string | number; no: ReactNode; text: ReactNode; side?: ReactNode; state: 'past' | 'now' | 'next' }
+export const Ladder = ({ rungs }: { rungs: Rung[] }) => (
+  <ol className="vf-rungs">{rungs.map((r) => <li key={r.key} data-s={r.state} aria-current={r.state === 'now' ? 'step' : undefined}><i>{r.no}</i><b>{r.text}</b>{r.side && <small>{r.side}</small>}</li>)}</ol>
 );
 /** 条目、字段右边的小图标键 */
 export const TinyKey = ({ label, on, onTap, children }: { label: string; on?: boolean; onTap: () => void; children: ReactNode }) => <button type="button" data-plain className="vf-x vf-tiny" aria-label={label} title={label} aria-pressed={on} onClick={onTap}>{children}</button>;

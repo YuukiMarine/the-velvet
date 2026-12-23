@@ -37,7 +37,7 @@ import { HomeYearCard } from '@/components/annual/HomeYearCard';
 import { latinName } from '@/i18n/core';
 
 /** 页头一行的设计宽度：拼贴五块（43 × 1.24 = 53.3，四道 3px 间隙）≈ 279，加日期牌 180，日期牌压住标题 14px */
-const HEAD_DESIGN_W = 445;
+const HEAD_DESIGN_W = 464;
 
 /**
  * FitRow —— 放不下就整体等比缩小，而不是把右边裁掉。
@@ -534,7 +534,7 @@ export const DashboardP5 = () => {
               <p className="ml-3 mt-2.5 inline-block max-w-[262px] -rotate-1 px-3 py-1.5 text-[14px] font-black leading-tight" style={{ background: P5R.paper, color: P5R.ink, clipPath: roughQuad(77, 3) }}>{note}</p>
             </div>
 
-            <DateCard className="-ml-[14px] -mt-1 shrink-0" />
+            <DateCard className="-mt-1 shrink-0" />
           </FitRow>
 
           <PinnedGoal className="mt-5" />

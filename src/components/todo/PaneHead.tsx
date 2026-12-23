@@ -17,6 +17,8 @@ export const PaneHead = ({ title, count, side, onSwap, swapLabel, open, onFold }
   /** 整行是一颗按钮，点了把下面那块收起来 / 展开 */ open?: boolean; onFold?: () => void;
 }) => {
   const channel = useUiChannel(), tone = TONE[channel];
+  // 一行放不下就换到下一行靠右，标题自己不断开
+  const tail = side && <span className="ml-auto">{side}</span>;
   const mark = onFold ? <i aria-hidden className="pt-fold" style={{ color: tone }} /> : onSwap && <PaneSwapMark tone={tone} />;
   const wrap = (body: ReactNode, className: string) => onSwap
     ? <button type="button" onClick={onSwap} aria-label={swapLabel} className={`text-left ${className}`}>{body}</button>
@@ -29,22 +31,22 @@ export const PaneHead = ({ title, count, side, onSwap, swapLabel, open, onFold }
     return row(
       <>
         {wrap(<P5Wedge tone="ink" rot={-1.4}>{title}{mark}</P5Wedge>, 'block')}
-        {side ?? <P5Chip tone="red" rot={1.6}>{count}</P5Chip>}
-      </>, 'relative z-10 mb-2.5 flex items-center justify-between pl-1 pr-2');
+        {tail ?? <P5Chip tone="red" rot={1.6}>{count}</P5Chip>}
+      </>, `relative z-10 mb-2.5 flex items-center justify-between pl-1 pr-2 ${side ? 'flex-wrap gap-y-1.5 whitespace-nowrap' : ''}`);
   }
   if (channel === 'p4') {
-    const head = <P4SectionTitle meta={side ?? <P4CountPill>{count}</P4CountPill>} className="px-1 pb-2">{title}{mark}</P4SectionTitle>;
+    const head = <P4SectionTitle meta={tail ?? <P4CountPill>{count}</P4CountPill>} className={`px-1 pb-2 ${side ? 'flex-wrap gap-y-1.5 whitespace-nowrap' : ''}`}>{title}{mark}</P4SectionTitle>;
     return onFold ? row(head, 'block') : wrap(head, 'block w-full');
   }
   if (channel === 'p3') {
     const big = <BigSlantTitle title={title} titleSuffix={mark} count={side ? undefined : count} className={side ? '' : 'mb-3'} />;
-    return side ? <div className="mb-3 flex items-end justify-between gap-3">{big}{side}</div> : onFold ? row(big, 'block') : wrap(big, 'block w-full');
+    return side ? <div className="mb-3 flex flex-wrap items-end justify-between gap-x-3 gap-y-1.5 whitespace-nowrap">{big}{tail}</div> : onFold ? row(big, 'block') : wrap(big, 'block w-full');
   }
   return row(
     <>
       {wrap(<><h3 className="font-bold text-gray-900 dark:text-white">{title}</h3>{mark}</>, 'flex items-center gap-1.5')}
-      {side ?? <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-500 dark:bg-gray-800 dark:text-gray-400">{count}</span>}
-    </>, 'flex items-center justify-between px-5 pb-3 pt-4');
+      {tail ?? <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-500 dark:bg-gray-800 dark:text-gray-400">{count}</span>}
+    </>, `flex items-center justify-between px-5 pb-3 pt-4 ${side ? 'flex-wrap gap-x-2 gap-y-1.5 whitespace-nowrap' : ''}`);
 };
 
 /** 小节头右边的两三个标签 */

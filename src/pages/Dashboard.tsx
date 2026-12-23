@@ -621,7 +621,7 @@ export const Dashboard = () => {
             靛蓝色房间
           </h1>
           <div className="relative mt-1.5 text-[13px] font-black tracking-[0.16em] text-[#131313]">
-            TODAY&apos;S SHOW · <span className="text-[var(--p4-orange,#f9a11b)]">04</span>
+            TODAY&apos;S SHOW <span className="ml-1 inline-block rounded-full bg-[#131313] px-2 text-[12px] leading-[1.45] tracking-[0.06em] text-[color:var(--p4-yellow,#ffe600)]">04</span>
           </div>
           {/* 岁时小签（第 6 轮）：挂在 TODAY'S SHOW 下面一行，气泡往上弹（往下会被问候卡盖住） */}
           <SeasonStampBadge dateKey={toLocalDateKey(today)} className="mt-2" align="left" pop="above" />

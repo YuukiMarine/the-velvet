@@ -36,8 +36,8 @@
 .dt3-sub { position: absolute; right: calc(var(--u) * 174); top: calc(var(--u) * 73); display: flex; align-items: center; gap: calc(var(--u) * 8); }
 .dt3-sub > b { color: var(--dt-slot); font: 900 calc(var(--u) * 19)/1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; letter-spacing: .02em; text-shadow: 0 0 calc(var(--u) * 5) var(--dt-glow), 0 0 calc(var(--u) * 5) var(--dt-glow), 0 0 calc(var(--u) * 2) var(--dt-glow); }
 .dt .dt3-sky { right: 0; top: calc(var(--u) * 24); width: calc(var(--u) * 158); height: calc(var(--u) * 94); }
-.dt3-num { position: absolute; right: calc(var(--u) * 100); top: calc(var(--u) * 3); display: flex; flex-direction: column; align-items: flex-end; color: var(--dt-moon); }
-.dt3-num > small { margin-right: calc(var(--u) * -26); font: 700 calc(var(--u) * 13)/1 "Velvet Sans SC", sans-serif; letter-spacing: .34em; } .dt3-num[data-strong] > small { font-size: calc(var(--u) * 22); font-weight: 900; letter-spacing: -.05em; }
+.dt3-num { position: absolute; right: calc(var(--u) * 107); top: calc(var(--u) * 3); display: flex; flex-direction: column; align-items: flex-end; color: var(--dt-moon); }
+.dt3-num > small { margin-right: calc(var(--u) * -33); font: 700 calc(var(--u) * 13)/1 "Velvet Sans SC", sans-serif; letter-spacing: .34em; } .dt3-num[data-strong] > small { font-size: calc(var(--u) * 22); font-weight: 900; letter-spacing: -.05em; }
 .dt3-num > b { margin-top: calc(var(--u) * 5); font: 400 calc(var(--u) * 34)/.86 "Velvet Blue Display", "Velvet Sans SC", sans-serif; letter-spacing: -.05em; transform: skewX(9deg) scaleX(.94); transform-origin: 100% 100%; }
 .dt3-moon { position: absolute; right: calc(var(--u) * 44); top: calc(var(--u) * 16); display: grid; place-items: center; width: calc(var(--u) * 52); height: calc(var(--u) * 52); border: calc(var(--u) * 2.500) solid var(--dt-moon); border-radius: 50%; background: var(--dt-shade); }
 .dt3-name { position: absolute; right: calc(var(--u) * 44); top: calc(var(--u) * 73); min-width: calc(var(--u) * 52); text-align: center; font: 900 calc(var(--u) * 11)/1.2 "Velvet Sans SC", sans-serif; color: var(--dt-name); }
