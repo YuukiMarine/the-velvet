@@ -1196,6 +1196,9 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--c4-veil': 'rgba(120, 84, 220, .3)',
       '--c4-line': '#120a2b',
     } },
+    { at: '.ch4-big', dark: true, vars: {
+      '--ch4-rim': '#26124f',
+    } },
     { at: '.dt-p4', dark: false, vars: {
       '--dt-fill': '#fbef08',
       '--dt-end': '#b9ad0c',

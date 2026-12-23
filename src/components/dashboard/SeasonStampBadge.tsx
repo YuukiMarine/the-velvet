@@ -57,7 +57,7 @@ export const SeasonStampBadge = ({ dateKey, className = '', align = 'left', pop 
     chipClass += ' rounded';
     chipStyle = collected
       ? { background: 'var(--color-primary)', color: '#fff' }
-      : { background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)', color: 'var(--color-primary)', border: '1.5px dashed var(--color-primary)' };
+      : { background: 'rgb(var(--color-primary-rgb) / .12)', color: 'var(--color-primary)', border: '1.5px dashed var(--color-primary)' };
   }
   // 小注气泡：P3 的 --ui-paper / --ui-ink 白天都是 #f6fbff（ink 是深舞台上的字色，不跟 paper 配对），
   // 拿它俩配就成了白底白字——P3 改用面板 / 墨两色（夜间、粉皮各自有值）

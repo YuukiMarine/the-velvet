@@ -5,7 +5,7 @@
  * chips 快捷动作 → 统一迷你表单 → 确认卡 → 执行回执（增强反馈免费继承），
  * 自由输入由黑猫模板接话（AI 对话层随 Batch2 接管，布局零改动）。
  *
- * 皮肤：board（蓝/粉/自定义）= P3R「深夜站内信」（复用 p3Kit 水面语言，-2° 斜置签名件）；
+ * 皮肤：board（蓝/粉/自定义）= P3R「深夜站内信」（水面语言，-2° 斜置签名件）；
  * thief/tv = 中性深色兜底（其风格化随各自频道批次）。
  * 会话：当日延续、跨天清流（store/navigator，Batch1 仅内存）。
  */
@@ -24,7 +24,6 @@ import { useOverlayPresence } from '@/ui/overlayPause';
 import { useModalA11y } from '@/utils/useModalA11y';
 import { useBackHandler } from '@/utils/useBackHandler';
 import { useBoldness } from '@/utils/boldness';
-import { P3, P3_WATER_WIDE } from '@/components/navigator/p3Kit';
 import { detectStagnation, stagnationTitle } from '@/utils/stagnationHint';
 import { minimalStep } from '@/utils/minimalStep';
 import type { Wish } from '@/types';
@@ -680,7 +679,7 @@ export const NavigatorWindow = () => {
                 <div className="absolute inset-x-0 bottom-0 h-[24%] opacity-60">
                   {/* 水面照片是亮青素材：夜间靠 filter 变量压暗成深夜海面（像素改不了色相只能滤） */}
                   <img
-                    src={P3_WATER_WIDE}
+                    src="/assets/terminal/p3-water-wide.png"
                     alt=""
                     className="h-full w-full object-cover"
                     style={{ maskImage: 'linear-gradient(180deg, transparent 0%, #000 62%)', WebkitMaskImage: 'linear-gradient(180deg, transparent 0%, #000 62%)', filter: 'var(--p3nav-water-filter, none)' }}
@@ -787,7 +786,7 @@ export const NavigatorWindow = () => {
                         role="menu"
                         aria-label="人格菜单"
                         className={`absolute left-4 top-full z-20 mt-1 w-64 ${bright ? '' : 'overflow-hidden rounded-2xl border border-white/10 bg-[#171c27] shadow-2xl'}`}
-                        style={bright ? { color: P3.ink } : { color: '#e5e7eb' }}
+                        style={bright ? { color: 'var(--tint-ink)' } : { color: '#e5e7eb' }}
                       >
                         {/* p3-modal-12 稿：层叠独立斜块菜单——标签白斜片，人格行逐级右移，当前=蓝块+当前+洋红角，
                             工具行三块白斜片再逐级右移；暗色频道保持整面板下拉不变 */}
@@ -1575,7 +1574,7 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
               「点完成后整个卡片被头像盖掉」的根因）。 */}
           <span
             aria-hidden
-            style={bright ? { color: P3.accent } : undefined}
+            style={bright ? { color: '#2fd2ff' } : undefined}
             className={`relative mt-0.5 block h-4 w-4 shrink-0 overflow-hidden ${bright ? '' : 'text-primary'}`}
           >
             <CatFace className="h-4 w-4" fillWhenPhoto={false} />

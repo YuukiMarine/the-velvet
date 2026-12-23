@@ -302,12 +302,11 @@ export function CallingCardEditor({ isOpen, initialCard, onClose }: Props) {
 
 /**
  * 纹理预览：格子里渲染一小块 SVG 图案，颜色随 var(--color-primary) 变化。
- * 与 CallingCardCard 内的 TexturePattern 保持视觉一致。
  * 选中的那格底色就是强调色（红的整块红），图案改用字色才看得见；四边让开 3px，不压在格子的描边上。
  */
 function TexturePreview({ kind, on }: { kind: 'lines' | 'grid' | 'dots' | 'plain'; on: boolean }) {
   if (kind === 'plain') return null;
-  const stroke = on ? 'currentColor' : 'color-mix(in hsl, var(--color-primary) 70%, transparent)';
+  const stroke = on ? 'currentColor' : 'rgb(var(--color-primary-rgb) / .7)';
   return (
     <svg className="pointer-events-none absolute inset-[3px] h-[calc(100%-6px)] w-[calc(100%-6px)] rounded-[inherit]" aria-hidden>
       <defs>

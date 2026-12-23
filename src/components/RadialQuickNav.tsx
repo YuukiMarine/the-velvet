@@ -241,7 +241,7 @@ export const RadialQuickNav = ({ open, origin, onClose, onNavigate }: RadialQuic
                       marginTop: -31,
                       background: isActive ? 'var(--color-primary)' : 'rgba(17,24,39,0.92)',
                       borderColor: isActive ? '#fff' : 'rgba(255,255,255,0.35)',
-                      boxShadow: isActive ? '0 0 0 4px color-mix(in srgb, var(--color-primary) 40%, transparent), 3px 4px 0 rgba(0,0,0,0.6)' : '2px 3px 0 rgba(0,0,0,0.5)',
+                      boxShadow: isActive ? '0 0 0 4px rgb(var(--color-primary-rgb) / .4), 3px 4px 0 rgba(0,0,0,0.6)' : '2px 3px 0 rgba(0,0,0,0.5)',
                     }}
                     initial={{ scale: 0, x: origin.x - x, y: origin.y - y, opacity: 0 }}
                     animate={{ scale: isActive ? 1.28 : active === null ? 1 : 0.86, x: 0, y: 0, opacity: active === null || isActive ? 1 : 0.62 }}

@@ -642,7 +642,7 @@ export const Dashboard = () => {
         style={
           isP4
             ? { background: '#131313', borderRadius: 18, transform: 'skewX(-2deg)', boxShadow: '0 5px 0 rgba(19,19,19,0.2)' }
-            : { background: 'var(--vt-hero, color-mix(in srgb, color-mix(in hsl, var(--color-primary) 30%, gray) 92%, transparent))' }
+            : { background: 'var(--vt-hero, var(--tint-hero))' }
         }
       >
        <div style={isP4 ? { transform: 'skewX(2deg)' } : undefined}>

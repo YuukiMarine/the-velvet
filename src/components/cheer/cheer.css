@@ -164,7 +164,7 @@
 .ch4-pip { font: 400 17px/1 "Velvet Yellow Display", serif; fill: #fff; text-anchor: middle; }
 .ch4-suit { color: var(--ch4-cy); } .ch4-emb { x: 26px; y: 52px; width: 68px; height: 68px; }
 .ch4-ti { position: absolute; left: 0; top: 440px; width: 390px; }
-.ch4-big { margin-left: 74px !important; color: #1f1a08; font-family: "Velvet Yellow Display", serif; line-height: .96; white-space: nowrap; -webkit-text-stroke: 5px var(--ch4-gold-3); paint-order: stroke fill; animation: ch4-rise .24s .26s ease-out backwards; }
+.ch4-big { margin-left: 74px !important; color: #1f1a08; font-family: "Velvet Yellow Display", serif; line-height: .96; white-space: nowrap; -webkit-text-stroke: 5px var(--ch4-rim, var(--ch4-gold-3)); paint-order: stroke fill; animation: ch4-rise .24s .26s ease-out backwards; }
 .ch4-bar { position: relative; display: flex; align-items: center; height: 46px; margin: -13px -900px 0 46px !important; border-radius: 23px 0 0 23px; background: linear-gradient(112deg, var(--ch4-tab) 292px, var(--ch4-tab-2) 293px); font-family: var(--p4-display-font, serif); animation: ch4-bar .26s .16s cubic-bezier(.2, .8, .3, 1) backwards; }
 .ch4-bar span { overflow: hidden; max-width: 330px; padding-left: 24px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
 .ch4-ob { margin: 12px 20px 0 72px !important; color: var(--ch4-ink); font-size: 16px; font-weight: 800; line-height: 1.6; animation: ch-in .2s .4s backwards; }
@@ -200,7 +200,7 @@
   --ch4-gold-0: #3b1f78; --ch4-gold-1: #6a3cc0; --ch4-gold-2: #26124f; --ch4-gold-3: #8f62e8; --ch4-shard: #12081f; --ch4-stone: #b9a9dc; --ch4-stone-2: #7763a8; --ch4-stone-3: #e6dcff; --ch4-tab: #1d1130; --ch4-tab-2: #4d3a78; --ch4-ink: #fff4d6;
   --ch4-lime: #b98bff; --ch4-red: #ff4f8a; --ch4-pipe-0: #ff9a4a; --ch4-pipe-1: #8f5cff; --ch4-pipe-2: #ffcf5c; --ch4-hot-0: #c24a16; --ch4-hot-1: #ffb03a; --ch4-hot-edge: #1c0c36; --ch4-lab: #2c1f48;
 }
-:root.dark[data-ui-channel="p4"] .ch4-big { color: #fff4d6; -webkit-text-stroke-color: #26124f; }
+:root.dark[data-ui-channel="p4"] .ch4-big { color: #fff4d6; --ch4-rim: #26124f; }
 
 @keyframes ch4-zoom { from { transform: scale(1.5) rotate(5deg); } }
 @keyframes ch4-flick { 0% { opacity: 0; } 30% { opacity: .75; } 45% { opacity: .15; } 60% { opacity: 1; } 78% { opacity: .5; } }

@@ -65,7 +65,6 @@ interface CutinSkin {
   headInk: string;
   headItalic: boolean;
   /** 白描边：黄/蓝这种高饱和底上，纯色大字需要描边才立得住 */
-  headStroke?: string;
   headShadow: string;
   /** 副标题 */
   hintInk: string;
@@ -113,7 +112,6 @@ const CUTIN_SKIN: Record<CutinSkinKey, CutinSkin> = {
     headSize: '3.1rem',
     headInk: '#ffffff',
     headItalic: true,
-    headStroke: undefined,
     headShadow: '0 4px 26px rgba(var(--p3r-cyan-rgb,53,209,232),0.6)',
     hintInk: 'rgba(207,234,246,0.72)',
     panelBg: 'rgba(255,255,255,0.95)',
@@ -258,24 +256,24 @@ const CUTIN_SKIN: Record<CutinSkinKey, CutinSkin> = {
 
   /** 自定义主题：保留原来那套跟随 --color-primary 的中性演出 */
   neutral: {
-    bg: 'linear-gradient(135deg, color-mix(in hsl, var(--color-primary) 12%, #0a0a0d) 0%, color-mix(in hsl, var(--color-primary) 22%, #14141a) 60%, #02020a 100%)',
+    bg: 'linear-gradient(135deg, var(--tint-night) 0%, var(--tint-dusk) 60%, #02020a 100%)',
     texture: 'stripes',
-    flash: 'color-mix(in hsl, var(--color-primary) 60%, transparent)',
-    flashSoft: 'color-mix(in hsl, var(--color-primary) 25%, transparent)',
+    flash: 'rgb(var(--color-primary-rgb) / .6)',
+    flashSoft: 'rgb(var(--color-primary-rgb) / .25)',
     eyebrowInk: 'rgba(255,255,255,0.55)',
     eyebrowTrack: '6px',
     headFont: "'Caveat', cursive",
     headSize: '3rem',
     headInk: 'var(--color-primary)',
     headItalic: false,
-    headShadow: '0 2px 16px color-mix(in hsl, var(--color-primary) 60%, transparent)',
+    headShadow: '0 2px 16px rgb(var(--color-primary-rgb) / .6)',
     hintInk: 'rgba(255,255,255,0.7)',
     panelBg: 'rgba(0,0,0,0.32)',
     panelBorder: 'var(--color-primary)',
     panelRadius: 12,
     titleFont: "'Caveat', cursive",
     titleInk: '#ffffff',
-    titleShadow: '0 0 24px color-mix(in hsl, var(--color-primary) 60%, transparent)',
+    titleShadow: '0 0 24px rgb(var(--color-primary-rgb) / .6)',
     subInk: 'rgba(255,255,255,0.6)',
     iconInk: 'rgba(255,255,255,0.85)',
     stampInk: 'var(--color-primary)',
@@ -283,10 +281,10 @@ const CUTIN_SKIN: Record<CutinSkinKey, CutinSkin> = {
     stampBorder: 'var(--color-primary)',
     stampRadius: 6,
     stampRotate: -12,
-    particle: 'color-mix(in hsl, var(--color-primary) 70%, #fff)',
+    particle: 'var(--tint-pale)',
     btnBg: 'var(--color-primary)',
     btnInk: '#ffffff',
-    btnDoneBg: 'color-mix(in hsl, var(--color-primary) 30%, transparent)',
+    btnDoneBg: 'rgb(var(--color-primary-rgb) / .3)',
     ghostBg: 'rgba(255,255,255,0.06)',
     ghostInk: 'rgba(255,255,255,0.7)',
     signInk: 'rgba(255,255,255,0.6)',
@@ -575,7 +573,6 @@ export function CallingCardCutIn({ card, onClose }: Props) {
                 fontStyle: S.headItalic ? 'italic' : 'normal',
                 lineHeight: 1.05,
                 textShadow: S.headShadow,
-                ...(S.headStroke ? { WebkitTextStroke: S.headStroke, paintOrder: 'stroke fill' as const } : {}),
               }}
             >
               {reasonHeading}

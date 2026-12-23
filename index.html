@@ -26,6 +26,12 @@
           if (m) m.content = 'width=' + Math.round(w / s) + ', user-scalable=no, viewport-fit=cover';
         } catch (e) { document.documentElement.classList.add('layout-wide'); }
       })();
+      // 描边字：123 之前的 Chromium 不认 HTML 文字上的 paint-order，描边会盖在字上糊成一块。
+      // 挂上这个标记，样式就改用一圈投影当描边（scripts/oldWebView.js 在构建时补好的那一份）
+      (function () {
+        var m = /Chrom(?:e|ium)\/(\d+)/.exec(navigator.userAgent);
+        if (m && +m[1] < 123) document.documentElement.setAttribute('data-flat-stroke', '');
+      })();
       // 安卓沉浸式（第 33 批）：上一次的状态栏 / 导航栏高度，第一帧之前就套上——以前要等原生回话（启动尾巴之后），
       // 头几秒页面顶在状态栏底下、几秒后整页下移。只有安卓原生壳写这个键（src/utils/nativeBars.ts，键名两处一致），原生的新值再覆盖
       (function () {

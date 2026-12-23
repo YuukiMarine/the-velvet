@@ -144,7 +144,7 @@ export const GhostWords = ({ words, className, style, parallax = true }: { words
  * （浏览器原生驱动、不占 JS 主线程），D0 关跳帧并直出终态。
  * 定位（left/right/top/bottom）与旋转平移由调用方经 style 传入。
  */
-export const TitleTri = ({ wobble = false, delay = 0.35, fill, style }: { wobble?: boolean; delay?: number; fill?: string; style?: CSSProperties }) => {
+export const TitleTri = ({ wobble = false, delay = 0.35, faint = 1, style }: { wobble?: boolean; delay?: number; /** 淡到几成 */ faint?: number; style?: CSSProperties }) => {
   const anim = useBoldness();
   const pathRef = useRef<SVGPathElement>(null);
   // 沸腾（七稿：幅度提到肉眼可感）：8 个随机站点环游，站间 smoothstep 连续插值，
@@ -189,7 +189,7 @@ export const TitleTri = ({ wobble = false, delay = 0.35, fill, style }: { wobble
       transition={{ duration: 0.55, delay, ease: [0.25, 0.1, 0.25, 1] }}
     >
       <svg viewBox="0 0 300 60" preserveAspectRatio="none" className="h-full w-full overflow-visible" style={wobble ? { willChange: 'transform' } : undefined}>
-        <path ref={pathRef} d="M2 32 L296 6 L70 74 Z" fill={fill ?? P3R.blue} />
+        <path ref={pathRef} d="M2 32 L296 6 L70 74 Z" fill={P3R.blue} fillOpacity={faint} />
       </svg>
     </motion.span>
   );
@@ -220,7 +220,7 @@ export const SectionMark = ({ title, meta, variant = 'ink', marker = 'slab', tri
         >{title}</motion.h3>
         {/* 底衬三角缩小版：left 越过左侧 marker 后从文字区起笔，底角允许下探出行高；三稿：以中心顺时针 6°；
             五稿：填色调浅（42% 蓝），避免与黑字打架 */}
-        {tri && <TitleTri delay={0.28} fill="color-mix(in srgb, var(--p3r-blue, #1b57ff) 42%, transparent)" style={{ left: 14, right: -6, top: -2, bottom: -5, transform: 'rotate(6deg)' }} />}
+        {tri && <TitleTri delay={0.28} faint={0.42} style={{ left: 14, right: -6, top: -2, bottom: -5, transform: 'rotate(6deg)' }} />}
       </div>
       {meta}
     </div>

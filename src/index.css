@@ -917,6 +917,15 @@ html[data-ios-standalone="true"] {
   --ui-accent-w: 4px;
 }
 
+/* 跟着主色走的几种混色。写在样式表里、不写在组件里：老内核不认 color-mix，构建时（scripts/oldWebView.js）只能给这里的补一份替代色 */
+:root {
+  --tint-hero: color-mix(in srgb, color-mix(in hsl, var(--color-primary) 30%, gray) 92%, transparent);
+  --tint-night: color-mix(in hsl, var(--color-primary) 12%, #0a0a0d);
+  --tint-dusk: color-mix(in hsl, var(--color-primary) 22%, #14141a);
+  --tint-pale: color-mix(in hsl, var(--color-primary) 70%, #fff);
+  --tint-ink: color-mix(in srgb, var(--color-primary) 45%, #101b8e);
+}
+
 /* 自定义主题 = 干净中性皮（FS2.2 用户口径）：不参与斜界世界。
    与 p3 频道同样的归零手法，只是键在 data-theme 上——菜单/统计/行动/账号
    等所有 PagePlane 页面一并回正，方正到底。

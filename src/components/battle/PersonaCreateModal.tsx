@@ -573,8 +573,8 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
         <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
           <P4ArcRings size={300} className="absolute" style={{ right: -90, top: -120 }} />
           <P4SkyCircle size={150} flower={false} style={{ right: -38, top: 'calc(-22px + var(--app-safe-top))' }} />
-          <P4Flower size={210} color="color-mix(in srgb, var(--ui-paper, #fff6d0) 38%, transparent)" className="absolute" style={{ left: -70, top: '36%' }} />
-          <P4Flower size={140} color="color-mix(in srgb, var(--ui-paper, #fff6d0) 30%, transparent)" className="absolute" style={{ right: -40, bottom: '11%' }} />
+          <P4Flower size={210} color="var(--ui-paper, #fff6d0)" className="absolute" style={{ opacity: .38, left: -70, top: '36%' }} />
+          <P4Flower size={140} color="var(--ui-paper, #fff6d0)" className="absolute" style={{ opacity: .30, right: -40, bottom: '11%' }} />
           <P4Sparkle size={22} color="#ffffff" className="absolute" style={{ left: '13%', top: '17%' }} />
           <P4Sparkle size={15} color="var(--p4-orange, #f9a11b)" className="absolute" style={{ right: '22%', top: '47%' }} />
           {/* VHS 扫描线：整页蒙上深夜档电视质感（用户点名） */}
