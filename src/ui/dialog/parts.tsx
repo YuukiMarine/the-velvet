@@ -2,9 +2,11 @@
  * 表单弹窗里到处要用的小件。样子按频道换（parts.css），写表单的人只管内容。
  *   Field 字段（标签 + 控件 + 说明）  Chips 单选 / 多选的小格子  CheckRow 勾选行  FormError 报错条
  *   SheetActions 底部那排按钮  AltButton 正文里的次要按钮  DangerButton 删除这一条  .vf-group 把几项归成一组的底板
+ *   WhenInput 日子和几点  Lines 能增减的几行字  AddLine 写一句就加进去  Fold 收起来的一段（更多设置）  Meter 做到哪了的大字牌
  */
-import { useEffect, useRef } from 'react';
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
+import { CrossIcon } from '@/components/icons';
 import { t, copyText } from '@/i18n/core';
 import './parts.css';
 
@@ -75,3 +77,60 @@ export const AltButton = ({ className = '', type = 'button', ...rest }: ButtonHT
 export const DangerButton = ({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: ReactNode }) => (
   <button type="button" onClick={onClick} disabled={disabled} className="vf-del">{children}</button>
 );
+
+/** 日子（可以再加几点）：空着就是没定，后面的叉清掉 */
+export const WhenInput = ({ date, onDate, time, onTime, min, max, id, label }: {
+  date: string; onDate: (v: string) => void; time?: string; /** 给了才能填几点 */ onTime?: (v: string) => void; min?: string; max?: string; id?: string; /** 读屏用；外面套了 Field 就不用给 */ label?: string;
+}) => (
+  <div className="vf-when" data-n={!date ? 1 : onTime ? 3 : 2}>
+    <input id={id} type="date" aria-label={label} value={date} min={min} max={max} onChange={(e) => onDate(e.target.value)} />
+    {date && onTime && <input type="time" aria-label="几点" value={time ?? ''} onChange={(e) => onTime(e.target.value)} />}
+    {date && <button type="button" data-plain className="vf-x" aria-label="清掉日期" onClick={() => onDate('')}><CrossIcon /></button>}
+  </div>
+);
+
+export interface LineItem { key: string | number; text: string; /** 做完了：画勾，不能再改 */ done?: boolean; /** 名字后面的小字（AI 拆的） */ mark?: string }
+/** 能增减的几行字（拆好的小步）：前面写着第几步 */
+export const Lines = ({ items, onText, onRemove, placeholder, name }: { items: LineItem[]; onText: (i: number, v: string) => void; onRemove: (i: number) => void; placeholder?: string; /** 每行叫什么，读屏用：小步 */ name: string }) => (
+  <ol className="vf-lines">
+    {items.map((it, i) => (
+      <li key={it.key} data-done={it.done || undefined}>
+        <i aria-hidden>{it.done ? <svg viewBox="0 0 14 12"><path d="M1 6.400 5 10.400 13 1.600" fill="none" stroke="currentColor" strokeWidth="2.800" /></svg> : i + 1}</i>
+        {it.done ? <span>{it.text}</span> : <input value={it.text} aria-label={`${name} ${i + 1}`} onChange={(e) => onText(i, e.target.value)} placeholder={placeholder} className="w-full" />}
+        {it.mark && <small>{it.mark}</small>}
+        {!it.done && <button type="button" data-plain className="vf-x" aria-label={`删掉${name} ${i + 1}`} onClick={() => onRemove(i)}><CrossIcon /></button>}
+      </li>
+    ))}
+  </ol>
+);
+
+/** 收起来的一段（更多设置）。note = 收着的时候也看得到的一句，比如「已改 3 项」 */
+export const Fold = ({ title, note, open, onToggle, children }: { title: ReactNode; note?: ReactNode; open: boolean; onToggle: () => void; children: ReactNode }) => (
+  <div className="vf-fold" data-open={open || undefined}>
+    <button type="button" aria-expanded={open} onClick={onToggle}><b>{title}</b>{note && <small>{note}</small>}<i aria-hidden /></button>
+    {open && <div>{children}</div>}
+  </div>
+);
+
+/** 写一句，点一下就加进上面的清单；回车也算 */
+export const AddLine = ({ label, placeholder, ok, onAdd }: { /** 读屏用 */ label: string; placeholder?: string; ok: ReactNode; onAdd: (text: string) => void }) => {
+  const [text, setText] = useState('');
+  const add = () => { const x = text.trim(); if (x) { setText(''); onAdd(x); } };
+  return (
+    <div className="vf-add">
+      <input value={text} aria-label={label} placeholder={placeholder} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) add(); }} className="w-full" />
+      <button type="button" onClick={add} disabled={!text.trim()} className="rounded-xl bg-primary font-bold text-white disabled:opacity-50">{ok}</button>
+    </div>
+  );
+};
+
+/** 做到哪了：左边大数字，右边几行说明，底下一条进度。ratio 0～1；数字写不出来（还没评过）就给问号 */
+export const Meter = ({ big, small, ratio, tags, children }: { big: ReactNode; small?: ReactNode; ratio: number; tags?: ReactNode; children?: ReactNode }) => (
+  <div className="vf-meter" style={{ '--p': Math.max(0, Math.min(1, ratio)) } as CSSProperties}>
+    <span className="vf-num"><b>{big}</b>{small && <i>{small}</i>}</span>
+    <div className="vf-say">{tags && <p className="vf-tags">{tags}</p>}{children}</div>
+    <span aria-hidden className="vf-bar"><i /></span>
+  </div>
+);
+/** 大字牌、条目上的小标 */
+export const MiniTag = ({ hot = false, children }: { hot?: boolean; children: ReactNode }) => <span className="vf-tag" data-hot={hot || undefined}>{children}</span>;

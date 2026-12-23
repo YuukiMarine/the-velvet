@@ -13,6 +13,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { useAppStore } from '@/store';
 import type { Wish } from '@/types';
+import { StarIcon } from '@/components/icons';
 import { SheetModal } from '@/components/SheetModal';
 import { SheetActions } from '@/ui/dialog/parts';
 import { useUiChannel } from '@/ui/useUiChannel';
@@ -115,9 +116,9 @@ export function WishFulfillDialog({ wish, onClose }: { wish: Wish | null; onClos
               initial={{ scale: anim ? 0.4 : 1, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: 'spring', damping: 14, stiffness: 220 }}
-              className="mb-3 text-[40px] leading-none text-primary"
+              className="mb-3 text-primary"
             >
-              ✦
+              <StarIcon className="mx-auto h-10 w-10" />
             </motion.div>
             <span className="vf-l mx-auto">{STAMP[channel]}</span>
             <div className="mt-3 text-xl font-black leading-tight text-gray-900 dark:text-white">{result.title}</div>

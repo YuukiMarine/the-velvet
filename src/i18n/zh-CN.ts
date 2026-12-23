@@ -138,6 +138,23 @@ export const zhCN = {
   'quest.none.go': '去「行动」页添加 ›',
   'quest.more': '展开全部（共 {n} 项）',
   'quest.less': '收起',
+
+  /** 小步：大事和愿望底下拆出来的那几件 */
+  'step.word': 'STEPS',
+  'step.name': '小步',
+  'step.none': '还没有小步',
+  'step.none.add': '先拆一个够得着的',
+  'step.ai': 'AI 拆的',
+
+  /** 愿望 */
+  'wish.word': 'WISH',
+  'wish.none': '还没有愿望',
+  'wish.none.add': '写下一个远一点的，记录的时候把事挂上去',
+  'wish.times': '为它记下过 {n} 次',
+  'wish.steps': '小步 {done}/{n}',
+  'wish.idle': '还没有记录挂到这里',
+  'wish.cheer': '还能鼓励别人 {n} 次',
+  'wish.cheer.wait': '{n} 条鼓励正在审核',
   /** 行动页：本周目标 */
   'goal.week.word': 'WEEKLY',
   'goal.week.set': '设定本周目标',

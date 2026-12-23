@@ -1,6 +1,5 @@
 import { motion, AnimatePresence } from 'motion/react';
-import { useMemo, useRef, useState, useEffect } from 'react';
-import { v4 as uuidv4 } from 'uuid';
+import { useMemo, useState, useEffect } from 'react';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { OrgOpTodoTag, PactTodoTag, TagShell } from '@/components/cooperation/PactTag';
@@ -8,29 +7,26 @@ import { PactPanelModal } from '@/components/cooperation/PactPanel';
 import { AddFab } from '@/components/AddFab';
 import { useToday } from '@/components/home/TodayList';
 import { DeadlineTag } from '@/components/todo/DeadlineTag';
+import { TaskSheet } from '@/components/todo/TaskSheet';
 import { PaneHead } from '@/components/todo/PaneHead';
 import { QuestAct, QuestCap, QuestEmpty, QuestEntries, QuestEntry, QuestList, QuestRow, QuestStar, type QuestRowProps } from '@/components/todo/QuestRow';
-import { WishBoard, useWishPane, wishSkinFor } from '@/components/wish/WishBoard';
-import { BufferedTextInput } from '@/components/ui/BufferedTextInput';
-import { minimalStep } from '@/utils/minimalStep';
+import { WishAddSheet } from '@/components/wish/WishAddSheet';
+import { WishBoard, useWishPane } from '@/components/wish/WishBoard';
 import { BigDealPanel } from '@/components/bigdeal/BigDealPanel';
 import { BigDealHomeCard } from '@/components/bigdeal/BigDealHomeCard';
 import { FateDrawSheet } from '@/components/fate/FateDrawSheet';
 import { QuestBoardSheet, useQuestBoard } from '@/components/quests/QuestBoardSheet';
-import { AttributeId, Todo, TodoFrequency } from '@/types';
+import type { Todo } from '@/types';
 import { useCloudSocialStore } from '@/store/cloudSocial';
 import { isPactLive } from '@/utils/pactLogic';
 import { opProgress } from '@/utils/orgOps';
 import { goBondView } from '@/components/org/BondTitle';
-import { triggerSuccessFeedback, triggerNavFeedback } from '@/utils/feedback';
+import { triggerNavFeedback } from '@/utils/feedback';
 import { GoalDeck } from '@/components/weeklyGoal/GoalDeck';
 // ── 行动域统一基元（UI_AUDIT_V2.5.md §3.2 + §4.6 交互协议）──
-import { Toggle } from '@/components/Toggle';
-import { Stepper } from '@/components/Stepper';
 import { ActionSheet, type ActionSheetAction } from '@/components/ActionSheet';
-import { useCalendarCapabilities, addTodoToCalendar, addTodoAlarm, maybeAutoCalendar } from '@/utils/nativeCalendar';
+import { useCalendarCapabilities, addTodoToCalendar, addTodoAlarm } from '@/utils/nativeCalendar';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { SheetModal } from '@/components/SheetModal';
 import { AgainIcon, ArchiveIcon, BoardIcon, CalendarIcon, DrawIcon, EditIcon, HourglassIcon, MoveDownIcon, MoveUpIcon, RestoreIcon, TrashIcon } from '@/components/icons';
 import { TrialLiveTag } from '@/components/trial/TrialStrip';
 import { openTrialWith, useTrialFocusing } from '@/utils/trialRun';
@@ -38,132 +34,26 @@ import { todoTarget } from '@/utils/trial';
 import { trialCounts } from '@/utils/trialReport';
 import { canMoveInTier, compareTodos, reorderInTier } from '@/utils/todoOrder';
 import { useUiChannel } from '@/ui/useUiChannel';
-import { roughQuad } from '@/components/p5r/kit';
 import { copyTable, copyText, t } from '@/i18n/core';
-import { AltButton, CheckRow, Chips, Field, SheetActions } from '@/ui/dialog/parts';
-import { extractScheduleFromImage, type ScheduleIntakeItem } from '@/utils/visionIntake';
-import { readAsDataUrl, downscaleDataUrl } from '@/utils/imageCrop';
-import { getVisionAIConfig } from '@/utils/aiClient';
 
 const weekdayLabels = copyTable(['周日', '周一', '周二', '周三', '周四', '周五', '周六']);
 const dayText = (d: Date) => d.toLocaleDateString('zh-CN', { ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }), month: 'long', day: 'numeric' });
 
 /** 跟着「一起进步」约定或组织作战走的待办：标题、日期、归档 / 删除都由约定 / 作战决定（第 8 轮顺带修） */
-const isLinkedTodo = (t: Pick<import('@/types').Todo, 'pact' | 'orgOp'>): boolean => !!t.pact || !!t.orgOp;
-
-const ATTR_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
-
-/** 红频道愿望那面垫的旧纸（愿望板是照着纸面画的） */
-const PaperSheet = ({ seed }: { seed: number }) => (
-  <>
-    <span aria-hidden className="pointer-events-none absolute inset-0" style={{ transform: 'translate(4px,5px)', background: '#000000', clipPath: roughQuad(seed, 8), zIndex: -1 }} />
-    <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: '#050505', clipPath: roughQuad(seed + 1, 7), zIndex: -1 }} />
-    <span aria-hidden className="pointer-events-none absolute inset-[3px]" style={{ background: 'var(--p5-paper, #f0e9df)', clipPath: roughQuad(seed + 2, 5), zIndex: -1 }} />
-  </>
-);
+const isLinkedTodo = (t: Pick<Todo, 'pact' | 'orgOp'>): boolean => !!t.pact || !!t.orgOp;
 
 // 行动页子视图（任务）：页头/页级转场由宿主 Actions.tsx 承担，本组件只渲染内容
 export const TodosView = () => {
-  const { todos, settings, attributes, addTodo, updateTodo, deleteTodo, getTodayTodoProgress, getTodoDateLabel, weeklyGoals, saveWeeklyGoal, deleteWeeklyGoal, completeWeeklyGoal, getWeeklyGoalProgress, undoTodayTodoCompletion, addWish, wishes, setWishStatus} = useAppStore(useShallow(s => ({ todos: s.todos, settings: s.settings, attributes: s.attributes, addTodo: s.addTodo, updateTodo: s.updateTodo, deleteTodo: s.deleteTodo, getTodayTodoProgress: s.getTodayTodoProgress, getTodoDateLabel: s.getTodoDateLabel, weeklyGoals: s.weeklyGoals, saveWeeklyGoal: s.saveWeeklyGoal, deleteWeeklyGoal: s.deleteWeeklyGoal, completeWeeklyGoal: s.completeWeeklyGoal, getWeeklyGoalProgress: s.getWeeklyGoalProgress, undoTodayTodoCompletion: s.undoTodayTodoCompletion, addWish: s.addWish, wishes: s.wishes, setWishStatus: s.setWishStatus })));
+  const { todos, settings, attributes, addTodo, updateTodo, deleteTodo, getTodayTodoProgress, getTodoDateLabel, weeklyGoals, saveWeeklyGoal, deleteWeeklyGoal, completeWeeklyGoal, getWeeklyGoalProgress, undoTodayTodoCompletion, wishes, setWishStatus } = useAppStore(useShallow(s => ({ todos: s.todos, settings: s.settings, attributes: s.attributes, addTodo: s.addTodo, updateTodo: s.updateTodo, deleteTodo: s.deleteTodo, getTodayTodoProgress: s.getTodayTodoProgress, getTodoDateLabel: s.getTodoDateLabel, weeklyGoals: s.weeklyGoals, saveWeeklyGoal: s.saveWeeklyGoal, deleteWeeklyGoal: s.deleteWeeklyGoal, completeWeeklyGoal: s.completeWeeklyGoal, getWeeklyGoalProgress: s.getWeeklyGoalProgress, undoTodayTodoCompletion: s.undoTodayTodoCompletion, addWish: s.addWish, wishes: s.wishes, setWishStatus: s.setWishStatus })));
   const channel = useUiChannel();
-  const isP4 = channel === 'p4';
-  // P5R：红主题 FAB 换八角红块（p5-menu 稿「+」形制）
-  const p5 = channel === 'p5';
-  // P3R（蓝主题）形态：设计稿 p3-actions-reference-v3——节直接铺水面底、大斜体节题、浅青空态板
-  const p3 = channel === 'p3';
-  const [showAdd, setShowAdd] = useState(false);
-
-  // ── 📷 课表/日程照片批量导入（FS3.4-②，走视觉档）────────────────────────────
-  // 拍/选一张课表 → 视觉模型解析成 {事项, 星期, 时间} 清单 → 勾选确认 → 批量建任务。
-  // 星期条目建为周重复任务（weekdays），无星期信息的建为每日重复。
-  const scheduleVision = !!getVisionAIConfig(settings);
-  const scheduleFileRef = useRef<HTMLInputElement | null>(null);
-  const [scheduleBusy, setScheduleBusy] = useState(false);
-  const [scheduleErr, setScheduleErr] = useState<string | null>(null);
-  const [scheduleItems, setScheduleItems] = useState<Array<ScheduleIntakeItem & { on: boolean }> | null>(null);
-  const [scheduleAttr, setScheduleAttr] = useState<AttributeId>('knowledge');
-
-  const handleScheduleShot = async (f: File) => {
-    if (scheduleBusy) return;
-    setScheduleBusy(true);
-    setScheduleErr(null);
-    try {
-      const raw = await readAsDataUrl(f);
-      const dataUrl = await downscaleDataUrl(raw);
-      const items = await extractScheduleFromImage(dataUrl, settings);
-      if (!items.length) {
-        setScheduleErr('这张图里没读出可导入的条目——换一张更清晰/更正的试试');
-      } else {
-        setScheduleItems(items.map(it => ({ ...it, on: true })));
-        setShowAdd(false);
-      }
-    } catch (e) {
-      setScheduleErr(e instanceof Error ? e.message : '解析失败，稍后再试');
-    } finally {
-      setScheduleBusy(false);
-    }
-  };
-
-  const importingRef = useRef(false);
-  const importSchedule = async () => {
-    // 连点两下会建两遍同样的任务：导入期间忽略后续点击
-    if (importingRef.current) return;
-    importingRef.current = true;
-    try {
-      await importScheduleInner();
-    } finally {
-      importingRef.current = false;
-    }
-  };
-  const importScheduleInner = async () => {
-    const sel = (scheduleItems ?? []).filter(i => i.on);
-    for (const it of sel) {
-      await addTodo({
-        title: (it.time ? `${it.time} ${it.title}` : it.title).slice(0, 30),
-        attribute: scheduleAttr,
-        points: 1,
-        frequency: 'single' as TodoFrequency,
-        repeatDaily: it.weekdays.length === 0,
-        weekdays: it.weekdays,
-        isActive: true,
-      });
-    }
-    setScheduleItems(null);
-    if (sel.length) triggerSuccessFeedback();
-  };
+  /** 添加 / 编辑任务的表单；关上以后 editId 先留着，等退场放完 */
+  const [formOpen, setFormOpen] = useState(false), [editId, setEditId] = useState<string | null>(null);
   /**
    * 「今日任务 ⇄ 愿望」（PRD_V2.6 §1.1，位置修正：在**行动-任务**里而不是首页）。
    * 切到愿望后：抽签入口与任务列表让位给 WishBoard，右下 FAB 同步变成「添加愿望」。
    */
   const { isWishPane, togglePane, paneLabel, activeWishCount } = useWishPane();
-  const wishSkin = wishSkinFor(p5 ? 'p5' : isP4 ? 'p4' : p3 ? 'p3' : 'neutral');
   const [wishAddOpen, setWishAddOpen] = useState(false);
-  const [wishDraft, setWishDraft] = useState('');
-  const [editingTodoId, setEditingTodoId] = useState<string | null>(null);
-  /** 表单模式（三段式表单第二段）：single/count 映射 frequency；big = BIG DEAL（frequency 恒 single） */
-  const emptyForm = {
-    title: '',
-    mode: 'single' as 'single' | 'count' | 'big',
-    attribute: 'knowledge' as AttributeId,
-    points: 2,
-    extraBoosts: [] as Array<{ attribute: AttributeId; points: number }>,
-    targetCount: 1,
-    repeatDaily: false,
-    isLongTerm: false,
-    weekdays: [] as number[],
-    isActive: true,
-    important: false,
-    startDate: '' as string,
-    // BIG DEAL 专属
-    currentState: '' as string,
-    deadline: '' as string,
-    /** 截止时刻 'HH:MM'（第 28 批）：只在有截止日时存 */
-    deadlineTime: '' as string,
-    steps: [] as Array<{ id?: string; title: string; attribute?: AttributeId; done?: boolean; doneAt?: string; source: 'manual' | 'ai' }>,
-  };
-  const [form, setForm] = useState(emptyForm);
-  const [aiBusy, setAiBusy] = useState(false);
-  const [aiError, setAiError] = useState<string | null>(null);
 
   const todayWeekday = new Date().getDay();
   const todayDateKey = toLocalDateKey();
@@ -256,30 +146,15 @@ export const TodosView = () => {
   const pendingDeleteTodo = pendingDeleteId ? todos.find(t => t.id === pendingDeleteId) : undefined;
   const pendingArchiveTodo = pendingArchiveId ? todos.find(t => t.id === pendingArchiveId) : undefined;
 
-  const resetForm = () => {
-    setForm(emptyForm);
-    setAiError(null);
-    setShowMore(false);
-  };
-
   /** 「+」：任务那面加任务，愿望那面加愿望（用户口径：切换后添加按钮也要跟着变） */
   const openAdd = () => {
     triggerNavFeedback();
-    if (isWishPane) { setWishDraft(''); setWishAddOpen(true); return; }
-    setEditingTodoId(null);
-    resetForm();
-    setShowAdd(true);
+    if (isWishPane) { setWishAddOpen(true); return; }
+    setEditId(null);
+    setFormOpen(true);
   };
+  const openEdit = (id: string) => { setEditId(id); setFormOpen(true); };
 
-  /** 统一关闭表单弹窗：SheetModal 的 backdrop/ESC/Android back 与"取消"按钮共用同一条路径 */
-  const closeForm = () => {
-    setShowAdd(false);
-    setEditingTodoId(null);
-    resetForm();
-  };
-
-  /** 更多设置折叠区（重要/每日/截止日/周几/启用/启用日期）；编辑带非默认值的任务时自动展开 */
-  const [showMore, setShowMore] = useState(false);
   /** BIG DEAL 二级面板（聚合卡点击落点） */
   const [dealPanelId, setDealPanelId] = useState<string | null>(null);
   /** 抽签仪式面板 */
@@ -289,11 +164,6 @@ export const TodosView = () => {
   const questBoard = useQuestBoard();
   const refreshQuests = useAppStore((s) => s.refreshQuests);
   useEffect(() => { if (questBoard.unlocked) void refreshQuests(); }, [questBoard.unlocked, refreshQuests]);
-  /**
-   * 正在编辑的是约定（一起进步）或组织作战的待办：标题、每日重置、截止日、周几、启用日期、是否启用都由约定 / 作战决定，表单里锁住
-   * （改了会让约定打不了卡；改了标题「撤销完成」就找不到那条记录——第 8 轮顺带修）。属性、分值、重要照常能改。
-   */
-  const editingPactTodo = editingTodoId ? todos.find(t => t.id === editingTodoId && isLinkedTodo(t)) : undefined;
   // 约定 / 作战还在进行中吗（删掉已完成的那条会被对账重新建出来，只有结束了的才给删）；没拉到时当作还在进行
   const pacts = useCloudSocialStore(s => s.pacts);
   const pactsLoaded = useCloudSocialStore(s => s.pactsLoaded);
@@ -336,134 +206,6 @@ export const TodosView = () => {
     }
   };
 
-  const handleSave = async () => {
-    if (!form.title.trim()) return;
-    const isBig = form.mode === 'big';
-    const pactLocked = !!editingPactTodo;
-    const validExtraBoosts = form.extraBoosts
-      .filter(b => b.points >= 1)
-      .map(b => ({ attribute: b.attribute, points: Math.max(1, Math.min(5, b.points)) }));
-    const payload = {
-      title: pactLocked ? editingPactTodo!.title : form.title.trim(),
-      attribute: form.attribute,
-      points: Math.max(1, Math.min(5, form.points)),
-      extraBoosts: validExtraBoosts.length > 0 ? validExtraBoosts : undefined,
-      frequency: (form.mode === 'count' ? 'count' : 'single') as TodoFrequency,
-      targetCount: form.mode === 'count' ? Math.max(1, form.targetCount) : undefined,
-      repeatDaily: isBig ? false : pactLocked ? !!editingPactTodo?.repeatDaily : form.repeatDaily,
-      isLongTerm: form.mode === 'count' ? form.isLongTerm : false,
-      weekdays: isBig ? [] : pactLocked ? (editingPactTodo?.weekdays ?? []) : form.weekdays.sort(),
-      isActive: pactLocked ? editingPactTodo!.isActive : form.isActive,
-      important: form.important,
-      startDate: pactLocked ? editingPactTodo?.startDate : form.startDate || undefined,
-      // BIG DEAL：已有子步保留 id/done/doneAt（编辑不清进度），新行补 uuid
-      isBigDeal: isBig || undefined,
-      currentState: isBig ? form.currentState.trim() || undefined : undefined,
-      // 截止日：BIG DEAL 的软时限，或单次 / 计数任务的 DDL（与每日重置互斥，勾了每日重置就不存）；约定待办原样保留
-      deadline: pactLocked
-        ? editingPactTodo?.deadline
-        : (isBig || !form.repeatDaily) && form.deadline ? form.deadline : undefined,
-      deadlineTime: pactLocked
-        ? editingPactTodo?.deadlineTime
-        : (isBig || !form.repeatDaily) && form.deadline && form.deadlineTime ? form.deadlineTime : undefined,
-      steps: isBig
-        ? form.steps
-            .map(s => ({ ...s, title: s.title.trim() }))
-            .filter(s => s.title)
-            .map(s => ({ id: s.id ?? uuidv4(), title: s.title, attribute: s.attribute, done: s.done, doneAt: s.doneAt, source: s.source }))
-        : undefined,
-    };
-
-    const prevTodo = editingTodoId ? todos.find(t => t.id === editingTodoId) : null;
-    if (editingTodoId) {
-      await updateTodo(editingTodoId, payload);
-      setEditingTodoId(null);
-    } else {
-      await addTodo(payload);
-    }
-    setShowAdd(false);
-    resetForm();
-    // 第 29 批：设置开着就顺手拉起系统日历（截止日 / 时刻是新的或变了才拉）
-    void maybeAutoCalendar(payload, prevTodo ? { title: prevTodo.title, deadline: prevTodo.deadline, deadlineTime: prevTodo.deadlineTime } : null);
-  };
-
-  const handleEdit = (todoId: string) => {
-    const todo = todos.find(t => t.id === todoId);
-    if (!todo) return;
-    setEditingTodoId(todoId);
-    setForm({
-      title: todo.title,
-      mode: todo.isBigDeal ? 'big' : todo.frequency === 'count' ? 'count' : 'single',
-      attribute: todo.attribute,
-      points: todo.points,
-      extraBoosts: todo.extraBoosts ? [...todo.extraBoosts] : [],
-      targetCount: todo.targetCount || 1,
-      repeatDaily: !!todo.repeatDaily,
-      isLongTerm: !!todo.isLongTerm,
-      weekdays: todo.weekdays || [],
-      isActive: todo.isActive,
-      important: !!todo.important,
-      startDate: todo.startDate || '',
-      currentState: todo.currentState || '',
-      deadline: todo.deadline || '',
-      deadlineTime: todo.deadlineTime || '',
-      steps: (todo.steps ?? []).map(s => ({ ...s })),
-    });
-    setAiError(null);
-    setShowMore(!!(todo.important || todo.repeatDaily || (todo.weekdays?.length ?? 0) > 0 || !todo.isActive || todo.startDate || (todo.deadline && !todo.isBigDeal)));
-    setShowAdd(true);
-  };
-
-  /** BIG DEAL「帮我拆」：复用 decomposeWishAI（伪 Wish 树），失败落一条离线模板步 */
-  const runFormAI = async () => {
-    const title = form.title.trim();
-    if (!title || aiBusy) return;
-    setAiBusy(true);
-    setAiError(null);
-    try {
-      const parent = {
-        id: 'draft',
-        title,
-        kind: (form.deadline ? 'pressure' : 'long_term') as 'pressure' | 'long_term',
-        currentState: form.currentState.trim() || undefined,
-        status: 'active' as const,
-        source: 'manual' as const,
-        createdAt: new Date(),
-      };
-      const children = form.steps
-        .filter(s => s.title.trim())
-        .map((s, i) => ({
-          id: s.id ?? `draft-${i}`,
-          parentId: 'draft',
-          title: s.title.trim(),
-          status: (s.done ? 'done' : 'active') as 'done' | 'active',
-          source: s.source,
-          createdAt: new Date(),
-        }));
-      const list = await useAppStore.getState().decomposeWishAI(parent, children);
-      if (list.length === 0) {
-        setAiError('这次没拆出能用的小步。换个说法，或手写一条吧');
-      } else {
-        setForm(prev => ({ ...prev, steps: [...prev.steps, ...list.map(t => ({ title: t, source: 'ai' as const }))] }));
-      }
-    } catch {
-      // 无 Key / 网络失败 → 离线模板兜底一条
-      const fallback = minimalStep(useAppStore.getState().user?.theme, title);
-      setForm(prev => ({ ...prev, steps: [...prev.steps, { title: fallback, source: 'manual' as const }] }));
-      setAiError('AI 未接通，先放了一条离线拆步——可改可删');
-    } finally {
-      setAiBusy(false);
-    }
-  };
-
-  const toggleWeekday = (day: number) => {
-    setForm(prev => {
-      const exists = prev.weekdays.includes(day);
-      const updated = exists ? prev.weekdays.filter(d => d !== day) : [...prev.weekdays, day];
-      return { ...prev, weekdays: updated };
-    });
-  };
-
   // ── 列表：今天的、日期没到的、收起来的、做完的，都是同一种任务条，点一下（或长按）弹出能做的事 ──
   const { nextId } = useToday();
   const names = settings.attributeNames;
@@ -498,13 +240,13 @@ export const TodosView = () => {
       return [
         ...(linked ? [] : [
           { label: copyText('恢复（重新开始算）'), icon: <RestoreIcon />, onClick: () => void revive(td) },
-          { label: copyText('编辑'), icon: <EditIcon />, onClick: () => handleEdit(td.id) },
+          { label: copyText('编辑'), icon: <EditIcon />, onClick: () => openEdit(td.id) },
         ]),
         ...drop,
       ];
     }
     return [
-      { label: copyText(linked ? '编辑（属性 / 分值）' : '编辑'), icon: <EditIcon />, onClick: () => handleEdit(td.id) },
+      { label: copyText(linked ? '编辑（属性 / 分值）' : '编辑'), icon: <EditIcon />, onClick: () => openEdit(td.id) },
       ...trialItems(td),
       ...moveItems(td.id),
       ...(linked
@@ -550,9 +292,8 @@ export const TodosView = () => {
             {/* 两面切换：旧的先退场再进新的，不然两份列表会在同一帧里叠着算高度 */}
             <AnimatePresence mode="wait" initial={false}>
               {isWishPane ? (
-                <motion.div key="wish" className={p5 ? 'relative px-3 pb-3 pt-4' : ''} initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -18 }} transition={{ duration: 0.2, ease: [0.2, 0, 0.1, 1] }}>
-                  {p5 && <PaperSheet seed={371} />}
-                  <WishBoard skin={wishSkin} />
+                <motion.div key="wish" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -18 }} transition={{ duration: 0.2, ease: [0.2, 0, 0.1, 1] }}>
+                  <WishBoard onAdd={openAdd} />
                 </motion.div>
               ) : (
                 <motion.div key="todo" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -18 }} transition={{ duration: 0.2, ease: [0.2, 0, 0.1, 1] }}>
@@ -621,476 +362,8 @@ export const TodosView = () => {
 
       <AddFab label={isWishPane ? '添加愿望' : '添加任务'} word={t(isWishPane ? 'quest.add.wish' : 'quest.add')} onTap={openAdd} />
 
-      {/* 添加/编辑任务：SheetModal 底部抽屉——自带 backdrop 点关/ESC/Android back
-          （修审计"遮罩不可点关、无返回键处理"问题），exit 动画由其内部 AnimatePresence 承担 */}
-      {/* 添加愿望（FAB 在愿望面下的目的地）。刻意只要一个标题——
-          愿望是"远处的灯"，此刻多填字段只会让人写不出来；细节等它真的动起来再补。 */}
-      <SheetModal
-        isOpen={wishAddOpen}
-        onClose={() => setWishAddOpen(false)}
-        title="记下一个愿望"
-        footer={
-          <SheetActions
-            ok="记下"
-            disabled={!wishDraft.trim()}
-            onOk={async () => {
-              const t = wishDraft.trim();
-              if (!t) return;
-              await addWish({ title: t, source: 'manual' });
-              setWishDraft('');
-              setWishAddOpen(false);
-              triggerSuccessFeedback();
-            }}
-          />
-        }
-      >
-        <div className="space-y-2">
-          <p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-            它不会出现在今日任务里。记录时把事挂上去，你就能看见自己在靠近它。
-          </p>
-          <BufferedTextInput
-            value={wishDraft}
-            onCommit={setWishDraft}
-            debounceMs={150}
-            placeholder="想实现的事…"
-            aria-label="愿望标题"
-            className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-          />
-        </div>
-      </SheetModal>
-
-      {/* ── 课表导入确认（FS3.4-②）：读出的条目逐条勾选，统一归入一个属性 ── */}
-      <SheetModal
-        isOpen={!!scheduleItems}
-        onClose={() => setScheduleItems(null)}
-        position="bottom"
-        title="课表导入 · 确认"
-        footer={
-          <SheetActions
-            ok={`导入 ${(scheduleItems ?? []).filter(i => i.on).length} 项`}
-            disabled={!(scheduleItems ?? []).some(i => i.on)}
-            onOk={() => void importSchedule()}
-            onCancel={() => setScheduleItems(null)}
-          />
-        }
-      >
-        <div className="space-y-4">
-          <p className="text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
-            带星期的条目会建成<b>按周重复</b>的任务，没有星期信息的建成<b>每日</b>任务；点数默认 +1，导入后可逐条编辑。
-          </p>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-bold text-gray-500 dark:text-gray-400">统一归入：</span>
-            {(['knowledge', 'guts', 'dexterity', 'kindness', 'charm'] as AttributeId[]).map(id => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setScheduleAttr(id)}
-                className={`rounded-full px-2.5 py-1 text-xs font-bold ${
-                  scheduleAttr === id ? 'bg-primary text-white' : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'
-                }`}
-              >
-                {settings.attributeNames[id]}
-              </button>
-            ))}
-          </div>
-          <div className="max-h-[46vh] space-y-2 overflow-y-auto">
-            {(scheduleItems ?? []).map((it, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => setScheduleItems(rows => rows ? rows.map((r, j) => (j === i ? { ...r, on: !r.on } : r)) : rows)}
-                className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left ${
-                  it.on ? 'border-primary/60 bg-primary/5 dark:bg-primary/10' : 'border-gray-200 opacity-55 dark:border-gray-700'
-                }`}
-              >
-                <span aria-hidden className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-black ${it.on ? 'bg-primary text-white' : 'bg-gray-200 text-transparent dark:bg-gray-700'}`}>✓</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold text-gray-800 dark:text-gray-100">{it.title}</span>
-                  <span className="mt-0.5 block text-[11px] text-gray-400 dark:text-gray-500">
-                    {it.weekdays.length ? it.weekdays.map(d => weekdayLabels[d]).join(' ') : '每日'}
-                    {it.time ? ` · ${it.time}` : ''}
-                  </span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </SheetModal>
-
-      <SheetModal
-        isOpen={showAdd}
-        onClose={closeForm}
-        position="bottom"
-        title={editingTodoId ? '编辑任务' : '添加任务'}
-        footer={
-          <SheetActions ok={editingTodoId ? '保存' : '添加'} onOk={handleSave} onCancel={closeForm} />
-        }
-      >
-              <div className="space-y-5">
-                {/* ── 📷 课表批量导入入口（仅新建 + 配了视觉档时出现）────── */}
-                {!editingTodoId && scheduleVision && (
-                  <div>
-                    <input
-                      ref={scheduleFileRef}
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={e => {
-                        const f = e.target.files?.[0];
-                        e.target.value = '';
-                        if (f) void handleScheduleShot(f);
-                      }}
-                    />
-                    <button
-                      type="button"
-                      disabled={scheduleBusy}
-                      onClick={() => scheduleFileRef.current?.click()}
-                      className="w-full rounded-xl border border-dashed border-gray-300 px-3 py-2.5 text-left text-xs font-bold text-gray-500 disabled:opacity-60 dark:border-gray-600 dark:text-gray-400"
-                    >
-                      {scheduleBusy ? '📷 正在读取课表…' : '📷 拍一张课表 / 日程表，一次导入一批（走视觉档）'}
-                    </button>
-                    {scheduleErr && <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-400">{scheduleErr}</p>}
-                  </div>
-                )}
-                {/* ── ① 标题 ─────────────────────────────────────────── */}
-                <input
-                  type="text"
-                  value={form.title}
-                  onChange={(e) => { if (!editingPactTodo) setForm(prev => ({ ...prev, title: e.target.value })); }}
-                  readOnly={!!editingPactTodo}
-                  aria-readonly={!!editingPactTodo}
-                  placeholder={form.mode === 'big' ? '想搞定的一件大事…' : '今日要完成什么？'}
-                  className={`w-full px-3.5 py-3 text-[16px] font-semibold border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/30 ${editingPactTodo ? 'opacity-60' : ''}`}
-                />
-                {editingPactTodo && (
-                  <p className="-mt-3 rounded-xl bg-pink-500/10 px-3 py-2.5 text-xs leading-relaxed text-pink-700 dark:text-pink-300">
-                    {editingPactTodo.orgOp
-                      ? `这条待办是「${editingPactTodo.orgOp.orgName}」${editingPactTodo.orgOp.kind === 'big' ? '一场作战' : '一个目标'}里你的那一份：标题、截止日由它决定，这里只能改属性、分值和「重要」。不想参加了，到组织的作战区里点「这次不参加」。`
-                      : `这条待办跟着和 ${editingPactTodo.pact?.partnerName ?? 'Ta'} 的「一起进步」约定走：标题、每日重置、截止日和执行日期都由约定决定，这里只能改属性、分值和「重要」。要停下，到羁绊页结束这个约定。`}
-                  </p>
-                )}
-
-                {/* ── ② 模式三卡（三段式第二段；编辑中锁定防止子步/计数语义悬空） ── */}
-                <div>
-                  <Chips
-                    big
-                    cols={3}
-                    label="任务类型"
-                    value={form.mode}
-                    onPick={(mode) => setForm(prev => ({ ...prev, mode }))}
-                    items={([['single', '✓', '单次', '做完即归档'], ['count', '∞', '计数', '重复 N 次'], ['big', '◆', 'BIG DEAL', '大事拆小步']] as const).map(([value, glyph, name, hint]) => ({
-                      value, disabled: !!editingTodoId && form.mode !== value, label: <><i aria-hidden>{glyph}</i><b>{name}</b><small>{hint}</small></>,
-                    }))}
-                  />
-                  {editingTodoId && (
-                    <p className="mt-1 text-[11px] text-gray-400 dark:text-gray-500">编辑中不可切换模式</p>
-                  )}
-                </div>
-
-                {/* 模式附属 · 计数 */}
-                {form.mode === 'count' && (
-                  <div className="space-y-2.5">
-                    <Field label="目标次数" group row>
-                      <Stepper
-                        value={form.targetCount}
-                        min={1}
-                        max={99}
-                        aria-label="目标次数"
-                        onChange={(v) => setForm(prev => ({ ...prev, targetCount: v }))}
-                      />
-                    </Field>
-                    <CheckRow
-                      checked={form.isLongTerm}
-                      onChange={(v) => setForm(prev => ({ ...prev, isLongTerm: v, repeatDaily: v ? false : prev.repeatDaily }))}
-                      title="长期任务"
-                      hint="进度长期保留，不随时间刷新，直到完成为止"
-                    />
-                  </div>
-                )}
-
-                {/* 模式附属 · BIG DEAL：现状 + 截止日 + 子步编辑器 + 帮我拆 */}
-                {form.mode === 'big' && (
-                  <div className="vf-group space-y-2.5">
-                    <input
-                      type="text"
-                      value={form.currentState}
-                      onChange={(e) => setForm(prev => ({ ...prev, currentState: e.target.value }))}
-                      placeholder="现在到哪一步了？一句话（可选，AI 拆解会参考）"
-                      className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 dark:text-white focus:outline-none focus:border-primary"
-                    />
-                    <div className="flex items-center gap-2">
-                      <span className="shrink-0 text-xs font-medium text-gray-500 dark:text-gray-400">截止日（可选）</span>
-                      <input
-                        type="date"
-                        value={form.deadline}
-                        min={todayDateKey}
-                        // 同一个 deadline 字段：切回单次 / 计数时也要守住「与每日重置互斥」
-                        onChange={(e) => setForm(prev => ({ ...prev, deadline: e.target.value, deadlineTime: e.target.value ? prev.deadlineTime : '', repeatDaily: e.target.value ? false : prev.repeatDaily }))}
-                        className="flex-1 px-2.5 py-1.5 text-sm border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 dark:text-white"
-                      />
-                      {form.deadline && (
-                        <input
-                          type="time"
-                          aria-label="截止时刻"
-                          value={form.deadlineTime}
-                          onChange={(e) => setForm(prev => ({ ...prev, deadlineTime: e.target.value }))}
-                          className="w-[7.5rem] px-2.5 py-1.5 text-sm border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 dark:text-white"
-                        />
-                      )}
-                      {form.deadline && (
-                        <button type="button" onClick={() => setForm(prev => ({ ...prev, deadline: '', deadlineTime: '' }))} className="text-xs text-gray-400 underline">清除</button>
-                      )}
-                    </div>
-
-                    <div className="space-y-1.5 pt-0.5">
-                      {form.steps.map((s, i) => (
-                        <div key={s.id ?? `new-${i}`} className="flex items-center gap-2">
-                          <span
-                            aria-hidden
-                            className={`flex h-4.5 w-4.5 h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2 text-[10px] font-black ${
-                              s.done ? 'border-primary bg-primary text-white' : 'border-gray-300 dark:border-gray-600 text-transparent'
-                            }`}
-                          >
-                            ✓
-                          </span>
-                          <input
-                            value={s.title}
-                            disabled={s.done}
-                            onChange={(e) => setForm(prev => {
-                              const next = [...prev.steps];
-                              next[i] = { ...next[i], title: e.target.value };
-                              return { ...prev, steps: next };
-                            })}
-                            placeholder="一个够得着的小步…"
-                            className={`min-w-0 flex-1 px-2.5 py-1.5 text-sm border rounded-lg outline-none ${
-                              s.done
-                                ? 'border-transparent bg-transparent text-gray-400 line-through dark:text-gray-500'
-                                : 'border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 dark:text-white focus:border-primary'
-                            }`}
-                          />
-                          {s.source === 'ai' && <span className="shrink-0 text-[10px] font-bold text-primary/60">AI</span>}
-                          {!s.done && (
-                            <button
-                              type="button"
-                              aria-label="删除子步"
-                              onClick={() => setForm(prev => ({ ...prev, steps: prev.steps.filter((_, j) => j !== i) }))}
-                              className="shrink-0 rounded p-1 text-gray-300 hover:text-red-400 dark:text-gray-600"
-                            >
-                              ✕
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        <AltButton className="vf-sm" onClick={() => setForm(prev => ({ ...prev, steps: [...prev.steps, { title: '', source: 'manual' }] }))}>+ 手写一步</AltButton>
-                        <AltButton className="vf-sm" onClick={() => void runFormAI()} disabled={aiBusy || !form.title.trim()}>{aiBusy ? '正在拆…' : '✦ AI 帮我拆'}</AltButton>
-                      </div>
-                      {aiError && <p className="text-xs text-amber-600 dark:text-amber-400">{aiError}</p>}
-                      <p className="text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
-                        每完成一子步得主属性 +{form.points}；全部完成触发收官奖励（SP + 触及属性各 +1）
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {/* ── ③ 奖励：主属性 chips + 点数 + 副奖励 ── */}
-                <div className="space-y-2">
-                  <Field label="奖励 · 主属性" group row>
-                    <Stepper
-                      value={form.points}
-                      min={1}
-                      max={5}
-                      aria-label="主属性点数"
-                      onChange={(v) => setForm(prev => ({ ...prev, points: v }))}
-                    />
-                  </Field>
-                  <Chips
-                    cols={5}
-                    label="主属性"
-                    value={form.attribute}
-                    onPick={(id) => setForm(prev => ({ ...prev, attribute: id }))}
-                    items={ATTR_IDS.map(id => ({ value: id as AttributeId, label: settings.attributeNames[id] ?? id, disabled: form.extraBoosts.some(b => b.attribute === id) }))}
-                  />
-
-                  {/* 副奖励（最多 2 条） */}
-                  {(() => {
-                    const usedAttrs = new Set<string>([form.attribute, ...form.extraBoosts.map(b => b.attribute)]);
-                    const firstUnused = (ATTR_IDS.find(id => !usedAttrs.has(id)) ?? 'knowledge') as AttributeId;
-                    const canAddMore = form.extraBoosts.length < 2 && usedAttrs.size < ATTR_IDS.length;
-                    return (
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-medium text-gray-500 dark:text-gray-400">副奖励（可选，最多 2 条）</span>
-                          {canAddMore && (
-                            <motion.button
-                              whileTap={{ scale: 0.88 }}
-                              type="button"
-                              onClick={() => setForm(prev => ({
-                                ...prev,
-                                extraBoosts: [...prev.extraBoosts, { attribute: firstUnused, points: 1 }],
-                              }))}
-                              className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center text-base font-bold leading-none"
-                              title="添加副奖励"
-                            >
-                              +
-                            </motion.button>
-                          )}
-                        </div>
-                        {form.extraBoosts.map((boost, idx) => {
-                          const otherUsed = new Set<string>([
-                            form.attribute,
-                            ...form.extraBoosts.filter((_, i) => i !== idx).map(b => b.attribute),
-                          ]);
-                          return (
-                            <div key={idx} className="flex items-center gap-2 p-2.5 rounded-xl bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30">
-                              <select
-                                value={boost.attribute}
-                                onChange={(e) => setForm(prev => {
-                                  const next = [...prev.extraBoosts];
-                                  next[idx] = { ...next[idx], attribute: e.target.value as AttributeId };
-                                  return { ...prev, extraBoosts: next };
-                                })}
-                                className="flex-1 px-2 py-1.5 text-sm border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 dark:text-white focus:outline-none focus:border-primary"
-                              >
-                                {Object.entries(settings.attributeNames).map(([key, name]) =>
-                                  (!otherUsed.has(key) || boost.attribute === key) && (
-                                    <option key={key} value={key}>{name}</option>
-                                  )
-                                )}
-                              </select>
-                              <Stepper
-                                value={boost.points}
-                                min={1}
-                                max={5}
-                                aria-label="副奖励点数"
-                                onChange={(v) => setForm(prev => {
-                                  const next = [...prev.extraBoosts];
-                                  next[idx] = { ...next[idx], points: v };
-                                  return { ...prev, extraBoosts: next };
-                                })}
-                              />
-                              <motion.button
-                                whileTap={{ scale: 0.9 }}
-                                type="button"
-                                onClick={() => setForm(prev => ({
-                                  ...prev,
-                                  extraBoosts: prev.extraBoosts.filter((_, i) => i !== idx),
-                                }))}
-                                className="w-7 h-7 flex-shrink-0 rounded-full bg-red-100 dark:bg-red-900/30 text-red-500 flex items-center justify-center text-base font-bold"
-                              >
-                                −
-                              </motion.button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    );
-                  })()}
-                </div>
-
-                {/* ── ④ 更多设置（折叠：重要 / 每日 / 截止日 / 周几 / 启用 / 启用日期） ── */}
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => setShowMore(prev => !prev)}
-                    className="w-full flex items-center justify-between text-left text-sm font-medium text-gray-700 dark:text-gray-300 py-1"
-                  >
-                    <span>更多设置</span>
-                    <motion.span animate={{ rotate: showMore ? 180 : 0 }} className="text-gray-400 text-xs">▼</motion.span>
-                  </button>
-                  <AnimatePresence initial={false}>
-                    {showMore && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        className="overflow-hidden"
-                      >
-                        <div className="space-y-4 pt-2">
-                          <CheckRow checked={form.important} onChange={(v) => setForm(prev => ({ ...prev, important: v }))} title="标记为重要" hint="首页置顶显示，历史里也会留下记号" />
-                          {form.mode !== 'big' && !editingPactTodo && (
-                            // 每日重置与截止日互斥：勾上就清掉截止日
-                            <CheckRow
-                              checked={form.repeatDaily}
-                              onChange={(v) => setForm(prev => ({ ...prev, repeatDaily: v, isLongTerm: v ? false : prev.isLongTerm, deadline: v ? '' : prev.deadline }))}
-                              title="每日重置"
-                              hint="每天刷新任务，包括进度"
-                            />
-                          )}
-
-                          {/* 截止日（DDL）：单次 / 计数任务；BIG DEAL 在模式区自带一个。与每日重置互斥：选了日期就取消每日重置。约定待办不给改 */}
-                          {form.mode !== 'big' && !editingPactTodo && (
-                            <Field label="截止日（可选）" group hint="首页和今日任务会显示「剩 N 天」，填了时刻就显示几点；和「每日重置」只能二选一。不会弹通知，助手记着就行">
-                              <div className="flex items-center gap-2">
-                                <input
-                                  id="todo-deadline"
-                                  type="date"
-                                  value={form.deadline}
-                                  min={form.startDate && form.startDate > todayDateKey ? form.startDate : todayDateKey}
-                                  onChange={(e) => setForm(prev => ({ ...prev, deadline: e.target.value, deadlineTime: e.target.value ? prev.deadlineTime : '', repeatDaily: e.target.value ? false : prev.repeatDaily }))}
-                                  className="flex-1 px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-800 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
-                                />
-                                {form.deadline && (
-                                  // 截止时刻（第 28 批）：截止日的细化。只记着几点，不发通知——首页 / 任务卡标 ⏰，助手问候时顺口提
-                                  <input
-                                    type="time"
-                                    aria-label="截止时刻"
-                                    value={form.deadlineTime}
-                                    onChange={(e) => setForm(prev => ({ ...prev, deadlineTime: e.target.value }))}
-                                    className="w-[7.5rem] px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-800 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
-                                  />
-                                )}
-                                {form.deadline && (
-                                  <button type="button" onClick={() => setForm(prev => ({ ...prev, deadline: '', deadlineTime: '' }))} className="text-xs text-gray-400 dark:text-gray-500 underline whitespace-nowrap">
-                                    清除
-                                  </button>
-                                )}
-                              </div>
-                            </Field>
-                          )}
-
-                          {form.mode !== 'big' && !editingPactTodo && (
-                            <Field label="每周几执行（可选）" group>
-                              <Chips cols={7} label="每周几执行" value={form.weekdays} onPick={toggleWeekday} items={weekdayLabels.map((w, value) => ({ value, label: w.slice(-1) }))} />
-                              {form.weekdays.length > 0 && (
-                                <button type="button" onClick={() => setForm(prev => ({ ...prev, weekdays: [] }))} className="mt-2 text-xs text-gray-400 dark:text-gray-500 underline">
-                                  清除选择
-                                </button>
-                              )}
-                            </Field>
-                          )}
-
-                          {!editingPactTodo && (
-                          <Field label="启用" group row>
-                            <Toggle checked={form.isActive} onChange={(v) => setForm(prev => ({ ...prev, isActive: v }))} aria-label="是否启用" />
-                          </Field>
-                          )}
-
-                          {!editingPactTodo && (
-                          <Field label="从哪天开始（可选）" group hint="在这天之前，它不会出现在今日任务里">
-                            <div className="flex items-center gap-2">
-                              <input
-                                type="date"
-                                value={form.startDate}
-                                min={todayDateKey}
-                                onChange={(e) => setForm(prev => ({ ...prev, startDate: e.target.value }))}
-                                className="flex-1 px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-800 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
-                              />
-                              {form.startDate && (
-                                <button type="button" onClick={() => setForm(prev => ({ ...prev, startDate: '' }))} className="text-xs text-gray-400 dark:text-gray-500 underline whitespace-nowrap">
-                                  清除
-                                </button>
-                              )}
-                            </div>
-                          </Field>
-                          )}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              </div>
-      </SheetModal>
+      <TaskSheet open={formOpen} todoId={editId} onClose={() => setFormOpen(false)} />
+      <WishAddSheet open={wishAddOpen} onClose={() => setWishAddOpen(false)} />
 
       {/* BIG DEAL 二级面板（聚合卡统一落点） */}
       <BigDealPanel todoId={dealPanelId} onClose={() => setDealPanelId(null)} />

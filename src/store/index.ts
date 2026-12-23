@@ -3080,12 +3080,19 @@ export const useAppStore = create<AppState>((set, get) => ({
     const visibleActive = activeSteps.slice(0, 5);
     const maxSuggestions = activeSteps.length >= 3 ? 3 : 5;
     const existing = new Set([...completed, ...activeSteps].map(normalizeStep).filter(Boolean));
+    // 说好每行一句，有的模型偏要给 [{title: …}]：从里面把那句话找出来
+    const stepText = (x: unknown): string => {
+      if (typeof x === 'string') return x;
+      const o = (x ?? {}) as Record<string, unknown>;
+      const hit = ['title', 'step', 'text', 'name', 'content'].map(k => o[k]).find(v => typeof v === 'string');
+      return typeof hit === 'string' ? hit : '';
+    };
     const parseSteps = (content: string) => {
       const raw = content.trim();
       let candidates: string[] = [];
       try {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) candidates = parsed.map(String);
+        if (Array.isArray(parsed)) candidates = parsed.map(stepText).filter(Boolean);
       } catch {
         candidates = [];
       }

@@ -2196,6 +2196,71 @@
        "description": "原文：收起",
        "maxLength": 400
       },
+      "step.word": {
+       "type": "string",
+       "description": "原文：STEPS",
+       "maxLength": 400
+      },
+      "step.name": {
+       "type": "string",
+       "description": "原文：小步",
+       "maxLength": 400
+      },
+      "step.none": {
+       "type": "string",
+       "description": "原文：还没有小步",
+       "maxLength": 400
+      },
+      "step.none.add": {
+       "type": "string",
+       "description": "原文：先拆一个够得着的",
+       "maxLength": 400
+      },
+      "step.ai": {
+       "type": "string",
+       "description": "原文：AI 拆的",
+       "maxLength": 400
+      },
+      "wish.word": {
+       "type": "string",
+       "description": "原文：WISH",
+       "maxLength": 400
+      },
+      "wish.none": {
+       "type": "string",
+       "description": "原文：还没有愿望",
+       "maxLength": 400
+      },
+      "wish.none.add": {
+       "type": "string",
+       "description": "原文：写下一个远一点的，记录的时候把事挂上去",
+       "maxLength": 400
+      },
+      "wish.times": {
+       "type": "string",
+       "description": "原文：为它记下过 {n} 次",
+       "maxLength": 400
+      },
+      "wish.steps": {
+       "type": "string",
+       "description": "原文：小步 {done}/{n}",
+       "maxLength": 400
+      },
+      "wish.idle": {
+       "type": "string",
+       "description": "原文：还没有记录挂到这里",
+       "maxLength": 400
+      },
+      "wish.cheer": {
+       "type": "string",
+       "description": "原文：还能鼓励别人 {n} 次",
+       "maxLength": 400
+      },
+      "wish.cheer.wait": {
+       "type": "string",
+       "description": "原文：{n} 条鼓励正在审核",
+       "maxLength": 400
+      },
       "goal.week.word": {
        "type": "string",
        "description": "原文：WEEKLY",

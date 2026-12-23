@@ -232,7 +232,7 @@ export const BigDealClearCutIn = () => {
       </AnimatePresence>
 
       {/* 投稿窗（先审后发管线原样复用；结算屏恒暗底 → forceDark） */}
-      <DanmakuCompose isOpen={composeOpen} onClose={() => setComposeOpen(false)} forceDark />
+      <DanmakuCompose isOpen={composeOpen} onClose={() => setComposeOpen(false)} />
     </>,
     document.body,
   );

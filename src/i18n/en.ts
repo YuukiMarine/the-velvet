@@ -97,6 +97,21 @@ export const en: Partial<Record<CopyKey, string>> = {
   'quest.more': 'Show all {n}',
   'quest.less': 'Show less',
 
+  'step.word': 'STEPS',
+  'step.name': 'Step',
+  'step.none': 'No steps yet',
+  'step.none.add': 'Start with one you can reach',
+  'step.ai': 'By AI',
+
+  'wish.word': 'WISH',
+  'wish.none': 'No wishes yet',
+  'wish.none.add': 'Write down a distant one, then link what you log to it',
+  'wish.times': '{n, plural, one{# entry} other{# entries}} logged for it',
+  'wish.steps': 'Steps {done}/{n}',
+  'wish.idle': 'Nothing logged for it yet',
+  'wish.cheer': '{n, plural, one{# cheer} other{# cheers}} left to send',
+  'wish.cheer.wait': '{n, plural, one{# cheer} other{# cheers}} under review',
+
   'goal.week.set': 'Set this week’s goals',
   'goal.week.why': 'Pick a few things and earn a reward',
   'goal.week.reward': 'Reward: {what}',

@@ -43,8 +43,8 @@ export const QuestList = ({ children, ghost, ratio, slots = 0, className = '' }:
 const jag = (i: number) => ({ '--i': i, '--l': `${18 - Math.min(i, 9) * 1.6 + [0, 5, -3, 4, -2][i % 5]}px`, '--r': `${[4, 0, 9, 3, 7][i % 5]}px`, '--tilt': `${[0.5, -0.4, 0.3, -0.6][i % 4]}deg` }) as CSSProperties;
 
 /** 行尾的小按钮（归档、删除……）。点它不算按住这一行 */
-export const QuestAct = ({ label, danger = false, onClick, children }: { label: string; danger?: boolean; onClick: () => void; children: ReactNode }) => (
-  <button type="button" className="qr-act" data-danger={danger || undefined} title={label} aria-label={label} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onClick(); }}>
+export const QuestAct = ({ label, danger = false, testId, onClick, children }: { label: string; danger?: boolean; testId?: string; onClick: () => void; children: ReactNode }) => (
+  <button type="button" className="qr-act" data-danger={danger || undefined} data-testid={testId} title={label} aria-label={label} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onClick(); }}>
     <span>{children}</span>
   </button>
 );
@@ -65,10 +65,11 @@ export interface QuestRowProps {
   /** 名字一个字也不省（记录是写给自己看的） */ full?: boolean; /** 名字和行尾底下再垫一层：照片、大事的步骤 */ foot?: ReactNode;
   /** 第几条：错边和进场的先后 */ i?: number;
   onTap?: () => void; onHold?: () => void;
+  /** 点一下打勾、再点一下取消（大事的小步）：做完了也点得动 */ check?: boolean;
   testId?: string;
 }
 
-export const QuestRow = ({ attr = 'knowledge', name, points, title, glyph, state = 'open', count, target = 1, tail, fill, stamp, skin, star, drawn, tags, notes = [], lead, side, full = false, foot, i = 0, onTap, onHold, testId }: QuestRowProps) => {
+export const QuestRow = ({ attr = 'knowledge', name, points, title, glyph, state = 'open', count, target = 1, tail, fill, stamp, skin, star, drawn, tags, notes = [], lead, side, full = false, foot, i = 0, onTap, onHold, check = false, testId }: QuestRowProps) => {
   const channel = useUiChannel(), done = state === 'done', next = state === 'next';
   useCopyVersion();
   const held = useRef(false);
@@ -79,7 +80,7 @@ export const QuestRow = ({ attr = 'knowledge', name, points, title, glyph, state
   if (was !== state) { setWas(state); setTurned(true); }
 
   // 做完的条目在首页点不动；「行动」页的还能点开菜单（给了 onHold）
-  const dead = done && !onHold, live = (!!onTap || !!onHold) && !dead;
+  const dead = done && !onHold && !check, live = (!!onTap || !!onHold) && !dead;
   const press = live ? { ...bindings, onPointerDown: (e: ReactPointerEvent) => { held.current = false; bindings.onPointerDown(e); } } : {};
   const tap = (e: React.MouseEvent<HTMLElement>) => {
     if (held.current) { held.current = false; return; }
@@ -142,7 +143,7 @@ export const QuestRow = ({ attr = 'knowledge', name, points, title, glyph, state
   return (
     <div className="qr" data-state={state} data-lit={lit || undefined} data-press={(pressing && !dead) || undefined} data-turned={turned || undefined} data-side={side ? '' : undefined} data-full={full ? (title.length > 44 ? 'long' : '') : undefined} data-foot={foot ? '' : undefined} data-testid={testId} style={jag(i)} {...press}>
       <span aria-hidden className="qr-bg">{skin}</span>
-      {onTap ? <button type="button" className="qr-main" disabled={dead} onClick={tap}>{body}</button> : <div className="qr-main">{body}</div>}
+      {onTap ? <button type="button" className="qr-main" disabled={dead} aria-pressed={check ? done : undefined} onClick={tap}>{body}</button> : <div className="qr-main">{body}</div>}
       {side && <span className="qr-side" data-fab-avoid>{side}</span>}
       {foot && <div className="qr-foot" onPointerDown={(e) => e.stopPropagation()}>{foot}</div>}
       {(fill != null || target > 1) && share != null && channel !== 'p4' && <span aria-hidden className="qr-fill"><i style={{ '--p': share } as CSSProperties} /></span>}
@@ -151,11 +152,11 @@ export const QuestRow = ({ attr = 'knowledge', name, points, title, glyph, state
   );
 };
 
-/** 一条都没有的时候：整行就是「去添加」，样子和轮到的那条一样 */
+/** 一条都没有的时候：整行就是「去添加」，样子和轮到的那条一样；没有能点的（归档区空着）就只是淡淡一行 */
 export const QuestEmpty = ({ text, action, undo = false, onTap }: { text: string; action?: string; /** 点下去是清掉条件，不是新增：加号转成叉 */ undo?: boolean; onTap?: () => void }) => {
   const channel = useUiChannel();
   useCopyVersion();
-  const plus = <span aria-hidden className="qr-plus" style={undo ? { transform: 'rotate(45deg)' } : undefined} />;
+  const plus = <span aria-hidden className={onTap ? 'qr-plus' : 'qr-dash'} style={undo ? { transform: 'rotate(45deg)' } : undefined} />;
   const body = (
     <>
       {channel === 'p3' ? <span className="q3-mark"><span className="q3-ring">{plus}</span></span> : channel === 'p4' ? <span className="q4-mark"><span className="q4-num" style={{ fontSize: 26 }}>{plus}</span></span> : channel === 'p5' ? <span className="q5-mark"><span className="q5-chip">{plus}</span></span> : <span className="q0-ring">{plus}</span>}
@@ -163,7 +164,7 @@ export const QuestEmpty = ({ text, action, undo = false, onTap }: { text: string
     </>
   );
   return (
-    <div className="qr" data-state="next" data-lit data-empty="" style={jag(0)}>
+    <div className="qr" data-state={onTap ? 'next' : 'off'} data-lit={onTap ? '' : undefined} data-empty="" style={jag(0)}>
       <span aria-hidden className="qr-bg" />
       {onTap ? <button type="button" className="qr-main" onClick={onTap}>{body}</button> : <div className="qr-main">{body}</div>}
     </div>

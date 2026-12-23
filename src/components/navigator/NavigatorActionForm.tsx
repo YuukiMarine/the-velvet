@@ -19,7 +19,7 @@ import {
 } from '@/utils/navigatorRegistry';
 import { SheetModal } from '@/components/SheetModal';
 import { Stepper } from '@/components/Stepper';
-import { AltButton, CheckRow, Chips, Field, SheetActions } from '@/ui/dialog/parts';
+import { AddLine, AltButton, CheckRow, Chips, Field, Lines, SheetActions, WhenInput } from '@/ui/dialog/parts';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { prepareActivityImage, MAX_IMAGES_PER_ACTIVITY, type PreparedImage } from '@/utils/activityImages';
 
@@ -63,17 +63,6 @@ const DailyChips = ({ daily, onPick }: { daily: boolean; onPick: (daily: boolean
     onPick={(v) => onPick(v === 'daily')}
     items={[{ value: 'once', label: <span>单次</span> }, { value: 'daily', label: <span>每日</span> }]}
   />
-);
-
-/** 截止日 + 时刻 + 清除（第 28 批）：只记日子和几点，不发通知 */
-const DeadlineInputs = ({ id, date, time, min, onDate, onTime, onClear }: {
-  id: string; date: string; time: string; min?: string; onDate: (v: string) => void; onTime: (v: string) => void; onClear: () => void;
-}) => (
-  <div className="flex flex-wrap items-center gap-2">
-    <input id={id} type="date" value={date} min={min} onChange={(e) => onDate(e.target.value)} className="min-w-[9.5rem] flex-1 px-3 py-2" />
-    {date && <input type="time" aria-label="截止时刻" value={time} onChange={(e) => onTime(e.target.value)} className="min-h-11 w-[7.5rem] px-3 py-2" />}
-    {date && <AltButton className="vf-sm" onClick={onClear}>清除</AltButton>}
-  </div>
 );
 
 export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose }: Props) => {
@@ -237,14 +226,13 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
           {/* 截止与每日互斥（填了日子就按单次） */}
           {!d.repeatDaily && (
             <Field label={<label htmlFor="nav-form-todo-deadline">截止（可选）</label>} group>
-              <DeadlineInputs
+              <WhenInput
                 id="nav-form-todo-deadline"
                 date={d.deadline ?? ''}
                 time={d.deadlineTime ?? ''}
                 min={toLocalDateKey()}
                 onDate={(v) => patch({ deadline: v || undefined, ...(v ? {} : { deadlineTime: undefined }) })}
                 onTime={(v) => patch({ deadlineTime: v || undefined })}
-                onClear={() => patch({ deadline: undefined, deadlineTime: undefined })}
               />
             </Field>
           )}
@@ -333,6 +321,8 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
         const setDeadline = (v: string) => patch({
           deadline: v === (orig.deadline ?? '') ? undefined : v,
           ...(v && curDaily ? { repeatDaily: orig.repeatDaily ? false : undefined } : {}),
+          // 日子清掉了，几点也跟着清
+          ...(v ? {} : { deadlineTime: orig.deadlineTime ? '' : undefined }),
         });
         return (
           <>
@@ -366,14 +356,7 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
                 )}
                 {!curDaily && (
                   <Field label={<label htmlFor="nav-form-edit-deadline">截止日（可空）</label>} group>
-                    <DeadlineInputs
-                      id="nav-form-edit-deadline"
-                      date={curDeadline}
-                      time={curTime}
-                      onDate={setDeadline}
-                      onTime={setTime}
-                      onClear={() => { setDeadline(''); if (orig.deadlineTime) patch({ deadlineTime: '' }); }}
-                    />
+                    <WhenInput id="nav-form-edit-deadline" date={curDeadline} time={curTime} onDate={setDeadline} onTime={setTime} />
                   </Field>
                 )}
               </>
@@ -395,33 +378,20 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
             />
           </Field>
           <Field label="拆好的小步（可改可删）" group>
-            <div className="space-y-2">
-              {d.steps.map((s, i) => (
-                <div key={i} className="flex items-center gap-1">
-                  <input
-                    value={s}
-                    onChange={(e) => patch({ steps: d.steps.map((x, j) => (j === i ? e.target.value : x)) })}
-                    placeholder="一个够得着的小步…"
-                    className="min-w-0 flex-1 px-3 py-2"
-                  />
-                  <button
-                    type="button"
-                    aria-label="删除这一步"
-                    onClick={() => patch({ steps: d.steps.filter((_, j) => j !== i) })}
-                    className="shrink-0 p-2.5 text-base font-black text-gray-500 dark:text-gray-400"
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
-              <AltButton className="vf-sm" onClick={() => patch({ steps: [...d.steps, ''] })}>+ 再加一步</AltButton>
-            </div>
+            <Lines
+              name="小步"
+              items={d.steps.map((text, i) => ({ key: i, text }))}
+              onText={(i, v) => patch({ steps: d.steps.map((x, j) => (j === i ? v : x)) })}
+              onRemove={(i) => patch({ steps: d.steps.filter((_, j) => j !== i) })}
+              placeholder="一个够得着的小步…"
+            />
+            <AddLine label="再加一步" placeholder="再加一步…" ok="加上" onAdd={(text) => patch({ steps: [...d.steps, text] })} />
           </Field>
           <Field label={<span>绑定属性 · 每步 +{d.points}</span>} group>
             <AttrChips value={d.attribute} onPick={(attribute) => patch({ attribute })} />
           </Field>
           <Field label="截止日（可选）">
-            <input id="nav-form-deal-deadline" type="date" value={d.deadline} onChange={(e) => patch({ deadline: e.target.value })} className="w-full px-3 py-2" />
+            <WhenInput id="nav-form-deal-deadline" date={d.deadline} onDate={(deadline) => patch({ deadline })} />
           </Field>
         </>
       )}

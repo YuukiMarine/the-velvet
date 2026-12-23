@@ -1,129 +1,49 @@
 /**
- * DanmakuCompose — 弹幕投稿（先审后发）。
- *
- * 大事收官攒到「投稿机会」(settings.terminalDanmakuTokens，字段名沿用旧终端时代) 才能发；
- * 匿名、先审后发。成功投稿才消费一次机会；失败（未登录 / 集合未建 / 校验不过）保留机会并提示。
- * 原 F3 终端组件，终端退役（TASKS_MERGE_PRD 批5）后迁此，逻辑零改动。
+ * 写一句鼓励：匿名，先审后发。大事收官攒到机会（settings.terminalDanmakuTokens，字段名沿用旧的）才能写，三天最多一条。
+ * 送成了才扣一次机会；没登录、没建表、内容不过都不扣。
  */
 import { useRef, useState } from 'react';
-import { useAppStore } from '@/store';
-import { useShallow } from 'zustand/react/shallow';
+import { StarIcon } from '@/components/icons';
 import { SheetModal } from '@/components/SheetModal';
-import { submitDanmaku, danmakuThemeOf, validateDanmaku, DANMAKU_MAX_LEN, DANMAKU_COOLDOWN_MS } from '@/services/danmaku';
+import { DANMAKU_COOLDOWN_MS, DANMAKU_MAX_LEN, danmakuThemeOf, submitDanmaku, validateDanmaku } from '@/services/danmaku';
+import { useAppStore } from '@/store';
+import { Field, FormError, SheetActions } from '@/ui/dialog/parts';
 
-interface Props {
-  isOpen: boolean;
-  onClose: () => void;
-  /** 强制暗色（thief 频道暗房语境，透传给 SheetModal） */
-  forceDark?: boolean;
-}
-
-export const DanmakuCompose = ({ isOpen, onClose, forceDark }: Props) => {
-  const { settings, updateSettings, user } = useAppStore(useShallow(s => ({ settings: s.settings, updateSettings: s.updateSettings, user: s.user })));
-  const tokens = settings.terminalDanmakuTokens ?? 0;
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [done, setDone] = useState(false);
-  const sendingRef = useRef(false); // 同步在途锁：busy 是异步 state，挡不住同一 tick 的双击
-
-  const len = [...text].length;
-  const canSend = validateDanmaku(text).ok && tokens > 0 && !busy;
-
-  const close = () => {
-    setText('');
-    setError('');
-    setDone(false);
-    onClose();
-  };
-
-  const submit = async () => {
-    if (sendingRef.current) return; // 防同 tick 双击重入（多发一条只扣一次）
-    setError('');
-    if (tokens <= 0) {
-      setError('暂时没有鼓励机会了');
-      return;
-    }
-    // 三天一发（PRD_V2.6 §3 反馈）：机会攒得再多也不能连着刷屏
-    const last = useAppStore.getState().settings.lastDanmakuSentAt;
-    if (last) {
-      const passed = Date.now() - new Date(last).getTime();
-      const left = DANMAKU_COOLDOWN_MS - passed;
-      if (left > 0) {
-        const days = Math.ceil(left / 86400000);
-        setError(`还要等 ${days} 天才能再发一条——留点时间给上一句`);
-        return;
-      }
-    }
-    sendingRef.current = true;
-    setBusy(true);
+export const DanmakuCompose = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
+  const left = useAppStore((s) => s.settings.terminalDanmakuTokens ?? 0), [text, setText] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState(''), [done, setDone] = useState(false), [was, setWas] = useState(isOpen);
+  // 每次打开从空的开始；关上以后还要放完退场，所以不在关的时候清
+  if (isOpen !== was) { setWas(isOpen); if (isOpen) { setText(''); setError(''); setDone(false); } }
+  const sending = useRef(false), len = [...text].length;
+  const send = async () => {
+    // busy 是下一帧才生效的，同一下的双击靠这把锁
+    if (sending.current) return;
+    const S = useAppStore.getState, last = S().settings.lastDanmakuSentAt, wait = last ? DANMAKU_COOLDOWN_MS - (Date.now() - new Date(last).getTime()) : 0;
+    if (left <= 0) { setError('暂时没有鼓励机会了'); return; }
+    if (wait > 0) { setError(`还要等 ${Math.ceil(wait / 86400000)} 天才能再发一条，留点时间给上一句`); return; }
+    sending.current = true; setBusy(true); setError('');
     try {
-      await submitDanmaku(text, danmakuThemeOf(user?.theme));
-      // 成功才消费，且基于最新 store 值原子递减（避免与完成小步的 +1 互相覆盖丢点）
-      const cur = useAppStore.getState().settings.terminalDanmakuTokens ?? 0;
-      await updateSettings({
-        terminalDanmakuTokens: Math.max(0, cur - 1),
-        lastDanmakuSentAt: new Date().toISOString(),
-      });
+      await submitDanmaku(text, danmakuThemeOf(S().user?.theme));
+      // 按最新的数减一：写的这会儿可能又做完一步、多了一次
+      await S().updateSettings({ terminalDanmakuTokens: Math.max(0, (S().settings.terminalDanmakuTokens ?? 0) - 1), lastDanmakuSentAt: new Date().toISOString() });
       setDone(true);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '发送失败');
-    } finally {
-      setBusy(false);
-      sendingRef.current = false;
-    }
+    } catch (e) { setError(e instanceof Error ? e.message : '发送失败'); } finally { setBusy(false); sending.current = false; }
   };
-
   return (
-    <SheetModal isOpen={isOpen} onClose={close} position="center" busy={busy} title="写一句鼓励" forceDark={forceDark}>
+    <SheetModal isOpen={isOpen} onClose={onClose} position="center" busy={busy} title="写一句鼓励"
+      footer={done ? <SheetActions ok="好" onOk={onClose} /> : <SheetActions ok={busy ? '送出中…' : '送出'} onOk={() => void send()} onCancel={onClose} busy={busy} disabled={left <= 0 || !validateDanmaku(text).ok} />}>
       {done ? (
-        <div className="py-6 text-center">
-          <div className="mb-2 text-3xl">✦</div>
-          <p className="text-sm leading-relaxed text-gray-700 dark:text-gray-200">
-            已送出。过审后，它会出现在同样卡住的人面前。
-          </p>
-          {/* 说清楚"什么时候会知道结果"——不然用户只能反复回来看有没有变化。
-              过审提醒走开 App 时自查（FS4 C 路线：danmaku 匿名，服务端不知道该推给谁） */}
-          <p className="mt-1.5 text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
-            过审后下次打开时会告诉你。
-          </p>
-          <button
-            type="button"
-            onClick={close}
-            className="mt-5 rounded-full bg-primary px-6 py-2 text-sm font-semibold text-white"
-          >
-            好
-          </button>
+        <div className="py-4 text-center">
+          <StarIcon className="mx-auto mb-3 h-10 w-10" />
+          <p className="font-bold leading-relaxed">送出去了。过审以后，它会出现在同样卡住的人面前。</p>
+          <p className="mt-2 text-[13px] leading-relaxed opacity-80">过没过审，下次打开的时候告诉你。</p>
         </div>
       ) : (
-        <div className="space-y-3">
-          <p className="text-xs leading-relaxed text-gray-400 dark:text-gray-500">
-            匿名发送弹幕鼓励一同努力的人，审核通过将会发出，慎言即可。还剩 {tokens} 次机会。
-          </p>
-          <textarea
-            autoFocus
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            rows={3}
-            maxLength={DANMAKU_MAX_LEN + 10}
-            placeholder="比如：我也熬过来了，你可以的"
-            className="w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-primary dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-          />
-          <div className="flex items-center justify-between gap-3 text-xs">
-            <span className={`shrink-0 ${len > DANMAKU_MAX_LEN ? 'text-red-400' : 'text-gray-400 dark:text-gray-500'}`}>
-              {len}/{DANMAKU_MAX_LEN}
-            </span>
-            {error && <span className="text-right leading-snug text-red-400">{error}</span>}
-          </div>
-          <button
-            type="button"
-            onClick={submit}
-            disabled={!canSend}
-            className="w-full rounded-xl bg-primary py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-          >
-            {busy ? '送出中…' : '送出鼓励'}
-          </button>
-        </div>
+        <>
+          <Field label={`给同样在努力的人（还剩 ${left} 次）`} hint={`匿名发出，审核过了才会飘出来。${len}/${DANMAKU_MAX_LEN}`}>
+            <textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={DANMAKU_MAX_LEN + 10} aria-invalid={len > DANMAKU_MAX_LEN || undefined} placeholder="比如：我也熬过来了，你可以的" className="w-full resize-none px-3.5 py-3 text-[16px]" />
+          </Field>
+          <FormError>{error}</FormError>
+        </>
       )}
     </SheetModal>
   );

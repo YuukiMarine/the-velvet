@@ -158,3 +158,13 @@ export const HourglassIcon = ({ className = 'w-3.5 h-3.5' }: IconProps) => (
     <path d="M5 2v1.8c0 1 .5 2 1.4 2.6L8 8l1.6-1.6c.9-.6 1.4-1.6 1.4-2.6V2M5 14v-1.8c0-1 .5-2 1.4-2.6L8 8l1.6 1.6c.9.6 1.4 1.6 1.4 2.6V14" />
   </svg>
 );
+
+/** 更多操作：三个点 */
+export const MoreIcon = ({ className = 'w-3.5 h-3.5' }: IconProps) => (
+  <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden><circle cx="5" cy="12" r="2.400" /><circle cx="12" cy="12" r="2.400" /><circle cx="19" cy="12" r="2.400" /></svg>
+);
+
+/** 四角星：愿望、达成 */
+export const StarIcon = ({ className = 'w-3.5 h-3.5' }: IconProps) => (
+  <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 1c1 7 4 10 11 11-7 1-10 4-11 11-1-7-4-10-11-11 7-1 10-4 11-11Z" /></svg>
+);
