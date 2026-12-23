@@ -1,6 +1,6 @@
 /**
  * 「添加到桌面」的步骤（第 39 批 g）：编号 + 一句话 + 照着找的小图标，第一步配一条示意（按钮在哪一带）。
- * 抽屉（四套皮肤）和欢迎页（深色玻璃卡）共用，颜色由 tone 决定。字在 installGuide。
+ * 抽屉（四套皮肤）和欢迎页（水下深蓝）共用，颜色由 tone 决定。字在 installGuide。
  */
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import { motion } from 'motion/react';
@@ -21,7 +21,8 @@ const paletteOf = (tone: GuideTone): Palette => {
     // 黄皮夜间纸面和奶油卡同色，拿正文色淡淡铺一层，两头都看得见
     case 'p4': return { ink: 'var(--ui-ink, #131313)', accent: '#131313', onAccent: '#ffd900', tile: 'tint', tileInk: 'var(--ui-ink, #131313)' };
     case 'p5': return { ink: P5R.ink, accent: P5R.red, onAccent: P5R.white, tile: '#ffffff', tileInk: P5R.ink };
-    case 'welcome': return { ink: '#ffffff', accent: '#8b5cf6', onAccent: '#fff', tile: 'rgba(255,255,255,0.1)', tileInk: '#c4b5fd' };
+    // 欢迎页是水下的深蓝底（第 39 批 k）：青色牌子、深色字
+    case 'welcome': return { ink: '#ffffff', accent: '#35d1e8', onAccent: '#0a1230', tile: 'rgba(191,238,248,0.16)', tileInk: '#bfeef8' };
     default: return { ink: 'var(--ui-ink, #111827)', accent: 'var(--color-primary, #1b57ff)', onAccent: '#fff', tile: 'rgba(107,122,153,0.14)', tileInk: 'var(--color-primary, #1b57ff)' };
   }
 };
@@ -59,7 +60,7 @@ const Line = ({ parts, p, small }: { parts: StepPart[]; p: Palette; small?: bool
 
 /** 编号牌 */
 const Badge = ({ n, tone, p }: { n: number; tone: GuideTone; p: Palette }) => {
-  const face: CSSProperties = tone === 'p3' ? { clipPath: slantClip(5), fontStyle: 'italic' }
+  const face: CSSProperties = tone === 'p3' || tone === 'welcome' ? { clipPath: slantClip(5), fontStyle: 'italic' }
     : tone === 'p5' ? { clipPath: 'polygon(6% 0, 100% 8%, 94% 100%, 0 92%)' }
       : { borderRadius: 999 };
   return (
