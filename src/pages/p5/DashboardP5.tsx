@@ -1138,7 +1138,8 @@ export const DashboardP5 = () => {
                           ))}
                         </span>
                       </span>
-                      <span className="shrink-0 text-[12px] font-black tabular-nums" style={{ color: done ? P5R.red : P5R.grey }}>
+                      {/* 第 38 批 kk：步数那种「6,204/8,000」够宽，会压到水印星上，灰字在星上只有 3.8:1 → 深一档（6.3:1） */}
+                      <span className="shrink-0 text-[12px] font-black tabular-nums" style={{ color: done ? P5R.red : '#4a4741' }}>
                         {progressLook(todo, progress, steps).text}
                       </span>
                     </button>
