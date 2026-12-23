@@ -5,12 +5,12 @@ import type { SceneProps } from './Cheer';
 import { Emblem } from './emblems';
 import { fitPx } from './fit';
 
-export const ScenePlain = ({ scene, heading, name, from, to, star, next, stats, points = 0, lines, emblem, meter }: SceneProps) => {
+export const ScenePlain = ({ scene, heading, name, from, to, star, next, stats, points = 0, lines, emblem, meter, card }: SceneProps) => {
   const hero = usePackImage('hero.bust'), kind = emblem ?? (scene === 'level' ? 'star' : 'check');
   return (
     <div className="ch0">
       <div className="ch0-c">
-        <div className="ch0-top">{hero ? <img src={hero} alt="" /> : <span><Emblem kind={kind} /></span>}</div>
+        <div className="ch0-top" data-card={card ? '' : undefined}>{card ? <div>{card.face(112)}<i aria-hidden>{card.seal}</i></div> : hero ? <img src={hero} alt="" /> : <span><Emblem kind={kind} /></span>}</div>
         <p className="ch0-hd">{heading}</p>
         <p className="ch0-nm" style={{ fontSize: fitPx(name, 540, 26) }}>{name}</p>
         {to !== undefined && <p className="ch0-lv"><span>{star ? `★${from}` : `Lv.${from}`}</span><svg aria-hidden viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" /></svg><b>{star ? `★${to}` : `Lv.${to}`}</b></p>}

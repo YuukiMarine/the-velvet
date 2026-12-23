@@ -14,7 +14,7 @@
   --fk-paint: rgba(var(--vt-surface, 255, 255, 255), 1); --fk-edge: inset 0 0 0 2px rgba(var(--vt-gray-300, 203, 213, 225), 1); --fk-radius: 6px; --fk-clip: none; --fk-frame: 0px; --fk-on: var(--color-primary); --fk-tick: var(--vt-on-accent-hex, #ffffff);
   --ft-on: var(--color-primary); --ft-off: rgba(var(--vt-gray-200, 229, 231, 235), 1);
   --fr-on: var(--color-primary); --fr-off: rgba(127, 137, 155, .28); --fr-h: 6px; --fr-radius: 3px; --fr-clip: none; --fr-knob: #ffffff; --fr-knob-w: 22px; --fr-knob-h: 22px; --fr-knob-radius: 50%; --fr-knob-clip: none; --fr-knob-edge: 0 1px 4px rgba(0, 0, 0, .35);
-  --fb-go: var(--color-primary); --fb-go-ink: var(--vt-on-accent-hex, #ffffff); --fb-go-edge: none; --fb-bad: var(--vt-danger-hex, #ef4444); --fb-bad-ink: #ffffff; --fb-bad-edge: none; --fb-back: rgba(var(--vt-gray-100, 243, 244, 246), 1); --fb-back-ink: rgba(var(--vt-gray-700, 55, 65, 81), 1); --fb-back-edge: none; --fb-radius: 12px; --fb-clip: none; --fb-style: normal;
+  --fb-go: var(--color-primary); --fb-go-ink: var(--vt-on-accent-hex, #ffffff); --fb-go-edge: none; --fb-bad: var(--vt-danger-hex, #ef4444); --fb-bad-ink: #ffffff; --fb-bad-edge: none; --fb-back: rgba(var(--vt-gray-100, 243, 244, 246), 1); --fb-back-ink: rgba(var(--vt-gray-700, 55, 65, 81), 1); --fb-back-edge: none; --fb-radius: 12px; --fb-clip: none; --fb-style: normal; --fb-font: initial;
 }
 :root.dark, .dark [data-form="plain"], .dark[data-form="plain"] { --fc-paint: rgba(var(--vt-gray-800, 31, 41, 55), 1); --fc-ink: rgba(var(--vt-gray-50, 249, 250, 251), 1); --fc-ph: rgba(var(--vt-gray-500, 107, 114, 128), 1); --fc-edge: inset 0 0 0 1px rgba(var(--vt-gray-700, 55, 65, 81), 1); --fc-on-paint: rgba(var(--vt-gray-900, 17, 24, 39), 1); --fc-on-ink: #ffffff; --fc-scheme: dark; --fk-paint: rgba(var(--vt-gray-800, 31, 41, 55), 1); --fk-edge: inset 0 0 0 2px rgba(var(--vt-gray-600, 75, 85, 99), 1); --ft-off: rgba(var(--vt-gray-600, 75, 85, 99), 1); --fb-back: rgba(var(--vt-gray-800, 31, 41, 55), 1); --fb-back-ink: rgba(var(--vt-gray-200, 229, 231, 235), 1); }
 
@@ -27,7 +27,7 @@
   --fk-paint: var(--p3r-field, #cfeaf6); --fk-edge: inset 0 -3px 0 var(--p3r-cyan, #35d1e8); --fk-radius: 0; --fk-clip: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); --fk-on: var(--p3r-blue, #1b57ff); --fk-tick: #ffffff;
   --ft-on: #aee5f2; --ft-off: #dfe9f1; 
   --fr-on: var(--p3r-cyan, #35d1e8); --fr-off: var(--p3r-track, #dcecf6); --fr-h: 8px; --fr-radius: 0; --fr-clip: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); --fr-knob: var(--p3r-blue, #1b57ff); --fr-knob-w: 20px; --fr-knob-h: 26px; --fr-knob-radius: 0; --fr-knob-clip: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); --fr-knob-edge: none;
-  --fb-go: var(--p3r-blue, #1b57ff); --fb-go-ink: #ffffff; --fb-go-edge: none; --fb-bad: #e91067; --fb-bad-ink: #ffffff; --fb-bad-edge: none; --fb-back: var(--p3r-cyan-pale, #cfeaf6); --fb-back-ink: var(--p3r-ink, #0a1230); --fb-back-edge: none; --fb-radius: 0; --fb-clip: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); --fb-style: italic;
+  --fb-go: var(--p3r-blue, #1b57ff); --fb-go-ink: #ffffff; --fb-go-edge: none; --fb-bad: #e91067; --fb-bad-ink: #ffffff; --fb-bad-edge: none; --fb-back: var(--p3r-cyan-pale, #cfeaf6); --fb-back-ink: var(--p3r-ink, #0a1230); --fb-back-edge: none; --fb-radius: 0; --fb-clip: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); --fb-style: italic; --fb-font: initial;
 }
 :root.dark[data-ui-channel="p3"], :root.dark [data-form="p3"] { --fc-scheme: dark; --fc-on-paint: #e9f6f1; --fc-on-ink: #04231a; --fb-go-ink: #04231a; --fk-tick: #04231a; --ft-on: #1f8f6d; --ft-off: #23405a; --fc-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M0 0h14L7 9z' fill='%23ffffff'/%3E%3C/svg%3E") right 16px center / 12px 8px no-repeat; }
 :root.dark[data-theme="pink"], :root.dark[data-theme="pink"] [data-form="p3"] { --fc-on-paint: #fff0f8; --fc-on-ink: #3a0626; --fb-go-ink: #2a0725; --fk-tick: #2a0725; --ft-on: #b8327f; --ft-off: #4a2238; }
@@ -42,7 +42,7 @@
   --fk-paint: #fffef2; --fk-edge: inset 0 0 0 2.5px #2d2a25; --fk-radius: 7px; --fk-clip: none; --fk-frame: 0px; --fk-on: #2d2a25; --fk-tick: #fff200;
   --ft-on: var(--p4-green, #55c34f); --ft-off: #d9d2ac;
   --fr-on: #f9a80a; --fr-off: rgba(42, 38, 24, .2); --fr-h: 10px; --fr-radius: 6px; --fr-clip: none; --fr-knob: radial-gradient(circle, var(--p4-lemon, #fff200) 0 34%, #2d2a25 37% 57%, var(--p4-amber, #f9a80a) 60%); --fr-knob-w: 28px; --fr-knob-h: 28px; --fr-knob-radius: 50%; --fr-knob-clip: none; --fr-knob-edge: 0 0 0 2px #2d2a25;
-  --fb-go: #f9a80a; --fb-go-ink: #1b1812; --fb-go-edge: inset 0 0 0 2px rgba(255, 255, 255, .6); --fb-bad: #e60012; --fb-bad-ink: #ffffff; --fb-bad-edge: inset 0 0 0 2px rgba(255, 255, 255, .6); --fb-back: #35322d; --fb-back-ink: #ffffff; --fb-back-edge: none; --fb-radius: 999px; --fb-clip: none; --fb-style: normal;
+  --fb-go: #f9a80a; --fb-go-ink: #1b1812; --fb-go-edge: inset 0 0 0 2px rgba(255, 255, 255, .6); --fb-bad: #e60012; --fb-bad-ink: #ffffff; --fb-bad-edge: inset 0 0 0 2px rgba(255, 255, 255, .6); --fb-back: #35322d; --fb-back-ink: #ffffff; --fb-back-edge: none; --fb-radius: 999px; --fb-clip: none; --fb-style: normal; --fb-font: initial;
 }
 :root.dark[data-ui-channel="p4"], :root.dark [data-form="p4"] {
   --fc-paint: #3d2a72; --fc-ink: #f6efff; --fc-ph: rgba(233, 222, 255, .5); --fc-edge: inset 0 -2.5px 0 #8f74d6; --fc-on-paint: #4b3590; --fc-on-ink: #ffffff; --fc-hot: #f5c76b; --fc-on-edge: inset 0 0 0 3px #f5c76b; --fc-scheme: dark;
@@ -60,7 +60,7 @@
   --fk-paint: #ffffff; --fk-edge: none; --fk-radius: 0; --fk-frame: 3px; --fk-clip: polygon(0 9%, 95% 0, 100% 92%, 9% 100%); --fk-on: #d40010; --fk-tick: #ffffff;
   --fr-on: #d40010; --fr-off: #050505; --fr-h: 10px; --fr-radius: 0; --fr-clip: polygon(0 2px, 100% 0, 100% 100%, 0 calc(100% - 1px)); --fr-knob-w: 30px; --fr-knob-h: 30px; --fr-knob-radius: 0; --fr-knob-clip: none; --fr-knob-edge: none;
   --fr-knob: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 4 61.8 38.200H98L68.700 59.600 80 95 50 73.400 20 95l11.300-35.400L2 38.200h36.200z' fill='%23fff' stroke='%23050505' stroke-width='11'/%3E%3C/svg%3E") center / contain no-repeat;
-  --fb-go: #c00008; --fb-go-ink: #ffffff; --fb-go-edge: inset 0 0 0 3px #050505; --fb-bad: #c00008; --fb-bad-ink: #ffffff; --fb-bad-edge: inset 0 0 0 3px #050505; --fb-back: #050505; --fb-back-ink: #ffffff; --fb-back-edge: none; --fb-radius: 0; --fb-clip: polygon(4px 0, 100% 2px, calc(100% - 5px) 100%, 0 calc(100% - 3px)); --fb-style: normal;
+  --fb-go: #c00008; --fb-go-ink: #ffffff; --fb-go-edge: inset 0 0 0 3px #050505; --fb-bad: #c00008; --fb-bad-ink: #ffffff; --fb-bad-edge: inset 0 0 0 3px #050505; --fb-back: #050505; --fb-back-ink: #ffffff; --fb-back-edge: none; --fb-radius: 0; --fb-clip: polygon(4px 0, 100% 2px, calc(100% - 5px) 100%, 0 calc(100% - 3px)); --fb-style: normal; --fb-font: "Noto Sans SC Black", "Velvet Sans SC", sans-serif;
 }
 
 /* ── 格子 ── */
@@ -100,12 +100,12 @@
 .v-range:disabled { opacity: .45; cursor: default; }
 
 /* ── 按钮：弹窗、换过皮的页面、标了 .vf-page 的页面里，bg-primary 就是「亮着的那条」（主操作、选中的格子） ── */
-:root:not(#_) :is([role="dialog"], [role="alertdialog"], .p4-reskin, .p5-reskin, .vf-page) :is(button, a).bg-primary:not([data-plain]) { background: var(--fb-go) !important; color: var(--fb-go-ink) !important; border: 0 !important; box-shadow: var(--fb-go-edge) !important; font-weight: 900; font-style: var(--fb-style); }
+:root:not(#_) :is([role="dialog"], [role="alertdialog"], .p4-reskin, .p5-reskin, .vf-page) :is(button, a).bg-primary:not([data-plain]) { background: var(--fb-go) !important; color: var(--fb-go-ink) !important; border: 0 !important; box-shadow: var(--fb-go-edge) !important; font-family: var(--fb-font); font-weight: 900; font-style: var(--fb-style); }
 :root:not(#_) :is([role="dialog"], [role="alertdialog"], .p4-reskin, .p5-reskin, .vf-page) :is(button, a).bg-primary:not([data-plain], .rounded-full) { border-radius: var(--fb-radius) !important; clip-path: var(--fb-clip); }
 /* 弹窗底下那一排：取消 / 主操作 / 危险 */
 .vs-foot button:is(.bg-primary, .bg-gray-100, .bg-gray-200, .bg-red-500) { min-height: 48px; font-size: 16px; font-weight: 900; }
-:root:not(#_) .vs-foot button:is(.bg-gray-100, .bg-gray-200) { background: var(--fb-back) !important; color: var(--fb-back-ink) !important; border: 0 !important; border-radius: var(--fb-radius) !important; clip-path: var(--fb-clip); box-shadow: var(--fb-back-edge) !important; font-style: var(--fb-style); }
-:root:not(#_) .vs-foot button.bg-red-500 { background: var(--fb-bad) !important; color: var(--fb-bad-ink) !important; border: 0 !important; border-radius: var(--fb-radius) !important; clip-path: var(--fb-clip); box-shadow: var(--fb-bad-edge) !important; font-style: var(--fb-style); }
+:root:not(#_) .vs-foot button:is(.bg-gray-100, .bg-gray-200) { background: var(--fb-back) !important; color: var(--fb-back-ink) !important; border: 0 !important; border-radius: var(--fb-radius) !important; clip-path: var(--fb-clip); box-shadow: var(--fb-back-edge) !important; font-family: var(--fb-font); font-style: var(--fb-style); }
+:root:not(#_) .vs-foot button.bg-red-500 { background: var(--fb-bad) !important; color: var(--fb-bad-ink) !important; border: 0 !important; border-radius: var(--fb-radius) !important; clip-path: var(--fb-clip); box-shadow: var(--fb-bad-edge) !important; font-family: var(--fb-font); font-style: var(--fb-style); }
 
 /* ═══ 蓝面板里的深色语境（白天）：夜间由 :root.dark 那一整套接管，这里只管白天 ═══ */
 /* --p3r-on 压在强调色块上的字（白天的蓝够深用白字；深蓝面板上强调色是浅的，字要反过来）

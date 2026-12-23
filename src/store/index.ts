@@ -30,7 +30,7 @@ import { chatComplete, getAIConfig, type AIConfig, type AIMessage } from '@/util
 import { keepLocalAISecrets } from '@/utils/aiSecrets';
 import { clearLocalDataCaches } from '@/utils/localCaches';
 import { forgetSyncBook } from '@/services/syncState';
-import { BACKUP_TABLE_KEYS, parseBackup, slimSessionRow } from '@/services/backupFormat';
+import { BACKUP_TABLE_KEYS, parseBackup, slimSessionRow, tableLabel } from '@/services/backupFormat';
 import { syncCustomProvider } from '@/utils/aiProviders';
 import { buildSummaryRequest as buildSummaryRequestAI, getActiveSummaryPreset as getActiveSummaryPresetAI, type SummaryRequestData } from '@/utils/summaryAI';
 import {
@@ -3614,10 +3614,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     const hasKey = (k: string) => Array.isArray((data as Record<string, unknown>)[k]);
     const keepTables = new Set<string>();
     const keptLocal: string[] = [];
-    for (const { key, table, label } of BACKUP_TABLE_KEYS) {
+    for (const { key, table } of BACKUP_TABLE_KEYS) {
       if (hasKey(key)) continue;
       keepTables.add(table);
-      if ((snapshot[table]?.length ?? 0) > 0) keptLocal.push(label);
+      if ((snapshot[table]?.length ?? 0) > 0) keptLocal.push(tableLabel(table));
     }
     keepTables.add('onlineCardFaces');
     // 记账账户（第 38 批 k）跟着流水走：备份里没有流水（很老的备份）→ 本机流水留着，账户也留着；

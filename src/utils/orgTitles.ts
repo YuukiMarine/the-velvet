@@ -9,17 +9,18 @@
  *   · 称号册：成员牌背面第三页，按家族归类：写拿到过的最高一档、拿过几周（老纪要没有 id，按名字认回内置称号）。
  *   名字都过屏蔽词：存的时候拦，读的时候不过的当没写（用默认）。
  */
+import { copyTable, copyText } from '@/i18n/core';
 import { auditText } from './textAudit';
 import type { OrgCustom, OrgCustomTitle, OrgMinutesSnapshot, OrgTitleCondType, OrgTitleId } from '@/types';
 
 // ── 等级名字 ─────────────────────────────────────────────────────────────────
 
-export const ORG_LEVEL_NAMES = ['据点', '秘密基地', '特别活动部', '作战本部', '要塞', '不夜城'] as const;
+export const ORG_LEVEL_NAMES = copyTable(['据点', '秘密基地', '特别活动部', '作战本部', '要塞', '不夜城'] as const);
 export const ORG_LEVEL_NAME_MAX = 6;
 
 export function orgLevelName(custom: OrgCustom | undefined, level: number): string {
   const i = Math.max(1, Math.min(ORG_LEVEL_NAMES.length, Math.round(level))) - 1;
-  return custom?.levelNames?.[i] || ORG_LEVEL_NAMES[i];
+  return custom?.levelNames?.[i] || copyText(ORG_LEVEL_NAMES[i]);
 }
 
 // ── 内置称号 ─────────────────────────────────────────────────────────────────
@@ -31,7 +32,7 @@ export interface OrgTitleDef {
   how: string;
 }
 
-export const ORG_BUILTIN_TITLES: readonly OrgTitleDef[] = [
+export const ORG_BUILTIN_TITLES: readonly OrgTitleDef[] = copyTable<OrgTitleDef[]>([
   { id: 'attend', name: '本周出勤王', how: '这周记录的天数全队最多（至少 5 天，并列都给）' },
   { id: 'full', name: '全勤', how: '这周 7 天都有记录' },
   { id: 'weekend', name: '周末不打烊', how: '周六、周日都有记录（全勤、出勤王的不再给这个）' },
@@ -41,7 +42,7 @@ export const ORG_BUILTIN_TITLES: readonly OrgTitleDef[] = [
   { id: 'promise', name: '言出必行', how: '做到了会上写的目标；连续几周做到会写「· N 周」' },
   { id: 'ops', name: '作战完成者', how: '这周有目标或作战达成，而且你在名单里' },
   { id: 'moon', name: '月下同行', how: '这周的满月团战出过手' },
-];
+]);
 const BUILTIN_IDS = new Set<string>(ORG_BUILTIN_TITLES.map(t => t.id));
 export const isBuiltinTitle = (id: string): id is OrgTitleId => BUILTIN_IDS.has(id);
 
@@ -74,9 +75,12 @@ export function titleFamilyOf(tid: string, custom: OrgCustom | undefined): { fam
   return c ? { family: `c:${c.cond.type}`, rank: c.cond.value } : null;
 }
 
+/** 写进纪要的名字（大家都看得到，不跟本机的主题包、语言走） */
 export function titleNameOf(custom: OrgCustom | undefined, id: OrgTitleId): string {
   return custom?.titleNames?.[id] || ORG_BUILTIN_TITLES.find(t => t.id === id)!.name;
 }
+/** 本机上显示的名字 */
+export const titleLabelOf = (custom: OrgCustom | undefined, id: OrgTitleId): string => custom?.titleNames?.[id] || copyText(ORG_BUILTIN_TITLES.find(t => t.id === id)!.name);
 
 // ── 自定义称号的条件 ──────────────────────────────────────────────────────────
 
@@ -92,7 +96,7 @@ export interface OrgTitleCondDef {
   noValue?: boolean;
 }
 
-export const ORG_TITLE_CONDS: readonly OrgTitleCondDef[] = [
+export const ORG_TITLE_CONDS: readonly OrgTitleCondDef[] = copyTable<OrgTitleCondDef[]>([
   { type: 'week_days', label: '这周记录天数', unit: '天', min: 1, max: 7, def: 5 },
   { type: 'weekend', label: '周六周日都记', unit: '', min: 0, max: 0, def: 0, noValue: true },
   { type: 'streak', label: '连续记录天数', unit: '天', min: 2, max: 365, def: 21 },
@@ -100,13 +104,13 @@ export const ORG_TITLE_CONDS: readonly OrgTitleCondDef[] = [
   { type: 'ops', label: '这周完成的作战', unit: '场', min: 1, max: 9, def: 2 },
   { type: 'raid', label: '这周团战出手', unit: '次', min: 1, max: 3, def: 3 },
   { type: 'lv', label: '总等级', unit: '级', min: 2, max: 999, def: 20 },
-];
+]);
 export const condDefOf = (type: OrgTitleCondType): OrgTitleCondDef => ORG_TITLE_CONDS.find(c => c.type === type) ?? ORG_TITLE_CONDS[0];
 
 /** 「这周记录天数 ≥ 6 天」这样的一句 */
 export function condText(cond: OrgCustomTitle['cond']): string {
   const d = condDefOf(cond.type);
-  return d.noValue ? d.label : `${d.label} ≥ ${cond.value} ${d.unit}`;
+  return d.noValue ? copyText(d.label) : `${copyText(d.label)} ≥ ${cond.value} ${copyText(d.unit)}`;
 }
 
 // ── 读 / 存 ──────────────────────────────────────────────────────────────────

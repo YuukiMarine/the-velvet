@@ -35,7 +35,6 @@ const SHOWS: Record<string, number> = {
   'components/codex/FlipCardView.tsx': 1,
   'components/fate/FateDrawSheet.tsx': 2,
   'components/navigator/ChatImageViewer.tsx': 1,
-  'components/org/OrgOnboardingSheet.tsx': 1,
   'components/return/ReturnPanel.tsx': 1,
 };
 

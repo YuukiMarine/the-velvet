@@ -6,7 +6,7 @@ import { useRef, type PointerEvent } from 'react';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { TickStar } from './BondStage';
 
-export const Ticks = ({ count, index, add, label, text, onJump }: { count: number; index: number; /** 最后一格是空白牌 */ add?: boolean; label: string; /** 读屏念的当前那张 */ text?: string; onJump: (i: number) => void }) => {
+export const Ticks = ({ count, index, add, off, label, text, onJump }: { count: number; index: number; /** 最后一格是空白牌 */ add?: boolean; /** 这一格淡下去（选不了） */ off?: (i: number) => boolean; label: string; /** 读屏念的当前那张 */ text?: string; onJump: (i: number) => void }) => {
   const box = useRef<HTMLDivElement>(null), held = useRef(false), star = useUiChannel() === 'p5';
   const jump = (e: PointerEvent) => {
     const r = box.current?.getBoundingClientRect();
@@ -26,7 +26,7 @@ export const Ticks = ({ count, index, add, label, text, onJump }: { count: numbe
     >
       {Array.from({ length: count }, (_, i) => {
         const on = i === index, blank = add && i === count - 1;
-        return <span key={i} aria-hidden className="bw-tick" data-on={on || undefined} data-add={blank || undefined}>{on && star && !blank ? <TickStar /> : <i />}</span>;
+        return <span key={i} aria-hidden className="bw-tick" data-on={on || undefined} data-add={blank || undefined} data-off={off?.(i) || undefined}>{on && star && !blank ? <TickStar /> : <i />}</span>;
       })}
     </div>
   );

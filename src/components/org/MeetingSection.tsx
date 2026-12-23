@@ -1,269 +1,99 @@
 /**
- * 周日会议（第 7 轮 7b · PRD §12.7 / §12.16）：据点页「会议」分区。
- *   · 会议时间（组织时区周日全天 + 周一凌晨 4 点前）：这周立过目标的先打分（做到了 / 差一点 / 没做到），
- *     再写一句下周目标（≤30 字）；写完能改；下面是点名（谁写了）和大家写的下周目标；
- *   · 其余时间：距离周日还有几天、这周大家的目标、上一次的会议纪要。
- * 页面开着跨过边界（周日 0 点 / 周一 4 点）时每分钟对一次表、从后台回来时再对一次，自动切换。
+ * 周日会议。日期牌照三作右上角那块画，月亮 / 圆环 / 红牌上写还有几天。
+ *   开着的时候（组织所在时区的周日全天，到周一凌晨 4 点）：立过目标的先给这周打分，再写一句下周的目标，写完还能改；下面是点名和大家写的。
+ *   平时：这周大家的目标、上一次的纪要。跨过周日 0 点、周一 4 点会自己换过来（useMinuteTick 每分钟、从后台回来时各对一次表）。
  */
-import { useEffect, useState, type CSSProperties } from 'react';
-import { Mark } from '@/ui/Mark';
+import { useMemo, useState } from 'react';
+import { Ransom } from '@/components/p5r/Ransom';
+import { copyText, t } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 import { submitMeeting } from '@/services/orgSync';
-import { P3R, slantClip } from '@/components/p3r/kit';
-import { P5R, P5_TITLE_FONT, roughQuad } from '@/components/p5r/kit';
-import {
-  ORG_GOAL_MAX, RESULT_LABEL, deviceTimeZone, displayCodename, latestMinutes, meetingState, nextWeekKey, orgWeekKey,
-  shiftDayKey, wroteMeeting, zonedDay,
-} from '@/utils/orgLogic';
-import { MinutesCard } from './BoardSection';
-import { OrgButton, OrgChoice, OrgPanel, useOrgTone, type OrgTone } from './orgUi';
 import type { OrgMember, OrgView } from '@/types';
+import { AltButton, Chips, Field, FormError } from '@/ui/dialog/parts';
+import { MoonDot } from '@/components/trial/art';
+import { ORG_GOAL_MAX, RESULT_LABEL, deviceTimeZone, displayCodename, latestMinutes, meetingState, nextWeekKey, orgWeekKey, shiftDayKey, wroteMeeting, zonedDay } from '@/utils/orgLogic';
+import { useSkin } from './base/Base';
+import { errText, md } from './feed';
+import { Minutes } from './Minutes';
+import { SecHead } from './OrgHome';
+import { useMinuteTick } from './useRaid';
+import { Team, type Mate } from './Team';
+import './plan.css';
 
 type Result = 'done' | 'partial' | 'missed';
 const RESULTS: Result[] = ['done', 'partial', 'missed'];
 
-const md = (key: string) => `${Number(key.slice(5, 7))} 月 ${Number(key.slice(8, 10))} 日`;
-const mdShort = (key: string) => `${Number(key.slice(5, 7))}/${Number(key.slice(8, 10))}`;
-const errText = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
+/** 会议那天：日期、星期、离现在还有几天；开着的时候写「开会中」和几点散 */
+const Sign = ({ day, left, till }: { day: string; left: number; till?: string }) => {
+  const skin = useSkin(), word = t('org.word.sunday');
+  return (
+    <div className={`om om-${skin}`} data-live={till ? '' : undefined} role="img" aria-label={till ? copyFill('周日会议，开会中，{0}', till) : copyFill('下一场会议：周日，{0}，还有 {1} 天', md(day), left)}>
+      <span className="om-word">{skin === 'p5' ? <Ransom text={word} seed="org-sun" even /> : word}</span>
+      <b className="om-date">{md(day)}</b><i className="om-day">周日</i>
+      <span className="om-slot">{till ? '开会中' : '全天'}</span>
+      <span className="om-left"><small>{till ?? t('home.moon.limit')}</small>{!till && <b>{left}</b>}</span>
+      {skin === 'p3' && <MoonDot f={till ? 1 : (7 - left) / 7} size={36} on="var(--og-gold)" off="var(--og-dim)" />}
+    </div>
+  );
+};
 
-export function MeetingSection({ view, blocked, onFlash }: { view: OrgView; blocked: Set<string>; onFlash: (s: string) => void }) {
-  const tone = useOrgTone();
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const tick = () => setNow(new Date());
-    const t = setInterval(tick, 60_000);
-    // 从后台回来（可能已经跨过周日 0 点 / 周一 4 点）立刻对一次表，不等下一分钟
-    const onVis = () => { if (document.visibilityState === 'visible') tick(); };
-    document.addEventListener('visibilitychange', onVis);
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVis); };
-  }, []);
-  const st = meetingState(now, view.org.tz);
-  const me = view.me;
-  const wrote = wroteMeeting(me, st.week);
-  const [editing, setEditing] = useState(false);
-  const [result, setResult] = useState<Result | null>(null);
-  const [goal, setGoal] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+const Form = ({ view, week, wrote, note, onDone, onCancel }: { view: OrgView; week: string; wrote: boolean; note: string; onDone: (text: string) => void; onCancel: () => void }) => {
+  // 这周立过目标、还没打分：先打分才能交；打过了（改的时候）可以改分
+  const { me } = view, rated = me.resultWeek === week, ask = me.goalWeek === week && !rated;
+  const [result, setResult] = useState<Result | null>(rated ? me.result ?? null : null), [goal, setGoal] = useState(wrote ? me.goal ?? '' : ''), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const n = Array.from(goal).length, ready = !busy && !!goal.trim() && (!ask || !!result);
+  const submit = async () => {
+    setBusy(true); setError('');
+    try { await submitMeeting(view.org.id, { result: (ask || rated) && result ? result : undefined, goal }); onDone(wrote ? copyText('改好了') : copyText('交上去了，下周见')); }
+    catch (e) { setError(errText(e, copyText('没存上，稍后再试'))); setBusy(false); }
+  };
+  return (
+    <div className="om-form">
+      {(ask || rated) && <Field group label={ask && me.goal ? copyFill('这周的目标「{0}」做到了吗？', me.goal) : '这周的目标做到了吗？'}><Chips cols={3} label="这周的目标做到了吗" value={result ?? ''} onPick={(v) => setResult(v as Result)} items={RESULTS.map((value) => ({ value, label: copyText(RESULT_LABEL[value]) }))} /></Field>}
+      <Field label={copyFill('下周想做到的一件事（{0} 起）', md(nextWeekKey(week)))} hint={`${n} / ${ORG_GOAL_MAX}`}>
+        <textarea rows={2} aria-label="下周目标" placeholder="比如：每天背 30 个单词" className="w-full resize-none px-3 py-2.5" value={goal} onChange={(e) => setGoal(Array.from(e.target.value.replace(/\n/g, ' ')).slice(0, ORG_GOAL_MAX).join(''))} />
+      </Field>
+      {error && <FormError>{error}</FormError>}
+      <div className="om-keys">{wrote && <AltButton disabled={busy} onClick={onCancel}>取消</AltButton>}<button type="button" className="bg-primary font-bold" disabled={!ready} onClick={() => void submit()}>{busy ? '提交中…' : wrote ? '保存' : '交上去'}</button></div>
+      <p className="om-note">{note}</p>
+    </div>
+  );
+};
 
-  // 进入 / 退出编辑时把表单对齐到服务器上的那一行
-  useEffect(() => {
-    if (!st.open) return;
-    if (wrote && !editing) return;
-    setResult(me.resultWeek === st.week && me.result ? me.result : null);
-    setGoal(wrote ? me.goal ?? '' : '');
-    setError('');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editing, st.open, st.week, wrote]);
-
-  const tzNote = deviceTimeZone() !== view.org.tz ? `会议时间按组织所在的时区（${view.org.tz}）算。` : '';
-  const others = view.members.filter(m => !blocked.has(m.userId));
+export const MeetingSection = ({ view, blocked, onFlash }: { view: OrgView; blocked: Set<string>; onFlash: (s: string) => void }) => {
+  const tick = useMinuteTick(), now = useMemo(() => { void tick; return new Date(); }, [tick]), [editing, setEditing] = useState(false);
+  const { me, org } = view, st = meetingState(now, org.tz), { weekday } = zonedDay(now, org.tz), others = view.members.filter((m) => m.id !== me.id && !blocked.has(m.userId));
+  const zone = deviceTimeZone() !== org.tz ? copyFill('会议时间按组织所在的时区（{0}）算。', org.tz) : '';
+  const goalRow = (m: OrgMember): Mate => ({ id: m.id, m, name: displayCodename(m), text: <>「{m.goal}」</>, mine: m.id === me.id });
 
   if (!st.open) {
-    return <MeetingClosed view={view} tone={tone} now={now} others={others} blocked={blocked} tzNote={tzNote} />;
+    const week = orgWeekKey(now, org.tz), minutes = latestMinutes(view, now), goals = [me, ...others].filter((m) => m.goalWeek === week && m.goal);
+    return (
+      <>
+        <SecHead id="meeting" note="每周日" />
+        <Sign day={shiftDayKey(week, 6)} left={7 - weekday} />
+        <p className="om-note">周日全天（到周一凌晨 4 点）来这里：给这周的目标打个分，再写一句下周目标。{zone}</p>
+        <h3 className="og-cap">这周大家的目标</h3>
+        {goals.length > 0 && <Team label="这周大家的目标" rows={goals.map(goalRow)} />}
+        {goals.length <= (goals[0]?.id === me.id ? 1 : 0) && <p className="og-none">{goals.length ? '其他人这周还没有目标。' : '这周还没人立目标。周日会上写一句吧。'}</p>}
+        {minutes && <><h3 className="og-cap">上一次的会议纪要</h3><Minutes org={org} minutes={minutes} blocked={blocked} /></>}
+      </>
+    );
   }
 
-  // 这周立过目标、还没打分 → 先打分；已经打过（改的时候）→ 可以改分
-  const askResult = me.goalWeek === st.week && me.resultWeek !== st.week;
-  const showResult = askResult || me.resultWeek === st.week;
-  const goalLen = [...goal].length;
-  const canSubmit = !busy && goal.trim().length > 0 && (!askResult || !!result);
-  const monday = zonedDay(now, view.org.tz).weekday === 1;
-
-  const submit = async () => {
-    if (!canSubmit) return;
-    setBusy(true);
-    setError('');
-    try {
-      await submitMeeting(view.org.id, { result: showResult && result ? result : undefined, goal });
-      setEditing(false);
-      onFlash(wrote ? '改好了' : '交上去了，下周见');
-    } catch (e) {
-      setError(errText(e, '没存上，稍后再试'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const rollCall = view.members.map(m => ({ m, ok: wroteMeeting(m, st.week) }));
-  const wroteCount = rollCall.filter(x => x.ok).length;
-  const goals = others.filter(m => m.id !== me.id && wroteMeeting(m, st.week) && m.goal);
-
+  const wrote = wroteMeeting(me, st.week), roll = [me, ...others].map((m) => ({ m, ok: wroteMeeting(m, st.week) }));
   return (
-    <div className="space-y-3">
-      <OrgPanel seed={51}>
-        <div className="flex items-center gap-2">
-          <LiveBadge tone={tone} />
-          <span className="min-w-0 flex-1 truncate text-[16px] font-black" style={{ fontFamily: tone.titleFont }}>周日会议</span>
-          <span className="shrink-0 text-[11px] font-bold" style={{ color: tone.sub }}>{monday ? '开到今天凌晨 4 点' : '开到周一凌晨 4 点'}</span>
+    <>
+      <SecHead id="meeting" note={copyFill('已写 {0} / {1}', view.members.filter((m) => wroteMeeting(m, st.week)).length, view.members.length)} />
+      <Sign day={shiftDayKey(st.week, 6)} left={0} till={weekday === 1 ? copyText('开到今天凌晨 4 点') : copyText('开到周一凌晨 4 点')} />
+      {wrote && !editing ? (
+        <div className="om-mine">
+          <p>你已经交了{me.resultWeek === st.week && me.result && <>。这周的目标：<b>{copyText(RESULT_LABEL[me.result])}</b></>}</p>
+          <h3>「{me.goal}」</h3><AltButton className="vf-sm" onClick={() => setEditing(true)}>改一改</AltButton>
         </div>
-
-        {wrote && !editing ? (
-          <div className="mt-3">
-            <div className="text-[12px] font-bold" style={{ color: tone.sub }}>你已经交了</div>
-            {me.resultWeek === st.week && me.result && (
-              <div className="mt-1.5 text-[13px] font-bold">这周的目标：<span className="font-black" style={{ color: tone.channel === 'p5' ? P5R.red : tone.accent }}>{RESULT_LABEL[me.result]}</span></div>
-            )}
-            <div className="mt-1.5 text-[11px] font-black tracking-wider" style={{ color: tone.sub }}>下周目标</div>
-            <div className="mt-0.5 break-words text-[18px] font-black leading-snug" style={{ fontFamily: tone.titleFont }}>「{me.goal}」</div>
-            <div className="mt-3"><OrgButton small tone="ghost" onClick={() => setEditing(true)}>改一改</OrgButton></div>
-          </div>
-        ) : (
-          <div className="mt-3 space-y-4">
-            {showResult && (
-              <div>
-                <div className="text-[13px] font-bold leading-relaxed">
-                  {askResult && me.goal ? <>这周的目标<span className="font-black">「{me.goal}」</span>做到了吗？</> : '这周的目标做到了吗？'}
-                </div>
-                <div className="mt-2 grid grid-cols-3 gap-2">
-                  {RESULTS.map((r, i) => (
-                    <OrgChoice key={r} seed={i} on={result === r} onClick={() => setResult(r)}>{RESULT_LABEL[r]}</OrgChoice>
-                  ))}
-                </div>
-              </div>
-            )}
-            <div>
-              <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                <span className="min-w-0 text-[13px] font-bold">下周想做到的一件事<span className="ml-1.5 whitespace-nowrap text-[11px] font-bold" style={{ color: tone.sub }}>{mdShort(nextWeekKey(st.week))} 起</span></span>
-                <span className="shrink-0 text-[11px] font-bold tabular-nums" style={{ color: goalLen >= ORG_GOAL_MAX ? (tone.channel === 'p5' ? P5R.red : '#f43f5e') : tone.sub }}>{goalLen} / {ORG_GOAL_MAX}</span>
-              </div>
-              <textarea
-                value={goal}
-                onChange={e => setGoal([...e.target.value.replace(/\n/g, ' ')].slice(0, ORG_GOAL_MAX).join(''))}
-                rows={2}
-                placeholder="比如：每天背 30 个单词"
-                aria-label="下周目标"
-                className="block w-full resize-none px-3 py-2.5 text-[15px] font-bold leading-snug outline-none"
-              />
-            </div>
-            {error && <p role="alert" className="text-[12px] font-bold leading-relaxed" style={{ color: tone.channel === 'p5' ? P5R.red : '#f43f5e' }}>{error}</p>}
-            <div className="flex gap-2.5">
-              {wrote && <OrgButton small tone="ghost" onClick={() => setEditing(false)} disabled={busy}>取消</OrgButton>}
-              <OrgButton small onClick={submit} disabled={!canSubmit}>{busy ? '提交中…' : wrote ? '保存' : '交上去'}</OrgButton>
-            </div>
-            <p className="text-[11px] font-semibold leading-relaxed" style={{ color: tone.sub }}>写好的目标组织里的人都能看到；会议结束后会出一份纪要，发到公告板上。{tzNote}</p>
-          </div>
-        )}
-      </OrgPanel>
-
-      <OrgPanel seed={53}>
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[14px] font-black" style={{ fontFamily: tone.titleFont }}>点名</span>
-          <span className="text-[11px] font-black tabular-nums" style={{ color: tone.sub }}>已写 {wroteCount} / {view.members.length}</span>
-        </div>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {rollCall.map(({ m, ok }) => <RollChip key={m.id} tone={tone} ok={ok} mine={m.id === me.id}>{displayCodename(m)}</RollChip>)}
-        </div>
-        {goals.length > 0 && (
-          <ul className="mt-3 space-y-1.5">
-            {goals.map(m => <GoalRow key={m.id} tone={tone} m={m} />)}
-          </ul>
-        )}
-      </OrgPanel>
-    </div>
+      ) : <Form key={`${st.week}${editing}`} view={view} week={st.week} wrote={wrote} note={copyText('写好的目标组织里的人都能看到；会议结束后会出一份纪要，发到公告板上。') + zone} onCancel={() => setEditing(false)} onDone={(text) => { setEditing(false); onFlash(text); }} />}
+      <h3 className="og-cap">点名</h3>
+      <Team label="点名" rows={roll.map(({ m, ok }) => ({ ...goalRow(m), text: ok && m.goal ? <>「{m.goal}」</> : undefined, state: ok ? 'done' : 'wait', tag: ok ? copyText('写好了') : copyText('还没写') }))} />
+    </>
   );
-}
-
-function MeetingClosed({ view, tone, now, others, blocked, tzNote }: { view: OrgView; tone: OrgTone; now: Date; others: OrgMember[]; blocked: Set<string>; tzNote: string }) {
-  const { weekday } = zonedDay(now, view.org.tz);
-  const cur = orgWeekKey(now, view.org.tz);
-  const days = 7 - weekday;
-  const sunday = shiftDayKey(cur, 6);
-  const goals = others.filter(m => m.goalWeek === cur && m.goal);
-  const mine = view.me.goalWeek === cur ? view.me.goal : undefined;
-  const minutes = latestMinutes(view, now);
-  return (
-    <div className="space-y-3">
-      <OrgPanel seed={55}>
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-[11px] font-black tracking-[0.2em]" style={{ color: tone.sub }}>NEXT MEETING</div>
-            <div className="mt-1 text-[16px] font-black" style={{ fontFamily: tone.titleFont }}>下一场：周日（{md(sunday)}）</div>
-          </div>
-          <div className="shrink-0 text-right">
-            <div className="text-[30px] font-black leading-none tabular-nums" style={{ fontFamily: tone.titleFont, color: tone.channel === 'p5' ? P5R.red : tone.accent }}>{days}</div>
-            <div className="mt-0.5 text-[10px] font-bold" style={{ color: tone.sub }}>{days === 1 ? '明天就开' : '天后'}</div>
-          </div>
-        </div>
-        <p className="mt-2 text-[11px] font-semibold leading-relaxed" style={{ color: tone.sub }}>周日全天（到周一凌晨 4 点）来这里：给这周的目标打个分，再写一句下周目标。{tzNote}</p>
-      </OrgPanel>
-
-      <OrgPanel seed={57}>
-        <div className="text-[14px] font-black" style={{ fontFamily: tone.titleFont }}>这周大家的目标</div>
-        {mine && (
-          <div className="mt-2 px-3 py-2" style={mineSkin(tone)}>
-            <div className="text-[10px] font-black tracking-wider opacity-80">我的</div>
-            <div className="break-words text-[15px] font-black leading-snug">「{mine}」</div>
-          </div>
-        )}
-        {goals.filter(m => m.id !== view.me.id).length > 0 ? (
-          <ul className="mt-2.5 space-y-1.5">
-            {goals.filter(m => m.id !== view.me.id).map(m => <GoalRow key={m.id} tone={tone} m={m} />)}
-          </ul>
-        ) : !mine ? (
-          <div className="mt-1.5 text-[12px] font-bold" style={{ color: tone.sub }}>这周还没人立目标。周日会上写一句吧。</div>
-        ) : (
-          <div className="mt-2 text-[12px] font-bold" style={{ color: tone.sub }}>其他人这周还没有目标。</div>
-        )}
-      </OrgPanel>
-
-      {minutes && (
-        <div>
-          <div className="mb-2 text-[11px] font-black tracking-[0.2em]" style={{ color: tone.stageSub }}>上一次的会议纪要</div>
-          <MinutesCard org={view.org} minutes={minutes} blocked={blocked} tone={tone} />
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ── 小件 ─────────────────────────────────────────────────────────────────────
-
-function GoalRow({ tone, m }: { tone: OrgTone; m: OrgMember }) {
-  return (
-    <li className="flex gap-2 text-[13px] font-bold leading-snug">
-      <span className="shrink-0 font-black" style={{ color: tone.channel === 'p5' ? P5R.red : tone.accent }}>{displayCodename(m)}</span>
-      <span className="min-w-0 break-words">「{m.goal}」</span>
-    </li>
-  );
-}
-
-function LiveBadge({ tone }: { tone: OrgTone }) {
-  const style = tone.channel === 'p3'
-    ? { background: P3R.magenta, color: '#ffffff', clipPath: slantClip(4) }
-    : tone.channel === 'p5'
-      ? { background: P5R.red, color: P5R.white, clipPath: roughQuad(3.3, 2), fontFamily: P5_TITLE_FONT }
-      : tone.channel === 'p4'
-        ? { background: 'var(--p4-orange, #f9a11b)', color: '#131313', borderRadius: 999, boxShadow: '0 0 0 1.5px #131313' }
-        : { background: '#f43f5e', color: '#ffffff', borderRadius: 999 };
-  return (
-    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-2 py-[3px] text-[11px] font-black" style={style}>
-      <span aria-hidden className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: 'currentColor' }} />
-      开会中
-    </span>
-  );
-}
-
-function RollChip({ tone, ok, mine, children }: { tone: OrgTone; ok: boolean; mine: boolean; children: string }) {
-  const onBg = tone.channel === 'p3' ? P3R.blue : tone.channel === 'p5' ? P5R.ink : tone.channel === 'p4' ? '#131313' : tone.accent;
-  const onFg = tone.channel === 'p4' ? 'var(--p4-cream, #fff6d0)' : '#ffffff';
-  const style = {
-    background: ok ? onBg : 'transparent',
-    color: ok ? onFg : tone.sub,
-    boxShadow: ok ? undefined : `inset 0 0 0 1.2px ${tone.channel === 'p5' ? 'rgba(0,0,0,0.35)' : 'rgba(127,127,127,0.45)'}`,
-    borderRadius: tone.channel === 'p4' || tone.channel === 'neutral' ? 999 : 0,
-    clipPath: tone.channel === 'p3' ? slantClip(4) : undefined,
-  };
-  return (
-    <span className="inline-flex max-w-[9em] items-center gap-1 whitespace-nowrap px-2 py-1 text-[11px] font-black leading-none" style={style}>
-      {ok ? <Mark name="tick" size={10} /> : <span aria-hidden>…</span>}
-      <span className="truncate">{children}{mine ? '（我）' : ''}</span>
-    </span>
-  );
-}
-
-function mineSkin(tone: OrgTone): CSSProperties {
-  if (tone.channel === 'p3') return { background: P3R.blue, color: P3R.on, clipPath: slantClip(8) };
-  if (tone.channel === 'p5') return { background: P5R.ink, color: P5R.white, clipPath: roughQuad(4.1, 3), fontFamily: P5_TITLE_FONT };
-  if (tone.channel === 'p4') return { background: 'var(--p4-orange, #f9a11b)', color: '#131313', borderRadius: 12, boxShadow: '0 0 0 2px #131313' };
-  return { background: 'var(--ui-accent, #6366f1)', color: '#ffffff', borderRadius: 12 };
-}
+};

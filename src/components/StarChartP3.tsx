@@ -124,6 +124,8 @@ export const StarChartP3 = ({ items, onSelect, showLabels = true, palette = P3_P
     accent: paint(palette.accent), arm: paint(palette.arm),
     ringPale: palette.ringPale, ringDeep: palette.ringDeep, focus: paint(palette.focus),
   };
+  // 名字、等级、称号的字号；compact 又写得下称号 = 放大的成员牌，不写称号 = 墙上那张小的
+  const size = !compact ? ['text-[15px]', 'text-[26px]', 'text-[11px]'] : showTitles ? ['text-[12px]', 'text-[18px]', 'text-[10px]'] : ['text-[10px]', 'text-[15px]', ''];
   const dataPath = starPathAt(items.slice(0, 5).map((it) => levelRadius(it.level, it.maxLevel)));
   // 同心等级星环（用户定稿）：每一档一圈同色系五角星、内浅外深（最多 10 档），
   // 由外到内实心覆盖形成环带——升级即数据星角尖走向更深的一圈，档位一眼可读
@@ -151,7 +153,8 @@ export const StarChartP3 = ({ items, onSelect, showLabels = true, palette = P3_P
     const dx = x - STAR_CX;
     const dy = y - STAR_CY;
     const tx = dx < -30 ? -86 : dx > 30 ? -14 : -50;
-    const ty = dy < -30 ? -74 : dy > 30 ? -26 : -50;
+    // 小牌上两侧的字挨着角：整块提到角的上方，角尖不从字里穿过去
+    const ty = dy < -30 ? -74 : dy > 30 ? -26 : compact ? (showTitles ? -126 : -156) : -50;
     return { leftPct: (x / 360) * 100, topPct: (y / 356) * 100, tx, ty };
   };
   return (
@@ -175,7 +178,7 @@ export const StarChartP3 = ({ items, onSelect, showLabels = true, palette = P3_P
           {items.slice(0, 5).map((it, i) => {
             const [x1, y1] = pt(armAngle(i), STAR_R * 0.99);
             const [x2, y2] = pt(armAngle(i), STAR_R + 12);
-            return <line key={it.id} x1={x1} y1={y1} x2={x2} y2={y2} stroke={P.arm} strokeWidth={1.5} />;
+            return compact ? null : <line key={it.id} x1={x1} y1={y1} x2={x2} y2={y2} stroke={P.arm} strokeWidth={1.5} />;
           })}
           {/* 数据星：深色纯色实心（去描边，用户定稿——形状即信息） */}
           <path d={dataPath} fill={P.data} strokeLinejoin="miter" />
@@ -201,10 +204,10 @@ export const StarChartP3 = ({ items, onSelect, showLabels = true, palette = P3_P
             >
               {/* 精通星（第 6 轮，用户口径）：小一点、贴在数字右下角，四套皮一个位置 */}
               <span className="flex items-baseline gap-1.5">
-                <span className={`${compact ? 'text-[10px]' : 'text-[15px]'} font-black leading-none`} style={{ color: P.ink }}>{it.name}</span>
-                <span className={`${compact ? 'text-[15px]' : 'text-[26px]'} font-black italic leading-none`} style={{ color: P.accent }}>{it.level}{it.stars ? <span className={`ml-px ${compact ? 'text-[8px]' : 'text-[11px]'} font-black not-italic`}>★{it.stars}</span> : null}</span>
+                <span className={`${size[0]} font-black leading-none`} style={{ color: P.ink }}>{it.name}</span>
+                <span className={`${size[1]} font-black italic leading-none`} style={{ color: P.accent }}>{it.level}{it.stars ? <span className={`ml-px ${compact ? 'text-[8px]' : 'text-[11px]'} font-black not-italic`}>★{it.stars}</span> : null}</span>
               </span>
-              {showTitles && it.title && <span className={`mt-0.5 block ${compact ? 'text-[8px]' : 'text-[11px]'} font-semibold leading-none`} style={{ color: P.inkSoft }}>{it.title}</span>}
+              {showTitles && it.title && <span className={`mt-0.5 block ${size[2]} font-semibold leading-none`} style={{ color: P.inkSoft }}>{it.title}</span>}
             </button>
           );
         })}

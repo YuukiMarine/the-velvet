@@ -4,6 +4,7 @@
  */
 import { MAJOR_ARCANA } from '@/constants/tarot';
 import { DEFAULT_ATTRIBUTE_NAMES } from '@/constants/index';
+import { copyTable } from '@/i18n/core';
 import { auditText } from '@/utils/textAudit';
 import { liveStatus } from '@/constants/profileStatus';
 import { calcCurrentStreak, streakDates } from '@/utils/streak';
@@ -250,17 +251,13 @@ export function tarotConflictLosers(members: OrgMember[]): Set<string> {
   return losers;
 }
 
-/** 别人已经占了的代表牌 */
-export const takenTarots = (members: OrgMember[], exceptUserId?: string): Set<string> =>
-  new Set(members.filter(m => m.userId !== exceptUserId && m.tarotId).map(m => m.tarotId!));
-
 // ── 杂项 ─────────────────────────────────────────────────────────────────────
 
 /** 按座位排（队长 1 号在前） */
 export const bySeat = (a: OrgMember, b: OrgMember): number => a.seat - b.seat;
 
 /** 徽记（components/org/OrgEmblem 按 id 画） */
-export const ORG_EMBLEMS = [
+export const ORG_EMBLEMS = copyTable([
   { id: 'star', label: '星' },
   { id: 'moon', label: '月' },
   { id: 'sun', label: '日' },
@@ -273,12 +270,12 @@ export const ORG_EMBLEMS = [
   { id: 'flame', label: '火' },
   { id: 'wave', label: '浪' },
   { id: 'crown', label: '冠' },
-] as const;
+] as const);
 export type OrgEmblemId = typeof ORG_EMBLEMS[number]['id'];
 export const isEmblemId = (s: string): s is OrgEmblemId => ORG_EMBLEMS.some(e => e.id === s);
 
 /** 别人能看到什么（加入前的预览、建立时的说明、据点设置里都放这一段） */
-export const ORG_PRIVACY_NOTE = '组织里的其他成员能看到：你的代号、头像、代表牌、名片状态、连续天数、本周哪几天有记录、你写的目标、你选择展示的面具，以及你主动分享的动态。看不到你的属性数值、记录原文和记录列表。';
+export const ORG_PRIVACY_NOTE = copyTable('组织里的其他成员能看到：你的代号、头像、代表牌、名片状态、连续天数、本周哪几天有记录、五维的等级和点数、你写的目标、你选择展示的面具，以及你主动分享的动态。看不到你的记录原文和记录列表。');
 
 // ── 公告板（7b · PRD §12.16）─────────────────────────────────────────────────
 
@@ -290,14 +287,14 @@ export const ORG_BOARD_DAYS = 30;
 export const ORG_BOARD_LIMIT = 100;
 
 /** 六个预设标签（顺序即显示顺序） */
-export const ORG_TAGS: ReadonlyArray<{ id: OrgReactionTag; label: string }> = [
+export const ORG_TAGS = copyTable<ReadonlyArray<{ id: OrgReactionTag; label: string }>>([
   { id: 'strong', label: '太强了' },
   { id: 'same', label: '🤣👉' },
   { id: 'steady', label: '中' },
   { id: 'envy', label: '羡慕' },
   { id: 'metoo', label: '带我一个' },
   { id: 'hug', label: '别似' },
-];
+]);
 export const isOrgTag = (s: unknown): s is OrgReactionTag => typeof s === 'string' && ORG_TAGS.some(t => t.id === s);
 
 /**
@@ -316,9 +313,9 @@ export function shareKindOf(a: Pick<Activity, 'category' | 'important'>): OrgPos
 }
 export const canShareActivity = (a: Pick<Activity, 'category' | 'important'>): boolean => shareKindOf(a) !== null;
 
-export const SHARE_KIND_LABEL: Record<NonNullable<OrgPostSnapshot['kind']>, string> = {
+export const SHARE_KIND_LABEL = copyTable<Record<NonNullable<OrgPostSnapshot['kind']>, string>>({
   important: '重要', bigdeal: 'BIG DEAL 收官', wish: '愿望实现', card: '宣告卡达成', weekly: '周目标完成',
-};
+});
 
 /** 分享那一句的默认值：记录原文前 20 个字（按码点，不劈开表情） */
 export const defaultShareText = (description: string): string => [...description.replace(/\s+/g, ' ').trim()].slice(0, ORG_POST_TEXT_MAX).join('');
@@ -449,18 +446,6 @@ export function myPostsToday(posts: OrgPost[] | undefined, me: string, now = new
   return (posts ?? []).filter(p => p.kind === 'moment' && p.userId === me && localKey(p.createdAt) === today).length;
 }
 
-/** 刚刚 / N 分钟前 / N 小时前 / 昨天 / M月D日 */
-export function timeAgo(d: Date, now = new Date()): string {
-  const diff = now.getTime() - d.getTime();
-  if (diff < 60_000) return '刚刚';
-  if (diff < 3600_000) return `${Math.floor(diff / 60_000)} 分钟前`;
-  const today = localKey(now);
-  if (localKey(d) === today && diff < 86400_000) return `${Math.floor(diff / 3600_000)} 小时前`;
-  const y = new Date(now); y.setDate(y.getDate() - 1);
-  if (localKey(d) === localKey(y)) return '昨天';
-  return `${d.getMonth() + 1}月${d.getDate()}日`;
-}
-
 /** 一条动态上的标签：按标签分组（带贴的人），我贴的是哪个；屏蔽的人不算 */
 export function reactionSummary(reactions: OrgReaction[] | undefined, postId: string, me: string, blocked: Set<string>) {
   const mine = (reactions ?? []).find(r => r.postId === postId && r.userId === me);
@@ -477,7 +462,7 @@ export function reactionSummary(reactions: OrgReaction[] | undefined, postId: st
 // ── 周日会议与纪要（7b）────────────────────────────────────────────────────────
 
 export const ORG_GOAL_MAX = 30;
-export const RESULT_LABEL: Record<'done' | 'partial' | 'missed', string> = { done: '做到了', partial: '差一点', missed: '没做到' };
+export const RESULT_LABEL = copyTable<Record<'done' | 'partial' | 'missed', string>>({ done: '做到了', partial: '差一点', missed: '没做到' });
 
 /** 纪要的确定 id：组织 + 周键 → 15 位 [a-z0-9]（两台设备同时发只会留一份；写法同羁绊之影的 shadowSlotId） */
 export function minutesId(orgId: string, weekKey: string): string {
@@ -601,9 +586,9 @@ export function boardUnread(view: Pick<OrgView, 'posts' | 'reactions' | 'me'>, s
 }
 
 /** 据点守则（第一次建立 / 加入组织时同意一次；App Store 对用户内容的要求） */
-export const ORG_RULES: readonly string[] = [
+export const ORG_RULES: readonly string[] = copyTable([
   '这里是一小群人互相打气的地方。不发广告、不留联系方式和链接。',
   '不骚扰、不攻击任何人，不发色情、暴力、违法或让人不适的内容。',
   '违反守则的内容会被删除；队长可以请离成员，严重的账号会被限制使用。',
   '看到不合适的内容，长按就能举报或屏蔽；举报会在 2 天内处理。',
-];
+]);

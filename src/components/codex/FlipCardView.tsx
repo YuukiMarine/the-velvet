@@ -9,7 +9,7 @@ import { zClass } from '@/utils/zIndex';
  * CSS perspective + 弹簧曲线，不用 WebGL；点一下或横向拖过 90px 翻面，拖的时候牌跟着手指转（带回弹）。
  * 正反两面由调用方给（拿到卡宽），背面预翻 180°，父层翻过来正读。
  */
-export const FlipCardView = ({ open, onClose, label, resetKey, front, back, hint = '点一下或左右拖动翻面', footer }: {
+export const FlipCardView = ({ open, onClose, label, resetKey, front, back, hint = '点一下或左右拖动翻面', bare = false, footer }: {
   open: boolean;
   onClose: () => void;
   /** 无障碍名 */
@@ -19,6 +19,8 @@ export const FlipCardView = ({ open, onClose, label, resetKey, front, back, hint
   front: (width: number, height: number) => ReactNode;
   back: (width: number, height: number) => ReactNode;
   hint?: string;
+  /** 牌自己画外形（撕边、斜角），这里不加圆角和投影 */
+  bare?: boolean;
   /** 牌下面的动作（成员牌：借 Ta 的面具）；点它不会关掉放大牌 */
   footer?: ReactNode;
 }) => {
@@ -30,6 +32,7 @@ export const FlipCardView = ({ open, onClose, label, resetKey, front, back, hint
   const { ref } = useDialogBase(open, onClose);
   useEffect(() => { if (open) { setFlipped(false); drag.set(0); } }, [open, resetKey, drag]);
 
+  const side = bare ? '' : 'overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.55)]';
   const width = Math.min(300, Math.round(Math.min(window.innerWidth, 480) * 0.68));
   const height = Math.round(width * 1.6);
 
@@ -47,7 +50,7 @@ export const FlipCardView = ({ open, onClose, label, resetKey, front, back, hint
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className={`fixed inset-0 ${zClass.celebration} flex flex-col items-center justify-center bg-black/80 p-5 outline-none`}
+          className={`fixed inset-0 ${zClass.celebration} flex flex-col items-center justify-center bg-black/90 p-5 outline-none`}
           onClick={onClose}
           role="dialog"
           aria-modal="true"
@@ -71,10 +74,10 @@ export const FlipCardView = ({ open, onClose, label, resetKey, front, back, hint
               animate={{ rotateY: flipped ? 180 : 0 }}
               transition={{ type: 'spring', stiffness: 260, damping: 20 }}
             >
-              <div className="absolute inset-0 overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.55)]" style={{ backfaceVisibility: 'hidden' }}>
+              <div className={`absolute inset-0 ${side}`} style={{ backfaceVisibility: 'hidden' }}>
                 {front(width, height)}
               </div>
-              <div className="absolute inset-0 overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.55)]" style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
+              <div className={`absolute inset-0 ${side}`} style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
                 {back(width, height)}
               </div>
             </motion.div>

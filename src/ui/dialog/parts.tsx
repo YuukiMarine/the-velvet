@@ -3,12 +3,15 @@
  *   Field 字段（标签 + 控件 + 说明）  Chips 单选 / 多选的小格子  CheckRow 勾选行  FormError 报错条
  *   SheetActions 底部那排按钮  AltButton 正文里的次要按钮  DangerButton 删除这一条  .vf-group 把几项归成一组的底板
  *   WhenInput 日子和几点  Lines 能增减的几行字  AddLine 写一句就加进去  Fold 收起来的一段（更多设置）  Meter 做到哪了的大字牌
+ *   PageNote 直接摆在页面上的一条提示
  *   Entry 一条记录（小章 + 一句话 + 小字 + 右边的小按键）  Ladder 一级一级的梯子（走过的、现在、还没到）
  */
 import { useEffect, useRef, useState } from 'react';
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
 import { CrossIcon } from '@/components/icons';
 import { t, copyText } from '@/i18n/core';
+import { Mark } from '@/ui/Mark';
+import { boardProps, useUiChannel } from '@/ui/useUiChannel';
 import './parts.css';
 
 /** 一个字段。控件放在 children 里；不止一个控件（步进器、一排选项）时传 group，外层就不用 <label> 包，免得点空白处误触第一个；row = 标签在左、控件在右 */
@@ -45,7 +48,7 @@ export const FormNote = ({ children }: { children?: ReactNode }) => {
 export const SheetActions = ({ ok, onOk, onCancel, cancel, busy = false, disabled = false, danger = false }: {
   ok: ReactNode; onOk: () => void; onCancel?: () => void; cancel?: ReactNode; busy?: boolean; disabled?: boolean; danger?: boolean;
 }) => (
-  <div className="flex gap-3">
+  <div className="vf-acts flex gap-3">
     {onCancel && <button type="button" onClick={onCancel} disabled={busy} className="flex-1 rounded-xl bg-gray-100 disabled:opacity-50 dark:bg-gray-800">{cancel ?? t('dialog.cancel')}</button>}
     <button type="button" onClick={onOk} disabled={busy || disabled} aria-busy={busy || undefined} className={`flex-1 rounded-xl text-white disabled:opacity-50 ${danger ? 'bg-red-500' : 'bg-primary'}`}>{ok}</button>
   </div>
@@ -153,3 +156,10 @@ export const Ladder = ({ rungs }: { rungs: Rung[] }) => (
 );
 /** 条目、字段右边的小图标键 */
 export const TinyKey = ({ label, on, onTap, children }: { label: string; on?: boolean; onTap: () => void; children: ReactNode }) => <button type="button" data-plain className="vf-x vf-tiny" aria-label={label} title={label} aria-pressed={on} onClick={onTap}>{children}</button>;
+
+/** 不在弹层里、直接摆在页面上的一条提示：一句话，下面可以有一行小字（<small>），右边可以有一颗键 */
+export const PageNote = ({ children, action }: { children: ReactNode; action?: ReactNode }) => (
+  <div role="status" {...boardProps(useUiChannel(), 'vf-pn')}>
+    <div className="vf-msg"><span className="vf-face"><Mark name="warn" size={20} /></span><p>{children}</p>{action}</div>
+  </div>
+);

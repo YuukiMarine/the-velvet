@@ -1,0 +1,47 @@
+/* 满月团战（RaidSheet.tsx）：战斗画面是共战那一套（hunt.css 的 .hu），这里只加满月、三个晚上、击退的章。
+   三个晚上、底下的算式都用弹层按钮的变量（--fb-*），一份写法四套样子 */
+.rd ol, .rd ul { margin: 0; padding: 0; list-style: none; }
+.rd .hu { height: 248px; }
+.rd .hu-pic { transition: opacity .5s; } .rd .hu[data-gone] .hu-pic { opacity: .22; filter: grayscale(1); }
+.rd .hu-wk > span { font-size: 13px; opacity: .8; font-variant-numeric: tabular-nums; }
+.rd-moon { position: absolute; z-index: -1; right: 34px; top: 16px; width: 128px; height: 128px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, rgba(0, 0, 0, .1) 0 12px, transparent 13px), radial-gradient(circle at 62% 66%, rgba(0, 0, 0, .08) 0 18px, transparent 19px), #f3efdf; box-shadow: 0 0 46px rgba(243, 239, 223, .4); }
+
+/* 击退了：一枚章斜着盖在画面当中 */
+.rd-end { position: absolute; left: 34px; right: 0; top: 102px; text-align: center; line-height: 1; } .rd-end b { display: inline-block; padding: 8px 20px 10px; border-radius: 10px; background: #f3efdf; color: #12121a; font-size: 30px; font-weight: 900; letter-spacing: .04em; transform: rotate(-7deg); }
+.vs:not([data-still]) .rd-end b { animation: rd-stamp .24s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+@keyframes rd-stamp { from { opacity: 0; transform: rotate(-7deg) scale(2.2); } }
+
+/* 三个晚上：今晚那格是亮的，打过的打勾 */
+.rd-nights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.rd-nights > li { position: relative; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 10px; background: var(--fb-back, rgba(127, 127, 127, .14)); color: var(--fb-back-ink, inherit); border-radius: var(--fb-radius, 12px); clip-path: var(--fb-clip, none); }
+.rd-nights > li[data-now] { background: var(--fb-go, var(--color-primary)); color: var(--fb-go-ink, #fff); }
+.rd-nights span { min-width: 0; } .rd-nights :is(b, small) { display: block; white-space: nowrap; line-height: 1.25; } .rd-nights b { font-size: 14px; font-weight: 900; } .rd-nights small { font-size: 12px; font-weight: 700; opacity: .82; font-variant-numeric: tabular-nums; }
+.rd-nights em { position: absolute; right: 8px; bottom: 7px; line-height: 0; } .rd-wane { transform: scaleX(-1); }
+.rd-say { margin: 9px 0 0; font-size: 14px; font-weight: 800; }
+.rd-aim { margin-left: 4px; } .rd .vf-chips { gap: 7px; } .rd .vf-chip { padding-left: 11px; padding-right: 11px; }
+
+.rd-sum { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin: 0 0 9px; font-size: 14px; font-weight: 700; } .rd-sum b { font-size: 20px; font-weight: 900; } .rd-sum small { font-size: 13px; font-variant-numeric: tabular-nums; } .rd-sum small[data-low] { text-decoration: underline; }
+.rd-dots { display: inline-flex; align-items: center; gap: 4px; } .rd-dots i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; opacity: .28; } .rd-dots i[data-on] { opacity: 1; }
+
+
+/* 选中的那一招：三作都是整行亮起来 */
+[data-form="plain"] .rd .hu-sk li[data-state="next"] { box-shadow: inset 0 0 0 2px var(--color-primary); } [data-form="plain"] .rd .hu-sk li[data-state="next"] .rk-lv { background: var(--color-primary); color: var(--vt-on-accent-hex, #fff); }
+[data-form="p3"] .rd .hu-sk li[data-state="next"] { background: linear-gradient(var(--fc-hot, #ff2f6d) 3px, var(--fb-go, #fff) 3px); color: var(--vs3-ink, #0a0f3a); } [data-form="p3"] .rd .hu-sk li[data-state="next"] :is(.rk-tx b, .hu-pw b) { color: var(--fb-go-ink); } [data-form="p3"] .rd .hu-sk li[data-state="next"] .rk-lv { background: #12122c; color: var(--p3r-cyan); }
+
+/* ── 蓝：场子里本来就有一轮黄月亮 ── */
+[data-form="p3"] .rd-moon { display: none; }
+[data-form="p3"] .rd-end { left: -10px; right: -10px; top: 92px; } [data-form="p3"] .rd-end b { display: block; padding: 9px 0 11px; border-radius: 0; background: #fff; color: #0a0f3a; box-shadow: 0 -5px 0 #f4e73b; font-style: italic; transform: rotate(-4deg); }
+[data-form="p3"] .rd-nights b { font-style: italic; } [data-form="p3"] .rd-nights > li { padding-left: 14px; box-shadow: var(--fb-back-edge); clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); } [data-form="p3"] .rd-nights > li[data-now] { box-shadow: var(--fb-go-edge); } [data-form="p3"] .rd-nights > li:not([data-now]) b { color: var(--p3r-cyan); }
+
+/* ── 黄 ── */
+[data-form="p4"] .rd-moon { right: 40px; background: radial-gradient(circle at 34% 30%, rgba(120, 90, 0, .22) 0 12px, transparent 13px), radial-gradient(circle at 62% 66%, rgba(120, 90, 0, .18) 0 18px, transparent 19px), #ffe83a; box-shadow: 0 0 0 5px #0b0d08, 0 0 0 8px #ff9b1a; }
+[data-form="p4"] .rd-end b { border-radius: 8px 22px 22px 6px; background: #ffe83a; color: #1b1812; font-family: var(--p4-display-font, serif); box-shadow: -4px -4px 0 #37b24d, 4px 5px 0 #e8112d; }
+[data-form="p4"] .rd-nights > li { background: #fffef2; color: #1b1812; border-radius: 16px 18px 18px 5px; box-shadow: inset 0 0 0 2px #2d2a25; } [data-form="p4"] .rd-nights > li[data-now] { background: #2d2a25; color: var(--p4-lemon, #fff200); } [data-form="p4"] .rd-nights b { font-family: "Velvet Serif SC", serif; }
+:root.dark [data-form="p4"] .rd-nights > li { background: var(--p4-n-face, #2a1755); color: var(--p4-n-ink, #f6efff); box-shadow: inset 0 0 0 2px var(--p4-n-line, #7a5fc4); } :root.dark [data-form="p4"] .rd-nights > li[data-now] { background: var(--p4-n-gold, #f5c76b); color: var(--p4-n-deep, #1a0f38); box-shadow: none; }
+
+/* ── 红 ── */
+[data-form="p5"] .rd-moon { right: 30px; top: 10px; width: 150px; height: 150px; background: radial-gradient(circle, #000 0 1.7px, transparent 2.1px) 0 0 / 7px 7px, #fff; box-shadow: 0 0 0 7px #000; }
+[data-form="p5"] .rd-end b { padding: 6px 18px 9px; border-radius: 0; background: #fff; color: #000; font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; clip-path: polygon(0 6px, 46% 0, 46.5% 4px, 100% 0, calc(100% - 7px) 100%, 5px calc(100% - 3px)); }
+[data-form="p5"] .rd-nights { gap: 6px; } [data-form="p5"] .rd-nights > li { border-radius: 0; background: #050505; color: #fff; clip-path: polygon(0 4px, 100% 0, calc(100% - 5px) 100%, 3px calc(100% - 2px)); } [data-form="p5"] .rd-nights > li:nth-child(2) { clip-path: polygon(3px 0, 100% 3px, 100% calc(100% - 3px), 0 100%); } [data-form="p5"] .rd-nights > li[data-now] { background: var(--p5-red-lit, #d40010); } [data-form="p5"] .rd-nights b { font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; }
+
+@media (max-width: 359px) { .rd-nights > li { gap: 6px; padding: 5px 7px; } .rd-nights b { font-size: 13px; } }

@@ -4,7 +4,7 @@
  * 组织里有新动静（新动态 / 新标签 / 会议日还没写 / 有新作战或作战刚达成 / 被请离之类的提示）时「组织」亮红点。
  * 没配云端的构建不出现开关；登录了但组织还没拉到（包括线上还没建组织的表）时也先不出现。
  */
-import { useMemo } from 'react';
+import { useMemo, type ComponentProps } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '@/store';
 import { useCloudStore } from '@/store/cloud';
@@ -73,7 +73,7 @@ export function goBondView(to: BondView): void {
  * 页面标题就是开关：「同伴 / 组织」两个词并排（红频道是「羁绊 / 组织」），画法和「记录 / 任务」是同一个件（PageTabs）。
  * 没配云端、组织还没拉到的时候只有「同伴」一个词，就是普通标题。
  */
-export function BondTitle({ view }: { view: BondView }) {
+export function useBondTabs(view: BondView): ComponentProps<typeof PageTabs<BondView>> {
   const channel = useUiChannel(), { available, dot } = useOrgSwitch();
   const mate = copyText(channel === 'p5' ? '羁绊' : '同伴'), org = copyText('组织');
   const aria = (label: string, on: boolean, news: boolean) => on ? `${label}（现在这页）` : `点一下切换到${label}${news ? copyText('（组织里有新动静）') : ''}`;
@@ -81,11 +81,8 @@ export function BondTitle({ view }: { view: BondView }) {
     { id: 'companions', label: mate, aria: aria(mate, view === 'companions', false) },
     { id: 'orgs', label: org, dot: available && dot, aria: aria(org, view === 'orgs', dot) },
   ];
-  const latin = view === 'orgs' ? 'HIDEOUT' : 'COOPERATION';
-  return (
-    <PageTabs
-      items={available ? items : items.filter((x) => x.id === view)} value={view} onPick={goBondView} label="同伴 / 组织切换"
-      word={channel === 'p4' ? <>{latin}&nbsp;&nbsp;<span className="text-[var(--p4-orange,#f9a11b)]">FILE</span></> : view === 'orgs' ? 'hideout' : 'bond'}
-    />
-  );
+  const word = view === 'orgs' ? 'HIDEOUT' : 'COOPERATION';
+  return { items: available ? items : items.filter((x) => x.id === view), value: view, onPick: goBondView, label: copyText('同伴 / 组织切换'), word: channel === 'p4' ? word : view === 'orgs' ? 'hideout' : 'bond' };
 }
+
+export const BondTitle = ({ view }: { view: BondView }) => <PageTabs {...useBondTabs(view)} />;

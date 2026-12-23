@@ -39,7 +39,7 @@ const formOfVar = (name: string): Form | null =>
     : /^--(?:p4|p4dec|m4|c4|q4|k4|vs4|vl4|tv)-/.test(name) ? 'p4'
       : /^--(?:p5|m5|c5|q5|k5|vs5|vl5|hd)-/.test(name) ? 'p5' : null;
 const formOfScope = (rest: string): Form | null => {
-  const m = /\[data-form="(p[345])"\]/.exec(rest) ?? /\.(?:m|c|q|vs-p|vl-p|dt-p|pg-p|rt-p|pt-p|mc-p|rc-p|aw-p|sk-p|kx-p|bw-p|hk-p|mt-p|mk-p|cz-p|cz|ly|ah-s|ah|cg|tgl-p|lt-p|wr-p|nf-p|wk-p|zt-p|wl-p|bd-p|tp-p|ar-p|sv-p|syb-p|k|p|tr-strip\.p)([345])(?![\w])/.exec(rest) ?? /\.p([345])-/.exec(rest);
+  const m = /\[data-form="(p[345])"\]/.exec(rest) ?? /\.(?:m|c|q|vs-p|vl-p|dt-p|pg-p|rt-p|pt-p|mc-p|rc-p|aw-p|sk-p|kx-p|bw-p|hk-p|mt-p|mk-p|cz-p|cz|ly|ah-s|ah|cg|tgl-p|lt-p|wr-p|nf-p|wk-p|zt-p|wl-p|bd-p|tp-p|ar-p|sv-p|syb-p|oc-p|og-p|or-p|k|p|tr-strip\.p)([345])(?![\w])/.exec(rest) ?? /\.p([345])-/.exec(rest);
   return m ? (m[1].startsWith('p') ? m[1] : `p${m[1]}`) as Form : null;
 };
 

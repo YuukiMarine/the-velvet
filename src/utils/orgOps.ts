@@ -2,6 +2,8 @@
  * 组织作战与据点等级（v2.7.0.6 第 8 轮 · PRD §13）的纯计算：每个人的那一份、进度与状态（进行中 / 达成 / 未达成 / 取消）、
  * 发起前的校验、达成卡、据点经验与等级、红点。不碰 store / PB，无头脚本里可以直接验。
  */
+import { copyTable, copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 import { auditText } from '@/utils/textAudit';
 import { bySeat, displayCodename, orgWeekKey, shiftDayKey, zonedDay } from '@/utils/orgLogic';
 import { raidXpOf } from '@/utils/orgRaid';
@@ -28,7 +30,7 @@ export const ORG_OP_FETCH_DAYS = 62;
 export type OpStatus = 'active' | 'achieved' | 'failed' | 'cancelled';
 
 /** 界面上的叫法（验收后改的）：small = 目标，big = 作战 */
-export const OP_KIND_LABEL: Record<OrgOpKind, string> = { small: '目标', big: '作战' };
+export const OP_KIND_LABEL = copyTable<Record<OrgOpKind, string>>({ small: '目标', big: '作战' });
 
 const clipText = (s: string, n: number): string => [...s.replace(/\s+/g, ' ').trim()].slice(0, n).join('');
 export const clipOpText = (s: string): string => clipText(s, ORG_OP_TITLE_MAX);
@@ -190,16 +192,16 @@ const auditMessage = (kind: 'contact' | 'blocked') =>
 /** 发起前的检查：通过返回 null，否则返回一句人话 */
 export function checkOpDraft(d: OpDraft, view: Pick<OrgView, 'org' | 'members' | 'me' | 'ops' | 'checkins' | 'posts' | 'ledger'>, now = new Date()): string | null {
   const title = clipOpText(d.title);
-  if (!title) return d.kind === 'big' ? '写一句作战目标' : '写一句这次要一起做的事';
+  if (!title) return d.kind === 'big' ? copyText('写一句作战目标') : copyText('写一句这次要一起做的事');
   const a = auditText(title);
   if (!a.ok) return auditMessage(a.kind);
   const { min, max } = opDeadlineRange(view.org.tz, now);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.deadline) || d.deadline < min) return '截止日最早是今天';
-  if (d.deadline > max) return `截止日最远是 ${ORG_OP_DAYS_MAX} 天后`;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.deadline) || d.deadline < min) return copyText('截止日最早是今天');
+  if (d.deadline > max) return copyFill('截止日最远是 {0} 天后', ORG_OP_DAYS_MAX);
   const ids = new Set(view.members.map(m => m.userId));
   const people = [...new Set(d.participants)].filter(id => ids.has(id));
-  if (people.length < ORG_OP_MIN_PEOPLE) return `至少选 ${ORG_OP_MIN_PEOPLE} 个人`;
-  if (d.kind === 'big' && view.org.leaderId !== view.me.userId) return '只有队长能发作战';
+  if (people.length < ORG_OP_MIN_PEOPLE) return copyFill('至少选 {0} 个人', ORG_OP_MIN_PEOPLE);
+  if (d.kind === 'big' && view.org.leaderId !== view.me.userId) return copyText('只有队长能发作战');
   if (d.kind === 'big') {
     for (const [uid, t] of Object.entries(d.assignments)) {
       if (!people.includes(uid)) continue;
@@ -210,8 +212,8 @@ export function checkOpDraft(d: OpDraft, view: Pick<OrgView, 'org' | 'members' |
     }
   }
   const active = (view.ops ?? []).filter(op => opProgress(view, op, now).status === 'active');
-  if (active.length >= ORG_OP_ACTIVE_MAX) return `同时进行的目标和作战最多 ${ORG_OP_ACTIVE_MAX} 个，等有一个结束再发`;
-  if (active.filter(op => op.initiatorId === view.me.userId).length >= ORG_OP_MINE_MAX) return `你同时发起的最多 ${ORG_OP_MINE_MAX} 个`;
+  if (active.length >= ORG_OP_ACTIVE_MAX) return copyFill('同时进行的目标和作战最多 {0} 个，等有一个结束再发', ORG_OP_ACTIVE_MAX);
+  if (active.filter(op => op.initiatorId === view.me.userId).length >= ORG_OP_MINE_MAX) return copyFill('你同时发起的最多 {0} 个', ORG_OP_MINE_MAX);
   return null;
 }
 

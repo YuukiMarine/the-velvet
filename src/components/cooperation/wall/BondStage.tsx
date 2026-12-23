@@ -7,7 +7,7 @@
  */
 import type { CSSProperties, ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { fitPx } from '@/components/cheer/fit';
+import { fitPx, wordEm } from '@/components/cheer/fit';
 import { starPts } from '@/components/p5r/kit';
 import { SUN_RAYS, SunMoonFace } from '@/components/SuitCard';
 import { useAppStore } from '@/store';
@@ -85,13 +85,18 @@ export interface PlateProps {
   children?: ReactNode;
 }
 
+/** 蓝频道那副衬线大写每个字母占几个字宽（量出来的）；首字母原大，后面的按 .75 */
+const SERIF = [0.7, 0.66, 0.7, 0.8, 0.62, 0.58, 0.75, 0.8, 0.38, 0.45, 0.75, 0.6, 0.95, 0.78, 0.8, 0.62, 0.8, 0.72, 0.52, 0.66, 0.75, 0.7, 1, 0.7, 0.7, 0.6];
+const serifEm = (word: string) => word.split(' ').reduce((n, w) => n + Array.from(w.toUpperCase()).reduce((m, c, i) => m + (SERIF[c.charCodeAt(0) - 65] ?? 1) * (i ? 0.75 : 1) - 0.045, 0.2), -0.2);
+
 export const BondPlate = ({ id, word, title, star, name, badge, facts = [], text, alert, children }: PlateProps) => {
   const channel = useUiChannel(), list = facts.filter(Boolean);
-  // 每个频道的大字、名字各有多宽的地方（按 390 宽算）
-  const [w, big, ratio] = channel === 'p3' ? [318, 92, 0.58] : channel === 'p4' ? [240, 54, 0.6] : channel === 'p5' ? [128, 42, 0.43] : [300, 13, 0.9];
-  const [nw, nbig] = channel === 'p3' ? [226, 19] : channel === 'p4' ? [226, 21] : channel === 'p5' ? [204, 29] : [310, 30];
+  // 每个频道的大字、名字各有多宽的地方（按 390 宽算）。蓝的大字和名牌排在同一条线上，名牌占掉多少、大字就让多少，谁也不压谁
+  const [nw, nbig] = channel === 'p3' ? [190, 19] : channel === 'p4' ? [226, 21] : channel === 'p5' ? [204, 29] : [310, 30], ns = Math.max(12, fitPx(title, nw, nbig));
+  const [w, big, ratio] = channel === 'p4' ? [240, 54, 0.6] : channel === 'p5' ? [128, 42, 0.43] : [300, 13, 0.9];
+  const ws = channel === 'p3' ? Math.min(92, Math.floor((340 - Math.max(104, wordEm(title) * ns + 32 + (star ? 21 : 0))) / Math.max(1, serifEm(word)))) : fitPx(word, w, big, ratio);
   return (
-    <div className="bw-plate" style={{ '--ws': fitPx(word, w, big, ratio), '--ns': Math.max(12, fitPx(title, nw, nbig)) } as CSSProperties}>
+    <div className="bw-plate" style={{ '--ws': ws, '--ns': ns } as CSSProperties}>
       {channel === 'p4' && <svg aria-hidden className="bw-shards" viewBox="-10 0 190 190">{SHARDS.map((d, i) => <path key={d} className={`f${i}`} d={d} />)}</svg>}
       <div key={id} className="bw-in">
         <span aria-hidden className="bw-line" />

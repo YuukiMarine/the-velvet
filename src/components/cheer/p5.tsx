@@ -6,7 +6,7 @@
  *   完成  「1 MORE」：撕下来的白色大数字拖一片黑影，后面跟着剪报字；左上白边黑条写着是什么事
  */
 import { useId, type CSSProperties } from 'react';
-import { P5AttrGlyph } from '@/components/p5r/kit';
+import { P5AttrGlyph, starPts } from '@/components/p5r/kit';
 import { Ransom } from '@/components/p5r/Ransom';
 import { Crack } from '@/components/hero/Dagger';
 import { DaggerHero } from '@/components/hero/Hero';
@@ -68,10 +68,10 @@ const RAYS = Array.from({ length: 64 }, (_, i) => {
   return `M${p(r0, a)}L${p(r1, a - w)}L${p(r1, a + w)}Z`;
 }).join('');
 
-export const UnlockP5 = ({ shout, heading, name, lines, meter }: SceneProps) => {
+export const UnlockP5 = ({ shout, heading, name, lines, meter, card }: SceneProps) => {
   const id = useId().replace(/[^a-z0-9]/gi, ''), words = shout.split(' ');
   return (
-    <div className="ch5 ch5-un">
+    <div className="ch5 ch5-un" data-card={card ? '' : undefined}>
       <svg aria-hidden className="ch-art" viewBox="0 0 390 844">
         <defs>
           <Dots id={`a${id}`} r={1.7} s={5} /><Dots id={`b${id}`} r={3.1} s={7} /><Dots id={`c${id}`} r={1.3} s={4.4} />
@@ -81,17 +81,24 @@ export const UnlockP5 = ({ shout, heading, name, lines, meter }: SceneProps) => 
           <clipPath id={`e${id}`}><path d="M-190 372C-60 190 60 128 195 128s260 66 390 244C470 520 330 580 195 580S-70 520-190 372Z" /></clipPath>
         </defs>
         <rect x="-1500" y="-900" width="3400" height="2700" fill="#1b1b1b" /><rect x="-1500" y="-900" width="3400" height="2700" fill={`url(#b${id})`} />
-        <g className="ch5-eye">
+        {card && <g className="ch5-disc"><circle cx="195" cy="296" r="196" fill="#000" /><circle cx="195" cy="296" r="182" fill="var(--p5-red, #c00008)" /><circle cx="195" cy="296" r="182" fill={`url(#c${id})`} opacity=".6" /><polygon points={starPts(195, 296, 176, -98, 0.46)} fill="#000" /></g>}
+        {!card && <g className="ch5-eye">
           <g clipPath={`url(#e${id})`}>
             <rect x="-1500" y="-900" width="3400" height="2700" fill={`url(#w${id})`} /><rect x="-1500" y="-900" width="3400" height="2700" fill={`url(#a${id})`} opacity=".42" />
             <circle cx="195" cy="352" r="172" fill="var(--p5-red, #c00008)" /><circle cx="195" cy="352" r="172" fill={`url(#c${id})`} opacity=".6" /><circle cx="195" cy="352" r="172" fill="none" stroke="#000" strokeWidth="15" /><circle cx="195" cy="352" r="118" fill="none" stroke="var(--p5-red-lit, #e4001b)" strokeWidth="16" strokeDasharray="5 9" />
             <circle className="ch5-slit" cx="195" cy="352" r="76" fill="#000" /><path d="M150 262c14-22 34-34 58-38-10 24-26 40-50 54Z" fill="#fff" />
           </g>
           <path d="M-190 372C-60 190 60 128 195 128s260 66 390 244" fill="none" stroke="#000" strokeWidth="30" /><path d="M-190 372C-70 520 60 580 195 580S470 520 585 372" fill="none" stroke="#000" strokeWidth="14" />
-        </g>
-        <path className="ch5-rays" d={RAYS} fill="#fff" />
+        </g>}
+        <g transform={card ? 'translate(0 -56)' : undefined}><path className="ch5-rays" d={RAYS} fill="#fff" /></g>
         <rect x="-1500" y="-900" width="3400" height="2700" fill={`url(#b${id})`} mask={`url(#k${id})`} opacity=".85" />
       </svg>
+      {card && (
+        <div className="ch5-dealt">
+          <span>{card.face(150)}</span>
+          <i aria-hidden>{card.seal}</i>
+        </div>
+      )}
       <p aria-hidden className="ch5-paper">{words.map((w, i) => <Tiles key={i} text={w} cls="ch5-row" size={fitPx(w, 344, 58, 0.98)} />)}</p>
       <p className="ch5-strip ch5-strip-un" style={{ fontSize: fitPx(name, 250, 25) }}><i>{heading}</i><span>{name}</span></p>
       <div className="ch5-note">

@@ -24,6 +24,7 @@
 .hu-co small { font-size: 13px; }
 .hu-dm { position: absolute; right: 40px; top: 74px; z-index: 3; font-size: 44px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
 .hu-dm small { display: block; font-size: 16px; }
+[data-form="plain"] .hu-dm { color: #fff; -webkit-text-stroke: 6px #0b0d18; paint-order: stroke fill; }
 @media (prefers-reduced-motion: no-preference) {
   :where(.vs:not([data-still])) .hu-dm { animation: hu-dm .9s cubic-bezier(.2, 1.4, .4, 1) both; }
   :where(.vs:not([data-still])) .hu-co { animation: hu-co .26s cubic-bezier(.2, 1.4, .4, 1) both; }

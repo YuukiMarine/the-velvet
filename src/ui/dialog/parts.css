@@ -5,6 +5,8 @@
 .vf-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; }
 .vf-row > .vf-l { margin-bottom: 0; }
 .vf-row > .vf-h { flex-basis: 100%; }
+/* 一对操作按钮放在正文里（就地编辑的小表单）：底栏的高度管不到，自己给 */
+.vs-body .vf-acts > button { min-height: 44px; }
 .vf-h { display: block; margin-top: 6px; font-size: 12px; line-height: 1.5; opacity: .78; }
 .vf-err { margin: 14px 0 0; scroll-margin: 16px; padding: 9px 14px; border-radius: 12px; background: rgb(254 242 242); color: rgb(220 38 38); font-size: 13px; line-height: 1.5; font-weight: 700; }
 .dark .vf-err { background: rgba(127, 29, 29, .3); color: rgb(252 165 165); }
@@ -66,6 +68,9 @@
 /* 消息条：头像 + 几行字。没读的（data-new）更亮、带一枚 NEW；多选时选中的（data-on）翻色 */
 .vf-msg { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 13px 14px; border-radius: 16px; background: rgb(0 0 0 / .04); color: rgba(var(--vt-gray-800, 31, 41, 55), 1); }
 .dark .vf-msg { background: rgb(255 255 255 / .06); color: rgba(var(--vt-gray-100, 243, 244, 246), 1); }
+/* 灰底的块里，素色小按钮得有自己的底，不然看不出是颗键 */
+:where(.vf-group, .vf-msg) .vf-alt { background: var(--vt-surface-hex, #ffffff); box-shadow: inset 0 0 0 1px rgba(var(--vt-gray-300, 209, 213, 219), 1); }
+.dark :where(.vf-group, .vf-msg) .vf-alt { background: rgba(var(--vt-gray-700, 55, 65, 81), 1); box-shadow: none; }
 .vf-msg[data-new] { box-shadow: inset 4px 0 0 var(--color-primary); }
 .vf-msg[data-on] { box-shadow: inset 0 0 0 2.5px var(--color-primary); }
 .vf-face { display: grid; width: 42px; height: 42px; flex: none; place-items: center; overflow: hidden; border-radius: 50%; background: var(--color-primary); color: var(--vt-on-accent-hex, #fff); font-size: 17px; font-weight: 900; }
@@ -193,3 +198,11 @@
 [data-form="p5"] .vf-fold { border-top: 3px solid #050505; } [data-form="p5"] .vf-fold > button { font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; }
 /* 红的确认窗是块黑板：报错条要反过来，黑条压黑底看不见 */
 [data-form="p5"] .c5-extra .vf-err { background: #fff; color: var(--p5-red, #c00008); }
+
+/* 页面上的一条提示（PageNote）：底是实的，压在什么页面上都读得清 */
+.vf-pn { margin: 10px 0 12px; } .vf-pn > .vf-msg { align-items: center; }
+.vf-pn p { flex: 1 1 0; min-width: 0; margin: 0; font-size: 14px; line-height: 1.55; font-weight: 600; } .vf-pn small { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; opacity: .85; }
+.vf-pn .vf-alt { flex: none; white-space: nowrap; }
+.vf-pn[data-form="p3"] > .vf-msg { background: rgb(var(--p3-dim)); box-shadow: inset 0 3px 0 var(--fc-hot); } .vf-pn[data-form="p3"] .vf-face { background: var(--p3r-cyan); color: var(--p3r-on); }
+.vf-pn[data-form="p4"] > .vf-msg { background: #fffbe0; } :root.dark .vf-pn[data-form="p4"] > .vf-msg { background: var(--p4-n-well, #150b33); }
+.vf-pn[data-form="p5"] > .vf-msg { background: var(--ui-paper, #f0e9df); font-family: "Velvet Sans SC", sans-serif; }

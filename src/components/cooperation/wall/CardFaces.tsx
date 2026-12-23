@@ -67,10 +67,13 @@ const Frame = () => (
   </svg>
 );
 
-const Shell = ({ corner, seed = 1, className = '', children }: { /** 右上角：等级 / GUEST */ corner: ReactNode; seed?: number; className?: string; children: ReactNode }) => {
+/** 红频道的牌：外圈、里圈两道撕边 */
+export const cutsOf = (seed: number) => ({ '--cf-cut': roughQuad(seed + 0.4, 2.4), '--cf-cut2': roughQuad(seed + 0.9, 1.8) }) as CSSProperties;
+/** 牌背的框：右上角写等级，里面一层层往下排。组织的成员牌背面也用它 */
+export const CardShell = ({ corner, seed = 1, className = '', children }: { /** 右上角：等级 / GUEST */ corner: ReactNode; seed?: number; className?: string; children: ReactNode }) => {
   const channel = useUiChannel();
   return (
-    <div className={`cf ${className}`} style={channel === 'p5' ? ({ '--cf-cut': roughQuad(seed + 0.4, 2.4), '--cf-cut2': roughQuad(seed + 0.9, 1.8) } as CSSProperties) : undefined}>
+    <div className={`cf ${className}`} style={channel === 'p5' ? cutsOf(seed) : undefined}>
       {channel === 'p3' && <Frame />}
       <div className="cf-in">
         <span className="cf-corner">{corner}</span>
@@ -85,12 +88,12 @@ const INK = { ink: 'var(--cf-ink)', sub: 'var(--cf-sub)', accent: 'var(--cf-lit)
 // ── 同伴的背面 ──────────────────────────────────────────────────────────────
 
 export const MateBack = ({ c, prayer, onOpen }: { c: Confidant; prayer?: PrayState; onOpen: () => void }) => {
-  const card = TAROT_BY_ID[c.arcanaId], full = c.intimacy >= MAX_INTIMACY, online = c.source === 'online', surface = 'night' as const;
+  const card = TAROT_BY_ID[c.arcanaId], full = c.intimacy >= MAX_INTIMACY, online = c.source === 'online';
   const th = thresholdsFor(c), base = th[Math.min(c.intimacy, MAX_INTIMACY)], span = Math.max(1, (full ? base : th[c.intimacy + 1]) - base), got = Math.max(0, c.intimacyPoints - base);
   // 等级和名片状态轮着显示
   const swap = useStatusSwap(online ? c.linkedProfile?.status : undefined);
   return (
-    <Shell corner={c.intimacy} seed={c.name.length}>
+    <CardShell corner={c.intimacy} seed={c.name.length}>
       <p className="cf-name">
         {online && !!c.linkedCloudUserId && <OnlineStarBadge glow={isWaiting(prayer)} ink="var(--cf-lit)" size={13} />}
         <ConfidantNameFx waiting={isWaiting(prayer)} maxBond={full}>{c.name}</ConfidantNameFx>
@@ -102,7 +105,7 @@ export const MateBack = ({ c, prayer, onOpen }: { c: Confidant; prayer?: PraySta
         <span>{full ? 'MAX' : `${got}/${span}`}</span>
         <i style={{ '--v': full ? 1 : Math.min(1, got / span) } as CSSProperties} />
       </div>
-      {online && c.linkedCloudUserId && !c.archivedAt && <div className="cf-tags"><PactPartnerTag partnerId={c.linkedCloudUserId} surface={surface} /><OrgBadge userId={c.linkedCloudUserId} surface={surface} /></div>}
+      {online && c.linkedCloudUserId && !c.archivedAt && <div className="cf-tags"><PactPartnerTag partnerId={c.linkedCloudUserId} /><OrgBadge userId={c.linkedCloudUserId} /></div>}
       {/* 标记折到三行时底下放不全：两段照常排，放不下的从底下淡出，不把字从中间切开 */}
       <div className="cf-text">
         {c.description && <p>{c.description}</p>}
@@ -112,7 +115,7 @@ export const MateBack = ({ c, prayer, onOpen }: { c: Confidant; prayer?: PraySta
         {prayer && <PrayAct p={prayer} />}
         <Act kind="go" onTap={onOpen}>{t(prayer ? 'mate.open' : 'mate.open.long')}</Act>
       </div>
-    </Shell>
+    </CardShell>
   );
 };
 
@@ -121,7 +124,7 @@ export const MateBack = ({ c, prayer, onOpen }: { c: Confidant; prayer?: PraySta
 export const GuestFront = ({ f }: { f: FriendWallItem }) => {
   const src = f.faceDataUrl || f.profile.avatarUrl, name = guestName(f.profile), channel = useUiChannel();
   return (
-    <div className="cf cf-guest" style={channel === 'p5' ? ({ '--cf-cut': roughQuad(name.length + 0.4, 2.4), '--cf-cut2': roughQuad(name.length + 0.9, 1.8) } as CSSProperties) : undefined}>
+    <div className="cf cf-guest" style={channel === 'p5' ? cutsOf(name.length) : undefined}>
       {channel === 'p3' && !src && <Frame />}
       {src ? <img src={src} alt={name} draggable={false} /> : <span aria-hidden className="cf-initial">{([...name][0] || '?').toUpperCase()}</span>}
       <span className="cf-stamp">{t('mate.guest')}</span>
@@ -135,7 +138,7 @@ export const GuestBack = ({ f, onOpen, onCrop, onProfile }: { f: FriendWallItem;
   // 困难档的 LV 用自己的颜色（按主题配的那一套）；牌底有深有浅，垫成一小块才都看得清
   const hard = profile.levelDifficulty === 'hard' ? hardTagInk(theme) : null;
   return (
-    <Shell corner={<small>GUEST</small>} seed={name.length} className="cf-g">
+    <CardShell corner={<small>GUEST</small>} seed={name.length} className="cf-g">
       <p className="cf-name"><OnlineStarBadge glow={isWaiting(prayer)} ink="var(--cf-lit)" size={13} /><span className="cf-cut">{name}</span></p>
       {/* @ID 是入口（虚线下划线 = 可点）；长的时候 LV 自己折到下一行 */}
       <p className="cf-sub cf-id">
@@ -146,14 +149,14 @@ export const GuestBack = ({ f, onOpen, onCrop, onProfile }: { f: FriendWallItem;
           </span>
         )}
       </p>
-      <div className="cf-tags"><PactPartnerTag partnerId={profile.id} surface="night" /><OrgBadge userId={profile.id} surface="night" /></div>
+      <div className="cf-tags"><PactPartnerTag partnerId={profile.id} /><OrgBadge userId={profile.id} /></div>
       <div className="cf-text">{profile.goal ? <GoalLine goal={profile.goal} compact colors={INK} /> : <p>{t('mate.guest.why')}</p>}</div>
       <div className="cf-acts">
         {prayer && <PrayAct p={prayer} />}
         <Act kind="go" onTap={onOpen}>{t('mate.propose')}</Act>
         {onCrop && (profile.avatarUrl || f.faceDataUrl) && <Act kind="line" onTap={onCrop}><Mark inline name="scissors" /> {t('mate.crop')}</Act>}
       </div>
-    </Shell>
+    </CardShell>
   );
 };
 

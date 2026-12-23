@@ -38,7 +38,8 @@ import { useCloudStore } from '@/store/cloud';
 import { useCloudSocialStore } from '@/store/cloudSocial';
 import type { CloudProfile, Confidant, CoopBond, CoopShadow, Friendship } from '@/types';
 import { Mark } from '@/ui/Mark';
-import { boardProps, useUiChannel } from '@/ui/useUiChannel';
+import { PageNote } from '@/ui/dialog/parts';
+import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { MAJOR_ARCANA_IDS } from '@/utils/confidantLevels';
 import { playSound } from '@/utils/feedback';
@@ -396,10 +397,7 @@ export function Cooperation() {
 
       {/* 对方已经和你缔结，但这边同一张塔罗被占着 */}
       {materializeBlockers.length > 0 && (
-        <div role="status" {...boardProps(channel, 'mt-warn vf-msg')}>
-          <span className="vf-face"><Mark name="warn" size={20} /></span>
-          <p><b>{t('mate.blocked', { n: materializeBlockers.length })}</b><small>{t('mate.blocked.how', { names: materializeBlockers.map((b) => `@${b.otherName}`).join('、') })}</small></p>
-        </div>
+        <PageNote><b>{t('mate.blocked', { n: materializeBlockers.length })}</b><small>{t('mate.blocked.how', { names: materializeBlockers.map((b) => `@${b.otherName}`).join('、') })}</small></PageNote>
       )}
 
       <div className="mt-bar">

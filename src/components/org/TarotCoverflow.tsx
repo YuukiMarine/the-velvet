@@ -1,20 +1,21 @@
 /**
- * 选代表牌（第 7 轮验收：改成和同伴「专辑墙」一样的滑动选牌，仪式感更足）。
- *   · 中央一张大牌正对，两侧透视斜排渐暗；横向拖一张张跟手切，点两侧的牌切过去，←/→ 键也行；
- *   · 牌下是编号 · 英文名、牌名、正位关键词和一句牌意；
- *   · 底部刻度条：22 格，点 / 拖快速跳；别人已持有的牌灰掉、跳不过去（滑到它也会写「已有人持有」）。
- * 尺寸按屏幕高宽算，整块连同按钮尽量一屏放下；动画只走 transform / opacity，粗犷度关掉时不做 3D。
+ * 选代表牌：抽牌那一屏的台子搬进弹层（和同伴牌墙同一套舞台、铭牌、刻度）。
+ *   · 中央一张大牌正对，两侧斜排渐暗；横向拖一张张跟手切，点两侧的牌切过去，←/→ 键也行；
+ *   · 铭牌上是牌名、编号、正位关键词和一句牌意；
+ *   · 底下 22 格刻度，点 / 拖快速跳。别人已持有的牌灰掉，刻度跳过它（滑还是滑得到，会写着在谁手里）。
+ * 牌的大小按屏幕高宽算，整块连同按钮尽量一屏放下；动画只走 transform / opacity，粗犷度关掉时不做 3D。
  */
 import { useRef, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from 'react';
 import { motion } from 'motion/react';
+import { TarotCardSVG } from '@/components/astrology/TarotCardSVG';
+import { BondPlate, BondStage, KeyHints, Sparkles, arcanaWord } from '@/components/cooperation/wall/BondStage';
+import { Ticks } from '@/components/cooperation/wall/Ticks';
 import { MAJOR_ARCANA } from '@/constants/tarot';
-import { tarotArtUrl } from '@/constants/tarotArt';
-import { useTarotArtSet } from '@/ui/useTarotArtSet';
+import { copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
+import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { playSound, triggerLightHaptic } from '@/utils/feedback';
-import { P3R, slantClip } from '@/components/p3r/kit';
-import { P5R, roughQuad } from '@/components/p5r/kit';
-import { useOrgTone } from './orgUi';
 
 const subscribe = (cb: () => void) => {
   window.addEventListener('resize', cb);
@@ -22,25 +23,22 @@ const subscribe = (cb: () => void) => {
 };
 const getSize = () => `${window.innerWidth}x${window.innerHeight}`;
 
-/** 中央牌宽：弹层高度扣掉标题 / 牌意 / 刻度条 / 按钮之后剩下的，宽度不超过屏宽的 44%，夹在 96–176 之间（矮屏上提示那一行也收起来） */
+/** 中央牌宽：弹层高度扣掉标题、铭牌、刻度、按钮之后剩下的，宽度不超过屏宽的 44%，夹在 92–172 之间。矮屏上铭牌也收紧（bond-wall.css 的 700px 那段） */
 function useCardWidth(): number {
-  const size = useSyncExternalStore(subscribe, getSize, () => '390x844');
-  const [w, h] = size.split('x').map(Number);
-  return Math.round(Math.max(96, Math.min(176, (h * 0.88 - 400) / 1.6, w * 0.44)));
+  const [w, h] = useSyncExternalStore(subscribe, getSize, () => '390x844').split('x').map(Number);
+  return Math.round(Math.max(92, Math.min(172, (h * 0.88 - (h <= 700 ? 372 : 466)) / 1.6, w * 0.44)));
 }
 
 /** 翻牌音的最小间隔（ms），同专辑墙：快速划过不糊成一片 */
 const FLIP_SFX_GAP = 90;
+/** 两侧的牌怎么站，和同伴牌墙一致 */
+const SIDE = { p3: { ry: 38, rz: 0, y: 0 }, p4: { ry: 18, rz: 7, y: 11 }, p5: { ry: 22, rz: -4, y: -11 }, neutral: { ry: 38, rz: 0, y: 0 } };
 
-export function TarotCoverflow({ index, onIndex, taken }: { index: number; onIndex: (i: number) => void; taken: Set<string> }) {
-  const tone = useOrgTone();
-  const set = useTarotArtSet();
-  const bold = useBoldness();
-  const cardW = useCardWidth();
-  const cardH = Math.round(cardW * 1.6);
-  const count = MAJOR_ARCANA.length;
-  const card = MAJOR_ARCANA[index];
-  const off = taken.has(card.id);
+/** taken：牌 → 谁拿着 */
+export function TarotCoverflow({ index, onIndex, taken }: { index: number; onIndex: (i: number) => void; taken: ReadonlyMap<string, string> }) {
+  const channel = useUiChannel(), bold = useBoldness(), side = SIDE[channel];
+  const cw = useCardWidth(), ch = Math.round(cw * 1.6), count = MAJOR_ARCANA.length;
+  const card = MAJOR_ARCANA[index], holder = taken.get(card.id);
   const lastSfx = useRef(0);
 
   const go = (next: number) => {
@@ -54,12 +52,18 @@ export function TarotCoverflow({ index, onIndex, taken }: { index: number; onInd
     }
     onIndex(i);
   };
+  /** 刻度：落在别人的牌上就顺着同一个方向找下一张没人拿的 */
+  const jump = (to: number) => {
+    const way = to < index ? -1 : 1;
+    let i = to;
+    while (MAJOR_ARCANA[i] && taken.has(MAJOR_ARCANA[i].id)) i += way;
+    if (MAJOR_ARCANA[i]) go(i);
+  };
 
   // 横拖：跟手一张张切（每走 step 像素切一张），松手就停在当前那张。
   // 容器抓了指针，点击事件落不到牌上：没拖动的一下按压在松手时自己判断点的是哪张
   const drag = useRef<{ x: number; start: number; moved: boolean; idx: number | null } | null>(null);
-  const handledAt = useRef(0);
-  const step = cardW * 0.42;
+  const step = cw * 0.42;
   const onDown = (e: ReactPointerEvent) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const el = (e.target as HTMLElement).closest('[data-idx]');
@@ -73,165 +77,60 @@ export function TarotCoverflow({ index, onIndex, taken }: { index: number; onInd
     if (!d.moved && Math.abs(dx) > 6) d.moved = true;
     if (d.moved) go(d.start - Math.round(dx / step));
   };
-  const onUp = () => {
+  const onUp = (e: ReactPointerEvent) => {
     const d = drag.current;
     drag.current = null;
-    handledAt.current = performance.now();
-    if (d && !d.moved && d.idx !== null && d.idx !== index) go(d.idx);
+    if (e.type !== 'pointercancel' && d && !d.moved && d.idx !== null) go(d.idx);
   };
 
-  // 刻度条：点 / 拖跳到对应那张（别人持有的跳不过去）
-  const bar = useRef<HTMLDivElement>(null);
-  const barJump = (clientX: number) => {
-    const el = bar.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const i = Math.max(0, Math.min(count - 1, Math.floor(((clientX - r.left) / r.width) * count)));
-    if (!taken.has(MAJOR_ARCANA[i].id)) go(i);
-  };
-
-  const accent = tone.channel === 'p5' ? P5R.red : tone.accent;
-  const up = card.upright;
+  const say = (i: number) => { const c = MAJOR_ARCANA[i], who = taken.get(c.id); return who ? copyFill('{0}（{1}持有）', copyText(c.name), who) : copyText(c.name); };
 
   return (
-    <div className="select-none">
+    <BondStage index={index} box full>
       <div
-        role="listbox"
-        aria-label="代表牌"
-        aria-activedescendant={`tarot-opt-${card.id}`}
-        tabIndex={0}
+        className="bw-cards" style={{ height: ch, perspective: bold ? 1100 : undefined }}
+        role="listbox" aria-label={copyText('代表牌')} aria-activedescendant={`tarot-opt-${card.id}`} tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === 'ArrowLeft') { e.preventDefault(); go(index - 1); }
           if (e.key === 'ArrowRight') { e.preventDefault(); go(index + 1); }
         }}
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onUp}
-        className="relative mx-auto w-full touch-pan-y outline-none"
-        style={{ height: cardH + 16, perspective: bold ? 900 : undefined }}
+        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
       >
         {MAJOR_ARCANA.map((c, i) => {
-          const d = i - index;
-          const ad = Math.abs(d);
-          if (ad > 2) return null;
-          const sign = Math.sign(d);
-          const x = ad === 0 ? 0 : sign * (cardW * 0.62 + (ad - 1) * cardW * 0.36);
-          const isTaken = taken.has(c.id);
-          const url = tarotArtUrl(c.id, set);
-          const radius = tone.channel === 'p4' ? 14 : tone.channel === 'neutral' ? 12 : 0;
+          const d = i - index, far = Math.abs(d), way = Math.sign(d);
+          if (far > 2) return null;
           return (
-            <motion.button
-              key={c.id}
-              id={`tarot-opt-${c.id}`}
-              type="button"
-              role="option"
-              aria-selected={d === 0}
-              aria-label={`${c.name}${isTaken ? '（已有人持有）' : ''}`}
-              tabIndex={-1}
-              data-idx={i}
-              // 读屏 / 键盘点到的时候走这里；手指点的已经在松手时处理过了
-              onClick={() => { if (performance.now() - handledAt.current > 400 && d !== 0) go(i); }}
-              className="absolute left-1/2 top-2"
-              style={{ width: cardW, height: cardH, marginLeft: -cardW / 2, zIndex: 10 - ad }}
+            <motion.div
+              key={c.id} id={`tarot-opt-${c.id}`} data-idx={i} data-center={d === 0 || undefined}
+              role="option" aria-selected={d === 0} aria-label={say(i)} onClick={(e) => { if (e.detail === 0) go(i); }} // 读屏点到的走这里；手指点的在松手时处理了
+              className="bw-card" style={{ top: 0, width: cw, height: ch, marginLeft: -cw / 2, zIndex: 10 - far }}
               initial={false}
-              animate={{
-                x,
-                scale: 1 - ad * 0.14,
-                rotateY: bold ? -sign * 32 : 0,
-                opacity: ad === 2 ? 0.55 : 1,
-              }}
-              transition={{ type: 'spring', stiffness: 420, damping: 36, mass: 0.7 }}
+              animate={{ x: way * (cw * 0.58 + (far - 1) * cw * 0.4), y: far * side.y * (channel === 'p5' ? way : 1), rotateY: bold ? -way * side.ry : 0, rotateZ: channel === 'p5' ? way && side.rz : d * side.rz, scale: far ? 0.8 : 1 }}
+              transition={bold ? { type: 'spring', stiffness: 420, damping: 36, mass: 0.7 } : { duration: 0 }}
             >
-              <span
-                className="absolute inset-0 overflow-hidden"
-                style={{
-                  borderRadius: radius,
-                  clipPath: tone.channel === 'p5' ? roughQuad(i + 0.37, 3) : tone.channel === 'p3' ? slantClip(10) : undefined,
-                  background: c.accent,
-                  boxShadow: d === 0
-                    ? (tone.channel === 'p4' ? '0 0 0 3px #131313, 0 8px 0 3px rgba(19,19,19,0.25)' : tone.channel === 'neutral' ? '0 18px 38px -18px rgba(0,0,0,0.6)' : undefined)
-                    : undefined,
-                }}
-              >
-                {url && <img src={url} alt="" draggable={false} loading={ad <= 1 ? 'eager' : 'lazy'} className="absolute inset-0 h-full w-full object-cover" />}
-                {/* 两侧压暗；别人持有的牌灰掉 */}
-                <span aria-hidden className="absolute inset-0 bg-black transition-opacity duration-200" style={{ opacity: isTaken ? 0.62 : ad === 0 ? 0 : 0.3 }} />
-                {isTaken && (
-                  <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-[12px] font-black text-white" style={{ letterSpacing: '0.1em' }}>已有人持有</span>
-                )}
-              </span>
-              {d === 0 && tone.channel === 'p3' && <span aria-hidden className="absolute -bottom-1 right-3 h-[6px] w-[26px]" style={{ background: P3R.magenta, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />}
-            </motion.button>
+              <div className="bw-front">
+                <TarotCardSVG card={c} width={cw} staticCard showOrientationTag={false} />
+                <span aria-hidden className="bw-dim" style={{ opacity: taken.has(c.id) ? 0.6 : far ? 0.18 + far * 0.16 : 0 }} />
+                {taken.has(c.id) && <b aria-hidden className="bw-held">{copyText('已有人持有')}</b>}
+                {d === 0 && !holder && <Sparkles />}
+              </div>
+            </motion.div>
           );
         })}
       </div>
-
-      {/* 牌名与牌意 */}
-      <div className="mt-2 text-center">
-        <div className="text-[11px] font-black tracking-[0.18em] text-gray-400">{card.roman} · {card.nameEn.toUpperCase()}</div>
-        <div className="mt-0.5 text-[24px] font-black leading-tight text-gray-900 dark:text-white" style={{ fontFamily: tone.titleFont }}>{card.name}</div>
-        <div className="mt-1.5 flex flex-wrap justify-center gap-1.5">
-          {up.keywords.slice(0, 4).map(k => (
-            <span
-              key={k}
-              className="whitespace-nowrap px-2 py-[3px] text-[11px] font-black leading-none"
-              style={{
-                color: tone.channel === 'p4' ? '#131313' : '#ffffff',
-                background: off ? 'rgba(127,127,127,0.55)' : accent,
-                borderRadius: tone.channel === 'p4' || tone.channel === 'neutral' ? 999 : 0,
-                clipPath: tone.channel === 'p3' ? slantClip(4) : tone.channel === 'p5' ? roughQuad(k.length + 0.6, 1.5) : undefined,
-              }}
-            >
-              {k}
-            </span>
-          ))}
-        </div>
-        <p className="mx-auto mt-2 min-h-[2.9em] max-w-[22em] text-[13px] font-semibold leading-relaxed text-gray-600 dark:text-gray-300">
-          {off ? '这张已经有人持有了，滑到别的牌看看。' : up.meaning}
-        </p>
-      </div>
-
-      {/* 刻度条 */}
-      <div
-        ref={bar}
-        className="relative mx-auto mt-1 flex h-7 w-full max-w-[360px] items-end gap-[2px] touch-none"
-        onPointerDown={(e) => { try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* */ } barJump(e.clientX); }}
-        onPointerMove={(e) => { if (e.buttons) barJump(e.clientX); }}
-      >
-        {MAJOR_ARCANA.map((c, i) => {
-          const on = i === index;
-          const isTaken = taken.has(c.id);
-          return (
-            <button
-              key={c.id}
-              type="button"
-              disabled={isTaken}
-              onClick={() => go(i)}
-              aria-label={`${c.name}${isTaken ? '（已有人持有）' : ''}`}
-              className="flex h-full flex-1 items-end justify-center disabled:cursor-not-allowed"
-            >
-              <span
-                aria-hidden
-                className="block w-full transition-all duration-150"
-                style={{
-                  height: on ? 22 : 10,
-                  background: on ? accent : isTaken ? 'rgba(127,127,127,0.25)' : 'rgba(127,127,127,0.55)',
-                  borderRadius: tone.channel === 'p4' || tone.channel === 'neutral' ? 3 : 0,
-                }}
-              />
-            </button>
-          );
-        })}
-      </div>
-    </div>
+      <BondPlate
+        id={card.id} word={arcanaWord(card.nameEn)} title={copyText(card.name)} badge={<><small>No.</small><b>{card.number}</b></>}
+        facts={card.upright.keywords.slice(0, 4).map((k) => copyText(k))}
+        text={copyText(card.upright.meaning)} alert={holder && copyFill('这张在{0}手里，滑到别的牌看看。', holder)}
+      />
+      <Ticks count={count} index={index} label={copyText('代表牌')} text={say(index)} onJump={jump} off={(i) => taken.has(MAJOR_ARCANA[i].id)} />
+      <KeyHints items={[copyText('左右滑动挑一张 · 同一组织里每张只能一个人')]} />
+    </BondStage>
   );
 }
 
 /** 从某张牌开始（没有就从第一张没人持有的开始） */
-export const coverflowStart = (tarotId: string | undefined, taken: Set<string>): number => {
-  const cur = tarotId ? MAJOR_ARCANA.findIndex(c => c.id === tarotId) : -1;
-  if (cur >= 0) return cur;
-  const free = MAJOR_ARCANA.findIndex(c => !taken.has(c.id));
-  return free >= 0 ? free : 0;
+export const coverflowStart = (tarotId: string | undefined, taken: { has: (id: string) => boolean }): number => {
+  const cur = tarotId ? MAJOR_ARCANA.findIndex((c) => c.id === tarotId) : -1;
+  return cur >= 0 ? cur : Math.max(0, MAJOR_ARCANA.findIndex((c) => !taken.has(c.id)));
 };

@@ -1,0 +1,58 @@
+/* 组织的几张弹层：同调、发起、据点设置、等级与称号、入队。
+   字段、选项、按钮都是弹层标准件（ui/dialog/parts.css），这里只有它们没有的排法；颜色取按钮变量（--fb-*）或跟着字走 */
+.og-rules { display: grid; gap: 8px; margin: 0; padding: 0 0 0 18px; list-style: disc; font-size: 14px; line-height: 1.65; font-weight: 600; } .og-rules[data-count] { list-style: decimal; } p.og-rules { display: block; padding: 0; opacity: .86; }
+.os-list > :is(.vf-entry, .vf-alt) { margin-top: 8px; } .os-list > .vf-l + .vf-entry { margin-top: 0; }
+.os-two { display: flex; gap: 7px; } .os-two .vf-alt { padding-left: 11px; padding-right: 11px; } .os-two .vf-alt[data-danger][data-danger] { color: var(--os-bad, var(--vt-danger-hex, #dc2626)); }
+[data-form="p3"] .og-dlg { --os-bad: #ff9db8; } [data-form="p4"] .og-dlg { --os-bad: #c4000f; } [data-form="p5"] .og-dlg { --os-bad: #c00008; } :root.dark [data-form="p4"] .og-dlg { --os-bad: #ff9aa4; } html.dark [data-form="plain"] .og-dlg { --os-bad: #fca5a5; }
+.og-dlg .vf-face .oc-face { width: 100%; height: 100%; border-radius: inherit; font-size: 15px; } .og-dlg .vf-entry > .vf-face { overflow: hidden; }
+
+/* 五个属性：图标在上、名字在下 */
+.vf-chips.os-attrs .vf-chip { display: grid; justify-items: center; gap: 4px; padding-top: 8px; padding-bottom: 8px; font-size: 13px; } .os-attrs .vf-chip > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 挑人：头像加代号，没选的淡下去 */
+.vf-chips.os-people .vf-chip { display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 5px 10px 5px 9px; text-align: left; } .os-people .vf-chip > span:last-child { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.os-people .oc-face, .os-tasks .oc-face { background: rgba(127, 127, 127, .3); } .os-people .oc-face { flex: none; width: 34px; height: 34px; border-radius: 50%; font-size: 14px; } .os-people .vf-chip:not([aria-pressed="true"]) .oc-face { opacity: .55; }
+[data-form="p3"] .vf-chips.os-people .vf-chip { padding-left: 16px; } [data-form="p5"] .os-people .oc-face { border-radius: 0; transform: rotate(-4deg); }
+/* 展示的面具：第几张写在右上角 */
+.vf-chips.os-masks .vf-chip { position: relative; padding-right: 32px; } .os-masks .vf-chip > i { position: absolute; right: 11px; top: 9px; min-width: 20px; font-size: 19px; line-height: 1; font-style: inherit; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; }
+.vf-chips.os-marks .vf-chip { display: grid; place-items: center; min-height: 46px; }
+
+/* 发起：AI 拆解那颗键和它的说明、每个人一行 */
+.os-ai { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; } .os-ai .vf-alt { flex: none; } .os-ai small { font-size: 12.5px; line-height: 1.5; font-weight: 600; opacity: .85; }
+.os-tasks { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; } .os-tasks > li { display: grid; grid-template-columns: 32px minmax(0, 5.2em) minmax(0, 1fr); align-items: center; gap: 0 9px; }
+.os-tasks .oc-face { width: 32px; height: 32px; border-radius: 50%; font-size: 13px; } .os-tasks b { font-size: 13.5px; line-height: 1.3; font-weight: 900; overflow-wrap: anywhere; } [data-form="p5"] .os-tasks .oc-face { border-radius: 0; }
+.os-why { margin: 0 0 8px; font-size: 13px; line-height: 1.45; font-weight: 800; text-align: center; }
+
+/* 等级一级一行，称号两个一排、下面写怎么拿 */
+.os-lv { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; } .os-lv > li { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 0 9px; } .os-lv > li[data-now] { grid-template-columns: 44px minmax(0, 1fr) auto; } .os-lv i { font-size: 16px; font-style: normal; font-weight: 900; font-variant-numeric: tabular-nums; opacity: .72; } .os-lv [data-now] i { opacity: 1; }
+.os-names { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 13px 10px; margin: 0; padding: 0; list-style: none; } .os-names small { display: block; margin-top: 5px; font-size: 12px; line-height: 1.5; font-weight: 600; opacity: .84; }
+
+/* ── 建立、加入 ── */
+.vs:not([data-still]) .os-step { animation: os-step .2s cubic-bezier(.2, .8, .3, 1); } @keyframes os-step { from { transform: translateX(18px); opacity: 0; } }
+/* 选牌的台子铺到弹层边上：--bx 是正文左右留了多少 */
+[data-form="p3"] .os-step { --bx: 20px; } [data-form="p4"] .os-step { --bx: 16px; } [data-form="p5"] .os-step { --bx: 11px; } .os-step[data-step="card"] > .bw { border-radius: var(--bw-r, 0); } [data-form="p4"] .os-step { --bw-r: 20px; } [data-form="plain"] .os-step { --bw-r: 18px; }
+[data-form="p3"] .os-step[data-step="card"] { margin: -18px 0; } [data-form="p4"] .os-step[data-step="card"] { margin: -18px 0; } [data-form="p5"] .os-step[data-step="card"] { margin: -10px 0 -14px; }
+.os-key.os-key { font: 700 27px/1.15 "Velvet Sans SC", sans-serif; letter-spacing: .16em; text-align: center; } .os-key::placeholder { font-size: 17px; letter-spacing: .04em; }
+
+/* 门口：据点的画露出半截，下沿挂着徽记和名字 */
+.os-door { --u: calc(min(100vw, 460px) / 390); --tilt: 0deg; position: relative; height: calc(var(--u) * 206); overflow: hidden; font-synthesis: style; }
+.os-door .oc-pic svg { top: calc(var(--u) * -56); }
+.os-sign { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 11px; padding: calc(var(--u) * 34) 16px 14px; } .os-sign > span { position: relative; display: grid; flex: none; place-items: center; width: 46px; height: 46px; } .os-sign > h3 { position: relative; min-width: 0; margin: 0; line-height: 1.2; font-weight: 900; white-space: nowrap; }
+.oc-p3 > .os-sign { color: #fff; } .oc-p3 > .os-sign::before { content: ""; position: absolute; inset: 0; background: var(--oc-slab); clip-path: polygon(0 0, 100% 48%, 100% 100%, 0 100%); } .oc-p3 > .os-sign > span { border-radius: 50%; background: var(--oc-pin); box-shadow: 0 0 0 3px #fff; } .oc-p3 > .os-sign > h3 { font-style: italic; }
+.os-door.oc-p4 { border-radius: 16px; } .os-door.oc-p4 .oc-pic svg { top: calc(var(--u) * -78); } .oc-p4 > .os-sign { padding-bottom: 18px; } .oc-p4 > .os-sign > span { border-radius: 16px 16px 5px 16px; background: var(--oc-lemon); color: #2a2a29; transform: rotate(-4deg); } .oc-p4 > .os-sign > h3 { color: var(--oc-lemon); font-family: "Velvet Serif SC", serif; text-shadow: calc(var(--u) * -1.6) calc(var(--u) * -1.2) 0 #14c95c, calc(var(--u) * 1.7) calc(var(--u) * 1.5) 0 #ff3b2f; transform: rotate(-4deg); }
+.oc-p5 > .os-sign > span { width: 50px; background: #fff; color: #fff; clip-path: polygon(8% 0, 100% 8%, 92% 100%, 0 90%); transform: rotate(-6deg); } .oc-p5 > .os-sign > span::before { content: ""; position: absolute; inset: 4px; background: #000; clip-path: inherit; } .oc-p5 > .os-sign > span > svg { position: relative; }
+.oc-p5 > .os-sign > h3 { padding: 5px 15px 6px; background: #fff; color: #000; font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; transform: rotate(-3deg); clip-path: polygon(0 8%, 98% 0, 100% 90%, 2% 100%); }
+.os-door.oc-p0 { border-radius: 18px; background: rgb(var(--color-primary-rgb) / .07); } .oc-p0 > .os-sign { margin: 0 10px 10px; padding: 10px 14px; right: 0; border-radius: 14px; background: var(--vt-surface-hex, #ffffff); color: var(--vt-ink-hex, #111827); box-shadow: 0 0 0 1px rgb(var(--color-primary-rgb) / .16), 0 8px 18px -8px rgba(17, 24, 39, .28); } .oc-p0 > .os-sign > span { width: 42px; height: 42px; border-radius: 50%; background: var(--color-primary); color: var(--vt-on-accent-hex, #ffffff); } html.dark .oc-p0 > .os-sign { background: var(--vt-surface-hex, #1f2937); color: var(--vt-ink-hex, #f3f4f6); }
+.os-welcome { display: grid; justify-items: center; gap: 6px; margin: 0; text-align: center; } .os-welcome b { font-size: 16px; line-height: 1.45; } .os-welcome span { font: 700 21px/1.2 "Velvet Sans SC", sans-serif; letter-spacing: .14em; opacity: .85; }
+
+/* 定代号：左边就是名册上那张牌 */
+.os-mine { display: grid; align-items: center; gap: 18px; } .os-mine small { display: block; font-size: 13px; font-weight: 800; letter-spacing: .04em; opacity: .8; } .os-mine h3 { margin: 2px 0 8px; font-size: 25px; line-height: 1.2; font-weight: 900; } .os-mine p { margin: 0; font-size: 14px; line-height: 1.65; font-weight: 600; }
+[data-form="p3"] .os-mine h3 { color: var(--p3r-cyan, #35d1e8); font-style: italic; } [data-form="p4"] .os-mine h3 { font-family: var(--p4-display-font, "Velvet Serif SC", serif); } [data-form="p5"] .os-mine h3 { font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; }
+
+/* ── 同调：上面是「Persona」页那张画面（codex.css），搬进弹层里收一收边；只展示一张的，不用那排标签 ── */
+.ob-head.ob-head { position: relative; margin: 0; padding: 0; background: none; border-radius: 0; box-shadow: none; clip-path: none; } .ob-head[data-one] .sk-attrs { display: none; }
+.ob-facts { display: flex; flex-wrap: wrap; gap: 7px; margin: 0; }
+.ob-head.ob-p3 { margin: 0 -20px; } .ob-p3 .cz3 { height: 246px; background: none; } .ob-p3 .cz3 .aw3-tilt { top: 34px; } .ob-p3 .cz3 .aw3-word { top: 122px; transform: scale(.8); transform-origin: 0 0; } .ob-p3 .cz3-tabs { top: 142px; } .ob-p3 .cz3 .cz-mask { right: -8px; top: 66px; width: 174px; }
+.ob-head.ob-p5 { margin: 0 -12px; padding-top: 6px; } .ob-p5 .cz5 { height: 226px; margin: 0; } .ob-p5 .cz5 .cz-mask { right: 2px; top: 80px; width: 130px; }
+@media (max-width: 359px) { .os-tasks[class] > li { grid-template-columns: 30px minmax(0, 4.2em) minmax(0, 1fr); } .ob-p5 .cz5 .cz-mask.cz-mask { width: 118px; } } @media (max-width: 359px) { .os-mine { gap: 13px; } .os-mine h3 { font-size: 21px; } .os-sign > h3 { font-size: 21px !important; } }
+/* 列表弹层底下那句说明：跟着列表的底走 */
+.os-tail { padding: 10px 20px 4px; font-size: 12px; line-height: 1.55; opacity: .8; } [data-form="p5"] .os-tail { padding-left: 30px; color: #fff; }

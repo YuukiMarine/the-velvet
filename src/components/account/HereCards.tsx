@@ -172,7 +172,7 @@ const Wipe = () => {
   const [ask, setAsk] = useState(false);
   return (
     <Card title="清空">
-      <Row label="重置所有数据" desc="这台设备上的记录、成就、技能、属性全部删掉，没法恢复" free control={<Btn tone="danger" small onClick={() => setAsk(true)} testId="account-reset">重置</Btn>} />
+      <Row label="重置所有数据" desc="把这台设备清回第一次打开时的样子，没法恢复" free control={<Btn tone="danger" small onClick={() => setAsk(true)} testId="account-reset">重置</Btn>} />
       <ConfirmDialog
         isOpen={ask} tone="danger" title="重置所有数据？" confirmText="确认重置"
         description={'这台设备上的都会清空：\n• 记录、任务、愿望、配图\n• 五项属性、成就、技能\n• 同伴、战场、塔罗、记账\n• 和助手的聊天、全部设置\n\n没法撤销。舍不得的话先下载一份备份。'}

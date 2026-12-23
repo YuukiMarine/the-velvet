@@ -4046,6 +4046,11 @@
        "description": "原文：DONE!",
        "maxLength": 400
       },
+      "cheer.join": {
+       "type": "string",
+       "description": "原文：WELCOME",
+       "maxLength": 400
+      },
       "cheer.saved": {
        "type": "string",
        "description": "原文：SAVED!",
@@ -4149,6 +4154,11 @@
       "cheer.done.title": {
        "type": "string",
        "description": "原文：今日完成",
+       "maxLength": 400
+      },
+      "cheer.join.title": {
+       "type": "string",
+       "description": "原文：欢迎加入",
        "maxLength": 400
       },
       "cheer.saved.title": {
@@ -4309,6 +4319,176 @@
       "save.say.sync": {
        "type": "string",
        "description": "原文：{time} 同步",
+       "maxLength": 400
+      },
+      "org.word": {
+       "type": "string",
+       "description": "原文：HIDEOUT",
+       "maxLength": 400
+      },
+      "org.word.roster": {
+       "type": "string",
+       "description": "原文：MEMBERS",
+       "maxLength": 400
+      },
+      "org.word.board": {
+       "type": "string",
+       "description": "原文：BOARD",
+       "maxLength": 400
+      },
+      "org.word.meeting": {
+       "type": "string",
+       "description": "原文：MEETING",
+       "maxLength": 400
+      },
+      "org.word.ops": {
+       "type": "string",
+       "description": "原文：MISSION",
+       "maxLength": 400
+      },
+      "org.word.minutes": {
+       "type": "string",
+       "description": "原文：PROGRESS",
+       "maxLength": 400
+      },
+      "org.word.sunday": {
+       "type": "string",
+       "description": "原文：SUNDAY",
+       "maxLength": 400
+      },
+      "org.word.raid": {
+       "type": "string",
+       "description": "原文：FULL MOON",
+       "maxLength": 400
+      },
+      "org.word.borrow": {
+       "type": "string",
+       "description": "原文：RESONANCE",
+       "maxLength": 400
+      },
+      "org.word.titles": {
+       "type": "string",
+       "description": "原文：TITLES",
+       "maxLength": 400
+      },
+      "org.clear": {
+       "type": "string",
+       "description": "原文：COMPLETE",
+       "maxLength": 400
+      },
+      "org.feed.all": {
+       "type": "string",
+       "description": "原文：全部",
+       "maxLength": 400
+      },
+      "org.feed.moment": {
+       "type": "string",
+       "description": "原文：动态",
+       "maxLength": 400
+      },
+      "org.feed.operation": {
+       "type": "string",
+       "description": "原文：作战",
+       "maxLength": 400
+      },
+      "org.feed.minutes": {
+       "type": "string",
+       "description": "原文：纪要",
+       "maxLength": 400
+      },
+      "org.tab.roster": {
+       "type": "string",
+       "description": "原文：名册",
+       "maxLength": 400
+      },
+      "org.tab.board": {
+       "type": "string",
+       "description": "原文：公告板",
+       "maxLength": 400
+      },
+      "org.tab.meeting": {
+       "type": "string",
+       "description": "原文：会议",
+       "maxLength": 400
+      },
+      "org.tab.ops": {
+       "type": "string",
+       "description": "原文：作战",
+       "maxLength": 400
+      },
+      "org.people": {
+       "type": "string",
+       "description": "原文：{n} / 7 人",
+       "maxLength": 400
+      },
+      "org.leader": {
+       "type": "string",
+       "description": "原文：你是队长",
+       "maxLength": 400
+      },
+      "org.seat": {
+       "type": "string",
+       "description": "原文：你是 {no} 号",
+       "maxLength": 400
+      },
+      "org.day": {
+       "type": "string",
+       "description": "原文：会议日",
+       "maxLength": 400
+      },
+      "org.day.now": {
+       "type": "string",
+       "description": "原文：今天开会",
+       "maxLength": 400
+      },
+      "org.day.write": {
+       "type": "string",
+       "description": "原文：写一句下周的目标",
+       "maxLength": 400
+      },
+      "org.day.done": {
+       "type": "string",
+       "description": "原文：你已经交了",
+       "maxLength": 400
+      },
+      "org.until": {
+       "type": "string",
+       "description": "原文：距离",
+       "maxLength": 400
+      },
+      "org.until.what": {
+       "type": "string",
+       "description": "原文：下场会议",
+       "maxLength": 400
+      },
+      "org.until.none": {
+       "type": "string",
+       "description": "原文：这周还没立目标",
+       "maxLength": 400
+      },
+      "org.raid": {
+       "type": "string",
+       "description": "原文：满月团战",
+       "maxLength": 400
+      },
+      "org.raid.go": {
+       "type": "string",
+       "description": "原文：今晚还没出手",
+       "maxLength": 400
+      },
+      "org.raid.struck": {
+       "type": "string",
+       "description": "原文：今晚已出手",
+       "maxLength": 400
+      },
+      "org.raid.wait": {
+       "type": "string",
+       "description": "原文：18:00 开打",
+       "maxLength": 400
+      },
+      "org.raid.won": {
+       "type": "string",
+       "description": "原文：已击退，{n} 人出过手",
        "maxLength": 400
       },
       "save.easy": {
