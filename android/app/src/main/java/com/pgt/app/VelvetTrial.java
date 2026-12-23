@@ -336,6 +336,12 @@ final class VelvetTrial {
 
     static boolean asking(long now) { return now < askUntil; }
 
+    /** 有没有一场正走着（暂停、歇着都算） */
+    static boolean going(Context c) {
+        load(c);
+        return book != null && book.at(now()) != null;
+    }
+
     /** 现在该挂的那条；没有在走的 = null */
     static android.app.Notification current(Context c) {
         load(c);
@@ -348,6 +354,7 @@ final class VelvetTrial {
         long now = now();
         TrialBook.Seg s = book == null ? null : book.at(now);
         rearm(c, s, now);
+        if ((s == null) == (shown != null)) VelvetKeepAliveService.refresh(c); // 开场 / 收场：常驻那条上的「开始试炼」跟着收起 / 放出来
         if (s == null) {
             shown = null;
             if (VelvetTrialService.live != null) VelvetTrialService.live.quit();

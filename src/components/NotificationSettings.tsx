@@ -9,13 +9,17 @@ import { BellIcon } from '@/components/settingsIcons';
 import { Toggle } from '@/components/Toggle';
 import { useCalendarCapabilities } from '@/utils/nativeCalendar';
 import { CONTENT_META, useNotificationSettings } from '@/components/useNotificationSettings';
-import DeliveryCheckCard from '@/components/DeliveryCheckCard';
+import ReminderCard from '@/components/reminders/ReminderCard';
+import { useReminders } from '@/components/reminders/useReminders';
 
 export default function NotificationSettings() {
   // 状态与动作在 useNotificationSettings（第 30 批 b：新版设置页共用）
   const { settings, updateSettings, supported, enabled, slots, perm, testSent, handleMasterToggle, updateSlot, toggleContent, addSlot, removeSlot, handleTest, requestPermission } = useNotificationSettings();
   // 加到日历（第 29 批）：原生且插件在才有这一块
   const calendarCaps = useCalendarCapabilities();
+  // 提醒能不能准时到（第 38 批 ii，只有安卓）：有事要办顶在最前面，都好了排在后面
+  const r = useReminders(enabled, requestPermission);
+  const reach = (at: typeof r.place) => r.st && r.place === at && <div className="rounded-xl border border-gray-200 p-4 dark:border-gray-700"><ReminderCard r={r} /></div>;
 
   return (
     <div className="space-y-5">
@@ -24,6 +28,7 @@ export default function NotificationSettings() {
         <span aria-hidden className="text-gray-500 dark:text-gray-300"><BellIcon className="h-[18px] w-[18px]" /></span>
         <h4 className="text-sm font-bold text-gray-800 dark:text-white tracking-wide">本地提醒</h4>
       </div>
+      {reach('top')}
 
       {/* 平台降级提示 */}
       {!supported && (
@@ -74,7 +79,7 @@ export default function NotificationSettings() {
         </div>
 
         {/* 权限未授予提示 */}
-        {supported && enabled && perm !== 'granted' && (
+        {supported && enabled && perm !== 'granted' && r.verdict?.next !== 'notifications' && (
           <div className="mt-3 rounded-lg bg-red-50 dark:bg-red-900/20 px-3 py-2 text-xs text-red-600 dark:text-red-400 flex items-center justify-between gap-2">
             <span>通知权限未授予，提醒不会送达。</span>
             <button
@@ -86,6 +91,8 @@ export default function NotificationSettings() {
           </div>
         )}
       </div>
+
+      {reach('next')}
 
       {/* 助手口吻（v2.7 notifVoice）：AI 接管提醒文案。开关随总开关一起出现 */}
       {enabled && (
@@ -232,8 +239,7 @@ export default function NotificationSettings() {
         </div>
       )}
 
-      {/* 送达保障（第 38 批 h，只有安卓）：常驻模式 + 送达体检 */}
-      <DeliveryCheckCard remindersOn={enabled} />
+      {reach('end')}
     </div>
   );
 }

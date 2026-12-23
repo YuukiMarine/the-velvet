@@ -139,6 +139,8 @@ export interface WidgetSnapshot extends WidgetDayView {
    * both=今天都完成了；none=都还没动
    */
   pact: { partner: string; title: string; state: 'nudged' | 'partnerDone' | 'mineDone' | 'both' | 'none' } | null;
+  /** 「逆境试炼」开着没有：安卓常驻通知上那个「开始试炼」按它放不放（第 38 批 ii） */
+  trial: boolean;
   /** 夜间模式：组件读不到 CSS，只能跟着快照走（红频道永远 false：它本来就不进夜间） */
   dark: boolean;
   channel: 'p3' | 'p4' | 'p5' | 'neutral';
@@ -353,6 +355,7 @@ export function buildWidgetSnapshot(pacts: CoopPact[] = []): WidgetSnapshot {
     maxLevel: Math.max(1, s.settings.levelThresholds?.length ?? 5),
     status,
     pact: buildPact(pacts, today.dateKey),
+    trial: s.settings.trialEnabled !== false,
     // 红频道本来就不进夜间（ui/channel.syncDarkClass 同一条规则）：组件也不该自己变黑
     dark: !!s.settings.darkMode && channel !== 'p5',
     channel,

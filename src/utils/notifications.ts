@@ -231,7 +231,7 @@ function pickContent(
   day: number,
   dayKey: string,
   placedOnce: Set<NotifContentType>,
-): NotifText | null {
+): Pick<PlannedNotif, 'title' | 'body' | 'logged'> | null {
   const available = PRIORITY.filter(c =>
     slot.contents.includes(c) &&
     isActionable(c, snap, day) &&
@@ -239,9 +239,14 @@ function pickContent(
   );
   if (available.length === 0) return null;
 
-  const chosen = available[0];
+  const [chosen, next] = available;
   if (ONCE_ONLY.includes(chosen)) placedOnce.add(chosen);
+  const text = wordsOf(chosen, snap, day, dayKey);
+  // 排在「今天还没记录」后面的只有待办，不牵扯「只投一次」
+  return chosen === 'record' ? { ...text, logged: next ? wordsOf(next, snap, day, dayKey) : null } : text;
+}
 
+function wordsOf(chosen: NotifContentType, snap: NotifSnapshot, day: number, dayKey: string): NotifText {
   const ctx: CopyCtx = {
     todoCount: snap.incompleteTodoCount,
     attrNames: snap.countercurrentWarnings.map(id => snap.attributeNames[id] ?? id).join('、'),
@@ -301,6 +306,11 @@ export interface PlannedNotif {
   isSummary: boolean;
   /** 原来是哪一天的（挪过时间的才写） */
   movedFrom?: string;
+  /**
+   * 「今天还没记录」那条才有（第 38 批 ii）：App 没打开、但那天已经在常驻通知上记过一句了，就改说这个；null = 没别的可说，撤掉。
+   * App 开着时重排一次就对了；没在跑的时候由原生照着做（VelvetReminders.logged）
+   */
+  logged?: NotifText | null;
 }
 
 /** 这份计划里挪过时间的那几条，下次重排时要认得 */
@@ -345,6 +355,7 @@ export function planNotifications(snap: NotifSnapshot, now: Date = new Date()): 
       out.push({
         id: NOTIF_ID_BASE + day * 10 + si, at: ringAt, title: text.title, body: text.body, slotId: slot.id,
         isSummary: !hadSummary && placedOnce.has('summary'), ...(busy || owed ? { movedFrom: dayKey } : {}),
+        ...(text.logged !== undefined ? { logged: text.logged } : {}),
       });
     }
   }
@@ -381,7 +392,11 @@ export async function computeAndSchedule(snap: NotifSnapshot): Promise<ScheduleO
       body: p.body,
       schedule: { at: p.at, allowWhileIdle: true },
       // content / summaryId：点开通知时据此直达那份总结（App 里的 localNotificationActionPerformed）
-      extra: { source: 'f2a', slotId: p.slotId, ...(p.isSummary && snap.summaryNotice ? { content: 'summary', summaryId: snap.summaryNotice.id } : {}) },
+      // record / logged：这条说的是「今天还没记录」/ 记过了的话改说什么（原生读，见 PlannedNotif.logged）
+      extra: {
+        source: 'f2a', slotId: p.slotId, ...(p.isSummary && snap.summaryNotice ? { content: 'summary', summaryId: snap.summaryNotice.id } : {}),
+        ...(p.logged !== undefined ? { record: true, ...(p.logged ? { logged: p.logged } : {}) } : {}),
+      },
     };
   });
 
@@ -444,7 +459,7 @@ export async function sendTestNotification(): Promise<boolean> {
 }
 
 /**
- * 延后发的测试提醒（第 38 批 h「送达体检」）：排一条 seconds 秒后的精确闹钟。
+ * 延后发的测试提醒（第 38 批 h，设置里的「一分钟后发一条试试」）：排一条 seconds 秒后的精确闹钟。
  * 验的不是「通知能不能弹」（那是上面那条即时的），而是「App 不在前台、甚至被划掉之后还收不收得到」——
  * 所以要留出让人把 App 划掉的时间。沿用测试通知的固定 ID：不在排程窗口里，退后台触发的重排不会把它撤掉。
  */

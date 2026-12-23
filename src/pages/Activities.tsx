@@ -13,6 +13,7 @@ import { SaveSuccessModal } from '@/components/SaveSuccessModal';
 import SummaryModal from '@/components/SummaryModal';
 import { triggerNavFeedback, triggerLightHaptic } from '@/utils/feedback';
 import { trialOf } from '@/utils/trial';
+import { pointsByKeywords } from '@/utils/keywordPoints';
 import { useRipple } from '@/components/RippleEffect';
 // ── 行动域统一基元（UI_AUDIT_V2.5.md §3.2 + §4.6 交互协议）──
 import { ActionSheet } from '@/components/ActionSheet';
@@ -974,12 +975,7 @@ export const ActivitiesView = () => {
 
   const analyzeActivity = () => {
     if (!description.trim()) return;
-    const points: Record<string, number> = { knowledge: 0, guts: 0, dexterity: 0, kindness: 0, charm: 0 };
-    for (const rule of settings.keywordRules) {
-      for (const keyword of rule.keywords) {
-        if (description.includes(keyword)) { points[rule.attribute] += rule.points; break; }
-      }
-    }
+    const points = pointsByKeywords(description, settings.keywordRules);
     setAnalyzedPoints(points);
     setManualPoints(points);
     setAiError(null);

@@ -18,7 +18,7 @@ import { ensureLifeQuestDay, lifeDayKeyOf, normTitle, recordLifeQuestEvent } fro
 import { ensureLifeQuestAttrMap, lifeAttrMapStatus, readLifeQuestAiCard } from '@/utils/lifeQuestAI';
 import { calcMaxStreak, daysSinceFirstRecord, streakDates } from '@/utils/streak';
 import { applyUiChannel, syncDarkClass } from '@/ui/channel';
-import { computeAndSchedule, type NotifSnapshot } from '@/utils/notifications';
+import { computeAndSchedule, notifPlatformSupported, type NotifSnapshot } from '@/utils/notifications';
 import { getCachedNotifVoice, refreshNotifVoiceIfNeeded } from '@/utils/notifVoice';
 import { pushWidgetSnapshot } from '@/utils/widgetSnapshot';
 import { isGrowthCategory, roundMoney, DEFAULT_CHANNELS } from '@/utils/ledgerFormat';
@@ -341,8 +341,8 @@ interface AppState {
   createUser: (name: string, attrNames?: Partial<import('@/types').AttributeNames>, blessingAttribute?: AttributeId) => Promise<void>;
   updateUser: (patch: Partial<Pick<User, 'name' | 'avatarDataUrl'>>) => Promise<void>;
   setTheme: (theme: ThemeType) => Promise<void>;
-  /** skipLoad：调用方紧接着还要再记一条时，把内存刷新留给后一条（少跑一整轮 loadData） */
-  addActivity: (description: string, points: Record<string, number>, method: 'local' | 'todo' | 'battle', options?: { important?: boolean; date?: Date; category?: Activity['category']; bigDealId?: string; wishId?: string; skipLoad?: boolean; trial?: Activity['trial'] }) => Promise<{ unlockHints: { achievements: number; skills: number }; activityId: string }>;
+  /** skipLoad：调用方紧接着还要再记一条时，把内存刷新留给后一条（少跑一整轮 loadData）；onTheSpot：date 那一刻就写下了、过后才收进来（常驻通知上的那句），塔罗加成和节气印章按那一天算 */
+  addActivity: (description: string, points: Record<string, number>, method: 'local' | 'todo' | 'battle', options?: { id?: string; important?: boolean; date?: Date; category?: Activity['category']; bigDealId?: string; wishId?: string; skipLoad?: boolean; trial?: Activity['trial']; onTheSpot?: boolean }) => Promise<{ unlockHints: { achievements: number; skills: number }; activityId: string }>;
   updateAttribute: (attributeId: string, points: number) => Promise<void>;
   unlockAchievement: (achievementId: string) => Promise<void>;
   unlockSkill: (skillId: string) => Promise<void>;
@@ -973,6 +973,12 @@ export const DEFAULT_NOTIF_SLOTS: NotifSlot[] = [
 let ensureAccountsInflight: Promise<void> | null = null;
 /** loadLedger 正在跑的那一趟：开机尾巴、建档、记账页兜底都会叫它，撞在一起时共用一趟 */
 let loadLedgerInflight: Promise<void> | null = null;
+
+/** 某天抽的那张塔罗；同一天有两张的（两台设备各抽了一次）认先抽的 */
+async function dailyCardOf(day: string): Promise<DailyDivination | null> {
+  const rows = await db.dailyDivinations.where('date').equals(day).toArray();
+  return rows.length ? rows.reduce((a, b) => (new Date(a.createdAt).getTime() <= new Date(b.createdAt).getTime() ? a : b)) : null;
+}
 
 /** 扣一项属性 1 点、留一条记录（逆流 / 试炼没走满）。在事务里叫；扣到 0 为止，跌破了门槛等级也跟着掉 */
 async function dockPoint(attr: Attribute, settings: Settings, row: Pick<Activity, 'id' | 'userId' | 'date' | 'description' | 'category'>): Promise<void> {
@@ -1664,7 +1670,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  addActivity: async (description: string, points: Record<string, number>, method: 'local' | 'todo' | 'battle', options?: { important?: boolean; date?: Date; category?: Activity['category']; bigDealId?: string; wishId?: string; skipLoad?: boolean; trial?: Activity['trial'] }) => {
+  addActivity: async (description: string, points: Record<string, number>, method: 'local' | 'todo' | 'battle', options?: { id?: string; important?: boolean; date?: Date; category?: Activity['category']; bigDealId?: string; wishId?: string; skipLoad?: boolean; trial?: Activity['trial']; onTheSpot?: boolean }) => {
     const { user, dailyDivination, settings } = get();
     if (!user) return { unlockHints: { achievements: 0, skills: 0 }, activityId: '' };
 
@@ -1675,12 +1681,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     const difficulty = resolveLevelDifficulty(settings);
     const levelUpActivities: Activity[] = [];
     const activityDate = options?.date || new Date();
+    const dayOf = toLocalDateKey(activityDate), today = toLocalDateKey();
+    const late = !!options?.onTheSpot && dayOf !== today;
 
     // ── 前置纯计算：塔罗 / 技能 / 面具加成（只读，不写 DB）─────────────
-    if (dailyDivination && dailyDivination.date === toLocalDateKey()) {
-      const attr = dailyDivination.effect.attribute;
+    const card = late ? await dailyCardOf(dayOf) : dailyDivination?.date === today ? dailyDivination : null;
+    if (card) {
+      const attr = card.effect.attribute;
       if (adjustedPoints[attr]) {
-        adjustedPoints[attr] = Math.round(adjustedPoints[attr] * dailyDivination.effect.multiplier);
+        adjustedPoints[attr] = Math.round(adjustedPoints[attr] * card.effect.multiplier);
       }
     }
     for (const [attrId, pts] of Object.entries(adjustedPoints)) {
@@ -1695,20 +1704,21 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     // 记录天气（第 6 轮）：只给当天、当下记的用户记录附一份 10 分钟内的缓存天气；没缓存就不附，
     // 绝不为等天气拖慢保存。字段只存本机，上云时 stripForCloud 剥掉。
-    const isTodayUserRecord = method === 'local' && !options?.category && toLocalDateKey(activityDate) === toLocalDateKey();
+    const liveUserRecord = method === 'local' && !options?.category && (dayOf === today || late);
     // 第 31 批：30 分钟内的读数都算（以前 10 分钟，加上只有首页会取，体感就是「有时有、有时没有」）
-    const weatherNow = isTodayUserRecord ? peekWeatherNow(weatherConfigOf(settings), RECORD_WEATHER_MAX_AGE_MS) : null;
+    // 早先在通知栏里写下、这会儿才收进来的（第 38 批 ii）：那时候什么天气不知道，不附；试炼的时刻记的是开场，照附
+    const justNow = !!options?.trial || Date.now() - activityDate.getTime() < RECORD_WEATHER_MAX_AGE_MS;
+    const weatherNow = liveUserRecord && justNow ? peekWeatherNow(weatherConfigOf(settings), RECORD_WEATHER_MAX_AGE_MS) : null;
 
     // 窥探命运 buff（v2.7，3 天）：当日**首次带加点的手动记录** → 加点最高的那项额外 +1。
     // 判定纯粹从数据推导（当日尚无带加点的手动记录），无需额外标记位；
     // 只认 method==='local' 且无 category —— 任务完成 / 战场结算 / 系统行不吃这份馈赠。
     if (method === 'local' && !options?.category) {
-      const dayKey = toLocalDateKey(activityDate);
-      const buffed = get().fateGlimpses.some(g => g.buffStart <= dayKey && dayKey <= g.buffEnd);
+      const buffed = get().fateGlimpses.some(g => g.buffStart <= dayOf && dayOf <= g.buffEnd);
       if (buffed) {
         const hasPointedToday = get().activities.some(a =>
           a.method === 'local' && !a.category &&
-          toLocalDateKey(new Date(a.date)) === dayKey &&
+          toLocalDateKey(new Date(a.date)) === dayOf &&
           Object.values(a.pointsAwarded ?? {}).some(v => (v as number) > 0));
         const top = (Object.entries(adjustedPoints) as Array<[string, number]>)
           .filter(([, v]) => v > 0)
@@ -1721,7 +1731,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     // 创建活动记录（事务内填 levelUps 后写入）
     const activity: Activity = {
-      id: uuidv4(),
+      id: options?.id ?? uuidv4(),
       userId: user.id,
       date: activityDate,
       description,
@@ -1957,9 +1967,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!options?.skipLoad) await get().loadData();
 
     // 岁时印章（第 6 轮）：当天是节气 / 节日、且这条是当下记的用户记录 → 收进岁时册（只打开 App 不算，用户口径）
-    if (isTodayUserRecord) {
+    if (liveUserRecord) {
       try {
-        const mark = seasonMarkOf(toLocalDateKey(activityDate));
+        const mark = seasonMarkOf(dayOf);
         if (mark && !(await db.stamps.get(mark.key))) {
           await db.stamps.put({ id: mark.key, kind: mark.kind, name: mark.name, date: mark.date, year: Number(mark.date.slice(0, 4)), collectedAt: new Date().toISOString() });
         }
@@ -2201,16 +2211,7 @@ export const useAppStore = create<AppState>((set, get) => ({
    * —— 重抽本来就不该发生，认后抽的等于追认那次作弊。
    */
   loadDailyDivination: async () => {
-    const today = toLocalDateKey();
-    const sameDay = await db.dailyDivinations.where('date').equals(today).toArray();
-    if (sameDay.length === 0) {
-      set({ dailyDivination: null });
-      return;
-    }
-    const earliest = sameDay.reduce((a, b) =>
-      new Date(a.createdAt).getTime() <= new Date(b.createdAt).getTime() ? a : b,
-    );
-    set({ dailyDivination: earliest });
+    set({ dailyDivination: await dailyCardOf(toLocalDateKey()) });
   },
 
   saveDailyDivination: async (d: DailyDivination) => {
@@ -2942,6 +2943,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   // ── 回归面板（PRD_V2.6 §12）──────────────────────────────
 
   markAppOpened: async () => {
+    // 常驻通知上写下的先收进来（第 38 批 ii），下面要拿它判断人是不是真的离开过
+    if (notifPlatformSupported()) await import('@/utils/residentNotes').then(m => m.residentNotesSettled()).catch(() => undefined);
     const s = get();
     const nowIso = new Date().toISOString();
     const last = s.settings.lastOpenedAt;
@@ -2952,8 +2955,13 @@ export const useAppStore = create<AppState>((set, get) => ({
       return null;
     }
 
-    const lastMs = new Date(last).getTime();
-    const daysAway = Math.floor((Date.now() - lastMs) / 86400000);
+    // 没打开 App、但一直在通知栏里记着，不算离开：从最后记下的那一笔算起
+    const now = Date.now();
+    const lastMs = s.activities.reduce((t, a) => {
+      const at = a.category ? 0 : new Date(a.date).getTime();
+      return at > t && at <= now ? at : t;
+    }, new Date(last).getTime());
+    const daysAway = Math.floor((now - lastMs) / 86400000);
     await get().updateSettings({ lastOpenedAt: nowIso });
     if (!Number.isFinite(daysAway) || daysAway < RETURN_MIN_DAYS) return null;
 
@@ -5062,6 +5070,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     } catch (e) {
       console.warn('[notifications] sync failed', e);
     }
+    // 安卓常驻那条通知上写着「下一条提醒几点」（第 38 批 ii）：重排完叫它跟着换
+    if (notifPlatformSupported()) void import('@/utils/nativeResident').then(m => m.refreshResident()).catch(() => {});
     // 助手找你（第二批 C）：自己一段通知 ID，和时段提醒同一个触发点（判送达 → 重算 → 撤旧排新）
     void import('@/utils/navigatorPush').then(m => m.syncAssistantPush(get().settings)).catch(() => {});
     // 缓存未命中则后台生成，货到重排（幂等：生成成功后缓存命中，不会循环）

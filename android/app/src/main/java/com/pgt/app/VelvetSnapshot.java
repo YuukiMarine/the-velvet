@@ -72,6 +72,7 @@ class VelvetSnapshot {
     }
 
     boolean present;      // 有没有读到快照本体（没有 = 引导用户先打开一次 App）
+    boolean trial = true; // 「逆境试炼」在设置里开着没有：关了的话，常驻通知上不放「开始试炼」
     int version = 1;
     long at;
     /** 这份读数对应的本地日期（YYYY-MM-DD） */
@@ -257,6 +258,7 @@ class VelvetSnapshot {
                 chosen.levels = new int[lv.length()];
                 for (int i = 0; i < lv.length(); i++) chosen.levels[i] = lv.optInt(i, 0);
             }
+            chosen.trial = o.optBoolean("trial", true);
             chosen.dark = o.optBoolean("dark", false);
             chosen.channel = o.optString("channel", "neutral");
             chosen.skin = o.optString("skin", "");

@@ -1,20 +1,21 @@
 /**
- * 通知提醒（第 30 批 b）：每日提醒（总开关 + 今天的提醒轨道）· 时段（时刻 / 名称 / 内容）· 还会提醒你 · 送达保障（安卓，第 38 批 h）· 截止日进日历。
+ * 通知提醒（第 30 批 b）：每日提醒（总开关 + 今天的提醒轨道）· 时段（时刻 / 名称 / 内容）· 还会提醒你 · 提醒能不能准时到（安卓，第 38 批 ii）· 截止日进日历。
  * 状态与动作和旧版设置页共用 useNotificationSettings；这里只管长相（三频道游戏语言 + 中性）。
  * 每个时段按游戏里的时间段打英文签（MORNING / AFTER SCHOOL / EVENING…，蓝频道 0 点那一小时是 DARK HOUR）。
  * 测试钩子沿用旧版：各开关的 aria-label、「「名称」时间」「时段名称」「删除时段」、data-testid=auto-calendar。
  */
-import type { CSSProperties } from 'react';
+import { useContext, type CSSProperties } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useBoldness } from '@/utils/boldness';
 import { useCalendarCapabilities } from '@/utils/nativeCalendar';
 import { CONTENT_META, useNotificationSettings } from '@/components/useNotificationSettings';
+import ReminderCard from '@/components/reminders/ReminderCard';
+import { useReminders } from '@/components/reminders/useReminders';
 import type { NotifContentType, NotifSlot } from '@/types';
 import { P3R, slantClip } from '@/components/p3r/kit';
 import { P5R, P5_TITLE_FONT, P5Rough } from '@/components/p5r/kit';
-import { Card, Row, Divider, Toggle, Btn, Input, Chip, Note, Glyph, useSettingsSkin, skinTokens, type GlyphName, type SettingsSkin } from '../kit';
+import { Card, Row, Divider, Toggle, Btn, Input, Chip, Note, Glyph, SettingsFlashContext, useSettingsSkin, skinTokens, type GlyphName, type SettingsSkin } from '../kit';
 import { DayTrack, minutesOf } from '../dayTrack';
-import { DeliveryCard } from './DeliveryCard';
 
 const CONTENT_GLYPH: Record<NotifContentType, GlyphName> = {
   tarot: 'cards', todos: 'check', countercurrent: 'wave', summary: 'spark', record: 'pen', together: 'link', quests: 'quest', meeting: 'calendar',
@@ -147,9 +148,14 @@ export const NotificationsSection = () => {
   const now = new Date();
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const onCount = slots.filter(s => s.enabled).length;
+  // 提醒能不能准时到（只有安卓）：有事要办顶在最前面，都好了排在后面
+  const r = useReminders(enabled, n.requestPermission);
+  const flash = useContext(SettingsFlashContext);
+  const reach = (at: typeof r.place, index: number) => r.st && r.place === at && <Card index={index}><ReminderCard r={r} flash={flash} /></Card>;
 
   return (
     <>
+      {reach('top', 0)}
       {/* ── 每日提醒 ── */}
       <Card index={0}>
         <Row id="notificationsEnabled" glyph="bell" label="每日提醒" desc="在你选的时段提醒抽塔罗、没做完的待办、逆流预警等；文案在手机上生成，不经服务器"
@@ -157,7 +163,7 @@ export const NotificationsSection = () => {
         {!n.supported && (
           <div className="mt-1.5"><Note>网页版收不到本地通知。可以先在这里配好时段和内容，装上 Android / iOS 客户端后就生效。</Note></div>
         )}
-        {n.supported && enabled && n.perm !== 'granted' && (
+        {n.supported && enabled && n.perm !== 'granted' && r.verdict?.next !== 'notifications' && (
           <div className="mt-1.5"><Note tone="warn" action={<Btn small tone="danger" onClick={() => void n.requestPermission()}>去授权</Btn>}>通知权限没给，提醒送不到。</Note></div>
         )}
         {enabled && (
@@ -174,6 +180,8 @@ export const NotificationsSection = () => {
           <p className="mt-1 text-[11.5px] font-semibold" style={{ color: t.sub, opacity: skin === 'p4' ? 0.72 : 1 }}>打开后可以设几个时段，每个时段挑要提醒的内容。</p>
         )}
       </Card>
+
+      {reach('next', 1)}
 
       {/* ── 时段 ── */}
       {enabled && (
@@ -214,8 +222,7 @@ export const NotificationsSection = () => {
         </Card>
       )}
 
-      {/* ── 送达保障（第 38 批 h，只有安卓）：常驻模式 + 送达体检 ── */}
-      <DeliveryCard index={3} remindersOn={enabled} />
+      {reach('end', 3)}
 
       {/* ── 截止日进日历（原生才有）── */}
       {calendarCaps.calendar && (
