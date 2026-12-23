@@ -1,0 +1,139 @@
+/* 星象页：抽牌的牌桌（Table.tsx）、铭牌底下的解读、占卜的问题、档案。
+   抽牌的配色和同伴牌墙共用（components/shuffle.css 的 --rt-*，挂 .bw-pN 就有），铭牌也是那一块（BondStage.tsx）；
+   解读的分组、单行提示用记账那套（ledger/ui）。--u = 样稿（390 宽）上的 1 像素，--un = 同一个数不带单位，都由 ArcanaGround 写在 .ar 上 */
+.ar { position: relative; isolation: isolate; display: flow-root; }
+.ar :where(button) { padding: 0; border: 0; background: none; color: inherit; } .ar :where(b, i, em) { font-style: normal; }
+.ar-scene { position: absolute; z-index: -1; top: 0; left: 50%; width: 100vw; height: calc(var(--u) * 600); margin-left: -50vw; overflow: hidden; pointer-events: none; }
+.ar :is(.ar-scene) > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.ar[data-wallpaper] .ar-scene { opacity: .74; }
+/* 弹层开着的时候这些慢悠悠的动作先停住；关掉动效就都不放 */
+.ar[data-hold] :is(*, *::before, *::after) { animation-play-state: paused !important; }
+.ar[data-still] :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
+
+/* ═════════ 牌桌 ═════════ */
+.ar-top { display: flex; flex-direction: column; align-items: center; margin: 0 -16px; }
+.ar-table { position: relative; flex: none; width: calc(var(--u) * 390); height: calc(var(--u) * var(--h)); user-select: none; -webkit-user-select: none; transition: height .34s cubic-bezier(.2, 1, .3, 1); }
+.ar-spin { position: absolute; z-index: -1; left: 0; right: 0; top: calc(50% + var(--u) * var(--ry)); height: 0; transform: scale(calc(var(--h) / 310 * var(--un))); transform-origin: 50% 0; }
+.ar-seat { position: absolute; left: 50%; top: 50%; width: var(--cw); height: calc(var(--cw) * 1.6); margin: calc(var(--cw) * -.8) 0 0 calc(var(--cw) * -.5); transform: translate(calc(var(--u) * var(--x)), calc(var(--u) * var(--y))) rotate(var(--r)) scale(var(--s)); transition: transform .4s calc(var(--d) * .14) cubic-bezier(.2, 1.12, .3, 1), opacity .22s ease-out, visibility 0s .5s; } /* 一起归位，再一张张翻：晚归位的会压在下面的大字上 */
+.ar-seat[data-state="on"] { z-index: 2; } .ar-seat[data-state="gone"] { opacity: 0; visibility: hidden; pointer-events: none; }
+.ar-card { display: block; position: absolute; inset: 0; width: 100%; outline: none; -webkit-tap-highlight-color: transparent; transition: transform .16s ease-out; }
+.ar-card:enabled { cursor: pointer; } .ar-card:enabled:active { transform: scale(.95); } .ar-card:focus-visible { outline: 3px solid var(--ar-hot); outline-offset: 5px; border-radius: 6px; }
+.ar-fly { position: absolute; inset: 0; display: block; perspective: 900px; }
+.ar-turn { position: absolute; inset: 0; display: block; transform-style: preserve-3d; transition: transform .46s calc(var(--d) + 200ms) cubic-bezier(.3, .1, .2, 1); } .ar-turn[data-up] { transform: rotateY(180deg); }
+.ar-turn > span { position: absolute; inset: 0; display: block; -webkit-backface-visibility: hidden; backface-visibility: hidden; } .ar-face { transform: rotateY(180deg); }
+.ar-turn > span > div { display: block; }
+/* 牌的光和影画在牌后面，跟着牌一起翻 */
+.ar-turn > span::before { content: ""; position: absolute; inset: 1px; border-radius: calc(var(--cw) * .055); box-shadow: var(--ar-shade); transition: box-shadow .24s ease-out; }
+.ar-seat[data-state="on"] .ar-turn > span::before { box-shadow: var(--ar-lit); }
+.ar-tag { position: absolute; left: 50%; top: calc(100% + 8px / var(--s)); padding: calc(1px / var(--s)) calc(9px / var(--s)); font-size: calc(13px / var(--s)); font-weight: 900; line-height: 1.5; white-space: nowrap; transform: translateX(-50%) rotate(calc(var(--r) * -1)); }
+.ar-no { position: absolute; z-index: 3; left: calc(-7px / var(--s)); top: calc(-9px / var(--s)); display: grid; place-items: center; width: calc(28px / var(--s)); height: calc(28px / var(--s)); font-size: calc(17px / var(--s)); font-weight: 900; line-height: 1; animation: ar-pop .2s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.ar-ring { position: absolute; z-index: 0; left: 50%; top: calc(50% + var(--u) * var(--ry)); display: grid; place-items: center; width: calc(var(--u) * 284); height: calc(var(--u) * 284); margin: calc(var(--u) * -142) 0 0 calc(var(--u) * -142); pointer-events: none; animation: ar-fade .3s ease-out backwards; }
+/* 牌桌进场；洗牌：三张来回穿插两趟；等着挑的时候微微浮着 */
+.ar-seat > .ar-card > .ar-fly { animation: ar-rise .38s calc(var(--i) * 60ms) cubic-bezier(.2, 1.2, .3, 1) backwards; }
+.ar-table[data-mix] .ar-seat:nth-of-type(3n) > .ar-card > .ar-fly { animation: ar-mix-a .72s ease-in-out 2; } .ar-table[data-mix] .ar-seat:nth-of-type(3n + 1) > .ar-card > .ar-fly { animation: ar-mix-b .72s ease-in-out 2; } .ar-table[data-mix] .ar-seat:nth-of-type(3n + 2) > .ar-card > .ar-fly { animation: ar-mix-c .72s ease-in-out 2; }
+.ar-seat:not([data-state="gone"]) .ar-turn > span { animation: ar-bob 3.2s calc(var(--i) * -.9s) ease-in-out infinite alternate; }
+@keyframes ar-rise { from { opacity: 0; transform: translateY(46%) rotate(calc((var(--i) - 1) * 9deg)); } }
+@keyframes ar-mix-a { 25% { transform: translate(74%, -5%) rotate(8deg); } 50% { transform: translate(0, 2%); } 75% { transform: translate(-74%, -5%) rotate(-8deg); } }
+@keyframes ar-mix-b { 25% { transform: translate(-74%, 5%) rotate(-8deg); } 50% { transform: translate(0, -2%); } 75% { transform: translate(74%, 5%) rotate(8deg); } }
+@keyframes ar-mix-c { 25% { transform: translate(8%, -9%) rotate(3deg); } 75% { transform: translate(-8%, 9%) rotate(-3deg); } }
+@keyframes ar-bob { from { margin-top: -2px; } to { margin-top: 3px; } }
+@keyframes ar-fade { from { opacity: 0; } } @keyframes ar-pop { from { opacity: 0; transform: scale(1.8); } }
+/* 长按注入：盖在牌堆上的一颗透明大键；波纹和法阵在牌底下，按得越久越亮 */
+.ar-ring[data-under] { z-index: -1; } .ar-waves { position: absolute; inset: 0; } .ar-waves > i { position: absolute; left: 50%; top: 50%; border: 1.5px solid currentColor; border-radius: 50%; transform: translate(-50%, -50%); }
+.ar-waves > :nth-child(1) { width: 62%; height: 62%; opacity: calc(var(--p) * 1.4); } .ar-waves > :nth-child(2) { width: 80%; height: 80%; opacity: calc(var(--p) * 1.4 - .35); animation: ar-wave 2.6s ease-in-out infinite alternate; } .ar-waves > :nth-child(3) { width: 98%; height: 98%; opacity: calc(var(--p) * 1.4 - .7); animation: ar-wave 3.1s ease-in-out infinite alternate; }
+@keyframes ar-wave { to { transform: translate(-50%, -50%) scale(1.07); } }
+.ar-hold { position: absolute; z-index: 5; left: 50%; top: 50%; width: calc(var(--u) * 136); height: calc(var(--u) * 200); margin: calc(var(--u) * -100) 0 0 calc(var(--u) * -68); cursor: pointer; touch-action: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; } .ar-hold:disabled { cursor: default; } .ar-hold:focus-visible { outline: 3px solid var(--ar-hot); outline-offset: 2px; border-radius: 8px; }
+/* 签：总体运势，挂在牌右边，不压牌 */
+.ar-slip { position: absolute; right: calc(var(--u) * 18); top: calc(var(--u) * 40); display: grid; justify-items: center; align-content: center; width: calc(var(--u) * 47); min-height: calc(var(--u) * 116); padding: calc(var(--u) * 18) 0 calc(var(--u) * 12); font: 900 calc(var(--u) * 27)/1.12 "Velvet Serif SC", serif; text-align: center; transform-origin: 50% 0; animation: ar-slip .5s .34s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+.ar-slip > span { display: block; width: 1em; } .ar-slip::before { content: ""; position: absolute; left: 50%; top: calc(var(--u) * 7); width: calc(var(--u) * 7); height: calc(var(--u) * 7); margin-left: calc(var(--u) * -3.5); border-radius: 50%; background: currentColor; opacity: .85; }
+@keyframes ar-slip { from { opacity: 0; transform: translateY(calc(var(--u) * -40)) rotate(9deg); } 60% { transform: rotate(-3deg); } }
+
+/* ═════════ 铭牌底下 ═════════ */
+.ar .bw-plate { flex: none; } .ar-read { display: grid; gap: 18px; padding-bottom: 8px; } .ar:not(.ar-p3) > .ar-read, .ar:not(.ar-p3) > :last-child > .ar-read { padding-bottom: 26px; } /* 这几套的助手键冒出底栏一截，最后一颗按钮要让开 */
+.ar-in { padding: 11px 8px 15px; font-size: 15px; font-weight: 500; line-height: 1.86; color: var(--lr-num); overflow-wrap: anywhere; } .ar-in > :where(p, ul) { margin: 0; }
+.ar-in > * + * { margin-top: 10px; } .ar-in strong { font-weight: 900; color: var(--ar-hot); }
+.ar-prose > * { margin: 0; } .ar-prose > * + * { margin-top: .72em; } .ar-prose :is(h1, h2, h3, h4) { margin-top: 1.15em; font-size: 17px; font-weight: 900; line-height: 1.4; color: var(--ar-hot); } .ar-prose > :first-child { margin-top: 0; }
+.ar-prose :is(ul, ol) { padding-left: 1.2em; } .ar-prose ul { list-style: disc; } .ar-prose ol { list-style: decimal; } .ar-prose li + li { margin-top: .3em; }
+.ar-keys { display: flex; flex-wrap: wrap; gap: 5px 6px; } .ar-keys > b { padding: 1px 10px; font-size: 13px; font-weight: 800; line-height: 21px; white-space: nowrap; background: var(--ar-key); color: var(--ar-key-ink); }
+.ar-you { position: relative; padding-left: 14px; font-weight: 600; } .ar-you::before { content: ""; position: absolute; left: 0; top: .45em; bottom: .45em; width: 3px; background: var(--ar-hot); }
+/* 牌名一行：名字、在牌阵的哪一位、正逆 */
+.ar-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 9px; } .ar-head > b { font-size: 17px; font-weight: 900; line-height: 1.4; } .ar-head > i { padding: 0 8px; font-size: 12px; font-weight: 800; line-height: 20px; background: var(--ar-key); color: var(--ar-key-ink); } .ar-head > span { font-size: 13px; font-weight: 700; color: var(--lr-soft); }
+.ar-mini { display: block; flex: none; } .ar-past { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 15px; align-items: start; } .ar-past p { margin: 0; } .ar-past p + p { margin-top: 9px; }
+.ar-sheet { display: grid; gap: 12px; } .ar-ask { display: grid; gap: 11px; } .ar-ask > * + * { margin-top: 0; }
+.ar-nokey { display: flex; align-items: center; gap: 12px; } .ar-nokey > span { flex: 1; min-width: 0; } .ar .ar-nokey > button { flex: none; min-height: 40px; margin: -12px -4px; padding: 0 4px; font-weight: 900; text-decoration: underline; text-underline-offset: 3px; }
+.ar :is(.ar-go, .ar-fate, .vf-del) { text-align: center; } .ar-read > .vf-del { margin-top: 0; } .ar-go { width: 100%; min-height: 54px; font-size: 18px; font-weight: 900; }
+.vf-big .vf-chip > b { font-size: 16px; font-weight: 900; } .vf-big .vf-chip > small { font-size: 12px; font-weight: 600; opacity: .84; }
+/* 七日连星：七格牌，底下一条星线，抽到哪天连到哪天 */
+.ar-week { display: grid; gap: 13px; } .ar-week > * + * { margin-top: 0; } .ar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.ar-slot { position: relative; display: grid; justify-items: center; align-content: start; min-width: 0; color: var(--lr-soft); -webkit-tap-highlight-color: transparent; } .ar .ar-slot { text-align: center; } button.ar-slot:active > .ar-mini { transform: scale(.93); }
+.ar-slot > .ar-mini { display: grid; place-items: center; width: calc(var(--u) * 41); height: calc(var(--u) * 66); transition: transform .12s; } .ar-slot:not([data-on]) > .ar-mini { border-radius: 4px; box-shadow: inset 0 0 0 1.5px currentColor; opacity: .38; } .ar-slot[data-now] > .ar-mini { outline: 2.5px solid var(--ar-hot); outline-offset: 2px; border-radius: 4px; }
+.ar-slot > i { position: relative; width: 17px; height: 17px; margin: 9px 0 4px; background: currentColor; opacity: .4; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); } .ar-slot[data-on] > i { background: var(--ar-hot); opacity: 1; animation: ar-star .26s calc(160ms + var(--i) * 80ms) cubic-bezier(.2, 1.6, .4, 1) backwards; }
+.ar-slot[data-link]::before { content: ""; position: absolute; right: 50%; top: calc(calc(var(--u) * 66) + 16.5px); width: calc(100% - 15px); height: 2px; margin-right: 7.5px; background: var(--ar-hot); transform-origin: 0 50%; animation: ar-link .12s calc(110ms + var(--i) * 80ms) ease-out backwards; }
+.ar-slot > b { font-size: 16px; font-weight: 900; line-height: 1.15; color: var(--lr-num); } .ar-slot > small { font-size: 12px; font-weight: 700; line-height: 1.4; } .ar-slot[data-now] > small { font-weight: 900; color: var(--ar-hot); }
+@keyframes ar-star { from { opacity: 0; transform: scale(0) rotate(-45deg); } } @keyframes ar-link { from { transform: scaleX(0); } }
+.ar-fate { position: relative; display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; min-height: 54px; overflow: hidden; font-size: 19px; font-weight: 900; letter-spacing: .14em; } .ar-fate::after { content: ""; position: absolute; top: 0; bottom: 0; left: -30%; width: 22%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .5), transparent); animation: ar-sweep 3.6s ease-in-out infinite; }
+@keyframes ar-sweep { 0%, 30% { transform: none; } 85%, 100% { transform: translateX(760%); } }
+/* 表单：字数写在框的右下角下面 */
+.ar-read[data-ask] > :first-child { margin-top: 12px; } .ar-read .vf-h { text-align: right; }
+/* 档案：一行一条占卜 */
+.ar-files { padding-top: 14px; } .lk-rows .ar-file.lk-li { min-height: calc(var(--u) * 76); } .ar-file .ar-mini { width: calc(var(--u) * 38); height: calc(var(--u) * 61); } .ar-file[data-off] .ar-mini { opacity: .5; }
+.ar-file.lk-li .t1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.36; } .ar-file.lk-li .t2 { margin-top: 2px; white-space: normal; }
+.ar-left { display: flex; flex: none; align-items: baseline; gap: 3px; color: var(--lr-soft); } .ar-left small { font-size: 12px; font-weight: 700; } .ar-left b { font-size: 25px; font-weight: 900; line-height: 1; color: var(--lr-num); }
+.ar-acts > [data-wide] { flex-basis: 100%; } .ar-acts { display: flex; flex-wrap: wrap; gap: 10px; } .ar-acts > button { flex: 1 1 auto; min-height: 48px; padding: 0 16px; font-size: 15px; font-weight: 800; text-align: center; white-space: nowrap; }
+.ar-bye { margin: 2px 0 6px; font-size: 13px; font-weight: 700; text-align: center; color: var(--lk-sub); }
+
+/* ── 蓝 ── */
+.bd-p3.ar-board { --tilt: 8.6deg; --bd3-board: #03063c; --ar-strip: #0c1674; --ar-rule: rgba(120, 160, 255, .28); }
+:root[data-theme="pink"] .bd-p3.ar-board { --bd3-board: #33031f; --ar-strip: #6d1145; --ar-rule: rgba(255, 170, 212, .28); }
+html.dark .bd-p3.ar-board { --bd3-board: #021113; --ar-strip: #0a3a3a; --ar-rule: rgba(130, 235, 185, .22); }
+:root.dark[data-theme="pink"] .bd-p3.ar-board { --bd3-board: #160210; --ar-strip: #4b1031; --ar-rule: rgba(255, 160, 205, .22); }
+.ar-bed { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: linear-gradient(180deg, var(--rt-a), var(--rt-b) calc(var(--u) * 250), var(--rt-c) calc(var(--u) * 470), var(--bd3-board) calc(var(--u) * 660)); transform: skewY(var(--tilt)); transform-origin: 100% 0; }
+.ar-bed > svg { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--u) * 640); -webkit-mask-image: linear-gradient(#000 calc(var(--u) * 380), transparent calc(var(--u) * 620)); mask-image: linear-gradient(#000 calc(var(--u) * 380), transparent calc(var(--u) * 620)); }
+:root[data-theme="pink"]:not(.dark) .ar-board .ar-bed { --rt-a: #a30d53; --rt-b: #b5185f; --rt-d: #e0518f; } /* 粉的亮部压一档：字直接写在板面上 */
+.ar-quiet > .bd-bed .bw-mask { display: none; } .ar-quiet > .bd-bed .ar-bed > svg { opacity: .62; } .ar-bed > .bw-mask { right: max(calc(var(--u) * -92), calc(50% - 330px)); top: calc(var(--u) * 58); bottom: auto; width: calc(var(--u) * 250); height: calc(var(--u) * 250); opacity: .4; } .ar-table > .bw-mask { z-index: -1; right: calc(var(--u) * -92); top: calc(var(--u) * 24); bottom: auto; width: calc(var(--u) * 250); height: calc(var(--u) * 250); opacity: .4; }
+:root[data-ui-channel="p3"] .ar .lk { --lr-strip: var(--ar-strip); --lr-rule: var(--ar-rule); }
+.ar-p3 { --ar-hot: var(--rt-lit); --ar-key: var(--ar-strip, var(--rt-e)); --ar-key-ink: #ffffff; --ar-shade: 0 12px 24px rgba(0, 0, 40, .42); --ar-lit: 0 0 0 2.5px #ffffff, 0 0 34px 7px var(--rt-suit); }
+.ar-p3 .ar-ring { color: var(--rt-lit); } .ar-p3 .ar-tag { color: #ffffff; font-style: italic; } .ar-p3 .ar-seat[data-state="on"] .ar-tag { color: var(--rt-lit); }
+.ar-p3 .ar-no { background: var(--rt-lit); color: var(--rt-on); font-family: "Velvet Blue Display", sans-serif; font-weight: 400; clip-path: polygon(16% 0, 100% 0, 84% 100%, 0 100%); }
+.ar-p3 .ar-slip { background: #ffffff; color: var(--rt-on); clip-path: polygon(0 0, 100% 0, 100% 92%, 50% 100%, 0 92%); } .ar-p3 .ar-slip::after { content: ""; position: absolute; left: calc(var(--u) * 4); right: calc(var(--u) * 4); bottom: calc(var(--u) * 13); height: calc(var(--u) * 3); background: var(--rt-lit); }
+.ar-p3 .ar-keys > b { clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); font-style: italic; }
+
+/* 牌整张站在斜边下面，不顶出去 */
+.ar-p3 .ar-top { padding-top: calc(var(--u) * 43); } .ar-p3 .ar-top[data-low] { padding-top: calc(var(--u) * 62); } .ar-p3 .ar-read > .ar-top { padding-top: 0; } .ar-p3 .ar-files { padding-top: calc(var(--u) * 78); }
+.ar-p3 .ar-file .ar-left b { font: 400 italic 27px/1 "Velvet Blue Display", sans-serif; } .ar-p3 .ar-head > i { clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+
+/* ── 黄 ── */
+.ar-p4 .ar-scene { background: linear-gradient(180deg, transparent, var(--rt-c) calc(var(--u) * 60), var(--rt-b) 46%, var(--rt-d) 82%, var(--rt-b)); -webkit-mask-image: linear-gradient(180deg, transparent, #000 calc(var(--u) * 56), #000 calc(var(--u) * 430), transparent calc(var(--u) * 590)); mask-image: linear-gradient(180deg, transparent, #000 calc(var(--u) * 56), #000 calc(var(--u) * 430), transparent calc(var(--u) * 590)); }
+.ar-p4 { --ar-hot: #a34a00; --ar-key: #393938; --ar-key-ink: #fff200; --ar-slip: #fff8d8; --ar-slip-ink: #2f2c26; --ar-slip-top: #e8641b; --ar-shade: 6px 9px 0 -2px rgba(70, 48, 0, .3); --ar-lit: 9px 12px 0 -2px rgba(70, 48, 0, .3); }
+html.dark .ar-p4 { --ar-hot: #ffd75e; --ar-key: #150b33; --ar-key-ink: #ffe45c; --ar-shade: 6px 9px 0 -2px rgba(10, 4, 34, .5); --ar-lit: 9px 12px 0 -2px rgba(10, 4, 34, .5); }
+.ar-p4 .ar-ring { color: #ffffff; } .ar-p4 .ar-tag { border-radius: 99px; background: var(--rt-bar); color: #ffffff; font-family: "Velvet Serif SC", serif; } .ar-p4 .ar-seat[data-state="on"] .ar-tag { color: var(--rt-lit); }
+.ar-p4 .ar-no { border-radius: 50%; background: var(--rt-bar); color: var(--rt-lit); font-family: "Velvet Serif SC", serif; }
+.ar-p4 .ar-slip { background: var(--ar-slip); color: var(--ar-slip-ink); box-shadow: calc(var(--u) * 4) calc(var(--u) * 5) 0 rgba(70, 48, 0, .3); border-top: calc(var(--u) * 8) solid var(--ar-slip-top); } .ar-p4 .ar-slip::before { top: calc(var(--u) * 6); }
+.ar-p4 .ar-in { padding: 13px 15px 16px; background: linear-gradient(90deg, var(--lr-block) 7px, var(--lr-band) 7px); padding-left: 21px; } .ar-p4 .ar-keys > b { border-radius: 99px; }
+
+.ar-p4 .ar-head > i { border-radius: 99px; } .ar-p4 .ar-head > b { font-family: "Velvet Serif SC", serif; } .ar-p4 .lk-rows .ar-file.lk-li { gap: 12px; padding-left: 8px; }
+/* 左下那堆碎片落在页面当中：底边撕成锯齿，不留一条平线；里面的字竖着排，数字收一档，不碰右边的句子 */
+.ar-p4 .bw-shards { clip-path: polygon(0 0, 100% 0, 100% 62%, 84% 84%, 62% 73%, 41% 100%, 22% 86%, 0 95%); }
+.ar-p4 .bw-rank { left: 20px; bottom: 44px; width: 92px; flex-direction: column; align-items: flex-start; gap: 0; } .ar-p4 .bw-rank small { font-size: 15px; } .ar-p4 .bw-rank b { font-size: 38px; line-height: 1; }
+
+/* ── 红 ── */
+.ar-p5 { --ar-hot: #c00008; --ar-key: #050505; --ar-key-ink: #ffffff; --ar-slip: #fdfcfa; --ar-slip-ink: #c00008; --ar-shade: 6px 8px 0 #000000; --ar-lit: 9px 11px 0 #000000; }
+.ar-p5 .ar-scene :is(.f2, .f3) { display: none; } /* 牌墙上托着铭牌的那两条，这里会划过字 */
+/* 牌铺成一排、两排的时候，背后那枚大星会从牌缝里戳出来，收掉；牌离页头远一点 */
+.ar-p5 .ar-top[data-low] { padding-top: calc(var(--u) * 8); } .ar-p5 .ar-top[data-low=""] .ar-spin { display: none; } .ar-p5 .ar-spin { transform: scale(calc(var(--h) / 370 * var(--un))); }
+.ar-p5 .ar-ring { color: #ffffff; } .ar-p5 .ar-tag { background: #000000; color: #ffffff; font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; clip-path: polygon(3% 0, 100% 8%, 97% 100%, 0 92%); } .ar-p5 .ar-seat[data-state="on"] .ar-tag { background: var(--rt-red); }
+.ar-p5 .ar-no { background: #ffffff; color: #000000; font-family: "Velvet Red Fat", "Velvet Sans SC", sans-serif; font-weight: 400; clip-path: polygon(8% 0, 100% 12%, 90% 100%, 0 88%); }
+.ar-p5 .ar-slip { background: var(--ar-slip); color: var(--ar-slip-ink); transform: rotate(5deg); clip-path: polygon(4% 2%, 100% 0, 96% 98%, 0 100%); font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; } .ar-p5 .ar-slip::before { background: #000000; }
+.ar-p5 .ar-in { padding: 5px 4px 9px; } .ar-p5 .ar-keys > b { clip-path: polygon(3px 0, 100% 2px, calc(100% - 3px) 100%, 0 calc(100% - 2px)); } .ar-p5 .ar-keys > b:nth-child(3n + 1) { background: var(--rt-red); }
+
+.ar-p5 .ar-head > i { clip-path: polygon(3px 0, 100% 1px, calc(100% - 3px) 100%, 0 calc(100% - 2px)); } .ar-p5 .ar-left b { font: 700 31px/22px "Caveat", cursive; } .ar-p5 .ar-bye, .ar-p5 .ar-read > .vf > .vf-h { color: var(--p5-paper, #f0e9df); }
+
+/* ── 自定义 ── */
+.ar-p0 .ar-scene { height: calc(var(--u) * 440); background: radial-gradient(70% 46% at 50% 38%, rgb(var(--color-primary-rgb) / .2), transparent 74%); }
+.ar-p0 { --ar-hot: var(--color-primary); --ar-key: rgb(var(--color-primary-rgb) / .14); --ar-key-ink: var(--color-primary); --ar-shade: 0 8px 18px rgba(0, 0, 0, .2); --ar-lit: 0 14px 32px rgb(var(--color-primary-rgb) / .38); }
+.ar-p0 .ar-ring { color: var(--color-primary); } .ar-p0 .ar-tag { color: var(--bw-ink); } .ar-p0 .ar-seat[data-state="on"] .ar-tag { color: var(--color-primary); } .ar-p0 .ar-no { border-radius: 50%; background: var(--color-primary); color: var(--bw-on); }
+.ar-p0 .ar-slip { border-radius: 10px; background: var(--vt-surface-hex, #ffffff); color: var(--color-primary); box-shadow: 0 6px 18px rgba(0, 0, 0, .16); } .dark .ar-p0 .ar-slip { background: var(--vt-surface-hex, #1c2333); }
+.ar-p0 :is(.vf-alt, .vf-big > .vf-chip[aria-pressed="false"]) { box-shadow: inset 0 0 0 1px var(--lk-line); } .ar-p0 .ar-in { padding: 13px 16px 16px; } .ar-p0 .ar-keys > b { border-radius: 99px; }
+
+/* 宽屏：一行别拉到上百字，收成当中一栏；蓝的斜边放平了，牌再往下让一点 */
+@media (min-width: 768px) { :root.layout-wide .ar-read { max-width: 700px; margin-left: auto; margin-right: auto; } :root.layout-wide .ar-p3 .ar-top[class] { padding-top: calc(var(--u) * 62); } :root.layout-wide .ar-p3 .ar-read > .ar-top[class] { padding-top: 0; } }

@@ -21,8 +21,8 @@ const SPIN = { type: 'spring' as const, stiffness: 120, damping: 17 };
 
 // ── 场景 ────────────────────────────────────────────────────────────────────
 
-/** 半日半月的面具：外圈的芒每翻一张牌转一格 */
-const Mask = ({ index }: { index: number }) => (
+/** 半日半月的面具：外圈的芒每翻一张牌转一格。星象页的底板上也有一枚 */
+export const Mask = ({ index }: { index: number }) => (
   <span className="bw-mask">
     <svg viewBox="0 0 200 200"><path className="m-day" d="M100 2a98 98 0 0 0 0 196Z" /></svg>
     <motion.svg viewBox="0 0 200 200" initial={false} animate={{ rotate: index * 15 }} transition={SPIN}><path className="m-ray" d={SUN_RAYS} /></motion.svg>
@@ -31,7 +31,7 @@ const Mask = ({ index }: { index: number }) => (
 );
 
 /** 每块切面一个 class，颜色在 bond-wall.css 里 */
-const FACETS = {
+export const FACETS = {
   p3: ['M-30 210 180-20H330L86 330Z', 'M120 230 320 10 430 120V330L250 420Z', 'M-20 330 120 200 230 300 70 452-20 420Z', 'M138 404 262 314 336 404Z', 'M0 474 390 330V600H0Z', 'M0 474 150 418 212 600H0Z'],
   p4: ['M0 0H128L195 150 62 236 0 116Z', 'M390 0H262L195 150 328 236 390 116Z', 'M128 0H262L195 150Z', 'M0 236 104 330 0 424Z', 'M390 206 286 318 390 440Z', 'M195 316 372 600H18Z', 'M195 316 286 462 195 600 104 462Z'],
   p5: ['M-10 158 116 122 118 114 400 40V322L246 356 244 364-10 424Z', 'M-10 178 180 128 90 398-10 420Z', 'M-10 428 214 377 216 370 400 327V333L218 378 216 385-10 440Z', 'M300 600 390 498V600Z', 'M0 0H92L0 58Z'],

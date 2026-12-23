@@ -19,7 +19,7 @@ const HOW = [
 const SHOWS: Record<string, number> = {
   'components/ImageLightbox.tsx': 1,
   'components/annual/YearRecapStage.tsx': 1,
-  'components/astrology/FateGlimpse.tsx': 3,
+  'components/astrology/FateGlimpse.tsx': 2,
   'components/battle/AwakeningOverlay.tsx': 1,
   'components/battle/BattleModal.tsx': 1,
   'components/battle/FinalBossFinale.tsx': 3,

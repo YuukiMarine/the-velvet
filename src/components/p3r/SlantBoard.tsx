@@ -7,14 +7,14 @@ import { wordEm } from '@/components/cheer/fit';
 import { boardProps, useUiChannel } from '@/ui/useUiChannel';
 import './slantBoard.css';
 
-export const SlantBoard = ({ word, bed, className = '', children }: { word: string; /** 板面上的画，不给就是格子 */ bed?: ReactNode; className?: string; children: ReactNode }) => {
+export const SlantBoard = ({ word, bed, className = '', children }: { /** 骑在上沿上的大词；星象页的牌会站到那里，就不写 */ word?: string; /** 板面上的画，不给就是格子 */ bed?: ReactNode; className?: string; children: ReactNode }) => {
   const channel = useUiChannel();
   if (channel !== 'p3') return <>{children}</>;
   return (
     <div {...boardProps(channel, `bd-p3 ${className}`)}>
       <div aria-hidden className="bd-bed">
         <div><i /><b>{bed ?? <u />}</b></div>
-        <span className="bd-word" style={{ '--w': Math.min(58, 224 / wordEm(word)).toFixed(1) } as CSSProperties}><em>{word}</em><em>{word}</em></span>
+        {word && <span className="bd-word" style={{ '--w': Math.min(58, 224 / wordEm(word)).toFixed(1) } as CSSProperties}><em>{word}</em><em>{word}</em></span>}
       </div>
       {children}
     </div>

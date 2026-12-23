@@ -316,6 +316,11 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--rt-suit': '#6dffb0',
       '--rt-sun': '#1a9a80',
     } },
+    { at: '.ar-p3', dark: false, vars: {
+      '--ar-key-ink': '#ffffff',
+      '--ar-shade': '0 12px 24px rgba(0, 0, 40, .42)',
+      '--ar-lit': '0 0 0 2.5px #ffffff, 0 0 34px 7px var(--rt-suit)',
+    } },
     { at: '.aw-p3', dark: false, vars: {
       '--aw-navy': '#04042e',
       '--aw-blue': '#0b14d8',
@@ -358,6 +363,16 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--bd3-ghost': '#07302e',
       '--bd3-word': '#3f6a72',
       '--bd3-frame': '#e4fff4',
+    } },
+    { at: '.bd-p3.ar-board', dark: false, vars: {
+      '--bd3-board': '#03063c',
+      '--ar-strip': '#0c1674',
+      '--ar-rule': 'rgba(120, 160, 255, .28)',
+    } },
+    { at: '.bd-p3.ar-board', dark: true, vars: {
+      '--bd3-board': '#021113',
+      '--ar-strip': '#0a3a3a',
+      '--ar-rule': 'rgba(130, 235, 185, .22)',
     } },
     { at: '.bd-p3.bd-night', dark: false, vars: {
       '--bd3-board': '#050f22',
@@ -1789,6 +1804,23 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--rt-frame': '#8d86b8',
       '--rt-frame2': '#453c78',
     } },
+    { at: '.ar-p4', dark: false, vars: {
+      '--ar-hot': '#a34a00',
+      '--ar-key': '#393938',
+      '--ar-key-ink': '#fff200',
+      '--ar-slip': '#fff8d8',
+      '--ar-slip-ink': '#2f2c26',
+      '--ar-slip-top': '#e8641b',
+      '--ar-shade': '6px 9px 0 -2px rgba(70, 48, 0, .3)',
+      '--ar-lit': '9px 12px 0 -2px rgba(70, 48, 0, .3)',
+    } },
+    { at: '.ar-p4', dark: true, vars: {
+      '--ar-hot': '#ffd75e',
+      '--ar-key': '#150b33',
+      '--ar-key-ink': '#ffe45c',
+      '--ar-shade': '6px 9px 0 -2px rgba(10, 4, 34, .5)',
+      '--ar-lit': '9px 12px 0 -2px rgba(10, 4, 34, .5)',
+    } },
     { at: '.aw-p4', dark: false, vars: {
       '--aw-deep': '#3a2205',
       '--aw-mid': '#c17d0c',
@@ -3168,6 +3200,15 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--rt-grid': '#a00006',
       '--rt-suit': '#ffffff',
       '--rt-num': '#ffffff',
+    } },
+    { at: '.ar-p5', dark: false, vars: {
+      '--ar-hot': '#c00008',
+      '--ar-key': '#050505',
+      '--ar-key-ink': '#ffffff',
+      '--ar-slip': '#fdfcfa',
+      '--ar-slip-ink': '#c00008',
+      '--ar-shade': '6px 8px 0 #000000',
+      '--ar-lit': '9px 11px 0 #000000',
     } },
     { at: '.aw-p5', dark: false, vars: {
       '--aw-ink': '#000000',

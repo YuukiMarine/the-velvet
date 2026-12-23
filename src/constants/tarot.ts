@@ -1,3 +1,4 @@
+import { copyTable } from '@/i18n/core';
 import type { MarkName } from '@/ui/marks';
 import type { AttributeId, Fortune } from '@/types';
 import { TAROT_REFLECTIONS } from './tarotReflections';
@@ -570,29 +571,29 @@ export const TAROT_BY_ID: Record<string, TarotCardData> = Object.fromEntries(
 // ── 牌阵（中长期占卜按周期切换） ────────────────────────────
 export type LongReadingPeriod = 'recent' | 'midterm' | 'longterm';
 
-export const SPREAD_POSITIONS: Record<LongReadingPeriod, [string, string, string]> = {
+export const SPREAD_POSITIONS: Record<LongReadingPeriod, [string, string, string]> = copyTable({
   recent:   ['昨日', '今日', '明日'],
   midterm:  ['现状', '阻碍', '方向'],
   longterm: ['根基', '进程', '结果'],
-};
+});
 
 /**
  * 长远档的「底色」位（v2.7.0.6）：客人长按"注入命运的波纹"抽出的一张大阿卡纳，
  * 排在牌阵第一位，与三张一起翻开。它不预测结果，只给这段时期的氛围与基调。
  * 老记录 picked 仍是三张，按 count 判断即可兼容。
  */
-export const BASE_POSITION = '底色';
+export const BASE_POSITION = copyTable('底色');
 export const periodHasBase = (period: LongReadingPeriod): boolean => period === 'longterm';
 export function spreadPositionsFor(period: LongReadingPeriod, count: number): string[] {
   const base = SPREAD_POSITIONS[period] as readonly string[];
   return count === base.length + 1 ? [BASE_POSITION, ...base] : [...base];
 }
 
-export const PERIOD_LABELS: Record<LongReadingPeriod, { label: string; hint: string; days: string }> = {
+export const PERIOD_LABELS: Record<LongReadingPeriod, { label: string; hint: string; days: string }> = copyTable({
   recent:   { label: '最近',       hint: '这几天的走向',     days: '未来 2–3 天' },
   midterm:  { label: '一段时间',   hint: '几周内的脉络',     days: '2–4 周' },
   longterm: { label: '长远打算',   hint: '月或更久的长期',   days: '数月以上' },
-};
+});
 
 // ── 工具函数 ────────────────────────────────────────────────
 
@@ -684,42 +685,13 @@ export function inferFortune(cardId: string, orientation: TarotOrientation): For
 
 export const FORTUNE_ORDER: Fortune[] = ['great', 'good', 'small', 'bad'];
 
-export interface FortuneMeta {
-  label: string;
-  icon: string;
-  accent: string;     // 前景/描边色
-  ring: string;       // box-shadow 色（含透明度）
-  /** Tailwind 渐变背景类（浅/深色态） */
-  bgClass: string;
-  borderClass: string;
-  textClass: string;
-}
+export interface FortuneMeta { label: string; /** 桌面小组件上那枚签的颜色 */ accent: string }
 
 export const FORTUNE_META: Record<Fortune, FortuneMeta> = {
-  great: {
-    label: '大吉', icon: '✨', accent: '#D4AF37', ring: 'rgba(212,175,55,0.45)',
-    bgClass: 'bg-gradient-to-br from-amber-100 to-yellow-100 dark:from-amber-900/40 dark:to-yellow-900/30',
-    borderClass: 'border-amber-300 dark:border-amber-600/60',
-    textClass: 'text-amber-800 dark:text-amber-200',
-  },
-  good: {
-    label: '中吉', icon: '🌿', accent: '#10B981', ring: 'rgba(16,185,129,0.35)',
-    bgClass: 'bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-900/25 dark:to-teal-900/15',
-    borderClass: 'border-emerald-200 dark:border-emerald-700/60',
-    textClass: 'text-emerald-800 dark:text-emerald-200',
-  },
-  small: {
-    label: '小吉', icon: '🕊', accent: '#3B82F6', ring: 'rgba(59,130,246,0.30)',
-    bgClass: 'bg-gradient-to-br from-sky-50 to-indigo-50 dark:from-sky-900/25 dark:to-indigo-900/15',
-    borderClass: 'border-sky-200 dark:border-sky-700/60',
-    textClass: 'text-sky-800 dark:text-sky-200',
-  },
-  bad: {
-    label: '凶', icon: '⚠', accent: '#B91C1C', ring: 'rgba(185,28,28,0.35)',
-    bgClass: 'bg-gradient-to-br from-rose-50 to-red-50 dark:from-rose-950/40 dark:to-red-950/30',
-    borderClass: 'border-rose-200 dark:border-rose-700/60',
-    textClass: 'text-rose-800 dark:text-rose-200',
-  },
+  great: { label: copyTable('大吉'), accent: '#D4AF37' },
+  good: { label: copyTable('中吉'), accent: '#10B981' },
+  small: { label: copyTable('小吉'), accent: '#3B82F6' },
+  bad: { label: copyTable('凶'), accent: '#B91C1C' },
 };
 
 /** 正位 [1.7, 2.0]，逆位 [1.5, 1.7]（逆位倍率略低） */

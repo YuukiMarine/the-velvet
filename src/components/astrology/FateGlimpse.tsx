@@ -1,28 +1,19 @@
 /**
- * FateGlimpse — 「窥探命运」（v2.7）：七日连星 + 总占卜仪式。
+ * FateGlimpse — 「窥探命运」的全屏仪式（v2.7）。入口（七日连星）在 SevenDays.tsx。
  *
- * 组成：
- *   · FateGlimpseSection —— 挂在「今日塔罗」tab 下方的七日收集区：
- *     七个日槽（已抽=迷你牌面 / 未抽=虚线空位）、进度与状态、入口按钮。
- *   · FateRitual —— 全屏仪式 overlay（portal）：
- *     七张牌上四下三入场 → 中央命运卡背 → **长按**蓄力（魔法阵生长 + 粒子上升 +
- *     四角星迸现，松手回退）→ 蓄满翻面 → 结语烫印在牌上，总结/展望/建议依次展开，
- *     并降下 3 天 buff（战场伤害 +10% / 每日首次记录 +1 点）。
- *   · 总占卜本身跑在 utils/tarotJobs 的后台任务里（第 4 轮）：弹层关掉不中止，
- *     写完就落库、祝福就生效，回来直接看；截断可「接着写」。
+ *   七张牌上四下三入场 → 中央命运卡背 → **长按**蓄力（魔法阵生长 + 粒子上升 + 四角星迸现，松手回退）
+ *   → 蓄满翻面 → 结语烫印在牌上，总结/展望/建议依次展开，并降下 3 天 buff（战场伤害 +10% / 每日首次记录 +1 点）。
+ *   总占卜本身跑在 utils/tarotJobs 的后台任务里（第 4 轮）：弹层关掉不中止，写完就落库、祝福就生效，回来直接看；截断可「接着写」。
  *
- * 视觉刻意独立于三频道：仪式发生在「房间之外的命运空间」——深靛蓝星空 + 鎏金，
- * 全频道一致（这里本来就是靛蓝色房间的底色）。D0（校直/低机能）下粒子与星屑静默、
- * 长按缩短，仪式仍完整可用。
+ * 视觉刻意独立于三频道：仪式发生在「房间之外的命运空间」——深靛蓝星空 + 鎏金，全频道一致。
+ * D0（校直/低机能）下粒子与星屑静默、长按缩短，仪式仍完整可用。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
-import DOMPurify from 'dompurify';
 import { CrossIcon } from '@/components/icons';
-import { IconMark } from '@/ui/Mark';
-import { useAppStore, toLocalDateKey } from '@/store';
-import { TAROT_BY_ID, FORTUNE_META, inferFortune } from '@/constants/tarot';
+import { useAppStore } from '@/store';
+import { TAROT_BY_ID } from '@/constants/tarot';
 import { DailyDivination, FateGlimpse, FateGlimpseDay } from '@/types';
 import { CardBack } from './CardBack';
 import { TarotCardSVG } from './TarotCardSVG';
@@ -30,368 +21,27 @@ import type { FateGlimpseAIResult } from '@/utils/fateGlimpseAI';
 import {
   useTarotJobs, startFateJob, continueFateJob, resolveFateOffline, ackFateJob, TAROT_CONTINUE_LIMIT,
 } from '@/utils/tarotJobs';
-import { useWatchAIJob, useAIJobFocus, consumeAIJobFocus } from '@/utils/aiJobs';
+import { useWatchAIJob } from '@/utils/aiJobs';
 import { useThinkProgress } from '@/utils/thinkProgress';
 import { ThinkingCircle } from './ThinkingCircle';
-import { renderMarkdown } from '@/utils/markdown';
 import { playSound, triggerLightHaptic } from '@/utils/feedback';
 import { useBoldness } from '@/utils/boldness';
 import { useDialogBase } from '@/ui/dialog/base';
-import { useUiChannel } from '@/ui/useUiChannel';
-import { slantClip } from '@/components/p3r/kit';
-import { roughQuad } from '@/components/p5r/kit';
 import { zClass } from '@/utils/zIndex';
 import { latinName } from '@/i18n/core';
 
 const GOLD = '#d4af37';
 const GOLD_SOFT = 'rgba(212,175,55,0.55)';
 const INK_STAGE = 'radial-gradient(120% 90% at 50% 30%, #1c1548 0%, #120e33 46%, #080617 100%)';
-const WEEKDAY_CN = ['日', '一', '二', '三', '四', '五', '六'];
 
-type FateWindowState = Awaited<ReturnType<ReturnType<typeof useAppStore.getState>['getFateWindow']>>;
-
-// ══════════════════════════════════════════════════════════════════
-// 收集区（挂在「今日塔罗」下方；抽完今日的牌才现身）
-// ══════════════════════════════════════════════════════════════════
-
-/**
- * 收集区皮肤：跟随频道语言 + 夜间模式（配色全走 CSS 变量，夜间由
- * index.css 的 .dark[data-ui-channel=*] 覆盖自动翻转；P5 黑舞台恒定）。
- * 仪式 overlay 刻意不套频道皮——那是「房间之外的命运空间」，全频道同一副深靛蓝。
- */
-interface SectionSkin {
-  ink: string;
-  sub: string;
-  accent: string;
-  accentInk: string;
-  faint: string;
-  shellClass: string;
-  shellStyle: React.CSSProperties;
-  btnStyle: React.CSSProperties;
-  chipStyle: React.CSSProperties;
-}
-
-const sectionSkin = (channel: string): SectionSkin => {
-  if (channel === 'p3') {
-    return {
-      ink: 'var(--p3r-ink, #0a1230)',
-      sub: 'var(--p3r-ink-soft, #3d4a66)',
-      accent: 'var(--p3r-blue, #1b57ff)',
-      accentInk: '#ffffff',
-      faint: 'var(--p3r-cyan-pale, #cfeaf6)',
-      shellClass: 'px-4 pb-4 pt-3.5',
-      shellStyle: { background: 'var(--p3r-panel, #ffffff)', clipPath: slantClip(14), boxShadow: '0 14px 30px rgba(38,96,140,0.14)' },
-      btnStyle: { background: 'var(--p3r-blue, #1b57ff)', color: '#ffffff', clipPath: slantClip(10) },
-      chipStyle: { background: 'var(--p3r-cyan-pale, #cfeaf6)', color: 'var(--p3r-blue-deep, #0a3bd6)', clipPath: slantClip(8) },
-    };
-  }
-  if (channel === 'p4') {
-    return {
-      ink: 'var(--ui-ink, #131313)',
-      sub: 'var(--ui-muted, rgba(19,19,19,0.62))',
-      accent: 'var(--p4-orange, #f9a11b)',
-      accentInk: '#131313',
-      faint: 'rgba(19,19,19,0.10)',
-      shellClass: 'rounded-[18px] px-4 pb-4 pt-3.5',
-      shellStyle: { background: 'var(--ui-paper, #fff6d0)', boxShadow: '0 5px 0 rgba(19,19,19,0.15)' },
-      btnStyle: { background: 'var(--p4-orange, #f9a11b)', color: '#131313', borderRadius: 14 },
-      chipStyle: { background: 'rgba(var(--p4-orange-rgb,249,161,27),0.2)', color: 'var(--ui-ink, #131313)', borderRadius: 9999 },
-    };
-  }
-  if (channel === 'p5') {
-    return {
-      ink: '#050505',
-      sub: '#494540',
-      accent: 'var(--p5-red, #c00008)',
-      accentInk: 'var(--p5-paper, #f0e9df)',
-      faint: 'var(--p5-paper-dim, #dcd4c4)',
-      shellClass: 'p5-paper px-4 pb-4 pt-3.5',
-      shellStyle: { background: 'var(--p5-paper, #f0e9df)', clipPath: roughQuad(611, 5), boxShadow: '0 0 0 2.5px #050505, 5px 6px 0 #000000' },
-      btnStyle: { background: 'var(--p5-red, #c00008)', color: 'var(--p5-paper, #f0e9df)', clipPath: 'polygon(8px 2px, calc(100% - 2px) 0, calc(100% - 10px) calc(100% - 2px), 0 100%)', boxShadow: '0 0 0 2px #050505' },
-      chipStyle: { background: '#050505', color: 'var(--p5-paper, #f0e9df)', clipPath: 'polygon(4px 1px, calc(100% - 1px) 3px, calc(100% - 5px) calc(100% - 1px), 0 calc(100% - 3px))' },
-    };
-  }
-  return {
-    ink: 'var(--ui-ink, #1f2937)',
-    sub: 'var(--ui-muted, #6b7280)',
-    accent: 'var(--color-primary, #6366f1)',
-    accentInk: '#ffffff',
-    faint: 'rgba(99,102,241,0.12)',
-    shellClass: 'rounded-2xl border border-gray-200 dark:border-gray-700/60 px-4 pb-4 pt-3.5',
-    shellStyle: { background: 'var(--ui-paper, #ffffff)' },
-    btnStyle: { background: 'var(--color-primary, #6366f1)', color: '#ffffff', borderRadius: 14 },
-    chipStyle: { background: 'rgba(var(--color-primary-rgb, 99 102 241) / 0.14)', color: 'var(--color-primary, #6366f1)', borderRadius: 9999 },
-  };
-};
-
-export function FateGlimpseSection() {
-  const fateGlimpses = useAppStore(s => s.fateGlimpses);
-  const dailyDivination = useAppStore(s => s.dailyDivination);
-  const getFateWindow = useAppStore(s => s.getFateWindow);
-  const getActiveFateBuff = useAppStore(s => s.getActiveFateBuff);
-  const channel = useUiChannel();
-  const sk = sectionSkin(channel);
-
-  const [win, setWin] = useState<FateWindowState | null>(null);
-  const [ritual, setRitual] = useState<null | { mode: 'new' } | { mode: 'review'; glimpse: FateGlimpse }>(null);
-  // 关一次换一个号：淡出还没播完又点开，要的是新的一场，不是把正在退场的那场拉回来
-  const round = useRef(0);
-  const [dayDetail, setDayDetail] = useState<DailyDivination | null>(null);
-
-  const today = toLocalDateKey();
-  const drawnToday = !!dailyDivination && dailyDivination.date === today;
-
-  // 第 27 批：顶部横幅 / 通知「窥探命运写好了」点开 → 直接把仪式拉起来（任务在 tarotJobs 里，仪式只是接上它）
-  const jobFocus = useAIJobFocus(st => st.request);
-  useEffect(() => {
-    if (!drawnToday) return;
-    if (consumeAIJobFocus(['fate'])) setRitual({ mode: 'new' });
-  }, [jobFocus, drawnToday]);
-
-  useEffect(() => {
-    if (!drawnToday) return;
-    let alive = true;
-    void getFateWindow().then(w => { if (alive) setWin(w); });
-    return () => { alive = false; };
-    // 今日抽卡完成 / 新窥探保存后重查窗口
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [drawnToday, dailyDivination?.id, fateGlimpses.length]);
-
-  // 抽完今日的牌，七日连星才现身（用户口径：窗口只出现在抽取卡牌之后）
-  if (!drawnToday) return null;
-
-  const buff = getActiveFateBuff();
-  const buffDaysLeft = buff
-    ? Math.max(1, Math.round((Date.parse(buff.buffEnd) - Date.parse(today)) / 86400_000) + 1)
-    : 0;
-  const drawnCount = win ? win.days.filter(d => d.drawn).length : 0;
-
-  return (
-    <div className="mt-6">
-      <div className={`relative overflow-hidden ${sk.shellClass}`} style={sk.shellStyle}>
-        {/* 头部 */}
-        <div className="relative flex items-center justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <FourStar size={13} color={sk.accent} />
-              <span className="text-[13px] font-black tracking-[0.2em]" style={{ color: sk.ink }}>七日连星</span>
-            </div>
-            <div className="mt-0.5 text-[10px] font-bold tracking-[0.14em]" style={{ color: sk.sub }}>
-              GLIMPSE OF FATE · {drawnCount}/7
-            </div>
-          </div>
-          {buff && (
-            <div className="px-2.5 py-1 text-[10px] font-black" style={sk.chipStyle}>
-              祝福生效中 · 余 {buffDaysLeft} 天
-            </div>
-          )}
-        </div>
-
-        {/* 七个日槽（点已抽的卡面 → 查看那天的解读） */}
-        <div className="relative mt-3 flex items-end justify-between gap-1">
-          {(win?.days ?? Array.from({ length: 7 }, () => ({ date: '', drawn: null as DailyDivination | null }))).map((d, i) => (
-            <DaySlot key={i} date={d.date} drawn={d.drawn} isToday={d.date === today} sk={sk} onOpen={setDayDetail} />
-          ))}
-        </div>
-
-        {/* 状态行 / 入口 */}
-        <div className="relative mt-3.5">
-          {buff ? (
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] leading-relaxed" style={{ color: sk.sub }}>
-                命运的祝福生效中：战场伤害 +10%，每日首次记录 +1 点。七日计数已重新开始。
-              </p>
-              <button
-                type="button"
-                onClick={() => setRitual({ mode: 'review', glimpse: buff })}
-                className="shrink-0 px-3 py-1.5 text-[11px] font-black"
-                style={sk.btnStyle}
-              >
-                查看解读
-              </button>
-            </div>
-          ) : win?.eligible ? (
-            <motion.button
-              type="button"
-              onClick={() => setRitual({ mode: 'new' })}
-              whileTap={{ scale: 0.97 }}
-              className="relative block w-full overflow-hidden py-3 text-center text-[15px] font-black tracking-[0.3em]"
-              style={sk.btnStyle}
-            >
-              {/* 流光扫过 */}
-              <motion.span
-                aria-hidden
-                className="absolute inset-y-0 w-16"
-                style={{ background: 'linear-gradient(100deg, transparent, rgba(255,255,255,0.45), transparent)' }}
-                animate={{ left: ['-20%', '120%'] }}
-                transition={{ repeat: Infinity, duration: 2.4, ease: 'easeInOut', repeatDelay: 1.2 }}
-              />
-              窥 探 命 运
-            </motion.button>
-          ) : (
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] leading-relaxed" style={{ color: sk.sub }}>
-                连续七日抽取每日塔罗，七星连缀之时，可窥探一次命运。
-              </p>
-              {win?.lastGlimpse && (
-                <button
-                  type="button"
-                  onClick={() => setRitual({ mode: 'review', glimpse: win.lastGlimpse! })}
-                  className="shrink-0 px-3 py-1.5 text-[11px] font-black"
-                  style={sk.chipStyle}
-                >
-                  回顾上次
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-
-      <AnimatePresence>
-        {ritual && win && (
-          <FateRitual
-            key={round.current}
-            mode={ritual.mode}
-            window={win}
-            glimpse={ritual.mode === 'review' ? ritual.glimpse : null}
-            onClose={() => { round.current += 1; setRitual(null); }}
-          />
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {dayDetail && <DayDetailSheet key={dayDetail.id} d={dayDetail} sk={sk} onClose={() => setDayDetail(null)} />}
-      </AnimatePresence>
-    </div>
-  );
-}
-
-/** 单个日槽：已抽 = 迷你牌面（可点开当日解读）；未抽/未到 = 虚线空位（今日高亮） */
-function DaySlot({ date, drawn, isToday, sk, onOpen }: {
-  date: string; drawn: DailyDivination | null; isToday: boolean; sk: SectionSkin;
-  onOpen: (d: DailyDivination) => void;
-}) {
-  const card = drawn ? TAROT_BY_ID[drawn.cardId] : null;
-  const d = date ? new Date(`${date}T12:00:00`) : null;
-  const label = d ? (isToday ? '今日' : `${d.getMonth() + 1}/${d.getDate()}`) : '·';
-  return (
-    <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
-      {card && drawn ? (
-        <motion.button
-          type="button"
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          whileTap={{ scale: 0.92 }}
-          onClick={() => onOpen(drawn)}
-          aria-label={`查看 ${label} 的塔罗解读`}
-          className="cursor-pointer"
-        >
-          <TarotCardSVG card={card} orientation={drawn.orientation} width={36} staticCard showOrientationTag={false} />
-        </motion.button>
-      ) : (
-        <div
-          className="flex h-[58px] w-[36px] items-center justify-center rounded-[5px]"
-          style={{
-            border: `1.5px dashed ${isToday ? sk.accent : sk.faint}`,
-            background: isToday ? sk.faint : 'transparent',
-          }}
-        >
-          <FourStar size={9} color={isToday ? sk.accent : sk.faint} />
-        </div>
-      )}
-      <span className="text-[9px] font-bold" style={{ color: isToday ? sk.accent : sk.sub }}>
-        {label}{d && !isToday ? ` 周${WEEKDAY_CN[d.getDay()]}` : ''}
-      </span>
-    </div>
-  );
-}
-
-/** 当日塔罗回看（点日槽卡面弹出）：牌面 + 运势 + 建议 + 当日解读全文 */
-function DayDetailSheet({ d, sk, onClose }: { d: DailyDivination; sk: SectionSkin; onClose: () => void }) {
-  const attributeNames = useAppStore(s => s.settings.attributeNames);
-  const card = TAROT_BY_ID[d.cardId];
-  const { ref } = useDialogBase(useIsPresent() && !!card, onClose);
-  if (!card || typeof document === 'undefined') return null;
-  const date = new Date(`${d.date}T12:00:00`);
-  const fortune = d.fortune ?? inferFortune(d.cardId, d.orientation);
-  const fm = FORTUNE_META[fortune];
-  return createPortal(
-    <motion.div
-      ref={ref}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.2 }}
-      className={`fixed inset-0 ${zClass.modal} flex items-end justify-center bg-black/55 outline-none sm:items-center`}
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label="当日塔罗回看"
-    >
-      <motion.div
-        initial={{ y: 40, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        exit={{ y: 40 }}
-        transition={{ type: 'spring', damping: 26, stiffness: 300 }}
-        className={`max-h-[82vh] w-full max-w-md overflow-y-auto overscroll-contain ${sk.shellClass} !pt-4`}
-        style={{ ...sk.shellStyle, clipPath: undefined }}
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="text-[10px] font-bold tracking-[0.18em]" style={{ color: sk.sub }}>
-              {date.getMonth() + 1}/{date.getDate()} · 周{WEEKDAY_CN[date.getDay()]}
-            </div>
-            <div className="mt-0.5 text-[17px] font-black" style={{ color: sk.ink }}>
-              {card.name}{d.orientation === 'reversed' ? ' · 逆位' : ' · 正位'}
-            </div>
-          </div>
-          <button type="button" onClick={onClose} aria-label="关闭" className="p-2" style={{ color: sk.sub }}><CrossIcon className="h-3.5 w-3.5" /></button>
-        </div>
-
-        <div className="mt-3 flex gap-4">
-          <div className="shrink-0">
-            <TarotCardSVG card={card} orientation={d.orientation} width={104} staticCard showOrientationTag={false} />
-          </div>
-          <div className="min-w-0 flex-1 space-y-2">
-            <div className="inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-black" style={sk.chipStyle}>
-              <IconMark icon={fm.icon} size={13} /><span>{fm.label}</span>
-            </div>
-            <div className="text-[11px] font-bold" style={{ color: sk.sub }}>
-              当日加成：{attributeNames[d.effect.attribute]} × {d.effect.multiplier}
-            </div>
-            {d.advice && (
-              <p className="text-[12px] leading-relaxed" style={{ color: sk.ink }}>{d.advice}</p>
-            )}
-          </div>
-        </div>
-
-        {d.narration && (
-          <div className="mt-3 border-t pt-3" style={{ borderColor: sk.faint }}>
-            <div className="mb-1.5 text-[10px] font-black tracking-[0.2em]" style={{ color: sk.sub }}>当日解读</div>
-            <div
-              className="prose-sm text-[12.5px] leading-relaxed"
-              style={{ color: sk.ink }}
-              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(renderMarkdown(d.narration)) }}
-            />
-          </div>
-        )}
-      </motion.div>
-    </motion.div>,
-    document.body,
-  );
-}
-
-// ══════════════════════════════════════════════════════════════════
-// 仪式 overlay
-// ══════════════════════════════════════════════════════════════════
+export type FateWindowState = Awaited<ReturnType<ReturnType<typeof useAppStore.getState>['getFateWindow']>>;
 
 const HOLD_MS = 2200;
 const HOLD_MS_D0 = 600;
 
 type RitualStage = 'gather' | 'await' | 'flipping' | 'revealed';
 
-function FateRitual({
+export function FateRitual({
   mode, window: win, glimpse, onClose,
 }: {
   mode: 'new' | 'review';
@@ -549,7 +199,7 @@ function FateRitual({
       className={`fixed inset-0 ${zClass.modal} overflow-y-auto overscroll-contain outline-none`}
       style={{ background: INK_STAGE }}
     >
-      <MiniStars seed={23} count={64} fixed />
+      <MiniStars seed={23} count={64} />
 
       {/* 关闭 */}
       <button
@@ -804,7 +454,7 @@ function FourStar({ size, color, className }: { size: number; color: string; cla
 }
 
 /** 星屑背景（确定性伪随机，不闪帧） */
-function MiniStars({ seed, count, fixed }: { seed: number; count: number; fixed?: boolean }) {
+function MiniStars({ seed, count }: { seed: number; count: number }) {
   const stars = useMemo(() => {
     let s = seed;
     const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
@@ -813,7 +463,7 @@ function MiniStars({ seed, count, fixed }: { seed: number; count: number; fixed?
     }));
   }, [seed, count]);
   return (
-    <svg aria-hidden className={`${fixed ? 'fixed' : 'absolute'} inset-0 h-full w-full`} style={{ pointerEvents: 'none' }} preserveAspectRatio="none" viewBox="0 0 100 100">
+    <svg aria-hidden className="fixed inset-0 h-full w-full" style={{ pointerEvents: 'none' }} preserveAspectRatio="none" viewBox="0 0 100 100">
       {stars.map((st, i) => (
         <circle key={i} cx={st.x} cy={st.y} r={st.r * 0.16} fill="#efe6c8" opacity={st.o} />
       ))}

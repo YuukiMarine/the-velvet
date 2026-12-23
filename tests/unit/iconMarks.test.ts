@@ -9,7 +9,6 @@ import { MARKS } from '@/ui/marks';
 import { markOf } from '@/ui/Mark';
 import { ACHIEVEMENTS, STATUS_LABELS } from '@/constants';
 import { STATUS_PRESETS } from '@/constants/profileStatus';
-import { FORTUNE_META } from '@/constants/tarot';
 import { ACTION_META } from '@/utils/navigatorRegistry';
 
 const ROOT = join(__dirname, '../../src');
@@ -32,7 +31,7 @@ describe('图标是画出来的', () => {
   it('自带数据里的表情都有对应的图形', () => {
     const icons = [
       ...ACHIEVEMENTS.map((a) => a.icon), ...Object.values(STATUS_LABELS).map((s) => s.icon), ...STATUS_PRESETS.map((s) => s.emoji),
-      ...Object.values(FORTUNE_META).map((f) => f.icon), ...Object.values(ACTION_META).map((a) => a.icon),
+      ...Object.values(ACTION_META).map((a) => a.icon),
     ];
     expect([...new Set(icons)].filter((i) => !markOf(i))).toEqual([]);
   });

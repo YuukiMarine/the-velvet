@@ -20,7 +20,7 @@ interface Props {
   /** 0..1 的预估进度 */
   progress: number;
   size?: number;
-  /** 阵图主色（hex），默认塔罗金 */
+  /** 阵图主色：任何 CSS 颜色都行，默认塔罗金。要淡的地方都用描边透明度，不拆颜色 */
   color?: string;
   /** 阵图下方的一行状态语 */
   label?: string;
@@ -29,15 +29,9 @@ interface Props {
   /** 状态语颜色；默认取主色 85% 透明 */
   textColor?: string;
   variant?: 'spokes' | 'hexagram' | 'pentagram';
+  /** 只要图：状态语和百分比由外面写（读屏照样念 label） */
+  bare?: boolean;
 }
-
-/** '#rrggbb' → 'rgba(r,g,b,a)'；非 hex 原样返回（交给调用方保证可读） */
-const withAlpha = (hex: string, a: number): string => {
-  const m = /^#([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m) return hex;
-  const n = parseInt(m[1], 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
-};
 
 /** 四角星路径（✦），中心 (cx,cy)，半径 r */
 const fourStar = (cx: number, cy: number, r: number): string => {
@@ -62,6 +56,7 @@ export function ThinkingCircle({
   showPercent = true,
   textColor,
   variant = 'spokes',
+  bare = false,
 }: Props) {
   const d0 = !useBoldness();
   const p = clamp01(Number.isFinite(progress) ? progress : 0);
@@ -69,8 +64,7 @@ export function ThinkingCircle({
   const R = size * 0.46;
   const circ = 2 * Math.PI * R;
   const ticks = useMemo(() => Array.from({ length: 24 }, (_, i) => (i / 24) * Math.PI * 2), []);
-  const soft = withAlpha(color, 0.55);
-  const glow = 2 + p * 9;
+  const glow = 1 + p * 5;
   const hex = variant === 'hexagram';
   const penta = variant === 'pentagram';
   const star = hex || penta;
@@ -121,13 +115,13 @@ export function ThinkingCircle({
         animate={d0 ? undefined : { rotate: 360 }}
         transition={d0 ? undefined : { repeat: Infinity, duration: 28, ease: 'linear' }}
         style={{
-          filter: `drop-shadow(0 0 ${glow}px ${soft})`,
+          filter: `drop-shadow(0 0 ${glow}px ${color})`,
           // 星形版（六芒星 / 五角星）：圆圈本身随进度长大
           scale: star ? 0.72 + p * 0.28 : 1,
         }}
       >
         {/* 底环 + 进度弧 */}
-        <circle cx={c} cy={c} r={R} fill="none" stroke={withAlpha(color, 0.18)} strokeWidth={1.5} />
+        <circle cx={c} cy={c} r={R} fill="none" stroke={color} strokeOpacity={0.18} strokeWidth={1.5} />
         <circle
           cx={c} cy={c} r={R} fill="none" stroke={color} strokeWidth={2.5} strokeLinecap="round"
           strokeDasharray={`${p * circ} ${circ}`} transform={`rotate(-90 ${c} ${c})`}
@@ -142,7 +136,7 @@ export function ThinkingCircle({
               key={i}
               x1={c + Math.cos(a) * r1} y1={c + Math.sin(a) * r1}
               x2={c + Math.cos(a) * r2} y2={c + Math.sin(a) * r2}
-              stroke={i / 24 <= p ? color : withAlpha(color, 0.25)}
+              stroke={color} strokeOpacity={i / 24 <= p ? 1 : 0.25}
               strokeWidth={major ? 2 : 1}
             />
           );
@@ -180,7 +174,7 @@ export function ThinkingCircle({
         ) : (
           <>
             {/* 内环 */}
-            <circle cx={c} cy={c} r={size * 0.3} fill="none" stroke={withAlpha(color, 0.5)} strokeWidth={1} strokeDasharray="3 6" />
+            <circle cx={c} cy={c} r={size * 0.3} fill="none" stroke={color} strokeOpacity={0.5} strokeWidth={1} strokeDasharray="3 6" />
             {/* 生长的辐条 */}
             {Array.from({ length: SPOKES }, (_, i) => {
               const a = spokeAngle(i);
@@ -207,7 +201,7 @@ export function ThinkingCircle({
                   key={`c${i}`}
                   x1={c + Math.cos(a1) * rOut} y1={c + Math.sin(a1) * rOut}
                   x2={c + Math.cos(a2) * rOut} y2={c + Math.sin(a2) * rOut}
-                  stroke={withAlpha(color, 0.7)} strokeWidth={1}
+                  stroke={color} strokeOpacity={0.7} strokeWidth={1}
                 />
               );
             })}
@@ -225,8 +219,8 @@ export function ThinkingCircle({
           />
         )}
       </motion.svg>
-      {(label || showPercent) && (
-        <div className="text-[11px] font-semibold tabular-nums" style={{ color: textColor ?? withAlpha(color, 0.85) }}>
+      {!bare && (label || showPercent) && (
+        <div className="text-[12px] font-semibold tabular-nums" style={textColor ? { color: textColor } : { color, opacity: 0.85 }}>
           {label}
           {label && showPercent ? ' · ' : ''}
           {showPercent ? `${Math.round(p * 100)}%` : ''}

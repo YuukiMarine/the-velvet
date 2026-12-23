@@ -9,7 +9,7 @@ import { useNavigatorStore } from '@/store/navigator';
 import { Card, Glyph, HeadBar, HubContext, HubTile, Panel, Row, Say, SearchBox, useJumpToRow, type SearchHit } from './kit';
 import { SettingsFrame } from './Frame';
 import { SEARCH_INDEX, SECTIONS, useSummaries } from './meta';
-import { SettingsNavContext, type SettingsNav, type SettingsSectionId } from './nav';
+import { SettingsNavContext, useAskedSection, type SettingsNav, type SettingsSectionId } from './nav';
 import { AppearanceSection } from './sections/AppearanceSection';
 import { DisplaySection } from './sections/DisplaySection';
 import { GrowthSection } from './sections/GrowthSection';
@@ -41,6 +41,7 @@ export const SettingsHub = () => {
   useEffect(() => { void useNavigatorStore.getState().loadPresets(); }, []);
   const go = (id: SettingsSectionId | null) => { setActive(id); setQuery(''); document.getElementById('root')?.scrollTo({ top: 0 }); };
   const nav: SettingsNav = { aiJump, open: (id, opts) => { setAiJump(!!opts?.aiJump); go(id); jump(opts?.row); } };
+  useAskedSection(nav.open);
   const back = () => { setAiJump(false); go(null); };
   const hits = useMemo(() => findHits(query), [query]);
   const at = SECTIONS.find((s) => s.id === active), Body = active && BODY[active];

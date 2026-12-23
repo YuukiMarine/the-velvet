@@ -9,7 +9,7 @@ import { useAppStore } from '@/store';
 import { Glyph, HeadBar, Section, useJumpToRow, type GlyphName } from './settings/kit';
 import { SettingsFrame } from './settings/Frame';
 import { useSummaries } from './settings/meta';
-import { SettingsNavContext, type SettingsNav, type SettingsSectionId } from './settings/nav';
+import { SettingsNavContext, useAskedSection, type SettingsNav, type SettingsSectionId } from './settings/nav';
 import { LayoutSwitchCard, MusicCard, NightCard, PackCard, SoundCard, ThemeCard } from './settings/sections/AppearanceSection';
 import { BgAnimCard, BgImageCard, BottomBarCard, SidebarCard, SplashCard, WeatherCard } from './settings/sections/DisplaySection';
 import { AttributeNamesCard, CountercurrentCard, LevelsCard } from './settings/sections/GrowthSection';
@@ -36,6 +36,7 @@ export const Settings = () => {
       else window.setTimeout(() => document.querySelector(`[data-settings-section="${slot}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
     },
   };
+  useAskedSection(nav.open);
   const flip = (id: Slot) => { setAiJump(false); setOpen(open === id ? null : id); };
   const list: { id: Slot; label: string; icon: GlyphName; note: string; body: ReactNode }[] = [
     { id: 'theme', label: '主题', icon: 'palette', note: now.appearance.text, body: <><ThemeCard index={0} /><PackCard index={1} /><SoundCard index={2} /><NightCard index={3} /><SidebarCard index={4} /><BottomBarCard index={4} /><BgAnimCard index={5} /><SplashCard index={5} /><WeatherCard index={6} /><BgImageCard index={6} /><MusicCard index={6} /><LayoutSwitchCard index={6} /></> },
