@@ -7,6 +7,7 @@
  *
  * ⚠️ 只允许相对导入（模拟战脚本用 tsx 直跑）。
  */
+import type { MarkName } from '../ui/marks';
 
 export type TowerEventEffect =
   | { kind: 'sessionBuff'; id: string; label: string; addPct: number }  // 本次登塔伤害加算
@@ -41,7 +42,7 @@ export interface TowerEventOption {
 export interface TowerEvent {
   id: string;
   title: string;
-  icon: string;
+  icon: MarkName;
   text: string;
   options: TowerEventOption[];
 }
@@ -50,7 +51,7 @@ export const TOWER_EVENTS: TowerEvent[] = [
   {
     id: 'moonlit-pool',
     title: '月光积水',
-    icon: '💧',
+    icon: 'drop',
     text: '塔层的凹陷处积着一汪月光色的水，水面映出的不是你的脸。',
     options: [
       {
@@ -67,7 +68,7 @@ export const TOWER_EVENTS: TowerEvent[] = [
   {
     id: 'lost-shadow',
     title: '迷途之影',
-    icon: '👤',
+    icon: 'person',
     text: '一只不具敌意的 Shadow蜷在栏杆边，冲你比划着上层的方向。',
     options: [
       {
@@ -84,7 +85,7 @@ export const TOWER_EVENTS: TowerEvent[] = [
   {
     id: 'old-echo',
     title: '旧日回音',
-    icon: '📻',
+    icon: 'radio',
     text: '塔壁里嵌着一台老旧的收音机，沙沙声中隐约是你自己的声音。',
     options: [
       {
@@ -98,7 +99,7 @@ export const TOWER_EVENTS: TowerEvent[] = [
   {
     id: 'broken-stairs',
     title: '断裂的阶梯',
-    icon: '🪜',
+    icon: 'ladder',
     text: '前方的阶梯断了一截，缺口上方隐约可见更高的层面。',
     options: [
       {
@@ -116,7 +117,7 @@ export const TOWER_EVENTS: TowerEvent[] = [
   {
     id: 'shadow-merchant',
     title: '影之商人',
-    icon: '🎭',
+    icon: 'mask',
     text: '穿旧大衣的影子摆开一方小摊，货物在月光下明明灭灭。「拿 SP 来换，不讲价。」',
     options: [
       { label: '小回复剂（15 SP）', costSp: 15, resultText: '苦得像药，但确实管用。（回复 15% 体力）', effects: [{ kind: 'sp', amount: -15 }, { kind: 'hpHealPct', pct: 0.15 }] },
@@ -128,7 +129,7 @@ export const TOWER_EVENTS: TowerEvent[] = [
   {
     id: 'mirror-question',
     title: '镜之自问',
-    icon: '🪞',
+    icon: 'mirror',
     text: '一面立镜拦在路中央，镜中的你开口了：「回答我——关于你自己的问题。」',
     options: [
       {
@@ -142,7 +143,7 @@ export const TOWER_EVENTS: TowerEvent[] = [
   {
     id: 'offering-altar',
     title: '供奉台',
-    icon: '🕯️',
+    icon: 'candle',
     text: '一座矮小的供奉台，凹槽的形状像是在等待某种「代价」。',
     options: [
       {
@@ -157,7 +158,7 @@ export const TOWER_EVENTS: TowerEvent[] = [
   {
     id: 'hourglass',
     title: '时之沙漏',
-    icon: '⏳',
+    icon: 'hourglass',
     text: '悬空的巨大沙漏缓缓倒转，本层的景象在沙粒间隐约重组。',
     options: [
       { label: '翻转沙漏', resultText: '沙粒逆流，本层未探索的道路重新洗牌了。', effects: [{ kind: 'rerollFloor' }] },
@@ -167,7 +168,7 @@ export const TOWER_EVENTS: TowerEvent[] = [
   {
     id: 'lurking-shadow',
     title: '蛰伏之影',
-    icon: '🕳️',
+    icon: 'pit',
     text: '阴影在角落里蠕动——它还没发现你。先下手，还是绕过去？',
     options: [
       {
@@ -185,7 +186,7 @@ export const TOWER_EVENTS: TowerEvent[] = [
     // 批4 接入（批2 挂账）：仅在主影带词缀时有意义——展示层在无词缀时替换为其他事件
     id: 'moon-altar',
     title: '月相祭坛',
-    icon: '🌗',
+    icon: 'halfmoon',
     text: '一座刻着月相刻度的祭坛。异变在心魔身上留下的烙印，似乎可以在这里洗去一枚。',
     options: [
       {
@@ -201,7 +202,7 @@ export const TOWER_EVENTS: TowerEvent[] = [
     // 批4 接入（批2 挂账）：勤勉的试炼——今日完成待办 ≥3 才配领赏（展示层判定）
     id: 'diligence-trial',
     title: '勤勉的试炼',
-    icon: '📜',
+    icon: 'scroll',
     text: '石碑上浮现今日的你：待办清单一项项被划去的残影。塔在称量你的白昼。',
     options: [
       {
@@ -215,7 +216,7 @@ export const TOWER_EVENTS: TowerEvent[] = [
   {
     id: 'nameless-letter',
     title: '无名的信',
-    icon: '✉️',
+    icon: 'letter',
     text: '一封没有署名的信被压在石砖下，字迹陌生又熟悉：「继续爬。别回头。」',
     options: [
       {
@@ -237,7 +238,7 @@ export const MEMORY_ECHO_EVENT_ID = 'memory-echo';
 export const MEMORY_ECHO_EVENT: TowerEvent = {
   id: MEMORY_ECHO_EVENT_ID,
   title: '回忆之光',
-  icon: '🕯️',
+  icon: 'candle',
   text: '墙上的一盏灯忽明忽暗，灯罩里映着一行熟悉的字——{date} 你记下了「{title}」。',
   options: [
     {

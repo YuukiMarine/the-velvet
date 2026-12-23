@@ -1,11 +1,11 @@
 /**
  * 一起进步的小标记（v2.7.0.6）：挂在今日任务条（首页 / 任务页）和羁绊页的好友卡上。
  *
- * 任务条上（PactTodoTag）：与 X · Ta 已完成 / 等 Ta / 已同步 ✓；被催了显示「X 催你了」。
- * 好友卡上（PactPartnerTag）：一起进步 · 还差你 / Ta 还没完成 / 今天已同步 ✓ / 待回应。
+ * 任务条上（PactTodoTag）：与 X · Ta 已完成 / 等 Ta / 已同步；被催了显示「X 催你了」。
+ * 好友卡上（PactPartnerTag）：一起进步 · 还差你 / Ta 还没完成 / 今天已同步 / 待回应。
  * 约定的实时状态来自 cloudSocial.pacts（社交同步时拉）；没拉到时任务条只显示「与 X」。
  * 四个频道各一套皮；「热」= 需要你动一下（被催 / 待回应），「暖」= 对方已完成、就差你。
- * 组织的目标 / 作战待办（第 8 轮，OrgOpTodoTag）用同一个壳：目标（或作战）· 组织名 · 3/5 / 就差你了 / 已达成 ✓。
+ * 组织的目标 / 作战待办（第 8 轮，OrgOpTodoTag）用同一个壳：目标（或作战）· 组织名 · 3/5 / 就差你了 / 已达成。
  */
 import type { CSSProperties } from 'react';
 import { useCloudSocialStore } from '@/store/cloudSocial';
@@ -73,7 +73,7 @@ export function PactTodoTag({ todo }: { todo: Todo }) {
   const v = pactTodayView(pact, meOf(pact, todo.pact.partnerId), toLocalDateKey());
   if (!v.mineDone && v.nudgedMe) return <TagShell tone="hot">{`${name} 催你了`}</TagShell>;
   if (!v.mineDone && v.theirsDone) return <TagShell tone="warm">{`与 ${name} · Ta 已完成`}</TagShell>;
-  if (v.mineDone && v.theirsDone) return <TagShell tone="done">{`与 ${name} · 已同步 ✓`}</TagShell>;
+  if (v.mineDone && v.theirsDone) return <TagShell tone="done">{`与 ${name} · 已同步`}</TagShell>;
   if (v.mineDone) return <TagShell tone="plain">{`与 ${name} · 等 Ta`}</TagShell>;
   return <TagShell tone="plain">{`与 ${name}`}</TagShell>;
 }
@@ -84,7 +84,7 @@ export function PactPartnerTag({ partnerId, surface = 'default' }: { partnerId: 
   if (!pact) return null;
   const { text, tone } = pactStatusWith(pact, partnerId, toLocalDateKey());
   // 「催你了」「已同步」自己就说得清；其余带上「一起进步」前缀，免得在卡上看不出是哪件事
-  const label = text === 'Ta 催你了' || text === '今天已同步 ✓' ? text : `一起进步 · ${text}`;
+  const label = text === 'Ta 催你了' || text === '今天已同步' ? text : `一起进步 · ${text}`;
   return <TagShell tone={tone} seed={pact.status === 'pending' ? 5 : 6} night={surface === 'night'}>{label}</TagShell>;
 }
 
@@ -95,7 +95,7 @@ export function usePactStatus(partnerId: string | undefined): { text: string; to
   return pactStatusWith(pact, partnerId, toLocalDateKey());
 }
 
-/** 目标 / 作战待办上的标记（第 8 轮）：目标（或作战）· 组织名 · 做完几人；别人都做完了只差我 = 暖；达成 = 已达成 ✓。没拉到时只写「目标 · 组织名」 */
+/** 目标 / 作战待办上的标记（第 8 轮）：目标（或作战）· 组织名 · 做完几人；别人都做完了只差我 = 暖；达成 = 已达成。没拉到时只写「目标 · 组织名」 */
 export function OrgOpTodoTag({ todo }: { todo: Todo }) {
   const view = useCloudSocialStore(s => (todo.orgOp ? s.orgs.find(v => v.org.id === todo.orgOp!.orgId) : undefined));
   if (!todo.orgOp) return null;
@@ -104,7 +104,7 @@ export function OrgOpTodoTag({ todo }: { todo: Todo }) {
   const label = OP_KIND_LABEL[todo.orgOp.kind];
   if (!view || !op) return <TagShell tone="plain" seed={7}>{`${label} · ${org}`}</TagShell>;
   const p = opProgress(view, op);
-  if (p.status === 'achieved') return <TagShell tone="done" seed={7}>{`${label} · 已达成 ✓`}</TagShell>;
+  if (p.status === 'achieved') return <TagShell tone="done" seed={7}>{`${label} · 已达成`}</TagShell>;
   const mine = p.rows.find(r => r.userId === view.me.userId);
   if (mine?.state === 'todo' && p.counted > 1 && p.done === p.counted - 1) return <TagShell tone="warm" seed={7}>{`${label} · 就差你了`}</TagShell>;
   return <TagShell tone="plain" seed={7}>{`${label} · ${org} · ${p.done}/${p.counted}`}</TagShell>;

@@ -164,10 +164,10 @@ describe('草稿还差什么', () => {
 describe('确认卡上的几行（只在本机显示）', () => {
   it('支出：类目、备注、账户（带尾号）', () => {
     expect(ledgerPreviewLines(draft({ channel: '招行信用卡' }), ALL, TODAY)).toEqual([
-      '支出 ¥35（🍜 餐饮）', '备注：午饭', '账户：招行信用卡 ·5678',
+      '支出 ¥35（餐饮）', '备注：午饭', '账户：招行信用卡 ·5678',
     ]);
     // 没选账户就不写那一行
-    expect(ledgerPreviewLines(draft({ note: '' }), ALL, TODAY)).toEqual(['支出 ¥35（🍜 餐饮）']);
+    expect(ledgerPreviewLines(draft({ note: '' }), ALL, TODAY)).toEqual(['支出 ¥35（餐饮）']);
   });
 
   it('不是今天的账：写清是哪天', () => {
@@ -180,7 +180,7 @@ describe('确认卡上的几行（只在本机显示）', () => {
 
   it('退款 / 收入的账户行换个说法', () => {
     expect(ledgerPreviewLines(draft({ refund: true, channel: '微信' }), ALL, TODAY)).toEqual([
-      '退款 ¥35（🍜 餐饮 · 冲减支出）', '备注：午饭', '退回：微信',
+      '退款 ¥35（餐饮 · 冲减支出）', '备注：午饭', '退回：微信',
     ]);
     expect(ledgerPreviewLines(draft({ direction: 'income', incomeType: 'labor', amount: 8000, note: '', channel: '招行储蓄卡' }), ALL, TODAY)).toEqual([
       '收入 ¥8000（劳动所得）', '到账：招行储蓄卡 ·1234',
@@ -194,7 +194,7 @@ describe('确认卡上的几行（只在本机显示）', () => {
     const repay = ledgerPreviewLines(draft({ direction: 'transfer', amount: 3000, note: '', channel: '', toChannel: '招行信用卡' }), ALL, TODAY);
     expect(repay[0]).toBe('还款 ¥3000');
     expect(repay[1]).toBe('转出账户没选 → 招行信用卡 ·5678');
-    expect(repay[repay.length - 1]).toMatch(/^⚠ .*点「补全」填上$/);
+    expect(repay[repay.length - 1]).toMatch(/点「补全」填上$/);
   });
 
   it('草稿里的账户后来被删了：照原样写名字，不崩', () => {
@@ -246,7 +246,7 @@ describe('给模型看的东西不带账户', () => {
   });
 
   it('实录写清了是什么、多少钱、哪天', () => {
-    expect(ledgerDigestLines(cases[0], ALL, TODAY)).toEqual(['支出 ¥35（🍜 餐饮）', '备注：午饭', '日期：昨天 · 12月19日（周六）']);
+    expect(ledgerDigestLines(cases[0], ALL, TODAY)).toEqual(['支出 ¥35（餐饮）', '备注：午饭', '日期：昨天 · 12月19日（周六）']);
     expect(ledgerDigestLines(cases[3], ALL, TODAY)[0]).toBe('还款 ¥3000');
     expect(ledgerDigestLines(cases[4], ALL, TODAY)).toEqual(['转账 ¥500']);
   });

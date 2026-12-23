@@ -265,7 +265,7 @@ export function SyncPrivacyPanel({ excluded, syncConfidantsToCloud, syncCloudApi
                   disabled={deleting}
                   className="w-full py-2 rounded-lg text-xs font-semibold bg-rose-500/10 border border-rose-500/40 text-rose-600 dark:text-rose-300 hover:bg-rose-500/20 transition-colors disabled:opacity-50"
                 >
-                  {deleting ? '正在删除……' : '🗑 删除云端数据'}
+                  {deleting ? '正在删除……' : '删除云端数据'}
                 </button>
                 <p className="text-[12px] text-gray-500 dark:text-gray-400 leading-relaxed">
                   仅删除云端存档，本地数据完整保留。下次同步前云端都会是空的。

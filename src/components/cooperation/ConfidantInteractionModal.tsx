@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { useCloudStore } from '@/store/cloud';
@@ -245,10 +246,10 @@ export function ConfidantInteractionModal({ isOpen, onClose, confidant }: Props)
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{ type: 'spring', damping: 10, stiffness: 200 }}
-                  className="relative z-10 mx-auto flex h-16 w-16 items-center justify-center rounded-full text-3xl text-white"
+                  className="relative z-10 mx-auto flex h-16 w-16 items-center justify-center rounded-full text-white"
                   style={{ background: accent }}
                 >
-                  ✓
+                  <Mark name="tick" size={32} />
                   {/* 脉冲光环 */}
                   <motion.span
                     className="pointer-events-none absolute inset-0 rounded-full"
@@ -260,12 +261,12 @@ export function ConfidantInteractionModal({ isOpen, onClose, confidant }: Props)
                 </motion.div>
                 <p className="relative z-10 text-base font-black text-gray-900 dark:text-white">今日的这一页被写进了你们的故事里</p>
                 {syncToActivity && activityAttr && (
-                  <p className="relative z-10 text-sm opacity-80">♪ {settings.attributeNames[activityAttr] ?? activityAttr} +{activityPoints}</p>
+                  <p className="relative z-10 text-sm opacity-80"><Mark inline name="note" /> {settings.attributeNames[activityAttr] ?? activityAttr} +{activityPoints}</p>
                 )}
               </div>
             )}
 
-            {stage === 'error' && <Notice icon="☁">{err || '出了点问题'}</Notice>}
+            {stage === 'error' && <Notice icon="cloud">{err || '出了点问题'}</Notice>}
           </motion.div>
         </div>
       </SheetModal>
@@ -291,7 +292,7 @@ function DoneSparkles({ accent }: { accent: string }) {
       y: Math.sin(angle) * r,
       size: 4 + (i % 3) * 2,
       delay: 0.05 + (i % 4) * 0.08,
-      glyph: i % 3 === 0 ? '✦' : i % 3 === 1 ? '✧' : '·',
+      dot: i % 3 === 2,
     };
   });
 
@@ -300,12 +301,11 @@ function DoneSparkles({ accent }: { accent: string }) {
       {particles.map(p => (
         <motion.span
           key={p.id}
-          className="absolute left-1/2 top-1/2 select-none"
+          className="absolute left-1/2 top-1/2 -ml-2 -mt-2 select-none"
           style={{
             color: accent,
             fontSize: p.size * 2.2,
             textShadow: `0 0 6px ${accent}cc`,
-            translate: '-50% -50%',
           }}
           initial={{ x: 0, y: 0, opacity: 0, scale: 0 }}
           animate={{
@@ -321,7 +321,7 @@ function DoneSparkles({ accent }: { accent: string }) {
             ease: 'easeOut',
           }}
         >
-          {p.glyph}
+          {p.dot ? '·' : <Mark name="gleam" size="1em" />}
         </motion.span>
       ))}
     </div>

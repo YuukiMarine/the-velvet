@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { AttributeId } from '@/types';
@@ -150,7 +151,7 @@ export function VictoryModal({ isOpen, onClose }: Props) {
         {/* Header */}
         <div className="text-center mb-4">
           <motion.div animate={{ rotate: [0, 10, -10, 0] }} transition={{ duration: 2, repeat: Infinity }}>
-            <span className="text-5xl">⭐</span>
+            <Mark name="star" size={48} className="mx-auto text-yellow-300" />
           </motion.div>
           <h2 className="text-yellow-300 text-2xl font-black mt-2">Shadow·击破</h2>
           {persona && foe && (
@@ -159,7 +160,7 @@ export function VictoryModal({ isOpen, onClose }: Props) {
               <p className="text-yellow-300/60 text-xs mt-0.5">历经 {daysElapsed} 天</p>
               {moonMonth && (
                 <p className="mt-1.5 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-black text-amber-100" style={{ background: 'rgba(253,230,138,0.12)', boxShadow: 'inset 0 0 0 1px rgba(253,230,138,0.35)' }}>
-                  🌕 月度心魔 · {monthLabelOf(moonMonth)} · 额外 +{MOON_BOSS_SP} SP
+                  <Mark inline name="fullmoon" /> 月度心魔 · {monthLabelOf(moonMonth)} · 额外 +{MOON_BOSS_SP} SP
                 </p>
               )}
             </>
@@ -224,7 +225,7 @@ export function VictoryModal({ isOpen, onClose }: Props) {
                 style={{ background: 'linear-gradient(90deg, #fde68a, #fbbf24)' }}
                 data-testid="victory-claim"
               >
-                {claiming ? '领取中…' : '✦ 领取奖励'}
+                {claiming ? '领取中…' : '领取奖励'}
               </button>
             ) : (
               // 没有可领的（对手已经结算过 / 存档里找不到）：以前一直转圈、按钮没反应、也没有出口（第 17 批）
@@ -248,7 +249,7 @@ export function VictoryModal({ isOpen, onClose }: Props) {
             className="text-center py-4"
           >
             <span className="text-green-400 text-lg">
-              ✓ 已获得 +{attrReward} {attrNamesMap[selectedAttr]}
+              <Mark inline name="tick" /> 已获得 +{attrReward} {attrNamesMap[selectedAttr]}
             </span>
             {foe && (
               <p className="text-emerald-400/70 text-sm mt-1.5">

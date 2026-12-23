@@ -14,6 +14,7 @@
 import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
+import type { MarkName } from '@/ui/marks';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { zClass } from '@/utils/zIndex';
@@ -722,24 +723,24 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
   };
 
   // ── 撤退确认：四种局面，代价各不相同 ──────────────────
-  const retreat = isEncounter
+  const retreat: { icon: MarkName; title: string; ok: string; danger: boolean; text: string; run: () => void } = isEncounter
     ? {
-        icon: '💨', title: '撤离节点？', ok: '撤离', danger: false,
+        icon: 'wind', title: '撤离节点？', ok: '撤离', danger: false,
         text: '退回塔层地图。这只影会恢复元气，今晚仍可重新挑战该节点。',
         run: () => { recordTowerStats(); onEncounterEnd?.('retreat'); },
       }
     : stratum
-      ? { icon: '🌑', title: '暂时撤离心魔？', ok: '撤离', danger: true, text: '对它造成的伤害会保留。今晚体力尚存时仍可再次挑战。', run: recordTowerStats }
+      ? { icon: 'eclipse', title: '暂时撤离心魔？', ok: '撤离', danger: true, text: '对它造成的伤害会保留。今晚体力尚存时仍可再次挑战。', run: recordTowerStats }
       : actionsTakenRef.current === 0
         ? {
-            icon: '🔄', title: '重整旗鼓？', ok: '重整旗鼓', danger: false,
+            icon: 'again', title: '重整旗鼓？', ok: '重整旗鼓', danger: false,
             text: '你还未出手，可以先撤退准备一下。本次挑战机会将保留。',
             run: () => {
               const bs = useAppStore.getState().battleState;
               if (bs) saveBattleState({ ...bs, status: 'idle', lastChallengeDate: undefined });
             },
           }
-        : { icon: '🌑', title: '确认撤退？', ok: '撤退', danger: true, text: '今天的影时间挑战将会结束，明天才能再次进入战斗。', run: () => { endBattleSession(); } };
+        : { icon: 'eclipse', title: '确认撤退？', ok: '撤退', danger: true, text: '今天的影时间挑战将会结束，明天才能再次进入战斗。', run: () => { endBattleSession(); } };
   // 确认窗跟战斗画面并排放、一直挂着：撤退的那一下战斗画面立刻没了，它的退场照样播完
   const shell = (stage: ReactNode) => (
     <>

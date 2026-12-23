@@ -27,6 +27,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { motion, type Variants } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import type { ThemeType } from '@/types';
@@ -386,7 +387,7 @@ export const Menu = () => {
         <div className="space-y-4">
           {/* 居中头部：logo / 应用名 / 副题 / 版本 */}
           <div className="text-center py-2">
-            <div className="text-5xl mb-4">🦋</div>
+            <Mark name="butterfly" size={56} className="mx-auto mb-4 text-primary" />
             <h3 className="text-xl font-bold text-gray-800 dark:text-white mb-1">靛蓝色房间</h3>
             <p className="text-sm text-gray-500 dark:text-gray-400">JRPG Growth Tracker</p>
             {upd.hasUpdate ? (
@@ -504,8 +505,8 @@ export const Menu = () => {
                     style={{ background: swatch }}
                   >
                     {selected && (
-                      <span aria-hidden className="absolute inset-0 flex items-center justify-center text-lg font-black text-white" style={{ textShadow: '0 1px 2px rgba(0,0,0,0.6)' }}>
-                        ✓
+                      <span aria-hidden className="absolute inset-0 flex items-center justify-center text-white" style={{ filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.6))' }}>
+                        <Mark name="tick" size={20} />
                       </span>
                     )}
                   </span>
@@ -710,9 +711,7 @@ export const Menu = () => {
                     icon={<BoltIcon />}
                     badge={
                       inShadowTime ? (
-                        <span aria-hidden className="inline-block text-sm leading-none text-purple-500 dark:text-purple-400 animate-pulse">
-                          ✦
-                        </span>
+                        <Mark name="gleam" size={14} className="animate-pulse text-purple-500 dark:text-purple-400" />
                       ) : undefined
                     }
                     onPress={() => setCurrentPage('battle')}

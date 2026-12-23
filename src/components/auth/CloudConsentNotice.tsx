@@ -8,33 +8,34 @@
  *
  * ⚠️ 文案为骨架稿，终稿走文案总批；条款事实必须与代码口径一致（见 services/sync.ts 字段账本）。
  */
+import { Mark, type MarkName } from '@/ui/Mark';
 import { SheetModal } from '@/components/SheetModal';
 import { SheetActions } from '@/ui/dialog/parts';
 import { useBackHandler } from '@/utils/useBackHandler';
 
-const CLAUSES: { icon: string; title: string; body: string }[] = [
+const CLAUSES: { icon: MarkName; title: string; body: string }[] = [
   {
-    icon: '🕯',
+    icon: 'candle',
     title: '用爱发电，不保证永远在线',
     body: '同步服务器由开发者个人自费维护，没有服务等级承诺，也可能因为费用或精力而停运。真要关，会尽力提前公告并留出导出时间。',
   },
   {
-    icon: '🔒',
+    icon: 'lock',
     title: '不看，不用，不给别人',
     body: '你的数据只用于"把这台设备的记录搬到另一台"这一件事。开发者不会翻阅内容，不做分析、不训练模型、不交给第三方。',
   },
   {
-    icon: '🏠',
+    icon: 'house',
     title: '有些东西根本不出门',
     body: '记账的每一笔、与助手和同伴的聊天原文，只存在你的设备里，永远不上传。愿望清单、助手的记忆默认也留在本地，要不要上云由你在「数据类目选择」里勾。',
   },
   {
-    icon: '🔑',
+    icon: 'key',
     title: 'AI 的 API Key 默认只留在本机',
     body: 'Key 默认不上传。想换设备不用重填的话，在「数据类目选择」里打开「AI 模型 API」，它才会随设置同步。',
   },
   {
-    icon: '🧺',
+    icon: 'basket',
     title: '重要的东西请自己也存一份',
     body: '云端是方便，不是保险箱。随时可以关闭同步并一键删除云端数据；也建议偶尔用「数据与备份」导出一份放在自己手里。',
   },
@@ -77,7 +78,7 @@ export function CloudConsentModal({ isOpen, onAccept, onDecline, variant = 'catc
       <ul className="mt-4 space-y-4">
         {CLAUSES.map(c => (
           <li key={c.title} className="flex gap-3">
-            <span aria-hidden className="w-6 shrink-0 text-center text-[20px] leading-[1.4]">{c.icon}</span>
+            <Mark name={c.icon} size={22} className="mt-0.5" />
             <div className="min-w-0">
               <b className="block text-[15px] font-black leading-relaxed">{c.title}</b>
               <p className="text-[13px] leading-relaxed">{c.body}</p>

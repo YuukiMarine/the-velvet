@@ -143,7 +143,7 @@ export function CoopProposeModal({ isOpen, onClose, target }: Props) {
       >
         <div className="space-y-4">
           {phase === 'success' ? (
-            <Notice icon="✦" title="提议已送出">
+            <Notice icon="letter" title="提议已送出">
               {targetName} 收到后会挑一张自己的塔罗。<br />
               接受后，你们的在线同伴卡会自动建立。14 天未响应会自动过期；没回应之前，在 Ta 的名片上随时能撤回。
             </Notice>

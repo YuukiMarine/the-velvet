@@ -5,7 +5,9 @@
  * 数据来源：Confidant.coopMemorials（本地 Dexie 持久化，由 settleFinishedShadows 维护）
  */
 
-import type { Confidant, CoopMemorialStamp } from '@/types';
+import { P5AttrGlyph } from '@/components/p5r/kit';
+import { Mark } from '@/ui/Mark';
+import type { AttributeId, Confidant, CoopMemorialStamp } from '@/types';
 import { archetypeById } from '@/constants/coopShadowPool';
 import { useAppStore } from '@/store';
 import { SheetModal } from '@/components/SheetModal';
@@ -16,14 +18,6 @@ interface Props {
   confidant: Confidant | null;
   onClose: () => void;
 }
-
-const ATTR_ICON: Record<string, string> = {
-  knowledge: '📘',
-  guts: '🔥',
-  dexterity: '🎯',
-  kindness: '🌿',
-  charm: '✨',
-};
 
 export function CoopMemorialPanel({ isOpen, confidant, onClose }: Props) {
   const attributeNames = useAppStore(s => s.settings.attributeNames);
@@ -37,7 +31,7 @@ export function CoopMemorialPanel({ isOpen, confidant, onClose }: Props) {
     <SheetModal isOpen={isOpen && !!confidant} onClose={onClose} title="共战纪念">
       <div className="space-y-2.5">
         {memorials.length === 0 ? (
-          <Notice icon="☾" title="还没有共战记录">下一次月相之夜，等待羁绊之影的降临。</Notice>
+          <Notice icon="moon" title="还没有共战记录">下一次月相之夜，等待羁绊之影的降临。</Notice>
         ) : (
           <>
             <p className="text-xs opacity-80">与 {confidant?.name} 共击暗影的全部记录</p>
@@ -65,19 +59,19 @@ function MemorialStampCard({ stamp, attributeNames }: { stamp: CoopMemorialStamp
       {/* 左侧大图章 */}
       <div
         aria-hidden
-        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-2xl"
+        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl"
         style={{
           background: 'radial-gradient(circle at 30% 30%, rgba(251,191,36,0.35), rgb(var(--color-bond-bright-rgb) / 0.2))',
           border: '1px solid rgba(251,191,36,0.4)',
           boxShadow: '0 0 16px -4px rgba(251,191,36,0.5)',
         }}
       >
-        🌑
+        <Mark name="eclipse" size={30} />
       </div>
       <div className="min-w-0 flex-1">
         <div className="text-base font-black leading-snug text-gray-900 dark:text-white">{name}</div>
         <div className="mt-0.5 text-xs opacity-80">
-          {ATTR_ICON[stamp.weaknessAttribute]} {attrName} · {dateStr}
+          <span className="mr-1 inline-block align-[-0.15em]"><P5AttrGlyph id={stamp.weaknessAttribute as AttributeId} size={13} color="currentColor" /></span>{attrName} · {dateStr}
           {contribution !== null && <> · <span className="whitespace-nowrap">你的贡献 <b>{contribution}%</b></span></>}
         </div>
       </div>

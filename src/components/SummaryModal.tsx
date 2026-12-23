@@ -1,6 +1,7 @@
 import { Suspense, lazy, useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import type { ButtonHTMLAttributes } from 'react';
 import { motion } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import { useAppStore, toLocalDateKey, DEFAULT_SUMMARY_PROMPT_PRESETS, FAMILIAR_FACE_PRESETS } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { PeriodSummary, PeriodSummaryFollowUp, SummaryPeriod } from '@/types';
@@ -149,7 +150,7 @@ function ArchiveList({ summaries, onSelect, onDelete }: {
   if (summaries.length === 0) {
     return (
       <div className="py-12 text-center">
-        <div aria-hidden className="mb-3 text-5xl">📂</div>
+        <Mark name="folder" size={44} className="mx-auto mb-3 opacity-70" />
         <p className="text-sm font-bold">暂无归档总结</p>
         <p className="mt-1 text-xs opacity-80">生成的总结保存后将在此显示</p>
       </div>
@@ -162,7 +163,7 @@ function ArchiveList({ summaries, onSelect, onDelete }: {
           <Suspense fallback={hold(104)}><AnnualKept summary={s} onRead={() => onSelect(s)} /></Suspense>
           <div className="mt-1.5 flex items-center gap-2 pl-1 text-xs">
             <span className="min-w-0 flex-1 truncate opacity-80">
-              {isLocalRecap(s) ? '只有开场，没有信' : `${FAMILIAR_FACE_ICONS[s.promptPresetId] ? `${FAMILIAR_FACE_ICONS[s.promptPresetId]} ` : ''}${s.promptPresetName}写的信`}
+              {isLocalRecap(s) ? '只有开场，没有信' : <>{FAMILIAR_FACE_ICONS[s.promptPresetId] && <><Mark inline name={FAMILIAR_FACE_ICONS[s.promptPresetId]} /> </>}{s.promptPresetName}写的信</>}
               {' · '}{new Date(s.createdAt).toLocaleDateString('zh-CN')}{followUpsOf(s).length > 0 ? ` · 追问 ${followUpsOf(s).length}` : ''}
             </span>
             <AltButton className="vf-sm" onClick={() => onDelete(s)}>删除</AltButton>
@@ -180,7 +181,7 @@ function ArchiveList({ summaries, onSelect, onDelete }: {
             <div className="text-sm font-bold leading-snug">{s.label}</div>
             <div className="mt-1 flex flex-wrap gap-x-3 text-xs leading-relaxed opacity-80">
               <span>+{s.totalPoints} 点</span><span>{s.activityCount} 条记录</span>
-              <span>{FAMILIAR_FACE_ICONS[s.promptPresetId] ? `${FAMILIAR_FACE_ICONS[s.promptPresetId]} ` : ''}{s.promptPresetName}</span>
+              <span>{FAMILIAR_FACE_ICONS[s.promptPresetId] && <><Mark inline name={FAMILIAR_FACE_ICONS[s.promptPresetId]} /> </>}{s.promptPresetName}</span>
               {followUpsOf(s).length > 0 && <span>追问 {followUpsOf(s).length}</span>}
               <span>{new Date(s.createdAt).toLocaleDateString('zh-CN')}</span>
             </div>
@@ -379,7 +380,7 @@ interface StyleQuickSwitcherProps {
   deliberate: boolean;
 }
 
-/** 风格选择：上面 4 位「熟悉的人」只留 emoji（用户口径：去掉名字更有意思），选中了名字写在标签上；下面是其他内置 / 自定义风格 */
+/** 风格选择：上面 4 位「熟悉的人」只留图形（用户口径：去掉名字更有意思），选中了名字写在标签上；下面是其他内置 / 自定义风格 */
 function StyleQuickSwitcher({ activeId, onPick, customPresets, navigatorName, deliberate }: StyleQuickSwitcherProps) {
   const familiars = FAMILIAR_FACE_PRESETS.filter(p => FAMILIAR_FACE_ICONS[p.id]);
   const familiarIds = new Set(familiars.map(f => f.id));
@@ -407,7 +408,7 @@ function StyleQuickSwitcher({ activeId, onPick, customPresets, navigatorName, de
     >
       <Chips
         label="熟悉的人" value={activeId} onPick={onPick}
-        items={familiars.map(f => ({ value: f.id, label: <><span aria-hidden title={f.name} className="text-[17px]">{FAMILIAR_FACE_ICONS[f.id]}</span><span className="sr-only">{f.name}</span></> }))}
+        items={familiars.map(f => ({ value: f.id, label: <><span aria-hidden title={f.name}><Mark name={FAMILIAR_FACE_ICONS[f.id]} size={19} /></span><span className="sr-only">{f.name}</span></> }))}
       />
       {/* 最前面一枚是「用当前助手的口吻写」（第 35 批 i） */}
       <Chips
@@ -588,7 +589,7 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
     <div className="flex gap-3">
       {view === 'generate' && <>
         <FootButton quiet onClick={() => setView('archive')}>历史总结</FootButton>
-        <FootButton disabled={genDisabled} onClick={handleGenerate} data-testid="summary-generate">🦋 生成总结</FootButton>
+        <FootButton disabled={genDisabled} onClick={handleGenerate} data-testid="summary-generate">生成总结</FootButton>
       </>}
       {view === 'result' && job && (job.status === 'error' ? <>
         <FootButton quiet onClick={handleStop}>返回</FootButton>
@@ -674,7 +675,7 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
 
             {job.status === 'preparing' && (
               <div className="flex items-center justify-center gap-2 py-8 text-sm opacity-80">
-                <motion.span animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: 'linear' }} className="inline-block">◌</motion.span>
+                <Mark name="ring" size={15} className="animate-spin" />
                 正在整理这一期的简报…
               </div>
             )}

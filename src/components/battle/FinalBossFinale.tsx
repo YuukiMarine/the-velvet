@@ -16,6 +16,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { RelicInstance, FinalePhase } from '@/types';
 import { RELIC_POOL, relicEntryText } from '@/battle/loot';
@@ -492,7 +493,7 @@ export function FinalBossFinale({ isOpen, onDone }: Props) {
                     borderRadius: 14,
                   }}
                 >
-                  <p className="text-3xl">✦</p>
+                  <Mark name="spark" size={34} className="mx-auto" style={{ color: GOLD }} />
                   <p className="mt-2 text-xl font-black" style={{ color: GOLD }}>{RELIC_POOL.heroproof.name}</p>
                   <p className="mt-1.5 text-[13px] text-amber-100/75">
                     {relic ? relicEntryText(relic) : 'SP 消耗 −5 · 攻击 +20%'}

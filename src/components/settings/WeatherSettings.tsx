@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { BufferedTextInput } from '@/components/ui/BufferedTextInput';
 import {
@@ -60,7 +61,7 @@ export function WeatherSettings() {
     setBusy(true); setMsg(null);
     try {
       const w = await fetchWeatherNow(cfg, { force: true });
-      setMsg({ ok: true, text: `✓ ${settings.weatherCity?.name}　${w.text} ${w.temp}°C　体感 ${w.feelsLike}°C` });
+      setMsg({ ok: true, text: `${settings.weatherCity?.name}　${w.text} ${w.temp}°C　体感 ${w.feelsLike}°C` });
     } catch (e) {
       setMsg({ ok: false, text: e instanceof Error ? e.message : '取数失败' });
     } finally {
@@ -110,7 +111,7 @@ export function WeatherSettings() {
             <button type="button" onClick={() => setGuideOpen(v => !v)} aria-expanded={guideOpen}
               className="flex w-full items-center justify-between px-3 py-2 text-left">
               <span className="text-xs font-bold text-gray-700 dark:text-gray-200">三步拿到 API KEY 和 API Host</span>
-              <span aria-hidden className="text-[10px] text-gray-400">{guideOpen ? '▲' : '▼'}</span>
+              <span aria-hidden className={`text-gray-400 transition-transform ${guideOpen ? '-rotate-90' : 'rotate-90'}`}><Mark name="play" size={9} /></span>
             </button>
             {guideOpen && (
               <div className="space-y-1.5 border-t border-gray-100 px-3 py-2.5 text-[11px] leading-relaxed text-gray-600 dark:border-gray-700 dark:text-gray-300">

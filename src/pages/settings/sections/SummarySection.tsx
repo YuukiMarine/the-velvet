@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
+import { Mark, type MarkName } from '@/ui/Mark';
 import { useAppStore, DEFAULT_SUMMARY_PROMPT_PRESETS, FAMILIAR_FACE_PRESETS } from '@/store';
 import { useNavigatorStore } from '@/store/navigator';
 import { NAVIGATOR_VOICE_ID, isNavigatorVoice } from '@/utils/summaryAI';
@@ -10,21 +11,15 @@ import { P3R } from '@/components/p3r/kit';
 import { P5R, P5Rough, P5Star } from '@/components/p5r/kit';
 import { Card, Row, Divider, Toggle, Btn, Input, Textarea, Glyph, useSettingsSkin, skinTokens } from '../kit';
 import { useSettingsNav } from '../nav';
+import { SUMMARY_FACES } from '../pickers';
 
-const FACES = [
-  { id: 'elizabeth', icon: '🦋', name: '蓝蝶', tagline: '好奇探索，郑重记录' },
-  { id: 'theodore', icon: '🌿', name: '青侍', tagline: '恭谨诚挚，深情服侍' },
-  { id: 'margaret', icon: '📖', name: '典藏', tagline: '典雅沉思，潜能鉴证' },
-  { id: 'caroline-justine', icon: '⚔️', name: '双子审官', tagline: '急峻与冷静，双声问讯' },
-] as const;
-
-const FaceButton = ({ icon, name, active, onClick, seed }: { icon: string; name: string; active: boolean; onClick: () => void; seed: number }) => {
+const FaceButton = ({ icon, name, active, onClick, seed }: { icon: MarkName; name: string; active: boolean; onClick: () => void; seed: number }) => {
   const skin = useSettingsSkin();
   if (skin === 'p5') {
     return (
       <motion.button type="button" whileTap={{ x: 2, y: 3 }} onClick={onClick} aria-label={name} aria-pressed={active} title={name} className="relative flex min-h-[58px] items-center justify-center">
         <P5Rough seed={seed} jag={5} frame={2.5} face={active ? P5R.red : P5R.paper} shadow={{ x: 3, y: 3 }} />
-        <span className="relative text-[26px] leading-none">{icon}</span>
+        <Mark name={icon} size={26} className="relative" />
         {active && <P5Star size={14} fill={P5R.white} className="absolute right-1.5 top-1.5" />}
       </motion.button>
     );
@@ -33,7 +28,7 @@ const FaceButton = ({ icon, name, active, onClick, seed }: { icon: string; name:
     return (
       <motion.button type="button" whileTap={{ scale: 0.94 }} onClick={onClick} aria-label={name} aria-pressed={active} title={name} className="flex min-h-[58px] items-center justify-center"
         style={{ clipPath: 'polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)', background: active ? P3R.blue : 'var(--p3r-chip, #ddeef7)', boxShadow: active ? '0 8px 18px rgba(var(--p3r-blue-rgb,27,87,255),0.22)' : 'none' }}>
-        <span className="text-[26px] leading-none">{icon}</span>
+        <Mark name={icon} size={26} />
       </motion.button>
     );
   }
@@ -41,14 +36,14 @@ const FaceButton = ({ icon, name, active, onClick, seed }: { icon: string; name:
     return (
       <motion.button type="button" whileTap={{ scale: 0.94, rotate: -2 }} onClick={onClick} aria-label={name} aria-pressed={active} title={name} className="flex min-h-[58px] items-center justify-center rounded-2xl"
         style={{ background: active ? '#131313' : 'var(--ui-paper, #fff6d0)', boxShadow: '0 0 0 2px #131313' }}>
-        <span className="text-[26px] leading-none">{icon}</span>
+        <Mark name={icon} size={26} />
       </motion.button>
     );
   }
   return (
     <motion.button type="button" whileTap={{ scale: 0.94 }} onClick={onClick} aria-label={name} aria-pressed={active} title={name}
       className={`flex min-h-[58px] items-center justify-center rounded-xl border-2 ${active ? 'border-primary bg-primary/10' : 'border-gray-100 bg-white dark:border-gray-700 dark:bg-gray-700/50'}`}>
-      <span className="text-[26px] leading-none">{icon}</span>
+      <Mark name={icon} size={26} />
     </motion.button>
   );
 };
@@ -63,7 +58,7 @@ export const SummarySection = () => {
   const effectivePresets: SummaryPromptPreset[] = settings.summaryPromptPresets?.length ? settings.summaryPromptPresets : DEFAULT_SUMMARY_PROMPT_PRESETS;
   const activePresetId = settings.summaryActivePresetId ?? 'igor';
   const activeFamiliar = FAMILIAR_FACE_PRESETS.find(p => p.id === activePresetId);
-  const faceMeta = FACES.find(f => f.id === activePresetId);
+  const faceMeta = SUMMARY_FACES.find(f => f.id === activePresetId);
   // 用当前助手的口吻写（第 35 批 i）
   const navigatorName = useNavigatorStore(s => s.activePreset().name);
   const navigatorOn = isNavigatorVoice(activePresetId);
@@ -94,7 +89,7 @@ export const SummarySection = () => {
 
       <Card title="沟通风格" meta={activeFamiliar ? activeFamiliar.name : navigatorOn ? `助手 · ${navigatorName}` : '自定义'} index={1}>
         <div className="grid grid-cols-4 gap-2" data-setting-row="summaryFamiliar">
-          {FACES.map((face, i) => (
+          {SUMMARY_FACES.map((face, i) => (
             <FaceButton key={face.id} icon={face.icon} name={face.name} seed={760 + i * 5} active={activePresetId === face.id} onClick={() => updateSettings({ summaryActivePresetId: face.id })} />
           ))}
         </div>

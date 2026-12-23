@@ -6,6 +6,7 @@
  * 页面开着跨过边界（周日 0 点 / 周一 4 点）时每分钟对一次表、从后台回来时再对一次，自动切换。
  */
 import { useEffect, useState, type CSSProperties } from 'react';
+import { Mark } from '@/ui/Mark';
 import { submitMeeting } from '@/services/orgSync';
 import { P3R, slantClip } from '@/components/p3r/kit';
 import { P5R, P5_TITLE_FONT, roughQuad } from '@/components/p5r/kit';
@@ -254,7 +255,7 @@ function RollChip({ tone, ok, mine, children }: { tone: OrgTone; ok: boolean; mi
   };
   return (
     <span className="inline-flex max-w-[9em] items-center gap-1 whitespace-nowrap px-2 py-1 text-[11px] font-black leading-none" style={style}>
-      <span aria-hidden>{ok ? '✓' : '…'}</span>
+      {ok ? <Mark name="tick" size={10} /> : <span aria-hidden>…</span>}
       <span className="truncate">{children}{mine ? '（我）' : ''}</span>
     </span>
   );

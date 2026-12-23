@@ -12,12 +12,12 @@ export const ACCOUNT_NAME_MAX = 16;
 
 /** 展示顺序：先是手里的钱，再是欠的钱 */
 export const ACCOUNT_KINDS: LedgerAccountKind[] = ['debit', 'ewallet', 'cash', 'credit', 'other'];
-export const ACCOUNT_KIND_META: Record<LedgerAccountKind, { label: string; icon: string; hint: string }> = {
-  debit: { label: '储蓄卡', icon: '💳', hint: '银行借记卡、存折' },
-  ewallet: { label: '网络钱包', icon: '📱', hint: '支付宝、微信零钱' },
-  cash: { label: '现金', icon: '💵', hint: '钱包里的现金' },
-  credit: { label: '信用账户', icon: '🧾', hint: '信用卡、花呗、白条——花的是欠的钱' },
-  other: { label: '其它', icon: '🗂️', hint: '饭卡、交通卡、理财…' },
+export const ACCOUNT_KIND_META: Record<LedgerAccountKind, { label: string; hint: string }> = {
+  debit: { label: '储蓄卡', hint: '银行借记卡、存折' },
+  ewallet: { label: '网络钱包', hint: '支付宝、微信零钱' },
+  cash: { label: '现金', hint: '钱包里的现金' },
+  credit: { label: '信用账户', hint: '信用卡、花呗、白条——花的是欠的钱' },
+  other: { label: '其它', hint: '饭卡、交通卡、理财…' },
 };
 export const kindMeta = (k?: LedgerAccountKind) => ACCOUNT_KIND_META[k ?? 'other'] ?? ACCOUNT_KIND_META.other;
 /** 账户图标的底色：借流水那几种（ledger-ui.css 的 .lk-k-*） */

@@ -58,7 +58,7 @@
 .yr .env.shut > .flap { transform: scaleY(1); z-index: 0; }
 .yr .env.shut > .sealw { opacity: 1; transform: scale(1); }
 .yr .seal { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; overflow: hidden; }
-.yr .seal svg { width: 29px; height: 29px; } .yr .seal .pic { width: 100%; height: 100%; } .yr .seal .emo { font-size: 26px; line-height: 1; } .yr .seal .chr { font-family: 'Noto Sans SC Black', 'Velvet Sans SC', sans-serif; font-size: 25px; line-height: 1; font-weight: 900; }
+.yr .seal svg { width: 29px; height: 29px; } .yr .seal .pic { width: 100%; height: 100%; } .yr .seal .chr { font-family: 'Noto Sans SC Black', 'Velvet Sans SC', sans-serif; font-size: 25px; line-height: 1; font-weight: 900; }
 /* 还在写：信纸上一行一行地长 */
 .yr:not(.still) .env:not(.shut) .paper i { animation: yr-write 2.6s ease-in-out infinite; } .yr:not(.still) .env:not(.shut) .paper i:nth-of-type(2) { animation-delay: .45s; } .yr:not(.still) .env:not(.shut) .paper i:nth-of-type(3) { animation-delay: .9s; }
 @keyframes yr-write { 0% { transform: scaleX(0); } 45%, 82% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }

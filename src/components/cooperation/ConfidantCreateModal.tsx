@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, type ReactNode } from 'react';
 import { motion } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { useBackHandler } from '@/utils/useBackHandler';
@@ -113,8 +114,8 @@ export const Waiting = ({ title, hint }: { title: ReactNode; hint?: ReactNode })
   <div role="status" className="py-12 text-center">
     <motion.div
       aria-hidden animate={{ rotate: 360 }} transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
-      className="mx-auto w-fit text-6xl leading-none" style={{ color: 'var(--fr-on)' }}
-    >✦</motion.div>
+      className="mx-auto w-fit" style={{ color: 'var(--fr-on)' }}
+    ><Mark name="gleam" size={56} /></motion.div>
     <p className="mt-5 text-base font-black text-gray-900 dark:text-white">{title}</p>
     {hint && <p className="mt-1 text-xs opacity-80">{hint}</p>}
   </div>
@@ -321,8 +322,8 @@ export function ConfidantCreateModal({ isOpen, onClose, onCreated, onPickOnline 
               <Chips
                 big cols={2} label="同伴类型" value="offline" onPick={(v) => { if (v === 'online') onPickOnline?.(); }}
                 items={[
-                  { value: 'offline', label: <><i aria-hidden>✦</i><b>离线同伴</b><small>本地塔罗匹配<br />身边的人和关系</small></> },
-                  { value: 'online', disabled: !onPickOnline, label: <><i aria-hidden>✦✦</i><b>在线同伴</b><small>按 UserID 邀请<br />缔结双向羁绊</small></> },
+                  { value: 'offline', label: <><i aria-hidden><Mark name="person" size={22} /></i><b>离线同伴</b><small>本地塔罗匹配<br />身边的人和关系</small></> },
+                  { value: 'online', disabled: !onPickOnline, label: <><i aria-hidden><Mark name="pair" size={24} /></i><b>在线同伴</b><small>按 UserID 邀请<br />缔结双向羁绊</small></> },
                 ]}
               />
               <Field label="Ta 的名字 / 称呼" hint={hasApiKey ? undefined : '未配置 AI API，将使用离线模式进行匹配'}>
@@ -354,7 +355,7 @@ export function ConfidantCreateModal({ isOpen, onClose, onCreated, onPickOnline 
             </>
           )}
 
-          {stage === 'error' && <Notice icon="☁">{err || '出了点问题'}</Notice>}
+          {stage === 'error' && <Notice icon="cloud">{err || '出了点问题'}</Notice>}
         </motion.div>
         {(stage === 'basic' || stage === 'description') && <FormError>{err}</FormError>}
       </div>

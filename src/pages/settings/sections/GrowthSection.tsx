@@ -1,6 +1,8 @@
 /** 属性与成长：逆流 · 属性名称（+ AI 匹配成就 / 技能名）· 等级需求（难度档 / 阈值 / 等级称号） */
 import { useCallback, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { P5AttrGlyph } from '@/components/p5r/kit';
+import { Mark } from '@/ui/Mark';
 import { useAppStore, toLocalDateKey, settingsAfterPendingEdits } from '@/store';
 import { db } from '@/db';
 import { LEVEL_PRESETS } from '@/constants';
@@ -190,7 +192,7 @@ export const GrowthSection = () => {
         <p className="mb-3 text-[12px] font-semibold" style={{ color: t.sub }}>给五个维度取个贴合你的名字，命名会立刻在整个房间里生效。</p>
         <div className={p5 ? 'space-y-3.5 pr-1' : 'space-y-2'} data-setting-row="attributeNames">
           {ATTRIBUTE_META.map((meta, mi) => (
-            <AttributeNameField key={meta.id} id={meta.id} icon={meta.icon} color={meta.color} defaultLabel={meta.defaultLabel} value={settings.attributeNames[meta.id]} index={mi}
+            <AttributeNameField key={meta.id} id={meta.id} color={meta.color} defaultLabel={meta.defaultLabel} value={settings.attributeNames[meta.id]} index={mi}
               onCommit={(v) => updateSettings({ attributeNames: { ...settings.attributeNames, [meta.id]: v } })} />
           ))}
         </div>
@@ -228,7 +230,7 @@ export const GrowthSection = () => {
                 {canRemove ? (
                   <button type="button" onClick={() => setDeleteLevelIndex(index)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-rose-500" aria-label="移除最高等级" title="移除最高等级"><span className="text-base leading-none">−</span></button>
                 ) : (
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center" title={index < 5 ? 'Lv.1–5 不可删除' : ''} style={{ color: t.sub }}>{index < 5 ? <span className="text-[10px] opacity-60">🔒</span> : null}</div>
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center" title={index < 5 ? 'Lv.1–5 不可删除' : ''} style={{ color: t.sub }}>{index < 5 ? <Mark name="lock" size={13} className="opacity-60" /> : null}</div>
                 )}
               </div>
             );
@@ -253,7 +255,7 @@ export const GrowthSection = () => {
           {levelTitleMessage && <div className="pt-1 text-[11px] font-semibold" style={{ color: t.sub }}>{levelTitleMessage}</div>}
           <div className="mt-2 flex items-center gap-2 py-1">
             <button type="button" onClick={() => setLevelTitleAttrIndex(i => (i + ATTRIBUTE_META.length - 1) % ATTRIBUTE_META.length)} className="flex h-8 w-8 items-center justify-center rounded-lg font-black" style={{ background: t.chip, color: t.ink }} aria-label="上一个属性">‹</button>
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-lg" style={{ background: `${activeLevelTitleMeta.color}1f`, color: activeLevelTitleMeta.color }}>{activeLevelTitleMeta.icon}</div>
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-lg" style={{ background: `${activeLevelTitleMeta.color}1f`, color: activeLevelTitleMeta.color }}><P5AttrGlyph id={activeLevelTitleMeta.id} size={19} color="currentColor" /></div>
             <div className="min-w-0 flex-1">
               <div className="truncate text-[13px] font-black" style={{ color: t.ink }}>{settings.attributeNames[activeLevelTitleMeta.id] || activeLevelTitleMeta.defaultLabel}</div>
               <div className="text-[9px] font-bold uppercase tracking-[0.18em]" style={{ color: t.sub }}>{activeLevelTitleMeta.id}</div>
@@ -279,7 +281,7 @@ export const GrowthSection = () => {
       <PresetNameSheet isOpen={presetNameModalOpen} suggestions={presetNameSuggestions} selection={presetNameSelection} busy={presetNameRefreshing}
         onToggle={(kind, id) => setPresetNameSelection(prev => ({ ...prev, [kind]: { ...prev[kind], [id]: !prev[kind][id] } }))} onClose={handleClosePresetNameModal} onApply={handleApplyPresetNameSuggestions} />
 
-      <ConfirmDialog isOpen={showResetThresholdsConfirm} icon="↺" title="恢复默认等级阈值？" description={`将等级阈值恢复为${curDifficulty === 'hard' ? '困难' : '简单'}档的 5 级默认配置。`} confirmText="恢复默认" cancelText="取消"
+      <ConfirmDialog isOpen={showResetThresholdsConfirm} icon="again" title="恢复默认等级阈值？" description={`将等级阈值恢复为${curDifficulty === 'hard' ? '困难' : '简单'}档的 5 级默认配置。`} confirmText="恢复默认" cancelText="取消"
         onConfirm={() => { updateSettings({ levelThresholds: [...LEVEL_PRESETS[curDifficulty].base] }); setShowResetThresholdsConfirm(false); }} onCancel={() => setShowResetThresholdsConfirm(false)}>
         <div className="text-center">
           <div className="mx-auto inline-flex flex-wrap justify-center gap-1.5">
@@ -289,7 +291,7 @@ export const GrowthSection = () => {
         </div>
       </ConfirmDialog>
 
-      <ConfirmDialog isOpen={deleteLevelIndex !== null} tone="danger" icon="⚠️" title={`移除 Lv.${(deleteLevelIndex ?? 0) + 1}？`} confirmText="确认移除" cancelText="再想想"
+      <ConfirmDialog isOpen={deleteLevelIndex !== null} tone="danger" icon="warn" title={`移除 Lv.${(deleteLevelIndex ?? 0) + 1}？`} confirmText="确认移除" cancelText="再想想"
         onConfirm={() => { const idx = deleteLevelIndex; if (idx === null) return; if (idx !== settings.levelThresholds.length - 1 || idx < 5) { setDeleteLevelIndex(null); return; } updateSettings({ levelThresholds: settings.levelThresholds.slice(0, -1) }); setDeleteLevelIndex(null); }}
         onCancel={() => setDeleteLevelIndex(null)}>
         <div className="text-center">
@@ -298,7 +300,7 @@ export const GrowthSection = () => {
         </div>
       </ConfirmDialog>
 
-      <ConfirmDialog isOpen={showLevelWarning} icon="⚠️" title="温馨提示" description="该操作不可逆：前方是未曾有人达到过的领域！" confirmText="继续添加" cancelText="取消"
+      <ConfirmDialog isOpen={showLevelWarning} icon="warn" title="温馨提示" description="该操作不可逆：前方是未曾有人达到过的领域！" confirmText="继续添加" cancelText="取消"
         onConfirm={() => {
           const last = settings.levelThresholds[settings.levelThresholds.length - 1] || 0;
           const nextLevel = settings.levelThresholds.length + 1;

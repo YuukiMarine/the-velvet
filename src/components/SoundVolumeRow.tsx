@@ -8,6 +8,7 @@
  *     iOS 用户截个图就能看出是不是掉进了「音量不可调」的那条路。
  */
 import { useEffect, useState } from 'react';
+import { Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { getSoundPipelineInfo, playVolumePreview, type SoundPipelineInfo } from '@/utils/feedback';
@@ -52,7 +53,7 @@ export function SoundVolumeRow() {
         <span className="text-xs font-semibold tabular-nums text-primary">{shown}%</span>
       </div>
       <div className="flex items-center gap-3">
-        <span className="text-base select-none">🔈</span>
+        <Mark name="quiet" size={18} className="text-gray-400" />
         <Range
           min={0}
           max={100}
@@ -66,7 +67,7 @@ export function SoundVolumeRow() {
           onBlur={() => { if (draft != null) commit(); }}
           className="flex-1"
         />
-        <span className="text-base select-none">🔊</span>
+        <Mark name="speaker" size={18} className="text-gray-400" />
       </div>
       <p className="text-[10px] leading-relaxed text-gray-400 dark:text-gray-500" data-testid="sound-pipeline">
         松手会响一声试听 · {pipelineText}

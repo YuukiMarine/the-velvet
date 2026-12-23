@@ -10,6 +10,7 @@
  */
 import { useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { Mark, IconMark } from '@/ui/Mark';
 import { useBoldness } from '@/utils/boldness';
 import { playSound, triggerLightHaptic } from '@/utils/feedback';
 import { P3R, slantClip } from '@/components/p3r/kit';
@@ -292,7 +293,7 @@ function WallFace({ view, member, tone, radius, center, blocked }: { view: OrgVi
       <div aria-hidden className="pointer-events-none absolute inset-0" style={frame} />
       <div className="absolute left-2.5 top-2.5 flex items-center gap-1">
         <span className="px-1.5 py-[2px] text-[10px] font-black leading-none tracking-[0.12em]" style={chipSkin}>{seatNo(member.seat)}</span>
-        {f.leader && <span aria-label="队长" className="text-[13px] leading-none">👑</span>}
+        {f.leader && <span role="img" aria-label="队长"><Mark name="crown" size={15} /></span>}
       </div>
       {f.streak > 0 && (
         <div className="absolute inset-x-0 bottom-2 text-center text-[11px] font-black tabular-nums text-white/90">连续 {f.streak} 天</div>
@@ -353,7 +354,7 @@ function MemberPlate({ view, member, minutes, tone, accent, blocked, onMore, onS
         </h3>
         {f.lv && <LvTag tone={tone} lv={f.lv} size="lg" />}
       </div>
-      {f.status && <div className="mt-1 text-[13px] font-bold" style={{ color: tone.stageSub }}>{f.status.emoji} {f.status.label}</div>}
+      {f.status && <div className="mt-1 text-[13px] font-bold" style={{ color: tone.stageSub }}><IconMark inline icon={f.status.emoji} /> {f.status.label}</div>}
       <div className="mt-2 flex items-center justify-center gap-3">
         <WeekDots days={f.week} today={f.today} on={weekOn} off={weekOff} size={10} labels />
         <div className="text-left leading-none">

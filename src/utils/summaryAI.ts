@@ -21,6 +21,7 @@ import { personaWithExamples, resolveNavigatorPreset } from '@/constants/navigat
 import { chatComplete, getAIConfig, getDeliberateAIConfig, type AIConfig } from '@/utils/aiClient';
 import { fmtMinutes } from '@/utils/trial';
 import { digestTrials, hourWord, topTrialTask } from '@/utils/trialReport';
+import type { MarkName } from '@/ui/marks';
 
 type Provider = NonNullable<Settings['summaryApiProvider']>;
 type Msg = { role: 'system' | 'user' | 'assistant'; content: string };
@@ -151,12 +152,12 @@ ${TOPIC_TAIL}`,
   };
 }
 
-/** 四位熟悉的人的 emoji（按钮只留 emoji，名字进 aria-label / 提示行） */
-export const FAMILIAR_FACE_ICONS: Record<string, string> = {
-  elizabeth: '🦋',
-  theodore: '🌿',
-  margaret: '📖',
-  'caroline-justine': '⚔️',
+/** 四位熟悉的人的图形（按钮只留图形，名字进 aria-label / 提示行） */
+export const FAMILIAR_FACE_ICONS: Record<string, MarkName> = {
+  elizabeth: 'butterfly',
+  theodore: 'leaf',
+  margaret: 'book',
+  'caroline-justine': 'swords',
 };
 
 // ── 写法规则（系统级，所有预设共享）──────────────────────────────────────

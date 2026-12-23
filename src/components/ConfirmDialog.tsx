@@ -13,6 +13,7 @@ import { useId, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence } from 'motion/react';
 import { zClass } from '@/utils/zIndex';
+import type { MarkName } from '@/ui/Mark';
 import { ChannelScope } from '@/ui/useUiChannel';
 import { useDialogBase, useDialogSkin } from '@/ui/dialog/base';
 import type { DialogOption } from '@/ui/dialog/choice';
@@ -32,7 +33,7 @@ export interface ConfirmDialogProps {
   description?: string;
   /** 富内容槽：渲染在描述下方（输入框 / 列表 / 进度等） */
   children?: ReactNode;
-  icon?: ReactNode;
+  icon?: MarkName;
   tone?: ConfirmTone;
   confirmText?: string;
   cancelText?: string;

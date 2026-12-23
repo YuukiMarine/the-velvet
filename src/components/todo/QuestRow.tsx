@@ -7,6 +7,7 @@
  */
 import { Children, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import { Mark } from '@/ui/Mark';
 import { fitPx } from '@/components/cheer/fit';
 import { P5AttrGlyph } from '@/components/p5r/kit';
 import { t, useCopyVersion } from '@/i18n/core';
@@ -125,7 +126,7 @@ export const QuestRow = ({ attr = 'knowledge', name, points, title, glyph, state
         <span className="qr-line">
           <span className="qr-name">
             {star && <><i className="qr-star" aria-hidden /><span className="sr-only">重要</span></>}
-            {drawn && <i className="qr-drawn" title="今日抽签选中">✦</i>}
+            {drawn && <i className="qr-drawn" title="今日抽签选中"><Mark inline name="gleam" /></i>}
             {title}
           </span>
           {tags}

@@ -7,6 +7,7 @@
  * 另含手动归档（compact 主泵的手动入口备份）。
  */
 import { useEffect, useRef, useState } from 'react';
+import { CrossIcon } from '@/components/icons';
 import { snapshotFile } from '@/utils/imageCrop';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
@@ -433,7 +434,7 @@ export const NavigatorSettings = () => {
         <div className="space-y-3 rounded-2xl border border-gray-200 bg-gray-50/70 p-4 dark:border-gray-700 dark:bg-gray-800/60">
           <div className="flex items-center justify-between">
             <h5 className="text-sm font-bold text-gray-800 dark:text-white">{gen.editId ? '编辑人格' : '新建人格'}</h5>
-            <button type="button" onClick={() => setGen(closedGenerator)} aria-label="关闭" className="text-gray-400 hover:text-gray-600">✕</button>
+            <button type="button" onClick={() => setGen(closedGenerator)} aria-label="关闭" className="p-1 text-gray-400 hover:text-gray-600"><CrossIcon className="h-3 w-3" /></button>
           </div>
           <input
             value={gen.name}

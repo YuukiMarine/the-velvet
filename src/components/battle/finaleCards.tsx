@@ -7,6 +7,7 @@
  * D0：星芒不闪、卡不飞，直接出现／直接消失——流程一步不少，只是不动。
  */
 import { motion, AnimatePresence } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import type { AttributeId } from '@/types';
 import type { FinaleCard } from '@/utils/finaleRecords';
 import { useBoldness } from '@/utils/boldness';
@@ -90,7 +91,7 @@ export function WedgeCard({
       />
       <span className="relative block">
         <span className="block text-[9px] font-bold tabular-nums tracking-wider" style={{ color: ink }}>
-          {card.dateKey}{card.important ? ' ★' : ''}
+          {card.dateKey}{card.important && <> <Mark inline name="star" /></>}
         </span>
         <span className="mt-0.5 block text-[12px] font-bold leading-snug text-white/95 line-clamp-2">
           {card.text}

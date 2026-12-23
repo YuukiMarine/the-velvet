@@ -142,7 +142,7 @@ export function AddOnlineConfidantModal({ isOpen, onClose }: Props) {
           <FormError>{error}</FormError>
         </>
       ) : phase === 'success' ? (
-        <Notice icon="✦" title="申请已送出">对方接受后，你们会在各自的同伴列表顶部出现。<br />14 天未响应，申请会自动作废。</Notice>
+        <Notice icon="letter" title="申请已送出">对方接受后，你们会在各自的同伴列表顶部出现。<br />14 天未响应，申请会自动作废。</Notice>
       ) : null}
     </SheetModal>
   );

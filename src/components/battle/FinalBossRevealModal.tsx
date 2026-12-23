@@ -231,7 +231,7 @@ export function FinalBossRevealModal({ isOpen, onClose }: Props) {
                         className="w-full py-3 rounded-xl text-sm font-black"
                         style={{ background: 'linear-gradient(135deg, #92610e, #e8b64c)', color: '#160d02' }}
                       >
-                        ▶ 让它说完
+                        让它说完
                       </button>
                     )}
                     <div className="flex gap-3">
@@ -249,7 +249,7 @@ export function FinalBossRevealModal({ isOpen, onClose }: Props) {
                           ? { background: 'rgba(255,255,255,0.08)', color: '#fde68a' }
                           : { background: 'linear-gradient(135deg, #92610e, #e8b64c)', color: '#160d02' }}
                       >
-                        🔄 重试
+                        重试
                       </button>
                     </div>
                   </div>

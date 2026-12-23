@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import DOMPurify from 'dompurify';
+import { Mark } from '@/ui/Mark';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -517,7 +518,7 @@ export function LongReadingFlow({ initialReading, onBack }: Props) {
               : 'bg-primary text-white shadow-lg active:scale-[0.98]'
           }`}
         >
-          🂠 开始洗牌
+          开始洗牌
         </button>
         {error && (
           <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700/40 rounded-2xl p-3 text-sm text-red-600 dark:text-red-400 whitespace-pre-wrap">
@@ -707,10 +708,7 @@ export function LongReadingFlow({ initialReading, onBack }: Props) {
           transition={{ delay: 1.4 }}
           className="flex items-center justify-center gap-2 text-[10px] text-gray-400 dark:text-gray-500 tracking-widest"
         >
-          <motion.span
-            animate={{ rotate: 360 }}
-            transition={{ repeat: Infinity, duration: 1.1, ease: 'linear' }}
-          >◌</motion.span>
+          <Mark name="ring" size={13} className="animate-spin" />
           <span>正在展开牌阵</span>
         </motion.div>
       </motion.div>

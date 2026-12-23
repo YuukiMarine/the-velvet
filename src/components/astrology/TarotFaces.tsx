@@ -16,6 +16,7 @@
  * 所以正/逆位翻转、选中外发光、角标都由宿主统一处理，这里只画脸。
  */
 import { P5R, P5_FONT, starPts } from '@/components/p5r/kit';
+import { MarkAt, type MarkName } from '@/ui/Mark';
 
 export interface TarotFaceProps {
   cardId: string;
@@ -24,10 +25,12 @@ export interface TarotFaceProps {
   /** 顶部编号/字母（大阿卡纳是罗马数字，宫廷牌是 P/N/Q/K） */
   rankLabel: string;
   isMajor: boolean;
-  /** 中心意象字符 */
-  centerSymbol: string;
-  /** 花色符号（小阿卡纳才有） */
-  suitSymbol: string;
+  /** 中心意象 */
+  centerMark: MarkName;
+  /** 宫廷牌的字母（中心画它，不画意象） */
+  court?: string;
+  /** 花色（小阿卡纳才有） */
+  suitMark?: MarkName;
   /** 牌本身的强调色（各频道按需降饱和或忽略） */
   accent: string;
 }
@@ -88,11 +91,11 @@ const seedOf = (cardId: string): number => {
   return (h % 9973) / 7;
 };
 
-/**
- * 宫廷牌（P/N/Q/K）：中心画的是字母而不是花色符，所以角上那枚花色符才有信息量。
- * 数字牌的中心本来就是花色符，角上再摆就是同一个符号刷三遍。
- */
-const isCourt = (p: TarotFaceProps): boolean => !p.isMajor && /^[PNQK]$/.test(p.rankLabel);
+/** 中心：宫廷牌是字母，其余画意象 */
+const Center = ({ p, x, y, fill, font }: { p: TarotFaceProps; x: number; y: number; fill: string; font: string }) => (p.court
+  ? <text x={x} y={y + 13} textAnchor="middle" fontSize={38} fontFamily={font} fontWeight="700" fill={fill}>{p.court}</text>
+  : <MarkAt name={p.centerMark} x={x} y={y} size={p.isMajor ? 40 : 38} fill={fill} />);
+
 
 // ── P5R 卡面 ────────────────────────────────────────────────────────────────
 /**
@@ -134,17 +137,7 @@ export function P5Face(p: TarotFaceProps) {
       <polygon points={starPts(cx, cy, 74, -90 - 7)} fill={P5R.ink} />
       <polygon points={starPts(cx, cy, 60, -90 - 7)} fill={P5R.red} />
       <polygon points={starPts(cx, cy, 42, -90 - 7)} fill={P5R.paper} />
-      <text
-        x={cx}
-        y={cy + (p.isMajor ? 15 : 13)}
-        textAnchor="middle"
-        fontSize={p.isMajor ? 40 : 34}
-        fontFamily="Georgia, 'Songti SC', serif"
-        fontWeight="700"
-        fill={P5R.ink}
-      >
-        {p.centerSymbol}
-      </text>
+      <Center p={p} x={cx} y={cy} fill={P5R.ink} font="Georgia, 'Songti SC', serif" />
 
       {/* 顶部编号：黑撕边小条 + 纸色字 */}
       <g transform="rotate(-2.2 34 30)">
@@ -165,11 +158,8 @@ export function P5Face(p: TarotFaceProps) {
       {/* 右上小红星 */}
       <polygon points={starPts(VB_W - 26, 28, 12, -90 + 14)} fill={P5R.red} />
 
-      {/* 花色符只给宫廷牌画一枚：数字牌的中心意象**本来就是花色符**，
-          再在角上摆两枚就成了同一个三角形出现三次 */}
-      {isCourt(p) && p.suitSymbol && (
-        <text x="26" y="62" fontSize="17" fill={P5R.grey} fontFamily="Georgia, serif">{p.suitSymbol}</text>
-      )}
+      {/* 角上的花色只给宫廷牌画一枚：数字牌的中心本来就是花色，再摆就重复了 */}
+      {p.court && p.suitMark && <MarkAt name={p.suitMark} x={34} y={58} size={17} fill={P5R.grey} />}
 
       {/* 牌名：黑撕边横幅压在下方，纸色黑体字 */}
       <g transform="rotate(-1.4 100 262)">
@@ -238,17 +228,7 @@ export function P4Face(p: TarotFaceProps) {
       <circle cx={cx} cy={cy} r="52" fill={P4_FACE_LIGHT} />
       <circle cx={cx} cy={cy} r="43" fill={P4_ORANGE} />
       <circle cx={cx} cy={cy} r="35" fill={P4_FACE_LIGHT} />
-      <text
-        x={cx}
-        y={cy + (p.isMajor ? 15 : 13)}
-        textAnchor="middle"
-        fontSize={p.isMajor ? 40 : 34}
-        fontFamily="Georgia, 'Songti SC', serif"
-        fontWeight="700"
-        fill={P4_INK}
-      >
-        {p.centerSymbol}
-      </text>
+      <Center p={p} x={cx} y={cy} fill={P4_INK} font="Georgia, 'Songti SC', serif" />
 
       {/* 顶部编号黑药丸 */}
       <g>
@@ -279,9 +259,7 @@ export function P4Face(p: TarotFaceProps) {
       ))}
 
       {/* 花色符只给宫廷牌画一枚（理由同 P5Face） */}
-      {isCourt(p) && p.suitSymbol && (
-        <text x="30" y="70" fontSize="16" fill={P4_INK} fontFamily="Georgia, serif" opacity="0.75">{p.suitSymbol}</text>
-      )}
+      {p.court && p.suitMark && <MarkAt name={p.suitMark} x={38} y={66} size={17} fill={P4_INK} opacity="0.75" />}
 
       {/* 牌名黑条 */}
       <rect x="22" y="244" width={VB_W - 44} height="32" rx="16" fill={P4_INK} />

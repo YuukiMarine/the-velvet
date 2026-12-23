@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
+import { Mark } from '@/ui/Mark';
 import { snapshotFile } from '@/utils/imageCrop';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
@@ -404,7 +405,7 @@ export function ConfidantDetailModal({
           <SheetActions
             cancel={pactPartnerId ? <PactQuickLabel partnerId={pactPartnerId} /> : '谏言'}
             onCancel={() => (pactPartnerId ? setPactOpen(true) : setCounselOpen(true))}
-            ok={isMax ? '已圆满 ✧' : interactedToday ? '今日已解读' : '今日互动'}
+            ok={isMax ? '已圆满' : interactedToday ? '今日已解读' : '今日互动'}
             onOk={() => setInteractionOpen(true)}
             disabled={isMax || interactedToday}
           />
@@ -435,7 +436,7 @@ export function ConfidantDetailModal({
         {/* 羁绊之影：只有还在的时候出现 */}
         {activeShadow && onOpenCoopShadow && (
           <AltButton className="mt-3 w-full" onClick={() => onOpenCoopShadow(activeShadow, confidant.name)}>
-            ⚔ 羁绊之影 · {activeShadow.identifiedByA && activeShadow.identifiedByB ? `HP ${Math.round((activeShadow.hpCurrent / activeShadow.hpMax) * 100)}%` : '还没识破'}
+            <Mark inline name="swords" /> 羁绊之影 · {activeShadow.identifiedByA && activeShadow.identifiedByB ? `HP ${Math.round((activeShadow.hpCurrent / activeShadow.hpMax) * 100)}%` : '还没识破'}
           </AltButton>
         )}
         {isLockedOnline && <p className="vf-group mt-4 text-[13px] leading-relaxed"><b className="font-black">没有登录云端，现在只能看。</b><br />这是一位在线同伴，改动要登录之后才能同步给对方。</p>}

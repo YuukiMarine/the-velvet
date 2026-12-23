@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useState, useRef, useCallback, useMemo, useSyncExternalStore, lazy, Suspense } from 'react';
 import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { CrossIcon } from '@/components/icons';
+import { Mark } from '@/ui/Mark';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { useCloudStore } from '@/store/cloud';
 import { readLastSync, trySyncInBackground, tryCatchUp, beginBoot, noteBootLoaded, resolveConflictKeepLocal, resolveConflictKeepCloud, acceptDiffKeepLocal, acceptDiffKeepCloud } from '@/services/sync';
@@ -896,7 +898,7 @@ function App() {
             data-testid="boot-notice"
           >
             <div className="flex items-start gap-3 px-4 py-3 rounded-2xl bg-slate-800/95 text-white shadow-xl backdrop-blur-sm">
-              <span className="text-lg flex-shrink-0">🛟</span>
+              <Mark name="buoy" size={22} />
               <div className="flex-1 text-xs leading-relaxed">
                 <div className="font-semibold mb-0.5">上次打开没走完就重新开始了（连续 {bootInfo.failures} 次）</div>
                 <div className="opacity-90">
@@ -914,7 +916,7 @@ function App() {
                 aria-label="关闭提示"
                 className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-sm flex-shrink-0"
               >
-                ✕
+                <CrossIcon className="h-3 w-3" />
               </button>
             </div>
           </motion.div>
@@ -935,7 +937,7 @@ function App() {
             role="alert"
           >
             <div className="flex items-start gap-3 px-4 py-3 rounded-2xl bg-amber-500/95 text-white shadow-xl backdrop-blur-sm">
-              <span className="text-lg flex-shrink-0">⚠</span>
+              <Mark name="warn" size={22} />
               <div className="flex-1 text-xs leading-relaxed">
                 <div className="font-semibold mb-0.5">这条密码重置链接已不再支持</div>
                 <div className="opacity-90">
@@ -947,7 +949,7 @@ function App() {
                 aria-label="关闭提示"
                 className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-sm flex-shrink-0"
               >
-                ✕
+                <CrossIcon className="h-3 w-3" />
               </button>
             </div>
           </motion.div>

@@ -111,7 +111,7 @@ const localDayKey = (): string => {
 };
 
 export function goalLineText(g: ProfileGoalSnapshot): string {
-  if (g.done) return '已达成 ✓';
+  if (g.done) return '已达成';
   if (g.kind !== 'card') return '';
   const parts: string[] = [];
   // 快照里的「还有几天」是对方推送那一刻算的，之后可能好几天不刷新：有截止日就按今天重算

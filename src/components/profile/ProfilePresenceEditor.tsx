@@ -10,6 +10,7 @@
  */
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { IconMark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { STATUS_PRESETS, liveStatus, statusAgeText } from '@/constants/profileStatus';
 import { PROFILE_GOAL_MAX, buildGoalSnapshot, goalPercent, goalSnapshotIssue } from '@/utils/profilePresence';
@@ -58,7 +59,7 @@ export function PresencePills() {
           className={`${pillBase} bg-primary/10 text-primary hover:bg-primary/20`}
           title="改状态"
         >
-          <span aria-hidden>{preset.emoji}</span>
+          <IconMark inline icon={preset.emoji} />
           <span className="truncate">{preset.label}</span>
         </button>
       ) : (
@@ -193,7 +194,7 @@ export function PresencePanels() {
                 <div className="flex flex-wrap gap-1.5">
                   {STATUS_PRESETS.map(p => (
                     <button key={p.id} type="button" onClick={() => void setStatus(p.id)} aria-pressed={preset?.id === p.id} className={chip(preset?.id === p.id)}>
-                      <span aria-hidden className="mr-1">{p.emoji}</span>{p.label}
+                      <IconMark inline icon={p.emoji} className="mr-1" />{p.label}
                     </button>
                   ))}
                 </div>
@@ -226,7 +227,7 @@ export function PresencePanels() {
                               on ? 'bg-primary/10 ring-1 ring-primary/40' : 'bg-white/60 dark:bg-white/5 hover:bg-white/80 dark:hover:bg-white/10'
                             }`}
                           >
-                            <span aria-hidden>{c.icon || '✦'}</span>
+                            <IconMark inline icon={c.icon || '✦'} />
                             <span className="min-w-0 flex-1 truncate font-bold text-gray-800 dark:text-white">{c.title}</span>
                             <span className="shrink-0 text-[10px] font-bold tabular-nums text-gray-400">{pct}%</span>
                           </button>

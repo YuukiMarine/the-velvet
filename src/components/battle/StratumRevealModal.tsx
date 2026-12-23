@@ -255,7 +255,7 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
               }}
             >
               <div className="p-6">
-                <h2 className="text-xl font-bold text-white mb-1 text-center">🗼 区层显形仪式</h2>
+                <h2 className="text-xl font-bold text-white mb-1 text-center">区层显形仪式</h2>
                 <p className="text-center text-xs text-indigo-200/60 mb-4">第 {level} 区层 · 高塔上方的黑暗正在成形</p>
 
                 {generating ? (
@@ -352,7 +352,7 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
                         className="w-full py-3 rounded-xl text-white text-sm font-semibold"
                         style={{ background: 'linear-gradient(90deg, rgb(var(--color-battle-rgb)), rgb(var(--color-battle-indigo-rgb)))' }}
                       >
-                        ▶ 让它说完
+                        让它说完
                       </button>
                     )}
                     <div className="flex gap-3">
@@ -363,14 +363,14 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
                           ? { background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)' }
                           : { background: 'linear-gradient(90deg, rgb(var(--color-battle-rgb)), rgb(var(--color-battle-indigo-rgb)))' }}
                       >
-                        🔄 重试显形
+                        重试显形
                       </button>
                       <button
                         onClick={() => setStep('manual')}
                         className="flex-1 py-3 rounded-xl text-sm font-semibold"
                         style={{ background: 'rgba(255,255,255,0.1)', color: 'white', border: '1px solid rgba(255,255,255,0.2)' }}
                       >
-                        ✏️ 手动
+                        手动
                       </button>
                     </div>
                   </div>

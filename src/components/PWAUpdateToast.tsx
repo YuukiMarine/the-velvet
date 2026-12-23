@@ -1,6 +1,7 @@
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { motion, AnimatePresence } from 'motion/react';
 import { createPortal } from 'react-dom';
+import { Mark } from '@/ui/Mark';
 import { zClass } from '@/utils/zIndex';
 
 /**
@@ -50,7 +51,8 @@ export function PWAUpdateToast() {
           className={`fixed bottom-[calc(7rem+var(--trial-strip-h,0px))] left-1/2 -translate-x-1/2 ${zClass.toast} pointer-events-auto`}
         >
           <div className="flex items-center gap-3 bg-gray-900/95 dark:bg-gray-100/95 text-white dark:text-gray-900 text-sm font-semibold px-4 py-3 rounded-2xl shadow-xl backdrop-blur-sm whitespace-nowrap">
-            <span>✦ 有新版本可用</span>
+            <Mark name="spark" size={16} />
+            <span>有新版本可用</span>
             <button
               onClick={() => updateServiceWorker(true)}
               className="bg-white/20 dark:bg-black/15 hover:bg-white/30 dark:hover:bg-black/25 px-3 py-1 rounded-xl text-xs transition-colors"

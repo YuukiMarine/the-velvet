@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { useCloudStore } from '@/store/cloud';
@@ -470,7 +471,7 @@ export function Cooperation() {
                   <span className="absolute inset-[2.5px]" style={{ background: menuOpen ? 'var(--p5-red, #c00008)' : 'var(--p5-paper, #f0e9df)', clipPath: 'polygon(1px 0.5px, calc(100% - 0.5px) 1.5px, calc(100% - 1.5px) calc(100% - 0.5px), 0.5px calc(100% - 1.5px))' }} />
                 </span>
               )}
-              <span className="relative">✧</span>
+              <Mark name="gleam" size={17} className="relative" />
               {showMenuTriggerDot && (
                 <span
                   aria-hidden
@@ -498,7 +499,7 @@ export function Cooperation() {
                     }}
                     className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-gray-800 dark:text-gray-100 hover:bg-black/5 dark:hover:bg-white/10 transition-colors flex items-center gap-2"
                   >
-                    <span className="text-base">✦</span>
+                    <Mark name="glint" size={17} />
                     <div className="flex-1">
                       <div>关于同伴系统</div>
                       <div className="text-[10px] text-gray-500 dark:text-gray-400 font-normal">展开 / 收起简介</div>
@@ -512,7 +513,7 @@ export function Cooperation() {
                     disabled={!counselAvailable}
                     className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/10 transition-colors flex items-center gap-2 border-t border-black/5 dark:border-white/10 disabled:opacity-40 disabled:hover:bg-transparent"
                   >
-                    <span className="text-base">✧</span>
+                    <Mark name="candle" size={17} />
                     <div className="flex-1">
                       <div>谏言</div>
                       <div className="text-[10px] text-gray-500 dark:text-gray-400 font-normal">
@@ -531,7 +532,7 @@ export function Cooperation() {
                     }}
                     className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-gray-800 dark:text-gray-100 hover:bg-black/5 dark:hover:bg-white/10 transition-colors flex items-center gap-2 border-t border-black/5 dark:border-white/10"
                   >
-                    <span className="text-base">🗂</span>
+                    <Mark name="folder" size={17} />
                     <div className="flex-1">
                       <div>谏言归档库</div>
                       <div className="text-[10px] text-gray-500 dark:text-gray-400 font-normal">
@@ -549,8 +550,8 @@ export function Cooperation() {
                     disabled={!cloudUser}
                     className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-gray-800 dark:text-gray-100 hover:bg-black/5 dark:hover:bg-white/10 transition-colors flex items-center gap-2 border-t border-black/5 dark:border-white/10 disabled:opacity-40 disabled:hover:bg-transparent"
                   >
-                    <span className="text-base relative">
-                      🔔
+                    <span className="relative">
+                      <Mark name="bell" size={17} />
                       {unreadCount > 0 && (
                         <span className="absolute -top-1 -right-1.5 min-w-[14px] h-[14px] rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center px-0.5 shadow">
                           {unreadCount > 99 ? '99+' : unreadCount}
@@ -600,8 +601,8 @@ export function Cooperation() {
               </p>
               <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-2 leading-relaxed">
                 · 22 张大阿卡纳，每位同伴唯一占用一张<br />
-                · 长按详情页的塔罗牌可换为自定义头像（仅保留本地）<br />
-                · 详情页中部右侧的灰色 ✧ 可一键进入「谏言」，直接聊聊这段关系
+                · 点一下详情页的塔罗牌，可以换成自己的头像（仅保留本地）<br />
+                · 详情页底部的「谏言」，可以直接聊聊这段关系
               </p>
             </div>
           </motion.div>
@@ -612,7 +613,7 @@ export function Cooperation() {
       {materializeBlockers.length > 0 && (
         <div className="rounded-2xl px-4 py-3 border border-amber-300/60 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10 text-[12px] leading-relaxed">
           <div className="flex items-start gap-2">
-            <span className="text-base mt-0.5 flex-shrink-0">⚠️</span>
+            <Mark name="warn" size={18} className="mt-0.5 text-amber-600 dark:text-amber-300" />
             <div className="flex-1 min-w-0">
               <div className="font-bold text-amber-700 dark:text-amber-300 mb-0.5">
                 有 {materializeBlockers.length} 位已缔结 COOP 的同伴因塔罗冲突未能生成本地卡片
@@ -763,7 +764,7 @@ export function Cooperation() {
           className={p3 ? 'shrink-0 p-2.5 text-base leading-none' : 'shrink-0 rounded-xl bg-black/5 dark:bg-white/5 p-2.5 text-base leading-none text-gray-500 dark:text-gray-400'}
           style={p3 ? { clipPath: slantClip(8), background: P3R.panel, color: P3R.blueDeep, boxShadow: '0 6px 14px rgba(38,96,140,0.08)' } : undefined}
         >
-          {viewMode === 'wall' ? '☰' : '🃏'}
+          <Mark name={viewMode === 'wall' ? 'list' : 'cards'} size={17} />
         </button>
       </div>
 
@@ -780,7 +781,7 @@ export function Cooperation() {
             {isP4 ? (
               <P4Sparkle size={44} color="var(--ui-paper)" className="mx-auto mb-3" />
             ) : (
-              <div className="mb-3 text-5xl text-gray-900 opacity-40 dark:text-gray-100">✧</div>
+              <Mark name="gleam" size={44} className="mx-auto mb-3 text-gray-900 opacity-40 dark:text-gray-100" />
             )}
             <p className={`text-sm ${isP4 ? 'font-black text-[#131313]' : 'text-gray-500 dark:text-gray-400'}`}>
               {filter === 'archived' ? '暂无归档的同伴' : '尚未与任何同伴建立羁绊'}
@@ -1258,23 +1259,17 @@ function PrayerQuickButton({
       )}
       {pending ? (
         <motion.span
-          className="text-white text-base"
+          className="text-white"
           animate={{ rotate: 360, scale: [0.9, 1.05, 0.9] }}
           transition={{ rotate: { duration: 0.9, repeat: Infinity, ease: 'linear' }, scale: { duration: 1.1, repeat: Infinity } }}
           aria-hidden
         >
-          ✦
+          <Mark name="gleam" size={18} />
         </motion.span>
       ) : alreadyPrayed ? (
-        <span className="text-sm font-bold" style={{ color: '#cbd5e1' }}>✓</span>
+        <Mark name="tick" size={14} style={{ color: '#cbd5e1' }} />
       ) : (
-        <span
-          className="text-lg font-black leading-none drop-shadow"
-          style={{ color: '#fffbeb', textShadow: '0 1px 6px rgba(120,60,0,0.35)' }}
-          aria-hidden
-        >
-          ✦
-        </span>
+        <Mark name="gleam" size={18} style={{ color: '#fffbeb' }} />
       )}
     </motion.button>
   );

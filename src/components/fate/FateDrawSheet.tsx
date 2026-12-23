@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { useBoldness } from '@/utils/boldness';
@@ -299,7 +300,7 @@ export const FateDrawSheet = ({ open, onClose }: Props) => {
                             }}
                             transition={{ duration: 1.05, ease: 'easeInOut' }}
                           >
-                            <span className={`flex h-full items-center justify-center text-3xl ${sk.cardBack.glyph}`}>✦</span>
+                            <span className={`flex h-full items-center justify-center ${sk.cardBack.glyph}`}><Mark name="gleam" size={30} /></span>
                           </motion.div>
                         ))}
                       </div>
@@ -316,7 +317,7 @@ export const FateDrawSheet = ({ open, onClose }: Props) => {
                         className={`relative w-full overflow-hidden text-left ${sk.reveal.panel}`}
                         style={{ transformPerspective: 700, ...sk.reveal.panelStyle }}
                       >
-                        <span aria-hidden className="pointer-events-none absolute -right-4 -top-6 select-none text-[90px] font-black italic leading-none text-black/5">✦</span>
+                        <Mark name="gleam" size={110} className="pointer-events-none absolute -right-5 -top-6 text-black/5" />
                         <span className={sk.reveal.tag} style={sk.reveal.tagStyle}>{KIND_META[picked.kind].tag}</span>
                         <h3 className={sk.reveal.title} style={sk.reveal.titleFont ? { fontFamily: sk.reveal.titleFont } : undefined}>{picked.title}</h3>
                         <p className={sk.reveal.hint} data-testid="fate-hint">{historyReason(picked) ?? KIND_META[picked.kind].hint}</p>
@@ -377,7 +378,7 @@ export const FateDrawSheet = ({ open, onClose }: Props) => {
                     transformOrigin: '50% 130%',
                   }}
                 >
-                  <span className={`flex h-full items-center justify-center text-xl ${sk.cardBack.glyph}`}>✦</span>
+                  <span className={`flex h-full items-center justify-center ${sk.cardBack.glyph}`}><Mark name="gleam" size={20} /></span>
                 </div>
               );
             })}

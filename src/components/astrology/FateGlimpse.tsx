@@ -19,6 +19,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import DOMPurify from 'dompurify';
+import { CrossIcon } from '@/components/icons';
+import { IconMark } from '@/ui/Mark';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { TAROT_BY_ID, FORTUNE_META, inferFortune } from '@/constants/tarot';
 import { DailyDivination, FateGlimpse, FateGlimpseDay } from '@/types';
@@ -344,7 +346,7 @@ function DayDetailSheet({ d, sk, onClose }: { d: DailyDivination; sk: SectionSki
               {card.name}{d.orientation === 'reversed' ? ' · 逆位' : ' · 正位'}
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="关闭" className="px-2 py-1 text-base font-black" style={{ color: sk.sub }}>✕</button>
+          <button type="button" onClick={onClose} aria-label="关闭" className="p-2" style={{ color: sk.sub }}><CrossIcon className="h-3.5 w-3.5" /></button>
         </div>
 
         <div className="mt-3 flex gap-4">
@@ -353,7 +355,7 @@ function DayDetailSheet({ d, sk, onClose }: { d: DailyDivination; sk: SectionSki
           </div>
           <div className="min-w-0 flex-1 space-y-2">
             <div className="inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-black" style={sk.chipStyle}>
-              <span>{fm.icon}</span><span>{fm.label}</span>
+              <IconMark icon={fm.icon} size={13} /><span>{fm.label}</span>
             </div>
             <div className="text-[11px] font-bold" style={{ color: sk.sub }}>
               当日加成：{attributeNames[d.effect.attribute]} × {d.effect.multiplier}
@@ -557,7 +559,7 @@ function FateRitual({
         className="fixed right-4 z-20 flex h-9 w-9 items-center justify-center rounded-full text-lg font-black"
         style={{ top: 'calc(var(--app-safe-top) + 12px)', color: GOLD, background: 'rgba(18,14,51,0.6)', boxShadow: `inset 0 0 0 1px ${GOLD_SOFT}` }}
       >
-        ✕
+        <CrossIcon className="h-3.5 w-3.5" />
       </button>
 
       <div className="relative mx-auto flex min-h-full w-full max-w-md flex-col items-center px-4 pb-10" style={{ paddingTop: 'calc(var(--app-safe-top) + 40px)' }}>

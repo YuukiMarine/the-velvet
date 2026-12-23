@@ -8,6 +8,7 @@
  * 颜色：GoalLine 不传 colors 走 tailwind 明暗色；固定深色底（好友名片、专辑墙卡背）传一套 colors。
  */
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { IconMark } from '@/ui/Mark';
 import { liveStatus, type StatusPreset } from '@/constants/profileStatus';
 import { goalLineText, goalPercent } from '@/utils/profilePresence';
 import type { ProfileGoalSnapshot, ProfileStatus } from '@/types';
@@ -94,7 +95,7 @@ export function SwapFaces({ swap, lv, statusClassName = '' }: { swap: StatusSwap
     <span className="inline-grid items-center justify-items-center">
       <span style={layer(!swap.showStatus)} aria-hidden={swap.showStatus} className="inline-flex items-baseline justify-center">{lv}</span>
       <span style={layer(swap.showStatus)} aria-hidden={!swap.showStatus} className={`inline-flex items-center gap-1 whitespace-nowrap ${statusClassName}`}>
-        <span aria-hidden>{swap.preset.emoji}</span>{swap.preset.label}
+        <IconMark inline icon={swap.preset.emoji} />{swap.preset.label}
       </span>
     </span>
   );
@@ -109,7 +110,7 @@ export function GoalLine({ goal, colors, compact = false, className = '' }: {
   if (!goal) return null;
   // 窄处（卡背 / 列表卡 / 详情头部）只带百分比，把地方让给目标名字；宽处（名片）再加「还有几天」
   const line = compact
-    ? (goal.done ? '✓' : typeof goal.progress === 'number' ? `${goalPercent(goal)}%` : '')
+    ? (goal.done ? '达成' : typeof goal.progress === 'number' ? `${goalPercent(goal)}%` : '')
     : goalLineText(goal);
   const labelStyle: CSSProperties | undefined = colors ? { color: colors.accent } : undefined;
   const titleStyle: CSSProperties | undefined = colors ? { color: colors.ink } : undefined;

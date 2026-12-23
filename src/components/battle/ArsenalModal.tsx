@@ -7,6 +7,7 @@
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { usePresence } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { AttributeId, MythStone, OathStone, PersonaSkill, RelicInstance } from '@/types';
@@ -316,7 +317,7 @@ export function ShadowArchiveModal({ open, onClose }: { open: boolean; onClose: 
                 <p className="min-w-0 text-[16px] font-black leading-tight">{rec.shadowName}</p>
                 {isFinal ? <Tag bg="#e8b64c">终局</Tag> : isMoon ? <Tag bg="#fde68a">满月</Tag> : <Tag bg="#c8102e" ink="#fff">Lv.{rec.level}</Tag>}
               </div>
-              {isMoon && <p className="mt-1 text-[12px] font-bold">🌕 月度心魔 · {monthLabelOf(rec.moonMonth!)}</p>}
+              {isMoon && <p className="mt-1 text-[12px] font-bold"><Mark inline name="fullmoon" /> 月度心魔 · {monthLabelOf(rec.moonMonth!)}</p>}
               {rec.description && <p className="mt-1 line-clamp-2 text-[13px] leading-snug opacity-85">{rec.description}</p>}
               {(rec.affixes?.length ?? 0) > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -347,7 +348,7 @@ export function MasteryStars({ skill, showCount }: { skill: PersonaSkill; showCo
   return (
     <span className="inline-flex items-center gap-0.5 flex-shrink-0" title={`熟练度 ${skill.mastery ?? 0}/${full}（每星伤害/效果+5%）`}>
       {[0, 1, 2].map(k => (
-        <span key={k} className={`text-[9px] leading-none ${k < stars ? 'text-amber-300' : 'text-[#4b5563]'}`}>★</span>
+        <Mark key={k} name="star" size={9} className={k < stars ? 'text-amber-300' : 'text-[#4b5563]'} />
       ))}
       {showCount && <span className="ml-0.5 text-[9px] font-bold text-[#6b7280] tabular-nums">{Math.min(skill.mastery ?? 0, full)}/{full}</span>}
     </span>

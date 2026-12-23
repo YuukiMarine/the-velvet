@@ -4,6 +4,7 @@
  */
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import { Mark, type MarkName } from '@/ui/Mark';
 import { useRipple } from '@/components/RippleEffect';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
@@ -14,13 +15,13 @@ import type { AttributeId } from '@/types';
 import { inputClass, useSettingsSkin } from './kit';
 import { copyText } from '@/i18n/core';
 
-/** 五维属性的展示元数据（图标 + 主色 + 默认中文名） */
-export const ATTRIBUTE_META: Array<{ id: AttributeId; icon: string; color: string; defaultLabel: string }> = [
-  { id: 'knowledge', icon: '📘', color: '#3B82F6', defaultLabel: '知识' },
-  { id: 'guts',      icon: '🔥', color: '#EF4444', defaultLabel: '胆量' },
-  { id: 'dexterity', icon: '🎯', color: '#F59E0B', defaultLabel: '灵巧' },
-  { id: 'kindness',  icon: '🌿', color: '#10B981', defaultLabel: '温柔' },
-  { id: 'charm',     icon: '✨', color: '#EC4899', defaultLabel: '魅力' },
+/** 五维属性的展示元数据（主色 + 默认中文名；图形是 P5AttrGlyph） */
+export const ATTRIBUTE_META: Array<{ id: AttributeId; color: string; defaultLabel: string }> = [
+  { id: 'knowledge', color: '#3B82F6', defaultLabel: '知识' },
+  { id: 'guts',      color: '#EF4444', defaultLabel: '胆量' },
+  { id: 'dexterity', color: '#F59E0B', defaultLabel: '灵巧' },
+  { id: 'kindness',  color: '#10B981', defaultLabel: '温柔' },
+  { id: 'charm',     color: '#EC4899', defaultLabel: '魅力' },
 ];
 
 // ── 主题颜色按钮（p4 = 五瓣花；p5 = 斜切黑框块 + 红面白星；p3 = 斜切色块 + 白勾；中性 = 圆点卡） ──
@@ -91,12 +92,12 @@ export const ThemeColorButton = ({ theme, active, onSelect }: {
 };
 
 // ── 开屏动画选项卡 ────────────────────────────────────────────────────────────
-export interface SplashOpt { value: 'velvet' | 'p5' | 'p3' | 'p4'; label: string; sub: string; sound: string; color: string; bg: string; border: string; icon: string }
+export interface SplashOpt { value: 'velvet' | 'p5' | 'p3' | 'p4'; label: string; sub: string; sound: string; color: string; bg: string; border: string; icon: MarkName }
 export const SPLASH_OPTIONS: SplashOpt[] = [
-  { value: 'velvet', label: '靛蓝色房间', sub: 'The Velvet', sound: '/themea-switch.mp3', color: '#7C3AED', bg: 'rgba(124,58,237,0.08)', border: 'rgba(124,58,237,0.5)', icon: '🌌' },
-  { value: 'p5', label: '红黑剪报风', sub: 'Phantom Thief', sound: '/themec-switch.mp3', color: '#DC2626', bg: 'rgba(220,38,38,0.08)', border: 'rgba(220,38,38,0.5)', icon: '🃏' },
-  { value: 'p3', label: '深夜月光录', sub: 'Memento Mori', sound: '/themea-switch.mp3', color: '#2563EB', bg: 'rgba(37,99,235,0.08)', border: 'rgba(37,99,235,0.5)', icon: '🕐' },
-  { value: 'p4', label: '黄色警戒线', sub: 'Midnight Channel', sound: '/themeb-switch.mp3', color: '#D97706', bg: 'rgba(217,119,6,0.08)', border: 'rgba(217,119,6,0.5)', icon: '📺' },
+  { value: 'velvet', label: '靛蓝色房间', sub: 'The Velvet', sound: '/themea-switch.mp3', color: '#7C3AED', bg: 'rgba(124,58,237,0.08)', border: 'rgba(124,58,237,0.5)', icon: 'orbit' },
+  { value: 'p5', label: '红黑剪报风', sub: 'Phantom Thief', sound: '/themec-switch.mp3', color: '#DC2626', bg: 'rgba(220,38,38,0.08)', border: 'rgba(220,38,38,0.5)', icon: 'cards' },
+  { value: 'p3', label: '深夜月光录', sub: 'Memento Mori', sound: '/themea-switch.mp3', color: '#2563EB', bg: 'rgba(37,99,235,0.08)', border: 'rgba(37,99,235,0.5)', icon: 'clock' },
+  { value: 'p4', label: '黄色警戒线', sub: 'Midnight Channel', sound: '/themeb-switch.mp3', color: '#D97706', bg: 'rgba(217,119,6,0.08)', border: 'rgba(217,119,6,0.5)', icon: 'tv' },
 ];
 
 export const SplashStyleButton = ({ opt, active, onSelect }: { opt: SplashOpt; active: boolean; onSelect: () => void }) => {
@@ -127,7 +128,7 @@ export const SplashStyleButton = ({ opt, active, onSelect }: { opt: SplashOpt; a
         <span className="relative flex h-14 w-full items-center justify-center overflow-hidden"
           style={{ clipPath: 'polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%)', background: active ? opt.color : 'var(--p3r-chip, #ddeef7)', boxShadow: active ? '0 8px 18px rgba(38,96,140,0.2)' : 'none' }}>
           {ripples}
-          <span className="text-xl leading-none" style={{ opacity: active ? 0.95 : 0.6 }} aria-hidden>{opt.icon}</span>
+          <Mark name={opt.icon} size={24} style={{ opacity: active ? 0.95 : 0.6 }} />
           <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: `repeating-linear-gradient(115deg, transparent 0 14px, ${active ? 'rgba(255,255,255,0.16)' : 'var(--p3r-chip-stripe, rgba(255,255,255,0.5))'} 14px 17px)` }} />
         </span>
         <span className="whitespace-nowrap text-[11px] font-black leading-tight" style={{ color: active ? P3R.blue : P3R.ink }}>{copyText(opt.label)}</span>
@@ -140,7 +141,7 @@ export const SplashStyleButton = ({ opt, active, onSelect }: { opt: SplashOpt; a
         style={{ borderRadius: 14, background: active ? '#131313' : 'var(--ui-paper, #fff6d0)', color: active ? 'var(--ui-bg, #ffd900)' : 'var(--ui-ink, #131313)', boxShadow: '0 0 0 2px #131313' }}>
         {ripples}
         <span className="flex items-center justify-between px-3 pt-2.5">
-          <span className="text-lg leading-none" aria-hidden>{opt.icon}</span>
+          <Mark name={opt.icon} size={20} />
           {active && <P4Sparkle size={14} color="var(--p4-orange, #f9a11b)" />}
         </span>
         <span className="block px-3 pb-2.5 pt-1">
@@ -155,7 +156,7 @@ export const SplashStyleButton = ({ opt, active, onSelect }: { opt: SplashOpt; a
       style={{ borderColor: active ? opt.color : 'transparent', background: active ? opt.bg : 'rgba(128,128,128,0.06)', boxShadow: active ? `0 0 16px ${opt.color}22, inset 0 0 0 1px ${opt.border}` : 'none' }}>
       {ripples}
       <div className="px-3 py-3">
-        <div className="mb-2 flex items-center justify-between"><span className="text-xl leading-none">{opt.icon}</span></div>
+        <div className="mb-2 flex items-center justify-between"><Mark name={opt.icon} size={22} /></div>
         <div className="text-xs font-bold leading-tight" style={{ color: active ? opt.color : undefined }}><span className={active ? '' : 'text-gray-800 dark:text-white'}>{copyText(opt.label)}</span></div>
         <div className="mt-0.5 text-[10px] font-medium uppercase tracking-wide" style={{ color: active ? `${opt.color}99` : undefined }}><span className={active ? '' : 'text-gray-400 dark:text-gray-500'}>{opt.sub}</span></div>
       </div>
@@ -163,9 +164,24 @@ export const SplashStyleButton = ({ opt, active, onSelect }: { opt: SplashOpt; a
   );
 };
 
-// ── 属性名输入（兼容中文输入法：组词中只改草稿，组词结束 / 失焦才提交） ──────────
-export const AttributeNameField = ({ id, icon, color, defaultLabel, value, onCommit, index }: {
-  id: AttributeId; icon: string; color: string; defaultLabel: string; value: string; onCommit: (v: string) => void; index: number;
+// ── 成长总结里「熟悉的人」：只画图形，名字写在选中后的说明里（用户口径） ──────────
+export const SUMMARY_FACES = [
+  { id: 'elizabeth', icon: 'butterfly', name: '蓝蝶', tagline: '好奇探索，郑重记录' },
+  { id: 'theodore', icon: 'leaf', name: '青侍', tagline: '恭谨诚挚，深情服侍' },
+  { id: 'margaret', icon: 'book', name: '典藏', tagline: '典雅沉思，潜能鉴证' },
+  { id: 'caroline-justine', icon: 'swords', name: '双子审官', tagline: '急峻与冷静，双声问讯' },
+] as const;
+
+// ── 属性名输入 ───────────────────────────────────────────────────────────────
+/**
+ * 兼容中文输入法：拼音没上屏时 input 也会触发 onChange，直接写 store 会把拼音永久「吃进」设置里。
+ * 所以组词中只改草稿，组词结束 / 失焦才提交；外面的值变了、又没在组词时，才把草稿同步过来。
+ *
+ * 样子（v2.7.1，用户口径「华丽、醒目、有动效，信息不减」）：属性色的菱形徽章、左缘色条、右下斜置的英文水印；
+ * 聚焦时边框转属性色、徽章微弹；按 index 逐张滑入。p5 的输入槽自带 px，内画的黑描边不会吃掉首字。
+ */
+export const AttributeNameField = ({ id, color, defaultLabel, value, onCommit, index }: {
+  id: AttributeId; color: string; defaultLabel: string; value: string; onCommit: (v: string) => void; index: number;
 }) => {
   const anim = useBoldness();
   const skin = useSettingsSkin();
@@ -216,7 +232,7 @@ export const AttributeNameField = ({ id, icon, color, defaultLabel, value, onCom
       <div className="relative flex items-center gap-3.5 py-3 pl-4 pr-3">
         <div className="relative flex h-11 w-11 flex-none items-center justify-center">
           <motion.span aria-hidden className="absolute h-[31px] w-[31px] rounded-[8px]" style={{ rotate: 45, background: `linear-gradient(135deg, ${color} 0%, ${color}b8 100%)`, boxShadow: `0 3px 10px ${color}59` }} animate={anim ? { scale: focused ? 1.12 : 1 } : undefined} transition={{ type: 'spring', stiffness: 420, damping: 18 }} />
-          <span className="relative text-lg drop-shadow-sm">{icon}</span>
+          <span className="relative text-white"><P5AttrGlyph id={id} size={19} color="currentColor" /></span>
         </div>
         <div className="min-w-0 flex-1">
           <div className="text-[9px] font-black uppercase tracking-[0.24em]" style={{ color }}>{id}</div>

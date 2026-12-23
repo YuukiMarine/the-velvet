@@ -624,7 +624,7 @@ const AchievementsTab = () => {
   /** 隐藏成就没领之前：卡面只有问号，名字、条件、进度都不露，领取弹窗才揭晓 */
   const faceOf = (a: typeof achievements[0]) =>
     HIDDEN_ACHIEVEMENT_IDS.has(a.id) && !a.unlocked
-      ? { title: '？？？', description: '隐藏成就', icon: '❔', masked: true }
+      ? { title: '？？？', description: '隐藏成就', icon: '？', masked: true }
       : { title: a.title, description: a.description, icon: a.icon, masked: false };
 
   const handleEdit = (achievement: typeof achievements[0]) => {
@@ -905,7 +905,7 @@ const AchievementsTab = () => {
                           />
                         </div>
                       )}
-                      {canUnlock && <div className="mt-1 text-[10px] font-bold" style={{ color: '#e08a00' }}>已达成，点击解锁 ✨</div>}
+                      {canUnlock && <div className="mt-1 text-[10px] font-bold" style={{ color: '#e08a00' }}>已达成，点击解锁</div>}
                       {unlocked && achievement.unlockedDate && (
                         <div className="mt-0.5 text-[10px] font-semibold" style={{ color: 'rgba(255,255,255,0.75)' }}>
                           解锁于 {new Date(achievement.unlockedDate).toLocaleDateString('zh-CN')}
@@ -1006,7 +1006,7 @@ const AchievementsTab = () => {
                         />
                       </div>
                     )}
-                    {canUnlock && <div className="mt-1 text-[10px] font-bold" style={{ color: '#e08a00' }}>已达成，点击解锁 ✨</div>}
+                    {canUnlock && <div className="mt-1 text-[10px] font-bold" style={{ color: '#e08a00' }}>已达成，点击解锁</div>}
                     {unlocked && achievement.unlockedDate && (
                       <div className="mt-0.5 text-[10px] font-semibold" style={{ color: 'rgba(255,255,255,0.75)' }}>
                         解锁于 {new Date(achievement.unlockedDate).toLocaleDateString('zh-CN')}
@@ -1235,7 +1235,7 @@ const AchievementsTab = () => {
                           />
                         </div>
                         <div className={`text-[10px] ${isP4 ? 'font-black text-[#131313]/70 tabular-nums' : canUnlock ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-gray-400 dark:text-gray-500'}`}>
-                          {canUnlock ? '已达成，点击解锁 ✨' : `${progress} / ${achievement.condition.value}`}
+                          {canUnlock ? '已达成，点击解锁' : `${progress} / ${achievement.condition.value}`}
                         </div>
                       </>
                     )}
@@ -1378,7 +1378,7 @@ const AchievementsTab = () => {
                     />
                   </div>}
                   <div className={`text-[10px] text-center ${isP4 ? 'font-black text-[#131313]/70 tabular-nums' : canUnlock ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-gray-400 dark:text-gray-500'}`}>
-                    {canUnlock ? '已达成，点击解锁 ✨' : face.masked ? '？？？' : `${progress} / ${achievement.condition.value}`}
+                    {canUnlock ? '已达成，点击解锁' : face.masked ? '？？？' : `${progress} / ${achievement.condition.value}`}
                   </div>
                 </>
               )}

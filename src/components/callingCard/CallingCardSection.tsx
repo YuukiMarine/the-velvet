@@ -4,6 +4,7 @@
  */
 import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { IconMark } from '@/ui/Mark';
 import { ActionSheet, type ActionSheetAction } from '@/components/ActionSheet';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ArchiveIcon, EditIcon, RestoreIcon, TrashIcon } from '@/components/icons';
@@ -66,7 +67,7 @@ export function CallingCardSection() {
     const [, m, d] = (c.targetDate ?? '').split('-').map(Number), day = d ? `${m}/${d}` : '';
     const p = progress(c.id), days = c.targetDate ? p?.daysLeft : undefined, open = () => setMenuId(c.id);
     const tasks = p?.todosTotal ? t('goal.card.tasks', { a: p.todosDone ?? 0, b: p.todosTotal }) : '';
-    const glyph = c.icon && c.icon !== '✦' ? c.icon : <QuestStar />, share = p?.overallProgress ?? 0;
+    const glyph = c.icon && c.icon !== '✦' ? <IconMark icon={c.icon} size={channel === 'p4' ? 24 : 18} /> : <QuestStar />, share = p?.overallProgress ?? 0;
     const base = { i, glyph, name: day || t('goal.card.name'), title: c.title, skin: <Weave card={c} />, onTap: open, onHold: open };
     if (c.archived) {
       const how = t(c.archiveReason === 'auto_todos' ? 'goal.card.won' : c.archiveReason === 'auto_date' ? 'goal.card.over' : 'goal.card.saved');

@@ -6,6 +6,7 @@
  * 三个频道的账号页共用这一块，皮和旁边的「图片包」一个路数。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Mark } from '@/ui/Mark';
 import { toLocalDateKey } from '@/store';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { isNative, isShareCancel } from '@/utils/native';
@@ -105,7 +106,7 @@ export function ReadableExportBlock() {
             CSV 和 Markdown：能直接打开看的文件。和备份不同，它们不能再导回来。
           </span>
         </span>
-        <span aria-hidden className={`shrink-0 text-[12px] font-black transition-transform ${open ? 'rotate-90' : ''} ${inkCls}`} style={inkStyle}>▶</span>
+        <span aria-hidden className={`shrink-0 transition-transform ${open ? 'rotate-90' : ''} ${inkCls}`} style={inkStyle}><Mark name="play" size={11} /></span>
       </button>
 
       {open && (

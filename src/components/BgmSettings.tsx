@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { Toggle } from '@/components/Toggle';
@@ -130,7 +131,7 @@ export function BgmSettings({ p5 }: { p5: boolean }) {
                     const isPlaying = playing.playing && playing.trackId === t.id;
                     return (
                       <li key={t.id} className="flex items-center gap-2 bg-gray-50 dark:bg-gray-700 rounded-lg px-3 py-2">
-                        <span className={`text-sm ${isPlaying ? 'text-primary' : 'text-gray-400'}`} aria-hidden>{isPlaying ? '♪' : '♩'}</span>
+                        <Mark name="note" size={14} className={isPlaying ? 'text-primary' : 'text-gray-400'} />
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-medium text-gray-800 dark:text-white truncate">{t.name}</div>
                           <div className="text-[10px] text-gray-400 dark:text-gray-500">{fmtSize(t.size)}{isPlaying ? ' · 播放中' : ''}</div>
@@ -158,7 +159,7 @@ export function BgmSettings({ p5 }: { p5: boolean }) {
                       <span className="text-xs font-semibold tabular-nums text-primary">{shownVol}%</span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-base select-none">🎵</span>
+                      <Mark name="note" size={16} className="text-gray-400" />
                       <Range
                         min={0} max={100} step={5} value={shownVol} aria-label="音乐音量"
                         onChange={(e) => { const v = Number(e.target.value); setVolDraft(v); previewBgmVolume(v); }}
@@ -167,7 +168,7 @@ export function BgmSettings({ p5 }: { p5: boolean }) {
                         onBlur={() => { if (volDraft != null) commitVolume(); }}
                         className="flex-1"
                       />
-                      <span className="text-base select-none">🔊</span>
+                      <Mark name="speaker" size={18} className="text-gray-400" />
                     </div>
                     <p className="text-[10px] text-gray-400 dark:text-gray-500">与音效音量各自独立；「静音模式」开着时音乐也静音。</p>
                   </div>

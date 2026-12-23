@@ -340,9 +340,9 @@ function tvScenes({ M, w, V, town: T }: SceneCtx): SceneSet {
       pre: { x1: 1 },
       play(h) {
         const osd = h.q('.osd'), say = (a: string, b: string) => () => { if (osd) osd.innerHTML = `<b>${a}</b> ${b}`; };
-        h.call(say('◀◀', '倒带'), 0).to({ x1: 0 }, 0.7, 0.25).call(say('▶', '播放'), 0.9).inn('.tag', 0.5).inn('.e1', 0.9, { r: -2 });
+        h.call(say('◀\uFE0E◀\uFE0E', '倒带'), 0).to({ x1: 0 }, 0.7, 0.25).call(say('▶\uFE0E', '播放'), 0.9).inn('.tag', 0.5).inn('.e1', 0.9, { r: -2 });
         const D = fastForward(h, w, 2.4, 'tv'), z = 2.4 + D;
-        if (D) h.call(say('▶▶', '快进'), 2.3).to({ x1: 1 }, 2.3, 0.2).to({ x1: 0 }, z, 0.25).call(say('▶', '播放'), z);
+        if (D) h.call(say('▶\uFE0E▶\uFE0E', '快进'), 2.3).to({ x1: 1 }, 2.3, 0.2).to({ x1: 0 }, z, 0.25).call(say('▶\uFE0E', '播放'), z);
         h.inn('.gap p', z + 0.15, { r: 0 }).inn('.e2', z + 0.35, { r: 2 });
       },
     },

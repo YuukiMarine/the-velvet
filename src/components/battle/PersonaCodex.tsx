@@ -12,6 +12,7 @@
  */
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { Mark, IconMark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import type { AttributeId, PersonaSkill } from '@/types';
@@ -72,9 +73,9 @@ const MasteryStrip = ({ skill, accent, onAwaken }: { skill: PersonaSkill; accent
   const perStar = Math.round(MASTERY_STAR_ADD * 100 * ((skill.awakenRound ?? 0) + 1));
   return (
     <div className="mt-2 flex items-center gap-2">
-      <span className="flex items-center gap-[2px] text-[13px] leading-none" aria-label={`熟练度 ${stars}/3 星`}>
+      <span role="img" className="flex items-center gap-[2px]" aria-label={`熟练度 ${stars}/3 星`}>
         {[0, 1, 2].map(k => (
-          <span key={k} style={{ color: k < stars ? '#fbbf24' : 'rgba(255,255,255,0.16)' }}>★</span>
+          <Mark key={k} name="star" size={12} style={{ color: k < stars ? '#fbbf24' : 'rgba(255,255,255,0.16)' }} />
         ))}
       </span>
       <div className="min-w-0 flex-1">
@@ -92,7 +93,7 @@ const MasteryStrip = ({ skill, accent, onAwaken }: { skill: PersonaSkill; accent
           className="shrink-0 px-2 py-0.5 text-[10px] font-black text-amber-200"
           style={{ clipPath: slantPoly(4), background: 'rgba(251,191,36,0.18)', border: '1px solid rgba(251,191,36,0.5)' }}
         >
-          ☄ 觉醒
+          觉醒
         </motion.button>
       ) : (
         <span className="shrink-0 text-[9px] font-semibold text-white/30">每星+{perStar}%</span>
@@ -194,8 +195,8 @@ export function PersonaCodex({ attrIdx, onSelectAttr }: { attrIdx: number; onSel
               </span>
               {/* 底缘属性色签：常亮身份条，佩戴中的面具再加 🎭；燃起加 🔥 */}
               <span aria-hidden className="absolute inset-x-2 bottom-0 h-[3px]" style={{ background: active ? h.accent : `rgba(${h.rgb},0.3)` }} />
-              {equipped && <span className="absolute -top-0.5 right-0.5 text-[10px]" aria-label="佩戴中">🎭</span>}
-              {blazing.includes(a) && <span className="absolute -top-0.5 left-0.5 text-[10px]" aria-label="今晚燃起">🔥</span>}
+              {equipped && <span role="img" className="absolute -top-0.5 right-0.5 text-amber-200" aria-label="佩戴中"><Mark name="mask" size={12} /></span>}
+              {blazing.includes(a) && <span role="img" className="absolute -top-0.5 left-0.5 text-orange-400" aria-label="今晚燃起"><Mark name="flame" size={12} /></span>}
             </button>
           );
         })}
@@ -233,7 +234,7 @@ export function PersonaCodex({ attrIdx, onSelectAttr }: { attrIdx: number; onSel
                     border: '1px solid rgba(255,255,255,0.35)',
                   }}
                 >
-                  <p className="text-sm font-black text-white">🎭 Persona 已佩戴</p>
+                  <p className="text-sm font-black text-white">Persona 已佩戴</p>
                   <p className="mt-1 text-[11px] leading-snug text-white/85">{MASK_BUFFS[attr]}</p>
                 </motion.div>
               </div>
@@ -255,7 +256,7 @@ export function PersonaCodex({ attrIdx, onSelectAttr }: { attrIdx: number; onSel
             </span>
             {isEquipped && (
               <span className="ml-auto px-2 py-0.5 text-[10px] font-black text-white" style={{ clipPath: slantPoly(5), background: `rgba(${hue.rgb},0.5)` }}>
-                🎭 佩戴中
+                佩戴中
               </span>
             )}
           </div>
@@ -269,7 +270,7 @@ export function PersonaCodex({ attrIdx, onSelectAttr }: { attrIdx: number; onSel
 
           {/* 面具增益（佩戴即生效的三行价值，不该等佩戴后才可见） */}
           <div className="relative mt-3 px-3 py-2 text-[11px] font-semibold leading-relaxed" style={{ clipPath: slantPoly(7), background: 'rgba(251,191,36,0.1)', color: '#fcd34d' }}>
-            🎭 {MASK_BUFFS[attr]}
+            <Mark inline name="mask" /> {MASK_BUFFS[attr]}
           </div>
 
           {/* R18 面具羁绊：出战场次 → 伤害加算档 */}
@@ -282,7 +283,7 @@ export function PersonaCodex({ attrIdx, onSelectAttr }: { attrIdx: number; onSel
 
           {blazing.includes(attr) && (
             <div className="relative mt-2 px-3 py-1.5 text-[11px] font-black" style={{ clipPath: slantPoly(7), background: 'rgba(251,146,60,0.14)', color: '#fdba74' }}>
-              🔥 今晚燃起——白天{attrNames[attr]}待办达标，首个技能免 SP
+              <Mark inline name="flame" /> 今晚燃起——白天{attrNames[attr]}待办达标，首个技能免 SP
             </div>
           )}
 
@@ -339,7 +340,7 @@ export function PersonaCodex({ attrIdx, onSelectAttr }: { attrIdx: number; onSel
                     className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center text-[12px] font-black text-white"
                     style={{ clipPath: slantPoly(5), background: locked ? 'rgba(255,255,255,0.08)' : `rgba(${hue.rgb},0.3)` }}
                   >
-                    {locked ? '🔒' : skill.level}
+                    {locked ? <Mark name="lock" size={13} className="text-white/50" /> : skill.level}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -353,7 +354,7 @@ export function PersonaCodex({ attrIdx, onSelectAttr }: { attrIdx: number; onSel
                       </span>
                       {!locked && skill.type !== 'damage' && baseTag && tagLabel && (
                         <span className="shrink-0 px-1.5 py-0.5 text-[9px] font-bold" style={{ clipPath: slantPoly(4), color: baseTag.color, background: baseTag.bg }}>
-                          {mapped?.icon ? `${mapped.icon} ${tagLabel}` : tagLabel}
+                          {mapped?.icon && <><IconMark inline icon={mapped.icon} /> </>}{tagLabel}
                         </span>
                       )}
                       {skill.oath && (
@@ -368,7 +369,7 @@ export function PersonaCodex({ attrIdx, onSelectAttr }: { attrIdx: number; onSel
                       )}
                       {(skill.awakenRound ?? 0) > 0 && (
                         <span className="shrink-0 px-1.5 py-0.5 text-[9px] font-black" style={{ clipPath: slantPoly(4), color: '#fbbf24', background: 'rgba(251,191,36,0.16)' }}>
-                          ☄ 觉醒{(skill.awakenRound ?? 0) > 1 ? `×${skill.awakenRound}` : ''}
+                          觉醒{(skill.awakenRound ?? 0) > 1 ? `×${skill.awakenRound}` : ''}
                         </span>
                       )}
                     </div>

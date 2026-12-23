@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useRef, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { OnlineStarBadge } from './OnlineStarBadge';
 import { ConfidantNameFx } from './ConfidantNameFx';
@@ -190,7 +191,7 @@ export function ConfidantCard({ confidant, onClick, prayer, activeShadow, onShad
                   className="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-[4px] flex items-center justify-center text-[8px] font-black"
                   style={{ background: accent, color: '#fff' }}
                 >
-                  {card?.roman ?? '✧'}
+                  {card?.roman ?? <Mark name="gleam" size={9} />}
                 </div>
               </div>
             ) : card ? (
@@ -251,7 +252,7 @@ export function ConfidantCard({ confidant, onClick, prayer, activeShadow, onShad
                     }}
                     title={identified ? `羁绊之影 · HP ${hpPct}%` : '羁绊之影 · 未识破'}
                   >
-                    <span>⚔️</span>
+                    <Mark name="swords" size={12} />
                     <span>SHADOW</span>
                     <span className="tabular-nums opacity-80">
                       {identified ? `${hpPct}%` : '未识破'}
@@ -375,7 +376,7 @@ function CardMenuItem({ label, sub, active, onClick }: { label: string; sub: str
       className="w-full px-3.5 py-2.5 text-left text-xs hover:bg-black/5 dark:hover:bg-white/10 transition-colors flex items-center gap-2 border-t border-black/5 dark:border-white/10 first:border-t-0"
     >
       <span className="w-3 text-center text-emerald-500 font-bold">
-        {active ? '✓' : ''}
+        {active && <Mark name="tick" size={12} />}
       </span>
       <div className="flex-1">
         <div className="font-semibold text-gray-800 dark:text-gray-100">{label}</div>
@@ -438,23 +439,17 @@ function PrayerQuickButton({
       )}
       {pending ? (
         <motion.span
-          className="text-white text-base"
+          className="text-white"
           animate={{ rotate: 360, scale: [0.9, 1.05, 0.9] }}
           transition={{ rotate: { duration: 0.9, repeat: Infinity, ease: 'linear' }, scale: { duration: 1.1, repeat: Infinity } }}
           aria-hidden
         >
-          ✦
+          <Mark name="gleam" size={18} />
         </motion.span>
       ) : alreadyPrayed ? (
-        <span className="text-sm font-bold" style={{ color: '#cbd5e1' }}>✓</span>
+        <Mark name="tick" size={14} style={{ color: '#cbd5e1' }} />
       ) : (
-        <span
-          className="text-lg font-black leading-none drop-shadow"
-          style={{ color: '#fffbeb', textShadow: '0 1px 6px rgba(120,60,0,0.35)' }}
-          aria-hidden
-        >
-          ✦
-        </span>
+        <Mark name="gleam" size={18} style={{ color: '#fffbeb' }} />
       )}
     </motion.button>
   );

@@ -3,11 +3,13 @@
  * 状态与动作在 useDeliveryCheck；新版宫格设置页那张见 pages/settings/sections/DeliveryCard。
  * 测试钩子和新版一致：data-testid=delivery-card、data-delivery-item=<id> + data-ok、开关 aria-label「常驻模式」。
  */
+import type { ReactNode } from 'react';
+import { Mark } from '@/ui/Mark';
 import { Toggle } from '@/components/Toggle';
 import { DELIVERY_COPY, useDeliveryCheck } from '@/components/useDeliveryCheck';
 
-const MARK: Record<'true' | 'false' | 'unknown', { cls: string; ch: string }> = {
-  true: { cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300', ch: '✓' },
+const MARK: Record<'true' | 'false' | 'unknown', { cls: string; ch: ReactNode }> = {
+  true: { cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300', ch: <Mark name="tick" size={10} /> },
   false: { cls: 'bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300', ch: '!' },
   unknown: { cls: 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400', ch: '?' },
 };
@@ -92,7 +94,7 @@ export default function DeliveryCheckCard({ remindersOn }: { remindersOn: boolea
         aria-label={DELIVERY_COPY.testLabel}
         className="mt-2 w-full rounded-xl bg-gray-100 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
       >
-        {d.test === 'armed' ? '✓ 已排好 · 再排一次' : DELIVERY_COPY.testLabel}
+        {d.test === 'armed' ? '已排好 · 再排一次' : DELIVERY_COPY.testLabel}
       </button>
       {d.test === 'armed' && <p className="mt-2 text-xs leading-relaxed text-gray-500 dark:text-gray-400">{DELIVERY_COPY.testArmed}</p>}
       {d.test === 'failed' && <p className="mt-2 text-xs leading-relaxed text-red-600 dark:text-red-400">{DELIVERY_COPY.testFailed}</p>}

@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import { DecayNotice } from '@/components/dashboard/DecayNotice';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useAppStore, toLocalDateKey } from '@/store';
@@ -747,7 +748,7 @@ export const Dashboard = () => {
               onClick={() => setCurrentPage('statistics')}
               className="text-xs font-black text-[#131313]"
             >
-              详细统计 ▶
+              详细统计 <Mark inline name="play" style={{ width: '.8em', height: '.8em' }} />
             </button>
           </div>
           {/* 花瓣图 ⇄ 属性档案：与 p3 同一交互（选中时花层旋转放大、透明度沉为衬底，

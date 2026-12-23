@@ -13,6 +13,7 @@
  */
 import { useRef, useState, type CSSProperties } from 'react';
 import { motion } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import type { CloudProfile, Confidant, Friendship } from '@/types';
 import { OnlineStarBadge } from './OnlineStarBadge';
 import { ConfidantNameFx } from './ConfidantNameFx';
@@ -222,7 +223,7 @@ const CardBackFace = ({ c, onOpenDetail, prayer }: {
             <p className="line-clamp-3 text-[11px] leading-relaxed" style={{ color: sk.sub }}>{c.description}</p>
           )}
           {c.aiAdvice && (
-            <p className={`${c.description ? 'mt-2 ' : ''}line-clamp-2 text-[11px] leading-relaxed`} style={{ color: sk.advice }}>✦ {c.aiAdvice}</p>
+            <p className={`${c.description ? 'mt-2 ' : ''}line-clamp-2 text-[11px] leading-relaxed`} style={{ color: sk.advice }}><Mark inline name="gleam" /> {c.aiAdvice}</p>
           )}
         </div>
       )}
@@ -251,8 +252,8 @@ const CardBackFace = ({ c, onOpenDetail, prayer }: {
           >
             {prayer.pending ? '祈愿中…'
               : prayer.alreadyPrayed ? '今日已祈愿'
-              : prayer.waitingReciprocity ? '✦ 回敬祈愿'
-              : '✦ 祈愿'}
+              : prayer.waitingReciprocity ? '回敬祈愿'
+              : '祈愿'}
           </button>
         )}
         <button
@@ -327,7 +328,7 @@ const FriendCardFace = ({ f }: { f: FriendWallItem }) => {
             className="absolute inset-0 opacity-[0.12]"
             style={{ background: `repeating-linear-gradient(-45deg, ${typeof sk.accent === 'string' ? sk.accent : '#888'} 0 6px, transparent 6px 16px)` }}
           />
-          <span className="text-4xl" aria-hidden>✦</span>
+          <Mark name="gleam" size={36} />
           <span className="text-3xl font-black">{(name[0] || '?').toUpperCase()}</span>
         </div>
       )}
@@ -459,8 +460,8 @@ const FriendCardBack = ({ f, onOpen, onCrop, onProfile }: {
             >
               {prayer.pending ? '祈愿中…'
                 : prayer.alreadyPrayed ? '今日已祈愿'
-                : prayer.waitingReciprocity ? '✦ 回敬祈愿'
-                : '✦ 祈愿'}
+                : prayer.waitingReciprocity ? '回敬祈愿'
+                : '祈愿'}
             </button>
           )}
           <button
@@ -484,7 +485,7 @@ const FriendCardBack = ({ f, onOpen, onCrop, onProfile }: {
             className="w-full py-1.5 text-[11px] font-black active:brightness-95"
             style={{ color: sk.accent, border: `1px dashed ${sk.line}`, borderRadius: p5 ? 0 : 8, background: 'transparent' }}
           >
-            ✂️ 裁切卡面
+            <Mark inline name="scissors" /> 裁切卡面
           </button>
         )}
       </div>
@@ -983,7 +984,7 @@ export const ConfidantAlbumWall = ({ confidants, onOpenDetail, onCreate, canCrea
             {current.prayer?.waitingReciprocity && !current.prayer.alreadyPrayed && (
               <p className="mx-auto mt-2 max-w-[21rem] text-[12px] font-black leading-relaxed"
                  style={{ color: isP4 ? '#b26a00' : isP5 ? 'var(--p5-red, #c00008)' : p3 ? P3R.magenta : 'var(--color-primary)' }}>
-                ✦ 今日未回应对方祈愿
+                今日未回应对方祈愿
               </p>
             )}
           </div>

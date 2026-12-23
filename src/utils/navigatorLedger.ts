@@ -106,7 +106,7 @@ function headLine(d: LedgerDraft, repay: boolean): string {
   if (d.direction === 'transfer') return `${repay ? '还款' : '转账'} ¥${d.amount}`;
   if (d.direction === 'income') return `收入 ¥${d.amount}（${INCOME_META[d.incomeType]?.label ?? INCOME_META.other.label}）`;
   const cat = CATEGORY_META[d.type] ?? CATEGORY_META.other;
-  return d.refund ? `退款 ¥${d.amount}（${cat.icon} ${cat.label} · 冲减支出）` : `支出 ¥${d.amount}（${cat.icon} ${cat.label}）`;
+  return d.refund ? `退款 ¥${d.amount}（${cat.label} · 冲减支出）` : `支出 ¥${d.amount}（${cat.label}）`;
 }
 
 const dateLine = (d: LedgerDraft, todayKey: string): string[] => {
@@ -132,7 +132,7 @@ export function ledgerPreviewLines(d: LedgerDraft, accounts: readonly LedgerAcco
     lines.push(`${d.direction === 'income' ? '到账' : d.refund ? '退回' : '账户'}：${nameOf(accounts, d.channel)}`);
   }
   const problem = ledgerDraftProblem(d);
-  if (problem && d.amount > 0) lines.push(`⚠ ${problem}——点「补全」填上`);
+  if (problem && d.amount > 0) lines.push(`${problem}——点「补全」填上`);
   return lines;
 }
 

@@ -100,7 +100,7 @@ export const AttributeDossier = ({ attrId, onClose, originRef }: AttributeDossie
                   >
                     <span className="w-10 shrink-0 text-[11px] font-bold tabular-nums">Lv.{lv}</span>
                     <span className="flex-1">{getAttributeLevelTitle(settings.attributeLevelTitles, attrId, lv)}</span>
-                    {current && <span className="text-[10px] font-black">◀ 现在</span>}
+                    {current && <span className="text-[10px] font-black">现在</span>}
                     {/* 到达 Lv(n) 的累计门槛 = thresholds[n-1]（与 Dashboard nextThreshold=thresholds[level] 同一套语义） */}
                     {!reached && <span className="text-[10px] tabular-nums">{thresholds[i] ?? 0} pt</span>}
                   </div>
@@ -126,7 +126,7 @@ export const AttributeDossier = ({ attrId, onClose, originRef }: AttributeDossie
                     >
                       <span className="w-10 shrink-0 text-[11px] font-bold tabular-nums">★{k}</span>
                       <span className="flex-1">{getMasteryTitle(attrId, k)}</span>
-                      {current && reached && <span className="text-[10px] font-black">◀ 现在</span>}
+                      {current && reached && <span className="text-[10px] font-black">现在</span>}
                       {!reached && <span className="text-[10px] tabular-nums">还差 {mastery.toNext} pt</span>}
                     </div>
                   );

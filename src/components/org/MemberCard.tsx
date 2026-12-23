@@ -9,6 +9,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { motion } from 'motion/react';
+import { Mark, IconMark } from '@/ui/Mark';
 import { useCloudSocialStore } from '@/store/cloudSocial';
 import { toggleMemberFace } from '@/services/orgSync';
 import { liveStatus } from '@/constants/profileStatus';
@@ -184,13 +185,13 @@ export function MemberTile({ view, member, minutes, blocked, onOpen, onMore }: {
         <div className="relative min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             {f.lv && <LvTag tone={tone} lv={f.lv} />}
-            {f.leader && <span aria-label="队长" className="text-[11px] leading-none">👑</span>}
+            {f.leader && <span role="img" aria-label="队长"><Mark name="crown" size={13} /></span>}
             {f.mine && <MineTag tone={tone} />}
             {blocked && <span className="text-[9px] font-black" style={{ color: tone.sub }}>已屏蔽</span>}
           </div>
           <div className="mt-1 truncate text-[15px] font-black leading-tight" style={{ fontFamily: tone.titleFont }}>{f.codename}</div>
           <div className="mt-0.5 truncate text-[11px] font-bold" style={{ color: tone.sub }}>
-            {f.status ? `${f.status.emoji} ${f.status.label}` : f.card ? `${f.card.roman ?? ''} ${f.card.name}`.trim() : '还没选代表牌'}
+            {f.status ? <><IconMark inline icon={f.status.emoji} /> {f.status.label}</> : f.card ? `${f.card.roman ?? ''} ${f.card.name}`.trim() : '还没选代表牌'}
           </div>
           <div className="mt-2">
             <WeekDots days={f.week} today={f.today} on={weekOn} off={weekOff} size={8} />
@@ -349,12 +350,12 @@ export function MemberCardFront({ view, member, minutes, width, height }: { view
           SEAT {seatNo(member.seat)}
         </span>
         {f.lv && <LvTag tone={tone} lv={f.lv} size="md" />}
-        {f.leader && <span className="text-[16px] leading-none">👑</span>}
+        {f.leader && <Mark name="crown" size={18} />}
       </div>
       <div className="absolute inset-x-0 bottom-0 px-5 pb-5">
         {f.card && <div className="text-[11px] font-black tracking-[0.2em] text-white/70">{f.card.roman} · {f.card.name}</div>}
         <div className="mt-1 font-black leading-tight" style={{ fontFamily: tone.titleFont, fontSize: fitFont(f.codename, width - 44, 28, 16), overflowWrap: 'anywhere' }}>{f.codename}</div>
-        {f.status && <div className="mt-1 text-[13px] font-bold text-white/90">{f.status.emoji} {f.status.label}</div>}
+        {f.status && <div className="mt-1 text-[13px] font-bold text-white/90"><IconMark inline icon={f.status.emoji} /> {f.status.label}</div>}
         {(honors.titles.length > 0 || honors.absent) && (
           <div className="mt-2 flex flex-wrap gap-1">
             {honors.titles.map(t => (

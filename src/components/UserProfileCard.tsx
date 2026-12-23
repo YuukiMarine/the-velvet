@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { Mark } from '@/ui/Mark';
 import { snapshotFile } from '@/utils/imageCrop';
 import { motion, AnimatePresence } from 'motion/react';
 import { FitText } from '@/components/ui/FitText';
@@ -232,7 +233,7 @@ export function UserProfileCard() {
                     onClick={handlePickAvatar}
                     className="w-full px-3 py-2 text-left text-xs font-semibold text-gray-800 hover:bg-black/5 transition-colors flex items-center gap-2"
                   >
-                    <span className="text-base">📷</span>
+                    <Mark name="camera" size={16} />
                     {user.avatarDataUrl ? '更换头像' : '上传头像'}
                   </button>
                   {user.avatarDataUrl && (
@@ -240,7 +241,7 @@ export function UserProfileCard() {
                       onClick={handleRemoveAvatar}
                       className="w-full px-3 py-2 text-left text-xs font-semibold text-rose-500 hover:bg-rose-500/10 transition-colors flex items-center gap-2 border-t border-black/5"
                     >
-                      <span className="text-base">🗑</span>
+                      <Mark name="trash" size={16} />
                       移除头像
                     </button>
                   )}
@@ -309,7 +310,7 @@ export function UserProfileCard() {
                   className="w-7 h-7 rounded-full text-sm flex items-center justify-center transition-colors bg-white/50 dark:bg-white/10 text-gray-600 dark:text-gray-200 hover:bg-white/80 dark:hover:bg-white/20"
                   aria-label="修改用户名"
                 >
-                  ✎
+                  <Mark name="pen" size={13} />
                 </button>
               </div>
             )}
@@ -341,7 +342,7 @@ export function UserProfileCard() {
                           exit={{ opacity: 0, scale: 0.8 }}
                           transition={{ duration: 0.15 }}
                           className="ml-0.5 text-[10px] font-bold opacity-90"
-                        >已复制 ✓</motion.span>
+                        >已复制</motion.span>
                       ) : (
                         <motion.span
                           key="copy"
@@ -358,7 +359,7 @@ export function UserProfileCard() {
                 )}
                 {/* 邮箱（次要信息，独立一行） */}
                 <div className="text-[11px] text-gray-600 dark:text-gray-300/80 truncate">
-                  ☁ {cloudUser.email as string}
+                  <Mark inline name="cloud" /> {cloudUser.email as string}
                 </div>
               </div>
             )}

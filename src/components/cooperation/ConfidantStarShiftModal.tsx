@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import type { Confidant } from '@/types';
@@ -254,15 +255,15 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, onClos
                 initial={{ scale: 0 }}
                 animate={{ scale: 1, rotate: [0, 15, 0] }}
                 transition={{ type: 'spring', damping: 10, stiffness: 200 }}
-                className="mx-auto flex h-16 w-16 items-center justify-center rounded-full text-3xl text-white"
+                className="mx-auto flex h-16 w-16 items-center justify-center rounded-full text-white"
                 style={{ background: accent }}
-              >✧</motion.div>
+              ><Mark name="gleam" size={32} /></motion.div>
               <p className="text-base font-black text-gray-900 dark:text-white">这一次的落墨已经收进档案</p>
             </div>
           )}
 
           {/* ── 错误 ──────────────────────────────── */}
-          {stage === 'error' && <Notice icon="☁">{err || '出了点问题'}</Notice>}
+          {stage === 'error' && <Notice icon="cloud">{err || '出了点问题'}</Notice>}
         </motion.div>
       </div>
     </SheetModal>
@@ -305,12 +306,11 @@ function Sparkles({ accent, reduceMotion }: { accent: string; reduceMotion: bool
             left: `${s.left}%`,
             fontSize: s.size,
             color: accent,
-            textShadow: `0 0 6px ${accent}cc`,
           }}
           initial={{ opacity: 0, scale: 0.6, rotate: 0 }}
           animate={{ opacity: [0, 0.95, 0], scale: [0.65, 1.15, 0.9], rotate: 90 }}
           transition={{ duration: 1.9, delay: s.delay, ease: 'easeOut' }}
-        >✦</motion.span>
+        ><Mark name="gleam" size="1em" /></motion.span>
       ))}
     </>
   );

@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
+import { CrossIcon } from '@/components/icons';
 import { useAppStore } from '@/store';
 import { useNavigatorStore } from '@/store/navigator';
 import { useBoldness } from '@/utils/boldness';
@@ -334,7 +335,7 @@ export const AssistantSection = () => {
       <AnimatePresence initial={false}>
         {gen.open && (
           <motion.div key={gen.editId ?? 'new'} ref={editorRef} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }} className="scroll-mt-4" data-persona-editor>
-            <Card index={1} title={gen.editId ? '编辑人格' : '新建人格'} meta={<button type="button" onClick={editor.closeEditor} aria-label="关闭" className="flex h-7 w-7 items-center justify-center text-[15px] font-black" style={{ color: t.ink }}>✕</button>}>
+            <Card index={1} title={gen.editId ? '编辑人格' : '新建人格'} meta={<button type="button" onClick={editor.closeEditor} aria-label="关闭" className="flex h-7 w-7 items-center justify-center text-[15px] font-black" style={{ color: t.ink }}><CrossIcon className="h-3 w-3" /></button>}>
               <div className="space-y-4">
                 <div>
                   <FieldLabel>名字</FieldLabel>

@@ -8,6 +8,7 @@
  * 外壳和小件都是标准件（SheetModal + ui/dialog/parts）；自定义主题的助手窗恒为暗色，表单跟着走暗的那套。
  */
 import { useEffect, useRef, useState } from 'react';
+import { CrossIcon } from '@/components/icons';
 import type { AttributeId } from '@/types';
 import { TRIAL_ATTR_MAX, TRIAL_PRESETS, TRIAL_ROUNDS_MAX, TRIAL_RUN_POINT_CAP, TRIAL_STOPWATCH_PASS_MIN, attrsOf, splitAttrs } from '@/utils/trial';
 import { fineIfStarted } from '@/utils/trialRun';
@@ -160,9 +161,9 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
                     type="button"
                     aria-label="移除这张图"
                     onClick={() => setImgs((prev) => prev.filter((_, j) => j !== i))}
-                    className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-xs font-black text-white"
+                    className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-white"
                   >
-                    ✕
+                    <CrossIcon className="h-2.5 w-2.5" />
                   </button>
                 </span>
               ))}

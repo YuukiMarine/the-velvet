@@ -3,6 +3,7 @@
  */
 import { useState } from 'react';
 import { motion } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { AttributeId } from '@/types';
@@ -202,7 +203,7 @@ export function PersonaShuffleModal({ isOpen, onClose }: Props) {
 
         {mode === 'done' && selectedAttr && (
           <div className="m-auto py-6 text-center">
-            <motion.div initial={{ scale: 0 }} animate={{ scale: [0, 1.3, 1] }} transition={{ duration: 0.5 }} className="text-4xl">✦</motion.div>
+            <motion.div initial={{ scale: 0 }} animate={{ scale: [0, 1.3, 1] }} transition={{ duration: 0.5 }} className="inline-block"><Mark name="spark" size={44} /></motion.div>
             <p className="mt-3 text-[20px] font-black">{resultName}</p>
             <p className="mt-1.5 text-[13px]">已成为新的{attrName} Persona</p>
           </div>

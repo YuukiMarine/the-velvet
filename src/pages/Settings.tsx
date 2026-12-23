@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import { LevelTitleSheet, PresetNameSheet } from '@/components/settings/AiNameSheets';
 import type { LevelTitleSelection, PresetNameSelection } from '@/components/settings/AiNameSheets';
 import { useEffect, useRef, useState, useCallback, useSyncExternalStore } from 'react';
@@ -14,7 +15,6 @@ import type { LevelDifficulty } from '@/types';
 import { db } from '@/db';
 import { PageTitle } from '@/components/PageTitle';
 import { BackButton } from '@/components/BackButton';
-import { useRipple } from '@/components/RippleEffect';
 import {
   BarsIcon, BellIcon, CoinIcon, DiamondMarkIcon, GearIcon,
   ImageIcon, KeyIcon, PaletteIcon, SlidersIcon, SparklesIcon,
@@ -26,11 +26,11 @@ import { Toggle } from '@/components/Toggle';
 import NotificationSettings from '@/components/NotificationSettings';
 import { NavigatorSettings } from '@/components/navigator/NavigatorSettings';
 import { usesNewSettingsUi } from '@/utils/settingsUi';
+import { ATTRIBUTE_META, SPLASH_OPTIONS, SUMMARY_FACES, AttributeNameField, LevelTitleField, SplashStyleButton, ThemeColorButton } from '@/pages/settings/pickers';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { getLayoutModeVersion, setSidebarEnabled, sidebarEnabled, sidebarSettingVisible, subscribeLayoutMode } from '@/ui/layoutMode';
 import { BottomNavPicker } from '@/components/settings/BottomNavPicker';
-import { useBoldness } from '@/utils/boldness';
 import { P3R, P3RPage, GhostWords, P3PageHeader } from '@/components/p3r/kit';
 import { P5R, P5_TITLE_FONT, roughQuad, P5Collage, P5Rough, P5Star, P5RPage, P5AttrGlyph, P5Btn } from '@/components/p5r/kit';
 import {
@@ -49,20 +49,6 @@ import { ThemePackPanel } from '@/components/themepack/ThemePackPanel';
 import { usePack } from '@/themepack/runtime';
 import { copyTable, useT } from '@/i18n/core';
 
-/** 五维属性的展示元数据（图标 + 主色 + 默认中文名），仅用于设置页 UI */
-const ATTRIBUTE_META: Array<{
-  id: AttributeId;
-  icon: string;
-  color: string;
-  defaultLabel: string;
-}> = [
-  { id: 'knowledge', icon: '📘', color: '#3B82F6', defaultLabel: '知识' },
-  { id: 'guts',      icon: '🔥', color: '#EF4444', defaultLabel: '胆量' },
-  { id: 'dexterity', icon: '🎯', color: '#F59E0B', defaultLabel: '灵巧' },
-  { id: 'kindness',  icon: '🌿', color: '#10B981', defaultLabel: '温柔' },
-  { id: 'charm',     icon: '✨', color: '#EC4899', defaultLabel: '魅力' },
-];
-
 const createLevelTitleSelection = (selected: boolean): LevelTitleSelection => ({
   knowledge: selected,
   guts: selected,
@@ -72,459 +58,6 @@ const createLevelTitleSelection = (selected: boolean): LevelTitleSelection => ({
 });
 
 const emptyPresetNameSelection = (): PresetNameSelection => ({ achievements: {}, skills: {} });
-
-/**
- * 属性名输入框（兼容中文输入法）
- *
- * 中文输入法（拼音）在未上屏时也会触发 input 的 onChange，
- * 直接回写 store 会导致拼音字母被永久"吃进"持久状态——表现为"拼音重复出现"的经典 bug。
- * 对策：用 onCompositionStart/End 跟踪正在组词的状态；
- *   · 组词中只改本地 draft，**不**写 store
- *   · 组词结束（或非组词直接输入）时才一次性提交
- * 外部 value 变化时，如果当前没在组词，把 draft 同步过来；在组词中则按下不表，避免打断输入
- */
-/**
- * 属性徽章卡（v2.7.1 重设计，用户口径「华丽、醒目、有动效，信息不减」）：
- *   - 菱形渐变徽章（属性色 135° 渐变 + 顶部高光 + 同色外晕），emoji 恒正居中；
- *   - 卡面属性色叙事：左缘色条 + 从左淡入的同色洗地 + 右下斜置英文 ID 幽灵水印；
- *   - 聚焦演出：边框/光环转属性色、槽底色条从左扫入、徽章微弹；
- *   - 入场按 index 逐张滑入（stagger）。全部动效走 useBoldness（D0 直出终态）。
- *   - 输入槽自带 px：P5 皮的 5px 内画黑描边不再吃掉首字（「文字与边框重合」修复）。
- */
-const AttributeNameField = ({
-  id, icon, color, defaultLabel, value, onCommit, index,
-}: {
-  id: AttributeId;
-  icon: string;
-  color: string;
-  defaultLabel: string;
-  value: string;
-  onCommit: (v: string) => void;
-  index: number;
-}) => {
-  const anim = useBoldness();
-  const p5 = useUiChannel() === 'p5';
-  const [draft, setDraft] = useState(value);
-  const [focused, setFocused] = useState(false);
-  const composingRef = useRef(false);
-
-  useEffect(() => {
-    if (!composingRef.current) setDraft(value);
-  }, [value]);
-
-  /** 两套皮共用的输入逻辑（组词中只改草稿，组词结束 / 失焦才提交） */
-  const inputHandlers = {
-    value: draft,
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
-      const next = e.target.value;
-      setDraft(next);
-      if (!composingRef.current) onCommit(next);
-    },
-    onCompositionStart: () => { composingRef.current = true; },
-    onCompositionEnd: (e: React.CompositionEvent<HTMLInputElement>) => {
-      composingRef.current = false;
-      const next = (e.target as HTMLInputElement).value;
-      setDraft(next);
-      onCommit(next);
-    },
-    onFocus: () => setFocused(true),
-    onBlur: () => {
-      setFocused(false);
-      // 兜底：极少数浏览器/IME 不触发 compositionEnd，用 blur 再提交一次
-      if (draft !== value) onCommit(draft);
-    },
-    placeholder: defaultLabel,
-  };
-
-  // 红频道：之前沿用中性皮（彩色渐变圆角卡 + 发光菱形徽章），只有输入框被全局换了黑框，
-  // 整块跟红黑剪报对不上。改成米白碎纸卡 + 黑框硬影 + 黑块属性图形 + 黑体大字，
-  // 与统计页「属性分布」同一套语言；不用属性色，聚焦时影子和图形块翻红。
-  if (p5) {
-    return (
-      <motion.div
-        initial={anim ? { opacity: 0, x: -16, rotate: -1.5 } : false}
-        animate={{ opacity: 1, x: 0, rotate: index % 2 ? 0.6 : -0.6 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 26, delay: anim ? index * 0.05 : 0 }}
-        className="relative"
-      >
-        <P5Rough seed={700 + index} jag={6} frame={3} face={P5R.paper} shadow={{ x: 4, y: 5 }} shadowColor={focused ? P5R.red : P5R.ink} />
-        <div className="relative flex items-center gap-3 py-3 pl-3.5 pr-3">
-          <span
-            aria-hidden
-            className="relative flex h-12 w-12 shrink-0 items-center justify-center transition-colors"
-            style={{ background: focused ? P5R.red : P5R.ink, clipPath: roughQuad(720 + index, 5) }}
-          >
-            <P5AttrGlyph id={id} size={26} color={P5R.paper} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span
-                className="px-1.5 py-[3px] text-[10px] font-black leading-none tracking-[0.16em]"
-                style={{ background: P5R.ink, color: P5R.paper, fontFamily: P5_TITLE_FONT, clipPath: roughQuad(730 + index, 2) }}
-              >
-                {id.toUpperCase()}
-              </span>
-              <span className="truncate text-[11px] font-bold" style={{ color: P5R.grey }}>默认「{defaultLabel}」</span>
-              <span aria-hidden className="ml-auto text-[13px] font-black leading-none tabular-nums" style={{ color: '#b9b2a4', fontFamily: P5_TITLE_FONT }}>
-                0{index + 1}
-              </span>
-            </div>
-            <input
-              type="text"
-              {...inputHandlers}
-              aria-label={`${defaultLabel}的名称`}
-              className="mt-2 w-full px-3 text-[18px] font-black focus:outline-none"
-              style={{ fontFamily: P5_TITLE_FONT }}
-            />
-          </div>
-        </div>
-      </motion.div>
-    );
-  }
-
-  return (
-    <motion.div
-      initial={anim ? { opacity: 0, x: -16 } : false}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ type: 'spring', stiffness: 320, damping: 28, delay: anim ? index * 0.05 : 0 }}
-      className="relative overflow-hidden rounded-xl border bg-gray-50 dark:bg-gray-900/40 transition-[border-color,box-shadow] duration-200"
-      style={{
-        borderColor: focused ? color : 'rgba(148,163,184,0.28)',
-        boxShadow: focused ? `0 0 0 3px ${color}26, 0 4px 14px ${color}1f` : undefined,
-      }}
-    >
-      {/* 属性色氛围层：左缘色条 + 向右消散的洗地 + 右下幽灵 ID（全装饰，不占布局） */}
-      <span aria-hidden className="absolute inset-y-0 left-0 w-[4px]" style={{ background: `linear-gradient(180deg, ${color}, ${color}80)` }} />
-      <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: `linear-gradient(105deg, ${color}17 0%, transparent 46%)` }} />
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -bottom-2.5 -right-1 select-none text-[34px] font-black uppercase italic leading-none tracking-tighter"
-        style={{ color: `${color}1a` }}
-      >
-        {id}
-      </span>
-
-      <div className="relative flex items-center gap-3.5 py-3 pl-4 pr-3">
-        {/* 菱形徽章：45° 渐变底 + 高光线 + 同色晕，emoji 不随底旋转（字恒水平原则） */}
-        <div className="relative flex h-12 w-12 flex-none items-center justify-center">
-          <motion.span
-            aria-hidden
-            className="absolute h-[33px] w-[33px] rounded-[9px]"
-            // rotate 必须走 motion 的 transform 通道：animate.scale 一接管 transform，
-            // class 里的 rotate-45 就会被整体覆盖（徽章"变回正方块"的坑）
-            style={{
-              rotate: 45,
-              background: `linear-gradient(135deg, ${color} 0%, ${color}b8 100%)`,
-              boxShadow: `0 3px 10px ${color}59, inset 0 1px 0 rgba(255,255,255,0.4)`,
-            }}
-            animate={anim ? { scale: focused ? 1.12 : 1 } : undefined}
-            transition={{ type: 'spring', stiffness: 420, damping: 18 }}
-          />
-          <span className="relative text-lg drop-shadow-sm">{icon}</span>
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <div className="text-[9px] font-black uppercase tracking-[0.24em]" style={{ color }}>
-            {id}
-          </div>
-          {/* 输入槽：显式底座（比裸下划线醒目），px 同时解决 P5 内画描边贴字 */}
-          <div className="relative mt-1">
-            <input
-              type="text"
-              {...inputHandlers}
-              className="w-full rounded-lg border border-gray-200/70 bg-white/80 px-2.5 py-1.5 text-sm font-bold text-gray-800 focus:outline-none dark:border-gray-700/60 dark:bg-gray-800/70 dark:text-white"
-            />
-            {/* 聚焦扫光条：属性色从左扫入槽底缘（D0 瞬切） */}
-            <motion.span
-              aria-hidden
-              className="pointer-events-none absolute bottom-0 left-1 right-1 h-[2px] rounded-full"
-              style={{ background: color, transformOrigin: 'left center' }}
-              animate={{ scaleX: focused ? 1 : 0 }}
-              transition={anim ? { type: 'spring', stiffness: 380, damping: 32 } : { duration: 0 }}
-            />
-          </div>
-        </div>
-      </div>
-    </motion.div>
-  );
-};
-
-const LevelTitleField = ({
-  level,
-  value,
-  onCommit,
-}: {
-  level: number;
-  value: string;
-  onCommit: (v: string) => void;
-}) => {
-  const [draft, setDraft] = useState(value);
-  const composingRef = useRef(false);
-
-  useEffect(() => {
-    if (!composingRef.current) setDraft(value);
-  }, [value]);
-
-  const commit = (next = draft) => {
-    onCommit(next);
-  };
-
-  return (
-    <label className="min-w-0">
-      <span className="block mb-1 text-[9px] font-bold text-gray-400 tabular-nums">
-        LV{level}
-      </span>
-      <input
-        type="text"
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onCompositionStart={() => { composingRef.current = true; }}
-        onCompositionEnd={(e) => {
-          composingRef.current = false;
-          const next = (e.target as HTMLInputElement).value;
-          setDraft(next);
-          commit(next);
-        }}
-        onBlur={() => commit()}
-        className="w-full px-2.5 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-bold text-gray-800 dark:text-white focus:outline-none focus:border-primary transition-colors"
-        placeholder="四字称号"
-      />
-    </label>
-  );
-};
-
-// ── 主题颜色按钮（带涟漪点击反馈；p3 = 设计稿平行四边形色块 + 白勾） ───────────
-const ThemeColorButton = ({
-  theme,
-  active,
-  onSelect,
-}: {
-  theme: { value: string; label: string; color: string };
-  active: boolean;
-  onSelect: () => void;
-}) => {
-  const { spawn, ripples } = useRipple(theme.color);
-  const channel = useUiChannel();
-  const isP4 = channel === 'p4';
-  const p3 = channel === 'p3';
-
-  // p4-settings-reference-v2：色板 = 彩色五瓣花，激活 = 黄tile + 白花 + 蓝星闪
-  if (isP4) {
-    return (
-      <motion.button
-        whileTap={{ scale: 0.93 }}
-        transition={{ type: 'spring', stiffness: 400, damping: 22 }}
-        onClick={(e) => { spawn(e); onSelect(); }}
-        className="relative flex flex-1 flex-col items-center gap-1.5 overflow-visible rounded-2xl py-2.5"
-        style={{ background: active ? 'var(--ui-bg)' : 'transparent', boxShadow: active ? '0 2px 0 rgba(19,19,19,0.2)' : undefined }}
-      >
-        {ripples}
-        <span className="relative">
-          <P4Flower size={36} color={active ? '#ffffff' : theme.color} />
-          {active && <P4Sparkle size={17} color="var(--ui-accent)" className="absolute -right-3.5 -top-2" />}
-        </span>
-        <div className="whitespace-nowrap text-xs font-black text-[#131313]">{theme.label}</div>
-      </motion.button>
-    );
-  }
-
-  // P5UI/p5-settings：色板 = 斜切黑框灰缩略块（浅灰斜高光），选中 = 红面红框 + 白星角标
-  if (channel === 'p5') {
-    return (
-      <motion.button
-        whileTap={{ scale: 0.93 }}
-        transition={{ type: 'spring', stiffness: 400, damping: 22 }}
-        onClick={(e) => { spawn(e); onSelect(); }}
-        className="relative flex flex-1 cursor-pointer flex-col items-center gap-1.5"
-        aria-pressed={active}
-      >
-        <span className="relative h-12 w-full" style={{ transform: 'rotate(-1.5deg)' }}>
-          <span aria-hidden className="absolute inset-0" style={{ background: active ? 'var(--p5-red, #c00008)' : '#050505', clipPath: 'polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)' }} />
-          <span className="absolute inset-[3px] overflow-hidden" style={{ background: active ? 'var(--p5-red, #c00008)' : '#3a3a3a', clipPath: 'polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%)' }}>
-            {ripples}
-            {/* 斜高光切（纯色，不用透明度） */}
-            <span aria-hidden className="absolute -top-3 left-1/4 h-20 w-5" style={{ background: active ? '#d64046' : '#6f6f6f', transform: 'rotate(26deg)' }} />
-            {/* 主题色认色条（底缘） */}
-            <span aria-hidden className="absolute inset-x-0 bottom-0 h-[5px]" style={{ background: theme.color }} />
-          </span>
-          {active && <P5Star size={20} fill="#f8f8f6" className="absolute -right-1.5 -top-2" />}
-        </span>
-        <span className="whitespace-nowrap text-xs font-black" style={{ color: '#050505' }}>{theme.label}</span>
-      </motion.button>
-    );
-  }
-
-  // p3-settings-reference-v2：色板 = 斜切色块 + 白勾，激活标签蓝字
-  if (p3) {
-    return (
-      <motion.button
-        whileTap={{ scale: 0.93 }}
-        transition={{ type: 'spring', stiffness: 400, damping: 22 }}
-        onClick={(e) => { spawn(e); onSelect(); }}
-        className="relative flex flex-1 flex-col items-center gap-1.5"
-        aria-pressed={active}
-      >
-        <span
-          className="relative flex h-11 w-full items-center justify-center overflow-hidden"
-          style={{ clipPath: 'polygon(11px 0, 100% 0, calc(100% - 11px) 100%, 0 100%)', background: theme.color, boxShadow: active ? '0 8px 18px rgba(38,96,140,0.22)' : 'none' }}
-        >
-          {ripples}
-          {active && (
-            <motion.svg initial={{ scale: 0 }} animate={{ scale: 1 }} viewBox="0 0 24 24" className="h-7 w-7" fill="none" aria-hidden>
-              <path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-            </motion.svg>
-          )}
-        </span>
-        <span className="whitespace-nowrap text-xs font-black" style={{ color: active ? 'var(--p3r-blue, #1b57ff)' : 'var(--p3r-ink, #0a1230)' }}>{theme.label}</span>
-      </motion.button>
-    );
-  }
-
-  return (
-    <motion.button
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.93 }}
-      transition={{ type: 'spring', stiffness: 400, damping: 22 }}
-      onClick={(e) => { spawn(e); onSelect(); }}
-      className="relative flex-1 flex flex-col items-center gap-1.5 py-2.5 rounded-xl border-2 overflow-hidden transition-colors border-gray-200 dark:border-gray-700"
-      style={{
-        borderColor: active ? theme.color : undefined,
-        background: active ? `${theme.color}10` : undefined,
-      }}
-    >
-      {ripples}
-      <div className="w-7 h-7 rounded-full shadow-sm" style={{ backgroundColor: theme.color }} />
-      <div className="text-xs font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
-        {theme.label}
-      </div>
-    </motion.button>
-  );
-};
-
-// ── 开屏动画选项卡（带涟漪点击反馈；p3 = 设计稿斜切预览块 + 块下标签） ─────────
-const SplashStyleButton = ({
-  opt,
-  active,
-  onSelect,
-}: {
-  opt: { value: string; label: string; sub: string; color: string; bg: string; border: string; icon: string };
-  active: boolean;
-  onSelect: () => void;
-}) => {
-  const { spawn, ripples } = useRipple(opt.color);
-  const p3 = useUiChannel() === 'p3';
-  const p5 = useUiChannel() === 'p5';
-
-  // P5UI/p5-settings：选项卡 = 不规则黑框纸卡 + 左上方块 + 标题/英文副题；选中 = 红框浅红底 + 红星
-  if (p5) {
-    const seed = 560 + opt.value.length * 11 + opt.value.charCodeAt(0);
-    return (
-      <motion.button
-        whileTap={{ scale: 0.96 }}
-        transition={{ type: 'spring', stiffness: 400, damping: 22 }}
-        onClick={(e) => { spawn(e); onSelect(); }}
-        className="relative cursor-pointer select-none text-left"
-        aria-pressed={active}
-      >
-        <P5Rough seed={seed} jag={5} frame={2.8} face={active ? '#f4dcd4' : 'var(--p5-paper, #f0e9df)'} frameColor={active ? 'var(--p5-red, #c00008)' : '#050505'} shadow={{ x: 3, y: 3 }} />
-        <span className="relative block overflow-hidden" style={{ clipPath: roughQuad(seed + 0.47, 2.5) }}>
-          {ripples}
-          <span className="flex items-start justify-between px-3 pt-2.5">
-            <span aria-hidden className="mt-0.5 inline-block h-4 w-4" style={{ background: active ? 'var(--p5-red, #c00008)' : '#050505', transform: 'rotate(-3deg)', boxShadow: active ? '0 0 0 2px #050505' : undefined }} />
-            {active && <P5Star size={18} fill="var(--p5-red, #c00008)" className="-mr-0.5 -mt-0.5" />}
-          </span>
-          <span className="block px-3 pb-2.5 pt-1.5">
-            <span className="block text-[13px] font-black leading-tight" style={{ color: '#050505' }}>{opt.label}</span>
-            <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wide" style={{ color: active ? 'var(--p5-red, #c00008)' : '#6b6862', fontFamily: P5_TITLE_FONT }}>{opt.sub}</span>
-          </span>
-        </span>
-      </motion.button>
-    );
-  }
-
-  if (p3) {
-    return (
-      <motion.button
-        whileTap={{ scale: 0.94 }}
-        transition={{ type: 'spring', stiffness: 400, damping: 22 }}
-        onClick={(e) => { spawn(e); onSelect(); }}
-        className="relative flex select-none flex-col items-center gap-1.5"
-        aria-pressed={active}
-      >
-        <span
-          className="relative flex h-14 w-full items-center justify-center overflow-hidden"
-          style={{
-            clipPath: 'polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%)',
-            background: active ? opt.color : 'var(--p3r-chip, #ddeef7)',
-            boxShadow: active ? '0 8px 18px rgba(38,96,140,0.2)' : 'none',
-          }}
-        >
-          {ripples}
-          <span className="text-xl leading-none" style={{ opacity: active ? 0.95 : 0.6 }} aria-hidden>{opt.icon}</span>
-          {/* 预览块斜纹（设计稿质感） */}
-          <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: `repeating-linear-gradient(115deg, transparent 0 14px, ${active ? 'rgba(255,255,255,0.16)' : 'var(--p3r-chip-stripe, rgba(255,255,255,0.5))'} 14px 17px)` }} />
-        </span>
-        <span className="whitespace-nowrap text-[11px] font-black leading-tight" style={{ color: active ? P3R.blue : P3R.ink }}>{opt.label}</span>
-      </motion.button>
-    );
-  }
-
-  return (
-    <motion.button
-      whileTap={{ scale: 0.94 }}
-      transition={{ type: 'spring', stiffness: 400, damping: 22 }}
-      onClick={(e) => { spawn(e); onSelect(); }}
-      className="relative text-left rounded-2xl border-2 overflow-hidden select-none"
-      style={{
-        borderColor: active ? opt.color : 'transparent',
-        background: active ? opt.bg : 'rgba(128,128,128,0.06)',
-        outline: active ? `0 0 0 1px ${opt.color}22` : undefined,
-        boxShadow: active ? `0 0 16px ${opt.color}22, inset 0 0 0 1px ${opt.border}` : 'none',
-        transition: 'border-color 0.2s, box-shadow 0.25s, background 0.2s',
-      }}
-    >
-      {ripples}
-
-      <div className="px-3 py-3">
-        {/* 顶部图标行 */}
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xl leading-none">{opt.icon}</span>
-          {active && (
-            <motion.span
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              className="w-4 h-4 rounded-full flex items-center justify-center"
-              style={{ background: opt.color }}
-            >
-              <svg viewBox="0 0 10 10" className="w-2.5 h-2.5" fill="white">
-                <path d="M1.5 5l2.5 2.5 4.5-4.5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-              </svg>
-            </motion.span>
-          )}
-        </div>
-        {/* 名称 */}
-        <div
-          className="text-xs font-bold leading-tight"
-          style={{ color: active ? opt.color : undefined }}
-        >
-          <span className={active ? '' : 'text-gray-800 dark:text-white'}>{opt.label}</span>
-        </div>
-        {/* 英文副标题 */}
-        <div className="text-[10px] mt-0.5 font-medium tracking-wide uppercase"
-          style={{ color: active ? `${opt.color}99` : undefined }}
-        >
-          <span className={active ? '' : 'text-gray-400 dark:text-gray-500'}>{opt.sub}</span>
-        </div>
-      </div>
-
-      {/* 底部色条 */}
-      <div
-        className="h-0.5 w-full transition-opacity duration-200"
-        style={{ background: `linear-gradient(90deg, transparent, ${opt.color}, transparent)`, opacity: active ? 1 : 0 }}
-      />
-    </motion.button>
-  );
-};
 
 export const Settings = () => {
   // 用着主题包时五个色块都不算选中：点其中一个 = 停用主题包
@@ -1364,48 +897,7 @@ export const Settings = () => {
                         <p className={p3 ? 'text-[12px] font-semibold' : 'text-sm text-gray-600 dark:text-gray-400'} style={p3 ? { color: P3R.grey } : undefined}>启动时的过场风格与速率</p>
                       </div>
                       <div className={p3 ? 'grid grid-cols-4 gap-2' : 'grid grid-cols-2 gap-2'}>
-                        {([
-                          {
-                            value: 'velvet',
-                            label: '靛蓝色房间',
-                            sub: 'The Velvet',
-                            sound: '/themea-switch.mp3',
-                            color: '#7C3AED',
-                            bg: 'rgba(124,58,237,0.08)',
-                            border: 'rgba(124,58,237,0.5)',
-                            icon: '🌌',
-                          },
-                          {
-                            value: 'p5',
-                            label: '红黑剪报风',
-                            sub: 'Phantom Thief',
-                            sound: '/themec-switch.mp3',
-                            color: '#DC2626',
-                            bg: 'rgba(220,38,38,0.08)',
-                            border: 'rgba(220,38,38,0.5)',
-                            icon: '🃏',
-                          },
-                          {
-                            value: 'p3',
-                            label: '深夜月光录',
-                            sub: 'Memento Mori',
-                            sound: '/themea-switch.mp3',
-                            color: '#2563EB',
-                            bg: 'rgba(37,99,235,0.08)',
-                            border: 'rgba(37,99,235,0.5)',
-                            icon: '🕐',
-                          },
-                          {
-                            value: 'p4',
-                            label: '黄色警戒线',
-                            sub: 'Midnight Channel',
-                            sound: '/themeb-switch.mp3',
-                            color: '#D97706',
-                            bg: 'rgba(217,119,6,0.08)',
-                            border: 'rgba(217,119,6,0.5)',
-                            icon: '📺',
-                          },
-                        ] as { value: 'velvet'|'p5'|'p3'|'p4'; label: string; sub: string; sound: string; color: string; bg: string; border: string; icon: string }[]).map(opt => {
+                        {SPLASH_OPTIONS.map(opt => {
                           const active = (settings.splashStyle ?? 'velvet') === opt.value;
                           return (
                             <SplashStyleButton
@@ -1727,7 +1219,6 @@ export const Settings = () => {
                           <AttributeNameField
                             key={meta.id}
                             id={meta.id}
-                            icon={meta.icon}
                             color={meta.color}
                             defaultLabel={meta.defaultLabel}
                             value={settings.attributeNames[meta.id]}
@@ -1811,7 +1302,7 @@ export const Settings = () => {
                               >
                                 <div className={`text-xs font-black ${on ? 'text-primary' : 'text-gray-700 dark:text-gray-200'}`}>
                                   {d === 'easy' ? '简单' : '困难'}
-                                  {on && <span className="ml-1 text-[10px]">✓</span>}
+                                  {on && <Mark inline name="tick" className="ml-1" />}
                                 </div>
                                 <div className="mt-0.5 text-[10px] tabular-nums text-gray-500 dark:text-gray-400">
                                   LV5 需 {LEVEL_PRESETS[d].base[4]} 点
@@ -1867,7 +1358,7 @@ export const Settings = () => {
                                   className="w-8 h-8 flex-shrink-0 flex items-center justify-center text-gray-300 dark:text-gray-600"
                                   title={index < 5 ? 'Lv.1–5 不可删除' : ''}
                                 >
-                                  {index < 5 ? <span className="text-[10px] opacity-60">🔒</span> : null}
+                                  {index < 5 ? <Mark name="lock" size={13} className="opacity-60" /> : null}
                                 </div>
                               )}
                             </div>
@@ -1952,7 +1443,7 @@ export const Settings = () => {
                                 className="w-9 h-9 rounded-xl flex items-center justify-center text-lg flex-shrink-0"
                                 style={{ background: `${activeLevelTitleMeta.color}1f`, color: activeLevelTitleMeta.color }}
                               >
-                                {activeLevelTitleMeta.icon}
+                                <P5AttrGlyph id={activeLevelTitleMeta.id} size={19} color="currentColor" />
                               </div>
                               <div className="flex-1 min-w-0">
                                 <div className="text-xs font-bold text-gray-800 dark:text-white truncate">
@@ -2109,7 +1600,7 @@ export const Settings = () => {
                                 className="w-9 h-9 rounded-xl flex items-center justify-center text-base flex-shrink-0"
                                 style={{ background: `${accent}1f`, color: accent }}
                               >
-                                {meta?.icon ?? '🏷️'}
+                                {meta ? <P5AttrGlyph id={meta.id} size={18} color="currentColor" /> : <Mark name="tag" size={18} />}
                               </div>
                               <div className="flex-1 min-w-0">
                                 <div className="text-sm font-bold text-gray-800 dark:text-white truncate">
@@ -2286,12 +1777,7 @@ export const Settings = () => {
                         <div className="space-y-2">
                           <p className="text-xs font-medium text-gray-500 dark:text-gray-400">熟悉的人</p>
                           <div className="grid grid-cols-4 gap-2">
-                            {([
-                              { id: 'elizabeth', icon: '🦋', name: '蓝蝶' },
-                              { id: 'theodore',  icon: '🌿', name: '青侍' },
-                              { id: 'margaret',  icon: '📖', name: '典藏' },
-                              { id: 'caroline-justine', icon: '⚔️', name: '双子审官' },
-                            ] as const).map(face => {
+                            {SUMMARY_FACES.map(face => {
                               const isActive = activePresetId === face.id;
                               return (
                                 <button
@@ -2299,14 +1785,14 @@ export const Settings = () => {
                                   onClick={() => updateSettings({ summaryActivePresetId: face.id })}
                                   aria-label={face.name}
                                   title={face.name}
-                                  /* v2.7.0.6：只留 emoji（用户口径），min-h 保住原来"图标 + 名字"的高度，方便按 */
+                                  /* v2.7.0.6：只留图形（用户口径），min-h 保住原来"图标 + 名字"的高度，方便按 */
                                   className={`flex min-h-[58px] items-center justify-center rounded-xl border-2 px-1 transition-all ${
                                     isActive
                                       ? 'border-primary bg-primary/8 dark:bg-primary/15'
                                       : 'border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-700/50 hover:border-gray-200 dark:hover:border-gray-600'
                                   }`}
                                 >
-                                  <span className="text-[26px] leading-none">{face.icon}</span>
+                                  <Mark name={face.icon} size={26} />
                                 </button>
                               );
                             })}
@@ -2508,7 +1994,7 @@ export const Settings = () => {
           : 'w-full flex items-center gap-3 rounded-xl bg-white dark:bg-gray-800 shadow-lg px-5 py-4 text-left hover:bg-gray-50 dark:hover:bg-gray-700'}
         style={p3 ? { clipPath: 'polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%)', background: P3R.panelGlass, boxShadow: '0 8px 18px rgba(38,96,140,0.07)' } : undefined}
       >
-        <span className="text-2xl" aria-hidden>☁️</span>
+        <Mark name="cloud" size={26} />
         <span className="flex-1 min-w-0">
           <span className={p3 ? 'block text-[16px] font-black' : 'block font-semibold text-gray-800 dark:text-white'} style={p3 ? { color: P3R.ink } : undefined}>账号与数据</span>
           <span className={p3 ? 'block text-xs font-semibold mt-0.5' : 'block text-xs text-gray-400 dark:text-gray-500 mt-0.5'} style={p3 ? { color: P3R.grey } : undefined}>云同步 · 数据管理 · 备份导出</span>
@@ -2529,7 +2015,7 @@ export const Settings = () => {
       {/* 恢复默认阈值确认 —— 升 ConfirmDialog 基座（AnimatePresence 在基座内，exit 可播，根治 B14） */}
       <ConfirmDialog
         isOpen={showResetThresholdsConfirm}
-        icon="↺"
+        icon="again"
         title="恢复默认等级阈值？"
         description={`将等级阈值恢复为${curDifficulty === 'hard' ? '困难' : '简单'}档的 5 级默认配置。`}
         confirmText="恢复默认"
@@ -2563,7 +2049,7 @@ export const Settings = () => {
       <ConfirmDialog
         isOpen={deleteLevelIndex !== null}
         tone="danger"
-        icon="⚠️"
+        icon="warn"
         title={`移除 Lv.${(deleteLevelIndex ?? 0) + 1}？`}
         confirmText="确认移除"
         cancelText="再想想"
@@ -2600,7 +2086,7 @@ export const Settings = () => {
           原实现"继续添加"在左侧，违反"取消恒左、主操作恒右"，由基座纠正排序 */}
       <ConfirmDialog
         isOpen={showLevelWarning}
-        icon="⚠️"
+        icon="warn"
         title="温馨提示"
         description="该操作不可逆：前方是未曾有人达到过的领域！"
         confirmText="继续添加"

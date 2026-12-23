@@ -116,7 +116,7 @@ export function SlotLinks({ orgs, onCreate, onJoin }: { orgs: OrgView[]; onCreat
 
 /** 「会议日」小签：周日全天到周一凌晨 4 点；写完了挂个勾 */
 export function MeetingDayChip({ tone, done }: { tone: OrgTone; done: boolean }) {
-  const text = done ? '会议日 ✓' : '会议日';
+  const text = done ? '会议日' : '会议日';
   if (tone.channel === 'p3') return <span className="shrink-0 whitespace-nowrap px-1.5 py-[2px] text-[9px] font-black" style={{ background: done ? P3R.blue : P3R.magenta, color: done ? P3R.on : '#ffffff', clipPath: slantClip(4) }}>{text}</span>;
   if (tone.channel === 'p4') return <span className="shrink-0 whitespace-nowrap rounded-full px-2 py-[2px] text-[9px] font-black text-[#131313]" style={{ background: 'var(--p4-orange, #f9a11b)', boxShadow: '0 0 0 1.5px #131313' }}>{text}</span>;
   if (tone.channel === 'p5') return <span className="shrink-0 whitespace-nowrap px-1.5 py-[2px] text-[9px] font-black" style={{ background: done ? P5R.ink : P5R.red, color: P5R.white, clipPath: roughQuad(3.7, 2), fontFamily: P5_TITLE_FONT }}>{text}</span>;

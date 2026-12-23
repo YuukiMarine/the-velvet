@@ -367,7 +367,7 @@ const GrowthCurve = ({ activities }: { activities: ReturnType<typeof useAppStore
 
   if (data.length < 2) return (
     <div className="h-40 flex items-center justify-center text-sm text-gray-400 dark:text-gray-500">
-      记录更多后这里会出现成长曲线 ✨
+      记录更多后这里会出现成长曲线
     </div>
   );
 

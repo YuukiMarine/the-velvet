@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { Toggle } from '@/components/Toggle';
 import { BufferedTextInput } from '@/components/ui/BufferedTextInput';
@@ -83,8 +84,8 @@ export function AIServiceSettings({ openConnection = false }: {
     setModelFetchMessage([
       out.okParts.length ? `已更新：${out.okParts.join('、')}` : '',
       out.skipped.length ? `跳过：${out.skipped.join('；')}` : '',
-      auto ? `👁 视觉档原来空着，已自动填入 ${auto.label}（可在「视觉」档更换或停用）` : '',
-      out.stale.length ? `⚠ 这些档在用的模型已不在官方最新列表里，可能下线了，建议换一个：${out.stale.join('；')}` : '',
+      auto ? `视觉档原来空着，已自动填入 ${auto.label}（可在「视觉」档更换或停用）` : '',
+      out.stale.length ? `这些档在用的模型已不在官方最新列表里，可能下线了，建议换一个：${out.stale.join('；')}` : '',
     ].filter(Boolean).join('\n'));
   };
 
@@ -279,7 +280,7 @@ export function AIServiceSettings({ openConnection = false }: {
       if (r.nativeHost && !hosts.includes(r.nativeHost)) hosts = [...hosts, r.nativeHost];
       out.push({
         id: d.id, label: d.label, model: `${getProviderConfig(pv).label} · ${d.cfg.model}`, ok: r.ok,
-        text: r.ok ? `✓ 通了 · ${r.latencyMs} ms${r.transport === 'native' ? ' · 走原生通道' : ''}${r.notes?.length ? ` · ${r.notes.join('；')}` : ''}` : `✗ ${r.error}`,
+        text: r.ok ? `通了 · ${r.latencyMs} ms${r.transport === 'native' ? ' · 走原生通道' : ''}${r.notes?.length ? ` · ${r.notes.join('；')}` : ''}` : `${r.error}`,
       });
       setTierResults([...out]);
     }
@@ -385,7 +386,7 @@ export function AIServiceSettings({ openConnection = false }: {
               {getProviderConfig(provider).label} 账户余额只剩 {balance.text}，用完后 AI 功能会停下
             </span>
             <a href={balance.topUpUrl} target="_blank" rel="noopener noreferrer" className="shrink-0 text-[12px] font-bold text-red-600 underline dark:text-red-400">
-              去充值 ↗
+              去充值
             </a>
           </div>
         )}
@@ -410,7 +411,7 @@ export function AIServiceSettings({ openConnection = false }: {
                 className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-[12px] font-bold text-white"
               >
                 打开 platform.deepseek.com
-                <span aria-hidden>↗</span>
+                <Mark inline name="export" />
               </a>
             </div>
           )}
@@ -449,7 +450,7 @@ export function AIServiceSettings({ openConnection = false }: {
                             : isActive ? 'bg-white/30 text-white' : 'bg-gray-200 text-gray-500 dark:bg-gray-600 dark:text-gray-300'
                         }`}
                       >
-                        ✓
+                        <Mark name="tick" size={9} />
                       </span>
                     )}
                     <div>{isCustom ? `${getProviderConfig('custom').label === '自定义' ? '＋ ' : ''}${getProviderConfig('custom').label}` : p.label}</div>
@@ -467,7 +468,7 @@ export function AIServiceSettings({ openConnection = false }: {
                           className={`mt-0.5 line-clamp-2 break-all px-1 text-[10px] font-normal leading-tight ${stale ? 'opacity-90' : 'opacity-60'}`}
                           title={stale ? `${live} 已不在这家最新的模型列表里，可能下线了` : live}
                         >
-                          {stale && <span aria-label="可能已下线">⚠ </span>}{live}
+                          {stale && <span role="img" aria-label="可能已下线"><Mark inline name="warn" /> </span>}{live}
                         </div>
                       );
                     })()}
@@ -546,7 +547,7 @@ export function AIServiceSettings({ openConnection = false }: {
                   rel="noopener noreferrer"
                   className="shrink-0 text-[11px] font-bold text-primary hover:underline"
                 >
-                  去申请 ↗
+                  去申请
                 </a>
               )}
             </div>
@@ -570,7 +571,7 @@ export function AIServiceSettings({ openConnection = false }: {
                 }`}
               >
                 {!keyDirty && settings.summaryApiKey?.trim()
-                  ? (summaryApiKeySaved ? '✓ 已保存' : '✓ 已存')
+                  ? (summaryApiKeySaved ? '已保存' : '已存')
                   : '保存'}
               </button>
             </div>
@@ -588,7 +589,7 @@ export function AIServiceSettings({ openConnection = false }: {
                     : 'bg-primary/10 text-primary hover:bg-primary/20'
                 }`}
               >
-                {apiTestStatus === 'testing' ? '测试中…' : apiTestStatus === 'ok' ? '✓ 连接正常' : apiTestStatus === 'error' ? '× 连接失败' : '测试连接'}
+                {apiTestStatus === 'testing' ? '测试中…' : apiTestStatus === 'ok' ? '连接正常' : apiTestStatus === 'error' ? '连接失败' : '测试连接'}
               </button>
               {apiTestMessage && (
                 <span className={`text-[11px] flex-1 min-w-0 leading-relaxed whitespace-pre-wrap break-words ${apiTestStatus === 'ok' ? 'text-green-600 dark:text-green-400' : 'text-red-500 dark:text-red-400'}`} title={apiTestMessage}>

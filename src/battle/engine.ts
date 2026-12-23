@@ -697,7 +697,7 @@ export class BattleEngine {
     if (cost === 0 && skill.spCost > 0) {
       if (this.blazeFree()) {
         this.blazeUsed.add(this.activeMask);
-        lines.push('🔥 面具燃起——白昼的勤勉化作火焰，这一击不耗 SP！');
+        lines.push('面具燃起——白昼的勤勉化作火焰，这一击不耗 SP！');
       } else if (this.activeMask === 'charm' && !this.charmFreeUsed) {
         this.charmFreeUsed = true;
         lines.push('面具之力：本次技能不消耗SP！');

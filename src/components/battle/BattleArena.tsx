@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, type CSSProperties } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { useRevealJobs } from '@/utils/revealJobs';
@@ -284,7 +285,7 @@ export const BattleArena = () => {
   const towerTopReached = !!stratumCleared && (stratum?.level ?? 0) >= 5 && (finalDefeated || abyssWithoutKey) && !stratum?.revisit;
 
   /** 顶上那条提示：和装备库、记账用同一条，在最上层，塔屏盖不住。条子自带图标，句首的 emoji 就不重复画了 */
-  const showSpToast = (text: string) => { showLkToast({ text: text.replace(/^[^\p{L}\p{N}+]+/u, ''), icon: 'spark', ms: 1900 }); };
+  const showSpToast = (text: string) => { showLkToast({ text, icon: 'spark', ms: 1900 }); };
 
   /**
    * 胜利流程由 handleVictory 接管（第 17 批）：BATTLE FINISH 同一拍先调 onVictory 再调 onClose，
@@ -419,7 +420,7 @@ export const BattleArena = () => {
         setPrepChoice(options);
       } else if (options.length === 1) {
         await st.applyPrepBuff(options[0]);
-        showSpToast(`🎴 备战抽取 · ${options[0].label}`);
+        showSpToast(`备战抽取 · ${options[0].label}`);
       }
     }
   };
@@ -738,7 +739,7 @@ export const BattleArena = () => {
               className="flex-shrink-0 mt-1 text-xs font-black px-2.5 py-1 rounded-lg"
               style={{ background: 'rgb(var(--color-battle-bright-rgb) / 0.15)', color: 'rgb(var(--color-battle-rgb))', border: '1px solid rgb(var(--color-battle-bright-rgb) / 0.3)' }}
             >
-              ✦ 影时间
+              影时间
             </motion.span>
           )}
         </div>
@@ -1043,7 +1044,7 @@ export const BattleArena = () => {
                               className="w-full px-4 py-2.5 rounded-xl text-left text-xs leading-relaxed"
                               style={{ background: 'rgba(220,38,38,0.1)', border: '1px solid rgba(220,38,38,0.3)', color: '#f87171' }}
                             >
-                              🌕 月相日·异变加深——心魔已回满，气息比上周更加危险（点击知悉）
+                              <Mark inline name="fullmoon" /> 月相日·异变加深——心魔已回满，气息比上周更加危险（点击知悉）
                             </motion.button>
                           )}
                         </AnimatePresence>
@@ -1091,7 +1092,7 @@ export const BattleArena = () => {
                             >
                               <span aria-hidden className="pointer-events-none absolute -right-5 -top-6 h-24 w-24 rounded-full" style={{ background: 'radial-gradient(circle, rgba(253,230,138,0.55) 0%, rgba(253,230,138,0.12) 45%, transparent 70%)' }} />
                               <div className="relative flex items-start gap-3">
-                                <span aria-hidden className="mt-0.5 text-[22px] leading-none" style={{ filter: 'drop-shadow(0 0 8px rgba(253,230,138,0.7))' }}>🌕</span>
+                                <Mark name="fullmoon" size={24} className="mt-0.5 text-amber-200" />
                                 <div className="min-w-0">
                                   <p className="text-[14px] font-black leading-snug text-amber-100">{title}</p>
                                   <p className="mt-0.5 text-[11px] leading-relaxed text-indigo-100/70">{body}</p>
@@ -1145,7 +1146,7 @@ export const BattleArena = () => {
                                     color: '#160d02',
                                   }}
                                 >
-                                  {finalJob?.status === 'running' ? '✦ 它正在读你的记录…' : finalJob && finalJob.status !== 'done' ? '✦ 显形中断，点击处理' : '✦ 登上顶阙'}
+                                  {finalJob?.status === 'running' ? '它正在读你的记录…' : finalJob && finalJob.status !== 'done' ? '显形中断，点击处理' : '登上顶阙'}
                                 </motion.button>
                               </div>
                             ) : (
@@ -1483,7 +1484,7 @@ export const BattleArena = () => {
             setRevisitPick(false);
             playSound('/battle-seal.mp3', 0.5);
             await useAppStore.getState().startRevisit(lv);
-            showSpToast(`↩ 回望 · 第 ${lv} 区层已展开`);
+            showSpToast(`回望 · 第 ${lv} 区层已展开`);
           }}
           items={Array.from({ length: maxCleared }, (_, i) => {
             const { maxHp, maxHp2 } = SHADOW_LEVEL_CONFIG[i];
@@ -1570,7 +1571,7 @@ export const BattleArena = () => {
             void useAppStore.getState().applyPrepBuff(opt);
             setPrepChoice(null);
             playSound('/battle-seal.mp3', 0.5);
-            showSpToast(`🎴 备战抽取 · ${opt.label}`);
+            showSpToast(`备战抽取 · ${opt.label}`);
           }}
         />
       )}

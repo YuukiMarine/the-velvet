@@ -12,6 +12,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
+import { CrossIcon } from '@/components/icons';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { AttributeId, MobSpec, StratumNode } from '@/types';
@@ -126,7 +127,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
   const handleSelectNode = async (node: StratumNode) => {
     // 满月心魔还在显形：顶层先锁着（生成完会自动换进来）
     if (node.type === 'boss' && stratum.moonBossPending) {
-      onToast('🌕 月度心魔还在显形——稍等片刻再来');
+      onToast('月度心魔还在显形——稍等片刻再来');
       return;
     }
     const moved = await moveToTowerNode(node.id);
@@ -161,12 +162,12 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
         // 批3：事件战利品直接入包（toast 报名字）
         case 'relicWaning': {
           const label = await useAppStore.getState().grantEventLoot('relicWaning');
-          if (label) onToast(`🎁 ${label}`);
+          if (label) onToast(`${label}`);
           break;
         }
         case 'randomMyth': {
           const label = await useAppStore.getState().grantEventLoot('randomMyth');
-          if (label) onToast(`🎁 ${label}`);
+          if (label) onToast(`${label}`);
           break;
         }
         // 批4：勤勉的试炼——今日待办 ≥3 领备战 buff；本次登塔已抽过 → +8 SP；不足 → 无奖
@@ -176,15 +177,15 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
             .filter(tc => tc.date === toLocalDateKey())
             .reduce((s, tc) => s + (tc.count ?? 1), 0);
           if (todayDone < 3) {
-            onToast('📜 白昼的勤勉不足——石碑没有回应（今日完成待办 ≥3 后再来）');
+            onToast('白昼的勤勉不足——石碑没有回应（今日完成待办 ≥3 后再来）');
           } else if (battleState.towerSession?.prepDrawnId) {
             await towerAdjust({ spDelta: 8 });
-            onToast('📜 试炼通过——备战已满，转化 +8 SP');
+            onToast('试炼通过——备战已满，转化 +8 SP');
           } else {
             const [buff] = rollPrepDraw(1);
             if (buff) {
               await st.applyPrepBuff(buff);
-              onToast(`📜 试炼通过 · ${buff.label}`);
+              onToast(`试炼通过 · ${buff.label}`);
             }
           }
           break;
@@ -193,8 +194,8 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
         case 'removeAffix': {
           const removed = await useAppStore.getState().removeRandomShadowAffix();
           onToast(removed
-            ? `🌗 烙印剥落——【${AFFIX_POOL[removed].name}】从心魔身上消散了`
-            : '🌗 祭坛沉默——心魔身上已无烙印可洗');
+            ? `烙印剥落——【${AFFIX_POOL[removed].name}】从心魔身上消散了`
+            : '祭坛沉默——心魔身上已无烙印可洗');
           break;
         }
         case 'echoLine': case 'nothing': break;
@@ -237,7 +238,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
         setQuiz({ questions, reward: post.quizReward });
       } else {
         await towerAdjust({ spDelta: post.quizReward });
-        onToast(`🪞 镜子沉默地注视你 · +${post.quizReward} SP`);
+        onToast(`镜子沉默地注视你 · +${post.quizReward} SP`);
       }
     }
   };
@@ -250,9 +251,9 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
     if (allCorrect && reward > 0) {
       await towerAdjust({ spDelta: reward });
       playSound('/battle-seal.mp3', 0.5);
-      onToast(`🪞 镜中的你微微一笑 · +${reward} SP`);
+      onToast(`镜中的你微微一笑 · +${reward} SP`);
     } else {
-      onToast('🪞 镜面暗了下去——但它记住了你诚实的样子');
+      onToast('镜面暗了下去——但它记住了你诚实的样子');
     }
   };
 
@@ -319,7 +320,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
             className="flex h-9 shrink-0 items-center gap-1 px-2.5 text-[12px] font-black text-white/80"
             style={{ ...twShape(skin, 3.4, 8, 10), background: 'rgba(255,255,255,0.08)' }}
           >
-            <span aria-hidden className="text-[13px]">✕</span>暂离
+            <CrossIcon className="h-2.5 w-2.5" />暂离
           </button>
           <div className="min-w-0 flex-1 text-center">
             <div className="flex items-center justify-center gap-1.5">
@@ -365,7 +366,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
                 ariaLabel={`勤勉的光辉 ${diligence} 次，点一下体力全恢复`}
                 onClick={() => {
                   void useAppStore.getState().claimDiligence().then(ok => {
-                    if (ok) { playSound('/battle-fanfare.mp3', 0.45); onToast('✨ 勤勉的光辉——体力完全恢复！'); }
+                    if (ok) { playSound('/battle-fanfare.mp3', 0.45); onToast('勤勉的光辉——体力完全恢复！'); }
                   });
                 }}
               >

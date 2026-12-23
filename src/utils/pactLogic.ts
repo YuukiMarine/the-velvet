@@ -170,7 +170,7 @@ export function pactStatusWith(p: CoopPact, partnerId: string, today: string): {
   if (!v.mineDone && v.nudgedMe) return { text: 'Ta 催你了', tone: 'hot' };
   if (!v.mineDone) return { text: '还差你', tone: v.theirsDone ? 'warm' : 'plain' };
   if (!v.theirsDone) return { text: 'Ta 还没完成', tone: 'plain' };
-  return { text: '今天已同步 ✓', tone: 'done' };
+  return { text: '今天已同步', tone: 'done' };
 }
 
 /**

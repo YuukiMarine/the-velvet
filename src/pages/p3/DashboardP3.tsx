@@ -136,7 +136,7 @@ const AttrDetailInline = ({ attrId, level: fallbackLevel, onBack }: { attrId: At
               <div key={lv} className="flex items-center gap-2.5 px-3 py-1.5 text-[13px]" style={{ background: current ? P3R.blue : reached ? 'rgba(var(--p3r-wash, 207,234,246), 0.7)' : 'transparent', clipPath: current || reached ? slantClip(6) : undefined, color: current ? P3R.on : reached ? P3R.ink : P3R.grey }}>
                 <span className="w-9 shrink-0 text-[11px] font-black tabular-nums">Lv.{lv}</span>
                 <span className="flex-1 font-bold">{getAttributeLevelTitle(settings.attributeLevelTitles, attrId, lv)}</span>
-                {current && <span className="text-[10px] font-black">◀ 现在</span>}
+                {current && <span className="text-[10px] font-black">现在</span>}
                 {!reached && <span className="text-[10px] tabular-nums">{thresholds[i] ?? 0} pt</span>}
               </div>
             );
@@ -156,7 +156,7 @@ const AttrDetailInline = ({ attrId, level: fallbackLevel, onBack }: { attrId: At
                 <div key={k} className="flex items-center gap-2.5 px-3 py-1.5 text-[13px]" style={{ background: current ? P3R.blue : reached ? 'rgba(var(--p3r-wash, 207,234,246), 0.7)' : 'transparent', clipPath: current || reached ? slantClip(6) : undefined, color: current ? P3R.on : reached ? P3R.ink : P3R.grey }}>
                   <span className="w-9 shrink-0 text-[11px] font-black tabular-nums">★{k}</span>
                   <span className="flex-1 font-bold">{getMasteryTitle(attrId, k)}</span>
-                  {current && <span className="text-[10px] font-black">◀ 现在</span>}
+                  {current && <span className="text-[10px] font-black">现在</span>}
                   {!reached && <span className="text-[10px] tabular-nums">还差 {mastery.toNext} pt</span>}
                 </div>
               );

@@ -16,6 +16,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
+import { Mark, type MarkName } from '@/ui/Mark';
 import { useBoldness } from '@/utils/boldness';
 import { useAppStore } from '@/store';
 import { resolveBottomNav } from '@/utils/bottomNav';
@@ -30,26 +31,26 @@ import { copyTable, copyText, useCopyVersion } from '@/i18n/core';
 export interface WheelItem {
   id: string;
   label: string;
-  icon: string;
+  icon: MarkName;
   /** 碑牌底部英文小字（P5 形态用，参考设计稿） */
   en: string;
 }
 
 export const WHEEL_ITEMS: WheelItem[] = copyTable([
-  { id: 'astrology', label: '塔罗', icon: '🔮', en: 'TAROT' },
-  { id: 'activities', label: '记录', icon: '✍️', en: 'RECORD' },
-  { id: 'todos', label: '任务', icon: '⚡', en: 'TASKS' },
-  { id: 'cooperation', label: '羁绊', icon: '🃏', en: 'BOND' },
-  { id: 'ledger', label: '记账', icon: '💰', en: 'ACCOUNT' },
-  { id: 'achievements', label: '成就', icon: '🏆', en: 'ACHIEVE' },
-  { id: 'settings', label: '设置', icon: '⚙️', en: 'SETTING' },
+  { id: 'astrology', label: '塔罗', icon: 'orb', en: 'TAROT' },
+  { id: 'activities', label: '记录', icon: 'pen', en: 'RECORD' },
+  { id: 'todos', label: '任务', icon: 'bolt', en: 'TASKS' },
+  { id: 'cooperation', label: '羁绊', icon: 'cards', en: 'BOND' },
+  { id: 'ledger', label: '记账', icon: 'coin', en: 'ACCOUNT' },
+  { id: 'achievements', label: '成就', icon: 'trophy', en: 'ACHIEVE' },
+  { id: 'settings', label: '设置', icon: 'gear', en: 'SETTING' },
 ]);
 
 /**
  * 「菜单」被用户从底部栏换下去时（第 38 批 j，见 utils/bottomNav），轮盘上「设置」那一瓣换成它：
  * 菜单是全部功能的总入口（设置也在里面），不能没有明面上的路；瓣数不变，四套轮盘的排布都不用动。
  */
-const MENU_WHEEL_ITEM: WheelItem = copyTable({ id: 'menu', label: '菜单', icon: '🧭', en: 'MENU' });
+const MENU_WHEEL_ITEM: WheelItem = copyTable({ id: 'menu', label: '菜单', icon: 'compass', en: 'MENU' });
 
 const DEAD_ZONE = 48;      // ◈ 周围取消死区（px）
 const SPAN = 180;          // 七瓣铺满的上半环角度
@@ -248,7 +249,7 @@ export const RadialQuickNav = ({ open, origin, onClose, onNavigate }: RadialQuic
                     exit={{ scale: 0, x: origin.x - x, y: origin.y - y, opacity: 0 }}
                     transition={{ type: 'spring', stiffness: 380, damping: 26, delay: 0.02 * i }}
                   >
-                    <span className="text-xl leading-none" aria-hidden>{item.icon}</span>
+                    <Mark name={item.icon} size={20} />
                     <span className="mt-0.5 text-[9px] font-black leading-none text-white">{item.label}</span>
                   </motion.div>
                 );
@@ -282,7 +283,7 @@ export const RadialQuickNav = ({ open, origin, onClose, onNavigate }: RadialQuic
                     onNavigate(item.id);
                   }}
                 >
-                  <span aria-hidden>{item.icon}</span>
+                  <Mark name={item.icon} size={18} />
                   {item.label}
                 </button>
               ))}

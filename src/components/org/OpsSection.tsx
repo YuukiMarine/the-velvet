@@ -283,7 +283,7 @@ function OpBoard({ view, p, tone, attrName, blocked, busy, onOut, onCancel, onWr
 }
 
 function OpRowItem({ tone, r, big, mine, dim, children }: { tone: OrgTone; r: OpRow; big: boolean; mine: boolean; dim: boolean; children?: ReactNode }) {
-  const state = r.state === 'done' ? '✓ 做完了' : r.state === 'out' ? '不参加' : r.state === 'gone' ? '已离开' : '进行中';
+  const state = r.state === 'done' ? '做完了' : r.state === 'out' ? '不参加' : r.state === 'gone' ? '已离开' : '进行中';
   const off = r.state === 'out' || r.state === 'gone';
   const hi: CSSProperties = mine && r.state === 'todo'
     ? tone.channel === 'p3'

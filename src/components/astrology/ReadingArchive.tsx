@@ -1,4 +1,5 @@
 import { motion } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { LongReading } from '@/types';
@@ -50,7 +51,7 @@ export function ReadingArchive({ onOpen }: Props) {
     }
     return (
       <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-        <div className="text-5xl mb-3">🔮</div>
+        <Mark name="orb" size={44} className="mb-3" />
         <div className="text-sm">尚未有中长期占卜记录</div>
         <div className="text-xs mt-1 opacity-70">发起一次占卜后，此处会保留全部档案</div>
       </div>

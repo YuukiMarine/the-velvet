@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
+import { IconMark, Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { zClass } from '@/utils/zIndex';
 import { useUiChannel } from '@/ui/useUiChannel';
@@ -555,7 +556,7 @@ export function CallingCardCutIn({ card, onClose }: Props) {
                   className="inline-block"
                   style={{ minWidth: ch === ' ' ? '0.4em' : undefined }}
                 >
-                  {ch === ' ' ? ' ' : ch}
+                  {ch === ' ' ? ' ' : ch === '✦' ? <Mark inline name="gleam" style={{ verticalAlign: '-0.05em' }} /> : ch}
                 </motion.span>
               ))}
             </div>
@@ -662,10 +663,10 @@ export function CallingCardCutIn({ card, onClose }: Props) {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4, delay: 0.85 }}
-                className="text-2xl mb-1 relative"
+                className="mb-1 relative flex justify-center"
                 style={{ color: S.iconInk }}
               >
-                {card.icon || '✦'}
+                <IconMark icon={card.icon || '✦'} size={26} />
               </motion.div>
               <motion.div
                 initial={{ opacity: 0, scale: 0.92, filter: 'blur(6px)' }}
@@ -765,7 +766,7 @@ export function CallingCardCutIn({ card, onClose }: Props) {
                   opacity: ledgered ? 0.85 : 1,
                 }}
               >
-                {ledgered ? '✓ 已留下记录' : ledgerWriting ? '正在落墨…' : '留下记录'}
+                {ledgered ? '已留下记录' : ledgerWriting ? '正在落墨…' : '留下记录'}
               </motion.button>
               <motion.button
                 whileTap={{ scale: 0.96 }}

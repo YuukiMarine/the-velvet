@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
+import { IconMark } from '@/ui/Mark';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { SheetModal } from '@/components/SheetModal';
@@ -155,7 +156,7 @@ export function CallingCardEditor({ isOpen, initialCard, onClose }: Props) {
       isOpen={isOpen}
       onClose={onClose}
       title={initialCard ? '编辑倒计时' : '新建倒计时'}
-      footer={<SheetActions ok={<span>{initialCard ? '保存修改' : '✦ 立此宣告'}</span>} onOk={handleSave} onCancel={onClose} disabled={!canSave} />}
+      footer={<SheetActions ok={<span>{initialCard ? '保存修改' : '立此宣告'}</span>} onOk={handleSave} onCancel={onClose} disabled={!canSave} />}
     >
       <div className="space-y-5 text-gray-800 dark:text-gray-100">
         <Field
@@ -286,13 +287,13 @@ export function CallingCardEditor({ isOpen, initialCard, onClose }: Props) {
               label: <><TexturePreview kind={opt.id} on={tone === opt.id} /><span className="relative">{opt.label}</span></>,
             }))}
           />
-          <Chips cols={4} label="图标" className="mt-2" value={icon} onPick={setIcon} items={ICON_OPTIONS.map(em => ({ value: em, label: <span className="text-lg leading-none">{em}</span> }))} />
+          <Chips cols={4} label="图标" className="mt-2" value={icon} onPick={setIcon} items={ICON_OPTIONS.map(em => ({ value: em, label: <IconMark icon={em} size={20} /> }))} />
         </Field>
 
         <CheckRow
           checked={pinned}
           onChange={setPinned}
-          title="📌 钉到首页"
+          title="钉到首页"
           hint={otherPinnedExists ? '会替换当前已钉选的另一张卡' : '在 HERO 卡片上常驻显示这张卡'}
         />
       </div>

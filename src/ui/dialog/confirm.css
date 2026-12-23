@@ -17,7 +17,7 @@
 .c3-msg > .c3-back { inset: -12px 34px 12px -7px; background: var(--c3-bright); clip-path: polygon(0 26px, 46% 0, 100% 18px, 96% 100%, 2px calc(100% - 6px)); animation: c3-back .16s .06s cubic-bezier(.2, .8, .3, 1) backwards; }
 .c3-msg > .c3-face { inset: 0; background: linear-gradient(100deg, var(--c3-a), var(--c3-b) 48%, var(--c3-c)); clip-path: polygon(4px 16px, 44% 0, 100% 12px, calc(100% - 12px) 100%, 10px calc(100% - 9px)); animation: c3-face .2s linear backwards; }
 .c3-title { position: relative; margin: 0; font: 900 italic 21px/1.32 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; letter-spacing: .01em; animation: c3-text .14s .1s ease-out backwards; }
-.c3-icon { margin-right: .35em; font-style: normal; font-size: .86em; }
+.c3-icon { margin-right: .35em; }
 .c3-tag { position: absolute; left: 30px; top: 21px; font: 900 italic 11px/1 "Velvet Blue Display", "Velvet Sans SC", sans-serif; letter-spacing: .2em; color: var(--c3-tag); animation: c3-text .14s .1s ease-out backwards; }
 .c3[data-tone="danger"] .c3-tag, .c3[data-tone="warning"] .c3-tag { color: var(--c3-hot-soft); }
 .c3-text { position: relative; margin: 10px 0 0; font-size: 14.5px; line-height: 1.62; font-weight: 600; white-space: pre-line; color: rgba(255, 255, 255, .9); animation: c3-text .16s .18s ease-out backwards; }
@@ -104,6 +104,8 @@
 .c5-plate { position: absolute; left: -6px; top: -14px; z-index: 1; max-width: calc(100% - 10px); margin: 0; padding: 11px 26px 11px 20px; background: #000; clip-path: polygon(0 10px, 100% 0, calc(100% - 12px) calc(100% - 8px), 9px 100%); color: #000; font: 900 19px/1.3 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; transform: rotate(-5deg); animation: c5-plate .13s .07s cubic-bezier(.2, 1.4, .5, 1) backwards; }
 .c5-plate::before { content: ""; position: absolute; inset: 0; background: #fff; clip-path: polygon(6px 15px, calc(100% - 7px) 6px, calc(100% - 16px) calc(100% - 13px), 14px calc(100% - 6px)); }
 .c5-plate > span { position: relative; }
+.c5-ic { box-sizing: content-box; margin-right: 6px; padding: 2px; background: #000; color: #fff; transform: rotate(-4deg); }
+.c5[data-tone="danger"] .c5-ic, .c5[data-tone="warning"] .c5-ic { background: #e60012; }
 .c5-plate b { display: inline-block; margin: 0 1px; padding: 0 2px; background: #000; color: #fff; transform: rotate(3deg); }
 .c5[data-tone="danger"] .c5-plate b, .c5[data-tone="warning"] .c5-plate b { background: #e60012; }
 .c5-text { position: relative; margin: 0; font-size: 15px; line-height: 1.62; font-weight: 700; white-space: pre-line; color: #fff; animation: c5-fade .1s .12s backwards; }

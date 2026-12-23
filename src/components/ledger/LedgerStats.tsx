@@ -8,6 +8,8 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
+import { LkIcon } from '@/components/ledger/ui/icons';
+import { Mark } from '@/ui/Mark';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { SheetModal } from '@/components/SheetModal';
@@ -213,7 +215,7 @@ export function LedgerStats() {
           onClick={openSettle}
           className="w-full py-3 rounded-2xl text-sm font-bold bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-md active:scale-[0.98]"
         >
-          🔮 让伊戈尔结算（周 / 月）
+          <Mark inline name="orb" /> 让伊戈尔结算（周 / 月）
         </button>
       )}
 
@@ -233,7 +235,7 @@ export function LedgerStats() {
           </div>
           {savingsGoal != null && savingsGoal > 0 && (
             <div className="mt-2 pt-2 border-t border-gray-50 dark:border-gray-700/40 flex items-baseline justify-between text-xs">
-              <span className="text-gray-500 dark:text-gray-400">🏆 省钱挑战 · 想省</span>
+              <span className="text-gray-500 dark:text-gray-400"><Mark inline name="trophy" /> 省钱挑战 · 想省</span>
               <span className="font-bold tabular-nums text-emerald-500">{$}{fmtMoney(savingsGoal)}</span>
             </div>
           )}
@@ -279,7 +281,7 @@ export function LedgerStats() {
             <div className="space-y-1 mt-2 pt-2 border-t border-gray-50 dark:border-gray-700/40">
               {s.movers.map(m => (
                 <div key={m.key} className="flex items-center gap-1.5 text-xs">
-                  <span className="text-gray-600 dark:text-gray-300">{catMeta(m.key).icon} {catMeta(m.key).label}</span>
+                  <span className="flex items-center gap-1 text-gray-600 dark:text-gray-300"><LkIcon name={m.key} size={14} />{catMeta(m.key).label}</span>
                   <span className={`ml-auto font-semibold tabular-nums ${m.delta > 0 ? 'text-rose-500' : 'text-emerald-500'}`}>
                     {m.delta > 0 ? '+' : '−'}{$}{fmtMoney(m.delta)}
                   </span>
@@ -317,7 +319,7 @@ export function LedgerStats() {
           </div>
           {s.repaid > 0 && (
             <div className={`${s.byChannel.length > 0 ? 'mt-2 pt-2 border-t border-gray-50 dark:border-gray-700/40 ' : ''}flex items-baseline justify-between text-xs`}>
-              <span className="text-gray-500 dark:text-gray-400">🔁 {word}还款 <span className="text-gray-400">不算支出</span></span>
+              <span className="text-gray-500 dark:text-gray-400">{word}还款 <span className="text-gray-400">不算支出</span></span>
               <span className="font-bold tabular-nums text-gray-700 dark:text-gray-200">{$}{fmtMoney(s.repaid)}</span>
             </div>
           )}
@@ -353,12 +355,12 @@ export function LedgerStats() {
 
           {challengeWon != null && (
             <div className="rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-3 text-sm font-bold text-white text-center shadow-md">
-              🏆 省钱挑战达成！省下 {$}{fmtMoney(challengeWon)} · +10 SP
+              <Mark inline name="trophy" /> 省钱挑战达成！省下 {$}{fmtMoney(challengeWon)} · +10 SP
             </div>
           )}
           {bonus && (
             <div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-4 py-3 text-sm font-bold text-amber-700 dark:text-amber-300 text-center">
-              🎉 {settlePeriod.monthly ? '这个月' : '这一期'}没超预算 · +10 SP
+              <Mark inline name="cheer" /> {settlePeriod.monthly ? '这个月' : '这一期'}没超预算 · +10 SP
             </div>
           )}
 
@@ -418,7 +420,7 @@ export function LedgerStats() {
                       <div className="text-xs font-bold text-indigo-600 dark:text-indigo-300">伊戈尔的提点</div>
                       {settleResult.advice.map((a, i) => (
                         <div key={i} className="flex gap-2 text-xs text-gray-600 dark:text-gray-300">
-                          <span className="text-indigo-400 flex-shrink-0">✦</span>
+                          <Mark name="gleam" size={11} className="mt-[3px] text-indigo-400" />
                           <span>{a}</span>
                         </div>
                       ))}

@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { Mark } from '@/ui/Mark';
 import { useCloudStore } from '@/store/cloud';
 
 /**
@@ -45,12 +46,12 @@ export const SyncStatusBadge = () => {
     },
     success: {
       bg: 'rgba(34,197,94,0.95)',
-      icon: <span className="text-sm leading-none">✓</span>,
+      icon: <Mark name="tick" size={14} />,
       label: direction === 'pull' ? '已从云端拉取' : '已同步到云端',
     },
     error: {
       bg: 'rgba(239,68,68,0.95)',
-      icon: <span className="text-sm leading-none">⚠</span>,
+      icon: <Mark name="warn" size={15} />,
       label: '同步失败',
     },
   };

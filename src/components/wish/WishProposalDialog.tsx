@@ -5,7 +5,6 @@
  */
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { StarIcon } from '@/components/icons';
 import { useAppStore } from '@/store';
 import { Meter } from '@/ui/dialog/parts';
 import { triggerLightHaptic } from '@/utils/feedback';
@@ -17,7 +16,7 @@ export const WishProposalDialog = () => {
   if (live && live !== ask) setAsk(live);
   const from = ask?.fromPct, to = ask?.toPct ?? 0, more = to - (from ?? 0);
   return (
-    <ConfirmDialog isOpen={!!live} icon={<StarIcon className="h-6 w-6" />} title="要更新这个愿望的进度吗？" description={ask ? `听你刚才说的，「${ask.wishTitle}」好像比记录里更靠前了。` : undefined} confirmText="更新" cancelText="先不用" onCancel={close}
+    <ConfirmDialog isOpen={!!live} icon="spark" title="要更新这个愿望的进度吗？" description={ask ? `听你刚才说的，「${ask.wishTitle}」好像比记录里更靠前了。` : undefined} confirmText="更新" cancelText="先不用" onCancel={close}
       onConfirm={() => { if (!live) return; void useAppStore.getState().setWishProgress(live.wishId, live.toPct, { reason: live.reason, source: 'agent' }); triggerLightHaptic(); close(); }}>
       <div className="mt-3 text-left">
         <Meter big={to} small="%" ratio={to / 100}>

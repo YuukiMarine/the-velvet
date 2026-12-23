@@ -581,25 +581,6 @@ export async function searchCity(
   }));
 }
 
-/** 归一化图标键 → emoji。三频道要各自画图时可以不用它，先给个通用形。 */
-export function weatherEmoji(icon: WeatherIcon | undefined): string {
-  switch (icon) {
-    case 'clear-day': return '☀️';
-    case 'clear-night': return '🌙';
-    case 'partly': return '⛅';
-    case 'cloudy': return '☁️';
-    case 'overcast': return '☁️';
-    case 'rain': return '🌧️';
-    case 'heavy-rain': return '⛈️';
-    case 'thunder': return '⛈️';
-    case 'snow': return '❄️';
-    case 'fog': return '🌫️';
-    case 'haze': return '😷';
-    case 'wind': return '🌬️';
-    default: return '🌡️';
-  }
-}
-
 /** 测试用：清掉缓存 / 退避 / v7 记忆 */
 export function _resetWeatherForTest(): void {
   cache.clear();

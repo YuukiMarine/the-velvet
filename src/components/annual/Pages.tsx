@@ -240,7 +240,7 @@ function Memory({ world, words: { memory: w }, stream }: PageCtx) {
   return (
     <>
       <Tag s="第一条和最近一条" world={world} />
-      {world === 'tv' && <p className="osd" aria-hidden><b>▶</b> 播放</p>}
+      {world === 'tv' && <p className="osd" aria-hidden><svg viewBox="0 0 12 14" width=".8em" height=".9em" fill="currentColor"><path d="M0 0l12 7-12 7Z" /></svg> 播放</p>}
       <div className={`ends${one ? ' one' : ''}`}>
         <div className="e1"><b>{w.first.when}</b><p className={big(w.first.text)}><Cl s={w.first.text} /></p></div>
         {world === 'red' && !one && <svg className="rope" viewBox="0 0 350 330" preserveAspectRatio="none" aria-hidden><path d="M40 4C70 120 280 130 300 326" pathLength="1" /></svg>}
@@ -274,7 +274,7 @@ function Letter(ctx: PageCtx) {
       : letter.kind === 'error' ? ['天亮了。', '信还没写成。'] : ['天亮了。', `${writer.name}有话想跟你说。`];
   const say = letter.kind === 'writing'
     ? { queued: '手上还有一份总结没写完，写完就写这封。', preparing: '正在把这一年从头看一遍…', thinking: '还在想这封信怎么开头…', streaming: `正在落笔，已经写了 ${letter.chars ?? 0} 字…` }[letter.phase]
-    : letter.kind === 'error' ? (saved ? '开场已经存进归档 ✓' : letter.message ? `没写成：${letter.message.split('。')[0]}` : '写到一半停了。这一年的数字都还在，可以让它再写一次。')
+    : letter.kind === 'error' ? (saved ? '开场已经存进归档' : letter.message ? `没写成：${letter.message.split('。')[0]}` : '写到一半停了。这一年的数字都还在，可以让它再写一次。')
       : none ? (saved ? '在「成长总结 → 归档」里随时可以重温。' : '这一份没有信：配好 AI 服务以后，可以再让一位角色给这一年写一封。') : '';
   const go = ready ? { t: '拆开', f: openLetter, id: 'recap-open' }
     : letter.kind === 'writing' ? (letter.phase === 'streaming' ? { t: '先去看它边写', f: openLetter, id: 'recap-watch', soft: true } : { t: '写好了叫我', f: close, id: 'recap-call', soft: true })

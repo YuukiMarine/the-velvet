@@ -1,3 +1,4 @@
+import type { MarkName } from '@/ui/marks';
 import type { AttributeId, Fortune } from '@/types';
 import { TAROT_REFLECTIONS } from './tarotReflections';
 
@@ -51,14 +52,14 @@ export interface TarotCardData {
 export const SUIT_META: Record<TarotSuit, {
   name: string;
   element: string;
-  symbol: string;
+  mark: MarkName;
   attr: AttributeId;
   color: string;
 }> = {
-  wands:     { name: '权杖', element: '火', symbol: '🜂', attr: 'guts',      color: '#EF4444' },
-  cups:      { name: '圣杯', element: '水', symbol: '🜄', attr: 'kindness',  color: '#F59E0B' },
-  swords:    { name: '宝剑', element: '风', symbol: '🜁', attr: 'knowledge', color: '#3B82F6' },
-  pentacles: { name: '星币', element: '地', symbol: '🜃', attr: 'dexterity', color: '#10B981' },
+  wands:     { name: '权杖', element: '火', mark: 'wand', attr: 'guts',      color: '#EF4444' },
+  cups:      { name: '圣杯', element: '水', mark: 'chalice', attr: 'kindness',  color: '#F59E0B' },
+  swords:    { name: '宝剑', element: '风', mark: 'sword', attr: 'knowledge', color: '#3B82F6' },
+  pentacles: { name: '星币', element: '地', mark: 'pentacle', attr: 'dexterity', color: '#10B981' },
 };
 
 // ── 大阿卡纳 22 张 ──────────────────────────────────────────

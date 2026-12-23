@@ -9,6 +9,7 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import type { AttributeId, RelicInstance, Shadow, StratumNode, TowerStratum } from '@/types';
 import { NodeGlyph, IconFigure, IconEvilEye, WarGhost } from '@/components/battle/warKit';
 import { Foe } from '@/components/battle/stage/Foe';
@@ -338,7 +339,7 @@ function MapNode({ node, state, live, skin, x, y, selected, onPick }: { node: St
       >
         <span style={{ color: glyphColor }}>{fog ? <span className="text-[16px] font-black">?</span> : <NodeGlyph type={node.type} size={20} />}</span>
         {state === 'done' && (
-          <span aria-hidden className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-black" style={{ background: skin.sel, color: skin.onSel }}>✓</span>
+          <span aria-hidden className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full" style={{ background: skin.sel, color: skin.onSel }}><Mark name="tick" size={9} /></span>
         )}
       </motion.button>
       {!fog && state !== 'skipped' && (

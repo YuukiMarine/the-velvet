@@ -190,7 +190,7 @@ export function CoopAiMatchModal({ isOpen, onClose, targetName, takenArcanaIds, 
             </>
           )}
 
-          {stage === 'error' && <Notice icon="☁">{err || '出了点问题'}</Notice>}
+          {stage === 'error' && <Notice icon="cloud">{err || '出了点问题'}</Notice>}
         </motion.div>
       </div>
     </SheetModal>

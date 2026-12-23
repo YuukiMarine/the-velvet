@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState, useRef, type CSSProperties, type MouseEventHandler, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { CrossIcon, StarIcon } from '@/components/icons';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { P3R, slantClip, SlantButton } from '@/components/p3r/kit';
@@ -509,7 +510,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                 ))}
 
                 <div className="relative z-10 text-center">
-                  <motion.div animate={{ rotate: 360 }} transition={{ duration: 8, repeat: Infinity, ease: 'linear' }} className="mb-1 inline-block text-4xl" style={{ color: P3R.blue }}>✦</motion.div>
+                  <motion.div animate={{ rotate: 360 }} transition={{ duration: 8, repeat: Infinity, ease: 'linear' }} className="mb-1 inline-block" style={{ color: P3R.blue }}><StarIcon className="h-9 w-9" /></motion.div>
                   <motion.h2 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="text-[30px] font-black italic leading-none" style={{ color: P3R.ink }}>
                     Persona 觉醒完毕
                   </motion.h2>
@@ -534,7 +535,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                         <span className="inline-block px-2 py-0.5 text-[10px] font-black tracking-[0.14em] text-white" style={{ background: P3R.blue, clipPath: slantClip(5) }}>
                           {attrNames[attr] ?? attr}
                         </span>
-                        <p className="mt-1.5 text-[15px] font-black" style={{ color: P3R.ink }}>✦ {ap.name}</p>
+                        <p className="mt-1.5 text-[15px] font-black" style={{ color: P3R.ink }}>{ap.name}</p>
                         <p className="mt-0.5 text-[12px] font-semibold leading-relaxed" style={{ color: P3R.inkSoft }}>{ap.description}</p>
                       </motion.div>
                     );
@@ -593,7 +594,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
               className="flex h-9 w-9 items-center justify-center rounded-full text-lg font-black"
               style={{ background: '#131313', color: 'var(--ui-bg, #ffd900)', opacity: stage === 'generating' ? 0.4 : 1 }}
             >
-              ✕
+              <CrossIcon className="h-3.5 w-3.5" />
             </motion.button>
           </div>
 
@@ -987,9 +988,9 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                 <motion.div
                   animate={{ rotate: 360 }}
                   transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
-                  className="text-4xl mb-2 inline-block"
+                  className="mb-2 inline-block"
                 >
-                  ✦
+                  <StarIcon className="h-9 w-9" />
                 </motion.div>
                 <motion.h2
                   initial={{ opacity: 0, y: 10 }}
@@ -1032,7 +1033,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                         </span>
                       </div>
                       <p className="text-purple-200 font-bold text-sm">
-                        ✦ {ap.name}
+                        {ap.name}
                       </p>
                       <p className="text-white/50 text-xs mt-0.5 leading-relaxed">
                         {ap.description}
@@ -1148,7 +1149,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                 className="w-full py-3 rounded-xl text-white text-sm font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                 style={{ background: 'linear-gradient(90deg, rgb(var(--color-battle-rgb)), rgb(var(--color-battle-indigo-rgb)))' }}
               >
-                ✨ 觉醒 Persona
+                觉醒 Persona
               </button>
             </motion.div>
           </div>

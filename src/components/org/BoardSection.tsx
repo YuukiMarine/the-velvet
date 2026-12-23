@@ -9,6 +9,7 @@
  */
 import { useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { useCloudSocialStore } from '@/store/cloudSocial';
 import { ActionSheet } from '@/components/ActionSheet';
@@ -366,7 +367,7 @@ function OpWinCard({ post, view, tone, blocked, index, onReact, onMore }: {
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(index, 6) * 0.03, duration: 0.18 }} onContextMenu={(e) => { e.preventDefault(); onMore(); }}>
       <OrgPanel padded={false} seed={80 + (index % 7)} className="px-4 py-3">
         <div className="flex items-center gap-2">
-          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-2 py-[3px] text-[11px] font-black leading-none" style={badge}>✦ {OP_KIND_LABEL[card.kind]}达成</span>
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-2 py-[3px] text-[11px] font-black leading-none" style={badge}><Mark inline name="gleam" /> {OP_KIND_LABEL[card.kind]}达成</span>
           <span className="min-w-0 truncate text-[11px] font-black" style={{ color: tone.sub }}>{md(card.day)}</span>
           <button type="button" onClick={onMore} aria-label="更多操作" className="-mr-1 ml-auto shrink-0 px-1.5 py-1 text-[18px] font-black leading-none" style={{ color: tone.sub }}>⋯</button>
         </div>

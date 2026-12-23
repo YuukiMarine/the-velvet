@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import { TowerEvent, TowerEventOption, TowerEventEffect } from '@/battle/events';
 import { TowerSessionStats, TowerStratum } from '@/types';
 import { ECHO_HEAL_PCT } from '@/battle/numbers';
@@ -162,14 +163,14 @@ export function TowerQuizModal({ quiz, onDone }: { quiz: TowerQuiz | null; onDon
       <p className="mt-2 text-[15px] font-bold leading-relaxed">{q?.q}</p>
       <div className="mt-3 space-y-2">
         {q?.options.map((opt, i) => {
-          const mark = picked === null ? null : i === q.correctIdx ? '✓' : i === picked ? '✗' : null;
+          const mark = picked === null ? null : i === q.correctIdx ? 'tick' : i === picked ? 'cross' : null;
           return (
             <AltButton
               key={i} onClick={() => pick(i)} aria-disabled={picked !== null || undefined}
               className="w-full !justify-between text-left"
-              style={mark ? { background: mark === '✓' ? '#0b7a4b' : '#c8102e', color: '#fff' } : undefined}
+              style={mark ? { background: mark === 'tick' ? '#0b7a4b' : '#c8102e', color: '#fff' } : undefined}
             >
-              {opt}{mark && <span className="shrink-0">{mark}</span>}
+              {opt}{mark && <Mark name={mark} size={16} />}
             </AltButton>
           );
         })}
@@ -183,7 +184,7 @@ export function TowerEchoModal({ isOpen, onChoose }: { isOpen: boolean; onChoose
   const choose = (c: 'heal' | 'buff') => { triggerLightHaptic(); playSound('/pi.mp3', 0.4); onChoose(c); };
   return (
     <ConfirmDialog
-      isOpen={isOpen} title="月光回响" icon="🌙"
+      isOpen={isOpen} title="月光回响" icon="moon"
       description={`一小片月光落在塔层间。它愿意回应你一次：\n沐浴月光：回复 ${Math.round(ECHO_HEAL_PCT * 100)}% 体力\n汲取月辉：本次登塔伤害 +6%`}
       actions={[{ label: '沐浴月光', tone: 'primary', onClick: () => choose('heal') }, { label: '汲取月辉', tone: 'primary', onClick: () => choose('buff') }]}
       onConfirm={stay} onCancel={stay}

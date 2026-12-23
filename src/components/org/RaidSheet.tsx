@@ -9,6 +9,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion, type PanInfo } from 'motion/react';
+import { Mark } from '@/ui/Mark';
 import { SheetModal } from '@/components/SheetModal';
 import { useAppStore } from '@/store';
 import { P3R, slantClip } from '@/components/p3r/kit';
@@ -414,7 +415,7 @@ export function RaidSheet({ view, open, onClose, onFlash }: {
                   className="relative px-1.5 py-1 text-[10px] font-black leading-tight"
                   style={{ background: here ? accent : 'rgba(127,127,127,0.12)', color: here ? '#ffffff' : undefined, ...chipShape(tone, i + 1) }}
                 >
-                  {NIGHT_NAME[i]}{done ? '✓' : ''}
+                  {NIGHT_NAME[i]}{done && <Mark inline name="tick" />}
                 </span>
               );
             })}
@@ -537,7 +538,7 @@ export function RaidSheet({ view, open, onClose, onFlash }: {
                       <span aria-hidden className="flex gap-[3px]">
                         {now.nights.map(n => <span key={n} className="h-[6px] w-[6px] rounded-full" style={{ background: st.nights.includes(n) ? barOf(tone) : 'rgba(127,127,127,0.35)' }} />)}
                       </span>
-                      {st.allout && <span aria-hidden className="text-[11px] font-black" style={{ color: barOf(tone) }}>★</span>}
+                      {st.allout && <Mark name="star" size={11} style={{ color: barOf(tone) }} />}
                     </span>
                   );
                 })}

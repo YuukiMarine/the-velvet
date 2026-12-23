@@ -169,7 +169,7 @@ export const emptyDraft = (kind: FormDraft['kind']): FormDraft => {
   }
 };
 
-export const ACTION_META: Record<NavigatorActionKind, { label: string; icon: string; /** 卡片办完后盖的章；缺省「已记录 ✓」 */ done?: string; /** 确认中的按钮字；缺省「记录中…」 */ busy?: string }> = {
+export const ACTION_META: Record<NavigatorActionKind, { label: string; icon: string; /** 卡片办完后盖的章；缺省「已记录」 */ done?: string; /** 确认中的按钮字；缺省「记录中…」 */ busy?: string }> = {
   activity: { label: '记录活动', icon: '✍️' },
   todo: { label: '添加待办', icon: '📌' },
   ledger: { label: '记账', icon: '💰' },
@@ -178,8 +178,8 @@ export const ACTION_META: Record<NavigatorActionKind, { label: string; icon: str
   bigdeal: { label: '拆一件大事', icon: '◆' },
   remember: { label: '记住一件事', icon: '🔖' },
   forget: { label: '忘掉一件事', icon: '🫥' },
-  trial: { label: '开始试炼', icon: '⏳', done: '已开始 ✓', busy: '开始中…' },
-  editLedger: { label: '改记账', icon: '✏️', done: '已改 ✓', busy: '正在改…' },
+  trial: { label: '开始试炼', icon: '⏳', done: '已开始', busy: '开始中…' },
+  editLedger: { label: '改记账', icon: '✏️', done: '已改', busy: '正在改…' },
   receipt: { label: '小票', icon: '🧾' },
   ledgerBatch: { label: '记几笔账', icon: '🧾' },
   budgetAlert: { label: '预算提醒', icon: '📊', done: '知道了' },
@@ -198,7 +198,7 @@ export function buildPreviewLines(draft: NavigatorDraft): string[] {
       return [
         `「${draft.text}」`,
         gains ? `加点：${gains}` : '加点：暂无（可编辑补上）',
-        ...(draft.important ? ['⭐ 标记为重要事件'] : []),
+        ...(draft.important ? ['标记为重要事件'] : []),
       ];
     }
     case 'todo':

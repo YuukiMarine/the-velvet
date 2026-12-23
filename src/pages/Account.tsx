@@ -10,6 +10,8 @@
 import { motion } from 'motion/react';
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { CrossIcon } from '@/components/icons';
+import { Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { useCloudStore } from '@/store/cloud';
@@ -224,12 +226,12 @@ export const Account = () => {
                 <span className="opacity-70">@</span>
                 <span className="font-mono font-semibold truncate">{cloudUser.username as string}</span>
                 <span className="text-[10px] opacity-70">
-                  {userIdCopied ? '✓ 已复制' : '· 点击复制'}
+                  {userIdCopied ? '已复制' : '· 点击复制'}
                 </span>
               </button>
             ) : null}
             <div className="text-[11px] text-gray-500 dark:text-gray-400 truncate mt-0.5">
-              ☁ {cloudUser.email as string}
+              <Mark inline name="cloud" /> {cloudUser.email as string}
             </div>
           </div>
           {/* 齿轮：账号管理入口（UserID 未设置时打红点） */}
@@ -239,7 +241,7 @@ export const Account = () => {
             aria-label="账号管理"
             title="账号管理"
           >
-            <span className="text-sm">⚙</span>
+            <Mark name="gear" size={17} />
             {!cloudUser.username && (
               <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-gray-900" />
             )}
@@ -249,7 +251,7 @@ export const Account = () => {
         {/* 未设置 UserID 的横幅提示 */}
         {!cloudUser.username && (
           <div className="mb-3 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-start gap-2">
-            <span className="text-sm leading-none mt-0.5">⚠</span>
+            <Mark name="warn" size={16} className="mt-0.5 text-amber-600 dark:text-amber-300" />
             <div className="flex-1 min-w-0">
               <div className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 leading-relaxed">
                 你还没设置 UserID，好友系统无法找到你。
@@ -292,7 +294,8 @@ export const Account = () => {
                 <button
                   onClick={() => setShowPointsBreakdown(false)}
                   className="w-6 h-6 rounded-md text-gray-400 dark:text-gray-500 hover:bg-black/5 dark:hover:bg-white/5 flex items-center justify-center"
-                >✕</button>
+                  aria-label="收起"
+                ><CrossIcon className="h-2.5 w-2.5" /></button>
               </div>
               <div className="space-y-1 pt-1.5 border-t border-gray-100 dark:border-gray-700">
                 {attributes.map(a => (
@@ -596,7 +599,7 @@ export const Account = () => {
                 <div className="relative flex items-start gap-2 px-3.5 py-2.5">
                   <P5Rough seed={176} jag={4.5} frame={2.5} shadow={null} />
                   <span className="relative min-w-0 flex-1 text-[13px] font-bold leading-snug" style={{ color: P5R.ink }}>{exportMessage}</span>
-                  <button type="button" onClick={() => setExportMessage(null)} className="relative shrink-0 cursor-pointer text-[13px] font-black" style={{ color: P5R.grey }} aria-label="关闭提示">✕</button>
+                  <button type="button" onClick={() => setExportMessage(null)} className="relative shrink-0 cursor-pointer text-[13px] font-black" style={{ color: P5R.grey }} aria-label="关闭提示"><CrossIcon className="h-3 w-3" /></button>
                 </div>
               )}
 
@@ -649,7 +652,7 @@ export const Account = () => {
                       </a>
                       <span className="text-[11px] font-bold" style={{ color: P5R.grey }}>{downloadLink.size} · 点击打开或另存为</span>
                     </div>
-                    <button type="button" onClick={() => setDownloadLink(null)} className="relative shrink-0 cursor-pointer text-[13px] font-black" style={{ color: P5R.grey }} aria-label="关闭下载提示">✕</button>
+                    <button type="button" onClick={() => setDownloadLink(null)} className="relative shrink-0 cursor-pointer text-[13px] font-black" style={{ color: P5R.grey }} aria-label="关闭下载提示"><CrossIcon className="h-3 w-3" /></button>
                   </div>
                 )}
 
@@ -692,7 +695,7 @@ export const Account = () => {
                     <path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h5l2 2.5h9A1.5 1.5 0 0 1 21 8v10a1.5 1.5 0 0 1-1.5 1.5h-16A1.5 1.5 0 0 1 2 18V5.5z" />
                   </svg>
                   <span className="relative text-[15px] font-black" style={{ color: importJson ? P5R.red : P5R.ink, fontFamily: P5_FONT }}>
-                    {importJson ? '✓ 文件已加载' : isNative() ? '从文件管理器选择备份文件' : '选择备份文件'}
+                    {importJson ? '文件已加载' : isNative() ? '从文件管理器选择备份文件' : '选择备份文件'}
                   </span>
                   {!importJson && !isNative() && <span className="relative text-[13px] font-bold" style={{ color: P5R.grey }}>或拖拽</span>}
                 </motion.button>
@@ -712,7 +715,7 @@ export const Account = () => {
                 )}
 
                 <p className="flex items-start gap-1.5 text-[12.5px] font-black leading-relaxed" style={{ color: P5R.redHot }}>
-                  <span aria-hidden>⚠</span>
+                  <Mark name="warn" size={16} className="mt-[2px]" />
                   <span>导入会清空并覆盖当前所有数据，操作前请先导出备份。</span>
                 </p>
                 <ImagesBackupBlock />
@@ -812,7 +815,7 @@ export const Account = () => {
             {exportMessage && (
               <div className="flex items-start gap-2 px-4 py-3" style={{ clipPath: slantClip(10), background: P3R.panel }}>
                 <span className="min-w-0 flex-1 text-[13px] font-semibold leading-snug" style={{ color: P3R.ink }}>{exportMessage}</span>
-                <button type="button" onClick={() => setExportMessage(null)} className="shrink-0 text-[13px] font-black" style={{ color: P3R.grey }} aria-label="关闭提示">✕</button>
+                <button type="button" onClick={() => setExportMessage(null)} className="shrink-0 text-[13px] font-black" style={{ color: P3R.grey }} aria-label="关闭提示"><CrossIcon className="h-3 w-3" /></button>
               </div>
             )}
 
@@ -865,7 +868,7 @@ export const Account = () => {
                     </a>
                     <span className="text-[11px] font-semibold" style={{ color: P3R.inkSoft }}>{downloadLink.size} · 点击打开或另存为</span>
                   </div>
-                  <button type="button" onClick={() => setDownloadLink(null)} className="shrink-0 text-[13px] font-black" style={{ color: P3R.grey }} aria-label="关闭下载提示">✕</button>
+                  <button type="button" onClick={() => setDownloadLink(null)} className="shrink-0 text-[13px] font-black" style={{ color: P3R.grey }} aria-label="关闭下载提示"><CrossIcon className="h-3 w-3" /></button>
                 </div>
               )}
 
@@ -911,7 +914,7 @@ export const Account = () => {
               >
                 <span aria-hidden className="h-0 w-0 border-y-[7px] border-y-transparent border-l-[12px]" style={{ borderLeftColor: P3R.blue }} />
                 <span className="text-[15px] font-black" style={{ color: importJson ? P3R.blueDeep : P3R.ink }}>
-                  {importJson ? '✓ 文件已加载' : isNative() ? '从文件管理器选择备份文件' : '选择备份文件'}
+                  {importJson ? '文件已加载' : isNative() ? '从文件管理器选择备份文件' : '选择备份文件'}
                 </span>
                 {!importJson && !isNative() && <span className="text-[13px] font-semibold" style={{ color: P3R.grey }}>或拖拽</span>}
               </button>
@@ -923,7 +926,7 @@ export const Account = () => {
               )}
 
               <p className="flex items-start gap-1.5 text-[12px] font-bold leading-relaxed" style={{ color: '#e08a00' }}>
-                <span aria-hidden>⚠</span>
+                <Mark name="warn" size={16} className="mt-[2px]" />
                 <span>导入会清空并覆盖当前所有数据，操作前请先导出备份。</span>
               </p>
               <ImagesBackupBlock />
@@ -1027,7 +1030,7 @@ export const Account = () => {
               <div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-200">
                 <div className="flex items-start justify-between gap-2">
                   <span className="leading-snug">{exportMessage}</span>
-                  <button onClick={() => setExportMessage(null)} className="text-gray-400 flex-shrink-0 mt-0.5">✕</button>
+                  <button onClick={() => setExportMessage(null)} aria-label="关闭提示" className="text-gray-400 flex-shrink-0 mt-1"><CrossIcon className="h-3 w-3" /></button>
                 </div>
               </div>
             )}
@@ -1081,7 +1084,7 @@ export const Account = () => {
                   onClick={handleDownload}
                   className="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 py-3 rounded-xl font-semibold text-sm flex flex-col items-center gap-0.5"
                 >
-                  <span>{isNative() ? '📤' : '💾'}</span>
+                  <Mark name={isNative() ? 'export' : 'disk'} size={18} />
                   <span>{isNative() ? '分享备份' : '下载备份'}</span>
                 </motion.button>
                 <motion.button
@@ -1095,7 +1098,7 @@ export const Account = () => {
                       : 'bg-primary text-white'
                   }`}
                 >
-                  <span>{copyState === 'ok' ? '✓' : '📋'}</span>
+                  <Mark name={copyState === 'ok' ? 'tick' : 'clip'} size={18} />
                   <span>{copyState === 'ok' ? '已复制' : '复制 JSON'}</span>
                 </motion.button>
                 </>
@@ -1105,7 +1108,7 @@ export const Account = () => {
               {/* 下载完成后显示可点击蓝链 */}
               {downloadLink && (
                 <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800">
-                  <span className="text-base">📄</span>
+                  <Mark name="doc" size={18} className="text-blue-600 dark:text-blue-400" />
                   <div className="flex-1 min-w-0">
                     <a
                       href={downloadLink.url}
@@ -1118,7 +1121,7 @@ export const Account = () => {
                     </a>
                     <span className="text-xs text-gray-400 dark:text-gray-500">{downloadLink.size} · 点击打开或另存为</span>
                   </div>
-                  <button onClick={() => setDownloadLink(null)} className="text-gray-400 flex-shrink-0 text-sm">✕</button>
+                  <button onClick={() => setDownloadLink(null)} aria-label="关闭下载提示" className="text-gray-400 flex-shrink-0"><CrossIcon className="h-3 w-3" /></button>
                 </div>
               )}
 
@@ -1156,11 +1159,11 @@ export const Account = () => {
                 onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) handleFileSelect(f); }}
               >
                 {importJson ? (
-                  <span className="text-emerald-600 dark:text-emerald-400 font-medium">✓ 文件已加载</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 font-medium"><Mark inline name="tick" /> 文件已加载</span>
                 ) : isNative() ? (
-                  <span>📁 从文件管理器选择备份文件</span>
+                  <span><Mark inline name="folder" /> 从文件管理器选择备份文件</span>
                 ) : (
-                  <span>📁 选择备份文件 <span className="opacity-60">或拖拽</span></span>
+                  <span><Mark inline name="folder" /> 选择备份文件 <span className="opacity-60">或拖拽</span></span>
                 )}
               </motion.button>
 
@@ -1176,7 +1179,7 @@ export const Account = () => {
               )}
 
               <p className="text-xs text-amber-600 dark:text-amber-400 leading-relaxed">
-                ⚠️ 导入会清空并覆盖当前所有数据，操作前请先导出备份。
+                <Mark inline name="warn" /> 导入会清空并覆盖当前所有数据，操作前请先导出备份。
               </p>
               <ImagesBackupBlock />
               <ReadableExportBlock />

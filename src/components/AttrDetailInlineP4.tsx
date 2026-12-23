@@ -121,7 +121,7 @@ export const AttrDetailInlineP4 = ({ attrId, level: fallbackLevel, onBack }: {
               >
                 <span className="w-9 shrink-0 text-[11px] font-black tabular-nums">Lv.{lv}</span>
                 <span className="flex-1 font-black">{getAttributeLevelTitle(settings.attributeLevelTitles, attrId, lv)}</span>
-                {current && <span className="text-[10px] font-black" style={{ color: ORANGE }}>◀ 现在</span>}
+                {current && <span className="text-[10px] font-black" style={{ color: ORANGE }}>现在</span>}
                 {!reached && <span className="text-[10px] tabular-nums">{thresholds[i] ?? 0} pt</span>}
               </div>
             );
@@ -152,7 +152,7 @@ export const AttrDetailInlineP4 = ({ attrId, level: fallbackLevel, onBack }: {
                 >
                   <span className="w-9 shrink-0 text-[11px] font-black tabular-nums">★{k}</span>
                   <span className="flex-1 font-black">{getMasteryTitle(attrId, k)}</span>
-                  {current && <span className="text-[10px] font-black" style={{ color: ORANGE }}>◀ 现在</span>}
+                  {current && <span className="text-[10px] font-black" style={{ color: ORANGE }}>现在</span>}
                   {!reached && <span className="text-[10px] tabular-nums">还差 {mastery.toNext} pt</span>}
                 </div>
               );

@@ -94,7 +94,7 @@ export function PactPanel({ partnerId, partnerName, isConfidant, surface = 'defa
           <b className="block text-[14px] font-black">{who}</b>
           {pact.mode !== 'same' && <span className="block text-[13px] leading-relaxed">「{what}」</span>}
         </span>
-        <b className={`shrink-0 text-[14px] font-black ${done ? '' : 'opacity-60'}`}>{done ? '完成了 ✓' : '还没完成'}</b>
+        <b className={`shrink-0 text-[14px] font-black ${done ? '' : 'opacity-60'}`}>{done ? '完成了' : '还没完成'}</b>
       </div>
     );
     body = (

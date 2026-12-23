@@ -26,22 +26,21 @@ export type IntentKind =
 
 export interface Intent {
   kind: IntentKind;
-  icon: string;
   label: string;
   /** 洞察展开的详情（含数值预告） */
   detail: string;
 }
 
-export const INTENT_META: Record<IntentKind, { icon: string; label: string }> = {
-  attack:       { icon: '⚔️', label: '攻击' },
-  heavy:        { icon: '⚡', label: '大招前摇' },
-  heavyRelease: { icon: '⚡', label: '大招释放' },
-  buff:         { icon: '✨', label: '强化' },
-  debuff:       { icon: '☠️', label: '施加异常' },
-  guard:        { icon: '🛡️', label: '警戒' },
-  interrupt:    { icon: '👁️', label: '打断' },
-  execute:      { icon: '👁️', label: '处刑' },
-  berserk:      { icon: '👁️', label: '狂化' },
+export const INTENT_META: Record<IntentKind, { label: string }> = {
+  attack:       { label: '攻击' },
+  heavy:        { label: '大招前摇' },
+  heavyRelease: { label: '大招释放' },
+  buff:         { label: '强化' },
+  debuff:       { label: '施加异常' },
+  guard:        { label: '警戒' },
+  interrupt:    { label: '打断' },
+  execute:      { label: '处刑' },
+  berserk:      { label: '狂化' },
 };
 
 export interface IntentContext {
@@ -68,7 +67,7 @@ export interface IntentContext {
 
 export function makeIntent(kind: IntentKind, detail: string): Intent {
   const meta = INTENT_META[kind];
-  return { kind, icon: meta.icon, label: meta.label, detail };
+  return { kind, label: meta.label, detail };
 }
 
 /**

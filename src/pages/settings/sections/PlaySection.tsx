@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
+import { P5AttrGlyph } from '@/components/p5r/kit';
+import { Mark } from '@/ui/Mark';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { cycleDayLabel, cycleInForce } from '@/utils/ledgerPeriods';
 import { TRIAL_FINE_DAILY_MAX } from '@/utils/trial';
@@ -83,7 +85,7 @@ export const PlaySection = () => {
                   return (
                     <div key={index} className="overflow-hidden rounded-xl" style={{ boxShadow: `inset 0 0 0 1.5px ${accent}55`, background: `linear-gradient(180deg, ${accent}12 0%, transparent 60%)` }}>
                       <div className="flex items-center gap-2.5 px-3 py-2.5">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base" style={{ background: `${accent}22`, color: accent }}>{meta?.icon ?? '🏷️'}</div>
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base" style={{ background: `${accent}22`, color: accent }}>{meta ? <P5AttrGlyph id={meta.id} size={18} color="currentColor" /> : <Mark name="tag" size={18} />}</div>
                         <div className="min-w-0 flex-1">
                           <div className="truncate text-[14px] font-black" style={{ color: t.ink }}>{attrName}</div>
                           <div className="text-[10px] font-bold" style={{ color: t.sub }}>命中后 <span className="tabular-nums" style={{ color: accent }}>+{rule.points}</span> 点</div>

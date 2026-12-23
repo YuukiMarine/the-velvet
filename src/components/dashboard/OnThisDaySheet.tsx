@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Mark } from '@/ui/Mark';
 import { SheetModal } from '@/components/SheetModal';
 import { db } from '@/db';
 import { useAppStore, toLocalDateKey } from '@/store';
@@ -55,7 +56,7 @@ const Row = ({ a, names }: { a: Activity; names: Record<AttributeId, string> }) 
         <span className="mt-0.5 shrink-0 text-[11px] font-bold tabular-nums text-gray-400">{timeOf(a.date)}</span>
         <div className="min-w-0 flex-1">
           <p className="whitespace-pre-wrap break-words text-[14px] font-semibold leading-snug text-gray-800 dark:text-gray-100">
-            {a.important && <span className="mr-1 text-amber-500">★</span>}
+            {a.important && <Mark inline name="star" className="mr-1 text-amber-500" />}
             {a.description}
           </p>
           {pts.length > 0 && (

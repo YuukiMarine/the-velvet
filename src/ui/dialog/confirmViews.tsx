@@ -17,6 +17,7 @@ import { P4Sparkle } from '@/ui/p4Kit';
 import { t } from '@/i18n/core';
 import { useChoice, type DialogOption } from './choice';
 import { drawRing } from './ring';
+import { Mark, type MarkName } from '@/ui/Mark';
 import { Plate } from './Plate';
 import './confirm.css';
 
@@ -27,7 +28,7 @@ export interface ConfirmViewProps {
   title: string;
   description?: string;
   children?: ReactNode;
-  icon?: ReactNode;
+  icon?: MarkName;
   tone: 'default' | 'danger' | 'warning';
   options: DialogOption[];
   busy: boolean;
@@ -80,7 +81,7 @@ export const ConfirmP3 = (v: ConfirmViewProps) => {
     <Frame v={v} name="c3" boxClass="c3-box">
       <div className="c3-msg">
         <i className="c3-back" /><i className="c3-face" />
-        <h2 id={v.titleId} className="c3-title">{v.icon && <span aria-hidden className="c3-icon">{v.icon}</span>}{v.title}</h2>
+        <h2 id={v.titleId} className="c3-title">{v.icon && <Mark inline name={v.icon} className="c3-icon" />}{v.title}</h2>
         <small aria-hidden className="c3-tag">{t(v.tone === 'default' ? 'dialog.check' : 'dialog.caution')}</small>
         {v.description && <p id={v.descId} className="c3-text">{v.description}</p>}
         {v.children && <div className="c3-extra">{v.children}</div>}
@@ -170,7 +171,7 @@ export const ConfirmP5 = (v: ConfirmViewProps) => {
       <div className="c5-bubble p5-onink">
         <i className="c5-l1" /><i className="c5-l2" /><i className="c5-l3" />
         <svg aria-hidden viewBox="0 0 120 84" className="c5-bolt"><path d="M120 6 62 0l10 22-30-8 10 24L0 78l74-22-8-16 26 10 28-8z" className="c5-bolt0" /><path d="M120 13 72 9l8 20-28-7 9 21-34 24 40-13-7-15 30 11 30-9z" className="c5-bolt1" /></svg>
-        {bare ? <h2 id={v.titleId} className="c5-text c5-only">{v.title}</h2> : <h2 id={v.titleId} className="c5-plate"><span>{v.icon}<Plate text={v.title} /></span></h2>}
+        {bare ? <h2 id={v.titleId} className="c5-text c5-only">{v.title}</h2> : <h2 id={v.titleId} className="c5-plate"><span>{v.icon && <Mark inline name={v.icon} className="c5-ic" />}<Plate text={v.title} /></span></h2>}
         {v.description && <p id={v.descId} className="c5-text">{v.description}</p>}
         {v.children && <div className="c5-extra">{v.children}</div>}
       </div>
@@ -204,7 +205,7 @@ export const ConfirmPlain = (v: ConfirmViewProps) => {
         initial={{ opacity: 0, scale: 0.92, x: -12, y: 12 }} animate={{ opacity: 1, scale: 1, x: 0, y: 0 }} exit={{ opacity: 0, scale: 0.92, x: -12, y: 12 }} transition={springSoft}
         className="rounded-2xl bg-white p-6 text-center shadow-2xl dark:bg-gray-900"
       >
-        <div className="mb-3 text-4xl" aria-hidden>{v.icon ?? (v.tone === 'default' ? '❓' : '⚠️')}</div>
+        <Mark name={v.icon ?? (v.tone === 'default' ? 'ask' : 'warn')} size={38} className={`mx-auto mb-3 ${v.tone === 'danger' ? 'text-red-500' : v.tone === 'warning' ? 'text-amber-500' : 'text-primary'}`} />
         <h2 id={v.titleId} className="mb-2 text-lg font-bold text-gray-800 dark:text-white">{v.title}</h2>
         {v.description && <p id={v.descId} className="whitespace-pre-line text-sm text-gray-600 dark:text-gray-400">{v.description}</p>}
         {v.children && <div className="mt-3 text-left">{v.children}</div>}

@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { AnimatePresence, motion } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
 import { create } from 'zustand';
+import { Mark } from '@/ui/Mark';
 import { SheetModal } from '@/components/SheetModal';
 import { db } from '@/db';
 import { useAppStore, toLocalDateKey } from '@/store';
@@ -196,7 +197,7 @@ const QuestCard = ({ item, tone, names, onClaim, flash, onSwap }: {
         <div className="shrink-0 text-right">
           {claimed ? (
             // 章盖着的时候先不露（不然从章后面探出半行字），章收了再淡入
-            <span className="inline-flex items-center gap-1 text-[12px] font-black" style={{ color: tone.accent, opacity: justClaimed ? 0 : 1, transition: 'opacity 0.3s' }}>✓ 已领取</span>
+            <span className="inline-flex items-center gap-1 text-[12px] font-black" style={{ color: tone.accent, opacity: justClaimed ? 0 : 1, transition: 'opacity 0.3s' }}><Mark name="tick" size={11} /> 已领取</span>
           ) : done ? (
             p5 ? (
               <P5Btn tone="red" seed={40 + quest.slot} rot={-2} onClick={onClaim} bodyClassName="!px-4 !py-1.5 !text-[14px]">领取</P5Btn>
@@ -434,7 +435,7 @@ const LifeQuestCard = ({ q, status, tone, names, onAdd, index, total }: {
           </motion.button>
           )
         ) : (
-          <div className="py-2 text-center text-[13px] font-black" style={{ color: tone.accent, fontFamily: p5 ? P5_TITLE_FONT : undefined }}>{status === 'done' ? '✓ 已完成' : '✓ 已加入今日任务'}</div>
+          <div className="py-2 text-center text-[13px] font-black" style={{ color: tone.accent, fontFamily: p5 ? P5_TITLE_FONT : undefined }}><Mark inline name="tick" /> {status === 'done' ? '已完成' : '已加入今日任务'}</div>
         )}
       </div>
     </>
@@ -532,7 +533,7 @@ const LifeQuestCarousel = ({ items, statusOf, onAdd, onView, tone, names }: {
                     opacity: on ? 1 : st !== 'new' ? 0.75 : 1,
                   }}
                 >
-                  {st !== 'new' && !on ? '✓' : ''}
+                  {st !== 'new' && !on && <Mark name="tick" size={8} />}
                 </button>
               );
             })}

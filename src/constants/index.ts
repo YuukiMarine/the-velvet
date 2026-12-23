@@ -440,59 +440,6 @@ export const SKILLS = [
   }
 ];
 
-export const EVENT_POOL = [
-  {
-    title: '🌟 神秘力量',
-    description: '感受到某种神秘力量 **效果翻倍',
-    effect: { attribute: 'knowledge' as AttributeId, multiplier: 2 }
-  },
-  {
-    title: '🦋 蝴蝶飞舞',
-    description: '蝴蝶飞舞 **效果1.5倍',
-    effect: { attribute: 'knowledge' as AttributeId, multiplier: 1.5 }
-  },
-  {
-    title: '⚡ 闪电风暴',
-    description: '闪电划破长空 **效果翻倍',
-    effect: { attribute: 'dexterity' as AttributeId, multiplier: 2 }
-  },
-  {
-    title: '🌈 彩虹桥',
-    description: '彩虹连接天地 **效果1.5倍',
-    effect: { attribute: 'dexterity' as AttributeId, multiplier: 1.5 }
-  },
-  {
-    title: '🔥 烈焰燃烧',
-    description: '心中烈火燃烧 **效果翻倍',
-    effect: { attribute: 'guts' as AttributeId, multiplier: 2 }
-  },
-  {
-    title: '🌙 月圆之夜',
-    description: '月光洒满大地 **效果1.5倍',
-    effect: { attribute: 'guts' as AttributeId, multiplier: 1.5 }
-  },
-  {
-    title: '🌸 樱花飘落',
-    description: '樱花如雪飘落 **效果1.5倍',
-    effect: { attribute: 'kindness' as AttributeId, multiplier: 1.5 }
-  },
-  {
-    title: '💫 星辰守护',
-    description: '星辰温柔守护 **效果翻倍',
-    effect: { attribute: 'kindness' as AttributeId, multiplier: 2 }
-  },
-  {
-    title: '🎨 艺术之光',
-    description: '灵感如泉涌 **效果1.5倍',
-    effect: { attribute: 'charm' as AttributeId, multiplier: 1.5 }
-  },
-  {
-    title: '✨ 明星之日',
-    description: '魅力提升效果翻倍',
-    effect: { attribute: 'charm' as AttributeId, multiplier: 2 }
-  }
-];
-
 // ── 逆影战场常量 ──────────────────────────────────────────
 
 // 引擎 v2 数值重锚（BATTLE_UPGRADE_PLAN_V2 §9.2，模拟战跑测后定标：

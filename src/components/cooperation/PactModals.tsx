@@ -13,6 +13,7 @@ import { PACT_DAYS_OPTIONS, addDays, partnerNameOf } from '@/utils/pactLogic';
 import type { AttributeId, CoopPact, PactKind, PactMode } from '@/types';
 import { SheetModal } from '@/components/SheetModal';
 import { Stepper } from '@/components/Stepper';
+import { Mark, type MarkName } from '@/ui/Mark';
 import { Chips, Field, FormError, SheetActions } from '@/ui/dialog/parts';
 
 const ATTRS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
@@ -26,9 +27,9 @@ export function describePactTerms(p: { kind: PactKind; mode: PactMode; days: num
 }
 
 /** 只有一句话的那几屏：送出了、没成、已经处理过 */
-export const Notice = ({ icon, title, children }: { icon: ReactNode; title?: ReactNode; children?: ReactNode }) => (
+export const Notice = ({ icon, title, children }: { icon: MarkName; title?: ReactNode; children?: ReactNode }) => (
   <div role="status" className="py-8 text-center">
-    <div aria-hidden className="text-5xl leading-none" style={{ color: 'var(--fr-on)' }}>{icon}</div>
+    <Mark name={icon} size={46} className="mx-auto" style={{ color: 'var(--fr-on)' }} />
     {title && <p className="mt-4 text-base font-black text-gray-900 dark:text-white">{title}</p>}
     {children && <p className={`text-sm leading-relaxed opacity-80 [text-wrap:balance] ${title ? 'mt-1' : 'mt-4'}`}>{children}</p>}
   </div>
@@ -145,7 +146,7 @@ export function PactProposeModal({ open, onClose, partnerId, partnerName, isConf
         : <SheetActions ok={busy ? '发送中…' : '发出邀请'} onOk={() => void submit()} cancel="再想想" onCancel={onClose} busy={busy} disabled={!canSend} />}
     >
       {sent ? (
-        <Notice icon="✦" title="邀请已送出">
+        <Notice icon="letter" title="邀请已送出">
           {partnerName} 接受后，这件事会出现在你们各自的今日任务里。<br />3 天没回应会自动过期。
         </Notice>
       ) : (
@@ -240,7 +241,7 @@ export function PactAcceptModal({ open, onClose, pact }: { open: boolean; onClos
           />}
     >
       {done ? (
-        <Notice icon={done === 'accepted' ? '✦' : '·'} title={done === 'accepted' ? '约好了' : '已婉拒'}>
+        <Notice icon={done === 'accepted' ? 'pair' : 'letter'} title={done === 'accepted' ? '约好了' : '已婉拒'}>
           {done === 'accepted' ? '这件事已经放进你的今日任务，完成就算打卡。' : `${name} 会收到你的回应。`}
         </Notice>
       ) : expired ? (

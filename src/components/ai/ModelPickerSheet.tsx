@@ -18,6 +18,7 @@
  * 除 fast 外，选当前连接那家时 provider 存 undefined，保持"跟随连接"的老语义。
  */
 import { useMemo, useState } from 'react';
+import { Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { SheetModal } from '@/components/SheetModal';
@@ -113,8 +114,8 @@ export const ModelPickerSheet = ({ mode, isOpen, onClose }: {
     setRefreshMsg([
       out.okParts.length ? `已更新：${out.okParts.join('、')}` : '',
       out.skipped.length ? `跳过：${out.skipped.join('；')}` : '',
-      auto ? `👁 视觉档原来空着，已自动填入 ${auto.label}（可在「视觉」档更换或停用）` : '',
-      out.stale.length ? `⚠ 这些档在用的模型已不在官方最新列表里，可能下线了，建议换一个：${out.stale.join('；')}` : '',
+      auto ? `视觉档原来空着，已自动填入 ${auto.label}（可在「视觉」档更换或停用）` : '',
+      out.stale.length ? `这些档在用的模型已不在官方最新列表里，可能下线了，建议换一个：${out.stale.join('；')}` : '',
     ].filter(Boolean).join('\n'));
   };
 
@@ -145,11 +146,11 @@ export const ModelPickerSheet = ({ mode, isOpen, onClose }: {
       onClose={onClose}
       position="bottom"
       title={
-        fast ? '⚡ 快速响应 · 选择模型'
-        : assistant ? '◈ 助手专属模型'
-        : vision ? '👁 视觉 · 选择模型'
-        : audio ? '🎤 听觉 · 选择模型'
-        : '🌙 深思熟虑 · 选择模型'
+        fast ? '快速响应 · 选择模型'
+        : assistant ? '助手专属模型'
+        : vision ? '视觉 · 选择模型'
+        : audio ? '听觉 · 选择模型'
+        : '深思熟虑 · 选择模型'
       }
       maxHeightClass="max-h-[82vh]"
     >
@@ -161,7 +162,7 @@ export const ModelPickerSheet = ({ mode, isOpen, onClose }: {
         )}
         {vision && (
           <p className="text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
-            拍小票记账等<b>看图</b>任务用这档。服务商在模型列表里标明能看图的（如 DeepSeek）带 👁 徽标、按官方说法筛；
+            拍小票记账等<b>看图</b>任务用这档。服务商在模型列表里标明能看图的（如 DeepSeek）带「能看图」标、按官方说法筛；
             没标的按名字猜——猜错了调用会报错，不影响别的功能；关掉筛选可以看全量、也能直接手填。
           </p>
         )}
@@ -212,7 +213,7 @@ export const ModelPickerSheet = ({ mode, isOpen, onClose }: {
         {!(fast && active === 'custom') && (
           <button type="button" onClick={() => pick(null, null)} className={rowCls(!currentModel)}>
             <span className="min-w-0 flex-1 truncate">{followLabel}</span>
-            {!currentModel && <span aria-hidden>✓</span>}
+            {!currentModel && <Mark name="tick" size={15} />}
           </button>
         )}
 
@@ -246,7 +247,7 @@ export const ModelPickerSheet = ({ mode, isOpen, onClose }: {
                     <span className="min-w-0 flex-1 truncate">{m}</span>
                     {seesImages && (
                       <span title="服务商标明能看图" className="shrink-0 rounded-full bg-sky-100 px-1.5 py-px text-[10px] font-semibold text-sky-600 dark:bg-sky-900/30 dark:text-sky-300">
-                        👁 能看图
+                        能看图
                       </span>
                     )}
                     {badge && (
@@ -254,7 +255,7 @@ export const ModelPickerSheet = ({ mode, isOpen, onClose }: {
                         {badge}
                       </span>
                     )}
-                    {selected && <span aria-hidden>✓</span>}
+                    {selected && <Mark name="tick" size={15} />}
                   </button>
                 );
               })

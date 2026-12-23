@@ -10,6 +10,8 @@
  * 会话：当日延续、跨天清流（store/navigator，Batch1 仅内存）。
  */
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, useLayoutEffect } from 'react';
+import { CrossIcon } from '@/components/icons';
+import { Mark, IconMark } from '@/ui/Mark';
 import { snapshotFile } from '@/utils/imageCrop';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -409,7 +411,7 @@ export const NavigatorWindow = () => {
       const app = useAppStore.getState();
       const cur = app.battleState;
       if (!cur?.pendingCatLetter) return; // 已被其他实例投递
-      useNavigatorStore.getState().pushCat(`📮 逆影战场·败因复盘\n${cur.pendingCatLetter.text}`);
+      useNavigatorStore.getState().pushCat(`逆影战场·败因复盘\n${cur.pendingCatLetter.text}`);
       void app.saveBattleState({ ...cur, pendingCatLetter: undefined });
     }, 2200);
     return () => clearTimeout(t);
@@ -766,10 +768,10 @@ export const NavigatorWindow = () => {
                     type="button"
                     aria-label="关闭助手"
                     onClick={nav.close}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center text-xl font-black opacity-70 transition hover:opacity-100"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center opacity-70 transition hover:opacity-100"
                     style={sk.headerText}
                   >
-                    ✕
+                    <CrossIcon className="h-4 w-4" />
                   </button>
                 </div>
 
@@ -968,7 +970,7 @@ export const NavigatorWindow = () => {
                     onClick={() => { setStuckDismissed(true); setSentStuck(null); }}
                     className={`shrink-0 p-1.5 text-sm font-black ${bright ? 'text-[color:var(--p3r-grey,#8a97ad)]' : 'text-white/40'}`}
                   >
-                    ✕
+                    <CrossIcon className="h-3 w-3" />
                   </button>
                 </div>
               )}
@@ -978,12 +980,12 @@ export const NavigatorWindow = () => {
                   <button key={kind} type="button" onClick={() => openForm(kind)}
                     className={`shrink-0 ${bright ? 'flex items-center gap-2 py-2 pl-2.5 pr-3.5' : 'px-3.5 py-2'} ${sk.chip}`} style={sk.chipStyle}>
                     {bright && <span aria-hidden className="h-[16px] w-[7px] shrink-0" style={{ background: i === 0 ? 'var(--p3r-blue, #1b57ff)' : i % 2 ? 'var(--p3r-cyan, #35d1e8)' : 'var(--p3r-cyan-mid, #7fd8ee)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />}
-                    {bright ? ACTION_META[kind].label : <>{ACTION_META[kind].icon} {ACTION_META[kind].label}</>}
+                    {!bright && <><IconMark inline icon={ACTION_META[kind].icon} /> </>}{ACTION_META[kind].label}
                   </button>
                 ))}
                 <button type="button" onClick={() => jump('astrology')} className={`shrink-0 ${bright ? 'flex items-center gap-2 py-2 pl-2.5 pr-3.5' : 'px-3.5 py-2'} ${sk.chip}`} style={sk.chipStyle}>
                   {bright && <span aria-hidden className="h-[16px] w-[7px] shrink-0" style={{ background: 'var(--p3r-cyan, #35d1e8)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />}
-                  {bright ? '去抽塔罗' : '🔮 去抽塔罗'}
+                  {!bright && <><Mark inline name="orb" /> </>}去抽塔罗
                 </button>
                 {freshReport && (
                   <button
@@ -993,7 +995,7 @@ export const NavigatorWindow = () => {
                     style={sk.chipStyle}
                   >
                     {bright && <span aria-hidden className="h-[16px] w-[7px] shrink-0" style={{ background: 'var(--p3r-magenta, #f0417f)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />}
-                    {bright ? '看总结' : '📜 看总结'}
+                    {!bright && <><Mark inline name="scroll" /> </>}看总结
                   </button>
                 )}
                 {/* 终端跳转 chip 已退役（TASKS_MERGE_PRD）：批5 黑猫改为「拆小步」递刀 */}
@@ -1013,7 +1015,7 @@ export const NavigatorWindow = () => {
                           aria-label={shots.length > 1 ? `移除第 ${i + 1} 张图片` : '移除图片'}
                           className={`absolute -top-1.5 flex h-5 items-center justify-center text-[10px] font-black text-white ${bright ? 'right-[-5px] w-6 bg-[#0a1230]/80 [clip-path:polygon(4px_0,100%_0,calc(100%-4px)_100%,0_100%)]' : '-right-1.5 w-5 rounded-full bg-black/70'}`}
                         >
-                          ✕
+                          <CrossIcon className="h-2.5 w-2.5" />
                         </button>
                       </span>
                     ))}
@@ -1117,7 +1119,7 @@ export const NavigatorWindow = () => {
                     </button>
                   )}
                   <button type="button" onClick={send} disabled={(!input.trim() && !shots.length) || shotBusy > 0} aria-label="发送" className={sk.send} style={sk.sendStyle}>
-                    ▶
+                    <Mark name="play" size={17} />
                   </button>
                 </div>
                 {micHint && (
@@ -1539,9 +1541,9 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
   return (
     <div className={`break-words py-4 [overflow-wrap:anywhere] ${bright ? 'px-[22px]' : 'px-4'} ${p5 ? '' : 'ml-[52px]'} ${sk.card} ${cancelled ? 'opacity-55' : ''}`} style={sk.cardStyle}>
       <div className="flex items-center gap-2">
-        <span aria-hidden>{meta.icon}</span>
+        <IconMark icon={meta.icon} size={18} />
         <span className="flex-1 text-[15.4px] font-black">{meta.label}</span>
-        {done && !m.undone && <span className={sk.stamp} style={sk.stampStyle}>{meta.done ?? '已记录 ✓'}</span>}
+        {done && !m.undone && <span className={sk.stamp} style={sk.stampStyle}>{meta.done ?? '已记录'}</span>}
         {m.undone && <span className="text-[11px] font-bold opacity-60">已撤销</span>}
         {cancelled && !m.undone && <span className="text-[11px] font-bold opacity-60">已取消</span>}
       </div>
@@ -1560,7 +1562,7 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
       {m.cardStatus === 'pending' && (
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" disabled={busy} onClick={onConfirm} className={sk.cardBtn}>
-            {busy ? (meta.busy ?? '记录中…') : '✓ 确认'}
+            {busy ? (meta.busy ?? '记录中…') : '确认'}
           </button>
           <button type="button" disabled={busy} onClick={onEdit} className={sk.cardBtnGhost}>编辑</button>
           <button type="button" disabled={busy} onClick={onCancel} className={sk.cardBtnText}>取消</button>

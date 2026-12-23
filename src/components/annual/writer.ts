@@ -1,4 +1,5 @@
 /** 写信的人（第 38 批 bb）：信封上的章、落款、「〇〇还在写信」，都用真的那位的名字和头像 */
+import type { MarkName } from '@/ui/marks';
 import { useMemo } from 'react';
 import { BUILTIN_NAVIGATOR_PRESETS, knownCustomPreset } from '@/constants/navigatorPresets';
 import { useAppStore } from '@/store';
@@ -9,7 +10,7 @@ import { FAMILIAR_FACE_ICONS, NAVIGATOR_VOICE_ID, getActiveSummaryPreset, isNavi
 import { useSummaryJobs } from '@/utils/summaryJobs';
 
 /** 助手有头像，熟悉的几位有图标，都没有就盖一个名字的头一个字 */
-export interface WriterFace { name: string; icon?: string; avatar?: string }
+export interface WriterFace { name: string; icon?: MarkName; avatar?: string }
 
 /**
  * 总结存档里记的是风格 id：助手亲自写的是 navigator:<人格 id>（还没定下是哪个人格时只有 navigator，就是现在这位）。

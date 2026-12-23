@@ -190,7 +190,7 @@ export function OpCreateSheet({ view, open, onClose, onDone }: { view: OrgView; 
                 className="inline-flex shrink-0 items-center gap-1 px-3 py-1.5 text-[12px] font-black disabled:opacity-40"
                 style={{ ...pick(true, 21), background: tone.channel === 'p3' ? P3R.magenta : tone.accent }}
               >
-                {aiBusy ? '拆解中…' : '✦ AI 拆解分工'}
+                {aiBusy ? '拆解中…' : 'AI 拆解分工'}
               </button>
               <span className="min-w-0 text-[11px] font-semibold leading-snug text-gray-500 dark:text-gray-400">
                 {aiOk ? (title.trim() ? '按作战目标和每个人的代表牌、面具拆，拆完还能改' : '先写作战目标') : '要先在「设置 → AI 服务」里填好 API Key'}

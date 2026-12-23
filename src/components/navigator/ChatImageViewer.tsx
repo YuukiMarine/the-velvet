@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { CrossIcon } from '@/components/icons';
 import { useDialogBase } from '@/ui/dialog/base';
 import { zClass } from '@/utils/zIndex';
 
@@ -78,10 +79,10 @@ export function ChatImageViewer({ images, index, onIndexChange, onClose }: Props
         type="button"
         onClick={(e) => { e.stopPropagation(); onClose(); }}
         aria-label="关闭"
-        className="absolute right-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-[15px] font-black text-white"
+        className="absolute right-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white"
         style={{ top: 'calc(0.75rem + var(--app-safe-top, 0px))' }}
       >
-        ✕
+        <CrossIcon className="h-3.5 w-3.5" />
       </button>
       {many && (
         <>

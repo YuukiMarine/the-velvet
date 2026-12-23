@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import DOMPurify from 'dompurify';
 import { v4 as uuidv4 } from 'uuid';
+import { Mark, IconMark } from '@/ui/Mark';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -583,7 +584,7 @@ function DoneView({ d }: { d: DailyDivination }) {
         className="rounded-2xl border border-amber-200 dark:border-amber-700/50 bg-gradient-to-br from-amber-50 to-yellow-50 dark:from-amber-900/20 dark:to-yellow-900/10 p-4"
       >
         <div className="flex items-start gap-3">
-          <div className="text-2xl flex-shrink-0">⚡</div>
+          <Mark name="bolt" size={26} className="text-amber-500" />
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm font-black text-amber-800 dark:text-amber-300">
@@ -680,13 +681,13 @@ function DoneView({ d }: { d: DailyDivination }) {
         <Wrap p5={doneP5} seed={525}>
         <div className="flex items-center gap-3">
           <div
-            className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 text-2xl"
+            className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0"
             style={{
-              background: 'rgba(255,255,255,0.7)',
+              background: 'rgba(255,255,255,0.7)', color: fortuneMeta.accent,
               boxShadow: `0 0 12px ${fortuneMeta.ring}`,
             }}
           >
-            {fortuneMeta.icon}
+            <IconMark icon={fortuneMeta.icon} size={26} />
           </div>
           <div className="flex-1 min-w-0">
             <div className={`text-[10px] font-bold uppercase tracking-[2px] ${fortuneMeta.textClass} opacity-70`}>

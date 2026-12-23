@@ -5,6 +5,7 @@
  * 测试通知、以及非 Android 平台的降级提示。所有写入走 updateSettings →
  * store.syncNotifications() 自动重排（见 utils/notifications.ts 的「快照 + 前台重排」策略）。
  */
+import { IconMark } from '@/ui/Mark';
 import { BellIcon } from '@/components/settingsIcons';
 import { Toggle } from '@/components/Toggle';
 import { useCalendarCapabilities } from '@/utils/nativeCalendar';
@@ -206,7 +207,7 @@ export default function NotificationSettings() {
                           : 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-400'
                       }`}
                     >
-                      {c.icon} {copyText(c.label)}
+                      <IconMark inline icon={c.icon} /> {copyText(c.label)}
                     </button>
                   );
                 })}
@@ -227,7 +228,7 @@ export default function NotificationSettings() {
               onClick={handleTest}
               className="w-full py-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
             >
-              {testSent ? '✓ 已发送，请查看通知栏' : '发送一条测试通知'}
+              {testSent ? '已发送，请查看通知栏' : '发送一条测试通知'}
             </button>
           )}
         </div>

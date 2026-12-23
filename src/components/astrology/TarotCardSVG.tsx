@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { TarotCardData, TarotOrientation, SUIT_META } from '@/constants/tarot';
+import { MarkAt, type MarkName } from '@/ui/Mark';
 import { tarotArtUrl } from '@/constants/tarotArt';
 import { useTarotArtSet } from '@/ui/useTarotArtSet';
 import { P4Face, P5Face, type TarotFaceProps } from './TarotFaces';
@@ -22,30 +23,11 @@ interface TarotCardSVGProps {
   className?: string;
 }
 
-/** 为每张大阿卡纳挑选最贴合的 unicode / emoji 作为中心意象（P3R 羁绊卡面复用，故导出） */
-export const MAJOR_SYMBOLS: Record<string, string> = {
-  fool:               '🃏',
-  magician:           '✦',
-  high_priestess:     '🌙',
-  empress:            '♀',
-  emperor:            '♔',
-  hierophant:         '⛨',
-  lovers:             '♥',
-  chariot:            '⚔',
-  strength:           '∞',
-  hermit:             '🕯',
-  wheel_of_fortune:   '☸',
-  justice:            '⚖',
-  hanged_man:         '⸸',
-  death:              '☠',
-  temperance:         '⚗',
-  devil:              '⛧',
-  tower:              '⚡',
-  star:               '★',
-  moon:               '☾',
-  sun:                '☀',
-  judgement:          '♆',
-  world:              '⊛',
+/** 每张大阿卡纳的中心意象（实拍卡面没载出来时才看得到） */
+const MAJOR_MARKS: Record<string, MarkName> = {
+  fool: 'cards', magician: 'gleam', high_priestess: 'scroll', empress: 'venus', emperor: 'rank', hierophant: 'mitre', lovers: 'heart', chariot: 'swords',
+  strength: 'lion', hermit: 'candle', wheel_of_fortune: 'wheel', justice: 'scales', hanged_man: 'hang', death: 'skull', temperance: 'flask', devil: 'horns',
+  tower: 'tower', star: 'star', moon: 'moon', sun: 'sun', judgement: 'trident', world: 'orbit',
 };
 
 const COURT_LETTERS: Record<number, string> = {
@@ -91,10 +73,9 @@ export function TarotCardSVG({
     ? (card.roman ?? '')
     : (card.number >= 11 ? COURT_NAMES[card.number] : `No.${card.number}`);
 
-  const suitSymbol = card.suit ? SUIT_META[card.suit].symbol : '';
-  const centerSymbol = isMajor
-    ? (MAJOR_SYMBOLS[card.id] ?? '✦')
-    : (card.number >= 11 ? COURT_LETTERS[card.number] : suitSymbol);
+  const suitMark = card.suit ? SUIT_META[card.suit].mark : undefined;
+  const court = !isMajor && card.number >= 11 ? COURT_LETTERS[card.number] : undefined;
+  const centerMark: MarkName = isMajor ? MAJOR_MARKS[card.id] ?? 'gleam' : suitMark ?? 'gleam';
 
   /** 频道卡面共用的一份入参（P5Face / P4Face 只画脸，翻转与角标仍由本组件管） */
   const faceProps: TarotFaceProps = {
@@ -103,8 +84,9 @@ export function TarotCardSVG({
     nameEn: card.nameEn,
     rankLabel,
     isMajor,
-    centerSymbol,
-    suitSymbol,
+    centerMark,
+    court,
+    suitMark,
     accent,
   };
 
@@ -246,27 +228,18 @@ export function TarotCardSVG({
                 fill="none" stroke={accent} strokeWidth="0.5" opacity="0.4"
                 strokeDasharray="2 4" />
 
-        {/* 中心符号 */}
-        <text
-          x={VB_W / 2}
-          y={VB_H / 2 - 10 + (isMajor ? 22 : 18)}
-          textAnchor="middle"
-          fontSize={isMajor ? 64 : 54}
-          fontFamily="'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', Georgia, serif"
-          fontWeight="700"
-          fill="#F6E5B5"
-          style={{ filter: `drop-shadow(0 0 6px ${accent})` }}
-        >
-          {centerSymbol}
-        </text>
+        {/* 中心意象：宫廷牌是字母，其余画图形 */}
+        {court ? (
+          <text x={VB_W / 2} y={VB_H / 2 + 8} textAnchor="middle" fontSize={54} fontFamily="Georgia, serif" fontWeight="700" fill="#F6E5B5" style={{ filter: `drop-shadow(0 0 6px ${accent})` }}>{court}</text>
+        ) : (
+          <MarkAt name={centerMark} x={VB_W / 2} y={VB_H / 2 - 10} size={isMajor ? 62 : 58} fill="#F6E5B5" style={{ filter: `drop-shadow(0 0 6px ${accent})` }} />
+        )}
 
         {/* 小阿卡纳的花色标记（左上 + 右下）*/}
-        {!isMajor && suitSymbol && (
+        {suitMark && (
           <>
-            <text x="26" y="44" fontSize="14" fill={accent} opacity="0.85"
-                  fontFamily="Georgia, serif">{suitSymbol}</text>
-            <text x={VB_W - 26} y={VB_H - 34} fontSize="14" fill={accent} opacity="0.85"
-                  textAnchor="end" fontFamily="Georgia, serif">{suitSymbol}</text>
+            <MarkAt name={suitMark} x={33} y={39} size={15} fill={accent} opacity="0.85" />
+            <MarkAt name={suitMark} x={VB_W - 33} y={VB_H - 39} size={15} fill={accent} opacity="0.85" />
           </>
         )}
 
