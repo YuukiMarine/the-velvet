@@ -35,6 +35,9 @@ import { AttrDetailInlineP4 } from '@/components/AttrDetailInlineP4';
 import { BigDealHomeCard } from '@/components/bigdeal/BigDealHomeCard';
 import { BigDealPanel } from '@/components/bigdeal/BigDealPanel';
 import { HomeYearCard } from '@/components/annual/HomeYearCard';
+import { HealthHints } from '@/components/health/HealthHints';
+import { progressLook } from '@/utils/health';
+import { holdStepTick, useStepsToday } from '@/utils/healthRun';
 import { LkIcon } from '@/components/ledger/ui/icons';
 import { useSkyBadge } from '@/components/sky/useSkyBadge';
 import { WeatherGlyph } from '@/components/sky/WeatherGlyph';
@@ -607,6 +610,7 @@ export const Dashboard = () => {
   const skills = useAppStore(s => s.skills);
   const completeTodo = useAppStore(s => s.completeTodo);
   const getTodayTodoProgress = useAppStore(s => s.getTodayTodoProgress);
+  const steps = useStepsToday();
   const setModalBlocker = useAppStore(s => s.setModalBlocker);
   const setCurrentPage = useAppStore(s => s.setCurrentPage);
   const getCountercurrentWarnings = useAppStore(s => s.getCountercurrentWarnings);
@@ -1048,10 +1052,11 @@ export const Dashboard = () => {
 
       {/* 今日任务 ×「今日仪式」：竖屏上下排（并排时两栏都太挤，用户口径），宽屏才回双列 */}
       <div className={isP4 ? 'grid grid-cols-1 items-stretch gap-3 wide:grid-cols-2' : 'space-y-5'}>
+      <div className="flex min-w-0 flex-col">
       <div
         className={
           isP4
-            ? 'relative overflow-hidden rounded-[20px] bg-[var(--ui-paper)]'
+            ? 'relative flex-1 overflow-hidden rounded-[20px] bg-[var(--ui-paper)]'
             : 'relative rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden'
         }
         style={isP4 ? { boxShadow: '0 3px 0 rgba(19,19,19,0.12)' } : undefined}
@@ -1116,7 +1121,7 @@ export const Dashboard = () => {
               }
               const progress = progressOf(todo.id);
               const attrName = settings.attributeNames[todo.attribute as keyof typeof settings.attributeNames];
-              const pct = Math.min(100, (progress.count / progress.target) * 100);
+              const look = progressLook(todo, progress, steps);
 
               return (
                 <motion.button
@@ -1127,6 +1132,7 @@ export const Dashboard = () => {
                   whileTap={progress.isComplete ? undefined : { scale: 0.985 }}
                   disabled={progress.isComplete}
                   onClick={async (e) => {
+                    if (holdStepTick(todo)) return;
                     if (!progress.isComplete) spawnTodoRipple(todo.id, e);
                     const result = await completeTodo(todo.id);
                     // 打完卡要读 store 里的最新进度（与蓝 / 红首页同口径）。progressOf 读的是这次渲染时算好的
@@ -1215,7 +1221,7 @@ export const Dashboard = () => {
                           </span>
                         ))}
                         <span className="text-xs text-gray-400 dark:text-gray-500">
-                          · {progress.count}/{progress.target}
+                          · {look.text}
                         </span>
                       </div>
                     </div>
@@ -1231,7 +1237,7 @@ export const Dashboard = () => {
                           : 'color-mix(in hsl, var(--color-primary) 70%, gray)',
                       }}
                       initial={{ width: 0 }}
-                      animate={{ width: `${pct}%` }}
+                      animate={{ width: `${look.part * 100}%` }}
                       transition={{ duration: 0.5, ease: 'easeOut' }}
                     />
                   </div>
@@ -1240,6 +1246,9 @@ export const Dashboard = () => {
             })}
           </div>
         )}
+      </div>
+      {/* 第 38 批 kk：手机记到的步数和运动，问一句要不要记 */}
+      <HealthHints />
       </div>
 
       {/* ──「今日仪式」叠放（规格 §3.1 槽位 4）────────────────────────

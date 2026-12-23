@@ -34,7 +34,7 @@ import type { ThemeType } from '@/types';
 import { PagePlane, PlaneLevel } from '@/components/PagePlane';
 import { SheetModal } from '@/components/SheetModal';
 import { UserProfileCard } from '@/components/UserProfileCard';
-import { checkForUpdate, useAppUpdate, UPDATE_LINK } from '@/utils/appUpdate';
+import { checkForUpdate, privacyLink, useAppUpdate, UPDATE_LINK } from '@/utils/appUpdate';
 import { P3PassGoal, P3PassStatus, P4PassGoal, P4PassStatus, P5GoalLabel, P5GoalRule, P5StatusStamp } from '@/components/profile/MenuPresence';
 import { resolveLevelDifficulty, hardTagInk } from '@/utils/levelDifficulty';
 import { TrophyIcon } from '@/components/Navigation';
@@ -454,7 +454,7 @@ export const Menu = () => {
               <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">v{upd.current}</p>
             )}
           </div>
-          {/* 信息行列表：作者 / GitHub / Bilibili */}
+          {/* 信息行列表：作者 / GitHub / Bilibili / 群 / 隐私政策 */}
           <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-sm text-gray-600 dark:text-gray-400">作者</span>
@@ -500,6 +500,12 @@ export const Menu = () => {
                 没能唤起 QQ，群号已复制，手动搜一下就行
               </p>
             )}
+            <div className="border-t border-gray-200 dark:border-gray-700"></div>
+            {/* 应用里得点得到（App Store 5.1.1(i)），读「健康」的更是（第 38 批 kk） */}
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-gray-600 dark:text-gray-400">隐私政策</span>
+              <a href={privacyLink()} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-primary hover:underline">看一看</a>
+            </div>
           </div>
           {/* 寄语：逐字保留 */}
           <p className="text-xs text-center text-gray-400 dark:text-gray-500 leading-relaxed">
@@ -1435,7 +1441,8 @@ export const Menu = () => {
           </PlaneLevel>
 
           {/* ── 对角断层宫格 ── */}
-          <section aria-label="功能入口">
+          {/* 底下垫高一点：底栏中间那颗按钮凸出来一截，滚到底时会盖住「关于」那条（第 38 批 kk） */}
+          <section aria-label="功能入口" className="pb-8">
             <div className="relative grid grid-cols-2 gap-3">
               {/* 左列：断层上方 = 高频 */}
               <div className="flex flex-col gap-3">

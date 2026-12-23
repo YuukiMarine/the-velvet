@@ -4,6 +4,7 @@
  * 「同步记录」里要写清楚一条是什么、两边各是什么样：「背单词　每天 40 次 / 每天 30 次」。
  * 说得出口的改动才记进去：没有名字的字段（自动维护的标记、缓存）直接用新的，不拿来烦人。
  */
+import { commas } from '@/utils/health';
 import { isDate, toTime } from './syncMerge';
 
 type Row = Record<string, unknown>;
@@ -66,6 +67,8 @@ function freqText(r: Row): string {
   const n = Number(r.targetCount) || 1;
   const days = Array.isArray(r.weekdays) ? [...(r.weekdays as number[])].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)) : [];
   const when = days.length && days.length < 7 ? `每周${days.map(d => WEEK[d]).join('、')}` : r.repeatDaily || days.length === 7 ? '每天' : '';
+  const walk = Number(r.stepGoal) || 0;
+  if (walk) return `${when || '一次'}走到 ${commas(walk)} 步`; // 数步数的（第 38 批 kk）
   if (r.frequency !== 'count') return when || '做一次';
   if (r.isLongTerm) return `一共 ${n} 次`;
   return when ? `${when} ${n} 次` : `做 ${n} 次`;

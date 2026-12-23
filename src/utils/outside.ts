@@ -1,8 +1,8 @@
 /**
- * 没打开 App 的时候做的，一打开先算进来（第 38 批 ii 是通知栏里写的，jj 加上桌面上勾的）。
+ * 没打开 App 的时候做的，一打开先算进来（第 38 批 ii 是通知栏里写的，jj 加上桌面上勾的，kk 加上走够步数的任务）。
  *
- * 两样都是原生那边先收着，算点、连续天数、成就都在网页这头，和在 App 里做走同一条路，日子和时刻按**做的那一刻**算：
- * 见 residentNotes（只有安卓有）、widgetTicks（安卓和 iPhone）。都收完了只说一声。
+ * 都是原生那边先收着，算点、连续天数、成就都在网页这头，和在 App 里做走同一条路，日子和时刻按**做的那一刻**算：
+ * 见 residentNotes（只有安卓有）、widgetTicks、healthRun 的 takeSteps（安卓和 iPhone）。都收完了只说一声。
  *
  * 【有先后】开机后拿「这几天记了什么」说事的几步，都先等它们收完（outsideSettled）：逆流扣点（昨晚写的、勾的算昨天的增长）、
  * 自动写上一期总结、「你离开了 N 天」。
@@ -17,10 +17,13 @@ import { widgetSupported } from '@/utils/nativeWidget';
 import { initResident, openRecords, takeNotes } from '@/utils/residentNotes';
 import { takeTicks } from '@/utils/widgetTicks';
 import { settleStuckLongTerm } from '@/utils/longTermTodos';
+import { bootHealth, takeSteps, type Walked } from '@/utils/healthRun';
+import { commas, dayWord } from '@/utils/health';
 
 /** App 一挂上就听着 */
 export function initOutside(): void {
   initResident(() => void takeOutside());
+  void bootHealth();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void takeOutside(); });
 }
 
@@ -65,6 +68,7 @@ async function take(boot: boolean): Promise<void> {
   if (!useAppStore.getState().user) return; // 还没建档：先放着
   const notes = await tryTake('通知栏里写的', takeNotes);
   const ticks = await tryTake('桌面上勾的', takeTicks);
+  const walked = await tryTake('走够步数的任务', takeSteps);
   // 以前做满了却没算完成的长期任务，补上（不挑平台）
   const stuck = boot ? await tryTake('早就做满的长期任务', settleStuckLongTerm) : [];
 
@@ -74,21 +78,31 @@ async function take(boot: boolean): Promise<void> {
   const lines = todos && notes.length ? [`桌面上勾的 ${todos} 件、通知栏里记的 ${notes.length} 句，都算进来了`]
     : todos ? [`桌面上勾的 ${todos} 件算进来了`]
       : notes.length ? [`通知栏里记的 ${notes.length} 句收进来了`] : [];
+  // 只有一件走够步数的：第一行说勾了哪件，第二行说为什么、给了几点
+  const solo = walked.length === 1 && !lines.length && !stuck.length ? walked[0] : null;
+  if (walked.length) lines.push(solo ? `「${short(solo.title)}」勾上了` : `走够步数的 ${walked.length} 件${lines.length ? '也' : ''}勾上了`);
   const only = !lines.length;
   if (stuck.length) lines.push(!only ? `${stuck.length} 件早就做满的长期任务，也补上了` : stuck.length === 1 ? `「${short(stuck[0].title)}」早就做满了` : `${stuck.length} 件长期任务早就做满了`);
   if (!lines.length) return;
   const { activities, settings } = useAppStore.getState();
   // 做完一件记的那条（还有命运加成那条），时间就是勾的那一刻
-  const ids = new Set([...notes, ...stuck.map(s => s.activityId)]), ats = new Set(ticks.map(t => t.at));
+  const ids = new Set([...notes, ...[...walked, ...stuck].map(s => s.activityId)]), ats = new Set(ticks.map(t => t.at));
   const rows = activities.filter(a => ids.has(a.id) || (a.method === 'todo' && ats.has(new Date(a.date).getTime())));
   const got = TRIAL_ATTRS
     .map(k => [settings.attributeNames[k], rows.reduce((n, a) => n + Math.max(0, a.pointsAwarded?.[k] ?? 0), 0)] as const)
     .filter(([, n]) => n > 0).map(([name, n]) => `${name} +${n}`);
   // 多半刚打开 App，留久一点。只加了次数、还没做完一件的，没有记录可看：去任务那一页
+  const tail = [...(solo ? [walkedWhy(solo)] : []), ...got].join('，');
   showLkToast({
-    text: [...lines, ...(got.length ? [(only ? '点数补上了：' : '') + got.join('，')] : [])].join('\n'), icon: 'okc', ms: 7000,
+    text: [...lines, ...(tail ? [(only ? '点数补上了：' : '') + tail] : [])].join('\n'), icon: 'okc', ms: 7000,
     action: { label: '看看', run: rows.length ? openRecords : openTodos },
   });
+}
+
+/** 「走够 8,000 步」；补前几天的说清是哪天的 */
+function walkedWhy(w: Walked): string {
+  const day = dayWord(w.day, new Date());
+  return `${day === '今天' ? '' : day}走够 ${commas(w.goal)} 步`;
 }
 
 /** 连后面那半句，320 宽的手机上也只占一行 */

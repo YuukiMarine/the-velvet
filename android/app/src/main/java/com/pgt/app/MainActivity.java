@@ -34,6 +34,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SystemAudioPlugin.class);
         // 第 38 批 x：逆境试炼的通知栏 / 锁屏倒计时、数离开、严格模式、屏幕常亮
         registerPlugin(VelvetTrialPlugin.class);
+        // 第 38 批 kk：手机自带的计步（默认关，设置页「步数和运动」里开）
+        registerPlugin(VelvetHealthPlugin.class);
         super.onCreate(savedInstanceState);
 
         // 关掉 WebView 缩放（v2.7，用户上报「安卓设置页双指能把整页放大」）。

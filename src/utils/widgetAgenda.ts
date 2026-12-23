@@ -11,6 +11,7 @@
 import { trialDayKey as dayKeyOf } from '@/utils/trial';
 import { pactTodayView } from '@/utils/pactLogic';
 import { todoCount, todoTarget } from '@/utils/todoCount';
+import { countsSteps } from '@/utils/health';
 import type { CoopPact, Todo, TodoCompletion } from '@/types';
 
 /** 一天最多带几条没做完的：最高的一块（4×5）也就画得下这么多 */
@@ -40,6 +41,8 @@ export interface WidgetAgendaItem {
   /** 截止日 YYYY-MM-DD（v2）；daysLeft = 距截止几天（0=今天截止，负=已逾期） */
   deadline?: string;
   daysLeft?: number;
+  /** 数步数的（第 38 批 kk）：走够了自己会勾上，到点的提醒不把它算进「还有 N 件」 */
+  auto?: boolean;
   /** 一起进步：和谁、Ta 做完没有；nudged = Ta 今天催过你 */
   with?: string;
   nudged?: boolean;
@@ -65,6 +68,8 @@ export interface WidgetAgenda {
   items: WidgetAgendaItem[];
   /** 未完成任务总数（可能多于 items 长度，组件写「还剩 N 件」用） */
   left: number;
+  /** 其中有几件是数步数的：left 减去它 = 到点提醒说的「还有 N 件」（没有就不写） */
+  auto?: number;
   /** 今天做完的名字，刚做完的在前（只有今天那份有） */
   done: string[];
   deal: WidgetAgendaDeal | null;
@@ -142,11 +147,11 @@ export function rowsByTodo(completions: readonly TodoCompletion[]): (todoId: str
   return id => rows.get(id) ?? [];
 }
 
-/** 从今天起往后 days 天，每天还剩几件：到点的提醒照它说 */
+/** 从今天起往后 days 天，每天还剩几件：到点的提醒照它说。数步数的不算——人已经走够了，App 没打开就还没勾上，催错了更烦人 */
 export function agendaLeftAhead(todos: readonly Todo[], completions: readonly TodoCompletion[], now: Date, days: number): number[] {
-  const rowsOf = rowsByTodo(completions), today = dayKeyOf(now);
+  const rowsOf = rowsByTodo(completions), today = dayKeyOf(now), hands = todos.filter(t => !countsSteps(t));
   return Array.from({ length: days }, (_, i) => buildAgendaDay({
-    todos, rowsOf, pacts: [], day: dayKeyOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)), today,
+    todos: hands, rowsOf, pacts: [], day: dayKeyOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)), today,
   }).agenda.left);
 }
 
@@ -167,7 +172,7 @@ export function buildAgendaDay({ todos, rowsOf, pacts, day, today, doneAt }: Age
   }
   // 没做完的：重要 → 逾期 / 今天截止 → 三天内 → 其余（与首页排序同口径）
   open.sort((a, b) => agendaRank({ important: a.t.important, daysLeft: a.daysLeft }) - agendaRank({ important: b.t.important, daysLeft: b.daysLeft }));
-  const at = new Map(done.map(t => [t.id, doneAt?.(t) ?? 0]));
+  const at = new Map(done.map(t => [t.id, doneAt?.(t) ?? 0])), auto = open.filter(o => countsSteps(o.t)).length;
   return {
     todos: { done: done.length, total: done.length + open.length },
     agenda: {
@@ -177,10 +182,12 @@ export function buildAgendaDay({ todos, rowsOf, pacts, day, today, doneAt }: Age
         ...(t.important ? { important: true } : {}),
         count, target,
         ...(t.isLongTerm ? { long: true } : !t.repeatDaily ? { once: true } : {}),
+        ...(countsSteps(t) ? { auto: true } : {}),
         ...(t.deadline ? { deadline: t.deadline, daysLeft } : {}),
         ...withLine(t, pacts, day),
       })),
       left: open.length,
+      ...(auto ? { auto } : {}),
       done: day === today ? done.sort((a, b) => at.get(b.id)! - at.get(a.id)!).slice(0, DONE_MAX).map(t => cut(t.title, AGENDA_TITLE_MAX)) : [],
       deal: dealOn(todos, day),
     },

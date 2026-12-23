@@ -13,6 +13,7 @@
 import { Activity, Attribute, AttributeId, FateGlimpseDay, Settings, TarotOrientation } from '@/types';
 import { TAROT_BY_ID, FORTUNE_META, TarotCardData } from '@/constants/tarot';
 import { chatStream, getAIConfig, getDeliberateAIConfig } from '@/utils/aiClient';
+import { forOthers } from '@/utils/healthBorn';
 import { fallbackConfig, requestHead, type AIRequestData, type StreamOpts } from '@/utils/tarotAI';
 
 const ATTRIBUTE_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
@@ -108,7 +109,8 @@ export function buildFateGlimpseRequest(params: {
     return `第${i + 1}天 ${d.date}（${WEEKDAYS[dt.getDay()]}，${rel(dt)}）：${card ? cardLine(card, d.orientation) : d.cardId}${fortune ? `；当日运势：${fortune}` : ''}；当日加成属性：${attrNames[d.attribute] ?? d.attribute}`;
   }).join('\n');
 
-  const actLines = recentActivities.slice(0, 28).map(a => {
+  // 手机记的步数、运动不写出来（第 38 批 kk · healthBorn）；哪项在长照全的算
+  const actLines = forOthers(recentActivities).slice(0, 28).map(a => {
     const d = new Date(a.date);
     const touched = ATTRIBUTE_IDS
       .filter(k => (a.pointsAwarded?.[k] ?? 0) > 0)
@@ -146,7 +148,7 @@ export function buildFateGlimpseRequest(params: {
     attrBlock,
     ``,
     `**这七天的足迹**（每行带日期；只可旁敲侧击，不写原文）：`,
-    actLines.length ? actLines.join('\n') : '（这七天没有记录——这件事本身也值得被牌面看见）',
+    actLines.length ? actLines.join('\n') : recentActivities.length ? '（这七天有记录，没有写在这里：不是空白，也别去猜是什么）' : '（这七天没有记录——这件事本身也值得被牌面看见）',
     ``,
     `**远处的愿望**（只作底色，不照抄原文）：`,
     wishBlock,

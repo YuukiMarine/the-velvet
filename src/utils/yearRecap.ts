@@ -21,6 +21,7 @@
 import { db } from '@/db';
 import type { Activity, ActivityImage, AttributeId, CallingCard, DailyDivination, Settings, Todo, TodoCompletion, Wish, YearRecap, YearRecapLine } from '@/types';
 import { LOCAL_RECAP_ID, includeActivity, isHandwritten, makeHighlightScorer, type HighlightScorer } from '@/utils/summaryAI';
+import { completionsForOthers, forOthers } from '@/utils/healthBorn';
 import { localDayNumber, streakDates } from '@/utils/streak';
 import { TRIAL_UNNAMED, fmtMinutes, trialLabelOf, trialMinutes, trialOf } from '@/utils/trial';
 import { digestTrials, topTrialTask } from '@/utils/trialReport';
@@ -469,8 +470,9 @@ export function fillYearRecap(old: YearRecap, fresh: YearRecap): YearRecap {
   };
 }
 
-export async function buildYearRecap(year: number, settings: Settings, now: Date = new Date()): Promise<YearRecap> {
-  const [acts, completions, todos, draws, cards, wishes, withImage] = await Promise.all([
+/** forAI（第 38 批 kk）：给写信的人看的那份，手机替他记的不在里面（healthBorn）；放给他自己看的开场照旧是全的 */
+export async function buildYearRecap(year: number, settings: Settings, now: Date = new Date(), opts: { forAI?: boolean } = {}): Promise<YearRecap> {
+  const [everyAct, everyCompletion, todos, draws, cards, wishes, withImage] = await Promise.all([
     db.activities.toArray(),
     db.todoCompletions.toArray(),
     db.todos.toArray(),
@@ -480,6 +482,7 @@ export async function buildYearRecap(year: number, settings: Settings, now: Date
     // 只要知道哪几条记录有图：查索引就够了，不把缩略图整张整张读出来
     db.activityImages.orderBy('activityId').uniqueKeys().catch(() => []),
   ]);
+  const acts = opts.forAI ? forOthers(everyAct) : everyAct, completions = opts.forAI ? completionsForOthers(everyCompletion, todos) : everyCompletion;
   return computeYearRecap(year, settings, { acts, completions, todos, draws, cards, wishes, images: withImage.map(k => ({ activityId: String(k) })) }, now);
 }
 

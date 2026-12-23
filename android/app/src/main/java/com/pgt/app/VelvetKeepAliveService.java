@@ -273,6 +273,7 @@ public class VelvetKeepAliveService extends Service {
             return START_NOT_STICKY;
         }
         running = true;
+        VelvetSteps.listen(this); // 有前台服务在，后台也听得见计步（第 38 批 kk）
         sp(this).edit().remove(KEY_SWIPED).apply(); // 重新起来必须挂上（系统的规矩），所以它又看得见了
         handler.removeCallbacks(poll);
         handler.postDelayed(poll, POLL_MS);

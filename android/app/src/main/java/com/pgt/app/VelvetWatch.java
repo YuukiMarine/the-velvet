@@ -23,7 +23,7 @@ import com.getcapacitor.JSObject;
  * 另外开机、App 更新、改时间 / 时区、闹钟权限变了，系统也会叫一声（VelvetWidgetClock / VelvetWatchReceiver）。
  *
  * 【醒来做什么】check：把还没响的提醒照原样再排一遍（闹钟被清掉了就等于补上）；该响没响的补发；
- * 常驻通知栏开着却没在跑就拉起来；记一笔「醒过一次」——设置页要拿它说实话：系统到底让不让它醒。
+ * 常驻通知栏开着却没在跑就拉起来；开了步数的顺手抄一次表；记一笔「醒过一次」——设置页要拿它说实话：系统到底让不让它醒。
  *
  * 【做不到什么】被系统「强行停止」（一键清理、没给自启动）之后，闹钟和任务会一起没，也没有谁再叫得动它，
  * 直到人自己打开 App。这一层只有用户在系统里放行，所以设置页把它和放行的几步放在一起。
@@ -111,6 +111,8 @@ final class VelvetWatch {
 
     /** all = 整本重排（开机、App 更新、闹钟权限变了）；平时只管往后一天的 */
     static void check(Context c, boolean all) {
+        // 步数和提醒不是一回事：开没开后台存活都抄（开机、改时间也从这儿过，零点那只闹钟要重新对）
+        try { VelvetSteps.wake(c, null); } catch (Throwable t) { Log.w(TAG, "steps: " + t.getClass().getSimpleName()); }
         if (!wanted(c)) return;
         // 人正在用 App 的时候不碰：网页自己会排，这会儿插手可能把刚撤掉的又排回去
         if (!VelvetTrial.visible) {

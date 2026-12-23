@@ -46,6 +46,9 @@ import { WeatherGlyph } from '@/components/sky/WeatherGlyph';
 import type { WeatherIcon } from '@/utils/weather';
 import { BigDealPanel } from '@/components/bigdeal/BigDealPanel';
 import { HomeYearCard } from '@/components/annual/HomeYearCard';
+import { HealthHints } from '@/components/health/HealthHints';
+import { progressLook } from '@/utils/health';
+import { holdStepTick, useStepsToday } from '@/utils/healthRun';
 
 // 问候副题池（与 Dashboard.tsx SUBTEXTS 同源；设计稿日期卡上按「，」拆成两行）
 const SUBTEXTS: Record<string, string[]> = {
@@ -584,6 +587,7 @@ export const DashboardP5 = () => {
   const dailyDivination = useAppStore(s => s.dailyDivination);
   const completeTodo = useAppStore(s => s.completeTodo);
   const getTodayTodoProgress = useAppStore(s => s.getTodayTodoProgress);
+  const steps = useStepsToday();
   const setModalBlocker = useAppStore(s => s.setModalBlocker);
   const setCurrentPage = useAppStore(s => s.setCurrentPage);
   const getCountercurrentWarnings = useAppStore(s => s.getCountercurrentWarnings);
@@ -1089,6 +1093,7 @@ export const DashboardP5 = () => {
                       type="button"
                       disabled={done}
                       onClick={async () => {
+                        if (holdStepTick(todo)) return;
                         const result = await completeTodo(todo.id);
                         const updated = getTodayTodoProgress(todo.id);
                         if (updated.isComplete) {
@@ -1134,7 +1139,7 @@ export const DashboardP5 = () => {
                         </span>
                       </span>
                       <span className="shrink-0 text-[12px] font-black tabular-nums" style={{ color: done ? P5R.red : P5R.grey }}>
-                        {progress.count}/{progress.target}
+                        {progressLook(todo, progress, steps).text}
                       </span>
                     </button>
                   );
@@ -1155,6 +1160,9 @@ export const DashboardP5 = () => {
             )}
           </P5Panel>
         </motion.section>
+
+        {/* 第 38 批 kk：手机记到的步数和运动，问一句要不要记 */}
+        <motion.div {...enter(0.25)}><HealthHints /></motion.div>
 
         {/* ──「今日仪式」红横幅轮播 ── */}
         <motion.section className="mt-7" aria-label="今日仪式" {...enter(0.28)}>

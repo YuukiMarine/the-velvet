@@ -7,6 +7,7 @@ import type { Confidant } from '@/types';
 import { TAROT_BY_ID } from '@/constants/tarot';
 import { starShiftConfidant, type StarShiftResult } from '@/utils/confidantAI';
 import { INTIMACY_LABELS, formatBuffDisplay } from '@/utils/confidantLevels';
+import { forOthers } from '@/utils/healthBorn';
 import { TarotCardSVG } from '@/components/astrology/TarotCardSVG';
 
 type Stage = 'celebrate' | 'input' | 'thinking' | 'preview' | 'done' | 'error';
@@ -67,7 +68,7 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, onClos
       });
     }
     // 另外补充一些"记录"里用户明确关联到 Ta 的条目（category=confidant）作为外部线索
-    const related = activities
+    const related = forOthers(activities) // 手机记的不给出去（第 38 批 kk）
       .filter(a => a.confidantId === confidant.id)
       .slice(0, 10);
     for (const a of related) {

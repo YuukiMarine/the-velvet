@@ -42,6 +42,7 @@ import { P4Flower, P4Sparkle, P4SkyFan, P4ArcRings, P4_HEADER_BLEED } from '@/ui
 import { cycleDayLabel, cycleInForce } from '@/utils/ledgerPeriods';
 import { downscaleDataUrl } from '@/utils/imageCrop';
 import { SoundVolumeRow } from '@/components/SoundVolumeRow';
+import { HealthCard } from '@/components/health/HealthCard';
 import { BgmSettings } from '@/components/BgmSettings';
 
 /** 五维属性的展示元数据（图标 + 主色 + 默认中文名），仅用于设置页 UI */
@@ -1718,6 +1719,9 @@ export const Settings = () => {
                         </div>
                       </div>
                     </div>
+
+                    {/* 步数和运动（第 38 批 kk）：数得了的手机上才有 */}
+                    <HealthCard legacy />
 
                     {/* F3 治疗终端开关已退役（TASKS_MERGE_PRD）：能力并入任务系统 */}
 

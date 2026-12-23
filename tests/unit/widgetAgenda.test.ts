@@ -86,4 +86,12 @@ describe('到点的提醒说的件数', () => {
     expect(agendaLeftAhead(list, [{ id: 'c', todoId: run.id, date: TODAY, count: 1 }], now, 2)).toEqual([1, 2]);
     expect(agendaLeftAhead([], [], now, 3)).toEqual([0, 0, 0]);
   });
+  it('数步数的不催：走够了自己会勾上。清单里照样有它，也能手动勾', () => {
+    const walk = todo('多走走', { stepGoal: 8000 }), run = todo('晨跑'), now = new Date('2026-12-22T10:00:00');
+    expect(agendaLeftAhead([walk, run], [], now, 2)).toEqual([1, 1]);
+    const a = day([walk, run]).agenda;
+    expect([a.left, a.auto, a.items.map(i => !!i.auto)]).toEqual([2, 1, [true, false]]);
+    expect(day([run]).agenda).not.toHaveProperty('auto');
+    expect(day([walk, run], [[walk, TODAY, 1]]).agenda).not.toHaveProperty('auto');
+  });
 });

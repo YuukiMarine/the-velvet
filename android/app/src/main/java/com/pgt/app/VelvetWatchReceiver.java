@@ -12,6 +12,8 @@ import android.os.Bundle;
 public class VelvetWatchReceiver extends BroadcastReceiver {
 
     static final String TICK = "com.pgt.app.WATCH_TICK", BACK = "com.pgt.app.WATCH_BACK";
+    /** 每天快到零点那一声：抄一次步数，好把昨天和今天分开（第 38 批 kk，见 VelvetSteps） */
+    static final String STEPS = "com.pgt.app.STEPS_MIDNIGHT";
     static final String NOTE = "com.pgt.app.RESIDENT_NOTE", SWIPED = "com.pgt.app.RESIDENT_SWIPED";
     /** 通知里那个输入框的名字 */
     static final String INPUT = "note";
@@ -30,6 +32,12 @@ public class VelvetWatchReceiver extends BroadcastReceiver {
             if (kept) BackgroundKeepAlivePlugin.poke();
         } else if (SWIPED.equals(a)) {
             VelvetKeepAliveService.swipedAway(c);
+        } else if (STEPS.equals(a)) {
+            final PendingResult hold = goAsync(); // 计步要过一会儿才送来：先别收工
+            VelvetSteps.wake(c, new Runnable() {
+                @Override
+                public void run() { if (hold != null) hold.finish(); }
+            });
         } else {
             // 每 45 分钟的那一声、刚被划掉、App 更新、闹钟权限变了。后两样要整本重排
             VelvetWatch.check(c, !TICK.equals(a) && !BACK.equals(a));

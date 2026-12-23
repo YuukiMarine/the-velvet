@@ -19,6 +19,7 @@ import type { Activity, Attribute, AttributeId, NavigatorPreset, PeriodSummary, 
 import { TAROT_BY_ID } from '@/constants/tarot';
 import { personaWithExamples, resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import { chatComplete, getAIConfig, getDeliberateAIConfig, type AIConfig } from '@/utils/aiClient';
+import { completionsForOthers, forOthers, isHealthBorn } from '@/utils/healthBorn';
 import { fmtMinutes } from '@/utils/trial';
 import { digestTrials, hourWord, topTrialTask } from '@/utils/trialReport';
 
@@ -362,8 +363,8 @@ const NEVER_HIGHLIGHT = new Set<string>(['return', 'countercurrent', 'trial_fine
 const ROUTINE_AT = 3;
 const descKey = (a: Activity): string => a.description.replace(/\s+/g, ' ').trim();
 
-/** 亲手写下的记录：不是待办打卡、不是战斗、不是系统条目 */
-export const isHandwritten = (a: Activity): boolean => !a.category && a.method === 'local';
+/** 亲手写下的记录：不是待办打卡、不是战斗、不是系统条目，也不是手机替他记的（第 38 批 kk） */
+export const isHandwritten = (a: Activity): boolean => !a.category && a.method === 'local' && !isHealthBorn(a);
 
 /**
  * marked：亲手标了重要的（手写记录，或只做过一两次的重要待办）
@@ -447,7 +448,7 @@ export async function buildSummaryBrief(params: {
   const names = settings.attributeNames as Record<AttributeId, string>;
   const includeSpecial = settings.summaryIncludeSpecial === true;
 
-  const [allActivities, allTodos, allCompletions, allWishes, draws, allSummaries, imageRows] = await Promise.all([
+  const [everyActivity, allTodos, everyCompletion, allWishes, draws, allSummaries, imageRows] = await Promise.all([
     db.activities.toArray(),
     db.todos.toArray(),
     db.todoCompletions.toArray(),
@@ -458,6 +459,12 @@ export async function buildSummaryBrief(params: {
   ]);
   const keyOf = (a: Activity) => dateKeyOf(new Date(a.date));
   const inRange = (k: string, s: string, e: string) => k >= s && k <= e;
+  // 手机替他记的步数、运动不给写信的人看，数目里也不算（第 38 批 kk · healthBorn）；
+  // 只留下「那天有记录」这一件事——不然那天会被写成空着的一天
+  const allActivities = forOthers(everyActivity);
+  const allCompletions = completionsForOthers(everyCompletion, allTodos);
+  const unseen = everyActivity.filter(a => isHealthBorn(a) && inRange(keyOf(a), startDate, endDate));
+  const unseenDays = new Set(unseen.map(keyOf));
 
   const included = allActivities
     .filter(a => inRange(keyOf(a), startDate, endDate) && includeActivity(a, includeSpecial))
@@ -478,7 +485,7 @@ export async function buildSummaryBrief(params: {
   const effectiveEnd = ongoing ? todayKey : endDate;
   // 年中才开始用的客人：在那之前的日子不算「空白」。以前年度简报会从 1 月 1 日数起，
   // 九月才来的人被写成「1 月～8 月：0 条」「最长的一段空白是 1/1～9/9（252 天）」。
-  const earliestKey = allActivities.reduce<string | null>((m, a) => { const k = keyOf(a); return m === null || k < m ? k : m; }, null);
+  const earliestKey = everyActivity.reduce<string | null>((m, a) => { const k = keyOf(a); return m === null || k < m ? k : m; }, null);
   const joinedKey = annual && earliestKey && earliestKey > startDate && earliestKey <= effectiveEnd ? earliestKey : null;
   const dayKeys = eachDay(joinedKey ?? startDate, effectiveEnd);
   const startD = fromKey(startDate), endD = fromKey(endDate);
@@ -514,6 +521,7 @@ export async function buildSummaryBrief(params: {
   lines.push(noPrev
     ? `合计：本期 +${totalPoints}（${included.length} 条记录）`
     : `合计：本期 +${totalPoints}（${included.length} 条记录），${prevWord} +${prevTotal}（${prevActs.length} 条），${trend}`);
+  if (unseen.length) lines.push(`（客人这期还有 ${unseen.length} 条记录没放进这份简报，上面的数也没算它们：别说「一共」「只有」几条，也别猜那是什么）`);
   const zeroAttrs = ATTRS.filter(k => attrPoints[k] === 0);
   if (zeroAttrs.length && zeroAttrs.length < 5) lines.push(`本期没有动静的属性：${zeroAttrs.map(k => names[k]).join('、')}`);
   lines.push('');
@@ -521,7 +529,8 @@ export async function buildSummaryBrief(params: {
   // 逐日 / 逐周 / 逐月
   const byDay = new Map<string, Activity[]>();
   for (const a of included) { const k = keyOf(a); byDay.set(k, [...(byDay.get(k) ?? []), a]); }
-  const emptyDays = dayKeys.filter(k => !byDay.has(k));
+  const lit = (k: string) => byDay.has(k) || unseenDays.has(k);
+  const emptyDays = dayKeys.filter(k => !lit(k));
 
   if (annual) {
     lines.push('【逐月】');
@@ -544,7 +553,7 @@ export async function buildSummaryBrief(params: {
       const acts = included.filter(a => inRange(keyOf(a), ws, we));
       const days = eachDay(ws, we <= effectiveEnd ? we : effectiveEnd);
       const busiest = ATTRS.map(k => [k, acts.reduce((s, a) => s + (a.pointsAwarded?.[k] ?? 0), 0)] as const).sort((a, b) => b[1] - a[1])[0];
-      lines.push(`- 第 ${idx} 周（${shortMd(wsD)}～${shortMd(fromKey(we))}）：${acts.length} 条，有记录的日子 ${days.filter(d => byDay.has(d)).length}/${days.length}${
+      lines.push(`- 第 ${idx} 周（${shortMd(wsD)}～${shortMd(fromKey(we))}）：${acts.length} 条，有记录的日子 ${days.filter(lit).length}/${days.length}${
         busiest && busiest[1] > 0 ? `，加得最多的是${names[busiest[0]]}` : ''}${acts.length ? `；亮点：${pickHighlights(acts, names, 3, scorer).join('；')}` : ''}`);
       const next = new Date(weD); next.setDate(next.getDate() + 1);
       ws = dateKeyOf(next);
@@ -556,7 +565,7 @@ export async function buildSummaryBrief(params: {
       const d = fromKey(k);
       const acts = byDay.get(k) ?? [];
       const head = `- ${mdOf(d)} ${WEEKDAYS[d.getDay()]}${k === todayKey ? '（今天）' : ''}：`;
-      if (!acts.length) { lines.push(`${head}没有记录`); continue; }
+      if (!acts.length) { lines.push(`${head}${unseenDays.has(k) ? '有记录，没放进这份简报（别当成空白的一天）' : '没有记录'}`); continue; }
       const shown = acts.slice(0, 4).map(a => lineOf(a, names));
       lines.push(`${head}${acts.length} 条 · ${shown.join('；')}${acts.length > 4 ? `；…还有 ${acts.length - 4} 条` : ''}`);
     }
@@ -566,7 +575,7 @@ export async function buildSummaryBrief(params: {
     let best = { s: '', e: '', n: 0 };
     let cur = { s: '', e: '', n: 0 };
     for (const k of dayKeys) {
-      if (byDay.has(k)) { cur = { s: '', e: '', n: 0 }; continue; }
+      if (lit(k)) { cur = { s: '', e: '', n: 0 }; continue; }
       cur = cur.n ? { s: cur.s, e: k, n: cur.n + 1 } : { s: k, e: k, n: 1 };
       if (cur.n > best.n) best = cur;
     }
@@ -598,7 +607,7 @@ export async function buildSummaryBrief(params: {
   if (manual >= 5 && top && top[1] / manual >= 0.5) lines.push(`记录多半是${top[0]}写下的（约${Math.round((top[1] / manual) * 10)}成）`);
   // 连续天数
   let streak = 0;
-  for (let i = dayKeys.length - 1; i >= 0; i--) { if (byDay.has(dayKeys[i])) streak++; else break; }
+  for (let i = dayKeys.length - 1; i >= 0; i--) { if (lit(dayKeys[i])) streak++; else break; }
   if (streak >= 3) lines.push(`到${ongoing ? '今天' : '期末'}为止已连续 ${streak} 天有记录`);
   lines.push('');
 
@@ -666,7 +675,9 @@ export async function buildSummaryBrief(params: {
   if (annual) {
     try {
       const { buildYearRecap } = await import('@/utils/yearRecap');
-      const r = await buildYearRecap(startD.getFullYear(), settings, now);
+      const r = await buildYearRecap(startD.getFullYear(), settings, now, { forAI: true });
+      // 最长连续只看哪几天有记录：和开场放给他看的同一个数
+      if (everyActivity.length !== allActivities.length) r.streak = (await buildYearRecap(startD.getFullYear(), settings, now)).streak;
       const mm: string[] = [];
       if (r.streak && r.streak.days >= 3) mm.push(`最长连续 ${r.streak.days} 天有记录（${mdOf(fromKey(r.streak.start))}～${mdOf(fromKey(r.streak.end))}）`);
       if (r.lateNight) {

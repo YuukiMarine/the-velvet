@@ -204,7 +204,7 @@ export function todoStatus(t: Todo, today: string): string {
 
 const todoMode = (t: Todo): string => {
   if (t.isBigDeal) return '大事';
-  const base = t.frequency === 'count' ? (t.isLongTerm ? '长期' : '多次') : '单次';
+  const base = t.stepGoal ? `走到 ${t.stepGoal} 步` : t.frequency === 'count' ? (t.isLongTerm ? '长期' : '多次') : '单次';
   return t.repeatDaily && !t.isLongTerm ? `${base} · 每日重复` : base;
 };
 

@@ -9,6 +9,7 @@
 import { useAppStore, toLocalDateKey } from '@/store';
 import { dayLabelCN, daysBetween, shiftKey } from '@/utils/navigatorClock';
 import { activityDay, completionDays, gainsText, isUserActivity, wishProgress } from '@/utils/navigatorRecords';
+import { forAI } from '@/utils/healthBorn';
 import { queryChars, tokenize } from '@/utils/textTokens';
 
 export type RecordHitKind = 'activity' | 'todo' | 'ledger' | 'wish' | 'countdown';
@@ -36,7 +37,7 @@ function signature(): string {
 }
 
 function buildDocs(todayKey: string): RecordDoc[] {
-  const s = useAppStore.getState();
+  const s = forAI(useAppStore.getState());
   const docs: RecordDoc[] = [];
   const since180 = shiftKey(todayKey, -180);
   const since90 = shiftKey(todayKey, -90);

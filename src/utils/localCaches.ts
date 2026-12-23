@@ -23,6 +23,8 @@ const DATA_CACHE_KEYS = [
   // 委托 / 愿望 / 同伴
   'velvet:lifeQuests.v1', 'velvet:lifeQuestLog.v1', 'velvet:lifeQuestAI.v1', 'velvet:questBoardSeenWeek.v1',
   'velvet:wish-proposal-cooldown', 'velvet:coop.pendingDescription.v1',
+  // 手机记到的步数和运动，哪些处理过了（第 38 批 kk · healthPrefs）：记录没了，再问一次才对。开关和目标留着
+  'velvet:healthMarks.v1',
 ];
 
 export function clearLocalDataCaches(): number {
