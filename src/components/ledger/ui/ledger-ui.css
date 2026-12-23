@@ -16,6 +16,7 @@
   --lk-sub: var(--vt-muted-hex, #5b6472);
   --lk-mute: var(--vt-faint-hex, #7d8796);
   --lk-accent: var(--color-primary);
+  --lk-accent-ink: var(--lk-accent);       /* 当字色用的强调色：黄皮的橙太浅，字要深一档 */
   --lk-on: var(--vt-on-accent-hex, #ffffff);
   --lk-pop: var(--color-primary);          /* 点缀：日历上的小点、提示气泡的动作 */
   --lk-tint: rgb(var(--color-primary-rgb) / 0.13);
@@ -350,8 +351,10 @@
   --lk-ink: #131313;
   --lk-sub: #5c5230;
   --lk-mute: #7d6d33;
-  --lk-accent: #2e6be6;
-  --lk-accent-edge: #1d4fb8;
+  --lk-accent: #fba61a;
+  --lk-accent-ink: #9a4a00;
+  --lk-accent-edge: #c8720a;
+  --lk-on: #2b2a26;
   --lk-pop: #f9a11b;
   --lk-tint: #131313;
   --lk-tint-ink: #ffffff;
@@ -397,6 +400,7 @@
   --lk-sub: #c4b5ea;
   --lk-mute: #a08fce;
   --lk-accent: #ffd900;
+  --lk-accent-ink: #ffd900;
   --lk-accent-edge: #a88f00;
   --lk-on: #1b0f3a;
   --lk-pop: #ffb84a;
@@ -532,6 +536,7 @@
   min-width: 0; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; outline: none;
   color: inherit; font: inherit; caret-color: var(--lk-accent); -webkit-appearance: none; appearance: none;
 }
+.lk .lk-field input[data-plain] { text-overflow: ellipsis; }
 .lk input[data-plain]::placeholder { color: var(--lk-mute); opacity: 1; font-weight: 500; }
 .lk-tn { font-variant-numeric: tabular-nums; }
 .lk-num { font-variant-numeric: tabular-nums; font-family: var(--lk-font-num); font-weight: 900; }
@@ -546,8 +551,7 @@
 /* 红皮的纸面右边是斜的，越往下越窄：表单往里收一点，不然右边的黑框和纸边黏在一起 */
 :root[data-ui-channel="p5"] .lk-form { padding-right: 9px; }
 .lk-err { font-size: 12.5px; font-weight: 700; line-height: 1.5; color: var(--lk-bad); }
-.lk-link { display: inline-flex; align-items: center; gap: 3px; min-height: 36px; font-size: 13px; font-weight: 700; color: var(--lk-accent); }
-:root[data-ui-channel="p4"]:not(.dark) .lk-link { color: #1d4fc4; }
+.lk-link { display: inline-flex; align-items: center; gap: 3px; min-height: 36px; font-size: 13px; font-weight: 700; color: var(--lk-accent-ink); }
 .lk-link.dng, :root[data-ui-channel="p4"]:not(.dark) .lk-link.dng { display: flex; justify-content: center; gap: 6px; width: 100%; min-height: 44px; color: var(--lk-bad); }
 .lk .lk-link.dng { text-align: center; }
 :root[data-ui-channel="p4"]:not(.dark) .lk-link.dng { color: #a3182c; }
@@ -576,7 +580,7 @@
   --r: var(--lk-r-tile); --c: var(--lk-c-tile); --bg: var(--lk-tile);
   display: grid; place-items: center; width: 44px; height: 42px; color: var(--lk-tile-ink); transition: color 0.16s ease, transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
-.lk-cat[aria-pressed="true"] { color: var(--lk-accent); }
+.lk-cat[aria-pressed="true"] { color: var(--lk-accent-ink); }
 .lk-cat[aria-pressed="true"] .lk-tile { --bg: var(--lk-tile-on); color: var(--lk-tile-on-ink); animation: lk-pick 0.24s cubic-bezier(0.3, 1.6, 0.5, 1); }
 .lk-cat:active .lk-tile { transform: scale(0.92); }
 @keyframes lk-pick { from { transform: scale(0.84); } }
@@ -593,7 +597,7 @@
 :root[data-ui-channel="p5"] .lk-cat { color: var(--lk-ink); }
 :root[data-ui-channel="p5"] .lk-cat:nth-child(odd) .lk-tile { transform: rotate(-3deg); }
 :root[data-ui-channel="p5"] .lk-cat:nth-child(even) .lk-tile { transform: rotate(2deg); }
-:root[data-ui-channel="p5"] .lk-cat[aria-pressed="true"] { color: var(--lk-accent); }
+:root[data-ui-channel="p5"] .lk-cat[aria-pressed="true"] { color: var(--lk-accent-ink); }
 :root[data-ui-channel="p5"] .lk-cat[aria-pressed="true"] .lk-tile { transform: rotate(-6deg) scale(1.08); filter: drop-shadow(3px 3px 0 #050505); }
 
 /* ═════════ 小标签一排（细分 / 来源 / 属性） ═════════ */
@@ -603,6 +607,7 @@
   margin: 0 -16px; padding: 0 16px;
 }
 .lk-chips.scroll::-webkit-scrollbar { display: none; }
+:root[data-ui-channel="p4"] .vs-p4[data-tight] .lk-chips.scroll { margin: 0 -10px; padding: 0 10px; }
 .lk-chip {
   --r: var(--lk-r-chip); --c: var(--lk-c-chip); --bg: var(--lk-chip);
   flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 32px; min-width: 44px; padding: 0 13px;
@@ -617,7 +622,7 @@
 .lk-chip.typing { padding: 0 4px 0 12px; }
 .lk-chip.typing::after { box-shadow: inset 0 0 0 2px var(--lk-accent); }
 .lk-chip.typing input[data-plain] { width: 5.5em; font-size: 14px; font-weight: 700; color: var(--lk-ink); }
-.lk-chip.typing button { display: grid; place-items: center; width: 32px; height: 32px; color: var(--lk-accent); }
+.lk-chip.typing button { display: grid; place-items: center; width: 32px; height: 32px; color: var(--lk-accent-ink); }
 :root[data-ui-channel="p4"] .lk-chip { --sh: 0 2px 0 var(--lk-edge); }
 :root[data-ui-channel="p4"] .lk-chip:is([aria-pressed="true"], .add, .typing) { --sh: none; }
 /* 斜切的皮：描边层和面层用同一个斜角、面缩 1.5px，边才跟着斜（box-shadow 会被裁出缺口） */
@@ -670,7 +675,7 @@
 }
 .lk-amt .note { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 7px; align-self: stretch; font-size: 14.5px; font-weight: 600; color: var(--lk-ink); }
 .lk-amt .note > svg { color: var(--lk-mute); }
-.lk-amt .note:focus-within > svg { color: var(--lk-accent); }
+.lk-amt .note:focus-within > svg { color: var(--lk-accent-ink); }
 .lk-amt .val { flex: 0 0 auto; min-width: 88px; max-width: 70%; align-self: stretch; }
 /* 画出来的金额：金额条和表单里的金额框共用 */
 .lk-val { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; cursor: text; }
@@ -858,7 +863,7 @@
 .lk-end .nm { font-size: 14.5px; font-weight: 800; line-height: 1.25; }
 .lk-end .bl { display: flex; flex-wrap: wrap; column-gap: 6px; height: 16px; margin-top: 4px; overflow: hidden; font-size: 12px; line-height: 16px; color: var(--lk-sub); }
 .lk-end.none { color: var(--lk-sub); }
-.lk-end.none .who svg { color: var(--lk-accent); }
+.lk-end.none .who svg { color: var(--lk-accent-ink); }
 .lk-end.need { --bg: var(--lk-warn-bg); color: var(--lk-warn); }
 .lk-end.need .who svg { color: inherit; }
 .lk-end.need .lk-lbl { color: inherit; }
@@ -879,14 +884,13 @@
 .lk-linkrow > svg { color: var(--lk-sub); }
 .lk-linkrow.warn { --bg: var(--lk-warn-bg); color: var(--lk-warn); }
 .lk-linkrow.warn > svg { color: inherit; }
-.lk-linkrow.ghost { --bg: transparent; --ln: transparent; justify-content: center; min-height: 42px; color: var(--lk-accent); }
+.lk-linkrow.ghost { --bg: transparent; --ln: transparent; justify-content: center; min-height: 42px; color: var(--lk-accent-ink); }
 .lk-linkrow.ghost > svg { color: inherit; }
 .lk-linkrow.ghost::after { box-shadow: inset 0 0 0 1.5px var(--lk-ghost-line); }
 :root[data-ui-channel="p3"] .lk-linkrow.ghost { --ln: var(--lk-ghost-line); --bg: var(--lk-under); --lw: 1.5px; }
 :root[data-ui-channel="p5"] .lk-linkrow.ghost { --ln: #050505; --bg: var(--lk-sheet); --lw: 2.5px; color: var(--lk-ink); }
 :root[data-ui-channel="p3"] .lk-linkrow.ghost::after,
 :root[data-ui-channel="p5"] .lk-linkrow.ghost::after { box-shadow: none; }
-:root[data-ui-channel="p4"]:not(.dark) .lk-linkrow.ghost { color: #1d4fc4; }
 
 /* 一条账：图标 + 两行字 + 金额（批量摘要、流水共用） */
 .lk-li { display: flex; align-items: center; gap: 11px; width: 100%; min-width: 0; text-align: left; color: var(--lk-ink); }
@@ -926,7 +930,7 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-item .t1 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 800; line-height: 1.35; }
 .lk-item .t1 > small { margin-left: 5px; font-size: 12px; font-weight: 600; color: var(--lk-mute); }
 .lk-item .t2 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 1.4; color: var(--lk-sub); }
-.lk-item .t2 > b { font-weight: 800; color: var(--lk-accent); }
+.lk-item .t2 > b { font-weight: 800; color: var(--lk-accent-ink); }
 .lk-item.lk-adj { padding: 8px 0; }
 .lk-adj > .lk-money { flex: none; width: 43%; min-height: 44px; padding: 2px 10px; --bg: var(--lk-chip); }
 /* 一列好几个：只有正在填的那个描边，其余是浅底块 */
@@ -937,7 +941,7 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-cg { --r: 6px; --bg: var(--lk-chip); flex: none; display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 8px; font-size: 12px; font-weight: 700; color: var(--lk-sub); }
 .lk-item .am { flex: none; min-width: 58px; height: 40px; padding: 0 2px; font-size: 15px; font-weight: 800; text-align: right; }
 .lk .lk-item .am { text-align: right; }
-.lk-item .am.on { color: var(--lk-accent); box-shadow: inset 0 -2px 0 var(--lk-accent); }
+.lk-item .am.on { color: var(--lk-accent-ink); box-shadow: inset 0 -2px 0 var(--lk-accent); }
 .lk-item .am.on.bad { animation: lk-shake 0.28s linear; }
 .lk-item .am.empty { color: var(--lk-mute); }
 :root[data-ui-channel="p3"] .lk-cg { --r: 0; --c: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
@@ -1061,7 +1065,7 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-day { display: grid; place-items: center; height: 42px; font-size: 15px; font-weight: 700; color: var(--lk-ink); font-variant-numeric: tabular-nums; }
 .lk-day > span { --r: var(--lk-r-day); --c: var(--lk-c-day); --bg: transparent; display: grid; place-items: center; width: 38px; height: 38px; transition: color 0.14s ease; }
 .lk-day.fut { color: var(--lk-mute); font-weight: 600; }
-.lk-day.today > span { color: var(--lk-accent); font-weight: 900; }
+.lk-day.today > span { color: var(--lk-accent-ink); font-weight: 900; }
 .lk-day.today > span::after { box-shadow: inset 0 0 0 1.5px var(--lk-accent); }
 .lk-day[aria-pressed="true"] > span { --bg: var(--lk-tile-on); --ln: transparent; color: var(--lk-tile-on-ink); font-weight: 900; }
 .lk-day[aria-pressed="true"] > span::after { box-shadow: none; }
@@ -1123,104 +1127,6 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 :root[data-ui-channel="p4"] .lk-toast { --r: 999px; }
 :root[data-ui-channel="p5"] .lk-toast { --r: 0; --ln: #f8f8f6; --lw: 2.5px; }
 
-/* ═════════ 直接排在页面上的一层（流水 / 账户 / 资产） ═════════
-   红皮的页面是黑的：裸排的字翻成纸色，落在纸卡 / 按钮里的再翻回墨色。 */
-:root[data-ui-channel="p5"] .lk-stage { --lk-ink: #f0e9df; --lk-sub: #cfc6b5; --lk-mute: #a39d92; --lk-accent: #ff5257; }
-:root[data-ui-channel="p5"] .lk-stage :is(.lk-card, .lk-list, .lk-field, .lk-chip, .lk-btn, .lk-meta, .lk-seg, .lk-toolbtn, .lk-mbar, .lk-linkrow, .lk-hint) {
-  --lk-ink: #050505; --lk-sub: #494540; --lk-mute: #6b6862; --lk-accent: #c00008;
-}
-:root[data-ui-channel="p5"] .lk-stage :is(.lk-card, .lk-list, .lk-mbar) { color: #050505; }
-
-/* 一组的抬头：左边名字，右边小计 */
-.lk-dayhead { display: flex; align-items: baseline; gap: 9px; min-width: 0; padding: 0 4px 6px; font-size: 12.5px; font-weight: 600; line-height: 20px; color: var(--lk-sub); }
-.lk-dayhead > b { font-size: 14px; font-weight: 900; color: var(--lk-ink); white-space: nowrap; }
-.lk-dayhead > .sums { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 10px; margin-left: auto; font-weight: 700; }
-.lk-dayhead > b + .lk-tn:last-child { margin-left: auto; font-weight: 800; }
-:root[data-ui-channel="p3"] .lk-dayhead { padding-left: 12px; padding-right: 2px; }
-
-/* 一张卡装几行：卡面由 .lk-s 画，里面那层负责把行裁进卡的形状里 */
-.lk-list { --r: var(--lk-r-card); --c: var(--lk-c-card); --bg: var(--lk-card); --ln: var(--lk-card-line); --lw: 1px; padding: var(--lw); color: var(--lk-ink); }
-.lk-rows { position: relative; overflow: hidden; border-radius: 15px; clip-path: var(--c); }
-.lk-rows > * { position: relative; }
-.lk-rows > * + *::before { content: ''; position: absolute; left: 0; right: 0; top: 0; z-index: 2; height: 1px; background: var(--lk-line); pointer-events: none; }
-.lk-rows .lk-li { position: relative; isolation: isolate; min-height: 58px; padding: 8px 14px 8px 12px; background: var(--lk-card); }
-.lk-rows .lk-ic { width: 36px; height: 36px; }
-.lk-rows button.lk-li { transition: background-color 0.14s ease; }
-.lk-rows button.lk-li:active { background: var(--lk-book); }
-.lk-li .t1 > small { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--lk-mute); }
-.lk-li .am.bad { color: var(--lk-bad); }
-.lk-li .am.gone { color: var(--lk-mute); text-decoration: line-through; }
-/* 簿记行：矮一截、灰一点，不和真花销抢 */
-.lk-rows .lk-li.book { min-height: 42px; padding-top: 5px; padding-bottom: 5px; background: var(--lk-book); }
-.lk-rows .lk-li.book .lk-ic { width: 30px; height: 30px; margin: 0 3px; }
-.lk-rows .lk-li.book .t1 { font-size: 13px; font-weight: 700; color: var(--lk-sub); }
-.lk-rows .lk-li.book .am { font-size: 14px; font-weight: 800; color: var(--lk-mute); }
-.lk-rows .lk-li.fold > svg { color: var(--lk-mute); }
-/* 刚记下的：左边泛一片色，几秒后自己褪掉 */
-.lk-rows .lk-li::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; background: linear-gradient(90deg, var(--lk-fresh), transparent 88%); transition: opacity 0.7s ease; }
-.lk-rows .lk-li.new::after { opacity: 1; }
-.lk-li .t1.tag { display: flex; align-items: center; gap: 7px; }
-.lk-new { flex: none; padding: 0 6px; border-radius: 5px; background: var(--lk-tint); font-size: 11px; font-style: normal; font-weight: 800; line-height: 17px; color: var(--lk-tint-ink); }
-:root[data-ui-channel="p3"] .lk-list { --lw: 0px; }
-:root[data-ui-channel="p3"] .lk-rows { border-radius: 0; }
-:root[data-ui-channel="p3"] .lk-rows .lk-li { padding-left: 16px; padding-right: 17px; }
-:root[data-ui-channel="p3"] .lk-new { border-radius: 0; clip-path: var(--lk-c-chip); padding: 0 9px; }
-:root[data-ui-channel="p4"] .lk-list { --lw: 0px; --sh: 0 3px 0 var(--lk-edge); }
-:root[data-ui-channel="p4"] .lk-rows { border-radius: 18px; }
-:root[data-ui-channel="p4"] .lk-new { border-radius: 999px; }
-:root[data-ui-channel="p5"] .lk-list { --lw: 3px 4px 4px 3px; }
-:root[data-ui-channel="p5"] .lk-rows, :root[data-ui-channel="p5"] .lk-new { border-radius: 0; }
-:root[data-ui-channel="p5"] .lk-new { border-radius: 0; background: #c00008; color: #f8f8f6; transform: rotate(-3deg); }
-
-/* 往左滑：底下垫着按钮，上面那层跟着手指走。平时按钮藏起来，免得行与行之间露出一丝颜色 */
-.lk-swipe { position: relative; overflow: hidden; touch-action: pan-y; }
-.lk-swipe > .acts { position: absolute; top: 0; right: 0; bottom: 0; display: flex; visibility: hidden; transition: visibility 0s linear 0.22s; }
-.lk-swipe[data-sliding] > .acts { visibility: visible; transition-delay: 0s; }
-.lk-swipe > .acts > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 64px; background: var(--lk-accent); font-size: 12px; font-weight: 800; line-height: 1.2; color: var(--lk-on); }
-.lk-swipe > .acts > .del { background: var(--lk-del); color: #ffffff; }
-.lk-swipe > .lk-li { z-index: 1; }
-:root[data-ui-channel="p5"] .lk-swipe > .acts > button:not(.del) { background: #050505; }
-
-/* 搜索 / 筛账户 / 导出 */
-.lk-tools { display: flex; align-items: center; gap: 8px; }
-.lk-tools > .lk-field { flex: 1 1 0; min-width: 0; padding: 0 12px; }
-.lk-tools > .lk-field input[data-plain] { font-size: 16px; font-weight: 600; }
-.lk-tools > .lk-field input[data-plain]::placeholder { font-size: 13.5px; }
-.lk-tools > .lk-field input[data-plain]::-webkit-search-cancel-button { display: none; }
-.lk-field > .clear { display: grid; place-items: center; flex: none; width: 32px; height: 38px; margin-right: -8px; color: var(--lk-mute); }
-.lk-toolbtn {
-  --r: var(--lk-r-btn); --c: var(--lk-c-chip); --bg: var(--lk-card); --ln: var(--lk-card-line); --lw: 1px;
-  flex: none; display: flex; align-items: center; justify-content: center; gap: 4px; max-width: 38%; height: 42px; padding: 0 12px; font-size: 13.5px; font-weight: 800; color: var(--lk-ink);
-}
-.lk-toolbtn > svg { color: var(--lk-sub); }
-.lk-toolbtn.sq { width: 42px; padding: 0; }
-.lk-toolbtn:disabled { opacity: 0.45; }
-.lk-toolbtn:not(:disabled):active { --bg: var(--lk-book); }
-:root[data-ui-channel="p3"] .lk-tools > .lk-field:not(:focus-within) { --ln: var(--lk-field); }
-:root[data-ui-channel="p3"] .lk-toolbtn { --lw: 0px; }
-:root[data-ui-channel="p4"] .lk-toolbtn { --r: 999px; --lw: 0px; --sh: 0 3px 0 var(--lk-edge); }
-:root[data-ui-channel="p4"] .lk-tools > .lk-field { --r: 999px; }
-:root[data-ui-channel="p5"] .lk-toolbtn { --lw: 2.5px; --bg: #f0e9df; }
-:root[data-ui-channel="p5"] .lk-tools > .lk-field { --bg: #f0e9df; }
-
-/* 翻月：左右两个键，中间月份和这个月的收支 */
-.lk-mbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; }
-.lk-mbar > .nav { --r: var(--lk-r-chip); --c: var(--lk-c-chip); --bg: var(--lk-card); --ln: var(--lk-card-line); --lw: 1px; flex: none; display: grid; place-items: center; width: 40px; height: 40px; color: var(--lk-ink); }
-.lk-mbar > .nav:disabled { opacity: 0.4; }
-.lk-mbar > .nav:not(:disabled):active { --bg: var(--lk-book); }
-.lk-mbar > .mid { min-width: 0; text-align: center; }
-.lk-mbar > .mid > b { display: block; font-size: 17px; font-weight: 900; line-height: 1.35; }
-.lk-mbar > .mid > span { display: block; font-size: 12.5px; font-weight: 700; line-height: 1.45; color: var(--lk-sub); }
-:root[data-ui-channel="p3"] .lk-mbar > .nav { --lw: 0px; }
-:root[data-ui-channel="p4"] .lk-mbar > .nav { --r: 50%; --lw: 0px; --sh: 0 2px 0 var(--lk-edge); }
-/* 红皮：黑页面上得有张纸垫着 */
-:root[data-ui-channel="p5"] .lk-mbar { --c: var(--lk-c-card); --bg: #f0e9df; padding: 8px 14px; }
-:root[data-ui-channel="p5"] .lk-mbar > .nav { --lw: 0px; --bg: #050505; color: #f8f8f6; }
-:root[data-ui-channel="p5"] .lk-mbar > .nav:disabled { opacity: 0.35; }
-:root[data-ui-channel="p5"] .lk-mbar > .mid > b { font-family: var(--lk-font-num); }
-
-.lk-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 30px 0 26px; font-size: 13.5px; font-weight: 600; line-height: 1.75; text-align: center; color: var(--lk-sub); }
-.lk-empty > svg { opacity: 0.7; }
 .lk-dot { --r: 50%; flex: none; display: inline-block; width: 11px; height: 11px; }
 :root[data-ui-channel="p3"] .lk-dot { --r: 0; --c: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); width: 13px; }
 :root[data-ui-channel="p5"] .lk-dot { --r: 0; --c: polygon(1px 0, 100% 2px, calc(100% - 1px) 100%, 0 calc(100% - 2px)); }
@@ -1247,58 +1153,7 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-order { padding: 7px 6px 7px 12px; list-style: none; }
 .lk-order > .grab { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--lk-mute); cursor: grab; }
 .lk .lk-order > .grab { touch-action: none; }
-.lk-order > .grab:active { color: var(--lk-accent); cursor: grabbing; }
-
-/* ═════════ 首屏：一句话录入条 ═════════ */
-.lk-entry { display: flex; align-items: stretch; gap: 10px; }
-.lk-entry > .lk-field { flex: 1 1 0; min-width: 0; min-height: 54px; padding: 0 6px 0 16px; }
-.lk-entry input[data-plain] { font-size: 16px; font-weight: 600; }
-.lk-entry input[data-plain]::placeholder { font-size: 14px; }
-.lk-entry .cam { --r: 10px; --c: var(--lk-c-chip); --bg: var(--lk-chip); flex: none; display: grid; place-items: center; width: 42px; height: 42px; color: var(--lk-ink); transition: transform 0.14s ease; }
-.lk-entry .cam:active { transform: scale(0.93); }
-.lk-entry .cam:disabled { color: var(--lk-mute); }
-.lk-entry > .lk-btn { flex: none; width: auto; height: auto; min-height: 54px; padding: 0 20px; }
-.lk-spin { animation: lk-turn 0.9s linear infinite; }
-@keyframes lk-turn { to { transform: rotate(360deg); } }
-:root[data-ui-channel="p3"] .lk-entry { gap: 0; }
-:root[data-ui-channel="p3"] .lk-entry > .lk-field { --c: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); padding-left: 20px; padding-right: 16px; }
-:root[data-ui-channel="p3"] .lk-entry > .lk-field:not(:focus-within) { --ln: var(--lk-field); }
-:root[data-ui-channel="p3"] .lk-entry > .lk-btn { --c: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); margin-left: -8px; }
-:root[data-ui-channel="p3"] .lk-entry .cam { --r: 0; width: 40px; height: 38px; }
-/* 黄：六瓣花按钮整朵收进页边，相机键是黄圆片 */
-:root[data-ui-channel="p4"] .lk-entry { align-items: center; }
-:root[data-ui-channel="p4"] .lk-entry > .lk-field { min-height: 58px; padding-right: 8px; }
-:root[data-ui-channel="p4"] .lk-entry .cam { --r: 50%; --bg: rgba(var(--p4-yellow-rgb, 255, 217, 0), 0.55); }
-:root.dark[data-ui-channel="p4"] .lk-entry .cam { --bg: #56409a; }
-.lk-flower { position: relative; flex: none; display: grid; place-items: center; width: 62px; height: 62px; font-size: 13px; font-weight: 900; color: #ffffff; transition: transform 0.14s ease; }
-.lk .lk-flower { text-align: center; }
-.lk-flower:not(:disabled):active { transform: scale(0.95); }
-.lk-flower:disabled { opacity: 0.55; }
-.lk-flower > svg { position: absolute; left: -1px; top: -1px; filter: drop-shadow(0 2px 0 rgba(19, 19, 19, 0.25)); }
-.lk-flower > span { position: relative; }
-:root.dark[data-ui-channel="p4"] .lk-flower { color: #1b0f3a; }
-/* 红：纸斜条 + 压在它右端的红斜块（纸色细框） */
-:root[data-ui-channel="p5"] .lk-entry { gap: 0; }
-:root[data-ui-channel="p5"] .lk-entry > .lk-field { --c: polygon(17px 2px, calc(100% - 1px) 0, calc(100% - 16px) 100%, 0 calc(100% - 2px)); --bg: #f0e9df; --ln: #f0e9df; --lw: 2.5px; padding-left: 24px; padding-right: 20px; }
-:root[data-ui-channel="p5"] .lk-entry > .lk-field:focus-within { --ln: #c00008; }
-:root[data-ui-channel="p5"] .lk-entry .cam { --r: 0; --c: polygon(4px 0, 100% 2px, calc(100% - 4px) 100%, 0 calc(100% - 2px)); --bg: #dcd4c4; width: 40px; height: 38px; }
-:root[data-ui-channel="p5"] .lk-entry > .lk-btn { --c: polygon(11px 0, 100% 2px, calc(100% - 11px) 100%, 0 calc(100% - 2px)); --ln: #f0e9df; --lw: 2.5px; z-index: 1; margin-left: -12px; }
-
-/* 「今天没花钱」：今天还没有真收支时才出现，点了变成打上勾的 */
-.lk-nospend { --r: 9px; --c: var(--lk-c-btn); --bg: var(--lk-chip); display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; font-size: 13.5px; font-weight: 800; white-space: nowrap; color: var(--lk-ink); transition: transform 0.14s ease, color 0.16s ease; }
-.lk-nospend > svg { color: var(--lk-mute); transition: color 0.16s ease; }
-.lk-nospend:active { transform: scale(0.96); }
-.lk-nospend[aria-pressed="true"] { --bg: var(--lk-good-bg); color: var(--lk-good); }
-.lk-nospend[aria-pressed="true"] > svg { color: inherit; }
-:root[data-ui-channel="p3"] .lk-nospend { --r: 0; --bg: var(--p3r-panel-glass, rgba(255, 255, 255, 0.86)); padding: 0 18px; font-size: 14px; }
-:root[data-ui-channel="p3"] .lk-nospend[aria-pressed="true"] { --bg: var(--lk-good-bg); }
-:root[data-ui-channel="p4"] .lk-nospend { --r: 16px; --bg: #fff6d0; --sh: 0 3px 0 rgba(120, 90, 0, 0.3); height: 42px; padding: 0 13px; font-size: 14px; font-weight: 900; color: #131313; transform: rotate(-2deg); }
-:root[data-ui-channel="p4"] .lk-nospend:active { transform: rotate(-2deg) scale(0.96); }
-:root[data-ui-channel="p4"] .lk-nospend[aria-pressed="true"] { --bg: #131313; --sh: none; color: #ffd900; }
-:root.dark[data-ui-channel="p4"] .lk-nospend { --bg: var(--lk-chip); --sh: 0 3px 0 var(--lk-edge); color: var(--lk-ink); }
-:root.dark[data-ui-channel="p4"] .lk-nospend[aria-pressed="true"] { --bg: #ffd900; --sh: none; color: #1b0f3a; }
-:root[data-ui-channel="p5"] .lk-nospend { --r: 0; --c: polygon(7px 0, 100% 2px, calc(100% - 7px) 100%, 0 calc(100% - 1px)); --bg: #f0e9df; height: 38px; padding: 0 17px; font-family: var(--lk-font-num); font-size: 15px; font-weight: 900; color: #050505; }
-:root[data-ui-channel="p5"] .lk-nospend[aria-pressed="true"] { --bg: #c00008; --ln: #f0e9df; --lw: 2.5px; color: #f8f8f6; }
+.lk-order > .grab:active { color: var(--lk-accent-ink); cursor: grabbing; }
 
 /* ═════════ 聊天里的记账卡（助手；第 38 批 t，样稿 D1–D3） ═════════
    和记账页同一套零件；整张卡的外形跟着聊天窗里别的卡走。蓝 / 粉：一律斜切，没有圆角 */
@@ -1376,7 +1231,7 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .nlc-line .in > * { position: relative; min-width: 0; margin-left: 13px; }
 .nlc-line .in > .sub::before { content: '·'; position: absolute; left: -13px; width: 13px; text-align: center; }
 .nlc-line b { font-weight: 800; color: var(--lk-ink); }
-.nlc-line .u { flex: none; height: 34px; padding: 0 11px; font-size: 13.5px; font-weight: 800; color: var(--lk-accent); }
+.nlc-line .u { flex: none; height: 34px; padding: 0 11px; font-size: 13.5px; font-weight: 800; color: var(--lk-accent-ink); }
 .nlc-line.off { opacity: 0.66; }
 .nlc-line.off > svg { color: inherit; }
 .nlc-line.pop { animation: nlc-fold 0.24s ease-out; }

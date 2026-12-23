@@ -190,7 +190,11 @@
      视口底边」的错位场景才会 > 0 —— 那时留白差多少就补多少，页面最后一行才不会
      被压在栏下点不到。静态常量做不到这件事：差值是运行时才知道的。 */
   --bottom-nav-overhang: 0px;
+  /* 页面最下面要让出来的高度：底栏 + Home Bar + 错位补偿 + 试炼那一条。main 的下内边距和一直铺到底的底板共用 */
+  --page-foot: calc(4.5rem + var(--app-bottom-safe-padding, var(--app-safe-bottom, 0px)) + var(--bottom-nav-overhang, 0px) + var(--trial-strip-h, 0px));
 }
+/* 左侧栏布局没有底栏 */
+@media (min-width: 768px) { :root.layout-wide { --page-foot: calc(2rem + var(--trial-float-h, 0px)); } }
 
 /* 域色 token（UI_AUDIT_V2.5.md §4.5）：战场紫 / 塔罗金 / 羁绊靛是有意的域身份，
    **固定、不跟随主题色**（故只定义在基础 :root、不进 data-theme 块），收编散落 hex/rgba
@@ -551,18 +555,6 @@ body {
   
   button, a, input, textarea {
     touch-action: manipulation;
-  }
-  
-  .md\:ml-60 {
-    margin-left: 0 !important;
-  }
-  
-  main {
-    /* 底部留出 BottomNav 高度(4rem) + Home Bar 安全区 + 实测错位补偿，防止内容被遮挡 */
-    padding-bottom: calc(
-      4rem + var(--app-bottom-safe-padding, var(--app-safe-bottom))
-      + var(--bottom-nav-overhang, 0px) + var(--trial-strip-h, 0px)
-    );
   }
 }
 
@@ -939,17 +931,6 @@ html[data-ios-standalone="true"] {
   color: #ffffff !important;
   border-color: #050505 !important;
   box-shadow: 2.5px 3px 0 #050505 !important;
-}
-/* ── 黄频道（亮色）记账统计：primary 系的选中态、强调字 ─────────────────────────────
-   黄主题的 primary 是琥珀色 #F59E0B。选中的小药丸是「bg-primary/10 + border-primary/40 + text-primary」：
-   琥珀字配淡琥珀底，再叠在黄纸上，看不出选了哪一个。翻成节目蓝（和主按钮同一个蓝）：蓝描边 + 淡蓝底 + 深蓝字。
-   夜间的黄主题是紫底，琥珀字读得清，不动（第 38 批 k）。 */
-:root:not(.dark)[data-ui-channel="p4"] .ledger-page :is(.bg-primary\/10, .bg-primary\/5) {
-  background-color: var(--p4-blue-pale, #e6edff) !important;
-  border-color: var(--ui-accent) !important;
-}
-:root:not(.dark)[data-ui-channel="p4"] .ledger-page :is(.text-primary, .text-primary\/80, .text-primary\/70, .text-primary\/60) {
-  color: var(--p4-blue-deep, #1d4fc4) !important;
 }
 /* 账号页「导出成表格 / 文档」里的两个日期框直接排在奶油卡上（不在弹窗里）：「奶油面无描边」的输入件落在奶油卡上等于没有框，
    看不出那里能写字——压一层浅墨当底（第 38 批 o；夜间的黄主题输入件本来就比卡面深，不动）。 */

@@ -110,6 +110,8 @@ export const PageTabs = <T extends string>({ items, value, onPick, label, name, 
   }
 
   if (channel === 'p4') {
+    // 三个词在 360 以下的窄屏再收一号，不压到右上角那轮天
+    const [big, rest] = !many ? ['50px', '28px'] : window.innerWidth < 360 ? ['34px', '20px'] : ['42px', '24px'];
     return (
       <div className={`relative flex min-w-0 items-start ${className}`}>
         {onBack && <BackButton onClick={onBack} className="-ml-2.5 mr-0.5 mt-1.5" />}
@@ -122,7 +124,7 @@ export const PageTabs = <T extends string>({ items, value, onPick, label, name, 
                   {i > 0 && <span aria-hidden className={`pb-1 font-black leading-none text-[var(--p4-orange,#f9a11b)] ${many ? 'text-[24px]' : 'text-[30px]'}`} style={SERIF}>/</span>}
                   <motion.button {...tab(x)} whileTap={TAP} className="relative">
                     {on && <span aria-hidden className={`absolute -left-4 -top-4 rounded-full ${many ? 'h-[66px] w-[66px]' : 'h-[76px] w-[76px]'}`} style={{ background: 'radial-gradient(circle at 45% 38%, #ffc23f 0 45%, var(--p4-orange, #f9a11b) 46% 100%)', opacity: 0.92 }} />}
-                    <motion.span animate={{ fontSize: on ? (many ? '42px' : '50px') : many ? '24px' : '28px' }} transition={springSnappy} className="relative block font-black leading-none tracking-tight text-[#131313]" style={SERIF}>{x.label}</motion.span>
+                    <motion.span animate={{ fontSize: on ? big : rest }} transition={springSnappy} className="relative block font-black leading-none tracking-tight text-[#131313]" style={SERIF}>{x.label}</motion.span>
                     {dot(x, '#f43f5e', '#ffffff')}
                   </motion.button>
                 </Fragment>
@@ -155,7 +157,8 @@ export const PageTabs = <T extends string>({ items, value, onPick, label, name, 
             </Fragment>
           );
         })}
-        {word && <span aria-hidden className="pointer-events-none absolute text-lg leading-none text-primary" style={{ fontFamily: "'Caveat', cursive", fontWeight: 600, right: -10, bottom: -8 }}>{word}</span>}
+        {/* 起笔在下划线（36px）右边：最后一个词选中时两样东西不叠 */}
+        {word && <span aria-hidden className="pointer-events-none absolute whitespace-nowrap text-lg leading-none text-primary" style={{ fontFamily: "'Caveat', cursive", fontWeight: 600, left: 'calc(100% - 20px)', bottom: -10 }}>{word}</span>}
       </motion.div>
     </div>
   );

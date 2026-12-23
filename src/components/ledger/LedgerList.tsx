@@ -1,8 +1,8 @@
 /**
  * LedgerList — 记账页的「流水」（第 38 批 s 从 pages/Ledger 拆出来重画）。
  *
- * 搜索 / 按账户筛 / 导出一排，下面翻月，再下面一天一张卡：
- *   · 每行：彩色小方块 + 两行字 + 右边一列金额（支出墨色、进账绿、转账灰）；
+ * 搜索 / 按账户筛 / 导出一排，下面翻月，再下面一天一组：
+ *   · 每行：图标 + 两行字 + 右边一列金额（样子跟着频道走，见 ui/rows.css）；
  *   · 初始余额 / 对账这类「簿记行」不算收支，收成一行灰条，点开才展开；
  *   · 刚记下的那笔淡淡亮几秒；往左滑出「改 / 删」，删错了顶上 5 秒内能撤销。
  * 月份那行的支出按「算在哪个月」加（退款算回原来那笔的月份），和预算、统计一个口径。
@@ -14,11 +14,10 @@ import { useAppStore, toLocalDateKey } from '@/store';
 import { LedgerRow } from '@/components/ledger/LedgerRow';
 import { AccountCard } from '@/components/ledger/ui/AccountPop';
 import { LkIcon } from '@/components/ledger/ui/icons';
-
+import { LkGroup } from '@/components/ledger/ui/parts';
 import { LkPop } from '@/components/ledger/ui/Pop';
 import { showLkToast } from '@/components/ledger/ui/toast';
 import { useRowSwipe } from '@/components/ledger/ui/useRowSwipe';
-import { P3R } from '@/components/p3r/kit';
 import { P5R, roughQuad, starPts } from '@/components/p5r/kit';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { INCOME_META, catMeta, fmtMoney, roundMoney, shiftMonth, weekdayCN } from '@/utils/ledgerFormat';
@@ -150,44 +149,40 @@ export function LedgerList({ $, month, onMonth, query, onQuery, account, onAccou
     const showBooks = searching || g.books.length === 1 || openBooks.includes(g.day);
     const [gy, gm, gd] = g.day.split('-').map(Number);
     return (
-      <motion.section
-        key={g.day} aria-label={`${gm} 月 ${gd} 日`}
-        initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.03 + Math.min(i, 7) * 0.045, type: 'spring', stiffness: 380, damping: 30 }}
+      <LkGroup
+        key={g.day} i={i} className="day" label={`${gm} 月 ${gd} 日`}
+        name={<>{gy !== Number(today.slice(0, 4)) && <><i>{gy}</i>年</>}<i>{gm}</i>月<i>{gd}</i>日</>}
+        note={<>{weekdayCN(g.day)}{near ? ` · ${near}` : ''}</>}
+        sums={(g.spent !== 0 || g.earned > 0) && (
+          <>
+            {g.spent > 0 && <span>支<i>{$}{fmtMoney(g.spent)}</i></span>}
+            {g.spent < 0 && <span>退<i>{$}{fmtMoney(g.spent)}</i></span>}
+            {g.earned > 0 && <span>收<i>{$}{fmtMoney(g.earned)}</i></span>}
+          </>
+        )}
       >
-        <div className="lk-dayhead">
-          <b className="lk-tn">{gy === Number(today.slice(0, 4)) ? '' : `${gy} 年 `}{gm} 月 {gd} 日</b>
-          <span>{weekdayCN(g.day)}{near ? ` · ${near}` : ''}</span>
-          <span className="sums lk-tn">
-            {g.spent > 0 && <span>支 {$}{fmtMoney(g.spent)}</span>}
-            {g.spent < 0 && <span>退 {$}{fmtMoney(g.spent)}</span>}
-            {g.earned > 0 && <span>收 {$}{fmtMoney(g.earned)}</span>}
-          </span>
-        </div>
-        <div className="lk-list lk-s"><div className="lk-rows">
-          <AnimatePresence initial={false}>
-            {[...g.rows, ...(showBooks ? g.books : [])].map(e => (
-              <motion.div
-                key={e.id} style={{ overflow: 'hidden' }}
-                initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: searching ? 0 : 0.2 }}
-              >
-                <LedgerRow entry={e} $={$} book={book} fresh={isFresh(e)} tail={backTo(e)} onOpen={openRow} onEdit={openRow} onDelete={removeRow} />
-              </motion.div>
-            ))}
-          </AnimatePresence>
-          {!searching && g.books.length > 1 && (
-            <button
-              type="button" className="lk-li book fold" aria-expanded={showBooks}
-              onClick={() => { swipe.close(); setOpenBooks(l => (l.includes(g.day) ? l.filter(d => d !== g.day) : [...l, g.day])); }}
+        <AnimatePresence initial={false}>
+          {[...g.rows, ...(showBooks ? g.books : [])].map(e => (
+            <motion.div
+              key={e.id} style={{ overflow: 'hidden' }}
+              initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: searching ? 0 : 0.2 }}
             >
-              <span className="lk-ic lk-s sm lk-k-book off"><LkIcon name="scale" size={17} /></span>
-              <span className="mid"><span className="t1">{showBooks ? '收起这几条' : booksLabel(g.books)}<small>不算收支</small></span></span>
-              <LkIcon name={showBooks ? 'up' : 'down'} size={16} sw={2.2} />
-            </button>
-          )}
-        </div></div>
-      </motion.section>
+              <LedgerRow entry={e} $={$} book={book} fresh={isFresh(e)} tail={backTo(e)} onOpen={openRow} onEdit={openRow} onDelete={removeRow} />
+            </motion.div>
+          ))}
+        </AnimatePresence>
+        {!searching && g.books.length > 1 && (
+          <button
+            type="button" className="lk-li book fold" aria-expanded={showBooks}
+            onClick={() => { swipe.close(); setOpenBooks(l => (l.includes(g.day) ? l.filter(d => d !== g.day) : [...l, g.day])); }}
+          >
+            <span className="lk-ic lk-s sm lk-k-book off"><LkIcon name="scale" size={17} /></span>
+            <span className="mid"><span className="t1">{showBooks ? '收起这几条' : booksLabel(g.books)}<small>不算收支</small></span></span>
+            <LkIcon name={showBooks ? 'up' : 'down'} size={16} sw={2.2} />
+          </button>
+        )}
+      </LkGroup>
     );
   };
 
@@ -258,7 +253,7 @@ function EmptyList({ text }: { text: string }) {
           <span className="ml-5 h-0 w-0 border-y-[10px] border-y-transparent border-l-[16px]" style={{ borderLeftColor: 'rgba(127,216,238,0.75)' }} />
           <span className="ml-1 h-0 w-0 border-y-[7px] border-y-transparent border-l-[11px]" style={{ borderLeftColor: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.45)' }} />
         </span>
-        <span className="text-[15px] font-black" style={{ color: P3R.grey }}>{text}</span>
+        <span className="text-[15px] font-black" style={{ color: 'var(--lr-soft)' }}>{text}</span>
       </div>
     );
   }

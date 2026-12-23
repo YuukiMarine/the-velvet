@@ -5,8 +5,12 @@
  * 用它们的地方外面要套一层 .lk（变量挂在那一层上）。
  */
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
+import { motion } from 'motion/react';
+import { narrow } from '@/components/cheer/fit';
 import './ledger-ui.css';
-import { CATEGORY_KEYS, catMeta } from '@/utils/ledgerFormat';
+import './rows.css';
+import './stats.css';
+import { CATEGORY_KEYS, catMeta, fitSize, fmtMoney, fmtSigned, roundMoney } from '@/utils/ledgerFormat';
 import type { LedgerExpenseType } from '@/types';
 import { LkIcon, categoryIcon, type LkIconName } from './icons';
 
@@ -215,6 +219,38 @@ export function LkHint({ tone = 'info', icon, children, className, ...rest }: {
 // ── 图标小方块（流水 / 账户） ─────────────────────────────────
 export function LkIc({ name, tone, sm, on, className }: { name: LkIconName; tone?: string; sm?: boolean; on?: boolean; className?: string }) {
   return <span className={cx('lk-ic lk-s', sm && 'sm', on && 'on', tone && `lk-k-${tone}`, className)}><LkIcon name={name} size={sm ? 18 : 21} /></span>;
+}
+
+// ── 一组行：抬头（名字、小字）+ 单子 + 小计 ─────────────────
+export function LkGroup({ name, note, sums, i = 0, label, className, children }: {
+  name?: ReactNode; note?: ReactNode;
+  /** 小计：红频道写在单子最底下，别的在抬头右边 */
+  sums?: ReactNode;
+  /** 第几组：前几组依次进场 */
+  i?: number; label?: string; className?: string; children: ReactNode;
+}) {
+  return (
+    <motion.section
+      aria-label={label} className={cx('lk-group', className)}
+      initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.03 + Math.min(i, 5) * 0.045, type: 'spring', stiffness: 380, damping: 30 }}
+    >
+      {name && <div className="lk-dayhead"><b className="lk-tn">{name}</b>{note && <span>{note}</span>}</div>}
+      <div className="lk-rows">{children}</div>
+      {sums && <p className="lk-sums lk-tn">{sums}</p>}
+    </motion.section>
+  );
+}
+
+/** 一期的三个数：支出 / 收入 / 结余 */
+export function LkSums({ $, spent, earned }: { $: string; spent: number; earned: number }) {
+  const left = roundMoney(earned - spent), cell = (label: ReactNode, text: string, bad = false) => (
+    <div><dt>{label}</dt><dd className={cx('lk-tn', bad && 'bad')} style={{ fontSize: narrow(fitSize(text, 104, 20)) }}>{text}</dd></div>
+  );
+  return (
+    <dl className="lst-sums">
+      {cell(<>支出</>, `${$}${fmtMoney(spent)}`)}{cell(<>收入</>, `${$}${fmtMoney(earned)}`)}{cell(<>结余</>, fmtSigned(left, $), left < 0)}
+    </dl>
+  );
 }
 
 // ── 勾选行 / 开关行 ──────────────────────────────────────────

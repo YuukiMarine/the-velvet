@@ -4,23 +4,18 @@
  * 把记账从「流水」升成「财富镜」：固定资产（登记的耐用品）∶流动资产（=总余额）的净值视图。
  * 登记不存照片，类目只有一个图标。条目可加「附加费用」（如手机壳）。
  * 流→存桥接在录入确认卡里（大额支出勾「登记为资产」）。
- * 第 38 批 s：清单换成和流水同一种行，两张表拆到 AssetSheets。
+ * 清单和流水同一种行，顶上和记账页同一块钱牌，两张表在 AssetSheets。
  */
 import { useMemo, useState } from 'react';
-import { motion } from 'motion/react';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { AssetAddSheet, AssetDetailSheet, assetTotal, slashDay } from '@/components/ledger/AssetSheets';
-import { Donut } from '@/components/ledger/Donut';
 import { LkIcon, assetGlyph, assetTone } from '@/components/ledger/ui/icons';
-import { LkBtn, LkIc, cx } from '@/components/ledger/ui/parts';
-import { fitSize, sym, fmtMoney, fmtSigned, ASSET_CATEGORIES, ASSET_STATUS } from '@/utils/ledgerFormat';
+import { LkGroup, LkIc, cx } from '@/components/ledger/ui/parts';
+import { Split, Wallet } from '@/components/ledger/wallet/Wallet';
+import { copyText } from '@/i18n/core';
+import { sym, fmtMoney, ASSET_CATEGORIES, ASSET_STATUS } from '@/utils/ledgerFormat';
 import type { LedgerAsset } from '@/types';
-
-const rise = (i: number) => ({
-  initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 },
-  transition: { delay: 0.04 + Math.min(i, 6) * 0.05, type: 'spring' as const, stiffness: 380, damping: 30 },
-});
 
 export function AssetBoard() {
   const { settings, assets, getTotalBalance, getFixedAssetTotal, getSavings, updateSettings } = useAppStore(useShallow(s => ({ settings: s.settings, assets: s.assets, getTotalBalance: s.getTotalBalance, getFixedAssetTotal: s.getFixedAssetTotal, getSavings: s.getSavings, updateSettings: s.updateSettings })));
@@ -33,11 +28,8 @@ export function AssetBoard() {
   const canShow = rawSavings > 0 && liquid > 0;
   const savingsShown = !settings.ledgerSavingsHidden && canShow;
   const savingsAmt = savingsShown ? Math.min(rawSavings, liquid) : 0;
-  const segs = [
-    { key: 'liquid', hex: '#818cf8', amt: liquid - savingsAmt, label: '流动资产' },
-    ...(savingsShown ? [{ key: 'savings', hex: '#34d399', amt: savingsAmt, label: '存款' }] : []),
-    { key: 'fixed', hex: '#fbbf24', amt: fixed, label: '固定资产' },
-  ];
+  // 负的（透支 / 信用卡）不占长度，数照样带符号写
+  const share = fixed / Math.max(1, Math.max(0, liquid) + fixed);
 
   const [addOpen, setAddOpen] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
@@ -53,65 +45,55 @@ export function AssetBoard() {
 
   return (
     <div className="lk lk-stage space-y-3.5" data-testid="asset-board">
-      {/* 净值：总财富甜甜圈环（流动 / 存款 / 固定） */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-        className="lk-card lk-s flex items-center gap-4" style={{ paddingTop: 16, paddingBottom: 16 }}
+      <Wallet
+        $={$} label={<>总财富</>} amount={net} line={{ label: copyText('固定资产'), value: fixed }}
+        gauge={{ big: `${Math.round(share * 100)}%`, small: copyText('买成了东西'), ratio: share }}
+        keys={[{ icon: 'plus', label: copyText('登记一件资产'), onTap: () => setAddOpen(true) }]}
       >
-        {/* 第 13 轮 P0：净值 / 流动资金可能是负的（透支 / 信用卡）——环只画正的部分，数字带符号显示（原来 fmtMoney 取绝对值，负数显示成正数） */}
-        <Donut segments={segs.map(sg => ({ value: Math.max(0, sg.amt), color: sg.hex }))} total={Math.max(0, net)} variant="card" track={net <= 0}>
-          <span className="lk-lbl" style={{ fontSize: 11.5 }}>总财富</span>
-          <b className="lk-num" style={{ fontSize: fitSize(fmtSigned(net, $), 78, 17), color: net < 0 ? 'var(--lk-bad)' : 'var(--lk-ink)' }}>{fmtSigned(net, $)}</b>
-        </Donut>
-        <div className="min-w-0 flex-1 space-y-2.5">
-          {segs.map(sg => (
-            <div key={sg.key} className="flex items-center gap-2 text-[13.5px]">
-              <span aria-hidden className="lk-dot lk-s" style={{ ['--bg' as string]: sg.hex }} />
-              <span className="flex-none" style={{ color: 'var(--lk-sub)' }}>{sg.label}</span>
-              <b className="lk-tn lk-cut ml-auto" style={{ color: sg.amt < 0 ? 'var(--lk-bad)' : 'var(--lk-ink)' }}>{fmtSigned(sg.amt, $)}</b>
-            </div>
-          ))}
-        </div>
-      </motion.div>
+        <Split
+          $={$}
+          parts={[
+            { label: <>流动资产</>, value: liquid - savingsAmt },
+            ...(savingsShown ? [{ label: <>存款</>, value: savingsAmt }] : []),
+            { label: <>固定资产</>, value: fixed },
+          ]}
+        />
+      </Wallet>
 
       {/* 存款条目（自律攒下，默认显示，可点关；关后可恢复） */}
       {savingsShown ? (
-        <motion.div {...rise(1)} className="lk-card lk-s lk-li">
-          <LkIc name="pig" tone="in" />
-          <span className="mid"><span className="t1">存款</span><span className="t2">自律攒下 · 过完的每一期省下的加起来</span></span>
-          <b className="am in lk-tn">{$}{fmtMoney(savingsAmt)}</b>
-          <button type="button" className="lk-iconbtn" aria-label="收起存款条目" onClick={() => updateSettings({ ledgerSavingsHidden: true })}><LkIcon name="x" size={17} /></button>
-        </motion.div>
+        <LkGroup>
+          <div className="lk-li">
+            <LkIc name="pig" tone="in" className="hot" />
+            <span className="mid"><span className="t1">存款</span><span className="t2">自律攒下 · 过完的每一期省下的加起来</span></span>
+            <b className="am in lk-tn">{$}{fmtMoney(savingsAmt)}</b>
+            <button type="button" className="lk-iconbtn" aria-label="收起存款条目" onClick={() => updateSettings({ ledgerSavingsHidden: true })}><LkIcon name="x" size={17} /></button>
+          </div>
+        </LkGroup>
       ) : settings.ledgerSavingsHidden && canShow ? (
         <button type="button" className="lk-linkrow lk-s ghost" onClick={() => updateSettings({ ledgerSavingsHidden: false })}>
           <LkIcon name="pig" size={18} /><span className="lk-tn">显示存款条目（{$}{fmtMoney(Math.min(rawSavings, liquid))}）</span>
         </button>
       ) : null}
 
-      <LkBtn size="sm" icon="plus" onClick={() => setAddOpen(true)}>登记一件资产</LkBtn>
-
       {assets.length === 0 ? (
         <div className="lk-empty"><LkIcon name="laptop" size={34} sw={1.5} /><span>还没有登记的固定资产。<br />把买过的设备 / 乐器登记进来，看看钱变成了什么。</span></div>
       ) : grouped.map((g, gi) => (
-        <motion.section key={g.cat.key} {...rise(gi + 1)}>
-          <div className="lk-dayhead"><b>{g.cat.label}</b><span className="lk-tn">{$}{fmtMoney(g.items.reduce((sum, a) => sum + assetTotal(a), 0))}</span></div>
-          <div className="lk-list lk-s"><div className="lk-rows">
-            {g.items.map(a => (
-              <button key={a.id} type="button" className="lk-li" onClick={() => setDetailId(a.id)}>
-                <LkIc name={assetGlyph(a.category)} tone={a.status === 'soldout' ? 'book' : assetTone(a.category)} />
-                <span className="mid">
-                  <span className="t1">{a.name}</span>
-                  <span className="t2 lk-tn">
-                    <i className={cx('lk-state', a.status)}>{ASSET_STATUS[a.status]?.label ?? ''}</i> · {slashDay(a.purchaseDate)}
-                    {a.addOns?.length ? ` · 附加 ${a.addOns.length} 项` : ''}
-                  </span>
+        <LkGroup key={g.cat.key} i={gi + 1} name={g.cat.label} sums={g.items.length > 1 && <span><i>{$}{fmtMoney(g.items.reduce((sum, a) => sum + assetTotal(a), 0))}</i></span>}>
+          {g.items.map(a => (
+            <button key={a.id} type="button" className="lk-li" onClick={() => setDetailId(a.id)}>
+              <LkIc name={assetGlyph(a.category)} tone={a.status === 'soldout' ? 'book' : assetTone(a.category)} className={cx(a.status === 'soldout' && 'off')} />
+              <span className="mid">
+                <span className="t1">{a.name}</span>
+                <span className="t2 lk-tn">
+                  <i className={cx('lk-state', a.status)}>{ASSET_STATUS[a.status]?.label ?? ''}</i> · {slashDay(a.purchaseDate)}
+                  {a.addOns?.length ? ` · 附加 ${a.addOns.length} 项` : ''}
                 </span>
-                <b className={cx('am lk-tn', a.status === 'soldout' && 'gone')}>{$}{fmtMoney(assetTotal(a))}</b>
-              </button>
-            ))}
-          </div></div>
-        </motion.section>
+              </span>
+              <b className={cx('am lk-tn', a.status === 'soldout' && 'gone')}>{$}{fmtMoney(assetTotal(a))}</b>
+            </button>
+          ))}
+        </LkGroup>
       ))}
 
       <AssetAddSheet isOpen={addOpen} onClose={() => setAddOpen(false)} $={$} />

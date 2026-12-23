@@ -6,18 +6,17 @@
  *   · 存：账户（储蓄卡 / 钱包 / 现金 / 信用账户…）各自的余额，合起来是总余额；固定资产另算。
  *   · 纪律：本期预算（自然月或发薪日周期）；余额对账（每月 3 轮）。
  *
- * 这一页只管页头、分段和「现在开着哪张表」。首屏在 LedgerHero / EntryBar，流水在 LedgerList，账户在 AccountBoard，
+ * 这一页只管三个页签（记账 / 账户 / 资产，也是页面标题）和「现在开着哪张表」。每个页签顶上一块钱牌（wallet/Wallet），
+ * 录入条在 EntryBar，流水在 LedgerList，账户在 AccountBoard，资产在 AssetBoard，
  * 各张表单（EntrySheet / BatchSheet / ReceiptSheet / AdjustSheet / BudgetSheet）都在 components/ledger/。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'motion/react';
 import { useAppStore, toLocalDateKey, type SettledPeriod } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
-import { PageTitle } from '@/components/PageTitle';
-import { BackButton } from '@/components/BackButton';
 import { LedgerSavedModal } from '@/components/cheer/shows';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { SegmentTabs } from '@/components/SegmentTabs';
+import { PagePanel } from '@/components/PageTabs';
+import { TabbedPage } from '@/components/TabbedPage';
 import { AccountBoard } from '@/components/ledger/AccountBoard';
 import { AdjustSheet } from '@/components/ledger/AdjustSheet';
 import { AssetBoard } from '@/components/ledger/AssetBoard';
@@ -25,16 +24,17 @@ import { BatchSheet, type BatchRequest } from '@/components/ledger/BatchSheet';
 import { BudgetSheet } from '@/components/ledger/BudgetSheet';
 import { EntryBar } from '@/components/ledger/EntryBar';
 import { EntrySheet, type EntryRequest, type EntryDone, type ParkedEntry } from '@/components/ledger/EntrySheet';
-import { LedgerHero, SetupBanner } from '@/components/ledger/LedgerHero';
+import { LedgerHero } from '@/components/ledger/LedgerHero';
 import { LedgerList } from '@/components/ledger/LedgerList';
 import { LedgerStats } from '@/components/ledger/LedgerStats';
 import { ReceiptSheet, type ReceiptRequest } from '@/components/ledger/ReceiptSheet';
 import type { BudgetMode } from '@/components/ledger/useBudgetForm';
 import { LkIcon } from '@/components/ledger/ui/icons';
 import { LkToastHost } from '@/components/ledger/ui/toast';
+import { LedgerBoard, SetupBanner } from '@/components/ledger/wallet/Wallet';
+import { PaneTabs } from '@/components/todo/PaneHead';
 import { useUiChannel } from '@/ui/useUiChannel';
-import { P3R, P3RPage, GhostWords, P3PageHeader } from '@/components/p3r/kit';
-import { P5R, P5Collage, P5SubBar, P5Star, P5Dots, P5Slab, P5RPage } from '@/components/p5r/kit';
+import { copyText } from '@/i18n/core';
 import { getAIConfig, getVisionAIConfig } from '@/utils/aiClient';
 import { readAsDataUrl, downscaleDataUrl } from '@/utils/imageCrop';
 import { parseLedgerBatch, parseLedgerShot, type LedgerAIResult } from '@/utils/ledgerAI';
@@ -46,17 +46,11 @@ import type { LedgerEntry } from '@/types';
 /** 刚记下的那笔亮多久（毫秒）：从所有表和庆祝动画都关掉之后开始数 */
 const FRESH_MS = 5000;
 
-const riseIn = (i: number) => ({
-  initial: { opacity: 0, y: 20 },
-  animate: { opacity: 1, y: 0 },
-  transition: { delay: 0.03 + i * 0.06, type: 'spring' as const, stiffness: 380, damping: 30 },
-});
+const ORDER = ['ledger', 'accounts', 'assets'] as const;
+type Mode = (typeof ORDER)[number];
 
 export const Ledger = () => {
   const channel = useUiChannel();
-  const isP4 = channel === 'p4';
-  const p3 = channel === 'p3';
-  const p5 = channel === 'p5';
   const {
     settings, ledgerEntries, ledgerAccounts, ledgerLoaded, setCurrentPage, deleteLedgerEntry, ensureLedgerAccounts, loadLedger,
     cycleRules, confirmedPeriod, ensureBudgetCarry, settleLedgerPeriods, ledgerJump, setLedgerJump,
@@ -73,7 +67,7 @@ export const Ledger = () => {
   // 开局引导：无任何流水时先提示设初始余额（避免首笔变负）。三表读完前不判（否则启动早到的人会看到引导一闪）
   const needsSetup = ledgerLoaded && ledgerEntries.length === 0;
 
-  const [mode, setMode] = useState<'ledger' | 'accounts' | 'assets'>('ledger');
+  const [mode, setMode] = useState<Mode>('ledger');
   const [view, setView] = useState<'list' | 'stats'>('list');
   // 流水在看什么：哪个月、搜什么、哪个账户的（'' = 全部）
   const [listMonth, setListMonth] = useState(() => todayKey.slice(0, 7));
@@ -222,144 +216,55 @@ export const Ledger = () => {
     }
   };
 
-  return (
-    <P3RPage active={p3}>
-    <P5RPage active={p5}>
-    <motion.div
-      initial={false} exit={{ opacity: 0 }}
-      transition={{ duration: 0.2 }}
-      className={`ledger-page relative max-w-2xl mx-auto pb-8 ${isP4 ? 'p4-reskin' : ''} ${p5 ? 'p5-reskin' : ''}`}
-    >
-      {p5 && (
-        <div aria-hidden className="pointer-events-none absolute -inset-x-4 -top-6 h-[200px]" style={{ zIndex: -1 }}>
-          <P5Slab color={P5R.red} seed={261} rot={9} style={{ right: -60, top: -24, width: 240, height: 150 }} />
-          <P5Star size={26} fill={P5R.red} rot={-10} className="absolute" style={{ right: 30, top: 120 }} />
-          <P5Dots className="absolute" style={{ left: 0, top: 60, width: 70, height: 90 }} color="#4a4741" />
-        </div>
-      )}
-      {/* 页头：P4 = 衬线特大 + LEDGER SHOW 橙眉标（p4-ledger-reference-v2）；
-          p3 = 大黑斜体 + 左上双青片装饰（p3-ledger 设计稿） */}
-      {p5 ? (
-        <motion.div {...riseIn(0)} className="flex items-start gap-2 pt-1">
-          <button
-            type="button"
-            onClick={() => setCurrentPage('menu')}
-            aria-label="返回"
-            className="relative mt-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
-            style={{ background: P5R.paper, border: '2.5px solid #050505', boxShadow: '3px 3px 0 #000000', clipPath: 'polygon(2px 1px, calc(100% - 1px) 3px, calc(100% - 3px) calc(100% - 1px), 1px calc(100% - 3px))' }}
-          >
-            <span aria-hidden className="h-0 w-0 border-y-[7px] border-y-transparent border-r-[11px]" style={{ borderRightColor: '#050505' }} />
+  const pane = mode === 'ledger' ? (
+    <>
+      <LedgerHero onBudget={() => setBudgetMode('edit')} onAdjust={() => setAdjust({})} />
+      <EntryBar
+        text={nlText} onText={setNlText} busy={nlBusy} onGo={() => void handleEntry()}
+        onShot={f => void handleShot(f)} shotBusy={shotBusy} hint={shotHint}
+      />
+      <div className="mt-4 flex">
+        <PaneTabs label="看流水还是统计" items={[{ id: 'list', label: copyText('流水') }, { id: 'stats', label: copyText('统计') }]} value={view} onPick={setView} />
+      </div>
+      <div className="mt-3">
+        {view === 'list' ? (
+          <LedgerList
+            $={$} month={listMonth} onMonth={setListMonth} query={query} onQuery={setQuery} account={accountFilter} onAccount={setAccountFilter}
+            freshSince={freshSince} onOpen={openEntry}
+          />
+        ) : <LedgerStats />}
+      </div>
+    </>
+  ) : mode === 'accounts' ? (
+    <>
+      {parked && (
+        <div className="lk lk-stage mb-3.5 flex items-center gap-2">
+          <button type="button" className="lk-linkrow lk-s" onClick={() => { setEntryReq({ kind: 'resume', parked }); setParked(null); }}>
+            <LkIcon name="pen" size={18} /><span className="min-w-0 flex-1 truncate">还有一笔没记完，改完账户接着记</span><LkIcon name="right" size={17} sw={2.2} />
           </button>
-          <div className="min-w-0">
-            <P5Collage
-              size={30}
-              tiles={[
-                { ch: '心', bg: P5R.paper, fg: P5R.red, scale: 1.06, rot: -4, dy: 0 },
-                { ch: '相', bg: '#9b9791', fg: P5R.ink, rot: 3, dy: 6 },
-                { ch: '记', bg: P5R.red, fg: P5R.ink, rot: -2, dy: 2 },
-                { ch: '账', bg: P5R.paper, fg: P5R.ink, rot: 2.5, dy: 8 },
-              ]}
-            />
-            <div className="mt-2 pl-9">
-              <P5SubBar segs={[{ t: 'LEDGER' }]} star={false} rot={-1.2} className="!px-2.5 !py-0.5" />
-            </div>
-          </div>
-        </motion.div>
-      ) : isP4 ? (
-        <motion.div {...riseIn(0)} className="flex items-start gap-2">
-          <BackButton onClick={() => setCurrentPage('menu')} className="mt-3 -ml-1" />
-          <div>
-            <h1
-              data-vt="title"
-              className="text-[42px] font-black leading-[1.05] tracking-tight text-[#131313]"
-              style={{ fontFamily: 'var(--p4-display-font, serif)' }}
-            >
-              心相记账
-            </h1>
-            <div className="mt-0.5 text-xs font-black tracking-[0.22em] text-[var(--p4-orange,#f9a11b)]">LEDGER SHOW</div>
-          </div>
-        </motion.div>
-      ) : p3 ? (
-        <motion.div {...riseIn(0)} className="relative">
-          <GhostWords words={['LEDGER']} className="right-[2px] top-[26px] text-[62px]" />
-          <span aria-hidden className="absolute left-[2px] top-[34px] flex gap-1">
-            <span className="h-[11px] w-[15px]" style={{ background: P3R.blue, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />
-            <span className="h-[11px] w-[12px]" style={{ background: '#9adcee', clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />
-          </span>
-          <P3PageHeader ticks title="记账" onBack={() => setCurrentPage('menu')} className="pt-2" />
-        </motion.div>
-      ) : (
-      <motion.div {...riseIn(0)} className="flex items-start justify-between gap-3">
-        <BackButton onClick={() => setCurrentPage('menu')} className="mt-1 -ml-1" />
-        <div className="flex-1">
-          <PageTitle title="记账" en="Ledger" enOffset={{ right: -20 }} />
-        </div>
-      </motion.div>
-      )}
-
-      {/* 顶层：记账 / 账户 / 资产（平级） */}
-      <motion.div {...riseIn(1)} className="mt-4">
-        <SegmentTabs
-          items={[{ key: 'ledger', label: '记账' }, { key: 'accounts', label: '账户' }, { key: 'assets', label: '资产' }]}
-          value={mode}
-          onChange={setMode}
-          layoutId="ledger-mode"
-        />
-      </motion.div>
-
-      {mode === 'ledger' && (
-        <>
-          {needsSetup && <SetupBanner onClick={() => setAdjust({})} />}
-          <LedgerHero onBudget={() => setBudgetMode('edit')} onAdjust={() => setAdjust({})} />
-          <EntryBar
-            text={nlText} onText={setNlText} busy={nlBusy} onGo={() => void handleEntry()}
-            onShot={f => void handleShot(f)} shotBusy={shotBusy} hint={shotHint}
-          />
-
-          <motion.div {...riseIn(4)} className="mt-4">
-            <SegmentTabs
-              items={[{ key: 'list', label: '流水' }, { key: 'stats', label: '统计' }]}
-              value={view}
-              onChange={setView}
-              layoutId="ledger-view"
-            />
-          </motion.div>
-
-          {view === 'list' ? (
-            <motion.section {...riseIn(5)} className="mt-4">
-              <LedgerList
-                $={$} month={listMonth} onMonth={setListMonth} query={query} onQuery={setQuery} account={accountFilter} onAccount={setAccountFilter}
-                freshSince={freshSince} onOpen={openEntry}
-              />
-            </motion.section>
-          ) : (
-            // 红主题：统计里的灰字直接排在黑舞台上，要翻成纸色才读得出来（纸卡里面的照旧）
-            <div className={`mt-4 ${p5 ? 'p5-onink' : ''}`}><LedgerStats /></div>
-          )}
-        </>
-      )}
-
-      {mode === 'accounts' && (
-        <div className="mt-4">
-          {parked && (
-            <div className="lk lk-stage mb-3.5 flex items-center gap-2">
-              <button type="button" className="lk-linkrow lk-s" onClick={() => { setEntryReq({ kind: 'resume', parked }); setParked(null); }}>
-                <LkIcon name="pen" size={18} /><span className="min-w-0 flex-1 truncate">还有一笔没记完，改完账户接着记</span><LkIcon name="right" size={17} sw={2.2} />
-              </button>
-              <button type="button" className="lk-iconbtn" aria-label="不记了" onClick={() => setParked(null)}><LkIcon name="x" size={18} /></button>
-            </div>
-          )}
-          <AccountBoard
-            $={$}
-            onTransfer={preset => setEntryReq({ kind: 'new', direction: 'transfer', ...preset })}
-            onAdjust={only => setAdjust({ only })}
-            onOpenEntry={openEntry}
-            onShowEntries={name => { setAccountFilter(name); setQuery(''); setView('list'); setMode('ledger'); }}
-          />
+          <button type="button" className="lk-iconbtn" aria-label="不记了" onClick={() => setParked(null)}><LkIcon name="x" size={18} /></button>
         </div>
       )}
+      <AccountBoard
+        $={$}
+        onTransfer={preset => setEntryReq({ kind: 'new', direction: 'transfer', ...preset })}
+        onAdjust={only => setAdjust({ only })}
+        onOpenEntry={openEntry}
+        onShowEntries={name => { setAccountFilter(name); setQuery(''); setView('list'); setMode('ledger'); }}
+      />
+    </>
+  ) : <AssetBoard />;
 
-      {mode === 'assets' && <div className="mt-4"><AssetBoard /></div>}
+  return (
+    <TabbedPage
+      name="ledger" label="记账、账户还是资产" value={mode} onPick={setMode} onBack={() => setCurrentPage('menu')} seed={261} className={channel === 'p3' ? '' : 'pb-8'}
+      items={[{ id: 'ledger', label: copyText('记账') }, { id: 'accounts', label: copyText('账户') }, { id: 'assets', label: copyText('资产') }]}
+      word={channel === 'p4' ? 'LEDGER SHOW' : 'ledger'}
+    >
+      {mode === 'ledger' && needsSetup && <SetupBanner onClick={() => setAdjust({})} />}
+      <LedgerBoard word={mode === 'ledger' ? 'LEDGER' : mode === 'accounts' ? 'ACCOUNT' : 'ASSETS'}>
+        <PagePanel name="ledger" value={mode} order={ORDER}>{pane}</PagePanel>
+      </LedgerBoard>
 
       {/* 落账庆祝：复用各频道「今日完成」演出，标题换「记账完成」 */}
       <LedgerSavedModal isOpen={!!savedNote} onClose={() => setSavedNote(null)} title={savedNote ?? ''} />
@@ -425,8 +330,6 @@ export const Ledger = () => {
         onConfirm={async () => { if (deleteTarget) await deleteLedgerEntry(deleteTarget.id); setDeleteTarget(null); }}
         onCancel={() => setDeleteTarget(null)}
       />
-    </motion.div>
-    </P5RPage>
-    </P3RPage>
+    </TabbedPage>
   );
 };

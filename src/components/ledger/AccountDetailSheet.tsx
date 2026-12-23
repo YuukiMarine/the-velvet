@@ -12,7 +12,7 @@ import { useAppStore, toLocalDateKey } from '@/store';
 import { SheetModal } from '@/components/SheetModal';
 import { LedgerRow } from '@/components/ledger/LedgerRow';
 import { LkIcon, accountIcon } from '@/components/ledger/ui/icons';
-import { LkBar, LkBtn, LkIc, cx } from '@/components/ledger/ui/parts';
+import { LkBar, LkBtn, LkGroup, LkIc, cx } from '@/components/ledger/ui/parts';
 import { LkPop } from '@/components/ledger/ui/Pop';
 import { showLkToast } from '@/components/ledger/ui/toast';
 import { accountTone, creditInfo, kindMeta, type AccountBalance } from '@/utils/ledgerAccounts';
@@ -161,11 +161,11 @@ export function AccountDetailSheet({ detail: live, $, onClose, onEdit, onTransfe
                 <b className="text-[14px]">最近的流水</b>
                 <button type="button" className="lk-link" onClick={() => onShowEntries(a.name)}>全部 {mine.length} 笔<LkIcon name="right" size={15} sw={2.2} /></button>
               </div>
-              <div className="lk-list lk-s"><div className="lk-rows">
+              <LkGroup>
                 {mine.slice(0, RECENT_LIMIT).map(e => (
                   <div key={e.id}><LedgerRow entry={e} $={$} book={book} perspective={a.name} lead={shortDay(e.date, today)} onOpen={onOpenEntry} /></div>
                 ))}
-              </div></div>
+              </LkGroup>
             </div>
           )}
         </div>

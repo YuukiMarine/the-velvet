@@ -1,16 +1,15 @@
 /**
- * AccountBoard — 记账的「账户」页（第 38 批 k；批 s 换成和流水同一种行）。
+ * AccountBoard — 记账的「账户」页（第 38 批 k；和流水同一种行，顶上和记账页同一块钱牌）。
  *
  * 以前只有一串「渠道」名字，卡一多就没法管：分不清同一家银行的两张卡、还信用卡只能记成支出、
  * 想看某张卡花了多少得自己在流水里找。现在每个账户一行：
- *   · 顶上是净资产 = 手里的钱 − 欠的钱；
+ *   · 顶上是净资产 = 手里的钱 − 欠的钱，下面「添加账户 / 转账 / 对账」；
  *   · 按类型分组（储蓄卡 / 网络钱包 / 现金 / 信用账户 / 其它），各带余额；信用账户显示欠多少、额度用了几成、几天后还款；
  *   · 点一个账户看它最近的流水，就地转账 / 还款 / 对账 / 编辑（AccountDetailSheet）；顺序在「调整顺序」里拖；
  *   · 没填账户的老流水归在「未分配」，可以整批归到一个账户。
  * 账户和流水一样只存在这台设备上，不上传，跟着本地备份走。
  */
-import { useMemo, useState, type ReactNode } from 'react';
-import { motion } from 'motion/react';
+import { useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { AccountDetailSheet } from '@/components/ledger/AccountDetailSheet';
@@ -18,8 +17,10 @@ import { AccountEditSheet, type AccountEditRequest } from '@/components/ledger/A
 import { AccountOrderPop } from '@/components/ledger/AccountOrderPop';
 import { AccountPop } from '@/components/ledger/ui/AccountPop';
 import { LkIcon, accountIcon } from '@/components/ledger/ui/icons';
-import { LkBar, LkBtn, LkIc } from '@/components/ledger/ui/parts';
+import { LkBar, LkBtn, LkGroup, LkIc } from '@/components/ledger/ui/parts';
+import { Split, Wallet } from '@/components/ledger/wallet/Wallet';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { copyText } from '@/i18n/core';
 import { fmtMoney, fmtSigned, roundMoney } from '@/utils/ledgerFormat';
 import {
   ACCOUNT_KINDS, UNASSIGNED_LABEL, accountSubline, accountTone, creditInfo, isDebtKind, kindMeta, summarizeBalances, type AccountBalance,
@@ -90,8 +91,8 @@ export function AccountBoard({ $, onTransfer, onAdjust, onOpenEntry, onShowEntri
           <span className="t1">{a.name}</span>
           {about && <span className="t2 lk-tn">{about}</span>}
           {credit?.usedRatio != null && (
-            <span className="mt-1.5 flex items-center gap-2 pb-0.5">
-              <LkBar className="thin flex-1" value={credit.usedRatio} tone={credit.usedRatio >= 0.9 ? 'bad' : credit.usedRatio >= 0.7 ? 'warn' : undefined} />
+            <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 pb-0.5">
+              <LkBar className="thin flex-[1_0_60px]" value={credit.usedRatio} tone={credit.usedRatio >= 0.9 ? 'bad' : credit.usedRatio >= 0.7 ? 'warn' : undefined} />
               <span className="lk-tn flex-none text-[11.5px] font-semibold" style={{ color: 'var(--lk-sub)' }}>还能用 {$}{fmtMoney(Math.max(0, credit.available ?? 0))}</span>
             </span>
           )}
@@ -100,60 +101,44 @@ export function AccountBoard({ $, onTransfer, onAdjust, onOpenEntry, onShowEntri
       </button>
     );
   };
-  const list = (children: ReactNode) => <div className="lk-list lk-s"><div className="lk-rows">{children}</div></div>;
+  const owed = sum.assets > 0 ? sum.debts / sum.assets : sum.debts > 0 ? 1 : 0;
 
   return (
     <div className="lk lk-stage space-y-3.5" data-testid="account-board">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-        className="lk-card lk-s" style={{ padding: '14px 18px 15px' }}
+      <Wallet
+        $={$} label={<>净资产</>} amount={sum.net} testId="account-net"
+        line={sum.debts > 0 ? { label: copyText('欠的钱'), value: sum.debts, hot: owed >= 0.7 } : { label: copyText('没有欠款') }}
+        gauge={{ big: `${Math.min(999, Math.round(owed * 100))}%`, small: copyText('欠款占比'), ratio: owed, hot: owed >= 0.7 }}
+        keys={[
+          { icon: 'plus', label: copyText('添加账户'), onTap: () => setEdit({ kind: 'new' }) },
+          { icon: 'swap', label: copyText('转账 / 还款'), onTap: () => onTransfer({}) },
+          { icon: 'scale', label: copyText('对账'), onTap: () => onAdjust() },
+        ]}
       >
-        <span className="lk-lbl">净资产<span className="ml-2 font-medium" style={{ color: 'var(--lk-mute)' }}>手里的钱 − 欠的钱</span></span>
-        <b className="lk-num lk-balance" style={{ color: sum.net < 0 ? 'var(--lk-bad)' : 'var(--lk-ink)' }} data-testid="account-net">{fmtSigned(sum.net, $)}</b>
-        <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-[13px]" style={{ color: 'var(--lk-sub)' }}>
-          <span>手里的钱 <b className="lk-strong lk-tn">{$}{fmtMoney(sum.assets)}</b></span>
-          <span>欠的钱 <b className="lk-strong lk-tn" style={sum.debts > 0 ? { color: 'var(--lk-bad)' } : undefined}>{$}{fmtMoney(sum.debts)}</b></span>
-        </div>
-      </motion.div>
-
-      <div className="lk-btns three">
-        <LkBtn size="sm" icon="plus" onClick={() => setEdit({ kind: 'new' })}>添加账户</LkBtn>
-        <LkBtn size="sm" icon="swap" onClick={() => onTransfer({})}>转账 / 还款</LkBtn>
-        <LkBtn size="sm" icon="scale" onClick={() => onAdjust()}>对账</LkBtn>
-      </div>
+        <Split $={$} parts={[{ label: <>手里的钱</>, value: sum.assets }, { label: <>欠的钱</>, value: sum.debts }]} />
+      </Wallet>
 
       {groups.map((g, gi) => {
         const t = roundMoney(g.items.reduce((s, b) => s + b.balance, 0));
         return (
-          <motion.section
-            key={g.kind} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.04 + gi * 0.05, type: 'spring', stiffness: 380, damping: 30 }}
-          >
-            <div className="lk-dayhead"><b>{kindMeta(g.kind).label}</b><span className="lk-tn">{balanceText({ isDebt: isDebtKind(g.kind), balance: t }, $)}</span></div>
-            {list(g.items.map(row))}
-          </motion.section>
+          <LkGroup key={g.kind} i={gi} name={kindMeta(g.kind).label} sums={g.items.length > 1 && <span><i>{balanceText({ isDebt: isDebtKind(g.kind), balance: t }, $)}</i></span>}>{g.items.map(row)}</LkGroup>
         );
       })}
 
       {(unassigned || stray.length > 0) && (
-        <section>
-          <div className="lk-dayhead"><b>没归到账户的</b></div>
-          {list(<>
-            {unassigned && (
-              <div className="lk-li" data-account-row="">
-                <LkIc name="other" tone="book" />
-                <span className="mid"><span className="t1">{UNASSIGNED_LABEL}</span><span className="t2">{unassignedCount} 笔没填账户的流水</span></span>
-                <span className="flex flex-none flex-col items-end gap-1">
-                  <b className={`am lk-tn ${unassigned.balance < 0 ? 'bad' : ''}`}>{fmtSigned(unassigned.balance, $)}</b>
-                </span>
-                <LkBtn size="xs" onClick={() => setAssignOpen(true)}>归到账户</LkBtn>
-              </div>
-            )}
-            {stray.map(b => (
-              <div key={b.name} className="lk-li"><LkIc name="other" tone="book" /><span className="mid"><span className="t1">{b.name}</span></span><b className="am lk-tn">{fmtSigned(b.balance, $)}</b></div>
-            ))}
-          </>)}
-        </section>
+        <LkGroup i={groups.length} name={<>没归到账户的</>}>
+          {unassigned && (
+            <div className="lk-li" data-account-row="">
+              <LkIc name="other" tone="book" />
+              <span className="mid"><span className="t1">{UNASSIGNED_LABEL}</span><span className="t2">{unassignedCount} 笔没填账户的流水</span></span>
+              <b className={`am lk-tn ${unassigned.balance < 0 ? 'bad' : ''}`}>{fmtSigned(unassigned.balance, $)}</b>
+              <LkBtn size="xs" onClick={() => setAssignOpen(true)}>归到账户</LkBtn>
+            </div>
+          )}
+          {stray.map(b => (
+            <div key={b.name} className="lk-li"><LkIc name="other" tone="book" /><span className="mid"><span className="t1">{b.name}</span></span><b className="am lk-tn">{fmtSigned(b.balance, $)}</b></div>
+          ))}
+        </LkGroup>
       )}
 
       {(archivedList.length > 0 || canOrder) && (
@@ -166,7 +151,7 @@ export function AccountBoard({ $, onTransfer, onAdjust, onOpenEntry, onShowEntri
           {canOrder && <button type="button" className="lk-link" onClick={() => setOrdering(true)}><LkIcon name="grip" size={16} />调整顺序</button>}
         </div>
       )}
-      {showArchived && archivedList.length > 0 && list(archivedList.map(row))}
+      {showArchived && archivedList.length > 0 && <LkGroup>{archivedList.map(row)}</LkGroup>}
 
       <p className="lk-fine px-1">账户和流水一样只存在这台设备上，不会上传；换设备请用设置里的本地备份带走。</p>
 

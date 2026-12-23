@@ -8,8 +8,6 @@
 import { useRef } from 'react';
 import { motion } from 'motion/react';
 import { LkIcon } from '@/components/ledger/ui/icons';
-import { P4Flower } from '@/ui/p4Kit';
-import { useUiChannel } from '@/ui/useUiChannel';
 
 export function EntryBar({ text, onText, busy, onGo, onShot, shotBusy, hint }: {
   text: string;
@@ -23,9 +21,7 @@ export function EntryBar({ text, onText, busy, onGo, onShot, shotBusy, hint }: {
   /** 读图之后要说的一句（没读出来、没配视觉模型…） */
   hint: string | null;
 }) {
-  const p4 = useUiChannel() === 'p4';
   const file = useRef<HTMLInputElement>(null);
-  const word = busy ? '…' : '记一笔';
   return (
     <motion.section
       initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.21, type: 'spring', stiffness: 380, damping: 30 }}
@@ -52,11 +48,7 @@ export function EntryBar({ text, onText, busy, onGo, onShot, shotBusy, hint }: {
             }}
           />
         </div>
-        {p4 ? (
-          <button type="button" className="lk-flower" disabled={busy} onClick={onGo}><P4Flower size={64} color="var(--ui-accent)" /><span>{word}</span></button>
-        ) : (
-          <button type="button" className="lk-btn lk-s pri" disabled={busy} onClick={onGo}>{word}</button>
-        )}
+        <button type="button" className="lk-btn lk-s pri" disabled={busy} onClick={onGo}>{busy ? '…' : '记一笔'}</button>
       </div>
       {hint && <p role="status" className="lk-stage lk-fine mt-1.5 px-1">{hint}</p>}
     </motion.section>

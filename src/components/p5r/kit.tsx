@@ -782,11 +782,13 @@ export const P5Slab = ({ color = P5R.red, seed = 5, className, style, rot = 0 }:
 
 /** 页面壳：纯黑舞台（fixed 铺满）+ 低密度全局装饰；active=false 退化直通。
  *  大块红色构图交给各页面的「区块局部装饰」（zIndex:-1 沉底），这里只铺氛围。 */
-export const P5RPage = ({ children, className, active = true, decor = true }: {
+export const P5RPage = ({ children, className, active = true, decor = true, stars = true }: {
   children: ReactNode;
   className?: string;
   active?: boolean;
   decor?: boolean;
+  /** 背景里那三颗散星：页头自己有星、内容又排得满的页面关掉，免得从牌子后面露出半颗 */
+  stars?: boolean;
 }) => {
   // 用户开了背景图时不铺纯黑舞台：这层是不透明的 fixed z-0，
   // 铺上去就把它整块盖没了（红主题下"背景图片没反应"的根因）。
@@ -820,9 +822,13 @@ export const P5RPage = ({ children, className, active = true, decor = true }: {
             <P5Dots className="absolute" style={{ left: 0, top: 96, width: 90, height: 130 }} color="#57534c" />
             <P5Dots className="absolute" style={{ right: 0, bottom: '24%', width: 76, height: 150 }} dot={1.3} gap={8} color="#4a4741" />
             {/* 散落描边星（纯色暗灰 / 暗红） */}
-            <P5StarOutline size={30} color="#57534c" rot={-14} className="absolute" style={{ right: 24, top: '30%' }} />
-            <P5StarOutline size={20} color="var(--p5-red-dark, #5c0004)" rot={18} className="absolute" style={{ left: 14, top: '58%' }} />
-            <P5Star size={14} fill="#4a4741" rot={10} className="absolute" style={{ right: 52, bottom: '14%' }} />
+            {stars && (
+              <>
+                <P5StarOutline size={30} color="#57534c" rot={-14} className="absolute" style={{ right: 24, top: '30%' }} />
+                <P5StarOutline size={20} color="var(--p5-red-dark, #5c0004)" rot={18} className="absolute" style={{ left: 14, top: '58%' }} />
+                <P5Star size={14} fill="#4a4741" rot={10} className="absolute" style={{ right: 52, bottom: '14%' }} />
+              </>
+            )}
           </>
         )}
       </div>

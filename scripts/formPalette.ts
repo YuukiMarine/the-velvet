@@ -39,7 +39,7 @@ const formOfVar = (name: string): Form | null =>
     : /^--(?:p4|p4dec|m4|c4|q4|vs4|vl4|tv)-/.test(name) ? 'p4'
       : /^--(?:p5|m5|c5|q5|vs5|vl5|hd)-/.test(name) ? 'p5' : null;
 const formOfScope = (rest: string): Form | null => {
-  const m = /\[data-form="(p[345])"\]/.exec(rest) ?? /\.(?:m|c|q|vs-p|vl-p|dt-p|pg-p|rt-p|pt-p|mc-p|rc-p|aw-p|sk-p|kx-p|bw-p|hk-p|mt-p|mk-p|cz-p|cz|ly|ah-s|ah|cg|tgl-p|lt-p|wr-p|nf-p|wk-p|zt-p|p|tr-strip\.p)([345])(?![\w])/.exec(rest) ?? /\.p([345])-/.exec(rest);
+  const m = /\[data-form="(p[345])"\]/.exec(rest) ?? /\.(?:m|c|q|vs-p|vl-p|dt-p|pg-p|rt-p|pt-p|mc-p|rc-p|aw-p|sk-p|kx-p|bw-p|hk-p|mt-p|mk-p|cz-p|cz|ly|ah-s|ah|cg|tgl-p|lt-p|wr-p|nf-p|wk-p|zt-p|wl-p|p|tr-strip\.p)([345])(?![\w])/.exec(rest) ?? /\.p([345])-/.exec(rest);
   return m ? (m[1].startsWith('p') ? m[1] : `p${m[1]}`) as Form : null;
 };
 
@@ -101,6 +101,8 @@ export const collectFormPalette = (srcDir: string): FormPalette => {
   // ② 只写在 var(--x, 后备值) 里的默认值：同一个变量有几种后备时取用得最多的
   const seen = new Map<string, Map<string, number>>();
   for (const file of files(srcDir, /\.(?:css|tsx?)$/)) {
+    // 生成出来的那份自己不算，不然要跑两遍才稳定
+    if (/themepack\/formPalette\.ts$/.test(file.replace(/\\/g, '/'))) continue;
     const text = readFileSync(file, 'utf8');
     for (const m of text.matchAll(/var\(\s*(--[\w-]+)\s*,/g)) {
       if (!formOfVar(m[1])) continue;

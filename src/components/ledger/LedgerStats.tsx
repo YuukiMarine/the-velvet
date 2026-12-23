@@ -1,120 +1,55 @@
 /**
- * LedgerStats — F5 心相记账「统计」视图（按生活场景类目重做）。
+ * LedgerStats — 记账的「统计」。
  *
- * 收支总览 · 预算对比 · 类目占比（甜甜圈环）· 环比上月 · 月度趋势 · 各账户支出 · 收入构成。
- * 口径（第 38 批 k，见 utils/ledgerMath）：支出已冲减退款 / 报销；转账（含还信用卡）和对账不算收支。
- * 轻量自绘（CSS/SVG），不引 recharts；无数据板块自动隐藏。
- * 月末「让伊戈尔结算」入口在此（Markdown 报告 + 不超预算 +10SP）。
+ * 一期一期看：收支三格 · 预算 · 支出类目 · 环比 · 近 6 期 · 各账户支出 · 收入构成；没有数据的那块不出现。
+ * 每块都用流水那种行（ui/parts 的 LkGroup + ui/rows.css），所以样子跟着频道走；条的长短一律是「占这一期的多少」。
+ * 口径（见 utils/ledgerMath）：支出已冲减退款 / 报销；转账（含还信用卡）和对账不算收支。
+ * 「让伊戈尔结算」的入口在这儿，那张表是 SettleSheet。
  */
-import { useEffect, useMemo, useState } from 'react';
-import { motion } from 'motion/react';
-import { LkIcon } from '@/components/ledger/ui/icons';
-import { Mark } from '@/ui/Mark';
-import { useAppStore, toLocalDateKey } from '@/store';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { SheetModal } from '@/components/SheetModal';
-import { SegmentTabs } from '@/components/SegmentTabs';
-import { catMeta, CATEGORY_KEYS, sym, fmtMoney, fmtSigned, roundMoney } from '@/utils/ledgerFormat';
-import { nextPeriod, periodOf, prevPeriod, type LedgerPeriod } from '@/utils/ledgerPeriods';
-import { buildSettlementData, generateSettlement, settleRange, shiftSettleAnchor, type SettleScope, type SettlementResult } from '@/utils/ledgerSettlement';
-import { renderMarkdown } from '@/utils/markdown';
-import { Donut } from '@/components/ledger/Donut';
-import { entriesWithin, expenseOf, isRefund, sumExpense, sumIncome } from '@/utils/ledgerMath';
-import { UNASSIGNED_LABEL, isDebtKind } from '@/utils/ledgerAccounts';
+import { SettleSheet } from '@/components/ledger/SettleSheet';
+import { LkIcon, accountIcon, type LkIconName } from '@/components/ledger/ui/icons';
+import { LkBar, LkBtn, LkGroup, LkIc, LkSums } from '@/components/ledger/ui/parts';
+import { useAppStore, toLocalDateKey } from '@/store';
 import type { LedgerEntry, LedgerExpenseType } from '@/types';
-import DOMPurify from 'dompurify';
+import { Mark } from '@/ui/Mark';
+import { UNASSIGNED_LABEL, isDebtKind } from '@/utils/ledgerAccounts';
+import { catMeta, CATEGORY_KEYS, INCOME_META, sym, fmtMoney, roundMoney } from '@/utils/ledgerFormat';
+import { entriesWithin, expenseOf, isRefund, sumExpense, sumIncome } from '@/utils/ledgerMath';
+import { nextPeriod, periodOf, prevPeriod, type LedgerPeriod } from '@/utils/ledgerPeriods';
 
-function Card({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
-      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-      className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm p-4"
-    >
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-bold text-gray-800 dark:text-white">{title}</h3>
-        {action}
-      </div>
-      {children}
-    </motion.div>
-  );
-}
+const mdOf = (k: string) => { const [, m, d] = k.split('-'); return `${Number(m)}/${Number(d)}`; };
+const pctOf = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
 
-/** 极值小卡（最贵一笔 / 最贵一天 / 日均 等）。 */
-function Stat({ label, main, sub, tone }: { label: string; main: string; sub?: string; tone?: string }) {
+/** 一行：图标、名字（跟着百分比）、一根条、右边的数 */
+function Share({ icon, tone, name, part, whole, $ }: { icon: LkIconName; tone?: string; name: ReactNode; part: number; whole: number; $: string }) {
   return (
-    <div className="rounded-xl bg-gray-50 dark:bg-gray-800/60 p-2.5 min-w-0">
-      <div className="text-[10px] text-gray-400">{label}</div>
-      <div className={`text-sm font-black tabular-nums truncate ${tone ?? 'text-gray-800 dark:text-white'}`}>{main}</div>
-      {sub && <div className="text-[10px] text-gray-400 dark:text-gray-500 truncate">{sub}</div>}
-    </div>
-  );
-}
-const mdLabel = (dateKey: string) => { const [, m, d] = dateKey.split('-'); return `${Number(m)}/${Number(d)}`; };
-
-function BarRow({ label, amount, max, $ }: { label: string; amount: number; max: number; $: string }) {
-  const pct = max > 0 ? Math.max(2, (amount / max) * 100) : 0;
-  return (
-    <div className="flex items-center gap-2 text-xs">
-      <span className="w-16 flex-shrink-0 truncate text-gray-600 dark:text-gray-300">{label}</span>
-      <div className="flex-1 h-2 rounded-full bg-gray-100 dark:bg-gray-700/50 overflow-hidden">
-        <div className="h-full rounded-full bg-primary/70" style={{ width: `${pct}%` }} />
-      </div>
-      <span className="w-16 flex-shrink-0 text-right tabular-nums text-gray-500 dark:text-gray-400">{$}{fmtMoney(amount)}</span>
+    <div className="lk-li">
+      <LkIc name={icon} tone={tone ?? 'other'} />
+      <span className="mid">
+        <span className="t1">{name}<small className="lk-tn">{pctOf(part, whole)}%</small></span>
+        <LkBar value={whole > 0 ? Math.max(0.02, part / whole) : 0} className="thin" />
+      </span>
+      <b className="am lk-tn">{$}{fmtMoney(part)}</b>
     </div>
   );
 }
 
 export function LedgerStats() {
   // budgets 只为订阅：getBudget 读的是它
-  const { settings, ledgerEntries, ledgerAccounts, rules, getBudget, claimLedgerBudgetBonus, claimLedgerChallengeBonus } = useAppStore(useShallow(s => ({
-    settings: s.settings, ledgerEntries: s.ledgerEntries, ledgerAccounts: s.ledgerAccounts, rules: s.ledgerCycleRules, budgets: s.budgets,
-    getBudget: s.getBudget, claimLedgerBudgetBonus: s.claimLedgerBudgetBonus, claimLedgerChallengeBonus: s.claimLedgerChallengeBonus,
+  const { settings, ledgerEntries, ledgerAccounts, rules, getBudget } = useAppStore(useShallow(s => ({
+    settings: s.settings, ledgerEntries: s.ledgerEntries, ledgerAccounts: s.ledgerAccounts, rules: s.ledgerCycleRules, budgets: s.budgets, getBudget: s.getBudget,
   })));
   const $ = sym(settings.currency);
   const todayKey = toLocalDateKey();
   const current = periodOf(rules, todayKey);
   // 看的是哪一期：记那一期里的一天，切法怎么变都能重新落到对的那一期上
   const [anchor, setAnchor] = useState(todayKey);
+  const [settleOpen, setSettleOpen] = useState(false);
   const period = useMemo(() => periodOf(rules, anchor), [rules, anchor]);
   const prevP = useMemo(() => prevPeriod(rules, period), [rules, period]);
-  const word = period.monthly ? '本月' : '本期';
-  const prevWord = period.monthly ? '上月' : '上期';
-  const mdOf = (k: string) => { const [, m, d] = k.split('-'); return `${Number(m)}/${Number(d)}`; };
-  // 结算（周/月，独立于上方统计月份）
-  const [settleOpen, setSettleOpen] = useState(false);
-  const [settleScope, setSettleScope] = useState<SettleScope>('month');
-  const [settleAnchor, setSettleAnchor] = useState(() => toLocalDateKey());
-  const [settleBusy, setSettleBusy] = useState(false);
-  const [settleResult, setSettleResult] = useState<SettlementResult | null>(null);
-  const [bonus, setBonus] = useState(false);
-  const [challengeWon, setChallengeWon] = useState<number | null>(null);
-
-  const settleData = useMemo(() => {
-    const [, end] = settleRange(settleScope, settleAnchor, rules);
-    return buildSettlementData(ledgerEntries, settleScope, settleAnchor, getBudget(periodOf(rules, end).key)?.monthlyLimit, settings.currency, rules);
-  }, [ledgerEntries, settleScope, settleAnchor, getBudget, settings.currency, rules]);
-  const settlePeriod = periodOf(rules, settleAnchor);
-
-  const atCurrentPeriod = settleData.rangeEnd >= todayKey;
-
-  const openSettle = () => { setSettleScope('month'); setSettleAnchor(toLocalDateKey()); setSettleOpen(true); };
-
-  // 打开 / 切换周期时重新生成（含 +10SP 月度奖励，仅月范围）
-  useEffect(() => {
-    if (!settleOpen) return;
-    let cancelled = false;
-    (async () => {
-      setSettleBusy(true);
-      setSettleResult(null);
-      setBonus(settleScope === 'month' ? await claimLedgerBudgetBonus(settlePeriod.key) : false);
-      setChallengeWon(settleScope === 'month' ? await claimLedgerChallengeBonus(settlePeriod.key) : null);
-      const r = await generateSettlement(settleData, settings);
-      if (!cancelled) { setSettleResult(r); setSettleBusy(false); }
-    })();
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settleOpen, settleScope, settleAnchor]);
+  const monthly = period.monthly;
 
   const s = useMemo(() => {
     const rowsOf = (p: LedgerPeriod) => entriesWithin(ledgerEntries, p.start, p.end);
@@ -127,16 +62,13 @@ export function LedgerStats() {
     const prevExp = prev.filter(e => e.direction === 'expense');
     const curExp = cur.filter(e => e.direction === 'expense');
     const curInc = cur.filter(e => e.direction === 'income');
-
     const totalExpense = sumExpense(cur);
     const totalIncome = sumIncome(cur);
-    const prevExpense = sumExpense(prev);
 
     const byCat = CATEGORY_KEYS
       .map(k => ({ key: k, amount: net(ofCat(curExp, k)) }))
       .filter(x => x.amount > 0)
       .sort((a, b) => b.amount - a.amount);
-
     const movers = CATEGORY_KEYS
       .map(k => ({ key: k, delta: roundMoney(net(ofCat(curExp, k)) - net(ofCat(prevExp, k))) }))
       .filter(x => x.delta !== 0)
@@ -151,287 +83,120 @@ export function LedgerStats() {
     const debtNames = new Set(ledgerAccounts.filter(a => isDebtKind(a.kind)).map(a => a.name));
     const repaid = sum(cur.filter(e => e.direction === 'transfer' && !!e.toChannel && debtNames.has(e.toChannel)));
     const refunded = sum(curExp.filter(isRefund));
-
     const incomeLabor = sum(curInc.filter(e => e.incomeType === 'labor'));
 
-    return { totalExpense, totalIncome, prevExpense, byCat, movers, byChannel, repaid, refunded, incomeLabor, incomeOther: roundMoney(totalIncome - incomeLabor) };
+    return { totalExpense, totalIncome, prevExpense: sumExpense(prev), byCat, movers, byChannel, repaid, refunded, incomeLabor, incomeOther: roundMoney(totalIncome - incomeLabor) };
   }, [ledgerEntries, ledgerAccounts, period, prevP]);
 
+  // 六根柱子以「现在这一期」收尾，点哪根亮哪根、柱子不动；翻到更早以前才跟着往回挪
+  const currentStart = current.start;
   const trend = useMemo(() => {
-    const six: LedgerPeriod[] = [period];
-    while (six.length < 6) six.unshift(prevPeriod(rules, six[0]));
-    return six.map(p => ({ period: p, expense: sumExpense(ledgerEntries, p.start, p.end) }));
-  }, [ledgerEntries, period, rules]);
+    const back = (last: LedgerPeriod) => { const six = [last]; while (six.length < 6) six.unshift(prevPeriod(rules, six[0])); return six; };
+    const recent = back(periodOf(rules, currentStart));
+    return (recent.some(p => p.key === period.key) ? recent : back(period)).map(p => ({ period: p, expense: sumExpense(ledgerEntries, p.start, p.end) }));
+  }, [ledgerEntries, period, rules, currentStart]);
 
   const budgetRow = getBudget(period.key);
   const budget = budgetRow?.monthlyLimit;
   const savingsGoal = budgetRow?.savingsGoal;
   const over = budget != null && s.totalExpense > budget;
-  const progress = budget ? s.totalExpense / budget : 0;
-  const momPct = s.prevExpense > 0 ? ((s.totalExpense - s.prevExpense) / s.prevExpense) * 100 : null;
+  const used = budget ? s.totalExpense / budget : 0;
+  const delta = roundMoney(s.totalExpense - s.prevExpense);
   const maxTrend = Math.max(1, ...trend.map(t => t.expense));
-  const maxCh = Math.max(1, ...s.byChannel.map(c => c.amount));
   const hasAny = s.totalExpense > 0 || s.totalIncome > 0;
+  const iconOf = (name: string): LkIconName => { const a = ledgerAccounts.find(x => x.name === name); return a ? accountIcon(a) : 'other'; };
 
   return (
-    <div className="space-y-3">
-      {/* 月份导航 */}
-      <div className="flex items-center justify-between">
-        <button onClick={() => setAnchor(prevP.start)} aria-label="上一期" className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700">‹</button>
-        <span className="text-sm font-bold text-gray-800 dark:text-white tabular-nums">{period.label}</span>
-        <button
-          onClick={() => setAnchor(nextPeriod(rules, period).start)}
-          disabled={period.start >= current.start}
-          aria-label="下一期"
-          className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-30"
-        >›</button>
+    <div className="lk lk-stage space-y-3.5">
+      <div className="lk-mbar">
+        <button type="button" className="nav lk-s" aria-label="上一期" onClick={() => setAnchor(prevP.start)}><LkIcon name="left" size={19} sw={2.2} /></button>
+        <div className="mid"><b className="lk-tn">{period.label}</b>{s.refunded > 0 && <span className="lk-tn">已冲掉退款 / 报销 {$}{fmtMoney(s.refunded)}</span>}</div>
+        <button type="button" className="nav lk-s" aria-label="下一期" disabled={period.start >= current.start} onClick={() => setAnchor(nextPeriod(rules, period).start)}><LkIcon name="right" size={19} sw={2.2} /></button>
       </div>
 
-      {/* 收支总览 */}
-      <Card title={`${word}收支`}>
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <div>
-            <div className="text-xs text-gray-400">支出</div>
-            <div className="text-base font-black text-gray-800 dark:text-white tabular-nums">{$}{fmtMoney(s.totalExpense)}</div>
-          </div>
-          <div>
-            <div className="text-xs text-gray-400">收入</div>
-            <div className="text-base font-black text-emerald-500 tabular-nums">{$}{fmtMoney(s.totalIncome)}</div>
-          </div>
-          <div>
-            <div className="text-xs text-gray-400">结余</div>
-            <div className={`text-base font-black tabular-nums ${s.totalIncome - s.totalExpense < 0 ? 'text-rose-500' : 'text-gray-800 dark:text-white'}`}>
-              {fmtSigned(s.totalIncome - s.totalExpense, $)}
-            </div>
-          </div>
-        </div>
-        {s.refunded > 0 && (
-          <div className="mt-2 text-center text-[11px] text-gray-400 dark:text-gray-500">支出里已冲掉退款 / 报销 {$}{fmtMoney(s.refunded)}；转账、还款不算收支。</div>
-        )}
-      </Card>
+      <LkSums $={$} spent={s.totalExpense} earned={s.totalIncome} />
 
-      {hasAny && (
-        <button
-          onClick={openSettle}
-          className="w-full py-3 rounded-2xl text-sm font-bold bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-md active:scale-[0.98]"
-        >
-          <Mark inline name="orb" /> 让伊戈尔结算（周 / 月）
-        </button>
+      {hasAny ? (
+        <LkBtn tone="pri" onClick={() => setSettleOpen(true)}><Mark name="orb" size={19} />让伊戈尔结算（周 / 月）</LkBtn>
+      ) : (
+        <div className="lk-empty"><LkIcon name="scale" size={34} sw={1.5} /><span>{monthly ? '这个月还没有记录。' : '这一期还没有记录。'}</span></div>
       )}
 
-      {!hasAny && <div className="text-center text-sm text-gray-400 py-8">{period.monthly ? '这个月还没有记录。' : '这一期还没有记录。'}</div>}
-
-      {/* 预算对比 */}
       {budget != null && (
-        <Card title={`${word}预算`}>
-          <div className="flex items-baseline justify-between mb-2 text-sm">
-            <span className="text-gray-500 dark:text-gray-400">已花 <b className="text-gray-800 dark:text-gray-100 tabular-nums">{$}{fmtMoney(s.totalExpense)}</b> / {$}{fmtMoney(budget)}</span>
-            <span className={`font-bold ${over ? 'text-rose-500' : 'text-emerald-500'}`}>
-              {over ? `超 ${$}${fmtMoney(s.totalExpense - budget)}` : `剩 ${$}${fmtMoney(budget - s.totalExpense)}`}
-            </span>
-          </div>
-          <div className="h-2.5 rounded-full bg-gray-100 dark:bg-gray-700 overflow-hidden">
-            <div className={`h-full rounded-full ${over ? 'bg-rose-500' : progress >= 0.8 ? 'bg-amber-400' : 'bg-emerald-500'}`} style={{ width: `${Math.min(100, progress * 100)}%` }} />
+        <LkGroup i={1} name={monthly ? <>本月预算</> : <>本期预算</>} sums={<span>{over ? '超' : '剩'}<i>{$}{fmtMoney(Math.abs(budget - s.totalExpense))}</i></span>}>
+          <div className="lk-li">
+            <LkIc name="target" tone={over ? 'fun' : 'transport'} className={over ? 'hot' : undefined} />
+            <span className="mid"><span className="t1">已花<small className="lk-tn">{pctOf(s.totalExpense, budget)}%</small></span><LkBar value={used} tone={over ? 'bad' : used >= 0.8 ? 'warn' : undefined} className="thin" /></span>
+            <span className="lst-two"><b className={`am lk-tn ${over ? 'bad' : ''}`}>{$}{fmtMoney(s.totalExpense)}</b><small className="lk-tn">共 {$}{fmtMoney(budget)}</small></span>
           </div>
           {savingsGoal != null && savingsGoal > 0 && (
-            <div className="mt-2 pt-2 border-t border-gray-50 dark:border-gray-700/40 flex items-baseline justify-between text-xs">
-              <span className="text-gray-500 dark:text-gray-400"><Mark inline name="trophy" /> 省钱挑战 · 想省</span>
-              <span className="font-bold tabular-nums text-emerald-500">{$}{fmtMoney(savingsGoal)}</span>
+            <div className="lk-li">
+              <LkIc name="pig" tone="in" /><span className="mid"><span className="t1">省钱挑战</span><span className="t2">这一期想省下的</span></span><b className="am lk-tn">{$}{fmtMoney(savingsGoal)}</b>
             </div>
           )}
-        </Card>
+        </LkGroup>
       )}
 
-      {/* 类目占比 甜甜圈 */}
       {s.byCat.length > 0 && (
-        <Card title="支出类目">
-          <div className="flex items-center gap-4">
-            <Donut segments={s.byCat.map(c => ({ value: c.amount, color: catMeta(c.key).hex }))} total={s.totalExpense} variant="card" track={false}>
-              <span className="text-[10px] text-gray-400">支出</span>
-              <span className="text-sm font-black text-gray-800 dark:text-white tabular-nums">{$}{fmtMoney(s.totalExpense)}</span>
-            </Donut>
-            <div className="flex-1 min-w-0 space-y-1.5">
-              {s.byCat.map(c => (
-                <div key={c.key} className="flex items-center gap-1.5 text-xs">
-                  <span className={`w-2 h-2 rounded-full flex-shrink-0 ${catMeta(c.key).dot}`} />
-                  <span className="text-gray-600 dark:text-gray-300 truncate">{catMeta(c.key).label}</span>
-                  <span className="ml-auto tabular-nums text-gray-400">{Math.round((c.amount / s.totalExpense) * 100)}%</span>
-                  <span className="w-12 text-right tabular-nums text-gray-500 dark:text-gray-400">{$}{fmtMoney(c.amount)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </Card>
+        <LkGroup i={2} name={<>支出类目</>} note={<>共 {s.byCat.length} 类</>}>
+          {s.byCat.map(c => <Share key={c.key} icon={c.key} tone={c.key} name={catMeta(c.key).label} part={c.amount} whole={s.totalExpense} $={$} />)}
+        </LkGroup>
       )}
 
-      {/* 环比上月 */}
       {(s.totalExpense > 0 || s.prevExpense > 0) && (
-        <Card title={`环比${prevWord}`}>
-          <div className="flex items-baseline gap-2 text-sm">
-            <span className="text-gray-500 dark:text-gray-400">{word}支出</span>
-            <span className="text-lg font-black text-gray-800 dark:text-white tabular-nums">{$}{fmtMoney(s.totalExpense)}</span>
-            {momPct != null && (
-              <span className={`text-xs font-bold ${momPct > 0 ? 'text-rose-500' : 'text-emerald-500'}`}>
-                {momPct > 0 ? '↑' : '↓'}{Math.abs(Math.round(momPct))}%
-              </span>
-            )}
-            <span className="text-xs text-gray-400 ml-auto">{prevWord} {$}{fmtMoney(s.prevExpense)}</span>
+        <LkGroup i={3} name={monthly ? <>环比上月</> : <>环比上期</>} sums={<span>{monthly ? '上月' : '上期'}<i>{$}{fmtMoney(s.prevExpense)}</i></span>}>
+          <div className="lk-li">
+            <LkIc name={delta > 0 ? 'up' : delta < 0 ? 'down' : 'swap'} tone={delta > 0 ? 'fun' : 'in'} className={delta > 0 ? 'hot' : undefined} />
+            <span className="mid"><span className="t1">{delta > 0 ? '花得更多了' : delta < 0 ? '花得更少了' : '一样多'}</span></span>
+            <span className="lst-two">
+              <b className={`am lk-tn ${delta > 0 ? 'bad' : ''}`}>{delta > 0 ? '+' : delta < 0 ? '−' : ''}{$}{fmtMoney(delta)}</b>
+              {s.prevExpense > 0 && <small className="lk-tn">{delta > 0 ? '多' : '少'} {Math.abs(pctOf(delta, s.prevExpense))}%</small>}
+            </span>
           </div>
-          {s.movers.length > 0 && (
-            <div className="space-y-1 mt-2 pt-2 border-t border-gray-50 dark:border-gray-700/40">
-              {s.movers.map(m => (
-                <div key={m.key} className="flex items-center gap-1.5 text-xs">
-                  <span className="flex items-center gap-1 text-gray-600 dark:text-gray-300"><LkIcon name={m.key} size={14} />{catMeta(m.key).label}</span>
-                  <span className={`ml-auto font-semibold tabular-nums ${m.delta > 0 ? 'text-rose-500' : 'text-emerald-500'}`}>
-                    {m.delta > 0 ? '+' : '−'}{$}{fmtMoney(m.delta)}
-                  </span>
-                </div>
-              ))}
+          {s.movers.map(m => (
+            <div key={m.key} className="lk-li">
+              <LkIc name={m.key} tone={m.key} /><span className="mid"><span className="t1">{catMeta(m.key).label}</span></span>
+              <b className={`am lk-tn ${m.delta > 0 ? 'bad' : ''}`}>{m.delta > 0 ? '+' : '−'}{$}{fmtMoney(m.delta)}</b>
             </div>
-          )}
-        </Card>
+          ))}
+        </LkGroup>
       )}
 
-      {/* 月度趋势 */}
       {trend.some(t => t.expense > 0) && (
-        <Card title="近 6 期支出">
-          <div className="flex items-end justify-between gap-1.5 h-28">
-            {trend.map(t => {
-              const h = (t.expense / maxTrend) * 100;
-              const isCur = t.period.key === period.key;
-              return (
-                <div key={t.period.key} className="flex-1 flex flex-col items-center justify-end gap-1 h-full">
-                  <span className="text-[10px] tabular-nums text-gray-400">{t.expense > 0 ? fmtMoney(t.expense) : ''}</span>
-                  <div className={`w-full rounded-t ${isCur ? 'bg-primary' : 'bg-primary/35'}`} style={{ height: `${t.expense > 0 ? Math.max(h, 4) : 0}%` }} />
-                  <span className={`text-[10px] ${isCur ? 'text-primary font-bold' : 'text-gray-400'}`}>{t.period.monthly ? `${Number(t.period.key.slice(5))}月` : mdOf(t.period.start)}</span>
-                </div>
-              );
-            })}
+        <LkGroup i={4} name={<>近 6 期支出</>} note="点一根看那一期" className="lst-chart">
+          <div className="lst-cols" role="group" aria-label="近 6 期支出">
+            {trend.map((t, i) => (
+              <button
+                key={t.period.key} type="button" aria-pressed={t.period.key === period.key} aria-label={`${t.period.label}，支出 ${$}${fmtMoney(t.expense)}`}
+                style={{ '--h': t.expense > 0 ? Math.max(0.04, t.expense / maxTrend).toFixed(3) : 0, '--i': i } as CSSProperties}
+                onClick={() => setAnchor(t.period.start)}
+              >
+                <span className="lk-tn">{t.expense > 0 ? fmtMoney(Math.round(t.expense)) : ''}</span><i /><b className="lk-tn">{t.period.monthly ? <>{Number(t.period.key.slice(5))}月</> : mdOf(t.period.start)}</b>
+              </button>
+            ))}
           </div>
-        </Card>
+        </LkGroup>
       )}
 
-      {/* 各账户支出 */}
       {(s.byChannel.length > 0 || s.repaid > 0) && (
-        <Card title="各账户支出">
-          <div className="space-y-2">
-            {s.byChannel.map(c => <BarRow key={c.name} label={c.name} amount={c.amount} max={maxCh} $={$} />)}
-          </div>
+        <LkGroup i={5} name={<>各账户支出</>}>
+          {s.byChannel.map(c => <Share key={c.name} icon={iconOf(c.name)} tone="acct" name={c.name} part={c.amount} whole={s.totalExpense} $={$} />)}
           {s.repaid > 0 && (
-            <div className={`${s.byChannel.length > 0 ? 'mt-2 pt-2 border-t border-gray-50 dark:border-gray-700/40 ' : ''}flex items-baseline justify-between text-xs`}>
-              <span className="text-gray-500 dark:text-gray-400">{word}还款 <span className="text-gray-400">不算支出</span></span>
-              <span className="font-bold tabular-nums text-gray-700 dark:text-gray-200">{$}{fmtMoney(s.repaid)}</span>
-            </div>
+            <div className="lk-li book"><LkIc name="swap" tone="book" className="off" /><span className="mid"><span className="t1">{monthly ? '本月还款' : '本期还款'}<small>不算支出</small></span></span><b className="am move lk-tn">{$}{fmtMoney(s.repaid)}</b></div>
           )}
-        </Card>
+        </LkGroup>
       )}
 
-      {/* 收入构成 */}
       {s.totalIncome > 0 && (
-        <Card title="收入构成">
-          <div className="space-y-2">
-            <BarRow label="劳动所得" amount={s.incomeLabor} max={s.totalIncome} $={$} />
-            <BarRow label="其它收入" amount={s.incomeOther} max={s.totalIncome} $={$} />
-          </div>
-        </Card>
+        <LkGroup i={6} name={<>收入构成</>}>
+          <Share icon="coin" tone="in" name={INCOME_META.labor.label} part={s.incomeLabor} whole={s.totalIncome} $={$} />
+          <Share icon="spark" tone="in" name={INCOME_META.other.label} part={s.incomeOther} whole={s.totalIncome} $={$} />
+        </LkGroup>
       )}
 
-      {/* 心相结算（周 / 月，图文 + 回望 + 建议） */}
-      <SheetModal isOpen={settleOpen} onClose={() => setSettleOpen(false)} title="心相结算">
-        <div className="space-y-3">
-          {/* 周 / 月 切换 */}
-          <SegmentTabs
-            items={[{ key: 'month', label: '按月' }, { key: 'week', label: '按周' }]}
-            value={settleScope}
-            onChange={v => setSettleScope(v as SettleScope)}
-            layoutId="settle-scope"
-          />
-          {/* 周期导航 */}
-          <div className="flex items-center justify-between">
-            <button onClick={() => setSettleAnchor(a => shiftSettleAnchor(settleScope, a, -1, rules))} className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700">‹</button>
-            <span className="text-sm font-bold text-gray-800 dark:text-white tabular-nums">{settleData.label}</span>
-            <button onClick={() => setSettleAnchor(a => shiftSettleAnchor(settleScope, a, 1, rules))} disabled={atCurrentPeriod} className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-30">›</button>
-          </div>
+      {hasAny && <p className="lk-fine px-1">转账、还款、对账都不算收支。</p>}
 
-          {challengeWon != null && (
-            <div className="rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-3 text-sm font-bold text-white text-center shadow-md">
-              <Mark inline name="trophy" /> 省钱挑战达成！省下 {$}{fmtMoney(challengeWon)} · +10 SP
-            </div>
-          )}
-          {bonus && (
-            <div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-4 py-3 text-sm font-bold text-amber-700 dark:text-amber-300 text-center">
-              <Mark inline name="cheer" /> {settlePeriod.monthly ? '这个月' : '这一期'}没超预算 · +10 SP
-            </div>
-          )}
-
-          {/* 数据头 */}
-          <div className="grid grid-cols-3 gap-2 text-center bg-gray-50 dark:bg-gray-800/60 rounded-xl py-2.5">
-            <div><div className="text-[10px] text-gray-400">支出</div><div className="text-sm font-black tabular-nums text-gray-800 dark:text-white">{$}{fmtMoney(settleData.totalExpense)}</div></div>
-            <div><div className="text-[10px] text-gray-400">收入</div><div className="text-sm font-black tabular-nums text-emerald-500">{$}{fmtMoney(settleData.totalIncome)}</div></div>
-            <div><div className="text-[10px] text-gray-400">结余</div><div className={`text-sm font-black tabular-nums ${settleData.totalIncome - settleData.totalExpense < 0 ? 'text-rose-500' : 'text-gray-800 dark:text-white'}`}>{fmtSigned(settleData.totalIncome - settleData.totalExpense, $)}</div></div>
-          </div>
-
-          {settleData.totalExpense === 0 && settleData.totalIncome === 0 ? (
-            <div className="text-center text-sm text-gray-400 py-8">这段时间还没有记录。</div>
-          ) : (
-            <>
-              {/* 极值 */}
-              <div className="grid grid-cols-2 gap-2">
-                {settleData.extremes.priciestEntry && (
-                  <Stat label="最贵一笔" main={`${$}${fmtMoney(settleData.extremes.priciestEntry.amount)}`} sub={settleData.extremes.priciestEntry.note} />
-                )}
-                {settleData.extremes.priciestDay && (
-                  <Stat label="花最多的一天" main={`${$}${fmtMoney(settleData.extremes.priciestDay.amount)}`} sub={mdLabel(settleData.extremes.priciestDay.date)} tone="text-rose-500" />
-                )}
-                {settleData.extremes.cheapestDay && (
-                  <Stat label="花最少的一天" main={`${$}${fmtMoney(settleData.extremes.cheapestDay.amount)}`} sub={mdLabel(settleData.extremes.cheapestDay.date)} tone="text-emerald-500" />
-                )}
-                {(() => {
-                  const a = settleData.actualDailyAvg;
-                  const e = settleData.expectedDailyAvg;
-                  const diff = e != null ? a - e : null;
-                  const sub = e != null
-                    ? `预期 ${$}${fmtMoney(e)} · ${diff! > 0 ? `超 ${$}${fmtMoney(diff!)}` : `省 ${$}${fmtMoney(-diff!)}`}`
-                    : `共 ${settleData.days} 天`;
-                  return <Stat label="日均消费" main={`${$}${fmtMoney(a)}`} sub={sub} tone={diff != null ? (diff > 0 ? 'text-rose-500' : 'text-emerald-500') : undefined} />;
-                })()}
-              </div>
-
-              {/* 类目占比（前几名） */}
-              {settleData.byCat.length > 0 && (
-                <div className="space-y-2">
-                  {settleData.byCat.slice(0, 5).map(c => (
-                    <BarRow key={c.key} label={catMeta(c.key).label} amount={c.amount} max={settleData.byCat[0].amount} $={$} />
-                  ))}
-                </div>
-              )}
-
-              {/* 伊戈尔回望 + 提点 */}
-              {settleBusy ? (
-                <div className="text-center text-sm text-gray-400 py-8">伊戈尔正凝视着你的账目……</div>
-              ) : settleResult && (
-                <>
-                  <div
-                    className="text-sm text-gray-700 dark:text-gray-200 leading-loose"
-                    dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(renderMarkdown(settleResult.reflection)) }}
-                  />
-                  {settleResult.advice.length > 0 && (
-                    <div className="rounded-xl bg-indigo-50 dark:bg-indigo-900/15 border border-indigo-100 dark:border-indigo-800/40 p-3 space-y-1.5">
-                      <div className="text-xs font-bold text-indigo-600 dark:text-indigo-300">伊戈尔的提点</div>
-                      {settleResult.advice.map((a, i) => (
-                        <div key={i} className="flex gap-2 text-xs text-gray-600 dark:text-gray-300">
-                          <Mark name="gleam" size={11} className="mt-[3px] text-indigo-400" />
-                          <span>{a}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
-            </>
-          )}
-        </div>
-      </SheetModal>
+      <SettleSheet isOpen={settleOpen} onClose={() => setSettleOpen(false)} />
     </div>
   );
 }

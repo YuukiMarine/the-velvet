@@ -1,0 +1,87 @@
+/* 记账 · 统计和「心相结算」：三个数一排、行里的两层数、近六期的柱子、极值小格、伊戈尔的话
+   行本身在 rows.css。颜色沿用那张 --lr-* 表。 */
+
+/* ═════════ 支出 / 收入 / 结余 ═════════ */
+.lst-sums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+.lst-sums > div { position: relative; isolation: isolate; min-width: 0; padding: 9px 5px 10px; text-align: center; }
+.lst-sums dt { font-size: 12.5px; font-weight: 700; line-height: 1.5; color: var(--lk-sub); }
+.lst-sums dd { margin: 0; overflow: hidden; font-size: 20px; font-weight: 900; line-height: 26px; white-space: nowrap; color: var(--lk-ink); }
+.lst-sums dd.bad { color: var(--lk-bad); }
+:root:not([data-ui-channel]) .lst-sums { border: 1px solid var(--lk-card-line); border-radius: 16px; background: var(--lk-card); }
+:root:not([data-ui-channel]) .lst-sums > div + div { box-shadow: inset 1px 0 0 var(--lk-line); }
+/* 蓝：两截藏青，最后一截翻白、压一道洋红（三作里「光标停着的那条」） */
+:root[data-ui-channel="p3"] .lst-sums > div { padding: 8px 7px 9px; }
+:root[data-ui-channel="p3"] .lst-sums > div::before { content: ""; position: absolute; inset: 0 -4px; z-index: -1; background: var(--lr-strip); clip-path: polygon(11px 0, 100% 0, calc(100% - 11px) 100%, 0 100%); }
+:root[data-ui-channel="p3"] .lst-sums > div:first-child::before { left: 0; }
+:root[data-ui-channel="p3"] .lst-sums > div:last-child::before { right: 0; }
+:root[data-ui-channel="p3"] .lst-sums dt { font-style: italic; color: var(--lr-name); }
+:root[data-ui-channel="p3"] .lst-sums dd { font-weight: 400; color: var(--lr-num); }
+:root[data-ui-channel="p3"] .lst-sums > div:last-child::before { background: linear-gradient(var(--lr-top) 3px, var(--lr-on) 0); }
+:root[data-ui-channel="p3"] .lst-sums > div:last-child :is(dt, dd) { color: var(--lr-on-ink); }
+:root[data-ui-channel="p3"] .lst-sums > div:last-child dd { font-weight: 700; }
+:root[data-ui-channel="p3"] .lst-sums > div:last-child dd.bad { color: #c4005f; }
+/* 黄：一条深灰，上绿下红，柠檬字 */
+:root[data-ui-channel="p4"] .lst-sums { border-top: 3px solid var(--lr-up); border-bottom: 3px solid var(--lr-down); background: var(--lr-on); }
+:root[data-ui-channel="p4"] .lst-sums > div + div::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 1px; background: currentColor; opacity: .3; color: var(--lr-on-ink); }
+:root[data-ui-channel="p4"] .lst-sums dt { color: #ffffff; }
+:root[data-ui-channel="p4"] .lst-sums dd { font-family: "Velvet Serif SC", serif; color: var(--lr-on-ink); }
+:root[data-ui-channel="p4"] .lst-sums dd.bad { color: #ff9d94; }
+:root.dark[data-ui-channel="p4"] .lst-sums { background: #150b33; }
+:root.dark[data-ui-channel="p4"] .lst-sums dd { color: #ffe45c; }
+:root.dark[data-ui-channel="p4"] .lst-sums dd.bad { color: #ffa3b8; }
+/* 红：三块黑牌子，白边剪得不齐，最后一块是红的 */
+:root[data-ui-channel="p5"] .lst-sums { gap: 6px; }
+:root[data-ui-channel="p5"] .lst-sums > div::before, :root[data-ui-channel="p5"] .lst-sums > div::after { content: ""; position: absolute; inset: 0; z-index: -2; background: #ffffff; clip-path: polygon(0 5px, calc(100% - 3px) 0, 100% calc(100% - 3px), 4px 100%); }
+:root[data-ui-channel="p5"] .lst-sums > div::after { inset: 2.5px; z-index: -1; background: #050505; }
+:root[data-ui-channel="p5"] .lst-sums > div:nth-child(2)::before, :root[data-ui-channel="p5"] .lst-sums > div:nth-child(2)::after { clip-path: polygon(3px 0, 100% 4px, calc(100% - 4px) 100%, 0 calc(100% - 4px)); }
+:root[data-ui-channel="p5"] .lst-sums > div:last-child::after { background: #dc0012; }
+:root[data-ui-channel="p5"] .lst-sums :is(dt, dd) { color: #ffffff; }
+:root[data-ui-channel="p5"] .lst-sums dd { font-family: var(--lk-font-num); }
+
+/* ═════════ 行里靠右的两层数：大的、下面一句小的 ═════════ */
+.lst-two { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 4px; }
+.lst-two > small { font-size: 11.5px; font-weight: 600; line-height: 1.3; color: var(--lr-soft); }
+.lk-rows .lk-li .mid > .lk-bar.thin { margin-top: 6px; }
+
+/* ═════════ 近六期：点一根就翻到那一期 ═════════ */
+.lst-cols { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; padding: 12px 8px 9px; }
+.lst-cols > button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; height: 128px; color: var(--lr-soft); }
+.lst-cols > button > span { font-size: 11.5px; font-weight: 700; line-height: 17px; white-space: nowrap; }
+.lst-cols > button > i { width: 62%; max-width: 34px; height: calc(var(--h) * 82px); background: var(--lst-bar, var(--lk-accent)); transform-origin: 50% 100%; animation: lst-grow .42s cubic-bezier(.2, .8, .2, 1) calc(60ms + var(--i) * 45ms) backwards; }
+.lst-cols > button > b { width: 100%; margin-top: 5px; padding-top: 4px; border-top: 1.5px solid var(--lst-base, var(--lk-line)); font-size: 12.5px; font-weight: 700; line-height: 18px; }
+.lst-cols > button[aria-pressed="true"] { color: var(--lr-name); }
+.lst-cols > button[aria-pressed="true"] > b { font-weight: 900; }
+.lst-cols > button:active > i { opacity: .7; }
+@keyframes lst-grow { from { transform: scaleY(0); } }
+:root:not([data-ui-channel]) .lst-cols > button > i { border-radius: 5px 5px 0 0; opacity: .38; }
+:root:not([data-ui-channel]) .lst-cols > button[aria-pressed="true"] > i { opacity: 1; }
+:root[data-ui-channel="p3"] .lst-cols { --lst-bar: var(--lr-name); --lst-base: rgba(255, 255, 255, .34); }
+:root[data-ui-channel="p3"] .lst-cols > button > i { opacity: .55; }
+:root[data-ui-channel="p3"] .lst-cols > button[aria-pressed="true"] { --lst-bar: linear-gradient(var(--lr-top) 3px, var(--lr-on) 0); --lst-base: var(--lr-on); color: var(--lr-num); }
+:root[data-ui-channel="p3"] .lst-cols > button[aria-pressed="true"] > i { opacity: 1; }
+:root[data-ui-channel="p3"] .lst-cols > button > b { font-style: italic; }
+:root[data-ui-channel="p4"] .lst-cols { --lst-bar: linear-gradient(90deg, var(--lr-block), var(--lr-block2)); --lst-base: rgba(43, 42, 38, .4); background: var(--lr-band); }
+:root.dark[data-ui-channel="p4"] .lst-cols { --lst-base: rgba(243, 236, 255, .4); }
+:root[data-ui-channel="p4"] .lst-cols > button > :is(span, b) { font-family: "Velvet Serif SC", serif; font-weight: 700; }
+:root[data-ui-channel="p4"] .lst-cols > button[aria-pressed="true"] { --lst-bar: var(--lk-ink); --lst-base: var(--lk-ink); }
+:root[data-ui-channel="p4"] .lst-cols > button[aria-pressed="true"] > :is(span, b) { font-weight: 900; }
+:root.dark[data-ui-channel="p4"] .lst-cols > button[aria-pressed="true"] { --lst-bar: #fff3b0; --lst-base: #fff3b0; color: #fff3b0; }
+:root[data-ui-channel="p5"] .lst-cols { --lst-bar: var(--lr-box); --lst-base: var(--lr-box); padding: 10px 2px 0; }
+:root[data-ui-channel="p5"] .lst-cols > button > span { font: 700 18px/18px "Caveat", cursive; }
+:root[data-ui-channel="p5"] .lst-cols > button > i { clip-path: polygon(0 3px, 100% 0, calc(100% - 2px) 100%, 2px 100%); }
+:root[data-ui-channel="p5"] .lst-cols > button[aria-pressed="true"] { --lst-bar: var(--lr-rule); --lst-base: var(--lr-rule); color: var(--lr-in); }
+:root[data-ui-channel="p5"] .lst-chart .lk-rows > *::before { content: none; }
+[data-still] .lst-cols > button > i, :root[data-boldness="0"] .lst-cols > button > i { animation: none; }
+
+/* ═════════ 心相结算 ═════════ */
+.lst-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.lst-cells .v { flex-wrap: nowrap; }
+.lst-cells .v > b { flex: none; }
+.lst-cells .v > b.bad { color: var(--lk-bad); }
+.lst-talk { padding: 10px 4px 6px; }
+.lst-say { margin: 0; padding: 0; white-space: normal; list-style: none; }
+.lst-say strong { font-weight: 900; }
+.lst-say > li { display: flex; gap: 8px; }
+.lst-say > li + li { margin-top: 7px; }
+.lst-say > li > svg { flex: none; margin-top: .42em; }
+[data-form="p3"] .lst-say strong { color: var(--tk3-name); }
