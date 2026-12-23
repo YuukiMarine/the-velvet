@@ -1,13 +1,15 @@
 /**
  * 黄频道的庆祝画面，对照 P4R 的三幅：
  *   升级  电视墙那一屏：一格格圆角屏幕拼成一整面墙，亮着的几块连成一幅画——黄底大圆环、斜压的深灰面板、
- *         「LEVEL UP!」压在主角头发上，右边浅灰衬线 LV 和柠檬黄的数，黄名牌
+ *         「LEVEL UP!」压在面板上沿，左下那几块屏幕里是戴眼镜的老电视，右边浅灰衬线 LV 和柠檬黄的数，黄名牌
  *   解锁  抽卡那一屏：金色大菱格，斜着的石框牌，黑色衬线大字坐在一条深灰长条上，左下一堆深色晶块写着「抽到 1」
  *   完成  「4 MORE」：橙黄圆头管子斜着顶上来，橙色大数字和粗斜体带白边和重影；右上角电视里的导航员喊一句，
  *         左边深灰名牌底下一道红；四周一圈荧光绿框
  */
 import { useId, type CSSProperties, type ReactNode } from 'react';
-import { CatBust } from './CatBust';
+import { TellyHero } from '@/components/hero/Hero';
+import { Telly } from '@/components/hero/Telly';
+import { CatSilhouetteIcon } from '@/components/Navigation';
 import type { SceneProps } from './Cheer';
 import { Emblem } from './emblems';
 import { fitPx } from './fit';
@@ -44,7 +46,7 @@ export const LevelP4 = ({ shout, heading, name, from = 1, to = 2, star, next, st
               <rect x="-20" y="-60" width="440" height="850" fill="var(--ch4-sun)" /><rect x="-20" y="-60" width="440" height="850" fill={`url(#y${id})`} />
               <circle cx="60" cy="470" r="420" fill="none" stroke="var(--ch4-sun-2)" strokeWidth="58" /><circle cx="60" cy="470" r="342" fill="none" stroke="var(--ch4-sun-2)" strokeWidth="12" />
               <path d="M-40 332 440 250v456L-40 752Z" fill="var(--ch4-panel)" /><path d="M-40 332 440 250v456L-40 752Z" fill={`url(#d${id})`} />
-              <CatBust look="p4" className="ch4-cat" x="-92" y="302" width="306" height="363" />
+              <g className="ch4-set"><TellyHero slot="hero.bust" box={{ x: -92, y: 302, width: 306, height: 363 }} x="-14" y="396" width="196" height="219" ears={[-46, 24]} /></g>
               <path d="M-40 724 440 678v140H-40Z" fill="var(--ch4-sun)" />
               <text className="ch4-lvup" x="0" y="0" fontSize={fitPx(shout, 372, 62, 0.72)}>{shout}</text>
               <text className="ch4-lvgh" x="188" y="418">{star ? '★' : 'LV'}</text>
@@ -97,7 +99,7 @@ export const UnlockP4 = ({ shout, heading, name, lines, emblem = 'trophy', meter
       </svg>
       <div className="ch4-cards">
         <Card cls="ch4-ca"><g className="ch4-suit"><Emblem kind={emblem} className="ch4-emb" /></g></Card>
-        <Card cls="ch4-cb"><g><circle cx="60" cy="84" r="43" fill="var(--ch4-sun)" /><g fill="var(--ch4-sun)">{Array.from({ length: 16 }, (_, i) => <path key={i} d="M55 36 60 22 65 36Z" transform={`rotate(${i * 22.5} 60 84)`} />)}</g><svg x="10" y="27" width="100" height="136" viewBox="0 0 100 136"><CatBust look="p4" x="-6" y="16" width="112" height="133" /></svg></g></Card>
+        <Card cls="ch4-cb"><g><circle cx="60" cy="84" r="43" fill="var(--ch4-sun)" /><g fill="var(--ch4-sun)">{Array.from({ length: 16 }, (_, i) => <path key={i} d="M55 36 60 22 65 36Z" transform={`rotate(${i * 22.5} 60 84)`} />)}</g><Telly x="21" y="44" width="79" height="88" ears={[-36, 30]} /></g></Card>
       </div>
       <div className="ch4-ti">
         <p aria-hidden className="ch4-big" style={{ fontSize: fitPx(shout.split(' ')[0], 300, 76, 0.62) }}>{cap(shout.split(' ')[0])}</p>
@@ -142,7 +144,7 @@ export const DoneP4 = ({ shout, heading, name, points = 0, lines, meter }: Scene
         <g className="ch4-chips">{CHIPS.map(([x, y, r, c], i) => <rect key={i} x={x} y={y} width="11" height="11" fill={`var(${c})`} transform={`rotate(${r} ${x} ${y}) skewX(-14)`} />)}</g>
         <Star4 x={326} y={300} r={24} c="var(--ch4-pipe-2)" /><Star4 x={62} y={536} r={15} c="var(--ch4-pipe-0)" d={2} /><Star4 x={352} y={350} r={11} c="#fff" d={1} /><Star4 x={86} y={330} r={9} c="var(--ch4-pipe-0)" d={3} />
       </svg>
-      <div className="ch4-sup"><i aria-hidden>SUPPORT</i><p style={{ fontFamily: SERIF, fontSize: fitPx(heading, 196, 24) }}>{heading}！</p><span aria-hidden className="ch4-tv"><CatBust look="p4" /></span></div>
+      <div className="ch4-sup"><i aria-hidden>SUPPORT</i><p style={{ fontFamily: SERIF, fontSize: fitPx(heading, 196, 24) }}>{heading}！</p><span aria-hidden className="ch4-tv"><CatSilhouetteIcon className="ch4-who" /></span></div>
       <p className="ch4-lab" style={{ fontSize: fitPx(name, 470, 21) }}><span>{name}</span></p>
       {(meter || !!lines?.length) && (
         <div className="ch4-ft">

@@ -83,7 +83,7 @@ button.cg-line { cursor: pointer; } button.cg-line:focus-visible { outline: 0; }
 
 /* ═══ 蓝 / 粉：P3R CONFIG ═══ */
 .cg3 {
-  --cg-navy: #171e45; --cg-shade: #0f1537; --cg-ghost: rgba(255, 255, 255, .06); --cg-slate: #4a5785; --cg-slate2: #56659a; --cg-post: rgba(255, 255, 255, .045); --cg-corner: #124477; --cg-corner2: #0b2b52;
+  --cg-navy: #171e45; --cg-shade: #0f1537; --cg-slate: #4a5785; --cg-slate2: #56659a; --cg-post: rgba(255, 255, 255, .045); --cg-corner: #124477; --cg-corner2: #0b2b52;
   --cg-cap: #090c1f; --cg-text: #2fe6f8; --cg-soft: #d6ddf3; --cg-dim: #737aa0; --cg-hot: #f65e8d; --cg-face: #ffffff; --cg-ink: #0b0d1e; --cg-ink2: #4b5268; --cg-word: #dadada; --cg-key: #172052;
   --cg-accent: var(--cg-text); --cg-ok: #5affc4; --cg-warn: #ffd23e; --cg-col: 138px; --cg-l: max(20px, calc(50% - 310px)); --cg-r: max(20px, calc(50% - 310px)); margin: 0 -16px; color: var(--cg-soft);
 }

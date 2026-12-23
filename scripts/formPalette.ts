@@ -35,9 +35,9 @@ const splitSelectors = (s: string): string[] => {
 /** 变量名自己就说明了归谁（写在 :root 上、或者只出现在 var() 后备值里的那些） */
 const formOfVar = (name: string): Form | null =>
   // 主色缺省就是蓝频道的那支
-  /^--(?:p3|p3r|p3nav|sea|m3|c3|q3|vs3|vl3)-|^--color-(?:primary|secondary)/.test(name) ? 'p3'
-    : /^--(?:p4|p4dec|m4|c4|q4|vs4|vl4)-/.test(name) ? 'p4'
-      : /^--(?:p5|m5|c5|q5|vs5|vl5)-/.test(name) ? 'p5' : null;
+  /^--(?:p3|p3r|p3nav|sea|m3|c3|q3|vs3|vl3|hb)-|^--color-(?:primary|secondary)/.test(name) ? 'p3'
+    : /^--(?:p4|p4dec|m4|c4|q4|vs4|vl4|tv)-/.test(name) ? 'p4'
+      : /^--(?:p5|m5|c5|q5|vs5|vl5|hd)-/.test(name) ? 'p5' : null;
 const formOfScope = (rest: string): Form | null => {
   const m = /\[data-form="(p[345])"\]/.exec(rest) ?? /\.(?:m|c|q|vs-p|vl-p|dt-p|pg-p|rt-p|pt-p|mc-p|rc-p|aw-p|sk-p|kx-p|bw-p|hk-p|mt-p|mk-p|cz-p|cz|ly|ah-s|ah|cg|tgl-p|lt-p|wr-p|nf-p|wk-p|p|tr-strip\.p)([345])(?![\w])/.exec(rest) ?? /\.p([345])-/.exec(rest);
   return m ? (m[1].startsWith('p') ? m[1] : `p${m[1]}`) as Form : null;

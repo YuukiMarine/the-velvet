@@ -116,7 +116,8 @@ export const TAROT_MAJORS = [
 ] as const;
 export const IMAGE_SLOTS: string[] = [
   'stage.light', 'stage.dark', 'logo',
-  // 主角（默认黑猫），背景透明。bust = 庆祝、总攻击画面里的半身，约 480×570；menu = 菜单页压着半边画面的那个，竖图；stand = 战斗里侧背对着你站着的全身，约 300×480
+  // 主角，背景透明。默认是三件东西：蓝频道玻璃蝶、黄频道戴眼镜的老电视、红频道短刀；给了图就都换成包里的人。
+  // bust = 庆祝、总攻击、眼神特写里的半身，约 480×570；menu = 菜单页压着半边画面的那个，竖图；stand = 战场门口和战斗里站着的全身，约 300×480
   'hero.bust', 'hero.menu', 'hero.stand',
   // icon.menu 是平时的样子，icon.menu.on 是选中时的（不给就两种状态同一张）
   ...NAV_ICON_IDS.flatMap((id) => [`icon.${id}`, `icon.${id}.on`]),

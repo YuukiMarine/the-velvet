@@ -1,18 +1,26 @@
 /* 黄频道主菜单（MenuP4.tsx）。尺寸按 390 宽的稿子写，--u 是一个稿子像素 */
-.m4 { --u: calc(min(100vw, 460px) / 390); --tilt: -14deg; position: relative; min-height: calc(100dvh - 88px - env(safe-area-inset-top, 0px)); margin: 0 -16px; padding: 0 0 calc(var(--u) * 26); display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; font-family: var(--p4-display-font, "Velvet Serif SC", serif); font-weight: 900; overflow: clip; }
+.m4 { --u: calc(min(100vw, 460px) / 390); --tilt: -14deg; position: relative; --top: calc(1rem + var(--app-safe-top, 0px)); min-height: calc(100dvh - 62px); margin: calc(0px - var(--top)) -16px -10px; padding: var(--top) 0 calc(var(--u) * 26 + 10px); display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; font-family: var(--p4-display-font, "Velvet Serif SC", serif); font-weight: 900; overflow: clip; }
 .m4-stage { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: linear-gradient(162deg, var(--p4-lemon, #fff200) 0 34%, var(--p4-yellow, #ffd900) 56%, var(--p4-mango, #ff9d00) 100%); }
 .m4-sky { position: absolute; left: -10%; top: 0; width: 120%; height: calc(var(--u) * 560); overflow: hidden; clip-path: polygon(100% 2%, 100% 55%, 0 98%, 0 60%); animation: m4-sky .46s cubic-bezier(.16, 1, .3, 1) both; }
 .m4-sky img { position: absolute; left: -10%; top: 0; width: 125%; max-width: none; height: 100%; object-fit: cover; object-position: 50% 60%; transform: scaleX(-1); filter: saturate(1.35) hue-rotate(-12deg) brightness(1.05); animation: m4-cloud 40s ease-in-out infinite alternate; }
 .m4-sky2 { top: auto; bottom: 0; height: calc(var(--u) * 190); clip-path: polygon(100% 40%, 100% 78%, 60% 100%, 40% 100%); opacity: .9; }
 .m4-art { position: absolute; z-index: -1; left: 0; top: calc(var(--u) * -152); width: calc(var(--u) * 390); height: calc(var(--u) * 1200); pointer-events: none; }
-.m4-cat { position: absolute; inset: 0; width: 100%; height: 100%; animation: m4-cat .4s cubic-bezier(.16, 1, .3, 1) both, m4-flat .14s step-end both; }
-.m4-bloom { position: absolute; display: block; }
+.m4-shade { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transition: top .16s cubic-bezier(.85, 0, .15, 1); transform-origin: 14% 16%; animation: m4-shade .3s .12s cubic-bezier(.16, 1, .3, 1) both; }
+/* 选中的在下半截时，上面几行会一起往上收一格（92 - 54）：影子的肩膀跟着收，「Skills」那行才不会半截踩在云上 */
+.m4[data-low] .m4-shade { top: calc(var(--u) * -38); }
+.m4-cord { position: absolute; left: calc(var(--u) * -6); top: calc(var(--u) * 186); width: calc(var(--u) * 108); transform-origin: 12% 0; animation: m4-cord .5s .2s cubic-bezier(.2, 1.5, .4, 1) both; }
+.m4-tv { position: absolute; left: calc(var(--u) * -20); top: calc(var(--u) * -14); width: calc(var(--u) * 190); transform: rotate(-11deg); }
+.m4-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-position: 0 0; animation: m4-tv .34s cubic-bezier(.2, 1.4, .4, 1) both; }
+.m4-tv[data-first] { animation: m4-tv .34s cubic-bezier(.2, 1.4, .4, 1) both, m4-flat .14s step-end both; }
+.m4-bloom { position: absolute; display: block; transition: left .16s cubic-bezier(.85, 0, .15, 1); }
 .m4-bloom > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.m4-bloom1 { right: calc(var(--u) * -38); top: calc(var(--u) * 562); width: calc(var(--u) * 142); height: calc(var(--u) * 142); animation: m4-pop .34s .26s cubic-bezier(.2, 1.7, .4, 1) both, m4-spin 46s .6s linear infinite; }
+.m4-bloom1 { right: calc(var(--u) * -50); top: calc(var(--u) * 578); width: calc(var(--u) * 116); height: calc(var(--u) * 116); animation: m4-pop .34s .26s cubic-bezier(.2, 1.7, .4, 1) both, m4-spin 46s .6s linear infinite; }
 .m4-bloom1 > svg:first-child { left: -5%; top: 4%; }
 .m4-bloom2 { left: calc(var(--u) * 14); top: calc(var(--u) * 632); width: calc(var(--u) * 92); height: calc(var(--u) * 92); animation: m4-pop .34s .38s cubic-bezier(.2, 1.7, .4, 1) both, m4-spin 34s .72s linear infinite reverse; }
+/* 选中最后一行时它正好在字头旁边：往左让开 */
+.m4[data-end] .m4-bloom2 { left: calc(var(--u) * -30); }
 .m4-bloom2 > svg:nth-child(1) { left: 3%; } .m4-bloom2 > svg:nth-child(2) { left: -3%; }
-.m4-bloom3 { right: calc(var(--u) * 82); top: calc(var(--u) * 664); width: calc(var(--u) * 42); height: calc(var(--u) * 42); animation: m4-pop .3s .32s cubic-bezier(.2, 1.7, .4, 1) both, m4-spin 20s .62s linear infinite; }
+.m4-bloom3 { right: calc(var(--u) * 32); top: calc(var(--u) * 652); width: calc(var(--u) * 34); height: calc(var(--u) * 34); animation: m4-pop .3s .32s cubic-bezier(.2, 1.7, .4, 1) both, m4-spin 20s .62s linear infinite; }
 .m4-beam { position: absolute; inset: -20% -60%; background: repeating-linear-gradient(56deg, transparent 0 34px, rgba(255, 255, 255, .9) 34px 37px, transparent 37px 58px, rgba(255, 170, 0, .75) 58px 78px, transparent 78px 96px, var(--p4-lemon, #fff200) 96px 124px); -webkit-mask-image: linear-gradient(56deg, transparent 30%, #000 46% 54%, transparent 70%); mask-image: linear-gradient(56deg, transparent 30%, #000 46% 54%, transparent 70%); animation: m4-beam .62s cubic-bezier(.3, 0, .2, 1) both; }
 .m4-petal { position: absolute; top: -40px; background: var(--p4-neon, #ffee00); border-radius: 0 80% 0 80%; animation: m4-petal 12s linear infinite; }
 
@@ -39,8 +47,8 @@
 .m4-row[data-tone="sun"] .m4-name { color: var(--p4-milk, #fff6dd); text-shadow: 0 1px 4px rgba(30, 6, 0, .8); }
 .m4-row[data-on] { height: calc(var(--u) * 92); z-index: 3; color: var(--p4-neon, #ffee00); }
 .m4-row[data-on] .m4-in { left: calc(var(--u) * (var(--x) - 26)); }
-.m4-row[data-on] .m4-word { font-size: calc(var(--u) * 82); text-shadow: calc(var(--u) * 3) calc(var(--u) * 3) 0 rgba(0, 60, 110, .5), 2px 0 0 #ff2bd6, -2px 0 0 #00e5ff; }
-.m4-row[data-on] .m4-name { position: absolute; right: 0; top: calc(100% - var(--u) * 9); margin: 0; padding: 4px 11px; border-radius: 99px 0 0 99px; background: #22070f; color: var(--p4-neon, #ffee00); font-size: calc(var(--u) * 15); text-shadow: none; }
+.m4-row[data-on] .m4-word { font-size: calc(var(--u) * var(--b, 82)); text-shadow: calc(var(--u) * 3) calc(var(--u) * 3) 0 rgba(0, 60, 110, .5), 2px 0 0 #ff2bd6, -2px 0 0 #00e5ff; }
+.m4-row[data-on] .m4-name { position: absolute; right: 0; top: calc(100% - var(--u) * 9); margin: 0; padding: 4px 11px; border-radius: 99px; background: #22070f; color: var(--p4-neon, #ffee00); font-size: calc(var(--u) * 15); text-shadow: none; }
 /* 选中项身后从左边甩出来的一片天，和字头那块反色 */
 .m4-slip { position: absolute; left: calc(var(--u) * -14); top: 6%; width: calc(var(--u) * 460); height: 88%; overflow: hidden; clip-path: polygon(2% 0, 100% 0, 98% 100%, 0 100%); animation: m4-slip .2s cubic-bezier(.16, 1, .3, 1) both; transform-origin: 0 50%; }
 .m4-slip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 62%; filter: saturate(1.5) hue-rotate(-14deg) brightness(1.06); }
@@ -57,7 +65,9 @@
 
 @keyframes m4-sky { from { transform: translate(60%, -22%); } }
 @keyframes m4-cloud { to { transform: scaleX(-1) translateX(-7%); } }
-@keyframes m4-cat { from { transform: translate(-46%, 9%); } }
+@keyframes m4-tv { from { transform: translate(-70%, -60%) rotate(-34deg); } }
+@keyframes m4-shade { from { transform: scale(.1, 0); } }
+@keyframes m4-cord { 0% { transform: rotate(38deg) scaleY(.2); opacity: 0; } 1% { opacity: 1; } }
 /* 扫到头就收掉，不然最后几道停在右上角 */
 @keyframes m4-beam { from { transform: translateX(-70%); } 99% { opacity: 1; } to { transform: translateX(70%); opacity: 0; } }
 /* 头两帧只有一片橙色的剪影 */
@@ -75,7 +85,8 @@
 :root.dark[data-ui-channel="p4"] .m4-stage { background: linear-gradient(162deg, var(--m4-dusk1, #41217c) 0 24%, var(--m4-dusk2, #2b1558) 56%, var(--m4-dusk3, #160a30) 100%); }
 :root.dark[data-ui-channel="p4"] .m4 .m4-sky img, :root.dark[data-ui-channel="p4"] .m4 .m4-slip img { filter: saturate(.8) hue-rotate(28deg) brightness(.5); }
 :root.dark[data-ui-channel="p4"] .m4-row[data-tone="ink"] { color: var(--p4-neon, #ffee00); }
-:root.dark[data-ui-channel="p4"] .m4-row[data-tone="ink"]:not([data-on]) .m4-name { color: var(--p4-milk, #fff6dd); }
+/* 夜里没选中的字是浅蓝（用户点名过的），选中的还是黄 */
+:root.dark[data-ui-channel="p4"] .m4-row:not([data-on]) .m4-name { color: var(--m4-unlit, #a9c6ff); }
 :root.dark[data-ui-channel="p4"] .m4-me { color: var(--p4-milk, #fff6dd); }
 :root.dark[data-ui-channel="p4"] .m4-me-text > small { background: var(--p4-neon, #ffee00); color: #22070f; }
 /* 标题画面（还没有存档时）：App 的名字顺着同一个斜度往上走，词列只剩两行 */
@@ -86,11 +97,17 @@
 .m4-cover p { width: fit-content; max-width: 14em; margin: calc(var(--u) * 14) 0 0; padding: calc(var(--u) * 7) calc(var(--u) * 16); border-radius: 18px; background: rgba(34, 7, 15, .92); color: #fff; font: 700 calc(var(--u) * 14.5)/1.55 "Velvet Sans SC", sans-serif; animation: m4-in .3s .28s cubic-bezier(.16, 1, .3, 1) both; }
 .m4[data-cover] .m4-row { height: calc(var(--u) * 72); }
 .m4[data-cover] .m4-row[data-on] { height: calc(var(--u) * 104); }
-.m4[data-cover] .m4-row[data-on] .m4-in { left: calc(var(--u) * (var(--x) - 44)); }
-.m4[data-cover] .m4-row[data-on] .m4-word { font-size: calc(var(--u) * 58); }
+.m4[data-cover] .m4-row[data-on] .m4-in { left: calc(var(--u) * (var(--x) - 78)); }
+/* 标题画面：电视放大，立在黑影上头那块空地里；屏幕矮就跟着缩 */
+.m4[data-cover] .m4-tv { --w: min(calc(var(--u) * 256), calc(100vh - var(--u) * 525)); left: calc(var(--u) * 378 - var(--w)); top: calc(var(--u) * 141 - var(--w) * 1.119); width: var(--w); }
+.m4[data-cover] .m4-shade { transform-origin: 60% 10%; }
+.m4[data-cover] .m4-bloom1, .m4[data-cover] .m4-bloom3 { display: none; }
+.m4[data-cover] .m4-bloom2 { left: calc(var(--u) * 8); top: calc(var(--u) * 112); width: calc(var(--u) * 84); height: calc(var(--u) * 84); }
+.m4[data-cover] .m4-row[data-on] .m4-word { font-size: calc(var(--u) * 56); }
 .m4[data-cover] .m4-flip { width: calc(var(--u) * 66); }
-.m4[data-cover] .m4-row[data-on] .m4-name { right: calc(var(--u) * 26); top: calc(100% - var(--u) * 3); border-radius: 99px; }
+.m4[data-cover] .m4-row[data-on] .m4-name { right: calc(var(--u) * 26); top: calc(100% - var(--u) * 3); }
 .m4[data-cover] .m4-foot { justify-content: flex-end; }
 :root.dark[data-ui-channel="p4"] .m4-cover, :root.dark[data-ui-channel="p4"] .m4-cover i { color: var(--p4-neon, #ffee00); }
 
+@media (max-height: 640px) { .m4:not([data-cover]) .m4-tv { left: calc(var(--u) * -4); top: calc(var(--u) * 24); width: calc(var(--u) * 156); } }
 @media (min-width: 768px) { .m4 { --u: 1.12px; max-width: 520px; margin-inline: auto; overflow: visible; } }

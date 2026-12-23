@@ -4,14 +4,14 @@
  *   ┌ 敌人名牌 ────── 支援（同伴、面具的一句话）┐
  *   │            影子站在台上，头顶是它这回合要干嘛
  *   │   弱点标 ▬▬▬▬ 血条 · 失衡
- *   │ 主角背影              自己的血和 SP
+ *   │ 蝶 / 电视 / 短刀      自己的血和 SP
  *   │                 PERSONA
- *   │             ITEM  ◉  GUARD      ← 蓝圆盘 / 黄旋钮 / 甩开的黑牌
+ *   │             ITEM  ◉  GUARD      ← 张开的玻璃蝶 / 黄旋钮 / 甩开的黑牌
  *   └ 洞察 · 撤退      ATTACK        ┘
  *
- * PERSONA 和 ITEM 是换一张面板，镜头往上抬、主角让开；技能面板用完不收（原作的「光标记忆」），下一回合接着点。
+ * PERSONA 和 ITEM 是换一张面板，镜头往上抬、那件东西挪到血条左边（见 BattleHero）；技能面板用完不收（原作的「光标记忆」），下一回合接着点。
  */
-import { useId, type CSSProperties, type ReactNode } from 'react';
+import { type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { AttributeId, PersonaSkill, StatusEffect } from '@/types';
 import type { BattleEngine } from '@/battle/engine';
@@ -19,15 +19,18 @@ import type { IntentKind } from '@/battle/intents';
 import { AFFIX_POOL } from '@/battle/loot';
 import { STATUS_LABELS } from '@/constants';
 import { copyText, useT } from '@/i18n/core';
-import { CatBust } from '@/components/cheer/CatBust';
 import { fitPx } from '@/components/cheer/fit';
 import { Tiles } from '@/components/cheer/p5';
+import { Butterfly } from '@/components/hero/Butterfly';
+import { MyFace } from '@/components/hero/MyFace';
+import { CatSilhouetteIcon } from '@/components/Navigation';
 import { P5AttrGlyph } from '@/components/p5r/kit';
+import { usePackImage } from '@/themepack/runtime';
 import { Plate } from '@/ui/dialog/Plate';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { IconBolt, IconCase, IconDown, IconEvilEye, IconGuard, IconInsight, IconMask, IconSword, IconUp, SkillGlyph } from '../warKit';
 import { DeathExplosion } from '../cutins';
-import { CatFighter } from './CatFighter';
+import { BattleHero, Strike } from './BattleHero';
 import { Foe } from './Foe';
 import { Hall, Tube } from './Hall';
 import { Narrate } from './Narrate';
@@ -116,26 +119,15 @@ const Bar = ({ v, max, className = '' }: { v: number; max: number; className?: s
   const w = { transform: `scaleX(${Math.max(0, Math.min(1, v / Math.max(1, max)))})` };
   return <span className={`bt-bar ${className}`}><i className="bt-lag" style={w} /><i style={w} /></span>;
 };
-const crescent = (R: number, r: number, dx: number, dy: number): string => {
-  const d = Math.hypot(dx, dy), a = (R * R - r * r + d * d) / (2 * d), h = Math.sqrt(R * R - a * a), x = dx / d, y = dy / d;
-  const p = `${(a * x - h * y).toFixed(1)} ${(a * y + h * x).toFixed(1)}`, q = `${(a * x + h * y).toFixed(1)} ${(a * y - h * x).toFixed(1)}`;
-  return `M${p}A${R} ${R} 0 1 1 ${q}A${r} ${r} 0 1 0 ${p}Z`;
-};
-const MOON = crescent(150, 134, 26, 7);
 /** 挨打时划过屏幕的三道爪痕：两头尖、中间鼓 */
 const CLAWS = ['M372 20C300 250 190 540 44 806 150 600 262 300 332 40Z', 'M392 236C336 420 250 610 158 772 250 560 316 400 356 262Z', 'M236 8C176 210 90 420-6 596 60 420 140 200 204 22Z'];
 const STATUS_BAD: ReadonlySet<StatusEffect['kind']> = new Set(['poison', 'mark', 'fear', 'beguile', 'crit_debuff']);
 const Status = ({ list }: { list: StatusEffect[] }) => <>{list.map((e, i) => <li key={`${e.kind}${i}`} data-tone={STATUS_BAD.has(e.kind) ? 'bad' : 'good'}>{copyText(STATUS_LABELS[e.kind].label)}{e.stacks > 1 && `×${e.stacks}`}<small>{e.remainingTurns}</small></li>)}</>;
 
-/** 主角身后：蓝月牙和压在底下的 COMMAND（P3R）/ 炸开的红碎片（P5） */
-const Aura = ({ skin, word }: { skin: 'p3' | 'p4' | 'p5'; word: string }) => {
-  if (skin === 'p3') return <svg aria-hidden className="bt-aura" viewBox="-160 -160 330 330"><g className="bt-moon"><path d={MOON} /></g><text x="-116" y="-26" transform="rotate(-8)">{word}</text></svg>;
-  if (skin === 'p5') return <svg aria-hidden className="bt-aura" viewBox="-160 -160 330 330"><g>{['M0 0-70-158-46-160Z', 'M0 0-150-96-132-112Z', 'M0 0-158 6-156 26Z', 'M0 0-120 118-98 132Z', 'M0 0 24-160 52-158Z', 'M0 0-26 160-4 162Z'].map((d, i) => <path key={d} d={d} style={{ '--i': i } as CSSProperties} />)}</g></svg>;
-  return null;
-};
-/** 指令盘的底：蓝圆盘 / 带刻度的黄旋钮 / 甩出去的红碎片 */
+/** 指令盘的底：张开翅膀的玻璃蝶（换了包里的人就只剩圆盘）/ 带刻度的黄旋钮 / 甩出去的红碎片 */
 const WheelArt = ({ skin }: { skin: 'p3' | 'p4' | 'p5' | 'neutral' }) => {
-  if (skin === 'p3') return <svg aria-hidden className="bt-dial" viewBox="0 0 320 200"><circle cx="176" cy="98" r="68" /></svg>;
+  const own = usePackImage('hero.stand');
+  if (skin === 'p3') return <svg aria-hidden className="bt-dial" viewBox="0 0 320 200">{own ? <circle cx="176" cy="98" r="68" /> : <g transform="translate(172 100) rotate(14) scale(1 .8)"><Butterfly x="-180" y="-172" width="360" height="315" halo={3} /></g>}</svg>;
   if (skin === 'p4') return (
     <svg aria-hidden className="bt-dial" viewBox="0 0 320 236">
       <circle cx="160" cy="120" r="94" className="bt-d0" /><circle cx="160" cy="120" r="66" className="bt-d1" />
@@ -149,7 +141,7 @@ const WheelArt = ({ skin }: { skin: 'p3' | 'p4' | 'p5' | 'neutral' }) => {
 
 export const BattleView = (p: BattleViewProps) => {
   const { snap, phase, panel, foeName, attrNames, mask } = p;
-  const t = useT(), skin = useUiChannel(), id = useId();
+  const t = useT(), skin = useUiChannel();
   const art = skin === 'neutral' ? null : skin, ready = phase === 'waiting', off = p.busy || !ready;
   const talking = phase === 'intro' || phase === 'animating';
   const word = { command: t('battle.command'), persona: t('battle.persona'), attack: t('battle.attack'), guard: t('battle.guard'), item: t('battle.item') };
@@ -170,6 +162,7 @@ export const BattleView = (p: BattleViewProps) => {
         {phase !== 'defeat' && (
           <div className="bt-foe" data-dying={p.dying || undefined}>
             <Foe level={p.foeLevel} hurt={p.hurt} weak={snap.weaknessHidden ? undefined : snap.weakAttribute} />
+            {art && <Strike skin={art} hurt={p.hurt} />}
             {p.dying && <DeathExplosion />}
             {snap.intent && phase !== 'battle_start' && !p.dying && (
               <p key={`${snap.turn}${snap.intent.kind}`} className="bt-intent" data-warn={snap.windup || undefined}><IntentGlyph kind={snap.intent.kind} /><span>{copyText(snap.intent.label)}</span></p>
@@ -193,13 +186,13 @@ export const BattleView = (p: BattleViewProps) => {
       <AnimatePresence>
         {p.note && (
           <motion.div key={p.note} role="status" className="bt-nav" initial={{ x: '104%' }} animate={{ x: 0 }} exit={{ x: '104%' }} transition={{ duration: 0.2, ease: [0.2, 0.8, 0.3, 1] }}>
-            <i aria-hidden>{t('battle.support')}</i><p>{p.note}</p>{art && <span aria-hidden><CatBust look={art} viewBox="30 -10 360 330" /></span>}
+            <i aria-hidden>{t('battle.support')}</i><p>{p.note}</p>{art && <span aria-hidden><CatSilhouetteIcon className="bt-nav-face" /></span>}
           </motion.div>
         )}
       </AnimatePresence>
       {snap.comboCount >= 2 && phase !== 'defeat' && <p key={snap.comboCount} className="bt-combo"><b>{snap.comboCount}</b><small>COMBO</small></p>}
 
-      {art && phase !== 'defeat' && <div className="bt-hero"><Aura skin={art} word={word.command} /><CatFighter look={art} /></div>}
+      {art && phase !== 'defeat' && <BattleHero skin={art} hurt={p.hurt} />}
 
       {phase === 'defeat' ? (
         <div className="bt-end">
@@ -222,7 +215,7 @@ export const BattleView = (p: BattleViewProps) => {
 
           {/* 自己 */}
           <div className="bt-me" data-flash={p.flash || undefined}>
-            <span className="bt-face" aria-hidden>{art === 'p4' && <svg viewBox="0 0 100 100"><path id={`${id}r`} d="M50 92a42 42 0 1 1 .1 0" fill="none" /><text><textPath href={`#${id}r`} startOffset="28%">{word.command}</textPath></text></svg>}{art ? <CatBust look={art} viewBox="66 -8 296 266" /> : <IconMask size={24} />}</span>
+            <span className="bt-face" aria-hidden><MyFace /></span>
             <div className="bt-stat"><p data-k="hp"><small>HP</small><Digits n={p.hp} /><Bar v={p.hp} max={snap.playerMaxHp} /></p><p data-k="sp"><small>SP</small><Digits n={snap.sp} /><span className="bt-bar"><i /></span></p></div>
             <AnimatePresence>{p.myHits.map(h => <Hit key={h.id} hit={h} art={art} mine />)}</AnimatePresence>
           </div>

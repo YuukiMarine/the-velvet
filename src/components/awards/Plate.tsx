@@ -8,8 +8,8 @@
  */
 import { useId } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { CatBust } from '@/components/cheer/CatBust';
 import { fitPx, narrow } from '@/components/cheer/fit';
+import { TellyHero } from '@/components/hero/Hero';
 import { Ransom } from '@/components/p5r/Ransom';
 import { useCopyVersion } from '@/i18n/core';
 import { Mark, type MarkName } from '@/ui/Mark';
@@ -61,7 +61,7 @@ const P4 = ({ word, title, done, total, names, mark, say, share }: PlateProps & 
         <rect width="390" height="172" fill={`url(#g${id})`} /><rect width="390" height="172" fill={`url(#d${id})`} opacity=".55" />
         <circle cx="330" cy="196" r="176" fill="none" stroke="var(--aw-sun)" strokeWidth="34" opacity=".5" /><circle cx="330" cy="196" r="134" fill="none" stroke="var(--aw-sun)" strokeWidth="8" opacity=".5" />
         <path d="M0 0h128L74 172H0Z" fill="var(--aw-deep)" opacity=".62" />
-        <CatBust look="p4" className="aw4-cat" x="-46" y="22" width="190" height="226" />
+        <g className="aw4-set"><TellyHero slot="hero.bust" box={{ x: -46, y: 22, width: 190, height: 226 }} x="16" y="56" width="108" height="121" ears={[-64, 58]} /></g>
         <g className="aw4-card"><path d="M176 26 222 12 238 66 192 80Z" fill="var(--aw-ink)" /><path d="M171 31 176 26 192 80 187 85Z" fill="var(--aw-edge)" /></g>
         <text className="aw4-rank" x="136" y="110" fontSize={fitPx(word, done > 99 ? 96 : done > 9 ? 116 : 146, 43, 0.74)} fill={`url(#r${id})`}>{word}</text>
         {[[158, 28, 6], [246, 40, 4], [140, 132, 5], [372, 26, 5]].map(([x, y, r], i) => <path key={i} className="aw4-tw" style={{ '--i': i } as CSSProperties} d={`M${x} ${y - r}Q${x} ${y} ${x + r} ${y} ${x} ${y} ${x} ${y + r} ${x} ${y} ${x - r} ${y} ${x} ${y} ${x} ${y - r}Z`} fill="#fff" />)}

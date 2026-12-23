@@ -1,18 +1,19 @@
 /**
  * 蓝频道主菜单 —— P3R 的主菜单排成 9:16。
  *
- * 对着原作来的：整屏是海，左边一条白、上面压着竖排黑字，人（这里是黑猫）头朝下沉着；词一个叠一个往下落，
+ * 对着原作来的：整屏是海，左边一条白、上面压着竖排黑字，主体头朝下往深处沉——原作是主角，这里不放人，是一只玻璃蝶；词一个叠一个往下落，
  * 每个的角度、缩进、颜色都不同，离水面越远越暗；选中的那个放大、转起来，黑字被一片白色尖片切过，切到的部分翻红；
  * 左上白签是「钱包」，右上是队员栏，右下一句说明拖一条线到屏幕边。
  * 入场照官方预告片逐帧对的：水柱从上砸开露出海 → 人倒着落下来 → 字从最下面一行往上浮 → 选中的那行最后亮，边上再补一道粉。
- * 9:16 改的：队员栏只留自己、并到右上角；词列从中间挪到右边，给左边的白条和猫让位；入口名写在大字右侧。
+ * 9:16 改的：队员栏只留自己、并到右上角；词列从中间挪到右边；蝴蝶沉在竖排大字的下面那块空白里，字、蝶、词列各占各的地方；入口名写在大字右侧。
  */
 import type { CSSProperties } from 'react';
-import { fitPx } from '@/components/cheer/fit';
+import { fitPx, wordEm } from '@/components/cheer/fit';
+import { Butterfly } from '@/components/hero/Butterfly';
+import { usePackImage } from '@/themepack/runtime';
 import { Sea } from '@/components/p3r/Sea';
 import { Splash } from '@/components/p3r/Splash';
 import { useT } from '@/i18n/core';
-import { CatSinking } from './CatSinking';
 import type { MenuFormProps } from './types';
 import './menu-p3.css';
 
@@ -23,6 +24,7 @@ const ROWS: Array<[x: number, rot: number, tone: number]> = [
 
 export const MenuP3 = ({ entries, selected, profile, cover, gesture, onKey, live }: MenuFormProps) => {
   const t = useT();
+  const hero = usePackImage('hero.menu');
   const at = Math.max(0, entries.findIndex((e) => e.key === selected));
   return (
     <div className="m3" data-cover={cover ? '' : undefined} data-still={live ? undefined : ''}>
@@ -31,7 +33,7 @@ export const MenuP3 = ({ entries, selected, profile, cover, gesture, onKey, live
       <div aria-hidden className="m3-fig">
         <i className="m3-slab" /><i className="m3-band" />
         <b className="m3-title"><span>{cover ? cover.latin : t('menu.title')}</span>{!cover && <small>01</small>}</b>
-        <div className="m3-fall"><CatSinking className="m3-cat" /></div>
+        {hero ? <img src={hero} alt="" className="m3-pic" style={{ objectFit: 'contain' }} /> : <div className="m3-fall"><Butterfly className="m3-fly" open={cover ? [0.62, 0.86] : [0.34, 0.6]} data-flap="" /></div>}
       </div>
 
       {cover && <header className="m3-cover"><h1 style={{ '--fs': `calc(var(--u) * ${fitPx(cover.title, 250, 50)})` } as CSSProperties}>{cover.title}</h1><p>{cover.lead}</p></header>}
@@ -51,12 +53,14 @@ export const MenuP3 = ({ entries, selected, profile, cover, gesture, onKey, live
 
       <nav aria-label={cover ? '开始' : '功能入口'} className="m3-list" {...gesture}>
         {entries.map((e, i) => {
-          const [x, rot, tone] = ROWS[i % ROWS.length], on = i === at;
+          const [x, rot, tone] = ROWS[i % ROWS.length], on = i === at, em = wordEm(e.word.toUpperCase(), -0.055);
+          // 选中的往左收一点，长词按宽度压字号：词尾和名牌都留在屏幕里
+          const left = on && !cover ? Math.min(x, 2) : x, size = Math.floor(Math.min(on ? 70 : 45, (on ? 260 - left : 180 - left) / em));
           return (
             <button
               key={e.key} ref={e.ref} type="button" data-menu-key={e.key} aria-current={on ? 'true' : undefined} aria-label={e.name}
               className="m3-row" data-tone={tone} data-on={on ? '' : undefined}
-              style={{ '--x': x, '--r': `${rot}deg`, '--i': entries.length - 1 - i } as CSSProperties}
+              style={{ '--x': left, '--r': `${rot}deg`, '--s': size, '--i': entries.length - 1 - i } as CSSProperties}
               onClick={(ev) => { if (cover || ev.detail === 0) onKey(e); }}
             >
               <span className="m3-in">

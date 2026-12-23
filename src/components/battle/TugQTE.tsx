@@ -1,12 +1,12 @@
 /**
  * 总攻击前的拔河：3.5 秒里连点，把分界线往上推，影子按等级往回压；停在哪一档就按哪一档算（×1.2 / 1.5 / 1.8 / 2.2）。
- * 整屏就是那根绳子：下面是自己的颜色和主角，上面是影子。每一帧只挪一层，不走 React。
+ * 整屏就是那根绳子：下面是自己的颜色，上面是影子；那件东西骑在分界线上往上顶（红的刀尖朝上）。每一帧只挪一层，不走 React。
  * 减弱动效时 BattleModal 直接按保底档结算，这里不会出现。
  */
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { QTE_DURATION_MS, QTE_START, QTE_TAP_GAIN, qteMultiplier, qtePullPer100ms } from '@/battle/numbers';
-import { CatBust } from '@/components/cheer/CatBust';
+import { DaggerHero, FlyHero, TellyHero } from '@/components/hero/Hero';
 import { fitPx } from '@/components/cheer/fit';
 import { Tiles } from '@/components/cheer/p5';
 import { useT } from '@/i18n/core';
@@ -75,7 +75,7 @@ export function TugQTE({ shadowLevel, shadowName, onDone }: Props) {
       <div className="tg-foe"><Foe level={shadowLevel} /></div>
       <div ref={oursRef} className="tg-ours" style={{ transform: `translateY(${lineAt(QTE_START)}%)` }}>
         <div className="tg-edge" /><div className="tg-fill" />
-        {art && <div className="tg-cat" key={taps % 2}><CatBust look={art} /></div>}
+        {art && <div className="tg-hero" key={taps % 2}>{art === 'p3' ? <FlyHero slot="hero.bust" pic="tg-bust" data-flap="quick" /> : art === 'p4' ? <TellyHero slot="hero.bust" pic="tg-bust" ears={[-34, 30]} /> : <DaggerHero slot="hero.bust" pic="tg-bust" />}</div>}
       </div>
       <ol aria-hidden className="tg-marks">{MARKS.map(m => <li key={m} data-on={mult >= qteMultiplier(m) || undefined} style={{ top: `${lineAt(m)}%` }}>×{qteMultiplier(m).toFixed(1)}</li>)}</ol>
       <div className="tg-top"><p><strong>把线推到顶！</strong><span>和「{shadowName}」拔河，连点就行</span></p><b ref={clockRef}>{(QTE_DURATION_MS / 1000).toFixed(1)}</b></div>

@@ -63,7 +63,7 @@ button.rk-card:active { scale: .96; }
 [data-form="p3"] .rk-abs li[data-state="far"] .rk-tx b { color: transparent; font: 400 italic 19px/1.2 "Velvet Blue Display", sans-serif; -webkit-text-stroke: 1.2px var(--p3r-cyan); }
 
 /* ── P4R ── */
-[data-form="p4"] .rk { --rk-gold: #e0ad00; display: block; height: 200px; margin: -8px -6px 0; overflow: hidden; border-radius: 14px; color: #17110a; }
+[data-form="p4"] .rk { display: block; height: 200px; margin: -8px -6px 0; overflow: hidden; border-radius: 14px; color: #17110a; }
 [data-form="p4"] .rk-bg { display: block; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .07) 0 1px, transparent 1px 3px), radial-gradient(circle at 86% 24%, #ffd92e 0 16%, transparent 58%), radial-gradient(circle at 17px 17px, rgba(48, 34, 0, .3) 0 14px, transparent 15px) 0 0 / 34px 34px, linear-gradient(157deg, #a57c00, #d9a800 46%, #7c5b00); }
 [data-form="p4"] .rk-bg::after { content: ""; position: absolute; left: -6%; right: -6%; bottom: -52px; height: 112px; background: #2b2210; transform: rotate(-3deg); }
 [data-form="p4"] .rk > :is(.rk-ar, .rk-no small, .rk-no b, .rk-st, .rk-tag, .rk-nx, .rk-bar) { position: absolute; }

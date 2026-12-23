@@ -3,18 +3,19 @@
  *   weak    打中弱点    蓝 P3R 的 WEAK!（青字错开白描边和蓝影，拖一串星）／黄 P4R 的荧光大带加「!!」／红 墨团上的剪报字
  *   more    再动一次    右上角一小块，不占中间
  *   over    一场打完    两个大字盖住战场，过一会儿能点掉
- *   EyeCut  换上面具    眼神切入：蓝是玻璃碎片，黄是错色的电视条，红是撕开的纸条
+ *   EyeCut  换上面具    眼神切入：蓝是玻璃碎片里的蝶翼眼斑，黄是错色电视条里的黑框眼镜，红是撕开的纸条里映着眼睛的刀身
  */
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { ModalPortal } from '@/components/ModalPortal';
 import { Ransom } from '@/components/p5r/Ransom';
 import { useT } from '@/i18n/core';
+import { usePackImage } from '@/themepack/runtime';
 import { formAttr, useUiChannel } from '@/ui/useUiChannel';
 import type { UIChannel } from '@/ui/channel';
 import { useBoldness } from '@/utils/boldness';
 import { zClass } from '@/utils/zIndex';
-import { CatBust } from './CatBust';
+import { BladeEye, LensEye, PackEyes, WingEye } from './eyes';
 import { useBoardScale } from './Cheer';
 import { fitPx } from './fit';
 import { Hot } from './p4';
@@ -125,11 +126,8 @@ const torn = (top: number, bot: number, amp: number, k: number) => {
   const xs = Array.from({ length: 34 }, (_, i) => -60 + i * 16);
   return `M${[...xs.map((x, i) => `${x} ${(top - x * 0.16 + j(i, 1)).toFixed(1)}`), ...xs.reverse().map((x, i) => `${x} ${(bot - x * 0.1 + j(i, 2)).toFixed(1)}`)].join('L')}Z`;
 };
-const EYES = { p3: '84 96 250 104', p4: '92 92 236 116', p5: '92 96 236 116' } as const;
-
 export const EyeCut = ({ name, note, line }: { name: string; note: string; line?: string }) => {
-  const id = useId().replace(/[^a-z0-9]/gi, '');
-  const eyes = (look: 'p3' | 'p4' | 'p5', x: number, y: number, w: number, h: number) => <CatBust look={look} viewBox={EYES[look]} preserveAspectRatio="xMidYMid slice" x={x} y={y} width={w} height={h} />;
+  const id = useId().replace(/[^a-z0-9]/gi, ''), own = usePackImage('hero.bust');
   return (
     <Stage cls="sh-eye">
       {(skin) => (
@@ -138,7 +136,7 @@ export const EyeCut = ({ name, note, line }: { name: string; note: string; line?
             <svg className="ch-art" viewBox="0 0 390 844">
               <defs><clipPath id={id}><path d="M-80 258 80 236 462 420 240 520-80 486Z" /></clipPath><linearGradient id={`b${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="var(--sh3-b)" /></linearGradient></defs>
               <g className="sh3-sh"><path d="M-80 214 150 206 500 430-80 330ZM-80 470 250 512 500 452 220 566-80 540Z" fill="var(--ch3-navy)" /></g>
-              <g className="sh3-ey"><path d="M-80 258 80 236 462 420 240 520-80 486Z" fill="#fff" /><g clipPath={`url(#${id})`}><path d="M-80 120H500V600H-80Z" fill="var(--ch3-lit)" />{eyes('p3', -64, 286, 440, 183)}</g><path d="M-80 258 80 236 462 420 240 520-80 486Z" fill="none" stroke="#fff" strokeWidth="6" /></g>
+              <g className="sh3-ey"><path d="M-80 258 80 236 462 420 240 520-80 486Z" fill="#fff" /><g clipPath={`url(#${id})`}>{own ? <><path d="M-80 120H500V600H-80Z" fill="var(--ch3-lit)" /><PackEyes src={own} x={-64} y={286} width={440} height={183} /></> : <WingEye id={id} />}</g><path d="M-80 258 80 236 462 420 240 520-80 486Z" fill="none" stroke="#fff" strokeWidth="6" /></g>
               <g className="sh3-bang"><path d="M334 214 392 196 338 398 306 404Z" fill="var(--ch3-navy)" transform="translate(9 7)" /><path d="M334 214 392 196 338 398 306 404ZM300 420 331 415 322 448 290 452Z" fill={`url(#b${id})`} stroke="var(--ch3-navy)" strokeWidth="4" /></g>
             </svg>
           )}
@@ -146,13 +144,13 @@ export const EyeCut = ({ name, note, line }: { name: string; note: string; line?
             <svg className="ch-art" viewBox="0 0 390 844">
               <defs><clipPath id={id}><rect x="-24" y="300" width="438" height="178" rx="24" /></clipPath><pattern id={`l${id}`} width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0h4v1.300H0Z" fill="#000" opacity=".26" /></pattern></defs>
               <g className="sh4-tv" transform="rotate(-6 195 390)"><rect x="-24" y="300" width="438" height="178" rx="24" fill="var(--ch4-cy)" transform="translate(-9 -9)" /><rect x="-24" y="300" width="438" height="178" rx="24" fill="var(--ch4-pk)" transform="translate(9 9)" />
-                <g clipPath={`url(#${id})`}><path d="M-60 260H460V520H-60Z" fill="var(--ch4-sun)" />{eyes('p4', -30, 296, 450, 190)}<path d="M-60 260H460V520H-60Z" fill={`url(#l${id})`} /></g><rect x="-24" y="300" width="438" height="178" rx="24" fill="none" stroke="#17120a" strokeWidth="7" /></g>
+                <g clipPath={`url(#${id})`}>{own ? <><path d="M-60 260H460V520H-60Z" fill="var(--ch4-sun)" /><PackEyes src={own} x={-30} y={296} width={450} height={190} /></> : <LensEye />}<path d="M-60 260H460V520H-60Z" fill={`url(#l${id})`} /></g><rect x="-24" y="300" width="438" height="178" rx="24" fill="none" stroke="#17120a" strokeWidth="7" /></g>
             </svg>
           )}
           {skin === 'p5' && (
             <svg className="ch-art" viewBox="0 0 390 844">
               <defs><clipPath id={id}><path d={torn(344, 520, 9, 3)} /></clipPath></defs>
-              <g className="sh5-ey"><path d={torn(322, 546, 16, 1)} fill="#fff" /><path d={torn(336, 530, 12, 2)} fill="var(--p5-red-lit, #e4001b)" /><g clipPath={`url(#${id})`}><path d="M-60 200H480V640H-60Z" fill="#fff" />{eyes('p5', -20, 292, 440, 270)}</g></g>
+              <g className="sh5-ey"><path d={torn(322, 546, 16, 1)} fill="#fff" /><path d={torn(336, 530, 12, 2)} fill="var(--p5-red-lit, #e4001b)" /><g clipPath={`url(#${id})`}>{own ? <><path d="M-60 200H480V640H-60Z" fill="#fff" /><PackEyes src={own} x={-20} y={292} width={440} height={270} /></> : <BladeEye id={id} />}</g></g>
             </svg>
           )}
           {skin === 'neutral' && <svg className="ch-art" viewBox="0 0 390 844"><path className="fi0-a" d="M-1500 520 390 330 1900 180v170L390 500-1500 690Z" /></svg>}

@@ -7,12 +7,10 @@
  * 这里只管画，什么时候能进塔、点了去哪，全由 BattleArena 决定。
  */
 import type { CSSProperties, ReactNode } from 'react';
-import { CatBust } from '@/components/cheer/CatBust';
 import { fitPx } from '@/components/cheer/fit';
+import { MyFace } from '@/components/hero/MyFace';
 import { P5AttrGlyph } from '@/components/p5r/kit';
 import { bossHpPct, weakHidden } from '@/components/battle/RouteMap';
-import { CatFighter } from '@/components/battle/stage/CatFighter';
-import { IconMask } from '@/components/battle/warKit';
 import { absoluteFloor } from '@/battle/tower';
 import { useT } from '@/i18n/core';
 import type { AttributeId, Shadow, TowerStratum } from '@/types';
@@ -86,16 +84,14 @@ export const LobbyMenu = (props: MenuProps) => {
 export const Lobby = ({ me, stratum, shadow, attrNames, notes, main, hint, rows }: {
   me: LobbyMe; stratum: TowerStratum | null; shadow: Shadow | null; attrNames: Record<AttributeId, string>;
 } & MenuProps) => {
-  const t = useT(), channel = useUiChannel(), bold = useBoldness(), look = channel === 'neutral' ? null : channel;
+  const channel = useUiChannel(), bold = useBoldness();
   const floor = stratum?.nodes.find((n) => n.id === stratum.currentNodeId)?.floor ?? 0, hp = shadow ? shadow.currentHp + (shadow.currentHp2 ?? 0) : 0, hpMax = shadow ? shadow.maxHp + (shadow.maxHp2 ?? 0) : 0;
   const dark = !!stratum && !!shadow && weakHidden(stratum, shadow.affixes);
   return (
     <div {...boardProps(channel, 'vf-page')}>
       <div className={skinOf(channel)} data-still={!bold || undefined}>
         <div className="ly-scene">
-          <Scene skin={channel} climbed={stratum ? floor / Math.max(1, stratum.floors) : 0} />
-          {channel === 'p3' && stratum && <span aria-hidden className="ly-word">{t('battle.tower')}</span>}
-          {look && <CatFighter look={look} className="ly-cat" />}
+          <Scene hero skin={channel} climbed={stratum ? floor / Math.max(1, stratum.floors) : 0} />
           {stratum && shadow && (
             <div className="ly-goal">
               <p><i aria-hidden /><b>{shadow.name}</b></p>
@@ -111,7 +107,7 @@ export const Lobby = ({ me, stratum, shadow, attrNames, notes, main, hint, rows 
           )}
           <div className="ly-me">
             <p className="ly-who"><b>{me.name}</b><small>Lv <b>{me.level}</b></small></p>
-            <span className="ly-face">{look ? <CatBust look={look} viewBox="66 -14 260 236" preserveAspectRatio="xMidYMid slice" /> : <IconMask size={22} />}</span>
+            <span aria-hidden className="ly-face"><MyFace /></span>
             <div className="ly-st"><p><small>HP</small><Digits n={me.hp} /><Bar v={me.hp} max={me.hpMax} /></p><p data-k="sp"><small>SP</small><Digits n={me.sp} /><Bar v={me.sp > 0 ? 1 : 0} max={1} /></p></div>
             {me.mask && <p className="ly-mask"><P5AttrGlyph id={me.mask.id} size={13} color="currentColor" />{me.mask.name}</p>}
           </div>

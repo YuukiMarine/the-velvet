@@ -4,9 +4,15 @@
  *   p4  电视里面：棋盘地、红毯、两边一扇扇亮黄拱窗，走廊尽头的门透着冷光
  *   p5  满月底下的宫殿：红天、黑剪影、网点，人站在屋脊上
  *   其余 一座线描的塔，爬到哪层亮到哪层
+ * 门口站着的是这个频道的那件东西（hero/）：蓝蝶往钟那边飞，老电视立在红毯上，短刀把宣告卡钉在屋脊上。
  * 画板 390×400，左右画出去很远，宽屏不露白边。
  */
 import { useId } from 'react';
+import { Butterfly } from '@/components/hero/Butterfly';
+import { Dagger } from '@/components/hero/Dagger';
+import { Telly } from '@/components/hero/Telly';
+import { starPts } from '@/components/p5r/kit';
+import { usePackImage } from '@/themepack/runtime';
 import type { UIChannel } from '@/ui/channel';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -123,7 +129,6 @@ const P5 = ({ id }: { id: string }) => (
     {/* 近处的屋脊 */}
     <path d="M-900 372-60 346 134 286l120 34 176-36 860 40v300H-900Z" fill="var(--ls-paper)" /><path d="M-900 380-60 353 134 293l120 34 176-36 860 40v300H-900Z" fill="var(--ls-ink)" />
     <path d="M134 293 96 420M134 293l70 127M60 316l-46 104M-10 338l-44 82M210 315l60 105M300 318l50 102M360 306l60 114M20 352l110-34 122 34 150-30M-40 386l172-50 132 38 170-34" stroke="var(--ls-soft)" strokeWidth="2" fill="none" />
-    <path d="M122 296l12-22 12 22Z" fill="var(--ls-ink)" stroke="var(--ls-paper)" strokeWidth="3" />
   </>
 );
 
@@ -137,8 +142,22 @@ const P0 = ({ id, climbed }: { id: string; climbed: number }) => (
   </>
 );
 
-/** climbed：爬了多少，0..1（只有线描的塔看它） */
-export const Scene = ({ skin, climbed }: { skin: UIChannel; climbed: number }) => {
+/** 主角画在同一张画板上，屏高屏矮都跟着场景一起缩。主题包给了 hero.stand 就站包里的人 */
+const Stand = ({ skin }: { skin: 'p3' | 'p4' | 'p5' }) => {
+  const own = usePackImage('hero.stand');
+  if (own) return <image href={own} {...(skin === 'p5' ? { x: 28, y: 198, width: 164, height: 262 } : { x: 110, y: 239, width: 158, height: 253 })} preserveAspectRatio="xMidYMax meet" />;
+  if (skin === 'p3') return <g className="ls-fly"><g><Butterfly x="134" y="172" width="124" height="108" open={[0.72, 1]} halo={9} data-flap="" /></g></g>;
+  if (skin === 'p4') return <g className="ls-set"><ellipse cx="197" cy="301" rx="58" ry="8" fill="var(--ls-ink)" opacity=".5" /><g><Telly x="146" y="188" width="102" height="114" ears={[-46, 40]} /></g></g>;
+  return (
+    <g className="ls-knife">
+      <g className="card"><g transform="translate(112 302) rotate(-13)"><path d="M-40-20h82v52h-82Z" fill="#000" /><path d="M-44-25h82v52h-82Z" fill="var(--ls-1)" stroke="#fff" strokeWidth="3.500" /><path d="M-38-19h70v40h-70Z" fill="none" stroke="#000" strokeWidth="1.500" />{[21, 14, 7].map((r, i) => <polygon key={r} points={starPts(0, 1, r, -90)} fill={i % 2 ? '#fff' : '#000'} />)}</g></g>
+      <g className="blade"><g transform="rotate(-8 112 303)"><Dagger x="77" y="73" width="70" height="233" halo={15} /></g></g>
+    </g>
+  );
+};
+
+/** climbed：爬了多少，0..1（只有线描的塔看它）。hero：门口要不要站着主角 */
+export const Scene = ({ skin, climbed, hero }: { skin: UIChannel; climbed: number; hero?: boolean }) => {
   const id = `ls${useId().replace(/[^a-z0-9]/gi, '')}`;
-  return <svg aria-hidden className="ls" viewBox="0 0 390 400" preserveAspectRatio="xMidYMax meet" fill="none">{skin === 'p3' ? <P3 id={id} /> : skin === 'p4' ? <P4 id={id} /> : skin === 'p5' ? <P5 id={id} /> : <P0 id={id} climbed={climbed} />}</svg>;
+  return <svg aria-hidden className="ls" viewBox="0 0 390 400" preserveAspectRatio="xMidYMax meet" fill="none">{skin === 'p3' ? <P3 id={id} /> : skin === 'p4' ? <P4 id={id} /> : skin === 'p5' ? <P5 id={id} /> : <P0 id={id} climbed={climbed} />}{hero && skin !== 'neutral' && <Stand skin={skin} />}</svg>;
 };

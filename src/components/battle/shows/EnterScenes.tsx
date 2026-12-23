@@ -1,16 +1,14 @@
 /**
  * 潜入战场的两张底图（蓝、粉、自定义还是原来的碎钟，在 InfiltrationOverlay.tsx 里）。整段 2.3 秒，都画在 390×844 的画板上：
  *   黄 —— P4 的午夜电视：没开的电视到了零点自己亮起来，屏幕像水面一样漾开，人被吸进去，穿过一圈圈圆角框
- *   红 —— P5 进宫殿：红黑的波纹把现实推开，城堡、月亮、你戴着的那张面具拼成一张剪贴画，剪字砸上去，宣告卡甩下来
+ *   红 —— P5 进宫殿：红黑的波纹把现实推开，城堡、月亮拼成一张剪贴画，宣告卡甩上来，剪字砸上去，最后一把短刀飞来把卡钉住
  */
 import { useId, type CSSProperties } from 'react';
 import { fitPx } from '@/components/cheer/fit';
+import { Crack, Dagger } from '@/components/hero/Dagger';
 import { starPts } from '@/components/p5r/kit';
 import { Ransom } from '@/components/p5r/Ransom';
 import { useT } from '@/i18n/core';
-import { useAppStore } from '@/store';
-import { MaskArt } from '../codex/MaskArt';
-import '../codex/codex.css';
 import { CASE, HOLE, Knobs } from './WarnScenes';
 
 const at = (i: number) => ({ '--i': i }) as CSSProperties;
@@ -55,7 +53,7 @@ const CASTLE = 'M-900 1800V640H-120V560l20-66 20 66v70h42V520l24-88 24 88v96h34V
 const LIT = 'M108 500h11v26h-11ZM108 548h11v26h-11ZM242 470h12v30h-12ZM242 524h12v30h-12ZM-8 556h9v22h-9ZM398 566h9v22h-9ZM196 600h9v22h-9Z';
 
 export const EnterP5 = () => {
-  const t = useT(), id = useId().replace(/[^a-z0-9]/gi, ''), word = t('battle.infiltrate'), mask = useAppStore((s) => s.persona?.equippedMaskAttribute) ?? 'guts';
+  const t = useT(), id = useId().replace(/[^a-z0-9]/gi, ''), word = t('battle.infiltrate');
   return (
     <>
       <svg aria-hidden className="ch-art nf5" viewBox="0 0 390 844">
@@ -71,9 +69,10 @@ export const EnterP5 = () => {
         <path className="nf5-r" d="M900 300 268 700 330 1300 1500 1800Z" fill="#0a0a0a" /><path className="nf5-r" d="M900 320 286 704 352 1300 1500 1800Z" fill={`url(#${id}s)`} />
         <g className="nf5-l"><path d="M-900 640 196 742 96 1300-900 1800Z" fill="#fff" stroke="#0a0a0a" strokeWidth="9" /><path d="M-900 800 176 800 96 1300-900 1800Z" fill={`url(#${id}d)`} opacity=".5" /><g fill="#0a0a0a"><circle cx="164" cy="764" r="9" /><circle cx="146" cy="784" r="4.500" /><circle cx="176" cy="786" r="3" /><path d="M-40 844C10 816 60 840 104 822 128 814 140 836 130 860L-60 900Z" /></g></g>
         <g className="nf5-cut"><path d="M-900 650 420 462 900 300V420L300 560-900 760Z" fill="var(--nf-cream)" /><path d="M-900 560 300 520 900 512V590L200 580-900 690Z" fill="var(--nf-cyan)" /><path d="M-900 480 560 470 210 560-900 700Z" fill="var(--nf-hot)" /></g>
-        <g className="nf5-card"><g transform="translate(76 690) rotate(-13)"><rect x="-58" y="-78" width="124" height="166" fill="#000" /><rect x="-64" y="-86" width="124" height="166" fill="var(--nf-red)" stroke="#fff" strokeWidth="5" /><path d="M-64 30 60-30V80H-64Z" fill={`url(#${id}d)`} opacity=".55" /><rect x="-54" y="-76" width="104" height="146" fill="none" stroke="#000" strokeWidth="3" /><polygon points={starPts(-2, -4, 46, -90)} fill="#000" /><polygon points={starPts(-2, -4, 31, -90)} fill="#fff" /><polygon points={starPts(-2, -4, 17, -90)} fill="#000" /></g></g>
+        <g className="nf5-card"><g transform="translate(112 352) rotate(-13) scale(1.080)"><rect x="-58" y="-78" width="124" height="166" fill="#000" /><rect x="-64" y="-86" width="124" height="166" fill="var(--nf-red)" stroke="#fff" strokeWidth="5" /><path d="M-64 30 60-30V80H-64Z" fill={`url(#${id}d)`} opacity=".55" /><rect x="-54" y="-76" width="104" height="146" fill="none" stroke="#000" strokeWidth="3" /><polygon points={starPts(-2, -4, 46, -90)} fill="#000" /><polygon points={starPts(-2, -4, 31, -90)} fill="#fff" /><polygon points={starPts(-2, -4, 17, -90)} fill="#000" /></g></g>
+        <g transform="translate(110 348) scale(.62)"><Crack className="nf5-crack" fill="#fff" /></g>
+        <g className="nf5-knife"><g transform="rotate(-13 110 348)"><Dagger x="67" y="65" width="86" height="287" halo={14} /></g></g>
       </svg>
-      <span aria-hidden className="nf5-mask"><MaskArt id={mask} look="p5" /></span>
       <p aria-hidden className="nf-w nf5-w" style={{ fontSize: fitPx(word, 350, 60, 0.77) }}><Ransom text={word} seed="enter" /></p>
       <p className="nf-sub nf5-sub"><b>潜入</b><b>影时间</b></p>
       <i aria-hidden className="nf5-shut" />

@@ -51,7 +51,7 @@
 
 /* ══ P4R 确认窗 ══════════════════════════════════════════════ */
 .c4 {
-  --c4-face: #fdf200; --c4-ink: #1b1812; --c4-tab: #35322d; --c4-tab-2: #6f6235; --c4-star: #fff200; --c4-ghost: #fbc208; --c4-hot: #e2000f; --c4-word: #fff; --c4-line: #26221b;
+  --c4-face: #fdf200; --c4-ink: #1b1812; --c4-tab: #35322d; --c4-tab-2: #6f6235; --c4-star: #fff200; --c4-ghost: #fbc208; --c4-word: #fff; --c4-line: #26221b;
   background: rgba(24, 20, 0, .34); color: var(--c4-ink);
 }
 .c4-ring { position: absolute; inset: 0; width: 100%; height: 100%; }

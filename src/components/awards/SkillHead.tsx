@@ -7,8 +7,8 @@
  */
 import { useId } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { CatBust } from '@/components/cheer/CatBust';
 import { fitPx, narrow, twoDigits } from '@/components/cheer/fit';
+import { TellyHero } from '@/components/hero/Hero';
 import { P5AttrGlyph } from '@/components/p5r/kit';
 import { t } from '@/i18n/core';
 import type { AttributeId } from '@/types';
@@ -65,7 +65,7 @@ const P4 = (p: SkillHeadProps) => {
           <rect width="370" height="176" fill="var(--sk-sun)" />
           <circle cx="60" cy="190" r="196" fill="none" stroke="var(--sk-sun2)" strokeWidth="30" /><circle cx="60" cy="190" r="158" fill="none" stroke="var(--sk-sun2)" strokeWidth="7" />
           <path d="M0 60 370 30v132L0 190Z" fill="var(--sk-panel)" /><path d="M0 60 370 30v132L0 190Z" fill={`url(#d${id})`} />
-          <CatBust look="p4" className="sk4-cat" x="-30" y="26" width="166" height="197" />
+          <g className="sk4-set"><TellyHero slot="hero.bust" box={{ x: -30, y: 26, width: 166, height: 197 }} x="9" y="64" width="100" height="112" ears={[-62, 54]} /></g>
           <path d="M0 172 370 146v40H0Z" fill="var(--sk-sun)" />
           <text className="sk4-word" transform="translate(16 59) rotate(-4.600) skewX(-14)" fontSize={fitPx(word, 330, p.ready ? 50 : 56, 0.68)}>{word}</text>
           <text className="sk4-lv" x="118" y="112">LV</text>

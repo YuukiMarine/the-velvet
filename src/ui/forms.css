@@ -8,7 +8,7 @@
 
 /* ── 素的（自定义主题） ── */
 :root, [data-form="plain"] {
-  --fc-paint: rgba(var(--vt-gray-50, 249, 250, 251), 1); --fc-ink: rgba(var(--vt-gray-900, 17, 24, 39), 1); --fc-ph: rgba(var(--vt-gray-400, 156, 163, 175), 1); --fc-weight: 500; --fc-line: rgba(var(--vt-gray-400, 156, 163, 175), 1); --fc-edge: inset 0 0 0 1px rgba(var(--vt-gray-200, 229, 231, 235), 1); --fc-radius: 12px; --fc-frame: 0px; --fc-clip: none; --fc-clip-2: none; --fc-clip-area: none; --fc-scheme: light;
+  --fc-paint: rgba(var(--vt-gray-50, 249, 250, 251), 1); --fc-ink: rgba(var(--vt-gray-900, 17, 24, 39), 1); --fc-ph: rgba(var(--vt-gray-400, 156, 163, 175), 1); --fc-weight: 500; --fc-edge: inset 0 0 0 1px rgba(var(--vt-gray-200, 229, 231, 235), 1); --fc-radius: 12px; --fc-frame: 0px; --fc-clip: none; --fc-clip-2: none; --fc-clip-area: none; --fc-scheme: light;
   --fc-on-paint: rgba(var(--vt-surface, 255, 255, 255), 1); --fc-on-ink: rgba(var(--vt-gray-900, 17, 24, 39), 1); --fc-on-edge: inset 0 0 0 2px var(--color-primary); --fc-bad: var(--vt-danger-hex, #ef4444);
   --fc-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5 7 7l5.500-5.500' fill='none' stroke='%239ca3af' stroke-width='2.200'/%3E%3C/svg%3E") right 13px center / 13px 9px no-repeat;
   --fk-paint: rgba(var(--vt-surface, 255, 255, 255), 1); --fk-edge: inset 0 0 0 2px rgba(var(--vt-gray-300, 203, 213, 225), 1); --fk-radius: 6px; --fk-clip: none; --fk-frame: 0px; --fk-on: var(--color-primary); --fk-tick: var(--vt-on-accent-hex, #ffffff);
@@ -20,23 +20,23 @@
 
 /* ── 蓝 / 粉（P3R）：斜切的格子、底下一道青线；点进去翻成白条、顶上一道粉线——原作里「选中的那一行」 ── */
 :root[data-ui-channel="p3"], [data-form="p3"] {
-  --fc-paint: var(--p3r-field, rgba(207, 234, 246, .5)); --fc-ink: var(--p3r-ink, #0a1230); --fc-ph: var(--p3r-ph, #8fa8bd); --fc-weight: 700; --fc-line: var(--p3r-cyan, #35d1e8); --fc-edge: inset 0 -2px 0 var(--p3r-cyan, #35d1e8); --fc-radius: 0; --fc-scheme: light;
+  --fc-paint: var(--p3r-field, rgba(207, 234, 246, .5)); --fc-ink: var(--p3r-ink, #0a1230); --fc-ph: var(--p3r-ph, #8fa8bd); --fc-weight: 700; --fc-edge: inset 0 -2px 0 var(--p3r-cyan, #35d1e8); --fc-radius: 0; --fc-scheme: light;
   --fc-clip: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); --fc-clip-2: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); --fc-clip-area: polygon(9px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 9px) 100%, 0 100%, 0 13px);
   --fc-on-paint: #ffffff; --fc-on-ink: #0b1070; --fc-hot: #ff2f6d; --fc-on-edge: inset 0 3px 0 var(--fc-hot), inset 0 -2px 0 var(--p3r-blue, #1b57ff); --fc-bad: #e91067;
   --fc-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M0 0h14L7 9z' fill='%231b57ff'/%3E%3C/svg%3E") right 16px center / 12px 8px no-repeat;
   --fk-paint: var(--p3r-field, #cfeaf6); --fk-edge: inset 0 -3px 0 var(--p3r-cyan, #35d1e8); --fk-radius: 0; --fk-clip: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); --fk-on: var(--p3r-blue, #1b57ff); --fk-tick: #ffffff;
-  --ft-on: #aee5f2; --ft-off: #dfe9f1; --ft-knob: var(--p3r-blue, #1b57ff); --ft-knob-off: #9fb4c6;
+  --ft-on: #aee5f2; --ft-off: #dfe9f1; 
   --fr-on: var(--p3r-cyan, #35d1e8); --fr-off: var(--p3r-track, #dcecf6); --fr-h: 8px; --fr-radius: 0; --fr-clip: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); --fr-knob: var(--p3r-blue, #1b57ff); --fr-knob-w: 20px; --fr-knob-h: 26px; --fr-knob-radius: 0; --fr-knob-clip: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); --fr-knob-edge: none;
   --fb-go: var(--p3r-blue, #1b57ff); --fb-go-ink: #ffffff; --fb-go-edge: none; --fb-bad: #e91067; --fb-bad-ink: #ffffff; --fb-bad-edge: none; --fb-back: var(--p3r-cyan-pale, #cfeaf6); --fb-back-ink: var(--p3r-ink, #0a1230); --fb-back-edge: none; --fb-radius: 0; --fb-clip: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); --fb-style: italic;
 }
-:root.dark[data-ui-channel="p3"], :root.dark [data-form="p3"] { --fc-scheme: dark; --fc-on-paint: #e9f6f1; --fc-on-ink: #04231a; --fb-go-ink: #04231a; --fk-tick: #04231a; --ft-on: #1f8f6d; --ft-off: #23405a; --ft-knob: #d9fff0; --ft-knob-off: #7f97ad; --fc-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M0 0h14L7 9z' fill='%23ffffff'/%3E%3C/svg%3E") right 16px center / 12px 8px no-repeat; }
-:root.dark[data-theme="pink"], :root.dark[data-theme="pink"] [data-form="p3"] { --fc-on-paint: #fff0f8; --fc-on-ink: #3a0626; --fb-go-ink: #2a0725; --fk-tick: #2a0725; --ft-on: #b8327f; --ft-off: #4a2238; --ft-knob: #ffe3f1; --ft-knob-off: #a97c92; }
+:root.dark[data-ui-channel="p3"], :root.dark [data-form="p3"] { --fc-scheme: dark; --fc-on-paint: #e9f6f1; --fc-on-ink: #04231a; --fb-go-ink: #04231a; --fk-tick: #04231a; --ft-on: #1f8f6d; --ft-off: #23405a; --fc-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M0 0h14L7 9z' fill='%23ffffff'/%3E%3C/svg%3E") right 16px center / 12px 8px no-repeat; }
+:root.dark[data-theme="pink"], :root.dark[data-theme="pink"] [data-form="p3"] { --fc-on-paint: #fff0f8; --fc-on-ink: #3a0626; --fb-go-ink: #2a0725; --fk-tick: #2a0725; --ft-on: #b8327f; --ft-off: #4a2238; }
 
-:root[data-theme="pink"] { --fc-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M0 0h14L7 9z' fill='%23ec4899'/%3E%3C/svg%3E") right 16px center / 12px 8px no-repeat; --ft-on: #ffc2df; --ft-off: #f1e2ea; --ft-knob-off: #c9a6b8; }
+:root[data-theme="pink"] { --fc-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M0 0h14L7 9z' fill='%23ec4899'/%3E%3C/svg%3E") right 16px center / 12px 8px no-repeat; --ft-on: #ffc2df; --ft-off: #f1e2ea; }
 
 /* ── 黄（P4R）：近白的圆角格子、底下一道深线（Stats 卡片上的横线）；点进去套一圈橙 ── */
 :root[data-ui-channel="p4"], [data-form="p4"] {
-  --fc-paint: #fffef2; --fc-ink: #2a2618; --fc-ph: rgba(42, 38, 24, .46); --fc-weight: 700; --fc-line: #4a4428; --fc-edge: inset 0 -2.5px 0 #4a4428; --fc-radius: 12px; --fc-clip: none; --fc-clip-2: none; --fc-clip-area: none; --fc-frame: 0px; --fc-scheme: light;
+  --fc-paint: #fffef2; --fc-ink: #2a2618; --fc-ph: rgba(42, 38, 24, .46); --fc-weight: 700; --fc-edge: inset 0 -2.5px 0 #4a4428; --fc-radius: 12px; --fc-clip: none; --fc-clip-2: none; --fc-clip-area: none; --fc-frame: 0px; --fc-scheme: light;
   --fc-on-paint: #ffffff; --fc-on-ink: #1b1812; --fc-hot: #f9a80a; --fc-on-edge: inset 0 0 0 3px var(--p4-amber, #f9a80a); --fc-bad: #e60012;
   --fc-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M0 0h14L7 9z' fill='%23f9a80a'/%3E%3C/svg%3E") right 14px center / 13px 9px no-repeat;
   --fk-paint: #fffef2; --fk-edge: inset 0 0 0 2.5px #2d2a25; --fk-radius: 7px; --fk-clip: none; --fk-frame: 0px; --fk-on: #2d2a25; --fk-tick: #fff200;
@@ -45,7 +45,7 @@
   --fb-go: #f9a80a; --fb-go-ink: #1b1812; --fb-go-edge: inset 0 0 0 2px rgba(255, 255, 255, .6); --fb-bad: #e60012; --fb-bad-ink: #ffffff; --fb-bad-edge: inset 0 0 0 2px rgba(255, 255, 255, .6); --fb-back: #35322d; --fb-back-ink: #ffffff; --fb-back-edge: none; --fb-radius: 999px; --fb-clip: none; --fb-style: normal;
 }
 :root.dark[data-ui-channel="p4"], :root.dark [data-form="p4"] {
-  --fc-paint: #3d2a72; --fc-ink: #f6efff; --fc-ph: rgba(233, 222, 255, .5); --fc-line: #8f74d6; --fc-edge: inset 0 -2.5px 0 #8f74d6; --fc-on-paint: #4b3590; --fc-on-ink: #ffffff; --fc-hot: #f5c76b; --fc-on-edge: inset 0 0 0 3px #f5c76b; --fc-scheme: dark;
+  --fc-paint: #3d2a72; --fc-ink: #f6efff; --fc-ph: rgba(233, 222, 255, .5); --fc-edge: inset 0 -2.5px 0 #8f74d6; --fc-on-paint: #4b3590; --fc-on-ink: #ffffff; --fc-hot: #f5c76b; --fc-on-edge: inset 0 0 0 3px #f5c76b; --fc-scheme: dark;
   --fk-paint: #3d2a72; --fk-edge: inset 0 0 0 2.5px #8f74d6; --fk-on: #f5c76b; --fk-tick: #241447; --fr-on: #f5c76b; --fr-off: rgba(233, 222, 255, .22); --fr-knob: radial-gradient(circle, #ffe9a8 0 34%, #150c30 37% 57%, #f5c76b 60%); --fr-knob-edge: 0 0 0 2px #150c30;
   --fb-go: #f5c76b; --fb-go-ink: #1a0f38; --fb-back: #150c30; --fb-back-ink: #f6efff;
 }
@@ -53,7 +53,7 @@
 /* ── 红（P5）：形状本身就是歪的四边形（用户调过）。黑框画在格子里面、再被斜边裁一刀，于是四条边粗细不等；右上角一块红，点进去变大 ── */
 :root[data-ui-channel="p5"], [data-form="p5"] {
   --p5-frame: linear-gradient(90deg, #050505 5px, transparent 5px) border-box, linear-gradient(270deg, #050505 5px, transparent 5px) border-box, linear-gradient(180deg, #050505 5px, transparent 5px) border-box, linear-gradient(0deg, #050505 5px, transparent 5px) border-box;
-  --fc-paint: linear-gradient(225deg, var(--p5-red, #c00008) 14px, transparent 14.5px) border-box, var(--p5-frame), var(--ui-paper, #f0e9df) border-box; --fc-ink: #050505; --fc-ph: #7a746a; --fc-weight: 700; --fc-line: #050505; --fc-edge: none; --fc-radius: 0; --fc-frame: 5px; --fc-scheme: light;
+  --fc-paint: linear-gradient(225deg, var(--p5-red, #c00008) 14px, transparent 14.5px) border-box, var(--p5-frame), var(--ui-paper, #f0e9df) border-box; --fc-ink: #050505; --fc-ph: #7a746a; --fc-weight: 700; --fc-edge: none; --fc-radius: 0; --fc-frame: 5px; --fc-scheme: light;
   --fc-clip: polygon(3px 0, 100% 2px, calc(100% - 4px) 100%, 0 calc(100% - 3px)); --fc-clip-2: polygon(0 3px, calc(100% - 3px) 0, 100% calc(100% - 2px), 4px 100%); --fc-clip-area: polygon(3px 0, 100% 3px, calc(100% - 4px) 100%, 0 calc(100% - 3px));
   --fc-on-paint: linear-gradient(225deg, var(--p5-red-lit, #d40010) 24px, transparent 24.5px) border-box, var(--p5-frame), #ffffff border-box; --fc-on-ink: #050505; --fc-hot: #c00008; --fc-on-edge: none; --fc-bad: #c00008;
   --fc-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 44' preserveAspectRatio='none'%3E%3Cpath d='M7 0h27v44H0z' fill='%23050505'/%3E%3Cpath d='M12 17h13l-7 11z' fill='%23fff'/%3E%3C/svg%3E") right 0 top 0 / 34px 100% no-repeat border-box;
@@ -116,22 +116,22 @@
 :root.dark[data-theme="pink"] { --p3r-on: #2a0725; --p3r-solid: #b8327f; --p3-dim: 18 1 14; }
 /* 夜里的抽屉是绿的（粉的夜是酒红）：里面的格子不能还用页面上那种藏青，改成在水面上压一层暗 */
 :root.dark[data-ui-channel="p3"] .p3-sea {
-  --p3r-panel: #0b4a40; --p3r-panel-glass: rgba(9, 58, 52, .94); --p3r-chip: rgba(2, 22, 24, .46); --p3r-row: rgba(2, 22, 24, .5); --p3r-row-alt: rgba(2, 22, 24, .36); --p3r-cyan-pale: rgba(2, 22, 24, .5); --p3r-cyan-faint: rgba(2, 22, 24, .34);
-  --p3r-field: rgba(1, 14, 18, .55); --p3r-track: rgba(255, 255, 255, .2); --p3r-wheel-bar: #0f5546; --p3r-blank: rgba(2, 22, 24, .5); --p3r-statstrip: rgba(2, 22, 24, .55); --p3r-ink-soft: #c9eadf; --p3r-grey: #8fc4b2; --p3r-ph: #7fb5a4;
+  --p3r-panel: #0b4a40; --p3r-panel-glass: rgba(9, 58, 52, .94); --p3r-chip: rgba(2, 22, 24, .46); --p3r-row: rgba(2, 22, 24, .5); --p3r-cyan-pale: rgba(2, 22, 24, .5); --p3r-cyan-faint: rgba(2, 22, 24, .34);
+  --p3r-field: rgba(1, 14, 18, .55); --p3r-track: rgba(255, 255, 255, .2); --p3r-wheel-bar: #0f5546; --p3r-statstrip: rgba(2, 22, 24, .55); --p3r-ink-soft: #c9eadf; --p3r-grey: #8fc4b2; --p3r-ph: #7fb5a4;
 }
 :root.dark[data-theme="pink"] .p3-sea {
-  --p3r-panel: #5c1040; --p3r-panel-glass: rgba(70, 10, 46, .94); --p3r-chip: rgba(24, 2, 18, .46); --p3r-row: rgba(24, 2, 18, .5); --p3r-row-alt: rgba(24, 2, 18, .36); --p3r-cyan-pale: rgba(24, 2, 18, .5); --p3r-cyan-faint: rgba(24, 2, 18, .34);
-  --p3r-field: rgba(18, 1, 14, .55); --p3r-wheel-bar: #6d1a4c; --p3r-blank: rgba(24, 2, 18, .5); --p3r-statstrip: rgba(24, 2, 18, .55); --p3r-ink-soft: #ffd3e8; --p3r-grey: #dc9bbd; --p3r-ph: #c98bae;
+  --p3r-panel: #5c1040; --p3r-panel-glass: rgba(70, 10, 46, .94); --p3r-chip: rgba(24, 2, 18, .46); --p3r-row: rgba(24, 2, 18, .5); --p3r-cyan-pale: rgba(24, 2, 18, .5); --p3r-cyan-faint: rgba(24, 2, 18, .34);
+  --p3r-field: rgba(18, 1, 14, .55); --p3r-wheel-bar: #6d1a4c; --p3r-statstrip: rgba(24, 2, 18, .55); --p3r-ink-soft: #ffd3e8; --p3r-grey: #dc9bbd; --p3r-ph: #c98bae;
 }
 .p3-sea :is(.bg-gray-50, .bg-gray-100):is(.dark\:bg-gray-800, .dark\:bg-gray-900) { background-color: var(--p3r-chip); }
 :root:not(.dark)[data-ui-channel="p3"] .p3-sea {
   --p3r-on: #060c6e;
   --color-primary: #4db4ff; --color-primary-rgb: 77 180 255;
   --p3r-bg: #0a1196; --p3r-panel: #1426b4; --p3r-panel-glass: rgba(18, 32, 176, .94); --p3r-ink: #ffffff; --p3r-ink-soft: #d3e4ff; --p3r-grey: #a8c0ff; --p3r-blue: #4db4ff; --p3r-blue-deep: #8fd0ff;
-  --p3r-cyan: #13dcf5; --p3r-cyan-pale: #1f43cc; --p3r-cyan-faint: #1631bd; --p3r-cyan-rgb: 19, 220, 245; --p3r-ghost: rgba(2, 3, 40, .3); --p3r-row: rgba(20, 38, 180, .9); --p3r-row-alt: rgba(14, 26, 158, .92);
-  --p3r-field: rgba(3, 5, 74, .62); --p3r-field-focus: #ffffff; --p3r-ph: #8ea6ee; --p3r-chip: #2038c4; --p3r-chip-stripe: rgba(255, 255, 255, .08); --p3r-track: rgba(255, 255, 255, .22); --p3r-wash: 40, 84, 226;
-  --p3r-blank: rgba(10, 18, 140, .6); --p3r-statstrip: rgba(10, 18, 140, .7); --p3r-statstrip-div: rgba(255, 255, 255, .16);
-  --p3r-wheel-bar: #1a30c0; --p3r-bar-ghost: rgba(77, 180, 255, .22); --p3r-velvet: rgba(77, 180, 255, .5); --p3r-star-ring-pale: #2a49d6; --p3r-star-ring-deep: #0a1290; --p3r-magenta: #ff5c94; --p3r-pact-veil: rgba(4, 8, 66, .3);
+  --p3r-cyan: #13dcf5; --p3r-cyan-pale: #1f43cc; --p3r-cyan-faint: #1631bd; --p3r-cyan-rgb: 19, 220, 245; --p3r-ghost: rgba(2, 3, 40, .3); --p3r-row: rgba(20, 38, 180, .9); 
+  --p3r-field: rgba(3, 5, 74, .62); --p3r-ph: #8ea6ee; --p3r-chip: #2038c4; --p3r-track: rgba(255, 255, 255, .22); --p3r-wash: 40, 84, 226;
+  --p3r-statstrip: rgba(10, 18, 140, .7); --p3r-statstrip-div: rgba(255, 255, 255, .16);
+  --p3r-wheel-bar: #1a30c0; --p3r-bar-ghost: rgba(77, 180, 255, .22); --p3r-velvet: rgba(77, 180, 255, .5); --p3r-star-ring-pale: #2a49d6; --p3r-star-ring-deep: #0a1290; --p3r-magenta: #ff5c94; 
   --p3r-sheet-grad: linear-gradient(178deg, #1426b4 0%, #0c17a0 60%, #0a1088 100%); --p3r-veil-grad: linear-gradient(180deg, rgba(8, 14, 130, .4) 0%, rgba(8, 14, 130, .84) 58%, rgba(8, 12, 116, .95) 100%);
   --ui-bg: #0a1196; --ui-surface: #1426b4; --ui-surface-ink: #ffffff; --ui-paper: #1426b4; --ui-ink: #ffffff; --ui-muted: #a8c0ff; --ui-accent: #4db4ff; --ui-line: rgba(255, 255, 255, .2);
   --sea-item: rgba(120, 160, 255, .17); --sea-item-2: rgba(120, 160, 255, .28); --sea-line: rgba(160, 190, 255, .3); --sea-ink: #ffffff; --sea-ink-2: #d3e4ff; --sea-ink-3: #a8c0ff;
@@ -140,8 +140,8 @@
   --p3r-on: #6b0644;
   --color-primary: #ffb0d8; --color-primary-rgb: 255 176 216;
   --p3r-bg: #8f0d58; --p3r-panel: #b01a6e; --p3r-panel-glass: rgba(166, 22, 102, .94); --p3r-ink-soft: #ffdcee; --p3r-grey: #ffb6da; --p3r-blue: #ffb0d8; --p3r-blue-deep: #ffd3ea; --p3r-cyan: #ffd0ea; --p3r-cyan-pale: #c22a80; --p3r-cyan-faint: #a5176a; --p3r-cyan-rgb: 255, 208, 234;
-  --p3r-row: rgba(176, 26, 110, .9); --p3r-row-alt: rgba(150, 16, 92, .92); --p3r-field: rgba(70, 2, 42, .55); --p3r-ph: #f3a3cd; --p3r-chip: #c02c80; --p3r-wash: 214, 60, 142; --p3r-blank: rgba(130, 10, 78, .6); --p3r-statstrip: rgba(120, 8, 72, .7);
-  --p3r-wheel-bar: #b52273; --p3r-bar-ghost: rgba(255, 176, 216, .22); --p3r-velvet: rgba(255, 176, 216, .5); --p3r-star-ring-pale: #cf3f8d; --p3r-star-ring-deep: #7a0a4c; --p3r-magenta: #ffd0a8; --p3r-pact-veil: rgba(66, 4, 40, .3);
+  --p3r-row: rgba(176, 26, 110, .9); --p3r-field: rgba(70, 2, 42, .55); --p3r-ph: #f3a3cd; --p3r-chip: #c02c80; --p3r-wash: 214, 60, 142; --p3r-statstrip: rgba(120, 8, 72, .7);
+  --p3r-wheel-bar: #b52273; --p3r-bar-ghost: rgba(255, 176, 216, .22); --p3r-velvet: rgba(255, 176, 216, .5); --p3r-star-ring-pale: #cf3f8d; --p3r-star-ring-deep: #7a0a4c; --p3r-magenta: #ffd0a8; 
   --p3r-sheet-grad: linear-gradient(178deg, #b01a6e 0%, #98115f 60%, #800b50 100%); --p3r-veil-grad: linear-gradient(180deg, rgba(128, 11, 80, .4) 0%, rgba(128, 11, 80, .84) 58%, rgba(110, 8, 68, .95) 100%);
   --ui-bg: #8f0d58; --ui-surface: #b01a6e; --ui-paper: #b01a6e; --ui-muted: #ffb6da; --ui-accent: #ffb0d8;
   --sea-item: rgba(255, 190, 222, .18); --sea-item-2: rgba(255, 190, 222, .3); --sea-line: rgba(255, 200, 228, .34); --sea-ink-2: #ffdcee; --sea-ink-3: #ffb6da;
@@ -153,10 +153,10 @@
 /* 面板上的控件：主操作是那条白的（蓝斜体字 + 顶上一道粉），次要的只有一圈细线 */
 .p3-sea[data-form="p3"] {
   --fk-paint: rgba(255, 255, 255, .92); --fk-edge: none;
-  --fc-on-edge: inset 0 3px 0 var(--fc-hot); --fk-on: #13dcf5; --fk-tick: #0a1196; --ft-on: var(--p3r-cyan); --ft-off: var(--p3r-field); --ft-knob: #ffffff; --ft-knob-off: var(--p3r-ph); --fc-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M0 0h14L7 9z' fill='%23ffffff'/%3E%3C/svg%3E") right 16px center / 12px 8px no-repeat; --fr-knob: #ffffff; --fc-scheme: dark;
+  --fc-on-edge: inset 0 3px 0 var(--fc-hot); --fk-on: #13dcf5; --fk-tick: #0a1196; --ft-on: var(--p3r-cyan); --ft-off: var(--p3r-field); --fc-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M0 0h14L7 9z' fill='%23ffffff'/%3E%3C/svg%3E") right 16px center / 12px 8px no-repeat; --fr-knob: #ffffff; --fc-scheme: dark;
   --fb-go: #ffffff; --fb-go-ink: #1a10c8; --fb-go-edge: inset 0 3px 0 var(--fc-hot); --fb-back: rgba(3, 5, 74, .7); --fb-back-ink: #ffffff; --fb-back-edge: inset 0 0 0 1.5px rgba(255, 255, 255, .3); --fb-bad-edge: inset 0 3px 0 rgba(255, 255, 255, .5); --fb-radius: 3px; --fb-clip: none;
 }
-:root[data-theme="pink"] .p3-sea[data-form="p3"] { --fc-hot: #ff9d3d; --fc-on-ink: #6b0644; --fk-on: #ffffff; --fk-tick: #b80f5e; --ft-knob: #d81b78; --fb-go-ink: #b80f5e; --fb-back: rgba(70, 2, 42, .6); --fb-bad: #7a0010; }
+:root[data-theme="pink"] .p3-sea[data-form="p3"] { --fc-hot: #ff9d3d; --fc-on-ink: #6b0644; --fk-on: #ffffff; --fk-tick: #b80f5e; --fb-go-ink: #b80f5e; --fb-back: rgba(70, 2, 42, .6); --fb-bad: #7a0010; }
 :root.dark[data-ui-channel="p3"] .p3-sea[data-form="p3"] { --fk-on: #54f0b0; --fk-tick: #04231a; --fr-knob: #e9f6f1; --fb-go: #e9f6f1; --fb-go-ink: #075f47; --fb-back: rgba(2, 14, 20, .7); }
 :root.dark[data-theme="pink"] .p3-sea[data-form="p3"] { --fk-on: #ff9ed0; --fk-tick: #2a0725; --fb-go: #fff0f8; --fb-go-ink: #96104f; --fb-back: rgba(20, 2, 16, .7); }
 :root:not(.dark)[data-ui-channel="p3"] .p3-sea :is(.bg-white, [class*="dark:bg-gray-900"], .bg-gray-50, .bg-gray-100, [class*="bg-gray-50/"], [class*="dark:bg-gray-800"]) { background-color: var(--sea-item) !important; }

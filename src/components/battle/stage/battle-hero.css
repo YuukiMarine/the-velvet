@@ -1,0 +1,55 @@
+/* 战斗里的主角（BattleHero.tsx）。长度跟着 battle.css 的 --u（舞台一格）和 --pad（下面那一摞多高）走。
+   两个站位：home = 轮到你、指令盘开着；perch = 说话 / 选技能时，下面那一摞变高了，它挪到血条左边那块空地 */
+.bt { --perch: calc(var(--pad) - 118px); }
+.bt-hero { position: absolute; left: 0; bottom: 0; pointer-events: none; transition: transform .26s cubic-bezier(.2, .8, .3, 1), opacity .1s; }
+.bt-hero > span { position: relative; display: block; } .bt-hero > span > svg { display: block; width: 100%; height: auto; }
+.bt[data-struck] .bt-hero > span { animation: bt-reel .34s linear; }
+.bt-own { left: calc(-26 * var(--u)); bottom: calc(-62 * var(--u)); width: calc(248 * var(--u)); } .bt-own img { display: block; width: 100%; aspect-ratio: 300 / 480; object-fit: contain; object-position: 50% 100%; }
+.bt:is([data-view="persona"], [data-view="item"]) .bt-own { transform: translate(-46%, 12%); }
+.bt-cut { position: absolute; left: 50%; top: 46%; z-index: 3; width: 132%; margin: -66% 0 0 -66%; pointer-events: none; }
+
+/* 蓝：平时停在血条左边；轮到你，它飞到右下张开，变成指令盘 */
+.bt-fly { left: calc(10 * var(--u)); width: calc(112 * var(--u)); transform: translateY(calc(0px - var(--perch))) rotate(16deg); }
+.bt[data-phase="waiting"][data-view="command"] .bt-fly { opacity: 0; transform: translate(calc(150 * var(--u)), calc(-120 * var(--u))) scale(2.4); }
+.bt-fly > span { animation: bh3-hover 2.8s ease-in-out infinite; }
+.bt-fly > [data-go] { animation: bh3-dash .62s cubic-bezier(.3, .1, .3, 1) both; }
+@keyframes bh3-hover { 50% { transform: translateY(-9px) rotate(3deg); } }
+@keyframes bh3-dash { 18% { transform: translate(calc(150 * var(--u)), calc(-116 * var(--u))) rotate(38deg) scale(.86); } 34% { transform: translate(calc(268 * var(--u)), calc(-226 * var(--u))) rotate(52deg) scale(.6); } 58% { transform: translate(calc(196 * var(--u)), calc(-250 * var(--u))) rotate(-60deg) scale(.5); } 100% { transform: none; } }
+[data-form="p3"] .bt-cut .a { fill: var(--bt-cy, #3fe6ff); } [data-form="p3"] .bt-cut .b { fill: #fff; } [data-form="p3"] .bt-cut .c { fill: var(--bt-cy, #3fe6ff); }
+[data-form="p3"] .bt-cut { animation: bh3-cut .3s .08s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes bh3-cut { 0% { clip-path: inset(0 100% 0 0); opacity: 1; } 40% { clip-path: inset(0 -30% 0 0); opacity: 1; } 100% { clip-path: inset(0 -30% 0 0); opacity: 0; } }
+/* 指令盘那只：暗色的玻璃，只有边是亮的，字压在上面读得清 */
+[data-form="p3"] .bt-dial { --hb-a: #3d7dff; --hb-b: #2458ee; --hb-c: #1a3fcb; --hb-d: #122ba0; --hb-e: #0b1a68; --hb-w: #4f97ff; --hb-ink: #040926; --hb-halo: var(--bt-cy); }
+[data-form="p3"] .bt-dial > svg { transform-box: view-box; }
+[data-form="p3"] .bt-dial .hb-l { animation: bh3-wing-l .3s cubic-bezier(.2, 1.35, .4, 1) backwards; } [data-form="p3"] .bt-dial .hb-r { animation: bh3-wing-r .3s cubic-bezier(.2, 1.35, .4, 1) backwards; }
+@keyframes bh3-wing-l { from { transform: scaleX(-.08); } } @keyframes bh3-wing-r { from { transform: scaleX(.08); } }
+
+/* 黄：站在台边 */
+.bt-set { left: calc(9 * var(--u)); width: calc(126 * var(--u)); transform-origin: 40% 100%; transform: translateY(calc(0px - var(--perch))) scale(.84) rotate(-5deg); }
+.bt[data-phase="waiting"][data-view="command"] .bt-set { transform: translateY(-58px) rotate(-5deg); }
+.bt-set > [data-go] { animation: bh4-hop .4s cubic-bezier(.2, .8, .3, 1) both; } .bt-set [data-go] .tv-snow { animation: tv-snow .3s steps(1, end) both; } .bt-set [data-go] .tv-ear { animation: tv-twang .6s linear both; }
+@keyframes bh4-hop { 24% { transform: translateY(-26px) rotate(-7deg); } 56% { transform: translateY(0) rotate(3deg) scale(1.05, .94); } }
+[data-form="p4"] .bt-cut .a { fill: #14110a; stroke: #14110a; stroke-width: 12; stroke-linejoin: round; } [data-form="p4"] .bt-cut .b { fill: #fffbd0; stroke: var(--bt-lemon, #fff200); stroke-width: 13; stroke-linejoin: round; paint-order: stroke fill; }
+[data-form="p4"] .bt-cut { animation: bh4-bolt .34s steps(1, end) both; }
+@keyframes bh4-bolt { 0% { opacity: 1; } 24% { opacity: 0; } 34% { opacity: 1; transform: scaleX(-1); } 62% { opacity: 0; } 72% { opacity: 1; transform: none; } 84%, 100% { opacity: 0; } }
+
+/* 红：扎在地上，刀柄朝左歪；下面那一摞升上来时，它就扎在那一摞的上沿 */
+/* 扎中的地方：影子胸口。影子的脚永远在那一摞上沿往上 8px，刀尖停在那一摞上沿往下 124px，所以两边差多少算得出来；
+   刀外面那层歪了 8 度又缩到 .7，要倒着换算回去 */
+.bt-knife { --dx: calc(50vw - 63 * var(--u)); --dy: calc(116px + 100 * var(--u)); --tx: calc(var(--dx) * 1.415 + var(--dy) * .199); --ty: calc(var(--dx) * .199 - var(--dy) * 1.415); left: calc(38 * var(--u)); width: calc(88 * var(--u)); transform-origin: 50% 98.6%; transform: translateY(calc(6px - var(--perch))) rotate(-8deg) scale(.7); }
+.bt[data-phase="waiting"][data-view="command"] .bt-knife { transform: translateY(-64px) rotate(-9deg); }
+.bt-knife > span { transform-origin: 50% 98.6%; animation: bh5-land .42s cubic-bezier(.5, 0, .9, .6) backwards; }
+.bt-knife > [data-go] { animation: bh5-throw .86s linear both; }
+.bt-crack { position: absolute; left: 50%; bottom: 0; width: calc(96 * var(--u)); height: calc(96 * var(--u)); margin: 0 0 calc(-46 * var(--u)) calc(-48 * var(--u)); transform: rotate(9deg) scaleY(.42); }
+@keyframes bh5-land { 0% { transform: translateY(-160%); } 40% { transform: none; } 52% { transform: rotate(3deg); } 66% { transform: rotate(-2.200deg); } 82% { transform: rotate(1deg); } }
+/* 甩出去 → 扎中 → 从头顶落回来 */
+@keyframes bh5-throw { 0% { transform: none; } 10% { transform: translate(var(--tx), var(--ty)) rotate(226deg); } 14% { transform: translate(var(--tx), var(--ty)) rotate(219deg); } 18% { transform: translate(var(--tx), var(--ty)) rotate(223deg); } 22%, 37% { transform: translate(var(--tx), var(--ty)) rotate(221deg); } 37.100%, 56% { transform: translateY(-360%); } 68% { transform: none; } 75% { transform: rotate(3deg); } 83% { transform: rotate(-2deg); } 91% { transform: rotate(1deg); } }
+[data-form="p5"] .bt-cut .a { fill: #fff; stroke: #000; stroke-width: 7; stroke-linejoin: round; } [data-form="p5"] .bt-cut .b { fill: var(--bt-red, #e4001b); }
+[data-form="p5"] .bt-cut { animation: bh5-burst .26s .07s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes bh5-burst { 0% { transform: scale(.1) rotate(-20deg); opacity: 0; } 1% { opacity: 1; } 34% { transform: scale(1.1); } 70% { transform: scale(1); opacity: 1; } 71%, 100% { opacity: 0; } }
+
+/* 影时间是绿的、粉主题是粉的：盘上那只跟着换 */
+:root.dark[data-ui-channel="p3"] [data-form="p3"] .bt-dial { --hb-a: #35c98c; --hb-b: #1f9a6a; --hb-c: #147551; --hb-d: #0c553b; --hb-e: #063425; --hb-w: #6df0b8; --hb-ink: #01120c; }
+:root[data-theme="pink"] [data-form="p3"] .bt-dial { --hb-a: #f277b2; --hb-b: #d8478f; --hb-c: #b02670; --hb-d: #821650; --hb-e: #520a31; --hb-w: #ff9fce; --hb-ink: #22031a; }
+:root.dark[data-theme="pink"] [data-form="p3"] .bt-dial { --hb-a: #d85c9a; --hb-b: #b03878; --hb-c: #8c2059; --hb-d: #66123f; --hb-e: #3f0826; --hb-w: #ff8fc4; --hb-ink: #1a0312; }
+@media (max-height: 480px) and (min-width: 600px) { .bt .bt-hero { display: none; } }

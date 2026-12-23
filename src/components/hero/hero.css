@@ -1,0 +1,30 @@
+/* 三件主角的动法。怎么摆、多大，在用它的那一屏里写；这里只管它自己怎么活 */
+.hb-l, .hb-r { transform: scaleX(var(--o, 1)); }
+[data-flap] .hb-l { animation: hb-flap-l 2.6s ease-in-out infinite; }
+[data-flap] .hb-r { animation: hb-flap-r 2.6s ease-in-out infinite; }
+[data-flap="quick"] :is(.hb-l, .hb-r) { animation-duration: .42s; }
+/* 扇得快、收得慢，中间停一停 */
+@keyframes hb-flap-l { 0%, 34%, 100% { transform: scaleX(var(--o, -1)); } 12% { transform: scaleX(calc(var(--o, -1) * .34)); } 22% { transform: scaleX(calc(var(--o, -1) * 1.04)); } }
+@keyframes hb-flap-r { 0%, 34%, 100% { transform: scaleX(var(--o, 1)); } 12% { transform: scaleX(calc(var(--o, 1) * .34)); } 22% { transform: scaleX(calc(var(--o, 1) * 1.04)); } }
+:is([data-still], :root[data-boldness="0"]) :is(.hb-l, .hb-r) { animation: none; }
+/* 玻璃蝶的颜色：粉主题是粉玻璃，影时间是绿玻璃，粉主题的夜里是酒红 */
+:root[data-theme="pink"] { --hb-a: #fff3fa; --hb-b: #ffcfe7; --hb-c: #ff93cb; --hb-d: #f25aa6; --hb-e: #c4226f; --hb-ink: #3a0424; }
+:root.dark[data-ui-channel="p3"] { --hb-a: #ecfff6; --hb-b: #aef7d3; --hb-c: #4fe0a3; --hb-d: #1fae7c; --hb-e: #0b7a58; --hb-ink: #04120f; --hb-halo: #d9e9e2; }
+:root.dark[data-theme="pink"] { --hb-a: #ffe6f2; --hb-b: #ffb3d8; --hb-c: #f06cad; --hb-d: #c23a82; --hb-e: #8a1f58; --hb-ink: #1a0312; --hb-halo: #f1dbe6; }
+
+/* 电视：天线绕底座歪着站；换一行，天线弹两下、屏幕闪一格雪花、镜片过一道光 */
+.tv-ear { transform: rotate(var(--a, 0deg)); }
+/* 夜里它自己亮成黄的：午夜频道 */
+:root.dark[data-ui-channel="p4"] { --tv-sky: #ffcf1a; --tv-sky2: #fff08a; --tv-cloud: #fffbe0; --tv-rim: #c9a2ff; --tv-rim2: #7a4be0; --tv-case: #12062c; --tv-face: #2c1560; }
+.tv-glint { opacity: 0; }
+.m4-tv .tv-ear { animation: tv-twang .5s linear both; } .m4-tv .tv-ear:nth-of-type(2) { animation-duration: .62s; }
+.m4-tv .tv-snow { animation: tv-snow .16s steps(1, end) both; }
+.m4-tv .tv-glint { opacity: .9; animation: tv-glint .5s .1s cubic-bezier(.4, 0, .3, 1) both; }
+.m4-tv[data-first] .tv-specs { animation: tv-wear .26s .3s cubic-bezier(.3, 1.5, .4, 1) both; }
+.m4-tv[data-first] .tv-glint { animation-delay: .54s; }
+@keyframes tv-twang { 0%, 100% { transform: rotate(var(--a, 0deg)); } 12% { transform: rotate(calc(var(--a, 0deg) + 13deg)); } 30% { transform: rotate(calc(var(--a, 0deg) - 9deg)); } 50% { transform: rotate(calc(var(--a, 0deg) + 5deg)); } 72% { transform: rotate(calc(var(--a, 0deg) - 3deg)); } }
+@keyframes tv-snow { 0% { opacity: .9; } 34% { opacity: .3; } 67% { opacity: .7; } 100% { opacity: 0; } }
+@keyframes tv-glint { from { transform: none; } to { transform: translateX(470px); } }
+@keyframes tv-wear { from { transform: translateY(-190px) rotate(-7deg); opacity: 0; } 1% { opacity: 1; } }
+
+.my-face { display: grid; place-items: center; overflow: hidden; } .my-face img { width: 100%; height: 100%; object-fit: cover; }

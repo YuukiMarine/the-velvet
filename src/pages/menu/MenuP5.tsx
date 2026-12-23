@@ -1,30 +1,55 @@
 /**
  * 红频道主菜单 —— P5 / P5R 的主菜单排成 9:16。
  *
- * 对着原作来的：满屏的红，一只手伸到脸前（这里是一只大白爪），右上斜着压下来一条黑白星带，贴着几张黑白胶带；
- * 词是勒索信字，一行行靠右对齐、深浅不一地错开，压着黑底；选中的那个更大，翻成淡绿，背后甩出一青一红两片尖角；
+ * 对着原作来的：满屏的红，中间一大块白垫着字、右下整片黑，一道红绕过去，右上斜着压下来一条黑白星带，贴着几张黑白胶带；
+ * 词是勒索信字，深浅不一地错开；选中的那个更大，翻成淡绿，背后甩出一青一红两片尖角；
  * 底下是剪报拼的 COMMAND，跟着一句选中项的说明；左下角是钱。
- * 9:16 改的：手和脸从横着并排改成上下错开；入口名贴在每个词右边，是战斗指令「英文大字 + 本地小字」那种写法。
+ * 原作里那块白是主角的手、那道红是另一只胳膊。这里不放人：白的是一张宣告卡，一把短刀把它钉在墙上（日期画面里钉日期的那个动作），
+ * 红的是系在刀环上的绑带。刀自己占左边一列，字顺着它的轮廓往右让，谁也不压谁；换一行，刀就颤一下。
+ * 入场：卡先拍上来 → 刀飞下来扎住、卡跟着一震 → 绑带甩开。
  */
-import type { CSSProperties } from 'react';
-import { P5CollageTitle } from '@/components/p5r/kit';
+import { useState, type CSSProperties } from 'react';
+import { Crack } from '@/components/hero/Dagger';
+import { DaggerHero } from '@/components/hero/Hero';
+import { P5CollageTitle, starPts } from '@/components/p5r/kit';
+import { fitPx } from '@/components/cheer/fit';
 import { Ransom } from '@/components/p5r/Ransom';
 import { useT } from '@/i18n/core';
-import { PawArt } from './PawArt';
 import type { MenuFormProps } from './types';
 import './menu-p5.css';
 
-/** 右边界（离右缘多远，稿子像素）和角度 */
-const ROWS: Array<[right: number, rot: number]> = [[134, -4], [146, 2], [154, -3], [140, 1], [160, -2], [146, 3], [164, -3], [150, 1], [158, -2]];
+/** 右边界（离右缘多远，稿子像素）和角度。第三、四行让开刀的护手，往下跟着刀身收窄慢慢往左靠 */
+const ROWS: Array<[right: number, rot: number]> = [[134, -4], [140, 2], [112, -3], [138, 1], [146, -2], [140, 3], [152, -3], [150, 1], [160, -2]];
+/** 星带：右上斜着压下来 */
+const Strip = () => (
+  <svg className="m5-strip" viewBox="0 0 390 780" preserveAspectRatio="xMaxYMin slice">
+    <defs>
+      <pattern id="m5-stars" width="150" height="150" patternUnits="userSpaceOnUse" patternTransform="rotate(-14)">
+        <rect width="150" height="150" fill="#fff" />
+        {[[75, 75, 0], [0, 0, 24], [150, 0, 24], [0, 150, 24], [150, 150, 24]].map(([x, y, rot], k) => (
+          <g key={k}>{[74, 60, 46, 32, 18].map((R, i) => <polygon key={R} points={starPts(x, y, R, -90 + rot)} fill={i % 2 ? '#fff' : '#050505'} />)}<polygon points={starPts(x, y, 8, -90 + rot)} fill="#fff" /></g>
+        ))}
+      </pattern>
+    </defs>
+    <path fill="url(#m5-stars)" stroke="#050505" strokeWidth="5" d="M196-20 262 128 246 236 330 420 300 560 400 800H420V-20Z" />
+  </svg>
+);
+/** 系在刀环上的绑带：往右甩开，绕到字的右边垂下来 */
+const Sash = () => (
+  <svg className="m5-sash" viewBox="0 0 390 420" overflow="visible">
+    <path className="m5-sash-b" d="M322 82c40 18 66 52 64 104-2 58-34 92-40 150l22-10 6 40-30-14-24 24c-6-70 28-112 30-170 0-40-18-66-52-84Z" />
+    <path className="m5-sash-a" d="M18 70C62 26 128 4 196 14c50 8 96 34 134 74l-24 34C270 84 226 60 178 52 124 46 72 62 34 96Z" />
+  </svg>
+);
 
 export const MenuP5 = ({ entries, selected, profile, cover, gesture, onKey, live }: MenuFormProps) => {
   const t = useT();
-  const at = Math.max(0, entries.findIndex((e) => e.key === selected));
+  const at = Math.max(0, entries.findIndex((e) => e.key === selected)), [first] = useState(selected);
   // 一块字占 1.2 倍字号加 3px 缝，一行排得下就不折行；名字很长时最多收到 34，再长就折
   const n = Array.from(cover?.title ?? '').length || 1, tile = Math.max(34, Math.min(54, Math.floor(((Math.min(window.innerWidth, 460) - 36) / n - 3) / 1.2)));
   return (
-    <div className="m5" data-cover={cover ? '' : undefined} data-still={live ? undefined : ''}>
-      <div aria-hidden className="m5-stage"><i className="m5-grit" /><PawArt className="m5-art" /></div>
+    <div className="m5" data-cover={cover ? '' : undefined} data-still={live ? undefined : ''} style={{ '--d': selected === first ? '.42s' : '0s' } as CSSProperties}>
+      <div aria-hidden className="m5-stage"><i className="m5-grit" /><Strip /><i className="m5-floor" /></div>
 
       {cover && <header className="m5-cover"><h1><span className="sr-only">{cover.title}</span><P5CollageTitle text={cover.title} size={tile} star={false} /></h1><p>{cover.lead}</p></header>}
       {profile && <><h1 className="sr-only">菜单</h1>
@@ -45,12 +70,20 @@ export const MenuP5 = ({ entries, selected, profile, cover, gesture, onKey, live
       </header></>}
 
       <nav aria-label={cover ? '开始' : '功能入口'} className="m5-list" {...gesture}>
+        {/* 卡、刀、绑带跟着词列走，不跟着屏幕走：哪一行让哪一截刀，各种屏高都一样 */}
+        <div aria-hidden className="m5-set">
+          <i className="m5-back" />
+          <Sash />
+          <div className="m5-card"><i /></div>
+          <svg className="m5-crack" viewBox="-110 -110 220 220"><Crack fill="#050505" /></svg>
+          <div className="m5-knife"><span key={selected}><DaggerHero slot="hero.menu" pic="m5-pic" /></span></div>
+        </div>
         {entries.map((e, i) => {
           const [right, rot] = ROWS[i % ROWS.length], on = i === at;
           return (
             <button
               key={e.key} ref={e.ref} type="button" data-menu-key={e.key} aria-current={on ? 'true' : undefined} aria-label={e.name}
-              className="m5-row" data-on={on ? '' : undefined} style={{ '--x': right, '--r': `${rot}deg`, '--i': i } as CSSProperties}
+              className="m5-row" data-on={on ? '' : undefined} style={{ '--x': right, '--r': `${rot}deg`, '--s': on ? fitPx(e.word, cover ? 284 : 258, cover ? 50 : 54, 0.77) : fitPx(e.word, 190, 39, 0.77), '--i': i } as CSSProperties}
               onClick={(ev) => { if (cover || ev.detail === 0) onKey(e); }}
             >
               <span className="m5-in">

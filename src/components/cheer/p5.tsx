@@ -1,14 +1,15 @@
 /**
  * 红频道的庆祝画面，对照 P5R 的三幅：
  *   升级  人格升级那一屏：靛蓝底，黑色斜带压着白色大弧，白名牌、柠檬绿 LV 和灰色 NEXT，一排黑方块图标，
- *         主角一圈白边，剪报体的 LEVEL UP!! 一个字一块黑底往上爬，左下白粗边黑框，右下黑墨团说话
- *   解锁  「STEAL BACK YOUR FUTURE」：黑白网点里一只红眼睛（竖瞳，是猫），放射的白线，一字一张白纸片
+ *         剪报体的 LEVEL UP!! 一个字一块黑底往上爬，一把短刀斜着扎进去，左下白粗边黑框，右下黑墨团说话
+ *   解锁  「STEAL BACK YOUR FUTURE」：黑白网点里一只红眼睛，放射的白线，一字一张白纸片
  *   完成  「1 MORE」：撕下来的白色大数字拖一片黑影，后面跟着剪报字；左上白边黑条写着是什么事
  */
 import { useId, type CSSProperties } from 'react';
 import { P5AttrGlyph } from '@/components/p5r/kit';
 import { Ransom } from '@/components/p5r/Ransom';
-import { CatBust } from './CatBust';
+import { Crack } from '@/components/hero/Dagger';
+import { DaggerHero } from '@/components/hero/Hero';
 import type { SceneProps } from './Cheer';
 import { fitPx } from './fit';
 
@@ -47,7 +48,7 @@ export const LevelP5 = ({ shout, heading, name, from = 1, to = 2, star, next, st
         <p className="ch5-lvl"><i>{star ? '★' : 'LV'}</i><b>{to}</b><em>{next ? 'NEXT LEVEL' : star ? 'LAST ★' : 'LAST LV'} <u>{next ?? from}</u></em></p>
       </div>
       {stats && <ul aria-hidden className="ch5-ic">{stats.map((s, i) => <li key={s.id} data-up={s.up || undefined} style={{ '--i': i, '--c': `var(${TILE_COLOR[s.id]})` } as CSSProperties}><P5AttrGlyph id={s.id} size={24} color="var(--c)" />{s.up && <em>Up</em>}</li>)}</ul>}
-      <CatBust look="p5" className="ch5-cat" />
+      <span aria-hidden className="ch5-knife"><svg className="ch5-hole" viewBox="-110 -110 220 220"><Crack fill="#fff" /></svg><DaggerHero slot="hero.bust" pic="ch5-bust" /></span>
       <p aria-hidden className="ch5-word"><Tiles text={b ? a : `${a}!`} cls="ch5-lime" size={fitPx(b ? a : `${a}!`, 276, 58, 0.78)} />{b && <Tiles text={`${b}!`} cls="ch5-lime ch5-lime2" size={fitPx(`${b}!`, 200, 58, 0.78)} />}</p>
       {stats && (
         <div className="ch5-box">
@@ -84,7 +85,7 @@ export const UnlockP5 = ({ shout, heading, name, lines, meter }: SceneProps) => 
           <g clipPath={`url(#e${id})`}>
             <rect x="-1500" y="-900" width="3400" height="2700" fill={`url(#w${id})`} /><rect x="-1500" y="-900" width="3400" height="2700" fill={`url(#a${id})`} opacity=".42" />
             <circle cx="195" cy="352" r="172" fill="var(--p5-red, #c00008)" /><circle cx="195" cy="352" r="172" fill={`url(#c${id})`} opacity=".6" /><circle cx="195" cy="352" r="172" fill="none" stroke="#000" strokeWidth="15" /><circle cx="195" cy="352" r="118" fill="none" stroke="var(--p5-red-lit, #e4001b)" strokeWidth="16" strokeDasharray="5 9" />
-            <path className="ch5-slit" d="M195 196c44 56 52 104 52 156s-8 100-52 156c-44-56-52-104-52-156s8-100 52-156Z" fill="#000" /><path d="M150 262c14-22 34-34 58-38-10 24-26 40-50 54Z" fill="#fff" />
+            <circle className="ch5-slit" cx="195" cy="352" r="76" fill="#000" /><path d="M150 262c14-22 34-34 58-38-10 24-26 40-50 54Z" fill="#fff" />
           </g>
           <path d="M-190 372C-60 190 60 128 195 128s260 66 390 244" fill="none" stroke="#000" strokeWidth="30" /><path d="M-190 372C-70 520 60 580 195 580S470 520 585 372" fill="none" stroke="#000" strokeWidth="14" />
         </g>
