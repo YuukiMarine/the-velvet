@@ -27,7 +27,7 @@ const Strip = ({ text }: { text: string }) => <span className="q5-strip"><i aria
 
 /** 一组任务条。ghost 是垫在底下的大字（只有蓝频道画）；ratio 是整组做完了几成（蓝：右边那根滚动条，红：底下一条） */
 export const QuestList = ({ children, ghost, ratio, slots = 0, className = '' }: { children: ReactNode; ghost?: string; ratio?: number; /** 红频道：不满这么多行就用虚线补齐 */ slots?: number; className?: string }) => {
-  const channel = useUiChannel(), bold = useBoldness(), rows = Children.count(children);
+  const channel = useUiChannel(), bold = useBoldness(), rows = Children.toArray(children).length;
   return (
     <div className={`ql q${channel === 'neutral' ? 0 : digit(channel)} ${className}`} data-still={bold ? undefined : ''}>
       {channel === 'p3' && <span aria-hidden className="q3-panel">{ghost && <b>{ghost}</b>}</span>}
@@ -51,17 +51,18 @@ export const QuestAct = ({ label, danger = false, testId, onClick, children }: {
 );
 
 export interface QuestRowProps {
-  attr?: AttributeId; /** 属性叫什么（用户能改名） */ name: string; points?: number; title: string;
+  attr?: AttributeId; /** 属性叫什么（用户能改名） */ name?: string; points?: number; title: ReactNode;
   /** 不是任务的条目（离场的愿望）：没有属性和点数，行首画这个 */ glyph?: ReactNode;
+  /** 行首是一张脸（同伴）：头像或者塔罗，下沿压一个外文小名 */ face?: { art: ReactNode; word?: string };
   state?: QuestState;
   count?: number; target?: number;
-  /** 行尾不是「做了几次」而是别的数（倒计时还剩几天） */ tail?: { big: ReactNode; small?: ReactNode; hot?: boolean };
+  /** 行尾不是「做了几次」而是别的数（倒计时还剩几天） */ tail?: { big: ReactNode; small?: ReactNode; hot?: boolean; /** small 写在数字前头（RANK 4、LV 31） */ lead?: boolean };
   /** 做到几成（0～1）。不给就按 count / target 算 */ fill?: number;
   /** 轮到的那条盖什么字，默认 NEXT */ stamp?: string; /** 铺在底上的纹理 */ skin?: ReactNode;
   /** 重要 */ star?: boolean; /** 今天抽签抽中的 */ drawn?: boolean;
   /** 名字后面的标记（截止、约定……） */ tags?: ReactNode;
   /** 第二行：别的属性加成、频次……。黄和红的属性写在行首，这里只剩后面那些 */ notes?: ReactNode[];
-  /** 名字上面的小标（哪天启用、哪天做完的） */ lead?: ReactNode;
+  /** 名字上面的小标（哪天启用、哪天做完的） */ lead?: ReactNode; /** 第二行下面再放一行标记 */ extra?: ReactNode;
   side?: ReactNode;
   /** 名字一个字也不省（记录是写给自己看的） */ full?: boolean; /** 名字和行尾底下再垫一层：照片、大事的步骤 */ foot?: ReactNode;
   /** 第几条：错边和进场的先后 */ i?: number;
@@ -70,7 +71,7 @@ export interface QuestRowProps {
   testId?: string;
 }
 
-export const QuestRow = ({ attr = 'knowledge', name, points, title, glyph, state = 'open', count, target = 1, tail, fill, stamp, skin, star, drawn, tags, notes = [], lead, side, full = false, foot, i = 0, onTap, onHold, check = false, testId }: QuestRowProps) => {
+export const QuestRow = ({ attr = 'knowledge', name = '', points, title, glyph, face, state = 'open', count, target = 1, tail, fill, stamp, skin, star, drawn, tags, notes = [], lead, extra, side, full = false, foot, i = 0, onTap, onHold, check = false, testId }: QuestRowProps) => {
   const channel = useUiChannel(), done = state === 'done', next = state === 'next';
   useCopyVersion();
   const held = useRef(false);
@@ -100,7 +101,9 @@ export const QuestRow = ({ attr = 'knowledge', name, points, title, glyph, state
   const icon = glyph ?? <P5AttrGlyph id={attr} size={15} color="currentColor" />;
   // 没有点数的条目（周目标、倒计时）：黄、红那块大数字的位置放图标
   const lead0 = points == null ? glyph ?? <P5AttrGlyph id={attr} size={channel === 'p4' ? 25 : 19} color="currentColor" /> : null;
-  const mark = channel === 'p3' ? (
+  const mark = face ? (
+    <span className="qr-face"><span className="qr-pic">{face.art}</span>{face.word && <b aria-hidden data-long={face.word.length > 8 || undefined}>{face.word}</b>}</span>
+  ) : channel === 'p3' ? (
     <span className="q3-mark" aria-hidden>
       <span className="q3-ring">{done ? <Tick /> : icon}</span>
       {next && <span className="q3-stamp">{word}</span>}
@@ -132,17 +135,18 @@ export const QuestRow = ({ attr = 'knowledge', name, points, title, glyph, state
           {tags}
         </span>
         {line.length > 0 && <span className="qr-note">{line.map((x, k) => <span key={k}>{x}</span>)}</span>}
+        {extra && <span className="qr-extra">{extra}</span>}
       </span>
       {tail || count != null ? (done && channel === 'p5' && !tail ? <Strip text={t('quest.clear')} /> : (
         <span className="qr-count" data-hot={tail?.hot || undefined} data-word={(tail && !tail.small && !(typeof tail.big === 'string' && /^[\d:/]+$/.test(tail.big))) || undefined}>
-          <span className="qr-figs"><b>{tail ? tail.big : count}</b>{tail ? tail.small && <i>{tail.small}</i> : <i>/{target}</i>}</span>
+          <span className="qr-figs">{tail?.lead && <i data-lead>{tail.small}</i>}<b>{tail ? tail.big : count}</b>{tail ? tail.small && !tail.lead && <i>{tail.small}</i> : <i>/{target}</i>}</span>
           {channel === 'p4' && share != null && <span aria-hidden className="q4-gauge"><em style={{ '--p': share } as CSSProperties} /></span>}
         </span>
       )) : null}
     </>
   );
   return (
-    <div className="qr" data-state={state} data-lit={lit || undefined} data-press={(pressing && !dead) || undefined} data-turned={turned || undefined} data-side={side ? '' : undefined} data-full={full ? (title.length > 44 ? 'long' : '') : undefined} data-foot={foot ? '' : undefined} data-testid={testId} style={jag(i)} {...press}>
+    <div className="qr" data-state={state} data-lit={lit || undefined} data-press={(pressing && !dead) || undefined} data-turned={turned || undefined} data-side={side ? '' : undefined} data-full={full ? (typeof title === 'string' && title.length > 44 ? 'long' : '') : undefined} data-face={face ? '' : undefined} data-foot={foot ? '' : undefined} data-testid={testId} style={jag(i)} {...press}>
       <span aria-hidden className="qr-bg">{skin}</span>
       {onTap ? <button type="button" className="qr-main" disabled={dead} aria-pressed={check ? done : undefined} onClick={tap}>{body}</button> : <div className="qr-main">{body}</div>}
       {side && <span className="qr-side" data-fab-avoid>{side}</span>}

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { lastInputByKey } from '@/utils/inputModality';
+import { lastInputByKey, strayClick } from '@/utils/inputModality';
 
 /**
  * 在 Modal 打开期间：
@@ -61,6 +61,10 @@ export function useModalA11y(
       if (target) target.focus({ preventScroll: true });
       else focusRoot(root);
     }
+    // 打开之前就按下去的那一下（松手翻牌、长按出菜单、onKeyDown 里的回车），它带出来的 click 不算点在弹窗上
+    const openedAt = performance.now();
+    const swallow = (e: MouseEvent) => { if (e.isTrusted && strayClick(openedAt)) { e.preventDefault(); e.stopPropagation(); } };
+    document.addEventListener('click', swallow, true);
 
     const handleKey = (e: KeyboardEvent) => {
       // 非栈顶实例不消费：ESC 与焦点陷阱都只属于最上层弹窗
@@ -87,6 +91,7 @@ export function useModalA11y(
     document.addEventListener('keydown', handleKey);
     return () => {
       document.removeEventListener('keydown', handleKey);
+      document.removeEventListener('click', swallow, true);
       const idx = a11yStack.lastIndexOf(layer);
       const above = a11yStack[idx + 1];
       if (idx !== -1) a11yStack.splice(idx, 1);

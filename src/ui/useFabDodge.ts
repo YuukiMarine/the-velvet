@@ -44,11 +44,16 @@ export function useFabDodge(enabled = true): { ref: RefObject<HTMLDivElement>; s
         .map(el => el.getBoundingClientRect())
         .filter(t => t.width > 0 && t.height > 0 && t.left < base.right + GAP && t.right > base.left - GAP)
         .sort((a, b) => b.top - a.top);
-      for (let pass = 0; pass < 4; pass++) {
-        const top = base.top - next, bottom = base.bottom - next;
-        const hit = targets.find(t => t.top < bottom + GAP && t.bottom > top - GAP);
-        if (!hit) break;
-        next = base.bottom - hit.top + GAP;
+      // 一行一颗钮的名单里，两颗之间放得下「+」、放不下它外面那圈空：先按宽松的找，找不着就贴近一点再找
+      for (const gap of [GAP, 2]) {
+        next = 0;
+        let clear = false;
+        for (let pass = 0; pass < 4 && !clear; pass++) {
+          const top = base.top - next, bottom = base.bottom - next;
+          const hit = targets.find(t => t.top < bottom + gap && t.bottom > top - gap);
+          if (hit) next = base.bottom - hit.top + gap; else clear = true;
+        }
+        if (clear && next <= MAX_SHIFT) break;
       }
       // 别抬出屏幕、也别飞太高
       next = Math.max(0, Math.min(next, MAX_SHIFT, base.top - 8));

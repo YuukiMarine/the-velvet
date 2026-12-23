@@ -2736,6 +2736,381 @@
        "description": "原文：印记",
        "maxLength": 400
       },
+      "mate.menu": {
+       "type": "string",
+       "description": "原文：{@companion}系统菜单",
+       "maxLength": 400
+      },
+      "mate.about": {
+       "type": "string",
+       "description": "原文：关于{@companion}系统",
+       "maxLength": 400
+      },
+      "mate.about.lead": {
+       "type": "string",
+       "description": "原文：每一段关系都对应一张塔罗大阿卡纳。记录下 Ta，让这段{@bond}随着你的真诚一起成长——亲密度提升会解锁日常加成、战斗道具与永久技能。",
+       "maxLength": 400
+      },
+      "mate.about.a": {
+       "type": "string",
+       "description": "原文：22 张大阿卡纳，每位{@companion}唯一占用一张",
+       "maxLength": 400
+      },
+      "mate.about.b": {
+       "type": "string",
+       "description": "原文：点一下详情页的塔罗牌，可以换成自己的头像（仅保留本地）",
+       "maxLength": 400
+      },
+      "mate.about.c": {
+       "type": "string",
+       "description": "原文：详情页底部的「谏言」，可以直接聊聊这段关系",
+       "maxLength": 400
+      },
+      "mate.counsel": {
+       "type": "string",
+       "description": "原文：谏言",
+       "maxLength": 400
+      },
+      "mate.counsel.live": {
+       "type": "string",
+       "description": "原文：当前窗口仍开着",
+       "maxLength": 400
+      },
+      "mate.counsel.wait": {
+       "type": "string",
+       "description": "原文：冷却中",
+       "maxLength": 400
+      },
+      "mate.counsel.until": {
+       "type": "string",
+       "description": "原文：{date} 再开",
+       "maxLength": 400
+      },
+      "mate.counsel.free": {
+       "type": "string",
+       "description": "原文：每 3 天可用一次",
+       "maxLength": 400
+      },
+      "mate.archive": {
+       "type": "string",
+       "description": "原文：谏言归档库",
+       "maxLength": 400
+      },
+      "mate.archive.n": {
+       "type": "string",
+       "description": "原文：{n} 条旧谈话",
+       "maxLength": 400
+      },
+      "mate.news": {
+       "type": "string",
+       "description": "原文：通知",
+       "maxLength": 400
+      },
+      "mate.news.login": {
+       "type": "string",
+       "description": "原文：登录后可查看",
+       "maxLength": 400
+      },
+      "mate.news.n": {
+       "type": "string",
+       "description": "原文：{n} 条未读",
+       "maxLength": 400
+      },
+      "mate.news.none": {
+       "type": "string",
+       "description": "原文：暂无新消息",
+       "maxLength": 400
+      },
+      "mate.tab.all": {
+       "type": "string",
+       "description": "原文：全部",
+       "maxLength": 400
+      },
+      "mate.tab.offline": {
+       "type": "string",
+       "description": "原文：离线",
+       "maxLength": 400
+      },
+      "mate.tab.online": {
+       "type": "string",
+       "description": "原文：在线",
+       "maxLength": 400
+      },
+      "mate.tab.archived": {
+       "type": "string",
+       "description": "原文：归档",
+       "maxLength": 400
+      },
+      "mate.tabs": {
+       "type": "string",
+       "description": "原文：看哪些{@companion}",
+       "maxLength": 400
+      },
+      "mate.view.list": {
+       "type": "string",
+       "description": "原文：换成列表",
+       "maxLength": 400
+      },
+      "mate.view.wall": {
+       "type": "string",
+       "description": "原文：换成卡墙",
+       "maxLength": 400
+      },
+      "mate.blocked": {
+       "type": "string",
+       "description": "原文：有 {n} 位已缔结 COOP 的{@companion}因塔罗冲突未能生成本地卡片",
+       "maxLength": 400
+      },
+      "mate.blocked.how": {
+       "type": "string",
+       "description": "原文：{names} 想占用的塔罗已被其他活跃{@companion}使用。请先把冲突的{@companion}归档（或让对方改选塔罗），然后下次刷新会自动补齐。",
+       "maxLength": 400
+      },
+      "mate.none": {
+       "type": "string",
+       "description": "原文：尚未与任何{@companion}建立{@bond}",
+       "maxLength": 400
+      },
+      "mate.none.go": {
+       "type": "string",
+       "description": "原文：邀请第一位{@companion}",
+       "maxLength": 400
+      },
+      "mate.none.archived": {
+       "type": "string",
+       "description": "原文：暂无归档的{@companion}",
+       "maxLength": 400
+      },
+      "mate.cap.guest": {
+       "type": "string",
+       "description": "原文：还没缔结 COOP",
+       "maxLength": 400
+      },
+      "mate.wall": {
+       "type": "string",
+       "description": "原文：{@bond}专辑墙",
+       "maxLength": 400
+      },
+      "mate.wall.option": {
+       "type": "string",
+       "description": "原文：{name}（{card}，RANK {n}）",
+       "maxLength": 400
+      },
+      "mate.wall.guest": {
+       "type": "string",
+       "description": "原文：{name}（在线好友 · 未缔结 COOP）",
+       "maxLength": 400
+      },
+      "mate.new": {
+       "type": "string",
+       "description": "原文：缔结新的{@bond}",
+       "maxLength": 400
+      },
+      "mate.new.how": {
+       "type": "string",
+       "description": "原文：点一下这张空白牌开始",
+       "maxLength": 400
+      },
+      "mate.new.word": {
+       "type": "string",
+       "description": "原文：Bond",
+       "maxLength": 400
+      },
+      "mate.guest": {
+       "type": "string",
+       "description": "原文：未缔结",
+       "maxLength": 400
+      },
+      "mate.guest.word": {
+       "type": "string",
+       "description": "原文：Guest",
+       "maxLength": 400
+      },
+      "mate.guest.anon": {
+       "type": "string",
+       "description": "原文：未命名客人",
+       "maxLength": 400
+      },
+      "mate.guest.why": {
+       "type": "string",
+       "description": "原文：还未缔结 COOP 契约——两张塔罗尚未互相照亮。递出契约，Ta 就会正式落座这面墙。",
+       "maxLength": 400
+      },
+      "mate.unanswered": {
+       "type": "string",
+       "description": "原文：今日未回应对方祈愿",
+       "maxLength": 400
+      },
+      "mate.up": {
+       "type": "string",
+       "description": "原文：正位",
+       "maxLength": 400
+      },
+      "mate.rev": {
+       "type": "string",
+       "description": "原文：逆位",
+       "maxLength": 400
+      },
+      "mate.next.short": {
+       "type": "string",
+       "description": "原文：还差 {n} 点",
+       "maxLength": 400
+      },
+      "mate.next": {
+       "type": "string",
+       "description": "原文：还差 {n} 点到 Lv {lv}",
+       "maxLength": 400
+      },
+      "mate.open": {
+       "type": "string",
+       "description": "原文：档案",
+       "maxLength": 400
+      },
+      "mate.open.long": {
+       "type": "string",
+       "description": "原文：查看档案",
+       "maxLength": 400
+      },
+      "mate.propose": {
+       "type": "string",
+       "description": "原文：缔结 COOP",
+       "maxLength": 400
+      },
+      "mate.crop": {
+       "type": "string",
+       "description": "原文：裁切卡面",
+       "maxLength": 400
+      },
+      "mate.pray": {
+       "type": "string",
+       "description": "原文：祈愿",
+       "maxLength": 400
+      },
+      "mate.pray.for": {
+       "type": "string",
+       "description": "原文：为 Ta 祈愿",
+       "maxLength": 400
+      },
+      "mate.pray.back": {
+       "type": "string",
+       "description": "原文：回敬祈愿",
+       "maxLength": 400
+      },
+      "mate.pray.busy": {
+       "type": "string",
+       "description": "原文：祈愿中…",
+       "maxLength": 400
+      },
+      "mate.pray.done": {
+       "type": "string",
+       "description": "原文：今日已祈愿",
+       "maxLength": 400
+      },
+      "mate.pray.gain": {
+       "type": "string",
+       "description": "原文：祈愿 · 双方各 +2 SP",
+       "maxLength": 400
+      },
+      "mate.pray.gain.back": {
+       "type": "string",
+       "description": "原文：回敬祈愿 · 双方 +3 SP",
+       "maxLength": 400
+      },
+      "mate.key.move": {
+       "type": "string",
+       "description": "原文：切换",
+       "maxLength": 400
+      },
+      "mate.key.flip": {
+       "type": "string",
+       "description": "原文：翻面",
+       "maxLength": 400
+      },
+      "mate.key.open": {
+       "type": "string",
+       "description": "原文：下滑看档案",
+       "maxLength": 400
+      },
+      "mate.pull": {
+       "type": "string",
+       "description": "原文：下滑查看档案",
+       "maxLength": 400
+      },
+      "mate.pull.on": {
+       "type": "string",
+       "description": "原文：松手打开档案",
+       "maxLength": 400
+      },
+      "mate.jump": {
+       "type": "string",
+       "description": "原文：快速跳卡",
+       "maxLength": 400
+      },
+      "mate.tag.waiting": {
+       "type": "string",
+       "description": "原文：待回应",
+       "maxLength": 400
+      },
+      "mate.tag.decay": {
+       "type": "string",
+       "description": "原文：{@countercurrent}",
+       "maxLength": 400
+      },
+      "mate.tag.archived": {
+       "type": "string",
+       "description": "原文：归档",
+       "maxLength": 400
+      },
+      "mate.hunt": {
+       "type": "string",
+       "description": "原文：共战中 · {name}",
+       "maxLength": 400
+      },
+      "mate.hunt.hidden": {
+       "type": "string",
+       "description": "原文：还没识破",
+       "maxLength": 400
+      },
+      "mate.guest.done": {
+       "type": "string",
+       "description": "原文：今日已为 Ta 祈愿 · 点开查看详情",
+       "maxLength": 400
+      },
+      "mate.guest.back": {
+       "type": "string",
+       "description": "原文：Ta 今天为你祈愿了，回敬一下？",
+       "maxLength": 400
+      },
+      "mate.guest.tip": {
+       "type": "string",
+       "description": "原文：点开看名片 · 或直接祈愿（双方各 +2 SP）",
+       "maxLength": 400
+      },
+      "mate.cover": {
+       "type": "string",
+       "description": "原文：条目封面",
+       "maxLength": 400
+      },
+      "mate.cover.avatar": {
+       "type": "string",
+       "description": "原文：对方头像",
+       "maxLength": 400
+      },
+      "mate.cover.avatar.hint": {
+       "type": "string",
+       "description": "原文：跟随云端",
+       "maxLength": 400
+      },
+      "mate.cover.tarot": {
+       "type": "string",
+       "description": "原文：塔罗",
+       "maxLength": 400
+      },
+      "mate.cover.tarot.hint": {
+       "type": "string",
+       "description": "原文：保持隐喻感",
+       "maxLength": 400
+      },
       "goal.week.word": {
        "type": "string",
        "description": "原文：WEEKLY",

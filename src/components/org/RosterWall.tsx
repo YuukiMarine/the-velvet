@@ -1,24 +1,27 @@
 /**
  * 名册 · 专辑墙样式（验收：点「名册」标题在格子 / 专辑墙之间切换，记在设置里，下次打开还是这个样式）。
- * 手感照搬同伴页的专辑墙：
+ * 舞台、铭牌、刻度和同伴页的牌墙是同一套（cooperation/wall/BondStage），手感也一样：
  *   · 中央一张正对放大，两侧透视斜排渐暗；横向拖一张张跟手切，点两侧的牌切过去，←/→ 键也行；
  *   · 点中央那张翻面——背面就是成员牌背面（展示的面具、本周目标、加入日期）；右上角「⇄」在代表牌 / 头像之间换（本机偏好）；
  *   · 下面是铭牌：牌名、代号 + LV、名片状态、本周出勤 + 连续天数、称号，「同调」和「⋯」；翻到背面先看「五维」那一页；
- *   · 铭牌背后那枚背景件跟着翻牌动（和同伴专辑墙同一个：红星转 60° / 黄星转 90° / 蓝水波；中性多一圈虚线环）；
  *   · 有空座位时最后一张是空白牌，点一下发邀请码。
  * 只渲染中央 ±2 张；动画只走 transform / opacity；粗犷度关掉时不做 3D、不转背景件。
  */
 import { useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { Mark, IconMark } from '@/ui/Mark';
 import { useBoldness } from '@/utils/boldness';
 import { playSound, triggerLightHaptic } from '@/utils/feedback';
 import { P3R, slantClip } from '@/components/p3r/kit';
 import { P5R, P5_TITLE_FONT, roughQuad } from '@/components/p5r/kit';
-import { WallSpinBackdrop } from '@/components/cooperation/WallSpinBackdrop';
+import { TagShell } from '@/components/cooperation/PactTag';
+import { BondPlate, BondStage, KeyHints, Sparkles, arcanaWord } from '@/components/cooperation/wall/BondStage';
+import { BlankCard } from '@/components/cooperation/wall/CardFaces';
+import { Ticks } from '@/components/cooperation/wall/Ticks';
+import { copyText, t } from '@/i18n/core';
 import { toggleMemberFace } from '@/services/orgSync';
 import { shownPersonas } from '@/utils/orgLogic';
-import { LvTag, MemberCardBack, fitFont, memberFacts, memberHonors, useMemberFace } from './MemberCard';
+import { MemberCardBack, memberFacts, memberHonors, useMemberFace } from './MemberCard';
 import { OrgButton, WeekDots, useOrgTone, type OrgTone } from './orgUi';
 import type { OrgMember, OrgMinutesSnapshot, OrgView } from '@/types';
 
@@ -118,11 +121,11 @@ export function RosterWall({ view, minutes, blocked, onMore, onSync, onInvite }:
     else go(d.idx);
   };
 
-  const accent = tone.channel === 'p5' ? P5R.red : tone.channel === 'p4' ? 'var(--p4-orange, #f9a11b)' : tone.accent;
   const radius = tone.channel === 'p4' ? 14 : tone.channel === 'neutral' ? 12 : 0;
+  const nameOf = (it: Item) => (it === 'invite' ? copyText('空座位') : `${seatNo(it.seat)} ${memberFacts(view, it).codename}`);
 
   return (
-    <div className="relative isolate select-none">
+    <BondStage index={index} ring className="bw-roster">
       <div
         role="listbox"
         aria-label="名册"
@@ -137,8 +140,8 @@ export function RosterWall({ view, minutes, blocked, onMore, onSync, onInvite }:
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={() => { drag.current = null; }}
-        className="relative mx-auto w-full touch-pan-y outline-none"
-        style={{ height: ch + 20, perspective: bold ? 1000 : undefined }}
+        className="bw-cards"
+        style={{ minHeight: ch + 24, perspective: bold ? 1000 : undefined, '--cw': cw } as CSSProperties}
       >
         {items.map((it, i) => {
           const d = i - index;
@@ -157,91 +160,42 @@ export function RosterWall({ view, minutes, blocked, onMore, onSync, onInvite }:
               aria-selected={isCenter}
               aria-label={it === 'invite' ? `还有 ${empty} 个空座位，点一下发邀请码` : `${seatNo(it.seat)} 号 ${memberFacts(view, it).codename}${isCenter ? (flipped ? '（背面）' : '（点一下翻面）') : ''}`}
               data-idx={i}
+              data-center={isCenter || undefined}
               // 读屏 / 键盘点到的时候走这里；手指点的已经在松手时处理过了
               onClick={() => { if (performance.now() - handledAt.current > 400) { if (isCenter) tapCenter(); else go(i); } }}
-              className="absolute left-1/2 top-2 cursor-pointer"
-              style={{ width: cw, height: ch, marginLeft: -cw / 2, zIndex: 10 - ad, transformStyle: bold ? 'preserve-3d' : undefined }}
+              className="bw-card"
+              style={{ top: 8, width: cw, height: ch, marginLeft: -cw / 2, zIndex: 10 - ad }}
               initial={false}
               animate={{ x, rotateY: rotY, scale: 1 - ad * 0.15, opacity: ad === 2 ? 0.5 : 1 }}
               transition={{ type: 'spring', stiffness: 300, damping: 30, mass: 0.8 }}
             >
-              {it === 'invite' ? (
-                <InviteCard tone={tone} empty={empty} radius={radius} />
-              ) : (
-                <>
-                  <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', visibility: !bold && isCenter && flipped ? 'hidden' : undefined }}>
-                    <WallFace view={view} member={it} tone={tone} radius={radius} center={isCenter} blocked={blocked.has(it.userId)} />
-                    {/* 两侧压暗 */}
-                    <span aria-hidden className="pointer-events-none absolute inset-0 bg-black transition-opacity duration-200" style={{ opacity: isCenter ? 0 : 0.18 + ad * 0.14, borderRadius: radius, clipPath: shapeClip(tone, it.seat) }} />
+              <div className="bw-front" style={{ borderRadius: radius, clipPath: it === 'invite' ? undefined : shapeClip(tone, it.seat), visibility: !bold && isCenter && flipped ? 'hidden' : undefined }}>
+                {it === 'invite'
+                  ? <BlankCard width={cw} label={<>{empty} 个空座位</>} />
+                  : <WallFace view={view} member={it} tone={tone} radius={radius} center={isCenter} blocked={blocked.has(it.userId)} />}
+                {/* 两侧压暗 */}
+                {!isCenter && <span aria-hidden className="bw-dim" style={{ opacity: 0.18 + ad * 0.14, borderRadius: radius }} />}
+              </div>
+              {isCenter && it !== 'invite' && (
+                <div className="bw-back" style={{ transform: bold ? undefined : 'none', visibility: !bold && !flipped ? 'hidden' : undefined }}>
+                  <div className="absolute inset-0 overflow-hidden" style={{ borderRadius: radius, clipPath: shapeClip(tone, it.seat) }}>
+                    <MemberCardBack view={view} member={it} width={cw} height={ch} />
+                    <span aria-hidden className="pointer-events-none absolute inset-0" style={{ boxShadow: backFrame(tone) }} />
                   </div>
-                  {isCenter && (
-                    <div
-                      className="absolute inset-0"
-                      style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', transform: bold ? 'rotateY(180deg)' : undefined, visibility: !bold && !flipped ? 'hidden' : undefined }}
-                    >
-                      <div className="absolute inset-0 overflow-hidden" style={{ borderRadius: radius, clipPath: shapeClip(tone, it.seat), boxShadow: tone.channel === 'neutral' ? '0 18px 38px -18px rgba(0,0,0,0.6)' : undefined }}>
-                        <MemberCardBack view={view} member={it} width={cw} height={ch} />
-                        <span aria-hidden className="pointer-events-none absolute inset-0" style={{ boxShadow: backFrame(tone) }} />
-                      </div>
-                    </div>
-                  )}
-                </>
+                </div>
               )}
+              {isCenter && <Sparkles />}
             </motion.div>
           );
         })}
       </div>
 
-      {/* 铭牌 + 背景件 */}
-      <div className="relative mx-auto mt-3 max-w-sm px-3 text-center">
-        <WallSpinBackdrop channel={tone.channel} index={bold ? index : 0} neutralRing ringColor="rgba(99,102,241,0.2)" />
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.div
-            key={idOf(current)}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-          >
-            {current === 'invite'
-              ? <InvitePlate tone={tone} empty={empty} onInvite={onInvite} />
-              : <MemberPlate view={view} member={current} minutes={minutes} tone={tone} accent={accent} blocked={blocked.has(current.userId)} onMore={() => onMore(current)} onSync={() => onSync(current)} />}
-          </motion.div>
-        </AnimatePresence>
-
-        {/* 跳卡刻度：一人一根，空白牌是一个圈；当前那根拉长、上主题色 */}
-        {count > 1 && (
-          <div className="mx-auto mt-3 flex h-7 max-w-[240px] items-center justify-center gap-[6px]" role="group" aria-label="快速跳到某个人">
-            {items.map((it, i) => {
-              const on = i === index;
-              return (
-                <button
-                  key={idOf(it)}
-                  type="button"
-                  onClick={() => go(i)}
-                  aria-label={it === 'invite' ? '空座位' : `${seatNo(it.seat)} 号 ${memberFacts(view, it).codename}`}
-                  aria-current={on}
-                  className="flex h-full w-5 items-center justify-center"
-                >
-                  {it === 'invite' ? (
-                    <motion.span aria-hidden className="block rounded-full" style={{ border: `2px solid ${on ? accent : 'rgba(127,127,127,0.5)'}` }} animate={{ width: on ? 12 : 8, height: on ? 12 : 8 }} />
-                  ) : (
-                    <motion.span
-                      aria-hidden
-                      className="block"
-                      style={{ borderRadius: tone.channel === 'p3' || tone.channel === 'p5' ? 0 : 999, background: on ? accent : 'rgba(127,127,127,0.5)' }}
-                      animate={{ width: on ? 6 : 3, height: on ? 24 : 10 }}
-                      transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
-        <div className="mt-1 text-[10px] font-bold" style={{ color: tone.stageSub }}>左右切换 · 点中间那张翻面</div>
-      </div>
-    </div>
+      {current === 'invite'
+        ? <InvitePlate empty={empty} onInvite={onInvite} />
+        : <MemberPlate view={view} member={current} minutes={minutes} blocked={blocked.has(current.userId)} onMore={() => onMore(current)} onSync={() => onSync(current)} />}
+      {count > 1 && <Ticks count={count} index={index} add={empty > 0} label={copyText('快速跳到某个人')} text={nameOf(current)} onJump={go} />}
+      {count > 1 && <KeyHints items={[t('mate.key.move'), t('mate.key.flip')]} />}
+    </BondStage>
   );
 }
 
@@ -313,89 +267,49 @@ function WallFace({ view, member, tone, radius, center, blocked }: { view: OrgVi
   );
 }
 
-function InviteCard({ tone, empty, radius }: { tone: OrgTone; empty: number; radius: number }) {
-  const line = tone.channel === 'p5' ? 'rgba(var(--p5-paper-rgb,240,233,223),0.55)' : tone.channel === 'p3' ? 'rgba(var(--p3r-blue-rgb,27,87,255),0.45)' : tone.line;
-  return (
-    <div
-      className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-center"
-      style={{ border: `2px dashed ${line}`, borderRadius: radius, color: tone.stageSub, background: tone.channel === 'p3' ? 'rgba(226,243,250,0.6)' : tone.channel === 'p5' ? 'rgba(0,0,0,0.35)' : 'rgba(127,127,127,0.06)' }}
-    >
-      <span className="text-[30px] font-black leading-none">＋</span>
-      <span className="text-[12px] font-black">{empty} 个空座位</span>
-    </div>
-  );
-}
-
 // ── 铭牌 ─────────────────────────────────────────────────────────────────────
 
-function MemberPlate({ view, member, minutes, tone, accent, blocked, onMore, onSync }: {
-  view: OrgView; member: OrgMember; minutes?: OrgMinutesSnapshot | null; tone: OrgTone; accent: string; blocked: boolean;
+function MemberPlate({ view, member, minutes, blocked, onMore, onSync }: {
+  view: OrgView; member: OrgMember; minutes?: OrgMinutesSnapshot | null; blocked: boolean;
   onMore: () => void; onSync: () => void;
 }) {
   const f = memberFacts(view, member);
   const honors = memberHonors(minutes, member.userId);
   const canSync = !f.mine && shownPersonas(member.card).length > 0;
-  const weekOn = tone.channel === 'p3' ? P3R.blue : tone.channel === 'p4' ? 'var(--ui-ink, #131313)' : tone.channel === 'p5' ? P5R.red : 'var(--ui-accent, #6366f1)';
-  const weekOff = tone.channel === 'p5' ? 'rgba(var(--p5-paper-rgb,240,233,223),0.25)' : 'rgba(127,127,127,0.28)';
-  const nameColor = tone.channel === 'p5' ? P5R.white : tone.channel === 'p3' ? P3R.ink : tone.stageInk;
   return (
-    <div>
-      <div className={`text-[12px] font-black tracking-[0.14em] ${tone.channel === 'p3' ? 'italic' : ''}`} style={{ color: tone.channel === 'p5' ? 'var(--p5-red-hot, #d90008)' : accent }}>
-        {f.card ? `${f.card.roman ?? ''} · ${f.card.name}`.replace(/^ · /, '') : '还没选代表牌'}
-        {f.mine && <span className="ml-1.5">· 我</span>}
-        {blocked && <span className="ml-1.5">· 已屏蔽</span>}
-      </div>
-      <div className="mt-1 flex items-center justify-center gap-2">
-        <h3
-          className={`min-w-0 truncate font-black leading-tight ${tone.channel === 'p3' ? 'italic pr-[0.18em]' : ''}`}
-          style={{ color: nameColor, fontFamily: tone.channel === 'p4' ? 'var(--p4-display-font, serif)' : tone.channel === 'p3' ? '"Noto Sans SC Black", "Velvet Sans SC", sans-serif' : tone.titleFont, fontSize: fitFont(f.codename, 220, 32, 20) }}
-        >
-          {f.codename}
-        </h3>
-        {f.lv && <LvTag tone={tone} lv={f.lv} size="lg" />}
-      </div>
-      {f.status && <div className="mt-1 text-[13px] font-bold" style={{ color: tone.stageSub }}><IconMark inline icon={f.status.emoji} /> {f.status.label}</div>}
-      <div className="mt-2 flex items-center justify-center gap-3">
-        <WeekDots days={f.week} today={f.today} on={weekOn} off={weekOff} size={10} labels />
-        <div className="text-left leading-none">
-          <div className="text-[20px] font-black tabular-nums" style={{ color: nameColor, fontFamily: tone.titleFont }}>{f.streak}</div>
-          <div className="mt-0.5 text-[9px] font-bold" style={{ color: tone.stageSub }}>连续天数</div>
+    <>
+      <BondPlate
+        id={member.id} word={f.card ? arcanaWord(f.card.nameEn) : 'Member'} title={f.codename}
+        badge={typeof f.lv === 'number' && <><small>LV</small><b>{f.lv}</b></>}
+        facts={[f.card ? [f.card.roman, copyText(f.card.name)].filter(Boolean).join(' · ') : copyText('还没选代表牌'), f.mine && copyText('我'), blocked && copyText('已屏蔽')]}
+        text={f.status && <><IconMark inline icon={f.status.emoji} /> {f.status.label}</>}
+      />
+      <div className="bw-more">
+        <div className="bw-week">
+          <WeekDots days={f.week} today={f.today} on="var(--bw-dot)" off="var(--bw-dot-off)" size={11} labels />
+          <p><b>{f.streak}</b>连续天数</p>
+        </div>
+        {(honors.titles.length > 0 || honors.absent) && (
+          <div className="bw-titles">
+            {honors.titles.slice(0, 4).map((x, i) => <TagShell key={x} tone="hot" seed={i}>{x}</TagShell>)}
+            {honors.titles.length > 4 && <TagShell tone="plain">{`+${honors.titles.length - 4}`}</TagShell>}
+            {honors.absent && <TagShell tone="plain">本周缺席</TagShell>}
+          </div>
+        )}
+        <div className="bw-acts">
+          {canSync && <OrgButton small onClick={onSync}>同调</OrgButton>}
+          <OrgButton small tone="ghost" onClick={onMore} ariaLabel={`${f.codename} 的更多操作`}>⋯ 更多</OrgButton>
         </div>
       </div>
-      {(honors.titles.length > 0 || honors.absent) && (
-        <div className="mt-2 flex flex-wrap justify-center gap-1">
-          {honors.titles.slice(0, 4).map(t => <PlateChip key={t} tone={tone}>{t}</PlateChip>)}
-          {honors.titles.length > 4 && <PlateChip tone={tone} muted>{`+${honors.titles.length - 4}`}</PlateChip>}
-          {honors.absent && <PlateChip tone={tone} muted>本周缺席</PlateChip>}
-        </div>
-      )}
-      <div className="mt-3 flex items-center justify-center gap-2">
-        {canSync && <OrgButton small onClick={onSync}>同调</OrgButton>}
-        <OrgButton small tone="ghost" onClick={onMore} ariaLabel={`${f.codename} 的更多操作`}>⋯ 更多</OrgButton>
-      </div>
-    </div>
+    </>
   );
 }
 
-function InvitePlate({ tone, empty, onInvite }: { tone: OrgTone; empty: number; onInvite: () => void }) {
+function InvitePlate({ empty, onInvite }: { empty: number; onInvite: () => void }) {
   return (
-    <div>
-      <div className="text-[22px] font-black leading-tight" style={{ color: tone.channel === 'p5' ? P5R.white : tone.stageInk, fontFamily: tone.titleFont }}>还有 {empty} 个空座位</div>
-      <div className="mt-1 text-[12px] font-bold" style={{ color: tone.stageSub }}>点空白牌或下面的按钮，把邀请码发给朋友</div>
-      <div className="mt-3 flex justify-center"><OrgButton small onClick={onInvite}>发邀请码</OrgButton></div>
-    </div>
+    <>
+      <BondPlate id="invite" word="Join Us" title={`还有 ${empty} 个空座位`} facts={[copyText('把邀请码发给朋友')]} />
+      <div className="bw-more"><div className="bw-acts"><OrgButton small onClick={onInvite}>发邀请码</OrgButton></div></div>
+    </>
   );
-}
-
-function PlateChip({ tone, muted = false, children }: { tone: OrgTone; muted?: boolean; children: string }) {
-  const style: CSSProperties = muted
-    ? { color: tone.stageSub, boxShadow: `inset 0 0 0 1px ${tone.channel === 'p5' ? 'rgba(var(--p5-paper-rgb,240,233,223),0.45)' : 'rgba(127,127,127,0.45)'}`, borderRadius: tone.channel === 'p4' || tone.channel === 'neutral' ? 999 : 0 }
-    : tone.channel === 'p3'
-      ? { background: P3R.magenta, color: '#ffffff', clipPath: slantClip(3) }
-      : tone.channel === 'p4'
-        ? { background: 'var(--p4-orange, #f9a11b)', color: '#131313', borderRadius: 999, boxShadow: '0 0 0 1px #131313' }
-        : tone.channel === 'p5'
-          ? { background: P5R.red, color: P5R.white, clipPath: roughQuad(children.length + 0.7, 1.2), fontFamily: P5_TITLE_FONT }
-          : { background: 'var(--ui-accent, #6366f1)', color: '#ffffff', borderRadius: 999 };
-  return <span className="inline-flex items-center whitespace-nowrap px-2 py-[3px] text-[10px] font-black leading-none" style={style}>{children}</span>;
 }

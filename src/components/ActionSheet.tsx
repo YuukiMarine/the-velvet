@@ -16,6 +16,14 @@ export interface ActionSheetAction {
   icon?: ReactNode;
   /** danger 恒红且恒排最末 */
   tone?: 'default' | 'danger';
+  /** 名字底下的小字 */
+  hint?: string;
+  /** 现在点不了：照样列着，原因写在 hint 里 */
+  disabled?: boolean;
+  /** 角上的数字（没看过的条数） */
+  count?: number;
+  /** 几选一：现在就是这个 */
+  current?: boolean;
   onClick: () => void;
 }
 
@@ -33,7 +41,7 @@ export const ActionSheet = ({ isOpen, onClose, title, actions }: ActionSheetProp
   return (
     <SheetModal isOpen={isOpen} onClose={onClose} title={title} closable={false} list>
       <PickList items={[
-        ...sorted.map((a) => ({ label: a.label, icon: a.icon, kind: a.tone === 'danger' ? 'danger' as const : 'plain' as const, onClick: () => { onClose(); a.onClick(); } })),
+        ...sorted.map(({ tone, onClick, ...a }) => ({ ...a, kind: tone === 'danger' ? 'danger' as const : 'plain' as const, onClick: () => { onClose(); onClick(); } })),
         { label: t('dialog.cancel'), kind: 'cancel', onClick: onClose },
       ]} />
     </SheetModal>

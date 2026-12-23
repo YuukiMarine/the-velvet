@@ -14,6 +14,7 @@
  */
 import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
+import './online-star.css';
 
 const STAR_INK: Record<string, string> = {
   p3: 'var(--p3r-blue, #1b57ff)',
@@ -51,36 +52,9 @@ export const OnlineStarBadge = ({ glow = false, size = 12, className = '', ink }
       aria-label={glow ? '有一份今日祈愿还没回应' : '在线好友'}
       role="img"
     >
-      {animate && (
-        <>
-          <style>{`
-            @keyframes vr-star-pulse {
-              0%, 100% { opacity: 0.9; transform: scale(1); }
-              50%      { opacity: 1;   transform: scale(1.18); }
-            }
-            @keyframes vr-star-halo {
-              0%, 100% { opacity: 0.15; transform: scale(1); }
-              50%      { opacity: 0.5;  transform: scale(2.1); }
-            }
-          `}</style>
-          {/* 光晕：只动 transform/opacity，走合成器 */}
-          <span
-            aria-hidden
-            className="absolute inset-0 rounded-full pointer-events-none"
-            style={{
-              background: color,
-              filter: 'blur(2px)',
-              animation: 'vr-star-halo 1.8s ease-in-out infinite',
-            }}
-          />
-        </>
-      )}
-      <span
-        className="relative"
-        style={animate ? { animation: 'vr-star-pulse 1.8s ease-in-out infinite' } : undefined}
-      >
-        <StarPath size={size} ink={color} />
-      </span>
+      {/* 往外散的那一圈：同一颗星放大淡出。以前是一团模糊的圆，深色字配浅底时看着像一块污渍 */}
+      {animate && <span aria-hidden className="osb-halo"><StarPath size={size} ink={color} /></span>}
+      <span className={animate ? 'osb-pulse' : 'relative'}><StarPath size={size} ink={color} /></span>
     </span>
   );
 };

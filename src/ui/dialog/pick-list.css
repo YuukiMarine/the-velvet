@@ -6,6 +6,8 @@
 .vl-ic svg { width: 17px; height: 17px; }
 .vl-t { min-width: 0; overflow-wrap: anywhere; }
 .vl-t small { display: block; margin-top: 1px; font-size: 12px; font-weight: 600; opacity: .75; }
+.vl-row:disabled { cursor: default; } .vl-row:disabled > :not(.vl-bg) { opacity: .46; }
+.vl-n { min-width: 24px; margin-left: auto; padding: 2px 7px; background: var(--vl-hot, #ff2f6d); color: #fff; font-size: 13px; font-weight: 900; font-style: normal; line-height: 1.35; text-align: center; } .vl-now { width: 20px; height: 20px; margin-left: auto; fill: currentColor; }
 
 /* P3R */
 .vl-p3 { margin: 0 -8px; }

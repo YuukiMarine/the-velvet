@@ -1,0 +1,5 @@
+/* 在线好友名字前那颗星（OnlineStarBadge.tsx）：有一份祈愿没回时一明一灭，往外散一圈 */
+.osb-halo { position: absolute; inset: 0; pointer-events: none; animation: osb-halo 1.8s ease-out infinite; }
+.osb-pulse { position: relative; animation: osb-pulse 1.8s ease-in-out infinite; }
+@keyframes osb-pulse { 0%, 100% { opacity: .9; transform: scale(1); } 50% { opacity: 1; transform: scale(1.18); } }
+@keyframes osb-halo { 0% { opacity: .6; transform: scale(1) rotate(0deg); } 80%, 100% { opacity: 0; transform: scale(2.6) rotate(45deg); } }

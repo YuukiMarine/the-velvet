@@ -39,7 +39,7 @@ const formOfVar = (name: string): Form | null =>
     : /^--(?:p4|p4dec|m4|c4|q4|vs4|vl4)-/.test(name) ? 'p4'
       : /^--(?:p5|m5|c5|q5|vs5|vl5)-/.test(name) ? 'p5' : null;
 const formOfScope = (rest: string): Form | null => {
-  const m = /\[data-form="(p[345])"\]/.exec(rest) ?? /\.(?:m|c|q|vs-p|vl-p|dt-p|pg-p|rt-p|pt-p|mc-p|rc-p|aw-p|sk-p|kx-p|p|tr-strip\.p)([345])(?![\w])/.exec(rest) ?? /\.p([345])-/.exec(rest);
+  const m = /\[data-form="(p[345])"\]/.exec(rest) ?? /\.(?:m|c|q|vs-p|vl-p|dt-p|pg-p|rt-p|pt-p|mc-p|rc-p|aw-p|sk-p|kx-p|bw-p|hk-p|mt-p|p|tr-strip\.p)([345])(?![\w])/.exec(rest) ?? /\.p([345])-/.exec(rest);
   return m ? (m[1].startsWith('p') ? m[1] : `p${m[1]}`) as Form : null;
 };
 

@@ -247,7 +247,7 @@ export function OnlineConfidantProfileCard({
                   <div className="min-w-0 flex-1">
                     <div className="flex min-w-0 items-center gap-1.5 text-lg font-serif" style={{ color: '#f5e6ff' }}>
                       <OnlineStarBadge glow={beenPrayedByThem && !alreadyPrayed} ink="#c9a6ff" size={13} />
-                      {/* 同 ConfidantCard：行内 overflow:hidden 会按字体内容区裁掉字的下沿 */}
+                      {/* block 不能省：行内元素上的 overflow:hidden 按字体的内容区裁，竖钩、长撇捺的下沿会被削掉几像素 */}
                       <span className="block truncate">{name}</span>
                     </div>
                     <div className="truncate text-xs" style={{ color: '#a89dc0' }}>@{profile.userId ?? '—'}</div>

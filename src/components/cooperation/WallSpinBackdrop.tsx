@@ -4,7 +4,7 @@
  *   黄：实色四角星（频道签名件 P4Sparkle），每翻一张转 90°；
  *   蓝：不转，每翻一张从铭牌处推出两圈水波（这里用 key=index 重挂 = 重播一遍）；
  *   中性：同伴墙没有；名册墙可以要一圈虚线环（neutralRing），每翻一张转 45°。
- * 放在铭牌容器里（容器要 relative，并且自成层叠上下文，-z-10 才是压在铭牌字下面而不是沉到页面背景后面）。
+ * 由舞台（wall/BondStage）放在布景那一层里，跟着布景一起被舞台的边裁住，不会把页面撑高。
  */
 import { motion } from 'motion/react';
 import { P3R } from '@/components/p3r/kit';

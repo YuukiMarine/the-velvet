@@ -1,0 +1,11 @@
+/* 抽牌画面的配色：首页的仪式卡（rt-）、同伴的牌墙和组织的名册墙（bw-）共用一份 */
+/* 蓝：P3R 的 Shuffle Time。粉皮、夜间各有一套 */
+:is(.rt-p3, .bw-p3) { --rt-a: #0b16f0; --rt-b: #0640e6; --rt-c: #03085e; --rt-d: #2a6bff; --rt-e: #020544; --rt-word: #ffffff; --rt-lit: #35fff0; --rt-on: #0a1a55; --rt-ink: #ffffff; --rt-frame: #7f96c2; --rt-frame2: #37497a; --rt-rim: #e6f0ff; --rt-in: #141c38; --rt-grid: #3b4a6c; --rt-suit: #35d4ff; --rt-num: #ffffff; --rt-sun: #1d62ff; }
+:root[data-theme="pink"] :is(.rt-p3, .bw-p3) { --rt-a: #d3186f; --rt-b: #f0408f; --rt-c: #5a0a35; --rt-d: #ff8cc0; --rt-e: #3a0524; --rt-lit: #ffe1ef; --rt-on: #5a0a35; --rt-frame: #d9a9c1; --rt-frame2: #8c4d6c; --rt-rim: #fff0f7; --rt-in: #2f0a1f; --rt-grid: #63384d; --rt-suit: #ff8cc4; --rt-sun: #ff6cae; }
+.dark :is(.rt-p3, .bw-p3) { --rt-a: #0a4550; --rt-b: #0b6460; --rt-c: #03191f; --rt-d: #14877a; --rt-e: #021318; --rt-lit: #7dffb8; --rt-on: #04241a; --rt-frame: #6f9d97; --rt-frame2: #28504f; --rt-rim: #d9fff0; --rt-in: #0a2024; --rt-grid: #2b4c4d; --rt-suit: #6dffb0; --rt-sun: #1a9a80; }
+:root.dark[data-theme="pink"] :is(.rt-p3, .bw-p3) { --rt-a: #6d1149; --rt-b: #8f1c5c; --rt-c: #22051a; --rt-d: #bb3d82; --rt-e: #1a0311; --rt-lit: #ff9ccc; --rt-on: #3a0a24; --rt-frame: #a87690; --rt-frame2: #5c2c45; --rt-rim: #ffe1ef; --rt-in: #240717; --rt-grid: #532b40; --rt-suit: #ff8cc4; --rt-sun: #b22f74; }
+/* 黄：P4R 的 Arcana；夜里换成紫 */
+:is(.rt-p4, .bw-p4) { --rt-a: #f2b705; --rt-b: #f6cf0a; --rt-c: #f08c0c; --rt-d: #fbe94a; --rt-e: rgba(64, 48, 8, .78); --rt-word: #2f2c26; --rt-edge: #fff3a6; --rt-bar: #2a2a29; --rt-bar2: #575654; --rt-lit: #fff21c; --rt-name: #ffffff; --rt-ink: #33291a; --rt-halo: #ffe88a; --rt-frame: #93a3bd; --rt-frame2: #46546f; --rt-rim: #f3f7ff; --rt-in: #22262c; --rt-grid: #545a5c; --rt-suit: #56cdf5; --rt-num: #ffffff; }
+.dark :is(.rt-p4, .bw-p4) { --rt-a: #4c2f92; --rt-b: #6440b4; --rt-c: #33206a; --rt-d: #8a63da; --rt-e: rgba(14, 7, 38, .74); --rt-word: #ffe600; --rt-edge: #1b1040; --rt-bar: #150b33; --rt-bar2: #3b2a70; --rt-ink: #f6f0ff; --rt-halo: #2a1756; --rt-frame: #8d86b8; --rt-frame2: #453c78; }
+/* 红：黑、红、白 */
+:is(.rt-p5, .bw-p5) { --rt-red: #d40010; --rt-deep: #7a0008; --rt-ink: #ffffff; --rt-cut: #000000; --rt-lit: #ffffff; --rt-frame: #111111; --rt-frame2: #000000; --rt-rim: #ffffff; --rt-in: #c00008; --rt-grid: #a00006; --rt-suit: #ffffff; --rt-num: #ffffff; }

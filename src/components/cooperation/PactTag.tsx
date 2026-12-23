@@ -7,7 +7,7 @@
  * 四个频道各一套皮；「热」= 需要你动一下（被催 / 待回应），「暖」= 对方已完成、就差你。
  * 组织的目标 / 作战待办（第 8 轮，OrgOpTodoTag）用同一个壳：目标（或作战）· 组织名 · 3/5 / 就差你了 / 已达成。
  */
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useCloudSocialStore } from '@/store/cloudSocial';
 import { toLocalDateKey } from '@/store';
 import { useUiChannel } from '@/ui/useUiChannel';
@@ -22,7 +22,7 @@ type Tone = PactTone;
 
 /** 任务条上的小标记（四个频道各一套皮）。行动页的「BIG DEAL」「愿望」也用它。
  *  night：放在固定深色底上（专辑墙的卡背），中性频道的浅色皮在那上面发灰，换一套浅字 */
-export function TagShell({ tone, children, seed = 3, night = false }: { tone: Tone; children: string; seed?: number; night?: boolean }) {
+export function TagShell({ tone, children, seed = 3, night = false }: { tone: Tone; children: ReactNode; seed?: number; night?: boolean }) {
   const channel = useUiChannel();
   // max-w-full + truncate：字号被系统放得很大时，标记自己比一行还宽也只截断、不撑破（第 14 批）
   const base = 'inline-block max-w-full shrink-0 truncate whitespace-nowrap align-middle text-[10px] font-black leading-none';

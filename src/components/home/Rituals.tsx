@@ -22,6 +22,7 @@ import { toLocalDateKey, useAppStore } from '@/store';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { useNow, useShadowTime } from '@/utils/dayTime';
 import { triggerNavFeedback } from '@/utils/feedback';
+import '@/components/shuffle.css';
 import './ritual.css';
 
 interface Ritual {

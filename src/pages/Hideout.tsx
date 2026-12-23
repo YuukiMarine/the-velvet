@@ -14,8 +14,8 @@ import { useAppStore } from '@/store';
 import { useCloudStore } from '@/store/cloud';
 import { useCloudSocialStore } from '@/store/cloudSocial';
 import { useUiChannel } from '@/ui/useUiChannel';
-import { P3R, P3RPage, GhostWords, SectionMark, slantClip } from '@/components/p3r/kit';
-import { P5R, P5_TITLE_FONT, P5CollageTitle, P5RPage, P5Slab, P5SubBar, roughQuad } from '@/components/p5r/kit';
+import { P3R, P3RPage, GhostWords, SectionMark } from '@/components/p3r/kit';
+import { P5R, P5_TITLE_FONT, P5CollageTitle, P5RPage, P5Slab, P5SubBar } from '@/components/p5r/kit';
 import { P4SectionTitle, P4Sparkle } from '@/ui/p4Kit';
 import { ActionSheet } from '@/components/ActionSheet';
 import { FlipCardView } from '@/components/codex/FlipCardView';
@@ -36,6 +36,8 @@ import { LeaderChip, MeetingDayChip, OrgEmptyPanel, OrgLevelLine, OrgLoginPrompt
 import { BorrowMaskSheet } from '@/components/org/BorrowMaskSheet';
 import { RosterWall } from '@/components/org/RosterWall';
 import { triggerLightHaptic } from '@/utils/feedback';
+import { HeadKey } from '@/components/HeadKey';
+import { Mark } from '@/ui/Mark';
 import { OrgButton, OrgPanel, useOrgTone, type OrgTone } from '@/components/org/orgUi';
 import { markBoardSeen, refreshBoard, refreshOrg, setMemberBlocked } from '@/services/orgSync';
 import { markOpsSeen, refreshOps } from '@/services/orgOpsSync';
@@ -306,12 +308,8 @@ export function Hideout() {
             <BondTitle view="orgs" />
             {view && (
               <div className="ml-auto flex shrink-0 items-center gap-1.5">
-                <HeaderIcon tone={tone} label={refreshing ? '刷新中' : '刷新'} onClick={refresh}>
-                  <motion.span animate={refreshing ? { rotate: 360 } : { rotate: 0 }} transition={refreshing ? { repeat: Infinity, duration: 0.9, ease: 'linear' } : { duration: 0 }} className="flex">
-                    <RefreshGlyph />
-                  </motion.span>
-                </HeaderIcon>
-                <HeaderIcon tone={tone} label="据点设置" onClick={() => setSettingsOpen(true)}><GearGlyph /></HeaderIcon>
+                <HeadKey label={refreshing ? '刷新中' : '刷新'} spin={refreshing} onTap={refresh}><Mark name="again" size={17} /></HeadKey>
+                <HeadKey label="据点设置" onTap={() => setSettingsOpen(true)}><Mark name="gear" size={18} /></HeadKey>
               </div>
             )}
           </div>
@@ -379,71 +377,6 @@ export function Hideout() {
         />
       </P5RPage>
     </P3RPage>
-  );
-}
-
-/** 页头右上角的图标按钮（刷新 / 据点设置）：几何图标 + 四频道外框（和同伴页右上角的菜单按钮一套做法） */
-function HeaderIcon({ tone, label, onClick, children }: { tone: OrgTone; label: string; onClick: () => void; children: ReactNode }) {
-  if (tone.channel === 'p5') {
-    return (
-      <motion.button type="button" whileTap={{ scale: 0.92 }} onClick={onClick} aria-label={label} title={label} className="relative flex h-9 w-9 items-center justify-center" style={{ color: P5R.ink }}>
-        <span aria-hidden className="pointer-events-none absolute inset-0">
-          <span className="absolute inset-0" style={{ transform: 'translate(2.5px,3px)', background: '#050505', clipPath: roughQuad(label.length + 0.3, 2) }} />
-          <span className="absolute inset-0" style={{ background: '#050505', clipPath: roughQuad(label.length + 0.6, 2) }} />
-          <span className="absolute inset-[2.5px]" style={{ background: P5R.paper, clipPath: roughQuad(label.length + 0.9, 1.5) }} />
-        </span>
-        <span className="relative">{children}</span>
-      </motion.button>
-    );
-  }
-  const skin: CSSProperties = tone.channel === 'p3'
-    ? { background: P3R.cyanPale, color: P3R.blueDeep, clipPath: slantClip(6), boxShadow: '0 6px 14px rgba(38,96,140,0.08)' }
-    : tone.channel === 'p4'
-      ? { background: 'var(--ui-paper, #fff6d0)', color: 'var(--ui-ink, #131313)', borderRadius: 12, boxShadow: '0 0 0 2px var(--ui-line, #131313), 3px 3px 0 0 var(--ui-line, #131313)' }
-      : { borderRadius: 12 };
-  return (
-    <motion.button
-      type="button"
-      whileTap={{ scale: 0.92 }}
-      onClick={onClick}
-      aria-label={label}
-      title={label}
-      className={`flex h-9 w-9 items-center justify-center ${tone.channel === 'neutral' ? 'border border-indigo-500/30 bg-indigo-500/10 text-indigo-500 dark:text-indigo-300' : ''}`}
-      style={skin}
-    >
-      {children}
-    </motion.button>
-  );
-}
-
-/** 刷新：两段弧 + 箭头 */
-function RefreshGlyph({ size = 17 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M20 11a8 8 0 0 0-14.3-4.9" />
-      <path d="M5.2 2.8v3.6h3.6" />
-      <path d="M4 13a8 8 0 0 0 14.3 4.9" />
-      <path d="M18.8 21.2v-3.6h-3.6" />
-    </svg>
-  );
-}
-
-/** 设置：齿轮（8 个齿 + 中间的孔，按角度算出来） */
-const GEAR_D = (() => {
-  const n = 32;
-  const pts: string[] = [];
-  for (let i = 0; i < n; i++) {
-    const ang = (i / n) * Math.PI * 2 - Math.PI / 2 + Math.PI / n;
-    const r = i % 4 === 0 || i % 4 === 1 ? 10.6 : 8.1;
-    pts.push(`${(12 + r * Math.cos(ang)).toFixed(2)},${(12 + r * Math.sin(ang)).toFixed(2)}`);
-  }
-  return `M${pts.join(' L')} Z M12 8.4 A3.6 3.6 0 1 0 12.01 8.4 Z`;
-})();
-function GearGlyph({ size = 17 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden>
-      <path fill="currentColor" fillRule="evenodd" d={GEAR_D} />
-    </svg>
   );
 }
 

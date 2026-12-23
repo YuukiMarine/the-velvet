@@ -223,3 +223,27 @@ html.dark .q4 .qr-cap > span { background: var(--p4-n-well, #150b33); color: #ff
 .q0 .qe[aria-pressed="true"] { color: var(--color-primary); } .q0 .qe[aria-pressed="true"] .qe-bg { box-shadow: inset 0 0 0 1.500px var(--color-primary); }
 .qe[data-busy] .qe-icon { animation: qe-busy 1.400s ease-in-out infinite; } @keyframes qe-busy { 50% { opacity: .35; } }
 html.dark .q4 .qr-lead { color: #ffd98a; } html.dark .q4 .qr-count[data-hot] b { color: #ffb070; } html.dark .q4 .qr[data-lit] .qr-count[data-hot] b { color: #a01018; } html.dark .q4 .qr[data-lit] .qr-lead { color: inherit; }
+
+/* 单位写在数字前头的（RANK 4、LV 31） */
+.q3 .qr-count i[data-lead] { padding: 0 9px 0 10px; clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 0 100%); } .q3 .qr-count i[data-lead] + b { padding: 0 11px 0 5px; }
+.q4 .qr-count i[data-lead], .q0 .qr-count i[data-lead] { margin-right: 4px; font-size: .74em; opacity: .74; } .q4 .qr-count i[data-lead] + b { font-size: 1.260em; } .q0 .qr-count i[data-lead] + b { font-size: 1.300em; } .q5 .qr-count i[data-lead] { margin-right: 4px; font-size: .64em; } .q5 .qr-count i[data-lead] + b { font-size: 1.180em; }
+
+/* ── 行首是一张脸的（同伴名单，MateRow.tsx）。蓝 = 斜切的牌，黄 = 橙块上的半身，红 = 白框错开一点 ── */
+.qr[data-face] .qr-line { flex-wrap: wrap; } .qr[data-face] .qr-name { min-width: 0; } .qr-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; } .qr-extra:empty { display: none; } .qr[data-face] .qr-note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+.qr-face { position: relative; isolation: isolate; flex: none; align-self: center; } .qr-pic { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; } .qr-pic > img { width: 100%; max-width: none; height: 100%; object-fit: cover; } .qr-pic > b { font-size: 27px; line-height: 1; }
+.qr-face > b { position: absolute; z-index: 1; font-weight: 400; line-height: 1; white-space: nowrap; pointer-events: none; }
+.q3 .qr[data-face] { min-height: 80px; } .q3 .qr-face { width: 86px; height: 66px; } .q3 .qr-face::before { content: ""; position: absolute; inset: 0 0 0 20px; z-index: -1; background: var(--q3-text); clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); } .q3 .qr-pic { inset: 2px 3px 2px 23px; background: var(--q3-tile); color: var(--q3-text); clip-path: polygon(11px 0, 100% 0, calc(100% - 11px) 100%, 0 100%); }
+.q3 .qr-face > b { left: 17px; bottom: -3px; color: var(--q3-face); font: 400 italic 15px/1 "Velvet Blue Display", "Velvet Sans SC", sans-serif; letter-spacing: -.03em; text-shadow: 0 0 3px var(--q3-tile), 1px 1px 0 var(--q3-tile), -1px -1px 0 var(--q3-tile), 1px -1px 0 var(--q3-tile), -1px 1px 0 var(--q3-tile); transform: rotate(-5deg); } .q3 .qr[data-lit] .qr-face::before { background: var(--q3-hot); } .q3 .qr[data-face] .qr-fill { left: 98px; }
+.q4 .qr[data-face] { min-height: 78px; } .q4 .qr-face { width: 98px; align-self: stretch; margin: -6px 0; } .q4 .qr-pic { inset: 4px 14px 4px 16px; color: var(--q4-num); clip-path: polygon(0 0, 100% 0, 100% 100%, 9px 100%); } .q4 .qr-face > b { left: 13px; bottom: 7px; color: #fff; font: 400 16px/1 "Velvet Yellow Display", "Velvet Serif SC", serif; text-shadow: 0 0 3px var(--q4-dark), 1px 1px 0 var(--q4-dark), -1px -1px 0 var(--q4-dark), 1px -1px 0 var(--q4-dark), -1px 1px 0 var(--q4-dark); transform: rotate(-5deg); } .q4 .qr[data-lit] .qr-face > b { color: var(--q4-lemon); }
+.q5 .qr[data-face] { min-height: 74px; } .q5 .qr-face { width: 58px; height: 62px; margin: -2px 3px -2px -4px; } .q5 .qr-face::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--q5-face); clip-path: polygon(2px 4%, 97% 0, 100% 94%, 5% 100%); transform: rotate(-3deg); } .q5 .qr-pic { inset: 3px; background: var(--q5-bg); color: var(--q5-face); clip-path: polygon(2px 4%, 97% 0, 100% 94%, 5% 100%); transform: rotate(-3deg); }
+.q5 .qr-face > b { left: -5px; bottom: 1px; padding: 2px 5px 1px; background: var(--q5-red); color: var(--q5-face); font: 400 14px/1 "Velvet Red Narrow", sans-serif; transform: rotate(-5deg); } .q5 .qr[data-lit] .qr-face > b { background: var(--q5-bg); } .q5 .qr:nth-child(even) .qr-face::before, .q5 .qr:nth-child(even) .qr-pic { transform: rotate(2.500deg); }
+.q0 .qr-face { width: 50px; height: 62px; } .q0 .qr-pic { border-radius: 11px; background: rgb(var(--color-primary-rgb) / .14); color: var(--color-primary); } .q0 .qr-face > b { display: none; }
+.qr[data-face][data-foot] { --foot: 98px; } .q5 .qr[data-face][data-foot] { --foot: 80px; } .q0 .qr[data-face][data-foot] { --foot: 78px; } .qr[data-face][data-state="off"] .qr-pic { opacity: .5; }
+/* Hierophant、Hanged Man 这样的长牌名：小一号，不压到旁边的字 */
+.ql .qr-face > b[data-long] { font-size: 12.500px; }
+/* 小手机：行尾只留数字，脸窄一圈，地方让给名字和标签 */
+@media (max-width: 360px) {
+  .qr[data-face] .qr-count i[data-lead] { display: none; } .q3 .qr[data-face] .qr-count i[data-lead] + b { padding: 0 9px 0 10px; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+  .q3 .qr-face { width: 70px; margin-left: -10px; } .q4 .qr-face { width: 78px; margin-left: -8px; } .q5 .qr-face { width: 50px; } .q0 .qr-face { width: 44px; }
+  .qr[data-face][data-foot] { --foot: 74px; } .q5 .qr[data-face][data-foot] { --foot: 68px; }
+}

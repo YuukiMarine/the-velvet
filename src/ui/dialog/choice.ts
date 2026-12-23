@@ -9,6 +9,8 @@ export interface DialogOption {
   label: string;
   /** cancel 退出；plain 普通；primary 主操作；danger 不可撤销 */
   kind: 'cancel' | 'plain' | 'primary' | 'danger';
+  /** 现在点不了（冷却中、没登录）：照样列出来，原因写在 hint 里 */
+  disabled?: boolean;
   onClick: () => void;
 }
 
@@ -27,7 +29,8 @@ export const useChoice = (options: DialogOption[], first?: number) => {
     at: Math.min(at, options.length - 1),
     bind: (i: number) => ({
       type: 'button' as const,
-      'data-on': i === at || undefined,
+      disabled: options[i].disabled,
+      'data-on': (i === at && !options[i].disabled) || undefined,
       'data-picked': i === picked || undefined,
       'data-kind': options[i].kind,
       onPointerDown: () => setAt(i),
