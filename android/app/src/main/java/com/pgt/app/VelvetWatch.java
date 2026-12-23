@@ -116,6 +116,7 @@ final class VelvetWatch {
         if (!VelvetTrial.visible) {
             long now = VelvetTrial.now();
             int late = 0;
+            try { VelvetReminders.revise(c, now); } catch (Throwable t) { Log.w(TAG, "revise: " + t); }
             try { late = VelvetReminders.mend(c, now, all); } catch (Throwable t) { Log.w(TAG, "mend: " + t); }
             SharedPreferences p = sp(c);
             p.edit().putLong(LAST, now).putInt(AWAY, p.getInt(AWAY, 0) + 1).putInt(LATE, p.getInt(LATE, 0) + late).apply();

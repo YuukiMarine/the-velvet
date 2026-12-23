@@ -96,6 +96,11 @@
                 android:resource="@xml/widget_calendar_info" />
         </receiver>
 
+        <!-- 在桌面「清单」上点了勾选框 / 撤回（第 38 批 jj）。不导出：只有组件上自己的 PendingIntent 叫得到它 -->
+        <receiver
+            android:name=".VelvetTickReceiver"
+            android:exported="false" />
+
         <!-- 小组件的时钟（v2.7.0.6 第 5 轮）：零点闹钟 / 改时间时区 / 开机 → 重画 + 重新对表。
              只响应系统广播与自己的闹钟；不导出给别的 App 调。 -->
         <receiver

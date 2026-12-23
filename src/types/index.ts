@@ -297,6 +297,8 @@ export interface TodoCompletion {
   todoId: string;
   date: string;
   count: number;
+  /** 最近一次数进来的、在桌面小组件上勾的那一下的编号（第 38 批 jj）：重复来入账时认得出来。只留本机 */
+  tick?: string;
 }
 
 export interface Achievement {

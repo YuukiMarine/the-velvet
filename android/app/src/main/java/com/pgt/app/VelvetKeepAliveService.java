@@ -168,7 +168,7 @@ public class VelvetKeepAliveService extends Service {
         long now = VelvetTrial.now();
         VelvetSnapshot s;
         try { s = VelvetSnapshot.read(ctx, new Date(now)); } catch (Throwable t) { s = new VelvetSnapshot(); }
-        boolean fresh = s.present && !s.stale, some = fresh && s.todosTotal > 0;
+        boolean fresh = s.present && s.listed, some = fresh && s.todosTotal > 0;
         int done = Math.min(s.todosDone, s.todosTotal);
 
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, CHANNEL_ID) : new Notification.Builder(ctx);
@@ -197,15 +197,18 @@ public class VelvetKeepAliveService extends Service {
 
     /** 第二行：刚写的那句收下了没有 → 下一条提醒几点 → 连续几天。只有数字和时刻 */
     static String line(Context ctx, VelvetSnapshot s, long now) {
-        int waiting = NoteBox.count(ctx);
-        if (waiting > 0) return "记下了 " + waiting + " 句，打开 App 就算进去";
+        int notes = NoteBox.count(ctx), ticks = TickBox.waiting(ctx);
+        if (notes + ticks > 0) {
+            return (notes > 0 ? "记下了 " + notes + " 句" : "") + (notes > 0 && ticks > 0 ? "、" : "")
+                + (ticks > 0 ? "桌面上勾了 " + ticks + " 下" : "") + "，打开 App 就算进去";
+        }
         if (now - notedAt < NOTED_MS && now >= notedAt) return "记下了";
         if (!s.present) return "打开一次 App，这里会显示今天的进度";
         long next = 0;
         try { next = VelvetReminders.next(ctx, now); } catch (Throwable ignored) { /* 读不出来就不说 */ }
         String tail = next > 0 ? "下一条提醒 " + clock(next, now)
             : s.streakPending ? "今天还没记" : s.streak > 0 ? "连续 " + s.streak + " 天" : "";
-        if (s.stale || s.todosTotal <= 0 || s.todosDone < s.todosTotal) return tail;
+        if (!s.listed || s.todosTotal <= 0 || s.todosDone < s.todosTotal) return tail;
         return tail.isEmpty() ? "都做完了" : "都做完了 · " + tail;
     }
 

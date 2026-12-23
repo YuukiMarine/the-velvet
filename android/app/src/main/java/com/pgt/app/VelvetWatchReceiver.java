@@ -24,7 +24,7 @@ public class VelvetWatchReceiver extends BroadcastReceiver {
             Bundle b = RemoteInput.getResultsFromIntent(intent);
             boolean kept = b != null && NoteBox.add(c, b.getCharSequence(INPUT), VelvetTrial.now());
             if (kept) {
-                try { VelvetReminders.logged(c, VelvetTrial.now()); } catch (Throwable ignored) { /* 晚上多提醒一句，不碍事 */ }
+                try { VelvetReminders.revise(c, VelvetTrial.now()); } catch (Throwable ignored) { /* 晚上多提醒一句，不碍事 */ }
             }
             VelvetKeepAliveService.noted(c, kept);
             if (kept) BackgroundKeepAlivePlugin.poke();

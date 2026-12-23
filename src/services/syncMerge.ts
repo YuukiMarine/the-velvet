@@ -66,6 +66,8 @@ export const TOUCHED = 'touchedAt';
 export const LOCAL_ONLY_FIELDS: Readonly<Record<string, readonly string[]>> = {
   // 记录上的天气（第 6 轮）：它是「那台设备当时看到的天气」，不是记录内容
   activities: ['weather'],
+  // 桌面上勾的那一下的编号（第 38 批 jj）：只有勾它的那台手机用得着
+  todoCompletions: ['tick'],
   // 同伴的两张图；cardFaceSourceUrl 跟着卡面走（第 35 批）：它说的是本机这张卡面裁自哪张头像，上云会把另一台的对不上
   confidants: ['customAvatarDataUrl', 'cardFaceDataUrl', 'cardFaceSourceUrl'],
   settings: ['backgroundImage', 'backgroundOrientation', 'weatherApiKey', 'weatherApiHost', 'weatherCity',

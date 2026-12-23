@@ -7,6 +7,7 @@ import SwiftUI
 // 第 5 轮：时间线不再只有一帧——零点那一帧换成快照里的「明日预演」（日期 / 月相 / 明天的任务 /
 // 剩 N 天减一、塔罗复位），名片状态到期那一刻也换一帧；后天零点再重算（那时两份都过期，
 // 读法会把日期换成真的、连续天数标「待续」）。
+// 第 38 批 jj：在桌面上刚勾完的那行停六秒再沉下去，每个沉下去的时刻也各换一帧。
 
 struct VelvetEntry: TimelineEntry {
     let date: Date
@@ -27,12 +28,10 @@ struct VelvetProvider: TimelineProvider {
         let now = Date()
         let cal = Calendar.current
         let midnight = cal.startOfDay(for: now.addingTimeInterval(86400))
-        var dates: [Date] = [now]
+        let snap = VelvetSnapshot.read(for: now)
         // 名片状态在今天之内到期：到点那一帧把它收掉
-        if let until = VelvetSnapshot.read(for: now).statusUntil, until > now, until < midnight {
-            dates.append(until)
-        }
-        dates.append(midnight)
+        let moments = (snap.sinks + [snap.statusUntil].compactMap { $0 }).filter { $0 > now && $0 < midnight }
+        let dates = [now] + moments.sorted() + [midnight]
         let art = VelvetSnapshot.tarotArt()
         let entries = dates.map { VelvetEntry(date: $0, snap: VelvetSnapshot.read(for: $0), art: art) }
         // 后天零点：明日预演也过期了，重算一次（两份都过期 → 真实日期 + 待续）
@@ -115,6 +114,8 @@ struct VelvetFamilyView: View {
     var inline: ((VelvetSnapshot) -> String)? = nil
     /// 月历：再铺一层「点哪天开哪天」
     var days = false
+    /// 清单：再铺一层勾选框和「撤回」（锁屏那几种不铺）
+    var ticks = false
     /// 读屏念的那一句；不给就念日期、任务和连续天数
     var spoken: ((VelvetSnapshot) -> String)? = nil
 
@@ -144,6 +145,7 @@ struct VelvetFamilyView: View {
                 .containerBackground(for: .widget) { Color.clear }
         } else if family == .systemSmall, let square {
             VelvetCanvas(snap: homeSnap, art: entry.art, face: square, spoken: says)
+                .overlay { if ticks { VelvetTickButtons(snap: homeSnap, square: true) } }
                 .containerBackground(for: .widget) { homeBg }
         } else if days, entry.snap.present {
             // 每天的格子要能单独点、单独念：画布本身不再当一个整体念
@@ -152,6 +154,7 @@ struct VelvetFamilyView: View {
                 .containerBackground(for: .widget) { homeBg }
         } else {
             VelvetCanvas(snap: homeSnap, art: entry.art, face: home, spoken: says)
+                .overlay { if ticks { VelvetTickButtons(snap: homeSnap, square: false) } }
                 .containerBackground(for: .widget) { homeBg }
         }
     }
@@ -194,14 +197,14 @@ struct VelvetAgendaWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "VelvetAgenda", provider: VelvetProvider()) { entry in
             VelvetFamilyView(entry: entry, home: Face.agenda, lock: Face.lockAgenda,
-                             square: Face.agendaSquare, circular: Face.circularAgenda, inline: Face.inlineAgenda,
+                             square: Face.agendaSquare, circular: Face.circularAgenda, inline: Face.inlineAgenda, ticks: true,
                              spoken: { Face.spoken($0, streak: false) })
         }
         .configurationDisplayName("清单")
         // 隐私口径：这是唯一显示任务标题的组件，描述里写明，加不加由用户自己决定
-        .description("未完成任务、完成进度与 BIG DEAL 倒计时（会显示任务标题）。")
-        // 圆形 = 今日任务仪表；单行 = 最紧的一件事（第 5 轮）
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular, .accessoryInline])
+        .description("未完成任务、完成进度与 BIG DEAL 倒计时，点左边的框直接勾（会显示任务标题）。")
+        // 圆形 = 今日任务仪表；单行 = 最紧的一件事（第 5 轮）；大号（第 38 批 jj）和中号同一张纸，拉高多放几条
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryCircular, .accessoryInline])
         // 关掉 iOS 17 起的默认内容边距：我们的 Face 自己画满整块（含底色），
         // 留着系统边距就会在圆角内再套一圈白边，画面缩成"卡中卡"
         .contentMarginsDisabled()

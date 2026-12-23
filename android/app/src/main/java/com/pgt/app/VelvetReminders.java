@@ -14,6 +14,7 @@ import com.capacitorjs.plugins.localnotifications.TimedNotificationPublisher;
 import com.getcapacitor.CapConfig;
 import com.getcapacitor.JSObject;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -21,7 +22,10 @@ import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 排好还没响的那些提醒（第 38 批 ii）。
@@ -122,44 +126,65 @@ final class VelvetReminders {
         return a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR);
     }
 
-    // ── 今天已经在通知栏里记过一笔了 ─────────────────────────────────────
+    // ── 没打开 App，但在通知栏里记过一句、在桌面上勾完了几件 ─────────────────
 
     /**
-     * 「今天还没记录」那条就别再说了。App 开着时网页自己会重排，这里管的是它没在跑的时候。
-     * 哪条是它，看排的时候打的记号（utils/notifications 的 extra.record）；同一个时段还有别的话可说（extra.logged）就换成那句，没有就撤掉。
+     * 还没响的那些，照这会儿的情形改口（第 38 批 ii 只管「今天还没记录」，jj 起一并管「还有 N 件」「和谁约好的那件还没做」）。
+     * App 开着时网页自己会重排，这里管的是它没在跑的时候。
+     *
+     * 排的时候，能说的几句按先后都留在那条里（utils/notifications 的 extra.say）：挑第一句到那天还说得对的，一句都没有就撤掉。
+     * 往后几天的也看：不重复的任务今天勾完了，明天那条就不该再数它。
      */
-    static void logged(Context c, long now) {
+    static void revise(Context c, long now) {
         NotificationStorage box = new NotificationStorage(c);
+        Map<String, VelvetSnapshot> days = new HashMap<>();
         for (String key : box.getSavedNotificationIds()) {
             LocalNotification n = read(box, key);
-            if (n == null || !slot(n.getId()) || n.getExtra() == null || !n.getExtra().optBoolean("record")) continue;
+            JSONArray say = n == null || !slot(n.getId()) || n.getExtra() == null ? null : n.getExtra().optJSONArray("say");
+            if (say == null) continue;
             long at = n.getSchedule().getAt().getTime();
-            if (!sameDay(at, now) || (at <= now && now - at < GRACE_MS)) continue; // 别天的照旧；刚到点的系统可能正在送
-            LocalNotification other = instead(n);
-            if (other == null) {
-                cancel(c, n.getId());
-                box.deleteNotification(key);
-                continue;
-            }
-            box.appendNotifications(Collections.singletonList(other)); // 该响没响的也换：待会儿补发的就是这一句
-            if (at > now) new LocalNotificationManager(box, null, c, CapConfig.loadDefault(c)).schedule(null, Collections.singletonList(other));
+            // 刚到点的系统可能正在送；今天该响没响的也改：待会儿补发的就是这一句
+            if (at <= now && (now - at < GRACE_MS || !sameDay(at, now))) continue;
+            Date then = new Date(Math.max(at, now));
+            String day = VelvetSnapshot.localDateKey(then);
+            VelvetSnapshot s = days.get(day);
+            if (s == null) days.put(day, s = VelvetSnapshot.read(c, then));
+            LocalNotification other = choose(n, say, s, s.tickedDone > 0 || NoteBox.wroteOn(c, then));
+            if (other == null || !other.getSource().equals(n.getSource())) swap(c, box, n, other, now);
         }
     }
 
-    /** 同一条、同一刻，换一句话 */
-    private static LocalNotification instead(LocalNotification n) {
-        JSONObject say = n.getExtra().optJSONObject("logged");
-        if (say == null) return null;
-        try {
-            JSObject o = new JSObject(n.getSource());
-            o.put("title", say.optString("title"));
-            o.put("body", say.optString("body"));
-            JSONObject extra = o.getJSONObject("extra");
-            extra.remove("record");
-            extra.remove("logged");
-            return LocalNotification.buildNotificationFromJSObject(o);
-        } catch (JSONException | ParseException e) {
-            return null;
+    /** 挑一句还说得对的，换上；null = 都说不上了 */
+    private static LocalNotification choose(LocalNotification n, JSONArray say, VelvetSnapshot s, boolean wrote) {
+        boolean known = s.listed && s.agendaKnown;
+        for (int i = 0; i < say.length(); i++) {
+            JSONObject o = say.optJSONObject(i);
+            if (o == null) continue;
+            String when = o.optString("when");
+            if ("record".equals(when) ? wrote : "todos".equals(when) ? known && s.agendaLeft == 0 : "pact".equals(when) && s.tickedOff.contains(o.optString("todo"))) continue;
+            String left = String.valueOf(known ? s.agendaLeft : o.optInt("n", 1));
+            try {
+                JSObject x = new JSObject(n.getSource());
+                x.put("title", o.optString("title").replace("{n}", left));
+                x.put("body", o.optString("body").replace("{n}", left));
+                return LocalNotification.buildNotificationFromJSObject(x);
+            } catch (JSONException | ParseException e) {
+                return n; // 改不动就照原样响
+            }
+        }
+        return null;
+    }
+
+    /** 换成另一条；other = null 就是撤掉 */
+    private static void swap(Context c, NotificationStorage box, LocalNotification n, LocalNotification other, long now) {
+        if (other == null) {
+            cancel(c, n.getId());
+            box.deleteNotification(n.getId().toString());
+            return;
+        }
+        box.appendNotifications(Collections.singletonList(other));
+        if (n.getSchedule().getAt().getTime() > now) {
+            new LocalNotificationManager(box, null, c, CapConfig.loadDefault(c)).schedule(null, Collections.singletonList(other));
         }
     }
 

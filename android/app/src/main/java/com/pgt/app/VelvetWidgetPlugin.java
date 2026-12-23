@@ -5,6 +5,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -38,16 +39,33 @@ public class VelvetWidgetPlugin extends Plugin {
         Context ctx = getContext().getApplicationContext();
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         sp.edit().putString(KEY_SNAPSHOT, json).apply();
-        notifyAllWidgets(ctx);
+        TickBox.clear(ctx); // 网页算过的那几下，都在这份新快照里了
+        notifyAllWidgets(ctx, null);
         // 常驻通知栏（第 38 批 h）的那条通知读的也是这份快照：勾完任务它也要跟着变
         VelvetKeepAliveService.refresh(ctx);
         call.resolve();
     }
 
-    /** 通知全部规格重画。组件没被添加到桌面时 ids 为空，循环自然空转。 */
-    static void notifyAllWidgets(Context ctx) {
+    /** 在桌面上勾的、还没算进 App 的那几下（第 38 批 jj，见 TickBox） */
+    @PluginMethod
+    public void ticks(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("ticks", (Object) TickBox.forWeb(getContext().getApplicationContext()));
+        call.resolve(r);
+    }
+
+    /** 这几下算好了。先只打个记号：桌面上的数还靠它们撑着，等下一份快照来了再删 */
+    @PluginMethod
+    public void settleTicks(PluginCall call) {
+        TickBox.settle(getContext().getApplicationContext(), call.getArray("ids"));
+        call.resolve();
+    }
+
+    /** 通知全部规格重画（except = 自己已经画过的那一种）。组件没被添加到桌面时 ids 为空，循环自然空转。 */
+    static void notifyAllWidgets(Context ctx, Class<?> except) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
         for (Class<?> p : VelvetWidgetBase.PROVIDERS) {
+            if (p == except) continue;
             int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, p));
             // 只发 ACTION_APPWIDGET_UPDATE 广播。notifyAppWidgetViewDataChanged
             // 是给 RemoteViewsService 撑的集合视图用的，这几块组件没有集合视图，

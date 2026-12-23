@@ -344,8 +344,8 @@ function App() {
       void import('@/utils/revealJobs').then(m => m.restoreRevealJobs());
       // 自动撰写上一期总结（v2.7.0.6，默认开）：新周期第一次打开时后台补写，写好后各渠道提醒一次
       void import('@/utils/autoSummary').then(m => m.maybeAutoWriteSummaries());
-      // 通知栏里「记一句」写下的（第 38 批 ii）：收进记录
-      if (isNative()) void import('@/utils/residentNotes').then(m => m.openResidentNotes());
+      // 没打开 App 时做的（通知栏里写的、桌面上勾的）：算进来；早就做满却没算完成的长期任务：补上（第 38 批 ii / jj）
+      void import('@/utils/outside').then(m => m.openOutside());
       // 逆境试炼（第 38 批 m）：上次没走完的那一场接回来；App 关着的时候到点了的，这里按到点那一刻结算
       void import('@/utils/trialRun').then(m => { m.hydrateTrial(); return import('@/utils/trialSound'); }).then(m => m.initTrialSound());
     };
@@ -443,8 +443,8 @@ function App() {
     void import('@/utils/trialNative').then((m) => m.onTrialOpen(() => useAppStore.getState().setCurrentPage('trial')));
   }, []);
 
-  // 安卓常驻那条通知（第 38 批 ii）：按了「开始试炼」「助手」直接到那儿，「记一句」刚写下就来收
-  useEffect(() => { if (isNative()) void import('@/utils/residentNotes').then((m) => m.initResident()); }, []);
+  // 安卓常驻那条通知（第 38 批 ii）：按了「开始试炼」「助手」直接到那儿，「记一句」刚写下就来收；切回来时看看桌面上勾过没有（jj）
+  useEffect(() => { if (isNative()) void import('@/utils/outside').then((m) => m.initOutside()); }, []);
 
   // 在桌面的「月历」组件上点了某一天：翻到记录页、日历选中那天（第 38 批 hh）
   useEffect(() => {

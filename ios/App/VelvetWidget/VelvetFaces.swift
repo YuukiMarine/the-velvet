@@ -33,7 +33,7 @@ enum Face {
         let ymd = d.ymd
         var t = "\(ymd.m) 月 \(ymd.d) 日，" + weekday(ymd)
         if tarot { return t + (d.drawn ? "，今天的牌：" + (d.tarotName ?? "") + (d.tarotReversed ? "逆位" : "") : "，今天还没抽牌") }
-        t += d.todosTotal > 0 ? "，今日任务 \(d.todosDone)/\(d.todosTotal)" : "，今天没有安排"
+        t += d.todosTotal > 0 ? "，今日任务 \(d.todosDone)/\(d.todosTotal)" : "，" + d.nothing
         if streak, !d.streakPending { t += "，连续记录 \(d.streak) 天" }
         return t
     }
@@ -81,7 +81,7 @@ enum Face {
             p.bar(x0, y + 7, x1 - x0, 8, pct(d))
             y += 15
         } else {
-            p.left("今天没有安排", x0, y, p.label(12.5, s.ink))
+            p.left(d.nothing, x0, y, p.label(12.5, s.ink))
         }
         y += 18 + g
         let (rows, cols) = Pen.heatShape(x1 - x0, b - 15 - y)
@@ -156,7 +156,7 @@ enum Face {
                 p.right("\(d.todosDone)/\(d.todosTotal)", x1, b - 21.5, p.num(16, s.accentInk))
                 p.bar(x0, b - 15, w, 7, pct(d))
             } else {
-                p.left("今天没有安排", x0, b - 14, p.label(11.5, s.ink))
+                p.left(d.nothing, x0, b - 14, p.label(11.5, s.ink))
             }
             return
         }
@@ -187,14 +187,16 @@ enum Face {
     // 唯一把任务标题摆上桌面的组件（其余只出数字）：显示具体任务是用户点名要的，组件描述里写明了会显示标题。
 
     static func agenda(_ ctx: inout GraphicsContext, _ d: VelvetSnapshot, art: UIImage?, _ w: CGFloat, _ h: CGFloat) {
-        let s = Skin.of(d), p = Pen(ctx, s, unit: unit(w, h), w, h)
+        let k = unit(w, h), s = Skin.of(d), p = Pen(ctx, s, unit: k, w, h)
         guard d.present else { notSynced(p); return }
-        let W = p.W, H = p.H
+        let W = p.W, g = AgendaRows(d, W, p.H, unit: k, square: false)
         p.backdrop(92, 40)
         // 抬头：2/5 + 任务条，右边挂宣告卡的倒计时
         if d.todosTotal > 0 {
             let hx = p.left("\(d.todosDone)/\(d.todosTotal)", 14, 36.5, p.num(33, s.hero)) + 11
-            let e = p.left("今日任务", hx, 21, p.label(12.5, s.onBg))
+            var e = p.left(d.agendaKnown && d.agendaLeft == 0 ? "今天的都做完了" : "今日任务", hx, 21, p.label(12.5, s.onBg))
+            // 纸上放不下全部：说一声还剩几件（以前单占一行，那一行现在留给能勾的）
+            if d.agendaKnown, d.agendaLeft > g.open { e = p.left("还剩 \(d.agendaLeft) 件", e + 8, 21, p.note(11.5, s.onBgSoft)) }
             if d.hasCard { countdownTail(p, d, d.cardDaysLeft.map(leftText) ?? "\(d.cardPercent)%", 21, 11, e) }
             p.bar(hx, 28, W - 15 - hx, 8.5, pct(d), onBg: true)
         } else {
@@ -204,43 +206,44 @@ enum Face {
             e = p.left(weekday(ymd), e + 8, 31, p.label(13, s.onBgSoft))
             if d.hasCard, let n = d.cardDaysLeft { countdownTail(p, d, leftText(n), 30.5, 11.5, e) }
         }
-        let l: CGFloat = 10, t: CGFloat = 46, r = W - 10, b = H - 10
-        p.sheet(l, t, r, b)
-        list(p, d, l + 13, t + 7, r - 13, b - 6, 12.5, 18.4)
+        p.sheet(g.l, g.t, g.r, g.b)
+        list(p, d, g, 13.5)
     }
 
-    /// 抬头右边：宣告卡的名字 + 剩几天。名字放不下就只留天数
+    /// 抬头右边：宣告卡的名字 + 剩几天。名字放不下就只留天数，天数也放不下就都不写
     private static func countdownTail(_ p: Pen, _ d: VelvetSnapshot, _ tail: String, _ base: CGFloat, _ size: CGFloat, _ from: CGFloat) {
-        let x = p.right(tail, p.W - 15, base, p.label(size, p.s.onBg)), u = p.user(size, p.s.onBgSoft)
-        let t = p.fit(d.cardTitle, u, x - from - 20)
+        let q = p.label(size, p.s.onBg), u = p.user(size, p.s.onBgSoft)
+        guard p.W - 15 - p.width(tail, q) > from + 14 else { return }
+        let x = p.right(tail, p.W - 15, base, q), t = p.fit(d.cardTitle, u, x - from - 20)
         if t.count > 1 { p.right(t, x - 6, base, u) }
     }
 
-    /// 小号：分数、任务条，纸上三四行
+    /// 小号：分数、任务条，纸上三行
     static func agendaSquare(_ ctx: inout GraphicsContext, _ d: VelvetSnapshot, art: UIImage?, _ w: CGFloat, _ h: CGFloat) {
-        let s = Skin.of(d), p = Pen(ctx, s, unit: unit(w, h, square: true), w, h)
+        let k = unit(w, h, square: true), s = Skin.of(d), p = Pen(ctx, s, unit: k, w, h)
         guard d.present else { notSynced(p); return }
-        let W = p.W, H = p.H
+        let W = p.W, g = AgendaRows(d, W, p.H, unit: k, square: true)
         p.backdrop(84, 40)
         if d.todosTotal > 0 {
-            let e = p.left("\(d.todosDone)/\(d.todosTotal)", 13, 38, p.num(32, s.hero)), n = p.label(12, s.onBg)
-            if e + 8 + p.width("今日任务", n) < W - 12 { p.right("今日任务", W - 13, 36, n) }
-            p.bar(13, 45, W - 26, 7.5, pct(d), onBg: true)
+            let e = p.left("\(d.todosDone)/\(d.todosTotal)", 13, 37, p.num(32, s.hero)), n = p.label(12, s.onBg)
+            let t = d.agendaKnown && d.agendaLeft > g.open ? "还剩 \(d.agendaLeft) 件" : d.agendaKnown && d.agendaLeft == 0 ? "都做完了" : "今日任务"
+            if e + 8 + p.width(t, n) < W - 12 { p.right(t, W - 13, 35, n) }
+            p.bar(13, 44, W - 26, 7.5, pct(d), onBg: true)
         } else {
             let ymd = d.ymd
-            let e = p.left("\(ymd.m) 月 \(ymd.d) 日", 14, 33, p.label(16, s.onBg))
-            p.left(weekday(ymd), e + 7, 33, p.label(12, s.onBgSoft))
+            let e = p.left("\(ymd.m) 月 \(ymd.d) 日", 14, 32, p.label(16, s.onBg))
+            p.left(weekday(ymd), e + 7, 32, p.label(12, s.onBgSoft))
         }
-        let t: CGFloat = d.todosTotal > 0 ? 60 : 48
-        p.sheet(8, t, W - 8, H - 8)
-        list(p, d, 19, t + 6, W - 18, H - 13, 12, 18)
+        p.sheet(g.l, g.t, g.r, g.b)
+        list(p, d, g, 12.5)
     }
 
     private static func empty(_ p: Pen, _ d: VelvetSnapshot, _ x0: CGFloat, _ t: CGFloat, _ x1: CGFloat, _ b: CGFloat) {
-        let s = p.s, cy = (t + b) / 2, done = d.agendaKnown && d.todosTotal > 0
+        // 快照里最多带十二条：全在桌面上勾完了、后面还有的，请人进 App
+        let s = p.s, cy = (t + b) / 2, more = d.agendaKnown && d.agendaLeft > 0, done = d.agendaKnown && d.todosTotal > 0 && !more
         let a = p.label(14, s.ink), n = p.note(11.5, s.soft)
-        let big = !d.agendaKnown ? "打开一次 App" : done ? "今天的都做完了" : "今天没有安排"
-        let sub = !d.agendaKnown ? "任务就会出现在这里" : done ? "歇一会儿吧" : "去添一件今天要做的事"
+        let big = more ? "还有 \(d.agendaLeft) 件" : done ? "今天的都做完了" : d.nothing
+        let sub = more ? "打开 App 接着做" : !d.agendaKnown ? "任务就会出现在这里" : done ? "歇一会儿吧" : "去添一件今天要做的事"
         let mark = done && x1 - x0 > 150
         if mark { p.bullet(x0 + 6, cy - 6, 7, true) }
         let x = mark ? x0 + 20 : x0
@@ -248,55 +251,54 @@ enum Face {
         p.left(p.fit(sub, n, x1 - x), x, cy + 16, n)
     }
 
-    /// 纸上的一列：BIG DEAL 一条、任务若干行、一起进步一行；放不下就收成「还有 N 项」
-    private static func list(_ p: Pen, _ d: VelvetSnapshot, _ x0: CGFloat, _ from: CGFloat, _ x1: CGFloat, _ b: CGFloat, _ small: CGFloat, _ pitch: CGFloat) {
-        let s = p.s, items = d.agendaItems
-        guard d.agendaKnown, d.agendaDeal != nil || !items.isEmpty || d.pact != nil else { empty(p, d, x0, from, x1, b); return }
-        var t = from
-        if let deal = d.agendaDeal {
-            dealRow(p, deal, x0 - 4, t, x1 + 4, t + 27)
-            t += 31
+    /// 纸上的一列：BIG DEAL 一条、能勾的任务若干行；还有空行就接着列今天做完的
+    private static func list(_ p: Pen, _ d: VelvetSnapshot, _ g: AgendaRows, _ small: CGFloat) {
+        let s = p.s, size = small + (g.pitch >= 34 ? 0.8 : 0)
+        guard d.agendaKnown, d.agendaDeal != nil || !d.agendaItems.isEmpty || g.old > 0 else { empty(p, d, g.x0 + 2, g.t, g.x1, g.b); return }
+        if let deal = d.agendaDeal { dealRow(p, deal, g.x0 - 3, g.dealT, g.x1 + 4, g.dealB) }
+        for (i, t) in d.agendaDone.prefix(g.old).enumerated() {
+            // 做完的：淡一档，只留个勾。点它和点标题一样，打开 App
+            let n = g.shown + i, x = g.x0 + g.lean(n), y = g.mid(n), u = p.user(size, s.mono ? Ink.white.alpha(0.6) : s.soft.mix(s.sheet, 0.12))
+            p.ticked(x + 8.5, y)
+            p.left(p.fit(t, u, g.x1 - g.x0 - 25), x + 25, y + size * 0.35, u)
         }
-        var slots = max(1, Int(((b - t) / pitch).rounded(.down)))
-        // 一起进步占一行，「还有 N 项」就搭在它右边；没有它才单独占一行
-        let pact = slots >= 2 ? d.pact : nil
-        if pact != nil { slots -= 1 }
-        let shown = d.agendaLeft <= slots ? items.count : min(items.count, pact != nil ? slots : slots - 1), more = d.agendaLeft - shown
-        let lines = max(1, shown + (more > 0 && pact == nil ? 1 : 0)) + (pact != nil ? 1 : 0)
-        // 行数少就松一点、字大一点，把纸占匀，别全挤在上面
-        let step = min(pitch * 1.52, (b - t) / CGFloat(max(1, lines))), left = b - t - step * CGFloat(lines)
-        let size = small + max(0, min(1.5, (step - pitch) * 0.2)), narrow = x1 - x0 < 170
-        var y = t + step / 2 + min(left * 0.42, 9)
-        for it in items.prefix(shown) { itemRow(p, it, x0, x1, y, size); y += step }
-        if items.isEmpty {
-            p.left(d.todosTotal > 0 ? "其余都做完了" : "今天没有别的安排", x0, y + 4.2, p.note(12, s.soft))
-            y += step
-        } else if more > 0, pact == nil {
-            p.left("还有 \(more) 项", x0 + 15, y + 4, p.note(11.5, s.soft))
-            y += step
-        }
-        if let v = pact {
-            let hot = v.state == "nudged"
-            let e = p.chip("一起", x0 - 1, y, 10.5, hot ? s.urgent : s.track, hot ? (s.dark ? s.bg : .white) : s.ink, 5)
-            let u = p.user(size - 0.5, hot ? s.urgent : s.soft)
-            let end = more > 0 && !narrow ? p.right("还有 \(more) 项", x1, y + 4, p.note(11.5, s.soft)) - 10 : x1
-            p.left(p.pick(u, end - e - 7, v.line + " · " + v.title, v.line), e + 7, y + size * 0.35, u)
+        for i in 0..<g.shown { itemRow(p, d.agendaItems[i], g.x0 + g.lean(i), g.x1 + g.lean(i), g.mid(i), size) }
+        if d.agendaItems.isEmpty, g.old == 0 {
+            p.left(d.todosTotal > 0 ? "其余都做完了" : "今天没有别的安排", g.x0 + 3, g.mid(0) + 4.2, p.note(12.5, s.soft))
         }
     }
 
-    /// 一条任务：记号、标题、右边是计次和截止
+    /// 一条任务：勾选框、标题、右边是计次和截止。刚勾完的划掉，右边换成「撤回」
     private static func itemRow(_ p: Pen, _ it: VelvetAgendaItem, _ x0: CGFloat, _ x1: CGFloat, _ cy: CGFloat, _ size: CGFloat) {
-        let s = p.s, base = cy + size * 0.35
-        var e = x1
-        p.bullet(x0 + 5, cy, 5, it.important)
-        if let n = it.daysLeft {
-            // 窄的地方截止只写两三个字，标题要紧
-            let dl = x1 - x0 < 170 ? (n < 0 ? "逾期" : n == 0 ? "今天" : "\(n) 天") : VelvetSnapshot.deadlineTag(n) ?? ""
-            e = p.right(dl, e, base, p.label(size - 1.5, n <= 0 ? s.urgent : s.soft)) - 7
+        let s = p.s, base = cy + size * 0.35, narrow = x1 - x0 < 170, can = !it.id.isEmpty
+        var e = x1, x = x0 + 25
+        if can { p.tick(x0 + 8.5, cy, done: it.ticked, count: it.target > 1, CGFloat(it.count) / CGFloat(it.target)) } else {
+            p.bullet(x0 + 6, cy, 5, it.important)
+            x = x0 + 17
         }
-        if it.target > 1 { e = p.right("\(it.count)/\(it.target)", e, base, p.num(size - 0.5, s.soft)) - 7 }
-        let u = p.user(size, s.ink)
-        p.left(p.fit(it.title, u, e - (x0 + 15)), x0 + 15, base, u)
+        if it.fresh {
+            let w = p.chipWidth("撤回", 11)
+            p.chip("撤回", e - w + 2, cy, 11, s.track, s.ink, 6)
+            e -= w + 5
+        } else if let n = it.daysLeft, !narrow || n <= 0 {
+            // 窄的地方截止只在来不及的时候说，标题要紧
+            let dl = narrow ? (n < 0 ? "逾期" : "今天") : VelvetSnapshot.deadlineTag(n) ?? ""
+            e = p.right(dl, e, base, p.label(size - 2, n <= 0 ? s.urgent : s.soft)) - 7
+        } else if it.daysLeft == nil, !it.with.isEmpty, !narrow {
+            e = p.right(it.with, e, base, p.user(size - 2.2, it.nudged ? s.urgent : s.soft)) - 7
+        }
+        if it.target > 1 { e = p.right("\(it.count)/\(it.target)", e, base, p.num(size - 0.5, it.bumped ? s.accentInk : s.soft)) - 7 }
+        if it.important, !it.ticked, can {
+            p.bullet(x + 3.6, cy, 3.9, true)
+            x += 11
+        }
+        let u = p.user(size, it.ticked ? s.soft : s.ink), to = p.left(p.fit(it.title, u, e - x), x, base, u)
+        if it.ticked {
+            var v = Path()
+            v.move(to: CGPoint(x: x - 0.6, y: cy + 0.6))
+            v.addLine(to: CGPoint(x: to + 1.4, y: cy + 0.6))
+            p.line(v, s.soft, 1.5)
+        }
     }
 
     /// BIG DEAL：纸上最重的一条。底下一根细线 = 立项到截止走了多少
@@ -390,6 +392,42 @@ enum Face {
         }
         p.fortune(d, W - 9, 19, 12.5)
     }
+}
+
+/// 清单纸上每一行摆在哪（第 38 批 jj，对位安卓的 VelvetFaces.Rows）。画的时候用、铺点击区的时候也用（VelvetTickButtons），永远对得上。
+/// 行高先保证手指点得准（中号大号 27pt、小号 25pt 起），剩下的地方再匀给各行。
+struct AgendaRows {
+    /// 勾选框那一列从 x0 往右占多宽、「撤回」那一列从 x1 往左占多宽
+    static let tickW: CGFloat = 26, undoW: CGFloat = 46
+    /// 纸的四边；任务从 top 起，每行 pitch 高
+    let l: CGFloat, t: CGFloat, r: CGFloat, b: CGFloat, x0: CGFloat, x1: CGFloat, top: CGFloat, pitch: CGFloat
+    /// BIG DEAL 那条
+    let dealT: CGFloat, dealB: CGFloat
+    /// 露出来几条、里面还没做完的几条（刚勾完、停在原地的不算）、下面还能排几条做完的
+    let shown: Int, open: Int, old: Int
+    private let slanted: Bool
+
+    init(_ d: VelvetSnapshot, _ W: CGFloat, _ H: CGFloat, unit: CGFloat, square: Bool) {
+        let head: CGFloat = square ? (d.todosTotal > 0 ? 58 : 46) : 46, pad: CGFloat = square ? 4 : 5
+        l = square ? 8 : 10; t = head; r = W - l; b = H - l
+        x0 = l + (square ? 9 : 12); x1 = r - (square ? 10 : 13)
+        dealT = t + pad; dealB = dealT + 28
+        let y = d.agendaDeal != nil ? dealB + 2 : dealT, end = b - pad, least = (square ? 25 : 27) / unit
+        let slots = max(1, Int(((end - y) / least + 0.02).rounded(.down)))
+        shown = d.agendaKnown ? min(d.agendaItems.count, slots) : 0
+        open = d.agendaItems.prefix(shown).filter { !$0.ticked }.count
+        old = min(d.agendaDone.count, slots - shown)
+        let lines = CGFloat(max(1, shown + old))
+        pitch = min((end - y) / lines, max(least, square ? 32 : 37))
+        // 行少的时候别全挤在上面
+        top = y + min((end - y - pitch * lines) * 0.42, 9)
+        slanted = Skin.kind(d) == .p3
+    }
+
+    func mid(_ i: Int) -> CGFloat { top + pitch * (CGFloat(i) + 0.5) }
+
+    /// 蓝粉的纸是斜的：每一行跟着纸边往里挪一点，左右留的空才一样宽
+    func lean(_ i: Int) -> CGFloat { slanted ? 9 * ((b - mid(i)) / (b - t) - 0.5) : 0 }
 }
 
 // ── 月历 ────────────────────────────────────────────────────────────
@@ -716,7 +754,7 @@ extension Face {
         let k = Skin.kind(s)
         let pad = h * 0.08
         let rx = w - pad
-        let items = s.agendaItems
+        let items = s.openItems
 
         if !s.agendaKnown {
             Draw.text(&ctx, "打开 App 同步", size: h * 0.20, color: .white.opacity(0.85), bold: true, slant: k == .p3,
@@ -919,7 +957,7 @@ extension Face {
             let tag = d < 0 ? "已过截止" : d == 0 ? "今天截止" : "剩\(d)天"
             return "! \(deal.title) · \(tag)"
         }
-        let dated = s.agendaItems.filter { $0.daysLeft != nil }
+        let dated = s.openItems.filter { $0.daysLeft != nil }
         if let first = dated.first, let d = first.daysLeft {
             let same = dated.filter { $0.daysLeft == d }.count - 1
             let tag = VelvetSnapshot.deadlineTag(d, compact: true) ?? ""

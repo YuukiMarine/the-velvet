@@ -7,6 +7,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.Date;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -34,6 +35,17 @@ final class NoteBox {
     }
 
     static int count(Context c) { return all(c).length(); }
+
+    /** 那天写过没有（网页收走了的不算：它收的时候自己会重排提醒） */
+    static boolean wroteOn(Context c, Date day) {
+        String key = VelvetSnapshot.localDateKey(day);
+        JSONArray a = all(c);
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o != null && key.equals(VelvetSnapshot.localDateKey(new Date(o.optLong("at"))))) return true;
+        }
+        return false;
+    }
 
     /** 空话不收。收下了返回 true */
     static synchronized boolean add(Context c, CharSequence raw, long at) {

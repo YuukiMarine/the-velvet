@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 「清单」的壳（第 38 批 jj）：底下还是一整张图，上面盖两列看不见的格子，一行一格。
+     左边一列盖着勾选框，点了就勾；右边一列盖着「撤回」，只有刚勾过的那行才有。
+     每列占哪儿由 VelvetWidgetAgenda 按图上的位置设（setViewPadding），多出来的行收掉；点别处照旧打开 App。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/velvet_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/velvet_face"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:contentDescription="@string/widget_face_desc" />
+
+    <LinearLayout
+        android:id="@+id/velvet_ticks"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:id="@+id/velvet_t0"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_t1"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_t2"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_t3"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_t4"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_t5"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_t6"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_t7"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_t8"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_t9"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_t10"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_t11"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/velvet_undos"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:id="@+id/velvet_u0"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_u1"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_u2"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_u3"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_u4"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_u5"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_u6"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_u7"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_u8"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_u9"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_u10"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <FrameLayout
+            android:id="@+id/velvet_u11"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground" />
+    </LinearLayout>
+</FrameLayout>

@@ -409,6 +409,55 @@ final class VelvetPen {
         }
     }
 
+    /**
+     * 桌面上能点的勾选框（第 38 批 jj）：样子和 App 首页那一排同一套——蓝粉斜框、黄 / 自定义圆圈、红方框。
+     * 计次的里面是个「＋」，从底下往上按进度填；勾完填满、打勾。
+     */
+    void tick(float cx, float cy, boolean done, boolean count, float part, boolean important) {
+        float r = 8.2f;
+        Path box;
+        int line, full, mark;
+        switch (s.kind) {
+            case VelvetSkin.P3: box = slab(cx - r, cy - r, cx + r, cy + r, 4); line = s.accent; full = s.accent; mark = s.onAccent; break;
+            case VelvetSkin.P4: box = round(cx - r, cy - r, cx + r, cy + r, r); line = s.dark ? s.soft : s.ink; full = VelvetSkin.hex("#55c34f"); mark = Color.WHITE; break;
+            case VelvetSkin.P5: box = rough(cx - r, cy - r, cx + r, cy + r, 1.8f, 33); line = s.ink; full = s.accent; mark = s.onAccent; break;
+            default: box = round(cx - r, cy - r, cx + r, cy + r, r); line = s.accent; full = s.accent; mark = s.onAccent;
+        }
+        if (done) {
+            c.drawPath(box, fill(full));
+            Path v = new Path();
+            v.moveTo(cx - 3.9f, cy + 0.3f); v.lineTo(cx - 1.1f, cy + 3.1f); v.lineTo(cx + 4.2f, cy - 3.2f);
+            Paint q = line(mark, 2.4f);
+            if (s.kind == VelvetSkin.P5) { q.setStrokeCap(Paint.Cap.SQUARE); q.setStrokeJoin(Paint.Join.MITER); }
+            c.drawPath(v, q);
+            return;
+        }
+        if (count && part > 0) {
+            c.save();
+            c.clipPath(box);
+            float q = Math.min(1, part);
+            c.drawRect(cx - r, cy + r - 2 * r * q, cx + r, cy + r, fill(VelvetSkin.mix(s.sheet, full, 0.34f)));
+            c.restore();
+        }
+        c.drawPath(box, line(line, s.kind == VelvetSkin.P5 ? 2.5f : 2f));
+        if (count) {
+            Paint q = line(line, 2f);
+            c.drawLine(cx - 3.4f, cy, cx + 3.4f, cy, q);
+            c.drawLine(cx, cy - 3.4f, cx, cy + 3.4f, q);
+        }
+    }
+
+    /** 早就做完的那种勾：不填满，只有淡淡的一块加一个勾，别抢没做完的 */
+    void ticked(float cx, float cy) {
+        float r = 7.4f;
+        Path box = s.kind == VelvetSkin.P3 ? slab(cx - r, cy - r, cx + r, cy + r, 3.6f)
+            : s.kind == VelvetSkin.P5 ? rough(cx - r, cy - r, cx + r, cy + r, 1.6f, 33) : round(cx - r, cy - r, cx + r, cy + r, r);
+        c.drawPath(box, fill(s.track));
+        Path v = new Path();
+        v.moveTo(cx - 3.5f, cy + 0.3f); v.lineTo(cx - 1f, cy + 2.8f); v.lineTo(cx + 3.8f, cy - 2.9f);
+        c.drawPath(v, line(s.kind == VelvetSkin.P4 && !s.dark ? VelvetSkin.hex("#3f9a3a") : s.accentInk, 2.1f));
+    }
+
     /** 截止日记号，画在文字前面当图例（格子上的那枚见 VelvetMonthFace.due） */
     void dueMark(float cx, float cy, float r, boolean onBg) {
         switch (s.kind) {

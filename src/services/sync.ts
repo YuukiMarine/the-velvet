@@ -1704,6 +1704,24 @@ let catchUpRecheck: ReturnType<typeof setTimeout> | null = null;
 export const tryCatchUp = async (opts: { recheck?: boolean; fresh?: boolean } = {}): Promise<void> => {
   const me = getUserId();
   if (!me || !catchUpDue(me, opts)) return;
+  const look = catchUp(opts);
+  looking = look;
+  await look;
+  if (looking === look) looking = null;
+};
+/** 正在看的那一眼 */
+let looking: Promise<void> | null = null;
+
+/**
+ * 要往库里补记几个钟头前、昨天的事了（桌面上勾的，第 38 批 jj）：别的设备要是刚用过，先接过来，免得同一件事记两遍。
+ * 该看就看一眼，正在看就等它；最多等 ms，等不到照样往下走。
+ */
+export const catchUpFirst = async (ms: number): Promise<void> => {
+  void tryCatchUp({ fresh: true });
+  if (looking) await Promise.race([looking, new Promise<void>(r => setTimeout(r, ms))]);
+};
+
+async function catchUp(opts: { recheck?: boolean }): Promise<void> {
   // 先记时间：这一次失败了也别连着重试
   try { localStorage.setItem(LAST_CATCH_UP_KEY, String(Date.now())); } catch { /* ignore */ }
   try {
@@ -1720,7 +1738,7 @@ export const tryCatchUp = async (opts: { recheck?: boolean; fresh?: boolean } = 
   } catch (e) {
     console.warn('[velvet-sync] catch-up failed', e);
   }
-};
+}
 
 let bootBegun = false;
 /**

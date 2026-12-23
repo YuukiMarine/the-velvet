@@ -30,13 +30,14 @@ final class Pen {
     let W: CGFloat, H: CGFloat
     private var kept: [GraphicsContext] = []
 
-    init(_ ctx: GraphicsContext, _ s: Skin, unit: CGFloat, _ w: CGFloat, _ h: CGFloat) {
+    /// bare = 不铺底：叠在别的画布上面用
+    init(_ ctx: GraphicsContext, _ s: Skin, unit: CGFloat, _ w: CGFloat, _ h: CGFloat, bare: Bool = false) {
         self.s = s
         W = w / unit
         H = h / unit
         c = ctx
         c.scaleBy(x: unit, y: unit)
-        if !s.mono { fill(Path(CGRect(x: 0, y: 0, width: W, height: H)), s.bg) }
+        if !s.mono, !bare { fill(Path(CGRect(x: 0, y: 0, width: W, height: H)), s.bg) }
     }
 
     /// 「色调」模式的反色：把 draw 里画的东西从画面里挖掉，露出后面的染色板
@@ -334,6 +335,57 @@ final class Pen {
         case .plain:
             if important { fill(Pen.penta(cx, cy, r * 1.25), s.star) } else { fill(Pen.circle(cx, cy, r * 0.6), s.mono ? dim : s.accent) }
         }
+    }
+
+    /// 桌面上能点的勾选框（第 38 批 jj）：样子和 App 首页那一排同一套——蓝粉斜框、黄 / 自定义圆圈、红方框。
+    /// 计次的里面是个「＋」，从底下往上按进度填；勾完填满、打勾。
+    func tick(_ cx: CGFloat, _ cy: CGFloat, done: Bool, count: Bool, _ part: CGFloat) {
+        let r: CGFloat = 8.2, box: Path, rim: Ink, full: Ink, mark: Ink, wide: CGFloat = s.kind == .p5 ? 2.5 : 2
+        switch s.kind {
+        case .p3: box = Pen.slab(cx - r, cy - r, cx + r, cy + r, 4); rim = s.accent; full = s.accent; mark = s.onAccent
+        case .p4: box = Pen.circle(cx, cy, r); rim = s.mono ? .white : s.dark ? s.soft : s.ink; full = s.mono ? .white : Ink(0x55c34f); mark = .white
+        case .p5: box = Pen.rough(cx - r, cy - r, cx + r, cy + r, 1.8, 33); rim = s.ink; full = s.accent; mark = s.onAccent
+        case .plain: box = Pen.circle(cx, cy, r); rim = s.accent; full = s.accent; mark = s.onAccent
+        }
+        if done {
+            fill(box, full)
+            line(box, full, wide)
+            var v = Path()
+            v.move(to: CGPoint(x: cx - 3.9, y: cy + 0.3))
+            v.addLine(to: CGPoint(x: cx - 1.1, y: cy + 3.1))
+            v.addLine(to: CGPoint(x: cx + 4.2, y: cy - 3.2))
+            if s.mono { cut { line(v, .white, 2.4) } } else { line(v, mark, 2.4) }
+            return
+        }
+        if count, part > 0 {
+            save()
+            c.clip(to: box)
+            let top = cy + r - 2 * r * min(1, part)
+            fill(Path(CGRect(x: cx - r, y: top, width: r * 2, height: cy + r - top)), s.mono ? Ink.white.alpha(0.34) : s.sheet.mix(full, 0.34))
+            restore()
+        }
+        line(box, rim, wide)
+        if count {
+            var v = Path()
+            v.move(to: CGPoint(x: cx - 3.4, y: cy))
+            v.addLine(to: CGPoint(x: cx + 3.4, y: cy))
+            v.move(to: CGPoint(x: cx, y: cy - 3.4))
+            v.addLine(to: CGPoint(x: cx, y: cy + 3.4))
+            line(v, rim, 2)
+        }
+    }
+
+    /// 早就做完的那种勾：不填满，只有淡淡的一块加一个勾，别抢没做完的
+    func ticked(_ cx: CGFloat, _ cy: CGFloat) {
+        let r: CGFloat = 7.4
+        let box = s.kind == .p3 ? Pen.slab(cx - r, cy - r, cx + r, cy + r, 3.6)
+            : s.kind == .p5 ? Pen.rough(cx - r, cy - r, cx + r, cy + r, 1.6, 33) : Pen.circle(cx, cy, r)
+        fill(box, s.track)
+        var v = Path()
+        v.move(to: CGPoint(x: cx - 3.5, y: cy + 0.3))
+        v.addLine(to: CGPoint(x: cx - 1, y: cy + 2.8))
+        v.addLine(to: CGPoint(x: cx + 3.8, y: cy - 2.9))
+        line(v, s.mono ? s.soft : s.kind == .p4 && !s.dark ? Ink(0x3f9a3a) : s.accentInk, 2.1)
     }
 
     /// 截止日记号，画在文字前面当图例（格子上的那枚见 Face.dueCorner）

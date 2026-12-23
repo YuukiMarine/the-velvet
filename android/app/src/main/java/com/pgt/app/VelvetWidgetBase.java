@@ -169,6 +169,7 @@ abstract class VelvetWidgetBase extends AppWidgetProvider {
     /** 下一个本地零点（毫秒）；再往后推 20 秒，免得闹钟卡在 23:59:59 的边上 */
     static long nextMidnightMs() {
         Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(VelvetTrial.now());
         c.add(Calendar.DAY_OF_YEAR, 1);
         c.set(Calendar.HOUR_OF_DAY, 0);
         c.set(Calendar.MINUTE, 0);

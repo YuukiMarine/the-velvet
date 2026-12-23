@@ -6,6 +6,7 @@ import { summarizeCounsel, type CounselContext, type CounselConfidantBrief, type
 import { db } from '@/db';
 import { bootGate } from '@/utils/bootGate';
 import { attrsToDecay } from '@/utils/countercurrent';
+import { todoCount, todoDoneText, todoPaidSince, todoPoints, todoTarget } from '@/utils/todoCount';
 import { TRIAL_ATTRS, amendedTrial, fineBlock, fineDescription, fineRecordId, scaledAward, trialAttrsOf, trialDayKey, trialDayTotals, trialDescription, trialLabelOf, trialLedger, trialOf, trialPointsOf, trialTotalsBetween, type FineBlock } from '@/utils/trial';
 import { repairedGoalText, weeklyGoalRecordText } from '@/utils/weeklyGoalRecord';
 import { deleteImagesOfActivity, loadActivityImageIndex, findOrphanActivityImages, pruneOrphanActivityImages } from '@/utils/activityImages';
@@ -18,9 +19,11 @@ import { ensureLifeQuestDay, lifeDayKeyOf, normTitle, recordLifeQuestEvent } fro
 import { ensureLifeQuestAttrMap, lifeAttrMapStatus, readLifeQuestAiCard } from '@/utils/lifeQuestAI';
 import { calcMaxStreak, daysSinceFirstRecord, streakDates } from '@/utils/streak';
 import { applyUiChannel, syncDarkClass } from '@/ui/channel';
-import { computeAndSchedule, notifPlatformSupported, type NotifSnapshot } from '@/utils/notifications';
+import { NOTIF_WINDOW_DAYS, computeAndSchedule, notifPlatformSupported, type NotifSnapshot } from '@/utils/notifications';
 import { getCachedNotifVoice, refreshNotifVoiceIfNeeded } from '@/utils/notifVoice';
 import { pushWidgetSnapshot } from '@/utils/widgetSnapshot';
+import { agendaPlaced } from '@/utils/nativeWidget';
+import { agendaLeftAhead } from '@/utils/widgetAgenda';
 import { isGrowthCategory, roundMoney, DEFAULT_CHANNELS } from '@/utils/ledgerFormat';
 import { replayBalancesCached, sumExpense, sumIncome, isRewardable, isTrackedPeriod, activeDays, ledgerFirstDay, periodRecap, renameAccountEntries, mergeAccountEntries, type PeriodRecap } from '@/utils/ledgerMath';
 import { changeCycle, normalizeRules, periodByKey, periodOf, periodsBetween, prevPeriod, NATURAL_MONTH, type CycleChange, type LedgerPeriod } from '@/utils/ledgerPeriods';
@@ -156,6 +159,18 @@ const BIGDEAL_CLEAR_SP_PER_STEP = 3;
 const BIGDEAL_CLEAR_SP_CAP = 20;
 /** completeTodoStep 在途锁：同一子步双击在 addActivity 异步窗口内重入会双发点数 */
 const _completingStepIds = new Set<string>();
+
+/**
+ * 同一条任务的勾选一个一个来（第 38 批 jj）：桌面上勾的正在入账、人又在首页点了同一条，
+ * 两边都读到「还没勾」就会记两遍、给两遍点。
+ */
+const _todoTurns = new Map<string, Promise<unknown>>();
+function inTodoTurn<T>(todoId: string, run: () => Promise<T>): Promise<T> {
+  const mine = (_todoTurns.get(todoId) ?? Promise.resolve()).then(run, run);
+  const tail = mine.catch(() => undefined).then(() => { if (_todoTurns.get(todoId) === tail) _todoTurns.delete(todoId); });
+  _todoTurns.set(todoId, tail);
+  return mine;
+}
 /**
  * 迁移单飞锁：StrictMode 下 App 启动 effect 双跑，两次调用会在 settings 标记落库前
  * 双双通过防重入检查 → 大事被迁两份。同一 JS 会话内只允许第一次真正执行。
@@ -516,7 +531,12 @@ interface AppState {
   /** 同级排序（第 31 批）：一次写好一层的 sortOrder，只重读一次 */
   setTodoOrder: (updates: Array<{ id: string; sortOrder: number }>) => Promise<void>;
   deleteTodo: (id: string) => Promise<void>;
-  completeTodo: (todoId: string) => Promise<{ unlockHints: { achievements: number; skills: number } } | null>;
+  /**
+   * 勾一下。做满了就记一条「完成任务」、给点，返回解锁提示；没做满（计次任务的前几下）、或者已经做完了，返回 null。
+   * at / tick（第 38 批 jj）：在桌面小组件上勾的，晚一点才入账——算在 at 那一刻、那一天；tick 是那一下自己的编号，
+   * 重复来入账（中途被杀、没来得及销账）也只数一次。
+   */
+  completeTodo: (todoId: string, opts?: { at?: Date; tick?: string }) => Promise<{ unlockHints: { achievements: number; skills: number } } | null>;
   /**
    * 撤销今日的 todo 完成：从 activity 历史里抠出当天因这条 todo 触发的活动，
    * 走 deleteActivity 完整撤销链路（扣回属性点数、回算 level、删 todoCompletion、还原 todo 为 active）。
@@ -2943,8 +2963,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   // ── 回归面板（PRD_V2.6 §12）──────────────────────────────
 
   markAppOpened: async () => {
-    // 常驻通知上写下的先收进来（第 38 批 ii），下面要拿它判断人是不是真的离开过
-    if (notifPlatformSupported()) await import('@/utils/residentNotes').then(m => m.residentNotesSettled()).catch(() => undefined);
+    // 通知栏里写的、桌面上勾的先收进来（第 38 批 ii / jj），下面要拿它判断人是不是真的离开过
+    if (notifPlatformSupported()) await import('@/utils/outside').then(m => m.outsideSettled()).catch(() => undefined);
     const s = get();
     const nowIso = new Date().toISOString();
     const last = s.settings.lastOpenedAt;
@@ -2955,7 +2975,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       return null;
     }
 
-    // 没打开 App、但一直在通知栏里记着，不算离开：从最后记下的那一笔算起
+    // 没打开 App、但一直在通知栏里记着、在桌面上勾着，不算离开：从最后那一笔算起
     const now = Date.now();
     const lastMs = s.activities.reduce((t, a) => {
       const at = a.category ? 0 : new Date(a.date).getTime();
@@ -3665,11 +3685,11 @@ export const useAppStore = create<AppState>((set, get) => ({
           const m = /^完成任务[:：]\s*(.+)$/.exec(target.description.trim());
           const todoTitle = m?.[1]?.trim();
           if (todoTitle) {
-            // 先按 title 找 active todo，找不到再尝试已归档的（误触自动归档场景）
-            const todo = await db.todos.toArray().then(arr =>
-              arr.find(t => t.title === todoTitle && t.isActive)
-              ?? arr.find(t => t.title === todoTitle),
-            );
+            // 同名的可能有好几条（做完一条又照着新建了一条）：先认今天勾过的那条（第 38 批 jj），
+            // 再按老办法找 active 的，找不到再尝试已归档的（误触自动归档场景）
+            const named = (await db.todos.toArray()).filter(t => t.title === todoTitle);
+            const ticked = named.length > 1 ? new Set((await db.todoCompletions.where('date').equals(todayKey).toArray()).map(c => c.todoId)) : null;
+            const todo = named.find(t => ticked?.has(t.id)) ?? named.find(t => t.isActive) ?? named[0];
             if (todo) {
               const completion = await db.todoCompletions.where('todoId').equals(todo.id)
                 .filter(c => c.date === todayKey).first();
@@ -3680,8 +3700,8 @@ export const useAppStore = create<AppState>((set, get) => ({
                   await db.todoCompletions.delete(completion.id);
                 }
               }
-              // 若 todo 因这次完成而被归档（非 repeatDaily / 非 isLongTerm），恢复为 active
-              if (!todo.isActive && !todo.repeatDaily && !todo.isLongTerm) {
+              // 若 todo 因这次完成而被归档，恢复为 active：不重复的，还有做满了收走的长期任务（第 38 批 jj；自己手动收起来的没有 completedAt，不动）
+              if (!todo.isActive && (todo.isLongTerm ? !!todo.completedAt : !todo.repeatDaily)) {
                 await db.todos.update(todo.id, { isActive: true, archivedAt: undefined, completedAt: undefined });
               }
               if (todo.pact) pactRetract = { id: todo.pact.id, day: todayKey };
@@ -4363,16 +4383,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       const done = steps.filter(s => s.done).length;
       return { count: done, isComplete: steps.length > 0 && done >= steps.length, target: Math.max(1, steps.length) };
     }
-    const target = todo?.frequency === 'count' ? (todo.targetCount || 1) : 1;
-    let count: number;
-    if (todo?.isLongTerm) {
-      // 长期任务：累计所有天的完成次数
-      const allCompletions = get().todoCompletions.filter(c => c.todoId === todoId);
-      count = allCompletions.reduce((sum, c) => sum + c.count, 0);
-    } else {
-      const completion = get().todoCompletions.find(c => c.todoId === todoId && c.date === today);
-      count = completion?.count || 0;
-    }
+    const target = todoTarget(todo);
+    const count = todoCount(todo, get().todoCompletions.filter(c => c.todoId === todoId), today);
     return { count, isComplete: count >= target, target };
   },
 
@@ -4385,7 +4397,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     return date.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
   },
 
-  completeTodo: async (todoId) => {
+  completeTodo: (todoId, opts) => inTodoTurn(todoId, async () => {
     const { user, todos } = get();
     if (!user) return null;
 
@@ -4393,57 +4405,49 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!todo || !todo.isActive) return null;
     if (todo.isBigDeal) return null; // 大事只能逐子步完成（completeTodoStep），整单完成路径拦死
 
-    const today = toLocalDateKey();
-    const completion = await db.todoCompletions.where('todoId').equals(todoId).filter(c => c.date === today).first();
-    const target = todo.frequency === 'count' ? (todo.targetCount || 1) : 1;
-
-    if (completion && completion.count >= target) return null;
-
-    const newCount = completion ? completion.count + 1 : 1;
-    if (completion) {
-      await db.todoCompletions.update(completion.id, { count: newCount });
-    } else {
-      await db.todoCompletions.add({
-        id: uuidv4(),
-        todoId,
-        date: today,
-        count: newCount
-      });
+    // 算在哪一刻、哪一天：一般就是现在；桌面上勾的是勾的那一刻（昨晚勾的今早才入账，也算昨天的）
+    const at = opts?.at ?? new Date();
+    const day = toLocalDateKey(at);
+    const late = day !== toLocalDateKey();
+    const rows = await db.todoCompletions.where('todoId').equals(todoId).toArray();
+    const target = todoTarget(todo);
+    let count = todoCount(todo, rows, day);
+    // 这一下上回已经数进去了、没来得及收尾就被杀：不再数，只看点数给了没有
+    const counted = !!opts?.tick && rows.some(r => r.tick === opts.tick);
+    if (!counted) {
+      if (count >= target) return null;
+      const row = rows.find(r => r.date === day);
+      const tick = opts?.tick ? { tick: opts.tick } : {};
+      if (row) await db.todoCompletions.update(row.id, { count: row.count + 1, ...tick });
+      else await db.todoCompletions.add({ id: uuidv4(), todoId, date: day, count: 1, ...tick });
+      count += 1;
     }
 
-    const reachedTarget = newCount >= target;
+    const reachedTarget = count >= target && !(counted && todoPaidSince(todo, get().activities, day));
     if (reachedTarget) {
-      const points = {
-        knowledge: 0,
-        guts: 0,
-        dexterity: 0,
-        kindness: 0,
-        charm: 0
-      } as Record<string, number>;
-      points[todo.attribute] = todo.points;
-      // 合并多属性额外加成
-      if (todo.extraBoosts) {
-        for (const boost of todo.extraBoosts) {
-          points[boost.attribute] = (points[boost.attribute] || 0) + boost.points;
-        }
-      }
+      const points = todoPoints(todo); // 主属性 + 多属性额外加成
       // 待办挂了愿望 → 完成它产生的活动带上同一个 wishId，愿望进度才数得到（V2.6 §1.3）
-      const fateBonus = todo.fateDrawnDate === today;
+      const fateBonus = todo.fateDrawnDate === day;
+      // 做完就收走的，loadData 里那遍清扫也会收；它管不到的两种——长期任务、好几天前在桌面上勾的——自己收好了再刷新一次
+      const sweepSelf = !!todo.isLongTerm || late;
+      const when = opts?.at ? { date: at, onTheSpot: true } : {};
       // 命运加成会紧接着再记一条：两条只在第二条之后刷新一次内存（第 4 轮，以前跑两整轮 loadData）
-      const result = await get().addActivity(`完成任务: ${todo.title}`, points, 'todo', { important: !!todo.important, wishId: todo.wishId, skipLoad: fateBonus });
+      const result = await get().addActivity(todoDoneText(todo.title), points, 'todo', { important: !!todo.important, wishId: todo.wishId, skipLoad: fateBonus || sweepSelf, ...when });
       // 命运加成（TASKS_MERGE_PRD §4.2）：当日抽中并完成 → 主属性额外 +1。
       // 独立小记录而非改主记录描述——undoTodayTodoCompletion/deleteActivity 都按
       // 「完成任务: {title}」逐字匹配，动模板会断撤销链；单删本记录也能正确回档
       if (fateBonus) {
         const bonus = { knowledge: 0, guts: 0, dexterity: 0, kindness: 0, charm: 0 } as Record<string, number>;
         bonus[todo.attribute] = 1;
-        await get().addActivity(`命运加成: ${todo.title}`, bonus, 'todo');
+        await get().addActivity(`命运加成: ${todo.title}`, bonus, 'todo', { skipLoad: sweepSelf, ...when });
       }
       await get().checkTodoCompletionAchievements({ skipLoad: true });
 
-      if (!todo.repeatDaily && !todo.isLongTerm) {
-        await db.todos.update(todo.id, { archivedAt: new Date(), completedAt: new Date(), isActive: false });
+      // 长期任务做满了也收走（第 38 批 jj；以前做满了还一直挂在今日任务里）
+      if (!todo.repeatDaily || todo.isLongTerm) {
+        await db.todos.update(todo.id, { archivedAt: at, completedAt: at, isActive: false });
       }
+      if (sweepSelf) await get().loadData();
 
       // ✦ 倒计时联动：完成 todo 后扫一遍宣告卡，若关联的全部完成会自动归档；
       //   归档后 cutInShown=false，App.tsx 顶层会立即弹出"宣告 · 达成"结算屏，
@@ -4457,12 +4461,12 @@ export const useAppStore = create<AppState>((set, get) => ({
       // 一起进步（v2.7.0.6）：完成即打卡；离线 / 失败时下次社交同步补上
       if (todo.pact) {
         const pactId = todo.pact.id;
-        void import('@/services/pactSync').then(m => m.onPactTodoCompleted(pactId, today));
+        void import('@/services/pactSync').then(m => m.onPactTodoCompleted(pactId, day));
       }
       // 组织作战（第 8 轮）：同上，完成即在这场作战上打卡
       if (todo.orgOp) {
         const { orgId, opId } = todo.orgOp;
-        void import('@/services/orgOpsSync').then(m => m.onOrgOpTodoCompleted(orgId, opId, today));
+        void import('@/services/orgOpsSync').then(m => m.onOrgOpTodoCompleted(orgId, opId, day));
       }
 
       void get().syncNotifications(); // 待办完成 → 重排，撤掉已完成的「今日待办」提醒
@@ -4471,7 +4475,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       await get().loadData();
       return null;
     }
-  },
+  }),
 
   undoTodayTodoCompletion: async (todoId: string) => {
     // ── 设计契约 ─────────────────────────────────────────
@@ -4491,8 +4495,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       void import('@/services/pactSync').then(m => m.onPactTodoUndone(pactId, today));
     }
     const all = await db.activities.toArray();
-    // 注意：completeTodo 的 description 模板是 `完成任务: ${todo.title}`，这里逐字匹配
-    const expectedDesc = `完成任务: ${todo.title}`;
+    // completeTodo 记的那一句，逐字匹配
+    const expectedDesc = todoDoneText(todo.title);
     const target = all.find(a =>
       a.method === 'todo'
       && toLocalDateKey(new Date(a.date)) === today
@@ -5031,16 +5035,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     const questWeek = await db.quests.where('weekKey').equals(weekRangeOf(new Date()).weekKey).toArray();
     // 正在逆境试炼的话，这一轮走完之前到点的提醒往后挪（第 38 批 y）
     const busyUntil = await import('@/utils/trialRun').then(m => m.trialBusyUntil()).catch(() => null);
-    const dueTodos = todos.filter(t =>
-      t.isActive && !t.archivedAt && (!t.startDate || t.startDate <= todayKey),
-    );
     const snapshot: NotifSnapshot = {
       enabled: !!settings.notificationsEnabled,
       slots,
       attributeNames: settings.attributeNames,
       tarotDrawnToday: !!dailyDivination && dailyDivination.date === todayKey,
-      incompleteTodoCount: dueTodos.filter(t => !get().getTodayTodoProgress(t.id).isComplete).length,
-      hasActiveDailyTodos: dueTodos.some(t => t.repeatDaily),
+      todosLeft: agendaLeftAhead(todos, get().todoCompletions, new Date(), NOTIF_WINDOW_DAYS),
       countercurrentWarnings: get().getCountercurrentWarnings(),
       // 只提醒「新报告」一次（v2.7.0.6）：写好 7 天内、未读、推送还没送达过
       summaryNotice: (() => {
@@ -5058,6 +5058,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       orgMeeting: meetingReminder(useCloudSocialStore.getState().orgs),
       // 助手口吻（v2.7 notifVoice）：只取当日缓存，绝不在这里等生成——先排内置文案
       aiCopy: settings.notifAIVoice ? getCachedNotifVoice(settings.navigatorPresetId ?? 'board') : null,
+      unsure: await agendaPlaced(),
     };
     // 后台刷新（档 2）跟着提醒设置走：关了提醒 / 各时段都去掉「一起进步」，后台也不再弹催促
     void import('@/services/pactBackground').then(m => m.setPactRunnerEnabled(
