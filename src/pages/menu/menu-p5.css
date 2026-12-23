@@ -59,4 +59,16 @@
 @keyframes m5-pop { from { transform: scale(.72); } }
 @keyframes m5-fang { from { transform: scale(.2) rotate(18deg); opacity: 0; } }
 .m5[data-still] * { animation: none !important; transition: none !important; }
+/* 标题画面（还没有存档时）：App 的名字是剪下来的一块块字，词列只剩两行 */
+.m5[data-cover] { min-height: 100dvh; margin: 0; padding: calc(env(safe-area-inset-top, 0px) + var(--u) * 46) 0 calc(env(safe-area-inset-bottom, 0px) + var(--u) * 26); }
+.m5-cover { position: relative; z-index: 3; padding: 0 calc(var(--u) * 16); }
+.m5-cover h1 { margin: 0; transform: rotate(-4deg); }
+.m5-cover p { width: fit-content; max-width: 15em; margin: calc(var(--u) * 18) 0 0 calc(var(--u) * 4); padding: calc(var(--u) * 7) calc(var(--u) * 18) calc(var(--u) * 8); background: #050505; color: #fff; font-size: calc(var(--u) * 15); line-height: 1.5; clip-path: polygon(0 8%, 100% 0, 97% 100%, 2% 94%); transform: rotate(-2deg); animation: m5-tape .24s .3s cubic-bezier(.2, 1.5, .4, 1) both; }
+.m5[data-cover] .m5-row { height: calc(var(--u) * 66); }
+.m5[data-cover] .m5-row[data-on] { height: calc(var(--u) * 92); }
+.m5[data-cover] .m5-row[data-on] .m5-in { right: calc(var(--u) * (var(--x) - 78)); }
+.m5[data-cover] .m5-row[data-on] .m5-word { font-size: calc(var(--u) * 50); }
+.m5[data-cover] .m5-row[data-on] .m5-name { right: calc(var(--u) * -4); }
+.m5[data-cover] .m5-foot { justify-content: flex-end; }
+
 @media (min-width: 768px) { .m5 { --u: 1.12px; max-width: 520px; margin-inline: auto; overflow: visible; } }

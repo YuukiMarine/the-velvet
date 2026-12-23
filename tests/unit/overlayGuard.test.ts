@@ -66,7 +66,6 @@ const LAYERS: Record<string, [number, string]> = {
 
 /** 重画中：先不管。画完把文件挪到上面两张表里，这里删掉 */
 const REDRAWING = [
-  'components/WelcomeModal.tsx',
   'pages/p3/DashboardP3.tsx',
   'pages/p5/DashboardP5.tsx',
 ];

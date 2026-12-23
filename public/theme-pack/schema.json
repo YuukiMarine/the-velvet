@@ -1756,6 +1756,41 @@
        "description": "原文：有新版本 {v}",
        "maxLength": 400
       },
+      "welcome.lead": {
+       "type": "string",
+       "description": "原文：在这里，每一次行动都将化作灵魂成长的印记。",
+       "maxLength": 400
+      },
+      "welcome.new.word": {
+       "type": "string",
+       "description": "原文：New Game",
+       "maxLength": 400
+      },
+      "welcome.new.name": {
+       "type": "string",
+       "description": "原文：开始设定",
+       "maxLength": 400
+      },
+      "welcome.new.note": {
+       "type": "string",
+       "description": "原文：起个名字就能开始",
+       "maxLength": 400
+      },
+      "welcome.load.word": {
+       "type": "string",
+       "description": "原文：Load",
+       "maxLength": 400
+      },
+      "welcome.load.name": {
+       "type": "string",
+       "description": "原文：我已经是客人了",
+       "maxLength": 400
+      },
+      "welcome.load.note": {
+       "type": "string",
+       "description": "原文：从云端或备份接着来",
+       "maxLength": 400
+      },
       "dialog.check": {
        "type": "string",
        "description": "原文：CHECK",

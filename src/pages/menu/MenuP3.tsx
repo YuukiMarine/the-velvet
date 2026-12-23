@@ -8,6 +8,7 @@
  * 9:16 改的：队员栏只留自己、并到右上角；词列从中间挪到右边，给左边的白条和猫让位；入口名写在大字右侧。
  */
 import type { CSSProperties } from 'react';
+import { fitPx } from '@/components/cheer/fit';
 import { Sea } from '@/components/p3r/Sea';
 import { Splash } from '@/components/p3r/Splash';
 import { useT } from '@/i18n/core';
@@ -20,20 +21,21 @@ const ROWS: Array<[x: number, rot: number, tone: number]> = [
   [0, -11, 1], [8, -5, 1], [26, -9, 2], [-10, -11, 3], [6, -3, 1], [2, -8, 4], [16, -7, 5], [-12, -5, 5], [18, 7, 1],
 ];
 
-export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live }: MenuFormProps) => {
+export const MenuP3 = ({ entries, selected, profile, cover, gesture, onKey, live }: MenuFormProps) => {
   const t = useT();
   const at = Math.max(0, entries.findIndex((e) => e.key === selected));
   return (
-    <div className="m3" data-still={live ? undefined : ''}>
+    <div className="m3" data-cover={cover ? '' : undefined} data-still={live ? undefined : ''}>
       <div aria-hidden className="m3-stage"><Sea live={live} /></div>
       {live && <div aria-hidden className="m3-splash"><Splash /></div>}
       <div aria-hidden className="m3-fig">
         <i className="m3-slab" /><i className="m3-band" />
-        <b className="m3-title"><span>{t('menu.title')}</span><small>01</small></b>
+        <b className="m3-title"><span>{cover ? cover.latin : t('menu.title')}</span>{!cover && <small>01</small>}</b>
         <div className="m3-fall"><CatSinking className="m3-cat" /></div>
       </div>
 
-      <h1 className="sr-only">菜单</h1>
+      {cover && <header className="m3-cover"><h1 style={{ '--fs': `calc(var(--u) * ${fitPx(cover.title, 250, 50)})` } as CSSProperties}>{cover.title}</h1><p>{cover.lead}</p></header>}
+      {profile && <><h1 className="sr-only">菜单</h1>
       <header className="m3-head">
         <span className="m3-wallet"><b>{profile.points.toLocaleString('en-US')}</b><small>{t('menu.wallet')}</small></span>
         <button type="button" className="m3-me" onClick={profile.onPress} aria-label={t('menu.profile', { name: profile.name, lv: profile.lv })}>
@@ -45,9 +47,9 @@ export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live }: Men
           </span>
           <span className="m3-face">{profile.avatar ? <img src={profile.avatar} alt="" /> : <b>{profile.name.slice(0, 1)}</b>}</span>
         </button>
-      </header>
+      </header></>}
 
-      <nav aria-label="功能入口" className="m3-list" {...gesture}>
+      <nav aria-label={cover ? '开始' : '功能入口'} className="m3-list" {...gesture}>
         {entries.map((e, i) => {
           const [x, rot, tone] = ROWS[i % ROWS.length], on = i === at;
           return (
@@ -55,7 +57,7 @@ export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live }: Men
               key={e.key} ref={e.ref} type="button" data-menu-key={e.key} aria-current={on ? 'true' : undefined} aria-label={e.name}
               className="m3-row" data-tone={tone} data-on={on ? '' : undefined}
               style={{ '--x': x, '--r': `${rot}deg`, '--i': entries.length - 1 - i } as CSSProperties}
-              onClick={(ev) => { if (ev.detail === 0) onKey(e); }}
+              onClick={(ev) => { if (cover || ev.detail === 0) onKey(e); }}
             >
               <span className="m3-in">
                 <span className="m3-word">{e.word}</span>
@@ -72,7 +74,7 @@ export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live }: Men
         })}
       </nav>
 
-      <p className="m3-note" key={selected}><b>{entries[at]?.note}</b><small>{t('menu.command')}</small></p>
+      <p className="m3-note" key={selected}><b>{entries[at]?.note}</b>{!cover && <small>{t('menu.command')}</small>}</p>
     </div>
   );
 };

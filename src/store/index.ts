@@ -1429,6 +1429,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const users = await db.users.toArray();
       if (users.length === 0) {
+        // 标题画面也有三套画法：没建档就按新档默认的那套来（用着主题包按包的），建完档不会突然换个样子
+        paintTheme(get().settings);
         return;
       }
       

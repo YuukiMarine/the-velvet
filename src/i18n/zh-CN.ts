@@ -45,6 +45,15 @@ export const zhCN = {
   'menu.about.note': '版本 {v}',
   'menu.about.update': '有新版本 {v}',
 
+  // 第一次打开时的标题画面
+  'welcome.lead': '在这里，每一次行动都将化作灵魂成长的印记。',
+  'welcome.new.word': 'New Game',
+  'welcome.new.name': '开始设定',
+  'welcome.new.note': '起个名字就能开始',
+  'welcome.load.word': 'Load',
+  'welcome.load.name': '我已经是客人了',
+  'welcome.load.note': '从云端或备份接着来',
+
   // 弹窗里的大字和角标（英文大字是三套画面的一部分，主题包可以改成自己的）
   'dialog.check': 'CHECK',
   'dialog.caution': 'CAUTION',

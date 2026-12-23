@@ -27,6 +27,11 @@ export const en: Partial<Record<CopyKey, string>> = {
   'menu.about.name': 'About',
   'menu.about.note': 'Version {v}',
   'menu.about.update': 'Version {v} is out',
+  'welcome.lead': 'Everything you do here leaves its mark on who you become.',
+  'welcome.new.name': 'Set up',
+  'welcome.new.note': 'Pick a name and begin',
+  'welcome.load.name': 'I am already a guest',
+  'welcome.load.note': 'From the cloud or a backup',
   'dialog.close': 'Close',
   'dialog.cancel': 'Cancel',
 
