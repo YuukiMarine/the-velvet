@@ -32,7 +32,7 @@ export function TagShell({ tone, children, seed = 3, label }: { tone: Tone; chil
     return <span {...say} className={`${base} px-2 py-[3px]`} style={{ background: bg, color: fg, clipPath: slantClip(4) }}>{children}</span>;
   }
   if (channel === 'p4') {
-    const bg = tone === 'hot' ? 'var(--p4-orange, #f9a11b)' : tone === 'done' ? '#1668d8' : 'var(--tag-plain, #131313)';
+    const bg = tone === 'hot' ? 'var(--tag-hot, var(--p4-orange, #f9a11b))' : tone === 'done' ? '#1668d8' : 'var(--tag-plain, #131313)';
     const fg = tone === 'hot' ? '#131313' : tone === 'plain' || tone === 'warm' ? 'var(--tag-plain-on, var(--p4-cream, #fff6d0))' : 'var(--p4-cream, #fff6d0)';
     return <span {...say} className={`${base} rounded-full px-2 py-[3px]`} style={{ background: bg, color: fg }}>{children}</span>;
   }

@@ -41,7 +41,7 @@ const luminance = ([r, g, b]: readonly number[]) => {
 /** [流光起色, 流光高光（深底用）, 满级强调色] */
 const FX_INK: Record<string, { a: string; hi: string; max: string }> = {
   p3: { a: 'var(--p3r-blue, #1b57ff)', hi: '#7fe3f4', max: 'var(--p3r-cyan, #35d1e8)' },
-  p4: { a: '#b26a00', hi: 'var(--p4-yellow, #ffd900)', max: 'var(--p4-orange, #f9a11b)' },
+  p4: { a: 'var(--p4-name-fx, #b26a00)', hi: 'var(--p4-yellow, #ffd900)', max: 'var(--p4-orange, #f9a11b)' },
   p5: { a: 'var(--p5-red, #c00008)', hi: '#ff8a8a', max: 'var(--p5-red-hot, #d90008)' },
   neutral: { a: 'var(--color-primary)', hi: '#ffffff', max: 'var(--color-primary)' },
 };

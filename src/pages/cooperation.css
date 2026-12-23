@@ -1,14 +1,10 @@
-/* 同伴页的骨架（Cooperation.tsx）：页头、筛选那一条、阵列往下铺到底栏。牌墙在 cooperation/wall/，名单在 cooperation/mate-row.css */
+/* 同伴页的骨架（Cooperation.tsx）：页头、筛选那一条、阵列往下铺到底栏。牌墙在 cooperation/wall/，名单在 cooperation/mate-list.css */
 .mt { position: relative; display: flex; flex-direction: column; } .mt > * { min-width: 0; }
 /* 整页至少一屏：牌墙的舞台、名单的底板都吃掉剩下的高度，一直铺到底栏上沿 */
 .mt { min-height: calc(100dvh - 5rem - var(--app-safe-top, 0px) - var(--app-bottom-safe-padding, var(--app-safe-bottom, 0px)) - var(--bottom-nav-overhang, 0px) - var(--trial-strip-h, 0px)); margin-bottom: -.5rem; }
 @media (min-width: 768px) { :root.layout-wide .mt { min-height: calc(100dvh - 2rem); margin-bottom: -2rem; } }
 .mt-hd { display: flex; align-items: center; gap: 10px; min-height: 52px; } .mt-n { margin: 0 0 0 auto; flex: none; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; } .mt-n > b { font-size: 26px; font-weight: 400; } .mt-n > i { margin-left: 2px; font-size: 14px; font-style: inherit; opacity: .72; }
-.mt-bar { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin: 10px 0 0; } .mt-list { flex: 1 0 auto; align-content: start; margin-top: 14px; }
-/* 名单末尾给右下角的「＋」留出位置 */
-.mt-list::after { content: ""; display: block; height: 78px; }
-/* 红频道的底板只包住行：人少的时候拿虚线行补几条，不铺一整屏红 */
-.mt-p5 .mt-list { flex: none; margin-bottom: 78px; } .mt-p5 .mt-list::after { display: none; }
+.mt-bar { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin: 10px 0 0; }
 .mt-p3 .mt-n { color: var(--p3r-blue, #1b57ff); font: 400 italic 16px/1 "Velvet Blue Display", "Velvet Sans SC", sans-serif; } .mt-p4 .mt-n { color: var(--p4-ink, #131313); font: 700 15px/1 var(--p4-display-font, serif); } :root.dark .mt-p4 .mt-n { color: var(--p4-n-ink, #f3ecff); }
 .mt-p5 .mt-n { padding: 5px 13px 4px; background: #000; color: #fff; font: 400 16px/1 "Velvet Red Narrow", sans-serif; transform: rotate(-2deg); clip-path: polygon(6px 0, 100% 2px, calc(100% - 5px) 100%, 0 calc(100% - 3px)); } .mt-p0 .mt-n { color: var(--vt-muted-hex, #6b7280); font-weight: 800; } .mt-p0 .mt-n > b { color: var(--color-primary); font-weight: 900; }
 .mt-p3 .pt { margin-left: -6px; } .mt-p5 .pt { margin-left: -2px; }

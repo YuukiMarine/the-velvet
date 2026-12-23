@@ -1,5 +1,5 @@
 /**
- * 同伴页：一面牌墙（默认）或者一份名单，加上从这里打开的弹窗。画面在 components/cooperation/ 的 wall/ 和 MateRow。
+ * 同伴页：一面牌墙（默认）或者一份名单，加上从这里打开的弹窗。画面在 components/cooperation/ 的 wall/ 和 MateList、MateRow。
  */
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
@@ -19,7 +19,8 @@ import { CoopShadowBattleModal } from '@/components/cooperation/CoopShadowBattle
 import { CoopVictoryScreen } from '@/components/cooperation/CoopVictoryScreen';
 import { CounselArchiveModal } from '@/components/cooperation/CounselArchiveModal';
 import { CounselChatModal } from '@/components/cooperation/CounselChatModal';
-import { GuestRow, MateRow } from '@/components/cooperation/MateRow';
+import { MateCap, MateList } from '@/components/cooperation/MateList';
+import { BlankRow, GuestRow, MateRow } from '@/components/cooperation/MateRow';
 import { NotificationsPanel } from '@/components/cooperation/NotificationsPanel';
 import { OnlineConfidantProfileCard } from '@/components/cooperation/OnlineConfidantProfileCard';
 import type { FriendWallItem, PrayState } from '@/components/cooperation/wall/CardFaces';
@@ -28,7 +29,6 @@ import { BondTitle } from '@/components/org/BondTitle';
 import { P3RPage } from '@/components/p3r/kit';
 import { P5Dots, P5R, P5RPage, P5Slab } from '@/components/p5r/kit';
 import { PaneTabs } from '@/components/todo/PaneHead';
-import { QuestCap, QuestEmpty, QuestList } from '@/components/todo/QuestRow';
 import { copyText, t } from '@/i18n/core';
 import { getAllOnlineCardFaces, setOnlineCardFace } from '@/services/onlineCardFace';
 import { hasBeenPrayedByToday, hasPrayedToday, sendPrayer } from '@/services/prayers';
@@ -406,7 +406,7 @@ export function Cooperation() {
       </div>
 
       {none && !(wall && canAdd) ? (
-        <QuestList ghost="BOND" slots={6} className="mt-list"><QuestEmpty text={t(filter === 'archived' ? 'mate.none.archived' : 'mate.none')} action={canAdd ? t('mate.none.go') : undefined} onTap={canAdd ? add : undefined} /></QuestList>
+        <MateList><BlankRow text={t(filter === 'archived' ? 'mate.none.archived' : 'mate.none')} action={canAdd ? t('mate.none.go') : undefined} onTap={canAdd ? add : undefined} /></MateList>
       ) : wall ? (
         // 换了筛选就从头翻起
         <ConfidantAlbumWall
@@ -414,14 +414,16 @@ export function Cooperation() {
           onCreate={add} onOpenDetail={setDetailId} onOpenFriend={openGuest} onCropFriend={(f) => { void openFriendCrop(f); }}
         />
       ) : (
-        <QuestList ghost="BOND" slots={6} className="mt-list">
-          {guests.length > 0 && <QuestCap>{t('mate.cap.guest')}</QuestCap>}
+        // 换了筛选，整列重新进一次场
+        <MateList key={filter}>
+          {channel === 'p3' && Number(guests.length > 0) + Number(online.length > 0) + Number(others.length > 0) === 1 && <MateCap word={t('mate.word.list')} />}
+          {guests.length > 0 && (online.length > 0 || others.length > 0) && <MateCap word={t('mate.guest.word')}>{t('mate.cap.guest')}</MateCap>}
           {guests.map((f, k) => <GuestRow key={f.id} f={f} i={k} onOpen={() => openGuest(f)} />)}
-          {online.length > 0 && (guests.length > 0 || others.length > 0) && <QuestCap>{t('mate.tab.online')}</QuestCap>}
+          {online.length > 0 && (guests.length > 0 || others.length > 0) && <MateCap word={t('mate.word.online')}>{t('mate.tab.online')}</MateCap>}
           {rows(online, guests.length)}
-          {others.length > 0 && (guests.length > 0 || online.length > 0) && <QuestCap>{t('mate.tab.offline')}</QuestCap>}
+          {others.length > 0 && (guests.length > 0 || online.length > 0) && <MateCap word={t('mate.word.offline')}>{t('mate.tab.offline')}</MateCap>}
           {rows(others, guests.length + online.length)}
-        </QuestList>
+        </MateList>
       )}
       {/* 牌墙末尾那张空白牌就是新增，列表里才要这颗 */}
       {canAdd && !wall && !none && <AddFab label={t('mate.new')} word={copyText('缔结')} onTap={add} />}

@@ -3161,6 +3161,41 @@
        "description": "原文：还没缔结 COOP",
        "maxLength": 400
       },
+      "mate.word.p3": {
+       "type": "string",
+       "description": "原文：COMMU",
+       "maxLength": 400
+      },
+      "mate.word.p4": {
+       "type": "string",
+       "description": "原文：Commu",
+       "maxLength": 400
+      },
+      "mate.word.p5": {
+       "type": "string",
+       "description": "原文：COOPERATION",
+       "maxLength": 400
+      },
+      "mate.word.list": {
+       "type": "string",
+       "description": "原文：List",
+       "maxLength": 400
+      },
+      "mate.word.online": {
+       "type": "string",
+       "description": "原文：Online",
+       "maxLength": 400
+      },
+      "mate.word.offline": {
+       "type": "string",
+       "description": "原文：Offline",
+       "maxLength": 400
+      },
+      "mate.max": {
+       "type": "string",
+       "description": "原文：MAX",
+       "maxLength": 400
+      },
       "mate.wall": {
        "type": "string",
        "description": "原文：{@bond}专辑墙",
