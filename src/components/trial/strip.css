@@ -18,8 +18,8 @@
 .tr-float .tr-strip.p4, .tr-float .tr-strip.p5 { margin: 0; }
 /* 猫头顶上那三道光正好打在字上，有这一条的时候先收着 */
 html[data-trial-strip] .nav-rays { display: none; }
-/* 黄的底栏平时透出页面（瓷砖之间的缝）；上面压着这一条深色时，缝里再露出半行字就乱了——垫一层台面色 */
-html[data-trial-strip] .nav-p4 { background: var(--p4-stage, var(--ui-bg, #ffd900)); }
+/* 黄的底栏：瓷砖之间的缝露台面色。以前平时是透明的，页面滚过去会从缝里露出半行字（2.8.6 起常垫着） */
+.nav-p4 { background: var(--p4-stage, var(--ui-bg, #ffd900)); }
 .tr-strip.p4 { --st-bg: #131313; --st-sub: #fff0b8; --st-fill: #f9a11b; }
 .tr-strip.p5 { --st-bg: #2a0003; --st-sub: #f0e9df; --st-fill: #e60012; }
 .tr-strip.p5 .ck { font-family: 'Noto Sans SC Black', 'Velvet Sans SC', sans-serif; letter-spacing: 0; }

@@ -873,7 +873,9 @@ function App() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
             transition={{ duration: 0.22 }}
-            className="fixed bottom-[calc(8rem+var(--bottom-nav-safe-height,0px)+var(--trial-strip-h,0px))] left-1/2 -translate-x-1/2 z-[200] pointer-events-none"
+            // 居中用 motion 的 x：写成 Tailwind 的 -translate-x-1/2 会被它自己的内联 transform 顶掉，整条偏到右边去（2.8.6）
+            style={{ x: '-50%' }}
+            className="fixed bottom-[calc(8rem+var(--bottom-nav-safe-height,0px)+var(--trial-strip-h,0px))] left-1/2 z-[200] pointer-events-none"
           >
             <div className="bg-gray-900/90 dark:bg-gray-100/90 text-white dark:text-gray-900 text-sm font-semibold px-5 py-3 rounded-2xl shadow-xl backdrop-blur-sm whitespace-nowrap">
               再次点击回到现实

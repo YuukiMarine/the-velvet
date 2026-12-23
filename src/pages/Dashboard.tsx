@@ -620,7 +620,9 @@ export const Dashboard = () => {
       if (localStorage.getItem(storageKey) === '1') return;
       localStorage.setItem(storageKey, '1');
     } catch { /* 隐私模式 → 跳过节流 */ }
-    setUrgentToast(`「${pinnedCallingCard.title}」还剩 ${daysLeft} 天`);
+    // 提示只有一行：标题长了先截短，「还剩几天」不能被挤出屏幕（2.8.6）
+    const name = Array.from(pinnedCallingCard.title);
+    setUrgentToast(`「${name.length > 10 ? `${name.slice(0, 9).join('')}…` : pinnedCallingCard.title}」还剩 ${daysLeft} 天`);
     // 红主题切换音，仪式感
     playSound('/themec-switch.mp3', 0.6);
     const t = setTimeout(() => setUrgentToast(null), 3600);
@@ -1446,8 +1448,8 @@ export const Dashboard = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.3 }}
-            className="fixed left-1/2 -translate-x-1/2 z-[140] pointer-events-none"
-            style={{ top: 'calc(var(--app-safe-top) + 12px)' }}
+            className="fixed left-1/2 z-[140] pointer-events-none"
+            style={{ top: 'calc(var(--app-safe-top) + 12px)', x: '-50%' }}
           >
             <div className="px-4 py-2.5 rounded-2xl bg-gray-900/95 dark:bg-gray-100/95 text-white dark:text-gray-900 text-sm font-bold shadow-2xl backdrop-blur-sm flex items-center gap-2 whitespace-nowrap">
               <span className="text-base">⏳</span>

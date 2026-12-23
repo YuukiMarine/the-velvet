@@ -464,7 +464,9 @@ export const DashboardP3 = () => {
       if (localStorage.getItem(storageKey) === '1') return;
       localStorage.setItem(storageKey, '1');
     } catch { /* 隐私模式 → 跳过节流 */ }
-    setUrgentToast(`「${pinned.title}」还剩 ${left} 天`);
+    // 提示只有一行：标题长了先截短，「还剩几天」不能被挤出屏幕（2.8.6）
+    const name = Array.from(pinned.title);
+    setUrgentToast(`「${name.length > 10 ? `${name.slice(0, 9).join('')}…` : pinned.title}」还剩 ${left} 天`);
     playSound('/themec-switch.mp3', 0.6);
     const t = setTimeout(() => setUrgentToast(null), 3600);
     return () => clearTimeout(t);
@@ -1014,8 +1016,8 @@ export const DashboardP3 = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.3 }}
-              className="fixed left-1/2 -translate-x-1/2 z-[140] pointer-events-none"
-              style={{ top: 'calc(var(--app-safe-top) + 12px)' }}
+              className="fixed left-1/2 z-[140] pointer-events-none"
+              style={{ top: 'calc(var(--app-safe-top) + 12px)', x: '-50%' }}
             >
               <div className="flex items-center gap-2 whitespace-nowrap px-5 py-2.5 text-sm font-black text-white shadow-2xl" style={{ clipPath: slantClip(8), background: P3R.blue }}>
                 <span aria-hidden>⏳</span>

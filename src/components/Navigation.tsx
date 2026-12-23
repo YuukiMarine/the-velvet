@@ -727,7 +727,7 @@ const BottomNavInner = () => {
       // 避免系统已避让后再叠一层底部空白（iOS 26 bottom chin gap，用户真机手改口径）。
       className={`wide:hidden fixed bottom-0 left-0 right-0 ${zClass.nav} flex flex-col ${
         isP4
-          ? 'nav-p4 bg-transparent px-1' // p4-redraw：瓷砖直接坐在黄底上，缝隙露出舞台色
+          ? 'nav-p4 px-1' // p4-redraw：瓷砖坐在黄底上，缝隙露出舞台色——底色在 trial/strip.css（以前是透明的，页面滚过去会从缝里露字）
           : p5
             ? 'bg-black px-0.5' // p5-redraw：纯黑舞台条，纸描边瓷砖浮在其上
             : 'bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800'
