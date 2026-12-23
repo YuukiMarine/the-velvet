@@ -64,9 +64,9 @@ const Frame = ({ v, name, children, boxClass, behind }: { v: ConfirmViewProps; n
 
 /* ── P3R ─────────────────────────────────────────────────── */
 /** 选项那一块单独成件：确认窗里用，聊天里让人选一句（Choices）也用 */
-type OptsProps = Pick<ConfirmViewProps, 'options'> & { busy?: boolean };
-const OptsP3 = ({ options, busy = false }: OptsProps) => {
-  const c = useChoice(options);
+type OptsProps = Pick<ConfirmViewProps, 'options'> & { busy?: boolean; /** 一开始亮哪条，不给就亮主操作 */ first?: number };
+const OptsP3 = ({ options, busy = false, first }: OptsProps) => {
+  const c = useChoice(options, first);
   return (
     <div className="c3-pick" onKeyDown={c.onKeyDown}>
       <i className="c3-back" /><i className="c3-face" />
@@ -118,8 +118,8 @@ const Ring = ({ box, still }: { box: RefObject<HTMLDivElement | null>; still: bo
   return <canvas ref={ref} aria-hidden className="c4-ring" />;
 };
 const KEY: Record<DialogOption['kind'], string> = { cancel: 'M7 7 17 17M17 7 7 17', plain: 'M12 6.6a5.4 5.4 0 1 0 0 10.8 5.4 5.4 0 1 0 0-10.8', primary: 'M6.4 12.6 10.4 16.6 17.8 8', danger: 'M12 6v7.4M12 17.2v.2' };
-const OptsP4 = ({ options, busy = false }: OptsProps) => {
-  const c = useChoice(options);
+const OptsP4 = ({ options, busy = false, first }: OptsProps) => {
+  const c = useChoice(options, first);
   return (
     <div className="c4-opts" onKeyDown={c.onKeyDown}>
       {options.map((o, i) => (
@@ -149,8 +149,8 @@ export const ConfirmP4 = (v: ConfirmViewProps) => {
 /* ── P5 ──────────────────────────────────────────────────── */
 /** 选项里的字：大小略有高低，像一个个剪下来的 */
 const Cut = ({ text }: { text: string }) => <>{Array.from(text).map((ch, i) => <span key={i} style={{ fontSize: `${[1.06, 0.92, 1, 1.1, 0.95][(ch.charCodeAt(0) + i) % 5]}em` }}>{ch}</span>)}</>;
-const OptsP5 = ({ options, busy = false }: OptsProps) => {
-  const c = useChoice(options);
+const OptsP5 = ({ options, busy = false, first }: OptsProps) => {
+  const c = useChoice(options, first);
   return (
     <div className="c5-opts" onKeyDown={c.onKeyDown}>
       {options.map((o, i) => (
@@ -185,11 +185,11 @@ const PLAIN: Record<DialogOption['kind'], string> = {
   cancel: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-200', plain: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-200',
   primary: 'bg-primary text-white', danger: 'bg-red-500 text-white',
 };
-const OptsPlain = ({ options, tone, busy = false }: OptsProps & { tone?: ConfirmViewProps['tone'] }) => {
-  const c = useChoice(options);
+const OptsPlain = ({ options, tone, busy = false, first }: OptsProps & { tone?: ConfirmViewProps['tone'] }) => {
+  const c = useChoice(options, first);
   const stack = options.length > 2 || options.some((o) => o.label.length > 7);
   return (
-    <div className={`mt-6 flex gap-3 ${stack ? 'flex-col-reverse' : ''}`} onKeyDown={c.onKeyDown}>
+    <div className={`mt-6 flex gap-3 ${!stack ? '' : first === undefined ? 'flex-col-reverse' : 'flex-col'}`} onKeyDown={c.onKeyDown}>
       {options.map((o, i) => (
         <motion.button key={i} {...c.bind(i)} whileTap={TAP} disabled={busy} className={`flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold disabled:opacity-50 ${o.kind === 'danger' && tone === 'warning' ? 'bg-amber-500 text-white' : PLAIN[o.kind]}`}>
           {busy && o.kind !== 'cancel' && <Busy />}{o.label}
@@ -216,8 +216,8 @@ export const ConfirmPlain = (v: ConfirmViewProps) => {
 };
 
 /** 不弹窗，直接在正文里让人选一句（聊天、引导）。样子和确认窗里的选项一模一样 */
-export const Choices = ({ options, busy }: { options: DialogOption[]; busy?: boolean }) => {
+export const Choices = ({ options, busy, first }: { options: DialogOption[]; busy?: boolean; /** 一开始亮哪条（几条不分主次时给 0） */ first?: number }) => {
   const ch = useUiChannel(), bold = useBoldness();
   const Opts = { p3: OptsP3, p4: OptsP4, p5: OptsP5, neutral: OptsPlain }[ch];
-  return <div className={`cx ${ch === 'neutral' ? '' : `c${ch[1]}`}`} data-still={bold ? undefined : ''}><Opts options={options} busy={busy} /></div>;
+  return <div className={`cx ${ch === 'neutral' ? '' : `c${ch[1]}`}`} data-still={bold ? undefined : ''}><Opts options={options} busy={busy} first={first} /></div>;
 };

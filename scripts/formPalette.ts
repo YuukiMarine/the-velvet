@@ -84,7 +84,8 @@ export const collectFormPalette = (srcDir: string): FormPalette => {
     if (/components\/(?:trial\/trial-ui|annual\/)/.test(file.replace(/\\/g, '/'))) continue;
     for (const rule of rulesOf(readFileSync(file, 'utf8'))) {
       for (const sel of splitSelectors(rule.selector)) {
-        if (/data-theme="(?:pink|custom)"|data-boldness/.test(sel)) continue;
+        // .vs-final：顶阙那几屏的金是固定含义（终局镀过金），不跟着包的主色转
+        if (/data-theme="(?:pink|custom)"|data-boldness|\.vs-final/.test(sel)) continue;
         const root = /^(?::root(?:\[[^\]]*\]|\.dark|:not\([^)]*\))*|(?:html)?\.dark(?=\s))/.exec(sel)?.[0] ?? '';
         const rest = sel.slice(root.length).trim();
         const dark = /\.dark/.test(root.replace(/:not\([^)]*\)/g, ''));

@@ -1,0 +1,8 @@
+/* 生成时滚动的两行小字（StreamPreview.tsx）。颜色用外面的字色，--sp-glow 是字外面那圈光 */
+.sp { display: flex; align-items: flex-end; justify-content: center; height: 3.1em; overflow: hidden; font-size: min(11px, 2.75vw); pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 42%, #000 100%); mask-image: linear-gradient(180deg, transparent 0%, #000 42%, #000 100%); }
+/* 抬到底栏和 Home 条之上 */
+.sp-overlay { position: absolute; left: 0; right: 0; bottom: calc(6rem + var(--app-safe-bottom)); }
+.sp-col { display: flex; flex-direction: column; align-items: center; transition: transform .5s cubic-bezier(.22, .61, .36, 1); will-change: transform; } .sp-col[data-roll] { transform: translateY(1.55em); transition: none; }
+.sp-col > span { font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, monospace; line-height: 1.55em; letter-spacing: .04em; white-space: pre; text-shadow: 0 0 10px var(--sp-glow, transparent); opacity: .16; transition: opacity .5s ease-out, filter .5s ease-out; }
+/* 越靠上越淡、越糊：正在退场的那一行 */
+.sp-col > [data-up="0"] { opacity: .8; } .sp-col > [data-up="1"] { opacity: .46; } .sp-col > [data-up="1"][data-soft] { filter: blur(1.2px); } .sp-col > [data-up="2"][data-soft] { filter: blur(3px); }

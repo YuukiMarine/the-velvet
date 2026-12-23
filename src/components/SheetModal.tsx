@@ -68,8 +68,11 @@ export interface SheetModalProps {
   ghost?: string;
   /** 内容就是一列选项（PickList）：黄的不铺浅色卡片，红的不铺纸面 */
   list?: boolean;
-  /** 整屏换个场子：talk = 聊天（黄的卡片换成客厅车厢，红的纸面换成整块红），样子在 components/talk/talk.css */
-  stage?: 'talk';
+  /**
+   * 整屏换个场子：talk = 聊天（黄的卡片换成客厅车厢，红的纸面换成整块红），样子在 components/talk/talk.css；
+   * rite / final = 战场的显形仪式（final 是顶阙，镀金），样子在 components/battle/rite/rite.css
+   */
+  stage?: 'talk' | 'rite' | 'final';
 }
 
 const ENTER: Record<UIChannel, { from: Target; to: Transition }> = {
@@ -107,7 +110,7 @@ const Sheet = ({ p, skin, box, kb, grow, titleId }: {
   // 遮罩单独一层淡入淡出：和面板套在一起淡的话，面板滑进来的头两帧是半透明的
   return (
     <div
-      className={`vs vs-${skin} vs-${position} ${list ? 'vs-list' : ''} ${stage ? `vs-${stage}` : ''} fixed inset-0 ${zClass.modal} flex justify-center ${bottom ? 'items-end' : 'items-center'} ${skin === 'p3' ? 'p3-sea dark' : forceDark ? 'dark' : ''}`}
+      className={`vs vs-${skin} vs-${position} ${list ? 'vs-list' : ''} ${stage === 'final' ? 'vs-rite vs-final' : stage ? `vs-${stage}` : ''} fixed inset-0 ${zClass.modal} flex justify-center ${bottom ? 'items-end' : 'items-center'} ${skin === 'p3' ? 'p3-sea dark' : forceDark ? 'dark' : ''}`}
       data-form={skin === 'neutral' ? 'plain' : skin} data-out={here ? undefined : ''} data-still={bold ? undefined : ''} data-fresh={fresh ? '' : undefined} data-tight={tight || undefined}
       onClick={() => { if (closeOnBackdrop && !busy) onClose('tap'); }}
       style={kb ? { top: kb.top, paddingBottom: kb.inset } : undefined}

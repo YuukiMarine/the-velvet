@@ -1,9 +1,9 @@
 import { useEffect, useState, useRef, useMemo, useImperativeHandle, forwardRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useBoldness } from '@/utils/boldness';
 import { zClass } from '@/utils/zIndex';
 import { useDialogBase } from '@/ui/dialog/base';
 import { ModalPortal } from '@/components/ModalPortal';
+import { StreamPreview, type StreamPreviewHandle } from './StreamPreview';
 
 /**
  * Persona 觉醒全屏动画 —— 覆盖在 PersonaCreateModal 之上，防止 AI 生成期间误触背景关闭
@@ -85,182 +85,6 @@ function RisingParticles() {
   );
 }
 
-/**
- * StreamPreview —— 底部居中流式预览
- * - 无背景 / 无边框，仅文字
- * - 文本自然换行（保持位置不变）
- * - 每 ~200ms 提交一次显示（去抖）避免逐字全页重渲染
- * - 组件内部持有 state，父组件通过 ref.setText() 命令式更新，不触发父 re-render
- *
- * ⚠️ 这里**刻意不用 AnimatePresence**。
- * 原来每段文本一个 key，靠 `mode="wait"` 做进/出的模糊淡入淡出：出场动画 0.45s，
- * 而流式每 180ms 就换一段——旧片段还没退完新片段就得排队，presence 队列被反复顶掉，
- * 观感上就是"底下那行字不动了"。而且 filter:blur 的进出场每段都要重建图层，
- * 正是低端机（骁龙 835 / 安卓 9）最吃不消的一类动画。
- * 改成一个常驻 <p>，只做 opacity/filter 的 CSS 过渡：换文案时先给一帧轻模糊再落回，
- * 保留"模糊涌现"的观感，但不再有排队，也不再每段重建节点。
- */
-interface StreamPreviewHandle { setText: (t: string) => void }
-
-/** 每行字数：11px 等宽 × min(380px, 82vw) 大约放得下这么多 */
-const LINE_LEN = 24;
-/** 同时挂在 DOM 里的行数（可见 2 行 + 1 行在下面等着滚上来） */
-const KEEP = 3;
-
-/** 把清洗后的长串切成定宽行；**只回完整的行**，半行不出场 */
-function toLines(cleaned: string): string[] {
-  const out: string[] = [];
-  for (let i = 0; i + LINE_LEN <= cleaned.length; i += LINE_LEN) {
-    out.push(cleaned.slice(i, i + LINE_LEN));
-  }
-  return out;
-}
-
-export interface StreamPreviewProps {
-  initial?: () => string;
-  /** overlay = 觉醒全屏底部居中（默认）；inline = 嵌在卡片里的两行窗口（区层 / 伪神显形复用） */
-  variant?: 'overlay' | 'inline';
-  /** 字色：觉醒紫 / 顶阙金 */
-  tone?: 'violet' | 'gold';
-}
-
-export const StreamPreview = forwardRef<StreamPreviewHandle, StreamPreviewProps>(({ initial, variant = 'overlay', tone = 'violet' }, ref) => {
-  const bold = useBoldness();
-  const [lines, setLines] = useState<string[]>([]);
-  /** 刚进新行 —— 这一帧先把整列压低一行，下一帧回到 0，就是"向上滚一行" */
-  const [rolling, setRolling] = useState(false);
-  const countRef = useRef(0);
-  const pendingRef = useRef<string[]>([]);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const rollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const commit = (raw: string) => {
-    // 语义化清洗：去掉 JSON 噪声 / schema 字段名 / 多余标点
-    const cleaned = raw
-      .replace(/[{}\[\]"]+/g, ' ')
-      .replace(/[,:]+/g, ' · ')
-      .replace(/\s+/g, ' ')
-      .replace(/\b(name|description|skills|type|power|spCost|level|stratumName|stratumDescription|invertedAttributes|responseLines|weakAttribute|flawKey|flawTitle|verdict|knowledge|guts|dexterity|kindness|charm)\b/gi, '')
-      .trim();
-    const all = toLines(cleaned);
-    if (all.length === countRef.current) return;   // 还没凑满新的一行，不动
-    countRef.current = all.length;
-    pendingRef.current = all.slice(-KEEP);
-    if (timerRef.current) return;                  // 去抖：一次滚一行，别追着 chunk 跑
-    timerRef.current = setTimeout(() => {
-      timerRef.current = null;
-      setLines(pendingRef.current);
-      if (!bold) return;                           // D0：不滚，直接换
-      setRolling(true);
-      if (rollRef.current) clearTimeout(rollRef.current);
-      // 下一帧解除 → transform 从 +1 行过渡回 0，视觉上整列向上滚一行
-      rollRef.current = setTimeout(() => setRolling(false), 16);
-    }, 90);
-  };
-
-  useImperativeHandle(ref, () => ({ setText: commit }), []);
-
-  // 挂载时补上"在我出生之前就已经流下来的那段"。父组件 setStage('generating') 之后
-  // 到本组件真正挂载之间有一整个渲染周期，慢机器上足够漏掉开头好几个 chunk——
-  // 而 setStreamText 打在还是 null 的 ref 上是彻底静默的。
-  useEffect(() => {
-    const seed = initial?.();
-    if (seed) commit(seed);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    if (rollRef.current) clearTimeout(rollRef.current);
-  }, []);
-
-  const LH = 1.55; // em
-  const gold = tone === 'gold';
-  const inline = variant === 'inline';
-
-  return (
-    <div
-      className={`${inline ? 'relative w-full' : 'absolute'} pointer-events-none select-none flex items-end justify-center`}
-      style={{
-        ...(inline
-          ? {}
-          : {
-              left: 0,
-              right: 0,
-              // 抬到底导之上：原来固定 80px，正好落在 4rem 底部栏 + home indicator 那条带里，
-              // 加上这层浮层此前没有 portal 到 body（压不过 z-40 的底导），
-              // 观感就是"吟唱词底下那条流式滚动没有了"
-              bottom: 'calc(6rem + var(--app-safe-bottom))',
-            }),
-        height: `${LH * 2}em`,
-        fontSize: 11,
-        overflow: 'hidden',
-        maskImage: 'linear-gradient(180deg, transparent 0%, #000 42%, #000 100%)',
-        WebkitMaskImage: 'linear-gradient(180deg, transparent 0%, #000 42%, #000 100%)',
-      }}
-    >
-      {/**
-        * 整列滚动，而不是每段文字各自淡入淡出。
-        *
-        * 上一版是一个常驻 <p> 显示"最后 90 个字符"，每 200ms 全量换一次内容——
-        * 于是看起来是逐字逐句在抖，而不是一行一行往上走。
-        * 现在把文本切成定宽行、**只在攒够一整行时**推进一次：
-        * 整列 translateY 从 +1 行过渡回 0（compositor-only），最上面那行同时糊掉退场。
-        * 一行一次过渡，不存在上一版 AnimatePresence 那种排队被顶掉的问题。
-        */}
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          width: 'min(380px, 82vw)',
-          transform: rolling ? `translateY(${LH}em)` : 'translateY(0)',
-          transition: rolling ? 'none' : `transform .5s cubic-bezier(.22,.61,.36,1)`,
-          willChange: 'transform',
-        }}
-      >
-        {lines.map((t, i) => {
-          // 越靠上越淡越糊（正在退场的那一行）
-          const fromTop = lines.length - 1 - i;
-          return (
-            <span
-              key={`${countRef.current - (lines.length - 1 - i)}`}
-              style={{
-                fontFamily: 'ui-monospace, "Cascadia Mono", "SF Mono", Menlo, monospace',
-                lineHeight: `${LH}em`,
-                color: gold ? 'rgba(253,230,138,0.92)' : 'rgba(216,195,255,0.9)',
-                textShadow: gold ? '0 0 10px rgba(232,182,76,0.55)' : '0 0 10px rgba(192,132,252,0.55)',
-                letterSpacing: '0.04em',
-                textAlign: 'center',
-                whiteSpace: 'pre',
-                opacity: fromTop === 0 ? 0.78 : fromTop === 1 ? 0.42 : 0.16,
-                filter: bold ? `blur(${fromTop === 0 ? 0 : fromTop === 1 ? 1.2 : 3}px)` : undefined,
-                transition: 'opacity .5s ease-out, filter .5s ease-out',
-              }}
-            >
-              {t}
-            </span>
-          );
-        })}
-      </div>
-    </div>
-  );
-});
-
-StreamPreview.displayName = 'StreamPreview';
-
-/**
- * 声明式壳：文本从 props 进（后台任务的 shown 文本），内部仍走 ref.setText 的去抖滚动。
- * 区层显形 / 伪神显形的仪式卡用它——用户口径：复用召唤人格面具时那个滚动窗口。
- */
-export function LiveStreamPreview({ text, variant = 'inline', tone = 'violet' }: { text: string; variant?: 'overlay' | 'inline'; tone?: 'violet' | 'gold' }) {
-  const ref = useRef<StreamPreviewHandle>(null);
-  const latest = useRef(text);
-  latest.current = text;
-  useEffect(() => { ref.current?.setText(text); }, [text]);
-  return <StreamPreview ref={ref} variant={variant} tone={tone} initial={() => latest.current} />;
-}
-
 interface Props {
   isOpen: boolean;
 }
@@ -333,6 +157,7 @@ function AwakeningOverlayInner({ isOpen, previewRef, bufRef }: {
           style={{
             background:
               'radial-gradient(ellipse at center, rgba(24,8,40,0.95) 0%, rgba(0,0,0,0.98) 70%)',
+            color: 'rgba(216,195,255,0.9)',
           }}
           onClick={handleAdvance}
         >

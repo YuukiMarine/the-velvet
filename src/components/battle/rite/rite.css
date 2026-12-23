@@ -1,0 +1,75 @@
+/* 显形仪式的台子（Rite.tsx），放在 SheetModal 的 stage="rite" / "final" 里。场景的颜色 --ls-*、地名条和牌子的样子来自 arena/lobby.css */
+.vs-rite .vs-body { padding: 0 0 16px; overflow: hidden auto; }
+.ri-pic { position: relative; isolation: isolate; height: 236px; overflow: hidden; overflow: clip; color: #fff; }
+.ri-fog { position: absolute; inset: 0; background: radial-gradient(ellipse 58% 74% at 50% 56%, transparent 34%, rgba(0, 0, 0, .52)), linear-gradient(180deg, rgba(0, 0, 0, .34), transparent 44%, rgba(0, 0, 0, .46)); }
+.ri-view .ly-goal { z-index: 1; } .ri-view .ly-plate { z-index: 1; }
+
+/* 影子：一团黑，只有眼睛亮着；--seen 每加一档，边、面具、身上的纹路依次认得出来 */
+.ri-foe { --fo-ink: #04040b; --fo-rim: #04040b; --fo-mask: #04040b; --fo-mask-dim: #04040b; --fo-hot: #04040b; position: absolute; left: 50%; bottom: -10px; width: 226px; margin-left: -113px; }
+.ri-foe .fo { width: 100%; } .ri-foe .fo * { transition: fill .5s, stroke .5s; }
+.ri-foe:not([data-seen="0"]) { --fo-rim: var(--ri-rim, #3a4bff); } .ri-foe:is([data-seen="2"], [data-seen="3"]) { --fo-mask-dim: var(--ri-mask, #27345f); --fo-mask: var(--ri-mask2, #3d4d86); } .ri-foe[data-seen="3"] { --fo-hot: var(--ri-hot, #6f7dff); }
+.ri-eyes { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; } .ri-eyes path { fill: var(--ri-eye, #e4ff3c); transform-box: fill-box; transform-origin: 50% 50%; transition: transform .4s cubic-bezier(.2, 1.4, .4, 1); animation: ri-blink 5.200s linear infinite; }
+.ri-foe[data-seen="0"] .ri-eyes path { transform: scaleY(.4); animation: none; }
+@keyframes ri-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.06); } }
+/* 正在成形：站不稳，一抖一抖地换位置 */
+.ri-foe[data-busy] { animation: ri-form 2.300s steps(1) infinite; }
+@keyframes ri-form { 0%, 100% { transform: none; } 41% { transform: translateX(-7px) scaleX(1.05); } 44% { transform: translateX(9px) skewX(-7deg); } 47% { transform: translateX(-3px) skewX(4deg); } 50% { transform: none; } 78% { transform: translateX(6px) scaleX(.95); } 81% { transform: translateX(-8px) skewX(6deg); } 84% { transform: none; } }
+
+.ri-pips { position: absolute; right: 16px; bottom: 18px; z-index: 1; display: flex; gap: 7px; margin: 0; } .ri-pips > i { width: 15px; height: 15px; background: rgba(255, 255, 255, .3); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); transition: background-color .2s, transform .2s cubic-bezier(.2, 1.6, .4, 1); } .ri-pips > [data-on] { background: var(--ri-lit, var(--color-primary)); transform: scale(1.250); }
+
+.ri-body { position: relative; padding: 16px 18px 0; } :where(.ri-body) :is(p, h3) { margin: 0; } :is(.ri-body, .ri-ask, .ri-told, .ri-exit) > * + * { margin-top: 14px; }
+/* 对白框的底边和旋钮会探出去一点，后面的字让开 */
+:is(.ri-body, .ri-ask, .ri-told) > .tk + :not(.cx) { margin-top: 22px; } :is(.ri-body, .ri-ask, .ri-told, .ri-exit) > * + .cx { margin-top: 18px; }
+.ri-hint { font-size: 13px; font-weight: 600; line-height: 1.7; text-align: center; text-wrap: balance; opacity: .9; }
+.ri-line { min-width: 0; } .ri-line > .sp { justify-content: flex-start; margin: 4px 0 0; }
+/* 出口的位置一开始就留好，到点只淡进来 */
+.ri-exit { opacity: 0; pointer-events: none; transition: opacity .7s; } .ri-exit[data-on] { opacity: 1; pointer-events: auto; }
+
+/* 顶阙的判词：一样一样地给 */
+.ri-over { text-align: center; font-size: 13px; font-weight: 800; letter-spacing: .3em; text-indent: .3em; color: var(--ri-lit, #e8b64c); }
+.ri-flaw { font: 900 calc(var(--fs, 38) * 1px)/1.25 "Velvet Serif SC", "Noto Serif SC", serif; text-align: center; letter-spacing: .1em; text-indent: .1em; }
+.ri-told > .ri-over + .ri-flaw { margin-top: 2px; } .ri-told > .ri-flaw + .tk { margin-top: 12px; } .ri-told > .ri-flaw { animation: ri-flaw .8s .15s cubic-bezier(.2, .8, .3, 1) backwards; } .ri-told > .tk { animation: ri-late .3s .7s ease-out backwards; } .ri-told > .ri-hint { animation: ri-late .4s 1.400s ease-out backwards; } .ri-told > .cx { animation: ri-late .4s 1.800s ease-out backwards; }
+@keyframes ri-flaw { from { opacity: 0; letter-spacing: .5em; } } @keyframes ri-late { from { opacity: 0; } }
+
+/* ── 顶阙：镀过的金，和深渊回廊的冷紫刻意分开。三个频道共用一组颜色，不跟着频道走 ── */
+.ri-gold {
+  --ls-0: #120b02; --ls-1: #74500e; --ls-2: #c8932c; --ls-3: #ffefc4; --ls-4: #cf9f45; --ls-5: #5a3d0a; --ls-lit: #ffdf7a; --ls-lit2: #c98a1c; --ls-gold: #fff3c4; --ls-gold2: #c48f2c; --ls-dial: #fffbe6; --ls-rug: #6b1410; --ls-rug2: #a8321c;
+  --ls-ink: #100a02; --ls-line: #e8b64c; --ls-cold: #fff6d6; --ls-tile: #e0b455; --ls-moon: #fff7dc; --ls-moon2: #f2d68a; --ls-paper: #ffe9b0; --ls-soft: #5a3f0c;
+  --ly-navy: #3a2606; --ly-deep: #0d0902; --ly-cy: #ffdf7a; --ly-lemon: #e8b64c; --ly-lemon2: #a87516; --ly-red: #c98a1c; --ly-hot: #e8b64c; --ri-eye: #fff7dc; --ri-rim: #e8b64c; --ri-mask: #6b4a10; --ri-mask2: #a87a24; --ri-hot: #ffcf5a;
+}
+.vs-final .ri-body { --ri-lit: #ffd76a; }
+
+/* ══ 蓝 · P3R ══════════════════════════════════════════════ */
+.vs-p3.vs-rite { --ri-lit: #3fe6ff; } .vs-p3 .ri-foe { --ri-eye: #e4ff3c; }
+.vs-p3 .ri-pic { height: 244px; margin-top: 6px; clip-path: polygon(0 16px, 100% 0, 100% calc(100% - 20px), 0 100%); } .vs-p3 .ri-view .ly-plate { bottom: 26px; } .vs-p3 .ri-pips { bottom: 34px; }
+.vs-p3 .ri-body { padding: 10px 24px 0 26px; } .vs-p3 .ri-over { font-style: italic; }
+
+/* ══ 黄 · P4R ══════════════════════════════════════════════ */
+.vs-p4.vs-rite { --ri-lit: #fff200; } .vs-p4 .ri-foe { --ri-eye: #ffe600; --ri-rim: #ffb400; --ri-mask: #6a5328; --ri-mask2: #a98a45; --ri-hot: #ff5a2e; }
+.vs-p4.vs-rite .vs-body { background: linear-gradient(180deg, #14100a, #2b2212 60%, #3a2a10); color: #fff; } html.dark .vs-p4.vs-rite .vs-body { background: linear-gradient(180deg, #0c0520, #1d1040 60%, #2b1a5c); }
+.vs-p4 .ri-pips > i { width: 17px; height: 17px; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); } .vs-p4 .ri-body { padding: 18px 16px 0; } .vs-p4.vs-rite .vf-chip[aria-pressed="true"] { background: var(--p4-lemon, #fff200); color: #1b1812; }
+
+/* ══ 红 · P5R ══════════════════════════════════════════════ */
+.vs-p5.vs-rite { --ri-lit: #e4001b; } .vs-p5 .ri-foe { --ri-eye: #ff2a3c; --ri-rim: #ffffff; --ri-mask: #6f6f73; --ri-mask2: #c9c9cd; --ri-hot: #e4001b; }
+.vs-p5.vs-rite .vs5-paper { background: var(--p5-red, #c00008); } .vs-p5.vs-rite :is(.vs-body, .vs-foot, .vf-h) { color: #fff; } .vs-p5.vs-rite .vf-chip[aria-pressed="true"], :root:not(#_) .vs-p5.vs-rite .vs-foot button.bg-primary { background: #050505 !important; color: #fff; }
+.vs-p5 .ri-view { margin: 2px 15px 0 9px; padding: 5px; background: #050505; clip-path: polygon(0 9px, 44% 0, 44.500% 6px, 100% 2px, calc(100% - 4px) calc(100% - 8px), 62% 100%, 61.500% calc(100% - 6px), 5px calc(100% - 2px)); } .vs-p5 .ri-view .ly-plate { right: auto; left: 12px; bottom: 20px; } .vs-p5 .ri-view .ly-goal { top: 14px; right: 12px; }
+.vs-p5 .ri-pips > i { width: 20px; height: 20px; background: rgba(255, 255, 255, .42); clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); } .vs-p5 .ri-pips > [data-on] { background: #fff; }
+.vs-p5 .ri-body { padding: 18px 24px 0 20px; } .vs-p5 .ri-hint, .vs-p5 .ri-over { opacity: 1; font-family: "Velvet Sans SC", sans-serif; font-weight: 700; } .vs-p5 .ri-over { color: #fff; } .vs-p5 .ri-line > .sp { font-size: min(10px, 2.5vw); } .vs-p5 .ri-line .sp-col > span { letter-spacing: 0; }
+
+/* ══ 自定义 ════════════════════════════════════════════════ */
+.vs-neutral .ri-view { margin: 10px 16px 0; } .vs-neutral .ri-pic { border-radius: 18px; background: linear-gradient(180deg, #0c0628, #1b1042 62%, #0a0824); } .vs-neutral .ri-gold { background: linear-gradient(180deg, #120d04, #3a2606 62%, #0d0902); }
+html:not(.dark) .vs-neutral.vs-final .ri-body { --ri-lit: #96660a; } .vs-neutral .ri-pips > i { width: 9px; height: 9px; border-radius: 50%; clip-path: none; }
+
+/* 顶阙：弹窗自己的底也镀金 */
+:root:not(#_) .vs-final.vs-p3 { --vs3-0: #a87516; --vs3-1: #6b480c; --vs3-2: #2f1e05; --vs3-3: #100a02; --vs3-w1: rgba(255, 214, 110, .22); --vs3-w2: rgba(20, 12, 2, .5); --vs3-w3: rgba(255, 233, 170, .24); --vs3-ghost: rgba(10, 6, 0, .5); --vs3-slab: #e8b64c; --vs3-bar-a: #c48f2c; --vs3-bar-b: #ffdf7a; --vs3-ink: #1c1203; --vs3-veil: rgba(10, 7, 1, .72); }
+:root:not(#_) .vs-final.vs-p4 { --vs4-face: #2b1c04; --vs4-lemon: #3f2a07; --vs4-orange: #c48f2c; --vs4-amber: #8a5f10; --vs4-line: #ffe28a; --vs4-tab: #120b02; --vs4-tab-2: #a87516; }
+:root:not(#_) .vs-final.vs-p3 { --tk3-back-a: #c48f2c; --tk3-back-b: #ffdf7a; --tk3-edge: #e8b64c; --tk3-a: #5a3d0a; --tk3-b: #3a2606; --tk3-c: #231703; --tk3-d: #160e02; --tk3-wedge: #a87516; --tk3-shade: #4a3208; --tk3-name: #fff3c4; }
+:root:not(#_) .vs-final .c3 { --c3-a: #5a3d0a; --c3-b: #3a2606; --c3-c: #1c1203; --c3-edge: #c48f2c; --c3-bright: #e8b64c; --c3-sel: #6b480c; --c3-line: #e8b64c; }
+:root:not(#_) .vs-final.vs-p4 { --tk4-cap: #e8b64c; --tk4-cap-2: #c48f2c; --tk4-cap-ink: #1c1203; --tk4-glow: #e8b64c; --tk4-knob: #ffdf7a; --tk4-word: #ffdf7a; }
+.vs-neutral .ri-gold { --color-primary: #e8b64c; }
+:root:not(#_) .vs-final.vs-p4 .vs-body { background: linear-gradient(180deg, #120b02, #2b1c04 60%, #4a3208); }
+:root:not(#_) .vs-final.vs-p5 .vs5-paper { background: #a87516; } :root:not(#_) .vs-final.vs-p5 .vs5-red { background: #ffdf7a; }
+
+/* 矮屏：画压矮，选项不用滚就够得着 */
+@media (max-height: 720px) { .ri-pic[class] { height: 188px; } .ri-foe[class] { width: 184px; margin-left: -92px; } }
+@media (max-height: 600px) { .ri-pic[class] { height: 132px; } .ri-foe[class] { width: 138px; margin-left: -69px; } .ri-view .ly-goal > div { display: none; } .ri-body > * + *, .ri-ask > * + * { margin-top: 10px; } }

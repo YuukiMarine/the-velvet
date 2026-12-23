@@ -995,6 +995,12 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--vs3-ink': '#04231a',
       '--vs3-veil': 'rgba(1, 10, 18, .66)',
     } },
+    { at: '.vs-p3 .ri-foe', dark: false, vars: {
+      '--ri-eye': '#e4ff3c',
+    } },
+    { at: '.vs-p3.vs-rite', dark: false, vars: {
+      '--ri-lit': '#3fe6ff',
+    } },
     { at: '[data-form="p3"]', dark: false, vars: {
       '--ch-cat': '#05071c',
       '--ch-cat-lit': '#1c3f96',
@@ -2066,6 +2072,16 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--vs4-tab': '#120a2b',
       '--vs4-tab-2': '#6a4bb5',
     } },
+    { at: '.vs-p4 .ri-foe', dark: false, vars: {
+      '--ri-eye': '#ffe600',
+      '--ri-rim': '#ffb400',
+      '--ri-mask': '#6a5328',
+      '--ri-mask2': '#a98a45',
+      '--ri-hot': '#ff5a2e',
+    } },
+    { at: '.vs-p4.vs-rite', dark: false, vars: {
+      '--ri-lit': '#fff200',
+    } },
     { at: '[data-form="p4"]', dark: false, vars: {
       '--ch-cat': '#241d10',
       '--ch-rim': '#ffc400',
@@ -2890,6 +2906,16 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--st-bg': '#2a0003',
       '--st-sub': '#f0e9df',
       '--st-fill': '#e60012',
+    } },
+    { at: '.vs-p5 .ri-foe', dark: false, vars: {
+      '--ri-eye': '#ff2a3c',
+      '--ri-rim': '#ffffff',
+      '--ri-mask': '#6f6f73',
+      '--ri-mask2': '#c9c9cd',
+      '--ri-hot': '#e4001b',
+    } },
+    { at: '.vs-p5.vs-rite', dark: false, vars: {
+      '--ri-lit': '#e4001b',
     } },
     { at: '[data-form="p5"]', dark: false, vars: {
       '--ch5-blue-0': '#1230c4',
