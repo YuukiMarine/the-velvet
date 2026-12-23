@@ -40,7 +40,10 @@ export function useNotificationSettings() {
 
   useEffect(() => {
     if (!supported) return;
-    getNotifPermission().then(setPerm).catch(() => {});
+    const look = () => { if (document.visibilityState === 'visible') getNotifPermission().then(setPerm).catch(() => {}); };
+    look();
+    document.addEventListener('visibilitychange', look); // 去系统设置里开了 / 关了回来
+    return () => document.removeEventListener('visibilitychange', look);
   }, [supported, enabled]);
 
   const setSlots = (next: NotifSlot[]) => updateSettings({ notificationSlots: next });
@@ -90,7 +93,12 @@ export function useNotificationSettings() {
     }
   };
 
-  const requestPermission = async () => setPerm(await requestNotifPermission());
+  const requestPermission = async () => {
+    const p = await requestNotifPermission();
+    setPerm(p);
+    // 没权限的时候一条都没排上：给了就现在排（第 38 批 ii；以前要等下次切回前台，当晚的提醒就漏了）
+    if (p === 'granted') void useAppStore.getState().syncNotifications();
+  };
 
   return { settings, updateSettings, supported, enabled, slots, perm, testSent, handleMasterToggle, updateSlot, toggleContent, addSlot, removeSlot, handleTest, requestPermission };
 }

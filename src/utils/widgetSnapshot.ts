@@ -14,9 +14,14 @@
  * 连续天数按明天零点算），原生侧按当前日期在今天和明天之间挑；两份都过期就显示最后一份的内容，
  * 只把日期换成真实日期、塔罗复位成「今日未抽」、连续天数标成「待续」。
  *
- * 【为什么快照里带 channel/accent】
- * 小组件不在 WebView 里，拿不到 CSS 变量。主题跟随只能靠把当前频道和强调色
- * 一起写进快照，由原生侧照着画。
+ * 【往后几天的清单】（第 38 批 jj）
+ * 清单能在桌面上勾了，几天没开 App 它也得是那天该做的事，不能拿前天的顶着。再往后 5 天只带清单和宣告卡（ahead）；
+ * 一周都没开过，桌面上就只请人打开一次。
+ *
+ * 【为什么快照里带 channel / skin / tarotSet / accent】
+ * 小组件不在 WebView 里，拿不到 CSS 变量。跟着皮肤走只能靠把这几样一起写进快照，由原生侧照着画：
+ * channel 分不出蓝和粉（都是 p3），所以第 38 批 hh 加了 skin（五套皮肤的名字）；
+ * tarotSet 是 App 里正在用的那套牌面（自定义主题可以自己挑）；accent 只有自定义主题真正用得上。
  *
  * 【隐私】
  * 快照只放**已经显示在首页上的聚合数字**：任务计数、月相、塔罗牌名、
@@ -32,48 +37,18 @@ import { moonPhaseOf } from '@/utils/moonPhase';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { themeToChannel } from '@/ui/channel';
 import { TAROT_BY_ID, FORTUNE_META } from '@/constants/tarot';
+import { tarotSetOf, type TarotArtSet } from '@/constants/tarotArt';
 import { STATUS_TTL_MS, statusPreset } from '@/constants/profileStatus';
-import { isNative } from '@/utils/native';
+import { pushSnapshot, widgetSupported } from '@/utils/nativeWidget';
 import { calcCurrentStreak, streakDates } from '@/utils/streak';
 import { pactTodayView, pickTogetherReminder } from '@/utils/pactLogic';
 import { buildWidgetMonth, type WidgetMonth } from '@/utils/widgetMonth';
-import type { CoopPact, Todo } from '@/types';
+import { AGENDA_TITLE_MAX, buildAgendaDay, cut, daysBetween, rowsByTodo, type WidgetAgenda } from '@/utils/widgetAgenda';
+import { todoDoneText } from '@/utils/todoCount';
+import type { CoopPact, ThemeType, TodoCompletion } from '@/types';
 
 /** 热力图取多少天（4×2 组件一行放得下 ~28 格） */
 const HEAT_DAYS = 28;
-
-/** 「清单」组件最多带几条任务（4×2 满排也只画得下 5 行，多带只是白占体积） */
-const AGENDA_MAX = 6;
-/** 标题在快照里先粗截一刀；组件绘制时还会按实际像素宽度再截 */
-const AGENDA_TITLE_MAX = 24;
-
-/** 按字符（码点）截断：按 UTF-16 单位截会把 emoji 劈成两半，iOS 那边整份 JSON 都解析不了 */
-const cut = (s: string, n: number): string => Array.from(s).slice(0, n).join('');
-
-/** 「清单」组件的一行未完成任务 */
-export interface WidgetAgendaItem {
-  title: string;
-  /** App 内「⭐ 重要」旗标——组件侧画琥珀高亮 */
-  important?: boolean;
-  /** 计次任务的当前值 / 目标值（单次任务恒 0/1，组件不画） */
-  count: number;
-  target: number;
-  /** 截止日 YYYY-MM-DD（v2）；daysLeft = 距截止几天（0=今天截止，负=已逾期） */
-  deadline?: string;
-  daysLeft?: number;
-}
-
-/** 最紧迫的一件 BIG DEAL（未收官里截止日最近的） */
-export interface WidgetAgendaDeal {
-  title: string;
-  /** 步骤进度 */
-  done: number;
-  total: number;
-  /** 距截止还有几天（0=今天截止，负=已过期）；null = 没设截止日 */
-  daysLeft: number | null;
-  /** 倒计时进度 0-100：立项日 → 截止日已流逝的时间占比；null = 没设截止日 */
-  timeUsed: number | null;
-}
 
 /** 一天的读数：今天与「明日预演」共用同一形状 */
 export interface WidgetDayView {
@@ -83,11 +58,12 @@ export interface WidgetDayView {
   monthEn: string;
   weekdayEn: string;
   /**
-   * id 是给原生侧找图用的：小组件按 `assets/public/tarot/p3/<id>.webp` 直接读牌面原图
+   * id 是给原生侧找图用的：小组件按 `assets/public/tarot/<tarotSet>/<id>.webp` 直接读牌面原图
    * （用户口径「抽完的塔罗牌就对应图片文件」）。小阿卡纳没有配图，原生侧读不到就退回
    * 程序化卡面——和 Web 端 tarotArtUrl 的兜底口径一致。明日预演里恒为 null（明天还没抽）。
    */
   tarot: { id: string; name: string; roman: string; reversed: boolean } | null;
+  /** 做完几件 / 一共几件：和首页今日任务同一个数 */
   todos: { done: number; total: number };
   moon: { name: string; illum: number; phase: number };
   /** 最近 HEAT_DAYS 天每天的记录条数（旧 → 新） */
@@ -101,12 +77,8 @@ export interface WidgetDayView {
   streak: number;
   /** 今日运势（首页「今日仪式」已经显示的那一档）；明日预演里恒为 null */
   fortune: { label: string; accent: string } | null;
-  /**
-   * 「清单」组件（V2.7）：未完成任务明细 + BIG DEAL 倒计时。
-   * 唯一带任务标题的字段——隐私口径见文件头注释的 V2.7 例外说明。
-   * left = 未完成任务总数（可能多于 items 长度，组件画「还有 N 项」用）。
-   */
-  agenda: { items: WidgetAgendaItem[]; left: number; deal: WidgetAgendaDeal | null };
+  /** 「清单」组件的内容（见 utils/widgetAgenda） */
+  agenda: WidgetAgenda;
   /**
    * 「月历」组件（第 38 批 g）：这一天所在自然月的按日数字（见 utils/widgetMonth）。
    * 放在一天的读数里而不是整份共用——月底那天的「明日预演」要带的是**下个月**。
@@ -122,6 +94,10 @@ export interface WidgetSnapshot extends WidgetDayView {
   at: number;
   /** 明日预演（见文件头） */
   next: WidgetDayView;
+  /** 再往后几天的清单（见文件头），从后天起按日子排 */
+  ahead: Array<Pick<WidgetDayView, 'dateKey' | 'todos' | 'agenda' | 'card'>>;
+  /** 桌面上勾的、已经数进这份快照里的那几下：原生那边还没来得及销账的话，别再叠一遍（第 38 批 jj） */
+  ticked: string[];
   /**
    * 五项属性的等级 + 该档满级。**只放数字、不放属性名**——
    * 属性名是用户自己起的，可能带私人色彩，而组件是摊在桌面上给旁人看的。
@@ -137,125 +113,81 @@ export interface WidgetSnapshot extends WidgetDayView {
    * both=今天都完成了；none=都还没动
    */
   pact: { partner: string; title: string; state: 'nudged' | 'partnerDone' | 'mineDone' | 'both' | 'none' } | null;
+  /** 「逆境试炼」开着没有：安卓常驻通知上那个「开始试炼」按它放不放（第 38 批 ii） */
+  trial: boolean;
   /** 夜间模式：组件读不到 CSS，只能跟着快照走（红频道永远 false：它本来就不进夜间） */
   dark: boolean;
   channel: 'p3' | 'p4' | 'p5' | 'neutral';
-  /** 强调色 hex（原生侧描边/进度条用） */
+  /** 皮肤（第 38 批 hh）：组件的配色和造型按它挑；旧快照没有这一项时原生侧按 channel 猜 */
+  skin: ThemeType;
+  /** 牌面用哪一套（与星象页同一个口径，见 constants/tarotArt.tarotSetOf） */
+  tarotSet: TarotArtSet;
+  /** 强调色 hex（自定义主题整块组件的主色；其余皮肤原生侧自己有整套配色） */
   accent: string;
 }
 
 /** 月相读数统一到 utils/moonPhase（第 6 轮） */
 const moonOf = moonPhaseOf;
 
-/** 频道 → 强调色。与各频道 CSS 变量同值，硬编在这里是因为原生侧读不到 CSS。 */
-const ACCENT: Record<WidgetSnapshot['channel'], string> = {
-  p5: '#c00008',
-  p4: '#f9a11b',
-  p3: '#1b57ff',
-  neutral: '#6366f1',
+/** 皮肤 → 强调色。与各皮肤 CSS 变量同值，硬编在这里是因为原生侧读不到 CSS。 */
+const ACCENT: Record<ThemeType, string> = {
+  red: '#c00008',
+  yellow: '#f9a11b',
+  blue: '#1b57ff',
+  pink: '#e11d74',
+  custom: '#6366f1',
 };
 
 const DAY_MS = 86400000;
-const midnightOf = (key: string): number => new Date(key + 'T00:00:00').getTime();
-const daysBetween = (fromKey: string, toKey: string): number => Math.round((midnightOf(toKey) - midnightOf(fromKey)) / DAY_MS);
 
-/**
- * 截止日排序（用户批注：多条截止日要有取舍规则）：
- * 重要 → 逾期 / 今天截止 → 三天内 → 其余按剩余天数（没截止日的排最后），同档保持原顺序。
- */
-export function agendaRank(it: { important?: boolean; daysLeft?: number }): number {
-  const d = it.daysLeft;
-  const tier = d === undefined ? 3 : d <= 0 ? 0 : d <= 3 ? 1 : 2;
-  // 同档内按剩余天数升序：逾期越久越靠前，然后今天截止，然后剩得少的
-  const within = d === undefined ? 99 : Math.max(-49, Math.min(49, d)) + 49;
-  return (it.important ? 0 : 1) * 1000 + tier * 100 + within;
+/** 清单往后带几天（连今天） */
+const AGENDA_DAYS = 7;
+
+/** 一次快照里各天共用的几样：完成记录按任务分好、今天各条是几点做完的 */
+interface Shared { today: string; pacts: CoopPact[]; rowsOf: (id: string) => TodoCompletion[]; doneAt: Map<string, number> }
+
+function sharedOf(pacts: CoopPact[], today: string): Shared {
+  const { todoCompletions, activities } = useAppStore.getState();
+  const doneAt = new Map<string, number>();
+  for (const a of activities) {
+    const at = new Date(a.date).getTime();
+    if (a.method === 'todo' && toLocalDateKey(new Date(at)) === today) doneAt.set(a.description, Math.max(at, doneAt.get(a.description) ?? 0));
+  }
+  return { today, pacts, rowsOf: rowsByTodo(todoCompletions), doneAt };
 }
 
-/** 某一天该做的任务（与 store.getDueTodosToday 同一套过滤，只是日期可指定） */
-function dueTodosOn(todos: Todo[], dateKey: string, weekday: number): Todo[] {
-  return todos.filter(t =>
-    t.isActive &&
-    !t.archivedAt &&
-    !t.isBigDeal &&
-    (!t.startDate || t.startDate <= dateKey) &&
-    (!t.weekdays || t.weekdays.length === 0 || t.weekdays.includes(weekday)),
-  );
-}
-
-/**
- * 算某一天的读数。today=true 用 store 的今日口径（进度 / 塔罗 / 运势）；
- * 明日预演：进度从零起（长期累计任务沿用今天的累计）、塔罗与运势为空、剩 N 天减一。
- */
-function buildDayView(date: Date, isToday: boolean): WidgetDayView {
+/** 清单和宣告卡：往后每一天都要的两样 */
+function buildListDay(date: Date, sh: Shared): Pick<WidgetDayView, 'dateKey' | 'todos' | 'agenda' | 'card'> {
   const s = useAppStore.getState();
   const dateKey = toLocalDateKey(date);
-  const weekday = date.getDay();
+  // 宣告卡：钉在首页那张优先，否则取第一张未归档的。
+  // terminal 是退役的终端任务卡存表残留（TASKS_MERGE_PRD 批5），全 App 都按 !terminal 过滤
+  const cards = s.callingCards.filter(c => !c.archived && !c.terminal);
+  const hero = cards.find(c => c.pinned) ?? cards[0] ?? null;
+  const prog = hero ? s.getCallingCardProgress(hero.id) : null;
+  return {
+    dateKey,
+    ...buildAgendaDay({ todos: s.todos, rowsOf: sh.rowsOf, pacts: sh.pacts, day: dateKey, today: sh.today, doneAt: t => sh.doneAt.get(todoDoneText(t.title)) ?? 0 }),
+    card: hero && prog
+      ? {
+        title: cut(hero.title, 40), percent: Math.round((prog.overallProgress ?? 0) * 100),
+        daysLeft: hero.targetDate ? daysBetween(dateKey, hero.targetDate) : null, mode: hero.mode ?? 'both',
+      }
+      : null,
+  };
+}
+
+/**
+ * 算某一天的读数。今天用 store 的今日口径（进度 / 塔罗 / 运势）；
+ * 明日预演：进度从零起（长期累计任务沿用今天的累计）、塔罗与运势为空、剩 N 天减一。
+ */
+function buildDayView(date: Date, sh: Shared): WidgetDayView {
+  const s = useAppStore.getState();
+  const list = buildListDay(date, sh);
 
   // 塔罗：只认当天这一张（组件上写着"今日塔罗"）；预演里恒空
-  const dd = isToday && s.dailyDivination && s.dailyDivination.date === dateKey ? s.dailyDivination : null;
+  const dd = list.dateKey === sh.today && s.dailyDivination?.date === list.dateKey ? s.dailyDivination : null;
   const card = dd ? TAROT_BY_ID[dd.cardId] : undefined;
-
-  const due = isToday ? s.getDueTodosToday() : dueTodosOn(s.todos, dateKey, weekday);
-  const progressOf = (t: Todo) => {
-    const p = s.getTodayTodoProgress(t.id);
-    if (isToday) return p;
-    // 明天：计次 / 单次从零起；长期任务的累计不会因为过夜清零
-    const count = t.isLongTerm ? p.count : 0;
-    return { count, isComplete: count >= p.target, target: p.target };
-  };
-  const withProgress = due.map(t => ({ t, p: progressOf(t) }));
-  const done = withProgress.filter(x => x.p.isComplete).length;
-
-  // 「清单」明细：未完成的排前面给组件，重要 → 逾期 / 今天截止 → 三天内 → 其余（与首页排序同口径）
-  const unfinished = withProgress
-    .filter(x => !x.p.isComplete)
-    .map(x => ({
-      ...x,
-      daysLeft: x.t.deadline ? daysBetween(dateKey, x.t.deadline) : undefined,
-    }))
-    .sort((a, b) => agendaRank({ important: a.t.important, daysLeft: a.daysLeft }) - agendaRank({ important: b.t.important, daysLeft: b.daysLeft }));
-  const agendaItems: WidgetAgendaItem[] = unfinished.slice(0, AGENDA_MAX).map(x => ({
-    title: cut(x.t.title, AGENDA_TITLE_MAX),
-    ...(x.t.important ? { important: true } : {}),
-    count: x.p.count,
-    target: x.p.target,
-    ...(x.t.deadline ? { deadline: x.t.deadline, daysLeft: x.daysLeft } : {}),
-  }));
-
-  // BIG DEAL：未收官的里挑最紧迫的一件——截止日最近优先，没设截止日的排后，再按立项先后
-  const deals = s.todos
-    .filter(t => t.isBigDeal && t.isActive && !t.archivedAt && !t.clearedActivityId)
-    .sort((a, b) => {
-      const da = a.deadline ?? '9999-99-99';
-      const db = b.deadline ?? '9999-99-99';
-      if (da !== db) return da < db ? -1 : 1;
-      return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-    });
-  let agendaDeal: WidgetAgendaDeal | null = null;
-  if (deals[0]) {
-    const d0 = deals[0];
-    const steps = d0.steps ?? [];
-    let daysLeft: number | null = null;
-    let timeUsed: number | null = null;
-    if (d0.deadline) {
-      const today0 = midnightOf(dateKey);
-      const dl = midnightOf(d0.deadline);
-      daysLeft = Math.round((dl - today0) / DAY_MS);
-      // 倒计时进度：立项日 → 截止日已流逝比例。当天立项当天截止按用满算
-      const born = midnightOf(toLocalDateKey(new Date(d0.createdAt)));
-      const spanDays = Math.round((dl - born) / DAY_MS);
-      timeUsed = spanDays <= 0
-        ? 100
-        : Math.max(0, Math.min(100, Math.round(((today0 - born) / DAY_MS) / spanDays * 100)));
-    }
-    agendaDeal = {
-      title: cut(d0.title, AGENDA_TITLE_MAX),
-      done: steps.filter(st => st.done).length,
-      total: steps.length,
-      daysLeft,
-      timeUsed,
-    };
-  }
 
   // 热力图：先按日期 key 计数再展开成定长数组，避免 O(天数 × 活动数)；以 date 为最后一格
   const counts = new Map<string, number>();
@@ -268,31 +200,19 @@ function buildDayView(date: Date, isToday: boolean): WidgetDayView {
     heat.push(counts.get(toLocalDateKey(new Date(date.getTime() - i * DAY_MS))) ?? 0);
   }
 
-  // 宣告卡：钉在首页那张优先，否则取第一张未归档的。
-  // terminal 是退役的终端任务卡存表残留（TASKS_MERGE_PRD 批5），全 App 都按 !terminal 过滤
-  const cards = s.callingCards.filter(c => !c.archived && !c.terminal);
-  const hero = cards.find(c => c.pinned) ?? cards[0] ?? null;
-  const prog = hero ? s.getCallingCardProgress(hero.id) : null;
-  const cardDaysLeft = hero?.targetDate ? daysBetween(dateKey, hero.targetDate) : null;
-
   return {
-    dateKey,
+    ...list,
     day: String(date.getDate()).padStart(2, '0'),
     monthEn: date.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
     weekdayEn: date.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase(),
     tarot: card ? { id: card.id, name: card.name, roman: card.roman ?? String(card.number), reversed: dd?.orientation === 'reversed' } : null,
-    todos: { done, total: due.length },
     moon: moonOf(date),
     heat,
-    card: hero && prog
-      ? { title: cut(hero.title, 40), percent: Math.round((prog.overallProgress ?? 0) * 100), daysLeft: cardDaysLeft, mode: hero.mode ?? 'both' }
-      : null,
     // 明天零点的连续天数：今天有记录 → 链还在；今天没记 → 到明天就断了
     streak: calcCurrentStreak(streakDates(s.activities), date),
     fortune: dd?.fortune
       ? { label: FORTUNE_META[dd.fortune].label, accent: FORTUNE_META[dd.fortune].accent }
       : null,
-    agenda: { items: agendaItems, left: unfinished.length, deal: agendaDeal },
     month: buildWidgetMonth(date, counts, s.todos),
   };
 }
@@ -321,11 +241,13 @@ function buildPact(pacts: CoopPact[], todayKey: string): WidgetSnapshot['pact'] 
 export function buildWidgetSnapshot(pacts: CoopPact[] = []): WidgetSnapshot {
   const s = useAppStore.getState();
   const now = new Date();
-  const today = buildDayView(now, true);
-  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
-  const next = buildDayView(tomorrow, false);
+  const later = (n: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n, 0, 0, 0);
+  const sh = sharedOf(pacts, toLocalDateKey(now));
+  const today = buildDayView(now, sh);
+  const weekAgo = toLocalDateKey(later(-AGENDA_DAYS - 1));
 
-  const channel = themeToChannel(s.user?.theme);
+  const skin: ThemeType = s.user?.theme ?? 'blue';
+  const channel = themeToChannel(skin);
 
   // 名片状态：预设 emoji + 标签，24 小时后过期（原生侧到点自己收）
   let status: WidgetSnapshot['status'] = null;
@@ -340,15 +262,20 @@ export function buildWidgetSnapshot(pacts: CoopPact[] = []): WidgetSnapshot {
     ...today,
     v: 2,
     at: Date.now(),
-    next,
+    next: buildDayView(later(1), sh),
+    ahead: Array.from({ length: AGENDA_DAYS - 2 }, (_, i) => buildListDay(later(i + 2), sh)),
+    ticked: s.todoCompletions.flatMap(c => (c.tick && c.date >= weekAgo ? [c.tick] : [])),
     levels: s.attributes.slice(0, 5).map(a => a.level),
     maxLevel: Math.max(1, s.settings.levelThresholds?.length ?? 5),
     status,
     pact: buildPact(pacts, today.dateKey),
+    trial: s.settings.trialEnabled !== false,
     // 红频道本来就不进夜间（ui/channel.syncDarkClass 同一条规则）：组件也不该自己变黑
     dark: !!s.settings.darkMode && channel !== 'p5',
     channel,
-    accent: channel === 'neutral' ? (s.settings.customThemeColor || ACCENT.neutral) : ACCENT[channel],
+    skin,
+    tarotSet: tarotSetOf(channel, s.settings.customTarotSet),
+    accent: skin === 'custom' ? (s.settings.customThemeColor || ACCENT.custom) : ACCENT[skin],
   };
 }
 
@@ -363,7 +290,7 @@ let pushTimer: ReturnType<typeof setTimeout> | null = null;
  * 失败一律吞掉：小组件是锦上添花，任何原生异常都不该冒泡到正常使用路径上。
  */
 export function pushWidgetSnapshot(): Promise<void> {
-  if (!isNative()) return Promise.resolve();
+  if (!widgetSupported()) return Promise.resolve();
   return new Promise(resolve => {
     if (pushTimer) clearTimeout(pushTimer);
     pushTimer = setTimeout(() => {
@@ -373,9 +300,9 @@ export function pushWidgetSnapshot(): Promise<void> {
   });
 }
 
-/** 立刻推（切到后台时用：等不了 300ms） */
-export async function pushWidgetSnapshotNow(): Promise<void> {
-  if (!isNative()) return;
+/** 立刻推（切到后台时用：等不了 300ms）。always = 没变化也推：桌面上勾的刚算进来，原生要等到一份新的才删掉它们 */
+export async function pushWidgetSnapshotNow({ always = false } = {}): Promise<void> {
+  if (!widgetSupported()) return;
   try {
     if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
     let pacts: CoopPact[] = [];
@@ -386,13 +313,11 @@ export async function pushWidgetSnapshotNow(): Promise<void> {
     const snap = buildWidgetSnapshot(pacts);
     // at 每次都不同，比对时要摘掉，否则永远"有变化"
     const fingerprint = JSON.stringify({ ...snap, at: 0 });
-    if (fingerprint === lastPushed) return;
+    if (fingerprint === lastPushed && !always) return;
     lastPushed = fingerprint;
-
-    const { registerPlugin } = await import('@capacitor/core');
-    const VelvetWidget = registerPlugin<{ push(o: { json: string }): Promise<void> }>('VelvetWidget');
-    await VelvetWidget.push({ json: JSON.stringify(snap) });
+    await pushSnapshot(JSON.stringify(snap));
   } catch {
+    lastPushed = ''; // 没推成的不算推过，下回照推
     /* 没装插件 / 旧版原生包 / 权限异常 —— 静默 */
   }
 }

@@ -6,7 +6,8 @@
  *   - Markdown：笔记软件（Obsidian / Notion…）或打印，按天排好。
  * 只出不进——这些文件不能再导回来。
  *
- * 这个文件全是纯函数（吃数组、吐文本），方便单测；读库 / 下载 / 分享在 services/readableExport。
+ * 这个文件全是纯函数（吃数组、吐文本），方便单测；试炼 / 塔罗 / 愿望与倒计时三张表在 readableExportPlay；
+ * 读库 / 下载 / 分享在 services/readableExport。
  * 时间一律按本机时区写（和 App 里看到的一致）。
  */
 import type { Activity, AttributeId, LedgerEntry, NavigatorMessageRow, PeriodSummary, Todo, TodoCompletion } from '@/types';
@@ -28,18 +29,18 @@ export interface ExportFile {
 
 // ── 日期 ────────────────────────────────────────────────────────────────────
 
-const p2 = (n: number): string => String(n).padStart(2, '0');
+export const p2 = (n: number): string => String(n).padStart(2, '0');
 /** 本地日期键 YYYY-MM-DD */
 export const dayKey = (d: Date): string => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
-const hhmm = (d: Date): string => `${p2(d.getHours())}:${p2(d.getMinutes())}`;
-const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+export const hhmm = (d: Date): string => `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+export const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 /** Date / ISO 字符串 / 毫秒 → Date；读不出来的给 null（从备份恢复过的老数据里，日期字段偶尔是字符串） */
-const asDate = (v: unknown): Date | null => {
+export const asDate = (v: unknown): Date | null => {
   const d = v instanceof Date ? v : typeof v === 'string' || typeof v === 'number' ? new Date(v) : null;
   return d && !Number.isNaN(d.getTime()) ? d : null;
 };
-const isKey = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
-const dateOnly = (v: unknown): string => {
+export const isKey = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+export const dateOnly = (v: unknown): string => {
   const d = asDate(v);
   return d ? dayKey(d) : '';
 };
@@ -97,7 +98,7 @@ const rangeSlug = (r: ExportRange, today: string): string => {
   return `${r.from ?? 'start'}_${r.to ?? today}`;
 };
 /** 文件名一律 ASCII：中文文件名在一些分享目标 / 安卓的文件 URI 里会出岔子 */
-export const exportFilename = (what: string, r: ExportRange, today: string, ext: 'csv' | 'md'): string =>
+export const exportFilename = (what: string, r: ExportRange, today: string, ext: 'csv' | 'md' | 'zip'): string =>
   `the-velvet-${what}-${rangeSlug(r, today)}.${ext}`;
 
 // ── CSV ─────────────────────────────────────────────────────────────────────
@@ -123,7 +124,7 @@ export function toCsv(header: string[], rows: CsvValue[][]): string {
   return `\uFEFF${[header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n')}\r\n`;
 }
 
-const CSV_MIME = 'text/csv;charset=utf-8';
+export const CSV_MIME = 'text/csv;charset=utf-8';
 const MD_MIME = 'text/markdown;charset=utf-8';
 
 // ── 成长记录 ────────────────────────────────────────────────────────────────
@@ -235,7 +236,8 @@ export function buildTodosCsv(o: TodosInput): ExportFile {
   const list = [...o.todos].sort((a, b) => (asDate(a.createdAt)?.getTime() ?? 0) - (asDate(b.createdAt)?.getTime() ?? 0));
   const rows = list.map((t): CsvValue[] => {
     const c = agg.get(t.id);
-    const steps = t.isBigDeal && t.steps?.length ? `${t.steps.filter((s) => s.done).length}/${t.steps.length}` : '';
+    // 不写成 1/3：表格软件会当成 1 月 3 日
+    const steps = t.isBigDeal && t.steps?.length ? `${t.steps.length} 步做完 ${t.steps.filter((s) => s.done).length} 步` : '';
     const days = t.weekdays?.length && t.weekdays.length < 7 ? all.filter((i) => t.weekdays!.includes(i)).map((i) => WEEK[i]).join(' ') : '';
     return [
       t.title, todoStatus(t, o.today), todoMode(t), o.names[t.attribute] ?? t.attribute, t.points,

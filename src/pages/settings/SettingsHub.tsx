@@ -13,6 +13,7 @@ import { resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import { useNavigatorStore } from '@/store/navigator';
 import { residentSupported } from '@/utils/nativeResident';
 import { inBrowserTab } from '@/utils/installPrompt';
+import { takeSettingsSection } from '@/utils/settingsUi';
 import { P3RPage, P3R, slantClip } from '@/components/p3r/kit';
 import { P5RPage, P5R, P5_TITLE_FONT, P5Rough, P5Star } from '@/components/p5r/kit';
 import { P4Flower } from '@/ui/p4Kit';
@@ -88,8 +89,9 @@ const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string; label:
   { sectionId: 'notifications', rowId: 'notifAIVoice', label: '让助手来写提醒文案', keys: '提醒 文案 助手 口吻' },
   { sectionId: 'notifications', rowId: 'navigatorPushNotif', label: '助手会主动找你', keys: '主动 推送 通知' },
   { sectionId: 'notifications', rowId: 'aiJobDoneNotify', label: 'AI 写完了提醒你', keys: '写完 后台 提醒' },
-  { sectionId: 'notifications', rowId: 'residentMode', label: '常驻模式', keys: '常驻 后台 保活 推送 收不到 送达 通知栏 被杀', when: residentSupported },
-  { sectionId: 'notifications', rowId: 'deliveryCheck', label: '送达体检', keys: '送达 体检 自启动 电池优化 省电 精确闹钟 收不到 测试提醒', when: residentSupported },
+  { sectionId: 'notifications', rowId: 'deliveryCheck', label: '提醒能不能准时到', keys: '送达 体检 自启动 电池优化 省电 准点 精确闹钟 收不到 测试提醒 通知权限', when: residentSupported },
+  { sectionId: 'notifications', rowId: 'watch', label: '后台存活', keys: '后台 保活 常驻 自启动 收不到 被杀 推送', when: residentSupported },
+  { sectionId: 'notifications', rowId: 'resident', label: '常驻通知栏', keys: '常驻 后台 保活 通知栏 记一句 收不到 被杀 推送', when: residentSupported },
   { sectionId: 'notifications', rowId: 'todoAutoCalendar', label: '自动加到日历', keys: '日历 截止 任务 自动' },
   { sectionId: 'growth', rowId: 'countercurrentEnabled', label: '逆流', keys: '逆流 衰减 预警' },
   { sectionId: 'growth', rowId: 'attributeNames', label: '属性名称', keys: '属性 名字 知识 胆量 灵巧 温柔 魅力' },
@@ -220,6 +222,11 @@ export const SettingsHub = () => {
     scrollRootTop(anim);
   };
   const back = () => { setActive(null); setAiJump(false); scrollRootTop(false); };
+  // 从别处直达某一块（第 38 批 dd，成长总结的「去配 AI 服务」）
+  useEffect(() => {
+    const to = takeSettingsSection();
+    if (to) { setAiJump(to === 'ai'); setActive(to); }
+  }, []);
 
   const hits: SearchHit[] = useMemo(() => {
     const q = query.trim().toLowerCase();

@@ -1,0 +1,190 @@
+/* 成长总结弹窗（第 38 批 dd）
+   颜色、形状全走 .lk 那张按皮肤换的变量表（ledger/ui/ledger-ui.css），这里只排版，
+   和各皮肤自己的一两处讲究。老安卓 WebView：不用 color-mix / clamp / aspect-ratio。 */
+
+/* ═════════ 头一页 ═════════ */
+.sm-home { display: flex; flex-direction: column; gap: 16px; }
+.sm-home .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 11px; }
+.sm-home .step { display: flex; align-items: center; min-width: 0; color: var(--lk-ink); }
+.sm-home .step b { font-size: 15.5px; font-weight: 800; white-space: nowrap; }
+.sm-home .step button { display: grid; place-items: center; flex: none; width: 34px; height: 38px; color: var(--lk-sub); transition: transform 0.14s ease; }
+.sm-home .step button:not(:disabled):active { transform: scale(0.86); }
+.sm-home .step button:last-child { margin-right: -8px; }
+.sm-home .step button:disabled { opacity: 0.28; }
+
+/* 这一期的数 */
+.sm-home .wk { padding: 15px 17px 13px; }
+.sm-home .wk > .in { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 10px; min-height: 66px; }
+.sm-home .nums { display: flex; gap: 15px; }
+.sm-home .nums b { display: block; font-size: 25px; line-height: 28px; color: var(--lk-ink); }
+.sm-home .nums b.cn { font-size: 20px; font-weight: 900; }
+.sm-home .nums i, .sm-home .bars i { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--lk-sub); white-space: nowrap; }
+.sm-home .bars { display: flex; align-items: flex-end; gap: 4px; margin-left: auto; }
+.sm-home .bars > span { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 14px; }
+.sm-home .bars u { display: block; width: 9px; background: var(--sm-bar, var(--lk-track)); text-decoration: none; transform-origin: 50% 100%; animation: sm-grow 0.36s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards; }
+.sm-home .bars u.top1 { background: var(--sm-top, var(--lk-accent)); }
+.sm-home .bars u.zero { opacity: 0.75; }
+.sm-home .bars i { font-size: 10px; line-height: 1; }
+.sm-home .bars .fut { opacity: 0.45; }
+/* 一个月：一天一根细的，底下只标头尾和 10、20 */
+.sm-home .bars.m { position: relative; gap: 1px; padding-bottom: 14px; }
+.sm-home .bars.m > span { position: relative; width: 3px; }
+.sm-home .bars.m u { width: 3px; }
+.sm-home .bars.m i { position: absolute; top: 100%; left: 50%; margin-top: 4px; transform: translateX(-50%); }
+.sm-home .wk > .none { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-height: 66px; }
+.sm-home .none b { font-size: 16.5px; font-weight: 900; color: var(--lk-ink); }
+.sm-home .none i { font-style: normal; font-size: 12.5px; line-height: 1.5; color: var(--lk-sub); }
+.sm-home .had { margin: 3px 0 -8px; }
+
+/* 谁来写 */
+.sm-home .lb { display: flex; align-items: baseline; gap: 9px; margin-bottom: 8px; min-width: 0; }
+.sm-home .lb > .lk-lbl { flex: none; }
+.sm-home .lb > b { flex: none; max-width: 60%; font-size: 14.5px; font-weight: 900; color: var(--lk-ink); }
+.sm-home .lb > i { font-style: normal; font-size: 12px; color: var(--lk-sub); }
+.sm-home .who { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.sm-home .who button { --bg: var(--lk-chip); --r: 14px; --c: var(--lk-c-tile); display: grid; place-items: center; height: 48px; font-size: 22px; line-height: 1; color: var(--lk-ink); transition: transform 0.16s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.sm-home .who button:active { transform: scale(0.9); }
+.sm-home .who button[aria-checked="true"], .sm-home .who button.on { --bg: var(--sm-on, var(--lk-accent)); color: var(--sm-on-ink, var(--lk-on)); }
+.sm-home .who .more { --bg: transparent; color: var(--lk-sub); }
+.sm-home .others { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 10px; }
+.sm-home .deep { margin-top: 7px; }
+.sm-home .sw { margin-top: -6px; }
+.sm-foot { display: flex; flex-direction: column; gap: 8px; }
+.sm-foot .lk-fine { text-align: center; }
+
+/* ═════════ 一行一封 ═════════ */
+.sm-row { display: flex; align-items: center; gap: 12px; flex: 1 1 0; min-width: 0; width: 100%; text-align: left; color: var(--lk-ink); }
+.lk .sm-row.lk-card { min-height: 64px; padding: 9px 15px 9px 16px; }
+.sm-row .em { flex: none; display: grid; place-items: center; width: 30px; font-size: 23px; line-height: 1; color: var(--lk-sub); }
+.sm-row .tx { flex: 1 1 0; min-width: 0; }
+.sm-row .tx b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16.5px; font-weight: 900; line-height: 1.3; }
+.sm-row .tx i { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; font-size: 12.5px; font-weight: 700; color: var(--lk-sub); }
+.sm-row .k { flex: none; font-size: 13px; font-weight: 800; color: var(--lk-mute); }
+.sm-row .go { flex: none; color: var(--lk-mute); }
+.sm-tag { --bg: var(--lk-accent); --r: 9px; --c: var(--lk-c-chip); flex: none; padding: 3px 10px; font-size: 11.5px; font-weight: 800; line-height: 1.5; color: var(--lk-on); white-space: nowrap; }
+
+.sm-list section { display: flex; flex-direction: column; gap: 9px; }
+.sm-list section + section { margin-top: 18px; }
+.sm-list .yr { margin: 0 0 -1px 2px; }
+.sm-list .it > .lk-fine { margin: 5px 0 0 2px; }
+.sm-tidy { display: flex; align-items: center; gap: 8px; }
+.lk .sm-tidy.lk-card { min-height: 64px; padding: 9px 10px 9px 16px; }
+.sm-tidy .del { --r: 11px; --c: var(--lk-c-chip); --bg: transparent; display: grid; place-items: center; flex: none; min-width: 48px; height: 42px; padding: 0 12px; font-size: 13.5px; font-weight: 900; color: var(--lk-bad); }
+.sm-tidy .del.on { --bg: var(--lk-del); color: #ffffff; }
+.sm-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 210px; color: var(--lk-mute); text-align: center; }
+.sm-empty b { margin-top: 6px; font-size: 16.5px; font-weight: 900; color: var(--lk-ink); }
+.sm-empty i { font-style: normal; font-size: 13px; color: var(--lk-sub); }
+
+/* ═════════ 看信 ═════════ */
+.sm-view { display: flex; flex-direction: column; gap: 14px; }
+/* 正在写：先把面板撑开，字长出来的时候不会顶着整张面板往上爬 */
+.sm-view.job { min-height: 50vh; }
+.sm-strip { position: relative; display: flex; align-items: baseline; gap: 15px; padding-bottom: 11px; font-size: 13px; font-weight: 700; color: var(--lk-sub); }
+.sm-strip::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--lk-line); }
+.sm-strip b { font-size: 21px; color: var(--lk-accent); }
+.sm-strip .sm-tag { --bg: var(--lk-chip); align-self: center; margin-left: auto; color: var(--lk-chip-ink); }
+/* 在写的时候，底下那条线上有一截墨在走 */
+.sm-strip.writing { overflow: hidden; }
+.sm-strip.writing::after { content: ''; position: absolute; left: 0; bottom: 0; width: 34%; height: 2px; background: var(--lk-accent); animation: sm-ink 1.7s cubic-bezier(0.5, 0.1, 0.4, 0.95) infinite; }
+
+.lk .sm-letter { font-size: 15px; line-height: 1.85; color: var(--lk-ink); word-wrap: break-word; }
+.lk .sm-letter p { margin: 0 0 10px; }
+.lk .sm-letter :is(.md-h1, .md-h2, .md-h3) { margin: 16px 0 5px; font-family: inherit; font-size: 16.5px; font-weight: 900; line-height: 1.5; color: var(--sm-head, var(--lk-accent)); }
+.lk .sm-letter > :first-child { margin-top: 0; }
+.lk .sm-letter > :last-child { margin-bottom: 0; }
+.lk .sm-letter :is(ul, ol) { margin: 6px 0 10px 20px; }
+.lk .sm-letter li { margin: 3px 0; }
+.lk .sm-letter .md-quote { margin: 10px 0; padding: 0 0 0 12px; border-left: 3px solid var(--lk-accent); font-style: normal; color: var(--lk-sub); }
+.lk .sm-letter .md-hr { margin: 14px 0; border-top: 1px solid var(--lk-line); }
+.lk .sm-letter .md-speaker { color: var(--sm-head, var(--lk-accent)); }
+.lk .sm-letter .md-table-wrap { margin: 12px 0; }
+.lk .sm-letter :is(.md-table th, .md-table td) { padding: 7px 9px; border: 0; border-bottom: 1px solid var(--lk-line); font-size: 13px; line-height: 1.5; color: var(--lk-ink); }
+.lk .sm-letter .md-table th { background: var(--sm-th, var(--lk-chip)); font-weight: 800; }
+.lk .sm-letter .md-table td { background: transparent !important; }
+.lk .sm-letter.writing > :is(p, h1, h2, h3):last-child::after,
+.lk .sm-letter.writing > :is(ul, ol):last-child > li:last-child::after {
+  content: ''; display: inline-block; width: 2px; height: 1.05em; margin-left: 3px; vertical-align: -0.16em; background: var(--lk-accent); animation: sm-blink 1.05s steps(1) infinite;
+}
+.sm-wait { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; flex: 1 1 auto; padding: 22px 0; text-align: center; }
+.sm-foot-note { font-size: 12px; color: var(--lk-mute); }
+
+/* 接着问 */
+.sm-rounds { display: flex; flex-direction: column; gap: 18px; padding-top: 4px; }
+.sm-rounds .one { display: flex; flex-direction: column; gap: 10px; }
+.sm-rounds .q { --bg: var(--lk-tint); --r: 14px; --c: var(--lk-c-btn); align-self: flex-end; max-width: 86%; padding: 9px 16px; font-size: 14px; font-weight: 700; line-height: 1.55; color: var(--lk-tint-ink); word-wrap: break-word; }
+.sm-rounds .dots { display: flex; gap: 6px; height: 28px; align-items: center; }
+.sm-rounds .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--lk-accent); animation: sm-dot 1.1s ease-in-out infinite; }
+.sm-rounds .dots i:nth-child(2) { animation-delay: 0.16s; }
+.sm-rounds .dots i:nth-child(3) { animation-delay: 0.32s; }
+.sm-ask { display: flex; flex-direction: column; gap: 6px; }
+.sm-ask > .ask { display: flex; align-items: baseline; gap: 8px; min-width: 0; min-height: 26px; font-size: 13px; color: var(--lk-sub); }
+.sm-ask > .ask b { flex: none; font-weight: 900; color: var(--lk-ink); }
+.sm-ask .lk-field { padding-right: 5px; }
+.sm-ask .lk-field input { flex: 1 1 0; }
+.sm-ask .send { display: grid; place-items: center; flex: none; width: 42px; height: 42px; color: var(--lk-accent); }
+.sm-ask .send:disabled { color: var(--lk-mute); }
+.sm-ask .lk-field .send svg { color: inherit; }
+.sm-why { padding: 3px 0; text-align: center; }
+
+/* ═════════ 各皮肤自己的讲究 ═════════ */
+:root[data-ui-channel="p3"] :is(.sm-home .nums b, .sm-strip b) { font-style: italic; }
+:root[data-ui-channel="p3"] .sm-home .bars:not(.m) u { width: 12px; clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); }
+:root[data-ui-channel="p3"] :is(.sm-home .who button, .sm-tag, .sm-tidy .del, .sm-rounds .q) { --r: 0; }
+:root[data-ui-channel="p3"] .sm-rounds .dots i { border-radius: 0; clip-path: polygon(2px 0, 100% 0, calc(100% - 2px) 100%, 0 100%); }
+
+:root[data-ui-channel="p4"] .sm-home .bars u { border-radius: 5px 5px 0 0; }
+:root[data-ui-channel="p4"] .sm-home .bars.m u { border-radius: 1.5px 1.5px 0 0; }
+:root[data-ui-channel="p4"]:not(.dark) .sm-home { --sm-on: #131313; --sm-on-ink: #ffd900; }
+:root[data-ui-channel="p4"] .sm-home .who button:not(.more) { --sh: 0 2px 0 var(--lk-edge); }
+:root[data-ui-channel="p4"] .sm-home .who button[aria-checked="true"] { --sh: none; }
+/* 黄皮的面板是大黄：一大段字直接压在上面晃眼，信另垫一张奶油纸 */
+:root[data-ui-channel="p4"] .lk > .sm-letter, :root[data-ui-channel="p4"] .sm-rounds .a { padding: 17px 18px; border-radius: 20px; background: var(--lk-card); box-shadow: 0 3px 0 var(--lk-edge); }
+:root[data-ui-channel="p4"]:not(.dark) .sm-letter { --sm-head: #1d4fc4; --sm-th: #ffe98f; }
+:root[data-ui-channel="p4"]:not(.dark) .sm-strip b { color: #131313; }
+:root[data-ui-channel="p4"] :is(.sm-strip.writing::after, .sm-tag) { --lk-accent: #131313; }
+:root.dark[data-ui-channel="p4"] :is(.sm-strip.writing::after, .sm-tag) { --lk-accent: #ffd900; }
+:root[data-ui-channel="p4"]:not(.dark) .sm-row .sm-tag { color: #ffd900; }
+
+:root[data-ui-channel="p5"] :is(.sm-home .who button, .sm-tag, .sm-tidy .del, .sm-rounds .q) { --r: 0; }
+:root[data-ui-channel="p5"] :is(.sm-home .nums b.cn, .sm-home .none b, .sm-home .lb > b, .sm-row .tx b, .sm-empty b, .sm-list .yr, .sm-ask .ask b, .sm-tag, .sm-tidy .del.on) { font-family: var(--lk-font-num); }
+:root[data-ui-channel="p5"] .lk .sm-letter :is(.md-h1, .md-h2, .md-h3) { font-family: var(--lk-font-num); }
+:root[data-ui-channel="p5"] .lk .sm-letter .md-table th { background: #050505; color: #f0e9df; }
+:root[data-ui-channel="p5"] .lk .sm-letter .md-table td { border-color: var(--lk-line); }
+:root[data-ui-channel="p5"] .lk .sm-letter .md-table tbody tr:last-child td { border-bottom: 2px solid #050505; }
+:root[data-ui-channel="p5"] .sm-home .who button:nth-child(odd):not(.more) { transform: rotate(-2deg); }
+:root[data-ui-channel="p5"] .sm-home .who button:nth-child(even):not(.more) { transform: rotate(1.5deg); }
+:root[data-ui-channel="p5"] .sm-rounds .dots i { border-radius: 0; }
+
+/* ═════════ 动 ═════════ */
+.sm-list .it { animation: sm-in 0.24s ease-out backwards; }
+@keyframes sm-in { from { opacity: 0; transform: translateY(9px); } }
+@keyframes sm-grow { from { transform: scaleY(0.08); } }
+@keyframes sm-ink { from { transform: translateX(-104%); } to { transform: translateX(300%); } }
+@keyframes sm-blink { 50% { opacity: 0; } }
+@keyframes sm-dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.45; } 30% { transform: translateY(-5px); opacity: 1; } }
+/* 减弱动效 / 低机能：条子、列表直接到位；「在写」的那几样留着闪，不移动 */
+:root[data-boldness="0"] :is(.sm-home .bars u, .sm-list .it) { animation: none; }
+:root[data-boldness="0"] .sm-strip.writing::after { width: 100%; animation: sm-blink 1.4s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .sm-home .bars u, .sm-list .it { animation: none; }
+  .sm-strip.writing::after { width: 100%; animation: sm-blink 1.4s steps(1) infinite; }
+  .sm-rounds .dots i { animation: none; }
+}
+
+/* 320 宽的老手机：分段、步进挤一挤 */
+@media (max-width: 345px) {
+  .sm-home .nums { gap: 11px; }
+  .sm-home .step b { font-size: 14px; }
+  .sm-home .step button { width: 28px; }
+  .sm-home .who { gap: 4px; }
+  .sm-home .bars { gap: 2px; }
+  .sm-home .bars > span { width: 11px; }
+  :root[data-ui-channel] .sm-home .bars:not(.m) u { width: 8px; }
+  .sm-home .bars.m > span, .sm-home .bars.m u { width: 2px; }
+  .sm-row { gap: 9px; }
+  .lk .sm-row.lk-card { padding: 9px 12px 9px 13px; }
+  .sm-row .em { width: 26px; font-size: 20px; }
+  .sm-row .tx b { font-size: 15px; }
+  .sm-row .go { display: none; }
+  .sm-tag { padding: 3px 7px; }
+}

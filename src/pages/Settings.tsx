@@ -26,13 +26,13 @@ import { SETTING_INFO } from '@/components/settings/settingInfo';
 import { Toggle } from '@/components/Toggle';
 import NotificationSettings from '@/components/NotificationSettings';
 import { NavigatorSettings } from '@/components/navigator/NavigatorSettings';
-import { usesNewSettingsUi } from '@/utils/settingsUi';
+import { takeSettingsSection, usesNewSettingsUi } from '@/utils/settingsUi';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { getLayoutModeVersion, setSidebarEnabled, sidebarEnabled, sidebarSettingVisible, subscribeLayoutMode } from '@/ui/layoutMode';
 import { useInstallEntry } from '@/components/install/useInstallEntry';
 import { Btn } from '@/pages/settings/kit';
-import { BottomNavPicker } from '@/components/settings/BottomNavPicker';
+import { NavEditor } from '@/components/nav/NavEditor';
 import { useBoldness } from '@/utils/boldness';
 import { P3R, P3RPage, GhostWords, P3PageHeader } from '@/components/p3r/kit';
 import { P5R, P5_TITLE_FONT, roughQuad, P5Collage, P5Rough, P5Star, P5RPage, P5AttrGlyph, P5Btn } from '@/components/p5r/kit';
@@ -567,6 +567,15 @@ export const Settings = () => {
       document.querySelector('[data-settings-section="ai"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 80);
   };
+  // 从别处直达某一块（第 38 批 dd，成长总结的「去配 AI 服务」）：分区名是按新版记的，换成这一页的
+  useEffect(() => {
+    const to = takeSettingsSection();
+    if (!to) return;
+    if (to === 'ai') { jumpToAIService(); return; }
+    const id = ({ appearance: 'theme', display: 'theme', growth: 'personalize', play: 'personalize', summary: 'summary', assistant: 'navigator', notifications: 'notifications' } as const)[to];
+    setActiveSection(id);
+    window.setTimeout(() => { document.querySelector(`[data-settings-section="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
+  }, []);
   // P3R（蓝频道）：p3-settings-reference-v2 形态
   const p3 = useUiChannel() === 'p3';
   // P5R（红频道）：p5-settings-flat-newsprint-v1 形态（壳层 + 毯式 .p5-reskin）
@@ -1276,10 +1285,11 @@ export const Settings = () => {
                       />
                     )}
 
-                    {/* 底部栏自定义（第 38 批 j）：首页和助手固定，其余三格自己挑；选择器与新版设置页共用 */}
+                    {/* 底部栏自定义（第 38 批 j，ee 重做成拖上去就换）：与新版设置页共用 */}
                     <div className="space-y-3 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                      <InfoLine as="h4" title="底部栏" titleClassName="font-medium text-gray-800 dark:text-white" info={SETTING_INFO.bottomNav} />
-                      <BottomNavPicker />
+                      <InfoLine as="h4" title="底部栏" titleClassName="font-medium text-gray-800 dark:text-white"
+                        control={<span className="text-[11px] font-semibold text-gray-400">首页和助手不动</span>} />
+                      <NavEditor note={showSidebarSetting && sidebarOn ? '左侧栏跟着同一个顺序' : '长按底部栏也能直接换'} />
                     </div>
 
                     {/* 背景动画 — 多选 toggle（p3：一行四个斜切预览块 + 块下标签，p3-settings 设计稿） */}
@@ -2248,7 +2258,7 @@ export const Settings = () => {
                                   /* v2.7.0.6：只留 emoji（用户口径），min-h 保住原来"图标 + 名字"的高度，方便按 */
                                   className={`flex min-h-[58px] items-center justify-center rounded-xl border-2 px-1 transition-all ${
                                     isActive
-                                      ? 'border-primary bg-primary/8 dark:bg-primary/15'
+                                      ? 'border-primary bg-primary/10 dark:bg-primary/15'
                                       : 'border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-700/50 hover:border-gray-200 dark:hover:border-gray-600'
                                   }`}
                                 >

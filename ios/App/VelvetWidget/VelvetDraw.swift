@@ -1,94 +1,557 @@
 import SwiftUI
 
-/// P3R 招牌斜度：文字用 skew，容器用等价的水平位移（对位 Android 的 SKEW = -0.20f）
+/// 斜体字的斜度（蓝粉的数字），容器的斜切用等价的水平位移
 let kSkew: CGFloat = -0.20
 
-/// 绘制原件集合。全部逐一对位 Android VelvetP3 的同名方法——
-/// 坐标系、路径顶点、字号系数都照搬，这样两端观感才对得上。
-enum Draw {
+/// 一种写法：多大、什么颜色、多粗、衬线不衬线、斜不斜
+struct Hand {
+    var size: CGFloat
+    var ink: Ink
+    var weight: Font.Weight = .bold
+    var serif = false
+    var slant = false
 
-    // ── 形状 ────────────────────────────────────────────────────────
+    var font: Font { .system(size: size, weight: weight, design: serif ? .serif : .default) }
+}
 
-    /// 平行四边形板（左上→右下斜边），P3R 里所有容器/按钮/徽章的统一形状
-    static func slab(_ ctx: inout GraphicsContext,
-                     _ l: CGFloat, _ t: CGFloat, _ r: CGFloat, _ b: CGFloat,
-                     cut: CGFloat, color: Color) {
-        var p = Path()
-        p.move(to: CGPoint(x: l + cut, y: t))
-        p.addLine(to: CGPoint(x: r, y: t))
-        p.addLine(to: CGPoint(x: r - cut, y: b))
-        p.addLine(to: CGPoint(x: l, y: b))
-        p.closeSubpath()
-        ctx.fill(p, with: .color(color))
+/// 画小组件的那支笔（第 38 批 hh）：画布、皮肤都在手上，几块组件只管排版，长相都从这里出。
+/// 逐一对位安卓的 VelvetPen.java——形状的顶点、字号、那条「歪一点」的式子都是同一套数。
+///
+/// 【坐标】一律用「格子」：中号的基准是 340 × 160 格、小号是 155 × 155（见 Face.unit）。画布先缩放好，
+/// 所以版面里的数字和字号都是格子数。
+///
+/// 【圆角】iOS 由系统裁圆角，这里只管铺满。
+///
+/// GraphicsContext 是值类型：留一份副本、改副本的状态（裁切、旋转），都画在同一块画布上——save / restore 就靠它。
+final class Pen {
+    var c: GraphicsContext
+    let s: Skin
+    /// 这块组件有多少格宽、多少格高
+    let W: CGFloat, H: CGFloat
+    private var kept: [GraphicsContext] = []
+
+    /// bare = 不铺底：叠在别的画布上面用
+    init(_ ctx: GraphicsContext, _ s: Skin, unit: CGFloat, _ w: CGFloat, _ h: CGFloat, bare: Bool = false) {
+        self.s = s
+        W = w / unit
+        H = h / unit
+        c = ctx
+        c.scaleBy(x: unit, y: unit)
+        if !s.mono, !bare { fill(Path(CGRect(x: 0, y: 0, width: W, height: H)), s.bg) }
     }
 
-    static func slabPath(_ l: CGFloat, _ t: CGFloat, _ r: CGFloat, _ b: CGFloat, cut: CGFloat) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: l + cut, y: t))
-        p.addLine(to: CGPoint(x: r, y: t))
-        p.addLine(to: CGPoint(x: r - cut, y: b))
-        p.addLine(to: CGPoint(x: l, y: b))
-        p.closeSubpath()
-        return p
+    /// 「色调」模式的反色：把 draw 里画的东西从画面里挖掉，露出后面的染色板
+    func cut(_ draw: () -> Void) {
+        save()
+        c.blendMode = .destinationOut
+        draw()
+        restore()
     }
 
-    /// 斜切小标记（任务勾标 / 洋红角标共用同一形）
-    static func tick(_ ctx: inout GraphicsContext,
-                     x: CGFloat, y: CGFloat, w: CGFloat, h: CGFloat, color: Color) {
-        var p = Path()
-        p.move(to: CGPoint(x: x + w * 0.38, y: y))
-        p.addLine(to: CGPoint(x: x + w, y: y))
-        p.addLine(to: CGPoint(x: x + w * 0.62, y: y + h))
-        p.addLine(to: CGPoint(x: x, y: y + h))
-        p.closeSubpath()
-        ctx.fill(p, with: .color(color))
+    func save() { kept.append(c) }
+    func restore() { if let last = kept.popLast() { c = last } }
+
+    func fill(_ p: Path, _ i: Ink) { c.fill(p, with: .color(i.color)) }
+
+    func line(_ p: Path, _ i: Ink, _ w: CGFloat, join: CGLineJoin = .round) {
+        c.stroke(p, with: .color(i.color), style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: join))
     }
 
-    // ── 文字 ────────────────────────────────────────────────────────
+    /// 绕一点转
+    func turn(_ degrees: Double, _ x: CGFloat, _ y: CGFloat) {
+        c.translateBy(x: x, y: y)
+        c.rotate(by: .degrees(degrees))
+        c.translateBy(x: -x, y: -y)
+    }
 
-    /// 画一段文字。基线口径与 Android 的 drawText 对齐（传入的 y 是基线，不是顶边）。
-    /// slant=true 时施加 P3R 的招牌斜切——iOS 的中文字体同样没有真斜体，
-    /// 用剪切变换比让系统合成 italic 更可控，斜度也能和容器对齐。
-    /// exact=true 时按文字的真实首行基线摆（`ResolvedText.firstBaseline`），和安卓 drawText 的基线同口径；
-    /// 默认仍用 0.8 倍字号的估算（老版式都是按这个估算调的，中文实际会落得低 0.2 倍字号左右，不能整体改）。
+    // ── 字 ──────────────────────────────────────────────────────────
+
+    /// 数字：蓝粉是斜的，黄的用衬线
+    func num(_ size: CGFloat, _ ink: Ink) -> Hand {
+        Hand(size: size, ink: ink, weight: .black, serif: s.kind == .p4, slant: s.kind == .p3)
+    }
+    /// 固定的说明字：重的一档（标题、读数旁边的单位）
+    func label(_ size: CGFloat, _ ink: Ink) -> Hand { Hand(size: size, ink: ink, weight: .heavy) }
+    /// 固定的说明字：轻一档（注脚）
+    func note(_ size: CGFloat, _ ink: Ink) -> Hand { Hand(size: size, ink: ink, weight: .semibold) }
+    /// 用户自己写的字（任务、宣告卡、伙伴昵称、牌名）
+    func user(_ size: CGFloat, _ ink: Ink) -> Hand { Hand(size: size, ink: ink, weight: .semibold) }
+
+    private func resolve(_ t: String, _ f: Hand) -> GraphicsContext.ResolvedText {
+        c.resolve(Text(t).font(f.font).foregroundColor(f.ink.color))
+    }
+
+    private static let endless = CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+
+    func width(_ t: String, _ f: Hand) -> CGFloat { t.isEmpty ? 0 : resolve(t, f).measure(in: Pen.endless).width }
+
+    /// align：0 从 x 开始写，0.5 居中，1 写到 x 为止。base 是真正的基线
     @discardableResult
-    static func text(_ ctx: inout GraphicsContext, _ s: String,
-                     size: CGFloat, color: Color, bold: Bool = true, slant: Bool = false,
-                     x: CGFloat, baselineY: CGFloat,
-                     align: TextAlign = .left, exact: Bool = false) -> CGFloat {
-        guard !s.isEmpty else { return 0 }
-        let font = Font.system(size: size, weight: bold ? .bold : .regular)
-        let resolved = ctx.resolve(Text(s).font(font).foregroundColor(color))
-        let m = resolved.measure(in: CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude))
-        // 由基线换算到 SwiftUI 的左上角原点：约 0.8 倍字号是这类字体的 ascent 经验值
-        let ascent = exact ? resolved.firstBaseline(in: m) : size * 0.8
-        var ox = x
-        switch align {
-        case .left: break
-        case .center: ox = x - m.width / 2
-        case .right: ox = x - m.width
-        }
-        let top = baselineY - ascent
-        if slant {
-            ctx.drawLayer { layer in
-                // 以基线为轴心剪切，保证斜切后基线位置不动
-                layer.translateBy(x: 0, y: baselineY)
-                layer.concatenate(CGAffineTransform(a: 1, b: 0, c: kSkew, d: 1, tx: 0, ty: 0))
-                layer.translateBy(x: 0, y: -baselineY)
-                layer.draw(resolved, at: CGPoint(x: ox, y: top), anchor: .topLeading)
-            }
+    private func put(_ t: String, _ x: CGFloat, _ base: CGFloat, _ f: Hand, _ align: CGFloat) -> CGFloat {
+        guard !t.isEmpty else { return 0 }
+        let r = resolve(t, f), m = r.measure(in: Pen.endless)
+        let at = CGPoint(x: x - m.width * align, y: base - r.firstBaseline(in: m))
+        if f.slant {
+            // 中文字体没有真斜体：以基线为轴剪切，斜度和容器对得上
+            var k = c
+            k.translateBy(x: 0, y: base)
+            k.concatenate(CGAffineTransform(a: 1, b: 0, c: kSkew, d: 1, tx: 0, ty: 0))
+            k.translateBy(x: 0, y: -base)
+            k.draw(r, at: at, anchor: .topLeading)
         } else {
-            ctx.draw(resolved, at: CGPoint(x: ox, y: top), anchor: .topLeading)
+            c.draw(r, at: at, anchor: .topLeading)
         }
         return m.width
     }
 
+    /// 从 x 开始写，返回写完停在哪儿
+    @discardableResult
+    func left(_ t: String, _ x: CGFloat, _ base: CGFloat, _ f: Hand) -> CGFloat { x + put(t, x, base, f, 0) }
+
+    /// 写到 x 为止，返回从哪儿开始的
+    @discardableResult
+    func right(_ t: String, _ x: CGFloat, _ base: CGFloat, _ f: Hand) -> CGFloat { x - put(t, x, base, f, 1) }
+
+    func mid(_ t: String, _ cx: CGFloat, _ base: CGFloat, _ f: Hand) { put(t, cx, base, f, 0.5) }
+
+    /// 截到放得下为止，超出加省略号（Character 是整个字，不会把 emoji 劈成两半）
+    func fit(_ t: String?, _ f: Hand, _ maxW: CGFloat) -> String {
+        guard let t = t, !t.isEmpty else { return "" }
+        if width(t, f) <= maxW { return t }
+        var n = t.count - 1
+        while n > 0 {
+            let v = String(t.prefix(n)) + "…"
+            if width(v, f) <= maxW { return v }
+            n -= 1
+        }
+        return ""
+    }
+
+    /// 一组从长到短的说法里挑第一句放得下的
+    func pick(_ f: Hand, _ maxW: CGFloat, _ options: String...) -> String {
+        for o in options where width(o, f) <= maxW { return o }
+        return fit(options.last, f, maxW)
+    }
+
+    /// 最多两行：第一行放满，余下的进第二行
+    func two(_ t: String, _ f: Hand, _ maxW: CGFloat) -> (String, String?) {
+        if t.isEmpty { return ("", nil) }
+        if width(t, f) <= maxW { return (t, nil) }
+        let a = Array(t)
+        var n = a.count
+        while n > 0, width(String(a[0..<n]), f) > maxW { n -= 1 }
+        if n == 0 { return (fit(t, f, maxW), nil) }
+        // 断在英文单词 / 数字中间的，退到前面的空格
+        if n < a.count, a[n].isASCII, a[n] != " ", a[n - 1].isASCII {
+            if let sp = a[0..<n].lastIndex(of: " "), sp > n / 2 { n = sp }
+        }
+        // 第二行只剩一两个字太孤单：从第一行匀到三个字
+        let tail = a.count - n
+        if tail > 0, tail < 3, n > 5, !a[n].isASCII { n -= 3 - tail }
+        let rest = String(a[n...]).trimmingCharacters(in: .whitespaces)
+        return (String(a[0..<n]).trimmingCharacters(in: .whitespaces), rest.isEmpty ? nil : fit(rest, f, maxW))
+    }
+
+    // ── 形状 ────────────────────────────────────────────────────────
+
+    static func poly(_ pts: [CGPoint]) -> Path {
+        var p = Path()
+        p.addLines(pts)
+        p.closeSubpath()
+        return p
+    }
+
+    /// 平行四边形
+    static func slab(_ l: CGFloat, _ t: CGFloat, _ r: CGFloat, _ b: CGFloat, _ cut: CGFloat) -> Path {
+        poly([CGPoint(x: l + cut, y: t), CGPoint(x: r, y: t), CGPoint(x: r - cut, y: b), CGPoint(x: l, y: b)])
+    }
+
+    static func round(_ l: CGFloat, _ t: CGFloat, _ r: CGFloat, _ b: CGFloat, _ rad: CGFloat) -> Path {
+        Path(roundedRect: CGRect(x: l, y: t, width: r - l, height: b - t), cornerRadius: min(rad, min(r - l, b - t) / 2))
+    }
+
+    static func circle(_ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat) -> Path {
+        Path(ellipseIn: CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2))
+    }
+
+    /// 剪出来的四边形：四个角各自歪一点。同一个种子永远歪成同一个样子（安卓用同一条式子）
+    static func rough(_ l: CGFloat, _ t: CGFloat, _ r: CGFloat, _ b: CGFloat, _ jag: CGFloat, _ seed: Int) -> Path {
+        func j(_ i: Int) -> CGFloat { jit(seed, i) * jag }
+        return poly([CGPoint(x: l + j(0), y: t + j(1)), CGPoint(x: r - j(2), y: t + j(3)),
+                     CGPoint(x: r - j(4), y: b - j(5)), CGPoint(x: l + j(6), y: b - j(7))])
+    }
+
+    /// 0–1 的定数「随机」
+    static func jit(_ seed: Int, _ i: Int) -> CGFloat {
+        let v = sin(Double(seed) * 12.9898 + Double(i) * 78.233 + 1.7) * 43758.5453
+        return CGFloat(v - v.rounded(.down))
+    }
+
+    static func star(_ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat, _ n: Int, _ inner: CGFloat, _ rot: Double) -> Path {
+        poly((0..<(n * 2)).map { i in
+            let a = Double.pi * Double(i) / Double(n) - Double.pi / 2 + rot
+            let q = i % 2 == 0 ? r : r * inner
+            return CGPoint(x: cx + CGFloat(cos(a)) * q, y: cy + CGFloat(sin(a)) * q)
+        })
+    }
+
+    /// 四角星（黄）
+    static func spark(_ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat) -> Path { star(cx, cy, r, 4, 0.36, 0) }
+    /// 五角星（红）
+    static func penta(_ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat) -> Path { star(cx, cy, r, 5, 0.45, 0.16) }
+
+    /// 小块（日历格、热力格、签）：每套皮肤自己的形状
+    static func plate(_ kind: Skin.Kind, _ l: CGFloat, _ t: CGFloat, _ r: CGFloat, _ b: CGFloat, _ seed: Int) -> Path {
+        let m = min(r - l, b - t)
+        switch kind {
+        case .p3: return slab(l, t, r, b, min((r - l) * 0.13, m * 0.24))
+        case .p5: return rough(l, t, r, b, m * 0.13, seed)
+        case .p4: return round(l, t, r, b, m * 0.42)
+        case .plain: return round(l, t, r, b, m * 0.28)
+        }
+    }
+
+    func plate(_ l: CGFloat, _ t: CGFloat, _ r: CGFloat, _ b: CGFloat, _ seed: Int) -> Path {
+        Pen.plate(s.kind, l, t, r, b, seed)
+    }
+
+    // ── 底和装饰 ────────────────────────────────────────────────────
+
+    /// 铺底上的装饰。split = 左边那一栏到哪儿为止（红碎片贴着它画）；ghost = 蓝粉底上那个浅浅的英文词。
+    /// 「色调」模式一样都不画：底交给系统的染色板，画了只是一层白雾
+    func backdrop(_ split: CGFloat, _ veilH: CGFloat, ghost: String? = nil, _ gx: CGFloat = 0, _ gBase: CGFloat = 0, _ gSize: CGFloat = 0) {
+        if s.mono { return }
+        switch s.kind {
+        case .p3:
+            fill(Path(CGRect(x: 0, y: 0, width: W, height: veilH)), s.veil)
+            if let g = ghost, gSize > 0 {
+                var f = label(gSize, s.accent.alpha(s.dark ? 0.12 : 0.085))
+                f.weight = .black
+                f.slant = true
+                left(g, gx, gBase, f)
+            }
+        case .p4:
+            line(Pen.circle(8, H + 4, 78), s.veil, 17)
+            line(Pen.circle(8, H + 4, 112), s.veil, 10)
+        case .p5:
+            fill(Pen.poly([CGPoint(x: 0, y: 0), CGPoint(x: split * 1.16, y: 0), CGPoint(x: split * 0.66, y: H * 0.74), CGPoint(x: 0, y: H * 0.60)]), s.accent)
+            // 左上角往外散的网点
+            for i in 0..<7 { for j in 0..<(7 - i) { fill(Pen.circle(5 + CGFloat(i) * 6.4, 5 + CGFloat(j) * 6.4, 1.5), Ink(0, 0, 0, 0.35)) } }
+        case .plain:
+            fill(Pen.circle(-6, -10, 96), s.veil)
+        }
+    }
+
+    /// 放内容的那张纸
+    func sheet(_ l: CGFloat, _ t: CGFloat, _ r: CGFloat, _ b: CGFloat) {
+        switch s.kind {
+        case .p3:
+            let p = Pen.slab(l, t, r, b, 9)
+            fill(p, s.sheet)
+            if s.mono { return }
+            // 板底一道色边（和 App 里的白面板同一个做法）
+            save()
+            c.clip(to: p)
+            fill(Path(CGRect(x: l, y: b - 2.6, width: r - l, height: 2.6)), s.sheetLine)
+            restore()
+        case .p5:
+            if !s.mono {
+                fill(Pen.rough(l - 3, t - 2, r + 4, b + 4, 6, 9), s.sheetLine)
+                fill(Pen.rough(l - 1, t, r + 2, b + 2, 5, 7), .black)
+            }
+            fill(Pen.rough(l, t - 1, r + 2, b + 2, 5, 5), s.sheet)
+        case .p4: fill(Pen.round(l, t, r, b, 15), s.sheet)
+        case .plain: fill(Pen.round(l, t, r, b, 13), s.sheet)
+        }
+    }
+
+    // ── 零件 ────────────────────────────────────────────────────────
+
+    /// 进度条。onBg = 直接画在底上（空槽换一档颜色）
+    func bar(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ percent: Double, onBg: Bool = false) {
+        let q = CGFloat(max(0, min(100, percent)) / 100), slot = onBg ? s.trackBg : s.track
+        // 黄底上橙条不够显眼，用墨色；红碎片上红条看不见，用纸色
+        let on = onBg && s.kind == .p4 && !s.dark ? s.ink : onBg && s.kind == .p5 ? s.onBg : s.accent
+        let cut = h * 0.62
+        let all: Path
+        switch s.kind {
+        case .p5: all = Pen.rough(x, y, x + w, y + h, min(1.6, h * 0.25), 21)
+        case .p3: all = Pen.slab(x, y, x + w, y + h, cut)
+        default: all = Pen.round(x, y, x + w, y + h, h / 2)
+        }
+        fill(all, slot)
+        guard q > 0 else { return }
+        if s.kind == .p4 || s.kind == .plain {
+            fill(Pen.round(x, y, x + max(h * 1.3, w * q), y + h, h / 2), on)
+            return
+        }
+        save()
+        c.clip(to: all)
+        if s.kind == .p3 { fill(Pen.slab(x, y, x + max(h * 1.3, w * q), y + h, cut), on) } else {
+            let e = x + max(h, w * q)
+            fill(Pen.poly([CGPoint(x: x, y: y), CGPoint(x: e + h * 0.35, y: y), CGPoint(x: e - h * 0.35, y: y + h), CGPoint(x: x, y: y + h)]), on)
+        }
+        restore()
+    }
+
+    /// 一块地方放热力图怎么分格（几行、几列）：先保证放得下四周，格子尽量方；实在矮就只放两周
+    static func heatShape(_ w: CGFloat, _ h: CGFloat) -> (Int, Int) {
+        let a = min(w / 14, h / 2), b = min(w / 7, h / 4)
+        if max(a, b) < 8.5 { return h >= 20 && w / 7 > h ? (1, 14) : (2, 7) }
+        return a >= b ? (2, 14) : (4, 7)
+    }
+
+    /// 记录热力：rows × cols 格，最后一格是今天（描一圈）。v 是从旧到新的条数
+    func heat(_ v: [Int], _ l: CGFloat, _ t: CGFloat, _ r: CGFloat, _ b: CGFloat, _ rows: Int, _ cols: Int, onBg: Bool = false) {
+        let n = rows * cols
+        let cw = (r - l) / CGFloat(cols), ch = (b - t) / CGFloat(rows), g = min(cw, ch) * 0.09
+        // 红格子压在红碎片上看不见：先垫一块黑的（底本来就是黑，只有碎片那一截看得出来）
+        if onBg, s.kind == .p5, !s.mono { fill(Pen.rough(l - 4, t - 3.5, r + 4, b + 4, 2.5, 51), s.bg) }
+        for i in 0..<n {
+            let at = v.count - n + i, count = at >= 0 ? v[at] : 0
+            let x = l + CGFloat(i % cols) * cw, y = t + CGFloat(i / cols) * ch
+            let p = plate(x + g, y + g, x + cw - g, y + ch - g, i + 3)
+            fill(p, count <= 0 && onBg ? s.trackBg : s.shade(count))
+            if i == n - 1 { line(p, onBg ? s.onBg : s.ink, 1.7) }
+        }
+    }
+
+    /// 一条任务前面的小记号；重要的换成星
+    func bullet(_ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat, _ important: Bool) {
+        let dim = Ink.white.alpha(0.55)
+        switch s.kind {
+        case .p3:
+            if important {
+                fill(Pen.poly([CGPoint(x: cx - r * 0.95, y: cy + r * 0.85), CGPoint(x: cx + r * 0.35, y: cy - r), CGPoint(x: cx + r * 1.05, y: cy + r * 0.85)]), s.due)
+            } else {
+                fill(Pen.slab(cx - r, cy - r * 0.72, cx + r, cy + r * 0.72, r * 0.62), s.mono ? dim : s.accent)
+            }
+        case .p4:
+            if important { fill(Pen.spark(cx, cy, r * 1.42), s.due) } else { fill(Pen.circle(cx, cy, r * 0.66), s.mono ? dim : s.dark ? s.soft : s.accent) }
+        case .p5:
+            if important { fill(Pen.penta(cx, cy, r * 1.3), s.star) } else {
+                fill(Pen.rough(cx - r * 0.78, cy - r * 0.78, cx + r * 0.78, cy + r * 0.78, r * 0.5, 3), s.mono ? dim : s.ink)
+            }
+        case .plain:
+            if important { fill(Pen.penta(cx, cy, r * 1.25), s.star) } else { fill(Pen.circle(cx, cy, r * 0.6), s.mono ? dim : s.accent) }
+        }
+    }
+
+    /// 桌面上能点的勾选框（第 38 批 jj）：样子和 App 首页那一排同一套——蓝粉斜框、黄 / 自定义圆圈、红方框。
+    /// 计次的里面是个「＋」，从底下往上按进度填；勾完填满、打勾。
+    func tick(_ cx: CGFloat, _ cy: CGFloat, done: Bool, count: Bool, _ part: CGFloat) {
+        let r: CGFloat = 8.2, box: Path, rim: Ink, full: Ink, mark: Ink, wide: CGFloat = s.kind == .p5 ? 2.5 : 2
+        switch s.kind {
+        case .p3: box = Pen.slab(cx - r, cy - r, cx + r, cy + r, 4); rim = s.accent; full = s.accent; mark = s.onAccent
+        case .p4: box = Pen.circle(cx, cy, r); rim = s.mono ? .white : s.dark ? s.soft : s.ink; full = s.mono ? .white : Ink(0x55c34f); mark = .white
+        case .p5: box = Pen.rough(cx - r, cy - r, cx + r, cy + r, 1.8, 33); rim = s.ink; full = s.accent; mark = s.onAccent
+        case .plain: box = Pen.circle(cx, cy, r); rim = s.accent; full = s.accent; mark = s.onAccent
+        }
+        if done {
+            fill(box, full)
+            line(box, full, wide)
+            var v = Path()
+            v.move(to: CGPoint(x: cx - 3.9, y: cy + 0.3))
+            v.addLine(to: CGPoint(x: cx - 1.1, y: cy + 3.1))
+            v.addLine(to: CGPoint(x: cx + 4.2, y: cy - 3.2))
+            if s.mono { cut { line(v, .white, 2.4) } } else { line(v, mark, 2.4) }
+            return
+        }
+        if count, part > 0 {
+            save()
+            c.clip(to: box)
+            let top = cy + r - 2 * r * min(1, part)
+            fill(Path(CGRect(x: cx - r, y: top, width: r * 2, height: cy + r - top)), s.mono ? Ink.white.alpha(0.34) : s.sheet.mix(full, 0.34))
+            restore()
+        }
+        line(box, rim, wide)
+        if count {
+            var v = Path()
+            v.move(to: CGPoint(x: cx - 3.4, y: cy))
+            v.addLine(to: CGPoint(x: cx + 3.4, y: cy))
+            v.move(to: CGPoint(x: cx, y: cy - 3.4))
+            v.addLine(to: CGPoint(x: cx, y: cy + 3.4))
+            line(v, rim, 2)
+        }
+    }
+
+    /// 早就做完的那种勾：不填满，只有淡淡的一块加一个勾，别抢没做完的
+    func ticked(_ cx: CGFloat, _ cy: CGFloat) {
+        let r: CGFloat = 7.4
+        let box = s.kind == .p3 ? Pen.slab(cx - r, cy - r, cx + r, cy + r, 3.6)
+            : s.kind == .p5 ? Pen.rough(cx - r, cy - r, cx + r, cy + r, 1.6, 33) : Pen.circle(cx, cy, r)
+        fill(box, s.track)
+        var v = Path()
+        v.move(to: CGPoint(x: cx - 3.5, y: cy + 0.3))
+        v.addLine(to: CGPoint(x: cx - 1, y: cy + 2.8))
+        v.addLine(to: CGPoint(x: cx + 3.8, y: cy - 2.9))
+        line(v, s.mono ? s.soft : s.kind == .p4 && !s.dark ? Ink(0x3f9a3a) : s.accentInk, 2.1)
+    }
+
+    /// 截止日记号，画在文字前面当图例（格子上的那枚见 Face.dueCorner）
+    func dueMark(_ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat, onBg: Bool) {
+        switch s.kind {
+        case .p3: fill(Pen.poly([CGPoint(x: cx - r * 0.8, y: cy - r * 0.7), CGPoint(x: cx + r * 0.9, y: cy - r * 0.7), CGPoint(x: cx + r * 0.55, y: cy + r * 0.75)]), s.due)
+        case .p4: fill(Pen.spark(cx, cy, r * 1.15), s.due)
+        case .p5: fill(Pen.penta(cx, cy, r * 1.15), onBg ? s.onBg : s.due)
+        case .plain: fill(Pen.circle(cx, cy, r * 0.6), s.due)
+        }
+    }
+
+    private func chipHand(_ size: CGFloat, _ ink: Ink) -> Hand {
+        var f = label(size, ink)
+        f.serif = s.kind == .p4
+        f.slant = s.kind == .p3
+        return f
+    }
+
+    private var chipPad: CGFloat { s.kind == .p3 ? 0.72 : 0.62 }
+
+    func chipWidth(_ t: String, _ size: CGFloat) -> CGFloat { width(t, chipHand(size, .clear)) + size * chipPad * 2 }
+
+    /// 签：一小块底 + 几个字。over = 压在别的东西上（色调模式里先把底下挖空，不然牌框的线会透出来）。返回右边缘
+    @discardableResult
+    func chip(_ t: String, _ x: CGFloat, _ cy: CGFloat, _ size: CGFloat, _ base: Ink, _ ink: Ink, _ seed: Int, over: Bool = false) -> CGFloat {
+        let f = chipHand(size, s.mono ? .white : ink), h = size * 1.72, w = chipWidth(t, size)
+        let p: Path
+        switch s.kind {
+        case .p3: p = Pen.slab(x, cy - h / 2, x + w, cy + h / 2, h * 0.26)
+        case .p5: p = Pen.rough(x, cy - h / 2, x + w, cy + h / 2, h * 0.14, seed)
+        default: p = Pen.round(x, cy - h / 2, x + w, cy + h / 2, h / 2)
+        }
+        if s.mono, over { cut { fill(p, .white) } }
+        fill(p, s.mono ? Ink.white.alpha(0.28) : base)
+        left(t, x + size * chipPad, cy + size * 0.36, f)
+        return x + w
+    }
+
+    /// 今日运势的签。蓝粉和自定义用运势自己的颜色（大吉是金的），黄红用皮肤自己的
+    @discardableResult
+    func fortune(_ d: VelvetSnapshot, _ right: CGFloat, _ cy: CGFloat, _ size: CGFloat) -> CGFloat {
+        guard let t = d.fortuneLabel, !t.isEmpty else { return right }
+        let x = right - chipWidth(t, size)
+        let base: Ink, ink: Ink
+        switch s.kind {
+        case .p4: base = s.dark ? s.accent : s.ink; ink = s.dark ? s.onAccent : s.bg
+        case .p5: base = s.onAccent; ink = s.accent
+        default: base = d.fortuneAccent; ink = Ink.white.contrast(base) >= 2.1 ? .white : Ink(0x1a1206)
+        }
+        chip(t, x, cy, size, base, ink, 13, over: true)
+        return x
+    }
+
+    /// 月相：暗面一圆，亮面两段弧（和网页端 moonLitPath 同一个办法）
+    func moon(_ phase: Double, _ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat) {
+        if s.mono { Draw.moonMono(&c, phase: phase, cx: cx, cy: cy, r: r); return }
+        let night = s.onBg.lum > 0.4, inked = s.kind == .p4 && !s.dark
+        let lit: Ink = inked ? .white : night ? Ink(0xffe9a8) : Ink(0xf5b920)
+        let dim: Ink = inked ? s.ink : s.bg.mix(s.onBg, 0.22)
+        fill(Pen.circle(cx, cy, r), dim)
+        let rx = CGFloat(max(0.01, abs(cos(2 * Double.pi * phase)))) * r
+        let waxing = phase < 0.5, gibbous = phase > 0.25 && phase < 0.75
+        var pts: [CGPoint] = []
+        // 外沿半圈：从顶上走到底下，上弦走右边、下弦走左边
+        for i in 0...24 {
+            let a = -Double.pi / 2 + Double.pi * Double(i) / 24 * (waxing ? 1 : -1)
+            pts.append(CGPoint(x: cx + CGFloat(cos(a)) * r, y: cy + CGFloat(sin(a)) * r))
+        }
+        // 明暗界线：从底下回到顶上
+        for i in 0...24 {
+            let a = Double.pi / 2 + Double.pi * Double(i) / 24 * (gibbous == waxing ? 1 : -1)
+            pts.append(CGPoint(x: cx + CGFloat(cos(a)) * rx, y: cy + CGFloat(sin(a)) * r))
+        }
+        fill(Pen.poly(pts), lit)
+        if inked { line(Pen.circle(cx, cy, r), s.ink, r * 0.16) }
+    }
+
+    /// 红皮肤的剪贴字块（几号、连续几天）。返回右边缘
+    @discardableResult
+    func tiles(_ t: String, _ x: CGFloat, _ top: CGFloat, _ z: CGFloat) -> CGFloat {
+        let white = s.onAccent, w = z * 0.82
+        var cx = x
+        for (i, ch) in t.enumerated() {
+            let dark = i % 2 == 0
+            save()
+            turn(dark ? -4.5 : 3.5, cx + w / 2, top + z / 2)
+            if !dark { c.translateBy(x: 0, y: z * 0.055) }
+            fill(Pen.rough(cx - 2.5, top - 2.5, cx + w + 2.5, top + z + 2.5, 2, 31 + i), dark ? white : .black)
+            fill(Pen.rough(cx, top, cx + w, top + z, 2, 41 + i), dark ? .black : white)
+            mid(String(ch), cx + w / 2, top + z * 0.83, num(z * 0.92, dark ? white : s.accent))
+            restore()
+            cx += w + z * 0.08
+        }
+        return cx
+    }
+
+    private var tiled: Bool { s.kind == .p5 && !s.mono }
+
+    /// 大数字：红的是字块，其余直接写。base = 基线，size = 字号。返回右边缘
+    @discardableResult
+    func big(_ t: String, _ x: CGFloat, _ base: CGFloat, _ size: CGFloat, _ ink: Ink) -> CGFloat {
+        if tiled {
+            let z = size * 0.80
+            return tiles(t, x + 1.5, base - z * 0.90, z)
+        }
+        return left(t, x - size * (s.kind == .p3 ? 0 : 0.035), base, num(size, ink))
+    }
+
+    func bigWidth(_ t: String, _ size: CGFloat) -> CGFloat {
+        if tiled {
+            let z = size * 0.80
+            return CGFloat(t.count) * z * 0.90 - z * 0.08 + 1.5
+        }
+        return width(t, num(size, .clear))
+    }
+}
+
+/// 锁屏那几块（圆形、扁条）和单色月相用的零件。锁屏是系统染色的单色画面，颜色一律「白 + 不透明度」，
+/// 只有形状跟着皮肤走。坐标按组件的高度算比例，不走 Pen 的格子。
+enum Draw {
     enum TextAlign { case left, center, right }
 
-    /// 量一段文字的宽度（排版时要先知道宽度才能接着往后放）
-    static func measure(_ ctx: GraphicsContext, _ s: String, size: CGFloat, bold: Bool = true) -> CGFloat {
+    /// 小板 / 条 / 格子：蓝粉斜切（切多少由 cut 定），黄是药丸，红是毛边，自定义是圆角
+    static func plate(_ kind: Skin.Kind, _ l: CGFloat, _ t: CGFloat, _ r: CGFloat, _ b: CGFloat, cut: CGFloat, seed: Int = 5) -> Path {
+        kind == .p3 ? Pen.slab(l, t, r, b, cut) : Pen.plate(kind, l, t, r, b, seed)
+    }
+
+    /// 任务前面的小记号；重要的换成星（蓝粉保持原来那枚斜切小标记）
+    static func mark(_ ctx: inout GraphicsContext, _ kind: Skin.Kind, x: CGFloat, y: CGFloat, w: CGFloat, h: CGFloat, important: Bool) {
+        let shade = GraphicsContext.Shading.color(.white.opacity(important ? 1 : 0.5))
+        let cx = x + w / 2, cy = y + h / 2
+        switch kind {
+        case .p3:
+            ctx.fill(Pen.poly([CGPoint(x: x + w * 0.38, y: y), CGPoint(x: x + w, y: y), CGPoint(x: x + w * 0.62, y: y + h), CGPoint(x: x, y: y + h)]), with: shade)
+        case .p4: ctx.fill(important ? Pen.spark(cx, cy, w * 0.62) : Pen.circle(cx, cy, w * 0.27), with: shade)
+        case .p5: ctx.fill(important ? Pen.penta(cx, cy, w * 0.58) : Pen.rough(cx - w * 0.32, cy - w * 0.32, cx + w * 0.32, cy + w * 0.32, w * 0.2, 3), with: shade)
+        case .plain: ctx.fill(important ? Pen.penta(cx, cy, w * 0.55) : Pen.circle(cx, cy, w * 0.25), with: shade)
+        }
+    }
+
+    /// 画一段文字，y 是真正的基线（以前按 0.8 倍字号估，中文会落低一截、贴着板子底边）
+    @discardableResult
+    static func text(_ ctx: inout GraphicsContext, _ s: String,
+                     size: CGFloat, color: Color, bold: Bool = true, slant: Bool = false, serif: Bool = false,
+                     x: CGFloat, baselineY: CGFloat, align: TextAlign = .left) -> CGFloat {
         guard !s.isEmpty else { return 0 }
-        let resolved = ctx.resolve(Text(s).font(.system(size: size, weight: bold ? .bold : .regular)))
+        let resolved = ctx.resolve(Text(s).font(.system(size: size, weight: bold ? .bold : .regular, design: serif ? .serif : .default)).foregroundColor(color))
+        let m = resolved.measure(in: CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude))
+        let ox = align == .left ? x : align == .center ? x - m.width / 2 : x - m.width
+        let at = CGPoint(x: ox, y: baselineY - resolved.firstBaseline(in: m))
+        if slant {
+            var k = ctx
+            k.translateBy(x: 0, y: baselineY)
+            k.concatenate(CGAffineTransform(a: 1, b: 0, c: kSkew, d: 1, tx: 0, ty: 0))
+            k.translateBy(x: 0, y: -baselineY)
+            k.draw(resolved, at: at, anchor: .topLeading)
+        } else {
+            ctx.draw(resolved, at: at, anchor: .topLeading)
+        }
+        return m.width
+    }
+
+    static func measure(_ ctx: GraphicsContext, _ s: String, size: CGFloat, bold: Bool = true, serif: Bool = false) -> CGFloat {
+        guard !s.isEmpty else { return 0 }
+        let resolved = ctx.resolve(Text(s).font(.system(size: size, weight: bold ? .bold : .regular, design: serif ? .serif : .default)))
         return resolved.measure(in: CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)).width
     }
 
@@ -105,143 +568,10 @@ enum Draw {
         return ""
     }
 
-    /// 幽灵大字：极浅的斜体英文词，P3R 页面背景的固定成分
-    static func ghost(_ ctx: inout GraphicsContext, _ pal: Pal, _ word: String,
-                      size: CGFloat, x: CGFloat, baselineY: CGFloat) {
-        text(&ctx, word, size: size, color: pal.ghost, bold: true, slant: true, x: x, baselineY: baselineY)
-    }
-
-    /// 字距展开的微型英文眉标（TODAY / TAROT / JOURNEY…）；返回画出来的总宽（后面要接东西时用）
-    @discardableResult
-    static func eyebrow(_ ctx: inout GraphicsContext, _ s: String,
-                        size: CGFloat, x: CGFloat, baselineY: CGFloat, color: Color,
-                        exact: Bool = false) -> CGFloat {
-        guard !s.isEmpty else { return 0 }
-        let tracking = size * 0.22
-        var cx = x
-        for ch in s {
-            let w = text(&ctx, String(ch), size: size, color: color, bold: true, slant: false,
-                         x: cx, baselineY: baselineY, exact: exact)
-            cx += w + tracking
-        }
-        return cx - x - tracking
-    }
-
-    /// 最多两行：第一行按字符找最长能放下的前缀，余下的交给第二行（放不下就省略号）
-    static func wrapTwo(_ ctx: GraphicsContext, _ s: String, size: CGFloat, bold: Bool = true,
-                        maxW: CGFloat) -> (String, String?) {
-        guard !s.isEmpty else { return ("", nil) }
-        if measure(ctx, s, size: size, bold: bold) <= maxW { return (s, nil) }
-        let chars = Array(s)
-        var n = chars.count - 1
-        while n > 0 {
-            if measure(ctx, String(chars[0..<n]), size: size, bold: bold) <= maxW { break }
-            n -= 1
-        }
-        if n <= 0 { return (fit(ctx, s, size: size, bold: bold, maxW: maxW), nil) }
-        let head = String(chars[0..<n]).trimmingCharacters(in: .whitespaces)
-        let rest = String(chars[n...]).trimmingCharacters(in: .whitespaces)
-        if rest.isEmpty { return (head, nil) }
-        return (head, fit(ctx, rest, size: size, bold: bold, maxW: maxW))
-    }
-
-    // ── 底板 ────────────────────────────────────────────────────────
-
-    /// 水面底 + 顶部薄纱 —— P3RPage 的底在组件上的等价物。
-    /// iOS 组件由系统做圆角裁切，这里只铺色，不再自己画圆角。
-    static func panel(_ ctx: inout GraphicsContext, _ pal: Pal, _ w: CGFloat, _ h: CGFloat) {
-        // 色调模式：底交给系统的染色板，水面和薄纱都不上（画了也只是一层白雾）
-        if pal.mono { return }
-        ctx.fill(Path(CGRect(x: 0, y: 0, width: w, height: h)), with: .color(pal.bg))
-        ctx.fill(Path(CGRect(x: 0, y: 0, width: w, height: h * 0.34)), with: .color(pal.cyanFaint))
-    }
-
-    /// 洋红角标：P3R 的签名件，永远钉在右下
-    static func magentaCorner(_ ctx: inout GraphicsContext, _ pal: Pal, _ w: CGFloat, _ h: CGFloat, _ u: CGFloat) {
-        tick(&ctx, x: w - u * 3.6, y: h - u * 1.5, w: u * 2.2, h: u * 0.72, color: pal.magenta)
-    }
-
-    // ── 数据块 ──────────────────────────────────────────────────────
-
-    /// 斜切进度条：青白轨 + 强调色填充
-    static func progress(_ ctx: inout GraphicsContext, _ pal: Pal,
-                         x: CGFloat, y: CGFloat, w: CGFloat, h: CGFloat, percent: Int) {
-        let cut = h * 0.62
-        slab(&ctx, x, y, x + w, y + h, cut: cut, color: pal.cyanPale)
-        let p = CGFloat(max(0, min(100, percent))) / 100
-        guard p > 0 else { return }
-        ctx.drawLayer { layer in
-            layer.clip(to: slabPath(x, y, x + w, y + h, cut: cut))
-            var l = layer
-            slab(&l, x, y, x + max(h * 1.2, w * p), y + h, cut: cut, color: pal.blue)
-        }
-    }
-
-    /// 记录热力条：一排斜切小格，颜色深浅 = 当天记录条数
-    static func heatStrip(_ ctx: inout GraphicsContext, _ pal: Pal, _ heat: [Int],
-                          x: CGFloat, y: CGFloat, w: CGFloat, h: CGFloat) {
-        let n = max(1, heat.count)
-        let gap = max(1.2, w / CGFloat(n) * 0.16)
-        let cw = (w - gap * CGFloat(n - 1)) / CGFloat(n)
-        let cut = min(cw * 0.42, h * 0.28)
-        for i in 0..<n {
-            let v = i < heat.count ? heat[i] : 0
-            let cx = x + CGFloat(i) * (cw + gap)
-            slab(&ctx, cx, y, cx + cw, y + h, cut: cut, color: v <= 0 ? pal.cyanFaint : pal.heatShade(v))
-        }
-    }
-
-    /// 今日运势小旗（运势自己的色，不吃频道色——大吉是金的，跟主题无关）
-    static func fortuneChip(_ ctx: inout GraphicsContext, _ s: VelvetSnapshot,
-                            x: CGFloat, y: CGFloat, size: CGFloat) {
-        guard let label = s.fortuneLabel, !label.isEmpty else { return }
-        let pal = Pal.of(s)
-        let tw = measure(ctx, label, size: size)
-        let w = tw + size * 1.5
-        let h = size * 1.7
-        slab(&ctx, x, y, x + w, y + h, cut: h * 0.28, color: pal.mono ? pal.plate : s.fortuneAccent)
-        text(&ctx, label, size: size, color: .white, bold: true, slant: true,
-             x: x + size * 0.85, baselineY: y + h * 0.72)
-    }
-
-    /// 月相：暗面圆 + 亮面双弧（与 Web 端 moonLitPath 同一套两弧法）
-    static func moon(_ ctx: inout GraphicsContext, _ pal: Pal, phase: Double,
-                     cx: CGFloat, cy: CGFloat, r: CGFloat) {
-        // 单色下暗面 / 亮面的填色会反过来（暗面是 ink = 全亮），改走锁屏那套白圈 + 白亮面
-        if pal.mono { moonMono(&ctx, phase: phase, cx: cx, cy: cy, r: r); return }
-        ctx.fill(Path(ellipseIn: CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2)),
-                 with: .color(pal.cyanPale))
-        let rx = max(0.01, CGFloat(abs(cos(2 * Double.pi * phase))) * r)
-        let waxing = phase < 0.5
-        let gibbous = phase > 0.25 && phase < 0.75
-        var p = Path()
-        p.move(to: CGPoint(x: cx, y: cy - r))
-        p.addArc(center: CGPoint(x: cx, y: cy), radius: r,
-                 startAngle: .degrees(-90),
-                 endAngle: .degrees(waxing ? 90 : -270),
-                 clockwise: !waxing)
-        // 第二段用椭圆弧勾出明暗界线：把单位圆按 rx/r 压扁后再画半圈
-        p.addPath(halfEllipse(cx: cx, cy: cy, rx: rx, ry: r, sweepDown: gibbous == waxing))
-        p.closeSubpath()
-        ctx.fill(p, with: .color(pal.ink))
-        ctx.stroke(Path(ellipseIn: CGRect(x: cx - r + max(1.4, r * 0.11) / 2,
-                                          y: cy - r + max(1.4, r * 0.11) / 2,
-                                          width: (r - max(1.4, r * 0.11) / 2) * 2,
-                                          height: (r - max(1.4, r * 0.11) / 2) * 2)),
-                   with: .color(pal.ink), lineWidth: max(1.4, r * 0.11))
-    }
-
-    /// 从下极点回到上极点的半个椭圆（明暗界线），sweepDown 决定它鼓向哪一侧
-    private static func halfEllipse(cx: CGFloat, cy: CGFloat, rx: CGFloat, ry: CGFloat, sweepDown: Bool) -> Path {
-        var p = Path()
-        let steps = 24
-        for i in 0...steps {
-            let t = Double(i) / Double(steps)
-            let ang = Double.pi / 2 + t * Double.pi   // 90° → 270°
-            let sx = cx + CGFloat(cos(ang)) * rx * (sweepDown ? 1 : -1)
-            let sy = cy + CGFloat(sin(ang)) * ry
-            if i == 0 { p.move(to: CGPoint(x: sx, y: sy)) } else { p.addLine(to: CGPoint(x: sx, y: sy)) }
-        }
-        return p
+    /// 单色月相：白圈 + 白亮面（锁屏和「色调」模式用；彩色版见 Pen.moon）
+    static func moonMono(_ ctx: inout GraphicsContext, phase: Double, cx: CGFloat, cy: CGFloat, r: CGFloat) {
+        ctx.stroke(Pen.circle(cx, cy, r), with: .color(.white.opacity(0.6)), lineWidth: max(1, r * 0.16))
+        let illum = (1 - cos(2 * Double.pi * phase)) / 2
+        ctx.fill(Pen.circle(cx, cy, r * 0.62 * CGFloat(max(0.15, illum))), with: .color(.white))
     }
 }

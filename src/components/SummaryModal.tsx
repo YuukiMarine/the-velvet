@@ -1,1083 +1,252 @@
-import { Suspense, lazy, useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import type { ReactNode } from 'react';
-import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'motion/react';
-import { useAppStore, toLocalDateKey, DEFAULT_SUMMARY_PROMPT_PRESETS, FAMILIAR_FACE_PRESETS } from '@/store';
+/**
+ * 成长总结弹窗（第 38 批 dd 重做）。
+ *
+ * 以前三张皮都是同一块白底圆角的面板，打开先选周期、选风格，看不见这一期记了什么；归档、详情挤在同一套灰块里。
+ * 现在走标准弹窗外壳 + 记账那套零件，四层：
+ *   home   先看见这一期的数，再决定请谁写、写不写（components/summary/HomeView）
+ *   job    正在写 / 写好还没存的那封（任务在后台跑，关了弹窗也接着写，见 utils/summaryJobs）
+ *   list   写过的信（ListView）
+ *   letter 看其中一封，底下直接接着问（letter.tsx、utils/summaryAsk）
+ * 年终总结的几张卡、信纸还是原来那套（components/annual）。
+ */
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
-import { PeriodSummary, PeriodSummaryFollowUp, SummaryPeriod } from '@/types';
-import DOMPurify from 'dompurify';
-import { useModalA11y } from '@/utils/useModalA11y';
-import { useBackHandler } from '@/utils/useBackHandler';
-import { aiConfigured, chatStream, type AIConfig } from '@/utils/aiClient';
-import { effectiveModelName } from '@/utils/aiProviders';
-import { useUiChannel } from '@/ui/useUiChannel';
-import { P3R, slantClip, sheetTopClip } from '@/components/p3r/kit';
-import { renderMarkdown } from '@/utils/markdown';
-import { ThinkingCircle } from '@/components/astrology/ThinkingCircle';
-import { useThinkProgress } from '@/utils/thinkProgress';
-import { FAMILIAR_FACE_ICONS, NAVIGATOR_VOICE_ID, SUMMARY_FOLLOWUP_LIMIT, SUMMARY_FOLLOWUP_MAX_TOKENS, followUpsOf, isNavigatorVoice, visibleSummaryText, parseSummaryResult, summaryKindOf, annualWindowYear, annualTeaserYear, annualSummaryOf, isLocalRecap } from '@/utils/summaryAI';
-import { useNavigatorStore } from '@/store/navigator';
-import { archiveDraft, archiveRecap } from '@/utils/annualRun';
-import { freshUnreadSummary, markAnnualEntrySeen } from '@/utils/reportNotice';
-import {
-  useSummaryJobs, startSummaryJob, continueSummaryJob, cancelSummaryJob, discardSummaryJob,
-  restoreSummaryDraft, attachDraftFollowUp, isSummaryJobRunning, resolveKeyFor,
-  SUMMARY_CONTINUE_LIMIT, type SummaryJob,
-} from '@/utils/summaryJobs';
+import { SheetModal } from '@/components/SheetModal';
+import { LkBtn, LkHint, cx } from '@/components/ledger/ui/parts';
+import { LkToastHost, showLkToast } from '@/components/ledger/ui/toast';
+import { HomeFoot, HomeView, type HomePick, firstPick, goSettings } from '@/components/summary/HomeView';
+import { ListView } from '@/components/summary/ListView';
+import { AskBar, LetterText, Rounds, Strip, Waiting } from '@/components/summary/letter';
+import { letterTitle, useWriters } from '@/components/summary/writers';
+import '@/components/summary/summary.css';
+import { useAppStore } from '@/store';
+import type { PeriodSummary, SummaryPeriod } from '@/types';
+import { aiConfigured } from '@/utils/aiClient';
 import { useWatchAIJob } from '@/utils/aiJobs';
+import { archiveDraft, archiveRecap } from '@/utils/annualRun';
+import { useBoldness } from '@/utils/boldness';
+import { markAnnualEntrySeen } from '@/utils/reportNotice';
+import { annualWindowYear, isLocalRecap, summaryKindOf } from '@/utils/summaryAI';
+import {
+  SUMMARY_CONTINUE_LIMIT, type SummaryJob, cancelSummaryJob, continueSummaryJob, isSummaryJobRunning, restoreSummaryDraft, startSummaryJob, useSummaryJobs,
+} from '@/utils/summaryJobs';
+import { type PeriodRange, periodAt, periodStats, rangeShort } from '@/utils/summaryPeriods';
 
-// 年终总结的几块（第 38 批 bb）：入口卡、归档卡、信纸。用到才下载；高度先占好，卡来了不跳
+// 年终总结的几块（第 38 批 bb）：归档卡、信纸。用到才下载；高度先占好，卡来了不跳
 const annual = () => import('@/components/annual/SummaryAnnual');
-const AnnualEntry = lazy(() => annual().then(m => ({ default: m.AnnualEntry })));
-const AnnualTease = lazy(() => annual().then(m => ({ default: m.YearTeaseCard })));
 const AnnualKept = lazy(() => annual().then(m => ({ default: m.YearKeptCard })));
 const AnnualJobCard = lazy(() => annual().then(m => ({ default: m.AnnualJobCard })));
 const AnnualPaper = lazy(() => annual().then(m => ({ default: m.AnnualPaper })));
-const hold = (h: number) => <div style={{ height: h }} />;
+const hold = <div style={{ height: 104 }} />;
 const yearOf = (s: { startDate: string }): number => Number(s.startDate.slice(0, 4));
+const rangeOf = (s: PeriodSummary): PeriodRange => ({ period: summaryKindOf(s), startDate: s.startDate, endDate: s.endDate });
+const md = (d: Date | string): string => { const x = new Date(d); return `${x.getMonth() + 1} 月 ${x.getDate()} 日`; };
 
-// ── 错误信息格式化（识别 CORS / 网络类错误）────────────────
-function formatApiError(e: unknown): string {
-  if (!(e instanceof Error)) return '生成失败，请重试';
-  // CORS 或网络中断时浏览器抛出 TypeError: Failed to fetch
-  if (e instanceof TypeError && /failed to fetch|network/i.test(e.message)) {
-    return '网络请求失败：无法连接到 API 服务。\n若在浏览器中使用，部分 API 可能因跨域（CORS）限制无法直接访问，建议在 Android 客户端或支持 CORS 的接口下使用此功能。';
-  }
-  return e.message;
-}
+type View = 'home' | 'job' | 'list' | 'letter';
 
-// ── 打字光标 ─────────────────────────────────────────────
-function Cursor() {
+/** 正在写 / 写好还没存的那封 */
+function JobBody({ job, onSavedRecap }: { job: SummaryJob; onSavedRecap: (s: PeriodSummary) => void }) {
+  const { acts, settings } = useAppStore(useShallow(s => ({ acts: s.activities, settings: s.settings })));
+  const src = job.req ?? job.draft, year = job.period === 'year', writing = isSummaryJobRunning(job), text = job.status === 'streaming' || job.status === 'done';
+  // 简报还没组好的那一小会儿：先按同一个口径自己数
+  const stats = useMemo(() => (src || year ? null : periodStats(acts, job, settings.summaryIncludeSpecial === true)), [src, year, acts, job, settings.summaryIncludeSpecial]);
+  const more = job.continues < SUMMARY_CONTINUE_LIMIT;
   return (
-    <motion.span
-      animate={{ opacity: [1, 0] }}
-      transition={{ repeat: Infinity, duration: 0.6, ease: 'linear' }}
-      className="inline-block w-0.5 h-4 bg-primary align-middle ml-0.5"
-    />
+    <>
+      {!year ? <Strip count={src?.activityCount ?? stats!.count} points={src?.totalPoints ?? stats!.points} {...(src ? { attrs: src.attributePoints } : { top: stats!.top })} writing={writing} tag={job.status === 'done' ? '还没存' : undefined} />
+        // 年度的：信还没影子时给一张卡，回开场里去看；有了字，纸上头自己就有那座城
+        : !text && <Suspense fallback={hold}><AnnualJobCard year={yearOf(job)} /></Suspense>}
+      {(job.status === 'preparing' || job.status === 'thinking') && <Waiting job={job} />}
+      {text && (year
+        ? <Suspense fallback={<LetterText text={job.text} writing={writing} />}><AnnualPaper year={yearOf(job)} recap={job.recap} text={job.text} date={job.draft?.createdAt} writing={writing} unsigned={job.truncated && more} /></Suspense>
+        : <LetterText text={job.text} writing={writing} />)}
+      {job.status === 'error' && (
+        <>
+          <LkHint tone="bad" role="alert"><span className="whitespace-pre-line">{job.error}</span></LkHint>
+          {/* 信没写成，开场的数字还在：先单独存下来，免得返回 / 重试时一起丢了 */}
+          {year && job.recap && <LkBtn icon="cal" onClick={() => { const r = job.recap!; void archiveRecap(r).then(s => { cancelSummaryJob(); onSavedRecap(s); }); }} data-testid="summary-save-recap">只把这一年的数存下来</LkBtn>}
+        </>
+      )}
+      {job.status === 'done' && job.truncated && (
+        <LkHint tone="warn" data-testid="summary-cut">
+          <span className="block">{!more ? '接过三次了，剩下的就这样吧。存下来，或者重写。' : job.error ? `没接上：${job.error}` : '写到一半断了，可以从断的地方接着写。'}</span>
+          {more && <LkBtn size="xs" tone="pri" className="mt-2" onClick={() => continueSummaryJob(settings)} data-testid="summary-continue">接着写</LkBtn>}
+        </LkHint>
+      )}
+      {job.status === 'done' && !job.truncated && job.draft && (
+        <>
+          <Rounds letter={job.draft} />
+          <AskBar letter={job.draft} writer={job.draft.promptPresetName} question={job.draft.question} />
+        </>
+      )}
+    </>
   );
 }
 
-/** 频道主色（魔法阵用 hex；中性频道读 --color-primary） */
-function useAccentHex(): string {
-  const ch = useUiChannel();
-  return useMemo(() => {
-    if (ch === 'p3') return '#1b57ff';
-    if (ch === 'p4') return '#2f6bff';
-    if (ch === 'p5') return '#c00008';
-    try {
-      const v = getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim();
-      if (/^#[0-9a-f]{6}$/i.test(v)) return v;
-    } catch { /* SSR / 隐私模式 */ }
-    return '#7c3aed';
-  }, [ch]);
-}
-
-// ── 周期选择器 ────────────────────────────────────────────
-interface PeriodSelectorProps {
-  value: { period: SummaryPeriod; startDate: string; endDate: string };
-  onChange: (v: { period: SummaryPeriod; startDate: string; endDate: string }) => void;
-}
-
-function getWeekRange(offset = 0) {
-  const now = new Date();
-  const dow = now.getDay();
-  const monday = new Date(now);
-  monday.setDate(now.getDate() - ((dow + 6) % 7) + offset * 7);
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
-  return {
-    startDate: toLocalDateKey(monday),
-    endDate: toLocalDateKey(sunday),
-  };
-}
-
-function getMonthRange(offset = 0) {
-  const now = new Date();
-  const first = new Date(now.getFullYear(), now.getMonth() + offset, 1);
-  const last = new Date(now.getFullYear(), now.getMonth() + offset + 1, 0);
-  return {
-    startDate: toLocalDateKey(first),
-    endDate: toLocalDateKey(last),
-  };
-}
-
-function PeriodSelector({ value, onChange }: PeriodSelectorProps) {
-  const [weekOffset, setWeekOffset] = useState(0);
-  const [monthOffset, setMonthOffset] = useState(0);
-
-  const handleWeekChange = (delta: number) => {
-    const next = weekOffset + delta;
-    setWeekOffset(next);
-    onChange({ period: 'week', ...getWeekRange(next) });
-  };
-  const handleMonthChange = (delta: number) => {
-    const next = monthOffset + delta;
-    setMonthOffset(next);
-    onChange({ period: 'month', ...getMonthRange(next) });
-  };
-  const switchPeriod = (p: SummaryPeriod) => {
-    if (p === 'week') { setWeekOffset(0); onChange({ period: 'week', ...getWeekRange(0) }); }
-    else { setMonthOffset(0); onChange({ period: 'month', ...getMonthRange(0) }); }
-  };
-  const fmt = (d: Date) => `${d.getMonth() + 1}/${d.getDate()}`;
-  const label = (() => {
-    const s = new Date(value.startDate), e = new Date(value.endDate);
-    return s.getFullYear() === e.getFullYear()
-      ? `${s.getFullYear()}年 ${fmt(s)} ~ ${fmt(e)}`
-      : `${value.startDate} ~ ${value.endDate}`;
-  })();
-
-  return (
-    <div className="space-y-3">
-      <div className="flex gap-2">
-        {(['week', 'month'] as SummaryPeriod[]).map(p => (
-          <button key={p} onClick={() => switchPeriod(p)}
-            className={`flex-1 py-2 rounded-xl text-sm font-bold transition-all ${value.period === p ? 'bg-primary text-white shadow-md' : 'bg-black/5 dark:bg-white/10 text-gray-500 dark:text-gray-400'}`}>
-            {p === 'week' ? '周总结' : '月总结'}
-          </button>
-        ))}
-      </div>
-      <div className="flex items-center gap-2 bg-black/5 dark:bg-white/10 rounded-xl px-3 py-2">
-        <button onClick={() => value.period === 'week' ? handleWeekChange(-1) : handleMonthChange(-1)}
-          className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors text-gray-600 dark:text-gray-300 font-bold text-lg">‹</button>
-        <div className="flex-1 text-center text-sm font-semibold text-gray-700 dark:text-gray-200">{label}</div>
-        <button onClick={() => value.period === 'week' ? handleWeekChange(1) : handleMonthChange(1)}
-          disabled={value.period === 'week' ? weekOffset >= 0 : monthOffset >= 0}
-          className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors text-gray-600 dark:text-gray-300 font-bold text-lg disabled:opacity-30">›</button>
-      </div>
-    </div>
-  );
-}
-
-// ── 归档列表 ───────────────────────────────────────────────
-function ArchiveList({ summaries, onSelect, onDelete }: {
-  summaries: PeriodSummary[];
-  onSelect: (s: PeriodSummary) => void;
-  onDelete: (id: string) => void;
-}) {
-  const [confirmId, setConfirmId] = useState<string | null>(null);
-  if (summaries.length === 0) {
+/** 归档里的一封 */
+function LetterBody({ s }: { s: PeriodSummary }) {
+  const ai = useAppStore(x => aiConfigured(x.settings)), year = summaryKindOf(s) === 'year';
+  if (isLocalRecap(s)) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-600">
-        <div className="text-5xl mb-3">📂</div>
-        <div className="text-sm">还没有存过总结</div>
-      </div>
+      <>
+        <Suspense fallback={hold}><AnnualKept summary={s} /></Suspense>
+        <LetterText text={s.content} />
+        <LkHint>这一份只存了数字，没有信。{annualWindowYear() === yearOf(s) ? `${ai ? '' : '配好 AI 服务以后，'}在「成长总结」头一页那张卡下面点「写一封信」，存好就换掉这一份。` : ''}</LkHint>
+      </>
     );
   }
   return (
-    <div className="space-y-2">
-      {summaries.map(s => { const kind = summaryKindOf(s); return kind === 'year' ? (
-        <motion.div key={s.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="pb-1">
-          <Suspense fallback={hold(104)}><AnnualKept summary={s} onRead={() => onSelect(s)} /></Suspense>
-          <div className="flex items-center gap-2 pl-1 text-xs text-gray-500 dark:text-gray-400">
-            <span className="min-w-0 flex-1 truncate">
-              {isLocalRecap(s) ? '只有开场，没有信' : `${FAMILIAR_FACE_ICONS[s.promptPresetId] ? `${FAMILIAR_FACE_ICONS[s.promptPresetId]} ` : ''}${s.promptPresetName}写的信`}
-              {' · '}{new Date(s.createdAt).toLocaleDateString('zh-CN')}{followUpsOf(s).length > 0 ? ` · 追问 ${followUpsOf(s).length}` : ''}
-            </span>
-            {confirmId === s.id
-              ? <button onClick={() => { onDelete(s.id); setConfirmId(null); }} className="shrink-0 rounded-lg bg-red-50 px-2 py-1 font-semibold text-red-500 dark:bg-red-900/20">确认删除</button>
-              : <button onClick={() => setConfirmId(s.id)} className="shrink-0 rounded-lg px-2 py-1 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-400 dark:hover:bg-red-900/20">删除</button>}
-          </div>
-        </motion.div>
-      ) : (
-        <motion.div key={s.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-          className="relative rounded-2xl p-4 flex items-center gap-3 overflow-hidden bg-black/5 dark:bg-white/5">
-          <VelvetWatermark />
-          <div className="flex-1 min-w-0 cursor-pointer" onClick={() => onSelect(s)}>
-            <div className="flex items-center gap-2 mb-1">
-              <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${
-                kind === 'week' ? 'bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-300'
-                  : 'bg-violet-100 text-violet-600 dark:bg-violet-900/40 dark:text-violet-300'}`}>
-                {kind === 'week' ? '周' : '月'}
-              </span>
-              <span className="text-sm font-bold text-gray-800 dark:text-gray-100 truncate">{s.label}</span>
-              {s.autoWritten && <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-black/5 text-gray-500 dark:bg-white/10 dark:text-gray-400 shrink-0">自动</span>}
-              {!s.viewedAt && <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" aria-label="未读" />}
-            </div>
-            <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
-              <span>+{s.totalPoints} 点</span><span>{s.activityCount} 条记录</span>
-              <span className="truncate">{FAMILIAR_FACE_ICONS[s.promptPresetId] ? `${FAMILIAR_FACE_ICONS[s.promptPresetId]} ` : ''}{s.promptPresetName}</span>
-              {followUpsOf(s).length > 0 && <span>追问 {followUpsOf(s).length}</span>}
-            </div>
-            <div className="text-xs text-gray-400 dark:text-gray-600 mt-1">
-              {new Date(s.createdAt).toLocaleDateString('zh-CN')}
-            </div>
-          </div>
-          <div className="flex flex-col gap-1">
-            <button onClick={() => onSelect(s)} className="text-xs text-primary font-semibold px-2 py-1 rounded-lg hover:bg-primary/10 transition-colors">查看</button>
-            {confirmId === s.id
-              ? <button onClick={() => { onDelete(s.id); setConfirmId(null); }} className="text-xs text-red-500 font-semibold px-2 py-1 rounded-lg bg-red-50 dark:bg-red-900/20">确认</button>
-              : <button onClick={() => setConfirmId(s.id)} className="text-xs text-gray-400 px-2 py-1 rounded-lg hover:bg-red-50 hover:text-red-400 dark:hover:bg-red-900/20 transition-colors">删除</button>
-            }
-          </div>
-        </motion.div>
-      ); })}
-    </div>
+    <>
+      {year
+        ? <Suspense fallback={<LetterText text={s.content} />}><AnnualPaper year={yearOf(s)} saved={s} recap={s.recap} text={s.content} date={s.createdAt} /></Suspense>
+        : <><Strip count={s.activityCount} points={s.totalPoints} attrs={s.attributePoints} /><LetterText text={s.content} /></>}
+      <Rounds letter={s} />
+      <p className="sm-foot-note">{[`${md(s.createdAt)}写的`, s.autoWritten && '自动写好的', s.deliberate && '用的深思熟虑'].filter(Boolean).join(' · ')}</p>
+    </>
   );
 }
 
-// ── 正文 ──────────────────────────────────────────────────
-function SummaryBody({ text, streaming }: { text: string; streaming: boolean }) {
-  return (
-    <div className="relative rounded-2xl p-4 text-sm text-gray-700 dark:text-gray-200 leading-relaxed overflow-hidden bg-black/[0.03] dark:bg-white/[0.03]">
-      <VelvetWatermark />
-      <div className="relative md-body" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(renderMarkdown(text)) }} />
-      {streaming && <Cursor />}
-    </div>
-  );
-}
-
-/** 底下那排按钮（第 38 批 bb 收成一处）：蓝色皮肤一律斜切——以前只有「生成总结」是，存档页、结果页的还是圆角 */
-function FootButton({ p3, accent, quiet, disabled, onClick, testid, children }: { p3: boolean; accent?: boolean; quiet?: boolean; disabled?: boolean; onClick: () => void; testid?: string; children: ReactNode }) {
-  const look = p3
-    ? `relative py-3.5 text-[15px] font-black transition-transform ${quiet ? 'bg-black/5 text-gray-600 dark:bg-white/10 dark:text-gray-300' : 'text-white'} ${disabled ? 'opacity-40' : 'active:translate-y-0.5'}`
-    : `rounded-2xl py-3.5 text-sm font-bold transition-all ${quiet ? 'bg-black/5 text-gray-600 dark:bg-white/10 dark:text-gray-300' : disabled ? 'cursor-not-allowed bg-gray-200 text-gray-400 dark:bg-gray-700' : 'bg-primary text-white shadow-lg active:scale-[0.98]'}`;
-  return (
-    <button type="button" onClick={onClick} disabled={disabled} data-testid={testid} className={`w-full min-w-0 flex-1 ${look}`}
-      style={p3 ? { clipPath: slantClip(12), ...(quiet ? {} : { background: disabled ? '#9db4d0' : P3R.blue }) } : undefined}>
-      {children}
-      {p3 && accent && !disabled && <span aria-hidden className="absolute bottom-0 right-4 h-[9px] w-[22px]" style={{ background: P3R.magenta, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />}
-    </button>
-  );
-}
-
-// ── 追问区（v2.7.0.6：多轮，上限 SUMMARY_FOLLOWUP_LIMIT；角色的问题当默认输入）──
-interface FollowUpAreaProps {
-  cfg: AIConfig | null;
-  /** system + user 原始消息 */
-  baseMessages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> | null;
-  content: string;
-  followUps: PeriodSummaryFollowUp[];
-  question?: string;
-  onFollowUpComplete: (fu: PeriodSummaryFollowUp) => void;
-}
-
-function FollowUpArea({ cfg, baseMessages, content, followUps, question, onFollowUpComplete }: FollowUpAreaProps) {
-  const [input, setInput] = useState('');
-  const [liveQ, setLiveQ] = useState('');
-  const [liveA, setLiveA] = useState('');
-  const [streaming, setStreaming] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
-  useEffect(() => () => abortRef.current?.abort(), []);
-
-  const remaining = SUMMARY_FOLLOWUP_LIMIT - followUps.length;
-  const canAsk = !!cfg && !!baseMessages && remaining > 0;
-
-  const ask = useCallback(async (q: string) => {
-    const question = q.trim();
-    if (!question || !cfg || !baseMessages || streaming) return;
-    setError(null);
-    setStreaming(true);
-    setLiveQ(question);
-    setLiveA('');
-    const ac = new AbortController();
-    abortRef.current = ac;
-    let answer = '';
-    try {
-      const messages = [
-        ...baseMessages,
-        { role: 'assistant' as const, content },
-        ...followUps.flatMap(f => [
-          { role: 'user' as const, content: f.question },
-          { role: 'assistant' as const, content: f.answer },
-        ]),
-        // 系统提示里的写法规则要求正文后带 META 行；追问不需要（就算模型照写了，下面也会剥掉）
-        { role: 'user' as const, content: `${question}\n\n（直接回答即可，不需要 ${'<<<META>>>'} 那两行。）` },
-      ];
-      for await (const chunk of chatStream(cfg, messages, { temperature: 0.7, maxTokens: SUMMARY_FOLLOWUP_MAX_TOKENS, signal: ac.signal })) {
-        answer += chunk;
-        setLiveA(visibleSummaryText(answer));
-      }
-    } catch (e) {
-      if (!(e instanceof Error && e.name === 'AbortError')) setError(formatApiError(e));
-    } finally {
-      setStreaming(false);
-    }
-    const clean = parseSummaryResult(answer).content;
-    if (clean.trim()) {
-      onFollowUpComplete({ question, answer: clean, createdAt: new Date() });
-      setLiveQ('');
-      setLiveA('');
-      setInput('');
-    }
-  }, [cfg, baseMessages, content, followUps, streaming, onFollowUpComplete]);
-
-  const showQuestionChip = followUps.length === 0 && !!question && !input && !streaming;
-
-  return (
-    <div className="space-y-3">
-      {followUps.map((f, i) => (
-        <div key={`${f.createdAt instanceof Date ? f.createdAt.getTime() : String(f.createdAt)}-${i}`} className="space-y-2">
-          <div className="text-sm text-gray-700 dark:text-gray-200 bg-black/[0.03] dark:bg-white/5 rounded-2xl px-3 py-2">
-            <span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mr-1.5">追问 {i + 1}</span>
-            {f.question}
-          </div>
-          <div className="bg-primary/5 dark:bg-primary/10 border border-primary/20 rounded-2xl p-4 text-sm text-gray-700 dark:text-gray-200 leading-relaxed">
-            <div className="md-body" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(renderMarkdown(f.answer)) }} />
-          </div>
-        </div>
-      ))}
-
-      {(streaming || liveA) && (
-        <div className="space-y-2">
-          <div className="text-sm text-gray-700 dark:text-gray-200 bg-black/[0.03] dark:bg-white/5 rounded-2xl px-3 py-2">
-            <span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mr-1.5">追问 {followUps.length + 1}</span>
-            {liveQ}
-          </div>
-          <div className="bg-primary/5 dark:bg-primary/10 border border-primary/20 rounded-2xl p-4 text-sm text-gray-700 dark:text-gray-200 leading-relaxed">
-            <div className="md-body" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(renderMarkdown(liveA)) }} />
-            {streaming && <Cursor />}
-          </div>
-        </div>
-      )}
-
-      {canAsk && !streaming && (
-        <div>
-          <div className="text-xs font-bold text-gray-400 dark:text-gray-500 mb-2 uppercase tracking-wider">
-            {followUps.length === 0 ? '可以追问' : `还可以追问 ${remaining} 次`}
-          </div>
-          {showQuestionChip && (
-            <button
-              type="button"
-              onClick={() => setInput(question!)}
-              className="mb-2 max-w-full truncate rounded-full bg-primary/10 px-3 py-1 text-left text-[11px] font-bold text-primary"
-              title={question}
-            >
-              回答对方的问题：{question}
-            </button>
-          )}
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && !streaming && void ask(input)}
-              placeholder={question && followUps.length === 0 ? '回答上面的问题，或者问点别的' : '例如：这个月哪天记得最多？'}
-              className="min-w-0 flex-1 px-3 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-xl dark:bg-gray-800 dark:text-white placeholder-gray-400 focus:outline-none focus:border-primary"
-            />
-            <button
-              onClick={() => void ask(input)}
-              disabled={!input.trim()}
-              className="shrink-0 px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-bold disabled:opacity-40 transition-all"
-            >
-              发送
-            </button>
-          </div>
-        </div>
-      )}
-
-      {!cfg && baseMessages && remaining > 0 && (
-        <div className="text-[11px] text-gray-400 dark:text-gray-500 bg-black/[0.03] dark:bg-white/[0.03] rounded-xl px-3 py-2 leading-relaxed">
-          这份总结用的平台现在没有填 API Key，追问不了。
-        </div>
-      )}
-      {!baseMessages && (
-        <div className="text-[11px] text-gray-400 dark:text-gray-500 bg-black/[0.03] dark:bg-white/[0.03] rounded-xl px-3 py-2 leading-relaxed">
-          这份是旧版本写的，追问不了。
-        </div>
-      )}
-      {remaining <= 0 && followUps.length > 0 && (
-        <div className="text-[11px] text-gray-400 dark:text-gray-500 px-1">追问次数用完了。</div>
-      )}
-      {error && (
-        <div className="text-sm text-red-500 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-xl p-3">{error}</div>
-      )}
-    </div>
-  );
-}
-
-// ── 流式期间的主题色粒子 ──────────────────────────────────
-function StreamingParticles() {
-  const particles = useMemo(() => Array.from({ length: 14 }, (_, i) => ({
-    id: i,
-    leftPct: Math.random() * 100,
-    size: 2 + Math.random() * 3,
-    duration: 6 + Math.random() * 5,
-    delay: Math.random() * 6,
-    opacity: 0.22 + Math.random() * 0.28,
-    rise: 400 + Math.random() * 200,
-    drift: (Math.random() - 0.5) * 40,
-  })), []);
-  return (
-    <div
-      aria-hidden="true"
-      className="absolute inset-0 overflow-hidden pointer-events-none rounded-t-3xl"
-    >
-      {particles.map(p => (
-        <motion.div
-          key={p.id}
-          className="absolute rounded-full bg-primary"
-          style={{
-            left: `${p.leftPct}%`,
-            bottom: -10,
-            width: p.size,
-            height: p.size,
-            opacity: p.opacity,
-            boxShadow: '0 0 8px var(--color-primary)',
-          }}
-          animate={{
-            y: [0, -p.rise],
-            opacity: [0, p.opacity, p.opacity, 0],
-            x: [0, p.drift],
-          }}
-          transition={{
-            duration: p.duration,
-            delay: p.delay,
-            repeat: Infinity,
-            ease: 'easeOut',
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-
-// ── 确认弹层（重新生成会丢掉草稿）─────────────────────────
-function ConfirmLayer({ title, body, confirmLabel, onCancel, onConfirm }: {
-  title: string;
-  body: string;
-  confirmLabel: string;
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="absolute inset-0 z-[80] flex items-center justify-center px-6"
-      style={{ background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(4px)' }}
-      onClick={(e) => { e.stopPropagation(); onCancel(); }}
-    >
-      <motion.div
-        initial={{ scale: 0.9, y: 8 }}
-        animate={{ scale: 1, y: 0 }}
-        onClick={(e) => e.stopPropagation()}
-        className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-5 w-full max-w-xs"
-      >
-        <h3 className="text-base font-black text-gray-900 dark:text-white mb-1.5">{title}</h3>
-        <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed mb-4">{body}</p>
-        <div className="flex gap-2">
-          <button onClick={onCancel} className="flex-1 py-2.5 rounded-xl text-sm font-bold bg-black/5 dark:bg-white/10 text-gray-700 dark:text-gray-200">取消</button>
-          <button onClick={onConfirm} className="flex-1 py-2.5 rounded-xl text-sm font-bold bg-red-500 text-white">{confirmLabel}</button>
-        </div>
-      </motion.div>
-    </motion.div>
-  );
-}
-
-// ── THE VELVET 水印 ──────────────────────────────────────
-function VelvetWatermark() {
-  return (
-    <div
-      aria-hidden="true"
-      className="absolute inset-0 flex items-center justify-center overflow-hidden pointer-events-none select-none"
-    >
-      <span
-        className="text-5xl font-black tracking-[0.3em] text-gray-900 dark:text-white opacity-[0.04] dark:opacity-[0.06] rotate-[-12deg] whitespace-nowrap"
-        style={{ fontFamily: 'sans-serif' }}
-      >
-        THE VELVET
-      </span>
-    </div>
-  );
-}
-
-// ── 风格快速切换器 ────────────────────────────────────────
-
-interface StyleQuickSwitcherProps {
-  activeId: string;
-  onPick: (id: string) => void;
-  customPresets: Array<{ id: string; name: string; isBuiltin?: boolean }>;
-  /** 当前助手人格的名字（第 35 批 i）：「助手 · 名字」那枚胶囊 */
-  navigatorName: string;
-}
-
-/**
- * 风格选择条：
- *  - 上方 4 位"熟悉的人"只留 emoji（用户口径：去掉名字更有意思；按钮尺寸不变，方便按）
- *  - 下方其他内置 / 自定义风格的 chip 列表
- */
-function StyleQuickSwitcher({ activeId, onPick, customPresets, navigatorName }: StyleQuickSwitcherProps) {
-  const familiars = FAMILIAR_FACE_PRESETS.filter(p => FAMILIAR_FACE_ICONS[p.id]);
-  const familiarIds = new Set(familiars.map(f => f.id));
-  const otherPresets = [
-    ...FAMILIAR_FACE_PRESETS.filter(p => !familiarIds.has(p.id)),
-    ...DEFAULT_SUMMARY_PROMPT_PRESETS,
-    ...customPresets,
-  ].reduce<Array<{ id: string; name: string }>>((acc, p) => {
-    if (familiarIds.has(p.id)) return acc;
-    if (acc.some(x => x.id === p.id)) return acc;
-    acc.push({ id: p.id, name: p.name });
-    return acc;
-  }, []);
-  const activeFamiliar = familiars.find(f => f.id === activeId);
-
-  const renderChip = (id: string, label: string, opts?: { emoji?: boolean; name?: string }) => {
-    const active = activeId === id;
-    return (
-      <button
-        key={id}
-        onClick={() => onPick(id)}
-        aria-label={opts?.name ?? label}
-        title={opts?.name}
-        className={`${opts?.emoji ? 'min-w-[48px] px-3 py-1 text-[17px] leading-[22px]' : 'px-3 py-1.5 text-[11px]'} rounded-full font-bold transition-all ${
-          active
-            ? 'bg-primary text-white shadow-sm'
-            : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-        }`}
-      >
-        {label}{active && !opts?.emoji ? ' ✓' : ''}
-      </button>
-    );
-  };
-
-  return (
-    <div className="space-y-1.5">
-      {/* 熟悉的人：只留 emoji，名字在 aria-label 与下方一行 */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {familiars.map(f => renderChip(f.id, FAMILIAR_FACE_ICONS[f.id], { emoji: true, name: f.name }))}
-        {activeFamiliar && (
-          <span className="ml-1 text-[11px] font-bold text-gray-500 dark:text-gray-400">{activeFamiliar.name}</span>
-        )}
-      </div>
-
-      {/* 其他内置 / 自定义风格；最前面一枚是「用当前助手的口吻写」（第 35 批 i） */}
-      <div className="flex flex-wrap gap-1.5">
-        {renderChip(NAVIGATOR_VOICE_ID, `助手 · ${navigatorName}`, { name: `用当前助手「${navigatorName}」的口吻写` })}
-        {otherPresets.map(p => renderChip(p.id, p.name))}
-      </div>
-    </div>
-  );
-}
-
-// ── 主 SummaryModal ────────────────────────────────────────
-interface SummaryModalProps {
+export interface SummaryModalProps {
   isOpen: boolean;
   onClose: () => void;
   defaultPeriod?: SummaryPeriod;
-  /** 打开时直达这份总结（助手的「看总结」/ 通知点击）；找不到就照常进生成页 */
+  /** 打开时直达这一封（助手的「看总结」/ 点通知）；找不到就照常从头一页开始 */
   openSummaryId?: string;
 }
 
-type ModalView = 'generate' | 'result' | 'archive' | 'view';
-
-const StatsGrid = ({ items }: { items: Array<{ label: string; value: string }> }) => (
-  <div className="grid grid-cols-3 gap-2">
-    {items.map(item => (
-      <div key={item.label} className="bg-black/5 dark:bg-white/5 rounded-2xl p-3 text-center">
-        <div className="text-xs text-gray-400 dark:text-gray-500">{item.label}</div>
-        <div className="text-sm font-bold text-gray-800 dark:text-gray-100 truncate mt-0.5">{item.value}</div>
-      </div>
-    ))}
-  </div>
-);
-
 export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', openSummaryId }: SummaryModalProps) {
-  const { settings, summaries, saveSummary, deleteSummary, loadSummaries, updateSettings, markSummaryViewed } = useAppStore(useShallow(s => ({ settings: s.settings, summaries: s.summaries, saveSummary: s.saveSummary, deleteSummary: s.deleteSummary, loadSummaries: s.loadSummaries, updateSettings: s.updateSettings, markSummaryViewed: s.markSummaryViewed })));
-  const job = useSummaryJobs(s => s.job);
-  // 当前助手人格的名字（第 35 批 i）：风格条那枚「助手 · 名字」
-  const navigatorName = useNavigatorStore(s => s.activePreset().name);
-  const running = isSummaryJobRunning(job);
+  const { summaries, loadSummaries, markSummaryViewed, deleteSummary, saveSummary } = useAppStore(useShallow(s => ({
+    summaries: s.summaries, loadSummaries: s.loadSummaries, markSummaryViewed: s.markSummaryViewed, deleteSummary: s.deleteSummary, saveSummary: s.saveSummary,
+  })));
+  const job = useSummaryJobs(s => s.job), running = isSummaryJobRunning(job), anim = useBoldness(), writers = useWriters();
   // 第 27 批：弹层开着 = 人在看总结（顶部横幅不再提、写完不另发通知）
   useWatchAIJob('summary', isOpen);
-  const accent = useAccentHex();
-  const progress = useThinkProgress(job?.tracker ?? null, job?.status === 'thinking');
 
-  const [view, setView] = useState<ModalView>('generate');
-  const [periodState, setPeriodState] = useState<{ period: SummaryPeriod; startDate: string; endDate: string }>(() =>
-    defaultPeriod === 'month' ? { period: 'month', ...getMonthRange(0) } : { period: 'week', ...getWeekRange(0) }
-  );
-  // 年终总结的卡：12/24～1 月底挂出来（一月里说的是去年），点开直接放；12 月前三周是一张预告
-  const annualYear = annualWindowYear();
-  const teaserYear = annualYear === null ? annualTeaserYear() : null;
-  const [selectedSummary, setSelectedSummary] = useState<PeriodSummary | null>(null);
-  const [confirm, setConfirm] = useState<'regen' | 'discard' | null>(null);
+  const [view, setView] = useState<View>('home');
+  const [pick, setPick] = useState<HomePick>({ period: 'week', offset: 0 });
+  const [letterId, setLetterId] = useState<string | null>(null);
+  const [tidy, setTidy] = useState(false);
+  /** 要点第二下才算数的：停下（已经写了字）、重写（丢掉草稿） */
+  const [sure, setSure] = useState<'stop' | 'redo' | null>(null);
   const [saving, setSaving] = useState(false);
-  const bodyRef = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null), stick = useRef(true), listAt = useRef(0);
 
-  // ESC / Android back：确认层开着就先关它；否则直接关弹层（任务在后台继续，草稿自动保留）
-  const dialogRef = useModalA11y(isOpen, () => {
-    if (confirm) setConfirm(null);
-    else onClose();
-  });
-  useBackHandler(isOpen, () => {
-    if (confirm) setConfirm(null);
-    else onClose();
-  });
-
-  const noApiKey = !aiConfigured(settings);
-  const p3 = useUiChannel() === 'p3';
+  const letter = useMemo(() => summaries.find(s => s.id === letterId) ?? null, [summaries, letterId]);
+  // 那封被删了 / 那条任务已经没了：退到还站得住的那一层
+  const shown: View = view === 'job' && !job ? 'home' : view === 'letter' && !letter ? 'list' : view;
 
   useEffect(() => {
     if (!isOpen) return;
-    loadSummaries();
-    setConfirm(null);
-    setSelectedSummary(null);
-    // 年度入口挂着的时候开过弹层 = 看到入口了：记录页的红点不必再亮（以前只能靠归档一份年度总结来消）
-    const windowYear = annualWindowYear();
-    if (windowYear !== null) markAnnualEntrySeen(windowYear);
-    // 指定了某份总结（看总结 / 通知点开）→ 由下面那个 effect 直达；否则有在跑的任务 / 草稿就进结果页
-    if (openSummaryId) { setView('generate'); return; }
-    const had = !!useSummaryJobs.getState().job || restoreSummaryDraft();
-    setView(had ? 'result' : 'generate');
-  }, [isOpen, loadSummaries, openSummaryId]);
+    void loadSummaries();
+    setTidy(false); setSure(null); setLetterId(null); setPick(firstPick(defaultPeriod === 'month' ? 'month' : 'week'));
+    listAt.current = 0;
+    // 年度入口挂着的时候开过弹层 = 看到入口了：记录页的红点不必再亮
+    const y = annualWindowYear();
+    if (y !== null) markAnnualEntrySeen(y);
+    // 指定了某一封 → 由下面那个 effect 直达；不然有在写的 / 没存的就先给它
+    if (openSummaryId) { setView('home'); return; }
+    setView(!!useSummaryJobs.getState().job || restoreSummaryDraft() ? 'job' : 'home');
+  // 只在打开的那一下摆位置；开着的时候 defaultPeriod 变了（过了零点）不把人拽走
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, openSummaryId]);
 
-  // 直达指定总结：summaries 加载到了就打开它（只跳一次）
-  const jumpedRef = useRef<string | null>(null);
+  const open = (s: PeriodSummary) => {
+    if (shown === 'list') listAt.current = body.current?.closest('[data-sheet-body]')?.scrollTop ?? 0;
+    void markSummaryViewed(s.id);
+    setLetterId(s.id); setView('letter');
+  };
+  // 直达指定的那一封：读到了就打开（只跳一次）
+  const jumped = useRef<string | null>(null);
   useEffect(() => {
-    if (!isOpen) { jumpedRef.current = null; return; }
-    if (!openSummaryId || jumpedRef.current === openSummaryId) return;
+    if (!isOpen) { jumped.current = null; return; }
+    if (!openSummaryId || jumped.current === openSummaryId) return;
     const target = summaries.find(x => x.id === openSummaryId);
     if (!target) return;
-    jumpedRef.current = openSummaryId;
+    jumped.current = openSummaryId;
     void markSummaryViewed(target.id);
-    setSelectedSummary(target.viewedAt ? target : { ...target, viewedAt: new Date() });
-    setView('view');
+    setLetterId(target.id); setView('letter');
   }, [isOpen, openSummaryId, summaries, markSummaryViewed]);
 
-  const freshReport = freshUnreadSummary(summaries);
-  const writtenAnnual = annualYear !== null ? annualSummaryOf(summaries, annualYear) : undefined;
-  const genDisabled = noApiKey || running;
-  const openArchived = (s: PeriodSummary) => { void markSummaryViewed(s.id); setSelectedSummary(s.viewedAt ? s : { ...s, viewedAt: new Date() }); setView('view'); };
-  const autoWrite = settings.summaryAutoWrite !== false;
-
-  // 流式时跟着滚到底
+  // 换一层就回到顶上；从信回到列表，停在刚才那一行
   useEffect(() => {
-    if (view === 'result' && job?.status === 'streaming' && bodyRef.current) {
-      bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
-    }
-  }, [job?.text, job?.status, view]);
+    const box = body.current?.closest('[data-sheet-body]');
+    if (!isOpen || !box) return;
+    box.scrollTop = shown === 'list' ? listAt.current : 0;
+    stick.current = true;
+    const onScroll = () => { stick.current = box.scrollHeight - box.scrollTop - box.clientHeight < 48; };
+    box.addEventListener('scroll', onScroll, { passive: true });
+    return () => box.removeEventListener('scroll', onScroll);
+  }, [isOpen, shown, letterId]);
+  // 写的时候跟着往下走；人往回翻着读了，就不追
+  useEffect(() => {
+    const box = body.current?.closest('[data-sheet-body]');
+    if (shown === 'job' && job?.status === 'streaming' && box && stick.current) box.scrollTop = box.scrollHeight;
+  }, [shown, job?.text, job?.status]);
+  useEffect(() => { if (!sure) return; const t = window.setTimeout(() => setSure(null), 4000); return () => window.clearTimeout(t); }, [sure]);
+  useEffect(() => { setSure(null); }, [job?.status, shown]);
 
-  const handleGenerate = () => {
-    startSummaryJob({ settings, ...periodState });
-    setView('result');
-  };
-
-  /** 失败后重试：按**这份任务**的周期重来（不读弹层上的选择）；年度的数字用刚才放过的那一份 */
-  const retryJob = () => {
+  const write = (r: PeriodRange) => { startSummaryJob({ settings: useAppStore.getState().settings, ...r }); setView('job'); };
+  /** 没写成，再来一次：还是这一期；年度的数用刚才放过的那一份 */
+  const retry = () => {
     if (!job) return;
     const { period, startDate, endDate, recap } = job;
     cancelSummaryJob();
-    startSummaryJob({ settings, period, startDate, endDate, recap });
-    setView('result');
+    startSummaryJob({ settings: useAppStore.getState().settings, period, startDate, endDate, recap });
   };
-
-  const handleSave = async () => {
+  /** 丢掉手上这份，回到头一页，还停在它那一期 */
+  const drop = () => {
+    if (job && job.period !== 'year') {
+      const period = job.period;
+      for (let o = 0; o > -60; o--) if (periodAt(period, o).startDate === job.startDate) { setPick({ period, offset: o }); break; }
+    }
+    cancelSummaryJob(); setView('home');
+  };
+  const keep = async () => {
     if (!job?.draft || saving) return;
     setSaving(true);
-    try {
-      const toSave = await archiveDraft(job.draft);
-      setSelectedSummary(toSave);
-      setView('view');
-    } finally {
-      setSaving(false);
-    }
+    try { const s = await archiveDraft(job.draft); setLetterId(s.id); setView('letter'); showLkToast({ text: '存进「写过的信」了', icon: 'okc' }); } finally { setSaving(false); }
+  };
+  const remove = (id: string) => {
+    const s = summaries.find(x => x.id === id);
+    void deleteSummary(id).then(() => { if (s) showLkToast({ text: '删掉了一封', icon: 'trash', action: { label: '放回去', run: () => saveSummary(s) } }); });
   };
 
-  const handleRegenerate = () => {
-    if (job?.draft) { setConfirm('regen'); return; }
-    cancelSummaryJob();
-    setView('generate');
-  };
+  const back = shown === 'letter' ? () => setView('list') : shown === 'list' ? () => (tidy ? setTidy(false) : setView(job ? 'job' : 'home')) : undefined;
+  const by = job?.req?.preset.name ?? job?.draft?.promptPresetName ?? writers.active.name;
+  const title = shown === 'home' ? '成长总结' : shown === 'list' ? '写过的信'
+    : shown === 'letter' ? (letter && isLocalRecap(letter) ? `${yearOf(letter)} 年` : letterTitle(letter?.promptPresetName ?? ''))
+      : running ? ([...by].length <= 5 ? `${by}在写` : '正在写') : job?.status === 'error' ? '没写成' : letterTitle(by);
+  const side = shown === 'home' ? (summaries.length > 0 && <button type="button" className="lk-link" onClick={() => { listAt.current = 0; setView('list'); }} data-testid="summary-list">写过的 {summaries.length} 封</button>)
+    : shown === 'list' ? (summaries.length > 0 && <button type="button" className="lk-link" onClick={() => setTidy(t => !t)} data-testid="summary-tidy">{tidy ? '好了' : '整理'}</button>)
+      : <span className="lk-fine lk-tn">{shown === 'letter' ? letter && !isLocalRecap(letter) && rangeShort(rangeOf(letter)) : job && rangeShort(job)}</span>;
 
-  const handleStop = () => {
-    cancelSummaryJob();
-    setView('generate');
-  };
+  const foot = shown === 'home' ? <HomeFoot pick={pick} job={job ? (running ? 'running' : 'draft') : null} onWrite={write} onJob={() => setView('job')} onSettings={goSettings} />
+    : shown === 'list' ? (tidy ? undefined : <div className="lk lk-form"><LkBtn icon="pen" onClick={() => setView(job ? 'job' : 'home')}>{job ? (running ? '回到正在写的那封' : '回到还没存的那封') : '写新的'}</LkBtn></div>)
+      : shown === 'letter' ? (letter && !isLocalRecap(letter) ? <div className="lk lk-form"><AskBar key={letter.id} letter={letter} writer={letter.promptPresetName} question={letter.question} /></div> : undefined)
+        : job && (
+          <div className="lk lk-form">
+            {running ? <LkBtn tone={sure === 'stop' ? 'dng' : 'sec'} icon={sure === 'stop' ? undefined : 'x'} onClick={() => { if (job.text.trim() && sure !== 'stop') setSure('stop'); else drop(); }} data-testid="summary-stop">{sure === 'stop' ? '再点一下就停，写的不留' : '停下'}</LkBtn>
+              : job.status === 'error' ? <div className="lk-btns"><LkBtn onClick={drop}>返回</LkBtn><LkBtn tone="pri" main icon="loop" onClick={retry} data-testid="summary-retry">再试一次</LkBtn></div>
+                : <div className="lk-btns"><LkBtn tone={sure === 'redo' ? 'dng' : 'sec'} onClick={() => (sure === 'redo' ? drop() : setSure('redo'))} data-testid="summary-redo">{sure === 'redo' ? '丢掉重写' : '重写'}</LkBtn><LkBtn tone="pri" main icon="check" disabled={!job.draft || saving} onClick={() => void keep()} data-testid="summary-save">{saving ? '在存…' : '存下来'}</LkBtn></div>}
+          </div>
+        );
 
-  /** 归档视图里完成一次追问 → 立刻写回该 summary */
-  const handleArchivedFollowUpSaved = async (fu: PeriodSummaryFollowUp) => {
-    if (!selectedSummary) return;
-    const updated: PeriodSummary = { ...selectedSummary, followUps: [...followUpsOf(selectedSummary), fu], followUp: undefined };
-    await saveSummary(updated);
-    setSelectedSummary(updated);
-  };
-
-  const cfgFor = (rc: PeriodSummary['reqContext'] | undefined): AIConfig | null => {
-    if (!rc) return null;
-    const key = resolveKeyFor(settings, rc.provider);
-    // 存档里的模型名可能已退役：追问前换成继任者（effectiveModelName），不然 404
-    return key ? { apiKey: key, baseUrl: rc.baseUrl, model: effectiveModelName(rc.model), provider: rc.provider } : null;
-  };
-
-  const jobStats = (j: SummaryJob) => {
-    const src = j.req ?? j.draft;
-    return [
-      { label: '总加点', value: src ? `+${src.totalPoints}` : '…' },
-      { label: '记录数', value: src ? `${src.activityCount}` : '…' },
-      { label: '风格', value: j.req ? j.req.preset.name : (j.draft?.promptPresetName ?? '…') },
-    ];
-  };
-
-  const headerTitle = (() => {
-    if (view === 'generate') return '生成成长总结';
-    if (view === 'archive') return '历史总结归档';
-    if (view === 'view') return selectedSummary?.label ?? '总结详情';
-    if (!job) return '总结预览';
-    if (job.status === 'preparing') return '正在整理简报…';
-    if (job.status === 'thinking') return '✨ 正在读你的记录…';
-    if (job.status === 'streaming') return '✨ AI 正在书写…';
-    if (job.status === 'error') return '生成失败';
-    return job.draft?.label ? `${job.draft.label} · 草稿` : '总结预览';
-  })();
-
-  // R19 修复：整块面板原本渲染在 App 的 `relative z-10` 语境里——
-  // 无论标多少 z 都压不过底导（z-40 是它的兄弟节点），底部内容会被
-  // tab 栏 / 宽屏左侧栏切掉。按 utils/zIndex.ts 的迁移口径 portal 到 body。
-  return createPortal(
+  return (
     <>
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-end justify-center"
-          onClick={onClose}
-        >
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-          <motion.div
-            ref={dialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label="成长总结"
-            initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
-            transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-            onClick={e => e.stopPropagation()}
-            className={`relative flex w-full max-w-lg flex-col overflow-hidden pb-[var(--app-safe-bottom)] shadow-2xl ${p3 ? '' : 'rounded-t-3xl bg-white dark:bg-gray-900'}`}
-            style={p3
-              // 面板底走 --p3r-sheet-grad（与 SheetModal 同源）：夜间 / 粉主题在 index.css 里翻色；
-              // 原来写死白日渐变，蓝夜间正文被毯式翻成浅字后就成了白底白字
-              ? { maxHeight: '90vh', background: 'var(--p3r-sheet-grad, linear-gradient(178deg, #fbfdff 0%, #f0f8fc 55%, #e8f4fa 100%))', clipPath: sheetTopClip }
-              : { maxHeight: '90vh' }}
-          >
-            {/* 流式期间的主题色粒子 */}
-            {view === 'result' && running && <StreamingParticles />}
-            {/* Handle */}
-            <div className="flex justify-center pt-4 pb-1">
-              {p3 ? (
-                <div aria-hidden className="relative flex h-[16px] w-[82px] items-center justify-center" style={{ background: 'var(--p3r-cyan, #35d1e8)', clipPath: 'polygon(0 55%, 18% 0, 100% 30%, 82% 100%)' }}>
-                  <span className="h-[3px] w-7 bg-white" />
-                </div>
-              ) : (
-                <div className="w-10 h-1 rounded-full bg-gray-300 dark:bg-gray-600" />
-              )}
-            </div>
-
-            {/* Header */}
-            <div className="flex items-center gap-2 px-5 py-3 border-b border-black/5 dark:border-white/5">
-              {(view === 'view' || view === 'archive' || (view === 'result' && !running && !job)) && (
-                <button
-                  onClick={() => {
-                    if (view === 'view') setView('archive');
-                    else setView('generate');
-                  }}
-                  className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-gray-500 mr-1 text-lg"
-                >‹</button>
-              )}
-              <div className="flex-1 min-w-0">
-                <h2 className={p3 ? 'flex items-center gap-2 text-[19px] font-black italic' : 'text-base font-black text-gray-900 dark:text-white truncate'} style={p3 ? { color: P3R.ink } : undefined}>
-                  {p3 && <span aria-hidden className="h-[18px] w-[6px] shrink-0" style={{ background: P3R.blue, transform: 'skewX(-18deg)' }} />}
-                  {headerTitle}
-                </h2>
-                {view === 'generate' && (
-                  <p className={p3 ? 'mt-0.5 text-xs font-bold' : 'text-xs text-gray-400 dark:text-gray-500 mt-0.5'} style={p3 ? { color: P3R.blue } : undefined}>AI 读完这段时间的记录，写成一份总结</p>
-                )}
-                {view === 'result' && running && (
-                  <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">可以先关掉，写好了会提醒。</p>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                {view === 'generate' && (
-                  <button onClick={() => setView('archive')} className="text-xs text-primary font-semibold px-2 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 transition-colors">归档</button>
-                )}
-                <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-gray-400 text-lg">×</button>
-              </div>
-            </div>
-
-            {/* Body */}
-            <div ref={bodyRef} className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-
-              {/* ── 生成视图 ── */}
-              {view === 'generate' && (
-                <div className="space-y-4">
-                  {noApiKey && (
-                    <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/40 rounded-2xl p-4">
-                      <div className="flex items-start gap-2">
-                        <span className="text-lg">⚠️</span>
-                        <div>
-                          <div className="text-sm font-bold text-amber-700 dark:text-amber-300">未配置 AI API</div>
-                          <div className="text-xs text-amber-600 dark:text-amber-400 mt-1">
-                            要先去「设置 → AI 服务」填一个 API Key{annualYear !== null ? '。年终总结不用配也能看：点下面那张卡就行。' : ''}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                  {/* 新写好、还没看的总结：顶部一条，点了直接打开 */}
-                  {freshReport && (
-                    <button
-                      type="button"
-                      onClick={() => { void markSummaryViewed(freshReport.id); setSelectedSummary({ ...freshReport, viewedAt: new Date() }); setView('view'); }}
-                      className="flex w-full items-center gap-3 rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3 text-left dark:bg-primary/10"
-                    >
-                      <span className="text-2xl" aria-hidden>📜</span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-black text-gray-800 dark:text-white">「{freshReport.label}」写好了</span>
-                        <span className="mt-0.5 block text-[11px] text-gray-500 dark:text-gray-400">
-                          {freshReport.autoWritten ? '按你的设置在后台写好的，' : ''}还没看过
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-xs font-bold text-primary">查看 ›</span>
-                    </button>
-                  )}
-
-                  {/* 年终总结（第 38 批 bb）：12/1～12/23 是预告，12/24～1 月底点开直接放 */}
-                  {teaserYear !== null && <Suspense fallback={hold(116)}><AnnualTease year={teaserYear} /></Suspense>}
-                  {annualYear !== null && <Suspense fallback={hold(writtenAnnual ? 104 : 178)}><AnnualEntry year={annualYear} saved={writtenAnnual} canWrite={!noApiKey} onRead={openArchived} /></Suspense>}
-
-                  <div>
-                    <div className="text-xs font-bold text-gray-400 dark:text-gray-500 mb-2 uppercase tracking-wider">选择时间范围</div>
-                    <PeriodSelector value={periodState} onChange={setPeriodState} />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-gray-400 dark:text-gray-500 mb-2 uppercase tracking-wider">
-                      当前风格
-                    </div>
-                    <StyleQuickSwitcher
-                      activeId={settings.summaryActivePresetId ?? 'igor'}
-                      onPick={(id) => updateSettings({ summaryActivePresetId: id })}
-                      customPresets={settings.summaryPromptPresets ?? DEFAULT_SUMMARY_PROMPT_PRESETS}
-                      navigatorName={navigatorName}
-                    />
-                    <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">
-                      {isNavigatorVoice(settings.summaryActivePresetId)
-                        ? `由助手「${navigatorName}」用平时的口吻写成一封信，不会混进聊天记录`
-                        : '想自己写风格，去设置里的「AI 总结」'}
-                      {settings.summaryDeliberate ? '。「深思熟虑」开着，会慢一些' : ''}
-                    </p>
-                  </div>
-
-                  {/* 自动撰写上一期（v2.7.0.6，默认开） */}
-                  <div>
-                    <div className="text-xs font-bold text-gray-400 dark:text-gray-500 mb-2 uppercase tracking-wider">
-                      自动撰写
-                    </div>
-                    <label className="flex items-start gap-3 p-3 rounded-xl bg-black/5 dark:bg-white/5 border border-gray-100 dark:border-gray-700 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={autoWrite}
-                        onChange={e => updateSettings({ summaryAutoWrite: e.target.checked })}
-                        className="mt-0.5 accent-primary"
-                      />
-                      <div className="flex-1">
-                        <div className="text-xs font-bold text-gray-700 dark:text-gray-200">自动写上一期总结</div>
-                        <p className="text-[10px] text-gray-500 dark:text-gray-400 leading-relaxed mt-0.5">
-                          每周、每月第一次打开时，上一期还没写就自动写好。
-                        </p>
-                      </div>
-                    </label>
-                  </div>
-
-                  {/* 是否统计特殊条目 */}
-                  <div>
-                    <div className="text-xs font-bold text-gray-400 dark:text-gray-500 mb-2 uppercase tracking-wider">
-                      统计口径
-                    </div>
-                    <label className="flex items-start gap-3 p-3 rounded-xl bg-black/5 dark:bg-white/5 border border-gray-100 dark:border-gray-700 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={settings.summaryIncludeSpecial === true}
-                        onChange={e => updateSettings({ summaryIncludeSpecial: e.target.checked })}
-                        className="mt-0.5 accent-primary"
-                      />
-                      <div className="flex-1">
-                        <div className="text-xs font-bold text-gray-700 dark:text-gray-200">
-                          连「特殊条目」一起算
-                        </div>
-                        <AnimatePresence initial={false}>
-                          {settings.summaryIncludeSpecial === true && (
-                            <motion.p
-                              initial={{ opacity: 0, height: 0, marginTop: 0 }}
-                              animate={{ opacity: 1, height: 'auto', marginTop: 2 }}
-                              exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                              transition={{ duration: 0.18 }}
-                              className="text-[10px] text-gray-500 dark:text-gray-400 leading-relaxed overflow-hidden"
-                            >
-                              指战场、本周目标、逆流、升级、成就和技能解锁。
-                              同伴的记录一直都算。
-                            </motion.p>
-                          )}
-                        </AnimatePresence>
-                      </div>
-                    </label>
-                  </div>
+      <SheetModal isOpen={isOpen} onClose={onClose} onBack={back} title={title} tight titleSide={<div className="lk shrink-0">{side}</div>} footer={foot}>
+        <motion.div ref={body} key={shown === 'letter' ? letterId : shown} data-summary-view={shown} initial={anim ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
+          {shown === 'home' ? <HomeView pick={pick} onPick={setPick} onOpen={open} onSettings={goSettings} />
+            : shown === 'list' ? <ListView summaries={summaries} tidy={tidy} onOpen={open} onDelete={remove} />
+              : (
+                <div className={cx('lk lk-form sm-view', shown === 'job' && running && 'job')}>
+                  {shown === 'job' && job && <JobBody job={job} onSavedRecap={s => { setLetterId(s.id); setView('letter'); }} />}
+                  {shown === 'letter' && letter && <LetterBody s={letter} />}
                 </div>
               )}
-
-              {/* ── 结果视图（后台任务驱动：流式 / 草稿 / 追问）── */}
-              {view === 'result' && job && (
-                <div className="space-y-4">
-                  {/* 年度的：信还没影子时给一张卡，回开场里去看（有了信，纸上头自己就有那座城）；周 / 月的照旧是三格数字 */}
-                  {job.period !== 'year' ? <StatsGrid items={jobStats(job)} />
-                    : job.status !== 'streaming' && job.status !== 'done' && <Suspense fallback={hold(104)}><AnnualJobCard year={yearOf(job)} /></Suspense>}
-
-                  {job.status === 'preparing' && (
-                    <div className="flex items-center justify-center gap-2 py-8 text-sm text-gray-500 dark:text-gray-400">
-                      <motion.span animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: 'linear' }} className="inline-block">◌</motion.span>
-                      正在整理这一期的简报…
-                    </div>
-                  )}
-
-                  {job.status === 'thinking' && (
-                    <div className="flex flex-col items-center py-4">
-                      <ThinkingCircle
-                        progress={progress}
-                        size={128}
-                        color={accent}
-                        variant="spokes"
-                        label={job.req?.deliberate ? '深思熟虑中' : '正在读你的记录'}
-                      />
-                    </div>
-                  )}
-
-                  {(job.status === 'streaming' || job.status === 'done') && (job.period === 'year'
-                    ? <Suspense fallback={<SummaryBody text={job.text} streaming={job.status === 'streaming'} />}><AnnualPaper year={yearOf(job)} recap={job.recap} text={job.text} date={job.draft?.createdAt} writing={job.status === 'streaming'} unsigned={job.truncated && job.continues < SUMMARY_CONTINUE_LIMIT} /></Suspense>
-                    : <SummaryBody text={job.text} streaming={job.status === 'streaming'} />)}
-
-                  {job.status === 'error' && (
-                    <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700/40 rounded-2xl p-3 space-y-2">
-                      <div className="text-sm text-red-600 dark:text-red-400 whitespace-pre-line">{job.error}</div>
-                      <div className="flex gap-2">
-                        <button onClick={() => { cancelSummaryJob(); setView('generate'); }} className="flex-1 py-2 rounded-xl text-xs font-bold bg-black/5 dark:bg-white/10 text-gray-600 dark:text-gray-300">返回</button>
-                        <button onClick={retryJob} data-testid="summary-retry" className="flex-1 py-2 rounded-xl text-xs font-bold bg-primary text-white">重试</button>
-                      </div>
-                      {/* 年度：信没写成，开场的数字还在——先单独存下来，免得返回 / 重试时一起丢了 */}
-                      {job.period === 'year' && job.recap && (
-                        <button
-                          type="button"
-                          data-testid="summary-save-recap"
-                          onClick={() => { const recap = job.recap!; void archiveRecap(recap).then(saved => { cancelSummaryJob(); setSelectedSummary(saved); setView('view'); }); }}
-                          className="w-full rounded-xl border border-amber-300/80 bg-amber-50 py-2 text-xs font-black text-amber-700 dark:border-amber-700/50 dark:bg-amber-900/20 dark:text-amber-300"
-                        >
-                          只存开场的数字，不要信
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  {job.status === 'done' && job.truncated && (
-                    <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/40 rounded-2xl p-3 flex items-center gap-3">
-                      <div className="flex-1 text-xs text-amber-700 dark:text-amber-300 leading-relaxed">
-                        {job.continues >= SUMMARY_CONTINUE_LIMIT
-                          ? '已经续写三次了。可以就这样存下，或者重新生成。'
-                          : job.error ? `没接上：${job.error}` : '写到一半断了，可以接着写。'}
-                      </div>
-                      {job.continues < SUMMARY_CONTINUE_LIMIT && (
-                        <button
-                          onClick={() => continueSummaryJob(settings)}
-                          className="shrink-0 px-3 py-2 rounded-xl text-xs font-bold bg-amber-500 text-white active:scale-95"
-                        >
-                          接着写
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  {job.status === 'done' && !job.truncated && job.draft && (
-                    <FollowUpArea
-                      cfg={job.req ? { apiKey: job.req.apiKey, baseUrl: job.req.baseUrl, model: job.req.model, provider: job.req.provider } : cfgFor(job.draft.reqContext)}
-                      baseMessages={job.req?.messages ?? job.draft.reqContext?.messages ?? null}
-                      content={job.draft.content}
-                      followUps={job.draft.followUps ?? []}
-                      question={job.draft.question}
-                      onFollowUpComplete={attachDraftFollowUp}
-                    />
-                  )}
-                </div>
-              )}
-              {view === 'result' && !job && (
-                <div className="py-10 text-center text-sm text-gray-400">没有正在进行的总结。</div>
-              )}
-
-              {/* ── 归档列表 ── */}
-              {view === 'archive' && (
-                <ArchiveList summaries={summaries} onSelect={s => { void markSummaryViewed(s.id); setSelectedSummary(s.viewedAt ? s : { ...s, viewedAt: new Date() }); setView('view'); }} onDelete={id => deleteSummary(id)} />
-              )}
-
-              {/* ── 单条查看 ── */}
-              {view === 'view' && selectedSummary && (
-                <div className="space-y-4">
-                  {summaryKindOf(selectedSummary) === 'year'
-                    ? isLocalRecap(selectedSummary) && <Suspense fallback={hold(104)}><AnnualKept summary={selectedSummary} /></Suspense>
-                    : (
-                      <StatsGrid items={[
-                        { label: '总加点', value: `+${selectedSummary.totalPoints}` },
-                        { label: '记录数', value: `${selectedSummary.activityCount}` },
-                        { label: '风格', value: selectedSummary.promptPresetName },
-                      ]} />
-                    )}
-                  <div className="text-xs text-gray-400 dark:text-gray-500">
-                    {selectedSummary.startDate} ~ {selectedSummary.recap?.asOf ?? selectedSummary.endDate} · 生成于 {new Date(selectedSummary.createdAt).toLocaleDateString('zh-CN')}
-                    {selectedSummary.deliberate ? ' · 深思熟虑' : ''}
-                  </div>
-                  {summaryKindOf(selectedSummary) === 'year' && !isLocalRecap(selectedSummary)
-                    ? <Suspense fallback={<SummaryBody text={selectedSummary.content} streaming={false} />}><AnnualPaper year={yearOf(selectedSummary)} saved={selectedSummary} recap={selectedSummary.recap} text={selectedSummary.content} date={selectedSummary.createdAt} /></Suspense>
-                    : <SummaryBody text={selectedSummary.content} streaming={false} />}
-                  {/* 归档里的追问：
-                      - 已落库的按轮展示
-                      - 还有次数 + 有 reqContext → 显示输入框，发送后立即落库 */}
-                  {isLocalRecap(selectedSummary) ? (
-                    <div className="text-[11px] text-gray-400 dark:text-gray-500 bg-black/[0.03] dark:bg-white/[0.03] rounded-xl px-3 py-2 leading-relaxed">
-                      这一份只存了开场的数字，没有信。
-                      {annualYear !== null && selectedSummary.startDate === `${annualYear}-01-01`
-                        ? `${noApiKey ? '配好 AI 服务后，' : ''}回到生成页，在那张卡下面点「写一封信」；写好归档后会替掉这一份。`
-                        : ''}
-                    </div>
-                  ) : (
-                  <FollowUpArea
-                    cfg={cfgFor(selectedSummary.reqContext)}
-                    baseMessages={selectedSummary.reqContext?.messages ?? null}
-                    content={selectedSummary.content}
-                    followUps={followUpsOf(selectedSummary)}
-                    question={selectedSummary.question}
-                    onFollowUpComplete={handleArchivedFollowUpSaved}
-                  />
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Footer */}
-            <div className="px-5 py-4 border-t border-black/5 dark:border-white/5">
-              {view === 'generate' && <FootButton p3={p3} accent disabled={genDisabled} onClick={handleGenerate} testid="summary-generate">🦋 生成总结</FootButton>}
-              {view === 'result' && job && (
-                <div className="flex gap-3">
-                  {running ? <FootButton p3={p3} quiet onClick={handleStop}>停止</FootButton> : <FootButton p3={p3} quiet onClick={handleRegenerate}>重新生成</FootButton>}
-                  <FootButton p3={p3} disabled={running || !job.draft || saving} onClick={() => void handleSave()}>{running ? '生成中…' : saving ? '保存中…' : '归档保存'}</FootButton>
-                </div>
-              )}
-              {view === 'result' && !job && <FootButton p3={p3} onClick={() => setView('generate')}>生成新总结</FootButton>}
-              {(view === 'archive' || view === 'view') && (
-                <FootButton p3={p3} onClick={() => setView(job ? 'result' : 'generate')}>{job ? (running ? '回到进行中的总结' : '回到草稿') : '生成新总结'}</FootButton>
-              )}
-            </div>
-          </motion.div>
-          <AnimatePresence>
-            {confirm === 'regen' && (
-              <ConfirmLayer
-                title="重新生成？"
-                body="这份草稿还没归档，重新生成会把它丢掉。"
-                confirmLabel="丢弃并重新生成"
-                onCancel={() => setConfirm(null)}
-                onConfirm={() => { setConfirm(null); discardSummaryJob(); setView('generate'); }}
-              />
-            )}
-          </AnimatePresence>
         </motion.div>
-      )}
-    </AnimatePresence>
-    </>,
-    document.body,
+      </SheetModal>
+      {isOpen && <LkToastHost />}
+    </>
   );
 }

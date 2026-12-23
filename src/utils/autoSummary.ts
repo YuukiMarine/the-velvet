@@ -17,6 +17,7 @@ import { db } from '@/db';
 import { useAppStore, toLocalDateKey } from '@/store';
 import type { PeriodSummary, SummaryPeriod } from '@/types';
 import { aiConfigured, chatStream } from '@/utils/aiClient';
+import { isNative } from '@/utils/native';
 import {
   buildContinueMessages, extractSummaryMemo, looksTruncated, parseSummaryResult, summaryKindOf, trimSeam, SUMMARY_MAX_TOKENS,
 } from '@/utils/summaryAI';
@@ -65,6 +66,8 @@ export function maybeAutoWriteSummaries(): Promise<void> {
 async function run(): Promise<void> {
   const st = useAppStore.getState();
   if (!st.user || st.settings.summaryAutoWrite === false || !aiConfigured(st.settings)) return;
+  // 昨晚在通知栏里写的、桌面上勾的还没收进来（第 38 批 ii / jj）：等它，不然周日晚上那几件就漏在信外面了
+  if (isNative()) await (await import('@/utils/outside')).outsideSettled();
   for (const t of previousPeriods()) {
     const key = `${t.period}:${t.start}`;
     const rec = readAll()[key];

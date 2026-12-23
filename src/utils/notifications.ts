@@ -19,7 +19,7 @@ const NOTIF_ID_BASE = 41000;
 /** 即时测试通知用的固定 ID（不参与排程窗口） */
 const NOTIF_ID_TEST = NOTIF_ID_BASE + 999;
 /** 提前排程窗口（天） */
-const NOTIF_WINDOW_DAYS = 7;
+export const NOTIF_WINDOW_DAYS = 7;
 /** 每天最多排程的时段数（ID 段步长为 10，留余量） */
 const MAX_SLOTS = 8;
 
@@ -35,10 +35,11 @@ export interface NotifSnapshot {
   attributeNames: AttributeNames;
   /** 今日塔罗是否已抽 */
   tarotDrawnToday: boolean;
-  /** 今日仍未完成的每日待办数 */
-  incompleteTodoCount: number;
-  /** 是否存在启用中的每日待办（用于「未来天」的 todos 可操作性判断） */
-  hasActiveDailyTodos: boolean;
+  /**
+   * 从今天起往后每天，清单上还有几件没做（第 38 批 jj）：和首页、桌面「清单」同一个数。
+   * 以前往后几天的也写今天剩下的件数，还把 BIG DEAL、今天不该做的都数了进去。
+   */
+  todosLeft: readonly number[];
   /** 明日将逆流扣减的属性 id（store.getCountercurrentWarnings 结果） */
   countercurrentWarnings: AttributeId[];
   /**
@@ -65,6 +66,8 @@ export interface NotifSnapshot {
   together?: {
     partnerName: string;
     title: string;
+    /** 约好的是哪条任务：在桌面上勾完了，原生就不再催这一句 */
+    todoId: string;
     /** 今天被对方催过（只影响今天的文案） */
     nudged: boolean;
     /** 今天已经完成（只剩以后的日子要提醒） */
@@ -78,6 +81,11 @@ export interface NotifSnapshot {
    * null/缺类一律回内置库，链路零依赖。
    */
   aiCopy?: Partial<Record<NotifContentType, NotifText>> | null;
+  /**
+   * iPhone 桌面上摆着能勾的「清单」（第 38 批 jj）：到点的时候勾过了没有，现在说不准；系统又不让小组件去改排好的通知。
+   * 那就不下断语，改成问一句（ASK）。安卓不用：它到点前自己会改口（NotifSay）
+   */
+  unsure?: boolean;
 }
 
 // ── 平台 / 权限 ────────────────────────────────────────────
@@ -118,11 +126,12 @@ export async function requestNotifPermission(): Promise<NotifPermission> {
 }
 
 // ── Velvet 文案库 ─────────────────────────────────────────
-// 触发时无法读数据，故内容在排程时烤好。{n}=待办数、{attr}=属性名 经 ctx 注入。
+// 触发时无法读数据，故内容在排程时烤好。
 
 export interface NotifText { title: string; body: string; }
 interface CopyCtx {
-  todoCount: number;
+  /** 清单上还有几件没做；留给原生的底稿里是 {n} */
+  n: string;
   attrNames: string;
   /** 一起进步：好友名 / 任务 / 今天是否被催过 */
   pactPartner: string;
@@ -148,18 +157,8 @@ const COPY: Record<NotifContentType, CopyFn[]> = {
     () => ({ title: '靛蓝色房间', body: '今天的牌还扣着。' }),
   ],
   todos: [
-    (c) => ({
-      title: '夜间结算',
-      body: c.todoCount > 0
-        ? `今天还剩 ${c.todoCount} 件没做，先挑最小的一件？`
-        : '今天的任务清单是空的，记一条也行。',
-    }),
-    (c) => ({
-      title: '今日待办',
-      body: c.todoCount > 0
-        ? `还剩 ${c.todoCount} 件。做不完的，改到明天也行。`
-        : '今天做了什么？记一条再睡。',
-    }),
+    (c) => ({ title: '夜间结算', body: `今天还剩 ${c.n} 件没做，先挑最小的一件？` }),
+    (c) => ({ title: '今日待办', body: `还剩 ${c.n} 件。做不完的，改到明天也行。` }),
   ],
   countercurrent: [
     (c) => ({ title: '逆流预警', body: `「${c.attrNames}」3 天没长了，明天要扣 1 点。今晚记一笔还来得及。` }),
@@ -184,6 +183,21 @@ const COPY: Record<NotifContentType, CopyFn[]> = {
   ],
 };
 
+/** 说不准今天做过没有的时候（NotifSnapshot.unsure）：问一句，不说「还没」 */
+const ASK: Partial<Record<NotifContentType, CopyFn[]>> = {
+  todos: [
+    () => ({ title: '夜间结算', body: '今天的清单，都勾上了吗？' }),
+    () => ({ title: '今日待办', body: '入夜了。清单上还有没勾的吗？' }),
+  ],
+  record: [
+    () => ({ title: '夜间结算', body: '客人，今天过得怎么样？回来记一笔，再合上这一天。' }),
+    () => ({ title: '今日记录', body: '这一天就要合上了。走过的路，都记下来了吗？' }),
+  ],
+  together: [
+    (c) => ({ title: c.pactNudged ? `${c.pactPartner}催你了` : '一起进步', body: `和${c.pactPartner}约好的「${c.pactTitle}」，今天做了吗？` }),
+  ],
+};
+
 // ── 排程核心 ──────────────────────────────────────────────
 
 /** 优先级：越靠前越「该提醒」。一个时段内挑出最高优先且可操作的一条。 */
@@ -198,8 +212,7 @@ function isActionable(c: NotifContentType, snap: NotifSnapshot, day: number): bo
       // 今天看是否已抽；未来天换日后必未抽
       return day === 0 ? !snap.tarotDrawnToday : true;
     case 'todos':
-      // 今天看是否有未完成；未来天只要有启用的每日待办就提醒（靠前台重排纠正计数）
-      return day === 0 ? snap.incompleteTodoCount > 0 : snap.hasActiveDailyTodos;
+      return (snap.todosLeft[day] ?? 0) > 0;
     case 'countercurrent':
       // 预警基于「明日扣减」，只对今天的已知预警投递（更远是投机，且换日后会重排）
       return day === 0 && snap.countercurrentWarnings.length > 0;
@@ -231,7 +244,7 @@ function pickContent(
   day: number,
   dayKey: string,
   placedOnce: Set<NotifContentType>,
-): NotifText | null {
+): Pick<PlannedNotif, 'title' | 'body' | 'say'> | null {
   const available = PRIORITY.filter(c =>
     slot.contents.includes(c) &&
     isActionable(c, snap, day) &&
@@ -239,11 +252,26 @@ function pickContent(
   );
   if (available.length === 0) return null;
 
-  const chosen = available[0];
+  const [chosen, ...rest] = available;
   if (ONCE_ONLY.includes(chosen)) placedOnce.add(chosen);
+  const text = wordsOf(chosen, snap, day, dayKey);
+  if (!WHEN[chosen] || snap.unsure) return text;
+  // 能替它说的，到第一句「什么时候都对」的为止。「只投一次」的不算在内：原生换上了它，网页这头不知道已经说过
+  const say: NotifSay[] = [];
+  for (const c of [chosen, ...rest.filter(x => !ONCE_ONLY.includes(x))]) {
+    say.push({
+      ...wordsOf(c, snap, day, dayKey, true), ...(WHEN[c] ? { when: WHEN[c] } : {}),
+      ...(c === 'todos' ? { n: snap.todosLeft[day] } : c === 'together' ? { todo: snap.together!.todoId } : {}),
+    });
+    if (!WHEN[c]) break;
+  }
+  return { ...text, say };
+}
 
+/** raw = 留给原生的底稿：件数写成 {n} */
+function wordsOf(chosen: NotifContentType, snap: NotifSnapshot, day: number, dayKey: string, raw = false): NotifText {
   const ctx: CopyCtx = {
-    todoCount: snap.incompleteTodoCount,
+    n: raw ? '{n}' : String(snap.todosLeft[day] ?? 0),
     attrNames: snap.countercurrentWarnings.map(id => snap.attributeNames[id] ?? id).join('、'),
     pactPartner: snap.together?.partnerName ?? '好友',
     pactTitle: snap.together?.title ?? '约好的事',
@@ -252,14 +280,15 @@ function pickContent(
     orgName: snap.orgMeeting?.orgName ?? '据点',
   };
 
+  const ask = snap.unsure ? ASK[chosen] : undefined;
   // 助手口吻覆盖（v2.7 notifVoice）：只覆盖今明两天，占位符在此注入
-  const ai = day <= 1 ? snap.aiCopy?.[chosen] : undefined;
+  const ai = day <= 1 && !ask ? snap.aiCopy?.[chosen] : undefined;
   if (ai) {
-    const interp = (s: string) => s.split('{n}').join(String(ctx.todoCount)).split('{attr}').join(ctx.attrNames || '属性');
+    const interp = (s: string) => s.split('{n}').join(ctx.n).split('{attr}').join(ctx.attrNames || '属性');
     return { title: interp(ai.title), body: interp(ai.body) };
   }
 
-  const variants = COPY[chosen];
+  const variants = ask ?? COPY[chosen];
   const idx = stableIndex(dayKey + chosen, variants.length);
   return variants[idx](ctx);
 }
@@ -290,6 +319,21 @@ function writeMoved(list: readonly MovedNotif[]): void {
   } catch { /* 隐私模式：最多少响一条 */ }
 }
 
+/**
+ * 到点说哪一句（第 38 批 ii 只管「今天还没记录」，jj 重做）。排的时候说得对，响的时候可能就不对了：App 没打开，
+ * 但在通知栏里记过一句、在桌面上勾完了几件。所以能说的几句按先后一起留给原生：从前往后挑第一句还说得对的，一句都没有就不响
+ * （安卓 VelvetReminders.revise；iPhone 改不了口，见 NotifSnapshot.unsure）。
+ */
+export interface NotifSay extends NotifText {
+  /** 什么时候说得对：record 今天还没记录；todos 清单上还有没做的（正文里的 {n} 换成那时候的件数）；pact 约好的那件还没做。没写 = 都对 */
+  when?: 'record' | 'todos' | 'pact';
+  /** pact：约好的是哪条任务 */
+  todo?: string;
+  /** todos：现在算着是几件 */
+  n?: number;
+}
+const WHEN: Partial<Record<NotifContentType, NotifSay['when']>> = { record: 'record', todos: 'todos', together: 'pact' };
+
 /** 排程计划里的一条 */
 export interface PlannedNotif {
   id: number;
@@ -301,6 +345,8 @@ export interface PlannedNotif {
   isSummary: boolean;
   /** 原来是哪一天的（挪过时间的才写） */
   movedFrom?: string;
+  /** 到那时候未必还说得对的才有：第一句就是上面这句的底稿，后面是能替它的（见 NotifSay） */
+  say?: NotifSay[];
 }
 
 /** 这份计划里挪过时间的那几条，下次重排时要认得 */
@@ -345,6 +391,7 @@ export function planNotifications(snap: NotifSnapshot, now: Date = new Date()): 
       out.push({
         id: NOTIF_ID_BASE + day * 10 + si, at: ringAt, title: text.title, body: text.body, slotId: slot.id,
         isSummary: !hadSummary && placedOnce.has('summary'), ...(busy || owed ? { movedFrom: dayKey } : {}),
+        ...(text.say ? { say: text.say } : {}),
       });
     }
   }
@@ -381,7 +428,11 @@ export async function computeAndSchedule(snap: NotifSnapshot): Promise<ScheduleO
       body: p.body,
       schedule: { at: p.at, allowWhileIdle: true },
       // content / summaryId：点开通知时据此直达那份总结（App 里的 localNotificationActionPerformed）
-      extra: { source: 'f2a', slotId: p.slotId, ...(p.isSummary && snap.summaryNotice ? { content: 'summary', summaryId: snap.summaryNotice.id } : {}) },
+      // say：到时候要是说得不对了改说什么（安卓原生读，见 NotifSay）
+      extra: {
+        source: 'f2a', slotId: p.slotId, ...(p.isSummary && snap.summaryNotice ? { content: 'summary', summaryId: snap.summaryNotice.id } : {}),
+        ...(p.say ? { say: p.say } : {}),
+      },
     };
   });
 
@@ -444,7 +495,7 @@ export async function sendTestNotification(): Promise<boolean> {
 }
 
 /**
- * 延后发的测试提醒（第 38 批 h「送达体检」）：排一条 seconds 秒后的精确闹钟。
+ * 延后发的测试提醒（第 38 批 h，设置里的「一分钟后发一条试试」）：排一条 seconds 秒后的精确闹钟。
  * 验的不是「通知能不能弹」（那是上面那条即时的），而是「App 不在前台、甚至被划掉之后还收不收得到」——
  * 所以要留出让人把 App 划掉的时间。沿用测试通知的固定 ID：不在排程窗口里，退后台触发的重排不会把它撤掉。
  */

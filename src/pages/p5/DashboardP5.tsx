@@ -963,7 +963,7 @@ export const DashboardP5 = () => {
               <span aria-hidden className="absolute inset-0" style={{ background: P5R.paper, clipPath: roughQuad(58, 5) }} />
               <span className="relative flex items-center gap-2.5 px-4 py-2.5 text-[12.5px] font-black" style={{ color: P5R.ink }}>
                 <P5Sparkle size={13} color={P5R.red} className="shrink-0" />
-                <span className="min-w-0 flex-1 truncate">你有 {unpinnedCount} 张倒计时未钉到主页</span>
+                <span className="min-w-0 flex-1 truncate">还有 {unpinnedCount} 个倒计时没钉上来</span>
                 <span aria-hidden style={{ color: P5R.red }}>›</span>
               </span>
             </motion.button>

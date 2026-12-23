@@ -96,6 +96,11 @@
                 android:resource="@xml/widget_calendar_info" />
         </receiver>
 
+        <!-- 在桌面「清单」上点了勾选框 / 撤回（第 38 批 jj）。不导出：只有组件上自己的 PendingIntent 叫得到它 -->
+        <receiver
+            android:name=".VelvetTickReceiver"
+            android:exported="false" />
+
         <!-- 小组件的时钟（v2.7.0.6 第 5 轮）：零点闹钟 / 改时间时区 / 开机 → 重画 + 重新对表。
              只响应系统广播与自己的闹钟；不导出给别的 App 调。 -->
         <receiver
@@ -115,7 +120,22 @@
             android:permission="android.permission.BIND_JOB_SERVICE"
             android:exported="false" />
 
-        <!-- 常驻模式（第 38 批 h）：只挂一条通知的前台服务，默认不启动，设置页里手动开。不导出。
+        <!-- 后台存活（第 38 批 ii）：不挂通知的那一种，默认关。约 15 分钟一次的系统任务 + 一只不精确的闹钟互相照应，
+             醒来把还没响的提醒对一遍；App 更新、闹钟权限变了的时候系统也会叫一声。都不导出（见 VelvetWatch）。 -->
+        <service
+            android:name=".VelvetWatchJob"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+        <receiver
+            android:name=".VelvetWatchReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 常驻通知栏（第 38 批 h）：只挂一条通知的前台服务，默认不启动，设置页里手动开。不导出。
              现在 targetSdk 33，只要 FOREGROUND_SERVICE 一条权限。升到 34+ 时这里必须加
              android:foregroundServiceType="specialUse"、权限 FOREGROUND_SERVICE_SPECIAL_USE，
              以及 <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" …/>，
@@ -172,7 +192,7 @@
          SCHEDULE_EXACT_ALARM 覆盖 Android 12（默认授予，可被用户回收）；
          USE_EXACT_ALARM 覆盖 13+（安装即授予，闹钟/日程类用途合规；
          本应用侧载分发，不受 Play 商店对该权限的品类审核限制）。 -->
-    <!-- 常驻模式（第 38 批 h）：前台服务本体；以及「送达体检」里直接弹出「允许忽略电池优化」确认框要用的那一条
+    <!-- 常驻通知栏（第 38 批 h）：前台服务本体；以及设置里「去放行后台」直接弹出「允许忽略电池优化」确认框要用的那一条
          （普通权限，安装即给；本应用侧载分发，不受商店对这条权限的品类限制）。 -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />

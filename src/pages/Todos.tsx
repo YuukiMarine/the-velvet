@@ -982,7 +982,8 @@ export const TodosView = () => {
             )}
             {(expandCompleted ? completedArchivedTodos : completedArchivedTodos.slice(0, 5)).map(todo => {
               const archivedProgress = progressOf(todo.id);
-              const wasCompletedToday = archivedProgress.isComplete;
+              // 长期任务的进度是累计的、做满了一直是满的：是不是「今天做完的」要看完成那天（第 38 批 jj）
+              const wasCompletedToday = archivedProgress.isComplete && (!todo.isLongTerm || toLocalDateKey(new Date(todo.completedAt!)) === todayDateKey);
               return (
                 // 已完成 = dimmed（emerald 满底取消，完成态由 ✓ 徽章 + 删除线表达）
                 <motion.div key={todo.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>

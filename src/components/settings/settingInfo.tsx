@@ -14,20 +14,19 @@ import { InfoOptions } from './InfoHint';
 
 export const SETTING_INFO = {
   // ── 外观与声音 ──
-  customTarotSet: '星象页抽到的牌用哪套画面。桌面小组件上的牌一直是蓝色那套，不跟着变。',
+  customTarotSet: '星象页抽到的牌用哪套画面，桌面小组件上的牌也跟着换。',
   newSettingsUiOn: '关掉就回到竖排的旧设置页；想换回来，在那边「主题」最下面打开。两版改的是同一份数据。',
   newSettingsUiOff: '打开后换成宫格式的新设置页，还在逐步开放。两版改的是同一份数据，随时能换回来。',
   bgm: `只在这台设备上播放，不上云、不进备份，最多 ${BGM_MAX_TRACKS} 首、单首 20 MB。逆境试炼里的「音律」也能挑这些歌。请只导入你有权使用的音频，录屏或分享时注意版权。`,
 
   // ── 显示与动效 ──
   sidebarLayout: '开着：宽屏时导航在左边一列。关着：用手机布局，导航在底部，平板上放大铺满。只影响这台设备。',
-  bottomNav: '首页和助手的位置固定。要换另外三格：先点一格，再挑一个入口放进去。宽屏的左侧栏用同一个顺序。',
   weather: '配好以后，点一下首页的月相就能切成天气，切换会被记住。Key 和城市只存在这台设备上，不随云同步上传，但会进本地备份文件。',
 
   // ── AI 服务 ──
   aiProvider: '每家的 Key 分开存，切来切去不会丢。右上角打勾的是填过 Key 的，绿勾是测试通过的。',
   aiProtocol: '大多数中转站和平台选「OpenAI 兼容」（/chat/completions）。「Anthropic」走 /v1/messages：官方 Claude、只给 Anthropic 格式地址的中转站、DeepSeek 等家的 /anthropic 口用它；选了它，听觉档用不了。',
-  aiKey: 'Key 存在这台设备上，会跟着本地备份走。默认不上云；要随云同步上传，到「账号与数据」的「云同步 · 数据类目选择」里打开「AI 模型 API」。换了 Key 要重新测试连接。',
+  aiKey: 'Key 存在这台设备上，会跟着本地备份走。默认不上云；要随云同步上传，到「账号与数据」的「同步哪些内容」里打开「AI 的 API Key」。换了 Key 要重新测试连接。',
   aiBaseUrl: '用中转站就填它给的接口地址，一般以 /v1 结尾。多贴的 /chat/completions 会自动去掉，少了 /v1 测试连接时会自动补上。',
   aiBaseUrlAnthropic: '填它给的 Anthropic 地址，比如 https://api.anthropic.com 或 https://api.deepseek.com/anthropic，带不带 /v1 都行。',
   tierFast: (provider: string) => `记账解析、每日塔罗、活动打分、成长总结这些批量的活儿用它，要快、便宜。跑在当前连接（${provider}）上。`,

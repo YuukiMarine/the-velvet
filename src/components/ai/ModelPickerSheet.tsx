@@ -135,7 +135,7 @@ export const ModelPickerSheet = ({ mode, isOpen, onClose }: {
   const rowCls = (selected: boolean) =>
     `flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm transition ${
       selected
-        ? 'border-primary bg-primary/8 dark:bg-primary/15 text-primary font-bold'
+        ? 'border-primary bg-primary/10 dark:bg-primary/15 text-primary font-bold'
         : 'border-gray-100 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-500'
     }`;
 

@@ -7,7 +7,7 @@ import { playSound } from '@/utils/feedback';
 import { downscaleDataUrl } from '@/utils/imageCrop';
 import { getLayoutModeVersion, setSidebarEnabled, sidebarEnabled, sidebarSettingVisible, subscribeLayoutMode } from '@/ui/layoutMode';
 import { WeatherSettings } from '@/components/settings/WeatherSettings';
-import { BottomNavPicker } from '@/components/settings/BottomNavPicker';
+import { NavEditor } from '@/components/nav/NavEditor';
 import { SETTING_INFO } from '@/components/settings/settingInfo';
 import { useInstallEntry } from '@/components/install/useInstallEntry';
 import { P3R } from '@/components/p3r/kit';
@@ -88,9 +88,9 @@ export const DisplaySection = () => {
         </Card>
       )}
 
-      {/* 底部栏自定义（第 38 批 j）：首页和助手固定，其余三格自己挑；开着左侧栏时侧栏跟着同一个顺序 */}
-      <Card title="底部栏" info={SETTING_INFO.bottomNav} index={cardIndex++}>
-        <BottomNavPicker />
+      {/* 底部栏自定义（第 38 批 j，ee 重做成拖上去就换）：开着左侧栏时侧栏跟着同一个顺序 */}
+      <Card title="底部栏" meta="首页和助手不动" index={cardIndex++}>
+        <NavEditor note={showSidebarSetting && sidebarOn ? '左侧栏跟着同一个顺序' : '长按底部栏也能直接换'} />
       </Card>
 
       {!settings.backgroundImage && (

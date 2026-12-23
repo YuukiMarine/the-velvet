@@ -1273,11 +1273,6 @@ html[data-ios-standalone="true"]:not([data-android-edge="1"]) {
 :root:not(.dark)[data-ui-channel="p4"] .ledger-page :is(.text-primary, .text-primary\/80, .text-primary\/70, .text-primary\/60) {
   color: #1d4fc4 !important;
 }
-/* 账号页「导出成表格 / 文档」里的两个日期框直接排在奶油卡上（不在弹窗里）：「奶油面无描边」的输入件落在奶油卡上等于没有框，
-   看不出那里能写字——压一层浅墨当底（第 38 批 o；夜间的黄主题输入件本来就比卡面深，不动）。 */
-:root:not(.dark)[data-ui-channel="p4"] .readable-export input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) {
-  background-color: rgba(19, 19, 19, 0.06) !important;
-}
 /* ── R19 异空间：战场页永紫（p5 红舞台除外）。频道页头原是各自的墨色，
    在虚空上统一漂白——只圈页头，卡内黑字不受波及 ── */
 .battle-void-head {

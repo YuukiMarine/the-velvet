@@ -1,0 +1,54 @@
+/* 导出（第 38 批 ff）：九块可多选的瓷砖。没选 = 沉下去的一块，选了 = 一张亮出来的卡 */
+.xp { display: flex; flex-direction: column; gap: 13px; }
+.xp-days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.xp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.xp-tile { --r: var(--lk-r-card); --c: var(--lk-c-tile); --bg: var(--lk-chip); --lw: 0px; position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; min-height: 92px; padding: 11px 6px 10px 12px; text-align: left; color: var(--lk-sub); transition: color .16s ease, transform .16s ease; }
+.xp-tile:not(:disabled):active { transform: scale(.97); }
+.xp-tile:disabled { opacity: .55; }
+.xp-tile .ic { margin-bottom: auto; color: var(--lk-mute); }
+.xp-tile b { max-width: 100%; font-size: 14.5px; font-weight: 900; line-height: 1.25; white-space: nowrap; }
+.xp-tile i { display: flex; flex-wrap: wrap; column-gap: 5px; max-width: 100%; font-style: normal; font-size: 11.5px; font-weight: 700; line-height: 1.3; color: inherit; white-space: nowrap; }
+.xp-tile em { font-style: normal; opacity: .72; }
+.xp-tile .ck { position: absolute; right: 9px; top: 9px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--xp-ck, var(--lk-accent)); color: var(--xp-ck-ink, var(--lk-on)); opacity: 0; transform: scale(.4); transition: opacity .16s ease, transform .2s cubic-bezier(.3, 1.6, .5, 1); }
+.xp-tile[aria-pressed="true"] { --bg: var(--lk-card); color: var(--lk-ink); }
+.xp-tile[aria-pressed="true"] .ic { color: var(--lk-accent); }
+.xp-tile[aria-pressed="true"] i { color: var(--lk-sub); }
+.xp-tile[aria-pressed="true"] .ck { opacity: 1; transform: none; }
+.xp-again { display: inline-block; font-weight: 800; /* 要换行就整句换，不把最后一个字甩下去 */ text-decoration: underline; text-underline-offset: 3px; }
+
+/* 自定义主题：底是白的，亮出来的卡也是白的 → 用一圈主色分开 */
+:root:not([data-ui-channel]) .xp-tile[aria-pressed="true"] { --ln: rgb(var(--color-primary-rgb) / 0.55); --lw: 1.5px; }
+
+:root[data-ui-channel="p3"] .xp-tile { padding-left: 15px; }
+:root[data-ui-channel="p3"] .xp-tile .ck { right: 7px; width: 27px; border-radius: 0; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+
+:root[data-ui-channel="p4"]:not(.dark) .xp-tile { --bg: rgba(255, 246, 208, .42); --xp-ck: #131313; --xp-ck-ink: #ffd900; color: rgba(19, 19, 19, .62); }
+:root[data-ui-channel="p4"]:not(.dark) .xp-tile .ic { color: rgba(19, 19, 19, .5); }
+:root[data-ui-channel="p4"]:not(.dark) .xp-tile[aria-pressed="true"] { --bg: var(--lk-card); --sh: 0 3px 0 var(--lk-edge); color: #131313; }
+:root[data-ui-channel="p4"]:not(.dark) .xp-tile[aria-pressed="true"] .ic { color: #131313; }
+:root.dark[data-ui-channel="p4"] .xp-tile { --bg: rgba(69, 48, 127, .55); }
+:root.dark[data-ui-channel="p4"] .xp-tile[aria-pressed="true"] { --bg: #4d3790; --sh: 0 3px 0 var(--lk-edge); }
+
+:root[data-ui-channel="p5"] .xp-tile { --r: 0; }
+:root[data-ui-channel="p5"] .xp-tile:nth-child(2n) { --c: polygon(0 3px, calc(100% - 3px) 0, 100% calc(100% - 4px), 3px 100%); }
+:root[data-ui-channel="p5"] .xp-tile[aria-pressed="true"] { --lw: 3px 4px 4px 3px; --ln: #050505; }
+:root[data-ui-channel="p5"] .xp-tile b { font-family: var(--lk-font-num); }
+:root[data-ui-channel="p5"] .xp-tile .ck { border-radius: 0; clip-path: polygon(2px 0, 100% 2px, calc(100% - 3px) 100%, 0 calc(100% - 2px)); }
+
+@media (max-width: 345px) {
+  .xp-grid { gap: 6px; }
+  .xp-tile { padding-left: 9px; }
+  .xp-tile b { font-size: 12.5px; letter-spacing: -.02em; }
+  .xp-days .lk-pick > svg:first-child { display: none !important; } /* LkIcon 自带内联 display */
+  :root[data-ui-channel="p3"] .xp-tile { padding-left: 10px; }
+}
+
+/* 账号页里的那一行入口 */
+.xp-entry { --r: var(--lk-r-card); --c: var(--lk-c-card); --bg: var(--lk-chip); display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 16px; text-align: left; color: var(--lk-ink); }
+.xp-entry > svg { color: var(--lk-accent); }
+.xp-entry > svg:last-child { color: var(--lk-mute); }
+.xp-entry .grow { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.xp-entry b { font-size: 14px; font-weight: 900; }
+:root[data-ui-channel="p4"]:not(.dark) .xp-entry { --bg: #ffe98f; }
+:root[data-ui-channel="p4"]:not(.dark) .xp-entry > svg { color: #131313; }
+:root[data-ui-channel="p5"] .xp-entry { --bg: #f8f8f6; --ln: #050505; --lw: 3px 4px 4px 3px; }

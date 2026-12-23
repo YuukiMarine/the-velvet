@@ -183,8 +183,8 @@ export function pickTogetherReminder(
   today: string,
   isDoneToday: (todoId: string) => boolean,
   windowDays = 7,
-): { partnerName: string; title: string; nudged: boolean; doneToday: boolean; daysAhead: number } | null {
-  const cands: Array<{ partnerName: string; title: string; nudged: boolean; doneToday: boolean; daysAhead: number }> = [];
+): { todoId: string; partnerName: string; title: string; nudged: boolean; doneToday: boolean; daysAhead: number } | null {
+  const cands: Array<{ todoId: string; partnerName: string; title: string; nudged: boolean; doneToday: boolean; daysAhead: number }> = [];
   for (const t of todos) {
     if (!t.pact || !t.isActive || t.archivedAt) continue;
     if (t.startDate && t.startDate > today) continue;
@@ -194,6 +194,7 @@ export function pickTogetherReminder(
     const last = p ? pactLastDay(p) : null;
     const daysAhead = last ? Math.max(0, Math.min(windowDays, dayNumber(last) - dayNumber(today))) : (t.pact.kind === 'daily' ? windowDays : 0);
     cands.push({
+      todoId: t.id,
       partnerName: t.pact.partnerName,
       title: t.title,
       nudged: !!(p && me && pactTodayView(p, me, today).nudgedMe),

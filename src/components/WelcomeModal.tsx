@@ -7,7 +7,7 @@ import { AttributeId, AttributeNames } from '@/types';
 import { isNative } from '@/utils/native';
 import { prefersReducedMotion } from '@/utils/boldness';
 import { LoginModal } from '@/components/auth/LoginModal';
-import { syncOnLogin } from '@/services/sync';
+import { afterLogin } from '@/components/sync/run';
 import { inAppName, inBrowserTab, installWay, isSeparateStorageApp, nudgeable, startsEmpty, useInstall } from '@/utils/installPrompt';
 import { isIOSDevice } from '@/utils/platform';
 import { InstallSteps } from '@/components/install/InstallSteps';
@@ -1416,16 +1416,7 @@ export const WelcomeModal = () => {
         isOpen={showLoginModal}
         onClose={() => setShowLoginModal(false)}
         origin="welcome"
-        onSuccess={async () => {
-          try {
-            const result = await syncOnLogin();
-            if (result === 'conflict') {
-              useCloudStore.getState().setConflictPending(true);
-            }
-          } catch {
-            /* 错误已由 sync 内部记录到 cloudStore.lastError */
-          }
-        }}
+        onSuccess={afterLogin}
       />
     </div>
   );

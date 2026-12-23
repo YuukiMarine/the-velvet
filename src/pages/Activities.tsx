@@ -13,6 +13,7 @@ import { SaveSuccessModal } from '@/components/SaveSuccessModal';
 import SummaryModal from '@/components/SummaryModal';
 import { triggerNavFeedback, triggerLightHaptic } from '@/utils/feedback';
 import { trialOf } from '@/utils/trial';
+import { pointsByKeywords } from '@/utils/keywordPoints';
 import { useRipple } from '@/components/RippleEffect';
 // ── 行动域统一基元（UI_AUDIT_V2.5.md §3.2 + §4.6 交互协议）──
 import { ActionSheet } from '@/components/ActionSheet';
@@ -143,6 +144,14 @@ const CalendarView = ({ activities, deadlines = [], selectedDay, onDaySelect }: 
   const [viewYear, setViewYear]   = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth()); // 0-based
   const [primaryColor, setPrimaryColor] = useState('#3B82F6');
+
+  // 从桌面组件点进来的那天可能不在正看着的这个月：翻过去（在格子里点选时本来就是这个月，等于没动）
+  useEffect(() => {
+    if (!selectedDay) return;
+    const [y, m] = selectedDay.split('-').map(Number);
+    setViewYear(y);
+    setViewMonth(m - 1);
+  }, [selectedDay]);
 
   useEffect(() => {
     const read = () => {
@@ -744,9 +753,9 @@ export const ActivitiesView = () => {
   const [lastShot, setLastShot] = useState<PreparedImage | null>(null);
   const [lightbox, setLightbox] = useState<{ activityId: string; index: number } | null>(null);
   const [manageImagesId, setManageImagesId] = useState<string | null>(null);
-  const summaryJob = useSummaryJobs(st => st.job);
-  const summaryRunning = isSummaryJobRunning(summaryJob);
-  const summaryHasDraft = !!summaryJob && summaryJob.status === 'done';
+  // 只取「在写 / 有草稿」：整份任务每写一个字都在变，以前这一页跟着一个字重画一遍，记录多了写信就卡（第 38 批 dd）
+  const summaryRunning = useSummaryJobs(st => isSummaryJobRunning(st.job));
+  const summaryHasDraft = useSummaryJobs(st => st.job?.status === 'done');
   // 草稿代际：保存 / 清空后 +1，还在处理中的图片回来时对不上就丢掉（否则会挂到下一条记录上）
   const imgGenRef = useRef(0);
   const resetImages = () => { imgGenRef.current++; setPendingImages([]); setLastShot(null); setImgHint(null); };
@@ -966,12 +975,7 @@ export const ActivitiesView = () => {
 
   const analyzeActivity = () => {
     if (!description.trim()) return;
-    const points: Record<string, number> = { knowledge: 0, guts: 0, dexterity: 0, kindness: 0, charm: 0 };
-    for (const rule of settings.keywordRules) {
-      for (const keyword of rule.keywords) {
-        if (description.includes(keyword)) { points[rule.attribute] += rule.points; break; }
-      }
-    }
+    const points = pointsByKeywords(description, settings.keywordRules);
     setAnalyzedPoints(points);
     setManualPoints(points);
     setAiError(null);
@@ -1068,6 +1072,21 @@ export const ActivitiesView = () => {
     }, 400);
     return () => window.clearTimeout(t);
   }, [activitiesJumpDate, setActivitiesJumpDate]);
+
+  // 桌面「月历」组件上点了某一天（第 38 批 hh）：日历收着也打开这一次（不改「平时开不开」的记忆），选中那天
+  const activitiesCalendarDay = useAppStore(s => s.activitiesCalendarDay);
+  const setActivitiesCalendarDay = useAppStore(s => s.setActivitiesCalendarDay);
+  const calendarBoxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!activitiesCalendarDay) return;
+    setShowCalendar(true);
+    setCalendarSelectedDay(activitiesCalendarDay);
+    const t = window.setTimeout(() => {
+      calendarBoxRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      setActivitiesCalendarDay(null);
+    }, 420);
+    return () => window.clearTimeout(t);
+  }, [activitiesCalendarDay, setActivitiesCalendarDay]);
 
   const isMonthOpen = (monthKey: string, hasToday: boolean) => {
     if (openMonths[monthKey] !== undefined) return openMonths[monthKey];
@@ -1268,16 +1287,18 @@ export const ActivitiesView = () => {
       </div>
 
       {/* 日历视图 */}
-      <AnimatePresence>
-        {showCalendar && (
-          <CalendarView
-            activities={activities}
-            deadlines={calendarDeadlines}
-            selectedDay={calendarSelectedDay}
-            onDaySelect={setCalendarSelectedDay}
-          />
-        )}
-      </AnimatePresence>
+      <div ref={calendarBoxRef}>
+        <AnimatePresence>
+          {showCalendar && (
+            <CalendarView
+              activities={activities}
+              deadlines={calendarDeadlines}
+              selectedDay={calendarSelectedDay}
+              onDaySelect={setCalendarSelectedDay}
+            />
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* 筛选面板 */}
       <AnimatePresence>

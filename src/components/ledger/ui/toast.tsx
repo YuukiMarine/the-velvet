@@ -3,6 +3,7 @@
  *
  * 加错账户 / 滑错删除是常事，做完给几秒反悔，比每次先弹一个确认框顺手。
  * 一次只有一条，后来的顶掉前面的。谁挂了 <LkToastHost/> 谁显示；几处同时挂着时只有最先挂的那个画。
+ * 一处都没挂的时候（开屏动画还在放）先攒着，等挂上了才开始倒数（第 38 批 ii）——不然画面还没出来它就过期了。
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
@@ -34,11 +35,18 @@ export function hideLkToast(id?: number): void {
 }
 export function showLkToast(t: LkToast): number {
   if (timer) clearTimeout(timer);
+  timer = null;
   const id = ++seq;
   live = { ...t, id };
-  timer = setTimeout(() => hideLkToast(id), t.ms ?? (t.action ? 5000 : 2600));
+  countDown();
   emit();
   return id;
+}
+/** 有地方显示了才开始数 */
+function countDown(): void {
+  if (!live || timer || !hosts.length) return;
+  const { id, ms, action } = live;
+  timer = setTimeout(() => hideLkToast(id), ms ?? (action ? 5000 : 2600));
 }
 
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
@@ -48,7 +56,7 @@ export function LkToastHost() {
   const first = useSyncExternalStore(subscribe, () => hosts[0]);
   const [me] = useState(() => Symbol('lk-toast-host'));
   useEffect(() => {
-    hosts.push(me); emit();
+    hosts.push(me); countDown(); emit();
     return () => { hosts.splice(hosts.indexOf(me), 1); emit(); };
   }, [me]);
   return createPortal(

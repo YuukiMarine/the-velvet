@@ -1,0 +1,75 @@
+/* 提醒能不能准时到（第 38 批 ii）：结论 + 一个按钮 + 打勾的一行 + 两个开关；和「自启动怎么开」那几步。
+   颜色、形状走 .lk 那张按皮肤换的变量表（ledger/ui/ledger-ui.css），这里只排版 */
+.rm { display: flex; flex-direction: column; }
+.rm-top { display: flex; flex-direction: column; gap: 13px; padding-bottom: 13px; }
+.rm-head { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.rm-head .tx { flex: 1 1 0; min-width: 0; }
+.rm-head .tx > b { display: block; font-size: 18px; font-weight: 900; line-height: 1.3; }
+.rm-head .tx > i, .rm-line i { display: block; margin-top: 2px; font-style: normal; font-size: 12.5px; font-weight: 600; line-height: 1.5; color: var(--lk-sub); text-wrap: pretty; }
+.rm-mk { --bg: var(--lk-bad); --r: 14px; --c: var(--lk-c-tile); display: grid; place-items: center; flex: none; width: 50px; height: 50px; color: #ffffff; }
+.rm-mk.ask { --bg: var(--lk-accent); color: var(--lk-on); }
+.rm-mk.ok { --bg: var(--lk-good); }
+/* 夜里这两支颜色是浅的，图标压深 */
+:root.dark .rm-mk:not(.ask) { color: #10131f; }
+
+.rm-gates { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; min-height: 28px; font-size: 13px; font-weight: 800; color: var(--lk-ink); }
+.rm-gates > * { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; }
+.rm-gates .ok > svg { color: var(--lk-good); }
+.rm-gates .no { color: var(--lk-bad); }
+.rm-gates .ask { margin-left: auto; color: var(--lk-accent); }
+:root[data-ui-channel="p4"]:not(.dark) .rm-gates .ask, :root[data-ui-channel="p4"]:not(.dark) .rm-line i > button { color: #1d4fc4; }
+
+.rm-line { display: flex; align-items: center; gap: 14px; padding: 13px 0; }
+.rm-line .grow { flex: 1 1 0; min-width: 0; }
+.rm-line b { display: block; font-size: 15px; font-weight: 900; line-height: 1.35; }
+.rm-line i.good { color: var(--lk-good); }
+.rm-line i.bad { color: var(--lk-bad); }
+/* 句尾能按的：上下多撑出来的好按，不占行高 */
+.rm-line i > button { padding: 10px 4px; margin: -10px 0 -10px 3px; font-weight: 800; color: var(--lk-accent); white-space: nowrap; }
+.rm > .rm-line { border-top: 1px solid var(--lk-line); }
+.rm > .rm-line:first-child { border-top: 0; padding-top: 2px; }
+.rm > .rm-line:last-child { padding-bottom: 2px; }
+
+.rm-test { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: -8px; border-top: 1px solid var(--lk-line); padding-top: 5px; font-size: 12.5px; font-weight: 600; line-height: 1.5; color: var(--lk-sub); }
+.rm-test > span:first-child { padding-top: 7px; }
+.rm-test > span:last-child { padding-bottom: 12px; }
+
+.rm-flash { animation: rm-flash 1.4s ease; }
+@keyframes rm-flash { 50% { background-color: rgba(53, 209, 232, 0.35); } }
+
+:root[data-ui-channel="p3"] .rm-mk { --r: 0; width: 54px; }
+:root[data-ui-channel="p3"] .rm-head .tx > b { font-style: italic; }
+:root[data-ui-channel="p4"]:not(.dark) .rm-head .tx > b { font-family: var(--p4-display-font, serif); font-size: 19px; }
+:root[data-ui-channel="p5"] .rm-mk { --r: 0; --c: polygon(0 3px, 100% 0, calc(100% - 3px) 100%, 4px calc(100% - 2px)); }
+:root[data-ui-channel="p5"] :is(.rm-head .tx > b, .rm-line b) { font-family: var(--lk-font-num); }
+:root[data-ui-channel="p5"] .rm > :is(.rm-line, .rm-test) { border-top-width: 2px; }
+
+/* ── 自启动怎么开：一步一行，左边画出要拨的那个长什么样 ── */
+.rm-steps { display: flex; flex-direction: column; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.rm-steps li { display: flex; align-items: center; gap: 11px; padding: 12px 13px; }
+.rm-steps li > b { flex: 1 1 0; min-width: 0; font-size: 15px; font-weight: 800; line-height: 1.4; text-wrap: balance; }
+.rm-steps .n { flex: none; width: 17px; text-align: center; font-size: 25px; color: var(--lk-accent); }
+.rm-steps u { display: block; text-decoration: none; }
+.rm-steps .dr { --bg: var(--lk-chip); --r: 10px; --c: var(--lk-c-tile); position: relative; flex: none; display: flex; flex-direction: column; justify-content: center; gap: 6px; width: 82px; height: 62px; padding: 0 13px; }
+.rm-steps .l { display: flex; align-items: center; justify-content: flex-end; height: 7px; background: var(--lk-track); }
+.rm-steps .l.on { height: 14px; background: transparent; }
+.rm-steps .l.on::before { content: ''; flex: 1 1 0; height: 7px; margin-right: 8px; background: var(--lk-ink); }
+.rm-steps .l.on s { position: relative; width: 22px; height: 13px; border-radius: 9px; background: var(--lk-accent); }
+.rm-steps .l.on s::after { content: ''; position: absolute; right: 2px; top: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--lk-on); }
+.rm-steps .o { display: flex; align-items: center; height: 9px; }
+.rm-steps .o::before { content: ''; width: 9px; height: 9px; margin-right: 7px; border: 2px solid var(--lk-mute); border-radius: 50%; }
+.rm-steps .o::after { content: ''; width: 34px; height: 6px; background: var(--lk-track); }
+.rm-steps .o.on::before { border-color: var(--lk-accent); background: var(--lk-accent); }
+.rm-steps .o.on::after { background: var(--lk-ink); }
+.rm-steps .w { position: absolute; top: 11px; width: 32px; height: 40px; background: var(--lk-track); }
+.rm-steps .w.a { left: 11px; opacity: 0.7; }
+.rm-steps .w.b { left: 35px; display: grid; place-items: center; background: var(--lk-accent); color: var(--lk-on); }
+.rm-note { margin-top: 11px; text-align: center; text-wrap: balance; }
+
+:root[data-ui-channel="p3"] .rm-steps .dr { --r: 0; }
+:root[data-ui-channel="p3"] .rm-steps li { padding-left: 17px; }
+:root[data-ui-channel="p3"] .rm-steps .l.on s { border-radius: 0; clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
+:root[data-ui-channel="p3"] .rm-steps .l.on s::after { border-radius: 0; }
+:root[data-ui-channel="p5"] .rm-steps li > b { font-family: var(--lk-font-num); }
+:root[data-ui-channel="p5"] .rm-steps .dr { --r: 0; }
+:root[data-ui-channel="p5"] .rm-steps .l.on s, :root[data-ui-channel="p5"] .rm-steps .l.on s::after { border-radius: 0; }

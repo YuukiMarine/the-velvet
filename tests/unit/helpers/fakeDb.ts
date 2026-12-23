@@ -54,6 +54,7 @@ class FakeTable {
       toArray: () => this.run(() => pick(this.list())),
       count: () => this.run(() => pick(this.list()).length),
       first: () => this.run(() => pick(this.list())[0]),
+      primaryKeys: () => this.run(() => pick(this.list()).map(r => this.keyOf(r))),
       reverse: () => this.query(rows => pick(rows).reverse()),
       limit: (n: number) => this.query(rows => pick(rows).slice(0, n)),
       filter: (fn: (r: Row) => boolean) => this.query(rows => pick(rows).filter(fn)),

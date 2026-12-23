@@ -43,7 +43,7 @@ describe('时段提醒', () => {
   const snap = (p: Partial<NotifSnapshot> = {}): NotifSnapshot => ({
     enabled: true, slots: [slot('a', '20:00'), slot('b', '20:30', ['tarot']), slot('c', '22:00')],
     attributeNames: { knowledge: '知识', guts: '胆量', dexterity: '灵巧', kindness: '温柔', charm: '魅力' },
-    tarotDrawnToday: false, incompleteTodoCount: 0, hasActiveDailyTodos: false, countercurrentWarnings: [], loggedToday: false, ...p,
+    tarotDrawnToday: false, todosLeft: [], countercurrentWarnings: [], loggedToday: false, ...p,
   });
   const today = (s: NotifSnapshot, now: number) => planNotifications(s, new Date(now)).filter((p) => p.at.getDate() === 21).map((p) => [p.slotId, p.at.getTime()]);
 
