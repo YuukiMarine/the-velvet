@@ -14,7 +14,7 @@
 .xp-tile[aria-pressed="true"] .ic { color: var(--lk-accent); }
 .xp-tile[aria-pressed="true"] i { color: var(--lk-sub); }
 .xp-tile[aria-pressed="true"] .ck { opacity: 1; transform: none; }
-.xp-again { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.xp-again { display: inline-block; font-weight: 800; /* 要换行就整句换，不把最后一个字甩下去 */ text-decoration: underline; text-underline-offset: 3px; }
 
 /* 自定义主题：底是白的，亮出来的卡也是白的 → 用一圈主色分开 */
 :root:not([data-ui-channel]) .xp-tile[aria-pressed="true"] { --ln: rgb(var(--color-primary-rgb) / 0.55); --lw: 1.5px; }
