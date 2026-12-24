@@ -79,7 +79,7 @@ export const MemberCardBack = ({ view, member, width }: { view: OrgView; member:
   const skin = useSkin(), f = memberFacts(view, member), g = goalFacts(view, member), [tab, setTab] = useState<(typeof TABS)[number][0]>('stats');
   const masks = shownPersonas(member.card), one = masks.length === 1 ? masks[0] : null, names = memberAttrNames(member.card), attrs = member.card.attrs ?? [];
   // 小牌（墙上那张、小手机）放不下的先不写：星角上的称号、称号册最多五条；再小就不画星，五维写成五行
-  const small = width < 215, tiny = width < 165, most = small ? 5 : 8;
+  const small = width < 262, tiny = width < 165, most = small ? 5 : 8;
   // 称号册：这个人在这个组织拿过的称号和次数（全部纪要现算）
   const book = useMemo(() => titleBook([...(view.ledger ?? []), ...(view.posts ?? [])].filter((x) => x.kind === 'minutes' && x.minutes).map((x) => x.minutes!), member.userId, view.org.custom), [view.ledger, view.posts, view.org.custom, member.userId]);
   const best = (m: (typeof masks)[number]) => [...m.skills].sort((a, b) => b.power - a.power)[0];
@@ -95,7 +95,7 @@ export const MemberCardBack = ({ view, member, width }: { view: OrgView; member:
         <div role="tablist" aria-label="成员牌背面" className="oz-tabs">
           {TABS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onPointerDown={hush} onPointerUp={hush} onClick={(e) => { hush(e); setTab(id); }}>{copyText(label)}</button>)}
         </div>
-        <div role="tabpanel" className="oz-body" data-tab={tab} data-small={small || undefined}>
+        <div role="tabpanel" className="oz-body" data-star-room data-tab={tab} data-small={small || undefined}>
           {tab === 'stats' && (attrs.length === 0 ? none(f.mine ? <>五维会在下次同步时推上来。</> : <>Ta 的 App 还没更新，五维要等 Ta 更新后才看得到。</>) : (
             <>
               {tiny

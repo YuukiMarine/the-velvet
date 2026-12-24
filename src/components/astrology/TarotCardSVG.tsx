@@ -36,9 +36,6 @@ const COURT_LETTERS: Record<number, string> = {
   11: 'P', 12: 'N', 13: 'Q', 14: 'K',
 };
 
-const COURT_NAMES: Record<number, string> = {
-  11: 'Page', 12: 'Knight', 13: 'Queen', 14: 'King',
-};
 
 export function TarotCardSVG({
   card,
@@ -71,10 +68,6 @@ export function TarotCardSVG({
   const rankLabel = isMajor
     ? (card.roman ?? String(card.number))
     : (card.number >= 11 ? COURT_LETTERS[card.number] : String(card.number));
-  const rankFull = isMajor
-    ? (card.roman ?? '')
-    : (card.number >= 11 ? COURT_NAMES[card.number] : `No.${card.number}`);
-
   const suitMark = card.suit ? SUIT_META[card.suit].mark : undefined;
   const court = !isMajor && card.number >= 11 ? COURT_LETTERS[card.number] : undefined;
   const centerMark: MarkName = isMajor ? MAJOR_MARKS[card.id] ?? 'gleam' : suitMark ?? 'gleam';
@@ -258,13 +251,6 @@ export function TarotCardSVG({
                 fontSize="7.5" fill="#F6E5B5" opacity="0.6" letterSpacing="1.5">
             {copyText(card.nameEn).toUpperCase()}
           </text>
-          {!isMajor && rankFull && (
-            <text x="0" y="40" textAnchor="middle"
-                  fontFamily="Georgia, serif"
-                  fontSize="6" fill={accent} opacity="0.8" letterSpacing="1">
-              {rankFull}
-            </text>
-          )}
         </g>
       </svg>
       )}
