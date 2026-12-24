@@ -193,7 +193,7 @@ const ReturnOutro = ({ ch, boxRef }: { ch: Chan; boxRef: RefObject<HTMLDivElemen
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: 0.42, type: 'spring', stiffness: 420, damping: 24 }}
               className="relative text-[36px] font-black leading-none tracking-[0.08em]"
-              style={{ color: sealInk, fontFamily: ch === 'p5' ? P5_TITLE_FONT : undefined, transform: 'rotate(8deg)' }}
+              style={{ color: sealInk, fontFamily: ch === 'p5' ? P5_TITLE_FONT : undefined, rotate: 8 }}
             >
               归来
             </motion.span>

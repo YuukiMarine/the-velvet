@@ -84,7 +84,7 @@ function ArcaneRings() {
     <motion.svg
       viewBox="0 0 260 260"
       className="absolute pointer-events-none"
-      style={{ top: '50%', left: '50%', width: 260, height: 260, transform: 'translate(-50%, -50%)' }}
+      style={{ top: '50%', left: '50%', width: 260, height: 260, x: '-50%', y: '-50%' }}
       initial={{ opacity: 0, scale: 0.8, rotate: -20 }}
       animate={{
         opacity: [0, 0.55, 0.45, 0.25],
@@ -140,7 +140,8 @@ function RomanClockShatter() {
         left: '50%',
         width: 200,
         height: 200,
-        transform: 'translate(-50%, -50%)',
+        x: '-50%',
+        y: '-50%',
       }}
       initial={{ opacity: 0, scale: 0.6 }}
       animate={{ opacity: [0, 1, 1, 1, 1], scale: [0.6, 1, 1, 1, 1] }}
@@ -254,7 +255,7 @@ function RomanClockShatter() {
           width: 1.6,
           height: 82,
           background: '#c94b2f',
-          transform: 'translate(-50%, 0)',
+          x: '-50%',
           borderRadius: 1.5,
           boxShadow: '0 0 6px rgba(201,75,47,0.75), 0 0 12px rgba(239,68,68,0.4)',
         }}
@@ -277,7 +278,8 @@ function RomanClockShatter() {
           width: 10,
           height: 10,
           background: 'radial-gradient(circle, #f4e0b4 0%, #8a5a2a 80%)',
-          transform: 'translate(-50%, -50%)',
+          x: '-50%',
+          y: '-50%',
           boxShadow: '0 0 8px #f4e0b4, 0 0 16px rgba(251,191,36,0.6)',
         }}
         initial={{ opacity: 0, scale: 0 }}

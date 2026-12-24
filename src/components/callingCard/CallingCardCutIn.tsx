@@ -722,7 +722,8 @@ export function CallingCardCutIn({ card, onClose }: Props) {
                     className="absolute -top-2 -right-2 w-12 h-12 rounded-full pointer-events-none"
                     style={{
                       border: `2px solid ${S.stampBg}`,
-                      transform: 'translate(50%, -50%)',
+                      x: '50%',
+                      y: '-50%',
                     }}
                   />
                   {dust.map(d => (

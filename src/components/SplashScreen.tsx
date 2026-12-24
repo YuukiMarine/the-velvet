@@ -67,12 +67,12 @@ const P5_PANELS = [
   { clip: 'polygon(0 85%, 100% 80%, 100% 100%, 0 100%)', from: 60, delay: 0.30, bg: '#0a0a0aCC' },
 ];
 
-// Ink splatter / paint marks (SVG paths)
+// 溅开的墨点（一团带尖角的墨，外面甩出几滴）
 const P5_SPLATTERS = [
-  { d: 'M10,20 Q15,5 30,18 Q40,8 35,25 Q45,30 30,35 Q20,40 15,30 Z', top: '12%', left: '8%', size: 60, delay: 0.55, rot: -15 },
-  { d: 'M5,15 Q10,2 25,12 Q35,5 32,20 Q40,28 25,30 Q12,35 8,22 Z', top: '70%', right: '6%', size: 50, delay: 0.60, rot: 25 },
-  { d: 'M8,18 Q20,3 28,15 Q38,10 35,22 Q42,32 28,35 Q15,38 10,25 Z', top: '82%', left: '15%', size: 45, delay: 0.65, rot: -8 },
-  { d: 'M12,22 Q18,5 32,16 Q42,8 38,24 Q48,32 32,38 Q18,42 14,28 Z', top: '8%', right: '20%', size: 55, delay: 0.58, rot: 40 },
+  { d: 'M34.9,25.2 Q43.6,32.3 33.3,31.1 Q34.6,38 28.8,34.5 Q28.2,38.9 24.6,34.2 Q18.2,37.5 18,31.7 Q7.8,35.1 16.7,26.7 Q5.2,22.8 16.6,22.6 Q2,8.2 18.9,17.8 Q15.4,7.5 22.9,16.6 Q26.5,5.1 28.8,15.5 Q37.4,9.3 32.4,20.8 Q40.9,22.3 34.9,25.2 M6.2,12.3 a1.4,1.4 0 1 0 2.9,0 a1.4,1.4 0 1 0 -2.9,0 M40.6,31.7 a1.3,1.3 0 1 0 2.6,0 a1.3,1.3 0 1 0 -2.6,0 M7.8,34.4 a1.2,1.2 0 1 0 2.3,0 a1.2,1.2 0 1 0 -2.3,0 Z', top: '12%', left: '8%', size: 60, delay: 0.55, rot: -15 },
+  { d: 'M34.5,25 Q44.6,34 31.2,30.6 Q35.1,44.1 27.3,34 Q24.7,39.4 22.3,32.5 Q16.2,36.4 18.6,30.7 Q11.6,30.2 16.7,24.5 Q13.1,20.8 18.2,20 Q13.4,6.8 22.7,15.5 Q25.7,12.4 27.8,15.5 Q41.7,1.5 32.1,18.7 Q51.1,12.8 34.5,25 M35.6,7.7 a1.7,1.7 0 1 0 3.5,0 a1.7,1.7 0 1 0 -3.5,0 M42.2,16 a1.9,1.9 0 1 0 3.8,0 a1.9,1.9 0 1 0 -3.8,0 M41.3,33.2 a1.6,1.6 0 1 0 3.2,0 a1.6,1.6 0 1 0 -3.2,0 Z', top: '70%', right: '6%', size: 50, delay: 0.60, rot: 25 },
+  { d: 'M34,25.1 Q51.1,33.8 32.3,29.9 Q37.8,37.7 29.5,32.8 Q29.7,46.3 25.2,35.4 Q19,51.9 21,33.3 Q9.9,40.8 17.5,29.9 Q12.1,28.4 16.1,24.2 Q-0.8,15.4 17.2,20.3 Q7.3,3.9 20.8,16.8 Q16.1,-1.1 24.4,15.9 Q30.8,3.9 29.8,16.3 Q39.6,8.7 32.5,20.8 Q42.5,20.4 34,25.1 M43.9,31.9 a1.5,1.5 0 1 0 2.9,0 a1.5,1.5 0 1 0 -2.9,0 M18.5,45.6 a1.9,1.9 0 1 0 3.7,0 a1.9,1.9 0 1 0 -3.7,0 Z', top: '82%', left: '15%', size: 45, delay: 0.65, rot: -8 },
+  { d: 'M35.2,24 Q52.2,31.8 33.5,29.6 Q36.9,38.5 29,34.7 Q28,39.7 23.7,34.7 Q20.2,39.2 19.4,32.9 Q1.6,40.3 14.9,28.3 Q10,25.7 15,22 Q12.4,16.9 19,18.3 Q20.3,10.8 24.3,14.5 Q26.8,7.1 28.5,16.9 Q44.1,4.5 33.2,19.7 Q41.9,18.7 35.2,24 M44.8,30.3 a1.3,1.3 0 1 0 2.6,0 a1.3,1.3 0 1 0 -2.6,0 M5.4,36.5 a2,2 0 1 0 3.9,0 a2,2 0 1 0 -3.9,0 M37.7,9.4 a1.8,1.8 0 1 0 3.5,0 a1.8,1.8 0 1 0 -3.5,0 Z', top: '8%', right: '20%', size: 55, delay: 0.58, rot: 40 },
 ];
 
 // Stepped "strobe" keyframe indices for frame-skipping effect
@@ -361,7 +361,7 @@ function P5Splash({ onComplete, s }: { onComplete: () => void; s: number }) {
             right: (sp as { right?: string }).right,
             width: sp.size,
             height: sp.size,
-            transform: `rotate(${sp.rot}deg)`,
+            rotate: sp.rot,
           }}
         >
           <svg viewBox="0 0 50 50" className="w-full h-full">
@@ -466,7 +466,7 @@ function P5Splash({ onComplete, s }: { onComplete: () => void; s: number }) {
                 top: frag.top,
                 left: (frag as { left?: string }).left,
                 right: (frag as { right?: string }).right,
-                transform: `rotate(${frag.rot}deg)`,
+                rotate: frag.rot,
                 fontFamily: '"Impact","Arial Black",sans-serif',
                 fontWeight: 900,
                 fontSize: 'clamp(0.5rem, 1.8vw, 0.75rem)',
@@ -1449,7 +1449,7 @@ function P4Splash({ onComplete, s }: { onComplete: () => void; s: number }) {
               ...thinLine(tv - 12, 12, 0.4),
               fontFamily: '"Georgia","Times New Roman",serif',
               fontWeight: 800,
-              transform: 'skewX(-10deg)',
+              skewX: -10,
             }}
           >
             {latinName()}

@@ -149,8 +149,8 @@ export const StarChart = ({ items, size = 'md', onSelect, className }: StarChart
             key={item.id}
             type="button"
             onClick={(e) => onSelect?.(item.id, e.currentTarget)}
-            className="absolute z-10 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1"
-            style={{ left: `${(x / 360) * 100}%`, top: `${(y / 360) * 100}%` }}
+            className="absolute z-10 flex cursor-pointer flex-col items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1"
+            style={{ left: `${(x / 360) * 100}%`, top: `${(y / 360) * 100}%`, x: '-50%', y: '-50%' }}
             initial={bold ? { opacity: 0, scale: 0.4 } : false}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ type: 'spring', stiffness: 320, damping: 22, delay: bold ? 0.35 + i * 0.07 : 0 }}

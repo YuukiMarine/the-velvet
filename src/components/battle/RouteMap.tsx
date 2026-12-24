@@ -340,10 +340,11 @@ function MapNode({ node, state, live, skin, x, y, selected, onPick }: { node: St
         }}
       >
         <span style={{ color: glyphColor }}>{fog ? <span className="text-[16px] font-black">?</span> : <NodeGlyph type={node.type} size={20} />}</span>
-        {state === 'done' && (
-          <span aria-hidden className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full" style={{ background: skin.sel, color: skin.onSel }}><Mark name="tick" size={9} /></span>
-        )}
       </motion.button>
+      {/* 勾画在按钮外面：按钮的形状是裁出来的，画在里面会被切掉一半 */}
+      {state === 'done' && (
+        <span aria-hidden className="pointer-events-none absolute flex h-4 w-4 items-center justify-center rounded-full" style={{ top: -4, left: `calc(50% + ${outer / 2 - 12}px)`, background: skin.sel, color: skin.onSel }}><Mark name="tick" size={9} /></span>
+      )}
       {!fog && state !== 'skipped' && (
         <div className="relative mt-1.5 flex flex-col items-center leading-tight">
           <span className="whitespace-nowrap rounded px-1.5 py-[1px] text-[10px] font-black" style={{ background: 'rgba(5,8,26,0.82)', color: selected || live ? '#fff' : `rgba(255,255,255,${state === 'dim' || state === 'done' ? 0.4 : 0.65})` }}>{t.label}</span>

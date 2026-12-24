@@ -878,7 +878,8 @@ function App() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
             transition={{ duration: 0.22 }}
-            className="fixed bottom-[calc(8rem+var(--trial-strip-h,0px))] left-1/2 -translate-x-1/2 z-[200] pointer-events-none"
+            className="fixed bottom-[calc(8rem+var(--trial-strip-h,0px))] left-1/2 z-[200] pointer-events-none"
+            style={{ x: '-50%' }}
           >
             <div className="bg-gray-900/90 dark:bg-gray-100/90 text-white dark:text-gray-900 text-sm font-semibold px-5 py-3 rounded-2xl shadow-xl backdrop-blur-sm whitespace-nowrap">
               再次点击回到现实

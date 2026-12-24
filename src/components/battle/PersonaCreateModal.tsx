@@ -689,7 +689,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.3 + i * 0.15, type: 'spring', stiffness: 200, damping: 20 }}
-                        style={{ background: 'var(--ui-paper, #fff6d0)', borderRadius: 18, transform: 'skewX(-3deg)', boxShadow: '0 3px 0 rgba(19,19,19,0.16)' }}
+                        style={{ background: 'var(--ui-paper, #fff6d0)', borderRadius: 18, skewX: -3, boxShadow: '0 3px 0 rgba(19,19,19,0.16)' }}
                       >
                         <div className="px-5 py-3.5" style={{ transform: 'skewX(3deg)' }}>
                           <span className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-black tracking-[0.14em] text-[#131313]" style={{ background: 'var(--p4-orange, #f9a11b)' }}>

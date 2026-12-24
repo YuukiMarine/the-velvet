@@ -645,7 +645,7 @@ export const Dashboard = () => {
         className={isP4 ? 'relative p-5' : 'relative rounded-2xl p-5 shadow-lg shadow-primary/20'}
         style={
           isP4
-            ? { background: '#131313', borderRadius: 18, transform: 'skewX(-2deg)', boxShadow: '0 5px 0 rgba(19,19,19,0.2)' }
+            ? { background: '#131313', borderRadius: 18, skewX: -2, boxShadow: '0 5px 0 rgba(19,19,19,0.2)' }
             : { background: 'var(--vt-hero, var(--tint-hero))' }
         }
       >
