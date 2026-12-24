@@ -70,8 +70,6 @@ i.t3-shade { position: absolute; inset: 0; background: linear-gradient(to top le
 .t3-note { position: absolute; right: calc(var(--u) * 22); bottom: calc(env(safe-area-inset-bottom, 0px) + var(--u) * 34); font: italic 800 calc(var(--u) * 14)/1.3 "Velvet Sans SC", sans-serif; text-shadow: 0 1px 6px rgba(var(--ttl3-dim), .9); animation: t3-in .24s cubic-bezier(.16, 1, .3, 1) backwards; }
 .t3-flash { position: absolute; inset: 0; background: #fff; pointer-events: none; animation: t3-flash .7s ease-out both; }
 @keyframes t3-flash { to { opacity: 0; visibility: hidden; } }
-/* 教学窗开着：标志、菜单、说明先收起来，只留景 */
-.wl-cover[data-hush] :is(header, nav, .t3-ed, .t3-note, .t4-logo, .t4-side, .t5-lead, .t5-note) { opacity: 0; transition: opacity .14s; }
 /* 上面盖着抽屉或教学窗的时候都停着 */
 .wl-cover[data-paused] .ttl-root :is(*, *::before, *::after) { animation-play-state: paused !important; }
 .ttl-root[data-still] :is(*, *::before, *::after) { animation: none !important; transition: none !important; }

@@ -47,9 +47,13 @@ const Word3 = ({ word, size, cls, stars, box = '0 0 390 230' }: { word: string; 
       <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="var(--sh3-a)" /><stop offset=".5" stopColor="var(--sh3-b)" /><stop offset="1" stopColor="#fff" /></linearGradient></defs>
       <g transform="rotate(-15 195 130)">
         <g className="sh3-t" transform="translate(34 0) skewX(-14)">
-          <text {...at} dx="8" dy="8" fill="var(--sh3-c)" stroke="var(--sh3-c)" strokeWidth="6">{word}</text><text {...at} dx="-6" dy="-5" fill="none" stroke="#fff" strokeWidth="2.500">{word}</text><text {...at} fill={`url(#${id})`}>{word}</text>
+          <text {...at} dx="8" dy="8" fill="var(--sh3-c)" stroke="var(--sh3-c)" strokeWidth="6">{word}</text>
         </g>
+        {/* 划过去的两道压在字的后面：盖在字上，R 会看成 P */}
         <path d="M150 84h52l-8 9h-52ZM250 128h140l-9 10H242Z" fill="var(--sh3-d)" />
+        <g className="sh3-t" transform="translate(34 0) skewX(-14)">
+          <text {...at} dx="-6" dy="-5" fill="none" stroke="#fff" strokeWidth="2.500">{word}</text><text {...at} fill={`url(#${id})`}>{word}</text>
+        </g>
       </g>
       {stars && <g fill="none" stroke="var(--ch3-word)" strokeWidth="3"><path d="M250 128C300 112 340 96 372 66M262 138c40-6 74-12 100-22" /><path className="ch-tw" d="m374 104 4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1Z" fill="var(--ch3-word)" /><path className="ch-tw" d="m66 118 4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1Z" fill="var(--ch3-word)" /></g>}
     </svg>

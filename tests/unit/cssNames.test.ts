@@ -9,7 +9,9 @@
  * ③ 页面自己的样式要改弹窗、表单的标准件（vf- / vs- / tgl），前面得带上自己的类名，不然全站的表单跟着变
  *    （星象页改大了自己的选项字号，任务表单里的「BIG DEAL」就出格了）；
  * ④ 根类名（-root 结尾）只许一个组件目录拿来起头；样式里默认藏起来的类名，别的目录不许用
- *    （试炼页也有一个 .sh-root，写着 display: none，战斗里的 WEAK!、1 MORE!、结束画面就全不见了）。
+ *    （试炼页也有一个 .sh-root，写着 display: none，战斗里的 WEAK!、1 MORE!、结束画面就全不见了）；
+ * ⑤ 要改别的组件里的东西，选择器里得带上自己的类名
+ *    （拔河的样式写了一句「.ch5-row b 不要动画」，想的是自己那三个 TAP!，结果全站的剪字都不砸了）。
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -127,6 +129,22 @@ describe('样式名不撞', () => {
     expect(heads.size).toBeGreaterThan(5);
     expect([...heads].filter(([, f]) => f.size > 1).map(([n, f]) => `.${n}: ${[...f].join(' / ')}`)).toEqual([]);
     expect([...hidden].flatMap(([n, f]) => [...(used.get(n) ?? [])].filter((u) => !f.has(folder(u)) && !f.has('index.css') && !SHARED[n]).map((u) => `.${n}（${[...f].join('、')} 里默认藏起来）${u} 也在用`))).toEqual([]);
+  });
+
+  it('改别的组件里的东西，得带上自己的类名', () => {
+    const bad: string[] = [];
+    for (const [file, text] of css) {
+      if (KIT.test(file)) continue;
+      for (const m of text.replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '').matchAll(/([^{}]+)\{/g)) {
+        const head = (m[1].split(';').pop() ?? '').trim(); if (head.startsWith('@')) continue;
+        for (const sel of split(head).flatMap(expand)) {
+          const names = [...sel.replace(/:not\([^)]*\)/g, '').matchAll(/\.([A-Za-z_][\w-]*)/g)].map((x) => x[1]).filter((n) => n !== 'dark' && n !== 'layout-wide');
+          // 每个类名都有主，而且主人都不是自己这个目录
+          if (names.length && names.every((n) => { const f = open.get(n); return f && !SHARED[n] && ![...f].some((x) => folder(x) === folder(file)); })) bad.push(`${file}: ${sel}（.${names[0]} 归 ${[...open.get(names[0])!].join('、')}）`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
   });
 
   it('登记的共用名都还在', () => {

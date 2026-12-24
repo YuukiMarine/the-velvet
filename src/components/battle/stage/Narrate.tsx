@@ -25,7 +25,7 @@ export const Narrate = ({ lines, index, onAdvance }: { lines: string[]; index: n
   const tap = () => { if (!done) { setShown(text.length); return; } playSound('/dd.mp3', 0.45); onAdvance(); };
   return (
     <button type="button" className="bt-line" onClick={tap} aria-label={`${raw}（${index + 1}/${lines.length}）`}>
-      <TalkBox key={index} side="them" name={name} last live={!done} fresh={index === 0}><span>{text.slice(0, shown)}</span><span aria-hidden className="bt-rest">{text.slice(shown)}</span></TalkBox>
+      <TalkBox key={index} side="them" name={name} last live={!done} fresh={index === 0}><span>{text.slice(0, shown)}<span aria-hidden className="bt-rest">{text.slice(shown)}</span></span></TalkBox>
     </button>
   );
 };

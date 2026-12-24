@@ -37,13 +37,15 @@ const P3 = ({ id }: { id: string }) => (
       <linearGradient id={`${id}f`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--bh-2, #16238a)" /><stop offset=".3" stopColor="var(--bh-3, #0a1050)" /><stop offset="1" stopColor="var(--bh-4, #03041e)" /></linearGradient>
       <radialGradient id={`${id}g`}><stop offset="0" stopColor="var(--bh-lit, #3dff62)" stopOpacity=".42" /><stop offset="1" stopColor="var(--bh-lit, #3dff62)" stopOpacity="0" /></radialGradient>
       <pattern id={`${id}p`} width="13" height="17" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="10.500" height="14" fill="var(--bh-lit, #3dff62)" /><path d="M1 1h10.500L1 9Z" fill="#fff" opacity=".28" /></pattern>
+      {/* 窗格上暗下亮：喊话字和连击数都从上半截经过，底不能比字还亮 */}
+      <linearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--bh-0, #04052c)" stopOpacity=".66" /><stop offset=".55" stopColor="var(--bh-0, #04052c)" stopOpacity=".38" /><stop offset="1" stopColor="var(--bh-0, #04052c)" stopOpacity=".1" /></linearGradient>
     </defs>
     <rect x="-1700" y="-500" width="3800" height="892" fill={`url(#${id}w)`} />
     {/* 墙：柱子、横梁、窗 */}
     <g fill="var(--bh-5, #070a44)"><path d="M-1700-500H2100V-17L195 96-1700-18ZM-14 60h34v332h-34ZM118 86h20v306h-20ZM272 86h20v306h-20ZM372 66h40v326h-40Z" /></g>
     <g fill="var(--bh-6, #1a2aa0)"><path d="M18 60h3v332h-3ZM136 86h3v306h-3ZM290 86h3v306h-3ZM-1700 336H2100v5H-1700ZM-1700-20 195 94 2100-20v5L195 99-1700-15Z" opacity=".7" /></g>
     {[[34, 118, 6, 7], [150, 116, 9, 7], [302, 118, 5, 7], [34, 256, 6, 3], [302, 256, 5, 3]].map(([x, y, c, r]) => (
-      <g key={`${x}${y}`} transform={`translate(${x} ${y})`}><ellipse cx={c * 6.5} cy={r * 8.5} rx={c * 13} ry={r * 14} fill={`url(#${id}g)`} /><rect width={c * 13} height={r * 17} fill={`url(#${id}p)`} /></g>
+      <g key={`${x}${y}`} transform={`translate(${x} ${y})`}><ellipse cx={c * 6.5} cy={r * 8.5} rx={c * 13} ry={r * 14} fill={`url(#${id}g)`} /><rect width={c * 13} height={r * 17} fill={`url(#${id}p)`} /><rect width={c * 13} height={r * 17} fill={`url(#${id}s)`} /></g>
     ))}
     <rect x="-1700" y="392" width="3800" height="1100" fill={`url(#${id}f)`} />
     <path d={GRID3} stroke="var(--bh-7, #4b62e8)" strokeWidth="1.300" opacity=".36" />

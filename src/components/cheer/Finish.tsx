@@ -34,11 +34,13 @@ export interface FinishProps {
 }
 type Scene = Omit<FinishProps, 'open'> & { words: string[] };
 
+/** 每个分句都短，就按标点断行；有一句太长就照常折行，免得标点掉到行首 */
+const shortClauses = (s: string) => (s.match(/[^，。！？、；：…—]+[，。！？、；：…—]*/g) ?? []).every((c) => c.length <= 12);
 const Info = ({ by, partner, damage, line, cls }: Omit<Scene, 'words'> & { cls: string }) => (
   <div className={`fi-in ${cls}`}>
     {typeof damage === 'number' && <b key={damage} className="fi-dm">{damage}</b>}
     <p className="fi-by" style={{ fontSize: fitPx(`${by}${partner ? ` × ${partner}` : ''}`, 330, 20) }}>{by}{partner && <> <i>×</i> {partner}</>}</p>
-    {line && <p className="fi-ln">「{line}」</p>}
+    {line && <p className="fi-ln" data-cl={shortClauses(line) || undefined}><span>「{line}」</span></p>}
   </div>
 );
 const FULL = { x: -1500, y: -900, width: 3400, height: 2700 };
