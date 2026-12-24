@@ -1,0 +1,186 @@
+/* 羁绊升级（RankUp.tsx / rankScenes.tsx）。画板 390×844，中间 700 高是安全区（y 72–772）。
+   先后顺序：底和带子 → 牌 → 已经亮着的星 → 最后一颗落下（--flip 那一刻换数字）→ 到手的东西；两颗键从头就能点 */
+.ru { --flip: .84s; cursor: default; }
+.ru-was { opacity: 0; animation: ru-was var(--flip) step-end; }
+@keyframes ru-was { from { opacity: 1; } to { opacity: 0; } }
+/* 新数字在那一刻之前不露面；三个频道各自再叠一段砸下来的动作 */
+@keyframes ru-now { from { visibility: hidden; } to { visibility: visible; } }
+.ru-gf { display: grid; margin: 0; padding: 0; list-style: none; }
+.ru-gf b { display: block; }
+.ru-go { position: absolute; left: 20px; right: 20px; top: 708px; }
+.ru-go button { min-height: 50px; }
+
+@keyframes ru-up { from { transform: translateY(22px); opacity: 0; } }
+
+/* ══ P3R ═══════════════════════════════════════════════════ */
+.ru3 {
+  --ru3-0: #050924; --ru3-1: #0b1f5c; --ru3-far: #081037; --ru3-band: #2f3da6; --ru3-teal: #0a7ea5; --ru3-teal-2: #075f86; --ru3-lit: #0204e6; --ru3-navy: #01046d;
+  --ru3-ghost: #2369db; --ru3-cyan: #35d5f5; --ru3-off: #8f909c; --ru3-halo: rgba(196, 208, 240, .5); --ru3-fr-0: #e6eefb; --ru3-fr-1: #4a6186; --ru3-fr-2: #9db2d2;
+  position: absolute; inset: 0; color: #ffffff;
+}
+html.dark .ru3 {
+  --ru3-0: #020f12; --ru3-1: #073a35; --ru3-far: #04211f; --ru3-band: #1d7462; --ru3-teal: #12896c; --ru3-teal-2: #0a5a4b; --ru3-lit: #0b7d5e; --ru3-navy: #053a33;
+  --ru3-ghost: #2fb58c; --ru3-cyan: #7dffcb; --ru3-off: #7c9087; --ru3-halo: rgba(186, 232, 212, .46); --ru3-fr-0: #e4f8ee; --ru3-fr-1: #406b5c; --ru3-fr-2: #95bfae;
+}
+:root[data-theme="pink"] .ru3 {
+  --ru3-0: #3a0725; --ru3-1: #8a1258; --ru3-far: #56093a; --ru3-band: #ff5aa8; --ru3-teal: #d92a7f; --ru3-teal-2: #a5145d; --ru3-lit: #f0257f; --ru3-navy: #7c0b4a;
+  --ru3-ghost: #ff8cc3; --ru3-cyan: #ffe14a; --ru3-off: #c79ab2; --ru3-halo: rgba(255, 214, 234, .55); --ru3-fr-0: #fff0f7; --ru3-fr-1: #b0688c; --ru3-fr-2: #f0bfd6;
+}
+:root.dark[data-theme="pink"] .ru3 {
+  --ru3-0: #1b0415; --ru3-1: #4f0f3c; --ru3-far: #2c0722; --ru3-band: #8f2468; --ru3-teal: #a83a7b; --ru3-teal-2: #6a1450; --ru3-lit: #a02370; --ru3-navy: #430c34;
+  --ru3-ghost: #d05c9e; --ru3-cyan: #ffb6da; --ru3-off: #a5718a; --ru3-halo: rgba(243, 206, 226, .45); --ru3-fr-0: #f9e9f1; --ru3-fr-1: #7f4a66; --ru3-fr-2: #cba0b6;
+}
+.ru3-band { transform-origin: 0 0; transform-box: fill-box; animation: ru3-band .24s cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes ru3-band { from { transform: scaleY(0); } }
+.ru3-teal { transform-origin: 0 0; transform-box: fill-box; animation: ru3-teal .26s .08s cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes ru3-teal { from { transform: scaleX(0); } }
+.ru3-sh { animation: ru3-sh .3s calc(.12s + var(--i) * .05s) cubic-bezier(.15, .85, .2, 1) backwards; }
+@keyframes ru3-sh { from { transform: translate(260px, 90px) rotate(18deg); opacity: 0; } }
+.ru3-max { font: 400 italic 100px/1 "Velvet Blue Display", sans-serif; letter-spacing: -.04em; animation: ru3-max .26s calc(var(--flip) + .06s) cubic-bezier(.15, .85, .2, 1) backwards; }
+@keyframes ru3-max { from { transform: translateX(120px); opacity: 0; } }
+.ru3-card { transform-origin: 215px 270px; animation: ru3-card .42s .1s cubic-bezier(.16, .84, .24, 1) backwards; }
+div.ru3-card { position: absolute; inset: 0; }
+@keyframes ru3-card { from { transform: translate(120px, 190px) rotate(38deg) scale(1.5); opacity: 0; } 40% { opacity: 1; } }
+.ru3-fr { position: absolute; left: 0; top: 0; box-sizing: border-box; width: 200px; height: 308px; padding: 10px; background: linear-gradient(132deg, var(--ru3-fr-0), var(--ru3-fr-1) 26%, var(--ru3-fr-2) 48%, var(--ru3-fr-1) 70%, var(--ru3-fr-0)); box-shadow: inset 0 0 0 2px var(--ru3-fr-0), inset 0 0 0 7px transparent, inset 0 0 0 9px var(--ru3-fr-0); transform-origin: 0 0; }
+.ru3-st { transform-box: fill-box; transform-origin: center; animation: ru3-pop .2s calc(.26s + var(--i) * .035s) cubic-bezier(.2, 1.5, .4, 1) backwards; }
+@keyframes ru3-pop { from { transform: scale(0) rotate(-90deg); } }
+.ru3-st[data-new] { animation: ru3-land .4s calc(.5s + var(--n) * .06s) cubic-bezier(.3, 0, .4, 1) backwards; }
+@keyframes ru3-land { 0% { transform: translate(40px, -260px) scale(4.5) rotate(-170deg); opacity: 0; } 30% { opacity: 1; } 78% { transform: scale(1.5) rotate(8deg); } 100% { transform: none; } }
+.ru3-row { position: absolute; left: 20px; right: 0; top: 416px; display: flex; align-items: flex-end; gap: 14px; height: 158px; }
+.ru3-no { position: relative; z-index: 1; display: grid; flex: none; font: 400 208px/.74 "Velvet Blue Display", sans-serif; letter-spacing: -.05em; animation: ru3-l .26s .2s cubic-bezier(.2, .8, .2, 1) backwards; }
+.ru3-no b { grid-area: 1 / 1; font-weight: 400; transform: skewX(9deg); transform-origin: 0 100%; }
+[data-wide] .ru3-no { font-size: 168px; letter-spacing: -.07em; }
+.ru3-no .ru-now { animation: ru-now var(--flip) step-end, ru3-now .26s var(--flip) cubic-bezier(.2, 1.3, .4, 1) backwards; }
+@keyframes ru3-now { from { transform: skewX(9deg) scale(1.42); } }
+@keyframes ru3-l { from { transform: translateX(-180px); opacity: 0; } }
+.ru3-tx { position: relative; flex: 1; min-width: 0; padding-bottom: 2px; animation: ru3-r .26s .3s cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes ru3-r { from { transform: translateX(150px); opacity: 0; } }
+.ru3-tx small { display: block; font: 700 20px/1 "Velvet Sans SC", sans-serif; letter-spacing: -.01em; }
+.ru3-tx strong { display: block; margin: 4px 0 10px; font: 500 min(50px, calc(212px / var(--em)))/1.05 "Velvet Serif SC", serif; letter-spacing: -.02em; white-space: nowrap; }
+[data-wide] .ru3-tx strong { font-size: min(44px, calc(150px / var(--em))); }
+.ru3-tx p { position: relative; display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 0 20px 0 6px; font-size: 17px; font-weight: 600; isolation: isolate; }
+.ru3-tx p::before { content: ""; position: absolute; z-index: -1; left: -120px; right: 0; top: 0; bottom: 0; background: linear-gradient(90deg, transparent, rgba(0, 0, 8, .82) 26%, rgba(0, 0, 8, .82) 72%, transparent); transform-origin: 0 50%; animation: ru3-teal .24s .46s ease-out backwards; }
+.ru3-tx p span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ru3-tx p i { color: var(--ru3-cyan); font-style: normal; }
+.ru3-tx u { flex: none; padding-left: 12px; border-left: 2px solid var(--ru3-cyan); font-size: 15px; text-decoration: none; }
+.ru3 .ru-gf { position: absolute; left: 0; right: 0; top: 584px; }
+.ru3 .ru-gf li { position: relative; padding: 7px 22px 7px 24px; background: linear-gradient(90deg, rgb(var(--p3-dim) / .92) 70%, rgb(var(--p3-dim) / .5)); clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); animation: ru3-l .26s calc(var(--flip) + .1s + var(--i) * .08s) cubic-bezier(.2, .8, .2, 1) backwards; }
+.ru3 .ru-gf li + li { margin-top: 3px; padding-block: 5px; }
+.ru3 .ru-gf em { position: absolute; right: 26px; top: 9px; color: var(--ru3-cyan); font: 400 italic 13px/1 "Velvet Blue Display", sans-serif; }
+.ru3 .ru-gf b { font-size: 16px; font-weight: 800; line-height: 1.3; } .ru3 .ru-gf p { font-size: 13px; line-height: 1.42; }
+.ru3 .ru-gf:not([data-pile="few"]) li { margin-top: 0; padding-block: 4px; } .ru3 .ru-gf:not([data-pile="few"]) { gap: 2px; } .ru3 .ru-gf:not([data-pile="few"]) b { font-size: 15px; line-height: 1.25; } .ru3 .ru-gf:not([data-pile="few"]) p { line-height: 1.35; } .ru3 .ru-gf:not([data-pile="few"]) em { top: 7px; }
+/* 攒了好几级、能力到三个以上：两列，只报名字；星移和「说明在哪」自己占一行 */
+:is(.ru3, .ru5, .ru0) .ru-gf[data-pile="brief"] { grid-template-columns: 1fr 1fr; } :is(.ru3, .ru5, .ru0) .ru-gf[data-pile="brief"] [data-last] { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 14px; }
+.ru3 .ru-gf[data-pile="brief"] { row-gap: 3px; } .ru3 .ru-gf[data-pile="brief"] li { padding-block: 6px; clip-path: none; } .ru3 .ru-gf[data-pile="brief"] em { display: none; }
+
+.ru3 .ru-go { --fb-go: #ffffff; --fb-go-ink: #1a10c8; --fb-go-edge: inset 0 3px 0 #f65e8d; --fb-back: rgb(var(--p3-dim) / .86); --fb-back-ink: #ffffff; --fb-back-edge: inset 0 0 0 1.500px rgba(255, 255, 255, .45); --fb-radius: 3px; --fb-clip: none; }
+html.dark .ru3 .ru-go { --fb-go: #e9f6f1; --fb-go-ink: #075f47; --fb-go-edge: inset 0 3px 0 #54f0b0; }
+:root[data-theme="pink"] .ru3 .ru-go { --fb-go: #ffffff; --fb-go-ink: #b80f5e; --fb-go-edge: inset 0 3px 0 #ff9d3d; }
+:root.dark[data-theme="pink"] .ru3 .ru-go { --fb-go: #fff0f8; --fb-go-ink: #96104f; --fb-go-edge: inset 0 3px 0 #ff9ed0; }
+
+/* ══ P4R ═══════════════════════════════════════════════════ */
+.ru4 {
+  --ru4-0: #1c0d04; --ru4-gap: #3c210a; --ru4-dot: #211005; --ru4-dusk: rgba(150, 92, 12, .34); --ru4-gold: #f2b310; --ru4-gold-2: #a8760b; --ru4-hot: #ffd21f; --ru4-fire: #ff9400;
+  --ru4-ink: #2c2004; --ru4-lemon: #fff04a; --ru4-star: #fffbe2; --ru4-off: #7d5f08; --ru4-strip: #33240a; --ru4-get: #e89a30; --ru4-tag: #8a4f12; --ru4-tag-2: rgba(64, 36, 6, .92); --ru4-tag-ink: #ffe0a4;
+  position: absolute; inset: 0; color: #ffffff;
+}
+/* 夜里的黄频道是深紫底；这一屏原作本来就是暗的，只把底和圆格换成紫，金色面板照旧 */
+html.dark .ru4 .ru-go { --fb-back: #1d0f3a; }
+html.dark .ru4 { --ru4-0: #150a28; --ru4-gap: #37215e; --ru4-dot: #1b0f33; --ru4-dusk: rgba(98, 60, 168, .32); --ru4-strip: #241447; --ru4-fire: #ff8a1f; }
+.ru4-pn { transform-origin: 390px 0; animation: ru4-pn .28s cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes ru4-pn { from { transform: rotate(34deg) translate(160px, -120px); } }
+.ru4-fi { transform-box: fill-box; transform-origin: center; animation: ru4-fi .4s .3s ease-out backwards; }
+@keyframes ru4-fi { from { transform: scale(.2); opacity: 0; } }
+.ru4-tv { position: absolute; inset: -500px -1500px; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .17) 0 1px, transparent 1px 3px); pointer-events: none; }
+.ru4-tag { position: absolute; left: 92px; top: 70px; width: 158px; height: 88px; background: linear-gradient(174deg, var(--ru4-tag) 0 56%, var(--ru4-tag-2) 56%); clip-path: polygon(20% 0, 100% 0, 62% 100%, 0 78%); animation: ru4-d .24s .16s cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes ru4-d { from { transform: translateY(-120px); opacity: 0; } }
+.ru4-tag b { position: absolute; left: 34px; top: 17px; color: var(--ru4-tag-ink); font: 400 min(32px, calc(104px / var(--em)))/1 "Velvet Yellow Display", serif; white-space: nowrap; transform: rotate(-6deg); }
+.ru4-tag small { position: absolute; left: 26px; top: 50px; color: rgba(222, 164, 64, .5); font: 400 25px/1 "Velvet Yellow Display", serif; letter-spacing: -.02em; transform: rotate(-6deg); }
+.ru4-no { position: absolute; right: 16px; top: 74px; display: grid; justify-items: end; color: var(--ru4-ink); font: 400 196px/.82 "Velvet Yellow Display", serif; font-variant-numeric: lining-nums; letter-spacing: -.05em; transform: rotate(-6deg); text-shadow: 0 0 14px var(--ru4-hot), 0 0 34px var(--ru4-hot); }
+.ru4-no b { grid-area: 1 / 1; font-weight: 400; }
+[data-wide] .ru4-no { top: 88px; font-size: 136px; }
+.ru4-no .ru-was { animation: ru-was var(--flip) step-end, ru4-d .26s .12s cubic-bezier(.2, .8, .2, 1) backwards; }
+.ru4-no .ru-now { transform-origin: 70% 60%; animation: ru-now var(--flip) step-end, ru4-now .3s var(--flip) cubic-bezier(.2, 1.3, .4, 1) backwards; }
+@keyframes ru4-now { from { transform: scale(1.6) rotate(9deg); } }
+.ru4-rank { position: absolute; left: 38px; top: 196px; color: var(--ru4-lemon); font: 400 78px/1 "Velvet Yellow Display", serif; letter-spacing: -.03em; transform: rotate(-6deg); text-shadow: 0 2px 0 rgba(96, 58, 0, .5), 0 0 22px var(--ru4-hot); animation: ru4-l .26s .14s cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes ru4-l { from { transform: rotate(-6deg) translateX(-240px); opacity: 0; } }
+.ru4-st { position: absolute; left: 34px; top: 265px; width: 340px; height: 40px; overflow: visible; transform: rotate(-6deg); }
+.ru4-s { fill: var(--ru4-off); transform-box: fill-box; transform-origin: center; animation: ru3-pop .2s calc(.24s + var(--i) * .03s) cubic-bezier(.2, 1.5, .4, 1) backwards; }
+.ru4-s[data-lit] { fill: var(--ru4-star); stroke: rgba(255, 236, 130, .5); stroke-width: 5px; paint-order: stroke fill; }
+.ru4-s[data-new] { animation: ru4-new .34s calc(var(--flip) - .24s) cubic-bezier(.3, 0, .3, 1) backwards; }
+@keyframes ru4-new { 0% { transform: scale(7) rotate(120deg); opacity: 0; } 66% { transform: scale(1); opacity: 1; } 82% { transform: scale(1.9); } 100% { transform: none; } }
+.ru4-who { position: absolute; left: 24px; top: 316px; display: flex; align-items: center; justify-content: center; gap: 14px; box-sizing: border-box; width: 350px; height: 40px; padding: 0 142px 0 14px; border-radius: 20px; background: var(--ru4-strip); color: #ffe9c2; font: 700 19px/1.2 var(--p4-display-font, serif); transform: rotate(-6deg); animation: ru4-l .26s .22s cubic-bezier(.2, .8, .2, 1) backwards; }
+.ru4-who > i { position: absolute; right: 18px; bottom: 3px; color: rgba(255, 206, 110, .13); font: 400 32px/1 "Velvet Yellow Display", serif; }
+.ru4-who > span { position: relative; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ru4-who > u { position: relative; color: #ffcf5a; font-size: 15px; text-decoration: none; }
+.ru4-me { position: absolute; left: 22px; top: 402px; transform: rotate(-6deg); }
+.ru4-me > div { width: 148px; height: 236px; overflow: hidden; border-radius: 12px; filter: drop-shadow(0 0 16px var(--ru4-fire)); animation: ru4-me .36s .3s cubic-bezier(.2, .8, .2, 1) backwards; }
+.ru4-me[data-photo] > div { border-radius: 0; filter: grayscale(1) sepia(1) saturate(3.6) hue-rotate(-14deg) contrast(1.12) brightness(1.08); }
+.ru4-me[data-photo] img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: radial-gradient(ellipse 64% 58% at 50% 48%, #000 60%, transparent 100%); mask-image: radial-gradient(ellipse 64% 58% at 50% 48%, #000 60%, transparent 100%); }
+@keyframes ru4-me { from { transform: translate(-190px, 60px) rotate(-14deg); opacity: 0; } }
+.ru4-gf { position: absolute; left: 192px; right: 10px; top: 404px; }
+.ru4-gf > svg { position: absolute; left: -4px; top: 10px; animation: ru-up .2s calc(var(--flip) + .1s) backwards; }
+.ru4-gf .ru-gf { gap: 16px; }
+.ru4-gf li { animation: ru4-r .26s calc(var(--flip) + .1s + var(--i) * .1s) cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes ru4-r { from { transform: translateX(200px); opacity: 0; } }
+.ru4-gf em { display: block; margin-left: 14px; color: var(--ru4-get); font: 400 32px/1.1 "Velvet Red Narrow", sans-serif; letter-spacing: .01em; white-space: nowrap; transform: rotate(-4deg); transform-origin: 0 50%; }
+.ru4-gf b { margin: 8px 0 3px; color: var(--ru4-lemon); font: 900 19px/1.3 var(--p4-display-font, serif); }
+.ru4-gf p { font-size: 14px; font-weight: 700; line-height: 1.5; }
+.ru4-gf .ru-gf:not([data-pile="few"]) { gap: 0; } .ru4-gf .ru-gf:not([data-pile="few"]) em { font-size: 26px; } .ru4-gf .ru-gf:not([data-pile="few"]) b { margin: 4px 0 1px; font-size: 18px; } .ru4-gf .ru-gf:not([data-pile="few"]) p { font-size: 12.500px; line-height: 1.45; }
+.ru4-gf li[data-again] em { display: none; } .ru4-gf .ru-gf:not([data-pile="few"]) [data-last] em { margin-top: 10px; }
+.ru4-gf :is(b, p) { text-shadow: 0 1px 0 #1c0d04, 0 -1px 0 #1c0d04, 1px 0 0 #1c0d04, -1px 0 0 #1c0d04, 0 0 6px #1c0d04; }
+
+.ru4 .ru-go { --fb-back: #2b1606; --fb-back-ink: #ffe9c2; --fb-back-edge: inset 0 0 0 2px rgba(255, 206, 110, .5); }
+
+/* ══ P5R ═══════════════════════════════════════════════════ */
+.ru5 { --ru5-red: #ff0000; --ru5-iron: #4a4a4a; --ru5-lit: #fff133; --ru5-off: #3a3a3a; --ru5-max: #ffcf12; --rk5-iron: var(--ru5-iron); position: absolute; inset: 0; color: #ffffff; }
+.ru5-red { animation: ru5-red .16s steps(4) backwards; } .ru5-red2 { animation: ru5-red2 .16s .06s steps(4) backwards; }
+@keyframes ru5-red { from { transform: translate(520px, -700px); } }
+@keyframes ru5-red2 { from { transform: translate(-300px, 300px); } }
+.ru5-card { transform-origin: 143px 250px; animation: ru5-card .2s .08s cubic-bezier(.3, 0, .3, 1) backwards; }
+div.ru5-card { position: absolute; inset: 0; }
+@keyframes ru5-card { from { transform: scale(2.2) rotate(18deg); opacity: 0; } 70% { transform: scale(.96) rotate(-1deg); opacity: 1; } }
+.ru5-fr { position: absolute; left: 0; top: 0; box-sizing: border-box; width: 200px; height: 308px; padding: 10px; background: #ffffff; transform-origin: 0 0; }
+.ru5-tie { animation: ru5-tie .52s .18s linear backwards; }
+@keyframes ru5-tie { 0% { transform: translate(340px, -340px); } 24%, 52% { transform: none; } 60% { transform: translate(-5px, 4px); } 68% { transform: translate(5px, -4px); } 76% { transform: translate(-6px, -4px); } 84% { transform: translate(6px, 5px); } 92% { transform: translate(-4px, 3px); } }
+.ru5-ir { transform: var(--to); animation: ru5-ir .36s .7s cubic-bezier(.08, .8, .2, 1) backwards; }
+@keyframes ru5-ir { from { transform: var(--at); } }
+.ru5-s1 { animation: ru5-s1 .18s .2s cubic-bezier(.2, .9, .3, 1.1) backwards; } .ru5-s2 { animation: ru5-s2 .18s .28s cubic-bezier(.2, .9, .3, 1.1) backwards; }
+@keyframes ru5-s1 { from { transform: translate(260px, -120px); } }
+@keyframes ru5-s2 { from { transform: translate(-440px, 70px); } }
+.ru5-st { transform-box: fill-box; transform-origin: center; animation: ru5-pop .14s calc(.42s + var(--i) * .03s) backwards; }
+@keyframes ru5-pop { from { transform: scale(0); } 60% { transform: scale(1.5); } }
+.ru5-st[data-new] { animation: ru5-new .24s calc(var(--flip) - .1s) backwards; }
+@keyframes ru5-new { from { transform: scale(6) rotate(-80deg); opacity: 0; } 60% { transform: scale(1); opacity: 1; } 80% { transform: scale(1.6); } }
+.ru5 :is(.ru5-n0, .ru5-n1, .ru5-n2) { font-family: "Velvet Red Fat", sans-serif; stroke-linejoin: round; letter-spacing: -.03em; }
+.ru5-n0 { fill: var(--ru5-iron); stroke: var(--ru5-iron); stroke-width: 30px; } .ru5-n1 { fill: #000000; stroke: #000000; stroke-width: 16px; } .ru5-n2 { fill: var(--ru5-lit); }
+.ru5 g.ru-now { transform-box: fill-box; transform-origin: 60% 60%; animation: ru-now var(--flip) step-end, ru5-num .24s var(--flip) cubic-bezier(.3, 0, .3, 1) backwards; }
+@keyframes ru5-num { from { transform: scale(2.4) rotate(16deg); } 55% { transform: scale(.92); } 78% { transform: scale(1.06); } }
+.ru5-who { position: absolute; left: 196px; top: 176px; display: flex; align-items: center; justify-content: center; gap: 10px; width: 184px; height: 40px; font: 900 19px/1.2 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; transform: rotate(-26deg); animation: ru-up .12s .34s backwards; }
+.ru5-who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ru5-who u { flex: none; color: var(--ru5-lit); font-size: 14px; text-decoration: none; }
+.ru5-max { position: absolute; right: 12px; top: 478px; width: 88px; height: 46px; color: var(--ru5-max); animation: ru5-pop .2s calc(var(--flip) + .1s) backwards; }
+.ru5-s3 { animation: ru5-s3 .18s calc(var(--flip) + .16s) cubic-bezier(.2, .9, .3, 1.1) backwards; }
+@keyframes ru5-s3 { from { transform: translate(430px, 40px); } }
+.ru5 .ru-gf { position: absolute; left: 26px; right: 22px; top: 608px; gap: 5px; transform: rotate(-1.500deg); }
+.ru5 .ru-gf li { animation: ru-up .14s calc(var(--flip) + .3s + var(--i) * .06s) backwards; }
+.ru5 .ru-gf em { display: none; } .ru5 .ru-gf b { color: var(--ru5-lit); font: 900 16px/1.3 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; } .ru5 .ru-gf p { font-size: 13px; font-weight: 700; line-height: 1.45; }
+.ru5 .ru-gf:not([data-pile="few"]) { gap: 3px; } .ru5 .ru-gf:not([data-pile="few"]) b { font-size: 15px; } .ru5 .ru-gf:not([data-pile="few"]) p { line-height: 1.4; }
+.ru5 .ru-gf[data-pile="brief"] { gap: 6px 3px; }
+.ru5[data-many] .ru-go { top: 722px; } .ru5[data-many] .ru-gf { top: 603px; gap: 1px; }
+
+.ru5 .ru-go { --fb-back-edge: inset 0 0 0 3px #ffffff; --fb-go-edge: inset 0 0 0 3px #ffffff; }
+
+/* ══ 自定义主题 ════════════════════════════════════════════ */
+.ru0 { --rk-on: var(--color-primary); --rk-off: rgba(var(--vt-gray-500, 107, 114, 128), .26); }
+.ru0 .ch0-top[data-card] { height: 210px; }
+.ru0-mt { margin-top: 2px !important; font-size: 14px; opacity: .8; }
+.ru0-st { display: block; width: 210px; height: auto; margin: 8px auto 0; overflow: visible; }
+.ru0 .ru-gf { gap: 10px; margin: 16px 0; text-align: left; } .ru0 .ru-gf li { padding: 10px 14px; border-radius: 12px; background: rgba(var(--vt-gray-500, 107, 114, 128), .1); }
+.ru0 .ru-gf em { display: none; } .ru0 .ru-gf b { font-size: 15px; font-weight: 800; } .ru0 .ru-gf p { margin-top: 2px; font-size: 13px; line-height: 1.5; opacity: .84; }
+.ru0 .ru-gf[data-pile="brief"] [data-last] { flex-direction: column; gap: 0; }
+.ru0 .ru-go { position: static; }
+
+/* 矮屏：画板顶上那 72 收掉了，关闭键会落到画面里——黄整幅往下让，红让牌和名条往下让 */
+@media (min-aspect-ratio: 1/2) {
+  .ru4[class] { top: 46px; bottom: -46px; } .ru4[class] .ru-go { top: 662px; } .ru4[class] [data-pile="few"] { gap: 10px; }
+  .ru0[class] .ch0-top[data-card] { height: 168px; } .ru0[class] .ch0-top[data-card] > div { transform: scale(.82); }
+  .ru5-low { transform: translateY(34px); } div.ru5-card[class] { top: 34px; } .ru5-who[class] { top: 210px; }
+}

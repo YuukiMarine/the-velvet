@@ -3196,6 +3196,41 @@
        "description": "原文：MAX",
        "maxLength": 400
       },
+      "mate.rank.title": {
+       "type": "string",
+       "description": "原文：{@bond}升级",
+       "maxLength": 400
+      },
+      "mate.rank.get": {
+       "type": "string",
+       "description": "原文：GET ABILITY",
+       "maxLength": 400
+      },
+      "mate.rank.new": {
+       "type": "string",
+       "description": "原文：NEW ABILITY",
+       "maxLength": 400
+      },
+      "mate.rank.shift": {
+       "type": "string",
+       "description": "原文：STAR SHIFT",
+       "maxLength": 400
+      },
+      "mate.rank.shift.name": {
+       "type": "string",
+       "description": "原文：多了 {k} 次星移（余 {n}）",
+       "maxLength": 400
+      },
+      "mate.rank.shift.what": {
+       "type": "string",
+       "description": "原文：按你们现在的样子，把描述、解读与未来重写一遍。",
+       "maxLength": 400
+      },
+      "mate.rank.more": {
+       "type": "string",
+       "description": "原文：说明都在「能力」那一页",
+       "maxLength": 400
+      },
       "mate.wall": {
        "type": "string",
        "description": "原文：{@bond}专辑墙",

@@ -50,6 +50,9 @@ interface Props {
 
 const LEVEL_UP_CELEBRATED_PREFIX = 'velvet_confidant_level_celebrated';
 
+/** 放过没放过只记在这台设备上：换了手机、恢复了备份，旧的升级会全部冒出来。太久以前的就只记账，不再放 */
+const LEVEL_UP_FRESH_MS = 30 * 864e5;
+
 const levelCelebrationKey = (confidantId: string, level: number) =>
   `${LEVEL_UP_CELEBRATED_PREFIX}_${confidantId}_${level}`;
 
@@ -181,6 +184,8 @@ export function ConfidantDetailModal({
   const [interactionOpen, setInteractionOpen] = useState(false);
   const [starShiftOpen, setStarShiftOpen] = useState(false);
   const [starShiftMode, setStarShiftMode] = useState<'celebrate' | 'shift'>('celebrate');
+  /** 这次祝贺从哪一级算起（一口气升了几级，也只放一遍） */
+  const [rankFrom, setRankFrom] = useState<number | undefined>(undefined);
   const [counselOpen, setCounselOpen] = useState(false);
   const [memorialOpen, setMemorialOpen] = useState(false);
   // 一起进步（v2.7.0.6）：在线同伴详情页的快捷入口弹窗
@@ -214,8 +219,10 @@ export function ConfidantDetailModal({
   useEffect(() => {
     if (!isOpen || !confidant || starShiftOpen) return;
     const pendingLevelUps = findUncelebratedLevelUps(confidant, confidantEvents);
-    if (pendingLevelUps.length === 0) return;
     pendingLevelUps.forEach(item => markLevelCelebrated(confidant.id, item.level));
+    const fresh = pendingLevelUps.filter(item => !(Date.now() - new Date(item.event.createdAt).getTime() > LEVEL_UP_FRESH_MS));
+    if (fresh.length === 0) return;
+    setRankFrom(fresh[0].level - 1);
     setStarShiftMode('celebrate');
     setStarShiftOpen(true);
   }, [isOpen, confidant, confidantEvents, starShiftOpen]);
@@ -444,10 +451,10 @@ export function ConfidantDetailModal({
         <Chips className="mt-4" label="看哪一页" cols={3} value={tab} onPick={setTab} items={[{ value: 'info', label: '信息' }, { value: 'abilities', label: '能力' }, { value: 'history', label: '历史' }]} />
 
         {tab === 'info' && (
-          <div className="mt-4 space-y-4 text-[14px] leading-relaxed">
+          <div className="rk-say mt-4 space-y-4 text-[14px] leading-relaxed">
             <Field group label="关系描述"><p className="whitespace-pre-wrap">{confidant.description || '（未填写）'}</p></Field>
-            <Field group label="解读"><p>{confidant.aiInterpretation}</p></Field>
-            <Field group label="未来"><p>{confidant.aiAdvice}</p></Field>
+            {confidant.aiInterpretation && <Field group label="解读"><p>{confidant.aiInterpretation}</p></Field>}
+            {confidant.aiAdvice && <Field group label="未来"><p>{confidant.aiAdvice}</p></Field>}
           </div>
         )}
         {tab === 'abilities' && <div className="mt-4"><RankSkills skills={skills} rank={confidant.intimacy} /></div>}
@@ -518,6 +525,7 @@ export function ConfidantDetailModal({
         isOpen={starShiftOpen}
         confidant={confidant}
         initialMode={starShiftMode}
+        from={rankFrom}
         onClose={() => setStarShiftOpen(false)}
       />
 

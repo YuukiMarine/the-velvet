@@ -21,24 +21,11 @@ import { IconMark, Mark } from '@/ui/Mark';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { INTIMACY_LABELS, MAX_INTIMACY, levelBasePoints, pointsToNextLevel, thresholdsFor } from '@/utils/confidantLevels';
 import { useLongPress } from '@/utils/useLongPress';
+import { MaxStar } from './chains';
 import { ConfidantNameFx } from './ConfidantNameFx';
 import { OnlineStarBadge } from './OnlineStarBadge';
 import { PactPartnerTag, TagShell } from './PactTag';
 import { guestName, isWaiting, prayLabel, standing, type FriendWallItem, type PrayState } from './wall/CardFaces';
-
-/** P5R 名单里的 MAX：白字、黑描边，A 中间那个洞是一颗星 */
-const MaxStar = () => (
-  <svg className="rw5-max" viewBox="0 0 78 40" role="img" aria-label="MAX">
-    <g transform="translate(1 11) rotate(-8)">
-      {[1, 0].map((k) => (
-        <g key={k} fill={k ? '#000' : '#fff'} stroke={k ? '#000' : 'none'} strokeWidth="7" strokeLinejoin="miter" strokeMiterlimit="2">
-          <path d="M1 29 7 3h7l2.500 12L23 3h7.500L25 29h-7l3.200-14-6 10.500h-3L10 15 7.600 29Z" /><path d="M27 29 40 3h7.500l1.800 26h-7l-.2-4.300h-6.300L33.800 29Z" /><path d="m47 29 9.700-13.400L51.500 3h7l2.700 7.300L66.300 3h7.900l-9.900 12.600L69.700 29h-7.300l-2.900-8L54.700 29Z" />
-        </g>
-      ))}
-      <path d="m41.600 10.800 1.200 4.300 4.500-.2-3.700 2.600 1.600 4.200-3.500-2.800-3.700 2.600 1.500-4.300-3.500-2.800 4.500.1Z" fill="#000" />
-    </g>
-  </svg>
-);
 
 /** 行尾的祈愿键：等你回的会亮，祈过是个勾，发送中转圈 */
 const PrayKey = ({ p }: { p: PrayState }) => (
@@ -76,7 +63,7 @@ const Row = ({ i, hot, off, pic, name, arc, standing: turn, rank, max, notes, gu
           <span className="rw-pic">{pic}</span>
           <span className="rw-name">{name}</span>
           <span className="rw-arc">{arc}{turn && <small>{turn}</small>}</span>
-          {rank && <span className="rw-rank" data-max={max || undefined}><i>{rank.label}</i>{max && channel === 'p5' ? <MaxStar /> : <b style={{ fontSize: size }}>{big}</b>}</span>}
+          {rank && <span className="rw-rank" data-max={max || undefined}><i>{rank.label}</i>{max && channel === 'p5' ? <MaxStar className="rw5-max" /> : <b style={{ fontSize: size }}>{big}</b>}</span>}
           <span className="rw-note"><span>{notes.map((x, k) => <span key={k}>{x}</span>)}</span>{pips != null && <i aria-hidden className="rw-pips" style={{ '--v': pips } as CSSProperties} />}</span>
           {more && <span className="rw-more">{more}</span>}
         </button>

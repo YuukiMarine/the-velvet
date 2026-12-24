@@ -31,6 +31,7 @@ const SHOWS: Record<string, number> = {
   'components/bigdeal/BigDealClearCutIn.tsx': 1,
   'components/callingCard/CallingCardCutIn.tsx': 1,
   'components/cheer/Cheer.tsx': 1,
+  'components/cheer/RankUp.tsx': 1,
   'components/cheer/Victory.tsx': 1,
   'components/codex/FlipCardView.tsx': 1,
   'components/fate/FateDrawSheet.tsx': 2,
