@@ -1,0 +1,25 @@
+/* 菜单进页那一下（MenuPass.tsx）。--u = 稿子一像素，和主菜单同一把尺子 */
+.mpass { --u: calc(min(100vw, 52vh) / 390); position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+/* 从菜单当场换过来的页，自己那层 opacity 0 → 1 不要了（有几页外面还套了一两层壳，一并算上） */
+[data-cut] > div > div, [data-cut] > div > div > div:only-child, [data-cut] > div > div > div:only-child > div:only-child { opacity: 1 !important; }
+/* 蓝：整块斜着往右切走，后面拖一道亮边、一道细条 */
+.mpass-cut { position: absolute; top: -2vh; bottom: -2vh; left: -70vh; right: -40vh; background: linear-gradient(180deg, var(--sea-2, #0d5fdc), var(--sea-3, #0a4bd6)); transform: translate3d(36vh, 0, 0) skewX(-32deg); animation: mpass-cut .21s cubic-bezier(.45, .05, .6, 1) forwards; }
+.mpass-cut::before, .mpass-cut::after { content: ""; position: absolute; top: 0; bottom: 0; }
+.mpass-cut::before { left: -9px; width: 9px; background: var(--sea-foam, #dffaff); } .mpass-cut::after { left: -40px; width: 15px; background: var(--sea-2, #0d5fdc); }
+@keyframes mpass-cut { to { transform: translate3d(calc(100vw + 112vh), 0, 0) skewX(-32deg); } }
+/* 黄：纯白剪影。花离镜头近，走得快一点 */
+.mpass-body, .mpass-bloom { position: absolute; display: block; }
+.mpass-body { left: calc(var(--u) * -20); top: calc(var(--u) * 60); width: calc(var(--u) * 190); animation: mpass-body .23s both; }
+.mpass-tv { --tv-case: #fff; --tv-frame: #fff; --tv-rim: #fff; --tv-rim2: #fff; --tv-face: #fff; --tv-knob: #fff; --tv-sky: #fff; --tv-sky2: #fff; --tv-cloud: #fff; --tv-lens-a: #fff; --tv-lens-b: #fff; --tv-lens-c: #fff; display: block; width: 100%; height: auto; }
+.mpass-pic { display: block; width: 100%; height: auto; filter: brightness(0) invert(1); }
+.mpass-bloom { left: calc(var(--u) * 14); top: calc(var(--u) * 600); width: calc(var(--u) * 92); height: calc(var(--u) * 92); animation: mpass-bloom .19s both; } .mpass-bloom > svg { width: 100%; height: 100%; }
+@keyframes mpass-body {
+  0% { transform: translate3d(calc(var(--u) * 64), calc(var(--u) * 122), 0) rotate(-9deg) scale(2.2); animation-timing-function: linear; }
+  46% { transform: translate3d(calc(var(--u) * -14), calc(var(--u) * 134), 0) rotate(-13deg) scale(2.45); animation-timing-function: cubic-bezier(.5, 0, .9, .55); }
+  100% { transform: translate3d(calc(var(--u) * -640), calc(var(--u) * 150), 0) rotate(-22deg) scale(3); }
+}
+@keyframes mpass-bloom {
+  0% { transform: translate3d(calc(var(--u) * 50), calc(var(--u) * -10), 0) scale(2.3); animation-timing-function: linear; }
+  42% { transform: translate3d(calc(var(--u) * -10), 0, 0) rotate(-14deg) scale(2.7); animation-timing-function: cubic-bezier(.5, 0, .9, .55); }
+  100% { transform: translate3d(calc(var(--u) * -420), calc(var(--u) * 30), 0) rotate(-60deg) scale(3.4); }
+}

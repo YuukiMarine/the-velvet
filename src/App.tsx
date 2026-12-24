@@ -84,7 +84,8 @@ import { checkForUpdate } from '@/utils/appUpdate';
 import { tryHandleBack } from '@/utils/useBackHandler';
 import { initBoldnessRuntime, schedulePerfSample, setStraightenMode, useBoldness } from '@/utils/boldness';
 import { TransitionLayer } from '@/components/transition/HeavyTransition';
-import { consumePendingCircleReveal, consumeCurtainMidpoint } from '@/ui/transitionDirector';
+import { MenuPass } from '@/components/transition/MenuPass';
+import { consumePendingCircleReveal, consumeCurtainMidpoint, cutAtMenu } from '@/ui/transitionDirector';
 import { P4StageDecor } from '@/ui/p4Kit';
 import { bgAnimStyles } from '@/ui/bgAnim';
 import { awardTitleOf, skillNameOf } from '@/utils/builtinText';
@@ -1139,6 +1140,7 @@ function App() {
               HeavyTransition 另有实现，starPath.ts 为存活的共用层） */}
           {/* P8.2 重转场演出层：订阅 transitionDirector，轮盘跳转/仪式点经此播频道幕布 */}
           <TransitionLayer />
+          <MenuPass />
           {/* 宣告 · 达成 全屏结算屏：放在 App 顶层是为了"完成最后一项 todo 时立即弹出"，
               即便用户当时不在 Dashboard 也能看到 */}
           <GlobalCallingCardCutIn />
@@ -1186,14 +1188,21 @@ const WIPE_PRUNE_FALLBACK_MS = 1150;
 /** 旧路由 id todos/activities 与 actions 同页，归一避免瞬间误 remount */
 const normPageKey = (id: string) => (id === 'todos' || id === 'activities' ? 'actions' : id);
 
-const PageShell = ({ leaving, coveredByWipe, stageBg, stageDecor, onRevealed, children }: {
-  leaving: boolean; coveredByWipe: boolean; stageBg: string; stageDecor?: ReactNode; onRevealed?: () => void; children: ReactNode;
+const PageShell = ({ leaving, coveredByWipe, cut, stageBg, stageDecor, onRevealed, children }: {
+  leaving: boolean; coveredByWipe: boolean; cut?: boolean; stageBg: string; stageDecor?: ReactNode; onRevealed?: () => void; children: ReactNode;
 }) => {
   // D0（reduced-motion / 校直 / 低帧永久降级）：圆形揭示是装饰动效，按降级铁律直出
   // ——origin 置 null 走普通淡切路径（与 TransitionLayer 拒接波纹演出同一口径，
   // 否则 D0 用户只剩一个没有波纹陪衬的裸 clip 扩散，观感是"莫名其妙的圆"）
   const bold = useBoldness();
   const [origin] = useState(() => (bold ? consumePendingCircleReveal() : null)); // 入场时查询一次（读取不清除，StrictMode 双挂载安全）
+  // 「当场换页」只管进场这一下：过了就把 data-cut 撤掉，别把这一页以后切标签时的淡入淡出也按死
+  const [cutting, setCutting] = useState(!!cut);
+  useEffect(() => {
+    if (!cutting) return;
+    const id = window.setTimeout(() => setCutting(false), 700);
+    return () => clearTimeout(id);
+  }, [cutting]);
   // 垫底色以 App 根的**实际计算色**为准：夜间频道毯式规则会把根的 dark:bg-gray-900
   // 翻成频道色（蓝→靛/黄→紫），stageBg 里写死的 #111827 与之差一档——垫层一卸就是
   // 一次底色跳变，即夜间开背景动画/背景图时的"切页背景闪烁"。量不到再退回 stageBg。
@@ -1451,6 +1460,8 @@ const PageShell = ({ leaving, coveredByWipe, stageBg, stageDecor, onRevealed, ch
        */
       className={leaving ? 'pointer-events-none fixed z-0' : 'relative z-[1]'}
       aria-hidden={leaving || undefined}
+      // 从菜单当场换过来的：页自己那层淡入也免了（menu-pass.css），剪影扫过去后面就已经是整页
+      data-cut={cutting || undefined}
       // clip-path 不在这里声明：蒙版全程由上方 effect 手写 el.style（原生 CSS
       // transition），JSX/framer 只碰 opacity——两条通道井水不犯河水
       animate={{ opacity: leaving && (!holdStatic || forceFade) ? 0 : 1 }}
@@ -1533,9 +1544,10 @@ const PageSwitcher = ({ current, stageBg, stageDecor, render }: {
    * 现在遇到"目标页已在栈里"就**原地复活**它（reviving=true 告诉即将离场的那张：
    * 别等擦除了，直接淡出），而不是再压一条同 key 的进来。
    */
-  const [stack, setStack] = useState<Array<{ key: string; id: string; leaving: boolean; reviving: boolean }>>(() => [
+  const [stack, setStack] = useState<Array<{ key: string; id: string; leaving: boolean; reviving: boolean; cut?: boolean }>>(() => [
     { key: normPageKey(current), id: current, leaving: false, reviving: false },
   ]);
+  const lastKey = useRef(normPageKey(current));
   const pruneTimer = useRef<number | null>(null);
   const prune = useCallback(() => setStack((prev) => (prev.some((p) => p.leaving) ? prev.filter((p) => !p.leaving) : prev)), []);
   // 切页的滚动复位不在这里做了（v2.7.0.2）：按 current 键控会比换栈早一拍 commit，
@@ -1549,7 +1561,12 @@ const PageSwitcher = ({ current, stageBg, stageDecor, render }: {
     // 只留新页、不留 leaving 垫底。旧判据「幕布此刻是否正遮着屏」是定时窗口，
     // 本 effect 被卡到窗口外就退回旧页 0.18s 淡出——幕布已离场，半透明残影叠在
     // 新页上，正是「偶尔切页旧页闪一下」。标记不参与竞速：effect 多晚都消费得到。
-    const atomicSwap = consumeCurtainMidpoint();
+    const from = lastKey.current;
+    lastKey.current = key;
+    // 第二种原子换页：进出菜单。两边都是满屏的大字，叠着淡 0.18s 就是一团糊；三作也都是一步换过去的
+    const curtain = consumeCurtainMidpoint();
+    const menuCut = !curtain && bold && from !== key && (from === 'menu' || key === 'menu') && !consumePendingCircleReveal() && cutAtMenu(from === 'menu');
+    const atomicSwap = curtain || menuCut;
     // 换栈前记下真实滚动量（离场页冻结几何用；换栈 commit 里 scrollTop 会被新页高度钳住，见 PageShell）
     swapScrollTop = document.getElementById('root')?.scrollTop ?? 0;
     setStack((prev) => {
@@ -1559,7 +1576,7 @@ const PageSwitcher = ({ current, stageBg, stageDecor, render }: {
       if (atomicSwap) {
         // 目标页在栈里则复活其实例（保持内部状态），否则全新；其余全部立即出栈
         const existing = prev.find((p) => p.key === key);
-        return [existing ? { ...existing, id: current, leaving: false, reviving: true } : { key, id: current, leaving: false, reviving: false }];
+        return [existing ? { ...existing, id: current, leaving: false, reviving: true } : { key, id: current, leaving: false, reviving: false, cut: menuCut && from === 'menu' }];
       }
       // 目标页仍在栈里（连点回头）：原地复活它，其余全部标 leaving 且不等擦除
       const existing = prev.find((p) => p.key === key);
@@ -1600,6 +1617,7 @@ const PageSwitcher = ({ current, stageBg, stageDecor, render }: {
         <PageShell
           key={p.key}
           leaving={p.leaving}
+          cut={p.cut}
           // 只有"新页确实会放圆形擦除"时，离场页才值得原样垫底等着被盖掉。
           // 复活场景（reviving）不会再擦一次 —— 必须直接淡出，否则两张页面都留在屏上。
           coveredByWipe={!p.reviving && hasPendingWipe}

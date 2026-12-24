@@ -62,6 +62,21 @@ let circleReveal: { x: number; y: number; until: number } | null = null;
 export const consumePendingCircleReveal = (): { x: number; y: number } | null =>
   circleReveal && Date.now() <= circleReveal.until ? { x: circleReveal.x, y: circleReveal.y } : null;
 
+// ── 菜单 ⇄ 页：当场换页。进页时再有一道东西从镜头前扫过去（MenuPass.tsx）──
+export interface MenuPassRequest { id: number; form: 'p3' | 'p4' }
+let passListener: ((req: MenuPassRequest) => void) | null = null;
+export const _registerMenuPass = (fn: (req: MenuPassRequest) => void) => {
+  passListener = fn;
+  return () => { if (passListener === fn) passListener = null; };
+};
+/** PageSwitcher 问：这次是进 / 出菜单，要不要当场换（返回 true 就别叠着淡了）。out = 从菜单出去。中性皮没有自己的菜单，照旧淡 */
+export const cutAtMenu = (out: boolean): boolean => {
+  const form = packForm('transition'), channel = form ? themeToChannel(form) : currentChannel();
+  if (channel === 'neutral') return false;
+  if (out && channel !== 'p5') passListener?.({ id: ++seq, form: channel });
+  return true;
+};
+
 /** TransitionLayer 专用：注册演出承接者。返回 false 表示当前忙（请求被拒）。 */
 export const _registerTransitionLayer = (fn: (req: HeavyTransitionRequest) => boolean) => {
   listener = fn;

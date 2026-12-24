@@ -13,6 +13,8 @@
 .bt-root[data-phase="waiting"][data-view="command"] .bt-fly { opacity: 0; transform: translate(calc(150 * var(--u)), calc(-120 * var(--u))) scale(2.4); }
 .bt-fly > span { animation: bh3-hover 2.8s ease-in-out infinite; }
 .bt-fly > [data-go] { animation: bh3-dash .62s cubic-bezier(.3, .1, .3, 1) both; }
+/* 选技能时它是一张两色的剪影，不透明，当场从指令盘那儿剥下来往左上去（P3R 选技能时站在旁边的那个人也是这样两色的） */
+.bt-root:is([data-view="persona"], [data-view="item"]) .bt-fly { --hb-a: #fff; --hb-b: #fff; --hb-c: var(--bt-cut); --hb-d: var(--bt-cut); --hb-e: var(--bt-cut); --hb-w: #fff; --hb-ink: var(--bt-cut); z-index: 5; transition: transform .26s cubic-bezier(.2, .8, .3, 1); }
 @keyframes bh3-hover { 50% { transform: translateY(-9px) rotate(3deg); } }
 @keyframes bh3-dash { 18% { transform: translate(calc(150 * var(--u)), calc(-116 * var(--u))) rotate(38deg) scale(.86); } 34% { transform: translate(calc(268 * var(--u)), calc(-226 * var(--u))) rotate(52deg) scale(.6); } 58% { transform: translate(calc(196 * var(--u)), calc(-250 * var(--u))) rotate(-60deg) scale(.5); } 100% { transform: none; } }
 [data-form="p3"] .bt-cut .a { fill: var(--bt-cy, #3fe6ff); } [data-form="p3"] .bt-cut .b { fill: #fff; } [data-form="p3"] .bt-cut .c { fill: var(--bt-cy, #3fe6ff); }

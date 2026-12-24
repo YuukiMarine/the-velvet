@@ -11,7 +11,7 @@
  *
  * PERSONA 和 ITEM 是换一张面板，镜头往上抬、那件东西挪到血条左边（见 BattleHero）；技能面板用完不收（原作的「光标记忆」），下一回合接着点。
  */
-import { useId, type CSSProperties, type ReactNode } from 'react';
+import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion, type MotionStyle } from 'motion/react';
 import type { AttributeId, PersonaSkill, StatusEffect } from '@/types';
 import type { BattleEngine } from '@/battle/engine';
@@ -142,6 +142,13 @@ const CLAWS = ['M372 20C300 250 190 540 44 806 150 600 262 300 332 40Z', 'M392 2
 const STATUS_BAD: ReadonlySet<StatusEffect['kind']> = new Set(['poison', 'mark', 'fear', 'beguile', 'crit_debuff']);
 const Status = ({ list }: { list: StatusEffect[] }) => <>{list.map((e, i) => <li key={`${e.kind}${i}`} data-tone={STATUS_BAD.has(e.kind) ? 'bad' : 'good'}>{copyText(STATUS_LABELS[e.kind].label)}{e.stacks > 1 && `×${e.stacks}`}<small>{e.remainingTurns}</small></li>)}</>;
 
+/** 面板开着的时候换过没有：刚打开那一下，行要等底板切到位；开着换面具就不等 */
+const useSwapped = (open: boolean, key: string) => {
+  const [was, set] = useState({ open, key, swapped: false });
+  if (was.open !== open || was.key !== key) set({ open, key, swapped: open && was.open });
+  return was.swapped;
+};
+
 /** 指令盘的底：张开翅膀的玻璃蝶（换了包里的人就只剩圆盘）/ 带刻度的黄旋钮 / 甩出去的红碎片 */
 const WheelArt = ({ skin }: { skin: 'p3' | 'p4' | 'p5' | 'neutral' }) => {
   const own = usePackImage('hero.stand');
@@ -167,7 +174,7 @@ export const BattleView = (p: BattleViewProps) => {
   const now = Math.min(snap.phase, bars.length) - 1, [hp, maxHp] = bars[now] ?? [snap.shadowHp, snap.shadowMaxHp];
   const allOut = snap.staggerWindow && !p.dying; // 人都倒了，就别再喊「总攻击窗口」
   const weakName = snap.weaknessHidden ? '？？？' : attrNames[snap.weakAttribute];
-  const view = ready ? panel : 'command', formWord = t(p.form === 3 ? 'battle.form3' : 'battle.form2');
+  const view = ready ? panel : 'command', swapped = useSwapped(view !== 'command', view === 'persona' ? mask.name : view), formWord = t(p.form === 3 ? 'battle.form3' : 'battle.form2');
   const cmds = [
     { id: 'persona', word: word.persona, note: <>使用技能</>, glyph: <IconMask size={15} />, ok: true, run: () => p.onPanel('persona') },
     { id: 'item', word: word.item, note: p.help.length ? <>同伴支援 {p.help.length}</> : <>没有支援</>, glyph: <IconCase size={15} />, ok: p.help.length > 0, run: () => p.onPanel('item') },
@@ -289,7 +296,7 @@ export const BattleView = (p: BattleViewProps) => {
                   </motion.div>
                 ) : <p className="bt-pt">同伴支援</p>}
               </div>
-              <ul className="bt-rows" key={panel === 'persona' ? mask.name : 'item'}>
+              <ul className="bt-rows" key={panel === 'persona' ? mask.name : 'item'} data-swap={swapped || undefined}>
                 {panel === 'persona' && (p.skills.length ? p.skills.map((s, i) => (
                   <li key={s.key} style={{ '--i': i } as CSSProperties}>
                     <button type="button" className="bt-row" data-weak={s.weak || undefined} disabled={off || !s.ready} onClick={s.use}>
