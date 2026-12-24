@@ -6,21 +6,31 @@
 :root.dark[data-theme="pink"] [data-form="p3"] { --sh3-a: #ffe0f0; --sh3-b: #ff8fc4; --sh3-c: #7a1050; --sh3-d: #d23a86; }
 :root.dark[data-ui-channel="p4"] [data-form="p4"] { --sh4-lime: #b98bff; --sh4-deep: #3f1f86; --sh4-a: #fff2b0; --sh4-b: #ffc65a; }
 .sh-root p { margin: 0; }
+/* 画板是居中缩放的，矮屏上顶边会裁掉一截：贴着屏幕顶上摆的两样（1 MORE、换面具的小牌子）按屏幕的顶边算，正好在名牌和状态签下面 */
+.sh-root .ch-b { --y0: calc(422px + (var(--app-safe-top, 0px) - 50dvh) / var(--k)); }
 .sh3-t { font-family: "Velvet Blue Display", sans-serif; letter-spacing: -.03em; stroke-linejoin: round; }
-.sh3-weak { position: absolute; left: 0; top: 268px; width: 390px; overflow: visible; animation: sh3-in .16s cubic-bezier(.1, .9, .3, 1) backwards; }
-.sh3-more { position: absolute; right: -14px; top: 84px; width: 226px; overflow: visible; animation: sh-r .16s cubic-bezier(.1, .9, .3, 1.1) backwards; }
+.sh3-weak { animation: sh3-in .16s cubic-bezier(.1, .9, .3, 1) backwards; }
+/* 打中弱点的大字：底边对着影子头顶。上面留给它的地方不够高（矮屏），就往下让，正好不碰顶上的状态签 */
+.sh-weak { position: absolute; left: calc(50% - 19 * var(--u)); bottom: calc((1 - var(--head)) * 100% - max(0px, 170 * var(--u) + 28px - var(--foot) + var(--crown) + var(--fw) / var(--fit))); z-index: 4; width: calc(390 * var(--u)); height: calc(170 * var(--u)); transform: translateX(-50%); pointer-events: none; }
+/* 横屏手机：名牌和影子头顶之间只有五十来像素，字缩一号贴着头顶，伤害数字才露得出来 */
+@media (max-height: 480px) and (min-width: 600px) { .bt-foe .sh-weak { --u: calc(min(100vw / 700, 100dvh / 480) * .62); left: 50%; bottom: calc((1 - var(--head)) * 100% - 22px); } }
+.sh-weak > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; } .sh-weak p { margin: 0; } .sh-weak[data-still] :is(*, *::before, *::after) { animation: none !important; }
+.sh3-more { position: absolute; right: -14px; top: calc(var(--y0) + 80px / var(--k)); width: 226px; overflow: visible; animation: sh-r .16s cubic-bezier(.1, .9, .3, 1.1) backwards; }
 .sh3-over { position: absolute; left: 14px; top: 356px; transform: perspective(900px) rotateY(-14deg) rotate(-10deg) skewX(-10deg); transform-origin: 0 50%; } .sh3-over b { display: block; font-weight: 400; line-height: .94; animation: ch3-word .24s calc(.12s + var(--i) * .1s) cubic-bezier(.15, .85, .3, 1.12) backwards; } .sh3-over b + b { margin-left: 26px; }
 .sh4-band { animation: sh-r .16s cubic-bezier(.1, .9, .3, 1) backwards; } .sh4-t { font-family: "Velvet Blue Display", sans-serif; letter-spacing: -.03em; animation: sh4-t .2s .06s cubic-bezier(.1, .9, .3, 1.1) backwards; }
 .sh4-bang { transform-box: fill-box; transform-origin: 50% 100%; animation: fi-dm .16s .16s ease-out backwards; }
-.sh4-more { position: absolute; right: -16px; top: 78px; width: 220px; }
-.sh5-ink { transform-box: fill-box; transform-origin: center; animation: ch5-pop .12s ease-out backwards; } .sh5-w { position: absolute; left: 0; right: 0; top: 376px; text-align: center; transform: rotate(-7deg); animation: ch5-slam .1s .06s ease-out backwards; }
-.sh5-more { position: absolute; right: 6px; top: 84px; display: flex; align-items: flex-end; transform: rotate(-5deg); } .sh5-more b { position: relative; z-index: 1; margin-right: -14px; color: #fff; font: 400 118px/.8 "Velvet Red Slab", sans-serif; text-shadow: 6px 5px 0 #000; -webkit-text-stroke: 6px #fff; paint-order: stroke fill; transform: rotate(7deg); animation: ch5-slam .1s ease-out backwards; } .sh5-more > span { padding: 7px 12px 8px 20px; background: #000; clip-path: polygon(0 7px, 100% 0, calc(100% - 7px) calc(100% - 4px), 8px 100%); animation: ch5-slam .1s .05s ease-out backwards; }
+.sh4-more { position: absolute; right: -16px; top: calc(var(--y0) + 78px / var(--k)); width: 220px; }
+.sh5-ink { transform-box: fill-box; transform-origin: center; animation: ch5-pop .12s ease-out backwards; } .sh5-w { position: absolute; left: 0; right: 0; top: calc(50% - 34 * var(--u)); text-align: center; transform: rotate(-7deg); animation: ch5-slam .1s .06s ease-out backwards; }
+.sh5-more { position: absolute; right: 6px; top: calc(var(--y0) + 84px / var(--k)); display: flex; align-items: flex-end; transform: rotate(-5deg); } .sh5-more b { position: relative; z-index: 1; margin-right: -14px; color: #fff; font: 400 118px/.8 "Velvet Red Slab", sans-serif; text-shadow: 6px 5px 0 #000; -webkit-text-stroke: 6px #fff; paint-order: stroke fill; transform: rotate(7deg); animation: ch5-slam .1s ease-out backwards; } .sh5-more > span { padding: 7px 12px 8px 20px; background: #000; clip-path: polygon(0 7px, 100% 0, calc(100% - 7px) calc(100% - 4px), 8px 100%); animation: ch5-slam .1s .05s ease-out backwards; }
 .sh5-over { top: 318px; transform: rotate(-7deg); }
-.sh0-w { position: absolute; left: 0; right: 0; top: 340px; color: var(--vt-on-accent-hex, #fff); font: 900 italic 78px/1.25 system-ui, sans-serif; text-align: center; background: var(--color-primary); transform: rotate(-9deg) scaleX(1.2); animation: ch3-l .16s ease-out backwards; } .sh0-over { font-size: 62px; } .sh0-over b { display: block; font-weight: 900; line-height: 1.05; }
-.sh0-more { position: absolute; right: 0; top: 96px; padding: 5px 18px 6px 24px; border-radius: 99px 0 0 99px; background: var(--color-primary); color: var(--vt-on-accent-hex, #fff); font-size: 22px; font-weight: 900; font-style: italic; animation: sh-r .16s ease-out backwards; }
-.sh-over { cursor: default; } .sh-over[data-form="p3"] { background: rgba(3, 5, 34, .92); } .sh-over[data-form="p4"] { background: rgba(18, 12, 20, .92); } .sh-over[data-form="p5"] { background: #111; } .sh-over[data-form="plain"] { background: rgba(8, 10, 18, .92); }
+.sh0-w { position: absolute; left: 0; right: 0; top: 340px; color: var(--vt-on-accent-hex, #fff); font: 900 italic 78px/1.25 system-ui, sans-serif; text-align: center; background: var(--color-primary); transform: rotate(-9deg) scaleX(1.2); animation: ch3-l .16s ease-out backwards; } .sh-weak .sh0-w { top: calc(38 * var(--u)); font-size: calc(74 * var(--u)); } .sh0-over { font-size: 62px; } .sh0-over b { display: block; font-weight: 900; line-height: 1.05; }
+.sh0-more { position: absolute; right: 0; top: calc(var(--y0) + 88px / var(--k)); padding: 5px 18px 6px 24px; border-radius: 99px 0 0 99px; background: var(--color-primary); color: var(--vt-on-accent-hex, #fff); font-size: 22px; font-weight: 900; font-style: italic; animation: sh-r .16s ease-out backwards; }
+.sh-over { cursor: default; } .sh-over[data-form="p3"] { background: var(--ch3-navy); } .sh-over[data-form="p4"] { background: #120c14; } .sh-over[data-form="p5"] { background: #111; } .sh-over[data-form="plain"] { background: #080a12; } /* 底不透：后面已经是结算画面了，字不能透上来 */
+/* 短喊话不挡操作，自定义主题也不压暗整个战场 */
+.sh-root[data-form="plain"]:not(.sh-eye):not(.sh-over) { background: none; }
 
-.sh-eye { background: rgba(4, 4, 14, .42); }
+/* 名字和台词落在压暗的平底上，不和后面的技能表搅在一起 */
+.sh-eye { background: linear-gradient(180deg, rgba(4, 4, 14, .42) var(--sh-a, 57%), rgba(4, 4, 14, .92) var(--sh-b, 66%)); } .sh-eye[data-form="p4"] { --sh-a: 49%; --sh-b: 60%; } .sh-eye[data-form="plain"] { background: rgba(4, 4, 14, .42); }
 .sh3-sh { animation: ch3-l .14s ease-out backwards; } .sh3-ey { animation: ch3-l .16s .04s cubic-bezier(.1, .9, .3, 1) backwards; } .sh3-bang { animation: sh3-in .14s .14s ease-out backwards; transform-box: fill-box; transform-origin: 50% 100%; }
 .sh4-tv { transform-box: fill-box; } .sh4-tv > * { animation: sh4-tv .18s steps(3) backwards; }
 .sh5-ey { transform-origin: 195px 430px; animation: sh5-ey .16s cubic-bezier(.1, .9, .3, 1) backwards; }
@@ -29,12 +39,12 @@
 .sh-nm.sh-p4 { top: 512px; transform: rotate(-6deg); font-family: var(--p4-display-font, serif); } .sh-nm.sh-p4 b { width: fit-content; padding: 3px 24px 6px; border-radius: 18px 24px 8px 20px; background: var(--ch4-lab); box-shadow: 0 5px 0 var(--ch4-red); } .sh-nm.sh-p4 p { width: fit-content; margin-top: 11px; padding: 2px 14px 3px; border-radius: 99px; background: rgba(20, 16, 22, .86); }
 .sh-nm.sh-p5 { transform: rotate(-6deg); } .sh-nm.sh-p5 b { width: fit-content; padding: 7px 20px 9px; background: #000; box-shadow: 0 0 0 4px #fff; } .sh-nm.sh-p5 p { width: fit-content; margin-top: 9px; padding: 3px 12px 4px; background: var(--p5-red, #c00008); } .sh-nm.sh-p5 p + p { background: #000; }
 .sh-nm.sh-neutral { top: 372px; text-align: center; } .sh-nm.sh-neutral b { color: var(--vt-on-accent-hex, #fff); }
-.sh-chip { position: absolute; left: 50%; top: 150px; padding: 7px 20px 8px; color: #fff; font-size: 15px; font-weight: 800; white-space: nowrap; transform: translateX(-50%); animation: sh-chip .16s ease-out backwards; }
-.sh-chip.sh-p3 { background: var(--ch3-lit); box-shadow: 0 0 0 2px #fff; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); font-style: italic; } .sh-chip.sh-p4 { border-radius: 14px 18px 6px 16px; background: var(--ch4-lab); box-shadow: 0 4px 0 var(--ch4-red); font-family: var(--p4-display-font, serif); } .sh-chip.sh-p5 { background: #000; box-shadow: 0 0 0 3px #fff; transform: translateX(-50%) rotate(-3deg); } .sh-chip.sh-neutral { border-radius: 99px; background: var(--color-primary); color: var(--vt-on-accent-hex, #fff); }
+.sh-chip { position: absolute; right: 14px; top: calc(var(--y0) + 104px / var(--k)); padding: 7px 20px 8px; color: #fff; font-size: 15px; font-weight: 800; white-space: nowrap; animation: sh-chip .16s ease-out backwards; }
+.sh-chip.sh-p3 { background: var(--ch3-lit); box-shadow: 0 0 0 2px #fff; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); font-style: italic; } .sh-chip.sh-p4 { border-radius: 14px 18px 6px 16px; background: var(--ch4-lab); box-shadow: 0 4px 0 var(--ch4-red); font-family: var(--p4-display-font, serif); } .sh-chip.sh-p5 { background: #000; box-shadow: 0 0 0 3px #fff; transform: rotate(-3deg); } .sh-chip.sh-neutral { border-radius: 99px; background: var(--color-primary); color: var(--vt-on-accent-hex, #fff); }
 
 @keyframes sh3-in { from { transform: scale(1.9) rotate(5deg); opacity: 0; } }
 @keyframes sh-r { from { transform: translateX(110%); } }
 @keyframes sh4-t { from { transform: translateX(-420px) skewX(20deg); } }
 @keyframes sh4-tv { from { transform: scaleY(.04); } }
 @keyframes sh5-ey { from { transform: scale(1.3, .05); } }
-@keyframes sh-chip { from { transform: translate(-50%, -18px); opacity: 0; } }
+@keyframes sh-chip { from { transform: translateX(46px); opacity: 0; } }

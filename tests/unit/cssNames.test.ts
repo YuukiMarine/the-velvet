@@ -7,7 +7,9 @@
  * ② 三个字母以内的短类名，如果样式里是「谁都能命中」的写法（前面没有自己的根类），只许一个组件目录用。
  *    真要几处共用，登记到 SHARED，写一句是谁和谁共用；
  * ③ 页面自己的样式要改弹窗、表单的标准件（vf- / vs- / tgl），前面得带上自己的类名，不然全站的表单跟着变
- *    （星象页改大了自己的选项字号，任务表单里的「BIG DEAL」就出格了）。
+ *    （星象页改大了自己的选项字号，任务表单里的「BIG DEAL」就出格了）；
+ * ④ 根类名（-root 结尾）只许一个组件目录拿来起头；样式里默认藏起来的类名，别的目录不许用
+ *    （试炼页也有一个 .sh-root，写着 display: none，战斗里的 WEAK!、1 MORE!、结束画面就全不见了）。
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -105,6 +107,26 @@ describe('样式名不撞', () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+
+  it('根类名和默认藏起来的类名不撞', () => {
+    // 全站条件（根、频道、主题、夜里）不算自己的类；html[data-trial-setup] 这种是「某个状态下」，算
+    const site = (p: string) => /^(?::root|html)?(?:\.dark|\[data-(?:form|ui|theme)[^\]]*\]|:not\([^)]*\))*$/.test(p);
+    const heads = new Map<string, Set<string>>(), hidden = new Map<string, Set<string>>();
+    for (const [file, text] of css) {
+      for (const m of text.replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        const head = (m[1].split(';').pop() ?? '').trim(); if (head.startsWith('@')) continue;
+        for (const sel of split(head).flatMap(expand)) {
+          const parts = sel.replace(/\s*[>+~]\s*/g, ' ').split(/\s+/).filter((p) => p && !site(p));
+          const names = [...(parts[0] ?? '').replace(/:not\([^)]*\)/g, '').matchAll(/\.([A-Za-z_][\w-]*)/g)].map((x) => x[1]);
+          if (names.length === 1 && names[0].endsWith('-root')) heads.set(names[0], (heads.get(names[0]) ?? new Set()).add(folder(file)));
+          if (parts.length === 1 && names.length === 1 && /(?:^|;)\s*display:\s*none/.test(m[2])) hidden.set(names[0], (hidden.get(names[0]) ?? new Set()).add(folder(file)));
+        }
+      }
+    }
+    expect(heads.size).toBeGreaterThan(5);
+    expect([...heads].filter(([, f]) => f.size > 1).map(([n, f]) => `.${n}: ${[...f].join(' / ')}`)).toEqual([]);
+    expect([...hidden].flatMap(([n, f]) => [...(used.get(n) ?? [])].filter((u) => !f.has(folder(u)) && !f.has('index.css') && !SHARED[n]).map((u) => `.${n}（${[...f].join('、')} 里默认藏起来）${u} 也在用`))).toEqual([]);
   });
 
   it('登记的共用名都还在', () => {

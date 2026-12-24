@@ -40,8 +40,8 @@ const P3 = ({ id }: { id: string }) => (
     </defs>
     <rect x="-1700" y="-500" width="3800" height="892" fill={`url(#${id}w)`} />
     {/* 墙：柱子、横梁、窗 */}
-    <g fill="var(--bh-5, #070a44)"><path d="M-400-400h1200V60L195 96-400 60ZM-14 60h34v332h-34ZM118 86h20v306h-20ZM272 86h20v306h-20ZM372 66h40v326h-40Z" /></g>
-    <g fill="var(--bh-6, #1a2aa0)"><path d="M18 60h3v332h-3ZM136 86h3v306h-3ZM290 86h3v306h-3ZM-400 336h1200v5h-1200ZM-400 58 195 94 800 58v5L195 99-400 63Z" opacity=".7" /></g>
+    <g fill="var(--bh-5, #070a44)"><path d="M-1700-500H2100V-17L195 96-1700-18ZM-14 60h34v332h-34ZM118 86h20v306h-20ZM272 86h20v306h-20ZM372 66h40v326h-40Z" /></g>
+    <g fill="var(--bh-6, #1a2aa0)"><path d="M18 60h3v332h-3ZM136 86h3v306h-3ZM290 86h3v306h-3ZM-1700 336H2100v5H-1700ZM-1700-20 195 94 2100-20v5L195 99-1700-15Z" opacity=".7" /></g>
     {[[34, 118, 6, 7], [150, 116, 9, 7], [302, 118, 5, 7], [34, 256, 6, 3], [302, 256, 5, 3]].map(([x, y, c, r]) => (
       <g key={`${x}${y}`} transform={`translate(${x} ${y})`}><ellipse cx={c * 6.5} cy={r * 8.5} rx={c * 13} ry={r * 14} fill={`url(#${id}g)`} /><rect width={c * 13} height={r * 17} fill={`url(#${id}p)`} /></g>
     ))}

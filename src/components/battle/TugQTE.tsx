@@ -77,7 +77,7 @@ export function TugQTE({ shadowLevel, shadowName, onDone }: Props) {
         <div className="tg-edge" /><div className="tg-fill" />
         {art && <div className="tg-hero" key={taps % 2}>{art === 'p3' ? <FlyHero slot="hero.bust" pic="tg-bust" data-flap="quick" /> : art === 'p4' ? <TellyHero slot="hero.bust" pic="tg-bust" ears={[-34, 30]} /> : <DaggerHero slot="hero.bust" pic="tg-bust" />}</div>}
       </div>
-      <ol aria-hidden className="tg-marks">{MARKS.map(m => <li key={m} data-on={mult >= qteMultiplier(m) || undefined} style={{ top: `${lineAt(m)}%` }}>×{qteMultiplier(m).toFixed(1)}</li>)}</ol>
+      <ol aria-hidden className="tg-marks">{MARKS.map(m => <li key={m} data-on={mult >= qteMultiplier(m) || undefined} style={{ top: `calc(${lineAt(m)}% + var(--tg-low, 0%))` }}>×{qteMultiplier(m).toFixed(1)}</li>)}</ol>
       <div className="tg-top"><p><strong>把线推到顶！</strong><span>和「{shadowName}」拔河，连点就行</span></p><b ref={clockRef}>{(QTE_DURATION_MS / 1000).toFixed(1)}</b></div>
       <div className="tg-now"><b key={mult}>×{mult.toFixed(1)}</b><p key={`t${taps}`} data-hit={taps > 0 || undefined}>{art === 'p5' ? word.split(' ').map((w, i) => <Tiles key={i} text={w} cls="ch5-row" size={fitPx(word, 330, 34, 0.98)} />) : <span style={{ fontSize: fitPx(word, 330, 46, 0.62) }}>{word}</span>}</p></div>
     </motion.div>

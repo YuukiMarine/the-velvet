@@ -14,6 +14,8 @@
 .bt-foe { position: absolute; left: calc(50% + 19 * var(--u)); top: calc(50% + 34 * var(--u)); width: var(--fw); transform: translate(-50%, -96%); }
 .bt-foe[data-dying] > .fo { animation: bt-die .9s ease-in forwards; }
 .bt-intent { --ix: -50%; position: absolute; left: 50%; bottom: calc((1 - var(--head)) * 100% + 5px); display: flex; align-items: center; gap: 6px; padding: 5px 17px 6px 14px; font-size: 14px; font-weight: 800; white-space: nowrap; transform: translateX(var(--ix)); animation: bt-pop .18s ease-out backwards; }
+/* 喊 WEAK! 的时候行动牌让开 */
+.bt-foe[data-loud] .bt-intent { visibility: hidden; }
 .bt-intent[data-warn] svg { animation: bt-beat .7s ease-in-out infinite; }
 /* 面板开着、总攻击亮着、屏幕矮：影子的头快碰到名牌了，行动牌挪到它左肩那块空地，不跟名牌、状态签、连击数抢 */
 .bt-root:is([data-view="persona"], [data-view="item"], [data-all]) { --lid: 0px; } .bt-root:is([data-view="persona"], [data-view="item"], [data-all]) .bt-intent { --ix: 0%; left: auto; right: 74%; bottom: auto; top: calc(var(--head) * 100% + 7%); }
@@ -38,7 +40,7 @@
 .bt-stat p { position: relative; display: flex; align-items: center; gap: 6px; } .bt-stat small { font-size: 12px; font-weight: 800; } .bt-dg { font-size: 24px; font-variant-numeric: tabular-nums; line-height: 1.05; } .bt-dg s { opacity: .34; text-decoration: none; } .bt-stat .bt-bar { width: 92px; } .bt-stat [data-k="sp"] { --bt-fill: var(--bt-sp, #ffe32e); }
 .bt-me[data-flash] { animation: bt-shake .3s linear; }
 .bt-buffs { justify-content: flex-end; max-width: 252px; margin: 5px 0 0 auto !important; }
-.bt-hit { position: absolute; top: 34%; z-index: 5; font-size: 46px; line-height: 1; white-space: nowrap; pointer-events: none; } .bt-hit[data-hot] { font-size: 60px; } .bt-hit[data-mine] { top: -34px; font-size: 38px; }
+.bt-hit { position: absolute; top: 34%; z-index: 5; font-size: 46px; line-height: 1; white-space: nowrap; pointer-events: none; } .bt-hit[data-hot] { font-size: 60px; } .bt-hit[data-mine] { top: -34px; font-size: 38px; } @media (max-height: 720px) { .bt-foe .bt-hit[data-hot] { top: 58%; } }
 .bt-all { position: relative; display: block; width: 100%; min-height: 62px; margin-top: 10px; text-align: center !important; animation: bt-slam .2s ease-out backwards; } .bt-all :is(b, small) { position: relative; display: block; } .bt-all small { font-size: 13px; font-weight: 800; } .bt-all:active { transform: scale(.97); } .bt-all:disabled { filter: brightness(.55) saturate(.7); }
 .bt-say { margin-top: 12px; min-height: 132px; } .bt-line { display: block; width: 100%; min-height: 120px; } .bt-line :is(.tk-root, .tk-box) { width: 100%; max-width: none; } .bt-line .tk-text { min-height: 3.2em; font-size: 16px; line-height: 1.6; } .bt-rest { opacity: 0; }
 .bt-wheel { position: relative; width: calc(320 * var(--q)); height: calc(var(--wh, 200) * var(--q)); margin: 6px 0 0 auto; } .bt-wheel { width: calc(var(--ww, 320) * var(--q)); } .bt-dial { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }

@@ -53,7 +53,7 @@
 .dt4-date { font-family: var(--p4-num-font, sans-serif); font-size: calc(var(--u) * 38); font-weight: 500; letter-spacing: -.02em; line-height: 1; } .dt4-date > i { margin: 0 .16em; font-size: .5em; font-weight: 500; }
 .dt4-wk { color: var(--dt-week, var(--dt-text)); font-size: calc(var(--u) * 14.5); white-space: nowrap; } .dt4-wk > i { margin: 0 -.2em 0 -.42em; font-style: normal; }
 .dt4-slot { position: absolute; left: calc(var(--u) * 58); top: calc(var(--u) * 40); width: calc(var(--u) * 58); height: calc(var(--u) * 44); border-bottom-left-radius: 100% 100%; background: linear-gradient(142deg, transparent 52%, var(--dt-dim) 52.6%), var(--dt-fill); animation: dt4-in .34s .05s cubic-bezier(.16, 1, .3, 1) backwards; }
-.dt4-slot > b { position: absolute; right: calc(var(--u) * 3); top: calc(var(--u) * 13); line-height: 1; }
+.dt4-slot > b { position: absolute; right: calc(var(--u) * 3); top: calc(var(--u) * 24.500); display: grid; justify-items: end; line-height: 1; transform: translateY(-50%); }
 .dt-root .dt4-sky { left: 0; right: 0; top: calc(var(--u) * 40); height: calc(var(--u) * 82); pointer-events: none; } .dt4-sky > * { pointer-events: auto; }
 .dt4-disc { position: absolute; left: calc(var(--u) * 122); top: 0; display: grid; place-items: center; width: calc(var(--u) * 56); height: calc(var(--u) * 56); border: calc(var(--u) * 4.500) solid var(--dt-fill); border-radius: 50%; background: linear-gradient(135deg, var(--dt-disc) 50%, var(--dt-disc2) 50.500%); animation: dt4-pop .3s .1s cubic-bezier(.2, 1.5, .4, 1) backwards; }
 .dt-art2 { clip-path: polygon(100% 0, 100% 100%, 0 100%); filter: brightness(.78); }

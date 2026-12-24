@@ -21,6 +21,7 @@ import { STATUS_LABELS } from '@/constants';
 import { copyText, useT } from '@/i18n/core';
 import { fitPx } from '@/components/cheer/fit';
 import { Tiles } from '@/components/cheer/p5';
+import { WeakCutIn } from '@/components/cheer/Shout';
 import { Butterfly } from '@/components/hero/Butterfly';
 import { HeroFace } from '@/components/hero/Hero';
 import { MyFace } from '@/components/hero/MyFace';
@@ -90,9 +91,13 @@ export interface BattleViewProps {
   hurt: boolean;
   /** 刚打中弱点：影子头上亮一块 WEAK（第一次另有整屏的切入，见 cheer/Shout） */
   weakHit: boolean;
+  /** 第一次打中弱点：头顶那块空地喊一个大字 */
+  loud: boolean;
   struck: boolean;
   flash: boolean;
   dying: boolean;
+  /** 倒下那一下的炸光，放完就收 */
+  burst: boolean;
   /** 刚变成第几形态 */
   form: false | 2 | 3;
   note: string | null;
@@ -160,6 +165,7 @@ export const BattleView = (p: BattleViewProps) => {
   const word = { command: t('battle.command'), persona: t('battle.persona'), attack: t('battle.attack'), guard: t('battle.guard'), item: t('battle.item') };
   const bars = [[snap.shadowHp, snap.shadowMaxHp], [snap.shadowHp2 ?? snap.shadowMaxHp2, snap.shadowMaxHp2], [snap.shadowHp3 ?? snap.shadowMaxHp3, snap.shadowMaxHp3]].filter((b): b is [number, number] => b[1] !== undefined);
   const now = Math.min(snap.phase, bars.length) - 1, [hp, maxHp] = bars[now] ?? [snap.shadowHp, snap.shadowMaxHp];
+  const allOut = snap.staggerWindow && !p.dying; // 人都倒了，就别再喊「总攻击窗口」
   const weakName = snap.weaknessHidden ? '？？？' : attrNames[snap.weakAttribute];
   const view = ready ? panel : 'command', formWord = t(p.form === 3 ? 'battle.form3' : 'battle.form2');
   const cmds = [
@@ -173,14 +179,15 @@ export const BattleView = (p: BattleViewProps) => {
       <div className="bt-scene">
         <Hall skin={skin} />
         {phase !== 'defeat' && (
-          <div className="bt-foe" data-dying={p.dying || undefined}>
+          <div className="bt-foe" data-dying={p.dying || undefined} data-loud={p.loud || p.weakHit || undefined}>
             <Foe level={p.foeLevel} hurt={p.hurt} weak={snap.weaknessHidden ? undefined : snap.weakAttribute} />
             {art && <Strike skin={art} hurt={p.hurt} />}
-            {p.dying && <DeathExplosion />}
+            {p.burst && <DeathExplosion />}
             {snap.intent && phase !== 'battle_start' && !p.dying && (
               <p key={`${snap.turn}${snap.intent.kind}`} className="bt-intent" data-warn={snap.windup || undefined}><IntentGlyph kind={snap.intent.kind} /><span>{copyText(snap.intent.label)}</span></p>
             )}
             {p.weakHit && <p className="bt-weak">{t('cheer.weak')}</p>}
+            <AnimatePresence>{p.loud && <WeakCutIn />}</AnimatePresence>
             <AnimatePresence>{p.foeHits.filter(h => !h.heal).map(h => <Hit key={h.id} hit={h} art={art} />)}</AnimatePresence>
           </div>
         )}
@@ -222,7 +229,7 @@ export const BattleView = (p: BattleViewProps) => {
               <p><span>弱点 {weakName}</span><b>{hp}<small>/{maxHp}</small></b></p>
               <Bar v={hp} max={maxHp} />
               {bars.length > 1 && <span className="bt-pips" aria-hidden>{bars.map((b, i) => <i key={i} data-on={b[0] > 0 || undefined} data-now={i === now || undefined} />)}</span>}
-              {snap.tier !== 'mob' && <div className="bt-stg" data-full={snap.staggerWindow || undefined}><span>{snap.staggerWindow ? '总攻击窗口！' : '失衡'}</span><Bar v={snap.staggerWindow ? 100 : snap.staggerGauge} max={100} /></div>}
+              {snap.tier !== 'mob' && <div className="bt-stg" data-full={allOut || undefined}><span>{allOut ? '总攻击窗口！' : '失衡'}</span><Bar v={p.dying ? 0 : allOut ? 100 : snap.staggerGauge} max={100} /></div>}
             </div>
           </div>
 

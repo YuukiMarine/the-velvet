@@ -38,7 +38,7 @@ import { MasteryStars } from '@/components/battle/ArsenalModal';
 import { BattleStartOverlay } from '@/components/battle/BattleStartOverlay';
 import { TugQTE } from '@/components/battle/TugQTE';
 import { Finish } from '@/components/cheer/Finish';
-import { BattleOver, EyeCut, MaskChip, OneMoreFlash, WeakCutIn } from '@/components/cheer/Shout';
+import { BattleOver, EyeCut, MaskChip, OneMoreFlash } from '@/components/cheer/Shout';
 import { BattleView, type BattleHelp, type BattlePanel, type BattlePhase, type BattleSkill, type BattleViewProps } from '@/components/battle/stage/BattleView';
 import { useBattleSupport } from '@/components/battle/stage/useBattleSupport';
 import { copyFill } from '@/i18n/source';
@@ -109,6 +109,8 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
   const [phase2Animation, setPhase2Animation] = useState<false | 2 | 3>(false);
   const [showBattleFinishAnim, setShowBattleFinishAnim] = useState(false);
   const [showDeathExplosion, setShowDeathExplosion] = useState(false);
+  /** 倒下了：炸光只放一下，人倒下以后就不再站起来（最后那句话是它不在场上时说的） */
+  const [fallen, setFallen] = useState(false);
   const [oneMoreFlash, setOneMoreFlash] = useState(false);
   const [allOutCutIn, setAllOutCutIn] = useState(false);
   const [maskCutIn, setMaskCutIn] = useState<{ attr: AttributeId; full: boolean } | null>(null);
@@ -173,7 +175,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
       setDamageNums([]); setPlayerDamageNums([]);
       setDisplayPlayerHp(null); setHpBarFlash(false);
       setShadowAttackAnim(false); setPhase2Animation(false);
-      setShowBattleFinishAnim(false); setShowDeathExplosion(false);
+      setShowBattleFinishAnim(false); setShowDeathExplosion(false); setFallen(false);
       setOneMoreFlash(false); setAllOutCutIn(false); setMaskCutIn(null);
       setQteOpen(false); setPanel('command');
       fxBatchRef.current = []; firedFxRef.current = new Set();
@@ -398,7 +400,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
     finishDoneRef.current = true;
     const f = finishCbRef.current;
     setShowBattleFinishAnim(false);
-    setShowDeathExplosion(false);
+    setShowDeathExplosion(false); setFallen(false);
     f.recordTowerStats();
     f.recordVictoryFeats();
     f.onVictory();
@@ -652,7 +654,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
       }
       case 'oneMore': {
         // 右上角小飘带：短促、不占中心（与 WEAK cut-in 区分）、不阻塞操作
-        setOneMoreFlash(true);
+        setOneMoreFlash(true); setWeakCutIn(false); // 一句接一句，不叠着喊
         // 用户点名要 battle-seal（上一版我按"分析完毕"猜成了主题 success 音，猜错了）——
         // 原来的 mask-swap 与换面具撞车，1More 听起来像又切了一次面具
         playSound('/battle-seal.mp3', 0.6);
@@ -666,7 +668,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
         break;
       }
       case 'shadowDeath': {
-        setShowDeathExplosion(true);
+        setShowDeathExplosion(true); setFallen(true);
         break;
       }
       case 'berserk': {
@@ -869,7 +871,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
         busy={isAnimating || qteOpen} locked={noRetreat} lines={narLines} lineIndex={narIndex} onAdvance={advanceNarration}
         foeHits={damageNums.filter(d => !d.isHeal).map(d => ({ id: d.id, value: d.value, hot: d.isWeak }))}
         myHits={[...playerDamageNums.map(d => ({ id: d.id, value: d.value, hot: d.isCrit })), ...damageNums.filter(d => d.isHeal).map(d => ({ id: d.id, value: d.value, hot: false, heal: true }))]}
-        hurt={isHurt} weakHit={showWeak && !weakCutIn} struck={shadowAttackAnim} flash={hpBarFlash} dying={showDeathExplosion} form={phase2Animation} note={maskHint ?? confidantSupportToast}
+        hurt={isHurt} weakHit={showWeak && !weakCutIn} loud={weakCutIn} struck={shadowAttackAnim} flash={hpBarFlash} dying={fallen} burst={showDeathExplosion} form={phase2Animation} note={maskHint ?? confidantSupportToast}
         onAttack={() => { playSound('/themea-nav.mp3', 0.5); void runAction({ kind: 'basic' }); }}
         onGuard={() => { playSound('/ui-menu.mp3', 0.6); void runAction({ kind: 'defend' }); }}
         onMask={cycleMask} onAllOut={handleAllOut} onInsight={() => void runAction({ kind: 'insight' })} onRetreat={() => setShowRetreatConfirm(true)}
@@ -894,7 +896,6 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
         )}
       </AnimatePresence>
       <Finish open={allOutCutIn} by={activePersonaName} line={persona.summonLines?.[snap.activeMask]} />
-      <AnimatePresence>{weakCutIn && <WeakCutIn />}</AnimatePresence>
       <AnimatePresence>{oneMoreFlash && <OneMoreFlash />}</AnimatePresence>
       <AnimatePresence>
         {maskCutIn && (maskCutIn.full

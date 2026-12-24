@@ -137,16 +137,20 @@ const P3 = ({ f, sky }: { f: Face; sky: Sky }) => {
 
 // ── 黄：胶囊 ────────────────────────────────────────────────────────────────
 
-const P4 = ({ f, sky }: { f: Face; sky: Sky }) => (
+const P4 = ({ f, sky }: { f: Face; sky: Sky }) => {
+  // 大标题就在左边：时段最宽写到 56。「影时间」三个字的缩一点，别的语言长的折两行
+  const at = twoLines(f.slot, { width: 56, size: 23, min: 12, two: 17, latin: 0.56 }), rows = at?.rows ?? [f.slot];
+  return (
   <>
     <span className="dt4-pill"><b className="dt4-date dt4-o">{f.month}<i>/</i>{f.day}</b><span className="dt4-wk dt4-o">{f.wkTile && <i>（{f.wkTile}）</i>}{f.wkEn.slice(0, 3)}</span></span>
-    <span className="dt4-slot"><b className="dt4-o" style={{ fontSize: `calc(var(--u) * ${fitPx(f.slot, 92, 23, 0.56)})` }}>{f.slot}</b></span>
+    <span className="dt4-slot"><b className="dt4-o" data-rows={rows.length} style={{ fontSize: `calc(var(--u) * ${at?.px ?? fitPx(f.slot, 62, 12, 0.56)})` }}>{rows.map((r) => <span key={r}>{r}</span>)}</b></span>
     <button type="button" className="dt4-sky" onClick={sky.toggle} aria-label={sky.label}>
       <span className="dt4-disc"><Orb sky={sky} size={sky.weather ? 38 : 30} two /></span>
       <span className="dt4-say"><i aria-hidden /><b className="dt4-o">{sky.weather ? `${sky.head || sky.name}${sky.num ? ` ${sky.num}` : ''}` : `${sky.name} ${sky.pct}`}</b></span>
     </button>
   </>
-);
+  );
+};
 
 // ── 红：剪字 ────────────────────────────────────────────────────────────────
 
