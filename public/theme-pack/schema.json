@@ -3991,6 +3991,11 @@
        "description": "原文：ITEM",
        "maxLength": 400
       },
+      "battle.cost": {
+       "type": "string",
+       "description": "原文：COST",
+       "maxLength": 400
+      },
       "battle.support": {
        "type": "string",
        "description": "原文：SUPPORT",
@@ -4029,6 +4034,16 @@
       "battle.allout": {
        "type": "string",
        "description": "原文：ALL-OUT ATTACK",
+       "maxLength": 400
+      },
+      "battle.chance": {
+       "type": "string",
+       "description": "原文：CHANCE",
+       "maxLength": 400
+      },
+      "battle.go": {
+       "type": "string",
+       "description": "原文：GO!",
        "maxLength": 400
       },
       "battle.kill": {

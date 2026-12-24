@@ -105,8 +105,8 @@ const P5 = ({ id }: { id: string }) => (
     <rect x="-1700" y="-500" width="3800" height="892" fill={`url(#${id}d)`} mask={`url(#${id}k)`} opacity=".34" />
     {/* 吊灯 */}
     <g fill="#0a0103"><path d="M212-60h4V66h-4ZM176 66h76l-10 14h-56ZM166 82h96l-14 12h-68ZM186 96h56l-28 22Z" /></g><g fill="#ffd9a0"><path d="M178 52l4 14h-8ZM196 46l4 20h-8ZM232 46l4 20h-8ZM250 52l4 14h-8Z" /></g>
-    <path d={drape(-30, 150)} fill="#c3091b" /><path d={drape(-30, 150)} fill="none" stroke="#000" strokeWidth="4" /><path d="M0-40C2 80-4 190-14 392M34-40C32 90 14 200 2 392M74-40C66 80 38 180 14 300" stroke="#5c0410" strokeWidth="7" fill="none" />
-    <g transform="matrix(-1 0 0 1 428 0)"><path d={drape(-30, 150)} fill="#c3091b" /><path d={drape(-30, 150)} fill="none" stroke="#000" strokeWidth="4" /><path d="M0-40C2 80-4 190-14 392M34-40C32 90 14 200 2 392M74-40C66 80 38 180 14 300" stroke="#5c0410" strokeWidth="7" fill="none" /></g>
+    <path d={drape(-30, 150)} fill="var(--bh-5, #c3091b)" /><path d={drape(-30, 150)} fill="none" stroke="#000" strokeWidth="4" /><path d="M0-40C2 80-4 190-14 392M34-40C32 90 14 200 2 392M74-40C66 80 38 180 14 300" stroke="var(--bh-6, #5c0410)" strokeWidth="7" fill="none" />
+    <g transform="matrix(-1 0 0 1 428 0)"><path d={drape(-30, 150)} fill="var(--bh-5, #c3091b)" /><path d={drape(-30, 150)} fill="none" stroke="#000" strokeWidth="4" /><path d="M0-40C2 80-4 190-14 392M34-40C32 90 14 200 2 392M74-40C66 80 38 180 14 300" stroke="var(--bh-6, #5c0410)" strokeWidth="7" fill="none" /></g>
     <rect x="-1700" y="392" width="3800" height="1100" fill={`url(#${id}f)`} /><path d={T5} fill="#0a0103" opacity=".82" />
     <path d="M168 392h92l90 300H70Z" fill="#fff" opacity=".07" /><ellipse cx={VX} cy="446" rx="128" ry="24" fill="#000" opacity=".6" />
   </>

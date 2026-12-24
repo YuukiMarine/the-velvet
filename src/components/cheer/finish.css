@@ -18,7 +18,7 @@
 .fi4-zoom { transform-origin: 195px 400px; animation: fi4-zoom 1.9s cubic-bezier(.08, .85, .2, 1); } .fi4-flare { transform-origin: 318px 26px; animation: fi4-flare 1.8s ease-out; }
 .fi4-tick { font: 400 44px/1 "Velvet Blue Display", sans-serif; fill: var(--fi4-lime); letter-spacing: .03em; white-space: pre; animation: fi4-tick 2s linear; } .fi4-red { font: 400 35px/1 "Velvet Blue Display", sans-serif; fill: #fff; letter-spacing: .02em; white-space: pre; }
 .fi4-bust { position: absolute; left: 116px; bottom: -56px; width: 360px; } .fi4-set { animation: fi4-cat .34s .1s cubic-bezier(.1, .9, .3, 1) backwards; } .fi4-set > svg:not(.fi4-bust) { position: absolute; left: 210px; top: 614px; width: 180px; height: auto; transform: rotate(4deg); }
-.fi4-in { left: 20px; bottom: 84px; color: #fff; transform: rotate(-5deg); transform-origin: 0 100%; } .fi4-in .fi-dm { color: var(--fi4-lit); font: 400 100px/.8 "Velvet Yellow Display", serif; -webkit-text-stroke: 9px #17120a; paint-order: stroke fill; } .fi4-in p { padding: 4px 14px 5px; border-radius: 99px; background: rgba(23, 18, 10, .88); font-family: var(--p4-display-font, serif); }
+.fi4-in { left: 20px; bottom: 84px; color: #fff; transform: rotate(-5deg); transform-origin: 0 100%; } .fi4-in .fi-dm { color: var(--fi4-lit); font: 400 italic 92px/.86 "Velvet Blue Display", sans-serif; -webkit-text-stroke: 9px #17120a; paint-order: stroke fill; } .fi4-in p { padding: 4px 14px 5px; border-radius: 99px; background: rgba(23, 18, 10, .88); font-family: var(--p4-display-font, serif); }
 
 [data-form="p5"] { --fi5-red: #d8142c; --fi5-gray: #7b7b7d; }
 .fi5-star { transform-origin: 176px 300px; animation: fi5-star 1.9s cubic-bezier(.05, .9, .2, 1); } .fi5-floor { animation: ch3-l .16s ease-out backwards; }

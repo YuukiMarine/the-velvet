@@ -11,7 +11,7 @@
  *
  * PERSONA 和 ITEM 是换一张面板，镜头往上抬、那件东西挪到血条左边（见 BattleHero）；技能面板用完不收（原作的「光标记忆」），下一回合接着点。
  */
-import { type CSSProperties, type ReactNode } from 'react';
+import { useId, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { AttributeId, PersonaSkill, StatusEffect } from '@/types';
 import type { BattleEngine } from '@/battle/engine';
@@ -31,9 +31,11 @@ import { useUiChannel } from '@/ui/useUiChannel';
 import { IconBolt, IconCase, IconDown, IconEvilEye, IconGuard, IconInsight, IconMask, IconSword, IconUp, SkillGlyph } from '../warKit';
 import { DeathExplosion } from '../cutins';
 import { BattleHero, Strike } from './BattleHero';
+import { ChanceP4 } from './ChanceP4';
 import { Foe } from './Foe';
 import { Hall, Tube } from './Hall';
 import { Narrate } from './Narrate';
+import { PanelP4 } from './PanelP4';
 import './battle.css';
 
 export type BattlePhase = 'battle_start' | 'intro' | 'waiting' | 'animating' | 'defeat';
@@ -118,6 +120,16 @@ const Digits = ({ n }: { n: number }) => { const s = String(Math.max(0, Math.rou
 const Bar = ({ v, max, className = '' }: { v: number; max: number; className?: string }) => {
   const w = { transform: `scaleX(${Math.max(0, Math.min(1, v / Math.max(1, max)))})` };
   return <span className={`bt-bar ${className}`}><i className="bt-lag" style={w} /><i style={w} /></span>;
+};
+/** 黄频道头像后面的黄圆：轮到自己时，右上角绕着圆印一圈 COMMAND */
+const TurnArc = ({ text }: { text: string }) => {
+  const id = `arc${useId().replace(/[^a-z0-9]/gi, '')}`;
+  return (
+    <svg className="bt-arc" viewBox="-50 -50 100 100">
+      <circle cx="-3" cy="2" r="36" className="bt-arc2" /><circle r="34" />
+      {text && <><path id={id} d="M-40 0A40 40 0 0 1 40 0" /><text textAnchor="middle" textLength={Math.min(92, text.length * 13)} lengthAdjust="spacingAndGlyphs"><textPath href={`#${id}`} startOffset="42%">{text}</textPath></text></>}
+    </svg>
+  );
 };
 /** 挨打时划过屏幕的三道爪痕：两头尖、中间鼓 */
 const CLAWS = ['M372 20C300 250 190 540 44 806 150 600 262 300 332 40Z', 'M392 236C336 420 250 610 158 772 250 560 316 400 356 262Z', 'M236 8C176 210 90 420-6 596 60 420 140 200 204 22Z'];
@@ -215,7 +227,7 @@ export const BattleView = (p: BattleViewProps) => {
 
           {/* 自己 */}
           <div className="bt-me" data-flash={p.flash || undefined}>
-            <span className="bt-face" aria-hidden><MyFace /></span>
+            <span className="bt-face" aria-hidden>{art === 'p4' && <TurnArc text={ready ? word.command : ''} />}<MyFace /></span>
             <div className="bt-stat"><p data-k="hp"><small>HP</small><Digits n={p.hp} /><Bar v={p.hp} max={snap.playerMaxHp} /></p><p data-k="sp"><small>SP</small><Digits n={snap.sp} /><span className="bt-bar"><i /></span></p></div>
             <AnimatePresence>{p.myHits.map(h => <Hit key={h.id} hit={h} art={art} mine />)}</AnimatePresence>
           </div>
@@ -229,7 +241,8 @@ export const BattleView = (p: BattleViewProps) => {
             <Status list={snap.playerStatuses} />
           </ul>
 
-          {ready && snap.staggerWindow && (
+          {ready && snap.staggerWindow && art === 'p4' && <ChanceP4 kill={snap.executeReady} note={snap.executeReady ? <>处决 · {snap.allOutSpCost} SP</> : <>总攻击 · {snap.allOutSpCost} SP</>} off={off || !snap.canAllOut} onTap={p.onAllOut} />}
+          {ready && snap.staggerWindow && art !== 'p4' && (
             <button type="button" className="bt-all" data-kill={snap.executeReady || undefined} disabled={off || !snap.canAllOut} onClick={p.onAllOut}>
               <b>{art === 'p5' ? <Tiles text={t(snap.executeReady ? 'battle.kill' : 'battle.allout')} cls="ch5-row" size={24} /> : t(snap.executeReady ? 'battle.kill' : 'battle.allout')}</b>
               <small>{snap.executeReady ? <>处决 · 残焰将熄，{snap.allOutSpCost} SP 送它谢幕</> : <>总攻击 · {snap.allOutSpCost} SP</>}</small>
@@ -248,7 +261,10 @@ export const BattleView = (p: BattleViewProps) => {
               ))}
             </div>
           )}
-          {ready && panel !== 'command' && (
+          {ready && panel !== 'command' && art === 'p4' && (
+            <PanelP4 kind={panel} word={panel === 'persona' ? word.persona : word.item} mask={mask} slots={p.slots} skills={p.skills} help={p.help} noSkill={p.noSkill} off={off} onBack={() => p.onPanel('command')} onMask={p.onMask} />
+          )}
+          {ready && panel !== 'command' && art !== 'p4' && (
             <div className="bt-panel" data-kind={panel}>
               <p aria-hidden className="bt-ghost">{panel === 'persona' ? word.persona : word.item}</p>
               <div className="bt-ph">

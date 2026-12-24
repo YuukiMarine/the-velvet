@@ -27,7 +27,7 @@
 .cw[data-form="p4"] .cw-word { left: 26px; top: 92px; color: var(--fi4-lit); font-family: "Velvet Yellow Display", serif; line-height: 1; -webkit-text-stroke: 9px #17120a; paint-order: stroke fill; transform: rotate(-7deg); animation: fi-dm .2s .2s ease-out backwards; }
 .cw[data-form="p4"] .cw-hd { left: 20px; top: 338px; width: 296px; padding: 11px 20px 13px; border-radius: 16px 24px 8px 20px; background: var(--ch4-lab); box-shadow: 0 5px 0 var(--ch4-red); font-family: var(--p4-display-font, serif); transform: rotate(-3deg); animation: ch4-lab .22s .12s cubic-bezier(.2, .8, .3, 1) backwards; } .cw[data-form="p4"] .cw-hd em { border-radius: 99px; background: var(--fi4-lit); color: #17120a; }
 .cw[data-form="p4"] .cw-bust { right: -76px; top: 258px; width: 310px; animation: fi4-cat .34s .1s cubic-bezier(.1, .9, .3, 1) backwards; }
-.cw[data-form="p4"] ul { position: relative; padding: 14px 18px; border-radius: 22px; background: #1c171e; color: #fff; font-family: var(--p4-display-font, serif); } .cw[data-form="p4"] li + li { padding-top: 7px; border-top: 1px dashed rgba(255, 255, 255, .24); } .cw[data-form="p4"] li > b { color: var(--fi4-lit); font: 400 25px/1 "Velvet Yellow Display", "Velvet Serif SC", serif; }
+.cw[data-form="p4"] ul { position: relative; padding: 14px 18px; border-radius: 22px; background: #1c171e; color: #fff; font-family: var(--p4-display-font, serif); } .cw[data-form="p4"] li + li { padding-top: 7px; border-top: 1px dashed rgba(255, 255, 255, .24); } .cw[data-form="p4"] li > b { color: var(--fi4-lit); font: 500 25px/1 var(--p4-num-font, sans-serif); }
 
 /* P5 */
 .cw[data-form="p5"] .cw-word { left: 16px; top: 104px; transform: rotate(-7deg); }

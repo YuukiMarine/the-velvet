@@ -108,7 +108,7 @@ export const QuestRow = ({ attr = 'knowledge', name = '', points, title, glyph, 
   ) : channel === 'p4' ? (
     <span className="q4-mark">
       <span className="q4-num" style={{ fontSize: fitPx(gain, 46, 31, 0.62) }}>{done ? <Tick /> : lead0 ?? gain}</span>
-      <span className="q4-attr" style={{ fontSize: fitPx(name, 36, 12.5, 0.66) }}>{name}</span>
+      <span className="q4-attr" style={{ fontSize: fitPx(name, 33, 12.5, 0.66) }}>{name}</span>
     </span>
   ) : channel === 'p5' ? (
     <span className="q5-mark">

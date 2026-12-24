@@ -83,7 +83,7 @@ html.dark .sv-p4 { --sv4-ink: #ecdfff; --sv4-soft: #c5b0ea; --sv4-disc: #d99a3c;
 .sv4-row[data-on] > .sv4-disc { transform: none; }
 .sv4-disc > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .sv4-disc .a { fill: var(--sv4-disc); } .sv4-disc .b { fill: var(--sv4-disc2); } .sv4-disc .c { fill: var(--sv4-gloss); }
 .sv4-disc > small { position: absolute; left: 0; right: 0; top: calc(var(--u) * 34); text-align: center; color: var(--sv4-num); font: 700 calc(var(--u) * 11.5)/1 "Velvet Sans SC", sans-serif; letter-spacing: .08em; transform: scaleX(1.25); }
-.sv4-disc > b { position: absolute; left: 0; right: 0; top: calc(var(--u) * 40); text-align: center; color: var(--sv4-num); font: 900 calc(var(--u) * 62)/1 var(--p4-display-font, serif); transform: skewX(-8deg); }
+.sv4-disc > b { position: absolute; left: 0; right: 0; top: calc(var(--u) * 40); text-align: center; color: var(--sv4-num); font: 600 calc(var(--u) * 58)/1 var(--p4-num-font, sans-serif); letter-spacing: -.04em; transform: skewX(-8deg); }
 .sv4-row[data-on] > .sv4-disc > :is(small, b) { color: var(--sv4-black); }
 .sv4-text { position: absolute; left: calc(var(--u) * (112 + 13 * var(--i))); right: calc(var(--u) * 10); top: 50%; display: flex; flex-direction: column; gap: calc(var(--u) * 3); transform: translateY(-50%) scale(.8); transform-origin: 0 50%; transition: transform .24s cubic-bezier(.2, .9, .3, 1); }
 .sv4-row[data-on] > .sv4-text { left: calc(var(--u) * (136 + 13 * var(--i))); transform: translateY(-50%); }

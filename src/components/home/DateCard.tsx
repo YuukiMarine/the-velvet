@@ -132,7 +132,7 @@ const P3 = ({ f, sky }: { f: Face; sky: Sky }) => {
 
 const P4 = ({ f, sky }: { f: Face; sky: Sky }) => (
   <>
-    <span className="dt4-pill"><b className="dt4-date dt4-o">{f.month}<i>/</i>{f.day}</b><span className="dt4-wk dt4-o">{f.wkLong}</span></span>
+    <span className="dt4-pill"><b className="dt4-date dt4-o">{f.month}<i>/</i>{f.day}</b><span className="dt4-wk dt4-o">{f.wkTile && <i>（{f.wkTile}）</i>}{f.wkEn.slice(0, 3)}</span></span>
     <span className="dt4-slot"><b className="dt4-o" style={{ fontSize: `calc(var(--u) * ${fitPx(f.slot, 92, 23, 0.56)})` }}>{f.slot}</b></span>
     <button type="button" className="dt4-sky" onClick={sky.toggle} aria-label={sky.label}>
       <span className="dt4-disc"><Orb sky={sky} size={sky.weather ? 38 : 30} two /></span>

@@ -146,14 +146,14 @@
 .ch4-on { animation: ch4-flick .26s .06s steps(1) backwards; }
 .ch4-lvup { font-family: "Velvet Blue Display", sans-serif; fill: var(--ch4-dark); letter-spacing: -.01em; transform: translate(12px, 312px) rotate(-9.7deg) skewX(-14deg); }
 .ch4-lvgh { font: 400 74px/1 "Velvet Yellow Display", serif; fill: var(--ch4-pale); }
-.ch4-num { font-family: "Velvet Yellow Display", serif; fill: var(--ch4-lemon); filter: drop-shadow(0 0 9px rgba(255, 224, 0, .5)); transform-box: fill-box; transform-origin: 70% 80%; animation: ch4-pop .3s .24s cubic-bezier(.2, 1.5, .4, 1) backwards; }
+.ch4-num { font-family: var(--p4-lv-font, sans-serif); font-weight: 700; font-style: italic; fill: var(--ch4-lemon); filter: drop-shadow(0 0 9px rgba(255, 224, 0, .5)); transform-box: fill-box; transform-origin: 70% 80%; animation: ch4-pop .3s .24s cubic-bezier(.2, 1.5, .4, 1) backwards; }
 .ch4-tx { position: absolute; left: 204px; top: 494px; width: 176px; transform: rotate(-5deg); transform-origin: 0 0; animation: ch-in .2s .34s backwards; }
 .ch4-hd { font-size: 16px; font-weight: 800; line-height: 1.3; }
 .ch4-tag { width: fit-content; min-width: 104px; margin: 5px 0 8px !important; padding: 4px 14px 5px; background: var(--ch4-sun); color: var(--ch4-dark); font-weight: 900; line-height: 1.3; text-align: center; white-space: nowrap; transform: skewX(-6deg); }
-.ch4-nx { font-size: 14px; font-weight: 700; line-height: 1.65; } .ch4-nx b { color: var(--ch4-lemon); font: 400 19px/1 "Velvet Yellow Display", serif; }
+.ch4-nx { font-size: 14px; font-weight: 700; line-height: 1.65; } .ch4-nx b { color: var(--ch4-lemon); font: italic 700 20px/1 var(--p4-lv-font, sans-serif); }
 .ch4-st { position: absolute; left: 32px; top: 756px; display: flex; gap: 2px; margin: 0; padding: 0; list-style: none; transform: rotate(-5.4deg); transform-origin: 0 0; animation: ch-in .2s .4s backwards; }
 .ch4-st li { display: flex; align-items: baseline; gap: 5px; max-width: 68px; padding: 3px 8px 4px; border-radius: 99px; color: var(--ch4-dark); white-space: nowrap; }
-.ch4-st b { overflow: hidden; font-size: 13px; font-weight: 900; } .ch4-st span { font: 400 22px/1 "Velvet Yellow Display", serif; }
+.ch4-st b { overflow: hidden; font-size: 13px; font-weight: 900; } .ch4-st span { font: 500 21px/1 var(--p4-num-font, sans-serif); }
 .ch4-st [data-up] { background: var(--ch4-dark); color: var(--ch4-lemon); }
 .ch4-say { position: absolute; left: 20px; bottom: 18px; font-size: 14px; font-weight: 800; }
 .ch4 .ch-hint { right: 18px; bottom: 18px; -webkit-text-stroke: 4px #1d1a12; paint-order: stroke fill; animation: ch-in .2s .5s backwards; }
@@ -182,7 +182,7 @@
 .ch4-pipe { animation: ch4-pipe .26s cubic-bezier(.15, .85, .3, 1) backwards; }
 .ch4-hot { animation: ch4-hot .28s .1s cubic-bezier(.15, .9, .3, 1.15) backwards; }
 .ch4-hot text { stroke-linejoin: round; paint-order: stroke; }
-.ch4-n { font-family: "Velvet Yellow Display", serif; } .ch4-w { font-family: "Velvet Blue Display", sans-serif; letter-spacing: -.02em; }
+.ch4-n { font-family: var(--p4-num-font, sans-serif); font-weight: 600; } .ch4-w { font-family: "Velvet Blue Display", sans-serif; letter-spacing: -.02em; }
 .ch4-hot text { transform: skewX(-12deg); transform-box: fill-box; transform-origin: 0 100%; }
 .ch4-echo { fill: var(--ch4-pipe-2); }
 .ch4-chips rect { transform-box: fill-box; } .ch4-chips { animation: ch4-chips .5s .1s cubic-bezier(.1, .8, .3, 1) backwards; transform-origin: 195px 400px; }
@@ -194,7 +194,7 @@
 .ch4-lab span { position: relative; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding: 8px 24px 9px 20px; border-radius: 14px 20px 6px 18px; background: var(--ch4-lab); box-shadow: 0 5px 0 var(--ch4-red); }
 .ch4-ft { position: absolute; left: 26px; top: 566px; width: 338px; padding: 12px 18px 13px; border-radius: 20px; background: rgba(24, 20, 26, .86); animation: ch4-lab .22s .18s cubic-bezier(.2, .8, .3, 1) backwards; }
 .ch4-mt { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 3px 12px; }
-.ch4-mt b { color: var(--ch4-lemon); font: 400 30px/1 "Velvet Yellow Display", serif; } .ch4-mt small { grid-column: 1 / -1; font-size: 13px; font-weight: 700; }
+.ch4-mt b { color: var(--ch4-lemon); font: 500 29px/1 var(--p4-num-font, sans-serif); } .ch4-mt small { grid-column: 1 / -1; font-size: 13px; font-weight: 700; }
 .ch4-mt i { position: relative; height: 13px; border: 2px solid #17120a; background: #57524b; transform: skewX(-24deg); } .ch4-mt i::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p); background: linear-gradient(180deg, var(--ch4-lemon), var(--ch4-lime)); transform-origin: 0 0; animation: ch3-bar .4s .4s ease-out backwards; }
 .ch4-ln { margin-top: 5px !important; font-size: 15px; font-weight: 800; }
 .ch4-un .ch4-mt { margin: 14px 26px 0 72px !important; color: var(--ch4-ink); animation: ch-in .2s .46s backwards; } .ch4-un .ch4-mt b { color: var(--ch4-ink); }

@@ -519,8 +519,8 @@ export const zhCN = {
 
   // 庆祝画面里的拉丁大字。两个词的，蓝和黄只放第一个
   // 战斗：指令盘上的大字（原作就是英文），换 IP 时一起换
-  'battle.command': 'COMMAND', 'battle.persona': 'PERSONA', 'battle.attack': 'ATTACK', 'battle.guard': 'GUARD', 'battle.item': 'ITEM', 'battle.support': 'SUPPORT', 'battle.mask': 'MASK', 'battle.equip': 'EQUIP', 'battle.word': 'BATTLE', 'battle.midnight': 'Midnight Battle', 'battle.where': 'SELECT MAP', 'battle.town': 'TACTICAL',
-  'battle.allout': 'ALL-OUT ATTACK', 'battle.kill': 'FINISH IT!', 'battle.form2': 'SECOND FORM', 'battle.form3': 'FINAL FORM', 'battle.over': 'DAWN BREAKS', 'battle.tap': 'TAP! TAP! TAP!', 'battle.warning': 'WARNING', 'battle.infiltrate': 'INFILTRATE', 'battle.shadow': 'SHADOW',
+  'battle.command': 'COMMAND', 'battle.persona': 'PERSONA', 'battle.attack': 'ATTACK', 'battle.guard': 'GUARD', 'battle.item': 'ITEM', 'battle.cost': 'COST', 'battle.support': 'SUPPORT', 'battle.mask': 'MASK', 'battle.equip': 'EQUIP', 'battle.word': 'BATTLE', 'battle.midnight': 'Midnight Battle', 'battle.where': 'SELECT MAP', 'battle.town': 'TACTICAL',
+  'battle.allout': 'ALL-OUT ATTACK', 'battle.chance': 'CHANCE', 'battle.go': 'GO!', 'battle.kill': 'FINISH IT!', 'battle.form2': 'SECOND FORM', 'battle.form3': 'FINAL FORM', 'battle.over': 'DAWN BREAKS', 'battle.tap': 'TAP! TAP! TAP!', 'battle.warning': 'WARNING', 'battle.infiltrate': 'INFILTRATE', 'battle.shadow': 'SHADOW',
   // 战利品（抽牌那一屏）
   'loot.shuffle': 'SHUFFLE TIME', 'loot.case': 'MOON CASE', 'loot.draw': 'DRAW', 'loot.relic': 'RELIC', 'loot.myth': 'MYTH', 'loot.oath': 'OATH', 'loot.chain': 'CHAIN', 'loot.sp': 'SPIRIT',
   // 属性升级：蓝频道是 P3R 的「RANK UP!!」，红和自定义用 cheer.level，黄只有盘上那句 SOCIAL STATUS；ok 是右下角那颗键

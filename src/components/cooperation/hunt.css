@@ -94,19 +94,21 @@
 [data-form="p4"] .hu-wk { left: 20px; top: 66px; }
 [data-form="p4"] .hu-wk small { padding: 1px 9px; border-radius: 99px; background: #d9f000; color: #17150c; opacity: 1; }
 [data-form="p4"] .hu-no { left: 18px; bottom: 38px; padding: 2px 12px 3px 10px; border-radius: 6px; background: rgb(11 13 8 / .86); }
-[data-form="p4"] .hu-no small { font: 400 16px/1 "Velvet Yellow Display", serif; color: #d9f000; }
-[data-form="p4"] .hu-no b { font: 400 36px/1 "Velvet Yellow Display", serif; }
+[data-form="p4"] .hu-no small { font: 400 italic 15px/1 "Velvet Blue Display", sans-serif; color: #d9f000; }
+[data-form="p4"] .hu-no b { font: 500 35px/1 var(--p4-num-font, sans-serif); }
 [data-form="p4"] .hu-hp { left: 18px; right: 18px; bottom: 20px; height: 12px; border-radius: 0; background: #0b0d08; box-shadow: 0 0 0 2px #0b0d08; transform: skewX(-20deg); }
 [data-form="p4"] .hu-hp > i { background: linear-gradient(180deg, #7ff0ff, #19b7dd 55%); }
 [data-form="p4"] .hu-co { right: 18px; bottom: 42px; padding: 3px 16px 6px; background: linear-gradient(180deg, #ffb000, #ff7a00); color: #17150c; transform: rotate(-7deg); border-radius: 99px; box-shadow: 0 0 0 3px var(--p4-lemon, #fff200); }
 [data-form="p4"] .hu-co b { font: 400 32px/1 "Velvet Yellow Display", serif; }
 [data-form="p4"] .hu-co small { font: 400 15px/1 "Velvet Yellow Display", serif; }
-[data-form="p4"] .hu-dm { color: var(--p4-lemon, #fff200); font: 400 58px/1 "Velvet Yellow Display", serif; -webkit-text-stroke: 7px #17150c; paint-order: stroke fill; transform: rotate(-6deg); }
-[data-form="p4"] .hu-dm small { font: inherit; font-size: 24px; color: #ff9b1a; }
+[data-form="p4"] .hu-dm { color: #fff6d8; font: 400 italic 54px/1 "Velvet Blue Display", sans-serif; -webkit-text-stroke: 7px #e85a00; paint-order: stroke fill; transform: rotate(-6deg); }
+[data-form="p4"] .hu-dm small { font: inherit; font-size: 24px; color: #fff6d8; }
 [data-form="p4"] .hu-tags i { border-radius: 99px; background: #2d2a25; color: var(--p4-lemon, #fff200); padding: 0 9px; }
 [data-form="p4"] .hu-tags i[data-hot] { background: var(--p4-amber, #f9a80a); color: #1b1812; }
 [data-form="p4"] .hu-pw { margin-right: 8px; }
-[data-form="p4"] .hu-pw b { font: 400 30px/1 "Velvet Yellow Display", serif; }
+/* 这里圈里写的是 SP，不是等级 */
+[data-form="p4"] .hu-sk .rk-lv b { font: 600 20px/1 var(--p4-num-font, sans-serif); }
+[data-form="p4"] .hu-pw b { font: 600 28px/1 var(--p4-num-font, sans-serif); letter-spacing: -.03em; }
 [data-form="p4"] .hu-pw small { margin-top: 5px; }
 :root.dark [data-form="p4"] .hu-tags i { background: var(--p4-n-well, #140b2e); color: var(--p4-n-gold, #f5c76b); }
 :root.dark [data-form="p4"] .hu-tags i[data-hot] { background: var(--p4-n-gold, #f5c76b); color: var(--p4-n-deep, #1a0f38); }

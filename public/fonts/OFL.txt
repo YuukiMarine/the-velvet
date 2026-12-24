@@ -11,7 +11,8 @@
 #   velvet-red-narrow.v1.woff2     —— Anton 子集（Copyright 2020 The Anton Project Authors, https://github.com/googlefonts/AntonFont.git）
 #   velvet-red-fat.v1.woff2        —— Bowlby One 子集（Copyright (c) 2011 by vernon adams）
 #   velvet-yellow-number.v1.woff2  —— Jost 子集，字重 400–700（Copyright 2020 The Jost Project Authors, https://github.com/indestructible-type/Jost）
-#   以上六份只含拉丁字母、数字和标点，已按许可改名（不沿用原字体的保留名称）。
+#   velvet-yellow-flare.v1.woff2   —— Libertinus Sans Bold 子集（Copyright 2025 The Libertinus Sans Project Authors, https://github.com/googlefonts/libertinus）
+#   以上七份只含拉丁字母、数字和标点，已按许可改名（不沿用原字体的保留名称）。
 
 靛蓝色房间 内嵌字体说明 / Bundled font notice
 ================================================

@@ -117,6 +117,7 @@
 @font-face { font-family: 'Velvet Yellow Display'; src: url('/fonts/velvet-yellow-display.v1.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Velvet Red Slab'; src: url('/fonts/velvet-red-slab.v1.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Velvet Yellow Number'; src: url('/fonts/velvet-yellow-number.v1.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'Velvet Yellow Flare'; src: url('/fonts/velvet-yellow-flare.v1.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 @font-face { font-family: 'Velvet Red Narrow'; src: url('/fonts/velvet-red-narrow.v1.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Velvet Red Fat'; src: url('/fonts/velvet-red-fat.v1.woff2') format('woff2'); font-display: swap; }
 @font-face {
@@ -384,6 +385,12 @@
   /* 衬线 display（今日节目单式大标题）：首选内嵌子集，再退到各平台自带的中文衬线。
      内嵌之前这条在安卓上整条落空（安卓不装任何中文衬线），标题一直是黑体冒充衬线。 */
   --p4-display-font: 'Velvet Serif SC', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
+  /* P4R 的数字分三种，照原作各归各位；后面接的思源黑管汉字：
+     num   几何体：HP、SP、价钱、点数、日期牌、倒计时
+     lv    带粗细变化的一种，斜着用：等级、日历里的日期
+     衬线  RANK 牌、五维徽章、主菜单的钱（用 Velvet Yellow Display，不在这里） */
+  --p4-num-font: 'Velvet Yellow Number', 'Velvet Sans SC', 'Noto Sans SC', sans-serif;
+  --p4-lv-font: 'Velvet Yellow Flare', 'Velvet Sans SC', 'Noto Sans SC', sans-serif;
 }
 
 /* ── P4 标题毯式衬线化（用户口径：所有标题类字样都走衬线）────────────────

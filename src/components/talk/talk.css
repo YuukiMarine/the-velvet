@@ -126,7 +126,7 @@
 [data-form="p4"] .tk-foot { margin-left: 12px; color: var(--tk4-tag); opacity: 1; }
 [data-form="p4"] .tk-m0 { fill: rgba(214, 224, 255, .3); } [data-form="p4"] .tk-m1 { fill: rgba(18, 16, 20, .55); } [data-form="p4"] .tk-m2 { fill: rgba(14, 12, 16, .84); }
 [data-form="p4"] .tk-mur { padding: 34px 46px; color: #fff; }
-[data-form="p4"] .tk-clock { margin: 0 auto 1px 0; padding: 5px 12px 6px; border-radius: 999px; background: #2d2a25; color: var(--tk4-word); font: 400 17px/1 "Velvet Yellow Display", serif; }
+[data-form="p4"] .tk-clock { margin: 0 auto 1px 0; padding: 5px 12px 6px; border-radius: 999px; background: #2d2a25; color: var(--tk4-word); font: 500 17px/1 var(--p4-num-font, sans-serif); }
 [data-form="p4"] .tk-clock[data-low] { background: #d6321a; color: #fff; }
 [data-form="p4"] .tk-root[data-fresh] .tk-box { animation: tk4-in .2s cubic-bezier(.2, 1.2, .4, 1) backwards; }
 [data-form="p4"] .tk-me[data-fresh] .tk-box { animation: tk4-me .16s cubic-bezier(.2, 1.3, .4, 1) backwards; }
