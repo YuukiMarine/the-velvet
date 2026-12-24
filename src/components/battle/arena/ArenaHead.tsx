@@ -47,7 +47,7 @@ const Title5 = ({ word, onBack }: { word: string; onBack: () => void }) => (
     </div>
     <button type="button" onClick={onBack} aria-label="返回" className="ah-back"><i aria-hidden /></button>
     <div className="min-w-0 flex-1">
-      <P5Collage size={42} gap={4} tiles={[...'逆影战场'].map((ch, i) => ({ ch, bg: i % 2 ? PAPER : RED, fg: i % 2 ? INK : PAPER, rot: [-3.6, 2.6, -2, 3][i % 4], dy: [0, 7, 2, 8][i % 4] }))} />
+      <P5Collage size={42} gap={4} rows={2} tiles={[...'逆影战场'].map((ch, i) => ({ ch, bg: i % 2 ? PAPER : RED, fg: i % 2 ? INK : PAPER, rot: [-3.6, 2.6, -2, 3][i % 4], dy: [0, 7, 2, 8][i % 4] }))} />
       <div className="ah-sub mt-2.5 pl-7"><P5Collage size={21} gap={2} delay={0.2} tiles={[...word].map((ch, i) => ({ ch, bg: PAPER, fg: i % 4 ? INK : RED, rot: [-4, 2, -2.5, 3, -3, 2.4][i % 6], dy: [2, 0, 3, 1, 4, 1][i % 6] }))} /></div>
     </div>
   </>

@@ -14,7 +14,6 @@ import { zClass } from '@/utils/zIndex';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { Persona, BattleState, AttributeId, PersonaSourceId } from '@/types';
 import { generatePersonaSkills, PERSONA_SOURCES, type PersonaSummonPartial } from '@/utils/battleAI';
-import { PERSONA_SOURCE_QUESTION } from '@/components/battle/PersonaSourcePicker';
 import { PLAYER_BASE_HP } from '@/battle/numbers';
 import { triggerSuccessFeedback, playSound } from '@/utils/feedback';
 import { AwakeningOverlay, AwakeningOverlayHandle } from '@/components/battle/AwakeningOverlay';
@@ -75,6 +74,8 @@ const CHOICE_QUESTIONS = [
 ];
 
 const TEXT_QUESTION = '描述你至今最核心的特质——那些让你最受赞扬、令你自己也感到骄傲的品质：';
+/** 宣言下面那句：一行放不下时在逗号处折 */
+const LEAD = 'mt-7 text-balance break-words text-center text-[15px] font-black [word-break:keep-all]';
 /** 附加题「力量之源」最多选几类 */
 const MAX_SOURCES = 2;
 
@@ -384,11 +385,8 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
               placeholder="输入你的回答…" rows={4} className="mt-3 w-full resize-none px-4 py-3"
             />
             {retryMode && <p className="mt-1.5 text-[12px] opacity-80">换一种说法或补充细节可能有助于 AI 稳定输出。</p>}
-            <Field group label="附加题 · 可不答" hint="选了就只从这些范围里找你的面具，地域依旧不限；不选则不限范围。" className="mt-6">
-              <p className="mb-2.5 text-[14px] font-bold leading-snug">
-                {copyText(PERSONA_SOURCE_QUESTION)}
-                <span className="inline-block text-[12px] opacity-80">{sources.length ? `已选 ${sources.length} / ${MAX_SOURCES}` : `最多选 ${MAX_SOURCES} 个`}</span>
-              </p>
+            <Field group label={sources.length ? `附加题 · 已选 ${sources.length} / ${MAX_SOURCES}` : `附加题 · 可不答 · 最多选 ${MAX_SOURCES} 个`} hint="选了就只从这些范围里找你的面具，地域依旧不限；不选则不限范围。" className="mt-6">
+              <p className="mb-2.5 text-[14px] font-bold leading-snug">你心中所熟知的、构成你的力量之源来自于：</p>
               <Chips
                 big cols={2} label="力量之源" value={sources} onPick={toggleSource}
                 items={PERSONA_SOURCES.map((s) => ({
@@ -426,7 +424,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
               onClick={() => { if (stage !== 'generating') handleClose(); }}
               aria-label="关闭"
               className="flex h-10 w-12 items-center justify-center text-xl font-black text-white"
-              style={{ background: P3R.blue, clipPath: slantClip(10), opacity: stage === 'generating' ? 0.4 : 1 }}
+              style={{ background: 'var(--p3r-solid)', clipPath: slantClip(10), opacity: stage === 'generating' ? 0.4 : 1 }}
             >
               ×
             </motion.button>
@@ -447,15 +445,15 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                   </span>
                   <div className="whitespace-nowrap text-center font-black leading-none" style={{ fontSize: 'min(44px, 10.5vw)', color: P3R.ink, fontFamily: '"Noto Sans SC Black", "Velvet Sans SC", sans-serif' }}>吾即是汝，</div>
                 </div>
-                <div className="relative z-10 -mt-7 px-6 py-4" style={{ background: P3R.blue, clipPath: 'polygon(22px 0, 100% 0, calc(100% - 22px) 100%, 0 100%)', boxShadow: '0 14px 32px rgba(var(--p3r-blue-rgb,27,87,255),0.35)' }}>
+                <div className="relative z-10 -mt-7 px-6 py-4" style={{ background: 'var(--p3r-solid)', clipPath: 'polygon(22px 0, 100% 0, calc(100% - 22px) 100%, 0 100%)', boxShadow: '0 14px 32px rgba(var(--p3r-blue-rgb,27,87,255),0.35)' }}>
                   <span className="whitespace-nowrap font-black leading-none text-white" style={{ fontSize: 'min(38px, 9.2vw)', fontFamily: '"Noto Sans SC Black", "Velvet Sans SC", sans-serif' }}>
-                    汝即是<span style={{ color: P3R.cyan }}>吾</span>
+                    汝即是<span style={{ color: 'var(--p3r-lit)' }}>吾</span>
                   </span>
                   <span aria-hidden className="absolute bottom-0 right-3 h-[12px] w-[18px]" style={{ background: P3R.magenta, clipPath: 'polygon(35% 0, 100% 0, 65% 100%, 0 100%)' }} />
                 </div>
               </div>
 
-              <p className="mt-7 text-center text-[15px] font-black" style={{ color: P3R.ink }}>回答五个问题，觉醒你内心的五灵 Persona</p>
+              <p className={LEAD} style={{ color: P3R.ink }}>回答五个问题，觉醒你内心的五灵 Persona</p>
 
               <P3StepRow current={-1} />
 
@@ -533,7 +531,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                         className="bg-white px-5 py-3.5"
                         style={{ clipPath: slantClip(12), boxShadow: '0 8px 20px rgba(38,96,140,0.10)' }}
                       >
-                        <span className="inline-block px-2 py-0.5 text-[10px] font-black tracking-[0.14em] text-white" style={{ background: P3R.blue, clipPath: slantClip(5) }}>
+                        <span className="inline-block px-2 py-0.5 text-[10px] font-black tracking-[0.14em] text-white" style={{ background: 'var(--p3r-solid)', clipPath: slantClip(5) }}>
                           {attrNames[attr] ?? attr}
                         </span>
                         <p className="mt-1.5 text-[15px] font-black" style={{ color: P3R.ink }}>{ap.name}</p>
@@ -573,11 +571,12 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
       <>
         {/* 舞台装饰：天空圆窗贴右上角出血 + 弧环 + 奶油巨花剪影 + 星闪 + 底部警戒斜纹 */}
         <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-          <P4ArcRings size={300} className="absolute" style={{ right: -90, top: -120 }} />
+          {/* 弧环收在圆窗旁边：再大一圈就从揭晓页的标题上横过去了 */}
+          <P4ArcRings size={240} className="absolute" style={{ right: -84, top: -112 }} />
           <P4SkyCircle size={150} flower={false} style={{ right: -38, top: 'calc(-22px + var(--app-safe-top))' }} />
           <P4Flower size={210} color="var(--ui-paper, #fff6d0)" className="absolute" style={{ opacity: .38, left: -70, top: '36%' }} />
           <P4Flower size={140} color="var(--ui-paper, #fff6d0)" className="absolute" style={{ opacity: .30, right: -40, bottom: '11%' }} />
-          <P4Sparkle size={22} color="#ffffff" className="absolute" style={{ left: '13%', top: '17%' }} />
+          {stage === 'reveal' && <P4Sparkle size={22} color="#ffffff" className="absolute" style={{ left: '11%', top: 'calc(94px + var(--app-safe-top))' }} />}
           <P4Sparkle size={15} color="var(--p4-orange, #f9a11b)" className="absolute" style={{ right: '22%', top: '47%' }} />
           {/* VHS 扫描线：整页蒙上深夜档电视质感（用户点名） */}
           <P4Scanlines opacity={0.4} />
@@ -608,7 +607,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
               {/* 宣言：黑题板 + 橙贴纸第二行（TVPanel 语言） */}
               <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
                 <P4Panel tone="black" skew={-3} radius={24} className="relative px-4 pb-10 pt-8" contentClassName="text-center">
-                  <span aria-hidden className="absolute left-4 top-3"><P4Sparkle size={14} color="var(--p4-orange, #f9a11b)" /></span>
+                  <span aria-hidden className="absolute -top-4 left-0"><P4Sparkle size={14} color="var(--p4-orange, #f9a11b)" /></span>
                   <div className="text-[42px] font-black leading-none" style={{ color: 'var(--p4-cream, #fff6d0)', fontFamily: 'var(--p4-display-font, serif)' }}>吾即是汝，</div>
                 </P4Panel>
               </motion.div>
@@ -619,7 +618,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                 <P4Sparkle size={20} color="#ffffff" className="absolute -right-2 -top-2" />
               </motion.div>
 
-              <p className="mt-7 text-center text-[15px] font-black" style={{ color: 'var(--ui-ink, #131313)' }}>回答五个问题，觉醒你内心的五灵 Persona</p>
+              <p className={LEAD} style={{ color: 'var(--ui-ink, #131313)' }}>回答五个问题，觉醒你内心的五灵 Persona</p>
 
               <P4StepRow current={-1} />
 
@@ -818,7 +817,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                 <P5Star size={22} fill={P5R.paper} rot={12} className="absolute -right-2 -top-2" />
               </motion.div>
 
-              <p className="mt-7 text-center text-[15px] font-black" style={{ color: P5R.paper, fontFamily: P5_FONT }}>回答五个问题，觉醒你内心的五灵 Persona</p>
+              <p className={LEAD} style={{ color: P5R.paper, fontFamily: P5_TITLE_FONT }}>回答五个问题，觉醒你内心的五灵 Persona</p>
 
               <P5StepRow current={-1} />
 
@@ -873,7 +872,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                   <motion.h2 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="text-[30px] font-black leading-none" style={{ color: P5R.paper, fontFamily: P5_TITLE_FONT }}>
                     Persona 觉醒完毕
                   </motion.h2>
-                  <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} className="mt-2 text-[13px] font-black" style={{ color: P5R.redHot }}>
+                  <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} className="mt-3 inline-block -rotate-1 px-3 py-1 text-[13px] font-black leading-tight" style={{ background: P5R.red, color: P5R.paper, fontFamily: P5_TITLE_FONT }}>
                     五灵具现，反抗之力觉醒
                   </motion.p>
                 </div>
@@ -894,7 +893,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                         <span className="inline-block px-2 py-0.5 text-[10px] font-black tracking-[0.14em]" style={{ background: P5R.red, color: P5R.paper, clipPath: roughQuad(941 + i, 3) }}>
                           {attrNames[attr] ?? attr}
                         </span>
-                        <p className="mt-1.5 flex items-center gap-1.5 text-[15px] font-black" style={{ color: '#050505', fontFamily: P5_FONT }}>
+                        <p className="mt-1.5 flex items-center gap-1.5 text-[15px] font-black" style={{ color: '#050505', fontFamily: P5_TITLE_FONT }}>
                           <P5Star size={13} fill={P5R.red} className="shrink-0" />
                           {ap.name}
                         </p>
@@ -992,7 +991,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                   transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
                   className="mb-2 inline-block"
                 >
-                  <StarIcon className="h-9 w-9" />
+                  <StarIcon className="h-9 w-9 text-purple-300" />
                 </motion.div>
                 <motion.h2
                   initial={{ opacity: 0, y: 10 }}
@@ -1062,7 +1061,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 1.2 }}
-                className="text-center text-white/40 text-xs mt-5 italic"
+                className="text-center text-white/70 text-xs mt-5 italic"
               >
                 {missingNote ? '缺的面先以默认之力补位，征途照旧。' : '五灵已集，新的征途即将开启。'}
               </motion.p>
@@ -1129,7 +1128,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                     background: 'linear-gradient(90deg, transparent, rgb(var(--color-battle-bright-rgb) / 0.8), transparent)',
                   }}
                 />
-                <p className="text-white/40 text-xs mt-3 leading-relaxed">
+                <p className="mt-3 text-balance break-words text-xs leading-relaxed text-white/70 [word-break:keep-all]">
                   回答五个问题，觉醒你内心的五灵 Persona
                 </p>
               </motion.div>

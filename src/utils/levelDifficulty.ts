@@ -56,7 +56,3 @@ const HARD_INK: Record<ThemeType, HardTagInk> = {
 export function hardTagInk(theme: ThemeType | undefined): HardTagInk {
   return HARD_INK[theme ?? 'blue'] ?? HARD_INK.blue;
 }
-
-/** GUEST PROFILE 里那行 LV 的颜色：困难档 = 红，其余保持原本的淡紫 */
-export const GUEST_LV_NORMAL = '#c4b5fd';
-export const GUEST_LV_HARD = '#ff5f5f';

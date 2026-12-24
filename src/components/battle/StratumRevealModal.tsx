@@ -30,6 +30,7 @@ import {
   useRevealJobs, startStratumJob, resumeStratumJob, retryStratumJob, cancelStratumJob, ackStratumJob, REVEAL_RESUME_LIMIT,
 } from '@/utils/revealJobs';
 import { useWatchAIJob } from '@/utils/aiJobs';
+import { aiConfigured } from '@/utils/aiClient';
 import { v4 as uuidv4 } from 'uuid';
 import { RiteHint, RiteTalk, RiteThinking, RiteTrouble, RiteView, useRiteClock } from './rite/Rite';
 import { copyFill } from '@/i18n/source';
@@ -72,7 +73,9 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
   const [manualName, setManualName] = useState('');
   const [manualWeak, setManualWeak] = useState<AttributeId>('knowledge');
   const [saving, setSaving] = useState(false);
-  const [warn, setWarn] = useState<{ name: string; weakAttribute: AttributeId } | null>(null);
+  const [warn, setWarn] = useState<{ name: string; weakAttribute: AttributeId; level: number } | null>(null);
+  /** 放预警时这一层已经存进去了，外面传来的 level 是「下一层」，会多出一级 */
+  const risen = () => useAppStore.getState().stratum?.level ?? level;
   /** 已经为哪个任务放过显形演出（StrictMode / 重渲染都不该放两遍） */
   const playedForRef = useRef<string | null>(null);
   const { canLeave, clock } = useRiteClock(job?.startedAt, !!generating && isOpen);
@@ -117,7 +120,8 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
     if (playedForRef.current === job.id) return;
     playedForRef.current = job.id;
     playSound('/battle-seal.mp3');
-    setWarn({ name: job.result.name, weakAttribute: job.result.weakAttribute });
+    setWarn({ name: job.result.name, weakAttribute: job.result.weakAttribute, level: risen() });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, job]);
 
   // 后台跑完没成 → 弹层还开着的话，同步到选择页
@@ -196,7 +200,7 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
       setSaving(false);
     }
     playSound('/battle-seal.mp3');
-    setWarn({ name: boss.name, weakAttribute: boss.weakAttribute });
+    setWarn({ name: boss.name, weakAttribute: boss.weakAttribute, level: risen() });
   };
 
   const handleWarnDone = () => {
@@ -209,11 +213,11 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
   const at = Math.min(answers.length, REVEAL_QA.length - 1), qa = REVEAL_QA[at];
   const asking = step === 'qa' && !generating, naming = step === 'manual' && !generating;
   const toManual = () => { cancelStratumJob(); setError(''); setStep('manual'); };
-  const trouble: DialogOption[] = [
-    { label: copyText('手动命名'), kind: 'plain', onClick: () => { setError(''); setStep('manual'); } },
-    { label: copyText('重试显形'), kind: canResume ? 'plain' : 'primary', onClick: () => { if (job) retryStratumJob(); else doGenerate(answers); } },
-    ...(canResume ? [{ label: copyText('让它说完'), kind: 'primary' as const, onClick: () => resumeStratumJob() }] : []),
-  ];
+  // 没填 Key 时再试也是同一个结果，亮着的那项换成手动（亮着的一直排最后）
+  const noKey = !aiConfigured(settings);
+  const byHand: DialogOption = { label: copyText('手动命名'), kind: noKey ? 'primary' : 'plain', onClick: () => { setError(''); setStep('manual'); } };
+  const again: DialogOption = { label: copyText('重试显形'), kind: canResume || noKey ? 'plain' : 'primary', onClick: () => { if (job) retryStratumJob(); else doGenerate(answers); } };
+  const trouble: DialogOption[] = noKey ? [again, byHand] : [byHand, again, ...(canResume ? [{ label: copyText('让它说完'), kind: 'primary' as const, onClick: () => resumeStratumJob() }] : [])];
 
   return (
     <>
@@ -221,7 +225,7 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
         <ShadowWarningOverlay
           isOpen={!!warn}
           shadowName={warn?.name ?? ''}
-          level={level}
+          level={warn?.level ?? level}
           weakAttribute={warn?.weakAttribute}
           weakAttributeName={warn ? attrNames[warn.weakAttribute] : undefined}
           onDone={handleWarnDone}

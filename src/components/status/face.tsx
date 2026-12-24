@@ -6,12 +6,14 @@ export interface StatFace {
   id: AttributeId; name: string;
   /** 几级，满级是几级 */
   lv: number; top: number;
-  /** 往下一级（下一颗精通星）攒了多少，0–1；再没有下一级就是 1 */
-  toward: number;
+  /** 往下一级（下一颗精通星）攒了多少，0–1；再没有下一级就是 1。别人的看不到，就不给 */
+  toward?: number;
   /** 满级以后的精通星 */
   stars: number;
   /** 这一级的称号 */
   title: string;
+  /** 一共记了多少点（五行条那种画法要写出来） */
+  points?: number;
 }
 export interface SocialProps {
   five: StatFace[];

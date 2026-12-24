@@ -87,20 +87,20 @@
   font-style: normal;
   font-display: swap;
 }
-/* 红皮记账（记账页 + 聊天里的记账卡）的字（第 38 批 t）：同一个名字下按字重分两张脸——
+/* 红频道的正文字（第 38 批 t 起用在记账页，ds 起全频道）：同一个名字下按字重分两张脸——
    600 及以下是圆体，700 起是黑体，就是「标题 / 数字一律黑体，圆体只留给正文」那条口径。
    为什么不直接用 'Velvet Round SC'：它只有一档字重，加粗的字照样是细的；它缺的字（¥、−、呗…）
    却会落到后备黑体上、真的加粗，一个词里半粗半细。
    ⚠️ 和上面两处是同一份文件：换字体、换文件名时三处一起换。 */
 @font-face {
-  font-family: 'Velvet Ledger P5';
+  font-family: 'Velvet Red Text';
   src: url('/fonts/velvet-round-sc.v4.woff2') format('woff2');
   font-weight: 100 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Velvet Ledger P5';
+  font-family: 'Velvet Red Text';
   src: url('/fonts/velvet-sans-sc.woff2') format('woff2');
   font-weight: 700 900;
   font-style: normal;
@@ -129,9 +129,10 @@
 }
 
 /* P5 全域正文走圆体（用户口径：设置页/助手窗/战场设置这些"默认字体"的区域也要圆）。
-   标题不受影响——标题件全部持有内联 P5_TITLE_FONT（内联优先级高于本规则）。 */
+   标题不受影响——标题件全部持有内联 P5_TITLE_FONT（内联优先级高于本规则）。
+   加粗的字（字段名、人名、小标签）走黑体：圆体只有一档字重，写了加粗也还是细的。 */
 :root[data-ui-channel="p5"] body {
-  font-family: 'Velvet Round SC', 'Velvet Sans SC', -apple-system, BlinkMacSystemFont,
+  font-family: 'Velvet Red Text', 'Velvet Sans SC', -apple-system, BlinkMacSystemFont,
     'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 /* 行动页正文回黑体（v2.7.0.5 用户口径：「任务页所有内容都和之前一样用黑体，
@@ -498,6 +499,7 @@
   --p3r-grey: #a68d99;
   --p3r-cyan: #a855f7;
   --p3r-cyan-rgb: 168, 85, 247;
+  --p3r-blue-rgb: 225, 29, 116;
   --p3r-cyan-pale: #fbdcec;
   --p3r-cyan-faint: #fdeff6;
   --p3r-magenta: #ff8a3d;
@@ -804,7 +806,8 @@ html[data-ios-standalone="true"] {
   --p3r-blue: var(--color-primary);
   --p3r-blue-deep: color-mix(in srgb, var(--color-primary) 78%, #000);
   --p3r-cyan: color-mix(in srgb, var(--color-primary) 62%, #ffffff);
-  --p3r-cyan-rgb: var(--color-primary-rgb);
+  --p3r-cyan-rgb: var(--color-primary-list, 59, 130, 246);
+  --p3r-blue-rgb: var(--color-primary-list, 59, 130, 246);
   --p3r-cyan-pale: color-mix(in srgb, var(--color-primary) 14%, #ffffff);
   --p3r-cyan-faint: color-mix(in srgb, var(--color-primary) 7%, #ffffff);
   --p3r-magenta: color-mix(in srgb, var(--color-primary) 55%, #f43f5e);
@@ -1082,6 +1085,7 @@ html[data-ios-standalone="true"] {
      透明度留在调用点，色相在此翻深 */
   --p3r-wash: 24, 48, 90;
   --p3r-cyan-rgb: 53, 224, 184;
+  --p3r-blue-rgb: 62, 207, 142;
   --p3r-sheet-grad: linear-gradient(178deg, #0d1b36 0%, #0a1530 60%, #081226 100%);
   /* 「立下约定」错开一档：夜间往暗错（白天罩白往亮错，夜间主色本就浅，再罩白白字就糊了；第 33 批） */
 }
@@ -1128,6 +1132,7 @@ html[data-ios-standalone="true"] {
   --p3r-cyan: #c084fc;
   --p3r-cyan-mid: #d8b4fe;
   --p3r-cyan-rgb: 192, 132, 252;
+  --p3r-blue-rgb: 255, 95, 162;
   --p3r-cyan-pale: #3d1830;
   --p3r-cyan-faint: #2f1226;
   --p3r-row: rgba(42, 16, 32, 0.92);

@@ -74,7 +74,7 @@ const Note = () => (
 
 export const SocialP4 = ({ five, who, onPick, up, from = 1, was }: SocialProps) => {
   const id = useId().replace(/[^a-z0-9]/gi, ''), words = t('stat.five.word.p4').split(' '), size = Math.min(70, 300 / Math.max(...words.map((w) => wordEm(w))));
-  const got = (m: StatFace) => (TOP * Math.min(m.lv, m.top)) / m.top, then = (m: StatFace) => got(m) + (TOP / m.top) * (m.lv >= m.top ? 0 : m.toward), on = up ?? who;
+  const got = (m: StatFace) => (TOP * Math.min(m.lv, m.top)) / m.top, then = (m: StatFace) => got(m) + (TOP / m.top) * (m.lv >= m.top ? 0 : m.toward ?? 0), on = up ?? who;
   const rings = five[0].top > 8 ? 5 : five[0].top, lit = five.some((m) => m.id === on) ? five.findIndex((m) => m.id === on) : five.reduce((b, m, i) => (then(m) > then(five[b]) ? i : b), 0);
   const [fx, fy] = at(LEAN + lit * 72, got(five[lit]));
   /** 橙色那块：先画涨之前的，再换成涨之后的 */

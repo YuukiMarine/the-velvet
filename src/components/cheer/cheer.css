@@ -186,10 +186,10 @@
 .ch4-hot text { transform: skewX(-12deg); transform-box: fill-box; transform-origin: 0 100%; }
 .ch4-echo { fill: var(--ch4-pipe-2); }
 .ch4-chips rect { transform-box: fill-box; } .ch4-chips { animation: ch4-chips .5s .1s cubic-bezier(.1, .8, .3, 1) backwards; transform-origin: 195px 400px; }
-.ch4-sup { position: absolute; right: 12px; top: 128px; display: flex; align-items: center; justify-content: flex-end; width: 330px; height: 58px; padding-right: 104px; background: linear-gradient(90deg, transparent, rgba(18, 15, 20, .82) 34%); animation: ch4-sup .24s .06s cubic-bezier(.2, .8, .3, 1) backwards; }
-.ch4-sup i { position: absolute; right: 100px; top: -19px; color: rgba(255, 255, 255, .2); font: 400 italic 26px/1 "Velvet Blue Display", sans-serif; } .ch4-sup p { font-weight: 700; white-space: nowrap; }
-.ch4-tv { position: absolute; right: 0; top: -20px; width: 96px; height: 92px; overflow: hidden; border: 5px solid var(--ch4-lime); border-radius: 15px 24px 17px 26px; background: linear-gradient(160deg, var(--ch4-pipe-2), var(--ch4-pipe-0)); box-shadow: 0 0 0 2px rgba(20, 30, 0, .7); transform: rotate(5deg); }
-.ch4-who { position: absolute; left: 11px; top: 10px; width: 64px; height: 64px; color: var(--ch4-lab); animation: ch4-nod .7s ease-in-out infinite alternate; }
+.ch4-sup { position: absolute; right: 12px; top: 122px; display: flex; align-items: flex-end; justify-content: flex-end; width: 330px; height: 68px; padding: 0 104px 9px 0; background: linear-gradient(90deg, transparent, rgba(18, 15, 20, .82) 34%); animation: ch4-sup .24s .06s cubic-bezier(.2, .8, .3, 1) backwards; }
+.ch4-sup i { position: absolute; right: 104px; top: 5px; color: rgba(255, 255, 255, .26); font: 400 italic 21px/1 "Velvet Blue Display", sans-serif; } .ch4-sup p { font-weight: 700; white-space: nowrap; }
+.ch4-tv { position: absolute; right: 0; top: -14px; width: 96px; height: 92px; overflow: hidden; border: 5px solid var(--ch4-lime); border-radius: 15px 24px 17px 26px; background: var(--tv-sky, #18a0ff); box-shadow: 0 0 0 2px rgba(20, 30, 0, .7); transform: rotate(5deg); }
+.ch4-who { position: absolute; inset: 0; width: 100%; height: 100%; } .ch4-who .tv-specs { transform-box: fill-box; transform-origin: 50% 60%; animation: ch4-nod .7s ease-in-out infinite alternate; }
 .ch4-lab { position: absolute; left: 16px; top: 246px; max-width: 330px; color: #fff; font-family: var(--p4-display-font, serif); font-weight: 700; line-height: 1.35; transform: rotate(-5deg); transform-origin: 0 100%; animation: ch4-lab .22s .12s cubic-bezier(.2, .8, .3, 1) backwards; }
 .ch4-lab span { position: relative; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding: 8px 24px 9px 20px; border-radius: 14px 20px 6px 18px; background: var(--ch4-lab); box-shadow: 0 5px 0 var(--ch4-red); }
 .ch4-ft { position: absolute; left: 26px; top: 566px; width: 338px; padding: 12px 18px 13px; border-radius: 20px; background: rgba(24, 20, 26, .86); animation: ch4-lab .22s .18s cubic-bezier(.2, .8, .3, 1) backwards; }
@@ -218,7 +218,7 @@
 @keyframes ch4-chips { from { transform: scale(.2); opacity: 0; } }
 @keyframes ch4-sup { from { transform: translateX(110%); } }
 @keyframes ch4-lab { from { transform: translateX(-120%) rotate(-5deg); } }
-@keyframes ch4-nod { from { transform: translateY(0); } to { transform: translateY(-3px) rotate(-3deg); } }
+@keyframes ch4-nod { from { transform: translateY(4px); } to { transform: translateY(-9px) rotate(-3deg); } }
 
 /* ══ P5 ════════════════════════════════════════════════════ */
 [data-form="p5"] {
@@ -304,6 +304,8 @@
   .ch-b[class] .ch3-say { left: auto; right: 16px; top: 694px; max-width: 8.500em; line-height: 1.45; text-align: right; }
   .ch-b[class] .ch3-lv .ch-hint { bottom: 80px; }
   .ch-b[class] .ch4-st { margin-top: -14px; } .ch-b[class] .ch4-say { left: 22px; bottom: auto; top: 640px; max-width: 8.500em; line-height: 1.45; } .ch-b[class] .ch4-st ~ .ch-hint, .ch-b[class] .ch5-lv .ch-hint { display: none; }
+  /* 小电视让开右上角的关闭键 */
+  .ch-b[class] .ch4-sup { top: 144px; } .ch-b[class] .ch4-lab { top: 254px; }
   .ch-b[class] .ch5-blob { right: -4px; top: 672px; width: 150px; min-height: 84px; padding: 12px 18px 14px; font-size: 14px; }
   /* 只在标点那儿换行，别把「越来越」拆开 */
   .ch-b[class] :is(.ch3-say, .ch4-say, .ch5-blob) { word-break: keep-all; overflow-wrap: anywhere; }

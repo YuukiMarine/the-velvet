@@ -525,6 +525,7 @@ export const DashboardP5 = () => {
               <P5Collage
                 size={43}
                 gap={3}
+                rows={3}
                 tiles={[
                   { ch: '靛', bg: P5R.red, fg: P5R.ink, rot: -4, dy: 0 },
                   { ch: '蓝', bg: P5R.paper, fg: P5R.ink, rot: 2.5, dy: 9 },

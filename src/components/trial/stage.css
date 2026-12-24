@@ -208,7 +208,7 @@
   --tn-c-btn: polygon(8px 0, 100% 3px, calc(100% - 9px) 100%, 0 96%); --tn-c-tool: polygon(0 3px, 100% 0, 98% 100%, 2% 96%); --tn-c-chip: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
   --tn-title: 'Noto Sans SC Black', 'Velvet Sans SC', 'Noto Sans SC', sans-serif;
   --sl-red: #d40010; --sl-deep: #8a000a; --sl-paper: #f8f8f6; --k5-red: #d40010; --k5-lit: #ff4a50; --k5-cream: #f0e9df; --k5-shade: #b4000c; --k5-shade2: #9c000a;
-  --tn-bg: #070707; font-family: 'Velvet Ledger P5', 'Velvet Sans SC', sans-serif;
+  --tn-bg: #070707; font-family: 'Velvet Red Text', 'Velvet Sans SC', sans-serif;
 }
 .k5 .trs-act, .k5 .trs-chip { font-family: var(--tn-title); }
 .k5 .trs-act:nth-child(2) { --c: polygon(6px 3px, 100% 0, calc(100% - 7px) 97%, 0 100%); }

@@ -116,11 +116,11 @@
 
 /* ═══ 蓝面板里的深色语境（白天）：夜间由 :root.dark 那一整套接管，这里只管白天 ═══ */
 /* --p3r-on 压在强调色块上的字（白天的蓝够深用白字；深蓝面板上强调色是浅的，字要反过来）
-   --p3r-solid 不管底是深是浅都压得住白字的强调色   --p3-dim 抽屉里格子的那层暗 */
-:root { --p3r-on: #ffffff; --p3r-solid: #1b57ff; --p3-dim: 2 4 50; }
-:root[data-theme="pink"] { --p3r-solid: #d81b78; --p3-dim: 70 2 42; }
-:root.dark[data-ui-channel="p3"] { --p3r-on: #04231a; --p3r-solid: #14805c; --p3-dim: 1 14 18; }
-:root.dark[data-theme="pink"] { --p3r-on: #2a0725; --p3r-solid: #b8327f; --p3-dim: 18 1 14; }
+   --p3r-solid 不管底是深是浅都压得住白字的强调色；--p3r-lit 是压在它上面的那个亮字   --p3-dim 抽屉里格子的那层暗 */
+:root { --p3r-on: #ffffff; --p3r-solid: #1b57ff; --p3r-lit: #35d1e8; --p3-dim: 2 4 50; }
+:root[data-theme="pink"] { --p3r-solid: #d81b78; --p3r-lit: #f0d4ff; --p3-dim: 70 2 42; }
+:root.dark[data-ui-channel="p3"] { --p3r-on: #04231a; --p3r-solid: #14805c; --p3r-lit: #9dffe0; --p3-dim: 1 14 18; }
+:root.dark[data-theme="pink"] { --p3r-on: #2a0725; --p3r-solid: #b8327f; --p3r-lit: #f0d4ff; --p3-dim: 18 1 14; }
 /* 夜里的抽屉是绿的（粉的夜是酒红）：里面的格子不能还用页面上那种藏青，改成在水面上压一层暗 */
 :root.dark[data-ui-channel="p3"] .p3-sea {
   --p3r-panel: #0b4a40; --p3r-panel-glass: rgba(9, 58, 52, .94); --p3r-chip: rgba(2, 22, 24, .46); --p3r-row: rgba(2, 22, 24, .5); --p3r-cyan-pale: rgba(2, 22, 24, .5); --p3r-cyan-faint: rgba(2, 22, 24, .34);

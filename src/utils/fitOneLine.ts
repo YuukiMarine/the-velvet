@@ -16,13 +16,15 @@ export interface FitOneLineOptions {
   /** 基准字号（px）。不传则读元素当前的 computed font-size ——
    *  注意反复调用时要传，否则会在已缩小的基础上继续缩 */
   baseFontSize?: number;
+  /** 一行要缩到比 min 还小时，折成最多两行再量；不给就停在 min（会伸出去） */
+  twoLines?: boolean;
 }
 
 export function fitOneLine(el: HTMLElement | null, opts: FitOneLineOptions = {}): void {
   if (!el) return;
   const box = el.parentElement;
   if (!box) return;
-  const { min = 24, reserveRight = 0 } = opts;
+  const { min = 24, reserveRight = 0, twoLines = false } = opts;
 
   const cs = getComputedStyle(el);
   const base = opts.baseFontSize ?? (parseFloat(cs.fontSize) || 0);
@@ -34,13 +36,29 @@ export function fitOneLine(el: HTMLElement | null, opts: FitOneLineOptions = {})
   probe.style.fontSize = `${base}px`;
   probe.style.fontWeight = cs.fontWeight;
   probe.style.fontStyle = cs.fontStyle;
-  probe.style.letterSpacing = cs.letterSpacing;
+  // 字距回读出来是现在这号字的 px，换算成 em 才能跟着探针的字号走
+  const spacing = parseFloat(cs.letterSpacing) / parseFloat(cs.fontSize);
+  probe.style.letterSpacing = spacing ? `${spacing}em` : 'normal';
   probe.textContent = el.textContent ?? '';
   document.body.appendChild(probe);
   const natural = probe.getBoundingClientRect().width;
-  probe.remove();
-
   const avail = el.getBoundingClientRect().width - reserveRight;
+  // 名字太长（主题包能换名）：找得到「两行装得下」的字号就折行，找不到再按一行缩
+  if (twoLines && avail > 0 && base * (avail / natural) < min) {
+    probe.style.whiteSpace = 'normal';
+    probe.style.display = 'block';
+    probe.style.lineHeight = '1.05';
+    probe.style.width = `${avail}px`;
+    for (let px = Math.min(base, min * 1.4); px >= min * 0.6; px -= 1) {
+      probe.style.fontSize = `${px}px`;
+      if (probe.scrollWidth > avail + 1 || probe.getBoundingClientRect().height > px * 2.4) continue;
+      probe.remove();
+      el.style.whiteSpace = 'normal';
+      el.style.fontSize = `${px}px`;
+      return;
+    }
+  }
+  probe.remove();
   el.style.whiteSpace = 'nowrap';
   el.style.fontSize = natural > avail && avail > 0
     ? `${Math.max(min, base * (avail / natural)).toFixed(2)}px`

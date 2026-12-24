@@ -39,6 +39,14 @@ const Sky = () => (
 );
 const SCAN = Array.from({ length: 11 }, (_, i) => `M20 ${46 + i * 21}H306`).join('');
 
+/** 小方格里的特写：屏幕上那块蓝天和一副眼镜（支援条、完成条右上角的小电视） */
+export const TvFace = (props: SVGProps<SVGSVGElement>) => (
+  <svg aria-hidden viewBox="-22 -8 374 357" fill="none" preserveAspectRatio="xMidYMid slice" {...props}>
+    <g transform="translate(-70 -70) scale(1.5)"><Sky /></g><path stroke="#fff" strokeOpacity=".2" strokeWidth="6" d={Array.from({ length: 13 }, (_, i) => `M-30 ${4 + i * 28}H360`).join('')} />
+    <Specs />
+  </svg>
+);
+
 export const Telly = ({ ears = [-34, 30], specs = true, lit, cord = false, ...rest }: { ears?: readonly [number, number]; specs?: boolean; lit?: ReactNode; cord?: boolean } & SVGProps<SVGSVGElement>) => (
   <svg aria-hidden viewBox="-10 -150 420 470" fill="none" overflow="visible" {...rest}>
     {ears.map((a, i) => (

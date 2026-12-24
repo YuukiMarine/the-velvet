@@ -18,36 +18,50 @@ import type { Member } from './useStatus';
 import './status.css';
 
 const vars = (o: Record<string, string | number>) => o as CSSProperties;
-interface FiveProps { five: Member[]; who: Who; onPick: (id: Who) => void }
-
-const faceOf = (m: Member): StatFace => ({ id: m.id as AttributeId, name: m.name, lv: m.lv, top: m.top, toward: m.toward, stars: m.stars, title: m.lead.name });
 const DRAWN = { p3: SocialP3, p4: SocialP4, p5: SocialP5 };
 
-const P0 = ({ five, who, onPick }: FiveProps) => (
+interface DialProps { faces: StatFace[]; who?: string; /** 没有就只是一幅画，不能点 */ onPick?: (id: AttributeId) => void; /** 摆在弹窗里：只留那幅画，不要大字和提示 */ mini?: boolean }
+
+const P0 = ({ faces, who, onPick }: DialProps) => (
   <div className="zt0-list">
-    {five.map((m) => (
-      <button key={m.id} type="button" aria-pressed={m.id === who} aria-label={say(faceOf(m))} onClick={() => onPick(m.id === who ? 'all' : m.id)} className="zt0-row" style={vars({ '--p': m.gauges[0].ratio })}>
-        <span className="zt0-ico"><P5AttrGlyph id={m.id as AttributeId} size={20} color="currentColor" /></span>
-        <span className="zt0-rn"><b>{m.name}<small>Lv.{m.lv}{m.stars > 0 && ` ★${m.stars}`}</small></b><em>{m.lead.name}</em><i aria-hidden /></span>
-        <strong>{m.points}</strong>
-      </button>
-    ))}
+    {faces.map((m) => {
+      const shared = { className: 'zt0-row', style: vars({ '--p': m.toward ?? m.lv / m.top }) };
+      const body = (
+        <>
+          <span className="zt0-ico"><P5AttrGlyph id={m.id} size={20} color="currentColor" /></span>
+          <span className="zt0-rn"><b>{m.name}<small>Lv.{m.lv}{m.stars > 0 && ` ★${m.stars}`}</small></b><em>{m.title}</em><i aria-hidden /></span>
+          {m.points !== undefined && <strong>{m.points}</strong>}
+        </>
+      );
+      return onPick ? <button key={m.id} type="button" aria-pressed={m.id === who} aria-label={say(m)} onClick={() => onPick(m.id)} {...shared}>{body}</button> : <div key={m.id} aria-hidden {...shared}>{body}</div>;
+    })}
   </div>
 );
 
-export const FiveStats = (props: FiveProps) => {
+/** 五项属性那幅画，连同它的底。统计页和在线同伴的名片（mini）共用 */
+export const FiveDial = (props: DialProps) => {
   useCopyVersion();
-  const channel = useUiChannel(), bold = useBoldness(), box = useRef<HTMLElement>(null), wait = useOnSight(box, !bold), { five, who, onPick } = props;
+  const { faces, who, onPick, mini } = props, channel = useUiChannel(), bold = useBoldness(), box = useRef<HTMLElement>(null), wait = useOnSight(box, !bold);
   const Drawn = channel === 'neutral' ? null : DRAWN[channel];
   return (
-    <section ref={box} className={`zt zt-p${channel === 'neutral' ? '0' : channel[1]} zt-five`} data-still={!bold || undefined} data-wait={wait || undefined} aria-label={t('stat.five.name')}>
+    <section
+      ref={box} className={`zt zt-p${channel === 'neutral' ? '0' : channel[1]} zt-five${mini ? ' zt-mini' : ''}`} data-still={!bold || undefined} data-wait={wait || undefined}
+      role={onPick ? undefined : 'img'} aria-label={onPick ? t('stat.five.name') : faces.map(say).join('，')}
+    >
       {Drawn ? (
         <div className="zt-in">
-          <Drawn five={five.map(faceOf)} who={who} onPick={(id) => onPick(id === who ? 'all' : id)} />
-          {channel === 'p3' && <p className="zt3-fh"><b>{t('stat.five.word')}</b><small>{t('stat.five.name')}</small></p>}
-          <p className={`zt${channel[1]}-guide`}><span>{t('stat.five.pick')}</span></p>
+          <Drawn five={faces} who={who} onPick={onPick} />
+          {channel === 'p3' && !mini && <p className="zt3-fh"><b>{t('stat.five.word')}</b><small>{t('stat.five.name')}</small></p>}
+          {!mini && <p className={`zt${channel[1]}-guide`}><span>{t('stat.five.pick')}</span></p>}
         </div>
       ) : <P0 {...props} />}
     </section>
   );
 };
+
+export const FiveStats = ({ five, who, onPick }: { five: Member[]; who: Who; onPick: (id: Who) => void }) => (
+  <FiveDial
+    faces={five.map((m) => ({ id: m.id as AttributeId, name: m.name, lv: m.lv, top: m.top, toward: m.toward, stars: m.stars, title: m.lead.name, points: m.points }))}
+    who={who} onPick={(id) => onPick(id === who ? 'all' : id)}
+  />
+);

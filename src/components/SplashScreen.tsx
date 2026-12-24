@@ -1,7 +1,8 @@
 import { motion } from 'motion/react';
 import { useState, useEffect, useRef, type CSSProperties } from 'react';
 import { VelvetRoomSplash } from '@/components/splash/VelvetRoomSplash';
-import { latinName, latinWord } from '@/i18n/core';
+import { copyText, latinName, latinWord } from '@/i18n/core';
+import { fitPx, fold, twoLines, wordEm } from '@/components/cheer/fit';
 
 type SplashStyle = 'velvet' | 'p5' | 'p3' | 'p4';
 type SplashSpeedOption = 'fast' | 'normal' | 'slow';
@@ -20,6 +21,19 @@ export interface SplashScreenProps {
 // ─────────────────────────────────────────────────────────────────────────────
 // 1. VELVET (original dark-indigo style)
 // ─────────────────────────────────────────────────────────────────────────────
+/* 主题包可能给 App 换一个很长的名字：原名照旧，长名字先缩、再折成两行，不出屏也不出框 */
+const LATIN = 0.58;
+const nameRows = (room: number, size: number, min: number): { px: number; rows: string[] } => {
+  const name = copyText('靛蓝色房间');
+  return twoLines(name, { width: room, size, min, two: size, latin: LATIN }) ?? { px: fitPx(name, room, size, LATIN), rows: fold(name, LATIN) ?? [name] };
+};
+/** 名字下面那行拉丁小字：先收字距，还放不下再缩字 */
+const thinLine = (room: number, size: number, gap: number): CSSProperties => {
+  const word = latinName().toUpperCase(), n = word.length, em = wordEm(word), g = Math.max(0.06, Math.min(gap, (room / size - em) / n));
+  return { letterSpacing: `${g.toFixed(3)}em`, fontSize: Math.min(size, room / (em + g * n)) };
+};
+const clamp = (low: number, v: number, high: number) => Math.max(low, Math.min(v, high));
+
 /**
  * VELVET 开屏 = 「天鹅绒房间」入场（PRD_V2.6 §4，v2.6 重做）。
  * 本体拆到 components/splash/VelvetRoomSplash：那里是一整套 3D 透视场景，
@@ -73,6 +87,13 @@ function P5Splash({ onComplete, s }: { onComplete: () => void; s: number }) {
   // 4: slash-cut exit
 
   const [strobeIdx, setStrobeIdx] = useState(0);
+  // 标题两块的字号：并排放得下就并排，太长就上下叠
+  const [title] = useState(() => {
+    const w = window.innerWidth, name = copyText('靛蓝色房间'), parts = fold(name, LATIN) ?? [name], ems = parts.map((x) => wordEm(x));
+    const big = clamp(35.2, w * 0.1, 67.2), pad = clamp(12, w * 0.03, 24) * 2 + 6;
+    const row = Math.min(big, (w - 40 - pad * parts.length) / ems.reduce((a, b) => a + b, 0)), stack = parts.length > 1 && row < 26;
+    return { parts, stack, px: stack ? Math.min(big, (w - 64 - pad) / Math.max(...ems)) : row };
+  });
 
   useEffect(() => {
     const t0 = setTimeout(() => setPhase(1), 120 * s);
@@ -352,46 +373,29 @@ function P5Splash({ onComplete, s }: { onComplete: () => void; s: number }) {
       {/* ── TITLE BLOCKS — ransom-letter style, frame-skipped slam ── */}
       {phase >= 2 && (
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none select-none z-10 p5-jitter">
-          {/* Main title row */}
-          <div className="flex items-center gap-2 mb-2">
-            {/* 靛蓝色 — white on black block */}
-            <div className="p5-title-block-left opacity-0"
-              style={{
-                background: '#0a0a0a',
-                padding: 'clamp(8px, 2vw, 16px) clamp(12px, 3vw, 24px)',
-                boxShadow: '6px 6px 0 rgba(0,0,0,0.4), -2px -2px 0 rgba(255,255,255,0.15)',
-                border: '3px solid #fff',
-              }}>
-              <span style={{
-                fontSize: 'clamp(2.2rem, 10vw, 4.2rem)',
-                fontFamily: '"Impact", "Noto Sans SC Black", "Velvet Sans SC", sans-serif',
-                fontWeight: 900,
-                color: '#ffffff',
-                letterSpacing: '-0.02em',
-                lineHeight: 1,
-                display: 'block',
-                textShadow: '2px 2px 0 #cc0018',
-              }}>靛蓝色</span>
-            </div>
-
-            {/* 房间 — black on white block */}
-            <div className="p5-title-block-right opacity-0"
-              style={{
-                background: '#ffffff',
-                padding: 'clamp(8px, 2vw, 16px) clamp(12px, 3vw, 24px)',
-                boxShadow: '-6px 6px 0 rgba(0,0,0,0.4), 2px -2px 0 rgba(204,0,24,0.3)',
-                border: '3px solid #0a0a0a',
-              }}>
-              <span style={{
-                fontSize: 'clamp(2.2rem, 10vw, 4.2rem)',
-                fontFamily: '"Impact", "Noto Sans SC Black", "Velvet Sans SC", sans-serif',
-                fontWeight: 900,
-                color: '#0a0a0a',
-                letterSpacing: '-0.02em',
-                lineHeight: 1,
-                display: 'block',
-              }}>房间</span>
-            </div>
+          {/* 标题两块：黑底白字、白底黑字（原名正好拆成「靛蓝色」「房间」；名字长了上下错开叠） */}
+          <div className={`mb-2 flex gap-2 ${title.stack ? 'flex-col' : 'items-center'}`}>
+            {title.parts.map((part, i) => (
+              <div key={i} className={`${i ? 'p5-title-block-right' : 'p5-title-block-left'} opacity-0 ${title.stack ? (i ? 'self-end' : 'self-start') : ''}`}
+                style={{
+                  background: i ? '#ffffff' : '#0a0a0a',
+                  padding: 'clamp(8px, 2vw, 16px) clamp(12px, 3vw, 24px)',
+                  boxShadow: i ? '-6px 6px 0 rgba(0,0,0,0.4), 2px -2px 0 rgba(204,0,24,0.3)' : '6px 6px 0 rgba(0,0,0,0.4), -2px -2px 0 rgba(255,255,255,0.15)',
+                  border: `3px solid ${i ? '#0a0a0a' : '#fff'}`,
+                }}>
+                <span style={{
+                  fontSize: title.px,
+                  fontFamily: '"Impact", "Noto Sans SC Black", "Velvet Sans SC", sans-serif',
+                  fontWeight: 900,
+                  color: i ? '#0a0a0a' : '#ffffff',
+                  letterSpacing: '-0.02em',
+                  lineHeight: 1,
+                  display: 'block',
+                  whiteSpace: 'nowrap',
+                  textShadow: i ? undefined : '2px 2px 0 #cc0018',
+                }}>{part}</span>
+              </div>
+            ))}
           </div>
 
           {/* THE VELVET subtitle block — red on black */}
@@ -671,6 +675,7 @@ function P3sClockFace({ clockSize, minuteStyle }: { clockSize: string; minuteSty
 
 function P3Splash({ onComplete, s }: { onComplete: () => void; s: number }) {
   const [phase, setPhase] = useState(0); // 0 影时间 · 1 碎裂+glitch+蓝界 · 2 题字
+  const [title] = useState(() => { const w = window.innerWidth; return nameRows((w * 0.86) / 1.06, clamp(42.4, w * 0.115, 68.8), 26); });
   useEffect(() => {
     // 总时长：2200 →（v2.7.0.4）2700 →（v2.7.0.5）3700。两次都是用户口径「太快了」。
     // 加的时间全部给题字段——前两段（影时间敲钟 / 碎裂 glitch 换世界）的节拍是掐着
@@ -1041,13 +1046,13 @@ function P3Splash({ onComplete, s }: { onComplete: () => void; s: number }) {
                   </div>
                 </div>
               ))}
-              <span className="relative" style={{
-                fontSize: 'clamp(2.65rem, 11.5vw, 4.3rem)', fontWeight: 900, fontStyle: 'italic',
+              <span className="relative block text-center" style={{
+                fontSize: title.px, fontWeight: 900, fontStyle: 'italic', whiteSpace: 'nowrap',
                 color: '#ffffff', letterSpacing: '0.05em', lineHeight: 1.15,
                 fontFamily: '"Noto Sans SC Black", "Velvet Sans SC", sans-serif',
                 textShadow: '2px 3px 0 rgba(4, 12, 42, 0.55), 0 0 26px rgba(27, 87, 255, 0.35)',
               }}>
-                靛蓝色房间
+                {title.rows.map((row) => <span key={row} className="block">{row}</span>)}
               </span>
             </div>
           </div>
@@ -1087,6 +1092,8 @@ const P4_SPROCKETS = Array.from({ length: 14 }, (_, i) => ({
 
 function P4Splash({ onComplete, s }: { onComplete: () => void; s: number }) {
   const [phase, setPhase] = useState(0); // 0: static, 1: signal in, 2: reveal
+  const [tv] = useState(() => Math.min(window.innerWidth * 0.62, 290) * (240 / 280)); // 电视内框的宽：名字写在里面
+  const [title] = useState(() => nameRows(tv - 16, clamp(28.8, window.innerWidth * 0.08, 44.8), 20));
 
   useEffect(() => {
     const t1 = setTimeout(() => setPhase(1), 280 * s);
@@ -1423,22 +1430,23 @@ function P4Splash({ onComplete, s }: { onComplete: () => void; s: number }) {
             style={{
               transform: 'skewX(-10deg) scaleY(1.15)',
             }}>
-            <div className="text-black leading-none"
+            <div className="text-black text-center leading-none"
               style={{
-                fontSize: 'clamp(1.8rem,8vw,2.8rem)',
+                fontSize: title.px, whiteSpace: 'nowrap',
                 fontFamily: '"Georgia","Noto Serif SC","Source Han Serif SC","SimSun","Times New Roman",serif',
                 fontWeight: 900,
                 letterSpacing: '-0.01em',
               }}>
-              靛蓝色房间
+              {title.rows.map((row) => <span key={row} className="block">{row}</span>)}
             </div>
           </div>
           <motion.div
             initial={{ opacity: 0, y: 6 }}
             animate={phase >= 2 ? { opacity: 0.65, y: 0 } : {}}
             transition={{ delay: 0.18 * s, duration: 0.25 * s }}
-            className="text-black text-xs tracking-[0.4em] uppercase mt-2"
+            className="text-black uppercase mt-2 whitespace-nowrap"
             style={{
+              ...thinLine(tv - 12, 12, 0.4),
               fontFamily: '"Georgia","Times New Roman",serif',
               fontWeight: 800,
               transform: 'skewX(-10deg)',

@@ -231,7 +231,6 @@ export default defineConfig({
           // 注：MorphSVGPlugin 暂不列入——它只被 dev-only 的 StarTearOverlay 用，列进
           // 来会被 manualChunks 强制打包、抵消 tree-shaking。真接入导航转场后再加回。
           gsap: ['gsap', 'gsap/DrawSVGPlugin', 'gsap/SplitText', '@gsap/react'],
-          charts: ['recharts'],  // Dashboard 也依赖 recharts，需保留独立 chunk 以优化缓存
           db: ['dexie', 'dexie-react-hooks']
         }
       }

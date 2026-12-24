@@ -438,7 +438,8 @@ export function VelvetRoomSplash({ onComplete, s, reduced = false }: { onComplet
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 1.0 * s, ease: [0.2, 0, 0.1, 1] }}
             className="relative flex text-[clamp(2.1rem,11vw,4rem)] font-black leading-none text-white"
-            style={{ zoom: fitName(copyText('靛蓝色房间'), '靛蓝色房间'), fontFamily: '"Noto Sans SC Black", "Noto Sans SC", "Arial Black", Arial, sans-serif' }}
+            // 换了长名字：最多放宽到原名的一倍半（约六成屏宽），再长才缩
+            style={{ zoom: Math.min(1, 1.5 * fitName(copyText('靛蓝色房间'), '靛蓝色房间')), fontFamily: '"Noto Sans SC Black", "Noto Sans SC", "Arial Black", Arial, sans-serif' }}
             aria-label="靛蓝色房间"
           >
             {Array.from(copyText('靛蓝色房间')).map((ch, i) => (
@@ -448,7 +449,7 @@ export function VelvetRoomSplash({ onComplete, s, reduced = false }: { onComplet
                 initial={{ opacity: 0, y: anim ? 26 : 0, filter: anim ? 'blur(6px)' : 'none' }}
                 animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                 transition={{ duration: 0.62 * s, delay: (0.1 + i * 0.085) * s, ease: [0.16, 1, 0.3, 1] }}
-                style={{ display: 'inline-block', willChange: 'transform, opacity' }}
+                style={{ display: 'inline-block', whiteSpace: 'pre', willChange: 'transform, opacity' }}
               >
                 {ch}
               </motion.span>

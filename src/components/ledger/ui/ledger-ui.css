@@ -525,7 +525,7 @@
 .lk-s::after { inset: var(--lw); background: var(--bg); box-shadow: var(--sh); }
 
 /* 红：正文圆体、加粗的字和数字黑体（两张脸合成的一个字体名，见 index.css） */
-:root[data-ui-channel="p5"] .lk { font-family: 'Velvet Ledger P5', 'Velvet Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+:root[data-ui-channel="p5"] .lk { font-family: 'Velvet Red Text', 'Velvet Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; }
 .lk button { -webkit-appearance: none; appearance: none; font-family: inherit; text-align: inherit; cursor: pointer; touch-action: manipulation; }
 .lk button:disabled { cursor: default; }
 /* 焦点圈只给用鼠标 / 键盘的设备：手机上用系统键盘敲过回车之后，焦点回到小块上也会被当成「键盘操作」，套出一个方框 */

@@ -1,5 +1,5 @@
 /**
- * 一起进步面板（v2.7.0.6）：放在好友资料卡（普通好友 / 在线同伴都会打开它）和在线同伴详情里。
+ * 一起进步面板（v2.7.0.6）：从好友资料卡（普通好友 / 在线同伴都会打开它）、在线同伴详情和任务长按里打开。
  *
  * 状态：
  *   · 没有约定 → 说明 + 「发起一起进步」
@@ -26,11 +26,8 @@ import { copyText } from '@/i18n/core';
 const MAIN = 'mt-4 w-full rounded-xl bg-primary py-3 font-bold text-white disabled:opacity-40';
 const md = (k: string) => { const d = new Date(`${k}T12:00:00`); return `${d.getMonth() + 1}月${d.getDate()}日`; };
 
-/** surface='night'：放在固定深紫底的好友名片里（不跟主题走），字色单独给；弹窗里不传 */
-export function PactPanel({ partnerId, partnerName, isConfidant, surface = 'default', proposeLabel = '发起一起进步', canPropose = true }: {
-  partnerId: string; partnerName: string; isConfidant: boolean; surface?: 'default' | 'night';
-  /** 「发起」按钮的字（名片的 TOGETHER 选项卡里叫「发起共同行动」） */
-  proposeLabel?: string;
+export function PactPanel({ partnerId, partnerName, isConfidant, canPropose = true }: {
+  partnerId: string; partnerName: string; isConfidant: boolean;
   /** 没有约定时给不给「发起」：从任务长按打开、对方已经不是好友时不给（第 32 批） */
   canPropose?: boolean;
 }) {
@@ -49,8 +46,7 @@ export function PactPanel({ partnerId, partnerName, isConfidant, surface = 'defa
     try { await fn(); } catch (err) { setError(err instanceof Error ? err.message : '操作失败'); } finally { setBusy(''); setConfirmEnd(false); }
   };
 
-  // 名片是固定的深紫底，不跟主题走：字色单独给；弹窗里的字继承弹窗自己的
-  const sub = `mt-1 text-[13px] leading-relaxed ${surface === 'night' ? 'text-[#b9aed2]' : 'opacity-80'}`;
+  const sub = 'mt-1 text-[13px] leading-relaxed opacity-80';
   const lead = 'text-[15px] font-black leading-relaxed';
   const today = toLocalDateKey();
   let body: JSX.Element;
@@ -63,7 +59,7 @@ export function PactPanel({ partnerId, partnerName, isConfidant, surface = 'defa
       <>
         <p className="text-[14px] leading-relaxed">约好一件事各自去做：每天打卡，或者截止日前各完成一次。</p>
         <p className={sub}>{isConfidant ? '同一天两人都完成，亲密度 +1。' : '互相看得到进度，没完成可以催一下。'}</p>
-        <button type="button" onClick={() => setProposeOpen(true)} className={MAIN}>{proposeLabel}</button>
+        <button type="button" onClick={() => setProposeOpen(true)} className={MAIN}>发起一起进步</button>
       </>
     );
   } else if (pact.status === 'pending') {
@@ -130,7 +126,7 @@ export function PactPanel({ partnerId, partnerName, isConfidant, surface = 'defa
   }
 
   return (
-    <div className={surface === 'night' ? 'text-[#f5e6ff]' : ''}>
+    <div>
       {body}
       <FormError>{error}</FormError>
       <PactProposeModal open={proposeOpen} onClose={() => setProposeOpen(false)} partnerId={partnerId} partnerName={partnerName} isConfidant={isConfidant} />

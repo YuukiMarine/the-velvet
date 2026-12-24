@@ -72,4 +72,4 @@ html:not(.dark) .vs-neutral.vs-final .ri-body { --ri-lit: #96660a; } .vs-neutral
 
 /* 矮屏：画压矮，选项不用滚就够得着 */
 @media (max-height: 720px) { .ri-pic[class] { height: 188px; } .ri-foe[class] { width: 184px; margin-left: -92px; } }
-@media (max-height: 600px) { .ri-pic[class] { height: 132px; } .ri-foe[class] { width: 138px; margin-left: -69px; } .ri-view .ly-goal > div { display: none; } .ri-body > * + *, .ri-ask > * + * { margin-top: 10px; } }
+@media (max-height: 600px) { .ri-pic[class] { height: 104px; } .ri-foe[class] { width: 112px; margin-left: -56px; } .ri-view .ly-goal > div { display: none; } .ri-body > * + *, .ri-ask > * + * { margin-top: 10px; } }

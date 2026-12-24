@@ -22,8 +22,8 @@ import { copyText, useT } from '@/i18n/core';
 import { fitPx } from '@/components/cheer/fit';
 import { Tiles } from '@/components/cheer/p5';
 import { Butterfly } from '@/components/hero/Butterfly';
+import { HeroFace } from '@/components/hero/Hero';
 import { MyFace } from '@/components/hero/MyFace';
-import { CatSilhouetteIcon } from '@/components/Navigation';
 import { P5AttrGlyph } from '@/components/p5r/kit';
 import { usePackImage } from '@/themepack/runtime';
 import { Plate } from '@/ui/dialog/Plate';
@@ -199,7 +199,7 @@ export const BattleView = (p: BattleViewProps) => {
       <AnimatePresence>
         {p.note && (
           <motion.div key={p.note} role="status" className="bt-nav" initial={{ x: '104%' }} animate={{ x: 0 }} exit={{ x: '104%' }} transition={{ duration: 0.2, ease: [0.2, 0.8, 0.3, 1] }}>
-            <i aria-hidden>{t('battle.support')}</i><p>{p.note}</p>{art && <span aria-hidden><CatSilhouetteIcon className="bt-nav-face" /></span>}
+            <i aria-hidden>{t('battle.support')}</i><p>{p.note}</p>{art && <span aria-hidden><HeroFace skin={art} className="bt-nav-face" /></span>}
           </motion.div>
         )}
       </AnimatePresence>

@@ -72,6 +72,7 @@ const modeVars = (set: ColorSet, dark: boolean): string[] => {
     // !important：自定义主题色是写在 <html style> 上的内联变量，不加就压不住它
     `--color-primary:${r.accent}!important`,
     `--color-primary-rgb:${spaceTriplet(r.accent)}!important`,
+    `--color-primary-list:${commaTriplet(r.accent)}!important`,
     `--color-secondary:${r.accent2}!important`,
     `--ui-bg:${r.stage}`, `--ui-surface:${r.surface}`, `--ui-surface-ink:${r.ink}`, `--ui-paper:${r.surface}`,
     `--ui-ink:${r.ink}`, `--ui-muted:${r.muted}`, `--ui-line:${r.line}`, `--ui-danger:${r.danger}`,

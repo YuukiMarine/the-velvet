@@ -488,10 +488,11 @@ export const Dashboard = () => {
   const themeForFit = useAppStore(s => s.user?.theme);
   const copyVersion = useCopyVersion(); // 主题包换了名字也要重量
   useEffect(() => {
-    const fit = () => fitOneLine(p4TitleRef.current, { min: 24, baseFontSize: 46 });
+    const fit = () => fitOneLine(p4TitleRef.current, { min: 24, baseFontSize: 46, twoLines: true });
     fit();
     window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
+    document.fonts?.addEventListener?.('loadingdone', fit); // 标题字体是后到的，到了再量一次
+    return () => { window.removeEventListener('resize', fit); document.fonts?.removeEventListener?.('loadingdone', fit); };
   }, [themeForFit, copyVersion]);
   // 逐字段订阅（v2.6.5 性能整改 A2）：原来是一句无选择器的 useAppStore()，
   // 于是订阅目标是**整个 state 对象**——setState 每次都换新对象，任何一次写入
@@ -615,7 +616,7 @@ export const Dashboard = () => {
           <DateCard className="p4-onlight !absolute right-0 top-0 z-[1]" />
           <h1
             ref={p4TitleRef}
-            // 不再 break-words：宁可缩小也不折行（见上面的 fitOneLine effect）
+            // 不再 break-words：宁可缩小也不折行；只有主题包换成很长的名字、缩到 24px 还放不下才折两行（见上面的 fitOneLine effect）
             data-vt="title"
             className="relative w-[62%] whitespace-nowrap text-[46px] font-black leading-[1.05] tracking-tight text-[#131313]"
             style={{ fontFamily: 'var(--p4-display-font, serif)' }}

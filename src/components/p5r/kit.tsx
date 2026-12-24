@@ -19,7 +19,7 @@ import { motion } from 'motion/react';
 import { useBoldness } from '@/utils/boldness';
 import { useAppStore } from '@/store';
 import { bgAnimOn } from '@/ui/bgAnim';
-import { fitPx } from '@/components/cheer/fit';
+import { fitPx, fold } from '@/components/cheer/fit';
 import { copyText, useCopyVersion } from '@/i18n/core';
 
 export const P5R = {
@@ -491,12 +491,14 @@ const TILE_DY = [0, 7, 2, 9, 4, 8];
 /** 一块瓷砖几个字宽：中文是方块，拉丁字母按胖瘦给，不然换成英文以后全是空边、字被挤得很小 */
 const tileEm = (ch: string) => (ch.codePointAt(0)! > 0x2e7f ? 1.24 : /[MWmw]/.test(ch) ? 1.2 : /[Iijlft1!.,:'’]/.test(ch) ? 0.7 : /[A-Z0-9&]/.test(ch) ? 0.98 : ch === ' ' ? 0.36 : 0.86);
 
-export const P5Collage = ({ tiles, size = 52, gap = 5, wide, className, delay = 0 }: {
+export const P5Collage = ({ tiles, size = 52, gap = 5, wide, rows = 1, className, delay = 0 }: {
   tiles: CollageTile[];
   size?: number;
   gap?: number;
   /** 换了词以后最多能占多宽；不给就还是原来几块的宽度（右边有别的东西的标题用） */
   wide?: number;
+  /** 换了词以后最多排几行：一行里字会缩得看不清时才折，英文在空格处折 */
+  rows?: number;
   className?: string;
   delay?: number;
 }) => {
@@ -504,41 +506,53 @@ export const P5Collage = ({ tiles, size = 52, gap = 5, wide, className, delay = 
   useCopyVersion();
   // 主题包把这个词改了：字数多半对不上，沿用原来几块的配色和歪法往下轮，字多就缩一点，不超出 wide
   const word = tiles.map((t) => t.ch).join(''), shown = copyText(word), swapped = shown !== word;
+  let lines = [tiles], k = 1;
   if (swapped) {
-    const chars = Array.from(shown), room = Math.max(wide ?? 0, tiles.length * size * 1.24 + (tiles.length - 1) * gap);
-    size = Math.min(size, (room - (chars.length - 1) * gap) / chars.reduce((sum, ch) => sum + tileEm(ch), 0));
-    tiles = chars.map((ch, i) => ({ ...tiles[i % tiles.length], ch }));
+    const room = Math.max(wide ?? 0, tiles.length * size * 1.24 + (tiles.length - 1) * gap), words = shown.trim().split(/\s+/);
+    const fit = (text: string) => { const cs = Array.from(text); return (room - (cs.length - 1) * gap) / cs.reduce((sum, ch) => sum + tileEm(ch), 0); };
+    let parts = [shown], px = Math.min(size, fit(shown));
+    if (px < size * 0.6) for (const cand of [fold(shown), words.length === 3 ? words : null]) {
+      if (!cand || cand.length > rows) continue;
+      const next = Math.min(size * (cand.length === 2 ? 0.72 : 0.6), ...cand.map(fit));
+      if (next > px * 1.15) { px = next; parts = cand; }
+    }
+    let n = 0;
+    lines = parts.map((part) => Array.from(part).map((ch) => ({ ...tiles[n++ % tiles.length], ch })));
+    k = Math.max(0.5, px / size); size = px;
   }
+  const row = (list: CollageTile[], first: number) => list.map((t, j) => {
+    const i = first + j, d = TILE_DEFAULTS[i % TILE_DEFAULTS.length];
+    const s = size * (t.scale ?? 1);
+    if (swapped && t.ch === ' ') return <span key={`gap-${i}`} style={{ width: s * tileEm(' ') }} />;
+    return (
+      <motion.span
+        key={`${t.ch}-${i}`}
+        className="inline-flex shrink-0 select-none items-center justify-center font-black"
+        initial={anim ? { scale: 1.7, opacity: 0, rotate: (t.rot ?? TILE_ROT[i % TILE_ROT.length]) * 3 } : false}
+        animate={{ scale: 1, opacity: 1, rotate: t.rot ?? TILE_ROT[i % TILE_ROT.length] }}
+        transition={{ type: 'spring', stiffness: 520, damping: 26, delay: delay + i * 0.06 }}
+        style={{
+          width: s * (swapped ? tileEm(t.ch) : 1.24),
+          height: s * 1.24,
+          marginTop: (t.dy ?? TILE_DY[i % TILE_DY.length]) * k,
+          fontSize: s,
+          lineHeight: 1,
+          fontFamily: P5_TITLE_FONT,
+          background: t.bg ?? d.bg,
+          color: t.fg ?? d.fg,
+          border: `${3 * k}px solid ${P5R.ink}`,
+          boxShadow: `0 0 0 ${3 * k}px ${P5R.paper}, ${6 * k}px ${7 * k}px 0 #000000`,
+        }}
+      >
+        {t.ch}
+      </motion.span>
+    );
+  });
+  if (lines.length === 1) return <div className={`flex items-start ${className ?? ''}`} style={{ gap }}>{row(lines[0], 0)}</div>;
+  let at = 0;
   return (
-    <div className={`flex items-start ${className ?? ''}`} style={{ gap }}>
-      {tiles.map((t, i) => {
-        const d = TILE_DEFAULTS[i % TILE_DEFAULTS.length];
-        const s = size * (t.scale ?? 1);
-        if (swapped && t.ch === ' ') return <span key={`gap-${i}`} style={{ width: s * tileEm(' ') }} />;
-        return (
-          <motion.span
-            key={`${t.ch}-${i}`}
-            className="inline-flex shrink-0 select-none items-center justify-center font-black"
-            initial={anim ? { scale: 1.7, opacity: 0, rotate: (t.rot ?? TILE_ROT[i % TILE_ROT.length]) * 3 } : false}
-            animate={{ scale: 1, opacity: 1, rotate: t.rot ?? TILE_ROT[i % TILE_ROT.length] }}
-            transition={{ type: 'spring', stiffness: 520, damping: 26, delay: delay + i * 0.06 }}
-            style={{
-              width: s * (swapped ? tileEm(t.ch) : 1.24),
-              height: s * 1.24,
-              marginTop: t.dy ?? TILE_DY[i % TILE_DY.length],
-              fontSize: s,
-              lineHeight: 1,
-              fontFamily: P5_TITLE_FONT,
-              background: t.bg ?? d.bg,
-              color: t.fg ?? d.fg,
-              border: `3px solid ${P5R.ink}`,
-              boxShadow: `0 0 0 3px ${P5R.paper}, 6px 7px 0 #000000`,
-            }}
-          >
-            {t.ch}
-          </motion.span>
-        );
-      })}
+    <div className={`flex flex-col items-start ${className ?? ''}`} style={{ gap: gap * 2 }}>
+      {lines.map((list, r) => { const first = at; at += list.length; return <div key={r} className="flex items-start" style={{ gap, marginLeft: [0, 12, 4][r % 3] }}>{row(list, first)}</div>; })}
     </div>
   );
 };

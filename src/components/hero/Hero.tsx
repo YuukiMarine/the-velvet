@@ -6,7 +6,7 @@ import type { ComponentProps } from 'react';
 import { usePackImage } from '@/themepack/runtime';
 import { Butterfly } from './Butterfly';
 import { Dagger } from './Dagger';
-import { Telly } from './Telly';
+import { Telly, TvFace } from './Telly';
 
 type Slot = 'hero.bust' | 'hero.menu' | 'hero.stand';
 /** pic：换成包里的图时用这个类摆（图是竖的，摆法往往和自己画的那件不一样）；不给就摆在同一个位置。box：画在别的 svg 里时，包里的图占哪一块 */
@@ -21,3 +21,9 @@ const Pic = ({ slot, src, className, style, box }: { slot: Slot; src: string; cl
 export const TellyHero = ({ slot, pic, box, ...rest }: Own & ComponentProps<typeof Telly>) => { const src = usePackImage(slot); return src ? <Pic slot={slot} src={src} className={pic ?? rest.className} style={rest.style} box={box} /> : <Telly {...rest} />; };
 export const FlyHero = ({ slot, pic, box, ...rest }: Own & ComponentProps<typeof Butterfly>) => { const src = usePackImage(slot); return src ? <Pic slot={slot} src={src} className={pic ?? rest.className} style={rest.style} box={box} /> : <Butterfly {...rest} />; };
 export const DaggerHero = ({ slot, pic, box, ...rest }: Own & ComponentProps<typeof Dagger>) => { const src = usePackImage(slot); return src ? <Pic slot={slot} src={src} className={pic ?? rest.className} style={rest.style} box={box} /> : <Dagger {...rest} />; };
+/** 支援条、完成条上那一小块脸：蓝蝶、小电视里的黑框眼镜、短刀。data-own = 自己画的（摆法和包里的竖图不一样） */
+export const HeroFace = ({ skin, className }: { skin: 'p3' | 'p4' | 'p5'; className?: string }) => {
+  const src = usePackImage('hero.bust');
+  if (src) return <Pic slot="hero.bust" src={src} className={className} />;
+  return skin === 'p4' ? <TvFace data-own="" className={className} /> : skin === 'p3' ? <Butterfly data-own="" halo={9} className={className} /> : <Dagger data-own="" halo={16} className={className} />;
+};

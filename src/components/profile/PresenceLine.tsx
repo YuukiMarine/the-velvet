@@ -5,7 +5,7 @@
  *                               3 秒或点一下「快速渐变」切到等级，再 3 秒切回来；没状态只显示等级
  *   GoalLine                   「TARGET 「背完 3000 词」 还有 12 天 · 60%」
  *
- * 颜色：GoalLine 不传 colors 走 tailwind 明暗色；固定深色底（好友名片、专辑墙卡背）传一套 colors。
+ * 颜色：GoalLine 不传 colors 走 tailwind 明暗色；固定深色底（专辑墙卡背）传一套 colors。
  */
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { IconMark } from '@/ui/Mark';
@@ -20,13 +20,6 @@ export interface PresenceColors {
   sub: string;
   accent: string;
 }
-
-/** 好友名片（固定深紫底）用的一套 */
-export const PRESENCE_NIGHT: PresenceColors = {
-  ink: '#f5e6ff',
-  sub: '#a89dc0',
-  accent: '#c4b5fd',
-};
 
 /** 状态 ⇄ 等级的切换间隔 */
 const SWAP_MS = 3000;

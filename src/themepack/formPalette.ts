@@ -70,7 +70,9 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--fb-font': 'initial',
       '--p3r-on': '#ffffff',
       '--p3r-solid': '#1b57ff',
+      '--p3r-lit': '#35d1e8',
       '--p3-dim': '2 4 50',
+      '--color-primary-list': '59, 130, 246',
       '--hb-a': '#effdff',
       '--hb-b': '#b6f2ff',
       '--hb-c': '#4fd8ff',
@@ -226,6 +228,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--p3nav-water-filter': 'brightness(0.34) saturate(0.72)',
       '--p3r-wash': '24, 48, 90',
       '--p3r-cyan-rgb': '53, 224, 184',
+      '--p3r-blue-rgb': '62, 207, 142',
       '--p3r-sheet-grad': 'linear-gradient(178deg, #0d1b36 0%, #0a1530 60%, #081226 100%)',
       '--fc-scheme': 'dark',
       '--fc-on-paint': '#e9f6f1',
@@ -237,6 +240,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--fc-arrow': 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 14 9\'%3E%3Cpath d=\'M0 0h14L7 9z\' fill=\'%23ffffff\'/%3E%3C/svg%3E") right 16px center / 12px 8px no-repeat',
       '--p3r-on': '#04231a',
       '--p3r-solid': '#14805c',
+      '--p3r-lit': '#9dffe0',
       '--p3-dim': '1 14 18',
     } },
     { at: ':is(.p3-sea .lk, .lk.p3-sea)', dark: false, vars: {
@@ -4133,6 +4137,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
     } },
     { at: '[data-form="p4"] .me-root', dark: false, vars: {
       '--me-ink': '#1b1812',
+      '--me-star': 'var(--p4-orange, #f9a11b)',
       '--me-on': '#2d2a25',
       '--me-off': 'rgba(45, 42, 37, .2)',
       '--me-chip': '#2d2a25',
@@ -4142,6 +4147,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
     } },
     { at: '[data-form="p4"] .me-root', dark: true, vars: {
       '--me-ink': 'var(--p4-n-ink, #f6efff)',
+      '--me-star': 'var(--p4-n-gold, #f5c76b)',
       '--me-on': 'var(--p4-n-gold, #f5c76b)',
       '--me-off': 'rgba(255, 255, 255, .18)',
       '--me-chip': 'var(--p4-n-gold, #f5c76b)',
@@ -5247,6 +5253,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
     } },
     { at: '[data-form="p5"] .me-root', dark: false, vars: {
       '--me-ink': '#050505',
+      '--me-star': 'var(--p5-red-lit, #d40010)',
       '--me-on': 'var(--p5-red-lit, #d40010)',
       '--me-off': 'rgba(5, 5, 5, .2)',
       '--me-chip': '#050505',

@@ -946,17 +946,20 @@ function hexToRgbTriplet(hex: string): string {
 export function applyCustomThemeColor(hex: string) {
   document.documentElement.style.setProperty('--color-primary', hex);
   document.documentElement.style.setProperty('--color-primary-rgb', hexToRgbTriplet(hex));
+  // 逗号分隔的同一组数：rgba(…, .5) 那种写法只认逗号
+  document.documentElement.style.setProperty('--color-primary-list', hexToRgbTriplet(hex).replace(/ /g, ', '));
   document.documentElement.style.setProperty('--color-secondary', lightenHex(hex));
 }
 
 /**
- * 清掉自定义颜色的内联覆盖，三个变量一起清。以前切出自定义主题时只清了 --color-primary 和
+ * 清掉自定义颜色的内联覆盖，几个变量一起清。以前切出自定义主题时只清了 --color-primary 和
  * --color-secondary，漏了 --color-primary-rgb——而 Tailwind 的 text-primary / bg-primary/10 一族
  * 走的正是 rgb 三元组，于是蓝主题记录页上这些件还披着自定义色（用户上报「一块换颜色」）。
  */
 export function clearCustomThemeColor() {
   document.documentElement.style.removeProperty('--color-primary');
   document.documentElement.style.removeProperty('--color-primary-rgb');
+  document.documentElement.style.removeProperty('--color-primary-list');
   document.documentElement.style.removeProperty('--color-secondary');
 }
 
