@@ -100,7 +100,7 @@ export const BrandTitleReveal = ({ darkMode }: BrandTitleRevealProps) => {
     const ro = new ResizeObserver(() => fitTitle());
     ro.observe(box);
     return () => ro.disconnect();
-  }, [fitTitle]);
+  }, [fitTitle, copyVersion]);
 
   useGSAP(
     () => {
@@ -204,7 +204,9 @@ export const BrandTitleReveal = ({ darkMode }: BrandTitleRevealProps) => {
 
       {/* 主标题容器：relative 供 The Velvet 绝对定位 */}
       <div className="relative inline-block">
+        {/* key：换包、换语言时整个换新的。拆过字的 <h1> 里已经不是 React 那份文字了，原地改只会被 split.revert() 写回旧名字 */}
         <h1
+          key={copyVersion}
           ref={titleRef}
           className={`text-[3.25rem] font-black leading-none ${darkMode ? 'vr-title-dark' : 'vr-title-light'}`}
           // whiteSpace:nowrap 是 fitTitle 的兜底：字号已经量着缩过，这里保证任何情况下

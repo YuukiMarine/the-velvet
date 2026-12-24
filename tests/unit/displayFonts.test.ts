@@ -8,7 +8,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FONT_ALIASES } from '@/themepack/css';
+import { ALIAS_WIDTH, FONT_ALIASES } from '@/themepack/css';
 
 const ROOT = join(__dirname, '../../src');
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => { const p = join(dir, n); return statSync(p).isDirectory() ? walk(p) : /\.(css|tsx?)$/.test(n) ? [p] : []; });
@@ -35,6 +35,11 @@ describe('大字字库', () => {
     }
     // 大字字库一款都不能漏，漏了那一款的字就换不动
     expect(faces.map((f) => /font-family:\s*'(Velvet (?:Blue|Yellow|Red) (?!Text)[^']+)'/.exec(f)?.[1]).filter(Boolean).sort()).toEqual(Object.values(FONT_ALIASES).flatMap((m) => Object.keys(m)).sort());
+  });
+  it('每一款都量过平均字宽：包里的字比它宽多少就缩多少', () => {
+    const names = Object.values(FONT_ALIASES).flatMap((m) => Object.keys(m));
+    expect(Object.keys(ALIAS_WIDTH).sort()).toEqual(names.sort());
+    for (const w of Object.values(ALIAS_WIDTH)) { expect(w).toBeGreaterThan(0.4); expect(w).toBeLessThan(0.8); }
   });
   it('两款后备都声明了，只有最粗一档', () => {
     for (const name of ['Velvet Heavy SC', 'Velvet Heavy Serif SC']) {

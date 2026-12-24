@@ -9,7 +9,7 @@ import { copyText, setPackCopy } from '@/i18n/core';
 import { zhCN } from '@/i18n/zh-CN';
 import type { FontSlot, LayoutSlot, SoundSlot, ThemePack } from './contract';
 import { EXTENDS, PACK_FILE_SUFFIX, RESERVED_PREFIX } from './contract';
-import { FONT_ALIASES, borrowedForms, compilePackCss, darkSetOf, ownForm } from './css';
+import { ALIAS_WIDTH, FONT_ALIASES, borrowedForms, compilePackCss, darkSetOf, ownForm } from './css';
 import { formStage } from './recolor';
 import { isDark } from './color';
 import { BUILTIN_PACKS } from './builtin';
@@ -26,6 +26,9 @@ let sounds = new Map<string, string>();
 let tinted = new Set<string>();
 let faces: FontFace[] = [];
 let blobs: string[] = [];
+/** 第几次换：字体读到一半又换了包，读完的那份就作废 */
+let mounts = 0;
+let fontTurn = 0;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((fn) => fn());
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
@@ -59,6 +62,8 @@ export const packStage = (dark: boolean): { color: string; bar: string; dark: bo
 };
 
 export const usePack = (): ThemePack | null => useSyncExternalStore(subscribe, getActivePack, () => null);
+/** 包里的字体顶替好了就变一次：照字宽排版的地方拿它重新量 */
+export const usePackFonts = (): number => useSyncExternalStore(subscribe, () => fontTurn, () => 0);
 export const usePackForm = (slot: LayoutSlot): ThemeType | null => {
   const read = () => packForm(slot);
   return useSyncExternalStore(subscribe, read, read);
@@ -97,7 +102,17 @@ const unmount = () => {
   faces.forEach((f) => document.fonts?.delete(f));
   blobs.forEach((u) => URL.revokeObjectURL(u));
   faces = []; blobs = []; images = new Map(); sounds = new Map(); tinted = new Set();
+  mounts++;
 };
+
+/** 这款字平均一个字多宽（em）；字库里没有这些字就量不出来，给 0 */
+const widthOf = (family: string, probe: string): number => {
+  const ctx = document.createElement('canvas').getContext('2d');
+  if (!ctx) return 0;
+  const [a, b] = ['monospace', 'serif'].map((spare) => { ctx.font = `100px '${family}', ${spare}`; return ctx.measureText(probe).width; });
+  return a === b ? a / probe.length / 100 : 0;
+};
+const DIGITS = '0123456789', CAPS = `ABCDEFGHIJKLMNOPQRSTUVWXYZ${DIGITS}`;
 
 const mount = (pack: ThemePack, css: string) => {
   unmount();
@@ -112,11 +127,25 @@ const mount = (pack: ThemePack, css: string) => {
   for (const [slot, src] of Object.entries(pack.assets.fonts) as [FontSlot, string][]) {
     if (typeof FontFace === 'undefined') break;
     // 几个名字共用一个地址，用到哪个才读哪个
-    const from = `url(${toUrl(src)})`;
-    const add = (name: string, weight = 'normal') => { const face = new FontFace(name, from, { display: 'swap', weight }); document.fonts.add(face); faces.push(face); return face; };
-    add(`vt-${slot}`).load().catch(() => { /* 字体坏了就用系统字，不影响使用 */ });
-    // 「大号数字，不给就跟 display」：黄频道的数字也一样
-    for (const [name, weight] of Object.entries({ ...FONT_ALIASES[slot], ...(slot === 'display' && !pack.assets.fonts.numeral ? FONT_ALIASES.numeral : {}) })) add(name, weight);
+    const from = `url(${toUrl(src)})`, own = `vt-${slot}`, turn = mounts;
+    const add = (name: string, more: FontFaceDescriptors & { sizeAdjust?: string } = {}) => { const face = new FontFace(name, from, { display: 'swap', ...more }); document.fonts.add(face); faces.push(face); return face; };
+    const stand = (names: Record<string, string>, probe: string) => {
+      const wide = widthOf(own, probe);
+      for (const [name, weight] of Object.entries(names)) {
+        const k = wide ? Math.max(0.6, ALIAS_WIDTH[name] / wide) : 1;
+        if (k > 0.97) { add(name, { weight }); continue; }
+        // 只缩西文和数字；包里带了中文的话，中文照原来的大小
+        add(name, { weight, unicodeRange: 'U+0-2FF', sizeAdjust: `${Math.round(k * 100)}%` });
+        add(name, { weight, unicodeRange: 'U+300-10FFFF' });
+      }
+    };
+    add(own).load().then(() => {
+      if (turn !== mounts) return;
+      stand(FONT_ALIASES[slot], slot === 'numeral' ? DIGITS : CAPS);
+      // 「大号数字，不给就跟 display」：黄频道的数字也一样
+      if (slot === 'display' && !pack.assets.fonts.numeral) stand(FONT_ALIASES.numeral, DIGITS);
+      fontTurn++; emit();
+    }).catch(() => { /* 字体坏了就用原来的字，不影响使用 */ });
   }
 };
 

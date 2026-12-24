@@ -105,6 +105,11 @@ export const FONT_ALIASES: Record<FontSlot, Record<string, string>> = {
   numeral: { 'Velvet Yellow Number': '400 700', 'Velvet Yellow Flare': '700' },
   body: {},
 };
+/** 上面这几款字平均一个字多宽（em）：标题字量的是大写加数字，数字款只量数字。包里的字更宽就按比例缩，免得顶出原来的位置；更窄的不放大 */
+export const ALIAS_WIDTH: Record<string, number> = {
+  'Velvet Blue Display': 0.676, 'Velvet Yellow Display': 0.646, 'Velvet Red Slab': 0.749, 'Velvet Red Narrow': 0.475, 'Velvet Red Fat': 0.747,
+  'Velvet Yellow Number': 0.636, 'Velvet Yellow Flare': 0.514,
+};
 
 /** forms：三套形制的颜色表，用到频道形制时才需要（runtime 按需加载，不进主包） */
 export const compilePackCss = (pack: ThemePack, forms?: typeof FORM_PALETTE): string => {

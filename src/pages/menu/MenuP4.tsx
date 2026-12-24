@@ -10,10 +10,10 @@
  * 9:16 改的：影子从左上斜着拖到右下，下半截的字全落在它身上；队员栏只留自己，放右上。
  */
 import { useState, type CSSProperties } from 'react';
-import { wordEm } from '@/components/cheer/fit';
 import { TellyHero } from '@/components/hero/Hero';
 import { P4Flower, P4Sparkle } from '@/ui/p4Kit';
 import { useT } from '@/i18n/core';
+import { useWordEm } from '@/themepack/wordWidth';
 import { EntryName } from './EntryName';
 import type { MenuFormProps } from './types';
 import './menu-p4.css';
@@ -25,7 +25,7 @@ const ROWS: Array<[x: number, size: number, tone: 'ink' | 'sun']> = [
 const PETALS: Array<[left: number, size: number, sec: number, delay: number]> = [[12, 13, 13, -2], [34, 9, 10, -7], [52, 15, 16, -11], [68, 10, 12, -4], [84, 12, 14, -9], [94, 8, 11, -1]];
 
 export const MenuP4 = ({ entries, selected, profile, gesture, onKey, live, under }: MenuFormProps) => {
-  const t = useT();
+  const t = useT(), wordEm = useWordEm('800 100px "Velvet Yellow Display"');
   const at = Math.max(0, entries.findIndex((e) => e.key === selected)), [first] = useState(selected);
   return (
     <div className="m4" data-low={at > 3 ? '' : undefined} data-end={at === entries.length - 1 ? '' : undefined} data-still={live ? undefined : ''} data-wallpaper={under || undefined}>

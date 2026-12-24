@@ -27,6 +27,7 @@ import { HeroFace } from '@/components/hero/Hero';
 import { MyFace } from '@/components/hero/MyFace';
 import { P5AttrGlyph } from '@/components/p5r/kit';
 import { usePackImage } from '@/themepack/runtime';
+import { useWordEm } from '@/themepack/wordWidth';
 import { Plate } from '@/ui/dialog/Plate';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { IconBolt, IconCase, IconDown, IconEvilEye, IconGuard, IconInsight, IconMask, IconSword, IconUp, SkillGlyph } from '../warKit';
@@ -151,6 +152,9 @@ const useSwapped = (open: boolean, key: string) => {
   return was.swapped;
 };
 
+/** 指令盘上每个大字有多少地方（几个字宽），够原来那四个词站开；主题包换了更长的词就缩着写，不伸出屏幕 */
+const ROOM = { p3: { persona: 4.6, item: 3.9, guard: 3.6, attack: 4.1 }, p4: { persona: 6, item: 6, guard: 3.6, attack: 4.1 }, p5: null, neutral: { persona: 5, item: 5, guard: 5, attack: 5 } };
+
 /** 指令盘的底：张开翅膀的玻璃蝶（换了包里的人就只剩圆盘）/ 带刻度的黄旋钮 / 甩出去的红碎片 */
 const WheelArt = ({ skin }: { skin: 'p3' | 'p4' | 'p5' | 'neutral' }) => {
   const own = usePackImage('hero.stand');
@@ -169,8 +173,8 @@ const WheelArt = ({ skin }: { skin: 'p3' | 'p4' | 'p5' | 'neutral' }) => {
 export const BattleView = (p: BattleViewProps) => {
   const { snap, panel, foeName, attrNames, mask } = p, phase = p.cut ? 'animating' : p.phase;
   const t = useT(), skin = useUiChannel(), root = useStack();
-  const art = skin === 'neutral' ? null : skin, ready = phase === 'waiting', off = p.busy || !ready;
-  const talking = phase === 'intro' || phase === 'animating';
+  const art = skin === 'neutral' ? null : skin, own = usePackImage('hero.stand'), ready = phase === 'waiting', off = p.busy || !ready;
+  const talking = phase === 'intro' || phase === 'animating', wordEm = useWordEm('400 100px "Velvet Blue Display"');
   const word = { command: t('battle.command'), persona: t('battle.persona'), attack: t('battle.attack'), guard: t('battle.guard'), item: t('battle.item') };
   const bars = [[snap.shadowHp, snap.shadowMaxHp], [snap.shadowHp2 ?? snap.shadowMaxHp2, snap.shadowMaxHp2], [snap.shadowHp3 ?? snap.shadowMaxHp3, snap.shadowMaxHp3]].filter((b): b is [number, number] => b[1] !== undefined);
   const now = Math.min(snap.phase, bars.length) - 1, [hp, maxHp] = bars[now] ?? [snap.shadowHp, snap.shadowMaxHp];
@@ -178,13 +182,13 @@ export const BattleView = (p: BattleViewProps) => {
   const weakName = snap.weaknessHidden ? '？？？' : attrNames[snap.weakAttribute];
   const view = ready ? panel : 'command', swapped = useSwapped(view !== 'command', view === 'persona' ? mask.name : view), formWord = t(p.form === 3 ? 'battle.form3' : 'battle.form2');
   const cmds = [
-    { id: 'persona', word: word.persona, note: <>使用技能</>, glyph: <IconMask size={15} />, ok: true, run: () => p.onPanel('persona') },
-    { id: 'item', word: word.item, note: p.help.length ? <>同伴支援 {p.help.length}</> : <>没有支援</>, glyph: <IconCase size={15} />, ok: p.help.length > 0, run: () => p.onPanel('item') },
-    { id: 'guard', word: word.guard, note: snap.defendSpGain > 0 ? <>减半 · +{snap.defendSpGain} SP</> : snap.defendSilence ? <>减半 · 静默</> : <>伤害减半</>, glyph: <IconGuard size={15} />, ok: true, run: p.onGuard },
-    { id: 'attack', word: word.attack, note: <>普攻 {p.basicPower} 伤害</>, glyph: <IconSword size={15} />, ok: true, run: p.onAttack },
+    { id: 'persona' as const, word: word.persona, note: <>使用技能</>, glyph: <IconMask size={15} />, ok: true, run: () => p.onPanel('persona') },
+    { id: 'item' as const, word: word.item, note: p.help.length ? <>同伴支援 {p.help.length}</> : <>没有支援</>, glyph: <IconCase size={15} />, ok: p.help.length > 0, run: () => p.onPanel('item') },
+    { id: 'guard' as const, word: word.guard, note: snap.defendSpGain > 0 ? <>减半 · +{snap.defendSpGain} SP</> : snap.defendSilence ? <>减半 · 静默</> : <>伤害减半</>, glyph: <IconGuard size={15} />, ok: true, run: p.onGuard },
+    { id: 'attack' as const, word: word.attack, note: <>普攻 {p.basicPower} 伤害</>, glyph: <IconSword size={15} />, ok: true, run: p.onAttack },
   ];
   return (
-    <div ref={root} className="bt-root" data-view={view} data-phase={phase} data-shape={p.foeLevel <= 2 ? 'ooze' : p.foeLevel <= 4 ? 'king' : 'lord'} data-struck={p.struck || undefined} data-hard={p.loud || undefined} data-all={(ready && snap.staggerWindow) || undefined}>
+    <div ref={root} className="bt-root" data-view={view} data-phase={phase} data-shape={p.foeLevel <= 2 ? 'ooze' : p.foeLevel <= 4 ? 'king' : 'lord'} data-struck={p.struck || undefined} data-hard={p.loud || undefined} data-packhero={own ? '' : undefined} data-all={(ready && snap.staggerWindow) || undefined}>
       <div className="bt-scene">
         <Hall skin={skin} />
         {phase !== 'defeat' && (
@@ -273,7 +277,7 @@ export const BattleView = (p: BattleViewProps) => {
               <WheelArt skin={skin} />
               {cmds.map((c, i) => (
                 <button key={c.id} type="button" className="bt-cmd" data-c={c.id} disabled={off || !c.ok} onClick={c.run} style={{ '--i': i } as CSSProperties}>
-                  <b style={{ '--w': fitPx(c.word, 150, 25, 0.98) } as CSSProperties}>{art === 'p5' ? <Tiles text={c.word} cls="ch5-row" size={25} /> : c.word}</b><small>{c.note}</small><i aria-hidden>{c.glyph}</i>
+                  <b style={{ '--w': fitPx(c.word, 150, 25, 0.98), '--fit': Math.min(1, (ROOM[skin]?.[c.id] ?? 99) / wordEm(c.word, -0.02)).toFixed(2) } as CSSProperties}>{art === 'p5' ? <Tiles text={c.word} cls="ch5-row" size={25} /> : c.word}</b><small>{c.note}</small><i aria-hidden>{c.glyph}</i>
                 </button>
               ))}
             </div>

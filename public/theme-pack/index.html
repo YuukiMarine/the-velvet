@@ -289,7 +289,7 @@
 <ul>
   <li><code>stage.light</code>、<code>stage.dark</code>：全屏底图。竖图，宽 780 左右就够，画面要淡：上面直接压着字。</li>
   <li><code>logo</code>：宽屏左侧栏上的方形标志。</li>
-  <li><code>hero.bust</code>、<code>hero.stand</code>、<code>hero.menu</code>：主角。默认不是人，是三件东西：蓝频道一只玻璃蝶，黄频道一台戴眼镜的老电视，红频道一把短刀；给了图，三个频道都换成你的人。<code>hero.bust</code> 是正脸半身，用在升级、解锁、总攻击、共战胜利、拔河和换面具的眼神特写里，约 480×570，眼睛放在上面三分之一的正中，特写只露这一条；<code>hero.stand</code> 是全身，站在战场门口和战斗里指令盘的旁边，侧背对着我们、脸朝敌人，约 300×480，脚可以画出底边；<code>hero.menu</code> 是菜单页压着半边画面的那个，竖图，原样摆，不会倒过来。三张都要透明底。</li>
+  <li><code>hero.bust</code>、<code>hero.stand</code>、<code>hero.menu</code>：主角。默认不是人，是三件东西：蓝频道一只玻璃蝶，黄频道一台戴眼镜的老电视，红频道一把短刀；给了图，三个频道都换成你的人。<code>hero.bust</code> 是正脸半身，用在升级、解锁、总攻击、共战胜利、拔河和换面具的眼神特写里，约 480×570，眼睛放在上面三分之一的正中，特写只露这一条；<code>hero.stand</code> 是全身，站在战场门口和战斗里指令盘的旁边，侧背对着我们、脸朝敌人，约 300×480，脚可以画出底边；<code>hero.menu</code> 是菜单页左边的那个，竖图，约 400×900，原样摆，不会倒过来；右边就是一列大字，光束、披风这类东西往左画。三张都要透明底。</li>
   <li><code>icon.…</code>：图标。用 24×24 视框的 SVG，颜色写 <code>currentColor</code>，它就会跟着选中、昼夜自己变。选中时想换一张，另外给一个 <code>.on</code>，比如 <code>icon.menu.on</code>。</li>
   <li><code>tarot.back</code> 和牌面：比例 5∶8，宽 560 左右。</li>
 </ul>
@@ -319,7 +319,7 @@
 <p>PNG、JPEG、WebP、GIF、SVG 都行。SVG 里不能有脚本和外链。</p>
 <h3>字体</h3>
 <!-- auto:fonts --><div class="scroll"><table><thead><tr><th scope="col">字体位</th><th scope="col">用在哪</th></tr></thead><tbody>
-<tr><td><code>display</code></td><td>各页大标题和加粗的大字，也管菜单、战斗、庆祝画面里那些英文大字</td></tr>
+<tr><td><code>display</code></td><td>各页大标题和加粗的大字，也管菜单、战斗、庆祝画面里那些英文大字。西文比原来那款宽的话会自动缩一点，版面不会被顶开</td></tr>
 <tr><td><code>body</code></td><td>正文</td></tr>
 <tr><td><code>numeral</code></td><td>大号数字，不给就跟 display</td></tr>
 </tbody></table></div><!-- /auto -->

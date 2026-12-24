@@ -8,9 +8,9 @@
  * 9:16 改的：队员栏只留自己、并到右上角；词列从中间挪到右边；蝴蝶沉在竖排大字的下面那块空白里，字、蝶、词列各占各的地方；入口名写在大字右侧。
  */
 import type { CSSProperties } from 'react';
-import { wordEm } from '@/components/cheer/fit';
 import { Butterfly } from '@/components/hero/Butterfly';
 import { usePackImage } from '@/themepack/runtime';
+import { useWordEm } from '@/themepack/wordWidth';
 import { Sea } from '@/components/p3r/Sea';
 import { Splash } from '@/components/p3r/Splash';
 import { useT } from '@/i18n/core';
@@ -26,6 +26,7 @@ const ROWS: Array<[x: number, rot: number, tone: number]> = [
 export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live, under }: MenuFormProps) => {
   const t = useT();
   const hero = usePackImage('hero.menu');
+  const wordEm = useWordEm('900 100px "Velvet Blue Display"');
   const at = Math.max(0, entries.findIndex((e) => e.key === selected));
   return (
     <div className="m3" data-still={live ? undefined : ''} data-wallpaper={under || undefined}>
@@ -33,7 +34,7 @@ export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live, under
       {live && <div aria-hidden className="m3-splash"><Splash /></div>}
       <div aria-hidden className="m3-fig">
         <i className="m3-slab" /><i className="m3-band" />
-        <b className="m3-title"><span>{t('menu.title')}</span><small>01</small></b>
+        <b className="m3-title" style={{ '--em': Math.max(2.42, wordEm(t('menu.title').toUpperCase(), -0.06) - 0.02).toFixed(2) } as CSSProperties}><span>{t('menu.title')}</span><small>01</small></b>
         {hero ? <img src={hero} alt="" className="m3-pic" style={{ objectFit: 'contain' }} /> : <div className="m3-fall"><Butterfly className="m3-fly" open={[0.34, 0.6]} data-flap="" /></div>}
       </div>
 

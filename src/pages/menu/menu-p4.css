@@ -11,7 +11,7 @@
 .m4[data-low] .m4-shade { top: calc(var(--u) * -38); }
 .m4-cord { position: absolute; left: calc(var(--u) * -6); top: calc(var(--u) * 186); width: calc(var(--u) * 108); transform-origin: 12% 0; animation: m4-cord .5s .2s cubic-bezier(.2, 1.5, .4, 1) both; }
 .m4-tv { position: absolute; left: calc(var(--u) * -20); top: calc(var(--u) * -14); width: calc(var(--u) * 190); transform: rotate(-11deg); }
-.m4-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-position: 0 0; animation: m4-tv .34s cubic-bezier(.2, 1.4, .4, 1) both; }
+.m4-pic { position: absolute; left: calc(var(--u) * -14); top: calc(var(--u) * -8); width: calc(var(--u) * 158); height: calc(var(--u) * 400); object-fit: contain; object-position: 50% 0; animation: m4-tv .34s cubic-bezier(.2, 1.4, .4, 1) both; }
 .m4-tv[data-first] { animation: m4-tv .34s cubic-bezier(.2, 1.4, .4, 1) both, m4-flat .14s step-end both; }
 .m4-bloom { position: absolute; display: block; transition: left .16s cubic-bezier(.85, 0, .15, 1); }
 .m4-bloom > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }

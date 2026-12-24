@@ -9,6 +9,7 @@
  */
 import { useId, useState } from 'react';
 import { t, useCopyVersion } from '@/i18n/core';
+import { useWordEm } from '@/themepack/wordWidth';
 import { P4Flower } from '@/ui/p4Kit';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
@@ -58,7 +59,9 @@ const P3 = ({ m, pager, act }: PlateSkin) => {
 /** 环里那几圈：从外往里，半径和颜色都照画面量的 */
 const RINGS: [number, string][] = [[276, '--zt-or'], [204, '--zt-pale'], [199, '--zt-gold'], [188, '--zt-hair'], [182, '--zt-or'], [171, '--zt-sun'], [165, '--zt-lemon']];
 const P4 = ({ m, pager, act }: PlateSkin) => {
-  const id = useId().replace(/[^a-z0-9]/gi, ''), word = t('menu.statistics.word');
+  const id = useId().replace(/[^a-z0-9]/gi, ''), word = t('menu.statistics.word'), em = useWordEm('400 100px "Velvet Yellow Display"');
+  // 环上的大字：左边到屏幕边、右边到那朵花为止。词长了就缩，再往左让一点
+  const arc = Math.min(88, 312 / em(word));
   // 「累计点数 11740」和「NEXT 灵巧 120」挤在同一行：名字长了就把 NEXT 摞到名字上面，再不够才缩字
   const room = 174 - emOf(t('stat.points')) * 11 - 13.4 * String(m.points).length - 11.6 * String(m.next ?? '').length, two = !!m.nextName && emOf(`${t('stat.next')} ${m.nextName}`, 0.72) * 10.5 > room, who = two ? trim(m.nextName!, room / 7.5, 0.72) : m.nextName;
   return (
@@ -66,7 +69,7 @@ const P4 = ({ m, pager, act }: PlateSkin) => {
       <svg aria-hidden className="zt4-art" viewBox="0 0 390 420">
         <defs><clipPath id={`c${id}`}><circle cx="195" cy="266" r="161" /></clipPath><path id={`a${id}`} d="M-14 266A209 209 0 0 1 404 266" /></defs>
         <g className="zt4-rings">{RINGS.map(([r, c]) => <circle key={r} cx="195" cy="266" r={r} fill={`var(${c})`} />)}</g>
-        <g className="zt4-word"><text fontSize={Math.min(88, 420 / Math.max(2.4, word.length * 0.52))}><textPath href={`#a${id}`} startOffset="50%" textAnchor="middle">{word}</textPath></text></g>
+        <g className="zt4-word"><text fontSize={arc}><textPath href={`#a${id}`} startOffset={arc < 88 ? '47.5%' : '50%'} textAnchor="middle">{word}</textPath></text></g>
         <g clipPath={`url(#c${id})`}><g transform="rotate(-8 195 266)" className="zt4-slab">
           <rect x="24" y="184" width="342" height="116" fill="var(--zt-dark)" /><path d="M366 184V300H300C332 270 344 226 336 184Z" fill="var(--zt-dark2)" /><path d="M24 184h52C46 212 36 256 44 300H24Z" fill="var(--zt-dark2)" />
           <rect x="24" y="312" width="342" height="130" fill="var(--zt-cream)" />

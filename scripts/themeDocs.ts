@@ -20,7 +20,7 @@ const table = (head: string[], rows: string[][]): string =>
   `<div class="scroll"><table><thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>\n${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('\n')}\n</tbody></table></div>`;
 
 const DOMAIN_NOTES: Record<typeof DOMAINS[number], string> = { battle: '战场', bond: '羁绊', gold: '塔罗、成就用的金色' };
-const FONT_NOTES: Record<typeof FONT_SLOTS[number], string> = { display: '各页大标题和加粗的大字，也管菜单、战斗、庆祝画面里那些英文大字', body: '正文', numeral: '大号数字，不给就跟 display' };
+const FONT_NOTES: Record<typeof FONT_SLOTS[number], string> = { display: '各页大标题和加粗的大字，也管菜单、战斗、庆祝画面里那些英文大字。西文比原来那款宽的话会自动缩一点，版面不会被顶开', body: '正文', numeral: '大号数字，不给就跟 display' };
 const SOUND_NOTES: Record<typeof SOUND_SLOTS[number], string> = { theme_switch: '换主题', nav: '点底部栏', success: '完成一件事', level: '升级' };
 const NAV_NOTES: Record<typeof NAV_ICON_IDS[number], string> = {
   dashboard: '首页', actions: '行动', todos: '任务', activities: '记录', cooperation: '羁绊', menu: '菜单', ledger: '记账', trial: '试炼',
