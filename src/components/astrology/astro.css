@@ -94,13 +94,13 @@ html.dark .bd-p3.ar-board { --bd3-board: #021113; --ar-strip: #0a3a3a; --ar-rule
 :root[data-ui-channel="p3"] .ar .lk { --lr-strip: var(--ar-strip); --lr-rule: var(--ar-rule); }
 .ar-p3 { --ar-hot: var(--rt-lit); --ar-key: var(--ar-strip, var(--rt-e)); --ar-key-ink: #ffffff; --ar-shade: 0 12px 24px rgba(0, 0, 40, .42); --ar-lit: 0 0 0 2.5px #ffffff, 0 0 34px 7px var(--rt-suit); }
 .ar-p3 .ar-ring { color: var(--rt-lit); } .ar-p3 .ar-tag { color: #ffffff; font-style: italic; } .ar-p3 .ar-seat[data-state="on"] .ar-tag { color: var(--rt-lit); }
-.ar-p3 .ar-no { background: var(--rt-lit); color: var(--rt-on); font-family: "Velvet Blue Display", sans-serif; font-weight: 400; clip-path: polygon(16% 0, 100% 0, 84% 100%, 0 100%); }
+.ar-p3 .ar-no { background: var(--rt-lit); color: var(--rt-on); font-family: "Velvet Blue Display", "Velvet Heavy SC", sans-serif; font-weight: 400; clip-path: polygon(16% 0, 100% 0, 84% 100%, 0 100%); }
 .ar-p3 .ar-slip { background: #ffffff; color: var(--rt-on); clip-path: polygon(0 0, 100% 0, 100% 92%, 50% 100%, 0 92%); } .ar-p3 .ar-slip::after { content: ""; position: absolute; left: calc(var(--u) * 4); right: calc(var(--u) * 4); bottom: calc(var(--u) * 13); height: calc(var(--u) * 3); background: var(--rt-lit); }
 .ar-p3 .ar-keys > b { clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); font-style: italic; }
 
 /* 牌整张站在斜边下面，不顶出去 */
 .ar-p3 .ar-top { padding-top: calc(var(--u) * 43); } .ar-p3 .ar-top[data-low] { padding-top: calc(var(--u) * 62); } .ar-p3 .ar-read > .ar-top { padding-top: 0; } .ar-p3 .ar-files { padding-top: calc(var(--u) * 78); }
-.ar-p3 .ar-file .ar-left b { font: 400 italic 27px/1 "Velvet Blue Display", sans-serif; } .ar-p3 .ar-head > i { clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+.ar-p3 .ar-file .ar-left b { font: 400 italic 27px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; } .ar-p3 .ar-head > i { clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
 
 /* ── 黄 ── */
 .ar-p4 .ar-scene { background: linear-gradient(180deg, transparent, var(--rt-c) calc(var(--u) * 60), var(--rt-b) 46%, var(--rt-d) 82%, var(--rt-b)); -webkit-mask-image: linear-gradient(180deg, transparent, #000 calc(var(--u) * 56), #000 calc(var(--u) * 430), transparent calc(var(--u) * 590)); mask-image: linear-gradient(180deg, transparent, #000 calc(var(--u) * 56), #000 calc(var(--u) * 430), transparent calc(var(--u) * 590)); }
@@ -121,7 +121,7 @@ html.dark .ar-p4 { --ar-hot: #ffd75e; --ar-key: #150b33; --ar-key-ink: #ffe45c; 
 /* 牌铺成一排、两排的时候，背后那枚大星会从牌缝里戳出来，收掉；牌离页头远一点 */
 .ar-p5 .ar-top[data-low] { padding-top: calc(var(--u) * 8); } .ar-p5 .ar-top[data-low=""] .ar-spin { display: none; } .ar-p5 .ar-spin { transform: scale(calc(var(--h) / 370 * var(--un))); }
 .ar-p5 .ar-ring { color: #ffffff; } .ar-p5 .ar-tag { background: #000000; color: #ffffff; font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; clip-path: polygon(3% 0, 100% 8%, 97% 100%, 0 92%); } .ar-p5 .ar-seat[data-state="on"] .ar-tag { background: var(--rt-red); }
-.ar-p5 .ar-no { background: #ffffff; color: #000000; font-family: "Velvet Red Fat", "Velvet Sans SC", sans-serif; font-weight: 400; clip-path: polygon(8% 0, 100% 12%, 90% 100%, 0 88%); }
+.ar-p5 .ar-no { background: #ffffff; color: #000000; font-family: "Velvet Red Fat", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; font-weight: 400; clip-path: polygon(8% 0, 100% 12%, 90% 100%, 0 88%); }
 .ar-p5 .ar-slip { background: var(--ar-slip); color: var(--ar-slip-ink); transform: rotate(5deg); clip-path: polygon(4% 2%, 100% 0, 96% 98%, 0 100%); font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; } .ar-p5 .ar-slip::before { background: #000000; }
 .ar-p5 .ar-in { padding: 5px 4px 9px; } .ar-p5 .ar-keys > b { clip-path: polygon(3px 0, 100% 2px, calc(100% - 3px) 100%, 0 calc(100% - 2px)); } .ar-p5 .ar-keys > b:nth-child(3n + 1) { background: var(--rt-red); }
 

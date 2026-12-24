@@ -332,11 +332,12 @@ export const BattleView = (p: BattleViewProps) => {
   );
 };
 
-/** 蹦出来的数字：落点按编号错开，不叠在一起 */
+/** 蹦出来的数字：落点按编号错开，不叠在一起。一位一位地来（动作在 battle.css 里按频道分）：P3R 一格一位弹出来，P4R 从大字中间往下掉，P5R 从小长到大。
+ *  描边画在每一位自己的底层，后一位的边不会啃掉前一位 */
 const Hit = ({ hit, art, mine }: { hit: BattleHit; art: 'p3' | 'p4' | 'p5' | null; mine?: boolean }) => (
   <motion.b
     aria-hidden className="bt-hit" data-hot={hit.hot || undefined} data-heal={hit.heal || undefined} data-mine={mine || undefined} data-n={hit.value}
     style={{ '--hx': `${(mine ? 20 : 34) + ((hit.id * 37) % 28)}%`, '--hn': String(hit.value).length, rotate: art === 'p5' ? ((hit.id * 29) % 23) - 11 : art === 'p4' ? -4 : 0 } as MotionStyle}
-    initial={{ opacity: 0, scale: hit.hot ? 2.2 : 1.6, y: 0 }} animate={{ opacity: [0, 1, 1, 1, 0], scale: 1, y: [0, 0, -4, -8, -30] }} exit={{ opacity: 0 }} transition={{ duration: 1.25, times: [0, 0.07, 0.3, 0.74, 1], scale: { duration: 0.12 } }}
-  >{hit.heal ? `+${hit.value}` : hit.value}</motion.b>
+    initial={{ y: 0 }} animate={{ opacity: [1, 1, 0], y: [0, 0, -4, -8, -30] }} exit={{ opacity: 0 }} transition={{ duration: 1.25, times: [0, 0.16, 0.36, 0.74, 1], opacity: { duration: 1.25, times: [0, 0.74, 1] } }}
+  >{Array.from(`${hit.heal ? '+' : ''}${hit.value}`).map((c, i) => <i key={i} data-d={c} style={{ '--i': i } as CSSProperties}>{c}</i>)}</motion.b>
 );

@@ -36,7 +36,7 @@ button.rk-card:active { scale: .96; }
 
 /* ── P3R：COMMU 详情那一屏 ── */
 [data-form="p3"] .rk { --rk3-ink: #04050c; --rk3-face: #ffffff; --rk-on: var(--rk3-ink); --rk-off: #d6d9e2; display: block; height: 230px; overflow: hidden; color: var(--rk3-ink); }
-[data-form="p3"] .rk-word { position: absolute; left: 0; top: 0; width: 260px; height: 46px; overflow: visible; fill: var(--rk3-face); font-family: "Velvet Blue Display", sans-serif; font-style: italic; letter-spacing: -.045em; }
+[data-form="p3"] .rk-word { position: absolute; left: 0; top: 0; width: 260px; height: 46px; overflow: visible; fill: var(--rk3-face); font-family: "Velvet Blue Display", "Velvet Heavy SC", sans-serif; font-style: italic; letter-spacing: -.045em; }
 [data-form="p3"] .rk > :is(.rk-line, .rk-bg) { display: block; position: absolute; left: 0; height: 140px; clip-path: polygon(0 0, 100% 0, calc(100% - 27px) 100%, 0 100%); }
 [data-form="p3"] .rk > .rk-line { right: 78px; top: 58px; background: rgb(var(--p3-dim) / .5); }
 [data-form="p3"] .rk > .rk-bg { right: 88px; top: 46px; background: var(--rk3-face); }
@@ -44,15 +44,15 @@ button.rk-card:active { scale: .96; }
 [data-form="p3"] .rk-tag { position: absolute; left: 20px; right: 190px; top: 54px; display: grid; place-items: center; height: 50px; color: var(--rk3-face); font: 700 18px/1.2 "Velvet Serif SC", serif; letter-spacing: .08em; white-space: nowrap; }
 [data-form="p3"] .rk-ar { display: block; }
 [data-form="p3"] .rk-ar::before { content: ""; position: absolute; left: 15px; top: 103px; width: 96px; height: 24px; background: var(--rk3-ink); clip-path: polygon(0 0, 100% 0, 14% 100%); }
-[data-form="p3"] .rk-ar small { position: absolute; left: 24px; top: 101px; color: var(--rk3-face); font: 400 italic 13px/1 "Velvet Blue Display", sans-serif; transform: rotate(-13deg); }
-[data-form="p3"] .rk-ar b { position: absolute; left: 50px; top: 119px; font: 400 italic min(35px, calc(var(--rk-room, 128px) / var(--em)))/1 "Velvet Blue Display", sans-serif; letter-spacing: -.03em; white-space: nowrap; }
+[data-form="p3"] .rk-ar small { position: absolute; left: 24px; top: 101px; color: var(--rk3-face); font: 400 italic 13px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; transform: rotate(-13deg); }
+[data-form="p3"] .rk-ar b { position: absolute; left: 50px; top: 119px; font: 400 italic min(35px, calc(var(--rk-room, 128px) / var(--em)))/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; letter-spacing: -.03em; white-space: nowrap; }
 [data-form="p3"] .rk[data-wide] { --rk-room: 114px; }
-[data-form="p3"] .rk-no { position: absolute; right: 125px; top: 85px; display: flex; align-items: baseline; gap: 5px; color: inherit; font: 400 italic 16px/1 "Velvet Blue Display", sans-serif; }
+[data-form="p3"] .rk-no { position: absolute; right: 125px; top: 85px; display: flex; align-items: baseline; gap: 5px; color: inherit; font: 400 italic 16px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; }
 [data-form="p3"] .rk-no small { font-size: 17px; opacity: 1; }
 [data-form="p3"] .rk-no b { font-size: 110px; font-weight: inherit; line-height: .9; letter-spacing: -.05em; text-shadow: 4px 0 0 var(--rk3-face), -4px 0 0 var(--rk3-face), 0 4px 0 var(--rk3-face), 0 -4px 0 var(--rk3-face), 3px 3px 0 var(--rk3-face), 3px -3px 0 var(--rk3-face), -3px 3px 0 var(--rk3-face), -3px -3px 0 var(--rk3-face); }
 [data-form="p3"] [data-wide] .rk-no { top: 109px; } [data-form="p3"] [data-wide] .rk-no b { font-size: 73px; }
 [data-form="p3"] .rk-bar { position: absolute; left: 20px; top: 166px; width: 114px; } [data-form="p3"] .rk[data-wide] .rk-bar { width: 96px; }
-[data-form="p3"] .rk-nx { position: absolute; left: 22px; top: 207px; display: flex; align-items: baseline; gap: 6px; color: var(--rk3-face); font: 400 italic 14px/1 "Velvet Blue Display", sans-serif; }
+[data-form="p3"] .rk-nx { position: absolute; left: 22px; top: 207px; display: flex; align-items: baseline; gap: 6px; color: var(--rk3-face); font: 400 italic 14px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; }
 [data-form="p3"] .rk-nx small { font-size: 15px; opacity: 1; }
 [data-form="p3"] .rk-nx b { color: var(--p3r-cyan); font-size: 27px; font-weight: inherit; letter-spacing: -.02em; }
 [data-form="p3"] .rk > .rk-card { position: absolute; right: 9px; top: 28px; transform: rotate(9deg) scale(.95); filter: drop-shadow(-7px 9px 0 rgb(var(--p3-dim) / .45)); }
@@ -61,11 +61,11 @@ button.rk-card:active { scale: .96; }
 [data-form="p3"] .rk-abs { gap: 6px; }
 [data-form="p3"] .rk-abs li { border-radius: 0; background: rgb(var(--p3-dim) / .3); color: #fff; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
 [data-form="p3"] .rk-abs li:nth-child(odd) { background: rgb(var(--p3-dim) / .5); }
-[data-form="p3"] .rk-lv { border-radius: 0; background: #12122c; color: var(--p3r-cyan); font: 400 italic 21px/1 "Velvet Blue Display", sans-serif; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+[data-form="p3"] .rk-lv { border-radius: 0; background: #12122c; color: var(--p3r-cyan); font: 400 italic 21px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
 [data-form="p3"] .rk-lv b { font-weight: inherit; }
 [data-form="p3"] .rk-abs li[data-state="next"] .rk-lv { background: var(--fb-go, #fff); color: var(--fb-go-ink); }
 [data-form="p3"] .rk-abs li[data-state="next"] .rk-tx b { color: var(--p3r-cyan); }
-[data-form="p3"] .rk-abs li[data-state="far"] .rk-tx b { color: transparent; font: 400 italic 19px/1.2 "Velvet Blue Display", sans-serif; -webkit-text-stroke: 1.2px var(--p3r-cyan); }
+[data-form="p3"] .rk-abs li[data-state="far"] .rk-tx b { color: transparent; font: 400 italic 19px/1.2 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; -webkit-text-stroke: 1.2px var(--p3r-cyan); }
 
 /* ── P4R：社群升级那一屏 ── */
 [data-form="p4"] .rk { --rk-on: #fffbe6; --rk-off: #40330a; display: block; height: 214px; overflow: hidden; border-radius: 14px; color: #17110a; isolation: isolate; }
@@ -74,29 +74,29 @@ button.rk-card:active { scale: .96; }
 [data-form="p4"] .rk > :is(.rk-ar, .rk-no small, .rk-no b, .rk-tag, .rk-nx, .rk-bar) { position: absolute; }
 [data-form="p4"] .rk-ar { display: block; left: 112px; top: 0; }
 [data-form="p4"] .rk-ar::before { content: ""; position: absolute; left: 4px; top: -4px; width: 104px; height: 66px; background: linear-gradient(172deg, #8a4d10 0 58%, rgba(58, 32, 6, .92) 58%); clip-path: polygon(22% 0, 100% 0, 62% 100%, 0 74%); }
-[data-form="p4"] .rk-ar b { position: absolute; left: 24px; top: 11px; color: #ffd98a; font: 400 min(21px, calc(66px / var(--em)))/1 "Velvet Yellow Display", serif; white-space: nowrap; transform: rotate(-7deg); }
-[data-form="p4"] .rk-ar small { position: absolute; left: 24px; top: 38px; color: rgba(214, 160, 66, .5); font: 400 17px/1 "Velvet Yellow Display", serif; text-transform: lowercase; letter-spacing: -.02em; transform: rotate(-7deg); }
+[data-form="p4"] .rk-ar b { position: absolute; left: 24px; top: 11px; color: #ffd98a; font: 400 min(21px, calc(66px / var(--em)))/1 "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; white-space: nowrap; transform: rotate(-7deg); }
+[data-form="p4"] .rk-ar small { position: absolute; left: 24px; top: 38px; color: rgba(214, 160, 66, .5); font: 400 17px/1 "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; text-transform: lowercase; letter-spacing: -.02em; transform: rotate(-7deg); }
 [data-form="p4"] .rk-ar small::first-letter { text-transform: uppercase; }
 [data-form="p4"] .rk-no { position: absolute; inset: 0; pointer-events: none; }
-[data-form="p4"] .rk-no small { position: absolute; left: 112px; top: 74px; color: #fff04a; opacity: 1; font: 400 46px/1 "Velvet Yellow Display", serif; letter-spacing: -.02em; transform: rotate(-6deg); text-shadow: 0 1px 0 rgba(96, 58, 0, .55), 0 0 12px rgba(255, 214, 40, .7); }
-[data-form="p4"] .rk-no b { position: absolute; right: 18px; top: -8px; color: #2c2206; font: 400 126px/.9 "Velvet Yellow Display", serif; letter-spacing: -.06em; transform: rotate(-5deg); text-shadow: 0 0 9px #ffe651, 0 0 20px #ffd000; }
+[data-form="p4"] .rk-no small { position: absolute; left: 112px; top: 74px; color: #fff04a; opacity: 1; font: 400 46px/1 "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; letter-spacing: -.02em; transform: rotate(-6deg); text-shadow: 0 1px 0 rgba(96, 58, 0, .55), 0 0 12px rgba(255, 214, 40, .7); }
+[data-form="p4"] .rk-no b { position: absolute; right: 18px; top: -8px; color: #2c2206; font: 400 126px/.9 "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; letter-spacing: -.06em; transform: rotate(-5deg); text-shadow: 0 0 9px #ffe651, 0 0 20px #ffd000; }
 [data-form="p4"] [data-wide] .rk-no b { right: 16px; top: 20px; font-size: 77px; }
 [data-form="p4"] .rk-bar { left: 112px; right: 16px; top: 116px; transform: rotate(-5deg); }
 [data-form="p4"] .rk-st { max-width: none; }
 [data-form="p4"] .rk-s0 { filter: drop-shadow(0 0 3px rgba(255, 224, 60, .9)); }
 [data-form="p4"] .rk-s1 { filter: drop-shadow(0 0 3px #fff3a0); }
 [data-form="p4"] .rk-tag { left: 106px; right: 12px; top: 146px; display: flex; align-items: center; justify-content: center; height: 29px; padding-right: 58px; border-radius: 15px; background: rgba(50, 38, 8, .95); color: #fbe3b4; font: 700 16px/1 var(--p4-display-font, serif); transform: rotate(-5deg); }
-[data-form="p4"] .rk-tag > i { display: block; position: absolute; right: 14px; bottom: 4px; color: rgba(255, 214, 120, .17); font: 400 19px/1 "Velvet Yellow Display", serif; }
+[data-form="p4"] .rk-tag > i { display: block; position: absolute; right: 14px; bottom: 4px; color: rgba(255, 214, 120, .17); font: 400 19px/1 "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; }
 [data-form="p4"] .rk-tag > span { position: relative; }
 [data-form="p4"] .rk-nx { right: 18px; bottom: 9px; display: flex; align-items: baseline; gap: 6px; color: var(--p4-lemon, #fff200); }
-[data-form="p4"] .rk-nx small { opacity: 1; font: 400 italic 11px/1 "Velvet Blue Display", sans-serif; }
+[data-form="p4"] .rk-nx small { opacity: 1; font: 400 italic 11px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; }
 [data-form="p4"] .rk-nx b { font: 500 24px/1 var(--p4-num-font, sans-serif); }
 [data-form="p4"] .rk > .rk-card { position: absolute; left: 13px; top: 24px; transform: rotate(-5deg); filter: drop-shadow(5px 7px 0 rgba(12, 6, 0, .6)); }
 [data-form="p4"] .rk-ed { right: auto; left: -8px; bottom: auto; top: -8px; background: #2d2a25; fill: var(--p4-lemon, #fff200); }
 
 [data-form="p4"] .rk-abs li { border-radius: 0; background: #fffef2; color: #1b1812; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); padding-left: 16px; }
 [data-form="p4"] .rk-lv { border-radius: 50%; width: 44px; height: 44px; background: #2d2a25; color: var(--p4-lemon, #fff200); }
-[data-form="p4"] .rk-lv small { font: 400 9px/1 "Velvet Yellow Display", serif; }
+[data-form="p4"] .rk-lv small { font: 400 9px/1 "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; }
 [data-form="p4"] .rk-lv b { font: italic 700 23px/1 var(--p4-lv-font, sans-serif); }
 [data-form="p4"] .rk-abs li[data-state="next"] { background: #3a362c; color: #fff; }
 [data-form="p4"] .rk-abs li[data-state="next"] .rk-lv { background: var(--p4-amber, #f9a80a); color: #1b1812; }
@@ -119,19 +119,19 @@ button.rk-card:active { scale: .96; }
 [data-form="p5"] .rk-tag { left: 112px; right: 14px; top: 44px; height: 38px; transform: rotate(-9deg); isolation: isolate; }
 [data-form="p5"] .rk-tag::before, [data-form="p5"] .rk-tag::after { content: ""; position: absolute; z-index: -1; inset: 0; background: #ffffff; clip-path: polygon(0 16%, 99% 0, 100% 90%, 6% 100%); }
 [data-form="p5"] .rk-tag::after { inset: 5px 6px 5px 9px; background: #000000; }
-[data-form="p5"] .rk-tag > i { display: block; position: absolute; left: 4px; top: -7px; color: #000000; font: 400 14px/1 "Velvet Red Slab", sans-serif; letter-spacing: .02em; transform: skewX(-12deg); text-shadow: 2px 0 0 #ffffff, -2px 0 0 #ffffff, 0 2px 0 #ffffff, 0 -2px 0 #ffffff, 1.500px 1.500px 0 #ffffff, 1.500px -1.500px 0 #ffffff, -1.500px 1.500px 0 #ffffff, -1.500px -1.500px 0 #ffffff; }
+[data-form="p5"] .rk-tag > i { display: block; position: absolute; left: 4px; top: -7px; color: #000000; font: 400 14px/1 "Velvet Red Slab", "Velvet Heavy SC", sans-serif; letter-spacing: .02em; transform: skewX(-12deg); text-shadow: 2px 0 0 #ffffff, -2px 0 0 #ffffff, 0 2px 0 #ffffff, 0 -2px 0 #ffffff, 1.500px 1.500px 0 #ffffff, 1.500px -1.500px 0 #ffffff, -1.500px 1.500px 0 #ffffff, -1.500px -1.500px 0 #ffffff; }
 [data-form="p5"] .rk-tag > span { display: grid; place-items: center; height: 100%; padding-top: 2px; font: 900 15px/1.2 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; }
 [data-form="p5"] .rk-ar { display: block; left: 130px; top: 117px; transform: rotate(-7deg); transform-origin: 0 50%; }
-[data-form="p5"] .rk-ar small { position: absolute; left: 0; top: 0; font: 400 11.500px/1 "Velvet Red Slab", sans-serif; transform: skewX(-12deg); }
-[data-form="p5"] .rk-ar b { position: absolute; left: 1px; top: 10px; color: var(--rk5-num); font: 400 min(33px, calc(var(--rk-room, 190px) / var(--em)))/1 "Velvet Red Narrow", sans-serif; white-space: nowrap; }
+[data-form="p5"] .rk-ar small { position: absolute; left: 0; top: 0; font: 400 11.500px/1 "Velvet Red Slab", "Velvet Heavy SC", sans-serif; transform: skewX(-12deg); }
+[data-form="p5"] .rk-ar b { position: absolute; left: 1px; top: 10px; color: var(--rk5-num); font: 400 min(33px, calc(var(--rk-room, 190px) / var(--em)))/1 "Velvet Red Narrow", "Velvet Heavy SC", sans-serif; white-space: nowrap; }
 [data-form="p5"] .rk[data-wide] { --rk-room: 116px; }
 [data-form="p5"] .rk-no { right: 0; top: 66px; width: 132px; height: 112px; color: #ffffff; }
-[data-form="p5"] .rk-no small { position: absolute; right: 88px; top: 37px; opacity: 1; font: 400 11.500px/1 "Velvet Red Slab", sans-serif; transform: rotate(-7deg) skewX(-12deg); } [data-form="p5"] [data-wide] .rk-no small { right: 138px; top: 45px; font-size: 9.500px; } [data-form="p5"] [data-wide] .rk-ar small { font-size: 9.500px; }
-.rk-n5 { position: absolute; right: 4px; top: 0; width: 128px; height: 112px; overflow: visible; transform: rotate(-7deg); font-family: "Velvet Red Fat", sans-serif; stroke-linejoin: round; }
+[data-form="p5"] .rk-no small { position: absolute; right: 88px; top: 37px; opacity: 1; font: 400 11.500px/1 "Velvet Red Slab", "Velvet Heavy SC", sans-serif; transform: rotate(-7deg) skewX(-12deg); } [data-form="p5"] [data-wide] .rk-no small { right: 138px; top: 45px; font-size: 9.500px; } [data-form="p5"] [data-wide] .rk-ar small { font-size: 9.500px; }
+.rk-n5 { position: absolute; right: 4px; top: 0; width: 128px; height: 112px; overflow: visible; transform: rotate(-7deg); font-family: "Velvet Red Fat", "Velvet Heavy SC", sans-serif; stroke-linejoin: round; }
 .rk-n5-0 { fill: var(--rk5-edge); stroke: var(--rk5-edge); stroke-width: 17px; } .rk-n5-1 { fill: #000000; stroke: #000000; stroke-width: 8px; } .rk-n5-2 { fill: var(--rk5-num); }
 [data-form="p5"] .rk[data-wide] .rk-bar { width: 100px; }
 [data-form="p5"] .rk-bar { left: 130px; top: 159px; width: 128px; transform: rotate(-7deg); transform-origin: 0 50%; }
-[data-form="p5"] .rk-nx { right: 18px; bottom: 17px; display: flex; align-items: baseline; gap: 5px; color: #ffffff; font: 400 italic 14px/1 "Velvet Red Fat", sans-serif; transform: rotate(-3deg); }
+[data-form="p5"] .rk-nx { right: 18px; bottom: 17px; display: flex; align-items: baseline; gap: 5px; color: #ffffff; font: 400 italic 14px/1 "Velvet Red Fat", "Velvet Heavy SC", sans-serif; transform: rotate(-3deg); }
 [data-form="p5"] .rk-nx small { color: #b9b9b9; font-size: 14px; opacity: 1; }
 [data-form="p5"] .rk-nx b { font-size: 22px; font-weight: inherit; }
 [data-form="p5"] .rk-nx > svg { width: 66px; height: 34px; margin-bottom: -6px; color: #ffcf12; }
@@ -140,14 +140,14 @@ button.rk-card:active { scale: .96; }
 
 [data-form="p5"] .rk-abs { gap: 0; padding: 12px 9px 13px; background: #000; color: #fff; clip-path: polygon(0 5px, 46% 0, 46.500% 4px, 100% 1px, calc(100% - 5px) 52%, 100% 52.500%, calc(100% - 3px) 100%, 5px calc(100% - 4px)); }
 [data-form="p5"] .rk-abs li { min-height: 54px; padding: 7px 10px 7px 5px; border-radius: 0; background: none; }
-[data-form="p5"] .rk-lv { width: 48px; border-radius: 0; background: #fff; color: #000; font: 400 21px/1 "Velvet Red Fat", sans-serif; clip-path: polygon(3px 0, 100% 3px, calc(100% - 4px) 100%, 0 calc(100% - 2px)); }
+[data-form="p5"] .rk-lv { width: 48px; border-radius: 0; background: #fff; color: #000; font: 400 21px/1 "Velvet Red Fat", "Velvet Heavy SC", sans-serif; clip-path: polygon(3px 0, 100% 3px, calc(100% - 4px) 100%, 0 calc(100% - 2px)); }
 [data-form="p5"] .rk-lv b { font-weight: inherit; }
 [data-form="p5"] .rk-tx b { font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; }
 [data-form="p5"] .rk-abs li[data-state="next"] { margin: 3px -4px 3px 0; background: #8f8b85; color: #000; clip-path: polygon(0 0, 100% 3px, calc(100% - 7px) 100%, 3px calc(100% - 2px)); }
 [data-form="p5"] .rk-abs li[data-state="next"] .rk-lv { background: #000; color: #f3ee22; }
 [data-form="p5"] .rk-abs li[data-state="next"] .rk-tx small { opacity: 1; }
 [data-form="p5"] .rk-abs li[data-state="far"] .rk-lv { background: #3a3835; color: #fff; }
-[data-form="p5"] .rk-abs li[data-state="far"] .rk-tx b { font: 400 21px/1.2 "Velvet Red Fat", sans-serif; }
+[data-form="p5"] .rk-abs li[data-state="far"] .rk-tx b { font: 400 21px/1.2 "Velvet Red Fat", "Velvet Heavy SC", sans-serif; }
 
 /* 描述：蓝照原作，衬线白字直接写在蓝底上 */
 [data-form="p3"] .rk-say .vf-f p, [data-form="p3"] .rk-say p { font: 600 15px/1.8 "Velvet Serif SC", serif; }

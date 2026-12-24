@@ -22,7 +22,7 @@
 .dt3-w0 { fill: var(--dt-w0); opacity: .5; animation-duration: 23s; animation-direction: reverse; } .dt3-w1 { fill: var(--dt-w1); opacity: .84; }
 .dt3-w2 { fill: var(--dt-w2); animation-duration: 13s; } .dt3-w3 { fill: var(--dt-w3); opacity: .38; animation-duration: 19s; animation-direction: reverse; }
 .dt3-word, .dt3-lit > i { position: absolute; left: 0; top: 0; height: 100%; } .dt3-word { width: 100%; }
-.dt3-sea text { font: 400 72px "Velvet Red Narrow", "Noto Sans SC Black", "Velvet Sans SC", sans-serif; fill: var(--dt-word); }
+.dt3-sea text { font: 400 72px "Velvet Red Narrow", "Noto Sans SC Black", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; fill: var(--dt-word); }
 .dt3-lit { position: absolute; left: 0; top: 0; width: 200%; height: 100%; opacity: .72; -webkit-mask: var(--dt-water) 0 0 / 50% 100% repeat-x; mask: var(--dt-water) 0 0 / 50% 100% repeat-x; will-change: transform; animation: dt3-run 17s linear infinite; }
 .dt3-lit > i { width: 50%; will-change: transform; animation: dt3-stay 17s linear infinite; } .dt3-lit text { fill: var(--dt-lit); }
 .dt-root[data-covered] :is(.dt3-w, .dt3-lit, .dt3-lit > i) { animation-play-state: paused; }
@@ -30,7 +30,7 @@
 @keyframes dt3-stay { to { transform: translate3d(100%, 0, 0); } }
 @keyframes dt3-in { from { opacity: 0; transform: translate3d(18%, 0, 0); } }
 .dt3-line { position: absolute; right: calc(var(--u) * 172); top: calc(var(--u) * 27); display: flex; align-items: flex-start; animation: dt3-in .3s .08s cubic-bezier(.16, 1, .3, 1) backwards; }
-.dt3-date { font: 400 calc(var(--u) * 46)/.86 "Velvet Blue Display", "Velvet Sans SC", sans-serif; letter-spacing: -.035em; transform: skewX(9deg) scaleX(.92); transform-origin: 100% 100%; } .dt3-date > i { display: inline-block; margin: 0 .05em 0 .08em; transform: scaleX(.8); }
+.dt3-date { font: 400 calc(var(--u) * 46)/.86 "Velvet Blue Display", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; letter-spacing: -.035em; transform: skewX(9deg) scaleX(.92); transform-origin: 100% 100%; } .dt3-date > i { display: inline-block; margin: 0 .05em 0 .08em; transform: scaleX(.8); }
 .dt3-wk { position: relative; width: calc(var(--u) * 42); height: calc(var(--u) * 34); margin: calc(var(--u) * 3) 0 0 calc(var(--u) * 5); } .dt3-wk::before { content: ""; position: absolute; inset: 0; background: var(--dt-tri); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .dt3-wk > i { position: relative; display: block; text-align: center; font: 900 calc(var(--u) * 18)/1.25 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; }
 .dt3-sub { position: absolute; right: calc(var(--u) * 174); top: calc(var(--u) * 73); display: flex; align-items: center; gap: calc(var(--u) * 8); }
@@ -39,7 +39,7 @@
 .dt3-num { position: absolute; right: calc(var(--u) * 107); top: calc(var(--u) * 3); display: flex; flex-direction: column; align-items: flex-end; color: var(--dt-moon); text-shadow: 0 0 calc(var(--u) * 5) var(--dt-glow), 0 0 calc(var(--u) * 2.500) var(--dt-glow), 0 0 calc(var(--u) * 1.500) var(--dt-glow); }
 .dt3-num > small { margin-right: calc(var(--u) * -33); font: 700 calc(var(--u) * 13)/1 "Velvet Sans SC", sans-serif; letter-spacing: .34em; } .dt3-num[data-strong] > small { font-size: calc(var(--u) * 22); font-weight: 900; letter-spacing: -.05em; }
 .dt3-num[data-strong] > small[data-tag] { display: grid; justify-items: center; margin-right: calc(var(--u) * -7); padding: calc(var(--u) * 3) calc(var(--u) * 9) calc(var(--u) * 3.500) calc(var(--u) * 10); background: var(--dt-shade); clip-path: polygon(calc(var(--u) * 6) 0, 100% 0, calc(100% - var(--u) * 5) 100%, 0 100%); line-height: 1.1; letter-spacing: 0; } .dt3-num > small[data-tag] + b { margin-top: calc(var(--u) * 3); }
-.dt3-num > b { margin-top: calc(var(--u) * 5); font: 400 calc(var(--u) * 34)/.86 "Velvet Blue Display", "Velvet Sans SC", sans-serif; letter-spacing: -.05em; transform: skewX(9deg) scaleX(.94); transform-origin: 100% 100%; }
+.dt3-num > b { margin-top: calc(var(--u) * 5); font: 400 calc(var(--u) * 34)/.86 "Velvet Blue Display", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; letter-spacing: -.05em; transform: skewX(9deg) scaleX(.94); transform-origin: 100% 100%; }
 .dt3-moon { position: absolute; right: calc(var(--u) * 44); top: calc(var(--u) * 16); display: grid; place-items: center; width: calc(var(--u) * 52); height: calc(var(--u) * 52); border: calc(var(--u) * 2.500) solid var(--dt-moon); border-radius: 50%; background: var(--dt-shade); }
 .dt3-name { position: absolute; right: calc(var(--u) * 44); top: calc(var(--u) * 73); min-width: calc(var(--u) * 52); text-align: center; font: 900 calc(var(--u) * 11)/1.2 "Velvet Sans SC", sans-serif; color: var(--dt-name); }
 /* 影时间：整块变绿（日期、星期、月亮不变） */
@@ -67,9 +67,9 @@
 .dt-p5[data-tone="sat"] { --dt-lip: #12e6f5; } .dt-p5[data-tone="sun"] { --dt-lip: #ff2a2a; }
 .dt5-all { position: absolute; inset: 0; transform: rotate(-13deg); transform-origin: 40% 60%; }
 .dt5-cut { position: absolute; inset: 0; } .dt5-cut > * { position: absolute; }
-.dt5-mo { left: calc(var(--u) * 8); top: calc(var(--u) * 26); font: 400 calc(var(--u) * 38)/1 "Velvet Yellow Display", serif; transform: skewX(-14deg); }
+.dt5-mo { left: calc(var(--u) * 8); top: calc(var(--u) * 26); font: 400 calc(var(--u) * 38)/1 "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; transform: skewX(-14deg); }
 .dt5-bar { left: calc(var(--u) * 6); top: calc(var(--u) * 63); width: calc(var(--u) * 46); height: calc(var(--u) * 4.500); transform: rotate(-16deg); }
-.dt5-dy { left: calc(var(--u) * 50); top: calc(var(--u) * 11); font: 400 calc(var(--u) * 63)/1 "Velvet Red Fat", "Velvet Blue Display", sans-serif; letter-spacing: -.035em; transform: scaleX(.9); transform-origin: 0 0; }
+.dt5-dy { left: calc(var(--u) * 50); top: calc(var(--u) * 11); font: 400 calc(var(--u) * 63)/1 "Velvet Red Fat", "Velvet Blue Display", "Velvet Heavy SC", sans-serif; letter-spacing: -.035em; transform: scaleX(.9); transform-origin: 0 0; }
 .dt5-wk { left: calc(var(--u) * 46); top: calc(var(--u) * 67); display: flex; align-items: center; font-size: calc(var(--u) * var(--fs)); } .dt5-wk .rsm-l::before { display: none; }
 .dt5-cj { margin-left: .18em; font: 900 .95em/1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; transform: rotate(7deg); }
 .dt5-cut[data-k="edge"] { color: var(--dt-edge); --rsm-fg: var(--dt-edge); } .dt5-cut[data-k="edge"] > b { -webkit-text-stroke: calc(var(--u) * 17) var(--dt-edge); } .dt5-cut[data-k="edge"] .dt5-wk :is(b, .rsm-l) { -webkit-text-stroke: calc(var(--u) * 14) var(--dt-edge); } .dt5-cut[data-k="edge"] .dt5-bar { background: var(--dt-edge); box-shadow: 0 0 0 calc(var(--u) * 7) var(--dt-edge); }

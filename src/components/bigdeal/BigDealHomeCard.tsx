@@ -8,6 +8,7 @@ import { useRef } from 'react';
 import type { CSSProperties } from 'react';
 import { Ransom } from '@/components/p5r/Ransom';
 import { TrialLiveTag } from '@/components/trial/TrialStrip';
+import { copyText } from '@/i18n/core';
 import { toLocalDateKey } from '@/store';
 import type { Todo } from '@/types';
 import { useUiChannel } from '@/ui/useUiChannel';
@@ -37,7 +38,7 @@ export const BigDealHomeCard = ({ todo, onOpen, onMenu, trials = 0 }: Props) => 
 
   const steps = todo.steps ?? [], done = steps.filter((s) => s.done).length, total = steps.length, next = steps.find((s) => !s.done);
   const left = todo.deadline ? Math.round((new Date(todo.deadline + 'T00:00:00').getTime() - new Date(toLocalDateKey() + 'T00:00:00').getTime()) / 86400000) : null;
-  const word = 'BIG DEAL';
+  const word = copyText('BIG DEAL');
   return (
     <div className="qd" data-press={pressing || undefined} {...bindings} onPointerDown={(e) => { held.current = false; bindings.onPointerDown(e); }}>
       <span aria-hidden className="qd-bg" data-ghost={word} />

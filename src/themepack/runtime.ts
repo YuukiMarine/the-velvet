@@ -9,7 +9,7 @@ import { copyText, setPackCopy } from '@/i18n/core';
 import { zhCN } from '@/i18n/zh-CN';
 import type { FontSlot, LayoutSlot, SoundSlot, ThemePack } from './contract';
 import { EXTENDS, PACK_FILE_SUFFIX, RESERVED_PREFIX } from './contract';
-import { borrowedForms, compilePackCss, darkSetOf, ownForm } from './css';
+import { FONT_ALIASES, borrowedForms, compilePackCss, darkSetOf, ownForm } from './css';
 import { formStage } from './recolor';
 import { isDark } from './color';
 import { BUILTIN_PACKS } from './builtin';
@@ -111,10 +111,12 @@ const mount = (pack: ThemePack, css: string) => {
   sounds = new Map(Object.entries(pack.assets.sounds).map(([k, v]) => [k, toUrl(v as string)]));
   for (const [slot, src] of Object.entries(pack.assets.fonts) as [FontSlot, string][]) {
     if (typeof FontFace === 'undefined') break;
-    const face = new FontFace(`vt-${slot}`, src.startsWith('data:') ? toBytes(src).bytes.buffer as ArrayBuffer : `url(${src})`, { display: 'swap' });
-    document.fonts.add(face);
-    faces.push(face);
-    face.load().catch(() => { /* 字体坏了就用系统字，不影响使用 */ });
+    // 几个名字共用一个地址，用到哪个才读哪个
+    const from = `url(${toUrl(src)})`;
+    const add = (name: string, weight = 'normal') => { const face = new FontFace(name, from, { display: 'swap', weight }); document.fonts.add(face); faces.push(face); return face; };
+    add(`vt-${slot}`).load().catch(() => { /* 字体坏了就用系统字，不影响使用 */ });
+    // 「大号数字，不给就跟 display」：黄频道的数字也一样
+    for (const [name, weight] of Object.entries({ ...FONT_ALIASES[slot], ...(slot === 'display' && !pack.assets.fonts.numeral ? FONT_ALIASES.numeral : {}) })) add(name, weight);
   }
 };
 

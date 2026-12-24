@@ -31,7 +31,7 @@
 .tr-quick > button > span { display: inline-block; padding-bottom: 2px; border-bottom: 3px solid transparent; }
 .tr-quick > button[aria-pressed="true"] { color: var(--lk-accent-ink); }
 .tr-quick > button[aria-pressed="true"] > span { border-color: currentColor; }
-:root[data-ui-channel="p3"] .tr-big > .n { font: 400 66px/0.9 'Velvet Red Narrow', 'Velvet Sans SC', sans-serif; letter-spacing: 0; }
+:root[data-ui-channel="p3"] .tr-big > .n { font: 400 66px/0.9 "Velvet Red Narrow", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; letter-spacing: 0; }
 :root[data-ui-channel="p4"] .tr-big > .n { font-family: 'Velvet Serif SC', serif; }
 :root[data-ui-channel="p4"]:not(.dark) :is(.tr-big, .tr-quick > button[aria-pressed="true"]) { color: #131313; }
 :root[data-ui-channel="p4"]:not(.dark) .tr-quick > button { color: #6a5a1e; }

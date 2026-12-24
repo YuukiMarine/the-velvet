@@ -145,7 +145,7 @@ const LINK = [ring(0, 0, 30, 0, 0, 22, 11, 3), bar(0, 0, 34, 0, 9, 5), ring(0, 0
 /** 绷直时一节一节从右上排到左下，压在牌前面；断了以后各飞各的 */
 const REST: [x: number, y: number, r: number, k: number][] = [[252, 26, 28, 1.500], [310, 66, 34, 1.350], [388, 128, 58, 1.350], [196, 2, -30, .9], [40, 74, -40, .8], [14, 330, 30, .75], [22, 392, -52, .7], [58, 452, 12, .66]];
 const SNAP = REST.map(([x, y, r, k], i) => ({ d: LINK[i % 4], to: `translate(${x}px, ${y}px) rotate(${r}deg) scale(${k})`, at: `translate(${(330 - i * 48).toFixed(0)}px, ${(66 + i * 50).toFixed(0)}px) rotate(-46deg) scale(1)` }));
-const FONTS5 = ['"Velvet Red Slab"', '"Velvet Red Narrow"', '"Velvet Red Fat"'];
+const FONTS5 = ['"Velvet Red Slab"', '"Velvet Red Narrow"', '"Velvet Red Fat"'], HEAVY5 = (i: number) => `${FONTS5[i]}, "Velvet Heavy SC", sans-serif`;
 
 export const RankP5 = ({ name, latin, tag, from, rank, max, face, gifts, children }: Props) => {
   const word = t('mate.word.p5'), wide = rank > 9, many = pileOf(gifts) === 'many';
@@ -166,19 +166,19 @@ export const RankP5 = ({ name, latin, tag, from, rank, max, face, gifts, childre
         <g className="ru5-tie">{SNAP.map(({ d, to, at }, i) => <g key={i} className="ru5-ir" style={v({ '--to': to, '--at': at })}><Links links={[d]} edge={9} /></g>)}</g>
         <g className="ru5-low"><g className="ru5-s1">
           <path d="m170 232 36-26 176-92 10 72-176 78-26 2Z" fill="#ffffff" /><path d="m184 230 28-16 164-86 7 52-168 74-14 1Z" fill="#000000" />
-          <g transform="translate(166 212) rotate(-27) skewX(-10)">{[1, 0].map((k) => <text key={k} fontSize={Math.min(25, 190 / wordEm(word))} fill={k ? '#ffffff' : '#000000'} stroke={k ? '#ffffff' : 'none'} strokeWidth="7" strokeLinejoin="round" fontFamily='"Velvet Red Slab"'>{word}</text>)}</g>
+          <g transform="translate(166 212) rotate(-27) skewX(-10)">{[1, 0].map((k) => <text key={k} fontSize={Math.min(25, 190 / wordEm(word))} fill={k ? '#ffffff' : '#000000'} stroke={k ? '#ffffff' : 'none'} strokeWidth="7" strokeLinejoin="round" fontFamily={HEAVY5(0)}>{word}</text>)}</g>
         </g></g>
       </svg>
       <p className="ru5-who"><span>{name}</span><u>{tag}</u></p>
       <svg aria-hidden className="ch-art" viewBox="0 0 390 844">
         <g className="ru5-s2">
           <path d="m-40 450 186-34-2-13 132-24 124-22v128l-104 18 2 13-198 34-2-12-138 24Z" fill="var(--ru5-iron)" /><path d="m-40 456 192-35-2-13 126-23 124-22v116l-110 19 2 13-186 32-2-12-144 25Z" fill="#000000" />
-          <g transform="translate(24 466) rotate(-10)" fill="#ffffff"><text fontSize="15" fontFamily='"Velvet Red Slab"' transform="skewX(-12)">ARCANA</text><text x="0" y="50" fontSize={Math.min(54, (wide ? 176 : 214) / wordEm(latin) * 1.250)} fill="var(--ru5-lit)" fontFamily='"Velvet Red Narrow"'>{latin}</text></g>
+          <g transform="translate(24 466) rotate(-10)" fill="#ffffff"><text fontSize="15" fontFamily={HEAVY5(0)} transform="skewX(-12)">ARCANA</text><text x="0" y="50" fontSize={Math.min(54, (wide ? 176 : 214) / wordEm(latin) * 1.250)} fill="var(--ru5-lit)" fontFamily={HEAVY5(1)}>{latin}</text></g>
           <g transform="translate(24 543) rotate(-10)">{Array.from({ length: max }, (_, i) => {
             const r = i < max - 3 ? 9 : 10 + (i - max + 4) * 1.700, x = 8 + i * (wide ? 18 : 20.500) + Math.max(0, i - max + 3) * 2;
             return <g key={i} transform={`translate(${x.toFixed(1)} 0)`}><polygon className="ru5-st" data-new={(i < rank && i >= from) || undefined} style={v({ '--i': i })} points={starPts(0, 0, r, -82, .48)} fill={i < rank ? 'var(--ru5-lit)' : 'var(--ru5-off)'} /></g>;
           })}</g>
-          <text transform={`translate(${wide ? 158 : 212} ${wide ? 445 : 436}) rotate(-10) skewX(-12)`} fontSize="16" fill="#ffffff" fontFamily='"Velvet Red Slab"'>RANK</text>
+          <text transform={`translate(${wide ? 158 : 212} ${wide ? 445 : 436}) rotate(-10) skewX(-12)`} fontSize="16" fill="#ffffff" fontFamily={HEAVY5(0)}>RANK</text>
           <g transform={`translate(378 ${wide ? 486 : 512}) rotate(-8) skewX(-6) scale(.74 1)`}>{digits(from, 'ru-was')}{digits(rank, 'ru-now')}</g>
         </g>
         <g className="ru5-s3">
@@ -186,7 +186,7 @@ export const RankP5 = ({ name, latin, tag, from, rank, max, face, gifts, childre
           <g transform={wide ? 'translate(-6 7)' : undefined}><path d="m192 548 196-28-3 40-46 6 4 18-20-15-125 16Z" fill="var(--ru5-iron)" />
           <text transform="translate(202 574) rotate(-8)" fill="#ffffff">{Array.from(gifts[0].word).map((c, i) => {
             const f = i % 3, y = (k: number) => (k < 0 ? 0 : ((k * 7) % 5) - 3);
-            return <tspan key={i} dy={y(i) - y(i - 1)} fontSize={[20, 28, 20][f] * (i % 5 === 2 ? 1.150 : 1)} fontFamily={FONTS5[f]}>{c}</tspan>;
+            return <tspan key={i} dy={y(i) - y(i - 1)} fontSize={[20, 28, 20][f] * (i % 5 === 2 ? 1.150 : 1)} fontFamily={HEAVY5(f)}>{c}</tspan>;
           })}</text></g>
         </g>
       </svg>

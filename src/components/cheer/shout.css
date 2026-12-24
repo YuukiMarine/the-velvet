@@ -1,27 +1,40 @@
 /* 战斗里的短喊话（Shout.tsx） */
-[data-form="p3"] { --sh3-a: #5ff2ff; --sh3-b: #35d6ff; --sh3-c: #1433d6; --sh3-d: #1f7dff; }
-[data-form="p4"] { --sh4-lime: #c9f40f; --sh4-deep: #5d7400; --sh4-a: #ffffff; --sh4-b: #fff34a; }
+[data-form="p3"] { --sh3-a: #84f3fb; --sh3-b: #35d6ff; --sh3-c: #0a0f8c; --sh3-d: #1484f4; }
+[data-form="p4"] { --sh4-a: #fdfd6e; --sh4-b: #ffc906; --sh4-lime: #a6f03c; --sh4-ring: #ffef0a; --sh4-edge: #0d0c06; }
+[data-form="p5"] { --sh5-cy: #3ef0f5; }
 :root[data-theme="pink"] [data-form="p3"] { --sh3-a: #ffe0f0; --sh3-b: #ff9ccc; --sh3-c: #a80e5e; --sh3-d: #ff4fa3; }
 :root.dark[data-ui-channel="p3"] [data-form="p3"] { --sh3-a: #d6ffe9; --sh3-b: #62f0b4; --sh3-c: #0a5a4a; --sh3-d: #1f9a7a; }
 :root.dark[data-theme="pink"] [data-form="p3"] { --sh3-a: #ffe0f0; --sh3-b: #ff8fc4; --sh3-c: #7a1050; --sh3-d: #d23a86; }
-:root.dark[data-ui-channel="p4"] [data-form="p4"] { --sh4-lime: #b98bff; --sh4-deep: #3f1f86; --sh4-a: #fff2b0; --sh4-b: #ffc65a; }
+:root.dark[data-ui-channel="p4"] [data-form="p4"] { --sh4-a: #fff2b0; --sh4-b: #ffc65a; --sh4-lime: #b98bff; --sh4-ring: #ffcf5c; --sh4-edge: #1c0c36; }
 .sh-root p { margin: 0; }
 /* 画板是居中缩放的，矮屏上顶边会裁掉一截：贴着屏幕顶上摆的两样（1 MORE、换面具的小牌子）按屏幕的顶边算，正好在名牌和状态签下面 */
 .sh-root .ch-b { --y0: calc(422px + (var(--app-safe-top, 0px) - 50dvh) / var(--k)); }
-.sh3-t { font-family: "Velvet Blue Display", sans-serif; letter-spacing: -.03em; stroke-linejoin: round; }
-.sh3-weak { animation: sh3-in .16s cubic-bezier(.1, .9, .3, 1) backwards; }
-/* 打中弱点的大字：底边对着影子头顶。上面留给它的地方不够高（矮屏），就往下让，正好不碰顶上的状态签 */
-.sh-weak { position: absolute; left: calc(50% - 19 * var(--u)); bottom: calc((1 - var(--head)) * 100% - max(0px, 170 * var(--u) + 28px - var(--foot) + var(--crown) + var(--fw) / var(--fit))); z-index: 4; width: calc(390 * var(--u)); height: calc(170 * var(--u)); transform: translateX(-50%); pointer-events: none; }
-/* 横屏手机：名牌和影子头顶之间只有五十来像素，字缩一号贴着头顶，伤害数字才露得出来 */
-@media (max-height: 480px) and (min-width: 600px) { .bt-foe .sh-weak { --u: calc(min(100vw / 700, 100dvh / 480) * .62); left: 50%; bottom: calc((1 - var(--head)) * 100% - 22px); } }
+.sh3-cut text { font-family: "Velvet Blue Display", "Noto Sans SC Black", "Velvet Heavy SC", sans-serif; letter-spacing: -.03em; stroke-linejoin: round; }
+/* 被划开的两半：沿着字的方向一左一右错开，三格合拢，之后换成整个的字 */
+.sh3-half { visibility: hidden; animation: sh3-half .1s 33ms steps(1); } .sh3-drift { animation: sh3-drift 1.2s .16s linear both; }
+/* 打中弱点的大字：底边对着影子头顶，--wu 和 --low 在 battle.css 的 .bt-foe 上（窄屏和横屏缩一号） */
+.sh-weak { --u: var(--wu); position: absolute; left: calc(50% - 19 * min(100vw / 390, 100dvh / 844)); bottom: calc((1 - var(--head)) * 100% - var(--low)); z-index: 4; width: calc(390 * var(--u)); height: calc(170 * var(--u)); transform: translateX(-50%); pointer-events: none; }
+@media (max-height: 480px) and (min-width: 600px) { .bt-foe .sh-weak { left: calc(50% + 34px); } }
+[data-form="p4"] .sh-weak { margin-bottom: calc(24 * var(--u)); } /* 黄的这一版左边矮、右边高，底下空着一截，往上提一点，少压住影子的脸 */
 .sh-weak > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; } .sh-weak p { margin: 0; } .sh-weak[data-still] :is(*, *::before, *::after) { animation: none !important; }
-.sh3-more { position: absolute; right: -14px; top: calc(var(--y0) + 80px / var(--k)); width: 226px; overflow: visible; animation: sh-r .16s cubic-bezier(.1, .9, .3, 1.1) backwards; }
+.sh3-more { position: absolute; right: -14px; top: calc(var(--y0) + 80px / var(--k)); width: 226px; overflow: visible; }
 .sh3-over { position: absolute; left: 14px; top: 356px; transform: perspective(900px) rotateY(-14deg) rotate(-10deg) skewX(-10deg); transform-origin: 0 50%; } .sh3-over b { display: block; font-weight: 400; line-height: .94; animation: ch3-word .24s calc(.12s + var(--i) * .1s) cubic-bezier(.15, .85, .3, 1.12) backwards; } .sh3-over b + b { margin-left: 26px; }
-.sh4-band { animation: sh-r .16s cubic-bezier(.1, .9, .3, 1) backwards; } .sh4-t { font-family: "Velvet Blue Display", sans-serif; letter-spacing: -.03em; animation: sh4-t .2s .06s cubic-bezier(.1, .9, .3, 1.1) backwards; }
-.sh4-bang { transform-box: fill-box; transform-origin: 50% 100%; animation: fi-dm .16s .16s ease-out backwards; }
-.sh4-more { position: absolute; right: -16px; top: calc(var(--y0) + 78px / var(--k)); width: 220px; }
-.sh5-ink { transform-box: fill-box; transform-origin: center; animation: ch5-pop .12s ease-out backwards; } .sh5-w { position: absolute; left: 0; right: 0; top: calc(50% - 34 * var(--u)); text-align: center; transform: rotate(-7deg); animation: ch5-slam .1s .06s ease-out backwards; }
-.sh5-more { position: absolute; right: 6px; top: calc(var(--y0) + 84px / var(--k)); display: flex; align-items: flex-end; transform: rotate(-5deg); } .sh5-more b { position: relative; z-index: 1; margin-right: -14px; color: #fff; font: 400 118px/.8 "Velvet Red Slab", sans-serif; text-shadow: 6px 5px 0 #000; -webkit-text-stroke: 6px #fff; paint-order: stroke fill; transform: rotate(7deg); animation: ch5-slam .1s ease-out backwards; } .sh5-more > span { padding: 7px 12px 8px 20px; background: #000; clip-path: polygon(0 7px, 100% 0, calc(100% - 7px) calc(100% - 4px), 8px 100%); animation: ch5-slam .1s .05s ease-out backwards; }
+/* P4R 的 WEAK!：从左往右越来越大，所以整块侧过去；圆环和线平着压在上面 */
+.sh4-w { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform: translateX(calc(-30 * var(--u))) rotate(-5deg) perspective(calc(255 * var(--u))) rotateY(-24deg); transform-origin: 50% 76%; } .sh4-w svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; } .sh4-w text { font-family: "Velvet Blue Display", "Noto Sans SC Black", "Velvet Heavy SC", sans-serif; letter-spacing: -.05em; }
+.sh4-zoom { transform-origin: 202px 92px; animation: sh4-zoom .4s linear backwards; }
+.sh4-g1 { animation: sh4-g1 .4s linear; } .sh4-g2 { animation: sh4-g2 .4s linear; } .sh4-g3 { animation: sh4-g3 .4s linear; }
+.sh4-cy { fill: var(--ch4-cy); animation: sh4-cy .133s steps(1); } .sh4-lm { fill: none; stroke: var(--sh4-lime); stroke-width: 0; animation: sh4-lm .33s .1s linear; }
+.ch-win.sh4-r1 { animation: ch-lit var(--d) steps(1), sh4-r1 var(--d) linear; } .ch-win.sh4-r2 { animation: ch-lit var(--d) steps(1), sh4-r2 var(--d) linear; }
+.ch-win.sh4-ln { stroke-dasharray: .5 2; animation: ch-lit var(--d) var(--a) steps(1), sh4-ln var(--d) var(--a) linear; }
+/* 退场：字先往外撑一下，青环从里往外擦，最后剩一圈细黄线 */
+.sh-weak[data-out] .sh4-zoom { animation: sh4-zo .24s linear both; } .sh-weak[data-out] .sh4-hole { animation: sh4-hole .24s linear both; } .sh-weak[data-out] .sh4-cy { animation: sh4-co .24s linear both; } .sh-weak[data-out] .sh4-rz { --a: 200ms; --d: 40ms; }
+.sh4-more { position: absolute; right: -16px; top: calc(var(--y0) + 78px / var(--k)); width: 220px; transform: perspective(520px) rotateY(-20deg); transform-origin: 60% 60%; }
+.sh5-ink { transform-box: fill-box; transform-origin: center; animation: ch5-pop .12s ease-out backwards; } .sh5-w { --tilt: -7deg; position: absolute; left: 0; right: 0; top: calc(50% - 34 * var(--u)); text-align: center; transform: rotate(-7deg); animation: ch5-slam .08s .05s linear backwards; } .sh5-w[data-rows] { top: calc(50% - 38 * var(--u)); } .sh5-w[data-rows] > .rsm { display: flex; justify-content: center; }
+/* 收场：底下的墨团一格就没，炸开一团，字各飞各的 */
+.sh5-burst { visibility: hidden; } .sh5-more .sh5-burst { position: absolute; left: 50%; top: 50%; width: 260px; height: 208px; margin: -104px 0 0 -130px; overflow: visible; } [data-out] .sh5-burst { visibility: visible; animation: sh5-burst .16s ease-out both; } [data-out] :is(.sh5-ink, .ch5-shards) { visibility: hidden; animation: none; }
+[data-out] :is(.sh5-w .rsm-l, .sh5-more .rsm-l, .sh5-more > b) { animation: sh5-fly .16s ease-out both; } [data-out] .sh5-more > span { background: none; clip-path: none; animation: none; }
+.sh5-fx .rsm-l:nth-child(5n + 1) { --fx: -128px, -46px; --fr: -160deg; } .sh5-fx .rsm-l:nth-child(5n + 2) { --fx: -62px, -104px; --fr: 120deg; } .sh5-fx .rsm-l:nth-child(5n + 3) { --fx: 34px, 92px; --fr: -110deg; } .sh5-fx .rsm-l:nth-child(5n + 4) { --fx: 96px, -78px; --fr: 190deg; } .sh5-fx .rsm-l:nth-child(5n) { --fx: 138px, 40px; --fr: -140deg; }
+.sh5-more { position: absolute; right: 6px; top: calc(var(--y0) + 84px / var(--k)); display: flex; align-items: flex-end; transform: rotate(-5deg); } .sh5-more b { position: relative; z-index: 1; margin-right: -14px; color: #fff; font: 400 118px/.8 "Velvet Red Slab", "Velvet Heavy SC", sans-serif; text-shadow: 6px 5px 0 #000; -webkit-text-stroke: 6px #fff; paint-order: stroke fill; --tilt: 7deg; transform: rotate(7deg); animation: ch5-slam .08s linear backwards; } .sh5-more > span { padding: 7px 12px 8px 20px; background: #000; clip-path: polygon(0 7px, 100% 0, calc(100% - 7px) calc(100% - 4px), 8px 100%); animation: ch5-slam .08s .1s linear backwards; }
 .sh5-over { top: 318px; transform: rotate(-7deg); }
 .sh0-w { position: absolute; left: 0; right: 0; top: 340px; color: var(--vt-on-accent-hex, #fff); font: 900 italic 78px/1.25 system-ui, sans-serif; text-align: center; background: var(--color-primary); transform: rotate(-9deg) scaleX(1.2); animation: ch3-l .16s ease-out backwards; } .sh-weak .sh0-w { top: calc(38 * var(--u)); font-size: calc(74 * var(--u)); } .sh0-over { font-size: 62px; } .sh0-over b { display: block; font-weight: 900; line-height: 1.05; }
 .sh0-more { position: absolute; right: 0; top: calc(var(--y0) + 88px / var(--k)); padding: 5px 18px 6px 24px; border-radius: 99px 0 0 99px; background: var(--color-primary); color: var(--vt-on-accent-hex, #fff); font-size: 22px; font-weight: 900; font-style: italic; animation: sh-r .16s ease-out backwards; }
@@ -44,7 +57,16 @@
 
 @keyframes sh3-in { from { transform: scale(1.9) rotate(5deg); opacity: 0; } }
 @keyframes sh-r { from { transform: translateX(110%); } }
-@keyframes sh4-t { from { transform: translateX(-420px) skewX(20deg); } }
+@keyframes sh3-half { from { visibility: visible; transform: translateX(var(--s)); } 34%, to { visibility: visible; transform: translateX(calc(var(--s) * .3)); } } @keyframes sh3-drift { from { transform: translate(-4px, 1px); } to { transform: translate(5px, -1px); } }
+@keyframes sh4-zoom { from, 16% { transform: scale(1.62); } 33% { transform: scale(1.36); } 50% { transform: scale(1.2); } 75% { transform: scale(1.07); } }
+@keyframes sh4-g1 { from { r: 97px; stroke-width: 66px; } 17% { r: 112px; stroke-width: 74px; } 25% { r: 150px; stroke-width: 80px; } 40% { r: 185px; stroke-width: 40px; } 50%, to { r: 215px; stroke-width: 0; } }
+@keyframes sh4-g2 { from, 8% { r: 0; stroke-width: 0; } 16%, 25% { r: 22px; stroke-width: 46px; } 33% { r: 42px; stroke-width: 11px; } 50% { r: 46px; stroke-width: 10px; } 58% { r: 50px; stroke-width: 18px; } 75% { r: 72px; stroke-width: 11px; } 92%, to { r: 84px; stroke-width: 0; } }
+@keyframes sh4-g3 { from, 16% { r: 130px; stroke-width: 0; } 25% { r: 122px; stroke-width: 50px; } 33% { r: 84px; stroke-width: 8px; } 50% { r: 112px; stroke-width: 20px; } 66% { r: 138px; stroke-width: 15px; } 83%, to { r: 152px; stroke-width: 0; } }
+@keyframes sh4-cy { from { r: 34px; } 25% { r: 46px; } 50%, to { r: 134px; } } @keyframes sh4-lm { from { r: 66px; stroke-width: 40px; } 30% { r: 100px; stroke-width: 20px; } to { r: 128px; stroke-width: 14px; } }
+@keyframes sh4-r1 { from { stroke-width: 31px; } 33% { stroke-width: 22px; } 50% { stroke-width: 15px; } 66% { stroke-width: 6px; } to { stroke-width: 2px; } } @keyframes sh4-r2 { from { stroke-width: 15px; } 50% { stroke-width: 12px; } to { stroke-width: 7px; } }
+@keyframes sh4-ln { from { stroke-dashoffset: .42; } to { stroke-dashoffset: -.94; } }
+@keyframes sh4-zo { 28% { transform: scale(1.1); } 57% { transform: scale(.98); } to { transform: scale(.92); } } @keyframes sh4-hole { from, 28% { r: 0; } 43% { r: 8px; } 57% { r: 49px; } 71% { r: 71px; } 86% { r: 96px; } to { r: 280px; } } @keyframes sh4-co { from, 28% { r: 0; } 43% { r: 66px; } 57% { r: 78px; } 71% { r: 84px; } 86%, to { r: 112px; } }
+@keyframes sh5-fly { to { transform: translate(var(--fx, -96px, -70px)) rotate(var(--fr, -150deg)); } } @keyframes sh5-burst { from { transform: scale(.35); } 60% { transform: scale(1.05); } to { transform: scale(1.2); visibility: hidden; } }
 @keyframes sh4-tv { from { transform: scaleY(.04); } }
 @keyframes sh5-ey { from { transform: scale(1.3, .05); } }
 @keyframes sh-chip { from { transform: translateX(46px); opacity: 0; } }

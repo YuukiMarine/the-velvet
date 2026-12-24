@@ -4,7 +4,7 @@
  * 作者只写十来个颜色角色，这里推出全站在用的灰阶、色族、圆角、阴影变量（tailwind.config.js 里那批 --vt-*），
  * 再把既有的 --color-* / --ui-* 一并接上。输出里的每个值都来自校验过的字段，不拼用户的原始字符串。
  */
-import type { ColorRole, ColorSet, ExtendsId, PackColors, PaletteFamily, ThemePack } from './contract';
+import type { ColorRole, ColorSet, ExtendsId, FontSlot, PackColors, PaletteFamily, ThemePack } from './contract';
 import { COLOR_ROLES, DOMAINS, PARTS } from './contract';
 import { DANGER, bestOn, commaTriplet, contrast, isDark, mix, ramp, readable, spaceTriplet } from './color';
 import { formCss } from './recolor';
@@ -94,6 +94,17 @@ export const ownForm = (pack: Pick<ThemePack, 'extends'>): Form | null => FORM_O
 /** 除了打底的那套，布局槽位里还借了哪几套 */
 export const borrowedForms = (pack: Pick<ThemePack, 'extends' | 'layout'>): Form[] =>
   [...new Set(Object.values(pack.layout).map((f) => (f && f !== 'base' ? FORM_OF[f] : null)))].filter((f): f is Form => !!f && f !== ownForm(pack));
+
+/**
+ * 频道形制里画好的大字（PERSONA、WEAK!、日期）点名要的是自带的那几款字库，换不换展示字体它们都不知道。
+ * 包里给了字体，就用同样的名字再登记一份：后登记的排在前面，那些字跟着换；包里没有的字，还落回自带的。
+ * 字重要和 index.css 里那几条 @font-face 写得一样，浏览器才当成同一款来合并。
+ */
+export const FONT_ALIASES: Record<FontSlot, Record<string, string>> = {
+  display: { 'Velvet Blue Display': '400', 'Velvet Yellow Display': '400', 'Velvet Red Slab': '400', 'Velvet Red Narrow': '400', 'Velvet Red Fat': '400' },
+  numeral: { 'Velvet Yellow Number': '400 700', 'Velvet Yellow Flare': '700' },
+  body: {},
+};
 
 /** forms：三套形制的颜色表，用到频道形制时才需要（runtime 按需加载，不进主包） */
 export const compilePackCss = (pack: ThemePack, forms?: typeof FORM_PALETTE): string => {

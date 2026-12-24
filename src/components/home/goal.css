@@ -11,11 +11,11 @@
 /* ── 蓝：换曲页底下那条白带 ─────────────────────────────────────────── */
 .pg-p3 { --pg-band: #ffffff; --pg-line: #1b4dff; --pg-ink: #05060c; --pg-soft: #56627c; --pg-ghost: #c4cad6; --pg-num: #0a2cff; --pg-hot: #e91067; margin-inline: -16px; padding-left: 16px; background: linear-gradient(90deg, transparent, var(--pg-band) 26%); color: var(--pg-ink); }
 .pg-p3::before { content: ""; position: absolute; left: 26%; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, transparent, var(--pg-line) 40%); }
-.pg3-ghost { position: absolute; z-index: -1; right: 4px; bottom: -3px; height: 56px; overflow: hidden; padding-right: 8px; color: var(--pg-ghost); font: 400 66px/.93 "Velvet Blue Display", "Velvet Sans SC", sans-serif; letter-spacing: -.05em; opacity: .55; pointer-events: none; }
+.pg3-ghost { position: absolute; z-index: -1; right: 4px; bottom: -3px; height: 56px; overflow: hidden; padding-right: 8px; color: var(--pg-ghost); font: 400 66px/.93 "Velvet Blue Display", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; letter-spacing: -.05em; opacity: .55; pointer-events: none; }
 .pg-p3 .pg-go { gap: 12px; padding: 12px 18px 11px 0; min-height: 62px; }
-.pg3-set { flex: none; font: 400 25px/1 "Velvet Blue Display", "Velvet Sans SC", sans-serif; letter-spacing: -.045em; }
+.pg3-set { flex: none; font: 400 25px/1 "Velvet Blue Display", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; letter-spacing: -.045em; }
 .pg-p3 .pg-title { font-size: 16px; font-weight: 800; } .pg-p3 .pg-note { margin-top: 2px; color: var(--pg-soft); font-size: 12px; font-weight: 600; }
-.pg-p3 .pg-big { gap: 3px; } .pg-p3 .pg-big > b { color: var(--pg-num); font: 400 42px/.86 "Velvet Blue Display", "Velvet Sans SC", sans-serif; letter-spacing: -.05em; padding-right: .06em; } .pg-p3 .pg-big > small { font-size: 12.500px; font-weight: 800; } .pg-p3 .pg-big > .pg-now { font: 900 20px/1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; letter-spacing: 0; }
+.pg-p3 .pg-big { gap: 3px; } .pg-p3 .pg-big > b { color: var(--pg-num); font: 400 42px/.86 "Velvet Blue Display", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; letter-spacing: -.05em; padding-right: .06em; } .pg-p3 .pg-big > small { font-size: 12.500px; font-weight: 800; } .pg-p3 .pg-big > .pg-now { font: 900 20px/1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; letter-spacing: 0; }
 .pg-p3[data-hot] .pg-big > b { color: var(--pg-hot); } .pg-p3 .pg-arrow { color: var(--pg-num); }
 .pg-p3[data-kind="new"] .pg-go { padding-right: 46px; } .pg-p3 .pg-x { top: 9px; right: 4px; color: var(--pg-soft); }
 .pg-p3 .pg-go:active { background: var(--pg-line); color: #fff; } .pg-p3 .pg-go:active :is(.pg-note, .pg-big > b) { color: inherit; }
@@ -40,7 +40,7 @@
 .pg-p5 .pg-go::before, .pg-p5 .pg-go::after { content: ""; position: absolute; z-index: -1; } .pg-p5 .pg-go::before { inset: 0 34px 0 0; background: var(--pg-ink); clip-path: polygon(1.2% 6%, 100% 0, 98% 94%, 0 100%); } .pg-p5 .pg-go::after { inset: 4px 38px 5px 5px; background: var(--pg-paper); clip-path: polygon(1% 5%, 100% 0, 98.4% 95%, 0 100%); }
 .pg-p5 .pg-title { font: 900 17px/1.25 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; } .pg-p5 .pg-note { color: var(--pg-soft); font-size: 12px; font-weight: 600; } .pg-p5 .pg-text { padding-right: 6px; }
 .pg-p5 .pg-big { position: relative; align-self: stretch; align-items: center; gap: 3px; margin: -1px -8px -2px 0; padding: 0 18px 0 30px; background: var(--pg-red); color: var(--pg-on); clip-path: polygon(0 52%, 20px 4%, 100% 0, 97% 96%, 20px 100%); font-weight: 900; animation: pg5-in .2s .12s cubic-bezier(.2, 1, .3, 1) backwards; }
-.pg-p5 .pg-big > b { font: 400 38px/1 "Velvet Red Narrow", "Noto Sans SC Black", "Velvet Sans SC", sans-serif; transform: scaleX(1.25); padding: 0 4px; } .pg-p5 .pg-big > small { font-size: 13px; } .pg-p5 .pg-big > .pg-now { font: 900 17px/1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; transform: none; padding: 0; }
+.pg-p5 .pg-big > b { font: 400 38px/1 "Velvet Red Narrow", "Noto Sans SC Black", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; transform: scaleX(1.25); padding: 0 4px; } .pg-p5 .pg-big > small { font-size: 13px; } .pg-p5 .pg-big > .pg-now { font: 900 17px/1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; transform: none; padding: 0; }
 .pg-p5[data-hot] .pg-big { background: var(--pg-ink); box-shadow: inset 0 0 0 3px var(--pg-red); }
 .pg-p5 .pg-arrow { margin-right: 42px; color: var(--pg-red); } .pg-p5[data-kind="new"] .pg-go { padding-right: 84px; } .pg-p5 .pg-x { right: 36px; top: 4px; }
 .pg-p5 .pg-go:active { transform: translate(-3px, 1px); } .pg-p5 .pg-go:active::after { background: var(--pg-red); } .pg-p5 .pg-go:active :is(.pg-title, .pg-note) { color: var(--pg-on); }

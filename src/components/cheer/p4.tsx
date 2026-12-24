@@ -10,6 +10,7 @@ import { useId, type CSSProperties, type ReactNode } from 'react';
 import { HeroFace, TellyHero } from '@/components/hero/Hero';
 import { Telly } from '@/components/hero/Telly';
 import type { SceneProps } from './Cheer';
+import { Band4 } from './callouts';
 import { Emblem } from './emblems';
 import { fitPx } from './fit';
 
@@ -112,14 +113,24 @@ export const UnlockP4 = ({ shout, heading, name, lines, emblem = 'trophy', pin, 
   );
 };
 
-/** 三层描边的字：外圈深、中间白、里面橙；后面跟两道黄的重影 */
-export const Hot = ({ children, id, ...at }: { children: string; id: string; x: number; y: number; fontSize: number; className: string }) => (
-  <>
-    <text {...at} dx="20" dy="15" className={`${at.className} ch4-echo`} opacity=".5">{children}</text>
-    <text {...at} dx="10" dy="8" className={`${at.className} ch4-echo`}>{children}</text>
-    <text {...at} stroke="var(--ch4-hot-edge)" strokeWidth="13">{children}</text><text {...at} stroke="#fff" strokeWidth="8">{children}</text><text {...at} fill={`url(#${id})`}>{children}</text>
-  </>
-);
+/** 三层描边的字：外圈深、中间白、里面橙；后面跟两道黄的重影。字不挪地方：先是横着的几条黄，补满了变橙，再勾白边，最后重影滑出去；late = 晚几毫秒，edge = 描边和重影的粗细（字小就收细） */
+export const Hot = ({ children, id, late = 0, edge = 1, ...at }: { children: string; id: string; late?: number; edge?: number; x: number; y: number; fontSize: number; className: string }) => {
+  const own = `${id}${Math.round(at.x)}-${Math.round(at.y)}`, ms = (a: number, d?: number) => ({ '--a': `${a + late}ms`, ...(d && { '--d': `${d}ms` }) } as CSSProperties);
+  const bars = (rows: number[][]) => rows.map(([lo, hi]) => `M${at.x - 200} ${at.y - lo * at.fontSize}H${at.x + 900}V${at.y - hi * at.fontSize}H${at.x - 200}Z`).join('');
+  return (
+    <>
+      <defs><clipPath id={`p${own}`}><path d={bars([[-0.1, 0.2], [0.36, 0.52], [0.68, 0.72]])} /></clipPath><clipPath id={`q${own}`}><path d={bars([[-0.1, 0.27], [0.3, 0.55], [0.585, 1.2]])} /></clipPath></defs>
+      <g className="ch-win" style={ms(67, 34)} clipPath={`url(#p${own})`}><text {...at} fill="var(--ch4-pipe-2)">{children}</text></g>
+      <g className="ch-win" style={ms(100, 34)} clipPath={`url(#q${own})`}><text {...at} fill="var(--ch4-pipe-2)">{children}</text></g>
+      <g className="ch-win" style={ms(133, 34)} clipPath={`url(#q${own})`}><text {...at} fill="var(--ch4-hot-1)">{children}</text></g>
+      <g className="ch-at" style={ms(167)}>
+        <g className="ch4-ec" style={ms(200)} opacity=".5"><text {...at} dx={20 * edge} dy={15 * edge} className={`${at.className} ch4-echo`}>{children}</text></g>
+        <g className="ch4-ec" style={ms(200)}><text {...at} dx={10 * edge} dy={8 * edge} className={`${at.className} ch4-echo`}>{children}</text></g>
+        <text {...at} stroke="var(--ch4-hot-edge)" strokeWidth={13 * edge}>{children}</text><text {...at} stroke="#fff" strokeWidth={8 * edge}>{children}</text><text {...at} fill={`url(#${id})`}>{children}</text>
+      </g>
+    </>
+  );
+};
 const CHIPS: [x: number, y: number, r: number, c: string][] = [[44, 250, 20, '--ch4-cy'], [330, 232, -30, '--ch4-lime'], [366, 420, 12, '--ch4-cy'], [28, 470, 40, '--ch4-lime'], [250, 236, 16, '--ch4-pk'], [120, 196, -20, '--ch4-lime'], [300, 506, 34, '--ch4-pk'], [176, 556, -14, '--ch4-cy']];
 
 export const DoneP4 = ({ shout, heading, name, points = 0, lines, meter }: SceneProps) => {
@@ -129,14 +140,10 @@ export const DoneP4 = ({ shout, heading, name, points = 0, lines, meter }: Scene
     <div className="ch4 ch4-dn">
       <svg aria-hidden className="ch-art" viewBox="0 0 390 844">
         <defs><linearGradient id={id} x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stopColor="var(--ch4-hot-0)" /><stop offset="1" stopColor="var(--ch4-hot-1)" /></linearGradient></defs>
-        <g transform="rotate(-19 195 400)">
-          <g className="ch4-pipe">
-            <rect x="-14" y="392" width="1500" height="66" rx="33" fill="var(--ch4-pipe-0)" />
-            <rect x="60" y="364" width="1500" height="92" rx="46" fill="var(--ch4-pipe-1)" /><path d="M106 410h1500v46H106a46 46 0 0 1-40-23Z" fill="var(--ch4-pipe-2)" />
-            <path d="M-300 380H1500M150 474H1500" stroke="var(--ch4-cy)" strokeWidth="3" /><path d="M40 352H1500M-300 466H40" stroke="var(--ch4-red)" strokeWidth="3" /><path d="M250 330h90l-12 16h-90ZM60 482h120l-10 12H50Z" fill="var(--ch4-pk)" />
-          </g>
+        <g transform="rotate(-19 195 400)" style={{ '--t0': '110ms' } as CSSProperties}>
+          <Band4 x={74} y={410} h={80} />
           <g className="ch4-hot">
-            {n && <Hot id={id} className="ch4-n" x={18} y={432} fontSize={138}>{n}</Hot>}
+            {n && <Hot id={id} className="ch4-n" late={33} x={18} y={432} fontSize={138}>{n}</Hot>}
             <Hot id={id} className="ch4-w" x={left} y={428} fontSize={size}>{word}</Hot>
           </g>
         </g>

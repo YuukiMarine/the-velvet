@@ -5187,7 +5187,7 @@
      "properties": {
       "display": {
        "type": "string",
-       "description": "各页大标题和加粗的大字"
+       "description": "各页大标题和加粗的大字，也管菜单、战斗、庆祝画面里那些英文大字"
       },
       "body": {
        "type": "string",

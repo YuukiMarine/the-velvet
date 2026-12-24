@@ -12,18 +12,18 @@ html.dark .su3 { --su3-floor: #0c1b18; --su3-word: #3dffb4; --su3-sub: #bcd3ca; 
 .su3-fig { top: 214px; height: 524px; }
 .su3-floor { animation: su3-floor .26s cubic-bezier(.16, .84, .24, 1) backwards; } .su3-band { animation: su3-floor .34s cubic-bezier(.16, .84, .24, 1) backwards; }
 @keyframes su3-floor { from { transform: translate(560px, 520px); } }
-.su3-word text { font-family: "Velvet Blue Display", "Noto Sans SC Black", "Velvet Sans SC", sans-serif; font-weight: 400; letter-spacing: -.03em; fill: var(--su3-word); }
+.su3-word text { font-family: "Velvet Blue Display", "Noto Sans SC Black", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; font-weight: 400; letter-spacing: -.03em; fill: var(--su3-word); }
 .su3-word { animation: su3-word .24s .12s cubic-bezier(.16, .84, .24, 1) backwards; }
 @keyframes su3-word { from { transform: translate(-420px, 82px); } }
 .su3-bang { fill: var(--su3-word); animation: su3-bang .3s .34s cubic-bezier(.2, 1.7, .4, 1) backwards; }
 @keyframes su3-bang { from { opacity: 0; transform: scale(.1); } }
-.su3-sub { animation: su3-word .26s .2s cubic-bezier(.16, .84, .24, 1) backwards; } .su3-sub text { font-family: "Velvet Blue Display", "Noto Sans SC Black", "Velvet Sans SC", sans-serif; font-weight: 400; letter-spacing: -.04em; fill: var(--su3-sub); text-transform: uppercase; }
+.su3-sub { animation: su3-word .26s .2s cubic-bezier(.16, .84, .24, 1) backwards; } .su3-sub text { font-family: "Velvet Blue Display", "Noto Sans SC Black", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; font-weight: 400; letter-spacing: -.04em; fill: var(--su3-sub); text-transform: uppercase; }
 .su3-sub .su3-cap { font-family: "Velvet Sans SC", sans-serif; font-weight: 800; letter-spacing: .02em; }
 .su3-info { position: absolute; left: 20px; bottom: 80px; animation: ch-in .2s 1.2s backwards; }
-.su3-next { display: flex; align-items: baseline; gap: 7px; font: 400 28px/1 "Velvet Blue Display", sans-serif; letter-spacing: -.03em; } .su3-next small { color: var(--su3-off); font-size: 14px; letter-spacing: -.01em; } .su3-next b { color: var(--su3-word); }
+.su3-next { display: flex; align-items: baseline; gap: 7px; font: 400 28px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; letter-spacing: -.03em; } .su3-next small { color: var(--su3-off); font-size: 14px; letter-spacing: -.01em; } .su3-next b { color: var(--su3-word); }
 .su3-say { margin-top: 9px !important; font-size: 14px; font-weight: 700; line-height: 1.3; }
 .su3-key { position: absolute; right: 16px; bottom: 78px; display: grid; justify-items: end; gap: 5px; animation: ch-in .2s 1.2s backwards; } .su3-key > svg { width: 84px; height: 44px; overflow: visible; }
-.su3-key text { font-family: "Velvet Blue Display", sans-serif; font-weight: 400; letter-spacing: -.04em; fill: var(--su3-floor); stroke: #ffffff; stroke-width: 1.800px; }
+.su3-key text { font-family: "Velvet Blue Display", "Velvet Heavy SC", sans-serif; font-weight: 400; letter-spacing: -.04em; fill: var(--su3-floor); stroke: #ffffff; stroke-width: 1.800px; }
 
 /* ── 黄 ── */
 .su4 { --su4-hot: #fff200; --su4-line: #ff9a1f; --su4-floor: #232120; --su4-rim: #1b1b1d; --su4-key: #232325; color: #ffffff; }
@@ -32,7 +32,7 @@ html.dark .su4 { --su4-floor: #150b33; --su4-rim: #0d0722; --su4-key: #1b1040; }
 .su4-say { position: absolute; left: 0; bottom: 82px; display: grid; gap: 6px; min-width: 176px; padding: 13px 26px 13px 20px; border-radius: 0 26px 26px 0; background: var(--su4-floor); box-shadow: 0 3px 0 var(--su4-line); animation: su4-say .24s 1.2s cubic-bezier(.16, .84, .24, 1) backwards; }
 @keyframes su4-say { from { transform: translateX(-220px); } }
 .su4-say > b { color: var(--su4-hot); font-family: var(--p4-display-font, "Velvet Serif SC", serif); font-weight: 900; line-height: 1; } .su4-say > p { font-size: 13.500px; font-weight: 700; line-height: 1.2; } .su4-say > p > b { margin: 0 1px; color: var(--su4-hot); font: 600 20px/1 var(--p4-num-font, sans-serif); }
-.su4-key { position: absolute; right: 10px; bottom: 78px; display: grid; justify-items: end; gap: 1px; animation: su4-key .26s 1.24s cubic-bezier(.2, 1.6, .4, 1) backwards; } .su4-key > svg { width: 118px; height: 62px; overflow: visible; } .su4-key text { font-family: "Velvet Blue Display", "Velvet Sans SC", sans-serif; font-weight: 400; letter-spacing: -.01em; }
+.su4-key { position: absolute; right: 10px; bottom: 78px; display: grid; justify-items: end; gap: 1px; animation: su4-key .26s 1.24s cubic-bezier(.2, 1.6, .4, 1) backwards; } .su4-key > svg { width: 118px; height: 62px; overflow: visible; } .su4-key text { font-family: "Velvet Blue Display", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; font-weight: 400; letter-spacing: -.01em; }
 @keyframes su4-key { from { opacity: 0; transform: scale(.4); } }
 .su4-key .su-hint { padding: 4px 9px; border-radius: 99px; background: var(--su4-rim); }
 
@@ -40,11 +40,11 @@ html.dark .su4 { --su4-floor: #150b33; --su4-rim: #0d0722; --su4-key: #1b1040; }
 .su5 { --su5-hot: #fff11a; --su5-pale: #fffaa6; color: #ffffff; } [data-form="p5"][data-scene="stat"] { background: rgba(0, 0, 0, .78); }
 .su5-fig { top: 186px; height: 480px; }
 .su5-band { animation: su5-band .22s cubic-bezier(.16, .84, .24, 1) backwards; } @keyframes su5-band { from { transform: translate(-760px, 420px); } }
-.su5-word text { font-family: "Velvet Red Fat", "Noto Sans SC Black", "Velvet Sans SC", sans-serif; font-weight: 400; }
+.su5-word text { font-family: "Velvet Red Fat", "Noto Sans SC Black", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; font-weight: 400; }
 .su5-word { animation: su5-word .16s .3s cubic-bezier(.2, .8, .3, 1) backwards; } @keyframes su5-word { from { opacity: 0; transform: scale(2.4); } }
 .su5-head { position: absolute; left: 26px; top: 188px; font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; font-weight: 900; line-height: 1; transform: rotate(-10deg); transform-origin: 0 0; text-shadow: 3px 0 0 #000000, -3px 0 0 #000000, 0 3px 0 #000000, 0 -3px 0 #000000, 2px 2px 0 #000000, -2px 2px 0 #000000, 2px -2px 0 #000000, -2px -2px 0 #000000; animation: ch-in .14s .42s backwards; }
-.su5-info { position: absolute; left: 14px; bottom: 82px; font-family: "Velvet Sans SC", sans-serif; font-weight: 700; transform: rotate(-2deg); animation: ch-in .16s 1.2s backwards; } .su5-info > p { width: -moz-fit-content; width: fit-content; padding: 5px 10px 6px; background: #000000; font-size: 13.500px; line-height: 1.2; } .su5-info > p:first-child:not(:last-child) { padding-bottom: 2px; font-size: 15px; font-weight: 900; } .su5-info b { margin: 0 2px; color: var(--su5-hot); font: italic 400 20px/1 "Velvet Blue Display", sans-serif; }
-.su5-key { position: absolute; right: 12px; bottom: 78px; display: grid; justify-items: end; gap: 3px; animation: su5-word .14s 1.2s cubic-bezier(.2, .8, .3, 1) backwards; } .su5-key > svg { width: 122px; height: 48px; overflow: visible; } .su5-key text { font-family: "Velvet Red Slab", "Velvet Sans SC", sans-serif; font-weight: 400; } .su5-key .su-hint { padding: 4px 8px; background: #000000; }
+.su5-info { position: absolute; left: 14px; bottom: 82px; font-family: "Velvet Sans SC", sans-serif; font-weight: 700; transform: rotate(-2deg); animation: ch-in .16s 1.2s backwards; } .su5-info > p { width: -moz-fit-content; width: fit-content; padding: 5px 10px 6px; background: #000000; font-size: 13.500px; line-height: 1.2; } .su5-info > p:first-child:not(:last-child) { padding-bottom: 2px; font-size: 15px; font-weight: 900; } .su5-info b { margin: 0 2px; color: var(--su5-hot); font: italic 400 20px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; }
+.su5-key { position: absolute; right: 12px; bottom: 78px; display: grid; justify-items: end; gap: 3px; animation: su5-word .14s 1.2s cubic-bezier(.2, .8, .3, 1) backwards; } .su5-key > svg { width: 122px; height: 48px; overflow: visible; } .su5-key text { font-family: "Velvet Red Slab", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; font-weight: 400; } .su5-key .su-hint { padding: 4px 8px; background: #000000; }
 
 /* 矮屏、横屏只看得见画板中间 700 那段：标题往下让，不碰关闭键，也不出屏 */
 @media (min-aspect-ratio: 1/2) and (max-height: 1100px) {

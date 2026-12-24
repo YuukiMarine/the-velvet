@@ -25,8 +25,8 @@
 .t4-logo { position: absolute; left: 0; right: 0; top: 50%; text-align: center; transform: translateY(-46%) rotate(-13deg); animation: t4-burn .6s .74s ease-out backwards; }
 .t4-logo h1 { font: 900 var(--fs)/1.06 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; letter-spacing: -.03em; white-space: nowrap; color: var(--ttl4-cream); text-shadow: 0 0 calc(var(--u) * 3) rgba(255, 248, 208, .95), 0 0 calc(var(--u) * 16) rgba(255, 214, 92, .95), 0 calc(var(--u) * 2) calc(var(--u) * 5) rgba(150, 66, 0, .55); }
 .t4-logo p { display: flex; justify-content: center; align-items: baseline; gap: .14em; margin-top: calc(var(--u) * 3); color: var(--ttl4-hot); line-height: 1; white-space: nowrap; text-shadow: 0 0 calc(var(--u) * 6) rgba(255, 236, 150, .95); }
-.t4-logo i { font: italic 400 calc(var(--fs) * .92)/1 "Velvet Yellow Display", serif; text-transform: capitalize; }
-.t4-logo b { font: italic 400 var(--fs)/1 "Velvet Blue Display", "Noto Sans SC Black", sans-serif; letter-spacing: -.02em; text-transform: uppercase; }
+.t4-logo i { font: italic 400 calc(var(--fs) * .92)/1 "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; text-transform: capitalize; }
+.t4-logo b { font: italic 400 var(--fs)/1 "Velvet Blue Display", "Noto Sans SC Black", "Velvet Heavy SC", sans-serif; letter-spacing: -.02em; text-transform: uppercase; }
 .t4-logo b { display: inline-block; transform: skewX(9deg); }
 @keyframes t4-burn { from { opacity: 0; filter: brightness(2.4) blur(6px); } }
 .t4-tray { stroke: var(--ttl4-far); } .t4-peg { fill: var(--ttl4-far); }
@@ -49,7 +49,7 @@
 .t4-menu > p { left: calc(var(--u) * 2); bottom: calc(var(--u) * -34); font: 900 calc(var(--u) * 15)/1.2 "Velvet Serif SC", serif; white-space: nowrap; }
 .t4-menu button, .t4-menu > i { position: relative; flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: calc(var(--u) * 8); padding: 0 calc(var(--u) * 12) !important; min-height: 0; text-align: left; font-style: normal; color: var(--ttl4-ink); background: var(--ttl4-row) !important; animation: t4-row .34s calc(.9s + var(--i, 3) * .07s) ease-out backwards; }
 .t4-menu > i { flex: none; height: calc(var(--u) * 27); display: flex; opacity: .62; font-size: calc(var(--u) * 11); font-weight: 800; }
-.t4-menu b { font-family: "Velvet Yellow Display", "Velvet Serif SC", serif; font-style: italic; font-weight: 400; line-height: 1; white-space: nowrap; }
+.t4-menu b { font-family: "Velvet Yellow Display", "Velvet Heavy Serif SC", "Velvet Serif SC", serif; font-style: italic; font-weight: 400; line-height: 1; white-space: nowrap; }
 .t4-menu span { font: 800 calc(var(--u) * 13.5)/1.1 "Velvet Serif SC", serif; text-align: right; text-wrap: balance; overflow-wrap: anywhere; }
 .t4-menu [data-on] { color: var(--ttl4-cream); background: linear-gradient(90deg, var(--ttl4-hot), var(--ttl4-hot2)) !important; }
 @keyframes t4-row { from { opacity: 0; transform: translateX(-14px); } }

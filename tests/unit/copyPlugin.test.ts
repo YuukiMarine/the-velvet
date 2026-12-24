@@ -74,6 +74,10 @@ describe('英文大字', () => {
     expect(run('const A = () => <Sheet ghost="AWAKEN" word="STATUS" name="PERSONA"><b>MAX</b><i>ok</i><u>A</u></Sheet>;').hits.sort()).toEqual(['AWAKEN', 'MAX', 'STATUS']);
     expect(run("const A = ({ n }) => <p>RANK {n > 3 ? 'UP' : 'ok'}</p>;").hits.sort()).toEqual(['RANK {0}', 'UP']);
   });
+  it('页头背后的大字（words）一行一个词；Lv 也算词；字体名不算', () => {
+    expect(run("const A = ({ s, n }) => <><Ghost words={['ACTION', <i>SYSTEM</i>]} /><small>Lv</small><b>{`Lv ${n}`}</b><p style={{ p3: { fontFamily: '\"Noto Sans SC Black\", sans-serif' } }[s]}>x</p></>;").hits.sort()).toEqual(['ACTION', 'Lv', 'Lv {0}', 'SYSTEM']);
+    expect(run("const A = ({ s }) => <p>{{ a: '\"Velvet Sans SC\", sans-serif' }[s]}</p>;").hits).toEqual([]);
+  });
   it('变量里的英文多半是 id，不接', () => {
     expect(run("const A = ({ k }) => { const word = k === 'SHOP' ? 'SALE' : 'NONE'; return <p>{word}</p>; };").hits).toEqual([]);
   });

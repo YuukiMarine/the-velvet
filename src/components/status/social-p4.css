@@ -21,7 +21,7 @@ html.dark .ss4 {
 @keyframes ss4-core { from { transform: scale(0); } }
 .ss4-flare > circle { animation: ss4-flare .5s .72s cubic-bezier(.2, .8, .3, 1) backwards; }
 @keyframes ss4-flare { 0% { transform: scale(0); } 45% { transform: scale(2.2); } }
-.ss4-word text { font-family: "Velvet Yellow Display", serif; font-weight: 400; font-style: italic; letter-spacing: -.035em; }
+.ss4-word text { font-family: "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; font-weight: 400; font-style: italic; letter-spacing: -.035em; }
 .ss4-word { animation: ss4-word .28s .1s cubic-bezier(.16, .84, .24, 1) backwards; }
 @keyframes ss4-word { from { transform: rotate(-9deg) translateX(-330px); } }
 .ss4-word .ss4-cap { font-family: "Velvet Sans SC", sans-serif; font-weight: 800; letter-spacing: 0; }
@@ -38,7 +38,7 @@ html.dark .ss4 {
 .ss4-b[data-a="charm"] { --a: #7df000; --b: #55a801; --c: #479200; --t: #e2ffb4; }
 .ss4-b text { fill: var(--ss4-pale); }
 .ss4-nm { font-family: var(--p4-display-font, "Velvet Serif SC", serif); font-weight: 900; font-style: italic; letter-spacing: -.02em; }
-.ss4-lv { font-family: "Velvet Yellow Display", serif; font-style: italic; font-variant-numeric: lining-nums; }
+.ss4-lv { font-family: "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; font-style: italic; font-variant-numeric: lining-nums; }
 .ss4-top { font-family: "Velvet Sans SC", sans-serif; font-weight: 900; font-style: italic; }
 .ss4-b .ss4-tt { fill: var(--t); font-family: "Velvet Sans SC", sans-serif; font-weight: 800; font-style: italic; }
 .ss4-rim text { stroke-linejoin: round; stroke-width: 8px; } .ss4-rim .ss4-nm { fill: var(--b); stroke: var(--b); } .ss4-rim :is(.ss4-lv, .ss4-top) { fill: var(--a); stroke: var(--a); }

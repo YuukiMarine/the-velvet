@@ -120,6 +120,10 @@
 @font-face { font-family: 'Velvet Yellow Flare'; src: url('/fonts/velvet-yellow-flare.v1.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 @font-face { font-family: 'Velvet Red Narrow'; src: url('/fonts/velvet-red-narrow.v1.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Velvet Red Fat'; src: url('/fonts/velvet-red-fat.v1.woff2') format('woff2'); font-display: swap; }
+/* 大字的中文后备：上面几份只有西文，主题包把大字换成中文时落到这两份上。只挂最粗那一档，外面写多细的字重都按最粗画；
+   文件就是正文那两份，不多下载 */
+@font-face { font-family: 'Velvet Heavy SC'; src: url('/fonts/velvet-sans-sc.woff2') format('woff2'); font-weight: 900; font-display: swap; }
+@font-face { font-family: 'Velvet Heavy Serif SC'; src: url('/fonts/velvet-serif-sc.v2.woff2') format('woff2'); font-weight: 900; font-display: swap; }
 @font-face {
   font-family: 'Caveat';
   src: url('/fonts/caveat-latin-600-normal.woff2') format('woff2');

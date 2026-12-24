@@ -102,7 +102,7 @@ export const MateRow = ({ c, i, prayer, shadow, onOpen, onShadow, signedIn }: { 
         name={<Named name={c.name} online={online} prayer={prayer} max={full && !archived} />}
         pic={photo ? <img src={photo} alt="" draggable={false} /> : card ? <TarotCardSVG card={card} orientation={c.orientation} width={52} staticCard showOrientationTag={false} /> : <Mark name="gleam" size={26} />}
         arc={card ? copyText(card.name) : c.arcanaId} standing={standing(c.orientation)}
-        rank={{ label: 'RANK', value: c.intimacy }} max={full}
+        rank={{ label: copyText('RANK'), value: c.intimacy }} max={full}
         notes={[INTIMACY_LABELS[c.intimacy], !full && t('mate.next.short', { n: pointsToNextLevel(c.intimacyPoints, th)?.gap ?? 0 })].filter(Boolean)}
         pips={full ? MAX_INTIMACY : c.intimacy + Math.max(0, Math.min(1, (c.intimacyPoints - base) / ((th[c.intimacy + 1] ?? 100) - base)))}
         more={(waiting || status || c.decayEnabled || archived || (online && !archived)) && <>

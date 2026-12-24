@@ -36,7 +36,7 @@ html.dark .ru3 {
 @keyframes ru3-teal { from { transform: scaleX(0); } }
 .ru3-sh { animation: ru3-sh .3s calc(.12s + var(--i) * .05s) cubic-bezier(.15, .85, .2, 1) backwards; }
 @keyframes ru3-sh { from { transform: translate(260px, 90px) rotate(18deg); opacity: 0; } }
-.ru3-max { font: 400 italic 100px/1 "Velvet Blue Display", sans-serif; letter-spacing: -.04em; animation: ru3-max .26s calc(var(--flip) + .06s) cubic-bezier(.15, .85, .2, 1) backwards; }
+.ru3-max { font: 400 italic 100px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; letter-spacing: -.04em; animation: ru3-max .26s calc(var(--flip) + .06s) cubic-bezier(.15, .85, .2, 1) backwards; }
 @keyframes ru3-max { from { transform: translateX(120px); opacity: 0; } }
 .ru3-card { transform-origin: 215px 270px; animation: ru3-card .42s .1s cubic-bezier(.16, .84, .24, 1) backwards; }
 div.ru3-card { position: absolute; inset: 0; }
@@ -47,7 +47,7 @@ div.ru3-card { position: absolute; inset: 0; }
 .ru3-st[data-new] { animation: ru3-land .4s calc(.5s + var(--n) * .06s) cubic-bezier(.3, 0, .4, 1) backwards; }
 @keyframes ru3-land { 0% { transform: translate(40px, -260px) scale(4.5) rotate(-170deg); opacity: 0; } 30% { opacity: 1; } 78% { transform: scale(1.5) rotate(8deg); } 100% { transform: none; } }
 .ru3-row { position: absolute; left: 20px; right: 0; top: 416px; display: flex; align-items: flex-end; gap: 14px; height: 158px; }
-.ru3-no { position: relative; z-index: 1; display: grid; flex: none; font: 400 208px/.74 "Velvet Blue Display", sans-serif; letter-spacing: -.05em; animation: ru3-l .26s .2s cubic-bezier(.2, .8, .2, 1) backwards; }
+.ru3-no { position: relative; z-index: 1; display: grid; flex: none; font: 400 208px/.74 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; letter-spacing: -.05em; animation: ru3-l .26s .2s cubic-bezier(.2, .8, .2, 1) backwards; }
 .ru3-no b { grid-area: 1 / 1; font-weight: 400; transform: skewX(9deg); transform-origin: 0 100%; }
 [data-wide] .ru3-no { font-size: 168px; letter-spacing: -.07em; }
 .ru3-no .ru-now { animation: ru-now var(--flip) step-end, ru3-now .26s var(--flip) cubic-bezier(.2, 1.3, .4, 1) backwards; }
@@ -65,7 +65,7 @@ div.ru3-card { position: absolute; inset: 0; }
 .ru3 .ru-gf { position: absolute; left: 0; right: 0; top: 584px; }
 .ru3 .ru-gf li { position: relative; padding: 7px 22px 7px 24px; background: linear-gradient(90deg, rgb(var(--p3-dim) / .92) 70%, rgb(var(--p3-dim) / .5)); clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); animation: ru3-l .26s calc(var(--flip) + .1s + var(--i) * .08s) cubic-bezier(.2, .8, .2, 1) backwards; }
 .ru3 .ru-gf li + li { margin-top: 3px; padding-block: 5px; }
-.ru3 .ru-gf em { position: absolute; right: 26px; top: 9px; color: var(--ru3-cyan); font: 400 italic 13px/1 "Velvet Blue Display", sans-serif; }
+.ru3 .ru-gf em { position: absolute; right: 26px; top: 9px; color: var(--ru3-cyan); font: 400 italic 13px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; }
 .ru3 .ru-gf b { font-size: 16px; font-weight: 800; line-height: 1.3; } .ru3 .ru-gf p { font-size: 13px; line-height: 1.42; }
 .ru3 .ru-gf:not([data-pile="few"]) li { margin-top: 0; padding-block: 4px; } .ru3 .ru-gf:not([data-pile="few"]) { gap: 2px; } .ru3 .ru-gf:not([data-pile="few"]) b { font-size: 15px; line-height: 1.25; } .ru3 .ru-gf:not([data-pile="few"]) p { line-height: 1.35; } .ru3 .ru-gf:not([data-pile="few"]) em { top: 7px; }
 /* 攒了好几级、能力到三个以上：两列，只报名字；星移和「说明在哪」自己占一行 */
@@ -93,15 +93,15 @@ html.dark .ru4 { --ru4-0: #150a28; --ru4-gap: #37215e; --ru4-dot: #1b0f33; --ru4
 .ru4-tv { position: absolute; inset: -500px -1500px; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .17) 0 1px, transparent 1px 3px); pointer-events: none; }
 .ru4-tag { position: absolute; left: 92px; top: 70px; width: 158px; height: 88px; background: linear-gradient(174deg, var(--ru4-tag) 0 56%, var(--ru4-tag-2) 56%); clip-path: polygon(20% 0, 100% 0, 62% 100%, 0 78%); animation: ru4-d .24s .16s cubic-bezier(.2, .8, .2, 1) backwards; }
 @keyframes ru4-d { from { transform: translateY(-120px); opacity: 0; } }
-.ru4-tag b { position: absolute; left: 34px; top: 17px; color: var(--ru4-tag-ink); font: 400 min(32px, calc(104px / var(--em)))/1 "Velvet Yellow Display", serif; white-space: nowrap; transform: rotate(-6deg); }
-.ru4-tag small { position: absolute; left: 26px; top: 50px; color: rgba(222, 164, 64, .5); font: 400 25px/1 "Velvet Yellow Display", serif; letter-spacing: -.02em; transform: rotate(-6deg); }
-.ru4-no { position: absolute; right: 16px; top: 74px; display: grid; justify-items: end; color: var(--ru4-ink); font: 400 196px/.82 "Velvet Yellow Display", serif; font-variant-numeric: lining-nums; letter-spacing: -.05em; transform: rotate(-6deg); text-shadow: 0 0 14px var(--ru4-hot), 0 0 34px var(--ru4-hot); }
+.ru4-tag b { position: absolute; left: 34px; top: 17px; color: var(--ru4-tag-ink); font: 400 min(32px, calc(104px / var(--em)))/1 "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; white-space: nowrap; transform: rotate(-6deg); }
+.ru4-tag small { position: absolute; left: 26px; top: 50px; color: rgba(222, 164, 64, .5); font: 400 25px/1 "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; letter-spacing: -.02em; transform: rotate(-6deg); }
+.ru4-no { position: absolute; right: 16px; top: 74px; display: grid; justify-items: end; color: var(--ru4-ink); font: 400 196px/.82 "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; font-variant-numeric: lining-nums; letter-spacing: -.05em; transform: rotate(-6deg); text-shadow: 0 0 14px var(--ru4-hot), 0 0 34px var(--ru4-hot); }
 .ru4-no b { grid-area: 1 / 1; font-weight: 400; }
 [data-wide] .ru4-no { top: 88px; font-size: 136px; }
 .ru4-no .ru-was { animation: ru-was var(--flip) step-end, ru4-d .26s .12s cubic-bezier(.2, .8, .2, 1) backwards; }
 .ru4-no .ru-now { transform-origin: 70% 60%; animation: ru-now var(--flip) step-end, ru4-now .3s var(--flip) cubic-bezier(.2, 1.3, .4, 1) backwards; }
 @keyframes ru4-now { from { transform: scale(1.6) rotate(9deg); } }
-.ru4-rank { position: absolute; left: 38px; top: 196px; color: var(--ru4-lemon); font: 400 78px/1 "Velvet Yellow Display", serif; letter-spacing: -.03em; transform: rotate(-6deg); text-shadow: 0 2px 0 rgba(96, 58, 0, .5), 0 0 22px var(--ru4-hot); animation: ru4-l .26s .14s cubic-bezier(.2, .8, .2, 1) backwards; }
+.ru4-rank { position: absolute; left: 38px; top: 196px; color: var(--ru4-lemon); font: 400 78px/1 "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; letter-spacing: -.03em; transform: rotate(-6deg); text-shadow: 0 2px 0 rgba(96, 58, 0, .5), 0 0 22px var(--ru4-hot); animation: ru4-l .26s .14s cubic-bezier(.2, .8, .2, 1) backwards; }
 @keyframes ru4-l { from { transform: rotate(-6deg) translateX(-240px); opacity: 0; } }
 .ru4-st { position: absolute; left: 34px; top: 265px; width: 340px; height: 40px; overflow: visible; transform: rotate(-6deg); }
 .ru4-s { fill: var(--ru4-off); transform-box: fill-box; transform-origin: center; animation: ru3-pop .2s calc(.24s + var(--i) * .03s) cubic-bezier(.2, 1.5, .4, 1) backwards; }
@@ -109,7 +109,7 @@ html.dark .ru4 { --ru4-0: #150a28; --ru4-gap: #37215e; --ru4-dot: #1b0f33; --ru4
 .ru4-s[data-new] { animation: ru4-new .34s calc(var(--flip) - .24s) cubic-bezier(.3, 0, .3, 1) backwards; }
 @keyframes ru4-new { 0% { transform: scale(7) rotate(120deg); opacity: 0; } 66% { transform: scale(1); opacity: 1; } 82% { transform: scale(1.9); } 100% { transform: none; } }
 .ru4-who { position: absolute; left: 24px; top: 316px; display: flex; align-items: center; justify-content: center; gap: 14px; box-sizing: border-box; width: 350px; height: 40px; padding: 0 142px 0 14px; border-radius: 20px; background: var(--ru4-strip); color: #ffe9c2; font: 700 19px/1.2 var(--p4-display-font, serif); transform: rotate(-6deg); animation: ru4-l .26s .22s cubic-bezier(.2, .8, .2, 1) backwards; }
-.ru4-who > i { position: absolute; right: 18px; bottom: 3px; color: rgba(255, 206, 110, .13); font: 400 32px/1 "Velvet Yellow Display", serif; }
+.ru4-who > i { position: absolute; right: 18px; bottom: 3px; color: rgba(255, 206, 110, .13); font: 400 32px/1 "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; }
 .ru4-who > span { position: relative; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ru4-who > u { position: relative; color: #ffcf5a; font-size: 15px; text-decoration: none; }
 .ru4-me { position: absolute; left: 22px; top: 402px; transform: rotate(-6deg); }
 .ru4-me > div { width: 148px; height: 236px; overflow: hidden; border-radius: 12px; filter: drop-shadow(0 0 16px var(--ru4-fire)); animation: ru4-me .36s .3s cubic-bezier(.2, .8, .2, 1) backwards; }
@@ -121,7 +121,7 @@ html.dark .ru4 { --ru4-0: #150a28; --ru4-gap: #37215e; --ru4-dot: #1b0f33; --ru4
 .ru4-gf .ru-gf { gap: 16px; }
 .ru4-gf li { animation: ru4-r .26s calc(var(--flip) + .1s + var(--i) * .1s) cubic-bezier(.2, .8, .2, 1) backwards; }
 @keyframes ru4-r { from { transform: translateX(200px); opacity: 0; } }
-.ru4-gf em { display: block; margin-left: 14px; color: var(--ru4-get); font: 400 32px/1.1 "Velvet Red Narrow", sans-serif; letter-spacing: .01em; white-space: nowrap; transform: rotate(-4deg); transform-origin: 0 50%; }
+.ru4-gf em { display: block; margin-left: 14px; color: var(--ru4-get); font: 400 32px/1.1 "Velvet Red Narrow", "Velvet Heavy SC", sans-serif; letter-spacing: .01em; white-space: nowrap; transform: rotate(-4deg); transform-origin: 0 50%; }
 .ru4-gf b { margin: 8px 0 3px; color: var(--ru4-lemon); font: 900 19px/1.3 var(--p4-display-font, serif); }
 .ru4-gf p { font-size: 14px; font-weight: 700; line-height: 1.5; }
 .ru4-gf .ru-gf:not([data-pile="few"]) { gap: 0; } .ru4-gf .ru-gf:not([data-pile="few"]) em { font-size: 26px; } .ru4-gf .ru-gf:not([data-pile="few"]) b { margin: 4px 0 1px; font-size: 18px; } .ru4-gf .ru-gf:not([data-pile="few"]) p { font-size: 12.500px; line-height: 1.45; }
@@ -150,7 +150,7 @@ div.ru5-card { position: absolute; inset: 0; }
 @keyframes ru5-pop { from { transform: scale(0); } 60% { transform: scale(1.5); } }
 .ru5-st[data-new] { animation: ru5-new .24s calc(var(--flip) - .1s) backwards; }
 @keyframes ru5-new { from { transform: scale(6) rotate(-80deg); opacity: 0; } 60% { transform: scale(1); opacity: 1; } 80% { transform: scale(1.6); } }
-.ru5 :is(.ru5-n0, .ru5-n1, .ru5-n2) { font-family: "Velvet Red Fat", sans-serif; stroke-linejoin: round; letter-spacing: -.03em; }
+.ru5 :is(.ru5-n0, .ru5-n1, .ru5-n2) { font-family: "Velvet Red Fat", "Velvet Heavy SC", sans-serif; stroke-linejoin: round; letter-spacing: -.03em; }
 .ru5-n0 { fill: var(--ru5-iron); stroke: var(--ru5-iron); stroke-width: 30px; } .ru5-n1 { fill: #000000; stroke: #000000; stroke-width: 16px; } .ru5-n2 { fill: var(--ru5-lit); }
 .ru5 g.ru-now { transform-box: fill-box; transform-origin: 60% 60%; animation: ru-now var(--flip) step-end, ru5-num .24s var(--flip) cubic-bezier(.3, 0, .3, 1) backwards; }
 @keyframes ru5-num { from { transform: scale(2.4) rotate(16deg); } 55% { transform: scale(.92); } 78% { transform: scale(1.06); } }

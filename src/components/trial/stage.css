@@ -85,7 +85,7 @@
 .trs-ol text { fill: none; stroke: var(--olc, #131313); stroke-width: var(--ol, 10px); stroke-linejoin: miter; stroke-miterlimit: 1.6; } .trp-ttl .trs-ol text { stroke-linejoin: round; }
 
 /* ═════════ 倒计时 ═════════ */
-.fc { position: relative; align-self: center; width: max-content; font: 400 calc(var(--u) * 148)/0.9 "Velvet Red Narrow", "Velvet Sans SC", sans-serif; white-space: nowrap; }
+.fc { position: relative; align-self: center; width: max-content; font: 400 calc(var(--u) * 148)/0.9 "Velvet Red Narrow", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; white-space: nowrap; }
 .fc[data-long] { font-size: calc(var(--u) * 109); }
 .fc > b, .fc > span { display: flex; font-weight: inherit; }
 .fc > b { position: relative; }
@@ -221,7 +221,7 @@
 .trs-hd5 > em { font-style: normal; display: grid; place-items: center; height: 28px; padding: 0 12px; background: var(--k5-cream); color: #000; font-size: 14px; font-weight: 900; transform: rotate(-2deg); }
 .k5 .trs-art { display: flex; flex-direction: column; margin: 0 calc(var(--px) * -1); }
 /* 剪下来的字块 */
-.fb { position: relative; z-index: 1; flex: none; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 4); margin-top: calc(var(--u) * 24); font: 400 calc(var(--u) * 98)/1 "Velvet Red Fat", "Velvet Sans SC", sans-serif; }
+.fb { position: relative; z-index: 1; flex: none; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 4); margin-top: calc(var(--u) * 24); font: 400 calc(var(--u) * 98)/1 "Velvet Red Fat", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; }
 .fb > span { display: grid; place-items: center; width: calc(var(--u) * 80); height: calc(var(--u) * 126); transform: rotate(var(--rot)); }
 .fb > span[data-k="0"] { --rot: -4deg; background: #f8f8f6; color: #000; clip-path: polygon(4% 2%, 98% 0, 100% 97%, 0 100%); }
 .fb > span[data-k="1"] { --rot: 3deg; background: var(--k5-red); color: #fff; clip-path: polygon(0 4%, 96% 0, 100% 100%, 5% 97%); }

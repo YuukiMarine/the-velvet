@@ -12,7 +12,7 @@ html.dark :is(.rt-p4, .bw-p4, .lt-p4, .wk-p4) { --rt-a: #4c2f92; --rt-b: #6440b4
 
 /* 花色牌、牌背（SuitCard.tsx）。大小由外面定，长宽 100 : 140 */
 .rt-card { position: relative; display: block; width: 100%; height: 100%; background: linear-gradient(150deg, var(--rt-frame), var(--rt-frame2)); box-shadow: 0 0 0 1px var(--rt-rim), 0 8px 18px rgba(0, 0, 40, .34); } .rt-card > svg { display: block; width: 100%; height: 100%; } .rt-card > img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.rt-c-in { fill: var(--rt-in); } .rt-c-grid { fill: var(--rt-grid); } .rt-c-line { fill: none; stroke: var(--rt-rim); stroke-width: 3; } .rt-c-suit { fill: var(--rt-suit); fill-rule: evenodd; } .rt-card text { fill: var(--rt-num); text-anchor: middle; font-family: "Velvet Yellow Display", "Velvet Serif SC", serif; font-weight: 700; }
+.rt-c-in { fill: var(--rt-in); } .rt-c-grid { fill: var(--rt-grid); } .rt-c-line { fill: none; stroke: var(--rt-rim); stroke-width: 3; } .rt-c-suit { fill: var(--rt-suit); fill-rule: evenodd; } .rt-card text { fill: var(--rt-num); text-anchor: middle; font-family: "Velvet Yellow Display", "Velvet Heavy Serif SC", "Velvet Serif SC", serif; font-weight: 700; }
 .rt-b-in { fill: none; stroke: var(--rt-rim); stroke-width: .8; opacity: .5; } .rt-b-ring { fill: none; stroke: var(--rt-suit); stroke-width: 2; } .rt-b-star > * { fill: #fff; } .rt-b-star > :nth-child(even) { fill: #000; } .rt-b-star > :last-child { fill: #fff; }
 /* 半日半月的面具：牌背上一张，卡墙的背景里一张 */
 .m-day { fill: var(--rt-suit); opacity: .72; } .m-ray, .m-mid { fill: var(--rt-sun); } .m-deep { fill: var(--rt-e); }

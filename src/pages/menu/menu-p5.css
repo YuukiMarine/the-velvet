@@ -38,7 +38,7 @@
 .m5-me-text { display: grid; gap: 4px; justify-items: start; }
 .m5-me-text > b { max-width: calc(var(--u) * 118); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 10px 3px; background: #050505; clip-path: polygon(0 8%, 100% 0, 97% 100%, 3% 94%); font-size: calc(var(--u) * 18); line-height: 1.2; }
 .m5-me-row { display: flex; gap: 6px; align-items: center; }
-.m5-me-row small { padding: 1px 10px; background: #fff; color: #050505; clip-path: polygon(6% 0, 100% 8%, 94% 100%, 0 92%); font: 400 calc(var(--u) * 14)/1.25 "Velvet Red Narrow", sans-serif; }
+.m5-me-row small { padding: 1px 10px; background: #fff; color: #050505; clip-path: polygon(6% 0, 100% 8%, 94% 100%, 0 92%); font: 400 calc(var(--u) * 14)/1.25 "Velvet Red Narrow", "Velvet Heavy SC", sans-serif; }
 .m5-me-row small i { font-style: normal; font-size: 1.25em; }
 .m5-status { display: inline-flex; gap: 3px; font-size: calc(var(--u) * 12); }
 .m5-goal { width: calc(var(--u) * 92); height: 7px; background: #050505; border: 1.5px solid #fff; transform: skewX(-20deg); }

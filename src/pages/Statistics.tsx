@@ -13,7 +13,7 @@ import { StatusPlate } from '@/components/status/StatusPlate';
 import { Track } from '@/components/status/Track';
 import type { Who } from '@/components/status/track';
 import { useStatus } from '@/components/status/useStatus';
-import { t, useCopyVersion } from '@/i18n/core';
+import { copyText, t, useCopyVersion } from '@/i18n/core';
 import { useAppStore } from '@/store';
 import type { AttributeId } from '@/types';
 import { P4Sparkle, P4SkyCircle, P4ArcRings, P4_HEADER_BLEED } from '@/ui/p4Kit';
@@ -27,7 +27,7 @@ const HeadP5 = ({ onBack }: { onBack: () => void }) => (
     </button>
     <div className="min-w-0">
       <P5Collage size={38} wide={Math.min(window.innerWidth, 460) - 100} tiles={[{ ch: '统', bg: P5R.paper, fg: P5R.ink, rot: -3.5, dy: 0 }, { ch: '计', bg: P5R.red, fg: P5R.ink, rot: 3, dy: 7 }]} />
-      <div className="mt-2 pl-8"><P5SubBar segs={[{ t: 'STATISTICS' }]} star={false} rot={-1.2} className="!px-2.5 !py-0.5" /></div>
+      <div className="mt-2 pl-8"><P5SubBar segs={[{ t: copyText('STATISTICS') }]} star={false} rot={-1.2} className="!px-2.5 !py-0.5" /></div>
     </div>
   </div>
 );

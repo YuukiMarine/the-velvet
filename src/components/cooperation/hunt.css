@@ -65,43 +65,43 @@
 [data-form="p3"] .hu { margin: 0 -20px; border-radius: 0; background: #03161b; clip-path: polygon(0 12px, 100% 0, 100% calc(100% - 12px), 0 100%); }
 [data-form="p3"] .hu-bg { background: radial-gradient(circle at 76% 30%, #f7f49a 0 66px, rgba(201, 234, 93, .5) 67px, rgba(56, 158, 88, .3) 118px, transparent 190px), linear-gradient(180deg, #0a4a3b, #04211f 58%, #010b10); }
 [data-form="p3"] .hu-bg::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 74px; background: repeating-linear-gradient(97deg, rgba(80, 255, 170, .13) 0 1px, transparent 1px 26px), linear-gradient(180deg, transparent, #000 74%); }
-[data-form="p3"] .hu-gh { left: -8px; bottom: 26px; color: transparent; font: 400 italic 92px/1 "Velvet Blue Display", sans-serif; letter-spacing: -.05em; -webkit-text-stroke: 1.5px rgba(143, 255, 190, .3); }
+[data-form="p3"] .hu-gh { left: -8px; bottom: 26px; color: transparent; font: 400 italic 92px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; letter-spacing: -.05em; -webkit-text-stroke: 1.5px rgba(143, 255, 190, .3); }
 [data-form="p3"] .hu-nm { left: 0; top: 22px; padding: 3px 26px 4px 20px; background: #a30d2c; font-size: 18px; font-style: italic; clip-path: polygon(0 0, 100% 0, calc(100% - 15px) 100%, 0 100%); }
 [data-form="p3"] .hu-wk { left: 20px; top: 62px; font-style: italic; color: #fff; }
 [data-form="p3"] .hu-wk small { padding: 1px 8px; background: #0b0d22; color: var(--p3r-cyan); opacity: 1; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
 [data-form="p3"] .hu-no { left: 20px; bottom: 40px; font-style: italic; }
-[data-form="p3"] .hu-no small { font: 400 italic 17px/1 "Velvet Blue Display", sans-serif; color: #7ef0c4; }
-[data-form="p3"] .hu-no b { font: 400 italic 45px/1 "Velvet Blue Display", sans-serif; letter-spacing: -.04em; }
+[data-form="p3"] .hu-no small { font: 400 italic 17px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; color: #7ef0c4; }
+[data-form="p3"] .hu-no b { font: 400 italic 45px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; letter-spacing: -.04em; }
 [data-form="p3"] .hu-hp { left: 20px; right: 20px; bottom: 24px; height: 9px; border-radius: 0; background: #000; outline: 1.5px solid #000; clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
 [data-form="p3"] .hu-hp > i { background: linear-gradient(90deg, #ff2f55 calc(100% - 6px), #fff calc(100% - 6px)); }
 [data-form="p3"] .hu-co { right: 20px; bottom: 42px; color: #0b0d22; padding: 4px 16px 4px 14px; background: #f4e73b; font-style: italic; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
-[data-form="p3"] .hu-co :is(b, small) { font: 400 italic 26px/1 "Velvet Blue Display", sans-serif; letter-spacing: -.03em; }
+[data-form="p3"] .hu-co :is(b, small) { font: 400 italic 26px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; letter-spacing: -.03em; }
 [data-form="p3"] .hu-co small { font-size: 17px; }
-[data-form="p3"] .hu-dm { font: 400 italic 60px/1 "Velvet Blue Display", sans-serif; letter-spacing: -.05em; -webkit-text-stroke: 5px #0b0d22; paint-order: stroke fill; }
+[data-form="p3"] .hu-dm { font: 400 italic 60px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; letter-spacing: -.05em; -webkit-text-stroke: 5px #0b0d22; paint-order: stroke fill; }
 [data-form="p3"] .hu-dm small { font: inherit; font-size: 28px; color: #6de9ff; }
 [data-form="p3"] .hu-tags i { border-radius: 0; background: #12122c; color: var(--p3r-cyan); font-style: italic; clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); padding: 0 9px; }
 [data-form="p3"] .hu-tags i[data-hot] { background: #f4e73b; color: #0b0d22; }
 [data-form="p3"] .hu-pw { margin-right: 8px; }
-[data-form="p3"] .hu-pw b { font: 400 italic 30px/1 "Velvet Blue Display", sans-serif; color: var(--p3r-cyan); letter-spacing: -.03em; }
+[data-form="p3"] .hu-pw b { font: 400 italic 30px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; color: var(--p3r-cyan); letter-spacing: -.03em; }
 [data-form="p3"] .hu-log em { color: var(--p3r-cyan); font-style: italic; }
 
 /* ── P4R：黑场子、黄绿的地板灯带，整块装在一圈荧光黄的框里；名牌是深灰牌子压一道红 ── */
 [data-form="p4"] .hu { margin: -8px -6px 0; border-radius: 18px; background: #0b0d08; }
 [data-form="p4"] .hu::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 5px #d9f000, inset 0 0 0 7px #e8112d; pointer-events: none; }
 [data-form="p4"] .hu-bg { background: linear-gradient(180deg, #0b0d08 46%, transparent 62%), repeating-linear-gradient(174deg, #d9f000 0 7px, #0b0d08 7px 15px, #ffb400 15px 19px, #0b0d08 19px 34px, #19c3d6 34px 37px, #0b0d08 37px 46px); }
-[data-form="p4"] .hu-gh { left: 14px; bottom: 96px; color: #23271a; font: 400 66px/1 "Velvet Yellow Display", serif; letter-spacing: -.02em; }
+[data-form="p4"] .hu-gh { left: 14px; bottom: 96px; color: #23271a; font: 400 66px/1 "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; letter-spacing: -.02em; }
 [data-form="p4"] .hu-nm { left: 16px; top: 18px; padding: 3px 18px 5px 14px; border-radius: 7px 16px 16px 5px; background: #4a4a47; box-shadow: 0 3px 0 #e8112d; font: 700 18px/1.35 var(--p4-display-font, serif); transform: rotate(-4deg); }
 [data-form="p4"] .hu-wk { left: 20px; top: 66px; }
 [data-form="p4"] .hu-wk small { padding: 1px 9px; border-radius: 99px; background: #d9f000; color: #17150c; opacity: 1; }
 [data-form="p4"] .hu-no { left: 18px; bottom: 38px; padding: 2px 12px 3px 10px; border-radius: 6px; background: rgb(11 13 8 / .86); }
-[data-form="p4"] .hu-no small { font: 400 italic 15px/1 "Velvet Blue Display", sans-serif; color: #d9f000; }
+[data-form="p4"] .hu-no small { font: 400 italic 15px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; color: #d9f000; }
 [data-form="p4"] .hu-no b { font: 500 35px/1 var(--p4-num-font, sans-serif); }
 [data-form="p4"] .hu-hp { left: 18px; right: 18px; bottom: 20px; height: 12px; border-radius: 0; background: #0b0d08; box-shadow: 0 0 0 2px #0b0d08; transform: skewX(-20deg); }
 [data-form="p4"] .hu-hp > i { background: linear-gradient(180deg, #7ff0ff, #19b7dd 55%); }
 [data-form="p4"] .hu-co { right: 18px; bottom: 42px; padding: 3px 16px 6px; background: linear-gradient(180deg, #ffb000, #ff7a00); color: #17150c; transform: rotate(-7deg); border-radius: 99px; box-shadow: 0 0 0 3px var(--p4-lemon, #fff200); }
-[data-form="p4"] .hu-co b { font: 400 32px/1 "Velvet Yellow Display", serif; }
-[data-form="p4"] .hu-co small { font: 400 15px/1 "Velvet Yellow Display", serif; }
-[data-form="p4"] .hu-dm { color: #fff6d8; font: 400 italic 54px/1 "Velvet Blue Display", sans-serif; -webkit-text-stroke: 7px #e85a00; paint-order: stroke fill; transform: rotate(-6deg); }
+[data-form="p4"] .hu-co b { font: 400 32px/1 "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; }
+[data-form="p4"] .hu-co small { font: 400 15px/1 "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; }
+[data-form="p4"] .hu-dm { color: #fff6d8; font: 400 italic 54px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; -webkit-text-stroke: 7px #e85a00; paint-order: stroke fill; transform: rotate(-6deg); }
 [data-form="p4"] .hu-dm small { font: inherit; font-size: 24px; color: #fff6d8; }
 [data-form="p4"] .hu-tags i { border-radius: 99px; background: #2d2a25; color: var(--p4-lemon, #fff200); padding: 0 9px; }
 [data-form="p4"] .hu-tags i[data-hot] { background: var(--p4-amber, #f9a80a); color: #1b1812; }
@@ -124,23 +124,23 @@
 [data-form="p5"] .hu-wk { left: 20px; top: 76px; transform: rotate(-5deg); padding: 1px 10px 2px 2px; background: #fff; color: #000; clip-path: polygon(2px 0, 100% 3px, calc(100% - 5px) 100%, 0 calc(100% - 1px)); }
 [data-form="p5"] .hu-wk small { padding: 1px 7px; background: #000; color: #fff; opacity: 1; }
 [data-form="p5"] .hu-no { left: 18px; bottom: 40px; }
-[data-form="p5"] .hu-no small { font: 400 italic 20px/1 "Velvet Red Fat", sans-serif; color: #f3ee22; }
-[data-form="p5"] .hu-no b { font: 400 italic 42px/1 "Velvet Red Fat", sans-serif; }
+[data-form="p5"] .hu-no small { font: 400 italic 20px/1 "Velvet Red Fat", "Velvet Heavy SC", sans-serif; color: #f3ee22; }
+[data-form="p5"] .hu-no b { font: 400 italic 42px/1 "Velvet Red Fat", "Velvet Heavy SC", sans-serif; }
 [data-form="p5"] .hu-hp { left: 16px; right: 16px; bottom: 19px; height: 15px; border-radius: 0; padding: 3px; background: #fff; clip-path: polygon(0 3px, 100% 0, calc(100% - 6px) 100%, 4px calc(100% - 1px)); }
 [data-form="p5"] .hu-hp::before { content: ""; position: absolute; inset: 3px; background: #000; }
 [data-form="p5"] .hu-hp > i { position: relative; background: #e6001a; }
 [data-form="p5"] .hu-co { right: 14px; bottom: 44px; padding: 4px 16px 5px 12px; background: #fff; color: #000; transform: rotate(-6deg); box-shadow: none; clip-path: polygon(0 4px, 100% 0, calc(100% - 8px) 100%, 5px calc(100% - 3px)); }
-[data-form="p5"] .hu-co b { font: 400 italic 32px/1 "Velvet Red Fat", sans-serif; color: var(--p5-red-lit, #d40010); }
-[data-form="p5"] .hu-co small { font: 400 19px/1 "Velvet Red Slab", sans-serif; }
-[data-form="p5"] .hu-dm { font: 400 italic 62px/1 "Velvet Red Fat", sans-serif; color: #fff; -webkit-text-stroke: 9px #000; paint-order: stroke fill; transform: rotate(-7deg); }
-[data-form="p5"] .hu-dm small { font: 400 27px/1 "Velvet Red Slab", sans-serif; color: #ff2338; }
+[data-form="p5"] .hu-co b { font: 400 italic 32px/1 "Velvet Red Fat", "Velvet Heavy SC", sans-serif; color: var(--p5-red-lit, #d40010); }
+[data-form="p5"] .hu-co small { font: 400 19px/1 "Velvet Red Slab", "Velvet Heavy SC", sans-serif; }
+[data-form="p5"] .hu-dm { font: 400 italic 62px/1 "Velvet Red Fat", "Velvet Heavy SC", sans-serif; color: #fff; -webkit-text-stroke: 9px #000; paint-order: stroke fill; transform: rotate(-7deg); }
+[data-form="p5"] .hu-dm small { font: 400 27px/1 "Velvet Red Slab", "Velvet Heavy SC", sans-serif; color: #ff2338; }
 [data-form="p5"] .hu-tags i { border-radius: 0; background: #fff; color: #000; clip-path: polygon(0 2px, 100% 0, calc(100% - 4px) 100%, 3px calc(100% - 1px)); padding: 0 8px; }
 [data-form="p5"] .hu-tags i[data-hot] { background: var(--p5-red-lit, #d40010); color: #fff; }
 /* 选中的那一招是一条红：灰条留给羁绊能力表里「眼下这一级」，放在这里会像点不动 */
 [data-form="p5"] .hu-sk.rk-abs li[data-state="next"] { background: var(--p5-red-lit, #d40010); color: #fff; }
 [data-form="p5"] .hu-sk.rk-abs li[data-state="next"] .hu-tags i[data-hot] { background: #000; color: #f3ee22; }
 [data-form="p5"] .hu-pw { margin-right: 6px; }
-[data-form="p5"] .hu-pw b { font: 400 italic 29px/1 "Velvet Red Fat", sans-serif; color: #f3ee22; }
+[data-form="p5"] .hu-pw b { font: 400 italic 29px/1 "Velvet Red Fat", "Velvet Heavy SC", sans-serif; color: #f3ee22; }
 
 /* 矮屏、窄屏：对手的画面收矮，下面的招式要露得出来；人也跟着小一圈，不盖弱点那行字 */
 @media (max-height: 620px), (max-width: 340px) {

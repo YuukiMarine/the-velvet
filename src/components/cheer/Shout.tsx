@@ -1,13 +1,14 @@
 /**
  * 战斗里的短喊话，都不挡点击：
- *   weak    打中弱点    蓝 P3R 的 WEAK!（青字错开白描边和蓝影，拖一串星）／黄 P4R 的荧光大带加「!!」／红 墨团上的剪报字。
+ *   weak    打中弱点    蓝 P3R、黄 P4R 的 WEAK!（画法和逐格的出场在 callouts.tsx）／红 墨团上的剪报字，整个词一下砸到位，
+ *                       退场照 P5R：炸开一团白的青的碎片，字一个个飞散。
  *                       它长在战斗画面里，落在敌人头顶那块空地，伤害数字留在敌人身上
- *   more    再动一次    右上角一小块，不占中间
+ *   more    再动一次    右上角一小块，不占中间。黄的那条带和字也在 callouts.tsx 和 p4.tsx 的 Hot 里
  *   over    一场打完    两个大字盖住战场，过一会儿能点掉
  *   EyeCut  换上面具    眼神切入：蓝是玻璃碎片里的蝶翼眼斑，黄是错色电视条里的黑框眼镜，红是撕开的纸条里映着眼睛的刀身
  */
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react';
-import { motion } from 'motion/react';
+import { motion, useIsPresent } from 'motion/react';
 import { ModalPortal } from '@/components/ModalPortal';
 import { Ransom } from '@/components/p5r/Ransom';
 import { useT } from '@/i18n/core';
@@ -17,6 +18,7 @@ import type { UIChannel } from '@/ui/channel';
 import { useBoldness } from '@/utils/boldness';
 import { zClass } from '@/utils/zIndex';
 import { BladeEye, LensEye, PackEyes, WingEye } from './eyes';
+import { Band4, Cut3, Weak4 } from './callouts';
 import { useBoardScale } from './Cheer';
 import { fitPx } from './fit';
 import { Hot } from './p4';
@@ -25,12 +27,14 @@ import './cheer.css';
 import './finish.css';
 import './shout.css';
 
-const Stage = ({ children, onClick, cls = '' }: { children: (skin: UIChannel) => ReactNode; onClick?: () => void; cls?: string }) => {
-  const skin = useUiChannel(), k = useBoardScale(true), bold = useBoldness();
+/** 退场要演完的（黄的圆环、红的飞散）：前面不透明，最后一格才收 */
+const leave = (held: number) => ({ opacity: held ? [1, 1, 0] : 0, transition: held ? { duration: held, times: [0, 0.96, 1] } : { duration: 0.12 } });
+const Stage = ({ children, onClick, cls = '', held = 0 }: { children: (skin: UIChannel) => ReactNode; onClick?: () => void; cls?: string; held?: number }) => {
+  const skin = useUiChannel(), k = useBoardScale(true), bold = useBoldness(), here = useIsPresent();
   return (
     <ModalPortal>
       <motion.div
-        aria-hidden data-form={formAttr(skin)} data-still={!bold || undefined} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
+        aria-hidden data-form={formAttr(skin)} data-still={!bold || undefined} data-out={!here || undefined} exit={leave(bold && skin === 'p5' ? held : 0)}
         className={`ch-root sh-root ${cls} fixed inset-0 ${zClass.cutin} overflow-hidden ${onClick ? '' : 'pointer-events-none'}`} onClick={onClick}
       >
         <div className="ch-b" style={{ '--k': k } as CSSProperties}>{children(skin)}</div>
@@ -39,62 +43,43 @@ const Stage = ({ children, onClick, cls = '' }: { children: (skin: UIChannel) =>
   );
 };
 
-/** P3R 的喊话字：青渐变压在白描边和蓝影上 */
-const Word3 = ({ word, size, cls, stars, box = '0 0 390 230' }: { word: string; size: number; cls: string; stars?: boolean; box?: string }) => {
-  const id = useId().replace(/[^a-z0-9]/gi, ''), at = { x: 200, y: 150, textAnchor: 'middle' as const, fontSize: size };
-  return (
-    <svg className={cls} viewBox={box}>
-      <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="var(--sh3-a)" /><stop offset=".5" stopColor="var(--sh3-b)" /><stop offset="1" stopColor="#fff" /></linearGradient></defs>
-      <g transform="rotate(-15 195 130)">
-        <g className="sh3-t" transform="translate(34 0) skewX(-14)">
-          <text {...at} dx="8" dy="8" fill="var(--sh3-c)" stroke="var(--sh3-c)" strokeWidth="6">{word}</text>
-        </g>
-        {/* 划过去的两道压在字的后面：盖在字上，R 会看成 P */}
-        <path d="M150 84h52l-8 9h-52ZM250 128h140l-9 10H242Z" fill="var(--sh3-d)" />
-        <g className="sh3-t" transform="translate(34 0) skewX(-14)">
-          <text {...at} dx="-6" dy="-5" fill="none" stroke="#fff" strokeWidth="2.500">{word}</text><text {...at} fill={`url(#${id})`}>{word}</text>
-        </g>
-      </g>
-      {stars && <g fill="none" stroke="var(--ch3-word)" strokeWidth="3"><path d="M250 128C300 112 340 96 372 66M262 138c40-6 74-12 100-22" /><path className="ch-tw" d="m374 104 4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1Z" fill="var(--ch3-word)" /><path className="ch-tw" d="m66 118 4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1Z" fill="var(--ch3-word)" /></g>}
-    </svg>
-  );
-};
+/** P5R 收场那一声：炸开一团白的青的碎片，剪报字各飞各的（飞散在 shout.css 里按第几个字给方向） */
+const Burst = ({ cls, box }: { cls: string; box: string }) => (
+  <svg className={`sh5-burst ${cls}`} viewBox={box}>
+    <path d="M0-14 22-96 26-18 104-62 40 2 132 18 38 26 84 84 14 40-6 118-20 38-92 78-40 16-134 8-42-10-98-70-22-26Z" fill="#fff" />
+    <path d="M-150-34-88-22-132-6ZM60-118 82-70 48-92ZM138 48 92 34 126 72ZM-52 104-30 60-22 98ZM-108-92-70-58-90-62Z" fill="var(--sh5-cy)" /><path d="M118-88 96-40 88-66ZM-128 62-80 40-98 72ZM22 126 18 74 40 96Z" fill="#000" />
+  </svg>
+);
 
 /** 放在 .bt-foe 里（BattleView）：画板宽 390，一格是战斗画面的 --u，底边对着影子头顶（见 shout.css） */
 export const WeakCutIn = () => {
-  const t = useT(), skin = useUiChannel(), bold = useBoldness(), id = useId().replace(/[^a-z0-9]/gi, ''), word = t('cheer.weak'), bare = word.replace(/!+$/, '');
+  const t = useT(), skin = useUiChannel(), bold = useBoldness(), here = useIsPresent(), word = t('cheer.weak'), bare = word.replace(/!+$/, '');
+  const rows = bare.length > 7 && /^\S+ \S+$/.test(bare) ? bare.split(' ') : [bare]; // 主题包换成两个词的长句：纸片分两行，不缩成一小条
   return (
-    <motion.div aria-hidden className="sh-weak" data-still={!bold || undefined} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
-      {skin === 'p3' ? <Word3 word={word} size={fitPx(word, 330, 96, 0.72)} cls="sh3-weak" box="0 34 390 170" stars />
-        : skin === 'p4' ? (
-          <svg viewBox="0 0 390 170"><g transform="translate(195 85) scale(.68) translate(-195 -387)">
-            <defs><Dots id={id} r={3} s={9} /><linearGradient id={`g${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--sh4-a)" /><stop offset="1" stopColor="var(--sh4-b)" /></linearGradient></defs>
-            <g transform="rotate(8 195 400)">
-              <g className="sh4-band"><path d="M-1500 262H1900v250H-1500Z" fill="#14150a" /><path d="M-1500 298H1900v178H-1500Z" fill="var(--sh4-lime)" /><path d="M-1500 298H1900v30H-1500Z" fill={`url(#${id})`} opacity=".9" /><path d="M-1500 452H1900v24H-1500Z" fill="var(--sh4-deep)" opacity=".5" /><path d="M-1500 500H1900v4H-1500ZM-1500 270H1900v4H-1500Z" fill="var(--sh4-lime)" /></g>
-              <g className="sh4-t" style={{ fontSize: fitPx(bare, 262, 124, 0.72) }}>{[9, 6, 3].map((d) => <text key={d} x={18 + d} y={438 + d} fill="var(--sh4-deep)">{bare}</text>)}<text x="18" y="438" fill={`url(#g${id})`} stroke="#14150a" strokeWidth="9" strokeLinejoin="round" paintOrder="stroke">{bare}</text></g>
-              <g className="sh4-bang" stroke="#14150a" strokeWidth="5" strokeLinejoin="round" transform="translate(14 -4)"><path d="M318 226h38l-26 136h-34ZM370 226h38l-26 136h-34Z" fill="#fff" /><path d="M310 268h38l-6 32h-38ZM362 268h38l-6 32h-38Z" fill="var(--sh4-lime)" /><path d="M292 378h34l-7 34h-34ZM344 378h34l-7 34h-34Z" fill="var(--ch4-pipe-0)" /></g>
-            </g>
-          </g></svg>
-        ) : skin === 'p5' ? (
-          <>
-            <svg viewBox="0 0 390 170"><g transform="translate(195 85) scale(.72) translate(-195 -423)"><g className="ch5-shards" fill="var(--p5-red-lit, #e4001b)"><path d="M150 400-420 200l560 250ZM240 380 760 190 250 420ZM170 470-120 900 220 470ZM250 460 620 820 230 470Z" /></g><path className="sh5-ink" d="M44 430 14 396l46-4-22-50 62 26 4-52 42 38 34-60 26 58 62-44 0 54 70-20-30 48 62 6-50 34 46 40-64-6 14 48-62-28-14 50-46-38-34 56-28-54-56 40 6-54-66 12 32-44Z" fill="#000" stroke="#fff" strokeWidth="6" strokeLinejoin="round" /></g></svg>
-            <p className="sh5-w"><Ransom text={bare} tiles={0.5} style={{ fontSize: `calc(${fitPx(bare, 250, 74, 0.92) * 0.72} * var(--u))` }} /></p>
-          </>
-        ) : <p className="sh0-w">{word}</p>}
+    <motion.div aria-hidden className="sh-weak" data-still={!bold || undefined} data-out={!here || undefined} exit={leave(!bold ? 0 : skin === 'p4' ? 0.24 : skin === 'p5' ? 0.17 : 0)}>
+      {skin === 'p3' ? <Cut3 word={word} max={300} size={92} tilt={-20} cy={86} cls="" box="0 0 390 170" />
+        : skin === 'p4' ? <Weak4 word={word} />
+          : skin === 'p5' ? (
+            <>
+              <svg viewBox="0 0 390 170"><g transform="translate(195 85) scale(.72) translate(-195 -423)"><g className="ch5-shards" fill="var(--p5-red-lit, #e4001b)"><path d="M150 400-420 200l560 250ZM240 380 760 190 250 420ZM170 470-120 900 220 470ZM250 460 620 820 230 470Z" /></g><path className="sh5-ink" d="M44 430 14 396l46-4-22-50 62 26 4-52 42 38 34-60 26 58 62-44 0 54 70-20-30 48 62 6-50 34 46 40-64-6 14 48-62-28-14 50-46-38-34 56-28-54-56 40 6-54-66 12 32-44Z" fill="#000" stroke="#fff" strokeWidth="6" strokeLinejoin="round" /></g></svg>
+              <Burst cls="" box="-195 -85 390 170" />
+              <p className="sh5-w sh5-fx" data-rows={rows.length > 1 || undefined}>{rows.map((r) => <Ransom key={r} text={r} tiles={0.5} style={{ fontSize: `calc(${Math.min(...rows.map((x) => fitPx(x, rows.length > 1 ? 300 : 250, 74, 0.92))) * 0.72} * var(--u))` }} />)}</p>
+            </>
+          ) : <p className="sh0-w">{word}</p>}
     </motion.div>
   );
 };
 
-/** 1 MORE：右上角一小块 */
+/** 1 MORE：右上角一小块。前面的数字单独放大；主题包换成没有数字的说法，整句就按后半截的写法排 */
 export const OneMoreFlash = () => {
-  const t = useT(), id = `m${useId().replace(/[^a-z0-9]/gi, '')}`, word = t('cheer.more'), [n = '', ...rest] = word.split(' '), tail = rest.join(' ');
+  const t = useT(), id = `m${useId().replace(/[^a-z0-9]/gi, '')}`, word = t('cheer.more'), [, n = '', tail = word] = /^(\d{1,2})\s+(.+)$/.exec(word) ?? [];
   return (
-    <Stage cls="sh-more">
-      {(skin) => skin === 'p3' ? <Word3 word={`${word}!`} size={fitPx(word, 300, 74, 0.66)} cls="sh3-more" />
+    <Stage cls="sh-more" held={0.17}>
+      {(skin) => skin === 'p3' ? <Cut3 word={`${word}!`} max={286} size={74} tilt={-15} cy={112} cls="sh3-more" box="0 0 390 230" />
         : skin === 'p4' ? (
           <svg className="sh4-more" viewBox="0 0 260 150" overflow="visible"><defs><linearGradient id={id} x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stopColor="var(--ch4-hot-0)" /><stop offset="1" stopColor="var(--ch4-hot-1)" /></linearGradient></defs>
-            <g transform="rotate(-14 130 80)"><rect x="-10" y="82" width="500" height="34" rx="17" fill="var(--ch4-pipe-0)" /><rect x="26" y="66" width="500" height="46" rx="23" fill="var(--ch4-pipe-1)" /><path d="M50 89h500v23H50a23 23 0 0 1-20-11Z" fill="var(--ch4-pipe-2)" /><path d="M-40 60H500" stroke="var(--ch4-cy)" strokeWidth="2.500" /><g className="ch4-hot"><Hot id={id} className="ch4-n" x={24} y={104} fontSize={84}>{n}</Hot><Hot id={id} className="ch4-w" x={78} y={100} fontSize={fitPx(tail, 170, 46, 0.76)}>{tail}</Hot></g></g></svg>
-        ) : skin === 'p5' ? <p className="sh5-more"><b>{n}</b><span><Ransom text={tail} tiles={0.5} style={{ fontSize: fitPx(tail, 150, 42, 0.92) }} /></span></p>
+            <g transform="rotate(-16 130 80)"><Band4 x={44} y={92} h={35} tail={1.7} far={520} /><g className="ch4-hot">{n && <Hot id={id} className="ch4-n" late={33} edge={0.62} x={28} y={106} fontSize={94}>{n}</Hot>}<Hot id={id} className="ch4-w" edge={0.62} x={(n ? 47 : 26) + n.length * 39} y={97} fontSize={fitPx(tail, 176 - (n.length - 1) * 39, 50, 0.76)}>{tail}</Hot></g></g></svg>
+        ) : skin === 'p5' ? <p className="sh5-more sh5-fx"><Burst cls="" box="-150 -120 300 240" />{n && <b>{n}</b>}<span><Ransom text={tail} tiles={0.5} style={{ fontSize: fitPx(tail, n ? 150 : 230, 42, 0.92) }} /></span></p>
           : <p className="sh0-more">{word}!</p>}
     </Stage>
   );
@@ -114,7 +99,7 @@ export const BattleOver = ({ onSkip }: { onSkip?: () => void }) => {
         </>
       ) : skin === 'p4' ? (
         <svg className="ch-art" viewBox="0 0 390 844"><defs><linearGradient id={`h${id}`} x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stopColor="var(--ch4-hot-0)" /><stop offset="1" stopColor="var(--ch4-hot-1)" /></linearGradient></defs>
-          <g transform="rotate(-14 195 420)"><g className="ch4-pipe"><rect x="-14" y="462" width="1500" height="66" rx="33" fill="var(--ch4-pipe-0)" /><rect x="40" y="352" width="1500" height="150" rx="75" fill="var(--ch4-pipe-1)" /><path d="M115 427h1500v75H115a75 75 0 0 1-66-38Z" fill="var(--ch4-pipe-2)" /><path d="M-300 336H1500M120 520H1500" stroke="var(--ch4-cy)" strokeWidth="3" /><path d="M10 322H1500" stroke="var(--ch4-red)" strokeWidth="3" /></g>
+          <g transform="rotate(-14 195 420)"><Band4 x={106} y={428} h={150} tail={2} />
             <g className="ch4-hot">{words.map((w, i) => <Hot key={i} id={`h${id}`} className="ch4-w" x={26 + i * 36} y={414 + i * 76} fontSize={fitPx(w, 296, 82, 0.76)}>{w}</Hot>)}</g></g></svg>
       ) : skin === 'p5' ? (
         <>

@@ -78,7 +78,7 @@
 
 .oc3-plate { position: relative; z-index: 2; margin: calc(var(--u) * -58) calc(var(--side) * -1) 0; padding: calc(var(--u) * 40) var(--side) calc(var(--u) * 40); color: #fff; }
 .oc3-plate > i { position: absolute; inset: 0; background: var(--oc-slab); clip-path: polygon(0 0, 100% calc(var(--u) * 52), 100% calc(100% - calc(var(--u) * 28)), 0 100%); }
-.oc3-plate > em { position: absolute; left: calc(var(--u) * 8); top: calc(var(--u) * 37); color: var(--oc-slab2); font: 400 calc(var(--u) * 56)/1 "Velvet Blue Display", sans-serif; white-space: nowrap; transform: skewX(9deg); pointer-events: none; }
+.oc3-plate > em { position: absolute; left: calc(var(--u) * 8); top: calc(var(--u) * 37); color: var(--oc-slab2); font: 400 calc(var(--u) * 56)/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; white-space: nowrap; transform: skewX(9deg); pointer-events: none; }
 .oc3-plate > :is(h2, p, div) { position: relative; }
 .oc3-plate h2 { max-width: calc(var(--u) * 236); font: italic 900 calc(var(--u) * 28)/1.15 "Velvet Sans SC", sans-serif; }
 .oc3-motto { max-width: calc(var(--u) * 236); margin-top: calc(var(--u) * 3); color: var(--oc-cyan); font: 700 calc(var(--u) * 13.5)/1.4 "Velvet Sans SC", sans-serif; }
@@ -90,10 +90,10 @@
 .oc3-plate .oc-lv > span { position: relative; padding-right: calc(var(--u) * 21); }
 .oc3-plate .oc-lv > span::before { content: ""; position: absolute; right: 0; top: calc(var(--u) * 1); width: calc(var(--u) * 27); height: calc(var(--u) * 22); background: #0b0d2a; clip-path: polygon(0 0, 100% 8%, 62% 100%); }
 .oc3-plate .oc-lv > span > small { position: absolute; right: calc(var(--u) * 5); top: calc(var(--u) * 2); font: italic 900 calc(var(--u) * 11)/1 "Velvet Sans SC", sans-serif; }
-.oc3-plate .oc-lv > span > b { font: 400 calc(var(--u) * 42)/.86 "Velvet Blue Display", sans-serif; }
+.oc3-plate .oc-lv > span > b { font: 400 calc(var(--u) * 42)/.86 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; }
 .oc3-plate .oc-lv > svg { width: calc(var(--u) * 42); height: calc(var(--u) * 42); }
 .oc3-plate .oc-lv > em { grid-column: 1 / -1; max-width: calc(var(--u) * 130); margin-top: calc(var(--u) * 5); overflow: hidden; color: var(--oc-cyan); font: italic 900 calc(var(--u) * 14.5)/1.25 "Velvet Sans SC", sans-serif; text-overflow: ellipsis; white-space: nowrap; }
-.oc3-plate .oc-lv > small { grid-column: 1 / -1; font: 400 calc(var(--u) * 11.5)/1.2 "Velvet Blue Display", "Velvet Sans SC", sans-serif; }
+.oc3-plate .oc-lv > small { grid-column: 1 / -1; font: 400 calc(var(--u) * 11.5)/1.2 "Velvet Blue Display", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; }
 .oc3-plate .oc-lv > small > b { font-size: 1.35em; font-weight: 400; }
 /* 右边那块等级是绝对定位的：点开说明时先占住它的高度，说明从它下面开始排 */
 .oc3-plate[data-open]::before { content: ""; float: right; width: 1px; height: calc(var(--u) * 112); }
@@ -186,7 +186,7 @@ html.dark .oc-p4 { --oc-plate: #2a1d4d; --oc-plate2: #5d45a3; }
 .oc5-days > :is(small, b, em, span) { position: absolute; font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; font-weight: 900; line-height: 1; white-space: nowrap; }
 .oc5-days > small { left: calc(var(--u) * 44); top: calc(var(--u) * 7); color: var(--oc-lit2); font-size: calc(var(--u) * 11); }
 .oc5-days > b { left: calc(var(--u) * 44); top: calc(var(--u) * 21); color: var(--oc-lit2); }
-.oc5-days > em { right: calc(var(--u) * 7); top: calc(var(--u) * 3); display: grid; place-items: center; width: calc(var(--u) * 40); height: calc(var(--u) * 36); background: var(--oc-lit); color: var(--oc-ink); font-family: "Velvet Red Slab", "Velvet Sans SC", serif; font-weight: 400; clip-path: polygon(3% 12%, 92% 0, 100% 88%, 10% 100%); transform: rotate(-9deg); }
+.oc5-days > em { right: calc(var(--u) * 7); top: calc(var(--u) * 3); display: grid; place-items: center; width: calc(var(--u) * 40); height: calc(var(--u) * 36); background: var(--oc-lit); color: var(--oc-ink); font-family: "Velvet Red Slab", "Velvet Heavy Serif SC", "Velvet Sans SC", serif; font-weight: 400; clip-path: polygon(3% 12%, 92% 0, 100% 88%, 10% 100%); transform: rotate(-9deg); }
 .oc5-days > span { left: calc(var(--u) * 5); right: calc(var(--u) * 4); top: calc(var(--u) * 42); display: grid; place-items: center; height: calc(var(--u) * 24); padding: 0 calc(var(--u) * 10); background: var(--oc-lit); clip-path: polygon(0 4%, 100% 14%, 99% 100%, 1% 84%); }
 .oc5-days > span > b { overflow: hidden; max-width: calc(var(--u) * 144); color: var(--oc-ink); font-size: calc(var(--u) * 12.5); line-height: 1.3; text-overflow: ellipsis; }
 .oc5-days[data-raid] > b { color: #fff; }
@@ -206,8 +206,8 @@ html.dark .oc-p4 { --oc-plate: #2a1d4d; --oc-plate2: #5d45a3; }
 .oc5-bar { position: absolute; left: 0; top: calc(var(--u) * 8); width: calc(var(--u) * 128); height: calc(var(--u) * 20); background: #fff; clip-path: polygon(0 6%, 100% 0, 97% 86%, 1% 100%); }
 .oc5-bar::before { content: ""; position: absolute; inset: calc(var(--u) * 3) calc(var(--u) * 6) calc(var(--u) * 3.5) calc(var(--u) * 3); background: var(--oc-ink); }
 .oc5-bar::after { content: ""; position: absolute; inset: calc(var(--u) * 5) calc(var(--u) * 8) calc(var(--u) * 5.5) calc(var(--u) * 5); background: var(--oc-lit); transform: scaleX(var(--p)); transform-origin: 0 50%; }
-.oc5-site .oc-lv > small { position: absolute; left: calc(var(--u) * 101); top: calc(var(--u) * 19); font: 400 calc(var(--u) * 13)/1 "Velvet Red Slab", serif; -webkit-text-stroke: calc(var(--u) * 3) var(--oc-ink); paint-order: stroke fill; }
-.oc5-site .oc-lv > b { position: absolute; left: calc(var(--u) * 134); top: calc(var(--u) * 4); color: var(--oc-lit2); font: 400 calc(var(--u) * 27)/1 "Velvet Red Fat", sans-serif; -webkit-text-stroke: calc(var(--u) * 4) var(--oc-ink); paint-order: stroke fill; transform: skewX(-10deg); }
+.oc5-site .oc-lv > small { position: absolute; left: calc(var(--u) * 101); top: calc(var(--u) * 19); font: 400 calc(var(--u) * 13)/1 "Velvet Red Slab", "Velvet Heavy Serif SC", serif; -webkit-text-stroke: calc(var(--u) * 3) var(--oc-ink); paint-order: stroke fill; }
+.oc5-site .oc-lv > b { position: absolute; left: calc(var(--u) * 134); top: calc(var(--u) * 4); color: var(--oc-lit2); font: 400 calc(var(--u) * 27)/1 "Velvet Red Fat", "Velvet Heavy SC", sans-serif; -webkit-text-stroke: calc(var(--u) * 4) var(--oc-ink); paint-order: stroke fill; transform: skewX(-10deg); }
 .oc5-site .oc-lv > b > em { font-size: .72em; } .oc5-site .oc-lv > b[data-max] { top: calc(var(--u) * 7); font-size: calc(var(--u) * 21); }
 .oc5-site .oc-lv > span { position: absolute; left: calc(var(--u) * 2); right: calc(var(--u) * 8); top: calc(var(--u) * 34); overflow: hidden; font: 700 calc(var(--u) * 11.5)/1.3 "Velvet Sans SC", sans-serif; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -294,7 +294,7 @@ html.dark .og-p0 { --og-paper: var(--vt-surface-hex, #151823); --og-ink: var(--v
 .oh-word { pointer-events: none; }
 /* 蓝：MESSAGES 那种切在板上的灰色大词，右边白斜体压着一片蓝三角 */
 .oh-p3 { height: calc(var(--u) * 74); margin: 0 calc(var(--side) * -1); color: #fff; } .oh-p3[data-side] { height: calc(calc(var(--u) * 52) + 42px); }
-.oh-p3 .oh-word { position: absolute; left: calc(var(--u) * -4); top: calc(var(--u) * 14); color: var(--og-ghost); font: 400 calc(var(--u) * 58)/1 "Velvet Blue Display", sans-serif; letter-spacing: -.02em; white-space: nowrap; transform: rotate(-7deg); transform-origin: 0 100%; }
+.oh-p3 .oh-word { position: absolute; left: calc(var(--u) * -4); top: calc(var(--u) * 14); color: var(--og-ghost); font: 400 calc(var(--u) * 58)/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; letter-spacing: -.02em; white-space: nowrap; transform: rotate(-7deg); transform-origin: 0 100%; }
 .oh-p3 h2 { position: absolute; right: 20px; top: calc(var(--u) * 6); font: italic 900 calc(var(--u) * 31)/1 "Velvet Sans SC", sans-serif; }
 .oh-p3 h2::before { content: ""; position: absolute; right: calc(var(--u) * -14); top: calc(var(--u) * -7); z-index: -1; width: calc(var(--u) * 138); height: calc(var(--u) * 66); background: var(--og-tri); clip-path: polygon(0 0, 100% 6%, 56% 100%); }
 .oh-p3 h2 { isolation: isolate; }
@@ -303,7 +303,7 @@ html.dark .og-p0 { --og-paper: var(--vt-surface-hex, #151823); --og-ink: var(--v
 
 /* 分区标题：黄、红、自定义 */
 .oh-p4 { display: flex; flex-wrap: wrap; align-items: baseline; margin-top: 24px; }
-.oh-p4 .oh-word { order: 1; margin-left: 9px; color: transparent; font: 400 min(38px, 9.7vw)/1 "Velvet Yellow Display", serif; letter-spacing: -.02em; white-space: nowrap; -webkit-text-stroke: 1.4px var(--og-deep); }
+.oh-p4 .oh-word { order: 1; margin-left: 9px; color: transparent; font: 400 min(38px, 9.7vw)/1 "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; letter-spacing: -.02em; white-space: nowrap; -webkit-text-stroke: 1.4px var(--og-deep); }
 .oh-p4 h2 { position: relative; font: 900 30px/1.2 "Velvet Serif SC", serif; }
 .oh-p4 p { order: 2; margin-left: auto; font: 600 14.500px/1.3 var(--p4-num-font, sans-serif); }
 .oh-p4 > div { order: 3; display: flex; flex: 1 0 100%; justify-content: flex-end; margin-top: 8px; }

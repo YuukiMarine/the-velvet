@@ -32,10 +32,10 @@ i.t5-dim { position: absolute; inset: 0; background: linear-gradient(to top, rgb
 .t5-logo { position: absolute; right: calc(var(--u) * 18); top: calc(env(safe-area-inset-top, 0px) + var(--u) * 78); display: grid; justify-items: end; animation: t5-cut .26s .4s cubic-bezier(.12, .9, .2, 1) backwards; }
 @keyframes t5-cut { from { transform: translateX(110%) skewX(-24deg); } }
 .t5-logo h1 { position: relative; padding: .04em .12em; font: 900 var(--fs)/1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; letter-spacing: -.045em; white-space: nowrap; color: #fff; transform: skewX(-13deg) rotate(-3deg); -webkit-text-stroke: .2em #000; paint-order: stroke fill; }
-.t5-ed { position: relative; display: flex; gap: .24em; margin-top: calc(var(--u) * 2) !important; font: italic 400 var(--fs)/1 "Velvet Blue Display", "Noto Sans SC Black", sans-serif; letter-spacing: -.02em; text-transform: uppercase; white-space: nowrap; transform: rotate(-3deg); -webkit-text-stroke: .2em #000; paint-order: stroke fill; }
+.t5-ed { position: relative; display: flex; gap: .24em; margin-top: calc(var(--u) * 2) !important; font: italic 400 var(--fs)/1 "Velvet Blue Display", "Noto Sans SC Black", "Velvet Heavy SC", sans-serif; letter-spacing: -.02em; text-transform: uppercase; white-space: nowrap; transform: rotate(-3deg); -webkit-text-stroke: .2em #000; paint-order: stroke fill; }
 .t5-ed i { font-style: inherit; } .t5-ed b { font-weight: 400; transform: translateY(.42em); }
 .t5-letter, .t5-stars { position: absolute; right: calc(var(--u) * -10); top: calc(var(--u) * -66); width: calc(var(--u) * 218); } .ttl5[data-wide] :is(.t5-letter, .t5-stars) { right: calc(var(--u) * -14); top: calc(var(--u) * -78); width: calc(var(--u) * 330); }
-.t5-letter text { font-family: "Velvet Blue Display", "Noto Sans SC Black", sans-serif; font-size: 240px; font-style: italic; }
+.t5-letter text { font-family: "Velvet Blue Display", "Noto Sans SC Black", "Velvet Heavy SC", sans-serif; font-size: 240px; font-style: italic; }
 .t5-letter g { stroke-linejoin: miter; } .t5-gilt { stroke: var(--ttl5-gold); fill: var(--ttl5-gold2); } .t5-dark { stroke: #150a02; fill: var(--ttl5-gold2); }
 .t5-stars { fill: #fff3cf; } .t5-ray { fill: var(--ttl5-ray, #ff6a48); }
 .t5-glint { animation: t5-twinkle 3.4s var(--d) ease-in-out infinite; }

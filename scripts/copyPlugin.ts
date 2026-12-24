@@ -21,8 +21,8 @@ import { copyFlow, SINK } from './copyFlow';
 import { copyMark } from './copyMark';
 
 const CJK = /[\u3400-\u9fff\uf900-\ufaff]/;
-/** 算得上「一个词」的英文：全大写的，或者首字母大写、三个字母以上的 */
-const WORD = /[A-Z]{2,}|[A-Z][a-z]{2,}/;
+/** 算得上「一个词」的英文：全大写的，或者首字母大写、三个字母以上的（等级的 Lv 例外，也算） */
+const WORD = /[A-Z]{2,}|[A-Z][a-z]{2,}|\bLv\b/;
 /** 英文字只认界面上直接写的，和这几个属性 */
 const WORD_PROPS = new Set(['word', 'ghost', 'text', 'heading', 'shout', 'en']);
 /** 常量表里的英文只认这几个字段，和整张都是英文字的小表：别的多半是 id、关键词 */
@@ -89,7 +89,7 @@ export default function copyPlugin({ types: t }: { types: typeof BabelTypes }, o
   /** 正在看的是界面上直接写的字（不是顺着变量找来的）：英文词也接 */
   let direct = false;
   /** 原文里本来就有 {0} 这种字样的不接（全库没有，防以后撞上） */
-  const usable = (s: string) => (CJK.test(s) || (direct && WORD.test(s))) && !/\{\d+\}/.test(s);
+  const usable = (s: string) => (CJK.test(s) || (direct && WORD.test(s) && !/\bserif\b/.test(s))) && !/\{\d+\}/.test(s); // 字体名那一串不算字
   const asWritten = <T>(run: () => T): T => { direct = true; try { return run(); } finally { direct = false; } };
   const isCode = (node: BabelTypes.Node) => t.isJSXElement(node) && t.isJSXIdentifier(node.openingElement.name) && CODE_TAGS.has(node.openingElement.name.name);
 
@@ -275,6 +275,7 @@ export default function copyPlugin({ types: t }: { types: typeof BabelTypes }, o
         const attr = t.isJSXAttribute(parent) && t.isJSXIdentifier(parent.name) ? parent.name.name : '';
         if (isCode(parent)) return;
         if (t.isJSXElement(parent) || t.isJSXFragment(parent) || WORD_PROPS.has(attr)) path.node.expression = asWritten(() => wrap(expression));
+        else if (attr === 'words') path.node.expression = asWritten(() => wrapItems(expression)); // 页头背后的大字，一行一个词
         else if (TEXT_PROPS.has(attr)) path.node.expression = wrap(expression);
         else if (LIST_PROPS.has(attr)) wrapList(expression);
       },
