@@ -1,19 +1,20 @@
 /**
  * 统计页中间那幅：五项属性各几级、叫什么称号。点一项，上面的牌子和下面的曲线都换成它；再点一次回到「你自己」。
  *   蓝 —— P3R「SOCIAL STATS」：几个平涂的圆，级数越高越大越亮，叠着的地方更亮，中间一块玻璃；大数字和名字往右上斜，底下一条黑签写称号
- *   黄 —— P4R「Stats」的队伍名单：橙底上斜着排开，左边橙块写 LV，右边奶油纸写名字和两根条，选中的那条翻成深灰
+ *   黄 —— P4R「SOCIAL STATUS」：暗教室里一块柠檬黄大圆盘，中间一圈一级的五边形，五枚圆徽章压在角上（SocialP4.tsx）
  *   红 —— P5 的社交属性：黑底一颗大灰星，中间那颗橙星五个角各长各的，沿角一串小点是级数；五块剪报签
  *   自定义 —— 五行条
  */
-import { useId, type CSSProperties } from 'react';
+import { useId, useRef, type CSSProperties } from 'react';
 import { P5AttrGlyph } from '@/components/p5r/kit';
 import { Ransom } from '@/components/p5r/Ransom';
 import { t, useCopyVersion } from '@/i18n/core';
 import type { AttributeId } from '@/types';
-import { P4Flower } from '@/ui/p4Kit';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
-import { fit } from './StatusPlate';
+import { useOnSight } from '@/utils/useOnSight';
+import { SocialP4 } from './SocialP4';
+import { fit } from './plateKit';
 import type { Who } from './track';
 import type { Member } from './useStatus';
 import './status.css';
@@ -54,23 +55,7 @@ const P3 = ({ five, who, onPick }: FiveProps) => {
   );
 };
 
-const P4 = ({ five, who, onPick }: FiveProps) => (
-  <>
-    <p aria-hidden className="zt4-big">{t('menu.statistics.word')}</p>
-    <div className="zt4-rows">
-      {five.map((m, i) => (
-        <button key={m.id} type="button" aria-pressed={m.id === who} aria-label={say(m)} onClick={() => onPick(m.id === who ? 'all' : m.id)} className="zt4-row" style={vars({ '--i': i })}>
-          <i aria-hidden className="zt4-rbg" />
-          <span className="zt4-rl" data-long={m.lv > 9 || undefined}><small>LV</small>{m.lv}</span><i aria-hidden className="zt4-rk">{m.role}</i>
-          <span className="zt4-rn"><b style={fit(m.name, 92, 18)}>{m.name}</b><small style={fit(m.lead.name, 92, 11.5)}>{m.lead.name}{m.stars > 0 && ` ★${m.stars}`}</small></span>
-          <span className="zt4-rg">{m.gauges.map((g, k) => <span key={g.label} data-k={k} style={vars({ '--p': g.ratio })}><small>{g.label}</small><b>{k ? `${Math.round(g.ratio * 100)}%` : m.next === null ? t('stat.max') : g.now}</b><i aria-hidden /></span>)}</span>
-        </button>
-      ))}
-    </div>
-    <P4Flower size={64} color="var(--zt-ink)" className="zt4-fl3" />
-    <p className="zt4-guide"><span>{t('stat.five.pick')}</span></p>
-  </>
-);
+const P4 = (p: FiveProps) => <SocialP4 {...p} say={say} />;
 
 /** 红：外面那颗大灰星和里面这颗共用一个中心；角尖往外到满级为止 */
 const P5 = ({ five, who, onPick }: FiveProps) => {
@@ -114,6 +99,6 @@ const P0 = ({ five, who, onPick }: FiveProps) => (
 export const FiveStats = (props: FiveProps) => {
   useCopyVersion();
   const channel = useUiChannel(), bold = useBoldness(), k = channel === 'neutral' ? '0' : channel[1];
-  const Body = { p3: P3, p4: P4, p5: P5, neutral: P0 }[channel];
-  return <section className={`zt zt-p${k} zt-five`} data-still={!bold || undefined} aria-label={t('stat.five.name')}>{channel === 'neutral' ? <Body {...props} /> : <div className="zt-in"><Body {...props} /></div>}</section>;
+  const Body = { p3: P3, p4: P4, p5: P5, neutral: P0 }[channel], box = useRef<HTMLElement>(null), wait = useOnSight(box, !bold);
+  return <section ref={box} className={`zt zt-p${k} zt-five${channel === 'p4' ? ' ss4' : ''}`} data-still={!bold || undefined} data-wait={wait || undefined} aria-label={t('stat.five.name')}>{channel === 'neutral' ? <Body {...props} /> : <div className="zt-in"><Body {...props} /></div>}</section>;
 };

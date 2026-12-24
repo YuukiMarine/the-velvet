@@ -4,40 +4,21 @@
  *   蓝 —— P3R「STATS」：一条往右上斜的宽白带压着粉线，左头一个顶天立地的黑色窄体大数，右边两条黑横条写名字、等级和两根细条，
  *         橙色的刀光划过第二条，最底下几个数前面垫着灰色的 0；人像在右上，红黑小签写身份
  *   黄 —— P4R「Stats」：一圈套一圈的橙黄圆环，英文大字沿着环走，环里一块斜着的黑牌和半边奶油纸
- *   红 —— P5 看人格的那一屏：黑带子底下托一道白弧，白名牌、柠檬黄的 LV、灰字 NEXT，白边黑框一层叠一层
+ *   红 —— P5R 队伍的「STATS」：撕开的黑纸和星纹拼贴，薄荷白的一行底下错着青红两片（PlateP5.tsx）
  *   自定义 —— 圆角卡
  */
-import { useId, useState, type CSSProperties, type ReactNode } from 'react';
-import { MyFace } from '@/components/hero/MyFace';
-import { P5AttrGlyph } from '@/components/p5r/kit';
-import { Ransom } from '@/components/p5r/Ransom';
+import { useId, useState } from 'react';
 import { t, useCopyVersion } from '@/i18n/core';
 import { P4Flower } from '@/ui/p4Kit';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { useFlick } from '@/utils/useFlick';
-import type { Gauge, Member } from './useStatus';
+import { cut, Face, fit, over, Pad, vars, type PlateSkin } from './plateKit';
+import { PlateP5 } from './PlateP5';
+import type { Member } from './useStatus';
 import './status.css';
 
-const vars = (o: Record<string, string | number>) => o as CSSProperties;
-/** 048：前面补的 0 印淡 */
-export const Pad = ({ n, len = 3 }: { n: number; len?: number }) => {
-  const s = String(Math.max(0, n)), pad = '0'.repeat(Math.max(0, len - s.length));
-  return <>{pad && <s aria-hidden>{pad}</s>}{s}</>;
-};
-/** 字太长就按宽度压小（u = 稿子上的像素） */
-export const fit = (text: string, max: number, size: number, latin = 0.58): CSSProperties => {
-  const em = Array.from(text).reduce((w, c) => w + (c.codePointAt(0)! > 0x2e7f ? 1 : latin), 0);
-  return { fontSize: `calc(var(--u) * ${Math.min(size, max / Math.max(1, em)).toFixed(2)})` };
-};
-const Face = ({ m, size }: { m: Member; size: number }) => (m.id === 'all' ? <MyFace className="zt-face" /> : <span className="zt-face" data-attr><P5AttrGlyph id={m.id} size={size} color="currentColor" /></span>);
-/** 9/26、14% 拆成大字和小字两截 */
-const cut = (g: Gauge): [string, string] => (g.pct ? [String(Math.round(g.ratio * 100)), '%'] : [String(g.now), g.max > 0 ? `/${g.max}` : '']);
-const over = (g: Gauge) => cut(g).join('');
-
-interface Skin { m: Member; pager: ReactNode; act: ReactNode }
-
-const P3 = ({ m, pager, act }: Skin) => {
+const P3 = ({ m, pager, act }: PlateSkin) => {
   const id = useId().replace(/[^a-z0-9]/gi, ''), n = String(m.points), size = [160, 160, 160, 156, 134, 114][Math.min(5, n.length)];
   return (
     <>
@@ -75,7 +56,7 @@ const P3 = ({ m, pager, act }: Skin) => {
 
 /** 环里那几圈：从外往里，半径和颜色都照画面量的 */
 const RINGS: [number, string][] = [[276, '--zt-or'], [204, '--zt-pale'], [199, '--zt-gold'], [188, '--zt-hair'], [182, '--zt-or'], [171, '--zt-sun'], [165, '--zt-lemon']];
-const P4 = ({ m, pager, act }: Skin) => {
+const P4 = ({ m, pager, act }: PlateSkin) => {
   const id = useId().replace(/[^a-z0-9]/gi, ''), word = t('menu.statistics.word');
   return (
     <div className="zt-in">
@@ -107,32 +88,7 @@ const P4 = ({ m, pager, act }: Skin) => {
   );
 };
 
-const P5 = ({ m, pager, act }: Skin) => {
-  const n = String(m.points);
-  return (
-    <div className="zt-in">
-      <svg aria-hidden className="zt5-art" viewBox="0 0 390 356" preserveAspectRatio="none">
-        <path d="M-900 212 1290 -114V373L430 166C320 140 150 164 -40 222L-900 484Z" fill="var(--zt-paper)" /><path className="zt5-strap" d="M-900 190 1290 -136V355L430 148C320 124 150 148 -40 206L-900 468Z" fill="var(--zt-ink)" />
-      </svg>
-      <div key={`f${m.id}`} aria-hidden className="zt5-face"><i /><Face m={m} size={92} /></div>
-      {pager}
-      <div key={m.id} className="zt5-body">
-        <p className="zt5-role"><b>{m.role}</b></p>
-        <b className="zt5-name" style={fit(m.name, 118, 20)}>{m.name}</b>
-        <span className="zt5-lv"><small>LV</small>{m.lv}</span>
-        <span className="zt5-next" aria-label={m.nextSay}><small>{m.next === null ? t('stat.max') : t('stat.next')}{m.nextName && <> {m.nextName}</>}</small>{m.next}</span>
-        <p className="zt5-pts" aria-label={`${t('stat.points')} ${n}`}><Ransom text={n} seed="pts" even tiles={1} style={fit(n, 178, 82, 0.7)} /><i aria-hidden>{t('stat.points')}</i></p>
-        <p className="zt5-lead"><small>{m.lead.tag}</small><b style={fit(m.lead.name, 74, 19)}>{m.lead.name}</b>{m.lead.lv !== undefined && <em>Lv{m.lead.lv}</em>}</p>
-        <div className="zt5-box">{m.gauges.map((g, i) => <span key={g.label} className="zt5-g" data-k={i} style={vars({ '--p': g.ratio })}><small>{g.label}</small><b>{cut(g)[0]}</b><em>{cut(g)[1]}</em><i aria-hidden /></span>)}</div>
-        <p className="zt5-nums">{m.nums.map((x) => <span key={x.label}><small>{x.label}</small><b><Pad n={x.n} /></b><i aria-hidden /></span>)}</p>
-        <p className="zt5-say"><span><b>{m.flash.tag} {m.flash.text}</b>{m.flash.note && <small>{m.flash.note}</small>}</span></p>
-      </div>
-      {act}
-    </div>
-  );
-};
-
-const P0 = ({ m, pager, act }: Skin) => (
+const P0 = ({ m, pager, act }: PlateSkin) => (
   <div key={m.id} className="zt0-card">
     <div className="zt0-top">
       <Face m={m} size={30} />
@@ -150,7 +106,7 @@ const P0 = ({ m, pager, act }: Skin) => (
 export const StatusPlate = ({ members, at, onStep, act }: { members: Member[]; at: number; onStep: (way: 1 | -1) => void; act: { label: string; onTap: () => void } }) => {
   useCopyVersion();
   const channel = useUiChannel(), bold = useBoldness(), flick = useFlick(onStep), k = channel === 'neutral' ? '0' : channel[1];
-  const Body = { p3: P3, p4: P4, p5: P5, neutral: P0 }[channel], m = members[at];
+  const Body = { p3: P3, p4: P4, p5: PlateP5, neutral: P0 }[channel], m = members[at];
   // 第一次进场底子先到、字后到；之后左右换人只换字，不等
   const [seen, setSeen] = useState(at), [swap, setSwap] = useState(false);
   if (seen !== at) { setSeen(at); setSwap(true); }

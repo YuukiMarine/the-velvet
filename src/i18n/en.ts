@@ -139,6 +139,7 @@ export const en: Partial<Record<CopyKey, string>> = {
   'stat.follow': 'Next one',
   'stat.who': 'Whose status?',
   'stat.five.word': 'Social Stats',
+  'stat.five.word.p4': 'SOCIAL STATUS',
   'stat.five.name': 'Social stats',
   'stat.five.pick': 'Tap one to follow it',
   'stat.max': 'MAX',

@@ -14,10 +14,10 @@ import { dayLabel, empty, total, type Who } from './track';
 /** 一条「分子 / 分母」：成就 6 / 28、本级 36 / 60 */
 export interface Gauge { label: string; now: number; max: number; ratio: number; /** 只报百分比 */ pct?: boolean }
 export interface Member {
-  id: Who; name: string; /** 牌子上那个词：你自己是 LEADER，属性按记下的点数排名次 */ role: string; lv: number; /** 等级到了满级的几分之几（圆多大、星角多长） */ reach: number; /** 满级之后的星 */ stars: number;
-  points: number; /** 离下一级（下一颗星）还差几点；到顶就没有 */ next: number | null; /** 是谁快升级了（只有「你自己」那份有） */ nextName?: string; /** 上面那个数念成一句 */ nextSay: string;
+  id: Who; name: string; /** 牌子上那个词：你自己是 LEADER，属性按记下的点数排名次 */ role: string; lv: number; /** 满级是几级 */ top: number; /** 等级到了满级的几分之几（圆多大、星角多长） */ reach: number; /** 满级之后的星 */ stars: number;
+  points: number; /** 离下一级（下一颗星）还差几点；到顶就没有 */ next: number | null; /** 是谁快升级了（只有「你自己」那份有） */ nextName?: string; /** 上面那个数念成一句 */ nextSay: string; /** 这一级（这颗星）走了几分之几 */ toward: number;
   gauges: [Gauge, Gauge];
-  /** 中间那行大字：最强的那项 / 这一项的称号 */ lead: { tag: string; name: string; lv?: number; text: string };
+  /** 中间那行大字：最强的那项 / 这一项的称号 */ lead: { tag: string; name: string; lv?: number; top?: number; text: string };
   /** 黑条上的那行：连续 7 天 / 最近一次 */ flash: { tag: string; text: string; note: string };
   /** 下面三个数 */ nums: { label: string; n: number }[];
 }
@@ -46,8 +46,9 @@ export const useStatus = () => {
       const from = lv > 1 ? steps[lv - 1] ?? 0 : 0, need = max ? star?.step ?? 0 : (steps[lv] ?? 0) - from, into = max ? (star ? star.step - star.toNext : 0) : points - from;
       const recent = last[id], name = settings.attributeNames?.[id] || copyText(attr?.displayName ?? id);
       return {
-        id, name, role: '', lv, reach: max ? 1 : (lv - 1) / Math.max(1, top - 1), stars, points, next: max ? star?.toNext ?? null : Math.max(0, need - into),
+        id, name, role: '', lv, top, reach: max ? 1 : (lv - 1) / Math.max(1, top - 1), stars, points, next: max ? star?.toNext ?? null : Math.max(0, need - into),
         nextSay: star ? t('dossier.next.star', { n: star.toNext }) : max ? t('stat.top') : t('dossier.next.lv', { n: Math.max(0, need - into), lv: lv + 1 }),
+        toward: max && !star ? 1 : ratio(into, need),
         gauges: [
           { label: t(max ? 'stat.gauge.star' : 'stat.gauge.lv'), now: max && !star ? points : Math.max(0, into), max: max && !star ? points : need, ratio: max && !star ? 1 : ratio(into, need) },
           { label: t('stat.gauge.share'), now: kept[id], max: total(kept), ratio: ratio(kept[id], all), pct: true },
@@ -64,9 +65,9 @@ export const useStatus = () => {
     const strong = order[0], near = five.filter((m) => m.next !== null).sort((a, b) => a.next! - b.next!)[0];
     const done = achievements.filter((a) => a.unlocked).length, learnt = skills.filter((s) => s.unlocked).length, now = calcCurrentStreak(dates);
     const me: Member = {
-      id: 'all', name: user?.name || t('stat.guest'), role: t('stat.role.me'), reach: 1, lv: computeTotalLv(attributes), stars: 0, points: sum, next: near?.next ?? null, nextName: near?.name, nextSay: near ? `${near.name} · ${near.nextSay}` : t('stat.top'),
+      id: 'all', name: user?.name || t('stat.guest'), role: t('stat.role.me'), reach: 1, top: 1, lv: computeTotalLv(attributes), stars: 0, points: sum, next: near?.next ?? null, nextName: near?.name, nextSay: near ? `${near.name} · ${near.nextSay}` : t('stat.top'), toward: near?.toward ?? 1,
       gauges: [{ label: t('stat.gauge.award'), now: done, max: achievements.length, ratio: ratio(done, achievements.length) }, { label: t('stat.gauge.skill'), now: learnt, max: skills.length, ratio: ratio(learnt, skills.length) }],
-      lead: any ? { tag: t('stat.lead.best'), name: strong.name, lv: strong.lv, text: strong.lead.name } : { tag: t('stat.lead.best'), name: t('stat.lead.even'), text: '' },
+      lead: any ? { tag: t('stat.lead.best'), name: strong.name, lv: strong.lv, top: strong.top, text: strong.lead.name } : { tag: t('stat.lead.best'), name: t('stat.lead.even'), text: '' },
       flash: { tag: t('stat.flash.streak'), text: t('stat.flash.days', { n: now }), note: t('stat.flash.best', { n: calcMaxStreak(dates) }) },
       nums: [{ label: t('stat.num.times'), n: activities.length }, { label: t('stat.num.days'), n: active }, { label: t('stat.num.each'), n: active ? Math.round(sum / active) : 0 }],
     };

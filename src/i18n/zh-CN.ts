@@ -185,6 +185,7 @@ export const zhCN = {
   'stat.follow': '下一个',
   'stat.who': '要看谁的状态？',
   'stat.five.word': 'Social Stats',
+  'stat.five.word.p4': 'SOCIAL STATUS',
   'stat.five.name': '人格指数',
   'stat.five.pick': '点一项，上下都换成它',
   'stat.max': 'MAX',

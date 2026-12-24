@@ -18,7 +18,7 @@ const rng = (text: string) => {
 
 export const Ransom = ({ text, seed = '', className = '', style, tiles = 0.22, even = false }: {
   text: string; seed?: string; className?: string; style?: CSSProperties;
-  /** 有多少字母是「连纸剪下来」的方块 */
+  /** 有多少字母是「连纸剪下来」的方块；大于 1 = 个个都是，打头那个也算 */
   tiles?: number;
   /** 数字用：一样高，不挑首字放大 */
   even?: boolean;
@@ -33,7 +33,7 @@ export const Ransom = ({ text, seed = '', className = '', style, tiles = 0.22, e
         if (f === last) f = (f + 1) % FACES.length;
         last = f;
         const [family, k, low] = FACES[f], small = low && i > 0 && r() < 0.42;
-        const tile = i > 0 && r() < tiles ? (r() < 0.6 ? 'paper' : 'ink') : undefined;
+        const tile = (i > 0 || tiles > 1) && r() < tiles ? (r() < 0.6 ? 'paper' : 'ink') : undefined;
         const ch = small ? c.toLowerCase() : c.toUpperCase();
         return (
           <span
