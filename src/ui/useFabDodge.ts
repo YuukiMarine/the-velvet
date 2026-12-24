@@ -19,8 +19,8 @@ const GAP = 10;
 /** 最多抬这么高：几排钮叠在一起时抬过两排就够用了，再高「+」就像飞走了 */
 const MAX_SHIFT = 200;
 const SELECTOR = '[data-fab-avoid]', SHY = '[data-fab-shy]';
-/** 停下来以后：往下最多贴到底栏上沿留这么多，往上最多挪这么高；这么久没动静才算停下来 */
-const FOOT = 8, SHY_UP = 84, IDLE_MS = 170;
+/** 停下来以后：往下贴到底栏上沿留 FOOT；还压着字的话可以再挤一点，最少留 SQUEEZE。往上最多挪 SHY_UP；这么久没动静才算停下来 */
+const FOOT = 8, SQUEEZE = 2, SHY_UP = 84, IDLE_MS = 170;
 /** 停下来那次量的时候，列表的进场动画可能还没放完，字还没落到位：再等一会儿补量一次 */
 const LATE_MS = 900;
 
@@ -55,12 +55,13 @@ function restAt(base: Box, buttons: DOMRect[], shape: FabShape): number | null {
   const words = inLane(SHY, base, -3);
   // 侧栏也带着这个标记（宽屏用，手机上收着），只认真的垫在脚下的那条
   const nav = Array.from(document.querySelectorAll('[data-vt="nav"]')).map((el) => el.getBoundingClientRect().top).find((top) => top >= base.bottom);
-  const down = nav === undefined ? 0 : Math.max(0, Math.floor(nav - FOOT - base.bottom)), up = Math.min(SHY_UP, base.top - 8);
+  const room = (foot: number) => (nav === undefined ? 0 : Math.max(0, Math.floor(nav - foot - base.bottom)));
+  const loose = room(FOOT), down = room(SQUEEZE), up = Math.min(SHY_UP, base.top - 8);
   let best: number | null = null, least = Infinity;
-  for (let s = -down; s <= up; s += 2) {
+  for (let s = -down; s <= up; s++) {
     const top = base.top - s, bottom = base.bottom - s;
     if (buttons.some((t) => t.top < bottom + 2 && t.bottom > top - 2)) continue;
-    const cost = words.reduce((n, t) => n + covered(t, base, top, shape, 0) * 600 + covered(t, base, top, shape, 6) * 60, Math.abs(s) * 1.5)
+    const cost = words.reduce((n, t) => n + covered(t, base, top, shape, 0) * 600 + covered(t, base, top, shape, 6) * 60, Math.abs(s) * 1.5 + (-s > loose ? 24 : 0))
       + buttons.reduce((n, t) => n + (t.top < bottom + 6 && t.bottom > top - 6 ? 40 : 0), 0);
     if (cost < least) { least = cost; best = s; }
   }
