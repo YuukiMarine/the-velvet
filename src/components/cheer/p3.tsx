@@ -48,8 +48,8 @@ export const LevelP3 = ({ shout, heading, name, from = 1, to = 2, star, next, st
     {stats && (
       <ul className="ch3-st">
         {stats.map((s, i) => (
-          <li key={s.id} data-up={s.up || undefined} style={{ '--i': i, '--p': `${Math.round(s.pct * 100)}%` } as CSSProperties}>
-            <b>{s.name}</b><span><s>{twoDigits(s.level)[0]}</s>{s.level}</span><i />{s.up && <em>UP</em>}
+          <li key={s.id} data-up={s.up || undefined} style={{ '--i': i, '--p': `${Math.round(s.toward * 100)}%` } as CSSProperties}>
+            <b>{s.name}</b><span><s>{twoDigits(s.lv)[0]}</s>{s.lv}</span><i />{s.up && <em>UP</em>}
           </li>
         ))}
       </ul>

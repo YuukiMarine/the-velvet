@@ -151,8 +151,8 @@
 .ch4-hd { font-size: 16px; font-weight: 800; line-height: 1.3; }
 .ch4-tag { width: fit-content; min-width: 104px; margin: 5px 0 8px !important; padding: 4px 14px 5px; background: var(--ch4-sun); color: var(--ch4-dark); font-weight: 900; line-height: 1.3; text-align: center; white-space: nowrap; transform: skewX(-6deg); }
 .ch4-nx { font-size: 14px; font-weight: 700; line-height: 1.65; } .ch4-nx b { color: var(--ch4-lemon); font: 400 19px/1 "Velvet Yellow Display", serif; }
-.ch4-st { position: absolute; left: 8px; top: 758px; display: flex; gap: 2px; margin: 0; padding: 0; list-style: none; transform: rotate(-5.4deg); transform-origin: 0 0; animation: ch-in .2s .4s backwards; }
-.ch4-st li { display: flex; align-items: baseline; gap: 5px; max-width: 78px; padding: 3px 8px 4px; border-radius: 99px; color: var(--ch4-dark); white-space: nowrap; }
+.ch4-st { position: absolute; left: 32px; top: 756px; display: flex; gap: 2px; margin: 0; padding: 0; list-style: none; transform: rotate(-5.4deg); transform-origin: 0 0; animation: ch-in .2s .4s backwards; }
+.ch4-st li { display: flex; align-items: baseline; gap: 5px; max-width: 68px; padding: 3px 8px 4px; border-radius: 99px; color: var(--ch4-dark); white-space: nowrap; }
 .ch4-st b { overflow: hidden; font-size: 13px; font-weight: 900; } .ch4-st span { font: 400 22px/1 "Velvet Yellow Display", serif; }
 .ch4-st [data-up] { background: var(--ch4-dark); color: var(--ch4-lemon); }
 .ch4-say { position: absolute; left: 20px; bottom: 18px; font-size: 14px; font-weight: 800; }

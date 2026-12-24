@@ -54,7 +54,7 @@ export const LevelP5 = ({ shout, heading, name, from = 1, to = 2, star, next, st
       <p aria-hidden className="ch5-word"><Tiles text={b ? a : `${a}!`} cls="ch5-lime" size={fitPx(b ? a : `${a}!`, 276, 58, 0.78)} />{b && <Tiles text={`${b}!`} cls="ch5-lime ch5-lime2" size={fitPx(`${b}!`, 200, 58, 0.78)} />}</p>
       {stats && (
         <div className="ch5-box">
-          <ul>{stats.map((s) => <li key={s.id} data-up={s.up || undefined}><b>{s.name}</b><span>{s.level}</span></li>)}<li aria-hidden><s /></li></ul>
+          <ul>{stats.map((s) => <li key={s.id} data-up={s.up || undefined}><b>{s.name}</b><span>{s.lv}</span></li>)}<li aria-hidden><s /></li></ul>
         </div>
       )}
       <p className="ch5-blob"><svg aria-hidden viewBox="0 0 300 96" preserveAspectRatio="none"><path d="M10 50C0 38 16 26 34 25 50 8 84 14 104 8c24-7 50 0 70-3 26-4 46 7 70 7 20 0 28 12 40 18 14 8 10 24-2 30 4 14-22 20-40 21-22 10-50 5-74 11-24 5-46-3-68-1-26 2-46-7-66-8C16 81 2 66 10 50Z" fill="#000" stroke="#fff" strokeWidth="4" vectorEffect="non-scaling-stroke" /></svg><i /><span>{lines?.[0]}</span></p>

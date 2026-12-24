@@ -1,7 +1,8 @@
 /**
  * 庆祝画面：升级、解锁、做完一件事。全站的庆祝都从这里走，画法按频道分在 p3 / p4 / p5 / plain 里。
  *
- *   level   属性升级        整屏，五维等级一起摆出来
+ *   stat    属性升级        整屏，五项属性那幅画，涨的那一项当场长一截
+ *   level   满级以后涨精通星  整屏，五维等级一起摆出来
  *   unlock  成就、技能、喜报  整屏
  *   done    做完一件事      横在当中的一条，底下的页面还看得见
  *
@@ -15,7 +16,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ModalPortal } from '@/components/ModalPortal';
 import { MusicalNotes } from '@/components/MusicalNotes';
 import { inSlot } from '@/themepack/SlotScope';
-import type { AttributeId } from '@/types';
 import { useDialogBase } from '@/ui/dialog/base';
 import { CloseKey } from '@/ui/dialog/sheetSkins';
 import { formAttr, useUiChannel } from '@/ui/useUiChannel';
@@ -23,27 +23,29 @@ import { useBoldness } from '@/utils/boldness';
 import { useAutoClose } from '@/utils/useAutoClose';
 import { useFeedbackOnce } from '@/utils/useFeedbackOnce';
 import { zClass } from '@/utils/zIndex';
+import type { StatFace } from '@/components/status/face';
 import type { EmblemKind } from './emblems';
 import { DoneP3, LevelP3, UnlockP3 } from './p3';
 import { DoneP4, LevelP4, UnlockP4 } from './p4';
 import { DoneP5, LevelP5, UnlockP5 } from './p5';
 import { ScenePlain } from './plain';
+import { StatUpP3, StatUpP4, StatUpP5 } from './ranks';
 import './cheer.css';
 
-export interface CheerStat { id: AttributeId; name: string; level: number; /** 离下一级走了多少 0–1 */ pct: number; /** 这次升的就是它 */ up: boolean }
+export interface CheerStat extends StatFace { /** 这次升的就是它 */ up: boolean }
 
 export interface CheerProps {
   isOpen: boolean;
   onClose: () => void;
-  scene: 'level' | 'unlock' | 'done';
+  scene: 'stat' | 'level' | 'unlock' | 'done';
   /** 画面里那句拉丁大字 */
   shout: string;
   /** 中文标题：恭喜升级 / 今日完成 */
   heading: string;
   /** 主角：属性名 / 成就名 / 任务名（用户写的字原样放） */
   name: string;
-  /** 等级从多少到多少；star = 满级以后的精通星 */
-  from?: number; to?: number; star?: boolean;
+  /** 等级从多少到多少，涨之前叫什么称号；star = 满级以后的精通星 */
+  from?: number; to?: number; was?: string; star?: boolean;
   /** 离下一级还差多少点 */
   next?: number;
   stats?: CheerStat[];
@@ -79,10 +81,10 @@ export const useBoardScale = (on: boolean): number => {
 };
 
 const SCENES = {
-  p3: { level: LevelP3, unlock: UnlockP3, done: DoneP3 },
-  p4: { level: LevelP4, unlock: UnlockP4, done: DoneP4 },
-  p5: { level: LevelP5, unlock: UnlockP5, done: DoneP5 },
-  neutral: { level: ScenePlain, unlock: ScenePlain, done: ScenePlain },
+  p3: { stat: StatUpP3, level: LevelP3, unlock: UnlockP3, done: DoneP3 },
+  p4: { stat: StatUpP4, level: LevelP4, unlock: UnlockP4, done: DoneP4 },
+  p5: { stat: StatUpP5, level: LevelP5, unlock: UnlockP5, done: DoneP5 },
+  neutral: { stat: ScenePlain, level: ScenePlain, unlock: ScenePlain, done: ScenePlain },
 } as const;
 
 const CheerInner = ({ isOpen, onClose, onShown, ms = 3000, ...scene }: CheerProps) => {

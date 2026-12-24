@@ -39,7 +39,7 @@ const formOfVar = (name: string): Form | null =>
     : /^--(?:p4|p4dec|m4|c4|q4|k4|vs4|vl4|rw4|ru4|ttl4|tut4|tv)-/.test(name) ? 'p4'
       : /^--(?:p5|m5|c5|q5|k5|vs5|vl5|rw5|rk5|ru5|ttl5|tut5|hd)-/.test(name) ? 'p5' : null;
 const formOfScope = (rest: string): Form | null => {
-  const m = /\[data-form="(p[345])"\]/.exec(rest) ?? /\.(?:m|c|q|vs-p|vl-p|dt-p|pg-p|rt-p|pt-p|mc-p|rc-p|aw-p|sk-p|kx-p|bw-p|hk-p|mt-p|mk-p|cz-p|cz|ly|ah-s|ah|cg|tgl-p|lt-p|wr-p|nf-p|wk-p|zt-p|wl-p|bd-p|tp-p|ar-p|sv-p|syb-p|oc-p|og-p|or-p|rw-p|ru|ttl|tut-|k|p|tr-strip\.p)([345])(?![\w])/.exec(rest) ?? /\.p([345])-/.exec(rest);
+  const m = /\[data-form="(p[345])"\]/.exec(rest) ?? /\.(?:m|c|q|vs-p|vl-p|dt-p|pg-p|rt-p|pt-p|mc-p|rc-p|aw-p|sk-p|kx-p|bw-p|hk-p|mt-p|mk-p|cz-p|cz|ly|ah-s|ah|cg|tgl-p|lt-p|wr-p|nf-p|wk-p|zt-p|ss|su|wl-p|bd-p|tp-p|ar-p|sv-p|syb-p|oc-p|og-p|or-p|rw-p|ru|ttl|tut-|k|p|tr-strip\.p)([345])(?![\w])/.exec(rest) ?? /\.p([345])-/.exec(rest);
   return m ? (m[1].startsWith('p') ? m[1] : `p${m[1]}`) as Form : null;
 };
 
@@ -84,8 +84,8 @@ export const collectFormPalette = (srcDir: string): FormPalette => {
     if (/components\/annual\//.test(file.replace(/\\/g, '/'))) continue;
     for (const rule of rulesOf(readFileSync(file, 'utf8'))) {
       for (const sel of splitSelectors(rule.selector)) {
-        // .vs-final、data-gold：顶阙那几屏的金是固定含义（终局镀过金），不跟着包的主色转
-        if (/data-theme="(?:pink|custom)"|data-boldness|\.vs-final|data-gold/.test(sel.replace(/:not\([^)]*\)/g, ''))) continue;
+        // .vs-final、data-gold：顶阙那几屏的金是固定含义（终局镀过金），不跟着包的主色转；data-a：五项属性徽章的颜色认的是哪一项，也不转
+        if (/data-theme="(?:pink|custom)"|data-boldness|\.vs-final|data-gold|\[data-a=/.test(sel.replace(/:not\([^)]*\)/g, ''))) continue;
         const root = /^(?::root(?:\[[^\]]*\]|\.dark|:not\([^)]*\))*|(?:html)?\.dark(?=\s))/.exec(sel)?.[0] ?? '';
         const rest = sel.slice(root.length).trim();
         const dark = /\.dark/.test(root.replace(/:not\([^)]*\)/g, ''));

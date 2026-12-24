@@ -523,7 +523,13 @@ export const zhCN = {
   'battle.allout': 'ALL-OUT ATTACK', 'battle.kill': 'FINISH IT!', 'battle.form2': 'SECOND FORM', 'battle.form3': 'FINAL FORM', 'battle.over': 'DAWN BREAKS', 'battle.tap': 'TAP! TAP! TAP!', 'battle.warning': 'WARNING', 'battle.infiltrate': 'INFILTRATE', 'battle.shadow': 'SHADOW',
   // 战利品（抽牌那一屏）
   'loot.shuffle': 'SHUFFLE TIME', 'loot.case': 'MOON CASE', 'loot.draw': 'DRAW', 'loot.relic': 'RELIC', 'loot.myth': 'MYTH', 'loot.oath': 'OATH', 'loot.chain': 'CHAIN', 'loot.sp': 'SPIRIT',
+  // 属性升级：蓝频道是 P3R 的「RANK UP!!」，红和自定义用 cheer.level，黄只有盘上那句 SOCIAL STATUS；ok 是右下角那颗键
   'cheer.level': 'LEVEL UP!',
+  'cheer.level.p3': 'RANK UP!!',
+  'cheer.next': 'NEXT EXP',
+  'cheer.ok.p3': 'OK',
+  'cheer.ok.p4': 'OK',
+  'cheer.ok.p5': 'Next',
   'cheer.mastery': 'MASTERED!',
   'cheer.achievement': 'TROPHY UNLOCKED',
   'cheer.skill': 'SKILL UNLOCKED',

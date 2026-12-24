@@ -1,0 +1,37 @@
+/* 红频道的社交属性那颗星（SocialP5.tsx）。尺寸按 390×480 的稿子写，--u 是一个稿子像素（外面给） */
+.ss5 { position: absolute; inset: 0; color: #ffffff; line-height: 1; font-synthesis: style;
+  --ss5-bed: #000000; --ss5-star: #353535; --ss5-g0: #e79302; --ss5-g1: #ffae02; --ss5-y0: #f1b403; --ss5-y1: #ffd400; --ss5-h0: #fffff0; --ss5-h1: #feff38; --ss5-h2: #ffc21c; --ss5-dot: #6f6f6f; --ss5-tag: #ffb800; --ss5-max: #fcfc00; --ss5-ink: #0a0a08; }
+.ss5 :where(b, i, s, u, em, small, span) { margin: 0; font-style: normal; font-weight: inherit; text-decoration: none; }
+.ss5-art { position: absolute; left: 0; top: 0; width: calc(var(--u) * 390); height: calc(var(--u) * 480); overflow: visible; pointer-events: none; }
+.ss5-art > g { transform-origin: 190px 246px; }
+.ss5-back { animation: ss5-back .34s cubic-bezier(.16, 1, .3, 1) backwards; }
+@keyframes ss5-back { from { opacity: 0; transform: rotate(-60deg) scale(1.7); } }
+.ss5-rings { animation: ss5-core .26s .1s cubic-bezier(.2, 1.2, .4, 1) backwards; }
+.ss5-core, .ss5-seed { animation: ss5-core .3s .16s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+@keyframes ss5-core { from { transform: scale(0) rotate(40deg); } }
+.ss5-dots circle { fill: var(--ss5-dot); } .ss5-dots { animation: ss5-fade .2s .42s backwards; }
+@keyframes ss5-fade { from { opacity: 0; } }
+/* 涨的那个角：亮成白的，长出去，再落成金色 */
+.ss5-arm { animation: ss5-arm .3s .86s cubic-bezier(.2, 1.5, .4, 1) backwards, ss5-wait .86s step-end backwards; }
+@keyframes ss5-arm { from { transform: scale(var(--s)); } }
+@keyframes ss5-wait { from { visibility: hidden; } to { visibility: visible; } }
+.ss5-lit { animation: ss5-fade .3s 1.02s ease-in backwards, ss5-lit 1s 1.5s ease-in-out infinite alternate; }
+@keyframes ss5-lit { 0%, 40% { opacity: 1; } 100% { opacity: .3; } }
+
+.ss5 .ss5-st { position: absolute; width: calc(var(--u) * 132); min-height: calc(var(--u) * 62); margin: calc(var(--u) * -24) 0 0 calc(var(--u) * -66); padding: calc(var(--u) * 6) 0 0; text-align: center; transform: rotate(var(--r)); -webkit-tap-highlight-color: transparent; animation: ss5-slam .12s calc(.28s + var(--i) * .05s) cubic-bezier(.2, .8, .3, 1) backwards; }
+@keyframes ss5-slam { from { opacity: 0; transform: rotate(var(--r)) scale(2.6); } }
+.ss5-tag { --c: var(--ss5-tag); position: relative; display: inline-block; margin-right: calc(var(--u) * 12); white-space: nowrap; font-family: "Velvet Red Narrow", "Noto Sans SC Black", "Velvet Sans SC", sans-serif; font-weight: 900; } .ss5-tag[data-full] { --c: var(--ss5-max); margin-right: calc(var(--u) * 22); }
+.ss5-cut { display: flex; align-items: center; justify-content: center; } .ss5-cut + .ss5-cut { margin-top: -.1em; }
+.ss5-cut > b { position: relative; display: block; margin-left: -.04em; padding: .09em .1em .1em; background: var(--c); color: var(--ss5-ink); line-height: 1.04; transform: translateY(var(--y)) rotate(var(--t)); clip-path: polygon(0 4%, 96% 0, 100% 95%, 5% 100%); }
+.ss5-cut > b[data-k="1"] { z-index: 1; background: linear-gradient(var(--ss5-ink) 0 0) center / calc(100% - calc(var(--u) * 4.500)) calc(100% - calc(var(--u) * 4.500)) no-repeat, var(--c); color: var(--c); clip-path: polygon(3% 0, 100% 5%, 97% 100%, 0 95%); }
+.ss5-tag > em { position: absolute; left: calc(100% - calc(var(--u) * 4)); bottom: calc(var(--u) * -5); z-index: 2; min-width: calc(var(--u) * 15); padding: calc(var(--u) * 2.500) calc(var(--u) * 3.500) calc(var(--u) * 2); background: var(--c); color: var(--ss5-ink); font: 400 italic calc(var(--u) * 15)/1 "Velvet Blue Display", sans-serif; text-align: center; transform: rotate(4deg); clip-path: polygon(4% 0, 100% 6%, 95% 100%, 0 93%); }
+.ss5-tag[data-full] > em { left: calc(100% - calc(var(--u) * 3)); bottom: calc(var(--u) * 8); padding: calc(var(--u) * 3) calc(var(--u) * 9) calc(var(--u) * 2.500) calc(var(--u) * 3); font-size: calc(var(--u) * 13.500); transform: rotate(-12deg); clip-path: polygon(0 14%, 100% 0, 84% 48%, 97% 92%, 3% 100%); } .ss5-tag > em u { display: inline-block; } .ss5-tag > em u:nth-child(2) { transform: translateY(8%) rotate(8deg) scale(1.08); } .ss5-tag > em u:nth-child(3) { transform: translateY(-4%) rotate(-4deg); }
+.ss5-tag > em > i { display: block; }
+.ss5-st > small { display: block; margin-top: calc(var(--u) * 7); font-family: "Velvet Sans SC", sans-serif; font-weight: 900; white-space: nowrap; text-shadow: 0 0 2px #000000, 0 0 5px #000000; } .ss5-st > small[data-full] { color: var(--ss5-max); }
+.ss5-st[aria-pressed="true"] > .ss5-tag { --c: #ffffff; } .ss5-st[aria-pressed="true"] > .ss5-tag > em { background: var(--p5-red, #c00008); color: #ffffff; } .ss5-st:active > .ss5-tag { --c: #ffffff; } .ss5-st:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+/* 级数那块换成新的 */
+.ss5-st[data-up] > .ss5-tag > em > i { animation: ss5-pop .24s .94s cubic-bezier(.2, 1.5, .4, 1) backwards, ss5-wait .94s step-end backwards; }
+@keyframes ss5-pop { from { transform: scale(2.2); } }
+.ss5-tag > em > s { position: absolute; inset: 0; display: grid; place-items: center; visibility: hidden; animation: ss5-old .94s step-end; }
+.ss5-st > small { position: relative; } .ss5-st > small > s { position: absolute; left: 0; right: 0; top: 0; text-align: center; visibility: hidden; animation: ss5-old .94s step-end; } .ss5-st > small > s + u { animation: ss5-wait .94s step-end backwards; }
+@keyframes ss5-old { from { visibility: visible; } to { visibility: hidden; } }

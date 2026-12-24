@@ -64,7 +64,7 @@ export const LevelP4 = ({ shout, heading, name, from = 1, to = 2, star, next, st
         <p className="ch4-nx">{star ? '★' : 'Lv'} <b>{from}</b> → <b>{to}</b></p>
         {next ? <p className="ch4-nx">• 离下一级 <b>{next}</b> 点</p> : null}
       </div>
-      {stats && <ul className="ch4-st">{stats.map((s) => <li key={s.id} data-up={s.up || undefined}><b>{s.name}</b><span>{s.level}</span></li>)}</ul>}
+      {stats && <ul className="ch4-st">{stats.map((s) => <li key={s.id} data-up={s.up || undefined}><b>{s.name}</b><span>{s.lv}</span></li>)}</ul>}
       <p className="ch4-say">{lines?.[0]}</p>
       <Hint />
     </div>

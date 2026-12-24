@@ -4116,6 +4116,31 @@
        "description": "原文：LEVEL UP!",
        "maxLength": 400
       },
+      "cheer.level.p3": {
+       "type": "string",
+       "description": "原文：RANK UP!!",
+       "maxLength": 400
+      },
+      "cheer.next": {
+       "type": "string",
+       "description": "原文：NEXT EXP",
+       "maxLength": 400
+      },
+      "cheer.ok.p3": {
+       "type": "string",
+       "description": "原文：OK",
+       "maxLength": 400
+      },
+      "cheer.ok.p4": {
+       "type": "string",
+       "description": "原文：OK",
+       "maxLength": 400
+      },
+      "cheer.ok.p5": {
+       "type": "string",
+       "description": "原文：Next",
+       "maxLength": 400
+      },
       "cheer.mastery": {
        "type": "string",
        "description": "原文：MASTERED!",
