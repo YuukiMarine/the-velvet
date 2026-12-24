@@ -20,7 +20,7 @@ const Hint = () => <p className="ch-hint"><svg aria-hidden viewBox="0 0 20 20"><
 const wob = (i: number, k: number) => ((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1);
 export const Tiles = ({ text, cls, size }: { text: string; cls: string; size: number }) => (
   <span className={cls} style={{ '--fs': `${size}px` } as CSSProperties}>
-    {Array.from(text).map((c, i) => <b key={i} style={{ '--r': `${(wob(i, 1) * 7).toFixed(1)}deg`, '--y': `${(wob(i, 2) * 5).toFixed(1)}px`, '--z': (i === 0 ? 1.2 : 0.94 + Math.abs(wob(i, 3)) * 0.16).toFixed(2), '--i': i } as CSSProperties}>{c}</b>)}
+    {Array.from(text).map((c, i) => c === ' ' ? <s key={i} aria-hidden> </s> : <b key={i} style={{ '--r': `${(wob(i, 1) * 7).toFixed(1)}deg`, '--y': `${(wob(i, 2) * 5).toFixed(1)}px`, '--z': (i === 0 ? 1.2 : 0.94 + Math.abs(wob(i, 3)) * 0.16).toFixed(2), '--i': i } as CSSProperties}>{c}</b>)}
   </span>
 );
 const TILE_COLOR = { knowledge: '--ch5-t0', guts: '--ch5-t1', dexterity: '--ch5-t2', kindness: '--ch5-t3', charm: '--ch5-t4' } as const;

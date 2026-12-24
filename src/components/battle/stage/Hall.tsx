@@ -113,8 +113,8 @@ const P5 = ({ id }: { id: string }) => (
 );
 const Plain = ({ id }: { id: string }) => (
   <>
-    <defs><radialGradient id={`${id}g`} cx=".55" cy=".5" r=".6"><stop offset="0" stopColor="var(--color-primary)" stopOpacity=".5" /><stop offset="1" stopColor="var(--color-primary)" stopOpacity="0" /></radialGradient></defs>
-    <rect x="-1700" y="-500" width="3800" height="2000" fill="var(--bt-base, #10121c)" /><rect x="-60" y="60" width="548" height="560" fill={`url(#${id}g)`} />
+    <defs><radialGradient id={`${id}g`}><stop offset="0" stopColor="var(--color-primary)" stopOpacity=".5" /><stop offset="1" stopColor="var(--color-primary)" stopOpacity="0" /></radialGradient></defs>
+    <rect x="-1700" y="-500" width="3800" height="2000" fill="var(--bt-base, #10121c)" /><rect x={VX - 370} y="-40" width="740" height="760" fill={`url(#${id}g)`} />
     <g fill="none" stroke="#fff" opacity=".2"><ellipse cx={VX} cy="446" rx="150" ry="30" strokeWidth="2" /><ellipse cx={VX} cy="446" rx="110" ry="21" /></g>
   </>
 );

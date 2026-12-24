@@ -36,6 +36,7 @@ import { Foe } from './Foe';
 import { Hall, Tube } from './Hall';
 import { Narrate } from './Narrate';
 import { PanelP4 } from './PanelP4';
+import { useStack } from './useStack';
 import './battle.css';
 
 export type BattlePhase = 'battle_start' | 'intro' | 'waiting' | 'animating' | 'defeat';
@@ -153,7 +154,7 @@ const WheelArt = ({ skin }: { skin: 'p3' | 'p4' | 'p5' | 'neutral' }) => {
 
 export const BattleView = (p: BattleViewProps) => {
   const { snap, phase, panel, foeName, attrNames, mask } = p;
-  const t = useT(), skin = useUiChannel();
+  const t = useT(), skin = useUiChannel(), root = useStack();
   const art = skin === 'neutral' ? null : skin, ready = phase === 'waiting', off = p.busy || !ready;
   const talking = phase === 'intro' || phase === 'animating';
   const word = { command: t('battle.command'), persona: t('battle.persona'), attack: t('battle.attack'), guard: t('battle.guard'), item: t('battle.item') };
@@ -168,7 +169,7 @@ export const BattleView = (p: BattleViewProps) => {
     { id: 'attack', word: word.attack, note: <>普攻 {p.basicPower} 伤害</>, glyph: <IconSword size={15} />, ok: true, run: p.onAttack },
   ];
   return (
-    <div className="bt-root" data-view={view} data-phase={phase} data-struck={p.struck || undefined} data-all={(ready && snap.staggerWindow) || undefined}>
+    <div ref={root} className="bt-root" data-view={view} data-phase={phase} data-shape={p.foeLevel <= 2 ? 'ooze' : p.foeLevel <= 4 ? 'king' : 'lord'} data-struck={p.struck || undefined} data-all={(ready && snap.staggerWindow) || undefined}>
       <div className="bt-scene">
         <Hall skin={skin} />
         {phase !== 'defeat' && (

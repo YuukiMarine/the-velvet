@@ -259,7 +259,7 @@
 .ch5-eye { transform-origin: 195px 352px; animation: ch5-eye .22s cubic-bezier(.2, .8, .3, 1) backwards; } .ch5-slit { transform-origin: 195px 352px; animation: ch5-slit .5s .1s cubic-bezier(.3, 1.4, .4, 1) backwards; }
 .ch5-rays { transform-origin: 195px 352px; animation: ch5-rays .26s .06s ease-out backwards; }
 .ch5-paper { position: absolute; left: 0; top: 226px; display: grid; gap: 10px; width: 390px; justify-items: center; transform: rotate(-4deg); }
-.ch5-row { display: flex; align-items: flex-end; }
+.ch5-row { display: flex; align-items: flex-end; } :is(.ch5-row, .ch5-lime) > s { flex: none; width: calc(var(--fs) * .34); text-decoration: none; }
 .ch5-row b { display: grid; place-items: center; min-width: .86em; height: 1.16em; margin-right: 1px; padding: 0 .1em; background: #fff; color: #000; font: 400 calc(var(--fs) * var(--z))/1 "Velvet Red Fat", sans-serif; box-shadow: 5px 6px 0 #000; transform: translateY(var(--y)) rotate(calc(var(--r) * .45)); animation: ch5-slam .1s calc(.12s + var(--i) * .03s) ease-out backwards; }
 .ch5-row:nth-child(2) b { animation-delay: calc(.26s + var(--i) * .03s); }
 .ch5-strip { position: absolute; left: -14px; top: 214px; display: flex; align-items: center; max-width: 396px; padding: 13px 34px 14px 32px; background: #fff; color: #fff; font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; font-weight: 900; line-height: 1.3; transform: rotate(-6deg); clip-path: polygon(0 22%, 100% 0, calc(100% - 13px) 84%, 0 100%); animation: ch3-l .2s cubic-bezier(.2, .8, .3, 1) backwards; }

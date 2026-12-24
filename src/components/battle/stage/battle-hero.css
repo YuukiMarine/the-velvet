@@ -1,6 +1,6 @@
 /* 战斗里的主角（BattleHero.tsx）。长度跟着 battle.css 的 --u（舞台一格）和 --pad（下面那一摞多高）走。
-   两个站位：home = 轮到你、指令盘开着；perch = 说话 / 选技能时，下面那一摞变高了，它挪到血条左边那块空地 */
-.bt-root { --perch: calc(var(--pad) - 118px); }
+   两个站位：home = 轮到你、指令盘开着；perch = 说话 / 选技能时，下面那一摞变高了，它挪到血条左边那块空地。--perch 由 useStack 量，这里是没量到之前的估计 */
+.bt-root { --perch: calc(var(--pad) + var(--more) - 118px); }
 .bt-hero { position: absolute; left: 0; bottom: 0; pointer-events: none; transition: transform .26s cubic-bezier(.2, .8, .3, 1), opacity .1s; }
 .bt-hero > span { position: relative; display: block; } .bt-hero > span > svg { display: block; width: 100%; height: auto; }
 .bt-root[data-struck] .bt-hero > span { animation: bt-reel .34s linear; }
@@ -34,10 +34,10 @@
 @keyframes bh4-bolt { 0% { opacity: 1; } 24% { opacity: 0; } 34% { opacity: 1; transform: scaleX(-1); } 62% { opacity: 0; } 72% { opacity: 1; transform: none; } 84%, 100% { opacity: 0; } }
 
 /* 红：扎在地上，刀柄朝左歪；下面那一摞升上来时，它就扎在那一摞的上沿 */
-/* 扎中的地方：影子胸口。影子的脚永远在那一摞上沿往上 8px，刀尖停在那一摞上沿往下 124px，所以两边差多少算得出来；
+/* 扎中的地方：影子胸口。影子的脚永远在那一摞上沿往下 8px，刀尖停在 --perch 那条线往下 6px，所以两边差多少算得出来；
    刀外面那层歪了 8 度又缩到 .7，要倒着换算回去 */
-.bt-knife { --dx: calc(50vw - 63 * var(--u)); --dy: calc(116px + 100 * var(--u)); --tx: calc(var(--dx) * 1.415 + var(--dy) * .199); --ty: calc(var(--dx) * .199 - var(--dy) * 1.415); left: calc(38 * var(--u)); width: calc(88 * var(--u)); transform-origin: 50% 98.6%; transform: translateY(calc(6px - var(--perch))) rotate(-8deg) scale(.7); }
-.bt-root[data-phase="waiting"][data-view="command"] .bt-knife { transform: translateY(-64px) rotate(-9deg); }
+.bt-knife { --dx: calc(50vw - 63 * var(--u)); --dy: calc(var(--pad) + var(--more) - var(--perch) - 2px + .417 * var(--fw)); --tx: calc(var(--dx) * 1.415 + var(--dy) * .199); --ty: calc(var(--dx) * .199 - var(--dy) * 1.415); left: calc(38 * var(--u)); width: calc(88 * var(--u)); transform-origin: 50% 98.6%; transform: translateY(calc(6px - var(--perch))) rotate(-8deg) scale(.7); }
+.bt-root[data-phase="waiting"][data-view="command"] .bt-knife { transform: translateY(-64px) rotate(-9deg); } .bt-root[data-all][data-phase="waiting"][data-view="command"] .bt-knife { transform: translateY(-64px) rotate(-9deg) scale(.88); }
 .bt-knife > span { transform-origin: 50% 98.6%; animation: bh5-land .42s cubic-bezier(.5, 0, .9, .6) backwards; }
 .bt-knife > [data-go] { animation: bh5-throw .86s linear both; }
 .bt-crack { position: absolute; left: 50%; bottom: 0; width: calc(96 * var(--u)); height: calc(96 * var(--u)); margin: 0 0 calc(-46 * var(--u)) calc(-48 * var(--u)); transform: rotate(9deg) scaleY(.42); }
