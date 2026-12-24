@@ -112,10 +112,11 @@
 /* 主菜单入口上的小角标（待解锁数、影时间） */
 .menu-badge { display: inline-grid; place-items: center; min-width: 1.45em; height: 1.45em; padding: 0 .3em; background: #ff1f3d; color: #fff; font: 900 12px/1 "Velvet Sans SC", sans-serif; font-style: normal; text-shadow: none; clip-path: polygon(8% 0, 100% 6%, 92% 100%, 0 94%); }
 
-/* 三个频道的拉丁大字（只含英文、数字和标点，共 43 KB；用到哪个频道才下载哪几份，出处见 public/fonts/OFL.txt） */
+/* 三个频道的拉丁大字（只含英文、数字和标点，共 54 KB；用到哪个频道才下载哪几份，出处见 public/fonts/OFL.txt） */
 @font-face { font-family: 'Velvet Blue Display'; src: url('/fonts/velvet-blue-display.v1.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Velvet Yellow Display'; src: url('/fonts/velvet-yellow-display.v1.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Velvet Red Slab'; src: url('/fonts/velvet-red-slab.v1.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Velvet Yellow Number'; src: url('/fonts/velvet-yellow-number.v1.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
 @font-face { font-family: 'Velvet Red Narrow'; src: url('/fonts/velvet-red-narrow.v1.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Velvet Red Fat'; src: url('/fonts/velvet-red-fat.v1.woff2') format('woff2'); font-display: swap; }
 @font-face {

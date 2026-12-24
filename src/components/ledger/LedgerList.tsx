@@ -14,7 +14,7 @@ import { useAppStore, toLocalDateKey } from '@/store';
 import { LedgerRow } from '@/components/ledger/LedgerRow';
 import { AccountCard } from '@/components/ledger/ui/AccountPop';
 import { LkIcon } from '@/components/ledger/ui/icons';
-import { LkGroup } from '@/components/ledger/ui/parts';
+import { LkGroup, LkTurn } from '@/components/ledger/ui/parts';
 import { LkPop } from '@/components/ledger/ui/Pop';
 import { showLkToast } from '@/components/ledger/ui/toast';
 import { useRowSwipe } from '@/components/ledger/ui/useRowSwipe';
@@ -210,12 +210,12 @@ export function LedgerList({ $, month, onMonth, query, onQuery, account, onAccou
         </p>
       ) : (
         <div className="lk-mbar lk-s">
-          <button type="button" className="nav lk-s" aria-label="上个月" onClick={() => onMonth(shiftMonth(month, -1))}><LkIcon name="left" size={19} sw={2.2} /></button>
+          <LkTurn way={-1} label="上个月" onTap={() => onMonth(shiftMonth(month, -1))} />
           <div className="mid">
             <b className="lk-tn">{y} 年 {m} 月</b>
             <span className="lk-tn" data-testid="month-sum">支出 {$}{fmtMoney(sum.exp)}{sum.inc > 0 ? ` · 收入 ${$}${fmtMoney(sum.inc)}` : ''}</span>
           </div>
-          <button type="button" className="nav lk-s" aria-label="下个月" disabled={month >= lastMonth} onClick={() => onMonth(shiftMonth(month, 1))}><LkIcon name="right" size={19} sw={2.2} /></button>
+          <LkTurn way={1} label="下个月" disabled={month >= lastMonth} onTap={() => onMonth(shiftMonth(month, 1))} />
         </div>
       )}
 

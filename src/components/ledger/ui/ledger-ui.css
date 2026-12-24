@@ -348,6 +348,7 @@
 
 /* ── 黄（P4）：奶油贴纸，圆的；选中 = 黑底；厚度用底下 3px 的实影 ── */
 :root[data-ui-channel="p4"] .lk {
+  --lk-font-num: 'Velvet Yellow Number', 'Velvet Sans SC', 'Noto Sans SC', sans-serif;
   --lk-ink: #131313;
   --lk-sub: #5c5230;
   --lk-mute: #7d6d33;
@@ -748,7 +749,8 @@
 :root[data-ui-channel="p3"] .lk-key.go:not(:disabled)::after,
 :root[data-ui-channel="p3"] .lk-btn.pri:not(:disabled)::after { background: linear-gradient(135deg, var(--bg) calc(100% - 15px), var(--lk-corner) 0); }
 :root[data-ui-channel="p4"] .lk-pad { padding: 4px 10px 12px; }
-:root[data-ui-channel="p4"] .lk-key { --sh: 0 3px 0 var(--lk-key-edge); font-weight: 800; }
+:root[data-ui-channel="p4"] .lk-key { --sh: 0 3px 0 var(--lk-key-edge); font-family: var(--lk-font-num); font-weight: 600; }
+:root[data-ui-channel="p4"] .lk-key:is(.sm, .go) { font-family: inherit; font-weight: 800; }
 :root[data-ui-channel="p4"] .lk-key.go { --sh: 0 3px 0 var(--lk-accent-edge); }
 :root[data-ui-channel="p4"] .lk-key.go:disabled { --sh: none; }
 :root[data-ui-channel="p4"] .lk-key.down { --sh: none; }

@@ -4,7 +4,7 @@
  */
 import { copyFill } from '@/i18n/source';
 import { copyText } from '@/i18n/core';
-import { DayBars, Meter, Split, Wallet, type WalletGauge, type WalletKey, type WalletLine } from '@/components/ledger/wallet/Wallet';
+import { DayBars, Hint, Meter, Split, Wallet, type WalletGauge, type WalletKey, type WalletLine } from '@/components/ledger/wallet/Wallet';
 import { useWallet } from '@/components/ledger/wallet/useWallet';
 
 export function LedgerHero({ onBudget, onAdjust }: { onBudget: () => void; onAdjust: () => void }) {
@@ -15,7 +15,7 @@ export function LedgerHero({ onBudget, onAdjust }: { onBudget: () => void; onAdj
       : w.over ? say(w.per === '本月' ? '本月已超' : '本期已超', -w.left, true)
         : w.todayLeft < 0 ? say('今日已超', -w.todayLeft, true) : say('今日还可花', w.todayLeft);
   const gauge: WalletGauge = w.hasBudget
-    ? { big: `${Math.round(ratio * 100)}%`, small: copyText('已花'), ratio, hot: w.over }
+    ? { big: `${Math.min(999, Math.round(ratio * 100))}%`, small: copyText('已花'), ratio, hot: w.over }
     : { big: `${Math.round(w.passed * 100)}%`, small: copyText(w.per === '本月' ? '本月已过' : '本期已过'), ratio: w.passed };
   const keys: WalletKey[] = [
     { icon: 'pen', label: copyText(w.hasBudget ? '编辑预算' : '设置预算'), onTap: onBudget },
@@ -24,14 +24,14 @@ export function LedgerHero({ onBudget, onAdjust }: { onBudget: () => void; onAdj
   ];
   return (
     <Wallet
-      $={w.$} line={line} gauge={gauge} keys={keys}
+      $={w.$} word="Ledger" line={line} gauge={gauge} keys={keys}
       label={total ? <>总余额</> : w.hasBudget ? <>月余额</> : w.per === '本月' ? <>本月已花</> : <>本期已花</>}
       amount={total ? w.total : w.hasBudget ? w.left : w.spent}
       turn={{ label: total ? (w.hasBudget ? <>月余额</> : <>已花</>) : <>总余额</>, aria: copyText(total ? '切换到月余额' : '切换到总余额'), onTap: w.flip }}
     >
       {total ? <Split $={w.$} parts={[{ label: <>收入剩余</>, value: w.fundIncome }, { label: <>结转</>, value: w.fundCarried }]} />
         : w.hasBudget ? <Meter $={w.$} spent={w.spent} lim={w.lim} over={w.over} lead={w.cycle.monthly ? undefined : copyFill('本期 {0}', w.cycle.label)} />
-          : null}
+          : <Hint>设了预算，这里会告诉你今天还能花多少。</Hint>}
       <DayBars $={w.$} days={w.days} />
     </Wallet>
   );

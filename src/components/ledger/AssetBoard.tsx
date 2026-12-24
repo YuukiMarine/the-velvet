@@ -46,7 +46,7 @@ export function AssetBoard() {
   return (
     <div className="lk lk-stage space-y-3.5" data-testid="asset-board">
       <Wallet
-        $={$} label={<>总财富</>} amount={net} line={{ label: copyText('固定资产'), value: fixed }}
+        $={$} word="Assets" label={<>总财富</>} amount={net} line={{ label: copyText('固定资产'), value: fixed }}
         gauge={{ big: `${Math.round(share * 100)}%`, small: copyText('买成了东西'), ratio: share }}
         keys={[{ icon: 'plus', label: copyText('登记一件资产'), onTap: () => setAddOpen(true) }]}
       >

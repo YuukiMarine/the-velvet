@@ -29,7 +29,10 @@ import type { LedgerEntry } from '@/types';
 
 /** 余额怎么写：负债账户欠着钱写「欠 ¥x」、还多了写「多还 ¥x」，其余带符号 */
 const balanceText = (a: Pick<AccountBalance, 'isDebt' | 'balance'>, $: string) =>
-  !a.isDebt || a.balance === 0 ? fmtSigned(a.balance, $) : `${a.balance < 0 ? '欠' : '多还'} ${$}${fmtMoney(a.balance)}`;
+  !a.isDebt || a.balance === 0 ? fmtSigned(a.balance, $) : `${a.balance < 0 ? copyText('欠') : copyText('多还')} ${$}${fmtMoney(a.balance)}`;
+/** 行里的写法：「欠」「多还」缩一号，数字才是主角 */
+const balanceFace = (a: Pick<AccountBalance, 'isDebt' | 'balance'>, $: string) =>
+  !a.isDebt || a.balance === 0 ? fmtSigned(a.balance, $) : <><small>{a.balance < 0 ? '欠' : '多还'}</small> {$}{fmtMoney(a.balance)}</>;
 
 export function AccountBoard({ $, onTransfer, onAdjust, onOpenEntry, onShowEntries }: {
   $: string;
@@ -97,7 +100,7 @@ export function AccountBoard({ $, onTransfer, onAdjust, onOpenEntry, onShowEntri
             </span>
           )}
         </span>
-        <b className={`am lk-tn ${b.balance < 0 ? 'bad' : ''}`}>{balanceText(b, $)}</b>
+        <b className={`am lk-tn ${b.balance < 0 ? 'bad' : ''}`}>{balanceFace(b, $)}</b>
       </button>
     );
   };
@@ -106,7 +109,7 @@ export function AccountBoard({ $, onTransfer, onAdjust, onOpenEntry, onShowEntri
   return (
     <div className="lk lk-stage space-y-3.5" data-testid="account-board">
       <Wallet
-        $={$} label={<>净资产</>} amount={sum.net} testId="account-net"
+        $={$} word="Account" label={<>净资产</>} amount={sum.net} testId="account-net"
         line={sum.debts > 0 ? { label: copyText('欠的钱'), value: sum.debts, hot: owed >= 0.7 } : { label: copyText('没有欠款') }}
         gauge={{ big: `${Math.min(999, Math.round(owed * 100))}%`, small: copyText('欠款占比'), ratio: owed, hot: owed >= 0.7 }}
         keys={[

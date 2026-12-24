@@ -10,7 +10,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { SettleSheet } from '@/components/ledger/SettleSheet';
 import { LkIcon, accountIcon, type LkIconName } from '@/components/ledger/ui/icons';
-import { LkBar, LkBtn, LkGroup, LkIc, LkSums } from '@/components/ledger/ui/parts';
+import { LkBar, LkBtn, LkGroup, LkIc, LkSums, LkTurn } from '@/components/ledger/ui/parts';
 import { useAppStore, toLocalDateKey } from '@/store';
 import type { LedgerEntry, LedgerExpenseType } from '@/types';
 import { Mark } from '@/ui/Mark';
@@ -109,9 +109,9 @@ export function LedgerStats() {
   return (
     <div className="lk lk-stage space-y-3.5">
       <div className="lk-mbar">
-        <button type="button" className="nav lk-s" aria-label="上一期" onClick={() => setAnchor(prevP.start)}><LkIcon name="left" size={19} sw={2.2} /></button>
+        <LkTurn way={-1} label="上一期" onTap={() => setAnchor(prevP.start)} />
         <div className="mid"><b className="lk-tn">{period.label}</b>{s.refunded > 0 && <span className="lk-tn">已冲掉退款 / 报销 {$}{fmtMoney(s.refunded)}</span>}</div>
-        <button type="button" className="nav lk-s" aria-label="下一期" disabled={period.start >= current.start} onClick={() => setAnchor(nextPeriod(rules, period).start)}><LkIcon name="right" size={19} sw={2.2} /></button>
+        <LkTurn way={1} label="下一期" disabled={period.start >= current.start} onTap={() => setAnchor(nextPeriod(rules, period).start)} />
       </div>
 
       <LkSums $={$} spent={s.totalExpense} earned={s.totalIncome} />

@@ -1,7 +1,7 @@
 /**
  * Wallet —— 记账三个页签顶上的那块「钱牌」：记账 = 这一期还剩多少，账户 = 净资产，资产 = 总财富。
  *   蓝 —— P3R 警局商店右上角的收银牌：黑底白框、细体数字、下面一行黄字，背后歪着一张黄纸
- *   黄 —— P4R 状态画面的圆环 + 深灰条上柠檬色的衬线数字
+ *   黄 —— P4R 的商店：左边菜单（黑条上柠檬色的店名、底下一排能按的），右边店门口的实景压着价钱牌，下面 INFO 和「所持数」（ShopP4）
  *   红 —— P5 模型枪店的价钱牌：黑块、店主的一句话、镂空数字压两道白线，旁边一颗黑爆星，后面是铁丝网
  *   自定义 —— 卡片、圆环、主色
  * 下面跟着用量（Meter / Split / DayBars）和几颗小按钮，都从 children 和 keys 进来。
@@ -12,6 +12,7 @@ import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { fmtMoney } from '@/utils/ledgerFormat';
 import type { DaySpend } from './useWallet';
+import { VendScene, YenBrush } from './ShopP4';
 import './wallet.css';
 
 const FORM = { p3: 3, p4: 4, p5: 5, neutral: 0 } as const;
@@ -20,7 +21,7 @@ const v = (vars: Record<string, string | number>) => vars as CSSProperties;
 /** 金额占几个字宽：数字一样宽，逗号和点只占一小条 */
 const wide = (text: string, digit: number) => Array.from(text).reduce((n, c) => n + (c === ',' || c === '.' ? 0.28 : digit), 0);
 /** 每个频道给数字留多宽、最大多大、一个数字几个字宽、货币符号是不是跟数字排在一起 */
-const ROOM = { p3: [232, 47, 0.6, false], p4: [166, 38, 0.6, true], p5: [186, 58, 0.5, false], neutral: [196, 34, 0.62, true] } as const;
+const ROOM = { p3: [232, 47, 0.6, false], p4: [152, 35, 0.62, false], p5: [186, 58, 0.5, false], neutral: [196, 34, 0.62, true] } as const;
 
 /** 爆星：长短不一的 n 个尖，形状固定 */
 const burst = (n: number, R: number, r: number) => Array.from({ length: n * 2 }, (_, i) => {
@@ -35,8 +36,10 @@ export interface WalletKey { icon: LkIconName; label: string; onTap: () => void;
 
 const RING = 2 * Math.PI * 78;
 
-export function Wallet({ $, label, amount, turn, line, gauge, keys, children, testId }: {
+export function Wallet({ $, word, label, amount, turn, line, gauge, keys, children, testId }: {
   $: string;
+  /** 黄频道店名后面那个橙色的大英文 */
+  word: string;
   /** 这个数是什么：月余额 / 总余额 / 净资产… */
   label: ReactNode;
   amount: number;
@@ -54,15 +57,21 @@ export function Wallet({ $, label, amount, turn, line, gauge, keys, children, te
   // 负号跟着数字走；货币符号和数字排在一起的频道，负号写在符号前头（−¥120）
   const minus = amount < 0 ? '−' : '', whole = `${minus}${$}${fmtMoney(amount)}`, text = `${along ? '' : minus}${fmtMoney(amount)}`;
   const size = Math.min(max, room / wide(along ? whole : text, digit)), fill = Math.max(0, Math.min(1, gauge.ratio));
-  const face = (
+  const shop = channel === 'p4', full = /^\d+%$/.test(gauge.big) ? gauge.big.slice(0, -1) : '';
+  const money = (
     <>
-      <span className="wl-top"><b>{label}</b>{turn && <i><LkIcon name="swap" size={12} sw={2.6} />{turn.label}</i>}</span>
       <span className="wl-num" aria-hidden key={text} style={v({ '--n': size.toFixed(1) })} data-minus={amount < 0 || undefined}>
-        <em>{along && minus}{$}</em>
+        <em>{along && minus}{shop && /[¥￥]/.test($) ? <YenBrush /> : $}</em>
         <span>{Array.from(text).map((c, i) => <s key={i} data-c={/\d/.test(c) ? undefined : c === '−' ? 'minus' : 'dot'} style={v({ '--i': i })}>{c}</s>)}</span>
       </span>
       <span className="sr-only" data-testid={testId}>{whole}</span>
-      <span className="wl-line" data-hot={line.hot || undefined} data-none={line.value == null || undefined}><i>{line.label}</i><b>{line.value == null ? '' : `${$}${fmtMoney(line.value)}`}</b></span>
+      <span className="wl-line" data-hot={line.hot || undefined} data-none={line.value == null || undefined}><i>{line.label}</i><b>{line.value == null ? '' : `${shop ? '' : $}${fmtMoney(line.value)}`}</b></span>
+    </>
+  );
+  const face = (
+    <>
+      <span className="wl-top"><b>{shop && <i aria-hidden className="wl4-shadow">{word}</i>}<em>{label}</em></b>{turn && <i><LkIcon name="swap" size={12} sw={2.6} />{turn.label}</i>}</span>
+      {shop ? <span className="wl4-box">{money}</span> : money}
     </>
   );
   return (
@@ -70,8 +79,10 @@ export function Wallet({ $, label, amount, turn, line, gauge, keys, children, te
       <span aria-hidden className="wl-ground" />
       <div className="wl-in">
         {channel === 'p3' && <span aria-hidden className="wl3-sheet" />}
+        {shop && <><span aria-hidden className="wl4-panel"><span className="wl4-word">{word}</span></span><VendScene /></>}
         {turn ? <button type="button" className="wl-plate" onClick={turn.onTap} aria-label={turn.aria}>{face}</button> : <div className="wl-plate">{face}</div>}
-        {channel !== 'p3' && (
+        {shop && <div aria-hidden className="wl-gauge" data-hot={gauge.hot || undefined}><small>{gauge.small}</small><b>{full ? <><i>{'0'.repeat(Math.max(0, 3 - full.length))}</i>{full}<em>%</em></> : gauge.big}</b></div>}
+        {(channel === 'p5' || channel === 'neutral') && (
           <div aria-hidden className="wl-gauge" data-hot={gauge.hot || undefined}>
             {channel === 'p5' ? <svg viewBox="-68 -68 136 136"><polygon points={BURST} className="wl5-star" /></svg> : (
               <svg viewBox="-96 -96 192 192">
@@ -86,7 +97,7 @@ export function Wallet({ $, label, amount, turn, line, gauge, keys, children, te
         {children && <div className="wl-foot">{children}</div>}
         <div className="wl-keys">
           {keys.map((k, i) => (
-            <button key={i} type="button" onClick={k.onTap} aria-pressed={k.on} style={v({ '--i': i })}>
+            <button key={i} type="button" onClick={k.onTap} aria-pressed={k.on} data-long={k.label.length > 5 || undefined} style={v({ '--i': i })}>
               <LkIcon name={k.icon} size={17} sw={2.1} /><span>{k.label}</span>
             </button>
           ))}
@@ -118,6 +129,9 @@ export const Split = ({ $, parts }: { $: string; parts: { label: ReactNode; valu
     </div>
   );
 };
+
+/** INFO 里没有数可写时的一句话（只有黄频道有那一块） */
+export const Hint = ({ children }: { children: ReactNode }) => useUiChannel() === 'p4' ? <p className="wl-hint">{children}</p> : null;
 
 /** 近 9 日每天花了多少（只有蓝频道画） */
 export const DayBars = ({ $, days }: { $: string; days: DaySpend[] }) => useUiChannel() !== 'p3' ? null : (

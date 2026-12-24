@@ -14,12 +14,14 @@ import { useUiChannel } from '@/ui/useUiChannel';
 
 const FADE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } };
 
-export const TabbedPage = <T extends string>({ ghost, side, seed = 281, className = '', children, ...tabs }: Omit<ComponentProps<typeof PageTabs<T>>, 'className'> & {
+export const TabbedPage = <T extends string>({ ghost, side, seed = 281, sky = true, className = '', children, ...tabs }: Omit<ComponentProps<typeof PageTabs<T>>, 'className'> & {
   ghost?: string;
   /** 页头右边的一两颗小键（HeadKey） */
   side?: ReactNode;
   /** 红频道碎片的形状：每页给一个不一样的数，边缘就不会一模一样 */
   seed?: number;
+  /** 黄频道右上角那轮蓝天：页面自己在那一块放了画就不要 */
+  sky?: boolean;
   className?: string;
   children: ReactNode;
 }) => {
@@ -60,8 +62,8 @@ export const TabbedPage = <T extends string>({ ghost, side, seed = 281, classNam
   return (
     <motion.div {...FADE} className={className}>
       {channel === 'p4' ? (
-        <div className="relative -mx-4 mb-1 min-h-[104px] px-4 wide:-mx-8 wide:px-8" style={P4_HEADER_BLEED}>
-          <P4SkyCircle size={window.innerWidth < 360 ? 96 : 132} className="absolute -right-7 -top-9" />
+        <div className={`relative -mx-4 mb-1 px-4 wide:-mx-8 wide:px-8 ${sky ? 'min-h-[104px]' : 'min-h-[84px]'}`} style={P4_HEADER_BLEED}>
+          {sky && <P4SkyCircle size={window.innerWidth < 360 ? 96 : 132} className="absolute -right-7 -top-9" />}
           {head('')}
         </div>
       ) : head('mb-5')}

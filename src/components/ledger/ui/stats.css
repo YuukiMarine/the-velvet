@@ -21,10 +21,10 @@
 :root[data-ui-channel="p3"] .lst-sums > div:last-child dd { font-weight: 700; }
 :root[data-ui-channel="p3"] .lst-sums > div:last-child dd.bad { color: #c4005f; }
 /* 黄：一条深灰，上绿下红，柠檬字 */
-:root[data-ui-channel="p4"] .lst-sums { border-top: 3px solid var(--lr-up); border-bottom: 3px solid var(--lr-down); background: var(--lr-on); }
+:root[data-ui-channel="p4"] .lst-sums { border-top: 2.5px solid var(--lr-up); border-bottom: 2.5px solid var(--lr-down); background: var(--lr-on); }
 :root[data-ui-channel="p4"] .lst-sums > div + div::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 1px; background: currentColor; opacity: .3; color: var(--lr-on-ink); }
 :root[data-ui-channel="p4"] .lst-sums dt { color: #ffffff; }
-:root[data-ui-channel="p4"] .lst-sums dd { font-family: "Velvet Serif SC", serif; color: var(--lr-on-ink); }
+:root[data-ui-channel="p4"] .lst-sums dd { font: 500 23px/27px "Velvet Yellow Number", "Velvet Sans SC", sans-serif; color: var(--lr-on-ink); }
 :root[data-ui-channel="p4"] .lst-sums dd.bad { color: #ff9d94; }
 :root.dark[data-ui-channel="p4"] .lst-sums { background: #150b33; }
 :root.dark[data-ui-channel="p4"] .lst-sums dd { color: #ffe45c; }
@@ -62,9 +62,9 @@
 :root[data-ui-channel="p3"] .lst-cols > button > b { font-style: italic; }
 :root[data-ui-channel="p4"] .lst-cols { --lst-bar: linear-gradient(90deg, var(--lr-block), var(--lr-block2)); --lst-base: rgba(43, 42, 38, .4); background: var(--lr-band); }
 :root.dark[data-ui-channel="p4"] .lst-cols { --lst-base: rgba(243, 236, 255, .4); }
-:root[data-ui-channel="p4"] .lst-cols > button > :is(span, b) { font-family: "Velvet Serif SC", serif; font-weight: 700; }
+:root[data-ui-channel="p4"] .lst-cols > button > span { font: 500 14px/1.2 "Velvet Yellow Number", "Velvet Sans SC", sans-serif; } :root[data-ui-channel="p4"] .lst-cols > button > b { font-family: "Velvet Serif SC", serif; font-weight: 700; }
 :root[data-ui-channel="p4"] .lst-cols > button[aria-pressed="true"] { --lst-bar: var(--lk-ink); --lst-base: var(--lk-ink); }
-:root[data-ui-channel="p4"] .lst-cols > button[aria-pressed="true"] > :is(span, b) { font-weight: 900; }
+:root[data-ui-channel="p4"] .lst-cols > button[aria-pressed="true"] > span { font-weight: 700; } :root[data-ui-channel="p4"] .lst-cols > button[aria-pressed="true"] > b { font-weight: 900; }
 :root.dark[data-ui-channel="p4"] .lst-cols > button[aria-pressed="true"] { --lst-bar: #fff3b0; --lst-base: #fff3b0; color: #fff3b0; }
 :root[data-ui-channel="p5"] .lst-cols { --lst-bar: var(--lr-box); --lst-base: var(--lr-box); padding: 10px 2px 0; }
 :root[data-ui-channel="p5"] .lst-cols > button > span { font: 700 18px/18px "Caveat", cursive; }

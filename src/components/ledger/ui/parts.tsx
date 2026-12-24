@@ -12,6 +12,7 @@ import './rows.css';
 import './stats.css';
 import { CATEGORY_KEYS, catMeta, fitSize, fmtMoney, fmtSigned, roundMoney } from '@/utils/ledgerFormat';
 import type { LedgerExpenseType } from '@/types';
+import { useUiChannel } from '@/ui/useUiChannel';
 import { LkIcon, categoryIcon, type LkIconName } from './icons';
 
 export const cx = (...c: Array<string | false | null | undefined>): string => c.filter(Boolean).join(' ');
@@ -282,3 +283,14 @@ export function LkBar({ value, tone, className }: { value: number; tone?: 'warn'
   const v = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
   return <div className={cx('lk-bar', tone, className)}><i style={{ transform: `scaleX(${v})` }} /></div>;
 }
+/** 翻月、翻期的那颗键。黄频道照 P4R 物品栏两头换类的箭头画：黑的压着橙的，里头再点一颗小三角 */
+export function LkTurn({ way, label, onTap, disabled }: { way: -1 | 1; label: string; onTap: () => void; disabled?: boolean }) {
+  return (
+    <button type="button" className="nav lk-s" data-way={way} aria-label={label} disabled={disabled} onClick={onTap}>
+      {useUiChannel() === 'p4'
+        ? <svg aria-hidden className="lk-arrow" viewBox="0 0 30 42"><path d="M7 0L30 19L11 42L10 33L20 20.5L8 11Z" /><path d="M2 2L24 20L7 41L7 31L14 21L2 11.5Z" /><path d="M0 14L8 21L1 28Z" /></svg>
+        : <LkIcon name={way < 0 ? 'left' : 'right'} size={19} sw={2.2} />}
+    </button>
+  );
+}
+

@@ -18,11 +18,12 @@ html.dark .sv-p3 { --sv3-top: #0b7d63; --sv3-mid: #0a4a43; --sv3-low: #052a2a; -
 .bd-bed .sv3-band::before, .bd-bed .sv3-band::after { content: none; } .bd-bed u.sv3-band { height: calc(var(--u) * 20); -webkit-mask-image: none; mask-image: none; }
 .sv3-art { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--u) * 760); transform: skewY(var(--tilt)); transform-origin: 0 0; }
 .sv3-art path { fill: none; stroke: var(--sv3-draw); stroke-width: 1.4; } .sv3-art .t { fill: var(--sv3-tile); stroke: none; opacity: .55; }
-.sv3-word { position: absolute; z-index: -1; left: max(calc(var(--u) * 230), 230px); top: calc(var(--u) * -110); font: 400 calc(var(--u) * 88)/1 "Velvet Blue Display", "Velvet Sans SC", sans-serif; letter-spacing: -.01em; white-space: nowrap; pointer-events: none; transform: rotate(13deg); transform-origin: 0 0; }
+/* 原作的 LOAD 占了小半屏，下半截压在第一格后面：手机上给它单独让出一行 */
+.sv3-word { position: absolute; z-index: -1; left: calc(var(--u) * 46); top: calc(var(--u) * -102); font: 400 calc(var(--u) * 124)/1 "Velvet Blue Display", "Velvet Sans SC", sans-serif; letter-spacing: -.01em; white-space: nowrap; pointer-events: none; transform: rotate(8deg); transform-origin: 0 0; }
 .sv3-word > * { display: block; transform: skewX(9deg); } .sv3-word > b { color: var(--sv3-word); }
-.sv3-word > i { position: absolute; left: calc(var(--u) * -7); top: calc(var(--u) * -5); font-style: normal; color: transparent; -webkit-text-stroke: 1.2px var(--sv3-word2); }
+.sv3-word > i { position: absolute; left: calc(var(--u) * -9); top: calc(var(--u) * -7); font-style: normal; color: transparent; -webkit-text-stroke: 1.2px var(--sv3-word2); }
 
-.sv3 { position: relative; height: calc(var(--u) * 244); margin: calc(var(--u) * 44) -16px 0; }
+.sv3 { position: relative; height: calc(var(--u) * 244); margin: calc(var(--u) * 92) -16px 0; }
 .sv3-row { position: absolute; left: calc(var(--u) * 12); top: 0; width: calc(var(--u) * 366); height: calc(var(--u) * 54); transform: translateY(calc(var(--u) * var(--y))); transition: transform .2s cubic-bezier(.2, .9, .3, 1); }
 .sv3-row[data-on] { z-index: 1; left: 0; width: calc(var(--u) * 380); height: calc(var(--u) * 124); }
 .sv3-low, .sv3-tall { position: absolute; inset: 0; }
@@ -177,7 +178,8 @@ html.dark .sv-p0 { --sv0-face: var(--vt-surface-hex, #1f2430); --sv0-ink: var(--
 /* 宽屏：先是一栏（蓝、红收成一栏居中，黄的横带和自定义的卡片还是铺满）；再宽就左边三格、右边卡片 */
 @media (min-width: 768px) {
   :root.layout-wide .bd-p3.sv-p3 { --tilt: -4deg; }
-  :root.layout-wide .sv3-word { left: calc(var(--u) * 218); top: calc(var(--u) * -78); font-size: calc(var(--u) * 60); transform: rotate(4deg); }
+  /* 宽屏的白边在标题右边，大字还是摆那儿 */
+  :root.layout-wide .sv3 { margin-top: calc(var(--u) * 44); } :root.layout-wide .sv3-word { left: calc(var(--u) * 218); top: calc(var(--u) * -78); font-size: calc(var(--u) * 60); transform: rotate(4deg); }
   :root.layout-wide .sv4, :root.layout-wide .sv-p4 .sv-ask { margin-left: -32px; margin-right: -32px; }
 }
 @media (min-width: 768px) and (max-width: 1199px) { :root.layout-wide :is(.sv-two-p3, .sv-two-p5) { max-width: 652px; margin: 0 auto; } :root.layout-wide :is(.sv-two-p3 .cg3, .sv-two-p5 .cg5).sv-cards { --cg-l: 16px; --cg-r: 16px; margin: 0 -16px; } }

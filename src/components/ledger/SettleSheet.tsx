@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { SheetModal } from '@/components/SheetModal';
 import { LkIcon } from '@/components/ledger/ui/icons';
-import { LkBar, LkGroup, LkHint, LkIc, LkSeg, LkSums } from '@/components/ledger/ui/parts';
+import { LkBar, LkGroup, LkHint, LkIc, LkSeg, LkSums, LkTurn } from '@/components/ledger/ui/parts';
 import { TalkBox, TalkDots } from '@/components/talk/Talk';
 import { copyText } from '@/i18n/core';
 import { useAppStore, toLocalDateKey } from '@/store';
@@ -64,9 +64,9 @@ function Settle() {
     <div className="lk space-y-3.5">
       <LkSeg wide label="按月还是按周" items={[{ key: 'month', label: copyText('按月') }, { key: 'week', label: copyText('按周') }]} value={scope} onChange={setScope} />
       <div className="lk-mbar">
-        <button type="button" className="nav lk-s" aria-label="往前一期" onClick={() => setAnchor(a => shiftSettleAnchor(scope, a, -1, rules))}><LkIcon name="left" size={19} sw={2.2} /></button>
+        <LkTurn way={-1} label="往前一期" onTap={() => setAnchor(a => shiftSettleAnchor(scope, a, -1, rules))} />
         <div className="mid"><b className="lk-tn">{d.label}</b></div>
-        <button type="button" className="nav lk-s" aria-label="往后一期" disabled={d.rangeEnd >= toLocalDateKey()} onClick={() => setAnchor(a => shiftSettleAnchor(scope, a, 1, rules))}><LkIcon name="right" size={19} sw={2.2} /></button>
+        <LkTurn way={1} label="往后一期" disabled={d.rangeEnd >= toLocalDateKey()} onTap={() => setAnchor(a => shiftSettleAnchor(scope, a, 1, rules))} />
       </div>
 
       {saved != null && <LkHint tone="good" icon="spark"><b>省钱挑战达成！</b>省下 {$}{fmtMoney(saved)}，+10 SP</LkHint>}
