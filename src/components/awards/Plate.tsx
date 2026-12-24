@@ -54,10 +54,10 @@ const P4 = ({ word, title, done, total, names, mark, say, share }: PlateProps & 
       <svg aria-hidden className="aw4-art" viewBox="0 0 390 172" preserveAspectRatio="xMidYMid slice">
         <defs>
           <pattern id={`d${id}`} width="64" height="64" patternUnits="userSpaceOnUse"><circle cx="16" cy="16" r="21" fill="var(--aw-spot)" /><circle cx="48" cy="48" r="21" fill="var(--aw-spot)" /><path d={CONCAVE} transform="translate(48 16)" fill="var(--aw-spot2)" /><path d={CONCAVE} transform="translate(16 48)" fill="var(--aw-spot2)" /></pattern>
-          <linearGradient id={`g${id}`} x1="0" y1="0" x2="1" y2=".5"><stop offset="0" stopColor="var(--aw-deep)" /><stop offset=".5" stopColor="var(--aw-mid)" /><stop offset="1" stopColor="var(--aw-gold)" /></linearGradient>
+          <linearGradient id={`g${id}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="390" y2="120"><stop offset="0" stopColor="var(--aw-deep)" /><stop offset=".5" stopColor="var(--aw-mid)" /><stop offset="1" stopColor="var(--aw-gold)" /></linearGradient>
           <linearGradient id={`r${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--aw-rank0)" /><stop offset="1" stopColor="var(--aw-rank1)" /></linearGradient>
         </defs>
-        <rect width="390" height="172" fill={`url(#g${id})`} /><rect width="390" height="172" fill={`url(#d${id})`} opacity=".55" />
+        <rect width="1900" height="172" fill={`url(#g${id})`} /><rect width="1900" height="172" fill={`url(#d${id})`} opacity=".55" />
         <circle cx="330" cy="196" r="176" fill="none" stroke="var(--aw-sun)" strokeWidth="34" opacity=".5" /><circle cx="330" cy="196" r="134" fill="none" stroke="var(--aw-sun)" strokeWidth="8" opacity=".5" />
         <path d="M0 0h128L74 172H0Z" fill="var(--aw-deep)" opacity=".62" />
         <g className="aw4-set"><TellyHero slot="hero.bust" box={{ x: -46, y: 22, width: 190, height: 226 }} x="16" y="56" width="108" height="121" ears={[-64, 58]} /></g>

@@ -7,7 +7,7 @@
  */
 import { useId } from 'react';
 import type { CSSProperties } from 'react';
-import { Digits } from '@/components/awards/SkillHead';
+import { Digits, Short } from '@/components/awards/SkillHead';
 import { fitPx, narrow } from '@/components/cheer/fit';
 import { P5AttrGlyph } from '@/components/p5r/kit';
 import { copyText, t } from '@/i18n/core';
@@ -30,7 +30,7 @@ const Tabs = ({ size, label = false, ...p }: MaskHeadProps & { size: number; lab
   <div role="tablist" aria-label="面具切换" className="sk-attrs">
     {p.tabs.map((m, i) => (
       <button key={m.id} {...tabProps(m, p, i)}>
-        <i aria-hidden><P5AttrGlyph id={m.id} size={size} color="currentColor" /></i>{label && <b style={{ fontSize: fitPx(m.attr, 44, 12) }}>{m.attr}</b>}<Pips n={m.tier} /><Hang m={m} />
+        <i aria-hidden><P5AttrGlyph id={m.id} size={size} color="currentColor" /></i>{label && <Short name={m.attr} width={46} size={12} two={10.5} />}<Pips n={m.tier} /><Hang m={m} />
       </button>
     ))}
   </div>
@@ -101,7 +101,7 @@ const P5 = (p: MaskHeadProps & { cur: MaskTab }) => (
     <div role="tablist" aria-label="面具切换" aria-orientation="vertical" className="cz5-list">
       {p.tabs.map((m, i) => (
         <button key={m.id} {...tabProps(m, p, i)}>
-          <em aria-hidden className="cz5-chip" style={{ fontSize: fitPx(m.attr, 42, 16) }}>{m.attr}</em><b aria-hidden>{m.level}</b><u aria-hidden style={{ fontSize: fitPx(m.name, 90, 16) }}>{m.name}</u><Pips n={m.tier} /><Hang m={m} />
+          <em aria-hidden className="cz5-chip"><Short name={m.attr} width={43} size={16} two={12} /></em><b aria-hidden>{m.level}</b><u aria-hidden style={{ fontSize: fitPx(m.name, 90, 16) }}>{m.name}</u><Pips n={m.tier} /><Hang m={m} />
         </button>
       ))}
     </div>

@@ -57,7 +57,7 @@
 .vs-p5 .ri-body { padding: 18px 24px 0 20px; } .vs-p5 .ri-hint, .vs-p5 .ri-over { opacity: 1; font-family: "Velvet Sans SC", sans-serif; font-weight: 700; } .vs-p5 .ri-over { color: #fff; } .vs-p5 .ri-line > .sp { font-size: min(10px, 2.5vw); } .vs-p5 .ri-line .sp-col > span { letter-spacing: 0; }
 
 /* ══ 自定义 ════════════════════════════════════════════════ */
-.vs-neutral .ri-view { margin: 10px 16px 0; } .vs-neutral .ri-pic { border-radius: 18px; background: linear-gradient(180deg, #0c0628, #1b1042 62%, #0a0824); } .vs-neutral .ri-gold { background: linear-gradient(180deg, #120d04, #3a2606 62%, #0d0902); }
+.vs-neutral .ri-view { margin: 10px 16px 0; } .vs-neutral .ri-foe { left: calc(50% + 34px); bottom: -28px; } .vs-neutral .ri-view .ls { top: 6px; height: calc(100% - 20px); } .vs-neutral .ri-pic { border-radius: 18px; background: linear-gradient(180deg, #0c0628, #1b1042 62%, #0a0824); } .vs-neutral .ri-gold { background: linear-gradient(180deg, #120d04, #3a2606 62%, #0d0902); }
 html:not(.dark) .vs-neutral.vs-final .ri-body { --ri-lit: #96660a; } .vs-neutral .ri-pips > i { width: 9px; height: 9px; border-radius: 50%; clip-path: none; }
 
 /* 顶阙：弹窗自己的底也镀金 */

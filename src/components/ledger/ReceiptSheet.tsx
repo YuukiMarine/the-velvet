@@ -166,7 +166,6 @@ export function ReceiptSheet({ request, onClose, onDone, $ }: {
         busy={saving}
         title={`小票 · ${face.n} 项`}
         tight
-        titleSide={<div className="lk"><button type="button" className="lk-iconbtn" aria-label="关闭" onClick={close}><LkIcon name="x" size={22} /></button></div>}
         footer={padUp || yielding ? undefined : (
           <div className="lk lk-form">
             <LkBtn tone="pri" disabled={!canSave} onClick={() => void save()}>

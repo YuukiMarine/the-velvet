@@ -59,4 +59,4 @@
 @keyframes fi5-cat { 0% { transform: translate(260px, 60px) scale(1.2); } 14% { transform: translate(8px, 2px) scale(1.02); } }
 
 /* 矮屏只看得见画板中间 700px：右下角那台电视缩一圈，别被屏幕底边切掉脚 */
-@media (min-aspect-ratio: 1/2) { .fi4[class] .fi4-set > svg:not(.fi4-bust) { left: 246px; top: 612px; width: 138px; } }
+@media (min-aspect-ratio: 1/2) { .fi5-v[class] { transform: scale(.82); transform-origin: 0 50%; } .fi4[class] .fi4-set > svg:not(.fi4-bust) { left: 246px; top: 612px; width: 138px; } }

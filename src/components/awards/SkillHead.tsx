@@ -7,7 +7,7 @@
  */
 import { useId } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { fitPx, narrow, twoDigits } from '@/components/cheer/fit';
+import { fitPx, narrow, trim, twoDigits, twoLines } from '@/components/cheer/fit';
 import { TellyHero } from '@/components/hero/Hero';
 import { P5AttrGlyph } from '@/components/p5r/kit';
 import { t } from '@/i18n/core';
@@ -25,11 +25,16 @@ export interface SkillHeadProps {
 
 /** 学会的加起来乘几倍；一个都没学会就说学会了几个 */
 const multText = (p: SkillHeadProps) => (p.mult > 1 ? t(p.capped ? 'skill.mult.top' : 'skill.mult', { n: Number(p.mult.toFixed(2)) }) : t('skill.count', { n: p.learned, total: p.total }));
+/** 小格子里的属性名：长的折成两行，再长就截断——按钮的念法里有全名，选中后大牌上也写全名 */
+export const Short = ({ name, width, size, two }: { name: string; width: number; size: number; two: number }) => {
+  const f = twoLines(name, { width, size, min: 9, two }) ?? { px: 9, rows: [trim(name, width / 9, 0.6)] };
+  return <b className="sk-short" data-two={f.rows.length > 1 || undefined} style={{ fontSize: f.px }}>{f.rows.map((row) => <span key={row}>{row}</span>)}</b>;
+};
 const Tabs = ({ attrs, value, onPick, size, label = false }: Pick<SkillHeadProps, 'attrs' | 'value' | 'onPick'> & { size: number; label?: boolean }) => (
   <div role="tablist" aria-label="看哪项属性" className="sk-attrs">
     {attrs.map((a, i) => (
       <button key={a.id} type="button" role="tab" aria-selected={a.id === value} aria-label={a.hot ? `${a.name}，有能学的` : a.name} data-hot={a.hot || undefined} style={{ '--i': i } as CSSProperties} onClick={() => onPick(a.id)}>
-        <i aria-hidden><P5AttrGlyph id={a.id} size={size} color="currentColor" /></i>{label && <b style={{ fontSize: fitPx(a.name, 44, 12) }}>{a.name}</b>}
+        <i aria-hidden><P5AttrGlyph id={a.id} size={size} color="currentColor" /></i>{label && <Short name={a.name} width={46} size={12} two={10.5} />}
       </button>
     ))}
   </div>
@@ -57,21 +62,22 @@ const P4 = (p: SkillHeadProps) => {
   return (
     <div className="sk4">
       <div className="sk4-tv">
-        <svg aria-hidden viewBox="0 0 370 176" preserveAspectRatio="xMidYMid slice">
+        {/* 宽屏上电视拉宽：画面不放大，底和斜带往两边一直铺出去 */}
+        <svg aria-hidden viewBox="0 0 370 176" preserveAspectRatio="xMidYMid meet">
           <defs>
             <pattern id={`d${id}`} width="46" height="46" patternUnits="userSpaceOnUse"><path d={CONCAVE} transform="translate(12 12)" fill="var(--sk-panel2)" /><path d={CONCAVE} transform="translate(35 35)" fill="var(--sk-panel2)" /></pattern>
             <pattern id={`l${id}`} width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0h4v1.200H0Z" fill="#000" opacity=".15" /></pattern>
           </defs>
-          <rect width="370" height="176" fill="var(--sk-sun)" />
+          <rect x="-900" y="-60" width="2170" height="300" fill="var(--sk-sun)" />
           <circle cx="60" cy="190" r="196" fill="none" stroke="var(--sk-sun2)" strokeWidth="30" /><circle cx="60" cy="190" r="158" fill="none" stroke="var(--sk-sun2)" strokeWidth="7" />
-          <path d="M0 60 370 30v132L0 190Z" fill="var(--sk-panel)" /><path d="M0 60 370 30v132L0 190Z" fill={`url(#d${id})`} />
+          {['var(--sk-panel)', `url(#d${id})`].map((fill) => <path key={fill} d="M-900 133 1270-43V94L-900 258Z" fill={fill} />)}
           <g className="sk4-set"><TellyHero slot="hero.bust" box={{ x: -30, y: 26, width: 166, height: 197 }} x="9" y="64" width="100" height="112" ears={[-62, 54]} /></g>
-          <path d="M0 172 370 146v40H0Z" fill="var(--sk-sun)" />
+          <path d="M-900 235 1270 83V240H-900Z" fill="var(--sk-sun)" />
           <text className="sk4-word" transform="translate(16 59) rotate(-4.600) skewX(-14)" fontSize={fitPx(word, 330, p.ready ? 50 : 56, 0.68)}>{word}</text>
           <text className="sk4-lv" x="118" y="112">LV</text>
           <text className="sk4-num" x="243" y="124" textAnchor="end" fontSize={p.level > 9 ? 72 : 86}>{p.level}</text>
-          <rect width="370" height="176" fill={`url(#l${id})`} />
-          <path d="M0 74V0h370v20Q150 12 0 74Z" fill="#fff" opacity=".12" />
+          <rect x="-900" y="-60" width="2170" height="300" fill={`url(#l${id})`} />
+          <path d="M-900 74V-60H1270V20H370Q150 12 0 74Z" fill="#fff" opacity=".12" />
         </svg>
         <div className="sk4-tx"><b style={{ fontSize: fitPx(p.name, 78, 17) }}>{p.name}</b><p>• {p.title}</p><p>{p.next == null ? t('skill.next.top') : t('skill.next.level', { n: p.next })}</p></div>
         <p className="sk4-mult">{multText(p)}</p>

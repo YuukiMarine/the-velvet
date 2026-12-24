@@ -12,7 +12,11 @@
 import { useSideLabelClamp } from '@/components/starLabelClamp';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import type { AttributeId } from '@/types';
+import { fold, wordEm } from '@/components/cheer/fit';
 import { mixSrgb, paint } from '@/utils/cssColor';
+
+/** 五个字以上的属性名（用户改过名）折成两行，不横着压到星角上 */
+const nameRows = (name: string) => (wordEm(name) > 4.6 && fold(name)) || [name];
 
 const STAR_CX = 180;
 const STAR_CY = 178;
@@ -204,8 +208,8 @@ export const StarChartP3 = ({ items, onSelect, showLabels = true, palette = P3_P
               aria-label={`${it.name} 等级 ${it.level}，${it.title}`}
             >
               {/* 精通星（第 6 轮，用户口径）：小一点、贴在数字右下角，四套皮一个位置 */}
-              <span className="flex items-baseline gap-1.5">
-                <span className={`${size[0]} font-black leading-none`} style={{ color: P.ink }}>{it.name}</span>
+              <span className={`flex gap-1.5 ${nameRows(it.name).length > 1 ? 'items-center text-right' : 'items-baseline'}`}>
+                <span className={`${size[0]} font-black leading-none`} style={{ color: P.ink }}>{nameRows(it.name).map((row) => <span key={row} className="block">{row}</span>)}</span>
                 <span className={`${size[1]} font-black italic leading-none`} style={{ color: P.accent }}>{it.level}{it.stars ? <span className={`ml-px ${compact ? 'text-[8px]' : 'text-[11px]'} font-black not-italic`}>★{it.stars}</span> : null}</span>
               </span>
               {showTitles && it.title && <span className={`mt-0.5 block ${size[2]} font-semibold leading-none`} style={{ color: P.inkSoft }}>{it.title}</span>}

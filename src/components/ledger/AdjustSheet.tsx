@@ -148,7 +148,7 @@ export function AdjustSheet({ isOpen, onClose, $, initial: initialProp = false, 
       busy={busy}
       title={initial ? '现在有多少钱' : only ? `对账 · ${only}` : '余额对账'}
       tight
-      titleSide={initial || only ? undefined : <div className="lk"><span className="lk-lbl lk-tn">这个月还能对 {remaining} 轮</span></div>}
+      titleSide={initial || only ? undefined : <span className="vs-note">这个月还能对 {remaining} 轮</span>}
       footer={pad.up ? undefined : (
         <div className="lk lk-form"><LkBtn tone="pri" disabled={!canSave} onClick={() => void submit()}>{label}</LkBtn></div>
       )}

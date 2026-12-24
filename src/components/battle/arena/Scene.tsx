@@ -137,8 +137,8 @@ const P0 = ({ id, climbed }: { id: string; climbed: number }) => (
   <>
     <defs><radialGradient id={`${id}g`}><stop offset="0" stopColor="var(--color-primary)" stopOpacity=".5" /><stop offset="1" stopColor="var(--color-primary)" stopOpacity="0" /></radialGradient></defs>
     <circle cx="195" cy="180" r="210" fill={`url(#${id}g)`} />
-    {Array.from({ length: 12 }, (_, i) => { const w = 34 + (11 - i) * 5.2, y = 330 - i * 23, on = i / 12 < climbed; return <path key={i} d={`M${195 - w + (i % 2) * 7} ${y}h${w * 2 - (i % 3) * 5}v-17h${-(w * 2 - (i % 3) * 5) + 6}Z`} fill={on ? 'var(--color-primary)' : '#fff'} opacity={on ? 0.9 : 0.12} />; })}
-    <path d="M195 30l13 30h-26Z" fill="#fff" opacity=".3" /><ellipse cx="195" cy="338" rx="150" ry="16" fill="none" stroke="#fff" strokeWidth="1.500" opacity=".3" />
+    {Array.from({ length: 11 }, (_, i) => { const w = 24 + (10 - i) * 4.6, y = 262 - i * 17, on = i / 11 < climbed; return <path key={i} d={`M${195 - w + (i % 2) * 5} ${y}h${w * 2 - (i % 3) * 4}v-12.5h${-(w * 2 - (i % 3) * 4) + 5}Z`} fill={on ? 'var(--color-primary)' : '#fff'} opacity={on ? 0.9 : 0.12} />; })}
+    <path d="M195 57l10 21h-20Z" fill="#fff" opacity=".3" /><ellipse cx="195" cy="266" rx="102" ry="8" fill="none" stroke="#fff" strokeWidth="1.500" opacity=".3" />
   </>
 );
 
@@ -159,5 +159,5 @@ const Stand = ({ skin }: { skin: 'p3' | 'p4' | 'p5' }) => {
 /** climbed：爬了多少，0..1（只有线描的塔看它）。hero：门口要不要站着主角 */
 export const Scene = ({ skin, climbed, hero }: { skin: UIChannel; climbed: number; hero?: boolean }) => {
   const id = `ls${useId().replace(/[^a-z0-9]/gi, '')}`;
-  return <svg aria-hidden className="ls" viewBox="0 0 390 400" preserveAspectRatio="xMidYMax meet" fill="none">{skin === 'p3' ? <P3 id={id} /> : skin === 'p4' ? <P4 id={id} /> : skin === 'p5' ? <P5 id={id} /> : <P0 id={id} climbed={climbed} />}{hero && skin !== 'neutral' && <Stand skin={skin} />}</svg>;
+  return <svg aria-hidden className="ls" viewBox={skin === 'neutral' ? '85 50 220 226' : '0 0 390 400'} preserveAspectRatio="xMidYMax meet" fill="none">{skin === 'p3' ? <P3 id={id} /> : skin === 'p4' ? <P4 id={id} /> : skin === 'p5' ? <P5 id={id} /> : <P0 id={id} climbed={climbed} />}{hero && skin !== 'neutral' && <Stand skin={skin} />}</svg>;
 };

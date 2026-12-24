@@ -33,8 +33,8 @@ const Words = ({ text }: { text: string }) => <>{text.split(/(「[^」]*」|“[
 const R = 22;
 const TONE = [['a', 'b', 'c'], ['b', 'a', 'c'], ['', 'b', 'c']];
 const STARS: Array<[x: number, y: number, tone: string]> = [[0, 1, 'a'], [1, 1, 'b'], [2, 1, 'a'], [3, 1, 'c'], [1, 2, 'b'], [2, 2, 'c'], [3, 2, 'c'], [2, 3, 'b']];
-/** 第几条亮哪一颗 */
-const SPOT: Array<[row: number, col: number]> = [[1, 0], [0, 1], [1, 1], [0, 2], [2, 1], [1, 2], [0, 0]];
+/** 第几条亮哪一颗：只走没被标题条和字压住的六颗，第六条绕回左边 */
+const SPOT: Array<[row: number, col: number]> = [[1, 0], [0, 1], [1, 1], [0, 2], [2, 1], [1, 0], [0, 0]];
 const gem = (x: number, y: number) => `M${x} ${y - R}A${R} ${R} 0 0 0 ${x + R} ${y}A${R} ${R} 0 0 0 ${x} ${y + R}A${R} ${R} 0 0 0 ${x - R} ${y}A${R} ${R} 0 0 0 ${x} ${y - R}Z`;
 const Lattice = ({ at, of }: { at: number; of: number }) => {
   const [r, c] = SPOT[at % SPOT.length], x = (2 * c + 1) * R, y = (2 * r + 1) * R;

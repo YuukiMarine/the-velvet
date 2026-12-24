@@ -25,7 +25,7 @@
 .bw-p4 { --oz-bg: linear-gradient(118deg, #393938 64%, #55544f 64.3%); --oz-lit: #ffe83a; --oz-tag: #f9a30a; --oz-tag-ink: #2a2a29; --oz-lead: #2a2a29; --oz-lead-ink: #ffe83a; }
 .bw-p4 .cf-guest > img { inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); border-radius: 9px; } .bw-p4 .oz-foot { left: 5px; right: 5px; bottom: 5px; } .bw-p4 .oz-say { padding-top: 1.5em; border-top: .17em solid #35c46a; border-bottom: .17em solid #e8382e; border-radius: 0 0 9px 9px; }
 .bw-p4 .oz-no { top: -.62em; } .bw-p4 .oz-no b { border-radius: .3em 0 0 .3em; font-family: "Velvet Serif SC", serif; font-weight: 900; } .bw-p4 .oz-no b:only-child { border-radius: .3em; } .bw-p4 .oz-no em { border-radius: 0 .5em .5em 0; }
-.bw-p4 .oz-name { font-family: var(--p4-display-font, "Velvet Serif SC", serif); } .bw-p4 .oz-lv small { color: var(--oz-lit); font: italic 900 .9em/1 "Velvet Sans SC", sans-serif; } .bw-p4 .oz-lv b { color: var(--oz-lit); font: italic 300 2.1em/.86 "Velvet Sans SC", sans-serif; } .bw-p4 .oz-run b { font-family: "Velvet Serif SC", serif; font-weight: 700; } .bw-p4 .mw i { border-radius: .22em; }
+.bw-p4 .oz-name { font-family: var(--p4-display-font, "Velvet Serif SC", serif); } .bw-p4 .oz-lv small { color: var(--oz-lit); font: italic 700 1em/1 var(--p4-lv-font, sans-serif); } .bw-p4 .oz-lv b { color: var(--oz-lit); font: italic 700 2.1em/.86 var(--p4-lv-font, sans-serif); } .bw-p4 .oz-run b { font-family: "Velvet Serif SC", serif; font-weight: 700; } .bw-p4 .mw i { border-radius: .22em; }
 
 /* 红：黑名牌撕边，编号是一块白纸 */
 .bw-p5 { --oz-bg: #000; --oz-lit: #f3ee22; --oz-dim: #4a4a4a; --oz-tag: #fff; --oz-tag-ink: #000; --oz-lead: #d40010; }

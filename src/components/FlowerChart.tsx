@@ -10,6 +10,7 @@
 import { motion } from 'motion/react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import type { AttributeId } from '@/types';
+import { twoLines } from '@/components/cheer/fit';
 import { P4Flower, P4Sparkle } from '@/ui/p4Kit';
 
 export interface FlowerChartItem {
@@ -84,6 +85,8 @@ export const FlowerChart = ({ items, onSelect, showLabels = true }: {
           const lx = Math.sin(rad) * LABEL_R + nudge[0];
           const ly = -Math.cos(rad) * LABEL_R + nudge[1];
           const c = PETAL_COLORS[i % PETAL_COLORS.length];
+          // 四个字以内照设计稿排；更长的（用户改过名）折成两行往上长，不伸到旁边那瓣的数字上
+          const label = twoLines(item.name, { width: 56, size: 13, min: 8.5, two: 11.5 }) ?? { px: 8.5, rows: [item.name] };
           return (
             <g key={item.id}>
               {/* 旋转必须挂在外层静态 <g> 上：motion 的 whileTap 会往元素 style 里写
@@ -103,14 +106,14 @@ export const FlowerChart = ({ items, onSelect, showLabels = true }: {
                 <>
                   <text
                     x={lx}
-                    y={ly + 4}
+                    y={ly + (label.rows[1] ? 6 : 4)}
                     textAnchor="middle"
                     fill={c.ink}
-                    fontSize={13}
+                    fontSize={label.px}
                     fontWeight={900}
                     style={{ pointerEvents: 'none' }}
                   >
-                    {item.name}
+                    {label.rows.map((row, k) => <tspan key={row} x={lx} dy={k ? label.px * 1.08 : -label.px * 1.08 * (label.rows.length - 1)}>{row}</tspan>)}
                   </text>
                   {/* 数字恒在属性名正下方（设计稿：名→数纵向堆叠） */}
                   <text

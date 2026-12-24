@@ -118,7 +118,7 @@ export function BudgetSheet({ mode, onClose, $, settled = [] }: {
         busy={f.busy}
         title={showNew ? '新的一程' : '本期预算'}
         tight
-        titleSide={<div className="lk"><span className="lk-lbl lk-tn">{md(f.period.start)} – {md(f.period.end)}</span></div>}
+        titleSide={<span className="vs-note">{md(f.period.start)} – {md(f.period.end)}</span>}
         footer={pad.up ? undefined : (
           <div className="lk lk-form"><LkBtn tone="pri" disabled={!f.canSave || f.busy} onClick={() => void f.save()}>{saveLabel}</LkBtn></div>
         )}

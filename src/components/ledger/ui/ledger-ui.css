@@ -669,6 +669,7 @@
   background: linear-gradient(to top, var(--lk-under) calc(100% - 18px), var(--lk-under-0));
 }
 .lk-amtwrap.stuck::before { opacity: 1; }
+:root[data-ui-channel="p4"] .lk-amtwrap::before { left: -10px; right: -10px; }
 :root[data-ui-channel="p5"] .lk-amtwrap::before { left: -8px; right: -7px; }
 .lk-amt {
   --r: var(--lk-r-card); --c: var(--lk-c-btn); --bg: var(--lk-field); --ln: var(--lk-field-line); --lw: 0px;
@@ -1039,6 +1040,8 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 }
 .lk-pophead { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 10px 16px 2px; }
 .lk-pophead > b { font-size: 18px; font-weight: 900; }
+.lk-popx { flex: none; margin: -4px -8px -4px 0; }
+.lk-popx.lk-popx .vs-x { margin-top: 0; }
 .lk-popbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 16px 14px; }
 .lk-popfoot { flex: none; padding: 4px 16px 14px; }
 .lk-iconbtn { display: grid; place-items: center; width: 40px; height: 40px; margin-right: -8px; color: var(--lk-sub); }
@@ -1099,6 +1102,7 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-acct.hollow { --bg: transparent; --ln: transparent; color: var(--lk-sub); }
 .lk-acct.hollow::after { box-shadow: inset 0 0 0 1.5px var(--lk-ghost-line); }
 .lk-acct.hollow .nm { font-weight: 700; }
+.lk-acct.hollow[aria-pressed="true"] { color: var(--lk-ink); }
 .lk-acct.hollow[aria-pressed="true"]::after { box-shadow: inset 0 0 0 2.5px var(--lk-accent); }
 .lk-acct:disabled { opacity: 0.45; }
 :root[data-ui-channel="p3"] .lk-acct { --r: 0; --ln: #dfe9f1; }
@@ -1112,10 +1116,11 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 :root[data-ui-channel="p4"] .lk-acct { --sh: 0 2px 0 var(--lk-edge); --lw: 0px; }
 :root[data-ui-channel="p4"] .lk-acct[aria-pressed="true"] { --sh: inset 0 0 0 2.5px var(--lk-ink); }
 :root[data-ui-channel="p4"] .lk-acct.hollow { --sh: none; }
+:root[data-ui-channel="p4"] .lk-acct.hollow[aria-pressed="true"]::after { box-shadow: inset 0 0 0 2.5px var(--lk-ink); }
 :root[data-ui-channel="p5"] .lk-acct { --r: 0; --c: polygon(0 2px, 100% 0, calc(100% - 3px) 100%, 3px calc(100% - 2px)); --lw: 2px; }
 :root[data-ui-channel="p5"] .lk-acct:nth-child(2n) { --c: polygon(3px 0, 100% 3px, calc(100% - 1px) 100%, 0 calc(100% - 2px)); }
-:root[data-ui-channel="p5"] .lk-acct[aria-pressed="true"] { --ln: #c00008; --lw: 3.5px; }
 :root[data-ui-channel="p5"] .lk-acct.hollow { --bg: var(--lk-pop-bg); --ln: #8f8b82; }
+:root[data-ui-channel="p5"] .lk-acct[aria-pressed="true"] { --ln: #c00008; --lw: 3.5px; }
 
 /* ── 顶上的小提示（已添加「…」 撤销） ── */
 .lk-toastwrap { position: fixed; left: 0; right: 0; top: calc(var(--app-safe-top, 0px) + 12px); display: flex; justify-content: center; padding: 0 16px; pointer-events: none; }

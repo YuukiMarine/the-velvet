@@ -105,7 +105,7 @@ export function AccountDetailSheet({ detail: live, $, onClose, onEdit, onTransfe
         isOpen={!!live} onClose={onClose} title={a.name} tight
         titleSide={(
           <div className="lk flex flex-none items-center gap-2.5">
-            {a.tail && <span className="lk-tn text-[15px] font-extrabold" style={{ color: 'var(--lk-sub)' }}>尾号 {a.tail}</span>}
+            {a.tail && <span className="vs-note">尾号 {a.tail}</span>}
             <button type="button" className="lk-toolbtn lk-s sq" aria-label="更多：停用、合并、删除" aria-haspopup="dialog" onClick={() => setMenu(true)}><LkIcon name="dots" size={20} /></button>
           </div>
         )}

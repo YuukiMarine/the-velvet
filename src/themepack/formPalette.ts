@@ -2885,7 +2885,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--oc-pool1': '#7fc7a4',
       '--oc-blue': '#79c7ec',
       '--oc-bulb': '#ffe27a',
-      '--oc-news': '#7a3cff',
+      '--oc-news': '#e8452c',
       '--oc-newsring': '#ffffff',
       '--oc-lemon': '#fff200',
       '--oc-orange': '#fbb016',
@@ -3074,6 +3074,9 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--q4-sun2': '#eeb20c',
       '--tag-plain': 'var(--p4-n-well, #150b33)',
       '--tag-plain-on': '#ffe98a',
+    } },
+    { at: '.q4 .qd', dark: true, vars: {
+      '--q4-dark': 'var(--p4-n-well, #150b33)',
     } },
     { at: '.q4 .qr[data-lit]', dark: false, vars: {
       '--q4-track': 'rgba(255, 255, 255, .2)',

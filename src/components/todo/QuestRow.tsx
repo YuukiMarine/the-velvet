@@ -8,7 +8,7 @@
 import { Children, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { Mark } from '@/ui/Mark';
-import { fitPx } from '@/components/cheer/fit';
+import { fitPx, twoLines } from '@/components/cheer/fit';
 import { P5AttrGlyph } from '@/components/p5r/kit';
 import { t, useCopyVersion } from '@/i18n/core';
 import type { AttributeId } from '@/types';
@@ -93,8 +93,11 @@ export const QuestRow = ({ attr = 'knowledge', name = '', points, title, glyph, 
   };
 
   const gain = points == null ? '' : `+${points}`;
-  // 黄、红把主属性写在行首的大块里，第二行就不再重复
-  const line = channel === 'p4' || channel === 'p5' || points == null ? notes : [`${name} ${gain}`, ...notes];
+  // 黄、红把主属性写在行首的大块里，第二行就不再重复。名字太长、那一格写不清楚：画图标，全名写到第二行
+  const inMark = channel === 'p4' || channel === 'p5';
+  const tag = channel === 'p4' ? twoLines(name, { width: 33, size: 12.5, min: 9.5, two: 11, latin: 0.66 }) : channel === 'p5' ? twoLines(name, { width: 41, size: 16, min: 9.5, two: 12, latin: 0.5 }) : null;
+  const label = tag ? <b style={{ fontSize: tag.px }}>{tag.rows.map((row) => <span key={row}>{row}</span>)}</b> : channel === 'p4' && points == null ? null : glyph ?? <P5AttrGlyph id={attr} size={channel === 'p4' ? 15 : 20} color="currentColor" />;
+  const line = points == null ? notes : inMark ? (tag ? notes : [name, ...notes]) : [`${name} ${gain}`, ...notes];
   const share = fill ?? (count == null ? undefined : Math.min(1, count / target)), word = stamp ?? t('quest.next');
   const lit = next || (pressing && !dead);
   const icon = glyph ?? <P5AttrGlyph id={attr} size={15} color="currentColor" />;
@@ -108,13 +111,13 @@ export const QuestRow = ({ attr = 'knowledge', name = '', points, title, glyph, 
   ) : channel === 'p4' ? (
     <span className="q4-mark">
       <span className="q4-num" style={{ fontSize: fitPx(gain, 46, 31, 0.62) }}>{done ? <Tick /> : lead0 ?? gain}</span>
-      <span className="q4-attr" style={{ fontSize: fitPx(name, 33, 12.5, 0.66) }}>{name}</span>
+      <span className="q4-attr">{label}</span>
     </span>
   ) : channel === 'p5' ? (
     <span className="q5-mark">
       {next && <span className="q5-turn" aria-hidden>{word}</span>}
-      <span className="q5-chip"><b style={{ fontSize: fitPx(name, 41, 16, 0.5) }}>{name}</b></span>
-      <span className="q5-num">{done ? <Tick /> : lead0 ?? points}</span>
+      <span className="q5-chip">{label}</span>
+      <span className="q5-num">{done ? <Tick /> : lead0 ? tag && lead0 : points}</span>
     </span>
   ) : <span className="q0-ring" data-icon={(glyph || full || points == null) && !done ? '' : undefined} aria-hidden>{done ? <Tick /> : glyph || full || points == null ? icon : null}</span>;
 
@@ -189,7 +192,7 @@ export const QuestEntries = ({ children, tight = false }: { children: ReactNode;
 
 /** 一个入口。count = 角上的数字，dot = 只亮一个红点（有新的、还没看过） */
 export const QuestEntry = ({ icon, label, wide = false, tight = false, on, busy = false, count = 0, dot = false, aria, onTap }: { icon: ReactNode; label: string; wide?: boolean; /** 一排挤三个的时候 */ tight?: boolean; /** 开关：现在开着没有 */ on?: boolean; /** 后台正在忙它的事 */ busy?: boolean; count?: number; dot?: boolean; aria?: string; onTap: () => void }) => (
-  <button type="button" className="qe" data-wide={wide || undefined} data-tight={tight || undefined} data-busy={busy || undefined} aria-pressed={on} aria-label={aria} onClick={onTap}>
+  <button type="button" className="qe" data-fab-avoid={wide ? undefined : ''} data-wide={wide || undefined} data-tight={tight || undefined} data-busy={busy || undefined} aria-pressed={on} aria-label={aria} onClick={onTap}>
     <span aria-hidden className="qe-bg" />
     <span aria-hidden className="qe-icon">{icon}</span>
     <span className="qe-label"><b style={{ fontSize: fitPx(label, wide ? 168 : 60, tight ? 13.5 : 14.5, 0.6) }}>{label}</b></span>

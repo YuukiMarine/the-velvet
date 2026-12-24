@@ -13,7 +13,8 @@ import { P4Flower } from '@/ui/p4Kit';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { useFlick } from '@/utils/useFlick';
-import { cut, Face, fit, over, Pad, vars, type PlateSkin } from './plateKit';
+import { trim } from '@/components/cheer/fit';
+import { cut, emOf, Face, fit, over, Pad, vars, type PlateSkin } from './plateKit';
 import { PlateP5 } from './PlateP5';
 import type { Member } from './useStatus';
 import './status.css';
@@ -58,6 +59,8 @@ const P3 = ({ m, pager, act }: PlateSkin) => {
 const RINGS: [number, string][] = [[276, '--zt-or'], [204, '--zt-pale'], [199, '--zt-gold'], [188, '--zt-hair'], [182, '--zt-or'], [171, '--zt-sun'], [165, '--zt-lemon']];
 const P4 = ({ m, pager, act }: PlateSkin) => {
   const id = useId().replace(/[^a-z0-9]/gi, ''), word = t('menu.statistics.word');
+  // 「累计点数 11740」和「NEXT 灵巧 120」挤在同一行：名字长了就把 NEXT 摞到名字上面，再不够才缩字
+  const room = 174 - emOf(t('stat.points')) * 11 - 13.4 * String(m.points).length - 11.6 * String(m.next ?? '').length, two = !!m.nextName && emOf(`${t('stat.next')} ${m.nextName}`, 0.72) * 10.5 > room, who = two ? trim(m.nextName!, room / 7.5, 0.72) : m.nextName;
   return (
     <div className="zt-in">
       <svg aria-hidden className="zt4-art" viewBox="0 0 390 420">
@@ -75,7 +78,7 @@ const P4 = ({ m, pager, act }: PlateSkin) => {
         <div key={m.id} className="zt4-body">
           <i aria-hidden className="zt4-role">{m.role}</i><b className="zt4-name" style={fit(m.name, 168, 21)}>{m.name}</b>
           <span className="zt4-pts"><small>{t('stat.points')}</small>{m.points}</span>
-          <span className="zt4-next" aria-label={m.nextSay}><small>{m.next === null ? t('stat.max') : t('stat.next')}{m.nextName && <> {m.nextName}</>}</small>{m.next}</span>
+          <span className="zt4-next" aria-label={m.nextSay}><small style={two ? fit(who!, room, 10.5, 0.72) : undefined}>{m.next === null ? t('stat.max') : t('stat.next')}{two && <br />}{who && <> {who}</>}</small>{m.next}</span>
           <span className="zt4-lv" data-long={m.lv > 99 || undefined}><small>LV</small>{m.lv}</span>
           {m.gauges.map((g, i) => <span key={g.label} className="zt4-g" data-k={i} style={vars({ '--p': g.ratio })}><small>{g.label}</small><b>{over(g)}</b><i aria-hidden /></span>)}
           <p className="zt4-lead"><i>{m.lead.tag}</i>{m.lead.lv !== undefined && <span>Lv<b>{m.lead.lv}</b></span>}<b style={fit(m.lead.name, 112, 18)}>{m.lead.name}</b></p>

@@ -31,18 +31,26 @@ const P3Back = ({ ghost }: { ghost: string }) => (
     </div>
   </div>
 );
-const P4Back = ({ ghost }: { ghost: string }) => {
-  const arc = useId();
+const em = (s: string, latin: number) => Array.from(s).reduce((n, c) => n + (c.codePointAt(0)! > 0x2e7f ? 1 : latin), 0);
+/**
+ * 黄：大字印在标题签和关闭键之间那一段弧上，标题长它就跟着收小，收到一半还放不下就不印——压在签底下只剩半截更难看。
+ * 签的宽度按字数估（两头留白 66、字号 19）。圆盘跟着面板放大，签和内容卡不跟：平板上弧线右头会落到卡片后面，字就早一点收尾。
+ */
+const dialFit = (word: string, title: string, width: number): [size: number, end: string] => {
+  const u = width / 390, big = u > 1.2;
+  const k = Math.min(1, ((big ? 286 : 322) - (title ? 66 + em(title, .56) * 19 : 20) / u) / Math.max(1, em(word, .7) * 54));
+  return [k < .5 ? 0 : k, big ? '72%' : '80%'];
+};
+const P4Back = ({ ghost, title, width }: { ghost: string; title: string; width: number }) => {
+  const arc = useId(), [k, end] = dialFit(ghost, title, width);
   return (
-    <div aria-hidden className="vs4-art" style={fit(ghost)}>
+    <div aria-hidden className="vs4-art" style={{ '--fit': k || 1 } as CSSProperties}>
       <div className="vs4-face" />
       {/* 圆盘比屏幕大得多，露出来的只是顶上这一段弧 */}
       <svg viewBox="0 0 390 150" className="vs4-dial">
         <circle cx="195" cy="452" r="452" className="vs4-c0" /><circle cx="195" cy="452" r="446" className="vs4-c1" /><circle cx="195" cy="452" r="440" className="vs4-c2" />
         <circle cx="195" cy="452" r="394" className="vs4-c3" /><circle cx="195" cy="452" r="388" className="vs4-c4" /><circle cx="195" cy="452" r="380" className="vs4-c5" /><circle cx="195" cy="452" r="376" className="vs4-c1" />
-        <path id={arc} d="M-30 71.7A442 442 0 0 1 420 71.7" fill="none" transform="translate(0 38)" />
-        {/* 收在关闭键左边：压在键底下像是印歪了 */}
-        <text className="vs4-ghost"><textPath href={`#${arc}`} startOffset="80%" textAnchor="end">{ghost}</textPath></text>
+        {ghost && k > 0 && <><path id={arc} d="M-30 71.7A442 442 0 0 1 420 71.7" fill="none" transform="translate(0 38)" /><text className="vs4-ghost"><textPath href={`#${arc}`} startOffset={end} textAnchor="end">{ghost}</textPath></text></>}
       </svg>
     </div>
   );
@@ -50,9 +58,9 @@ const P4Back = ({ ghost }: { ghost: string }) => {
 const P5Back = () => (
   <div aria-hidden className="vs5-art"><i className="vs5-red" /><i className="vs5-torn" /><i className="vs5-paper" /><i className="vs5-dots" /></div>
 );
-export const SheetBack = ({ skin, ghost }: { skin: UIChannel; ghost?: string }) => {
+export const SheetBack = ({ skin, ghost, title = '', width = 390, sided = false }: { skin: UIChannel; ghost?: string; title?: string; /** 面板有多宽 */ width?: number; /** 标题右边还摆着别的东西：黄频道的弧上没地方再印大字 */ sided?: boolean }) => {
   const word = ghost ?? latinWord();
-  return skin === 'p3' ? <P3Back ghost={word} /> : skin === 'p4' ? <P4Back ghost={word} /> : skin === 'p5' ? <P5Back /> : null;
+  return skin === 'p3' ? <P3Back ghost={word} /> : skin === 'p4' ? <P4Back ghost={sided ? '' : word} title={title} width={width} /> : skin === 'p5' ? <P5Back /> : null;
 };
 
 /** 关闭键：三作里都是「圆键 + 字」的按键提示，手机上只留圆键 */

@@ -128,7 +128,7 @@ const Sheet = ({ p, skin, box, kb, grow, titleId }: {
         // 键盘在的时候面板不能比可见区域高（第 22 批）
         style={kb ? { maxHeight: kb.height - (bottom ? 0 : 24) } : undefined}
       >
-        <SheetBack skin={skin} ghost={ghost} />
+        <SheetBack skin={skin} ghost={ghost} title={title} width={bottom ? Math.min(window.innerWidth, 560) : Math.min(window.innerWidth - 32, 448)} sided={!!titleSide} />
         <div className="vs-grip" onPointerDown={pull}>
           {skin === 'neutral' && bottom && showHandle && <div aria-hidden className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-gray-300 dark:bg-gray-600" />}
           <SheetHead skin={skin} title={title} titleId={titleId} side={titleSide} onClose={() => onClose('tap')} busy={busy} closable={closable} center={!bottom} />

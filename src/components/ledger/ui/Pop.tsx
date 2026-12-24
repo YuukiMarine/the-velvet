@@ -13,15 +13,15 @@ import { useKeyboardInset } from '@/utils/useKeyboardInset';
 import { useModalA11y } from '@/utils/useModalA11y';
 import { useOverlayPresence } from '@/ui/overlayPause';
 import { useDialogSkin } from '@/ui/dialog/base';
+import { CloseKey } from '@/ui/dialog/sheetSkins';
 import { zClass } from '@/utils/zIndex';
-import { LkIcon } from './icons';
 import './ledger-ui.css';
 
 export function LkPop({ open, onClose, title, side, children, foot, testId }: {
   open: boolean;
   onClose: () => void;
   title: string;
-  /** 标题右边；不传就是一个关闭叉 */
+  /** 标题右边；不传就是标准的关闭键 */
   side?: ReactNode;
   children: ReactNode;
   /** 不跟着滚的底部按钮 */
@@ -51,7 +51,7 @@ export function LkPop({ open, onClose, title, side, children, foot, testId }: {
           >
             <div className="lk-pophead">
               <b>{title}</b>
-              {side ?? <button type="button" className="lk-iconbtn" aria-label="关闭" onClick={onClose}><LkIcon name="x" size={21} /></button>}
+              {side ?? <span className={`lk-popx vs-${skin}`}><CloseKey onClose={onClose} /></span>}
             </div>
             <div className="lk-popbody">{children}</div>
             {foot && <div className="lk-popfoot">{foot}</div>}
