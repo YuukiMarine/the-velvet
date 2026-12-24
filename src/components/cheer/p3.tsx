@@ -69,7 +69,7 @@ const SunMask = () => (
 );
 const Spark = ({ x, y, r, d = 0 }: { x: number; y: number; r: number; d?: number }) => <path className="ch-tw" d={`M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z`} style={{ '--i': d } as CSSProperties} />;
 
-export const UnlockP3 = ({ shout, heading, name, lines, emblem = 'trophy', meter, card }: SceneProps) => (
+export const UnlockP3 = ({ shout, heading, name, lines, emblem = 'trophy', pin, meter, card }: SceneProps) => (
   <div className="ch3 ch3-un">
     <svg aria-hidden className="ch-art" viewBox="0 0 390 844">
       <defs><linearGradient id="ch3-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--ch3-sky-0)" /><stop offset=".42" stopColor="var(--ch3-sky-1)" /><stop offset="1" stopColor="var(--ch3-sky-2)" /></linearGradient></defs>
@@ -83,7 +83,7 @@ export const UnlockP3 = ({ shout, heading, name, lines, emblem = 'trophy', meter
     <div className="ch3-cards">
       <svg aria-hidden className="ch3-ca" viewBox="0 0 100 144"><rect width="100" height="144" rx="3" fill="var(--ch3-card)" /><rect x="5" y="5" width="90" height="134" fill="var(--ch3-check-a)" /><path d="M5 5h22L5 27ZM49 5h22L49 27 27 5ZM95 5v22L71 5ZM27 49 5 71V27ZM71 49 49 71 27 49 49 27ZM95 71 71 49l24-22ZM5 71l22 22L5 115ZM49 71l22 22-22 22-22-22ZM95 71v44L71 93ZM27 137 5 115v24h22ZM71 137l-22-22-22 22v2h44ZM95 115v24H71v-2Z" fill="var(--ch3-check-b)" /><rect x="5" y="5" width="90" height="134" fill="none" stroke="var(--ch3-card-ln)" strokeWidth="2.5" /><path d="M50 38 72 72 50 106 28 72Z" fill="var(--ch3-line)" /><path d="M50 52 63 72 50 92 37 72Z" fill="var(--ch3-check-a)" /></svg>
       {card && <span aria-hidden className="ch3-seal">{card.seal}</span>}
-      {card ? <div className="ch3-cb" data-card="">{card.face(134)}</div> : <div className="ch3-cb"><i /><Butterfly className="ch3-pin" data-flap="" /><Emblem kind={emblem} /></div>}
+      {card ? <div className="ch3-cb" data-card="">{card.face(134)}</div> : <div className="ch3-cb"><i /><Butterfly className="ch3-pin" data-flap="" /><Emblem kind={emblem} pin={pin} /></div>}
       <svg aria-hidden className="ch3-tws" viewBox="0 0 300 260"><g fill="#fff"><Spark x={250} y={18} r={13} /><Spark x={136} y={96} r={8} d={2} /><Spark x={284} y={190} r={9} d={1} /><Spark x={20} y={60} r={6} d={3} /></g></svg>
     </div>
     <div className="ch3-ti">

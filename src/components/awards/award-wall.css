@@ -1,0 +1,73 @@
+/* 红频道的奖章墙（AwardWall.tsx）。--u：稿子按 390 宽画，一格就是一个像素，最大放到 460 宽 */
+.aw-p5 { --aw-ink: #000000; --aw-paper: #ffffff; --aw-red: #fd0a08; --aw-red2: #cf0606; --aw-red3: #970003; --aw-blue: #3559c4; --aw-cyan: #0afcfe; --aw-gold: #ffcf34; --aw-bronze: #d97a06; --aw-stripe: #f0ad2c; --aw-glint: #fff4a8; --aw-sun: #ffd400; --aw-sun2: #e8b400; --aw-iron: #4c4c4c; --aw-lime: #fff200; --aw-wall: #4d4b57; --aw-wall2: #35343f; --aw-wall3: #3a3944; --aw-ceil: #1f1f28; --aw-seam: #17171e; --aw-gleam: rgba(255, 255, 255, .13); --aw-lamp: rgba(255, 206, 232, .38); --aw-glass: #ee5a56; --aw-glass2: #c21d22; --aw-glass3: #7c0a10; --aw-rim: #ff9a92; }
+.aw5-room, .aw5-gal { position: relative; z-index: 0; color: var(--aw-paper); font-family: "Velvet Sans SC", sans-serif; }
+.aw5-room { width: calc(var(--u) * 390); height: calc(var(--u) * 340); margin-left: calc(50% - var(--u) * 195); }
+.aw5-art { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+[data-wallpaper] > svg > .aw5-panel { opacity: .74; }
+.aw5-glass text { font-family: "Velvet Blue Display", "Velvet Red Fat", sans-serif; font-weight: 400; letter-spacing: -.02em; }
+
+/* 挂着的奖章 */
+.aw5-hang { position: absolute; z-index: 1; aspect-ratio: 1; padding: 0; background: none; transform: translate(-50%, -50%); }
+.aw5-hang:not([data-off])::before, .aw5-gal li button::before { content: ""; position: absolute; inset: -6%; background: radial-gradient(circle, rgba(255, 190, 74, .42), rgba(255, 170, 60, 0) 66%); }
+.aw5-tr { position: relative; display: block; width: 100%; height: 100%; overflow: visible; }
+.aw5-big { display: block; width: 104px; height: 104px; margin: -4px -4px -8px -6px; transform: rotate(5deg); }
+.aw5-gilt { filter: grayscale(1) sepia(1) saturate(4.600) hue-rotate(-9deg) contrast(1.150); }
+.aw5-hang > em { position: absolute; right: 0; bottom: calc(var(--u) * -5); padding: calc(var(--u) * 1.500) calc(var(--u) * 4) calc(var(--u) * 2.500); background: var(--aw-lime); color: var(--aw-ink); font: 400 calc(var(--u) * 14.500)/1 "Velvet Red Fat", "Noto Sans SC Black", sans-serif; box-shadow: 0 0 0 calc(var(--u) * 2.200) var(--aw-ink); transform: rotate(-9deg) scaleX(.82); } .aw5-hang[data-side="r"] > em { right: auto; left: calc(var(--u) * -9); bottom: auto; top: calc(var(--u) * -3); }
+.aw5-hang:active .aw5-tr, .aw5-gal li button:active .aw5-tr { transform: scale(1.08) rotate(-3deg); }
+
+/* 红板 */
+.aw5-board { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
+.aw5-words { position: absolute; left: 0; top: 0; width: calc(var(--u) * 230); height: calc(var(--u) * 172); transform: var(--fold); transform-origin: 0 0; pointer-events: auto; }
+.aw5-words :is(button, .aw5-sash span) { white-space: nowrap; }
+.aw5-words > button, .aw5-sash > i > span { position: relative; display: flex; align-items: center; gap: calc(var(--u) * 8); width: 100%; height: calc(var(--u) * var(--row)); padding: calc(var(--u) * 8) 0 0 calc(var(--u) * 13); background: none; color: inherit; text-align: left; }
+.aw5-words b { display: flex; align-items: baseline; font: 400 calc(var(--u) * var(--k))/1 "Velvet Blue Display", "Noto Sans SC Black", "Velvet Sans SC", sans-serif; }
+.aw5-c { display: inline-block; } .aw5-c[data-k="g"] { transform: skewX(9deg); } .aw5-c[data-k="s"], .aw5-c[data-k="b"] { font-family: "Velvet Yellow Display", "Velvet Serif SC", serif; font-size: 1.1em; } .aw5-gap { width: .3em; }
+.aw5-c[data-k="b"] { align-self: center; margin: 0 .04em; padding: 0 .09em; background: var(--aw-paper); color: var(--aw-red); font-size: 1em; line-height: .98; }
+.aw5-words small { font: 900 calc(var(--u) * 12.500)/1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; } .aw5-words small > i { margin-left: calc(var(--u) * 4); font: 400 calc(var(--u) * 16)/.8 "Velvet Red Narrow", sans-serif; }
+.aw5-sash { position: absolute; left: calc(var(--u) * -17); top: calc(var(--u) * -7); width: calc(var(--u) * 270); height: calc(var(--u) * (var(--row) + 10)); overflow: hidden; background: var(--aw-blue); color: var(--aw-cyan); clip-path: polygon(8% 0, 100% 10%, 87% 100%, 0 93%); pointer-events: none; transition: transform .13s cubic-bezier(.2, 1.3, .4, 1); }
+.aw5-sash > i { position: absolute; left: calc(var(--u) * 17); top: calc(var(--u) * 7); width: calc(var(--u) * 230); font-style: normal; transition: inherit; } .aw5-sash .aw5-c[data-k="b"] { background: var(--aw-cyan); color: var(--aw-blue); }
+
+.aw5-say { position: absolute; z-index: 3; left: calc(var(--u) * 50); top: calc(var(--u) * 14); color: var(--aw-ink); font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; font-weight: 900; line-height: 1.1; white-space: nowrap; transform: rotate(-3deg); transform-origin: 0 100%; text-shadow: calc(var(--u) * 2.600) 0 0 #fff, calc(var(--u) * -2.600) 0 0 #fff, 0 calc(var(--u) * 2.600) 0 #fff, 0 calc(var(--u) * -2.600) 0 #fff, calc(var(--u) * 1.900) calc(var(--u) * 1.900) 0 #fff, calc(var(--u) * -1.900) calc(var(--u) * 1.900) 0 #fff, calc(var(--u) * 1.900) calc(var(--u) * -1.900) 0 #fff, calc(var(--u) * -1.900) calc(var(--u) * -1.900) 0 #fff, calc(var(--u) * 2.400) calc(var(--u) * 1.100) 0 #fff, calc(var(--u) * -2.400) calc(var(--u) * 1.100) 0 #fff, calc(var(--u) * 2.400) calc(var(--u) * -1.100) 0 #fff, calc(var(--u) * -2.400) calc(var(--u) * -1.100) 0 #fff; }
+
+/* 金星和获得率 */
+.aw5-star { z-index: 2; } .aw5-spark { position: absolute; z-index: 3; overflow: visible; transform: translate(-50%, -50%); }
+.aw5-rate { position: absolute; z-index: 3; left: calc(var(--u) * 218); top: calc(var(--u) * 254); white-space: nowrap; }
+.aw5-rate > small { display: block; width: max-content; padding: calc(var(--u) * 4) calc(var(--u) * 8) calc(var(--u) * 5); background: var(--aw-ink); color: var(--aw-lime); font: 900 calc(var(--u) * 16)/1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; transform: rotate(-9deg) skewX(-9deg); }
+.aw5-rate > b { display: block; margin: calc(var(--u) * -3) 0 0 calc(var(--u) * 11); font: 400 calc(var(--u) * 58)/1 "Velvet Red Fat", sans-serif; transform: scaleX(.76) rotate(-2deg); transform-origin: 0 50%; text-shadow: calc(var(--u) * 4) 0 0 #000, calc(var(--u) * -4) 0 0 #000, 0 calc(var(--u) * 4) 0 #000, 0 calc(var(--u) * -4) 0 #000, calc(var(--u) * 3) calc(var(--u) * 3) 0 #000, calc(var(--u) * -3) calc(var(--u) * 3) 0 #000, calc(var(--u) * 3) calc(var(--u) * -3) 0 #000, calc(var(--u) * -3) calc(var(--u) * -3) 0 #000; } .aw5-rate i { margin-left: calc(var(--u) * 3); font-size: .46em; font-style: normal; } .aw5-rate[data-full] > b { color: var(--aw-lime); }
+.aw5-side { position: absolute; z-index: 3; left: calc(var(--u) * 8); top: calc(var(--u) * 276); transform: rotate(-4deg); }
+.aw5-key { display: flex; align-items: center; height: 46px; padding: 0 calc(var(--u) * 6); background: none; color: var(--aw-paper); } .aw5-key > i { position: relative; z-index: 1; display: grid; place-items: center; width: calc(var(--u) * 27); height: calc(var(--u) * 27); margin-right: calc(var(--u) * -4); border: calc(var(--u) * 2.500) solid var(--aw-paper); border-radius: 50%; background: var(--aw-ink); box-shadow: 0 0 0 calc(var(--u) * 2) var(--aw-ink); font: 900 calc(var(--u) * 19)/1 "Velvet Sans SC", sans-serif; }
+.aw5-key > span { position: relative; padding: calc(var(--u) * 6) calc(var(--u) * 9) calc(var(--u) * 7) calc(var(--u) * 10); font: 900 calc(var(--u) * 16)/1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; } .aw5-key > span::before, .aw5-key > span::after { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--aw-paper); clip-path: polygon(0 12%, 30% 4%, 62% 10%, 100% 0, 96% 92%, 60% 100%, 24% 92%, 3% 100%); } .aw5-key > span::after { inset: calc(var(--u) * 2.500); background: var(--aw-ink); } .aw5-key:active > span { color: var(--aw-lime); }
+
+/* 到手的那一面墙 */
+.aw5-gal { width: calc(var(--u) * var(--w)); height: calc(var(--u) * var(--h)); margin-left: calc(50% - var(--u) * var(--w) / 2); clip-path: polygon(-100vw calc(var(--u) * 20), 200vw 0, 200vw 100%, -100vw calc(100% - 26px)); }
+.aw5-back { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.aw5-cap { position: absolute; z-index: 2; left: calc(var(--u) * 18); top: calc(var(--u) * 22); display: flex; align-items: baseline; gap: calc(var(--u) * 6); color: var(--aw-ink); font: 900 calc(var(--u) * 17)/1.1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; transform: rotate(-3deg); text-shadow: calc(var(--u) * 3) 0 0 #fff, calc(var(--u) * -3) 0 0 #fff, 0 calc(var(--u) * 3) 0 #fff, 0 calc(var(--u) * -3) 0 #fff, calc(var(--u) * 2.200) calc(var(--u) * 2.200) 0 #fff, calc(var(--u) * -2.200) calc(var(--u) * 2.200) 0 #fff, calc(var(--u) * 2.200) calc(var(--u) * -2.200) 0 #fff, calc(var(--u) * -2.200) calc(var(--u) * -2.200) 0 #fff; } .aw5-cap > i { font: 400 calc(var(--u) * 22)/.9 "Velvet Red Narrow", sans-serif; }
+.aw5-gal li { position: absolute; width: calc(var(--u) * 176); margin-top: calc(var(--u) * -50); transform: translateX(-50%); } .aw5-gal li button { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; padding: 0; background: none; } .aw5-gal li button::before { left: 50%; top: calc(var(--u) * -6); right: auto; bottom: auto; width: calc(var(--u) * 112); height: calc(var(--u) * 112); margin-left: calc(var(--u) * -56); } .aw5-gal li .aw5-tr { width: calc(var(--u) * 100); height: calc(var(--u) * 100); }
+.aw5-tag { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 calc(var(--u) * 7); max-width: 100%; margin-top: calc(var(--u) * -11); padding: calc(var(--u) * 5) calc(var(--u) * 11) calc(var(--u) * 6); background: var(--aw-paper); color: var(--aw-ink); clip-path: polygon(0 9%, 100% 0, 98% 100%, 2% 93%); } .aw5-tag > b { font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; font-weight: 900; line-height: 1.22; } .aw5-tag > small { color: #5c5c5c; font: 400 calc(var(--u) * 15)/1 "Velvet Red Narrow", sans-serif; }
+.aw5-none { position: absolute; z-index: 2; left: 0; right: 0; top: calc(var(--u) * 148); color: var(--aw-paper); font-weight: 900; font-size: calc(var(--u) * 15); text-align: center; }
+
+/* 进场：纸带一折一折展开，红板翻下来，字一行一行甩上去，飘带抽过去，金星转进来，奖章一枚一枚钉上 */
+.aw5-tape path { animation: aw5-show .05s calc(var(--i) * 26ms) steps(1) backwards; }
+.aw5-glass { animation: aw5-drop .22s .06s cubic-bezier(.2, 1, .3, 1) backwards; }
+.aw5-board { transform-origin: 6% 30%; animation: aw5-fold .2s .04s cubic-bezier(.2, 1.1, .3, 1) backwards; }
+.aw5-words > button { animation: aw5-word .13s calc(.16s + var(--i) * 45ms) cubic-bezier(.2, 1, .3, 1) backwards; }
+.aw5-sash { animation: aw5-sash .16s .3s cubic-bezier(.2, 1, .3, 1) backwards; }
+.aw5-star > g { transform-origin: 203px 284px; animation: aw5-spin .28s .2s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.aw5-rate > small { animation: aw5-hit .12s .4s cubic-bezier(.2, 1, .3, 1) backwards; } .aw5-rate > b { animation: aw5-num .12s .34s cubic-bezier(.2, 1, .3, 1) backwards; }
+.aw5-hang { animation: aw5-pin .14s calc(.22s + var(--i) * 55ms) cubic-bezier(.2, 1, .3, 1) backwards; } .aw5-gal li { animation: aw5-hung .16s calc(.08s + var(--i) * 45ms) cubic-bezier(.2, 1, .3, 1) backwards; }
+.aw5-say, .aw5-side { animation: aw5-late .12s .36s ease-out backwards; }
+.aw5-spark { animation: aw5-glint 2.600s calc(.7s + var(--i) * .9s) ease-in-out infinite backwards; }
+[data-still].aw-p5 :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
+.aw5-gal[data-wait] :is(*, *::before, *::after) { animation-play-state: paused !important; }
+@keyframes aw5-show { from { opacity: 0; } }
+@keyframes aw5-drop { from { transform: translate3d(0, -90px, 0); } }
+@keyframes aw5-fold { from { opacity: 0; transform: translate3d(-40px, -60px, 0) rotate(16deg) scale(.3, .9); } }
+@keyframes aw5-word { from { opacity: 0; transform: translate3d(-60px, 0, 0) scaleX(1.5); } }
+@keyframes aw5-sash { from { clip-path: polygon(8% 0, 8% 1%, 0 94%, 0 93%); } }
+@keyframes aw5-spin { from { transform: rotate(-190deg) scale(0); } }
+@keyframes aw5-hit { from { opacity: 0; transform: rotate(-24deg) scale(2.2); } }
+@keyframes aw5-num { from { opacity: 0; transform: scale(1.9, 2.4) rotate(6deg); } }
+@keyframes aw5-pin { from { opacity: 0; transform: translate(-50%, -50%) rotate(-18deg) scale(2); } }
+@keyframes aw5-hung { from { opacity: 0; transform: translateX(-50%) rotate(-12deg) scale(1.7); } }
+@keyframes aw5-late { from { opacity: 0; } }
+@keyframes aw5-glint { 0%, 100% { transform: translate(-50%, -50%) scale(.3) rotate(0deg); opacity: 0; } 30%, 60% { transform: translate(-50%, -50%) scale(1) rotate(20deg); opacity: 1; } }

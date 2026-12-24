@@ -38,9 +38,9 @@ export const LevelUpModal = ({ data, onClose }: { data: { id: string; displayNam
   );
 };
 
-export const AchievementUnlockModal = ({ isOpen, onClose, achievementTitle, lines = DEFAULT_ACHIEVEMENT_UNLOCK_LINES }: Base & { achievementTitle: string; lines?: [string, string] }) => {
-  const t = useT();
-  return <Cheer isOpen={isOpen} onClose={onClose} scene="unlock" ms={4500} onShown={triggerLevelFeedback} shout={t('cheer.achievement')} heading={t('cheer.achievement.title')} name={achievementTitle} lines={lines} emblem="trophy" />;
+export const AchievementUnlockModal = ({ isOpen, onClose, id, achievementTitle, lines = DEFAULT_ACHIEVEMENT_UNLOCK_LINES }: Base & { id?: string; achievementTitle: string; lines?: [string, string] }) => {
+  const t = useT(), icon = useAppStore((s) => s.achievements.find((a) => a.id === id)?.icon);
+  return <Cheer isOpen={isOpen} onClose={onClose} scene="unlock" ms={4500} onShown={triggerLevelFeedback} shout={t('cheer.achievement')} heading={t('cheer.achievement.title')} name={achievementTitle} lines={lines} emblem="trophy" pin={icon} />;
 };
 
 export const SkillUnlockModal = ({ isOpen, onClose, skillName }: Base & { skillName: string }) => {

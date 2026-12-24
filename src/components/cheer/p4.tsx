@@ -71,7 +71,7 @@ export const LevelP4 = ({ shout, heading, name, from = 1, to = 2, star, next, st
   );
 };
 
-export const UnlockP4 = ({ shout, heading, name, lines, emblem = 'trophy', meter, card }: SceneProps) => {
+export const UnlockP4 = ({ shout, heading, name, lines, emblem = 'trophy', pin, meter, card }: SceneProps) => {
   const id = useId().replace(/[^a-z0-9]/gi, '');
   const Card = ({ cls, children }: { cls: string; children: ReactNode }) => (
     <svg aria-hidden className={cls} viewBox="0 0 120 172">
@@ -98,7 +98,7 @@ export const UnlockP4 = ({ shout, heading, name, lines, emblem = 'trophy', meter
         <g><Star4 x={330} y={132} r={13} c="#fff" /><Star4 x={48} y={236} r={9} c="#fff" d={2} /><Star4 x={352} y={410} r={8} c="#fff" d={1} /></g>
       </svg>
       <div className="ch4-cards">
-        <Card cls="ch4-ca">{!card && <g className="ch4-suit"><Emblem kind={emblem} className="ch4-emb" /></g>}</Card>
+        <Card cls="ch4-ca">{!card && <g className="ch4-suit"><Emblem kind={emblem} pin={pin} className="ch4-emb" /></g>}</Card>
         {card ? <><span aria-hidden className="ch4-seal">{card.seal}</span><div className="ch4-cb" data-card="">{card.face(146)}</div></> : <Card cls="ch4-cb"><g><circle cx="60" cy="84" r="43" fill="var(--ch4-sun)" /><g fill="var(--ch4-sun)">{Array.from({ length: 16 }, (_, i) => <path key={i} d="M55 36 60 22 65 36Z" transform={`rotate(${i * 22.5} 60 84)`} />)}</g><Telly x="21" y="44" width="79" height="88" ears={[-36, 30]} /></g></Card>}
       </div>
       <div className="ch4-ti">

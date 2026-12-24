@@ -2586,39 +2586,24 @@
        "description": "原文：全都拿到了",
        "maxLength": 400
       },
-      "award.ask.a": {
+      "award.rate": {
        "type": "string",
-       "description": "原文：奖章拿到了",
+       "description": "原文：获得率",
        "maxLength": 400
       },
-      "award.ask.b": {
+      "award.word.all": {
        "type": "string",
-       "description": "原文：几成",
+       "description": "原文：ALL",
        "maxLength": 400
       },
-      "award.ask.c": {
+      "award.word.locked": {
        "type": "string",
-       "description": "原文：？",
+       "description": "原文：LOCKED",
        "maxLength": 400
       },
-      "award.anon.ready": {
+      "award.word.unlocked": {
        "type": "string",
-       "description": "原文：匿名：有 {n} 个摆在那儿，没人来领",
-       "maxLength": 400
-      },
-      "award.anon.half": {
-       "type": "string",
-       "description": "原文：匿名：再来 {n} 个就过半了",
-       "maxLength": 400
-      },
-      "award.anon.rest": {
-       "type": "string",
-       "description": "原文：匿名：还差 {n} 个，我押全收",
-       "maxLength": 400
-      },
-      "award.anon.full": {
-       "type": "string",
-       "description": "原文：匿名：这人是认真的",
+       "description": "原文：OBTAINED",
        "maxLength": 400
       },
       "award.tab.all": {
@@ -2939,16 +2924,6 @@
       "codex.season.how": {
        "type": "string",
        "description": "原文：节气或节日当天记一条就收一枚",
-       "maxLength": 400
-      },
-      "codex.tarot.ask": {
-       "type": "string",
-       "description": "原文：塔罗收了",
-       "maxLength": 400
-      },
-      "codex.season.ask": {
-       "type": "string",
-       "description": "原文：岁时收了",
        "maxLength": 400
       },
       "codex.none": {

@@ -1097,6 +1097,7 @@ function App() {
                <LevelUpModal data={modalBlocker ? null : levelUpNotification} onClose={() => setLevelUpNotification(null)} />
                <AchievementUnlockModal
                  isOpen={!!achievementNotification && !modalBlocker && !levelUpNotification}
+                 id={achievementNotification?.id}
                  achievementTitle={achievementNotification?.title ?? ''}
                  lines={achievementNotification ? ACHIEVEMENT_UNLOCK_LINES[achievementNotification.id] : undefined}
                  onClose={() => setAchievementNotification(null)}

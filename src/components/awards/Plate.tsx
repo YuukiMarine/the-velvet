@@ -3,14 +3,13 @@
  *   蓝 —— P3R「NEW SKILL」那一屏的上半截：深蓝底上一条斜白带压着红线，灰色大字垫着名目，本来写 Lv 的地方写收了几个，
  *         最近到手的几枚挂在白带下沿；有能领的就喊一声黄色大字
  *   黄 —— P4R「RANK」那一屏：金底圆斑，斜着的黑牌，黑色衬线大数，下面十颗星，深色圆头条写名目
- *   红 —— P5 换日画面右下角那条投票：大写的 Q、剪报字、白框红条、红色百分比，底下一句匿名留言
+ *   红 —— 不用这块牌，换成 AwardWall.tsx 的奖章墙
  *   自定义 —— 圆角卡和一圈进度
  */
 import { useId } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { fitPx, narrow } from '@/components/cheer/fit';
 import { TellyHero } from '@/components/hero/Hero';
-import { Ransom } from '@/components/p5r/Ransom';
 import { useCopyVersion } from '@/i18n/core';
 import { Mark, type MarkName } from '@/ui/Mark';
 import { useUiChannel } from '@/ui/useUiChannel';
@@ -22,7 +21,7 @@ export interface PlateProps {
   /** 印在底下的英文大字 */ word: string; /** 这是什么（成就、大阿卡纳……） */ title: string;
   done: number; total: number; /** 有能领的时候喊的那句 */ shout?: string;
   /** 「已达成」「共」 */ names: [string, string]; mark: MarkName; chips?: PlateChip[];
-  /** 下面那句话 */ say: string; /** 红频道的问句（中间那截是红字）和匿名留言，不给就用 say */ ask?: [string, string, string]; anon?: string;
+  /** 下面那句话 */ say: string;
 }
 
 const two = (n: number): [string, string] => (n < 10 ? ['0', String(n)] : ['', String(n)]);
@@ -75,26 +74,6 @@ const P4 = ({ word, title, done, total, names, mark, say, share }: PlateProps & 
   );
 };
 
-const P5 = ({ word, title, done, total, names, say, ask, anon, shout, share }: PlateProps & { share: number }) => {
-  const [int, dec] = share === 1 ? ['100'] : (share * 100).toFixed(1).split('.');
-  return (
-    <>
-      <svg aria-hidden className="aw5-art" viewBox="0 0 390 176" preserveAspectRatio="none">
-        <path className="aw5-rim" d="M10 34 150 18l4-10 98 4 6 8 124-12 4 150-66 6-4 10-130-4-6-8-164 10Z" />
-        <path className="aw5-ink" d="M15 39 153 23l4-9 91 3 6 8 122-12 3 141-65 6-4 9-122-3-6-8-162 9Z" />
-      </svg>
-      <svg aria-hidden className="aw5-q" viewBox="0 0 64 64"><path fillRule="evenodd" d="M31 2C13 2 2 15 2 31s12 29 29 29c5 0 9-1 13-3l12 6 5-11-7-4c4-5 6-11 6-17C60 14 48 2 31 2Zm0 13c10 0 15 7 15 16 0 3-1 6-2 8l-8-5-5 10 5 3-5 1c-10 0-15-8-15-17s5-16 15-16Z" /></svg>
-      {!shout && <svg aria-hidden className="aw5-bolt" viewBox="0 0 60 60"><path d="M30 0 14 26l12-2L10 60 44 20l-13 3L46 4Z" /></svg>}
-      {shout ? <p aria-hidden className="aw5-shout" style={{ fontSize: narrow(fitPx(shout, 236, 31, 0.8)) }}>{Array.from(shout).map((c, i) => c === ' ' ? <span key={i} /> : <b key={i} style={{ '--i': i, '--r': `${[-7, 5, -3, 8, -5, 3][i % 6]}deg`, '--y': `${[0, 3, -2, 2, -3, 1][i % 6]}px` } as CSSProperties}>{c}</b>)}</p>
-        : <p aria-hidden className="aw5-word" style={{ fontSize: narrow(32) }}><Ransom text={word} seed="award" tiles={0.55} /></p>}
-      <p className="aw5-ask">{ask ? <>{ask[0]}<b>{ask[1]}</b>{ask[2]}</> : title}</p>
-      <span aria-hidden className="aw5-bar"><i style={{ '--p': share } as CSSProperties} /></span>
-      <p aria-hidden className="aw5-pct"><span className="aw5-yes">YES</span>{int}<small>{dec && `.${dec}`}%</small></p>
-      <p className="aw5-foot"><span>{anon ?? say}</span><small>{names[0]}<b>{done}</b>/{total}</small></p>
-    </>
-  );
-};
-
 const P0 = ({ title, done, total, names, mark, say, share }: PlateProps & { share: number }) => (
   <>
     <svg aria-hidden className="aw0-ring" viewBox="0 0 72 72"><circle cx="36" cy="36" r="31" /><circle cx="36" cy="36" r="31" pathLength={100} style={{ '--p': share * 100 } as CSSProperties} /></svg>
@@ -106,6 +85,6 @@ const P0 = ({ title, done, total, names, mark, say, share }: PlateProps & { shar
 export const Plate = (props: PlateProps) => {
   const channel = useUiChannel(), bold = useBoldness(), share = props.total ? Math.min(1, props.done / props.total) : 0;
   useCopyVersion();
-  const Scene = channel === 'p3' ? P3 : channel === 'p4' ? P4 : channel === 'p5' ? P5 : P0;
+  const Scene = channel === 'p3' ? P3 : channel === 'p4' ? P4 : P0;
   return <section className={`aw aw-${channel === 'neutral' ? 'p0' : channel}`} data-still={bold ? undefined : ''}><Scene {...props} share={share} /></section>;
 };

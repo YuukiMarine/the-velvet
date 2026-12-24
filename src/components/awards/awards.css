@@ -45,23 +45,6 @@
 @keyframes aw4-tw { 50% { transform: scale(.35); opacity: .4; } }
 
 /* ── 红：换日画面右下角那条投票 ───────────────────────────────────────── */
-.aw-p5 { --aw-ink: #000000; --aw-paper: #ffffff; --aw-hot: #f4000f; --aw-lime: #f6ee1f; height: 176px; margin: 0 -8px; color: var(--aw-paper); font-family: "Velvet Sans SC", sans-serif; }
-.aw5-art { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; animation: aw5-in .16s cubic-bezier(.2, 1, .3, 1) backwards; } .aw5-rim { fill: var(--aw-paper); } .aw5-ink { fill: var(--aw-ink); }
-.aw5-q { position: absolute; left: 20px; top: 44px; width: 56px; height: 56px; fill: var(--aw-paper); animation: aw5-hit .14s .06s cubic-bezier(.2, 1, .3, 1) backwards; }
-.aw5-bolt { position: absolute; left: 214px; top: 12px; width: 32px; height: 32px; fill: var(--aw-paper); transform: rotate(14deg); }
-.aw5-word { position: absolute; left: 74px; top: 24px; font-size: 32px; transform: rotate(-5deg); transform-origin: 0 100%; animation: aw5-word .16s .08s cubic-bezier(.2, 1, .3, 1) backwards; }
-.aw5-ask { position: absolute; left: 80px; top: 71px; font-size: 14.500px; font-weight: 900; transform: rotate(-3deg); transform-origin: 0 100%; white-space: nowrap; } .aw5-ask > b { margin: 0 1px; color: var(--aw-hot); font-size: 1.16em; }
-.aw5-bar { position: absolute; left: 24px; right: 124px; top: 98px; height: 25px; background: var(--aw-paper); clip-path: polygon(0 12%, 100% 0, 97% 100%, 0 100%); } .aw5-bar::before { content: ""; position: absolute; inset: 5px 14px 4px 5px; background: var(--aw-ink); clip-path: polygon(0 8%, 100% 0, 98% 100%, 0 100%); }
-.aw5-bar > i { position: absolute; left: 9px; right: 19px; top: 8px; bottom: 7px; background: var(--aw-hot); transform: scaleX(var(--p)); transform-origin: 0 50%; animation: aw5-bar .3s .16s cubic-bezier(.2, .9, .3, 1) backwards; }
-.aw5-yes { position: absolute; right: calc(100% + 1px); bottom: 3px; color: var(--aw-paper); letter-spacing: 0; font: 400 19px/1 "Velvet Red Fat", "Velvet Blue Display", sans-serif; font-style: italic; text-shadow: 2px 0 var(--aw-ink), -2px 0 var(--aw-ink), 0 2px var(--aw-ink), 0 -2px var(--aw-ink), 1.500px 1.500px var(--aw-ink), -1.500px -1.500px var(--aw-ink), 1.500px -1.500px var(--aw-ink), -1.500px 1.500px var(--aw-ink); }
-.aw5-pct { position: absolute; right: 18px; top: 74px; color: var(--aw-hot); font: 400 52px/1 "Velvet Red Narrow", sans-serif; letter-spacing: .02em; transform: rotate(-4deg); animation: aw5-hit .14s .2s cubic-bezier(.2, 1, .3, 1) backwards; } .aw5-pct > small { font-size: 27px; }
-.aw5-foot { position: absolute; left: 26px; right: 26px; top: 132px; display: flex; align-items: baseline; gap: 10px; white-space: nowrap; } .aw5-foot > span { flex: 1; min-width: 0; overflow: hidden; font-size: 12.500px; font-weight: 800; line-height: 1.4; text-overflow: ellipsis; } .aw5-foot > small { flex: none; font-size: 11.500px; font-weight: 900; } .aw5-foot b { margin: 0 2px 0 5px; font: 400 19px/.8 "Velvet Red Narrow", sans-serif; }
-.aw5-shout { position: absolute; left: 80px; top: 25px; display: flex; font-family: "Velvet Red Fat", sans-serif; font-weight: 400; transform: rotate(-5deg); transform-origin: 0 100%; } .aw5-shout > span { width: 10px; }
-.aw5-shout > b { display: grid; place-items: center; min-width: .74em; height: 1.08em; margin-right: -3px; padding: 0 .1em; background: var(--aw-ink); box-shadow: 0 0 0 2px var(--aw-lime), 0 0 0 4px var(--aw-ink); color: var(--aw-lime); transform: translateY(var(--y)) rotate(var(--r)); animation: aw5-hit .13s calc(.22s + var(--i) * 25ms) ease-out backwards; } .aw5-shout > b:nth-child(3n) { background: var(--aw-lime); box-shadow: 0 0 0 4px var(--aw-ink); color: var(--aw-ink); }
-@keyframes aw5-in { from { opacity: 0; transform: rotate(-6deg) scale(1.2); } }
-@keyframes aw5-hit { from { opacity: 0; transform: scale(3) rotate(-14deg); } }
-@keyframes aw5-word { from { opacity: 0; transform: rotate(-5deg) scale(2.4); } }
-@keyframes aw5-bar { from { transform: scaleX(0); } }
 
 /* ── 自定义：圆角卡 ───────────────────────────────────────────────────── */
 .aw-p0 { --aw0-line: rgba(var(--vt-gray-200, 229, 231, 235), 1); display: flex; align-items: center; gap: 16px; padding: 16px 18px; border-radius: 20px; background: var(--vt-surface-hex, #ffffff); box-shadow: 0 1px 3px rgba(15, 23, 42, .08); color: var(--vt-ink-hex, #111827); } .dark .aw-p0 { --aw0-line: rgba(var(--vt-gray-700, 55, 65, 81), 1); background: var(--vt-surface-hex, #111827); color: var(--vt-ink-hex, #ffffff); }

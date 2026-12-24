@@ -46,7 +46,7 @@ export const Achievements = () => {
               <P5Star size={30} fill={P5R.red} ring2={P5R.paper} rot={-14} className="absolute" style={{ right: 26, top: 4 }} />
               <P5Dots className="absolute" style={{ right: 0, top: 84, width: 74, height: 60 }} color="#4a4741" />
             </div>
-            {tabs('mb-3')}
+            {tabs('relative z-10 mb-3')}
             {panel}
           </div>
         </P5RPage>

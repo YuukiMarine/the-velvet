@@ -21,7 +21,7 @@ export const canEditAward = (a: Achievement): boolean => !SEALED_ACHIEVEMENT_IDS
 
 export interface Award {
   a: Achievement;
-  /** 到几了（不超过要的数）、要几 */ n: number; goal: number;
+  /** 到几了（不超过要的数；拿到手的就是满的，连续天数后来断了也不倒退）、要几 */ n: number; goal: number;
   /** 隐藏成就没领之前：名字、条件、进度都不露 */ masked: boolean;
   title: string; why: string; icon: string; kind: string;
 }
@@ -29,7 +29,7 @@ export interface Award {
 export const toAward = (a: Achievement, count: DeedCounter, names: Record<string, string>): Award => {
   const c = a.condition, goal = Math.max(1, c.value), masked = HIDDEN_ACHIEVEMENT_IDS.has(a.id) && !a.unlocked;
   return {
-    a, goal, masked, n: Math.min(count(c), goal),
+    a, goal, masked, n: a.unlocked ? goal : Math.min(count(c), goal),
     title: masked ? '？？？' : a.title, why: masked ? t('award.hidden') : a.description, icon: masked ? '❓' : a.icon,
     kind: masked ? t('award.kind.hidden') : c.type === 'attribute_level' ? names[c.attribute ?? ''] ?? t('award.kind.points') : t(KIND[c.type]),
   };

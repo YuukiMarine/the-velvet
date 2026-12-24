@@ -3,11 +3,12 @@
  *   塔罗 —— 22 张大阿卡纳 × 正 / 逆 = 44 格，每日抽牌和中长期占卜抽到都算收录（小阿卡纳不展示）。
  *   岁时 —— 一年 24 节气加节日，按春夏秋冬四页左右翻，每枚是一张塔罗式的岁时卡，当天有记录才收。
  * 影子档案留在战场的「阴影档案馆」。完成度全部来自已有行为，不发奖励：它是长尾目标，不是经济。
- * 上面的总览和成就页是同一块牌（awards/Plate.tsx），底下装卡片的那块板四个频道各一种（codex.css）。
+ * 上面的总览和成就页是同一块牌（awards/Plate.tsx，红频道是奖章墙 AwardWall.tsx），底下装卡片的那块板四个频道各一种（codex.css）。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { TarotCardSVG } from '@/components/astrology/TarotCardSVG';
+import { AwardWall, type Hang } from '@/components/awards/AwardWall';
 import { Plate } from '@/components/awards/Plate';
 import { PaneTabs } from '@/components/todo/PaneHead';
 import { MAJOR_ARCANA, TAROT_BY_ID } from '@/constants/tarot';
@@ -120,16 +121,33 @@ export const CodexTab = () => {
   const today = toLocalDateKey(new Date()), [year, setYear] = useState(Number(today.slice(0, 4)));
   useCopyVersion();
   const marks = useMemo(() => season.marksOf(year), [season, year]);
-  const names: [string, string] = [t('codex.got'), t('award.all')], ask = (k: 'codex.tarot.ask' | 'codex.season.ask'): [string, string, string] => [t(k), t('award.ask.b'), t('award.ask.c')];
+  const names: [string, string] = [t('codex.got'), t('award.all')], wall = useUiChannel() === 'p5', have = marks.filter((m) => m.collected), done = book === 'tarot' ? tarot.majorCollected : have.length;
+  const years = book === 'season' && season.years.length > 1 && <PaneTabs label="看哪一年" value={String(year)} onPick={(y) => setYear(Number(y))} items={season.years.slice(0, 3).map((y) => ({ id: String(y), label: String(y) }))} />;
+  // 红频道墙上挂最近收到的五张
+  const hang = useMemo((): Hang[] => {
+    const since = (id: string) => { const e = tarot.entries.get(id); return [e?.upright.first, e?.reversed.first].filter(Boolean).sort().pop() ?? ''; };
+    const last = book === 'tarot'
+      ? MAJOR_ARCANA.filter((c) => since(c.id)).sort((a, b) => (since(a.id) < since(b.id) ? 1 : -1)).map((c) => ({ key: c.id, card: c.roman ?? c.name }))
+      : marks.filter((m) => m.collected).sort((a, b) => ((a.collectedAt ?? a.date) < (b.collectedAt ?? b.date) ? 1 : -1)).map((m) => ({ key: m.key, card: m.name }));
+    return Array.from({ length: 5 }, (_, i): Hang => (last[i] ? { ...last[i], state: 'got' } : { key: `off${i}`, state: 'lock' }));
+  }, [book, marks, tarot]);
   return (
     <div className="space-y-4">
-      {book === 'tarot'
-        ? <Plate key="t" word={t('codex.tarot.word')} title={t('codex.tarot.name')} done={tarot.majorCollected} total={44} names={names} mark="cards" say={t('codex.tarot.how')} ask={ask('codex.tarot.ask')} />
-        : <Plate key={year} word={t('codex.season.word')} title={t('codex.season.name', { y: year })} done={marks.filter((m) => m.collected).length} total={marks.length} names={names} mark="leaf" say={t('codex.season.how')} ask={ask('codex.season.ask')} />}
-      <div className="flex items-center justify-between gap-2">
-        <PaneTabs label="看哪本册子" value={book} onPick={setBook} items={[{ id: 'tarot', label: t('codex.tarot') }, { id: 'season', label: t('codex.season') }]} />
-        {book === 'season' && season.years.length > 1 && <PaneTabs label="看哪一年" value={String(year)} onPick={(y) => setYear(Number(y))} items={season.years.slice(0, 3).map((y) => ({ id: String(y), label: String(y) }))} />}
-      </div>
+      {wall ? (
+        <AwardWall
+          word={t(book === 'tarot' ? 'codex.tarot.word' : 'codex.season.word')} say={t(book === 'tarot' ? 'codex.tarot.how' : 'codex.season.how')} share={done / (book === 'tarot' ? 44 : Math.max(1, marks.length))} hang={hang}
+          label="看哪本册子" value={book} onPick={(id) => setBook(id as Book)} side={years}
+          tabs={[{ id: 'tarot', word: t('codex.tarot.word'), label: t('codex.tarot') }, { id: 'season', word: t('codex.season.word'), label: t('codex.season') }]}
+        />
+      ) : <>
+        {book === 'tarot'
+          ? <Plate key="t" word={t('codex.tarot.word')} title={t('codex.tarot.name')} done={done} total={44} names={names} mark="cards" say={t('codex.tarot.how')} />
+          : <Plate key={year} word={t('codex.season.word')} title={t('codex.season.name', { y: year })} done={done} total={marks.length} names={names} mark="leaf" say={t('codex.season.how')} />}
+        <div className="flex items-center justify-between gap-2">
+          <PaneTabs label="看哪本册子" value={book} onPick={setBook} items={[{ id: 'tarot', label: t('codex.tarot') }, { id: 'season', label: t('codex.season') }]} />
+          {years}
+        </div>
+      </>}
       {book === 'tarot' ? <TarotBook col={tarot} /> : <SeasonBook key={year} col={season} year={year} today={today} />}
     </div>
   );

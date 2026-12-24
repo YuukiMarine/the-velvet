@@ -267,6 +267,12 @@
 .ch5-strip > * { position: relative; } .ch5-strip i { flex: none; margin-right: 13px; padding: 3px 9px 4px; background: var(--p5-red, #c00008); font-size: 15px; font-style: normal; transform: rotate(-2deg) skewX(-8deg); }
 .ch5-strip span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .ch5-strip-un { top: 486px; padding-block: 18px; }
+.ch5-get { position: absolute; left: 0; top: 500px; display: flex; flex-direction: column; justify-content: center; width: 366px; min-height: 74px; padding: 9px 18px 11px 134px; color: #000; animation: ch5-get .17s .1s cubic-bezier(.2, 1, .3, 1) backwards; }
+.ch5-get::before { content: ""; position: absolute; inset: 0 0 0 -1500px; background: #fff; }
+.ch5-get > * { position: relative; } .ch5-get > i { position: absolute; left: 8px; top: 50%; width: 126px; height: 126px; margin-top: -66px; animation: ch5-pin .18s .26s cubic-bezier(.2, 1, .3, 1) backwards; }
+.ch5-get > small { font: 700 14.5px/1.35 "Velvet Sans SC", sans-serif; } .ch5-get > b { display: -webkit-box; overflow: hidden; font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; font-weight: 900; line-height: 1.2; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+@keyframes ch5-get { from { transform: translate3d(-120%, 0, 0); } }
+@keyframes ch5-pin { from { opacity: 0; transform: rotate(-70deg) scale(2.4); } }
 .ch5-disc { transform-origin: 195px 296px; animation: ch5-rays .2s cubic-bezier(.2, .8, .3, 1) backwards; } .ch5-un[data-card] .ch5-paper { top: 402px; }
 .ch5-dealt { position: absolute; left: 112px; top: 118px; width: 166px; transform: rotate(-5deg); } .ch5-dealt > span { display: block; padding: 8px; background: #fff; clip-path: polygon(0 5px, 38% 0, 39% 4px, 100% 1px, calc(100% - 4px) 47%, 100% 48%, calc(100% - 3px) 100%, 52% calc(100% - 4px), 51% 100%, 4px calc(100% - 3px)); animation: ch5-card .22s .08s cubic-bezier(.2, .9, .3, 1.1) backwards; } .ch5-dealt > span * { border-radius: 0 !important; }
 .ch5-dealt > i { position: absolute; right: -52px; bottom: -34px; display: grid; place-items: center; width: 72px; height: 70px; background: #fff; color: #fff; clip-path: polygon(6% 9%, 96% 0, 100% 88%, 12% 100%); transform: rotate(9deg); animation: ch5-slam .12s .3s ease-out backwards; } .ch5-dealt > i::before { content: ""; position: absolute; inset: 4px; background: #000; clip-path: inherit; } .ch5-dealt > i svg { position: relative; }

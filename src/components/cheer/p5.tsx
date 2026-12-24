@@ -2,10 +2,12 @@
  * 红频道的庆祝画面，对照 P5R 的三幅：
  *   升级  人格升级那一屏：靛蓝底，黑色斜带压着白色大弧，白名牌、柠檬绿 LV 和灰色 NEXT，一排黑方块图标，
  *         剪报体的 LEVEL UP!! 一个字一块黑底往上爬，一把短刀斜着扎进去，左下白粗边黑框，右下黑墨团说话
- *   解锁  「STEAL BACK YOUR FUTURE」：黑白网点里一只红眼睛，放射的白线，一字一张白纸片
+ *   解锁  「STEAL BACK YOUR FUTURE」：黑白网点里一只红眼睛，放射的白线，一字一张白纸片；
+ *         拿到成就时底下是游戏里「获得AWARD」那一条：白条从左边伸出来，左头压着金奖章，右边两行黑字
  *   完成  「1 MORE」：撕下来的白色大数字拖一片黑影，后面跟着剪报字；左上白边黑条写着是什么事
  */
 import { useId, type CSSProperties } from 'react';
+import { Trophy } from '@/components/awards/Trophy';
 import { P5AttrGlyph, starPts } from '@/components/p5r/kit';
 import { Ransom } from '@/components/p5r/Ransom';
 import { Crack } from '@/components/hero/Dagger';
@@ -68,7 +70,7 @@ const RAYS = Array.from({ length: 64 }, (_, i) => {
   return `M${p(r0, a)}L${p(r1, a - w)}L${p(r1, a + w)}Z`;
 }).join('');
 
-export const UnlockP5 = ({ shout, heading, name, lines, meter, card }: SceneProps) => {
+export const UnlockP5 = ({ shout, heading, name, lines, meter, card, pin }: SceneProps) => {
   const id = useId().replace(/[^a-z0-9]/gi, ''), words = shout.split(' ');
   return (
     <div className="ch5 ch5-un" data-card={card ? '' : undefined}>
@@ -86,7 +88,7 @@ export const UnlockP5 = ({ shout, heading, name, lines, meter, card }: SceneProp
           <g clipPath={`url(#e${id})`}>
             <rect x="-1500" y="-900" width="3400" height="2700" fill={`url(#w${id})`} /><rect x="-1500" y="-900" width="3400" height="2700" fill={`url(#a${id})`} opacity=".42" />
             <circle cx="195" cy="352" r="172" fill="var(--p5-red, #c00008)" /><circle cx="195" cy="352" r="172" fill={`url(#c${id})`} opacity=".6" /><circle cx="195" cy="352" r="172" fill="none" stroke="#000" strokeWidth="15" /><circle cx="195" cy="352" r="118" fill="none" stroke="var(--p5-red-lit, #e4001b)" strokeWidth="16" strokeDasharray="5 9" />
-            <circle className="ch5-slit" cx="195" cy="352" r="76" fill="#000" /><path d="M150 262c14-22 34-34 58-38-10 24-26 40-50 54Z" fill="#fff" />
+            <circle className="ch5-slit" cx="195" cy="352" r="76" fill="#000" /><path d="M163 219c10-15 24-24 41-27-7 17-18 28-35 38Z" fill="#fff" />
           </g>
           <path d="M-190 372C-60 190 60 128 195 128s260 66 390 244" fill="none" stroke="#000" strokeWidth="30" /><path d="M-190 372C-70 520 60 580 195 580S470 520 585 372" fill="none" stroke="#000" strokeWidth="14" />
         </g>}
@@ -100,7 +102,9 @@ export const UnlockP5 = ({ shout, heading, name, lines, meter, card }: SceneProp
         </div>
       )}
       <p aria-hidden className="ch5-paper">{words.map((w, i) => <Tiles key={i} text={w} cls="ch5-row" size={fitPx(w, 344, 58, 0.98)} />)}</p>
-      <p className="ch5-strip ch5-strip-un" style={{ fontSize: fitPx(name, 250, 25) }}><i>{heading}</i><span>{name}</span></p>
+      {pin
+        ? <p className="ch5-get"><i aria-hidden className="aw-p5"><Trophy icon={pin} seed={2} /></i><small>{heading}</small><b style={{ fontSize: Math.max(18, fitPx(name, 214, 28)) }}>{name}</b></p>
+        : <p className="ch5-strip ch5-strip-un" style={{ fontSize: fitPx(name, 250, 25) }}><i>{heading}</i><span>{name}</span></p>}
       <div className="ch5-note">
         {lines?.map((l, i) => <p key={i}>{l}</p>)}
         {meter && <p className="ch5-mt" style={{ '--p': `${meter.pct}%` } as CSSProperties}><b>{meter.value}</b><i />{meter.label && <small>{meter.label}</small>}</p>}

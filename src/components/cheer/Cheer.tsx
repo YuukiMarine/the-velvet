@@ -54,6 +54,8 @@ export interface CheerProps {
   lines?: ReactNode[];
   /** 解锁画面里那张牌上的图案 */
   emblem?: EmblemKind;
+  /** 这枚成就自己的图形（表情）：牌上画它，红频道镀成金奖章 */
+  pin?: string;
   /** 解锁画面的主角换成一张真的牌（入队：你选的代表牌），face 按给的宽度画，高是宽的 1.6 倍；seal 盖在旁边那张小牌上 */
   card?: { face: (width: number) => ReactNode; seal: ReactNode };
   /** 几毫秒后自己关 */
