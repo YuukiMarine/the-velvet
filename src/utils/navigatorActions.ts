@@ -55,6 +55,7 @@ const inFlight = new Set<string>();
 /**
  * 执行一张卡（幂等）：日志里已有且没撤销 → 直接回存好的回执；并发中的同一张卡 → 等它。
  * 返回 reused = true 表示这次没真的执行。
+ * @copy
  */
 export async function runCardAction(
   card: { id: string; draft: NavigatorDraft },
@@ -111,7 +112,7 @@ export const logCardAction = (
   ctx: { sessionId?: string; presetId?: string } = {},
 ): Promise<void> => writeRow(card, done, ctx);
 
-/** 把改前值写回去；返回给用户看的一句话 */
+/** 把改前值写回去；返回给用户看的一句话 @copy */
 async function applyUndo(spec: UndoSpec): Promise<string> {
   const s = useAppStore.getState();
   switch (spec.kind) {
@@ -187,7 +188,7 @@ async function applyUndo(spec: UndoSpec): Promise<string> {
   }
 }
 
-/** 撤销一张卡的执行（10 分钟内；日志行记 undoneAt） */
+/** 撤销一张卡的执行（10 分钟内；日志行记 undoneAt） @copy */
 export async function undoCardAction(id: string): Promise<{ ok: boolean; message: string }> {
   const row = (await hydrateAction(id)) ?? useNavigatorActions.getState().rows[id];
   if (!row) return { ok: false, message: '找不到这次操作的记录。' };

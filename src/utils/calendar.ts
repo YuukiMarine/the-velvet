@@ -6,6 +6,7 @@
  * 农历节日本地算不出（要闰月规则），查表：2026～2028 那份从成长总结搬过来，2029～2030 是按年历抄的，
  * 2028 年底前再对一次年历（见 PRD §11.5）。
  */
+import { copyTable } from '@/i18n/core';
 
 export interface SeasonMark {
   /** 唯一键：`${YYYY-MM-DD}-${kind}-${slug}` */
@@ -22,19 +23,19 @@ export interface SeasonMark {
 // ── 节气 ────────────────────────────────────────────────────────────────
 
 /** 按公历顺序的 24 节气（1 月小寒起） */
-export const SOLAR_TERM_NAMES = [
+export const SOLAR_TERM_NAMES = copyTable([
   '小寒', '大寒', '立春', '雨水', '惊蛰', '春分', '清明', '谷雨', '立夏', '小满', '芒种', '夏至',
   '小暑', '大暑', '立秋', '处暑', '白露', '秋分', '寒露', '霜降', '立冬', '小雪', '大雪', '冬至',
-] as const;
+] as const);
 export type SolarTermName = (typeof SOLAR_TERM_NAMES)[number];
 
 /** 岁时卡底部的英文名（通行译法） */
-export const SOLAR_TERM_EN: Record<SolarTermName, string> = {
+export const SOLAR_TERM_EN: Record<SolarTermName, string> = copyTable({
   小寒: 'Minor Cold', 大寒: 'Major Cold', 立春: 'Start of Spring', 雨水: 'Rain Water', 惊蛰: 'Awakening of Insects', 春分: 'Spring Equinox',
   清明: 'Pure Brightness', 谷雨: 'Grain Rain', 立夏: 'Start of Summer', 小满: 'Grain Buds', 芒种: 'Grain in Ear', 夏至: 'Summer Solstice',
   小暑: 'Minor Heat', 大暑: 'Major Heat', 立秋: 'Start of Autumn', 处暑: 'End of Heat', 白露: 'White Dew', 秋分: 'Autumn Equinox',
   寒露: 'Cold Dew', 霜降: "Frost's Descent", 立冬: 'Start of Winter', 小雪: 'Minor Snow', 大雪: 'Major Snow', 冬至: 'Winter Solstice',
-};
+});
 
 /** 节气在传统序里的位次（立春 = 1 … 大寒 = 24），岁时卡顶上的罗马数字用；入参是本表的下标（小寒 = 0） */
 export function termOrdinal(index: number): number {
@@ -46,7 +47,7 @@ const SOLAR_TERM_SLUGS = [
   'xiaoshu', 'dashu', 'liqiu', 'chushu', 'bailu', 'qiufen', 'hanlu', 'shuangjiang', 'lidong', 'xiaoxue', 'daxue', 'dongzhi',
 ] as const;
 
-export const SOLAR_TERM_NOTES: Record<(typeof SOLAR_TERM_NAMES)[number], string> = {
+export const SOLAR_TERM_NOTES: Record<(typeof SOLAR_TERM_NAMES)[number], string> = copyTable({
   小寒: '一年最冷的日子开头了，手别离开口袋太久。',
   大寒: '冷到头了，再往前就是春天。',
   立春: '春天从今天起算，风里已经有软的了。',
@@ -71,7 +72,7 @@ export const SOLAR_TERM_NOTES: Record<(typeof SOLAR_TERM_NAMES)[number], string>
   小雪: '开始飘雪的时节，南方是冷雨。',
   大雪: '雪大了，路滑，慢一点。',
   冬至: '一年最长的夜，从今天起白天一天天回来。',
-};
+});
 
 const D2R = Math.PI / 180;
 const norm360 = (x: number) => ((x % 360) + 360) % 360;
@@ -132,7 +133,7 @@ export function solarTermsOf(year: number): SeasonMark[] {
 
 // ── 节日 ────────────────────────────────────────────────────────────────
 
-const FESTIVAL_NOTES: Record<string, string> = {
+const FESTIVAL_NOTES: Record<string, string> = copyTable({
   元旦: '新的一年，先把今天记下来。',
   情人节: '对喜欢的人说一句，对自己也说一句。',
   妇女节: '给身边的她一句谢谢。',
@@ -153,32 +154,32 @@ const FESTIVAL_NOTES: Record<string, string> = {
   七夕: '鹊桥今晚搭起来了。',
   中秋: '月亮圆的时候，人也该聚一聚。',
   重阳: '登高望远，给家里长辈打个电话。',
-};
+});
 
-export const FESTIVAL_EN: Record<string, string> = {
+export const FESTIVAL_EN: Record<string, string> = copyTable({
   元旦: "New Year's Day", 情人节: "Valentine's Day", 妇女节: "Women's Day", 劳动节: 'Labour Day', 青年节: 'Youth Day',
   儿童节: "Children's Day", 教师节: "Teachers' Day", 国庆节: 'National Day', 万圣夜: 'Halloween', 双十一: "Singles' Day",
   平安夜: 'Christmas Eve', 圣诞节: 'Christmas', 跨年夜: "New Year's Eve", 除夕: "Lunar New Year's Eve", 春节: 'Spring Festival',
   元宵: 'Lantern Festival', 端午: 'Dragon Boat Festival', 七夕: 'Qixi', 中秋: 'Mid-Autumn', 重阳: 'Double Ninth',
-};
+});
 
 /** 公历固定节日（MM-DD） */
-const SOLAR_FESTIVALS: Record<string, string> = {
+const SOLAR_FESTIVALS: Record<string, string> = copyTable({
   '01-01': '元旦', '02-14': '情人节', '03-08': '妇女节', '05-01': '劳动节',
   '05-04': '青年节', '06-01': '儿童节', '09-10': '教师节', '10-01': '国庆节', '10-31': '万圣夜',
   '11-11': '双十一', '12-24': '平安夜', '12-25': '圣诞节', '12-31': '跨年夜',
-};
+});
 
 /**
  * 农历节日（查表）。2026～2028 沿用成长总结那份；2029～2030 按年历抄录，2028 年底前再核一次。
  */
-const LUNAR_FESTIVALS: Record<string, string> = {
+const LUNAR_FESTIVALS: Record<string, string> = copyTable({
   '2026-02-16': '除夕', '2026-02-17': '春节', '2026-03-03': '元宵', '2026-06-19': '端午', '2026-08-19': '七夕', '2026-09-25': '中秋', '2026-10-18': '重阳',
   '2027-02-05': '除夕', '2027-02-06': '春节', '2027-02-20': '元宵', '2027-06-09': '端午', '2027-08-08': '七夕', '2027-09-15': '中秋', '2027-10-08': '重阳',
   '2028-01-25': '除夕', '2028-01-26': '春节', '2028-02-09': '元宵', '2028-05-28': '端午', '2028-07-27': '七夕', '2028-10-03': '中秋', '2028-10-26': '重阳',
   '2029-02-12': '除夕', '2029-02-13': '春节', '2029-02-27': '元宵', '2029-06-16': '端午', '2029-08-16': '七夕', '2029-09-22': '中秋', '2029-10-16': '重阳',
   '2030-02-02': '除夕', '2030-02-03': '春节', '2030-02-17': '元宵', '2030-06-05': '端午', '2030-08-05': '七夕', '2030-09-12': '中秋', '2030-10-05': '重阳',
-};
+});
 
 /** 某天的节日名（先农历表、再公历表）；成长总结的简报也用它 */
 export function festivalOf(dateKey: string): string | undefined {
@@ -227,6 +228,7 @@ export function seasonMarksOfYear(year: number): SeasonMark[] {
 
 export type SeasonKey = 'spring' | 'summer' | 'autumn' | 'winter';
 export const SEASON_ORDER: SeasonKey[] = ['spring', 'summer', 'autumn', 'winter'];
+// @copy
 export const SEASON_META: Record<SeasonKey, { name: string; en: string }> = {
   spring: { name: '春', en: 'SPRING' },
   summer: { name: '夏', en: 'SUMMER' },

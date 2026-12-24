@@ -62,7 +62,7 @@ export const useBase = (view: OrgView | undefined): BaseFacts => {
   const level = Math.max(1, Math.min(6, orgLevelOfView(view).level));
   if (now.phase !== 'open' || !raid || !state) return { level, raid: null };
   const opt = myRaidOptions(state, view.me.userId, now, view.members.length), left = state.left / raid.hpMax;
-  return { level, raid: { boss: raid.boss.name, left, defeated: state.defeated, dot: opt.canStrike, line: state.defeated ? t('org.raid.won', { n: state.hitters.length }) : !now.night ? t('org.raid.wait') : opt.struckTonight ? t('org.raid.struck') : t('org.raid.go') } };
+  return { level, raid: { boss: copyText(raid.boss.name), left, defeated: state.defeated, dot: opt.canStrike, line: state.defeated ? t('org.raid.won', { n: state.hitters.length }) : !now.night ? t('org.raid.wait') : opt.struckTonight ? t('org.raid.struck') : t('org.raid.go') } };
 };
 
 /** 底图。蓝频道的画铺在斜板的板面上（SlantBoard 的 bed），别的频道就在原地 */

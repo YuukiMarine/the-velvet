@@ -1,4 +1,5 @@
 import { AttributeId, KeywordRule, PersonaSkill, StatusKind } from '@/types';
+import { copyTable } from '@/i18n/core';
 
 export const DEFAULT_KEYWORD_RULES: KeywordRule[] = [
   { keywords: ['阅读', '读书', '学习', '课程'], attribute: 'knowledge', points: 2 },
@@ -110,7 +111,7 @@ export const INITIAL_ATTRIBUTES = [
   }
 ];
 
-export const ACHIEVEMENTS = [
+export const ACHIEVEMENTS = copyTable([
   {
     id: 'streak_7',
     title: '坚持不懈',
@@ -323,7 +324,7 @@ export const ACHIEVEMENTS = [
     unlocked: false,
     condition: { type: 'days_since_first_record' as const, value: 365 }
   }
-];
+]);
 
 /** 隐藏成就：领取前不露名字、条件与进度（成就页画成问号卡） */
 export const HIDDEN_ACHIEVEMENT_IDS = new Set<string>(['your_memory']);
@@ -334,7 +335,9 @@ export const SEALED_ACHIEVEMENT_IDS = new Set<string>(['wild_heart', 'your_memor
  * 成就解锁弹窗的副文（两行：P5 分行排，其余频道连成一句）。
  * 默认那句「继续努力解锁更多内容」放在终极成就上不对——它已经是最后一个了。
  */
+// @copy
 export const DEFAULT_ACHIEVEMENT_UNLOCK_LINES: [string, string] = ['恭喜你达成新成就！', '继续努力解锁更多内容'];
+// @copy
 export const ACHIEVEMENT_UNLOCK_LINES: Record<string, [string, string]> = {
   wild_heart: ['感谢您的努力，', '您是最棒的客人。'],
   your_memory: ['您完成了生命中富有意义的其中一年，', '继续向前吧。'],
@@ -347,7 +350,7 @@ export const ACHIEVEMENT_UNLOCK_LINES: Record<string, [string, string]> = {
  */
 export const SKILL_BONUS_MULT_CAP = 3;
 
-export const SKILLS = [
+export const SKILLS = copyTable([
   {
     id: 'speed_reading',
     name: '速读',
@@ -438,7 +441,7 @@ export const SKILLS = [
     unlocked: false,
     bonusMultiplier: 1.1
   }
-];
+]);
 
 // ── 逆影战场常量 ──────────────────────────────────────────
 
@@ -500,7 +503,7 @@ export interface SkillEffectDef {
  * - damage / crit / charge / buff 在所有属性下行为基本一致（buff 沿用"下次×1.5"）
  * - debuff 与 attack_boost 按属性分化
  */
-export const SKILL_EFFECT_MAP: Partial<Record<AttributeId, Partial<Record<PersonaSkill['type'], SkillEffectDef>>>> = {
+export const SKILL_EFFECT_MAP: Partial<Record<AttributeId, Partial<Record<PersonaSkill['type'], SkillEffectDef>>>> = copyTable({
   knowledge: {
     debuff: { kind: 'mark', target: 'shadow', turns: 2, value: 1.2, hint: '猎手标记×1.2 (2回合)', label: '标记', icon: '🎯' },
     attack_boost: { kind: 'crit_debuff', target: 'shadow', turns: 2, value: 0.5, hint: 'Shadow 暴击率−50% (2回合)', label: '洞悉', icon: '🔭' },
@@ -521,12 +524,12 @@ export const SKILL_EFFECT_MAP: Partial<Record<AttributeId, Partial<Record<Person
     debuff: { kind: 'beguile', target: 'shadow', turns: 1, value: 0.5, hint: 'Shadow 50% 概率自伤', label: '魅惑', icon: '💋' },
     attack_boost: { kind: 'resonance', target: 'player', turns: 1, value: 1.8, hint: '共鸣：下次伤害×1.8', label: '共鸣', icon: '🎵' },
   },
-};
+});
 
 // heal 回复量已由引擎 v2 重做为「威力 × 30%（温柔 ×1.3）」——见 src/battle/numbers.ts healAmount()
 
 /** 状态类型到展示信息（无 skill 映射时兜底使用） */
-export const STATUS_LABELS: Record<StatusKind, { label: string; icon: string }> = {
+export const STATUS_LABELS: Record<StatusKind, { label: string; icon: string }> = copyTable({
   poison:       { label: '中毒', icon: '☠️' },
   mark:         { label: '标记', icon: '🎯' },
   fear:         { label: '恐惧', icon: '😱' },
@@ -538,5 +541,5 @@ export const STATUS_LABELS: Record<StatusKind, { label: string; icon: string }> 
   resonance:    { label: '共鸣', icon: '🎵' },
   atk_up:       { label: '强化', icon: '💪' },
   guard_stance: { label: '警戒', icon: '🛡' },
-};
+});
 

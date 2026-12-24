@@ -17,6 +17,7 @@ import { trialOf } from '@/utils/trial';
 import type { WeatherIcon } from '@/utils/weather';
 import { gainsOf, kindName, kindShort, RecordGlyph, recordKindsOf } from './kinds';
 import './record.css';
+import { recordTextOf } from '@/utils/recordText';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 export const clockOf = (d: Date): string => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -64,7 +65,7 @@ export const RecordRow = ({ a, i, fresh = false, stepsOf, onMenu, onImage }: {
   ];
   return (
     <QuestRow
-      i={i} full title={a.description} attr={main?.[0]} name={main ? names[main[0]] : kind ? kindShort(kind) : t('record.word')} points={main?.[1]}
+      i={i} full title={recordTextOf(a)} attr={main?.[0]} name={main ? names[main[0]] : kind ? kindShort(kind) : t('record.word')} points={main?.[1]}
       glyph={kind && (kind !== 'todo' || !main) ? <RecordGlyph kind={kind} /> : main ? undefined : <RecordGlyph kind="note" />}
       state={fresh ? 'next' : 'open'} stamp={t('record.new')} star={a.important} tail={{ big: clockOf(new Date(a.date)) }} tags={a.backfilled && <TagShell tone="plain">{'补记'}</TagShell>}
       notes={notes} onTap={onMenu} onHold={onMenu}

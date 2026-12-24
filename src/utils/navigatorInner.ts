@@ -134,7 +134,7 @@ export function innerTask(f: InnerFacts): string {
   ].filter(Boolean).join('\n');
 }
 
-/** 没 Key / 失败时的心思（按情景拼，中性第一人称） */
+/** 没 Key / 失败时的心思（按情景拼，中性第一人称） @copy */
 export function innerTemplate(f: InnerFacts): InnerState {
   if (f.situation === 'plain' || f.intensity === 0) return { situation: 'plain', intensity: 0, mood: null, want: null };
   const mood: Record<Exclude<InnerSituation, 'plain'>, string> = {

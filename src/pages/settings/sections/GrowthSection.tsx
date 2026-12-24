@@ -8,7 +8,7 @@ import { db } from '@/db';
 import { LEVEL_PRESETS } from '@/constants';
 import { resolveLevelDifficulty } from '@/utils/levelDifficulty';
 import type { AttributeLevelTitles, LevelDifficulty } from '@/types';
-import { generateAttributeLevelTitles, normalizeAttributeLevelTitles, patchAttributeLevelTitle } from '@/utils/attributeLevelTitles';
+import { generateAttributeLevelTitles, normalizeAttributeLevelTitles, patchAttributeLevelTitle, titleShown } from '@/utils/attributeLevelTitles';
 import { generatePresetNameMatches, type PresetNameMatchResult } from '@/utils/presetNameMatcher';
 import { LevelTitleSheet, PresetNameSheet } from '@/components/settings/AiNameSheets';
 import type { LevelTitleSelection, PresetNameSelection } from '@/components/settings/AiNameSheets';
@@ -259,7 +259,7 @@ export const LevelsCard = ({ index }: { index?: number }) => {
           </PickGrid>
           <div className="cg-lvs">
             {needs.map((_, i) => (
-              <LevelTitleField key={`${attr}-${i}`} level={i + 1} value={titles[i]} onCommit={(v) => updateSettings({ attributeLevelTitles: patchAttributeLevelTitle(settings.attributeLevelTitles, attr, i, v, top) })} />
+              <LevelTitleField key={`${attr}-${i}`} level={i + 1} value={titleShown(titles[i])} onCommit={(v) => v !== titleShown(titles[i]) && updateSettings({ attributeLevelTitles: patchAttributeLevelTitle(settings.attributeLevelTitles, attr, i, v, top) })} />
             ))}
           </div>
           <Btn onClick={ai.refresh} disabled={ai.busy}>{ai.busy ? '正在想…' : '让 AI 重新起一套'}</Btn>

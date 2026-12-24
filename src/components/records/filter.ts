@@ -2,6 +2,7 @@
 import { toLocalDateKey } from '@/store';
 import type { Activity, AttributeId } from '@/types';
 import { isKeyRecord, pointsOf } from './kinds';
+import { recordTextOf } from '@/utils/recordText';
 
 export type RecordSource = 'all' | Activity['method'];
 export interface RecordFilter { /** 空 = 不限 */ attrs: AttributeId[]; source: RecordSource; year: number | null; /** 1～12，选了年份才有 */ month: number | null; key: boolean; q: string }
@@ -23,7 +24,7 @@ export const filterRecords = (list: Activity[], f: RecordFilter): Activity[] => 
       const d = new Date(a.date);
       if (d.getFullYear() !== f.year || (f.month != null && d.getMonth() + 1 !== f.month)) return false;
     }
-    return !q || a.description.toLowerCase().includes(q);
+    return !q || a.description.toLowerCase().includes(q) || recordTextOf(a).toLowerCase().includes(q);
   });
 };
 

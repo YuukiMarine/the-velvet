@@ -183,6 +183,7 @@ export interface ProposeCoopBondInput {
  * - 已有 pending → 抛错
  * - rejected / severed 且冷却未过 → 抛错
  * - 其他 → update 现有记录回 pending / 新建记录
+ * @copy
  */
 export const proposeCoopBond = async (input: ProposeCoopBondInput): Promise<CoopBond> => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
@@ -265,7 +266,7 @@ export interface AcceptCoopBondInput {
   message?: string;
 }
 
-/** 对方接受 COOP 提议：写入接受方的 arcana，并转为 linked */
+/** 对方接受 COOP 提议：写入接受方的 arcana，并转为 linked @copy */
 export const acceptCoopBond = async (input: AcceptCoopBondInput): Promise<CoopBond> => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
   const me = getUserId();
@@ -303,6 +304,7 @@ export const acceptCoopBond = async (input: AcceptCoopBondInput): Promise<CoopBo
  * 拒绝 COOP 提议（1 天冷却，第 32 批起；原 3 天）
  *
  * 服务端二次校验：只有 status='pending' 才能被拒，避免 accept 后误操作让 bond 退回 rejected。
+ * @copy
  */
 export const rejectCoopBond = async (bondId: string): Promise<CoopBond> => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
@@ -331,6 +333,7 @@ export const rejectCoopBond = async (bondId: string): Promise<CoopBond> => {
  * 撤回自己发出、对方还没回应的提议（第 32 批 · 10-26 拍板）：不算冷却，撤回后随时能重新发起（换塔罗、改留言）。
  * 状态记成 expired（不新增状态值，PB 那边的选项不用改）；responded_at 记撤回的时间——
  * 自然过期不写它，对方的通知靠这个分清「对方撤回了」和「过期了」。
+ * @copy
  */
 export const withdrawCoopProposal = async (bondId: string): Promise<CoopBond> => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
@@ -347,7 +350,7 @@ export const withdrawCoopProposal = async (bondId: string): Promise<CoopBond> =>
   return mapBond(updated, me);
 };
 
-/** 解除已建立的 COOP（1 天冷却，第 32 批起；原 7 天） */
+/** 解除已建立的 COOP（1 天冷却，第 32 批起；原 7 天） @copy */
 export const severCoopBond = async (bondId: string): Promise<CoopBond> => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
   const me = getUserId();
@@ -453,6 +456,7 @@ export const viewFromMySide = (bond: CoopBond, me: string): MySideView => {
  * 设置我这一侧对此 COOP 的"逆流"开关 —— 写到 bond.decay_a 或 decay_b。
  * 任何状态都允许写（pending / linked 都可以）；
  * 真正决定衰减是否发生看 bothSidesAgreeOnDecay()
+ * @copy
  */
 export const setCoopDecayPreference = async (bondId: string, enabled: boolean): Promise<CoopBond> => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');

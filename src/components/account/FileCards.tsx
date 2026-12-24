@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { copyFill } from '@/i18n/source';
-import { copyText, getLocale } from '@/i18n/core';
+import { copyText, dateLang } from '@/i18n/core';
 import { Btn, Card, LinkValue, Note, Row, Say, Textarea } from '@/pages/settings/kit';
 import { downloadBackup } from '@/services/backup';
 import { useAppStore } from '@/store';
@@ -17,7 +17,7 @@ import { picturesIn } from './pictures';
 import type { HeldFile } from './useSaveFaces';
 
 const why = (e: unknown, or: string) => (e instanceof Error ? e.message : or);
-const dayOf = (at: Date) => at.toLocaleDateString(getLocale() === 'zh-CN' ? 'zh-CN' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+const dayOf = (at: Date) => at.toLocaleDateString(dateLang(), { year: 'numeric', month: 'long', day: 'numeric' });
 
 interface Props { held: HeldFile | null; onFile: (f: File) => void; onText: (text: string, name: string) => void; onClear: () => void; /** 文件没读进来 */ fault: string }
 

@@ -13,6 +13,8 @@ import type { Activity, AttributeId, LedgerEntry, NavigatorMessageRow, PeriodSum
 import { catMeta, INCOME_META, roundMoney } from '@/utils/ledgerFormat';
 import { glueBubbles } from '@/utils/navigatorBubbles';
 import { fmtMinutes } from '@/utils/trial';
+import { latinName } from '@/i18n/core';
+import { recordTextOf } from '@/utils/recordText';
 
 export const EXPORT_ATTRS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
 export type AttrNames = Record<AttributeId, string>;
@@ -32,6 +34,7 @@ const p2 = (n: number): string => String(n).padStart(2, '0');
 /** 本地日期键 YYYY-MM-DD */
 export const dayKey = (d: Date): string => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 const hhmm = (d: Date): string => `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+// @copy
 const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 /** Date / ISO 字符串 / 毫秒 → Date；读不出来的给 null（从备份恢复过的老数据里，日期字段偶尔是字符串） */
 const asDate = (v: unknown): Date | null => {
@@ -81,7 +84,7 @@ export function resolveRange(id: ExportRangeId, today: string, custom: { from?: 
 
 export const inRange = (key: string, r: ExportRange): boolean => (!r.from || key >= r.from) && (!r.to || key <= r.to);
 
-/** 给人看的范围说法：全部 / 2026 年 / 2026 年 12 月 / 2026-01-01 ~ 2026-03-31 */
+/** 给人看的范围说法：全部 / 2026 年 / 2026 年 12 月 / 2026-01-01 ~ 2026-03-31 @copy */
 export function rangeLabel(r: ExportRange): string {
   if (!r.from && !r.to) return '全部';
   if (r.id === 'year' && r.from) return `${r.from.slice(0, 4)} 年`;
@@ -128,7 +131,7 @@ const MD_MIME = 'text/markdown;charset=utf-8';
 
 // ── 成长记录 ────────────────────────────────────────────────────────────────
 
-/** 系统替你记下的那些行各叫什么（Record 保证种类加了新的这里不会漏） */
+/** 系统替你记下的那些行各叫什么（Record 保证种类加了新的这里不会漏） @copy */
 const CATEGORY_LABEL: Record<NonNullable<Activity['category']>, string> = {
   skill_unlock: '技能解锁',
   achievement_unlock: '成就',
@@ -146,9 +149,10 @@ const CATEGORY_LABEL: Record<NonNullable<Activity['category']>, string> = {
   wish_fulfilled: '愿望实现',
   return: '回归',
 };
+// @copy
 const METHOD_LABEL: Record<Activity['method'], string> = { local: '手动', todo: '任务', battle: '战场' };
 
-/** 这一行是什么：自己记的 = 记录；计时计出来的 = 试炼；其余是系统事件 */
+/** 这一行是什么：自己记的 = 记录；计时计出来的 = 试炼；其余是系统事件 @copy */
 export const activityKind = (a: Activity): string => (a.category ? CATEGORY_LABEL[a.category] ?? '其它' : a.trial ? '试炼' : '记录');
 
 const pointsOf = (a: Activity): number[] => EXPORT_ATTRS.map((k) => Number(a.pointsAwarded?.[k]) || 0);
@@ -172,6 +176,7 @@ export interface RecordsInput {
   wishTitles?: Record<string, string>;
 }
 
+// @copy
 export function buildRecordsCsv(o: RecordsInput): ExportFile {
   const header = [
     '日期', '时间', '星期', '内容', '类型', '方式', ...EXPORT_ATTRS.map((k) => o.names[k]), '合计',
@@ -180,7 +185,7 @@ export function buildRecordsCsv(o: RecordsInput): ExportFile {
   const rows = actsInRange(o.activities, o.range).map(({ a, d }): CsvValue[] => {
     const pts = pointsOf(a);
     return [
-      dayKey(d), hhmm(d), WEEK[d.getDay()], a.description ?? '', activityKind(a), METHOD_LABEL[a.method] ?? '',
+      dayKey(d), hhmm(d), WEEK[d.getDay()], recordTextOf(a) ?? '', activityKind(a), METHOD_LABEL[a.method] ?? '',
       ...pts, pts.reduce((x, y) => x + y, 0),
       a.important ? '是' : '', a.backfilled ? '是' : '',
       a.trial ? Math.round(a.trial.sec / 60) : '', a.trial ? (a.trial.passed ? '通过' : '提前收工') : '',
@@ -194,6 +199,7 @@ export function buildRecordsCsv(o: RecordsInput): ExportFile {
 
 // ── 任务清单 ────────────────────────────────────────────────────────────────
 
+// @copy
 export function todoStatus(t: Todo, today: string): string {
   if (t.isBigDeal && t.clearedActivityId) return '已收官';
   if (!t.isActive) return t.completedAt ? '已完成' : '已归档';
@@ -201,6 +207,7 @@ export function todoStatus(t: Todo, today: string): string {
   return '进行中';
 }
 
+// @copy
 const todoMode = (t: Todo): string => {
   if (t.isBigDeal) return '大事';
   const base = t.frequency === 'count' ? (t.isLongTerm ? '长期' : '多次') : '单次';
@@ -215,7 +222,7 @@ export interface TodosInput {
   wishTitles?: Record<string, string>;
 }
 
-/** 任务清单是「现在的样子」，不分时间范围：一条任务一行，带它一共打过几次卡 */
+/** 任务清单是「现在的样子」，不分时间范围：一条任务一行，带它一共打过几次卡 @copy */
 export function buildTodosCsv(o: TodosInput): ExportFile {
   const agg = new Map<string, { total: number; days: number; last: string }>();
   for (const c of o.completions) {
@@ -252,6 +259,7 @@ export function buildTodosCsv(o: TodosInput): ExportFile {
 
 // ── 记账流水 ────────────────────────────────────────────────────────────────
 
+// @copy
 export const ledgerKind = (e: LedgerEntry): string => {
   if (e.direction === 'expense') return e.refund ? '退款' : '支出';
   if (e.direction === 'income') return '收入';
@@ -269,6 +277,7 @@ export interface LedgerInput {
  * 一笔一行。「金额」照库里存的写（正数；对账是差额、可负）；
  * 「收支」是给求和用的带符号数：支出为负、收入和退款为正，转账 / 对账 / 期初不算收支所以留空——
  * 这一列直接求和就是这段时间的结余。
+ * @copy
  */
 export function buildLedgerCsv(o: LedgerInput): ExportFile {
   const header = ['日期', '类型', '金额', '收支', '币种', '分类', '细类', '账户', '转入账户', '备注', '值不值', '对账后余额', '记入方式', '记入时间'];
@@ -310,7 +319,9 @@ const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
 /** 「知识 +3 · 胆量 -1」；全是 0 给空串 */
 const pointsText = (pts: number[], names: AttrNames): string =>
   EXPORT_ATTRS.map((k, i) => (pts[i] ? `${names[k]} ${signed(pts[i])}` : '')).filter(Boolean).join(' · ');
+// @copy
 const cnDate = (k: string): string => `${Number(k.slice(5, 7))} 月 ${Number(k.slice(8, 10))} 日`;
+// @copy
 const cnMonth = (k: string): string => `${k.slice(0, 4)} 年 ${Number(k.slice(5, 7))} 月`;
 
 // ── 成长档案（Markdown）──────────────────────────────────────────────────────
@@ -333,27 +344,27 @@ export interface JournalInput {
   attrs?: JournalAttr[];
 }
 
-/** 一条记录在档案里的一行 */
+/** 一条记录在档案里的一行 @copy */
 function journalLine(a: Activity, d: Date, names: AttrNames): string {
-  const kind = activityKind(a);
-  const tag = a.trial ? `〔试炼 · ${a.trial.passed ? '通过' : '提前收工'}〕` : kind === '记录' ? '' : `〔${kind}〕`;
+  const tag = a.trial ? `〔试炼 · ${a.trial.passed ? '通过' : '提前收工'}〕` : a.category ? `〔${activityKind(a)}〕` : '';
   const pts = pointsText(pointsOf(a), names);
   const tail = [
     pts ? ` — ${pts}` : '',
     a.important ? ' ★' : '',
     a.backfilled ? '（补记）' : '',
   ].join('');
-  return `- **${hhmm(d)}** ${tag}${mdLines((a.description ?? '').trim() || '（没有写内容）', '  ')}${tail}`;
+  return `- **${hhmm(d)}** ${tag}${mdLines((recordTextOf(a) ?? '').trim() || '（没有写内容）', '  ')}${tail}`;
 }
 
 /**
  * 成长档案：一份从头读得下去的东西。开头是现在的属性面板和这段时间的小结，后面按月、按天排记录（从早到晚）。
  * 系统事件（升级 / 成就 / 逆流…）也在里面，前面带个〔〕标出来——它们是这段路上的路标。
+ * @copy
  */
 export function buildJournalMd(o: JournalInput): ExportFile {
   const acts = actsInRange(o.activities, o.range);
   const out: string[] = ['# 成长档案', ''];
-  out.push(`> ${[o.userName?.trim(), '靛蓝色房间 · The Velvet', `导出于 ${o.today}`].filter(Boolean).join(' · ')}  `);
+  out.push(`> ${[o.userName?.trim(), `靛蓝色房间 · ${latinName(false)}`, `导出于 ${o.today}`].filter(Boolean).join(' · ')}  `);
   out.push(`> 范围：${rangeLabel(o.range)}`, '');
 
   if (o.attrs?.length) {
@@ -406,6 +417,7 @@ export function buildJournalMd(o: JournalInput): ExportFile {
 
 // ── 成长总结（Markdown）──────────────────────────────────────────────────────
 
+// @copy
 const PERIOD_LABEL: Record<PeriodSummary['period'], string> = { week: '周总结', month: '月总结', year: '年度总结' };
 const PERIOD_ORDER: Record<PeriodSummary['period'], number> = { week: 0, month: 1, year: 2 };
 
@@ -421,22 +433,24 @@ const demoteHeadings = (md: string): string => md.replace(/^(#{1,4})(?=\s)/gm, (
 
 export interface SummariesInput {
   summaries: PeriodSummary[];
+  /** 执笔的叫什么；不给就用存下来的名字（内置的几位跟着主题包改名，这里不认识他们） */
+  writerOf?: (s: PeriodSummary) => string;
   range: ExportRange;
   today: string;
 }
 
-/** 周 / 月 / 年总结的全文，按时间排；范围按「这一期和范围有没有交集」算 */
+/** 周 / 月 / 年总结的全文，按时间排；范围按「这一期和范围有没有交集」算 @copy */
 export function buildSummariesMd(o: SummariesInput): ExportFile {
   const list = o.summaries
     .filter((s) => isKey(s.startDate) && isKey(s.endDate) && (!o.range.to || s.startDate <= o.range.to) && (!o.range.from || s.endDate >= o.range.from))
     .sort((a, b) => (a.startDate === b.startDate ? PERIOD_ORDER[a.period] - PERIOD_ORDER[b.period] : a.startDate < b.startDate ? -1 : 1));
-  const out: string[] = ['# 成长总结', '', `> 靛蓝色房间 · The Velvet · 导出于 ${o.today}  `, `> 范围：${rangeLabel(o.range)} · 共 ${list.length} 篇`, ''];
+  const out: string[] = ['# 成长总结', '', `> 靛蓝色房间 · ${latinName(false)} · 导出于 ${o.today}  `, `> 范围：${rangeLabel(o.range)} · 共 ${list.length} 篇`, ''];
   if (!list.length) out.push('这个范围里还没有总结。', '');
   for (const s of list) {
     const meta = [
       `${s.startDate} ~ ${s.endDate}`, PERIOD_LABEL[s.period] ?? '总结',
       `记录 ${s.activityCount ?? 0} 条`, `共 ${signed(s.totalPoints ?? 0)} 点`,
-      s.promptPresetName ? `执笔：${s.promptPresetName}` : '',
+      s.promptPresetName ? `执笔：${o.writerOf?.(s) ?? s.promptPresetName}` : '',
     ].filter(Boolean).join(' · ');
     out.push(`## ${s.label || `${s.startDate} ~ ${s.endDate}`}`, '', `*${meta}*`, '', demoteHeadings((s.content ?? '').trim()) || '（正文是空的）', '');
     for (const f of followUpsOf(s)) {
@@ -467,12 +481,14 @@ export interface ChatInput {
   describeCard?: (m: NavigatorMessageRow) => string[];
 }
 
+// @copy
 const cardStatus = (m: NavigatorMessageRow): string =>
   m.undone ? '已撤销' : m.cardStatus === 'done' ? '已确认' : m.cardStatus === 'cancelled' ? '已取消' : '没有确认';
 
 /**
  * 对话按天排，一天之内谁在说话标在前面。助手一条回复切出来的几泡按原标点接回一段；
  * 卡片写成引用块（做了什么 / 确认没有 / 回执）；图片只留一个记号（原图不进这份文件）。
+ * @copy
  */
 export function buildChatMd(o: ChatInput): ExportFile {
   const me = o.userName?.trim() || '我';
@@ -484,7 +500,7 @@ export function buildChatMd(o: ChatInput): ExportFile {
   const personas = new Set(rows.filter((m) => m.role === 'cat').map(nameOf));
   const title = personas.size === 1 ? `和${[...personas][0]}的对话` : '和助手的对话';
   const out: string[] = [`# ${title}`, ''];
-  out.push(`> 靛蓝色房间 · The Velvet · 导出于 ${o.today}  `);
+  out.push(`> 靛蓝色房间 · ${latinName(false)} · 导出于 ${o.today}  `);
   out.push(`> 范围：${rangeLabel(o.range)} · 共 ${rows.length} 条  `);
   out.push('> 聊天原文只存在你的设备上；这份文件是你自己导出的副本，放在哪、给谁看由你决定。', '');
   if (!rows.length) out.push('这个范围里还没有对话。', '');

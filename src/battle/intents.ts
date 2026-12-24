@@ -31,6 +31,7 @@ export interface Intent {
   detail: string;
 }
 
+// @copy
 export const INTENT_META: Record<IntentKind, { label: string }> = {
   attack:       { label: '攻击' },
   heavy:        { label: '大招前摇' },
@@ -93,7 +94,7 @@ export function decideIntent(ctx: IntentContext): IntentKind {
   return 'buff';
 }
 
-// ── 意图台词（系统内置，不扩 AI；shadowLines.ts 的情境池继续复用） ──
+// ── 意图台词（系统内置，不扩 AI；shadowLines.ts 的情境池继续复用） ── @copy
 export const INTENT_LINES: Partial<Record<IntentKind, string[]>> = {
   heavy: [
     '空气开始震颤——它在酝酿什么。',
@@ -116,7 +117,7 @@ export function pickIntentLine(kind: IntentKind, rng: () => number): string | nu
   return pool[Math.floor(rng() * pool.length)];
 }
 
-/** 洞察详情模板（引擎生成 detail 时使用） */
+/** 洞察详情模板（引擎生成 detail 时使用） @copy */
 export function intentDetail(
   kind: IntentKind,
   args: { name: string; attackPreview: number; weakAttrName?: string; playerAttrName?: string },

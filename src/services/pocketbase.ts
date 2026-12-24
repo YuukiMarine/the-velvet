@@ -123,7 +123,7 @@ const isUnreachable = (err: unknown): err is ClientResponseError =>
 /** SDK 与服务端在没有具体原因时的英文兜底文案。有具体消息的（字段校验等）不动 */
 const GENERIC_MESSAGES = ['Something went wrong.', 'Something went wrong while processing your request.'];
 
-/** 兜底英文 → 能看懂、能照着做的话（登录框等处直接显示 err.message） */
+/** 兜底英文 → 能看懂、能照着做的话（登录框等处直接显示 err.message） @copy */
 const localize = (err: unknown): unknown => {
   if (err instanceof ClientResponseError && !err.isAbort && GENERIC_MESSAGES.includes(err.message)) {
     err.message = err.status === 0
@@ -149,6 +149,7 @@ if (pb) {
       if (PB_ENDPOINTS.length < 2 || !isUnreachable(err) || !(await failover(base))) throw localize(err);
       const method = String(options?.method ?? 'GET').toUpperCase();
       if (method !== 'GET' && method !== 'HEAD') {
+        // @copy
         err.message = '网络线路已切换，请再试一次';
         throw err;
       }

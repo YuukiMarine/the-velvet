@@ -12,7 +12,7 @@ import { useCloudSocialStore } from '@/store/cloudSocial';
 import { acceptCoopBond, rejectCoopBond, viewFromMySide } from '@/services/coopBonds';
 import { loadSocial } from '@/services/social';
 import { getUserId } from '@/services/pocketbase';
-import { TAROT_BY_ID } from '@/constants/tarot';
+import { TAROT_BY_ID, cardNameOf, meaningOf } from '@/constants/tarot';
 import { TarotCardSVG } from '@/components/astrology/TarotCardSVG';
 import { useBackHandler } from '@/utils/useBackHandler';
 import { SheetModal } from '@/components/SheetModal';
@@ -22,6 +22,7 @@ import { CoopAiMatchModal } from './CoopAiMatchModal';
 import { WayPicker } from './CoopProposeModal';
 import { Lead } from './PactModals';
 import type { CoopBond } from '@/types';
+import { copyText } from '@/i18n/core';
 
 interface Props {
   isOpen: boolean;
@@ -152,7 +153,7 @@ export function CoopAcceptModal({ isOpen, onClose, bond }: Props) {
   // 关上时 bond 会被清空，壳得一直挂着才放得出退场（退场时的内容由 AnimatePresence 留着）
   if (!bond) return <><SheetModal isOpen={false} onClose={onClose}>{null}</SheetModal></>;
 
-  const proposerName = bond.otherProfile?.nickname || bond.otherProfile?.userId || '对方';
+  const proposerName = bond.otherProfile?.nickname || bond.otherProfile?.userId || copyText('对方');
   const bondStillPending = bond.status === 'pending';
   const staleHint = bondStillPending ? null
     : bond.status === 'linked' ? '此 COOP 已缔结，无需再响应。'
@@ -180,8 +181,8 @@ export function CoopAcceptModal({ isOpen, onClose, bond }: Props) {
               <TarotCardSVG card={theirSide.card} orientation="upright" width={76} staticCard />
               <div className="min-w-0 flex-1">
                 <div className="text-xs font-bold opacity-80">Ta 眼里的你</div>
-                <div className="mt-0.5 text-base font-black text-gray-900 dark:text-white">《{theirSide.card.name}》</div>
-                <p className="mt-0.5 line-clamp-3 text-xs leading-relaxed opacity-80">{theirSide.card.upright.meaning}</p>
+                <div className="mt-0.5 text-base font-black text-gray-900 dark:text-white">《{cardNameOf(theirSide.card)}》</div>
+                <p className="mt-0.5 line-clamp-3 text-xs leading-relaxed opacity-80">{meaningOf(theirSide.card, 'upright').meaning}</p>
                 {theirSide.message && <p className="mt-2 text-sm leading-relaxed text-gray-800 dark:text-gray-100">「{theirSide.message}」</p>}
                 {(theirSide.intimacy || theirSide.skillAttribute) && (
                   <p className="mt-2 text-xs font-bold opacity-80">

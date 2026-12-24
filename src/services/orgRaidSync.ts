@@ -134,7 +134,7 @@ export interface RaidHitResult {
   finisher: boolean;
 }
 
-/** 出手前：拉一次最新的（别人刚打过 / 已经击退），找到这次满月的团战，按规则判断能不能打 */
+/** 出手前：拉一次最新的（别人刚打过 / 已经击退），找到这次满月的团战，按规则判断能不能打 @copy */
 async function freshRaid(orgId: string): Promise<{ view: OrgView; raid: OrgRaid }> {
   const v0 = viewNow(orgId);
   if (!v0) throw new OrgError('找不到这个组织了');
@@ -155,7 +155,7 @@ const afterHit = async (orgId: string, view: OrgView, raid: OrgRaid, hit: OrgRai
   return { hit, dup, damage: hit.damage, ...extra, defeated: s.defeated, finisher: !dup && s.finisher === me && s.defeatedAt?.getTime() === hit.createdAt.getTime() };
 };
 
-/** 出手：选的那一招（普攻 spCost = 0）；先看 SP 够不够，伤害按规则算好再写，写成功了扣 SP */
+/** 出手：选的那一招（普攻 spCost = 0）；先看 SP 够不够，伤害按规则算好再写，写成功了扣 SP @copy */
 export async function strikeFromUi(orgId: string, pick: { attr: AttributeId | null; power: number; plus: number; skill: string; spCost?: number }): Promise<RaidHitResult> {
   const me = getUserId();
   if (!me) throw new OrgError('要先登录');
@@ -179,7 +179,7 @@ export async function strikeFromUi(orgId: string, pick: { attr: AttributeId | nu
   return afterHit(orgId, view, raid, hit, dup, me, { isWeak: d.isWeak, fullMoon: d.fullMoon, spent });
 }
 
-/** 总攻击：全队出手满门槛、我出过手、这次满月还没用过 */
+/** 总攻击：全队出手满门槛、我出过手、这次满月还没用过 @copy */
 export async function allOutFromUi(orgId: string): Promise<RaidHitResult> {
   const me = getUserId();
   if (!me) throw new OrgError('要先登录');
@@ -191,6 +191,6 @@ export async function allOutFromUi(orgId: string): Promise<RaidHitResult> {
     throw new OrgError(s.defeated ? '暗影已经击退了' : opt.allOutUsed ? '这次满月的总攻击你已经用过了' : !s.stats.has(me) ? '先出一次手，才能发动总攻击' : `全队再出手 ${opt.allOutNeed} 次才能总攻击`);
   }
   const damage = allOutDamage(avgLvOf(view.members), s.strikes);
-  const { hit, dup } = await createRaidHit(raid, { kind: 'allout', night: 'allout', skill: '总攻击', damage, weak: false });
+  const { hit, dup } = await createRaidHit(raid, { kind: 'allout', night: 'allout', skill: /* @keep */ '总攻击', damage, weak: false });
   return afterHit(orgId, view, raid, hit, dup, me, { isWeak: false, fullMoon: false, spent: 0 });
 }

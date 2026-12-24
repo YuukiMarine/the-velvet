@@ -34,7 +34,9 @@ import { resolveLevelDifficulty } from '@/utils/levelDifficulty';
 import { calcMaxStreak, streakDates } from '@/utils/streak';
 import { triggerNavFeedback } from '@/utils/feedback';
 import { HomeYearCard } from '@/components/annual/HomeYearCard';
-import { latinName } from '@/i18n/core';
+import { latinName, useCopyVersion } from '@/i18n/core';
+import { toAward } from '@/components/awards/awards';
+import { IconMark } from '@/ui/Mark';
 
 /** 页头一行的设计宽度：拼贴五块（43 × 1.24 = 53.3，四道 3px 间隙）≈ 279，加日期牌 180，日期牌压住标题 14px */
 const HEAD_DESIGN_W = 464;
@@ -256,8 +258,8 @@ const AttrDetailInlineP5 = ({ attrId, level: fallbackLevel, onBack }: { attrId: 
   const progressValue = isMax ? (mastery ? `${mastery.step - mastery.toNext}/${mastery.step}` : 'MAX') : `${points - curThreshold}/${nextThreshold - curThreshold}`;
   const name = settings.attributeNames?.[attrId] || attr?.displayName || '';
   const curTitle = stars > 0 ? getMasteryTitle(attrId, stars) : getAttributeLevelTitle(settings.attributeLevelTitles, attrId, level);
-  const related = achievements.filter((a) => a.condition.attribute === attrId || a.condition.type === 'all_attributes_max');
-  const unlockedCount = related.filter((a) => a.unlocked).length;
+  const related = achievements.filter((a) => a.condition.attribute === attrId || a.condition.type === 'all_attributes_max').map((a) => toAward(a, () => 0, { [attrId]: name }));
+  const unlockedCount = related.filter((x) => x.a.unlocked).length;
   const achScrollRef = useRef<HTMLDivElement>(null);
   const achDrag = useRef({ down: false, startX: 0, startScroll: 0, moved: false });
 
@@ -391,15 +393,15 @@ const AttrDetailInlineP5 = ({ attrId, level: fallbackLevel, onBack }: { attrId: 
             }}
             onClickCapture={(e) => { if (achDrag.current.moved) { e.stopPropagation(); } }}
           >
-            {related.map((a, ai) => (
+            {related.map(({ a, icon, title, why }, ai) => (
               // 未解锁 = 纯灰实色卡（不用透明度表达状态——用户口径）
               <div key={a.id} className="flex w-[126px] shrink-0 select-none flex-col gap-1 px-3 py-2.5" style={{ background: a.unlocked ? P5R.paper : '#8f8b82', clipPath: roughQuad(90 + ai, 5) }}>
                 <div className="flex items-center justify-between">
-                  <span className="text-lg leading-none" aria-hidden>{a.icon}</span>
+                  <IconMark icon={icon} size={20} style={{ color: P5R.ink }} />
                   <span className="shrink-0 text-[9px] font-black" style={{ color: a.unlocked ? P5R.red : '#403d38' }}>{a.unlocked ? '已解锁' : '未解锁'}</span>
                 </div>
-                <div className="truncate text-[12px] font-black" style={{ color: P5R.ink }}>{a.title}</div>
-                <div className="line-clamp-2 text-[10px] font-bold leading-tight" style={{ color: a.unlocked ? P5R.grey : '#403d38' }}>{a.description}</div>
+                <div className="truncate text-[12px] font-black" style={{ color: P5R.ink }}>{title}</div>
+                <div className="line-clamp-2 text-[10px] font-bold leading-tight" style={{ color: a.unlocked ? P5R.grey : '#403d38' }}>{why}</div>
               </div>
             ))}
           </div>
@@ -441,7 +443,9 @@ export const DashboardP5 = () => {
   useDailyDecay(setDecayedAttrs);
 
   // 星角方位定序（顶=知识 → 顺时针 胆量/灵巧/温柔/魅力），与 store 属性顺序解耦
+  const version = useCopyVersion();
   const starItems: StarItem[] = useMemo(() => {
+    void version; // 换了主题包，等级称号要重取
     const order: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
     const byId = new Map(attributes.map((a) => [a.id as AttributeId, a]));
     return order
@@ -460,7 +464,7 @@ export const DashboardP5 = () => {
           title: stars > 0 ? getMasteryTitle(id, stars) : getAttributeLevelTitle(settings.attributeLevelTitles, id, a.level),
         };
       });
-  }, [attributes, settings]);
+  }, [attributes, settings, version]);
 
   // 六格统计（2×3 表格卡——p5-dashboard 设计稿布局）
   const stats = useMemo(() => {
@@ -579,7 +583,10 @@ export const DashboardP5 = () => {
             <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" style={{ clipPath: roughQuad(71.57, 5) }}>
               <P5Slab color="#1c1c1c" seed={72} rot={-16} style={{ left: -50, top: -40, width: 170, height: 120 }} />
               <P5Dots className="absolute" style={{ left: 0, top: 40, width: 70, height: 90 }} color="#4a4741" />
-              <P5Burst size={130} seed={7} fill={P5R.red} ring={P5R.paper} className="absolute" style={{ right: -56, bottom: 26 }} />
+              {/* 展开档案时，右缘这颗爆炸星正好垫在成就卡后面：先滑出去，收回来再进来 */}
+              <div className="absolute transition-transform duration-300" style={{ right: -56, bottom: 26, transform: dossierAttr ? 'translateX(84px)' : 'none' }}>
+                <P5Burst size={130} seed={7} fill={P5R.red} ring={P5R.paper} />
+              </div>
               <P5Slab color="#161616" seed={73} rot={9} style={{ right: -40, bottom: -30, width: 150, height: 100 }} />
             </div>
 
@@ -592,7 +599,7 @@ export const DashboardP5 = () => {
 
             {/* 五角星 ⇄ 档案：共存 + 纯位移切换（P3 框架同款交互）。
                 min-h 必须 ≥ 雷达总高（svg 348 + 上下 padding 92），否则 absolute 星层底部标签被裁 */}
-            <div ref={starSectionRef} className="relative min-h-[458px] overflow-hidden">
+            <div ref={starSectionRef} className="relative min-h-[458px] overflow-clip">
               <motion.div
                 className="absolute inset-x-0 top-0 z-0"
                 animate={dossierAttr ? { scale: 1.4, rotate: -118, x: '12%', y: '14%', opacity: 0.1 } : { scale: 1, rotate: 0, x: '0%', y: '0%', opacity: 1 }}

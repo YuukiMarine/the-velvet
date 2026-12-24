@@ -212,6 +212,7 @@ export function cycleInForce(rules: readonly CycleRule[], today: string): { day:
   return { day: rs[i].day, ...(rs[i + 1] ? { pending: rs[i + 1] } : {}) };
 }
 
+// @copy
 export const cycleDayLabel = (day: number): string => (day <= 1 ? '自然月' : `每月 ${day} 号起`);
 
 // ── 这一期从哪天开始算「在记账」 ──────────────────────────────

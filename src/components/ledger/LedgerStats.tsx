@@ -18,6 +18,7 @@ import { UNASSIGNED_LABEL, isDebtKind } from '@/utils/ledgerAccounts';
 import { catMeta, CATEGORY_KEYS, INCOME_META, sym, fmtMoney, roundMoney } from '@/utils/ledgerFormat';
 import { entriesWithin, expenseOf, isRefund, sumExpense, sumIncome } from '@/utils/ledgerMath';
 import { nextPeriod, periodOf, prevPeriod, type LedgerPeriod } from '@/utils/ledgerPeriods';
+import { copyText } from '@/i18n/core';
 
 const mdOf = (k: string) => { const [, m, d] = k.split('-'); return `${Number(m)}/${Number(d)}`; };
 const pctOf = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
@@ -180,7 +181,7 @@ export function LedgerStats() {
 
       {(s.byChannel.length > 0 || s.repaid > 0) && (
         <LkGroup i={5} name={<>各账户支出</>}>
-          {s.byChannel.map(c => <Share key={c.name} icon={iconOf(c.name)} tone="acct" name={c.name} part={c.amount} whole={s.totalExpense} $={$} />)}
+          {s.byChannel.map(c => <Share key={c.name} icon={iconOf(c.name)} tone="acct" name={c.name === UNASSIGNED_LABEL ? copyText(c.name) : c.name} part={c.amount} whole={s.totalExpense} $={$} />)}
           {s.repaid > 0 && (
             <div className="lk-li book"><LkIc name="swap" tone="book" className="off" /><span className="mid"><span className="t1">{monthly ? '本月还款' : '本期还款'}<small>不算支出</small></span></span><b className="am move lk-tn">{$}{fmtMoney(s.repaid)}</b></div>
           )}

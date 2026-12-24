@@ -27,9 +27,11 @@ function describe(m: OrgMember, i: number): string {
 /**
  * 拆解 → 用户 id → 子任务。只返回拆到的人（模型漏了谁，那一行就留空，让队长自己补）。
  * signal：弹层关掉时中断。
+ *
  */
 export async function splitOperationAI(settings: Settings, input: { goal: string; daysLeft: number; deadline: string; people: OrgMember[] }, signal?: AbortSignal): Promise<Record<string, string>> {
   const cfg = getAIConfig(settings);
+  // @copy
   if (!cfg) throw new Error('没配 AI：去「设置 → AI 服务」填好 API Key 就能用');
   const people = input.people.slice(0, 7);
   const when = input.daysLeft <= 0 ? '今天就截止' : `还有 ${input.daysLeft} 天（到 ${Number(input.deadline.slice(5, 7))} 月 ${Number(input.deadline.slice(8, 10))} 日）`;
@@ -56,6 +58,7 @@ export async function splitOperationAI(settings: Settings, input: { goal: string
     seen.add(task);
     out[who.userId] = task;
   }
+  // @copy
   if (!Object.keys(out).length) throw new Error('AI 这次没拆出能用的分工，换个说法再试，或者自己写');
   return out;
 }

@@ -90,12 +90,14 @@ const within = (n: number | null, min: number, max: number): boolean => n !== nu
 const lengthsUnder = (value: string, max: number): boolean =>
   split(value, /[\s,]/).filter((x) => /^[+-]?[\d.]/.test(x)).every((x) => { const n = number(x, 'px'); return n !== null && Math.abs(n) <= max; });
 
+// @copy
 const TRANSFORM: Record<string, (args: string[]) => string | null> = {
   rotate: ([a]) => (within(number(a, 'deg'), -12, 12) ? null : 'rotate 只能在 ±12deg 以内'),
   scale: (a) => (a.every((n) => NUM.test(n) && within(Number(n), 0.8, 1.2)) ? null : 'scale 只能在 0.8～1.2 之间'),
   translate: (a) => (a.every((n) => within(number(n, 'px'), -12, 12)) ? null : 'translate 只能在 ±12px 以内'),
   skew: (a) => (a.every((n) => within(number(n, 'deg'), -20, 20)) ? null : 'skew 只能在 ±20deg 以内'),
 };
+// @copy
 const FILTER: Record<string, (arg: string) => string | null> = {
   brightness: (a) => (NUM.test(a) && within(Number(a), 0.6, 1.6) ? null : 'brightness 只能在 0.6～1.6 之间'),
   contrast: (a) => (NUM.test(a) && within(Number(a), 0.7, 1.6) ? null : 'contrast 只能在 0.7～1.6 之间'),
@@ -106,6 +108,7 @@ const FILTER: Record<string, (arg: string) => string | null> = {
   'drop-shadow': (a) => (lengthsUnder(a, 40) ? null : 'drop-shadow 最远 40px'),
 };
 
+// @copy
 const BY_PROP: Record<string, (v: string) => string | null> = {
   // 字色写成透明 = 把字藏起来
   color: (v) => (isHex(v) || VAR.test(v) ? null : '字色只收 #十六进制 或 var(--vt-…-hex)'),
@@ -148,7 +151,7 @@ export const PART_RULES: Record<string, string> = {
   transform: 'rotate ±12deg、scale 0.8～1.2、translate ±12px、skew ±20deg', filter: 'brightness 0.6～1.6、contrast 0.7～1.6、saturate、hue-rotate、grayscale、sepia、drop-shadow',
 };
 
-/** 返回 null = 可以，否则是原因 */
+/** 返回 null = 可以，否则是原因 @copy */
 export const checkPartValue = (prop: string, value: unknown): string | null => {
   if (typeof value !== 'string' || !value.trim()) return '要写成文字';
   const v = value.trim();

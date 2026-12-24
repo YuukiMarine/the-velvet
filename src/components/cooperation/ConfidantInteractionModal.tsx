@@ -6,7 +6,7 @@ import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { useCloudStore } from '@/store/cloud';
 import type { AttributeId, AttributeNames, Confidant } from '@/types';
-import { TAROT_BY_ID } from '@/constants/tarot';
+import { TAROT_BY_ID, cardNameOf } from '@/constants/tarot';
 import { evaluateInteraction, type InteractionEvalResult } from '@/utils/confidantAI';
 import { INTIMACY_LABELS, MAX_INTIMACY } from '@/utils/confidantLevels';
 import { triggerSuccessFeedback } from '@/utils/feedback';
@@ -193,7 +193,7 @@ export function ConfidantInteractionModal({ isOpen, onClose, confidant }: Props)
         <div>
           <motion.div key={stage} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.16 }} className="space-y-4">
             {(stage === 'input' || stage === 'result') && (
-              <Lead title={confidant.name}>《{card?.name}》{confidant.orientation === 'reversed' ? '逆位' : '正位'} · Lv.{confidant.intimacy} · 每日一次</Lead>
+              <Lead title={confidant.name}>《{card && cardNameOf(card)}》{confidant.orientation === 'reversed' ? '逆位' : '正位'} · Lv.{confidant.intimacy} · 每日一次</Lead>
             )}
 
             {stage === 'input' && (
@@ -210,7 +210,7 @@ export function ConfidantInteractionModal({ isOpen, onClose, confidant }: Props)
                     rows={6}
                     maxLength={400}
                     disabled={alreadyToday}
-                    placeholder="可以很具体——一起吃了什么饭、聊了什么话题、Ta 说了一句让你印象深刻的话…… 也可以写下一次小小的矛盾。"
+                    placeholder="可以很具体——一起吃了什么饭、聊了什么话题、Ta 说了一句让你印象深刻的话……也可以写下一次小小的矛盾。"
                     className="w-full px-4 py-2.5 resize-none disabled:opacity-50"
                   />
                 </Field>

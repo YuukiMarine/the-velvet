@@ -34,8 +34,10 @@ import {
   RELAY_CAPACITY_HINT,
   getProviderConfig,
   type ApiProvider, type ApiProtocol, DEFAULT_PROVIDER, cleanApiKey } from '@/utils/aiProviders';
+import { AIError, saysHint } from '@/utils/aiErrors';
 import { aiFetch, isNativeHost, syncNativeHosts } from '@/utils/aiTransport';
 import { effortFixFromMessage, isEnableThinkingMessage, isLegacyThinkingMessage, isUnsupportedTemperatureMessage, quirksFor, rememberQuirk, thinkingSuffixBase } from '@/utils/aiQuirks';
+import { withNames } from '@/utils/aiNames';
 import { anthropicEndpoint, anthropicHeaders, buildAnthropicBody, mapAnthropicStreamEvent, parseAnthropicResponse } from '@/utils/aiAnthropic';
 import { hostOf as diagHostOf, patchAIDiag, recordAIDiag, usageFromResponse } from '@/utils/aiDiagnostics';
 
@@ -166,6 +168,7 @@ const DEFAULT_TIMEOUT_MS = 90_000;
  */
 const THINKING_TIMEOUT_MS = 300_000;
 /** 加倍预算之后还是只有思维链没有正文：给用户一句能懂的话，而不是"已在自动重试" */
+// @copy
 const THINK_EXHAUSTED_MSG = '模型把预算全花在思考上了，加大预算重来一次也没写出正文。换个更快的模型，或稍后再试。';
 
 /**
@@ -389,9 +392,10 @@ function setupAbort(opts: ChatOptions): AbortBundle {
   };
 }
 
+// @copy
 function timeoutError(timeoutMs: number): Error {
   const secs = Math.round((timeoutMs > 0 ? timeoutMs : DEFAULT_TIMEOUT_MS) / 1000);
-  return new Error(`AI 请求超时（${secs}秒），请检查网络或更换更快的模型`);
+  return new AIError('timeout', `AI 请求超时（${secs}秒），请检查网络或更换更快的模型`);
 }
 
 /** HTTP 层失败：带状态码与 Retry-After（毫秒），调用方可据此退避（紧急修复 #3：Kimi 429） */
@@ -441,7 +445,7 @@ async function toHttpError(resp: Response, provider?: ApiProvider, requestUrl?: 
 }
 
 /** 被服务商内容审核拦下的错：换参数重发没用（同样的内容还会被拦），别走中转站的去字段重发 */
-const isModerationError = (e: unknown): boolean => e instanceof Error && e.message.includes(MODERATION_HINT);
+const isModerationError = (e: unknown): boolean => saysHint(e, MODERATION_HINT);
 
 /**
  * 发一次 /chat/completions，顺手记诊断（成功 / HTTP 错误 / 连不上）。非 2xx 抛 toHttpError 的结果。
@@ -525,7 +529,7 @@ function buildRequestBody(
   const quirks = quirksFor(cfg.baseUrl, cfg.model);
   const relaySafe = !!opts.relaySafe || !!quirks.relaySafe;
   // 中转站把「-thinking」版本改写成新模型不认的旧式思考参数：撞过就去掉后缀发同一个模型（第 16 批）
-  const body: Record<string, unknown> = { model: quirks.sendAs ?? cfg.model, messages, stream };
+  const body: Record<string, unknown> = { model: quirks.sendAs ?? cfg.model, messages: withNames(messages), stream };
   if (opts.jsonMode && cfg.provider && JSON_MODE_PROVIDERS.has(cfg.provider) && !relaySafe) {
     body.response_format = { type: 'json_object' };
   }
@@ -649,7 +653,7 @@ function isOverBudgetError(e: unknown): boolean {
  * 中转站这个模型临时没上游（「No available resources」「上游负载已饱和」）：aiClient 已经隔一下重试过一次，
  * 上层别再换路 / 重开 / 分头补（第 14 批：一次召唤 Persona 能对着没资源的模型撞出三十多发）。
  */
-export const isRelayCapacityError = (e: unknown): boolean => e instanceof Error && e.message.includes(RELAY_CAPACITY_HINT);
+export const isRelayCapacityError = (e: unknown): boolean => saysHint(e, RELAY_CAPACITY_HINT);
 
 /** 一个字都没收到的 5xx（中转站「No available resources」、网关 502/503/504）：隔一下再试一次 */
 function isRetryable5xx(e: unknown): boolean {
@@ -844,15 +848,15 @@ async function chatCompleteOnce(
     const salvaged = typeof reasoning === 'string' ? salvageJsonFromReasoning(reasoning) : null;
     if (salvaged) return salvaged;
     if (!fr && typeof reasoning === 'string' && reasoning.trim()) {
+      // @copy
       throw markEmptyLength(new Error(
         '模型把预算全花在思考上了，正文一个字没写（连接在思考中途断开）——已在自动加大预算重试',
       ));
     }
-    throw new Error(
-      fr === 'content_filter'
-        ? 'AI 响应被内容审查拦截（finish_reason=content_filter）'
-        : `AI 返回空响应${fr ? `（finish_reason=${fr}）` : ''}，可能被截断或被审查拦截`,
-    );
+    // @copy
+    throw fr === 'content_filter'
+      ? new Error('AI 响应被内容审查拦截（finish_reason=content_filter）')
+      : new AIError('empty', `AI 返回空响应${fr ? `（finish_reason=${fr}）` : ''}，可能被截断或被审查拦截`);
   } catch (e) {
     rethrowAbortAware(e, ab, opts);
   } finally {
@@ -892,7 +896,8 @@ export async function chatCompleteRaw(
     const content = typeof msg.content === 'string' ? msg.content : '';
     const reasoning = typeof msg.reasoning_content === 'string' ? msg.reasoning_content : (typeof msg.reasoning === 'string' ? msg.reasoning : undefined);
     const finish = typeof choice?.finish_reason === 'string' ? choice.finish_reason : '';
-    if (!toolCalls.length && !content.trim()) throw new Error(`AI 返回空响应${finish ? `（finish_reason=${finish}）` : ''}`);
+    // @copy
+    if (!toolCalls.length && !content.trim()) throw new AIError('empty', `AI 返回空响应${finish ? `（finish_reason=${finish}）` : ''}`);
     return { content, toolCalls, reasoning, finish };
   } catch (e) {
     rethrowAbortAware(e, ab, opts);
@@ -925,11 +930,13 @@ export async function chatCompleteMessage(
     const choice = Array.isArray(data?.choices) ? data.choices[0] : undefined;
     if (!choice && data?.error) {
       const detail = typeof data.error === 'string' ? data.error : (typeof data.error?.message === 'string' ? data.error.message : '');
+      // @copy
       throw new Error(`服务商没能生成完整的回复${detail ? `：${detail.slice(0, 160)}` : ''}`);
     }
     const message = choice?.message && typeof choice.message === 'object' ? choice.message as Record<string, unknown> : null;
     const finish = typeof choice?.finish_reason === 'string' ? choice.finish_reason : '';
-    if (!message) throw new Error(`AI 返回空响应${finish ? `（finish_reason=${finish}）` : ''}`);
+    // @copy
+    if (!message) throw new AIError('empty', `AI 返回空响应${finish ? `（finish_reason=${finish}）` : ''}`);
     // data：整包也交回去——有的服务商把来源放在顶层（智谱的 web_search[]、Perplexity 一族的 citations / search_results）
     return { message, finish, data: data as Record<string, unknown> };
   } catch (e) {
@@ -970,10 +977,12 @@ export async function postJsonRaw(
     const t = recordAIDiag({ ...diag, ok: true, status: resp.status, ms: Date.now() - t0 });
     const data = await resp.json().catch(() => null) as Record<string, unknown> | null;
     try { patchAIDiag(t, { ...usageFromResponse(data?.usage), ms: Date.now() - t0 }); } catch { /* */ }
+    // @copy
     if (!data || typeof data !== 'object') throw new Error('AI 返回的不是 JSON');
     const err = data.error as { message?: unknown } | string | null | undefined;
     if (err && !data.output && !data.candidates && !data.content) {
       const detail = typeof err === 'string' ? err : (typeof err.message === 'string' ? err.message : '');
+      // @copy
       throw new Error(`服务商没能生成完整的回复${detail ? `：${detail.slice(0, 160)}` : ''}`);
     }
     return data;
@@ -1072,6 +1081,7 @@ export async function* chatStream(
       if (ab.signal.aborted) { completed = true; return; }
       if (import.meta.env.DEV) console.warn(`[aiClient] 流式第 ${attempt + 1} 发没有正文（reasoning=${outcome.sawReasoning} finish=${outcome.finishReason || '-'}），自动重试`);
     }
+    // @copy
     throw new Error(
       last.sawReasoning
         ? '模型连续三次只吐了思维链、没写正文——多半是连接被中途掐断或服务端异常，稍后再试'
@@ -1198,6 +1208,7 @@ async function* streamOnce(
         } else if (ev.kind === 'stop') {
           sawDone = true; break outer;
         } else if (ev.kind === 'error') {
+          // @copy
           throw new HttpStatusError(`${getHttpStatusHint(ev.status, cfg.provider) || '服务端错误'}（HTTP ${ev.status}）: ${ev.message}`, ev.status);
         }
         continue;
@@ -1210,6 +1221,7 @@ async function* streamOnce(
       // 现在：没出字 → 当 5xx 抛出去（外层隔一下再试一次，还不行就把服务商的原话交给上层）；出过字 → 以 finish_reason=error 收尾
       const errMsg = streamErrorMessage(json);
       if (errMsg !== null) {
+        // @copy
         if (!produced) throw new HttpStatusError(`服务端在生成中途报错: ${errMsg}`, streamErrorStatus(json));
         finishReason = 'error';
         break outer;

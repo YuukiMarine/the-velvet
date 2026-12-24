@@ -92,7 +92,7 @@ export interface DeliveryItem {
   vendor?: string;
 }
 
-/** 厂商的放行指引。系统版本不同叫法会有出入，所以话都说成「大致在哪」 */
+/** 厂商的放行指引。系统版本不同叫法会有出入，所以话都说成「大致在哪」 @copy */
 export function vendorGuide(brand: string): { vendor: string; steps: string[] } {
   const b = (brand || '').toLowerCase();
   if (/xiaomi|redmi|poco/.test(b)) {
@@ -113,6 +113,7 @@ export function vendorGuide(brand: string): { vendor: string; steps: string[] } 
   return { vendor: '', steps: ['应用详情里找「电池」或「耗电管理」：选不限制后台', '系统有「自启动」「后台运行」开关的话，对这个 App 打开', '最近任务里把这个 App 的卡片锁住，免得一键清理把它带走'] };
 }
 
+// @copy
 export function deliveryItems(st: ResidentState): DeliveryItem[] {
   const items: DeliveryItem[] = [
     {

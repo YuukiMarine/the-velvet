@@ -37,6 +37,7 @@ import { springSoft } from '@/utils/motion';
 import type { LedgerParsed } from '@/utils/ledgerParse';
 import type { LedgerDraft } from '@/utils/navigatorLedger';
 import type { AttributeId, LedgerAccount, LedgerEntry, LedgerExpenseType, Settings, SpendWorth } from '@/types';
+import { copyText } from '@/i18n/core';
 
 type Dir = 'expense' | 'income' | 'transfer';
 const DIRS: Array<{ key: Dir; label: string }> = [
@@ -408,7 +409,7 @@ export function EntrySheet({ request, onClose, onDone, onDraft, onRefund, onMana
       await rewardForLedgerEntry(saved, { attribute: draft.attribute, attrPoints: draft.attrPoints, evalWorth: draft.evalWorth });
       const withAsset = saved.direction === 'expense' && !saved.refund && draft.registerAsset && amount >= ASSET_FROM;
       if (withAsset) {
-        await addAsset({ name: saved.note || '新资产', category: 'other', price: amount, purchaseDate: saved.date, status: 'inuse', linkedEntryId: saved.id });
+        await addAsset({ name: saved.note || copyText('新资产'), category: 'other', price: amount, purchaseDate: saved.date, status: 'inuse', linkedEntryId: saved.id });
       }
       const label = draft.direction === 'transfer'
         ? `${draft.channel} → ${draft.toChannel}`

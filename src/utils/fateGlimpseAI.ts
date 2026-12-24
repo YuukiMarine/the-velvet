@@ -11,7 +11,7 @@
  * parseFateGlimpseText 对半截文本也能解析，UI 边收边渲染。
  */
 import { Activity, Attribute, AttributeId, FateGlimpseDay, Settings, TarotOrientation } from '@/types';
-import { TAROT_BY_ID, FORTUNE_META, TarotCardData } from '@/constants/tarot';
+import { TAROT_BY_ID, FORTUNE_META, TarotCardData, cardNameOf } from '@/constants/tarot';
 import { chatStream, getAIConfig, getDeliberateAIConfig } from '@/utils/aiClient';
 import { fallbackConfig, requestHead, type AIRequestData, type StreamOpts } from '@/utils/tarotAI';
 
@@ -201,7 +201,7 @@ export function parseFateGlimpseText(text: string): FateGlimpseAIResult {
   return out;
 }
 
-/** 无 Key / AI 失败时的离线兜底：按七张牌的吉凶与属性构成确定性文案 */
+/** 无 Key / AI 失败时的离线兜底：按七张牌的吉凶与属性构成确定性文案 @copy */
 export function buildOfflineFateGlimpse(
   days: FateGlimpseDay[],
   attrNames: Record<AttributeId, string>,
@@ -224,7 +224,7 @@ export function buildOfflineFateGlimpse(
     : '明暗交织 路在脚下';
 
   const summary = [
-    `七天前，《${firstCard?.name ?? '起始之牌'}》为这段旅程起了头；到今天，《${lastCard?.name ?? '收束之牌'}》把线收在了此刻。`,
+    `七天前，《${firstCard ? cardNameOf(firstCard) : '起始之牌'}》为这段旅程起了头；到今天，《${lastCard ? cardNameOf(lastCard) : '收束之牌'}》把线收在了此刻。`,
     reversed >= 4 ? '这一程走得并不轻省，多数时候你是在与惯性角力。' : '大势尚顺，波折只是间奏。',
     `命运在这七天里反复落在「${domName}」上：它既是你被看见的地方，也是下一步的支点。`,
   ].join('');

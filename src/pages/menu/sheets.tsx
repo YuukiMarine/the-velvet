@@ -46,6 +46,9 @@ const joinGroup = (onCopied: () => void) => {
   }, 1200);
 };
 
+/** 作者的署名写成变量：主题包能换 App 的名字，换不掉是谁做的 */
+const AUTHOR = 'IIInk', AUTHOR_GITHUB = '@YuukiMarine', AUTHOR_BILIBILI = String('@关注阿茗谢谢喵');
+
 /** 关于。有新版本时最上面多一条，点了去 B 站动态（安卓包在那儿发）。寄语逐字保留 */
 export const AboutSheet = ({ open, onClose, originRef }: Props & { originRef?: RefObject<HTMLElement> }) => {
   const upd = useAppUpdate(), [copied, setCopied] = useState(false);
@@ -63,9 +66,9 @@ export const AboutSheet = ({ open, onClose, originRef }: Props & { originRef?: R
         </header>
         <div className="space-y-2">
           {upd.hasUpdate && <Entry fresh href={UPDATE_LINK} face={<Mark name="spark" size={19} />} text={<>有新版本 v{upd.latest}</>} note="去 B 站动态看看" side={go} />}
-          <Entry face={<Mark name="pen" size={18} />} text="IIInk" note="作者" />
-          <Entry href="https://github.com/YuukiMarine" face={<Mark name="star" size={19} />} text="@YuukiMarine" note="GitHub" side={go} />
-          <Entry href="https://space.bilibili.com/15727079" face={<Mark name="tv" size={19} />} text="@关注阿茗谢谢喵" note="Bilibili" side={go} />
+          <Entry face={<Mark name="pen" size={18} />} text={AUTHOR} note="作者" />
+          <Entry href="https://github.com/YuukiMarine" face={<Mark name="star" size={19} />} text={AUTHOR_GITHUB} note="GitHub" side={go} />
+          <Entry href="https://space.bilibili.com/15727079" face={<Mark name="tv" size={19} />} text={AUTHOR_BILIBILI} note="Bilibili" side={go} />
           <Entry onTap={() => joinGroup(() => setCopied(true))} face={<Mark name="pair" size={19} />} text={QQ_GROUP} note="催更 / 内测群" side={go} />
         </div>
         <FormNote>{copied && copyText('没能唤起 QQ，群号已复制，手动搜一下就行')}</FormNote>

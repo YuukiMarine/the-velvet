@@ -24,6 +24,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { AltButton, Chips } from '@/ui/dialog/parts';
 import { LkToastHost, showLkToast } from '@/components/ledger/ui/toast';
 import { IconOrb, IconMask, IconCrescent, IconBolt } from '@/components/battle/warKit';
+import { copyText } from '@/i18n/core';
 
 const ATTR_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
 
@@ -150,7 +151,7 @@ export function ArsenalModal({ open, onClose }: { open: boolean; onClose: () => 
         <div className="min-h-[58vh] space-y-2.5">
           <Chips
             label="装备分类" cols={4} value={section} onPick={setSection}
-            items={([['relic', '遗物', arsenal?.relics], ['myth', '迷思', arsenal?.myths], ['oath', '誓约', arsenal?.oaths], ['chain', '共鸣链', arsenal?.chains]] as const)
+            items={([['relic', copyText('遗物'), arsenal?.relics], ['myth', copyText('迷思'), arsenal?.myths], ['oath', copyText('誓约'), arsenal?.oaths], ['chain', copyText('共鸣链'), arsenal?.chains]] as const)
               .map(([value, name, list]) => ({ value, label: `${name} ${list?.length ?? 0}` }))}
           />
 

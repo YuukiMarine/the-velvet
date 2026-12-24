@@ -17,6 +17,7 @@
  */
 import { P5R, P5_FONT, starPts } from '@/components/p5r/kit';
 import { MarkAt, type MarkName } from '@/ui/Mark';
+import { fitPx } from '@/components/cheer/fit';
 
 export interface TarotFaceProps {
   cardId: string;
@@ -170,7 +171,7 @@ export function P5Face(p: TarotFaceProps) {
           y="267"
           textAnchor="middle"
           fontFamily={P5_FONT}
-          fontSize="19"
+          fontSize={fitPx(p.name, VB_W - 52, 19)}
           fontWeight="900"
           fill={P5R.paper}
           letterSpacing="1"
@@ -268,7 +269,7 @@ export function P4Face(p: TarotFaceProps) {
         y="266"
         textAnchor="middle"
         fontFamily="'Noto Sans SC', 'Microsoft YaHei', sans-serif"
-        fontSize="18"
+        fontSize={fitPx(p.name, VB_W - 68, 18)}
         fontWeight="900"
         fill={P4_FACE_LIGHT}
         letterSpacing="1"

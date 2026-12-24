@@ -48,11 +48,11 @@
 .m5-row { position: relative; display: block; width: 100%; height: calc(var(--u) * 52); padding: 0; background: none; border: 0; transform-origin: 40% 50%; animation: m5-slam .11s calc(.09s + var(--i) * .026s) cubic-bezier(.3, .8, .4, 1) both; transition: height .14s; }
 .m5-in { position: absolute; right: calc(var(--u) * var(--x)); top: 50%; display: block; transform: translateY(-50%) rotate(var(--r)); }
 .m5-word { font-size: calc(var(--u) * var(--s, 39)); }
-.m5-name { display: inline-flex; align-items: center; gap: 6px; position: absolute; left: calc(100% + var(--u) * 7); bottom: calc(var(--u) * 5); white-space: nowrap; padding: 3px 9px; background: #050505; color: #fff; font-size: calc(var(--u) * 13.500); line-height: 1.25; clip-path: polygon(0 10%, 100% 0, 98% 100%, 3% 92%); }
+.m5-name { display: inline-flex; align-items: center; gap: 6px; position: absolute; left: calc(100% + var(--u) * 7); bottom: calc(var(--u) * 5); white-space: nowrap; padding: 3px 9px; background: #050505; color: #fff; font-size: calc(var(--u) * var(--n, 13.5)); line-height: 1.25; clip-path: polygon(0 10%, 100% 0, 98% 100%, 3% 92%); }
 .m5-row[data-on] { height: calc(var(--u) * 78); z-index: 3; }
 .m5-row[data-on] .m5-in { transform: translate(calc(var(--u) * 34), -50%) rotate(-6deg); }
 .m5-row[data-on] .m5-word { --rsm-fg: #dcffd6; animation: m5-pop .2s cubic-bezier(.2, 1.8, .4, 1); }
-.m5-row[data-on] .m5-name { background: #fff; color: #050505; font-size: calc(var(--u) * 15); left: calc(100% - var(--u) * 34); bottom: calc(var(--u) * -20); }
+.m5-row[data-on] .m5-name { background: #fff; color: #050505; font-size: calc(var(--u) * var(--n, 15)); left: calc(100% - var(--u) * 34); bottom: calc(var(--u) * -20); }
 .m5-fang { position: absolute; z-index: -1; inset: calc(var(--u) * 5) calc(var(--u) * -46) calc(var(--u) * 2) calc(var(--u) * -28); background: var(--m5-lit, #ff1020); clip-path: polygon(0 84%, 20% 12%, 100% 6%, 74% 62%, 30% 100%); animation: m5-fang .2s cubic-bezier(.2, 1.7, .4, 1) both; }
 .m5-fang2 { inset: calc(var(--u) * 12) calc(var(--u) * -58) calc(var(--u) * 8) calc(var(--u) * 40); background: #18f0e4; clip-path: polygon(0 40%, 100% 0, 80% 70%, 34% 100%); animation-delay: .04s; }
 

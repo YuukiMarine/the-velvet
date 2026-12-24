@@ -5,6 +5,7 @@
  * 奖励用确定的事件 id（pact-<id>-…），同一台设备重复对账也不会重复加。
  */
 import type { CoopPact, Todo } from '@/types';
+import { copyText } from '@/i18n/core';
 
 /** 同一天两人都完成 */
 export const PACT_SYNC_DELTA = 1;
@@ -38,6 +39,7 @@ export const myTitle = (p: CoopPact, me: string): string =>
   p.mode === 'same' || sideOf(p, me) === 'from' ? p.titleFrom : (p.titleTo || p.titleFrom);
 export const theirTitle = (p: CoopPact, me: string): string =>
   p.mode === 'same' || sideOf(p, me) === 'to' ? p.titleFrom : (p.titleTo || p.titleFrom);
+// @copy
 export const partnerNameOf = (p: CoopPact): string =>
   p.otherProfile?.nickname || p.otherProfile?.userId || '好友';
 
@@ -101,6 +103,7 @@ export interface PactAward { eventId: string; delta: number; reason: string }
 /**
  * 这份约定到目前为止应得的全部亲密度奖励（只给在线同伴用；普通好友不涨亲密度）。
  * 事件 id 固定：同一天 / 同一段连续 / 同一次到期，只会被记一次。
+ * @copy
  */
 export function pactAwards(p: CoopPact, today: string, titleForReason: string): PactAward[] {
   const out: PactAward[] = [];
@@ -161,16 +164,17 @@ export const isPactLive = (p: CoopPact): boolean => p.status === 'active' || p.s
 
 /** 和这位好友的约定今天怎么样了，一句话 + 色调（羁绊卡标记、名片选项卡、详情页快捷入口共用）。没有约定返回 null */
 export type PactTone = 'hot' | 'warm' | 'plain' | 'done';
-export function pactStatusWith(p: CoopPact, partnerId: string, today: string): { text: string; tone: PactTone } {
+export interface PactStatus { text: string; tone: PactTone; /** 自己就说得清，前面不用再加「一起进步」 */ plain?: boolean }
+export function pactStatusWith(p: CoopPact, partnerId: string, today: string): PactStatus {
   if (p.status === 'pending') {
-    return p.toId === partnerId ? { text: '等回应', tone: 'plain' } : { text: '待回应', tone: 'hot' };
+    return p.toId === partnerId ? { text: copyText('等回应'), tone: 'plain' } : { text: copyText('待回应'), tone: 'hot' };
   }
   const me = p.fromId === partnerId ? p.toId : p.fromId;
   const v = pactTodayView(p, me, today);
-  if (!v.mineDone && v.nudgedMe) return { text: 'Ta 催你了', tone: 'hot' };
-  if (!v.mineDone) return { text: '还差你', tone: v.theirsDone ? 'warm' : 'plain' };
-  if (!v.theirsDone) return { text: 'Ta 还没完成', tone: 'plain' };
-  return { text: '今天已同步', tone: 'done' };
+  if (!v.mineDone && v.nudgedMe) return { text: copyText('Ta 催你了'), tone: 'hot', plain: true };
+  if (!v.mineDone) return { text: copyText('还差你'), tone: v.theirsDone ? 'warm' : 'plain' };
+  if (!v.theirsDone) return { text: copyText('Ta 还没完成'), tone: 'plain' };
+  return { text: copyText('今天已同步'), tone: 'done', plain: true };
 }
 
 /**

@@ -39,6 +39,8 @@ import { SheetModal } from '@/components/SheetModal';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DangerButton, FormError } from '@/ui/dialog/parts';
 import { agoText } from '@/utils/ago';
+import { copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 
 const ATTR_ORDER: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
 const DEFAULT_ATTR_LABELS: Record<AttributeId, string> = {
@@ -196,7 +198,7 @@ export function OnlineConfidantProfileCard({
     }
   };
 
-  const name = profile?.nickname || profile?.userId || '未命名客人';
+  const name = profile?.nickname || profile?.userId || copyText('未命名客人');
   const initial = (profile?.nickname?.[0] || profile?.userId?.[0] || '?').toUpperCase();
 
   // 底部两个按钮，各自带一行小字。平时祈愿是主按钮；对方发来提议时换成 COOP。
@@ -452,22 +454,22 @@ function buildRadarData(profile: CloudProfile | null): {
 
 function formatReset(next: Date): string {
   const diff = next.getTime() - Date.now();
-  if (diff <= 0) return '凌晨 4 点';
+  if (diff <= 0) return copyText('凌晨 4 点');
   const h = Math.floor(diff / 3600_000);
   const m = Math.floor((diff % 3600_000) / 60_000);
-  if (h > 0) return `${h} 小时后`;
-  if (m > 0) return `${m} 分钟后`;
-  return '马上';
+  if (h > 0) return copyFill('{0} 小时后', h);
+  if (m > 0) return copyFill('{0} 分钟后', m);
+  return copyText('马上');
 }
 
 /** 冷却还剩多久：一天以内写到几点（今天 / 明天 HH:mm 后），更久写「还要 N 天」 */
 function formatCooldownLeft(until: Date): string {
   const ms = until.getTime() - Date.now();
-  if (!Number.isFinite(ms) || ms <= 0) return '马上就能再试';
+  if (!Number.isFinite(ms) || ms <= 0) return copyText('马上就能再试');
   const hm = `${String(until.getHours()).padStart(2, '0')}:${String(until.getMinutes()).padStart(2, '0')}`;
   if (ms < 86400000) {
     const sameDay = new Date().toDateString() === until.toDateString();
-    return `${sameDay ? '今天' : '明天'} ${hm} 后可重试`;
+    return copyFill(sameDay ? '今天 {0} 后可重试' : '明天 {0} 后可重试', hm);
   }
-  return `还要 ${Math.ceil(ms / 86400000)} 天 · ${until.getMonth() + 1}/${until.getDate()} ${hm} 后`;
+  return copyFill('还要 {0} 天 · {1} 后', Math.ceil(ms / 86400000), `${until.getMonth() + 1}/${until.getDate()} ${hm}`);
 }

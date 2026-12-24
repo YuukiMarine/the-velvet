@@ -21,6 +21,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { copyFill } from '@/i18n/source';
 import { PactAcceptModal, PactProposeModal, PactShell, describePactTerms } from './PactModals';
 import { usePactStatus } from './PactTag';
+import { copyText } from '@/i18n/core';
 
 const MAIN = 'mt-4 w-full rounded-xl bg-primary py-3 font-bold text-white disabled:opacity-40';
 const md = (k: string) => { const d = new Date(`${k}T12:00:00`); return `${d.getMonth() + 1}月${d.getDate()}日`; };
@@ -102,7 +103,7 @@ export function PactPanel({ partnerId, partnerName, isConfidant, surface = 'defa
         {pact.mode === 'same' && <p className={lead}>「{pact.titleFrom}」</p>}
         <p className={sub}>{progress}</p>
         <div className="vf-group mt-3 !py-1.5">
-          {side('你', myTitle(pact, me), v.mineDone)}
+          {side(copyText('你'), myTitle(pact, me), v.mineDone)}
           {side(partnerName, theirTitle(pact, me), v.theirsDone)}
         </div>
         {v.nudgedMe && !v.mineDone && <p className="mt-3 text-[14px] font-black">{partnerName} 今天催你了</p>}

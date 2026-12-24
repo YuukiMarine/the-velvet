@@ -109,8 +109,8 @@ const Tiers = ({ ai }: { ai: AIService }) => {
   const { settings, updateSettings, provider } = ai, at = getProviderConfig(provider), fast = liveModelOf(settings, provider), pick = (m: ModelPickerMode) => () => ai.setModelPicker(m);
   const from = (pv: typeof settings.visionProvider, model: string) => `${getProviderConfig(pv ?? provider).label} · ${model}`;
   const digest: [MarkName, string][] = [
-    ['bolt', fast], ['moon', settings.navigatorModel?.trim() ? effectiveModelName(settings.navigatorModel) : '跟随'],
-    ['eye', settings.visionModel?.trim() ? effectiveModelName(settings.visionModel) : '未启用'], ['mic', settings.audioModel?.trim() || '未启用'],
+    ['bolt', fast], ['moon', settings.navigatorModel?.trim() ? effectiveModelName(settings.navigatorModel) : copyText('跟随')],
+    ['eye', settings.visionModel?.trim() ? effectiveModelName(settings.visionModel) : copyText('未启用')], ['mic', settings.audioModel?.trim() || copyText('未启用')],
   ];
   return (
     <Card title="模型" index={1}>

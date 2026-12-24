@@ -7,6 +7,7 @@ import { useAppStore } from '@/store';
 import type { AttributeId, Skill } from '@/types';
 import { Chips, DangerButton, Field, FormError, SheetActions } from '@/ui/dialog/parts';
 import { ATTRIBUTE_IDS } from '@/utils/attributeLevelTitles';
+import { skillNameOf } from '@/utils/builtinText';
 
 interface Draft { name: string; attribute: AttributeId; level: number; mult: number }
 
@@ -17,7 +18,7 @@ export const SkillForm = ({ open, skill, attr, onClose, onDelete }: { open: bool
   const now = open ? skill?.id ?? 'new' : null, [was, setWas] = useState<string | null>(null), [target, setTarget] = useState<Skill | null>(null);
   if (now !== was) {
     setWas(now);
-    if (now) { setTarget(skill); setError(null); setD(skill ? { name: skill.name, attribute: skill.requiredAttribute, level: skill.requiredLevel, mult: skill.bonusMultiplier || 1.2 } : { name: '', attribute: attr, level: 2, mult: 1.2 }); }
+    if (now) { setTarget(skill); setError(null); setD(skill ? { name: skillNameOf(skill), attribute: skill.requiredAttribute, level: skill.requiredLevel, mult: skill.bonusMultiplier || 1.2 } : { name: '', attribute: attr, level: 2, mult: 1.2 }); }
   }
   const set = (patch: Partial<Draft>) => { setD((x) => ({ ...x, ...patch })); setError(null); };
 
@@ -26,7 +27,7 @@ export const SkillForm = ({ open, skill, attr, onClose, onDelete }: { open: bool
     const name = d.name.trim();
     if (!name) return setError('给技能起个名字');
     if (own && d.level <= 1) return setError('技能开启等级不能为1级，请设置2级或以上');
-    if (!own) await update(target.id, { name });
+    if (!own) await update(target.id, { name: name === skillNameOf(target) ? target.name : name });
     else {
       const body = { name, description: effect, requiredAttribute: d.attribute, requiredLevel: d.level, bonusMultiplier: Math.min(3, Math.max(1, d.mult)) };
       if (target) await update(target.id, body); else await add({ id: `custom_${Date.now()}`, ...body });

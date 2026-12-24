@@ -46,7 +46,7 @@ export function useWallet() {
   return {
     $, cycle, hasBudget, lim, spent, left, total, days,
     /** 不是一个整自然月的，页面上的「本月…」改口叫「本期…」 */
-    per: cycle.monthly ? '本月' : '本期',
+    monthly: !!cycle.monthly,
     over: hasBudget && left < 0,
     /** 这一期过去了几成（没设预算时拿它当刻度） */
     passed: Math.min(1, (dayDiff(cycle.start, today) + 1) / (dayDiff(cycle.start, cycle.end) + 1)),
@@ -64,6 +64,7 @@ export function useWallet() {
       await s.setNoSpendToday(on);
       if (!on) return;
       const r = periodRecap(entries, cycle, budget, [...noSpend, today]);
+      // @copy
       showLkToast({ icon: 'okc', text: r.tracked ? '记下了：今天没花钱，也算记过账' : `记下了：今天没花钱，也算记过账（本期 ${r.days} / ${r.terms.minDays} 天）` });
     },
   };

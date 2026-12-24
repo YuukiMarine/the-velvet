@@ -63,14 +63,17 @@ export function trialDraftFromAction(
   };
 }
 
+// @copy
 const whatOf = (d: Pick<StartTrialDraft, 'label'>): string => d.label.trim() || '专注';
 /** 连着开的场数；正计时、只开一场都是 1 */
 export const roundsOf = (d: Pick<StartTrialDraft, 'mode' | 'rounds'>): number => (d.mode === 'stopwatch' ? 1 : clampRounds(d.rounds ?? 1));
+// @copy
 const spanOf = (d: Pick<StartTrialDraft, 'mode' | 'minutes' | 'rounds'>): string =>
   (d.mode === 'stopwatch' ? '正计时' : roundsOf(d) > 1 ? `连着 ${roundsOf(d)} 场、每场 ${fmtMinutes(d.minutes)}` : fmtMinutes(d.minutes));
+// @copy
 const placeOf = (d: Pick<StartTrialDraft, 'attribute' | 'more'>, attrName: (id: AttributeId) => string): string => `记在${attrsOf(d).map(attrName).join('、')}`;
 
-/** 确认卡上的几行（头两行也进卡片实录给模型看）。fined：没走满会从哪一项扣 1 点（不扣是空，见 trialRun.fineIfStarted） */
+/** 确认卡上的几行（头两行也进卡片实录给模型看）。fined：没走满会从哪一项扣 1 点（不扣是空，见 trialRun.fineIfStarted） @copy */
 export function trialPreviewLines(d: StartTrialDraft, attrName: (id: AttributeId) => string, todoTitle?: string, fined = ''): string[] {
   return [
     `「${whatOf(d)}」`,
@@ -88,13 +91,13 @@ export function trialPreviewLines(d: StartTrialDraft, attrName: (id: AttributeId
 export const trialDraftLine = (d: StartTrialDraft, attrName: (id: AttributeId) => string, fined = ''): string =>
   `- 开一场逆境试炼（专注计时）「${whatOf(d)}」：${spanOf(d)}，${placeOf(d, attrName)}（确认后才开始计时${fined ? `；他自己开了「没走满扣 1 点」，会从${fined}扣` : ''}）`;
 
-/** 开成了的回执（中性事实，口吻交给人格自己的回复） */
+/** 开成了的回执（中性事实，口吻交给人格自己的回复） @copy */
 export const trialReceipt = (d: StartTrialDraft, attrName: (id: AttributeId) => string, fined = ''): string =>
   (d.mode === 'stopwatch'
     ? `开始计时了：「${whatOf(d)}」正计时，${placeOf(d, attrName)}。满 ${TRIAL_STOPWATCH_PASS_MIN} 分钟算通过，收工去试炼页。`
     : `开始计时了：「${whatOf(d)}」${spanOf(d)}，${placeOf(d, attrName)}。${roundsOf(d) > 1 ? '每场到点会提醒，歇完自动接着下一场。' : '到点会提醒，走满才算通过。'}${fined ? `没走满扣 1 点${fined}。` : ''}`);
 
-/** 已经有一场在走、这张卡没有另开 */
+/** 已经有一场在走、这张卡没有另开 @copy */
 export const trialBusyReceipt = (run: Pick<TrialRun, 'label'>): string =>
   `已经有一场试炼在走了（「${run.label.trim() || '专注'}」），这次没有另开。`;
 

@@ -70,6 +70,7 @@ export const tableLabel = (table: string): string => copyText(BACKUP_TABLE_KEYS.
 /**
  * 把一段文字认成备份：账号页选进文件先看一眼封面、导入前再核一遍，走的都是这一处。
  * 认不出来就抛错说清楚哪里不对，这一步还没碰本机数据。
+ * @copy
  */
 export const parseBackup = (text: string): Record<string, unknown> => {
   // 去掉开头的 BOM（iOS 和一些编辑器会插）、混进来的 NUL（「另存为」、文件往返会带）、两端空白（分享面板 / 剪贴板）

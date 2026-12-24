@@ -224,7 +224,7 @@ export const hpFromAttackLog = (hpMax: number, attacks: CoopAttack[]): number =>
 const fetchFreshShadow = async (id: string): Promise<CoopShadow> =>
   mapCoopShadow(await pb!.collection('coop_shadows').getOne(id, { requestKey: null }));
 
-/** 出手前的门槛：以服务器上的最新记录为准，不信本机缓存（对方可能已经击杀，或它已经撤退） */
+/** 出手前的门槛：以服务器上的最新记录为准，不信本机缓存（对方可能已经击杀，或它已经撤退） @copy */
 function assertStillBattling(fresh: CoopShadow, now: Date): void {
   if (fresh.status === 'defeated') throw new Error('这只羁绊之影已经被封印了，刷新看看结算');
   if (fresh.status === 'retreated' || now.getTime() >= fresh.expiresAt.getTime()) throw new Error('这只羁绊之影已经撤退了');
@@ -321,6 +321,7 @@ export function shadowSlotId(bondId: string, slot: number): string {
  *
  * hp_max 由双方属性等级之和分档（见 computeShadowHpMax）；spawn 时不一定能拿到对方的属性，
  * 用 bond.otherProfile.totalLv + 我方的 totalLv。
+ * @copy
  */
 export const spawnCoopShadow = async (
   bond: CoopBond,
@@ -448,6 +449,7 @@ export const maybeSpawnForBonds = async (
  * - 如果自己已经识破过了 → 幂等（静默返回当前记录）
  * - 识破后同时发通知给对方（让对方的红点更新）
  * - 双方都识破后，攻击路径才会真正可用（由前端面板判定）
+ * @copy
  */
 export const identifyShadow = async (shadow: CoopShadow): Promise<CoopShadow> => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
@@ -559,6 +561,7 @@ function tickBuffs(prev: SharedBuffs): SharedBuffs {
  *   4. 通知对方（coop_shadow_attacked 或 coop_shadow_defeated）
  *
  * 失败抛错；上层展示 toast + 不回滚本地 battleState（因为攻击记录是否落盘未知）。
+ * @copy
  */
 export const attackCoopShadow = async (input: AttackInput): Promise<AttackResult> => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
@@ -707,6 +710,7 @@ export const attackCoopShadow = async (input: AttackInput): Promise<AttackResult
 /**
  * 把已过期但还是 active 的 shadow 转成 retreated。
  * 两个客户端都会 try 写一次；PB 没事务，以最后写入为准。
+ * @copy
  */
 export const retreatExpiredShadow = async (shadow: CoopShadow): Promise<CoopShadow> => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
@@ -771,6 +775,7 @@ export interface AllOutAttackResult {
  *   - 不吃共鸣、不吃弱点加成（已经是一次大招）；不重置 COMBO
  *   - **不占用当日回合数** —— coop_attacks 用 day='allout' 绕开唯一索引
  *   - 用完就把 all_out_by_{a|b} 翻成 true（一位玩家对一只 Boss 只能一次）
+ * @copy
  */
 export const allOutAttack = async (input: AllOutAttackInput): Promise<AllOutAttackResult> => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
@@ -798,6 +803,7 @@ export const allOutAttack = async (input: AllOutAttackInput): Promise<AllOutAtta
     persona_id: input.personaId,
     persona_name: input.personaName,
     skill_kind: 'attack_boost',
+    // @keep
     skill_name: '总攻击 · ALL-OUT',
     damage_raw: damage,
     damage_final: damage,
@@ -842,6 +848,7 @@ export const allOutAttack = async (input: AllOutAttackInput): Promise<AllOutAtta
         resonance_bonus: false,
         weakness_bonus: false,
         persona_name: input.personaName,
+        // @keep
         skill_name: '总攻击 · ALL-OUT',
         all_out: true,
         hp_remaining: hpAfter,

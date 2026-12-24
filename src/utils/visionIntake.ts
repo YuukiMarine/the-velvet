@@ -14,8 +14,8 @@ import type { Settings, AttributeId } from '@/types';
 import { chatComplete, getVisionAIConfig } from '@/utils/aiClient';
 import { extractJSONArray } from '@/utils/aiJson';
 
-/** 视觉档未配置时抛这个特征错误，调用方据 message 提示去设置 */
-export const VISION_UNCONFIGURED = '还没配「视觉」模型——去 设置 → AI 服务 → 视觉 档选一个能看图的模型';
+/** 视觉档未配置时抛的那句话 @copy */
+const VISION_UNCONFIGURED = '还没配「视觉」模型——去 设置 → AI 服务 → 视觉 档选一个能看图的模型';
 
 const visionCfgOrThrow = (settings: Settings) => {
   const cfg = getVisionAIConfig(settings);
@@ -69,6 +69,7 @@ export const DESCRIBE_CONCURRENCY = 3;
  * 逐张转述、**允许个别失败**（第 38 批 d · 聊天多图）：一次发六张，一张超时不该让另外五张白读。
  * 同时最多 limit 张在路上；每读完一张回调一次 onEach（调用方拿它当心跳）。
  * 未配视觉档仍然直接抛 VISION_UNCONFIGURED；被取消（signal）时每一张都算失败，调用方按自己的代数收场。
+ * @copy
  */
 export async function describeImagesSettled(
   dataUrls: string[],

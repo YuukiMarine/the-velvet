@@ -486,6 +486,7 @@ export async function buildYearRecap(year: number, settings: Settings, now: Date
 /**
  * 没有信的年度存档用的正文（第 38 批 c）：没配 AI 服务、或者信没写成时，开场的数字也能单独存进归档。
  * 只把开场上的数字排成一段，不编任何评价；全在本机拼，不调 AI。
+ * @copy
  */
 export function composeLocalYearLetter(r: YearRecap): string {
   const md = (k: string) => { const d = noonOf(k); return `${d.getMonth() + 1}月${d.getDate()}日`; };
@@ -537,5 +538,5 @@ export function composeLocalYearLetter(r: YearRecap): string {
   return out.join('\n');
 }
 
-/** 没有信的年度存档：风格那一栏记成这个 */
+/** 没有信的年度存档：风格那一栏记成这个 @copy */
 export const LOCAL_RECAP_PRESET = { id: LOCAL_RECAP_ID, name: '只存了开场' } as const;

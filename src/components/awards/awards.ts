@@ -6,6 +6,7 @@ import { t } from '@/i18n/core';
 import type { CopyKey } from '@/i18n/zh-CN';
 import type { Achievement } from '@/types';
 import type { DeedCounter } from '@/utils/achievements';
+import { awardTitleOf, awardWhyOf } from '@/utils/builtinText';
 
 type Kind = Achievement['condition']['type'];
 
@@ -30,7 +31,7 @@ export const toAward = (a: Achievement, count: DeedCounter, names: Record<string
   const c = a.condition, goal = Math.max(1, c.value), masked = HIDDEN_ACHIEVEMENT_IDS.has(a.id) && !a.unlocked;
   return {
     a, goal, masked, n: a.unlocked ? goal : Math.min(count(c), goal),
-    title: masked ? '？？？' : a.title, why: masked ? t('award.hidden') : a.description, icon: masked ? '❓' : a.icon,
+    title: masked ? '？？？' : awardTitleOf(a), why: masked ? t('award.hidden') : awardWhyOf(a, names), icon: masked ? '❓' : a.icon,
     kind: masked ? t('award.kind.hidden') : c.type === 'attribute_level' ? names[c.attribute ?? ''] ?? t('award.kind.points') : t(KIND[c.type]),
   };
 };

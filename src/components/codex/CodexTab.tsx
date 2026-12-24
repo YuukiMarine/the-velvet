@@ -11,8 +11,8 @@ import { TarotCardSVG } from '@/components/astrology/TarotCardSVG';
 import { AwardWall, type Hang } from '@/components/awards/AwardWall';
 import { Plate } from '@/components/awards/Plate';
 import { PaneTabs } from '@/components/todo/PaneHead';
-import { MAJOR_ARCANA, TAROT_BY_ID } from '@/constants/tarot';
-import { t, useCopyVersion } from '@/i18n/core';
+import { MAJOR_ARCANA, TAROT_BY_ID, cardNameOf } from '@/constants/tarot';
+import { t, useCopyVersion, copyText } from '@/i18n/core';
 import type { CopyKey } from '@/i18n/zh-CN';
 import { toLocalDateKey } from '@/store';
 import { Chips, MiniTag } from '@/ui/dialog/parts';
@@ -46,9 +46,9 @@ const TarotBook = ({ col }: { col: TarotCollection }) => {
         {MAJOR_ARCANA.map((card) => {
           const e = col.entries.get(card.id), any = !!(e?.upright.count || e?.reversed.count);
           return (
-            <button key={card.id} type="button" className="kx-card" data-got={any || undefined} aria-label={any ? card.name : `${card.name}，${t('codex.none')}`} onClick={() => { triggerNavFeedback(); setOpenId(card.id); }}>
+            <button key={card.id} type="button" className="kx-card" data-got={any || undefined} aria-label={any ? cardNameOf(card) : `${cardNameOf(card)}，${t('codex.none')}`} onClick={() => { triggerNavFeedback(); setOpenId(card.id); }}>
               <span className="kx-pic"><TarotCardSVG card={card} orientation="upright" width={68} staticCard showOrientationTag={false} />{!any && card.roman && <i>{card.roman}</i>}</span>
-              <b>{card.name}</b>
+              <b>{cardNameOf(card)}</b>
               <span className="kx-sides">
                 {([['codex.up', e?.upright.count], ['codex.rev', e?.reversed.count]] as const).map(([k, n]) => <small key={k} data-on={n ? '' : undefined}>{t(k)}{n ? ` ${n}` : ''}</small>)}
               </span>
@@ -67,18 +67,18 @@ const SeasonFlipView = ({ mark, open, onClose, today }: { mark: CollectedMark | 
   const status = mark.collected ? t('codex.day.got', { date: (mark.collectedAt ?? mark.date).slice(0, 10) }) : mark.date === today ? t('codex.day.today') : mark.date < today ? t('codex.day.missed') : t('codex.day.ahead', { date: day });
   return (
     <FlipCardView
-      open={open} onClose={onClose} label={`${mark.name} · ${t('codex.season')}`} resetKey={mark.key} hint="点一下或左右拖动翻面 · 背面是小注"
+      open={open} onClose={onClose} label={`${copyText(mark.name)} · ${t('codex.season')}`} resetKey={mark.key} hint="点一下或左右拖动翻面 · 背面是小注"
       front={(w) => <SeasonCardSVG mark={mark} collected={mark.collected} width={w} />}
       back={() => (
         <FlipBackPanel>
           <div className="flex items-baseline justify-between gap-2">
             <div>
-              <div className="text-[24px] font-black leading-none">{mark.name}</div>
+              <div className="text-[24px] font-black leading-none">{copyText(mark.name)}</div>
               <div className="mt-1 text-[11px] font-bold tracking-[0.2em] opacity-60">{seasonCardEn(mark).toUpperCase()}</div>
             </div>
             <div className="text-[12px] font-black opacity-50">{t(mark.kind === 'term' ? 'codex.term' : 'codex.feast')} · {day}</div>
           </div>
-          <p className="mt-5 text-[15px] font-bold leading-relaxed">{mark.note}</p>
+          <p className="mt-5 text-[15px] font-bold leading-relaxed">{copyText(mark.note)}</p>
           <div className="mt-5 border-t border-black/10 pt-3 text-[12px] font-bold opacity-70">{status}</div>
         </FlipBackPanel>
       )}
@@ -104,7 +104,7 @@ const SeasonBook = ({ col, year, today }: { col: SeasonCollection; year: number;
         {pages.map((p) => (
           <div key={p.key} data-season-page={p.key}>
             {p.marks.map((m) => (
-              <button key={m.key} type="button" aria-label={m.collected ? m.name : `${m.name}，${t('codex.none')}`} onClick={() => { triggerNavFeedback(); setOpenKey(m.key); }}><SeasonCardSVG mark={m} collected={m.collected} /></button>
+              <button key={m.key} type="button" aria-label={m.collected ? copyText(m.name) : `${copyText(m.name)}，${t('codex.none')}`} onClick={() => { triggerNavFeedback(); setOpenKey(m.key); }}><SeasonCardSVG mark={m} collected={m.collected} /></button>
             ))}
           </div>
         ))}
@@ -119,18 +119,19 @@ const SeasonBook = ({ col, year, today }: { col: SeasonCollection; year: number;
 export const CodexTab = () => {
   const [book, setBook] = useState<Book>('tarot'), tarot = useTarotCollection(), season = useSeasonCollection();
   const today = toLocalDateKey(new Date()), [year, setYear] = useState(Number(today.slice(0, 4)));
-  useCopyVersion();
+  const version = useCopyVersion();
   const marks = useMemo(() => season.marksOf(year), [season, year]);
   const names: [string, string] = [t('codex.got'), t('award.all')], wall = useUiChannel() === 'p5', have = marks.filter((m) => m.collected), done = book === 'tarot' ? tarot.majorCollected : have.length;
   const years = book === 'season' && season.years.length > 1 && <PaneTabs label="看哪一年" value={String(year)} onPick={(y) => setYear(Number(y))} items={season.years.slice(0, 3).map((y) => ({ id: String(y), label: String(y) }))} />;
   // 红频道墙上挂最近收到的五张
   const hang = useMemo((): Hang[] => {
+    void version; // 换了主题包，名字要重取
     const since = (id: string) => { const e = tarot.entries.get(id); return [e?.upright.first, e?.reversed.first].filter(Boolean).sort().pop() ?? ''; };
     const last = book === 'tarot'
-      ? MAJOR_ARCANA.filter((c) => since(c.id)).sort((a, b) => (since(a.id) < since(b.id) ? 1 : -1)).map((c) => ({ key: c.id, card: c.roman ?? c.name }))
-      : marks.filter((m) => m.collected).sort((a, b) => ((a.collectedAt ?? a.date) < (b.collectedAt ?? b.date) ? 1 : -1)).map((m) => ({ key: m.key, card: m.name }));
+      ? MAJOR_ARCANA.filter((c) => since(c.id)).sort((a, b) => (since(a.id) < since(b.id) ? 1 : -1)).map((c) => ({ key: c.id, card: c.roman ?? cardNameOf(c) }))
+      : marks.filter((m) => m.collected).sort((a, b) => ((a.collectedAt ?? a.date) < (b.collectedAt ?? b.date) ? 1 : -1)).map((m) => ({ key: m.key, card: copyText(m.name) }));
     return Array.from({ length: 5 }, (_, i): Hang => (last[i] ? { ...last[i], state: 'got' } : { key: `off${i}`, state: 'lock' }));
-  }, [book, marks, tarot]);
+  }, [book, marks, tarot, version]);
   return (
     <div className="space-y-4">
       {wall ? (

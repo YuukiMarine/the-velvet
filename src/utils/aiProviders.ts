@@ -7,6 +7,7 @@ import { aiFetch, hostOfUrl, nativeTransportAvailable } from '@/utils/aiTranspor
 import { recordAIDiag } from '@/utils/aiDiagnostics';
 import { effortFixFromMessage, isEnableThinkingMessage, isLegacyThinkingMessage, isUnsupportedTemperatureMessage, quirksFor, rememberQuirk, thinkingSuffixBase } from '@/utils/aiQuirks';
 import { anthropicEndpoint, anthropicHeaders } from '@/utils/aiAnthropic';
+import { copyTable, copyText } from '@/i18n/core';
 
 export type ApiProvider = 'openai' | 'deepseek' | 'kimi' | 'qwen' | 'gemini' | 'minimax' | 'custom';
 /** 请求协议：OpenAI 兼容（/chat/completions，六家和绝大多数中转站）/ Anthropic Messages（自定义服务商的备用协议） */
@@ -35,7 +36,7 @@ export interface ProviderConfig {
 // models / deprecations 页）。
 // 注意：Kimi 与 MiniMax 的默认 baseUrl 是「国内端点」；用国际平台申请的 Key 请在
 // 「高级选项」里改成 https://api.moonshot.ai/v1 / https://api.minimax.io/v1，
-// 否则区域不匹配会返回 401。
+// 否则区域不匹配会返回 401。 @copy
 export const AI_PROVIDERS: ProviderConfig[] = [
   {
     id: 'openai',
@@ -117,6 +118,7 @@ export interface CustomProviderPreset {
   keyUrl: string;
   hint: string;
 }
+// @copy
 export const CUSTOM_PRESETS: readonly CustomProviderPreset[] = [
   { id: 'siliconflow', name: '硅基流动', baseUrl: 'https://api.siliconflow.cn/v1', protocol: 'openai', keyUrl: 'https://cloud.siliconflow.cn/account/ak', hint: '国内可直连，开源模型多（DeepSeek / Qwen / GLM…）' },
   { id: 'ark', name: '火山方舟', baseUrl: 'https://ark.cn-beijing.volces.com/api/v3', protocol: 'openai', keyUrl: 'https://console.volcengine.com/ark', hint: '豆包等；模型名填方舟里的模型 ID 或接入点 ID' },
@@ -268,18 +270,19 @@ export function isOfficialHost(baseUrl: string): boolean {
  * 服务商的内容安全审核拦截（千问 data_inspection_failed、DeepSeek Content Exists Risk、Kimi「high risk」…）：
  * 都回 400，以前被说成「请求格式有误」，用户以为是自己设置坏了（第 13 轮）。认出来就直说。
  */
-export const MODERATION_HINT = '内容被服务商的安全审核拦下了（不是设置问题）：换个说法或删掉敏感的部分再试';
+export const MODERATION_HINT = copyTable('内容被服务商的安全审核拦下了（不是设置问题）：换个说法或删掉敏感的部分再试');
 export function moderationHint(detail: string): string {
   return /data[_\s-]?inspection|content[_\s-]?exists[_\s-]?risk|content[_\s-]?filter|considered high risk|high[_\s-]?risk|inappropriate content|敏感|违规|安全审核/i.test(detail || '')
-    ? MODERATION_HINT : '';
+    ? copyText(MODERATION_HINT) : '';
 }
 
 /** 中转站对这个模型强开了旧式思考参数，新一代 Claude 不认（第 16 批） */
-export const LEGACY_THINKING_HINT = '中转站给这个模型发了旧式的思考参数，这一代 Claude 不认（不是 Key 或设置的问题）：换成不带「-thinking」的同款模型，或换个模型';
+export const LEGACY_THINKING_HINT = copyTable('中转站给这个模型发了旧式的思考参数，这一代 Claude 不认（不是 Key 或设置的问题）：换成不带「-thinking」的同款模型，或换个模型');
 
 /** 中转站这个模型临时没上游（第 14 批）：aiClient / battleAI 按这句认「别再连撞了」 */
-export const RELAY_CAPACITY_HINT = '中转站这个模型暂时没有可用的上游资源（不是 Key 或设置的问题）：换个模型，或过一会儿再试';
+export const RELAY_CAPACITY_HINT = copyTable('中转站这个模型暂时没有可用的上游资源（不是 Key 或设置的问题）：换个模型，或过一会儿再试');
 
+// @copy
 export function relayHint(detail: string, official = false): string {
   // 官方主机不用中转措辞：DeepSeek 官方 402 的「Insufficient Balance」也会撞上下面的「余额」正则，
   // 被说成「去中转站充值」（第 13 轮用户反馈）；官方落回按状态码 + 厂商的提示（getHttpStatusHint）
@@ -288,9 +291,9 @@ export function relayHint(detail: string, official = false): string {
   if (!d) return '';
   // 中转站给这个模型发了旧式思考参数（「-thinking」版本被改写成 thinking.type=enabled），新一代 Claude 不认（第 16 批）：
   // 带 -thinking 后缀的 aiClient 会自动去掉后缀重发，走到这里说明自动改不了
-  if (isLegacyThinkingMessage(d)) return LEGACY_THINKING_HINT;
+  if (isLegacyThinkingMessage(d)) return copyText(LEGACY_THINKING_HINT);
   // 中转站这个模型临时没上游（如「No available resources, please try again later」）：不是 Key / 设置的问题（第 14 批）
-  if (/no available resources?|无可用资源|上游负载已饱和|负载已饱和|上游.*(繁忙|不可用)|系统繁忙|server is busy|temporarily unavailable|overloaded/i.test(d)) return RELAY_CAPACITY_HINT;
+  if (/no available resources?|无可用资源|上游负载已饱和|负载已饱和|上游.*(繁忙|不可用)|系统繁忙|server is busy|temporarily unavailable|overloaded/i.test(d)) return copyText(RELAY_CAPACITY_HINT);
   if (/无可用渠道|no available channel|no channel|channel not found|无可用的渠道/i.test(d)) return '这把 Key 的分组里没有这个模型：换个模型名（试试「刷新全部模型列表」），或在中转站把令牌换到有它的分组';
   if (/额度|余额|quota|balance|insufficient/i.test(d)) return '额度 / 余额用尽：去中转站充值，或换一个令牌';
   if (/(令牌|token|api[ _-]?key|密钥)/i.test(d) && /(无效|不存在|不可用|invalid|disabled|unavailable|禁用|expired|过期|incorrect|错误)/i.test(d)) return '令牌（Key）无效或已被禁用：回中转站重新复制一个';
@@ -429,6 +432,7 @@ export function isHeaderValueError(e: unknown): boolean {
   return /headers|header value|Invalid value|ISO-8859-1|not a valid HTTP|Invalid name/i.test(e.message);
 }
 
+// @copy
 export async function testAIConnection(opts: {
   provider: ApiProvider;
   apiKey: string;
@@ -658,6 +662,7 @@ function capsOfRow(row: unknown): ModelCaps | null {
  *
  * Gemini 的 id 带 `models/` 前缀，这里剥掉——/chat/completions 要的是裸模型名。
  * 拉不到不是致命错误：调用方保留手填输入框兜底。
+ * @copy
  */
 export async function fetchAvailableModels(opts: {
   provider: ApiProvider;
@@ -739,6 +744,7 @@ export async function fetchAvailableModels(opts: {
   }
 }
 
+// @copy
 export function getHttpStatusHint(status: number, provider?: ApiProvider): string {
   if (status === 400) return '请求格式有误';
   if (status === 401) return '密钥无效或已过期';

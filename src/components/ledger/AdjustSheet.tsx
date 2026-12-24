@@ -17,10 +17,13 @@ import { LkBtn, LkIc } from '@/components/ledger/ui/parts';
 import { fmtMoney, fmtSigned, roundMoney } from '@/utils/ledgerFormat';
 import { evalExpr, exprText, toExpr } from '@/utils/ledgerKeypad';
 import type { AccountBalance } from '@/utils/ledgerAccounts';
+import { copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 
 /** 每月能对几轮 */
 const ROUNDS = 3;
 const idOf = (a: AccountBalance) => (a.unassigned ? '' : a.name);
+const nameOf = (a: AccountBalance) => (a.unassigned ? copyText(a.name) : a.name);
 
 export function AdjustSheet({ isOpen, onClose, $, initial: initialProp = false, only: onlyProp, onManageAccounts }: {
   isOpen: boolean;
@@ -104,17 +107,17 @@ export function AdjustSheet({ isOpen, onClose, $, initial: initialProp = false, 
     }
   };
 
-  const label = !ledgerLoaded ? '账本还在读取…'
-    : busy ? '记录中…'
-    : changed.length === 0 ? (initial ? '填一个账户的余额' : only ? '填现在的真实余额' : '哪个不对就填哪个')
-    : !free && remaining <= 0 ? '这个月的 3 轮用完了'
-    : initial ? `就这么记 · ${changed.length} 个账户`
-    : free ? `记下期初余额${only ? '' : ` · ${changed.length} 个账户`}`
-    : only ? '校准' : `校准 ${changed.length} 个账户`;
+  const label = !ledgerLoaded ? copyText('账本还在读取…')
+    : busy ? copyText('记录中…')
+    : changed.length === 0 ? copyText(initial ? '填一个账户的余额' : only ? '填现在的真实余额' : '哪个不对就填哪个')
+    : !free && remaining <= 0 ? copyText('这个月的 3 轮用完了')
+    : initial ? copyFill('就这么记 · {0} 个账户', changed.length)
+    : free ? (only ? copyText('记下期初余额') : copyFill('记下期初余额 · {0} 个账户', changed.length))
+    : only ? copyText('校准') : copyFill('校准 {0} 个账户', changed.length);
 
   const pad = useMoneyPad(isOpen,
     list.map(a => ({ id: idOf(a), expr: vals[idOf(a)] ?? '', onExpr: (v: string) => { setErr(null); setVals(m => ({ ...m, [idOf(a)]: v })); }, signed: !a.isDebt })),
-    only ? { go: { label: canSave ? label : '校准', run: () => void submit(), disabled: !canSave } } : {});
+    only ? { go: { label: canSave ? label : copyText('校准'), run: () => void submit(), disabled: !canSave } } : {});
   useEffect(() => {
     if (!isOpen) return;
     setVals({});
@@ -125,18 +128,18 @@ export function AdjustSheet({ isOpen, onClose, $, initial: initialProp = false, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, onlyProp]);
 
-  const moneyOf = (a: AccountBalance) => (a.isDebt && a.balance <= 0 ? `欠 ${$}${fmtMoney(-a.balance)}` : fmtSigned(a.balance, $));
+  const moneyOf = (a: AccountBalance) => (a.isDebt && a.balance <= 0 ? copyFill('欠 {0}{1}', $, fmtMoney(-a.balance)) : fmtSigned(a.balance, $));
   /** 填的数和账上差多少，用大白话说 */
   const diffOf = (a: AccountBalance): string | null => {
     const t = targetOf(a);
     if (t == null) return null;
     const d = roundMoney(t - a.balance);
-    if (d === 0) return '对得上';
-    return a.isDebt ? `${d < 0 ? '多欠' : '少欠'} ${$}${fmtMoney(d)}` : `${d > 0 ? '多' : '少'} ${$}${fmtMoney(d)}`;
+    if (d === 0) return copyText('对得上');
+    return `${copyText(a.isDebt ? (d < 0 ? '多欠' : '少欠') : d > 0 ? '多' : '少')} ${$}${fmtMoney(d)}`;
   };
   const field = (a: AccountBalance, size: number) => (
     <MoneyField
-      $={a.isDebt ? `欠 ${$}` : $} aria={a.isDebt ? `${a.name} 现在欠多少` : `${a.name} 现在的余额`} size={size}
+      $={a.isDebt ? copyFill('欠 {0}', $) : $} aria={a.isDebt ? `${nameOf(a)} 现在欠多少` : `${nameOf(a)} 现在的余额`} size={size}
       empty={exprText(toExpr(a.isDebt ? Math.max(0, -a.balance) : a.balance, true))} {...pad.bind(idOf(a))}
     />
   );
@@ -160,7 +163,7 @@ export function AdjustSheet({ isOpen, onClose, $, initial: initialProp = false, 
             <div data-adjust-account={idOf(list[0])}>{field(list[0], 34)}</div>
             <div className="lk-hd">
               <span className="lk-lbl lk-tn">账上{list[0].isDebt && list[0].balance <= 0 ? '' : '是 '}{moneyOf(list[0])}</span>
-              {diffOf(list[0]) && <span className="lk-lbl lk-tn" style={{ color: 'var(--lk-accent)' }}>{diffOf(list[0]) === '对得上' ? '对得上' : `比账上${diffOf(list[0])}`}</span>}
+              {diffOf(list[0]) && <span className="lk-lbl lk-tn" style={{ color: 'var(--lk-accent)' }}>{targetOf(list[0]) === roundMoney(list[0].balance) ? diffOf(list[0]) : `比账上${diffOf(list[0])}`}</span>}
             </div>
             <p className="lk-fine">{hasFlow(list[0]) ? `对完之后，这个账户就从这个数接着往下算。这个月还能对 ${remaining} 轮。` : '这个账户还没有流水：填的是期初余额，不占每月的对账次数。'}</p>
           </div>
@@ -178,7 +181,7 @@ export function AdjustSheet({ isOpen, onClose, $, initial: initialProp = false, 
                   <div key={a.name} data-adjust-account={idOf(a)} className="lk-item lk-adj">
                     <LkIc name={a.account ? accountIcon(a.account) : 'other'} tone={a.isDebt ? 'food' : 'move'} sm />
                     <span className="mid">
-                      <span className="t1">{a.name}{a.account?.tail && <small className="lk-tn">{a.account.tail}</small>}</span>
+                      <span className="t1">{nameOf(a)}{a.account?.tail && <small className="lk-tn">{a.account.tail}</small>}</span>
                       <span className="t2 lk-tn">
                         {diff ? <b>{diff}</b> : !a.unassigned && !hasFlow(a) ? '还没有流水' : `账上 ${moneyOf(a)}`}
                       </span>

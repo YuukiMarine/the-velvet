@@ -37,10 +37,11 @@ const BLANK: AttributeNames = { knowledge: '', guts: '', dexterity: '', kindness
 
 /** 五项属性的起手名字：挑一套，填进下面五格，每格还能再改 */
 const PRESETS: Array<{ label: string; names: AttributeNames }> = [
-  { label: '学习成长', names: { knowledge: '知识', guts: '胆量', dexterity: '灵巧', kindness: '温柔', charm: '魅力' } },
-  { label: '冒险勇士', names: { knowledge: '智慧', guts: '勇气', dexterity: '敏捷', kindness: '仁慈', charm: '威望' } },
+  { label: '学习成长', names: copyTable({ knowledge: '知识', guts: '胆量', dexterity: '灵巧', kindness: '温柔', charm: '魅力' }) },
+  { label: '冒险勇士', names: copyTable({ knowledge: '智慧', guts: '勇气', dexterity: '敏捷', kindness: '仁慈', charm: '威望' }) },
   { label: '自己起', names: BLANK },
 ];
+const presetNames = (i: number) => Object.fromEntries(ATTR_IDS.map((id) => [id, copyText(PRESETS[i].names[id])])) as AttributeNames;
 
 const PLACEHOLDERS: Record<AttributeId, string> = copyTable({
   knowledge: '如：知识、智慧、学识…',
@@ -151,7 +152,7 @@ type Sheet = 'name' | 'attrs' | 'blessing' | 'import' | 'look';
 /** 快速上手是自己一扇窗（Tutorial），其余几步都在同一张抽屉里 */
 type Step = Sheet | 'guide';
 const TITLE: Record<Sheet, string> = copyTable({ name: '你叫什么名字？', attrs: '五项属性', blessing: '馆长的赐福', import: '接着上次的来', look: '换个频道' });
-const GHOST: Record<Sheet, string> = { name: 'WHO ARE\nYOU?', attrs: 'STATUS', blessing: 'CONTRACT', import: 'LOAD', look: 'CONFIG' };
+const GHOST: Record<Sheet, string> = copyTable({ name: 'WHO ARE\nYOU?', attrs: 'STATUS', blessing: 'CONTRACT', import: 'LOAD', look: 'CONFIG' });
 const BACK: Record<Step, Step | null> = { name: null, attrs: 'name', guide: 'attrs', blessing: 'guide', import: null, look: null };
 
 /** 换一步，正文从旁边滑进来；还没动过（刚打开抽屉）时不播，抽屉自己有入场 */
@@ -185,7 +186,7 @@ const Welcome = () => {
   const [dir, setDir] = useState(1);
   const [name, setName] = useState('');
   const [preset, setPreset] = useState(0);
-  const [names, setNames] = useState<AttributeNames>(PRESETS[0].names);
+  const [names, setNames] = useState<AttributeNames>(() => presetNames(0));
   const [card, setCard] = useState(0);
   const [bless, setBless] = useState<AttributeId | null>(null);
   const [backup, setBackup] = useState('');
@@ -234,7 +235,7 @@ const Welcome = () => {
       body: (
         <div className="space-y-4">
           <Field group label="挑一套名字" hint="每一格都能再改。技能和成就的说明会跟着这些名字走，之后在「设置」里也能改。">
-            <Chips cols={3} label="挑一套名字" value={preset} onPick={(i) => { setPreset(i); setNames({ ...PRESETS[i].names }); }} items={PRESETS.map((p, i) => ({ value: i, label: copyText(p.label) }))} />
+            <Chips cols={3} label="挑一套名字" value={preset} onPick={(i) => { setPreset(i); setNames(presetNames(i)); }} items={PRESETS.map((p, i) => ({ value: i, label: copyText(p.label) }))} />
           </Field>
           <ul className="wl-attrs">
             {ATTR_IDS.map((id, i) => (
@@ -261,7 +262,7 @@ const Welcome = () => {
           <FormError>{error && <><b>建档没能完成：</b><span className="break-all">{error}</span></>}</FormError>
         </div>
       ),
-      foot: <SheetActions ok={busy ? '正在建档…' : error ? '再试一次' : '接受赐福'} onOk={() => void run(() => createUser(name.trim(), names, bless ?? undefined), '建档失败，请重试')} disabled={!bless} busy={busy} onCancel={back} cancel="返回" />,
+      foot: <SheetActions ok={busy ? '正在建档…' : error ? '再试一次' : '接受赐福'} onOk={() => void run(() => createUser(name.trim(), names, bless ?? undefined), copyText('建档失败，请重试'))} disabled={!bless} busy={busy} onCancel={back} cancel="返回" />,
     },
     import: {
       body: (
@@ -282,7 +283,7 @@ const Welcome = () => {
           <FormError>{error}</FormError>
         </div>
       ),
-      foot: <SheetActions ok={busy ? '正在导入…' : '确认导入'} onOk={() => void run(() => importData(backup), '导入失败，请检查备份文件格式')} disabled={!backup.trim()} busy={busy} onCancel={back} cancel="返回" />,
+      foot: <SheetActions ok={busy ? '正在导入…' : '确认导入'} onOk={() => void run(() => importData(backup), copyText('导入失败，请检查备份文件格式'))} disabled={!backup.trim()} busy={busy} onCancel={back} cancel="返回" />,
     },
     look: {
       body: (
@@ -304,7 +305,7 @@ const Welcome = () => {
     <>
       <SlotScope slot="menu"><Cover hush={step === 'guide'} busy={step === 'look'} entries={entries} title={copyText('靛蓝色房间')} latin={latinName()} lead={t('welcome.lead')} /></SlotScope>
       <Tutorial open={step === 'guide'} cards={GUIDE} at={card} dir={dir} onTurn={turn} onSkip={() => go('blessing')} onDone={() => go('blessing')} onBack={back} />
-      <SheetModal isOpen={step !== null && step !== 'guide'} onClose={back} title={copyText(TITLE[shown])} closable={false} closeOnBackdrop={false} busy={busy} seeThrough={shown === 'look'} footer={view.foot} ghost={GHOST[shown]}>
+      <SheetModal isOpen={step !== null && step !== 'guide'} onClose={back} title={copyText(TITLE[shown])} closable={false} closeOnBackdrop={false} busy={busy} seeThrough={shown === 'look'} footer={view.foot} ghost={copyText(GHOST[shown])}>
         <Swap id={shown} dir={dir}>{view.body}</Swap>
       </SheetModal>
       <LoginModal

@@ -12,6 +12,7 @@
 import { db } from '@/db';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { chatComplete, getAIConfig, type AIMessage } from '@/utils/aiClient';
+import { isEmptyReply } from '@/utils/aiErrors';
 import { BUILTIN_NAVIGATOR_PRESETS } from '@/constants/navigatorPresets';
 import { dayLabelCN, daysBetween } from '@/utils/navigatorClock';
 import { activeCountdowns, activeWishes, attrName, bigDealsCleared, habits, wishProgress } from '@/utils/navigatorRecords';
@@ -138,7 +139,7 @@ export async function proposeProfileRefresh(presetId: string | undefined, opts: 
     try {
       raw = await chatComplete(cfg, messages, { temperature: 0.3, maxTokens: 700, jsonMode: true, purpose: 'profile-refresh' });
     } catch (e) {
-      if (e instanceof Error && e.message.includes('空响应')) raw = await chatComplete(cfg, messages, { temperature: 0.3, maxTokens: 700, jsonMode: false, purpose: 'profile-refresh' });
+      if (isEmptyReply(e)) raw = await chatComplete(cfg, messages, { temperature: 0.3, maxTokens: 700, jsonMode: false, purpose: 'profile-refresh' });
       else throw e;
     }
   } catch (e) {

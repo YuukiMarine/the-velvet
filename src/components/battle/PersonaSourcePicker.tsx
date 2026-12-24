@@ -3,9 +3,10 @@ import { P3R, slantClip } from '@/components/p3r/kit';
 import { P5R } from '@/components/p5r/kit';
 import { PERSONA_SOURCES } from '@/utils/battleAI';
 import type { PersonaSourceId } from '@/types';
+import { copyText, copyTable } from '@/i18n/core';
 
 /** 附加题的题面（觉醒问答第五题下方，可不答） */
-export const PERSONA_SOURCE_QUESTION = '你心中所熟知的、构成你的力量之源来自于：';
+export const PERSONA_SOURCE_QUESTION = copyTable('你心中所熟知的、构成你的力量之源来自于：');
 const MAX = 2;
 
 type Tone = 'p3' | 'p4' | 'p5' | 'default';
@@ -32,7 +33,7 @@ export function PersonaSourcePicker({ value, onChange, tone }: {
           {value.length ? `已选 ${value.length} / ${MAX}` : `最多选 ${MAX} 个`}
         </span>
       </div>
-      <p className="mt-1.5 text-[14px] font-black leading-snug" style={{ color: c.title, fontFamily: c.titleFont }}>{PERSONA_SOURCE_QUESTION}</p>
+      <p className="mt-1.5 text-[14px] font-black leading-snug" style={{ color: c.title, fontFamily: c.titleFont }}>{copyText(PERSONA_SOURCE_QUESTION)}</p>
       <div className="mt-2.5 grid grid-cols-2 gap-2">
         {PERSONA_SOURCES.map((s, i) => {
           const on = value.includes(s.id);
@@ -48,8 +49,8 @@ export function PersonaSourcePicker({ value, onChange, tone }: {
               className={`px-3 py-2 text-left transition-transform active:scale-[0.98] ${i === PERSONA_SOURCES.length - 1 ? 'col-span-2' : ''} ${locked ? 'opacity-40' : ''} ${c.shapeClass}`}
               style={{ ...c.chipStyle(on), ...(c.clip ? { clipPath: c.clip } : {}) }}
             >
-              <span className="block text-[13px] font-black leading-tight" style={{ color: on ? c.onText : c.text }}>{s.label}</span>
-              <span className="mt-0.5 block text-[10px] font-bold leading-tight" style={{ color: on ? c.onHint : c.muted }}>{s.hint}</span>
+              <span className="block text-[13px] font-black leading-tight" style={{ color: on ? c.onText : c.text }}>{copyText(s.label)}</span>
+              <span className="mt-0.5 block text-[10px] font-bold leading-tight" style={{ color: on ? c.onHint : c.muted }}>{copyText(s.hint)}</span>
             </button>
           );
         })}

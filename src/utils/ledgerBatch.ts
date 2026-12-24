@@ -67,7 +67,7 @@ export function changeKind(r: BatchRow, kind: BatchKind, d: BatchDefaults): Batc
   };
 }
 
-/** 这一行还差什么（接在「还差：」后面）；齐了返回 null */
+/** 这一行还差什么（接在「还差：」后面）；齐了返回 null @copy */
 export function rowMissing(r: BatchRow): string | null {
   if (!(evalExpr(r.expr) > 0)) return '多少钱';
   if (r.kind !== 'transfer') return null;
@@ -90,6 +90,7 @@ export interface RowLine {
   /** 算哪一类：餐饮 / 退款 / 收入 / 转账 */
   what: string;
 }
+// @copy
 export function rowLine(r: BatchRow, accounts: readonly LedgerAccount[], today: string): RowLine {
   const day = dayChip(r.date, today);
   const when = day.sub ? `${day.main} ${day.sub}` : day.main;

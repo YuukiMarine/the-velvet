@@ -78,17 +78,18 @@ export async function listBgmTracks(): Promise<BgmTrack[]> {
 /**
  * 校验 + 落库；第一首会把所有还空着的槽位都填上（导入完立刻有声）。
  * 从试炼的「音律」里导入的不填（quiet）：人是给专注的时候挑歌，不是要首页从此响起来。
+ * @copy
  */
 export async function importBgmTrack(file: File, quiet = false): Promise<BgmTrack> {
   const name = file.name || '未命名';
-  if (!(ACCEPT_MIME.test(file.type) || ACCEPT_EXT.test(name))) throw new Error('只支持 mp3 / m4a / aac / wav / ogg / flac');
+  if (!(ACCEPT_MIME.test(file.type) || ACCEPT_EXT.test(file.name))) throw new Error('只支持 mp3 / m4a / aac / wav / ogg / flac');
   if (file.size > BGM_MAX_BYTES) throw new Error(`单首不超过 ${Math.round(BGM_MAX_BYTES / 1048576)} MB`);
   if (file.size === 0) throw new Error('文件是空的');
   // 这台设备放不放得了这种格式（第 22 批 · iPhone 8 Plus 导入后没声）：iOS 放不了 ogg / webm，导入时就说，别存进去才发现
   const mime = file.type || mimeFromName(name);
   if (typeof document !== 'undefined' && mime) {
     const can = document.createElement('audio').canPlayType(mime);
-    if (can === '') throw new Error(`这台设备放不了 ${(name.match(/\.([a-z0-9]+)$/i)?.[1] ?? mime).toLowerCase()} 格式，换成 mp3 / m4a 再导入`);
+    if (can === '') throw new Error(`这台设备放不了 ${(file.name.match(/\.([a-z0-9]+)$/i)?.[1] ?? mime).toLowerCase()} 格式，换成 mp3 / m4a 再导入`);
   }
   const existing = await listBgmTracks();
   if (existing.length >= BGM_MAX_TRACKS) throw new Error(`最多存 ${BGM_MAX_TRACKS} 首，先删一首再导入`);

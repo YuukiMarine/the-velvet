@@ -8,9 +8,10 @@ import { P5Collage, P5R, P5RPage, P5Rough, P5Star, P5_TITLE_FONT } from '@/compo
 import { P4ArcRings, P4SkyFan, P4Sparkle, P4_HEADER_BLEED } from '@/ui/p4Kit';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { SettingsBoard } from './kit';
+import { copyText } from '@/i18n/core';
 
 const Title = () => {
-  const channel = useUiChannel(), setCurrentPage = useAppStore((s) => s.setCurrentPage);
+  const channel = useUiChannel(), setCurrentPage = useAppStore((s) => s.setCurrentPage), word = copyText('SETTINGS');
   const back = () => setCurrentPage('menu');
   if (channel === 'p3') {
     return (
@@ -56,11 +57,11 @@ const Title = () => {
           <div className="min-w-0">
             <h1 className="flex items-start gap-2">
               <span className="sr-only">设置</span>
-              <span aria-hidden><P5Collage size={44} tiles={[{ ch: '设', bg: P5R.paper, fg: P5R.ink, rot: -3.5, dy: 0 }, { ch: '置', bg: P5R.paper, fg: P5R.red, rot: 3, dy: 7 }]} /></span>
+              <span aria-hidden><P5Collage size={44} wide={Math.min(window.innerWidth, 460) - 120} tiles={[{ ch: '设', bg: P5R.paper, fg: P5R.ink, rot: -3.5, dy: 0 }, { ch: '置', bg: P5R.paper, fg: P5R.red, rot: 3, dy: 7 }]} /></span>
               <P5Star size={30} fill={P5R.red} ring2={P5R.paper} rot={-12} className="mt-1" />
             </h1>
             <div aria-hidden className="mt-2 pl-12">
-              <span className="inline-flex select-none items-center px-3 py-1 text-[15px] font-black tracking-[0.14em]" style={{ background: P5R.paper, color: '#050505', transform: 'rotate(-1.4deg)', boxShadow: '0 0 0 2.5px #050505, 4px 4px 0 #000000', fontFamily: P5_TITLE_FONT }}>S<span style={{ color: P5R.red }}>E</span>TTINGS</span>
+              <span className="inline-flex select-none items-center px-3 py-1 text-[15px] font-black tracking-[0.14em]" style={{ background: P5R.paper, color: '#050505', transform: 'rotate(-1.4deg)', boxShadow: '0 0 0 2.5px #050505, 4px 4px 0 #000000', fontFamily: P5_TITLE_FONT }}>{word.slice(0, 1)}<span style={{ color: P5R.red }}>{word.slice(1, 2)}</span>{word.slice(2)}</span>
             </div>
           </div>
         </div>

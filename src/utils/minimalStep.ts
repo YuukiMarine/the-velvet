@@ -10,6 +10,7 @@ import type { ThemeType } from '@/types';
 const ACTION_TITLE_RE = /^(做|写|读|看|查|改|整理|发送|联系|打开|关闭|完成|提交|练习|复习|背|跑|走|呼吸|喝|洗|收拾|准备|确认|列|选择|选|预约|回复|发|听|画|剪|拍|录|算|检查|标记|归档|安装|下载|上传|打印|打包|清理|删除|移动|复制)/;
 const DIRECT_ACTION_HINT_RE = /(呼吸|冥想|拉伸|喝水|关灯|洗澡|睡觉|散步|站起来|坐下|休息)/;
 
+// @copy
 const TEMPLATES: Record<'thief' | 'tv' | 'board', Array<(t: string) => string>> = {
   thief: [
     (t) => `锁定「${t}」的入口，停在可以下手的位置。`,
@@ -31,7 +32,7 @@ const TEMPLATES: Record<'thief' | 'tv' | 'board', Array<(t: string) => string>> 
 const channelOf = (theme?: ThemeType): 'thief' | 'tv' | 'board' =>
   theme === 'red' ? 'thief' : theme === 'yellow' ? 'tv' : 'board';
 
-/** 把一件事套用频道模板，拆成「最小第一步」。idx 缺省随机。 */
+/** 把一件事套用频道模板，拆成「最小第一步」。idx 缺省随机。 @copy */
 export const minimalStep = (theme: ThemeType | undefined, title: string, idx?: number): string => {
   const cleanTitle = title.trim();
   if (ACTION_TITLE_RE.test(cleanTitle) || DIRECT_ACTION_HINT_RE.test(cleanTitle)) {

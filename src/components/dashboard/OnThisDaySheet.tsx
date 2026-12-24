@@ -12,6 +12,8 @@ import { copyText } from '@/i18n/core';
 import { MiniTag, SheetActions } from '@/ui/dialog/parts';
 import { loadActivityImageIndex } from '@/utils/activityImages';
 import { computeOnThisDay, type OnThisDayView } from '@/utils/onThisDay';
+import { copyFill } from '@/i18n/source';
+import { recordTextOf } from '@/utils/recordText';
 
 /**
  * 「当年今日」（第 6 轮）：今日仪式轮播里那张卡（home/Rituals）点开后的整天回看抽屉。
@@ -29,9 +31,9 @@ export function useOnThisDay(): OnThisDayView | null {
 
 /** 卡片副标题：「记了 3 条 · 跑了 5 公里…」 */
 export function onThisDaySub(view: OnThisDayView): string {
-  const first = (view.items[0]?.description || '').replace(/\s+/g, ' ').trim();
+  const first = (view.items[0] ? recordTextOf(view.items[0]) : '').replace(/\s+/g, ' ').trim();
   const head = first.length > 18 ? `${first.slice(0, 18)}…` : first;
-  return `记了 ${view.total} 条 · ${head}`;
+  return copyFill('记了 {0} 条 · {1}', view.total, head);
 }
 
 export const OnThisDaySheet = ({ view, isOpen, onClose }: { view: OnThisDayView; isOpen: boolean; onClose: () => void }) => {

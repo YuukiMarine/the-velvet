@@ -1,11 +1,12 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
+import { readFileSync } from 'node:fs'
 import { VitePWA } from 'vite-plugin-pwa'
 import pkg from './package.json'
 import copyPlugin from './scripts/copyPlugin'
 import type { CopyHit } from './scripts/copyPlugin'
-import { groupHits, scanCopy } from './scripts/copyScan'
+import { groupHits, hasCopy, scanCopy } from './scripts/copyScan'
 
 /**
  * 生产构建时校验云同步后端地址是否配上了。
@@ -56,12 +57,17 @@ function themeStrings() {
   };
 }
 
+const wantsCopy = (id: string): boolean => {
+  const file = id.replace(/\\/g, '/').replace(/\?.*$/, '');
+  return /\/src\/.*\.tsx$/.test(file) || (/\/src\/.*\.ts$/.test(file) && !file.endsWith('.d.ts') && hasCopy(readFileSync(file, 'utf8')));
+};
+
 export default defineConfig({
   plugins: [
     assertCloudEnv(),
     themeStrings(),
-    // 界面上写死的中文在构建时自动接进 i18n / 主题包（只动 JSX 里拿来显示的那些，见 scripts/copyPlugin.ts）
-    react({ babel: (id) => ({ plugins: /\/src\/.*\.tsx$/.test(id.replace(/\\/g, '/')) ? [[copyPlugin, { onHit: (h: CopyHit) => { copyHits.push(h); } }]] : [] }) }),
+    // 界面上写死的中文在构建时自动接进 i18n / 主题包（只动拿来显示的那些，见 scripts/copyPlugin.ts）；.ts 只接标了 @copy 的（scripts/copyMark.ts）
+    react({ babel: (id) => ({ plugins: wantsCopy(id) ? [[copyPlugin, { onHit: (h: CopyHit) => { copyHits.push(h); } }]] : [] }) }),
     VitePWA({
       // ⚠️ 这里用 'prompt' 而不是 'autoUpdate'。原因：
       //   - autoUpdate 依赖浏览器自己调度 SW 更新检查；iOS Safari PWA 下这个调度很保守

@@ -21,6 +21,7 @@ const CN = ['', '一', '两', '三', '四', '五', '六', '七', '八', '九', '
 /** 十以内写汉字（两趟、五遍），再往上写数字，前后空一格 */
 const num = (n: number): string => (n <= 10 ? CN[n] : ` ${n} `);
 
+// @copy
 const TABLE: readonly Like[] = [
   // 几分钟到一两个小时
   { id: 'noodle', unit: 3, max: 3, say: (n) => `够泡好${n}碗面。` },

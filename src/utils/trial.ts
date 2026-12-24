@@ -781,7 +781,7 @@ export const fmtTime = (ms: number): string => {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-/** 「45 分钟」「1 小时 20 分」「2 小时」 */
+/** 「45 分钟」「1 小时 20 分」「2 小时」 @copy */
 export function fmtMinutes(min: number): string {
   const m = Math.max(0, Math.round(min));
   if (m < 60) return `${m} 分钟`;

@@ -27,7 +27,7 @@ export const MOON_AFFIX_CYCLE: AffixKind[][] = [
 
 export const monthKeyOf = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
-/** 「2026 年 10 月」 */
+/** 「2026 年 10 月」 @copy */
 export const monthLabelOf = (month: string): string => `${month.slice(0, 4)} 年 ${Number(month.slice(5, 7))} 月`;
 
 export function moonAffixesOf(month: string): AffixKind[] {

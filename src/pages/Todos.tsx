@@ -35,10 +35,10 @@ import { todoTarget } from '@/utils/trial';
 import { trialCounts } from '@/utils/trialReport';
 import { canMoveInTier, compareTodos, reorderInTier } from '@/utils/todoOrder';
 import { useUiChannel } from '@/ui/useUiChannel';
-import { copyTable, copyText, t } from '@/i18n/core';
+import { copyTable, copyText, t, dateLang } from '@/i18n/core';
 
 const weekdayLabels = copyTable(['周日', '周一', '周二', '周三', '周四', '周五', '周六']);
-const dayText = (d: Date) => d.toLocaleDateString('zh-CN', { ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }), month: 'long', day: 'numeric' });
+const dayText = (d: Date) => d.toLocaleDateString(dateLang(), { ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }), month: 'long', day: 'numeric' });
 
 /** 跟着「一起进步」约定或组织作战走的待办：标题、日期、归档 / 删除都由约定 / 作战决定（第 8 轮顺带修） */
 const isLinkedTodo = (t: Pick<Todo, 'pact' | 'orgOp'>): boolean => !!t.pact || !!t.orgOp;
@@ -199,7 +199,7 @@ export const TodosView = () => {
       goBondView('orgs');
       useCloudSocialStore.getState().setHideoutSection('ops');
     } else if (t.pact) {
-      setPactModal({ partnerId: t.pact.partnerId, partnerName: t.pact.partnerName || '好友' });
+      setPactModal({ partnerId: t.pact.partnerId, partnerName: t.pact.partnerName || copyText('好友') });
       // 冷启动还没拉过约定：顺手拉一次，面板拿到最新状态（结束了的会显示「已经结束」）
       if (!useCloudSocialStore.getState().pactsLoaded) void import('@/services/social').then(m => m.loadSocial({ force: true })).catch(() => { /* 面板照样能开 */ });
     } else {

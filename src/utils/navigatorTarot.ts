@@ -12,7 +12,7 @@
 import { db } from '@/db';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { chatComplete, getAIConfig } from '@/utils/aiClient';
-import { FORTUNE_META, PERIOD_LABELS, TAROT_BY_ID } from '@/constants/tarot';
+import { FORTUNE_META, PERIOD_LABELS, TAROT_BY_ID, cardNameOf } from '@/constants/tarot';
 import { dayLabelCN, relativeDayCN, shiftKey } from '@/utils/navigatorClock';
 import { briefingAllowedFor, recordsHigh } from '@/utils/navigatorBriefing';
 import type { DailyDivination, FateGlimpse, LongReading, NavigatorPreset, Settings } from '@/types';
@@ -23,7 +23,7 @@ const CONCLUSION_KEY = 'velvet.navTarotConclusion.v1';
 /** 结论最多等这么久（第一次要调一次 AI）；超了这轮先用本地那句，下轮再带 AI 的 */
 const CONCLUSION_WAIT_MS = 3000;
 
-const cardName = (id: string): string => TAROT_BY_ID[id]?.name ?? id;
+const cardName = (id: string): string => (TAROT_BY_ID[id] ? cardNameOf(TAROT_BY_ID[id]) : id);
 const orientCN = (o: string): string => (o === 'reversed' ? '逆位' : '正位');
 
 // ── 一句结论（每份解读只压一次） ──

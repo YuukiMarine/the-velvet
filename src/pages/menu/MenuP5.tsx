@@ -15,6 +15,7 @@ import { starPts } from '@/components/p5r/kit';
 import { fitPx } from '@/components/cheer/fit';
 import { Ransom } from '@/components/p5r/Ransom';
 import { useT } from '@/i18n/core';
+import { EntryName } from './EntryName';
 import type { MenuFormProps } from './types';
 import './menu-p5.css';
 
@@ -87,7 +88,7 @@ export const MenuP5 = ({ entries, selected, profile, gesture, onKey, live, under
                 {on && <i aria-hidden className="m5-fang" key={`${e.key}-a`} />}
                 {on && <i aria-hidden className="m5-fang m5-fang2" key={`${e.key}-b`} />}
                 <Ransom text={e.word} seed={e.key} className="m5-word" tiles={0.16} />
-                <span className="m5-name">{e.name}{e.badge}</span>
+                <EntryName className="m5-name" name={e.name} badge={e.badge} room={right - 30} size={on ? 15 : 13.5} />
               </span>
             </button>
           );

@@ -18,6 +18,7 @@ import { TRIAL_MUSIC_ALL, nextTrack, soundPlanOf, type TrialNoise, type TrialSou
 import { onTrialNative } from '@/utils/trialNative';
 import { setTrialPrefs, useTrialStore } from '@/utils/trialRun';
 
+// @copy
 export const NOISE_NAMES: Record<TrialNoise, string> = { rain: '雨', wind: '风', sea: '海浪', fire: '柴火' };
 
 interface SoundState {
@@ -132,6 +133,7 @@ let cursor: string | null = null;
 let music: { id: string; opts: BgmOverride } | null = null;
 let musicJob = 0;
 
+// @copy
 async function playMusic(id: string, volume: number, fresh = false): Promise<void> {
   if (music?.id === id && !fresh) {
     music.opts = { ...music.opts, volume };

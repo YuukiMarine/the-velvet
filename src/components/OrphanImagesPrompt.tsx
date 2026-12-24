@@ -8,6 +8,8 @@
 import { useState } from 'react';
 import { useAppStore } from '@/store';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 
 const formatBytes = (bytes: number): string =>
   bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -27,9 +29,9 @@ export function OrphanImagesPrompt() {
     setBusy(true);
     try {
       const n = await prune();
-      setResult(n > 0 ? `已删掉 ${n} 张找不到记录的配图。` : '这些配图的记录又找到了，没有删。');
+      setResult(n > 0 ? copyFill('已删掉 {0} 张找不到记录的配图。', n) : copyText('这些配图的记录又找到了，没有删。'));
     } catch (err) {
-      setResult(err instanceof Error ? err.message : '删除配图失败');
+      setResult(err instanceof Error ? err.message : copyText('删除配图失败'));
     } finally {
       setBusy(false);
     }

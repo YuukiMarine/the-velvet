@@ -19,6 +19,7 @@ import { ArcanaPickerForm, type ArcanaPickerValue } from './ArcanaPickerForm';
 import { CoopAiMatchModal } from './CoopAiMatchModal';
 import { Lead, Notice } from './PactModals';
 import type { CloudProfile } from '@/types';
+import { copyText } from '@/i18n/core';
 
 /** 挑这张塔罗的两条路，发起和回应（CoopAcceptModal）共用 */
 export const WayPicker = ({ onPick }: { onPick: (way: 'ai' | 'manual') => void }) => (
@@ -129,7 +130,7 @@ export function CoopProposeModal({ isOpen, onClose, target }: Props) {
   // 关上时 target 会被清空，壳得一直挂着才放得出退场（退场时的内容由 AnimatePresence 留着）
   if (!target) return <><SheetModal isOpen={false} onClose={onClose}>{null}</SheetModal></>;
 
-  const targetName = target.nickname || target.userId || '未命名客人';
+  const targetName = target.nickname || target.userId || copyText('未命名客人');
 
   return (
     <>

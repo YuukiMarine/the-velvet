@@ -93,6 +93,7 @@ function hitsRule(n: string, r: BlockedRule): boolean {
 export type AuditKind = 'contact' | 'blocked';
 export type AuditResult = { ok: true } | { ok: false; kind: AuditKind; reason: string };
 
+// @copy
 export const AUDIT_REASON: Record<AuditKind, string> = {
   contact: '稍微调整下措辞吧：这里不能放链接、联系方式或引流内容',
   blocked: '稍微调整下措辞吧：有个词放在名片上不太合适',

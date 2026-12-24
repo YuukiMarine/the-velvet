@@ -244,7 +244,7 @@ export const LoginModal = ({ isOpen, onClose, onSuccess, origin = 'settings' }: 
                 type="text"
                 value={identity}
                 onChange={v => setIdentity(v.toLowerCase())}
-                placeholder="alice_in_velvet 或 your@email.com"
+                placeholder="alice 或 you@email.com"
                 autoComplete="username email"
                 onEnter={mode === 'otp' ? handleSendOTP : handlePasswordLogin}
               />

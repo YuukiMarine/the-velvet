@@ -15,12 +15,14 @@ import {
 } from '@/utils/trial';
 
 const MIN = 60_000;
+// @copy
 const whatOf = (run: Pick<TrialRun, 'label'>): string => run.label.trim() || '专注';
 const spanMin = (s: TrialSegment): number => Math.round((s.endsAt - s.startsAt) / MIN);
 
 /**
  * restMin：单独一场走满以后，通知上那个「歇一会儿」给几分钟。
  * fined：没走满就收工会从哪一项扣 1 点（那一项的名字；不扣是空）。原生那边只会照着念，所以每一处能把它收掉的地方都先写明白。
+ * @copy
  */
 export function buildTrialPlan(run: TrialRun, attrName: (id: AttributeId) => string, restMin: number = TRIAL_REST_SHORT_MIN, fined = ''): TrialPlan {
   const what = whatOf(run);

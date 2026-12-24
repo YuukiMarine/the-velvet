@@ -315,8 +315,8 @@ export function NotificationsPanel({ isOpen, onClose, onOpenCoopAccept }: Props)
           {!loading && notifications.length === 0 && (
             <p className="py-14 text-center text-[14px] leading-relaxed text-gray-500 dark:text-gray-400">这里空无一物。<br />好友申请、回应、祈愿都会在这里提醒你。</p>
           )}
-          {list('新消息', grouped.unread)}
-          {list('已读', grouped.read)}
+          {list(copyText('新消息'), grouped.unread)}
+          {list(copyText('已读'), grouped.read)}
         </div>
       </SheetModal>
       <PactAcceptModal open={!!pactTarget} onClose={() => setPactTarget(null)} pact={pactTarget ? (pacts.find(p => p.id === pactTarget.id) ?? pactTarget) : null} />
@@ -395,7 +395,7 @@ function NotificationItem({
   const isIdentify = n.type === 'coop_shadow_spawned' && n.payload?.event === 'identify';
   const isAllOut = n.type === 'coop_shadow_attacked' && !!n.payload?.all_out;
   const title = copyText(pactKind ? PACT_TITLES[pactKind] : isIdentify ? '识破了羁绊之影' : isAllOut ? '发动了总攻击' : (TITLE_BY_TYPE[n.type] ?? '系统消息'));
-  const fromName = n.fromProfile?.nickname || n.fromProfile?.userId || '陌生人';
+  const fromName = n.fromProfile?.nickname || n.fromProfile?.userId || copyText('陌生人');
   const detail = describePayload(n);
   const timeText = agoText(n.createdAt);
 

@@ -9,6 +9,7 @@
 import type { LedgerAlertPrefs, Settings } from '@/types';
 import type { BudgetPulse } from '@/utils/ledgerBudget';
 import { shiftDay, type LedgerPeriod } from '@/utils/ledgerPeriods';
+import { copyTable } from '@/i18n/core';
 
 export type AlertKind = 'over' | 'at80' | 'pace' | 'day';
 
@@ -26,11 +27,11 @@ export const alertPrefsOf = (
   return s.ledgerEnabled === false ? { ...p, on: false } : p;
 };
 
-/** 设置里「什么时候说」那几项（新旧两处设置页共用） */
+/** 设置里「什么时候说」那几项（新旧两处设置页共用） @copy */
 export const ALERT_WHEN: readonly { key: AlertKind; label: string }[] = [
   { key: 'at80', label: '花到 80%' }, { key: 'over', label: '超了预算' }, { key: 'pace', label: '照这速度会超' }, { key: 'day', label: '单日超日均 2 倍' },
 ];
-export const ALERT_LIMITS = '一天最多说一次；同一件事一期只提一次；安静时段不发通知';
+export const ALERT_LIMITS = copyTable('一天最多说一次；同一件事一期只提一次；安静时段不发通知');
 
 export interface AlertState { lastDay?: string; raised: string[] }
 export const alertKey = (periodKey: string, kind: AlertKind): string => `${periodKey}:${kind}`;
@@ -124,7 +125,9 @@ export function alertNumbers(d: BudgetAlertDraft) {
     daysLeft: String(d.daysLeft),
   };
 }
+// @copy
 export const periodWord = (d: Pick<BudgetAlertDraft, 'monthly'>): string => (d.monthly ? '这个月' : '这一期');
+// @copy
 export const endWord = (d: Pick<BudgetAlertDraft, 'monthly'>): string => (d.monthly ? '月底' : '期末');
 
 /** 交给 AI 的事实：只有这几个数，没有账户、没有余额、没有流水 */
@@ -161,7 +164,7 @@ interface AlertVoice {
 type Numbers = ReturnType<typeof alertNumbers>;
 interface Words { p: string; end: string }
 
-/** 没 Key、AI 没接上、或者它把数字说错了时用。口吻和问候 / 推送的模板对齐；自定义人格走中性 */
+/** 没 Key、AI 没接上、或者它把数字说错了时用。口吻和问候 / 推送的模板对齐；自定义人格走中性 @copy */
 const VOICES: Record<string, AlertVoice> = {
   'builtin-cat': {
     at80: (n, w) => [`${w.p}的预算花到 ${n.pct}% 了。还剩 ${n.daysLeft} 天、¥${n.left}。`, n.beyond ? `照这样花下去，${w.end}大概会超 ¥${n.beyond}——要不要看看钱花在哪了？` : `后面一天 ¥${n.leftPerDay} 左右，够用。`],
@@ -182,6 +185,7 @@ const VOICES: Record<string, AlertVoice> = {
     day: (n) => [`今天花了 ¥${n.today}熊，是平常一天的 ${n.times} 倍熊！帅熊就是提一句熊。`],
   },
 };
+// @copy
 const NEUTRAL: AlertVoice = {
   at80: (n, w) => [`${w.p}的预算花到 ${n.pct}% 了，还剩 ${n.daysLeft} 天、¥${n.left}。`, n.beyond ? `照这样下去，${w.end}大概会超 ¥${n.beyond}，要不要看看钱花在哪了？` : `后面一天 ¥${n.leftPerDay} 左右，够用。`],
   over: (n, w) => [`${w.p}的预算超了 ¥${n.over}，离${w.end}还有 ${n.daysLeft} 天。`, `不急，先看看钱都花在哪了？`],
@@ -192,7 +196,7 @@ const NEUTRAL: AlertVoice = {
 export const alertTemplate = (d: BudgetAlertDraft, presetId?: string): string[] =>
   ((presetId && VOICES[presetId]) || NEUTRAL)[d.why](alertNumbers(d), { p: periodWord(d), end: endWord(d) });
 
-/** 系统通知上的那一句（只有「也发通知」开着才发；样稿 D4） */
+/** 系统通知上的那一句（只有「也发通知」开着才发；样稿 D4） @copy */
 export function alertPushText(d: BudgetAlertDraft): string {
   const n = alertNumbers(d);
   const p = periodWord(d);
@@ -203,7 +207,7 @@ export function alertPushText(d: BudgetAlertDraft): string {
   return `${p}的预算花到 ${n.pct}% 了，还剩 ${n.daysLeft} 天、¥${n.left}。${n.beyond ? `照这个速度${end}会超 ¥${n.beyond}。` : ''}`;
 }
 
-/** 卡片实录里给模型看的两行 */
+/** 卡片实录里给模型看的两行 @copy */
 export function alertDigest(d: BudgetAlertDraft): string[] {
   const n = alertNumbers(d);
   return [

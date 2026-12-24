@@ -2,6 +2,7 @@ import type { Activity, AttributeId, Settings, Todo, TodoCompletion } from '@/ty
 import { LIFE_QUEST_PRESETS, type LifeQuestPreset, type LifeQuestTag } from '@/constants/lifeQuestPresets';
 import { peekWeatherNow, weatherConfigOf, type WeatherNow } from '@/utils/weather';
 import { lifeAttrSigOf, resolveLifeAttrs } from '@/utils/lifeQuestAttrMap';
+import { copyText } from '@/i18n/core';
 
 export { LIFE_QUEST_PRESETS };
 export type { LifeQuestPreset, LifeQuestTag };
@@ -109,6 +110,16 @@ const render = (p: LifeQuestPreset, seedKey: string, dayIdx: number): { title: s
   if (!p.slots?.length) return { title: p.title, slot: -1 };
   const slot = Math.floor(mulberry32(fnv1a(`slot|${seedKey}|${p.id}|${dayIdx}`))() * p.slots.length);
   return { title: p.title.replace('{x}', p.slots[slot]), slot };
+};
+
+const PRESET_BY_ID = new Map(LIFE_QUEST_PRESETS.map((p) => [p.id, p]));
+/** 给人看的题目：本机记着的是表里的原句，显示的这一刻才查文案表；AI 写的那张、和表对不上的（表后来改过）照原样 */
+export const lifeTitleOf = (q: Pick<LifeQuest, 'key' | 'presetId' | 'title' | 'ai'>): string => {
+  const p = q.ai ? undefined : PRESET_BY_ID.get(q.presetId);
+  if (!p) return q.title;
+  const x = p.slots?.[Number(q.key.split('#')[1])];
+  if ((x === undefined ? p.title : p.title.replace('{x}', x)) !== q.title) return q.title;
+  return x === undefined ? copyText(p.title) : copyText(p.title).replace('{x}', copyText(x));
 };
 
 // ── 情境 ─────────────────────────────────────────────────────────────────

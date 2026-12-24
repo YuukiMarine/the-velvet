@@ -1,19 +1,18 @@
 /** 自带的五套主题：叫什么、什么颜色、怎么换。设置页和主菜单的「主题」共用 */
 import { useShallow } from 'zustand/react/shallow';
-import { copyTable } from '@/i18n/core';
 import { applyCustomThemeColor, useAppStore } from '@/store';
 import { usePack } from '@/themepack/runtime';
 import type { ThemeType } from '@/types';
 import { triggerThemeSwitchFeedback } from '@/utils/feedback';
 
-/** 颜色和 index.css 里各套的主色一致；自定义那套用用户自己挑的 */
-export const THEMES: Array<{ value: ThemeType; label: string; color: string }> = copyTable([
+/** 颜色和 index.css 里各套的主色一致；自定义那套用用户自己挑的 @copy */
+export const THEMES: Array<{ value: ThemeType; label: string; color: string }> = [
   { value: 'blue', label: '蓝色', color: '#3B82F6' },
   { value: 'yellow', label: '黄色', color: '#F59E0B' },
   { value: 'red', label: '红色', color: '#EF4444' },
   { value: 'pink', label: '粉色', color: '#EC4899' },
   { value: 'custom', label: '自定义', color: '' },
-]);
+];
 /** 自定义那套还没挑过颜色时先用这个 */
 export const CUSTOM_HUE = '#1c1c1c';
 

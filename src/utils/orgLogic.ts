@@ -220,7 +220,7 @@ export const weekDaysOf = (card: OrgMemberCard, weekKey: string): number =>
 
 export const tarotCardOf = (id: string | undefined) => (id ? MAJOR_ARCANA.find(c => c.id === id) : undefined);
 
-/** 名册上显示的代号：牌名型跟着代表牌走；其余用存下的字，空的给个占位 */
+/** 名册上显示的代号：牌名型跟着代表牌走；其余用存下的字，空的给个占位 @copy */
 export function displayCodename(m: Pick<OrgMember, 'codename' | 'codenameKind' | 'tarotId'>): string {
   if (m.codenameKind === 'tarot') {
     const c = tarotCardOf(m.tarotId);

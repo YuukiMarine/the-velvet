@@ -325,7 +325,7 @@ export const Ledger = () => {
         tone="danger"
         title="删除这条对账？"
         description={deleteTarget
-          ? `${deleteTarget.channel || UNASSIGNED_LABEL} · ${deleteTarget.note || '余额对账'}。删掉之后这次校准作废，这个账户的余额回到按流水算出来的数。`
+          ? `${deleteTarget.channel || copyText(UNASSIGNED_LABEL)} · ${deleteTarget.note || '余额对账'}。删掉之后这次校准作废，这个账户的余额回到按流水算出来的数。`
           : undefined}
         confirmText="删除"
         onConfirm={async () => { if (deleteTarget) await deleteLedgerEntry(deleteTarget.id); setDeleteTarget(null); }}

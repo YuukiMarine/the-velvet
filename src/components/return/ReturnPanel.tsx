@@ -37,6 +37,8 @@ import { useBoldness } from '@/utils/boldness';
 import { zClass } from '@/utils/zIndex';
 import { P5R, starPts, P5_TITLE_FONT } from '@/components/p5r/kit';
 import { P3R } from '@/components/p3r/kit';
+import { copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 
 /**
  * 欢迎语（用户定稿的文案红线）：
@@ -50,8 +52,8 @@ import { P3R } from '@/components/p3r/kit';
 type Seg = { t: string; em?: boolean };
 function welcomeLines(p: ReturnPayload): Seg[][] {
   return [
-    [{ t: '你不在的 ' }, { t: `${p.daysAway} 天`, em: true }, { t: ' 里' }],
-    [{ t: '流转的岁月并未削减你的勇气' }],
+    [{ t: copyText('你不在的 ') }, { t: copyFill('{0} 天', p.daysAway), em: true }, { t: copyText(' 里') }],
+    [{ t: copyText('流转的岁月并未削减你的勇气') }],
   ];
 }
 
@@ -360,7 +362,7 @@ export function ReturnPanel({ payload, onClose }: { payload: ReturnPayload | nul
                   value={summary}
                   onCommit={setSummary}
                   debounceMs={150}
-                  placeholder="一句话就够，比如：忙完了一个大项目"
+                  placeholder="比如：忙完了一个大项目"
                   className="w-full px-3 py-2"
                   aria-label="这段时间的一句话概括"
                 />

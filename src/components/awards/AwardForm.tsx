@@ -12,6 +12,7 @@ import { ICON_FIRST } from '@/ui/dialog/iconSet';
 import { IconPick } from '@/ui/dialog/IconPick';
 import { Chips, DangerButton, Field, FormError, SheetActions } from '@/ui/dialog/parts';
 import { isCustomAward, wordsOf } from './awards';
+import { awardTitleOf, awardWhyOf } from '@/utils/builtinText';
 
 /** 自己加的能用这五种条件；其余的只有自带成就在用 */
 const KINDS = ['total_points', 'consecutive_days', 'todo_completions', 'attribute_level', 'keyword_match'] as const;
@@ -19,9 +20,9 @@ type Kind = (typeof KINDS)[number];
 
 interface Draft { title: string; why: string; icon: string; kind: Kind; /** 数字照原样留着字：清空了重新打的时候不会跳回 1 */ value: string; attribute: AttributeId; words: string }
 const EMPTY: Draft = { title: '', why: '', icon: ICON_FIRST, kind: 'total_points', value: '10', attribute: 'knowledge', words: '' };
-const from = (a: Achievement): Draft => {
+const from = (a: Achievement, names: Record<string, string>): Draft => {
   const c = a.condition, kind = (KINDS as readonly string[]).includes(c.type) ? (c.type as Kind) : 'total_points';
-  return { title: a.title, why: a.description, icon: a.icon, kind, value: String(c.value), attribute: c.attribute ?? 'knowledge', words: (c.keywords ?? []).join('，') };
+  return { title: awardTitleOf(a), why: awardWhyOf(a, names), icon: a.icon, kind, value: String(c.value), attribute: c.attribute ?? 'knowledge', words: (c.keywords ?? []).join('，') };
 };
 
 export const AwardForm = ({ open, award, onClose }: { open: boolean; /** 不给就是新加一枚 */ award: Achievement | null; onClose: () => void }) => {
@@ -30,7 +31,7 @@ export const AwardForm = ({ open, award, onClose }: { open: boolean; /** 不给�
   const [d, setD] = useState<Draft>(EMPTY), [error, setError] = useState<string | null>(null), [asking, setAsking] = useState(false);
   // 打开的那一刻装进来；关着的时候不动，退场时字还在。was 记的是「现在开着的是哪一枚」
   const now = open ? award?.id ?? 'new' : null, [was, setWas] = useState<string | null>(null), [target, setTarget] = useState<Achievement | null>(null);
-  if (now !== was) { setWas(now); if (now) { setTarget(award); setD(award ? from(award) : EMPTY); setError(null); setAsking(false); } }
+  if (now !== was) { setWas(now); if (now) { setTarget(award); setD(award ? from(award, names) : EMPTY); setError(null); setAsking(false); } }
   const set = (patch: Partial<Draft>) => { setD((x) => ({ ...x, ...patch })); setError(null); };
 
   const own = !target || isCustomAward(target), value = Math.floor(Number(d.value)) || 0;
@@ -39,7 +40,11 @@ export const AwardForm = ({ open, award, onClose }: { open: boolean; /** 不给�
     if (!title || !description || !icon) return setError('请填写完整的成就信息');
     if (own && value <= 0) return setError('成就条件值必须大于0');
     if (own && d.kind === 'keyword_match' && !words.length) return setError('填至少一个关键字');
-    const face = { title, description, icon };
+    // 没动过的字照原句存回去：填进框里的是主题包换过的说法，存下来换个包就改不回来了
+    const face = {
+      title: target && title === awardTitleOf(target) ? target.title : title,
+      description: target && description === awardWhyOf(target, names) ? target.description : description, icon,
+    };
     if (!own) await update(target.id, face);
     else {
       // 条件换了种类，旧的计数就不算数了；同一种就接着数

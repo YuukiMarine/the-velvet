@@ -12,7 +12,7 @@ import { SeasonStampBadge } from '@/components/dashboard/SeasonStampBadge';
 import { Ransom } from '@/components/p5r/Ransom';
 import { useSkyBadge } from '@/components/sky/useSkyBadge';
 import { WeatherGlyph } from '@/components/sky/WeatherGlyph';
-import { copyText, getLocale, t, useCopyVersion } from '@/i18n/core';
+import { copyText, getLocale, t, useCopyVersion, dateLang } from '@/i18n/core';
 import { toLocalDateKey } from '@/store';
 import { useAnyOverlayOpen } from '@/ui/overlayPause';
 import { useUiChannel } from '@/ui/useUiChannel';
@@ -40,7 +40,7 @@ const useFace = (): Face => {
   const now = useNow();
   const dark = useShadowTime();
   useCopyVersion();
-  const zh = getLocale() === 'zh-CN', lang = zh ? 'zh-CN' : 'en-US', d = now.getDay();
+  const zh = getLocale() === 'zh-CN', lang = dateLang(), d = now.getDay();
   const say = (weekday: 'narrow' | 'short' | 'long') => now.toLocaleDateString(lang, { weekday });
   const slot = t(dark ? 'home.slot.dark' : `home.slot.${daySlotOf(now.getHours())}`);
   return {

@@ -25,6 +25,7 @@ import type { NavigatorMemo, ProfileBlocks } from '@/types';
 import { PresetAvatar } from './PresetAvatar';
 import { metaTagText, promiseStatusLabel, useNotebook, type MemoFilter, type Notebook } from './useNotebook';
 import './notebook.css';
+import { copyFill } from '@/i18n/source';
 
 type Tab = 'profile' | 'memos' | 'promises' | 'bits' | 'diary' | 'trail';
 const WHEN_TEXT: Record<string, string> = copyTable({ morning: '上午', day: '', evening: '晚上' });
@@ -274,7 +275,7 @@ export const NavigatorNotebook = ({ isOpen, onClose }: { isOpen: boolean; onClos
         { label: '删掉', icon: TRASH, tone: 'danger', onClick: () => setAsk({ title: '删掉这个约定？', description: '删掉之后它就不会再问你这件事了。', run: () => nb.dropPromise(due.id) }) },
       ] : []} />
       <ConfirmDialog isOpen={nb.merges !== null} tone={groups ? 'warning' : 'default'} title={groups ? `合并 ${groups} 组重复的记忆？` : '没有发现重复的记忆'}
-        description={groups ? (nb.merges ?? []).slice(0, 6).map((m) => `「${m.drop.text}」并入「${m.keep.text}」`).join('；') + (groups > 6 ? `；…等 ${groups} 组` : '') : '每条都不一样，不用整理。'}
+        description={groups ? (nb.merges ?? []).slice(0, 6).map((m) => copyFill('「{0}」并入「{1}」', m.drop.text, m.keep.text)).join('；') + (groups > 6 ? `；…等 ${groups} 组` : '') : '每条都不一样，不用整理。'}
         actions={groups ? undefined : [{ label: '好', tone: 'primary', onClick: () => nb.setMerges(null) }]} confirmText="合并" onConfirm={() => void nb.applyTidy()} onCancel={() => nb.setMerges(null)} />
       <ConfirmDialog isOpen={!!ask} tone="danger" title={ask?.title} description={ask?.description} confirmText="删掉" onConfirm={() => { if (ask) void ask.run(); setAsk(null); }} onCancel={() => setAsk(null)} />
     </>

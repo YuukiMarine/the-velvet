@@ -8,13 +8,14 @@ import type { TarotOrientation } from '@/types';
 import { renderMarkdown } from '@/utils/markdown';
 import { TarotCardSVG } from './TarotCardSVG';
 import { useUnit } from './useUnit';
+import { meaningOf } from '@/constants/tarot';
 
 /** AI 写的那一段（带简单排版） */
 export const Prose = ({ text }: { text: string }) => <div className="ar-in ar-prose" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(renderMarkdown(text)) }} />;
 
 /** 这张牌本来的意思：关键词、牌意、写给客人的一段话。都是写好的文字，和 AI 的解读分开。head = 好几张排在一起时先报是哪张 */
 export const Meaning = ({ card, orientation, head }: { card: TarotCardData; orientation: TarotOrientation; head?: ReactNode }) => {
-  const m = card[orientation];
+  const m = meaningOf(card, orientation);
   return (
     <div className="ar-in">
       {head && <p className="ar-head">{head}</p>}

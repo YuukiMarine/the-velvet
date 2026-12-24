@@ -8,10 +8,11 @@
  */
 
 import type { Settings, TarotOrientation } from '@/types';
-import { MAJOR_ARCANA, TAROT_BY_ID } from '@/constants/tarot';
+import { MAJOR_ARCANA, TAROT_BY_ID, cardNameOf, meaningOf } from '@/constants/tarot';
 import type { ApiProvider } from '@/utils/aiProviders';
 import { aiConfigured, chatComplete, fallbackAIConfig, getAIConfig, type AIConfig, type AITier } from '@/utils/aiClient';
 import { extractJSON } from '@/utils/aiJson';
+import { copyText } from '@/i18n/core';
 
 export interface ConfidantMatchInput {
   settings: Settings;
@@ -90,6 +91,7 @@ function parseObject(raw: string): Record<string, unknown> {
   try {
     return extractJSON(raw);
   } catch {
+    // @copy
     throw new Error('AI 返回不是合法 JSON');
   }
 }
@@ -144,9 +146,11 @@ export async function callMatchAI(req: AIRequestData, signal?: AbortSignal): Pro
   const advice = typeof parsed.advice === 'string' ? parsed.advice.trim() : '';
 
   if (!arcanaId || !TAROT_BY_ID[arcanaId] || TAROT_BY_ID[arcanaId].arcana !== 'major') {
+    // @copy
     throw new Error('AI 返回的 arcanaId 无效');
   }
   if (!interpretation || !advice) {
+    // @copy
     throw new Error('AI 返回字段不完整');
   }
 
@@ -202,6 +206,7 @@ const KEYWORD_HINTS: Array<{ keys: string[]; arcana: string; reversed?: boolean 
   { keys: ['胜利', '冲刺', '目标', '驾驭'], arcana: 'chariot' },
 ];
 
+// @copy
 export function matchOffline(input: ConfidantMatchInput): ConfidantMatchResult {
   const { name, description, takenArcanaIds, traits } = input;
   const traitText = traits?.map(t => t.answer).join(' ') ?? '';
@@ -237,9 +242,9 @@ export function matchOffline(input: ConfidantMatchInput): ConfidantMatchResult {
   // 无明确信号 → 保持 upright（除非关键词命中已经指定了 reversed）
 
   const card = TAROT_BY_ID[arcanaId];
-  const meaning = orientation === 'upright' ? card.upright : card.reversed;
+  const meaning = meaningOf(card, orientation);
   const initialIntimacy = 1; // 离线统一起点
-  const interpretation = `${name} 给你的印象落在了《${card.name}》${orientation === 'upright' ? '正位' : '逆位'}——` +
+  const interpretation = `${name} 给你的印象落在了《${cardNameOf(card)}》${orientation === 'upright' ? '正位' : '逆位'}——` +
     `${meaning.keywords.slice(0, 3).join('、')}。${meaning.meaning}`;
   const advice = orientation === 'upright'
     ? `不妨多分享些你自己的生活片段，让这段关系自然生长；每一次真诚的互动都会让它更稳固。`
@@ -308,13 +313,14 @@ function buildLockedInterpretRequest(input: LockedArcanaInterpretInput): AIReque
   };
 }
 
+// @copy
 function lockedInterpretOffline(input: LockedArcanaInterpretInput): LockedArcanaInterpretResult {
   const card = TAROT_BY_ID[input.arcanaId];
   if (!card) return { interpretation: '', advice: '', source: 'offline' };
-  const meaning = input.orientation === 'upright' ? card.upright : card.reversed;
+  const meaning = meaningOf(card, input.orientation);
   const interpretation = input.message
     ? `Ta 写给你：${input.message.slice(0, 140)}`
-    : `《${card.name}》${input.orientation === 'upright' ? '正位' : '逆位'} —— ${meaning.keywords.slice(0, 3).join('、')}。${meaning.meaning.slice(0, 60)}`;
+    : `《${cardNameOf(card)}》${input.orientation === 'upright' ? '正位' : '逆位'} —— ${meaning.keywords.slice(0, 3).join('、')}。${meaning.meaning.slice(0, 60)}`;
   const advice = input.orientation === 'upright'
     ? `保持你们当下的节奏 —— 这张牌已是好兆头。下一次见 Ta，多说一句"我看见了"。`
     : `先不要急着修复 —— 可能只是需要一段安静的距离，再回头时光会自己折回来。`;
@@ -340,6 +346,7 @@ export async function interpretLockedArcana(
     const parsed = parseObject(raw);
     const interpretation = typeof parsed.interpretation === 'string' ? parsed.interpretation.trim() : '';
     const advice = typeof parsed.advice === 'string' ? parsed.advice.trim() : '';
+    // @copy
     if (!interpretation || !advice) throw new Error('AI 返回字段不完整');
     return { interpretation, advice, source: 'ai' };
   } catch (err) {
@@ -451,11 +458,12 @@ export async function callEvalAI(req: AIRequestData, signal?: AbortSignal): Prom
   const delta = Math.max(0, Math.min(5, Number.isFinite(deltaRaw) ? deltaRaw : 1));
   const narrative = typeof parsed.narrative === 'string' ? parsed.narrative.trim() : '';
   const advice = typeof parsed.advice === 'string' ? parsed.advice.trim() : '';
+  // @copy
   if (!narrative || !advice) throw new Error('AI 返回字段不完整');
   return { delta, narrative, advice, source: 'ai' };
 }
 
-/** 离线兜底：按文本长度 + 情感极性（正/负词）粗略推断 delta（0–5） */
+/** 离线兜底：按文本长度 + 情感极性（正/负词）粗略推断 delta（0–5） @copy */
 export function evalOffline(input: InteractionEvalInput): InteractionEvalResult {
   const t = input.description.toLowerCase();
   let delta = 1;
@@ -583,10 +591,12 @@ async function callStarShiftAI(req: AIRequestData, signal?: AbortSignal): Promis
   const interpretation = typeof parsed.interpretation === 'string' ? parsed.interpretation.trim() : '';
   const advice = typeof parsed.advice === 'string' ? parsed.advice.trim() : '';
   const summary = typeof parsed.summary === 'string' ? parsed.summary.trim() : '';
+  // @copy
   if (!description || !interpretation || !advice) throw new Error('AI 返回字段不完整');
   return { orientation, description, interpretation, advice, summary, source: 'ai' };
 }
 
+// @copy
 function starShiftOffline(input: StarShiftInput): StarShiftResult {
   const hasChange = input.changeNote.trim().length > 0;
   const recent = input.recentActivities[0]?.text ?? '';
@@ -596,7 +606,7 @@ function starShiftOffline(input: StarShiftInput): StarShiftResult {
   const description = hasChange
     ? `${input.previousDescription}\n\n（近况）${input.changeNote.trim()}`
     : input.previousDescription;
-  const interpretation = `《${input.arcanaName}》${orientation === 'upright' ? '正位' : '逆位'} —— 亲密度到达 Lv.${input.currentLevel} 后，这段关系在 ${positive ? '向前推进' : negative ? '略有回落' : '延续其原本的节奏'}。`;
+  const interpretation = `《${copyText(input.arcanaName)}》${orientation === 'upright' ? '正位' : '逆位'} —— 亲密度到达 Lv.${input.currentLevel} 后，这段关系在 ${positive ? '向前推进' : negative ? '略有回落' : '延续其原本的节奏'}。`;
   const advice = positive
     ? `保持这样的频率，让这份默契稳稳沉淀下来。`
     : negative

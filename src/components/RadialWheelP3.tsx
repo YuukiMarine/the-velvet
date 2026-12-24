@@ -16,7 +16,7 @@
  * 该分带函数 p3Pick 与本文件的布局 p3Strip 同源，父级 RadialQuickNav 直接调用，
  * 保证"手指在哪"和"哪条亮"永远是同一套几何。
  */
-import { fitName, latinWord } from '@/i18n/core';
+import { fitName, latinWord, copyText } from '@/i18n/core';
 import { motion } from 'motion/react';
 import { P3R, P3Highlight, slantClip } from '@/components/p3r/kit';
 import type { WheelItem } from './RadialQuickNav';
@@ -184,7 +184,7 @@ const Bar = ({
   const d = Math.abs(index - (count - 1) / 2) / ((count - 1) / 2);
 
   // 英文旋转 90° 后「字长」占的是条子的高度——按字数反推字号，长短词都刚好铺满
-  const enSize = Math.min(46, (barH - 10) / (0.63 * Math.max(4, item.en.length)));
+  const enSize = Math.min(46, (barH - 10) / (0.63 * Math.max(4, copyText(item.en).length)));
 
   return (
     <motion.div
@@ -232,7 +232,7 @@ const Bar = ({
             transformOrigin: 'center',
           }}
         >
-          {item.en}
+          {copyText(item.en)}
         </span>
         <span
           className="absolute inset-x-0 top-[12px] flex justify-center text-[26px] font-black leading-[1.06]"

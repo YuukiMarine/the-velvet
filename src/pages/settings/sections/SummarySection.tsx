@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { Mark } from '@/ui/Mark';
 import { useAppStore, DEFAULT_SUMMARY_PROMPT_PRESETS, FAMILIAR_FACE_PRESETS } from '@/store';
 import { useNavigatorStore } from '@/store/navigator';
-import { NAVIGATOR_VOICE_ID, isNavigatorVoice, summaryVoiceName } from '@/utils/summaryAI';
+import { NAVIGATOR_VOICE_ID, isNavigatorVoice, summaryVoiceName, voiceNameOf } from '@/utils/summaryAI';
 import type { SummaryPromptPreset } from '@/types';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { SheetModal } from '@/components/SheetModal';
@@ -55,15 +55,15 @@ export const SummarySection = () => {
       </Card>
 
       <Card title="沟通风格" meta={summaryVoiceName(settings, navigator)} index={1}>
-        <Row id="summaryFamiliar" label="熟悉的人" desc={familiar ? <>{familiar.name}{face && ` · ${copyText(face.tagline)}`}</> : '挑一位来写你的周报和月报'}>
+        <Row id="summaryFamiliar" label="熟悉的人" desc={familiar ? <>{voiceNameOf(familiar)}{face && ` · ${copyText(face.tagline)}`}</> : '挑一位来写你的周报和月报'}>
           <PickGrid cols={4} label="熟悉的人">{SUMMARY_FACES.map((f) => <Pick key={f.id} on={now === f.id} onPick={() => use(f.id)} ariaLabel={copyText(f.name)} hint={copyText(f.name)} art={<Mark name={f.icon} size={30} />} />)}</PickGrid>
         </Row>
         <Row id="summaryPresets" label="别的口吻" free control={<Btn small tone="soft" onClick={() => setEditing({ id: `custom-${Date.now()}`, name: copyText('自定义风格'), systemPrompt: '', isBuiltin: false })}>新增</Btn>}>
           <ChoiceList label="别的口吻">
             <Choice id="summaryNavigatorVoice" on={byNavigator} onPick={() => use(NAVIGATOR_VOICE_ID)} label={`助手 · ${navigator}`} desc="用你现在的助手人格来写：它平时的口吻，但是一封信（可以有标题和表格）；换了助手就换人写，信不会进它的聊天记录" />
             {presets.map((p) => (
-              <Choice key={p.id} on={now === p.id} onPick={() => use(p.id)} label={p.name} tag={p.isBuiltin ? '内置' : undefined} desc={p.systemPrompt ? p.systemPrompt.split('\n')[0] : '还没写要求，点右边的笔'}
-                side={<><IconKey name="pen" label={`编辑「${p.name}」`} onTap={() => setEditing(p)} />{!p.isBuiltin && <IconKey name="trash" label={`删除「${p.name}」`} onTap={() => setDoomed(p)} />}</>} />
+              <Choice key={p.id} on={now === p.id} onPick={() => use(p.id)} label={voiceNameOf(p)} tag={p.isBuiltin ? '内置' : undefined} desc={p.systemPrompt ? p.systemPrompt.split('\n')[0] : '还没写要求，点右边的笔'}
+                side={<><IconKey name="pen" label={`编辑「${voiceNameOf(p)}」`} onTap={() => setEditing(p)} />{!p.isBuiltin && <IconKey name="trash" label={`删除「${p.name}」`} onTap={() => setDoomed(p)} />}</>} />
             ))}
           </ChoiceList>
         </Row>

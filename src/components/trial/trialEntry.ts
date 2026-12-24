@@ -39,7 +39,7 @@ export const useTrialEntry = (): { title: string; sub: string; count: number; on
 };
 
 const NONE: readonly AttributeId[] = [];
-/** 「逆流预警」那张卡。cta = 右边 / 标题旁那几个字；没有 onClick = 试炼关着，只是一张告示 */
+/** 「逆流预警」那张卡。cta = 右边 / 标题旁那几个字；没有 onClick = 试炼关着，只是一张告示 @copy */
 export function useTideCard(warnings: readonly AttributeId[]): { cta: string; sub: string; onClick?: () => void } {
   const { names, enabled } = useAppStore(useShallow((s) => ({ names: s.settings.attributeNames, enabled: s.settings.trialEnabled !== false })));
   /** 正在试炼的那一场对着逆流里的哪几项（空的 = 选的都没在逆流）；undefined = 没在试炼 */

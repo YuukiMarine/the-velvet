@@ -9,7 +9,7 @@
  */
 import { useId, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { fitPx, wordEm } from '@/components/cheer/fit';
-import { t, useCopyVersion } from '@/i18n/core';
+import { t, useCopyVersion, copyText } from '@/i18n/core';
 import type { ConfidantBuff } from '@/types';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { Links, MaxStar, bar, ring } from './chains';
@@ -71,7 +71,7 @@ export const RankPlate = ({ arcana, rank, max = 10, label, gap, pct, face, onFac
 }) => {
   useCopyVersion();
   const k = useSyncExternalStore(onResize, shrink), skin = useUiChannel(), word = arcana.replace(/^The /, ''), full = rank >= max;
-  const big = skin === 'p3' ? t('mate.word.p3') : skin === 'p5' ? t('mate.word.p5') : skin === 'p4' ? 'Community' : '';
+  const big = skin === 'p3' ? t('mate.word.p3') : skin === 'p5' ? t('mate.word.p5') : skin === 'p4' ? copyText('Community') : '';
   return (
     <div className="rk-fit"><div className="rk" data-wide={rank > 9 || undefined} style={{ '--em': wordEm(word).toFixed(2), zoom: k < 1 && skin !== 'neutral' ? k : undefined } as CSSProperties}>
       {skin === 'p5' && <Iron />}

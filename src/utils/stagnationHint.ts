@@ -21,7 +21,7 @@ export const detectStagnation = (text: string): boolean => {
   return hasAny(t, EXHAUSTED) || hasAny(t, LOST) || hasAny(t, PRESSURE) || hasAny(t, LONGTERM);
 };
 
-/** 从倾诉原文里切出一个可用的大事标题（首个分句，截 24 字） */
+/** 从倾诉原文里切出一个可用的大事标题（首个分句，截 24 字） @copy */
 export const stagnationTitle = (text: string): string => {
   const first = text.trim().replace(/\s+/g, ' ').split(/[。！？!?；;\n，,]/)[0] ?? text;
   return first.slice(0, 24) || '一件卡住的事';

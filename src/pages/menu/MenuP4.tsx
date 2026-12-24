@@ -14,6 +14,7 @@ import { wordEm } from '@/components/cheer/fit';
 import { TellyHero } from '@/components/hero/Hero';
 import { P4Flower, P4Sparkle } from '@/ui/p4Kit';
 import { useT } from '@/i18n/core';
+import { EntryName } from './EntryName';
 import type { MenuFormProps } from './types';
 import './menu-p4.css';
 
@@ -66,19 +67,19 @@ export const MenuP4 = ({ entries, selected, profile, gesture, onKey, live, under
         {entries.map((e, i) => {
           const [x, size, tone] = ROWS[i % ROWS.length], on = i === at, em = wordEm(e.word);
           // 选中的往左收，长词按宽度压字号，不戳出屏幕
-          const left = on ? Math.min(x, 168) : x, big = Math.floor(Math.min(82, (404 - left) * 1.03 / em));
+          const left = on ? Math.min(x, 168) : x, big = Math.floor(Math.min(82, (404 - left) * 1.03 / em)), small = Math.floor(Math.min(size, (322 - x) / em));
           return (
             <button
               key={e.key} ref={e.ref} type="button" data-menu-key={e.key} aria-current={on ? 'true' : undefined} aria-label={e.name}
               className="m4-row" data-tone={tone} data-on={on ? '' : undefined}
-              style={{ '--x': left, '--s': Math.floor(Math.min(size, (322 - x) / em)), '--b': big, '--i': i } as CSSProperties}
+              style={{ '--x': left, '--s': small, '--b': big, '--i': i } as CSSProperties}
               onClick={(ev) => { if (ev.detail === 0) onKey(e); }}
             >
               <span className="m4-in">
                 {on && <i aria-hidden className="m4-slip" key={`${e.key}-s`}><img src="/assets/terminal/p4-cloud-sky-480.webp" alt="" /></i>}
                 <span className="m4-word">{e.word}</span>
                 {on && <i aria-hidden className="m4-flip" key={`${e.key}-f`}><span className="m4-word">{e.word}</span></i>}
-                <span className="m4-name">{e.name}{e.badge}</span>
+                <EntryName className="m4-name" name={e.name} badge={e.badge} room={on ? 210 : 374 - x - small * em} size={on ? 15 : 14.5} />
               </span>
             </button>
           );

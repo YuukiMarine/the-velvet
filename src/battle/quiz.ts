@@ -32,7 +32,7 @@ function shuffle<T>(arr: T[], rng: () => number): T[] {
   return a;
 }
 
-/** 出 2 道题；素材不足返回 null */
+/** 出 2 道题；素材不足返回 null @copy */
 export function buildMirrorQuiz(
   activities: QuizSourceActivity[],
   attrNames: Record<AttributeId, string>,

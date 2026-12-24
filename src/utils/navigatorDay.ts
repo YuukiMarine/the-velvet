@@ -20,6 +20,7 @@ import { dayLabelCN, daysBetween, keyOfDate, weekdayCN } from '@/utils/navigator
 import { BUILTIN_NAVIGATOR_PRESETS, personaWithExamples } from '@/constants/navigatorPresets';
 import { innerFacts, innerFromParsed, innerLine, innerTask, innerTemplate, yesterdaySeed, type InnerFacts, type InnerState } from '@/utils/navigatorInner';
 import type { NavigatorPreset, PersonaTraits, Settings } from '@/types';
+import { copyText } from '@/i18n/core';
 
 // ── 人格的固定喜好 ──────────────────────────────────────────────
 
@@ -134,7 +135,7 @@ export async function ownDayFacts(settings: Settings, now: Date = new Date()): P
     dateKey,
     dayLabel: dayLabelCN(dateKey),
     season: SEASON_META[seasonOfDate(dateKey)].name,
-    mark: seasonMarkOf(dateKey)?.name,
+    mark: ((name) => name && copyText(name))(seasonMarkOf(dateKey)?.name),
     moon: { name: moon.name, full: moon.full, illum: Math.round(moon.illum * 100) },
     weather: w ? { text: w.text, temp: w.temp, icon: w.icon } : null,
     timeOfDay: timeOfDayOf(now.getHours()),
@@ -159,6 +160,7 @@ function condOf(f: OwnDayFacts): Cond {
   return 'plain';
 }
 
+// @copy
 const BUILTIN_TEMPLATES: Record<string, Partial<Record<Cond, string[]>> & { plain: string[] }> = {
   'builtin-cat': {
     festival: ['今天是{mark}，外面吵吵闹闹的，吾辈躲在柜子顶上看热闹。'],
@@ -204,6 +206,7 @@ const pickBy = (list: string[], seed: string): string => {
   return list[h % list.length];
 };
 
+// @copy
 export function ownDayTemplate(preset: NavigatorPreset, traits: PersonaTraits | null, f: OwnDayFacts): string {
   const cond = condOf(f);
   const fill = (s: string) => s.replace('{mark}', f.mark ?? '').replace('{illum}', String(f.moon.illum));
@@ -229,14 +232,16 @@ const hashOf = (seed: string): number => {
 export const ownDayKindFor = (presetId: string, dateKey: string): OwnDayKind =>
   (hashOf(`${dateKey}|${presetId}|kind`) & 1) === 0 ? 'doing' : 'signature';
 
+// @copy
 const BUILTIN_SIGNATURES: Record<string, string[]> = {
   'builtin-cat': ['吾辈在。有事直说，别绕。', '今天不想下指导棋，想晒太阳。', '记性好不是缺点，是吾辈的武器。', '别熬夜。这是今天的全部意见。', '金枪鱼能解决的事，都不算事。'],
   'builtin-toaster': ['报告：待命中。', '今日目标：理解一个玩笑。', '本机体不烤面包，只守护阁下。', '情感模块：运行中，结论未知。', '观测继续。阁下的一切都值得记录。'],
   'builtin-bear': ['帅熊今天也在熊！', '甜甜圈三个，心情满格熊。', '想你了，但熊不说熊。', '今天的风有点帅，像熊。', '来吧，把烦心事交给熊！'],
 };
+// @copy
 const NEUTRAL_SIGNATURES = ['慢一点也没关系。', '有话就说，我在。', '今天先把一件事做好。', '风不错，心情也还行。', '不急，一步一步来。'];
 
-/** 没 Key / 失败时的签名（按日期 + 人格挑一句） */
+/** 没 Key / 失败时的签名（按日期 + 人格挑一句） @copy */
 export function signatureTemplate(preset: NavigatorPreset, traits: PersonaTraits | null, f: OwnDayFacts): string {
   const seed = f.dateKey + preset.id;
   const table = BUILTIN_SIGNATURES[preset.id];

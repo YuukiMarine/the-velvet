@@ -110,6 +110,7 @@ const localDayKey = (): string => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
+// @copy
 export function goalLineText(g: ProfileGoalSnapshot): string {
   if (g.done) return '已达成';
   if (g.kind !== 'card') return '';

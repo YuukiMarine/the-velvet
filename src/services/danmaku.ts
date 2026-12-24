@@ -54,6 +54,7 @@ export const DANMAKU_COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000;
  */
 const BANNED = ['http://', 'https://', 'www.', '加微信', '加群', '免费领'];
 
+// @copy
 export const validateDanmaku = (text: string): { ok: boolean; reason?: string } => {
   const t = text.trim();
   if (!t) return { ok: false, reason: '写点什么吧' };
@@ -119,6 +120,7 @@ export const listApprovedDanmaku = async (limit = DANMAKU_MAX_ON_SCREEN): Promis
 /**
  * 投稿失败 → 给用户看的一句中文。失败不扣机会，所以都带一句「机会还在」。
  * PocketBase 的原始报错（英文、字段级）只进控制台：排查 Create 规则 / 字段没配对时看那里。
+ * @copy
  */
 const describeSubmitError = (err: unknown): string => {
   const e = err as { status?: number; response?: { message?: string; data?: Record<string, { message?: string }> }; message?: string };
@@ -138,6 +140,7 @@ const describeSubmitError = (err: unknown): string => {
 /**
  * 投稿一条弹幕。需登录。**不存作者**（匿名：不写 createdBy），status='pending' 由 Create 规则
  * 强制（先审后发）。失败抛出一句中文说明（原始报错进控制台），由调用方提示、且不消费 token。
+ * @copy
  */
 export const submitDanmaku = async (text: string, theme: DanmakuTheme): Promise<void> => {
   if (!pb || !pb.authStore.isValid) throw new Error('登录后才能把鼓励发给其他人');

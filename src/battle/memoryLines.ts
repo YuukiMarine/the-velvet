@@ -18,7 +18,7 @@ export interface MemoryFacts {
   deepenCount: number;
 }
 
-/** 召唤台词模板兜底（无 Key / 未生成时） */
+/** 召唤台词模板兜底（无 Key / 未生成时） @copy */
 export const SUMMON_FALLBACK: Record<string, string> = {
   knowledge: '来吧——用真理撕开黑暗。',
   guts: '燃烧吧，我的胆魄！',
@@ -27,7 +27,7 @@ export const SUMMON_FALLBACK: Record<string, string> = {
   charm: '目光聚来——舞台是我的。',
 };
 
-/** 按事实优先级挑一句记忆台词；无事实或掷空返回 null */
+/** 按事实优先级挑一句记忆台词；无事实或掷空返回 null @copy */
 export function pickMemoryLine(facts: MemoryFacts, shadowName: string, rng: () => number = Math.random): string | null {
   const pool: string[] = [];
   if (facts.deepenCount > 0) {

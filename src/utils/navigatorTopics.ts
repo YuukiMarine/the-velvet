@@ -12,7 +12,7 @@
  * 记账放 localStorage：节流状态，不上云、不进备份。
  */
 import { useAppStore, toLocalDateKey } from '@/store';
-import { TAROT_BY_ID } from '@/constants/tarot';
+import { TAROT_BY_ID, cardNameOf } from '@/constants/tarot';
 import { freshUnreadSummary } from '@/utils/reportNotice';
 
 export type Stance = 'vent' | 'chat' | 'ask' | 'report' | 'bye';
@@ -88,7 +88,7 @@ export function buildTopicPermission(stance: Stance | null, energy: Energy | nul
   const tarot = s.dailyDivination && s.dailyDivination.date === today ? s.dailyDivination : null;
   if (ledger.tarotDate !== today) {
     allow.push(tarot
-      ? `今天抽到的「${TAROT_BY_ID[tarot.cardId]?.name ?? '那张牌'}」（今天还没聊过）`
+      ? `今天抽到的「${TAROT_BY_ID[tarot.cardId] ? cardNameOf(TAROT_BY_ID[tarot.cardId]) : '那张牌'}」（今天还没聊过）`
       : '今天的塔罗还没抽');
   } else done.push('塔罗');
 
@@ -117,7 +117,7 @@ export function noteTopicsMentioned(text: string): void {
   let changed = false;
 
   const tarot = s.dailyDivination && s.dailyDivination.date === today ? s.dailyDivination : null;
-  const cardName = tarot ? TAROT_BY_ID[tarot.cardId]?.name : undefined;
+  const cardName = tarot && TAROT_BY_ID[tarot.cardId] ? cardNameOf(TAROT_BY_ID[tarot.cardId]) : undefined;
   if (/塔罗|牌面|抽牌|抽一张|今天的牌|那张牌/.test(text) || (cardName && text.includes(cardName))) {
     if (ledger.tarotDate !== today) { ledger.tarotDate = today; changed = true; }
   }

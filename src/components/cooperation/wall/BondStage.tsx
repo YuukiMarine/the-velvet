@@ -16,6 +16,7 @@ import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { WallSpinBackdrop } from '../WallSpinBackdrop';
 import './bond-wall.css';
+import { copyText } from '@/i18n/core';
 
 const SPIN = { type: 'spring' as const, stiffness: 120, damping: 17 };
 
@@ -73,7 +74,7 @@ export const Sparkles = () => <span aria-hidden className="bw-sparks">{[0, 1, 2,
 // ── 铭牌 ────────────────────────────────────────────────────────────────────
 
 /** 阿尔卡纳的英文名去掉冠词，和游戏里一样短（The High Priestess → Priestess） */
-export const arcanaWord = (en: string) => en.replace(/^The (?:High )?/, '').replace(/^Wheel of /, '');
+export const arcanaWord = (en: string) => copyText(en).replace(/^The (?:High )?/, '').replace(/^Wheel of /, '');
 
 export interface PlateProps {
   /** 换了一位就重放一遍进场 */ id: string;

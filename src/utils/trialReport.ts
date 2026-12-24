@@ -136,6 +136,7 @@ export function topTrialTask(d: TrialDigest, titleOf: (todoId: string) => string
   return null;
 }
 
+// @copy
 export function buildTrialReport(activities: readonly Row[], range: TrialRange, now: Date): TrialReport {
   const todayKey = trialDayKey(now);
   const rows = activities.filter((a) => trialOf(a));
@@ -241,7 +242,7 @@ export function recentTrialLabels(activities: readonly Row[], now: Date, limit: 
   return [...seen.values()].sort((a, b) => b.at - a.at).slice(0, limit).map(({ at: _at, ...row }) => { void _at; return row; });
 }
 
-/** 「5 小时 45 分」拆成大字和单位，战绩页的大数字用：[['5','小时'],['45','分']] */
+/** 「5 小时 45 分」拆成大字和单位，战绩页的大数字用：[['5','小时'],['45','分']] @copy */
 export function bigMinutes(min: number): Array<[string, string]> {
   const m = Math.max(0, Math.round(min));
   const h = Math.floor(m / 60), r = m % 60;
@@ -249,7 +250,7 @@ export function bigMinutes(min: number): Array<[string, string]> {
   return r ? [[String(h), '小时'], [String(r), '分']] : [[String(h), '小时']];
 }
 
-/** 「上午 9 点」 */
+/** 「上午 9 点」 @copy */
 export function hourWord(h: number): string {
   const part = h < 5 ? '凌晨' : h < 8 ? '清早' : h < 12 ? '上午' : h < 14 ? '中午' : h < 18 ? '下午' : '晚上';
   return `${part} ${h > 12 ? h - 12 : h} 点`;

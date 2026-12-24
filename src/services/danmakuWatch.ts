@@ -107,6 +107,7 @@ export async function checkApprovedDanmaku(): Promise<WatchItem[]> {
 /**
  * 开 App 时跑一次：探到过审就发一条本地通知（原生）或返回给调用方做 App 内提示。
  * 静默失败——这是锦上添花，不该在启动路径上冒泡任何错误。
+ * @copy
  */
 export async function sweepDanmakuApprovals(): Promise<WatchItem[]> {
   try {

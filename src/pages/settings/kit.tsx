@@ -14,6 +14,7 @@ import { Mark } from '@/ui/Mark';
 import { useBoldness } from '@/utils/boldness';
 import { Toggle } from '@/components/Toggle';
 import { copyText } from '@/i18n/core';
+import { wordEm } from '@/components/cheer/fit';
 import { Glyph } from './glyph';
 import type { GlyphName } from './glyph';
 import './kit.css';
@@ -164,6 +165,11 @@ export const Segmented = <V extends string>({ value, options, onChange, ariaLabe
 
 /** 一排格子，挑一个或几个；选中的那格就是光标的样子 */
 export const PickGrid = ({ cols = 2, label, children }: { cols?: number; label: string; children: ReactNode }) => <div className="cg-picks" role="group" aria-label={label} style={{ '--n': cols } as CSSProperties}>{children}</div>;
+/** 格子里的英文长词放不下就缩字，不从词中间断开。--n 是一行几格 */
+const wholeWord = (label: ReactNode): CSSProperties | undefined => {
+  const em = typeof label === 'string' ? Math.max(0, ...(label.match(/[A-Za-z0-9.'’&-]{4,}/g) ?? []).map((w) => wordEm(w))) * 1.06 : 0;
+  return em > 0 ? { fontSize: `min(1em, calc(((100vw - 72px - (var(--n) - 1) * 8px) / var(--n) - 16px) / ${em.toFixed(2)}))` } : undefined;
+};
 export const Pick = ({ on, onPick, label, sub, pic, art, badge, hue, ariaLabel, hint, testId, wide }: {
   on: boolean; onPick: () => void; label?: ReactNode; sub?: ReactNode;
   /** 小图（kit.css 里的 data-pic），art 画在图上；只给 art 就是一个图标 */ pic?: string; art?: ReactNode;
@@ -171,7 +177,7 @@ export const Pick = ({ on, onPick, label, sub, pic, art, badge, hue, ariaLabel, 
 }) => (
   <button type="button" className="cg-pick" aria-pressed={on} aria-label={ariaLabel} title={hint} data-testid={testId} data-text={(!pic && !art) || undefined} data-wide={wide || undefined} style={hue ? { '--hue': hue } as CSSProperties : undefined} onClick={onPick}>
     {(pic || art) && <i aria-hidden className={pic ? 'cg-pic' : 'cg-art'} data-pic={pic}>{art}</i>}
-    {label && <b>{label}</b>}{sub && <small>{sub}</small>}{badge}
+    {label && <b><span style={wholeWord(label)}>{label}</span></b>}{sub && <small>{sub}</small>}{badge}
   </button>
 );
 
@@ -226,7 +232,7 @@ export const Textarea = (props: TextareaHTMLAttributes<HTMLTextAreaElement>) => 
 export const Select = (props: SelectHTMLAttributes<HTMLSelectElement>) => <select {...props} />;
 
 // ── 设置中心：宫格、搜索、跳行 ────────────────────────────────────────────────
-export interface SectionMeta { id: string; title: string; en: string; glyph: GlyphName; desc: string }
+export interface SectionMeta { id: string; title: string; glyph: GlyphName; desc: string }
 
 /** 方块标题：一行放不下就按比例缩到放得下（窄屏上五个字的标题），最小 14px。只量一次，跟着宽度变 */
 const TILE_TITLE_PX = 20;
@@ -259,7 +265,7 @@ const FitTitle = ({ children }: { children: ReactNode }) => {
 export const HubTile = ({ section, summary, status, index, onOpen }: { section: SectionMeta; summary: string; status?: 'ok' | 'warn' | 'off'; index: number; onOpen: () => void }) => (
   <button type="button" className="cg-tile" data-settings-tile={section.id} style={{ '--i': index } as CSSProperties} onClick={onOpen}>
     <i aria-hidden className="cg-bg" />
-    <span><i aria-hidden className="cg-ico"><Glyph name={section.glyph} /></i><FitTitle>{copyText(section.title)}</FitTitle></span>
+    <span><i aria-hidden className="cg-ico"><Glyph name={section.glyph} /></i><FitTitle>{section.title}</FitTitle></span>
     <small>{summary}</small>
     {status && status !== 'off' && <i aria-hidden className="cg-dot" data-ok={status === 'ok' || undefined} data-warn={status === 'warn' || undefined} />}
   </button>
@@ -281,7 +287,7 @@ export const SearchBox = ({ value, onChange, hits, onPick, placeholder = '搜索
         <ul className="cg-hits" data-settings-search-results>
           {hits.length === 0 && <li data-none>没有这一项</li>}
           {hits.map((h) => (
-            <li key={`${h.sectionId}:${h.rowId ?? ''}:${h.label}`}><button type="button" onClick={() => onPick(h)}><b>{copyText(h.label)}</b><small>{copyText(h.sectionTitle)}</small></button></li>
+            <li key={`${h.sectionId}:${h.rowId ?? ''}:${h.label}`}><button type="button" onClick={() => onPick(h)}><b>{h.label}</b><small>{h.sectionTitle}</small></button></li>
           ))}
         </ul>
       )}

@@ -16,6 +16,7 @@ import { useAppStore, type SettledPeriod } from '@/store';
 import { fmtMoney } from '@/utils/ledgerFormat';
 import { evalExpr, toExpr } from '@/utils/ledgerKeypad';
 import { cycleDayLabel, periodByKey } from '@/utils/ledgerPeriods';
+import { copyText } from '@/i18n/core';
 
 const md = (day: string) => `${Number(day.slice(5, 7))}/${Number(day.slice(8))}`;
 const sp = (s: Pick<SettledPeriod, 'budgetBonus' | 'challengeBonus'>) => (s.budgetBonus ? 10 : 0) + (s.challengeBonus ? 10 : 0);
@@ -89,7 +90,7 @@ export function BudgetSheet({ mode, onClose, $, settled = [] }: {
     f.setLimit(next);
   };
 
-  const saveLabel = f.busy ? '保存中…' : showNew ? '就这么定' : '保存';
+  const saveLabel = copyText(f.busy ? '保存中…' : showNew ? '就这么定' : '保存');
   const pad = useMoneyPad(isOpen, [
     { id: 'limit', expr: f.limit, onExpr: f.setLimit },
     { id: 'daily', expr: daily, onExpr: onDaily },

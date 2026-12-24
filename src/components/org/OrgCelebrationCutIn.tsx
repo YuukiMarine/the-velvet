@@ -23,7 +23,7 @@ export const OrgCelebrationCutIn = () => {
   // 等级的名字放在下面那行：大字那行放不下「组织名 Lv.6 · 不夜城」
   const say = !head ? { heading: '', name: '', lines: [] }
     : head.kind === 'op' ? { heading: copyFill('{0}达成', kind), name: head.title, lines: [list([!!head.sp && `+${head.sp} SP`, head.partners.length > 0 && copyFill('与 {0} 亲密度 +2', head.partners.join('、'))], copyText('大家都做完了')), copyFill('「{0}」的{1}', head.orgName, kind)] }
-    : head.kind === 'raid' ? { heading: t('cheer.raid.title'), name: `「${head.boss}」`, lines: [list([!!head.sp && `+${head.sp} SP`, copyText('岁时册 +1 枚印记'), head.finisher && copyText('最后一击是你')]), copyFill('「{0}」{1} 个人一起击退的', head.orgName, head.hitters)] }
+    : head.kind === 'raid' ? { heading: t('cheer.raid.title'), name: `「${copyText(head.boss)}」`, lines: [list([!!head.sp && `+${head.sp} SP`, copyText('岁时册 +1 枚印记'), head.finisher && copyText('最后一击是你')]), copyFill('「{0}」{1} 个人一起击退的', head.orgName, head.hitters)] }
     : { heading: t('cheer.base.title'), name: `「${head.orgName}」Lv.${head.level}`, lines: [list([!!head.levelName && `「${head.levelName}」`, copyFill('同调的面具伤害 ×{0}', head.mult.toFixed(1))]), copyText('会议、目标、作战和团战攒下的经验')] };
   return (
     <Cheer

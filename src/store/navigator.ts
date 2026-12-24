@@ -81,8 +81,9 @@ import { buildWishContextLine, maybeProposeWishProgress } from '@/utils/navigato
 import { describeImagesSettled, imageBlockForTurn, type ImageDescResult } from '@/utils/visionIntake';
 import { webStageNote, type WebLookup, type WebSource } from '@/utils/navigatorWeb';
 import { isNetworkError } from '@/utils/aiNet';
-import { BUILTIN_NAVIGATOR_PRESETS, knownCustomPreset, markPresetMissing, personaWithExamples, resolveNavigatorPreset } from '@/constants/navigatorPresets';
+import { BUILTIN_NAVIGATOR_PRESETS, knownCustomPreset, markPresetMissing, personaWithExamples, presetNameOf, presetToStore, resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import type { NavigatorMemo, NavigatorMessageRow, NavigatorPreset, Settings } from '@/types';
+import { isAITimeout } from '@/utils/aiErrors';
 
 /**
  * 这个人格今天问候过没有（第 37 批 · 串戏修补）：以前全人格共用 navigatorLastGreetDate，当天先和黑猫聊过、再切到别的人格，
@@ -136,6 +137,7 @@ export interface NavigatorMessage {
 }
 
 /** 气泡时间戳（渲染层 + 历史上下文标注共用）：今天 HH:mm / 昨天 HH:mm / M月D日 HH:mm */
+// @copy
 export function formatBubbleTime(ts: number): string {
   const d = new Date(ts);
   const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -360,7 +362,7 @@ let onResumeFromBackground: (() => void) | null = null;
 /** 没回上的原因 → 界面那一行说什么 */
 const failureIssue = (e: unknown): NavigatorTurnIssue => {
   const m = e instanceof Error ? e.message : String(e ?? '');
-  if (m.includes('超时')) return { kind: 'failed', why: 'timeout' };
+  if (isAITimeout(e) || m.includes('超时')) return { kind: 'failed', why: 'timeout' };
   if (isNetworkError(e)) return { kind: 'failed', why: 'network' };
   return { kind: 'failed', why: 'error', detail: m.replace(/\s+/g, ' ').trim().slice(0, 90) };
 };
@@ -1014,6 +1016,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         const canBill = useAppStore.getState().settings.ledgerEnabled !== false;
         const billStage = (msgs: NavigatorMessage[]) => {
           if (!msgs.some((m) => !billReads.has(m.id))) return Promise.resolve();
+          // @copy
           set({ turnNote: '正在读小票…' });
           armStall(gen, STALL_HINT_WEB_MS);
           return readBills(msgs, turnAbort!.signal);
@@ -1025,6 +1028,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
             : [];
         } catch (e) {
           // 整批都没法读（没配视觉档之类）
+          // @copy
           errorHint = e instanceof Error ? e.message.slice(0, 60) : '视觉调用失败';
         }
         // 读出来的先记下（哪怕这一轮已经被新消息打断：下一轮收口直接用，不再读一遍）
@@ -1431,7 +1435,8 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
           if (wanted) markPresetMissing(wanted, missing);
           if (missing && wanted && !missingNoticeShown(wanted)) {
             const cat = BUILTIN_NAVIGATOR_PRESETS[0];
-            set({ presetNotice: `（这台设备上没有原来那个人格的资料，先由${cat.name}接手。自定义人格默认只存在创建它的设备上；要带过来，在那台设备的 设置 → 云同步 里打开「人格上云」后再拉取一次。）` });
+            // @copy
+            set({ presetNotice: `（这台设备上没有原来那个人格的资料，先由${presetNameOf(cat.id, cat.name)}接手。自定义人格默认只存在创建它的设备上；要带过来，在那台设备的 设置 → 云同步 里打开「人格上云」后再拉取一次。）` });
             rememberMissingNotice(wanted);
           } else if (!missing && wanted && missingNoticeShown(wanted)) {
             rememberMissingNotice(null);
@@ -1454,7 +1459,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
     },
 
     savePreset: async (p) => {
-      await db.navigatorPresets.put(p);
+      await db.navigatorPresets.put(presetToStore(p));
       await get().loadPresets();
     },
 
@@ -1492,6 +1497,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         // 这个人格今天还没问候过：窗口开着就走一次完整问候（自己的口吻、回访、小状态）；关着就先空着，打开时 greet 会问候。
         // 今天已经问候过（比如清过今天的对话）才推那句接管语（第 37 批）
         if (!greetedToday(useAppStore.getState().settings, preset.id, toLocalDateKey())) { if (get().isOpen) get().greet(); }
+        // @copy
         else get().pushCat(preset.handoffLine ?? `（${preset.name} 上线了）`);
       }
     },
@@ -1657,6 +1663,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
             // 没 Key 的跨天首开：纪念日、今天的小状态（模板）也补一句
             const day = await Promise.race([ownDayP, sleep(400).then(() => null)]);
             const ms = together.milestone;
+            // @copy
             const lines = [
               ms ? `对了，${ms.dateKey === snap.dateKey ? '今天' : relativeDayCN(ms.dateKey, snap.dateKey)}是我们认识满${ms.label}的日子。` : '',
               ask && !openerPromise ? `${relativeDayCN(ask.dueDate, snap.dateKey)}的${ask.promiseTopic}怎么样了？` : '',

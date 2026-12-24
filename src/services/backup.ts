@@ -30,7 +30,7 @@ export const sizeOf = (s: string): string => {
 /** 备份文件名：velvet-room-backup-YYYY-MM-DD.json */
 export const buildBackupFilename = (): string => `velvet-room-backup-${toLocalDateKey()}.json`;
 
-// ── 构建导出数据 JSON 字符串（抽出公共逻辑）────────────────
+// ── 构建导出数据 JSON 字符串（抽出公共逻辑）──────────────── @copy
 export const buildExportJson = async (): Promise<string> => {
   const rawSettings = await db.settings.toArray();
   const sanitizedSettings = rawSettings.map(s => {
@@ -150,6 +150,7 @@ export const copyBackupToClipboard = async (): Promise<string> => {
  * 读取备份文件文本（UTF-8）。
  * 非 JSON 文件（按扩展名 / MIME 双重判断）直接 reject；
  * 与历史行为保持一致：读到空内容时 resolve('')，由调用方决定是否忽略。
+ * @copy
  */
 export const readBackupFile = (file: File): Promise<string> => {
   if (!file.name.endsWith('.json') && file.type !== 'application/json') {
@@ -167,6 +168,7 @@ export const readBackupFile = (file: File): Promise<string> => {
 // 主备份不含图，图片包只含图，导入图片包时按记录 id 对号挂回去（先导数据、再导图）。
 export const buildImagesBackupFilename = (): string => `velvet-room-images-${toLocalDateKey()}.json`;
 
+// @copy
 export const downloadImagesBackup = async (): Promise<{ url: string; filename: string; size: string; count: number } | null> => {
   const { buildImagesBundle } = await import('@/utils/activityImages');
   const bundle = await buildImagesBundle();

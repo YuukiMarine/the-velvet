@@ -34,6 +34,7 @@ export interface TogetherFacts {
   milestone?: { days: number; label: string; dateKey: string };
 }
 
+// @copy
 export const MILESTONES: Array<{ days: number; label: string }> = [
   { days: 365, label: '一年' },
   { days: 100, label: '一百天' },

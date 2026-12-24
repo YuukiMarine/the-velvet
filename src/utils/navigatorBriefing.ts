@@ -21,8 +21,9 @@ export const FRESH_DAYS = 7;
 /** 「让助手了解你的记录」三档（第 35 批 f）：off 只有今日状态 + 聊天记忆；mid（缺省）= 现在这些；high 再加塔罗块 */
 export type RecordsLevel = 'off' | 'mid' | 'high';
 export const RECORDS_LEVELS: RecordsLevel[] = ['off', 'mid', 'high'];
+// @copy
 export const RECORDS_LEVEL_LABELS: Record<RecordsLevel, string> = { off: '关', mid: '中', high: '高' };
-/** 各档的一句说明（设置页两处共用） */
+/** 各档的一句说明（设置页两处共用） @copy */
 export const RECORDS_LEVEL_DESC: Record<RecordsLevel, string> = {
   off: '只知道今天的状态和聊天里记下的事——想要纯净一点的角色陪伴、或让它按你定的世界观来，就选这档',
   mid: '知道你用了多久、常练的属性、坚持的习惯、做成的大事、愿望、最近发生的事；聊到相关的会想起对应的记录，问起能查',

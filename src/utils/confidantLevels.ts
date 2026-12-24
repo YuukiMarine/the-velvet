@@ -13,9 +13,8 @@
  *   Lv 5: 18     Lv 10: 100
  */
 
-import { copyTable } from '@/i18n/core';
 import type { AttributeId, AttributeNames, ConfidantBuff, ConfidantBuffKind } from '@/types';
-import { MAJOR_ARCANA, TAROT_BY_ID } from '@/constants/tarot';
+import { MAJOR_ARCANA, TAROT_BY_ID, cardNameOf } from '@/constants/tarot';
 
 /** 同伴战斗道具的数值常量（供 UI 与 buff 生成共用）
  *  批4 §6.5 拍板：battle_heal = 20% 最大 HP、battle_sp = +15。
@@ -54,8 +53,8 @@ export function isItemOnCooldown(
 export const INTIMACY_THRESHOLDS = [0, 4, 9, 16, 25, 36, 50, 70, 95, 125, 160] as const;
 export const MAX_INTIMACY = 10;
 
-/** 等级称谓 */
-export const INTIMACY_LABELS: Record<number, string> = copyTable({
+/** 等级称谓 @copy */
+export const INTIMACY_LABELS: Record<number, string> = {
   0: '初见',
   1: '初识',
   2: '熟面孔',
@@ -67,7 +66,7 @@ export const INTIMACY_LABELS: Record<number, string> = copyTable({
   8: '共鸣',
   9: '灵魂伙伴',
   10: '圆满',
-});
+};
 
 /** 22 张大阿卡纳中的有效 ID 列表（用于唯一性校验） */
 export const MAJOR_ARCANA_IDS: string[] = MAJOR_ARCANA.map(c => c.id);
@@ -214,6 +213,7 @@ export function buffsForLevel(
 /**
  * 实时根据当前 attributeNames 生成可展示的 title/description。
  * 用于 UI 层，保证用户重命名属性后 buff 文本同步更新（不用重写 DB）。
+ * @copy
  */
 export function formatBuffDisplay(
   buff: ConfidantBuff,
@@ -224,7 +224,7 @@ export function formatBuffDisplay(
   const attr = buff.attribute;
   const attrLabel = attr ? (names[attr] ?? DEFAULT_ATTR_NAMES[attr]) : '';
   const card = TAROT_BY_ID[arcanaId];
-  const name = card?.name ?? '同伴';
+  const name = card ? cardNameOf(card) : '同伴';
 
   switch (buff.kind) {
     case 'daily_plus':

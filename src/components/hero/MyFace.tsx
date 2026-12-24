@@ -2,8 +2,9 @@
 import type { CSSProperties } from 'react';
 import { useAppStore } from '@/store';
 import './hero.css';
+import { copyText } from '@/i18n/core';
 
 export const MyFace = ({ className = '', style }: { className?: string; style?: CSSProperties }) => {
   const user = useAppStore((s) => s.user);
-  return <span className={`my-face ${className}`} style={style}>{user?.avatarDataUrl ? <img src={user.avatarDataUrl} alt="" /> : <b>{(user?.name || '客').slice(0, 1)}</b>}</span>;
+  return <span className={`my-face ${className}`} style={style}>{user?.avatarDataUrl ? <img src={user.avatarDataUrl} alt="" /> : <b>{(user?.name || copyText('客')).slice(0, 1)}</b>}</span>;
 };

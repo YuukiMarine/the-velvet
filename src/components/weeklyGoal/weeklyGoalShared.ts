@@ -13,6 +13,7 @@ export function getCurrentWeekRange() {
 
 // 与 Todos.tsx 同源，刻意小量复制避免页面↔组件反向依赖
 export const ATTR_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
+// @copy
 export const GOAL_TYPE_LABELS: Record<WeeklyGoalType, string> = {
   activity_count: '活动次数',
   todo_count: '任务完成',
@@ -20,6 +21,7 @@ export const GOAL_TYPE_LABELS: Record<WeeklyGoalType, string> = {
   total_points: '全属性点数',
   focus_minutes: '专注时长',
 };
+// @copy
 export const GOAL_TYPE_DESCS: Record<WeeklyGoalType, string> = {
   activity_count: '完成指定属性的记录次数',
   todo_count: '完成任务的次数',
@@ -36,7 +38,7 @@ export const goalTypesFor = (trialOn: boolean, current: readonly WeeklyGoalItem[
 /** 步进器一格走多少、能定到多少：专注按一个番茄（25 分钟）走 */
 export const goalRange = (type: WeeklyGoalType): { min: number; max: number; step: number } =>
   type === 'focus_minutes' ? { min: 25, max: 3000, step: 25 } : { min: 1, max: 999, step: 1 };
-/** 步进器左边那两个字 */
+/** 步进器左边那两个字 @copy */
 export const goalUnitLabel = (type: WeeklyGoalType): string => (type === 'focus_minutes' ? '目标（分钟）' : '目标');
 const DEFAULT_TARGETS: Record<WeeklyGoalType, number> = {
   activity_count: 6,

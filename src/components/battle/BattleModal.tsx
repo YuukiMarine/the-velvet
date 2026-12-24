@@ -41,6 +41,7 @@ import { Finish } from '@/components/cheer/Finish';
 import { BattleOver, EyeCut, MaskChip, OneMoreFlash, WeakCutIn } from '@/components/cheer/Shout';
 import { BattleView, type BattleHelp, type BattlePanel, type BattlePhase, type BattleSkill, type BattleViewProps } from '@/components/battle/stage/BattleView';
 import { useBattleSupport } from '@/components/battle/stage/useBattleSupport';
+import { copyFill } from '@/i18n/source';
 
 interface Props {
   isOpen: boolean;
@@ -201,7 +202,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
     // R18：普攻固定 8 点（可暴击）；原「五维等级和」退役
     const basicAttackPower = BASIC_ATTACK_POWER;
     const personaNames = Object.fromEntries(
-      ATTR_IDS.map(a => [a, persona.attributePersonas?.[a]?.name ?? '反抗者'])
+      ATTR_IDS.map(a => [a, persona.attributePersonas?.[a]?.name ?? copyText('反抗者')])
     ) as Record<AttributeId, string>;
     // 出战位：优先佩戴面具，否则等级最高的属性
     const initialMask = persona.equippedMaskAttribute
@@ -274,7 +275,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
     borrowCountedRef.current = false;
 
     const engine = new BattleEngine({
-      userName: user?.name ?? '你',
+      userName: user?.name ?? copyText('你'),
       attrNames: attrNamesMap,
       personaNames,
       attrLevels,
@@ -324,32 +325,32 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
     }
 
     const s = engine.snapshot;
-    const userName = user?.name ?? '你';
+    const userName = user?.name ?? copyText('你');
     const maskPersona = personaNames[s.activeMask];
     // 批3：月蚀词缀 → 弱点以 ？？？ 示人；词缀在开场点名
     const weakLabel = s.weaknessHidden ? '？？？' : attrNamesMap[s.weakAttribute];
     const affixLine = s.affixes.length > 0
-      ? `它缠绕着异样的气息——${s.affixes.map(a => `【${AFFIX_POOL[a].name}】`).join('')}`
+      ? copyFill('它缠绕着异样的气息——{0}', s.affixes.map(a => `【${copyText(AFFIX_POOL[a].name)}】`).join(''))
       : null;
     let intro: string[];
     if (isEncounter) {
       intro = [
-        `${encounter!.mob.name} 挡住了去路！`,
-        `属性向【${attrNamesMap[encounter!.mob.attribute]}】——弱点是【${weakLabel}】！`,
+        copyFill('{0} 挡住了去路！', encounter!.mob.name),
+        copyFill('属性向【{0}】——弱点是【{1}】！', attrNamesMap[encounter!.mob.attribute], weakLabel),
       ];
       if (affixLine) intro.push(affixLine);
-      if (encounter!.mob.tier === 'elite') intro.splice(1, 0, '危险的气息……是强敌！');
+      if (encounter!.mob.tier === 'elite') intro.splice(1, 0, copyText('危险的气息……是强敌！'));
     } else {
       intro = [
-        `${userName}！是时候了！`,
-        `${userName} 戴上了【${attrNamesMap[s.activeMask]}】的面具——Persona ${maskPersona}，出战！`,
-        `${sh.name} 出现了！`,
+        copyFill('{0}！是时候了！', userName),
+        copyFill('{0} 戴上了【{1}】的面具——Persona {2}，出战！', userName, attrNamesMap[s.activeMask], maskPersona),
+        copyFill('{0} 出现了！', sh.name),
         sh.description,
-        `Shadow 的弱点——${weakLabel}${s.weaknessHidden ? '（被月蚀掩藏，洞察可揭示）' : '属性'}！`,
+        copyFill('Shadow 的弱点——{0}{1}！', weakLabel, copyText(s.weaknessHidden ? '（被月蚀掩藏，洞察可揭示）' : '属性')),
       ];
       if (affixLine) intro.push(affixLine);
       if (s.phase >= 2) {
-        intro.push(`${sh.name} 已进入第${s.phase === 3 ? '三' : '二'}形态……小心！`);
+        intro.push(copyFill('{0} 已进入第{1}形态……小心！', sh.name, copyText(s.phase === 3 ? '三' : '二')));
       }
       // 批3 §5.3 记忆台词：心魔记得你的撤离/缺席/战绩（60% 概率一句）
       const memLine = pickMemoryLine({
@@ -797,7 +798,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
     void handleSwitchMask(next);
   };
   const visibleHp = displayPlayerHp ?? snap.playerHp;
-  const activePersonaName = persona.attributePersonas?.[snap.activeMask]?.name ?? '反抗者';
+  const activePersonaName = persona.attributePersonas?.[snap.activeMask]?.name ?? copyText('反抗者');
   const boosted = snap.chargeActive || snap.attackBuff;
   /** 不直接打伤害的技能，右边写一句效果 */
   const effectOf = (type: PersonaSkill['type'], heal: number, hint?: string): string => {
@@ -839,7 +840,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
       void callSupport(h).then(ok => {
         if (!ok) return;
         setPanel('command');
-        const label = `${h.name} 的${h.kind === 'hp' ? '慰藉' : '余韵'}`;
+        const label = copyFill('{0} 的{1}', h.name, copyText(h.kind === 'hp' ? '慰藉' : '余韵'));
         void runAction(h.kind === 'hp' ? { kind: 'itemHeal', amount: h.amount, label } : { kind: 'itemSp', amount: h.amount, label });
         say(`${label} · +${h.kind === 'hp' ? 'HP' : `${h.amount} SP`}`, 1600);
         playSound('/themea-nav.mp3', 0.5);
@@ -897,8 +898,8 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
       <AnimatePresence>{oneMoreFlash && <OneMoreFlash />}</AnimatePresence>
       <AnimatePresence>
         {maskCutIn && (maskCutIn.full
-          ? <EyeCut key="eye" name={persona.attributePersonas?.[maskCutIn.attr]?.name ?? '反抗者'} note={`${attrNamesMap[maskCutIn.attr]}之面具 · 出战`} line={persona.summonLines?.[maskCutIn.attr] ?? SUMMON_FALLBACK[maskCutIn.attr]} />
-          : <MaskChip key="chip">{attrNamesMap[maskCutIn.attr]} · {persona.attributePersonas?.[maskCutIn.attr]?.name ?? '反抗者'}</MaskChip>)}
+          ? <EyeCut key="eye" name={persona.attributePersonas?.[maskCutIn.attr]?.name ?? copyText('反抗者')} note={`${attrNamesMap[maskCutIn.attr]}之面具 · 出战`} line={persona.summonLines?.[maskCutIn.attr] ?? SUMMON_FALLBACK[maskCutIn.attr]} />
+          : <MaskChip key="chip">{attrNamesMap[maskCutIn.attr]} · {persona.attributePersonas?.[maskCutIn.attr]?.name ?? copyText('反抗者')}</MaskChip>)}
       </AnimatePresence>
       <AnimatePresence>{phase === 'battle_start' && <BattleStartOverlay />}</AnimatePresence>
       <AnimatePresence>{showBattleFinishAnim && <BattleOver onSkip={runBattleFinish} />}</AnimatePresence>

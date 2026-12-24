@@ -23,6 +23,7 @@ import { SheetModal } from '@/components/SheetModal';
 import { Chips, Field, SheetActions } from '@/ui/dialog/parts';
 import { LevelField, MatchedCard, MatchReading, StepBar, TRAIT_QUESTIONS, TraitQuestion, Waiting } from './ConfidantCreateModal';
 import { Notice } from './PactModals';
+import { copyText } from '@/i18n/core';
 
 const ATTR_ORDER: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
 
@@ -95,7 +96,7 @@ export function CoopAiMatchModal({ isOpen, onClose, targetName, takenArcanaIds, 
           break;
         }
       }
-      if (!result) throw new Error('未能找到合适的阿卡纳，请调整描述后再试');
+      if (!result) throw new Error(copyText('未能找到合适的阿卡纳，请调整描述后再试'));
       setMatchResult(result);
       setPickedLevel(Math.max(1, result.initialIntimacy || 1));
       // 能力属性默认跟随塔罗花色（AI 推荐，用户可改）

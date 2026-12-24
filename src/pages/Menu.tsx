@@ -335,7 +335,7 @@ export const Menu = () => {
             live={bold}
             under={!!settings.backgroundImage}
             profile={{
-              name: user?.name || '客人', avatar: user?.avatarDataUrl, lv: computeTotalLv(attributes), points: totalPoints, hard: hardInk, goal: status.pct,
+              name: user?.name || copyText('客人'), avatar: user?.avatarDataUrl, lv: computeTotalLv(attributes), points: totalPoints, hard: hardInk, goal: status.pct,
               status: status.preset ? <><IconMark inline icon={status.preset.emoji} />{copyText(status.preset.label)}</> : null,
               onPress: () => { triggerNavFeedback(); setSheet('profile'); },
             }}

@@ -2,7 +2,7 @@
  * 歇：天亮（第 38 批 v）。瞟一眼就知道现在是该做事还是该歇着。
  * 一轮里：到点自动接下一场，可以换一件、提前开、或者不接了。单独歇的：歇完就收，想接着来就点一下。
  */
-import { useMemo, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { LkIcon } from '@/components/ledger/ui/icons';
 import { cx } from '@/components/ledger/ui/parts';
 import { P4_FLOWER_PATH } from '@/ui/p4Kit';
@@ -11,8 +11,9 @@ import { RoundMarks } from './art';
 import { Blocks, Ol } from './FocusView';
 import { Count, FlatKnife } from './scenes';
 import { whatOf, type Skin } from './shared';
+import { copyText, copyTable } from '@/i18n/core';
 
-const TIPS = ['站起来走两步，看看远处', '喝口水，动动肩膀和脖子', '先别刷手机，让眼睛歇一会儿', '推开窗，换口气'];
+const TIPS = copyTable(['站起来走两步，看看远处', '喝口水，动动肩膀和脖子', '先别刷手机，让眼睛歇一会儿', '推开窗，换口气']);
 
 export function RestView({ run, now, skin, passedToday, hasLast, onLeave, onSkip, onStop, onSwap, onLast }: {
   run: TrialRun;
@@ -30,7 +31,7 @@ export function RestView({ run, now, skin, passedToday, hasLast, onLeave, onSkip
   const clock = fmtClock(remainingSec(run, now));
   const s = run.series;
   // 同一次歇着只说一句，下一次换一句
-  const tip = useMemo(() => TIPS[Math.floor(run.startedAt / 60_000) % TIPS.length], [run.startedAt]);
+  const tip = copyText(TIPS[Math.floor(run.startedAt / 60_000) % TIPS.length]);
   const end = endsAt(run);
   return (
     <>

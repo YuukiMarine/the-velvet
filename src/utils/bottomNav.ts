@@ -7,7 +7,6 @@
  * 宽屏的左侧栏跟着同一份设置走（见 sidebarNavIds）：三格之外补上「记账」和「菜单」，侧栏地方够，入口不能少。
  */
 import type { Settings } from '@/types';
-import { copyTable } from '@/i18n/core';
 
 /** 能放进底部栏的入口（首页、助手不在里面：它们固定） */
 export type NavEntryId =
@@ -22,8 +21,8 @@ export interface NavEntry {
   hint: string;
 }
 
-/** 候选清单，顺序 = 设置里的排列顺序 */
-export const NAV_ENTRIES: readonly NavEntry[] = copyTable([
+/** 候选清单，顺序 = 设置里的排列顺序 @copy */
+export const NAV_ENTRIES: readonly NavEntry[] = [
   { id: 'actions', label: '行动', hint: '任务和记录合在一页，在这页再点一次互相切换' },
   { id: 'todos', label: '任务', hint: '直接到任务清单' },
   { id: 'activities', label: '记录', hint: '直接到记录' },
@@ -36,7 +35,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = copyTable([
   { id: 'astrology', label: '占卜', hint: '每日塔罗与长占' },
   { id: 'battle', label: '战场', hint: '逆影战场' },
   { id: 'settings', label: '设置', hint: '设置页' },
-]);
+];
 
 /** 可自定义的格数：首页右边一格 + 助手右边两格 */
 export const NAV_SLOT_COUNT = 3;

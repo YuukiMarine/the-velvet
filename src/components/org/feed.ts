@@ -1,5 +1,5 @@
 /** 据点几个分区共用的：这个人叫什么、哪天、第几周、分享带出来的小签、公告板的排法、举报的理由 */
-import { copyTable, copyText, getLocale } from '@/i18n/core';
+import { copyTable, copyText, dateLang } from '@/i18n/core';
 import { copyFill } from '@/i18n/source';
 import type { OrgReportReason } from '@/services/orgs';
 import { toLocalDateKey } from '@/store';
@@ -25,7 +25,7 @@ export const dayLabel = (d: Date, now = new Date()): string => {
   const at = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), diff = Math.round((at(now) - at(d)) / 86400000);
   if (diff === 0) return copyText('今天');
   if (diff === 1) return copyText('昨天');
-  const lang = getLocale() === 'zh-CN' ? 'zh-CN' : 'en-US';
+  const lang = dateLang();
   return `${d.toLocaleDateString(lang, { ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' as const }), month: 'long', day: 'numeric' })} ${d.toLocaleDateString(lang, { weekday: 'short' })}`;
 };
 /** 组织的第几周（建组织那周算第 1 周） */

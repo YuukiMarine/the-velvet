@@ -49,7 +49,7 @@ export function VictoryModal({ isOpen, onClose }: Props) {
    * 以前领奖一看 !shadow 就 return，按钮永远没反应，战场页每次进来都被这屏挡住。
    */
   const foe = shadow ?? (battleState?.status === 'victory' ? orphanBossOf(stratum) : null), able = !!persona && !!foe;
-  const mask = persona?.equippedMaskAttribute, maskName = (mask && persona?.attributePersonas?.[mask]?.name) || copyText('反抗者');
+  const mask = persona?.equippedMaskAttribute, ownName = mask && persona?.attributePersonas?.[mask]?.name, maskName = ownName || copyText('反抗者');
 
   useEffect(() => {
     if (!isOpen || !persona || !foe) return;
@@ -73,7 +73,8 @@ export function VictoryModal({ isOpen, onClose }: Props) {
     const first = !(battleState?.defeatedShadowLog ?? []).some(r => r.level === foe.level);
     try {
       if (!awarded.current) {
-        await addActivity(`${mask ? `使用面具${maskName}` : ''}击败了${foe.name}，${names[picked]}属性获得奖励`, { [picked]: gain } as Record<string, number>, 'battle', { important: first, category: 'shadow_defeat' });
+        // 记录里存原句，显示时再换说法（utils/recordText）
+        await addActivity(mask ? `使用面具${ownName || '反抗者'}击败了${foe.name}，${names[picked]}属性获得奖励` : `击败了${foe.name}，${names[picked]}属性获得奖励`, { [picked]: gain } as Record<string, number>, 'battle', { important: first, category: 'shadow_defeat' });
         awarded.current = true;
       }
       await defeatShadow();

@@ -6,6 +6,7 @@
  *
  * 调性：匿名、彼此扶持、对抗「启动困难」。短句，避免说教与命令口吻。
  */
+// @copy
 export const TERMINAL_DANMAKU_SEEDS: string[] = [
   '我也是这么过来的，加油',
   '第一步真是又难又轻松，加油啊',

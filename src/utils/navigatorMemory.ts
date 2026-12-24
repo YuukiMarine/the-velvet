@@ -27,6 +27,7 @@ import {
 } from '@/utils/navigatorRecall';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { chatComplete, getAIConfig, type AIConfig, type AIMessage } from '@/utils/aiClient';
+import { isEmptyReply } from '@/utils/aiErrors';
 import { BUILTIN_NAVIGATOR_PRESETS, resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import { calendarTable, dayLabelCN, daysBetween, relativeDayCN, shortMD } from '@/utils/navigatorClock';
 import { followUpCoveredByPromise, isPromise, mentionsTopic, promisePhase, savePromisesFromCompact } from '@/utils/navigatorPromise';
@@ -75,6 +76,7 @@ interface CompactResult {
 
 const PROFILE_ID = 'navigator-user-profile';
 export const PROFILE_KEYS: Array<keyof ProfileBlocks> = ['identity', 'goals', 'preferences', 'recent', 'rules'];
+// @copy
 export const PROFILE_LABELS: Record<keyof ProfileBlocks, string> = { identity: '身份与处境', goals: '长期目标', preferences: '偏好与雷区', recent: '近况', rules: '相处守则' };
 export const PROFILE_LIMITS: Record<keyof ProfileBlocks, number> = { identity: 120, goals: 120, preferences: 120, recent: 100, rules: 100 };
 /** 近况超过这么多天没更新就算过时（第 35 批 f）：注入时标出来，整理时可按新材料重写、没有就清掉 */
@@ -401,7 +403,7 @@ async function compactViaAI(
     try {
       raw = await chatComplete(cfg, messages, { temperature: 0.3, maxTokens: 1100, jsonMode: true, purpose: 'compact' });
     } catch (e) {
-      if (e instanceof Error && e.message.includes('空响应')) {
+      if (isEmptyReply(e)) {
         raw = await chatComplete(cfg, messages, { temperature: 0.3, maxTokens: 1100, jsonMode: false, purpose: 'compact' });
       } else throw e;
     }

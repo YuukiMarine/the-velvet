@@ -281,7 +281,7 @@ function mergeBattleExtras(pick: Row, other: Row): Row {
   return { ...pick, ...(borrow ? { borrow } : {}), ...(rewards.length ? { orgOpRewards: rewards } : {}), ...(raidRewards.length ? { orgRaidRewards: raidRewards } : {}) };
 }
 
-/** 样本标题：给界面看的一句 */
+/** 样本标题：给界面看的一句 @copy */
 export function rowTitle(table: string, row: Row): string {
   const pick = (...keys: string[]): string => {
     for (const k of keys) {

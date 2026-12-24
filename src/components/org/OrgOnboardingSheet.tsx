@@ -48,7 +48,7 @@ const Mine = ({ view, tarotId, name }: { view: OrgView; tarotId: string; name: s
   return card ? (
     <div className="os-mine" style={{ gridTemplateColumns: `${w}px minmax(0, 1fr)` }}>
       <div style={{ height: Math.round(w * 1.6) }}><MemberCardFront view={view} member={{ ...view.me, tarotId, avatarUrl: undefined }} width={w} name={name} /></div>
-      <div><small>{card.roman} · {card.nameEn}</small><h3>{copyText(card.name)}</h3><p>{copyText(card.upright.meaning)}</p></div>
+      <div><small>{card.roman} · {copyText(card.nameEn)}</small><h3>{copyText(card.name)}</h3><p>{copyText(card.upright.meaning)}</p></div>
     </div>
   ) : null;
 };

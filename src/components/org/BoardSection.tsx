@@ -76,7 +76,7 @@ const RaidWin = ({ view, state }: { view: OrgView; state: RaidState }) => {
   return (
     <Win
       kind="raid" raid={raid.id} fresh={false} title={state.defeated ? <>满月团战 击退</> : copyFill('满月团战 还差 {0}%', Math.round((state.left / raid.hpMax) * 100))} day={copyFill('{0} 满月', md(fullMoonDayOf(raid.slot, view.org.tz)))}
-      name={<>「{raid.boss.name}」</>} word={state.defeated ? t('org.clear') : t('org.word.raid')} line={<><span>全队打掉 {state.dealt} / {raid.hpMax}</span>{state.defeated && state.finisher && <span>最后一击：{nameOf(view, state.finisher)}</span>}</>}
+      name={<>「{copyText(raid.boss.name)}」</>} word={state.defeated ? t('org.clear') : t('org.word.raid')} line={<><span>全队打掉 {state.dealt} / {raid.hpMax}</span>{state.defeated && state.finisher && <span>最后一击：{nameOf(view, state.finisher)}</span>}</>}
     >
       <Team short label="出过手的人" rows={state.hitters.map((id) => { const s = state.stats.get(id)!, n = s.nights.length; return { id, m: view.members.find((y) => y.userId === id), name: nameOf(view, id), text: s.allout ? copyFill('出手 {0} 晚 · 总攻击', n) : copyFill('出手 {0} 晚', n) }; })} />
     </Win>

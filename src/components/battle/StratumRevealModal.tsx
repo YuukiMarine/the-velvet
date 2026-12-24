@@ -32,6 +32,7 @@ import {
 import { useWatchAIJob } from '@/utils/aiJobs';
 import { v4 as uuidv4 } from 'uuid';
 import { RiteHint, RiteTalk, RiteThinking, RiteTrouble, RiteView, useRiteClock } from './rite/Rite';
+import { copyFill } from '@/i18n/source';
 
 interface Props {
   isOpen: boolean;
@@ -47,7 +48,7 @@ const REVEAL_QA: { lead?: string; q: string; opts: string[] }[] = copyTable([
   { lead: '黑暗在上方张开。', q: '……很好。那就上来吧。', opts: ['回以沉默', '报上名号', '提剑就走'] },
 ]);
 
-const FALLBACK_LINES = [
+const FALLBACK_LINES = copyTable([
   '你以为这就能击败我？',
   '这点伤害不过如此。',
   '有趣，继续吧。',
@@ -56,7 +57,7 @@ const FALLBACK_LINES = [
   '就这点实力还妄想战胜我？',
   '你在变强……但还不够。',
   '小心……我也在变强。',
-];
+]);
 const FAILED = '显形失败，请重试';
 
 export function StratumRevealModal({ isOpen, onClose, level }: Props) {
@@ -175,16 +176,16 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
     const attrs = Object.keys(attrNames) as AttributeId[];
     const boss = buildBoss({
       name,
-      description: `${name}从你内心的阴暗面诞生，盘踞在区层之巅。`,
-      invertedAttributes: Object.fromEntries(attrs.map(a => [a, `缺乏${attrNames[a]}`])) as Record<AttributeId, string>,
-      responseLines: [...FALLBACK_LINES],
+      description: copyFill('{0}从你内心的阴暗面诞生，盘踞在区层之巅。', name),
+      invertedAttributes: Object.fromEntries(attrs.map(a => [a, copyFill('缺乏{0}', attrNames[a])])) as Record<AttributeId, string>,
+      responseLines: FALLBACK_LINES.map(copyText),
       weakAttribute: manualWeak,
     });
     try {
       await revealStratum({
         level,
-        name: `${name.slice(0, 6)}之域`,
-        description: '月光稀薄的塔层，影子在栏杆间低语。',
+        name: copyFill('{0}之域', name.slice(0, 6)),
+        description: copyText('月光稀薄的塔层，影子在栏杆间低语。'),
         themeAttribute: rollTheme(),
         boss,
       });

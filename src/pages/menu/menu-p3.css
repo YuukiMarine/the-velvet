@@ -42,7 +42,7 @@
 .m3-row[data-on] .m3-in { top: 66%; transform: translate(calc(var(--u) * -14), -50%) rotate(-15deg); }
 .m3-row[data-on] .m3-in > .m3-word { color: var(--m3-lit, #000); }
 /* 名牌挂在尖片底下、和词尾对齐：不盖上一行的小字，也不戳出屏幕 */
-.m3-row[data-on] .m3-name { position: absolute; right: calc(var(--u) * 2); top: calc(100% - var(--u) * 6); margin: 0; padding: 3px 9px; background: #000; color: #fff; font-size: calc(var(--u) * 15); transform: rotate(4deg); text-shadow: none; }
+.m3-row[data-on] .m3-name { position: absolute; right: calc(var(--u) * 2); top: calc(100% - var(--u) * 6); margin: 0; padding: 3px 9px; background: #000; color: #fff; font-size: calc(var(--u) * var(--n, 15)); transform: rotate(4deg); text-shadow: none; }
 /* 尖片和它切到的红字用同一个多边形裁，边永远对得上 */
 .m3-cut { position: absolute; inset: calc(var(--u) * -17) calc(var(--u) * -54) calc(var(--u) * -10) calc(var(--u) * -22); animation: m3-cut .22s cubic-bezier(.16, 1, .3, 1) both; }
 .m3-shard, .m3-red { clip-path: polygon(0 88%, 100% 6%, 86% 64%); }

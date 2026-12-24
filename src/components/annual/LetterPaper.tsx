@@ -15,6 +15,8 @@ import { Seal } from './Seal';
 import { type SkinId, worldOf } from './show';
 import type { WriterFace } from './writer';
 import './letter.css';
+import { copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 
 /** 信纸上 1em = 设计稿的 17px */
 export const PAPER_EM = 17;
@@ -86,7 +88,7 @@ export interface LetterPaperProps {
 }
 
 export function LetterPaper({ skin, seed, user, writer, date, text, writing = false, unsigned = false, night = false, em, children }: LetterPaperProps) {
-  const world = worldOf(skin), to = `给${user?.trim() || '你'}`, html = useMemo(() => paperHtml(text), [text]);
+  const world = worldOf(skin), to = copyFill('给{0}', user?.trim() || copyText('你')), html = useMemo(() => paperHtml(text), [text]);
   return (
     <article className={`lp w-${world} k-${skin}${writing ? ' writing' : ''}${night ? ' night' : ''}`} style={{ fontSize: em }} data-testid="annual-letter">
       {seed && <Head skin={skin} seed={seed} night={night} />}

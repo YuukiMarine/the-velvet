@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { triggerNavFeedback, triggerSuccessFeedback } from '@/utils/feedback';
 import {
-  LIFE_QUEST_COUNT, LIFE_QUEST_REROLLS, lifeContextNow, lifeDayKeyOf, lifeQuestDaySig, lifeQuestsFor, normTitle, readLifeQuestDay, readLifeQuestLog,
+  LIFE_QUEST_COUNT, LIFE_QUEST_REROLLS, lifeContextNow, lifeDayKeyOf, lifeQuestDaySig, lifeQuestsFor, lifeTitleOf, normTitle, readLifeQuestDay, readLifeQuestLog,
   recordLifeQuestEvent, writeLifeQuestDay,
   type LifeQuest, type LifeQuestDay,
 } from '@/utils/lifeQuests';
@@ -18,6 +18,7 @@ export type LifeStatus = 'new' | 'added' | 'done';
 /**
  * open：抽屉开着才定今天这批（任务页一挂载就会跑这个 hook，那时记录可能还没读完，个性化会落空）。
  * 第 16 批：出题看情境（几点、天气）和本机记下的取舍；翻到哪张、换掉哪张都记一笔（lifeQuests.ts 的 recordLifeQuestEvent）。
+ * @copy
  */
 export function useLifeQuests(open: boolean) {
   const { activities, todos, todoCompletions, user, settings, addTodo, getTodayTodoProgress, updateSettings } = useAppStore(useShallow((s) => ({
@@ -115,7 +116,7 @@ export function useLifeQuests(open: boolean) {
   const add = async (q: LifeQuest) => {
     if (statusOf(q) !== 'new') return;
     // lifeQuest 标记：本周委托「完成 3 张今日委托」按它数（第 14 批）
-    await addTodo({ title: q.title, attribute: q.attribute, points: q.points, frequency: 'single', isActive: true, lifeQuest: q.presetId });
+    await addTodo({ title: lifeTitleOf(q), attribute: q.attribute, points: q.points, frequency: 'single', isActive: true, lifeQuest: q.presetId });
     triggerSuccessFeedback();
   };
   /**

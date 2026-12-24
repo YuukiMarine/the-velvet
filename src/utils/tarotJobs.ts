@@ -123,10 +123,13 @@ const isRunning = (j: JobBase | null | undefined): boolean =>
  * 不少中转站流式不给 finish_reason，以前这类正常写完的追问一律被当成没写完。
  */
 const looksTruncated = (t: string): boolean => !endsCleanly(t);
+// @copy
 const INTERRUPTED = '连接中途断开，正文没有收完。';
+// @copy
 const LENGTH_CUT = '写到一半被截断了（模型输出预算不足）。';
+// @copy
 const CONTINUE_HINT = '已写的部分留着，可以让它接着写。';
-/** 续写一个字都没续上（多半网络还没恢复）：保持截断态，提示别慌 */
+/** 续写一个字都没续上（多半网络还没恢复）：保持截断态，提示别慌 @copy */
 const noProgressMsg = (e: unknown) =>
   `接着写没连上（${e instanceof TypeError ? '网络还没连上' : formatApiError(e).split('\n')[0]}）。已写的部分还在，网络好了再点「接着写」。`;
 /** 续写没续上：这次不算次数（continue*Job 起跑前已经 +1） */
@@ -501,6 +504,7 @@ export function startLongJob(args: {
       const req = await buildLongReadingRequest({ settings: args.settings, question: args.question, period: args.period, picked });
       if (ac.signal.aborted) return;
       patchLong({ req, promptUser: req.messages[req.messages.length - 1].content });
+      // @copy
       await runMarkdown(ac, req, req.messages, '', patchLong, full => finishLong(args.settings, id, full), '解读内容为空，请重试');
     } catch (e) {
       if (ac.signal.aborted) return;
@@ -519,6 +523,7 @@ export function continueLongJob(settings: Settings): void {
   const seed = trimSeam(job.full);
   patchLong({ continues: job.continues + 1, truncated: false, full: seed, text: seed });
   const id = job.id;
+  // @copy
   void runMarkdown(ac, job.req, continueMessages(job.req, seed, 'markdown'), seed, patchLong, full => finishLong(settings, id, full), '解读内容为空，请重试', refundContinue('long'));
 }
 
@@ -612,6 +617,7 @@ export function startFollowJob(args: {
         followUpOrientation: pick.orientation,
       });
       patchFollow({ req });
+      // @copy
       await runMarkdown(ac, req, req.messages, '', patchFollow, finishFollow, '回应内容为空');
     } catch (e) {
       if (ac.signal.aborted) return;
@@ -629,6 +635,7 @@ export function continueFollowJob(): void {
   controllers.follow = ac;
   const seed = trimSeam(job.full);
   patchFollow({ continues: job.continues + 1, truncated: false, full: seed, text: seed });
+  // @copy
   void runMarkdown(ac, job.req, continueMessages(job.req, seed, 'markdown'), seed, patchFollow, finishFollow, '回应内容为空', refundContinue('follow'));
 }
 
@@ -722,6 +729,7 @@ export function restoreFollowJob(settings: Settings, reading: LongReading): bool
       full: p.full,
       thinking: false,
       tracker: createThinkTracker('pending'),
+      // @copy
       error: hasText ? `上次没写完就断了（App 被关掉或网络中断）。${CONTINUE_HINT}` : '上次没连上就断了，可以重试。',
       truncated: hasText,
       continues: Math.min(p.continues ?? 0, TAROT_CONTINUE_LIMIT),
@@ -793,12 +801,14 @@ async function runFate(ac: AbortController, req: AIRequestData, messages: AIMess
     return;
   }
   const r = parseFateGlimpseText(full);
+  // @copy
   if (!fateComplete(r)) { patchFate({ status: 'error', thinking: false, error: '解读内容为空，请重试' }); return; }
   const cut = finish === 'length' ? LENGTH_CUT : (finish !== 'stop' && looksTruncated(full)) ? INTERRUPTED : '';
   if (cut) {
     patchFate({ status: 'error', thinking: false, full, text: full, truncated: true, error: `${cut}${CONTINUE_HINT}` });
     return;
   }
+  // @copy
   if (!r.verdict) r.verdict = '明暗交织 路在脚下';
   try {
     const cur = useTarotJobs.getState().fate;

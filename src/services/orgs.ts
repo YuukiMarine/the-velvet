@@ -103,7 +103,7 @@ const ruleDenied = (err: unknown): boolean => statusOf(err) === 400 && Object.ke
 
 export class OrgError extends Error {}
 
-/** PB 报错 → 一句人话；原始报错进控制台 */
+/** PB 报错 → 一句人话；原始报错进控制台 @copy */
 export function describeOrgError(err: unknown, fallback: string): string {
   if (err instanceof OrgError) return err.message;
   const s = statusOf(err);
@@ -116,7 +116,7 @@ export function describeOrgError(err: unknown, fallback: string): string {
   return fallback;
 }
 
-/** 屏蔽词：和名片同一套词库，提示语换成据点的说法 */
+/** 屏蔽词：和名片同一套词库，提示语换成据点的说法 @copy */
 function assertClean(...texts: string[]): void {
   for (const t of texts) {
     const r = auditText(t);
@@ -124,6 +124,7 @@ function assertClean(...texts: string[]): void {
   }
 }
 
+// @copy
 const requireMe = (): string => {
   if (!pb || !pb.authStore.isValid) throw new OrgError('要先登录');
   const me = getUserId();
@@ -175,7 +176,7 @@ export async function fetchOrg(orgId: string): Promise<Org> {
   return mapOrg(await pb!.collection('orgs').getOne(orgId, { requestKey: null }));
 }
 
-/** 凭邀请码看一眼（加入前的预览）：码不对 / 已经换了新码 → null */
+/** 凭邀请码看一眼（加入前的预览）：码不对 / 已经换了新码 → null @copy */
 export async function previewOrg(rawCode: string): Promise<Org | null> {
   requireMe();
   const code = normalizeInviteInput(rawCode);
@@ -192,6 +193,7 @@ export async function previewOrg(rawCode: string): Promise<Org | null> {
 
 export interface OrgDraft { name: string; motto: string; emblem: string }
 
+// @copy
 function checkDraft(d: OrgDraft): OrgDraft {
   const name = clip(d.name, ORG_NAME_MAX);
   const motto = clip(d.motto, ORG_MOTTO_MAX);
@@ -203,7 +205,7 @@ function checkDraft(d: OrgDraft): OrgDraft {
 
 const initialCard = (): OrgMemberCard => ({ streak: 0, persona: null, at: new Date().toISOString() });
 
-/** 建立组织：先建组织（队长 = 我），再建我的成员行（1 号座位、「自建」）；第二步失败就删掉组织 */
+/** 建立组织：先建组织（队长 = 我），再建我的成员行（1 号座位、「自建」）；第二步失败就删掉组织 @copy */
 export async function createOrg(draft: OrgDraft, nickname: string, mine: OrgView[]): Promise<Membership> {
   const me = requireMe();
   const d = checkDraft(draft);
@@ -223,7 +225,7 @@ export async function createOrg(draft: OrgDraft, nickname: string, mine: OrgView
   try {
     const m = await pb!.collection('org_members').create({
       org: org.id, user: me, slot: 'own', seat: 1, code: '',
-      codename: safeNickname(nickname) || '队长', codename_kind: 'nickname', tarot_id: '', card: initialCard(),
+      codename: safeNickname(nickname) || /* @keep */ '队长', codename_kind: 'nickname', tarot_id: '', card: initialCard(),
     }, { requestKey: null });
     return { org, member: mapMember(m) };
   } catch (err) {
@@ -233,7 +235,7 @@ export async function createOrg(draft: OrgDraft, nickname: string, mine: OrgView
   }
 }
 
-/** 凭码加入：从 1 号座位往后试，撞了换下一个；7 个都满就进不去 */
+/** 凭码加入：从 1 号座位往后试，撞了换下一个；7 个都满就进不去 @copy */
 export async function joinOrg(rawCode: string, nickname: string, mine: OrgView[]): Promise<Membership> {
   const me = requireMe();
   const code = normalizeInviteInput(rawCode);
@@ -245,7 +247,7 @@ export async function joinOrg(rawCode: string, nickname: string, mine: OrgView[]
     try {
       const m = await pb!.collection('org_members').create({
         org: org.id, user: me, slot: 'joined', seat, code,
-        codename: safeNickname(nickname) || '新成员', codename_kind: 'nickname', tarot_id: '', card: initialCard(),
+        codename: safeNickname(nickname) || /* @keep */ '新成员', codename_kind: 'nickname', tarot_id: '', card: initialCard(),
       }, { requestKey: null });
       return { org, member: mapMember(m) };
     } catch (err) {
@@ -265,7 +267,7 @@ export async function joinOrg(rawCode: string, nickname: string, mine: OrgView[]
 
 // ── 改 ───────────────────────────────────────────────────────────────────────
 
-/** 队长改组织资料 */
+/** 队长改组织资料 @copy */
 export async function updateOrgProfile(orgId: string, draft: OrgDraft): Promise<Org> {
   requireMe();
   const d = checkDraft(draft);
@@ -279,6 +281,7 @@ export async function updateOrgProfile(orgId: string, draft: OrgDraft): Promise<
 /**
  * 队长改自定义（组织 P2：等级名字 / 内置称号改名 / 自定义称号）。名字先过屏蔽词（不过就拦下、告诉队长），
  * 再按读的时候同一套规则整理一遍（截长度、夹范围、去掉和默认一样的）；全空就清掉。
+ * @copy
  */
 export async function updateOrgCustom(orgId: string, custom: OrgCustom): Promise<Org> {
   requireMe();
@@ -300,7 +303,7 @@ export async function updateOrgCustom(orgId: string, custom: OrgCustom): Promise
   return mapOrg(rec);
 }
 
-/** 队长换邀请码（旧码立即作废） */
+/** 队长换邀请码（旧码立即作废） @copy */
 export async function rotateInviteCode(orgId: string): Promise<Org> {
   requireMe();
   for (let i = 0; i < 3; i++) {
@@ -321,7 +324,7 @@ export interface MemberPatch {
   card?: OrgMemberCard;
 }
 
-/** 改自己那一行（代号 / 代表牌 / 成员牌）。自己写的代号过屏蔽词 */
+/** 改自己那一行（代号 / 代表牌 / 成员牌）。自己写的代号过屏蔽词 @copy */
 export async function updateMyMember(memberId: string, patch: MemberPatch): Promise<OrgMember> {
   requireMe();
   const body: Record<string, unknown> = {};
@@ -348,6 +351,7 @@ export async function setMySlot(memberId: string, slot: 'own' | 'joined'): Promi
 
 // ── 退出 / 请离 / 转让 / 解散 ─────────────────────────────────────────────────
 
+// @copy
 export async function leaveOrg(view: OrgView): Promise<void> {
   const me = requireMe();
   if (view.org.leaderId === me) throw new OrgError('队长要先把队长转让出去，或者解散组织');
@@ -359,7 +363,7 @@ export async function leaveOrg(view: OrgView): Promise<void> {
   }
 }
 
-/** 队长请离一位成员；随后自动换码，旧码作废。换码失败不算请离失败（返回 false 让界面提示手动换） */
+/** 队长请离一位成员；随后自动换码，旧码作废。换码失败不算请离失败（返回 false 让界面提示手动换） @copy */
 export async function kickMember(view: OrgView, memberId: string): Promise<{ rotated: Org | null }> {
   const me = requireMe();
   if (view.org.leaderId !== me) throw new OrgError('只有队长能请离成员');
@@ -384,6 +388,7 @@ export async function kickMember(view: OrgView, memberId: string): Promise<{ rot
  *   · alsoLeave：我已经加入了别的组织，转让后「加入」名额冲突，只能退出这里；
  *   · 否则把我这行改成「加入」。这一步没成也不要紧，下次对账会校正。
  * 对方那行由对方的客户端在下次对账时改成「自建」。
+ * @copy
  */
 export async function transferLeader(view: OrgView, toMemberId: string, alsoLeave: boolean): Promise<void> {
   const me = requireMe();
@@ -404,7 +409,7 @@ export async function transferLeader(view: OrgView, toMemberId: string, alsoLeav
   }
 }
 
-/** 队长解散：删组织，成员行级联删除 */
+/** 队长解散：删组织，成员行级联删除 @copy */
 export async function dissolveOrg(view: OrgView): Promise<void> {
   const me = requireMe();
   if (view.org.leaderId !== me) throw new OrgError('只有队长能解散组织');
@@ -459,7 +464,7 @@ export async function listOrgBoard(orgId: string): Promise<{ posts: OrgPost[]; r
   return { posts: posts.items.map(mapPost), reactions: reactions.map(mapReaction) };
 }
 
-/** 分享一条动态（一句话过屏蔽词；快照不含记录原文） */
+/** 分享一条动态（一句话过屏蔽词；快照不含记录原文） @copy */
 export async function createMoment(orgId: string, text: string, snapshot: OrgPostSnapshot): Promise<OrgPost> {
   const me = requireMe();
   const t = clip(text, ORG_POST_TEXT_MAX);
@@ -475,6 +480,7 @@ export async function createMoment(orgId: string, text: string, snapshot: OrgPos
 /**
  * 贴 / 换 / 撤标签：再点自己贴的那个 = 撤；点别的 = 换。
  * 两台设备同时贴会撞 (post, user) 唯一索引——撞了就读出已有那条，改成这次选的。
+ * @copy
  */
 export async function setReaction(orgId: string, postId: string, tag: OrgReactionTag, existing: OrgReaction | undefined): Promise<OrgReaction | null> {
   const me = requireMe();
@@ -497,7 +503,7 @@ export async function setReaction(orgId: string, postId: string, tag: OrgReactio
   }
 }
 
-/** 删动态（自己的，或队长删任何一条）；标签跟着级联删 */
+/** 删动态（自己的，或队长删任何一条）；标签跟着级联删 @copy */
 export async function deletePost(postId: string): Promise<void> {
   requireMe();
   try {
@@ -510,7 +516,7 @@ export async function deletePost(postId: string): Promise<void> {
 
 export type OrgReportReason = 'harass' | 'inappropriate' | 'ads' | 'other';
 
-/** 举报一条动态：带原话副本（动态被删了你在后台也看得到原话）；同一条举报过就算了 */
+/** 举报一条动态：带原话副本（动态被删了你在后台也看得到原话）；同一条举报过就算了 @copy */
 export async function reportPost(post: OrgPost, reason: OrgReportReason): Promise<void> {
   const me = requireMe();
   try {
@@ -537,7 +543,7 @@ export async function createMinutes(orgId: string, minutes: OrgMinutesSnapshot):
   }
 }
 
-/** 周日会议：自评（这周立过目标才有）+ 下周目标，只写自己那一行 */
+/** 周日会议：自评（这周立过目标才有）+ 下周目标，只写自己那一行 @copy */
 export async function saveMeeting(memberId: string, input: { week: string; result?: 'done' | 'partial' | 'missed'; goal: string; nextWeek: string }): Promise<OrgMember> {
   requireMe();
   const goal = clip(input.goal, ORG_GOAL_MAX);
@@ -630,7 +636,7 @@ export async function listOrgLedger(orgId: string): Promise<OrgPost[]> {
   return rows.map(mapPost);
 }
 
-/** 发起作战（草稿已经 normalizeOpDraft + checkOpDraft 过；这里再过一道屏蔽词） */
+/** 发起作战（草稿已经 normalizeOpDraft + checkOpDraft 过；这里再过一道屏蔽词） @copy */
 export async function createOperation(orgId: string, d: OpDraft): Promise<OrgOperation> {
   const me = requireMe();
   assertClean(d.title, ...Object.values(d.assignments));
@@ -645,7 +651,7 @@ export async function createOperation(orgId: string, d: OpDraft): Promise<OrgOpe
   }
 }
 
-/** 取消作战（发起人或队长） */
+/** 取消作战（发起人或队长） @copy */
 export async function cancelOperation(opId: string): Promise<OrgOperation> {
   requireMe();
   try {
@@ -659,6 +665,7 @@ export async function cancelOperation(opId: string): Promise<OrgOperation> {
 /**
  * 写一条自己的打卡 / 不参加 / 那一份。撞了唯一索引（另一台设备刚写过）→ 读出已有那条返回；
  * 作战已经取消、我不在名单里 → 规则拒，返回 null（调用方按「不用再写了」处理）。
+ * @copy
  */
 export async function createCheckin(op: Pick<OrgOperation, 'id' | 'orgId'>, kind: OrgCheckin['kind'], extra: { day?: string; text?: string } = {}): Promise<OrgCheckin | null> {
   const me = requireMe();
@@ -735,7 +742,7 @@ export async function listOrgRaids(orgId: string): Promise<{ raids: OrgRaid[]; h
   return { raids: raids.map(mapRaid), hits: hits.map(mapRaidHit) };
 }
 
-/** 开团：确定 id；同一次满月别人刚开过（撞了 id 或 (org, slot) 唯一索引）→ 读出那一条 */
+/** 开团：确定 id；同一次满月别人刚开过（撞了 id 或 (org, slot) 唯一索引）→ 读出那一条 @copy */
 export async function createRaid(orgId: string, id: string, slot: number, boss: OrgRaidBoss, hpMax: number): Promise<OrgRaid> {
   requireMe();
   try {
@@ -752,6 +759,7 @@ export async function createRaid(orgId: string, id: string, slot: number, boss: 
 
 /**
  * 出手 / 总攻击。撞了唯一索引（这一晚已经打过了 / 总攻击用过了，多半是另一台设备）→ 读出已有那条，dup = true。
+ * @copy
  */
 export async function createRaidHit(raid: Pick<OrgRaid, 'id' | 'orgId'>, hit: { kind: 'strike' | 'allout'; night: string; attr?: AttributeId; skill: string; damage: number; weak: boolean }): Promise<{ hit: OrgRaidHit; dup: boolean }> {
   const me = requireMe();

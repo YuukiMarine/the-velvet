@@ -10,7 +10,7 @@
  *   · 每日可选走「深思熟虑」档（settings.tarotDailyDeliberate），温度 0.7。
  */
 import type { AttributeId, Fortune, LongReadingPeriod, Settings, TarotOrientation, DrawnCard } from '@/types';
-import { TAROT_BY_ID, PERIOD_LABELS, BASE_POSITION, spreadPositionsFor, inferFortune, TarotCardData } from '@/constants/tarot';
+import { TAROT_BY_ID, PERIOD_LABELS, BASE_POSITION, spreadPositionsFor, inferFortune, TarotCardData, meaningOf } from '@/constants/tarot';
 import type { ApiProvider } from '@/utils/aiProviders';
 import { chatComplete, chatStream, fallbackAIConfig, getAIConfig, getDeliberateAIConfig, type AIConfig, type AITier } from '@/utils/aiClient';
 import { buildDailyBrief, buildLongBrief, formatNowLine, type WritingPreset } from '@/utils/tarotContext';
@@ -226,7 +226,7 @@ export function parseDailyResult(
   const { attrNames, card, orientation } = ctx;
   const fallbackAttr: AttributeId = card.relatedAttribute ?? 'knowledge';
   const fallbackFortune = inferFortune(card.id, orientation);
-  const fallbackAdvice = firstSentence(card[orientation].reflection);
+  const fallbackAdvice = firstSentence(meaningOf(card, orientation).reflection);
 
   let narration = '';
   let metaRaw: string | null = null;
@@ -270,7 +270,7 @@ export function parseDailyResult(
 
   return {
     metaFound: !!parsed,
-    result: { narration: narration || card[orientation].reflection, advice, attribute, fortune, memo },
+    result: { narration: narration || meaningOf(card, orientation).reflection, advice, attribute, fortune, memo },
   };
 }
 
@@ -453,7 +453,7 @@ export async function* streamChatSSE(req: AIRequestData, signal?: AbortSignal, o
   yield* chatStream(req, req.messages, { temperature: 0.85, maxTokens: 3000, signal, ...opts });
 }
 
-/** 格式化常见网络错误 */
+/** 格式化常见网络错误 @copy */
 export function formatApiError(e: unknown): string {
   if (!(e instanceof Error)) return '生成失败，请重试';
   // 网络层失败（Chrome「Failed to fetch」/ iOS WebView「Load failed」）。第 14 批：以前一律说「跨域……建议用 Android 客户端」，

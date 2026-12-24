@@ -17,13 +17,15 @@ import { LkIcon, accountIcon, type LkIconName } from './icons';
 import { LkBtn, LkIc, LkField } from './parts';
 import { LkPop } from './Pop';
 import { showLkToast } from './toast';
+import { copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 
 /** 小卡第二行：信用账户说「还能用」（没填额度就说欠多少），其余说余额 */
 export function accountMoney(a: LedgerAccount, balance: number, $: string, today: string): string {
   if (!isDebtKind(a.kind)) return fmtSigned(balance, $);
   const c = creditInfo(a, balance, today);
-  if (c.available != null) return `还能用 ${fmtSigned(c.available, $)}`;
-  return c.owed > 0 ? `欠 ${$}${fmtMoney(c.owed)}` : '没有欠款';
+  if (c.available != null) return copyFill('还能用 {0}', fmtSigned(c.available, $));
+  return c.owed > 0 ? copyFill('欠 {0}{1}', $, fmtMoney(c.owed)) : copyText('没有欠款');
 }
 
 /** 一个账户的小卡：图标、名字、尾号、余额 */

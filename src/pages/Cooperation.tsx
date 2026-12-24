@@ -176,7 +176,7 @@ export function Cooperation() {
     try {
       const { prayer, reciprocal } = await sendPrayer(profile.id, todayPrayers);
       addTodayPrayer(prayer);
-      const name = profile.nickname || profile.userId || '未命名客人';
+      const name = profile.nickname || profile.userId || copyText('未命名客人');
       setPrayerEffect({
         kind: reciprocal ? 'reciprocal' : 'sent',
         name,
@@ -343,7 +343,7 @@ export function Cooperation() {
   const openFriendCrop = async (item: FriendWallItem) => {
     // 源图优先用对方当前的头像（第 35 批修：以前先取旧裁切图，对方换了头像「重新裁切」裁的还是旧图）
     const src = item.profile.avatarUrl || item.faceDataUrl;
-    const name = item.profile.nickname || item.profile.userId || '未命名客人';
+    const name = item.profile.nickname || item.profile.userId || copyText('未命名客人');
     if (!src) {
       showLkToast({ text: copyText('还没取到 Ta 的头像，稍后再试'), ms: 3000 });
       void loadSocial({ force: true }).catch(() => { /* 静默 */ });
@@ -546,7 +546,7 @@ export function Cooperation() {
         partnerName={shadowVictory
           ? (confidants.find(c => c.source === 'online'
               && c.linkedCloudUserId
-              && (shadowVictory.userAId === c.linkedCloudUserId || shadowVictory.userBId === c.linkedCloudUserId))?.name ?? '同伴')
+              && (shadowVictory.userAId === c.linkedCloudUserId || shadowVictory.userBId === c.linkedCloudUserId))?.name ?? copyText('同伴'))
           : ''
         }
         selfPbId={cloudUser?.id as string | undefined}

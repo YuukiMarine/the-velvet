@@ -133,7 +133,7 @@ export function AccountBoard({ $, onTransfer, onAdjust, onOpenEntry, onShowEntri
           {unassigned && (
             <div className="lk-li" data-account-row="">
               <LkIc name="other" tone="book" />
-              <span className="mid"><span className="t1">{UNASSIGNED_LABEL}</span><span className="t2">{unassignedCount} 笔没填账户的流水</span></span>
+              <span className="mid"><span className="t1">{copyText(UNASSIGNED_LABEL)}</span><span className="t2">{unassignedCount} 笔没填账户的流水</span></span>
               <b className={`am lk-tn ${unassigned.balance < 0 ? 'bad' : ''}`}>{fmtSigned(unassigned.balance, $)}</b>
               <LkBtn size="xs" onClick={() => setAssignOpen(true)}>归到账户</LkBtn>
             </div>

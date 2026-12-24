@@ -7,13 +7,13 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '@/store';
 import { getSoundPipelineInfo, playVolumePreview, type SoundPipelineInfo } from '@/utils/feedback';
 import { LinkValue, Row, Slide } from '@/pages/settings/kit';
-import { copyTable } from '@/i18n/core';
 
-const LAST_PLAYED_LABEL: Record<NonNullable<SoundPipelineInfo['lastPlayed']>, string> = copyTable({
+// @copy
+const LAST_PLAYED_LABEL: Record<NonNullable<SoundPipelineInfo['lastPlayed']>, string> = {
   'buffer': 'Web Audio 缓冲（音量可调）',
   'element+gain': '原生播放 + 增益（音量可调）',
   'element': '原生播放（本机音量不可调）',
-});
+};
 
 /** 松手 / 键盘松开才提交的滑条：拖动时只改草稿 */
 export const useVolumeDraft = (value: number, commit: (v: number, moved: boolean) => void) => {

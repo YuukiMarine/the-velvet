@@ -12,6 +12,7 @@ import { archetypeById } from '@/constants/coopShadowPool';
 import { useAppStore } from '@/store';
 import { SheetModal } from '@/components/SheetModal';
 import { Notice } from './PactModals';
+import { copyText } from '@/i18n/core';
 
 interface Props {
   isOpen: boolean;
@@ -45,7 +46,7 @@ export function CoopMemorialPanel({ isOpen, confidant, onClose }: Props) {
 
 function MemorialStampCard({ stamp, attributeNames }: { stamp: CoopMemorialStamp; attributeNames: Record<string, string> }) {
   const archetype = archetypeById(stamp.shadowId);
-  const name = stamp.shadowName || archetype?.names?.[0] || '羁绊之影';
+  const name = copyText(stamp.shadowName || archetype?.names?.[0] || '羁绊之影');
   const attrName = attributeNames[stamp.weaknessAttribute] || stamp.weaknessAttribute;
   const date = new Date(stamp.defeatedAt);
   const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;

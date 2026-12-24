@@ -13,7 +13,7 @@ import { memo, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallbac
 import { v4 as uuidv4 } from 'uuid';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
-import { copyText } from '@/i18n/core';
+import { copyText, useCopyVersion } from '@/i18n/core';
 import { counselHasKey, streamCounselReply } from '@/utils/counselAI';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { SheetModal } from '@/components/SheetModal';
@@ -178,7 +178,7 @@ export function CounselChatModal({ isOpen, onClose, initialMentionId }: Props) {
           shown = buffer.length;
           setLiveText('');
           const saved = await flush(rest);
-          if (!saved && segments === 0 && errored) await flush('（回复失败，请稍后再试）');
+          if (!saved && segments === 0 && errored) await flush(copyText('（回复失败，请稍后再试）'));
           break;
         }
         await sleepWithAbort(60, ac.signal);
@@ -468,6 +468,7 @@ function Thread({ messages, replying, liveText, confidantById, notice, children 
 const Line = memo(function Line({ message, prev, confidantById, last, fresh }: {
   message: CounselMessage; prev?: CounselMessage; confidantById: (id: string) => Confidant | undefined; last: boolean; fresh: boolean;
 }) {
+  useCopyVersion();
   const mine = message.role === 'user';
   const names = message.mentions?.map(id => confidantById(id)?.name).filter(Boolean) ?? [];
   const gap = prev ? new Date(message.timestamp).getTime() - new Date(prev.timestamp).getTime() : Infinity;

@@ -7,7 +7,7 @@ import { calcCurrentStreak, daysSinceFirstRecord, streakDates } from '@/utils/st
 import { isRewardable } from '@/utils/ledgerMath';
 import { completedOn, isDueOn } from '@/utils/tarotContext';
 import { trialOf, trialTotalsBetween } from '@/utils/trial';
-import { copyTable } from '@/i18n/core';
+import { copyTable, copyText } from '@/i18n/core';
 
 /**
  * 委托板（2.7.0.6 第 6 轮 · PRD §11.3）——纯逻辑，不碰 store / Dexie。
@@ -129,6 +129,7 @@ export const QUEST_TEMPLATES: Record<QuestTemplateId, QuestTemplate> = copyTable
 });
 export const QUEST_TEMPLATE_IDS = Object.keys(QUEST_TEMPLATES) as QuestTemplateId[];
 
+// @copy
 export function questTitle(q: Quest, names: Record<AttributeId, string>): string {
   switch (q.templateId) {
     case 'attr_least':
@@ -159,7 +160,11 @@ export function questTitle(q: Quest, names: Record<AttributeId, string>): string
 export const isKnownQuestTemplate = (q: Pick<Quest, 'templateId'>): boolean =>
   Object.prototype.hasOwnProperty.call(QUEST_TEMPLATES, q.templateId);
 
-export const questHint = (q: Quest): string => QUEST_TEMPLATES[q.templateId]?.hint ?? '这条委托来自更新的版本，更新 App 后可见';
+// @copy
+export const questHint = (q: Quest): string => {
+  const hint = QUEST_TEMPLATES[q.templateId]?.hint;
+  return hint ? copyText(hint) : '这条委托来自更新的版本，更新 App 后可见';
+};
 
 // ── 进度 ─────────────────────────────────────────────────────────────
 

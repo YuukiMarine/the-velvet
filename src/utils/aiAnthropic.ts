@@ -9,6 +9,7 @@
  * 共用 aiClient 那一套。纯函数、不 import aiClient 的运行时代码（类型除外），免得成环。
  */
 import type { AIMessage, ContentPart } from '@/utils/aiClient';
+import { withNames } from '@/utils/aiNames';
 import { quirksFor } from '@/utils/aiQuirks';
 
 export const ANTHROPIC_VERSION = '2023-06-01';
@@ -76,7 +77,7 @@ export function buildAnthropicBody(
   const turns: Array<{ role: 'user' | 'assistant'; content: AnthropicBlock[] }> = [];
   let seenTurn = false;
   let pendingSystem: string[] = [];
-  for (const m of messages) {
+  for (const m of withNames(messages)) {
     if (m.role === 'system') {
       const t = textOf(m.content);
       if (!t.trim()) continue;

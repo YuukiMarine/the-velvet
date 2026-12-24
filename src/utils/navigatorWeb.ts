@@ -23,6 +23,7 @@ import {
   type AIConfig, type AIMessage,
 } from '@/utils/aiClient';
 import { cleanApiKey, DEFAULT_PROVIDER, isReasoningModel, isThinkingModel, MODERATION_HINT, normalizeBaseUrl } from '@/utils/aiProviders';
+import { isAITimeout, saysHint } from '@/utils/aiErrors';
 import { isNetworkError } from '@/utils/aiNet';
 import { anthropicEndpoint, anthropicHeaders } from '@/utils/aiAnthropic';
 import { quirksFor, rememberQuirk } from '@/utils/aiQuirks';
@@ -118,7 +119,7 @@ export const KIMI_WEB_MODEL = 'kimi-k3';
 const hostIs = (host: string, ...names: string[]): boolean => names.some((n) => host === n || host.endsWith(`.${n}`));
 const MINIMAX_HOST_RE = /^api\.minimaxi?\.(com|io|cn|chat)$/;
 
-/** 一份连接 → 联网走哪一路；走不了（硅基流动、没配好）给 null */
+/** 一份连接 → 联网走哪一路；走不了（硅基流动、没配好）给 null @copy */
 export function webRouteOf(cfg: AIConfig | null | undefined): WebRoute | null {
   if (!cfg?.apiKey || !cfg.baseUrl || !cfg.model) return null;
   const host = hostOfUrl(cfg.baseUrl);
@@ -237,7 +238,7 @@ export function webSearchState(settings: Settings): WebSearchState {
   };
 }
 
-/** 设置页那一行的说明（两个设置页共用；不带句末句号） */
+/** 设置页那一行的说明（两个设置页共用；不带句末句号） @copy */
 export function webSearchDesc(st: WebSearchState): string {
   if (!st.available) {
     if (st.blocked) return `${st.blocked}这次没接住联网（报了错，或没带回来源），这次运行里先停用了；重开 App 会再试一次`;
@@ -345,6 +346,7 @@ export function webToolsFor(ask: WebAsk): Array<{ type: string }> {
 
 // ── 回包 ──
 
+// @copy
 const FETCH_ERROR_CN: Record<string, string> = {
   url_not_accessible: '链接打不开',
   url_not_allowed: '这个链接不让读',
@@ -353,6 +355,7 @@ const FETCH_ERROR_CN: Record<string, string> = {
   too_many_requests: '搜索太频繁了',
   query_too_long: '要搜的话太长了',
 };
+// @copy
 const fetchErrorCN = (code: unknown): string => (typeof code === 'string' && FETCH_ERROR_CN[code]) || '没读成';
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {});
@@ -673,10 +676,10 @@ export function parseAnthropicWeb(data: Record<string, unknown>): WebLookup {
   return finishParts(p);
 }
 
-/** 失败原因 → 给表演层看的一小句（不带接口细节） */
+/** 失败原因 → 给表演层看的一小句（不带接口细节） @copy */
 function reasonOf(e: unknown): string {
   const msg = e instanceof Error ? e.message : String(e);
-  if (/超时/.test(msg)) return `等了 ${Math.round(WEB_TIMEOUT_MS / 1000)} 秒没等到结果`;
+  if (isAITimeout(e) || /超时/.test(msg)) return `等了 ${Math.round(WEB_TIMEOUT_MS / 1000)} 秒没等到结果`;
   if (isNetworkError(e)) return '网络没连上';
   return clip(msg.replace(/\s+/g, ' '), 70) || '联网那一步出错了';
 }
@@ -685,7 +688,7 @@ function reasonOf(e: unknown): string {
 const BLOCKING_STATUS = new Set([400, 403, 404, 405, 415, 422]);
 function blocksRoute(e: unknown): boolean {
   if (!(e instanceof HttpStatusError) || !BLOCKING_STATUS.has(e.status)) return false;
-  return !e.message.includes(MODERATION_HINT);
+  return !saysHint(e, MODERATION_HINT);
 }
 
 /** 中转站接连几次没带回任何来源（多半是它把联网字段丢了、模型凭记忆答的）：这次运行里不再试 */
@@ -874,5 +877,5 @@ export const WEB_ABLE_LINE = '【联网】需要查新消息、或他发来链�
 /** 联网没开 / 不可用，而他这条里有链接：别装作看过 */
 export const LINK_BLIND_LINE = '【他这条里有链接】你打不开链接，也不能联网——别装作看过；需要的话请他把内容贴过来，或说说里面讲了什么。';
 
-/** 等待时界面上的那一小句 */
+/** 等待时界面上的那一小句 @copy */
 export const webStageNote = (stage: 'search' | 'read'): string => (stage === 'read' ? '正在读链接…' : '正在联网查…');

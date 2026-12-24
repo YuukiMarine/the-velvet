@@ -21,9 +21,11 @@ import { Ol } from './FocusView';
 import { RoundMarks, Stars } from './art';
 import { PassHero } from './scenes';
 import { gainedList, leaveText, whatOf, type Names, type Skin } from './shared';
+import { copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 
 /** 大字：四个字，正好横着排满 */
-const titleOf = (r: TrialResult): string => (r.kind === 'discard' ? '不留记录' : r.passed ? '试炼通过' : '提前收工');
+const titleOf = (r: TrialResult): string => copyText(r.kind === 'discard' ? '不留记录' : r.passed ? '试炼通过' : '提前收工');
 
 /** 没走满的那几种，下面补一句是怎么停的 */
 function whyOf(r: TrialResult): string {
@@ -46,7 +48,7 @@ function usePrepLine(r: TrialResult): string {
     if (battle.lastChallengeDate === key) return ''; // 今天已经登过了
     const open = isInShadowTime(days, start, end);
     const later = days.includes(now.getDay()) && now.getHours() < start; // 今晚才开
-    return open || later ? `${now.getHours() >= 5 && now.getHours() < start ? '今晚' : '这次'}备战多看 1 张牌` : '';
+    return open || later ? copyText(now.getHours() >= 5 && now.getHours() < start ? '今晚备战多看 1 张牌' : '这次备战多看 1 张牌') : '';
   }, [r, battle, settings]);
 }
 
@@ -92,11 +94,11 @@ export function PassView({ result: r, skin, names, seriesResting, onClose, onRes
   if (record) {
     // 严格收工的那一次，上面那句已经说了；离开过不止一次才再报个总数
     if (r.leaves !== undefined && !(r.end === 'strict' && r.leaves <= 1)) facts.push(leaveText(r.leaves, r.awaySec ?? 0));
-    if (extra > 0) facts.push(`其中 +${extra} 来自今天的加成`);
+    if (extra > 0) facts.push(copyFill('其中 +{0} 来自今天的加成', extra));
     if (prep) facts.push(prep);
-    else if (ammo && main) facts.push(`今晚${names[main.id]}技能多一发`);
-    if (r.series && r.series.index === r.series.total && r.series.total > 1) facts.push(`这一轮 ${r.series.total} 场，共 ${fmtMinutes(r.series.minutes)}`);
-    if (r.capped) facts.push(r.capped === 'day' ? '今天试炼的点拿满了' : `一场最多 +${TRIAL_RUN_POINT_CAP}，拿满了`);
+    else if (ammo && main) facts.push(copyFill('今晚{0}技能多一发', names[main.id]));
+    if (r.series && r.series.index === r.series.total && r.series.total > 1) facts.push(copyFill('这一轮 {0} 场，共 {1}', r.series.total, fmtMinutes(r.series.minutes)));
+    if (r.capped) facts.push(r.capped === 'day' ? copyText('今天试炼的点拿满了') : copyFill('一场最多 +{0}，拿满了', TRIAL_RUN_POINT_CAP));
   }
 
   // 两枚亮的牌子：只加了一项的跟在那个数后面；加了几项的一行放不下，挪到下面和别的事实排一起

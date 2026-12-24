@@ -5,7 +5,7 @@ import { useAppStore, toLocalDateKey } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { useCloudSocialStore } from '@/store/cloudSocial';
 import { loadSocial } from '@/services/social';
-import { TAROT_BY_ID } from '@/constants/tarot';
+import { TAROT_BY_ID, cardNameOf } from '@/constants/tarot';
 import {
   INTIMACY_LABELS,
   MAX_INTIMACY,
@@ -33,6 +33,7 @@ import { AltButton, Chips, DangerButton, Field, FormError, SheetActions } from '
 import { copyTable, copyText, useCopyVersion } from '@/i18n/core';
 import { copyFill } from '@/i18n/source';
 import type { Confidant, ConfidantEvent } from '@/types';
+import { eventTextOf } from '@/utils/recordText';
 
 type Tab = 'info' | 'abilities' | 'history';
 /** 目标那一行跟着弹窗自己的字色走 */
@@ -419,10 +420,10 @@ export function ConfidantDetailModal({
         )}
       >
         <RankPlate
-          arcana={card?.nameEn ?? 'Arcana'}
+          arcana={copyText(card?.nameEn ?? 'Arcana')}
           rank={confidant.intimacy}
           max={MAX_INTIMACY}
-          label={<span className={lvSwap.preset ? 'cursor-pointer' : ''} {...swapTagProps(lvSwap, `Lv.${confidant.intimacy} · ${INTIMACY_LABELS[confidant.intimacy]}`)}><SwapFaces swap={lvSwap} lv={copyText(INTIMACY_LABELS[confidant.intimacy])} /></span>}
+          label={<span className={lvSwap.preset ? 'cursor-pointer' : ''} {...swapTagProps(lvSwap, `Lv.${confidant.intimacy} · ${INTIMACY_LABELS[confidant.intimacy]}`)}><SwapFaces swap={lvSwap} lv={INTIMACY_LABELS[confidant.intimacy]} /></span>}
           gap={isMax ? null : toNext?.gap ?? 0}
           pct={pct}
           face={face}
@@ -434,7 +435,7 @@ export function ConfidantDetailModal({
         {(avatarUploading || cardFaceLoading) && <p role="status" className="mt-3 text-[13px] font-bold">{avatarUploading ? '正在存头像…' : '正在取原图…'}</p>}
 
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px]">
-          {card && <b className="font-black">《{card.name}》{isReversed ? '逆位' : '正位'}</b>}
+          {card && <b className="font-black">《{cardNameOf(card)}》{isReversed ? '逆位' : '正位'}</b>}
           {confidant.source === 'online' && (confidant.linkedProfile?.userId && relatedFriendship
             ? <AltButton className="vf-sm" onClick={handleOpenProfileCard}>@{confidant.linkedProfile.userId}</AltButton>
             : <span className="text-[13px] opacity-80">{confidant.linkedCloudUserId ? '在线同伴' : '在线同伴 · 待绑定'}</span>)}
@@ -462,7 +463,7 @@ export function ConfidantDetailModal({
           <ol className="mt-4 space-y-2.5">
             {events.map(e => {
               const conversation = e.type === 'conversation';
-              const main = conversation ? (e.userInput || e.narrative || '（未填写事件）') : e.narrative;
+              const main = conversation ? (e.userInput || e.narrative || '（未填写事件）') : eventTextOf(e);
               const reading = conversation && (e.narrative || e.advice);
               const open = expandedEventId === e.id;
               return (

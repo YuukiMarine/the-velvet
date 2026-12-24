@@ -15,15 +15,18 @@ import { SheetModal } from '@/components/SheetModal';
 import { Stepper } from '@/components/Stepper';
 import { Mark, type MarkName } from '@/ui/Mark';
 import { Chips, Field, FormError, SheetActions } from '@/ui/dialog/parts';
+import { copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 
 const ATTRS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
 
-const md = (k: string) => { const d = new Date(`${k}T12:00:00`); return `${d.getMonth() + 1}月${d.getDate()}日`; };
+const md = (k: string) => { const d = new Date(`${k}T12:00:00`); return copyFill('{0}月{1}日', d.getMonth() + 1, d.getDate()); };
 
 /** 一份约定的一句话说明（邀请 / 面板 / 通知共用） */
 export function describePactTerms(p: { kind: PactKind; mode: PactMode; days: number; deadline?: string }): string {
-  const when = p.kind === 'daily' ? (p.days ? `每天打卡 · ${p.days} 天` : '每天打卡 · 不设期限') : `一次性目标 · ${p.deadline ? `${md(p.deadline)}前` : '无截止日'}`;
-  return `${when} · ${p.mode === 'same' ? '共同目标' : '各做各的'}`;
+  const when = p.kind === 'daily' ? (p.days ? copyFill('每天打卡 · {0} 天', p.days) : copyText('每天打卡 · 不设期限'))
+    : p.deadline ? copyFill('一次性目标 · {0}前', md(p.deadline)) : copyText('一次性目标 · 无截止日');
+  return `${when} · ${copyText(p.mode === 'same' ? '共同目标' : '各做各的')}`;
 }
 
 /** 只有一句话的那几屏：送出了、没成、已经处理过 */

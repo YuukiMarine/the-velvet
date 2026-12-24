@@ -18,6 +18,8 @@ import { AFFIX_POOL, towerRelicBonus } from '@/battle/loot';
 import { ABYSS_RULE_THICK_SP, CHEST_MYTH_RATE, DEEPEN_SP_MULT, ECHO_HEAL_PCT, ELITE_LOOT_RATE, FLOOR_SP_BANDS, GOLDEN_SP_MULT, MOON_BOSS_SP, STRATUM_SP_COEF, bossSpReward } from '@/battle/numbers';
 import { P5AttrGlyph } from '@/components/p5r/kit';
 import { TowerChip, twShape, twSlant, type TowerSkin } from './towerKit';
+import { copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 
 type NodeType = StratumNode['type'];
 export const TOWER_NODE: Record<NodeType, { label: string; color: string; rgb: string }> = {
@@ -130,7 +132,7 @@ export function RouteMap({ stratum, shadow, skin, reachable, selected, interacti
 
   const boss = s.nodes.find(n => n.type === 'boss');
   const pct = bossHpPct(shadow);
-  const bossName = s.moonBossPending ? '显形中…' : shadow?.name ?? '心魔';
+  const bossName = s.moonBossPending ? copyText('显形中…') : shadow?.name ?? copyText('心魔');
 
   return (
     <div ref={wrap} onScroll={(e) => setScrollTop((e.target as HTMLDivElement).scrollTop)} className="relative z-10 min-h-0 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="塔图">
@@ -404,17 +406,17 @@ export function scoutReward(stratum: TowerStratum, node: StratumNode, shadow: Sh
   };
   if (node.type === 'boss') {
     const base = mult(bossSpReward(stratum.level, stratum.deepenCount));
-    return `+${base} SP${shadow?.moonSlot ? ` · 满月 +${MOON_BOSS_SP} SP` : ''}`;
+    return `+${base} SP${shadow?.moonSlot ? copyFill(' · 满月 +{0} SP', MOON_BOSS_SP) : ''}`;
   }
-  if (node.type === 'chest') return `+${node.lootSp ?? 0} SP · 必得战利品`;
+  if (node.type === 'chest') return copyFill('+{0} SP · 必得战利品', node.lootSp ?? 0);
   const band = FLOOR_SP_BANDS[node.floor <= 4 ? 0 : node.floor <= 8 ? 1 : 2];
   const coef = STRATUM_SP_COEF[Math.min(4, Math.max(0, stratum.level - 1))] * Math.pow(DEEPEN_SP_MULT, stratum.deepenCount);
   const g = node.type === 'golden' ? GOLDEN_SP_MULT : 1;
   const lo = mult(Math.max(1, Math.round(Math.max(1, Math.round(band[0] * coef)) * g)));
   const hi = mult(Math.max(1, Math.round(Math.max(1, Math.round(band[1] * coef)) * g)));
   const sp = lo === hi ? `+${lo} SP` : `+${lo}～${hi} SP`;
-  if (node.type === 'elite') return `${sp} · ${Math.round(ELITE_LOOT_RATE * 100)}% 掉战利品`;
-  if (node.type === 'golden') return `${sp} · 必掉满月品质`;
+  if (node.type === 'elite') return copyFill('{0} · {1}% 掉战利品', sp, Math.round(ELITE_LOOT_RATE * 100));
+  if (node.type === 'golden') return copyFill('{0} · 必掉满月品质', sp);
   return sp;
 }
 

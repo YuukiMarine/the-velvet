@@ -7,6 +7,7 @@ import { useModalA11y } from '@/utils/useModalA11y';
 import type { View } from './art/kit';
 import { POSTER_H, type PosterInit, drawPoster } from './poster';
 import { posterTitle } from './words';
+import { copyText } from '@/i18n/core';
 
 /** 画在一张画布上；k 是精细度 */
 export function PosterCanvas({ init, k, onDone }: { init: PosterInit; k: number; onDone?: () => void }) {
@@ -45,7 +46,7 @@ export function PosterSheet({ init, V, safeTop, anim, onClose }: { init: PosterI
       setState('done');
     } catch (e) {
       // 在系统面板里点了取消，不算没存成
-      setState(e instanceof Error && !/cancel/i.test(e.message) ? '没存成，再试一次' : 'idle');
+      setState(e instanceof Error && !/cancel/i.test(e.message) ? copyText('没存成，再试一次') : 'idle');
     }
   };
   // 图和按钮一起竖着居中；矮屏整体收一点

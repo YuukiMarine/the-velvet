@@ -5,7 +5,7 @@
 import { shiftDay } from '@/utils/ledgerPeriods';
 import { shiftMonth, weekdayCN } from '@/utils/ledgerFormat';
 
-/** 周一打头 */
+/** 周一打头 @copy */
 export const WEEK_HEAD = ['一', '二', '三', '四', '五', '六', '日'] as const;
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -22,7 +22,7 @@ export function monthCells(month: string): Array<string | null> {
   ];
 }
 
-/** 最近三天有名字；其余没有 */
+/** 最近三天有名字；其余没有 @copy */
 export function nearDayName(day: string, today: string): '今天' | '昨天' | '前天' | null {
   if (day === today) return '今天';
   if (day === shiftDay(today, -1)) return '昨天';
@@ -45,7 +45,7 @@ export function dayWord(day: string, today: string): string {
   return c.sub ? `${c.main} ${c.sub}` : c.main;
 }
 
-/** 一句话里的日期：「12 月 19 日 周六」；不是今年的带上年份 */
+/** 一句话里的日期：「12 月 19 日 周六」；不是今年的带上年份 @copy */
 export function dayText(day: string, today: string): string {
   const [y, m, d] = day.split('-').map(Number);
   return `${y === Number(today.slice(0, 4)) ? '' : `${y} 年 `}${m} 月 ${d} 日 ${weekdayCN(day)}`;

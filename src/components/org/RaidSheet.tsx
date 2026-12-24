@@ -125,7 +125,7 @@ export function RaidSheet({ view, open, onClose, onFlash }: { view: OrgView; ope
               <i aria-hidden className="hu-bg" /><i aria-hidden className="rd-moon" />
               {/* 每次满月的首领长得不一样：三种样子按这一场的种子挑，不跟等级走 */}
               <div className="hu-pic"><Foe level={[1, 3, 5][raidSeed(raid.orgId, raid.slot) % 3]} weak={weak} size={196} hurt={!!hit} still={!bold} /></div>
-              <p className="hu-nm">{raid.boss.name}</p>
+              <p className="hu-nm">{copyText(raid.boss.name)}</p>
               <p className="hu-wk"><small>弱点</small>{names[weak] ?? weak}<span data-boss-lv>Lv.{raid.boss.lv ?? 1}</span></p>
               <p className="hu-no"><small>HP</small><b>{state.left}</b><span>/ {raid.hpMax}</span></p>
               <span className="hu-hp" role="progressbar" aria-label="首领还剩的血" aria-valuemin={0} aria-valuemax={raid.hpMax} aria-valuenow={state.left}><i /></span>

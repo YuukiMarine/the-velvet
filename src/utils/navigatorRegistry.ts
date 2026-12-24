@@ -14,7 +14,7 @@ import { db } from '@/db';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { memoOwner } from '@/utils/navigatorMemoryScope';
 import { effectivePresetId } from '@/constants/navigatorPresets';
-import { TAROT_BY_ID } from '@/constants/tarot';
+import { TAROT_BY_ID, cardNameOf } from '@/constants/tarot';
 import { reportForGreeting, annualEntrySeen, annualGreeted } from '@/utils/reportNotice';
 import { annualPromptYear, annualSummaryOf, annualWorthTelling } from '@/utils/summaryAI';
 import { topicAllowance } from '@/utils/navigatorTopics';
@@ -169,6 +169,7 @@ export const emptyDraft = (kind: FormDraft['kind']): FormDraft => {
   }
 };
 
+// @copy
 export const ACTION_META: Record<NavigatorActionKind, { label: string; icon: string; /** 卡片办完后盖的章；缺省「已记录」 */ done?: string; /** 确认中的按钮字；缺省「记录中…」 */ busy?: string }> = {
   activity: { label: '记录活动', icon: '✍️' },
   todo: { label: '添加待办', icon: '📌' },
@@ -188,7 +189,7 @@ export const ACTION_META: Record<NavigatorActionKind, { label: string; icon: str
 const ledgerSources = (): readonly string[] => useAppStore.getState().settings.ledgerIncomeSources ?? DEFAULT_INCOME_SOURCES;
 const entryById = (id: string): LedgerEntry | undefined => (useAppStore.getState().ledgerEntries ?? []).find((e) => e.id === id);
 
-/** 确认卡的参数预览行 */
+/** 确认卡的参数预览行 @copy */
 export function buildPreviewLines(draft: NavigatorDraft): string[] {
   switch (draft.kind) {
     case 'activity': {
@@ -345,7 +346,7 @@ export async function executeDraft(draft: NavigatorDraft, opts: { cardId?: strin
   return (await executeDraftDetailed(draft, opts)).receipt;
 }
 
-/** 执行草稿，连同撤销要用的改前值一起回（第 28 批 · G2）。回执写中性事实，口吻交给人格自己的回复 */
+/** 执行草稿，连同撤销要用的改前值一起回（第 28 批 · G2）。回执写中性事实，口吻交给人格自己的回复 @copy */
 export async function executeDraftDetailed(draft: NavigatorDraft, opts: { cardId?: string } = {}): Promise<{ receipt: string; undo: UndoSpec | null }> {
   const s = useAppStore.getState();
   switch (draft.kind) {
@@ -521,7 +522,7 @@ export async function executeDraftDetailed(draft: NavigatorDraft, opts: { cardId
   }
 }
 
-/** 撤销助手替你开的那一场试炼：还在走就作废（不留记录）；已经结束了就什么都不动 */
+/** 撤销助手替你开的那一场试炼：还在走就作废（不留记录）；已经结束了就什么都不动 @copy */
 export async function undoStartedTrial(runId: string): Promise<string> {
   const cur = useTrialStore.getState().run;
   if (!cur || cur.id !== runId) return '那一场已经结束了，这里没有可撤的；要删记录去记录页。';
@@ -590,11 +591,12 @@ export function buildSnapshot(): NavigatorSnapshot {
     todayDeadlines,
     dateKey,
     hour: new Date().getHours(),
+    // @copy
     userName: s.user?.name ?? '客人',
     todosDone: done,
     todosTotal: due.length,
     tarotDrawn: !!tarot,
-    tarotCardName: tarot ? TAROT_BY_ID[tarot.cardId]?.name : undefined,
+    tarotCardName: tarot && TAROT_BY_ID[tarot.cardId] ? cardNameOf(TAROT_BY_ID[tarot.cardId]) : undefined,
     activityCountToday,
     daysAway: daysAwayNow(s.settings.lastOpenedAt),
     unreadSummaryLabel: unread?.label,
@@ -640,6 +642,7 @@ interface GreetVoice {
   fallback: string[];
 }
 
+// @copy
 const GREET_VOICES: Record<string, GreetVoice> = {
   // 久别归来：先说想念，别急着报今天的账（PRD_V2.6 §12）。只说"我惦记着"，**不催、不问为什么、不提补记**——
   // 补记那件事回归面板已经问过一次了，再问第二遍就成了追债。四个口吻都守这条
@@ -734,7 +737,7 @@ const GREET_VOICES: Record<string, GreetVoice> = {
   },
 };
 
-/** 自定义人格：中性第一人称，不带任何内置人格的口癖 */
+/** 自定义人格：中性第一人称，不带任何内置人格的口癖 @copy */
 const NEUTRAL_GREET_VOICE: GreetVoice = {
   away: (n, d) => [
     `${n}，你回来了。${d} 天没见，有点想你。`,

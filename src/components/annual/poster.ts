@@ -2,7 +2,7 @@
  * 存成一张图（第 38 批 bb）：3:4，全部画在画布上。只有数字和这一年的牌，没有一句日记原文——发给谁看都不怕。
  */
 import type { YearRecap } from '@/types';
-import { TAROT_BY_ID } from '@/constants/tarot';
+import { TAROT_BY_ID, cardNameOf } from '@/constants/tarot';
 import { tarotArtUrl, type TarotArtSet } from '@/constants/tarotArt';
 import { BLACK_FONT, CAT_D, type Ctx, SANS_FONT, SERIF_FONT, clamp, rr } from './art/kit';
 import type { YearModel } from './art/model';
@@ -14,6 +14,7 @@ import { posterFigs, posterTitle } from './words';
 
 export const POSTER_W = 390;
 export const POSTER_H = 520;
+// @copy
 const BRAND = '靛蓝色房间';
 const ROUND_FONT = `"Velvet Round SC",${SANS_FONT}`;
 
@@ -31,7 +32,7 @@ function text(c: Ctx, s: string, x0: number, y0: number, font: string, col: stri
   c.restore();
   return w;
 }
-/** 名字长了就收小，再长就省掉尾巴 */
+/** 名字长了就收小，再长就省掉尾巴 @copy */
 function fitName(c: Ctx, s: string, font: (px: number) => string, px: number, room: number): { s: string; px: number; w: number } {
   let p = px, t = s;
   const w = () => { c.font = font(p); return c.measureText(t).width; }, name = [...s].slice(0, -3); // 后三个字是「的一年」
@@ -57,7 +58,7 @@ export interface PosterInit { skin: SkinId; recap: YearRecap; M: YearModel; user
 
 export async function drawPoster(cv: HTMLCanvasElement, { skin, recap, M, user, set }: PosterInit, k: number): Promise<void> {
   const world = worldOf(skin), title = posterTitle(user), year = String(recap.year), figs = posterFigs(recap), card = recap.card ? TAROT_BY_ID[recap.card.id] : undefined;
-  const [im] = await Promise.all([card ? loadImage(tarotArtUrl(card.id, set) ?? '') : null, warmFonts(`${title}${BRAND}${card?.name ?? ''}${figs.map(f => f.unit + f.label).join('')}`)]);
+  const [im] = await Promise.all([card ? loadImage(tarotArtUrl(card.id, set) ?? '') : null, warmFonts(`${title}${BRAND}${card ? cardNameOf(card) : ''}${figs.map(f => f.unit + f.label).join('')}`)]);
   const c = paintStill(cv, skin, painterOf(skin, M), POSTER_W, POSTER_H, k, world === 'sea'
     ? { sky: 'night', stars: 0.9, ma: 1, mx: 338, my: 58, mr: 25, mf: 0.26, lit: 366, sy: 338, tz: 0.93, mirror: 0.4 }
     : { ch: 'town', lit: 366, sy: 338, tz: 0.93 });
@@ -74,7 +75,7 @@ export async function drawPoster(cv: HTMLCanvasElement, { skin, recap, M, user, 
       text(c, f.label, x + 1, y + 17, labFont, lab);
     });
   };
-  const roman = card ? `${card.roman} ${card.name}` : '';
+  const roman = card ? `${card.roman} ${cardNameOf(card)}` : '';
   if (world === 'sea') {
     const C = SEA_COL[skin as 'p3' | 'pink' | 'n'], soft = skin === 'n', sk = soft ? 0 : 0.2, sub = skin === 'pink' ? '#f6cde0' : soft ? 'rgba(255,255,255,.8)' : '#bfe6ef';
     const nm = fitName(c, title, px => `900 ${px}px ${SANS_FONT}`, 14, 240), tw = nm.w + 28;

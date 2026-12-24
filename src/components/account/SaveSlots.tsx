@@ -8,7 +8,7 @@
  */
 import type { ButtonHTMLAttributes, CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { fitPx } from '@/components/cheer/fit';
-import { getLocale, t, useCopyVersion } from '@/i18n/core';
+import { getLocale, t, useCopyVersion, dateLang } from '@/i18n/core';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { daySlotOf } from '@/utils/dayTime';
@@ -46,7 +46,7 @@ const stampOf = (at: Date | null): Stamp | null => {
 };
 const sayOf = (f: SaveFace, i: number): string => {
   const zh = getLocale() === 'zh-CN';
-  const when = f.at ? `${f.at.toLocaleDateString(zh ? 'zh-CN' : 'en-US', { month: 'long', day: 'numeric', weekday: 'long' })} ${t(`home.slot.${daySlotOf(f.at.getHours())}`)}` : f.none;
+  const when = f.at ? `${f.at.toLocaleDateString(dateLang(), { month: 'long', day: 'numeric', weekday: 'long' })} ${t(`home.slot.${daySlotOf(f.at.getHours())}`)}` : f.none;
   return [`No.${i + 1} ${f.place}`, when, f.lv && `Lv ${f.lv}`, f.name, f.at && f.foot?.say, f.tag].filter(Boolean).join(zh ? '，' : ', ');
 };
 

@@ -43,6 +43,7 @@ export interface Recording {
 /**
  * 开始录音。**必须在用户手势里调**（浏览器权限要求）。
  * 抛错 = 没授权 / 不支持，调用方给一句提示即可。
+ * @copy
  */
 export async function startRecording(): Promise<Recording> {
   if (!recorderSupported()) throw new Error('这个环境不支持录音');
@@ -75,6 +76,7 @@ export async function startRecording(): Promise<Recording> {
 /**
  * 把音频转成文字（听觉档模型，OpenAI 兼容 /audio/transcriptions）。
  * 没配听觉档 → 抛错（调用方本就不该显示话筒）。
+ * @copy
  */
 export async function transcribe(blob: Blob, settings: Settings, signal?: AbortSignal): Promise<string> {
   const cfg = getAudioAIConfig(settings);
@@ -124,6 +126,7 @@ export async function transcribe(blob: Blob, settings: Settings, signal?: AbortS
     return out;
   } catch (e) {
     if (e instanceof TypeError) recordAIDiag({ ...diag, ok: false, status: 0, ms: Date.now() - t0, err: e.message });
+    // @copy
     if (e instanceof Error && e.name === 'AbortError') throw new Error('转写超时');
     throw e;
   } finally {

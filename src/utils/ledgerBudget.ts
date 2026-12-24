@@ -124,7 +124,7 @@ export function rekeyBudgets(budgets: readonly Budget[], rules: readonly CycleRu
 
 const md = (k: string) => { const [, m, d] = k.split('-'); return `${Number(m)}/${Number(d)}`; };
 
-/** 改周期会怎样，用一两句话说清楚（预算面板里、点保存之前给用户看）。limit = 这一期现在填的预算 */
+/** 改周期会怎样，用一两句话说清楚（预算面板里、点保存之前给用户看）。limit = 这一期现在填的预算 @copy */
 export function cycleChangeNote(change: CycleChange, current: LedgerPeriod, day: number, limit: number | undefined, $: string): string {
   const every = day <= 1 ? '按自然月算' : day > 28 ? `每期从 ${day} 号起（没有 ${day} 号的月份按月底）` : `每期 ${day} 号到下月 ${day - 1} 号`;
   if (change.effect === 'same') return `下一期不改了，还是${every}。`;

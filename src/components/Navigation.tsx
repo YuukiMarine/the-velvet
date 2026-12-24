@@ -17,7 +17,7 @@ import { TrialStrip } from '@/components/trial/TrialStrip';
 import { activeNavId, navEntry, navPress, resolveBottomNav, sidebarNavIds } from '@/utils/bottomNav';
 import type { NavEntryId, NavPress } from '@/utils/bottomNav';
 import { PackGlyph } from '@/components/themepack/PackGlyph';
-import { copyTable, copyText, latinName, useCopyVersion } from '@/i18n/core';
+import { latinName, useCopyVersion } from '@/i18n/core';
 import { usePackImage } from '@/themepack/runtime';
 import './side-nav.css';
 
@@ -165,7 +165,8 @@ interface NavItem { id: string; label: string; Icon: NavIcon }
 
 // 导航的形制（B+C 混合 IA 定稿）：首页固定在第 1 格、黑猫 ◈ 固定在中央（非路由），其余三格可在设置里自定义
 // （第 38 批 j，见 utils/bottomNav）；出厂是 行动 / 羁绊 / 菜单。settings 经「菜单」宫格到达；任务+记录已合并为「行动」页。
-const HOME_ITEM: NavItem = copyTable({ id: 'dashboard', label: '首页', Icon: HomeIcon });
+// @copy
+const HOME_ITEM: NavItem = { id: 'dashboard', label: '首页', Icon: HomeIcon };
 
 const NAV_ICONS: Record<NavEntryId, NavIcon> = {
   actions: BoltIcon,
@@ -182,7 +183,8 @@ const NAV_ICONS: Record<NavEntryId, NavIcon> = {
   settings: GearIcon,
 };
 
-const toNavItem = (id: NavEntryId): NavItem => ({ id, label: navEntry(id).label, Icon: NAV_ICONS[id] });
+/** 名字现取：条目会被记住，主题包换了文案也得跟上 */
+const toNavItem = (id: NavEntryId): NavItem => ({ id, get label() { return navEntry(id).label; }, Icon: NAV_ICONS[id] });
 
 /** 一格的图标：主题包给了就画包里的 */
 const ItemGlyph = ({ item, active }: { item: NavItem; active: boolean }) => (
@@ -301,7 +303,7 @@ const SidebarInner = () => {
             : undefined}
       >
         <ItemGlyph item={item} active={active} />
-        <span className={p4 ? undefined : p3 || p5 ? 'text-sm' : `text-sm font-medium ${active ? 'font-semibold' : ''}`}>{copyText(item.label)}</span>
+        <span className={p4 ? undefined : p3 || p5 ? 'text-sm' : `text-sm font-medium ${active ? 'font-semibold' : ''}`}>{item.label}</span>
         {p3 ? (
           active && <span aria-hidden className="absolute bottom-0 right-4 h-[6px] w-[15px]" style={{ background: P3R.magenta, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />
         ) : p5 ? (
@@ -437,7 +439,7 @@ const NavTab = ({ item, active, onSelect, p3 = false, p5 = false }: { item: NavI
           ) : (
             <ItemGlyph item={item} active={active} />
           )}
-          <span className="text-[10px] font-black leading-none">{copyText(item.label)}</span>
+          <span className="text-[10px] font-black leading-none">{item.label}</span>
         </div>
       </motion.button>
     );
@@ -465,7 +467,7 @@ const NavTab = ({ item, active, onSelect, p3 = false, p5 = false }: { item: NavI
           style={{ transform: 'translateY(var(--bottom-nav-content-shift, 0px))' }}
         >
           <ItemGlyph item={item} active={active} />
-          <span className="text-[10px] font-black leading-none">{copyText(item.label)}</span>
+          <span className="text-[10px] font-black leading-none">{item.label}</span>
         </div>
       </motion.button>
     );
@@ -511,7 +513,7 @@ const NavTab = ({ item, active, onSelect, p3 = false, p5 = false }: { item: NavI
       >
         <ItemGlyph item={item} active={active} />
         <span className={`text-[10px] leading-none ${active ? 'font-semibold' : 'font-normal'}`}>
-          {copyText(item.label)}
+          {item.label}
         </span>
       </div>
     </motion.button>

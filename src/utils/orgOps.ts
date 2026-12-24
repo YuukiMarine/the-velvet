@@ -102,6 +102,7 @@ export function opCardOf(view: Pick<OrgView, 'posts' | 'ledger'>, opId: string):
   return (view.ledger ?? []).find(p => p.id === id) ?? (view.posts ?? []).find(p => p.id === id);
 }
 
+// @copy
 export function opProgress(view: Pick<OrgView, 'org' | 'members' | 'checkins' | 'posts' | 'ledger'>, op: OrgOperation, now = new Date()): OpProgress {
   const today = zonedDay(now, view.org.tz).key;
   const card = opCardOf(view, op.id);
@@ -186,6 +187,7 @@ export function opDeadlineRange(tz: string, now = new Date()): { min: string; ma
   return { min: today, max: shiftDayKey(today, ORG_OP_DAYS_MAX) };
 }
 
+// @copy
 const auditMessage = (kind: 'contact' | 'blocked') =>
   kind === 'contact' ? '稍微调整下措辞吧：据点里不能放链接、联系方式或引流内容' : '稍微调整下措辞吧：有个词放在据点里不太合适';
 

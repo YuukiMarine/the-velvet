@@ -92,7 +92,7 @@ export function takeCareLine(presetId: string, todayKey: string = toLocalDateKey
   return `【轻轻问一句】${relativeDayCN(cur.from, todayKey)}（${dayLabelCN(cur.from, todayKey)}）聊到了很沉的事。问候里轻轻问一句他现在怎么样（睡得还行吗 / 今天好点没）——不提当时的具体内容、不施压、不追问，一句就好，他不接就不再提。`;
 }
 
-/** 没 Key 时模板问候用的那句 */
+/** 没 Key 时模板问候用的那句 @copy */
 export const careTemplateLine = (): string => '昨天聊到的那些……今天好点了吗？不用现在回答。';
 
 /** 测试 / 设置用：看一眼当前记着的 */

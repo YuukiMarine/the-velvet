@@ -1,13 +1,14 @@
 /** 文案出口：占位符、复数、品牌词替换、主题包优先级 */
 import { afterEach, describe, expect, it } from 'vitest';
 import { formatCopy, placeholdersOf } from '@/i18n/format';
-import { copyText, fitName, latinName, setPackCopy, swapTerms, t, term } from '@/i18n/core';
+import { copyText, fitName, latinName, setLocale, setPackCopy, swapTerms, t, term, wordsDiffer } from '@/i18n/core';
 import { TERMS } from '@/i18n/terms';
 import { zhCN } from '@/i18n/zh-CN';
 import { en } from '@/i18n/en';
-import { __copyFill } from '@/i18n/source';
+import { enSource } from '@/i18n/en.source';
+import { __copyFill, __copyNodes } from '@/i18n/source';
 
-afterEach(() => setPackCopy(null));
+afterEach(async () => { setPackCopy(null); await setLocale('zh-CN'); });
 const wear = (p: Partial<{ terms: Record<string, string>; messages: Record<string, string>; source: Record<string, string> }>) => setPackCopy({ terms: {}, messages: {}, source: {}, ...p });
 
 describe('文案格式', () => {
@@ -63,11 +64,38 @@ describe('品牌词替换', () => {
   });
 });
 
+describe('换语言', () => {
+  it('按原句译的用译文，没译的退回中文；换回来就是原样', async () => {
+    expect(wordsDiffer()).toBe(false);
+    await setLocale('en');
+    expect(wordsDiffer()).toBe(true);
+    expect([copyText('保存'), copyText('这一句肯定没人译')]).toEqual(['Save', '这一句肯定没人译']);
+    await setLocale('zh-CN');
+    expect(copyText('保存')).toBe('保存');
+  });
+  it('主题包优先；译文里的专有名词跟着主题包换', async () => {
+    await setLocale('en');
+    expect(copyText('逆影战场')).toBe('Shadow Battle');
+    wear({ terms: { shadow: 'Mist' }, source: { 保存: 'Keep' } });
+    expect([copyText('逆影战场'), copyText('保存'), copyText('取消')]).toEqual(['Mist Battle', 'Keep', 'Cancel']);
+  });
+  it('译文按数量变形，数是数字才算；填进去的别的值不受影响', async () => {
+    await setLocale('en');
+    expect([__copyFill('{0} 条', 1), __copyFill('{0} 条', 3)]).toEqual(['1 entry', '3 entries']);
+    const kids = (n: unknown) => (__copyNodes('{0} 条', n as number) as { props: { children: unknown } }).props.children;
+    expect([kids(1), kids(2)]).toEqual(['1 entry', '2 entries']);
+  });
+});
+
 describe('词典', () => {
   it('中文基准里引用的品牌词都存在', () => {
     for (const [k, v] of Object.entries(zhCN)) for (const m of v.matchAll(/\{@([a-z.]+)\}/g)) expect(TERMS[m[1]], `${k} 引用了 ${m[1]}`).toBeDefined();
   });
   it('英文的占位符和中文一致', () => {
     for (const [k, v] of Object.entries(en)) expect(placeholdersOf(v as string), k).toEqual(placeholdersOf(zhCN[k as keyof typeof zhCN]));
+    for (const [k, v] of Object.entries(enSource)) {
+      expect(placeholdersOf(v), k).toEqual(placeholdersOf(k));
+      for (const m of v.matchAll(/\{@([a-z.]+)\}/g)) expect(TERMS[m[1]], k).toBeDefined();
+    }
   });
 });

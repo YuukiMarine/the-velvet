@@ -10,6 +10,7 @@ import { generatePersonaExamples } from '@/utils/navigatorPersona';
 import { BUILTIN_NAVIGATOR_PRESETS } from '@/constants/navigatorPresets';
 import type { NavigatorPreset } from '@/types';
 
+// @copy
 export const TONE_WORDS = ['温柔', '毒舌', '元气', '冷淡', '正经', '幽默', '腹黑', '天然'];
 
 export interface GeneratorState {
@@ -45,6 +46,7 @@ export const splitExamples = (v: string): string[] =>
 export const splitTraits = (v: string): string[] =>
   v.split(/[，,、；;\n]+/).map((x) => x.trim().slice(0, 16)).filter(Boolean).slice(0, 4);
 
+// @copy
 export function usePersonaEditor() {
   const settings = useAppStore((s) => s.settings);
   const [gen, setGen] = useState<GeneratorState>(closedGenerator);

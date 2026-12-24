@@ -3,6 +3,8 @@ import {
   FESTIVAL_EN, SOLAR_TERM_EN, seasonOfDate, termOrdinal,
   type SeasonKey, type SeasonMark, type SolarTermName,
 } from '@/utils/calendar';
+import { copyText } from '@/i18n/core';
+import { fitPx } from '@/components/cheer/fit';
 
 /**
  * 岁时卡（第 6 轮，用户口径：「做成类似塔罗牌的感觉」）。
@@ -559,7 +561,7 @@ const MOTIFS: Record<string, Motif> = {
 // ── 卡面 ───────────────────────────────────────────────────────────────
 
 export function seasonCardEn(mark: SeasonMark): string {
-  return (mark.kind === 'term' ? SOLAR_TERM_EN[mark.name as SolarTermName] : FESTIVAL_EN[mark.name]) ?? '';
+  return copyText((mark.kind === 'term' ? SOLAR_TERM_EN[mark.name as SolarTermName] : FESTIVAL_EN[mark.name]) ?? '');
 }
 
 export function SeasonCardSVG({ mark, collected, width = '100%', className }: {
@@ -576,7 +578,7 @@ export function SeasonCardSVG({ mark, collected, width = '100%', className }: {
   const dateLabel = `${Number(mark.date.slice(5, 7))}.${Number(mark.date.slice(8, 10))}`;
   const motif = MOTIFS[mark.name] ?? ((pp: SeasonPal) => <Sun p={pp} />);
   const gid = `sc-${mark.key}`;
-  const chars = Array.from(mark.name).length;
+  const name = copyText(mark.name), chars = Array.from(name).length;
   return (
     <svg
       viewBox={`0 0 ${VB_W} ${VB_H}`}
@@ -584,7 +586,7 @@ export function SeasonCardSVG({ mark, collected, width = '100%', className }: {
       className={className}
       style={{ display: 'block', height: 'auto', filter: collected ? undefined : 'grayscale(1)', opacity: collected ? 1 : 0.5 }}
       role="img"
-      aria-label={`${mark.name} · ${en}`}
+      aria-label={`${name} · ${en}`}
     >
       <defs>
         <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
@@ -611,7 +613,7 @@ export function SeasonCardSVG({ mark, collected, width = '100%', className }: {
 
       {/* 底：名字 + 英文 */}
       <line x1={52} y1={240} x2={148} y2={240} stroke={p.ink} strokeWidth={0.7} opacity={0.5} />
-      <text x={100} y={268} textAnchor="middle" fontFamily="'Songti SC', 'STSong', 'Noto Serif SC', serif" fontSize={chars > 2 ? 21 : 24} fontWeight={700} fill={p.ink} letterSpacing={chars > 2 ? 2 : 5}>{mark.name}</text>
+      <text x={100} y={268} textAnchor="middle" fontFamily="'Songti SC', 'STSong', 'Noto Serif SC', serif" fontSize={fitPx(name, 150, chars > 2 ? 21 : 24)} fontWeight={700} fill={p.ink} letterSpacing={chars > 5 ? 0 : chars > 2 ? 2 : 5}>{name}</text>
       <text x={100} y={284} textAnchor="middle" fontFamily="Georgia, serif" fontSize={7.5} fill={p.ink} opacity={0.6} letterSpacing={1.4}>{en.toUpperCase()}</text>
 
       {/* 收录朱印 */}

@@ -114,6 +114,7 @@ export function batchRows(d: LedgerBatchDraft, accounts: readonly LedgerAccount[
 export const batchReady = (rows: readonly BatchRow[]): boolean => rows.length > 0 && rows.every(r => !rowMissing(r));
 export const batchInputs = (rows: readonly BatchRow[]): LedgerEntryInput[] => rows.map(r => rowToEntry(r, 'ai'));
 
+// @copy
 const totalText = (t: { expense: number; income: number; transfer: number }, $: string): string => [
   t.expense !== 0 && `支出 ${$}${fmtMoney(t.expense)}`,
   t.income > 0 && `收入 ${$}${fmtMoney(t.income)}`,
@@ -128,17 +129,20 @@ export const savedTotalText = (list: readonly LedgerEntry[], $ = '¥'): string =
   transfer: roundMoney(list.reduce((s, e) => s + (e.direction === 'transfer' ? e.amount : 0), 0)),
 }, $);
 
-/** 落账后的回执（会进卡片实录，不带账户名） */
+/** 落账后的回执（会进卡片实录，不带账户名） @copy */
 export const bulkReceipt = (n: number, total: string): string => `已记下 ${n} 笔${total ? `：${total}` : ''}。`;
 
 // ── 给模型看的几行 ────────────────────────────────────────────
 
 const LIST_MAX = 12;
+// @copy
 const itemLine = (items: ReadonlyArray<{ name: string; amount: number }>): string =>
   `${items.slice(0, LIST_MAX).map(i => `${i.name} ¥${i.amount}`).join('、')}${items.length > LIST_MAX ? `…共 ${items.length} 项` : ''}`;
+// @copy
 const gapText = (c: ReceiptCheck): string =>
   (c.state === 'match' ? '，和实付对得上' : c.state === 'unknown' ? '，没读到实付' : `，比实付${c.state === 'over' ? '多' : '少'} ¥${c.gap}`);
 
+// @copy
 export function receiptDigest(d: ReceiptDraft): string[] {
   const c = receiptCheck(d);
   const n = d.receipt.items.length;
@@ -147,8 +151,10 @@ export function receiptDigest(d: ReceiptDraft): string[] {
     itemLine(d.receipt.items),
   ];
 }
+// @copy
 const rowName = (r: LedgerParsed): string =>
   r.note || (r.direction === 'transfer' ? '转账' : r.direction === 'income' ? '收入' : r.refund ? '退款' : catMeta(r.type).label);
+// @copy
 export function batchDigest(d: LedgerBatchDraft): string[] {
   return [`${d.rows.length} 笔`, itemLine(d.rows.map(r => ({ name: rowName(r), amount: r.amount })))];
 }

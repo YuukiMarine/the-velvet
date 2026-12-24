@@ -217,7 +217,7 @@ async function stream(settings: Settings, job: SummaryJob, messages: SummaryRequ
   }
 }
 
-/** 启动一份总结。已有在跑的任务则忽略（防双击 / StrictMode 双跑）。 */
+/** 启动一份总结。已有在跑的任务则忽略（防双击 / StrictMode 双跑）。 @copy */
 export function startSummaryJob(args: { settings: Settings; period: SummaryPeriod; startDate: string; endDate: string; recap?: YearRecap }): void {
   const cur = useSummaryJobs.getState().job;
   if (isSummaryJobRunning(cur)) return;
@@ -256,7 +256,7 @@ export function startSummaryJob(args: { settings: Settings; period: SummaryPerio
   })();
 }
 
-/** 接着写：把半截正文当 assistant 回传，从断处续；最多三次 */
+/** 接着写：把半截正文当 assistant 回传，从断处续；最多三次 @copy */
 export function continueSummaryJob(settings: Settings): void {
   const job = useSummaryJobs.getState().job;
   if (!job || job.status !== 'done' || !job.truncated || job.continues >= SUMMARY_CONTINUE_LIMIT) return;

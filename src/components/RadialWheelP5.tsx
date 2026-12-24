@@ -16,6 +16,7 @@ import type { CSSProperties } from 'react';
 import { motion } from 'motion/react';
 import { P5Highlight } from '@/components/p5r/kit';
 import type { WheelItem } from './RadialQuickNav';
+import { copyText } from '@/i18n/core';
 
 // ── 规则五角星 path（同心条纹星用；与 starPath.buildStar 的不规则星区分）──────
 const starD = (cx: number, cy: number, R: number): string => {
@@ -268,7 +269,7 @@ const Stele = ({
             className="text-[9px] font-black tracking-[0.12em]"
             style={{ writingMode: 'vertical-rl', color: active ? 'rgba(13,13,13,0.85)' : 'rgba(255,255,255,0.75)' }}
           >
-            {item.en}
+            {copyText(item.en)}
           </span>
         </div>
       </div>

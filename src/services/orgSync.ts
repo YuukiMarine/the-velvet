@@ -17,7 +17,7 @@ import { getUserId, pb } from './pocketbase';
 import { computeTotalLv } from '@/utils/lvTiers';
 import { masteryOf } from '@/utils/levels';
 import { resolveLevelDifficulty } from '@/utils/levelDifficulty';
-import { getAttributeLevelTitle, getMasteryTitle } from '@/utils/attributeLevelTitles';
+import { rawLevelTitle, rawMasteryTitle } from '@/utils/attributeLevelTitles';
 import {
   createOrg, joinOrg, previewOrg, updateOrgProfile, updateOrgCustom, rotateInviteCode, updateMyMember, setMySlot,
   leaveOrg, kickMember, transferLeader, dissolveOrg, listMyMemberships, listOrgMembers, fetchOrg, safeNickname,
@@ -269,7 +269,7 @@ function myCardFor(view: OrgView): OrgMemberCard {
         points: a.points || 0,
         max,
         ...(stars ? { stars } : {}),
-        title: stars > 0 ? getMasteryTitle(a.id, stars) : getAttributeLevelTitle(st.settings.attributeLevelTitles, a.id, a.level),
+        title: stars > 0 ? rawMasteryTitle(a.id, stars) : rawLevelTitle(st.settings.attributeLevelTitles, a.id, a.level),
       };
     }),
   });
@@ -356,6 +356,7 @@ async function ensureMinutes(view: OrgView): Promise<OrgView> {
   }
 }
 
+// @copy
 const noticeGone = (me: string, views: OrgView[]) => {
   const known = readJson<Known>(KNOWN_KEY, {})[me] ?? {};
   const ids = new Set(views.map(v => v.org.id));
@@ -495,6 +496,7 @@ async function pushCardsNow(): Promise<void> {
 
 // ── 界面动作 ─────────────────────────────────────────────────────────────────
 
+// @copy
 const viewOf = (orgId: string): OrgView => {
   const v = social().orgs.find(x => x.org.id === orgId);
   if (!v) throw new OrgError('找不到这个组织了');
@@ -521,7 +523,7 @@ export async function joinOrgFromUi(code: string): Promise<string> {
   return org.id;
 }
 
-/** 定代表牌与代号（入队时 / 之后改）。换了牌就记下换牌时刻（撞牌时先选的留下） */
+/** 定代表牌与代号（入队时 / 之后改）。换了牌就记下换牌时刻（撞牌时先选的留下） @copy */
 export async function saveMyCardFromUi(orgId: string, input: { tarotId: string; codenameKind: OrgCodenameKind; codename?: string }): Promise<void> {
   const view = viewOf(orgId);
   const others = view.members.filter(m => m.userId !== view.me.userId && m.tarotId === input.tarotId);
@@ -539,7 +541,7 @@ export async function saveMyCardFromUi(orgId: string, input: { tarotId: string; 
   if (changedCard) void refreshOrg(orgId); // 看一眼是不是和谁同时选中了同一张
 }
 
-/** 在名册背面展示哪几张面具（第 8 轮：最多 3 张，按选的顺序；空 = 不展示） */
+/** 在名册背面展示哪几张面具（第 8 轮：最多 3 张，按选的顺序；空 = 不展示） @copy */
 export async function setShownMasksFromUi(orgId: string, attrs: AttributeId[]): Promise<number> {
   const view = viewOf(orgId);
   const st = useAppStore.getState();
@@ -627,7 +629,7 @@ export async function refreshBoard(orgId: string): Promise<void> {
   putView(await withBoard(v));
 }
 
-/** 把一条记录分享到据点：先拉一次最新的，数今天分享了几条（每人每天 3 条） */
+/** 把一条记录分享到据点：先拉一次最新的，数今天分享了几条（每人每天 3 条） @copy */
 export async function shareActivity(orgId: string, activity: Activity, text: string): Promise<OrgPost> {
   if (!canShareActivity(activity)) throw new OrgError('这类记录不能分享');
   const me = getUserId();
@@ -681,7 +683,7 @@ export async function reportPostFromUi(post: OrgPost, reason: OrgReportReason): 
   hidePost(post.id);
 }
 
-/** 周日会议：这周立过目标就带上自评；只在会议时间里能写 */
+/** 周日会议：这周立过目标就带上自评；只在会议时间里能写 @copy */
 export async function submitMeeting(orgId: string, input: { result?: 'done' | 'partial' | 'missed'; goal: string }): Promise<void> {
   const view = viewOf(orgId);
   const st = meetingState(new Date(), view.org.tz);

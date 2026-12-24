@@ -21,6 +21,7 @@ import { fmtMoney, fmtSigned } from '@/utils/ledgerFormat';
 import { evalExpr, toExpr } from '@/utils/ledgerKeypad';
 import { ACCOUNT_NAME_MAX, guessAccountKind, isDebtKind, kindMeta, normalizeTail, orderedAccounts } from '@/utils/ledgerAccounts';
 import type { LedgerAccountKind } from '@/types';
+import { copyFill } from '@/i18n/source';
 
 export type AccountEditRequest = { kind: 'new' } | { kind: 'edit'; id: string; /** 打开后直接到这一步（账户详情「…」里点的） */ then?: 'merge' | 'delete' };
 
@@ -147,7 +148,7 @@ export function AccountEditSheet({ request, onClose, $ }: {
   });
 
   const canSave = name.trim() !== '' && !busy;
-  const noun = (n: number) => (n > 0 ? `每月 ${n} 号` : '');
+  const noun = (n: number) => (n > 0 ? copyFill('每月 {0} 号', n) : '');
 
   return (
     <>
@@ -201,7 +202,7 @@ export function AccountEditSheet({ request, onClose, $ }: {
           {!isEdit ? (
             <div className="lk-fld">
               <span className="lk-lbl">{debt ? '现在欠多少' : '现在的余额'}</span>
-              <MoneyField $={debt ? `欠 ${$}` : $} aria={debt ? '现在欠多少' : '现在的余额'} size={22} {...pad.bind('opening')} />
+              <MoneyField $={debt ? copyFill('欠 {0}', $) : $} aria={debt ? '现在欠多少' : '现在的余额'} size={22} {...pad.bind('opening')} />
               <span className="lk-fine">可以先不填，以后用「对账」补；填了不占每月的对账次数。</span>
             </div>
           ) : account && (

@@ -436,6 +436,7 @@ const busyElsewhere = (): boolean => {
  */
 let syncInFlight: Promise<unknown> | null = null;
 export const isSyncInFlight = (): boolean => syncInFlight !== null;
+// @copy
 async function runExclusive<T>(what: string, fn: () => Promise<T>): Promise<T> {
   if (syncInFlight) throw new Error(`正在同步中，稍等一下再${what}`);
   markBusy();
@@ -457,7 +458,7 @@ const noteReview = (userId: string, review: PendingReview): void => {
   useCloudStore.getState().setPendingReview(review);
 };
 
-/** 推送时发现云端有别处的更新：调用方打开「和云端对一对」 */
+/** 推送时发现云端有别处的更新：调用方打开「和云端对一对」 @copy */
 export class SyncConflictError extends Error {
   tables: string[];
   constructor(tables: string[]) {
@@ -502,6 +503,7 @@ const pbStamp = (iso: string): string => iso.replace('T', ' ');
  * 分片：`activities#1..n` + `_meta.chunks.activities = { n, at }`。整表记录若比分片新（老版本 App 在分片之后
  * 又推过一次整表），以整表为准；否则拼分片。老版本 App 只认 SYNC_TABLES 里的 key，分片和 _meta 都会跳过，
  * 拉取时找不到整表记录就保留本地那张——不会拿到半张表。
+ * @copy
  */
 async function fetchCloudSnapshot(mode: 'ids' | 'full'): Promise<CloudSnapshot> {
   if (!pb) throw new Error('云同步未配置');
@@ -576,6 +578,7 @@ async function fetchCloudSnapshot(mode: 'ids' | 'full'): Promise<CloudSnapshot> 
 /**
  * 把这几张表的内容补下载进快照（别的表不动）。表多、或其中有分片的：整份重取一次（返回新的快照）。
  * 逐条取的时候顺手把版本号刷成这一刻的——从「只看 id」到「取内容」之间别处又写了一次的话，以取到的为准。
+ * @copy
  */
 async function loadCloudRows(snap: CloudSnapshot, keys: string[]): Promise<CloudSnapshot> {
   if (!keys.length) return snap;
@@ -795,7 +798,7 @@ interface ReconcileOpts {
 
 /** 推 / 「以本机为准」。同一时间只跑一件（见 runExclusive）。
  *  不带 force：只推本机变了的表；云端有本机没见过的改动 → 抛 SyncConflictError（调用方打开「和云端对一对」），什么都不写。
- *  force：用户已经选了「以本机为准」，所有表都推。 */
+ *  force：用户已经选了「以本机为准」，所有表都推。 @copy */
 export const pushAll = (opts: { force?: boolean } = {}): Promise<void> => runExclusive('推送', () => pushAllInner(opts));
 
 const pushAllInner = async (opts: { force?: boolean } = {}): Promise<void> => {
@@ -817,6 +820,7 @@ interface PullJob {
 /**
  * 一轮同步。调用方已经持有 runExclusive 的锁。
  * 顺序：看云端各表的版本 → 只把变了的 / 还没基线的表的内容下载下来 → 逐表判定 → 先拉（一个事务）→ 再推（写一张记一张）。
+ * @copy
  */
 async function reconcileInner(opts: ReconcileOpts): Promise<ReconcileResult> {
   const cloudStore = useCloudStore.getState();
@@ -1101,7 +1105,7 @@ async function reconcileInner(opts: ReconcileOpts): Promise<ReconcileResult> {
   }
 }
 
-/** 全量拉取：用云端数据覆盖本地 Dexie，然后刷新 Zustand 状态。同一时间只跑一件（见 runExclusive） */
+/** 全量拉取：用云端数据覆盖本地 Dexie，然后刷新 Zustand 状态。同一时间只跑一件（见 runExclusive） @copy */
 export const pullAll = (): Promise<void> => runExclusive('拉取', pullAllInner);
 
 /**
@@ -1356,6 +1360,7 @@ async function writePlansLocally(plans: LocalPlan[], afterCommit?: (written: Syn
   return written;
 }
 
+// @copy
 const pullAllInner = async (): Promise<void> => {
   const cloudStore = useCloudStore.getState();
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
@@ -1429,7 +1434,7 @@ const cloudRowsOf = (snap: CloudSnapshot, key: string): Row[] => {
  */
 const comparableFor = (includeApiKey: boolean) => (table: string, row: Row): Row => stripForCloud(table, [row], includeApiKey)[0] ?? row;
 
-/** 对一遍账：每张表两边差在哪（不动数据） */
+/** 对一遍账：每张表两边差在哪（不动数据） @copy */
 export const previewMerge = (): Promise<MergePreview> => runExclusive('对账', async () => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
   const snap = await fetchCloudSnapshot('full');
@@ -1449,6 +1454,7 @@ export const previewMerge = (): Promise<MergePreview> => runExclusive('对账', 
 /**
  * 合并：两边都留（规则见 syncMerge.ts），写进本机，再推到云端。
  * 推的时候乐观并发照常生效：对账之后云端若又被别处改过，会被拦下来让用户再对一次。
+ * @copy
  */
 export const applyMerge = (opts: MergeOptions): Promise<MergeTotals> => runExclusive('合并', async () => {
   const cloudStore = useCloudStore.getState();
@@ -1526,6 +1532,7 @@ async function presentLeftovers(r: ReconcileResult): Promise<void> {
 /**
  * 手动「立即同步」：只本机变了的表推上去，只云端变了的表拉下来；两边都改过的 / 缩水保护拦下的，弹出来让用户定。
  * 返回 null = 没有同步（交给用户选了：本机没有档案，或本机这份数据是另一个账号的）。
+ * @copy
  */
 export const syncNow = async (): Promise<ReconcileResult | null> => {
   const owner = readSyncOwner();
@@ -1558,6 +1565,7 @@ export const syncNow = async (): Promise<ReconcileResult | null> => {
  *      · 两边其实一样、或者每张表都只有一边变了 → 直接同步，不问（以前只要两边都有数据就弹「选哪边」，重新登录一次问一次）；
  *      · 同一个账号回来、账本还在，但有几张表两边都改过 → 其余的照常同步，那几张交给「和云端对一对」（review）；
  *      · 换了账号、或这台设备从没和这个账号对过账且内容不一样 → conflict（调用方弹 ConflictDialog 让用户选）
+ * @copy
  */
 export const syncOnLogin = async (): Promise<LoginSyncResult> => {
   const [local, cloud] = await Promise.all([hasLocalData(), hasCloudData()]);
@@ -1790,6 +1798,7 @@ const markPrompted = (): void => {
  * 都会在内容其实没冲突的时候弹出核对。
  *
  * 失败不抛出，仅更新 syncStatus。
+ * @copy
  */
 export const trySyncInBackground = async (): Promise<void> => {
   if (!pb || !pb.authStore.isValid) return;
@@ -1856,6 +1865,7 @@ let catchUpRecheck: ReturnType<typeof setTimeout> | null = null;
  * 平时只是一次很小的请求（各表的版本号）；云端没动静就到此为止，本机的表都不用读。
  * 节流：有别的设备在用时 15 分钟一次，否则 1 小时一次。recheck = 上一次拉到了东西之后的补看（不受节流）。
  * 失败不抛出、不报错（下次再看）。
+ * @copy
  */
 export const tryCatchUp = async (opts: { recheck?: boolean; fresh?: boolean } = {}): Promise<void> => {
   const me = getUserId();
@@ -1931,6 +1941,7 @@ export const acceptDiffKeepLocal = async (): Promise<void> => {
  * 删除当前用户在云端的全部 user_data 记录。
  * 本地数据不动；删完之后立即把 lastSyncAt 清空（避免状态徽章显示"已同步"）。
  * 调用方（UI）应当先展示确认弹窗，不要默认直接调用。
+ * @copy
  */
 export const deleteAllCloudData = async (): Promise<{ deleted: number }> => {
   const cloudStore = useCloudStore.getState();

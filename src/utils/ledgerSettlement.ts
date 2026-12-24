@@ -207,7 +207,7 @@ export async function generateSettlement(d: SettlementData, settings: Settings, 
   }
 }
 
-/** 离线兜底：Markdown 回望 + 规则生成的建议。 */
+/** 离线兜底：Markdown 回望 + 规则生成的建议。 @copy */
 export function offlineSettlement(d: SettlementData): SettlementResult {
   const { $ } = d;
   const top = d.byCat[0];
@@ -229,7 +229,7 @@ export function offlineSettlement(d: SettlementData): SettlementResult {
   return { reflection: parts.join('\n\n'), advice: offlineAdvice(d) };
 }
 
-/** 离线建议：按极值 / 预期差 / 成长投入给规则化提点。 */
+/** 离线建议：按极值 / 预期差 / 成长投入给规则化提点。 @copy */
 function offlineAdvice(d: SettlementData): string[] {
   const { $ } = d;
   const tips: string[] = [];

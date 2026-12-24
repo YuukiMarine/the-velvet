@@ -10,7 +10,7 @@
 
 import { motion } from 'motion/react';
 import { useMemo, useState, useEffect, useRef } from 'react';
-import { MAJOR_ARCANA, TAROT_BY_ID } from '@/constants/tarot';
+import { MAJOR_ARCANA, TAROT_BY_ID, cardNameOf, meaningOf } from '@/constants/tarot';
 import { TarotCardSVG } from '@/components/astrology/TarotCardSVG';
 import { getArcanaAttribute, INTIMACY_LABELS, MAX_INTIMACY } from '@/utils/confidantLevels';
 import { useAppStore } from '@/store';
@@ -86,9 +86,9 @@ export function ArcanaPickerForm({ takenArcanaIds, initial, recommendedArcanaId,
           <div className="flex items-center gap-3.5">
             <TarotCardSVG card={selectedCard} orientation={orientation} width={64} staticCard showOrientationTag={false} />
             <div className="min-w-0 flex-1">
-              <p className="text-[16px] font-black leading-snug text-gray-900 dark:text-white">《{selectedCard.name}》</p>
+              <p className="text-[16px] font-black leading-snug text-gray-900 dark:text-white">《{cardNameOf(selectedCard)}》</p>
               <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-gray-600 dark:text-gray-300">
-                {orientation === 'reversed' ? selectedCard.reversed.meaning : selectedCard.upright.meaning}
+                {meaningOf(selectedCard, orientation).meaning}
               </p>
               <Chips className="mt-2.5" label="正位还是逆位" value={orientation} onPick={setOrientation} items={[{ value: 'upright', label: '正位' }, { value: 'reversed', label: '逆位' }]} />
             </div>
@@ -116,7 +116,7 @@ export function ArcanaPickerForm({ takenArcanaIds, initial, recommendedArcanaId,
               style={isActive ? { background: `${card.accent}33`, boxShadow: `inset 0 0 0 2.5px ${card.accent}` } : undefined}
             >
               <TarotCardSVG card={card} orientation={isActive ? orientation : 'upright'} width={48} staticCard showOrientationTag={false} />
-              <span className={`w-full truncate text-center text-[12px] leading-tight text-gray-700 dark:text-gray-200 ${isActive ? 'font-black' : ''}`}>{card.name}</span>
+              <span className={`w-full truncate text-center text-[12px] leading-tight text-gray-700 dark:text-gray-200 ${isActive ? 'font-black' : ''}`}>{cardNameOf(card)}</span>
               {isTaken && <span className="absolute right-1 top-1 bg-black/70 px-1.5 text-[11px] font-bold leading-[18px] text-white">已占</span>}
             </motion.button>
           );

@@ -12,6 +12,8 @@ import { IconMark } from '@/ui/Mark';
 import { liveStatus, type StatusPreset } from '@/constants/profileStatus';
 import { goalLineText, goalPercent } from '@/utils/profilePresence';
 import type { ProfileGoalSnapshot, ProfileStatus } from '@/types';
+import { copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 
 export interface PresenceColors {
   ink: string;
@@ -72,7 +74,7 @@ export const swapTagProps = (swap: StatusSwap, lvText: string) => (swap.preset
       onPointerDown: stopPointer,
       onPointerUp: stopPointer,
       role: 'button' as const,
-      'aria-label': `${swap.preset.label}（状态） / ${lvText}`,
+      'aria-label': copyFill('{0}（状态） / {1}', copyText(swap.preset.label), lvText),
     }
   : {});
 

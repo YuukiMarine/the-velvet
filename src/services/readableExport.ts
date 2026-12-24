@@ -18,6 +18,7 @@ import {
   type AttrNames, type ExportFile, type ExportRange,
 } from '@/utils/readableExport';
 import type { Activity, NavigatorMessageRow } from '@/types';
+import { voiceNameOf } from '@/utils/summaryAI';
 
 export type ReadableKind = 'journal' | 'records' | 'todos' | 'ledger' | 'summaries' | 'chat';
 
@@ -32,6 +33,7 @@ export interface ReadableItem {
   ranged: boolean;
 }
 
+// @copy
 export const READABLE_ITEMS: ReadableItem[] = [
   { kind: 'journal', title: '成长档案', format: 'Markdown', desc: '记录按月、按天排好，开头带属性面板。放进笔记软件，或者打印出来', unit: '条记录', ranged: true },
   { kind: 'records', title: '成长记录', format: 'CSV', desc: '一条记录一行，五项加点各占一列', unit: '条', ranged: true },
@@ -77,7 +79,7 @@ const wishTitleMap = async (): Promise<Record<string, string>> => {
   return Object.fromEntries(rows.map((w) => [w.id, w.title]));
 };
 
-/** 对话里的一张卡写成哪几行：种类 + 卡面上那几行预览（和确认卡上看到的一样） */
+/** 对话里的一张卡写成哪几行：种类 + 卡面上那几行预览（和确认卡上看到的一样） @copy */
 function describeCard(m: NavigatorMessageRow): string[] {
   if (!m.draftJson) return ['卡片'];
   try {
@@ -111,7 +113,7 @@ export async function buildReadable(kind: ReadableKind, range: ExportRange): Pro
     case 'ledger':
       return buildLedgerCsv({ entries: await db.ledgerEntries.toArray(), range, today });
     case 'summaries':
-      return buildSummariesMd({ summaries: await db.summaries.toArray(), range, today });
+      return buildSummariesMd({ summaries: await db.summaries.toArray(), range, today, writerOf: (x) => voiceNameOf({ id: x.promptPresetId, name: x.promptPresetName }) });
     case 'chat': {
       const [lo, hi] = msBounds(range);
       const messages: NavigatorMessageRow[] = [];
@@ -136,7 +138,7 @@ export interface ReadableSaved {
   link: { url: string; filename: string; size: string } | null;
 }
 
-/** 生成并交出去。范围里什么都没有就不落文件（file.count === 0，界面提示一句） */
+/** 生成并交出去。范围里什么都没有就不落文件（file.count === 0，界面提示一句） @copy */
 export async function saveReadable(kind: ReadableKind, range: ExportRange): Promise<ReadableSaved> {
   const file = await buildReadable(kind, range);
   if (!file.count) return { file, link: null };

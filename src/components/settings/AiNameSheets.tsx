@@ -8,8 +8,9 @@ import { CheckRow, Chips, SheetActions } from '@/ui/dialog/parts';
 import { useAppStore } from '@/store';
 import { ATTRIBUTE_META } from '@/pages/settings/pickers';
 import type { AttributeId, AttributeLevelTitles } from '@/types';
-import { normalizeAttributeLevelTitles } from '@/utils/attributeLevelTitles';
+import { normalizeAttributeLevelTitles, titleShown } from '@/utils/attributeLevelTitles';
 import type { PresetNameMatchResult } from '@/utils/presetNameMatcher';
+import { awardTitleOf, awardWhyOf, skillEffectOf, skillNameOf } from '@/utils/builtinText';
 
 export type LevelTitleSelection = Record<AttributeId, boolean>;
 export type PresetNameSelection = { achievements: Record<string, boolean>; skills: Record<string, boolean> };
@@ -43,8 +44,8 @@ export const LevelTitleSheet = ({ isOpen, start, suggestions, selection, busy, o
           {now.map((old, i) => (
             <li key={i} className="flex items-baseline gap-3">
               <span className="w-9 shrink-0 text-[12px] font-black tabular-nums text-gray-500 dark:text-gray-400">LV{i + 1}</span>
-              <span className="min-w-0 flex-1 truncate text-[13px] text-gray-500 dark:text-gray-400">{old}</span>
-              <span className="min-w-0 flex-1 truncate text-[15px] font-black text-gray-900 dark:text-white">{next[i]}</span>
+              <span className="min-w-0 flex-1 truncate text-[13px] text-gray-500 dark:text-gray-400">{titleShown(old)}</span>
+              <span className="min-w-0 flex-1 truncate text-[15px] font-black text-gray-900 dark:text-white">{titleShown(next[i])}</span>
             </li>
           ))}
         </ol>
@@ -58,18 +59,18 @@ export const PresetNameSheet = ({ isOpen, suggestions, selection, busy, onToggle
   onToggle: (kind: keyof PresetNameSelection, id: string) => void; onClose: () => void; onApply: () => void;
 }) => {
   const achievements = useAppStore((s) => s.achievements), skills = useAppStore((s) => s.skills);
-  const { view, setView, nameOf } = useAttrView(isOpen, ATTRIBUTE_META[0].id);
+  const { view, setView, nameOf } = useAttrView(isOpen, ATTRIBUTE_META[0].id), names = useAppStore((s) => s.settings.attributeNames);
   const count = [...Object.values(selection.achievements), ...Object.values(selection.skills)].filter(Boolean).length;
   const groups: Array<{ kind: keyof PresetNameSelection; title: string; rows: Array<{ id: string; old: string; next: string; what: string }> }> = [
     {
       kind: 'achievements', title: '成就',
       rows: achievements.filter((a) => a.condition.type === 'attribute_level' && a.condition.attribute === view && suggestions?.achievements[a.id])
-        .map((a) => ({ id: a.id, old: a.title, next: suggestions!.achievements[a.id], what: a.description })),
+        .map((a) => ({ id: a.id, old: awardTitleOf(a), next: suggestions!.achievements[a.id], what: awardWhyOf(a, names) })),
     },
     {
       kind: 'skills', title: '技能',
       rows: skills.filter((s) => s.requiredAttribute === view && suggestions?.skills[s.id])
-        .map((s) => ({ id: s.id, old: s.name, next: suggestions!.skills[s.id], what: `Lv.${s.requiredLevel} · ${s.description}` })),
+        .map((s) => ({ id: s.id, old: skillNameOf(s), next: suggestions!.skills[s.id], what: `Lv.${s.requiredLevel} · ${skillEffectOf(s, nameOf(view))}` })),
     },
   ];
   const shown = groups.filter((g) => g.rows.length > 0);

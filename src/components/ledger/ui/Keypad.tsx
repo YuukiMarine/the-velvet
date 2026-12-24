@@ -13,6 +13,7 @@ import { triggerLightHaptic } from '@/utils/feedback';
 import { isPending, pressKey, settleExpr, type KeypadKey } from '@/utils/ledgerKeypad';
 import { LkIcon } from './icons';
 import { cx } from './parts';
+import { copyText } from '@/i18n/core';
 
 /** 按住多久算「清空」 */
 const HOLD_MS = 480;
@@ -83,10 +84,10 @@ export function LkKeypad({ expr, onExpr, onBad, goLabel = '完成', goDisabled, 
     <div className="lk"><div className="lk-pad" role="group" aria-label="数字键盘" data-testid="ledger-keypad" onMouseDown={e => e.preventDefault()}>
       {k('7')}{k('8')}{k('9')}
       <Key label="退格，按住清空" className="sm" onPress={() => onExpr(pressKey(expr, 'back'))} onHold={() => onExpr('')}><LkIcon name="back" size={25} /></Key>
-      {k('4')}{k('5')}{k('6')}{k('+', 'op', '加')}
-      {k('1')}{k('2')}{k('3')}{k('-', 'op', '减', '−')}
+      {k('4')}{k('5')}{k('6')}{k('+', 'op', copyText('加'))}
+      {k('1')}{k('2')}{k('3')}{k('-', 'op', copyText('减'), '−')}
       <Key className="sm" disabled={side.disabled} onRelease={side.run}>{side.label}</Key>
-      {k('0')}{k('.', undefined, '小数点')}
+      {k('0')}{k('.', undefined, copyText('小数点'))}
       {pending
         ? <Key className="go eq" label="算出来" onRelease={settle}>=</Key>
         : <Key className={cx('go', goLabel.length > 4 && 'long')} disabled={goDisabled} onRelease={onGo}>{goLabel}</Key>}

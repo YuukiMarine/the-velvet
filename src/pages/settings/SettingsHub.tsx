@@ -18,6 +18,7 @@ import { SummarySection } from './sections/SummarySection';
 import { AIServiceSection } from './sections/AIServiceSection';
 import { AssistantSection } from './sections/AssistantSection';
 import { NotificationsSection } from './sections/NotificationsSection';
+import { copyText } from '@/i18n/core';
 
 const BODY: Record<SettingsSectionId, ComponentType> = {
   appearance: AppearanceSection, display: DisplaySection, ai: AIServiceSection, summary: SummarySection,
@@ -29,7 +30,7 @@ const findHits = (query: string): SearchHit[] => {
   if (!q) return [];
   const has = (...texts: string[]) => texts.some((x) => x.toLowerCase().includes(q));
   return [
-    ...SECTIONS.filter((s) => has(s.title, s.desc)).map((s) => ({ sectionId: s.id, label: s.title, sectionTitle: '分区' })),
+    ...SECTIONS.filter((s) => has(s.title, s.desc)).map((s) => ({ sectionId: s.id, label: s.title, sectionTitle: copyText('分区') })),
     ...SEARCH_INDEX.filter((e) => (!e.when || e.when()) && has(e.label, e.keys)).map((e) => ({ sectionId: e.sectionId, rowId: e.rowId, label: e.label, sectionTitle: SECTIONS.find((s) => s.id === e.sectionId)?.title ?? '' })),
   ].slice(0, 12);
 };

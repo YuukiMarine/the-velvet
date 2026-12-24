@@ -19,6 +19,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { db } from '@/db';
 import { memoOwner, memoVisibleTo } from '@/utils/navigatorMemoryScope';
 import { chatComplete, getAIConfig } from '@/utils/aiClient';
+import { isEmptyReply } from '@/utils/aiErrors';
 import { calendarTable, dateOfKey, daysBetween, dayLabelCN, keyOfDate, relativeDayCN, shiftKey, weekdayCN } from '@/utils/navigatorClock';
 import type { NavigatorMemo, Settings } from '@/types';
 
@@ -246,7 +247,7 @@ export function sniffPromises(text: string, settings: Settings, now: number = Da
       try {
         raw = await chatComplete(cfg, messages, { temperature: 0.1, maxTokens: 400, jsonMode: true, purpose: 'sniff' });
       } catch (e) {
-        if (e instanceof Error && e.message.includes('空响应')) raw = await chatComplete(cfg, messages, { temperature: 0.1, maxTokens: 400, purpose: 'sniff' });
+        if (isEmptyReply(e)) raw = await chatComplete(cfg, messages, { temperature: 0.1, maxTokens: 400, purpose: 'sniff' });
         else throw e;
       }
       const s = raw.replace(/```(?:json)?/gi, '').trim();

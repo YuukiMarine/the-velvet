@@ -26,7 +26,7 @@ const HeadP5 = ({ onBack }: { onBack: () => void }) => (
       <span aria-hidden className="h-0 w-0 border-y-[7px] border-y-transparent border-r-[11px]" style={{ borderRightColor: '#050505' }} />
     </button>
     <div className="min-w-0">
-      <P5Collage size={38} tiles={[{ ch: '统', bg: P5R.paper, fg: P5R.ink, rot: -3.5, dy: 0 }, { ch: '计', bg: P5R.red, fg: P5R.ink, rot: 3, dy: 7 }]} />
+      <P5Collage size={38} wide={Math.min(window.innerWidth, 460) - 100} tiles={[{ ch: '统', bg: P5R.paper, fg: P5R.ink, rot: -3.5, dy: 0 }, { ch: '计', bg: P5R.red, fg: P5R.ink, rot: 3, dy: 7 }]} />
       <div className="mt-2 pl-8"><P5SubBar segs={[{ t: 'STATISTICS' }]} star={false} rot={-1.2} className="!px-2.5 !py-0.5" /></div>
     </div>
   </div>

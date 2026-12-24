@@ -116,6 +116,7 @@ const notePartial = (key: string, content: string) => {
 /**
  * 开机接回：盘上有上次没写完的显形、而且塔现在正等着它（区层：下一层正好是它那一层；伪神：五层已清、它还没显形）
  * → 放回内存为 truncated / error，战场页按钮会写「显形中断，点击处理」。没配 AI 时先不接（记录留着，下次再看）。
+ * @copy
  */
 export function restoreRevealJobs(): void {
   const st = useAppStore.getState();
@@ -186,6 +187,7 @@ function throttledShown(apply: (t: string) => void): (t: string) => void {
   };
 }
 
+// @copy
 const errorText = (e: unknown): string => (e instanceof Error ? e.message : '显形失败，请重试');
 
 /**

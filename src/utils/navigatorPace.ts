@@ -24,14 +24,17 @@ export type NavigatorTemperament = 'reserved' | 'natural' | 'open';
 /** 设置里存的：自适应 + 三个固定档（存的值沿用第 38 批 p，界面上改叫「自适应 / 手动调整」） */
 export type TemperamentSetting = 'auto' | NavigatorTemperament;
 export const TEMPERAMENT_SETTINGS: TemperamentSetting[] = ['auto', 'reserved', 'natural', 'open'];
+// @copy
 export const TEMPERAMENT_LABELS: Record<TemperamentSetting, string> = { auto: '自适应', reserved: '内敛', natural: '自然', open: '外放' };
 /** 手动调整时的三档（界面上点了「手动调整」才出来） */
 export const MANUAL_TEMPERAMENTS: NavigatorTemperament[] = ['reserved', 'natural', 'open'];
 /** 设置里先选的两项：自适应 / 手动调整 */
 export type TemperamentMode = 'auto' | 'manual';
 export const TEMPERAMENT_MODES: TemperamentMode[] = ['auto', 'manual'];
+// @copy
 export const TEMPERAMENT_MODE_LABELS: Record<TemperamentMode, string> = { auto: '自适应', manual: '手动调整' };
 export const temperamentModeOf = (t: TemperamentSetting): TemperamentMode => (t === 'auto' ? 'auto' : 'manual');
+// @copy
 export const TEMPERAMENT_DESC: Record<TemperamentSetting, string> = {
   auto: '看你平时接不接它的问题、话头和补的那一句，自己慢慢调',
   reserved: '少主动：不补一句、少起话头，心思多半放在心里',
@@ -358,8 +361,11 @@ export function raisedTopic(replyText: string, probes: readonly string[]): boole
 // ── 设置里看得到的那几行 ──
 
 export type PaceTendency = 'often' | 'sometimes' | 'rarely' | 'unknown';
+// @copy
 const CHANNEL_LABEL: Record<PaceChannelId, string> = { ask: '它问的问题', topic: '它起的话头', after: '它补的那一句' };
+// @copy
 const TENDENCY_TEXT: Record<PaceTendency, string> = { often: '常接', sometimes: '有时接', rarely: '不太接', unknown: '还没数' };
+// @copy
 const BAND_LABEL: Record<NavigatorTemperament, string> = { reserved: '偏内敛', natural: '自然', open: '偏外放' };
 
 export interface PaceReadout {
@@ -379,6 +385,7 @@ const tendencyOf = (c: PaceCounts): PaceTendency => {
   return r >= 0.65 ? 'often' : r <= 0.35 ? 'rarely' : 'sometimes';
 };
 
+// @copy
 export function paceReadout(state: PaceState, now: number): PaceReadout {
   const s = decayPace(state, now);
   const band = bandOf(overallLevel(s));

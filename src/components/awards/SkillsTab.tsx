@@ -24,13 +24,11 @@ import { useFlick } from '@/utils/useFlick';
 import { SkillForm } from './SkillForm';
 import { Digits, SkillHead } from './SkillHead';
 import './skills.css';
+import { skillEffectOf, skillNameOf } from '@/utils/builtinText';
 
 /** 表里至少画这么多格；多了就两个两个地加 */
 const SLOTS = 8;
 
-/** 效果按数据现写：改了属性的名字，这里跟着改 */
-const effectOf = (s: Skill, attr: string): string =>
-  s.flatBonus ? t('skill.effect.flat', { attr, n: s.flatBonus }) : s.bonusMultiplier ? t('skill.effect.mult', { attr, n: Math.round((s.bonusMultiplier - 1) * 100) }) : s.description;
 const gainOf = (s: Skill): string => (s.flatBonus ? `+${s.flatBonus}` : s.bonusMultiplier ? `×${Number(s.bonusMultiplier.toFixed(2))}` : '');
 
 export const SkillsTab = () => {
@@ -58,14 +56,14 @@ export const SkillsTab = () => {
     const can = ready.includes(x);
     return (
       <button key={x.id} type="button" className="sk-cell" data-state={can ? 'ready' : x.unlocked ? 'on' : 'off'} aria-pressed={sel?.id === x.id} onClick={() => { if (can) { triggerNavFeedback(); void s.learn(x.id); } else setPick(x.id); }}>
-        {icon(x)}{can && <em aria-hidden className="sk-new">{t('award.new')}</em>}<b>{x.name}</b><small>{can ? t('skill.learn') : gainOf(x)}</small>
+        {icon(x)}{can && <em aria-hidden className="sk-new">{t('award.new')}</em>}<b>{skillNameOf(x)}</b><small>{can ? t('skill.learn') : gainOf(x)}</small>
       </button>
     );
   };
 
   const editable = sel && !isBlessing(sel) && (sel.id.startsWith('custom_') || !sel.unlocked), can = sel && ready.includes(sel);
   const acts: ReactNode[] = !sel ? [] : [
-    isBlessing(sel) && <Toggle key="on" checked={sel.unlocked} onChange={() => void s.toggle(sel.id)} aria-label={sel.name} />,
+    isBlessing(sel) && <Toggle key="on" checked={sel.unlocked} onChange={() => void s.toggle(sel.id)} aria-label={skillNameOf(sel)} />,
     isBlessing(sel) && <AltButton key="del" className="vf-sm" onClick={() => setAsk(sel.id)}>删除</AltButton>,
     editable && <AltButton key="edit" className="vf-sm" onClick={() => setForm({ open: true, id: sel.id })}>编辑</AltButton>,
     can && <button key="go" type="button" className="vf-sm bg-primary font-bold text-white" onClick={() => void s.learn(sel.id)}>{t('skill.learn')}</button>,
@@ -87,17 +85,17 @@ export const SkillsTab = () => {
         <div className="sk-next">
           <p aria-hidden className="sk-nx-word">{t('skill.next')}</p>
           {wait.map((x, i) => (
-            <button key={x.id} type="button" className="sk-nx" data-first={i === 0 || undefined} aria-pressed={sel?.id === x.id} aria-label={`${x.name}，${t('skill.need', { attr: name, n: x.requiredLevel })}`} style={{ '--i': i } as CSSProperties} onClick={() => setPick(x.id)}>
+            <button key={x.id} type="button" className="sk-nx" data-first={i === 0 || undefined} aria-pressed={sel?.id === x.id} aria-label={`${skillNameOf(x)}，${t('skill.need', { attr: name, n: x.requiredLevel })}`} style={{ '--i': i } as CSSProperties} onClick={() => setPick(x.id)}>
               <span className="sk-nx-lv"><i>{t('skill.lv')}</i><Digits n={x.requiredLevel} /></span>
-              <span className="sk-nx-bar">{icon(x)}<b>{x.name}</b><small>{far(x)}</small></span>
+              <span className="sk-nx-bar">{icon(x)}<b>{skillNameOf(x)}</b><small>{far(x)}</small></span>
             </button>
           ))}
           {wait.length === 0 && <p className="sk-nx-none"><span aria-hidden>??????</span>{t('skill.next.none')}</p>}
         </div>
         {sel && (
           <div className="sk-info" aria-live="polite">
-            <p className="sk-if-name"><b>{sel.name}</b>{isBlessing(sel) ? <MiniTag hot={sel.unlocked}>{t(sel.unlocked ? 'skill.on' : 'skill.off')}</MiniTag> : <MiniTag hot={can}>{sel.unlocked ? t('skill.learned') : t('skill.need', { attr: name, n: sel.requiredLevel })}</MiniTag>}</p>
-            <p className="sk-if-why">{effectOf(sel, name)}</p>
+            <p className="sk-if-name"><b>{skillNameOf(sel)}</b>{isBlessing(sel) ? <MiniTag hot={sel.unlocked}>{t(sel.unlocked ? 'skill.on' : 'skill.off')}</MiniTag> : <MiniTag hot={can}>{sel.unlocked ? t('skill.learned') : t('skill.need', { attr: name, n: sel.requiredLevel })}</MiniTag>}</p>
+            <p className="sk-if-why">{skillEffectOf(sel, name)}</p>
             {acts.length > 0 && <div className="sk-if-act">{acts}</div>}
           </div>
         )}

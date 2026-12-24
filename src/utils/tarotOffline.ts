@@ -1,6 +1,7 @@
 import { AttributeId, TarotOrientation } from '@/types';
-import { TarotCardData, inferFortune, FORTUNE_META } from '@/constants/tarot';
+import { TarotCardData, inferFortune, FORTUNE_META, cardNameOf, meaningOf } from '@/constants/tarot';
 import type { DailyAIResult } from './tarotAI';
+import { copyText } from '@/i18n/core';
 
 const ATTRIBUTE_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
 
@@ -23,20 +24,21 @@ export const signatureFromMeaning = (meaning: string, max = 24): string => {
  * 当 AI 不可用时，为每日塔罗生成兜底解读文案。
  * v2.7.0.6：正文 = 牌面的「对号入座」描述（tarotReflections）+ 牌意；签语取牌意的前半句——
  * 与 AI 路径的"飘渺、可代入"口径一致，不再是"宜/忌"清单。
+ * @copy
  */
 export function buildOfflineDaily(
   card: TarotCardData,
   orientation: TarotOrientation,
 ): DailyAIResult {
-  const meaning = card[orientation];
+  const meaning = meaningOf(card, orientation);
   const oLabel = orientation === 'upright' ? '正位' : '逆位';
   const fortune = inferFortune(card.id, orientation);
-  const fortuneLabel = FORTUNE_META[fortune].label;
+  const fortuneLabel = copyText(FORTUNE_META[fortune].label);
 
   const advice = signatureFromMeaning(meaning.meaning);
 
   const narration = [
-    `《${card.name}》${oLabel}：${meaning.keywords.join(' · ')}。${meaning.meaning}`,
+    `《${cardNameOf(card)}》${oLabel}：${meaning.keywords.join(' · ')}。${meaning.meaning}`,
     ``,
     meaning.reflection,
     ``,

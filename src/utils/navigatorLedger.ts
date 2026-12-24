@@ -90,7 +90,7 @@ export function isRepayDraft(d: LedgerDraft, accounts: readonly LedgerAccount[])
   return d.direction === 'transfer' && isDebtKind(findAccount(accounts, d.toChannel)?.kind);
 }
 
-/** 这张草稿还差什么才能落账；null = 可以了 */
+/** 这张草稿还差什么才能落账；null = 可以了 @copy */
 export function ledgerDraftProblem(d: LedgerDraft): string | null {
   if (!(d.amount > 0)) return '还没有金额';
   if (d.direction === 'transfer') {
@@ -102,6 +102,7 @@ export function ledgerDraftProblem(d: LedgerDraft): string | null {
 
 const dateOf = (d: LedgerDraft, todayKey: string): string => (d.date && DATE_RE.test(d.date) ? d.date : todayKey);
 
+// @copy
 function headLine(d: LedgerDraft, repay: boolean): string {
   if (d.direction === 'transfer') return `${repay ? '还款' : '转账'} ¥${d.amount}`;
   if (d.direction === 'income') return `收入 ¥${d.amount}（${INCOME_META[d.incomeType]?.label ?? INCOME_META.other.label}）`;
@@ -109,6 +110,7 @@ function headLine(d: LedgerDraft, repay: boolean): string {
   return d.refund ? `退款 ¥${d.amount}（${cat.label} · 冲减支出）` : `支出 ¥${d.amount}（${cat.label}）`;
 }
 
+// @copy
 const dateLine = (d: LedgerDraft, todayKey: string): string[] => {
   const date = dateOf(d, todayKey);
   return date === todayKey ? [] : [`日期：${relativeDayCN(date, todayKey)} · ${dayLabelCN(date, todayKey)}`];
@@ -121,6 +123,7 @@ const nameOf = (accounts: readonly LedgerAccount[], name?: string): string => {
 
 /**
  * 确认卡上的几行（只在本机显示）：金额与类目、备注、日期（不是今天才写）、账户；还差东西时最后提一句。
+ * @copy
  */
 export function ledgerPreviewLines(d: LedgerDraft, accounts: readonly LedgerAccount[], todayKey: string): string[] {
   const repay = isRepayDraft(d, accounts);
@@ -139,6 +142,7 @@ export function ledgerPreviewLines(d: LedgerDraft, accounts: readonly LedgerAcco
 /**
  * 确认卡 / 「已记」那一行怎么写：和流水列表同一个写法（记下去长什么样，卡上就长什么样）。只在本机显示，带账户名。
  * saved = 已经记下了：账户照当时写的念，后来改名 / 删掉也不变；没指定的就不提了
+ * @copy
  */
 export function ledgerCardLine(
   d: LedgerDraft, accounts: readonly LedgerAccount[], todayKey: string, $: string, saved = false,
@@ -174,6 +178,7 @@ export type LedgerEntryInput = Omit<LedgerEntry, 'id' | 'createdAt' | 'currency'
 /**
  * 草稿 → 落账用的那一笔。账户名在这里再对一遍（草稿躺了一阵，账户可能改名 / 删了；老版本留下的草稿里是自由文本）：
  * 对不上就不带，绝不借落账顺手新建一个账户。还不能落账（转账没选全）就抛出，调用方把这句话说给用户。
+ * @copy
  */
 export function ledgerEntryInput(d: LedgerDraft, accounts: readonly LedgerAccount[], todayKey: string): LedgerEntryInput {
   const channel = resolveAccountName(d.channel, accounts);
@@ -193,7 +198,7 @@ export function ledgerEntryInput(d: LedgerDraft, accounts: readonly LedgerAccoun
   return { ...base, direction: 'expense', type: d.type, ...category, ...(d.refund ? { refund: true } : {}) };
 }
 
-/** 落账后的回执（会进卡片实录给模型看，所以也不带账户名） */
+/** 落账后的回执（会进卡片实录给模型看，所以也不带账户名） @copy */
 export function ledgerReceipt(d: LedgerDraft, accounts: readonly LedgerAccount[], todayKey: string): string {
   const note = d.note.trim() ? `（${d.note.trim()}）` : '';
   const date = dateOf(d, todayKey);

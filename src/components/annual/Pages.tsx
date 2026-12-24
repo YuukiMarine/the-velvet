@@ -13,6 +13,7 @@ import { Seal } from './Seal';
 import { growPlace } from './scenes';
 import { type PageKey, type World, type YearWords, clauses } from './words';
 import type { WriterFace } from './writer';
+import { copyFill } from '@/i18n/source';
 
 // ── 对外 ──────────────────────────────────────────────────────────────────
 
@@ -169,7 +170,7 @@ function Trial({ world, words: { trial: w } }: PageCtx) {
   return (
     <>
       <Tag s={copyText('试炼过的时间')} world={world} />
-      <Lead lines={['坐下来专心做一件事，', '加起来有这么久。']} world={world} />
+      <Lead lines={[copyText('坐下来专心做一件事，'), copyText('加起来有这么久。')]} world={world} />
       <Num n={String(w.num)} unit={w.unit} />
       <div className="txt">{w.s1 && <p className="s1"><Cl s={w.s1} /></p>}{w.s2 && <p className="s2"><Cl s={w.s2} /></p>}</div>
       <div className="facts">{w.facts.map((f, i) => <p key={i}><b style={fitted(f.big, 17, 82, 12)}>{f.big}</b><span>{f.small}</span></p>)}</div>
@@ -201,7 +202,7 @@ function High({ world, words: { high: w }, photos }: PageCtx) {
 function Wait({ world, words: { wait: w } }: PageCtx) {
   const long = (s: string) => (ems(s) > 12 ? 'l2' : ems(s) > 9 ? 'l1' : undefined);
   const next = w.next;
-  const line = next && `${w.reached.length || w.wishes.length ? '前面还有一件：' : ''}「${next.title}」，${next.when}。`;
+  const line = next && copyFill(w.reached.length || w.wishes.length ? '前面还有一件：「{0}」，{1}。' : '「{0}」，{1}。', next.title, next.when);
   const wishes = (w.wishTitle || w.wishes.length > 0 || (world === 'tv' && next)) && (
     <div className={`wish${w.wishes.length ? '' : ' bare'}`}>
       {w.wishTitle && <p className="wt">{w.wishTitle}</p>}
@@ -235,7 +236,7 @@ function Memory({ world, words: { memory: w }, stream }: PageCtx) {
   const one = !w.last;
   const big = (s: string) => (ems(s) > 40 ? 'lg' : undefined);
   const gap = one ? <p>{w.tail}</p>
-    : world === 'tv' ? <p>中间隔着 {w.days > 0 && <><b>{w.days}</b> 天、</>}<b>{w.records}</b> {w.tail === '条' ? '条' : '条手写的话'}</p>
+    : world === 'tv' ? <p>中间隔着 {w.days > 0 && <><b>{w.days}</b> 天、</>}<b>{w.records}</b> {w.hand ? '条手写的话' : '条'}</p>
       : world === 'red' ? <>{w.days > 0 && <p><b>{w.days}</b> 天</p>}<p><b>{w.records}</b> {w.tail}</p></>
         : <p>{w.days > 0 && <><b>{w.days}</b> 天<br /></>}<b>{w.records}</b> {w.tail}</p>;
   return (
@@ -270,27 +271,27 @@ function Arcana({ world, words: { arcana: w }, card }: PageCtx) {
 function Letter(ctx: PageCtx) {
   const { world, words, user, writer, letter, opening, openLetter, retry, poster, save, close, mini } = ctx;
   const none = letter.kind === 'none', ready = letter.kind === 'ready', bad = letter.kind === 'error', saved = (none || letter.kind === 'error') && !!letter.saved;
-  const lead = none ? ['天亮了。', saved ? '这一年，已经收进归档了。' : '这一年的样子，可以先存下来。']
-    : letter.kind === 'writing' ? ['天亮了。', `${writer.name}还在写信。`]
-      : letter.kind === 'error' ? ['天亮了。', '信还没写成。'] : ['天亮了。', `${writer.name}有话想跟你说。`];
+  const lead = [copyText('天亮了。'), none ? copyText(saved ? '这一年，已经收进归档了。' : '这一年的样子，可以先存下来。')
+    : letter.kind === 'writing' ? copyFill('{0}还在写信。', writer.name)
+      : letter.kind === 'error' ? copyText('信还没写成。') : copyFill('{0}有话想跟你说。', writer.name)];
   const say = letter.kind === 'writing'
     ? { queued: '手上还有一份总结没写完，写完就写这封。', preparing: '正在把这一年从头看一遍…', thinking: '还在想这封信怎么开头…', streaming: `正在落笔，已经写了 ${letter.chars ?? 0} 字…` }[letter.phase]
     : letter.kind === 'error' ? (saved ? '开场已经存进归档' : letter.message ? `没写成：${letter.message.split('。')[0]}` : '写到一半停了。这一年的数字都还在，可以让它再写一次。')
       : none ? (saved ? '在「成长总结 → 归档」里随时可以重温。' : '这一份没有信：配好 AI 服务以后，可以再让一位角色给这一年写一封。') : '';
-  const go = ready ? { t: '拆开', f: openLetter, id: 'recap-open' }
-    : letter.kind === 'writing' ? (letter.phase === 'streaming' ? { t: '先去看它边写', f: openLetter, id: 'recap-watch', soft: true } : { t: '写好了叫我', f: close, id: 'recap-call', soft: true })
-      : bad && retry ? { t: '再写一次', f: retry, id: 'recap-retry' }
-        : !saved && save ? { t: none ? '把开场存进归档' : '先把开场存下来', f: save, id: 'recap-save' } : { t: '收起', f: close, id: 'recap-close' };
+  const go = ready ? { t: copyText('拆开'), f: openLetter, id: 'recap-open' }
+    : letter.kind === 'writing' ? (letter.phase === 'streaming' ? { t: copyText('先去看它边写'), f: openLetter, id: 'recap-watch', soft: true } : { t: copyText('写好了叫我'), f: close, id: 'recap-call', soft: true })
+      : bad && retry ? { t: copyText('再写一次'), f: retry, id: 'recap-retry' }
+        : !saved && save ? { t: copyText(none ? '把开场存进归档' : '先把开场存下来'), f: save, id: 'recap-save' } : { t: copyText('收起'), f: close, id: 'recap-close' };
   const bar = letter.kind === 'writing' && (typeof letter.progress === 'number'
     ? <i className="pr"><i style={{ transform: `scaleX(${clamp(letter.progress)})` }} /></i> : <i className="pr go2"><i /></i>);
   return (
     <>
-      <Tag s={none ? '就到这里' : words.letter.tag} world={world} />
+      <Tag s={none ? copyText('就到这里') : words.letter.tag} world={world} />
       <Lead lines={lead} world={world} max={27} />
       {none ? <div className="mini env">{mini}</div> : (
         <div className={`env${ready ? ' shut' : ''}${opening ? ' opening' : ''}`} aria-hidden>
           <div className="back" />
-          <div className="paper"><p>{user ? `${user}：` : '你好：'}</p><i /><i /><i className="sh" /></div>
+          <div className="paper"><p>{user ? `${user}：` : copyText('你好：')}</p><i /><i /><i className="sh" /></div>
           <div className="front" /><div className="flap" />
           <div className="sealw"><div className={`seal${world === 'red' ? ' sq' : ''}`}><Seal who={writer} /></div></div>
         </div>

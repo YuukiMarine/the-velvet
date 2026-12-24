@@ -21,7 +21,7 @@ import type { MarkName } from '@/ui/marks';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { triggerNavFeedback, triggerSuccessFeedback } from '@/utils/feedback';
-import { LIFE_QUEST_REROLLS, type LifeQuest } from '@/utils/lifeQuests';
+import { LIFE_QUEST_REROLLS, lifeTitleOf, type LifeQuest } from '@/utils/lifeQuests';
 import { QUEST_UNLOCK, questHint, questTitle } from '@/utils/questBoard';
 import { useLifeQuests, type LifeStatus } from './useLifeQuests';
 import { useQuestBoard, useQuestSeen, type QuestBoardItem } from './useQuestBoard';
@@ -30,8 +30,6 @@ import './board.css';
 type Names = Record<AttributeId, string>;
 
 const md = (key: string) => `${Number(key.slice(5, 7))}/${Number(key.slice(8, 10))}`;
-/** 带着用户自己起的属性名的那两种不过文案表 */
-const titleOf = (q: Quest, names: Names) => (q.params?.attribute ? questTitle(q, names) : copyText(questTitle(q, names)));
 
 const GLYPH: Partial<Record<QuestTemplateId, MarkName>> = {
   bigdeal_steps: 'peak', all_todos_3days: 'check', record_7days: 'calendar', streak_3days: 'flame', tarot_3days: 'cards', pact_once: 'pair', images_2: 'camera',
@@ -75,7 +73,7 @@ const Stamp = ({ sp, fresh }: { sp: number; fresh: boolean }) => {
 // ── 本周委托 ─────────────────────────────────────────────────────────
 
 const Row = ({ item, i, on, names, onPick }: { item: QuestBoardItem; i: number; on: boolean; names: Names; onPick: () => void }) => {
-  const channel = useUiChannel(), { quest, progress, done, claimed } = item, title = titleOf(quest, names);
+  const channel = useUiChannel(), { quest, progress, done, claimed } = item, title = questTitle(quest, names);
   return (
     <li style={{ '--i': i, '--p': claimed ? 1 : progress / Math.max(1, quest.target) } as CSSProperties}>
       <button type="button" className="qb-row" data-s={claimed ? 'got' : done ? 'ready' : 'open'} aria-pressed={on} onClick={onPick}>
@@ -100,15 +98,15 @@ const Weekly = ({ items, names, flash, swapUsed, swapNote, onClaim, onSwap }: {
   const picked = at((x) => x.quest.slot === pick), stay = at((x) => x.quest.slot === flash?.slot), ready = at((x) => x.done && !x.claimed);
   const cur = picked >= 0 ? picked : stay >= 0 ? stay : Math.max(0, ready >= 0 ? ready : at((x) => !x.claimed));
   const item = items[cur], { quest } = item, fresh = flash?.slot === quest.slot;
-  const from = quest.autoClaimed ? '上周替你领的' : quest.swapped ? '换来的' : '';
+  const from = quest.autoClaimed ? copyText('上周替你领的') : quest.swapped ? copyText('换来的') : '';
   return (
     <div className="qb-list">
       {channel === 'p3' && <p aria-hidden className="qb-cols"><span>No.</span><span>Quest</span><span>SP</span><span>Status</span></p>}
       <ul className="qb-rows">{items.map((x, i) => <Row key={x.quest.slot} item={x} i={i} on={i === cur} names={names} onPick={() => setPick(x.quest.slot)} />)}</ul>
-      <section className="qb-task" data-s={item.claimed ? 'got' : item.done ? 'ready' : 'open'} aria-label={titleOf(quest, names)}>
+      <section className="qb-task" data-s={item.claimed ? 'got' : item.done ? 'ready' : 'open'} aria-label={questTitle(quest, names)}>
         <div key={quest.id} className="qb-in">
           <h5 className="qb-h">{channel === 'p5' ? <Ransom text={t('quest.task.p5')} seed="quest-target" /> : t(`quest.task.${channel === 'neutral' ? 'plain' : channel}`)}</h5>
-          <p className="qb-say">{copyText(questHint(quest))}{from && <span data-testid={quest.swapped ? 'quest-swapped' : undefined}>（{copyText(from)}）</span>}</p>
+          <p className="qb-say">{questHint(quest)}{from && <span data-testid={quest.swapped ? 'quest-swapped' : undefined}>（{copyText(from)}）</span>}</p>
         </div>
         {!item.done && !item.claimed && (
           <div className="qb-do">
@@ -138,8 +136,8 @@ const Slip = ({ q, status, names, index, total, onAdd }: { q: LifeQuest; status:
       {q.ai && <span data-testid="life-ai-tag"><MiniTag hot>AI</MiniTag></span>}
       <i>{index + 1}/{total}</i>
     </p>
-    <h5 className="qb-title" data-testid="life-quest-title"><span>{q.title}</span></h5>
-    <p className="qb-say">{copyText(q.hint)}</p>
+    <h5 className="qb-title" data-testid="life-quest-title"><span>{lifeTitleOf(q)}</span></h5>
+    <p className="qb-say">{q.ai ? q.hint : copyText(q.hint)}</p>
     {status === 'new'
       ? <button type="button" onClick={onAdd} className="w-full rounded-xl bg-primary py-3 font-bold text-white">加入今日任务</button>
       : <p className="qb-ok"><Mark name="tick" size={17} />{status === 'done' ? '已完成' : '已加入今日任务'}</p>}

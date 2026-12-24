@@ -9,7 +9,7 @@
  */
 import { useAppStore } from '@/store';
 import { Cheer } from '@/components/cheer/Cheer';
-import { useT } from '@/i18n/core';
+import { useT, copyText } from '@/i18n/core';
 import { triggerSuccessFeedback } from '@/utils/feedback';
 
 const deltaLabel = (d: number) => (d > 0 ? `+${d}%` : d < 0 ? `${d}%` : '持平');
@@ -22,7 +22,7 @@ export function WishProgressCutIn() {
   const delta = payload?.delta ?? 0, pct = payload?.pct ?? 0;
   const deltaText = deltaLabel(delta);
   const reason = payload?.reason
-    ?? (delta > 0 ? '这一下是真的往前了。' : '这次没往前，但路还在脚下。');
+    ?? copyText(delta > 0 ? '这一下是真的往前了。' : '这次没往前，但路还在脚下。');
 
   return (
     <Cheer

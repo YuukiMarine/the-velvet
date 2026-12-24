@@ -18,6 +18,8 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { AltButton, SheetActions } from '@/ui/dialog/parts';
 import { IconDrop, IconOrb, IconCase, IconMask } from '@/components/battle/warKit';
 import { useOpenWhilePresent } from '@/components/battle/ArsenalModal';
+import { copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 
 const stay = () => { /* 必须作答：不响应返回键和点遮罩 */ };
 
@@ -81,7 +83,7 @@ export function TowerEventModal({ event, materialize, onResolve, onFinish, playe
   const open = event?.options.filter(o => !isShort(o)).reverse() ?? [];
   // 开场文案也要过素材注入：回忆之光的 {date} / {title} 原来只在选项结果文案里替换，
   // 开场那句原样露出占位符（用户上报「{date}你记下了「{title}」」）
-  const ask = event && [materialize(event.text), ...event.options.filter(isShort).map(o => `「${o.label}」SP 不足，现在只有 ${playerSp}。`)].join('\n');
+  const ask = event && [materialize(event.text), ...event.options.filter(isShort).map(o => copyFill('「{0}」SP 不足，现在只有 {1}。', copyText(o.label), playerSp))].join('\n');
 
   return (
     <>
@@ -223,15 +225,15 @@ export function TowerRecapModal({ reason, stats, stratum, comment, onClose }: Re
       : '今晚到此为止。塔层的进度已被月光标记。';
 
   const hero: Array<[string, string]> = [
-    ['攀升层数', `${stats?.floorsClimbed ?? 0}`],
-    ['讨伐 Shadow', `${stats?.mobsDefeated ?? 0}`],
-    ['SP 收获', `+${stats?.spEarned ?? 0}`],
+    [copyText('攀升层数'), `${stats?.floorsClimbed ?? 0}`],
+    [copyText('讨伐 Shadow'), `${stats?.mobsDefeated ?? 0}`],
+    [copyText('SP 收获'), `+${stats?.spEarned ?? 0}`],
   ];
   const minor: Array<[string, string]> = [
-    ['探索节点', `${stats?.nodesCleared ?? 0}`],
-    ['总伤害', `${stats?.damageDealt ?? 0}`],
-    ['最大单击', `${stats?.maxSingleHit ?? 0}`],
-    ['弱点命中', `${stats?.weaknessHits ?? 0}`],
+    [copyText('探索节点'), `${stats?.nodesCleared ?? 0}`],
+    [copyText('总伤害'), `${stats?.damageDealt ?? 0}`],
+    [copyText('最大单击'), `${stats?.maxSingleHit ?? 0}`],
+    [copyText('弱点命中'), `${stats?.weaknessHits ?? 0}`],
   ];
 
   return (

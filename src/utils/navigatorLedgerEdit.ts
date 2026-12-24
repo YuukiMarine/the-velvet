@@ -99,6 +99,7 @@ export const entryWhen = (e: LedgerEntry, todayKey: string): string =>
 /** 一笔账怎么叫（卡片标题、回执里都用它） */
 export const entryTitle = (e: LedgerEntry, accounts: readonly LedgerAccount[]): string => entryLine(e, { $: '', accounts }).title;
 
+// @copy
 const whatOf = (e: LedgerEntry, accounts: readonly LedgerAccount[]): string => {
   if (e.direction === 'transfer') return isDebtKind(findAccount(accounts, e.toChannel)?.kind) ? '还款' : '转账';
   if (e.direction === 'income') return `收入（${INCOME_META[e.incomeType ?? 'other'].label}）`;
@@ -176,7 +177,7 @@ export function ledgerEditDiff(e: LedgerEntry, p: LedgerEditPatch): LedgerEditPa
   return out;
 }
 
-/** 改完会不会不成立（转账两头变成同一个账户）；null = 可以改 */
+/** 改完会不会不成立（转账两头变成同一个账户）；null = 可以改 @copy */
 export function ledgerEditProblem(e: LedgerEntry, diff: LedgerEditPatch): string | null {
   if (e.direction !== 'transfer') return null;
   const from = diff.channel ?? e.channel ?? '';
@@ -189,9 +190,10 @@ export const ledgerEditStorePatch = (e: LedgerEntry, diff: LedgerEditPatch): Led
 
 export interface LedgerEditRow { key: string; label: string; from: string; to: string }
 
+// @copy
 const accountWord = (name: unknown): string => (typeof name === 'string' && name ? name : '不指定');
 
-/** 卡上「旧 → 新」的几行（只在本机显示，带账户名） */
+/** 卡上「旧 → 新」的几行（只在本机显示，带账户名） @copy */
 export function ledgerEditRows(e: LedgerEntry, diff: LedgerEditPatch, todayKey: string, $: string): LedgerEditRow[] {
   const rows: LedgerEditRow[] = [];
   if (diff.amount != null) rows.push({ key: 'amount', label: '金额', from: `${$}${fmtMoney(e.amount)}`, to: `${$}${fmtMoney(diff.amount)}` });
@@ -205,7 +207,7 @@ export function ledgerEditRows(e: LedgerEntry, diff: LedgerEditPatch, todayKey: 
   return rows;
 }
 
-/** 「类别「餐饮」、日期「今天」不变」：没动的几项念一遍，免得他担心别处被改 */
+/** 「类别「餐饮」、日期「今天」不变」：没动的几项念一遍，免得他担心别处被改 @copy */
 export function ledgerEditKept(e: LedgerEntry, diff: LedgerEditPatch, todayKey: string, $: string): string {
   const kept: string[] = [];
   if (diff.amount == null) kept.push(`金额「${$}${fmtMoney(e.amount)}」`);
@@ -237,11 +239,13 @@ export function ledgerChange(was: LedgerEntry, now: LedgerEntry): LedgerChange {
   return out;
 }
 
+// @copy
 const DIR_WORD: Record<string, string> = { expense: '支出', income: '收入', transfer: '转账' };
 
 /**
  * 改了什么，一项一句。names = 带不带账户名：卡片上（只在本机）带；
  * 回执会进卡片实录给模型看，不带——只说「账户换了」。
+ * @copy
  */
 export function ledgerChangeParts(c: LedgerChange, todayKey: string, $: string, names: boolean): string[] {
   const { before: b, after: a } = c;
@@ -263,7 +267,7 @@ export function ledgerChangeParts(c: LedgerChange, todayKey: string, $: string, 
   return parts;
 }
 
-/** 改完的回执（会进卡片实录，所以不带账户名） */
+/** 改完的回执（会进卡片实录，所以不带账户名） @copy */
 export function ledgerEditReceipt(title: string, c: LedgerChange, todayKey: string): string {
   const parts = ledgerChangeParts(c, todayKey, '¥', false);
   return parts.length ? `已改记账「${title}」：${parts.join('，')}。` : `「${title}」没有变化。`;
@@ -271,6 +275,7 @@ export function ledgerEditReceipt(title: string, c: LedgerChange, todayKey: stri
 
 // ── 给模型看的一句 ────────────────────────────────────────────
 
+// @copy
 const wantText = (p: LedgerEditPatch): string => [
   p.amount != null && `金额改成 ¥${p.amount}`,
   p.type && `类别改成${catMeta(p.type).label}`,

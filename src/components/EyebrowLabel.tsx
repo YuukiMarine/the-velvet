@@ -23,7 +23,7 @@ export const EyebrowLabel = ({ children, barClass = 'bg-primary', className }: E
   if (isP4) {
     return (
       <div className={`flex items-center gap-2 ${className ?? ''}`}>
-        <P4Flower size={16} color="#131313" />
+        <P4Flower size={16} color="var(--ui-ink, #131313)" />
         <span className="text-[13px] font-black tracking-wide text-[#131313]">{children}</span>
         <span aria-hidden className="ml-1 flex-1 border-b-2 border-dotted border-[#131313]/30" />
       </div>

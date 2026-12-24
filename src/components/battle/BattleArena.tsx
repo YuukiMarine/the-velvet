@@ -352,7 +352,7 @@ export const BattleArena = () => {
       const trials = settings.trialEnabled === false ? 0 : days.reduce((n, d) => n + trialDayTotals(st.activities, d).passed, 0);
       const options = rollPrepDraw(prepDrawCount(todayDone, trials));
       if (options.length >= 2) {
-        setPrepWhy([...(todayDone >= 3 ? ['今天的待办做得勤'] : []), ...(trials > 0 ? [`试炼通过 ${trials} 场`] : [])].join('，'));
+        setPrepWhy([...(todayDone >= 3 ? [copyText('今天的待办做得勤')] : []), ...(trials > 0 ? [copyFill('试炼通过 {0} 场', trials)] : [])].join('，'));
         setPrepChoice(options);
       } else if (options.length === 1) {
         await st.applyPrepBuff(options[0]);
@@ -399,7 +399,7 @@ export const BattleArena = () => {
   // ── 入口屏：这一刻该说什么、能做什么（画法全在 arena/Lobby） ──
   const baseHp = settings.battlePlayerMaxHp ?? 40, maskId = persona?.equippedMaskAttribute;
   const me: LobbyMe = {
-    name: user?.name ?? '旅行者', level: attributes.reduce((s, a) => s + a.level, 0),
+    name: user?.name ?? copyText('旅行者'), level: attributes.reduce((s, a) => s + a.level, 0),
     mask: maskId ? { id: maskId, name: settings.attributeNames[maskId] } : undefined,
     hp: battleState?.playerHp ?? baseHp, hpMax: battleState?.playerMaxHp ?? baseHp, sp: battleState?.sp ?? 0,
   };

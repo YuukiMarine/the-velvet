@@ -47,6 +47,7 @@ export interface TowerEvent {
   options: TowerEventOption[];
 }
 
+// @copy
 export const TOWER_EVENTS: TowerEvent[] = [
   {
     id: 'moonlit-pool',
@@ -235,6 +236,7 @@ export const TOWER_EVENTS: TowerEvent[] = [
  * 不进均匀抽取池——生成时事件节点按 MEMORY_ECHO_RATE 变成它（素材不足不出）。
  */
 export const MEMORY_ECHO_EVENT_ID = 'memory-echo';
+// @copy
 export const MEMORY_ECHO_EVENT: TowerEvent = {
   id: MEMORY_ECHO_EVENT_ID,
   title: '回忆之光',

@@ -103,6 +103,7 @@ const mapNotification = (r: RecordModel): NotificationEntry => {
 /**
  * 拉当前用户的通知：最新 100 条，外加**全部未读**（最多再 400 条）。
  * 结算（祈愿 SP、一起进步事件）只看未读；以前只拉最新 100 条，通知多了以后更早的未读永远轮不到结算。
+ * @copy
  */
 export const listNotifications = async (): Promise<NotificationEntry[]> => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
@@ -141,6 +142,7 @@ export const listNotifications = async (): Promise<NotificationEntry[]> => {
  * （重复 +SP / +亲密度）。现在由调用方决定：
  *   - 如果消费方需要 at-most-once，应该先 markRead 成功再发奖励
  *   - 如果只是 "一键全读" 这类批量操作，用 try/catch 忽略单条失败即可
+ * @copy
  */
 export const markNotificationRead = async (id: string): Promise<void> => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');

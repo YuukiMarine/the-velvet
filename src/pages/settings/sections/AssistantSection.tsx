@@ -23,6 +23,8 @@ import { Btn, Card, Chip, ChipRow, Choice, ChoiceList, IconKey, LinkValue, Note,
 import { DayTrack } from '../dayTrack';
 import { useSettingsNav } from '../nav';
 import { PersonaSheet } from './PersonaSheet';
+import { copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 
 const useSettings = () => useAppStore(useShallow((s) => ({ settings: s.settings, updateSettings: s.updateSettings })));
 /** 要先打开每日提醒，手机上的通知才发得出来 */
@@ -117,7 +119,7 @@ const MemoryCard = ({ index }: { index: number }) => {
     setBusy(true); setDone(null);
     const last = await finalizeStaleSessions();
     setBusy(false);
-    setDone(last ? `已归档，最近摘要：${last.summary.slice(0, 40)}…` : '没有待归档的会话');
+    setDone(last ? copyFill('已归档，最近摘要：{0}…', last.summary.slice(0, 40)) : copyText('没有待归档的会话'));
   };
   return (
     <Card title="记忆" index={index}>
@@ -151,7 +153,7 @@ const BudgetAlertCard = ({ name, index }: { name: string; index: number }) => {
       <Row id="ledgerAlert" label="预算提醒" desc={`花得快了，${name}会在对话里说一声。设了预算才会说`} control={<Toggle checked={p.on} onChange={(v) => set({ on: v })} aria-label="预算提醒" />} />
       {p.on && (
         <>
-          <Row attrs={{ 'data-testid': 'budget-alert-prefs' }} label="什么时候说" desc={`${ALERT_LIMITS}。${p.push ? '通知里会写出花了多少，锁屏上看得见。' : ''}`}>
+          <Row attrs={{ 'data-testid': 'budget-alert-prefs' }} label="什么时候说" desc={`${copyText(ALERT_LIMITS)}。${p.push ? '通知里会写出花了多少，锁屏上看得见。' : ''}`}>
             <ChipRow label="什么时候说">{ALERT_WHEN.map((w) => <Chip key={w.key} on={p[w.key]} onClick={() => set({ [w.key]: !p[w.key] })}>{w.label}</Chip>)}</ChipRow>
           </Row>
           <Row label="怎么说">

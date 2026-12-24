@@ -20,6 +20,7 @@ import { TargetPop, TargetRow } from './TargetPicker';
 import { useMinute, wakeLockSupported } from './hooks';
 import { keyOfTarget, rewardChip, shortName, targetFrom, useFineBlock, useNames, useTargets, useTrialDay, type Skin } from './shared';
 import './setup.css';
+import { copyFill } from '@/i18n/source';
 
 /** 尺子一格 5 分钟：旧的自定时长（37 分钟）落到最近的一格 */
 const onScale = (m: number): number => Math.round(clampMinutes(m) / TRIAL_CUSTOM_STEP) * TRIAL_CUSTOM_STEP;
@@ -126,7 +127,7 @@ export function SetupView({ skin, onSound }: { skin: Skin; onSound: () => void }
 
   return (
     <div ref={page} className={`tr-page lk lk-stage${tight ? ' tight' : ''}${tight > 3 ? ' tiny' : ''}`} data-testid="trial-setup">
-      <TimePlate skin={skin} mode={mode} onMode={setMode} minutes={minutes} onMinutes={setMinutes} rounds={rounds} onRounds={(n) => setRounds(clampRounds(n))} wraps={wraps ? `${fmtTime(wraps)} 收工` : ''} />
+      <TimePlate skin={skin} mode={mode} onMode={setMode} minutes={minutes} onMinutes={setMinutes} rounds={rounds} onRounds={(n) => setRounds(clampRounds(n))} wraps={wraps ? copyFill('{0} 收工', fmtTime(wraps)) : ''} />
 
       <section className="tr-what" aria-label="试炼做什么">
         <div className="tr-pick">

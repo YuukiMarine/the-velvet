@@ -29,7 +29,7 @@ export const TabbedPage = <T extends string>({ ghost, side, seed = 281, sky = tr
   // 红频道一个字一块牌：窄屏上右边有小键、或者单独一个长词时缩一号，最后一块不贴到屏幕边
   const less = channel === 'p5' && window.innerWidth < 360 && (side || (tabs.items.length < 2 && tabs.items[0].label.length > 4)) ? 'origin-left scale-90' : '';
   const head = (cls: string) => side
-    ? <div className={`flex items-start justify-between gap-2 ${cls}`}><PageTabs {...tabs} className={`min-w-0 ${less}`} /><div className="flex shrink-0 items-center gap-1.5 pt-2">{side}</div></div>
+    ? <div className={`flex items-start justify-between gap-2 ${cls}`}><PageTabs {...tabs} className={`min-w-0 flex-1 ${less}`} /><div className="flex shrink-0 items-center gap-1.5 pt-2">{side}</div></div>
     : <PageTabs {...tabs} className={`${cls} ${less}`} />;
   if (channel === 'p5') {
     return (

@@ -33,6 +33,7 @@ export const nextPrayerStreak = (
 /**
  * 互动记录里该写哪句话。
  * 第 1 天保持原有默认输出；**第 2 天起**由连续天数接管（用户口径）。
+ * @copy
  */
 export const prayerNarrative = (streak: number, reciprocal: boolean): string => {
   if (streak >= 2) {

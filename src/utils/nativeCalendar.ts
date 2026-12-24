@@ -63,6 +63,7 @@ const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
  * 任务 → 日历事件：有时刻 = 那一刻起 1 小时；没时刻 = 全天。备注写来处，提醒提前量交给系统日历自己定。
  * 全天的 endAt 给「次日 0 点」（安卓日历模型里结束是排他的，正好一天）；iOS 侧 EventKit 结束含当天，插件自己减一秒。
  * 没有截止日返回 null。
+ * @copy
  */
 export function todoCalendarEvent(t: TodoLike): CalendarEvent | null {
   if (!t.deadline || !DAY_RE.test(t.deadline)) return null;

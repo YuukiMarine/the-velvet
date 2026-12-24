@@ -29,12 +29,13 @@ import type { useMoonJob } from '@/utils/moonJob';
 export type AIJobKey = 'daily' | 'long' | 'follow' | 'fate' | 'summary' | 'stratum' | 'final' | 'moon';
 export type AIJobState = 'running' | 'done' | 'error';
 
+// @copy
 export const AI_JOB_LABELS: Record<AIJobKey, string> = {
   daily: '今日塔罗', long: '中长期占卜', follow: '塔罗追问', fate: '窥探命运',
   summary: '成长总结', stratum: '区层显形', final: '伪神显形', moon: '月度心魔',
 };
 
-/** 通知正文（标题是「〈名字〉写好了」） */
+/** 通知正文（标题是「〈名字〉写好了」） @copy */
 const DONE_BODY: Record<AIJobKey, string> = {
   daily: '今天这张牌的解读写好了，可以查看了。',
   long: '这份占卜写好了，可以查看了。',
@@ -95,7 +96,7 @@ export function registerAIJobSource<S>(store: SourceApi<S>, views: (s: S) => AIJ
   recompute();
 }
 
-/** 横幅每半秒读一次：进度是时间推的（thinkProgress），不经过仓 */
+/** 横幅每半秒读一次：进度是时间推的（thinkProgress），不经过仓 @copy */
 export function liveStatusOf(key: AIJobKey): AIJobLive {
   for (const src of sources) {
     const l = src.live(key);
@@ -110,7 +111,7 @@ const fmtElapsed = (startedAt: number): string => {
 };
 
 interface ThinkLike { status: string; thinking?: boolean; tracker?: { progress: () => number } | null }
-/** 塔罗四路 / 成长总结共用：thinking 读 tracker 的预估进度，streaming 就是「正在写」 */
+/** 塔罗四路 / 成长总结共用：thinking 读 tracker 的预估进度，streaming 就是「正在写」 @copy */
 function thinkLive(j: ThinkLike): AIJobLive | null {
   if (j.status === 'preparing') return { text: '整理材料中', pct: null };
   if (j.status === 'thinking') {
@@ -142,6 +143,7 @@ export function tarotJobViews(s: TarotState): AIJobView[] {
   return out;
 }
 
+// @copy
 export function summaryJobViews(s: SummaryState): AIJobView[] {
   const j = s.job;
   if (!j) return [];
@@ -178,12 +180,14 @@ export function summaryJobLive(s: SummaryState, key: AIJobKey): AIJobLive | null
   return key === 'summary' && s.job ? thinkLive(s.job) : null;
 }
 
+// @copy
 export function revealJobLive(s: RevealState, key: AIJobKey): AIJobLive | null {
   const j = key === 'stratum' ? s.stratum : key === 'final' ? s.final : null;
   if (!j || j.status !== 'running') return null;
   return { text: `显形中 · ${fmtElapsed(j.startedAt)}`, pct: null };
 }
 
+// @copy
 export function moonJobLive(s: MoonState, key: AIJobKey): AIJobLive | null {
   if (key !== 'moon' || !s.running) return null;
   return { text: `凝形中 · ${fmtElapsed(s.startedAt)}`, pct: null };
@@ -329,6 +333,7 @@ export function shouldNotifyJobDone(v: Pick<AIJobView, 'state'>, env: { hidden: 
   return jobDoneNotifyEnabled(env.settings);
 }
 
+// @copy
 async function notifyJobDone(v: AIJobView): Promise<boolean> {
   const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
   if (!shouldNotifyJobDone(v, { hidden, native: isNative(), settings: useAppStore.getState().settings })) return false;

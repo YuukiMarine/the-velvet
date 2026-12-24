@@ -7,7 +7,7 @@
  */
 import { useAppStore, toLocalDateKey } from '@/store';
 import { db } from '@/db';
-import { TAROT_BY_ID } from '@/constants/tarot';
+import { TAROT_BY_ID, cardNameOf } from '@/constants/tarot';
 import { BUILTIN_NAVIGATOR_PRESETS } from '@/constants/navigatorPresets';
 import { sumExpense } from '@/utils/ledgerMath';
 import { ledgerSummaryLines, type LedgerBudgetFact } from '@/utils/navigatorLedger';
@@ -277,7 +277,7 @@ async function qTarot(days: number, todayKey: string): Promise<string> {
   let rows: Array<{ date: string; cardId: string; orientation: string; memo?: string }> = [];
   try { rows = (await db.dailyDivinations.toArray()).filter((d) => d.date >= since && d.date <= todayKey).sort((a, b) => b.date.localeCompare(a.date)); } catch { /* */ }
   if (!rows.length) return `【近 ${days} 天没有抽塔罗】`;
-  return `【近 ${days} 天的每日塔罗】\n${rows.slice(0, 10).map((d) => `- ${dayLabelCN(d.date, todayKey)}：「${TAROT_BY_ID[d.cardId]?.name ?? d.cardId}」${d.orientation === 'reversed' ? '逆位' : '正位'}${d.memo ? `（${d.memo.slice(0, 30)}）` : ''}`).join('\n')}`;
+  return `【近 ${days} 天的每日塔罗】\n${rows.slice(0, 10).map((d) => `- ${dayLabelCN(d.date, todayKey)}：「${TAROT_BY_ID[d.cardId] ? cardNameOf(TAROT_BY_ID[d.cardId]) : d.cardId}」${d.orientation === 'reversed' ? '逆位' : '正位'}${d.memo ? `（${d.memo.slice(0, 30)}）` : ''}`).join('\n')}`;
 }
 
 async function qChats(days: number, presetId: string, todayKey: string): Promise<string> {

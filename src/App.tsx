@@ -87,6 +87,8 @@ import { TransitionLayer } from '@/components/transition/HeavyTransition';
 import { consumePendingCircleReveal, consumeCurtainMidpoint } from '@/ui/transitionDirector';
 import { P4StageDecor } from '@/ui/p4Kit';
 import { bgAnimStyles } from '@/ui/bgAnim';
+import { awardTitleOf, skillNameOf } from '@/utils/builtinText';
+import { useCopyVersion } from '@/i18n/core';
 
 /**
  * 「加载中」页（第 12 轮）：初始化实测 0.03～0.14s，平时根本来不及看见；只有初始化比开屏动画还慢
@@ -239,6 +241,8 @@ function App() {
    * 时定死的引用，永远相等；currentPage / modalBlocker 是标量；只有 user / settings
    * 这两个对象在各自被写时才触发，这是应该的。
    */
+  // 换了主题包的文案或界面语言：正开着的那一页也当场换
+  useCopyVersion();
   const currentPage = useAppStore(s => s.currentPage);
   const initializeApp = useAppStore(s => s.initializeApp);
   const user = useAppStore(s => s.user);
@@ -1098,13 +1102,13 @@ function App() {
                <AchievementUnlockModal
                  isOpen={!!achievementNotification && !modalBlocker && !levelUpNotification}
                  id={achievementNotification?.id}
-                 achievementTitle={achievementNotification?.title ?? ''}
+                 achievementTitle={achievementNotification ? awardTitleOf(achievementNotification) : ''}
                  lines={achievementNotification ? ACHIEVEMENT_UNLOCK_LINES[achievementNotification.id] : undefined}
                  onClose={() => setAchievementNotification(null)}
                />
                <SkillUnlockModal
                  isOpen={!!skillNotification && !modalBlocker && !levelUpNotification && !achievementNotification}
-                 skillName={skillNotification?.name ?? ''}
+                 skillName={skillNotification ? skillNameOf(skillNotification) : ''}
                  onClose={() => setSkillNotification(null)}
                />
 

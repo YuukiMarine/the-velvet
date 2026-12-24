@@ -18,6 +18,7 @@ import { fetchWeatherNow, weatherReady, WeatherError, type WeatherNow } from '@/
  * 来源标注（和风「注明来源」/ Open-Meteo CC BY 4.0）只放在设置页的天气分区（WeatherSettings）：
  * 第 19 批用户要求首页不写「数据：…」。
  */
+// @copy
 export function useSkyBadge() {
   const settings = useAppStore(s => s.settings);
   const updateSettings = useAppStore(s => s.updateSettings);

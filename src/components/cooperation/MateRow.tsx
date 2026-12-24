@@ -103,7 +103,7 @@ export const MateRow = ({ c, i, prayer, shadow, onOpen, onShadow, signedIn }: { 
         pic={photo ? <img src={photo} alt="" draggable={false} /> : card ? <TarotCardSVG card={card} orientation={c.orientation} width={52} staticCard showOrientationTag={false} /> : <Mark name="gleam" size={26} />}
         arc={card ? copyText(card.name) : c.arcanaId} standing={standing(c.orientation)}
         rank={{ label: 'RANK', value: c.intimacy }} max={full}
-        notes={[copyText(INTIMACY_LABELS[c.intimacy]), !full && t('mate.next.short', { n: pointsToNextLevel(c.intimacyPoints, th)?.gap ?? 0 })].filter(Boolean)}
+        notes={[INTIMACY_LABELS[c.intimacy], !full && t('mate.next.short', { n: pointsToNextLevel(c.intimacyPoints, th)?.gap ?? 0 })].filter(Boolean)}
         pips={full ? MAX_INTIMACY : c.intimacy + Math.max(0, Math.min(1, (c.intimacyPoints - base) / ((th[c.intimacy + 1] ?? 100) - base)))}
         more={(waiting || status || c.decayEnabled || archived || (online && !archived)) && <>
           {waiting && <TagShell tone="hot">{t('mate.tag.waiting')}</TagShell>}
@@ -115,7 +115,7 @@ export const MateRow = ({ c, i, prayer, shadow, onOpen, onShadow, signedIn }: { 
         side={prayer && <PrayKey p={prayer} />}
         foot={shadow && (
           <button type="button" className="rw-hunt" data-known={known || undefined} onClick={onShadow}>
-            <Mark name="swords" size={16} /><b>{t('mate.hunt', { name: known ? shadow.nameOverride || copyText(archetypeById(shadow.shadowId)?.names[0] ?? '羁绊之影') : t('mate.hunt.hidden') })}</b>{known && <><i aria-hidden style={{ '--p': hp / 100 } as CSSProperties} /><span data-fab-shy>{hp}%</span></>}
+            <Mark name="swords" size={16} /><b>{t('mate.hunt', { name: known ? copyText(shadow.nameOverride || archetypeById(shadow.shadowId)?.names[0] || '羁绊之影') : t('mate.hunt.hidden') })}</b>{known && <><i aria-hidden style={{ '--p': hp / 100 } as CSSProperties} /><span data-fab-shy>{hp}%</span></>}
           </button>
         )}
         onTap={onOpen} onHold={online && !archived && signedIn ? () => setMenu(true) : undefined}

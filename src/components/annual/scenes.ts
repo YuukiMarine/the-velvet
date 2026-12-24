@@ -233,6 +233,7 @@ function seaScenes({ skin, M, w, V, town: T }: SceneCtx): SceneSet {
 
 // ── 黄：午夜电视 ───────────────────────────────────────────────────────────
 
+// @copy
 function tvScenes({ M, w, V, town: T }: SceneCtx): SceneSet {
   const y = (a: number, k: number): number => a + V.dk * k, days = M.days.length, gk = figK(V), gp = growPlace('tv', V), sc = streakCam(T);
   const num = (n: number, bottom: number): TextBox => ({ x0: 0, x1: 18 + String(n).length * 70 + 46, y: bottom });

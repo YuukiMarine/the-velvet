@@ -8,27 +8,26 @@ import { CONTENT_META, useNotificationSettings } from '@/components/useNotificat
 import { useUiChannel } from '@/ui/useUiChannel';
 import type { UIChannel } from '@/ui/channel';
 import type { NotifContentType, NotifSlot } from '@/types';
-import { copyText } from '@/i18n/core';
+import { copyText, copyTable } from '@/i18n/core';
 import { Btn, Card, Chip, ChipRow, Glyph, Input, Note, Row, Say, Toggle, type GlyphName } from '../kit';
 import { DayTrack, minutesOf } from '../dayTrack';
 import { DeliveryCard } from './DeliveryCard';
+import { DEFAULT_NOTIF_SLOTS } from '@/store';
 
 const CONTENT_GLYPH: Record<NotifContentType, GlyphName> = {
   tarot: 'cards', todos: 'check', countercurrent: 'wave', summary: 'spark', record: 'pen', together: 'link', quests: 'quest', meeting: 'calendar',
 };
 
+const DAY_WORDS = copyTable({
+  dark: 'DARK HOUR', midnight: 'MIDNIGHT', late: 'LATE NIGHT', dawn: 'EARLY MORNING', morning: 'MORNING', noon: 'LUNCHTIME', after: 'AFTERNOON', school: 'AFTER SCHOOL', evening: 'EVENING',
+});
 const timeOfDayTag = (hhmm: string, channel: UIChannel): string => {
-  const min = minutesOf(hhmm);
-  if (min < 60) return channel === 'p3' ? 'DARK HOUR' : 'MIDNIGHT';
-  if (min < 5 * 60) return 'LATE NIGHT';
-  if (min < 7 * 60) return 'EARLY MORNING';
-  if (min < 11 * 60) return 'MORNING';
-  if (min < 13 * 60) return 'LUNCHTIME';
-  if (min < 16 * 60) return 'AFTERNOON';
-  if (min < 18 * 60) return 'AFTER SCHOOL';
-  if (min < 22 * 60) return 'EVENING';
-  return 'LATE NIGHT';
+  const h = minutesOf(hhmm) / 60;
+  return copyText(DAY_WORDS[h < 1 ? (channel === 'p3' ? 'dark' : 'midnight') : h < 5 ? 'late' : h < 7 ? 'dawn' : h < 11 ? 'morning' : h < 13 ? 'noon' : h < 16 ? 'after' : h < 18 ? 'school' : h < 22 ? 'evening' : 'late']);
 };
+
+/** 自带的两段没改过名字的，名字跟着主题包走 */
+const slotName = (slot: NotifSlot): string => (DEFAULT_NOTIF_SLOTS.some((d) => d.id === slot.id && d.label === slot.label) ? copyText(slot.label) : slot.label);
 
 /** 一个提醒时段：时刻块（底下压着系统的时间选择）+ 时间段签 + 开关，再是名称和内容签 */
 const SlotCard = ({ slot, index, onPatch, onToggleContent, onRemove }: { slot: NotifSlot; index: number; onPatch: (patch: Partial<NotifSlot>) => void; onToggleContent: (c: NotifContentType) => void; onRemove: () => void }) => {
@@ -39,14 +38,14 @@ const SlotCard = ({ slot, index, onPatch, onToggleContent, onRemove }: { slot: N
       <div className="cg-slot-a">
         <label className="cg-time">
           <b data-slot-time>{slot.time}</b><Glyph name="clock" />
-          <input type="time" value={slot.time} data-plain="1" aria-label={`「${slot.label}」时间`} onChange={(e) => { if (e.target.value) onPatch({ time: e.target.value }); }}
+          <input type="time" value={slot.time} data-plain="1" aria-label={`「${slotName(slot)}」时间`} onChange={(e) => { if (e.target.value) onPatch({ time: e.target.value }); }}
             onClick={(e) => { try { (e.currentTarget as HTMLInputElement & { showPicker?: () => void }).showPicker?.(); } catch { /* 不支持就让系统自己弹 */ } }} />
         </label>
         <em data-tight={when.split(' ').some((w) => w.length > 8) || undefined}>{when}</em>
-        <Toggle checked={slot.enabled} onChange={(v) => onPatch({ enabled: v })} aria-label={`启用「${slot.label}」`} />
+        <Toggle checked={slot.enabled} onChange={(v) => onPatch({ enabled: v })} aria-label={`启用「${slotName(slot)}」`} />
       </div>
       <div className="cg-slot-b">
-        <Input type="text" value={slot.label} maxLength={12} placeholder="名称" aria-label="时段名称" onChange={(e) => onPatch({ label: e.target.value })} />
+        <Input type="text" value={slotName(slot)} maxLength={12} placeholder="名称" aria-label="时段名称" onChange={(e) => onPatch({ label: e.target.value })} />
         <button type="button" onClick={onRemove} aria-label="删除时段" title="删除时段"><Glyph name="trash" size={19} /></button>
       </div>
       <ChipRow label="提醒内容">{CONTENT_META.map((c) => <Chip key={c.id} on={slot.contents.includes(c.id)} onClick={() => onToggleContent(c.id)} title={copyText(c.hint)} glyph={CONTENT_GLYPH[c.id]}>{copyText(c.label)}</Chip>)}</ChipRow>

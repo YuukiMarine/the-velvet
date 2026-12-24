@@ -2,6 +2,7 @@
  * Shadow 情境化台词库。
  * 新情境（打断/狂化/DoT等）不扩 AI prompt，直接由系统按类别抽取。
  */
+// @copy
 export const SHADOW_CONTEXTUAL_LINES: Record<string, string[]> = {
   interrupt: [
     '就是现在……你的破绽！',

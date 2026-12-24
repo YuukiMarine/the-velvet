@@ -68,6 +68,7 @@ export const loadSocial = (options: { force?: boolean } = {}): Promise<void> => 
   return socialRerun;
 };
 
+// @copy
 const loadSocialOnce = async (options: { force?: boolean }): Promise<void> => {
   if (!pb || !pb.authStore.isValid) return;
   // 组织（第 31 批）：还没拉到过时先把上次的组织列表摆出来，别让「组织」等整轮跑完才出现
@@ -302,6 +303,7 @@ const syncLinkedProfiles = async (friendships: Friendship[]): Promise<void> => {
 /** 防重入：两次 loadSocial 叠在一起时，第二次直接让路（否则会重复物化同一个 bond） */
 let materializing = false;
 
+// @copy
 const materializeCoopBonds = async (bonds: CoopBond[]): Promise<void> => {
   const me = getUserId();
   if (!me) return;
@@ -642,6 +644,7 @@ const consumeCoopEventNotifications = async (notifications: NotificationEntry[])
  *
  * **intimacy 幂等**：用稳定 eventId = `prayer-<notification id>`；confidantEvents 已有同 id 就不再 bump。
  *   这样即便有极端竞态（loadSocial 并发 / markRead 已成功但本地尚未刷 notifications）也不会重复 +1。
+ * @copy
  */
 const consumePrayerNotifications = async (notifications: NotificationEntry[]): Promise<void> => {
   const unreadReceived = notifications.filter(n => n.type === 'prayer_received' && !n.read);
@@ -836,6 +839,7 @@ const settleFinishedShadows = async (): Promise<void> => {
   }
 };
 
+// @copy
 async function claimVictoryReward(
   shadow: CoopShadow,
   confidant: import('@/types').Confidant,
@@ -934,6 +938,7 @@ async function claimVictoryReward(
   }
 }
 
+// @copy
 async function claimRetreatReward(
   shadow: CoopShadow,
   confidant: import('@/types').Confidant,

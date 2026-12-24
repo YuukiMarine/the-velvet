@@ -13,7 +13,6 @@
 import type { LocalNotificationSchema } from '@capacitor/local-notifications';
 import { isNative } from './native';
 import type { AttributeId, AttributeNames, NotifContentType, NotifSlot } from '@/types';
-import { copyTable, copyText } from '@/i18n/core';
 
 /** 我们「拥有」的通知 ID 段：base + dayOffset*10 + slotIndex。重排时只 cancel 本段。 */
 const NOTIF_ID_BASE = 41000;
@@ -134,7 +133,8 @@ interface CopyCtx {
 }
 type CopyFn = (ctx: CopyCtx) => NotifText;
 
-const COPY: Record<NotifContentType, CopyFn[]> = copyTable({
+// @copy
+const COPY: Record<NotifContentType, CopyFn[]> = {
   meeting: [
     (c) => ({ title: '周日会议', body: `今天是「${c.orgName}」的周日会议：给这周打个分，写一句下周目标。` }),
     (c) => ({ title: `「${c.orgName}」开会了`, body: '会议只有一件事：写下下周想做到的那一句。' }),
@@ -183,7 +183,7 @@ const COPY: Record<NotifContentType, CopyFn[]> = copyTable({
     () => ({ title: '今日记录', body: '这一天就要合上了。要不要回来，记下你走过的痕迹？' }),
     () => ({ title: '靛蓝色房间', body: '房间为你留着灯。今天的故事，还没有人书写。' }),
   ],
-});
+};
 
 // ── 排程核心 ──────────────────────────────────────────────
 
@@ -226,6 +226,7 @@ function isActionable(c: NotifContentType, snap: NotifSnapshot, day: number): bo
   }
 }
 
+// @copy
 function pickContent(
   slot: NotifSlot,
   snap: NotifSnapshot,
@@ -261,10 +262,7 @@ function pickContent(
   }
 
   const variants = COPY[chosen];
-  const idx = stableIndex(dayKey + chosen, variants.length);
-  const made = variants[idx](ctx);
-  // 整句都是写死的才走文案出口：填了名字进去的不碰，组织名、约定里可能正好带着同样的词
-  return variants[idx].length ? made : { title: copyText(made.title), body: copyText(made.body) };
+  return variants[stableIndex(dayKey + chosen, variants.length)](ctx);
 }
 
 /** 本次排程里「只投一次」类内容排到的时刻（调用方据此记账，下次重排就知道它送没送达） */
@@ -423,7 +421,7 @@ export async function cancelOurNotifications(): Promise<void> {
   }
 }
 
-/** 即时（2 秒后）发一条测试通知，供设置页验证权限与展示链路。Web 端 no-op。 */
+/** 即时（2 秒后）发一条测试通知，供设置页验证权限与展示链路。Web 端 no-op。 @copy */
 export async function sendTestNotification(): Promise<boolean> {
   if (!isNative()) return false;
   try {
@@ -450,6 +448,7 @@ export async function sendTestNotification(): Promise<boolean> {
  * 延后发的测试提醒（第 38 批 h「送达体检」）：排一条 seconds 秒后的精确闹钟。
  * 验的不是「通知能不能弹」（那是上面那条即时的），而是「App 不在前台、甚至被划掉之后还收不收得到」——
  * 所以要留出让人把 App 划掉的时间。沿用测试通知的固定 ID：不在排程窗口里，退后台触发的重排不会把它撤掉。
+ * @copy
  */
 export async function scheduleDelayedTestNotification(seconds = 60): Promise<boolean> {
   if (!isNative()) return false;

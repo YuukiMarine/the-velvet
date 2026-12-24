@@ -15,10 +15,17 @@ import { getAttributeLevelTitle, getMasteryTitle } from '@/utils/attributeLevelT
 import { masteryOf } from '@/utils/levels';
 import { resolveLevelDifficulty } from '@/utils/levelDifficulty';
 import { P4Flower, P4Sparkle, P4Check } from '@/ui/p4Kit';
+import { toAward } from '@/components/awards/awards';
+import { IconMark } from '@/ui/Mark';
 
 const ORANGE = 'var(--p4-orange, #f9a11b)';
+/** 压在橙底上的字，日夜都是黑 */
 const INK = '#131313';
+/** 写在页面和奶油条上的字：夜里页面和条都翻成紫，字跟着翻浅 */
+const PAGE = 'var(--ui-ink, #131313)';
 const PAPER = 'var(--ui-paper)';
+/** 当前那一行：白天黑底奶油字，夜里柠檬底紫字（颜色在 index.css 的黄频道夜间那段） */
+const NOW = 'var(--p4-ad-now, #131313)', NOW_INK = 'var(--p4-ad-now-ink, var(--ui-paper))', NOW_TAG = `var(--p4-ad-now-tag, ${ORANGE})`;
 
 export const AttrDetailInlineP4 = ({ attrId, level: fallbackLevel, onBack }: {
   attrId: AttributeId; level: number; onBack: () => void;
@@ -43,8 +50,8 @@ export const AttrDetailInlineP4 = ({ attrId, level: fallbackLevel, onBack }: {
   const progressValue = isMax ? (mastery ? `${mastery.step - mastery.toNext}/${mastery.step}` : 'MAX') : `${points - curThreshold}/${nextThreshold - curThreshold}`;
   const name = settings.attributeNames?.[attrId] || attr?.displayName || '';
   const curTitle = stars > 0 ? getMasteryTitle(attrId, stars) : getAttributeLevelTitle(settings.attributeLevelTitles, attrId, level);
-  const related = achievements.filter((a) => a.condition.attribute === attrId || a.condition.type === 'all_attributes_max');
-  const unlockedCount = related.filter((a) => a.unlocked).length;
+  const related = achievements.filter((a) => a.condition.attribute === attrId || a.condition.type === 'all_attributes_max').map((a) => toAward(a, () => 0, { [attrId]: name }));
+  const unlockedCount = related.filter((x) => x.a.unlocked).length;
   const achScrollRef = useRef<HTMLDivElement>(null);
 
   // 纯位移进出（同 p3 口径）：名字从左飞入，数据块从右逐条飞入；exit 反向倒放
@@ -72,7 +79,7 @@ export const AttrDetailInlineP4 = ({ attrId, level: fallbackLevel, onBack }: {
         exit={{ opacity: 0, transition: { duration: 0.2 } }}
       >
         <div className="flex items-end gap-2">
-          <span className="text-[50px] font-black leading-none" style={{ color: INK, fontFamily: 'var(--p4-display-font, serif)' }}>{name}</span>
+          <span className="text-[50px] font-black leading-none" style={{ color: PAGE, fontFamily: 'var(--p4-display-font, serif)' }}>{name}</span>
           <P4Sparkle size={20} color={ORANGE} className="mb-2" />
         </div>
         <div className="mt-2.5 flex items-center gap-2.5">
@@ -82,14 +89,14 @@ export const AttrDetailInlineP4 = ({ attrId, level: fallbackLevel, onBack }: {
               <span className="text-[20px] font-black leading-none tabular-nums" style={{ color: INK }}>{level}{stars > 0 && <span className="ml-0.5 text-[11px]">★{stars}</span>}</span>
             </span>
           </span>
-          <span className="text-[16px] font-black" style={{ color: INK }}>{curTitle}</span>
-          <span className="ml-auto text-[12px] font-black tabular-nums" style={{ color: 'rgba(19,19,19,0.55)' }}>{points} pt</span>
+          <span className="text-[16px] font-black" style={{ color: PAGE }}>{curTitle}</span>
+          <span className="ml-auto text-[12px] font-black tabular-nums" style={{ color: PAGE, opacity: 0.6 }}>{points} pt</span>
         </div>
       </motion.div>
 
       {/* 进度（奶油槽 + 橙填充，斜切胶囊） */}
       <motion.div className="relative mt-4" variants={fromRight} transition={spring}>
-        <div className="mb-1 flex items-baseline justify-between text-[11px] font-black" style={{ color: INK }}>
+        <div className="mb-1 flex items-baseline justify-between text-[11px] font-black" style={{ color: PAGE }}>
           <span>{progressLabel}</span>
           <span className="tabular-nums">{progressValue}</span>
         </div>
@@ -101,8 +108,8 @@ export const AttrDetailInlineP4 = ({ attrId, level: fallbackLevel, onBack }: {
       {/* 称号阶梯 */}
       <motion.div className="relative mt-4" variants={fromRight} transition={spring}>
         <div className="mb-1.5 flex items-center gap-1.5">
-          <P4Flower size={13} color={INK} />
-          <span className="text-[12px] font-black" style={{ color: INK }}>称号阶梯</span>
+          <P4Flower size={13} color={PAGE} />
+          <span className="text-[12px] font-black" style={{ color: PAGE }}>称号阶梯</span>
         </div>
         <div className="space-y-1">
           {Array.from({ length: lvlMax }, (_, i) => {
@@ -114,14 +121,14 @@ export const AttrDetailInlineP4 = ({ attrId, level: fallbackLevel, onBack }: {
                 key={lv}
                 className="flex items-center gap-2.5 px-3 py-1.5 text-[13px]"
                 style={{
-                  background: current ? INK : reached ? PAPER : 'rgba(19,19,19,0.06)',
+                  background: current ? NOW : reached ? PAPER : 'var(--p4-ad-off, rgba(19,19,19,0.06))',
                   borderRadius: 12,
-                  color: current ? PAPER : reached ? INK : 'rgba(19,19,19,0.45)',
+                  color: current ? NOW_INK : reached ? PAGE : 'var(--p4-ad-off-ink, rgba(19,19,19,0.55))',
                 }}
               >
                 <span className="w-9 shrink-0 text-[11px] font-black tabular-nums">Lv.{lv}</span>
                 <span className="flex-1 font-black">{getAttributeLevelTitle(settings.attributeLevelTitles, attrId, lv)}</span>
-                {current && <span className="text-[10px] font-black" style={{ color: ORANGE }}>现在</span>}
+                {current && <span className="text-[10px] font-black" style={{ color: NOW_TAG }}>现在</span>}
                 {!reached && <span className="text-[10px] tabular-nums">{thresholds[i] ?? 0} pt</span>}
               </div>
             );
@@ -133,8 +140,8 @@ export const AttrDetailInlineP4 = ({ attrId, level: fallbackLevel, onBack }: {
       {mastery && (
         <motion.div className="relative mt-4" variants={fromRight} transition={spring}>
           <div className="mb-1.5 flex items-center gap-1.5">
-            <P4Flower size={13} color={INK} />
-            <span className="text-[12px] font-black" style={{ color: INK }}>精通 · 每 {mastery.step} 点一颗星</span>
+            <P4Flower size={13} color={PAGE} />
+            <span className="text-[12px] font-black" style={{ color: PAGE }}>精通 · 每 {mastery.step} 点一颗星</span>
           </div>
           <div className="space-y-1">
             {Array.from({ length: stars + 1 }, (_, k) => k + 1).map((k) => {
@@ -145,14 +152,14 @@ export const AttrDetailInlineP4 = ({ attrId, level: fallbackLevel, onBack }: {
                   key={k}
                   className="flex items-center gap-2.5 px-3 py-1.5 text-[13px]"
                   style={{
-                    background: current ? INK : reached ? PAPER : 'rgba(19,19,19,0.06)',
+                    background: current ? NOW : reached ? PAPER : 'var(--p4-ad-off, rgba(19,19,19,0.06))',
                     borderRadius: 12,
-                    color: current ? PAPER : reached ? INK : 'rgba(19,19,19,0.45)',
+                    color: current ? NOW_INK : reached ? PAGE : 'var(--p4-ad-off-ink, rgba(19,19,19,0.55))',
                   }}
                 >
                   <span className="w-9 shrink-0 text-[11px] font-black tabular-nums">★{k}</span>
                   <span className="flex-1 font-black">{getMasteryTitle(attrId, k)}</span>
-                  {current && <span className="text-[10px] font-black" style={{ color: ORANGE }}>现在</span>}
+                  {current && <span className="text-[10px] font-black" style={{ color: NOW_TAG }}>现在</span>}
                   {!reached && <span className="text-[10px] tabular-nums">还差 {mastery.toNext} pt</span>}
                 </div>
               );
@@ -164,11 +171,11 @@ export const AttrDetailInlineP4 = ({ attrId, level: fallbackLevel, onBack }: {
       {/* 关联成就（横滑奶油小卡） */}
       <motion.div className="relative mt-4" variants={fromRight} transition={spring}>
         <div className="mb-1.5 flex items-center gap-1.5">
-          <P4Flower size={13} color={INK} />
-          <span className="text-[12px] font-black" style={{ color: INK }}>关联成就（{unlockedCount}/{related.length}）</span>
+          <P4Flower size={13} color={PAGE} />
+          <span className="text-[12px] font-black" style={{ color: PAGE }}>关联成就（{unlockedCount}/{related.length}）</span>
         </div>
         {related.length === 0 ? (
-          <div className="px-3 py-4 text-center text-[12px] font-black" style={{ background: PAPER, borderRadius: 14, color: 'rgba(19,19,19,0.5)' }}>
+          <div className="px-3 py-4 text-center text-[12px] font-black" style={{ background: PAPER, borderRadius: 14, color: 'var(--ui-muted)' }}>
             这个方向还没有专属成就
           </div>
         ) : (
@@ -177,25 +184,25 @@ export const AttrDetailInlineP4 = ({ attrId, level: fallbackLevel, onBack }: {
             className="flex gap-2 overflow-x-auto pb-1"
             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', touchAction: 'pan-x' }}
           >
-            {related.map((a) => (
+            {related.map(({ a, icon, title, why }) => (
               <div
                 key={a.id}
                 className="flex w-[132px] shrink-0 flex-col gap-1 px-3 py-2.5"
-                style={{ background: a.unlocked ? ORANGE : PAPER, borderRadius: 14, boxShadow: '0 2px 0 rgba(19,19,19,0.12)' }}
+                style={{ background: a.unlocked ? ORANGE : PAPER, color: a.unlocked ? INK : PAGE, borderRadius: 14, boxShadow: '0 2px 0 rgba(19,19,19,0.12)' }}
               >
                 <div className="flex items-center gap-1.5">
-                  <span aria-hidden className="text-[15px] leading-none">{a.icon}</span>
-                  {a.unlocked && <P4Check size={11} color={INK} />}
+                  <IconMark icon={icon} size={18} />
+                  {a.unlocked && <P4Check size={11} />}
                 </div>
-                <span className="truncate text-[12px] font-black" style={{ color: INK }}>{a.title}</span>
-                <span className="truncate text-[10px] font-bold" style={{ color: 'rgba(19,19,19,0.6)' }}>{a.description}</span>
+                <span className="truncate text-[12px] font-black">{title}</span>
+                <span className="truncate text-[10px] font-bold opacity-70">{why}</span>
               </div>
             ))}
           </div>
         )}
       </motion.div>
 
-      <motion.div className="relative mt-3 text-[11px] font-black" style={{ color: 'rgba(19,19,19,0.5)' }} variants={fromRight} transition={spring}>
+      <motion.div className="relative mt-3 text-[11px] font-black" style={{ color: PAGE }} variants={fromRight} transition={spring}>
         点击任意处返回花瓣图 ▸
       </motion.div>
     </motion.div>

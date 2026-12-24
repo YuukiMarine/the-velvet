@@ -135,7 +135,7 @@ async function ensureOpCard(view: OrgView, p: OpProgress): Promise<OrgView> {
 
 const WIN_KEY = 'velvet.orgOpWins.v1';
 
-/** 我做完了的达成作战：+6 SP（领过的记在战场状态里，换设备也不重复）、在线同伴之间 +2 亲密度（固定事件 id），弹一次庆祝卡 */
+/** 我做完了的达成作战：+6 SP（领过的记在战场状态里，换设备也不重复）、在线同伴之间 +2 亲密度（固定事件 id），弹一次庆祝卡 @copy */
 async function claimOpReward(view: OrgView, p: OpProgress, me: string): Promise<void> {
   const mine = p.rows.find(r => r.userId === me);
   const cardHasMe = opCardOf(view, p.op.id)?.opCard?.participants.some(x => x.userId === me);
@@ -292,6 +292,7 @@ export async function onOrgOpTodoUndone(orgId: string, opId: string): Promise<vo
 
 // ── 界面动作 ─────────────────────────────────────────────────────────────────
 
+// @copy
 const mustView = (orgId: string): OrgView => {
   const v = viewNow(orgId);
   if (!v) throw new OrgError('找不到这个组织了');
@@ -329,7 +330,7 @@ export async function cancelOpFromUi(orgId: string, opId: string): Promise<void>
   await archiveOpTodo(opId);
 }
 
-/** 这次不参加：写一条 out，我的待办归档 */
+/** 这次不参加：写一条 out，我的待办归档 @copy */
 export async function optOutFromUi(orgId: string, opId: string): Promise<void> {
   const hit = findOp(orgId, opId);
   if (!hit) throw new OrgError('找不到了，可能已经取消');
@@ -339,7 +340,7 @@ export async function optOutFromUi(orgId: string, opId: string): Promise<void> {
   await archiveOpTodo(opId);
 }
 
-/** 作战里没分到子任务的我：写下 / 改写自己那一份（改写 = 删掉旧的再写） */
+/** 作战里没分到子任务的我：写下 / 改写自己那一份（改写 = 删掉旧的再写） @copy */
 export async function writeMyPartFromUi(orgId: string, opId: string, text: string): Promise<void> {
   const me = getUserId();
   const hit = findOp(orgId, opId);

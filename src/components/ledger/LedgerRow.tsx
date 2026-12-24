@@ -10,6 +10,7 @@ import type { BalanceBook } from '@/utils/ledgerMath';
 import type { LedgerEntry } from '@/types';
 import { LkIcon, entryIcon } from './ui/icons';
 import { LkIc, cx } from './ui/parts';
+import { useCopyVersion } from '@/i18n/core';
 
 export const LedgerRow = memo(function LedgerRow({ entry: e, $, book, perspective, lead, tail, fresh, onOpen, onEdit, onDelete }: {
   entry: LedgerEntry;
@@ -27,6 +28,7 @@ export const LedgerRow = memo(function LedgerRow({ entry: e, $, book, perspectiv
   onEdit?: (e: LedgerEntry) => void;
   onDelete?: (e: LedgerEntry) => void;
 }) {
+  useCopyVersion();
   const accounts = useAppStore(s => s.ledgerAccounts);
   const line = entryLine(e, { $, accounts, book, perspective, lead, tail });
   const books = e.direction === 'adjust';

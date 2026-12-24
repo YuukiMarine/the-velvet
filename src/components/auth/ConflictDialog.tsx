@@ -8,6 +8,7 @@ import { DownloadIcon, UploadIcon } from '@/components/icons';
 import { SheetModal } from '@/components/SheetModal';
 import { AltButton, DangerButton, Field, FormError } from '@/ui/dialog/parts';
 import { agoText } from '@/utils/ago';
+import { copyText } from '@/i18n/core';
 
 interface Props {
   isOpen: boolean;
@@ -44,7 +45,7 @@ export const ConflictDialog = ({ isOpen, onKeepLocal, onKeepCloud, onClose }: Pr
     (cloudUser?.nickname as string | undefined) ||
     (cloudUser?.username as string | undefined) ||
     (cloudUser?.email as string | undefined) ||
-    '云端档案';
+    copyText('云端档案');
 
   // 打开时加载对比数据。
   //
@@ -114,7 +115,7 @@ export const ConflictDialog = ({ isOpen, onKeepLocal, onKeepCloud, onClose }: Pr
       <div className="mt-3.5 grid grid-cols-2 gap-2.5">
         <SideColumn
           title="本机"
-          name={localUserName || '（未命名）'}
+          name={localUserName || copyText('（未命名）')}
           total={diff?.localTotal}
           latest={diff?.localLatest}
           loading={loadingDiff}

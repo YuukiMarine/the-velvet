@@ -7,11 +7,12 @@
 import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
 import { cx } from '@/components/ledger/ui/parts';
 import { triggerLightHaptic } from '@/utils/feedback';
+import { copyFill } from '@/i18n/source';
 
 /** 一格多宽 */
 const STEP = 23;
 
-export function Ruler({ values, value, onChange, onMoving, needle, label, ptr = 62, big = (v) => v % 15 === 0, text = (v) => `${v} 分钟` }: {
+export function Ruler({ values, value, onChange, onMoving, needle, label, ptr = 62, big = (v) => v % 15 === 0, text = (v) => copyFill('{0} 分钟', v) }: {
   /** 每一格的值，从小到大 */
   values: readonly number[];
   value: number;

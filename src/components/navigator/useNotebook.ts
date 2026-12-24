@@ -22,7 +22,7 @@ import type { NavigatorActionRow, NavigatorMemo, NavigatorPreset, ProfileBlockMe
 
 export type MemoFilter = 'all' | 'pinned' | 'topic' | 'archived';
 
-/** 约定此刻的状态写法（记事本「约好的事」） */
+/** 约定此刻的状态写法（记事本「约好的事」） @copy */
 export function promiseStatusLabel(m: PromiseMemo): string {
   const state = m.promiseState ?? 'waiting';
   if (state === 'asked') return '问过了';
@@ -36,7 +36,7 @@ const shortDay = (day: string): string => {
   const [y, m, d] = day.split('-');
   return y && y !== String(new Date().getFullYear()) ? `${y.slice(2)}-${m}-${d}` : `${m}-${d}`;
 };
-/** 这一块最后是谁、哪天、按什么改的 */
+/** 这一块最后是谁、哪天、按什么改的 @copy */
 export const metaTagText = (meta: ProfileBlockMeta | undefined, stale = false): string => {
   if (!meta) return '';
   // 近况超过 30 天没更新：标一句，它整理时会按新材料重写或清掉
@@ -45,6 +45,7 @@ export const metaTagText = (meta: ProfileBlockMeta | undefined, stale = false): 
   return `AI · ${shortDay(meta.day)}${meta.from === 'records' ? ' · 来自记录' : meta.from === 'chat' ? ' · 来自聊天' : ''}${tail}`;
 };
 
+// @copy
 export function useNotebook(isOpen: boolean) {
   // 画像分五块；每块的来历 / 锁 / 现在整理一次
   const [profile, setProfile] = useState<ProfileBlocks>({});

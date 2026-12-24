@@ -10,6 +10,7 @@ export interface StatusPreset {
   label: string;
 }
 
+// @copy
 export const STATUS_PRESETS: readonly StatusPreset[] = [
   { id: 'focus', emoji: '🎯', label: '专注中' },
   { id: 'study', emoji: '📘', label: '在学习' },
@@ -46,7 +47,7 @@ export function liveStatus(s: ProfileStatus | undefined | null, now = Date.now()
   return statusPreset(s.id) ?? null;
 }
 
-/** 设了多久：刚刚 / N 分钟前 / N 小时前 */
+/** 设了多久：刚刚 / N 分钟前 / N 小时前 @copy */
 export function statusAgeText(s: ProfileStatus, now = Date.now()): string {
   const diff = Math.max(0, now - Date.parse(s.at));
   if (diff < 60_000) return '刚刚';

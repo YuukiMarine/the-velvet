@@ -96,6 +96,7 @@ async function run(): Promise<void> {
   }
 }
 
+// @copy
 async function writeOne(period: SummaryPeriod, start: string, end: string): Promise<void> {
   const store = useAppStore.getState();
   const req = await store.buildSummaryRequest(period, start, end);

@@ -1,4 +1,4 @@
-import { copyTable } from '@/i18n/core';
+import { copyName, copyTable, copyText } from '@/i18n/core';
 import type { MarkName } from '@/ui/marks';
 import type { AttributeId, Fortune } from '@/types';
 import { TAROT_REFLECTIONS } from './tarotReflections';
@@ -65,7 +65,7 @@ export const SUIT_META: Record<TarotSuit, {
 
 // ── 大阿卡纳 22 张 ──────────────────────────────────────────
 
-const RAW_MAJOR: RawTarotCard[] = [
+const RAW_MAJOR: RawTarotCard[] = copyTable([
   {
     id: 'fool', arcana: 'major', number: 0, roman: '0',
     name: '愚者', nameEn: 'The Fool',
@@ -440,7 +440,7 @@ const RAW_MAJOR: RawTarotCard[] = [
     },
     relatedAttribute: 'dexterity', accent: '#10B981',
   },
-];
+]);
 
 export const MAJOR_ARCANA: TarotCardData[] = RAW_MAJOR.map(attachReflection);
 
@@ -453,11 +453,13 @@ const RANK_NAMES: Record<number, string> = {
   11: 'Page', 12: 'Knight', 13: 'Queen', 14: 'King',
 };
 
-const RANK_NAMES_CN: Record<number, string> = {
-  1: 'A', 2: '二', 3: '三', 4: '四', 5: '五',
-  6: '六', 7: '七', 8: '八', 9: '九', 10: '十',
-  11: '侍从', 12: '骑士', 13: '王后', 14: '国王',
-};
+/** 56 张小牌的中文名（1 = A … 14 = 国王）：写全，主题包按整个名字换 */
+const MINOR_NAMES: Record<TarotSuit, readonly string[]> = copyTable({
+  wands: ['权杖A', '权杖二', '权杖三', '权杖四', '权杖五', '权杖六', '权杖七', '权杖八', '权杖九', '权杖十', '权杖侍从', '权杖骑士', '权杖王后', '权杖国王'],
+  cups: ['圣杯A', '圣杯二', '圣杯三', '圣杯四', '圣杯五', '圣杯六', '圣杯七', '圣杯八', '圣杯九', '圣杯十', '圣杯侍从', '圣杯骑士', '圣杯王后', '圣杯国王'],
+  swords: ['宝剑A', '宝剑二', '宝剑三', '宝剑四', '宝剑五', '宝剑六', '宝剑七', '宝剑八', '宝剑九', '宝剑十', '宝剑侍从', '宝剑骑士', '宝剑王后', '宝剑国王'],
+  pentacles: ['星币A', '星币二', '星币三', '星币四', '星币五', '星币六', '星币七', '星币八', '星币九', '星币十', '星币侍从', '星币骑士', '星币王后', '星币国王'],
+});
 
 interface MinorData {
   number: number;
@@ -468,7 +470,7 @@ interface MinorData {
 }
 
 // Wands — 权杖（火/胆量：激情、行动、冲突）
-const WANDS: MinorData[] = [
+const WANDS: MinorData[] = copyTable([
   { number: 1,  upKw: ['灵感', '火花', '起点'],      upMean: '一团全新的火在你手心燃起。', rvKw: ['拖延', '熄火'],       rvMean: '想做的事还没开始就被浇了冷水。' },
   { number: 2,  upKw: ['规划', '远眺'],              upMean: '站在高处看清下一步去哪。',   rvKw: ['犹豫', '范围不清'],   rvMean: '想要的太多，具体的一步迈不出。' },
   { number: 3,  upKw: ['扩张', '等船'],              upMean: '你撒出去的已经在回来的路上。', rvKw: ['延迟', '受阻'],       rvMean: '船没回来，但其实还没到时间。' },
@@ -483,10 +485,10 @@ const WANDS: MinorData[] = [
   { number: 12, upKw: ['行动派', '冲刺'],            upMean: '不等想清楚就先上阵。',       rvKw: ['鲁莽', '半途而废'],   rvMean: '冲出去之后发现方向不对。' },
   { number: 13, upKw: ['热情的领袖', '自信'],        upMean: '你是人群中那团发光的火。',   rvKw: ['独断', '虚荣'],       rvMean: '光太强反而让旁边的人不敢靠近。' },
   { number: 14, upKw: ['远见', '愿景'],              upMean: '你已看到很远，带着别人一起走。', rvKw: ['专横', '急躁'],     rvMean: '看得远但等不了他人。' },
-];
+]);
 
 // Cups — 圣杯（水/温柔：情感、关系、直觉）
-const CUPS: MinorData[] = [
+const CUPS: MinorData[] = copyTable([
   { number: 1,  upKw: ['情感萌芽', '新关系'],         upMean: '一份新情感或创造正在涌出。', rvKw: ['情感堵塞', '错失'],    rvMean: '杯子满了但没人举起它。' },
   { number: 2,  upKw: ['连结', '相互'],               upMean: '对等的两方互相给予。',       rvKw: ['失衡', '误解'],        rvMean: '一方给得多，一方没接住。' },
   { number: 3,  upKw: ['共庆', '朋友'],               upMean: '和值得的人一起高兴。',       rvKw: ['社交疲惫', '闹翻'],    rvMean: '热闹背后有疲惫或裂缝。' },
@@ -501,10 +503,10 @@ const CUPS: MinorData[] = [
   { number: 12, upKw: ['浪漫', '追求'],               upMean: '带着真心去追一件事/一个人。', rvKw: ['空想', '不切实'],      rvMean: '只说不做的骑士。' },
   { number: 13, upKw: ['共情', '成熟关怀'],           upMean: '你温柔但不失自己。',         rvKw: ['情绪操控', '耗尽'],    rvMean: '付出太多，反被拖垮。' },
   { number: 14, upKw: ['心智的掌控', '情感的王'],     upMean: '既温柔又有边界，不被情绪推走。', rvKw: ['喜怒无常', '情绪操控'], rvMean: '情绪失了缰，要么翻脸，要么拿感情拿捏人。' },
-];
+]);
 
 // Swords — 宝剑（风/知识：思考、冲突、真理）
-const SWORDS: MinorData[] = [
+const SWORDS: MinorData[] = copyTable([
   { number: 1,  upKw: ['清晰', '洞见'],               upMean: '一把新的剑出鞘，看清楚了。', rvKw: ['混乱', '犹豫'],        rvMean: '想法很多但没有一把是锋利的。' },
   { number: 2,  upKw: ['僵局', '蒙眼选择'],           upMean: '你选择不看，以维持平衡。',   rvKw: ['犹豫不决', '信息过载'], rvMean: '两边都不敢放，越想越乱，僵局比你以为的更深。' },
   { number: 3,  upKw: ['心碎', '痛的真相'],           upMean: '疼，但是清醒。',             rvKw: ['复原', '释怀'],        rvMean: '剑还在但已不深入。' },
@@ -519,10 +521,10 @@ const SWORDS: MinorData[] = [
   { number: 12, upKw: ['果断', '冲锋'],               upMean: '想到就杀出去。',             rvKw: ['鲁莽', '后果反噬'],    rvMean: '冲得太快会扎到自己。' },
   { number: 13, upKw: ['理性', '独立判断'],           upMean: '不被情绪带偏的那种清醒。',   rvKw: ['苛刻', '冷酷'],        rvMean: '清醒是武器，但今天对自己也收一点。' },
   { number: 14, upKw: ['公正', '智者'],               upMean: '让理性为你服务而非奴役你。', rvKw: ['独裁', '傲慢'],        rvMean: '理性过度成了自我神化。' },
-];
+]);
 
 // Pentacles — 星币（地/灵巧：物质、实际、身体）
-const PENTACLES: MinorData[] = [
+const PENTACLES: MinorData[] = copyTable([
   { number: 1,  upKw: ['机会落地', '实物开始'],       upMean: '一个实在的机会放到了你手里。', rvKw: ['错失机会', '浪费'],  rvMean: '机会来过，你没接住。' },
   { number: 2,  upKw: ['平衡两件事', '灵活'],         upMean: '同时处理两件事的节奏感。',   rvKw: ['手忙脚乱', '顾此失彼'], rvMean: '球掉了一个。' },
   { number: 3,  upKw: ['协作', '工艺'],               upMean: '和别人一起把事做扎实。',     rvKw: ['分工不清', '草率'],    rvMean: '细节没对齐，返工警告。' },
@@ -537,7 +539,7 @@ const PENTACLES: MinorData[] = [
   { number: 12, upKw: ['踏实', '不紧不慢'],           upMean: '慢慢来比较快。',             rvKw: ['迟滞', '过度谨慎'],    rvMean: '慢到别人都绕过你了。' },
   { number: 13, upKw: ['务实温暖', '生活家'],         upMean: '把日子过得精致而真实。',     rvKw: ['过度操劳', '物欲'],    rvMean: '操持太多忘记享受。' },
   { number: 14, upKw: ['富足的守护者', '稳'],         upMean: '资源在手，别人也因你受益。', rvKw: ['吝啬', '功利'],        rvMean: '再多也不肯流出的守财奴。' },
-];
+]);
 
 function buildMinors(suit: TarotSuit, data: MinorData[]): TarotCardData[] {
   const meta = SUIT_META[suit];
@@ -546,7 +548,7 @@ function buildMinors(suit: TarotSuit, data: MinorData[]): TarotCardData[] {
     arcana: 'minor' as TarotArcana,
     number: d.number,
     suit,
-    name: `${meta.name}${RANK_NAMES_CN[d.number]}`,
+    name: MINOR_NAMES[suit][d.number - 1],
     nameEn: `${RANK_NAMES[d.number]} of ${suit.charAt(0).toUpperCase()}${suit.slice(1)}`,
     upright:  { keywords: d.upKw, meaning: d.upMean },
     reversed: { keywords: d.rvKw, meaning: d.rvMean },
@@ -596,6 +598,15 @@ export const PERIOD_LABELS: Record<LongReadingPeriod, { label: string; hint: str
 });
 
 // ── 工具函数 ────────────────────────────────────────────────
+
+/** 给人看的牌名。助手跟你聊到牌时也用这个叫法，才对得上屏幕上的字；存进记录的牌用 id 或表里的原字，不走这里 */
+export const cardNameOf = (card: Pick<TarotCardData, 'name'>): string => copyName(card.name);
+
+/** 给人看的牌义（关键词、一句牌意、写给客人的话）：显示的这一刻才查文案表 */
+export const meaningOf = (card: Pick<TarotCardData, 'upright' | 'reversed'>, orientation: TarotOrientation): TarotMeaning => {
+  const m = card[orientation];
+  return { keywords: m.keywords.map((k) => copyText(k)), meaning: copyText(m.meaning), reflection: copyText(m.reflection) };
+};
 
 /** 随机抽 n 张不同的牌，可选限定集合 */
 export function drawRandomCards(n: number, pool: TarotCardData[] = ALL_TAROT): TarotCardData[] {

@@ -78,8 +78,10 @@
       <ul>
         <li>功能、流程，页面里东西的先后</li>
         <li>手机桌面上的图标和名字</li>
-        <li>AI 的提示词和它写的回信</li>
-        <li>你已经写下的内容，成就和技能的名字</li>
+        <li>AI 的提示词、助手的人格设定，还有它写的回信</li>
+        <li>你写下的内容，和你自己起的名字</li>
+        <li>发给组织、同伴设备上的字</li>
+        <li>「关于」里作者的名字</li>
       </ul>
     </div>
   </div>
@@ -281,7 +283,7 @@
 <tr><td>单个字体</td><td>8 MB</td></tr>
 <tr><td>单段音效</td><td>1.5 MB</td></tr>
 <tr><td>单条文案</td><td>400 字</td></tr>
-<tr><td>文案条数</td><td>6000 条</td></tr>
+<tr><td>文案条数</td><td>20000 条</td></tr>
 </tbody></table></div><!-- /auto -->
 <h3>图</h3>
 <ul>
@@ -335,6 +337,7 @@
 <p>有三层，从大到小。能用上一层解决的，就不用往下走。</p>
 <h3>第一层：专有名词</h3>
 <p><code>copy.terms</code> 改一处，整个界面跟着改。把 <code>shadow</code> 写成「夜雾」，「逆影战场」就会变成「夜雾战场」。最多 24 个字。</p>
+<p>AI 回话时也会跟着叫新名字：App 会在发给它的话里附一句「逆影现在叫夜雾」。为了不让人借名字往里塞别的话，附的只有 12 个汉字以内、不带标点和引号的名字。</p>
 <!-- auto:terms --><div class="scroll"><table><thead><tr><th scope="col">id</th><th scope="col">原来叫</th><th scope="col">是什么</th></tr></thead><tbody>
 <tr><td><code>app.name</code></td><td>靛蓝色房间</td><td>App 名</td></tr>
 <tr><td><code>app.latin</code></td><td>THE VELVET</td><td>App 名下面的拉丁小字</td></tr>
@@ -1039,6 +1042,14 @@
   "今年已经亮了 {0} 盏灯": "今年挂了 {0} 盏灯笼"
 }</code></pre>
 <p>全部原句在 <a href="strings.json">strings.json</a>，按页面分好了组。<code>{0}</code>、<code>{1}</code> 是会变的数字和名字，一个都不能少。</p>
+<p>清单上不只有页面上的字。报错、系统提醒、战斗里的话、塔罗的牌名和牌义、自带的成就和技能、助手的卡片和回执、导出的文件，还有 RANK、STATUS 这类英文大字，都在里面，一共九千多句。写的时候留意几点：</p>
+<ul>
+  <li>别比原文长太多。最多是原文的 5 倍，短的最多 40 个字，超了那一条不收。</li>
+  <li>句子里有「知识、胆量、灵巧、温柔、魅力」的，把那个词留着。App 靠它填上每个人给属性起的名字。</li>
+  <li>内置人格、塔罗牌、写总结的那几位，名字会写进给 AI 的话里，规矩和上面一样：12 个汉字以内，不带标点和引号。不合的照旧显示原名。</li>
+  <li>App 自己记下的话，像「成就解锁: 知识学者」「亲密度到达 Lv.3」，只在显示时换。存着的还是原句，停用主题包就变回来。</li>
+  <li>日期和星期跟着界面语言走，不用写。</li>
+</ul>
 <p class="soft">原句以后可能会改，改了那一条就不再生效，别的不受影响。专有名词和 id 不会改。</p>
 
 <h2 id="folder">在电脑上做</h2>
@@ -1092,12 +1103,23 @@ npm run theme:pack -- my-pack</code></pre>
   <li>界面里的灰、圆角、阴影用 Tailwind 原来的类，<code>bg-white</code>、<code>text-gray-500</code>、<code>rounded-xl</code>，它们已经接上主题包了。主色用 <code>bg-primary</code>、<code>text-primary</code>。</li>
   <li>弹窗用 <code>SheetModal</code>、<code>ConfirmDialog</code>、<code>ActionSheet</code>，表单用 <code>src/ui/dialog/parts.tsx</code> 里那几件，换皮时会一起变。</li>
   <li>庆祝类的演出用 <code>inSlot('celebrate', 组件)</code>、战斗画面用 <code>inSlot('battle', 组件)</code> 包一层，主题包就能单独给它换画法。</li>
-  <li>JSX 里直接写中文就行，构建时会自动接上换词。JSX 之外拼出来的字，放进 <code>src/i18n/zh-CN.ts</code>，用 <code>t('键')</code> 取。</li>
+  <li><code>.tsx</code> 里直接写中文就行，构建时会自动接上换词。先存进变量、常量表、小函数再拿去显示的，也接得上。</li>
+  <li><code>.ts</code> 里给人看的字，在那个函数或常量表前面写一行注释 <code>// @copy</code>。里面有几句要留原样的（发给 AI 的、存进库的），在那一句前面写 <code>/* @keep */</code>。</li>
+  <li>同一个变量又拿来显示、又拿来比较，构建会停下来，指出是哪一行。比较请改用 id 或标志位，不要认字。</li>
+  <li>句子里夹着别处来的名字，用 <code>copyFill('删除「{0}」？', name)</code>。别把用户写的字送进 <code>copyText</code>。</li>
   <li>想把自己的包做进安装包：<code>npm run theme:pack -- 文件夹 --builtin</code>，再到 <code>src/themepack/builtin/index.ts</code> 登记一行。</li>
 </ul>
 
 <h2 id="lang">加一门语言</h2>
-<p>换词和翻译走的是同一条路：主题包给的词优先，其次是当前语言，最后是中文。英文开了个头，在 <code>src/i18n/en.ts</code>，键和 <code>zh-CN.ts</code> 一一对应，缺的会退回中文。网页版加 <code>?lang=en</code> 可以预览。</p>
+<p>换词和翻译走的是同一条路：主题包给的词优先，其次是当前语言，最后是中文。一门语言两个文件，缺的会退回中文：</p>
+<ul>
+  <li><code>src/i18n/en.ts</code> 按 id 译，键和 <code>zh-CN.ts</code> 一一对应。</li>
+  <li><code>src/i18n/en.source.ts</code> 按原句译，键就是源码里的中文。</li>
+</ul>
+<p>还差哪些，跑一下就知道。后面跟一段路径，就只列那一块：</p>
+<pre><code>npm run -s i18n:todo > todo.json
+npm run -s i18n:todo -- pages/Ledger > ledger.json</code></pre>
+<p>网页版加 <code>?lang=en</code> 可以预览。英文现在只开了个头。</p>
 <p>数量要变形的写成 <code>{n, plural, one{# day} other{# days}}</code>，专有名词写成 <code>{@shadow}</code>。设置里还没有语言开关，等翻得差不多了再放出来。</p>
 
 </main>

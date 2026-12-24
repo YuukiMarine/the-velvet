@@ -40,7 +40,7 @@
 .m4-row { position: relative; display: block; width: 100%; height: calc(var(--u) * 54); padding: 0; background: none; border: 0; text-align: left; transition: height .16s cubic-bezier(.85, 0, .15, 1); animation: m4-in .3s calc(.06s + var(--i) * .026s) cubic-bezier(.16, 1, .3, 1) both; }
 .m4-in { position: absolute; left: calc(var(--u) * var(--x)); top: 50%; display: flex; align-items: baseline; white-space: nowrap; transform: translateY(-50%) rotate(var(--tilt)); transform-origin: 0 60%; }
 .m4-word { position: relative; font: 800 calc(var(--u) * var(--s))/1 "Velvet Yellow Display", "Velvet Serif SC", serif; letter-spacing: -.012em; transition: font-size .16s cubic-bezier(.85, 0, .15, 1); }
-.m4-name { position: relative; display: inline-flex; align-items: center; gap: 6px; margin-left: calc(var(--u) * 9); font-size: calc(var(--u) * 14.500); font-weight: 900; line-height: 1; }
+.m4-name { position: relative; display: inline-flex; align-items: center; gap: 6px; margin-left: calc(var(--u) * 9); font-size: calc(var(--u) * var(--n, 14.5)); font-weight: 900; line-height: 1; } .m4-name[data-two] { top: calc(var(--u) * -12); }
 .m4-row[data-tone="ink"] { color: #1c050c; }
 .m4-row[data-tone="ink"] .m4-word { text-shadow: 1px 0 0 rgba(0, 190, 255, .75), -1px 0 0 rgba(255, 0, 90, .6); }
 .m4-row[data-tone="sun"] { color: var(--p4-neon, #ffee00); }
@@ -49,7 +49,7 @@
 .m4-row[data-on] { height: calc(var(--u) * 92); z-index: 3; color: var(--p4-neon, #ffee00); }
 .m4-row[data-on] .m4-in { left: calc(var(--u) * (var(--x) - 26)); }
 .m4-row[data-on] .m4-word { font-size: calc(var(--u) * var(--b, 82)); text-shadow: calc(var(--u) * 3) calc(var(--u) * 3) 0 rgba(0, 60, 110, .5), 2px 0 0 #ff2bd6, -2px 0 0 #00e5ff; }
-.m4-row[data-on] .m4-name { position: absolute; right: 0; top: calc(100% - var(--u) * 9); margin: 0; padding: 4px 11px; border-radius: 99px; background: #22070f; color: var(--p4-neon, #ffee00); font-size: calc(var(--u) * 15); text-shadow: none; }
+.m4-row[data-on] .m4-name { position: absolute; right: 0; top: calc(100% - var(--u) * 9); margin: 0; padding: 4px 11px; border-radius: 99px; background: #22070f; color: var(--p4-neon, #ffee00); font-size: calc(var(--u) * var(--n, 15)); text-shadow: none; }
 /* 选中项身后从左边甩出来的一片天，和字头那块反色 */
 .m4-slip { position: absolute; left: calc(var(--u) * -14); top: 6%; width: calc(var(--u) * 460); height: 88%; overflow: hidden; clip-path: polygon(2% 0, 100% 0, 98% 100%, 0 100%); animation: m4-slip .2s cubic-bezier(.16, 1, .3, 1) both; transform-origin: 0 50%; }
 .m4-slip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 62%; filter: saturate(1.5) hue-rotate(-14deg) brightness(1.06); }

@@ -60,6 +60,8 @@ import { runCardAction, undoCardAction, useActionRow, hydrateAction, canUndo } f
 import { useCalendarCapabilities, addTodoToCalendar, maybeAutoCalendar, type TodoLike } from '@/utils/nativeCalendar';
 import type { PreparedImage } from '@/utils/activityImages';
 import { useTrialStore } from '@/utils/trialRun';
+import { copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 
 /** 从聊天里开的记账表（第 38 批 t）：第一次用到才加载 */
 const LedgerCardSheets = lazy(() => import('./LedgerCardSheets'));
@@ -412,7 +414,7 @@ export const NavigatorWindow = () => {
       const app = useAppStore.getState();
       const cur = app.battleState;
       if (!cur?.pendingCatLetter) return; // 已被其他实例投递
-      useNavigatorStore.getState().pushCat(`逆影战场·败因复盘\n${cur.pendingCatLetter.text}`);
+      useNavigatorStore.getState().pushCat(`${copyText('逆影战场·败因复盘')}\n${cur.pendingCatLetter.text}`);
       void app.saveBattleState({ ...cur, pendingCatLetter: undefined });
     }, 2200);
     return () => clearTimeout(t);
@@ -502,7 +504,7 @@ export const NavigatorWindow = () => {
       const after = cardTodoLike(draft);
       if (after) void maybeAutoCalendar(after, prevTodo ? { title: prevTodo.title, deadline: prevTodo.deadline, deadlineTime: prevTodo.deadlineTime } : null);
     } catch (e) {
-      nav.pushCat(e instanceof Error ? `没记上：${e.message}` : '没记上，稍后再试一次。');
+      nav.pushCat(e instanceof Error ? copyFill('没记上：{0}', e.message) : copyText('没记上，稍后再试一次。'));
     } finally {
       setBusyCardId(null);
     }
@@ -594,7 +596,7 @@ export const NavigatorWindow = () => {
     nav.updateCard(m.id, { cardStatus: 'done' });
     const { settings, setLedgerJump } = useAppStore.getState();
     if (getAssistantAIConfig(settings) && recordsLevelOf(settings) !== 'off') {
-      nav.userSend(from ? `从 ${Number(from.slice(5, 7))} 月 ${Number(from.slice(8))} 号到现在，钱都花在哪了？` : '这个月的钱都花在哪了？');
+      nav.userSend(from ? copyFill('从 {0} 月 {1} 号到现在，钱都花在哪了？', Number(from.slice(5, 7)), Number(from.slice(8))) : copyText('这个月的钱都花在哪了？'));
       return;
     }
     setLedgerJump('stats');

@@ -6,7 +6,8 @@
  * 日期键一律是本地时区的 YYYY-MM-DD（与 toLocalDateKey 同口径）。
  */
 
-const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'] as const;
+// @copy
+const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 
 /** YYYY-MM-DD → 本地零点的 Date（不能用 new Date('YYYY-MM-DD')：那是 UTC 零点，西半球会差一天） */
 export function dateOfKey(key: string): Date {
@@ -32,22 +33,22 @@ export function daysBetween(a: string, b: string): number {
   return Math.round((Date.UTC(db.getFullYear(), db.getMonth(), db.getDate()) - Date.UTC(da.getFullYear(), da.getMonth(), da.getDate())) / 86400_000);
 }
 
-export const weekdayCN = (key: string): string => `周${WEEKDAYS[dateOfKey(key).getDay()]}`;
+export const weekdayCN = (key: string): string => WEEKDAYS[dateOfKey(key).getDay()];
 
-/** 「10月1日」 */
+/** 「10月1日」 @copy */
 export const mdCN = (key: string): string => {
   const d = dateOfKey(key);
   return `${d.getMonth() + 1}月${d.getDate()}日`;
 };
 
-/** 「10月1日（周三）」；跨年时带年份「2027年1月3日（周日）」 */
+/** 「10月1日（周三）」；跨年时带年份「2027年1月3日（周日）」 @copy */
 export function dayLabelCN(key: string, todayKey?: string): string {
   const d = dateOfKey(key);
   const withYear = todayKey ? dateOfKey(todayKey).getFullYear() !== d.getFullYear() : false;
   return `${withYear ? `${d.getFullYear()}年` : ''}${mdCN(key)}（${weekdayCN(key)}）`;
 }
 
-/** 相对今天的说法：今天 / 昨天 / 前天 / N 天前 / 明天 / 后天 / N 天后 */
+/** 相对今天的说法：今天 / 昨天 / 前天 / N 天前 / 明天 / 后天 / N 天后 @copy */
 export function relativeDayCN(key: string, todayKey: string): string {
   const n = daysBetween(todayKey, key);
   if (n === 0) return '今天';
@@ -65,7 +66,7 @@ export function relativeDayCN(key: string, todayKey: string): string {
 export function deadlineLabelCN(deadline: string, todayKey: string, time?: string): string {
   const rel = relativeDayCN(deadline, todayKey);
   const t = time ? ` ${time}` : '';
-  return rel === '今天' ? `今天${t}` : `${rel}${t}（${shortMD(deadline)} ${weekdayCN(deadline)}）`;
+  return deadline === todayKey ? `${rel}${t}` : `${rel}${t}（${shortMD(deadline)} ${weekdayCN(deadline)}）`;
 }
 
 /** 「M/D」短写（记忆注入行用） */

@@ -72,9 +72,9 @@ export function PactTodoTag({ todo }: { todo: Todo }) {
 export function PactPartnerTag({ partnerId }: { partnerId: string }) {
   const pact = useCloudSocialStore(s => s.pacts.find(p => isPactLive(p) && (p.fromId === partnerId || p.toId === partnerId)));
   if (!pact) return null;
-  const { text, tone } = pactStatusWith(pact, partnerId, toLocalDateKey());
+  const { text, tone, plain } = pactStatusWith(pact, partnerId, toLocalDateKey());
   // 「催你了」「已同步」自己就说得清；其余带上「一起进步」前缀，免得在卡上看不出是哪件事
-  const label = text === 'Ta 催你了' || text === '今天已同步' ? text : `一起进步 · ${text}`;
+  const label = plain ? text : `一起进步 · ${text}`;
   return <TagShell tone={tone} seed={pact.status === 'pending' ? 5 : 6}>{label}</TagShell>;
 }
 

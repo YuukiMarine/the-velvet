@@ -32,7 +32,7 @@ export function weekKeyOf(date: Date): string {
   return `${y}-${m}-${dd}`;
 }
 
-// ── 小影命名池（本地零 AI；按属性向分池） ───────────────────
+// ── 小影命名池（本地零 AI；按属性向分池） ─────────────────── @copy
 const MOB_NAMES: Record<AttributeId, string[]> = {
   knowledge: ['迷惘的书影', '诡辩之影', '空谈的低语', '故纸堆的怨念'],
   guts: ['退缩的暗块', '虚张的咆哮', '怯懦的巨腕', '色厉内荏之影'],
@@ -40,6 +40,7 @@ const MOB_NAMES: Record<AttributeId, string[]> = {
   kindness: ['刻薄的荆棘', '冷漠的雾团', '尖刺的拥抱', '苛责之影'],
   charm: ['孤僻的背影', '聒噪的假面', '谄媚的空壳', '冷场之影'],
 };
+// @copy
 const ELITE_NAMES: Record<AttributeId, string[]> = {
   knowledge: ['僵化的执典者', '傲慢的审阅者'],
   guts: ['迟疑的巨像', '战栗的看守'],
@@ -78,7 +79,7 @@ export function rollMobSpec(level: number, tier: 'mob' | 'elite', rng: () => num
   };
 }
 
-// ── 金色回响 · 稀有影（批5 §5.5）────────────────────────────
+// ── 金色回响 · 稀有影（批5 §5.5）──────────────────────────── @copy
 const GOLDEN_NAMES = ['金色的回响', '镀金之影', '黄昏的余晖', '溢光的富者'];
 
 export function rollGoldenSpec(level: number, rng: () => number): MobSpec {
@@ -247,7 +248,7 @@ export function absoluteFloor(stratum: TowerStratum, floor: number): number {
   return stratum.baseFloor + floor;
 }
 
-/** 迁移：存量单只 Shadow → 同级区层（保留 boss 本体；区层名用模板，AI 名后置） */
+/** 迁移：存量单只 Shadow → 同级区层（保留 boss 本体；区层名用模板，AI 名后置） @copy */
 export function migrationStratumName(shadowName: string): { name: string; description: string } {
   return {
     name: `${shadowName.slice(0, 6)}之域`,
@@ -260,6 +261,7 @@ export function migrationStratumName(shadowName: string): { name: string; descri
  * （旧状态写回滚 / 同步 / 存档损坏），奖励屏与档案只剩区层可依——用区层名与等级拼一个占位本体，
  * 让「领取奖励」照常能领、档案照常有记录，而不是按钮静默无反应把人卡死。
  * 只在主塔区层未通关时用（已通关 = 领过奖了，status 该直接修回 idle）。
+ * @copy
  */
 export function orphanBossOf(stratum: TowerStratum | null | undefined): Pick<Shadow, 'name' | 'level' | 'createdAt' | 'description'> | null {
   if (!stratum || stratum.status === 'cleared' || stratum.abyssRing || stratum.revisit) return null;
@@ -310,6 +312,7 @@ export function buildFinalStratum(seed: FinalStratumSeed): TowerStratum {
 // 零 AI（旧层的心魔早已入档，不该再生成一只新的去占档案），地图照常掷。
 // 数值走该等级的原表；通关只给 SP 与战利品，不推进度、不加 HP 上限、不入档案。
 
+// @copy
 const REVISIT_LINES = [
   '你回来了。这里已经没有你要的东西了。',
   '重走一遍旧路，是想确认什么？',
@@ -336,6 +339,7 @@ export interface RevisitSeed {
   memoryEcho?: boolean;
 }
 
+// @copy
 export function buildRevisitStratum(seed: RevisitSeed): { stratum: TowerStratum; boss: Shadow } {
   const rng = seed.rng ?? Math.random;
   const { nodes, floors } = generateStratumNodes({
@@ -380,11 +384,13 @@ export function buildRevisitStratum(seed: RevisitSeed): { stratum: TowerStratum;
 // Lv5 通关后解锁的无尽环域：每环 = 5 层直线小图（战斗×2-3 + 事件/回响/月匣 + 顶端守卫）。
 // 零 AI 即时生成；守卫 HP +5%/环、词缀 1→4 条 cap；无月相加深；通关不锁日（同晚可连环）。
 
+// @copy
 const ABYSS_GUARD_NAMES = [
   '无貌的巡廊者', '底部的凝视', '回声之壁', '褪色的门扉',
   '静默的秤', '逆写的碑文', '不眠的灯座', '深处的合唱',
 ];
 
+// @copy
 const ABYSS_GUARD_LINES = [
   '再往下，连月光都要迷路了。',
   '你一路带下来的每一声喘息，我都听见了。',
@@ -451,7 +457,7 @@ export function generateAbyssNodes(ring: number, rng: () => number, eventPoolIds
   return nodes;
 }
 
-/** 深渊环 + 守卫（零 AI）：环 = TowerStratum(abyssRing)；守卫 = shadows 单例（Lv5 档、无二形态） */
+/** 深渊环 + 守卫（零 AI）：环 = TowerStratum(abyssRing)；守卫 = shadows 单例（Lv5 档、无二形态） @copy */
 export function buildAbyssRing(seed: AbyssRingSeed): { stratum: TowerStratum; guard: Shadow } {
   const rng = seed.rng ?? Math.random;
   const { ring } = seed;

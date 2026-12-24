@@ -214,6 +214,7 @@ async function* streamSSE(req: ChatReq, signal?: AbortSignal): AsyncGenerator<st
 
 // ── 离线兜底 ─────────────────────────────────────────────────────
 
+// @copy
 function offlineReply(ctx: CounselContext, opts: { greeting?: boolean } = {}): string {
   if (opts.greeting || ctx.messages.length === 0) {
     // 离线开场：一两句温柔的问候
@@ -293,6 +294,7 @@ export async function* streamCounselReply(
     opts.onFallback?.('connect-error', err instanceof Error ? err : new Error(String(err)));
     // 第 4 轮：已经说出口一半了就到此为止——再接一段离线模板，等于同一句话换两副嗓子说
     if (yielded > 0) return;
+    // @copy
     yield '\n\n（网络似乎没接通——我再凭感觉陪你说两句：）\n\n';
     const reply = offlineReply(ctx, opts);
     yield reply;
@@ -366,6 +368,7 @@ function trimSummary(raw: string): string {
   return primary + '…';
 }
 
+// @copy
 export function summarizeCounselOffline(messages: CounselMessage[]): string {
   const userMsgs = messages.filter(m => m.role === 'user');
   if (userMsgs.length === 0) return '（这次谏言暂无可归档的内容。）';

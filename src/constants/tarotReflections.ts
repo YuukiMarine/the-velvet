@@ -14,15 +14,17 @@
  *
  * 键 = 牌 id（tarot.ts 的 id 口径：大阿卡纳英文 slug，小阿卡纳 `${suit}_${number}`）。
  */
+import { copyTable } from '@/i18n/core';
+
 export interface TarotReflection {
   upright: string;
   reversed: string;
 }
 
-export const TAROT_REFLECTIONS: Record<string, TarotReflection> = {
+export const TAROT_REFLECTIONS: Record<string, TarotReflection> = copyTable({
   // ── 大阿卡纳 ──────────────────────────────────────────────
   fool: {
-    upright: '有个念头， 理由讲不清，却一直放不下。它没有地图，也许正因为无所适从，才应立刻出发。',
+    upright: '有个念头，理由讲不清，却一直放不下。它没有地图，也许正因为无所适从，才应立刻出发。',
     reversed: '是不是在某件事的门口站了很久，一会儿嫌自己太慢，一会儿又怕太快？两种都不是答案，先看清脚下的路通往何方。',
   },
   magician: {
@@ -341,4 +343,4 @@ export const TAROT_REFLECTIONS: Record<string, TarotReflection> = {
     upright: '非常稳定，决定和承诺都站得住。',
     reversed: '是不是最近太计较得失？可以大方一点。',
   },
-};
+});

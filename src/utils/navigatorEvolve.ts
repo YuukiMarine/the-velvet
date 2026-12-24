@@ -11,7 +11,7 @@ import { db } from '@/db';
 import { toLocalDateKey } from '@/store';
 import { chatComplete, getAIConfig } from '@/utils/aiClient';
 import { personaWithExamples } from '@/constants/navigatorPresets';
-import { dayLabelCN, daysBetween, shortMD } from '@/utils/navigatorClock';
+import { daysBetween, mdCN, shortMD } from '@/utils/navigatorClock';
 import { togetherFacts } from '@/utils/navigatorBond';
 import { listDiaries, type DiaryEntry } from '@/utils/navigatorDiary';
 import type { NavigatorMemo, NavigatorPreset, Settings } from '@/types';
@@ -62,11 +62,12 @@ const extract = (raw: string): Record<string, unknown> | null => {
   try { return JSON.parse(t.slice(a, b + 1)) as Record<string, unknown>; } catch { return null; }
 };
 
+// @copy
 const basisText = (raw: unknown, todayKey: string): string => {
   const days = (Array.isArray(raw) ? raw : []).map((x) => String(x ?? '').trim()).filter((x) => /^\d{1,2}-\d{1,2}$/.test(x)).slice(0, 4);
   if (!days.length) return '';
   const year = todayKey.slice(0, 4);
-  const labels = days.map((d) => { const [m, dd] = d.split('-').map(Number); return dayLabelCN(`${year}-${String(m).padStart(2, '0')}-${String(dd).padStart(2, '0')}`, todayKey).replace(/（.*）/, ''); });
+  const labels = days.map((d) => { const [m, dd] = d.split('-').map(Number); return mdCN(`${year}-${String(m).padStart(2, '0')}-${String(dd).padStart(2, '0')}`); });
   return `据 ${labels.join('、')}的日记`;
 };
 

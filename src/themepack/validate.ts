@@ -31,6 +31,7 @@ const cleanText = (s: string): string =>
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)+$/;
 const VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
 const DATA_URL = /^data:([a-z0-9+.-]+\/[a-z0-9+.-]+);base64,([A-Za-z0-9+/]+={0,2})$/;
+// @copy
 const checkAsset = (value: unknown, mimes: string[], max: number): string | null => {
   if (typeof value !== 'string') return '要写成 data: 形式的内嵌素材';
   const head = value.slice(0, 64);
@@ -51,6 +52,7 @@ const checkAsset = (value: unknown, mimes: string[], max: number): string | null
   return null;
 };
 
+// @copy
 export const validatePack = (raw: unknown, opts: { builtin?: boolean; messages?: Record<string, string> } = {}): PackReport => {
   const errors: PackIssue[] = [], warnings: PackIssue[] = [];
   const err = (path: string, message: string) => { errors.push({ path, message }); };
@@ -214,13 +216,18 @@ export const validatePack = (raw: unknown, opts: { builtin?: boolean; messages?:
     const x = placeholdersOf(a), y = placeholdersOf(b);
     return x.join() === y.join() ? null : `占位符要和原文一致（${x.map((n) => `{${n}}`).join(' ') || '原文没有占位符'}）`;
   };
+  /** 两个字的按钮换成一整段：撑坏版面，也可能是想夹带别的话（有些句子会写进给 AI 的上下文） */
+  const tooLong = (a: string, b: string): string | null => {
+    const max = Math.max(40, a.length * 5);
+    return b.length > max ? `比原文长太多（这一句最多 ${max} 字）` : null;
+  };
   const terms = readCopy('terms', (k, v) => (!Object.prototype.hasOwnProperty.call(TERMS, k) ? '不认识的品牌词' : v.length > 24 ? '品牌词最多 24 字' : null));
   const messages = readCopy('messages', (k, v) => {
     if (!opts.messages) return null;
     const base = Object.prototype.hasOwnProperty.call(opts.messages, k) ? opts.messages[k] : undefined;
-    return base === undefined ? '不认识的文案 id' : samePlaceholders(base, v);
+    return base === undefined ? '不认识的文案 id' : samePlaceholders(base, v) ?? tooLong(base, v);
   });
-  const source = readCopy('source', samePlaceholders);
+  const source = readCopy('source', (k, v) => samePlaceholders(k, v) ?? tooLong(k, v));
 
   // ── 素材 ──
   const assetsRaw = objOf(raw.assets, 'assets');
@@ -265,7 +272,7 @@ export const validatePack = (raw: unknown, opts: { builtin?: boolean; messages?:
   };
 };
 
-/** 从文件文字读：大小、JSON、字段一路查下来 */
+/** 从文件文字读：大小、JSON、字段一路查下来 @copy */
 export const parsePack = (textBody: string, opts: { messages?: Record<string, string> } = {}): PackReport => {
   if (textBody.length > LIMITS.total) return { pack: null, errors: [{ path: '', message: `文件太大（上限 ${LIMITS.total / 1048576} MB）` }], warnings: [] };
   let raw: unknown;

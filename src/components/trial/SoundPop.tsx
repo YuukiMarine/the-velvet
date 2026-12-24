@@ -15,6 +15,8 @@ import { setTrialPrefs, useTrialStore } from '@/utils/trialRun';
 import { NOISE_NAMES, previewTrialSound, useTrialSound } from '@/utils/trialSound';
 import { isSystemMuted } from '@/utils/nativeAudio';
 import { Range } from '@/ui/components/Range';
+import { copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 
 const NOISE_ICONS: Record<TrialNoise, LkIconName> = { rain: 'rain', wind: 'wind', sea: 'sea', fire: 'fire' };
 
@@ -35,7 +37,7 @@ export function useSoundName(): string {
   useEffect(() => { if (sound?.kind === 'music') void listBgmTracks().then(setFresh); }, [sound]);
   if (!sound) return '';
   if (sound.kind === 'noise') return NOISE_NAMES[sound.id];
-  if (sound.id === TRIAL_MUSIC_ALL) return '全部歌';
+  if (sound.id === TRIAL_MUSIC_ALL) return copyText('全部歌');
   return (fresh ?? tracks)?.find((t) => t.id === sound.id)?.name ?? '';
 }
 
@@ -120,7 +122,7 @@ export function SoundPop({ open, onClose }: { open: boolean; onClose: () => void
             )}
             {n > 0 && (
               <div className="ts-list" role="group" aria-label="放哪首">
-                {n > 1 && row(TRIAL_MUSIC_ALL, '全部轮着放', `${n} 首`)}
+                {n > 1 && row(TRIAL_MUSIC_ALL, copyText('全部轮着放'), copyFill('{0} 首', n))}
                 {(tracks ?? []).map((t) => row(t.id, t.name, ''))}
               </div>
             )}

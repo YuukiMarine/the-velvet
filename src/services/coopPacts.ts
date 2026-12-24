@@ -87,6 +87,7 @@ const mapPact = (r: RecordModel, viewerId: string): CoopPact => {
   };
 };
 
+// @copy
 const requireMe = (): string => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
   const me = getUserId();
@@ -153,7 +154,7 @@ export interface CreatePactInput {
   today: string;
 }
 
-/** 发起约定：写一条 pending 记录，给对方发邀请 */
+/** 发起约定：写一条 pending 记录，给对方发邀请 @copy */
 export const createPact = async (input: CreatePactInput, existing: CoopPact[]): Promise<CoopPact> => {
   const me = requireMe();
   const to = input.toId.trim();
@@ -197,7 +198,7 @@ export const createPact = async (input: CreatePactInput, existing: CoopPact[]): 
   return pact;
 };
 
-/** 回应邀请：接受（不同目标时填自己的任务）/ 婉拒 */
+/** 回应邀请：接受（不同目标时填自己的任务）/ 婉拒 @copy */
 export const respondPact = async (
   pactId: string,
   accept: boolean,
@@ -235,7 +236,7 @@ export const setMyDone = async (pactId: string, day: string, done: boolean): Pro
   return mapPact(r, me);
 };
 
-/** 催一下：记下今天催过，给对方发消息 */
+/** 催一下：记下今天催过，给对方发消息 @copy */
 export const nudgePact = async (pactId: string, today: string): Promise<CoopPact> => {
   const me = requireMe();
   const cur = await fetchPact(pactId, me);

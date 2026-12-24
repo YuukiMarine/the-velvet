@@ -14,7 +14,7 @@ import { effectiveModelName } from '@/utils/aiProviders';
 import { renderMarkdown } from '@/utils/markdown';
 import { ThinkingCircle } from '@/components/astrology/ThinkingCircle';
 import { useThinkProgress } from '@/utils/thinkProgress';
-import { FAMILIAR_FACE_ICONS, NAVIGATOR_VOICE_ID, SUMMARY_FOLLOWUP_LIMIT, SUMMARY_FOLLOWUP_MAX_TOKENS, followUpsOf, isNavigatorVoice, visibleSummaryText, parseSummaryResult, summaryKindOf, annualWindowYear, annualTeaserYear, annualSummaryOf, isLocalRecap } from '@/utils/summaryAI';
+import { FAMILIAR_FACE_ICONS, NAVIGATOR_VOICE_ID, SUMMARY_FOLLOWUP_LIMIT, SUMMARY_FOLLOWUP_MAX_TOKENS, followUpsOf, isNavigatorVoice, visibleSummaryText, parseSummaryResult, summaryKindOf, annualWindowYear, annualTeaserYear, annualSummaryOf, isLocalRecap, voiceNameOf } from '@/utils/summaryAI';
 import { useNavigatorStore } from '@/store/navigator';
 import { archiveDraft, archiveRecap } from '@/utils/annualRun';
 import { freshUnreadSummary, markAnnualEntrySeen } from '@/utils/reportNotice';
@@ -24,7 +24,7 @@ import {
   SUMMARY_CONTINUE_LIMIT, type SummaryJob,
 } from '@/utils/summaryJobs';
 import { useWatchAIJob } from '@/utils/aiJobs';
-import { copyText, latinName } from '@/i18n/core';
+import { copyText, latinName, copyTable, dateLang } from '@/i18n/core';
 
 // 年终总结的几块（第 38 批 bb）：入口卡、归档卡、信纸。用到才下载；高度先占好，卡来了不跳
 const annual = () => import('@/components/annual/SummaryAnnual');
@@ -163,8 +163,8 @@ function ArchiveList({ summaries, onSelect, onDelete }: {
           <Suspense fallback={hold(104)}><AnnualKept summary={s} onRead={() => onSelect(s)} /></Suspense>
           <div className="mt-1.5 flex items-center gap-2 pl-1 text-xs">
             <span className="min-w-0 flex-1 truncate opacity-80">
-              {isLocalRecap(s) ? '只有开场，没有信' : <>{FAMILIAR_FACE_ICONS[s.promptPresetId] && <><Mark inline name={FAMILIAR_FACE_ICONS[s.promptPresetId]} /> </>}{s.promptPresetName}写的信</>}
-              {' · '}{new Date(s.createdAt).toLocaleDateString('zh-CN')}{followUpsOf(s).length > 0 ? ` · 追问 ${followUpsOf(s).length}` : ''}
+              {isLocalRecap(s) ? '只有开场，没有信' : <>{FAMILIAR_FACE_ICONS[s.promptPresetId] && <><Mark inline name={FAMILIAR_FACE_ICONS[s.promptPresetId]} /> </>}{voiceNameOf({ id: s.promptPresetId, name: s.promptPresetName })}写的信</>}
+              {' · '}{new Date(s.createdAt).toLocaleDateString(dateLang())}{followUpsOf(s).length > 0 ? ` · 追问 ${followUpsOf(s).length}` : ''}
             </span>
             <AltButton className="vf-sm" onClick={() => onDelete(s)}>删除</AltButton>
           </div>
@@ -181,9 +181,9 @@ function ArchiveList({ summaries, onSelect, onDelete }: {
             <div className="text-sm font-bold leading-snug">{s.label}</div>
             <div className="mt-1 flex flex-wrap gap-x-3 text-xs leading-relaxed opacity-80">
               <span>+{s.totalPoints} 点</span><span>{s.activityCount} 条记录</span>
-              <span>{FAMILIAR_FACE_ICONS[s.promptPresetId] && <><Mark inline name={FAMILIAR_FACE_ICONS[s.promptPresetId]} /> </>}{s.promptPresetName}</span>
+              <span>{FAMILIAR_FACE_ICONS[s.promptPresetId] && <><Mark inline name={FAMILIAR_FACE_ICONS[s.promptPresetId]} /> </>}{voiceNameOf({ id: s.promptPresetId, name: s.promptPresetName })}</span>
               {followUpsOf(s).length > 0 && <span>追问 {followUpsOf(s).length}</span>}
-              <span>{new Date(s.createdAt).toLocaleDateString('zh-CN')}</span>
+              <span>{new Date(s.createdAt).toLocaleDateString(dateLang())}</span>
             </div>
           </div>
           <div className="relative flex shrink-0 flex-col gap-2">
@@ -391,14 +391,14 @@ function StyleQuickSwitcher({ activeId, onPick, customPresets, navigatorName, de
   ].reduce<Array<{ id: string; name: string }>>((acc, p) => {
     if (familiarIds.has(p.id)) return acc;
     if (acc.some(x => x.id === p.id)) return acc;
-    acc.push({ id: p.id, name: p.name });
+    acc.push({ id: p.id, name: voiceNameOf(p) });
     return acc;
   }, []);
   const activeFamiliar = familiars.find(f => f.id === activeId);
 
   return (
     <Field
-      group label={activeFamiliar ? `当前风格 · ${activeFamiliar.name}` : '当前风格'}
+      group label={activeFamiliar ? `当前风格 · ${voiceNameOf(activeFamiliar)}` : '当前风格'}
       hint={<>
         {isNavigatorVoice(activeId)
           ? `由你现在的助手「${navigatorName}」来写：它平时的口吻，但是一封信（可以有标题和表格）；信不会进它的聊天记录`
@@ -408,7 +408,7 @@ function StyleQuickSwitcher({ activeId, onPick, customPresets, navigatorName, de
     >
       <Chips
         label="熟悉的人" value={activeId} onPick={onPick}
-        items={familiars.map(f => ({ value: f.id, label: <><span aria-hidden title={f.name}><Mark name={FAMILIAR_FACE_ICONS[f.id]} size={19} /></span><span className="sr-only">{f.name}</span></> }))}
+        items={familiars.map(f => ({ value: f.id, label: <><span aria-hidden title={voiceNameOf(f)}><Mark name={FAMILIAR_FACE_ICONS[f.id]} size={19} /></span><span className="sr-only">{voiceNameOf(f)}</span></> }))}
       />
       {/* 最前面一枚是「用当前助手的口吻写」（第 35 批 i） */}
       <Chips
@@ -565,21 +565,21 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
     return [
       { label: '总加点', value: src ? `+${src.totalPoints}` : '…' },
       { label: '记录数', value: src ? `${src.activityCount}` : '…' },
-      { label: '风格', value: j.req ? j.req.preset.name : (j.draft?.promptPresetName ?? '…') },
+      { label: '风格', value: j.req ? voiceNameOf(j.req.preset) : j.draft ? voiceNameOf({ id: j.draft.promptPresetId, name: j.draft.promptPresetName }) : '…' },
     ];
   };
 
   /** 标题条只放得下几个字：是哪一期写在正文第一行 */
   const title = (() => {
-    if (view === 'generate') return '成长总结';
-    if (view === 'archive') return '历史总结';
-    if (view === 'view') return selectedSummary ? { week: '周总结', month: '月总结', year: '年终总结' }[summaryKindOf(selectedSummary)] : '总结详情';
-    if (!job) return '总结预览';
-    if (job.status === 'preparing') return '正在整理';
-    if (job.status === 'thinking') return '正在读记录';
-    if (job.status === 'streaming') return '正在书写';
-    if (job.status === 'error') return '生成失败';
-    return '总结草稿';
+    if (view === 'generate') return copyText('成长总结');
+    if (view === 'archive') return copyText('历史总结');
+    if (view === 'view') return copyText(selectedSummary ? copyTable({ week: '周总结', month: '月总结', year: '年终总结' })[summaryKindOf(selectedSummary)] : '总结详情');
+    if (!job) return copyText('总结预览');
+    if (job.status === 'preparing') return copyText('正在整理');
+    if (job.status === 'thinking') return copyText('正在读记录');
+    if (job.status === 'streaming') return copyText('正在书写');
+    if (job.status === 'error') return copyText('生成失败');
+    return copyText('总结草稿');
   })();
 
   /** 手上有一份在写 / 没归档的，先回到它那里 */
@@ -612,7 +612,7 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
 
   return (
     <>
-      <SheetModal isOpen={isOpen} onClose={onClose} title={copyText(title)} ghost="REVIEW" footer={footer}>
+      <SheetModal isOpen={isOpen} onClose={onClose} title={title} ghost="REVIEW" footer={footer}>
         {/* 字色写在这一层：自定义主题的弹窗正文没有默认字色，夜间会成深底黑字。信里的小标题也换成面板上看得清的那支强调色（琥珀压浅黄太淡） */}
         <div key={view} ref={bodyRef} className={`text-gray-800 dark:text-gray-100 [&_.text-primary]:text-[color:var(--fk-on)] ${view === 'generate' ? 'space-y-5' : 'space-y-4'}`}>
 
@@ -660,7 +660,7 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
               <CheckRow
                 checked={settings.summaryIncludeSpecial === true} onChange={v => updateSettings({ summaryIncludeSpecial: v })}
                 title={'同时统计"特殊条目"'}
-                hint={settings.summaryIncludeSpecial === true && '包括：逆影战场击破、本周目标、逆流、升级 / 成就 / 技能解锁 等。 同伴（带"同伴"标签的条目）始终会被统计。'}
+                hint={settings.summaryIncludeSpecial === true && '包括：逆影战场击破、本周目标、逆流、升级 / 成就 / 技能解锁等。同伴（带"同伴"标签的条目）始终会被统计。'}
               />
             </div>
           </>}
@@ -731,7 +731,7 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
             <div>
               <p className="text-base font-black leading-snug">{selectedSummary.label}</p>
               <p className="mt-1 text-xs leading-relaxed opacity-80">
-                {selectedSummary.startDate} ~ {selectedSummary.recap?.asOf ?? selectedSummary.endDate} · 生成于 {new Date(selectedSummary.createdAt).toLocaleDateString('zh-CN')}
+                {selectedSummary.startDate} ~ {selectedSummary.recap?.asOf ?? selectedSummary.endDate} · 生成于 {new Date(selectedSummary.createdAt).toLocaleDateString(dateLang())}
                 {selectedSummary.deliberate ? ' · 深思熟虑' : ''}
               </p>
             </div>
@@ -741,7 +741,7 @@ export default function SummaryModal({ isOpen, onClose, defaultPeriod = 'week', 
                 <StatsGrid items={[
                   { label: '总加点', value: `+${selectedSummary.totalPoints}` },
                   { label: '记录数', value: `${selectedSummary.activityCount}` },
-                  { label: '风格', value: selectedSummary.promptPresetName },
+                  { label: '风格', value: voiceNameOf({ id: selectedSummary.promptPresetId, name: selectedSummary.promptPresetName }) },
                 ]} />
               )}
             {summaryKindOf(selectedSummary) === 'year' && !isLocalRecap(selectedSummary)

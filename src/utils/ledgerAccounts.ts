@@ -7,11 +7,13 @@
 import type { LedgerAccount, LedgerAccountKind, LedgerEntry } from '@/types';
 import { roundMoney } from '@/utils/ledgerFormat';
 import type { BalanceBook } from '@/utils/ledgerMath';
+import { copyTable } from '@/i18n/core';
 
 export const ACCOUNT_NAME_MAX = 16;
 
 /** 展示顺序：先是手里的钱，再是欠的钱 */
 export const ACCOUNT_KINDS: LedgerAccountKind[] = ['debit', 'ewallet', 'cash', 'credit', 'other'];
+// @copy
 export const ACCOUNT_KIND_META: Record<LedgerAccountKind, { label: string; hint: string }> = {
   debit: { label: '储蓄卡', hint: '银行借记卡、存折' },
   ewallet: { label: '网络钱包', hint: '支付宝、微信零钱' },
@@ -137,7 +139,7 @@ export function defaultAccountFor(
 
 // ── 余额视图 ─────────────────────────────────────────────────
 
-export const UNASSIGNED_LABEL = '未分配';
+export const UNASSIGNED_LABEL = copyTable('未分配');
 export interface AccountBalance {
   /** 账户名（未分配那一行是「未分配」） */
   name: string;
@@ -508,7 +510,7 @@ export function creditInfo(a: LedgerAccount, balance: number, todayKey: string):
   return info;
 }
 
-/** 账户一行的副标题：类型 · 尾号 · 信用账户的还款提示（已经按类型分好组的地方不用再写类型） */
+/** 账户一行的副标题：类型 · 尾号 · 信用账户的还款提示（已经按类型分好组的地方不用再写类型） @copy */
 export function accountSubline(a: LedgerAccount, balance: number, todayKey: string, withKind = true): string {
   const parts: string[] = withKind ? [kindMeta(a.kind).label] : [];
   if (a.tail) parts.push(`尾号 ${a.tail}`);

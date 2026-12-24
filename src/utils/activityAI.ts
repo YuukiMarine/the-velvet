@@ -52,10 +52,12 @@ export async function analyzeActivityAI(
   signal?: AbortSignal,
 ): Promise<ActivityAIResult> {
   const trimmed = description.trim();
+  // @copy
   if (!trimmed) throw new Error('描述为空');
 
   const cfg = getAIConfig(settings);
   if (!cfg) {
+    // @copy
     throw new Error('请先在「设置 → AI 服务」中配置 API 密钥');
   }
 
@@ -79,6 +81,7 @@ export async function analyzeActivityAI(
   try {
     parsed = extractJSON(raw);
   } catch {
+    // @copy
     throw new Error('AI 返回不是合法 JSON');
   }
 

@@ -148,6 +148,7 @@ export async function ensurePersonaSerious(preset: NavigatorPreset, settings: Se
 /** 自定义人格的口吻示例（设置页「让 AI 写三句」）：三句 ≤40 字，只教语气和长短 */
 export async function generatePersonaExamples(name: string, personaPrompt: string, settings: Settings): Promise<string[]> {
   const cfg = getAIConfig(settings);
+  // @copy
   if (!cfg) throw new Error('未配置 AI');
   const raw = await chatComplete(cfg, [
     {
@@ -160,9 +161,11 @@ export async function generatePersonaExamples(name: string, personaPrompt: strin
   const s = raw.replace(/```(?:json)?/gi, '').trim();
   const a = s.indexOf('[');
   const b = s.lastIndexOf(']');
+  // @copy
   if (a < 0 || b <= a) throw new Error('生成结果不是列表，换个说法再试试');
   const arr = JSON.parse(s.slice(a, b + 1)) as unknown;
   const lines = (Array.isArray(arr) ? arr : []).map((x) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, 60)).filter(Boolean).slice(0, 5);
+  // @copy
   if (!lines.length) throw new Error('生成结果为空，换个说法再试试');
   return lines;
 }

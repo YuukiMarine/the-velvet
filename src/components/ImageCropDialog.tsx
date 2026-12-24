@@ -3,6 +3,7 @@ import { cropAndCompressRect, cropAndCompressSquare, readAsDataUrl } from '@/uti
 import { Range } from '@/ui/components/Range';
 import { SheetModal } from '@/components/SheetModal';
 import { AltButton, FormError } from '@/ui/dialog/parts';
+import { copyText } from '@/i18n/core';
 
 /**
  * 用户交互式头像裁切弹窗
@@ -183,7 +184,7 @@ export function ImageCropDialog({
       canvas.width = OUT_W;
       canvas.height = OUT_H;
       const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('Canvas 不可用');
+      if (!ctx) throw new Error(copyText('Canvas 不可用'));
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
 
@@ -192,7 +193,7 @@ export function ImageCropDialog({
       if (!probe.complete) {
         await new Promise<void>((resolve, reject) => {
           probe.onload = () => resolve();
-          probe.onerror = () => reject(new Error('图片重载失败'));
+          probe.onerror = () => reject(new Error(copyText('图片重载失败')));
         });
       }
       ctx.drawImage(probe, sx, sy, sideW, sideH, 0, 0, OUT_W, OUT_H);

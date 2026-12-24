@@ -20,6 +20,7 @@ import { nearDayName } from '@/utils/ledgerCalendar';
 import { fmtMoney, fmtSigned, roundMoney } from '@/utils/ledgerFormat';
 import { entryOrder, replayBalancesCached } from '@/utils/ledgerMath';
 import type { LedgerEntry } from '@/types';
+import { copyText } from '@/i18n/core';
 
 const RECENT_LIMIT = 30;
 /** 离账单日 / 还款日还有几天算「快到了」 */
@@ -135,8 +136,8 @@ export function AccountDetailSheet({ detail: live, $, onClose, onEdit, onTransfe
               )}
               {(a.billDay != null || a.dueDay != null) && (
                 <div className="lk-duo">
-                  {dayCell('账单日', a.billDay, credit.billIn, false)}
-                  {dayCell('还款日', a.dueDay, credit.dueIn, credit.owed > 0)}
+                  {dayCell(copyText('账单日'), a.billDay, credit.billIn, false)}
+                  {dayCell(copyText('还款日'), a.dueDay, credit.dueIn, credit.owed > 0)}
                 </div>
               )}
             </div>

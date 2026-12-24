@@ -12,7 +12,7 @@
 import { useMemo, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { SheetModal } from '@/components/SheetModal';
-import { getLocale, t, useCopyVersion } from '@/i18n/core';
+import { t, useCopyVersion, dateLang } from '@/i18n/core';
 import { toLocalDateKey } from '@/store';
 import type { Activity } from '@/types';
 import { AltButton, CheckRow, Chips, Field } from '@/ui/dialog/parts';
@@ -56,7 +56,7 @@ export const MonthCal = ({ activities, deadlines, selected, onSelect, children }
   activities: Activity[]; deadlines: DueTask[]; /** 选中的那天 YYYY-MM-DD */ selected: string | null; onSelect: (day: string | null) => void;
   /** 某一天记下的、到期的（手机上点开才有，宽屏上总在右边） */ children?: (day: string, due: DueTask[]) => ReactNode;
 }) => {
-  const channel = useUiChannel(), bold = useBoldness(), wide = useRoomyLayout(), lang = getLocale() === 'zh-CN' ? 'zh-CN' : 'en-US';
+  const channel = useUiChannel(), bold = useBoldness(), wide = useRoomyLayout(), lang = dateLang();
   useCopyVersion();
   const now = new Date(), todayKey = toLocalDateKey(now);
   const [view, setView] = useState(() => month0(now)), [way, setWay] = useState(0);

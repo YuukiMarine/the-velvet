@@ -75,6 +75,7 @@ export function isAudioModel(id: string): boolean {
 
 export interface ModelFamily { id: string; label: string; }
 
+// @copy
 const FAMILIES: Array<ModelFamily & { test: RegExp }> = [
   { id: 'qwen',     label: 'Qwen 系',     test: /^(qwen|qwq|qvq|tongyi)/i },
   { id: 'deepseek', label: 'DeepSeek 系', test: /^deepseek/i },
@@ -183,6 +184,7 @@ export function autoFillVisionPatch(
  * 刷新所有已配 Key 的服务商的 /models，按家写进 profiles[].models。
  * activeKeyOverride：设置页里 Key 草稿还没保存时传入，让当前家用草稿测。
  * 返回 null = 没有任何服务商配好 Key。
+ * @copy
  */
 export async function refreshAllProviderModels(
   settings: Settings,

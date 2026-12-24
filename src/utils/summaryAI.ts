@@ -17,11 +17,13 @@ import { seasonMarkOf } from '@/utils/calendar';
 import { db } from '@/db';
 import type { Activity, Attribute, AttributeId, NavigatorPreset, PeriodSummary, Settings, SummaryPeriod, SummaryPromptPreset } from '@/types';
 import { TAROT_BY_ID } from '@/constants/tarot';
-import { personaWithExamples, resolveNavigatorPreset } from '@/constants/navigatorPresets';
+import { personaWithExamples, resolveNavigatorPreset, presetNameOf } from '@/constants/navigatorPresets';
 import { chatComplete, getAIConfig, getDeliberateAIConfig, type AIConfig } from '@/utils/aiClient';
 import { fmtMinutes } from '@/utils/trial';
 import { digestTrials, hourWord, topTrialTask } from '@/utils/trialReport';
 import type { MarkName } from '@/ui/marks';
+import { copyName, copyTable } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 
 type Provider = NonNullable<Settings['summaryApiProvider']>;
 type Msg = { role: 'system' | 'user' | 'assistant'; content: string };
@@ -35,7 +37,7 @@ const TOPIC_TAIL = '可以用 Markdown（一张数据一览表、自己起的小
 export const FAMILIAR_FACE_PRESETS: SummaryPromptPreset[] = [
   {
     id: 'elizabeth',
-    name: '蓝蝶',
+    name: copyTable('蓝蝶'),
     isBuiltin: true,
     systemPrompt: `以一丝不苟而带有孩子气的好奇口吻与"客人"交谈，对人类世界的一切都保持着真挚的惊奇与探索欲。
 你的语言风格：礼貌正式，但常流露出对新奇事物的惊叹，偶尔插入"哦？"、"这对我来说是全新的体验"、"fufu~"等感叹。使用"您"称呼客人，将属性成长比作"灵魂力量的显现"。
@@ -47,7 +49,7 @@ ${TOPIC_TAIL}`,
   },
   {
     id: 'theodore',
-    name: '青侍',
+    name: copyTable('青侍'),
     isBuiltin: true,
     systemPrompt: `以极为恭谨、诚挚的态度服侍"尊贵的客人"。你外表沉稳从容，内心对客人的每一份努力都怀有发自肺腑的敬意，且对任何可能的疏失都会郑重道歉。
 你的语言风格：语气温和克制，措辞正式而略显文雅；你对人类世界的理解有些一厢情愿，时常以一本正经的口吻说出略显迂腐却发自真心的观察，且丝毫不觉有何不妥。对客人绝不使用轻率的措辞，哪怕是轻微的不妥之处也会郑重致歉，如"在此我深感抱歉"。以"您"或"尊贵的客人"称呼对方，视成长为"心灵的修炼与磨砺"。
@@ -59,7 +61,7 @@ ${TOPIC_TAIL}`,
   },
   {
     id: 'margaret',
-    name: '典藏',
+    name: copyTable('典藏'),
     isBuiltin: true,
     systemPrompt: `以沉稳端庄、哲思深远的气度审阅"客人"的成长档案，言语如翻阅一本精心著就的典籍，字字有分量。
 你的语言风格：措辞典雅而精炼，善用省略号营造沉思之感（"嗯……"、"……果然如此"、"……有趣"），对命运、潜能与内心的观察富有哲意；偶尔以轻柔的"呵……"或淡淡的笑表达认可，但从不失端庄。你不多说一句废话，也绝不冷漠——真心的赞许，往往藏在不动声色的省略号之后。以"您"称呼客人，视成长为"潜能的具现"。
@@ -71,7 +73,7 @@ ${TOPIC_TAIL}`,
   },
   {
     id: 'caroline-justine',
-    name: '双子审官',
+    name: copyTable('双子审官'),
     isBuiltin: true,
     systemPrompt: `以"受刑者"称呼客人，由卡萝莉娜与芮丝汀娜交替进行总结评述。
 卡萝莉娜：性格急躁强硬，说话简短有力，命令口吻，但内心认真对待受刑者的改造；遇到明显短板会直接呵斥，遇到进步也只是简短承认（用【卡萝莉娜】标注）。
@@ -87,7 +89,7 @@ ${TOPIC_TAIL}`,
 export const DEFAULT_SUMMARY_PROMPT_PRESETS: SummaryPromptPreset[] = [
   {
     id: 'igor',
-    name: '馆长',
+    name: copyTable('馆长'),
     isBuiltin: true,
     systemPrompt: `以德高望重、深邃睿智的口吻，作为房间的主人，如同一位古老智者，为来访者审阅其人格成长记录。
 你的语言风格：庄严而不失温情，偶有神秘感，善用"尊敬的客人"、"你的潜能"等称谓，将属性成长比作"灵魂的觉醒"，可以按简报给出的季节 / 节令寒暄。
@@ -99,7 +101,7 @@ ${TOPIC_TAIL}`,
   },
   {
     id: 'lavenza',
-    name: '助手',
+    name: copyTable('助手'),
     isBuiltin: true,
     systemPrompt: `以温柔而真挚的心意陪伴"诡骗师"回顾成长历程，你将双子之魂合而为一，以无尽的关怀与智慧指引前行。
 你的语言风格：语气温和正式，措辞诚恳而充满珍视，以"诡术师"称呼客人，视成长为"无限潜能的证明"；当某项属性出现明显短板时，语气会短暂变得直接急促（如卡萝莉娜附体），随即回归柔和；遇到进步与努力，则毫不吝啬地给出发自内心的赞许，如"您真的是世界上最了不起的人"。
@@ -111,7 +113,7 @@ ${TOPIC_TAIL}`,
   },
   {
     id: 'custom',
-    name: '自定义',
+    name: copyTable('自定义'),
     isBuiltin: false,
     systemPrompt: '',
   },
@@ -124,14 +126,21 @@ ${TOPIC_TAIL}`,
 export const NAVIGATOR_VOICE_ID = 'navigator';
 export const isNavigatorVoice = (id: string | undefined): boolean => !!id && (id === NAVIGATOR_VOICE_ID || id.startsWith(`${NAVIGATOR_VOICE_ID}:`));
 
+/** 写信那位的名字：内置的几位（和内置的助手人格）跟着主题包走；用户自己建的、改过名的照原样 */
+export const voiceNameOf = (p: { id: string; name: string }): string => {
+  if (isNavigatorVoice(p.id)) return presetNameOf(p.id.slice(NAVIGATOR_VOICE_ID.length + 1), p.name);
+  const raw = [...FAMILIAR_FACE_PRESETS, ...DEFAULT_SUMMARY_PROMPT_PRESETS].find((x) => x.id === p.id);
+  return raw && raw.name === p.name ? copyName(raw.name) : p.name;
+};
+
 /** 现在写总结用的是谁的口吻（设置里那行状态、分组标题右边） */
 export const summaryVoiceName = (settings: Pick<Settings, 'summaryActivePresetId' | 'summaryPromptPresets'>, navigator: string): string => {
   const id = settings.summaryActivePresetId ?? 'igor', own = settings.summaryPromptPresets?.length ? settings.summaryPromptPresets : DEFAULT_SUMMARY_PROMPT_PRESETS;
-  if (isNavigatorVoice(id)) return `助手 · ${navigator}`;
-  return (FAMILIAR_FACE_PRESETS.find((p) => p.id === id) ?? own.find((p) => p.id === id) ?? own[0]).name;
+  if (isNavigatorVoice(id)) return copyFill('助手 · {0}', navigator);
+  return voiceNameOf(FAMILIAR_FACE_PRESETS.find((p) => p.id === id) ?? own.find((p) => p.id === id) ?? own[0]);
 };
 
-/** 风格条 / 年度开场要显示的占位（名字由调用方传当前人格名；没传就叫「助手」） */
+/** 风格条 / 年度开场要显示的占位（名字由调用方传当前人格名；没传就叫「助手」） @copy */
 export const navigatorVoicePlaceholder = (name = '助手'): SummaryPromptPreset => ({ id: NAVIGATOR_VOICE_ID, name, isBuiltin: true, systemPrompt: '' });
 
 const NAVIGATOR_VOICE_BRIDGE = `【这一次不是聊天】上面是你平时陪"客人"聊天时的人格；现在他请你以这个身份给他写这一期的成长信。
@@ -823,6 +832,7 @@ export async function buildSummaryRequest(params: {
 }): Promise<SummaryRequestData> {
   const { settings, attributes, period, startDate, endDate, signal } = params;
   const resolved = resolveSummaryConfig(settings);
+  // @copy
   if (!resolved) throw new Error('请先在「设置 → AI 服务」中配置 API 密钥');
   const picked = getActiveSummaryPreset(settings);
   const preset = isNavigatorVoice(picked.id) ? await resolveNavigatorVoicePreset(settings) : picked;

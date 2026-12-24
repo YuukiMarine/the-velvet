@@ -79,7 +79,7 @@ export interface PrepBuff {
   sp?: number;
 }
 
-/** 备战池（数值不给大——拍板口径） */
+/** 备战池（数值不给大——拍板口径） @copy */
 export const PREP_POOL: PrepBuff[] = [
   { id: 'prep-focus',    label: '磨利的专注 +6%',        addPct: 0.06 },
   { id: 'prep-moon',     label: '满月的祝福 +8%',        addPct: 0.08 },

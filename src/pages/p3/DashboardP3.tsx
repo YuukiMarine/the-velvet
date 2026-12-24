@@ -29,6 +29,8 @@ import { triggerNavFeedback } from '@/utils/feedback';
 import { HomeYearCard } from '@/components/annual/HomeYearCard';
 import { StarChartP3, type StarItem } from '@/components/StarChartP3';
 import { copyText, fitName, latinName, useCopyVersion } from '@/i18n/core';
+import { toAward } from '@/components/awards/awards';
+import { IconMark } from '@/ui/Mark';
 
 /**
  * 页头三角蒙版染字（手稿四稿）：与底衬 TitleTri 同形状同位置的暗红三角，作为标题字的
@@ -71,8 +73,8 @@ const AttrDetailInline = ({ attrId, level: fallbackLevel, onBack }: { attrId: At
   const progressValue = isMax ? (mastery ? `${mastery.step - mastery.toNext}/${mastery.step}` : 'MAX') : `${points - curThreshold}/${nextThreshold - curThreshold}`;
   const name = settings.attributeNames?.[attrId] || attr?.displayName || '';
   const curTitle = stars > 0 ? getMasteryTitle(attrId, stars) : getAttributeLevelTitle(settings.attributeLevelTitles, attrId, level);
-  const related = achievements.filter((a) => a.condition.attribute === attrId || a.condition.type === 'all_attributes_max');
-  const unlockedCount = related.filter((a) => a.unlocked).length;
+  const related = achievements.filter((a) => a.condition.attribute === attrId || a.condition.type === 'all_attributes_max').map((a) => toAward(a, () => 0, { [attrId]: name }));
+  const unlockedCount = related.filter((x) => x.a.unlocked).length;
   const achScrollRef = useRef<HTMLDivElement>(null);
   const achDrag = useRef({ down: false, startX: 0, startScroll: 0, moved: false });
 
@@ -192,14 +194,14 @@ const AttrDetailInline = ({ attrId, level: fallbackLevel, onBack }: { attrId: At
             }}
             onClickCapture={(e) => { if (achDrag.current.moved) { e.stopPropagation(); } }}
           >
-            {related.map((a) => (
+            {related.map(({ a, icon, title, why }) => (
               <div key={a.id} className="flex w-[124px] shrink-0 select-none flex-col gap-1 px-3 py-2.5" style={{ background: a.unlocked ? 'rgba(var(--p3r-cyan-rgb, 53,209,232), 0.14)' : 'rgba(var(--p3r-wash, 207,234,246), 0.4)', clipPath: slantClip(8), opacity: a.unlocked ? 1 : 0.72 }}>
                 <div className="flex items-center justify-between">
-                  <span className="text-lg leading-none" aria-hidden>{a.icon}</span>
+                  <IconMark icon={icon} size={20} style={{ color: P3R.ink }} />
                   <span className="shrink-0 text-[9px] font-black" style={{ color: a.unlocked ? P3R.magenta : P3R.grey }}>{a.unlocked ? '已解锁' : '未解锁'}</span>
                 </div>
-                <div className="truncate text-[12px] font-black" style={{ color: P3R.ink }}>{a.title}</div>
-                <div className="line-clamp-2 text-[10px] font-semibold leading-tight" style={{ color: P3R.grey }}>{a.description}</div>
+                <div className="truncate text-[12px] font-black" style={{ color: P3R.ink }}>{title}</div>
+                <div className="line-clamp-2 text-[10px] font-semibold leading-tight" style={{ color: P3R.grey }}>{why}</div>
               </div>
             ))}
           </div>
@@ -243,7 +245,9 @@ export const DashboardP3 = () => {
   useDailyDecay(setDecayedAttrs);
 
   // 星角方位按设计稿定序（顶=知识 → 顺时针 胆量/灵巧/温柔/魅力），与 store 内属性顺序解耦
+  const version = useCopyVersion();
   const starItems: StarItem[] = useMemo(() => {
+    void version; // 换了主题包，等级称号要重取
     const order: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
     const byId = new Map(attributes.map((a) => [a.id as AttributeId, a]));
     return order
@@ -262,7 +266,7 @@ export const DashboardP3 = () => {
           title: stars > 0 ? getMasteryTitle(id, stars) : getAttributeLevelTitle(settings.attributeLevelTitles, id, a.level),
         };
       });
-  }, [attributes, settings]);
+  }, [attributes, settings, version]);
 
   // 六格统计（口径同 Dashboard）
   const stats = useMemo(() => {
@@ -285,7 +289,6 @@ export const DashboardP3 = () => {
     setCurrentPage(page);
   };
 
-  useCopyVersion();
   const nameK = fitName(copyText('靛蓝色房间'), '靛蓝色房间');
 
   return (
@@ -383,7 +386,7 @@ export const DashboardP3 = () => {
           />
           {/* 五角星 ⇄ 详情：共存 + 纯位移切换（不淡入淡出，像游戏 UI 移动位置）
               星 absolute 浮在顶层、详情相对流撑开高度（内容不被裁），父只裁水平飞入 */}
-          <div ref={starSectionRef} className="relative min-h-[374px] overflow-hidden">
+          <div ref={starSectionRef} className="relative min-h-[374px] overflow-clip">
             {/* 五角星层：选中时旋转 + 放大成深蓝大星背景（移动，非淡出；填充随 opacity 沉为衬底） */}
             <motion.div
               className="absolute inset-x-0 top-2 z-0"

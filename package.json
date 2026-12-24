@@ -15,6 +15,7 @@
     "theme:pack": "vite-node scripts/themePack.ts --",
     "theme:docs": "vite-node scripts/themeDocs.ts",
     "theme:palette": "vite-node scripts/formPalette.ts",
+    "i18n:todo": "vite-node scripts/i18nTodo.ts --",
     "check": "npm run typecheck && npm run lint && npm test && npm run sim",
     "cap:sync": "cap sync",
     "cap:open:android": "cap open android",

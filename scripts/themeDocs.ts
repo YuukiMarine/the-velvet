@@ -1,7 +1,7 @@
 /**
  * 主题包文档里的表格和编辑器校验文件，都从规范本身生成（src/themepack/contract.ts、i18n 的词表），不另抄一份。
  *
- *   npm run theme:docs     改了规范、品牌词或 id 文案之后跑一次（tests/unit/themeDocs.test.ts 会比对，忘了跑会红）
+ *   npm run theme:docs     改了规范、品牌词或 id 文案之后跑一次（tests/unit/themeGenerated.test.ts 会比对，忘了跑会红）
  *
  * public/theme-pack/index.html 里 <!-- auto:名字 --> 到 <!-- /auto --> 之间归这里填，其余是手写的。
  */

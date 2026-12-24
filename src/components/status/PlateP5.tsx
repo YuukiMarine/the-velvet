@@ -16,6 +16,8 @@ const Rings = ({ x, y, from, rot, tone }: { x: number; y: number; from: number; 
 export const PlateP5 = ({ m, pager, act }: PlateSkin) => {
   const id = useId().replace(/[^a-z0-9]/gi, ''), n = String(m.points), lead = m.lead, rank = lead.lv ?? (m.id === 'all' ? null : m.lv), top = lead.top ?? m.top;
   const side = lead.text || (rank === null ? '' : m.nextSay);
+  // 左上那条黑纸只有这么长：天数到了三位、或者换成长词，两截一起缩
+  const flash = `${m.flash.tag} ${m.flash.text}`, tape = Math.min(1, 128 / (emOf(flash) * 13.5 + 7 + emOf(m.flash.note) * 11));
   const cols = [
     { over: m.nextName ? t('stat.next') : '', label: m.nextName ?? (m.next === null ? '' : t('stat.next')), big: m.next === null ? t('stat.max') : String(m.next), small: '', p: m.toward },
     ...m.gauges.map((g) => ({ over: '', label: g.label, big: cut(g)[0], small: cut(g)[1], p: g.ratio })),
@@ -38,7 +40,7 @@ export const PlateP5 = ({ m, pager, act }: PlateSkin) => {
       <div key={m.id} className="zt5-body">
         <p className="zt5-team">
           <svg aria-hidden viewBox="0 0 190 40" preserveAspectRatio="none"><path d="M3 1 187 7 185 39 1 32Z" fill="var(--zt-fog)" /><path d="M9 6 17 6 17 25 34 27 34 30 9 28ZM182 12 173 12 173 27 182 34Z" fill="var(--zt-ink)" /><path d="M22 6 168 10 164 33 112 27 20 25Z" fill="var(--zt-ink)" /></svg>
-          <span><b>{m.flash.tag} {m.flash.text}</b>{m.flash.note && <small>{m.flash.note}</small>}</span>
+          <span style={vars({ '--k': tape.toFixed(3) })}><b>{flash}</b>{m.flash.note && <small>{m.flash.note}</small>}</span>
         </p>
         <svg aria-hidden className="zt5-shards" viewBox="0 0 390 80">
           <path d="M52 70 112 8 384 14 396 54 376 57 196 68Z" fill="var(--zt-cyan)" /><path d="M78 46 84 13 128 13 380 56 356 77 200 68Z" fill="var(--zt-rose)" /><path d="M74 50 108 18 386 20 368 58 84 64Z" fill="var(--zt-mint)" />

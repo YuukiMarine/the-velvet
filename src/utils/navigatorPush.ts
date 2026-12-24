@@ -95,6 +95,7 @@ const clampHabitual = (min: number): number => Math.min(21 * 60 + 30, Math.max(Q
 
 /**
  * 纯计算：往后 7 天、每天最多一条「助手找你」。同一天几件事撞了按优先级留一条。
+ * @copy
  */
 export function planAssistantPush(input: PushInput): PlannedPush[] {
   const { now } = input;
@@ -347,6 +348,7 @@ export function openerInstruction(kind: TalkKind, presetName: string, detail: { 
   return `${head}你前几天说过想他了，他现在才来：先说一句惦记他、高兴他来了；别追问去哪了，别催他补记录。`;
 }
 
+// @copy
 const VOICE: Record<string, { promise: (rel: string, topic: string) => string; milestone: (label: string) => string; missyou: string }> = {
   'builtin-cat': {
     promise: (rel, topic) => `${rel}的${topic}怎么样了？回来跟吾辈说说。`,
@@ -364,13 +366,14 @@ const VOICE: Record<string, { promise: (rel: string, topic: string) => string; m
     missyou: '好几天没见到你了熊……熊有点想你。',
   },
 };
+// @copy
 const NEUTRAL_VOICE = {
   promise: (rel: string, topic: string) => `${rel}的${topic}怎么样了？回来跟我说说。`,
   milestone: (label: string) => `今天是我们认识满${label}的日子。`,
   missyou: '好几天没见了，有点想你。不用急，我在这儿。',
 };
 
-/** 开场的模板句（按人格口吻；自定义人格走中性） */
+/** 开场的模板句（按人格口吻；自定义人格走中性） @copy */
 export function openerTemplate(kind: TalkKind, presetId: string, detail: { rel?: string; topic?: string; label?: string }): string {
   const v = VOICE[presetId] ?? NEUTRAL_VOICE;
   if (kind === 'promise') return v.promise(detail.rel ?? '前两天', detail.topic ?? '那件事');

@@ -488,27 +488,33 @@ const TILE_DY = [0, 7, 2, 9, 4, 8];
 
 /** 勒索信剪报标题：每字一块瓷砖（异色穿插 + 微旋转 + 白圈黑框硬影）。
  *  入场（boldness≥1）：瓷砖依次砸落就位；D0 静态。 */
-export const P5Collage = ({ tiles, size = 52, gap = 5, className, delay = 0 }: {
+/** 一块瓷砖几个字宽：中文是方块，拉丁字母按胖瘦给，不然换成英文以后全是空边、字被挤得很小 */
+const tileEm = (ch: string) => (ch.codePointAt(0)! > 0x2e7f ? 1.24 : /[MWmw]/.test(ch) ? 1.2 : /[Iijlft1!.,:'’]/.test(ch) ? 0.7 : /[A-Z0-9&]/.test(ch) ? 0.98 : ch === ' ' ? 0.36 : 0.86);
+
+export const P5Collage = ({ tiles, size = 52, gap = 5, wide, className, delay = 0 }: {
   tiles: CollageTile[];
   size?: number;
   gap?: number;
+  /** 换了词以后最多能占多宽；不给就还是原来几块的宽度（右边有别的东西的标题用） */
+  wide?: number;
   className?: string;
   delay?: number;
 }) => {
   const anim = useBoldness();
   useCopyVersion();
-  // 主题包把这个词改了：字数多半对不上，沿用原来几块的配色和歪法往下轮，字多就缩一点，整排还是原来那么宽
-  const word = tiles.map((t) => t.ch).join(''), shown = copyText(word);
-  if (shown !== word) {
-    const n = Array.from(shown).length, wide = tiles.length * size * 1.24 + (tiles.length - 1) * gap;
-    size = Math.min(size, (wide - (n - 1) * gap) / (n * 1.24));
-    tiles = Array.from(shown).map((ch, i) => ({ ...tiles[i % tiles.length], ch }));
+  // 主题包把这个词改了：字数多半对不上，沿用原来几块的配色和歪法往下轮，字多就缩一点，不超出 wide
+  const word = tiles.map((t) => t.ch).join(''), shown = copyText(word), swapped = shown !== word;
+  if (swapped) {
+    const chars = Array.from(shown), room = Math.max(wide ?? 0, tiles.length * size * 1.24 + (tiles.length - 1) * gap);
+    size = Math.min(size, (room - (chars.length - 1) * gap) / chars.reduce((sum, ch) => sum + tileEm(ch), 0));
+    tiles = chars.map((ch, i) => ({ ...tiles[i % tiles.length], ch }));
   }
   return (
     <div className={`flex items-start ${className ?? ''}`} style={{ gap }}>
       {tiles.map((t, i) => {
         const d = TILE_DEFAULTS[i % TILE_DEFAULTS.length];
         const s = size * (t.scale ?? 1);
+        if (swapped && t.ch === ' ') return <span key={`gap-${i}`} style={{ width: s * tileEm(' ') }} />;
         return (
           <motion.span
             key={`${t.ch}-${i}`}
@@ -517,7 +523,7 @@ export const P5Collage = ({ tiles, size = 52, gap = 5, className, delay = 0 }: {
             animate={{ scale: 1, opacity: 1, rotate: t.rot ?? TILE_ROT[i % TILE_ROT.length] }}
             transition={{ type: 'spring', stiffness: 520, damping: 26, delay: delay + i * 0.06 }}
             style={{
-              width: s * 1.24,
+              width: s * (swapped ? tileEm(t.ch) : 1.24),
               height: s * 1.24,
               marginTop: t.dy ?? TILE_DY[i % TILE_DY.length],
               fontSize: s,

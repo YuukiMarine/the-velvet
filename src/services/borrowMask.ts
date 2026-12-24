@@ -12,7 +12,7 @@ import type { BattleState, OrgMember, OrgPersonaSnapshot, OrgView } from '@/type
 
 export class BorrowError extends Error {}
 
-/** 借走一张（替换本周借着的那张；场数不清零——换着借也还是每周 3 场） */
+/** 借走一张（替换本周借着的那张；场数不清零——换着借也还是每周 3 场） @copy */
 export async function borrowMaskFromUi(view: OrgView, member: OrgMember, persona: OrgPersonaSnapshot): Promise<void> {
   const st = useAppStore.getState();
   const bs = st.battleState;

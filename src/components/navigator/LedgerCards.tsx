@@ -26,6 +26,7 @@ import {
 } from '@/utils/navigatorLedgerEdit';
 import { batchReady, batchRows, batchTotalText, receiptCheck, receiptItems, receiptReady, type LedgerBatchDraft, type ReceiptDraft } from '@/utils/navigatorReceipt';
 import type { LedgerCardDraft } from '@/utils/navigatorRegistry';
+import { copyText } from '@/i18n/core';
 
 export interface LedgerCardActs {
   confirm: () => void;
@@ -294,7 +295,7 @@ function lineText(m: NavigatorMessage, d: LedgerCardDraft, b: Book, row: Navigat
   const done = m.cardStatus === 'done' && !m.undone;
   if (d.kind === 'budgetAlert') {
     const n = alertNumbers(d);
-    return twoPart(d.monthly ? '本月预算' : '本期预算', <>已花 <b>¥{n.spent}</b>（{n.pct}%）</>);
+    return twoPart(copyText(d.monthly ? '本月预算' : '本期预算'), <>已花 <b>¥{n.spent}</b>（{n.pct}%）</>);
   }
   if (d.kind === 'ledger') {
     const line = ledgerCardLine(d, b.accounts, b.today, b.$, true);

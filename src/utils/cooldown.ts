@@ -16,7 +16,7 @@ export const effectiveCooldownUntil = (
   return new Date(Number.isFinite(r) ? Math.min(s, r) : s);
 };
 
-/** 「还要多久」：一天以上写天，一天以内写小时（报错文案用：「请 5 小时后再试」） */
+/** 「还要多久」：一天以上写天，一天以内写小时（报错文案用：「请 5 小时后再试」） @copy */
 export const waitText = (until: Date, now: number = Date.now()): string => {
   const ms = Math.max(0, until.getTime() - now);
   if (ms >= 86400000) return `${Math.ceil(ms / 86400000)} 天后`;

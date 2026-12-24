@@ -9,14 +9,14 @@ import { useWallet } from '@/components/ledger/wallet/useWallet';
 
 export function LedgerHero({ onBudget, onAdjust }: { onBudget: () => void; onAdjust: () => void }) {
   const w = useWallet(), total = w.view === 'total', ratio = w.lim > 0 ? w.spent / w.lim : 0;
-  const say = (label: string, value?: number, hot?: boolean): WalletLine => ({ label: copyText(label), value, hot });
-  const line = total ? (w.savings > 0 ? say('攒下', w.savings) : say('收入剩余', w.fundIncome))
-    : !w.hasBudget ? say('还没设预算')
-      : w.over ? say(w.per === '本月' ? '本月已超' : '本期已超', -w.left, true)
-        : w.todayLeft < 0 ? say('今日已超', -w.todayLeft, true) : say('今日还可花', w.todayLeft);
+  const say = (label: string, value?: number, hot?: boolean): WalletLine => ({ label, value, hot });
+  const line = total ? (w.savings > 0 ? say(copyText('攒下'), w.savings) : say(copyText('收入剩余'), w.fundIncome))
+    : !w.hasBudget ? say(copyText('还没设预算'))
+      : w.over ? say(copyText(w.monthly ? '本月已超' : '本期已超'), -w.left, true)
+        : w.todayLeft < 0 ? say(copyText('今日已超'), -w.todayLeft, true) : say(copyText('今日还可花'), w.todayLeft);
   const gauge: WalletGauge = w.hasBudget
     ? { big: `${Math.min(999, Math.round(ratio * 100))}%`, small: copyText('已花'), ratio, hot: w.over }
-    : { big: `${Math.round(w.passed * 100)}%`, small: copyText(w.per === '本月' ? '本月已过' : '本期已过'), ratio: w.passed };
+    : { big: `${Math.round(w.passed * 100)}%`, small: copyText(w.monthly ? '本月已过' : '本期已过'), ratio: w.passed };
   const keys: WalletKey[] = [
     { icon: 'pen', label: copyText(w.hasBudget ? '编辑预算' : '设置预算'), onTap: onBudget },
     { icon: 'scale', label: copyText('对账'), onTap: onAdjust },
@@ -25,7 +25,7 @@ export function LedgerHero({ onBudget, onAdjust }: { onBudget: () => void; onAdj
   return (
     <Wallet
       $={w.$} word="Ledger" line={line} gauge={gauge} keys={keys}
-      label={total ? <>总余额</> : w.hasBudget ? <>月余额</> : w.per === '本月' ? <>本月已花</> : <>本期已花</>}
+      label={total ? <>总余额</> : w.hasBudget ? <>月余额</> : w.monthly ? <>本月已花</> : <>本期已花</>}
       amount={total ? w.total : w.hasBudget ? w.left : w.spent}
       turn={{ label: total ? (w.hasBudget ? <>月余额</> : <>已花</>) : <>总余额</>, aria: copyText(total ? '切换到月余额' : '切换到总余额'), onTap: w.flip }}
     >

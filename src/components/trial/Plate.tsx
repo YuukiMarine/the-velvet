@@ -134,7 +134,7 @@ export function TotalPlate({ skin, range, onRange, minutes, bars, f, facts, labe
   const go = (n: number) => { const next = Math.max(0, Math.min(bars.length - 1, n)); if (next !== i) { triggerLightHaptic(); setAt({ range, i: next }); } };
   const read = (e: PointerEvent<HTMLDivElement>) => { const r = e.currentTarget.getBoundingClientRect(); go(Math.floor(((e.clientX - r.left) / r.width) * bars.length)); };
   const top = Math.max(25, ...bars.map((b) => b.minutes)), one = bars[i];
-  const said = one ? `${one.now ? one.label : dayOf(one.key)} · ${one.minutes ? fmtMinutes(one.minutes) : '没有试炼'}` : '';
+  const said = one ? `${one.now ? one.label : dayOf(one.key)} · ${one.minutes ? fmtMinutes(one.minutes) : copyText('没有试炼')}` : '';
   return (
     <section className={cls(skin)} aria-label={label} data-total data-none={bars.every((b) => !b.minutes) || undefined} data-still={!anim || undefined}>
       <div className="tp-in">

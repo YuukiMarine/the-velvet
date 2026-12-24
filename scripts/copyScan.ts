@@ -29,12 +29,15 @@ const walk = (dir: string): string[] =>
     return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(p) ? [p] : [];
   });
 
-/** only='ts' 时只扫 .ts：里面没有 JSX，构建时不过插件，手写的 copyText / copyTable 要另外收 */
+/** .ts 里有没有要接的：标了 @copy，或者手写了 copyText 一类 */
+export const hasCopy = (code: string): boolean => /\bcopy(?:Text|Fill|Table)\(|@copy(?![\w-])/.test(code);
+
+/** only='ts' 时只扫 .ts：构建时没标 @copy 的不过插件，手写的 copyText / copyTable 要另外收 */
 export const scanCopy = (srcDir: string, only?: 'ts'): CopyHit[] => {
   const hits: CopyHit[] = [];
   for (const file of walk(srcDir)) {
     const code = readFileSync(file, 'utf8');
-    if (file.endsWith('.tsx') ? only === 'ts' : !/\bcopy(Text|Fill|Table)\(/.test(code)) continue;
+    if (file.endsWith('.tsx') ? only === 'ts' : !hasCopy(code)) continue;
     transformSync(code, {
       filename: `/src/${relative(srcDir, file).replace(/\\/g, '/')}`, babelrc: false, configFile: false, code: false, ast: false,
       parserOpts: { plugins: file.endsWith('.tsx') ? ['typescript', 'jsx'] : ['typescript'] },

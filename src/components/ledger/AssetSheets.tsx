@@ -17,9 +17,10 @@ import { ASSET_CATEGORIES, ASSET_STATUS, fmtMoney } from '@/utils/ledgerFormat';
 import { dayText } from '@/utils/ledgerCalendar';
 import { evalExpr, toExpr } from '@/utils/ledgerKeypad';
 import type { LedgerAsset } from '@/types';
+import { copyText } from '@/i18n/core';
 
 type AssetStatus = LedgerAsset['status'];
-const STATUS_ITEMS = (['inuse', 'idle', 'soldout'] as const).map(key => ({ key, label: ASSET_STATUS[key].label }));
+const statusItems = () => (['inuse', 'idle', 'soldout'] as const).map(key => ({ key, label: ASSET_STATUS[key].label }));
 export const assetTotal = (a: LedgerAsset): number => a.price + (a.addOns?.reduce((s, o) => s + o.amount, 0) ?? 0);
 /** '2025-12-09' → '2025/12/9'（列表和卡片里放不下带周几的长写法） */
 export const slashDay = (d: string): string => d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1/$2/$3');
@@ -106,7 +107,7 @@ export function AssetAddSheet({ isOpen, onClose, $ }: { isOpen: boolean; onClose
           <AssetFields d={d} set={set} $={$} priceField={pad.bind('price')} onDay={() => { pad.set(null); setPicking(true); }} autoFocus />
           <div className="lk-fld">
             <span className="lk-lbl">现在</span>
-            <LkSeg wide items={STATUS_ITEMS} value={d.status} onChange={status => set({ status })} label="这件东西的状态" />
+            <LkSeg wide items={statusItems()} value={d.status} onChange={status => set({ status })} label="这件东西的状态" />
           </div>
         </div>
       </SheetModal>
@@ -145,7 +146,7 @@ export function AssetDetailSheet({ assetId, onClose, $ }: { assetId: string | nu
     : [{ id: 'addon', expr: addon.amount, onExpr: amount => setAddon(x => ({ ...x, amount })) }];
   const pad = useMoneyPad(open, fields, {
     yielding, onOpen: stop, paused: picking || confirmDel,
-    ...(edit ? {} : { go: { label: '加上', run: () => void addAddon(), disabled: !canAdd } }),
+    ...(edit ? {} : { go: { label: copyText('加上'), run: () => void addAddon(), disabled: !canAdd } }),
   });
 
   useEffect(() => {
@@ -192,7 +193,7 @@ export function AssetDetailSheet({ assetId, onClose, $ }: { assetId: string | nu
               <LkBtn size="xs" icon="pen" data-testid="asset-edit" onClick={startEdit}>修改</LkBtn>
             </div>
 
-            <LkSeg wide items={STATUS_ITEMS} value={asset.status} onChange={status => void updateAsset(asset.id, { status })} label="这件东西的状态" />
+            <LkSeg wide items={statusItems()} value={asset.status} onChange={status => void updateAsset(asset.id, { status })} label="这件东西的状态" />
 
             <div className="lk-sec">
               <div className="lk-hd"><span className="lk-lbl">附加费用</span><span className="lk-fine">{asset.addOns?.length ? '算进总价里' : '手机壳、配件、维修费…'}</span></div>

@@ -43,6 +43,7 @@ export async function generatePresetNameMatches(
 ): Promise<PresetNameMatchResult> {
   const cfg = getAIConfig(settings);
   if (!cfg) {
+    // @copy
     throw new Error('请先在「设置 → AI 服务」里填写 API Key，再匹配成就/技能名称');
   }
 
@@ -92,6 +93,7 @@ function parseJson(raw: string): Partial<PresetNameMatchResult> {
   return (tryExtractJSON(raw) as Partial<PresetNameMatchResult> | null) ?? {};
 }
 
+// @copy
 function normalizeResult(input: Partial<PresetNameMatchResult>): PresetNameMatchResult {
   const achievements: Record<string, string> = {};
   const skills: Record<string, string> = {};

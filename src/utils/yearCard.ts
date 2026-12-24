@@ -34,10 +34,12 @@ export interface YearFacts {
   topDraw?: { name: string; count: number };
 }
 
+// @copy
 const md = (k: string): string => `${Number(k.slice(5, 7))} 月 ${Number(k.slice(8, 10))} 日`;
+// @copy
 const CN = ['零', '一', '两', '三', '四', '五', '六', '七', '八', '九', '十'];
 
-/** 46 → 四成多；50 上下 → 一半；41 → 四成 */
+/** 46 → 四成多；50 上下 → 一半；41 → 四成 @copy */
 export function shareWord(pct: number): string {
   if (pct >= 48 && pct <= 52) return '一半';
   if (pct >= 95) return '几乎所有';
@@ -45,7 +47,7 @@ export function shareWord(pct: number): string {
   return `${CN[t] === '两' ? '二' : CN[t]}成${pct % 10 >= 3 ? '多' : ''}`;
 }
 
-/** 五项各配一张：哪一项长得最多就是哪张 */
+/** 五项各配一张：哪一项长得最多就是哪张 @copy */
 const ATTR_CARD: Record<AttributeId, { id: string; tail: string }> = {
   knowledge: { id: 'high_priestess', tail: '很多事你没跟人提，自己先弄懂了。' },
   guts: { id: 'strength', tail: '怕也去了，这就够厉害了。' },
@@ -56,6 +58,7 @@ const ATTR_CARD: Record<AttributeId, { id: string; tail: string }> = {
 
 interface Hit { id: string; score: number; why: string }
 
+// @copy
 export function pickYearCard(f: YearFacts): { id: string; why: string } {
   const hits: Hit[] = [];
   const add = (id: string, score: number, why: string): void => { hits.push({ id, score, why }); };

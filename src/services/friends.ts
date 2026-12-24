@@ -97,6 +97,7 @@ const mapFriendship = (r: RecordModel, viewerId: string): Friendship => {
 /**
  * 按 UserID（username）精确查找用户。返回 null = 没找到。
  * 不可用于模糊搜索（刻意减少被扫号的风险）。
+ * @copy
  */
 export const searchUserByUserId = async (userId: string): Promise<CloudProfile | null> => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
@@ -116,7 +117,7 @@ export const searchUserByUserId = async (userId: string): Promise<CloudProfile |
 
 // ── 读好友列表 ──────────────────────────────────────────────────
 
-/** 拉取当前登录用户的全部好友关系（含 pending / linked / rejected / severed 等） */
+/** 拉取当前登录用户的全部好友关系（含 pending / linked / rejected / severed 等） @copy */
 export const listFriendships = async (): Promise<Friendship[]> => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
   const me = getUserId();
@@ -165,6 +166,7 @@ export interface SendFriendRequestInput {
  *  - severed 且冷却未到 → 抛错（3 天冷却）
  *  冷却按 responded_at + 现在的天数重算（旧记录里写的 3 天 / 7 天不再算数）
  *  - 以上检查都过：update 回 pending / create 新记录
+ * @copy
  */
 export const sendFriendRequest = async (input: SendFriendRequestInput): Promise<Friendship> => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
@@ -247,7 +249,7 @@ const createFriendRequestNotification = async (
   }
 };
 
-/** 接受好友申请 */
+/** 接受好友申请 @copy */
 export const acceptFriendRequest = async (friendshipId: string): Promise<Friendship> => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
   const me = getUserId();
@@ -277,7 +279,7 @@ export const acceptFriendRequest = async (friendshipId: string): Promise<Friends
   return mapFriendship(updated, me);
 };
 
-/** 拒绝好友申请（触发 1 天冷却） */
+/** 拒绝好友申请（触发 1 天冷却） @copy */
 export const rejectFriendRequest = async (friendshipId: string): Promise<Friendship> => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
   const me = getUserId();
@@ -308,7 +310,7 @@ export const rejectFriendRequest = async (friendshipId: string): Promise<Friends
   return mapFriendship(updated, me);
 };
 
-/** 解除已建立的好友关系（触发 3 天冷却） */
+/** 解除已建立的好友关系（触发 3 天冷却） @copy */
 export const severFriendship = async (friendshipId: string): Promise<Friendship> => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
   const me = getUserId();

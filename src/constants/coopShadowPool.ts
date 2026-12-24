@@ -6,6 +6,7 @@
  */
 
 import type { AttributeId } from '@/types';
+import { copyTable } from '@/i18n/core';
 
 export interface CoopShadowArchetype {
   /** PB 字段 shadow_id 写这个 */
@@ -22,7 +23,7 @@ export interface CoopShadowArchetype {
   line: string;
 }
 
-export const COOP_SHADOW_POOL: CoopShadowArchetype[] = [
+export const COOP_SHADOW_POOL: CoopShadowArchetype[] = copyTable([
   {
     id: 'coop:despair',
     names: ['干枯的藤蔓', '冷却的余温'],
@@ -63,7 +64,7 @@ export const COOP_SHADOW_POOL: CoopShadowArchetype[] = [
     accent: '#F59E0B',
     line: '“你永远说不对那一句。”',
   },
-];
+]);
 
 /**
  * spawn 时随机挑一个 archetype。

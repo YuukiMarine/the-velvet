@@ -25,6 +25,7 @@ import { PinnedGoal } from '@/components/home/PinnedGoal';
 import { Rituals } from '@/components/home/Rituals';
 import { TodayList, useToday } from '@/components/home/TodayList';
 import { useGreeting } from '@/components/home/greetings';
+import { fitPx } from '@/components/cheer/fit';
 import { copyText, useCopyVersion } from '@/i18n/core';
 import { usePack } from '@/themepack/runtime';
 
@@ -741,7 +742,7 @@ export const Dashboard = () => {
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
           <div className="mb-1 flex items-center justify-between px-0.5">
             <div className="flex items-center gap-2">
-              <P4Flower size={20} color="#131313" />
+              <P4Flower size={20} color="var(--ui-ink, #131313)" />
               <h3 className="text-xl font-black text-[#131313]">人格指数</h3>
               <P4Sparkle size={14} color="var(--ui-accent)" />
             </div>
@@ -756,7 +757,7 @@ export const Dashboard = () => {
               详情在原位撑开；再点任意处倒放收回）。外层只裁水平飞入，详情自己撑高度。 */}
           {/* min-h 必须 ≥ 花瓣图实际高度（svg 1:1，高 = min(340, 容器宽)），否则
               overflow-hidden 会把下面两瓣（温柔/灵巧）齐根切掉、连带点不着（用户上报） */}
-          <div ref={petalSectionRef} className="relative min-h-[352px] overflow-hidden">
+          <div ref={petalSectionRef} className="relative min-h-[352px] overflow-clip">
             <motion.div
               className="absolute inset-x-0 top-0 z-0"
               animate={dossierAttr
@@ -824,7 +825,8 @@ export const Dashboard = () => {
                   className="flex aspect-square w-full flex-col items-center justify-center rounded-full bg-[var(--ui-paper)]"
                   style={{ boxShadow: '0 3px 0 rgba(19,19,19,0.12)' }}
                 >
-                  <span className="text-[26px] font-black leading-none tabular-nums" style={{ color: s.c }}>
+                  {/* 圆里最宽的一行只有 66px：攒到五位数以后字号往回收，不顶到圆边 */}
+                  <span className="font-black leading-none tabular-nums" style={{ color: s.c, fontFamily: 'var(--p4-num-font, sans-serif)', fontSize: fitPx(String(s.v), 66, 27) }}>
                     {s.v}
                   </span>
                   <span className="mt-0.5 px-0.5 text-center text-[10px] font-black leading-tight text-[#131313]">

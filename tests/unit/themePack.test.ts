@@ -111,6 +111,13 @@ describe('主题包：碰不到不该碰的', () => {
     expect(({} as Record<string, unknown>).x).toBeUndefined();
   });
 
+  it('文案：比原文长太多的不收，正常的译文放得下', () => {
+    const r = load({ copy: { source: { 黑猫: '守'.repeat(41), 今天: 'Today', '还没有记录': 'Nothing has been written down here yet' }, messages: { 'menu.goal': 'x'.repeat(200) } } });
+    expect(Object.keys(r.pack!.copy.source)).toEqual(['今天', '还没有记录']);
+    expect(r.pack!.copy.messages).toEqual({});
+    expect(r.warnings.map((w) => w.path)).toEqual(['copy.messages.menu.goal', 'copy.source.黑猫']);
+  });
+
   it('文案：占位符一个不能少，不可见的方向控制符去掉', () => {
     const r = load({ copy: { messages: { 'menu.goal': '目标', 'menu.about.note': '第 {v} 版', nope: 'x' }, source: { '还差 {0} pt': '就差一点', '还可以追问 {0} 次': '还能问 {0} 回' }, terms: { shadow: '夜\u202e雾' } } });
     expect(r.pack!.copy.messages).toEqual({ 'menu.about.note': '第 {v} 版' });

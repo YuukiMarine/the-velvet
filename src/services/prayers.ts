@@ -148,6 +148,7 @@ export interface SendPrayerResult {
  * - 失败情况：未登录 / 对方为自己 / 今日已发过 / PB 集合未建
  * - 成功：创建 prayers + 通知 prayer_received
  * - 若对方今天也已对我祈愿 → 额外创建 prayer_reciprocal 通知给双方
+ * @copy
  */
 export const sendPrayer = async (
   targetUserId: string,

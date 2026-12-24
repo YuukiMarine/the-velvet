@@ -27,6 +27,7 @@ export const CONTENT_META: { id: NotifContentType; icon: string; label: string; 
   { id: 'meeting', icon: '🗓️', label: '据点会议', hint: '周日提醒给这周打分、写下周目标（加入组织后才会有；默认不开）' },
 ]);
 
+// @copy
 export function useNotificationSettings() {
   const { settings, updateSettings } = useAppStore(useShallow(s => ({ settings: s.settings, updateSettings: s.updateSettings })));
   const supported = notifPlatformSupported();

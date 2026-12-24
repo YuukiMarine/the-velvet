@@ -594,6 +594,9 @@ body {
   overflow: hidden;
   overscroll-behavior: none;
 }
+/* 段落末尾不落单字（「……也是日 / 子。」）。老内核不认这条，照旧换行；输入框不用它，不然打字时上一行会跟着跳 */
+:where(p, li, dd), .vs-body { text-wrap: pretty; }
+textarea { text-wrap: wrap; }
 
 #root {
   width: 100%;
@@ -1004,6 +1007,9 @@ html[data-ios-standalone="true"] {
   --ui-ink: #f3ecff;
   --ui-muted: #b7a6dc;
   --ui-line: #47327c;
+  /* 首页花瓣图展开后的称号阶梯：当前行翻成柠檬底紫字，没到的行压暗 */
+  --p4-ad-now: #ffe98a; --p4-ad-now-ink: #1a0f38; --p4-ad-now-tag: #7a3d00;
+  --p4-ad-off: rgba(243, 236, 255, 0.07); --p4-ad-off-ink: rgba(243, 236, 255, 0.62);
 }
 /* 页面里手写的墨/奶油任意值类：夜间统一翻色（inline 样式够不着的部分）。
    [class*=] 按字面匹配 Tailwind 任意值类名。 */

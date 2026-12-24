@@ -114,7 +114,7 @@ export function mainType(items: readonly ReceiptItem[]): LedgerExpenseType {
   return best;
 }
 
-/** 合成一笔时的备注：商家，没有就用「饭团 等 5 项」 */
+/** 合成一笔时的备注：商家，没有就用「饭团 等 5 项」 @copy */
 export function receiptNote(r: Pick<Receipt, 'merchant' | 'items'>): string {
   if (r.merchant) return r.merchant;
   const first = r.items[0]?.name ?? '';
@@ -148,7 +148,7 @@ const money = (v: unknown): number => {
   return Number.isFinite(n) ? roundMoney(n) : 0;
 };
 
-/** 模型读出来的一张小票 → 规整。既没有明细也没有实付：返回 null */
+/** 模型读出来的一张小票 → 规整。既没有明细也没有实付：返回 null @copy */
 export function normalizeReceipt(
   raw: Record<string, unknown>, accounts: readonly LedgerAccount[] = [], todayKey: string = localTodayKey(),
 ): Receipt | null {

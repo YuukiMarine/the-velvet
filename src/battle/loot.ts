@@ -16,6 +16,7 @@ import {
   HEROPROOF_SP_CUT, HEROPROOF_ATK_PCT,
 } from './numbers';
 
+// @copy
 export const QUALITY_LABEL: Record<LootQuality, string> = { waning: '残月', half: '弦月', full: '满月' };
 export const QUALITY_ORDER: LootQuality[] = ['waning', 'half', 'full'];
 
@@ -30,6 +31,7 @@ export interface RelicDef {
   /** 唯一遗物：只由特定事件发放，不进 rollRelic 的随机池 */
   unique?: boolean;
 }
+// @copy
 export const RELIC_POOL: Record<RelicKind, RelicDef> = {
   monocle:      { name: '猎手的单片镜', entry: '弱点伤害 +{v}',        range: [0.08, 0.15], unit: 'pct' },
   pocketwatch:  { name: '月光怀表',     entry: '回合开始 +{v} SP',     range: [1, 2],       unit: 'flat' },
@@ -58,6 +60,7 @@ export interface MythDef {
   /** 仅 damage/crit 技能可镶 */
   damageOnly?: boolean;
 }
+// @copy
 export const MYTH_POOL: Record<MythKind, MythDef> = {
   charge_echo:   { name: '蓄力余韵', entry: '命中后 {v} 概率获得「蓄力」', range: [0.15, 0.25], unit: 'pct' },
   life_siphon:   { name: '生命虹吸', entry: '命中回复 {v} HP',            range: [1, 2],       unit: 'flat' },
@@ -77,6 +80,7 @@ export interface OathDef {
   skill: Pick<PersonaSkill, 'type' | 'power' | 'spCost' | 'oathEffect'>;
   effectText: string;
 }
+// @copy
 export const OATH_POOL: Record<OathKind, OathDef> = {
   abyss:      { stoneName: '深渊之誓', skill: { type: 'heal',   power: 0,  spCost: 25, oathEffect: 'heal_pct_max' }, effectText: `回复 ${Math.round(OATH_HEAL_PCT * 100)}% 最大 HP` },
   storedbolt: { stoneName: '蓄雷之誓', skill: { type: 'charge', power: 0,  spCost: 20, oathEffect: 'charge_23' },    effectText: `蓄力强化：下回合伤害 ×${OATH_CHARGE_MULT}` },
@@ -87,7 +91,7 @@ export const OATH_POOL: Record<OathKind, OathDef> = {
 };
 export const OATH_KINDS = Object.keys(OATH_POOL) as OathKind[];
 
-/** 无 Key / 生成前的模板名 */
+/** 无 Key / 生成前的模板名 @copy */
 export function oathTemplateName(personaName: string): string {
   return `${personaName}·之誓`;
 }
@@ -98,6 +102,7 @@ export interface ChainDef {
   pair: [AttributeId, AttributeId];
   effectText: string;
 }
+// @copy
 export const CHAIN_POOL: Record<ChainKey, ChainDef> = {
   'knowledge+guts':      { name: '无畏考据', pair: ['knowledge', 'guts'],      effectText: '弱点命中失衡充能提升' },
   'knowledge+dexterity': { name: '精算连击', pair: ['knowledge', 'dexterity'], effectText: '暴击率 +6%' },
@@ -112,7 +117,7 @@ export const CHAIN_POOL: Record<ChainKey, ChainDef> = {
 };
 export const CHAIN_KEYS = Object.keys(CHAIN_POOL) as ChainKey[];
 
-// ── 词缀池（§5.1）───────────────────────────────────────────
+// ── 词缀池（§5.1）─────────────────────────────────────────── @copy
 export const AFFIX_POOL: Record<AffixKind, { name: string; desc: string }> = {
   stubborn: { name: '顽固', desc: 'HP +30%' },
   keen:     { name: '敏锐', desc: '暴击率 +10%' },
@@ -208,6 +213,7 @@ export function rollMyth(ctx: LootContext, forceQuality?: LootQuality): MythSton
  *  - elite：60% 掉 1 件（75% 遗物 / 25% 迷思）
  *  - boss ：必得 1 遗物 + 35% 共鸣链（重复→SP 补偿）+ 25% 誓约石（不重复）
  *  - golden（批5 §5.5 金色回响）：必得 1 件满月品质（70% 遗物 / 30% 迷思）
+ * @copy
  */
 export function rollNodeLoot(source: 'chest' | 'elite' | 'boss' | 'golden', ctx: LootContext): LootDrop[] {
   const drops: LootDrop[] = [];
@@ -249,7 +255,7 @@ export function rollNodeLoot(source: 'chest' | 'elite' | 'boss' | 'golden', ctx:
   return drops;
 }
 
-/** 掉落物显示名（toast / 回顾用） */
+/** 掉落物显示名（toast / 回顾用） @copy */
 export function lootLabel(drop: LootDrop): string {
   switch (drop.kind) {
     case 'relic': return `${QUALITY_LABEL[drop.relic.quality]}遗物「${RELIC_POOL[drop.relic.kind].name}」`;

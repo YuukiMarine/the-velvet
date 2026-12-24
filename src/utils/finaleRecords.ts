@@ -39,6 +39,7 @@ function topAttr(a: Activity): AttributeId | undefined {
   return best;
 }
 
+// @copy
 function toCard(a: Activity): FinaleCard {
   const d = new Date(a.date);
   const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -112,6 +113,7 @@ export interface FinaleAlly {
   line: string;
 }
 
+// @copy
 const ALLY_LINE_BY_ATTR: Record<string, string[]> = {
   knowledge: ['你查过的每一件事都还在你身上。用它。', '别急着信它的结论——你自己算过的账更准。'],
   guts:      ['站起来。你以前也不是没被打趴过。', '它说的那句，你可以不认。'],
@@ -119,6 +121,7 @@ const ALLY_LINE_BY_ATTR: Record<string, string[]> = {
   kindness:  ['你对别人那么有耐心，也留一点给自己。', '我在这儿。你不是一个人在爬这座塔。'],
   charm:     ['抬头。让它看看你现在的样子。', '它认识的是过去的你，不是今天这个。'],
 };
+// @copy
 const ALLY_LINE_DEFAULT = ['轮到我了。这一下算我的。', '你替我挡过一次——现在换我。'];
 
 /**

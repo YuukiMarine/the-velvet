@@ -19,6 +19,7 @@ import type { CSSProperties } from 'react';
 import { motion } from 'motion/react';
 import { P4Flower, P4Sparkle, P4_FLOWER_PATH } from '@/ui/p4Kit';
 import type { WheelItem } from './RadialQuickNav';
+import { copyText } from '@/i18n/core';
 
 const CREAM = 'var(--p4-cream, #fff6d0)';
 const INK = '#131313';
@@ -262,7 +263,7 @@ const Hub = ({ origin, item, R }: { origin: { x: number; y: number }; item: Whee
         </span>
         <span className="mt-1 h-[3px] w-[42px]" style={{ background: ORANGE }} />
         <span className="mt-1 text-[10px] font-black tracking-[0.22em]" style={{ color: 'rgba(19,19,19,0.62)' }}>
-          {item.en}
+          {copyText(item.en)}
         </span>
       </motion.div>
     )}

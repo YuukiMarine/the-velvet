@@ -13,6 +13,7 @@ export interface AbyssRule {
   text: string;
 }
 
+// @copy
 export const ABYSS_RULES: AbyssRule[] = [
   { id: 'single_weak', name: '只剩{attr}', text: '本周守卫的弱点全是{attr}' },
   { id: 'thick_armor', name: '厚甲', text: '守卫血量 +25%，本环 SP 收益 ×1.5' },

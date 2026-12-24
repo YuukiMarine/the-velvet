@@ -20,6 +20,7 @@ import { triggerSuccessFeedback, playSound } from '@/utils/feedback';
 import { AwakeningOverlay, AwakeningOverlayHandle } from '@/components/battle/AwakeningOverlay';
 import { v4 as uuidv4 } from 'uuid';
 import { aiConfigLabel, aiConfigured, getDeliberateAIConfig } from '@/utils/aiClient';
+import { copyText } from '@/i18n/core';
 
 interface Props {
   isOpen: boolean;
@@ -385,14 +386,14 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
             {retryMode && <p className="mt-1.5 text-[12px] opacity-80">换一种说法或补充细节可能有助于 AI 稳定输出。</p>}
             <Field group label="附加题 · 可不答" hint="选了就只从这些范围里找你的面具，地域依旧不限；不选则不限范围。" className="mt-6">
               <p className="mb-2.5 text-[14px] font-bold leading-snug">
-                {PERSONA_SOURCE_QUESTION}
+                {copyText(PERSONA_SOURCE_QUESTION)}
                 <span className="inline-block text-[12px] opacity-80">{sources.length ? `已选 ${sources.length} / ${MAX_SOURCES}` : `最多选 ${MAX_SOURCES} 个`}</span>
               </p>
               <Chips
                 big cols={2} label="力量之源" value={sources} onPick={toggleSource}
                 items={PERSONA_SOURCES.map((s) => ({
                   value: s.id, disabled: !sources.includes(s.id) && sources.length >= MAX_SOURCES,
-                  label: <><b>{s.label}</b><small>{s.hint}</small></>,
+                  label: <><b>{copyText(s.label)}</b><small>{copyText(s.hint)}</small></>,
                 }))}
               />
             </Field>
@@ -759,6 +760,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
             <P5Collage
               size={26}
               gap={3}
+              wide={Math.min(window.innerWidth, 448) - 100}
               tiles={Array.from('觉醒协议').map((ch, i) => {
                 const pal = [
                   { bg: P5R.paper, fg: P5R.red },

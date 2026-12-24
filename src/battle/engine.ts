@@ -224,7 +224,7 @@ export interface TurnResult {
 
 type StaggerState = 'none' | 'window';
 
-// ── 引擎 ────────────────────────────────────────────────────
+// ── 引擎 ──────────────────────────────────────────────────── @copy
 export class BattleEngine {
   private rng: () => number;
   private setup: EngineSetup;

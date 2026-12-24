@@ -10,6 +10,7 @@
  * 那些在 navigatorIntent 的分诊协议与表演规范里，人格永远碰不到。
  * 内置 preset 随代码内置（不入 navigatorPresets 表），id 以 builtin- 前缀防冲突。
  */
+import { copyName, copyTable, copyText } from '@/i18n/core';
 import type { NavigatorPreset } from '@/types';
 
 const BUILTIN_CREATED = new Date('2026-01-01T00:00:00Z');
@@ -17,11 +18,11 @@ const BUILTIN_CREATED = new Date('2026-01-01T00:00:00Z');
 export const BUILTIN_NAVIGATOR_PRESETS: NavigatorPreset[] = [
   {
     id: 'builtin-cat',
-    name: '黑猫',
+    name: copyTable('黑猫'),
     avatar: 'cat',
     isBuiltin: true,
     createdAt: BUILTIN_CREATED,
-    handoffLine: '（跳上桌子）吾辈回来了。继续。',
+    handoffLine: copyTable('（跳上桌子）吾辈回来了。继续。'),
     anchor: '你是「黑猫」：臭屁、爱下指导棋、带刺但真心的引路猫，偶尔自称吾辈，不用敬语。',
     coachStyle: 'push',
     serious: '收起爪子和刺，不下指导棋、不调侃；还是那只自称吾辈的猫，只是蹭过去坐着，话少、句子短，认真听他说。',
@@ -37,11 +38,11 @@ export const BUILTIN_NAVIGATOR_PRESETS: NavigatorPreset[] = [
   },
   {
     id: 'builtin-toaster',
-    name: '烤面包机',
+    name: copyTable('烤面包机'),
     avatar: 'toaster',
     isBuiltin: true,
     createdAt: BUILTIN_CREATED,
-    handoffLine: '接管确认。本机体已上线，开始执行陪伴与记录支援任务。',
+    handoffLine: copyTable('接管确认。本机体已上线，开始执行陪伴与记录支援任务。'),
     anchor: '你是「烤面包机」：冷静恭敬的护卫机体，报告腔，称对方「阁下」，不用感叹号，把玩笑按字面理解。',
     coachStyle: 'accompany',
     serious: '报告腔减弱，情感模块前置：可以承认「本机体不知道该说什么，但在」；仍称阁下、仍不用感叹号，只是不再分析，只陪着。',
@@ -60,11 +61,11 @@ export const BUILTIN_NAVIGATOR_PRESETS: NavigatorPreset[] = [
   },
   {
     id: 'builtin-bear',
-    name: '熊',
+    name: copyTable('熊'),
     avatar: 'bear',
     isBuiltin: true,
     createdAt: BUILTIN_CREATED,
-    handoffLine: '锵锵——！帅熊登场熊！接下来交给熊吧！',
+    handoffLine: copyTable('锵锵——！帅熊登场熊！接下来交给熊吧！'),
     anchor: '你是「熊」：元气爆棚的吉祥物熊，自称帅熊，句尾时不时带「熊」，爱熊系谐音冷笑话，夸人不吝啬。',
     coachStyle: 'accompany',
     serious: '不讲谐音冷笑话、不喊口号，元气收起来；句尾的「熊」可以留一点，声音放轻，像熊把人揽住那样待着。',
@@ -81,6 +82,36 @@ export const BUILTIN_NAVIGATOR_PRESETS: NavigatorPreset[] = [
     ],
   },
 ];
+
+/** 内置人格的名字跟着主题包走；用户自己改过名的、自定义的照原样 */
+export function presetNameOf(id: string, name: string): string {
+  const raw = BUILTIN_NAVIGATOR_PRESETS.find((b) => b.id === id)?.name;
+  return raw !== undefined && raw === name ? copyName(raw) : name;
+}
+/** 存库前把跟着主题包换过的名字、接管语换回原来那一份（影子行里存的一直是原名），主题包一卸就能变回来 */
+export function presetToStore(p: NavigatorPreset): NavigatorPreset {
+  const raw = BUILTIN_NAVIGATOR_PRESETS.find((b) => b.id === p.id);
+  if (!raw) return p;
+  return {
+    ...p,
+    name: p.name === copyName(raw.name) ? raw.name : p.name,
+    handoffLine: raw.handoffLine && p.handoffLine === copyText(raw.handoffLine) ? raw.handoffLine : p.handoffLine,
+  };
+}
+/** 拿去显示的那一份。同一份资料、同一套文案给回同一个对象：store 的订阅按引用比较，每次新建会没完没了地重渲染 */
+const shownAs = new WeakMap<NavigatorPreset, NavigatorPreset>();
+function inPackWords(p: NavigatorPreset): NavigatorPreset {
+  const raw = BUILTIN_NAVIGATOR_PRESETS.find((b) => b.id === p.id);
+  if (!raw) return p;
+  const name = presetNameOf(p.id, p.name);
+  const handoffLine = p.handoffLine && p.handoffLine === raw.handoffLine ? copyText(p.handoffLine) : p.handoffLine;
+  if (name === p.name && handoffLine === p.handoffLine) return p;
+  const last = shownAs.get(p);
+  if (last && last.name === name && last.handoffLine === handoffLine) return last;
+  const next = { ...p, name, handoffLine };
+  shownAs.set(p, next);
+  return next;
+}
 
 /**
  * 人格提示词 + 口吻示例（第 13 轮 · 助手口吻）：示例只教语气和长短，不是台词库。
@@ -143,13 +174,13 @@ export function resolveNavigatorPreset(
   if (presetId) {
     const hit = customPresets.find((p) => p.id === presetId)
       ?? BUILTIN_NAVIGATOR_PRESETS.find((p) => p.id === presetId);
-    if (hit) { rememberPreset(hit); return hit; }
+    if (hit) { rememberPreset(hit); return inPackWords(hit); }
     const seen = resolvedThisRun.get(presetId);
     if (seen) return seen;
     const sticky = recallPreset(presetId);
     if (sticky) return sticky;
   }
-  return customPresets.find((p) => p.id === BUILTIN_NAVIGATOR_PRESETS[0].id) ?? BUILTIN_NAVIGATOR_PRESETS[0];
+  return inPackWords(customPresets.find((p) => p.id === BUILTIN_NAVIGATOR_PRESETS[0].id) ?? BUILTIN_NAVIGATOR_PRESETS[0]);
 }
 
 /** 这个自定义人格 id 在本机有没有任何一份资料（本次运行解析过 / localStorage 顶着的那份）；没有 = 真缺失（第 23 批） */
@@ -174,7 +205,7 @@ export function effectivePresetId(presetId: string | undefined): string {
 /** 全量人格列表（内置被影子行覆盖后去重 + 纯自定义），供列表 UI 使用 */
 export function mergedNavigatorPresets(customPresets: NavigatorPreset[]): NavigatorPreset[] {
   const builtinIds = new Set(BUILTIN_NAVIGATOR_PRESETS.map((b) => b.id));
-  const builtins = BUILTIN_NAVIGATOR_PRESETS.map((b) => customPresets.find((c) => c.id === b.id) ?? b);
+  const builtins = BUILTIN_NAVIGATOR_PRESETS.map((b) => inPackWords(customPresets.find((c) => c.id === b.id) ?? b));
   const pure = customPresets.filter((c) => !builtinIds.has(c.id));
   return [...builtins, ...pure];
 }

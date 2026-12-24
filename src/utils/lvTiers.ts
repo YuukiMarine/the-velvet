@@ -35,6 +35,7 @@ export interface Tier {
   glowColor?: string;
 }
 
+// @copy
 const TIERS: Tier[] = [
   {
     id: 'novice',

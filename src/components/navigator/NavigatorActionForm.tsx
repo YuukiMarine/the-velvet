@@ -8,7 +8,7 @@
  * 外壳和小件都是标准件（SheetModal + ui/dialog/parts）；自定义主题的助手窗恒为暗色，表单跟着走暗的那套。
  */
 import { useEffect, useRef, useState } from 'react';
-import { copyText } from '@/i18n/core';
+import { copyText, copyTable } from '@/i18n/core';
 import type { AttributeId } from '@/types';
 import { TRIAL_ATTR_MAX, TRIAL_PRESETS, TRIAL_ROUNDS_MAX, TRIAL_RUN_POINT_CAP, TRIAL_STOPWATCH_PASS_MIN, attrsOf, splitAttrs } from '@/utils/trial';
 import { fineIfStarted } from '@/utils/trialRun';
@@ -38,7 +38,7 @@ interface Props {
 }
 
 /** 垫在面板底下的英文大字（蓝、黄） */
-const FORM_GHOST: Record<FormDraft['kind'], string> = {
+const FORM_GHOST: Record<FormDraft['kind'], string> = copyTable({
   activity: 'LOG',
   todo: 'TODO',
   completeTodo: 'DONE',
@@ -47,7 +47,7 @@ const FORM_GHOST: Record<FormDraft['kind'], string> = {
   remember: 'MEMO',
   forget: 'FADE',
   trial: 'FOCUS',
-};
+});
 
 /** 正计时在「试炼多久」那排里的值（倒计时的都是分钟数） */
 const STOPWATCH = 0;
@@ -386,7 +386,7 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
       isOpen={draft !== null && d !== null}
       onClose={onClose}
       title={d ? ACTION_META[d.kind].label : undefined}
-      ghost={d ? FORM_GHOST[d.kind] : undefined}
+      ghost={d ? copyText(FORM_GHOST[d.kind]) : undefined}
       forceDark={channel === 'neutral'}
       footer={<SheetActions ok={<span>写好了</span>} onOk={submit} onCancel={onClose} disabled={!ready} />}
     >

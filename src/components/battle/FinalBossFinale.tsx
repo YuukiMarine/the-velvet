@@ -31,6 +31,8 @@ import { CardArena, StarFlash } from '@/components/battle/finaleCards';
 import { ModalPortal } from '@/components/ModalPortal';
 import { zClass } from '@/utils/zIndex';
 import { useDialogBase } from '@/ui/dialog/base';
+import { copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 
 interface Props {
   isOpen: boolean;
@@ -42,17 +44,17 @@ const GOLD = '#e8b64c';
 /** 段①的吃惊 + 段②的挑衅：伪神在这里还没输，语气要撑住 */
 const SHOCK_LINE = '……三层。你把三层都打穿了。';
 const TAUNT_LINES = (flaw: string) => [
-  '不过——你以为这样就结束了？',
-  '我是你写出来的。你写下多少，我就有多少。',
-  `而你最擅长的事，叫「${flaw}」。它是你亲手交给我的。`,
+  copyText('不过——你以为这样就结束了？'),
+  copyText('我是你写出来的。你写下多少，我就有多少。'),
+  copyFill('而你最擅长的事，叫「{0}」。它是你亲手交给我的。', flaw),
 ];
 /** 段⑤玩家反应：第一人称，从「认了」翻到「不对」 */
 const RESOLVE_LINES = (flaw: string, name: string) => [
-  '……起不来了。手在抖。',
-  `它说得对。「${flaw}」——这四个字我自己也想过很多次。`,
-  '……不对。',
-  '不是我没走到过。是我一直忘了自己走到过。',
-  `我不是空的。${name}走过的每一天，都还在。`,
+  copyText('……起不来了。手在抖。'),
+  copyFill('它说得对。「{0}」——这四个字我自己也想过很多次。', flaw),
+  copyText('……不对。'),
+  copyText('不是我没走到过。是我一直忘了自己走到过。'),
+  copyFill('我不是空的。{0}走过的每一天，都还在。', name),
 ];
 
 export function FinalBossFinale({ isOpen, onDone }: Props) {
@@ -66,8 +68,8 @@ export function FinalBossFinale({ isOpen, onDone }: Props) {
   const defeatFinalBoss = useAppStore(s => s.defeatFinalBoss);
 
   const flaw = battleState?.finalBossFlaw;
-  const flawTitle = flaw?.title ?? '未竟';
-  const userName = user?.name ?? '你';
+  const flawTitle = flaw?.title ?? copyText('未竟');
+  const userName = user?.name ?? copyText('你');
 
   const [phase, setPhase] = useState<FinalePhase>(battleState?.finalePhase ?? 'shock');
   const [step, setStep] = useState(0);            // 段内行号 / 援军序号

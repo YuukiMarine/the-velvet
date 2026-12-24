@@ -12,6 +12,7 @@ import { INCOME_META, catMeta, fmtMoney, fmtSigned } from '@/utils/ledgerFormat'
 import { adjustDeltaOf, expenseOf, incomeOf, isAnchor, spendDayOf, type BalanceBook } from '@/utils/ledgerMath';
 import { UNASSIGNED_LABEL, findAccount, isDebtKind } from '@/utils/ledgerAccounts';
 import type { LedgerAccount, LedgerEntry } from '@/types';
+import { copyText } from '@/i18n/core';
 
 export interface EntryLine {
   /** 底色（ledger-ui.css 的 .lk-k-*） */
@@ -26,6 +27,7 @@ export interface EntryLine {
 const uniq = (parts: Array<string | undefined | false>, title: string): string =>
   parts.filter((p, i, a): p is string => !!p && p !== title && a.indexOf(p) === i).join(' · ');
 
+// @copy
 export function entryLine(e: LedgerEntry, o: {
   $: string;
   accounts: readonly LedgerAccount[];
@@ -45,8 +47,8 @@ export function entryLine(e: LedgerEntry, o: {
 
   if (e.direction === 'transfer') {
     const side = o.perspective == null ? 0 : (e.toChannel ?? '') === o.perspective ? 1 : (e.channel ?? '') === o.perspective ? -1 : 0;
-    const from = e.channel || UNASSIGNED_LABEL;
-    const to = e.toChannel || UNASSIGNED_LABEL;
+    const from = e.channel || copyText(UNASSIGNED_LABEL);
+    const to = e.toChannel || copyText(UNASSIGNED_LABEL);
     return finish({
       tone: 'move',
       title: e.note || (isDebtKind(findAccount(o.accounts, e.toChannel)?.kind) ? '还款' : '转账'),
@@ -59,7 +61,7 @@ export function entryLine(e: LedgerEntry, o: {
     const delta = o.book ? adjustDeltaOf(e, o.book) : e.amount;
     return finish({
       tone: 'book', title: isOpening(e) ? '初始余额' : e.note || '余额对账',
-      parts: [o.perspective == null && (e.channel || UNASSIGNED_LABEL), isAnchor(e) && `对到 ${fmtSigned(e.balanceAfter as number, o.$)}`],
+      parts: [o.perspective == null && (e.channel || copyText(UNASSIGNED_LABEL)), isAnchor(e) && `对到 ${fmtSigned(e.balanceAfter as number, o.$)}`],
       amount: `${delta < 0 ? '−' : '+'}${fmtMoney(delta)}`, flow: 'move',
     });
   }
@@ -110,7 +112,7 @@ export function refundedMonth(e: LedgerEntry, all: readonly LedgerEntry[]): stri
   return m === e.date.slice(0, 7) ? null : m;
 }
 
-/** 收起来的簿记行怎么叫：「初始余额 · 对账 7 条」 */
+/** 收起来的簿记行怎么叫：「初始余额 · 对账 7 条」 @copy */
 export function booksLabel(books: readonly LedgerEntry[]): string {
   const opening = books.filter(isOpening).length;
   const names = [opening > 0 && '初始余额', opening < books.length && '对账'].filter(Boolean).join(' · ');

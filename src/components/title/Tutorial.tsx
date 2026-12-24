@@ -56,7 +56,7 @@ const TutorialSkins: Record<'p3' | 'p4' | 'p5' | 'neutral', (p: { at: number; of
     <>
       <i aria-hidden className="tut3-panel"><b className="tut3-word">TUTORIAL</b><i className="tut3-wedge" /></i>
       <b aria-hidden key={at} className="tut3-no">{at + 1}</b>
-      <b aria-hidden className="tut-latin" style={{ '--fs': `calc(var(--u) * ${fitPx(card.word, 150, 26, 0.66)})` } as CSSProperties}>{card.word}</b>
+      <b aria-hidden className="tut-latin" style={{ '--fs': `calc(var(--u) * ${fitPx(copyText(card.word), 150, 26, 0.66)})` } as CSSProperties}>{copyText(card.word)}</b>
     </>
   ),
   p4: ({ at, of, card }) => (

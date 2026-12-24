@@ -28,6 +28,8 @@ import { UNASSIGNED_LABEL, orderedAccounts } from '@/utils/ledgerAccounts';
 import { buildLedgerCsv } from '@/utils/readableExport';
 import { exportTextFile, isShareCancel } from '@/utils/native';
 import type { LedgerEntry } from '@/types';
+import { copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 
 /** 搜索结果最多列这么多笔（再多就该换个更具体的词了） */
 const SEARCH_LIMIT = 200;
@@ -113,7 +115,7 @@ export function LedgerList({ $, month, onMonth, query, onQuery, account, onAccou
     if (!visible.length) return;
     const file = buildLedgerCsv({ entries: visible, today, range: searching ? { id: 'all' } : { id: 'month', from: `${month}-01`, to: `${month}-31` } });
     try {
-      const link = await exportTextFile(file.filename, file.text, { mime: file.mime, title: '靛蓝色房间 · 记账流水' });
+      const link = await exportTextFile(file.filename, file.text, { mime: file.mime, title: copyText('靛蓝色房间 · 记账流水') });
       if (link) {
         setNote(`已导出 ${file.count} 笔：${link.filename}`);
         // 下载已经交给浏览器了，过一会儿把这个临时地址收回
@@ -142,7 +144,7 @@ export function LedgerList({ $, month, onMonth, query, onQuery, account, onAccou
   }, [$, deleteLedgerEntry, restoreLedgerEntry, swipe.close]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const isFresh = (e: LedgerEntry) => freshSince != null && new Date(e.createdAt).getTime() >= freshSince;
-  const backTo = (e: LedgerEntry) => { const k = refundedMonth(e, ledgerEntries); return k ? `算回 ${Number(k.slice(5))} 月` : undefined; };
+  const backTo = (e: LedgerEntry) => { const k = refundedMonth(e, ledgerEntries); return k ? copyFill('算回 {0} 月', Number(k.slice(5))) : undefined; };
 
   const day = (g: DayGroup, i: number) => {
     const near = nearDayName(g.day, today);

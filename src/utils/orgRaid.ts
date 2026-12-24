@@ -12,6 +12,7 @@
  *   · 击退：累计伤害到血量；出过手的人 +SP（开团时的据点等级：Lv.1 25，每级 +5）、岁时册一枚印记、据点每人 +3 经验；当周出过手的人拿「月下同行」。
  *   · 出手要花 SP：按那一招的 SP（面具技能的数值）；普攻不花。
  */
+import { copyTable } from '../i18n/core';
 import { moonInstantOfSlot, moonPhaseSlot } from './moonPhase';
 import { shiftDayKey, weekKeyOfDay, zonedDay, zonedInstant } from './orgTime';
 import type { AttributeId, OrgMember, OrgMemberCard, OrgRaid, OrgRaidBoss, OrgRaidHit, OrgView } from '@/types';
@@ -134,7 +135,8 @@ export function raidId(orgId: string, slot: number): string {
   return out.slice(0, 15);
 }
 
-export const RAID_BOSS_NAMES = ['月下百鬼', '千面之月', '银潮巨像', '无眠之城', '镜海之主', '长夜行列', '月影集会', '白夜巨兽', '月轮之冠', '群星之噬', '回廊之月', '潮汐王座'] as const;
+/** 存在服务器上、全队看到的是同一个，这里只登记；显示处各自查文案表 */
+export const RAID_BOSS_NAMES = copyTable(['月下百鬼', '千面之月', '银潮巨像', '无眠之城', '镜海之主', '长夜行列', '月影集会', '白夜巨兽', '月轮之冠', '群星之噬', '回廊之月', '潮汐王座'] as const);
 
 /** 首领的台词（团战面板上按第几晚换一句；{weak} = 弱点那一维，用看的人自己的属性名） */
 export const RAID_BOSS_LINES = [

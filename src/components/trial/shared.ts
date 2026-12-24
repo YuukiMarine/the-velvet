@@ -21,10 +21,11 @@ export const skinClass = (s: Skin): string => (s === 'p3' ? 'k3' : s === 'p4' ? 
 export const useSkin = (): Skin => useUiChannel();
 export const useNames = (): Names => useAppStore((s) => s.settings.attributeNames);
 
+// @copy
 export const whatOf = (t: { label: string }): string => t.label.trim() || '专注';
 /** 记在哪几项：「知识、灵巧、魅力」 */
 export const attrText = (names: Names, ids: readonly AttributeId[]): string => ids.map((k) => names[k]).join('、');
-/** 地方窄的时候：三项起收成「知识等 3 项」 */
+/** 地方窄的时候：三项起收成「知识等 3 项」 @copy */
 export const attrBrief = (names: Names, ids: readonly AttributeId[]): string => (ids.length > 2 ? `${names[ids[0]]}等 ${ids.length} 项` : attrText(names, ids));
 
 /** 一整行只放得下十几个字的地方（走着的时候那枚牌子）：放得下就列全，放不下收短 */
@@ -35,7 +36,7 @@ export const shortName = (s: string): string => { const c = [...s]; return c.len
 
 // ── 能拿几点 ─────────────────────────────────────────────────────────
 
-/** 开场前写在按钮上的那几个字：「温柔 +2」「共 +4」「攒 25 分钟」「只记时长」「每 25 分钟 +1」。pre = previewReward 算出来的 */
+/** 开场前写在按钮上的那几个字：「温柔 +2」「共 +4」「攒 25 分钟」「只记时长」「每 25 分钟 +1」。pre = previewReward 算出来的 @copy */
 export function rewardChip(i: { mode: TrialRun['mode']; minutes: number; rounds: number; attrs: readonly AttributeId[]; pre: ReturnType<typeof previewReward>; names: Names }): string {
   const many = i.attrs.length > 1;
   if (i.pre.nextIn === null && !i.pre.total) return '只记时长';
@@ -44,7 +45,7 @@ export function rewardChip(i: { mode: TrialRun['mode']; minutes: number; rounds:
   return `${many ? '共' : shortName(i.names[i.attrs[0]])} +${i.pre.total}`;
 }
 
-/** 走着的时候：这一场走完会怎样 */
+/** 走着的时候：这一场走完会怎样 @copy */
 export function rewardLine(run: TrialRun, totals: TrialDayTotals, elapsed: number): string {
   const attrs = attrsOf(run), tides = run.tides ?? [];
   const sum = attrs.length > 1 ? '共 ' : '';
@@ -80,7 +81,7 @@ export function useFineBlock(attr: AttributeId, dayKey: string): FineBlock | nul
   return useMemo(() => fineBlock({ attr, points, activities, dayKey }), [attr, points, activities, dayKey]);
 }
 
-/** 「离开 2 次，共 4 分钟」 */
+/** 「离开 2 次，共 4 分钟」 @copy */
 export function leaveText(leaves: number, awaySec: number): string {
   if (leaves <= 0) return '一次没离开';
   return `离开 ${leaves} 次，共 ${awaySec < 60 ? `${Math.max(1, Math.round(awaySec))} 秒` : fmtMinutes(awaySec / 60)}`;

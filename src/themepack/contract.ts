@@ -26,7 +26,7 @@ export const LIMITS = {
   sound: 1536 * 1024,
   /** 单条文案（字数） */
   copyText: 400,
-  copyEntries: 6000,
+  copyEntries: 20000,
   partValue: 300,
 } as const;
 

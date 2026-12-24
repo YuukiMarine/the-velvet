@@ -117,7 +117,7 @@ export interface AIUsageSummary {
   byPurpose: Array<{ purpose: string; calls: number; avgMs: number; avgIn: number; hitRate: number | null; avgOut: number }>;
 }
 
-/** 最近 N 天的用量汇总（设置页「最近用量」用；全部本地算） */
+/** 最近 N 天的用量汇总（设置页「最近用量」用；全部本地算） @copy */
 export function summarizeAIUsage(days = 7, rows: AIDiagEntry[] = readAIDiag()): AIUsageSummary {
   const since = Date.now() - days * 86400_000;
   const recent = rows.filter((r) => r.t >= since && (r.kind === 'chat' || r.kind === 'stream'));
@@ -126,7 +126,7 @@ export function summarizeAIUsage(days = 7, rows: AIDiagEntry[] = readAIDiag()): 
   for (const r of recent) {
     if (r.ok) sum.ok++;
     if (r.inTok !== undefined) { sum.metered++; sum.inTok += r.inTok; sum.cacheTok += r.cacheTok ?? 0; sum.outTok += r.outTok ?? 0; sum.reasonTok += r.reasonTok ?? 0; }
-    const k = r.purpose ?? '其他';
+    const k = r.purpose ?? '';
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k)!.push(r);
   }
@@ -135,7 +135,7 @@ export function summarizeAIUsage(days = 7, rows: AIDiagEntry[] = readAIDiag()): 
     const inSum = metered.reduce((n, r) => n + (r.inTok ?? 0), 0);
     const hit = metered.reduce((n, r) => n + (r.cacheTok ?? 0), 0);
     sum.byPurpose.push({
-      purpose,
+      purpose: purpose || '其他',
       calls: list.length,
       avgMs: Math.round(list.reduce((n, r) => n + r.ms, 0) / list.length),
       avgIn: metered.length ? Math.round(inSum / metered.length) : 0,
@@ -156,6 +156,7 @@ const stamp = (t: number) => { const d = new Date(t); return `${d.getMonth() + 1
 
 /**
  * 复制给开发者的诊断文本：版本 / 平台 / 各档配置（只有服务商、主机、模型名，没有 Key）/ 原生通道 / 最近请求。
+ *
  */
 export function buildAIDiagnostics(settings: Settings, env: { version?: string; platform?: string } = {}): string {
   const active = settings.summaryApiProvider ?? 'deepseek';

@@ -5,7 +5,8 @@
  * 名字：userName 是客人自己的名字，writer 是正在用的那种总结风格 / 那位角色的名字，都从外面传进来。
  */
 import type { YearRecap } from '@/types';
-import { TAROT_BY_ID } from '@/constants/tarot';
+import { TAROT_BY_ID, cardNameOf } from '@/constants/tarot';
+import { copyFill } from '@/i18n/source';
 import { localDayNumber } from '@/utils/streak';
 import { timeLike } from '@/utils/timeLike';
 import { fmtMinutes } from '@/utils/trial';
@@ -15,9 +16,10 @@ import type { YearModel } from './art/model';
 export type World = 'sea' | 'tv' | 'red';
 export type PageKey = 'cover' | 'days' | 'streak' | 'night' | 'growth' | 'trial' | 'high' | 'wait' | 'weather' | 'memory' | 'arcana' | 'letter';
 
+// @copy
 const MONTHS = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
 const noon = (k: string): Date => new Date(`${k}T12:00:00`);
-/** 8 月 17 日 */
+/** 8 月 17 日 @copy */
 export const dayText = (k: string): string => `${Number(k.slice(5, 7))} 月 ${Number(k.slice(8, 10))} 日`;
 /** 8/17 */
 export const dayShort = (k: string): string => `${Number(k.slice(5, 7))}/${Number(k.slice(8, 10))}`;
@@ -67,7 +69,7 @@ export interface YearWords {
   high: { tag: string; lead: string; rows: HighWord[] };
   wait: { lead: string[]; reached: Array<{ title: string; when: string; how: string }>; wishTitle: string; wishes: string[]; next: { title: string; when: string } | null };
   weather: { tag: string; lead: string[]; num: number; s1: string; focus: 'rain' | 'snow' | 'sun' | 'all'; sky: Array<{ kind: 'sun' | 'rain' | 'snow'; n: number; label: string }> };
-  memory: { first: { when: string; date: string; text: string }; last: { when: string; date: string; text: string } | null; days: number; records: number; tail: string };
+  memory: { first: { when: string; date: string; text: string }; last: { when: string; date: string; text: string } | null; days: number; records: number; tail: string; /** 全是亲手写的（没有自动记下的） */ hand: boolean };
   arcana: { lead: string[]; id: string; roman: string; name: string; why: string; s2: string };
   letter: { tag: string };
   /** 黄色皮肤底下那条滚动字幕：每页放几句边边角角的数 */
@@ -76,9 +78,10 @@ export interface YearWords {
 
 export interface WordNames { user?: string; writer: string }
 
+// @copy
 const HABIT: Record<string, string> = { 早上: '早上', 中午: '中午', 下午: '下午', 晚上: '晚上', 深夜: '深夜' };
 
-/** 最晚那一夜的收尾：按几点说 */
+/** 最晚那一夜的收尾：按几点说 @copy */
 function nightTail(h: number): string {
   if (h === 23) return '再晚一点，就是第二天了。';
   if (h === 0) return '刚过零点，第二天已经开始了。';
@@ -86,6 +89,7 @@ function nightTail(h: number): string {
   return '再晚一点，天就亮了。';
 }
 
+// @copy
 export function yearWords(r: YearRecap, M: YearModel, names: WordNames, world: World, pages: PageKey[], now: Date = new Date()): YearWords {
   const few = isFew(r);
   const who = names.user?.trim();
@@ -120,7 +124,7 @@ export function yearWords(r: YearRecap, M: YearModel, names: WordNames, world: W
     num: r.daysRecorded,
     s1: few ? '灯不算多，每一盏都是你自己点的。' : `一共记下 *${r.records}* 条。`,
     s2: few ? `一共记下 ${r.records} 条。` : M.real ? `${MONTHS[busyMonth]}的灯最密${habit ? `，${habit}亮的` : ''}。` : `${MONTHS[recMonth]}记得最勤，${M.rec[recMonth]} 条。`,
-    key: M.real ? `${unit}是一个月，亮着的窗是你来过的日子` : `${unit}是一个月，灯越密，那个月记得越多`,
+    key: copyFill(M.real ? '{0}是一个月，亮着的窗是你来过的日子' : '{0}是一个月，灯越密，那个月记得越多', unit),
   };
 
   // ── 没断过的一段；连着三天都没有的，换成勾掉的待办 ──
@@ -222,6 +226,7 @@ export function yearWords(r: YearRecap, M: YearModel, names: WordNames, world: W
     days: mm?.days ?? 0,
     records: mm?.records ?? 0,
     tail: mm && mm.records <= 1 ? '这一年，你写下了这一条。' : mm?.hand === false ? '条' : '条亲手写的',
+    hand: mm?.hand !== false,
   };
 
   // ── 这一年的牌 ──
@@ -231,9 +236,9 @@ export function yearWords(r: YearRecap, M: YearModel, names: WordNames, world: W
     lead: [`要是给你的 ${r.year}`, '挑一张牌——'],
     id: r.card?.id ?? 'fool',
     roman: card?.roman ?? '0',
-    name: card?.name ?? '愚者',
+    name: card ? cardNameOf(card) : '愚者',
     why: r.card?.why ?? '',
-    s2: r.tarot && r.tarot.draws >= 2 ? `这一年你抽过 ${r.tarot.draws} 次牌${often && r.tarot.count >= 2 ? `，「${often.name}」来得最勤，${r.tarot.count} 次` : ''}。` : '',
+    s2: r.tarot && r.tarot.draws >= 2 ? `这一年你抽过 ${r.tarot.draws} 次牌${often && r.tarot.count >= 2 ? `，「${cardNameOf(often)}」来得最勤，${r.tarot.count} 次` : ''}。` : '',
   };
 
   // ── 底下那条滚动字幕（只有黄色皮肤放）──
@@ -258,7 +263,7 @@ export function clauses(s: string): string[] {
 
 // ── 存成一张图：只放数字和牌，不放一句日记 ─────────────────────────────
 export interface PosterFig { n: string; unit: string; label: string }
-/** 图上放哪几个数：有什么放什么，最多四个 */
+/** 图上放哪几个数：有什么放什么，最多四个 @copy */
 export function posterFigs(r: YearRecap): PosterFig[] {
   const t = r.trial, out: PosterFig[] = [];
   if (r.daysRecorded > 0) out.push({ n: String(r.daysRecorded), unit: '天', label: '亮着灯' });
@@ -267,4 +272,5 @@ export function posterFigs(r: YearRecap): PosterFig[] {
   if (r.points > 0) out.push({ n: `+${r.points}`, unit: '点', label: '长出来的' });
   return out.slice(0, 4);
 }
+// @copy
 export const posterTitle = (user?: string): string => `${user?.trim() || '我'}的一年`;

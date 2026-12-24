@@ -60,7 +60,7 @@ export interface WeatherCity {
 export const QWEATHER_SITE = 'https://www.qweather.com';
 export const QWEATHER_CONSOLE = 'https://console.qweather.com';
 export const OPEN_METEO_SITE = 'https://open-meteo.com';
-/** 来源标注的文字（界面统一用它） */
+/** 来源标注的文字（界面统一用它） @copy */
 export const attributionLabel = (p: WeatherProvider): string => (p === 'openmeteo' ? 'Open-Meteo' : '和风天气');
 
 // ── API Host / KEY：规整与粘贴识别 ──────────────────────────────────────
@@ -89,6 +89,7 @@ export function qweatherHostIssue(host: string | undefined | null): QWeatherHost
   return null;
 }
 
+// @copy
 export function qweatherHostHint(issue: QWeatherHostIssue | null): string {
   switch (issue) {
     case 'missing': return '还没填 API Host：在和风控制台 → 设置里复制（形如 abc123xyz.re.qweatherapi.com）。';
@@ -114,6 +115,7 @@ export function qweatherKeyIssue(key: string | undefined | null): QWeatherKeyIss
   return null;
 }
 
+// @copy
 export function qweatherKeyHint(issue: QWeatherKeyIssue | null): string {
   switch (issue) {
     case 'missing': return '还没填 API KEY。';
@@ -165,6 +167,7 @@ function wmoIcon(code: number, isDay: boolean): WeatherIcon {
   return 'unknown';
 }
 
+// @copy
 const WMO_TEXT: Record<number, string> = {
   0: '晴', 1: '晴间多云', 2: '多云', 3: '阴', 45: '雾', 48: '雾凇',
   51: '毛毛雨', 53: '小雨', 55: '中雨', 61: '小雨', 63: '中雨', 65: '大雨',
@@ -214,7 +217,7 @@ const KIND_BY_TITLE: Array<[RegExp, QWeatherErrorKind]> = [
   [/unknown[\s-]?error/i, 'server'],
 ];
 
-/** 一个分类 → 能照着做的提示（host 用来点名是哪个域名） */
+/** 一个分类 → 能照着做的提示（host 用来点名是哪个域名） @copy */
 export function weatherErrorMessage(kind: QWeatherErrorKind, host = '', detail = ''): string {
   switch (kind) {
     case 'host': return `API Host 不对：请到和风控制台 → 设置，复制属于你自己的 API Host（形如 abc123xyz.re.qweatherapi.com）。`;
@@ -316,6 +319,7 @@ async function getJson(url: string, host: string, signal?: AbortSignal): Promise
   }
 }
 
+// @copy
 async function fetchQWeather(cfg: WeatherConfig, signal?: AbortSignal): Promise<WeatherNow> {
   const host = normalizeQWeatherHost(cfg.host);
   const city = cfg.city!;
@@ -370,6 +374,7 @@ async function fetchQWeather(cfg: WeatherConfig, signal?: AbortSignal): Promise<
   };
 }
 
+// @copy
 async function fetchOpenMeteo(cfg: WeatherConfig, signal?: AbortSignal): Promise<WeatherNow> {
   const { lat, lon } = cfg.city!;
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
@@ -446,6 +451,7 @@ function raceAbort<T>(p: Promise<T>, signal: AbortSignal): Promise<T> {
   });
 }
 
+// @copy
 export async function fetchWeatherNow(
   cfg: WeatherConfig,
   opts: { force?: boolean; signal?: AbortSignal } = {},
@@ -533,6 +539,7 @@ export const weatherConfigOf = (s: {
 // 和风 GeoAPI：同一把 KEY，路径是 API Host 下的 /geo/v2/city/lookup；
 // Open-Meteo 有免 Key 的 geocoding。两边统一成 WeatherCity[]。
 
+// @copy
 export async function searchCity(
   q: string,
   cfg: WeatherConfig,

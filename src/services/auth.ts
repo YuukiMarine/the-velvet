@@ -71,7 +71,7 @@ export const firstFieldMessage = (err: unknown): string | null => {
 
 // ── SDK 方法调用的 fallback（兼容 SDK 安装后可能被 PWA 缓存 / 类型与运行时错配） ──
 
-/** 发起 OTP：优先用 SDK 方法，缺失时回落到 raw HTTP */
+/** 发起 OTP：优先用 SDK 方法，缺失时回落到 raw HTTP @copy */
 const callRequestOTP = async (email: string): Promise<string> => {
   if (!pb) throw new Error('云同步未配置');
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -91,7 +91,7 @@ const callRequestOTP = async (email: string): Promise<string> => {
   return result.otpId;
 };
 
-/** OTP 登录：同上，SDK 缺失时回落到 raw HTTP */
+/** OTP 登录：同上，SDK 缺失时回落到 raw HTTP @copy */
 const callAuthWithOTP = async (otpId: string, code: string): Promise<RecordModel> => {
   if (!pb) throw new Error('云同步未配置');
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -147,7 +147,7 @@ const isVelvetNotFound = (err: unknown): boolean => {
   return anyErr?.response?.velvet === VELVET_NOT_FOUND || anyErr?.data?.velvet === VELVET_NOT_FOUND;
 };
 
-/** hook 的错误 → 用户能看懂的话。429 是服务端限流（部署清单要求给 /api/velvet/ 配限流） */
+/** hook 的错误 → 用户能看懂的话。429 是服务端限流（部署清单要求给 /api/velvet/ 配限流） @copy */
 const translateHookError = (err: unknown): Error => {
   const status = (err as { status?: number })?.status;
   if (isVelvetNotFound(err)) return new Error('没找到这个 UserID');
@@ -156,7 +156,7 @@ const translateHookError = (err: unknown): Error => {
   return err instanceof Error ? err : new Error('请求失败');
 };
 
-/** 身份分类：邮箱 / UserID，含格式校验与提示文案 */
+/** 身份分类：邮箱 / UserID，含格式校验与提示文案 @copy */
 const classifyIdentity = (identity: string): { kind: 'email' | 'userId'; value: string } => {
   const normalized = identity.trim().toLowerCase();
   if (!normalized) throw new Error('请输入 UserID 或邮箱');
@@ -170,7 +170,7 @@ const classifyIdentity = (identity: string): { kind: 'email' | 'userId'; value: 
   return { kind: 'userId', value: normalized };
 };
 
-/** UserID → 服务端代发验证码，只回 otpId */
+/** UserID → 服务端代发验证码，只回 otpId @copy */
 const requestOTPByUserId = async (userId: string): Promise<string> => {
   if (!pb) throw new Error('云同步未配置');
   try {
@@ -189,6 +189,7 @@ const requestOTPByUserId = async (userId: string): Promise<string> => {
 /**
  * UserID + 密码 → 服务端代办认证，回 PB 原生的 {token, record}（登录者自己的记录）。
  * 与 callAuthWithOTP 的 raw-HTTP 回落同一收尾：authStore.save 之后 SDK 状态与原生登录无异。
+ * @copy
  */
 const authWithPasswordByUserId = async (userId: string, password: string): Promise<RecordModel> => {
   if (!pb) throw new Error('云同步未配置');
@@ -211,7 +212,7 @@ const authWithPasswordByUserId = async (userId: string, password: string): Promi
   return result.record;
 };
 
-/** UserID → 服务端代发重置邮件，200 空体 */
+/** UserID → 服务端代发重置邮件，200 空体 @copy */
 const requestPasswordResetByUserId = async (userId: string): Promise<void> => {
   if (!pb) throw new Error('云同步未配置');
   try {
@@ -233,10 +234,14 @@ export interface SignupWithOTPInput {
   userId?: string;
 }
 
+/** 邮箱或 UserID 已经有人用了 */
+class TakenError extends Error {}
+
 /**
  * 创建一条 users 记录 + 发 OTP，底层工具函数。
  * - 用户永远不会接触到那串随机密码；后续可在「账号管理 → 邮件重置」里设一个真密码
  * - userId 可省略：验证码流程允许"先登记、后补 UserID"
+ * @copy
  */
 export const signUpWithOTP = async (input: SignupWithOTPInput): Promise<{ otpId: string }> => {
   if (!cloudEnabled || !pb) throw new Error('云同步未配置');
@@ -262,7 +267,7 @@ export const signUpWithOTP = async (input: SignupWithOTPInput): Promise<{ otpId:
     await pb.collection('users').create(payload);
   } catch (err) {
     if (hasErrorCode(err, 'validation_not_unique')) {
-      throw new Error('邮箱或 UserID 已被占用');
+      throw new TakenError('邮箱或 UserID 已被占用');
     }
     if (hasErrorCode(err, 'validation_invalid_email')) {
       throw new Error('邮箱格式不正确');
@@ -294,6 +299,7 @@ export const signUpWithOTP = async (input: SignupWithOTPInput): Promise<{ otpId:
  *    —— 这是 PB 的确定性行为，可靠得多。
  *
  * 老的 `requestLoginOTP` 保留给不需要自动登记的路径。
+ * @copy
  */
 export const requestLoginOrSignupOTP = async (
   identity: string,
@@ -321,8 +327,8 @@ export const requestLoginOrSignupOTP = async (
     const { otpId } = await signUpWithOTP({ email: normalized });
     return { otpId, wasSignup: true };
   } catch (err) {
-    // signUpWithOTP 在邮箱重复时会抛 Error('邮箱或 UserID 已被占用')（见其内部实现）
-    if (err instanceof Error && /已被占用|not.?unique/i.test(err.message)) {
+    // signUpWithOTP 在邮箱重复时会抛 TakenError；认类型，不认那句话（文案能被主题包换掉）
+    if (err instanceof TakenError || (err instanceof Error && /not.?unique/i.test(err.message))) {
       // 邮箱已注册 → 老用户登录
       const otpId = await callRequestOTP(normalized);
       return { otpId, wasSignup: false };
@@ -342,6 +348,7 @@ export interface SignupWithPasswordInput {
 
 /**
  * 用"密码"方式注册：创建 users 记录 → 立即用密码登录 → 顺便发一封验证邮件。
+ * @copy
  */
 export const signUpWithPassword = async (input: SignupWithPasswordInput): Promise<RecordModel> => {
   if (!cloudEnabled || !pb) throw new Error('云同步未配置');
@@ -363,7 +370,7 @@ export const signUpWithPassword = async (input: SignupWithPasswordInput): Promis
     });
   } catch (err) {
     if (hasErrorCode(err, 'validation_not_unique')) {
-      throw new Error('邮箱或 UserID 已被占用');
+      throw new TakenError('邮箱或 UserID 已被占用');
     }
     const msg = firstFieldMessage(err);
     throw new Error(msg || (err instanceof Error ? err.message : '注册失败'));
@@ -378,7 +385,7 @@ export const signUpWithPassword = async (input: SignupWithPasswordInput): Promis
   return authData.record;
 };
 
-/** 给某邮箱重新发一封验证邮件 */
+/** 给某邮箱重新发一封验证邮件 @copy */
 export const requestVerification = async (email: string): Promise<void> => {
   if (!pb) throw new Error('云同步未配置');
   await pb.collection('users').requestVerification(email.trim().toLowerCase());
@@ -397,6 +404,7 @@ const BAD_CREDENTIALS_HINT =
   '账号或密码不正确。\n' +
   '若你之前仅用过邮箱验证码登录，密码是系统随机生成的——请切到「验证码」Tab，或用"忘记密码"先重置。';
 
+// @copy
 export const loginWithPassword = async (
   identity: string,
   password: string,
@@ -432,7 +440,7 @@ export const requestLoginOTP = async (identity: string): Promise<string> => {
   return who.kind === 'email' ? await requestOTPByEmail(who.value) : await requestOTPByUserId(who.value);
 };
 
-/** 邮箱 OTP 发送（内部工具，识别 404 = 未注册） */
+/** 邮箱 OTP 发送（内部工具，识别 404 = 未注册） @copy */
 const requestOTPByEmail = async (email: string): Promise<string> => {
   if (!cloudEnabled || !pb) throw new Error('云同步未配置');
   try {
@@ -448,7 +456,7 @@ const requestOTPByEmail = async (email: string): Promise<string> => {
 /** 兼容旧 import 名（注册流程用） */
 export const requestOTP = requestOTPByEmail;
 
-/** 提交验证码完成登录 */
+/** 提交验证码完成登录 @copy */
 export const verifyOTP = async (otpId: string, code: string): Promise<RecordModel> => {
   if (!cloudEnabled || !pb) throw new Error('云同步未配置');
   const trimmed = code.trim();
@@ -465,7 +473,7 @@ export const verifyOTP = async (otpId: string, code: string): Promise<RecordMode
 
 // ── 忘记密码 ────────────────────────────────────────────────
 
-/** 向邮箱发送"重置密码"链接 */
+/** 向邮箱发送"重置密码"链接 @copy */
 export const requestPasswordReset = async (identity: string): Promise<void> => {
   if (!pb) throw new Error('云同步未配置');
   const who = classifyIdentity(identity);
@@ -492,6 +500,7 @@ export const logout = (): void => {
  * 且 users 集合的 delete 规则允许本人删除（id = @request.auth.id）。
  * 这两条在 PB 后台各确认一次，客户端这边才是完整的注销闭环。
  * 本机数据不动（本地优先应用，注销云端 ≠ 清空本地）。
+ * @copy
  */
 export const deleteAccount = async (): Promise<void> => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
@@ -523,6 +532,7 @@ export const updateProfile = async (
  * 首次设置 / 修改 UserID（PB 的 username 字段）。
  * 冷却：PB 默认不给同一 username 加锁，但建议业务上只做 1 次。
  * 若撞到重复，会抛 "UserID 已被占用"。
+ * @copy
  */
 export const setOrChangeUserId = async (newUserId: string): Promise<RecordModel> => {
   if (!pb || !pb.authStore.isValid) throw new Error('未登录');
@@ -546,6 +556,7 @@ export const setOrChangeUserId = async (newUserId: string): Promise<RecordModel>
 /**
  * 修改密码（需要旧密码）。用于"我知道当前密码，直接改"场景。
  * 旧密码未知（例如 OTP 注册的老账号）请走 `requestPasswordReset`。
+ * @copy
  */
 export const changePasswordWithOld = async (
   oldPassword: string,

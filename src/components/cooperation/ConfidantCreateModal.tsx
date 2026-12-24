@@ -5,13 +5,14 @@ import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { useBackHandler } from '@/utils/useBackHandler';
 import { matchConfidant, type ConfidantMatchResult } from '@/utils/confidantAI';
-import { TAROT_BY_ID } from '@/constants/tarot';
+import { TAROT_BY_ID, cardNameOf } from '@/constants/tarot';
 import { INTIMACY_LABELS, MAJOR_ARCANA_IDS, MAX_INTIMACY } from '@/utils/confidantLevels';
 import { TarotCardSVG } from '@/components/astrology/TarotCardSVG';
 import { SheetModal } from '@/components/SheetModal';
 import { CheckRow, Chips, Field, FormError, SheetActions } from '@/ui/dialog/parts';
 import { aiConfigured } from '@/utils/aiClient';
 import { Notice } from './PactModals';
+import { copyText } from '@/i18n/core';
 
 type Stage =
   | 'basic'        // 模式 + 名字（+ 在线邮箱）
@@ -130,8 +131,8 @@ export const MatchedCard = ({ match }: { match: ConfidantMatchResult }) => {
       <div className="mb-3 flex justify-center">
         <TarotCardSVG card={card} orientation={match.orientation} width={140} staticCard />
       </div>
-      <div className="text-lg font-black text-gray-900 dark:text-white">《{card.name}》{match.orientation === 'reversed' ? '逆位' : '正位'}</div>
-      <div className="text-xs tracking-wider opacity-80">{card.nameEn}</div>
+      <div className="text-lg font-black text-gray-900 dark:text-white">《{cardNameOf(card)}》{match.orientation === 'reversed' ? '逆位' : '正位'}</div>
+      <div className="text-xs tracking-wider opacity-80">{copyText(card.nameEn)}</div>
       <div className="mt-1.5 text-sm font-bold text-gray-700 dark:text-gray-200">星象建议 Lv.{match.initialIntimacy} · {INTIMACY_LABELS[match.initialIntimacy]}</div>
       {match.source === 'offline' && <div className="text-xs opacity-80">本次为离线匹配</div>}
     </div>
@@ -268,7 +269,7 @@ export function ConfidantCreateModal({ isOpen, onClose, onCreated, onPickOnline 
           break;
         }
       }
-      if (!result) throw new Error('未能找到合适的阿卡纳，请调整描述后再试');
+      if (!result) throw new Error(copyText('未能找到合适的阿卡纳，请调整描述后再试'));
       setMatchResult(result);
       setPickedLevel(Math.max(1, result.initialIntimacy));
       setStage('result');

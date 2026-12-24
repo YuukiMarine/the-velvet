@@ -43,6 +43,8 @@ import { buildLocalFacts, hintsBlock, readBlock, startRead, type LocalTurnFacts,
 import { endsLikeDone, glueBubbles, spliceImmersive, spliceParagraphs, splitSegments, trimToSentenceEnd } from '@/utils/navigatorBubbles';
 import { isNetworkError, sleepAbortable } from '@/utils/aiNet';
 import { isThinkingModel } from '@/utils/aiProviders';
+import { AIError, isEmptyReply } from '@/utils/aiErrors';
+import { copyFill } from '@/i18n/source';
 import { isNativeHost } from '@/utils/aiTransport';
 import {
   TRIAL_ACTION_PROTOCOL, TRIAL_CUE_RE, TRIAL_EXAMPLES, TRIAL_RULE_PROTOCOL, trialContextLines, trialDraftFromAction, trialDraftLine, trialTriageLine,
@@ -423,7 +425,10 @@ export function dropFalseClaims(text: string): { text: string; dropped: boolean 
   return { text: kept.join('').trim(), dropped: true };
 }
 /** 删空了才用的改口句（中性，不带任何人格的口吻） */
+// @copy
 const NO_CARD_FALLBACK = '这一张没能开出来：把关键信息再说一遍，或者用下面的快捷项手动建一张。';
+/** 一个字都没说：开了卡就提一句卡，没开就应一声 @copy */
+const quietReply = (cards: boolean): string => (cards ? '卡片给你，看一眼没问题就确认。' : '嗯。');
 
 /** 这一轮带着的记忆（forget 用）：id + 原文 */
 export interface MemoRef { id: string; text: string }
@@ -604,7 +609,7 @@ async function callJson(
   try {
     return await chatComplete(cfg, messages, { ...opts, jsonMode: true });
   } catch (e) {
-    if (e instanceof Error && e.message.includes('空响应')) {
+    if (isEmptyReply(e)) {
       return await chatComplete(cfg, messages, { ...opts, jsonMode: false });
     }
     throw e;
@@ -744,6 +749,7 @@ export function startTriage(history: TurnHistoryItem[], userText: string, cards:
 /** 评测用（tests-local/evals）：直接跑一次分诊，可指定关 / 开思考 */
 export function _triageForTest(history: TurnHistoryItem[], userText: string, cards: string[], opts: { instant?: boolean } = {}): Promise<TriageResult> {
   const cfg = triageConfig();
+  // @copy
   if (!cfg) throw new Error('未配置 AI');
   return triageActions(cfg, history, userText, cards, new AbortController().signal, opts.instant ?? TRIAGE_INSTANT);
 }
@@ -828,6 +834,7 @@ export async function runNavigatorTurn(
 ): Promise<NavigatorTurnResult> {
   const settings = useAppStore.getState().settings;
   const cfg = getAssistantAIConfig(settings);
+  // @copy
   if (!cfg) throw new Error('未配置 AI');
   /**
    * 分诊走**快速响应档**（第 4 轮）：它是个短上下文的判定任务，不需要助手档那个（可能更贵更慢的）
@@ -1036,7 +1043,7 @@ export async function runNavigatorTurn(
     } catch (e) {
       // 静默太久被看门狗掐掉的：对外是超时（不是谁取消了）
       const err = silent && !signal.aborted
-        ? new Error(`AI 请求超时（${Math.round(silenceMs / 1000)}秒没有新内容），请检查网络或更换更快的模型`)
+        ? new AIError('timeout', copyFill('AI 请求超时（{0}秒没有新内容），请检查网络或更换更快的模型', Math.round(silenceMs / 1000)))
         : e;
       // 一泡都没吐出来（或调用方已经不要这一轮了）：整轮算没回上，抛给 store
       if (emitted.length === 0 || signal.aborted) throw err;
@@ -1081,8 +1088,9 @@ export async function runNavigatorTurn(
       if (!cut && finishReason === '' && gotDelta && !endsLikeDone(emitted[emitted.length - 1] ?? '')) cut = 'dropped';
       if (emitted.length === 0) {
         // 断了、又一泡都没留下：不拿「嗯。」糊弄，整轮按没回上算
+        // @copy
         if (cut) throw new Error('回复没收完就断了，请重试');
-        const fb = guard && droppedAny ? NO_CARD_FALLBACK : shown.length ? '卡片给你，看一眼没问题就确认。' : '嗯。';
+        const fb = guard && droppedAny ? NO_CARD_FALLBACK : quietReply(shown.length > 0);
         emitted.push(fb);
         immersive.onSegment(fb);
       }
@@ -1112,7 +1120,7 @@ export async function runNavigatorTurn(
     }
   }
 
-  if (!reply) reply = shown.length ? '卡片给你，看一眼没问题就确认。' : '嗯。';
+  if (!reply) reply = quietReply(shown.length > 0);
   noteTopicsMentioned(reply);
   turnExtras.afterReply?.(reply, stance, energy, casualShown && casual.length > 0);
   return { segments: splitSegments(reply), drafts, sniffHint: heavy ? false : dated, heavy, read, stance, energy, triage: tri, web };
@@ -1130,6 +1138,7 @@ export async function generatePersonaPrompt(input: {
   freeText: string;
 }): Promise<string> {
   const cfg = getAssistantAIConfig(useAppStore.getState().settings);
+  // @copy
   if (!cfg) throw new Error('未配置 AI');
   const raw = await chatComplete(cfg, [
     {
@@ -1151,6 +1160,7 @@ export async function generatePersonaPrompt(input: {
     },
   ], { temperature: 0.9, maxTokens: 700, purpose: 'persona' });
   const text = raw.trim();
+  // @copy
   if (!text) throw new Error('生成结果为空，换个说法再试试');
   return text.slice(0, 600);
 }

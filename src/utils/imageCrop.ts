@@ -30,6 +30,7 @@ export interface CropRectOptions {
  * 任意比例图片 → 按 aspectRatio **居中**取最大可取框 → 缩到 longEdge → jpeg 循环降质到 ≤ maxBytes。
  * 原来内联在 ImageCropDialog 的「自动居中」里；抽出来给「好友换了头像、本地卡面自动重裁」（第 35 批）复用。
  * dataUrl 必须是同源 / data: 来源，否则 canvas 被污染、toDataURL 会抛。
+ * @copy
  */
 export async function cropAndCompressRect(dataUrl: string, opts: CropRectOptions): Promise<string> {
   const { aspectRatio, longEdge = 320, maxBytes = 80_000 } = opts;
@@ -71,6 +72,7 @@ export async function cropAndCompressRect(dataUrl: string, opts: CropRectOptions
 /**
  * 远端图片 → 居中裁切后的 dataUrl。先 fetch 成 blob 再读成 dataUrl（<img src=远端URL> 画到 canvas 会污染、
  * toDataURL 抛异常）；fetch 对 4xx/5xx 不 reject，这里自己查 res.ok。任何失败都抛，调用方决定留旧图还是放弃。
+ * @copy
  */
 export async function centerCropRemoteImage(url: string, opts: CropRectOptions): Promise<string> {
   const res = await fetch(url);
@@ -80,7 +82,7 @@ export async function centerCropRemoteImage(url: string, opts: CropRectOptions):
   return cropAndCompressRect(await readAsDataUrl(blob), opts);
 }
 
-/** File / Blob → dataURL */
+/** File / Blob → dataURL @copy */
 export function readAsDataUrl(file: File | Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -96,6 +98,7 @@ export function readAsDataUrl(file: File | Blob): Promise<string> {
  * 安卓相册给网页的是 content:// 引用，WebView 真正读的时候还会再核对一次文件信息；头像流程是先清空
  * 文件框、等裁切框打开才读，比「附一张图」晚一拍，相册处理过的图这时候就读不出来了。
  * 这里在 change 事件里就把字节拷出来，之后随便什么时候用都稳；读失败直接抛，调用方给出原因。
+ * @copy
  */
 export async function snapshotFile(file: File): Promise<File> {
   try {
@@ -120,6 +123,7 @@ export function dataUrlBytes(dataUrl: string): number {
  * 等比缩到长边 maxEdge 以内 + JPEG 压缩（不裁切，保全画面）。
  * 用于拍照记账：小票原图动辄 4000px/5MB，视觉模型按像素计费、base64 还会再涨 1/3；
  * 长边 1600 对小票文字足够清晰，体积通常落到 200KB 上下。
+ * @copy
  */
 export function downscaleDataUrl(
   dataUrl: string,
@@ -156,6 +160,7 @@ export function downscaleDataUrl(
 /**
  * 1:1 居中裁切 + 逐步降质压缩到目标字节以下。
  * 典型用法：上传头像 / 长按同伴塔罗换图。
+ * @copy
  */
 export function cropAndCompressSquare(
   dataUrl: string,

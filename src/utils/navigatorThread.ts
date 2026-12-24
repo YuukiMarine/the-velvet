@@ -31,8 +31,9 @@ export const CONTEXT_BUDGET: Record<ContextSize, number> = {
   long: 64_000,
 };
 export const CONTEXT_SIZES: ContextSize[] = ['compact', 'standard', 'long'];
+// @copy
 export const CONTEXT_SIZE_LABELS: Record<ContextSize, string> = { compact: '精简', standard: '标准', long: '长记忆' };
-/** 设置里给人看的说明（按一轮 ≈ 120 token 折的大数） */
+/** 设置里给人看的说明（按一轮 ≈ 120 token 折的大数） @copy */
 export const CONTEXT_SIZE_DESC: Record<ContextSize, string> = {
   compact: '带最近约 60 轮原话、一直记得的事约 40 条，最省额度',
   standard: '带最近约 200 轮原话（日常聊天能管一两周）、一直记得的事约 80 条',

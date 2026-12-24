@@ -7,6 +7,7 @@ export type { MoonRevealData };
 import { SKILL_EFFECT_MAP } from '@/constants';
 import { extractJSON, tryExtractJSON, jsonLooksClosed } from '@/utils/aiJson';
 import { isNetworkError, NET_RETRY_MAX, waitBeforeNetRetry, sleepAbortable } from '@/utils/aiNet';
+import { copyTable } from '@/i18n/core';
 
 /** 被限流后最多再等几轮（Retry-After 或 10s → 20s → 40s）；紧急修复 #3：Kimi 召唤 429 */
 const RATE_RETRY_MAX = 3;
@@ -112,6 +113,7 @@ function shouldRetryAIError(e: unknown, jsonModeWasOn: boolean): boolean {
  * 401、402、404、429 一类立刻抛，不再连撞三次（最坏一次要等 15 分钟）；
  * json=true 时每一级都先验一遍抽得出 JSON，抽不出才算失败去下一级。
  * 抛出的是**最后一次**的错误：真正的失败原因在最后一次里。
+ * @copy
  */
 async function callAIWithRetry(
   cfg: AIConfig,
@@ -150,6 +152,7 @@ async function callAIWithRetry(
 // JSON 被截断（finish_reason=length）时不再整轮报废：抛 JSONTruncatedError 带着半截，
 // 仪式卡出「让它说完」——把半截当 assistant 回传，让模型从断处续，再拼起来解析。
 
+// @copy
 export class JSONTruncatedError extends Error {
   partial: string;
   constructor(partial: string) {
@@ -201,6 +204,7 @@ const JSON_ONLY_INSTRUCTION = '上一条回复不是要求的 JSON。不要提�
  *     不占续写 / 重启的次数（以前是立刻连撞，断网那一秒里全撞光）；
  *   · 模型答非所问（反问 / 解释，正常收尾却没有 JSON）→ 带着它那条回复再要一次「只输出 JSON」，
  *     只纠正一次（以前当场判死）。
+ * @copy
  */
 async function streamJSONResilient(
   cfg: AIConfig,
@@ -378,7 +382,7 @@ const VALID_SKILL_TYPES = new Set(['damage', 'crit', 'buff', 'debuff', 'charge',
 const EXPECTED_POWERS = [10, 15, 22, 30, 40];
 const EXPECTED_COSTS = [8, 12, 18, 25, 35];
 
-/** Validate and repair a single PersonaSkill, filling missing fields with defaults */
+/** Validate and repair a single PersonaSkill, filling missing fields with defaults @copy */
 function repairSkill(raw: Record<string, unknown>, level: number, attrName: string, personaName: string): PersonaSkill {
   const defaultTypes: PersonaSkill['type'][] = ['damage', 'crit', 'buff', 'debuff', 'attack_boost'];
   return {
@@ -423,13 +427,13 @@ function getDiversityHint(): string {
  * 折中：问答最后加一道可选题，最多选两类，选了就把五个人物限定在这些范围里（地域依旧不限、保持多元）；
  * 不答 = 原规则一字不改。近代 / 近现代两类明确不选政治人物与军事将领（反馈的出戏点），近现代再排除在世的人。
  */
-export const PERSONA_SOURCES: ReadonlyArray<{ id: PersonaSourceId; label: string; hint: string; scope: string }> = [
+export const PERSONA_SOURCES: ReadonlyArray<{ id: PersonaSourceId; label: string; hint: string; scope: string }> = copyTable([
   { id: 'primordial', label: '太初的光芒', hint: '神明类', scope: '各文明神话、宗教与民间传说里的神明、神兽、天使、魔神等超凡存在' },
   { id: 'ancient', label: '文明的墨痕', hint: '古代伟人', scope: '古代到中世纪（约公元 1500 年以前）真实存在过的人物：哲人、诗人、学者、医者、工匠、探险者、君王' },
   { id: 'steam', label: '蒸腾的汽焰', hint: '近代名人', scope: '近代（约 16–19 世纪）真实存在过的人物：科学家、发明家、艺术家、作家、思想家、探险家；不选政治人物与军事将领' },
   { id: 'binary', label: '二进制之海', hint: '近现代', scope: '20 世纪以来已故的近现代人物：科学家、工程师、艺术家、作家、运动员、探险者；不选政治人物、军事将领与仍在世的人' },
   { id: 'fantasy', label: '幻想与纹样', hint: '文艺作品中的传奇角色', scope: '文学、戏剧、史诗、民间故事和经典影视动画里极负盛名的虚构角色（优先经典作品）' },
-];
+]);
 
 /** 选了力量之源时只给地域倾向（不带年代——年代由力量之源决定，二者打架会让模型无所适从） */
 const REGION_HINTS = [
@@ -580,7 +584,8 @@ export async function generatePersonaSkills(
     skills: generateDefaultSkills(fallbackName, attributeNames),
     attributePersonas: generateDefaultAttributePersonas(fallbackName, attributeNames),
     usedFallback: true,
-    errorMessage: '未配置 AI API Key',
+    // @copy
+    errorMessage: '未配置 AI API Key，请前往「设置 → AI 服务」填写 API Key 后重试',
     missingAttrs: [...ATTRS],
   };
 
@@ -762,6 +767,7 @@ ${formatAllAttrsSpecialization(attributeNames)}
     skills: generateDefaultSkills(fallbackName, attributeNames),
     attributePersonas: generateDefaultAttributePersonas(fallbackName, attributeNames),
     usedFallback: true,
+    // @copy
     errorMessage: `整份与分属性两条路都没成（${okAttrs.size}/5 有效）。最后一次的原因：${lastErr}`,
     missingAttrs,
     partial,
@@ -770,6 +776,7 @@ ${formatAllAttrsSpecialization(attributeNames)}
 
 // ── Default Persona data ────────────────────────────────────────────────────
 
+// @copy
 function generateDefaultAttributePersonas(
   _name: string,
   _attrNames: Record<AttributeId, string>
@@ -786,6 +793,7 @@ function generateDefaultAttributePersonas(
   return r;
 }
 
+// @copy
 function generateDefaultSkills(name: string, attrNames: Record<AttributeId, string>): Record<AttributeId, PersonaSkill[]> {
   const types: Array<'damage' | 'buff' | 'debuff' | 'attack_boost'> = ['damage', 'damage', 'buff', 'debuff', 'attack_boost'];
   const powers = [10, 15, 22, 30, 40];
@@ -844,18 +852,22 @@ ${formatSingleAttrSpecialization(attr, attrName)}
     // 单属性 persona（人物名 + 描述 + 5技能）约 600-1200 tokens，保底 2000
     const result = await callAIWithRetry(cfg, [{ role: 'user', content: prompt }], 0.6, 2000, true);
     const parsed = extractJSON(result) as { name?: string; description?: string; skills?: unknown };
-    const name = (typeof parsed.name === 'string' && parsed.name) ? parsed.name.slice(0, 15) : attrName + '之灵';
+    // @copy
+    const name = (typeof parsed.name === 'string' && parsed.name) ? parsed.name.slice(0, 15) : `${attrName}之灵`;
+    // @copy
     const description = (typeof parsed.description === 'string' && parsed.description) ? parsed.description : `${name}的${attrName}具现`;
     const skills = repairSkills(parsed.skills, attrName, name);
     return { name, description, skills };
   } catch (e) {
     // 照原样抛（第 16 批）：以前吞成 null，界面只会说「AI 不可用」，看不出是哪个模型、为什么失败
+    // @copy
     throw e instanceof Error ? e : new Error('洗牌失败');
   }
 }
 
 /**
  * Generate skills for a manually-named Persona (no AI, generates default skill set).
+ * @copy
  */
 export function generateSkillsForManualPersona(
   personaName: string,
@@ -927,6 +939,7 @@ function pickWeakAttribute(lastWeak?: AttributeId): AttributeId {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
+// @copy
 const DEFAULT_SHADOW_LINES = [
   '你以为这就能击败我？',
   '这点伤害不过如此。',
@@ -980,6 +993,7 @@ export function prepareStratumReveal(
    */
   const cfg = getDeliberateAIConfig(settings);
   const weakAttribute = pickWeakAttribute(lastWeakAttribute);
+  // @copy
   if (!cfg) throw new Error('未配置 AI API Key，请前往「设置 → AI 服务」填写 API Key 后重试');
 
   const levelPersonality = level <= 2
@@ -1005,7 +1019,7 @@ ${STRATUM_JSON_FORMAT}`;
   return { cfg, prompt, level, weakAttribute };
 }
 
-/** 跑仪式（流式；截断抛 JSONTruncatedError，带半截可续写） */
+/** 跑仪式（流式；截断抛 JSONTruncatedError，带半截可续写） @copy */
 export async function completeStratumReveal(
   prep: PreparedStratumReveal,
   attributeNames: Record<AttributeId, string>,
@@ -1114,6 +1128,7 @@ export function prepareFinalBoss(
 ): PreparedFinalBoss {
   /** 同区层显形：深思熟虑档；没配就退回快速响应档 */
   const cfg = getDeliberateAIConfig(settings);
+  // @copy
   if (!cfg) throw new Error('未配置 AI API Key，请前往「设置 → AI 服务」填写 API Key 后重试');
 
   const facts = [
@@ -1149,6 +1164,7 @@ ${FINAL_BOSS_JSON}`;
   return { cfg, prompt, strongest: f.strongest };
 }
 
+// @copy
 export async function completeFinalBoss(
   prep: PreparedFinalBoss,
   attributeNames: Record<AttributeId, string>,
@@ -1191,7 +1207,7 @@ export async function completeFinalBoss(
   };
 }
 
-/** 18 条挑衅的兜底池（AI 少给时补齐；顺序即傲慢→动摇→崩解） */
+/** 18 条挑衅的兜底池（AI 少给时补齐；顺序即傲慢→动摇→崩解） @copy */
 export const FINAL_TAUNT_FALLBACK = [
   '就这些？你翻出来的都是些什么。',
   '一条记录而已。它救不了你。',
@@ -1260,7 +1276,8 @@ function moonFactLines(f: MoonShadowFacts, names: Record<AttributeId, string>): 
 
 export function prepareMoonReveal(settings: Settings, attributeNames: Record<AttributeId, string>, facts: MoonShadowFacts): PreparedMoonReveal {
   const cfg = getDeliberateAIConfig(settings);
-  if (!cfg) throw new Error('未配置 AI API Key');
+  // @copy
+  if (!cfg) throw new Error('未配置 AI API Key，请前往「设置 → AI 服务」填写 API Key 后重试');
   const prompt = `你是Persona系游戏"深渊回廊"的月度心魔生成器。今晚是满月，回廊底部要显形一只"月度心魔"——它由玩家这个月的行为凝成，是这个月的阴影。
 【本月事实】
 ${moonFactLines(facts, attributeNames).map((l, i) => `${i + 1}. ${l}`).join('\n')}
@@ -1276,14 +1293,15 @@ ${MOON_JSON_FORMAT}`;
   return { cfg, prompt, weakAttribute: facts.weakAttribute };
 }
 
-/** 跑生成（流式；截断抛 JSONTruncatedError，带半截可续写） */
+/** 跑生成（流式；截断抛 JSONTruncatedError，带半截可续写） @copy */
 export async function completeMoonReveal(prep: PreparedMoonReveal, attributeNames: Record<AttributeId, string>, opts: StreamJSONOpts = {}): Promise<MoonRevealData> {
   const parsed = await streamJSONResilient(
     prep.cfg, prep.prompt, 0.7, 2600, opts,
     p => typeof p.name === 'string' && !!p.name && Array.isArray(p.responseLines) && p.responseLines.length >= 4,
   );
   const rawName = typeof parsed.name === 'string' ? parsed.name.trim() : '';
-  const name = rawName ? (rawName.startsWith('月之') ? rawName.slice(0, 5) : `月之${rawName.slice(0, 2)}`) : '月之影';
+  // AI 照提示词起的名字缺了前缀，照提示词的格式补上
+  const name = rawName ? (rawName.startsWith('月之') ? rawName.slice(0, 5) : /* @keep */ `月之${rawName.slice(0, 2)}`) : '月之影';
   const description = typeof parsed.description === 'string' && parsed.description ? parsed.description : '这个月的阴影在满月下凝成了形。';
   const invertedAttributes = parsed.invertedAttributes && typeof parsed.invertedAttributes === 'object'
     ? parsed.invertedAttributes as Record<AttributeId, string>
@@ -1298,7 +1316,9 @@ export async function completeMoonReveal(prep: PreparedMoonReveal, attributeName
   return { name, description, invertedAttributes, responseLines, weakAttribute: prep.weakAttribute };
 }
 
+// @copy
 const MOON_OFFLINE_NAMES = ['月之噬', '月之潮', '月之蚀', '月之冕', '月之隙', '月之霜', '月之井', '月之钟', '月之茧', '月之棱', '月之烬', '月之渊'];
+// @copy
 const MOON_OFFLINE_LINES = [
   '满月照着的，都是你没记下的那些夜晚。',
   '这个月你最少碰的{weak}，现在就在我手里。',
@@ -1310,7 +1330,7 @@ const MOON_OFFLINE_LINES = [
   '等月亮落下，我们再算这个月的账。',
 ];
 
-/** 没配 AI / 生成失败：离线模板（名字按月轮换，描述由事实拼） */
+/** 没配 AI / 生成失败：离线模板（名字按月轮换，描述由事实拼） @copy */
 export function offlineMoonShadow(facts: MoonShadowFacts, attributeNames: Record<AttributeId, string>): MoonRevealData {
   const m = Number(facts.month.slice(5, 7)) || 1;
   const weak = attributeNames[facts.weakAttribute];
@@ -1332,6 +1352,7 @@ export async function generateVictoryNarrative(
   level: number
 ): Promise<string> {
   const cfg = getAIConfig(settings);
+  // @copy
   if (!cfg) return `你的Persona「${personaName}」击败了「${shadowName}」！\n你用成长战胜了内心的黑暗。前方还有更强大的Shadow……`;
 
   const customTemplate = settings.battleVictoryPromptTemplate;
@@ -1342,6 +1363,7 @@ export async function generateVictoryNarrative(
   try {
     return await callAIWithRetry(cfg, [{ role: 'user', content: prompt }]);
   } catch {
+    // @copy
     return `你操控${personaName}，将Shadow ${shadowName}彻底击溃！\n黑暗在你面前碎裂，但你感知到——更深处，还有什么正在苏醒……`;
   }
 }
@@ -1418,7 +1440,7 @@ export interface DefeatFacts {
   hpLostToPoisonOrThorns?: boolean;
 }
 
-/** 无 Key / 失败时的模板信：中性口吻（第 35 批 · 串戏排查：以前是黑猫腔带「喵」，换了人格也照发） */
+/** 无 Key / 失败时的模板信：中性口吻（第 35 批 · 串戏排查：以前是黑猫腔带「喵」，换了人格也照发） @copy */
 export function defeatLetterFallback(f: DefeatFacts): string {
   return [
     `今晚 ${f.floor}F 的事我都看见了——${f.shadowName} 把你打下来的那一下，疼吧。`,

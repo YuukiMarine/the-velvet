@@ -32,6 +32,7 @@ import { clearLocalDataCaches } from '@/utils/localCaches';
 import { forgetSyncBook } from '@/services/syncState';
 import { BACKUP_TABLE_KEYS, parseBackup, slimSessionRow, tableLabel } from '@/services/backupFormat';
 import { syncCustomProvider } from '@/utils/aiProviders';
+import { isEmptyReply } from '@/utils/aiErrors';
 import { buildSummaryRequest as buildSummaryRequestAI, getActiveSummaryPreset as getActiveSummaryPresetAI, type SummaryRequestData } from '@/utils/summaryAI';
 import {
   pointsToLevel,
@@ -233,7 +234,7 @@ async function callWishJson(cfg: AIConfig, messages: AIMessage[]): Promise<strin
   try {
     return await chatComplete(cfg, messages, { ...opts, jsonMode: true });
   } catch (e) {
-    if (e instanceof Error && e.message.includes('空响应')) {
+    if (isEmptyReply(e)) {
       return await chatComplete(cfg, messages, { ...opts, jsonMode: false });
     }
     throw e;
@@ -292,6 +293,9 @@ import { seasonMarkOf } from '@/utils/calendar';
 import { generateWeekQuests, previousWeekKey, questBoardUnlocked, questDone, questTitle, swapQuestFor, weekRangeOf, weekRangeOfKey, type QuestData } from '@/utils/questBoard';
 import { meetingReminder } from '@/utils/orgLogic';
 import { resolveLevelDifficulty } from '@/utils/levelDifficulty';
+import { BLESSING_NAME } from '@/utils/builtinText';
+import { copyText, copyTable, dateLang } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 
 // 成长总结的角色预设 / 请求载荷已迁到 utils/summaryAI（v2.7.0.6）；这里只做转出口，
 // 旧的 import { ... } from '@/store' 照常可用。
@@ -975,8 +979,8 @@ const paintTheme = (settings: Settings): void => {
 
 /** F2a 默认提醒时段：新用户初始值，且现有用户首次开启通知时（notificationSlots 为 undefined）用它兜底。 */
 export const DEFAULT_NOTIF_SLOTS: NotifSlot[] = [
-  { id: 'morning', time: '08:00', enabled: true, label: '晨间序曲', contents: ['tarot', 'summary', 'quests'] },
-  { id: 'evening', time: '21:30', enabled: true, label: '夜间结算', contents: ['record', 'todos', 'countercurrent', 'together'] },
+  { id: 'morning', time: '08:00', enabled: true, label: copyTable('晨间序曲'), contents: ['tarot', 'summary', 'quests'] },
+  { id: 'evening', time: '21:30', enabled: true, label: copyTable('夜间结算'), contents: ['record', 'todos', 'countercurrent', 'together'] },
 ];
 
 /** F5 记账奖励日封顶状态：锚日不是今天则视作 {0,0}（自然跨日重置）。 */
@@ -1350,6 +1354,7 @@ async function autoClaimPastQuests(get: () => AppState, set: (partial: Partial<A
   }
   if (auto.length) {
     if (get().battleState) await get().earnSP(autoSp);
+    // @copy
     set({ questNotice: `${lastWeekOnly ? '上周' : '之前'}的「${auto.join('」「')}」做完了没来得及领，已经替你领了${get().battleState ? `，+${autoSp} SP` : ''}。` });
   }
 }
@@ -1551,7 +1556,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         const blessingAttrName = mergedAttrNames[blessingAttribute] || blessingAttribute;
         const blessingSkill: Skill = {
           id: `blessing_${blessingAttribute}`,
-          name: '馆长的赐福',
+          name: BLESSING_NAME,
           description: `${blessingAttrName}每次加点额外 +1`,
           requiredAttribute: blessingAttribute,
           requiredLevel: 1,
@@ -2969,6 +2974,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   decomposeWishAI: async (parent: Wish, children: Wish[] = []) => {
     const cfg = getAIConfig(get().settings);
+    // @copy
     if (!cfg) throw new Error('未配置 AI，请在「设置 → AI 服务」填入 API 密钥，或手动添加小步骤');
     const compact = (text: string | undefined, max: number) =>
       (text ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -3050,7 +3056,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const steps = parseSteps(content);
       if (steps.length > 0) return steps;
     } catch (e) {
-      sawEmptyResponse = e instanceof Error && e.message.includes('AI 返回空响应');
+      sawEmptyResponse = isEmptyReply(e);
       firstError = e;
     }
 
@@ -3066,12 +3072,14 @@ export const useAppStore = create<AppState>((set, get) => ({
       const steps = parseSteps(content);
       if (steps.length > 0) return steps;
     } catch (e) {
-      sawEmptyResponse = sawEmptyResponse || (e instanceof Error && e.message.includes('AI 返回空响应'));
+      sawEmptyResponse = sawEmptyResponse || isEmptyReply(e);
       firstError = firstError ?? e;
     }
     if (sawEmptyResponse) {
+      // @copy
       throw new Error('AI 这次没有返回可用的小步骤。上下文已经压短过，可以稍后重试，或先手动补一条。');
     }
+    // @copy
     throw firstError instanceof Error ? firstError : new Error('AI 拆分没成功');
   },
 
@@ -3958,6 +3966,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         console.error('恢复原有数据失败:', restoreError);
       }
 
+      // @copy
       throw new Error('导入失败，已恢复原有数据。请检查备份文件是否完整');
     }
   },
@@ -4224,7 +4233,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const startOfDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     const diffDays = Math.round((startOfToday.getTime() - startOfDate.getTime()) / (1000 * 60 * 60 * 24));
     if (diffDays === 0 || diffDays === 1 || diffDays === 2) return '';
-    return date.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
+    return date.toLocaleDateString(dateLang(), { year: 'numeric', month: 'long', day: 'numeric' });
   },
 
   completeTodo: async (todoId) => {
@@ -5339,8 +5348,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   addLedgerAccount: async (input) => {
     const name = normalizeAccountName(input.name);
+    // @copy
     if (!name) return { ok: false, error: '给账户起个名字' };
-    if (name === UNASSIGNED_LABEL) return { ok: false, error: '「未分配」留给没填账户的流水，换个名字' };
+    if (name === UNASSIGNED_LABEL) return { ok: false, error: copyFill('「{0}」留给没填账户的流水，换个名字', copyText(UNASSIGNED_LABEL)) };
+    // @copy
     if (findAccount(get().ledgerAccounts, name)) return { ok: false, error: `已经有一个叫「${name}」的账户了` };
     const order = get().ledgerAccounts.reduce((m, a) => Math.max(m, a.order ?? 0), -1) + 1;
     const account: LedgerAccount = { id: uuidv4(), name, kind: input.kind, ...cleanAccountFields({ ...input, name }), order, createdAt: new Date() };
@@ -5355,11 +5366,14 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   updateLedgerAccount: async (id, patch) => {
     const cur = get().ledgerAccounts.find(a => a.id === id);
+    // @copy
     if (!cur) return { ok: false, error: '找不到这个账户' };
     const name = patch.name != null ? normalizeAccountName(patch.name) : cur.name;
+    // @copy
     if (!name) return { ok: false, error: '给账户起个名字' };
-    if (name === UNASSIGNED_LABEL) return { ok: false, error: '「未分配」留给没填账户的流水，换个名字' };
+    if (name === UNASSIGNED_LABEL) return { ok: false, error: copyFill('「{0}」留给没填账户的流水，换个名字', copyText(UNASSIGNED_LABEL)) };
     const clash = findAccount(get().ledgerAccounts, name);
+    // @copy
     if (clash && clash.id !== id) return { ok: false, error: `已经有一个叫「${name}」的账户了——其实是同一个的话，用「合并到别的账户」` };
     const has = (k: keyof LedgerAccountInput) => Object.prototype.hasOwnProperty.call(patch, k);
     const merged: LedgerAccountInput = {
@@ -5396,6 +5410,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   mergeLedgerAccount: async (fromId, intoId) => {
     const from = get().ledgerAccounts.find(a => a.id === fromId);
     const into = get().ledgerAccounts.find(a => a.id === intoId);
+    // @copy
     if (!from || !into || from.id === into.id) return { ok: false, error: '选一个别的账户来合并' };
     const r = mergeAccountEntries(get().ledgerEntries, from.name, into.name);
     await applyAccountFold(r, [from.id]);
@@ -5404,7 +5419,9 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   deleteLedgerAccount: async (id) => {
     const cur = get().ledgerAccounts.find(a => a.id === id);
+    // @copy
     if (!cur) return { ok: false, error: '找不到这个账户' };
+    // @copy
     if (get().ledgerAccounts.length <= 1) return { ok: false, error: '至少留一个账户' };
     const r = mergeAccountEntries(get().ledgerEntries, cur.name, '');
     await applyAccountFold(r, [id]);
@@ -5448,6 +5465,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     // 不占每月 3 轮名额的两种：开局设余额（还没有任何流水）；这一轮填的全是还没有流水的账户（新账户的期初余额）
     const free = entries.length === 0 || targets.every(t => !hasFlow(t.account));
     if (!free && get().getAdjustCountThisMonth() >= 3) {
+      // @copy
       return { ok: false, reason: '本月对账已用完 3 轮' };
     }
     const book = replayBalancesCached(entries, get().ledgerAccounts.map(a => a.name));
@@ -5796,7 +5814,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     // 一周三张都领了：岁时册收一枚「委托全清」印记
     const week = await db.quests.where('weekKey').equals(q.weekKey).toArray();
     if (week.length >= 3 && week.every((x) => !!x.claimedAt)) {
-      await db.stamps.put({ id: `${q.weekKey}-quest`, kind: 'quest', name: '委托全清', date: q.weekKey, year: Number(q.weekKey.slice(0, 4)), collectedAt: now.toISOString() });
+      await db.stamps.put({ id: `${q.weekKey}-quest`, kind: 'quest', name: copyTable('委托全清'), date: q.weekKey, year: Number(q.weekKey.slice(0, 4)), collectedAt: now.toISOString() });
     }
     // 「受人之托」（第 31 批）：以前领到第 10 张什么也不发生，只能自己去成就页翻——现在够数就告诉委托板
     const total = await recountQuestClaims(set);
@@ -5806,17 +5824,22 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   swapQuest: async (id: string) => {
     const q = await db.quests.get(id);
+    // @copy
     if (!q) return { ok: false, reason: '这张委托不见了' };
+    // @copy
     if (q.claimedAt) return { ok: false, reason: '领过的不能换' };
     const week = await db.quests.where('weekKey').equals(q.weekKey).toArray();
+    // @copy
     if (week.some((x) => x.swapped)) return { ok: false, reason: '本周已经换过一张了' };
     const now = new Date();
     const range = weekRangeOfKey(q.weekKey);
     const data = await questDataOf(get, now, range.start);
+    // @copy
     if (questDone(q, data, range)) return { ok: false, reason: '已经做完了，领了吧' };
     const { useCloudStore } = await import('@/store/cloud');
     const seed = useCloudStore.getState().cloudUser?.id ?? get().user?.id ?? 'me';
     const next = swapQuestFor(range, seed, data, week, q, range.start);
+    // @copy
     if (!next) return { ok: false, reason: '这周没有别的委托可换了' };
     await db.quests.put(next);
     return { ok: true };
@@ -6759,18 +6782,25 @@ export const useAppStore = create<AppState>((set, get) => ({
   socketMyth: async (attr, skillLevel, stoneId) => {
     const { persona, battleState: bs } = get();
     const arsenal = bs?.arsenal;
+    // @copy
     if (!persona || !arsenal) return '数据未就绪';
     const stone = arsenal.myths.find(m => m.id === stoneId);
+    // @copy
     if (!stone) return '迷思石不存在';
     const equippedElsewhere = Object.values(persona.skills).flat().some(s => s.socket?.stoneId === stoneId);
+    // @copy
     if (equippedElsewhere) return '这枚迷思已镶嵌在其他技能上';
     const skills = persona.skills[attr];
     const idx = skills.findIndex(s => s.level === skillLevel);
+    // @copy
     if (idx < 0) return '技能不存在';
     const target = skills[idx];
+    // @copy
     if (target.oath) return '誓约技不可镶嵌迷思';
+    // @copy
     if (target.socket) return '该技能已有迷思（先拆下）';
     if (MYTH_POOL[stone.kind].damageOnly && target.type !== 'damage' && target.type !== 'crit') {
+      // @copy
       return '「淬毒之牙」只能镶入伤害/暴击技能';
     }
     const nextSkills = { ...persona.skills, [attr]: skills.map((s, i) => (i === idx ? { ...s, socket: { stoneId, kind: stone.kind, value: stone.value } } : s)) };
@@ -6800,22 +6830,32 @@ export const useAppStore = create<AppState>((set, get) => ({
   awakenSkill: async (attr, skillLevel, stoneId, newName) => {
     const { persona, battleState: bs } = get();
     const arsenal = bs?.arsenal;
+    // @copy
     if (!persona || !bs || !arsenal) return '数据未就绪';
     const skills = persona.skills[attr];
     const idx = skills.findIndex(s => s.level === skillLevel);
+    // @copy
     if (idx < 0) return '技能不存在';
     const target = skills[idx];
+    // @copy
     if (target.unlocked === false) return '技能尚未解锁';
+    // @copy
     if (masteryStars(target.mastery ?? 0, target.level) < 3) return '熟练度未满星——继续使用它吧';
+    // @copy
     if (target.oath) return '誓约技不可觉醒';
+    // @copy
     if (target.socket && !target.socket.permanent) return '技能镶有迷思——先拆下（或直接用它觉醒）';
     const stone = arsenal.myths.find(m => m.id === stoneId);
+    // @copy
     if (!stone) return '迷思石不存在';
     const equippedElsewhere = Object.values(persona.skills).flat().some(s => s.socket?.stoneId === stoneId && !s.socket.permanent);
+    // @copy
     if (equippedElsewhere) return '这枚迷思已镶嵌在其他技能上';
     if (MYTH_POOL[stone.kind].damageOnly && target.type !== 'damage' && target.type !== 'crit') {
+      // @copy
       return '「淬毒之牙」只能烧录进伤害/暴击技能';
     }
+    // @copy
     const name = (newName ?? '').trim() || `${target.name}·觉醒`;
     const nextSkills = {
       ...persona.skills,
@@ -6837,14 +6877,20 @@ export const useAppStore = create<AppState>((set, get) => ({
   equipOathStone: async (attr, skillLevel, stoneId) => {
     const { persona, battleState: bs } = get();
     const arsenal = bs?.arsenal;
+    // @copy
     if (!persona || !bs || !arsenal) return '数据未就绪';
     const stone = arsenal.oaths.find(o => o.id === stoneId);
+    // @copy
     if (!stone) return '誓约石不存在';
+    // @copy
     if (stone.equippedAttr) return '这枚誓约已被装备';
     const skills = persona.skills[attr];
+    // @copy
     if (skills.some(s => s.oath)) return '每位 Persona 只能缔结一份誓约';
     const idx = skills.findIndex(s => s.level === skillLevel);
+    // @copy
     if (idx < 0) return '技能槽不存在';
+    // @copy
     if (skills[idx].socket) return '该技能镶有迷思——先拆下再置换';
     const personaName = persona.attributePersonas?.[attr]?.name ?? persona.name;
     let oathSkill = buildOathSkill(stone.kind, stoneId, skills[idx], personaName);
@@ -6989,6 +7035,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const run = async () => {
       const { name, description, match, source = 'offline', linkedCloudUserId, linkedEmail, initialLevel, skillAttribute } = params;
       const { user, settings } = get();
+      // @copy
       if (!user) throw new Error('尚未创建档案');
       // 去重：在线同伴每个 linkedCloudUserId 至多一张卡（含归档）
       // 读最新 Dexie 表 + 最新内存快照（两次 await 之间可能刚被前一个 lock hold 改过）
@@ -6997,10 +7044,12 @@ export const useAppStore = create<AppState>((set, get) => ({
         const dbHit = allInDb.find(c => c.source === 'online' && c.linkedCloudUserId === linkedCloudUserId);
         if (dbHit) {
           await get().loadConfidants();
+          // @copy
           throw new Error('同伴卡已存在（每位在线好友只能有一张 COOP 卡）');
         }
       }
       if (allInDb.some(c => !c.archivedAt && c.arcanaId === match.arcanaId)) {
+        // @copy
         throw new Error('该阿卡纳已被另一位同伴占用');
       }
       const now = new Date();
@@ -7143,6 +7192,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!current) return { leveledUp: false, newIntimacy: 0 };
     const today = toLocalDateKey();
     if (current.lastInteractionDate === today) {
+      // @copy
       throw new Error('今天已经和 Ta 解读过了，明天再来吧');
     }
     // 先把 lastInteractionDate 写进去（与 bumpConfidantIntimacy 的 loadConfidants 合并）
@@ -7253,6 +7303,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   consumeStarShift: async (id, payload) => {
     const current = await db.confidants.get(id);
     if (!current) return;
+    // @copy
     if ((current.starShiftCharges ?? 0) <= 0) throw new Error('没有可用的星移次数');
     const now = new Date();
     await db.confidants.put({
@@ -7398,7 +7449,9 @@ export const useAppStore = create<AppState>((set, get) => ({
           const updated = await severCoopBond(bond.id);
           useCloudSocialStore.getState().updateCoopBond(bond.id, updated);
         } catch (err) {
+          // @copy
           const msg = err instanceof Error ? err.message : '网络错误';
+          // @copy
           throw new Error(`解除 COOP 失败，请稍后重试（${msg}）`);
         }
       }
@@ -7593,6 +7646,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   startCounselSession: async (mentionedConfidantIds = []) => {
     const cd = get().getCounselCooldown();
     if (cd.locked) {
+      // @copy
       throw new Error(`谏言冷却中，下次可用：${cd.nextAvailableDate}`);
     }
     // 清掉旧 session（冷却已过，旧会话可以丢弃）
@@ -7619,8 +7673,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   appendCounselMessage: async (msg) => {
     const { counselSession } = get();
+    // @copy
     if (!counselSession) throw new Error('谏言会话尚未开启');
     if (counselSession.expired || Date.now() > new Date(counselSession.expiresAt).getTime()) {
+      // @copy
       throw new Error('谏言窗口已过期');
     }
     const mergedMentions = msg.mentions && msg.mentions.length

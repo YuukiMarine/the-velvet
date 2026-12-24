@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { TarotCardData, TarotOrientation, SUIT_META } from '@/constants/tarot';
+import { TarotCardData, TarotOrientation, SUIT_META, cardNameOf } from '@/constants/tarot';
 import { MarkAt, type MarkName } from '@/ui/Mark';
 import { tarotArtUrl } from '@/constants/tarotArt';
 import { useTarotArtSet } from '@/ui/useTarotArtSet';
 import { P4Face, P5Face, type TarotFaceProps } from './TarotFaces';
+import { fitPx } from '@/components/cheer/fit';
+import { copyText } from '@/i18n/core';
 
 interface TarotCardSVGProps {
   card: TarotCardData;
@@ -80,8 +82,8 @@ export function TarotCardSVG({
   /** 频道卡面共用的一份入参（P5Face / P4Face 只画脸，翻转与角标仍由本组件管） */
   const faceProps: TarotFaceProps = {
     cardId: card.id,
-    name: card.name,
-    nameEn: card.nameEn,
+    name: cardNameOf(card),
+    nameEn: copyText(card.nameEn),
     rankLabel,
     isMajor,
     centerMark,
@@ -114,7 +116,7 @@ export function TarotCardSVG({
       {artSrc ? (
         <img
           src={artSrc}
-          alt={`${card.name} ${card.nameEn}`}
+          alt={`${cardNameOf(card)} ${copyText(card.nameEn)}`}
           width={width}
           height={height}
           loading="lazy"
@@ -248,13 +250,13 @@ export function TarotCardSVG({
           <line x1="-50" y1="0" x2="50" y2="0" stroke="url(#gold)" strokeWidth="0.6" opacity="0.6" />
           <text x="0" y="16" textAnchor="middle"
                 fontFamily="'Songti SC', 'STSong', serif"
-                fontSize="15" fontWeight="700" fill="#F6E5B5" letterSpacing="2">
-            {card.name}
+                fontSize={fitPx(cardNameOf(card), VB_W - 52, 15)} fontWeight="700" fill="#F6E5B5" letterSpacing="2">
+            {cardNameOf(card)}
           </text>
           <text x="0" y="30" textAnchor="middle"
                 fontFamily="Georgia, serif"
                 fontSize="7.5" fill="#F6E5B5" opacity="0.6" letterSpacing="1.5">
-            {card.nameEn.toUpperCase()}
+            {copyText(card.nameEn).toUpperCase()}
           </text>
           {!isMajor && rankFull && (
             <text x="0" y="40" textAnchor="middle"

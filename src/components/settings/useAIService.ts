@@ -20,6 +20,7 @@ import { balanceEndpoint, fetchProviderBalance, type ProviderBalance } from '@/u
 
 export interface TierResult { id: string; label: string; model: string; ok?: boolean; text: string }
 
+// @copy
 export function useAIService() {
   const settings = useAppStore(s => s.settings);
   const updateSettings = useAppStore(s => s.updateSettings);

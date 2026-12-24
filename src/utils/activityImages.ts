@@ -26,6 +26,7 @@ export interface PreparedImage {
   bytes: number;
 }
 
+// @copy
 const loadImage = (src: string): Promise<HTMLImageElement> =>
   new Promise((resolve, reject) => {
     const img = new Image();
@@ -34,6 +35,7 @@ const loadImage = (src: string): Promise<HTMLImageElement> =>
     img.src = src;
   });
 
+// @copy
 function drawScaled(img: HTMLImageElement, maxEdge: number, quality: number): { dataUrl: string; width: number; height: number } {
   const long = Math.max(img.width, img.height) || 1;
   const scale = Math.min(1, maxEdge / long);
@@ -245,6 +247,7 @@ export interface ImportImagesResult {
   orphaned: number;
 }
 
+// @copy
 export async function importImagesBundle(text: string): Promise<ImportImagesResult> {
   let parsed: unknown;
   try {

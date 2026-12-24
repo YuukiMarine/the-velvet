@@ -1,4 +1,5 @@
 import type { AttributeId } from '@/types';
+import { copyTable } from '@/i18n/core';
 
 /**
  * 今日委托题库（人工维护；第 16 批从 utils/lifeQuests.ts 搬出来单放）。这里只有内容，怎么出题在 utils/lifeQuests.ts。
@@ -39,7 +40,7 @@ export interface LifeQuestPreset {
   until?: number;
 }
 
-export const LIFE_QUEST_PRESETS: readonly LifeQuestPreset[] = [
+export const LIFE_QUEST_PRESETS: readonly LifeQuestPreset[] = copyTable([
   // ── 知识 ──
   { id: 'k01', attribute: 'knowledge', title: '学半小时一样新东西', points: 2, hint: '任何你好奇的都算' },
   { id: 'k02', attribute: 'knowledge', title: '读完一本书里的 20 页', points: 2, hint: '纸书、电子书都行' },
@@ -134,4 +135,4 @@ export const LIFE_QUEST_PRESETS: readonly LifeQuestPreset[] = [
   { id: 'c14', attribute: 'charm', title: '给今天挑一首主题曲', points: 1, hint: '循环一整天也行' },
   { id: 'c15', attribute: 'charm', title: '去看一次日落或夜景', points: 2, hint: '找个高一点、开阔一点的地方', tags: ['outdoor'], until: 22 },
   { id: 'c16', attribute: 'charm', title: '写一段影评或书评', points: 1, hint: '一百字就好，说说哪里打动你' },
-];
+]);

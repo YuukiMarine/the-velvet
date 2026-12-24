@@ -121,8 +121,8 @@ export function CoopShadowBattleModal({ isOpen, shadow: shadowProp, partnerName,
   }, [isOpen, shadow?.id]);
 
   const archetype = shadow ? archetypeById(shadow.shadowId) : undefined;
-  const displayName = shadow?.nameOverride || archetype?.names?.[0] || '羁绊之影';
-  const description = archetype?.description ?? '';
+  const displayName = copyText(shadow?.nameOverride || archetype?.names?.[0] || '羁绊之影');
+  const description = copyText(archetype?.description ?? '');
 
   const hpPct = shadow ? Math.max(0, Math.round((shadow.hpCurrent / shadow.hpMax) * 100)) : 0;
   const pbUserId = getUserId() ?? undefined;
@@ -173,7 +173,7 @@ export function CoopShadowBattleModal({ isOpen, shadow: shadowProp, partnerName,
   // 属性 → 当前佩戴的"子 Persona"名字（attributePersonas 里那套每属性一个的展示名）
   const resolveSubPersonaName = (attr: AttributeId): string => {
     const sub = persona?.attributePersonas?.[attr]?.name?.trim();
-    return sub || persona?.name || '未命名';
+    return sub || persona?.name || copyText('未命名');
   };
   const equippedName = resolveSubPersonaName(selectedAttr);
 
@@ -366,7 +366,7 @@ export function CoopShadowBattleModal({ isOpen, shadow: shadowProp, partnerName,
               )}
             </div>
 
-            {phase === 'entering' && <Murmur>{archetype?.line ?? copyText('“你们终于看清我了。”')}</Murmur>}
+            {phase === 'entering' && <Murmur>{copyText(archetype?.line ?? '“你们终于看清我了。”')}</Murmur>}
 
             {phase === 'identifying' && (
               <>

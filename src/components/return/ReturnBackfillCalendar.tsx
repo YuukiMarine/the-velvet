@@ -21,9 +21,10 @@ import type { BackfillEntry } from '@/types';
 import { BufferedTextInput } from '@/components/ui/BufferedTextInput';
 import { AltButton } from '@/ui/dialog/parts';
 import { triggerLightHaptic } from '@/utils/feedback';
+import { copyText } from '@/i18n/core';
 
 const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
-const RESTING = '那几天在休息';
+const resting = () => copyText('那几天在休息');
 /** 一行七天，上下两行的周几对得齐；屏幕太窄、一格不到 36px 时自动少排几列（每格自己写着周几，不靠对齐也认得出） */
 const DAY_GRID = { display: 'grid', gap: 6, gridTemplateColumns: 'repeat(auto-fill, minmax(max(36px, calc((100% - 37px) / 7)), 1fr))' } as const;
 
@@ -127,7 +128,7 @@ export function ReturnBackfillCalendar({
               </div>
 
               {/* 把"空"变成"我选择的" */}
-              <AltButton className="vf-sm w-full" onClick={() => add(openDay, RESTING)} disabled={recorded.includes(RESTING)}>那天在休息</AltButton>
+              <AltButton className="vf-sm w-full" onClick={() => add(openDay, resting())} disabled={recorded.includes(resting())}>那天在休息</AltButton>
             </div>
           </motion.div>
         )}

@@ -16,6 +16,7 @@ import { boardUnread, meetingPending } from '@/utils/orgLogic';
 import { opsUnread } from '@/utils/orgOps';
 import { raidStrikeAvailable } from '@/utils/orgRaid';
 import { copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 
 export type BondView = 'companions' | 'orgs';
 
@@ -76,7 +77,7 @@ export function goBondView(to: BondView): void {
 export function useBondTabs(view: BondView): ComponentProps<typeof PageTabs<BondView>> {
   const channel = useUiChannel(), { available, dot } = useOrgSwitch();
   const mate = copyText(channel === 'p5' ? '羁绊' : '同伴'), org = copyText('组织');
-  const aria = (label: string, on: boolean, news: boolean) => on ? `${label}（现在这页）` : `点一下切换到${label}${news ? copyText('（组织里有新动静）') : ''}`;
+  const aria = (label: string, on: boolean, news: boolean) => on ? copyFill('{0}（现在这页）', label) : copyFill(news ? '点一下切换到{0}（组织里有新动静）' : '点一下切换到{0}', label);
   const items: PageTab<BondView>[] = [
     { id: 'companions', label: mate, aria: aria(mate, view === 'companions', false) },
     { id: 'orgs', label: org, dot: available && dot, aria: aria(org, view === 'orgs', dot) },

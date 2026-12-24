@@ -6,6 +6,7 @@
  */
 import type { LedgerExpenseType, LedgerIncomeType } from '@/types';
 
+// @copy
 export const CATEGORY_META: Record<LedgerExpenseType, { label: string }> = {
   food: { label: '餐饮' }, transport: { label: '交通' }, shopping: { label: '购物' }, fun: { label: '娱乐' },
   home: { label: '居住' }, study: { label: '提升' }, other: { label: '其它' },
@@ -15,6 +16,7 @@ export const catMeta = (t?: LedgerExpenseType) => CATEGORY_META[t as LedgerExpen
 /** 成长类目：触发投资属性加点奖励。 */
 export const GROWTH_CATEGORIES: LedgerExpenseType[] = ['study'];
 export const isGrowthCategory = (t?: LedgerExpenseType) => !!t && GROWTH_CATEGORIES.includes(t);
+// @copy
 export const INCOME_META: Record<LedgerIncomeType, { label: string }> = {
   labor: { label: '劳动所得' },
   other: { label: '其它收入' },
@@ -65,6 +67,7 @@ export function shiftMonth(period: string, delta: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
+// @copy
 const WEEKDAYS_CN = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 /** 'YYYY-MM-DD' → 周几。 */
 export function weekdayCN(dateKey: string): string {
@@ -72,13 +75,13 @@ export function weekdayCN(dateKey: string): string {
   return WEEKDAYS_CN[new Date(y, m - 1, d).getDay()] ?? '';
 }
 
-/** 'YYYY-MM' → 'YYYY年M月'。 */
+/** 'YYYY-MM' → 'YYYY年M月'。 @copy */
 export function monthLabel(period: string): string {
   const [y, m] = period.split('-');
   return `${y}年${Number(m)}月`;
 }
 
-// ── 资产板块（F5③）：类目（图标在 components/ledger/ui/icons 的 assetGlyph） ──
+// ── 资产板块（F5③）：类目（图标在 components/ledger/ui/icons 的 assetGlyph） ── @copy
 export const ASSET_CATEGORIES: { key: string; label: string }[] = [
   { key: 'digital', label: '数码' },
   { key: 'computer', label: '电脑' },
@@ -94,6 +97,7 @@ export const ASSET_CATEGORIES: { key: string; label: string }[] = [
   { key: 'other', label: '其它' },
 ];
 
+// @copy
 export const ASSET_STATUS: Record<'inuse' | 'idle' | 'soldout', { label: string }> = {
   inuse: { label: '在用' },
   idle: { label: '闲置' },

@@ -6,7 +6,7 @@ import { Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import type { Confidant } from '@/types';
-import { TAROT_BY_ID } from '@/constants/tarot';
+import { TAROT_BY_ID, cardNameOf } from '@/constants/tarot';
 import { starShiftConfidant, type StarShiftResult } from '@/utils/confidantAI';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { INTIMACY_LABELS, MAX_INTIMACY, formatBuffDisplay } from '@/utils/confidantLevels';
@@ -15,6 +15,7 @@ import { SheetModal } from '@/components/SheetModal';
 import { Field, SheetActions } from '@/ui/dialog/parts';
 import { Waiting } from './ConfidantCreateModal';
 import { Lead, Notice } from './PactModals';
+import { copyFill } from '@/i18n/source';
 
 type Stage = 'celebrate' | 'input' | 'thinking' | 'preview' | 'done' | 'error';
 
@@ -59,8 +60,8 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, from, 
       .slice(0, 10);
     const merged: Array<{ when: number; date: string; text: string }> = [];
     for (const e of convs) {
-      const pieces = [`事件：${(e.userInput as string).trim()}`];
-      if (e.advice && e.advice.trim()) pieces.push(`当时的建议：${e.advice.trim()}`);
+      const pieces = [copyFill('事件：{0}', (e.userInput as string).trim())];
+      if (e.advice && e.advice.trim()) pieces.push(copyFill('当时的建议：{0}', e.advice.trim()));
       merged.push({
         when: new Date(e.createdAt).getTime(),
         date: e.date,
@@ -77,7 +78,7 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, from, 
       merged.push({
         when: new Date(a.date).getTime(),
         date: new Date(a.date).toLocaleDateString('zh-CN'),
-        text: `事件：${text}`,
+        text: copyFill('事件：{0}', text),
       });
     }
     merged.sort((a, b) => b.when - a.when);
@@ -154,7 +155,7 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, from, 
     <>
     <RankUp
       isOpen={isOpen && stage === 'celebrate'} onClose={onClose} onShift={charges > 0 ? () => setStage('input') : undefined}
-      name={confidant.name} arcana={copyText(card?.name ?? '塔罗')} latin={(card?.nameEn ?? '').replace(/^The /, '')} tag={copyText(INTIMACY_LABELS[rank])}
+      name={confidant.name} arcana={copyText(card?.name ?? '塔罗')} latin={copyText(card?.nameEn ?? '').replace(/^The /, '')} tag={INTIMACY_LABELS[rank]}
       from={was} rank={rank} max={MAX_INTIMACY} gifts={gifts} photo={confidant.customAvatarDataUrl || confidant.linkedProfile?.avatarUrl}
       face={(w) => card && <TarotCardSVG card={card} orientation={confidant.orientation} width={w} staticCard showOrientationTag={false} />}
     />
@@ -162,7 +163,7 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, from, 
       <div>
         <motion.div key={stage} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.16 }} className="space-y-4">
           {(stage === 'input' || stage === 'preview') && (
-            <Lead title={confidant.name}>《{card?.name}》· Lv.{confidant.intimacy} · {stage === 'input' ? `星移余 ${charges} 次` : '预览新的落墨'}</Lead>
+            <Lead title={confidant.name}>《{card && cardNameOf(card)}》· Lv.{confidant.intimacy} · {stage === 'input' ? `星移余 ${charges} 次` : '预览新的落墨'}</Lead>
           )}
 
           {/* ── 星移输入阶段 ─────────────────────── */}

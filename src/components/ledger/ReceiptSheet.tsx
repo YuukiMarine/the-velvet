@@ -24,6 +24,7 @@ import { evalExpr, exprText, isPending, toExpr } from '@/utils/ledgerKeypad';
 import { allocate, checkReceipt, itemNote, mainType, receiptNote, settleReceipt, type Receipt } from '@/utils/ledgerReceipt';
 import { springSoft } from '@/utils/motion';
 import type { LedgerExpenseType } from '@/types';
+import { copyText } from '@/i18n/core';
 
 export interface ReceiptRequest {
   receipt: Receipt;
@@ -109,7 +110,7 @@ export function ReceiptSheet({ request, onClose, onDone, $ }: {
       else setItems(xs => xs.map((x, k) => ({ ...x, expr: toExpr(parts[k]) })));
     } else if (check.state === 'under') {
       if (how === 'one') patch(ONE, { expr: toExpr(receipt.paid) });
-      else setItems(xs => [...xs, { key: ++itemSeq, name: '没读出来的', type: mainType(xs.map(x => ({ name: x.name, type: x.type, amount: evalExpr(x.expr) }))), expr: toExpr(check.gap) }]);
+      else setItems(xs => [...xs, { key: ++itemSeq, name: copyText('没读出来的'), type: mainType(xs.map(x => ({ name: x.name, type: x.type, amount: evalExpr(x.expr) }))), expr: toExpr(check.gap) }]);
     }
     setEditing(null);
   };

@@ -37,6 +37,8 @@ import { IconTower, IconEvilEye, NoiseLayer, paletteFor, ABYSS_PALETTE, NodeGlyp
 import { P5AttrGlyph } from '@/components/p5r/kit';
 import { RouteMap, TowerScoutCard, TOWER_LEGEND, TOWER_NODE, bossHpPct, echoHealPctOf } from '@/components/battle/RouteMap';
 import { TOWER_SKINS, TW_HP, TW_SP, TowerBar, TowerChip, TowerDeco, twShape, type TowerSkin } from '@/components/battle/towerKit';
+import { copyText } from '@/i18n/core';
+import { recordTextOf } from '@/utils/recordText';
 
 interface Props {
   open: boolean;
@@ -212,7 +214,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
     if (!text.includes('{echo}')) return text;
     const acts = useAppStore.getState().activities;
     const pick = [...acts].reverse().find(a => a.important) ?? acts[acts.length - 1];
-    return text.replace('{echo}', (pick?.description ?? '继续向上，别停下').slice(0, 24));
+    return text.replace('{echo}', (pick ? recordTextOf(pick) : copyText('继续向上，别停下')).slice(0, 24));
   };
 
   const finishEvent = async () => {
@@ -233,7 +235,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
       // 批3 镜之自问：从真实记录出 2 题；素材不足（新用户）回落直接发奖
       const acts = useAppStore.getState().activities;
       const attrNames = useAppStore.getState().settings.attributeNames as Record<AttributeId, string>;
-      const questions = buildMirrorQuiz(acts, attrNames);
+      const questions = buildMirrorQuiz(acts.map((a) => ({ ...a, description: recordTextOf(a) })), attrNames);
       if (questions) {
         setQuiz({ questions, reward: post.quizReward });
       } else {
@@ -266,7 +268,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
       const { echoHealAdd } = towerRelicBonus(battleState?.arsenal?.relics);
       await towerAdjust({ hpDeltaPct: ECHO_HEAL_PCT + echoHealAdd });
     } else {
-      await towerAdjust({ buff: { id: `echo-${node.id}`, label: '月辉 +6%', addPct: 0.06 } });
+      await towerAdjust({ buff: { id: `echo-${node.id}`, label: copyText('月辉 +6%'), addPct: 0.06 } });
     }
     await completeTowerNode(node.id);
   };

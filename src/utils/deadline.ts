@@ -19,6 +19,7 @@ export const isDeadlineTime = (t: unknown): t is string => typeof t === 'string'
 /**
  * 任务条上的一句：剩 N 天 / 今天截止 / 逾期 N 天；没设或格式不对返回 null。
  * 带截止时刻（第 28 批）：「剩 2 天 · 09:00」「今天 21:00 截止」；逾期不再写时刻。
+ * @copy
  */
 export function deadlineStatus(deadline: string | undefined, todayKey: string, time?: string): { days: number; text: string; tone: DeadlineTone } | null {
   if (!deadline || !DAY_RE.test(deadline)) return null;

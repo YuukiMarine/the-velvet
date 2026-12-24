@@ -8,23 +8,24 @@ import { residentSupported } from '@/utils/nativeResident';
 import { resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import { summaryVoiceName } from '@/utils/summaryAI';
 import { usePack } from '@/themepack/runtime';
-import { copyTable } from '@/i18n/core';
+
 import type { SectionMeta } from './kit';
 import type { SettingsSectionId } from './nav';
 
-export const SECTIONS: Array<SectionMeta & { id: SettingsSectionId }> = copyTable([
-  { id: 'appearance', title: '外观与声音', en: 'LOOK & SOUND', glyph: 'palette', desc: '主题色、夜间、音效与音乐' },
-  { id: 'display', title: '显示与动效', en: 'DISPLAY & MOTION', glyph: 'display', desc: '底部栏、背景动画、开屏、天气与背景图' },
-  { id: 'ai', title: 'AI 服务', en: 'AI SERVICE', glyph: 'key', desc: '连接、服务商、模型分档' },
-  { id: 'summary', title: 'AI 总结', en: 'AI SUMMARY', glyph: 'spark', desc: '沟通风格、预设、自动撰写' },
-  { id: 'assistant', title: '助手', en: 'NAVIGATOR', glyph: 'mask', desc: '人格、记忆、主动与实验' },
-  { id: 'notifications', title: '通知提醒', en: 'NOTICE', glyph: 'bell', desc: '每日提醒、主动找你、写完提醒' },
-  { id: 'growth', title: '属性与成长', en: 'GROWTH', glyph: 'growth', desc: '属性名称、等级需求、逆流' },
-  { id: 'play', title: '玩法扩展', en: 'EXTRAS', glyph: 'play', desc: '记账、委托 AI 卡、关键词、战场' },
-]);
+// @copy
+export const SECTIONS: Array<SectionMeta & { id: SettingsSectionId }> = [
+  { id: 'appearance', title: '外观与声音', glyph: 'palette', desc: '主题色、夜间、音效与音乐' },
+  { id: 'display', title: '显示与动效', glyph: 'display', desc: '底部栏、背景动画、开屏、天气与背景图' },
+  { id: 'ai', title: 'AI 服务', glyph: 'key', desc: '连接、服务商、模型分档' },
+  { id: 'summary', title: 'AI 总结', glyph: 'spark', desc: '沟通风格、预设、自动撰写' },
+  { id: 'assistant', title: '助手', glyph: 'mask', desc: '人格、记忆、主动与实验' },
+  { id: 'notifications', title: '通知提醒', glyph: 'bell', desc: '每日提醒、主动找你、写完提醒' },
+  { id: 'growth', title: '属性与成长', glyph: 'growth', desc: '属性名称、等级需求、逆流' },
+  { id: 'play', title: '玩法扩展', glyph: 'play', desc: '记账、委托 AI 卡、关键词、战场' },
+];
 
-/** 设置中心的搜索：rowId 就是那一行的 id（data-setting-row），没有 id 的写它的 aria-label */
-export const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string; label: string; keys: string; /** 只在这个条件成立时才出现在搜索里（平台专属的行） */ when?: () => boolean }> = copyTable([
+/** 设置中心的搜索：rowId 就是那一行的 id（data-setting-row），没有 id 的写它的 aria-label @copy */
+export const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string; label: string; keys: string; /** 只在这个条件成立时才出现在搜索里（平台专属的行） */ when?: () => boolean }> = [
   { sectionId: 'appearance', rowId: 'theme', label: '主题色', keys: '颜色 蓝 黄 红 粉 自定义 theme color' },
   { sectionId: 'appearance', rowId: 'themePack', label: '主题包', keys: '主题包 皮肤 载入 导入 换皮 字体 文案 自定义 theme pack skin' },
   { sectionId: 'appearance', rowId: 'customSoundScheme', label: '音效方案', keys: '自定义 音效 清亮 复古 霓虹' },
@@ -91,13 +92,16 @@ export const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string;
   { sectionId: 'play', rowId: 'lifeQuestAiCard', label: '今日委托多一张 AI 写的', keys: '委托 AI 卡 委托板' },
   { sectionId: 'play', rowId: 'keywordRules', label: '关键词规则', keys: '关键词 加分 规则' },
   { sectionId: 'play', rowId: 'battleEnabled', label: '逆影战场', keys: '战场 战斗 persona 开启' },
-]);
+];
 
-const PROVIDER_LABEL: Record<string, string> = copyTable({ openai: 'OpenAI', deepseek: 'DeepSeek', kimi: 'Kimi', qwen: '通义', gemini: 'Gemini', minimax: 'MiniMax', custom: '自定义' });
-const THEME_LABEL: Record<string, string> = copyTable({ blue: '蓝', yellow: '黄', red: '红', pink: '粉', custom: '自定义' });
-const SPLASH_LABEL: Record<string, string> = copyTable({ velvet: '靛蓝色房间', p5: '红黑剪报', p3: '深夜月光', p4: '黄色警戒线' });
+// @copy
+const PROVIDER_LABEL: Record<string, string> = { openai: 'OpenAI', deepseek: 'DeepSeek', kimi: 'Kimi', qwen: '通义', gemini: 'Gemini', minimax: 'MiniMax', custom: '自定义' };
+// @copy
+const THEME_LABEL: Record<string, string> = { blue: '蓝', yellow: '黄', red: '红', pink: '粉', custom: '自定义' };
+// @copy
+const SPLASH_LABEL: Record<string, string> = { velvet: '靛蓝色房间', p5: '红黑剪报', p3: '深夜月光', p4: '黄色警戒线' };
 
-/** 每个分区现在是什么状态，一行话：宫格每块下面、竖排收着的条子上都写它 */
+/** 每个分区现在是什么状态，一行话：宫格每块下面、竖排收着的条子上都写它 @copy */
 export const useSummaries = (): Record<SettingsSectionId, { text: string; status?: 'ok' | 'warn' | 'off' }> => {
   const { user, settings } = useAppStore(useShallow(s => ({ user: s.user, settings: s.settings })));
   const presets = useNavigatorStore(s => s.presets);

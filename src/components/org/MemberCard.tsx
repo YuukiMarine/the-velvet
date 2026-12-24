@@ -11,7 +11,7 @@ import { wordEm } from '@/components/cheer/fit';
 import { CardShell, cutsOf } from '@/components/cooperation/wall/CardFaces';
 import { TagShell } from '@/components/cooperation/PactTag';
 import { StarChartP3, type StarItem, type StarPalette } from '@/components/StarChartP3';
-import { copyTable, copyText, getLocale } from '@/i18n/core';
+import { copyTable, copyText, dateLang } from '@/i18n/core';
 import { copyFill } from '@/i18n/source';
 import type { OrgMember, OrgMinutesSnapshot, OrgView } from '@/types';
 import { IconMark, Mark } from '@/ui/Mark';
@@ -21,15 +21,16 @@ import { useSkin } from './base/Base';
 import { SKILL_KIND, goalFacts, memberFacts, memberHonors, seatNo, useMemberFace } from './member';
 import '@/components/cooperation/wall/bond-wall.css';
 import './member-card.css';
+import { titleShown } from '@/utils/attributeLevelTitles';
 
 const vars = (o: Record<string, string | number | undefined>) => o as CSSProperties;
 
 /** 本周出勤七格，周一打头（bit0 = 周一）。--bw-dot / --bw-dot-off 是有、没有两种颜色 */
 export const Week = ({ days, today }: { days: number; today: number }) => {
-  const zh = getLocale() === 'zh-CN', on = Array.from({ length: 7 }, (_, i) => !!(days & (1 << i)));
+  const on = Array.from({ length: 7 }, (_, i) => !!(days & (1 << i)));
   return (
     <span className="mw" role="img" aria-label={copyFill('本周出勤 {0} 天', on.filter(Boolean).length)}>
-      {on.map((x, i) => <u key={i} data-on={x || undefined} data-now={i === today || undefined}><i /><small>{new Date(2024, 0, 1 + i).toLocaleDateString(zh ? 'zh-CN' : 'en-US', { weekday: 'narrow' })}</small></u>)}
+      {on.map((x, i) => <u key={i} data-on={x || undefined} data-now={i === today || undefined}><i /><small>{new Date(2024, 0, 1 + i).toLocaleDateString(dateLang(), { weekday: 'narrow' })}</small></u>)}
     </span>
   );
 };
@@ -82,7 +83,7 @@ export const MemberCardBack = ({ view, member, width }: { view: OrgView; member:
   // 称号册：这个人在这个组织拿过的称号和次数（全部纪要现算）
   const book = useMemo(() => titleBook([...(view.ledger ?? []), ...(view.posts ?? [])].filter((x) => x.kind === 'minutes' && x.minutes).map((x) => x.minutes!), member.userId, view.org.custom), [view.ledger, view.posts, view.org.custom, member.userId]);
   const best = (m: (typeof masks)[number]) => [...m.skills].sort((a, b) => b.power - a.power)[0];
-  const stars: StarItem[] = attrs.map((a) => ({ id: a.id, name: a.name, level: a.locked ? 0 : a.level, maxLevel: a.max ?? 10, stars: a.stars, title: a.title ?? '' }));
+  const stars: StarItem[] = attrs.map((a) => ({ id: a.id, name: a.name, level: a.locked ? 0 : a.level, maxLevel: a.max ?? 10, stars: a.stars, title: titleShown(a.title ?? '') }));
   const lv = f.lv ?? (attrs.length ? attrs.reduce((n, a) => n + (a.locked ? 0 : a.level), 0) : '—');
   const none = (text: ReactNode) => <p className="oz-none">{text}</p>;
   return (
@@ -136,7 +137,7 @@ export const MemberCardBack = ({ view, member, width }: { view: OrgView; member:
             </ul>
           ) : none(view.ledger ? <>还没拿过称号。每周一的会议纪要里发，挂一周，这里记着拿过几次。</> : <>称号册还没拉到，稍后再看。</>))}
         </div>
-        <p className="oz-since"><Mark inline name="calendar" size={11} /> 加入于 {member.createdAt.toLocaleDateString(getLocale() === 'zh-CN' ? 'zh-CN' : 'en-US', small ? { year: 'numeric', month: 'numeric', day: 'numeric' } : { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+        <p className="oz-since"><Mark inline name="calendar" size={11} /> 加入于 {member.createdAt.toLocaleDateString(dateLang(), small ? { year: 'numeric', month: 'numeric', day: 'numeric' } : { year: 'numeric', month: 'long', day: 'numeric' })}</p>
       </CardShell>
     </div>
   );
