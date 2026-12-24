@@ -7,7 +7,7 @@
  * 入场照官方预告片逐帧对的：水柱从上砸开露出海 → 人倒着落下来 → 字从最下面一行往上浮 → 选中的那行最后亮，边上再补一道粉。
  * 9:16 改的：队员栏只留自己、并到右上角；词列从中间挪到右边；蝴蝶沉在竖排大字的下面那块空白里，字、蝶、词列各占各的地方；入口名写在大字右侧。
  */
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Butterfly } from '@/components/hero/Butterfly';
 import { usePackImage } from '@/themepack/runtime';
 import { useWordEm } from '@/themepack/wordWidth';
@@ -28,6 +28,9 @@ export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live, under
   const hero = usePackImage('hero.menu');
   const wordEm = useWordEm('900 100px "Velvet Blue Display"');
   const at = Math.max(0, entries.findIndex((e) => e.key === selected));
+  // 开场就选中的那行跟着整段入场走；手指一换过行，尖片就随点随出
+  const [opening] = useState(selected), [moved, setMoved] = useState(false);
+  if (!moved && selected !== opening) setMoved(true);
   return (
     <div className="m3" data-still={live ? undefined : ''} data-wallpaper={under || undefined}>
       <div aria-hidden className="m3-stage"><Sea live={live && !under} /></div>
@@ -62,8 +65,8 @@ export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live, under
           return (
             <button
               key={e.key} ref={e.ref} type="button" data-menu-key={e.key} aria-current={on ? 'true' : undefined} aria-label={e.name}
-              className="m3-row" data-tone={tone} data-on={on ? '' : undefined}
-              style={{ '--x': left, '--r': `${rot}deg`, '--s': size, '--i': entries.length - 1 - i } as CSSProperties}
+              className="m3-row" data-tone={tone} data-on={on ? '' : undefined} data-first={on && !moved ? '' : undefined}
+              style={{ '--x': left, '--r': `${rot}deg`, '--s': size, '--p': (1 - i / Math.max(1, entries.length - 1)).toFixed(3) } as CSSProperties}
               onClick={(ev) => { if (ev.detail === 0) onKey(e); }}
             >
               <span className="m3-in">
