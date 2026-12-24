@@ -63,7 +63,7 @@ const Row = ({ i, hot, off, pic, name, arc, standing: turn, rank, max, notes, gu
           <span className="rw-pic">{pic}</span>
           <span className="rw-name">{name}</span>
           <span className="rw-arc">{arc}{turn && <small>{turn}</small>}</span>
-          {rank && <span className="rw-rank" data-max={max || undefined}><i>{rank.label}</i>{max && channel === 'p5' ? <MaxStar className="rw5-max" /> : <b style={{ fontSize: size }}>{big}</b>}</span>}
+          {rank && <span className="rw-rank" data-fab-shy data-max={max || undefined}><i>{rank.label}</i>{max && channel === 'p5' ? <MaxStar className="rw5-max" /> : <b style={{ fontSize: size }}>{big}</b>}</span>}
           <span className="rw-note"><span>{notes.map((x, k) => <span key={k}>{x}</span>)}</span>{pips != null && <i aria-hidden className="rw-pips" style={{ '--v': pips } as CSSProperties} />}</span>
           {more && <span className="rw-more">{more}</span>}
         </button>

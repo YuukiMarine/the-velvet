@@ -115,7 +115,7 @@ export const MonthCal = ({ activities, deadlines, selected, onSelect, children }
   const near = (step: number) => String(((m + step + 12) % 12) + 1);
   const open = selected ?? (wide && todayKey.startsWith(prefix) ? todayKey : null), list = open && children?.(open, showDue ? dueBy.get(open) ?? [] : []);
   const total = !plain && (wide || !selected) && (
-    <p className="mc-sum" key={`${prefix}s`}>{p4 && <b className="mc-lab"><BigBloom /><small aria-hidden>{t('record.cal.total.word')}</small>{t('record.cal.total')}</b>}<span>{kept ? t('record.cal.sum', { d: kept, pts: sum }) : t('record.cal.none')}</span></p>
+    <p className="mc-sum" key={`${prefix}s`}>{p4 && <b className="mc-lab"><BigBloom /><small aria-hidden>{t('record.cal.total.word')}</small>{t('record.cal.total')}</b>}<span data-fab-shy>{kept ? t('record.cal.sum', { d: kept, pts: sum }) : t('record.cal.none')}</span></p>
   );
 
   return (

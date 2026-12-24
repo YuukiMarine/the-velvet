@@ -6,6 +6,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--color-primary': '#3B82F6',
       '--color-primary-rgb': '59 130 246',
       '--color-secondary': '#60A5FA',
+      '--nav-rise': '0px',
       '--ui-bg': '#001c7a',
       '--ui-surface': '#05070d',
       '--ui-surface-ink': '#f6fbff',
@@ -2117,6 +2118,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
   ],
   p4: [
     { at: '', dark: false, vars: {
+      '--nav-rise': '18px',
       '--color-battle-rgb': '176 88 0',
       '--color-battle-bright-rgb': '249 161 27',
       '--color-battle-indigo-rgb': '214 116 0',

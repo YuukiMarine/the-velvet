@@ -23,11 +23,11 @@ const ROWS: Array<[x: number, size: number, tone: 'ink' | 'sun']> = [
 ];
 const PETALS: Array<[left: number, size: number, sec: number, delay: number]> = [[12, 13, 13, -2], [34, 9, 10, -7], [52, 15, 16, -11], [68, 10, 12, -4], [84, 12, 14, -9], [94, 8, 11, -1]];
 
-export const MenuP4 = ({ entries, selected, profile, gesture, onKey, live }: MenuFormProps) => {
+export const MenuP4 = ({ entries, selected, profile, gesture, onKey, live, under }: MenuFormProps) => {
   const t = useT();
   const at = Math.max(0, entries.findIndex((e) => e.key === selected)), [first] = useState(selected);
   return (
-    <div className="m4" data-low={at > 3 ? '' : undefined} data-end={at === entries.length - 1 ? '' : undefined} data-still={live ? undefined : ''}>
+    <div className="m4" data-low={at > 3 ? '' : undefined} data-end={at === entries.length - 1 ? '' : undefined} data-still={live ? undefined : ''} data-wallpaper={under || undefined}>
       <div aria-hidden className="m4-stage">
         <div className="m4-sky"><img src="/assets/terminal/p4-cloud-sky-1200.webp" alt="" decoding="async" /></div>
         <div className="m4-sky m4-sky2"><img src="/assets/terminal/p4-cloud-sky-480.webp" alt="" decoding="async" /></div>

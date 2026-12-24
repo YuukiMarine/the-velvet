@@ -94,7 +94,7 @@ export const BondPlate = ({ id, word, title, star, name, badge, facts = [], text
   // 每个频道的大字、名字各有多宽的地方（按 390 宽算）。蓝的大字和名牌排在同一条线上，名牌占掉多少、大字就让多少，谁也不压谁
   const [nw, nbig] = channel === 'p3' ? [190, 19] : channel === 'p4' ? [226, 21] : channel === 'p5' ? [204, 29] : [310, 30], ns = Math.max(12, fitPx(title, nw, nbig));
   const [w, big, ratio] = channel === 'p4' ? [240, 54, 0.6] : channel === 'p5' ? [128, 42, 0.43] : [300, 13, 0.9];
-  const ws = channel === 'p3' ? Math.min(92, Math.floor((340 - Math.max(104, wordEm(title) * ns + 32 + (star ? 21 : 0))) / Math.max(1, serifEm(word)))) : fitPx(word, w, big, ratio);
+  const ws = channel === 'p3' ? Math.min(92, Math.floor((331 - Math.max(104, wordEm(title) * ns + 32 + (star ? 21 : 0))) / Math.max(1, serifEm(word)))) : fitPx(word, w, big, ratio);
   return (
     <div className="bw-plate" style={{ '--ws': ws, '--ns': ns } as CSSProperties}>
       {channel === 'p4' && <svg aria-hidden className="bw-shards" viewBox="-10 0 190 190">{SHARDS.map((d, i) => <path key={d} className={`f${i}`} d={d} />)}</svg>}

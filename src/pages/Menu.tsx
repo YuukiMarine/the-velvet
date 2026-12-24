@@ -333,6 +333,7 @@ export const Menu = () => {
             entries={entries}
             selected={selectedKey}
             live={bold}
+            under={!!settings.backgroundImage}
             profile={{
               name: user?.name || '客人', avatar: user?.avatarDataUrl, lv: computeTotalLv(attributes), points: totalPoints, hard: hardInk, goal: status.pct,
               status: status.preset ? <><IconMark inline icon={status.preset.emoji} />{copyText(status.preset.label)}</> : null,

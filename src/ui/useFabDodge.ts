@@ -5,6 +5,9 @@
  * 条目少、页面不滚的时候正好落在它底下，点不到。给会被盖的那排钮打 `data-fab-avoid`，
  * FAB 一旦和它们相交就往上滑到那排钮上面，离开再滑回；只动 FAB 自己的 transform，不改卡片布局。
  *
+ * 还有一类是「最好别压着」的字：行尾的时间和进度、小节头的件数，打 `data-fab-shy`。这些一屏里到处都是，
+ * 一路滚一路躲反而晃眼，所以只在手停下来以后挪一次：在底栏上沿到往上 84px 之间找一处压得最少、离原位最近的。
+ *
  * 测量时机：滚动（capture，任何滚动容器都收得到）、窗口尺寸变化、文档高度变化（ResizeObserver）、
  * 列表增删（MutationObserver 只看 childList）。全部合并到一帧里算，避免抖。
  * 用法：把返回的 ref / style 挂在 FAB 的 fixed 外壳上（motion 元件自己管 transform，外壳要是普通 div）。
@@ -14,7 +17,31 @@ import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 
 const GAP = 10;
 /** 最多抬这么高：几排钮叠在一起时抬过两排就够用了，再高「+」就像飞走了 */
 const MAX_SHIFT = 200;
-const SELECTOR = '[data-fab-avoid]';
+const SELECTOR = '[data-fab-avoid]', SHY = '[data-fab-shy]';
+/** 停下来以后：往下最多贴到底栏上沿留这么多，往上最多挪这么高；这么久没动静才算停下来 */
+const FOOT = 8, SHY_UP = 84, IDLE_MS = 170;
+
+interface Box { left: number; right: number; top: number; bottom: number }
+/** 和「+」同一竖条里的那些 */
+const inLane = (selector: string, base: Box, pad: number) => Array.from(document.querySelectorAll<HTMLElement>(selector))
+  .map((el) => el.getBoundingClientRect())
+  .filter((t) => t.width > 0 && t.height > 0 && t.left < base.right + pad && t.right > base.left - pad);
+
+/** 停下来以后站哪儿（往上为正）：不碰小钮，压住的字越少越好，压一处算一大笔、挪远一点算一小笔。没有地方站返回 null */
+function restAt(base: Box, buttons: DOMRect[]): number | null {
+  const words = inLane(SHY, base, -3);
+  // 侧栏也带着这个标记（宽屏用，手机上收着），只认真的垫在脚下的那条
+  const nav = Array.from(document.querySelectorAll('[data-vt="nav"]')).map((el) => el.getBoundingClientRect().top).find((top) => top >= base.bottom);
+  const down = nav === undefined ? 0 : Math.max(0, Math.floor(nav - FOOT - base.bottom)), up = Math.min(SHY_UP, base.top - 8);
+  let best: number | null = null, least = Infinity;
+  for (let s = -down; s <= up; s += 2) {
+    const top = base.top - s, bottom = base.bottom - s;
+    if (buttons.some((t) => t.top < bottom + 2 && t.bottom > top - 2)) continue;
+    const cost = words.reduce((n, t) => { const h = Math.min(bottom, t.bottom) - Math.max(top, t.top); return h > 1 ? n + 400 + h * 8 : n; }, Math.abs(s) * 3);
+    if (cost < least) { least = cost; best = s; }
+  }
+  return best;
+}
 
 export function useFabDodge(enabled = true): { ref: RefObject<HTMLDivElement>; style: CSSProperties } {
   const ref = useRef<HTMLDivElement>(null);
@@ -23,8 +50,8 @@ export function useFabDodge(enabled = true): { ref: RefObject<HTMLDivElement>; s
 
   useEffect(() => {
     if (!enabled) { shiftRef.current = 0; setShift(0); return; }
-    let raf = 0;
-    const measure = () => {
+    let raf = 0, still = 0;
+    const measure = (idle: boolean) => {
       raf = 0;
       const fab = ref.current;
       if (!fab) return;
@@ -40,12 +67,12 @@ export function useFabDodge(enabled = true): { ref: RefObject<HTMLDivElement>; s
       const base = { left: r.left, right: r.right, top: r.top - live, bottom: r.bottom - live };
       let next = 0;
       // 从下往上推：每找到一排挡住的钮，就把 FAB 抬到它上面，再看抬完会不会撞上更上面的那排
-      const targets = Array.from(document.querySelectorAll<HTMLElement>(SELECTOR))
-        .map(el => el.getBoundingClientRect())
-        .filter(t => t.width > 0 && t.height > 0 && t.left < base.right + GAP && t.right > base.left - GAP)
-        .sort((a, b) => b.top - a.top);
+      const targets = inLane(SELECTOR, base, GAP).sort((a, b) => b.top - a.top), now = shiftRef.current;
+      const rest = idle ? restAt(base, targets) : null;
+      // 还在滚：现在站的地方没碰着小钮就不动
+      if (!idle && !targets.some(t => t.top < base.bottom - now + 2 && t.bottom > base.top - now - 2)) return;
       // 一行一颗钮的名单里，两颗之间放得下「+」、放不下它外面那圈空：先按宽松的找，找不着就贴近一点再找
-      for (const gap of [GAP, 2]) {
+      if (rest === null) for (const gap of [GAP, 2]) {
         next = 0;
         let clear = false;
         for (let pass = 0; pass < 4 && !clear; pass++) {
@@ -56,12 +83,16 @@ export function useFabDodge(enabled = true): { ref: RefObject<HTMLDivElement>; s
         if (clear && next <= MAX_SHIFT) break;
       }
       // 别抬出屏幕、也别飞太高
-      next = Math.max(0, Math.min(next, MAX_SHIFT, base.top - 8));
+      next = rest ?? Math.max(0, Math.min(next, MAX_SHIFT, base.top - 8));
       if (Math.abs(next - shiftRef.current) < 0.5) return;
       shiftRef.current = next;
       setShift(next);
     };
-    const schedule = () => { if (!raf) raf = requestAnimationFrame(measure); };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(() => measure(false));
+      window.clearTimeout(still);
+      still = window.setTimeout(() => measure(true), IDLE_MS);
+    };
 
     window.addEventListener('scroll', schedule, { capture: true, passive: true });
     window.addEventListener('resize', schedule);
@@ -72,6 +103,7 @@ export function useFabDodge(enabled = true): { ref: RefObject<HTMLDivElement>; s
     schedule();
     return () => {
       if (raf) cancelAnimationFrame(raf);
+      window.clearTimeout(still);
       window.removeEventListener('scroll', schedule, { capture: true } as EventListenerOptions);
       window.removeEventListener('resize', schedule);
       ro?.disconnect();
@@ -81,6 +113,6 @@ export function useFabDodge(enabled = true): { ref: RefObject<HTMLDivElement>; s
 
   return {
     ref,
-    style: shift ? { transform: `translateY(-${shift}px)`, transition: 'transform 220ms ease' } : { transition: 'transform 220ms ease' },
+    style: shift ? { transform: `translateY(${-shift}px)`, transition: 'transform 220ms ease' } : { transition: 'transform 220ms ease' },
   };
 }

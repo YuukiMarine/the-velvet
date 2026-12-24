@@ -29,4 +29,6 @@ export interface MenuFormProps {
   onKey: (entry: MenuEntry) => void;
   /** 动效开着 */
   live: boolean;
+  /** 用户自己铺了壁纸：整屏的底让出一层，从后面透出来。背景动画不算——新档案默认就开着极光，菜单这一屏自己就是活的 */
+  under?: boolean;
 }

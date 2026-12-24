@@ -42,11 +42,11 @@ const Sash = () => (
   </svg>
 );
 
-export const MenuP5 = ({ entries, selected, profile, gesture, onKey, live }: MenuFormProps) => {
+export const MenuP5 = ({ entries, selected, profile, gesture, onKey, live, under }: MenuFormProps) => {
   const t = useT();
   const at = Math.max(0, entries.findIndex((e) => e.key === selected)), [first] = useState(selected);
   return (
-    <div className="m5" data-still={live ? undefined : ''} style={{ '--d': selected === first ? '.42s' : '0s' } as CSSProperties}>
+    <div className="m5" data-still={live ? undefined : ''} data-wallpaper={under || undefined} style={{ '--d': selected === first ? '.42s' : '0s' } as CSSProperties}>
       <div aria-hidden className="m5-stage"><i className="m5-grit" /><Strip /><i className="m5-floor" /></div>
 
       <h1 className="sr-only">菜单</h1>

@@ -134,7 +134,7 @@ export const QuestRow = ({ attr = 'knowledge', name = '', points, title, glyph, 
         {line.length > 0 && <span className="qr-note">{line.map((x, k) => <span key={k}>{x}</span>)}</span>}
       </span>
       {tail || count != null ? (done && channel === 'p5' && !tail ? <Strip text={t('quest.clear')} /> : (
-        <span className="qr-count" data-hot={tail?.hot || undefined} data-word={(tail && !tail.small && !(typeof tail.big === 'string' && /^[\d:/]+$/.test(tail.big))) || undefined}>
+        <span className="qr-count" data-fab-shy data-hot={tail?.hot || undefined} data-word={(tail && !tail.small && !(typeof tail.big === 'string' && /^[\d:/]+$/.test(tail.big))) || undefined}>
           <span className="qr-figs"><b>{tail ? tail.big : count}</b>{tail ? tail.small && <i>{tail.small}</i> : <i>/{target}</i>}</span>
           {channel === 'p4' && share != null && <span aria-hidden className="q4-gauge"><em style={{ '--p': share } as CSSProperties} /></span>}
         </span>

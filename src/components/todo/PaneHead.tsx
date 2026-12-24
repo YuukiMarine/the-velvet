@@ -31,21 +31,21 @@ export const PaneHead = ({ title, count, side, onSwap, swapLabel, open, onFold }
     return row(
       <>
         {wrap(<P5Wedge tone="ink" rot={-1.4}>{title}{mark}</P5Wedge>, 'block')}
-        {tail ?? <P5Chip tone="red" rot={1.6}>{count}</P5Chip>}
+        {tail ?? <span data-fab-shy><P5Chip tone="red" rot={1.6}>{count}</P5Chip></span>}
       </>, `relative z-10 mb-2.5 flex items-center justify-between pl-1 pr-2 ${side ? 'flex-wrap gap-y-1.5 whitespace-nowrap' : ''}`);
   }
   if (channel === 'p4') {
-    const head = <P4SectionTitle meta={tail ?? <P4CountPill>{count}</P4CountPill>} className={`px-1 pb-2 ${side ? 'flex-wrap gap-y-1.5 whitespace-nowrap' : ''}`}>{title}{mark}</P4SectionTitle>;
+    const head = <P4SectionTitle meta={tail ?? <span data-fab-shy><P4CountPill>{count}</P4CountPill></span>} className={`px-1 pb-2 ${side ? 'flex-wrap gap-y-1.5 whitespace-nowrap' : ''}`}>{title}{mark}</P4SectionTitle>;
     return onFold ? row(head, 'block') : wrap(head, 'block w-full');
   }
   if (channel === 'p3') {
-    const big = <BigSlantTitle title={title} titleSuffix={mark} count={side ? undefined : count} className={side ? '' : 'mb-3'} />;
+    const big = <BigSlantTitle title={title} titleSuffix={mark} count={side ? undefined : <span data-fab-shy>{count}</span>} className={side ? '' : 'mb-3'} />;
     return side ? <div className="mb-3 flex flex-wrap items-end justify-between gap-x-3 gap-y-1.5 whitespace-nowrap">{big}{tail}</div> : onFold ? row(big, 'block') : wrap(big, 'block w-full');
   }
   return row(
     <>
       {wrap(<><h3 className="font-bold text-gray-900 dark:text-white">{title}</h3>{mark}</>, 'flex items-center gap-1.5')}
-      {tail ?? <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-500 dark:bg-gray-800 dark:text-gray-400">{count}</span>}
+      {tail ?? <span data-fab-shy className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-500 dark:bg-gray-800 dark:text-gray-400">{count}</span>}
     </>, `flex items-center justify-between px-5 pb-3 pt-4 ${side ? 'flex-wrap gap-x-2 gap-y-1.5 whitespace-nowrap' : ''}`);
 };
 

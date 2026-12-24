@@ -22,13 +22,13 @@ const ROWS: Array<[x: number, rot: number, tone: number]> = [
   [0, -11, 1], [8, -5, 1], [26, -9, 2], [-10, -11, 3], [6, -3, 1], [2, -8, 4], [16, -7, 5], [-12, -5, 5], [18, 7, 1],
 ];
 
-export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live }: MenuFormProps) => {
+export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live, under }: MenuFormProps) => {
   const t = useT();
   const hero = usePackImage('hero.menu');
   const at = Math.max(0, entries.findIndex((e) => e.key === selected));
   return (
-    <div className="m3" data-still={live ? undefined : ''}>
-      <div aria-hidden className="m3-stage"><Sea live={live} /></div>
+    <div className="m3" data-still={live ? undefined : ''} data-wallpaper={under || undefined}>
+      <div aria-hidden className="m3-stage"><Sea live={live && !under} /></div>
       {live && <div aria-hidden className="m3-splash"><Splash /></div>}
       <div aria-hidden className="m3-fig">
         <i className="m3-slab" /><i className="m3-band" />
