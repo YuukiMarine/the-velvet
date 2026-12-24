@@ -45,7 +45,7 @@ export const StationP5 = memo(({ level }: { level: number }) => (
     <g><path d="M190 26h66v44h-66Z" fill="var(--oc-frame)" /><path d="M193 29h60v38h-60Z" fill={level >= 3 ? 'url(#oc5-ad)' : 'var(--oc-far)'} />{level >= 3 && <path d="M193 58h60v9h-60Z" fill="var(--oc-sign)" opacity=".8" />}{level >= 3 && <path d="M208 44l7-9 6 7 8-8 5 11 7-5-4 13h-24Z" fill="var(--oc-ad2)" opacity=".65" />}</g>
     <g fill="var(--oc-sign)"><path d="M160 62h11v84h-11ZM276 74h10v76h-10ZM292 84h9v66h-9Z" /></g><path d="M163 70h5M163 78h5M163 86h5M163 94h5M279 84h4M279 94h4M279 104h4M295 92h3M295 101h3" stroke="#fff" strokeWidth="3" opacity=".8" />
     <g><path d="M356 34h30v44h-30ZM356 88h30v50h-30Z" fill="var(--oc-ad3)" /><path d="M360 40h12v16h-12ZM360 94h16v20h-16Z" fill="#fff" opacity=".5" /><path d="M358 62h26v5h-26ZM358 122h26v5h-26Z" fill="var(--oc-red)" /></g>
-    {level >= 5 && <g>{[118, 330].map((x) => <g key={x}><path d={`M${x - 13} 14h26v96l-13-10-13 10Z`} fill="var(--oc-red)" /><path d={star(x, 44, 9.5) + star(x, 70, 6)} fill="#fff" /></g>)}</g>}
+    {level >= 5 && <g>{[172, -70, 452].map((x) => <g key={x}><path d={`M${x - 13} 14h26v96l-13-10-13 10Z`} fill="var(--oc-red)" /><path d={star(x, 44, 9.5) + star(x, 70, 6)} fill="#fff" /></g>)}</g>}
     <path d={RAIN} stroke="#fff" strokeWidth=".7" opacity=".3" fill="none" /><rect x="-262" y="110" width="920" height="96" fill="url(#oc5-low)" />
 
     {/* 窗框、地、栏杆 */}

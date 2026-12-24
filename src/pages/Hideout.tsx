@@ -57,9 +57,10 @@ export const Hideout = () => {
   const view = signedIn && loaded ? orgs.find((v) => v.org.id === orgId) : undefined, base = useBase(view);
   const blocked = useMemo(() => new Set(blockedList), [blockedList]);
 
-  // 从羁绊页切过来、分享完「去公告板看看」时，先打开有新东西的那一区（读一次就清掉）
+  // 从羁绊页切过来、分享完「去公告板看看」时，先打开有新东西的那一区（读一次就清掉，不然下次进来还停在那一区）
   const [section, setSection] = useState<HideoutSection>(() => useCloudSocialStore.getState().hideoutSection ?? 'roster');
-  useEffect(() => { useCloudSocialStore.getState().setHideoutSection(null); }, []);
+  const asked = useCloudSocialStore((s) => s.hideoutSection);
+  useEffect(() => { if (asked) { setSection(asked); useCloudSocialStore.getState().setHideoutSection(null); } }, [asked]);
   const [flip, setFlip] = useState<string | null>(null), [menuFor, setMenuFor] = useState<OrgMember | null>(null), [borrowFor, setBorrowFor] = useState<OrgMember | null>(null);
   const [sheet, setSheet] = useState<'settings' | 'card' | 'create' | 'join' | 'raid' | 'titles' | 'pick' | null>(null), close = () => setSheet(null);
   const [shareFor, setShareFor] = useState<Activity | null>(null), [shareMounted, setShareMounted] = useState(false), [refreshing, setRefreshing] = useState(false);

@@ -102,7 +102,7 @@ export const Base = ({ view, section, onSection, dots, blocked, onSeat, onRaid, 
     return () => io.disconnect();
   }, []);
   const at = ([x, y]: XY, i = 0) => vars({ '--x': x, '--y': y, '--i': i });
-  const plate = <Plate view={view} raid={raid} onRaid={onRaid} onSection={onSection} />;
+  const [open, setOpen] = useState(false), plate = <Plate view={view} raid={raid} open={open} onOpen={() => setOpen((v) => !v)} onRaid={onRaid} onSection={onSection} />;
   return (
     <section ref={box} className={`oc oc-${skin}`} data-still={still || undefined} data-paused={still || covered || !seen || undefined} data-raid={raid ? '' : undefined}>
       <div className="oc-view">
@@ -128,7 +128,8 @@ export const Base = ({ view, section, onSection, dots, blocked, onSeat, onRaid, 
           {skin === 'p5' && plate}
         </div>
       </div>
-      {skin !== 'p5' && plate}
+      {/* 红频道的铭牌印在画里，说明放到画下面去，别压在画上 */}
+      {skin !== 'p5' ? plate : open && view.ledger && <LevelNote view={view} />}
       {raid && skin !== 'p5' && <Strip mark="fullmoon" dot={raid.dot} onTap={onRaid}><b>满月团战</b>「{raid.boss}」{!raid.defeated && <>还剩 {Math.round(raid.left * 100)}%，</>}{raid.line}</Strip>}
       {hint && <Strip mark="cards" dot onTap={hint.onTap}>{hint.text}</Strip>}
     </section>
@@ -147,17 +148,12 @@ export const fit = (text: string, max: number, size: number, latin = 0.6): CSSPr
 };
 
 /** 组织名、口号、几个人、据点等级。等级那块点开说明经验怎么来；经验流水没拉到就不写等级 */
-const Plate = ({ view, raid, onRaid, onSection }: Pick<BaseProps, 'view' | 'raid' | 'onRaid' | 'onSection'>) => {
-  const skin = useSkin(), [open, setOpen] = useState(false), { org, members, me } = view;
-  const lv = view.ledger ? orgLevelOfView(view) : null, name = lv ? orgLevelName(org.custom, lv.level) : '', left = lv?.next ? lv.next - lv.xp : 0;
-  const p = lv?.next ? Math.max(0, Math.min(1, (lv.xp - lv.floor) / (lv.next - lv.floor))) : 1;
-  const facts = <p className="oc-facts"><span>{t('org.people', { n: members.length })}</span><span data-hot={org.leaderId === me.userId || undefined}>{org.leaderId === me.userId ? t('org.leader') : t('org.seat', { no: no(me.seat) })}</span>{meetingState(new Date(), org.tz).open && <button type="button" onClick={() => onSection('meeting')} data-done={!meetingPending(view) || undefined}>{t('org.day')}</button>}</p>;
-  const lvKey = (children: ReactNode) => lv && (
-    <button type="button" className="oc-lv" aria-expanded={open} aria-controls="org-level" onClick={() => setOpen((v) => !v)} aria-label={`据点 Lv.${lv.level} ${name}，${lv.next ? `离 Lv.${lv.level + 1} 还差 ${left}` : '已经满级'}，同调威力 ×${lv.mult.toFixed(1)}`} style={vars({ '--p': p })}>{children}</button>
-  );
-  const more = lv && open && (
+/** 点开等级之后的那块说明 */
+const LevelNote = ({ view }: { view: BaseProps['view'] }) => {
+  const lv = orgLevelOfView(view);
+  return (
     <div id="org-level" className="oc-more">
-      <p><b>{lv.next ? `${lv.xp} / ${lv.next}` : lv.xp}</b>{lv.next ? <>离 Lv.{lv.level + 1} 还差 {left}</> : <>已经满级</>}<b>×{lv.mult.toFixed(1)}</b><>同调威力</></p>
+      <p><b>{lv.next ? `${lv.xp} / ${lv.next}` : lv.xp}</b>{lv.next ? <>离 Lv.{lv.level + 1} 还差 {lv.next - lv.xp}</> : <>已经满级</>}<b>×{lv.mult.toFixed(1)}</b><>同调威力</></p>
       <ul>
         <li>周日会议上写了下周目标，每人 +{ORG_XP_MEETING}</li>
         <li>达成一个目标，每个参与者 +{ORG_XP_OP_SMALL}；作战 +{ORG_XP_OP_BIG}。每周最多算 {ORG_XP_OPS_PER_WEEK} 个</li>
@@ -166,6 +162,17 @@ const Plate = ({ view, raid, onRaid, onSection }: Pick<BaseProps, 'view' | 'raid
       </ul>
     </div>
   );
+};
+
+const Plate = ({ view, raid, open, onOpen, onRaid, onSection }: Pick<BaseProps, 'view' | 'raid' | 'onRaid' | 'onSection'> & { open: boolean; onOpen: () => void }) => {
+  const skin = useSkin(), { org, members, me } = view;
+  const lv = view.ledger ? orgLevelOfView(view) : null, name = lv ? orgLevelName(org.custom, lv.level) : '', left = lv?.next ? lv.next - lv.xp : 0;
+  const p = lv?.next ? Math.max(0, Math.min(1, (lv.xp - lv.floor) / (lv.next - lv.floor))) : 1;
+  const facts = <p className="oc-facts"><span>{t('org.people', { n: members.length })}</span><span data-hot={org.leaderId === me.userId || undefined}>{org.leaderId === me.userId ? t('org.leader') : t('org.seat', { no: no(me.seat) })}</span>{meetingState(new Date(), org.tz).open && <button type="button" onClick={() => onSection('meeting')} data-done={!meetingPending(view) || undefined}>{t('org.day')}</button>}</p>;
+  const lvKey = (children: ReactNode) => lv && (
+    <button type="button" className="oc-lv" aria-expanded={open} aria-controls="org-level" onClick={onOpen} aria-label={`据点 Lv.${lv.level} ${name}，${lv.next ? `离 Lv.${lv.level + 1} 还差 ${left}` : '已经满级'}，同调威力 ×${lv.mult.toFixed(1)}`} style={vars({ '--p': p })}>{children}</button>
+  );
+  const more = lv && open && <LevelNote view={view} />;
 
   if (skin === 'p5') {
     const wd = zonedDay(new Date(), org.tz).weekday, on = meetingState(new Date(), org.tz).open, days = 7 - wd;
@@ -187,7 +194,6 @@ const Plate = ({ view, raid, onRaid, onSection }: Pick<BaseProps, 'view' | 'raid
           {facts}
           {lvKey(<><i aria-hidden className="oc5-bar" /><small>Lv{lv?.level}</small><b data-max={!lv?.next || undefined}>{lv?.next ? Math.round(p * 100) : 'MAX'}{lv?.next && <em>%</em>}</b><span>{lv?.next ? copyFill('{0}，离 Lv.{1} 还差 {2}', name, lv.level + 1, left) : copyFill('{0}，已经满级', name)}</span></>)}
         </div>
-        {more && <div className="oc5-more">{more}</div>}
       </>
     );
   }

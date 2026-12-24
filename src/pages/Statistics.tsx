@@ -32,7 +32,7 @@ const HeadP5 = ({ onBack }: { onBack: () => void }) => (
   </div>
 );
 const HeadP4 = ({ onBack }: { onBack: () => void }) => (
-  <div className="relative -mx-4 min-h-[118px] px-4 pb-1 pt-1" style={P4_HEADER_BLEED}>
+  <div className="relative -mx-4 min-h-[118px] px-4 pb-1 pt-1 wide:-mx-8 wide:px-8" style={P4_HEADER_BLEED}>
     <P4Sparkle size={18} color="#ffffff" className="absolute right-[34%] top-2" />
     <div className="flex items-start gap-2">
       <BackButton onClick={onBack} className="mt-3 -ml-1" />

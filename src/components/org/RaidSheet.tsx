@@ -152,7 +152,8 @@ export function RaidSheet({ view, open, onClose, onFlash }: { view: OrgView; ope
                 </Field>
               )}
               <ol className="rk-abs hu-sk" style={{ touchAction: 'pan-y' }} data-mask-card={mask} {...(opt.canStrike ? flick : {})}>
-                {opt.canStrike && moves.map((m) => {
+                {/* 放得出来的排在前头：SP 见底时，不花 SP 的普攻不能压在一排灰字下面 */}
+                {opt.canStrike && [...moves.filter((m) => m.sp <= sp), ...moves.filter((m) => m.sp > sp)].map((m) => {
                   const d = sum(m), short = m.sp > sp, on = pick === m.key;
                   return (
                     <li key={m.key} data-state={on ? 'next' : 'got'} data-off={short || undefined}>

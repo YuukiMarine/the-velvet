@@ -36,7 +36,7 @@ const splitSelectors = (s: string): string[] => {
 const formOfVar = (name: string): Form | null =>
   // 主色缺省就是蓝频道的那支
   /^--(?:p3|p3r|p3nav|sea|m3|c3|q3|k3|vs3|vl3|rw3|rk3|ru3|ttl3|tut3|hb)-|^--color-(?:primary|secondary)/.test(name) ? 'p3'
-    : /^--(?:p4|p4dec|m4|c4|q4|k4|vs4|vl4|rw4|ru4|ttl4|tut4|tv)-/.test(name) ? 'p4'
+    : /^--(?:p4|p4dec|sn4|m4|c4|q4|k4|vs4|vl4|rw4|ru4|ttl4|tut4|tv)-/.test(name) ? 'p4'
       : /^--(?:p5|m5|c5|q5|k5|vs5|vl5|rw5|rk5|ru5|ttl5|tut5|hd)-/.test(name) ? 'p5' : null;
 const formOfScope = (rest: string): Form | null => {
   const m = /\[data-form="(p[345])"\]/.exec(rest) ?? /\.(?:m|c|q|vs-p|vl-p|dt-p|pg-p|rt-p|pt-p|mc-p|rc-p|aw-p|sk-p|kx-p|bw-p|hk-p|mt-p|mk-p|cz-p|cz|ly|ah-s|ah|cg|tgl-p|lt-p|wr-p|nf-p|wk-p|zt-p|ss|su|wl-p|bd-p|tp-p|ar-p|sv-p|syb-p|oc-p|og-p|or-p|rw-p|ru|ttl|tut-|k|p|tr-strip\.p)([345])(?![\w])/.exec(rest) ?? /\.p([345])-/.exec(rest);

@@ -1,0 +1,13 @@
+/*
+ * 黄频道的侧栏（平板和电脑）：和手机底栏一样是奶油色的纸面、黑色衬线字，
+ * 选中的一格就是各页名单里那条深色亮条——上沿一道绿、下沿一道红；夜里翻成柠檬黄。
+ */
+.sn-p4 { --sn4-face: #fff6d0; --sn4-edge: #f9a11b; --sn4-ink: #1c1a16; --sn4-bar: #35322d; --sn4-bar2: #5a564f; --sn4-lit: #fff200; --sn4-up: #55c34f; --sn4-down: #e5352b; --sn4-hover: rgba(255, 217, 0, .5); --sn4-star: #fff200; background: var(--sn4-face); border-right: 4px solid var(--sn4-edge); color: var(--sn4-ink); }
+html.dark .sn-p4 { --sn4-face: #241447; --sn4-edge: #5a3a9a; --sn4-ink: #f3ecff; --sn4-bar: #ffd23c; --sn4-bar2: #fff3b0; --sn4-lit: #2a1d4d; --sn4-hover: rgba(243, 236, 255, .12); --sn4-star: #7a4bd0; }
+.sn-p4 :is(h1, p) { color: inherit; } .sn-p4 p { margin-top: 5px; font: 900 10px/1 "Velvet Sans SC", sans-serif; letter-spacing: .16em; }
+.sn4-it { position: relative; isolation: isolate; display: flex; align-items: center; gap: 13px; width: 100%; min-height: 46px; padding: 0 20px 0 16px; color: inherit; font: 900 15.5px/1.3 "Velvet Serif SC", serif; text-align: left; cursor: pointer; }
+.sn4-it::before { content: ""; position: absolute; z-index: -1; inset: 0 2px 0 -12px; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+@media (hover: hover) { .sn4-it:hover::before { background: var(--sn4-hover); } }
+.sn4-it[aria-current] { color: var(--sn4-lit); }
+.sn4-it[aria-current]::before { border-top: 2.5px solid var(--sn4-up); border-bottom: 2.5px solid var(--sn4-down); background: linear-gradient(100deg, var(--sn4-bar2), var(--sn4-bar) 42%); }
+.sn4-cat { display: grid; place-items: center; width: 24px; height: 24px; margin: -2px; border: 2px solid #fff; border-radius: 50%; background: var(--ui-accent); color: #131313; }

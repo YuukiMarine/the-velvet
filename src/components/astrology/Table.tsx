@@ -31,7 +31,8 @@ const skinOf = (channel: UIChannel) => (channel === 'neutral' ? 'p0' : channel);
 export const ArcanaGround = ({ quiet = false, children }: { quiet?: boolean; children: ReactNode }) => {
   const channel = useUiChannel(), bold = useBoldness(), busy = useAnyOverlayOpen(), u = useUnit();
   const wallpaper = useAppStore((s) => !!s.settings.backgroundImage), skin = skinOf(channel);
-  const art = channel !== 'neutral' && <svg viewBox="0 0 390 600" preserveAspectRatio="xMidYMin slice">{FACETS[channel].map((d, i) => <path key={d} className={`f${i}`} d={d} />)}</svg>;
+  // 红频道的红地收在铭牌后面：宽屏只往两边拉开，不跟着放大，不然红色一直铺到台面底下被切平
+  const art = channel !== 'neutral' && <svg viewBox="0 0 390 600" preserveAspectRatio={channel === 'p5' ? 'none' : 'xMidYMin slice'}>{FACETS[channel].map((d, i) => <path key={d} className={`f${i}`} d={d} />)}</svg>;
   return (
     <SlantBoard className={quiet ? 'ar-board ar-quiet' : 'ar-board'} bed={<em className="ar-bed bw-p3">{art}<Mask index={0} /></em>}>
       <div className={`ar ar-${skin} bw-${skin} vf-page`} data-form={channel === 'p3' ? undefined : formAttr(channel)} data-still={bold ? undefined : ''} data-hold={busy || undefined} data-wallpaper={wallpaper || undefined} style={{ '--u': `${u}px`, '--un': u } as CSSProperties}>

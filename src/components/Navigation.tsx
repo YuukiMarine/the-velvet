@@ -19,6 +19,7 @@ import type { NavEntryId, NavPress } from '@/utils/bottomNav';
 import { PackGlyph } from '@/components/themepack/PackGlyph';
 import { copyTable, copyText, latinName, useCopyVersion } from '@/i18n/core';
 import { usePackImage } from '@/themepack/runtime';
+import './side-nav.css';
 
 // P5 侧栏选中角标的五角星点集（模块级算一次）
 const starPtsSidebar = starPts(50, 50, 48);
@@ -262,6 +263,8 @@ const SidebarInner = () => {
   const p3 = useUiChannel() === 'p3';
   // P5R：红主题侧栏换形（纯黑底 + 猩红斜块选中 + 纸色字）
   const p5 = useUiChannel() === 'p5';
+  // P4R：黄主题侧栏换形（奶油纸面 + 深色亮条选中，side-nav.css）
+  const p4 = useUiChannel() === 'p4';
 
   const renderItem = (item: NavItem) => {
     const active = item.id === activeId;
@@ -286,7 +289,7 @@ const SidebarInner = () => {
             ? `relative w-full flex items-center gap-3 px-4 py-2.5 transition-all duration-150 cursor-pointer text-sm font-black ${
                 active ? 'text-white' : 'text-[#d9d3c7] hover:bg-[#1f1e1c]'
               }`
-          : `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-150 cursor-pointer ${
+          : p4 ? 'sn4-it' : `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-150 cursor-pointer ${
               active
                 ? 'bg-primary/10 dark:bg-primary/15 text-primary'
                 : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-200'
@@ -298,12 +301,12 @@ const SidebarInner = () => {
             : undefined}
       >
         <ItemGlyph item={item} active={active} />
-        <span className={p3 || p5 ? 'text-sm' : `text-sm font-medium ${active ? 'font-semibold' : ''}`}>{copyText(item.label)}</span>
+        <span className={p4 ? undefined : p3 || p5 ? 'text-sm' : `text-sm font-medium ${active ? 'font-semibold' : ''}`}>{copyText(item.label)}</span>
         {p3 ? (
           active && <span aria-hidden className="absolute bottom-0 right-4 h-[6px] w-[15px]" style={{ background: P3R.magenta, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />
         ) : p5 ? (
           active && <span aria-hidden className="absolute bottom-1 right-4"><svg viewBox="0 0 100 100" width={12} height={12}><polygon points={starPtsSidebar} fill="#fff" /></svg></span>
-        ) : (
+        ) : p4 ? active && <P4Sparkle size={15} color="var(--sn4-star, #fff200)" className="ml-auto" /> : (
           active && (
             <motion.div
               layoutId="sidebar-active"
@@ -324,7 +327,7 @@ const SidebarInner = () => {
       transition={{ type: 'spring', stiffness: 300, damping: 30 }}
       // zClass.nav：p3 页面壳带 fixed 全屏水面底（绘制序在侧栏后），无 z 的侧栏会被整条盖住（横屏上报根因）
       className={`hidden wide:flex wide:flex-col wide:w-60 h-screen fixed left-0 top-0 ${zClass.nav} ${
-        p3 || p5 ? '' : 'bg-white dark:bg-gray-900 border-r border-gray-100 dark:border-gray-800 shadow-sm'
+        p4 ? 'sn-p4' : p3 || p5 ? '' : 'bg-white dark:bg-gray-900 border-r border-gray-100 dark:border-gray-800 shadow-sm'
       }`}
       style={p3
         ? { background: 'var(--p3r-sheet-grad, linear-gradient(175deg, #f8fcff 0%, #eaf5fb 60%, #dfeff8 100%))', borderRight: '1px solid rgba(var(--p3r-cyan-rgb,53,209,232),0.4)', boxShadow: '0 0 24px rgba(38,96,140,0.08)' }
@@ -345,10 +348,12 @@ const SidebarInner = () => {
               </h1>
             ) : p5 ? (
               <h1 className="text-[16px] font-black leading-none" style={{ color: P5R.paper }}>靛蓝色房间</h1>
+            ) : p4 ? (
+              <h1 className="text-[18px] font-black leading-none">靛蓝色房间</h1>
             ) : (
               <h1 className="text-base font-bold text-gray-900 dark:text-white leading-none">靛蓝色房间</h1>
             )}
-            <p className={p3 || p5 ? 'mt-0.5 text-[10px] font-black tracking-[0.14em]' : 'text-[11px] text-gray-400 dark:text-gray-500 mt-0.5'} style={p3 ? { color: P3R.blue } : p5 ? { color: P5R.red } : undefined}>{latinName()}</p>
+            <p className={p4 ? undefined : p3 || p5 ? 'mt-0.5 text-[10px] font-black tracking-[0.14em]' : 'text-[11px] text-gray-400 dark:text-gray-500 mt-0.5'} style={p3 ? { color: P3R.blue } : p5 ? { color: P5R.red } : undefined}>{latinName()}</p>
           </div>
         </div>
       </div>
@@ -369,11 +374,11 @@ const SidebarInner = () => {
             ? 'w-full flex items-center gap-3 px-4 py-2.5 transition-all duration-150 cursor-pointer text-sm font-black hover:bg-[color:var(--p3r-cyan-faint,#e2f2fa)]'
             : p5
               ? 'w-full flex items-center gap-3 px-4 py-2.5 transition-all duration-150 cursor-pointer text-sm font-black text-[#d9d3c7] hover:bg-[#1f1e1c]'
-              : 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-150 cursor-pointer text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-200'}
+              : p4 ? 'sn4-it' : 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-150 cursor-pointer text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-200'}
           style={p3 ? { clipPath: slantClip(10), color: P3R.inkSoft } : p5 ? { clipPath: roughQuad(333, 5) } : undefined}
         >
           <span className="relative w-6 h-6 flex items-center justify-center flex-none" aria-hidden="true">
-            <AIJobsDot channel={p3 ? 'p3' : p5 ? 'p5' : 'neutral'} />
+            <AIJobsDot channel={p3 ? 'p3' : p5 ? 'p5' : p4 ? 'p4' : 'neutral'} />
             {p3 ? (
               <span className="flex h-[20px] w-[20px] items-center justify-center" style={{ background: P3R.cyan, clipPath: slantClip(4) }}>
                 <CatSilhouetteIcon className="h-3.5 w-3.5 text-[color:var(--p3r-ink,#0a1230)]" />
@@ -382,13 +387,15 @@ const SidebarInner = () => {
               <span className="flex h-[20px] w-[20px] items-center justify-center" style={{ background: '#050505', border: '1.5px solid rgba(var(--p5-paper-rgb,240,233,223),0.7)' }}>
                 <CatSilhouetteIcon className="h-3.5 w-3.5 text-[color:var(--p5-red,#c00008)]" />
               </span>
+            ) : p4 ? (
+              <span className="sn4-cat"><CatSilhouetteIcon className="h-3.5 w-3.5" /></span>
             ) : (
               <span className="w-[18px] h-[18px] rotate-45 rounded-[5px] bg-primary shadow-sm shadow-primary/40 flex items-center justify-center">
                 <CatSilhouetteIcon className="w-3 h-3 -rotate-45 text-white" />
               </span>
             )}
           </span>
-          <span className={p3 || p5 ? 'text-sm' : 'text-sm font-medium'}>助手</span>
+          <span className={p4 ? undefined : p3 || p5 ? 'text-sm' : 'text-sm font-medium'}>助手</span>
         </motion.button>
 
         {items.slice(1).map(renderItem)}

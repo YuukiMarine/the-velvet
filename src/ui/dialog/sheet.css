@@ -87,7 +87,8 @@
 .vs-p4 .vs-head-side { min-height: 78px; padding-right: 14px; }
 .vs-p4 .vs-head-side .vs-title { max-width: 62%; font-size: 17px; white-space: nowrap; }
 .vs-p4 .vs-head-bare { min-height: 60px; padding-top: 14px; }
-.vs-p4 .vs-body { margin: 12px 10px 0; padding: 18px 16px; border-radius: 20px; background: var(--p4-sheet, var(--vs4-pale)); color: var(--vs4-ink); animation: vs4-card .2s .1s cubic-bezier(.2, .9, .3, 1) backwards; }
+/* 底色写成渐变而不是纯色：纯色会被画进滚动内容那一层，Chrome 当它是整块不透明的直角矩形，把圆角后面的黄底裁掉，角上漏出灰 */
+.vs-p4 .vs-body { margin: 12px 10px 0; padding: 18px 16px; border-radius: 20px; background: linear-gradient(var(--p4-sheet, var(--vs4-pale)), var(--p4-sheet, var(--vs4-pale))); color: var(--vs4-ink); animation: vs4-card .2s .1s cubic-bezier(.2, .9, .3, 1) backwards; }
 /* 页面上的琥珀字压在浅黄卡片上只有 2:1，抽屉里换成深橙（夜间另有金色那条规则接管） */
 .vs-p4 .text-primary { color: var(--vs4-accent); }
 .vs-p4[data-tight] .vs-body { margin: 10px 6px 0; padding: 12px 10px; }

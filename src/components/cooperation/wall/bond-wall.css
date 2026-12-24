@@ -70,7 +70,10 @@
 .bw-p4 .f0 { fill: var(--rt-c); opacity: .52; } .bw-p4 .f1 { fill: var(--rt-a); opacity: .7; } .bw-p4 .f2 { fill: var(--rt-d); opacity: .42; } .bw-p4 :is(.f3, .f4) { fill: var(--rt-c); opacity: .34; } .bw-p4 .f5 { fill: var(--rt-d); opacity: .36; } .bw-p4 .f6 { fill: var(--rt-c); opacity: .2; }
 .bw-cloud { position: absolute; inset: 0; opacity: .5; background: radial-gradient(58% 12% at 62% 7%, var(--rt-d), transparent 72%), radial-gradient(46% 9% at 20% 30%, var(--rt-d), transparent 72%), radial-gradient(62% 11% at 84% 52%, var(--rt-d), transparent 70%), radial-gradient(54% 10% at 30% 76%, var(--rt-d), transparent 72%); }
 .bw-p4 .bw-card > .bw-front { box-shadow: 8px 10px 0 -2px rgba(70, 48, 0, .28); }
-.bw-shards { position: absolute; left: -14px; bottom: -2px; width: 158px; height: 158px; } .bw-shards .f0 { fill: var(--bw-shard2); } .bw-shards :is(.f1, .f4) { fill: var(--bw-shard2); } .bw-shards :is(.f2, .f3) { fill: var(--bw-shard); }
+/* 碎片落在页面当中：底边撕成锯齿，不留一条平线；有侧栏的时候左边也不贴着屏幕边，一样撕开 */
+.bw-shards { position: absolute; left: -14px; bottom: -2px; width: 158px; height: 158px; clip-path: polygon(0 0, 100% 0, 100% 70%, 88% 92%, 70% 84%, 47% 100%, 24% 88%, 0 96%); }
+@media (min-width: 768px) { :root.layout-wide .bw-shards { clip-path: polygon(12% 8%, 34% 0, 100% 0, 100% 70%, 88% 92%, 70% 84%, 47% 100%, 24% 88%, 9% 97%, 0 74%, 9% 52%, 2% 27%); } }
+ .bw-shards .f0 { fill: var(--bw-shard2); } .bw-shards :is(.f1, .f4) { fill: var(--bw-shard2); } .bw-shards :is(.f2, .f3) { fill: var(--bw-shard); }
 .bw-p4 .bw-word { left: 118px; top: 0; height: 47px; display: flex; align-items: flex-end; overflow: hidden; padding-right: 8px; color: var(--rt-word); } .bw-p4 .bw-word b { font-size: min(calc(var(--ws) * 1px), calc((100vw - 142px) * var(--ws) / 248)); font-family: "Velvet Yellow Display", "Velvet Serif SC", serif; line-height: .72; letter-spacing: -.02em; text-shadow: 3px 0 0 var(--rt-edge); }
 .bw-p4 .bw-line { left: 98px; right: calc(50% - 50vw); top: 46px; height: 37px; border-radius: 99px 0 0 99px; background: linear-gradient(122deg, var(--rt-bar) 62%, var(--rt-bar2) 62.300%); }
 .bw-p4 .bw-name { left: 119px; top: 46px; max-width: 256px; height: 37px; color: var(--rt-name); font-family: var(--p4-display-font, "Velvet Serif SC", serif); font-weight: 700; line-height: 37px; }

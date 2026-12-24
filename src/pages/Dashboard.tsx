@@ -604,7 +604,7 @@ export const Dashboard = () => {
           P4（p4-dashboard-reference-v2 1:1）：衬线特大标题 + TODAY'S SHOW 眉标 + 右上大日期，
           右上角橙色太阳环 + 天空扇 + 花朵，元素出血到屏幕右缘。 */}
       {isP4 ? (
-        <div className="relative -mx-4 min-h-[150px] px-4 pb-1 pt-[42px]" style={P4_HEADER_BLEED}>
+        <div className="relative -mx-4 min-h-[150px] px-4 pb-1 pt-[42px] wide:-mx-8 wide:px-8" style={P4_HEADER_BLEED}>
           {/* 首页天空改与行动页同制式：整圆出血到右上角外（用户对照：行动页的圆没问题，
               扇形的弧线终点落在屏幕右缘内、末段近乎水平，看着像被水平切了一刀）。
               圆的弧永远越出屏幕边缘，不存在"终点落在屏内"这回事。-top 同时抵掉 main 的 pt。 */}

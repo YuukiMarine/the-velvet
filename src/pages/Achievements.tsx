@@ -67,7 +67,7 @@ export const Achievements = () => {
   return (
     <motion.div {...fade}>
       {channel === 'p4' ? (
-        <div className="relative -mx-4 mb-1 min-h-[104px] px-4" style={P4_HEADER_BLEED}>
+        <div className="relative -mx-4 mb-1 min-h-[104px] px-4 wide:-mx-8 wide:px-8" style={P4_HEADER_BLEED}>
           <P4SkyCircle size={132} className="absolute -right-7 -top-9" />
           {tabs('')}
         </div>

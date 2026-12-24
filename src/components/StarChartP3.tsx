@@ -152,9 +152,10 @@ export const StarChartP3 = ({ items, onSelect, showLabels = true, palette = P3_P
     const [x, y] = pt(armAngle(i), STAR_R * 1.04);
     const dx = x - STAR_CX;
     const dy = y - STAR_CY;
-    const tx = dx < -30 ? -86 : dx > 30 ? -14 : -50;
+    // 小牌上星也小：两侧的字再往外让一点，左右两个标签之间才留得出缝
+    const out = compact ? 4 : 14, tx = dx < -30 ? out - 100 : dx > 30 ? -out : -50;
     // 字整块放在角尖外面：两侧的提到角上方，底下的落到角下方，角尖不从字里穿过去
-    const ty = compact ? (dy < -30 ? -74 : dy > 30 ? -26 : showTitles ? -126 : -156) : dy < -30 ? -96 : dy > 30 ? -2 : -136;
+    const ty = compact ? (dy > 30 ? -26 : Math.abs(dx) > 30 ? -112 : -74) : dy < -30 ? -96 : dy > 30 ? -2 : -136;
     return { leftPct: (x / 360) * 100, topPct: (y / 356) * 100, tx, ty };
   };
   return (

@@ -23,7 +23,6 @@
 .rd-sum { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin: 0 0 9px; font-size: 14px; font-weight: 700; } .rd-sum b { font-size: 20px; font-weight: 900; } .rd-sum small { font-size: 13px; font-variant-numeric: tabular-nums; } .rd-sum small[data-low] { text-decoration: underline; }
 .rd-dots { display: inline-flex; align-items: center; gap: 4px; } .rd-dots i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; opacity: .28; } .rd-dots i[data-on] { opacity: 1; }
 
-
 /* 选中的那一招：三作都是整行亮起来 */
 [data-form="plain"] .rd .hu-sk li[data-state="next"] { box-shadow: inset 0 0 0 2px var(--color-primary); } [data-form="plain"] .rd .hu-sk li[data-state="next"] .rk-lv { background: var(--color-primary); color: var(--vt-on-accent-hex, #fff); }
 [data-form="p3"] .rd .hu-sk li[data-state="next"] { background: linear-gradient(var(--fc-hot, #ff2f6d) 3px, var(--fb-go, #fff) 3px); color: var(--vs3-ink, #0a0f3a); } [data-form="p3"] .rd .hu-sk li[data-state="next"] :is(.rk-tx b, .hu-pw b) { color: var(--fb-go-ink); } [data-form="p3"] .rd .hu-sk li[data-state="next"] .rk-lv { background: #12122c; color: var(--p3r-cyan); }
@@ -45,3 +44,5 @@
 [data-form="p5"] .rd-nights { gap: 6px; } [data-form="p5"] .rd-nights > li { border-radius: 0; background: #050505; color: #fff; clip-path: polygon(0 4px, 100% 0, calc(100% - 5px) 100%, 3px calc(100% - 2px)); } [data-form="p5"] .rd-nights > li:nth-child(2) { clip-path: polygon(3px 0, 100% 3px, 100% calc(100% - 3px), 0 100%); } [data-form="p5"] .rd-nights > li[data-now] { background: var(--p5-red-lit, #d40010); } [data-form="p5"] .rd-nights b { font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; }
 
 @media (max-width: 359px) { .rd-nights > li { gap: 6px; padding: 5px 7px; } .rd-nights b { font-size: 13px; } }
+/* 矮屏、窄屏：月亮跟着首领一起收（人那一半在 hunt.css 末尾） */
+@media (max-height: 620px), (max-width: 340px) { .vs .rd-moon.rd-moon { right: 16px; transform: scale(.76); transform-origin: 100% 0; } }

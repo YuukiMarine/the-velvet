@@ -8,9 +8,10 @@
  * 还有一类是「最好别压着」的字：行尾的时间和进度、小节头的件数，打 `data-fab-shy`。这些一屏里到处都是，
  * 一路滚一路躲反而晃眼，所以只在手停下来以后挪一次：在底栏上沿到往上 84px 之间找一处压得最少、离原位最近的。
  *
- * 测量时机：滚动（capture，任何滚动容器都收得到）、窗口尺寸变化、文档高度变化（ResizeObserver）、
+ * 测量时机：滚动（capture，任何滚动容器都收得到）、窗口尺寸变化、内容高度变化（ResizeObserver）、
  * 列表增删（MutationObserver 只看 childList）。全部合并到一帧里算，避免抖。
- * 用法：把返回的 ref / style 挂在 FAB 的 fixed 外壳上（motion 元件自己管 transform，外壳要是普通 div）。
+ * 用法：把返回的 ref / style 挂在 FAB 的 fixed 外壳上（motion 元件自己管 transform，外壳要是普通 div）；
+ * 「+」不是方的就把轮廓也给进来，字落在星角之间的空处不算压着。
  */
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 
@@ -22,13 +23,33 @@ const SELECTOR = '[data-fab-avoid]', SHY = '[data-fab-shy]';
 const FOOT = 8, SHY_UP = 84, IDLE_MS = 170;
 
 interface Box { left: number; right: number; top: number; bottom: number }
+/** 「+」的轮廓：从上到下 [高度, 从正中往两边各伸出多远]，都按整颗的高和宽算（0.5 = 伸到边） */
+export type FabShape = readonly (readonly [y: number, half: number])[];
+const SQUARE: FabShape = [[0, 0.5], [1, 0.5]];
+const halfAt = (shape: FabShape, y: number) => {
+  const i = shape.findIndex(([at]) => at >= y);
+  if (i < 0 || (i === 0 && shape[0][0] > y)) return -1;
+  if (i === 0) return shape[0][1];
+  const [y0, a] = shape[i - 1], [y1, b] = shape[i];
+  return a + ((b - a) * (y - y0)) / (y1 - y0);
+};
+/** 「+」的顶在 top 的时候，这处字被它盖掉几成；room = 轮廓外面再放宽几像素 */
+const covered = (t: DOMRect, base: Box, top: number, shape: FabShape, room: number) => {
+  const w = base.right - base.left, h = base.bottom - base.top, mid = (base.left + base.right) / 2, rows = 8;
+  let sum = 0;
+  for (let i = 0; i < rows; i++) {
+    const y = t.top + ((i + 0.5) * t.height) / rows, half = Math.max(halfAt(shape, (y - top) / h), room ? halfAt(shape, (y - room - top) / h) : -1, room ? halfAt(shape, (y + room - top) / h) : -1);
+    if (half >= 0) sum += Math.max(0, Math.min(t.right, mid + half * w + room) - Math.max(t.left, mid - half * w - room));
+  }
+  return sum / rows / t.width;
+};
 /** 和「+」同一竖条里的那些 */
 const inLane = (selector: string, base: Box, pad: number) => Array.from(document.querySelectorAll<HTMLElement>(selector))
   .map((el) => el.getBoundingClientRect())
   .filter((t) => t.width > 0 && t.height > 0 && t.left < base.right + pad && t.right > base.left - pad);
 
-/** 停下来以后站哪儿（往上为正）：不碰小钮，压住的字越少越好，压一处算一大笔、挪远一点算一小笔。没有地方站返回 null */
-function restAt(base: Box, buttons: DOMRect[]): number | null {
+/** 停下来以后站哪儿（往上为正）：不碰小钮，压住的字越少越好，挨得太紧的也算一点，挪远一点算一小笔。没有地方站返回 null */
+function restAt(base: Box, buttons: DOMRect[], shape: FabShape): number | null {
   const words = inLane(SHY, base, -3);
   // 侧栏也带着这个标记（宽屏用，手机上收着），只认真的垫在脚下的那条
   const nav = Array.from(document.querySelectorAll('[data-vt="nav"]')).map((el) => el.getBoundingClientRect().top).find((top) => top >= base.bottom);
@@ -37,13 +58,14 @@ function restAt(base: Box, buttons: DOMRect[]): number | null {
   for (let s = -down; s <= up; s += 2) {
     const top = base.top - s, bottom = base.bottom - s;
     if (buttons.some((t) => t.top < bottom + 2 && t.bottom > top - 2)) continue;
-    const cost = words.reduce((n, t) => { const h = Math.min(bottom, t.bottom) - Math.max(top, t.top); return h > 1 ? n + 400 + h * 8 : n; }, Math.abs(s) * 3);
+    const cost = words.reduce((n, t) => n + covered(t, base, top, shape, 0) * 600 + covered(t, base, top, shape, 6) * 60, Math.abs(s) * 1.5)
+      + buttons.reduce((n, t) => n + (t.top < bottom + 6 && t.bottom > top - 6 ? 40 : 0), 0);
     if (cost < least) { least = cost; best = s; }
   }
   return best;
 }
 
-export function useFabDodge(enabled = true): { ref: RefObject<HTMLDivElement>; style: CSSProperties } {
+export function useFabDodge(shape: FabShape = SQUARE, enabled = true): { ref: RefObject<HTMLDivElement>; style: CSSProperties } {
   const ref = useRef<HTMLDivElement>(null);
   const shiftRef = useRef(0);
   const [shift, setShift] = useState(0);
@@ -68,7 +90,7 @@ export function useFabDodge(enabled = true): { ref: RefObject<HTMLDivElement>; s
       let next = 0;
       // 从下往上推：每找到一排挡住的钮，就把 FAB 抬到它上面，再看抬完会不会撞上更上面的那排
       const targets = inLane(SELECTOR, base, GAP).sort((a, b) => b.top - a.top), now = shiftRef.current;
-      const rest = idle ? restAt(base, targets) : null;
+      const rest = idle ? restAt(base, targets, shape) : null;
       // 还在滚：现在站的地方没碰着小钮就不动
       if (!idle && !targets.some(t => t.top < base.bottom - now + 2 && t.bottom > base.top - now - 2)) return;
       // 一行一颗钮的名单里，两颗之间放得下「+」、放不下它外面那圈空：先按宽松的找，找不着就贴近一点再找
@@ -97,7 +119,8 @@ export function useFabDodge(enabled = true): { ref: RefObject<HTMLDivElement>; s
     window.addEventListener('scroll', schedule, { capture: true, passive: true });
     window.addEventListener('resize', schedule);
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
-    ro?.observe(document.documentElement);
+    // 滚的是 #root，html 自己的高度不会变：内容长高、字体换上、图片载完，要看 main
+    ro?.observe(document.querySelector('main') ?? document.documentElement);
     const mo = new MutationObserver(schedule);
     mo.observe(document.body, { childList: true, subtree: true });
     schedule();
@@ -109,7 +132,7 @@ export function useFabDodge(enabled = true): { ref: RefObject<HTMLDivElement>; s
       ro?.disconnect();
       mo.disconnect();
     };
-  }, [enabled]);
+  }, [enabled, shape]);
 
   return {
     ref,

@@ -2243,6 +2243,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--q4-red': 'var(--q5-red, var(--vt-danger-hex, #dc2626))',
       '--q4-sun': '#fbef08',
       '--q4-sun2': '#e8c80c',
+      '--sn4-star': '#fff200',
       '--tv-case': '#22070f',
       '--tv-cloud': '#fff',
       '--tv-face': '#4a1a26',

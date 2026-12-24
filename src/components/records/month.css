@@ -114,9 +114,11 @@
 .dark .mc-p4 { --mc-disc: #100ab4; --mc-disc2: #0c069c; --mc-rim: #2747c8; --mc-huge: rgba(70, 96, 255, .4); --mc-ink: #ffffff; --mc-word: #a3a0ff; --mc-tile: rgba(96, 98, 226, .44); --mc-full: #5b5de0; --mc-head: rgba(72, 70, 196, .62); --mc-lemon: #e6fb3c; --mc-lemon-ink: #2e330b; --mc-dark: #2e330b; --mc-sun: #ff6a94; --mc-sat: #4fe9f0; --mc-badge: #2a1090; --mc-petal: #b7b0ff; --mc-star: #e6fb3c; --mc-star-ink: #2a1090; --mc-due: #e0365a; --mc-key: #1c0f4a; --mc-key2: #34207a; --mc-band: rgba(6, 2, 60, .42); --mc-splash: #1f55d8; }
 
 /* ── 平板和桌面：月历占左边 460px，光标那天的事在右边（原作横屏就是这么排的） ─ */
-.mc[data-wide]:not(.mc-p0) { display: grid; grid-template-columns: calc(var(--u) * 390) minmax(0, 1fr); grid-template-rows: auto 1fr; margin: 0 0 0 -16px; } .mc[data-wide] > :is(.mc-head, .mc-body) { grid-column: 1; } .mc[data-wide] > .mc-art { right: auto; width: calc(var(--u) * 390); }
+.mc[data-wide]:not(.mc-p0) { display: grid; grid-template-columns: calc(var(--u) * 390) minmax(0, 1fr); grid-template-rows: auto 1fr; margin: 0 0 0 -32px; } .mc[data-wide] > :is(.mc-head, .mc-body) { grid-column: 1; } .mc[data-wide] > .mc-art { right: auto; width: calc(var(--u) * 390); }
 .mc[data-wide] > .mc-side { grid-column: 2; grid-row: 1 / 3; align-self: center; min-width: 0; } .mc[data-wide] .mc-list { margin: 0; padding: 0 0 0 16px; }
 .mc-p3[data-wide] { min-height: calc(var(--u) * (200 + 46 * var(--rows))); } .mc-p3[data-wide] > .mc-side { padding-left: 14px; } .mc-p3[data-wide] .mc-sum { margin: 16px 0 0 -22px; text-align: left; }
 .mc-p4[data-wide] { min-height: calc(var(--u) * 500); } .mc-p4[data-wide] > .mc-side { padding-left: 24px; } .mc-p4[data-wide] .mc-sum { margin: 18px 0 0; padding-left: calc(var(--u) * 40); border-radius: 12px; }
 .mc-p5[data-wide] { --mc-base: #000000; } .mc-p5[data-wide] > .mc-side { padding-left: 16px; } .mc-p5[data-wide] .mc-sum { justify-content: flex-start; margin: 14px 0 0; }
 .mc-p0[data-wide] { display: grid; grid-template-columns: 420px minmax(0, 1fr); } .mc-p0[data-wide] > .mc-side { padding: 14px 14px 14px 0; align-self: start; } .mc-p0[data-wide] .mc-list { padding: 0; }
+/* 平板竖着拿：内容列只有 530～780px，排不下两栏，月历照手机的样子放大铺满 */
+@media (min-width: 768px) { :root.layout-wide .mc:not([data-wide]):not(.mc-p0):not(.mc-pick) { --u: calc(min(100vw - 240px, 640px) / 390); width: calc(var(--u) * 390); margin-left: -32px; margin-right: 0; } }

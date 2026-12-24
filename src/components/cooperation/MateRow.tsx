@@ -64,7 +64,7 @@ const Row = ({ i, hot, off, pic, name, arc, standing: turn, rank, max, notes, gu
           <span className="rw-name">{name}</span>
           <span className="rw-arc">{arc}{turn && <small>{turn}</small>}</span>
           {rank && <span className="rw-rank" data-fab-shy data-max={max || undefined}><i>{rank.label}</i>{max && channel === 'p5' ? <MaxStar className="rw5-max" /> : <b style={{ fontSize: size }}>{big}</b>}</span>}
-          <span className="rw-note"><span>{notes.map((x, k) => <span key={k}>{x}</span>)}</span>{pips != null && <i aria-hidden className="rw-pips" style={{ '--v': pips } as CSSProperties} />}</span>
+          <span className="rw-note"><span>{notes.map((x, k) => <span key={k}>{x}</span>)}</span>{pips != null && <i aria-hidden data-fab-shy className="rw-pips" style={{ '--v': pips } as CSSProperties} />}</span>
           {more && <span className="rw-more">{more}</span>}
         </button>
         {side && <span className="rw-side" data-fab-avoid>{side}</span>}
@@ -115,7 +115,7 @@ export const MateRow = ({ c, i, prayer, shadow, onOpen, onShadow, signedIn }: { 
         side={prayer && <PrayKey p={prayer} />}
         foot={shadow && (
           <button type="button" className="rw-hunt" data-known={known || undefined} onClick={onShadow}>
-            <Mark name="swords" size={16} /><b>{t('mate.hunt', { name: known ? shadow.nameOverride || copyText(archetypeById(shadow.shadowId)?.names[0] ?? '羁绊之影') : t('mate.hunt.hidden') })}</b>{known && <><i aria-hidden style={{ '--p': hp / 100 } as CSSProperties} /><span>{hp}%</span></>}
+            <Mark name="swords" size={16} /><b>{t('mate.hunt', { name: known ? shadow.nameOverride || copyText(archetypeById(shadow.shadowId)?.names[0] ?? '羁绊之影') : t('mate.hunt.hidden') })}</b>{known && <><i aria-hidden style={{ '--p': hp / 100 } as CSSProperties} /><span data-fab-shy>{hp}%</span></>}
           </button>
         )}
         onTap={onOpen} onHold={online && !archived && signedIn ? () => setMenu(true) : undefined}

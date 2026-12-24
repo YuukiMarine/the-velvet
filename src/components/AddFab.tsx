@@ -7,12 +7,21 @@ import { motion } from 'motion/react';
 import { P5R, P5StarFab } from '@/components/p5r/kit';
 import { SlantButton } from '@/components/p3r/kit';
 import { P4Sparkle } from '@/ui/p4Kit';
-import { useFabDodge } from '@/ui/useFabDodge';
+import type { UIChannel } from '@/ui/channel';
+import { useFabDodge, type FabShape } from '@/ui/useFabDodge';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { TAP } from '@/utils/motion';
 
+/** 每个频道这颗键的轮廓（量自下面的图形，红的连影子一起算）：蓝的斜条当方的算 */
+const SHAPE: Record<UIChannel, FabShape | undefined> = {
+  p3: undefined,
+  p4: [[0, 0], [0.19, 0.06], [0.34, 0.16], [0.44, 0.31], [0.5, 0.5], [0.56, 0.31], [0.66, 0.16], [0.81, 0.06], [1, 0]],
+  p5: [[0.08, 0], [0.34, 0.15], [0.4, 0.46], [0.62, 0.27], [0.95, 0.31], [0.96, 0]],
+  neutral: [[0, 0], [0.07, 0.25], [0.25, 0.43], [0.5, 0.5], [0.75, 0.43], [0.93, 0.25], [1, 0]],
+};
+
 export const AddFab = ({ label, word, mark, onTap }: { label: string; /** 蓝频道写在斜条上的字 */ word: string; mark?: string; onTap: () => void }) => {
-  const channel = useUiChannel(), dodge = useFabDodge(), hot = !!mark;
+  const channel = useUiChannel(), dodge = useFabDodge(SHAPE[channel]), hot = !!mark;
   const big = channel === 'p4' || channel === 'p5';
   return (
     <div ref={dodge.ref} style={dodge.style} className="fixed bottom-[calc(6rem+var(--trial-strip-h,0px))] right-5 z-40 wide:bottom-[calc(2rem+var(--trial-float-h,0px))] wide:right-8">

@@ -23,10 +23,10 @@ const Title = () => {
   }
   if (channel === 'p4') {
     return (
-      <div className="relative -mx-4 min-h-[146px] px-4 pb-1 pt-1" style={P4_HEADER_BLEED}>
+      <div className="relative -mx-4 min-h-[146px] px-4 pb-1 pt-1 wide:-mx-8 wide:px-8" style={P4_HEADER_BLEED}>
         {/* 天空扇、弧环往上出血过页面顶边和刘海，不然上面会露一条底色，像被平切了一刀 */}
         <P4ArcRings size={230} className="absolute -right-20" style={{ top: 'calc(-6.5rem - var(--app-safe-top))' }} />
-        <P4SkyFan size={140} style={{ top: 'calc(-1.25rem - var(--app-safe-top))' }} />
+        <P4SkyFan size={140} className="wide:!top-[-2.25rem]" style={{ top: 'calc(-1.25rem - var(--app-safe-top))' }} />
         <P4Sparkle size={18} color="#ffffff" className="absolute right-[32%] top-2" />
         <P4Sparkle size={13} color="var(--ui-accent)" className="absolute right-[38%] top-[92px]" />
         <div className="flex items-start gap-2">

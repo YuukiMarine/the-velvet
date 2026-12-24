@@ -112,8 +112,7 @@ html.dark .ar-p4 { --ar-hot: #ffd75e; --ar-key: #150b33; --ar-key-ink: #ffe45c; 
 .ar-p4 .ar-in { padding: 13px 15px 16px; background: linear-gradient(90deg, var(--lr-block) 7px, var(--lr-band) 7px); padding-left: 21px; } .ar-p4 .ar-keys > b { border-radius: 99px; }
 
 .ar-p4 .ar-head > i { border-radius: 99px; } .ar-p4 .ar-head > b { font-family: "Velvet Serif SC", serif; } .ar-p4 .lk-rows .ar-file.lk-li { gap: 12px; padding-left: 8px; }
-/* 左下那堆碎片落在页面当中：底边撕成锯齿，不留一条平线；里面的字竖着排，数字收一档，不碰右边的句子 */
-.ar-p4 .bw-shards { clip-path: polygon(0 0, 100% 0, 100% 62%, 84% 84%, 62% 73%, 41% 100%, 22% 86%, 0 95%); }
+/* 左下那堆碎片里的字竖着排，数字收一档，不碰右边的句子 */
 .ar-p4 .bw-rank { left: 20px; bottom: 44px; width: 92px; flex-direction: column; align-items: flex-start; gap: 0; } .ar-p4 .bw-rank small { font-size: 15px; } .ar-p4 .bw-rank b { font-size: 38px; line-height: 1; }
 
 /* ── 红 ── */
@@ -136,4 +135,4 @@ html.dark .ar-p4 { --ar-hot: #ffd75e; --ar-key: #150b33; --ar-key-ink: #ffe45c; 
 .ar-p0 :is(.vf-alt, .vf-big > .vf-chip[aria-pressed="false"]) { box-shadow: inset 0 0 0 1px var(--lk-line); } .ar-p0 .ar-in { padding: 13px 16px 16px; } .ar-p0 .ar-keys > b { border-radius: 99px; }
 
 /* 宽屏：一行别拉到上百字，收成当中一栏；蓝的斜边放平了，牌再往下让一点 */
-@media (min-width: 768px) { :root.layout-wide .ar-read { max-width: 700px; margin-left: auto; margin-right: auto; } :root.layout-wide .ar-p3 .ar-top[class] { padding-top: calc(var(--u) * 62); } :root.layout-wide .ar-p3 .ar-read > .ar-top[class] { padding-top: 0; } }
+@media (min-width: 768px) { :root.layout-wide .ar-p5 .ar-scene { width: calc(100vw - 240px); margin-left: calc(120px - 50vw); } :root.layout-wide .ar-read { max-width: 700px; margin-left: auto; margin-right: auto; } :root.layout-wide .ar-p3 .ar-top[class] { padding-top: calc(var(--u) * 62); } :root.layout-wide .ar-p3 .ar-read > .ar-top[class] { padding-top: 0; } }

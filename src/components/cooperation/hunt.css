@@ -118,6 +118,7 @@
 [data-form="p5"] .hu-bg { background: conic-gradient(from 8deg at 72% 46%, #c30010 0 7deg, #7d0009 7deg 19deg, #c30010 19deg 31deg, #000 31deg 37deg, #c30010 37deg 61deg, #7d0009 61deg 70deg, #c30010 70deg 96deg, #000 96deg 104deg, #c30010 104deg 139deg, #7d0009 139deg 152deg, #c30010 152deg 181deg, #000 181deg 188deg, #c30010 188deg 226deg, #7d0009 226deg 240deg, #c30010 240deg 268deg, #000 268deg 277deg, #c30010 277deg 311deg, #7d0009 311deg 322deg, #c30010 322deg); }
 [data-form="p5"] .hu-bg::after { content: ""; position: absolute; inset: auto 0 0; height: 96px; background: #000; clip-path: polygon(0 34%, 44% 20%, 45% 27%, 100% 0, 100% 100%, 0 100%); }
 [data-form="p5"] .hu-gh { display: none; }
+[data-form="p5"] :is(.hu, .hu-sk) { font-family: "Velvet Sans SC", "PingFang SC", sans-serif; }
 [data-form="p5"] .hu-pic { right: 6px; top: 6px; }
 [data-form="p5"] .hu-nm { left: 12px; top: 22px; padding: 4px 18px 5px 14px; background: #000; font: 900 18px/1.35 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; transform: rotate(-5deg); clip-path: polygon(0 5px, 100% 0, calc(100% - 7px) 100%, 5px calc(100% - 2px)); }
 [data-form="p5"] .hu-wk { left: 20px; top: 76px; transform: rotate(-5deg); padding: 1px 10px 2px 2px; background: #fff; color: #000; clip-path: polygon(2px 0, 100% 3px, calc(100% - 5px) 100%, 0 calc(100% - 1px)); }
@@ -135,5 +136,15 @@
 [data-form="p5"] .hu-dm small { font: 400 27px/1 "Velvet Red Slab", sans-serif; color: #ff2338; }
 [data-form="p5"] .hu-tags i { border-radius: 0; background: #fff; color: #000; clip-path: polygon(0 2px, 100% 0, calc(100% - 4px) 100%, 3px calc(100% - 1px)); padding: 0 8px; }
 [data-form="p5"] .hu-tags i[data-hot] { background: var(--p5-red-lit, #d40010); color: #fff; }
+/* 选中的那一招是一条红：灰条留给羁绊能力表里「眼下这一级」，放在这里会像点不动 */
+[data-form="p5"] .hu-sk.rk-abs li[data-state="next"] { background: var(--p5-red-lit, #d40010); color: #fff; }
+[data-form="p5"] .hu-sk.rk-abs li[data-state="next"] .hu-tags i[data-hot] { background: #000; color: #f3ee22; }
 [data-form="p5"] .hu-pw { margin-right: 6px; }
 [data-form="p5"] .hu-pw b { font: 400 italic 29px/1 "Velvet Red Fat", sans-serif; color: #f3ee22; }
+
+/* 矮屏、窄屏：对手的画面收矮，下面的招式要露得出来；人也跟着小一圈，不盖弱点那行字 */
+@media (max-height: 620px), (max-width: 340px) {
+  .vs .hu.hu:not([data-in]) { height: 172px; }
+  .vs .hu.hu:not([data-in]) .hu-pic { right: -6px; transform: scale(.76); transform-origin: 100% 0; }
+  .vs .hu.hu:not([data-in]) .hu-nm { top: 12px; } .vs .hu.hu:not([data-in]) .hu-wk { top: 48px; } .vs .hu.hu:not([data-in]) .hu-no { bottom: 30px; } .vs .hu.hu:not([data-in]) .hu-no b { font-size: 28px; }
+}
