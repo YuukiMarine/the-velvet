@@ -81,16 +81,6 @@ export const roughSlant = (seed: number, slant = 14, jag = 3): string => {
   return `polygon(${s()}px ${j()}px, calc(100% - ${j()}px) ${j()}px, calc(100% - ${s()}px) calc(100% - ${j()}px), ${j()}px calc(100% - ${j()}px))`;
 };
 
-/**
- * 横幅撕边形（首页「今日仪式」红幅制式）：左右两端斜切更狠，上下沿轻微起伏。
- * 由 seed 决定唯一形状；同一张幅的影/衬/面三层用 seed 派生值即得不等宽边框。
- */
-export const roughBanner = (seed: number): string => {
-  const r = mulberry(seed);
-  const j = (amp: number) => (r() * amp).toFixed(1);
-  return `polygon(${j(14)}px ${j(8)}px, 40% ${j(5)}px, calc(100% - ${j(16)}px) ${j(8)}px, calc(100% - ${j(6)}px) calc(50% + ${j(8)}px), calc(100% - ${j(18)}px) calc(100% - ${j(8)}px), 55% calc(100% - ${j(5)}px), ${j(16)}px calc(100% - ${j(9)}px), ${j(5)}px calc(50% - ${j(8)}px))`;
-};
-
 /** 八点变体：四角 + 四边中点内凹/外凸，撕纸感更强（横幅 / 大面积红斜块用） */
 export const roughOct = (seed: number, jag = 10): string => {
   const r = mulberry(seed + 0.5);
@@ -442,13 +432,6 @@ export const P5AttrGlyph = ({ id, size = 18, color = P5R.white, className, style
   </svg>
 );
 
-/** 四角星闪光（✦） */
-export const P5Sparkle = ({ size = 14, color = P5R.red, className, style }: { size?: number; color?: string; className?: string; style?: CSSProperties }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} className={className} style={style} aria-hidden>
-    <path d="M12 0 L14.6 9.4 L24 12 L14.6 14.6 L12 24 L9.4 14.6 L0 12 L9.4 9.4 Z" fill={color} />
-  </svg>
-);
-
 /** 半调网点补丁（P5 专属默认：白点低透明度洒在黑上 / 黑点洒在红上） */
 export const P5Dots = ({ className, style, dot = 1.6, gap = 9, color = '#6e6a62' }: {
   className?: string; style?: CSSProperties; dot?: number; gap?: number; color?: string;
@@ -755,42 +738,6 @@ export const P5Rough = ({ seed, jag = 6, frame = 3, face = P5R.paper, frameColor
     <span className="absolute" style={{ inset: frame, background: face, clipPath: roughQuad(seed + 0.47, Math.max(2, jag - 2)) }} />
   </span>
 );
-
-// ── 大按钮 ───────────────────────────────────────────────────────────────────
-/** P5 大按钮：红面/纸面/黑面 + 不等宽黑框 + 硬影，按下沉入影位 */
-export const P5Btn = ({ children, tone = 'red', seed = 9, onClick, disabled = false, className, bodyClassName, ariaLabel, rot = 0 }: {
-  children: ReactNode;
-  tone?: 'red' | 'paper' | 'ink';
-  seed?: number;
-  onClick?: () => void;
-  disabled?: boolean;
-  className?: string;
-  bodyClassName?: string;
-  ariaLabel?: string;
-  rot?: number;
-}) => {
-  const face = tone === 'red' ? P5R.red : tone === 'ink' ? P5R.ink : P5R.paper;
-  const fg = tone === 'paper' ? P5R.ink : P5R.white;
-  return (
-    <motion.button
-      type="button"
-      whileTap={disabled ? undefined : { x: 3, y: 4 }}
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={ariaLabel}
-      className={`relative cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)] focus-visible:ring-offset-2 ${className ?? ''}`}
-      style={{ rotate: rot }}
-    >
-      <span aria-hidden className="pointer-events-none absolute inset-0" style={{ transform: 'translate(4px, 5px)', background: P5R.ink, clipPath: roughQuad(seed + 0.13, 7) }} />
-      <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: P5R.paper, clipPath: roughQuad(seed + 0.29, 6) }} />
-      <span aria-hidden className="pointer-events-none absolute inset-[2.5px]" style={{ background: P5R.ink, clipPath: roughQuad(seed + 0.41, 5) }} />
-      <span aria-hidden className="pointer-events-none absolute inset-[5.5px]" style={{ background: face, clipPath: roughQuad(seed + 0.57, 4) }} />
-      <span className={`relative flex items-center justify-center gap-2 px-6 py-3 text-[17px] font-black tracking-wider ${bodyClassName ?? ''}`} style={{ color: fg, fontFamily: P5_TITLE_FONT }}>
-        {children}
-      </span>
-    </motion.button>
-  );
-};
 
 // ── 页面壳 ───────────────────────────────────────────────────────────────────
 /** 红斜块装饰件（舞台/区块通用）：确定性撕边多边形 */

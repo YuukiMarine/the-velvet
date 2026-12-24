@@ -485,7 +485,7 @@ const NavTab = ({ item, active, onSelect, p3 = false, p5 = false }: { item: NavI
       }`}
     >
       {active && (
-        // 约束（同 SegmentTabs 已验证做法）：layout 动画期间 Framer 的 projection
+        // 约束：layout 动画期间 Framer 的 projection
         // 独占本元素 transform——静态 skew 直接写在 layoutId 元素上会被覆盖，
         // 必须放内层子 div；水平居中也因此只能用负 margin，不能用 -translate-x-1/2
         p3 ? (

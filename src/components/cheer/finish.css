@@ -30,7 +30,7 @@
 .fi5-in { left: 84px; bottom: 64px; color: #fff; transform: rotate(-7deg); transform-origin: 0 100%; } .fi5-in .fi-dm { font: 400 96px/.8 "Velvet Red Slab", sans-serif; -webkit-text-stroke: 12px #000; paint-order: stroke fill; } .fi5-in p { padding: 5px 16px 6px; background: #000; box-shadow: 0 0 0 3px #fff; }
 
 .fi0-a { fill: var(--color-primary); } .fi0-b { fill: var(--vt-accent2-hex, #fff); } .fi0 .ch-art { animation: ch3-l .22s cubic-bezier(.1, .9, .3, 1) backwards; }
-[data-form="plain"].fi { background: rgba(6, 8, 16, .88); }
+[data-form="plain"].fi { background: rgba(6, 8, 16, .97); }
 .fi0-w { position: absolute; left: 0; right: 0; top: 330px; margin: 0; text-align: center; transform: rotate(-11.500deg); } .fi0-w b { display: block; color: var(--vt-on-accent-hex, #fff); font: 900 italic 62px/1 var(--font-display, system-ui), sans-serif; animation: fi3-w .16s calc(.14s + var(--i) * .07s) ease-out backwards; }
 .fi0-in { left: 0; right: 0; bottom: 128px; justify-items: center; color: #fff; } .fi0-in .fi-dm { font-size: 72px; font-weight: 900; }
 

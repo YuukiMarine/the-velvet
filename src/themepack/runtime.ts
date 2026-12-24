@@ -26,9 +26,8 @@ let sounds = new Map<string, string>();
 let tinted = new Set<string>();
 let faces: FontFace[] = [];
 let blobs: string[] = [];
-let version = 0;
 const listeners = new Set<() => void>();
-const emit = () => { version++; listeners.forEach((fn) => fn()); };
+const emit = () => listeners.forEach((fn) => fn());
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 
 /** store 登记：包换上 / 停用时重画皮肤（该按哪套画，问 packTheme） */
@@ -68,7 +67,6 @@ export const usePackImage = (slot: string): string | null => {
   const read = () => packImage(slot);
   return useSyncExternalStore(subscribe, read, read);
 };
-export const usePackVersion = (): number => useSyncExternalStore(subscribe, () => version, () => 0);
 export const usePackTrial = (): { prev: string | null; until: number } | null => useSyncExternalStore(subscribe, () => trial, () => null);
 
 const toBytes = (dataUrl: string): { mime: string; bytes: Uint8Array } => {

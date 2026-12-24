@@ -3,7 +3,7 @@
  * 挂在 App 顶层，由 cloudSocial.orgCelebrations 排队驱动，一次一张；有弹层开着就先等它关掉。
  * 用户拍板：作战达成不放总攻击过场，只弹这一张。
  */
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Cheer } from '@/components/cheer/Cheer';
 import { copyText, useT } from '@/i18n/core';
 import { copyFill } from '@/i18n/source';
@@ -12,7 +12,11 @@ import { useAnyOverlayOpen } from '@/ui/overlayPause';
 import { triggerSuccessFeedback } from '@/utils/feedback';
 import { OP_KIND_LABEL } from '@/utils/orgOps';
 
-const list = (xs: (string | false)[], none = '') => xs.filter(Boolean).join(' · ') || none;
+/** 几件事排在一行，用「·」隔开：只在点后面折行，不把一件事拆成两半 */
+const list = (xs: (string | false)[], none = ''): ReactNode => {
+  const on = xs.filter(Boolean);
+  return on.length ? <>{on.map((x, i) => <Fragment key={i}>{i > 0 && ' '}<em className="inline-block not-italic">{x}{i < on.length - 1 && ' ·'}</em></Fragment>)}</> : none;
+};
 
 export const OrgCelebrationCutIn = () => {
   const head = useCloudSocialStore((s) => s.orgCelebrations[0]), shift = useCloudSocialStore((s) => s.shiftOrgCelebration), t = useT(), overlay = useAnyOverlayOpen();

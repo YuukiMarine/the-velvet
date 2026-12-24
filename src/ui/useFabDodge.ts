@@ -21,6 +21,8 @@ const MAX_SHIFT = 200;
 const SELECTOR = '[data-fab-avoid]', SHY = '[data-fab-shy]';
 /** 停下来以后：往下最多贴到底栏上沿留这么多，往上最多挪这么高；这么久没动静才算停下来 */
 const FOOT = 8, SHY_UP = 84, IDLE_MS = 170;
+/** 停下来那次量的时候，列表的进场动画可能还没放完，字还没落到位：再等一会儿补量一次 */
+const LATE_MS = 900;
 
 interface Box { left: number; right: number; top: number; bottom: number }
 /** 「+」的轮廓：从上到下 [高度, 从正中往两边各伸出多远]，都按整颗的高和宽算（0.5 = 伸到边） */
@@ -113,7 +115,7 @@ export function useFabDodge(shape: FabShape = SQUARE, enabled = true): { ref: Re
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(() => measure(false));
       window.clearTimeout(still);
-      still = window.setTimeout(() => measure(true), IDLE_MS);
+      still = window.setTimeout(() => { measure(true); still = window.setTimeout(() => measure(true), LATE_MS - IDLE_MS); }, IDLE_MS);
     };
 
     window.addEventListener('scroll', schedule, { capture: true, passive: true });

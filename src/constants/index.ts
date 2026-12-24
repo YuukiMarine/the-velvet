@@ -50,15 +50,6 @@ export const LEVEL_PRESETS = {
  */
 export const DEFAULT_LEVEL_THRESHOLDS: number[] = [...LEVEL_PRESETS.easy.base];
 
-/** 属性主色 — 与 Statistics 页保持一致，供雷达图、Shadow 染色、UI 标识复用 */
-export const ATTR_COLORS: Record<AttributeId, string> = {
-  knowledge: '#3B82F6', // 蓝
-  guts:      '#EF4444', // 红
-  dexterity: '#10B981', // 绿
-  kindness:  '#F59E0B', // 琥珀
-  charm:     '#8B5CF6', // 紫
-};
-
 /** Shadow 按弱点属性染色时使用的一组派生色（眼睛/发光/glitch），更深的主题以保留"阴影"质感 */
 export const SHADOW_ACCENT_BY_WEAKNESS: Record<AttributeId, { eye: string; glow: string; glitch: string }> = {
   knowledge: { eye: '#60A5FA', glow: 'rgba(59,130,246,0.55)',  glitch: 'rgba(96,165,250,0.65)' },

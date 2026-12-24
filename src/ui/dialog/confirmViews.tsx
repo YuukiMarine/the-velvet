@@ -219,5 +219,6 @@ export const ConfirmPlain = (v: ConfirmViewProps) => {
 export const Choices = ({ options, busy, first }: { options: DialogOption[]; busy?: boolean; /** 一开始亮哪条（几条不分主次时给 0） */ first?: number }) => {
   const ch = useUiChannel(), bold = useBoldness();
   const Opts = { p3: OptsP3, p4: OptsP4, p5: OptsP5, neutral: OptsPlain }[ch];
-  return <div className={`cx ${ch === 'neutral' ? '' : `c${ch[1]}`}`} data-still={bold ? undefined : ''}><Opts options={options} busy={busy} first={first} /></div>;
+  // 换了一组选项就重新来过：不带 key 的话，亮着的那条会留在上一组的位置
+  return <div className={`cx ${ch === 'neutral' ? '' : `c${ch[1]}`}`} data-still={bold ? undefined : ''}><Opts key={options.map((o) => o.label).join('|')} options={options} busy={busy} first={first} /></div>;
 };

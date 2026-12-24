@@ -5,7 +5,7 @@
  * playHeavyTransition(midpoint)——演出幕布铺满时执行 midpoint（此刻切路由，
  * 切换瞬间被幕布遮住），随后幕布按频道语言离场揭示新页。
  *
- * 「轻转场」不走本调度器：页面容器直接消费 channelMotion(ch).panelIn（P9 逐页接）。
+ * 「轻转场」不走本调度器：由页面自己的进场动画负责。
  *
  * 设计要点：
  *   - 模块级单例 + 订阅：TransitionLayer（App 顶层挂载）订阅请求并负责演出；

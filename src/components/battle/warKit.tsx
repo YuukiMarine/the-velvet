@@ -7,10 +7,6 @@
  */
 import { CSSProperties } from 'react';
 
-// ── 斜切基元 ────────────────────────────────────────────────
-/** 平行四边形斜切（左上/右下切角），px 为水平切入量 */
-export const slantPoly = (px = 8) => `polygon(${px}px 0, 100% 0, calc(100% - ${px}px) 100%, 0 100%)`;
-
 /** 区层色温（⑩）：等级 → 主色/辅色/背景端色 */
 export const STRATUM_PALETTE: Record<number, { accent: string; accentRgb: string; deep: string; mist: string }> = {
   1: { accent: '#9fc0ff', accentRgb: '159,192,255', deep: '#0a1030', mist: 'rgba(159,192,255,0.08)' },

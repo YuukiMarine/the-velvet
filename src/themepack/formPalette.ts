@@ -109,7 +109,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--p3nav-slab': 'linear-gradient(180deg, rgba(var(--p3r-cyan-rgb,53,209,232),0.28) 0%, rgba(127,216,238,0.5) 100%)',
       '--p3r-bg': '#eef5f9',
       '--p3r-blue': '#1b57ff',
-      '--p3r-blue-deep': '#0a3bd6',
+      '--p3r-blue-deep': '#3c69c9',
       '--p3r-blue-rgb': '27,87,255',
       '--p3r-chip': '#e6eff6',
       '--p3r-cyan': '#35d1e8',

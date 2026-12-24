@@ -147,4 +147,6 @@
   .vs .hu.hu:not([data-in]) { height: 172px; }
   .vs .hu.hu:not([data-in]) .hu-pic { right: -6px; transform: scale(.76); transform-origin: 100% 0; }
   .vs .hu.hu:not([data-in]) .hu-nm { top: 12px; } .vs .hu.hu:not([data-in]) .hu-wk { top: 48px; } .vs .hu.hu:not([data-in]) .hu-no { bottom: 30px; } .vs .hu.hu:not([data-in]) .hu-no b { font-size: 28px; }
+  /* 伤害数字挪到上半截：下面那块 COMBO 牌和血量都得看得见 */
+  .vs .hu.hu:not([data-in]) .hu-dm { top: 28px; right: 26px; font-size: 44px; } .vs .hu.hu:not([data-in]) .hu-dm small { font-size: 20px; } .vs .hu.hu:not([data-in]) .hu-co { bottom: 34px; scale: .82; transform-origin: 100% 100%; }
 }
