@@ -98,7 +98,7 @@ const Connection = ({ ai, jump }: { ai: AIService; jump: boolean }) => {
 const Tier = ({ id, label, desc, now, typed, hint, onType, onPick, children }: {
   id: string; label: string; desc: ReactNode; now: string; typed?: string; hint: string; onType: (v: string) => void; onPick: () => void; children?: ReactNode;
 }) => (
-  <Row id={id} label={label} desc={desc} onClick={onPick} control={<LinkValue>{now}</LinkValue>}>
+  <Row id={id} label={label} desc={desc} onClick={onPick} attrs={{ 'data-grow': '' }} control={<LinkValue>{now}</LinkValue>}>
     <div className="cg-stack"><BufferedTextInput value={typed ?? ''} onCommit={onType} placeholder={hint} aria-label={`手写${label}的模型名`} className={inputClass()} />{children}</div>
   </Row>
 );
@@ -134,21 +134,21 @@ const Tiers = ({ ai }: { ai: AIService }) => {
           </Row>
           <Tier id="aiFast" label="快速响应" desc={`记账解析、每日塔罗、活动打分、成长总结等批量任务走这档：要快、便宜够用。跑在当前连接（${at.label}）上。`}
             now={settings.summaryModel?.trim() ? effectiveModelName(settings.summaryModel) : provider === 'custom' ? '还没选（必填）' : at.defaultModel}
-            typed={settings.summaryModel} hint={provider === 'custom' ? '模型名（必填）：测通后点上面挑，或直接手填' : `留空 = 默认（${at.defaultModel}）`} onType={ai.setFastModel} onPick={pick('fast')} />
+            typed={settings.summaryModel} hint={provider === 'custom' ? '必填：点上面挑，或手写模型名' : `留空 = 默认（${at.defaultModel}）`} onType={ai.setFastModel} onPick={pick('fast')} />
           <Row id="tarotDailyDeliberate" label="每日塔罗改走深思熟虑" desc="每天一次，多等几秒换更贴的解读；深思熟虑没配时自动退回快速响应。" control={<Toggle checked={!!settings.tarotDailyDeliberate} onChange={(v) => updateSettings({ tarotDailyDeliberate: v })} aria-label="每日塔罗改走深思熟虑" />} />
           <Row id="summaryDeliberate" label="成长总结改走深思熟虑" desc="周报月报一期一封，多等一两分钟换更贴的信；它在后台写，关掉页面也不会断。" control={<Toggle checked={!!settings.summaryDeliberate} onChange={(v) => updateSettings({ summaryDeliberate: v })} aria-label="成长总结改走深思熟虑" />} />
           <Tier id="aiDeliberate" label="深思熟虑" desc="助手对话、中长期占卜，以及逆影战场的生成（召唤 Persona、区层 / 伪神 / 满月心魔显形）走这档：值得等的深答案，可跨服务商选更强的模型（用那家已存的 Key 直连）。留空跟随快速响应。"
-            now={settings.navigatorModel?.trim() ? settings.navigatorModel : '跟随快速响应'} typed={settings.navigatorModel} hint={`留空 = 跟随快速响应（${fast}）`} onType={(v) => updateSettings({ navigatorModel: v || undefined })} onPick={pick('deliberate')}>
+            now={settings.navigatorModel?.trim() ? settings.navigatorModel : '跟随快速响应'} typed={settings.navigatorModel} hint="留空 = 跟随快速响应" onType={(v) => updateSettings({ navigatorModel: v || undefined })} onPick={pick('deliberate')}>
             {/* 跨平台时写清楚到底调的是哪家，免得「以为在用 A 其实在用 B」 */}
             <Say>实际调用：{settings.navigatorModel
               ? `${from(settings.navigatorProvider, settings.navigatorModel)}${settings.navigatorProvider && !settings.aiProfiles?.[settings.navigatorProvider]?.key?.trim() ? '（该家没存 Key，已临时回落快速响应）' : ''}`
               : `跟随快速响应（${at.label} · ${fast}）`}</Say>
           </Tier>
           {/* 没配就是没配，不回落文本模型：发图过去只会报错 */}
-          <Tier id="aiVision" label="视觉" desc="拍小票记账等看图任务走这档。没配也能用：记账会退到本机离线识字（需原生 App），再不行就手输。图片只发给你自己配的服务商。"
-            now={settings.visionModel?.trim() ? from(settings.visionProvider, settings.visionModel) : '未启用'} typed={settings.visionModel} hint="留空 = 不启用（如 deepseek-flash / qwen-vl-plus / gpt-6-luna）" onType={(v) => updateSettings({ visionModel: v || undefined })} onPick={pick('vision')} />
+          <Tier id="aiVision" label="视觉" desc="拍小票记账等看图任务走这档。没配也能用：记账会退到本机离线识字（需原生 App），再不行就手输。图片只发给你自己配的服务商。模型名如 deepseek-flash / qwen-vl-plus / gpt-6-luna。"
+            now={settings.visionModel?.trim() ? from(settings.visionProvider, settings.visionModel) : '未启用'} typed={settings.visionModel} hint="留空 = 不启用（如 qwen-vl-plus）" onType={(v) => updateSettings({ visionModel: v || undefined })} onPick={pick('vision')} />
           <Tier id="aiAudio" label="听觉" desc="配好后助手输入栏出现话筒：按住说话、松手转成文字填进输入框（发不发你决定）。走 /audio/transcriptions 端点，模型名如 whisper-1 / SenseVoiceSmall / qwen3-asr-flash。不配也没关系：输入法自带的语音键一直都能用。"
-            now={settings.audioModel?.trim() ? from(settings.audioProvider, settings.audioModel) : '未启用'} typed={settings.audioModel} hint="留空 = 不启用（如 whisper-1 / qwen3-asr-flash）" onType={(v) => updateSettings({ audioModel: v || undefined })} onPick={pick('audio')} />
+            now={settings.audioModel?.trim() ? from(settings.audioProvider, settings.audioModel) : '未启用'} typed={settings.audioModel} hint="留空 = 不启用（如 whisper-1）" onType={(v) => updateSettings({ audioModel: v || undefined })} onPick={pick('audio')} />
         </>
       )}
     </Card>

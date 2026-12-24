@@ -62,7 +62,7 @@ const useImeDraft = (value: string, onCommit: (v: string) => void, live: boolean
 export const AttributeNameField = ({ id, color, defaultLabel, value, onCommit, index }: { id: AttributeId; color: string; defaultLabel: string; value: string; onCommit: (v: string) => void; index: number }) => (
   <label className="cg-attr" style={{ '--hue': color, '--i': index } as CSSProperties}>
     <i aria-hidden className="cg-bg" />
-    <i aria-hidden className="cg-attr-w">{id}</i>
+    <i aria-hidden className="cg-attr-w">0{index + 1}</i>
     <span aria-hidden className="cg-attr-i"><P5AttrGlyph id={id} size={24} color="currentColor" /></span>
     <span className="cg-attr-t"><em>{id}</em><small>默认「{defaultLabel}」</small></span>
     <Input type="text" {...useImeDraft(value, onCommit, true)} placeholder={defaultLabel} aria-label={`${defaultLabel}的名称`} />

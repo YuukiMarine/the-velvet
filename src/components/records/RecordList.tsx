@@ -43,22 +43,23 @@ export const RecordList = ({ list, all, filtering, onMenu, onImage, onReset, onA
     return () => window.clearTimeout(timer);
   }, [jump, endJump]);
 
-  // 翻到底停一会儿，接着开下一个月；中途往回翻就算了
+  // 翻到底停一会儿，接着开下一个月；中途往回翻就算了。窗口自己不滚，滚的是 #root
   const [due, setDue] = useState(false), nextKey = next?.key, armed = useRef(true);
   const openNext = useCallback(() => { setDue(false); if (nextKey) setMonths((v) => ({ ...v, [nextKey]: true })); }, [nextKey]);
   useEffect(() => {
+    const page = document.getElementById('root');
     armed.current = true;
-    if (!nextKey) return;
+    if (!nextKey || !page) return;
     let timer = 0;
     const onScroll = () => {
-      const bottom = window.innerHeight + window.scrollY >= document.body.scrollHeight - 32;
+      const bottom = page.scrollTop + page.clientHeight >= page.scrollHeight - 32;
       if (!bottom) { window.clearTimeout(timer); timer = 0; armed.current = true; setDue(false); return; }
       if (!armed.current) return;
       armed.current = false; setDue(true);
       timer = window.setTimeout(openNext, LINGER);
     };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => { window.removeEventListener('scroll', onScroll); window.clearTimeout(timer); };
+    page.addEventListener('scroll', onScroll, { passive: true });
+    return () => { page.removeEventListener('scroll', onScroll); window.clearTimeout(timer); };
   }, [nextKey, openNext]);
 
   if (!list.length) {
@@ -90,7 +91,7 @@ export const RecordList = ({ list, all, filtering, onMenu, onImage, onReset, onA
           ))}
         </section>
       ))}
-      {next && <button type="button" className="rc-next" data-due={due || undefined} onClick={openNext}><span>{t('record.more', { month: next.y === now.getFullYear() ? t('record.month', { m: next.m }) : t('record.cal.month', { y: next.y, m: next.m }) })}</span></button>}
+      {next && <button type="button" className="rc-next" data-fab-avoid="" data-due={due || undefined} onClick={openNext}><span>{t('record.more', { month: next.y === now.getFullYear() ? t('record.month', { m: next.m }) : t('record.cal.month', { y: next.y, m: next.m }) })}</span></button>}
     </RecordBoard>
   );
 };

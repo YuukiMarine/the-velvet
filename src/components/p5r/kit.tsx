@@ -19,7 +19,8 @@ import { motion } from 'motion/react';
 import { useBoldness } from '@/utils/boldness';
 import { useAppStore } from '@/store';
 import { bgAnimOn } from '@/ui/bgAnim';
-import { copyText, fitName, useCopyVersion } from '@/i18n/core';
+import { fitPx } from '@/components/cheer/fit';
+import { copyText, useCopyVersion } from '@/i18n/core';
 
 export const P5R = {
   red: 'var(--p5-red, #c00008)',      // 主红（横幅 / 选中 / 大按钮）
@@ -496,10 +497,11 @@ export const P5Collage = ({ tiles, size = 52, gap = 5, className, delay = 0 }: {
 }) => {
   const anim = useBoldness();
   useCopyVersion();
-  // 主题包把这个词改了：字数多半对不上，沿用原来几块的配色和歪法往下轮，字多就缩一点
+  // 主题包把这个词改了：字数多半对不上，沿用原来几块的配色和歪法往下轮，字多就缩一点，整排还是原来那么宽
   const word = tiles.map((t) => t.ch).join(''), shown = copyText(word);
   if (shown !== word) {
-    size *= fitName(shown, word);
+    const n = Array.from(shown).length, wide = tiles.length * size * 1.24 + (tiles.length - 1) * gap;
+    size = Math.min(size, (wide - (n - 1) * gap) / (n * 1.24));
     tiles = Array.from(shown).map((ch, i) => ({ ...tiles[i % tiles.length], ch }));
   }
   return (
@@ -618,8 +620,10 @@ export const P5CollageTitle = ({ text, size = 30, star = true, className }: {
 };
 
 /** 拼贴标题下的黑条副标（「TAKE BACK ☆」式）：黑底 + 分色词 + 白圈硬影 + 微旋转 */
-export const P5SubBar = ({ segs, star = true, rot = -1.6, className }: {
+export const P5SubBar = ({ segs, star = true, rot = -1.6, max, className }: {
   segs: Array<{ t: string; c?: string }>;
+  /** 字最多排这么宽，再长就缩字号：主题包可能给一个很长的英文名 */
+  max?: number;
   star?: boolean;
   rot?: number;
   className?: string;
@@ -633,7 +637,7 @@ export const P5SubBar = ({ segs, star = true, rot = -1.6, className }: {
     }}
   >
     {segs.map((s, i) => (
-      <span key={i} className="text-[17px] font-black leading-none tracking-[0.14em]" style={{ color: s.c ?? P5R.white, fontFamily: P5_TITLE_FONT }}>
+      <span key={i} className="font-black leading-none tracking-[0.14em]" style={{ fontSize: max ? fitPx(segs.map((x) => x.t).join(' '), max, 17, 0.8) : 17, color: s.c ?? P5R.white, fontFamily: P5_TITLE_FONT }}>
         {s.t}
       </span>
     ))}

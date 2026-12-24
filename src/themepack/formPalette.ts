@@ -4213,6 +4213,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
   ],
   p5: [
     { at: '', dark: false, vars: {
+      '--nav-rise': '16px',
       '--color-battle-rgb': '192 0 8',
       '--color-battle-bright-rgb': '212 0 16',
       '--color-battle-indigo-rgb': '142 0 0',

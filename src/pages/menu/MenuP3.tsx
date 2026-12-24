@@ -8,7 +8,7 @@
  * 9:16 改的：队员栏只留自己、并到右上角；词列从中间挪到右边；蝴蝶沉在竖排大字的下面那块空白里，字、蝶、词列各占各的地方；入口名写在大字右侧。
  */
 import type { CSSProperties } from 'react';
-import { wordEm } from '@/components/cheer/fit';
+import { fitPx, wordEm } from '@/components/cheer/fit';
 import { Butterfly } from '@/components/hero/Butterfly';
 import { usePackImage } from '@/themepack/runtime';
 import { Sea } from '@/components/p3r/Sea';
@@ -55,11 +55,13 @@ export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live, under
           const [x, rot, tone] = ROWS[i % ROWS.length], on = i === at, em = wordEm(e.word.toUpperCase(), -0.055);
           // 选中的往左收一点，长词按宽度压字号：词尾和名牌都留在屏幕里
           const left = on ? Math.min(x, 2) : x, size = Math.floor(Math.min(on ? 70 : 45, (on ? 260 - left : 180 - left) / em));
+          // 旁边的中文名排在词尾后面；主题包换了长名字就缩一点，不伸出屏幕
+          const room = 240 - left - size * em, name = fitPx(e.name + (e.badge ? '00' : ''), room, 14.5);
           return (
             <button
               key={e.key} ref={e.ref} type="button" data-menu-key={e.key} aria-current={on ? 'true' : undefined} aria-label={e.name}
               className="m3-row" data-tone={tone} data-on={on ? '' : undefined}
-              style={{ '--x': left, '--r': `${rot}deg`, '--s': size, '--i': entries.length - 1 - i } as CSSProperties}
+              style={{ '--x': left, '--r': `${rot}deg`, '--s': size, '--n': on ? undefined : Math.max(10, name), '--i': entries.length - 1 - i } as CSSProperties}
               onClick={(ev) => { if (ev.detail === 0) onKey(e); }}
             >
               <span className="m3-in">

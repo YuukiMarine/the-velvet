@@ -8,9 +8,11 @@ import { CameraIcon, ImageIcon } from '@/components/settingsIcons';
 import { Stepper } from '@/components/Stepper';
 import { WishMountPicker } from '@/components/wish/WishMountPicker';
 import { t } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 import { useAppStore } from '@/store';
 import type { AttributeId } from '@/types';
-import { AltButton, Chips, Field, FormError, FormNote, Shots } from '@/ui/dialog/parts';
+import { AltButton, Chips, Field, FormError, FormNote, FormTold, Shots } from '@/ui/dialog/parts';
+import type { Told } from '@/ui/dialog/parts';
 import { addActivityImages, MAX_IMAGES_PER_ACTIVITY, prepareActivityImage } from '@/utils/activityImages';
 import type { PreparedImage } from '@/utils/activityImages';
 import { getVisionAIConfig } from '@/utils/aiClient';
@@ -33,40 +35,40 @@ export const RecordSheet = ({ open, backdate, onClose, onSaved }: { open: boolea
   useEffect(() => { if (open) prefetchWeather(weatherConfigOf(useAppStore.getState().settings)); }, [open]);
 
   // ── 配图。每次保存 / 清空换一代，还在压的图回来时对不上代就丢掉，不会挂到下一条上 ──
-  const [images, setImages] = useState<PreparedImage[]>([]), [imgBusy, setImgBusy] = useState(false), [imgHint, setImgHint] = useState('');
+  const [images, setImages] = useState<PreparedImage[]>([]), [imgBusy, setImgBusy] = useState(false), [imgTold, setImgTold] = useState<Told | null>(null);
   const [shot, setShot] = useState<PreparedImage | null>(null), turn = useRef(0), pickImages = useRef<HTMLInputElement>(null), room = MAX_IMAGES_PER_ACTIVITY - images.length;
-  const dropImages = () => { turn.current += 1; setImages([]); setShot(null); setImgHint(''); };
+  const dropImages = () => { turn.current += 1; setImages([]); setShot(null); setImgTold(null); };
   const attach = async (files: File[]) => {
     if (!files.length || imgBusy) return;
-    setImgBusy(true); setImgHint('');
+    setImgBusy(true); setImgTold(null);
     const mine = turn.current;
     try {
       const take = files.slice(0, Math.max(0, room)), done: PreparedImage[] = [];
       for (const f of take) done.push(await prepareActivityImage(f));
       if (mine !== turn.current) return;
       setImages((v) => [...v, ...done].slice(0, MAX_IMAGES_PER_ACTIVITY));
-      if (files.length > take.length) setImgHint(`一条记录最多 ${MAX_IMAGES_PER_ACTIVITY} 张，多出的没有加`);
+      if (files.length > take.length) setImgTold({ kind: 'info', text: copyFill('一条记录最多 {0} 张，多出的没有加', MAX_IMAGES_PER_ACTIVITY) });
     } catch (e) {
-      setImgHint(e instanceof Error ? e.message : '图片处理失败');
+      setImgTold({ kind: 'bad', text: e instanceof Error ? e.message : '图片处理失败' });
     } finally { setImgBusy(false); }
   };
 
   // ── 读图代打字（配了看图的模型才有）：运动、背单词、读书 App 的截图读成一句话。读出好几条就列出来挑 ──
   const vision = !!getVisionAIConfig(settings), pickShot = useRef<HTMLInputElement>(null);
-  const [reading, setReading] = useState(false), [readHint, setReadHint] = useState(''), [found, setFound] = useState<ActivityIntakeItem[]>([]);
+  const [reading, setReading] = useState(false), [readTold, setReadTold] = useState<Told | null>(null), [found, setFound] = useState<ActivityIntakeItem[]>([]);
   const append = (s: string) => setText((v) => (v.trim() ? `${v.trim()}；${s}` : s));
   const read = async (f: File) => {
     if (reading) return;
-    setReading(true); setReadHint(''); setFound([]);
+    setReading(true); setReadTold(null); setImgTold(null); setFound([]);
     try {
       const url = await downscaleDataUrl(await readAsDataUrl(f)), mine = turn.current;
       void prepareActivityImage(f).then((x) => { if (mine === turn.current) setShot(x); }).catch(() => setShot(null));
       const items = await extractActivitiesFromImage(url, settings, names);
-      if (!items.length) setReadHint('这张截图里没读出可入档的事，换一张试试');
-      else if (items.length === 1) { append(items[0].text); setReadHint('已经填进去了，点「分析关键词」算点数'); }
+      if (!items.length) setReadTold({ kind: 'info', text: '这张截图里没读出可入档的事，换一张试试' });
+      else if (items.length === 1) { append(items[0].text); setReadTold({ kind: 'ok', text: '已经填进去了，点「分析关键词」算点数' }); }
       else setFound(items);
     } catch (e) {
-      setReadHint(e instanceof Error ? e.message : '解析失败，稍后再试');
+      setReadTold({ kind: 'bad', text: e instanceof Error ? e.message : '解析失败，稍后再试' });
     } finally { setReading(false); }
   };
 
@@ -95,14 +97,14 @@ export const RecordSheet = ({ open, backdate, onClose, onSaved }: { open: boolea
   const close = () => { onClose(); setScored(false); dropImages(); };
   const save = async () => {
     if (!text.trim() || saving) return;
-    if (imgBusy) { setImgHint('图片还在处理，稍等一下再保存'); return; }
+    if (imgBusy) { setImgTold({ kind: 'info', text: '图片还在处理，稍等一下再保存' }); return; }
     setSaving(true);
     try {
       // 补录：时间落在那天中午，免得时区一偏掉到前后一天
       const r = await useAppStore.getState().addActivity(text, points, 'local', { important: star, date: backdate ? new Date(`${backdate}T12:00:00`) : undefined, wishId: wish });
       if (images.length) await addActivityImages(r.activityId, images).catch((e) => console.warn('[activities] attach images failed', e));
       onSaved({ description: text, points, important: star, hint: r.unlockHints });
-      dropImages(); setText(''); setScored(false); setPoints(ZERO); setStar(false); setWish(undefined); setAiError(''); setAiWhy(''); setReadHint(''); setFound([]);
+      dropImages(); setText(''); setScored(false); setPoints(ZERO); setStar(false); setWish(undefined); setAiError(''); setAiWhy(''); setReadTold(null); setFound([]);
     } finally { setSaving(false); }
   };
   const [, bm, bd] = backdate?.split('-').map(Number) ?? [];
@@ -121,7 +123,7 @@ export const RecordSheet = ({ open, backdate, onClose, onSaved }: { open: boolea
       <div className="relative">
         <textarea
           value={text} onChange={(e) => setText(e.target.value)} rows={4} autoFocus aria-label="做了什么" placeholder="描述你刚才做了什么..."
-          className="with-toolbar w-full resize-none rounded-2xl border border-gray-200 px-4 pb-12 pt-3 text-sm focus:border-primary focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+          className="with-toolbar block w-full resize-none rounded-2xl border border-gray-200 px-4 pb-12 pt-3 text-sm focus:border-primary focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
         />
         <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 flex flex-wrap items-center gap-1.5 [&>*]:pointer-events-auto">
           {vision && <AttachChip icon={<CameraIcon className="h-4 w-4" />} label={reading ? '正在读图…' : '读图代打字'} disabled={reading} onClick={() => pickShot.current?.click()} />}
@@ -136,7 +138,7 @@ export const RecordSheet = ({ open, backdate, onClose, onSaved }: { open: boolea
         {images.length > 0 && (
           <Shots pics={images.map((x, i) => ({ id: String(i), src: x.thumbDataUrl }))} onDrop={(i) => setImages((v) => v.filter((_, k) => k !== i))} />
         )}
-        {(imgHint || readHint) && <FormNote>{imgHint || readHint}</FormNote>}
+        <FormTold told={imgTold ?? readTold} />
         {shot && room > 0 && !images.includes(shot) && <AltButton className="vf-sm" onClick={() => setImages((v) => [...v, shot].slice(0, MAX_IMAGES_PER_ACTIVITY))}>顺便把这张截图附上</AltButton>}
         {found.length > 0 && (
           <Field label="读出了几条，点一下加进去" group>
@@ -157,7 +159,7 @@ export const RecordSheet = ({ open, backdate, onClose, onSaved }: { open: boolea
             <WishMountPicker value={wish} onChange={setWish} />
           </>
         )}
-        {backdate && <FormNote>{t('record.back.note')}</FormNote>}
+        {backdate && <FormNote info>{t('record.back.note')}</FormNote>}
       </div>
     </SheetModal>
   );

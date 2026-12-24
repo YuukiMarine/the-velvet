@@ -17,6 +17,7 @@ import {
 } from '@/utils/trial';
 import type { TrialResult } from '@/utils/trialRun';
 import { noteToTodo, useTrialNotes } from '@/utils/trialNotes';
+import { Ol } from './FocusView';
 import { RoundMarks, Stars } from './art';
 import { PassHero } from './scenes';
 import { gainedList, leaveText, whatOf, type Names, type Skin } from './shared';
@@ -155,7 +156,7 @@ export function PassView({ result: r, skin, names, seriesResting, onClose, onRes
           <PassHero skin={skin} passed={r.passed} f={f} />
         </div>
         <div className={cx('trp-ttl', skin === 'p3' && 'lk-s', !r.passed && 'dimmed')} role="heading" aria-level={1} aria-label={title}>
-          {skin === 'p4' ? <span className="trs-ol" data-t={title}>{title}</span>
+          {skin === 'p4' ? <Ol t={title} />
             : skin === 'p5' ? title.split('').map((ch, i) => <i key={i} aria-hidden style={{ background: ['#000000', '#f8f8f6', '#000000', '#f8f8f6'][i], color: ['#f8f8f6', '#000000', '#ffffff', 'var(--k5-red)'][i], transform: `rotate(${[-5, 3, -3, 5][i]}deg) translateY(${[0, 6, -2, 5][i]}px)`, '--i': i } as CSSProperties}>{ch}</i>)
               : <b>{title}</b>}
         </div>

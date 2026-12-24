@@ -52,21 +52,24 @@ const useReveal = (children: ReactNode) => {
   useEffect(() => { if (text) ref.current?.scrollIntoView({ block: 'nearest' }); }, [text]);
   return ref;
 };
-/** 没成：报错条 */
 /** 一段的开头：段名、可选的小标、右边一句小字 */
 export const PartHead = ({ label, note, children }: { label: ReactNode; note?: ReactNode; children?: ReactNode }) => (
   <header className="vf-part"><h4 className="vf-l">{label}</h4>{children}{note != null && <small>{note}</small>}</header>
 );
 
+/** 没成：报错条 */
 export const FormError = ({ children }: { children?: ReactNode }) => {
   const ref = useReveal(children);
   return children ? <p ref={ref} role="alert" className="vf-err">{typeof children === 'string' ? copyText(children) : children}</p> : null;
 };
-/** 成了：一句回话，不抢眼 */
-export const FormNote = ({ children }: { children?: ReactNode }) => {
+/** 一句回话，不抢眼：成了打勾，只是说明一下的（info）打叹号 */
+export const FormNote = ({ info = false, children }: { info?: boolean; children?: ReactNode }) => {
   const ref = useReveal(children);
-  return children ? <p ref={ref} role="status" className="vf-note">{typeof children === 'string' ? copyText(children) : children}</p> : null;
+  return children ? <p ref={ref} role="status" className="vf-note" data-info={info || undefined}>{typeof children === 'string' ? copyText(children) : children}</p> : null;
 };
+/** 同一个地方会说三种话：成了、说明一下、没成。别拿一个字符串全塞进 FormNote，报错前面会打出一个勾 */
+export interface Told { kind: 'ok' | 'info' | 'bad'; text: string }
+export const FormTold = ({ told }: { told: Told | null }) => (!told ? null : told.kind === 'bad' ? <FormError>{told.text}</FormError> : <FormNote info={told.kind === 'info'}>{told.text}</FormNote>);
 
 /** 放进 SheetModal 的 footer：左取消、右主操作 */
 export const SheetActions = ({ ok, onOk, onCancel, cancel, busy = false, disabled = false, danger = false }: {

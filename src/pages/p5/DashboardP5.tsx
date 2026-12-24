@@ -530,7 +530,7 @@ export const DashboardP5 = () => {
                 ]}
               />
               <div className="mt-3 pl-6">
-                <P5SubBar segs={latinName().split(' ').map((w, i) => ({ t: w, c: i ? P5R.white : P5R.red }))} />
+                <P5SubBar max={200} segs={latinName().split(' ').map((w, i) => ({ t: w, c: i ? P5R.white : P5R.red }))} />
               </div>
               {/* 问候：白纸条黑字，贴在标题下面 */}
               <p className="ml-3 mt-2.5 inline-block max-w-[262px] -rotate-1 px-3 py-1.5 text-[14px] font-black leading-tight" style={{ background: P5R.paper, color: P5R.ink, clipPath: roughQuad(77, 3) }}>{note}</p>

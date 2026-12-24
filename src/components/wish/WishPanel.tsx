@@ -8,8 +8,10 @@ import { SheetModal } from '@/components/SheetModal';
 import { QuestAct, QuestEmpty, QuestList, QuestRow } from '@/components/todo/QuestRow';
 import { BufferedTextInput } from '@/components/ui/BufferedTextInput';
 import { copyText, t } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 import { useAppStore } from '@/store';
-import { AddLine, AltButton, CheckRow, Field, FormNote, Meter } from '@/ui/dialog/parts';
+import { AddLine, AltButton, CheckRow, Field, FormTold, Meter } from '@/ui/dialog/parts';
+import type { Told } from '@/ui/dialog/parts';
 import { Range } from '@/ui/components/Range';
 import { triggerLightHaptic } from '@/utils/feedback';
 
@@ -18,30 +20,30 @@ const farOf = (pct: number) => copyText(pct >= 90 ? '几乎到了' : pct >= 70 ?
 
 export const WishPanel = ({ wishId, onClose }: { /** null = 关着 */ wishId: string | null; onClose: () => void }) => {
   const found = useAppStore((s) => (wishId ? s.wishes.find((w) => w.id === wishId) : undefined)), ringOf = useAppStore((s) => s.getWishRing), auto = useAppStore((s) => s.settings.wishAutoEvaluate !== false);
-  const [aiBusy, setAiBusy] = useState(false), [evalBusy, setEvalBusy] = useState(false), [note, setNote] = useState(''), [byHand, setByHand] = useState(false), [drag, setDrag] = useState<number | null>(null);
+  const [aiBusy, setAiBusy] = useState(false), [evalBusy, setEvalBusy] = useState(false), [told, setTold] = useState<Told | null>(null), [byHand, setByHand] = useState(false), [drag, setDrag] = useState<number | null>(null);
   // 关上以后还要放完退场，内容先留着；换一个愿望就把上一个的话收掉
   const [wish, setWish] = useState(found);
-  if (found && found !== wish) { if (found.id !== wish?.id) { setNote(''); setByHand(false); setDrag(null); } setWish(found); }
+  if (found && found !== wish) { if (found.id !== wish?.id) { setTold(null); setByHand(false); setDrag(null); } setWish(found); }
   const S = useAppStore.getState, ring = wish ? ringOf(wish.id) : { pct: 0, evaluated: false, done: 0, total: 0, times: 0 }, steps = wish?.steps ?? [], nextId = steps.find((x) => !x.done)?.id, pct = drag ?? ring.pct;
 
   const split = async () => {
     if (!wish || aiBusy) return;
-    setAiBusy(true); setNote('');
+    setAiBusy(true); setTold(null);
     try {
       const list = await S().decomposeWishStepsAI(wish.id);
       for (const x of list) await S().addWishStep(wish.id, x, { source: 'ai' });
-      setNote(list.length ? `AI 拆了 ${list.length} 条，不合适的直接删` : 'AI 这次没拆出新的，手写一条也行');
-    } catch (e) { setNote(e instanceof Error ? e.message : 'AI 没接通，手写一条也行'); } finally { setAiBusy(false); }
+      setTold(list.length ? { kind: 'ok', text: copyFill('AI 拆了 {0} 条，不合适的直接删', list.length) } : { kind: 'info', text: 'AI 这次没拆出新的，手写一条也行' });
+    } catch (e) { setTold({ kind: 'bad', text: e instanceof Error ? e.message : 'AI 没接通，手写一条也行' }); } finally { setAiBusy(false); }
   };
   const evaluate = async () => {
     if (!wish || evalBusy) return;
-    setEvalBusy(true); setNote('');
+    setEvalBusy(true); setTold(null);
     try {
       // 自己来问的就允许往下调：要的是一个诚实的数，不是做完任务以后的奖励
       const r = await S().evaluateWishProgress(wish.id, { allowDecrease: true });
-      if (!r) { setNote('这个愿望已经了结了'); return; }
+      if (!r) { setTold({ kind: 'info', text: '这个愿望已经了结了' }); return; }
       triggerLightHaptic();
-      setNote(r.source === 'local' ? `按小步和记录估了个数：${r.pct}%（配好 AI 会更准）` : r.delta ? `${r.pct}%（${r.delta > 0 ? '+' : ''}${r.delta}）` : `${r.pct}%（和上次一样）`);
+      setTold({ kind: 'ok', text: r.source === 'local' ? copyFill('按小步和记录估了个数：{0}%（配好 AI 会更准）', r.pct) : r.delta ? `${r.pct}%（${r.delta > 0 ? '+' : ''}${r.delta}）` : copyFill('{0}%（和上次一样）', r.pct) });
     } finally { setEvalBusy(false); }
   };
   const setPct = () => { if (wish && drag != null) void S().setWishProgress(wish.id, drag, { source: 'manual' }).then(() => setDrag(null)); };
@@ -64,7 +66,7 @@ export const WishPanel = ({ wishId, onClose }: { /** null = 关着 */ wishId: st
               <Range min={0} max={99} value={Math.min(99, pct)} onChange={(e) => setDrag(Number(e.target.value))} onPointerUp={setPct} onKeyUp={setPct} onBlur={setPct} aria-label="愿望进度百分比" />
             </Field>
           )}
-          <FormNote>{note}</FormNote>
+          <FormTold told={told} />
           <Field label="现在走到哪了（AI 评估会读它）">
             {/* 直连 store 的中文长句：不缓冲会被输入法叠字 */}
             <BufferedTextInput value={wish.currentState ?? ''} onCommit={(v) => { const x = v.trim(); if (x !== (wish.currentState ?? '')) void S().saveWish({ ...wish, currentState: x || undefined }); }} placeholder="一句话说说现在的位置…" className="w-full px-3 py-2" />

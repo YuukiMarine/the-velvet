@@ -17,6 +17,13 @@ const P4BackFlower = ({ cx, cy, r = 10, color = '#f0b428' }: { cx: number; cy: n
 /** P4 卡背底色：原为奶油白，按用户口径换成中性灰（与黄/黑主调拉开层次） */
 const P4_FACE = '#d7d5cf';
 
+/** 牌背顶上那行英文名：两颗小星之间约 124 宽。长名字先收字距、再收字号，不压星、不出牌 */
+const latinFit = (size: number, gap: number): { fontSize: number; letterSpacing: number } => {
+  const n = Math.max(1, latinName().length), room = 124, w = 0.66;
+  const letterSpacing = Math.max(0.4, Math.min(gap, room / n - size * w));
+  return { fontSize: Math.min(size, Math.round((room / n - letterSpacing) / w * 10) / 10), letterSpacing: Math.round(letterSpacing * 10) / 10 };
+};
+
 interface CardBackProps {
   width?: number;
   onClick?: () => void;
@@ -122,9 +129,8 @@ export function CardBack({
             y="34"
             textAnchor="middle"
             fontFamily={P5_FONT}
-            fontSize="11"
+            {...latinFit(11, 4)}
             fontWeight="900"
-            letterSpacing="4"
             fill={P5R.paper}
           >
             {latinName()}
@@ -351,7 +357,7 @@ export function CardBack({
           </g>
         ))}
         <text x={VB_W / 2} y="34" textAnchor="middle"
-              fontFamily="Georgia, serif" fontSize="9" letterSpacing="3"
+              fontFamily="Georgia, serif" {...latinFit(9, 3)}
               fill="#F6E5B5" opacity="0.7">
           {latinName()}
         </text>

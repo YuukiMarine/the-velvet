@@ -204,7 +204,7 @@ export const ChipRow = ({ children, label }: { children: ReactNode; label?: stri
 
 /** 一句提醒；warn = 有事要处理。word 换掉前面那个小签 */
 export const Note = ({ tone = 'info', word, children, action, testId }: { tone?: 'info' | 'warn'; word?: string; children: ReactNode; action?: ReactNode; testId?: string }) => (
-  <div className="cg-note" data-warn={tone === 'warn' || undefined} data-word={copyText(word ?? (tone === 'warn' ? '注意' : '说明'))} data-testid={testId}><span>{children}</span>{action && <div>{action}</div>}</div>
+  <div className="cg-note" data-warn={tone === 'warn' || undefined} data-act={!!action || undefined} data-word={copyText(word ?? (tone === 'warn' ? '注意' : '说明'))} data-testid={testId}><span>{children}</span>{action && <div>{action}</div>}</div>
 );
 
 /** 一段小字说明 */

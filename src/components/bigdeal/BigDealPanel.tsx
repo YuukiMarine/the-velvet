@@ -9,9 +9,11 @@ import { SheetModal } from '@/components/SheetModal';
 import { QuestAct, QuestEmpty, QuestList, QuestRow } from '@/components/todo/QuestRow';
 import { TrialLiveTag } from '@/components/trial/TrialStrip';
 import { copyText, t } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 import { useAppStore, toLocalDateKey } from '@/store';
 import type { TodoStep } from '@/types';
-import { AddLine, AltButton, Field, FormNote, Meter, MiniTag, SheetActions } from '@/ui/dialog/parts';
+import { AddLine, AltButton, Field, FormTold, Meter, MiniTag, SheetActions } from '@/ui/dialog/parts';
+import type { Told } from '@/ui/dialog/parts';
 import { triggerSuccessFeedback } from '@/utils/feedback';
 import { fmtMinutes, todoTarget } from '@/utils/trial';
 import { trialsOnDeal } from '@/utils/trialReport';
@@ -29,10 +31,10 @@ const dueOf = (deadline?: string): { text: string; hot: boolean } | null => {
 export const BigDealPanel = ({ todoId, onClose }: { /** null = 关着 */ todoId: string | null; onClose: () => void }) => {
   // 面板在首页常驻挂着，逐个字段订阅，免得每次写库都跟着重画
   const found = useAppStore((s) => (todoId ? s.todos.find((x) => x.id === todoId) : undefined)), names = useAppStore((s) => s.settings.attributeNames), trialOn = useAppStore((s) => s.settings.trialEnabled !== false);
-  const [cut, setCut] = useState<BigDealStepCutInPayload | null>(null), [asking, setAsking] = useState(false), [rebuilding, setRebuilding] = useState(false), [busy, setBusy] = useState(false), [aiBusy, setAiBusy] = useState(false), [closing, setClosing] = useState(false), [note, setNote] = useState('');
+  const [cut, setCut] = useState<BigDealStepCutInPayload | null>(null), [asking, setAsking] = useState(false), [rebuilding, setRebuilding] = useState(false), [busy, setBusy] = useState(false), [aiBusy, setAiBusy] = useState(false), [closing, setClosing] = useState(false), [told, setTold] = useState<Told | null>(null);
   // 关上以后还要放完退场，内容先留着
   const [todo, setTodo] = useState(found);
-  if (found && found !== todo) { if (found.id !== todo?.id) setNote(''); setTodo(found); }
+  if (found && found !== todo) { if (found.id !== todo?.id) setTold(null); setTodo(found); }
   const focusing = useTrialFocusing(), activities = useAppStore((s) => (todoId && trialOn ? s.activities : null)), trials = useMemo(() => (todoId && activities ? trialsOnDeal(activities, todoId) : null), [todoId, activities]);
   const S = useAppStore.getState, steps = todo?.steps ?? [], done = steps.filter((s) => s.done).length, next = steps.find((s) => !s.done), cleared = !!todo?.clearedActivityId, ready = steps.length > 0 && !next && !cleared, due = dueOf(todo?.deadline);
 
@@ -48,12 +50,12 @@ export const BigDealPanel = ({ todoId, onClose }: { /** null = 关着 */ todoId:
   };
   const split = async () => {
     if (!todo || aiBusy) return;
-    setAiBusy(true); setNote('');
+    setAiBusy(true); setTold(null);
     try {
       const list = await S().decomposeBigDealAI(todo.id);
       for (const x of list) await S().addTodoStep(todo.id, x, { source: 'ai' });
-      setNote(list.length ? `AI 接着拆了 ${list.length} 条，不合适的直接删` : 'AI 这次没拆出新的，手写一条也行');
-    } catch (e) { setNote(e instanceof Error ? e.message : 'AI 没接通，手写一条也行'); } finally { setAiBusy(false); }
+      setTold(list.length ? { kind: 'ok', text: copyFill('AI 接着拆了 {0} 条，不合适的直接删', list.length) } : { kind: 'info', text: 'AI 这次没拆出新的，手写一条也行' });
+    } catch (e) { setTold({ kind: 'bad', text: e instanceof Error ? e.message : 'AI 没接通，手写一条也行' }); } finally { setAiBusy(false); }
   };
   const collapse = async () => { if (!todo || closing) return; setClosing(true); try { await S().collapseBigDeal(todo.id); } finally { setClosing(false); } };
   const rebuild = async () => { if (!todo || rebuilding) return; setRebuilding(true); try { await S().rebuildBigDeal(todo.id); triggerSuccessFeedback(); setAsking(false); onClose(); } finally { setRebuilding(false); } };
@@ -91,7 +93,7 @@ export const BigDealPanel = ({ todoId, onClose }: { /** null = 关着 */ todoId:
               </div>
             </Field>
           )}
-          <FormNote>{note}</FormNote>
+          <FormTold told={told} />
         </div>
       )}
       <ConfirmDialog isOpen={asking} title="重建这件大事？" description="会新立一条同名、同步骤的大事，小步全部从头算。现在这条留在归档里，领过的奖励和记录都不变。" confirmText={rebuilding ? '重建中…' : '重建'} onConfirm={() => void rebuild()} onCancel={() => setAsking(false)} />

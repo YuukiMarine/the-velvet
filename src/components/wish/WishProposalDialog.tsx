@@ -16,7 +16,7 @@ export const WishProposalDialog = () => {
   if (live && live !== ask) setAsk(live);
   const from = ask?.fromPct, to = ask?.toPct ?? 0, more = to - (from ?? 0);
   return (
-    <ConfirmDialog isOpen={!!live} icon="spark" title="要更新这个愿望的进度吗？" description={ask ? `听你刚才说的，「${ask.wishTitle}」好像比记录里更靠前了。` : undefined} confirmText="更新" cancelText="先不用" onCancel={close}
+    <ConfirmDialog isOpen={!!live} icon="spark" title="要更新这个愿望的进度吗？" description={!ask ? undefined : typeof from !== 'number' ? `听你刚才说的，「${ask.wishTitle}」可以先定个位置了。` : more >= 0 ? `听你刚才说的，「${ask.wishTitle}」好像比记录里更靠前了。` : `听你刚才说的，「${ask.wishTitle}」好像没有记录里那么靠前。`} confirmText="更新" cancelText="先不用" onCancel={close}
       onConfirm={() => { if (!live) return; void useAppStore.getState().setWishProgress(live.wishId, live.toPct, { reason: live.reason, source: 'agent' }); triggerLightHaptic(); close(); }}>
       <div className="mt-3 text-left">
         <Meter big={to} small="%" ratio={to / 100}>

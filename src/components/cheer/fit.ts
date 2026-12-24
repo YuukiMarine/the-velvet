@@ -6,6 +6,9 @@ export const wordEm = (text: string, gap = 0): number => Math.max(1, Array.from(
 /** 字号是按 390 宽的画面定的；更窄的屏上跟着画面一起缩，不会伸出去 */
 export const narrow = (px: number): string => `min(${px}px, ${(px / 3.9).toFixed(2)}vw)`;
 const emOf = (text: string, latin: number): number => Array.from(text).reduce((n, c) => n + (c.codePointAt(0)! > 0x2e7f ? 1 : latin), 0);
+/** P3R 的大牌：名字从灰色大字的最后一个字母上起笔，往右伸出去。at / size = 灰字的左边和字号；给出名字的 left，名字太长就往左让，不出 right（那块画面右边能写到哪儿，CSS 长度也行） */
+export const tailAt = (word: string, at: number, size: number, name: string, px: number, right: string): string =>
+  `min(${Math.round(at + size * (wordEm(word, -0.03) - 0.64))}px, calc(${right} - ${Math.ceil(px * emOf(name, 0.6))}px))`;
 /** 缩到不能再小还放不下：截到 max 个字宽，后面点三点 */
 export const trim = (text: string, max: number, latin = 0.58): string => {
   if (emOf(text, latin) <= max) return text;

@@ -5,12 +5,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { SheetModal } from '@/components/SheetModal';
-import { FormError, FormNote, Shots } from '@/ui/dialog/parts';
+import { FormTold, Shots } from '@/ui/dialog/parts';
+import type { Told } from '@/ui/dialog/parts';
 import { ImageLightbox } from '@/components/ImageLightbox';
 import {
   useActivityImages, prepareActivityImage, addActivityImages, removeActivityImage, MAX_IMAGES_PER_ACTIVITY,
 } from '@/utils/activityImages';
-import { copyText } from '@/i18n/core';
 import { copyFill } from '@/i18n/source';
 import { triggerLightHaptic } from '@/utils/feedback';
 
@@ -24,29 +24,27 @@ export function ActivityImagesSheet({ activityId, title, onClose }: Props) {
   const images = useActivityImages(activityId ?? '');
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [busy, setBusy] = useState(false);
-  const [hint, setHint] = useState<string | null>(null);
-  const [bad, setBad] = useState<string | null>(null);
+  const [told, setTold] = useState<Told | null>(null);
   const [lightbox, setLightbox] = useState<number | null>(null);
   /** 正要删的那张 */
   const [gone, setGone] = useState<string | null>(null);
   const room = MAX_IMAGES_PER_ACTIVITY - images.length;
-  useEffect(() => { setHint(null); setBad(null); }, [activityId]);
+  useEffect(() => { setTold(null); }, [activityId]);
 
   const handleFiles = async (files: File[]) => {
     if (!activityId || !files.length || busy) return;
     setBusy(true);
-    setHint(null);
-    setBad(null);
+    setTold(null);
     try {
       const take = files.slice(0, Math.max(0, room));
       const prepared = [];
       for (const f of take) prepared.push(await prepareActivityImage(f));
       const added = await addActivityImages(activityId, prepared);
       triggerLightHaptic();
-      if (files.length > take.length) setHint(copyFill('每条记录最多 {0} 张，多出的没有加', MAX_IMAGES_PER_ACTIVITY));
-      else if (!added.length) setHint(copyText('已经满了'));
+      if (files.length > take.length) setTold({ kind: 'info', text: copyFill('一条记录最多 {0} 张，多出的没有加', MAX_IMAGES_PER_ACTIVITY) });
+      else if (!added.length) setTold({ kind: 'info', text: '已经满了' });
     } catch (e) {
-      setBad(e instanceof Error ? e.message : copyText('图片处理失败'));
+      setTold({ kind: 'bad', text: e instanceof Error ? e.message : '图片处理失败' });
     } finally {
       setBusy(false);
     }
@@ -64,8 +62,7 @@ export function ActivityImagesSheet({ activityId, title, onClose }: Props) {
           big pics={images.map((im) => ({ id: im.id, src: im.thumbDataUrl }))} onOpen={setLightbox} onDrop={(i) => setGone(images[i]?.id ?? null)}
           add={room > 0 ? { label: busy ? '处理中…' : <>还可 {room} 张</>, aria: '添加图片', busy, onTap: () => fileRef.current?.click() } : undefined}
         />
-        {hint && <FormNote>{hint}</FormNote>}
-        {bad && <FormError>{bad}</FormError>}
+        <FormTold told={told} />
         {!images.length && <p className="mt-4 text-[13px] font-medium leading-relaxed opacity-80">这条记录还没有图片。图片只存在本机，不上云，可在「账号与数据」单独导出图片包。</p>}
         <input
           ref={fileRef} type="file" accept="image/*" multiple className="hidden"

@@ -21,6 +21,7 @@
 @media (max-height: 670px) { .trs { --u: 0.8px; } }
 @media (max-height: 590px) { .trs { --u: 0.7px; } }
 @media (max-height: 520px) { .trs { --u: 0.6px; } }
+@media (max-height: 590px) and (orientation: portrait) { :is(.k4, .k5).focus .trs-art[data-tight] { --u: 0.56px; } }
 
 .trs button { -webkit-appearance: none; appearance: none; background: none; border: 0; font-family: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 .trs button:disabled { cursor: default; opacity: 0.55; }
@@ -78,9 +79,10 @@
 .trs[data-idle="1"] .trs-dim { opacity: 0.26; }
 .trs[data-idle="1"] .trs-dim2 { opacity: 0.6; transition: opacity 0.9s ease; }
 .trs-note { position: relative; font-size: 12.5px; line-height: 1.5; font-weight: 700; color: var(--tn-mute); }
-/* 描边大字：老 WebView 的 HTML 文字不认 paint-order，描边得另垫一层（data-t 是同一句话） */
-.trs-ol { position: relative; display: inline-block; isolation: isolate; }
-.trs-ol::before { content: attr(data-t); position: absolute; left: 0; top: 0; z-index: -1; white-space: nowrap; -webkit-text-stroke: var(--ol, 10px) var(--olc, #131313); }
+/* 描边大字：底下垫一行只有描边的 SVG 字（老 WebView 的 HTML 文字不认 paint-order）。svg 1px 高、贴着基线，字从同一个点起笔；尖过 77° 的角不出刺 */
+.trs-ol { position: relative; display: inline-block; isolation: isolate; white-space: nowrap; }
+.trs-ol > svg { position: relative; z-index: -1; display: inline-block; width: 1px; height: 1px; margin-right: -1px; overflow: visible; vertical-align: baseline; }
+.trs-ol text { fill: none; stroke: var(--olc, #131313); stroke-width: var(--ol, 10px); stroke-linejoin: miter; stroke-miterlimit: 1.6; } .trp-ttl .trs-ol text { stroke-linejoin: round; }
 
 /* ═════════ 倒计时 ═════════ */
 .fc { position: relative; align-self: center; width: max-content; font: 400 calc(var(--u) * 148)/0.9 "Velvet Red Narrow", "Velvet Sans SC", sans-serif; white-space: nowrap; }

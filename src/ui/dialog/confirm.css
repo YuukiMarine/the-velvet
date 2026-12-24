@@ -12,7 +12,8 @@
   display: grid; place-items: center; padding: 10vh 14px calc(16px + var(--app-safe-bottom, 0px)); background: var(--c3-veil); backdrop-filter: blur(3px); color: #fff;
 }
 .c3-box { position: relative; width: min(100%, 412px); }
-.c3 i { position: absolute; display: block; pointer-events: none; }
+/* 只认画框架的那几片；内容里也会有 <i>（百分号、小标），不能一起收成绝对定位 */
+.c3 i[class^="c3-"] { position: absolute; display: block; pointer-events: none; }
 .c3-msg { position: relative; min-height: 128px; padding: 46px 26px 40px 30px; }
 .c3-msg > .c3-back { inset: -12px 34px 12px -7px; background: var(--c3-bright); clip-path: polygon(0 26px, 46% 0, 100% 18px, 96% 100%, 2px calc(100% - 6px)); animation: c3-back .16s .06s cubic-bezier(.2, .8, .3, 1) backwards; }
 .c3-msg > .c3-face { inset: 0; background: linear-gradient(100deg, var(--c3-a), var(--c3-b) 48%, var(--c3-c)); clip-path: polygon(4px 16px, 44% 0, 100% 12px, calc(100% - 12px) 100%, 10px calc(100% - 9px)); animation: c3-face .2s linear backwards; }
@@ -93,7 +94,7 @@
 /* ══ P5 对话框 ════════════════════════════════════════════════ */
 .c5 { display: grid; place-items: center; padding: 8vh 16px calc(16px + var(--app-safe-bottom, 0px)); background: rgba(0, 0, 0, .64); color: #fff; }
 .c5-box { position: relative; width: min(100%, 404px); animation: c5-slam .15s cubic-bezier(.2, 1.5, .5, 1) backwards; }
-.c5 i { position: absolute; display: block; pointer-events: none; }
+.c5 i[class^="c5-"] { position: absolute; display: block; pointer-events: none; }
 .c5-shard { right: -34px; top: 8px; width: 150px; height: 220px; background: #fff; clip-path: polygon(38% 0, 100% 34%, 0 100%); transform-origin: 40% 60%; animation: c5-shard 2.6s ease-in-out infinite alternate; }
 .c5-bubble { position: relative; min-height: 132px; padding: 58px 32px 34px 34px; }
 .c5-l1 { inset: -8px -8px -9px -8px; background: #000; clip-path: polygon(3px 34px, calc(100% - 26px) 0, 100% 100%, 0 calc(100% - 20px)); }

@@ -33,9 +33,9 @@ export const Blocks = ({ text, day }: { text: string; day?: boolean }) => {
   );
 };
 
-/** 描边大字（黄） */
+/** 描边大字（黄）。描边用一行 SVG 字垫在底下：HTML 文字的描边只有尖角一种接法，「3」的弧顶会冒出小刺 */
 export const Ol = ({ t, className, testId }: { t: string; className?: string; testId?: string }) => (
-  <span className={cx('trs-ol', className)} data-t={t} data-testid={testId}>{t}</span>
+  <span className={cx('trs-ol', className)} data-testid={testId}><svg aria-hidden><text y="1">{t}</text></svg>{t}</span>
 );
 
 export interface FocusProps {
@@ -91,6 +91,8 @@ export function FocusView(p: FocusProps) {
       {(run.leaves ?? 0) > 0 && <span className="trs-chip quiet lk-s">离开 {run.leaves} 次</span>}
     </div>
   );
+  /** 下面要写的多（几项属性、严格、离开、通知没开）：矮屏上把画面收小一号，别压到字 */
+  const tight = [p.notifBlocked, !!run.strict || (run.leaves ?? 0) > 0, attrsOf(run).length > 1].filter(Boolean).length > 1;
   const ends = <div className="trs-ends trs-in" style={{ '--i': 3 } as CSSProperties}><span>{from}</span><span>{to}</span></div>;
 
   return (
@@ -114,7 +116,7 @@ export function FocusView(p: FocusProps) {
         {skin === 'p5'
           ? <div className="trs-hd5"><b>试</b><b>炼</b><em>{paused ? '先停一下' : sw ? (passed ? '已经通过了' : '做完再走') : `这 ${fmtMinutes(Math.round(run.plannedSec / 60))}归你`}</em></div>
           : <div className="trs-head"><div className="fn">{what}</div>{night && meta}</div>}
-        <div className="trs-art">
+        <div className="trs-art" data-tight={tight || undefined}>
           {night && <div className="trs-moon"><BigMoon f={f} align="xMidYMid" /></div>}
           {tv && (
             <>

@@ -5,7 +5,9 @@
  * （拔河画面和年度卡片真出过这事）。规则两条：
  * ① 动画名全站不重；
  * ② 三个字母以内的短类名，如果样式里是「谁都能命中」的写法（前面没有自己的根类），只许一个组件目录用。
- *    真要几处共用，登记到 SHARED，写一句是谁和谁共用。
+ *    真要几处共用，登记到 SHARED，写一句是谁和谁共用；
+ * ③ 页面自己的样式要改弹窗、表单的标准件（vf- / vs- / tgl），前面得带上自己的类名，不然全站的表单跟着变
+ *    （星象页改大了自己的选项字号，任务表单里的「BIG DEAL」就出格了）。
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -66,6 +68,8 @@ const usedClasses = () => {
   }
   return out;
 };
+/** 标准件住在这几个地方，别处的样式只能带着自己的类名去改 */
+const KIT = /^(?:ui\/|index\.css$|components\/toggle\.css$)/, PART = /^(?:vf-[\w-]+|vs-(?:body|foot|note|x|p[345]|neutral)|tgl(?:-[\w-]+)?)$/;
 const folder = (f: string) => f.split('/').slice(0, 2).join('/');
 const open = openClasses(), used = usedClasses();
 
@@ -84,6 +88,21 @@ describe('样式名不撞', () => {
       const strangers = [...(used.get(name) ?? [])].filter((f) => !homes.has(folder(f)));
       // 样式可以放在公用目录里给别处用，但用的人只能有一处
       if (new Set(strangers.map(dirname)).size + (used.get(name)?.size !== strangers.length ? 1 : 0) > 1) bad.push(`.${name}（${[...files].join('、')}）也命中了 ${strangers.join('、')}：把根类名改长，例如 .${name}-root`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('页面样式不碰全站的标准件', () => {
+    const bad: string[] = [];
+    for (const [file, text] of css) {
+      if (KIT.test(file)) continue;
+      for (const m of text.replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '').matchAll(/([^{}]+)\{/g)) {
+        const head = (m[1].split(';').pop() ?? '').trim(); if (head.startsWith('@')) continue;
+        for (const sel of split(head).flatMap(expand)) {
+          const names = [...sel.replace(/:not\([^)]*\)/g, '').matchAll(/\.([A-Za-z_][\w-]*)/g)].map((x) => x[1]).filter((n) => n !== 'dark' && n !== 'layout-wide');
+          if (names.length && names.every((n) => PART.test(n))) bad.push(`${file}: ${sel}`);
+        }
+      }
     }
     expect(bad).toEqual([]);
   });

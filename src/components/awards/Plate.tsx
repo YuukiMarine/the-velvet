@@ -14,6 +14,7 @@ import { useCopyVersion } from '@/i18n/core';
 import { Mark, type MarkName } from '@/ui/Mark';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
+import { BandName } from './SkillHead';
 import './awards.css';
 
 export interface PlateChip { key: string; icon: ReactNode; /** 能领了：外面套个白圈，底下一个感叹号 */ hot?: boolean }
@@ -34,7 +35,7 @@ const P3 = ({ word, title, done, total, shout, names, chips = [], say, share }: 
       <p className="aw3-who">{say}</p>
       <div className="aw3-band">
         <p aria-hidden className="aw3-gh"><small>ARCHIVE</small>{word}</p>
-        <p className="aw3-nm" style={{ fontSize: fitPx(title, 150, 21) }}>{title}</p>
+        <BandName word={word} name={title} size={21} />
         <p className="aw3-lv"><span><i>{names[0]}</i><Dig n={done} /></span><span><i>{names[1]}</i><Dig n={total} /></span></p>
       </div>
       {chips.length > 0 && <p aria-hidden className="aw3-chips">{chips.map((c, i) => <span key={c.key} data-hot={c.hot || undefined} style={{ '--i': i } as CSSProperties}><i>{c.icon}</i></span>)}</p>}

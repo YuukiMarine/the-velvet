@@ -198,10 +198,10 @@
      被压在栏下点不到。静态常量做不到这件事：差值是运行时才知道的。 */
   --bottom-nav-overhang: 0px;
   /* 页面最下面要让出来的高度：底栏 + Home Bar + 错位补偿 + 试炼那一条。main 的下内边距和一直铺到底的底板共用 */
-  --page-foot: calc(4.5rem + var(--nav-rise, 8px) + var(--app-bottom-safe-padding, var(--app-safe-bottom, 0px)) + var(--bottom-nav-overhang, 0px) + var(--trial-strip-h, 0px));
+  --page-foot: calc(4.5rem + var(--nav-rise, 24px) + var(--app-bottom-safe-padding, var(--app-safe-bottom, 0px)) + var(--bottom-nav-overhang, 0px) + var(--trial-strip-h, 0px));
 }
 /* 中间那颗键比底栏高出一截（黄还顶着几道光），滚到底时最后一行要能整行露出来 */
-:root[data-ui-channel="p3"] { --nav-rise: 0px; } :root[data-ui-channel="p4"] { --nav-rise: 18px; }
+:root[data-ui-channel="p3"] { --nav-rise: 0px; } :root[data-ui-channel="p4"] { --nav-rise: 18px; } :root[data-ui-channel="p5"] { --nav-rise: 16px; }
 /* 左侧栏布局没有底栏 */
 @media (min-width: 768px) { :root.layout-wide { --page-foot: calc(2rem + var(--trial-float-h, 0px)); } }
 

@@ -10,7 +10,7 @@ import { Butterfly } from '@/components/hero/Butterfly';
 import { FlyHero } from '@/components/hero/Hero';
 import type { SceneProps } from './Cheer';
 import { Emblem } from './emblems';
-import { fitPx, twoDigits } from './fit';
+import { fitPx, tailAt, twoDigits } from './fit';
 
 const Lv = ({ n, star }: { n: number; star?: boolean }) => {
   const [pad, num] = twoDigits(n);
@@ -23,6 +23,12 @@ const Shout = ({ text, max, size }: { text: string; max: number; size: number })
   </p>
 );
 const Hint = () => <p className="ch-hint"><svg aria-hidden viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" /><circle cx="10" cy="10" r="3.2" /></svg>点任意处继续</p>;
+
+/** 名字从灰色大字的最后一个字母上起笔，往右伸出去 */
+const Tail = ({ word, at, size, name, max }: { word: string; at: number; size: number; name: string; max: number }) => {
+  const px = fitPx(name, 230, max);
+  return <p className="ch3-nm" style={{ fontSize: px, left: tailAt(word, at, size, name, px, '378px') }}>{name}</p>;
+};
 
 export const LevelP3 = ({ shout, heading, name, from = 1, to = 2, star, next, stats, lines }: SceneProps) => (
   <div className="ch3 ch3-lv">
@@ -40,7 +46,7 @@ export const LevelP3 = ({ shout, heading, name, from = 1, to = 2, star, next, st
     <div className="ch3-tilt ch3-info">
       <p className="ch3-who">{heading}</p>
       <p aria-hidden className="ch3-gh"><small>SOCIAL</small>{star ? 'MASTERY' : 'STATUS'}</p>
-      <p className="ch3-nm" style={{ fontSize: fitPx(name, 230, 40) }}>{name}</p>
+      <Tail word={star ? 'MASTERY' : 'STATUS'} at={26} size={60} name={name} max={40} />
       <p className="ch3-lvl"><span><Lv n={to} star={star} /></span><em><i>{next ? 'NEXT' : 'LAST'}</i>{next ? <>EXP <b>{next}</b></> : <Lv n={from} star={star} />}</em></p>
     </div>
     <Shout text={shout} max={440} size={138} />
@@ -102,7 +108,7 @@ export const DoneP3 = ({ shout, heading, name, points = 0, lines, meter }: Scene
     <div className="ch3-tilt ch3-lane">
       <i className="ch3-l0" /><i className="ch3-l1" /><i className="ch3-l2" />
       <p aria-hidden className="ch3-gh"><small>MISSION</small>TODAY</p>
-      <p className="ch3-nm" style={{ fontSize: fitPx(heading, 230, 44) }}>{heading}</p>
+      <Tail word="TODAY" at={18} size={62} name={heading} max={44} />
       <p aria-hidden className="ch3-word">{points > 0 && <em>+{points}</em>}<b style={{ fontSize: fitPx(shout, points > 0 ? 330 : 420, 104, 0.74) }}>{shout}</b></p>
       <div className="ch3-ft">
         <p className="ch3-ta" style={{ fontSize: fitPx(name, 520, 21) }}>{name}</p>

@@ -24,8 +24,8 @@
 .bw-in { position: absolute; inset: 0; } .bw-in > * { position: absolute; }
 .bw-top, .bw-who { display: contents; } .bw-top > *, .bw-who > * { position: absolute; }
 .bw-word { white-space: nowrap; pointer-events: none; } .bw-word b { display: block; font-size: min(calc(var(--ws) * 1px), calc(var(--ws) * .2564vw)); font-weight: 400; }
-/* --q：铭牌上的 1 像素。窄屏跟着画面缩，名字不出去、也不压到大字（--bwv 是舞台多宽） */
-.bw { --bwv: 100vw; } .bw[data-box] { --bwv: calc(100vw - 22px); } .bw-p3 { --q: min(1px, calc((var(--bwv) - 50px) / 340)); } .bw-p4 { --q: min(1px, calc((var(--bwv) - 133px) / 226)); } .bw-p5 { --q: min(1px, calc((var(--bwv) - 188px) / 171)); } .bw-p0 { --q: min(1px, calc((var(--bwv) - 60px) / 310)); }
+/* --q：铭牌上的 1 像素。窄屏跟着画面缩，名字不出去、也不压到大字（--bwv 是舞台多宽；星象页只借铭牌、没有这层舞台，就按屏幕宽算） */
+.bw { --bwv: 100vw; } .bw[data-box] { --bwv: calc(100vw - 22px); } .bw-p3 { --q: min(1px, calc((var(--bwv, 100vw) - 50px) / 340)); } .bw-p4 { --q: min(1px, calc((var(--bwv, 100vw) - 133px) / 226)); } .bw-p5 { --q: min(1px, calc((var(--bwv, 100vw) - 188px) / 171)); } .bw-p0 { --q: min(1px, calc((var(--bwv, 100vw) - 60px) / 310)); }
 .bw-name { display: flex; align-items: center; gap: 6px; font-size: max(12px, calc(var(--ns) * var(--q))); white-space: nowrap; } .bw-cut { display: block; overflow: hidden; min-width: 0; text-overflow: ellipsis; }
 .bw-rank { display: inline-flex; align-items: baseline; gap: 5px; line-height: 1; white-space: nowrap; } .bw-rank small { font-size: 13px; } .bw-rank b { font-size: 32px; font-weight: 400; font-variant-numeric: tabular-nums; } .bw-rank b > i { opacity: .34; }
 .bw-facts { font-weight: 700; } .bw-facts > span + span::before { content: " · "; opacity: .6; }

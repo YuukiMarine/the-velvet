@@ -8,7 +8,7 @@
 import { Children, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { Mark } from '@/ui/Mark';
-import { fitPx, twoLines } from '@/components/cheer/fit';
+import { fitPx, twoLines, wordEm } from '@/components/cheer/fit';
 import { P5AttrGlyph } from '@/components/p5r/kit';
 import { t, useCopyVersion } from '@/i18n/core';
 import type { AttributeId } from '@/types';
@@ -195,7 +195,7 @@ export const QuestEntry = ({ icon, label, wide = false, tight = false, on, busy 
   <button type="button" className="qe" data-fab-avoid={wide ? undefined : ''} data-wide={wide || undefined} data-tight={tight || undefined} data-busy={busy || undefined} aria-pressed={on} aria-label={aria} onClick={onTap}>
     <span aria-hidden className="qe-bg" />
     <span aria-hidden className="qe-icon">{icon}</span>
-    <span className="qe-label"><b style={{ fontSize: fitPx(label, wide ? 168 : 60, tight ? 13.5 : 14.5, 0.6) }}>{label}</b></span>
+    <span className="qe-label"><b style={{ fontSize: fitPx(label, wide ? 168 : 60, tight ? 13.5 : 14.5, 0.6), '--em': wordEm(label) } as CSSProperties}>{label}</b></span>
     {count > 0 ? <span aria-hidden className="qe-badge">{count}</span> : dot ? <span aria-hidden className="qe-badge" data-dot="" data-testid="quest-new-dot" /> : null}
   </button>
 );

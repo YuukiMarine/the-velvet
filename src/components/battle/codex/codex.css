@@ -34,7 +34,7 @@
 /* ── 蓝：P3R ──────────────────────────────────────────────────────────── */
 .cz-p3 { --cz-lit: var(--sk-cyan); --cz-idle: rgba(255, 255, 255, .24); --cz-track: var(--aw-track, #06122f); --cz-fill: linear-gradient(90deg, var(--sk-cyan) calc(100% - 7px), var(--sk-word) 0); --cz-star: var(--sk-word); }
 .cz3 { position: relative; height: 284px; margin: 0; clip-path: none; overflow: clip; background: linear-gradient(calc(180deg - var(--aw-tilt)), var(--aw-navy) 22%, var(--aw-blue) 22.400% 80%, var(--sk-navy) 80.400%); } .cz3 .aw3-tilt { top: 46px; }
-.cz3 .aw3-gh { left: 46px; font-size: 54px; } .cz3 .aw3-gh > small { font-size: 11px; } .cz3 .aw3-nm { left: 122px; top: 21px; } .cz3 .aw3-lv { left: 54px; top: 50px; } .cz3 .aw3-lv > span + span i { font-size: 15px; font-weight: 900; }
+.cz3 .aw3-gh { left: 46px; font-size: 54px; } .cz3 .aw3-gh > small { font-size: 11px; } .cz3 { --nm-r: 182px; } .cz3 .aw3-nm { top: 21px; } .cz3 .aw3-lv { left: 54px; top: 50px; } .cz3 .aw3-lv > span + span i { font-size: 15px; font-weight: 900; }
 .cz3 .aw3-word { left: 36px; top: 143px; color: var(--sk-ghost); transition: color .16s; } .cz3[data-worn] .aw3-word { color: var(--aw-word); }
 .cz3 .cz-mask { right: -20px; top: 84px; width: 186px; }
 .cz3-tabs { position: absolute; left: 14px; top: 158px; z-index: 2; transform: rotate(calc(var(--aw-tilt) * -1)); transform-origin: 0 0; } .cz3 .sk-attrs { gap: 0; } .cz3 .sk-attrs > button { width: 45px; height: 54px; align-content: start; justify-items: center; } .cz3 .sk-attrs > button > i { display: grid; place-items: center; width: 40px; height: 35px; border-radius: 50%; background: var(--aw-chip); color: var(--aw-cyan); transition: transform .14s cubic-bezier(.2, 1.5, .4, 1); animation: aw3-pop .16s calc(.12s + var(--i) * 35ms) cubic-bezier(.2, 1.5, .4, 1) backwards; }
@@ -105,6 +105,6 @@
 /* 窄屏：熟练度那行让出「每星 +x%」，练满了的只留按钮；面具和标题缩一点，别压到挑面具的那一排 */
 @media (max-width: 359px) {
   .cz-ms > em, .cz-ms[data-ripe] > .cz-bar { display: none; } .cz-ms[data-ripe] > small { margin-right: auto; } .cz-cap > small { display: none; } .cz-nm > b { font-size: 15px; }
-  .cz3 .cz-mask { right: -26px; top: 118px; width: 148px; } .cz3-tabs { left: 4px; } .cz3 .aw3-nm { left: 108px; } .cz4 .cz-mask { width: 38%; }
+  .cz3 .cz-mask { right: -26px; top: 118px; width: 148px; } .cz3-tabs { left: 4px; } .cz3 { --nm-r: 98px; } .cz4 .cz-mask { width: 38%; }
   .cz5-title { width: 168px !important; } .cz5-bolt { display: none; } .cz5-lv { right: 40px; } .cz5-who { min-width: 80px; } .cz5-list { width: 254px; } .cz5-list > button { padding-left: 36px; } .cz5-list .cz-pips { display: none; } .cz5 .cz-worn { left: 1px; } .cz5 .cz-mask { right: -26px; top: 112px; width: 140px; }
 }

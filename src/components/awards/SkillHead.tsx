@@ -7,7 +7,7 @@
  */
 import { useId } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { fitPx, narrow, trim, twoDigits, twoLines } from '@/components/cheer/fit';
+import { fitPx, narrow, tailAt, trim, twoDigits, twoLines } from '@/components/cheer/fit';
 import { TellyHero } from '@/components/hero/Hero';
 import { P5AttrGlyph } from '@/components/p5r/kit';
 import { t } from '@/i18n/core';
@@ -30,6 +30,12 @@ export const Short = ({ name, width, size, two }: { name: string; width: number;
   const f = twoLines(name, { width, size, min: 9, two }) ?? { px: 9, rows: [trim(name, width / 9, 0.6)] };
   return <b className="sk-short" data-two={f.rows.length > 1 || undefined} style={{ fontSize: f.px }}>{f.rows.map((row) => <span key={row}>{row}</span>)}</b>;
 };
+/** 蓝频道斜带上的名字：从灰色大字的最后一个字母上起笔，往右伸出去（P3R 的 LEVEL UP / NEW SKILL 就这么压）。
+ *  gh = 灰字的左边和字号；--nm-r = 右边要空出多少（那儿挂着面具的话就多空一点） */
+export const BandName = ({ word, name, size, gh = [48, 47] }: { word: string; name: string; size: number; gh?: [number, number] }) => {
+  const px = fitPx(name, 150, size);
+  return <p className="aw3-nm" style={{ fontSize: px, left: tailAt(word, gh[0], gh[1], name, px, '100% - var(--nm-r, 42px)') }}>{name}</p>;
+};
 const Tabs = ({ attrs, value, onPick, size, label = false }: Pick<SkillHeadProps, 'attrs' | 'value' | 'onPick'> & { size: number; label?: boolean }) => (
   <div role="tablist" aria-label="看哪项属性" className="sk-attrs">
     {attrs.map((a, i) => (
@@ -46,7 +52,7 @@ const P3 = (p: SkillHeadProps) => (
       <p className="aw3-who">{p.title}</p>
       <div className="aw3-band">
         <p aria-hidden className="aw3-gh"><small>SOCIAL</small>STATUS</p>
-        <p className="aw3-nm" style={{ fontSize: fitPx(p.name, 150, 23) }}>{p.name}</p>
+        <BandName word="STATUS" name={p.name} size={23} />
         <p className="aw3-lv"><span><i>{t('skill.lv')}</i><Digits n={p.level} /></span>{p.next == null ? <span><b>{t('skill.top')}</b></span> : <span><i>NEXT</i><b>{p.next}</b></span>}</p>
       </div>
       <Tabs {...p} size={21} />

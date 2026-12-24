@@ -90,7 +90,7 @@ export function WeatherSettings() {
       <Row label={city ? '换一个城市' : '城市'}>
         <div className="cg-stack">
           <div className="cg-ask">
-            <BufferedTextInput value={q} onCommit={setQ} debounceMs={200} placeholder="搜城市 / 区县，如「杭州」「朝阳」" className={inputClass()} aria-label="搜索城市" />
+            <BufferedTextInput value={q} onCommit={setQ} debounceMs={200} placeholder="城市 / 区县，如杭州、朝阳" className={inputClass()} aria-label="搜索城市" />
             <Btn disabled={busy || locked} onClick={search}>{busy ? '…' : '搜索'}</Btn>
           </div>
           {locked && <Say>先填好 API KEY 和 API Host，才能用和风搜城市。</Say>}

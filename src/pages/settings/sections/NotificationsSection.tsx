@@ -32,7 +32,7 @@ const timeOfDayTag = (hhmm: string, channel: UIChannel): string => {
 
 /** 一个提醒时段：时刻块（底下压着系统的时间选择）+ 时间段签 + 开关，再是名称和内容签 */
 const SlotCard = ({ slot, index, onPatch, onToggleContent, onRemove }: { slot: NotifSlot; index: number; onPatch: (patch: Partial<NotifSlot>) => void; onToggleContent: (c: NotifContentType) => void; onRemove: () => void }) => {
-  const channel = useUiChannel();
+  const channel = useUiChannel(), when = timeOfDayTag(slot.time, channel);
   return (
     <div className="cg-slot" data-notif-slot={slot.id} data-off={!slot.enabled || undefined} style={{ '--i': index } as CSSProperties}>
       <i aria-hidden className="cg-bg" />
@@ -42,7 +42,7 @@ const SlotCard = ({ slot, index, onPatch, onToggleContent, onRemove }: { slot: N
           <input type="time" value={slot.time} data-plain="1" aria-label={`「${slot.label}」时间`} onChange={(e) => { if (e.target.value) onPatch({ time: e.target.value }); }}
             onClick={(e) => { try { (e.currentTarget as HTMLInputElement & { showPicker?: () => void }).showPicker?.(); } catch { /* 不支持就让系统自己弹 */ } }} />
         </label>
-        <em>{timeOfDayTag(slot.time, channel)}</em>
+        <em data-tight={when.split(' ').some((w) => w.length > 8) || undefined}>{when}</em>
         <Toggle checked={slot.enabled} onChange={(v) => onPatch({ enabled: v })} aria-label={`启用「${slot.label}」`} />
       </div>
       <div className="cg-slot-b">

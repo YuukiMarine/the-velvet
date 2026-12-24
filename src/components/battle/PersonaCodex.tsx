@@ -159,9 +159,8 @@ export function PersonaCodex({ attrIdx, onSelectAttr }: { attrIdx: number; onSel
           <div className="space-y-4">
             <div>
               <p className="text-[20px] font-black leading-tight">{target.name}</p>
-              <p className="mt-1.5 text-[13px] leading-relaxed opacity-85">
-                满星的技艺将烧录一颗迷思为「永久词条」，星级清零进入下一轮——每星价值翻倍
-                （+{Math.round(MASTERY_STAR_ADD * 100 * ((target.awakenRound ?? 0) + 2))}%/星）。迷思石将被消耗。
+              <p className="mt-1.5 text-[13px] leading-relaxed opacity-85 [text-wrap:pretty]">
+                满星的技艺将烧录一颗迷思为「永久词条」，星级清零进入下一轮——每星价值翻倍（+{Math.round(MASTERY_STAR_ADD * 100 * ((target.awakenRound ?? 0) + 2))}%/星）。迷思石将被消耗。
               </p>
             </div>
             <Field label="选择要烧录的迷思" group>

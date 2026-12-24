@@ -7,7 +7,7 @@
  */
 import { useId } from 'react';
 import type { CSSProperties } from 'react';
-import { Digits, Short } from '@/components/awards/SkillHead';
+import { BandName, Digits, Short } from '@/components/awards/SkillHead';
 import { fitPx, narrow } from '@/components/cheer/fit';
 import { P5AttrGlyph } from '@/components/p5r/kit';
 import { copyText, t } from '@/i18n/core';
@@ -43,7 +43,7 @@ const P3 = (p: MaskHeadProps & { cur: MaskTab }) => (
       <p className="aw3-who">{p.whole}</p>
       <div className="aw3-band">
         <p aria-hidden className="aw3-gh"><small>{t('battle.persona')}</small>{t('battle.mask')}</p>
-        <p className="aw3-nm" style={{ fontSize: fitPx(p.cur.name, 150, 25) }}>{p.cur.name}</p>
+        <BandName word={t('battle.mask')} name={p.cur.name} size={25} gh={[46, 54]} />
         <p className="aw3-lv"><span><i>{t('skill.lv')}</i><Digits n={p.cur.level} /></span><span><i>{p.cur.attr}</i></span></p>
       </div>
       <p aria-hidden className="aw3-word" style={{ fontSize: narrow(fitPx(t('battle.persona'), 366, 78, 0.62)) }}>{t('battle.persona')}</p>

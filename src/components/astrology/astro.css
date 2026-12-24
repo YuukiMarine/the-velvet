@@ -62,7 +62,7 @@
 .ar-sheet { display: grid; gap: 12px; } .ar-ask { display: grid; gap: 11px; } .ar-ask > * + * { margin-top: 0; }
 .ar-nokey { display: flex; align-items: center; gap: 12px; } .ar-nokey > span { flex: 1; min-width: 0; } .ar .ar-nokey > button { flex: none; min-height: 40px; margin: -12px -4px; padding: 0 4px; font-weight: 900; text-decoration: underline; text-underline-offset: 3px; }
 .ar :is(.ar-go, .ar-fate, .vf-del) { text-align: center; } .ar-read > .vf-del { margin-top: 0; } .ar-go { width: 100%; min-height: 54px; font-size: 18px; font-weight: 900; }
-.vf-big .vf-chip > b { font-size: 16px; font-weight: 900; } .vf-big .vf-chip > small { font-size: 12px; font-weight: 600; opacity: .84; }
+.ar .vf-big .vf-chip > b { font-size: 16px; } .ar .vf-big .vf-chip > small { opacity: .84; }
 /* 七日连星：七格牌，底下一条星线，抽到哪天连到哪天 */
 .ar-week { display: grid; gap: 13px; } .ar-week > * + * { margin-top: 0; } .ar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .ar-slot { position: relative; display: grid; justify-items: center; align-content: start; min-width: 0; color: var(--lr-soft); -webkit-tap-highlight-color: transparent; } .ar .ar-slot { text-align: center; } button.ar-slot:active > .ar-mini { transform: scale(.93); }
