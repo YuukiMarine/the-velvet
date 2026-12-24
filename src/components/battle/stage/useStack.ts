@@ -26,7 +26,7 @@ export const useStack = () => {
     put('--crown', `${end(top)}px`);
     const target = pad.querySelector<HTMLElement>('.bt-target'), now = target ? all - target.offsetTop : null, was = line.current;
     line.current = now;
-    if (now === null || was === null || Math.abs(now - was) < 8 || el.closest('[data-still]')) return;
+    if (now === null || was === null || Math.abs(now - was) < 8 || el.closest('[data-still]') || el.hasAttribute('data-hard')) return;
     for (const e of [target, me, own]) if (e && typeof e.animate === 'function') e.animate([{ transform: `translateY(${now - was}px)` }, { transform: 'translateY(0)' }], RIDE);
   }, []);
   useLayoutEffect(fit);

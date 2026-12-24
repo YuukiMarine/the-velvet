@@ -93,6 +93,8 @@ export interface BattleViewProps {
   weakHit: boolean;
   /** 第一次打中弱点：头顶那块空地喊一个大字 */
   loud: boolean;
+  /** 大字已经出来、旁白还没到：面板先收，对话框的位置空着 */
+  cut: boolean;
   struck: boolean;
   flash: boolean;
   dying: boolean;
@@ -165,7 +167,7 @@ const WheelArt = ({ skin }: { skin: 'p3' | 'p4' | 'p5' | 'neutral' }) => {
 };
 
 export const BattleView = (p: BattleViewProps) => {
-  const { snap, phase, panel, foeName, attrNames, mask } = p;
+  const { snap, panel, foeName, attrNames, mask } = p, phase = p.cut ? 'animating' : p.phase;
   const t = useT(), skin = useUiChannel(), root = useStack();
   const art = skin === 'neutral' ? null : skin, ready = phase === 'waiting', off = p.busy || !ready;
   const talking = phase === 'intro' || phase === 'animating';
@@ -182,7 +184,7 @@ export const BattleView = (p: BattleViewProps) => {
     { id: 'attack', word: word.attack, note: <>普攻 {p.basicPower} 伤害</>, glyph: <IconSword size={15} />, ok: true, run: p.onAttack },
   ];
   return (
-    <div ref={root} className="bt-root" data-view={view} data-phase={phase} data-shape={p.foeLevel <= 2 ? 'ooze' : p.foeLevel <= 4 ? 'king' : 'lord'} data-struck={p.struck || undefined} data-all={(ready && snap.staggerWindow) || undefined}>
+    <div ref={root} className="bt-root" data-view={view} data-phase={phase} data-shape={p.foeLevel <= 2 ? 'ooze' : p.foeLevel <= 4 ? 'king' : 'lord'} data-struck={p.struck || undefined} data-hard={p.loud || undefined} data-all={(ready && snap.staggerWindow) || undefined}>
       <div className="bt-scene">
         <Hall skin={skin} />
         {phase !== 'defeat' && (
@@ -264,7 +266,7 @@ export const BattleView = (p: BattleViewProps) => {
             </button>
           )}
 
-          {talking && <div className="bt-say"><Narrate lines={p.lines} index={p.lineIndex} onAdvance={p.onAdvance} /></div>}
+          {talking && <div className="bt-say">{!p.cut && <Narrate lines={p.lines} index={p.lineIndex} onAdvance={p.onAdvance} />}</div>}
 
           {ready && panel === 'command' && (
             <div className="bt-wheel" role="group" aria-label={word.command}>

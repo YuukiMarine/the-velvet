@@ -75,15 +75,12 @@
 [data-form="p3"] .tk-mur svg { inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); }
 [data-form="p3"] .tk-clock { color: var(--tk3-name); font: 400 italic 25px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; letter-spacing: -.01em; }
 [data-form="p3"] .tk-clock[data-low] { color: #ff8fb0; }
-/* 先是一片亮蓝，一拍之后沉成藏青，字最后才亮 */
-[data-form="p3"] .tk-root[data-fresh] .tk-box { animation: tk3-in .2s cubic-bezier(.2, .9, .3, 1) backwards; }
-[data-form="p3"] .tk-root[data-fresh] .tk-c { animation: tk3-flash .26s linear backwards; }
-[data-form="p3"] .tk-root[data-fresh] .tk-d { animation: tk3-wedge .18s .05s cubic-bezier(.2, 1.3, .4, 1) backwards; }
-[data-form="p3"] .tk-them[data-fresh] :is(.tk-text, .tk-name) { animation: tk3-text .12s .14s linear backwards; }
+/* 照 P3R 预告片 3.17 秒和 9.47 秒两处逐帧对过：框、楔子和名字一上来就是实的，右边露着一条亮边；前面那层往右撑，把亮边盖住，字最后才亮 */
+[data-form="p3"] .tk-root[data-fresh] .tk-box { animation: none; }
+[data-form="p3"] .tk-them[data-fresh] :is(.tk-b, .tk-c) { transform-origin: 0 50%; animation: tk3-widen .17s cubic-bezier(.45, .1, .6, 1) backwards; }
+[data-form="p3"] .tk-them[data-fresh] .tk-text { animation: tk3-text .07s .2s linear backwards; }
 [data-form="p3"] .tk-me[data-fresh] .tk-text { animation: tk3-pick .13s .05s cubic-bezier(.2, .9, .3, 1) backwards; }
-@keyframes tk3-in { from { transform: translate(-22px, 6px) rotate(-2deg); opacity: 0; } }
-@keyframes tk3-flash { from { filter: brightness(2.4) saturate(1.3); } }
-@keyframes tk3-wedge { from { transform: translateX(46px) scale(.3); } }
+@keyframes tk3-widen { from { transform: scaleX(.88); } }
 @keyframes tk3-text { from { opacity: 0; } }
 @keyframes tk3-pick { from { transform: scaleX(.5); opacity: 0; } }
 @keyframes tk3-cue { to { transform: translateY(4px); } }

@@ -45,7 +45,8 @@ const Frame = ({ v, name, children, boxClass, behind }: { v: ConfirmViewProps; n
   const bold = useBoldness();
   return (
     <motion.div
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { delay: bold ? 0.1 : 0, duration: 0.12 } }} transition={{ duration: 0.1 }}
+      // 三个频道的窗都是整块实着出来的，只有底下的遮罩淡入（confirm.css 的 vd-veil）
+      initial={{ opacity: bold && name !== 'c0' ? 1 : 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { delay: bold ? 0.1 : 0, duration: 0.12 } }} transition={{ duration: 0.1 }}
       className={`vd ${name} ${name === 'c3' ? 'p3-sea dark' : ''} ${v.className}`} data-form={name === 'c0' ? 'plain' : `p${name[1]}`} data-tone={v.tone}
       data-out={here ? undefined : ''} data-still={bold ? undefined : ''}
       onClick={() => { if (!v.busy) v.onDismiss(); }}

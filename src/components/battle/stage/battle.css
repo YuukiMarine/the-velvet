@@ -8,6 +8,7 @@
 :where(.bt-cmd, .bt-row, .bt-all, .bt-keys button, .bt-mask button):disabled { cursor: default; }
 .bt-root:is([data-phase="intro"], [data-phase="animating"], [data-phase="battle_start"]) { --pad: 342px; } .bt-root[data-phase="waiting"][data-view="persona"] { --pad: calc(218px + var(--rows)); } .bt-root[data-phase="waiting"][data-view="item"] { --pad: 336px; } .bt-root[data-all] { --more: 78px; }
 .bt-scene { position: absolute; inset: 0; transform: translateY(min(0px, 50dvh - var(--pad) - var(--more) + 8px - 34 * var(--u))); transition: transform .26s cubic-bezier(.2, .8, .3, 1); }
+.bt-root[data-hard] :is(.bt-scene, .bt-hero, .bt-fly) { transition: none; } /* 喊弱点的时候硬切：字钉在画面上，不跟着台面滑 */
 .bt-hall { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .bt-tube { position: absolute; inset: 0; z-index: 6; width: 100%; height: 100%; pointer-events: none; }
 .bt-root[data-shape="ooze"] { --hy: 52%; } .bt-root[data-shape="king"] { --head: .03; --fit: 1.18; } .bt-root[data-shape="lord"] { --head: 0; --fit: 1.14; }

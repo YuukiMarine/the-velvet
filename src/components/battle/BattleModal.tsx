@@ -98,6 +98,8 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
   const [isHurt, setIsHurt] = useState(false);
   const [showWeak, setShowWeak] = useState(false);
   const [weakCutIn, setWeakCutIn] = useState(false);
+  /** 弱点大字刚出、这一下还没存完档：面板先撤，台面当场到位。原作这里是硬切，字钉在画面上不动 */
+  const [striking, setStriking] = useState(false);
   const firstWeakHitRef = useRef(false);
   const [damageNums, setDamageNums] = useState<Array<{ id: number; value: number; isWeak: boolean; isHeal?: boolean }>>([]);
   const [playerDamageNums, setPlayerDamageNums] = useState<Array<{ id: number; value: number; isCrit: boolean }>>([]);
@@ -170,7 +172,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
       engineRef.current = null;
       setPhase('intro'); setNarLines([]); setNarIndex(0);
       setIsAnimating(false); setShowRetreatConfirm(false);
-      setIsHurt(false); setShowWeak(false); setWeakCutIn(false);
+      setIsHurt(false); setShowWeak(false); setWeakCutIn(false); setStriking(false);
       firstWeakHitRef.current = false;
       setDamageNums([]); setPlayerDamageNums([]);
       setDisplayPlayerHp(null); setHpBarFlash(false);
@@ -476,7 +478,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
         setTimeout(() => setShowWeak(false), 800);
         if (!firstWeakHitRef.current) {
           firstWeakHitRef.current = true;
-          setWeakCutIn(true);
+          setWeakCutIn(true); setStriking(true);
           playSound('/battle-mask-swap.mp3', 0.7);
           setTimeout(() => setWeakCutIn(false), 1300);
         }
@@ -520,6 +522,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
         });
       }
     }
+    setStriking(false);
     if (res.lines.length === 0) return;
     // 有玩家掉血演出 → 冻结显示 HP 到叙事命中行
     if (res.fx.some(f => f.type === 'playerHit') && prevHp !== undefined) {
@@ -871,7 +874,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
         busy={isAnimating || qteOpen} locked={noRetreat} lines={narLines} lineIndex={narIndex} onAdvance={advanceNarration}
         foeHits={damageNums.filter(d => !d.isHeal).map(d => ({ id: d.id, value: d.value, hot: d.isWeak }))}
         myHits={[...playerDamageNums.map(d => ({ id: d.id, value: d.value, hot: d.isCrit })), ...damageNums.filter(d => d.isHeal).map(d => ({ id: d.id, value: d.value, hot: false, heal: true }))]}
-        hurt={isHurt} weakHit={showWeak && !weakCutIn} loud={weakCutIn} struck={shadowAttackAnim} flash={hpBarFlash} dying={fallen} burst={showDeathExplosion} form={phase2Animation} note={maskHint ?? confidantSupportToast}
+        hurt={isHurt} weakHit={showWeak && !weakCutIn} loud={weakCutIn} cut={striking && weakCutIn} struck={shadowAttackAnim} flash={hpBarFlash} dying={fallen} burst={showDeathExplosion} form={phase2Animation} note={maskHint ?? confidantSupportToast}
         onAttack={() => { playSound('/themea-nav.mp3', 0.5); void runAction({ kind: 'basic' }); }}
         onGuard={() => { playSound('/ui-menu.mp3', 0.6); void runAction({ kind: 'defend' }); }}
         onMask={cycleMask} onAllOut={handleAllOut} onInsight={() => void runAction({ kind: 'insight' })} onRetreat={() => setShowRetreatConfirm(true)}

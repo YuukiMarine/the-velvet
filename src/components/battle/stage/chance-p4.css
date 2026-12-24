@@ -3,21 +3,26 @@
 [data-form="p4"] .bt-ch { width: calc(100% + 40px); height: calc(var(--c) * 80); min-height: 0; margin: calc(var(--c) * 14) -20px 0; border-radius: 0; background: none; box-shadow: none; transform: none; animation: none; isolation: auto; }
 [data-form="p4"] .bt-ch:active { transform: none; } [data-form="p4"] .bt-ch:active > b { transform: rotate(-6deg) scale(.93); }
 .bt-ch > .bt-sweep { position: absolute; left: 0; bottom: 0; width: calc(var(--c) * 390); height: auto; overflow: visible; pointer-events: none; }
-.bt-ch-arc { transform-origin: 300px -180px; animation: bt-ch-in .2s cubic-bezier(.2, .75, .3, 1) backwards; }
 .bt-ch-rim { stroke: var(--bt-chk); stroke-width: 6; stroke-linejoin: round; }
 .bt-ch-arc > [data-n="0"], .bt-ch-arc > [data-n="3"] { fill: var(--bt-ch0); } .bt-ch-arc > [data-n="1"] { fill: var(--bt-ch1); } .bt-ch-arc > [data-n="2"] { fill: var(--bt-ch2); } .bt-ch-arc > [data-n="4"] { fill: var(--bt-ch4); } .bt-ch-arc > [data-n="5"] { fill: var(--bt-ch6); }
-.bt-ch-line { fill: none; stroke: var(--bt-ch0); stroke-width: 3; stroke-linecap: round; }
-.bt-ch-word { animation: bt-ch-word .17s .09s cubic-bezier(.2, .75, .3, 1) backwards; } .bt-ch-word > text { font: 400 italic 58px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; transform: translate(128px, 66px) rotate(-6deg) skewX(9deg); }
+/* 绿的先露头，外面几道后出发、跑得快，到左边时已经赶在它前头 */
+.bt-ch-run { fill: none; stroke: #fff; stroke-linecap: round; stroke-dasharray: 1 3; animation: bt-ch-run .12s .05s linear backwards; }
+.bt-ch-run[data-n="2"] { animation-delay: .062s; } .bt-ch-run[data-n="3"] { animation-delay: .07s; } .bt-ch-run[data-n="4"] { animation: bt-ch-run .19s linear backwards; } .bt-ch-run[data-n="5"] { animation: bt-ch-run .165s .035s linear backwards; }
+.bt-ch-line { fill: none; stroke: var(--bt-ch0); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 3; animation: bt-ch-line .15s .09s linear backwards; }
+.bt-ch-word { animation: bt-ch-word .1s .125s linear backwards; } .bt-ch-word > text { font: 400 italic 58px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; transform: translate(128px, 66px) rotate(-6deg) skewX(9deg); }
 .bt-ch-word[data-a="0"] { fill: var(--bt-chg); } .bt-ch-word[data-a="1"] { fill: var(--bt-chw); } .bt-ch-word[data-a="2"] { fill: var(--bt-chz); }
-.bt-ch-star { fill: var(--bt-ch0); transform-box: fill-box; transform-origin: 50% 50%; animation: bt-ch-star 1.5s ease-in-out infinite; } .bt-ch-star[data-hot] { fill: var(--bt-ch1); }
-[data-form="p4"] .bt-ch > small { position: absolute; left: 0; top: calc(var(--c) * -14); z-index: 1; display: flex; align-items: center; gap: 5px; width: fit-content; padding: calc(var(--c) * 5) calc(var(--c) * 16) calc(var(--c) * 6) calc(var(--c) * 26); white-space: nowrap; border-radius: 0 99px 99px 0; background: linear-gradient(90deg, #4b473e, var(--bt-ch2) 60%); color: #fff; font: 800 max(12px, var(--c) * 14)/1.2 "Velvet Sans SC", sans-serif; transform: rotate(-6deg); transform-origin: 0 100%; animation: bt-ch-sign .12s .1s ease-out backwards; }
-.bt-ch > small > svg { flex: none; color: var(--bt-ch0); }
-[data-form="p4"] .bt-ch > b { position: absolute; left: calc(var(--c) * 33); top: calc(var(--c) * 21); z-index: 1; display: flex; align-items: center; gap: 5px; padding: 0; color: #fff; font: 400 italic calc(var(--c) * 34)/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; -webkit-text-stroke: 7px var(--bt-ch2); paint-order: stroke fill; transform: rotate(-6deg); animation: bt-ch-go .1s .14s ease-out backwards; }
+.bt-ch-star { fill: var(--bt-ch0); transform-box: fill-box; transform-origin: 50% 50%; animation: bt-ch-star 1.5s ease-in-out infinite; } .bt-ch-star[data-hot] { fill: var(--bt-ch1); } .bt-ch-stars { animation: bt-ch-dim .08s .06s linear backwards; }
+[data-form="p4"] .bt-ch > small { position: absolute; left: 0; top: calc(var(--c) * -14); z-index: 1; display: flex; align-items: center; gap: 5px; width: fit-content; padding: calc(var(--c) * 5) calc(var(--c) * 16) calc(var(--c) * 6) calc(var(--c) * 26); white-space: nowrap; border-radius: 0 99px 99px 0; background: #55534e; color: #fff; font: 800 max(12px, var(--c) * 14)/1.2 "Velvet Sans SC", sans-serif; transform: rotate(-6deg); transform-origin: 0 100%; animation: bt-ch-sign .075s .025s linear backwards; }
+.bt-ch > small::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, #4b473e, var(--bt-ch2) 60%); animation: bt-ch-wipe .08s .125s linear backwards; }
+.bt-ch > small > span { position: relative; display: flex; align-items: center; gap: 5px; animation: bt-ch-dim .05s .19s linear backwards; } .bt-ch > small svg { flex: none; color: var(--bt-ch0); }
+[data-form="p4"] .bt-ch > b { position: absolute; left: calc(var(--c) * 33); top: calc(var(--c) * 21); z-index: 1; display: flex; align-items: center; gap: 5px; padding: 0; color: #fff; font: 400 italic calc(var(--c) * 34)/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; -webkit-text-stroke: 7px var(--bt-ch2); paint-order: stroke fill; transform: rotate(-6deg); animation: bt-ch-go .11s .02s linear backwards; }
 .bt-ch > b > svg { box-sizing: content-box; padding: 4px; border-radius: 50%; background: var(--bt-chk); box-shadow: inset 0 0 0 2px #fff, 0 0 0 3px var(--bt-ch2); -webkit-text-stroke: 0; }
-@keyframes bt-ch-in { from { opacity: 0; transform: translate(40px, -46px) rotate(26deg); } 40% { opacity: 1; } }
-@keyframes bt-ch-word { from { opacity: 0; transform: translateX(-66px); } }
-@keyframes bt-ch-sign { from { opacity: 0; transform: translateX(-90px) rotate(-6deg); } }
-@keyframes bt-ch-go { from { opacity: 0; transform: translate(14px, 10px) rotate(-6deg); } }
+@keyframes bt-ch-run { from { stroke-dashoffset: 1; } }
+@keyframes bt-ch-line { from { stroke-dashoffset: -.2; } }
+@keyframes bt-ch-word { from { opacity: 0; clip-path: inset(-20% -5% -20% 100%); } 60% { opacity: .7; } to { opacity: 1; clip-path: inset(-20% -5% -20% -5%); } }
+@keyframes bt-ch-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes bt-ch-sign { from { transform: translateX(-100%) rotate(-6deg); } }
+@keyframes bt-ch-go { from { opacity: 0; transform: translate(-16px, 2px) rotate(-6deg); } }
 @keyframes bt-ch-star { 50% { opacity: .35; transform: scale(.55); } }
 [data-form="p4"] :is(.bt-me, .bt-buffs) { position: relative; z-index: 1; }
 /* 这一刻灯压下来、四周冒白线，像原作里镜头推近；换到技能面板时左边那台电视让开 */
