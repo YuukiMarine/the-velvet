@@ -488,7 +488,7 @@ export const DashboardP5 = () => {
   const enter = (delay: number) => ({
     initial: anim ? { opacity: 0, y: 26 } : false,
     animate: { opacity: 1, y: 0 },
-    transition: { type: 'spring' as const, stiffness: 260, damping: 26, delay },
+    transition: { type: 'spring' as const, stiffness: 260, damping: 26, delay, opacity: { duration: 0.01, delay } },
   });
 
   return (

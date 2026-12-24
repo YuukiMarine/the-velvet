@@ -352,7 +352,7 @@ export const BubbleMark = ({ mark, channel = 'p5', size = 34, className, style }
       animate={anim
         ? { scale: [0, 1.3, 1], rotate: [-30, 10, -5], opacity: 1 }
         : { scale: 1, rotate: -5, opacity: 1 }}
-      transition={{ duration: 0.46, times: [0, 0.62, 1], ease: [0.2, 1.45, 0.4, 1], delay: 0.14 }}
+      transition={{ duration: 0.46, times: [0, 0.62, 1], ease: [0.2, 1.45, 0.4, 1], delay: 0.14, opacity: { duration: 0.01, delay: 0.14 } }}
     >
       {/* 蓝频道不用手绘粗描边字形：那套「硬边 + 黑锁边」是红/黄的拼贴语法，
           压在白日水面的清爽气泡上很出戏。这里换成方正无衬线的 ？/！ + 一层浅投影。 */}
@@ -513,7 +513,7 @@ export const P5Collage = ({ tiles, size = 52, gap = 5, wide, rows = 1, className
         className="inline-flex shrink-0 select-none items-center justify-center font-black"
         initial={anim ? { scale: 1.7, opacity: 0, rotate: (t.rot ?? TILE_ROT[i % TILE_ROT.length]) * 3 } : false}
         animate={{ scale: 1, opacity: 1, rotate: t.rot ?? TILE_ROT[i % TILE_ROT.length] }}
-        transition={{ type: 'spring', stiffness: 520, damping: 26, delay: delay + i * 0.06 }}
+        transition={{ type: 'spring', stiffness: 520, damping: 26, delay: delay + i * 0.06, opacity: { duration: 0.01, delay: delay + i * 0.06 } }}
         style={{
           width: s * (swapped ? tileEm(t.ch) : 1.24),
           height: s * 1.24,
@@ -589,7 +589,7 @@ export const P5CollageTitle = ({ text, size = 30, star = true, className }: {
             className="inline-flex shrink-0 select-none items-center justify-center font-black"
             initial={anim ? { scale: 1.5, opacity: 0, rotate: rot * 3 } : false}
             animate={{ scale: 1, opacity: 1, rotate: rot }}
-            transition={{ type: 'spring', stiffness: 520, damping: 26, delay: i * 0.045 }}
+            transition={{ type: 'spring', stiffness: 520, damping: 26, delay: i * 0.045, opacity: { duration: 0.01, delay: i * 0.045 } }}
             style={{
               width: size * 1.2,
               height: size * 1.2,

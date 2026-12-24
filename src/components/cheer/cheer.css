@@ -275,7 +275,7 @@
 .ch5-get > * { position: relative; } .ch5-get > i { position: absolute; left: 8px; top: 50%; width: 126px; height: 126px; margin-top: -66px; animation: ch5-pin .18s .26s cubic-bezier(.2, 1, .3, 1) backwards; }
 .ch5-get > small { font: 700 14.5px/1.35 "Velvet Sans SC", sans-serif; } .ch5-get > b { display: -webkit-box; overflow: hidden; font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; font-weight: 900; line-height: 1.2; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 @keyframes ch5-get { from { transform: translate3d(-120%, 0, 0); } }
-@keyframes ch5-pin { from { opacity: 0; transform: rotate(-70deg) scale(2.4); } }
+@keyframes ch5-pin { 0% { opacity: 0; transform: rotate(-70deg) scale(2.4); } 1% { opacity: 1; } }
 .ch5-disc { transform-origin: 195px 296px; animation: ch5-rays .2s cubic-bezier(.2, .8, .3, 1) backwards; } .ch5-un[data-card] .ch5-paper { top: 402px; }
 .ch5-dealt { position: absolute; left: 112px; top: 118px; width: 166px; transform: rotate(-5deg); } .ch5-dealt > span { display: block; padding: 8px; background: #fff; clip-path: polygon(0 5px, 38% 0, 39% 4px, 100% 1px, calc(100% - 4px) 47%, 100% 48%, calc(100% - 3px) 100%, 52% calc(100% - 4px), 51% 100%, 4px calc(100% - 3px)); animation: ch5-card .22s .08s cubic-bezier(.2, .9, .3, 1.1) backwards; } .ch5-dealt > span * { border-radius: 0 !important; }
 .ch5-dealt > i { position: absolute; right: -52px; bottom: -34px; display: grid; place-items: center; width: 72px; height: 70px; background: #fff; color: #fff; clip-path: polygon(6% 9%, 96% 0, 100% 88%, 12% 100%); --tilt: 9deg; transform: rotate(9deg); animation: ch5-slam .08s .3s linear backwards; } .ch5-dealt > i::before { content: ""; position: absolute; inset: 4px; background: #000; clip-path: inherit; } .ch5-dealt > i svg { position: relative; }
@@ -292,14 +292,14 @@
 .ch5-mt { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 12px; } .ch5-mt b { color: var(--ch5-lime); font: 400 30px/1 "Velvet Red Fat", "Velvet Heavy SC", sans-serif; } .ch5-mt small { grid-column: 1 / -1; font-size: 13px; }
 .ch5-mt i { position: relative; height: 13px; background: #fff; clip-path: polygon(0 2px, 100% 0, calc(100% - 5px) 100%, 3px calc(100% - 1px)); } .ch5-mt i::before { content: ""; position: absolute; inset: 3px auto 3px 3px; width: calc((100% - 8px) * var(--n, 1)); background: #000; } .ch5-mt i::after { content: ""; position: absolute; inset: 3px auto 3px 3px; width: calc(var(--p) - 6px); background: var(--p5-red-lit, #e4001b); transform-origin: 0 0; animation: ch3-bar .3s .36s ease-out backwards; }
 
-@keyframes ch5-slap { from { transform: scale(2.4) rotate(24deg); opacity: 0; } }
+@keyframes ch5-slap { 0% { transform: scale(2.4) rotate(24deg); opacity: 0; } 1% { opacity: 1; } }
 @keyframes ch5-slam { from { visibility: hidden; transform: scale(4) rotate(var(--tilt, 0deg)); } }
-@keyframes ch5-pop { from { transform: scale(.3); opacity: 0; } }
+@keyframes ch5-pop { 0% { transform: scale(.3); opacity: 0; } 1% { opacity: 1; } }
 @keyframes ch5-stab { 0% { transform: translate(230px, -600px) rotate(21deg); } 34% { transform: rotate(21deg); } 46% { transform: rotate(26deg); } 60% { transform: rotate(18deg); } 76% { transform: rotate(22.500deg); } 90% { transform: rotate(20.500deg); } } @keyframes ch5-hole { from { opacity: 0; } }
 @keyframes ch5-eye { from { transform: scaleY(.04); } }
-@keyframes ch5-card { from { transform: translate(-260px, 90px) rotate(-28deg); opacity: 0; } }
+@keyframes ch5-card { 0% { transform: translate(-260px, 90px) rotate(-28deg); opacity: 0; } 1% { opacity: 1; } }
 @keyframes ch5-slit { from { transform: scaleX(2.2); } }
-@keyframes ch5-rays { from { transform: scale(.3); opacity: 0; } }
+@keyframes ch5-rays { 0% { transform: scale(.3); opacity: 0; } 1% { opacity: 1; } }
 
 /* 比 1:2 矮的屏（375×667、360×640、横屏）只看得见画板中间那 700px：最底下的话和提示挪进来，放不下的提示收起来（右上角一直有 ✕） */
 @media (min-aspect-ratio: 1/2) {

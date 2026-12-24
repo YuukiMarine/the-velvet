@@ -132,7 +132,7 @@
 .c5[data-out] .c5-opt[data-picked] { transform: rotate(var(--r, 0deg)) scale(1.14); transition-duration: .08s; }
 .c5[data-out] .c5-shard { opacity: 0; }
 @keyframes c5-slam { from { transform: scale(1.5) rotate(5deg); } }
-@keyframes c5-plate { from { transform: translate(-60px, -36px) rotate(-24deg) scale(1.4); opacity: 0; } }
+@keyframes c5-plate { 0% { transform: translate(-60px, -36px) rotate(-24deg) scale(1.4); opacity: 0; } 1% { opacity: 1; } }
 @keyframes c5-opt { from { transform: translateX(80vw) rotate(-12deg); } }
 @keyframes c5-shard { from { transform: rotate(-4deg) scale(.94, .9); } to { transform: rotate(7deg) scale(1.08, 1.04); } }
 @keyframes c5-bolt { from { transform: rotate(-8deg); } to { transform: rotate(-12deg) scaleX(1.05); } }

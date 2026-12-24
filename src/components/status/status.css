@@ -119,11 +119,11 @@ html.dark .zt-p4 { --zt-or: #2f2064; --zt-gold: #513a9c; --zt-sun: #6b51bd; --zt
 .zt-five.zt-p5 { height: calc(var(--u) * 508); margin-top: calc(var(--u) * 12); background: var(--zt-ink); color: var(--zt-paper); font-family: "Velvet Sans SC", sans-serif; clip-path: polygon(0 calc(var(--u) * 26), 34% calc(var(--u) * 14), 34.500% calc(var(--u) * 20), 100% 0, 100% calc(100% - calc(var(--u) * 22)), 62% calc(100% - calc(var(--u) * 6)), 61.500% calc(100% - calc(var(--u) * 12)), 0 100%); overflow: hidden; }
 .zt5-guide { position: absolute; right: calc(var(--u) * 14); bottom: calc(var(--u) * 30); color: var(--zt-paper); font-size: calc(var(--u) * 12.500); font-weight: 700; }
 @keyframes zt5-paper { from { transform: translate3d(180px, -90px, 0) rotate(14deg); } }
-@keyframes zt5-shard { from { opacity: 0; transform: rotate(var(--f)) scale(.4, 1.6); } }
+@keyframes zt5-shard { 0% { opacity: 0; transform: rotate(var(--f)) scale(.4, 1.6); } 1% { opacity: 1; } }
 @keyframes zt5-swoosh { from { transform: translate3d(-1320px, 60px, 0); } }
-@keyframes zt5-slam { from { opacity: 0; transform: rotate(var(--r, 0deg)) scale(2.6); } }
-@keyframes zt5-in { from { opacity: 0; transform: translate3d(-26px, 0, 0) rotate(var(--r, 0deg)); } }
-@keyframes zt5-face { from { opacity: 0; transform: translate3d(60px, 20px, 0) rotate(12deg) scale(1.3); } }
+@keyframes zt5-slam { 0% { opacity: 0; transform: rotate(var(--r, 0deg)) scale(2.6); } 1% { opacity: 1; } }
+@keyframes zt5-in { 0% { opacity: 0; transform: translate3d(-26px, 0, 0) rotate(var(--r, 0deg)); } 1% { opacity: 1; } }
+@keyframes zt5-face { 0% { opacity: 0; transform: translate3d(60px, 20px, 0) rotate(12deg) scale(1.3); } 1% { opacity: 1; } }
 
 /* ── 自定义 ─────────────────────────────────────────────────────────────── */
 .zt-p0 { --zt-card: var(--vt-surface-hex, #ffffff); --zt-ink: var(--vt-ink-hex, #111827); --zt-soft: var(--vt-muted-hex, #6b7280); --zt-well: var(--vt-sunken-hex, #f3f4f6); --zt-lit: var(--color-primary); --zt-line: var(--vt-line-hex, #e5e7eb); }

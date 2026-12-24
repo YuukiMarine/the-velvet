@@ -49,9 +49,9 @@
 .tut5-plate, .tut5-plate2 { position: absolute; background: var(--tut5-iron); animation: tut5-slap .16s cubic-bezier(.2, 1.4, .4, 1); }
 .tut5-plate { inset: calc(var(--u) * 6) calc(var(--u) * 34) calc(var(--u) * 52) calc(var(--u) * 6); clip-path: polygon(0 8%, 95% 0, 100% 92%, 7% 100%); }
 .tut5-plate2 { inset: calc(var(--u) * 44) calc(var(--u) * 5) calc(var(--u) * 26) calc(var(--u) * 24); clip-path: polygon(0 3%, 97% 0, 100% 95%, 3% 100%); animation-delay: .04s; animation-fill-mode: backwards; }
-@keyframes tut5-slap { from { opacity: 0; transform: rotate(-9deg) scale(1.18); } }
+@keyframes tut5-slap { 0% { opacity: 0; transform: rotate(-9deg) scale(1.18); } 1% { opacity: 1; } }
 .tut5-word { position: absolute; left: calc(var(--u) * 14); top: calc(var(--u) * 24); font-size: calc(var(--u) * 40); --rsm-fg: #fff; --rsm-back: var(--tut5-iron); transform: rotate(-13deg); transform-origin: 0 100%; animation: tut5-pop .16s .08s cubic-bezier(.2, 1.4, .4, 1) backwards; }
-@keyframes tut5-pop { from { opacity: 0; transform: rotate(-26deg) scale(1.5); } }
+@keyframes tut5-pop { 0% { opacity: 0; transform: rotate(-26deg) scale(1.5); } 1% { opacity: 1; } }
 .tut5-splat { position: absolute; left: calc(var(--u) * 214); top: calc(var(--u) * 28); width: calc(var(--u) * 52); fill: #fff; }
 .tut5-knife { --hd-ink: var(--tut5-iron); --hd-lit: #fff; --hd-red: var(--tut5-iron); --hd-halo: var(--tut5-iron); position: absolute; left: calc(var(--u) * 266); top: calc(var(--u) * -110); width: auto; transform: rotate(23deg); transform-origin: 50% 98.600%; animation: tut5-stab .14s .16s cubic-bezier(.7, 0, 1, .6) backwards; }
 @keyframes tut5-stab { from { transform: rotate(23deg) translateY(-160%); } }

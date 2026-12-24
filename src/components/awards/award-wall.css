@@ -61,13 +61,13 @@
 .aw5-gal[data-wait] :is(*, *::before, *::after) { animation-play-state: paused !important; }
 @keyframes aw5-show { from { opacity: 0; } }
 @keyframes aw5-drop { from { transform: translate3d(0, -90px, 0); } }
-@keyframes aw5-fold { from { opacity: 0; transform: translate3d(-40px, -60px, 0) rotate(16deg) scale(.3, .9); } }
-@keyframes aw5-word { from { opacity: 0; transform: translate3d(-60px, 0, 0) scaleX(1.5); } }
+@keyframes aw5-fold { 0% { opacity: 0; transform: translate3d(-40px, -60px, 0) rotate(16deg) scale(.3, .9); } 1% { opacity: 1; } }
+@keyframes aw5-word { 0% { opacity: 0; transform: translate3d(-60px, 0, 0) scaleX(1.5); } 1% { opacity: 1; } }
 @keyframes aw5-sash { from { clip-path: polygon(8% 0, 8% 1%, 0 94%, 0 93%); } }
 @keyframes aw5-spin { from { transform: rotate(-190deg) scale(0); } }
-@keyframes aw5-hit { from { opacity: 0; transform: rotate(-24deg) scale(2.2); } }
-@keyframes aw5-num { from { opacity: 0; transform: scale(1.9, 2.4) rotate(6deg); } }
-@keyframes aw5-pin { from { opacity: 0; transform: translate(-50%, -50%) rotate(-18deg) scale(2); } }
-@keyframes aw5-hung { from { opacity: 0; transform: translateX(-50%) rotate(-12deg) scale(1.7); } }
+@keyframes aw5-hit { 0% { opacity: 0; transform: rotate(-24deg) scale(2.2); } 1% { opacity: 1; } }
+@keyframes aw5-num { 0% { opacity: 0; transform: scale(1.9, 2.4) rotate(6deg); } 1% { opacity: 1; } }
+@keyframes aw5-pin { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(-18deg) scale(2); } 1% { opacity: 1; } }
+@keyframes aw5-hung { 0% { opacity: 0; transform: translateX(-50%) rotate(-12deg) scale(1.7); } 1% { opacity: 1; } }
 @keyframes aw5-late { from { opacity: 0; } }
 @keyframes aw5-glint { 0%, 100% { transform: translate(-50%, -50%) scale(.3) rotate(0deg); opacity: 0; } 30%, 60% { transform: translate(-50%, -50%) scale(1) rotate(20deg); opacity: 1; } }

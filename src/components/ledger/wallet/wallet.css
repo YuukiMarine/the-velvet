@@ -111,8 +111,8 @@ html.dark .wl4-scene :is(.wall, .shut) { fill: #0d0820; } html.dark .wl4-scene .
 .wl-p5 .wl-keys { gap: calc(var(--u) * 8); padding: calc(var(--u) * 12) calc(var(--u) * 16) 0; } .wl-p5 .wl-keys > button { position: relative; gap: calc(var(--u) * 6); padding: 0 calc(var(--u) * 15) 0 calc(var(--u) * 11); border-radius: calc(var(--u) * 6); background: var(--wl5-lit); color: var(--wl5-ink); font: 900 calc(var(--u) * 14.5)/1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; transform: rotate(var(--r, -3deg)); box-shadow: calc(var(--u) * 3) calc(var(--u) * 4) 0 var(--wl5-ink); transition: transform .1s; } .wl-p5 .wl-keys > button:first-child { background: var(--wl5-paper); } .wl-p5 .wl-keys > button:nth-child(2) { --r: 2deg; } .wl-p5 .wl-keys > button:nth-child(3) { --r: -1.5deg; } .wl-p5 .wl-keys > button:active { transform: rotate(var(--r, -3deg)) translate(calc(var(--u) * 2), calc(var(--u) * 3)); } .wl-p5 .wl-keys > button[aria-pressed="true"] { background: var(--wl5-paper); }
 /* 牌子角上的弹孔 */
 .wl-p5 .wl-keys > button::after { content: ""; position: absolute; right: calc(var(--u) * -4); top: calc(var(--u) * -5); width: calc(var(--u) * 15); height: calc(var(--u) * 15); background: var(--wl5-ink); clip-path: polygon(50% 0, 58% 30%, 82% 12%, 70% 40%, 100% 46%, 72% 60%, 88% 86%, 58% 72%, 50% 100%, 42% 72%, 14% 88%, 30% 60%, 0 54%, 30% 42%, 14% 14%, 42% 30%); }
-@keyframes wl5-pop { from { opacity: 0; transform: rotate(-40deg) scale(1.7); } }
-@keyframes wl5-box { from { opacity: 0; transform: rotate(9deg) translateX(60px); } }
+@keyframes wl5-pop { 0% { opacity: 0; transform: rotate(-40deg) scale(1.7); } 1% { opacity: 1; } }
+@keyframes wl5-box { 0% { opacity: 0; transform: rotate(9deg) translateX(60px); } 1% { opacity: 1; } }
 
 /* ── 自定义：一张卡 ────────────────────────────────────────────────────── */
 .wl-p0 { --wl0-card: var(--vt-surface-hex, #ffffff); --wl0-line: var(--vt-line-hex, #e6e9ee); --wl0-ink: var(--vt-ink-hex, #111827); --wl0-soft: var(--vt-muted-hex, #6b7280); --wl0-track: var(--vt-sunken-hex, #eef1f5); --wl0-hot: var(--vt-danger-hex, #e11d48); margin-top: 16px; }

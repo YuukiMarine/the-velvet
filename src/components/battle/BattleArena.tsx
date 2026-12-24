@@ -483,10 +483,10 @@ export const BattleArena = () => {
   return (
     <>
     <P5RPage active={uiChannel === 'p5'}>
-      <motion.div key="battle-page" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="relative isolate space-y-5 pb-8">
+      <motion.div key="battle-page" data-pagefade initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="relative isolate space-y-5 pb-8">
         <ArenaStage />
         <ArenaHead open={inShadowTime} tab={activeTab} onTab={setActiveTab} onBack={() => setCurrentPage('menu')} />
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div key={activeTab} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} transition={{ duration: 0.15 }}>
             {activeTab === 'battle' ? <Lobby me={me} stratum={persona ? stratum : null} shadow={shadow} attrNames={settings.attributeNames as Record<AttributeId, string>} notes={notes} main={main} hint={hint} rows={rows} />
               : activeTab === 'settings' ? <ArenaSettings open={inShadowTime} canShuffle={!!persona} onShuffle={() => setShowPersonaShuffle(true)} onReset={() => setShowResetConfirm(true)} />

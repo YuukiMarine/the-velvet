@@ -374,7 +374,7 @@ export function Cooperation() {
     <P3RPage active={channel === 'p3'}>
     <P5RPage active={channel === 'p5'}>
     <motion.div
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
+      data-pagefade initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
       className={`mt mt-${channel === 'neutral' ? 'p0' : channel} mx-auto max-w-2xl`} data-still={bold ? undefined : ''}
     >
       {channel === 'p5' && (

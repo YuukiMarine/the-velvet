@@ -19,7 +19,7 @@
 .lt-face::after { content: ""; position: absolute; inset: 0; background: var(--bw-dim, #000); opacity: 0; transition: opacity .2s; } .lt-card[data-up]:not([data-on]) .lt-face::after { opacity: .3; }
 .lt-card:active .lt-turn { transform: scale(.97); } .lt-card[data-up]:active .lt-turn { transform: rotateY(180deg) scale(.97); }
 .lt-name { position: absolute; left: 50%; top: calc(100% + 9px); max-width: calc(var(--cw) + var(--gap)); padding: 1px 6px 2px; font-size: 13px; font-weight: 800; line-height: 1.35; white-space: nowrap; transform: translateX(-50%); animation: lt-fade .18s .3s backwards; }
-@keyframes lt-up { from { opacity: 0; transform: translateY(66vh) rotate(calc((var(--i) - 1) * 14deg)); } } @keyframes lt-out { from { opacity: 0; transform: translateY(26px) scale(.2); } } @keyframes lt-fade { from { opacity: 0; } }
+@keyframes lt-up { from { transform: translateY(104vh) rotate(calc((var(--i) - 1) * 14deg)); } } @keyframes lt-out { 0% { opacity: 0; transform: translateY(26px) scale(.2); } 1% { opacity: 1; } } @keyframes lt-fade { from { opacity: 0; } }
 .lt-foot { position: relative; display: grid; place-items: center; min-height: 84px; padding: 8px 22px calc(var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)) + 18px); } .lt-ok { width: 100%; max-width: 330px; min-height: 50px; font-size: 17px; }
 
 /* 月匣 */

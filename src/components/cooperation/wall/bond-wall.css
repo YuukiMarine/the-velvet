@@ -99,7 +99,7 @@
 .bw-p5 .bw-facts { left: 26px; top: 122px; padding: 2px 12px 3px; background: var(--rt-red); color: #fff; font: 900 13.500px/1.45 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; transform: rotate(-1.600deg); clip-path: polygon(3px 0, 100% 2px, calc(100% - 5px) 100%, 0 calc(100% - 2px)); }
 .bw-p5 .bw-text { font-family: "Velvet Sans SC", sans-serif; left: 28px; right: 24px; top: 151px; -webkit-line-clamp: 2; color: #fff; font-size: 13.500px; font-weight: 700; } .bw-p5 .bw-text[data-hot] { color: #f3ee22; font-weight: 900; } .bw-p5 .bw-plate { height: 196px; }
 .bw-p5 .bw-line { animation: bw5-band .15s cubic-bezier(.2, 1, .3, 1) backwards; } .bw-p5 .bw-word { animation: bw5-hit .13s 40ms cubic-bezier(.2, 1, .3, 1) backwards; } .bw-p5 .bw-who { animation: bw5-hit .13s 80ms cubic-bezier(.2, 1, .3, 1) backwards; }
-@keyframes bw5-band { from { transform: translate3d(-100%, 0, 0); } } @keyframes bw5-hit { from { opacity: 0; transform: scale(1.900) rotate(-6deg); } }
+@keyframes bw5-band { from { transform: translate3d(-100%, 0, 0); } } @keyframes bw5-hit { 0% { opacity: 0; transform: scale(1.900) rotate(-6deg); } 1% { opacity: 1; } }
 .bw-p5 .bw-tick > i { width: 4px; clip-path: polygon(0 8%, 100% 0, 82% 100%, 10% 92%); } .bw-tick > svg { width: 27px; height: 27px; overflow: visible; fill: var(--rt-red); stroke: #fff; stroke-width: 2.200; stroke-linejoin: miter; animation: bw5-hit .13s cubic-bezier(.2, 1, .3, 1); }
 .bw-p5 .bw-pull > span { background: #000; clip-path: polygon(4px 0, 100% 3px, calc(100% - 5px) 100%, 0 calc(100% - 2px)); } .bw-p5 .bw-pull[data-armed] > span { background: #fff; } .bw-p5 .bw-keys { font-family: "Velvet Sans SC", sans-serif; font-weight: 900; }
 

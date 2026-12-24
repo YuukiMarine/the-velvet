@@ -29,6 +29,7 @@ import { DoneP3, LevelP3, UnlockP3 } from './p3';
 import { DoneP4, LevelP4, UnlockP4 } from './p4';
 import { DoneP5, LevelP5, UnlockP5 } from './p5';
 import { ScenePlain } from './plain';
+import { showIn } from './showIn';
 import { StatUpP3, StatUpP4, StatUpP5 } from './ranks';
 import './cheer.css';
 
@@ -101,7 +102,7 @@ const CheerInner = ({ isOpen, onClose, onShown, ms = 3000, ...scene }: CheerProp
             ref={ref} role="dialog" aria-modal="true" aria-label={`${scene.heading}：${scene.name}`}
             data-form={formAttr(skin)} data-scene={scene.scene} data-still={!bold || undefined}
             className={`ch-root fixed inset-0 ${zClass.celebration} overflow-hidden outline-none`}
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
+            initial={{ opacity: 0 }} animate={showIn(skin, 0.12)} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
             onClick={onClose}
           >
             <div className="ch-b" style={{ '--k': k } as CSSProperties}><Scene {...scene} /></div>

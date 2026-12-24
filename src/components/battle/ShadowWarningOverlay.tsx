@@ -11,6 +11,7 @@ import { useDialogBase } from '@/ui/dialog/base';
 import { formAttr, useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { zClass } from '@/utils/zIndex';
+import { showIn } from '@/components/cheer/showIn';
 import { WarnP3, WarnP4, WarnP5, WarnPlain } from './shows/WarnScenes';
 import '@/components/cheer/cheer.css';
 import './shows/warn.css';
@@ -61,7 +62,7 @@ const WarningInner = ({ isOpen, shadowName, level, weakAttribute, weakAttributeN
         <motion.div
           ref={ref} role="dialog" aria-modal="true" aria-label={`${shadowName} 显形`}
           data-form={formAttr(channel)} data-phase={phase} data-still={!bold || undefined} data-gold={gold || undefined}
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
+          initial={{ opacity: 0 }} animate={showIn(channel, 0.16)} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
           className={`ch-root wr wr-${channel === 'neutral' ? 'p0' : channel} fixed inset-0 ${zClass.celebration} cursor-default select-none overflow-hidden outline-none`}
           style={{ '--wr-weak': weakAttribute ? SHADOW_ACCENT_BY_WEAKNESS[weakAttribute].eye : '#ef4444' } as CSSProperties}
           onClick={(e) => e.stopPropagation()}

@@ -82,5 +82,5 @@
 .dt5-slot { position: absolute; left: calc(var(--u) * 2); top: calc(var(--u) * 101); padding: calc(var(--u) * 4) calc(var(--u) * 9); background: var(--dt-edge); transform: rotate(-19deg); clip-path: polygon(0 6%, 100% 0, 97% 100%, 3% 94%); font: 900 calc(var(--u) * 19)/1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; }
 .dt5-season { position: absolute; left: calc(var(--u) * 64); bottom: calc(var(--u) * -17); transform: rotate(-3deg); }
 .dt5-all { animation: dt5-hit .16s cubic-bezier(.2, 1, .3, 1) backwards; } .dt5-card { animation: dt5-hit .16s .06s cubic-bezier(.2, 1, .3, 1) backwards; } .dt5-slot { animation: dt5-hit2 .16s .11s cubic-bezier(.2, 1, .3, 1) backwards; }
-@keyframes dt5-hit { from { opacity: 0; transform: rotate(-22deg) scale(1.7); } }
-@keyframes dt5-hit2 { from { opacity: 0; transform: rotate(-4deg) scale(1.8); } }
+@keyframes dt5-hit { 0% { opacity: 0; transform: rotate(-22deg) scale(1.7); } 1% { opacity: 1; } }
+@keyframes dt5-hit2 { 0% { opacity: 0; transform: rotate(-4deg) scale(1.8); } 1% { opacity: 1; } }

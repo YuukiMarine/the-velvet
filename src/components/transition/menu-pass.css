@@ -1,7 +1,7 @@
 /* 菜单进页那一下（MenuPass.tsx）。--u = 稿子一像素，和主菜单同一把尺子 */
 .mpass { --u: calc(min(100vw, 52vh) / 390); position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
-/* 从菜单当场换过来的页，自己那层 opacity 0 → 1 不要了（有几页外面还套了一两层壳，一并算上） */
-[data-cut] > div > div, [data-cut] > div > div > div:only-child, [data-cut] > div > div > div:only-child > div:only-child { opacity: 1 !important; }
+/* 从菜单当场换过来的页，自己那层 opacity 0 → 1 不要了（有几页外面还套了一两层壳，一并算上；壳里还垫着舞台底的，在那一层写 data-pagefade） */
+[data-cut] [data-pagefade], [data-cut] > div > div, [data-cut] > div > div > div:only-child, [data-cut] > div > div > div:only-child > div:only-child { opacity: 1 !important; }
 /* 蓝：整块斜着往右切走，后面拖一道亮边、一道细条 */
 .mpass-cut { position: absolute; top: -2vh; bottom: -2vh; left: -70vh; right: -40vh; background: linear-gradient(180deg, var(--sea-2, #0d5fdc), var(--sea-3, #0a4bd6)); transform: translate3d(36vh, 0, 0) skewX(-32deg); animation: mpass-cut .21s cubic-bezier(.45, .05, .6, 1) forwards; }
 .mpass-cut::before, .mpass-cut::after { content: ""; position: absolute; top: 0; bottom: 0; }

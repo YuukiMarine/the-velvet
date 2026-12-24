@@ -80,7 +80,7 @@
 @keyframes m5-left { 0% { transform: translateX(-90px) rotate(var(--r, 0deg)); opacity: 0; } 1% { opacity: 1; } }
 @keyframes m5-tape { 0% { transform: scale(2) rotate(12deg); opacity: 0; } 1% { opacity: 1; } }
 @keyframes m5-pop { from { transform: scale(.72); } }
-@keyframes m5-fang { from { transform: scale(.2) rotate(18deg); opacity: 0; } }
+@keyframes m5-fang { 0% { transform: scale(.2) rotate(18deg); opacity: 0; } 1% { opacity: 1; } }
 .m5[data-still] * { animation: none !important; transition: none !important; }
 .m5[data-still] .hd-glint { opacity: 0; }
 

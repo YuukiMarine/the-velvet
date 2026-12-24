@@ -48,7 +48,7 @@
 .vl-p5 .vl-row[data-on] .vl-ic { color: #e60012; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 70%, 6px 50%, 0 30%); }
 .vl-p5 .vl-row[data-kind="danger"]:not([data-on]) .vl-ic { background: #e60012; color: #fff; }
 .vl-p5 .vl-row[data-kind="cancel"]:not([data-on]) .vl-ic { background: #8d8d8d; }
-@keyframes vl5-in { from { opacity: 0; transform: translateX(-60px) rotate(-3deg); } }
+@keyframes vl5-in { 0% { opacity: 0; transform: translateX(-60px) rotate(-3deg); } 1% { opacity: 1; } }
 
 /* 素的 */
 .vl-neutral { gap: 6px; }

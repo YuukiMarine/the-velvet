@@ -61,7 +61,7 @@ export const Statistics = () => {
   return (
     <P3RPage active={p3}>
     <P5RPage active={p5}>
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className={`relative ${p5 ? 'p5-reskin' : ''}`}>
+    <motion.div data-pagefade initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className={`relative ${p5 ? 'p5-reskin' : ''}`}>
       {p5 && (
         <div aria-hidden className="pointer-events-none absolute -inset-x-4 -top-6 h-[180px]" style={{ zIndex: -1 }}>
           <P5Slab color={P5R.red} seed={251} rot={-8} style={{ left: -50, top: -20, width: 210, height: 120 }} />

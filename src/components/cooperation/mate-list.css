@@ -111,7 +111,7 @@ html.dark .rw-p4 .rw-it.rw-it[data-lit] { --tag-hot: #ff9d3a; --rw4-row: #edff12
 /* ── 进场：蓝从左边滑进来，黄像翻板落下，红从右边砸进来 ───────────────────────── */
 .rw-p3 .rw-it { animation: rw3-in .28s cubic-bezier(.16, .9, .3, 1) calc(var(--i) * 30ms) backwards; } @keyframes rw3-in { from { opacity: 0; transform: translateX(-52px); } }
 .rw-p4 .rw-it { animation: rw4-in .26s cubic-bezier(.2, .9, .3, 1) calc(var(--i) * 28ms) backwards; transform-origin: 0 50%; } @keyframes rw4-in { from { opacity: 0; transform: translateX(-20px) rotate(-5deg); } }
-.rw-p5 .rw-it { animation: rw5-in .22s cubic-bezier(.1, .9, .2, 1) calc(var(--i) * 34ms) backwards; } @keyframes rw5-in { from { opacity: 0; transform: translateX(84px) skewX(-14deg); } }
+.rw-p5 .rw-it { animation: rw5-in .22s cubic-bezier(.1, .9, .2, 1) calc(var(--i) * 34ms) backwards; } @keyframes rw5-in { 0% { opacity: 0; transform: translateX(84px) skewX(-14deg); } 1% { opacity: 1; } }
 .rw-p0 .rw-it { animation: rw0-in .22s ease-out calc(var(--i) * 20ms) backwards; } @keyframes rw0-in { from { opacity: 0; transform: translateY(8px); } }
 .rw[data-still] .rw-it, .rw[data-still] .rw-bg, .rw[data-still] .rw-pray > span { animation: none; }
 

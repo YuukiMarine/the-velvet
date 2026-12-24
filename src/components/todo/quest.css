@@ -116,10 +116,10 @@
 .q5-slot::after { content: ""; position: absolute; left: calc(52px + var(--l)); top: 16px; width: 196px; height: 7px; background: repeating-linear-gradient(90deg, var(--q5-dash) 0 20px, transparent 20px 35px); clip-path: polygon(0 20%, 12% 0, 30% 14%, 48% 0, 70% 20%, 100% 0, 100% 80%, 82% 100%, 60% 84%, 40% 100%, 18% 80%, 0 100%); }
 .q5-roll { position: relative; display: block; height: 7px; margin: 5px 26px 0 34px; background: var(--q5-bg); clip-path: polygon(0 0, 100% 14%, 99.500% 100%, 1px 86%); } .q5-roll > i { display: block; height: 100%; background: var(--q5-face); transform: scaleX(var(--p)); transform-origin: 0 50%; transition: transform .4s cubic-bezier(.2, .9, .3, 1); }
 .q5 .qr[data-state="got"] .q5-chip { background: var(--q5-red); color: var(--q5-face); }
-@keyframes q5-slab { from { opacity: 0; transform: rotate(5deg) scale(1.1); } }
-@keyframes q5-in { from { opacity: 0; transform: rotate(4deg) translate3d(-60px, 0, 0); } }
+@keyframes q5-slab { 0% { opacity: 0; transform: rotate(5deg) scale(1.1); } 1% { opacity: 1; } }
+@keyframes q5-in { 0% { opacity: 0; transform: rotate(4deg) translate3d(-60px, 0, 0); } 1% { opacity: 1; } }
 @keyframes q5-bar { from { transform: scaleX(.5); } }
-@keyframes q5-hit { from { opacity: 0; transform: scale(2.4) rotate(-8deg); } }
+@keyframes q5-hit { 0% { opacity: 0; transform: scale(2.4) rotate(-8deg); } 1% { opacity: 1; } }
 
 /* ── 自定义：圆角条 ───────────────────────────────────────────────────── */
 .q0 { --q0-face: rgba(var(--vt-gray-50, 249, 250, 251), 1); --q0-ink: rgba(var(--vt-gray-800, 31, 41, 55), 1); --q0-soft: rgba(var(--vt-gray-500, 107, 114, 128), 1); --q0-line: rgba(var(--vt-gray-300, 209, 213, 219), 1); --q0-star: #f59e0b; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; color: var(--q0-ink); }

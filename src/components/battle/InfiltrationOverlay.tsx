@@ -16,6 +16,7 @@ import { formAttr, useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { playSound } from '@/utils/feedback';
 import { zClass } from '@/utils/zIndex';
+import { showIn } from '@/components/cheer/showIn';
 import { EnterP4, EnterP5 } from './shows/EnterScenes';
 import '@/components/cheer/cheer.css';
 import './shows/enter.css';
@@ -207,7 +208,7 @@ const InfiltrationInner = ({ onDone }: Props) => {
       <motion.div
         ref={ref} role="dialog" aria-modal="true" aria-label="潜入 · 影时间"
         data-form={formAttr(channel)} data-still={!bold || undefined}
-        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
+        initial={{ opacity: 0 }} animate={showIn(channel, 0.16)} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
         className={`nf nf-${channel === 'neutral' ? 'p0' : channel} fixed inset-0 ${zClass.pop} flex flex-col items-center justify-center overflow-hidden select-none outline-none`}
       >
         {Scene ? <div className="ch-b" style={{ '--k': k } as CSSProperties}><Scene /></div>

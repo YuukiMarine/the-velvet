@@ -141,8 +141,8 @@ html.dark .sv4-row:not([data-on]) .sv4-nil { color: var(--sv4-disc2); }
 .sv5-strip:focus-visible > .sv5-no { text-decoration: underline; }
 .sv5-bar { left: calc(var(--u) * 8); top: calc(var(--u) * 218); width: calc(var(--u) * 34); height: calc(var(--u) * 82); fill: none; stroke: #ffffff; stroke-width: 3; overflow: visible; }
 .sv-p5 .sv-ask { position: absolute; left: calc(var(--u) * 106); top: calc(var(--u) * 13); right: 0; color: #ffffff; font-size: calc(var(--u) * 14.500); font-weight: 700; transform: rotate(-3deg); transform-origin: 0 100%; }
-@keyframes sv5-deal { from { transform: translate(60px, 26px) rotate(calc(var(--k) * 5deg)); opacity: 0; } }
-@keyframes sv5-slam { 0% { opacity: 0; transform: scale(1.5) rotate(-6deg); } 70% { opacity: 1; transform: scale(.96); } }
+@keyframes sv5-deal { 0% { transform: translate(60px, 26px) rotate(calc(var(--k) * 5deg)); opacity: 0; } 1% { opacity: 1; } }
+@keyframes sv5-slam { 0% { opacity: 0; transform: scale(1.5) rotate(-6deg); } 1% { opacity: 1; } 70% { opacity: 1; transform: scale(.96); } }
 .sv5-strip { transform-origin: 100% 0; animation: sv5-deal .26s cubic-bezier(.2, .9, .3, 1) calc(var(--k) * 50ms) backwards; }
 .sv5-big > :is(.sv5-when, .sv5-nil) { transform-origin: 20% 50%; animation: sv5-slam .18s .06s backwards; } .sv5-big > :is(.sv5-side, .sv5-tag) { animation: sv-late .1s .16s backwards; }
 

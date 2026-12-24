@@ -271,9 +271,9 @@
 .trs.focus[data-enter="full"].k5 { animation: trs-rip 0.26s cubic-bezier(0.6, 0, 0.3, 1); }
 @keyframes trs-rip { from { clip-path: polygon(0 0, -6% 0, -24% 22%, -8% 38%, -30% 61%, -10% 80%, -22% 100%, 0 100%); } to { clip-path: polygon(0 0, 130% 0, 112% 22%, 128% 38%, 106% 61%, 126% 80%, 114% 100%, 0 100%); } }
 .trs[data-enter="full"] .fb > span.deal { animation: trs-slam 0.3s cubic-bezier(0.25, 1.5, 0.45, 1) backwards; animation-delay: calc(0.16s + var(--i, 0) * 0.06s); }
-@keyframes trs-slam { from { transform: rotate(-24deg) scale(2.3); opacity: 0; } }
+@keyframes trs-slam { 0% { transform: rotate(-24deg) scale(2.3); opacity: 0; } 1% { opacity: 1; } }
 .trs.focus[data-enter="full"] .sl > .kn > svg:not(.ck) { animation: kn-stab 0.14s 0.44s cubic-bezier(0.7, 0, 1, 0.7) backwards; } @keyframes kn-stab { from { transform: translateY(calc(var(--u) * -1000)); } }
-.trs.focus[data-enter="full"] .sl > .kn > .ck { animation: kn-crack 0.16s 0.57s steps(2) backwards; } @keyframes kn-crack { from { transform: scale(2.1); opacity: 0; } }
+.trs.focus[data-enter="full"] .sl > .kn > .ck { animation: kn-crack 0.16s 0.57s steps(2) backwards; } @keyframes kn-crack { 0% { transform: scale(2.1); opacity: 0; } 1% { opacity: 1; } }
 .trs.focus[data-enter="full"] .sl > .cut { animation: sl-open 0.3s 0.62s cubic-bezier(0.2, 0.9, 0.2, 1) backwards; transform-origin: 0 50%; } @keyframes sl-open { from { transform: scaleY(0); } }
 
 /* ═════════ 通过 / 提前收工 ═════════ */

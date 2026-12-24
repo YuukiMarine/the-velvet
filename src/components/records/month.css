@@ -93,8 +93,8 @@
 .mc-p5 .mc-sum { display: flex; justify-content: flex-end; margin-top: calc(var(--u) * 4); } .mc-p5 .mc-sum > span { position: relative; padding: calc(var(--u) * 9) calc(var(--u) * 18) calc(var(--u) * 9) calc(var(--u) * 32); background: var(--mc-paper); color: var(--mc-black); font: 900 calc(var(--u) * 14)/1.15 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; transform: rotate(-2deg); clip-path: polygon(0 100%, calc(var(--u) * 12) 0, 100% 9%, 100% 100%); } .mc-p5 .mc-sum > span::before { content: ""; position: absolute; left: calc(var(--u) * 14); top: 50%; box-sizing: border-box; width: calc(var(--u) * 12); height: calc(var(--u) * 12); margin-top: calc(var(--u) * -6); border: calc(var(--u) * 3) solid var(--mc-black); border-radius: 50%; }
 .mc-p5 .mc-list { margin-top: calc(var(--u) * 6); }
 @keyframes mc5-paper { from { transform: translate3d(70%, -60%, 0); } }
-@keyframes mc5-body { from { opacity: 0; transform: rotate(-12deg) scale(1.15); } }
-@keyframes mc5-slam { from { opacity: 0; transform: translateY(calc(var(--u) * -5)) scale(1.500, 2.100); } }
+@keyframes mc5-body { 0% { opacity: 0; transform: rotate(-12deg) scale(1.15); } 1% { opacity: 1; } }
+@keyframes mc5-slam { 0% { opacity: 0; transform: translateY(calc(var(--u) * -5)) scale(1.500, 2.100); } 1% { opacity: 1; } }
 @keyframes mc5-slip { from { transform: rotate(-30deg) scale(.3); } }
 
 /* ── 自定义：圆角卡和圆点 ─────────────────────────────────────────────── */

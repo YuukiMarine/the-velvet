@@ -19,6 +19,7 @@ import { useFeedbackOnce } from '@/utils/useFeedbackOnce';
 import { zClass } from '@/utils/zIndex';
 import { useBoardScale } from './Cheer';
 import { RankP3, RankP4, RankP5, RankPlain } from './rankScenes';
+import { showIn } from './showIn';
 import './cheer.css';
 import './rank-up.css';
 
@@ -59,7 +60,7 @@ const RankUpInner = ({ isOpen, onClose, onShift, ...show }: RankUpShow & {
             ref={ref} role="dialog" aria-modal="true" aria-label={`${t('mate.rank.title')}：${show.name} RANK ${show.rank}`}
             data-form={formAttr(skin)} data-scene="rank" data-still={!bold || undefined}
             className={`ch-root ru fixed inset-0 ${zClass.celebration} overflow-hidden outline-none`}
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
+            initial={{ opacity: 0 }} animate={showIn(skin, 0.12)} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
           >
             <div className="ch-b" style={{ '--k': k } as CSSProperties}>
               <Scene {...show}>

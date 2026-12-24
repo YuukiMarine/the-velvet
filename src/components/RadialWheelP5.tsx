@@ -196,8 +196,8 @@ const Stele = ({
         y: -H + 8,
         rotate: tilt,
       }}
-      exit={{ opacity: 0, scale: 0.2, x: origin.x - x, y: origin.y - y }}
-      transition={{ type: 'spring', stiffness: 340, damping: 26, delay: 0.03 * index }}
+      exit={{ opacity: 0, scale: 0.2, x: origin.x - x, y: origin.y - y, transition: { type: 'spring', stiffness: 340, damping: 26, delay: 0.03 * index } }}
+      transition={{ type: 'spring', stiffness: 340, damping: 26, delay: 0.03 * index, opacity: { duration: 0.01, delay: 0.03 * index } }}
     >
       {/* transformOrigin 设在牌根（底部中心）：旋转/放大像从 ◈ 长出来的牌 */}
       <div className="relative" style={{ width: W, height: H, transformOrigin: '50% 100%' }}>

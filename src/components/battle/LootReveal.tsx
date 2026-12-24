@@ -24,6 +24,7 @@ import { formAttr, useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { playSound } from '@/utils/feedback';
 import { zClass } from '@/utils/zIndex';
+import { showIn } from '@/components/cheer/showIn';
 import { LootFinale } from './shows/LootFinale';
 import { cardOf } from './shows/lootCards';
 import './shows/loot.css';
@@ -151,7 +152,7 @@ function LootRevealInner({ open, source, drops, sp = 0, onClose }: Props) {
     <motion.div
       ref={ref} role="dialog" aria-modal="true" aria-label={label}
       data-form={formAttr(channel)} data-phase={phase} data-still={!bold || undefined} data-testid="loot-reveal"
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
+      initial={{ opacity: 0 }} animate={showIn(channel, 0.16)} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
       className={`lt-root lt-${channel === 'neutral' ? 'p0' : channel} fixed inset-0 ${zClass.celebration} outline-none`}
       style={{ pointerEvents: closing ? 'none' : undefined }}
       onClick={tapBack}
