@@ -4,6 +4,7 @@
  *   SheetActions 底部那排按钮  AltButton 正文里的次要按钮  DangerButton 删除这一条  .vf-group 把几项归成一组的底板
  *   WhenInput 日子和几点  Lines 能增减的几行字  AddLine 写一句就加进去  Fold 收起来的一段（更多设置）  Meter 做到哪了的大字牌
  *   PageNote 直接摆在页面上的一条提示
+ *   Shots 一排小图（点开看、拿掉、再添一张）
  *   Entry 一条记录（小章 + 一句话 + 小字 + 右边的小按键）  Ladder 一级一级的梯子（走过的、现在、还没到）
  */
 import { useEffect, useRef, useState } from 'react';
@@ -26,6 +27,24 @@ export const Field = ({ label, hint, group = false, row = false, className = '',
   );
 };
 
+/** 一排小图：点开看，右上角拿掉，最后一格是「再添一张」。big = 三张占满一行 */
+export const Shots = ({ pics, big = false, onOpen, onDrop, add, attrs }: {
+  pics: Array<{ id: string; src: string }>; big?: boolean; onOpen?: (index: number) => void; onDrop?: (index: number) => void;
+  add?: { label: ReactNode; aria?: string; busy?: boolean; onTap: () => void }; attrs?: Record<string, string>;
+}) => (
+  <ul className="vf-shots" data-big={big || undefined} {...attrs}>
+    {pics.map((x, i) => (
+      <li key={x.id}>
+        {onOpen
+          ? <button type="button" data-plain className="vf-shot" onClick={() => onOpen(i)} aria-label={t('dialog.shot', { n: i + 1 })}><img src={x.src} alt="" draggable={false} loading="lazy" /></button>
+          : <span className="vf-shot"><img src={x.src} alt="" draggable={false} loading="lazy" /></span>}
+        {onDrop && <button type="button" data-plain className="vf-shot-x" aria-label="移除这张图" onClick={() => onDrop(i)}><i><CrossIcon /></i></button>}
+      </li>
+    ))}
+    {add && <li><button type="button" data-plain className="vf-shot vf-shot-add" disabled={add.busy} aria-label={add.aria} onClick={add.onTap}><svg viewBox="0 0 24 24" aria-hidden><path d="M12 4v16M4 12h16" /></svg><small>{add.label}</small></button></li>}
+  </ul>
+);
+
 /** 底部按钮一直看得见，结果却写在正文末尾：表单长的时候自己滚进来，不然像点了没反应 */
 const useReveal = (children: ReactNode) => {
   const ref = useRef<HTMLParagraphElement>(null);
@@ -34,6 +53,11 @@ const useReveal = (children: ReactNode) => {
   return ref;
 };
 /** 没成：报错条 */
+/** 一段的开头：段名、可选的小标、右边一句小字 */
+export const PartHead = ({ label, note, children }: { label: ReactNode; note?: ReactNode; children?: ReactNode }) => (
+  <header className="vf-part"><h4 className="vf-l">{label}</h4>{children}{note != null && <small>{note}</small>}</header>
+);
+
 export const FormError = ({ children }: { children?: ReactNode }) => {
   const ref = useReveal(children);
   return children ? <p ref={ref} role="alert" className="vf-err">{typeof children === 'string' ? copyText(children) : children}</p> : null;
@@ -63,11 +87,11 @@ export const CheckRow = ({ checked, onChange, title, hint, disabled }: { checked
 );
 
 export interface ChipItem<T> { value: T; label: ReactNode; /** label 是图形时给读屏的名字 */ aria?: string; disabled?: boolean; /** 测试钩子之类的 data-* */ attrs?: Record<`data-${string}`, string> }
-/** 一排小格子：单选传一个值，多选传数组。cols = 平分成几列；big = 每格里有好几行字（模式卡） */
-export const Chips = <T extends string | number>({ items, value, onPick, label, cols, big = false, className = '' }: {
-  items: ChipItem<T>[]; value: T | T[]; onPick: (v: T) => void; label: string; cols?: number; big?: boolean; className?: string;
+/** 一排小格子：单选传一个值，多选传数组。cols = 平分成几列；big = 每格里有好几行字（模式卡）；pics = 每格是一张小图，名字写在底下 */
+export const Chips = <T extends string | number>({ items, value, onPick, label, cols, big = false, pics = false, className = '' }: {
+  items: ChipItem<T>[]; value: T | T[]; onPick: (v: T) => void; label: string; cols?: number; big?: boolean; pics?: boolean; className?: string;
 }) => (
-  <div role="group" aria-label={label} className={`vf-chips ${big ? 'vf-big' : ''} ${className}`} style={cols ? { display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined}>
+  <div role="group" aria-label={label} className={`vf-chips ${big ? 'vf-big' : ''} ${pics ? 'vf-pics' : ''} ${className}`} style={cols ? { display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined}>
     {items.map((it) => (
       <button key={it.value} type="button" className="vf-chip" {...it.attrs} disabled={it.disabled} aria-label={it.aria} aria-pressed={Array.isArray(value) ? value.includes(it.value) : value === it.value} onClick={() => onPick(it.value)}>{it.label}</button>
     ))}
@@ -139,16 +163,24 @@ export const Meter = ({ big, small, ratio, tags, children }: { big: ReactNode; s
 /** 大字牌、条目上的小标 */
 export const MiniTag = ({ hot = false, children }: { hot?: boolean; children: ReactNode }) => <span className="vf-tag" data-hot={hot || undefined}>{children}</span>;
 
-/** 一条记录：左边一枚小章，中间一句话、小字和别的，右边小按键。gone = 作废了，划掉变淡 */
-export const Entry = ({ face, wide = false, text, note, side, gone = false, fresh = false, attrs, children }: {
-  face?: ReactNode; /** 小章里有两行字（日子） */ wide?: boolean; text?: ReactNode; note?: ReactNode; side?: ReactNode; gone?: boolean; fresh?: boolean; attrs?: Record<`data-${string}`, string | undefined>; children?: ReactNode;
-}) => (
-  <div className="vf-msg vf-entry" data-gone={gone || undefined} data-new={fresh || undefined} {...attrs}>
-    {face && <span className="vf-face" data-wide={wide || undefined}>{face}</span>}
-    <div>{text && <p>{text}</p>}{note && <small>{note}</small>}{children}</div>
-    {side && <div>{side}</div>}
-  </div>
-);
+/**
+ * 一条记录：左边一枚小章，中间一句话、小字和别的，右边小按键。gone = 作废了，划掉变淡。
+ * 给了 onTap 整条就是一颗键（几选一的单子：on = 现在是这个），给了 href 就是一条外链；这两种右边只放字和图形，不能再放键
+ */
+export const Entry = ({ face, wide = false, text, note, side, gone = false, fresh = false, on, onTap, href, attrs, children }: {
+  face?: ReactNode; /** 小章里有两行字（日子） */ wide?: boolean; text?: ReactNode; note?: ReactNode; side?: ReactNode; gone?: boolean; fresh?: boolean; on?: boolean; onTap?: () => void; href?: string; attrs?: Record<`data-${string}`, string | undefined>; children?: ReactNode;
+}) => {
+  const shared = { className: 'vf-msg vf-entry', 'data-gone': gone || undefined, 'data-new': fresh || undefined, 'data-on': on || undefined, ...attrs };
+  const body = (
+    <>
+      {face && <span className="vf-face" data-wide={wide || undefined}>{face}</span>}
+      <div>{text && <p>{text}</p>}{note && <small>{note}</small>}{children}</div>
+      {side && <div>{side}</div>}
+    </>
+  );
+  if (href) return <a href={href} target="_blank" rel="noopener noreferrer" {...shared}>{body}</a>;
+  return onTap ? <button type="button" aria-pressed={on} onClick={onTap} {...shared}>{body}</button> : <div {...shared}>{body}</div>;
+};
 /** 一级一级的梯子：no 是第几级，side 写「现在」或者还差多少 */
 export interface Rung { key: string | number; no: ReactNode; text: ReactNode; side?: ReactNode; state: 'past' | 'now' | 'next' }
 export const Ladder = ({ rungs }: { rungs: Rung[] }) => (

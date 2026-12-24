@@ -308,7 +308,7 @@ export function CounselChatModal({ isOpen, onClose, initialMentionId }: Props) {
             </div>
             <div className="mt-1.5 flex items-center justify-between px-1 text-xs font-bold">
               <span className="opacity-80">{messages.length} 条消息</span>
-              <button type="button" onClick={() => setArchiveConfirm(true)} disabled={messages.length === 0} className="min-h-[36px] px-1 underline underline-offset-4 disabled:opacity-40">归档这次谈话</button>
+              <AltButton className="vf-sm" onClick={() => setArchiveConfirm(true)} disabled={messages.length === 0}>归档这次谈话</AltButton>
             </div>
           </>
         ) : undefined}

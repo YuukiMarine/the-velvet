@@ -2,7 +2,7 @@
  * 一条记录是怎么来的：手记的、做完任务的、击破逆影的……每种一个小图、一个短名、一个全名。
  * 一条可以占好几种（做完任务顺便升了级），排在最前面的那种决定行首画什么。
  */
-import { t } from '@/i18n/core';
+import { getLocale, t } from '@/i18n/core';
 import type { Activity, AttributeId } from '@/types';
 import { trialOf } from '@/utils/trial';
 
@@ -28,6 +28,19 @@ export const isKeyRecord = (a: Activity): boolean =>
   !!a.important || !!a.levelUps?.length || a.description.includes('成就解锁') || a.description.includes('技能解锁');
 
 export const pointsOf = (a: Activity): number => Object.values(a.pointsAwarded).reduce((s, v) => s + v, 0);
+
+/** 一件大事走过的每一步，早的在前 */
+export const dealSteps = (all: Activity[], deal: string): Activity[] =>
+  all.filter((a) => a.category === 'bigdeal_step' && a.bigDealId === deal).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+/** 周几按语言各算一次：toLocaleDateString 一次约 0.05ms，几百天攒起来搜索时会卡手 */
+const weekNames = new Map<string, string[]>();
+export const weekday = (d: Date): string => {
+  const lang = getLocale() === 'zh-CN' ? 'zh-CN' : 'en-US';
+  let names = weekNames.get(lang);
+  if (!names) weekNames.set(lang, names = Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(lang, { weekday: 'short' })));
+  return names[d.getDay()];
+};
 
 /** 加了点的那几项，多的在前 */
 export const gainsOf = (a: Activity): [AttributeId, number][] =>

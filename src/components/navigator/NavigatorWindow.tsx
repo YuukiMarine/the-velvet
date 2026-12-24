@@ -10,6 +10,7 @@
  * 会话：当日延续、跨天清流（store/navigator，Batch1 仅内存）。
  */
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, useLayoutEffect } from 'react';
+import type { ReactNode } from 'react';
 import { CrossIcon } from '@/components/icons';
 import { Mark, IconMark } from '@/ui/Mark';
 import { snapshotFile } from '@/utils/imageCrop';
@@ -1271,9 +1272,29 @@ const TurnIssueRow = ({ issue, bright, p4, p5, onRetry }: {
   );
 };
 
+// ── 回复下面收着的一行（想起了几件事 / 查了几个来源）：自带底色的小牌子，和「重试」那一行同一套配色，
+//    四套皮肤、日间夜间都不用靠舞台底色撑对比度 ──
+const noteBox = (bright: boolean, p4: boolean, p5: boolean) => p5
+  ? 'bg-[#050505] text-[color:var(--p5-paper,#f0e9df)]'
+  : p4
+    ? 'rounded-xl bg-[#131313] text-[color:var(--p4-cream,#fff6d0)]'
+    : bright
+      ? 'bg-white text-[color:var(--p3r-ink,#0a1230)] shadow-[0_6px_16px_rgba(38,96,140,.12)]'
+      : 'rounded-xl border border-white/15 bg-white/5 text-gray-200';
+const FoldNote = ({ box, icon, label, aria, open, onToggle, attrs, children }: { box: string; icon: ReactNode; label: ReactNode; aria: string; open: boolean; onToggle: () => void; attrs?: Record<string, string>; children: ReactNode }) => (
+  <div {...attrs} className={`mt-1.5 max-w-full overflow-hidden text-[12px] font-bold ${box}`}>
+    <button type="button" onClick={onToggle} aria-expanded={open} aria-label={`${aria}，${open ? '收起' : '展开'}`} className="flex min-h-[36px] w-full items-center gap-1.5 px-3 py-1.5 text-left">
+      <span className="shrink-0 opacity-80">{icon}</span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <svg aria-hidden viewBox="0 0 10 6" width="10" height="6" className={`shrink-0 opacity-70 ${open ? 'rotate-180' : ''}`} fill="currentColor"><path d="M0 0h10L5 6z" /></svg>
+    </button>
+    {open && children}
+  </div>
+);
+
 // ── 「想起了两件事」小标（第 26 批 · B4）：这条回复用到的记忆，点开能看、改、删、别再提。
 //    第 38 批：默认不显示（settings.navigatorShowRecall 打开才出），挂的也只剩真沾边 / 真用到的那几条 ──
-const RecalledNote = ({ ids, bright }: { ids: string[]; bright: boolean }) => {
+const RecalledNote = ({ ids, bright, p4, p5 }: { ids: string[]; bright: boolean; p4: boolean; p5: boolean }) => {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Array<{ id: string; text: string; gone?: boolean; muted?: boolean }>>([]);
   const [edit, setEdit] = useState<{ id: string; text: string } | null>(null);
@@ -1285,88 +1306,71 @@ const RecalledNote = ({ ids, bright }: { ids: string[]; bright: boolean }) => {
   const mute = async (id: string) => { await db.navigatorMemos.update(id, { muted: true }); await load(); };
   const remove = async (id: string) => { await db.navigatorMemos.update(id, { status: 'archived', invalidAt: new Date(), muted: true, pinned: false }); await load(); };
   const save = async () => { if (!edit) return; const t = edit.text.trim(); if (t) await db.navigatorMemos.update(edit.id, { text: t.slice(0, 80) }); setEdit(null); await load(); };
-  const n = ids.length;
+  const key = 'min-h-[32px] shrink-0 rounded-md border border-current px-2.5 opacity-70 active:opacity-100';
   return (
-    <div className="mt-1 pl-1" data-recalled-note>
-      <button type="button" onClick={toggle} aria-expanded={open} aria-label={`想起了 ${n} 件事`}
-        className={`text-[11px] font-bold ${bright ? 'text-[#4b8fd9]' : 'text-gray-400'}`}>
-        想起了 {n} 件事 {open ? '▴' : '▾'}
-      </button>
-      {open && (
-        <ul className={`mt-1 space-y-1 ${bright ? 'text-[color:var(--p3r-ink,#0a1230)]' : 'text-gray-300'}`}>
-          {items.map((it) => (
-            <li key={it.id} className="flex items-start gap-2 text-[12px] leading-relaxed">
-              {edit?.id === it.id ? (
-                <>
-                  <input data-plain autoFocus value={edit.text} onChange={(e) => setEdit({ id: it.id, text: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') void save(); }}
-                    className={`min-w-0 flex-1 rounded border px-1.5 py-0.5 text-[12px] outline-none ${bright ? 'border-[#9cc3e6] bg-white' : 'border-white/15 bg-black/30 text-gray-100'}`} aria-label="改这条记忆" />
-                  <button type="button" onClick={() => void save()} className="shrink-0 font-bold text-primary">存</button>
-                </>
-              ) : (
-                <>
-                  <span className={`min-w-0 flex-1 ${it.gone ? 'line-through opacity-50' : it.muted ? 'opacity-60' : 'opacity-85'}`}>· {it.text}{it.muted && !it.gone ? '（不再提）' : ''}</span>
-                  {!it.gone && (
-                    <>
-                      <button type="button" onClick={() => setEdit({ id: it.id, text: it.text })} aria-label="改这条记忆" className="shrink-0 opacity-60 hover:opacity-100">改</button>
-                      {!it.muted && <button type="button" onClick={() => void mute(it.id)} aria-label="别再提这条" className="shrink-0 opacity-60 hover:opacity-100">别再提</button>}
-                      <button type="button" onClick={() => void remove(it.id)} aria-label="删掉这条记忆" className="shrink-0 opacity-60 hover:opacity-100">删</button>
-                    </>
-                  )}
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <FoldNote
+      box={noteBox(bright, p4, p5)} open={open} onToggle={toggle} attrs={{ 'data-recalled-note': '' }} icon={<Mark name="bookmark" size={13} />}
+      label={<>想起了 {ids.length} 件事</>} aria={`想起了 ${ids.length} 件事`}
+    >
+      <ul className="space-y-2 px-3 pb-2.5">
+        {items.map((it) => (
+          <li key={it.id} className="text-[13px] leading-relaxed">
+            {edit?.id === it.id ? (
+              <div className="flex items-center gap-2">
+                <input data-plain autoFocus value={edit.text} onChange={(e) => setEdit({ id: it.id, text: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) void save(); }}
+                  className="min-h-[36px] min-w-0 flex-1 rounded-md border border-current bg-transparent px-2 py-1 text-[16px] outline-none" aria-label="改这条记忆" />
+                <button type="button" onClick={() => void save()} className={key}>存</button>
+              </div>
+            ) : (
+              <>
+                <p className={it.gone ? 'line-through opacity-50' : it.muted ? 'opacity-60' : ''}>{it.text}{it.muted && !it.gone ? <>（不再提）</> : ''}</p>
+                {!it.gone && (
+                  <div className="mt-1 flex gap-2 text-[12px]">
+                    <button type="button" onClick={() => setEdit({ id: it.id, text: it.text })} aria-label="改这条记忆" className={key}>改</button>
+                    {!it.muted && <button type="button" onClick={() => void mute(it.id)} aria-label="别再提这条" className={key}>别再提</button>}
+                    <button type="button" onClick={() => void remove(it.id)} aria-label="删掉这条记忆" className={key}>删</button>
+                  </div>
+                )}
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </FoldNote>
   );
 };
 
 // ── 联网来源（第 38 批 e）：这条回复联网查过的话，下面收着一行「查了 n 个来源」，点开是能点的链接。
-//    自带底色的小牌子（和「重试」那一行同一套配色）：四套皮肤、日间夜间都不用靠舞台底色撑对比度 ──
 const SourcesNote = ({ sources: all, bright, p4, p5 }: { sources: WebSource[]; bright: boolean; p4: boolean; p5: boolean }) => {
   const [open, setOpen] = useState(false);
   // 库里读回来的也再验一遍：只有 http(s) 的地址才渲染成可点的链接
   const sources = all.filter((s) => !!s && typeof s.title === 'string' && !!safeHttpUrl(s.url));
   const n = sources.length;
   if (!n) return null;
-  const box = p5
-    ? 'bg-[#050505] text-[color:var(--p5-paper,#f0e9df)]'
-    : p4
-      ? 'rounded-xl bg-[#131313] text-[color:var(--p4-cream,#fff6d0)]'
-      : bright
-        ? 'bg-white text-[color:var(--p3r-ink,#0a1230)] shadow-[0_6px_16px_rgba(38,96,140,.12)]'
-        : 'rounded-xl border border-white/15 bg-white/5 text-gray-200';
   return (
-    <div data-testid="web-sources" className={`mt-1.5 max-w-full overflow-hidden text-[12px] font-bold ${box}`}>
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={`联网查了 ${n} 个来源，${open ? '收起' : '展开'}`}
-        className="flex min-h-[32px] w-full items-center gap-1.5 px-3 py-1.5 text-left">
-        <svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 opacity-80">
-          <circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18" />
-        </svg>
-        <span className="min-w-0 flex-1 truncate">联网查了 {n} 个来源</span>
-        <span aria-hidden className="shrink-0 opacity-70">{open ? '▴' : '▾'}</span>
-      </button>
-      {open && (
-        <ol className="space-y-0.5 px-1.5 pb-1.5">
-          {sources.map((src, i) => {
-            const site = src.site || hostOf(src.url);
-            return (
-              <li key={src.url}>
-                <a href={src.url} target="_blank" rel="noopener noreferrer" data-testid="web-source-link"
-                  className="flex min-h-[40px] items-start gap-2 rounded-lg px-1.5 py-1.5 transition hover:opacity-80 active:opacity-60">
-                  <span aria-hidden className="mt-px w-4 shrink-0 text-right text-[11px] opacity-60">{i + 1}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[12.5px] leading-snug underline underline-offset-2">{src.title}</span>
-                    <span className="mt-0.5 block truncate text-[10.5px] font-normal leading-snug opacity-70">{[site, src.date].filter(Boolean).join(' · ')}</span>
-                  </span>
-                </a>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-    </div>
+    <FoldNote
+      box={noteBox(bright, p4, p5)} open={open} onToggle={() => setOpen((v) => !v)} attrs={{ 'data-testid': 'web-sources' }}
+      icon={<svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18" /></svg>}
+      label={<>联网查了 {n} 个来源</>} aria={`联网查了 ${n} 个来源`}
+    >
+      <ol className="space-y-0.5 px-1.5 pb-1.5">
+        {sources.map((src, i) => {
+          const site = src.site || hostOf(src.url);
+          return (
+            <li key={src.url}>
+              <a href={src.url} target="_blank" rel="noopener noreferrer" data-testid="web-source-link"
+                className="flex min-h-[40px] items-start gap-2 rounded-lg px-1.5 py-1.5 transition hover:opacity-80 active:opacity-60">
+                <span aria-hidden className="mt-px w-4 shrink-0 text-right text-[11px] opacity-60">{i + 1}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[12.5px] leading-snug underline underline-offset-2">{src.title}</span>
+                  <span className="mt-0.5 block truncate text-[10.5px] font-normal leading-snug opacity-70">{[site, src.date].filter(Boolean).join(' · ')}</span>
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ol>
+    </FoldNote>
   );
 };
 
@@ -1518,7 +1522,7 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
               </div>
             )}
           </BubbleIn>
-          {showRecall && m.recalled && m.recalled.length > 0 && <RecalledNote ids={m.recalled} bright={bright} />}
+          {showRecall && m.recalled && m.recalled.length > 0 && <RecalledNote ids={m.recalled} bright={bright} p4={p4} p5={p5} />}
           {m.sources && m.sources.length > 0 && <SourcesNote sources={m.sources} bright={bright} p4={p4} p5={p5} />}
         </div>
       </div>

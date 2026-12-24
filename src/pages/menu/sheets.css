@@ -1,0 +1,5 @@
+/* 「关于」的头尾：居中的一枚标、名字和两行小字 */
+.menu-ab { display: grid; justify-items: center; gap: 3px; text-align: center; } .menu-ab > svg { margin-bottom: 8px; color: var(--fb-go, var(--color-primary)); } .menu-ab > h3 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 900; } .menu-ab > p { margin: 0; font-size: 14px; } .menu-ab > small { font-size: 12px; line-height: 1.7; opacity: .82; text-wrap: balance; }
+[data-form="p3"] .menu-ab > svg { color: var(--p3r-cyan); } [data-form="p3"] .menu-ab > h3 { font-style: italic; }
+[data-form="p4"] .menu-ab > :is(h3, p) { font-family: var(--p4-display-font, serif); }
+[data-form="p5"] .menu-ab > h3 { font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; }

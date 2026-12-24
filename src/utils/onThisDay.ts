@@ -62,9 +62,3 @@ export function computeOnThisDay(activities: Activity[], now: Date = new Date())
     daysSince,
   };
 }
-
-const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-/** 「2025年9月27日 · 周六」 */
-export function onThisDayLabel(date: Date): string {
-  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 · ${WEEKDAYS[date.getDay()]}`;
-}

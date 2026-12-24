@@ -1,12 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Mark } from '@/ui/Mark';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SheetModal } from '@/components/SheetModal';
 import { db } from '@/db';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { TAROT_BY_ID } from '@/constants/tarot';
-import type { Activity, AttributeId, DailyDivination } from '@/types';
-import { loadActivityImageIndex, useActivityImages } from '@/utils/activityImages';
-import { computeOnThisDay, onThisDayLabel, type OnThisDayView } from '@/utils/onThisDay';
+import type { DailyDivination } from '@/types';
+import { LightboxFor } from '@/components/records/LightboxFor';
+import { dealSteps, pointsOf, weekday } from '@/components/records/kinds';
+import { RecordBoard, RecordRow } from '@/components/records/RecordRow';
+import { QuestCap, QuestList } from '@/components/todo/QuestRow';
+import { copyText } from '@/i18n/core';
+import { MiniTag, SheetActions } from '@/ui/dialog/parts';
+import { loadActivityImageIndex } from '@/utils/activityImages';
+import { computeOnThisDay, type OnThisDayView } from '@/utils/onThisDay';
 
 /**
  * 「当年今日」（第 6 轮）：今日仪式轮播里那张卡（home/Rituals）点开后的整天回看抽屉。
@@ -22,11 +27,6 @@ export function useOnThisDay(): OnThisDayView | null {
   return useMemo(() => computeOnThisDay(activities), [activities, todayKey]);
 }
 
-const ATTR_ORDER: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
-
-const timeOf = (d: Date | string) =>
-  new Date(d).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
-
 /** 卡片副标题：「记了 3 条 · 跑了 5 公里…」 */
 export function onThisDaySub(view: OnThisDayView): string {
   const first = (view.items[0]?.description || '').replace(/\s+/g, ' ').trim();
@@ -34,53 +34,13 @@ export function onThisDaySub(view: OnThisDayView): string {
   return `记了 ${view.total} 条 · ${head}`;
 }
 
-const Thumbs = ({ activityId }: { activityId: string }) => {
-  const images = useActivityImages(activityId);
-  if (!images.length) return null;
-  return (
-    <div className="mt-2 flex gap-1.5">
-      {images.map((im) => (
-        <span key={im.id} className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-black/5 ring-1 ring-black/10 dark:bg-white/5 dark:ring-white/10">
-          <img src={im.thumbDataUrl} alt="" className="h-full w-full object-cover" draggable={false} loading="lazy" />
-        </span>
-      ))}
-    </div>
-  );
-};
-
-const Row = ({ a, names }: { a: Activity; names: Record<AttributeId, string> }) => {
-  const pts = ATTR_ORDER.filter((k) => (a.pointsAwarded?.[k] ?? 0) > 0);
-  return (
-    <div className="rounded-xl bg-gray-50 px-3.5 py-3 dark:bg-gray-800/60">
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 shrink-0 text-[11px] font-bold tabular-nums text-gray-400">{timeOf(a.date)}</span>
-        <div className="min-w-0 flex-1">
-          <p className="whitespace-pre-wrap break-words text-[14px] font-semibold leading-snug text-gray-800 dark:text-gray-100">
-            {a.important && <Mark inline name="star" className="mr-1 text-amber-500" />}
-            {a.description}
-          </p>
-          {pts.length > 0 && (
-            <div className="mt-1.5 flex flex-wrap gap-1">
-              {pts.map((k) => (
-                <span key={k} className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-primary">
-                  {names[k]} +{a.pointsAwarded[k]}
-                </span>
-              ))}
-            </div>
-          )}
-          <Thumbs activityId={a.id} />
-        </div>
-      </div>
-    </div>
-  );
-};
-
 export const OnThisDaySheet = ({ view, isOpen, onClose }: { view: OnThisDayView; isOpen: boolean; onClose: () => void }) => {
-  const settings = useAppStore((s) => s.settings);
   const activities = useAppStore((s) => s.activities);
   const setCurrentPage = useAppStore((s) => s.setCurrentPage);
   const setActivitiesJumpDate = useAppStore((s) => s.setActivitiesJumpDate);
   const [tarot, setTarot] = useState<DailyDivination | null>(null);
+  const [light, setLight] = useState<{ id: string; index: number } | null>(null);
+  const closeLight = useCallback(() => setLight(null), []);
 
   // 那天的全部记录（抽屉不止 3 条）
   const all = useMemo(() => {
@@ -106,36 +66,28 @@ export const OnThisDaySheet = ({ view, isOpen, onClose }: { view: OnThisDayView;
     setCurrentPage('activities');
   };
 
+  const pts = all.reduce((n, a) => n + pointsOf(a), 0);
   return (
-    <SheetModal
-      isOpen={isOpen}
-      onClose={onClose}
-      title="一年前的今天"
-      maxHeightClass="max-h-[80vh]"
-      footer={
-        <button
-          type="button"
-          onClick={goRecords}
-          className="w-full rounded-xl bg-primary py-2.5 text-sm font-bold text-white"
-        >
-          去记录页看这一天 →
-        </button>
-      }
-    >
-      <div className="space-y-4 pb-2">
-        <div className="rounded-xl bg-gray-50 px-4 py-3.5 dark:bg-gray-800/60">
-          <div className="text-lg font-black text-gray-900 dark:text-white">{onThisDayLabel(view.date)}</div>
-          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[12px] font-semibold text-gray-500 dark:text-gray-400">
-            <span>那天记了 {all.length} 条</span>
-            {view.streakThen > 0 && <span>那时连续 {view.streakThen} 天</span>}
-            {card && <span>抽到 {card.name} · {tarot?.orientation === 'reversed' ? '逆位' : '正位'}</span>}
-          </div>
-        </div>
-        <div className="space-y-2">
-          {all.map((a) => <Row key={a.id} a={a} names={settings.attributeNames} />)}
-        </div>
-        <p className="px-1 text-[11px] text-gray-400 dark:text-gray-500">从第一条记录起已经过了 {view.daysSince} 天。</p>
-      </div>
-    </SheetModal>
+    <>
+      <SheetModal
+        isOpen={isOpen} onClose={onClose} title="一年前的今天" maxHeightClass="max-h-[80vh]"
+        footer={<SheetActions ok="去记录页看这一天" onOk={goRecords} />}
+      >
+        {(view.streakThen > 0 || card) && (
+          <p className="mb-3 flex flex-wrap gap-2">
+            {view.streakThen > 0 && <MiniTag hot>那时连续 {view.streakThen} 天</MiniTag>}
+            {card && <MiniTag>抽到 {copyText(card.name)} · {tarot?.orientation === 'reversed' ? '逆位' : '正位'}</MiniTag>}
+          </p>
+        )}
+        <RecordBoard>
+          <QuestList ghost={String(view.date.getDate())}>
+            <QuestCap>{[view.key.replace(/-/g, '/'), weekday(view.date), pts > 0 && `+${pts}`].filter(Boolean).join(' · ')}</QuestCap>
+            {all.map((a, i) => <RecordRow key={a.id} a={a} i={i} stepsOf={(deal) => dealSteps(activities, deal)} onImage={(index) => setLight({ id: a.id, index })} />)}
+          </QuestList>
+        </RecordBoard>
+        <p className="mt-4 text-[13px] font-medium opacity-80">从第一条记录起已经过了 {view.daysSince} 天。</p>
+      </SheetModal>
+      {light && <LightboxFor id={light.id} index={light.index} onIndex={(index) => setLight((l) => l && { ...l, index })} onClose={closeLight} />}
+    </>
   );
 };

@@ -1,0 +1,5 @@
+/* 模型选择：说明小字、筛选和刷新那一行、按平台分的段 */
+.mp-say { display: grid; gap: 6px; font-size: 12.5px; line-height: 1.65; opacity: .86; } .mp-say > p { margin: 0; } [data-form="p5"] .mp-say b { font-family: "Velvet Sans SC", sans-serif; }
+.mp-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px !important; } .mp-tools > .vf-alt { flex: none; width: auto; }
+.mp-part { display: grid; gap: 6px; } .mp-part > .vf-part { margin-bottom: 3px; }
+.mp-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; max-width: 128px; }

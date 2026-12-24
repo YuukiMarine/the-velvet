@@ -4,22 +4,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PaneHead } from '@/components/todo/PaneHead';
 import { QuestCap, QuestEmpty, QuestList } from '@/components/todo/QuestRow';
-import { getLocale, t, useCopyVersion } from '@/i18n/core';
+import { t, useCopyVersion } from '@/i18n/core';
 import { toLocalDateKey, useAppStore } from '@/store';
 import type { Activity } from '@/types';
-import { useUiChannel } from '@/ui/useUiChannel';
 import { groupRecords, monthsToOpen } from './filter';
 import type { DayGroup, MonthGroup } from './filter';
-import { RecordRow } from './RecordRow';
+import { dealSteps, weekday } from './kinds';
+import { RecordBoard, RecordRow } from './RecordRow';
 
-/** 周几按语言各算一次：toLocaleDateString 一次约 0.05ms，几百天攒起来搜索时会卡手 */
-const weekNames = new Map<string, string[]>();
-const weekday = (d: Date): string => {
-  const lang = getLocale() === 'zh-CN' ? 'zh-CN' : 'en-US';
-  let names = weekNames.get(lang);
-  if (!names) weekNames.set(lang, names = Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(lang, { weekday: 'short' })));
-  return names[d.getDay()];
-};
 /** 停在底部这么久就接着开下一个月 */
 const LINGER = 1200;
 
@@ -27,7 +19,6 @@ export const RecordList = ({ list, all, filtering, onMenu, onImage, onReset, onA
   /** 筛过的 */ list: Activity[]; /** 全部（大事的步骤要从这里找） */ all: Activity[]; filtering: boolean;
   onMenu: (id: string) => void; onImage: (id: string, index: number) => void; /** 清掉筛选 */ onReset: () => void; onAdd: () => void;
 }) => {
-  const channel = useUiChannel();
   useCopyVersion();
   const groups = useMemo(() => groupRecords(list), [list]), wide = useMemo(() => (filtering ? monthsToOpen(groups) : null), [groups, filtering]);
   const now = new Date(), today = toLocalDateKey(now), yesterday = toLocalDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
@@ -37,7 +28,7 @@ export const RecordList = ({ list, all, filtering, onMenu, onImage, onReset, onA
   const monthOpen = (g: MonthGroup) => months[g.key] ?? (wide ? wide.has(g.key) : g.key === first || g.days.some((d) => d.key === today || d.key === yesterday));
   const next = groups.filter((g) => yearOpen(g.y)).flatMap((g) => g.months.map((x) => ({ ...x, y: g.y }))).find((g) => !monthOpen(g));
 
-  const stepsOf = useCallback((deal: string) => all.filter((a) => a.category === 'bigdeal_step' && a.bigDealId === deal).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()), [all]);
+  const stepsOf = useCallback((deal: string) => dealSteps(all, deal), [all]);
 
   // 「当年今日」跳过来：展开那个月、滚到那一天，然后把跳转记号消掉（筛选由页面清）
   const jump = useAppStore((s) => s.activitiesJumpDate), endJump = useAppStore((s) => s.setActivitiesJumpDate);
@@ -87,7 +78,7 @@ export const RecordList = ({ list, all, filtering, onMenu, onImage, onReset, onA
     </div>
   );
   return (
-    <div className={`rc rc-${channel === 'neutral' ? 'p0' : channel}`}>
+    <RecordBoard>
       {groups.map((g) => (
         <section key={g.y} className={g.y === now.getFullYear() ? undefined : 'rc-year'}>
           {g.y !== now.getFullYear() && <PaneHead title={t('record.year', { y: g.y })} count={t('record.count', { n: g.count })} open={yearOpen(g.y)} onFold={() => setYears((v) => ({ ...v, [g.y]: !yearOpen(g.y) }))} />}
@@ -100,6 +91,6 @@ export const RecordList = ({ list, all, filtering, onMenu, onImage, onReset, onA
         </section>
       ))}
       {next && <button type="button" className="rc-next" data-due={due || undefined} onClick={openNext}><span>{t('record.more', { month: next.y === now.getFullYear() ? t('record.month', { m: next.m }) : t('record.cal.month', { y: next.y, m: next.m }) })}</span></button>}
-    </div>
+    </RecordBoard>
   );
 };

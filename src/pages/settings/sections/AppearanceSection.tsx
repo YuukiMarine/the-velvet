@@ -3,55 +3,37 @@ import { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore, applyCustomThemeColor } from '@/store';
-import { triggerThemeSwitchFeedback } from '@/utils/feedback';
-import type { ThemeType } from '@/types';
 import { SoundVolumeRow } from '@/components/SoundVolumeRow';
 import { BgmSettings } from '@/components/BgmSettings';
 import { usesNewSettingsUi } from '@/utils/settingsUi';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { ThemePackPanel } from '@/components/themepack/ThemePackPanel';
+import { CUSTOM_HUE, THEMES, useThemePick } from '@/components/themepack/themes';
 import { usePack } from '@/themepack/runtime';
-import { copyTable, copyText, useT } from '@/i18n/core';
+import { useT } from '@/i18n/core';
 import { Card, PickGrid, Row, Toggle, Segmented, Input, useInHub } from '../kit';
 import { ThemeSwatch } from '../pickers';
 
 const useSettings = () => useAppStore(useShallow((s) => ({ settings: s.settings, updateSettings: s.updateSettings })));
 
-const THEMES: Array<{ value: ThemeType; label: string; color: string }> = copyTable([
-  { value: 'blue', label: '蓝色', color: '#3B82F6' },
-  { value: 'yellow', label: '黄色', color: '#F59E0B' },
-  { value: 'red', label: '红色', color: '#EF4444' },
-  { value: 'pink', label: '粉色', color: '#EC4899' },
-  { value: 'custom', label: '自定义', color: '' },
-]);
 const isHex = (v: string) => /^#[0-9a-fA-F]{6}$/.test(v);
 
 export const ThemeCard = ({ index }: { index?: number }) => {
   const { settings, updateSettings } = useSettings();
-  const theme = useAppStore((s) => s.user?.theme), setTheme = useAppStore((s) => s.setTheme);
-  // 用着主题包时五个色块都不算选中：点其中一个 = 停用主题包
-  const pack = usePack();
-  const [draft, setDraft] = useState(settings.customThemeColor || '#1c1c1c');
-  const pick = (value: ThemeType) => {
-    triggerThemeSwitchFeedback(value);
-    setTheme(value);
-    if (value !== 'custom') return;
-    const color = settings.customThemeColor || draft;
-    applyCustomThemeColor(color);
-    if (!settings.customThemeColor) updateSettings({ customThemeColor: color });
-  };
+  const { pack, theme, hueOf, isOn, pick } = useThemePick();
+  const [draft, setDraft] = useState(settings.customThemeColor || CUSTOM_HUE);
   const tint = (v: string) => { setDraft(v); if (isHex(v)) applyCustomThemeColor(v); };
   const save = () => { if (isHex(draft)) updateSettings({ customThemeColor: draft }); };
   return (
-    <Card title="主题色" meta={pack ? pack.name : copyText(THEMES.find((x) => x.value === theme)?.label ?? '蓝色')} index={index}>
+    <Card title="主题色" meta={pack ? pack.name : (THEMES.find((x) => x.value === theme) ?? THEMES[0]).label} index={index}>
       <Row id="theme">
-        <PickGrid cols={5} label="主题色">{THEMES.map((x) => <ThemeSwatch key={x.value} label={copyText(x.label)} color={x.color || settings.customThemeColor || '#1c1c1c'} on={!pack && theme === x.value} onPick={() => pick(x.value)} />)}</PickGrid>
+        <PickGrid cols={5} label="主题色">{THEMES.map((x) => <ThemeSwatch key={x.value} label={x.label} color={hueOf(x)} on={isOn(x.value)} onPick={() => pick(x.value)} />)}</PickGrid>
       </Row>
       {!pack && theme === 'custom' && (
         <>
           <Row id="customThemeColor" label="自定义颜色" desc="输入 HEX 色值，或者点左边的色块挑">
             <div className="flex items-center gap-3">
-              <input type="color" className="cg-well" value={isHex(draft) ? draft : '#1c1c1c'} aria-label="色盘" onChange={(e) => tint(e.target.value)} onBlur={save} />
+              <input type="color" className="cg-well" value={isHex(draft) ? draft : CUSTOM_HUE} aria-label="色盘" onChange={(e) => tint(e.target.value)} onBlur={save} />
               <Input type="text" value={draft} aria-label="HEX 色值" onChange={(e) => tint(e.target.value)} onBlur={save} placeholder="#6366F1" className="font-mono" />
             </div>
           </Row>

@@ -9,7 +9,6 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { copyText } from '@/i18n/core';
-import { CrossIcon } from '@/components/icons';
 import type { AttributeId } from '@/types';
 import { TRIAL_ATTR_MAX, TRIAL_PRESETS, TRIAL_ROUNDS_MAX, TRIAL_RUN_POINT_CAP, TRIAL_STOPWATCH_PASS_MIN, attrsOf, splitAttrs } from '@/utils/trial';
 import { fineIfStarted } from '@/utils/trialRun';
@@ -21,7 +20,7 @@ import {
 } from '@/utils/navigatorRegistry';
 import { SheetModal } from '@/components/SheetModal';
 import { Stepper } from '@/components/Stepper';
-import { AddLine, AltButton, CheckRow, Chips, Field, Lines, SheetActions, WhenInput } from '@/ui/dialog/parts';
+import { AddLine, CheckRow, Chips, Field, Lines, SheetActions, Shots, WhenInput } from '@/ui/dialog/parts';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { prepareActivityImage, MAX_IMAGES_PER_ACTIVITY, type PreparedImage } from '@/utils/activityImages';
 
@@ -154,37 +153,19 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
           <CheckRow checked={d.important} onChange={(important) => patch({ important })} title="重要事件" />
           {/* 图片（第 28 批）：最多 3 张，确认时随记录存进图片表（卡片没确认就只在内存里） */}
           <Field label={<span>图片（可选，最多 {MAX_IMAGES_PER_ACTIVITY} 张）</span>} hint={imgHint} group>
-            <div className="flex flex-wrap items-center gap-3" data-form-images>
-              {imgs.map((im, i) => (
-                <span key={i} className="relative inline-block">
-                  <img src={im.thumbDataUrl} alt={`附图 ${i + 1}`} className="h-14 w-14 rounded-lg object-cover" draggable={false} />
-                  <button
-                    type="button"
-                    aria-label="移除这张图"
-                    onClick={() => setImgs((prev) => prev.filter((_, j) => j !== i))}
-                    className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-white"
-                  >
-                    <CrossIcon className="h-2.5 w-2.5" />
-                  </button>
-                </span>
-              ))}
-              {imgs.length < MAX_IMAGES_PER_ACTIVITY && (
-                <>
-                  <input
-                    ref={imgFileRef}
-                    data-testid="card-image-input"
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="hidden"
-                    onChange={(e) => { const files = Array.from(e.target.files ?? []); e.target.value = ''; void addImages(files); }}
-                  />
-                  <AltButton className="vf-sm" onClick={() => imgFileRef.current?.click()} disabled={imgBusy}>
-                    {imgBusy ? '处理中…' : imgs.length ? '＋ 再加一张' : '＋ 添加图片'}
-                  </AltButton>
-                </>
-              )}
-            </div>
+            <input
+              ref={imgFileRef}
+              data-testid="card-image-input"
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => { const files = Array.from(e.target.files ?? []); e.target.value = ''; void addImages(files); }}
+            />
+            <Shots
+              attrs={{ 'data-form-images': '' }} pics={imgs.map((im, i) => ({ id: String(i), src: im.thumbDataUrl }))} onDrop={(i) => setImgs((prev) => prev.filter((_, j) => j !== i))}
+              add={imgs.length < MAX_IMAGES_PER_ACTIVITY ? { label: imgBusy ? '处理中…' : '添加', aria: '添加图片', busy: imgBusy, onTap: () => imgFileRef.current?.click() } : undefined}
+            />
           </Field>
         </>
       )}

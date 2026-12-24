@@ -71,7 +71,7 @@ export function OrgTitlesSheet({ view, open, onClose, onFlash }: { view: OrgView
   return (
     <SheetModal
       isOpen={open} onClose={() => { if (!busy) onClose(); }} title="等级与称号" busy={busy} ghost={t('org.word.titles')} maxHeightClass="max-h-[92dvh]"
-      footer={leader && <SheetActions ok={busy ? '存着…' : '保存'} onOk={() => void save()} onCancel={onClose} busy={busy} disabled={!!form} />}
+      footer={leader && !form && <SheetActions ok={busy ? '存着…' : '保存'} onOk={() => void save()} onCancel={onClose} busy={busy} />}
     >
       <div className={`og-dlg og-${skin} space-y-5`} data-org-titles>
         <Field group label={`等级名字 · 现在 Lv.${level}`} hint={leader ? '空着就用默认的。' : '名字由队长定。'}>

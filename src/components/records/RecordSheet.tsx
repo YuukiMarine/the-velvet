@@ -10,7 +10,7 @@ import { WishMountPicker } from '@/components/wish/WishMountPicker';
 import { t } from '@/i18n/core';
 import { useAppStore } from '@/store';
 import type { AttributeId } from '@/types';
-import { AltButton, Chips, Field, FormError, FormNote } from '@/ui/dialog/parts';
+import { AltButton, Chips, Field, FormError, FormNote, Shots } from '@/ui/dialog/parts';
 import { addActivityImages, MAX_IMAGES_PER_ACTIVITY, prepareActivityImage } from '@/utils/activityImages';
 import type { PreparedImage } from '@/utils/activityImages';
 import { getVisionAIConfig } from '@/utils/aiClient';
@@ -134,14 +134,7 @@ export const RecordSheet = ({ open, backdate, onClose, onSaved }: { open: boolea
 
       <div className="mt-3 space-y-4 empty:hidden">
         {images.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {images.map((x, i) => (
-              <div key={i} className="relative h-16 w-16">
-                <img src={x.thumbDataUrl} alt="" className="h-full w-full rounded-lg object-cover" draggable={false} />
-                <button type="button" data-plain aria-label="移除这张图" onClick={() => setImages((v) => v.filter((_, k) => k !== i))} className="absolute -right-2 -top-2 grid h-8 w-8 place-items-center"><span aria-hidden className="grid h-5 w-5 place-items-center rounded-full bg-black/70 text-xs leading-none text-white">×</span></button>
-              </div>
-            ))}
-          </div>
+          <Shots pics={images.map((x, i) => ({ id: String(i), src: x.thumbDataUrl }))} onDrop={(i) => setImages((v) => v.filter((_, k) => k !== i))} />
         )}
         {(imgHint || readHint) && <FormNote>{imgHint || readHint}</FormNote>}
         {shot && room > 0 && !images.includes(shot) && <AltButton className="vf-sm" onClick={() => setImages((v) => [...v, shot].slice(0, MAX_IMAGES_PER_ACTIVITY))}>顺便把这张截图附上</AltButton>}

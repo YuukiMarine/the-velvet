@@ -104,6 +104,10 @@ export const zhCN = {
   // 任务条上的英文词
   'quest.next': 'NEXT',
   'quest.clear': 'CLEAR',
+  'quest.task.p3': 'Task',
+  'quest.task.p4': 'INFO',
+  'quest.task.p5': 'TARGET',
+  'quest.task.plain': '要做什么',
   'quest.today': 'TODAY',
   'quest.plan': 'PLAN',
   'quest.kept': 'ARCHIVE',
@@ -515,6 +519,7 @@ export const zhCN = {
   'dialog.ghost': 'ARE YOU\nSURE?',
   'dialog.ghost.danger': 'REALLY\nSURE?',
   'dialog.close': '关闭',
+  'dialog.shot': '查看第 {n} 张图',
   'dialog.cancel': '取消',
 
   // 庆祝画面里的拉丁大字。两个词的，蓝和黄只放第一个

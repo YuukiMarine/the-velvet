@@ -70,6 +70,12 @@
 }
 :root:not(#_) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [data-plain], .sr-only), select:not([data-plain])):is(.w-full, .flex-1) { min-height: 44px; }
 :root:not(#_) :is(input, select):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [data-plain], .sr-only):nth-of-type(2n) { clip-path: var(--fc-clip-2); }
+/* 搜索框自带的叉是系统蓝，换成跟字色走的 */
+:root:not(#_) input[type="search"]:not([data-plain])::-webkit-search-cancel-button {
+  -webkit-appearance: none; appearance: none; width: 15px; height: 15px; margin: 0 2px 0 10px; background: currentColor; cursor: pointer;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 2 12 12M12 2 2 12' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 2 12 12M12 2 2 12' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 :root:not(#_) textarea:not([data-plain]) { clip-path: var(--fc-clip-area); }
 :root:not(#_) select:not([data-plain]) { -webkit-appearance: none; appearance: none; padding-right: 38px !important; background: var(--fc-arrow), var(--fc-paint) !important; }
 :root:not(#_) select:not([data-plain]) > * { background: #fff; color: #14183c; font-weight: 600; }
@@ -102,10 +108,11 @@
 /* ── 按钮：弹窗、换过皮的页面、标了 .vf-page 的页面里，bg-primary 就是「亮着的那条」（主操作、选中的格子） ── */
 :root:not(#_) :is([role="dialog"], [role="alertdialog"], .p4-reskin, .p5-reskin, .vf-page) :is(button, a).bg-primary:not([data-plain]) { background: var(--fb-go) !important; color: var(--fb-go-ink) !important; border: 0 !important; box-shadow: var(--fb-go-edge) !important; font-family: var(--fb-font); font-weight: 900; font-style: var(--fb-style); }
 :root:not(#_) :is([role="dialog"], [role="alertdialog"], .p4-reskin, .p5-reskin, .vf-page) :is(button, a).bg-primary:not([data-plain], .rounded-full) { border-radius: var(--fb-radius) !important; clip-path: var(--fb-clip); }
-/* 弹窗底下那一排：取消 / 主操作 / 危险 */
+/* 弹窗底下那一排：取消 / 主操作 / 危险。就地编辑的那一对（.vf-acts）同一套长相，矮一点 */
 .vs-foot button:is(.bg-primary, .bg-gray-100, .bg-gray-200, .bg-red-500) { min-height: 48px; font-size: 16px; font-weight: 900; }
-:root:not(#_) .vs-foot button:is(.bg-gray-100, .bg-gray-200) { background: var(--fb-back) !important; color: var(--fb-back-ink) !important; border: 0 !important; border-radius: var(--fb-radius) !important; clip-path: var(--fb-clip); box-shadow: var(--fb-back-edge) !important; font-family: var(--fb-font); font-style: var(--fb-style); }
-:root:not(#_) .vs-foot button.bg-red-500 { background: var(--fb-bad) !important; color: var(--fb-bad-ink) !important; border: 0 !important; border-radius: var(--fb-radius) !important; clip-path: var(--fb-clip); box-shadow: var(--fb-bad-edge) !important; font-family: var(--fb-font); font-style: var(--fb-style); }
+.vf-acts > button { min-height: 44px; font-size: 15px; font-weight: 900; }
+:root:not(#_) :is(.vs-foot, .vf-acts) button:is(.bg-gray-100, .bg-gray-200) { background: var(--fb-back) !important; color: var(--fb-back-ink) !important; border: 0 !important; border-radius: var(--fb-radius) !important; clip-path: var(--fb-clip); box-shadow: var(--fb-back-edge) !important; font-family: var(--fb-font); font-style: var(--fb-style); }
+:root:not(#_) :is(.vs-foot, .vf-acts) button.bg-red-500 { background: var(--fb-bad) !important; color: var(--fb-bad-ink) !important; border: 0 !important; border-radius: var(--fb-radius) !important; clip-path: var(--fb-clip); box-shadow: var(--fb-bad-edge) !important; font-family: var(--fb-font); font-style: var(--fb-style); }
 
 /* ═══ 蓝面板里的深色语境（白天）：夜间由 :root.dark 那一整套接管，这里只管白天 ═══ */
 /* --p3r-on 压在强调色块上的字（白天的蓝够深用白字；深蓝面板上强调色是浅的，字要反过来）

@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { Mark } from '@/ui/Mark';
+import { AltButton } from '@/ui/dialog/parts';
 import { DecayNotice } from '@/components/dashboard/DecayNotice';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useAppStore, toLocalDateKey } from '@/store';
@@ -843,12 +844,7 @@ export const Dashboard = () => {
         <div className="rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden">
           <div className="flex items-center justify-between px-5 pt-4 pb-1">
             <h3 className="font-bold text-gray-900 dark:text-white text-sm">人格星象</h3>
-            <button
-              onClick={() => setCurrentPage('statistics')}
-              className="text-xs text-primary hover:text-primary/80 transition-colors"
-            >
-              详细统计 →
-            </button>
+            <AltButton className="vf-sm" onClick={() => setCurrentPage('statistics')}>详细统计</AltButton>
           </div>
           {/* FS2.2：旧的深色舞台 StarChart 过时下架，改用与 P3 同源的 StarChartP3
               （角长=等级 + 同心档位环 + 可点角标签），配中性调色板走 --color-primary。

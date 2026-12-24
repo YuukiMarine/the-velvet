@@ -11,11 +11,11 @@ import { AddFab } from '@/components/AddFab';
 import { SaveSuccessModal } from '@/components/cheer/shows';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { CalendarIcon, CrossIcon, FilterIcon, FindIcon, ReportIcon, ShoutIcon, TrashIcon } from '@/components/icons';
-import { ImageLightbox } from '@/components/ImageLightbox';
+import { LightboxFor } from '@/components/records/LightboxFor';
 import { filterCount, filterRecords, isFiltering, NO_FILTER } from '@/components/records/filter';
 import type { RecordFilter } from '@/components/records/filter';
 import { FilterSheet, sourceName } from '@/components/records/FilterSheet';
-import { pointsOf } from '@/components/records/kinds';
+import { dealSteps, pointsOf } from '@/components/records/kinds';
 import { MonthCal } from '@/components/records/MonthCal';
 import type { DueTask } from '@/components/records/MonthCal';
 import { RecordList } from '@/components/records/RecordList';
@@ -31,7 +31,7 @@ import { toLocalDateKey, useAppStore } from '@/store';
 import { useCloudStore } from '@/store/cloud';
 import { useCloudSocialStore } from '@/store/cloudSocial';
 import type { Activity, AttributeId } from '@/types';
-import { loadActivityImageIndex, useActivityImages } from '@/utils/activityImages';
+import { loadActivityImageIndex } from '@/utils/activityImages';
 import { triggerNavFeedback } from '@/utils/feedback';
 import { canShareActivity } from '@/utils/orgLogic';
 import { consumeOpenSummaryRequest, useSummaryOpenRequest } from '@/utils/reportNotice';
@@ -43,13 +43,6 @@ const ShareToOrgSheet = lazy(() => import('@/components/org/ShareToOrgSheet').th
 
 const CAL_KEY = 'activities-calendar-open';
 const clip = (s: string, max: number) => (s.length > max ? `${s.slice(0, max)}…` : s);
-
-/** 灯箱壳：订阅这条记录的图，图被删光就自动收起 */
-const LightboxFor = ({ id, index, onIndex, onClose }: { id: string; index: number; onIndex: (i: number) => void; onClose: () => void }) => {
-  const images = useActivityImages(id);
-  useEffect(() => { if (!images.length) onClose(); }, [images.length, onClose]);
-  return images.length ? <ImageLightbox images={images} index={Math.min(index, images.length - 1)} onIndexChange={onIndex} onClose={onClose} /> : null;
-};
 
 export const ActivitiesView = () => {
   const { activities, settings, todos, setModalBlocker, deleteActivity, deleteActivityRecordOnly } = useAppStore(useShallow((s) => ({ activities: s.activities, settings: s.settings, todos: s.todos, setModalBlocker: s.setModalBlocker, deleteActivity: s.deleteActivity, deleteActivityRecordOnly: s.deleteActivityRecordOnly })));
@@ -107,7 +100,7 @@ export const ActivitiesView = () => {
   ] : [];
   const remove = (how: (id: string) => Promise<unknown>) => { const id = removeId; setRemoveId(null); if (id) void how(id); };
 
-  const stepsOf = (deal: string) => activities.filter((a) => a.category === 'bigdeal_step' && a.bigDealId === deal).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  const stepsOf = (deal: string) => dealSteps(activities, deal);
   const row = (a: Activity, i: number) => <RecordRow key={a.id} a={a} i={i} stepsOf={stepsOf} onMenu={() => setMenuId(a.id)} onImage={(index) => setLight({ id: a.id, index })} />;
   /** 月历里某一天到期的任务、记下的事 */
   const dayList = (on: string, due: DueTask[]) => {

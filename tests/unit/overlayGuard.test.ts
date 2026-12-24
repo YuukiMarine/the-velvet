@@ -59,6 +59,7 @@ const LAYERS: Record<string, [number, string]> = {
   'components/splash/VelvetRoomSplash.tsx': [1, '开屏：底下还没有页面，点一下就跳过'],
   'components/transition/HeavyTransition.tsx': [3, '转场幕布，几百毫秒自己拉开'],
   'components/transition/curtains.tsx': [1, '转场幕布，几百毫秒自己拉开'],
+  'pages/ResetPasswordPage.tsx': [1, '重置密码页的水面底，点不到；表单本身是 SheetModal'],
   'ui/p4Kit.tsx': [1, '黄频道的舞台装饰，点不到'],
 };
 

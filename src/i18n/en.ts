@@ -66,6 +66,7 @@ export const en: Partial<Record<CopyKey, string>> = {
   'home.ritual.memory.title': 'One year ago today',
   'home.ritual.tide.title': '{@countercurrent} warning',
 
+  'quest.task.plain': 'Task',
   'quest.daily': 'Daily',
   'quest.times': '{n}×',
   'quest.long': 'Long term',
@@ -444,6 +445,7 @@ export const en: Partial<Record<CopyKey, string>> = {
   'welcome.look.name': 'Channel',
   'welcome.look.note': 'Give the whole room another look',
   'dialog.close': 'Close',
+  'dialog.shot': 'Open picture {n}',
   'dialog.cancel': 'Cancel',
 
   'save.here': 'This device',

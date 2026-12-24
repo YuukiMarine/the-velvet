@@ -2026,6 +2026,26 @@
        "description": "原文：CLEAR",
        "maxLength": 400
       },
+      "quest.task.p3": {
+       "type": "string",
+       "description": "原文：Task",
+       "maxLength": 400
+      },
+      "quest.task.p4": {
+       "type": "string",
+       "description": "原文：INFO",
+       "maxLength": 400
+      },
+      "quest.task.p5": {
+       "type": "string",
+       "description": "原文：TARGET",
+       "maxLength": 400
+      },
+      "quest.task.plain": {
+       "type": "string",
+       "description": "原文：要做什么",
+       "maxLength": 400
+      },
       "quest.today": {
        "type": "string",
        "description": "原文：TODAY",
@@ -3959,6 +3979,11 @@
       "dialog.close": {
        "type": "string",
        "description": "原文：关闭",
+       "maxLength": 400
+      },
+      "dialog.shot": {
+       "type": "string",
+       "description": "原文：查看第 {n} 张图",
        "maxLength": 400
       },
       "dialog.cancel": {

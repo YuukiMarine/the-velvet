@@ -10,6 +10,7 @@ import { WeatherGlyph } from '@/components/sky/WeatherGlyph';
 import { t } from '@/i18n/core';
 import { useAppStore } from '@/store';
 import type { Activity } from '@/types';
+import { useUiChannel } from '@/ui/useUiChannel';
 import { useActivityImages } from '@/utils/activityImages';
 import type { ActivityImage } from '@/types';
 import { trialOf } from '@/utils/trial';
@@ -19,6 +20,12 @@ import './record.css';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 export const clockOf = (d: Date): string => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+/** 一组记录行外面那层：小图、步骤线的配色和裁法按频道定在它身上 */
+export const RecordBoard = ({ children }: { children: ReactNode }) => {
+  const channel = useUiChannel();
+  return <div className={`rc rc-${channel === 'neutral' ? 'p0' : channel}`}>{children}</div>;
+};
 
 const Thumbs = ({ images, onOpen }: { images: ActivityImage[]; onOpen: (index: number) => void }) => (
   <div className="rc-thumbs">
@@ -43,7 +50,7 @@ const Steps = ({ steps }: { steps: Activity[] }) => {
 
 export const RecordRow = ({ a, i, fresh = false, stepsOf, onMenu, onImage }: {
   a: Activity; i: number; /** 今天最新的那一条 */ fresh?: boolean; /** 一件大事走过的每一步，早的在前 */ stepsOf: (deal: string) => Activity[];
-  onMenu: () => void; onImage: (index: number) => void;
+  /** 不给 = 只看，点不开菜单（一年前的今天） */ onMenu?: () => void; onImage: (index: number) => void;
 }) => {
   const names = useAppStore((s) => s.settings.attributeNames), images = useActivityImages(a.id);
   const kinds = recordKindsOf(a), kind = kinds[0], [main, ...rest] = gainsOf(a), trial = trialOf(a), deal = kinds.includes('deal') && a.bigDealId;

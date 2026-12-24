@@ -795,6 +795,7 @@ html[data-ios-standalone="true"] {
 :root[data-theme="custom"] {
   --ui-axis: 0deg;
   --ui-skew-ui: 0deg;
+  --ui-plane-pad: 0px;
   --p3r-blue: var(--color-primary);
   --p3r-blue-deep: color-mix(in srgb, var(--color-primary) 78%, #000);
   --p3r-cyan: color-mix(in srgb, var(--color-primary) 62%, #ffffff);
@@ -871,8 +872,9 @@ html[data-ios-standalone="true"] {
      *     整个平面 rotate(--ui-axis) 后，离旋转中心越远的内容水平探出越大，
      *     靠边的高瓷砖角会探出可视列被 clip 切（实测统计 hero 左上角探出约 6px）。
      *     这段随拨盘缩放：D0(0)=无旋转无需留白；越陡留白越大，内容自适应缩窄
-     *     恒落屏内。皮肤期把 --ui-skew 拧陡时此边距自动跟进，无需手调。 */
-    padding-inline: calc(6% + var(--boldness) * 24px);
+     *     恒落屏内。皮肤期把 --ui-skew 拧陡时此边距自动跟进，无需手调。
+     *     自定义主题不倾斜，这段留白归零（--ui-plane-pad），两边和别的页面一样宽 */
+    padding-inline: calc(6% + var(--ui-plane-pad, calc(var(--boldness) * 24px)));
     transition: transform 0.5s cubic-bezier(0.3, 1.25, 0.5, 1); /* 上限对齐 motion.ts DUR_RITUAL_MAX（仪式档 ≤500ms） */
   }
   .sl-plane:focus-within {
