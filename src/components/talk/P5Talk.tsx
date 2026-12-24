@@ -95,7 +95,7 @@ export const BubbleIn = ({ side, mark, markCh, still = false, children }: {
 export const P5Bubble = ({ side, children }: { side: 'cat' | 'user'; children: React.ReactNode }) => {
   const left = side === 'cat';
   return (
-    <div className="relative" style={{ minHeight: 62 }}>
+    <div className="relative" style={{ minHeight: 62 }} data-spine-at="">
       <span aria-hidden className="absolute inset-0" style={{ background: left ? 'var(--p5-paper, #f0e9df)' : '#050505', clipPath: left ? BUB_EDGE_L : BUB_EDGE_R }} />
       <span aria-hidden className="absolute inset-0" style={{ background: left ? '#050505' : 'var(--p5-paper, #f0e9df)', clipPath: left ? BUB_FACE_L : BUB_FACE_R }} />
       <div
@@ -151,8 +151,11 @@ export const P5Spine = ({ containerRef, count, phase }: {
       const pts: Array<[number, number]> = [];
       rows.forEach((row) => {
         const side = row.dataset.spineSide;
-        const b = row.getBoundingClientRect();
-        const y = b.top - hostBox.top + host.scrollTop + b.height / 2;
+        // 对准气泡的尖角：气泡下面还会挂「想起了几件事」这类便签，按整行取中会偏下去，最后一条还会拖出一截竖线。
+        // 用 offsetTop 而不是外框：气泡进场时正转着，外框是歪的
+        const at = Array.from(row.querySelectorAll<HTMLElement>('[data-spine-at]')).pop() ?? row;
+        let y = at.offsetHeight / 2;
+        for (let e: HTMLElement | null = at; e && e !== host; e = e.offsetParent as HTMLElement | null) y += e.offsetTop;
         // 拐点靠到气泡那侧的内侧（留出头像宽度）
         const x = side === 'user' ? w - 26 : 26;
         pts.push([x, y]);
@@ -169,6 +172,8 @@ export const P5Spine = ({ containerRef, count, phase }: {
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(host);
+    // 容器自己的尺寸不随内容变：点开「想起了几件事」、图片载完把某一条撑高，要靠每一条自己来报
+    Array.from(host.children).forEach((c) => { if (c.tagName.toLowerCase() !== 'svg') ro.observe(c); });
     const t = window.setTimeout(measure, 260); // 等气泡入场动画落定再量一次
     return () => { ro.disconnect(); window.clearTimeout(t); };
   }, [containerRef, count, phase]);

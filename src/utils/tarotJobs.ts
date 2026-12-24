@@ -29,6 +29,7 @@ import {
 import {
   buildFateGlimpseRequest, parseFateGlimpseText, buildOfflineFateGlimpse, FATE_SAMPLING, type FateGlimpseAIResult,
 } from '@/utils/fateGlimpseAI';
+import { isNetworkError } from '@/utils/aiNet';
 import { endsCleanly, trimSeam } from '@/utils/summaryAI';
 import { createThinkTracker, type ThinkTracker } from '@/utils/thinkProgress';
 import { registerAIJobSource, tarotJobViews, tarotJobLive } from '@/utils/aiJobs';
@@ -131,7 +132,7 @@ const LENGTH_CUT = '写到一半被截断了（模型输出预算不足）。';
 const CONTINUE_HINT = '已写的部分留着，可以让它接着写。';
 /** 续写一个字都没续上（多半网络还没恢复）：保持截断态，提示别慌 @copy */
 const noProgressMsg = (e: unknown) =>
-  `接着写没连上（${e instanceof TypeError ? '网络还没连上' : formatApiError(e).split('\n')[0]}）。已写的部分还在，网络好了再点「接着写」。`;
+  `接着写没连上（${isNetworkError(e) ? '网络还没连上' : formatApiError(e).split('\n')[0]}）。已写的部分还在，网络好了再点「接着写」。`;
 /** 续写没续上：这次不算次数（continue*Job 起跑前已经 +1） */
 const refundContinue = (key: 'daily' | 'long' | 'follow' | 'fate') => () =>
   useTarotJobs.setState((s) => {

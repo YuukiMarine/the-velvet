@@ -6,6 +6,7 @@
  * fetch 在同一秒内全撞光。本机实测 DeepSeek 的错误响应（401）带 CORS 头，所以 Failed to fetch
  * 不是被 CORS 遮住的 HTTP 错，是真没连上——这类失败值得等一等再试，而不是立刻连撞。
  */
+import { AIError } from '@/utils/aiErrors';
 
 /**
  * fetch 根本没连上 / 连接中途断开：浏览器抛的是 TypeError（Chrome「Failed to fetch」「network error」，
@@ -13,6 +14,7 @@
  * Error，调用方取消是 AbortError——都不算。JS 运行时错误也是 TypeError，按措辞排除掉。
  */
 export function isNetworkError(e: unknown): boolean {
+  if (e instanceof AIError) return e.code === 'offline';
   if (!e || (e instanceof Error && e.name === 'AbortError')) return false;
   const m = e instanceof Error ? e.message : String(e);
   // 请求头里有非法字符（密钥混进零宽空格 / 全角字母）：fetch 没发出去就抛 TypeError，不是网络问题，重试也没用

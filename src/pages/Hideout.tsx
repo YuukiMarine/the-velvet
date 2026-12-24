@@ -34,7 +34,7 @@ import { PagePanel } from '@/components/PageTabs';
 import { TabbedPage } from '@/components/TabbedPage';
 import { copyText } from '@/i18n/core';
 import { markOpsSeen, refreshOps } from '@/services/orgOpsSync';
-import { markBoardSeen, refreshBoard, refreshOrg, setMemberBlocked } from '@/services/orgSync';
+import { refreshBoard, refreshOrg, setMemberBlocked } from '@/services/orgSync';
 import { useAppStore } from '@/store';
 import { useCloudStore } from '@/store/cloud';
 import { useCloudSocialStore } from '@/store/cloudSocial';
@@ -78,9 +78,8 @@ export const Hideout = () => {
     if (section === 'board' && orgId) void refreshBoard(orgId);
     if (section === 'ops' && orgId) void refreshOps(orgId);
   }, [section, orgId]);
-  // 看着就算看过了：新东西到了也跟着记一笔，红点不会在眼皮底下亮起来
-  const posts = view?.posts, reactions = view?.reactions, ops = view?.ops, ledger = view?.ledger;
-  useEffect(() => { if (section === 'board' && orgId && posts) markBoardSeen(orgId); }, [section, orgId, posts, reactions]);
+  // 看着就算看过了：新东西到了也跟着记一笔，红点不会在眼皮底下亮起来（公告板那一笔由它自己记，见 BoardSection）
+  const posts = view?.posts, ops = view?.ops, ledger = view?.ledger;
   useEffect(() => { if (section === 'ops' && orgId && ops) markOpsSeen(orgId); }, [section, orgId, ops, ledger, posts]);
 
   const news = useMemo(() => Object.fromEntries(orgs.map((v) => [v.org.id, boardUnread(v, orgSeen[v.org.id], blocked) || meetingPending(v) || opsUnread(v, orgOpsSeen[v.org.id]) || raidStrikeAvailable(v)])), [orgs, orgSeen, orgOpsSeen, blocked]);

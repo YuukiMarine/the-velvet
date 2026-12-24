@@ -15,6 +15,8 @@ import type { Settings } from '@/types';
 import { getAudioAIConfig } from '@/utils/aiClient';
 import { extractProviderErrorMessage, getHttpStatusHint, moderationHint } from '@/utils/aiProviders';
 import { hostOf, recordAIDiag } from '@/utils/aiDiagnostics';
+import { offlineError } from '@/utils/aiErrors';
+import { isNetworkError } from '@/utils/aiNet';
 
 /** 听觉档是否可用（配了模型 + 有 Key） */
 export const speechAvailable = (settings: Settings): boolean => getAudioAIConfig(settings) !== null;
@@ -128,7 +130,7 @@ export async function transcribe(blob: Blob, settings: Settings, signal?: AbortS
     if (e instanceof TypeError) recordAIDiag({ ...diag, ok: false, status: 0, ms: Date.now() - t0, err: e.message });
     // @copy
     if (e instanceof Error && e.name === 'AbortError') throw new Error('转写超时');
-    throw e;
+    throw isNetworkError(e) ? offlineError() : e;
   } finally {
     clearTimeout(timer);
   }

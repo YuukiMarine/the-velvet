@@ -4,14 +4,14 @@
  * 动态和达成卡下面有六个标签可以贴，一人一个；长按或者点「⋯」是举报 / 屏蔽此人 / 删除。
  * 屏蔽的人整条不显示、Ta 贴的标签不计数、纪要里也不列；举报过的本机不再显示；纪要和达成卡不能删（据点经验的来源）。
  */
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ActionSheet } from '@/components/ActionSheet';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Ransom } from '@/components/p5r/Ransom';
 import { PaneTabs } from '@/components/todo/PaneHead';
 import { copyText, t } from '@/i18n/core';
 import { copyFill } from '@/i18n/source';
-import { deletePostFromUi, reactToPost, setMemberBlocked } from '@/services/orgSync';
+import { deletePostFromUi, markBoardSeen, reactToPost, setMemberBlocked } from '@/services/orgSync';
 import { useAppStore } from '@/store';
 import { useCloudSocialStore } from '@/store/cloudSocial';
 import type { OrgPost, OrgReactionTag, OrgView } from '@/types';
@@ -88,6 +88,9 @@ export const BoardSection = ({ view, blocked, onFlash, onShare }: { view: OrgVie
   // 打开这一刻往前看过的都不算新的；第一次来就一条都不标
   const [since] = useState(() => Date.parse(useCloudSocialStore.getState().orgSeen[view.org.id] ?? '') || Infinity);
   const [filter, setFilter] = useState<BoardFilter>('all'), [menuFor, setMenuFor] = useState<OrgPost | null>(null), [reportFor, setReportFor] = useState<OrgPost | null>(null), [deleteFor, setDeleteFor] = useState<OrgPost | null>(null);
+  // 看着就算看过了，新东西到了也跟着记一笔。放在这里而不是页面上：切分区时旧的那一区先退场，页面那边会抢先记下，「新的」标记就一条都不亮了
+  const { posts, reactions } = view, orgId = view.org.id;
+  useEffect(() => { if (posts) markBoardSeen(orgId); }, [orgId, posts, reactions]);
   const feed = useMemo(() => boardFeed(view, new Set(hidden), blocked), [view, hidden, blocked]), { pinned, counts, off } = feed;
   if (!view.posts) return <><SecHead id="board" /><p className="og-none">公告板还没拉到，稍后点右上角刷新。</p></>;
 

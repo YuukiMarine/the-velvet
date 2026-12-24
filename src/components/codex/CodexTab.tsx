@@ -5,7 +5,7 @@
  * 影子档案留在战场的「阴影档案馆」。完成度全部来自已有行为，不发奖励：它是长尾目标，不是经济。
  * 上面的总览和成就页是同一块牌（awards/Plate.tsx，红频道是奖章墙 AwardWall.tsx），底下装卡片的那块板四个频道各一种（codex.css）。
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { TarotCardSVG } from '@/components/astrology/TarotCardSVG';
 import { AwardWall, type Hang } from '@/components/awards/AwardWall';
@@ -86,6 +86,14 @@ const SeasonFlipView = ({ mark, open, onClose, today }: { mark: CollectedMark | 
   );
 };
 
+/** 板的高度跟着翻到的那一季走：手指停在两页中间，高度也停在两页中间 */
+const fitPager = (el: HTMLElement | null) => {
+  if (!el) return;
+  const last = el.children.length - 1, x = Math.max(0, el.scrollLeft / Math.max(1, el.clientWidth)), i = Math.min(Math.floor(x), last);
+  const tall = (k: number) => (el.children[Math.min(k, last)] as HTMLElement).offsetHeight;
+  el.style.height = `${Math.round(tall(i) + (tall(i + 1) - tall(i)) * (x - i))}px`;
+};
+
 const KIND: Record<string, CopyKey> = { moon: 'codex.kind.moon', quest: 'codex.kind.quest', raid: 'codex.kind.raid' };
 
 const SeasonBook = ({ col, year, today }: { col: SeasonCollection; year: number; today: string }) => {
@@ -95,12 +103,19 @@ const SeasonBook = ({ col, year, today }: { col: SeasonCollection; year: number;
   const [page, setPage] = useState(first), [openKey, setOpenKey] = useState<string | null>(null), pager = useRef<HTMLDivElement>(null);
   const goTo = (i: number) => { triggerNavFeedback(); setPage(i); pager.current?.scrollTo({ left: i * pager.current.clientWidth, behavior: 'smooth' }); };
   // 打开的时候直接停在那一页，不带动画（换年整块重新挂载）
-  useEffect(() => { pager.current?.scrollTo({ left: first * pager.current.clientWidth }); }, [first]);
+  useLayoutEffect(() => {
+    const el = pager.current;
+    if (!el) return;
+    el.scrollTo({ left: first * el.clientWidth });
+    const ro = new ResizeObserver(() => fitPager(el));
+    Array.from(el.children).forEach((c) => ro.observe(c));
+    return () => ro.disconnect();
+  }, [first]);
   return (
     <Board ghost={t('codex.season.word')}>
       <Chips label="季节" cols={4} value={page} onPick={goTo} className="kx-pages"
         items={pages.map((p, i) => ({ value: i, label: <><b>{p.name}</b><small>{p.marks.filter((m) => m.collected).length}/{p.marks.length}</small></> }))} />
-      <div ref={pager} data-season-pager className="kx-pager" onScroll={(e) => { const i = Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)); if (i !== page) setPage(i); }}>
+      <div ref={pager} data-season-pager className="kx-pager" onScroll={(e) => { fitPager(e.currentTarget); const i = Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)); if (i !== page) setPage(i); }}>
         {pages.map((p) => (
           <div key={p.key} data-season-page={p.key}>
             {p.marks.map((m) => (

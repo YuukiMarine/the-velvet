@@ -1194,6 +1194,7 @@ html[data-ios-standalone="true"] {
   --p4dec-yellow: 185, 150, 255;
   --p4dec-gold: 205, 175, 255;
   --p4dec-cream: 196, 170, 250;
+  --p4dec-dim: .32; /* 四角星在深底上显眼得多，压到三成，滚动时才不跟字打架 */
   --p4-sheet: #2f1c5c;              /* 弹层表单壳：黄 → 深紫（用户 R16：表单页翻紫） */
 }
 

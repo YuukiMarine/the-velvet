@@ -137,5 +137,7 @@
 @media (max-width: 359px) {
   .cg-slot-a { justify-content: space-between; } .cg-slot-a > em { display: none; }
   .cg-pick { padding-left: 2px; padding-right: 2px; }
+  /* 属性名卡：序号让位，英文字收一号，「默认…」才写得完整 */
+  .cg-attr-w { display: none; } .cg-root .cg-attr .cg-attr-t { gap: 6px; padding-right: 0; } .cg-root .cg-attr .cg-attr-t > em { font-size: 16px; } .cg-root.cg4 .cg-attr .cg-attr-t > em { font-size: 15px; } .cg-root.cg4 .cg-attr .cg-attr-t > small { letter-spacing: -.03em; } .cg-root.cg0 .cg-attr .cg-attr-t > em { font-size: 13px; letter-spacing: 0; }
   .cg-root .cg-tile { padding-left: 13px; padding-right: 9px; } .cg-root .cg-tile .cg-ico { width: 28px; height: 28px; } .cg-tile .cg-ico svg { width: 17px; height: 17px; }
 }

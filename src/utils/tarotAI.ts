@@ -13,6 +13,8 @@ import type { AttributeId, Fortune, LongReadingPeriod, Settings, TarotOrientatio
 import { TAROT_BY_ID, PERIOD_LABELS, BASE_POSITION, spreadPositionsFor, inferFortune, TarotCardData, meaningOf } from '@/constants/tarot';
 import type { ApiProvider } from '@/utils/aiProviders';
 import { chatComplete, chatStream, fallbackAIConfig, getAIConfig, getDeliberateAIConfig, type AIConfig, type AITier } from '@/utils/aiClient';
+import { offlineError } from '@/utils/aiErrors';
+import { isNetworkError } from '@/utils/aiNet';
 import { buildDailyBrief, buildLongBrief, formatNowLine, type WritingPreset } from '@/utils/tarotContext';
 
 const ATTRIBUTE_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
@@ -456,13 +458,8 @@ export async function* streamChatSSE(req: AIRequestData, signal?: AbortSignal, o
 /** 格式化常见网络错误 @copy */
 export function formatApiError(e: unknown): string {
   if (!(e instanceof Error)) return '生成失败，请重试';
-  // 网络层失败（Chrome「Failed to fetch」/ iOS WebView「Load failed」）。第 14 批：以前一律说「跨域……建议用 Android 客户端」，
-  // 对 App 里断网 / 信号差的用户是误导
-  if (e instanceof TypeError && /failed to fetch|network|load failed/i.test(e.message)) {
-    return typeof navigator !== 'undefined' && navigator.onLine === false
-      ? '网络断开了：连上网后再试一次。'
-      : '连不上 AI 服务：网络断了或不稳定，稍后再试一次。网页版用中转站时，也可能是它没开放跨域访问（CORS）。';
-  }
+  // 第 14 批：以前一律说「跨域……建议用 Android 客户端」，对 App 里断网 / 信号差的用户是误导
+  if (isNetworkError(e)) return offlineError().message;
   if (e.name === 'AbortError') return '已取消';
   return e.message;
 }

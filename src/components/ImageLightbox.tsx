@@ -11,6 +11,7 @@ import type { ActivityImage } from '@/types';
 import { getActivityImageData, removeActivityImage } from '@/utils/activityImages';
 import { shareImage } from '@/utils/native';
 import { useDialogBase } from '@/ui/dialog/base';
+import { Mark } from '@/ui/Mark';
 import { zClass } from '@/utils/zIndex';
 import { triggerLightHaptic } from '@/utils/feedback';
 
@@ -102,21 +103,21 @@ export function ImageLightbox({ images, index, onClose, onIndexChange, onDeleted
         >
           {/* 顶栏 */}
           <div
-            className="flex items-center justify-between px-4 pb-2 text-xs"
+            className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pb-2 text-xs"
             style={{ paddingTop: 'calc(var(--app-safe-top) + 12px)' }}
             onClick={e => e.stopPropagation()}
           >
-            <button onClick={onClose} className="h-9 w-9 rounded-full bg-white/10 text-lg leading-none" aria-label="关闭">×</button>
+            <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full bg-white/10" aria-label="关闭"><Mark name="cross" size={13} /></button>
             <div className="tabular-nums text-white/70">{index + 1} / {images.length}</div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-end gap-2">
               {onDeleted && (
                 confirmDel ? (
-                  <button onClick={() => void handleDelete()} disabled={busy} className="rounded-full bg-red-500 px-3 py-1.5 font-bold disabled:opacity-50">确认删除</button>
+                  <button onClick={() => void handleDelete()} disabled={busy} className="h-9 rounded-full bg-red-500 px-3.5 font-bold disabled:opacity-50">确认删除</button>
                 ) : (
-                  <button onClick={() => setConfirmDel(true)} className="rounded-full bg-white/10 px-3 py-1.5 font-bold">删除</button>
+                  <button onClick={() => setConfirmDel(true)} className="h-9 rounded-full bg-white/10 px-3.5 font-bold">删除</button>
                 )
               )}
-              <button onClick={() => void handleSave()} disabled={busy || !src} className="rounded-full bg-white/10 px-3 py-1.5 font-bold disabled:opacity-50">保存</button>
+              <button onClick={() => void handleSave()} disabled={busy || !src} className="h-9 rounded-full bg-white/10 px-3.5 font-bold disabled:opacity-50">保存</button>
             </div>
           </div>
 

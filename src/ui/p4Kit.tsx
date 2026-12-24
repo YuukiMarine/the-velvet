@@ -441,10 +441,10 @@ export const P4StageDecor = () => (
     <P4Flower size={190} color="rgba(var(--p4dec-cream, 255,248,214), 0.28)" className="absolute" style={{ right: '-40px', top: '58%' }} />
     <P4Flower size={120} color="rgba(var(--p4dec-cream, 255,248,214), 0.26)" className="absolute" style={{ left: '38%', bottom: '6%' }} />
     {/* 四角星闪：白/橙/蓝三色点缀（白与蓝在紫底上依然成立，只翻橙） */}
-    <P4Sparkle size={30} color="rgba(255,255,255,0.5)" className="absolute" style={{ left: '12%', top: '18%' }} />
+    <P4Sparkle size={30} color="rgba(255,255,255,0.5)" className="absolute" style={{ left: '12%', top: '18%', opacity: 'var(--p4dec-dim, 1)' }} />
     <P4Sparkle size={20} color="rgba(var(--p4dec-orange, 249,161,27), 0.4)" className="absolute" style={{ right: '18%', top: '38%' }} />
     <P4Sparkle size={26} color="rgba(33,150,224,0.28)" className="absolute" style={{ left: '8%', bottom: '26%' }} />
-    <P4Sparkle size={16} color="rgba(255,255,255,0.42)" className="absolute" style={{ right: '8%', bottom: '14%' }} />
+    <P4Sparkle size={16} color="rgba(255,255,255,0.42)" className="absolute" style={{ right: '8%', bottom: '14%', opacity: 'var(--p4dec-dim, 1)' }} />
   </div>
 );
 

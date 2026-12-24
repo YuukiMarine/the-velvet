@@ -16,9 +16,10 @@ export const Shell = ({ kind, raid, mine, fresh, onMore, face, foot, children }:
   };
   return (
     <li className="of" data-kind={kind} data-raid-card={raid} data-mine={mine || undefined} data-press={(onMore && pressing) || undefined} {...hold}>
+      {/* 挂在卡外面：大卡自己会裁边 */}
+      {fresh && <i aria-label="新的" className="of-new">{skin === 'p3' ? '!' : 'NEW'}</i>}
       <div className="of-in">
         {face && <span className="of-face">{face}</span>}
-        {fresh && <i aria-label="新的" className="of-new">{skin === 'p3' ? '!' : 'NEW'}</i>}
         {children}
         {onMore && <button type="button" className="of-more" aria-label="更多操作" onClick={onMore}><i /></button>}
       </div>

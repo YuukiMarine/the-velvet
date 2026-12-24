@@ -2294,6 +2294,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--p4dec-yellow': '185, 150, 255',
       '--p4dec-gold': '205, 175, 255',
       '--p4dec-cream': '196, 170, 250',
+      '--p4dec-dim': '.32',
       '--p4-sheet': '#2f1c5c',
       '--fc-paint': '#3d2a72',
       '--fc-ink': '#f6efff',

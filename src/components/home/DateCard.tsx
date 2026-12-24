@@ -19,7 +19,7 @@ import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { daySlotOf, useNow, useShadowTime } from '@/utils/dayTime';
 import { daysToFullMoon, moonLitPath, moonPhaseOf } from '@/utils/moonPhase';
-import { fitPx } from '@/components/cheer/fit';
+import { fitPx, twoLines } from '@/components/cheer/fit';
 import './date.css';
 
 const EN_DAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
@@ -65,9 +65,15 @@ const useSky = (key: string): Sky => {
     };
   }
   const bad = !s.ready ? t('home.weather.setup') : s.errorKind === 'config' ? t('home.weather.bad') : s.error ? t('home.weather.fail') : !s.weather ? t('home.weather.busy') : '';
-  if (bad || !s.weather) return { ...base, weather: true, name: bad, pct: '', strong: true, head: '', num: '', label: t('home.weather', { text: bad }) };
+  if (bad || !s.weather) return { ...base, icon: undefined, weather: true, name: bad, pct: '', strong: true, head: '', num: '', label: t('home.weather', { text: bad }) };
   const { temp, text, feelsLike } = s.weather;
   return { ...base, weather: true, strong: true, head: text, num: `${temp}°`, name: feelsLike == null ? '' : t('home.weather.feels', { n: feelsLike }), pct: `${temp}°`, label: t('home.weather', { text: `${text} ${temp}°` }) };
+};
+
+/** 蓝频道的天气词：一条深色小签，长的（强雷阵雨伴冰雹）折两行 */
+const SkyTag = ({ text }: { text: string }) => {
+  const at = twoLines(text, { width: 52, size: 15, min: 12.500, two: 12.500 }), rows = at?.rows ?? [text], px = at?.px ?? fitPx(text, 52, 12);
+  return <small data-tag="" style={{ fontSize: `calc(var(--u) * ${px})` }}>{rows.map((r) => <span key={r}>{r}</span>)}</small>;
 };
 
 /** 圆盘里的东西：月亮或天气。颜色由外面的 CSS 给 */
@@ -118,7 +124,8 @@ const P3 = ({ f, sky }: { f: Face; sky: Sky }) => {
       <span className="dt3-sub"><SeasonStampBadge dateKey={f.key} align="left" pop="above" /><b>{f.slot}</b></span>
       <button type="button" className="dt3-sky" onClick={sky.toggle} aria-label={sky.label}>
         <span className="dt3-num" data-strong={sky.strong || undefined}>
-          {sky.head && <small style={sky.weather ? { fontSize: `calc(var(--u) * ${fitPx(sky.head, 62, 15)})` } : undefined}>{sky.head}</small>}
+          {sky.head && !sky.weather && <small>{sky.head}</small>}
+          {sky.head && sky.weather && <SkyTag text={sky.head} />}
           {sky.num && <b>{sky.num}</b>}
         </span>
         <span className="dt3-moon"><Orb sky={sky} size={sky.weather ? 30 : 48} /></span>
@@ -150,17 +157,20 @@ const Cut = ({ f, k }: { f: Face; k: 'edge' | 'back' | 'rim' | 'face' }) => (
     <span className="dt5-wk" style={{ '--fs': Math.min(20, 126 / (f.wkEn.length * 0.7 + (f.wkTile ? 1.15 : 0))) } as CSSProperties}><Ransom text={f.wkEn} tiles={0} />{f.wkTile && <b className="dt5-cj">{f.wkTile}</b>}</span>
   </span>
 );
-const P5 = ({ f, sky }: { f: Face; sky: Sky }) => (
+const P5 = ({ f, sky }: { f: Face; sky: Sky }) => {
+  const say = sky.weather ? `${sky.head || sky.name}${sky.num ? ` ${sky.num}` : ''}` : `${sky.name} ${sky.pct}`;
+  return (
   <>
     <button type="button" className="dt5-sky" onClick={sky.toggle} aria-label={sky.label}>
       <span className="dt5-card"><Orb sky={sky} size={34} /></span>
-      <span className="dt5-say">{sky.weather ? `${sky.head || sky.name}${sky.num ? ` ${sky.num}` : ''}` : `${sky.name} ${sky.pct}`}</span>
+      <span className="dt5-say" style={{ fontSize: `calc(var(--u) * ${fitPx(say, 84, 11.500)})` }}>{say}</span>
     </button>
     <span className="dt5-all"><Cut f={f} k="edge" /><Cut f={f} k="back" /><Cut f={f} k="rim" /><Cut f={f} k="face" /></span>
     <span className="dt5-slot"><b>{f.slot}</b></span>
     <span className="dt5-season"><SeasonStampBadge dateKey={f.key} align="right" pop="above" /></span>
   </>
-);
+  );
+};
 
 const FORM = { p3: P3, p4: P4, p5: P5 };
 

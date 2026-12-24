@@ -36,16 +36,6 @@ const AnnualPaper = lazy(() => annual().then(m => ({ default: m.AnnualPaper })))
 const hold = (h: number) => <div style={{ height: h }} />;
 const yearOf = (s: { startDate: string }): number => Number(s.startDate.slice(0, 4));
 
-// ── 错误信息格式化（识别 CORS / 网络类错误）────────────────
-function formatApiError(e: unknown): string {
-  if (!(e instanceof Error)) return '生成失败，请重试';
-  // CORS 或网络中断时浏览器抛出 TypeError: Failed to fetch
-  if (e instanceof TypeError && /failed to fetch|network/i.test(e.message)) {
-    return '网络请求失败：无法连接到 API 服务。\n若在浏览器中使用，部分 API 可能因跨域（CORS）限制无法直接访问，建议在 Android 客户端或支持 CORS 的接口下使用此功能。';
-  }
-  return e.message;
-}
-
 // ── 打字光标 ─────────────────────────────────────────────
 function Cursor() {
   return (
@@ -272,7 +262,7 @@ function FollowUpArea({ cfg, baseMessages, content, followUps, question, onFollo
         setLiveA(visibleSummaryText(answer));
       }
     } catch (e) {
-      if (!(e instanceof Error && e.name === 'AbortError')) setError(formatApiError(e));
+      if (!(e instanceof Error && e.name === 'AbortError')) setError(e instanceof Error ? e.message : '生成失败，请重试');
     } finally {
       setStreaming(false);
     }

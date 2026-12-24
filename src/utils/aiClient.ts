@@ -34,7 +34,8 @@ import {
   RELAY_CAPACITY_HINT,
   getProviderConfig,
   type ApiProvider, type ApiProtocol, DEFAULT_PROVIDER, cleanApiKey } from '@/utils/aiProviders';
-import { AIError, saysHint } from '@/utils/aiErrors';
+import { AIError, offlineError, saysHint } from '@/utils/aiErrors';
+import { isNetworkError } from '@/utils/aiNet';
 import { aiFetch, isNativeHost, syncNativeHosts } from '@/utils/aiTransport';
 import { effortFixFromMessage, isEnableThinkingMessage, isLegacyThinkingMessage, isUnsupportedTemperatureMessage, quirksFor, rememberQuirk, thinkingSuffixBase } from '@/utils/aiQuirks';
 import { withNames } from '@/utils/aiNames';
@@ -611,13 +612,14 @@ function buildRequestBody(
  * 重新抛出错误时区分「超时」与「调用方主动取消」：
  *   - 超时 → 友好的中文超时提示
  *   - 调用方取消 → 原样抛出 AbortError（上层据 name === 'AbortError' 识别取消）
- *   - 其它（含 CORS 的 TypeError）→ 原样抛出，保留给上层做精细识别
+ *   - 没连上（含跨域被拦）→ 换成看得懂的一句，上层照旧用 isNetworkError 认
+ *   - 其它 → 原样抛出，保留给上层做精细识别
  */
 function rethrowAbortAware(e: unknown, ab: AbortBundle, opts: ChatOptions): never {
   if (e instanceof Error && e.name === 'AbortError' && ab.timedOut()) {
     throw timeoutError(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
   }
-  throw e;
+  throw isNetworkError(e) ? offlineError() : e;
 }
 
 /**
