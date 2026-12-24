@@ -8,6 +8,7 @@ import { useAppStore } from '@/store';
  *
  *  count: number of notes (clamped 1-4)
  *  delay: base delay before notes start
+ *  perch: 前半段原地蹦跳的落脚点挪多少（像素），免得压在画面的字上；飞走的那一段路线不变
  */
 
 const NOTE_SVG: Record<string, string> = {
@@ -24,7 +25,7 @@ function useNoteSrc(): string {
   return NOTE_SVG[effective] || NOTE_SVG.blue;
 }
 
-export function MusicalNotes({ count, delay: _delay = 0.3 }: { count: number; delay?: number }) {
+export function MusicalNotes({ count, delay: _delay = 0.3, perch: [px, py] = [0, 0] }: { count: number; delay?: number; perch?: [x: number, y: number] }) {
   const n = Math.min(4, Math.max(1, count));
   const noteSrc = useNoteSrc();
 
@@ -69,7 +70,7 @@ export function MusicalNotes({ count, delay: _delay = 0.3 }: { count: number; de
             key={i}
             className="absolute pointer-events-none z-[60]"
             style={{ left: '50%', top: '35%', marginLeft: xOffsets[i], marginTop: yOffsets[i] }}
-            initial={{ scale: 0, opacity: 0, y: 0, x: 0, rotate: 0 }}
+            initial={{ scale: 0, opacity: 0, y: py, x: px, rotate: 0 }}
             animate={{
               scale: [
                 // Phase 1: pop + 2 bounces
@@ -82,12 +83,12 @@ export function MusicalNotes({ count, delay: _delay = 0.3 }: { count: number; de
                 1, 1, 1, 1, 1, 0,
               ],
               y: [
-                0, -40, -5, -30, -12,
-                -12, ay[0], ay[1], ay[2], ay[3], ay[4],
+                ...[0, -40, -5, -30, -12, -12].map((v) => v + py),
+                ay[0] + py, ay[1] + py * 0.4, ay[2], ay[3], ay[4],
               ],
               x: [
-                0, 22, 42, 65, 82,
-                82, ax[0], ax[1], ax[2], ax[3], ax[4],
+                ...[0, 22, 42, 65, 82, 82].map((v) => v + px),
+                ax[0] + px * 0.5, ax[1] - px, ax[2], ax[3], ax[4],
               ],
               rotate: [
                 0, -8, 0, -3, 0,

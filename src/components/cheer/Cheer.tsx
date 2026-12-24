@@ -88,6 +88,13 @@ const SCENES = {
   neutral: { stat: ScenePlain, level: ScenePlain, unlock: ScenePlain, done: ScenePlain },
 } as const;
 
+/**
+ * 音符先在原地蹦两下再飞走。落脚点挑没有字的地方：蓝站在色带上沿，红站在标题条上沿，自定义站在卡片上沿；
+ * 黄站在色带上沿、名字签的右边，名字长到折行时签子会占满，改到色带下面。
+ */
+const perchOf = (skin: keyof typeof SCENES, name: string): [x: number, y: number] =>
+  skin === 'p3' ? [-90, -154] : skin === 'p5' ? [-150, -180] : skin === 'neutral' ? [-80, -112] : name.length > 11 ? [-60, 170] : [-30, -56];
+
 const CheerInner = ({ isOpen, onClose, onShown, ms = 3000, ...scene }: CheerProps) => {
   const skin = useUiChannel(), k = useBoardScale(isOpen), bold = useBoldness();
   const { ref } = useDialogBase(isOpen, onClose);
@@ -107,7 +114,7 @@ const CheerInner = ({ isOpen, onClose, onShown, ms = 3000, ...scene }: CheerProp
           >
             <div className="ch-b" style={{ '--k': k } as CSSProperties}><Scene {...scene} /></div>
             <div className={`ch-x vs-${skin}`}><CloseKey onClose={onClose} /></div>
-            {bold && (scene.points ?? 0) > 0 && <MusicalNotes count={scene.points!} />}
+            {bold && (scene.points ?? 0) > 0 && <div aria-hidden className="ch-b pointer-events-none" style={{ '--k': k } as CSSProperties}><MusicalNotes count={scene.points!} perch={perchOf(skin, scene.name)} /></div>}
           </motion.div>
         )}
       </AnimatePresence>
