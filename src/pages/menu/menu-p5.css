@@ -82,26 +82,8 @@
 @keyframes m5-fang { from { transform: scale(.2) rotate(18deg); opacity: 0; } }
 .m5[data-still] * { animation: none !important; transition: none !important; }
 .m5[data-still] .hd-glint { opacity: 0; }
-/* 标题画面（还没有存档时）：App 的名字是剪下来的一块块字，词列只剩两行 */
-.m5[data-cover] { min-height: 100dvh; margin: 0; padding: calc(env(safe-area-inset-top, 0px) + var(--u) * 46) 0 calc(env(safe-area-inset-bottom, 0px) + var(--u) * 26); }
-.m5-cover { position: relative; z-index: 3; padding: 0 calc(var(--u) * 16); }
-.m5-cover h1 { margin: 0; transform: rotate(-4deg); }
-.m5-cover p { width: fit-content; max-width: 15em; margin: calc(var(--u) * 18) 0 0 calc(var(--u) * 4); padding: calc(var(--u) * 7) calc(var(--u) * 18) calc(var(--u) * 8); background: #050505; color: #fff; font-size: calc(var(--u) * 15); line-height: 1.5; clip-path: polygon(0 8%, 100% 0, 97% 100%, 2% 94%); transform: rotate(-2deg); animation: m5-tape .24s .3s cubic-bezier(.2, 1.5, .4, 1) both; }
-.m5[data-cover] .m5-row { height: calc(var(--u) * 66); }
-.m5[data-cover] .m5-row[data-on] { height: calc(var(--u) * 92); }
-.m5[data-cover] .m5-row[data-on] .m5-in { right: calc(var(--u) * (var(--x) - 80)); }
-.m5[data-cover] .m5-row[data-on] .m5-name { left: auto; right: calc(var(--u) * -4); }
-.m5[data-cover] .m5-foot { justify-content: flex-end; }
-/* 词列只有两行，刀和卡改成按画板的格子算高 */
-.m5[data-cover] .m5-knife { top: auto; bottom: calc(var(--u) * -34); height: calc(var(--u) * 470); width: calc(var(--u) * 141); left: calc(var(--u) * -22); }
-.m5[data-cover] .m5-card { top: calc(var(--u) * -112); bottom: calc(var(--u) * -42); left: calc(var(--u) * 26); width: calc(var(--u) * 300); }
-.m5[data-cover] .m5-back { top: calc(var(--u) * -72); left: calc(var(--u) * 150); }
-.m5[data-cover] .m5-crack { left: calc(var(--u) * -8); bottom: calc(var(--u) * -84); }
-.m5[data-cover] .m5-sash { top: calc(var(--u) * -327); left: calc(var(--u) * 6); }
-.m5[data-cover] .m5-floor { height: calc(var(--u) * 120); }
 
 @media (min-width: 768px) { .m5 { --u: 1.12px; max-width: 520px; margin-inline: auto; overflow: visible; } }
 @media (max-height: 640px) {
-  .m5:not([data-cover]) .m5-knife { top: calc(var(--u) * -20); } .m5:not([data-cover]) .m5-sash { top: calc(var(--u) * -72); }
-  .m5[data-cover] .m5-knife { height: calc(var(--u) * 380); width: calc(var(--u) * 114); left: calc(var(--u) * -8); } .m5[data-cover] .m5-sash { top: calc(var(--u) * -242); }
+  .m5 .m5-knife { top: calc(var(--u) * -20); } .m5 .m5-sash { top: calc(var(--u) * -72); }
 }

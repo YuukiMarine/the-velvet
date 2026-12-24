@@ -152,7 +152,7 @@ function LootRevealInner({ open, source, drops, sp = 0, onClose }: Props) {
       ref={ref} role="dialog" aria-modal="true" aria-label={label}
       data-form={formAttr(channel)} data-phase={phase} data-still={!bold || undefined} data-testid="loot-reveal"
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
-      className={`lt lt-${channel === 'neutral' ? 'p0' : channel} fixed inset-0 ${zClass.celebration} outline-none`}
+      className={`lt-root lt-${channel === 'neutral' ? 'p0' : channel} fixed inset-0 ${zClass.celebration} outline-none`}
       style={{ pointerEvents: closing ? 'none' : undefined }}
       onClick={tapBack}
     >

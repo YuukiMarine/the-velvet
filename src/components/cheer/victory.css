@@ -13,7 +13,7 @@
 /* 自定义主题 */
 .cw[data-form="plain"] { background: rgba(8, 10, 18, .88); }
 /* 底下还是战场页：压得比平常深，标题才不会和页面上的字叠在一起 */
-.cw.ch[data-form="plain"] { background: rgba(8, 10, 18, .94); }
+.cw.ch-root[data-form="plain"] { background: rgba(8, 10, 18, .94); }
 .cw[data-form="plain"] .cw-word { left: 0; right: 0; top: 150px; color: var(--vt-accent2-hex, var(--color-primary)); font-weight: 900; font-style: italic; text-align: center; } .cw[data-form="plain"] .cw-hd { left: 24px; right: 24px; top: 262px; text-align: center; } .cw[data-form="plain"] .cw-hd em { border-radius: 99px; background: var(--color-primary); }
 .cw[data-form="plain"] ul { padding: 18px; border-radius: 20px; background: rgba(var(--vt-surface, 255, 255, 255), 1); color: rgba(var(--vt-gray-800, 31, 41, 55), 1); } .dark .cw[data-form="plain"] ul { background: rgba(var(--vt-gray-800, 31, 41, 55), 1); color: #fff; } .cw[data-form="plain"] li > b { color: var(--vt-accent-hex, var(--color-primary)); font-size: 18px; }
 

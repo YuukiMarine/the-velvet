@@ -141,6 +141,11 @@
 :root[data-ui-channel="p5"] .p5-body-sans {
   font-family: 'Velvet Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
+/* 圆体只有一档粗细：写了加粗也不会变粗，字库里没有的字（忒、呗……）又会落到真的粗黑体上，一个名字里半粗半细。
+   所以红频道里要加粗的小字一律用黑体，圆体只留给不加粗的正文 */
+:root[data-ui-channel="p5"] :is(.rt-sub, .pg-note, .pg-big, .qr-note, .qd-day, .qd-step, .sv-ask, .cw-hd, .cw-b, .fi-by) {
+  font-family: 'Velvet Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
 
 /* P5 标题兜底（v2.7.0.2c 用户口径：标题/卡片题/统计数字一律黑体，圆体只留给正文）：
    语义标题标签在 P5 下统一走黑体栈——设置页「颜色与声音/显示」这类**共享标记**的

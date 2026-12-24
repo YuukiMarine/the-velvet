@@ -1,17 +1,18 @@
 /**
  * 第一次打开（或者重置之后）：标题画面 → 名字 → 五项属性 → 快速上手 → 馆长的赐福 → 进首页。
  *
- * 标题画面就是三套主菜单的分镜（pages/menu），只剩「NEW GAME / LOAD GAME」两行；后面每一步都是标准抽屉，
- * 所以频道、昼夜、主题包、键盘避让和返回键都跟别处一样，不用在这里另写一套。
+ * 标题画面三个频道各一张（components/title）：NEW GAME 建档 / LOAD GAME 接着上次的来 / CONFIG 先挑频道。
+ * 快速上手是一扇整屏的教学窗（title/Tutorial）；其余几步都是标准抽屉，频道、昼夜、主题包、键盘避让和返回键都跟别处一样。
  * 返回键 / 往下拉 = 退一步；退到头是标题画面。
  */
-import { useState, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useState, useRef, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '@/store';
 import { useCloudStore } from '@/store/cloud';
-import type { AttributeId, AttributeNames } from '@/types';
+import type { AttributeId, AttributeNames, ThemeType } from '@/types';
 import { useBoldness } from '@/utils/boldness';
+import { triggerThemeSwitchFeedback } from '@/utils/feedback';
 import { LoginModal } from '@/components/auth/LoginModal';
 import { SheetModal } from '@/components/SheetModal';
 import { TalkBox } from '@/components/talk/Talk';
@@ -19,12 +20,16 @@ import { P5AttrGlyph } from '@/components/p5r/kit';
 import { AltButton, Chips, Field, FormError, FormNote, SheetActions } from '@/ui/dialog/parts';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { SlotScope } from '@/themepack/SlotScope';
-import { MenuP3 } from '@/pages/menu/MenuP3';
-import { MenuP4 } from '@/pages/menu/MenuP4';
-import { MenuP5 } from '@/pages/menu/MenuP5';
-import type { MenuCover, MenuEntry, MenuFormProps } from '@/pages/menu/types';
+import { usePack } from '@/themepack/runtime';
+import { TitleP3 } from '@/components/title/TitleP3';
+import { TitleP4 } from '@/components/title/TitleP4';
+import { TitleP5 } from '@/components/title/TitleP5';
+import { Tutorial, type GuideCard } from '@/components/title/Tutorial';
+import type { TitleEntry, TitleProps } from '@/components/title/types';
+import type { MarkName } from '@/ui/marks';
+import { useAnyOverlayOpen } from '@/ui/overlayPause';
 import { syncOnLogin } from '@/services/sync';
-import { copyTable, copyText, latinWord, useT } from '@/i18n/core';
+import { copyTable, copyText, latinName, useT } from '@/i18n/core';
 import './welcome.css';
 
 const ATTR_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
@@ -51,9 +56,9 @@ const PLACEHOLDERS: Record<AttributeId, string> = copyTable({
  *   · 爬塔并入「逆影战场」—— 它不是另一个玩法，是战场里往上走的那条线；
  *   · 全文不出现「黑猫」：那是开发期的临时代号，对外一律叫「助手」（内置人格里叫「黑猫」的角色是它的名字，保留）。
  */
-const GUIDE = copyTable([
+const GUIDE: GuideCard[] = copyTable([
   {
-    title: '记录', word: 'JOURNAL',
+    title: '记录', word: 'JOURNAL', mark: 'pen' as MarkName,
     points: [
       '在「行动」页写下你做了什么，用大白话就行',
       '点「分析关键词」自动配点，也可以自己调每项属性（0–5）',
@@ -63,7 +68,7 @@ const GUIDE = copyTable([
     ],
   },
   {
-    title: '任务', word: 'TASKS',
+    title: '任务', word: 'TASKS', mark: 'check' as MarkName,
     points: [
       '建任务时绑定属性与点数，完成就自动加点',
       '「每日重复」用来养习惯，「长期目标」记累计次数',
@@ -72,7 +77,7 @@ const GUIDE = copyTable([
     ],
   },
   {
-    title: '成就与技能', word: 'GROWTH',
+    title: '成就与技能', word: 'GROWTH', mark: 'trophy' as MarkName,
     points: [
       '成就达成后要你自己去点亮 —— 那一下是留给你的仪式',
       '技能跟属性等级绑定，够级了在「技能」页解锁',
@@ -81,7 +86,7 @@ const GUIDE = copyTable([
     ],
   },
   {
-    title: '同伴', word: 'CONFIDANT',
+    title: '同伴', word: 'CONFIDANT', mark: 'cards' as MarkName,
     points: [
       '用 22 张大阿卡纳代表你身边重要的人或关系',
       '记录互动会涨亲密度，等级上去解锁道具与日常加成',
@@ -90,7 +95,7 @@ const GUIDE = copyTable([
     ],
   },
   {
-    title: '记账', word: 'LEDGER',
+    title: '记账', word: 'LEDGER', mark: 'receipt' as MarkName,
     points: [
       '一句话记一笔，AI 替你认出金额和类目',
       '首页看总余额与本月预算环，还有「今天还可以花多少」',
@@ -99,7 +104,7 @@ const GUIDE = copyTable([
     ],
   },
   {
-    title: '逆影战场', word: 'BATTLE',
+    title: '逆影战场', word: 'BATTLE', mark: 'swords' as MarkName,
     points: [
       '「影时间」降临时（默认周五至周日 20:00），暗影出现',
       '先召唤属于你的 Persona，为五项属性各绑一套技能',
@@ -109,7 +114,7 @@ const GUIDE = copyTable([
     ],
   },
   {
-    title: '助手', word: 'NAVIGATOR',
+    title: '助手', word: 'NAVIGATOR', mark: 'compass' as MarkName,
     points: [
       '底部中央的键随时叫出来，说人话就能记账、加任务、写记录',
       '它记得你手头在做的事，会在合适的时候提一句',
@@ -119,37 +124,35 @@ const GUIDE = copyTable([
   },
 ]);
 
-/** 标题画面。三个频道借主菜单的分镜，素的那套（自定义主题）自己一张 */
-const PlainCover = ({ entries, cover, onKey }: MenuFormProps) => (
+/** 标题画面上能先挑的四个频道；自定义颜色要调色，留到设置里 */
+const LOOKS: Array<{ value: ThemeType; label: string; color: string }> = copyTable([
+  { value: 'blue', label: '蓝', color: '#2a4bff' }, { value: 'yellow', label: '黄', color: '#ffcf00' }, { value: 'red', label: '红', color: '#d90014' }, { value: 'pink', label: '粉', color: '#f25aa6' },
+]);
+
+/** 自定义主题没有频道画面，一张干净的底 */
+const TitlePlain = ({ entries, title, latin, lead }: TitleProps) => (
   <div className="wl-plain">
-    <header><p>{cover?.latin}</p><h1>{cover?.title}</h1><small>{cover?.lead}</small></header>
+    <header><p>{latin}</p><h1>{title}</h1><small>{lead}</small></header>
     <nav aria-label="开始">
-      {entries.map((e, i) => <button key={e.key} type="button" onClick={() => onKey(e)} className={i ? 'wl-ghost' : 'bg-primary text-white'}>{e.name}</button>)}
+      {entries.map((e, i) => <button key={e.key} type="button" data-menu-key={e.key} onClick={e.onPress} className={i ? 'wl-ghost' : 'bg-primary text-white'}>{e.name}</button>)}
     </nav>
   </div>
 );
-const COVERS = { p3: MenuP3, p4: MenuP4, p5: MenuP5, neutral: PlainCover };
+const TITLES = { p3: TitleP3, p4: TitleP4, p5: TitleP5, neutral: TitlePlain };
 
-const Cover = ({ entries, cover }: { entries: MenuEntry[]; cover: MenuCover }) => {
-  const channel = useUiChannel(), live = useBoldness(), Form = COVERS[channel];
-  const [on, setOn] = useState(entries[0].key);
-  // 手指按下去先选中，松手才进；按住划开就只是换了选中项
-  const pick = (el: EventTarget) => { const key = (el as HTMLElement).closest('[data-menu-key]')?.getAttribute('data-menu-key'); if (key) setOn(key); };
-  const none = () => {};
-  return (
-    <main className="wl-cover">
-      <Form
-        entries={entries} selected={on} cover={cover} live={live} onKey={(e) => e.onPress()}
-        gesture={{ onPointerDown: (e) => pick(e.target), onPointerMove: none, onPointerUp: none, onPointerCancel: none }}
-      />
-    </main>
-  );
+const Cover = ({ hush, busy, ...p }: Omit<TitleProps, 'at' | 'live'> & { /** 教学窗开着：标志和菜单先收起来，只留景 */ hush: boolean; /** 盖着抽屉也照常动：正在挑频道，要看的就是它 */ busy: boolean }) => {
+  const live = useBoldness(), covered = useAnyOverlayOpen(), Form = TITLES[useUiChannel()], [at, setAt] = useState(0);
+  // 手指按下去（或者键盘走到）先选中，松手才进；按住划开就只是换了选中项
+  const pick = (el: EventTarget) => { const key = (el as HTMLElement).closest('[data-menu-key]')?.getAttribute('data-menu-key'); if (key) setAt(p.entries.findIndex((e) => e.key === key)); };
+  return <main className="wl-cover" data-paused={(covered && !busy) || undefined} data-hush={hush || undefined} onPointerDown={(e) => pick(e.target)} onFocus={(e) => pick(e.target)}><Form {...p} at={at} live={live} /></main>;
 };
 
-type Step = 'name' | 'attrs' | 'guide' | 'blessing' | 'import';
-const TITLE: Record<Step, string> = copyTable({ name: '你叫什么名字？', attrs: '五项属性', guide: '快速上手', blessing: '馆长的赐福', import: '接着上次的来' });
-const GHOST: Record<Step, string> = { name: 'WHO ARE\nYOU?', attrs: 'STATUS', guide: 'TUTORIAL', blessing: 'CONTRACT', import: 'LOAD' };
-const BACK: Record<Step, Step | null> = { name: null, attrs: 'name', guide: 'attrs', blessing: 'guide', import: null };
+type Sheet = 'name' | 'attrs' | 'blessing' | 'import' | 'look';
+/** 快速上手是自己一扇窗（Tutorial），其余几步都在同一张抽屉里 */
+type Step = Sheet | 'guide';
+const TITLE: Record<Sheet, string> = copyTable({ name: '你叫什么名字？', attrs: '五项属性', blessing: '馆长的赐福', import: '接着上次的来', look: '换个频道' });
+const GHOST: Record<Sheet, string> = { name: 'WHO ARE\nYOU?', attrs: 'STATUS', blessing: 'CONTRACT', import: 'LOAD', look: 'CONFIG' };
+const BACK: Record<Step, Step | null> = { name: null, attrs: 'name', guide: 'attrs', blessing: 'guide', import: null, look: null };
 
 /** 换一步，正文从旁边滑进来；还没动过（刚打开抽屉）时不播，抽屉自己有入场 */
 const Swap = ({ id, dir, children }: { id: string; dir: number; children: ReactNode }) => {
@@ -167,14 +170,18 @@ const Swap = ({ id, dir, children }: { id: string; dir: number; children: ReactN
   );
 };
 
-export const WelcomeModal = () => {
-  const { user, createUser, importData } = useAppStore(useShallow((s) => ({ user: s.user, createUser: s.createUser, importData: s.importData })));
+/** 建了档就整个卸掉：下回「清空数据」再回到这里，一切从头，不会还停在上次那一步 */
+export const WelcomeModal = () => (useAppStore((s) => s.user) ? null : <Welcome />);
+
+const Welcome = () => {
+  const { createUser, importData, setTheme } = useAppStore(useShallow((s) => ({ createUser: s.createUser, importData: s.importData, setTheme: s.setTheme })));
+  const pack = usePack();
   const cloudEnabled = useCloudStore((s) => s.cloudEnabled);
   const t = useT();
 
   const [step, setStep] = useState<Step | null>(null);
   // 抽屉收下去的时候还要看得见刚才那一步的内容
-  const [shown, setShown] = useState<Step>('name');
+  const [shown, setShown] = useState<Sheet>('name');
   const [dir, setDir] = useState(1);
   const [name, setName] = useState('');
   const [preset, setPreset] = useState(0);
@@ -187,14 +194,14 @@ export const WelcomeModal = () => {
   /** 建档 / 导入没成时要看得见原因，不能只是「点了没反应」 */
   const [error, setError] = useState<string | null>(null);
   const [login, setLogin] = useState(false);
+  const [look, setLook] = useState<ThemeType>('blue');
   const file = useRef<HTMLInputElement>(null);
-  if (user) return null;
 
-  const go = (next: Step | null, d = 1) => { setError(null); setDir(d); setStep(next); if (next) setShown(next); };
+  const go = (next: Step | null, d = 1) => { setError(null); setDir(d); setStep(next); if (next && next !== 'guide') setShown(next); };
   const back = () => {
     if (busy) return;
-    if (shown === 'guide' && card > 0) { setDir(-1); setCard(card - 1); return; }
-    go(BACK[shown], -1);
+    if (step === 'guide' && card > 0) { turn(card - 1); return; }
+    if (step) go(BACK[step], -1);
   };
   const run = async (job: () => Promise<unknown>, failed: string) => {
     if (busy) return;
@@ -211,10 +218,10 @@ export const WelcomeModal = () => {
     reader.readAsText(f, 'utf-8');
   };
 
-  const named = name.trim().length > 0, filled = ATTR_IDS.every((id) => names[id].trim().length > 0), last = card === GUIDE.length - 1, tip = GUIDE[card];
+  const named = name.trim().length > 0, filled = ATTR_IDS.every((id) => names[id].trim().length > 0);
   const turn = (i: number) => { if (i >= 0 && i < GUIDE.length && i !== card) { setDir(i > card ? 1 : -1); setCard(i); } };
 
-  const VIEW: Record<Step, { side?: ReactNode; body: ReactNode; foot: ReactNode }> = {
+  const VIEW: Record<Sheet, { body: ReactNode; foot: ReactNode }> = {
     name: {
       body: (
         <Field label="称呼" hint="可以是你的名字、代号或任何你喜欢的称呼">
@@ -240,27 +247,6 @@ export const WelcomeModal = () => {
         </div>
       ),
       foot: <SheetActions ok="下一步" onOk={() => { setCard(0); go('guide'); }} disabled={!filled} onCancel={back} cancel="返回" />,
-    },
-    guide: {
-      side: <AltButton className="vf-sm" onClick={() => go('blessing')}>跳过</AltButton>,
-      body: (
-        <div>
-          {/* 七段进度，点哪段看哪张 */}
-          <div className="wl-track">
-            {GUIDE.map((g, i) => <button key={g.word} type="button" aria-label={`第 ${i + 1} 条：${copyText(g.title)}`} aria-current={i === card || undefined} data-past={i < card || undefined} onClick={() => turn(i)} />)}
-          </div>
-          <motion.div drag="x" dragDirectionLock dragConstraints={{ left: 0, right: 0 }} dragElastic={0.14} onDragEnd={(_, m) => { if (m.offset.x < -52) turn(card + 1); else if (m.offset.x > 52) turn(card - 1); }} style={{ touchAction: 'pan-y' }}>
-            <Swap id={`tip-${card}`} dir={dir}>
-              <section className="wl-tip">
-                <b aria-hidden className="wl-no">{String(card + 1).padStart(2, '0')}</b>
-                <h3>{copyText(tip.title)}<small>{tip.word}</small></h3>
-                <ul>{tip.points.map((p, i) => <li key={p} style={{ '--i': i } as CSSProperties}>{copyText(p)}</li>)}</ul>
-              </section>
-            </Swap>
-          </motion.div>
-        </div>
-      ),
-      foot: <SheetActions ok={last ? '都看完了' : '下一条'} onOk={() => (last ? go('blessing') : turn(card + 1))} onCancel={back} cancel={card ? '上一条' : '返回'} />,
     },
     blessing: {
       body: (
@@ -298,17 +284,27 @@ export const WelcomeModal = () => {
       ),
       foot: <SheetActions ok={busy ? '正在导入…' : '确认导入'} onOk={() => void run(() => importData(backup), '导入失败，请检查备份文件格式')} disabled={!backup.trim()} busy={busy} onCancel={back} cancel="返回" />,
     },
+    look: {
+      body: (
+        <Field group label="主题色" hint="标题画面就跟着换了，挑个顺眼的开始。建档之后在「设置」里还能再换，也能自己调颜色。">
+          <Chips cols={4} big label="主题色" className="wl-look" value={pack ? '' : look} onPick={(v) => { setLook(v as ThemeType); triggerThemeSwitchFeedback(v as ThemeType); void setTheme(v as ThemeType); }} items={LOOKS.map((x) => ({ value: x.value, label: <><i aria-hidden style={{ background: x.color }} /><b>{copyText(x.label)}</b></> }))} />
+        </Field>
+      ),
+      foot: <SheetActions ok="就用这个" onOk={back} />,
+    },
   };
   const view = VIEW[shown];
-  const entries: MenuEntry[] = [
+  const entries: TitleEntry[] = [
     { key: 'new', word: t('welcome.new.word'), name: t('welcome.new.name'), note: t('welcome.new.note'), onPress: () => go('name') },
     { key: 'load', word: t('welcome.load.word'), name: t('welcome.load.name'), note: t('welcome.load.note'), onPress: () => go('import') },
+    { key: 'look', word: t('welcome.look.word'), name: t('welcome.look.name'), note: t('welcome.look.note'), onPress: () => go('look') },
   ];
 
   return (
     <>
-      <SlotScope slot="menu"><Cover entries={entries} cover={{ title: copyText('靛蓝色房间'), latin: latinWord(), lead: t('welcome.lead') }} /></SlotScope>
-      <SheetModal isOpen={step !== null} onClose={back} title={copyText(TITLE[shown])} titleSide={view.side} closable={false} closeOnBackdrop={false} busy={busy} footer={view.foot} ghost={GHOST[shown]}>
+      <SlotScope slot="menu"><Cover hush={step === 'guide'} busy={step === 'look'} entries={entries} title={copyText('靛蓝色房间')} latin={latinName()} lead={t('welcome.lead')} /></SlotScope>
+      <Tutorial open={step === 'guide'} cards={GUIDE} at={card} dir={dir} onTurn={turn} onSkip={() => go('blessing')} onDone={() => go('blessing')} onBack={back} />
+      <SheetModal isOpen={step !== null && step !== 'guide'} onClose={back} title={copyText(TITLE[shown])} closable={false} closeOnBackdrop={false} busy={busy} seeThrough={shown === 'look'} footer={view.foot} ghost={GHOST[shown]}>
         <Swap id={shown} dir={dir}>{view.body}</Swap>
       </SheetModal>
       <LoginModal

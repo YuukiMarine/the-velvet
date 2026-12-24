@@ -115,7 +115,7 @@ const P3 = ({ f, sky }: { f: Face; sky: Sky }) => {
         <b className="dt3-date">{f.month}<i>/</i>{f.day}</b>
         <span className="dt3-wk"><i>{f.wk}</i></span>
       </span>
-      <span className="dt3-sub"><SeasonStampBadge dateKey={f.key} align="left" pop="below" /><b>{f.slot}</b></span>
+      <span className="dt3-sub"><SeasonStampBadge dateKey={f.key} align="left" pop="above" /><b>{f.slot}</b></span>
       <button type="button" className="dt3-sky" onClick={sky.toggle} aria-label={sky.label}>
         <span className="dt3-num" data-strong={sky.strong || undefined}>
           {sky.head && <small style={sky.weather ? { fontSize: `calc(var(--u) * ${fitPx(sky.head, 62, 15)})` } : undefined}>{sky.head}</small>}
@@ -169,7 +169,7 @@ export const DateCard = ({ className = '', children }: { className?: string; chi
   if (channel === 'neutral') return null;
   const Form = FORM[channel];
   return (
-    <div className={`dt dt-${channel} ${className}`} data-tone={f.tone} data-hour={f.dark ? 'dark' : undefined} data-still={bold ? undefined : ''} data-covered={covered || undefined} role="group" aria-labelledby={id}>
+    <div className={`dt-root dt-${channel} ${className}`} data-tone={f.tone} data-hour={f.dark ? 'dark' : undefined} data-still={bold ? undefined : ''} data-covered={covered || undefined} role="group" aria-labelledby={id}>
       <time id={id} className="sr-only" dateTime={f.key}>{f.label}</time>
       <Form f={f} sky={sky} />
       {children}

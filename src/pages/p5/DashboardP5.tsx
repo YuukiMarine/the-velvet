@@ -170,13 +170,15 @@ const StarRadarP5 = ({ items, onSelect, showLabels = true }: {
   const { containerRef, register } = useSideLabelClamp(
     [showLabels, items.map((it) => `${it.name}/${it.level}/${it.stars ?? 0}/${it.title}`).join('|')],
     { skewXDeg: STAR_SKEW, scaleY: STAR_SCALEY },
+    14, // 面板的白边是手剪的，歪着往里收，字要让开它
   );
   const labelAt = (i: number) => {
     const [x, y] = pt(armAngle(i), STAR_R * 1.03);
     const dx = x - STAR_CX;
     const dy = y - STAR_CY;
     const tx = dx < -30 ? -86 : dx > 30 ? -42 : -50;
-    const ty = dy < -30 ? -96 : dy > 30 ? -6 : -50;
+    // 两侧的字整块放在角尖上方，不让角从字里穿过去
+    const ty = dy < -30 ? -96 : dy > 30 ? -6 : -112;
     return { leftPct: (x / 360) * 100, topPct: (y / 344) * 100, tx, ty };
   };
   return (

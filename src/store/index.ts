@@ -1502,7 +1502,8 @@ export const useAppStore = create<AppState>((set, get) => ({
         id: uuidv4(),
         name,
         createdAt: new Date(),
-        theme: 'blue'
+        // 标题画面上可以先挑频道（没挑就是蓝）
+        theme: ownTheme
       };
 
       // 合并初始属性名（用于初始化设置）
@@ -1644,13 +1645,14 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setTheme: async (theme: ThemeType) => {
     const { user, settings } = get();
-    if (!user) return;
-
-    await db.users.update(user.id, { theme });
+    if (user) await db.users.update(user.id, { theme });
     ownTheme = theme;
     leavePack(); // 挑了五套自带皮肤里的一套 = 不用主题包了
-    set({ user: { ...user, theme } });
-    void pushWidgetSnapshot(); // 换主题：组件的频道色 / 夜间口径跟着变（第 5 轮补漏推）
+    // 还没建档（标题画面上挑频道）：先记着、先换上，createUser 会接过去
+    if (user) {
+      set({ user: { ...user, theme } });
+      void pushWidgetSnapshot(); // 换主题：组件的频道色 / 夜间口径跟着变（第 5 轮补漏推）
+    }
     paintTheme(settings);
   },
 
@@ -3412,6 +3414,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       ledgerConfirmedPeriod: undefined,
       ledgerNoSpendDays: [],
     });
+    // 清空之后就是刚装好的样子：标题画面回到蓝频道（导入备份不走这里，它自己带着主题）
+    if (!opts?.keepImages) { ownTheme = 'blue'; paintTheme(DEFAULT_SETTINGS); }
   },
 
   deleteActivityRecordOnly: async (id: string) => {

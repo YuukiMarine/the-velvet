@@ -1,5 +1,5 @@
 /* 人格觉醒（AwakeningOverlay.tsx、WakeScenes.tsx）。data-n = 念到第几句：4 起火，5 睁眼，6 收尾那一下。要一直循环，所以只动 transform 和 opacity */
-.wk.ch { background: #02030c; color: #fff; } .wk p { margin: 0; }
+.wk.ch-root { background: #02030c; color: #fff; } .wk p { margin: 0; }
 .wk-lines { position: absolute; left: 0; right: 0; top: 442px; display: grid; justify-items: center; gap: 13px; text-align: center; } .wk-lines > p { font: 500 20px/1.35 "Velvet Serif SC", "Noto Serif SC", "Songti SC", serif; letter-spacing: .06em; white-space: nowrap; animation: wk-say .7s cubic-bezier(.16, 1, .3, 1) backwards; } @keyframes wk-say { from { opacity: 0; transform: translateY(16px); } }
 .wk .sp-overlay { bottom: auto; top: 700px; } .wk-tap { position: absolute; left: 0; right: 0; top: 748px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 700; opacity: .72; }
 .wk-lit { position: absolute; left: -1500px; right: -1500px; top: -900px; bottom: -900px; background: var(--wk-flash, #fff); opacity: 0; pointer-events: none; } .wk[data-n="6"] .wk-lit { animation: wk-lit .9s ease-out; } @keyframes wk-lit { 0%, 6% { opacity: .92; } 14% { opacity: .1; } 22% { opacity: .6; } 100% { opacity: 0; } }
@@ -43,7 +43,7 @@
 .wk-p5 { --sp-glow: #1326a8; } .wk-p5 .sp { color: var(--wk-f2); } .wk-p5 .wk-tap { font-family: "Velvet Sans SC", sans-serif; }
 
 /* ── 自定义：往上飘的光点 ───────────────────────────────────────────── */
-.wk.ch.wk-p0 { background: radial-gradient(ellipse at 50% 44%, rgb(var(--color-battle-rgb) / .5), transparent 70%), #050208; } .wk0 { position: absolute; left: 0; right: 0; top: -200px; bottom: -200px; } .wk0 > i { position: absolute; bottom: 0; border-radius: 50%; background: #d8c8ff; box-shadow: 0 0 10px 2px rgb(var(--color-battle-bright-rgb) / .7); animation: wk0-rise 6s linear infinite; } .wk0 > :nth-child(5n) { background: #fde68a; } @keyframes wk0-rise { 0% { opacity: 0; transform: none; } 12%, 70% { opacity: .8; } 100% { opacity: 0; transform: translate(var(--w), -1100px); } }
+.wk.ch-root.wk-p0 { background: radial-gradient(ellipse at 50% 44%, rgb(var(--color-battle-rgb) / .5), transparent 70%), #050208; } .wk0 { position: absolute; left: 0; right: 0; top: -200px; bottom: -200px; } .wk0 > i { position: absolute; bottom: 0; border-radius: 50%; background: #d8c8ff; box-shadow: 0 0 10px 2px rgb(var(--color-battle-bright-rgb) / .7); animation: wk0-rise 6s linear infinite; } .wk0 > :nth-child(5n) { background: #fde68a; } @keyframes wk0-rise { 0% { opacity: 0; transform: none; } 12%, 70% { opacity: .8; } 100% { opacity: 0; transform: translate(var(--w), -1100px); } }
 .wk-p0 .wk-lines { top: 282px; } .wk-p0 .wk-lines > :nth-child(6) { color: #fde68a; font-weight: 700; } .wk-p0 { --wk-flash: rgba(253, 230, 138, .5); --sp-glow: rgb(var(--color-battle-bright-rgb) / .6); } .wk-p0 .sp { color: #d8c8ff; }
 
 .wk[data-still] :is(*, *::before, *::after) { animation: none !important; transition: none !important; }

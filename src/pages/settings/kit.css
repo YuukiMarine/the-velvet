@@ -6,8 +6,8 @@
      自定义 = 白卡片
    data-cur 是光标：最后点过 / 键盘走到的那一行（SettingsBoard 直接挂在 DOM 上）。 */
 
-.cg { position: relative; min-width: 0; }
-.cg :is(b, i, em, small) { font-style: normal; }
+.cg-root { position: relative; min-width: 0; }
+.cg-root :is(b, i, em, small) { font-style: normal; }
 .cg-list { position: relative; }
 .cg-sec { position: relative; min-width: 0; scroll-margin-top: calc(var(--app-safe-top) + 12px); }
 
@@ -44,7 +44,7 @@ button.cg-line { cursor: pointer; } button.cg-line:focus-visible { outline: 0; }
 .cg-ctl { --tgl-w: 100%; position: relative; display: grid; justify-items: stretch; min-width: 0; }
 .cg-more { position: relative; min-width: 0; }
 /* 说明一长，挤在左边一窄列里读不顺：放到这一行底下，整宽、靠左 */
-.cg-line[data-long] > .cg-say { display: contents; } .cg-line[data-long] > .cg-say > b { grid-area: 1 / 1; align-self: center; } .cg-line[data-long] > .cg-ctl { grid-area: 1 / 2; } .cg .cg-line[data-long] > .cg-say > small { grid-area: 2 / 1 / auto / -1; margin-top: 7px; text-align: left; } :is(.cg3, .cg5) .cg-line[data-long] > .cg-say > b { text-align: right; }
+.cg-line[data-long] > .cg-say { display: contents; } .cg-line[data-long] > .cg-say > b { grid-area: 1 / 1; align-self: center; } .cg-line[data-long] > .cg-ctl { grid-area: 1 / 2; } .cg-root .cg-line[data-long] > .cg-say > small { grid-area: 2 / 1 / auto / -1; margin-top: 7px; text-align: left; } :is(.cg3, .cg5) .cg-line[data-long] > .cg-say > b { text-align: right; }
 
 /* ── 值 / 小件 ── */
 .cg-val { position: relative; isolation: isolate; display: grid; grid-auto-flow: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 34px; font-size: 14px; line-height: 1.25; font-weight: 700; text-align: center; }
@@ -81,7 +81,7 @@ button.cg-line { cursor: pointer; } button.cg-line:focus-visible { outline: 0; }
 @keyframes cg-tile { from { opacity: 0; transform: translate3d(0, 14px, 0); } }
 @keyframes cg-drop { from { opacity: 0; transform: translate3d(0, -6px, 0); } }
 @keyframes cg-bar { from { transform: scaleX(.2); } }
-.cg[data-still] :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
+.cg-root[data-still] :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
 
 /* ═══ 蓝 / 粉：P3R CONFIG ═══ */
 .cg3 {

@@ -1,6 +1,5 @@
-/* 第一次打开的流程（WelcomeModal.tsx）。标题画面借主菜单的分镜，那部分在 pages/menu/menu-p*.css 的 [data-cover]；这里是素的标题画面和几步里特有的件 */
+/* 第一次打开的流程（WelcomeModal.tsx）。三个频道的标题画面和教学窗在 components/title；这里是素的标题画面和几步里特有的件 */
 
-/* 选中项的底片会甩出屏幕右边，裁掉，不然手机上整页会被撑宽一点 */
 .wl-cover { position: relative; overflow-x: hidden; overflow-x: clip; }
 
 /* 自定义主题：没有频道画面，一张干净的底 */
@@ -19,50 +18,7 @@
 
 /* 赐福：五格一排，图标在上 */
 .vf-chips.wl-bless .vf-chip { align-items: center; gap: 7px; padding: 13px 2px 11px; text-align: center; }
+/* 换频道：四格一排，上面一块色 */
+.vf-chips.wl-look .vf-chip { align-items: center; gap: 8px; padding: 12px 2px 11px; text-align: center; }
+.wl-look i { width: 34px; height: 34px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55), 0 0 0 1px rgba(0, 0, 0, .18); }
 .vf-chips.wl-bless b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
-
-/* 七段进度 */
-.wl-track { display: flex; gap: 5px; margin: 0 0 14px; }
-.wl-track button { position: relative; flex: 1; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
-.wl-track button::before { content: ""; position: absolute; inset: 9px 0; background: var(--wl-rail, rgba(127, 127, 140, .3)); transform: skewX(var(--wl-skew, 0deg)); border-radius: var(--wl-round, 99px); transition: background .16s; }
-.wl-track [data-past]::before { background: var(--wl-hot, var(--color-primary)); opacity: .55; }
-.wl-track [aria-current]::before { inset: 7px 0; background: var(--wl-hot, var(--color-primary)); }
-
-/* 教学卡：大号序号 + 标题 + 一条条说明 */
-.wl-tip { position: relative; min-height: 318px; padding: 4px 0 2px; }
-.wl-tip h3 { position: relative; display: flex; align-items: baseline; gap: 10px; margin: 0; padding: 26px 0 24px 92px; font-size: 25px; line-height: 1.2; font-weight: 900; }
-.wl-tip h3 small { font-size: 13px; letter-spacing: .06em; opacity: .8; }
-.wl-no { position: absolute; left: 0; top: 0; font-size: 72px; line-height: 1; font-weight: 900; color: var(--wl-hot, var(--color-primary)); }
-.wl-tip ul { position: relative; display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.wl-tip li { position: relative; padding: 9px 12px 9px 30px; border-radius: 12px; background: var(--wl-row, rgba(127, 127, 140, .1)); font-size: 14.5px; line-height: 1.55; font-weight: 600; }
-.wl-tip li::before { content: ""; position: absolute; left: 13px; top: 17px; width: 8px; height: 8px; border-radius: 50%; background: var(--wl-hot, var(--color-primary)); }
-
-/* 蓝：教学窗 —— 压在底下的大号数字、青色斜条，一行接一行从右边滑进来 */
-[data-form="p3"] { --wl-hot: var(--p3r-cyan, #13eff4); --wl-rail: rgba(255, 255, 255, .2); --wl-skew: -24deg; --wl-round: 0; --wl-row: rgba(4, 12, 60, .5); }
-[data-form="p3"] .wl-no { left: -6px; top: -4px; font: italic 900 88px/.9 "Velvet Blue Display", "Noto Sans SC Black", sans-serif; letter-spacing: -.07em; }
-[data-form="p3"] .wl-tip h3 { padding-left: 104px; color: #fff; }
-[data-form="p3"] .wl-tip h3 small { font: 900 14px/1 "Velvet Blue Display", sans-serif; letter-spacing: 0; color: var(--wl-hot); opacity: 1; }
-[data-form="p3"] .wl-tip li { border-radius: 0; padding-left: 26px; color: #fff; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); animation: wl-in .22s calc(var(--i) * .035s) cubic-bezier(.16, 1, .3, 1) backwards; }
-[data-form="p3"] .wl-tip li::before { left: 0; top: 0; width: 13px; height: 100%; border-radius: 0; clip-path: polygon(8px 0, 100% 0, 5px 100%, 0 100%); }
-
-/* 黄：黑圆里的荧光数字，说明是浅黄的斜条 */
-[data-form="p4"] { --wl-hot: #2d2a25; --wl-rail: rgba(45, 42, 37, .2); --wl-round: 99px; --wl-row: rgba(255, 253, 214, .82); }
-:root.dark[data-ui-channel="p4"] [data-form="p4"] { --wl-hot: var(--fb-go, #ffc65c); --wl-rail: rgba(255, 255, 255, .2); --wl-row: rgba(255, 255, 255, .09); }
-[data-form="p4"] .wl-no { display: grid; width: 78px; height: 78px; place-items: center; border-radius: 50%; background: #2d2a25; color: var(--p4-lemon, #fff200); font: 800 46px/1 "Velvet Yellow Display", serif; font-feature-settings: "lnum"; }
-[data-form="p4"] .wl-tip h3 { font-family: var(--p4-display-font, "Velvet Serif SC", serif); color: var(--vs4-ink, #22070f); }
-[data-form="p4"] .wl-tip h3 small { font: 800 15px/1 "Velvet Yellow Display", serif; letter-spacing: 0; }
-[data-form="p4"] .wl-tip li { border-radius: 4px 14px 14px 4px; color: var(--vs4-ink, #2d2a25); font-weight: 700; box-shadow: inset 5px 0 0 #37e08a; animation: wl-in .22s calc(var(--i) * .035s) cubic-bezier(.85, 0, .15, 1) backwards; }
-[data-form="p4"] .wl-tip li::before { left: 16px; }
-
-/* 红：黑砖上的数字，说明一条条贴在黑胶带上 */
-[data-form="p5"] { --wl-hot: var(--p5-red, #c00008); --wl-rail: rgba(5, 5, 5, .22); --wl-skew: -18deg; --wl-round: 0; }
-[data-form="p5"] .wl-no { display: grid; width: 78px; height: 74px; place-items: center; background: #050505; color: #fff; font: 400 58px/1 "Velvet Red Fat", "Velvet Red Slab", sans-serif; transform: rotate(-5deg); clip-path: polygon(4% 6%, 100% 0, 94% 96%, 0 100%); }
-[data-form="p5"] .wl-tip h3 { font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; color: #050505; }
-[data-form="p5"] .wl-tip h3 small { padding: 2px 8px; background: var(--p5-red, #c00008); color: #fff; font: 400 14px/1.2 "Velvet Red Narrow", sans-serif; transform: rotate(-3deg); opacity: 1; }
-[data-form="p5"] .wl-tip li { padding-left: 34px; border-radius: 0; background: #050505; color: #fff; font-weight: 700; animation: wl-in .18s calc(var(--i) * .035s) cubic-bezier(.2, 1.3, .4, 1) backwards; }
-[data-form="p5"] .wl-tip li:nth-child(odd) { clip-path: polygon(0 3px, 100% 0, calc(100% - 5px) 100%, 4px calc(100% - 2px)); }
-[data-form="p5"] .wl-tip li:nth-child(even) { clip-path: polygon(4px 0, calc(100% - 3px) 4px, 100% calc(100% - 3px), 0 100%); }
-[data-form="p5"] .wl-tip li::before { left: 12px; top: 14px; width: 13px; height: 13px; border-radius: 0; background: #ff1a28; clip-path: polygon(50% 0, 63% 34%, 100% 38%, 71% 60%, 82% 100%, 50% 76%, 18% 100%, 29% 60%, 0 38%, 37% 34%); }
-
-@keyframes wl-in { from { transform: translateX(26px); opacity: 0; } }
-[data-still] .wl-tip li { animation: none; }

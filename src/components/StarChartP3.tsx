@@ -153,8 +153,8 @@ export const StarChartP3 = ({ items, onSelect, showLabels = true, palette = P3_P
     const dx = x - STAR_CX;
     const dy = y - STAR_CY;
     const tx = dx < -30 ? -86 : dx > 30 ? -14 : -50;
-    // 小牌上两侧的字挨着角：整块提到角的上方，角尖不从字里穿过去
-    const ty = dy < -30 ? -74 : dy > 30 ? -26 : compact ? (showTitles ? -126 : -156) : -50;
+    // 字整块放在角尖外面：两侧的提到角上方，底下的落到角下方，角尖不从字里穿过去
+    const ty = compact ? (dy < -30 ? -74 : dy > 30 ? -26 : showTitles ? -126 : -156) : dy < -30 ? -96 : dy > 30 ? -2 : -136;
     return { leftPct: (x / 360) * 100, topPct: (y / 356) * 100, tx, ty };
   };
   return (
@@ -162,8 +162,8 @@ export const StarChartP3 = ({ items, onSelect, showLabels = true, palette = P3_P
     // paddingTop 23 → 31（v2.7.0.5）：最上方标签的数字会被首页那层
     // `min-h-[344px] overflow-hidden` 削掉顶部（375 宽实测 1.7px，窄屏更多）。
     // 星随容器宽等比缩放、标签自身高度固定 px，两者不同步，任何宽度都差一口气；
-    // 加 8px 净空，首页外层 min-h 同步 +8 以免底部标签被挤出。
-    <div className={`relative mx-auto w-full ${compact ? '' : 'max-w-[288px]'}`} style={{ paddingTop: compact ? 20 : 31, paddingBottom: compact ? (showTitles ? 20 : 14) : 32 }}>
+    // 加 8px 净空，首页外层 min-h 同步 +8 以免底部标签被挤出。标签挪到角尖外面以后上下又各多要一截，同样跟着加。
+    <div className={`relative mx-auto w-full ${compact ? '' : 'max-w-[288px]'}`} style={{ paddingTop: compact ? 20 : 38, paddingBottom: compact ? (showTitles ? 20 : 14) : 46 }}>
       {/* 平行四边形斜切(下左上右) + 高度拉伸；星与标签同处一个 transform，标签再反变换回正 */}
       {/* compact：星缩到八成宽、居中，两侧角上的字有地方放（成员牌背面很窄，外层还会裁边） */}
       <div ref={containerRef} className={`relative ${compact ? 'mx-auto w-[78%]' : ''}`} style={{ transform: `skewX(${STAR_SKEW}deg) scaleY(${STAR_SCALEY})` }}>

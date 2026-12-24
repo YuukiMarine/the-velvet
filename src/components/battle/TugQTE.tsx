@@ -69,7 +69,7 @@ export function TugQTE({ shadowLevel, shadowName, onDone }: Props) {
 
   return (
     <motion.div
-      ref={rootRef} role="button" tabIndex={0} aria-label="连点压制" className="tg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
+      ref={rootRef} role="button" tabIndex={0} aria-label="连点压制" className="tg-root" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
       onPointerDown={tap} onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); tap(); } }}
     >
       <div className="tg-foe"><Foe level={shadowLevel} /></div>

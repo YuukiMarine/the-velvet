@@ -78,7 +78,7 @@ const AwakeningInner = ({ isOpen, previewRef, bufRef }: { isOpen: boolean; previ
             ref={ref} role="dialog" aria-modal="true" aria-label="人格觉醒"
             data-form={formAttr(channel)} data-n={n} data-still={!bold || undefined}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}
-            className={`ch wk wk-${channel === 'neutral' ? 'p0' : channel} fixed inset-0 ${zClass.confirm} cursor-pointer select-none overflow-hidden outline-none`}
+            className={`ch-root wk wk-${channel === 'neutral' ? 'p0' : channel} fixed inset-0 ${zClass.confirm} cursor-pointer select-none overflow-hidden outline-none`}
             onClick={() => setN((v) => Math.min(v + 1, LINES.length))}
           >
             <div className="ch-b" style={{ '--k': k } as CSSProperties}>

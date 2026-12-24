@@ -495,12 +495,19 @@ export const zhCN = {
 
   // 第一次打开时的标题画面
   'welcome.lead': '在这里，每一次行动都将化作灵魂成长的印记。',
+  'welcome.pick': '从哪里开始？',
   'welcome.new.word': 'New Game',
   'welcome.new.name': '开始设定',
   'welcome.new.note': '起个名字就能开始',
-  'welcome.load.word': 'Load',
+  'welcome.load.word': 'Load Game',
   'welcome.load.name': '我已经是客人了',
   'welcome.load.note': '从云端或备份接着来',
+  'welcome.look.word': 'Config',
+  'welcome.look.name': '换个频道',
+  'welcome.look.note': '整个房间跟着换个样子',
+  // 教学窗上那颗大键：翻下一张 / 最后一张
+  'welcome.next': 'Next',
+  'welcome.ok': 'OK',
 
   // 弹窗里的大字和角标（英文大字是三套画面的一部分，主题包可以改成自己的）
   'dialog.check': 'CHECK',

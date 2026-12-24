@@ -5,7 +5,7 @@
 :root.dark[data-ui-channel="p3"] [data-form="p3"] { --sh3-a: #d6ffe9; --sh3-b: #62f0b4; --sh3-c: #0a5a4a; --sh3-d: #1f9a7a; }
 :root.dark[data-theme="pink"] [data-form="p3"] { --sh3-a: #ffe0f0; --sh3-b: #ff8fc4; --sh3-c: #7a1050; --sh3-d: #d23a86; }
 :root.dark[data-ui-channel="p4"] [data-form="p4"] { --sh4-lime: #b98bff; --sh4-deep: #3f1f86; --sh4-a: #fff2b0; --sh4-b: #ffc65a; }
-.sh p { margin: 0; }
+.sh-root p { margin: 0; }
 .sh3-t { font-family: "Velvet Blue Display", sans-serif; letter-spacing: -.03em; stroke-linejoin: round; }
 .sh3-weak { position: absolute; left: 0; top: 268px; width: 390px; overflow: visible; animation: sh3-in .16s cubic-bezier(.1, .9, .3, 1) backwards; }
 .sh3-more { position: absolute; right: -14px; top: 84px; width: 226px; overflow: visible; animation: sh-r .16s cubic-bezier(.1, .9, .3, 1.1) backwards; }

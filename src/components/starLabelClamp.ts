@@ -13,7 +13,8 @@ import { useLayoutEffect, useRef, type DependencyList } from 'react';
  *   - 标签重新挂载（关掉属性档案后 showLabels 又变回 true）、标签自己变宽（字体分片加载完、系统字号放大）
  *     以前都不重算；现在每个标签也挂进 ResizeObserver，字体就绪后再算一次。调用方把 showLabels 放进 deps。
  */
-export function useSideLabelClamp(deps: DependencyList, plane?: { skewXDeg: number; scaleY: number }) {
+/** pad：标签离容器两边至少留多少（面板自己有边框的，要连边框一起让开） */
+export function useSideLabelClamp(deps: DependencyList, plane?: { skewXDeg: number; scaleY: number }, pad = 4) {
   const containerRef = useRef<HTMLDivElement>(null);
   const labels = useRef<Array<{ el: HTMLElement; leftPct: number; tx: number; topPct: number; ty: number } | null>>([]);
   /**
@@ -31,7 +32,6 @@ export function useSideLabelClamp(deps: DependencyList, plane?: { skewXDeg: numb
       if (!alive || !c) return;
       const W = c.clientWidth;
       const H = c.clientHeight;
-      const PAD = 4; // 标签反变换回正后还会带一点点倾角，留一点余量
       for (const r of labels.current) {
         if (!r) continue;
         const w = r.el.offsetWidth;
@@ -40,7 +40,7 @@ export function useSideLabelClamp(deps: DependencyList, plane?: { skewXDeg: numb
         const cy = (r.topPct / 100) * H + (r.ty / 100) * h + h / 2;
         const leftEdge = (r.leftPct / 100) * W + (r.tx / 100) * w + k * (cy - H / 2);
         const rightEdge = leftEdge + w;
-        const shift = leftEdge < PAD ? PAD - leftEdge : rightEdge > W - PAD ? (W - PAD) - rightEdge : 0;
+        const shift = leftEdge < pad ? pad - leftEdge : rightEdge > W - pad ? (W - pad) - rightEdge : 0;
         r.el.style.left = shift ? `calc(${r.leftPct}% + ${shift.toFixed(1)}px)` : `${r.leftPct}%`;
       }
     };
@@ -53,6 +53,6 @@ export function useSideLabelClamp(deps: DependencyList, plane?: { skewXDeg: numb
     void (typeof document !== 'undefined' ? document.fonts?.ready : undefined)?.then(run);
     return () => { alive = false; ro?.disconnect(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, k]);
+  }, [...deps, k, pad]);
   return { containerRef, register };
 }

@@ -7,6 +7,7 @@
 .rt-art > :only-child { transform: rotate(-7deg); } .rt:active .rt-art > :only-child { transform: rotate(-2deg) translateY(-5px); }
 .rt-art > :nth-child(1):not(:only-child) { transform: translate(-21px, 5px) rotate(-15deg); } .rt-art > :nth-child(2) { transform: translateY(-2px); } .rt-art > :nth-child(3) { transform: translate(21px, 5px) rotate(15deg); }
 .rt:active .rt-art > :nth-child(1):not(:only-child) { transform: translate(-28px, 7px) rotate(-22deg); } .rt:active .rt-art > :nth-child(2) { transform: translateY(-9px); } .rt:active .rt-art > :nth-child(3) { transform: translate(28px, 7px) rotate(22deg); }
+.rt { --rt-max: 46px; --rt-room: min(190px, calc(100vw - 164px)); } .rt-p3 { --rt-max: 48px; --rt-room: min(208px, calc(100vw - 182px)); }
 .rt-word, .rt-name { position: absolute; left: 124px; right: 12px; } .rt-word { white-space: nowrap; pointer-events: none; } .rt-name { white-space: nowrap; } .rt-name > b { font-size: calc(var(--fs) * 1px); }
 .rt-sub { position: relative; display: block; font-size: 12.500px; font-weight: 600; } .rt-sub > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .rt-sub > em { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
 
@@ -16,8 +17,9 @@
 .rt-p3 { margin-inline: 0; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
 .rt-p3 .rt-bg { background: linear-gradient(118deg, transparent 64%, var(--rt-e) 64.3%) 0 0 / 100% 100%, linear-gradient(62deg, var(--rt-c) 16%, transparent 16.3%), linear-gradient(118deg, transparent 22%, var(--rt-d) 22.3% 34%, transparent 34.3%), linear-gradient(152deg, transparent 52%, var(--rt-b) 52.3%), linear-gradient(180deg, var(--rt-a), var(--rt-b) 60%, var(--rt-c)); opacity: 1; }
 .rt-p3 .rt-bg::after { content: ""; position: absolute; right: -34px; bottom: -62px; width: 170px; height: 170px; opacity: .5; background: conic-gradient(var(--rt-sun) 0 50%, var(--rt-b) 0); -webkit-mask: radial-gradient(circle, #000 32%, transparent 32.5% 39%, #000 39.5% 42%, transparent 42.5%), repeating-conic-gradient(#000 0 6deg, transparent 6deg 15deg); mask: radial-gradient(circle, #000 32%, transparent 32.5% 39%, #000 39.5% 42%, transparent 42.5%), repeating-conic-gradient(#000 0 6deg, transparent 6deg 15deg); border-radius: 50%; animation: rt-spin 60s linear infinite; }
-.rt-p3 .rt-word { top: 12px; height: 52px; display: flex; align-items: flex-end; color: var(--rt-word); } .rt-p3 .rt-word > b { font-family: "Velvet Yellow Display", "Velvet Serif SC", serif; font-weight: 400; line-height: .8; letter-spacing: -.04em; transform: skewX(-9deg); transform-origin: 0 100%; } .rt-p3 .rt-word > b::first-letter { font-size: 1.32em; }
-.rt-p3 .rt-name { top: 47px; left: auto; max-width: 214px; padding: 1px 12px; background: var(--rt-lit); color: var(--rt-on); font-weight: 800; line-height: 1.32; }
+.rt-p3 .rt-word { top: 8px; height: 57px; display: flex; align-items: flex-end; color: var(--rt-word); } .rt-p3 .rt-word > b { font-family: "Velvet Yellow Display", "Velvet Serif SC", serif; font-weight: 400; line-height: .8; letter-spacing: -.04em; transform: skewX(-9deg); transform-origin: 0 100%; } .rt-p3 .rt-word > b::first-letter { font-size: 1.32em; }
+/* 原作的名牌只有字高的四成，压在字的中段，字脚还露在线上面 */
+.rt-p3 .rt-name { top: 44px; left: auto; max-width: 200px; height: 20px; padding: 0 12px; border-radius: 2px; background: var(--rt-lit); color: var(--rt-on); font-weight: 800; line-height: 20px; } .rt-p3 .rt-name > b { font-size: calc(var(--fs) * .86px); }
 .rt-p3 { --rt-top: 79px; --rt-left: 136px; } .rt-p3 .rt-sub { color: var(--rt-ink); font-weight: 700; } .rt-p3 .rt-sub::before { content: ""; position: absolute; left: -26px; right: -14px; top: -9px; height: 2px; background: var(--rt-word); } .rt-p3 .rt-sub::after { content: ""; position: absolute; left: -36px; top: -18px; width: 20px; height: 20px; background: var(--rt-word); clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); animation: rt-star 2.6s ease-in-out infinite; }
 .rt-p3 .rt-sub > em { color: var(--rt-em, var(--rt-lit)); }
 .rt-p3[data-tone="hot"][data-tone] { --rt-lit: #ff2f7d; --rt-on: #ffffff; --rt-em: #ff9cc0; --rt-suit: #ff2f7d; } :root[data-theme="pink"] .rt-p3[data-tone="hot"] { --rt-lit: #ffe14a; --rt-on: #3a0524; --rt-em: #ffe98a; --rt-suit: #ffe14a; }
@@ -51,3 +53,5 @@
 @keyframes rt-spin { to { transform: rotate(360deg); } }
 @keyframes rt-star { 50% { transform: scale(.7) rotate(45deg); } }
 :root[data-boldness="0"] .rt :is(.rt-bg::after, .rt-sub::after) { animation: none; }
+/* 窄屏：名牌收一点，说明多给一行 */
+@media (max-width: 350px) { .rt[class] .rt-sub > span { -webkit-line-clamp: 3; } .rt-p3[class] .rt-name { top: 47px; height: 17px; padding: 0 8px; line-height: 17px; } .rt-p3[class] .rt-name > b { font-size: calc(var(--fs) * .72px); } }

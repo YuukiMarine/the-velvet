@@ -89,25 +89,6 @@
 :root.dark[data-ui-channel="p4"] .m4-row:not([data-on]) .m4-name { color: var(--m4-unlit, #a9c6ff); }
 :root.dark[data-ui-channel="p4"] .m4-me { color: var(--p4-milk, #fff6dd); }
 :root.dark[data-ui-channel="p4"] .m4-me-text > small { background: var(--p4-neon, #ffee00); color: #22070f; }
-/* 标题画面（还没有存档时）：App 的名字顺着同一个斜度往上走，词列只剩两行 */
-.m4[data-cover] { min-height: 100dvh; margin: 0; padding: calc(env(safe-area-inset-top, 0px) + var(--u) * 150) 0 calc(env(safe-area-inset-bottom, 0px) + var(--u) * 30); }
-.m4-cover { position: relative; z-index: 3; padding-left: calc(var(--u) * 22); color: #1c050c; transform: rotate(var(--tilt)); transform-origin: 0 50%; }
-.m4-cover h1 { margin: 0; font: 900 var(--fs, calc(var(--u) * 62))/1 var(--p4-display-font, "Velvet Serif SC", serif); white-space: nowrap; animation: m4-in .3s .16s cubic-bezier(.16, 1, .3, 1) both; }
-.m4-cover i { display: block; margin-top: calc(var(--u) * 6); font: 800 calc(var(--u) * 34)/1 "Velvet Yellow Display", serif; letter-spacing: -.01em; color: #1c050c; animation: m4-in .3s .22s cubic-bezier(.16, 1, .3, 1) both; }
-.m4-cover p { width: fit-content; max-width: 14em; margin: calc(var(--u) * 14) 0 0; padding: calc(var(--u) * 7) calc(var(--u) * 16); border-radius: 18px; background: rgba(34, 7, 15, .92); color: #fff; font: 700 calc(var(--u) * 14.5)/1.55 "Velvet Sans SC", sans-serif; animation: m4-in .3s .28s cubic-bezier(.16, 1, .3, 1) both; }
-.m4[data-cover] .m4-row { height: calc(var(--u) * 72); }
-.m4[data-cover] .m4-row[data-on] { height: calc(var(--u) * 104); }
-.m4[data-cover] .m4-row[data-on] .m4-in { left: calc(var(--u) * (var(--x) - 78)); }
-/* 标题画面：电视放大，立在黑影上头那块空地里；屏幕矮就跟着缩 */
-.m4[data-cover] .m4-tv { --w: min(calc(var(--u) * 256), calc(100vh - var(--u) * 525)); left: calc(var(--u) * 378 - var(--w)); top: calc(var(--u) * 141 - var(--w) * 1.119); width: var(--w); }
-.m4[data-cover] .m4-shade { transform-origin: 60% 10%; }
-.m4[data-cover] .m4-bloom1, .m4[data-cover] .m4-bloom3 { display: none; }
-.m4[data-cover] .m4-bloom2 { left: calc(var(--u) * 8); top: calc(var(--u) * 112); width: calc(var(--u) * 84); height: calc(var(--u) * 84); }
-.m4[data-cover] .m4-row[data-on] .m4-word { font-size: calc(var(--u) * 56); }
-.m4[data-cover] .m4-flip { width: calc(var(--u) * 66); }
-.m4[data-cover] .m4-row[data-on] .m4-name { right: calc(var(--u) * 26); top: calc(100% - var(--u) * 3); }
-.m4[data-cover] .m4-foot { justify-content: flex-end; }
-:root.dark[data-ui-channel="p4"] .m4-cover, :root.dark[data-ui-channel="p4"] .m4-cover i { color: var(--p4-neon, #ffee00); }
 
-@media (max-height: 640px) { .m4:not([data-cover]) .m4-tv { left: calc(var(--u) * -4); top: calc(var(--u) * 24); width: calc(var(--u) * 156); } }
+@media (max-height: 640px) { .m4 .m4-tv { left: calc(var(--u) * -4); top: calc(var(--u) * 24); width: calc(var(--u) * 156); } }
 @media (min-width: 768px) { .m4 { --u: 1.12px; max-width: 520px; margin-inline: auto; overflow: visible; } }

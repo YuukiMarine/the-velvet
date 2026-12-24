@@ -53,6 +53,8 @@ export interface SheetModalProps {
    * 重度背景模糊（opt-in）：仪式性弹窗（回归面板等）用 backdrop-blur-md 把身后页面整体虚化。
    */
   backdropBlur?: boolean;
+  /** 后面的画面要看得清（标题画面上挑频道：换一套，后面跟着换）：不虚化，只在抽屉边上压暗一点 */
+  seeThrough?: boolean;
   /** 标题右边的一小块（分段切换之类，第 38 批 s）：在场时不画关闭键；两样都要就把 closable 写上 */
   titleSide?: ReactNode;
   /**
@@ -86,7 +88,7 @@ const ENTER: Record<UIChannel, { from: Target; to: Transition }> = {
 const Sheet = ({ p, skin, box, kb, grow, titleId }: {
   p: SheetModalProps; skin: UIChannel; box: RefObject<HTMLDivElement | null>; kb: KeyboardInset | null; grow: { x: number; y: number } | null; titleId: string;
 }) => {
-  const { onClose, position = 'bottom', title, children, footer, busy = false, maxHeightClass = 'max-h-[90vh]', showHandle = true, closeOnBackdrop = true, forceDark = false, backdropBlur = false, titleSide, dock, tight = false, closable = !!title && !titleSide, ghost, list = false, stage } = p;
+  const { onClose, position = 'bottom', title, children, footer, busy = false, maxHeightClass = 'max-h-[90vh]', showHandle = true, closeOnBackdrop = true, forceDark = false, backdropBlur = false, seeThrough = false, titleSide, dock, tight = false, closable = !!title && !titleSide, ghost, list = false, stage } = p;
   const here = useIsPresent();
   // 正文一行行滑进来只在打开时播；多步的弹窗换一步，新内容不用再等一遍
   const [fresh, setFresh] = useState(true);
@@ -115,7 +117,7 @@ const Sheet = ({ p, skin, box, kb, grow, titleId }: {
       onClick={() => { if (closeOnBackdrop && !busy) onClose('tap'); }}
       style={kb ? { top: kb.top, paddingBottom: kb.inset } : undefined}
     >
-      <motion.div aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className={`vs-veil ${backdropBlur ? 'vs-veil-deep' : ''}`} />
+      <motion.div aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className={`vs-veil ${backdropBlur ? 'vs-veil-deep' : seeThrough ? 'vs-veil-clear' : ''}`} />
       <motion.div
         ref={box as RefObject<HTMLDivElement>} role="dialog" aria-modal="true" aria-labelledby={title ? titleId : undefined}
         {...move} transition={grow || !bottom ? springSoft : bold ? ENTER[skin].to : { duration: 0.15 }}

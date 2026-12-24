@@ -64,7 +64,7 @@ export const PinnedGoal = ({ className = '' }: { className?: string }) => {
   const said = [title, days === 0 ? t('home.goal.now') : days !== undefined ? `${t('home.goal.left')} ${days} ${t('home.goal.days')}` : tasks ? `${tasks.todosDone}/${tasks.todosTotal}` : note].filter(Boolean).join(' · ');
 
   return (
-    <div className={`pg pg-${channel === 'neutral' ? 'p0' : channel} ${className}`} data-kind={kind} data-hot={(days !== undefined && days <= 3) || undefined} data-still={still || undefined}>
+    <div className={`pg-root pg-${channel === 'neutral' ? 'p0' : channel} ${className}`} data-kind={kind} data-hot={(days !== undefined && days <= 3) || undefined} data-still={still || undefined}>
       {channel === 'p3' && <span aria-hidden className="pg3-ghost">{t('home.goal.word')}</span>}
       <button type="button" className="pg-go" onClick={jump} aria-label={said}>
         {channel === 'p3' && <span aria-hidden className="pg3-set">{t(kind === 'set' ? 'home.goal.set' : 'home.goal.open')}</span>}

@@ -665,7 +665,7 @@ export const Dashboard = () => {
                   {today.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}
                 </div>
                 {/* 岁时小签（第 6 轮）：和星期几并排、一般大，不把问候卡撑高 */}
-                <SeasonStampBadge dateKey={toLocalDateKey(today)} align="right" />
+                <SeasonStampBadge dateKey={toLocalDateKey(today)} align="right" className={textClass} />
               </div>
             </div>
           )}

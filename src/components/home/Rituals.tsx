@@ -91,13 +91,16 @@ const useRituals = (): { list: Ritual[]; sheet: ReactNode } => {
 
 // ── 一张卡 ──────────────────────────────────────────────────────────────────
 
+/** 英文大字：顶到 --rt-max，再按这张卡剩下的宽度（--rt-room，随屏宽收）压 */
+const roomFor = (word: string, latin: number) => `min(var(--rt-max), calc(var(--rt-room) / ${Math.max(1, Array.from(word).reduce((n, c) => n + (c.codePointAt(0)! > 0x2e7f ? 1 : latin), 0)).toFixed(2)}))`;
+
 const RitualCard = ({ r }: { r: Ritual }) => {
   const channel = useUiChannel(), Tag = r.onClick ? 'button' : 'div';
   return (
     <Tag {...(r.onClick ? { type: 'button' as const, onClick: r.onClick } : {})} className={`rt rt-${channel === 'neutral' ? 'p0' : channel}`} data-id={r.id} data-tone={r.tone} data-testid={`ritual-${r.id}`}>
       <span aria-hidden className="rt-bg" />
       <span aria-hidden className="rt-art">{r.art}</span>
-      <span aria-hidden className="rt-word">{channel === 'p5' ? <Ransom text={r.word} seed={r.id} /> : <b style={{ fontSize: fitPx(r.word, 190, 46, 0.68) }}>{r.word}</b>}</span>
+      <span aria-hidden className="rt-word">{channel === 'p5' ? <Ransom text={r.word} seed={r.id} /> : <b style={{ fontSize: roomFor(r.word, channel === 'p3' ? 0.7 : 0.68) }}>{r.word}</b>}</span>
       <span className="rt-name"><b style={{ '--fs': fitPx(r.title, 176, 17) } as CSSProperties}>{r.title}</b></span>
       <span className="rt-sub"><span>{r.sub}</span>{r.tag && <em>{r.tag}</em>}</span>
     </Tag>

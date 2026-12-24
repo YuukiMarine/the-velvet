@@ -1,8 +1,8 @@
 /* 战利品（LootReveal.tsx、LootFinale.tsx）。场景和铭牌是卡墙那一套（bond-wall.css），牌的配色在 components/shuffle.css */
-.lt { display: flex; flex-direction: column; overflow: hidden auto; overscroll-behavior: contain; color: #fff; user-select: none; -webkit-user-select: none; }
-.lt-stage.bw { min-height: 100%; padding: 0; } .lt[data-phase="finale"] { overflow: hidden; }
+.lt-root { display: flex; flex-direction: column; overflow: hidden auto; overscroll-behavior: contain; color: #fff; user-select: none; -webkit-user-select: none; }
+.lt-stage.bw { min-height: 100%; padding: 0; } .lt-root[data-phase="finale"] { overflow: hidden; }
 /* 每样东西一个颜色，像原作的剑红、杯青、币黄 */
-.lt [data-kind="relic"] { --rt-suit: #ff5468; } .lt [data-kind="myth"] { --rt-suit: #35d4ff; } .lt [data-kind="oath"] { --rt-suit: #ffd21f; } .lt [data-kind="chain"] { --rt-suit: #6fe39a; } .lt [data-kind="sp"] { --rt-suit: #fff36b; }
+.lt-root [data-kind="relic"] { --rt-suit: #ff5468; } .lt-root [data-kind="myth"] { --rt-suit: #35d4ff; } .lt-root [data-kind="oath"] { --rt-suit: #ffd21f; } .lt-root [data-kind="chain"] { --rt-suit: #6fe39a; } .lt-root [data-kind="sp"] { --rt-suit: #fff36b; }
 /* 牌背一律一个颜色：没翻开之前不能从颜色看出是什么 */
 .lt-p3 .lt-back { --rt-suit: #35d4ff; } .dark .lt-p3 .lt-back { --rt-suit: #6dffb0; } :root[data-theme="pink"] .lt-p3 .lt-back { --rt-suit: #ff8cc4; } .lt-p4 .lt-back { --rt-suit: #f7c51e; } .lt-p0 .lt-back { --rt-suit: var(--color-primary); }
 
@@ -48,7 +48,7 @@
 .lt-p5 .lt-name { background: #000; color: #fff; font-family: "Noto Sans SC Black", "Velvet Sans SC", sans-serif; font-weight: 900; box-shadow: 0 0 0 1.500px #fff; padding-inline: 8px; } .lt-p5 .bw-sparks { display: none; }
 /* ── 自定义：战场的深紫底，主题色点亮 ── */
 .lt-p0 { --rt-frame: #8d93ab; --rt-frame2: #3b4058; --rt-rim: #eceffc; --rt-in: #14172b; --rt-grid: #2a2f4c; --rt-num: #ffffff; --rt-lit: var(--color-primary); --lt-box: #20243f; --lt-box2: #2d3256; --lt-strap: rgb(var(--color-primary-rgb) / .6); --lt-edge: #dfe3f7; --lt-glow: rgb(var(--color-primary-rgb)); background: #0b0a1c; }
-.lt-p0 .bw-scene { background: radial-gradient(90% 52% at 50% 34%, rgb(var(--color-primary-rgb) / .34), transparent 74%), #0b0a1c; } .lt.lt-p0 .bw { --bw-ink: #f5f6fb; --bw-soft: #b9bfd2; --bw-key: #9aa1b8; --bw-key-in: #0b0a1c; }
+.lt-p0 .bw-scene { background: radial-gradient(90% 52% at 50% 34%, rgb(var(--color-primary-rgb) / .34), transparent 74%), #0b0a1c; } .lt-root.lt-p0 .bw { --bw-ink: #f5f6fb; --bw-soft: #b9bfd2; --bw-key: #9aa1b8; --bw-key-in: #0b0a1c; }
 .lt-p0 .lt-head { justify-content: center; } .lt-p0 .lt-head > b { font-size: 18px; } .lt-p0 .lt-head > em { padding: 3px 12px; border-radius: 99px; background: rgb(var(--color-primary-rgb) / .26); font-size: 14px; }
 .lt-p0 .lt-ghost { right: 0; left: 0; justify-items: center; opacity: .07; } .lt-p0 .lt-ghost > b { font-weight: 900; font-size: 74px; font-style: italic; } .lt-p0 .rt-card { border-radius: 8px; overflow: hidden; } .lt-p0 .lt-card[data-on] .lt-face .rt-card { box-shadow: 0 0 0 2px #fff, 0 0 26px 4px rgb(var(--color-primary-rgb) / .8); }
 
@@ -74,9 +74,9 @@
 .lt-p0 .lt-big { left: 0; width: 390px; justify-items: center; transform: rotate(-5deg); } .lt-p0 .lt-big > b { font: 900 italic 78px/.94 var(--font-display, system-ui), sans-serif; letter-spacing: -.03em; text-shadow: 0 5px 0 rgb(var(--color-primary-rgb) / .7); } .lt-p0 .lt-got-h { justify-content: center; } .lt-p0 .lt-got li { border-radius: 14px; background: rgba(255, 255, 255, .08); } .lt-p0 .lt-got li em { color: #b9bfd2; } .lt-p0 .lt-got li small { color: #d5d9e6; }
 
 /* 矮屏：铭牌往上收，牌小一点；横过来就左牌右字 */
-@media (max-height: 640px) { .lt[class] .lt-head { padding-top: calc(var(--app-safe-top, 0px) + 12px); } .lt[class] .lt-foot { min-height: 62px; padding-bottom: calc(var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)) + 8px); } .lt[class] .lt-cards { padding-top: 6px; } .lt[class] .bw-plate { height: 164px; } }
-@media (max-height: 460px) and (min-width: 560px) { .lt[class] .lt-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; } .lt[class] .lt-head { grid-column: 1 / -1; } .lt[class] .lt-cards { grid-row: 2 / 4; --cw: min(150px, 40vh); } .lt[class] .lt-cards:is([data-n="2"], [data-n="3"], [data-n="4"]) { --cw: min(112px, 13.500vw, 30vh); } .lt[class] .bw-plate { align-self: center; justify-self: center; width: 100%; max-width: 380px; }
+@media (max-height: 640px) { .lt-root[class] .lt-head { padding-top: calc(var(--app-safe-top, 0px) + 12px); } .lt-root[class] .lt-foot { min-height: 62px; padding-bottom: calc(var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)) + 8px); } .lt-root[class] .lt-cards { padding-top: 6px; } .lt-root[class] .bw-plate { height: 164px; } }
+@media (max-height: 460px) and (min-width: 560px) { .lt-root[class] .lt-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; } .lt-root[class] .lt-head { grid-column: 1 / -1; } .lt-root[class] .lt-cards { grid-row: 2 / 4; --cw: min(150px, 40vh); } .lt-root[class] .lt-cards:is([data-n="2"], [data-n="3"], [data-n="4"]) { --cw: min(112px, 13.500vw, 30vh); } .lt-root[class] .bw-plate { align-self: center; justify-self: center; width: 100%; max-width: 380px; }
   /* 画板是按高度缩的，字会缩得太小：清单挪到右边，放回原大 */
-  .lt[class] .lt-got { left: 330px; right: auto; bottom: auto; top: 422px; width: 320px; transform: translateY(-50%) scale(calc(.9 / var(--k))); transform-origin: 0 50%; } .lt[class] .lt-big { left: -330px; top: 270px; } .lt-p4[class] .lt-end > .ch-art:first-child { left: -240px; top: 60px; } .lt-p5[class] .lt-end > :is(.lt5-fan, .lt5-v) { margin-left: -170px; } }
+  .lt-root[class] .lt-got { left: 330px; right: auto; bottom: auto; top: 422px; width: 320px; transform: translateY(-50%) scale(calc(.9 / var(--k))); transform-origin: 0 50%; } .lt-root[class] .lt-big { left: -330px; top: 270px; } .lt-p4[class] .lt-end > .ch-art:first-child { left: -240px; top: 60px; } .lt-p5[class] .lt-end > :is(.lt5-fan, .lt5-v) { margin-left: -170px; } }
 
-.lt[data-still] :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
+.lt-root[data-still] :is(*, *::before, *::after) { animation: none !important; transition: none !important; }

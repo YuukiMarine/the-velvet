@@ -66,7 +66,7 @@ export function Wallet({ $, label, amount, turn, line, gauge, keys, children, te
     </>
   );
   return (
-    <section className={`wl wl-p${FORM[channel]}`} data-still={bold ? undefined : ''}>
+    <section className={`wl-root wl-p${FORM[channel]}`} data-still={bold ? undefined : ''}>
       <span aria-hidden className="wl-ground" />
       <div className="wl-in">
         {channel === 'p3' && <span aria-hidden className="wl3-sheet" />}

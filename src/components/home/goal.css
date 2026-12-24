@@ -1,9 +1,9 @@
 /* 首页钉着的宣告卡（PinnedGoal.tsx） */
-.pg { position: relative; isolation: isolate; line-height: 1.25; }
-.pg button { -webkit-tap-highlight-color: transparent; } .pg :is(b, i, small) { font-style: normal; }
+.pg-root { position: relative; isolation: isolate; line-height: 1.25; }
+.pg-root button { -webkit-tap-highlight-color: transparent; } .pg-root :is(b, i, small) { font-style: normal; }
 .pg-go { position: relative; display: flex; align-items: center; width: 100%; min-height: 44px; text-align: left; } .pg-go:focus-visible, .pg-x:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 .pg-text { flex: 1 1 auto; min-width: 0; } .pg-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; } .pg-note { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pg:not([data-kind="set"]) .pg-title { white-space: normal; }
+.pg-root:not([data-kind="set"]) .pg-title { white-space: normal; }
 .pg-big { flex: none; display: inline-flex; align-items: baseline; white-space: nowrap; } .pg-now { white-space: nowrap; }
 .pg-x { position: absolute; right: 0; top: 0; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; } .pg-x > i { width: 14px; height: 14px; background: linear-gradient(45deg, transparent 44%, currentColor 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, currentColor 44% 56%, transparent 56%); }
 .pg-arrow { flex: none; width: 9px; height: 9px; margin-right: 4px; border: solid currentColor; border-width: 2.500px 2.500px 0 0; transform: rotate(45deg); }
@@ -52,7 +52,7 @@
 .pg-p0[data-hot] .pg-big { padding: 3px 9px; border-radius: 9px; background: var(--vt-danger-hex, #dc2626); color: #fff; } .pg-p0[data-kind="new"] .pg-go { padding-right: 46px; }
 .pg0-bar { flex: 1 0 100%; height: 4px; margin-top: 8px; overflow: hidden; border-radius: 4px; background: rgba(127, 127, 127, .28); } .pg0-bar > i { display: block; height: 100%; border-radius: 4px; background: currentColor; transform-origin: 0 50%; }
 
-.pg[data-still], .pg[data-still] * { animation: none !important; }
+.pg-root[data-still], .pg-root[data-still] * { animation: none !important; }
 
 /* ── 粉、夜 ───────────────────────────────────────────────────────────── */
 :root[data-theme="pink"] .pg-p3 { --pg-line: #e11d74; --pg-ink: #2a0518; --pg-soft: #74485e; --pg-ghost: #f0cddd; --pg-num: #e11d74; --pg-hot: #a3004f; }

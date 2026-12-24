@@ -8,7 +8,7 @@ import type { CSSProperties } from 'react';
 import { toLocalDateKey } from '@/store';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { P3R, slantClip } from '@/components/p3r/kit';
-import { P5R, P5_FONT, roughQuad } from '@/components/p5r/kit';
+import { P5R, P5_TITLE_FONT, roughQuad } from '@/components/p5r/kit';
 import { deadlineStatus, type DeadlineTone } from '@/utils/deadline';
 import type { Todo } from '@/types';
 
@@ -34,7 +34,7 @@ export function DeadlineTag({ todo, done = false }: { todo: Todo; done?: boolean
     return <span aria-label={label} className={`${base} rounded-full px-2 py-[3px]`} style={{ background: bg, color: fg }}>{text}</span>;
   }
   if (channel === 'p5') {
-    const style: CSSProperties = { background: tone === 'plain' ? `var(--tag-plain, ${P5R.ink})` : `var(--tag-hot, ${P5R.red})`, color: tone === 'plain' ? `var(--tag-plain-on, ${P5R.white})` : P5R.white, fontFamily: P5_FONT, clipPath: roughQuad(7, 2) };
+    const style: CSSProperties = { background: tone === 'plain' ? `var(--tag-plain, ${P5R.ink})` : `var(--tag-hot, ${P5R.red})`, color: tone === 'plain' ? `var(--tag-plain-on, ${P5R.white})` : P5R.white, fontFamily: P5_TITLE_FONT, clipPath: roughQuad(7, 2) };
     return <span aria-label={label} className={`${base} px-2 py-[3px]`} style={style}>{text}</span>;
   }
   const cls = hot(tone)

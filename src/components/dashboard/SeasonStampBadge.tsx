@@ -34,13 +34,12 @@ export const SeasonStampBadge = ({ dateKey, className = '', align = 'left', pop 
 
   const P5_RED = 'var(--p5-red, #c00008)', P5_PAPER = 'var(--p5-paper, #f0e9df)', INK = '#0b0b0b';
   let chipStyle: React.CSSProperties;
-  let chipClass = 'relative inline-flex h-[18px] shrink-0 items-center whitespace-nowrap px-1.5 text-[10px] font-black leading-none tracking-[0.06em] select-none transition-transform active:scale-95';
+  let chipClass = 'relative inline-flex h-[20px] shrink-0 items-center whitespace-nowrap px-1.5 text-[11.5px] font-black leading-none tracking-[0.06em] select-none transition-transform active:scale-95';
   if (channel === 'p3') {
-    // 走 P3R 变量：白天蓝、夜间浅绿、粉皮玫红跟着换（原来钉死 #1b57ff，夜间 / 粉皮里还是一块蓝）；
-    // 收进岁时册的实心签字色用面板色——白天白字、夜间深靛字（浅绿底上白字看不清）
+    // 贴在日期牌的浪上：和旁边「上午」一个颜色（白天青、夜间浅绿、粉皮浅粉，跟着日期牌的变量走），蓝字印在蓝浪上是看不见的
     chipStyle = collected
-      ? { background: P3R.blue, color: P3R.panel, clipPath: 'polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%)' }
-      : { background: 'transparent', color: P3R.blue, outline: `1.5px dashed ${P3R.blue}`, outlineOffset: -1.5 };
+      ? { background: 'var(--dt-slot, #12f0ff)', color: 'var(--dt-glow, #0422c8)', clipPath: 'polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%)' }
+      : { background: 'var(--dt-glow, #0422c8)', color: 'var(--dt-slot, #12f0ff)', outline: '1.5px dashed currentColor', outlineOffset: -1.5 };
   } else if (channel === 'p4') {
     // 小签挂在黄 / 紫舞台上（不在天空日期牌上了），字和虚线跟着夜间翻浅
     chipClass += ' rounded-full';
@@ -50,21 +49,23 @@ export const SeasonStampBadge = ({ dateKey, className = '', align = 'left', pop 
         ? { background: 'rgba(243,236,255,0.08)', color: '#f3ecff', border: '1.5px dashed rgba(243,236,255,0.55)' }
         : { background: 'rgba(19,19,19,0.06)', color: '#131313', border: '1.5px dashed rgba(19,19,19,0.6)' };
   } else if (channel === 'p5') {
+    // 底下红一块黑一块，签子自己带底才看得清：没收的是黑底虚线，收了的是盖好朱印的白签
     chipStyle = collected
-      ? { background: P5_RED, color: P5_PAPER, boxShadow: `1.5px 1.5px 0 ${INK}` }
-      : { background: 'transparent', color: P5_RED, border: `1.5px dashed ${P5_RED}` };
+      ? { background: P5_PAPER, color: P5_RED, boxShadow: `1.5px 1.5px 0 ${INK}` }
+      : { background: INK, color: P5_PAPER, border: `1.5px dashed ${P5_PAPER}` };
   } else {
     chipClass += ' rounded';
     chipStyle = collected
       ? { background: 'var(--color-primary)', color: '#fff' }
-      : { background: 'rgb(var(--color-primary-rgb) / .12)', color: 'var(--color-primary)', border: '1.5px dashed var(--color-primary)' };
+      // 问候卡的底就是主色掺灰，再用主色描一遍等于没写：字和虚线跟卡上的字一个颜色
+      : { color: 'inherit', border: '1.5px dashed currentColor' };
   }
   // 小注气泡：P3 的 --ui-paper / --ui-ink 白天都是 #f6fbff（ink 是深舞台上的字色，不跟 paper 配对），
   // 拿它俩配就成了白底白字——P3 改用面板 / 墨两色（夜间、粉皮各自有值）
   const popStyle: React.CSSProperties = channel === 'p5'
-    ? { background: P5_PAPER, color: INK, boxShadow: `3px 3px 0 ${INK}` }
+    ? { background: P5_PAPER, color: INK, boxShadow: `0 0 0 2px ${INK}, 5px 5px 0 1px ${INK}`, borderRadius: 0 }
     : channel === 'p3'
-      ? { background: P3R.panel, color: P3R.ink, boxShadow: '0 10px 28px rgba(0,0,0,0.16)' }
+      ? { background: P3R.panel, color: P3R.ink, borderTop: `2px solid ${P3R.magenta}`, borderRadius: 2, boxShadow: '0 10px 28px rgba(0,0,0,0.16)' }
       : { background: 'var(--ui-paper, #fff)', color: 'var(--ui-ink, #111)', boxShadow: '0 10px 28px rgba(0,0,0,0.16)' };
 
   return (

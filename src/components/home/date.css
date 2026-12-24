@@ -1,13 +1,13 @@
 /* 首页日期牌（DateCard.tsx）。--u 是 390 宽时的 1px，窄屏跟着缩，宽屏最多放到 1.2 倍 */
-.dt { --u: min(1.2px, 100vw / 390); position: relative; isolation: isolate; line-height: 1; white-space: nowrap; user-select: none; }
-.dt :is(b, i, small) { font-style: normal; }
-.dt button { position: absolute; display: block; text-align: left; -webkit-tap-highlight-color: transparent; }
-.dt button:focus-visible { outline: 2px solid var(--dt-moon); outline-offset: 2px; }
+.dt-root { --u: min(1.2px, 100vw / 390); position: relative; isolation: isolate; line-height: 1; white-space: nowrap; user-select: none; }
+.dt-root :is(b, i, small) { font-style: normal; }
+.dt-root > button { position: absolute; display: block; text-align: left; -webkit-tap-highlight-color: transparent; }
+.dt-root > button:focus-visible { outline: 2px solid var(--dt-moon); outline-offset: 2px; }
 .dt-orb { position: relative; display: block; width: calc(var(--u) * var(--sz)); height: calc(var(--u) * var(--sz)); animation: dt-orb .24s cubic-bezier(.2, 1.3, .4, 1) backwards; }
 .dt-art { position: absolute; inset: 0; } .dt-art > svg { display: block; width: 100%; height: 100%; }
-.dt button:active .dt-orb { transform: scale(.92); }
+.dt-root > button:active .dt-orb { transform: scale(.92); }
 @keyframes dt-orb { from { opacity: 0; transform: scaleX(.12); } }
-.dt[data-still] :is(*, *::before) { animation: none !important; }
+.dt-root[data-still] :is(*, *::before) { animation: none !important; }
 
 /* ── 蓝：海浪。字泡在水里，月亮边上数离满月的天数 ─────────────────────── */
 .dt-p3 { --dt-word: #1c2470; --dt-lit: #3fc6ff; --dt-w0: #4b86ff; --dt-w1: #1c5cff; --dt-w2: #0a2cff; --dt-w3: #2f63ff; --dt-slot: #12f0ff; --dt-glow: #0422c8; --dt-tri: #0a0f33; --dt-moon: #ffe31a; --dt-shade: #16183a; --dt-ink: #ffffff; --dt-hot: #ffe31a; --dt-name: #10205e; width: calc(var(--u) * 390); height: calc(var(--u) * 118); margin-left: auto; color: #fff; }
@@ -25,7 +25,7 @@
 .dt3-sea text { font: 400 72px "Velvet Red Narrow", "Noto Sans SC Black", "Velvet Sans SC", sans-serif; fill: var(--dt-word); }
 .dt3-lit { position: absolute; left: 0; top: 0; width: 200%; height: 100%; opacity: .72; -webkit-mask: var(--dt-water) 0 0 / 50% 100% repeat-x; mask: var(--dt-water) 0 0 / 50% 100% repeat-x; will-change: transform; animation: dt3-run 17s linear infinite; }
 .dt3-lit > i { width: 50%; will-change: transform; animation: dt3-stay 17s linear infinite; } .dt3-lit text { fill: var(--dt-lit); }
-.dt[data-covered] :is(.dt3-w, .dt3-lit, .dt3-lit > i) { animation-play-state: paused; }
+.dt-root[data-covered] :is(.dt3-w, .dt3-lit, .dt3-lit > i) { animation-play-state: paused; }
 @keyframes dt3-run { to { transform: translate3d(-50%, 0, 0); } }
 @keyframes dt3-stay { to { transform: translate3d(100%, 0, 0); } }
 @keyframes dt3-in { from { opacity: 0; transform: translate3d(18%, 0, 0); } }
@@ -35,7 +35,7 @@
 .dt3-wk > i { position: relative; display: block; text-align: center; font: 900 calc(var(--u) * 18)/1.25 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; }
 .dt3-sub { position: absolute; right: calc(var(--u) * 174); top: calc(var(--u) * 73); display: flex; align-items: center; gap: calc(var(--u) * 8); }
 .dt3-sub > b { color: var(--dt-slot); font: 900 calc(var(--u) * 19)/1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; letter-spacing: .02em; text-shadow: 0 0 calc(var(--u) * 5) var(--dt-glow), 0 0 calc(var(--u) * 5) var(--dt-glow), 0 0 calc(var(--u) * 2) var(--dt-glow); }
-.dt .dt3-sky { right: 0; top: calc(var(--u) * 24); width: calc(var(--u) * 158); height: calc(var(--u) * 94); }
+.dt-root .dt3-sky { right: 0; top: calc(var(--u) * 24); width: calc(var(--u) * 158); height: calc(var(--u) * 94); }
 .dt3-num { position: absolute; right: calc(var(--u) * 107); top: calc(var(--u) * 3); display: flex; flex-direction: column; align-items: flex-end; color: var(--dt-moon); }
 .dt3-num > small { margin-right: calc(var(--u) * -33); font: 700 calc(var(--u) * 13)/1 "Velvet Sans SC", sans-serif; letter-spacing: .34em; } .dt3-num[data-strong] > small { font-size: calc(var(--u) * 22); font-weight: 900; letter-spacing: -.05em; }
 .dt3-num > b { margin-top: calc(var(--u) * 5); font: 400 calc(var(--u) * 34)/.86 "Velvet Blue Display", "Velvet Sans SC", sans-serif; letter-spacing: -.05em; transform: skewX(9deg) scaleX(.94); transform-origin: 100% 100%; }
@@ -53,7 +53,7 @@
 .dt4-wk { color: var(--dt-week, var(--dt-text)); font-size: calc(var(--u) * 14.500); }
 .dt4-slot { position: absolute; left: calc(var(--u) * 58); top: calc(var(--u) * 40); width: calc(var(--u) * 58); height: calc(var(--u) * 44); border-bottom-left-radius: 100% 100%; background: linear-gradient(142deg, transparent 52%, var(--dt-dim) 52.6%), var(--dt-fill); animation: dt4-in .34s .05s cubic-bezier(.16, 1, .3, 1) backwards; }
 .dt4-slot > b { position: absolute; right: calc(var(--u) * 3); top: calc(var(--u) * 13); line-height: 1; }
-.dt .dt4-sky { left: 0; right: 0; top: calc(var(--u) * 40); height: calc(var(--u) * 82); pointer-events: none; } .dt4-sky > * { pointer-events: auto; }
+.dt-root .dt4-sky { left: 0; right: 0; top: calc(var(--u) * 40); height: calc(var(--u) * 82); pointer-events: none; } .dt4-sky > * { pointer-events: auto; }
 .dt4-disc { position: absolute; left: calc(var(--u) * 122); top: 0; display: grid; place-items: center; width: calc(var(--u) * 56); height: calc(var(--u) * 56); border: calc(var(--u) * 4.500) solid var(--dt-fill); border-radius: 50%; background: linear-gradient(135deg, var(--dt-disc) 50%, var(--dt-disc2) 50.500%); animation: dt4-pop .3s .1s cubic-bezier(.2, 1.5, .4, 1) backwards; }
 .dt-art2 { clip-path: polygon(100% 0, 100% 100%, 0 100%); filter: brightness(.78); }
 .dt4-say { position: absolute; right: calc(var(--u) * 18); top: calc(var(--u) * 62); display: flex; align-items: center; gap: calc(var(--u) * 5); font-size: calc(var(--u) * 12.500); }
@@ -75,11 +75,11 @@
 .dt5-cut[data-k="back"] { color: var(--dt-cut); --rsm-fg: var(--dt-cut); } .dt5-cut[data-k="back"] > b { -webkit-text-stroke: calc(var(--u) * 10) var(--dt-cut); } .dt5-cut[data-k="back"] .dt5-wk :is(b, .rsm-l) { -webkit-text-stroke: calc(var(--u) * 9) var(--dt-cut); } .dt5-cut[data-k="back"] .dt5-bar { background: var(--dt-cut); box-shadow: 0 0 0 calc(var(--u) * 3.500) var(--dt-cut); }
 .dt5-cut[data-k="rim"] { color: var(--dt-edge); } .dt5-cut[data-k="rim"] .dt5-bar { background: var(--dt-edge); } .dt5-cut[data-k="rim"] .dt5-wk { color: var(--dt-lip); --rsm-fg: var(--dt-lip); } .dt5-cut[data-k="rim"] .dt5-wk :is(b, .rsm-l) { -webkit-text-stroke: calc(var(--u) * 4.500) var(--dt-lip); }
 .dt5-cut[data-k="face"] :is(.dt5-mo, .dt5-dy, .dt5-bar) { visibility: hidden; } .dt5-cut[data-k="face"] { --rsm-fg: var(--dt-cut); }
-.dt .dt5-sky { inset: 0; pointer-events: none; } .dt5-sky > * { pointer-events: auto; }
+.dt-root .dt5-sky { inset: 0; pointer-events: none; } .dt5-sky > * { pointer-events: auto; }
 .dt5-card { position: absolute; right: 0; top: 0; width: calc(var(--u) * 82); height: calc(var(--u) * 50); background: var(--dt-edge); clip-path: polygon(0 24%, 92% 0, 100% 72%, 10% 100%); } .dt5-card .dt-orb[data-moon]::after { content: ""; position: absolute; inset: 0; border: calc(var(--u) * 3) solid var(--dt-ring); border-radius: 50%; } .dt5-card .dt-orb { position: absolute; left: calc(var(--u) * 38); top: calc(var(--u) * 6); }
 .dt5-say { position: absolute; right: calc(var(--u) * 2); top: calc(var(--u) * 108); padding: calc(var(--u) * 3.500) calc(var(--u) * 8); background: var(--dt-cut); color: var(--dt-edge); font: 900 calc(var(--u) * 11.500)/1 "Velvet Sans SC", sans-serif; letter-spacing: .02em; transform: rotate(-9deg); clip-path: polygon(0 12%, 98% 0, 100% 92%, 3% 100%); }
 .dt5-slot { position: absolute; left: calc(var(--u) * 2); top: calc(var(--u) * 101); padding: calc(var(--u) * 4) calc(var(--u) * 9); background: var(--dt-edge); transform: rotate(-19deg); clip-path: polygon(0 6%, 100% 0, 97% 100%, 3% 94%); font: 900 calc(var(--u) * 19)/1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; }
-.dt5-season { position: absolute; left: calc(var(--u) * 60); bottom: calc(var(--u) * -2); }
+.dt5-season { position: absolute; left: calc(var(--u) * 64); bottom: calc(var(--u) * -17); transform: rotate(-3deg); }
 .dt5-all { animation: dt5-hit .16s cubic-bezier(.2, 1, .3, 1) backwards; } .dt5-card { animation: dt5-hit .16s .06s cubic-bezier(.2, 1, .3, 1) backwards; } .dt5-slot { animation: dt5-hit2 .16s .11s cubic-bezier(.2, 1, .3, 1) backwards; }
 @keyframes dt5-hit { from { opacity: 0; transform: rotate(-22deg) scale(1.7); } }
 @keyframes dt5-hit2 { from { opacity: 0; transform: rotate(-4deg) scale(1.8); } }

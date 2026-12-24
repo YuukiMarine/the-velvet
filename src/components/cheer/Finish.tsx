@@ -159,7 +159,7 @@ const FinishInner = ({ open, ...info }: FinishProps): ReactNode => {
         {open && (
           <motion.div
             aria-hidden data-form={formAttr(skin)} data-still={!bold || undefined}
-            className={`ch fi pointer-events-none fixed inset-0 ${zClass.cutin} overflow-hidden`}
+            className={`ch-root fi pointer-events-none fixed inset-0 ${zClass.cutin} overflow-hidden`}
             exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
           >
             <div className="ch-b" style={{ '--k': k } as CSSProperties}><Scene {...info} words={t(KEYS[skin]).split(' ')} /></div>

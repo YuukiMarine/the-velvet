@@ -45,7 +45,7 @@ export const SettingsBoard = ({ children, className = '' }: { children: ReactNod
   // 颜色写在里层：外层带着 .p3-sea / data-form，那边的规则比这里的优先
   return (
     <div {...boardProps(channel, 'vf-page')}>
-      <div className={`cg ${BOARD[channel]} ${className}`} data-still={!bold || undefined} onClickCapture={point} onFocusCapture={point} onClick={relay}>{children}</div>
+      <div className={`cg-root ${BOARD[channel]} ${className}`} data-still={!bold || undefined} onClickCapture={point} onFocusCapture={point} onClick={relay}>{children}</div>
     </div>
   );
 };

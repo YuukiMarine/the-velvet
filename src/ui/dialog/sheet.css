@@ -103,6 +103,7 @@
 /* ══ P5 ════════════════════════════════════════════════════ */
 .vs-p5 > .vs-veil { background: rgba(0, 0, 0, .7); backdrop-filter: none; }
 .vs-p5 > .vs-veil-deep { backdrop-filter: blur(12px); }
+.vs > .vs-veil-clear { background: linear-gradient(to top, rgba(0, 0, 0, .55) 30%, rgba(0, 0, 0, 0) 76%); backdrop-filter: none; }
 .vs5-art { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .vs5-art > i { position: absolute; display: block; }
 .vs-bottom .vs5-art { bottom: -60px; }

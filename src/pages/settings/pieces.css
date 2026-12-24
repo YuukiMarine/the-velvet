@@ -137,5 +137,5 @@
 @media (max-width: 359px) {
   .cg-slot-a { justify-content: space-between; } .cg-slot-a > em { display: none; }
   .cg-pick { padding-left: 2px; padding-right: 2px; }
-  .cg .cg-tile { padding-left: 13px; padding-right: 9px; } .cg .cg-tile .cg-ico { width: 28px; height: 28px; } .cg-tile .cg-ico svg { width: 17px; height: 17px; }
+  .cg-root .cg-tile { padding-left: 13px; padding-right: 9px; } .cg-root .cg-tile .cg-ico { width: 28px; height: 28px; } .cg-tile .cg-ico svg { width: 17px; height: 17px; }
 }

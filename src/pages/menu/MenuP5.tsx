@@ -11,7 +11,7 @@
 import { useState, type CSSProperties } from 'react';
 import { Crack } from '@/components/hero/Dagger';
 import { DaggerHero } from '@/components/hero/Hero';
-import { P5CollageTitle, starPts } from '@/components/p5r/kit';
+import { starPts } from '@/components/p5r/kit';
 import { fitPx } from '@/components/cheer/fit';
 import { Ransom } from '@/components/p5r/Ransom';
 import { useT } from '@/i18n/core';
@@ -42,17 +42,14 @@ const Sash = () => (
   </svg>
 );
 
-export const MenuP5 = ({ entries, selected, profile, cover, gesture, onKey, live }: MenuFormProps) => {
+export const MenuP5 = ({ entries, selected, profile, gesture, onKey, live }: MenuFormProps) => {
   const t = useT();
   const at = Math.max(0, entries.findIndex((e) => e.key === selected)), [first] = useState(selected);
-  // 一块字占 1.2 倍字号加 3px 缝，一行排得下就不折行；名字很长时最多收到 34，再长就折
-  const n = Array.from(cover?.title ?? '').length || 1, tile = Math.max(34, Math.min(54, Math.floor(((Math.min(window.innerWidth, 460) - 36) / n - 3) / 1.2)));
   return (
-    <div className="m5" data-cover={cover ? '' : undefined} data-still={live ? undefined : ''} style={{ '--d': selected === first ? '.42s' : '0s' } as CSSProperties}>
+    <div className="m5" data-still={live ? undefined : ''} style={{ '--d': selected === first ? '.42s' : '0s' } as CSSProperties}>
       <div aria-hidden className="m5-stage"><i className="m5-grit" /><Strip /><i className="m5-floor" /></div>
 
-      {cover && <header className="m5-cover"><h1><span className="sr-only">{cover.title}</span><P5CollageTitle text={cover.title} size={tile} star={false} /></h1><p>{cover.lead}</p></header>}
-      {profile && <><h1 className="sr-only">菜单</h1>
+      <h1 className="sr-only">菜单</h1>
       <header className="m5-head">
         <span aria-hidden className="m5-tapes">
           <span className="m5-tape m5-tape1"><Ransom text="Take your" tiles={0} /></span>
@@ -67,9 +64,9 @@ export const MenuP5 = ({ entries, selected, profile, cover, gesture, onKey, live
             {profile.goal !== null && <span className="m5-goal" aria-label={t('menu.goal', { n: profile.goal })}><i style={{ width: `${profile.goal}%` }} /></span>}
           </span>
         </button>
-      </header></>}
+      </header>
 
-      <nav aria-label={cover ? '开始' : '功能入口'} className="m5-list" {...gesture}>
+      <nav aria-label="功能入口" className="m5-list" {...gesture}>
         {/* 卡、刀、绑带跟着词列走，不跟着屏幕走：哪一行让哪一截刀，各种屏高都一样 */}
         <div aria-hidden className="m5-set">
           <i className="m5-back" />
@@ -83,8 +80,8 @@ export const MenuP5 = ({ entries, selected, profile, cover, gesture, onKey, live
           return (
             <button
               key={e.key} ref={e.ref} type="button" data-menu-key={e.key} aria-current={on ? 'true' : undefined} aria-label={e.name}
-              className="m5-row" data-on={on ? '' : undefined} style={{ '--x': right, '--r': `${rot}deg`, '--s': on ? fitPx(e.word, cover ? 284 : 258, cover ? 50 : 54, 0.77) : fitPx(e.word, 190, 39, 0.77), '--i': i } as CSSProperties}
-              onClick={(ev) => { if (cover || ev.detail === 0) onKey(e); }}
+              className="m5-row" data-on={on ? '' : undefined} style={{ '--x': right, '--r': `${rot}deg`, '--s': on ? fitPx(e.word, 258, 54, 0.77) : fitPx(e.word, 190, 39, 0.77), '--i': i } as CSSProperties}
+              onClick={(ev) => { if (ev.detail === 0) onKey(e); }}
             >
               <span className="m5-in">
                 {on && <i aria-hidden className="m5-fang" key={`${e.key}-a`} />}
@@ -98,9 +95,9 @@ export const MenuP5 = ({ entries, selected, profile, cover, gesture, onKey, live
       </nav>
 
       <footer className="m5-foot">
-        {profile && <span className="m5-money"><Ransom text={String(profile.points)} tiles={0} even /><small>{t('menu.wallet')}</small></span>}
+        <span className="m5-money"><Ransom text={String(profile.points)} tiles={0} even /><small>{t('menu.wallet')}</small></span>
         <span className="m5-command">
-          <Ransom text={cover ? cover.latin : t('menu.command')} seed="cmd" tiles={0.5} />
+          <Ransom text={t('menu.command')} seed="cmd" tiles={0.5} />
           <b className="m5-note" key={selected}>{entries[at]?.note}</b>
         </span>
       </footer>

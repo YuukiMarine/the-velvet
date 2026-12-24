@@ -436,10 +436,13 @@ export const en: Partial<Record<CopyKey, string>> = {
   'record.short.todo': 'Task',
 
   'welcome.lead': 'Everything you do here leaves its mark on who you become.',
+  'welcome.pick': 'Where to begin?',
   'welcome.new.name': 'Set up',
   'welcome.new.note': 'Pick a name and begin',
-  'welcome.load.name': 'I am already a guest',
+  'welcome.load.name': 'I have been here before',
   'welcome.load.note': 'From the cloud or a backup',
+  'welcome.look.name': 'Channel',
+  'welcome.look.note': 'Give the whole room another look',
   'dialog.close': 'Close',
   'dialog.cancel': 'Cancel',
 

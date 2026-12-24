@@ -37,6 +37,7 @@ const SHOWS: Record<string, number> = {
   'components/fate/FateDrawSheet.tsx': 2,
   'components/navigator/ChatImageViewer.tsx': 1,
   'components/return/ReturnPanel.tsx': 1,
+  'components/title/Tutorial.tsx': 1,
 };
 
 /** ② 纯画面、底层件：[几处, 为什么可以不接] */

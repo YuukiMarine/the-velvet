@@ -98,7 +98,7 @@ const CheerInner = ({ isOpen, onClose, onShown, ms = 3000, ...scene }: CheerProp
           <motion.div
             ref={ref} role="dialog" aria-modal="true" aria-label={`${scene.heading}：${scene.name}`}
             data-form={formAttr(skin)} data-scene={scene.scene} data-still={!bold || undefined}
-            className={`ch fixed inset-0 ${zClass.celebration} overflow-hidden outline-none`}
+            className={`ch-root fixed inset-0 ${zClass.celebration} overflow-hidden outline-none`}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
             onClick={onClose}
           >

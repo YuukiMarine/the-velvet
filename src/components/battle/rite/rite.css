@@ -19,7 +19,7 @@
 
 .ri-body { position: relative; padding: 16px 18px 0; } :where(.ri-body) :is(p, h3) { margin: 0; } :is(.ri-body, .ri-ask, .ri-told, .ri-exit) > * + * { margin-top: 14px; }
 /* 对白框的底边和旋钮会探出去一点，后面的字让开 */
-:is(.ri-body, .ri-ask, .ri-told) > .tk + :not(.cx) { margin-top: 22px; } :is(.ri-body, .ri-ask, .ri-told, .ri-exit) > * + .cx { margin-top: 18px; }
+:is(.ri-body, .ri-ask, .ri-told) > .tk-root + :not(.cx) { margin-top: 22px; } :is(.ri-body, .ri-ask, .ri-told, .ri-exit) > * + .cx { margin-top: 18px; }
 .ri-hint { font-size: 13px; font-weight: 600; line-height: 1.7; text-align: center; text-wrap: balance; opacity: .9; }
 .ri-line { min-width: 0; } .ri-line > .sp { justify-content: flex-start; margin: 4px 0 0; }
 /* 出口的位置一开始就留好，到点只淡进来 */
@@ -28,7 +28,7 @@
 /* 顶阙的判词：一样一样地给 */
 .ri-over { text-align: center; font-size: 13px; font-weight: 800; letter-spacing: .3em; text-indent: .3em; color: var(--ri-lit, #e8b64c); }
 .ri-flaw { font: 900 calc(var(--fs, 38) * 1px)/1.25 "Velvet Serif SC", "Noto Serif SC", serif; text-align: center; letter-spacing: .1em; text-indent: .1em; }
-.ri-told > .ri-over + .ri-flaw { margin-top: 2px; } .ri-told > .ri-flaw + .tk { margin-top: 12px; } .ri-told > .ri-flaw { animation: ri-flaw .8s .15s cubic-bezier(.2, .8, .3, 1) backwards; } .ri-told > .tk { animation: ri-late .3s .7s ease-out backwards; } .ri-told > .ri-hint { animation: ri-late .4s 1.400s ease-out backwards; } .ri-told > .cx { animation: ri-late .4s 1.800s ease-out backwards; }
+.ri-told > .ri-over + .ri-flaw { margin-top: 2px; } .ri-told > .ri-flaw + .tk-root { margin-top: 12px; } .ri-told > .ri-flaw { animation: ri-flaw .8s .15s cubic-bezier(.2, .8, .3, 1) backwards; } .ri-told > .tk-root { animation: ri-late .3s .7s ease-out backwards; } .ri-told > .ri-hint { animation: ri-late .4s 1.400s ease-out backwards; } .ri-told > .cx { animation: ri-late .4s 1.800s ease-out backwards; }
 @keyframes ri-flaw { from { opacity: 0; letter-spacing: .5em; } } @keyframes ri-late { from { opacity: 0; } }
 
 /* ── 顶阙：镀过的金，和深渊回廊的冷紫刻意分开。三个频道共用一组颜色，不跟着频道走 ── */

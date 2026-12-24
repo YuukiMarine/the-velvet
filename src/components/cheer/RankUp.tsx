@@ -58,7 +58,7 @@ const RankUpInner = ({ isOpen, onClose, onShift, ...show }: RankUpShow & {
           <motion.div
             ref={ref} role="dialog" aria-modal="true" aria-label={`${t('mate.rank.title')}：${show.name} RANK ${show.rank}`}
             data-form={formAttr(skin)} data-scene="rank" data-still={!bold || undefined}
-            className={`ch ru fixed inset-0 ${zClass.celebration} overflow-hidden outline-none`}
+            className={`ch-root ru fixed inset-0 ${zClass.celebration} overflow-hidden outline-none`}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
           >
             <div className="ch-b" style={{ '--k': k } as CSSProperties}>

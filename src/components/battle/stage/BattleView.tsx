@@ -156,7 +156,7 @@ export const BattleView = (p: BattleViewProps) => {
     { id: 'attack', word: word.attack, note: <>普攻 {p.basicPower} 伤害</>, glyph: <IconSword size={15} />, ok: true, run: p.onAttack },
   ];
   return (
-    <div className="bt" data-view={view} data-phase={phase} data-struck={p.struck || undefined} data-all={(ready && snap.staggerWindow) || undefined}>
+    <div className="bt-root" data-view={view} data-phase={phase} data-struck={p.struck || undefined} data-all={(ready && snap.staggerWindow) || undefined}>
       <div className="bt-scene">
         <Hall skin={skin} />
         {phase !== 'defeat' && (

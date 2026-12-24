@@ -1,0 +1,60 @@
+/* 红频道标题画面（TitleP5.tsx）。街景的几何在 night.ts，这里是颜色、标志、菜单和动法 */
+.ttl5 {
+  --ttl5-red: #d8000c; --ttl5-lit: #ff2a2a; --ttl5-core: #1a0000; --ttl5-hot: #ff5a3c; --ttl5-brick: #4b0c0b; --ttl5-gold: #f3c874; --ttl5-gold2: #8a5a24; --ttl5-cyan: #17d5f6; --ttl5-blue: #2a1ff0;
+  color: #fff; background: #000;
+}
+.t5-town { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.t5-town svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.t5-wall { fill: #17181b; } .t5-wall2 { fill: #101216; } .t5-wall3 { fill: #2b2a2d; } .t5-off { fill: #050506; } .t5-on { fill: #f6e8b4; } .t5-cool { fill: #d9e6f2; } .t5-warm { fill: #ffeac2; }
+.t5-neon { fill: #e61cc6; } .t5-neon2 { fill: #ffc21a; } .t5-neon3 { fill: var(--ttl5-red); } .t5-pic { fill: #12264f; } .t5-pic2 { fill: #0a1530; } .t5-sign { fill: var(--ttl5-red); } .t5-plate { fill: #d8d4cf; }
+.t5-drum { fill: #6d6a67; } .t5-drum2 { fill: #8f8a84; } .t5-line { stroke: #1c1a1a; stroke-opacity: .5; stroke-width: 1.2px; } .t5-crown { fill: #1b1919; } .t5-line2 { stroke: #000; stroke-opacity: .55; stroke-width: 2px; }
+.t5-leaf { fill: #2c3a1c; } .t5-brick { fill: var(--ttl5-brick); } .t5-glass { fill: #0a0a0c; } .t5-slab { fill: #454a42; } .t5-slab2 { fill: #7c8276; }
+.t5-road { fill: #0b0a0b; } .t5-stripe { fill: #b7b0a8; }
+.t5-far, .t5-near { position: absolute; inset: 0; animation: t5-walk 26s ease-in-out infinite alternate; } .t5-near { animation: t5-walk2 34s ease-in-out infinite alternate; }
+@keyframes t5-walk { from { transform: translateX(-1.4%); } to { transform: translateX(1.8%); } }
+@keyframes t5-walk2 { from { transform: translateX(1.6%); } to { transform: translateX(-2.4%); } }
+.t5-body { fill: currentColor; } .t5-limb { stroke: #000; stroke-opacity: .2; stroke-linecap: round; stroke-linejoin: round; } .t5-bag { fill: #100f0f; } .t5-phone { fill: #cdefff; } .t5-mask { fill: #ece7e0; }
+.t5-g0 { color: #57504b; } .t5-g1 { color: #37322f; } .t5-g2 { color: #6f6863; } .t5-g3 { color: #1d1a1a; }
+.t5-small, .t5-knife { --hd-ink: var(--ttl5-red); --hd-lit: var(--ttl5-lit); --hd-red: var(--ttl5-core); }
+.t5-town .t5-small { position: absolute; width: auto; }
+i.t5-dim { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0, 0, 0, .9), rgba(0, 0, 0, .72) 18%, rgba(0, 0, 0, 0) 31%), linear-gradient(to bottom, rgba(0, 0, 0, .74) 14%, rgba(0, 0, 0, 0) 34%); }
+.ttl5[data-wide] i.t5-dim { background: linear-gradient(to top, rgba(0, 0, 0, .78), rgba(0, 0, 0, 0) 30%); }
+.t5-hero { position: absolute; width: 0; transform: rotate(var(--lean)); transform-origin: 0 98.6%; }
+.t5-knife { display: block; height: 100%; width: auto; transform: translateX(-50%); }
+/* 主题包自己的立绘：站在路口，不跟着刀歪 */
+.t5-pic-own { position: absolute; left: 0; bottom: 0; height: 78%; max-width: none; transform: translateX(-50%) rotate(calc(var(--lean) * -1)); transform-origin: 50% 100%; }
+.t5-hero > svg { animation: t5-stab .2s .16s cubic-bezier(.7, 0, 1, .6) backwards; }
+@keyframes t5-stab { from { transform: translate(-50%, -190%); } to { transform: translate(-50%, 0); } }
+.t5-crack { position: absolute; width: calc(var(--u) * 210); transform: translate(-50%, -50%); fill: #000; animation: t5-pop .16s .34s cubic-bezier(.2, 1.5, .4, 1) backwards; }
+@keyframes t5-pop { from { opacity: 0; transform: translate(-50%, -50%) scale(.2); } }
+
+/* 标志 */
+.t5-logo { position: absolute; right: calc(var(--u) * 18); top: calc(env(safe-area-inset-top, 0px) + var(--u) * 78); display: grid; justify-items: end; animation: t5-cut .26s .4s cubic-bezier(.12, .9, .2, 1) backwards; }
+@keyframes t5-cut { from { transform: translateX(110%) skewX(-24deg); } }
+.t5-logo h1 { position: relative; padding: .04em .12em; font: 900 var(--fs)/1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; letter-spacing: -.045em; white-space: nowrap; color: #fff; transform: skewX(-13deg) rotate(-3deg); -webkit-text-stroke: .2em #000; paint-order: stroke fill; }
+.t5-ed { position: relative; display: flex; gap: .24em; margin-top: calc(var(--u) * 2) !important; font: italic 400 var(--fs)/1 "Velvet Blue Display", "Noto Sans SC Black", sans-serif; letter-spacing: -.02em; text-transform: uppercase; white-space: nowrap; transform: rotate(-3deg); -webkit-text-stroke: .2em #000; paint-order: stroke fill; }
+.t5-ed i { font-style: inherit; } .t5-ed b { font-weight: 400; transform: translateY(.42em); }
+.t5-letter, .t5-stars { position: absolute; right: calc(var(--u) * -10); top: calc(var(--u) * -66); width: calc(var(--u) * 218); } .ttl5[data-wide] :is(.t5-letter, .t5-stars) { right: calc(var(--u) * -14); top: calc(var(--u) * -78); width: calc(var(--u) * 330); }
+.t5-letter text { font-family: "Velvet Blue Display", "Noto Sans SC Black", sans-serif; font-size: 240px; font-style: italic; }
+.t5-letter g { stroke-linejoin: miter; } .t5-gilt { stroke: var(--ttl5-gold); fill: var(--ttl5-gold2); } .t5-dark { stroke: #150a02; fill: var(--ttl5-gold2); }
+.t5-stars { fill: #fff3cf; } .t5-ray { fill: var(--ttl5-ray, #ff6a48); }
+.t5-glint { animation: t5-twinkle 3.4s var(--d) ease-in-out infinite; }
+@keyframes t5-twinkle { 0%, 60%, 100% { opacity: 1; } 78% { opacity: .15; } }
+.t5-lead { position: absolute; right: calc(var(--u) * 18); top: calc(env(safe-area-inset-top, 0px) + var(--u) * 208); padding: 2px 8px !important; background: #000; font-size: calc(var(--u) * 12.5); font-weight: 700; line-height: 1.5; transform: skewX(-8deg) rotate(-1deg); }
+.ttl5[data-wide] .t5-logo { top: calc(var(--u) * 96); } .ttl5[data-wide] .t5-lead { top: calc(var(--u) * 286); }
+
+/* 菜单 */
+.t5-menu { position: absolute; left: calc(var(--u) * 22); bottom: calc(env(safe-area-inset-bottom, 0px) + var(--u) * 46); display: grid; justify-items: start; }
+.t5-menu button { position: relative; display: flex; align-items: center; gap: calc(var(--u) * 12); height: calc(var(--u) * 50); min-height: 42px; color: #fff; transform: rotate(var(--r)); animation: t5-fling .22s calc(.5s + var(--i) * .07s) cubic-bezier(.2, 1.4, .4, 1) backwards; }
+@keyframes t5-fling { from { opacity: 0; transform: translate(-60px, 40px) rotate(-16deg) scale(1.5); } }
+.t5-menu button:nth-child(2) { margin-left: calc(var(--u) * 16); } .t5-menu button:nth-child(3) { margin-left: calc(var(--u) * 4); }
+.t5-word { position: relative; font-size: var(--fs); --rsm-fg: #fff; --rsm-back: #000; }
+.ttl5[data-wide] .t5-menu { left: calc(var(--u) * 430); bottom: calc(var(--u) * 74); }
+.t5-tag { position: relative; max-width: calc(var(--u) * 118); text-align: left; padding: calc(var(--u) * 3) calc(var(--u) * 9); background: #000; font: 900 calc(var(--u) * 12.5)/1.3 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; overflow-wrap: anywhere; clip-path: polygon(5px 0, 100% 2px, calc(100% - 4px) 100%, 0 calc(100% - 2px)); }
+.t5-x1, .t5-x2 { position: absolute; opacity: 0; transition: transform .14s cubic-bezier(.2, 1.5, .4, 1); }
+.t5-x1 { inset: 6% 24% 0 calc(var(--u) * -14); background: var(--ttl5-blue); transform: rotate(5deg) scaleX(.2); clip-path: polygon(3% 0, 100% 12%, 97% 100%, 0 88%); }
+.t5-x2 { inset: 0 12% 4% calc(var(--u) * 6); background: var(--ttl5-cyan); transform: rotate(-4deg) scaleX(.2); clip-path: polygon(0 16%, 98% 0, 100% 90%, 4% 100%); }
+[data-on] > .t5-x1 { opacity: 1; transform: rotate(3deg); } [data-on] > .t5-x2 { opacity: 1; transform: rotate(-3deg); }
+.t5-note { position: absolute; right: calc(var(--u) * 18); bottom: calc(env(safe-area-inset-bottom, 0px) + var(--u) * 20); font: 800 calc(var(--u) * 13)/1.4 "Velvet Sans SC", sans-serif; animation: t5-pop2 .18s ease-out backwards; }
+@keyframes t5-pop2 { from { opacity: 0; transform: translateX(16px); } }
+@media (max-height: 600px) { .t5-lead { display: none; } }

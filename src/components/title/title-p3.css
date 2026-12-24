@@ -1,0 +1,78 @@
+/* 蓝频道标题画面（TitleP3.tsx）。教室的几何在 room.ts，这里是颜色、标志、菜单和动法 */
+.ttl-root { position: relative; height: 100vh; height: 100dvh; min-height: 300px; overflow: hidden; overflow: clip; }
+.ttl-root :is(h1, p) { margin: 0; }
+.ttl-root nav button { padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+.ttl3 {
+  --ttl3-sky: #1f97fb; --ttl3-sky2: #8fd4ff; --ttl3-cloud: #f4f8ff; --ttl3-cloud2: #d3e4ff;
+  --ttl3-ceil: #0b1238; --ttl3-seam: #1b2560; --ttl3-lamp: #323f8a; --ttl3-front: #333f86; --ttl3-board: #141a46; --ttl3-rail: #4d5bb0;
+  --ttl3-wall: #4b59b4; --ttl3-far: #8ea2f4; --ttl3-sill: #a9baff; --ttl3-lintel: #27317c; --ttl3-sash: #6b7fe0; --ttl3-ledge: #7e91ec; --ttl3-base: #232c74;
+  --ttl3-pier: #5563bd; --ttl3-pier2: #3a4699; --ttl3-cloth: #8794dd; --ttl3-fold: #5b69be;
+  --ttl3-tile: #8b9cdf; --ttl3-tile2: #6b93cc; --ttl3-beam: rgba(240, 247, 255, .74); --ttl3-floorshade: #7083cb; --ttl3-grout: #2d3bc4;
+  --ttl3-leg: #5a69bd; --ttl3-under: #3d4a9a; --ttl3-edge: #6c7bcd; --ttl3-top: #a7b7f3; --ttl3-sun: #f8fbff; --ttl3-chair: #4a58a8; --ttl3-seat: #6170bf; --ttl3-back: #5564b6;
+  --ttl3-petal: #ffd9f2; --ttl3-petal2: #d8a3ec; --ttl3-petal3: #8a5fce; --ttl3-wood: #43307e;
+  --ttl3-paper: #fff; --ttl3-ink: #9aa8e6; --ttl3-red: #f0142c; --ttl3-red2: #b3061c;
+  --ttl3-bar: #0a06c8; --ttl3-cyan: #35d5f7; --ttl3-dim: 9, 11, 82;
+  color: #fff; background: var(--ttl3-ceil);
+}
+/* 夜里（影时间）：窗外一轮大月亮，屋里只剩月光。粉主题白天是樱色的黄昏，夜里是酒红 */
+html.dark .ttl3 { --ttl3-sky: #031a1c; --ttl3-sky2: #0d5a50; --ttl3-cloud: #1d7a68; --ttl3-cloud2: #125247; --ttl3-ceil: #000a06; --ttl3-seam: #00150e; --ttl3-lamp: #00231a; --ttl3-front: #00231a; --ttl3-board: #000e09; --ttl3-rail: #003226; --ttl3-wall: #003126; --ttl3-far: #49b498; --ttl3-sill: #7fe6c4; --ttl3-lintel: #001d15; --ttl3-sash: #004435; --ttl3-ledge: #004d3c; --ttl3-base: #001a12; --ttl3-pier: #00362a; --ttl3-pier2: #00271e; --ttl3-cloth: #0d4d3d; --ttl3-fold: #00392c; --ttl3-tile: #194f40; --ttl3-tile2: #13483a; --ttl3-floorshade: #004435; --ttl3-grout: #2f9a86; --ttl3-leg: #00392c; --ttl3-under: #00291f; --ttl3-edge: #004233; --ttl3-top: #2f7d6f; --ttl3-sun: #c3ffe6; --ttl3-chair: #003024; --ttl3-seat: #003c2e; --ttl3-back: #003629; --ttl3-petal: #a8f5d6; --ttl3-petal2: #3fa88c; --ttl3-petal3: #1a5f52; --ttl3-wood: #002017; --ttl3-paper: #dffdf0; --ttl3-ink: #5fae97; --ttl3-bar: #00735a; --ttl3-cyan: #5dffc0; --ttl3-cyan-ink: #02281f; --ttl3-beam: rgba(140, 255, 214, .3); --ttl3-dim: 1, 17, 18; --ttl3-glow: .1; }
+:root[data-theme="pink"] .ttl3 { --ttl3-sky: #ff8cc3; --ttl3-sky2: #ffdcec; --ttl3-cloud: #fffafd; --ttl3-cloud2: #ffe4f1; --ttl3-ceil: #2a081b; --ttl3-seam: #4a1633; --ttl3-lamp: #6f2d4f; --ttl3-front: #6c2e4e; --ttl3-board: #361024; --ttl3-rail: #92476d; --ttl3-wall: #93446d; --ttl3-far: #d78eb0; --ttl3-sill: #e7a9c6; --ttl3-lintel: #611f43; --ttl3-sash: #bd6792; --ttl3-ledge: #cc7ba2; --ttl3-base: #5a1b3d; --ttl3-pier: #9d4e76; --ttl3-pier2: #7b3259; --ttl3-cloth: #c483a2; --ttl3-fold: #a0557b; --ttl3-tile: #c88ba7; --ttl3-tile2: #b77d98; --ttl3-floorshade: #b27190; --ttl3-grout: #921360; --ttl3-leg: #9f557a; --ttl3-under: #7d375b; --ttl3-edge: #b0688b; --ttl3-top: #dfa8c1; --ttl3-sun: #fffafd; --ttl3-chair: #8b4569; --ttl3-seat: #a35d80; --ttl3-back: #995075; --ttl3-petal: #fff0f8; --ttl3-petal2: #ffb0d6; --ttl3-petal3: #d0589b; --ttl3-wood: #682649; --ttl3-ink: #d199b3; --ttl3-bar: #c10067; --ttl3-cyan: #a855f7; --ttl3-beam: rgba(255, 247, 252, .72); --ttl3-dim: 84, 4, 52; }
+:root.dark[data-theme="pink"] .ttl3 { --ttl3-sky: #22051c; --ttl3-sky2: #7b1f55; --ttl3-cloud: #92376c; --ttl3-cloud2: #64214a; --ttl3-ceil: #140008; --ttl3-seam: #250013; --ttl3-lamp: #380321; --ttl3-front: #360520; --ttl3-board: #1a010d; --ttl3-rail: #490f2e; --ttl3-wall: #4b0a2e; --ttl3-far: #d06fa3; --ttl3-sill: #f7a3cc; --ttl3-lintel: #31001b; --ttl3-sash: #5f1d3f; --ttl3-ledge: #652846; --ttl3-base: #2d0018; --ttl3-pier: #4f1132; --ttl3-pier2: #3e0325; --ttl3-cloth: #5f2f46; --ttl3-fold: #501634; --ttl3-tile: #603448; --ttl3-tile2: #582e41; --ttl3-floorshade: #57263d; --ttl3-grout: #b0578a; --ttl3-leg: #501734; --ttl3-under: #3f0726; --ttl3-edge: #57203c; --ttl3-top: #9c4a78; --ttl3-sun: #ffd9ec; --ttl3-chair: #460f2c; --ttl3-seat: #511c36; --ttl3-back: #4c1532; --ttl3-petal: #ffc2de; --ttl3-petal2: #b94f86; --ttl3-petal3: #6b2450; --ttl3-wood: #35001e; --ttl3-paper: #fff0f7; --ttl3-ink: #c07a9f; --ttl3-bar: #a30058; --ttl3-cyan: #c084fc; --ttl3-beam: rgba(255, 176, 218, .28); --ttl3-dim: 26, 2, 18; --ttl3-glow: .1; }
+html.dark .t3-moon { display: block; left: calc(var(--u) * 6); top: calc(var(--u) * 116); width: calc(var(--u) * 226); }
+html.dark .t3-cloud { top: 30%; opacity: .85; }
+.t3-out { position: absolute; inset: 0 0 34%; overflow: hidden; background: linear-gradient(var(--ttl3-sky) 24%, var(--ttl3-sky2)); }
+.t3-cloud { position: absolute; left: -4%; top: -14%; width: 122%; height: 114%; animation: t3-drift 90s ease-in-out infinite alternate; }
+.t3-c1 { fill: var(--ttl3-cloud); } .t3-c2 { fill: var(--ttl3-cloud2); }
+.t3-moon { display: none; position: absolute; } .t3-m1 { fill: var(--ttl3-moon, #eaf7ff); } .t3-m2 { fill: var(--ttl3-maria, #bcd9ee); }
+@keyframes t3-drift { to { transform: translateX(-12%); } }
+.t3-room { position: absolute; inset: 0; width: 100%; height: 100%; }
+.t3-ceil { fill: var(--ttl3-ceil); } .t3-seam { stroke: var(--ttl3-seam); } .t3-lamp { fill: var(--ttl3-lamp); } .t3-front { fill: var(--ttl3-front); } .t3-board { fill: var(--ttl3-board); } .t3-rail { fill: var(--ttl3-rail); }
+.t3-wall { fill: var(--ttl3-wall); } .t3-far { fill: var(--ttl3-far); } .t3-sill { fill: var(--ttl3-sill); } .t3-lintel { fill: var(--ttl3-lintel); } .t3-sash { fill: var(--ttl3-sash); } .t3-ledge { fill: var(--ttl3-ledge); } .t3-base { fill: var(--ttl3-base); }
+.t3-pier { fill: var(--ttl3-pier); } .t3-pier2 { fill: var(--ttl3-pier2); } .t3-cloth { fill: var(--ttl3-cloth); } .t3-fold { fill: var(--ttl3-fold); }
+.t3-tile { fill: var(--ttl3-tile); } .t3-tile2 { fill: var(--ttl3-tile2); } .t3-beam { fill: var(--ttl3-beam); } .t3-shade:is(path) { fill: var(--ttl3-floorshade); } .t3-grout { stroke: var(--ttl3-grout); stroke-opacity: .5; }
+.t3-leg { stroke: var(--ttl3-leg); stroke-linecap: round; } .t3-under { fill: var(--ttl3-under); } .t3-edge { fill: var(--ttl3-edge); } .t3-top { fill: var(--ttl3-top); } .t3-sun { fill: var(--ttl3-sun); }
+.t3-chair { stroke: var(--ttl3-chair); stroke-linecap: round; } .t3-seat { fill: var(--ttl3-seat); } .t3-back { fill: var(--ttl3-back); }
+.t3-wood { stroke: var(--ttl3-wood); } .t3-lit { fill: var(--ttl3-petal); } .t3-mid { fill: var(--ttl3-petal2); } .t3-deep { fill: var(--ttl3-petal3); }
+.t3-paper { fill: var(--ttl3-paper); } .t3-ink { fill: var(--ttl3-ink); } .t3-band { fill: var(--ttl3-red); } .t3-band2 { fill: var(--ttl3-red2); }
+/* 标志和菜单底下压一层深蓝：字只落在平整的底上 */
+i.t3-shade { position: absolute; inset: 0; background: linear-gradient(to top left, rgba(var(--ttl3-dim), .9), rgba(var(--ttl3-dim), .66) 22%, rgba(var(--ttl3-dim), 0) 50%), linear-gradient(204deg, rgba(var(--ttl3-dim), .66) 9%, rgba(var(--ttl3-dim), 0) 33%), radial-gradient(64% 26% at 8% 40%, rgba(255, 255, 255, var(--ttl3-glow, .42)), rgba(255, 255, 255, 0)); }
+.t3-fly { position: absolute; transform: translate(-50%, -78%) rotate(-10deg); animation: t3-hover 5.2s ease-in-out infinite; }
+.t3-fly svg { display: block; width: 100%; }
+@keyframes t3-hover { 50% { transform: translate(-50%, -81%) rotate(-8deg); } }
+.t3-dust i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; opacity: 0; animation: t3-mote linear infinite; }
+@keyframes t3-mote { 0%, 100% { opacity: 0; transform: none; } 40% { opacity: .8; } 100% { transform: translate(26px, -90px); } }
+
+/* 标志 */
+.t3-logo { position: absolute; right: calc(var(--u) * 22); top: calc(env(safe-area-inset-top, 0px) + var(--u) * 50); display: grid; justify-items: stretch; width: max-content; max-width: calc(100% - var(--u) * 44); }
+.t3-logo h1 { font: 900 var(--fs)/1.1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; letter-spacing: 0; white-space: nowrap; text-shadow: 0 0 calc(var(--u) * 14) rgba(140, 214, 255, .75); animation: t3-in .42s .3s cubic-bezier(.16, 1, .3, 1) backwards; }
+.t3-ed { display: flex; margin-top: calc(var(--u) * 5) !important; font: italic 400 var(--fs)/.98 "Velvet Blue Display", "Noto Sans SC Black", sans-serif; letter-spacing: -.02em; text-transform: uppercase; animation: t3-wipe .38s .42s cubic-bezier(.16, 1, .3, 1) backwards; }
+.t3-ed b { display: inline-block; font-weight: 400; transform: skewX(9deg); }
+.t3-ed > i { flex: 1; padding: 0 .08em 0 .3em; background: var(--ttl3-cyan); color: var(--ttl3-cyan-ink, #fff); text-align: right; }
+.t3-ed > b { padding-left: .06em; }
+.t3-lead { max-width: calc(var(--u) * 240); margin-top: calc(var(--u) * 10) !important; justify-self: end; text-align: right; word-break: keep-all; overflow-wrap: anywhere; font-size: calc(var(--u) * 13); line-height: 1.65; font-weight: 700; text-shadow: 0 1px 6px rgba(var(--ttl3-dim), .9); animation: t3-in .4s .56s cubic-bezier(.16, 1, .3, 1) backwards; }
+
+/* 菜单：字靠右对齐成一堵墙，中文名站在蓝条的尾巴上 */
+.t3-menu { position: absolute; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--u) * 74); display: grid; }
+.t3-menu button { position: relative; display: grid; grid-template-columns: 1fr calc(var(--u) * 116); align-items: center; height: calc(var(--u) * 46); min-height: 40px; color: #fff; text-align: left; animation: t3-row .36s calc(.5s + var(--i) * .06s) cubic-bezier(.16, 1, .3, 1) backwards; }
+.t3-menu b { position: relative; justify-self: end; font: italic 400 var(--fs)/1 "Velvet Blue Display", "Noto Sans SC Black", sans-serif; letter-spacing: -.045em; white-space: nowrap; transform: skewX(9deg); transform-origin: 100% 50%; text-shadow: 0 2px 10px rgba(var(--ttl3-dim), .7); }
+.t3-menu b i { font-style: inherit; }
+.t3-menu span { position: relative; padding: 0 calc(var(--u) * 6) 0 calc(var(--u) * 13); font-size: calc(var(--u) * 13.5); line-height: 1.2; font-weight: 800; overflow-wrap: anywhere; text-shadow: 0 1px 6px rgba(var(--ttl3-dim), .9); }
+.t3-menu button::before { content: ""; position: absolute; inset: calc(var(--u) * 2) 0 calc(var(--u) * 3) calc(var(--u) * -12); background: var(--ttl3-bar); transform: scaleX(0); transform-origin: 100% 50%; transition: transform .16s cubic-bezier(.16, 1, .3, 1); }
+.t3-menu [data-on]::before { transform: none; }
+.t3-menu [data-on] :is(b, span) { text-shadow: none; }
+/* 选中的那行，字一个个翻成空心再填回去 */
+.t3-menu [data-on] b i { -webkit-text-stroke: calc(var(--u) * 1.2) #fff; animation: t3-hollow 3.6s calc(1.1s + var(--k) * .16s) infinite; }
+@keyframes t3-hollow { 0%, 9%, 100% { color: #fff; } 1%, 8% { color: transparent; } }
+@keyframes t3-row { from { transform: translateX(60%); opacity: 0; } }
+@keyframes t3-in { from { transform: translateX(24px); opacity: 0; } }
+@keyframes t3-wipe { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 -20% 0 0); } }
+.t3-note { position: absolute; right: calc(var(--u) * 22); bottom: calc(env(safe-area-inset-bottom, 0px) + var(--u) * 34); font: italic 800 calc(var(--u) * 14)/1.3 "Velvet Sans SC", sans-serif; text-shadow: 0 1px 6px rgba(var(--ttl3-dim), .9); animation: t3-in .24s cubic-bezier(.16, 1, .3, 1) backwards; }
+.t3-flash { position: absolute; inset: 0; background: #fff; pointer-events: none; animation: t3-flash .7s ease-out both; }
+@keyframes t3-flash { to { opacity: 0; visibility: hidden; } }
+/* 教学窗开着：标志、菜单、说明先收起来，只留景 */
+.wl-cover[data-hush] :is(header, nav, .t3-ed, .t3-note, .t4-logo, .t4-side, .t5-lead, .t5-note) { opacity: 0; transition: opacity .14s; }
+/* 上面盖着抽屉或教学窗的时候都停着 */
+.wl-cover[data-paused] .ttl-root :is(*, *::before, *::after) { animation-play-state: paused !important; }
+.ttl-root[data-still] :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
+@media (max-height: 600px) { .t3-lead { display: none; } }

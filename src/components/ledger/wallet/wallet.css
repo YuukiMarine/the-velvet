@@ -1,7 +1,7 @@
 /* 记账页顶上的钱牌（Wallet）；蓝频道整页的底板在 p3r/SlantBoard。尺寸按 390 宽的稿子写，--u 是一个稿子像素；每个频道一套颜色变量 */
-.wl { --u: calc(min(100vw, 460px) / 390); position: relative; isolation: isolate; margin-left: -16px; margin-right: -16px; line-height: 1; font-synthesis: style; user-select: none; -webkit-user-select: none; }
-.wl :where(b, i, s, em, small, p), .wl-tip :where(b, small) { margin: 0; font-style: normal; font-weight: inherit; text-decoration: none; }
-.wl :where(button), .wl-tip { padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.wl-root { --u: calc(min(100vw, 460px) / 390); position: relative; isolation: isolate; margin-left: -16px; margin-right: -16px; line-height: 1; font-synthesis: style; user-select: none; -webkit-user-select: none; }
+.wl-root :where(b, i, s, em, small, p), .wl-tip :where(b, small) { margin: 0; font-style: normal; font-weight: inherit; text-decoration: none; }
+.wl-root :where(button), .wl-tip { padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .wl-ground { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .wl-in { position: relative; width: calc(var(--u) * 390); margin: 0 auto; }
 .wl-plate { display: flex; flex-direction: column; justify-content: flex-start; }
@@ -19,7 +19,7 @@
 @keyframes wl-ring { from { stroke-dasharray: 0 var(--ring); } }
 @keyframes wl-fill { from { transform: scaleX(0); } }
 @keyframes wl-up { from { opacity: 0; transform: translateY(14px); } }
-.wl[data-still] :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
+.wl-root[data-still] :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
 
 /* ── 蓝：P3R 的 REQUEST 板 + 警局商店的收银牌 ───────────────────────────── */
 .wl-p3 { --wl3-board: #1f1087; --wl3-deep: #09063f; --wl3-paper: #feff75; --wl3-box: #050508; --wl3-frame: #ffffff; --wl3-lit: #f4ec3c; --wl3-two: #f4ec3c; --wl3-face: #ffffff; --wl3-key: #6bfffb; --wl3-hot: #ff3f8e; --wl3-soft: #a9b4ee; --wl3-stub: #4a49a8; }
@@ -109,4 +109,4 @@ html.dark .wl-p4 { --wl4-dark: #150b33; --wl4-dark2: #2a1a5c; --wl4-lemon: #ffe4
 .wl-tip.wl-p3 { width: calc(100% + 16px); margin: 14px -16px 0 0; border-top: 3px solid var(--wl3-hot); background: var(--wl3-board); color: #ffffff; clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%); padding-left: 24px; } .wl-tip.wl-p3 b { color: var(--wl3-key); } .wl-tip.wl-p4 { border-top: 3px solid var(--wl4-up); border-bottom: 3px solid var(--wl4-down); background: var(--wl4-dark); color: #ffffff; } .wl-tip.wl-p4 b { color: var(--wl4-lemon); } .wl-tip.wl-p5 { background: var(--wl5-paper); color: var(--wl5-ink); font-family: "Velvet Sans SC", sans-serif; clip-path: polygon(0 5%, 100% 0, 98.5% 100%, 1% 95%); } .wl-tip.wl-p5 > svg:first-child { color: #c00008; } .wl-tip.wl-p0 { margin-left: 0; border: 1px solid var(--wl0-line); border-radius: 18px; background: var(--wl0-card); color: var(--wl0-ink); } .wl-tip.wl-p0 > svg:first-child { color: var(--color-primary); }
 
 /* 宽屏：页面左右留 32px，底板的坡放缓 */
-@media (min-width: 768px) { :root.layout-wide .wl { margin-left: -32px; margin-right: -32px; } :root.layout-wide .wl-tip { margin-left: 0; margin-right: 0; width: 100%; } :root.layout-wide .wl-p0 .wl-ground { inset: 0 32px; } }
+@media (min-width: 768px) { :root.layout-wide .wl-root { margin-left: -32px; margin-right: -32px; } :root.layout-wide .wl-tip { margin-left: 0; margin-right: 0; width: 100%; } :root.layout-wide .wl-p0 .wl-ground { inset: 0 32px; } }

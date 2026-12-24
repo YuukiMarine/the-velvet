@@ -52,7 +52,7 @@ export const TalkBox = ({ side, name, time, tags, foot, last = false, live = fal
   const plate = !mine && name ? <span className="tk-name"><b>{ch === 'p5' ? <Plate text={name} /> : name}</b>{time && <time>{time}</time>}</span> : null;
   const cue = !mine && last && <Cue ch={ch} live={live} />;
   return (
-    <div className={`tk tk-${side}`} data-head={plate ? '' : undefined} data-fresh={fresh || undefined} data-spine-side={mine ? 'user' : 'cat'} role={label ? 'status' : undefined} aria-label={label}>
+    <div className={`tk-root tk-${side}`} data-head={plate ? '' : undefined} data-fresh={fresh || undefined} data-spine-side={mine ? 'user' : 'cat'} role={label ? 'status' : undefined} aria-label={label}>
       {mine && (time || tags) && <div className="tk-over">{tags}{time && <time>{time}</time>}</div>}
       {ch === 'p5' ? (
         <BubbleIn side={mine ? 'user' : 'cat'} still={!fresh}><P5Bubble side={mine ? 'user' : 'cat'}>{children}</P5Bubble>{plate}{cue}</BubbleIn>

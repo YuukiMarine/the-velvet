@@ -202,7 +202,7 @@ export function PassView({ result: r, skin, names, seriesResting, onClose, onRes
           )}
         </div>
       </div>
-      {skin === 'p5' && <div className="sh" aria-hidden><i /><i /></div>}
+      {skin === 'p5' && <div className="sh-root" aria-hidden><i /><i /></div>}
     </>
   );
 }

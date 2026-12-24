@@ -30,7 +30,7 @@ const Stage = ({ children, onClick, cls = '' }: { children: (skin: UIChannel) =>
     <ModalPortal>
       <motion.div
         aria-hidden data-form={formAttr(skin)} data-still={!bold || undefined} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
-        className={`ch sh ${cls} fixed inset-0 ${zClass.cutin} overflow-hidden ${onClick ? '' : 'pointer-events-none'}`} onClick={onClick}
+        className={`ch-root sh-root ${cls} fixed inset-0 ${zClass.cutin} overflow-hidden ${onClick ? '' : 'pointer-events-none'}`} onClick={onClick}
       >
         <div className="ch-b" style={{ '--k': k } as CSSProperties}>{children(skin)}</div>
       </motion.div>

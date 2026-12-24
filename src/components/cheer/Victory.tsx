@@ -57,7 +57,7 @@ const VictoryInner = ({ isOpen, onClose, won, heading, sub, streak = 0, rows = [
           <motion.div
             ref={ref} role="dialog" aria-modal="true" aria-label={children ? copyText('击破结算') : t(won ? 'cheer.victory.title' : 'cheer.retreat.title')}
             data-form={formAttr(skin)} data-still={!bold || undefined} data-won={won || undefined}
-            className={`ch cw fixed inset-0 ${zClass.celebration} overflow-hidden outline-none`}
+            className={`ch-root cw fixed inset-0 ${zClass.celebration} overflow-hidden outline-none`}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
           >
             <div className="ch-b" style={{ '--k': k } as CSSProperties}>
