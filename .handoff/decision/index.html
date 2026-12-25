@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>旧设定决策清单</title>
+<meta name="claude:search" content="一份给 App 作者逐条拍板用的清单：每条写着现在是什么样、建议怎么改、工作量多大，配手机截图，点一下就选好。选完按「复制我的选择」得到一段文字，可以发给开发的人照做。白底黑字，顶上是蓝、黄、红三种皮肤的主菜单拼成的横幅。类似设计评审表、改版问卷、决策记录。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1114);--ink:light-dark(#0d1016,#f1f3f6);--dim:light-dark(#555c68,#a7afbb);--line:light-dark(#d9dde3,#30353d);--soft:light-dark(#f2f4f7,#191c21);--key:light-dark(#0b46d8,#7aa5ff);--on:light-dark(#fff,#0a1020);--pick:light-dark(#e8efff,#1a2849)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip;padding-bottom:104px}
+.wrap{max-width:900px;margin:0 auto;padding-inline:max(16px,4vw)}
+.top{display:block;width:100%;height:clamp(200px,42vw,400px);object-fit:cover;background:#0b46d8}
+h1{font-size:clamp(32px,7vw,46px);line-height:1.1;margin:26px 0 12px;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(24px,4.6vw,30px);line-height:1.2;margin:56px 0 6px;font-weight:800}
+h3{font-size:20px;line-height:1.35;margin:0 0 10px;font-weight:700}
+p{margin:0 0 10px;max-width:42em}
+.lead{font-size:17px}
+.dim{color:var(--dim)}
+nav{display:flex;gap:8px;overflow-x:auto;margin-top:18px;padding-bottom:2px}
+nav a{flex:none;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 14px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none}
+nav b{font-weight:800;font-variant-numeric:tabular-nums}
+article{border-top:1px solid var(--line);padding:26px 0 24px}
+.pics{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:10px;align-items:start;margin:0 0 14px;max-width:calc(var(--n,4)*170px)}
+.pics button{all:unset;display:block;cursor:zoom-in;border-radius:8px}
+.pics img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}
+.pics span{display:block;margin-top:6px;font-size:13px;line-height:1.4;color:var(--dim)}
+.pics.wide{--n:1;max-width:620px}
+dl{margin:0 0 14px;display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:6px 10px}
+dt{color:var(--dim)}dd{margin:0;max-width:40em}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:8px;max-width:620px}
+legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+label.o{display:flex;align-items:center;gap:12px;min-height:48px;padding:9px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+label.o:hover{background:var(--soft)}
+label.o:has(:checked){border-color:var(--key);background:var(--pick);box-shadow:inset 0 0 0 1px var(--key)}
+label.o input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--key)}
+label.o span{flex:1}
+label.o small{display:block;font-size:14px;color:var(--dim)}
+label.o em{flex:none;font-style:normal;font-size:14px;color:var(--dim);white-space:nowrap}
+label.o i{flex:none;font-style:normal;font-size:13px;font-weight:700;line-height:1;padding:5px 7px;border-radius:5px;background:var(--key);color:var(--on)}
+.two article{display:grid;grid-template-columns:minmax(0,1fr);gap:0 28px}
+@media(min-width:760px){.two article.pic{grid-template-columns:minmax(0,1fr) 220px}.two article.pic .pics{grid-column:2;grid-row:1/span 4;max-width:220px}.two article.pic>:not(.pics){grid-column:1}}
+@media(max-width:759px){.two .pics{max-width:calc(var(--n)*150px)}}
+details{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:14px}
+summary{min-height:52px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+summary::after{content:"";width:9px;height:9px;margin-left:auto;margin-right:6px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
+details[open] summary::after{transform:rotate(-135deg)}
+details fieldset{padding-bottom:18px;max-width:none}
+@media(min-width:760px){details fieldset{grid-template-columns:1fr 1fr}}
+textarea{display:block;width:100%;max-width:620px;min-height:110px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+.bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);z-index:5}
+.bar>div{display:flex;align-items:center;gap:10px;padding-block:10px;flex-wrap:wrap}
+.bar output{margin-right:auto;font-variant-numeric:tabular-nums}
+.k{min-height:46px;padding:0 16px;border-radius:10px;border:1px solid var(--ink);background:none;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.k.main{background:var(--key);border-color:var(--key);color:var(--on)}
+@media(max-width:430px){.bar output{flex-basis:100%}.k{flex:1;padding:0 8px}}
+:is(a,button,input,textarea,summary):focus-visible,.pics button:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);border-radius:14px;max-width:min(94vw,560px);max-height:94dvh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.72)}
+#view img{display:block;margin:auto;max-width:100%;max-height:calc(94dvh - 116px)}
+#view p{padding:10px 16px 0;margin:0;max-width:none;min-height:42px}
+#view div{display:flex;gap:8px;padding:8px 12px 12px}#view div button{flex:1}
+#paste{padding:18px;width:min(94vw,520px)}#paste textarea{min-height:46dvh;font-size:16px}#paste .k{width:100%;margin-top:12px}
+</style>
+</head>
+<body>
+<header>
+<img class="top" src="img/top.jpg" alt="三种皮肤的主菜单拼成的横幅：左边蓝色的玻璃蝴蝶，中间黄色的老电视，右边红色的匕首">
+<div class="wrap">
+<h1>旧设定决策清单</h1>
+<p class="lead">有些地方是你以前定的，我重画时没动。这次从头又看了一遍：十项想请你定，八项两种都行，其余建议维持原样。</p>
+<p class="lead">点一下就选好。选完按底下的「复制我的选择」，把那段文字发回给我，就能开工。没点的我按建议做。</p>
+<nav aria-label="跳到"><a href="#ask">请你定 <b>10</b></a><a href="#either">两种都行 <b>8</b></a><a href="#keep">建议不动 <b>19</b></a><a href="#note">还想说的</a></nav>
+</div>
+</header>
+<main class="wrap">
+<section id="ask"><h2>请你定</h2><p class="dim">标着「建议」的是我的看法。工作量分大、中、小三档，只是互相比较。点图可以放大。</p><div id="a"></div></section>
+<section id="either" class="two"><h2>两种都行</h2><p class="dim">不点就照现在这样。</p><div id="b"></div></section>
+<section id="keep"><h2>建议不动</h2><p class="dim">都是你定过或者反复调过的，我看完觉得就这样最好。哪条其实想改，勾上它，再在最下面写一句想改成什么样。</p><details id="more"><summary>展开 19 条</summary><fieldset id="c"><legend>想改的</legend></fieldset></details></section>
+<section id="note"><h2>还想说的</h2><label for="say" class="dim" style="display:block;margin-bottom:8px">随便写，会一起复制出去。</label><textarea id="say"></textarea></section>
+</main>
+<div class="bar"><div class="wrap"><output id="n">已选 0 / 10</output><button class="k" id="all" type="button">全部照建议</button><button class="k main" id="copy" type="button">复制我的选择</button></div></div>
+<dialog id="view" aria-label="放大看图"><img id="vi" alt=""><p id="vt"></p><div><button class="k" id="prev" type="button">上一张</button><button class="k" id="next" type="button">下一张</button><button class="k main" id="shut" type="button">关上</button></div></dialog>
+<dialog id="paste" aria-label="手动复制"><p>浏览器没让我直接复制。长按下面的文字全选，再复制：</p><textarea id="out" readonly></textarea><button class="k main" id="shut2" type="button">好了</button></dialog>
+<script>
+{
+/* 选项写法：[文字, 工作量, 补一句]；第一项就是建议 */
+const ask = [
+ { id: 'finale', t: '最终 Boss 的终局演出', pics: [['fin1', '它说「你以为这样就结束了」'], ['fin2', '同伴借力量给你'], ['fin3', '用你写下的记录打它'], ['fin4', '最后一击']],
+   now: '整座塔打到头，最后这一段是黑底加几行小字。看不到它长什么样，同伴和记录也只是文字，是现在全 App 最素的一屏。',
+   rec: '剧情、台词和你定的三条规矩（每一步都存档、不给跳过、演出中不联网）都不动，只重画画面。它的影子站在中间，三条血压在头顶；同伴一个个站到你身后；记录变成卡片飞出去打它；收尾用各频道自己的总攻击。',
+   o: [['重画', '大'], ['只补上它的影子和各频道的颜色', '中'], ['先不动', '']] },
+ { id: 'clock', t: '战斗开场', pics: [['clock1', '进战斗先看到这个'], ['clock2', '接着打出「战斗」']],
+   now: '先放两秒半的金紫色旧钟，三个频道一模一样。',
+   rec: '三个频道各做一套，照原作的遇敌转场。蓝色的原作画面我已经逐帧看清：一道斜线劈开画面，整屏变蓝，蓝色里冲出一个奔跑的剪影，再开出一小块菱形的战场。黄、红还要再找录像。',
+   o: [['三个频道各一套', '中'], ['旧钟留着，换成各频道的颜色', '小'], ['不动', '']] },
+ { id: 'infil', t: '潜入动画', pics: [['inf-blue', '蓝：原来的小钟'], ['inf-custom', '自定义：也是它'], ['inf-yellow', '黄：钻进电视'], ['inf-red', '红：匕首钉住预告信']],
+   now: '黄和红已经重画。蓝、粉、自定义还是原来那口细线小钟，屏幕大半是空的。',
+   rec: '给蓝、粉补一套：大钟停在零点，绿光从地面漫上来，就是 P3 的影时间。自定义用同样的构图，颜色跟着主题走。',
+   o: [['补一套', '小'], ['不动', '']] },
+ { id: 'cat', t: '助手的黑猫', pics: [['nav-b', '设置里选了烤面包机，底栏还是猫'], ['nav-y', '黄，一样'], ['nav-r', '红，一样']],
+   now: '我画的黑猫已经全部换掉，剩下的是你原来放的：底栏正中的助手键、对话窗头像，还有年度回顾里的进度标记和招牌。另外有个小毛病：设置里换成别的助手，底栏那颗键还是猫。',
+   rec: '助手键跟着你选的助手变。猫、烤面包机、熊、蝴蝶、星星五个图标都是现成的。年度回顾里的猫也一起跟着变。',
+   o: [['跟着选的助手变', '小'], ['换成频道的意象', '小', '蓝蝶、电视、匕首'], ['都留着黑猫', '']] },
+ { id: 'minor', t: '塔罗小牌', pics: [['min-blue', '蓝'], ['maj-blue', '你的蓝色大牌'], ['min-yellow', '黄'], ['min-red', '红']],
+   now: '56 张小牌里，黄、红各有自己的牌面。蓝和自定义还是早先那套暗紫描金，和蓝色大牌放在一起不像一副。',
+   rec: '给蓝色画一套：海水底、粗斜体数字，和你的大牌配成一副。自定义跟着主题色走。',
+   o: [['画一套', '中'], ['不动', '']] },
+ { id: 'redcal', t: '红色月历的字', pics: [['cal-red', '现在：剪字']],
+   now: '月份、星期和日期用了 P5R 月历的剪字。你以前定过「红频道的标题和数字一律用黑体」，这里是我照原作改的，当时没先问你。',
+   rec: '留着剪字，和 P5R 的 CALENDAR 最像。',
+   o: [['留着剪字', ''], ['换回黑体', '小']] },
+ { id: 'roman', t: '蓝色塔罗的编号', wide: 1, pics: [['roman', '从左到右：愚者、倒吊人、高塔、星星']],
+   now: '这套图是你自己的，有几张编号多了一笔：愚者的 0 旁边多出两道，倒吊人写成 XIII（应为 XII），高塔看着像 XVII（应为 XVI），星星写成 XVIII（应为 XVII）。',
+   rec: '我在图上把多出来的抹掉，画面其余部分不碰。',
+   o: [['帮我抹掉', '小'], ['我自己改', ''], ['不改', '']] },
+ { id: 'points', t: '组织里能看到的点数', pics: [['orgback', '成员牌的背面']],
+   now: '成员翻开彼此的牌，能看到五维等级和总点数，这是你原来的设计。可实际发出去的比显示的多：每一维的点数也一起发了。隐私说明原本写着「看不到你的属性数值」，我已经改成实话。',
+   rec: '只发等级和一个总点数，每一维的点数不再发出去，牌面不变。',
+   o: [['只发等级和总点数', '小'], ['只发等级', '小', '牌背也不再写点数'], ['照旧', '']] },
+ { id: 'hub', t: '新版设置中心', pics: [['set-new', '新版'], ['set-old', '旧版，现在的默认']],
+   now: '新版（八格入口加搜索）默认关着。10 月你说过教程视频还是竖版的，所以先留着旧版长列表。',
+   rec: '这一版连旧版设置也重画过，教程反正要重录，趁这次一起默认打开。手动选过的人不受影响，开关也留着。',
+   o: [['默认打开', '小', '只改一行'], ['等教程重录完再开', ''], ['一直默认旧版', '']] },
+ { id: 'small', t: '一批小修', pics: [['fix-over', '覆盖键按下就执行'], ['fix-home', '自定义首页的灰蓝卡'], ['fix-chat', '黄色对话窗的蓝键'], ['fix-pact', '唤醒前的空页']],
+   now: '零碎但都值得改。默认全勾上，不想要的点掉。',
+   many: [['覆盖云端或本机的档案前，再问一次，写明会丢多少条'], ['自定义首页的问候卡是灰蓝色，像没加载完，换成浅底'], ['黄色对话窗里有的主键是蓝的、有的是橙的，统一成橙'], ['唤醒 Persona 前的那一页，下半屏放上频道的主角'], ['组织讨伐的首领写了三晚的台词，从来没显示过，按当晚放出来'], ['助手在后台忙时的横幅，会压住页标题八秒，挪开'], ['打完 Boss，成就弹窗会盖住还没翻的战利品，等翻完再弹'], ['还没唤醒 Persona 就领委托，奖励的 SP 会白白没掉，先攒着，唤醒时补发'], ['黄色页的小标题是橙字黄底，看不清，加深'], ['粉色里的紫色、自定义里的粉色标签，跟着主题色走'], ['同一个属性在几处颜色不一样，统一成一张表'], ['整屏演出时，背后的极光还在跑，暂停它，省电']] },
+];
+const either = [
+ { id: 'more1', t: '「1 MORE」多大', pics: [['b-more', '现在']], now: '收在右上角，占一半宽，位置是你定的。原作里它斜着横穿大半个屏幕。', o: ['照旧', '放大到横穿屏幕'] },
+ { id: 'chart', t: '首页的五维图', pics: [['b-chart', '首页'], ['b-dial', '统计页']], now: '首页是你的星盘和花盘，统计页换成了三作里的表盘，两处长得不一样。', o: ['各留各的', '首页也换成原作的表盘'] },
+ { id: 'daily', t: '今日委托怎么翻', pics: [['b-quest', '现在']], now: '合成一张卡左右滑，是你定的。原作是一列清单。', o: ['照旧', '改成一列清单'] },
+ { id: 'tower', t: '塔的路线图', pics: [['b-tower-b', '蓝'], ['b-tower-r', '红']], now: '四种皮肤几乎是同一片深蓝底，只有点缀色不同。', o: ['照旧', '底色也分频道'] },
+ { id: 'field', t: '战场页的底色', pics: [['b-field', '蓝']], now: '蓝色和自定义是你定的深紫虚空，和别的蓝色页不连着。', o: ['照旧', '蓝色换成深海'] },
+ { id: 'rednight', t: '红频道的夜间', now: '红色没有夜间版，开了夜间也还是现在的样子。P5 本来就是黑红，我觉得够暗了。', o: ['照旧', '再做一版更暗的'] },
+ { id: 'add', t: '蓝色行动页的「接入」键', pics: [['b-add', '右下角那颗']], now: '大小照的是你的设计稿，在手机上偏大，会盖住一点卡片。', o: ['照旧', '缩小一圈'] },
+ { id: 'en', t: '整个 App 的英文版', now: '底座已经好了：672 条界面文字翻了 541 条，另有常用的 135 句。全部翻完大约还差九千句。', o: ['先不翻', '开始翻（工作量大）'] },
+];
+const keep = [['窥探命运的仪式', '七张牌围着命运之牌，气氛正好'], ['四种开场动画', '时长你调过两次'], ['大阿卡纳的牌面和牌背', '都是你的图'], ['弹窗后面的模糊', '你要求保留'], ['底栏切页的水波纹', '你反复调过的手感'], ['蓝色首页标题的颜色和三角', '你亲手调的'], ['黄频道的花朵开关和花瓣色块', '和 P4R 的花是一路'], ['五张人格面具', ''], ['试炼全屏进行', ''], ['黄色休息画面里当太阳的大花', ''], ['「熟悉的人」四颗键只有符号', '你定的'], ['新账号先从蓝色开始', '标题画面的 CONFIG 可以先换'], ['图鉴放在「成就」里', '你定的'], ['红频道正文用圆体', '你定的'], ['同伴墙的翻牌手势', ''], ['自定义皮肤的组织地图', ''], ['本机备份里带着 API Key', '你定的，云端另有开关'], ['没有 AI Key 就不开放最终 Boss', '你拍过板'], ['五维卡和旧星图的代码留着', '没人用，但上面有你写的说明']];
+
+const $ = (i) => document.getElementById(i), KEY = 'velvet-decisions-1';
+const pics = (p, wide, n) => p ? `<div class="pics${wide ? ' wide' : ''}" style="--n:${n ?? (wide ? 1 : Math.max(p.length, 3))}">${p.map(([f, c]) => `<button type="button" data-f="${f}" data-c="${c}" aria-label="放大：${c}"><img loading="lazy" src="img/${f}.jpg" alt="${c}"><span>${c}</span></button>`).join('')}</div>` : '';
+const row = (type, name, k, [t, w, s], rec) => `<label class="o"><input type="${type}" id="${name}-${k}" name="${name}" value="${k}"><span>${t}${s ? `<small>${s}</small>` : ''}</span>${w ? `<em>工作量${w}</em>` : ''}${rec ? '<i>建议</i>' : ''}</label>`;
+$('a').innerHTML = ask.map((x, i) => `<article id="${x.id}"><h3>${i + 1}. ${x.t}</h3>${pics(x.pics, x.wide)}<dl><dt>现在</dt><dd>${x.now}</dd>${x.rec ? `<dt>建议</dt><dd>${x.rec}</dd>` : ''}</dl><fieldset><legend>${x.t}</legend>${x.many ? x.many.map((o, k) => row('checkbox', x.id, k, o)).join('') : x.o.map((o, k) => row('radio', x.id, k, o, k === 0)).join('')}</fieldset></article>`).join('');
+$('b').innerHTML = either.map((x) => `<article id="${x.id}"${x.pics ? ' class="pic"' : ''}><h3>${x.t}</h3>${pics(x.pics, 0, x.pics?.length)}<p>${x.now}</p><fieldset><legend>${x.t}</legend>${x.o.map((o, k) => row('radio', x.id, k, [o])).join('')}</fieldset></article>`).join('');
+$('c').insertAdjacentHTML('beforeend', keep.map(([t, s], k) => row('checkbox', 'keep', k, [t, '', s])).join(''));
+
+/* 状态：每条选了第几项；小修记「点掉的」，建议不动记「勾上的」 */
+const all = [...ask.filter((x) => !x.many), ...either], st = { pick: {}, off: [], want: [], say: '' };
+const box = (n, k) => $(`${n}-${k}`);
+const paint = () => {
+  for (const x of all) x.o.forEach((_, k) => { box(x.id, k).checked = st.pick[x.id] === k; });
+  ask.at(-1).many.forEach((_, k) => { box('small', k).checked = !st.off.includes(k); });
+  keep.forEach((_, k) => { box('keep', k).checked = st.want.includes(k); });
+  $('say').value = st.say; if (st.want.length) $('more').open = true; count();
+};
+const count = () => { const n = ask.filter((x) => x.many ? st.seen : st.pick[x.id] !== undefined).length; $('n').textContent = `已选 ${n} / ${ask.length}`; };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} window.claude?.hot?.snapshot?.(() => st); count(); };
+const load = (d) => { if (d && d.pick) { for (const x of all) if (Number.isInteger(d.pick[x.id]) && x.o[d.pick[x.id]]) st.pick[x.id] = d.pick[x.id]; st.off = [].concat(d.off ?? []).filter(Number.isInteger); st.want = [].concat(d.want ?? []).filter(Number.isInteger); st.say = String(d.say ?? ''); st.seen = !!d.seen; } paint(); };
+let old = null; try { old = JSON.parse(localStorage.getItem(KEY)); } catch {}
+if (window.claude?.hot?.ready) window.claude.hot.ready((d) => load(d?.pick ? d : old)); else load(old);
+
+addEventListener('change', (e) => {
+  const { name, value, checked } = e.target, k = Number(value);
+  if (name === 'small') { st.off = checked ? st.off.filter((x) => x !== k) : [...st.off, k]; st.seen = true; }
+  else if (name === 'keep') st.want = checked ? [...st.want, k] : st.want.filter((x) => x !== k);
+  else if (name) st.pick[name] = k;
+  save();
+});
+$('say').addEventListener('input', (e) => { st.say = e.target.value; save(); });
+$('all').addEventListener('click', () => { for (const x of ask) if (!x.many) st.pick[x.id] = 0; st.off = []; st.seen = true; paint(); save(); });
+
+const text = () => {
+  const L = ['【旧设定决策】'];
+  ask.forEach((x, i) => {
+    if (x.many) { const off = x.many.filter((_, k) => st.off.includes(k)).map(([t]) => t); L.push(`${i + 1}. ${x.t}：${off.length === x.many.length ? '都不做' : off.length ? `除了下面这几条，其余都做\n${off.map((t) => `   不做：${t}`).join('\n')}` : '全做'}`); }
+    else { const k = st.pick[x.id]; L.push(`${i + 1}. ${x.t}：${k === undefined ? `没选，按建议（${x.o[0][0]}）` : x.o[k][0]}`); }
+  });
+  const ch = either.filter((x) => st.pick[x.id] > 0).map((x) => `${x.t}：${x.o[st.pick[x.id]]}`); L.push('', `两种都行：${ch.length ? '' : '都照旧'}`, ...ch.map((t) => `- ${t}`));
+  if (st.want.length) L.push('', '本来建议不动、但我想改：', ...st.want.map((k) => `- ${keep[k][0]}`));
+  if (st.say.trim()) L.push('', '还想说的：', st.say.trim());
+  return L.filter((x, i, a) => x || a[i - 1]).join('\n');
+};
+let back;
+$('copy').addEventListener('click', async (e) => {
+  const b = e.currentTarget, t = text();
+  try { await navigator.clipboard.writeText(t); b.textContent = '已复制'; $('n').textContent = '把这段文字发回给我就行'; clearTimeout(back); back = setTimeout(() => { b.textContent = '复制我的选择'; count(); }, 3200); }
+  catch { $('out').value = t; $('paste').showModal(); $('out').focus(); $('out').select(); }
+});
+$('shut2').addEventListener('click', () => $('paste').close());
+
+let set = [], at = 0;
+const show = () => { const b = set[at]; $('vi').src = `img/${b.dataset.f}.jpg`; $('vi').alt = $('vt').textContent = b.dataset.c; $('prev').disabled = $('next').disabled = set.length < 2; };
+const step = (d) => { at = (at + d + set.length) % set.length; show(); };
+document.querySelector('main').addEventListener('click', (e) => { const b = e.target.closest('.pics button'); if (!b) return; set = [...b.parentNode.children]; at = set.indexOf(b); show(); $('view').showModal(); });
+$('prev').addEventListener('click', () => step(-1)); $('next').addEventListener('click', () => step(1)); $('shut').addEventListener('click', () => $('view').close());
+$('view').addEventListener('click', (e) => { if (e.target === $('view')) $('view').close(); });
+$('view').addEventListener('keydown', (e) => { if (set.length > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) step(e.key === 'ArrowLeft' ? -1 : 1); });
+}
+</script>
+</body>
+</html>
