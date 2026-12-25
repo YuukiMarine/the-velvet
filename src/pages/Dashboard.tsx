@@ -654,7 +654,7 @@ export const Dashboard = () => {
         <div className="flex items-start justify-between">
           <div className="flex-1 min-w-0 pr-3">
             <p className={`text-xs mb-1.5 font-bold ${textMutedClass}`}><Mark inline name={mark} /> {note}</p>
-            <h2 className={`text-2xl font-black tracking-tight leading-tight ${textClass}`}>{hello}</h2>
+            <h2 className={`text-2xl font-black tracking-tight leading-tight [text-wrap:balance] ${textClass}`}>{hello}</h2>
           </div>
           {!isP4 && (
             <div className="flex flex-col items-center gap-0 flex-shrink-0">

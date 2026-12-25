@@ -110,7 +110,7 @@
 :root:not(#_) :is([role="dialog"], [role="alertdialog"], .p4-reskin, .p5-reskin, .vf-page) :is(button, a).bg-primary:not([data-plain], .rounded-full) { border-radius: var(--fb-radius) !important; clip-path: var(--fb-clip); }
 /* 弹窗底下那一排：取消 / 主操作 / 危险。就地编辑的那一对（.vf-acts）同一套长相，矮一点 */
 .vs-foot button:is(.bg-primary, .bg-gray-100, .bg-gray-200, .bg-red-500) { min-height: 48px; font-size: 16px; font-weight: 900; }
-.vf-acts > button { min-height: 44px; font-size: 15px; font-weight: 900; }
+.vf-acts > button { min-height: 44px; padding-inline: 10px; font-size: 15px; font-weight: 900; white-space: nowrap; } /* 平分一行；字长到半行放不下的那颗自己宽一点 */
 :root:not(#_) :is(.vs-foot, .vf-acts) button:is(.bg-gray-100, .bg-gray-200) { background: var(--fb-back) !important; color: var(--fb-back-ink) !important; border: 0 !important; border-radius: var(--fb-radius) !important; clip-path: var(--fb-clip); box-shadow: var(--fb-back-edge) !important; font-family: var(--fb-font); font-style: var(--fb-style); }
 :root:not(#_) :is(.vs-foot, .vf-acts) button.bg-red-500 { background: var(--fb-bad) !important; color: var(--fb-bad-ink) !important; border: 0 !important; border-radius: var(--fb-radius) !important; clip-path: var(--fb-clip); box-shadow: var(--fb-bad-edge) !important; font-family: var(--fb-font); font-style: var(--fb-style); }
 

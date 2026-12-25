@@ -186,7 +186,7 @@ export const BattleView = (p: BattleViewProps) => {
   const cmds = [
     { id: 'persona' as const, word: word.persona, note: <>使用技能</>, glyph: <IconMask size={15} />, ok: true, run: () => p.onPanel('persona') },
     { id: 'item' as const, word: word.item, note: p.help.length ? <>同伴支援 {p.help.length}</> : <>没有支援</>, glyph: <IconCase size={15} />, ok: p.help.length > 0, run: () => p.onPanel('item') },
-    { id: 'guard' as const, word: word.guard, note: snap.defendSpGain > 0 ? <>减半 · +{snap.defendSpGain} SP</> : snap.defendSilence ? <>减半 · 静默</> : <>伤害减半</>, glyph: <IconGuard size={15} />, ok: true, run: p.onGuard },
+    { id: 'guard' as const, word: word.guard, note: snap.defendSpGain > 0 ? <>减半 · +{snap.defendSpGain} SP</> : <>减半 · 不回 SP</>, glyph: <IconGuard size={15} />, ok: true, run: p.onGuard },
     { id: 'attack' as const, word: word.attack, note: <>普攻 {p.basicPower} 伤害</>, glyph: <IconSword size={15} />, ok: true, run: p.onAttack },
   ];
   return (

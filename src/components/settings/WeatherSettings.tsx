@@ -59,7 +59,7 @@ export function WeatherSettings() {
       {wind && (
         <>
           {/* 用户最常卡住的地方：Host 在「设置」里、KEY 在「项目」里，凭据要选 API KEY */}
-          <Row attrs={{ 'data-testid': 'weather-guide' }} open={guide} onClick={() => setGuide(!guide)} label="三步拿到 API KEY 和 API Host" control={<LinkValue />}>
+          <Row attrs={{ 'data-testid': 'weather-guide' }} open={guide} onClick={() => setGuide(!guide)} label="三步拿到 API KEY 和 API Host" control={<LinkValue>{guide ? '收起' : '展开'}</LinkValue>}>
             <div className="cg-stack">
               <Say>① 打开 <Out href={QWEATHER_CONSOLE}>和风天气控制台 ↗</Out>，注册登录后进「项目管理」→「创建项目」，名字随便填。</Say>
               <Say>② 进入这个项目，点「添加凭据」，身份认证方式选 <b>API KEY</b>（不要选 JSON Web Token），保存后复制那一长串 KEY。</Say>

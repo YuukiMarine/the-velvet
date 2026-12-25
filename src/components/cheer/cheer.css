@@ -23,7 +23,7 @@
 .ch0-top[data-card] { height: 218px; } .ch0-top > div { position: relative; transform: rotate(-4deg); animation: ch0-pop .3s .1s cubic-bezier(.2, 1.2, .4, 1) backwards; } .ch0 .ch0-top > div > i { position: absolute; right: -20px; bottom: -12px; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: rgba(var(--vt-surface, 255, 255, 255), 1); color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary); } .ch0 .ch0-top > div > i::before { content: none; }
 .ch0-top svg { width: 38px; } .ch0-top img { height: 100%; object-fit: contain; object-position: 50% 0; }
 .ch0-hd { color: var(--vt-accent-hex, var(--color-primary)); font-size: 15px; font-weight: 800; }
-.ch0-nm { margin-top: 3px !important; font-weight: 900; line-height: 1.35; overflow-wrap: anywhere; }
+.ch0-nm { margin-top: 3px !important; font-weight: 900; line-height: 1.35; overflow-wrap: anywhere; text-wrap: balance; }
 .ch0-lv { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px !important; font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .ch0-lv span { opacity: .6; } .ch0-lv svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; } .ch0-lv b { color: var(--vt-accent-hex, var(--color-primary)); font-size: 30px; }
 .ch0-pt { margin-top: 6px !important; color: var(--vt-accent-hex, var(--color-primary)); font-size: 34px; font-weight: 900; line-height: 1.1; }
@@ -55,7 +55,7 @@
 .ch3-lvl em { display: block; font-size: 19px; line-height: .95; } .ch3-lvl em > i { display: block; font-size: 15px; } .ch3-lvl em u { font-size: 19px; } .ch3-lvl em :is(s, b) { font-size: 30px; }
 .ch3-lv :is(.ch3-gh, .ch3-nm, .ch3-lvl) { animation: ch3-l .24s .08s cubic-bezier(.2, .8, .3, 1) backwards; }
 .ch3-word { color: var(--ch3-word); font: 400 100px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; letter-spacing: -.045em; white-space: nowrap; }
-.ch3-lv .ch3-word { position: absolute; left: -4px; top: 366px; transform: perspective(900px) rotateY(-26deg) rotate(-15deg) skewX(-10deg); transform-origin: 0 50%; }
+.ch3-lv .ch3-word { position: absolute; left: 7px; top: 366px; transform: perspective(900px) rotateY(-26deg) rotate(-15deg) skewX(-10deg); transform-origin: 0 50%; }
 .ch3-lv .ch3-word b { display: block; font-weight: 400; line-height: .86; animation: ch3-word .24s calc(.12s + var(--i) * .06s) cubic-bezier(.15, .85, .3, 1.12) backwards; }
 .ch3-lv .ch3-word b + b { margin-left: 34px; }
 .ch3-bust { position: absolute; right: -104px; bottom: 66px; width: 366px; animation: ch3-cat .34s .14s cubic-bezier(.15, .8, .3, 1) backwards; }

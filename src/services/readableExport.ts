@@ -165,6 +165,7 @@ export const readableSize = (list: ReadablePrepared[]): number => (list.length =
 /** 网页端留给界面的「另存为」链接；原生端走分享面板，是 null */
 export type ReadableLink = { url: string; filename: string; size: string } | null;
 
+// @copy
 export async function shareReadable(list: ReadablePrepared[], range: ExportRange): Promise<ReadableLink> {
   if (list.length === 1) {
     const { kind, file } = list[0];

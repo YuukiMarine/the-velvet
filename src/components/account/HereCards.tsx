@@ -11,6 +11,7 @@ import { copyBackupToClipboard, downloadBackup, downloadImagesBackup, readBackup
 import { copyText } from '@/i18n/core';
 import { copyFill } from '@/i18n/source';
 import { toLocalDateKey, useAppStore } from '@/store';
+import { byClause } from '@/ui/byClause';
 import { FormError, FormNote } from '@/ui/dialog/parts';
 import { estimateImagesBundleBytes, importImagesBundle } from '@/utils/activityImages';
 import { isNative, isShareCancel } from '@/utils/native';
@@ -59,7 +60,7 @@ const Backup = () => {
         <SavedFile link={link} onClose={() => setLink(null)} />
         <FormNote>{note}</FormNote><FormError>{error}</FormError>
       </Row>
-      <Row><Note tone="warn" word="收好它"><b>方便起见，备份里带着你填过的 API Key，不要给别人哦。</b>背景图、头像、导入的音乐和助手的聊天原文不在里面。</Note></Row>
+      <Row><Note tone="warn" word="收好它"><b className="block">{byClause(copyText('方便起见，备份里带着你填过的 API Key，不要给别人哦。'))}</b>背景图、头像、导入的音乐和助手的聊天原文不在里面。</Note></Row>
       <Row
         label="导出成表格和文档" desc="挑几样打成一包，点开就能看。恢复数据还是用上面的备份"
         onClick={() => setSheet(true)} control={<LinkValue>打开</LinkValue>} attrs={{ 'data-testid': 'readable-export' }}
