@@ -235,7 +235,7 @@ export function matchOffline(input: ConfidantMatchInput): ConfidantMatchResult {
   const strongNegative =
     /心累|压抑|委屈|冷战|争吵|冷暴力|消耗|戒不掉|不敢说|想逃|失望|疏远|难以承受|压得喘|滑落|单方面付出|控制欲/.test(text);
   const mildPositive =
-    /开心|温暖|感动|依靠|陪伴|信任|默契|理解|支持|真心|放松|安心|踏实|舒服|自在|被接住/.test(text);
+    /开心|温暖|感动|依靠|陪伴|信任|默契|理解|支持|真心|放松|安心|踏实|舒服|自在|被接住|照顾我/.test(text);
   if (strongNegative && !mildPositive) {
     orientation = 'reversed';
   }

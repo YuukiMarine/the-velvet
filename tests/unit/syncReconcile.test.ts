@@ -1,9 +1,10 @@
 /**
  * 云同步的场景测试（第 38 批 i）：真的 services/sync.ts，跑在一台假的 PocketBase + 若干台假设备上（见 helpers/syncWorld）。
  *
- * 要守住的是两件事：
- *   ① 内容没有冲突时，不弹「和云端对一对」/「条目差异」——丢回执、推到一半被杀、另一台设备推过一次、本机删了一条，都不该问；
- *   ② 真有冲突、或者一次同步会让某一边少掉一大截时，不自动动那张表，交给用户。
+ * 要守住的是三件事：
+ *   ① 平时不问——丢回执、推到一半被杀、另一台设备推过一次、本机删了一条、两台改了同一张表，都自己合好（第 38 批 gg）；
+ *   ② 合出来不丢东西、不多算：两边新记的都在、点数一分不差、改了同一处的另一份在「同步记录」里能换回来；
+ *   ③ 一次同步会让某一边少掉一大截、或者两边是两份没对过账的档案：不动，交给用户。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -21,7 +22,8 @@ import {
   bookOf, cloudKeys, cloudTable, dismissUi, local, localSettings, newActivity, newDevice, newWorld, seed, takeLog, use, writesIn,
   type Device, type Row, type Server,
 } from './helpers/syncWorld';
-import { forgetSyncBook } from '@/services/syncState';
+import { fingerprintRows, forgetSyncBook } from '@/services/syncState';
+import { LOCAL_ONLY_FIELDS, SETTINGS_CONN_FIELDS, SETTINGS_KEY_FIELDS } from '@/services/syncMerge';
 
 type Sync = typeof import('@/services/sync');
 let sync: Sync;
@@ -55,13 +57,25 @@ const foreground = async (d: Device, after = 2 * HOUR): Promise<string[]> => {
   await sync.tryCatchUp();
   return takeLog();
 };
-/** 点开「和云端对一对」会看到哪些表有差异 */
+/** 这台设备和云端哪些表内容不一样（云端有的表；按不上传 Key 的口径比） */
 const diffs = async (d: Device): Promise<string[]> => {
-  use(d);
-  const p = await sync.previewMerge();
-  return p.tables.filter(t => t.onlyLocal || t.onlyCloud || t.conflict).map(t => t.key);
+  const norm = (key: string, rows: Row[]): string => {
+    // 点数行带着的「其中多少是记录加的」只有云端那份有
+    const drop = [...(LOCAL_ONLY_FIELDS[key] ?? []), ...(key === 'settings' ? [...SETTINGS_KEY_FIELDS, ...SETTINGS_CONN_FIELDS] : []), 'counted'];
+    return fingerprintRows(key, rows.filter(r => !(key === 'callingCards' && r.terminal)).map(r => {
+      const o = { ...r };
+      for (const f of drop) delete o[f];
+      return o;
+    }));
+  };
+  return cloudKeys(d.userId).filter(k => k !== '_meta' && k !== 'navigatorSessions' && !k.includes('#'))
+    .filter(k => norm(k, cloudTable(k, d.userId)!) !== norm(k, local(d, k)));
 };
-const prompted = (d: Device): boolean => d.ui.mergeOpen || !!d.ui.diffWarning || d.ui.conflictPending;
+const prompted = (d: Device): boolean => !!d.ui.ask;
+/** 弹出来问的是不是这几张表「一下少了很多」 */
+const guardAsk = (d: Device): string[] => (d.ui.ask?.kind === 'guard' ? d.ui.ask.tables.map((t: Row) => t.key) : []);
+/** 同步记录里留着的另一份：「哪张表:哪几处」 */
+const keptIn = (d: Device): string[] => local(d, 'syncLog').flatMap(l => l.kept as Row[]).map(k => `${k.table}:${(k.parts ?? []).map((p: Row) => p.u).join('+') || (k.gone ? 'gone' : 'world')}`).sort();
 const ids = (rows: Row[] | undefined): string[] => (rows ?? []).map(r => String(r.id)).sort();
 
 /** 一台已经首次上传过的设备 A */
@@ -197,13 +211,12 @@ describe('单设备：没有冲突就不该问', () => {
     expect(cloudTable('todoCompletions')).toHaveLength(7);
   });
 
-  it('一次少掉一大截（≥10 行且 ≥ 两成）：那张表先不推，弹「条目差异」；别的表照常', async () => {
+  it('一次少掉一大截（≥10 行且 ≥ 两成）：那张表先不推，问一句；别的表照常', async () => {
     const A = await firstDevice();
     local(A, 'activities').splice(0, 12);
     localSettings(A).darkMode = true;
     const log = await background(A);
-    expect(A.ui.diffWarning).toBeTruthy();
-    expect(A.ui.mergeOpen).toBe(false);
+    expect(A.ui.ask).toEqual({ kind: 'guard', tables: [{ key: 'activities', dir: 'push', local: 18, cloud: 30, lost: 12 }] });
     expect(writesIn(log)).toEqual(['settings']);
     expect(cloudTable('activities')).toHaveLength(30);       // 云端没动
 
@@ -213,33 +226,58 @@ describe('单设备：没有冲突就不该问', () => {
     await background(A, HOUR);
     expect(prompted(A)).toBe(false);
 
-    // 用户确认「以本机为准」
-    await sync.acceptDiffKeepLocal();
+    // 用户说「是我删的」
+    await sync.settleGuarded('drop', ['activities']);
     expect(cloudTable('activities')).toHaveLength(18);
+    expect(A.ui.pendingReview.guarded).toEqual([]);
     dismissUi(A);
     const after = await background(A);
     expect(prompted(A)).toBe(false);
     expect(writesIn(after)).toEqual([]);
   });
 
-  it('清空了本机数据：不自动拉回来，也不拿空的去盖云端——弹「条目差异」', async () => {
+  it('一次少掉一大截、用户说「都留着」：少的补回来，点数跟着补回来，这台新记的也在', async () => {
+    const A = await firstDevice();
+    const knowledge = local(A, 'attributes')[0];
+    knowledge.points = 60;                                    // 30 条记录各加了 2 点
+    await background(A);
+    local(A, 'activities').splice(0, 12);
+    knowledge.points = 36;                                    // 删记录会把点数退掉
+    local(A, 'activities').push(newActivity('actNEW', '新的', undefined, 2));
+    knowledge.points = 38;
+    await background(A);
+    expect(guardAsk(A)).toEqual(['activities']);
+    expect(cloudTable('attributes')![0].points).toBe(60);     // 记录没动，点数也先不动
+
+    dismissUi(A);
+    await sync.settleGuarded('keep', ['activities']);
+    expect(local(A, 'activities')).toHaveLength(31);
+    expect(cloudTable('activities')).toHaveLength(31);
+    expect(local(A, 'attributes')[0].points).toBe(62);
+    expect(cloudTable('attributes')![0].points).toBe(62);
+    expect(prompted(A)).toBe(false);
+    expect(await diffs(A)).toEqual([]);
+    expect(writesIn(await background(A))).toEqual([]);
+  });
+
+  it('清空了本机数据：不自动拉回来，也不拿空的去盖云端——问要不要把云端的拿回来', async () => {
     const A = await firstDevice();
     for (const k of [...A.tables.keys()]) A.tables.set(k, []);
     forgetSyncBook();                                        // store.resetAllData 做的事
     const log = await background(A);
-    expect(A.ui.diffWarning).toBeTruthy();
+    expect(A.ui.ask).toEqual({ kind: 'restore' });
     expect(writesIn(log)).toEqual([]);
     expect(cloudTable('activities')).toHaveLength(30);
     expect(A.reloads).toBe(0);
 
-    // 重新建了档（新的用户 / 属性 / 设置），记录还是空的：不把旧记录悄悄拉回来，交给用户对一对
+    // 重新建了档（新的用户 / 属性 / 设置），记录还是空的：不把旧记录悄悄拉回来，两份档案怎么放让用户选
     dismissUi(A);
     local(A, 'users').push({ id: 'new-user', name: '新客人', createdAt: new Date(), theme: 'blue' });
     local(A, 'attributes').push({ id: 'knowledge', displayName: '知识', points: 0, level: 1 });
     local(A, 'settings').push({ id: 'default', attributeNames: {}, darkMode: false });
     const again = await background(A);
-    expect(A.ui.mergeOpen).toBe(true);
-    expect(A.ui.mergeHint).toEqual(expect.arrayContaining(['users', 'attributes', 'settings', 'activities']));
+    expect(A.ui.ask).toEqual({ kind: 'archives' });
+    expect(A.ui.pendingReview.archives).toBe(true);
     expect(local(A, 'activities')).toHaveLength(0);
     expect(writesIn(again)).toEqual([]);
     expect(cloudTable('users')![0].id).toBe('local-user');
@@ -287,7 +325,8 @@ describe('单设备：没有冲突就不该问', () => {
     srv.faults.failKeys.add('activities');
     const log = await background(A);
     expect(writesIn(log)).toEqual(['todos']);
-    expect(A.ui.lastError).toContain('activities');
+    expect(A.ui.lastError).toContain('记录');
+    expect(bookOf(A).pending.activities).toBeUndefined();     // 服务器明说没收：写前登记作废
     srv.faults.failKeys.clear();
     expect(writesIn(await background(A))).toEqual(['activities']);
   });
@@ -308,7 +347,7 @@ describe('单设备：没有冲突就不该问', () => {
     local(A, 'activities')[0].description = '改了一条';
     srv.faults.failKeys.add('_meta');
     await background(A);
-    expect(A.ui.lastError).toContain('_meta');
+    expect(A.ui.lastError).toContain('分片登记');
     expect(bookOf(A).pending.activities).toBeTruthy();       // 分片表要等 _meta 登记成功才算数
 
     srv.faults.failKeys.clear();
@@ -335,8 +374,10 @@ describe('单设备：没有冲突就不该问', () => {
     local(A, 'todos')[0].title = '夜跑';
     const r = await sync.syncNow();
     expect(r?.pushed).toEqual(['todos']);
+    expect(A.ui.news).toEqual({ by: 'user', up: 1, down: 0, kept: 0, moved: true });
     const r2 = await sync.syncNow();
     expect(r2?.pushed).toEqual([]);
+    expect(A.ui.news).toEqual({ by: 'user', up: 0, down: 0, kept: 0, moved: false });
     expect(writesIn(takeLog())).toEqual(['todos']);
     expect(prompted(A)).toBe(false);
   });
@@ -353,7 +394,7 @@ describe('单设备：没有冲突就不该问', () => {
   });
 });
 
-describe('两台设备：只有一边变了就自己同步，两边都变了才问', () => {
+describe('两台设备：各改各的、改到一起，都自己合好', () => {
   it('谁都没改：两台轮流切后台，没有任何写入，也不弹（以前每推一次，另一台 24 张表全被标成「别处改过」）', async () => {
     const A = await firstDevice();
     const B = await secondDevice();
@@ -389,7 +430,6 @@ describe('两台设备：只有一边变了就自己同步，两边都变了才�
     expect(localSettings(B).backgroundImage).toBe('data:B');
     expect(B.reloads).toBeGreaterThan(1);                    // 拉完重载了内存态
     expect(B.notifResyncs).toBeGreaterThan(resyncs);         // 本地通知 / 桌面小组件按新数据重排
-    expect(B.ui.lastSyncDirection).toBe('pull');
 
     // 拉完不会又推回去
     expect(writesIn(await background(B))).toEqual([]);
@@ -412,16 +452,16 @@ describe('两台设备：只有一边变了就自己同步，两边都变了才�
     // A 正在一张一张往上推：activities 先到，attributes 还在路上
     local(A, 'activities').push(newActivity('actA'));
     use(A);
-    await sync.pushAll();
+    await sync.syncNow();
     const log = await foreground(B);
     expect(writesIn(log)).toEqual([]);
     expect(ids(local(B, 'activities'))).toContain('actA');
-    expect(B.ui.lastSyncDirection).toBe('pull');
+    expect(B.ui.news).toEqual({ by: 'auto', up: 0, down: 1, kept: 0, moved: true });
     expect(prompted(B)).toBe(false);
 
     local(A, 'attributes')[0].points += 2;
     use(A);
-    await sync.pushAll();
+    await sync.syncNow();
     use(B);
     takeLog();
     await vi.advanceTimersByTimeAsync(41_000);               // 补看
@@ -432,12 +472,14 @@ describe('两台设备：只有一边变了就自己同步，两边都变了才�
     expect(await foreground(B, 60_000)).toEqual([]);
   });
 
-  it('追平只拉不推：本机没推的改动留给后台那一轮；本机改过的表不会被云端盖掉', async () => {
+  it('追平只写本机不推：两边都动过的当场合好，本机多的留给后台那一轮推', async () => {
     const A = await firstDevice();
     const B = await secondDevice();
-    local(B, 'todos')[0].title = 'B 改的标题';
+    Object.assign(local(B, 'todos')[0], { title: 'B 改的标题', touchedAt: Date.now() });
     localSettings(B).darkMode = true;                        // 只有本机变了的表
-    local(A, 'todos')[0].title = 'A 改的标题';
+    later(HOUR);
+    Object.assign(local(A, 'todos')[0], { title: 'A 后改的标题', touchedAt: Date.now() });
+    Object.assign(local(A, 'todos')[1], { important: true, touchedAt: Date.now() });
     local(A, 'activities').push(newActivity('actA'));
     await background(A);
 
@@ -445,14 +487,18 @@ describe('两台设备：只有一边变了就自己同步，两边都变了才�
     expect(writesIn(log)).toEqual([]);                       // 追平不往云端写
     expect(log).not.toContain('users.update');
     expect(cloudTable('settings')![0].darkMode).toBe(false);
-    expect(ids(local(B, 'activities'))).toContain('actA');   // 只云端变了的：拉
-    expect(local(B, 'todos')[0].title).toBe('B 改的标题');     // 两边都变了的：不动
-    expect(prompted(B)).toBe(false);                         // 前台不弹
+    expect(ids(local(B, 'activities'))).toContain('actA');
+    expect(local(B, 'todos')[0].title).toBe('A 后改的标题');   // 同一处：用新的
+    expect(local(B, 'todos')[1].important).toBe(true);
+    expect(localSettings(B).darkMode).toBe(true);
+    expect(keptIn(B)).toEqual(['todos:title']);              // B 那份留着
+    expect(prompted(B)).toBe(false);
+    expect(B.ui.news).toMatchObject({ by: 'auto', kept: 1 });
 
-    // 留给后台那一轮：本机的设置推上去，两边都改过的任务交给用户
     const bg = await background(B, HOUR);
-    expect(writesIn(bg)).toEqual(['settings']);
-    expect(B.ui.mergeHint).toEqual(['todos']);
+    expect(writesIn(bg)).toEqual(['settings']);              // 任务合完就是云端那样，不用再推
+    expect(prompted(B)).toBe(false);
+    expect(await diffs(B)).toEqual([]);
   });
 
   it('两台各改各的表：互不打扰，各推各的、各拉对方的', async () => {
@@ -468,39 +514,260 @@ describe('两台设备：只有一边变了就自己同步，两边都变了才�
     expect(prompted(A) || prompted(B)).toBe(false);
   });
 
-  it('两台改了同一张表：只把这一张交给「和云端对一对」，别的表照常同步；合并之后两边对齐', async () => {
+  it('两台都记了一笔：不问，两条都在，点数是两边加起来', async () => {
     const A = await firstDevice();
     const B = await secondDevice();
     local(A, 'activities').push(newActivity('actA'));
+    local(A, 'attributes')[1].points += 2;                   // 10 → 12
     local(A, 'todos')[0].title = 'A 改的标题';
     await background(A);
     local(B, 'activities').push(newActivity('actB'));
+    local(B, 'attributes')[1].points += 3;                   // 10 → 13
     localSettings(B).darkMode = true;
 
     const log = await background(B);
-    expect(B.ui.mergeOpen).toBe(true);
-    expect(B.ui.mergeHint).toEqual(['activities']);          // 只点名真的两边都改过的那张
-    expect(B.ui.diffWarning).toBeNull();
-    expect(writesIn(log)).toEqual(['settings']);             // B 自己的设置改动照常推
-    expect(local(B, 'todos')[0].title).toBe('A 改的标题');    // A 的任务改动照常拉
-    expect(ids(cloudTable('activities'))).not.toContain('actB'); // 冲突的那张没动
-    expect(await diffs(B)).toEqual(['activities']);          // 点开只看到这一张
-
-    // 24 小时内不重复弹；别的同步照常
-    dismissUi(B);
-    B.ls.delete('velvet:lastAutoSyncAt');
-    await background(B, HOUR);
     expect(prompted(B)).toBe(false);
-
-    // 用户点「合并」
-    use(B);
-    await sync.applyMerge({ conflictWins: 'local', dropOnlyCloud: new Set() });
+    expect(writesIn(log)).toEqual(['activities', 'attributes', 'settings']);
+    expect(ids(local(B, 'activities'))).toEqual(expect.arrayContaining(['actA', 'actB']));
     expect(ids(cloudTable('activities'))).toEqual(expect.arrayContaining(['actA', 'actB']));
+    expect(cloudTable('attributes')![1].points).toBe(15);
+    expect(local(B, 'todos')[0].title).toBe('A 改的标题');
+    expect(local(B, 'syncLog')).toHaveLength(1);
+    expect(local(B, 'syncLog')[0]).toMatchObject({ up: 1, down: 2, kept: [] }); // 下来：A 的那笔、A 改的任务
+    expect(await diffs(B)).toEqual([]);
+
     const a = await background(A);
     expect(writesIn(a)).toEqual([]);
     expect(ids(local(A, 'activities'))).toEqual(expect.arrayContaining(['actA', 'actB']));
+    expect(local(A, 'attributes')[1].points).toBe(15);
     expect(prompted(A)).toBe(false);
     expect(await diffs(A)).toEqual([]);
+    for (const d of [B, A, B]) expect(writesIn(await background(d))).toEqual([]);
+  });
+
+  it('点数行上云带着「其中多少是记录加的」，本机库里不存它；从上一版升级上来不会为这个多推一次', async () => {
+    const A = await firstDevice();
+    expect(cloudTable('attributes')![0].counted).toEqual({ points: 0, records: 60 });
+    expect(local(A, 'attributes')[0].counted).toBeUndefined();
+    // 上一版推上去的样子：没有这个字段；账本里的基线也是那时的口径
+    for (const r of cloudTable('attributes')!) delete r.counted;
+    const book = bookOf(A);
+    book.base.attributes = fingerprintRows('attributes', local(A, 'attributes'));
+    A.ls.set('velvet:syncBook', JSON.stringify(book));
+    A.tables.delete('syncBase');
+    expect(writesIn(await background(A))).toEqual([]);
+    // 新设备登录、拉下来，两边照样对得上
+    const B = await secondDevice();
+    expect(local(B, 'attributes')[0].counted).toBeUndefined();
+    expect(writesIn(await background(B))).toEqual([]);
+    local(B, 'activities').push(newActivity('n', '新的', undefined, 3));
+    local(B, 'attributes')[0].points += 3;
+    expect(writesIn(await background(B))).toEqual(['activities', 'attributes']);
+    expect(cloudTable('attributes')![0]).toMatchObject({ points: 3, counted: { points: 3, records: 63 } });
+    await background(A);
+    expect(local(A, 'attributes')[0].points).toBe(3);
+    expect(prompted(A)).toBe(false);
+  });
+
+  it('推到一半：记录到了云端、点数没到——另一台拉下来点数照样对；回来补推之后两边一样', async () => {
+    const A = await firstDevice();
+    const B = await secondDevice();
+    use(A);
+    local(A, 'activities').push(newActivity('n', '新的', undefined, 3));
+    local(A, 'attributes')[0].points += 3;
+    srv.faults.failKeys.add('attributes');
+    await background(A);
+    srv.faults.failKeys.clear();
+    await background(B);
+    expect(local(B, 'attributes')[0].points).toBe(3);
+    A.ls.delete('velvet:autoSyncFail');
+    await background(A);
+    expect(local(A, 'attributes')[0].points).toBe(3);
+    for (const d of [A, B]) { await background(d); expect(await diffs(d)).toEqual([]); }
+    // 反过来：记录没传上去，点数也先不传
+    local(A, 'activities').push(newActivity('m', '又一条', undefined, 2));
+    local(A, 'attributes')[0].points += 2;
+    srv.faults.failKeys.add('activities');
+    expect(writesIn(await background(A))).toEqual([]);
+    srv.faults.failKeys.clear();
+    expect(A.ui.lastError).toContain('记录');
+    // 新设备这时登录、整份拉下来：点数和它看得到的记录对得上
+    const C = use(newDevice('C'));
+    await sync.syncOnLogin();
+    expect(local(C, 'attributes')[0].points).toBe(3);
+  });
+
+  it('两台各记了一笔、加的点一样多：点数那张表两边一模一样，也不会少算一份；轮流再同步几次不变', async () => {
+    const A = await firstDevice();
+    const B = await secondDevice();
+    local(A, 'activities').push(newActivity('actA'));
+    local(A, 'attributes')[1].points += 2;
+    local(A, 'battleStates')[0].sp += 2;
+    local(B, 'activities').push(newActivity('actB'));
+    local(B, 'attributes')[1].points += 2;
+    local(B, 'battleStates')[0].sp += 2;
+    await background(A);
+    await background(B);
+    for (const d of [A, B, A, B]) {
+      await background(d);
+      expect(local(d, 'attributes')[1].points).toBe(14);
+      expect(local(d, 'battleStates')[0].sp).toBe(16);
+      expect(prompted(d)).toBe(false);
+    }
+    for (const d of [A, B]) expect(await diffs(d)).toEqual([]);
+  });
+
+  it('合进来之后、重载内存态的时候被杀：下次不会把刚合进来的那份再加一遍', async () => {
+    const A = await firstDevice();
+    const B = await secondDevice();
+    local(A, 'activities').push(newActivity('actA'));
+    local(A, 'attributes')[1].points += 2;
+    await background(A);
+    local(B, 'activities').push(newActivity('actB'));
+    local(B, 'attributes')[1].points += 3;
+    B.hangReload = true;
+    use(B);
+    later(25 * HOUR);
+    const before = B.reloads;
+    void sync.trySyncInBackground();
+    await settle(() => B.reloads > before);
+    expect(local(B, 'attributes')[1].points).toBe(15);
+    B.hangReload = false;
+    await boot();
+    const log = await background(B);
+    expect(writesIn(log)).toEqual(['activities', 'attributes']);
+    expect(local(B, 'attributes')[1].points).toBe(15);
+    expect(cloudTable('attributes')![1].points).toBe(15);
+  });
+
+  it('同一条改了同一处：用新的那边，另一份留在「同步记录」里，换回来之后照常同步上去', async () => {
+    const A = await firstDevice();
+    const B = await secondDevice();
+    Object.assign(local(B, 'todos')[0], { targetCount: 30, touchedAt: Date.now() + 1000 });
+    later(HOUR);
+    Object.assign(local(A, 'todos')[0], { targetCount: 40, touchedAt: Date.now() });
+    await background(A);
+    await background(B);
+    expect(prompted(B)).toBe(false);
+    expect(local(B, 'todos')[0].targetCount).toBe(40);
+    const [entry] = local(B, 'syncLog');
+    expect(entry.kept).toHaveLength(1);
+    expect(entry.kept[0]).toMatchObject({ table: 'todos', title: '晨跑', parts: [{ u: 'freq', now: { targetCount: 40 }, was: { targetCount: 30 } }] });
+
+    const { swapKept } = await import('@/services/syncLog');
+    use(B);
+    expect(await swapKept(entry.id, entry.kept[0].id)).toBe(true);
+    expect(local(B, 'todos')[0].targetCount).toBe(30);
+    expect(local(B, 'syncLog')[0].kept[0].parts[0]).toMatchObject({ now: { targetCount: 30 }, was: { targetCount: 40 } });
+    expect(writesIn(await background(B))).toEqual(['todos']);
+    expect(cloudTable('todos')![0].targetCount).toBe(30);
+    await background(A);
+    expect(local(A, 'todos')[0].targetCount).toBe(30);
+    expect(prompted(A) || prompted(B)).toBe(false);
+  });
+
+  it('一台删了、另一台改过：先留着改过的；一台删了、另一台没动：跟着删，点数不多不少', async () => {
+    const A = await firstDevice();
+    const B = await secondDevice();
+    local(A, 'todos').splice(0, 1);                          // A 删了「晨跑」
+    local(A, 'activities').splice(0, 1);                     // A 删了一条记录，退 2 点
+    local(A, 'attributes')[1].points -= 2;
+    await background(A);
+    Object.assign(local(B, 'todos')[0], { title: '晨跑 5 公里', touchedAt: Date.now() });
+    local(B, 'activities').push(newActivity('actB'));
+    local(B, 'attributes')[1].points += 2;
+    await background(B);
+    expect(prompted(B)).toBe(false);
+    expect(local(B, 'todos').map(t => t.title)).toContain('晨跑 5 公里');
+    expect(keptIn(B)).toEqual(['todos:gone']);
+    expect(ids(local(B, 'activities'))).not.toContain('act0');
+    expect(local(B, 'attributes')[1].points).toBe(10);       // 10 − 2 + 2
+    expect(cloudTable('todos')!.map(t => t.title)).toContain('晨跑 5 公里');
+    await background(A);
+    expect(local(A, 'todos').map(t => t.title)).toContain('晨跑 5 公里');
+    expect(await diffs(A)).toEqual([]);
+  });
+
+  it('写上去了、回执没等到，另一台又在它上面接着记：点数不多算', async () => {
+    const A = await firstDevice();
+    const B = await secondDevice();
+    local(A, 'activities').push(newActivity('actA'));
+    local(A, 'attributes')[1].points += 2;                   // 10 → 12
+    local(A, 'attributes')[2].points += 1;                   // 20 → 21
+    srv.faults.applyThenDrop.add('attributes');
+    await background(A);                                     // 服务器收到了，A 不知道
+    srv.faults.applyThenDrop.clear();
+    expect(bookOf(A).pending.attributes).toBeTruthy();
+
+    await background(B);                                     // B 拿到 A 写上去的
+    expect(local(B, 'attributes')[1].points).toBe(12);
+    local(B, 'activities').push(newActivity('actB'));
+    local(B, 'attributes')[1].points += 3;                   // 15
+    await background(B);
+
+    local(A, 'activities').push(newActivity('actA2'));
+    local(A, 'attributes')[1].points += 1;                   // A 又记了一笔：13
+    await background(A);
+    expect(prompted(A)).toBe(false);
+    expect(local(A, 'attributes')[1].points).toBe(16);       // 10 + 2 + 3 + 1
+    expect(cloudTable('attributes')![1].points).toBe(16);
+    expect(cloudTable('attributes')![2].points).toBe(21);
+    expect(ids(local(A, 'activities'))).toEqual(expect.arrayContaining(['actA', 'actA2', 'actB']));
+  });
+
+  it('正要推的时候另一台也写了：不盖掉它的，接着再来一轮合上', async () => {
+    const A = await firstDevice();
+    const B = await secondDevice();
+    local(A, 'activities').push(newActivity('actA'));
+    local(B, 'activities').push(newActivity('actB'));
+    // B 看完版本号、还没写之前，A 的那份到了
+    let fired = false;
+    srv.faults.onList = () => {
+      if (fired) return;
+      fired = true;
+      const rec = [...srv.recs.values()].find(r => r.key === 'activities')!;
+      rec.value = JSON.parse(JSON.stringify([...rec.value, newActivity('actA')]));
+      rec.updated = '2026-12-09 00:00:00.000Z';
+    };
+    use(B);
+    later(25 * HOUR);
+    await sync.trySyncInBackground();
+    srv.faults.onList = null;
+    expect(ids(cloudTable('activities'))).toEqual(expect.arrayContaining(['actA', 'actB']));
+    expect(ids(local(B, 'activities'))).toEqual(expect.arrayContaining(['actA', 'actB']));
+    expect(B.ui.syncStatus).toBe('success');
+    await background(A);
+    expect(ids(local(A, 'activities'))).toEqual(expect.arrayContaining(['actA', 'actB']));
+    expect(await diffs(A)).toEqual([]);
+  });
+
+  it('两台都爬过塔：区层 / 心魔 / 血量整套跟新的那边，攒下的点数加起来；换回另一份也是整套换', async () => {
+    const A = await firstDevice();
+    const B = await secondDevice();
+    local(B, 'strata').push({ id: 'stB', level: 2, baseFloor: 9, name: 'B 爬到的', createdAt: new Date(), touchedAt: Date.now() });
+    Object.assign(local(B, 'battleStates')[0], { sp: 15, playerHp: 40, totalSpEarned: 103, touchedAt: Date.now() });
+    later(HOUR);
+    local(A, 'shadows')[0] = { id: 'shA', name: '新心魔', level: 5, hp: 99, touchedAt: Date.now() };
+    local(A, 'strata').push({ id: 'stA', level: 2, baseFloor: 12, name: 'A 爬到的', createdAt: new Date(), touchedAt: Date.now() });
+    Object.assign(local(A, 'battleStates')[0], { sp: 17, playerHp: 88, totalSpEarned: 105, touchedAt: Date.now() });
+    await background(A);
+    await background(B);
+    expect(prompted(B)).toBe(false);
+    expect(ids(local(B, 'strata'))).toEqual(['st1', 'stA']);
+    expect(ids(local(B, 'shadows'))).toEqual(['shA']);
+    expect(local(B, 'battleStates')[0]).toMatchObject({ playerHp: 88, sp: 20, totalSpEarned: 108 }); // 12 + 5 + 3
+    expect(keptIn(B)).toEqual(['battle:world']);
+    const [entry] = local(B, 'syncLog').filter(l => l.kept.length);
+    expect(entry.kept[0].world).toMatchObject({ now: { where: '第 12 层' }, was: { where: '第 9 层' } });
+    const { swapKept } = await import('@/services/syncLog');
+    use(B);
+    expect(await swapKept(entry.id, entry.kept[0].id)).toBe(true);
+    expect(ids(local(B, 'strata'))).toEqual(['st1', 'stB']);
+    expect(ids(local(B, 'shadows'))).toEqual(['sh1']);
+    expect(local(B, 'battleStates')[0]).toMatchObject({ playerHp: 40, sp: 20 });
+    expect(await swapKept(entry.id, entry.kept[0].id)).toBe(true);
+    expect(ids(local(B, 'strata'))).toEqual(['st1', 'stA']);
+    expect(local(B, 'battleStates')[0]).toMatchObject({ playerHp: 88, sp: 20 });
   });
 
   it('两台各自做了同一件事（都清掉了同一个过期目标）：内容一样，不问', async () => {
@@ -518,7 +785,7 @@ describe('两台设备：只有一边变了就自己同步，两边都变了才�
     const A = await firstDevice();
     const B = await secondDevice();
     use(A);
-    await sync.pushAll({ force: true });                     // 老版本每次推送都是这样：所有表重写
+    await sync.pushAll();                                    // 老版本每次推送都是这样：所有表重写
     const reloads = B.reloads;
     const log = await background(B);
     expect(prompted(B)).toBe(false);
@@ -547,16 +814,22 @@ describe('两台设备：只有一边变了就自己同步，两边都变了才�
     expect(await background(A, HOUR)).toEqual([]);
   });
 
-  it('另一台设备删了一大截并推了：这台不悄悄跟着删，弹「条目差异」', async () => {
+  it('另一台设备删了一大截并推了：这台不悄悄跟着删，问一句；说「都留着」就传回云端', async () => {
     const A = await firstDevice();
     const B = await secondDevice();
     local(A, 'activities').splice(0, 15);
     use(A);
-    await sync.pushAll({ force: true });
+    await sync.pushAll();
     const log = await background(B);
-    expect(B.ui.diffWarning).toBeTruthy();
+    expect(B.ui.ask).toEqual({ kind: 'guard', tables: [{ key: 'activities', dir: 'pull', local: 30, cloud: 15, lost: 15 }] });
     expect(local(B, 'activities')).toHaveLength(30);
     expect(writesIn(log)).toEqual([]);
+
+    dismissUi(B);
+    await sync.settleGuarded('keep', ['activities']);
+    expect(local(B, 'activities')).toHaveLength(30);
+    expect(cloudTable('activities')).toHaveLength(30);
+    expect(prompted(B)).toBe(false);
   });
 
   it('另一台设备只删了一两条：这台跟着删，不问', async () => {
@@ -682,7 +955,7 @@ describe('登录：重新登录同一个账号不该每次都问', () => {
     expect(prompted(B)).toBe(false);
   });
 
-  it('同一个账号回来，但有一张表两边都改过：其余照常同步，这一张交给「和云端对一对」', async () => {
+  it('同一个账号回来，两边都记过东西：自己合好，不问', async () => {
     const A = await firstDevice();
     const B = await secondDevice();
     local(A, 'activities').push(newActivity('actA'));
@@ -690,25 +963,59 @@ describe('登录：重新登录同一个账号不该每次都问', () => {
     local(B, 'activities').push(newActivity('actB'));
     local(B, 'todos')[0].title = 'B 改的标题';
     use(B);
-    expect(await sync.syncOnLogin()).toBe('review');
-    expect(B.ui.mergeOpen).toBe(true);
-    expect(B.ui.mergeHint).toEqual(['activities']);
-    expect(B.ui.conflictPending).toBe(false);
+    expect(await sync.syncOnLogin()).toBe('synced');
+    expect(prompted(B)).toBe(false);
     expect(cloudTable('todos')![0].title).toBe('B 改的标题');
+    expect(ids(cloudTable('activities'))).toEqual(expect.arrayContaining(['actA', 'actB']));
+    expect(ids(local(B, 'activities'))).toEqual(expect.arrayContaining(['actA', 'actB']));
   });
 
-  it('这台设备从没和这个账号对过账、内容又不一样：照旧弹「选哪边」，什么都不动', async () => {
+  it('这台设备从没和这个账号对过账、内容又不一样：问两份档案怎么放，什么都不动', async () => {
     await firstDevice();
     const B = use(seed(newDevice('B')));
     local(B, 'activities').push(newActivity('actB'));
-    expect(await sync.syncOnLogin()).toBe('conflict');
+    expect(await sync.syncOnLogin()).toBe('ask');
+    expect(B.ui.ask).toEqual({ kind: 'archives' });
     expect(writesIn(takeLog())).toEqual([]);
     expect(B.reloads).toBe(0);
-    // 用户选了「保留本地」
-    await sync.resolveConflictKeepLocal();
+    const both = await sync.compareArchives();
+    expect(both.local).toMatchObject({ name: '客人', records: 31 });
+    expect(both.cloud).toMatchObject({ name: '客人', records: 30 });
+    // 用户选了「只留这台的」
+    dismissUi(B);
+    await sync.settleArchives('local');
     expect(ids(cloudTable('activities'))).toContain('actB');
+    expect(B.ui.pendingReview.archives).toBe(false);
     expect(writesIn(await background(B))).toEqual([]);
     expect(prompted(B)).toBe(false);
+  });
+
+  it('两份档案「合成一份」：两边的记录都留着，名字 / 设置 / 点数以记录多的那份为主', async () => {
+    const A = await firstDevice();                            // 云端：30 条记录
+    const B = use(newDevice('B'));                             // 新手机上已经建了档、记了两条
+    local(B, 'users').push({ id: 'new-user', name: '新客人', createdAt: new Date('2026-11-30T00:00:00.000Z'), theme: 'red' });
+    local(B, 'settings').push({ id: 'default', attributeNames: { knowledge: '学识' }, levelThresholds: [0, 40, 90], darkMode: true, syncCloudApiKey: false });
+    for (const a of local(A, 'attributes')) local(B, 'attributes').push({ ...a, points: a.id === 'guts' ? 5 : 0, level: 1 });
+    local(B, 'activities').push({ ...newActivity('b1'), pointsAwarded: { guts: 3 } }, { ...newActivity('b2'), pointsAwarded: { guts: 2 } });
+    local(B, 'todos').push({ id: 'todoB', title: '喝水', attribute: 'guts', points: 1, frequency: 'single', isActive: true, createdAt: new Date('2026-11-30T00:00:00.000Z') });
+    expect(await sync.syncOnLogin()).toBe('ask');
+
+    dismissUi(B);
+    const r = await sync.settleArchives('both');
+    expect(prompted(B)).toBe(false);
+    expect(local(B, 'activities')).toHaveLength(32);
+    expect(local(B, 'todos').map(t => t.id).sort()).toEqual(['todo1', 'todo2', 'todoB']);
+    expect(local(B, 'users')).toHaveLength(1);
+    expect(local(B, 'users')[0]).toMatchObject({ id: 'local-user', name: '客人', theme: 'blue' });
+    expect(localSettings(B).attributeNames.knowledge).toBe('知识');
+    expect(local(B, 'attributes').find(a => a.id === 'guts')).toMatchObject({ points: 15 }); // 云端的 10 + 这台多出来的 5
+    expect(r).toMatchObject({ up: 3, kept: 0 });               // 两条记录、一条任务
+    expect(await diffs(B)).toEqual([]);
+    // 老手机那边照常拉下来
+    await background(A);
+    expect(prompted(A)).toBe(false);
+    expect(local(A, 'activities')).toHaveLength(32);
+    expect(local(A, 'attributes').find(a => a.id === 'guts')!.points).toBe(15);
   });
 
   it('这台设备没对过账，但内容恰好和云端一样（比如导入的就是同一份备份）：不问', async () => {
@@ -729,10 +1036,13 @@ describe('登录：重新登录同一个账号不该每次都问', () => {
     // A 这台设备改登 u2
     use(A);
     A.userId = 'u2';
-    expect(await sync.syncOnLogin()).toBe('conflict');
+    expect(await sync.syncOnLogin()).toBe('ask');
+    dismissUi(A);
     expect(await background(A)).toEqual([]);
+    expect(prompted(A)).toBe(false);
     await sync.syncNow();
-    expect(A.ui.conflictPending).toBe(true);
+    expect(A.ui.ask).toEqual({ kind: 'archives' });
+    expect(A.ui.pendingReview.archives).toBe(true);
     expect(writesIn(takeLog())).toEqual([]);
     expect(cloudTable('users', 'u2')![0].name).toBe('另一个人');
   });
@@ -782,16 +1092,32 @@ describe('从旧版升级上来（只有版本号的旧账，没有基线）', (
     expect(writesIn(log)).toEqual([]);
   });
 
-  it('版本号对不上、内容也真的不一样：分不清谁新，照旧交给用户（只点名这几张）', async () => {
+  it('版本号对不上、内容也真的不一样（没有底可比）：两边的都留着，不问', async () => {
     const A = await legacy();
     const seen = JSON.parse(A.ls.get('velvet:cloudSeen')!);
     seen.activities = '2026-11-30 00:00:00.000Z';
     A.ls.set('velvet:cloudSeen', JSON.stringify(seen));
     local(A, 'activities').push(newActivity('actNEW'));
+    const rec = [...srv.recs.values()].find(r => r.key === 'activities')!;
+    rec.value = [...rec.value, JSON.parse(JSON.stringify(newActivity('actCloud')))];
     const log = await background(A);
-    expect(A.ui.mergeOpen).toBe(true);
-    expect(A.ui.mergeHint).toEqual(['activities']);
-    expect(writesIn(log)).toEqual([]);
+    expect(prompted(A)).toBe(false);
+    expect(writesIn(log)).toContain('activities');
+    expect(ids(local(A, 'activities'))).toEqual(expect.arrayContaining(['actNEW', 'actCloud', 'act0']));
+    expect(await diffs(A)).toEqual([]);
+  });
+
+  it('设置的旧基线（指纹按老口径算的）：升级后第一轮不当成改过', async () => {
+    const A = use(seed(newDevice('A')));
+    Object.assign(localSettings(A), { summaryApiProvider: 'deepseek', summaryApiBaseUrl: 'https://x', summaryModel: 'm' });
+    await sync.pushAll();
+    const rec = [...srv.recs.values()].find(r => r.key === 'settings')!;
+    const old = fingerprintRows('settings', rec.value);       // 上一版：连接三件套也算进指纹
+    const book = bookOf(A);
+    expect(book.base.settings).not.toBe(old);
+    A.ls.set('velvet:syncBook', JSON.stringify({ ...book, base: { ...book.base, settings: old } }));
+    A.tables.set('syncBase', []);
+    expect(writesIn(await background(A))).toEqual([]);
   });
 
   it('追平要等第一次完整同步建好基线之后才做', async () => {
@@ -816,39 +1142,6 @@ describe('用户点的整体操作', () => {
     expect(prompted(B)).toBe(false);
   });
 
-  it('合并时勾了「丢掉云端多出来的」：之后那次推送不被缩水保护拦下', async () => {
-    const A = await firstDevice();
-    const B = await secondDevice();
-    for (let i = 0; i < 14; i++) local(A, 'activities').push(newActivity('extra' + i));
-    await background(A);
-    local(B, 'activities').push(newActivity('actB'));
-    await background(B);
-    expect(B.ui.mergeHint).toEqual(['activities']);
-    use(B);
-    await sync.applyMerge({ conflictWins: 'local', dropOnlyCloud: new Set(['activities']) });
-    expect(cloudTable('activities')).toHaveLength(31);
-    expect(ids(cloudTable('activities'))).toContain('actB');
-    expect(B.ui.diffWarning).toBeNull();
-  });
-
-  it('严格推送（合并之后那一步、首次上传）：云端有本机没见过的改动 → 拦下，什么都不写', async () => {
-    const A = await firstDevice();
-    const B = await secondDevice();
-    // B 对完账之后，A 又推了一次
-    local(A, 'activities').push(newActivity('actA'));
-    await background(A);
-    local(B, 'activities').push(newActivity('actB'));
-    local(B, 'todos')[0].title = 'B 改的标题';
-    use(B);
-    takeLog();
-    const err = await sync.pushAll().catch(e => e);
-    expect(err).toBeInstanceOf(sync.SyncConflictError);
-    expect((err as InstanceType<Sync['SyncConflictError']>).tables).toEqual(['activities']);
-    expect(writesIn(takeLog())).toEqual([]);                  // 连没冲突的任务表也没推：要么整轮成、要么不动
-    expect(ids(cloudTable('activities'))).not.toContain('actB');
-    expect(B.ui.syncStatus).toBe('error');
-  });
-
   it('只剩没登记的分片（读不出来的表）：整体拉取不会把本机那张清空', async () => {
     const A = await firstDevice();
     const rec = [...srv.recs.values()].find(r => r.key === 'activities')!;
@@ -869,7 +1162,7 @@ describe('边角：没同步过的表、记账的时机、多窗口、常驻提�
     return takeLog();
   };
 
-  it('别的设备先开了「愿望上云」：这台后来也打开、本机还没有愿望 → 直接拉下来；本机也有自己的 → 才问', async () => {
+  it('别的设备先开了「愿望上云」：这台后来也打开、本机还没有愿望 → 直接拉下来；本机也有自己的 → 两边的都留', async () => {
     const A = await firstDevice();
     const B = await secondDevice();
     localSettings(A).syncWishesToCloud = true;
@@ -884,31 +1177,29 @@ describe('边角：没同步过的表、记账的时机、多窗口、常驻提�
     expect(ids(local(B, 'wishes'))).toEqual(['w1']);
     expect(writesIn(log)).toEqual([]);
 
-    // 第三台设备 C：本机有自己的愿望（和云端不是一份），也打开开关 → 分不清谁新，问
+    // 第三台设备 C：本机有自己的愿望（和云端不是一份），也打开开关 → 两边的都在
     const C = await secondDevice('C');
     local(C, 'wishes').push({ id: 'wC', title: 'C 的愿望', status: 'active', source: 'manual', createdAt: new Date('2026-06-01T00:00:00.000Z') });
     localSettings(C).syncWishesToCloud = true;
     const logC = await background(C);
-    expect(C.ui.mergeOpen).toBe(true);
-    expect(C.ui.mergeHint).toEqual(['wishes']);
-    expect(writesIn(logC)).toEqual([]);
-    expect(ids(local(C, 'wishes'))).toEqual(['wC']);
+    expect(prompted(C)).toBe(false);
+    expect(writesIn(logC)).toEqual(['wishes']);
+    expect(ids(local(C, 'wishes'))).toEqual(['w1', 'wC']);
   });
 
-  it('登录时两边对不上、用户把「选哪边」关掉了：之后的自动同步不替他选边（一边是空的表也不自动拉 / 推）', async () => {
+  it('登录时两边对不上、用户点了「稍后再说」：之后的自动同步不替他选（一边是空的表也不自动拉 / 推）', async () => {
     await firstDevice();
     const B = use(seed(newDevice('B')));
     local(B, 'activities').length = 0;                        // 这台没有记录，云端有 30 条
     local(B, 'personas').push({ id: 'pB', name: 'B 的面具', createdAt: new Date('2026-05-01T00:00:00.000Z') });
-    expect(await sync.syncOnLogin()).toBe('conflict');
+    expect(await sync.syncOnLogin()).toBe('ask');
     dismissUi(B);                                              // 用户点了关闭，没选
 
     const log = await background(B);
     expect(local(B, 'activities')).toHaveLength(0);            // 没有悄悄拉下来
     expect(writesIn(log)).toEqual([]);
-    expect(B.ui.mergeOpen).toBe(true);
-    expect(B.ui.mergeHint).toEqual(expect.arrayContaining(['activities', 'personas']));
-    expect(B.ui.pendingReview.both).toEqual(expect.arrayContaining(['activities', 'personas']));
+    expect(B.ui.ask).toEqual({ kind: 'archives' });
+    expect(B.ui.pendingReview).toEqual({ archives: true, guarded: [] });
   });
 
   it('拉取落库之后、重载内存态的时候被杀：账已经记下，下次不把自己刚拉的东西当成「本机改过」', async () => {
@@ -953,16 +1244,18 @@ describe('边角：没同步过的表、记账的时机、多窗口、常驻提�
     local(A, 'activities').push(newActivity('actA'));
     await background(A);
 
-    B.beforeLocalWrite = () => { local(B, 'todos')[0].title = 'B 刚改的'; };
+    B.beforeLocalWrite = () => { Object.assign(local(B, 'todos')[0], { title: 'B 刚改的', touchedAt: Date.now() }); };
     const log = await background(B);
     expect(local(B, 'todos')[0].title).toBe('B 刚改的');       // 没被云端那份盖掉
     expect(ids(local(B, 'activities'))).toContain('actA');     // 别的表照常拉
     expect(writesIn(log)).toEqual([]);                         // 这一轮也不把它推上去（两边都改过）
     expect(cloudTable('todos')![0].title).toBe('A 改的标题');
 
-    // 下一轮：两边都改过 → 交给用户
+    // 下一轮：两边都改过 → 用新的（B 刚改的），A 那份留着
     await bg0(B);
-    expect(B.ui.mergeHint).toEqual(['todos']);
+    expect(prompted(B)).toBe(false);
+    expect(cloudTable('todos')![0].title).toBe('B 刚改的');
+    expect(keptIn(B)).toEqual(['todos:title']);
   });
 
   it('另一个窗口正在同步：自动同步让路；它留下的标记过期之后照常', async () => {
@@ -988,7 +1281,7 @@ describe('边角：没同步过的表、记账的时机、多窗口、常驻提�
     expect((await sync.syncNow())?.pushed).toEqual(['todos']);
   });
 
-  it('账号页常驻提示：两边都改过的表 / 被缩水保护拦下的表记在名单里，处理完清掉；重开 App 还在', async () => {
+  it('账号页常驻提示：被缩水保护拦下的表记在名单里，处理完清掉；重开 App 还在', async () => {
     const A = await firstDevice();
     const B = await secondDevice();
     local(A, 'activities').push(newActivity('actA'));
@@ -997,24 +1290,25 @@ describe('边角：没同步过的表、记账的时机、多窗口、常驻提�
     local(B, 'todoCompletions').length = 0;                    // 8 行全没了：不到 10 行，不算「一大截」
     local(B, 'achievements').splice(0, 11);                    // 12 → 1：拦
     await background(B);
-    expect(B.ui.pendingReview).toEqual({ both: ['activities'], guarded: ['achievements'] });
-    expect(JSON.parse(B.ls.get('velvet:syncReview')!)).toEqual({ owner: 'u1', both: ['activities'], guarded: ['achievements'] });
+    const guarded = [{ key: 'achievements', dir: 'push', local: 1, cloud: 12, lost: 11 }];
+    expect(B.ui.pendingReview).toEqual({ archives: false, guarded });
+    expect(JSON.parse(B.ls.get('velvet:syncReview')!)).toEqual({ owner: 'u1', archives: false, guarded });
     expect(cloudTable('todoCompletions')).toEqual([]);         // 没被拦的照常推了
+    expect(ids(cloudTable('activities'))).toEqual(expect.arrayContaining(['actA', 'actB']));
 
     // 追平（只拉不推）没看全所有表：不动名单
     await foreground(B);
-    expect(B.ui.pendingReview.guarded).toEqual(['achievements']);
+    expect(B.ui.pendingReview.guarded).toEqual(guarded);
 
-    // 用户合并 → 两张都处理掉了
+    // 用户说「是我删的」→ 处理掉了
     use(B);
-    await sync.applyMerge({ conflictWins: 'local', dropOnlyCloud: new Set(['achievements']) });
-    expect(B.ui.pendingReview).toEqual({ both: [], guarded: [] });
+    dismissUi(B);
+    await sync.settleGuarded('drop', ['achievements']);
+    expect(B.ui.pendingReview).toEqual({ archives: false, guarded: [] });
     expect(B.ls.has('velvet:syncReview')).toBe(false);
     expect(cloudTable('achievements')).toHaveLength(1);
-    dismissUi(B);
     await background(B);
     expect(prompted(B)).toBe(false);
-    expect(B.ui.pendingReview).toEqual({ both: [], guarded: [] });
   });
 
   it('同一个账号重新登录，这一次没同步成（某张表没传上去）：报错，不弹「选哪边」', async () => {
@@ -1022,9 +1316,9 @@ describe('边角：没同步过的表、记账的时机、多窗口、常驻提�
     local(A, 'activities').push(newActivity('actNEW'));
     srv.faults.failKeys.add('activities');
     await expect(sync.syncOnLogin()).rejects.toThrow('没有传上去');
-    expect(A.ui.conflictPending).toBe(false);
+    expect(prompted(A)).toBe(false);
     expect(A.ui.syncStatus).toBe('error');
-    expect(A.ui.lastError).toContain('activities');
+    expect(A.ui.lastError).toContain('记录');
     srv.faults.failKeys.clear();
     expect(await sync.syncOnLogin()).toBe('pushed');
   });
@@ -1039,12 +1333,12 @@ describe('边角：没同步过的表、记账的时机、多窗口、常驻提�
     srv.faults.failFull = true;
     use(A);
     await expect(sync.syncOnLogin()).rejects.toThrow();
-    expect(A.ui.conflictPending).toBe(false);
+    expect(prompted(A)).toBe(false);
     expect(A.ui.syncStatus).toBe('error');
 
     const C = use(seed(newDevice('C')));
     local(C, 'activities').push(newActivity('actC'));
-    expect(await sync.syncOnLogin()).toBe('conflict');
+    expect(await sync.syncOnLogin()).toBe('ask');
     expect(B).toBeTruthy();
   });
 
@@ -1056,7 +1350,7 @@ describe('边角：没同步过的表、记账的时机、多窗口、常驻提�
     expect(B.ui.syncStatus).toBe('error');
     srv.faults.offline = false;
     expect(await sync.syncNow()).toBeNull();
-    expect(B.ui.diffWarning).toBeTruthy();                      // 本机空、云端有：让用户定
+    expect(B.ui.ask).toEqual({ kind: 'restore' });              // 本机空、云端有：让用户定
     expect(B.reloads).toBe(0);
   });
 });
@@ -1108,7 +1402,6 @@ describe('开机追平：不挡开机，只让会改数据的开机维护等一�
 
     const log = await background(B, HOUR);
     expect(prompted(B)).toBe(false);
-    expect(B.ui.pendingReview.both).toEqual([]);
     expect(writesIn(log)).toEqual(['confidants']);
     expect(cloudTable('confidants')![0]).toMatchObject({ intimacy: 4, dailyUsedDate: '2026-12-03' }); // 两边的改动都在
   });
@@ -1158,7 +1451,7 @@ describe('开机追平：不挡开机，只让会改数据的开机维护等一�
     expect(local(B, 'confidants')[0].intimacy).toBe(5);
   });
 
-  it('网慢：限时一到维护照常做（跑在旧数据上）；追平后来落库时，维护动过的表不拉、别的照常；之后才交给用户', async () => {
+  it('网慢：限时一到维护照常做（跑在旧数据上）；追平后来落库时两边的改动合到一起', async () => {
     const A = await firstDevice();
     const B = await secondDevice();
     local(A, 'confidants')[0].intimacy = 4;
@@ -1179,14 +1472,14 @@ describe('开机追平：不挡开机，只让会改数据的开机维护等一�
 
     await vi.advanceTimersByTimeAsync(10_000);                 // 追平这才下载完
     await idle();
-    expect(local(B, 'confidants')[0]).toMatchObject({ intimacy: 3, dailyUsedDate: '2026-12-03' }); // 本机刚改的留着
-    expect(ids(local(B, 'activities'))).toContain('actA');     // 没被维护动过的表照常拉
+    expect(local(B, 'confidants')[0]).toMatchObject({ intimacy: 4, dailyUsedDate: '2026-12-03' }); // 本机刚改的留着，A 的也接上了
+    expect(ids(local(B, 'activities'))).toContain('actA');
 
     srv.faults.delayMs = 0;
     const log = await background(B, HOUR);
-    expect(writesIn(log)).toEqual([]);                         // 没把旧的推回去盖掉 A 的
-    expect(B.ui.mergeHint).toEqual(['confidants']);
-    expect(cloudTable('confidants')![0].intimacy).toBe(4);
+    expect(prompted(B)).toBe(false);
+    expect(writesIn(log)).toEqual(['confidants']);
+    expect(cloudTable('confidants')![0]).toMatchObject({ intimacy: 4, dailyUsedDate: '2026-12-03' }); // 两边的改动都在，没把旧的推回去盖掉 A 的
   });
 
   it('只有这一台在用：网再慢维护也最多等 1.5 秒；那次请求照常做完，不留尾巴', async () => {
@@ -1207,7 +1500,7 @@ describe('开机追平：不挡开机，只让会改数据的开机维护等一�
     expect(A.reloads).toBe(0);
   });
 
-  it('连不上：闸放开、开机照常，不报错；维护跑在旧数据上、同一张表两边都动过 → 这才问，只点名这一张', async () => {
+  it('连不上：闸放开、开机照常，不报错；维护跑在旧数据上、同一张表两边都动过 → 下一轮自己合好', async () => {
     const A = await firstDevice();
     const B = await secondDevice();
     await aTouchesConfidant(A);
@@ -1223,8 +1516,8 @@ describe('开机追平：不挡开机，只让会改数据的开机维护等一�
     bootMaintenance(B);
 
     await background(B, HOUR);
-    expect(B.ui.mergeHint).toEqual(['confidants']);
-    expect(local(B, 'confidants')[0]).toMatchObject({ intimacy: 3, dailyUsedDate: '2026-12-03' });
+    expect(prompted(B)).toBe(false);
+    expect(local(B, 'confidants')[0]).toMatchObject({ intimacy: 4, dailyUsedDate: '2026-12-03' });
   });
 
   it('没登录 / 没对过账 / 安全模式：闸不关、不发请求；一次开机只做一回', async () => {

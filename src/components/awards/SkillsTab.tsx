@@ -102,7 +102,7 @@ export const SkillsTab = () => {
       </div>
       <SkillForm open={form.open} skill={s.skills.find((x) => x.id === form.id) ?? null} attr={id} onClose={() => setForm((f) => ({ ...f, open: false }))} onDelete={setAsk} />
       <ConfirmDialog
-        isOpen={!!ask} tone="danger" title="删除这个技能？" description="删掉以后找不回来。" confirmText="删除" onCancel={() => setAsk(null)}
+        isOpen={!!ask} tone="danger" title="确认删除" description="确定要删除这个技能吗？此操作不可恢复。" confirmText="删除" onCancel={() => setAsk(null)}
         onConfirm={async () => { if (ask) await s.remove(ask); setAsk(null); setForm((f) => ({ ...f, open: false })); }}
       />
     </div>

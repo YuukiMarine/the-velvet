@@ -67,7 +67,7 @@ export function useDailyDraw() {
           if (jobToday.status === 'error') { setError(jobToday.error ?? copyText('解读失败')); setPhase('error'); } else setPhase('read');
         } else if (kept.pickedIndex !== null && list[kept.pickedIndex]) {
           // 选过牌，任务却不在内存里（进程被杀过）：牌不变，直接给「重试 / 离线」
-          setPicked(kept.pickedIndex); setError(copyText('上次的解读没能完成——这张牌已经为你留着，直接继续就好。')); setPhase('error');
+          setPicked(kept.pickedIndex); setError(copyText('上次的解读没写完，牌还留着，点一下继续。')); setPhase('error');
         } else { setPicked(null); setPhase('pick'); }
         return;
       }

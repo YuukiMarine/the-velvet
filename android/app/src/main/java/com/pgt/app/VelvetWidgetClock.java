@@ -13,7 +13,7 @@ import android.os.Build;
  * 安卓组件没有时间线：App 不推、系统不催，过了零点它就一直停在昨天。这里补三件事：
  *   · 零点闹钟（inexact，不需要精确闹钟权限；零点后几分钟内到就行）：到点催全部组件重画，
  *     重画时 VelvetSnapshot.read 会按新日期换成快照里的「明日预演」；
- *   · 名片状态到期的那一刻也催一次（到期后不该还挂着旧状态）；
+ *   · 名片状态到期的那一刻也催一次（到期后不该还挂着旧状态）；在桌面上刚勾完的那行，沉下去的那一刻也是（第 38 批 jj）；
  *   · 用户改了系统时间 / 时区、或手机重启后，闹钟要重新对表。
  * 每次组件重画都会再 arm 一次（幂等：同一个 PendingIntent 反复 set 只留最后一份）。
  */
@@ -26,11 +26,11 @@ public class VelvetWidgetClock extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         Context ctx = context.getApplicationContext();
         // 零点 / 到期 / 时间变了 / 开机：全部重画一遍（读法按当下日期挑今天或明天那份），再把下一个零点对上
-        VelvetWidgetPlugin.notifyAllWidgets(ctx);
-        // 常驻模式（第 38 批 h）：开机 / 改时间这两类广播允许从后台起前台服务，趁机把它补起来；
-        // 零点那一下起不了也没关系（revive 自己吞异常），至少把常驻通知的正文换到新的一天
-        VelvetKeepAliveService.revive(ctx);
-        VelvetKeepAliveService.refresh(ctx);
+        VelvetWidgetPlugin.notifyAllWidgets(ctx, null);
+        VelvetTickReceiver.later(ctx);
+        // 常驻通知栏 / 后台存活（第 38 批 h / ii）：开机 / 改时间这两类广播允许从后台起前台服务，趁机把它补起来，
+        // 还没响的提醒整本对一遍；零点那一下起不了服务也没关系（revive 自己吞异常），至少把正文换到新的一天
+        try { VelvetWatch.check(ctx, intent == null || !ACTION_TICK.equals(intent.getAction())); } catch (Throwable ignored) { /* 别连累下面的 */ }
         // 试炼（第 38 批 x）：重启把闹钟清了、改时间把钟面弄歪了——走到此刻，重新挂上
         try { VelvetTrial.tick(ctx); } catch (Throwable ignored) { /* 别连累下面的零点闹钟 */ }
         arm(ctx);
@@ -51,9 +51,10 @@ public class VelvetWidgetClock extends BroadcastReceiver {
             if (!VelvetWidgetBase.anyPlaced(ctx) && !VelvetKeepAliveService.enabled(ctx)) { disarm(ctx); return; }
             long at = VelvetWidgetBase.nextMidnightMs();
             VelvetSnapshot s = VelvetSnapshot.read(ctx);
-            if (s.status != null && s.status.until > System.currentTimeMillis() && s.status.until < at) {
+            if (s.status != null && s.status.until > VelvetTrial.now() && s.status.until < at) {
                 at = s.status.until + 1000L;
             }
+            if (s.sinkAt > 0 && s.sinkAt < at) at = s.sinkAt + 1000L;
             AlarmManager am = VelvetWidgetBase.alarms(ctx);
             if (am == null) return;
             PendingIntent pi = tick(ctx);

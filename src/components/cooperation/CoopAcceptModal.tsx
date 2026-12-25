@@ -167,12 +167,12 @@ export function CoopAcceptModal({ isOpen, onClose, bond }: Props) {
         isOpen={isOpen} onClose={onClose} title="契约邀请" busy={!!submitting}
         footer={
           !bondStillPending ? <SheetActions ok="知道了" onOk={onClose} />
-          : phase === 'manual' ? <SheetActions ok={submitting === 'accept' ? '缔结中…' : '接受并缔结'} onOk={handleAccept} cancel="换一种方式" onCancel={() => setPhase('choice')} busy={!!submitting} disabled={!valid} />
+          : phase === 'manual' ? <SheetActions ok={submitting === 'accept' ? '缔结中…' : '接受 & 缔结'} onOk={handleAccept} cancel="换一种方式" onCancel={() => setPhase('choice')} busy={!!submitting} disabled={!valid} />
           : undefined
         }
       >
         <div className="space-y-4">
-          <Lead title={`${proposerName} 想与你缔结契约`}>{bondStillPending ? '看看 Ta 为你选的塔罗，再挑一张代表 Ta。' : staleHint}</Lead>
+          <Lead title={`${proposerName} 想与你缔结契约`}>{bondStillPending ? 'Ta 为你选了一张塔罗。看看代表你的这张牌 —— 然后挑一张代表 Ta。' : staleHint}</Lead>
 
           {/* 对方给我选的那张 —— 故意不暴露 orientation；
               牌面用 upright 渲染，meaning 也只看正位（含蓄一点，谁都不想看到自己被对方贴成"逆位"） */}
@@ -213,7 +213,7 @@ export function CoopAcceptModal({ isOpen, onClose, bond }: Props) {
                 ) : <WayPicker onPick={setPhase} />}
               </Field>
               <FormError>{error}</FormError>
-              <DangerButton onClick={() => void handleReject()} disabled={!!submitting}>{submitting === 'reject' ? '处理中…' : '拒绝这次提议（1 天冷却）'}</DangerButton>
+              <DangerButton onClick={() => void handleReject()} disabled={!!submitting}>{submitting === 'reject' ? '处理中…' : '拒绝（1 天冷却）'}</DangerButton>
             </>
           )}
         </div>

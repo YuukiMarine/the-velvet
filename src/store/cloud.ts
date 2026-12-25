@@ -1,10 +1,19 @@
 import { create } from 'zustand';
 import type { AuthRecord } from 'pocketbase';
 import { cloudEnabled, pb, getAuthRecord } from '@/services/pocketbase';
-import type { SyncDiff } from '@/services/sync';
-import { NO_REVIEW, readPendingReview, type PendingReview } from '@/services/syncState';
+import { hasReview, NO_REVIEW, readPendingReview, type GuardedTable, type PendingReview } from '@/services/syncState';
 
 export type SyncStatus = 'idle' | 'syncing' | 'success' | 'error' | 'offline';
+
+/**
+ * 同步自己定不了、要问一句的事（第 38 批 gg 起只剩这三种）：
+ * guard = 一下少了很多，先停住；archives = 这台和云端各有一份档案（换手机登录 / 换账号；manual = 用户自己从账号页点「只留一边」进来的）；
+ * restore = 这台是空的，云端有。
+ */
+export type SyncAsk = { kind: 'guard'; tables: GuardedTable[] } | { kind: 'archives'; manual?: boolean } | { kind: 'restore' };
+
+/** 刚合好的一轮，给人看一眼的小条用。by：user = 自己点的（总要回一声），auto = 自动的（有东西下来才说） */
+export interface SyncNews { by: 'user' | 'auto'; up: number; down: number; kept: number; moved: boolean }
 
 interface CloudState {
   /** 是否配置了云端后端地址（.env.local 中的 VITE_PB_URL） */
@@ -17,18 +26,15 @@ interface CloudState {
   lastSyncAt: Date | null;
   /** 最近一次同步 / 登录 / 其他云操作的错误信息 */
   lastError: string | null;
-  /** 是否存在未解决的本地/云端冲突（登录后发现两边都有数据时置为 true） */
-  conflictPending: boolean;
-  /** 最近一次同步的方向（用于 UI 反馈） */
-  lastSyncDirection: 'push' | 'pull' | null;
-  /** 待确认的「条目差异」提示：同步会让某一边的表少掉一大截（或本机没有档案而云端有）时，由同步流程置上 */
-  diffWarning: SyncDiff | null;
-  /** 「和云端对一对」弹层是否打开（第 3 轮）；mergeHint = 同步时发现两边都改过、自动合不了的表，弹层顶上提一句 */
-  mergeOpen: boolean;
-  mergeHint: string[] | null;
-  setMergeOpen: (b: boolean) => void;
-  openMerge: (hint: string[] | null) => void;
-  /** 自动同步没敢动、等用户定夺的表（两边都改过 / 会少掉一大截）：账号页常驻提示。由同步流程维护，按账号记在本机 */
+  /** 正在问用户的那件事（弹层开着）；null = 没有 */
+  ask: SyncAsk | null;
+  setAsk: (a: SyncAsk | null) => void;
+  /** 「同步记录」弹层开着没有 */
+  logOpen: boolean;
+  setLogOpen: (b: boolean) => void;
+  news: SyncNews | null;
+  setNews: (n: SyncNews | null) => void;
+  /** 自动同步没敢动、等用户定的事：账号页常驻提示。由同步流程维护，按账号记在本机 */
   pendingReview: PendingReview;
   setPendingReview: (r: PendingReview) => void;
 
@@ -36,9 +42,6 @@ interface CloudState {
   setSyncStatus: (s: SyncStatus) => void;
   setLastSyncAt: (d: Date | null) => void;
   setLastError: (e: string | null) => void;
-  setConflictPending: (b: boolean) => void;
-  setLastSyncDirection: (d: 'push' | 'pull' | null) => void;
-  setDiffWarning: (d: SyncDiff | null) => void;
 
   /**
    * 订阅 PocketBase authStore 变化，自动同步到本 store
@@ -53,23 +56,19 @@ export const useCloudStore = create<CloudState>(set => ({
   syncStatus: 'idle',
   lastSyncAt: null,
   lastError: null,
-  conflictPending: false,
-  lastSyncDirection: null,
-  diffWarning: null,
-  mergeOpen: false,
-  mergeHint: null,
-  setMergeOpen: mergeOpen => set(mergeOpen ? { mergeOpen } : { mergeOpen, mergeHint: null }),
-  openMerge: mergeHint => set({ mergeOpen: true, mergeHint }),
+  ask: null,
+  setAsk: ask => set({ ask }),
+  logOpen: false,
+  setLogOpen: logOpen => set({ logOpen }),
+  news: null,
+  setNews: news => set({ news }),
   pendingReview: readPendingReview(getAuthRecord()?.id),
-  setPendingReview: pendingReview => set({ pendingReview: pendingReview.both.length || pendingReview.guarded.length ? pendingReview : NO_REVIEW }),
+  setPendingReview: pendingReview => set({ pendingReview: hasReview(pendingReview) ? pendingReview : NO_REVIEW }),
 
   setCloudUser: cloudUser => set({ cloudUser }),
   setSyncStatus: syncStatus => set({ syncStatus }),
   setLastSyncAt: lastSyncAt => set({ lastSyncAt }),
   setLastError: lastError => set({ lastError }),
-  setConflictPending: conflictPending => set({ conflictPending }),
-  setLastSyncDirection: lastSyncDirection => set({ lastSyncDirection }),
-  setDiffWarning: diffWarning => set({ diffWarning }),
 
   initAuthListener: () => {
     if (!cloudEnabled || !pb) return () => {};

@@ -3,7 +3,7 @@
 .ch-b { position: absolute; left: 50%; top: 50%; width: 390px; height: 844px; margin: -422px 0 0 -195px; transform: scale(var(--k, 1)); }
 .ch-b p { margin: 0; }
 .ch-art { position: absolute; left: 0; top: 0; width: 390px; height: 844px; overflow: visible; }
-.ch-x { position: absolute; right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); z-index: 3; }
+.ch-x { position: absolute; right: max(10px, env(safe-area-inset-right)); top: max(10px, var(--app-safe-top, 0px)); z-index: 3; }
 .ch-hint { position: absolute; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
 .ch-hint svg { width: 19px; height: 19px; } .ch-hint circle { fill: none; stroke: currentColor; stroke-width: 1.6; } .ch-hint circle + circle { fill: currentColor; stroke: none; }
 .ch-root[data-still] :is(*, *::before, *::after) { animation: none !important; }

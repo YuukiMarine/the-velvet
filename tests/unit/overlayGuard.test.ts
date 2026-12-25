@@ -37,7 +37,6 @@ const SHOWS: Record<string, number> = {
   'components/fate/FateDrawSheet.tsx': 2,
   'components/navigator/ChatImageViewer.tsx': 1,
   'components/return/ReturnPanel.tsx': 1,
-  'components/title/Tutorial.tsx': 1,
 };
 
 /** ② 纯画面、底层件：[几处, 为什么可以不接] */
@@ -47,6 +46,7 @@ const LAYERS: Record<string, [number, string]> = {
   'components/RadialQuickNav.tsx': [1, '长按底栏才有的快捷轮盘，手指一松就收，不是停在那里等人操作的窗'],
   'components/SheetModal.tsx': [1, '标准件自己'],
   'components/SplashScreen.tsx': [3, '开屏：底下还没有页面，放完自己走'],
+  'components/WelcomeModal.tsx': [1, '第一次打开的整页：底下还没有页面；返回键它自己接（退一步）'],
   'components/battle/arena/ArenaHead.tsx': [1, '战场页的底色，点不到'],
   'components/battle/TowerModals.tsx': [1, '通关时扩开的光环，点不到；弹窗本身是 SheetModal'],
   'components/cheer/Finish.tsx': [1, '总攻击的收尾画面，点不到，一秒多自己走'],

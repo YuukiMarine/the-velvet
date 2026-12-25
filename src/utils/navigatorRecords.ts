@@ -5,11 +5,18 @@
  * 倒计时（宣告卡）、同伴、成长总结的统计。这里只做纯计算（从 store 状态读，不碰 AI、不写库），
  * 给近况流（navigatorHappenings）、用户简报（navigatorBriefing）、做到过的事（navigatorGravity）、
  * 只读查询（navigatorQueries）和本地索引（navigatorIndex）共用。
+ *
+ * 这里取的都要写进提示词：说得出是哪一条的一律用 seen()（手机记的步数、数步数的任务不在里面，第 38 批 kk）；
+ * 哪几天有记录、一共多少条、五项的点数是合在一起的数，照全的算。
  */
 import { useAppStore, toLocalDateKey } from '@/store';
 import { dayLabelCN, daysBetween, keyOfDate, shiftKey } from '@/utils/navigatorClock';
+import { forAI } from '@/utils/healthBorn';
 import { weekSpendOf } from '@/utils/navigatorLedger';
 import type { Activity, AttributeId, CallingCard, PeriodSummary, Todo, Wish } from '@/types';
+
+/** 给 AI 看的那份状态（healthBorn） */
+const seen = () => forAI(useAppStore.getState());
 
 const ATTR_FALLBACK: Record<AttributeId, string> = { knowledge: '知识', guts: '胆量', dexterity: '灵巧', kindness: '温柔', charm: '魅力' };
 export const attrName = (id: AttributeId): string => useAppStore.getState().settings.attributeNames?.[id] ?? ATTR_FALLBACK[id];
@@ -53,7 +60,7 @@ export function streakBrokeYesterday(todayKey: string = toLocalDateKey(), minRun
 /** 某条每日任务近 N 天做到了几天（按 todoCompletions） */
 export function completionDays(todoId: string, days: number, todayKey: string = toLocalDateKey()): { done: number; last?: string } {
   const since = shiftKey(todayKey, -(days - 1));
-  const rows = useAppStore.getState().todoCompletions.filter((c) => c.todoId === todoId && c.count > 0 && c.date >= since && c.date <= todayKey);
+  const rows = seen().todoCompletions.filter((c) => c.todoId === todoId && c.count > 0 && c.date >= since && c.date <= todayKey);
   const set = new Set(rows.map((c) => c.date));
   const last = [...set].sort().pop();
   return { done: set.size, last };
@@ -61,7 +68,7 @@ export function completionDays(todoId: string, days: number, todayKey: string = 
 
 /** 长期习惯：每日任务按近 30 天完成率排 */
 export function habits(limit = 3, todayKey: string = toLocalDateKey()): Array<{ todo: Todo; done: number; last?: string }> {
-  const s = useAppStore.getState();
+  const s = seen();
   return s.todos
     .filter((t) => t.isActive && !t.archivedAt && t.repeatDaily && !t.pact && !t.orgOp)
     .map((t) => ({ todo: t, ...completionDays(t.id, 30, todayKey) }))
@@ -81,7 +88,7 @@ export function bigDealsCleared(sinceKey?: string): Array<{ todo: Todo; dateKey:
 
 /** ⭐ 重要活动（用户自己标的） */
 export function importantActivities(sinceKey?: string, limit = 5): Activity[] {
-  return useAppStore.getState().activities
+  return seen().activities
     .filter((a) => a.important && isUserActivity(a) && (!sinceKey || activityDay(a) >= sinceKey))
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, limit);
@@ -113,7 +120,7 @@ export function activeCountdowns(todayKey: string = toLocalDateKey()): Array<{ c
 
 /** 快到截止日、还没完成的任务 */
 export function dueSoonTodos(withinDays: number, todayKey: string = toLocalDateKey()): Array<{ todo: Todo; daysLeft: number }> {
-  const s = useAppStore.getState();
+  const s = seen();
   return s.todos
     .filter((t) => t.isActive && !t.archivedAt && t.deadline && t.deadline >= todayKey && !t.completedAt)
     .map((t) => ({ todo: t, daysLeft: daysBetween(todayKey, t.deadline!) }))
@@ -147,7 +154,7 @@ export function attrRanking(): Array<{ id: AttributeId; level: number; points: n
  * 「第 41 周（10月5日–10月11日）：记录 23 条、总点数 48，最多的是知识 20；大事「论文初稿」收官；⭐ 2 条」
  */
 export function summaryFacts(sum: PeriodSummary, todayKey: string = toLocalDateKey()): string {
-  const s = useAppStore.getState();
+  const s = seen();
   const top = Object.entries(sum.attributePoints ?? {}).sort((a, b) => b[1] - a[1])[0];
   const topText = top && top[1] > 0 && ATTR_ORDER.includes(top[0] as AttributeId) ? `最多的是${attrName(top[0] as AttributeId)} ${top[1]}` : '';
   const inPeriod = (k: string) => k >= sum.startDate && k <= sum.endDate;

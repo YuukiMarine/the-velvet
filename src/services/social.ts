@@ -697,8 +697,7 @@ const consumePrayerNotifications = async (notifications: NotificationEntry[]): P
     receivedReadyForSp.push(n);
   }
 
-  const battleState = useAppStore.getState().battleState;
-  if (!battleState) return;
+  if (!useAppStore.getState().battleState) return;
 
   // 第二步：有 battleState 时再 markRead；成功的才纳入 SP 结算集合。
   const receivedMarked: NotificationEntry[] = [];
@@ -728,11 +727,8 @@ const consumePrayerNotifications = async (notifications: NotificationEntry[]): P
     + RECIPROCAL_REFLECTION_SP * reciprocalMarked.length;
   if (grant > 0) {
     try {
-      await useAppStore.getState().saveBattleState({
-        ...battleState,
-        sp: battleState.sp + grant,
-        totalSpEarned: battleState.totalSpEarned + grant,
-      });
+      // 前面逐条标已读隔了好几次网络请求：按这一刻的战况加，别拿函数开头那份写回去
+      await useAppStore.getState().patchBattleState(bs => ({ sp: bs.sp + grant, totalSpEarned: bs.totalSpEarned + grant }));
     } catch (err) {
       console.warn('[velvet-social] award prayer SP failed', err);
       // 通知已标记已读，但 SP 写失败 —— 丢一次，不再补。可观察性交给日志。

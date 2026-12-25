@@ -55,7 +55,7 @@ export function RecordsView({ skin, onStart, onAgainst }: { skin: Skin; /** 一�
       <TotalPlate skin={skin} range={range} onRange={setRange} minutes={r.minutes} bars={r.bars} f={r.sessions ? r.passed / r.sessions : 0} facts={r.sessions ? facts : [none ? <>还没试炼过</> : <>{SPAN[range]}还没试炼过</>]} label={`${SPAN[range]}专注 ${fmtMinutes(r.minutes)}`} />
       {none && (
         <div className="tr-none">
-          <p>试炼一场，专注了多久、几点最稳、花在哪件事上，都会记在这里。</p>
+          <p>试炼一场，时间、几点最稳、花在哪件事上，都会记在这里。</p>
           <LkBtn tone="pri" onClick={onStart}>去试炼一场</LkBtn>
         </div>
       )}

@@ -18,7 +18,7 @@ export const useSaveFaces = (held: HeldFile | null): { faces: SaveFace[]; ask: R
   useCopyVersion();
   const now = useNow();
   const { user, attributes, hard } = useAppStore(useShallow((s) => ({ user: s.user, attributes: s.attributes, hard: resolveLevelDifficulty(s.settings) === 'hard' })));
-  const cloud = useCloudStore(useShallow((s) => ({ on: s.cloudEnabled, inside: !!s.cloudUser, status: s.syncStatus, last: s.lastSyncAt, wait: s.pendingReview.both.length + s.pendingReview.guarded.length > 0 })));
+  const cloud = useCloudStore(useShallow((s) => ({ on: s.cloudEnabled, inside: !!s.cloudUser, status: s.syncStatus, last: s.lastSyncAt, wait: s.pendingReview.archives || s.pendingReview.guarded.length > 0 })));
   const level = (h: boolean) => t(h ? 'save.hard' : 'save.easy');
 
   const here: SaveFace = {

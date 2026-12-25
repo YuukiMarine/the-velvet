@@ -9,7 +9,7 @@ export function WishMountPicker({ value, onChange, compact = false }: { value?: 
   const wishes = useAppStore((s) => s.wishes), active = wishes.filter((w) => w.status === 'active' && !w.parentId);
   if (!active.length) return null;
   return (
-    <Field label="挂到愿望" hint={compact ? undefined : '可不选。挂上以后会计入那个愿望的进度'} group>
+    <Field label="挂到愿望" hint={compact ? undefined : '可不选'} group>
       <Chips label="愿望" items={active.map((w) => ({ value: w.id, label: w.title.length > 12 ? `${w.title.slice(0, 12)}…` : w.title }))} value={value ?? ''} onPick={(id) => onChange(id === value ? undefined : id)} />
     </Field>
   );

@@ -124,7 +124,7 @@ export function WishFulfillDialog({ wish, onClose }: { wish: Wish | null; onClos
             <div className="mt-3 text-xl font-black leading-tight text-gray-900 dark:text-white">{result.title}</div>
             <div className="mt-4 space-y-1 text-[13px] font-bold text-gray-600 dark:text-gray-300">
               <div>这一路你为它记下了 <b className="text-base">{result.timesLogged}</b> 次</div>
-              {result.archivedTodos > 0 && <div>同时收起了 {result.archivedTodos} 条在途任务</div>}
+              {result.archivedTodos > 0 && <div>没做完的 {result.archivedTodos} 条在途任务</div>}
             </div>
           </>
         ) : (
@@ -133,8 +133,8 @@ export function WishFulfillDialog({ wish, onClose }: { wish: Wish | null; onClos
             <div className="text-xl font-black leading-tight text-gray-900 dark:text-white">{wish?.title}</div>
             <p className="mt-3 text-[13px] leading-relaxed text-gray-600 dark:text-gray-300">
               {times > 0
-                ? <>你为它记下过 <b className="text-base">{times}</b> 次。确认实现后，名下的子愿望与在途任务会一并收起。</>
-                : <>确认实现后，名下的子愿望与在途任务会一并收起。</>}
+                ? <>为它记过 <b className="text-base">{times}</b> 次。确认以后，它的子任务和没做完的任务会一起收起来。</>
+                : <>确认以后，它的子任务和没做完的任务会一起收起来。</>}
             </p>
           </>
         )}

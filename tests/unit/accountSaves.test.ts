@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dayCount, peekBackup } from '@/components/account/saves';
-import { SYNC_GROUPS, groupOn, switchGroup } from '@/components/account/syncGroups';
+import { OPT_INS, SCOPES, scopeCount, scopeOn, switchScope } from '@/components/sync/scopes';
 import { BACKUP_TABLE_KEYS, BACKUP_VERSION, parseBackup, tableLabel } from '@/services/backupFormat';
 import { agoText } from '@/utils/ago';
 
@@ -55,34 +55,32 @@ describe('存档的封面', () => {
   });
 });
 
-describe('上云的内容', () => {
-  const by = (id: string) => { const g = SYNC_GROUPS.find((x) => x.id === id); if (!g) throw new Error(id); return g; };
+describe('同步哪些内容', () => {
+  const all = [...SCOPES, ...OPT_INS];
+  const by = (id: string) => { const g = all.find((x) => x.id === id); if (!g) throw new Error(id); return g; };
 
-  it('默认：几张表的开着，API Key、愿望、助手的关着', () => {
-    expect(SYNC_GROUPS.filter((g) => !groupOn(g, {})).map((g) => g.id)).toEqual(['apiKey', 'wishes', 'navigator']);
+  it('默认：几张表的开着，愿望、助手、API Key 关着；档案和设置一直算一类', () => {
+    expect(all.filter((g) => !scopeOn(g, {})).map((g) => g.id)).toEqual(['wishes', 'navigator', 'apiKey']);
+    expect(scopeCount({})).toEqual({ on: 6, all: 9 });
   });
 
-  it('核心档案关不掉', () => {
-    expect(groupOn(by('core'), { syncExcludedTables: ['users'] })).toBe(true);
-    expect(switchGroup(by('core'), false, {})).toEqual({});
-  });
-
-  it('关一组只动自己那几张表，开回来别人的排除还在', () => {
-    const off = switchGroup(by('battle'), false, { syncExcludedTables: ['stamps'] });
+  it('关一类只动自己那几张表，开回来别人的排除还在', () => {
+    const off = switchScope(by('battle'), false, { syncExcludedTables: ['stamps'] });
     expect(off.syncExcludedTables).toEqual(['stamps', 'personas', 'shadows', 'battleStates', 'strata']);
-    expect(groupOn(by('battle'), off)).toBe(false);
-    expect(switchGroup(by('battle'), true, off).syncExcludedTables).toEqual(['stamps']);
+    expect(scopeOn(by('battle'), off)).toBe(false);
+    expect(switchScope(by('battle'), true, off).syncExcludedTables).toEqual(['stamps']);
   });
 
-  it('同伴另有一个老开关，两处一起改', () => {
-    expect(groupOn(by('confidant'), { syncConfidantsToCloud: false })).toBe(false);
-    expect(switchGroup(by('confidant'), true, { syncConfidantsToCloud: false })).toEqual({ syncExcludedTables: [], syncConfidantsToCloud: true });
+  it('同伴另有一个老开关，两处一起改；「打开才上去」的只改自己那个字段', () => {
+    expect(scopeOn(by('confidant'), { syncConfidantsToCloud: false })).toBe(false);
+    expect(switchScope(by('confidant'), true, { syncConfidantsToCloud: false })).toEqual({ syncExcludedTables: [], syncConfidantsToCloud: true });
+    expect(switchScope(by('wishes'), true, { syncExcludedTables: ['stamps'] })).toEqual({ syncWishesToCloud: true });
   });
 
-  it('分组里的每张表都有名字，没有哪张表同时归两组', () => {
-    const all = SYNC_GROUPS.flatMap((g) => g.tables ?? []);
-    expect(new Set(all).size).toBe(all.length);
-    for (const t of all) expect(tableLabel(t)).not.toBe(t);
+  it('每张表都有名字，没有哪张表同时归两类', () => {
+    const tables = all.flatMap((g) => g.tables ?? []);
+    expect(new Set(tables).size).toBe(tables.length);
+    for (const t of tables) expect(tableLabel(t)).not.toBe(t);
     expect(new Set(BACKUP_TABLE_KEYS.map((t) => t.table)).size).toBe(BACKUP_TABLE_KEYS.length);
   });
 });
@@ -90,9 +88,9 @@ describe('上云的内容', () => {
 describe('多久以前', () => {
   const now = new Date(2026, 11, 24, 12, 0).getTime(), ago = (min: number) => agoText(new Date(now - min * 6e4), now);
 
-  it('刚刚、分钟、小时、天，一周以上写日期', () => {
-    expect([ago(0), ago(1), ago(59), ago(60), ago(1439), ago(1440), ago(10079)]).toEqual(['刚刚', '1 分钟前', '59 分钟前', '1 小时前', '23 小时前', '1 天前', '6 天前']);
-    expect(ago(10080)).toBe('2026-12-17');
+  it('刚刚、分钟、小时、昨天、几天前，一个月以上写日期', () => {
+    expect([ago(0), ago(1), ago(59), ago(60), ago(719), ago(721), ago(1440), ago(10080), ago(29 * 1440)]).toEqual(['刚刚', '1 分钟前', '59 分钟前', '1 小时前', '11 小时前', '昨天', '昨天', '7 天前', '29 天前']);
+    expect([ago(30 * 1440), agoText(new Date(2025, 9, 5), now)]).toEqual(['11 月 24 日', '2025 年 10 月 5 日']);
   });
 
   it('对方的表快几分钟也只说「刚刚」；没有、坏日期给一条杠', () => {

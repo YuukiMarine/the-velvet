@@ -12,6 +12,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '@/db';
 import { useAppStore, toLocalDateKey } from '@/store';
+import { forAI } from '@/utils/healthBorn';
 import { memoOwner } from '@/utils/navigatorMemoryScope';
 import { effectivePresetId } from '@/constants/navigatorPresets';
 import { TAROT_BY_ID, cardNameOf } from '@/constants/tarot';
@@ -570,7 +571,7 @@ export interface NavigatorSnapshot {
 }
 
 export function buildSnapshot(): NavigatorSnapshot {
-  const s = useAppStore.getState();
+  const s = forAI(useAppStore.getState()); // 本地问候也留在聊天记录里、下一轮跟着进提示词，数目得是同一份（第 38 批 kk）
   const dateKey = toLocalDateKey();
   const due = s.getDueTodosToday();
   const done = due.filter((t) => s.getTodayTodoProgress(t.id).isComplete).length;
@@ -747,7 +748,7 @@ const NEUTRAL_GREET_VOICE: GreetVoice = {
   ],
   hello: (n) => [
     [`这么晚还没睡？我陪你一会儿。`, `夜深了，想说什么都可以。`],
-    [`早，${n}。今天想先做哪件事？`, `早上好。慢慢来，先定一件事。`],
+    [`早，${n}。今天想先做哪件事？`, `早上好。先挑一件事做？`],
     [`中午好，记得吃饭。今天过半了。`, `午安，${n}。上午辛苦了。`],
     [`下午好。累了的话跟我聊两句。`, `午后了，今天还有想推进的事吗？`],
     [`晚上好，${n}。今天过得怎么样？`, `晚上好。今天的事，记完就放下吧。`],

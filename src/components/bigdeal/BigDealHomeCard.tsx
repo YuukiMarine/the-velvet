@@ -55,7 +55,7 @@ export const BigDealHomeCard = ({ todo, onOpen, onMenu, trials = 0 }: Props) => 
         </span>
         <span className="qd-step">
           {total > 0 && next && <b>下一步</b>}
-          <span data-fab-shy>{total === 0 ? '去拆第一步' : next ? next.title : '全部完成，进去收官'}{trials > 0 && ` · 试炼过 ${trials} 场`}</span>
+          <span data-fab-shy>{total === 0 ? '去拆第一步' : next ? next.title : '全部做完了，进去领奖励'}{trials > 0 && ` · 试炼过 ${trials} 场`}</span>
         </span>
       </button>
       {onMenu && <button type="button" className="qd-more" data-fab-avoid aria-label="管理这件大事" onPointerDown={(e) => e.stopPropagation()} onClick={onMenu}>⋯</button>}

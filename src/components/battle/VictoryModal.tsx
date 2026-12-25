@@ -10,7 +10,6 @@ import { orphanBossOf } from '@/battle/tower';
 import { Victory } from '@/components/cheer/Victory';
 import { P5AttrGlyph } from '@/components/p5r/kit';
 import { ATTR_REWARD_PER_DEFEAT, HP_BONUS_PER_DEFEAT } from '@/constants';
-import { db } from '@/db';
 import { copyText } from '@/i18n/core';
 import { copyFill } from '@/i18n/source';
 import { useAppStore } from '@/store';
@@ -78,8 +77,7 @@ export function VictoryModal({ isOpen, onClose }: Props) {
         awarded.current = true;
       }
       await defeatShadow();
-      await db.shadows.clear();
-      useAppStore.setState({ shadow: null });
+      await useAppStore.getState().clearShadow();
     } catch (err) {
       lock.current = false; // 没领成：放开锁让用户再点一次
       setStep('ready');

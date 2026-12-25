@@ -582,7 +582,7 @@ function describePayload(n: NotificationEntry): string {
     return bits || copyText('对羁绊之影出手了。');
   }
   if (n.type === 'coop_shadow_defeated') {
-    return copyText('一起封印了这只影。图章在「同伴」卡片的「共战纪念」里。');
+    return copyText('一起封印了这只影 —— 进入「同伴」卡片中的「共战纪念」查看图章。');
   }
   if (n.type === 'coop_shadow_retreated') {
     return copyText('羁绊之影在 10 天的期限后悄然离去。下次月相之夜再会。');

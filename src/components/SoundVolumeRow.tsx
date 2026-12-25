@@ -1,6 +1,6 @@
 /**
  * 设置 → 声音 →「音量大小」。拖动时滑块走草稿值（受控值在异步写库期间会回跳），松手才落库，并按新音量响一声；
- * 下面那行小字写着音效走的哪条通道——iOS 用户截个图就能看出是不是掉进了「音量不可调」的那条路。
+ * 「!」里写着音效走的哪条通道——iOS 用户点开截个图就能看出是不是掉进了「音量不可调」的那条路；真掉进去了，下面直接写出来。
  */
 import { useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -41,7 +41,8 @@ export function SoundVolumeRow() {
   return (
     <Row
       id="soundVolume" label="音量大小" control={<LinkValue go={false}>{shown}%</LinkValue>}
-      desc={<span data-testid="sound-pipeline">松手会响一声试听 · {line}{info.lastFallback && info.fallbacks > 0 ? `（最近：${info.lastFallback.reason}）` : ''}</span>}
+      info={<span data-testid="sound-pipeline">松手会响一声试听。{line}{info.lastFallback && info.fallbacks > 0 ? `（最近：${info.lastFallback.reason}）` : ''}</span>}
+      desc={info.lastPlayed === 'element' && '这台设备上调不了音效音量，请用手机的音量键。'}
     >
       <Slide min={0} max={100} step={5} value={shown} aria-label="音量大小" onChange={(e) => setDraft(Number(e.target.value))} {...bind} />
     </Row>

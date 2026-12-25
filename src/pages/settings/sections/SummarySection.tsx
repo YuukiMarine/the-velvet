@@ -9,10 +9,11 @@ import type { SummaryPromptPreset } from '@/types';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { SheetModal } from '@/components/SheetModal';
 import { Field, SheetActions } from '@/ui/dialog/parts';
+import { SETTING_INFO } from '@/components/settings/settingInfo';
 import { copyText } from '@/i18n/core';
-import { Btn, Card, Choice, ChoiceList, IconKey, Input, LinkValue, Pick, PickGrid, Row, Say, Textarea, Toggle } from '../kit';
+import { Btn, Card, Choice, ChoiceList, IconKey, Input, LinkValue, Pick, PickGrid, Row, Textarea, Toggle } from '../kit';
 import { useSettingsNav } from '../nav';
-import { SUMMARY_FACES } from '../pickers';
+import { FAMILIAR_FACES } from '@/constants/summaryFaces';
 
 /** 自己写的风格：名字 + system prompt */
 const PresetSheet = ({ preset, onClose, onSave }: { preset: SummaryPromptPreset | null; onClose: () => void; onSave: (p: SummaryPromptPreset) => void }) => {
@@ -35,7 +36,7 @@ export const SummarySection = () => {
   const { settings, updateSettings } = useAppStore(useShallow((s) => ({ settings: s.settings, updateSettings: s.updateSettings }))), nav = useSettingsNav();
   const [editing, setEditing] = useState<SummaryPromptPreset | null>(null), [doomed, setDoomed] = useState<SummaryPromptPreset | null>(null);
   const presets = settings.summaryPromptPresets?.length ? settings.summaryPromptPresets : DEFAULT_SUMMARY_PROMPT_PRESETS;
-  const now = settings.summaryActivePresetId ?? 'igor', face = SUMMARY_FACES.find((f) => f.id === now), familiar = FAMILIAR_FACE_PRESETS.find((p) => p.id === now);
+  const now = settings.summaryActivePresetId ?? 'igor', face = FAMILIAR_FACES.find((f) => f.id === now), familiar = FAMILIAR_FACE_PRESETS.find((p) => p.id === now);
   const navigator = useNavigatorStore((s) => s.activePreset().name), byNavigator = isNavigatorVoice(now);
   const use = (id: string) => updateSettings({ summaryActivePresetId: id });
 
@@ -51,18 +52,18 @@ export const SummarySection = () => {
     <>
       <Card index={0}>
         {/* 教程视频里 Key 还填在这一块，留个路标 */}
-        <Row id="summaryToAIService" free label="API Key 已移到「AI 服务」" onClick={() => nav.open('ai', { aiJump: true })} control={<LinkValue><span data-testid="summary-to-ai-service">前往</span></LinkValue>} />
+        <Row id="summaryToAIService" free label="API Key 和模型在「AI 服务」" onClick={() => nav.open('ai', { aiJump: true })} control={<LinkValue><span data-testid="summary-to-ai-service">前往</span></LinkValue>} />
       </Card>
 
       <Card title="沟通风格" meta={summaryVoiceName(settings, navigator)} index={1}>
-        <Row id="summaryFamiliar" label="熟悉的人" desc={familiar ? <>{voiceNameOf(familiar)}{face && ` · ${copyText(face.tagline)}`}</> : '挑一位来写你的周报和月报'}>
-          <PickGrid cols={4} label="熟悉的人">{SUMMARY_FACES.map((f) => <Pick key={f.id} on={now === f.id} onPick={() => use(f.id)} ariaLabel={copyText(f.name)} hint={copyText(f.name)} art={<Mark name={f.icon} size={30} />} />)}</PickGrid>
+        <Row id="summaryFamiliar" label="熟悉的人" desc={familiar && <>{voiceNameOf(familiar)}{face && ` · ${copyText(face.line)}`}</>}>
+          <PickGrid cols={4} label="熟悉的人">{FAMILIAR_FACES.map((f) => { const name = voiceNameOf(FAMILIAR_FACE_PRESETS.find((p) => p.id === f.id)!); return <Pick key={f.id} on={now === f.id} onPick={() => use(f.id)} ariaLabel={name} hint={name} art={<Mark name={f.icon} size={30} />} />; })}</PickGrid>
         </Row>
-        <Row id="summaryPresets" label="别的口吻" free control={<Btn small tone="soft" onClick={() => setEditing({ id: `custom-${Date.now()}`, name: copyText('自定义风格'), systemPrompt: '', isBuiltin: false })}>新增</Btn>}>
-          <ChoiceList label="别的口吻">
-            <Choice id="summaryNavigatorVoice" on={byNavigator} onPick={() => use(NAVIGATOR_VOICE_ID)} label={`助手 · ${navigator}`} desc="用你现在的助手人格来写：它平时的口吻，但是一封信（可以有标题和表格）；换了助手就换人写，信不会进它的聊天记录" />
+        <Row id="summaryPresets" label="内置 / 自定义" free control={<Btn small tone="soft" onClick={() => setEditing({ id: `custom-${Date.now()}`, name: copyText('自定义风格'), systemPrompt: '', isBuiltin: false })}>新增</Btn>}>
+          <ChoiceList label="内置 / 自定义">
+            <Choice id="summaryNavigatorVoice" on={byNavigator} onPick={() => use(NAVIGATOR_VOICE_ID)} label={`助手 · ${navigator}`} info={SETTING_INFO.summaryNavigatorVoice} />
             {presets.map((p) => (
-              <Choice key={p.id} on={now === p.id} onPick={() => use(p.id)} label={voiceNameOf(p)} tag={p.isBuiltin ? '内置' : undefined} desc={p.systemPrompt ? p.systemPrompt.split('\n')[0] : '还没写要求，点右边的笔'}
+              <Choice key={p.id} on={now === p.id} onPick={() => use(p.id)} label={voiceNameOf(p)} tag={p.isBuiltin ? '内置' : undefined} desc={p.systemPrompt ? p.systemPrompt.split('\n')[0] : '暂无 prompt，点击编辑'}
                 side={<><IconKey name="pen" label={`编辑「${voiceNameOf(p)}」`} onTap={() => setEditing(p)} />{!p.isBuiltin && <IconKey name="trash" label={`删除「${p.name}」`} onTap={() => setDoomed(p)} />}</>} />
             ))}
           </ChoiceList>
@@ -70,9 +71,8 @@ export const SummarySection = () => {
       </Card>
 
       <Card title="自动撰写" index={2}>
-        <Row id="summaryAutoWrite" label="自动撰写上一期总结" desc="新的一周、一个月第一次打开时，上一期还没写就在后台写好，写完在顶部横幅提醒你一次「可以查看了」。用当前选的风格"
+        <Row id="summaryAutoWrite" label="自动撰写上一期总结" info={SETTING_INFO.summaryAutoWrite}
           control={<Toggle checked={settings.summaryAutoWrite !== false} onChange={(v) => updateSettings({ summaryAutoWrite: v })} aria-label="自动撰写上一期总结" />} />
-        <Row><Say>写好的总结在「记录」页的「成长总结」里。</Say></Row>
       </Card>
 
       <PresetSheet preset={editing} onClose={() => setEditing(null)} onSave={save} />

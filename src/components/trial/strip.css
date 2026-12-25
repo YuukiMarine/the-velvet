@@ -35,7 +35,7 @@ html[data-trial-strip] .nav-p4 { background: var(--p4-stage, var(--ui-bg, #ffd90
 :root.dark .tr-strip.neutral { --st-bg: #374151; }
 
 /* 平板 / 电脑没有底栏：同一条做成右下角浮着的一块 */
-.tr-float { position: fixed; right: 28px; bottom: 24px; width: 344px; box-shadow: 0 10px 30px -8px rgba(5, 12, 30, 0.45); }
+.tr-float { position: fixed; right: 28px; bottom: calc(24px + var(--app-safe-bottom, 0px)); width: 344px; box-shadow: 0 10px 30px -8px rgba(5, 12, 30, 0.45); }
 .tr-float .tr-strip { height: 54px; padding-bottom: 0; padding-left: 18px; }
 .tr-float.p4, .tr-float.p4 .tr-strip { border-radius: 27px; }
 /* 黄皮首页那张大卡也是黑的：套一圈奶油边，叠上去才分得出是两样东西 */

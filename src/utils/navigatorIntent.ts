@@ -26,6 +26,7 @@ import {
   type EditTodoDraft, type NavigatorDraft, type NavigatorSnapshot,
 } from '@/utils/navigatorRegistry';
 import type { AIMessage } from '@/utils/aiClient';
+import { forAI, stepTitles, unseenNote } from '@/utils/healthBorn';
 import { stampOf, calendarTable, deadlineLabelCN } from '@/utils/navigatorClock';
 import { isDeadlineTime } from '@/utils/deadline';
 import { PROMISE_CUE_RE } from '@/utils/navigatorPromise';
@@ -262,7 +263,7 @@ ${SAFETY_RULE}`;
 
 /** 动态上下文块：只含数据不含指令，贴在最新用户消息之前（缓存友好） */
 export function buildDynamicContext(snap: NavigatorSnapshot, swallowed: string[], cards: string[] = []): string {
-  const s = useAppStore.getState();
+  const all = useAppStore.getState(), s = forAI(all);
   const due = s.getDueTodosToday().filter((t) => !s.getTodayTodoProgress(t.id).isComplete);
   // 今天完成的（单次任务完成后会归档、不再算「今日待办」，所以按完成记录 / completedAt 找，不能只看 getDueTodosToday）
   const doneIds = new Set(s.todoCompletions.filter((c) => c.date === snap.dateKey && c.count > 0).map((c) => c.todoId));
@@ -289,6 +290,8 @@ export function buildDynamicContext(snap: NavigatorSnapshot, swallowed: string[]
       ? `【今日未完成待办（此刻的真实状态）】\n${due.slice(0, 12).map((t) => `- 「${t.title}」(${navAttrName(t.attribute)}+${t.points})${t.deadline ? `（截止 ${deadlineLabelCN(t.deadline, snap.dateKey, t.deadlineTime)}）` : ''}`).join('\n')}`
       : '【今日无未完成待办】',
     doneToday.length ? `【今日已完成】${doneToday.slice(0, 12).map((t) => `「${t.title}」`).join('、')}` : '',
+    // 步数和运动不给它看（第 38 批 kk）：说清楚有这么回事，它才不会照着缺了几条的记录说「你昨天没动吧」
+    unseenNote(all),
     cards.length
       ? `【本会话卡片实录（真实状态，以此为准）】\n${cards.join('\n')}`
       : '【本会话尚无卡片】',
@@ -490,15 +493,15 @@ function toDraft(a: Record<string, unknown> | null | undefined, memoRefs: MemoRe
   }
   if (kind === 'completeTodo') {
     const todoId = String(a.todoId ?? '');
-    const s = useAppStore.getState();
+    const s = forAI(useAppStore.getState());
     const todo = s.todos.find((t) => t.id === todoId);
-    // id 必须真实存在且今日未完成，防幻觉
+    // id 必须真实存在且今日未完成，防幻觉（数步数的它看不到，自然也勾不了）
     if (!todo || s.getTodayTodoProgress(todoId).isComplete) return undefined;
     return { kind: 'completeTodo', todoId, todoTitle: todo.title };
   }
   if (kind === 'editTodo') {
     const todoId = String(a.todoId ?? '');
-    const todo = useAppStore.getState().todos.find((t) => t.id === todoId && t.isActive && !t.archivedAt);
+    const todo = forAI(useAppStore.getState()).todos.find((t) => t.id === todoId && t.isActive && !t.archivedAt);
     // id 必须真实存在且还在清单里（防幻觉）；和好友的约定 / 组织作战的任务名和规则由那边定，不让助手改
     if (!todo || todo.pact || todo.orgOp) return undefined;
     const d: EditTodoDraft = { kind: 'editTodo', todoId, todoTitle: todo.title };
@@ -530,7 +533,7 @@ function toDraft(a: Record<string, unknown> | null | undefined, memoRefs: MemoRe
   }
   if (kind === 'trial') {
     // 开一场逆境试炼（第 38 批 n）：试炼关着不出；已经有一场在走不出（分诊数据里写了，这里再挡一道）
-    const s = useAppStore.getState();
+    const s = forAI(useAppStore.getState());
     if (s.settings.trialEnabled === false) return undefined;
     const t = useTrialStore.getState();
     if (isGuarding(t.run)) return undefined;
@@ -625,7 +628,7 @@ async function triageActions(
   instant: boolean = TRIAGE_INSTANT,
   memoRefs: MemoRef[] = [],
 ): Promise<TriageResult> {
-  const s = useAppStore.getState();
+  const all = useAppStore.getState(), s = forAI(all);
   const due = s.getDueTodosToday().filter((t) => !s.getTodayTodoProgress(t.id).isComplete);
   // 只带最近 3 轮摘录（第 24 批：以前是最后 6 个气泡，常常 5 条都是 AI 自己的话、看不到用户上一句）：
   // 指代消解够用，且上下文永远短小——判定质量不随对话变长而劣化
@@ -643,6 +646,9 @@ async function triageActions(
   const todoLines = openTodos.slice(0, 15).map((t) =>
     `- id=${t.id} 「${t.title}」（${navAttrName(t.attribute)}+${t.points}${t.isBigDeal ? '·大事' : t.repeatDaily ? '·每日' : '·单次'}${t.deadline ? `·截止 ${t.deadline}${t.deadlineTime ? ` ${t.deadlineTime}` : ''}` : ''}）`);
   if (openTodos.length > 15) todoLines.push(`- …等共 ${openTodos.length} 项`);
+  // 数步数的（第 38 批 kk）：只报名字，免得再建一条一样的；没有 id，勾不了也改不了
+  const counted = stepTitles(all.todos);
+  if (counted.length) todoLines.push(`- 数步数、走够了自己勾上的（别再建一样的；要勾要改请他去任务页，不开卡）：${counted.slice(0, 6).join('')}`);
   const todayActs = s.activities
     .filter((a) => toLocalDateKey(new Date(a.date)) === todayKey)
     .slice(-10)

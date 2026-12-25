@@ -55,9 +55,9 @@ export function CallingCardSection() {
   const menuCard = mine.find((c) => c.id === menuId), doomed = mine.find((c) => c.id === doomedId);
   const acts = (c: CallingCard): ActionSheetAction[] => [
     ...(c.archived ? [{ label: copyText('取消归档'), icon: <RestoreIcon />, onClick: () => void unarchive(c.id) }] : [
-      { label: copyText(c.pinned ? '不再钉在首页' : '钉到首页'), icon: <QuestStar />, onClick: () => void pin(c.pinned ? null : c.id) },
+      { label: copyText(c.pinned ? '取消钉选' : '钉到主页'), icon: <QuestStar />, onClick: () => void pin(c.pinned ? null : c.id) },
       { label: copyText('编辑'), icon: <EditIcon />, onClick: () => setEditor({ open: true, card: c }) },
-      { label: copyText('归档'), icon: <ArchiveIcon />, onClick: () => void archive(c.id) },
+      { label: copyText('手动归档'), icon: <ArchiveIcon />, onClick: () => void archive(c.id) },
     ]),
     { label: copyText('删除'), icon: <TrashIcon />, tone: 'danger', onClick: () => setDoomedId(c.id) },
   ];
@@ -94,7 +94,7 @@ export function CallingCardSection() {
         isOpen={!!doomed}
         tone="danger"
         title={`删除「${doomed?.title ?? ''}」？`}
-        description={'倒计时删掉就找不回来了。\n历史里「留下记录」的那条不动。'}
+        description={'删掉以后找不回来。\n之前「留下记录」写的不受影响。'}
         confirmText="删除"
         cancelText="取消"
         onConfirm={() => { if (doomed) void drop(doomed.id); setDoomedId(null); }}

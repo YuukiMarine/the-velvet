@@ -208,7 +208,7 @@
 /* 中间那颗键比底栏高出一截（黄还顶着几道光），滚到底时最后一行要能整行露出来 */
 :root[data-ui-channel="p3"] { --nav-rise: 0px; } :root[data-ui-channel="p4"] { --nav-rise: 18px; } :root[data-ui-channel="p5"] { --nav-rise: 16px; }
 /* 左侧栏布局没有底栏 */
-@media (min-width: 768px) { :root.layout-wide { --page-foot: calc(2rem + var(--trial-float-h, 0px)); } }
+@media (min-width: 768px) { :root.layout-wide { --page-foot: calc(2rem + var(--app-safe-bottom, 0px) + var(--trial-float-h, 0px)); } }
 
 /* 域色 token（UI_AUDIT_V2.5.md §4.5）：战场紫 / 塔罗金 / 羁绊靛是有意的域身份，
    **固定、不跟随主题色**（故只定义在基础 :root、不进 data-theme 块），收编散落 hex/rgba
@@ -656,7 +656,19 @@ html[data-android-edge="1"] {
   --app-safe-bottom: var(--android-inset-bottom, 0px);
 }
 
-html[data-ios-standalone="true"] {
+/* 全屏浮层（居中 / 贴底的卡片，外壳都是 fixed inset-0 + 四边留白）：留白之外再让开系统栏（第 39 批）。
+ * 以前只留 16px，三键导航的机器上卡片最底下那排按钮有一截在三个键底下。逐个去写迟早会漏，在这里一条管住。 */
+html[data-android-edge="1"] .fixed.inset-0.p-3,
+html[data-android-edge="1"] .fixed.inset-0.p-4,
+html[data-android-edge="1"] .fixed.inset-0.p-5,
+html[data-android-edge="1"] .fixed.inset-0.p-6 {
+  padding-top: calc(1rem + var(--app-safe-top));
+  padding-bottom: calc(1rem + var(--app-safe-bottom));
+}
+
+/* :not(...)：安卓沉浸式永远不走这一组（第 39 批）。标记只该打在 iOS 上（utils/platform 的 isIosStandalone），
+   这里再拦一道——底下这句 safe-height: 0 一旦落到安卓上，系统三键就压在底栏的字上。 */
+html[data-ios-standalone="true"]:not([data-android-edge="1"]) {
   /* 48px → 54px：48 的行高里，图标+间距+10px 标签这一组正好 38px，上下各剩 5px。
      再叠下面那 5px 的下移，标签的行盒底边就**正好压在栏的底缘**（实测 844.2 vs 844.2，
      余量 0）——而 10px 字号 + line-height:1 的行盒装不下中文字形的下缘墨迹，

@@ -48,6 +48,7 @@ import {
   type FormDraft, type NavigatorDraft,
 } from '@/utils/navigatorRegistry';
 import { pinDay } from '@/utils/navigatorReceipt';
+import { hidesProgress } from '@/utils/healthBorn';
 import { recordsLevelOf } from '@/utils/navigatorBriefing';
 import { themeToChannel } from '@/ui/channel';
 import { speechAvailable, recorderSupported, startRecording, transcribe, type Recording } from '@/utils/speech';
@@ -573,7 +574,7 @@ export const NavigatorWindow = () => {
         };
         steps = await useAppStore.getState().decomposeWishAI(pseudo, []);
       } catch { /* 离线兜底 */ }
-      if (steps.length === 0) steps = [minimalStep(user?.theme, title)];
+      if (steps.length === 0) steps = [minimalStep(title)];
       // 产出 BIG DEAL 确认卡（复用既有卡片确认流：预览/编辑/确认/取消）
       nav.pushCard({
         kind: 'bigdeal',
@@ -614,7 +615,7 @@ export const NavigatorWindow = () => {
   });
 
   const dueTodos = nav.isOpen
-    ? getDueTodosToday().filter((t) => !getTodayTodoProgress(t.id).isComplete)
+    ? getDueTodosToday().filter((t) => !hidesProgress(t) && !getTodayTodoProgress(t.id).isComplete) // 数步数的不从这里勾：卡片会进聊天记录（第 38 批 kk）
     : [];
 
   if (typeof document === 'undefined') return null;
@@ -964,7 +965,7 @@ export const NavigatorWindow = () => {
                   >
                     <span aria-hidden className={user?.theme === 'red' ? 'text-[color:var(--p5-red,#c00008)]' : user?.theme === 'yellow' ? 'text-[color:var(--p4-sun,#ffe100)]' : 'text-primary'}>◆</span>
                     <span className="min-w-0 flex-1 truncate">
-                      {stuckBusy ? '正在拆成能下手的小步…' : `听起来卡住了——要${preset.id === 'builtin-cat' ? '吾辈' : '我'}把它拆成小步吗？`}
+                      {stuckBusy ? '正在拆成小步…' : `听起来卡住了——要${preset.id === 'builtin-cat' ? '吾辈' : '我'}把它拆成小步吗？`}
                     </span>
                   </button>
                   <button
@@ -1138,7 +1139,7 @@ export const NavigatorWindow = () => {
       <SheetModal isOpen={nav.isOpen && pickerOpen} onClose={() => setPickerOpen(false)} title="今天做到了哪件？" ghost="DONE" forceDark={channel === 'neutral'}>
         <div className="text-gray-900 dark:text-gray-100">
           {dueTodos.length === 0 ? (
-            <p className="py-6 text-center text-sm leading-relaxed [text-wrap:balance]">今天没有待完成的任务——要么全清了，要么清单还空着。</p>
+            <p className="py-6 text-center text-sm leading-relaxed [text-wrap:balance]">今天没有待完成的任务。</p>
           ) : (
             <Chips
               big cols={1} label="选择要完成的任务" value={[]}

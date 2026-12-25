@@ -22,13 +22,13 @@ export function WishProgressCutIn() {
   const delta = payload?.delta ?? 0, pct = payload?.pct ?? 0;
   const deltaText = deltaLabel(delta);
   const reason = payload?.reason
-    ?? copyText(delta > 0 ? '这一下是真的往前了。' : '这次没往前，但路还在脚下。');
+    ?? copyText(delta > 0 ? '往前走了一截。' : '这次没变。');
 
   return (
     <Cheer
       isOpen={!!payload} onClose={clear} scene="done" ms={2600} onShown={triggerSuccessFeedback}
       shout={t(delta > 0 ? 'cheer.closer' : 'cheer.steady')} heading={t(delta > 0 ? 'cheer.closer.title' : 'cheer.steady.title')} name={payload?.wishTitle ?? ''}
-      meter={{ pct, value: `${pct}%`, label: <>{deltaText} · 已完成相关任务 {payload?.times ?? 0} 次{payload?.source === 'local' && ' · 本地估算'}</> }}
+      meter={{ pct, value: `${pct}%`, label: <>进度 {pct}% · {deltaText} · 已完成相关任务 {payload?.times ?? 0} 次{payload?.source === 'local' && ' · 本地估算'}</> }}
       lines={[reason]}
     />
   );

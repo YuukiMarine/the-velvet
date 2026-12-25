@@ -8,7 +8,7 @@ import { copyText } from '@/i18n/core';
 import { useAppStore } from '@/store';
 import { Mark } from '@/ui/Mark';
 import { AltButton, Chips, Entry, Field, FormNote } from '@/ui/dialog/parts';
-import { checkForUpdate, UPDATE_LINK, useAppUpdate } from '@/utils/appUpdate';
+import { checkForUpdate, privacyLink, UPDATE_LINK, useAppUpdate } from '@/utils/appUpdate';
 import './sheets.css';
 
 interface Props { open: boolean; onClose: () => void }
@@ -27,7 +27,7 @@ export const ThemeSheet = ({ open, onClose }: Props) => {
             items={THEMES.map((x) => ({ value: x.value, aria: `切换主题：${x.label}`, label: <><ThemeThumb theme={x.value} hue={hueOf(x)} className="h-[72px] w-[51px]" /><b>{x.label}</b></> }))}
           />
         </Field>
-        <AltButton className="w-full" onClick={() => { onClose(); setCurrentPage('settings'); }}>自定义颜色、音效和主题包在设置里</AltButton>
+        <AltButton className="w-full" onClick={() => { onClose(); setCurrentPage('settings'); }}>更多主题设置（自定义色 / 音效 / 主题包）</AltButton>
       </div>
     </SheetModal>
   );
@@ -70,6 +70,8 @@ export const AboutSheet = ({ open, onClose, originRef }: Props & { originRef?: R
           <Entry href="https://github.com/YuukiMarine" face={<Mark name="star" size={19} />} text={AUTHOR_GITHUB} note="GitHub" side={go} />
           <Entry href="https://space.bilibili.com/15727079" face={<Mark name="tv" size={19} />} text={AUTHOR_BILIBILI} note="Bilibili" side={go} />
           <Entry onTap={() => joinGroup(() => setCopied(true))} face={<Mark name="pair" size={19} />} text={QQ_GROUP} note="催更 / 内测群" side={go} />
+          {/* 应用里得点得到（App Store 5.1.1(i)），读「健康」的更是（第 38 批 kk） */}
+          <Entry href={privacyLink()} face={<Mark name="shield" size={19} />} text="看一看" note="隐私政策" side={go} />
         </div>
         <FormNote>{copied && copyText('没能唤起 QQ，群号已复制，手动搜一下就行')}</FormNote>
         <footer className="menu-ab">

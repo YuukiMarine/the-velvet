@@ -53,7 +53,7 @@ export const Invite = ({ view, onSay, onShare }: { view: OrgView; onSay: (s: str
     <div className="oi">
       <Fold title="邀请码" note={full ? '已经满 7 人了' : copyText('发给朋友，让 Ta 填进来')} open={open} onToggle={() => { triggerLightHaptic(); setOpen((v) => !v); }}>
         <output aria-label="邀请码">{formatInviteCode(code)}</output>
-        <p>{full ? '有人离开了才能再加人' : '朋友在羁绊页点标题切到「组织」，把它填进去'}</p>
+        <p>{full ? '有人离开了才能再加人' : '羁绊页点标题切到「组织」输入'}</p>
         <div><AltButton onClick={() => void toClipboard(code).then((ok) => onSay(ok ? copyText('邀请码已复制') : copyText('没复制成，手动抄一下吧')))}>复制</AltButton><button type="button" className="bg-primary font-bold text-white" onClick={onShare}>分享</button></div>
       </Fold>
     </div>

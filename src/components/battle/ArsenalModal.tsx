@@ -25,6 +25,7 @@ import { AltButton, Chips } from '@/ui/dialog/parts';
 import { LkToastHost, showLkToast } from '@/components/ledger/ui/toast';
 import { IconOrb, IconMask, IconCrescent, IconBolt } from '@/components/battle/warKit';
 import { copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 
 const ATTR_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
 
@@ -209,7 +210,7 @@ export function ArsenalModal({ open, onClose }: { open: boolean; onClose: () => 
           {section === 'oath' && (
             <>
               <Rule>占一个技能槽 · 每 Persona 限 1 · 随时解除、原技能完整复原</Rule>
-              {(arsenal?.oaths.length ?? 0) === 0 && <Empty>还没有誓约石——击破心魔时或有机缘</Empty>}
+              {(arsenal?.oaths.length ?? 0) === 0 && <Empty>还没有誓约石，可击破心魔获取。</Empty>}
               {arsenal?.oaths.map(o => {
                 const def = OATH_POOL[o.kind];
                 const equippedAttr = o.equippedAttr;
@@ -260,8 +261,8 @@ export function ArsenalModal({ open, onClose }: { open: boolean; onClose: () => 
       />
 
       {/* ── 镶嵌 / 缔结：先选 Persona，再选技能 ── */}
-      <SheetModal isOpen={isOpen && !!picking && !!persona} onClose={closePicker} title={pickerOath ? '缔结誓约' : '镶嵌迷思'}>
-        <Rule>「{picking}」{pickerAttr ? `放进${attrNames[pickerAttr]}的哪个技能` : '交给哪张 Persona'}</Rule>
+      <SheetModal isOpen={isOpen && !!picking && !!persona} onClose={closePicker} title={picking ? copyFill(pickerOath ? '缔结「{0}」' : '镶嵌「{0}」', picking) : ''}>
+        <Rule>{pickerAttr ? <>选择技能 · {attrNames[pickerAttr]}</> : <>选择 Persona</>}</Rule>
         <div className="mt-2.5 space-y-2">
           {!pickerAttr ? (
             ATTR_IDS.map(attr => {

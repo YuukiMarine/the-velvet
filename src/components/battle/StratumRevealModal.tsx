@@ -215,7 +215,7 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
   const toManual = () => { cancelStratumJob(); setError(''); setStep('manual'); };
   // 没填 Key 时再试也是同一个结果，亮着的那项换成手动（亮着的一直排最后）
   const noKey = !aiConfigured(settings);
-  const byHand: DialogOption = { label: copyText('手动命名'), kind: noKey ? 'primary' : 'plain', onClick: () => { setError(''); setStep('manual'); } };
+  const byHand: DialogOption = { label: copyText('手动'), kind: noKey ? 'primary' : 'plain', onClick: () => { setError(''); setStep('manual'); } };
   const again: DialogOption = { label: copyText('重试显形'), kind: canResume || noKey ? 'plain' : 'primary', onClick: () => { if (job) retryStratumJob(); else doGenerate(answers); } };
   const trouble: DialogOption[] = noKey ? [again, byHand] : [byHand, again, ...(canResume ? [{ label: copyText('让它说完'), kind: 'primary' as const, onClick: () => resumeStratumJob() }] : [])];
 
@@ -260,7 +260,7 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
               <Field label="心魔的名字">
                 <input className="w-full px-3 py-2.5" value={manualName} onChange={e => setManualName(e.target.value)} placeholder="给它起个名字" onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) void doManual(); }} />
               </Field>
-              <Field label="弱点属性" hint="用这个属性的技能打它，伤害 ×1.5" group>
+              <Field label="弱点属性" hint="受到该属性技能 ×1.5 伤害" group>
                 <Chips items={(Object.keys(attrNames) as AttributeId[]).map(a => ({ value: a, label: attrNames[a] }))} value={manualWeak} onPick={setManualWeak} label="弱点属性" />
               </Field>
               <FormError>{error}</FormError>
@@ -269,10 +269,10 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
             <RiteTrouble
               cut={canResume} error={error}
               hint={canResume
-                ? <>它说到一半断了。可以让它接着说完，或者重来一遍；也可以自己给心魔起名。</>
+                ? <>它说到一半断了。可以让它接着说完，或者重来一遍；也可以选「手动」自行命名心魔。</>
                 // 写明这一步用的是哪一档、哪个模型（第 16 批）：用户以前以为跟着「快速响应」走，换了那一档还是同一个错
-                : job?.modelLabel ? undefined : <>请确认 API 配置可用后重试，或选「手动命名」自己给心魔起名。</>}
-              model={!canResume && job?.modelLabel ? <>这一步用的是「深思熟虑」档：{job.modelLabel}。可以在「设置 → AI 服务 → 模型分档」换个模型再点重试（会用新的），或选「手动命名」。</> : undefined}
+                : job?.modelLabel ? undefined : <>请确认 API 配置可用后重试，或选「手动」自行命名心魔。</>}
+              model={!canResume && job?.modelLabel ? <>这一步用的是「深思熟虑」档：{job.modelLabel}。可以在「设置 → AI 服务 → 模型分档」换个模型再点重试（会用新的），或选「手动」自行命名心魔。</> : undefined}
               options={trouble}
             />
           )}

@@ -156,7 +156,7 @@ export function PactProposeModal({ open, onClose, partnerId, partnerName, isConf
         <>
           <Field label="怎么约" group>
             <Chips big cols={2} label="怎么约" value={kind} onPick={setKind} items={[
-              { value: 'daily', label: <><b>每日打卡</b><small>每天各做一次</small></> },
+              { value: 'daily', label: <><b>每日打卡</b><small>一段时间里每天各做一次</small></> },
               { value: 'once', label: <><b>一次性目标</b><small>截止日前各完成一次</small></> },
             ]} />
           </Field>

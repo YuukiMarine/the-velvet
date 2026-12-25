@@ -7,7 +7,7 @@ import { useUiChannel } from '@/ui/useUiChannel';
 import { P5AttrGlyph } from '@/components/p5r/kit';
 import { P4Flower } from '@/ui/p4Kit';
 import type { AttributeId } from '@/types';
-import { copyText, copyTable } from '@/i18n/core';
+import { copyText } from '@/i18n/core';
 import { Input, Pick } from './kit';
 
 /** 五维属性的主色 + 默认中文名；图形是 P5AttrGlyph */
@@ -33,14 +33,6 @@ export const SPLASH_OPTIONS: SplashOpt[] = [
   { value: 'p4', label: '黄色警戒线', sub: 'Midnight Channel', sound: '/themeb-switch.mp3', icon: 'tv' },
 ];
 export const SplashPick = ({ opt, on, onPick }: { opt: SplashOpt; on: boolean; onPick: () => void }) => <Pick on={on} onPick={onPick} label={copyText(opt.label)} sub={opt.sub} pic={opt.value} art={<Mark name={opt.icon} size={30} />} />;
-
-/** 成长总结里「熟悉的人」：只画图形，名字写在选中后的说明里（用户口径） */
-export const SUMMARY_FACES = copyTable([
-  { id: 'elizabeth', icon: 'butterfly', name: '蓝蝶', tagline: '好奇探索，郑重记录' },
-  { id: 'theodore', icon: 'leaf', name: '青侍', tagline: '恭谨诚挚，深情服侍' },
-  { id: 'margaret', icon: 'book', name: '典藏', tagline: '典雅沉思，潜能鉴证' },
-  { id: 'caroline-justine', icon: 'swords', name: '双子审官', tagline: '急峻与冷静，双声问讯' },
-] as const);
 
 /**
  * 中文输入法组词时 input 也会触发 change，直接写进设置会把拼音永久「吃进」去。

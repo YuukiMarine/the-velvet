@@ -150,7 +150,7 @@ export function CoopProposeModal({ isOpen, onClose, target }: Props) {
             </Notice>
           ) : (
             <>
-              <Lead title={`和 ${targetName} 缔结契约`}>挑一张塔罗代表 Ta 在你眼里的样子。Ta 接受后，你们的在线同伴卡会自动建立。</Lead>
+              <Lead title={`和 ${targetName} 缔结契约`}>选一种方式为 Ta 挑一张塔罗 —— 两种方式最终都会发出提议，对方接受后建立 COOP 契约。</Lead>
               {phase === 'manual' ? (
                 <>
                   <ArcanaPickerForm

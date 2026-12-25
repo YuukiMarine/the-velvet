@@ -16,14 +16,14 @@ export const WishProposalDialog = () => {
   if (live && live !== ask) setAsk(live);
   const from = ask?.fromPct, to = ask?.toPct ?? 0, more = to - (from ?? 0);
   return (
-    <ConfirmDialog isOpen={!!live} icon="spark" title="要更新这个愿望的进度吗？" description={!ask ? undefined : typeof from !== 'number' ? `听你刚才说的，「${ask.wishTitle}」可以先定个位置了。` : more >= 0 ? `听你刚才说的，「${ask.wishTitle}」好像比记录里更靠前了。` : `听你刚才说的，「${ask.wishTitle}」好像没有记录里那么靠前。`} confirmText="更新" cancelText="先不用" onCancel={close}
+    <ConfirmDialog isOpen={!!live} icon="spark" title="要更新这个愿望的进度吗？" description={!ask ? undefined : typeof from !== 'number' ? `听你刚才说的，「${ask.wishTitle}」可以先定个位置了。` : more >= 0 ? `照你刚才说的，「${ask.wishTitle}」的进度可能比记的高。` : `听你刚才说的，「${ask.wishTitle}」好像没有记录里那么靠前。`} confirmText="更新" cancelText="先不用" onCancel={close}
       onConfirm={() => { if (!live) return; void useAppStore.getState().setWishProgress(live.wishId, live.toPct, { reason: live.reason, source: 'agent' }); triggerLightHaptic(); close(); }}>
       <div className="mt-3 text-left">
         <Meter big={to} small="%" ratio={to / 100}>
-          <p>{typeof from === 'number' ? `从 ${from}% ${more >= 0 ? '往前' : '往回'} ${Math.abs(more)}%` : `第一次定下来`}</p>
+          <p>{typeof from === 'number' ? `${from}% → ${to}%` : `定为 ${to}%`}</p>
           {ask?.reason && <small>{ask.reason}</small>}
         </Meter>
-        <p className="mt-2 text-[12px] opacity-75">不想被问，可以在「设置 → 助手」里关掉主动提议</p>
+        <p className="mt-2 text-[12px] opacity-75">不想被问，去「设置 → 助手」关掉主动提议。</p>
       </div>
     </ConfirmDialog>
   );

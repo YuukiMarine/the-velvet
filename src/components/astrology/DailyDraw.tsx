@@ -54,14 +54,14 @@ export function DailyDraw({ children }: { /** 抽完以后接在解读下面的�
           ring={waiting && <ThinkingCircle progress={d.progress} size={Math.round(284 * u)} color="currentColor" label={d.thinking ? '解读者正在思索' : '正在解读星象'} showPercent={false} bare variant={channel === 'p5' ? 'pentagram' : 'spokes'} />}
           slip={fortune && <strong className="ar-slip" aria-label={`总体运势：${fortune}`}>{Array.from(fortune).map((ch, i) => <span key={i}>{ch}</span>)}</strong>}
         />
-        {phase === 'mix' && <BondPlate id="mix" word="SHUFFLE" title="洗牌中" facts={[<>今日的星象正在汇聚</>]} text={<>等不及的话，点一下牌堆。</>} />}
-        {phase === 'pick' && <BondPlate id="pick" word="ARCANA" title="挑一张牌" badge={<><small>Draw</small><b>1</b></>} facts={[<>从三张牌中选择一张</>]} text={<>每日仅一次，慎重选择。</>} />}
-        {phase === 'flip' && <BondPlate id="flip" word="ARCANA" title="揭示命运" facts={[<>正位、逆位皆有意义</>]} />}
+        {phase === 'mix' && <BondPlate id="mix" word="SHUFFLE" title="正在洗牌…" facts={[<>今日的星象正在汇聚</>]} text={<>等不及的话，点一下牌堆。</>} />}
+        {phase === 'pick' && <BondPlate id="pick" word="ARCANA" title="挑一张牌" badge={<><small>Draw</small><b>1</b></>} facts={[<>从三张牌中选择一张</>]} text={<>每日仅一次，慎重选择</>} />}
+        {phase === 'flip' && <BondPlate id="flip" word="ARCANA" title="揭示命运" text={<>正位 / 逆位皆有意义，不代表运势好坏</>} />}
         {hit && !done && phase !== 'flip' && (
           <BondPlate
             id={hit.card.id} word={arcanaWord(hit.card.nameEn)} title={cardTitle(hit)} facts={[hit.card.roman, facing(hit.orientation)]}
             badge={waiting ? <><small>解读</small><b>{Math.round(d.progress * 100)}%</b></> : undefined}
-            text={phase === 'error' ? <>解读遇到了阻碍。</> : waiting ? <>解读者正在思索，离开这页也不会中断。</> : <>解读者正在落笔。</>}
+            text={phase === 'error' ? <>解读遇到了阻碍。可以重试，或者直接用牌面说明</> : !waiting ? <>解读者正在落笔</> : d.thinking ? <>离开这页也不会中断</> : <>结合您近期的处境</>}
           />
         )}
         {done && (
@@ -73,7 +73,7 @@ export function DailyDraw({ children }: { /** 抽完以后接在解读下面的�
       </div>
 
       <div className="ar-read lk">
-        {d.noKey && (phase === 'mix' || phase === 'pick') && <NoKey>还没有配置 AI 服务：这一抽会用牌面写好的通用解读。</NoKey>}
+        {d.noKey && (phase === 'mix' || phase === 'pick') && <NoKey>还没填 AI Key，这次会用牌面自带的说明。想按你的近况解读，去「设置 → AI 服务」填一个。</NoKey>}
         {!done && d.text && (phase === 'read' || phase === 'error') && <LkGroup name={<>今日运势</>} note={phase === 'read' ? <TalkDots /> : <>写到一半</>}><Prose text={d.text} /></LkGroup>}
         {phase === 'error' && (
           <>

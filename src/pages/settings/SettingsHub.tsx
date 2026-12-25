@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ComponentType } from 'react';
 import { useAppStore } from '@/store';
 import { useNavigatorStore } from '@/store/navigator';
-import { Card, Glyph, HeadBar, HubContext, HubTile, Panel, Row, Say, SearchBox, useJumpToRow, type SearchHit } from './kit';
+import { Glyph, HeadBar, HubContext, HubTile, Panel, SearchBox, useJumpToRow, type SearchHit } from './kit';
 import { SettingsFrame } from './Frame';
 import { SEARCH_INDEX, SECTIONS, useSummaries } from './meta';
 import { SettingsNavContext, useAskedSection, type SettingsNav, type SettingsSectionId } from './nav';
@@ -56,7 +56,6 @@ export const SettingsHub = () => {
               <h1><HeadBar back label={at.title} note={at.desc} icon={<Glyph name={at.glyph} />} onTap={back} /></h1>
               <Panel foot={{ label: '返回', back: true, onTap: back }}>
                 <Body />
-                {at.id !== 'appearance' && <Card index={9}><Row><Say>想回旧版竖排设置：外观与声音 → 最下面关掉「使用新版设置」。</Say></Row></Card>}
               </Panel>
             </div>
           ) : (

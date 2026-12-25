@@ -387,7 +387,7 @@ export function ConfidantDetailModal({
       },
     }] : []),
     ...(confidant.avatarAsCardFace ? [{ label: copyText('重新裁切卡面'), onClick: () => void openCardFaceCrop() }] : []),
-    ...(confidant.customAvatarDataUrl ? [{ label: copyText('取消头像，换回塔罗牌'), tone: 'danger' as const, onClick: () => void handleRestoreTarot() }] : []),
+    ...(confidant.customAvatarDataUrl ? [{ label: copyText('取消头像 · 恢复为塔罗牌'), tone: 'danger' as const, onClick: () => void handleRestoreTarot() }] : []),
   ];
 
   const skills = buffsForLevel(confidant.arcanaId, MAX_INTIMACY, settings.attributeNames, confidant.skillAttribute)
@@ -396,9 +396,9 @@ export function ConfidantDetailModal({
   const memorials = confidant.coopMemorials?.filter(m => !m.shadowId.startsWith('retreat-')).length ?? 0;
   const decayNote = confidant.source === 'online' && confidant.linkedCloudUserId
     ? confidant.decayEnabled
-      ? otherSideDecay ? '两边都同意了：3 天没互动，亲密度每天 −1' : '你已经开了，等 Ta 也同意'
-      : otherSideDecay ? '对方已经开了，等你同意' : '3 天没互动，亲密度每天 −1；两边都开才算数'
-    : '3 天没互动，亲密度每天 −1';
+      ? otherSideDecay ? '双方同意，3 天无互动 −1/天' : '你已开启，等 Ta 同意'
+      : otherSideDecay ? '对方已开启，等你同意' : '3 天无互动 −1/天，双方都开启才生效'
+    : '3 天无互动 −1/天';
 
   return (
     <>
@@ -444,10 +444,10 @@ export function ConfidantDetailModal({
         {/* 羁绊之影：只有还在的时候出现 */}
         {activeShadow && onOpenCoopShadow && (
           <AltButton className="mt-3 w-full" onClick={() => onOpenCoopShadow(activeShadow, confidant.name)}>
-            <Mark inline name="swords" /> 羁绊之影 · {activeShadow.identifiedByA && activeShadow.identifiedByB ? `HP ${Math.round((activeShadow.hpCurrent / activeShadow.hpMax) * 100)}%` : '还没识破'}
+            <Mark inline name="swords" /> 羁绊之影 · {activeShadow.identifiedByA && activeShadow.identifiedByB ? `HP ${Math.round((activeShadow.hpCurrent / activeShadow.hpMax) * 100)}%` : '未识破'}
           </AltButton>
         )}
-        {isLockedOnline && <p className="vf-group mt-4 text-[13px] leading-relaxed"><b className="font-black">没有登录云端，现在只能看。</b><br />这是一位在线同伴，改动要登录之后才能同步给对方。</p>}
+        {isLockedOnline && <p className="vf-group mt-4 text-[13px] leading-relaxed"><b className="font-black">只读模式 · 未登录云端</b><br />这是一位在线同伴，任何编辑操作都需要登录后才能同步给对方 —— 暂时只能查看，登录后可恢复全部功能。</p>}
 
         <Chips className="mt-4" label="看哪一页" cols={3} value={tab} onPick={setTab} items={[{ value: 'info', label: '信息' }, { value: 'abilities', label: '能力' }, { value: 'history', label: '历史' }]} />
 
@@ -481,7 +481,7 @@ export function ConfidantDetailModal({
                         {e.advice && <p><b className="block font-black">未来</b>{e.advice}</p>}
                       </div>
                     )}
-                    {reading && <AltButton className="vf-sm mt-2.5" aria-expanded={open} onClick={() => setExpandedEventId(open ? null : e.id)}>{open ? '收起' : '看解读'}</AltButton>}
+                    {reading && <AltButton className="vf-sm mt-2.5" aria-expanded={open} onClick={() => setExpandedEventId(open ? null : e.id)}>{open ? '收起' : '查看解读'}</AltButton>}
                   </div>
                 </li>
               );
@@ -503,7 +503,7 @@ export function ConfidantDetailModal({
                 <Field group row label="逆流" hint={decayNote}><Toggle checked={confidant.decayEnabled} onChange={() => void toggleDecay()} aria-label="逆流" /></Field>
               </>
             )}
-            {confidant.archivedAt && <p className="text-center text-[13px] leading-relaxed opacity-80">归档之后能力先停用，历史都留着。</p>}
+            {confidant.archivedAt && <p className="text-center text-[13px] leading-relaxed opacity-80">归档后能力暂停生效，但历史记录仍会保留</p>}
             {/* 解除 COOP 契约比删除更明确：会通知对方 */}
             {confidant.source === 'online' && confidant.linkedCloudUserId && !confidant.archivedAt && relatedBond?.status === 'linked' && (
               <SeverCoopButton bondId={relatedBond.id} partnerName={pactPartnerName} onSevered={() => { void archiveConfidant(confidant.id); }} />
@@ -535,7 +535,7 @@ export function ConfidantDetailModal({
         isOpen={askCardFace}
         tone="default"
         title="同步换成卡面？"
-        description="同步的话，羁绊墙上这位同伴的整张牌面都换成刚上传的图；只当头像的话，牌面还是塔罗。以后点头像随时能改回来。"
+        description="选「同步卡面」会把羁绊墙上这位同伴的整张塔罗牌面换成刚上传的图；选「只当头像」则仅在档案里用它，牌面保持塔罗。之后可随时点头像改回。"
         confirmText="同步卡面"
         cancelText="只当头像"
         onConfirm={() => {
@@ -593,20 +593,20 @@ export function ConfidantDetailModal({
         isOpen={deleteConfirmOpen}
         tone="danger"
         title={copyFill('彻底删除 {0}？', confidant.name)}
-        description="删掉就找不回来了。"
-        confirmText="确认删除"
+        description="这位同伴的档案、亲密度、能力解锁将一并被抹去"
+        confirmText="确认彻底删除"
         cancelText="再想想"
         onConfirm={() => void handleDelete()}
         onCancel={() => setDeleteConfirmOpen(false)}
       >
         <ul className="list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed">
-          <li>档案、亲密度、能力一并抹去，互动记录和星移的痕迹也清空</li>
-          <li>Ta 占着的那张塔罗会空出来，可以给新的同伴</li>
+          <li>Ta 所占用的塔罗大阿卡纳将被释放，可重新分配给新的同伴</li>
+          <li>所有互动记录与星移痕迹也会被清空</li>
           {confidant.source === 'online' && confidant.linkedCloudUserId
             && pacts.some(p => (p.status === 'active' || p.status === 'pending') && (p.fromId === confidant.linkedCloudUserId || p.toId === confidant.linkedCloudUserId)) && (
             <li>你们进行中的「一起进步」约定也会一起结束，任务里的那条会收进归档</li>
           )}
-          <li>只是暂时不想看见 Ta 的话，用「暂时归档」就好</li>
+          <li>如果只是暂时不想看见 Ta，建议使用「暂时归档」</li>
         </ul>
       </ConfirmDialog>
     </>
@@ -655,8 +655,8 @@ function SeverCoopButton({
       <ConfirmDialog
         isOpen={confirming}
         tone="danger"
-        title={copyFill('和 {0} 解除契约？', partnerName)}
-        description="这边的同伴卡会自动归档；对方下次同步时，那边的也会归档。24 小时内不能再缔结。攒下的羁绊和历史都留在归档里，重新缔结时会放回来。"
+        title={copyFill('解除与 {0} 的 COOP 契约？', partnerName)}
+        description="解除后，本端的同伴卡会自动归档；对方下次同步时，那边的卡也会归档。24 小时内无法再次缔结 COOP。已积累的羁绊与历史会保留在归档里，再缔结时会放回来。"
         confirmText={busy ? '处理中…' : '确认解除'}
         cancelText="再想想"
         busy={busy}

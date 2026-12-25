@@ -17,6 +17,8 @@ import { db } from '@/db';
 import { useAppStore, toLocalDateKey } from '@/store';
 import type { PeriodSummary, SummaryPeriod } from '@/types';
 import { aiConfigured, chatStream } from '@/utils/aiClient';
+import { forOthers } from '@/utils/healthBorn';
+import { isNative } from '@/utils/native';
 import {
   buildContinueMessages, extractSummaryMemo, looksTruncated, parseSummaryResult, summaryKindOf, trimSeam, SUMMARY_MAX_TOKENS,
 } from '@/utils/summaryAI';
@@ -65,6 +67,8 @@ export function maybeAutoWriteSummaries(): Promise<void> {
 async function run(): Promise<void> {
   const st = useAppStore.getState();
   if (!st.user || st.settings.summaryAutoWrite === false || !aiConfigured(st.settings)) return;
+  // 昨晚在通知栏里写的、桌面上勾的还没收进来（第 38 批 ii / jj）：等它，不然周日晚上那几件就漏在信外面了
+  if (isNative()) await (await import('@/utils/outside')).outsideSettled();
   for (const t of previousPeriods()) {
     const key = `${t.period}:${t.start}`;
     const rec = readAll()[key];
@@ -83,7 +87,8 @@ async function run(): Promise<void> {
     if (draft && draft.period === t.period && draft.startDate === t.start) continue;
     // 那期一条自己的记录都没有：没什么可写的
     const acts = await db.activities.toArray();
-    const count = acts.filter(a => { const k = toLocalDateKey(new Date(a.date)); return k >= t.start && k <= t.end && !a.category; }).length;
+    // 只有手机替他记的步数、运动（第 38 批 kk），写信的人一条都看不到，也不写
+    const count = forOthers(acts).filter(a => { const k = toLocalDateKey(new Date(a.date)); return k >= t.start && k <= t.end && !a.category; }).length;
     if (count === 0) { writeRec(key, { status: 'skipped', attempts: 0, lastAt: Date.now() }); continue; }
 
     try {

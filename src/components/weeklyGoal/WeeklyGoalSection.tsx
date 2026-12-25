@@ -105,7 +105,7 @@ export const WeeklyGoalSection = ({
         })}
         {won && <QuestCap key="won">{t('goal.week.won', { attr: won, n: currentGoal!.rewardPoints ?? 0 })}</QuestCap>}
       </QuestList>
-      {allMet && <div className="vf-page mt-3"><button type="button" className="w-full rounded-xl bg-primary py-3 font-bold text-white" onClick={() => setShowComplete(true)}>目标达成，领取奖励</button></div>}
+      {allMet && <div className="vf-page mt-3"><button type="button" className="w-full rounded-xl bg-primary py-3 font-bold text-white" onClick={() => setShowComplete(true)}>目标达成！领取奖励</button></div>}
 
       {/* 表单和菜单一直挂着：存下、删掉的那一刻「有没有目标」就变了，跟着卡片一起卸载就没有退场 */}
       <GoalSetupForm

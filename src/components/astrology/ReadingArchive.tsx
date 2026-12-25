@@ -33,7 +33,7 @@ export function ReadingArchive({ onOpen, onNew }: { onOpen: (reading: LongReadin
     <>
       <div className="ar-top" data-low=""><CardTable height={196} cards={[0, 1, 2].map((i) => ({ id: `e${i}`, seat: { card: MAJOR_ARCANA[i], orientation: 'upright' as const }, pose: pose.three(channel, i, 0.86) }))} /></div>
       <div className="ar-read lk">
-        <LkGroup name={<>尚未有中长期占卜记录</>}><div className="ar-in"><p>发起一次占卜后，此处会保留全部档案。</p></div></LkGroup>
+        <LkGroup name={<>还没有中长期占卜</>}><div className="ar-in"><p>占卜过的都会存在这里</p></div></LkGroup>
         <button type="button" className="ar-go bg-primary text-white" onClick={onNew}>去占卜一次</button>
       </div>
     </>

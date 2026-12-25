@@ -5,12 +5,9 @@ import { CrossIcon } from '@/components/icons';
 import { Mark } from '@/ui/Mark';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { useCloudStore } from '@/store/cloud';
-import { readLastSync, trySyncInBackground, tryCatchUp, beginBoot, noteBootLoaded, resolveConflictKeepLocal, resolveConflictKeepCloud, acceptDiffKeepLocal, acceptDiffKeepCloud } from '@/services/sync';
+import { readLastSync, trySyncInBackground, tryCatchUp, beginBoot, noteBootLoaded } from '@/services/sync';
 import { pb as pbClient } from '@/services/pocketbase';
-import { SyncStatusBadge } from '@/components/auth/SyncStatusBadge';
-import { ConflictDialog } from '@/components/auth/ConflictDialog';
-import { SyncMergeSheet } from '@/components/auth/SyncMergeSheet';
-import { SyncDiffDialog } from '@/components/auth/SyncDiffDialog';
+import { SyncHost } from '@/components/sync/SyncHost';
 import { Sidebar, BottomNav } from '@/components/Navigation';
 // 欢迎页 / 黑猫窗 / 回归面板改按需分包（第 4 轮，主包瘦身）：都不在首屏关键路径上
 const WelcomeModal = lazy(() => import('@/components/WelcomeModal').then(m => ({ default: m.WelcomeModal })));
@@ -19,7 +16,7 @@ import { SplashScreen } from '@/components/SplashScreen';
 import type { SplashScreenProps } from '@/components/SplashScreen';
 import type { ReturnPayload, Settings } from '@/types';
 import { resolveBottomNav } from '@/utils/bottomNav';
-import { ACHIEVEMENT_UNLOCK_LINES } from '@/constants';
+import { ACHIEVEMENT_UNLOCK_LINES, DEFAULT_ACHIEVEMENT_UNLOCK_LINES } from '@/constants';
 import { db } from '@/db';
 // 首页三个频道变体：中性/黄用这份（也是 default 路由的兜底，故静态），
 // 蓝/红各有一份 1:1 重绘稿——**一次会话只可能用到其中一份**，全静态导入等于
@@ -71,6 +68,7 @@ import { bootStage, bootDone, getBootInfo, ackBootFailures, collectBootDiagnosti
 import { initBgm, unlockBgm } from '@/utils/bgm';
 import { BackgroundAnimation } from '@/components/BackgroundAnimation';
 import { PWAUpdateToast } from '@/components/PWAUpdateToast';
+import { InstallNudge } from '@/components/install/InstallNudge';
 import { AIJobsBanner } from '@/components/AIJobsBanner';
 import { useAnnualShow } from '@/utils/annualShow';
 import { setBarStyle } from '@/utils/nativeBars';
@@ -79,6 +77,7 @@ import { initKeepAlive } from '@/utils/nativeKeepAlive';
 import { initSystemAudio } from '@/utils/nativeAudio';
 import { CallingCardCutIn } from '@/components/callingCard/CallingCardCutIn';
 import { isNative } from '@/utils/native';
+import { isIosStandalone, isStandaloneWindow } from '@/utils/platform';
 import { warmDisplayFontShards } from '@/utils/fontWarmup';
 import { checkForUpdate } from '@/utils/appUpdate';
 import { tryHandleBack } from '@/utils/useBackHandler';
@@ -121,7 +120,7 @@ function BootLoading() {
           <p className="text-gray-600 dark:text-gray-400">正在读取本地数据…</p>
           {stuck && (
             <div className="mt-5 text-xs text-gray-500 dark:text-gray-400 space-y-3" data-testid="boot-stuck">
-              <p>已经等了 15 秒还没读完——这不正常。多半是上一次没关干净的进程还占着本地数据库，重新加载一般就好。</p>
+              <p>等了 15 秒还没读完。多半是上次没关干净，本地数据库还被占着，重新加载一般就好。</p>
               <div className="flex gap-2 justify-center">
                 <button onClick={() => window.location.reload()} className="px-3 py-1.5 rounded-lg bg-blue-500 text-white font-semibold">重新加载</button>
                 <button onClick={() => void copy()} className="px-3 py-1.5 rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 font-semibold">
@@ -212,12 +211,6 @@ const onIdle = (cb: () => void, timeout = 2000) => {
   if (typeof w.requestIdleCallback === 'function') return w.requestIdleCallback(cb, { timeout });
   return window.setTimeout(cb, 200);
 };
-
-const isStandalonePwa = () => (
-  window.matchMedia('(display-mode: standalone)').matches
-  || window.matchMedia('(display-mode: fullscreen)').matches
-  || ('standalone' in window.navigator && (window.navigator as Navigator & { standalone?: boolean }).standalone === true)
-);
 
 /**
  * 刷新登录被拒到底算不算「登录失效」（第 31 批）：401 算；403 只有 PocketBase 自己回的（带 JSON 错误说明）才算——
@@ -364,6 +357,8 @@ function App() {
       void import('@/utils/revealJobs').then(m => m.restoreRevealJobs());
       // 自动撰写上一期总结（v2.7.0.6，默认开）：新周期第一次打开时后台补写，写好后各渠道提醒一次
       void import('@/utils/autoSummary').then(m => m.maybeAutoWriteSummaries());
+      // 没打开 App 时做的（通知栏里写的、桌面上勾的）：算进来；早就做满却没算完成的长期任务：补上（第 38 批 ii / jj）
+      void import('@/utils/outside').then(m => m.openOutside());
       // 逆境试炼（第 38 批 m）：上次没走完的那一场接回来；App 关着的时候到点了的，这里按到点那一刻结算
       void import('@/utils/trialRun').then(m => { m.hydrateTrial(); return import('@/utils/trialSound'); }).then(m => m.initTrialSound());
     };
@@ -461,6 +456,28 @@ function App() {
     void import('@/utils/trialNative').then((m) => m.onTrialOpen(() => useAppStore.getState().setCurrentPage('trial')));
   }, []);
 
+  // 安卓常驻那条通知（第 38 批 ii）：按了「开始试炼」「助手」直接到那儿，「记一句」刚写下就来收；切回来时看看桌面上勾过没有（jj）
+  useEffect(() => { if (isNative()) void import('@/utils/outside').then((m) => m.initOutside()); }, []);
+
+  // 在桌面的「月历」组件上点了某一天：翻到记录页、日历选中那天（第 38 批 hh）
+  useEffect(() => {
+    if (!isNative()) return;
+    let stop: (() => void) | undefined;
+    let gone = false;
+    void import('@/utils/deepLink')
+      .then((m) => m.listenDayLinks((day) => {
+        const st = useAppStore.getState();
+        st.setActivitiesCalendarDay(day);
+        st.setActionsSubTab('activities');
+        st.setCurrentPage('actions');
+        // 助手窗口盖在所有页面上面：上次没关的话，那天就被挡住了
+        void import('@/store/navigator').then((n) => { const nav = n.useNavigatorStore.getState(); if (nav.isOpen) nav.close(); });
+      }))
+      .then((off) => { if (gone) off(); else stop = off; })
+      .catch(() => { /* 插件不可用：点哪天都只是打开 App */ });
+    return () => { gone = true; stop?.(); };
+  }, []);
+
   // 点开通知：「成长总结写好了」直达那一份；一起进步的去首页 / 羁绊页（v2.7.0.6；仅原生平台有本地通知）
   useEffect(() => {
     if (!isNative()) return;
@@ -546,7 +563,7 @@ function App() {
       if (today !== lastDateRef.current) {
         lastDateRef.current = today;
         // 第 38 批 i：跨日的重载 / 清扫会动本机数据——先追平云端（限时 1.5 秒；没有别的设备在用时内部一小时才看一次），
-        // 让它们跑在新数据上，不然同一张表又成了「两边都改过」
+        // 让它们跑在新数据上，别拿旧数据又改一遍
         await Promise.race([tryCatchUp({ fresh: true }), new Promise<void>(r => setTimeout(r, 1500))]);
         await loadData();
         await loadDailyDivination(); // 换日后重置今日塔罗状态
@@ -668,8 +685,9 @@ function App() {
 
   // iOS PWA standalone has its own safe-area handling. Mark it from JS because
   // display-mode media queries are not reliable across all iOS 26 PWA launches.
+  // 只认 iOS（第 39 批）：安卓壳子的 WebView 也会自称全屏，套上这组样式底栏就不给系统三键让位了，见 utils/platform
   useEffect(() => {
-    if (isStandalonePwa()) {
+    if (isIosStandalone()) {
       document.documentElement.dataset.iosStandalone = 'true';
     } else {
       delete document.documentElement.dataset.iosStandalone;
@@ -706,7 +724,7 @@ function App() {
     if (stageColor) color = stageColor;
     // iOS standalone + 移动端：html/body 是系统安全区（状态栏/Home Bar）的着色来源，
     // 用中性面色而非主题色，避免顶/底被主题色染出「彩条」——用户真机手改口径
-  const isStandalone = isStandalonePwa();
+    const isStandalone = isStandaloneWindow();
     const isMobile = isPhoneLayout(); // 手机布局：窗口窄，或宽屏但关了左侧栏（第 20 批，原来是 max-width: 767px）
     const systemAreaColor = isStandalone && isMobile
       ? stageBar ?? (settings.darkMode ? '#111827' : '#ffffff')
@@ -879,8 +897,9 @@ function App() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
             transition={{ duration: 0.22 }}
-            className="fixed bottom-[calc(8rem+var(--trial-strip-h,0px))] left-1/2 z-[200] pointer-events-none"
+            // 居中用 motion 的 x：写成 Tailwind 的 -translate-x-1/2 会被它自己的内联 transform 顶掉，整条偏到右边去（2.8.6）
             style={{ x: '-50%' }}
+            className="fixed bottom-[calc(8rem+var(--bottom-nav-safe-height,0px)+var(--trial-strip-h,0px))] left-1/2 z-[200] pointer-events-none"
           >
             <div className="bg-gray-900/90 dark:bg-gray-100/90 text-white dark:text-gray-900 text-sm font-semibold px-5 py-3 rounded-2xl shadow-xl backdrop-blur-sm whitespace-nowrap">
               再次点击回到现实
@@ -945,9 +964,9 @@ function App() {
             <div className="flex items-start gap-3 px-4 py-3 rounded-2xl bg-amber-500/95 text-white shadow-xl backdrop-blur-sm">
               <Mark name="warn" size={22} />
               <div className="flex-1 text-xs leading-relaxed">
-                <div className="font-semibold mb-0.5">这条密码重置链接已不再支持</div>
+                <div className="font-semibold mb-0.5">这条密码重置链接不能用了</div>
                 <div className="opacity-90">
-                  重置密码的入口已迁移到新的页面。请到登录弹窗点"忘记密码"重新申请一份邮件，直接点击新邮件里的按钮即可完成重置。
+                  重置密码换了新页面。到登录弹窗点「忘记密码」重新收一封邮件，点邮件里的按钮就行。
                 </div>
               </div>
               <button
@@ -1099,20 +1118,20 @@ function App() {
                 />
               </main>
 
-               {/* 升级 → 成就 → 技能，一次只出一张 */}
-               <LevelUpModal data={modalBlocker ? null : levelUpNotification} onClose={() => setLevelUpNotification(null)} />
-               <AchievementUnlockModal
-                 isOpen={!!achievementNotification && !modalBlocker && !levelUpNotification}
-                 id={achievementNotification?.id}
-                 achievementTitle={achievementNotification ? awardTitleOf(achievementNotification) : ''}
-                 lines={achievementNotification ? ACHIEVEMENT_UNLOCK_LINES[achievementNotification.id] : undefined}
-                 onClose={() => setAchievementNotification(null)}
-               />
-               <SkillUnlockModal
-                 isOpen={!!skillNotification && !modalBlocker && !levelUpNotification && !achievementNotification}
-                 skillName={skillNotification ? skillNameOf(skillNotification) : ''}
-                 onClose={() => setSkillNotification(null)}
-               />
+              {/* 升级 → 成就 → 技能，一次只出一张 */}
+              <LevelUpModal data={modalBlocker ? null : levelUpNotification} onClose={() => setLevelUpNotification(null)} />
+              <AchievementUnlockModal
+                isOpen={!!achievementNotification && !modalBlocker && !levelUpNotification}
+                id={achievementNotification?.id}
+                achievementTitle={achievementNotification ? awardTitleOf(achievementNotification) : ''}
+                lines={achievementNotification ? ACHIEVEMENT_UNLOCK_LINES[achievementNotification.id] ?? DEFAULT_ACHIEVEMENT_UNLOCK_LINES : undefined}
+                onClose={() => setAchievementNotification(null)}
+              />
+              <SkillUnlockModal
+                isOpen={!!skillNotification && !modalBlocker && !levelUpNotification && !achievementNotification}
+                skillName={skillNotification ? skillNameOf(skillNotification) : ''}
+                onClose={() => setSkillNotification(null)}
+              />
 
                {/* PWA 新版本更新提示。
                    **原生容器里不挂**——useRegisterSW 是在组件里跑的，不渲染即不注册。
@@ -1123,17 +1142,15 @@ function App() {
                    用户刚更新完 App 却被告知有新版本、且实际跑的还是上一版 JS——
                    这条链在原生里只会添乱，安装包本来就是整包替换。 */}
                {!isNative() && <PWAUpdateToast />}
+               {/* 第 39 批 g：在浏览器里开着的，提一句「添加到桌面」（主要是 iPhone）；步骤抽屉也挂在这里 */}
+               {!isNative() && <InstallNudge />}
             </>
           )}
 
           {/* 主题包试穿：换上之后倒数 15 秒，不点「保留」就换回去（portal 到 body） */}
           <PackTrialBar />
-          {/* 云同步：浮动状态徽章 + 冲突解决弹窗（全局，无论 WelcomeModal 或主界面都可见） */}
-          <SyncStatusBadge />
-          <GlobalConflictDialog />
-          {/* 「和云端对一对」（查阅并合并）：账号页入口 / 推送发现别处改过时打开 */}
-          <SyncMergeSheet />
-          <GlobalDiffDialog />
+          {/* 云同步：合好了顶上说一句；真要问的和「同步记录」是面板（第 38 批 gg）。欢迎页上登录也要看得见，所以挂在最外层 */}
+          <SyncHost />
           {/* dev 临时件已随收官下架（2026-08-01 用户口径）；斜界调参（SlantTuner）仍在
               components/dev/ 备查。星形撕页演示与原语样品间连同其专属库
               （StarTearOverlay/motifs）已删（v2.7 审计：生产零引用，星形技法在
@@ -1667,51 +1684,6 @@ const GlobalCallingCardCutIn = () => {
         // markCallingCardCutInShown 在 CutIn 内部已调用；这里只是触发 state 切换
         setActiveId(null);
       }}
-    />
-  );
-};
-
-/** 订阅 cloudStore.conflictPending 全局呈现冲突解决弹窗 */
-const GlobalConflictDialog = () => {
-  const pending = useCloudStore(s => s.conflictPending);
-  const setPending = useCloudStore(s => s.setConflictPending);
-  return (
-    <ConflictDialog
-      isOpen={pending}
-      onClose={() => setPending(false)}
-      onKeepLocal={async () => {
-        await resolveConflictKeepLocal();
-        setPending(false);
-      }}
-      onKeepCloud={async () => {
-        await resolveConflictKeepCloud();
-        setPending(false);
-      }}
-    />
-  );
-};
-
-/** 订阅 cloudStore.diffWarning 全局呈现条目差异提示 */
-const GlobalDiffDialog = () => {
-  const diff = useCloudStore(s => s.diffWarning);
-  const setDiff = useCloudStore(s => s.setDiffWarning);
-  return (
-    <SyncDiffDialog
-      isOpen={!!diff}
-      diff={diff}
-      onKeepLocal={async () => {
-        await acceptDiffKeepLocal();
-        setDiff(null);
-      }}
-      onKeepCloud={async () => {
-        await acceptDiffKeepCloud();
-        setDiff(null);
-      }}
-      onReview={() => {
-        setDiff(null);
-        useCloudStore.getState().openMerge(null);
-      }}
-      onDismiss={() => setDiff(null)}
     />
   );
 };

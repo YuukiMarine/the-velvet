@@ -37,6 +37,7 @@ interface Day {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const month0 = (d: Date) => ({ y: d.getFullYear(), m: d.getMonth() });
+const monthOf = (day: string) => ({ y: Number(day.slice(0, 4)), m: Number(day.slice(5, 7)) - 1 });
 
 /** 记在本机的小开关，没记过就当开着 */
 const useMark = (key: string): [boolean, (v: boolean) => void] => {
@@ -59,7 +60,10 @@ export const MonthCal = ({ activities, deadlines, selected, onSelect, children }
   const channel = useUiChannel(), bold = useBoldness(), wide = useRoomyLayout(), lang = dateLang();
   useCopyVersion();
   const now = new Date(), todayKey = toLocalDateKey(now);
-  const [view, setView] = useState(() => month0(now)), [way, setWay] = useState(0);
+  const [view, setView] = useState(() => (selected ? monthOf(selected) : month0(now))), [way, setWay] = useState(0);
+  // 从桌面组件点进来的那天可能不在正看着的这个月：翻过去（在格子里点选时本来就是这个月，等于没动）
+  const [was, setWas] = useState(selected);
+  if (selected !== was) { setWas(selected); if (selected) setView(monthOf(selected)); }
   const [picking, setPicking] = useState(false), [pickYear, setPickYear] = useState(view.y);
   const [showStars, setShowStars] = useMark('cal-show-important'), [showDue, setShowDue] = useMark('cal-show-deadlines');
   const { y, m } = view, prefix = `${y}-${pad(m + 1)}`;
@@ -171,8 +175,8 @@ export const MonthCal = ({ activities, deadlines, selected, onSelect, children }
           <Field label={t('record.cal.months')} group>
             <Chips cols={4} items={Array.from({ length: 12 }, (_, i) => ({ value: i, label: t('record.month', { m: i + 1 }) }))} value={pickYear === y ? m : -1} onPick={(v) => { go({ y: pickYear, m: v }); setPicking(false); }} label={t('record.cal.months')} />
           </Field>
-          <CheckRow checked={showStars} onChange={setShowStars} title={<span className="mc-key"><StarMark />标出重要的日子</span>} hint="打了星的、升级、解锁成就和技能" />
-          <CheckRow checked={showDue} onChange={setShowDue} title={<span className="mc-key"><DueMark />标出任务截止日</span>} hint={<span className="mc-key"><DueMark clock />约了几点的，画成钟</span>} />
+          <CheckRow checked={showStars} onChange={setShowStars} title={<span className="mc-key"><StarMark />在日历上显示重要事件</span>} />
+          <CheckRow checked={showDue} onChange={setShowDue} title={<span className="mc-key"><DueMark />在日历上显示任务截止日</span>} hint={<span className="mc-key"><DueMark clock />约了几点的，画成钟</span>} />
           {prefix !== todayKey.slice(0, 7) && <AltButton className="w-full" onClick={() => { go(month0(new Date())); setPicking(false); }}>回到这个月</AltButton>}
         </div>
       </SheetModal>

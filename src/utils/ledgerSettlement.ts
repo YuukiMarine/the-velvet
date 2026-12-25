@@ -222,7 +222,7 @@ export function offlineSettlement(d: SettlementData): SettlementResult {
       : `你越过了 ${$}${fmtMoney(d.periodBudget)} 的预算线。无需自责，看见即是开始。`);
   }
   if (d.uncounted !== 0) {
-    parts.push(`这段时间你校准过一次余额——让账目与现实对上表，本身就是一种清醒。`);
+    parts.push(`这段时间校准过余额，账上和手里的数对上了。`);
   }
   parts.push(`愿你与金钱的关系，如与命运的关系一般，渐渐清明。`);
 

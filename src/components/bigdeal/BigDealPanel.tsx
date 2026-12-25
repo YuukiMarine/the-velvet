@@ -25,7 +25,7 @@ import type { BigDealStepCutInPayload } from './BigDealStepCutIn';
 const dueOf = (deadline?: string): { text: string; hot: boolean } | null => {
   if (!deadline) return null;
   const days = Math.round((new Date(`${deadline}T00:00:00`).getTime() - new Date(`${toLocalDateKey()}T00:00:00`).getTime()) / 86400000);
-  return days > 0 ? { text: `剩 ${days} 天`, hot: days <= 2 } : days === 0 ? { text: '今天截止', hot: true } : { text: `过了 ${-days} 天，做完都算数`, hot: false };
+  return days > 0 ? { text: `截止还剩 ${days} 天`, hot: days <= 2 } : days === 0 ? { text: '今天截止', hot: true } : { text: `已过截止 ${-days} 天 · 完成都算数`, hot: false };
 };
 
 export const BigDealPanel = ({ todoId, onClose }: { /** null = 关着 */ todoId: string | null; onClose: () => void }) => {
@@ -54,14 +54,14 @@ export const BigDealPanel = ({ todoId, onClose }: { /** null = 关着 */ todoId:
     try {
       const list = await S().decomposeBigDealAI(todo.id);
       for (const x of list) await S().addTodoStep(todo.id, x, { source: 'ai' });
-      setTold(list.length ? { kind: 'ok', text: copyFill('AI 接着拆了 {0} 条，不合适的直接删', list.length) } : { kind: 'info', text: 'AI 这次没拆出新的，手写一条也行' });
+      setTold(list.length ? { kind: 'ok', text: copyFill('AI 又拆了 {0} 条，不合适的删掉就行', list.length) } : { kind: 'info', text: 'AI 这次没拆出新的，手写一条也行' });
     } catch (e) { setTold({ kind: 'bad', text: e instanceof Error ? e.message : 'AI 没接通，手写一条也行' }); } finally { setAiBusy(false); }
   };
   const collapse = async () => { if (!todo || closing) return; setClosing(true); try { await S().collapseBigDeal(todo.id); } finally { setClosing(false); } };
   const rebuild = async () => { if (!todo || rebuilding) return; setRebuilding(true); try { await S().rebuildBigDeal(todo.id); triggerSuccessFeedback(); setAsking(false); onClose(); } finally { setRebuilding(false); } };
 
   return (
-    <SheetModal isOpen={!!found} onClose={onClose} busy={closing} title={todo?.title ?? ''} footer={ready ? <SheetActions ok={closing ? '结算中…' : `收官，领 SP +${Math.min(20, steps.length * 3)}`} onOk={() => void collapse()} busy={closing} /> : undefined}>
+    <SheetModal isOpen={!!found} onClose={onClose} busy={closing} title={todo?.title ?? ''} footer={ready ? <SheetActions ok={closing ? '结算中…' : `收官 · 领取奖励（SP +${Math.min(20, steps.length * 3)}）`} onOk={() => void collapse()} busy={closing} /> : undefined}>
       {todo && (
         <div className="space-y-5">
           <Meter big={done} small={`/${steps.length}`} ratio={steps.length ? done / steps.length : 0} tags={<><MiniTag>BIG DEAL</MiniTag>{cleared && <MiniTag>已收官</MiniTag>}{due && !cleared && <MiniTag hot={due.hot}>{copyText(due.text)}</MiniTag>}</>}>
@@ -78,25 +78,25 @@ export const BigDealPanel = ({ todoId, onClose }: { /** null = 关着 */ todoId:
                   notes={[s.source === 'ai' ? t('step.ai') : '', tried ? t('quest.tried', { n: tried }) : ''].filter(Boolean)} onTap={cleared || (!s.done && !todo.isActive) ? undefined : () => void toggle(s)}
                   side={open && (
                     <>
-                      {trialOn && !focusing && todo.isActive && <QuestAct label={copyText('对着这一步开一场试炼')} testId="step-trial" onClick={() => { onClose(); openTrialWith(todoTarget(todo, s)); }}><HourglassIcon /></QuestAct>}
-                      <QuestAct label={copyText('删掉这一步')} onClick={() => void S().removeTodoStep(todo.id, s.id)}><CrossIcon /></QuestAct>
+                      {trialOn && !focusing && todo.isActive && <QuestAct label={copyFill('对着「{0}」开一场试炼', s.title)} testId="step-trial" onClick={() => { onClose(); openTrialWith(todoTarget(todo, s)); }}><HourglassIcon /></QuestAct>}
+                      <QuestAct label={copyText('删除子步')} onClick={() => void S().removeTodoStep(todo.id, s.id)}><CrossIcon /></QuestAct>
                     </>
                   )} />
               );
             })}
           </QuestList>
           {cleared ? <AltButton className="w-full" onClick={() => setAsking(true)}>重建这件大事</AltButton> : (
-            <Field label="再拆一步" group>
+            <Field label="追加子步" group>
               <div className="space-y-3">
-                <AddLine label="再拆一步" placeholder="一个够得着的小步…" ok="加上" onAdd={(x) => void S().addTodoStep(todo.id, x)} />
-                <AltButton className="vf-sm" onClick={() => void split()} disabled={aiBusy}>{aiBusy ? '正在拆…' : 'AI 接着拆'}</AltButton>
+                <AddLine label="追加子步" placeholder="追加一个够得着的小步…" ok="添加" onAdd={(x) => void S().addTodoStep(todo.id, x)} />
+                <AltButton className="vf-sm" onClick={() => void split()} disabled={aiBusy}>{aiBusy ? '正在续拆…' : 'AI 续拆下一组'}</AltButton>
               </div>
             </Field>
           )}
           <FormTold told={told} />
         </div>
       )}
-      <ConfirmDialog isOpen={asking} title="重建这件大事？" description="会新立一条同名、同步骤的大事，小步全部从头算。现在这条留在归档里，领过的奖励和记录都不变。" confirmText={rebuilding ? '重建中…' : '重建'} onConfirm={() => void rebuild()} onCancel={() => setAsking(false)} />
+      <ConfirmDialog isOpen={asking} title="重建这件大事？" description="会新立一条同名同步骤的大事，子步全部重置为未完成；当前这条原样归档，已领的奖励和历史记录都不受影响。" confirmText={rebuilding ? '重建中…' : '确认重建'} onConfirm={() => void rebuild()} onCancel={() => setAsking(false)} />
       <BigDealStepCutIn payload={cut} onClose={() => setCut(null)} />
     </SheetModal>
   );

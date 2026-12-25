@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Activity, AttributeId } from '@/types';
+import type { AttributeId } from '@/types';
 import { newFocusRun, newRestRun, pauseRun, resumeRun, seriesRestOf, type TrialRun } from '@/utils/trial';
 import { buildTrialPlan, fillPlanText, trialNotifs } from '@/utils/trialPlan';
 import type { TrialPlan } from '@/utils/trialNative';
-import { attrsToDecay } from '@/utils/countercurrent';
 import { prepDrawCount, prepExtraFromTrials, prepTrialDays } from '@/battle/preparation';
 
 const T0 = new Date('2026-12-20T09:21:00').getTime();
@@ -104,38 +103,6 @@ describe('往后要响的每一声', () => {
     expect(JSON.stringify(off)).not.toContain('扣');
     // 后面那几场开始的时候还不知道扣不扣得着：段落上的字不变
     expect(on.segments).toEqual(off.segments);
-  });
-});
-
-describe('逆流今天扣哪几项', () => {
-  const zero = { knowledge: 0, guts: 0, dexterity: 0, kindness: 0, charm: 0 };
-  const row = (date: string, pts: Partial<Record<AttributeId, number>>, over: Partial<Activity> = {}): Activity => ({
-    id: date, userId: 'u', date: new Date(date), description: 'x', method: 'local', pointsAwarded: { ...zero, ...pts }, ...over,
-  });
-  const trial = (attr: AttributeId, passed: boolean) => ({ id: 't', sec: 1500, plannedMin: 25, passed, mode: 'countdown' as const, base: 0, attr });
-  const attributes = (['knowledge', 'guts', 'dexterity', 'kindness', 'charm'] as AttributeId[]).map((id) => ({ id, points: id === 'charm' ? 0 : 10 }));
-  const today = new Date('2026-12-20T08:00:00');
-  const due = (activities: Activity[], enabledAt?: string) => attrsToDecay({ attributes, activities, enabledAt, today });
-
-  it('昨天、前天、大前天都没增长的扣；三天里有过的、已经是 0 的不扣', () => {
-    expect(due([row('2026-12-17T23:00:00', { knowledge: 1 }), row('2026-12-16T10:00:00', { guts: 3 })])).toEqual(['guts', 'dexterity', 'kindness']);
-  });
-  it('今天扣过的不再扣；今天的普通增长不影响今天这一次；战斗 / 羁绊给的点不算增长', () => {
-    expect(due([row('2026-12-20T06:00:00', { guts: -1 }, { category: 'countercurrent' }), row('2026-12-20T07:00:00', { kindness: 1 }), row('2026-12-19T07:00:00', { dexterity: 5 }, { category: 'battle' as never })]))
-      .toEqual(['knowledge', 'dexterity', 'kindness']);
-  });
-  it('今天对着它试炼通过了：顶回去了，不扣；没走满的不算', () => {
-    expect(due([row('2026-12-20T07:30:00', {}, { trial: trial('kindness', true) }), row('2026-12-20T07:50:00', {}, { trial: trial('guts', false) })])).toEqual(['knowledge', 'guts', 'dexterity']);
-  });
-  it('一场记在几项上：通过了几项都顶回去；今天因为没走满扣过的那一项也不再扣', () => {
-    const more = { ...trial('kindness', true), attrs: ['kindness', 'dexterity'] as AttributeId[] };
-    expect(due([row('2026-12-20T07:30:00', {}, { trial: more })])).toEqual(['knowledge', 'guts']);
-    expect(due([row('2026-12-20T07:30:00', { guts: -1 }, { category: 'trial_fine' })])).toEqual(['knowledge', 'dexterity', 'kindness']);
-    expect(due([row('2026-12-19T07:30:00', { guts: -1 }, { category: 'trial_fine' })])).toEqual(['knowledge', 'guts', 'dexterity', 'kindness']);
-  });
-  it('刚打开逆流不满三天：不扣', () => {
-    expect(due([], '2026-12-18')).toEqual([]);
-    expect(due([], '2026-12-17')).toHaveLength(4);
   });
 });
 

@@ -27,6 +27,7 @@ import { resolveLevelDifficulty } from '@/utils/levelDifficulty';
 import { calcMaxStreak, streakDates } from '@/utils/streak';
 import { triggerNavFeedback } from '@/utils/feedback';
 import { HomeYearCard } from '@/components/annual/HomeYearCard';
+import { HealthHints } from '@/components/health/HealthHints';
 import { StarChartP3, type StarItem } from '@/components/StarChartP3';
 import { copyText, fitName, latinName, useCopyVersion } from '@/i18n/core';
 import { toAward } from '@/components/awards/awards';
@@ -365,6 +366,9 @@ export const DashboardP3 = () => {
           />
           <div className="mt-2.5"><TodayList today={today} onAdd={() => go('todos')} /></div>
         </section>
+
+        {/* 第 38 批 kk：手机记到的步数和运动，问一句要不要记 */}
+        <HealthHints />
 
         {/* ──「今日仪式」横滑组（逆流预警[条件] / 星象 / 治疗终端[条件] / 逆影战场[条件]）── */}
         <section className="mt-7" aria-label="今日仪式">

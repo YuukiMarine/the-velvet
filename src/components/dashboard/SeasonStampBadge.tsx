@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db';
-import { seasonMarkOf } from '@/utils/calendar';
+import { seasonMarksOn } from '@/utils/calendar';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { useAppStore } from '@/store';
 import { P3R } from '@/components/p3r/kit';
@@ -10,7 +10,7 @@ import { copyText } from '@/i18n/core';
 /**
  * 首页日期块上的岁时小签（第 6 轮）：当天是节气 / 节日才出现。
  * 用户口径：横排、和星期几一般大、不把问候区撑高。四频道各一套皮：蓝斜签 / 黄圆签 / 红朱签 / 中性签。
- * 当天记过一条就「收进岁时册」（实心），没记是虚线空签——点一下弹一行小注，顺便告诉你记一条就能收。
+ * 当天记过一条就「收进岁时册」（实心），没记是虚线空签；点一下弹出卡上那句小注。
  */
 export const SeasonStampBadge = ({ dateKey, className = '', align = 'left', pop = 'below' }: {
   dateKey: string;
@@ -20,8 +20,9 @@ export const SeasonStampBadge = ({ dateKey, className = '', align = 'left', pop 
   /** 小注气泡在小签上方还是下方（下方会被后面的卡压住时用上方） */
   pop?: 'above' | 'below';
 }) => {
-  const mark = useMemo(() => seasonMarkOf(dateKey), [dateKey]);
-  const stamp = useLiveQuery(() => (mark ? db.stamps.get(mark.key) : Promise.resolve(undefined)), [mark?.key]);
+  // 一天可能有两张（2027 年七夕就是立秋）：名字并排写，点开各说各的
+  const marks = useMemo(() => seasonMarksOn(dateKey), [dateKey]);
+  const stamps = useLiveQuery(() => db.stamps.bulkGet(marks.map((m) => m.key)), [marks]);
   const [open, setOpen] = useState(false);
   const channel = useUiChannel();
   const dark = useAppStore((s) => !!s.settings.darkMode);
@@ -30,8 +31,9 @@ export const SeasonStampBadge = ({ dateKey, className = '', align = 'left', pop 
     const t = window.setTimeout(() => setOpen(false), 4500);
     return () => window.clearTimeout(t);
   }, [open]);
-  if (!mark) return null;
-  const collected = !!stamp;
+  if (!marks.length) return null;
+  const collected = !!stamps?.length && stamps.every(Boolean);
+  const label = marks.map((m) => copyText(m.name)).join(' · ');
 
   const P5_RED = 'var(--p5-red, #c00008)', P5_PAPER = 'var(--p5-paper, #f0e9df)', INK = '#0b0b0b';
   let chipStyle: React.CSSProperties;
@@ -74,23 +76,27 @@ export const SeasonStampBadge = ({ dateKey, className = '', align = 'left', pop 
       <button
         type="button"
         onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }}
-        aria-label={`${copyText(mark.name)}：${copyText(mark.note)}${collected ? '（已收进岁时册）' : ''}`}
+        aria-label={`${marks.map((m) => `${copyText(m.name)}：${copyText(m.note)}`).join(' ')}${collected ? '（已收进岁时册）' : ''}`}
         aria-expanded={open}
         className={chipClass}
         style={chipStyle}
       >
-        {copyText(mark.name)}
+        {label}
       </button>
       {open && (
         <span
           role="status"
-          className={`absolute z-40 w-[220px] rounded-xl px-3 py-2 text-left text-[12px] leading-relaxed ${pop === 'above' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'} ${align === 'right' ? 'right-0' : 'left-0'}`}
+          className={`absolute z-40 w-[244px] rounded-xl px-3 py-2 text-left text-[12px] leading-relaxed ${pop === 'above' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'} ${align === 'right' ? 'right-0' : 'left-0'}`}
           style={popStyle}
         >
-          <b className="font-black">{copyText(mark.name)}</b>
-          <span className="mx-1 opacity-50">·</span>
-          {copyText(mark.note)}
-          <span className="mt-1 block text-[11px] font-bold opacity-70">{collected ? '岁时册 · 已收录' : '今天记一条，就收进岁时册'}</span>
+          {marks.map((m, i) => (
+            <span key={m.key} className={`block text-balance ${i ? 'mt-1.5' : ''}`}>
+              <b className="font-black">{copyText(m.name)}</b>
+              <span className="mx-1 opacity-50">·</span>
+              {copyText(m.note)}
+            </span>
+          ))}
+          <span className="mt-1 block text-[11px] font-bold opacity-70">{collected ? '岁时册 · 已收录' : '今天记一条，就能收进岁时册'}</span>
         </span>
       )}
     </span>

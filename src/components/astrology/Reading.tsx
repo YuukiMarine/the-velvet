@@ -5,6 +5,7 @@ import { LkHint } from '@/components/ledger/ui/parts';
 import type { TarotCardData } from '@/constants/tarot';
 import { openSettingsAt } from '@/pages/settings/nav';
 import type { TarotOrientation } from '@/types';
+import { byClause } from '@/ui/byClause';
 import { renderMarkdown } from '@/utils/markdown';
 import { TarotCardSVG } from './TarotCardSVG';
 import { useUnit } from './useUnit';
@@ -34,5 +35,5 @@ export const CardNote = ({ card, orientation, children }: { card: TarotCardData;
 
 /** 没接上 AI：说一句会怎样，给一个直达的门 */
 export const NoKey = ({ children }: { children: ReactNode }) => (
-  <LkHint tone="info" icon="bulb"><span className="ar-nokey"><span>{children}</span><button type="button" onClick={() => openSettingsAt('ai')}>去配置</button></span></LkHint>
+  <LkHint tone="info" icon="bulb"><span className="ar-nokey"><span>{byClause(children)}</span><button type="button" onClick={() => openSettingsAt('ai')}>去配置</button></span></LkHint>
 );

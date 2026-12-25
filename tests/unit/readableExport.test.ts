@@ -238,7 +238,7 @@ describe('任务清单 CSV', () => {
     expect(by('明年再说')['状态']).toBe('未开始');
     expect(by('做完了的')).toMatchObject({ 状态: '已完成', 完成日期: '2026-11-20', 归档日期: '2026-11-20' });
     expect(by('放弃了的')).toMatchObject({ 状态: '已归档', 完成日期: '', 归档日期: '2026-11-21' });
-    expect(by('考完驾照')).toMatchObject({ 状态: '已收官', 类型: '大事', 步骤: '1/1' });
+    expect(by('考完驾照')).toMatchObject({ 状态: '已收官', 类型: '大事', 步骤: '1 步做完 1 步' });
     expect(todoStatus(todo('x', '到今天开始的', { startDate: TODAY }), TODAY)).toBe('进行中');
   });
 
@@ -246,9 +246,10 @@ describe('任务清单 CSV', () => {
     expect(by('背单词')).toMatchObject({ 类型: '单次 · 每日重复', 属性: '学识', 点数: '2', 目标次数: '', 愿望: '英语过六级' });
     expect(by('喝八杯水')).toMatchObject({ 类型: '多次 · 每日重复', 属性: '温柔', 额外加成: '魅力 +1', 目标次数: '8' });
     expect(by('读完三本书')).toMatchObject({ 类型: '长期', 目标次数: '3' });
+    expect(table(buildTodosCsv({ todos: [todo('s', '多走走', { stepGoal: 8000, repeatDaily: true })], completions: [], names: NAMES, today: TODAY }).text)[0]).toMatchObject({ 类型: '走到 8000 步 · 每日重复', 目标次数: '' });
     expect(by('周末去爬山')['每周哪几天']).toBe('周日 周六');
     expect(by('写完年终总结')).toMatchObject({ 截止: '2026-12-31 18:00', 重要: '是', 创建日期: '2026-12-10' });
-    expect(by('搬家')).toMatchObject({ 类型: '大事', 步骤: '1/3' });
+    expect(by('搬家')).toMatchObject({ 类型: '大事', 步骤: '3 步做完 1 步' });
   });
 
   it('打卡汇总：累计次数、完成过的天数、最近一次；0 次的行不算', () => {

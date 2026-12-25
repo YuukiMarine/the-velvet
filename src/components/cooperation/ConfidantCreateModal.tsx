@@ -55,7 +55,7 @@ export const TRAIT_QUESTIONS: TraitQ[] = [
       '完全放松，什么都能说',
       '大致轻松，偶有小心翼翼',
       '有些绷着，但依然珍贵',
-      '常觉得累，但戒不掉',
+      '常觉得累，但离不开',
       '像在博弈，时时权衡',
     ],
   },
@@ -66,7 +66,7 @@ export const TRAIT_QUESTIONS: TraitQ[] = [
       '我更多是给予的那一方',
       '我更多是被陪伴/照顾的一方',
       '相互依赖，彼此撑着',
-      '保持距离，但彼此信任',
+      '不常联系，但互相信任',
       '暧昧不定，角色在变',
     ],
   },
@@ -78,7 +78,7 @@ export const TRAIT_QUESTIONS: TraitQ[] = [
       '半年到两年',
       '两到五年',
       '五年以上',
-      '很难说清，像是很久了',
+      '记不清了，反正很久',
     ],
   },
 ];
@@ -149,7 +149,7 @@ export const MatchReading = ({ match }: { match: ConfidantMatchResult }) => (
 
 /** 起点等级自己定 */
 export const LevelField = ({ level, onPick, hint }: { level: number; onPick: (lv: number) => void; hint?: ReactNode }) => (
-  <Field label={`亲密度由你定：Lv.${level} · ${INTIMACY_LABELS[level]}`} hint={hint} group>
+  <Field label={`当前亲密度（由你决定）：Lv.${level} · ${INTIMACY_LABELS[level]}`} hint={hint} group>
     <Chips items={LEVELS} value={level} onPick={onPick} label="亲密度" cols={5} />
   </Field>
 );
@@ -323,7 +323,7 @@ export function ConfidantCreateModal({ isOpen, onClose, onCreated, onPickOnline 
               <Chips
                 big cols={2} label="同伴类型" value="offline" onPick={(v) => { if (v === 'online') onPickOnline?.(); }}
                 items={[
-                  { value: 'offline', label: <><i aria-hidden><Mark name="person" size={22} /></i><b>离线同伴</b><small>本地塔罗匹配<br />身边的人和关系</small></> },
+                  { value: 'offline', label: <><i aria-hidden><Mark name="person" size={22} /></i><b>离线同伴</b><small>本地塔罗匹配<br />身边的人 / 自己的关系</small></> },
                   { value: 'online', disabled: !onPickOnline, label: <><i aria-hidden><Mark name="pair" size={24} /></i><b>在线同伴</b><small>按 UserID 邀请<br />缔结双向羁绊</small></> },
                 ]}
               />
@@ -338,7 +338,7 @@ export function ConfidantCreateModal({ isOpen, onClose, onCreated, onPickOnline 
             <Field label="你们的关系 / Ta 是什么样的人？" hint={<>{description.length} / 300 · {descriptionValid ? `接下来还有 ${TRAIT_QUESTIONS.length} 个小问题` : '至少几个字，让塔罗有内容可参考'}</>}>
               <textarea
                 value={description} onChange={(e) => setDescription(e.target.value)} rows={6} maxLength={300} autoFocus
-                placeholder="比如：一起长大的朋友，总能包容我的不安；最近很忙，但只要我需要，Ta 都会接电话……"
+                placeholder="比如：一起长大的朋友，现在在外地上班，过年才见得上。打游戏很菜瘾还大……"
                 className="w-full px-4 py-2.5 resize-none"
               />
             </Field>
@@ -346,12 +346,12 @@ export function ConfidantCreateModal({ isOpen, onClose, onCreated, onPickOnline 
 
           {stage === 'trait' && <TraitQuestion step={traitStep} answer={traitAnswers[traitStep]} onPick={handleTraitPick} />}
 
-          {stage === 'matching' && <Waiting title="星象正在翻动塔罗……" hint="一段关系的倒影，正从 22 张牌里浮现" />}
+          {stage === 'matching' && <Waiting title="品尝命运的果实吧……" hint="一段关系的倒影，正从 22 张牌里浮现" />}
 
           {stage === 'result' && matchResult && (
             <>
               <MatchedCard match={matchResult} />
-              <LevelField level={pickedLevel} onPick={setPickedLevel} hint="不同等级会立即解锁对应的日常 / 战斗能力。" />
+              <LevelField level={pickedLevel} onPick={setPickedLevel} hint="AI 只给参考，最终等级由你判断。不同等级会立即解锁对应的日常/战斗能力。" />
               <MatchReading match={matchResult} />
             </>
           )}

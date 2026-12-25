@@ -9,9 +9,12 @@
  * 关于面板里版本号变强调色并写「有新版本 vX.Y.Z」，点了去 B 站动态（UPDATE_LINK）。
  */
 import { useSyncExternalStore } from 'react';
+import { isNative } from '@/utils/native';
 
 export const CURRENT_VERSION = String(import.meta.env.PACKAGE_VERSION ?? '0.0.0');
 export const UPDATE_LINK = 'https://space.bilibili.com/15727079/dynamic';
+/** 隐私政策（public/privacy.html）：装在手机里的去网站上看——包里那份在系统浏览器里打不开；网页版就是同一个站（第 38 批 kk） */
+export const privacyLink = (): string => (isNative() ? 'https://the-velvet.com/privacy.html' : '/privacy.html');
 
 const STORE_KEY = 'velvet.updateCheck.v1';
 const CHECK_INTERVAL_MS = 24 * 3600_000;

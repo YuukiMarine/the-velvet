@@ -5,7 +5,8 @@ const WIDE = /[MWmw]/, THIN = /[Iijlft1!.,:'’ ]/, BIG = /[A-Z0-9&]/;
 export const wordEm = (text: string, gap = 0): number => Math.max(1, Array.from(text).reduce((n, c) => n + gap + (c.codePointAt(0)! > 0x2e7f ? 1 : WIDE.test(c) ? 0.94 : THIN.test(c) ? 0.35 : BIG.test(c) ? 0.69 : 0.55), 0));
 /** 字号是按 390 宽的画面定的；更窄的屏上跟着画面一起缩，不会伸出去 */
 export const narrow = (px: number): string => `min(${px}px, ${(px / 3.9).toFixed(2)}vw)`;
-const emOf = (text: string, latin: number): number => Array.from(text).reduce((n, c) => n + (c.codePointAt(0)! > 0x2e7f ? 1 : latin), 0);
+/** 一行字有几个字宽：中文 1，拉丁按 latin 算 */
+export const emOf = (text: string, latin = 0.55): number => Array.from(text).reduce((n, c) => n + (c.codePointAt(0)! > 0x2e7f ? 1 : latin), 0);
 /** P3R 的大牌：名字从灰色大字的最后一个字母上起笔，往右伸出去。at / size = 灰字的左边和字号；给出名字的 left，名字太长就往左让，不出 right（那块画面右边能写到哪儿，CSS 长度也行） */
 export const tailAt = (word: string, at: number, size: number, name: string, px: number, right: string): string =>
   `min(${Math.round(at + size * (wordEm(word, -0.03) - 0.64))}px, calc(${right} - ${Math.ceil(px * emOf(name, 0.6))}px))`;

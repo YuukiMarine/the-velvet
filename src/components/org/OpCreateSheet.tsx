@@ -73,7 +73,7 @@ export function OpCreateSheet({ view, open, onClose, onDone }: { view: OrgView; 
         <Field group label="类型">
           <Chips big cols={2} label="类型" value={kind} onPick={setKind} items={[
             { value: 'small', label: <><b>{copyText(OP_KIND_LABEL.small)}</b><small>一句话，大家做同一件事</small></> },
-            { value: 'big', disabled: !leader, label: <><b>{copyText(OP_KIND_LABEL.big)}</b><small>{leader ? '一个大目标，每人分一份' : '只有队长能发'}</small></> },
+            { value: 'big', disabled: !leader, label: <><b>{copyText(OP_KIND_LABEL.big)}</b><small>{leader ? '一个作战目标，每人分一份' : '只有队长能发'}</small></> },
           ]} />
         </Field>
         <Field label={big ? '作战目标' : '这次一起做什么'} hint={`${Array.from(title).length} / ${ORG_OP_TITLE_MAX}`}>

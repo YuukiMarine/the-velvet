@@ -39,7 +39,7 @@ export const BandName = ({ word, name, size, gh = [48, 47] }: { word: string; na
 const Tabs = ({ attrs, value, onPick, size, label = false }: Pick<SkillHeadProps, 'attrs' | 'value' | 'onPick'> & { size: number; label?: boolean }) => (
   <div role="tablist" aria-label="看哪项属性" className="sk-attrs">
     {attrs.map((a, i) => (
-      <button key={a.id} type="button" role="tab" aria-selected={a.id === value} aria-label={a.hot ? `${a.name}，有能学的` : a.name} data-hot={a.hot || undefined} style={{ '--i': i } as CSSProperties} onClick={() => onPick(a.id)}>
+      <button key={a.id} type="button" role="tab" aria-selected={a.id === value} aria-label={a.hot ? `${a.name}，有能解锁的` : a.name} data-hot={a.hot || undefined} style={{ '--i': i } as CSSProperties} onClick={() => onPick(a.id)}>
         <i aria-hidden><P5AttrGlyph id={a.id} size={size} color="currentColor" /></i>{label && <Short name={a.name} width={46} size={12} two={10.5} />}
       </button>
     ))}

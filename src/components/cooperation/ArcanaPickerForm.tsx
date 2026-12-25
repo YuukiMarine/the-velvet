@@ -123,7 +123,7 @@ export function ArcanaPickerForm({ takenArcanaIds, initial, recommendedArcanaId,
         })}
       </div>
 
-      <Field group label="羁绊等级（期望值）" hint="两个人填的不一样时取中间，向下取整。">
+      <Field group label="羁绊等级（期望值）" hint="双方的期望值不同时，最终按取中（下取整）生效。">
         <div className="flex items-center gap-4">
           <Range className="flex-1" min={1} max={MAX_INTIMACY} value={intimacyLevel} onChange={e => setIntimacyLevel(Number(e.target.value))} aria-label="羁绊等级" aria-valuetext={`Lv.${intimacyLevel} ${INTIMACY_LABELS[intimacyLevel]}`} />
           <b className="w-28 shrink-0 text-right text-[15px] font-black tabular-nums text-gray-900 dark:text-white">Lv.{intimacyLevel} {INTIMACY_LABELS[intimacyLevel]}</b>
@@ -134,7 +134,7 @@ export function ArcanaPickerForm({ takenArcanaIds, initial, recommendedArcanaId,
         <Chips label="能力加成属性" value={skillAttribute} onPick={id => { attrTouched.current = true; setSkillAttribute(id); }} items={ATTR_ORDER.map(id => ({ value: id, label: attributeNames[id] || id }))} />
       </Field>
 
-      <Field label="留一句话（可选）" hint={`${message.length} / 200`}>
+      <Field label="留一句话（可选，≤ 200 字）" hint={`${message.length} / 200`}>
         <textarea value={message} onChange={(e) => setMessage(e.target.value.slice(0, 200))} rows={2} placeholder={messagePlaceholder ?? '想对 Ta 说的话……'} className="w-full resize-none px-3 py-2" />
       </Field>
 
@@ -154,6 +154,6 @@ function NoAIToggle() {
   const updateSettings = useAppStore(s => s.updateSettings);
   return (
     <CheckRow checked={!useAI} onChange={(off) => { void updateSettings({ coopUseAIInterpretation: !off }); }} title="不使用 AI 内容"
-      hint="平时契约建立后，AI 会按塔罗和对方的留言写「解读 / 未来」。勾上就跳过，改用对方的留言或牌意。" />
+      hint="默认：契约建立后 AI 会根据塔罗 + 对方留言生成「解读 / 未来」。勾上则跳过 AI，用对方留言或牌意模板兜底。" />
   );
 }

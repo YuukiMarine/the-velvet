@@ -155,10 +155,10 @@ const LevelNote = ({ view }: { view: BaseProps['view'] }) => {
     <div id="org-level" className="oc-more">
       <p><b>{lv.next ? `${lv.xp} / ${lv.next}` : lv.xp}</b>{lv.next ? <>离 Lv.{lv.level + 1} 还差 {lv.next - lv.xp}</> : <>已经满级</>}<b>×{lv.mult.toFixed(1)}</b><>同调威力</></p>
       <ul>
-        <li>周日会议上写了下周目标，每人 +{ORG_XP_MEETING}</li>
-        <li>达成一个目标，每个参与者 +{ORG_XP_OP_SMALL}；作战 +{ORG_XP_OP_BIG}。每周最多算 {ORG_XP_OPS_PER_WEEK} 个</li>
-        <li>满月团战击退暗影，出过手的每人 +{RAID_XP_PER_HITTER}</li>
-        <li>等级越高，队友同调走的面具在战场上越强（Lv.6 ×1.5），画里的据点也会一点点长起来</li>
+        <li>周日会议上每个写了下周目标的人 +{ORG_XP_MEETING}</li>
+        <li>每个达成的目标或作战，每个参与者 +{ORG_XP_OP_SMALL}（作战 +{ORG_XP_OP_BIG}），每周最多算 {ORG_XP_OPS_PER_WEEK} 个</li>
+        <li>满月团战击退暗影，每个出过手的人 +{RAID_XP_PER_HITTER}</li>
+        <li>等级越高，队友同调走的面具在战场上越强（Lv.6 ×1.5），画里的据点也会一点点长起来。</li>
       </ul>
     </div>
   );

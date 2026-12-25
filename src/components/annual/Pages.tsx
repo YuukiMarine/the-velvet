@@ -7,10 +7,9 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { copyText } from '@/i18n/core';
 import type { YearModel } from './art/model';
-import { GROW_X, growTip } from './art/figures';
-import { type View, W, clamp, ems } from './art/kit';
+import { type View, clamp, ems } from './art/kit';
 import { Seal } from './Seal';
-import { growPlace } from './scenes';
+import { growLabel } from './scenes';
 import { type PageKey, type World, type YearWords, clauses } from './words';
 import type { WriterFace } from './writer';
 import { copyFill } from '@/i18n/source';
@@ -146,18 +145,16 @@ function Night({ world, words: { night: w } }: PageCtx) {
 }
 
 function Growth({ world, words: { growth: w }, M, V }: PageCtx) {
-  const { gy: cy, gk: k, extra } = growPlace(world, V);
   const labs = M.attrs.map((a, i) => {
-    const [x, y] = growTip(M, i, extra, world);
-    // 名字是客人自己起的：离得太近往外推一点，太靠边往里收一点
-    const d = Math.hypot(x, y) || 1, q = Math.max(1, 64 / d);
-    return <div key={i} className="lab" style={{ left: clamp(GROW_X + x * q * k, 44, W - 44), top: cy + y * q * k }}><span>{a.name}</span><b>{a.v}</b></div>;
+    // 有多宽按字数算（名字最宽 86，见 stage.css）：蓝的名字和数字上下摞着，黄、红横着排成一条名牌
+    const name = Math.min(86, ems(a.name) * 14), num = String(a.v).length * 11, half = (world === 'sea' ? Math.max(name, num) : name + num + 25) / 2;
+    return <div key={i} className="lab" style={growLabel(world, M, i, V, half)}><span>{a.name}</span><b>{a.v}</b></div>;
   });
   const txt = <div className="txt">{w.s1 && <p className="s1"><Cl s={w.s1} /></p>}{w.s2 && <p className="s2"><Cl s={w.s2} /></p>}</div>;
   const num = <Num n={`+${w.num}`} unit="点" />;
   return (
     <>
-      <Tag s={copyText('长出来的年轮')} world={world} />
+      <Tag s={copyText('努力的痕迹')} world={world} />
       <Lead lines={w.lead} world={world} />
       {labs}
       {w.note && <p className="mon"><b>{M.rings ? M.lastRing : 12}</b> 月<span>{w.note}</span></p>}

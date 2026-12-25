@@ -174,13 +174,13 @@ export function PersonaShuffleModal({ isOpen, onClose }: Props) {
             <Field label={`${attrName} · 人物名称`}>
               <input
                 type="text" value={manualName} onChange={e => setManualName(e.target.value)}
-                placeholder="诸葛亮、雅典娜、福尔摩斯" maxLength={15} autoFocus className="w-full px-3 py-2"
+                placeholder="如：诸葛亮、雅典娜、福尔摩斯……" maxLength={15} autoFocus className="w-full px-3 py-2"
               />
             </Field>
             <Field label="描述（可选）">
               <input
                 type="text" value={manualDesc} onChange={e => setManualDesc(e.target.value)}
-                placeholder="一句话，和这项属性合在哪" maxLength={50} className="w-full px-3 py-2"
+                placeholder="一句话说明该人物与此属性的契合点" maxLength={50} className="w-full px-3 py-2"
               />
             </Field>
             <CheckRow

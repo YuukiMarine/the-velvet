@@ -14,7 +14,7 @@
 import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion, type MotionStyle } from 'motion/react';
 import type { AttributeId, PersonaSkill, StatusEffect } from '@/types';
-import type { BattleEngine } from '@/battle/engine';
+import type { BattleEngine, FoeHp } from '@/battle/engine';
 import type { IntentKind } from '@/battle/intents';
 import { AFFIX_POOL } from '@/battle/loot';
 import { STATUS_LABELS } from '@/constants';
@@ -66,6 +66,8 @@ export interface BattleHelp { key: string; kind: 'hp' | 'sp'; who: string; note:
 export interface BattleHit { id: number; value: number; hot: boolean; heal?: boolean }
 export interface BattleViewProps {
   snap: BattleEngine['snapshot'];
+  /** 血条上画的对手血量：说到哪一句掉到哪一下，不直接看引擎（它一次就把整回合算完了） */
+  foe: FoeHp;
   phase: BattlePhase;
   panel: BattlePanel;
   onPanel: (next: BattlePanel) => void;
@@ -171,13 +173,13 @@ const WheelArt = ({ skin }: { skin: 'p3' | 'p4' | 'p5' | 'neutral' }) => {
 };
 
 export const BattleView = (p: BattleViewProps) => {
-  const { snap, panel, foeName, attrNames, mask } = p, phase = p.cut ? 'animating' : p.phase;
+  const { snap, foe, panel, foeName, attrNames, mask } = p, phase = p.cut ? 'animating' : p.phase;
   const t = useT(), skin = useUiChannel(), root = useStack();
   const art = skin === 'neutral' ? null : skin, own = usePackImage('hero.stand'), ready = phase === 'waiting', off = p.busy || !ready;
   const talking = phase === 'intro' || phase === 'animating', wordEm = useWordEm('400 100px "Velvet Blue Display"');
   const word = { command: t('battle.command'), persona: t('battle.persona'), attack: t('battle.attack'), guard: t('battle.guard'), item: t('battle.item') };
-  const bars = [[snap.shadowHp, snap.shadowMaxHp], [snap.shadowHp2 ?? snap.shadowMaxHp2, snap.shadowMaxHp2], [snap.shadowHp3 ?? snap.shadowMaxHp3, snap.shadowMaxHp3]].filter((b): b is [number, number] => b[1] !== undefined);
-  const now = Math.min(snap.phase, bars.length) - 1, [hp, maxHp] = bars[now] ?? [snap.shadowHp, snap.shadowMaxHp];
+  const bars = [[foe.hp, snap.shadowMaxHp], [foe.hp2 ?? snap.shadowMaxHp2, snap.shadowMaxHp2], [foe.hp3 ?? snap.shadowMaxHp3, snap.shadowMaxHp3]].filter((b): b is [number, number] => b[1] !== undefined);
+  const now = Math.min(foe.phase, bars.length) - 1, [hp, maxHp] = bars[now] ?? [foe.hp, snap.shadowMaxHp];
   const allOut = snap.staggerWindow && !p.dying; // 人都倒了，就别再喊「总攻击窗口」
   const weakName = snap.weaknessHidden ? '？？？' : attrNames[snap.weakAttribute];
   const view = ready ? panel : 'command', swapped = useSwapped(view !== 'command', view === 'persona' ? mask.name : view), formWord = t(p.form === 3 ? 'battle.form3' : 'battle.form2');
@@ -208,7 +210,7 @@ export const BattleView = (p: BattleViewProps) => {
       {art === 'p4' && <Tube />}
 
       <header className="bt-top">
-        <div className="bt-plate"><small>Lv<b>{p.foeLevel}</b></small><strong style={{ fontSize: fitPx(foeName, 178, 19) }}>{skin === 'p5' ? <Plate text={foeName} /> : foeName}</strong>{snap.phase >= 2 && <em>{snap.phase === 3 ? 'III' : 'II'}</em>}</div>
+        <div className="bt-plate"><small>Lv<b>{p.foeLevel}</b></small><strong style={{ fontSize: fitPx(foeName, 178, 19) }}>{skin === 'p5' ? <Plate text={foeName} /> : foeName}</strong>{foe.phase >= 2 && <em>{foe.phase === 3 ? 'III' : 'II'}</em>}</div>
         <ul className="bt-tags">
           {snap.berserk && <li data-tone="hot">狂化</li>}
           {snap.affixes.map(a => <li key={a} title={AFFIX_POOL[a].desc}>{copyText(AFFIX_POOL[a].name)}</li>)}

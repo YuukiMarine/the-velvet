@@ -10,6 +10,7 @@ import { DeadlineTag } from '@/components/todo/DeadlineTag';
 import { TaskSheet } from '@/components/todo/TaskSheet';
 import { PaneHead } from '@/components/todo/PaneHead';
 import { QuestAct, QuestCap, QuestEmpty, QuestEntries, QuestEntry, QuestList, QuestRow, QuestStar, type QuestRowProps } from '@/components/todo/QuestRow';
+import { stepLook } from '@/components/todo/stepLook';
 import { WishAddSheet } from '@/components/wish/WishAddSheet';
 import { WishBoard, useWishPane } from '@/components/wish/WishBoard';
 import { BigDealPanel } from '@/components/bigdeal/BigDealPanel';
@@ -33,6 +34,8 @@ import { TrialLiveTag } from '@/components/trial/TrialStrip';
 import { openTrialWith, useTrialFocusing } from '@/utils/trialRun';
 import { todoTarget } from '@/utils/trial';
 import { trialCounts } from '@/utils/trialReport';
+import { commas } from '@/utils/health';
+import { useStepsToday } from '@/utils/healthRun';
 import { canMoveInTier, compareTodos, reorderInTier } from '@/utils/todoOrder';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { copyTable, copyText, t, dateLang } from '@/i18n/core';
@@ -208,21 +211,24 @@ export const TodosView = () => {
   };
 
   // ── 列表：今天的、日期没到的、收起来的、做完的，都是同一种任务条，点一下（或长按）弹出能做的事 ──
-  const { nextId } = useToday();
+  const { nextId } = useToday(), steps = useStepsToday();
   const names = settings.attributeNames;
   /** 第二行：别的属性加成、每日 / 长期 / 几次、星期、试炼过几场 */
   const notesOf = (td: Todo, resting = false) => [
     ...(td.extraBoosts ?? []).map((b) => `${names[b.attribute] ?? b.attribute} +${b.points}`),
     td.frequency === 'count' && td.isLongTerm ? t('quest.long') : td.repeatDaily ? t('quest.daily') : '',
-    resting && td.frequency === 'count' ? t('quest.times', { n: td.targetCount || 1 }) : '',
+    resting && td.frequency === 'count' ? t('quest.times', { n: td.targetCount || 1 }) : resting && td.stepGoal ? t('quest.steps', { n: commas(td.stepGoal) }) : '',
     (td.weekdays ?? []).map((d) => copyText(weekdayLabels[d])).join(' '),
     !resting && trialTimes?.get(td.id) ? <span data-testid="todo-trials">{t('quest.tried', { n: trialTimes.get(td.id)! })}</span> : '',
   ].filter(Boolean);
   const again = (td: Todo) => addTodo({
     title: td.title, attribute: td.attribute, points: td.points, extraBoosts: td.extraBoosts, frequency: td.frequency, repeatDaily: td.repeatDaily,
-    isLongTerm: td.isLongTerm, targetCount: td.targetCount, weekdays: td.weekdays, important: td.important, isActive: true,
+    isLongTerm: td.isLongTerm, targetCount: td.targetCount, stepGoal: td.stepGoal, weekdays: td.weekdays, important: td.important, isActive: true,
   });
   const revive = (td: Todo) => updateTodo(td.id, { isActive: true, archivedAt: undefined });
+
+  /** 是不是今天做完的。长期任务的进度是累计的、做满了一直是满的：要看完成那天 */
+  const doneToday = (td: Todo) => progressOf(td.id).isComplete && (!td.isLongTerm || (!!td.completedAt && toLocalDateKey(new Date(td.completedAt)) === todayDateKey));
 
   /** 菜单里有什么。约定 / 作战的待办跟着约定 / 作战走，不能手动归档，结束了才给删 */
   const menuOf = (td: Todo): ActionSheetAction[] => {
@@ -231,16 +237,16 @@ export const TodosView = () => {
     if (!td.isActive && td.completedAt) {
       // 当天的「恢复」就是撤销：连点数、历史记录、打卡一起退回；作战已经达成的那条不能再撤
       return [
-        ...(progressOf(td.id).isComplete
-          ? opAchieved(td) ? [] : [{ label: copyText('撤销今天的完成（点数和记录一起退回）'), icon: <RestoreIcon />, onClick: () => void undoTodayTodoCompletion(td.id) }]
-          : [{ label: copyText('照这样再建一条'), icon: <AgainIcon />, onClick: () => void again(td) }]),
+        ...(doneToday(td)
+          ? opAchieved(td) ? [] : [{ label: copyText('撤销今日完成（同时回退点数和记录）'), icon: <RestoreIcon />, onClick: () => void undoTodayTodoCompletion(td.id) }]
+          : [{ label: copyText('按此配置新建任务'), icon: <AgainIcon />, onClick: () => void again(td) }]),
         ...drop,
       ];
     }
     if (!td.isActive) {
       return [
         ...(linked ? [] : [
-          { label: copyText('恢复（重新开始算）'), icon: <RestoreIcon />, onClick: () => void revive(td) },
+          { label: copyText('恢复（重置为未完成）'), icon: <RestoreIcon />, onClick: () => void revive(td) },
           { label: copyText('编辑'), icon: <EditIcon />, onClick: () => openEdit(td.id) },
         ]),
         ...drop,
@@ -312,7 +318,7 @@ export const TodosView = () => {
                       if (td.isBigDeal) return <BigDealHomeCard key={td.id} todo={td} onOpen={() => setDealPanelId(td.id)} onMenu={() => setMenuTodoId(td.id)} trials={trialTimes?.get(td.id)} />;
                       const p = progressOf(td.id);
                       return rowOf(td, i, {
-                        state: p.isComplete ? 'done' : td.id === nextId ? 'next' : 'open', count: p.count, target: p.target, drawn: td.fateDrawnDate === todayDateKey, notes: notesOf(td),
+                        state: p.isComplete ? 'done' : td.id === nextId ? 'next' : 'open', count: p.count, target: p.target, ...stepLook(td, p, steps), drawn: td.fateDrawnDate === todayDateKey, notes: notesOf(td),
                         tags: <><TrialLiveTag todoId={td.id} /><PactTodoTag todo={td} /><OrgOpTodoTag todo={td} /><DeadlineTag todo={td} done={p.isComplete} /></>,
                       });
                     })}
@@ -337,14 +343,14 @@ export const TodosView = () => {
               }))}
               {completedArchivedTodos.length > 0 && <QuestCap key="done">{t('quest.done')}</QuestCap>}
               {shownDone.map((td, i) => {
-                const today = progressOf(td.id).isComplete;
+                const today = doneToday(td);
                 return rowOf(td, i, {
                   state: 'done', notes: notesOf(td, true), lead: today ? t('quest.done.today') : td.completedAt ? t('quest.done.at', { date: dayText(new Date(td.completedAt)) }) : undefined,
                   // 「这条当年是一件大事」和「这是普通待办」要一眼分得出（PRD_V2.6 §2.3）
                   tags: <>{td.isBigDeal && <TagShell tone="plain" seed={9}>BIG DEAL</TagShell>}{td.wishId && <TagShell tone="plain" seed={11}>{t('quest.wish')}</TagShell>}</>,
                   side: today
                     ? opAchieved(td) ? undefined : <QuestAct label="撤销今日完成（同时回退点数和记录）" onClick={() => void undoTodayTodoCompletion(td.id)}><RestoreIcon /></QuestAct>
-                    : <QuestAct label="照这样再建一条" onClick={() => void again(td)}><AgainIcon /></QuestAct>,
+                    : <QuestAct label="按此配置新建任务" onClick={() => void again(td)}><AgainIcon /></QuestAct>,
                 });
               })}
               {completedArchivedTodos.length > 5 && <QuestCap key="more" open={expandCompleted} onTap={() => setExpandCompleted((v) => !v)}>{expandCompleted ? t('quest.less') : t('quest.more', { n: completedArchivedTodos.length })}</QuestCap>}

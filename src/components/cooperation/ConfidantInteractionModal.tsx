@@ -43,10 +43,10 @@ const SyncToLog = ({ on, onToggle, attr, onAttr, points, onPoints, names }: {
   on: boolean; onToggle: (v: boolean) => void; attr: AttributeId | null; onAttr: (a: AttributeId | null) => void; points: number; onPoints: (n: number) => void; names: AttributeNames;
 }) => (
   <>
-    <CheckRow checked={on} onChange={onToggle} title="同步到「记录」（带「同伴」标签）" hint="会在记录列表里生成一条专属条目，还可以把这次相处换成某一属性的加点（最多 +3）。" />
+    <CheckRow checked={on} onChange={onToggle} title="同步到「记录」（带「同伴」标签）" hint="会在记录列表里生成一条专属条目；可选择将这次相处经验换算为某一属性的加点（最多 +3）。" />
     {on && (
-      <Field label="加到哪个属性（可不选）" group>
-        <Chips items={ATTR_ORDER.map(id => ({ value: id, label: names[id] ?? id }))} value={attr ? [attr] : []} onPick={id => onAttr(attr === id ? null : id)} label="加到哪个属性" />
+      <Field label="选择加点属性（可不选）" group>
+        <Chips items={ATTR_ORDER.map(id => ({ value: id, label: names[id] ?? id }))} value={attr ? [attr] : []} onPick={id => onAttr(attr === id ? null : id)} label="选择加点属性" />
         {attr && (
           <div className="mt-2.5 flex items-center justify-between gap-3">
             <span className="min-w-0 truncate text-sm font-bold text-gray-700 dark:text-gray-200">{names[attr] ?? attr} 加点</span>
@@ -104,7 +104,7 @@ export function ConfidantInteractionModal({ isOpen, onClose, confidant }: Props)
 
   const handleEval = async () => {
     if (!description.trim() || description.trim().length < 4) {
-      setErr('请再多描述一点，星象才能照见');
+      setErr('请再多描述一点，星象才能洞悉');
       return;
     }
     setErr(null);
@@ -201,7 +201,7 @@ export function ConfidantInteractionModal({ isOpen, onClose, confidant }: Props)
                 {alreadyToday && <p className="vf-group text-sm leading-relaxed text-gray-700 dark:text-gray-200">今天已经记录过和 Ta 的互动了。同一天反复加点容易失真，明天再来吧。</p>}
                 {/* 在线同伴 + 未登录 → AI 走不起来；明确告诉用户 */}
                 {confidant.source === 'online' && !cloudUser && (
-                  <p className="vf-group text-sm leading-relaxed text-gray-700 dark:text-gray-200">这是一位在线同伴，登录云端后 AI 才能读懂你们之间的互动。现在会用通用模板记录。</p>
+                  <p className="vf-group text-sm leading-relaxed text-gray-700 dark:text-gray-200">这是一位在线同伴 —— 需要登录云端后才能让 AI 读懂你们之间的互动。当前会退回到通用模板记录，不会调 AI。</p>
                 )}
                 <Field label="今天和 Ta 做了什么？发生了什么？" hint={`${description.length} / 400`}>
                   <textarea

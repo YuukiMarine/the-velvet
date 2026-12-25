@@ -20,6 +20,7 @@ import { useTideCard, useTrialEntry, useTrialLive } from '@/components/trial/tri
 import { TAROT_BY_ID } from '@/constants/tarot';
 import { copyText, t, useCopyVersion } from '@/i18n/core';
 import { toLocalDateKey, useAppStore } from '@/store';
+import { byClause } from '@/ui/byClause';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { useNow, useShadowTime } from '@/utils/dayTime';
 import { triggerNavFeedback } from '@/utils/feedback';
@@ -102,7 +103,7 @@ const RitualCard = ({ r }: { r: Ritual }) => {
       <span aria-hidden className="rt-art">{r.art}</span>
       <span aria-hidden className="rt-word">{channel === 'p5' ? <Ransom text={r.word} seed={r.id} /> : <b style={{ fontSize: roomFor(r.word, channel === 'p3' ? 0.7 : 0.68) }}>{r.word}</b>}</span>
       <span className="rt-name"><b style={{ '--fs': fitPx(r.title, 176, 17) } as CSSProperties}>{r.title}</b></span>
-      <span className="rt-sub"><span>{r.sub}</span>{r.tag && <em>{r.tag}</em>}</span>
+      <span className="rt-sub"><span>{byClause(r.sub, 15)}</span>{r.tag && <em>{r.tag}</em>}</span>
     </Tag>
   );
 };

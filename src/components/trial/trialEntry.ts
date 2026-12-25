@@ -29,9 +29,8 @@ export const useTrialEntry = (): { title: string; sub: string; count: number; on
 
   if (tides.length > 0) {
     // 一场最多记三项：逆流里的不止三项时，先带上前三项
-    const many = tides.length > TRIAL_ATTR_MAX;
-    const who = many ? t('home.ritual.trial.items', { n: tides.length }) : attrText(names, tides);
-    const sub = tides.length > 1 ? t('home.ritual.trial.many', { who, what: many ? t('home.ritual.trial.items', { n: TRIAL_ATTR_MAX }) : '' }) : t('home.ritual.trial.one', { who });
+    const sub = tides.length > TRIAL_ATTR_MAX ? t('home.ritual.trial.lots', { n: tides.length, max: TRIAL_ATTR_MAX })
+      : t(tides.length > 1 ? 'home.ritual.trial.many' : 'home.ritual.trial.one', { who: attrText(names, tides) });
     return { title, sub, count, onClick: () => openTrialWith(splitAttrs(tides)) };
   }
   const sub = totals.sessions > 0 ? t('home.ritual.trial.today', { time: fmtMinutes(totals.minutes), n: totals.passed }) : t('home.ritual.trial.sub');
@@ -52,7 +51,7 @@ export function useTideCard(warnings: readonly AttributeId[]): { cta: string; su
   }
   return {
     cta: '开一场试炼顶回去',
-    sub: `${warnings.map((id) => names[id]).join('、')} 已连续3日无增长，明日将${warnings.length > 1 ? '各' : ''}扣减 1 点`,
+    sub: `${warnings.map((id) => names[id]).join('、')} 3 天没长了，明天${warnings.length > 1 ? '各' : '要'}扣 1 点`,
     ...(enabled ? { onClick: () => openTrialWith(splitAttrs(warnings)) } : {}),
   };
 }

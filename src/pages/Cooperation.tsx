@@ -61,7 +61,7 @@ const lsSetFlag = (key: string): void => {
 
 export function Cooperation() {
   const channel = useUiChannel(), bold = useBoldness();
-  const { confidants, counselArchives, getCounselCooldown, hasActiveCounsel, bumpConfidantIntimacy, updateConfidant, battleState, saveBattleState, settings, updateSettings } = useAppStore(useShallow(s => ({ confidants: s.confidants, counselArchives: s.counselArchives, getCounselCooldown: s.getCounselCooldown, hasActiveCounsel: s.hasActiveCounsel, bumpConfidantIntimacy: s.bumpConfidantIntimacy, updateConfidant: s.updateConfidant, battleState: s.battleState, saveBattleState: s.saveBattleState, settings: s.settings, updateSettings: s.updateSettings })));
+  const { confidants, counselArchives, getCounselCooldown, hasActiveCounsel, bumpConfidantIntimacy, updateConfidant, battleState, patchBattleState, settings, updateSettings } = useAppStore(useShallow(s => ({ confidants: s.confidants, counselArchives: s.counselArchives, getCounselCooldown: s.getCounselCooldown, hasActiveCounsel: s.hasActiveCounsel, bumpConfidantIntimacy: s.bumpConfidantIntimacy, updateConfidant: s.updateConfidant, battleState: s.battleState, patchBattleState: s.patchBattleState, settings: s.settings, updateSettings: s.updateSettings })));
   // P9 专辑墙：视图偏好持久记忆（PRD §5.3），默认墙
   const viewMode = settings.confidantViewMode ?? 'wall';
   const cloudUser = useCloudStore(s => s.cloudUser);
@@ -209,11 +209,7 @@ export function Cooperation() {
       if (battleState) {
         const senderGrant = 2 + (reciprocal ? 1 : 0);
         try {
-          await saveBattleState({
-            ...battleState,
-            sp: battleState.sp + senderGrant,
-            totalSpEarned: battleState.totalSpEarned + senderGrant,
-          });
+          await patchBattleState(bs => ({ sp: bs.sp + senderGrant, totalSpEarned: bs.totalSpEarned + senderGrant }));
         } catch (err) {
           console.warn('[cooperation] award sender prayer SP failed', err);
         }

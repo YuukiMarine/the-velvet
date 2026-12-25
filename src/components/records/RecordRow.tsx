@@ -67,7 +67,7 @@ export const RecordRow = ({ a, i, fresh = false, stepsOf, onMenu, onImage }: {
     <QuestRow
       i={i} full title={recordTextOf(a)} attr={main?.[0]} name={main ? names[main[0]] : kind ? kindShort(kind) : t('record.word')} points={main?.[1]}
       glyph={kind && (kind !== 'todo' || !main) ? <RecordGlyph kind={kind} /> : main ? undefined : <RecordGlyph kind="note" />}
-      state={fresh ? 'next' : 'open'} stamp={t('record.new')} star={a.important} tail={{ big: clockOf(new Date(a.date)) }} tags={a.backfilled && <TagShell tone="plain">{'补记'}</TagShell>}
+      state={fresh ? 'next' : 'open'} stamp={t('record.new')} star={a.important} tail={{ big: clockOf(new Date(a.date)) }} tags={a.fromHealth && kind !== 'todo' ? <TagShell tone="plain">{'手机记的'}</TagShell> : a.backfilled && !a.fromHealth && <TagShell tone="plain">{'补记'}</TagShell>}
       notes={notes} onTap={onMenu} onHold={onMenu}
       foot={images.length || deal ? <>{deal && <Steps steps={stepsOf(deal)} />}{images.length > 0 && <Thumbs images={images} onOpen={onImage} />}</> : undefined}
     />

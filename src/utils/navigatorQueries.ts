@@ -12,6 +12,7 @@ import { BUILTIN_NAVIGATOR_PRESETS } from '@/constants/navigatorPresets';
 import { sumExpense } from '@/utils/ledgerMath';
 import { ledgerSummaryLines, type LedgerBudgetFact } from '@/utils/navigatorLedger';
 import { dayLabelCN, daysBetween, relativeDayCN, shiftKey } from '@/utils/navigatorClock';
+import { forAI } from '@/utils/healthBorn';
 import { isMetaMemo, memoVisibleTo } from '@/utils/navigatorMemoryScope';
 import { isPromise } from '@/utils/navigatorPromise';
 import type { NavigatorMemo } from '@/types';
@@ -204,7 +205,7 @@ export function memorySearchLines(memos: readonly MemoSearchRow[], terms: string
 // ── 各查询 ──
 
 function qActivities(days: number, keyword: string | undefined, todayKey: string): string {
-  const s = useAppStore.getState();
+  const s = forAI(useAppStore.getState());
   const since = shiftKey(todayKey, -Math.min(30, Math.max(1, days)));
   const rows = s.activities
     .filter((a) => activityDay(a) >= since && activityDay(a) < todayKey)
@@ -257,7 +258,7 @@ function qCountdowns(todayKey: string): string {
 }
 
 function qTodo(todoId: string, todayKey: string): string {
-  const s = useAppStore.getState();
+  const s = forAI(useAppStore.getState());
   const t = s.todos.find((x) => x.id === todoId);
   if (!t) return '【没有这条任务】';
   const c = completionDays(t.id, 30, todayKey);

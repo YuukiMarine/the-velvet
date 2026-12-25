@@ -88,7 +88,7 @@ export const UnlockP5 = ({ shout, heading, name, lines, meter, card, pin }: Scen
           <g clipPath={`url(#e${id})`}>
             <rect x="-1500" y="-900" width="3400" height="2700" fill={`url(#w${id})`} /><rect x="-1500" y="-900" width="3400" height="2700" fill={`url(#a${id})`} opacity=".42" />
             <circle cx="195" cy="352" r="172" fill="var(--p5-red, #c00008)" /><circle cx="195" cy="352" r="172" fill={`url(#c${id})`} opacity=".6" /><circle cx="195" cy="352" r="172" fill="none" stroke="#000" strokeWidth="15" /><circle cx="195" cy="352" r="118" fill="none" stroke="var(--p5-red-lit, #e4001b)" strokeWidth="16" strokeDasharray="5 9" />
-            <circle className="ch5-slit" cx="195" cy="352" r="76" fill="#000" /><path d="M163 219c10-15 24-24 41-27-7 17-18 28-35 38Z" fill="#fff" />
+            <circle className="ch5-slit" cx="195" cy="352" r="76" fill="#000" /><path d="M88.500 249A148 148 0 0 1 164 207.500C169 209 170 216 165 220A134 134 0 0 0 99 257C93 259 87 255 88.500 249Z" fill="#fff" /><circle cx="186" cy="212" r="7" fill="#fff" />
           </g>
           <path d="M-190 372C-60 190 60 128 195 128s260 66 390 244" fill="none" stroke="#000" strokeWidth="30" /><path d="M-190 372C-70 520 60 580 195 580S470 520 585 372" fill="none" stroke="#000" strokeWidth="14" />
         </g>}

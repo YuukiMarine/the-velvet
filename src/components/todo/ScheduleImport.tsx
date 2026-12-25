@@ -27,7 +27,7 @@ export const ScheduleShot = ({ onItems }: { onItems: (items: ScheduleIntakeItem[
     setBusy(true); setError('');
     try {
       const items = await extractScheduleFromImage(await downscaleDataUrl(await readAsDataUrl(f)), settings);
-      if (items.length) onItems(items); else setError('这张图里没读出可导入的条目，换一张更清晰、更正的试试');
+      if (items.length) onItems(items); else setError('这张图里没读出可导入的条目——换一张更清晰/更正的试试');
     } catch (e) {
       setError(e instanceof Error ? e.message : '解析失败，稍后再试');
     } finally { setBusy(false); }
@@ -35,7 +35,7 @@ export const ScheduleShot = ({ onItems }: { onItems: (items: ScheduleIntakeItem[
   return (
     <div>
       <input ref={file} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f); }} />
-      <AltButton className="w-full" disabled={busy} onClick={() => file.current?.click()}><CameraIcon className="h-5 w-5" /><span>{busy ? '正在读取课表…' : '拍一张课表，一次导入一批'}</span></AltButton>
+      <AltButton className="w-full" disabled={busy} onClick={() => file.current?.click()}><CameraIcon className="h-5 w-5" /><span>{busy ? '正在读取课表…' : '拍一张课表 / 日程表，一次导入一批'}</span></AltButton>
       <FormError>{error}</FormError>
     </div>
   );
@@ -59,10 +59,10 @@ export const ScheduleSheet = ({ items, onClose }: { items: ScheduleIntakeItem[] 
     } finally { setBusy(false); }
   };
   return (
-    <SheetModal isOpen={!!items} onClose={onClose} busy={busy} title="导入课表" footer={<SheetActions ok={`导入 ${picked.length} 项`} disabled={!picked.length} busy={busy} onOk={() => void save()} onCancel={onClose} />}>
+    <SheetModal isOpen={!!items} onClose={onClose} busy={busy} title="课表导入 · 确认" footer={<SheetActions ok={`导入 ${picked.length} 项`} disabled={!picked.length} busy={busy} onOk={() => void save()} onCancel={onClose} />}>
       <div className="space-y-5">
-        <Field label="统一归入哪项属性" group><Chips cols={5} label="属性" value={attr} onPick={setAttr} items={(Object.keys(names) as AttributeId[]).map((k) => ({ value: k, label: names[k] }))} /></Field>
-        <Field label="读出来的条目" hint="带星期的建成按周重复，没有星期的建成每日；点数先按 +1 算，导入以后可以逐条改" group>
+        <Field label="统一归入" group><Chips cols={5} label="属性" value={attr} onPick={setAttr} items={(Object.keys(names) as AttributeId[]).map((k) => ({ value: k, label: names[k] }))} /></Field>
+        <Field label="读出来的条目" hint="带星期的条目会建成按周重复的任务，没有星期信息的建成每日任务；点数默认 +1，导入后可逐条编辑。" group>
           <div className="space-y-2">
             {list.map((it, i) => (
               <CheckRow key={i} checked={!off.has(i)} title={it.title} hint={[it.weekdays.length ? it.weekdays.map((d) => copyText(WEEKDAYS[d])).join(' ') : copyText('每日'), it.time].filter(Boolean).join(' · ')}

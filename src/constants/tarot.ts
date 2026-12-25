@@ -160,7 +160,7 @@ const RAW_MAJOR: RawTarotCard[] = copyTable([
     },
     reversed: {
       keywords: ['打破常规', '个人信念', '反叛'],
-      meaning: '不再照规矩走，凭自己的信念行事——自由了，也可能失了准绳。',
+      meaning: '不想照老规矩来了，要走自己的路，分寸得自己拿。',
     },
     advice: {
       upright: '去读一本公认的经典，别老看最新的。',
@@ -177,7 +177,7 @@ const RAW_MAJOR: RawTarotCard[] = copyTable([
     },
     reversed: {
       keywords: ['犹豫', '价值冲突', '错位'],
-      meaning: '想要的和该要的在拉扯，别急着下结论。',
+      meaning: '想要的和该要的对不上，两头都舍不得。',
     },
     advice: {
       upright: '今天做的选择，和"你是谁"有关，慎重。',
@@ -211,7 +211,7 @@ const RAW_MAJOR: RawTarotCard[] = copyTable([
     },
     reversed: {
       keywords: ['自我怀疑', '情绪失控', '软弱'],
-      meaning: '力气没有用错，只是今天暂时找不到它。',
+      meaning: '底气不太够，一点小事就压不住火。',
     },
     advice: {
       upright: '面对让你想发火的事，先深呼吸三次。',
@@ -224,11 +224,11 @@ const RAW_MAJOR: RawTarotCard[] = copyTable([
     name: '隐士', nameEn: 'The Hermit',
     upright: {
       keywords: ['独处', '内省', '真知', '灯塔'],
-      meaning: '你需要一个人待一会，灯才能亮。',
+      meaning: '一个人提着灯走，想清楚了再回来。',
     },
     reversed: {
       keywords: ['孤立', '回避', '过度自我封闭'],
-      meaning: '独处成了逃避，回来的时候到了。',
+      meaning: '独处成了逃避，是时候归来了。',
     },
     advice: {
       upright: '今天少开会，多一个人走路。',
@@ -279,7 +279,7 @@ const RAW_MAJOR: RawTarotCard[] = copyTable([
     },
     reversed: {
       keywords: ['僵住', '无意义的等待', '自我牺牲'],
-      meaning: '你不是在沉淀，你是在拖。',
+      meaning: '等了很久也没等来什么，白耗着。',
     },
     advice: {
       upright: '今天允许自己什么都不做，观察就好。',
@@ -347,7 +347,7 @@ const RAW_MAJOR: RawTarotCard[] = copyTable([
     },
     reversed: {
       keywords: ['延迟的崩溃', '警告', '避免'],
-      meaning: '你正在撑一个早该放下的东西，能撑多久？',
+      meaning: '早晚要塌的，现在还硬撑着。',
     },
     advice: {
       upright: '今天若有意外，别反抗，看看它露出来的是什么真相。',
@@ -360,7 +360,7 @@ const RAW_MAJOR: RawTarotCard[] = copyTable([
     name: '星星', nameEn: 'The Star',
     upright: {
       keywords: ['希望', '疗愈', '指引', '灵感'],
-      meaning: '经历了塔之后，星光是温柔的承诺。',
+      meaning: '最难的一段过去了，星光是温柔的承诺。',
     },
     reversed: {
       keywords: ['失望', '信念丢失', '焦虑'],
@@ -472,72 +472,72 @@ interface MinorData {
 // Wands — 权杖（火/胆量：激情、行动、冲突）
 const WANDS: MinorData[] = copyTable([
   { number: 1,  upKw: ['灵感', '火花', '起点'],      upMean: '一团全新的火在你手心燃起。', rvKw: ['拖延', '熄火'],       rvMean: '想做的事还没开始就被浇了冷水。' },
-  { number: 2,  upKw: ['规划', '远眺'],              upMean: '站在高处看清下一步去哪。',   rvKw: ['犹豫', '范围不清'],   rvMean: '想要的太多，具体的一步迈不出。' },
-  { number: 3,  upKw: ['扩张', '等船'],              upMean: '你撒出去的已经在回来的路上。', rvKw: ['延迟', '受阻'],       rvMean: '船没回来，但其实还没到时间。' },
+  { number: 2,  upKw: ['规划', '远眺'],              upMean: '站在高处看清下一步去哪。', rvKw: ['犹豫', '范围不清'],   rvMean: '想要的太多，具体的一步迈不出。' },
+  { number: 3,  upKw: ['扩张', '等船'],              upMean: '你撒出去的已经在回来的路上。', rvKw: ['延迟', '受阻'],       rvMean: '船晚点了，再等等。' },
   { number: 4,  upKw: ['庆贺', '归属'],              upMean: '一个小阶段完成，值得庆祝。', rvKw: ['松懈', '根基动摇'],   rvMean: '庆祝来得太早，根基还需巩固。' },
   { number: 5,  upKw: ['冲突', '较劲'],              upMean: '摩擦带来的是进步，不是敌意。', rvKw: ['内耗', '避免冲突'],   rvMean: '假装没事反而让问题长大。' },
-  { number: 6,  upKw: ['凯旋', '被认可'],            upMean: '这一次你确实赢了，收下。',   rvKw: ['虚名', '落差'],       rvMean: '掌声响了却没带来满足。' },
-  { number: 7,  upKw: ['防守', '坚守'],              upMean: '守住自己的位置，别被吓退。', rvKw: ['退缩', '放弃阵地'],   rvMean: '还没被攻破就先退了。' },
-  { number: 8,  upKw: ['加速', '讯息涌来'],          upMean: '消息、机会、变化一次到位。', rvKw: ['延误', '受阻'],       rvMean: '消息迟迟不来，事情推不动；急也没用，等它到。' },
-  { number: 9,  upKw: ['疲惫的坚持', '最后一关'],    upMean: '离完成只差一步，别现在倒。', rvKw: ['透支', '偏执防御'],   rvMean: '撑着但代价是身心俱疲。' },
-  { number: 10, upKw: ['重担', '接近终点'],          upMean: '肩上压了很多，但你已经快到了。', rvKw: ['压垮', '不愿放下'], rvMean: '其实可以放下一些，是你不肯。' },
-  { number: 11, upKw: ['好奇', '新消息'],            upMean: '一股少年气的热情想出发。',   rvKw: ['浮躁', '空口承诺'],   rvMean: '兴致来得快去得快。' },
-  { number: 12, upKw: ['行动派', '冲刺'],            upMean: '不等想清楚就先上阵。',       rvKw: ['鲁莽', '半途而废'],   rvMean: '冲出去之后发现方向不对。' },
-  { number: 13, upKw: ['热情的领袖', '自信'],        upMean: '你是人群中那团发光的火。',   rvKw: ['独断', '虚荣'],       rvMean: '光太强反而让旁边的人不敢靠近。' },
+  { number: 6,  upKw: ['凯旋', '被认可'],            upMean: '这一次确实赢了。', rvKw: ['虚名', '落差'],       rvMean: '掌声有了，自己倒没觉得多高兴。' },
+  { number: 7,  upKw: ['防守', '坚守'],              upMean: '守住自己的位置，别被吓退。', rvKw: ['退缩', '放弃阵地'],   rvMean: '还没被攻破就先退后了。' },
+  { number: 8,  upKw: ['加速', '讯息涌来'],          upMean: '消息、机会、变化一次到位。', rvKw: ['延误', '受阻'],       rvMean: '该来的消息还没来，急也没用。' },
+  { number: 9,  upKw: ['疲惫的坚持', '最后一关'],    upMean: '离完成只差一步，别现在倒下。', rvKw: ['透支', '偏执防御'],   rvMean: '撑着但代价是身心俱疲。' },
+  { number: 10, upKw: ['重担', '接近终点'],          upMean: '扛得太多，好在快到了。', rvKw: ['压垮', '不愿放下'], rvMean: '其实可以放下一些，是你不肯。' },
+  { number: 11, upKw: ['好奇', '新消息'],            upMean: '怀揣着少年心气与热忱，想要出发。', rvKw: ['浮躁', '空口承诺'],   rvMean: '兴致来得快去得快。' },
+  { number: 12, upKw: ['行动派', '冲刺'],            upMean: '不等想清楚就先上阵。', rvKw: ['鲁莽', '半途而废'],   rvMean: '冲出去之后发现方向不对。' },
+  { number: 13, upKw: ['热情的领袖', '自信'],        upMean: '你是人群中那团发光的火。', rvKw: ['独断', '虚荣'],       rvMean: '光太强反而让旁边的人不敢靠近。' },
   { number: 14, upKw: ['远见', '愿景'],              upMean: '你已看到很远，带着别人一起走。', rvKw: ['专横', '急躁'],     rvMean: '看得远但等不了他人。' },
 ]);
 
 // Cups — 圣杯（水/温柔：情感、关系、直觉）
 const CUPS: MinorData[] = copyTable([
   { number: 1,  upKw: ['情感萌芽', '新关系'],         upMean: '一份新情感或创造正在涌出。', rvKw: ['情感堵塞', '错失'],    rvMean: '杯子满了但没人举起它。' },
-  { number: 2,  upKw: ['连结', '相互'],               upMean: '对等的两方互相给予。',       rvKw: ['失衡', '误解'],        rvMean: '一方给得多，一方没接住。' },
-  { number: 3,  upKw: ['共庆', '朋友'],               upMean: '和值得的人一起高兴。',       rvKw: ['社交疲惫', '闹翻'],    rvMean: '热闹背后有疲惫或裂缝。' },
-  { number: 4,  upKw: ['倦怠', '熟视无睹'],           upMean: '你拥有的你不再看见了。',     rvKw: ['觉察', '接受新物'],    rvMean: '一只新的杯子被你注意到了。' },
-  { number: 5,  upKw: ['失落', '悔'],                 upMean: '杯子翻了三只，还有两只没翻。', rvKw: ['走出悲伤', '复原'],    rvMean: '伤口在结痂，允许它慢。' },
-  { number: 6,  upKw: ['怀旧', '童真'],               upMean: '过去的美好可以温暖此刻。',   rvKw: ['过度回望', '停滞童年'], rvMean: '活在回忆里会错过此刻。' },
-  { number: 7,  upKw: ['选择过多', '幻象'],           upMean: '面前七只杯子，一只是真的。', rvKw: ['看清', '筛选'],        rvMean: '终于挑出了真的那个。' },
+  { number: 2,  upKw: ['连结', '相互'],               upMean: '对等的两方互相给予。', rvKw: ['失衡', '误解'],        rvMean: '一方给得多，一方没收到。' },
+  { number: 3,  upKw: ['共庆', '朋友'],               upMean: '和值得的人一起高兴。', rvKw: ['社交疲惫', '闹翻'],    rvMean: '热闹背后有疲惫或裂缝。' },
+  { number: 4,  upKw: ['倦怠', '熟视无睹'],           upMean: '没能看到自己本来拥有的。', rvKw: ['觉察', '接受新物'],    rvMean: '一只新的杯子被你注意到了。' },
+  { number: 5,  upKw: ['失落', '悔'],                 upMean: '杯子翻了三只，还有两只没翻。', rvKw: ['走出悲伤', '复原'],    rvMean: '没那么难过了，慢慢在好。' },
+  { number: 6,  upKw: ['怀旧', '童真'],               upMean: '过去的美好可以温暖此刻。', rvKw: ['过度回望', '停滞童年'], rvMean: '活在回忆里会错过此刻。' },
+  { number: 7,  upKw: ['选择过多', '幻象'],           upMean: '七个杯子看着都好，只有一个是真的。', rvKw: ['看清', '筛选'],        rvMean: '终于挑出了真的那个。' },
   { number: 8,  upKw: ['离开', '追寻'],               upMean: '主动放下，走向更深的意义。', rvKw: ['不甘心', '回头'],      rvMean: '身体走了，心还没走。' },
   { number: 9,  upKw: ['心满', '愿成'],               upMean: '想要的到手了，享受这一刻。', rvKw: ['空满', '只是表面'],    rvMean: '得到了但不如想象中满足。' },
-  { number: 10, upKw: ['家与圆满', '情感归属'],       upMean: '最柔软的那种幸福。',         rvKw: ['家庭失和', '表面和谐'], rvMean: '该有的都在，裂缝藏在内部。' },
-  { number: 11, upKw: ['梦想家', '感性信使'],         upMean: '一个温柔的开始。',           rvKw: ['情绪化', '不成熟'],    rvMean: '心意很纯但撑不起承诺。' },
+  { number: 10, upKw: ['家与圆满', '情感归属'],       upMean: '最柔软的那种幸福。', rvKw: ['家庭失和', '表面和谐'], rvMean: '该有的都在，裂缝藏在内部。' },
+  { number: 11, upKw: ['梦想家', '感性信使'],         upMean: '一个温柔的开始。', rvKw: ['情绪化', '不成熟'],    rvMean: '心意很纯但撑不起承诺。' },
   { number: 12, upKw: ['浪漫', '追求'],               upMean: '带着真心去追一件事/一个人。', rvKw: ['空想', '不切实'],      rvMean: '只说不做的骑士。' },
-  { number: 13, upKw: ['共情', '成熟关怀'],           upMean: '你温柔但不失自己。',         rvKw: ['情绪操控', '耗尽'],    rvMean: '付出太多，反被拖垮。' },
+  { number: 13, upKw: ['共情', '成熟关怀'],           upMean: '听得懂别人的难处，自己也站得稳。', rvKw: ['情绪操控', '耗尽'],    rvMean: '付出太多，反被拖垮。' },
   { number: 14, upKw: ['心智的掌控', '情感的王'],     upMean: '既温柔又有边界，不被情绪推走。', rvKw: ['喜怒无常', '情绪操控'], rvMean: '情绪失了缰，要么翻脸，要么拿感情拿捏人。' },
 ]);
 
 // Swords — 宝剑（风/知识：思考、冲突、真理）
 const SWORDS: MinorData[] = copyTable([
   { number: 1,  upKw: ['清晰', '洞见'],               upMean: '一把新的剑出鞘，看清楚了。', rvKw: ['混乱', '犹豫'],        rvMean: '想法很多但没有一把是锋利的。' },
-  { number: 2,  upKw: ['僵局', '蒙眼选择'],           upMean: '你选择不看，以维持平衡。',   rvKw: ['犹豫不决', '信息过载'], rvMean: '两边都不敢放，越想越乱，僵局比你以为的更深。' },
-  { number: 3,  upKw: ['心碎', '痛的真相'],           upMean: '疼，但是清醒。',             rvKw: ['复原', '释怀'],        rvMean: '剑还在但已不深入。' },
-  { number: 4,  upKw: ['休整', '暂停'],               upMean: '剑放下，躺平蓄力。',         rvKw: ['重返战场', '疲累回流'], rvMean: '休息不够就重新上。' },
-  { number: 5,  upKw: ['惨胜', '得不偿失'],           upMean: '你赢了但代价太大。',         rvKw: ['放下争执', '愿意和解'], rvMean: '不值得的仗你终于不打了。' },
-  { number: 6,  upKw: ['过渡', '平静驶离'],           upMean: '从风暴中划向平静的水域。',   rvKw: ['难以离开', '滞留'],    rvMean: '想走但脚还黏在岸上。' },
-  { number: 7,  upKw: ['策略', '取巧'],               upMean: '聪明但要小心近乎不诚。',     rvKw: ['被识破', '坦白'],      rvMean: '把偷偷做的事放回桌面。' },
-  { number: 8,  upKw: ['自我束缚', '作茧'],           upMean: '绑住你的结是自己打的。',     rvKw: ['解开绳索', '自由'],    rvMean: '往前走一步就发现绑不住你。' },
-  { number: 9,  upKw: ['焦虑', '夜半噩梦'],           upMean: '担忧大过实际。',             rvKw: ['清晨', '看清噩梦'],    rvMean: '噩梦醒来发现没有那么糟。' },
+  { number: 2,  upKw: ['僵局', '蒙眼选择'],           upMean: '你选择不看，以维持平衡。', rvKw: ['犹豫不决', '信息过载'], rvMean: '两边都不敢放弃，越想越乱。' },
+  { number: 3,  upKw: ['心碎', '痛的真相'],           upMean: '听到一句实话，挺伤人的。', rvKw: ['复原', '释怀'],        rvMean: '剑还在但已不深入。' },
+  { number: 4,  upKw: ['休整', '暂停'],               upMean: '剑放下，躺平蓄力。', rvKw: ['重返战场', '疲累回流'], rvMean: '没歇够就又回去了。' },
+  { number: 5,  upKw: ['惨胜', '得不偿失'],           upMean: '你赢了但代价太大。', rvKw: ['放下争执', '愿意和解'], rvMean: '不值得的仗你终于不打了。' },
+  { number: 6,  upKw: ['过渡', '平静驶离'],           upMean: '从风暴中划向平静的水域。', rvKw: ['难以离开', '滞留'],    rvMean: '想走但脚还黏在岸上。' },
+  { number: 7,  upKw: ['策略', '取巧'],               upMean: '聪明但要小心近乎不诚。', rvKw: ['被识破', '坦白'],      rvMean: '把偷偷做的事放回桌面。' },
+  { number: 8,  upKw: ['自我束缚', '作茧'],           upMean: '绑住你的结是自己打的。', rvKw: ['解开绳索', '自由'],    rvMean: '往前走一步就发现绑不住你。' },
+  { number: 9,  upKw: ['焦虑', '夜半噩梦'],           upMean: '担忧大过实际。', rvKw: ['清晨', '看清噩梦'],    rvMean: '噩梦醒来发现没有那么糟。' },
   { number: 10, upKw: ['终局', '最糟的谷底'],         upMean: '已经最坏了，也就只能往上。', rvKw: ['复原开始', '抵岸'],    rvMean: '谷底在身后，阳光来了。' },
-  { number: 11, upKw: ['警觉', '好奇的思辨'],         upMean: '一双不停观察的眼睛。',       rvKw: ['刻薄', '八卦'],        rvMean: '敏锐变刻薄，小心嘴下留人。' },
-  { number: 12, upKw: ['果断', '冲锋'],               upMean: '想到就杀出去。',             rvKw: ['鲁莽', '后果反噬'],    rvMean: '冲得太快会扎到自己。' },
-  { number: 13, upKw: ['理性', '独立判断'],           upMean: '不被情绪带偏的那种清醒。',   rvKw: ['苛刻', '冷酷'],        rvMean: '清醒是武器，但今天对自己也收一点。' },
+  { number: 11, upKw: ['警觉', '好奇的思辨'],         upMean: '一双不停观察的眼睛。', rvKw: ['刻薄', '八卦'],        rvMean: '敏锐变刻薄，小心嘴下留人。' },
+  { number: 12, upKw: ['果断', '冲锋'],               upMean: '想好了就杀出去，谁也拦不住。', rvKw: ['鲁莽', '后果反噬'],    rvMean: '冲得太快会伤到自己。' },
+  { number: 13, upKw: ['理性', '独立判断'],           upMean: '不被情绪带偏的那种清醒。', rvKw: ['苛刻', '冷酷'],        rvMean: '清醒是武器，但别对自己太严苛。' },
   { number: 14, upKw: ['公正', '智者'],               upMean: '让理性为你服务而非奴役你。', rvKw: ['独裁', '傲慢'],        rvMean: '理性过度成了自我神化。' },
 ]);
 
 // Pentacles — 星币（地/灵巧：物质、实际、身体）
 const PENTACLES: MinorData[] = copyTable([
-  { number: 1,  upKw: ['机会落地', '实物开始'],       upMean: '一个实在的机会放到了你手里。', rvKw: ['错失机会', '浪费'],  rvMean: '机会来过，你没接住。' },
+  { number: 1,  upKw: ['机会落地', '实物开始'],       upMean: '一个实在的机会放到了你手里。', rvKw: ['错失机会', '浪费'],  rvMean: '机会来过，没接住。' },
   { number: 2,  upKw: ['平衡两件事', '灵活'],         upMean: '同时处理两件事的节奏感。',   rvKw: ['手忙脚乱', '顾此失彼'], rvMean: '球掉了一个。' },
   { number: 3,  upKw: ['协作', '工艺'],               upMean: '和别人一起把事做扎实。',     rvKw: ['分工不清', '草率'],    rvMean: '细节没对齐，返工警告。' },
-  { number: 4,  upKw: ['守成', '积累'],               upMean: '把已有的先攥紧。',           rvKw: ['挥霍', '松手'],       rvMean: '攥得太死的手忽然松开：要么花光，要么终于肯放。' },
+  { number: 4,  upKw: ['守成', '积累'],               upMean: '把已有的先攥紧。',           rvKw: ['挥霍', '松手'],       rvMean: '攥得太死的手忽然松开：要么花光，要么终于肯放手。' },
   { number: 5,  upKw: ['困境', '物质匮乏'],           upMean: '寒冷之中，记得门是开的。',   rvKw: ['走出寒夜', '求助成功'], rvMean: '抬头就能看见温暖的窗。' },
-  { number: 6,  upKw: ['给予', '公平交换'],           upMean: '给与收都在平衡中流动。',     rvKw: ['不对等', '施舍感'],    rvMean: '施与受变成了控制。' },
-  { number: 7,  upKw: ['耐心', '中段复盘'],           upMean: '种下的还没熟，不必天天挖。', rvKw: ['不耐烦', '重新投入'],  rvMean: '想砍掉重来前先确认不是急躁。' },
-  { number: 8,  upKw: ['专注', '精进'],               upMean: '一锤一锤地打，真的会变强。', rvKw: ['机械重复', '厌倦'],    rvMean: '重复但没有在进步。' },
+  { number: 6,  upKw: ['给予', '公平交换'],           upMean: '付出与回报都在平衡中流动。',     rvKw: ['不对等', '施舍感'],    rvMean: '给是给了，但带着条件。' },
+  { number: 7,  upKw: ['耐心', '中段复盘'],           upMean: '种下去了还没熟，歇一会儿看看。', rvKw: ['不耐烦', '重新投入'],  rvMean: '等得太不耐烦，想重新开始。' },
+  { number: 8,  upKw: ['专注', '精进'],               upMean: '一件一件地做，手会越来越熟。', rvKw: ['机械重复', '厌倦'],    rvMean: '重复但没有在进步。' },
   { number: 9,  upKw: ['独立富足', '自得'],           upMean: '靠自己有了属于自己的花园。', rvKw: ['依附', '虚华'],        rvMean: '表面的丰盛，内里并不自由。' },
-  { number: 10, upKw: ['传承', '长久之财'],           upMean: '不只眼前，也留给后面的人。', rvKw: ['守不住', '家族压力'],  rvMean: '维护长久需要新的智慧。' },
+  { number: 10, upKw: ['传承', '长久之财'],           upMean: '家底足够厚，能留给后面的人。', rvKw: ['守不住', '家族压力'],  rvMean: '维护长久需要新的智慧。' },
   { number: 11, upKw: ['学徒', '新技能'],             upMean: '低头认真学一样东西的时候。', rvKw: ['三分钟热度', '分心'],  rvMean: '开始了很多，一个都没沉下去。' },
-  { number: 12, upKw: ['踏实', '不紧不慢'],           upMean: '慢慢来比较快。',             rvKw: ['迟滞', '过度谨慎'],    rvMean: '慢到别人都绕过你了。' },
-  { number: 13, upKw: ['务实温暖', '生活家'],         upMean: '把日子过得精致而真实。',     rvKw: ['过度操劳', '物欲'],    rvMean: '操持太多忘记享受。' },
+  { number: 12, upKw: ['踏实', '不紧不慢'],           upMean: '慢慢来反而比较快。', rvKw: ['迟滞', '过度谨慎'],    rvMean: '太慢了，别人都绕过去了。' },
+  { number: 13, upKw: ['务实温暖', '生活家'],         upMean: '把日子过得精致而真实。', rvKw: ['过度操劳', '物欲'],    rvMean: '操持太多忘记享受。' },
   { number: 14, upKw: ['富足的守护者', '稳'],         upMean: '资源在手，别人也因你受益。', rvKw: ['吝啬', '功利'],        rvMean: '再多也不肯流出的守财奴。' },
 ]);
 

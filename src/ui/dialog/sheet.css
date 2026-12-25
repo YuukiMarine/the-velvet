@@ -21,6 +21,11 @@
 .vs-x0 { fill: #fff; stroke: #000; stroke-width: 1; }
 .vs-x1 { fill: #1a1a1a; }
 .vs-x:disabled { opacity: .4; }
+.vs-back { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.vs-back svg { width: 20px; height: 20px; fill: currentColor; transition: transform .1s; }
+.vs-back:active svg { transform: translateX(-3px); }
+.vs-back:disabled { opacity: .4; }
+.vs-head-back .vs-title { margin-right: auto; }
 .vs[data-still] .vs-panel *, .vs[data-still] .vs-panel *::before, .vs[data-still] .vs-panel *::after { animation-duration: .01s !important; animation-delay: 0s !important; }
 @media (min-width: 640px) { .vs-bottom > .vs-panel { max-width: 560px; } }
 
@@ -36,6 +41,7 @@
 .vs-neutral .vs-x0 { fill: none; stroke: none; }
 .vs-neutral .vs-x1 { fill: rgba(127, 137, 155, .16); }
 .vs-neutral .vs-x path { stroke: #7b8494; }
+.vs-neutral .vs-head-back { padding-left: 10px; } .vs-neutral .vs-back { color: #7b8494; }
 
 /* ══ P3R ═══════════════════════════════════════════════════ */
 .vs-p3 {
@@ -57,8 +63,11 @@
 .vs-p3 .vs-title::after { content: ""; position: absolute; inset: 0; background: #fff; clip-path: polygon(20px 2px, calc(100% - 27px) 3px, calc(100% - 11px) 28%, calc(100% - 22px) 97%, 32px 97%, 27px 86%, 9px 78%); }
 .vs-p3 .vs-title > span { position: relative; z-index: 1; }
 .vs-p3 .vs-head-side .vs-title { max-width: 58%; padding-right: 34px; font-size: 18px; white-space: nowrap; }
-.vs-p3 .vs-head-side { padding-right: 14px; }
+.vs-p3 .vs-head-side { padding-right: 14px; } .vs-p3 .vs-note { color: #ffffff; }
 .vs-p3 .vs-head-bare { min-height: 40px; }
+.vs-p3 .vs-back { position: absolute; z-index: 2; left: 0; top: 13px; height: 42px; color: #fff; }
+.vs-p3 .vs-head-back .vs-title { max-width: calc(100% - 52px); padding-left: 58px; } .vs-p3 .vs-head-back.vs-head-side .vs-title { max-width: 66%; }
+.vs-p3 .vs-head-back .vs-title::after { clip-path: polygon(42px 2px, calc(100% - 27px) 3px, calc(100% - 11px) 28%, calc(100% - 22px) 97%, 54px 97%, 49px 86%, 31px 78%); }
 .vs-p3 .vs-body { padding: 18px 20px; color: #fff; }
 .vs-p3 .vs-foot { padding: 10px 20px 14px; color: #fff; }
 .vs-p3 .vs-x0 { fill: #fff; stroke: #06063a; } .vs-p3 .vs-x1 { fill: var(--vs3-ink); }
@@ -88,6 +97,8 @@
 .vs-p4 .vs-head-side { min-height: 78px; padding-right: 14px; }
 .vs-p4 .vs-head-side .vs-title { max-width: 62%; font-size: 17px; white-space: nowrap; }
 .vs-p4 .vs-head-bare { min-height: 60px; padding-top: 14px; }
+.vs-p4 .vs-back { position: absolute; z-index: 2; left: 2px; bottom: 0; color: var(--vs4-star, #fff200); }
+.vs-p4 .vs-head-back .vs-title { padding-left: 60px; } .vs-p4 .vs-head-back.vs-head-side .vs-title { max-width: 70%; }
 /* 标题右边的一句小字：直接写在弧线上会被橙白两道圆环穿过去，垫一枚深灰签 */
 .vs-p4 .vs-note { margin-bottom: 3px; padding: 6px 12px 7px; border-radius: 999px; background: var(--vs4-tab); color: #fffbe6; }
 /* 底色写成渐变而不是纯色：纯色会被画进滚动内容那一层，Chrome 当它是整块不透明的直角矩形，把圆角后面的黄底裁掉，角上漏出灰 */
@@ -107,7 +118,6 @@
 /* ══ P5 ════════════════════════════════════════════════════ */
 .vs-p5 > .vs-veil { background: rgba(0, 0, 0, .7); backdrop-filter: none; }
 .vs-p5 > .vs-veil-deep { backdrop-filter: blur(12px); }
-.vs > .vs-veil-clear { background: linear-gradient(to top, rgba(0, 0, 0, .55) 30%, rgba(0, 0, 0, 0) 76%); backdrop-filter: none; }
 .vs5-art { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .vs5-art > i { position: absolute; display: block; }
 .vs-bottom .vs5-art { bottom: -60px; }
@@ -126,6 +136,8 @@
 .vs-p5 .vs-x { margin-top: 16px; }
 .vs-p5 .vs-x0 { fill: #000; stroke: none; } .vs-p5 .vs-x1 { fill: var(--p5-red-lit, #d40010); }
 .vs-p5 .vs-head-bare { min-height: 44px; }
-.vs-p5 .vs-head-side { align-items: center; padding-top: 14px; }
+.vs-p5 .vs-back { margin: 8px 0 0 -4px; color: #fff; } .vs-p5 .vs-back svg { width: 38px; height: 38px; padding: 9px; background: #000; clip-path: polygon(6% 0, 100% 8%, 94% 100%, 0 92%); }
+.vs-p5 .vs-head-side .vs-back { margin-top: 0; }
+.vs-p5 .vs-head-side { align-items: center; padding-top: 14px; } .vs-p5 .vs-head-side > :is(.lk, .vs-note) { margin-right: 10px; }
 .vs-p5 .vs-head-side .vs-title { margin: -14px 0 0; }
 @keyframes vs5-red { from { transform: translate(-70%, 30%) rotate(-14deg); } }

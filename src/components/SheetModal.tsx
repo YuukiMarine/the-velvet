@@ -53,8 +53,6 @@ export interface SheetModalProps {
    * 重度背景模糊（opt-in）：仪式性弹窗（回归面板等）用 backdrop-blur-md 把身后页面整体虚化。
    */
   backdropBlur?: boolean;
-  /** 后面的画面要看得清（标题画面上挑频道：换一套，后面跟着换）：不虚化，只在抽屉边上压暗一点 */
-  seeThrough?: boolean;
   /** 标题右边的一小块（分段切换之类，第 38 批 s）：在场时不画关闭键；两样都要就把 closable 写上 */
   titleSide?: ReactNode;
   /**
@@ -75,6 +73,11 @@ export interface SheetModalProps {
    * rite / final = 战场的显形仪式（final 是顶阙，镀金），样子在 components/battle/rite/rite.css
    */
   stage?: 'talk' | 'rite' | 'final';
+  /**
+   * 弹窗里还有一层（列表 → 某一条）时给它（第 38 批 dd）：标题左边出一个返回箭头，ESC / 安卓返回键也先走它；
+   * 点背后空白照旧是整个关掉。
+   */
+  onBack?: () => void;
 }
 
 const ENTER: Record<UIChannel, { from: Target; to: Transition }> = {
@@ -88,7 +91,7 @@ const ENTER: Record<UIChannel, { from: Target; to: Transition }> = {
 const Sheet = ({ p, skin, box, kb, grow, titleId }: {
   p: SheetModalProps; skin: UIChannel; box: RefObject<HTMLDivElement | null>; kb: KeyboardInset | null; grow: { x: number; y: number } | null; titleId: string;
 }) => {
-  const { onClose, position = 'bottom', title, children, footer, busy = false, maxHeightClass = 'max-h-[90vh]', showHandle = true, closeOnBackdrop = true, forceDark = false, backdropBlur = false, seeThrough = false, titleSide, dock, tight = false, closable = !!title && !titleSide, ghost, list = false, stage } = p;
+  const { onClose, position = 'bottom', title, children, footer, busy = false, maxHeightClass = 'max-h-[90vh]', showHandle = true, closeOnBackdrop = true, forceDark = false, backdropBlur = false, titleSide, onBack, dock, tight = false, closable = !!title && !titleSide, ghost, list = false, stage } = p;
   const here = useIsPresent();
   // 正文一行行滑进来只在打开时播；多步的弹窗换一步，新内容不用再等一遍
   const [fresh, setFresh] = useState(true);
@@ -117,7 +120,7 @@ const Sheet = ({ p, skin, box, kb, grow, titleId }: {
       onClick={() => { if (closeOnBackdrop && !busy) onClose('tap'); }}
       style={kb ? { top: kb.top, paddingBottom: kb.inset } : undefined}
     >
-      <motion.div aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className={`vs-veil ${backdropBlur ? 'vs-veil-deep' : seeThrough ? 'vs-veil-clear' : ''}`} />
+      <motion.div aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className={`vs-veil ${backdropBlur ? 'vs-veil-deep' : ''}`} />
       <motion.div
         ref={box as RefObject<HTMLDivElement>} role="dialog" aria-modal="true" aria-labelledby={title ? titleId : undefined}
         {...move} transition={grow || !bottom ? springSoft : bold ? ENTER[skin].to : { duration: 0.15 }}
@@ -131,9 +134,9 @@ const Sheet = ({ p, skin, box, kb, grow, titleId }: {
         <SheetBack skin={skin} ghost={ghost} title={title} width={bottom ? Math.min(window.innerWidth, 560) : Math.min(window.innerWidth - 32, 448)} sided={!!titleSide} />
         <div className="vs-grip" onPointerDown={pull}>
           {skin === 'neutral' && bottom && showHandle && <div aria-hidden className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-gray-300 dark:bg-gray-600" />}
-          <SheetHead skin={skin} title={title} titleId={titleId} side={titleSide} onClose={() => onClose('tap')} busy={busy} closable={closable} center={!bottom} />
+          <SheetHead skin={skin} title={title} titleId={titleId} side={titleSide} onBack={onBack} onClose={() => onClose('tap')} busy={busy} closable={closable} center={!bottom} />
         </div>
-        <div className="vs-body">{children}</div>
+        <div className="vs-body" data-sheet-body>{children}</div>
         {footer && <div className="vs-foot">{footer}</div>}
         {dock && <div className="relative shrink-0">{dock}</div>}
       </motion.div>
@@ -142,9 +145,9 @@ const Sheet = ({ p, skin, box, kb, grow, titleId }: {
 };
 
 export const SheetModal = (props: SheetModalProps) => {
-  const { isOpen, onClose, position = 'bottom', originRef, busy = false, forceDark = false } = props;
+  const { isOpen, onClose, onBack, position = 'bottom', originRef, busy = false, forceDark = false } = props;
   const titleId = useId();
-  const { ref, kb } = useDialogBase(isOpen, () => onClose('key'), busy);
+  const { ref, kb } = useDialogBase(isOpen, () => (onBack ? onBack() : onClose('key')), busy);
   const skin = useDialogSkin(forceDark);
 
   // 打开瞬间测一次触发器矩形（渲染期只读 DOM，幂等，StrictMode 双调安全）。

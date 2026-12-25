@@ -257,11 +257,8 @@ export function CoopShadowBattleModal({ isOpen, shadow: shadowProp, partnerName,
         history: useCloudSocialStore.getState().coopShadows,
       });
 
-      // 联机模式玩家没有血条 —— 只扣 SP
-      await useAppStore.getState().saveBattleState({
-        ...battleState,
-        sp: battleState.sp - skill.spCost,
-      });
+      // 联机模式玩家没有血条 —— 只扣 SP。上面隔了一次网络请求，按这一刻的战况扣，别拿出手前的快照写回去
+      await useAppStore.getState().patchBattleState(bs => ({ sp: Math.max(0, bs.sp - skill.spCost) }));
 
       upsertCoopShadow(result.updatedShadow);
       setAttackLog(prev => [result.attack, ...prev]);
@@ -329,10 +326,10 @@ export function CoopShadowBattleModal({ isOpen, shadow: shadowProp, partnerName,
 
   const foeName = phase === 'identifying' ? '？？？' : displayName;
   const canHit = !iAlreadyAttackedToday && windowOpen && shadow?.status === 'active' && !!persona;
-  const why = iAlreadyAttackedToday ? (allOutAvailable ? <>你今天已经出过手了，总攻击还能用。</> : <>你今天已经出过手了，明天 18:00 再来。</>)
-    : !windowOpen ? <>每天 18:00 到次日 7:00 才能出手。</>
+  const why = iAlreadyAttackedToday ? (allOutAvailable ? <>你今日已出手 · 明天 18:00 后再来（总攻击仍可使用）</> : <>你今日已出手 · 明天 18:00 后再来</>)
+    : !windowOpen ? <>月相攻击窗口已闭合（每日 18:00 – 次日 07:00）</>
     : shadow?.status !== 'active' ? (shadow?.status === 'defeated' ? <>这只羁绊之影已经被封印了。</> : <>这只羁绊之影已经退走了。</>)
-    : <>你还没有面具，先去「逆影战场」召唤一个。</>;
+    : <>你还没有创建 Persona —— 先去「逆影战场」召唤一位面具</>;
   const buffs = shadow?.sharedBuffs;
 
   return (
@@ -343,7 +340,7 @@ export function CoopShadowBattleModal({ isOpen, shadow: shadowProp, partnerName,
           ? <SheetActions ok={myIdentified ? `等 @${partnerName}` : '识破'} onOk={() => void handleIdentify()} busy={working} disabled={!!myIdentified} />
           : phase === 'battle' && allOutAvailable && (
             <>
-              <p className="mb-2 text-center text-[13px] font-bold">两人等级和 × COMBO {Math.min(comboCount, ALL_OUT_COMBO_CAP)}，约 {allOutDamageOf(myTotalLevels, partnerTotalLevels, comboCount)} 点伤害，不占今天的回合</p>
+              <p className="mb-2 text-center text-[13px] font-bold">两人等级和 × COMBO {Math.min(comboCount, ALL_OUT_COMBO_CAP)}，约 {allOutDamageOf(myTotalLevels, partnerTotalLevels, comboCount)} 点伤害 · 不占当日回合</p>
               <SheetActions ok="总攻击" onOk={() => void handleAllOut()} busy={working} />
             </>
           )}
@@ -373,11 +370,11 @@ export function CoopShadowBattleModal({ isOpen, shadow: shadowProp, partnerName,
                 <p className="text-[14px] leading-relaxed">{description || copyText('一只躲在阴影里的羁绊之影。')}</p>
                 <div className="vf-group">
                   <ul className="hu-log">
-                    <li><span><b>你</b></span><em>{myIdentified ? '已识破' : '还没识破'}</em></li>
-                    <li><span><b>@{partnerName}</b></span><em>{partnerIdentified ? '已识破' : '还没识破'}</em></li>
+                    <li><span><b>你</b></span><em>{myIdentified ? '已识破' : '未识破'}</em></li>
+                    <li><span><b>@{partnerName}</b></span><em>{partnerIdentified ? '已识破' : '未识破'}</em></li>
                   </ul>
                 </div>
-                <p className="text-[13px] font-semibold opacity-80">两个人都识破以后，它才会现出原形。</p>
+                <p className="text-[13px] font-semibold opacity-80">两人都识破后，这只影的真身才会现形。</p>
                 <FormError>{err}</FormError>
               </>
             )}
@@ -388,20 +385,20 @@ export function CoopShadowBattleModal({ isOpen, shadow: shadowProp, partnerName,
                 {(resonanceActive || resonanceMine || buffs?.attack_up || buffs?.vulnerability) && (
                   <div className="vf-group">
                     <ul className="hu-log">
-                      {resonanceActive && <li><span><b>@{partnerName} 留下了共鸣</b><br />接着出手，这一下伤害 ×1.5</span><small><Remain until={shadow.resonanceUntil!} /></small></li>}
-                      {resonanceMine && <li><span><b>你留下了共鸣</b><br />等 @{partnerName} 接着出手</span></li>}
+                      {resonanceActive && <li><span><b>@{partnerName} 留下了共鸣印记</b><br />接力出手 · 下一击伤害 ×1.5</span><small><Remain until={shadow.resonanceUntil!} /></small></li>}
+                      {resonanceMine && <li><span><b>印记由你留下</b><br />等待 @{partnerName} 接力出手</span></li>}
                       {buffs?.attack_up && <li><span><b>攻击强化</b><br />双方伤害 ×1.2</span><small>剩 {buffs.attack_up.remainingTurns} 回合</small></li>}
-                      {buffs?.vulnerability && <li><span><b>易伤</b><br />它受到的伤害 ×1.15</span><small>剩 {buffs.vulnerability.remainingTurns} 回合</small></li>}
+                      {buffs?.vulnerability && <li><span><b>易伤</b><br />Boss 受到的伤害 ×1.15</span><small>剩 {buffs.vulnerability.remainingTurns} 回合</small></li>}
                     </ul>
                   </div>
                 )}
                 <FormError>{err}</FormError>
                 {canHit ? (
                   <>
-                    <Field label={<>出手的面具<span className="ml-2 opacity-80">{equippedName}</span></>} group hint="打中弱点伤害 ×1.3，COMBO +1">
+                    <Field label={<>出手的面具<span className="ml-2 opacity-80">{equippedName}</span></>} group hint="弱点命中伤害 ×1.3，COMBO +1">
                       <Chips label="出手的面具" value={selectedAttr} onPick={handleAttrChange} items={ATTR_IDS.map((id) => ({ value: id, label: settings.attributeNames[id] || copyText(ATTR_LABELS[id]) }))} />
                     </Field>
-                    {availableSkills.length === 0 ? <p className="py-3 text-center text-[13px] font-semibold opacity-80">这个属性还没有能用的技能，升级以后再来。</p> : (
+                    {availableSkills.length === 0 ? <p className="py-3 text-center text-[13px] font-semibold opacity-80">此属性尚无可用技能（需要提升等级）</p> : (
                       <ol className="rk-abs hu-sk">
                         {availableSkills.map((skill) => {
                           const affordable = (battleState?.sp ?? 0) >= skill.spCost;
@@ -429,9 +426,9 @@ export function CoopShadowBattleModal({ isOpen, shadow: shadowProp, partnerName,
                   </>
                 ) : <p className="vf-group text-center text-[14px] font-bold">{why}</p>}
 
-                <Field label="战斗记录" group>
+                <Field label="战斗日志" group>
                   <div className="vf-group">
-                    {attackLog.length === 0 ? <p className="text-center text-[13px]">{logLoading ? '正在读取…' : '还没人出手。'}</p> : (
+                    {attackLog.length === 0 ? <p className="text-center text-[13px]">{logLoading ? '正在读取…' : '尚无交手记录 —— 谁先出手？'}</p> : (
                       <ol className="hu-log">
                         {attackLog.slice(0, 8).map((a) => {
                           const allOut = a.day === 'allout';
@@ -473,5 +470,5 @@ function localDayKey(): string {
 /** 共鸣还剩多久 */
 const Remain = ({ until }: { until: Date }) => {
   const mins = Math.max(0, Math.floor((until.getTime() - Date.now()) / 60_000));
-  return mins >= 60 ? <>剩 {Math.floor(mins / 60)} 小时 {mins % 60} 分</> : <>剩 {mins} 分钟</>;
+  return mins >= 60 ? <>还剩 {Math.floor(mins / 60)} 小时 {mins % 60} 分</> : <>还剩 {mins} 分钟</>;
 };

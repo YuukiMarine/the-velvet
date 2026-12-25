@@ -22,7 +22,7 @@ import { TabbedPage } from '@/components/TabbedPage';
 import { copyText } from '@/i18n/core';
 import { Panel, SettingsBoard } from '@/pages/settings/kit';
 import { readBackupFile, sizeOf } from '@/services/backup';
-import { syncOnLogin } from '@/services/sync';
+import { afterLogin } from '@/components/sync/run';
 import { useAppStore } from '@/store';
 import { useCloudStore } from '@/store/cloud';
 import { useUiChannel } from '@/ui/useUiChannel';
@@ -68,13 +68,7 @@ export const Account = () => {
       </TabbedPage>
 
       <CloudConsentModal isOpen={signed && !agreed && !later} onAccept={() => { void updateSettings({ cloudConsentAt: new Date().toISOString() }); }} onDecline={() => setLater(true)} />
-      <LoginModal
-        isOpen={login} onClose={() => setLogin(false)} origin="settings"
-        onSuccess={async () => {
-          // 失败的原因已经记进 cloudStore.lastError，「同步」那张卡会念出来
-          try { if (await syncOnLogin() === 'conflict') useCloudStore.getState().setConflictPending(true); } catch { /* 同上 */ }
-        }}
-      />
+      <LoginModal isOpen={login} onClose={() => setLogin(false)} origin="settings" onSuccess={afterLogin} />
     </div>
   );
 };

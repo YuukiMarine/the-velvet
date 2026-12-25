@@ -84,7 +84,16 @@ const GLYPHS = {
   play: <path d="M7 4.5 19 12 7 19.5Z" {...SOLID} />,
   hold: <><rect x="6.5" y="5" width="3.6" height="14" rx="1" {...SOLID} /><rect x="13.9" y="5" width="3.6" height="14" rx="1" {...SOLID} /></>,
   loop: <path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19M16 3l3 3-3 3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5M8 21l-3-3 3-3" />,
+  // ── 零散项（第 38 批 cc 起）
+  pin: <path d="M9 4h6l-1 6 3 3v2H7v-2l3-3-1-6ZM12 15v5" />,
   mute: <><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /><path d="m16 9.5 5 5M21 9.5l-5 5" /></>,
+  glass: <><path d="M6.5 3.5h11M6.5 20.5h11" /><path d="M8 3.5v2.4c0 1.7.8 3.2 2.2 4.2L12 12l1.8-1.9A5.2 5.2 0 0 0 16 5.9V3.5M8 20.5v-2.4c0-1.7.8-3.2 2.2-4.2L12 12l1.8 1.9a5.2 5.2 0 0 1 2.2 4.2v2.4" /></>,
+  cloud: <path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 10.6a4 4 0 0 1-.7 7.9Z" />,
+  user: <><circle cx="12" cy="8" r="3.8" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></>,
+  tune: <><path d="M4 7h8.6M17.4 7H20M4 17h2.6M11.4 17H20" /><circle cx="15" cy="7" r="2.4" /><circle cx="9" cy="17" r="2.4" /></>,
+  copy: <><rect x="8.5" y="8.5" width="12" height="12" rx="2" /><path d="M15.5 8.5V5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h3.5" /></>,
+  sync: <path d="M4 11.5a8 8 0 0 1 13.8-5L20 8.7M20 4v4.7h-4.7M20 12.5a8 8 0 0 1-13.8 5L4 15.3M4 20v-4.7h4.7" />,
+  arcana: <><rect x="5.5" y="3" width="13" height="18" rx="2" /><path d="M12 7.6l1.2 3.2 3.2 1.2-3.2 1.2L12 16.4l-1.2-3.2L7.6 12l3.2-1.2Z" /></>,
 } satisfies Record<string, ReactNode>;
 
 export type LkIconName = keyof typeof GLYPHS;

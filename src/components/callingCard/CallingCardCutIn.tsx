@@ -455,7 +455,7 @@ export function CallingCardCutIn({ card, onClose }: Props) {
     card?.archiveReason === 'auto_date'
       ? '约定的那一日已经到来。'
       : card?.archiveReason === 'auto_todos'
-      ? '所有任务已被你跨过。'
+      ? '完成了全部的任务！'
       : '收存于档案。';
 
   // ── 字符 stagger 用：把"✦ CALLING CARD ✦"切碎 ──
@@ -767,7 +767,7 @@ export function CallingCardCutIn({ card, onClose }: Props) {
                   opacity: ledgered ? 0.85 : 1,
                 }}
               >
-                {ledgered ? '已留下记录' : ledgerWriting ? '正在落墨…' : '留下记录'}
+                {ledgered ? '已留下记录' : ledgerWriting ? '正在落笔…' : '留下记录'}
               </motion.button>
               <motion.button
                 whileTap={{ scale: 0.96 }}

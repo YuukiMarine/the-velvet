@@ -208,7 +208,7 @@ export const LoginModal = ({ isOpen, onClose, onSuccess, origin = 'settings' }: 
         position="center"
         // 点外面不关：误触一下，填到一半的邮箱、验证码就没了
         closeOnBackdrop={false}
-        title={origin === 'welcome' ? '欢迎归来' : '登录云端'}
+        title={origin === 'welcome' ? '欢迎归来，客人' : '登录靛蓝色房间'}
         footer={<SheetActions cancel="稍后再说" onCancel={onClose} ok={okText} onOk={() => { void submit(); }} disabled={loading} />}
       >
         {/* 两个 Tab：验证码（默认） / 密码 */}
@@ -236,7 +236,7 @@ export const LoginModal = ({ isOpen, onClose, onSuccess, origin = 'settings' }: 
           <>
             <Field
               label="UserID 或邮箱"
-              hint={mode === 'otp' ? '新客人直接填邮箱——第一次验证就相当于登记。' : '验证码最省心——没登记过的邮箱也能直接进'}
+              hint={mode === 'otp' ? '新客人也可以直接填邮箱，第一次验证就等于登记' : '验证码最省心——没登记过的邮箱也能直接进'}
               className="mt-4"
             >
               <TextInput
@@ -244,7 +244,7 @@ export const LoginModal = ({ isOpen, onClose, onSuccess, origin = 'settings' }: 
                 type="text"
                 value={identity}
                 onChange={v => setIdentity(v.toLowerCase())}
-                placeholder="alice 或 you@email.com"
+                placeholder="alice_in_velvet 或 your@email.com"
                 autoComplete="username email"
                 onEnter={mode === 'otp' ? handleSendOTP : handlePasswordLogin}
               />
@@ -302,7 +302,7 @@ function OTPCodeStep({
     <>
       <Field
         label="验证码"
-        hint={signupInProgress ? '输入验证码即为你开一个房间。UserID 可以稍后在设置里补。' : undefined}
+        hint={signupInProgress ? '输入验证码就给你开一个房间，UserID 以后在设置里补。' : undefined}
         className="mt-4"
       >
         <TextInput

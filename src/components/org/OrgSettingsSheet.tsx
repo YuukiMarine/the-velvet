@@ -94,9 +94,9 @@ export function OrgSettingsSheet({ view, open, onClose, onEditCard, onEditTitles
           <Field group label="我的成员牌">
             <Entry face={<Face m={me} />} text={displayCodename(me)} note={me.tarotId ? '代表牌与代号' : '还没选代表牌'} side={<AltButton className="vf-sm" disabled={busy} onClick={onEditCard}>{me.tarotId ? '修改' : '去选'}</AltButton>} />
           </Field>
-          <Field group label={`名册上展示的面具 · ${shown.length} / ${ORG_MAX_SHOWN_MASKS}`} hint={persona ? '写在你成员牌的背面。队友可以同调其中一张，在逆影战场里用（每周 3 场）。' : '还没有人格面具：先去逆影战场唤醒一张。'}>
+          <Field group label={`在名册背面展示的面具 · ${shown.length} / ${ORG_MAX_SHOWN_MASKS}`} hint={persona ? '队友可以同调其中一张，在逆影战场里用（每周 3 场）。' : '还没有人格面具：先去逆影战场唤醒一张。'}>
             {persona && (
-              <Chips big cols={2} label="名册上展示的面具" className="os-masks" value={shown} onPick={toggleMask} items={ATTRS.map((a) => {
+              <Chips big cols={2} label="在名册背面展示的面具" className="os-masks" value={shown} onPick={toggleMask} items={ATTRS.map((a) => {
                 const at = shown.indexOf(a), own = persona.attributePersonas?.[a]?.name || persona.name;
                 return { value: a, disabled: busy, aria: `${own}（${names[a] ?? a}）${at < 0 ? '' : copyFill('，第 {0} 张', at + 1)}`, label: <><b>{own}</b><small>{names[a] ?? a} · Lv.{attributes.find((x) => x.id === a)?.level ?? 1}</small>{at >= 0 && <i>{at + 1}</i>}</> };
               })} />
@@ -104,7 +104,7 @@ export function OrgSettingsSheet({ view, open, onClose, onEditCard, onEditTitles
           </Field>
 
           <Field group label="等级与称号">
-            <Entry face={<b>{level}</b>} text={orgLevelName(org.custom, level)} note={leader ? '给每一级起名字、给称号改名、加自己的称号' : '每一级叫什么、每个称号怎么拿'} side={<AltButton className="vf-sm" disabled={busy} onClick={onEditTitles}>{leader ? '编辑' : '查看'}</AltButton>} />
+            <Entry face={<b>{level}</b>} text={orgLevelName(org.custom, level)} note={leader ? '可以给每一级起名字、给称号改名，也可以加自己的称号' : '每一级叫什么、每个称号怎么拿'} side={<AltButton className="vf-sm" disabled={busy} onClick={onEditTitles}>{leader ? '编辑' : '查看'}</AltButton>} />
           </Field>
 
           {leader && (form ? (
@@ -115,7 +115,7 @@ export function OrgSettingsSheet({ view, open, onClose, onEditCard, onEditTitles
           ) : (
             <Field group label="组织资料" className="os-list">
               <Entry face={<OrgEmblem id={org.emblem} size={20} />} text={org.name} note={org.motto || '还没有口号'} side={<AltButton className="vf-sm" disabled={busy} onClick={() => setForm({ name: org.name, motto: org.motto, emblem: org.emblem })}>修改</AltButton>} />
-              <Entry face={<Mark name="key" size={19} />} text="邀请码" note="码外传了，就换一个" side={<AltButton className="vf-sm" disabled={busy} onClick={() => setAsk({ kind: 'rotate' })}>换码</AltButton>} />
+              <Entry face={<Mark name="key" size={19} />} text="邀请码" note="码外传了、或者不想再有人加入时用" side={<AltButton className="vf-sm" disabled={busy} onClick={() => setAsk({ kind: 'rotate' })}>换码</AltButton>} />
             </Field>
           ))}
 

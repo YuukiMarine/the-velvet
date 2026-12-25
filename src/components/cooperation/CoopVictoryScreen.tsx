@@ -85,7 +85,7 @@ export function CoopVictoryScreen({ isOpen, shadow, partnerName, selfPbId, onClo
         { id: 'attr', label: <>{attrName}（弱点属性）</>, value: `+${reward.attr}` },
         { id: 'bond', label: <>与 {partner} 的亲密度{reward.streak >= 3 && ' · 连胜加成'}</>, value: `+${reward.intimacy}` },
         { id: 'sp', label: <>战斗点数 SP</>, sub: spParts, value: `+${reward.sp}` },
-        { id: 'stamp', label: <>共战纪念</>, sub: <>{new Date(shadow.defeatedAt ?? Date.now()).toLocaleDateString(dateLang())} 的图章，在同伴详情页能翻到</>, value: <>已刻入</> },
+        { id: 'stamp', label: <>共战纪念</>, sub: <>{new Date(shadow.defeatedAt ?? Date.now()).toLocaleDateString(dateLang())} · 在同伴详情页「共战纪念」中查看所有图章</>, value: <>已刻入</> },
       ] : [
         { id: 'bond', label: <>虽然没封印，但我们都在</>, sub: <>和 {partner} 的亲密度</>, value: '+1' },
         { id: 'sp', label: <>慰问 SP</>, value: `+${REWARD_SP_RETREAT}` },

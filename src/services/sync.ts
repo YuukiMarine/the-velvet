@@ -1,21 +1,27 @@
 import { db } from '@/db';
 import { pb, getUserId } from './pocketbase';
-import { useCloudStore } from '@/store/cloud';
+import { useCloudStore, type SyncNews } from '@/store/cloud';
 import { useAppStore, toLocalDateKey } from '@/store';
-import { closeBootGate, openBootGate } from '@/utils/bootGate';
+import { closeBootGate, openBootGate, trackCatchUp } from '@/utils/bootGate';
 import { computeTotalLv } from '@/utils/lvTiers';
 import { normalizeAttributeLevelTitles } from '@/utils/attributeLevelTitles';
 import { resolveLevelDifficulty } from '@/utils/levelDifficulty';
 import { buildPresencePatch } from '@/utils/profilePresence';
 import {
-  mergeTable, mergeSessionRows, sessionPairKey, mergeMemoBookkeeping, SETTINGS_DEVICE_KEYS, SETTINGS_VOLATILE_KEYS, SETTINGS_PRESENCE_KEYS,
-  type MergeOptions, type TableMergeStats,
+  LOCAL_ONLY_FIELDS, mergeSessionRows, sessionPairKey, mergeMemoBookkeeping, SETTINGS_CONN_FIELDS, SETTINGS_DEVICE_KEYS, SETTINGS_KEY_FIELDS,
+  SETTINGS_VOLATILE_KEYS, SETTINGS_PRESENCE_KEYS,
 } from './syncMerge';
 import {
-  fingerprintRows, judge, shrinksTooMuch, loadBook, saveBook, settleTable, dropTable, forgetSyncBook, hasRecentPeer, readPeerAt,
+  fingerprintRows, judge, movedAlike, shrinksTooMuch, loadBook, saveBook, settleTable, dropTable, forgetSyncBook, hasRecentPeer, readPeerAt,
   savePendingReview, NO_REVIEW,
-  type SyncBook, type Verdict, type PendingReview,
+  type GuardedTable, type JudgeInput, type SyncBook, type Verdict, type PendingReview,
 } from './syncState';
+import { loadBase, pruneBases, saveBase } from './syncBase';
+import { noteSync } from './syncLog';
+import { archiveInfo, planMerges, tablesToMerge, type ArchiveInfo, type PlanTable } from './syncPlan';
+import { reloadStores } from './syncReload';
+import { ADDS, alignPoints, BATTLE_WORLD, countChanges, countIn, landed, uncounted, type RowsResult } from './syncRows';
+import { countsTable, tableLabel } from './syncWords';
 import { slimSessionRow } from './backupFormat';
 import type { NavigatorSessionRow } from '@/types';
 
@@ -187,11 +193,6 @@ interface PolicySettings {
   syncCloudApiKey?: boolean;
 }
 
-/** 解析当前的同步豁免集合（哪些表在本次 push/pull 中应被跳过） */
-function getSkipSet(): Set<string> {
-  return skipSetOf(useAppStore.getState().settings);
-}
-
 /**
  * 这台设备的同步口径，读**库里那一行**设置（第 38 批 i）。
  * 一轮同步可能跑在开机读本机数据之前（开机追平和读数据是并行的，见 beginBoot），那时内存里的设置还是默认值——
@@ -204,6 +205,7 @@ async function readPolicy(): Promise<{ skipSet: Set<string>; includeApiKey: bool
   return { skipSet: skipSetOf(s), includeApiKey: s.syncCloudApiKey === true };
 }
 
+/** 哪些表在本次 push/pull 中应被跳过 */
 function skipSetOf(s: PolicySettings): Set<string> {
   const skip = new Set<string>();
   // 先应用用户自定义的黑名单（过滤掉受保护的核心表）
@@ -262,8 +264,9 @@ function skipSetOf(s: PolicySettings): Set<string> {
  */
 const SYNC_TABLES = [
   'users',
-  'attributes',
+  // 记录排在点数前面：比点数时要先有记录（见 syncRows 的 COUNTED）
   'activities',
+  'attributes',
   'achievements',
   'skills',
   'dailyEvents',
@@ -323,8 +326,8 @@ const CHUNK_THRESHOLD_BYTES = 1_500_000;
 const CHUNK_TARGET_BYTES = 1_000_000;
 /**
  * 后台自动同步节流（切到后台时）。只有这一台设备在用：每 24 小时至多一次（当作每日备份，流量省）；
- * 这个账号最近有别的设备在写（见 syncState.hasRecentPeer）：每 30 分钟至多一次——推得太慢，另一台打开时拿到的就是旧的，
- * 两边各改各的，才真的需要「对一对」。现在每次只传变了的表，勤一点也不重。
+ * 这个账号最近有别的设备在写（见 syncState.hasRecentPeer）：每 30 分钟至多一次——推得太慢，另一台打开时拿到的就是旧的。
+ * 每次只传变了的表，勤一点也不重。
  */
 const AUTO_SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const AUTO_SYNC_INTERVAL_PEER_MS = 30 * 60 * 1000;
@@ -339,18 +342,16 @@ const CATCH_UP_FRESH_GAP_MS = 60 * 1000;
 /** 开机维护最多等开机追平这么久（见 utils/bootGate）：有别的设备在用 3 秒，否则 1.5 秒；到点没完维护照常做，追平在后台接着做 */
 const BOOT_GATE_PEER_MS = 3000;
 const BOOT_GATE_MS = 1500;
-/** 自动同步遇到要用户定夺的事（两边都改过 / 缩水保护）：24 小时内只提一次 */
+/** 自动同步遇到要用户定的事（一下少了很多 / 两份档案）：24 小时内只提一次 */
 const SYNC_PROMPT_KEY = 'velvet:syncPromptAt';
 const SYNC_PROMPT_INTERVAL_MS = 24 * 60 * 60 * 1000;
 /** 要补下载内容的表不超过这么多（且没有分片的）就逐条取——只下变了的那几张；再多就整份取一次 */
 const SELECTIVE_FETCH_MAX = 6;
 /**
  * 每台设备各有各的行、云端只是「最后推的那台」的样子的表（助手会话行：按（日期, 人格）合并，本机那行挂着本机的聊天原文）。
- * 两边内容永远对不齐：自动同步时不拿它问用户、不做缩水保护——云端变了就把多出来的并进本机，本机变了就推。
+ * 两边内容永远对不齐：不走逐条合并、不做缩水保护——云端变了就把多出来的并进本机，本机变了就推。
  */
 const DEVICE_DIVERGENT_TABLES = new Set<string>(['navigatorSessions']);
-/** 表级计数差 ≥ 阈值即视为"较大差异" */
-const SIGNIFICANT_DIFF_THRESHOLD = 10;
 
 const saveLastSync = (date: Date): void => {
   try {
@@ -452,21 +453,12 @@ async function runExclusive<T>(what: string, fn: () => Promise<T>): Promise<T> {
 
 type Row = Record<string, unknown>;
 
-/** 记下「还有哪几张表等用户定夺」（账号页常驻提示；按账号落在本机，重开 App 还在） */
+/** 记下「还有什么等用户定」（账号页常驻提示；按账号落在本机，重开 App 还在） */
 const noteReview = (userId: string, review: PendingReview): void => {
   savePendingReview(userId, review);
   useCloudStore.getState().setPendingReview(review);
 };
 
-/** 推送时发现云端有别处的更新：调用方打开「和云端对一对」 @copy */
-export class SyncConflictError extends Error {
-  tables: string[];
-  constructor(tables: string[]) {
-    super(`云端的${tables.join('、')}在别处改过，先对一对再推`);
-    this.name = 'SyncConflictError';
-    this.tables = tables;
-  }
-}
 /** 云端数据是更新版本的 App 写的（_meta.schema 比本机大） */
 export class SyncSchemaError extends Error {
   constructor(message: string) { super(message); this.name = 'SyncSchemaError'; }
@@ -618,10 +610,15 @@ function splitRows(rows: Row[], targetBytes: number): Row[][] {
 }
 
 /** 云端行 → 本机行：用 reviver 把 ISO 字符串还原成 Date */
-const reviveRows = (rows: Row[]): Row[] => {
+const reviveRows = (key: string, rows: Row[]): Row[] => {
   try {
     const r = JSON.parse(JSON.stringify(rows), dateReviver);
-    return Array.isArray(r) ? (r as Row[]) : [];
+    if (!Array.isArray(r)) return [];
+    // completedAt 在 ISO_STRING_KEYS 里（为了愿望步骤的字符串字段），任务 / 本周目标的 completedAt 却是 Date：按表还原（第 31 批）
+    if (key === 'todos' || key === 'weeklyGoals') {
+      for (const x of r as Row[]) if (x && typeof x.completedAt === 'string' && !isNaN(new Date(x.completedAt).getTime())) x.completedAt = new Date(x.completedAt);
+    }
+    return r as Row[];
   } catch { return []; }
 };
 
@@ -677,7 +674,7 @@ export const hasCloudData = async (): Promise<boolean | null> => {
   try {
     const res = await pb.collection('user_data').getList(1, 1, {
       filter: `user = "${userId}"`,
-      // 同 computeSyncDiff：关掉 SDK 的同路径 autocancel
+      // 关掉 SDK 的同路径 autocancel：别处同时在读的话，这一条会被它掐掉
       requestKey: null,
     });
     return res.totalItems > 0;
@@ -686,99 +683,72 @@ export const hasCloudData = async (): Promise<boolean | null> => {
   }
 };
 
+const omit = (r: Row, fields: readonly string[]): Row => {
+  if (!r || typeof r !== 'object' || !fields.some(f => f in r)) return r;
+  const out = { ...r };
+  for (const f of fields) delete out[f];
+  return out;
+};
+
 /**
- * 上云前把「只留本机」的字段剥掉：同伴的两张头像图、设置里的背景图 / 天气 / （默认）API Key、24 小时终端卡。
- * 推送和「查阅并合并」的对账都走这里，两边比较的才是同一口径。
+ * 上云前把「只留本机」的剥掉：LOCAL_ONLY_FIELDS 里的字段、（默认）API Key、24 小时终端卡、助手会话行里属于聊天的部分。
+ * 推送和两边比较都走这里，比的才是同一口径。
  */
 function stripForCloud(key: string, rows: Row[], includeApiKey: boolean): Row[] {
-  if (key === 'activities') {
-    // 记录上的天气只留本机（第 6 轮）：它是"那台设备当时看到的天气"，不是记录内容
-    return rows.map(r => {
-      if (r && typeof r === 'object' && 'weather' in r) {
-        const { weather: _w, ...rest } = r;
-        void _w;
-        return rest;
-      }
-      return r;
-    });
-  }
-  if (key === 'confidants') {
-    return rows.map(r => {
-      if (r && typeof r === 'object' && ('customAvatarDataUrl' in r || 'cardFaceDataUrl' in r || 'cardFaceSourceUrl' in r)) {
-        // cardFaceSourceUrl 跟着卡面走（第 35 批）：它说的是**本机这张**卡面裁自哪张头像，上云会把另一台设备的对不上
-        const { customAvatarDataUrl: _omit, cardFaceDataUrl: _omit2, cardFaceSourceUrl: _omit3, ...rest } = r;
-        void _omit; void _omit2; void _omit3;
-        return rest;
-      }
-      return r;
-    });
-  }
-  if (key === 'settings') {
-    // 默认**不**上传 Key（v2.6 起翻转）：多设备同步 Key 的便利，换不来"服务器上躺着一堆用户付费 Key"的风险。
-    // 存量用户里显式打开过开关的（=== true）维持上传，其余一律剔除。
-    return rows.map(r => {
-      if (!r || typeof r !== 'object') return r;
-      const { backgroundImage: _bg, backgroundOrientation: _bgo, weatherApiKey: _wk, weatherApiHost: _wh, weatherCity: _wc,
-        bgmEnabled: _b1, bgmVolume: _b2, bgmBattleTrackId: _b3, bgmTowerTrackId: _b4, bgmHomeTrackIds: _b5, bgmNoticeSeen: _b6, bgmBossTrackId: _b7, ...rest } = r;
-      void _bg; void _bgo; void _wk; void _wh; void _wc; void _b1; void _b2; void _b3; void _b4; void _b5; void _b6; void _b7;
-      if (!includeApiKey) {
-        const { summaryApiKey: _s, openaiApiKey: _o, aiProfiles: _p, ...leaner } = rest;
-        void _s; void _o; void _p;
-        return leaner;
-      }
-      return rest;
-    });
-  }
-  if (key === 'navigatorSessions') {
-    // 吞话片段 / 今天早些时候的压缩是本机聊天的一部分，不上云（第 31 批）
-    return rows.map(r => (r && typeof r === 'object' ? slimSessionRow(r as unknown as NavigatorSessionRow) as unknown as Row : r));
-  }
-  if (key === 'summaries') {
-    // 追问用的原始 prompt（reqContext）里有愿望标题和记录原文：绕过了「愿望默认只存本地」，上云前剥掉。
-    // 代价是别的设备拉到这份总结后不能再追问（那台没有上下文）；本机拉取时会把自己的补回去。
-    return rows.map(r => {
-      if (r && typeof r === 'object' && 'reqContext' in r) {
-        const { reqContext: _rc, ...rest } = r;
-        void _rc;
-        return rest;
-      }
-      return r;
-    });
-  }
+  // 默认**不**上传 Key（v2.6 起翻转）：多设备同步 Key 的便利，换不来"服务器上躺着一堆用户付费 Key"的风险。
+  // 存量用户里显式打开过开关的（=== true）维持上传，其余一律剔除。
+  const fields = [...(LOCAL_ONLY_FIELDS[key] ?? []), ...(key === 'settings' && !includeApiKey ? SETTINGS_KEY_FIELDS : [])];
+  if (fields.length) return rows.map(r => omit(r, fields));
+  // 吞话片段 / 今天早些时候的压缩是本机聊天的一部分，不上云（第 31 批）
+  if (key === 'navigatorSessions') return rows.map(r => (r && typeof r === 'object' ? slimSessionRow(r as unknown as NavigatorSessionRow) as unknown as Row : r));
   // F3 终端 24h 任务存在 callingCards 表，但属临时态、且 terminal.goalTitle 复刻了愿望标题。
   // 愿望(wishes)默认本地优先(opt-in 上云)，故终端卡一律不上云，避免从 callingCards 通道泄漏愿望语义。
   if (key === 'callingCards') return rows.filter(r => !(r && typeof r === 'object' && r.terminal));
   return rows;
 }
 
-// ── 同步主流程（第 38 批 i）：按内容判定，每张表只做它需要的那件事 ─────────────────
+/** 比较两边时用的样子：上云口径之外，不上传 Key 的设备再去掉连接三件套（见 SETTINGS_CONN_FIELDS） */
+const forCompare = (key: string, row: Row, includeApiKey: boolean): Row => {
+  const r = stripForCloud(key, [row], includeApiKey)[0] ?? row;
+  return key === 'settings' && !includeApiKey ? omit(r, SETTINGS_CONN_FIELDS) : r;
+};
+/** 记录和点数：点数是跟着记录算的（见 syncRows 的 COUNTED），传也要按这个先后 */
+const POINT_PAIR: readonly string[] = ['activities', 'attributes'];
+/** 一张表（已经是上云口径的行）的内容指纹 */
+const fpOf = (key: string, rows: readonly Row[], includeApiKey: boolean): string =>
+  fingerprintRows(key, key === 'settings' ? rows.map(r => forCompare(key, r, includeApiKey)) : rows);
+
+// ── 同步主流程：按内容判定，每张表只做它需要的那件事 ─────────────────────────────
 //
-// 以前：推 = 把所有表重写一遍；「云端在别处改过」看版本号、「推上去会不会丢」看条数——两样都会误报（见 syncState.ts 头注释）。
-// 现在：每张表算内容指纹，和上次同步完的基线比，分出 一样 / 只本机变了 / 只云端变了 / 两边都变了：
-//   只本机变了 → 只推这一张；只云端变了 → 只拉这一张（本机没动过，拉下来不丢东西）；两边都变了 → 才交给用户「对一对」。
+// 每张表算内容指纹，和上次同步完的基线比，分出 一样 / 只本机变了 / 只云端变了 / 两边都变了（第 38 批 i）：
+//   只本机变了 → 只推这一张；只云端变了 → 只拉这一张；
+//   两边都变了 → 拿「底」（syncBase）逐条合起来（syncPlan / syncRows），写进本机，再把比云端多的推上去（第 38 批 gg）。
+//   两边改了同一处就用新的，没用上的那份留 7 天（syncLog）——都不用问。
+// 还要问用户的只剩：一同步就会让某一边少掉一大截（guarded），和这台设备从没和这个账号对过账、两边各有一份档案（strangers）。
 // 写一张记一张（写前登记正要写的那份）：推到一半被杀、回执丢了，下次认得出云端那份就是自己写的，不再当成「别处改过」。
 
-export interface GuardedTable {
-  key: string;
-  /** push = 推上去会让云端这张表少一大截；pull = 拉下来会让本机这张表少一大截 */
-  dir: 'push' | 'pull';
-  local: number;
-  cloud: number;
-}
+export type { GuardedTable } from './syncState';
 
 export interface ReconcileResult {
   /** 每张表的判定 */
   verdicts: Record<string, Verdict>;
   /** 这一轮推上去的表 */
   pushed: string[];
-  /** 这一轮拉下来的表 */
+  /** 这一轮写进本机的表（拉下来的、合出来的） */
   pulled: string[];
-  /** 两边都改过、自动合不了的表（没动，等用户「对一对」） */
-  both: string[];
+  /** 两边都动过、逐条合了的表 */
+  merged: string[];
+  /** 这台设备和这个账号没对过账、内容又不一样的表：整轮没做，等用户选怎么放 */
+  strangers: string[];
   /** 缩水保护拦下来的表（没动，等用户确认） */
   guarded: GuardedTable[];
-  /** onlyIfClean：有 both / guarded，整轮没做 */
-  aborted: boolean;
+  /** 上去 / 下来几条（只数用户自己写下 / 做过的，见 syncWords 的 countsAsOne） */
+  up: number;
+  down: number;
+  /** 两边改了同一处、用了新的那份的有几条（另一份在同步记录里） */
+  kept: number;
+  /** 正要推的时候发现云端又被别处写过：这几张没推，得再来一轮 */
+  beaten: string[];
 }
 
 interface ReconcileOpts {
@@ -788,38 +758,49 @@ interface ReconcileOpts {
   pull: boolean;
   /** 以本机为准：所有表都推，不看云端变没变（用户已经选过了） */
   force?: boolean;
-  /** 只推不拉的严格版（合并之后的那次推、首次上传）：云端有本机没见过的改动就抛 SyncConflictError，什么都不写 */
-  strict?: boolean;
-  /** 有 both / 缩水保护就整轮不做（登录时探路：干净才自动同步，不干净交给用户） */
-  onlyIfClean?: boolean;
-  /** 不动状态徽章，直到真的要写东西（切回前台的静默追平、登录探路） */
+  /** 两份档案合成一份（用户选的）：两边的记录都留，名字 / 设置 / 爬塔用记录多的那份 */
+  combine?: boolean;
+  /** 一下少了很多、用户说「都留着」的表 */
+  keepAll?: ReadonlySet<string>;
+  /** 一下少了很多、用户说「是我删的」的表 */
+  allowShrink?: ReadonlySet<string>;
+  /** 不动同步状态，直到真的要写东西（切回前台的静默追平、登录探路） */
   quiet?: boolean;
 }
 
-/** 推 / 「以本机为准」。同一时间只跑一件（见 runExclusive）。
- *  不带 force：只推本机变了的表；云端有本机没见过的改动 → 抛 SyncConflictError（调用方打开「和云端对一对」），什么都不写。
- *  force：用户已经选了「以本机为准」，所有表都推。 @copy */
-export const pushAll = (opts: { force?: boolean } = {}): Promise<void> => runExclusive('推送', () => pushAllInner(opts));
+/** 以本机为准：所有表都推（用户已经选过「只留这台的」）。同一时间只跑一件（见 runExclusive） @copy */
+export const pushAll = (): Promise<ReconcileResult> => runExclusive('推送', () => reconcileInner({ push: true, pull: false, force: true }));
 
-const pushAllInner = async (opts: { force?: boolean } = {}): Promise<void> => {
-  await reconcileInner(opts.force ? { push: true, pull: false, force: true } : { push: true, pull: false, strict: true });
-};
-
-interface PullJob {
-  key: SyncKey;
-  /** 判定那一刻本机这张表的指纹：写库前在事务里再核一次，变了就不写 */
+/** 一张表看过之后的样子 */
+interface Looked extends PlanTable {
   localFp: string;
-  cloudRows: Row[];
-  cloudFp: string;
-  cloudCount: number;
-  version: string;
-  /** 基线记「并完之后本机的样子」而不是云端那份（各设备各有各的行的表：并进来就算对齐，不再推回去） */
-  settleLocal: boolean;
+  /** 云端内容的指纹：null = 云端没有这张表；undefined = 没下载（版本没变，还是底那份） */
+  cloudFp: string | null | undefined;
+  /** 云端的行，上云口径（记底用）；null = 没下载 */
+  cloudRaw: Row[] | null;
+  nCloud: number;
+  version: string | undefined;
 }
+
+/** PB 的「YYYY-MM-DD HH:MM:SS.mmmZ」或 ISO → 毫秒 */
+const stampMs = (v: string | undefined): number => { const t = v ? new Date(v.replace(' ', 'T')).getTime() : 0; return isNaN(t) ? 0 : t; };
+
+/** 同步一次。推之前发现云端刚被别的设备写过：接着再来一轮，把那几张也合上（至多一次，还撞上就留给下次） @copy */
+const reconcile = (opts: ReconcileOpts): Promise<ReconcileResult> => runExclusive('同步', async () => {
+  const a = await reconcileInner(opts);
+  if (!a.beaten.length) return a;
+  const b = await reconcileInner({ ...opts, combine: false });
+  const uni = (x: string[], y: string[]): string[] => [...new Set([...x, ...y])];
+  return {
+    ...b, pushed: uni(a.pushed, b.pushed), pulled: uni(a.pulled, b.pulled), merged: uni(a.merged, b.merged),
+    up: a.up + b.up, down: a.down + b.down, kept: a.kept + b.kept,
+  };
+});
 
 /**
  * 一轮同步。调用方已经持有 runExclusive 的锁。
- * 顺序：看云端各表的版本 → 只把变了的 / 还没基线的表的内容下载下来 → 逐表判定 → 先拉（一个事务）→ 再推（写一张记一张）。
+ * 顺序：看云端各表的版本 → 只把变了的 / 还没基线的表的内容下载下来 → 逐表判定 → 两边都动过的逐条合
+ * → 先写本机（一个事务）→ 再推（写一张记一张）。
  * @copy
  */
 async function reconcileInner(opts: ReconcileOpts): Promise<ReconcileResult> {
@@ -828,7 +809,7 @@ async function reconcileInner(opts: ReconcileOpts): Promise<ReconcileResult> {
   const userId = getUserId();
   if (!userId) throw new Error('用户信息缺失（请退出重新登录）');
   const client = pb;
-  const res: ReconcileResult = { verdicts: {}, pushed: [], pulled: [], both: [], guarded: [], aborted: false };
+  const res: ReconcileResult = { verdicts: {}, pushed: [], pulled: [], merged: [], strangers: [], guarded: [], up: 0, down: 0, kept: 0, beaten: [] };
 
   let shown = false;
   const show = (): void => {
@@ -838,7 +819,7 @@ async function reconcileInner(opts: ReconcileOpts): Promise<ReconcileResult> {
     cloudStore.setLastError(null);
   };
   if (!opts.quiet) show();
-  /** 没写任何东西就结束：徽章若已亮起「同步中」要收回去 */
+  /** 没写任何东西就结束：状态若已亮起「同步中」要收回去 */
   const endIdle = (): ReconcileResult => {
     if (shown) cloudStore.setSyncStatus('idle');
     return res;
@@ -851,9 +832,9 @@ async function reconcileInner(opts: ReconcileOpts): Promise<ReconcileResult> {
     const bookKnown = Object.keys(book.base).length > 0;
     /**
      * 这台设备确实和这个账号同步成过（账号归属记着是它，而且有账：新账本的基线，或从旧版接过来的版本号）。
-     * 没有基线的表只有在这种时候才敢自动选边（见 judge 的 canAutoSide）——登录探路没走通、用户还没选留哪边的时候不算。
+     * 只有在这种时候才敢自己选边、自己合——不然两边可能是两份不相干的数据（刚换手机登录、刚导入了备份）。
      */
-    const acquainted = readSyncOwner() === userId && (bookKnown || Object.keys(book.seen).length > 0);
+    const acquainted = opts.combine === true || (readSyncOwner() === userId && (bookKnown || Object.keys(book.seen).length > 0));
     // 只拉不推（追平）需要基线才分得清谁新：还没对过账就等第一次完整同步
     if (!opts.push && !bookKnown) return endIdle();
 
@@ -863,131 +844,232 @@ async function reconcileInner(opts: ReconcileOpts): Promise<ReconcileResult> {
       const t = snap.tables.get(k);
       return !!t?.exists && !!t.version && book.seen[k] === t.version;
     };
-    const readLocal = async (k: string): Promise<Row[]> => stripForCloud(k, (await db.table(k).toArray()) as Row[], includeApiKey);
+    const readLocal = async (k: string): Promise<Row[]> => {
+      if (k !== 'attributes') return stripForCloud(k, (await db.table(k).toArray()) as Row[], includeApiKey);
+      // 点数带上「其中多少是记录加的」：两张表要同一刻读，中间隔着用户记了一笔就对不上了
+      const [attrs, acts] = await db.transaction('r', [db.attributes, db.activities], () => Promise.all([db.attributes.toArray(), db.activities.toArray()]));
+      return countIn(stripForCloud(k, attrs as unknown as Row[], includeApiKey), acts as unknown as Row[]);
+    };
+    /** 这张表两边对齐到这一份了：先存底、再记账（账本等调用方 saveBook） */
+    const settle = async (key: string, fp: string, rows: readonly Row[], version: string | undefined): Promise<void> => {
+      await saveBase(key, fp, rows);
+      settleTable(book, key, fp, rows.length, version);
+    };
 
     // ① 要看云端内容的表：云端有、且（版本号变了 或 还没有基线）。版本没变又有基线的不用下载——云端还是基线那份
-    const need = opts.force ? [] : keys.filter(k => !!snap.tables.get(k)?.exists && !(versionSame(k) && book.base[k] !== undefined));
+    const need = opts.force ? [] : keys.filter(k => !!snap.tables.get(k)?.exists && (opts.combine || !(versionSame(k) && book.base[k] !== undefined)));
     if (!opts.push && need.length === 0) return endIdle();   // 只拉、云端没动静：到此为止（本机的表都不用读）
     snap = await loadCloudRows(snap, need);
 
     // ② 逐表判定
-    const pushKeys: SyncKey[] = [];
-    const pullJobs: PullJob[] = [];
+    const tables = new Map<string, Looked>();
     let peer = false;
+    /** 云端那些记录现在的样子（没下载 = 云端还是底那份）；说不出来返回 null */
+    const cloudActs = async (): Promise<Row[] | null> => {
+      const a = tables.get('activities');
+      if (!a) return null;
+      if (a.cloudRaw || a.absent) return a.cloudRaw ?? [];
+      return a.localFp === book.base.activities ? a.local : loadBase('activities', book.base.activities);
+    };
+    /** 云端的行过一遍本机的上云口径；老版本写的点数行没带着「其中多少是记录加的」，拿云端那些记录补上 */
+    const outward = async (key: string, rows: Row[]): Promise<Row[]> => {
+      const out = stripForCloud(key, rows, includeApiKey);
+      const acts = key === 'attributes' ? await cloudActs() : null;
+      return acts ? countIn(out, acts, true) : out;
+    };
     for (const key of keys) {
       const t = snap.tables.get(key);
       const exists = !!t?.exists;
-      const cloudRaw = exists ? t!.rows : null;
-      if (!opts.push && !cloudRaw) continue;                 // 只拉：没下载内容的表（没变）不用看
-      const localRows = await readLocal(key);
-      const L = fingerprintRows(key, localRows);
-      const nL = localRows.length;
+      const local = await readLocal(key);
       // 云端那份也过一遍本机的上云口径再比：这台设备不传的字段（API Key、老版本推上去的记录天气…）不算差异
-      let C: string | null | undefined;
-      let nC: number | undefined;
-      if (!exists) { C = null; nC = 0; }
-      else if (cloudRaw) {
-        const cr = stripForCloud(key, cloudRaw, includeApiKey);
-        C = fingerprintRows(key, cr);
-        nC = cr.length;
-      } else { C = undefined; nC = book.rows[key]; }
-      const same = versionSame(key);
-      const divergent = DEVICE_DIVERGENT_TABLES.has(key);
-      const protect = PROTECTED_TABLES.has(key);
-      const guard = !opts.force && !opts.strict && !divergent;
-
-      let v: Verdict;
-      if (opts.force) {
-        v = !exists && nL === 0 ? 'same' : 'push';
-      } else {
-        v = judge({
-          local: L, cloud: C, base: book.base[key], pending: book.pending[key], versionUnchanged: same,
-          canAutoSide: acquainted && book.seen[key] === undefined, localEmpty: nL === 0, cloudEmpty: nC === 0,
-        });
+      const cloudRaw = exists && t!.rows ? await outward(key, t!.rows) : null;
+      const localFp = fpOf(key, local, includeApiKey);
+      const cloudFp = !exists ? null : cloudRaw ? fpOf(key, cloudRaw, includeApiKey) : undefined;
+      // 第 38 批 gg 起设置的指纹不看连接三件套、点数的带上了「其中多少是记录加的」：旧账里的基线按旧口径对得上的换成新口径，
+      // 不然升级后第一轮会误判成「改过」
+      if ((key === 'settings' && !includeApiKey || key === 'attributes') && book.base[key] !== undefined) {
+        const old = (rows: Row[]): string => fingerprintRows(key, rows.map(uncounted));
+        if (book.base[key] === old(local)) book.base[key] = localFp;
+        else if (cloudRaw && book.base[key] === old(cloudRaw)) book.base[key] = cloudFp as string;
+      }
+      let v: Verdict, alike = false;
+      if (opts.force || !exists) v = local.length || (exists && opts.force) ? 'push' : 'same';
+      else if (opts.combine) v = localFp === cloudFp ? 'same' : 'both';
+      else {
+        const same = versionSame(key);
+        const at: JudgeInput = {
+          local: localFp, cloud: cloudFp, base: book.base[key], pending: book.pending[key], versionUnchanged: same,
+          canAutoSide: acquainted && book.seen[key] === undefined, localEmpty: !local.length, cloudEmpty: cloudRaw?.length === 0,
+          adds: ADDS.has(key),
+        };
+        v = judge(at);
+        alike = v === 'same' && movedAlike(at);
         // 版本号变了，而且不是本机那次没收到回执的写：这个账号有别的设备在写
-        if (typeof C === 'string' && !same && !!t?.version && book.seen[key] !== undefined) {
+        if (typeof cloudFp === 'string' && !same && t!.version && book.seen[key] !== undefined) {
           const pend = book.pending[key];
-          if (pend === undefined || (C !== pend && C !== book.base[key])) peer = true;
+          if (pend === undefined || (cloudFp !== pend && cloudFp !== book.base[key])) peer = true;
         }
       }
       res.verdicts[key] = v;
-
-      if (v === 'same') {
-        settleTable(book, key, L, nL, exists ? t!.version : undefined);
-        continue;
-      }
-      if (v === 'push') {
-        // 云端没被别处动过：它现在的样子就是基线（记下来，下一轮不用再下载；缩水保护也有行数可看）
-        if (!opts.force && typeof C === 'string') settleTable(book, key, C, nC ?? 0, t!.version);
-        if (guard && nC !== undefined && shrinksTooMuch(nC, nL, protect)) {
-          res.guarded.push({ key, dir: 'push', local: nL, cloud: nC });
-          continue;
-        }
-        pushKeys.push(key);
-        continue;
-      }
-      // pull / both：一定下载了云端内容
-      if (v === 'both' && !divergent) { res.both.push(key); continue; }
-      if (guard && shrinksTooMuch(nL, nC ?? 0, protect)) {
-        res.guarded.push({ key, dir: 'pull', local: nL, cloud: nC ?? 0 });
-        continue;
-      }
-      pullJobs.push({
-        key, localFp: L, cloudRows: cloudRaw ?? [], cloudFp: C as string, cloudCount: nC ?? 0, version: t!.version,
-        settleLocal: divergent && v === 'pull',
+      const version = exists ? t!.version : undefined;
+      tables.set(key, {
+        key, verdict: v, local, localFp, cloud: null, cloudRaw, cloudFp, base: null, version, cloudAt: stampMs(version),
+        absent: !exists, alike, nCloud: !exists ? 0 : cloudRaw ? cloudRaw.length : book.rows[key] ?? 0,
       });
     }
     if (peer) book.peerAt = Date.now();
+
+    if (!acquainted) {
+      res.strangers = [...tables.values()].filter(x => x.verdict === 'both' && !DEVICE_DIVERGENT_TABLES.has(x.key)).map(x => x.key);
+      if (res.strangers.length) {
+        if (opts.push) noteReview(userId, { archives: true, guarded: [] });
+        return endIdle();
+      }
+    }
+
+    // ③ 两边都动过的（和被它们牵连的）逐条合
+    const planned = new Map([...tables].filter(([k]) => !DEVICE_DIVERGENT_TABLES.has(k)));
+    const side = (rowsOf: (x: Looked) => readonly Row[] | null): ArchiveInfo => archiveInfo(k => { const x = tables.get(k); return (x && rowsOf(x)) || []; }, keys);
+    const main = !opts.combine ? undefined : side(x => x.cloudRaw).total > side(x => x.local).total ? 'cloud' as const : 'local' as const;
+    const toMerge = opts.force ? new Set<string>() : tablesToMerge(planned, { keepAll: opts.keepAll, main });
+
+    for (const x of tables.values()) {
+      // 「一样」但两边各自动过、还要跟着别的表一起对：先别记账，等都写好了再记（中途被杀，下次还得知道当时是从哪份底动起的）
+      if (x.verdict === 'same') { if (!(x.alike && toMerge.has(x.key))) await settle(x.key, x.localFp, x.local, x.version); }
+      // 云端没被别处动过：它现在的样子就是基线（记下来，下一轮不用再下载；缩水保护也有行数可看）
+      else if (x.verdict === 'push' && opts.push && !opts.force && typeof x.cloudFp === 'string') await settle(x.key, x.cloudFp, x.cloudRaw!, x.version);
+    }
     saveBook(book);
 
-    if (opts.strict) {
-      const blocked = [...res.both, ...pullJobs.map(j => j.key)];
-      if (blocked.length) throw new SyncConflictError(blocked);
-    }
-    if (opts.onlyIfClean && (res.both.length || res.guarded.length)) {
-      res.aborted = true;
-      return endIdle();
-    }
-    // 完整的一轮（推拉都做 / 以本机为准）才看全了所有表：这时更新「等用户定夺」的名单
-    if (opts.push && (opts.pull || opts.force)) noteReview(userId, { both: [...res.both], guarded: res.guarded.map(g => g.key) });
-
-    // ③ 拉：只有云端变了的表。先把每张要写的行算好（还原日期、并回本机专属字段），再放进一个事务写
-    if (opts.pull && pullJobs.length) {
-      show();
-      const plans: LocalPlan[] = [];
-      const after = new Map<string, { fp: string; n: number; version: string }>();
-      for (const j of pullJobs) {
-        const localized = await localizeCloudRows(j.key, reviveRows(j.cloudRows));
-        if (!localized) continue;                              // 云端 settings 是空数组：不拿它盖本机
-        const mine = stripForCloud(j.key, localized, includeApiKey);
-        const fp2 = fingerprintRows(j.key, mine);
-        // 基线：一般记云端那份——并回本机专属的东西之后若比它多，下一轮会认出来推上去
-        const settle = j.settleLocal ? { fp: fp2, n: mine.length } : { fp: j.cloudFp, n: j.cloudCount };
-        if (fp2 === j.localFp) {
-          // 并完和本机现有的一样（差的只是不上云 / 不参与比较的字段）：不用写库
-          settleTable(book, j.key, settle.fp, settle.n, j.version);
-          continue;
+    const cloudRowsOf = (key: string): Row[] => reviveRows(key, (key === 'attributes' ? tables.get(key)?.cloudRaw : snap.tables.get(key)?.rows) ?? []);
+    let plans = new Map<string, RowsResult>();
+    if (toMerge.size) {
+      /** 两边上次对齐时的样子。只有一边动过的，没动的那边就是它：没存下来的时候（刚升级上来）也分得清谁删了什么 */
+      const baseOf = async (x: Looked): Promise<Row[] | null> => {
+        if (opts.combine || x.absent) return null;             // 云端没有这张表：分不出删没删，本机的都留
+        if (x.verdict === 'pull' || (x.verdict === 'same' && !x.alike)) return x.local;
+        if (x.verdict === 'push' && x.cloudRaw) return x.cloudRaw;
+        const base = await loadBase(x.key, book.base[x.key]);
+        // 上次写上去没等到回执、云端其实收到了：那份才是真正的底
+        if (x.cloudRaw && book.pending[x.key] !== undefined) {
+          const mine = await loadBase(x.key, book.pending[x.key]);
+          if (mine && landed(x.key, base, mine, x.cloudRaw) !== false) return mine;
         }
-        after.set(j.key, { ...settle, version: j.version });
-        plans.push({
-          key: j.key, rows: localized,
-          // 判定之后、写库之前这张表又被改了（用户正好在操作）：这张先不拉，下一轮再判
-          unchanged: cur => fingerprintRows(j.key, stripForCloud(j.key, cur, includeApiKey)) === j.localFp,
+        return base;
+      };
+      const lack: string[] = [];
+      for (const k of toMerge) {
+        const x = tables.get(k)!;
+        if (x.cloudRaw) x.cloud = cloudRowsOf(k);
+        else if (x.absent) x.cloud = [];
+        const base = await baseOf(x);
+        x.base = base && reviveRows(k, base);                // 牵连进来的表没下载，云端那份就是底：写回本机的日期得是 Date
+        if (!x.cloud && !x.base) lack.push(k);               // 没下载过、又没有底：补下一份
+      }
+      if (lack.length) {
+        const more = await loadCloudRows(snap, lack);
+        for (const k of lack) {
+          const x = tables.get(k)!, t = more.tables.get(k);
+          if (!t?.rows) continue;
+          x.cloudRaw = await outward(k, t.rows);
+          x.cloud = reviveRows(k, k === 'attributes' ? x.cloudRaw : t.rows);
+          if (x.verdict === 'push') x.base = x.cloud;          // 云端没动过：它就是底
+          x.cloudFp = fpOf(k, x.cloudRaw, includeApiKey);
+          x.nCloud = x.cloudRaw.length;
+          x.version = t.version;
+          x.cloudAt = stampMs(t.version);
+        }
+      }
+      plans = planMerges(planned, { strip: (k, r) => forCompare(k, r, includeApiKey), keepAll: opts.keepAll, main });
+    }
+
+    // 缩水保护：一同步就会让某一边少掉一大截的先不动，等用户说是不是自己删的
+    for (const x of tables.values()) {
+      if (opts.force || opts.combine || opts.allowShrink?.has(x.key) || DEVICE_DIVERGENT_TABLES.has(x.key)) continue;
+      const guard = (dir: GuardedTable['dir'], before: number, lost: number): boolean => {
+        if (!shrinksTooMuch(before, before - lost, PROTECTED_TABLES.has(x.key))) return false;
+        res.guarded.push({ key: x.key, dir, local: x.local.length, cloud: x.nCloud, lost });
+        return true;
+      };
+      const r = plans.get(x.key);
+      if (r) { if (!BATTLE_WORLD.has(x.key)) guard('pull', x.local.length, r.lostLocal) || guard('push', x.nCloud, r.lostCloud); }
+      else if (x.verdict === 'push' && opts.push) guard('push', x.nCloud, x.nCloud - x.local.length);
+      else if (x.verdict === 'pull') guard('pull', x.local.length, x.local.length - x.nCloud);
+    }
+    // 拦下来的那张牵着别的：记录没动，点数也先别动（不然选了「都留着」点数对不回来）；爬塔的几张一起停
+    const held = new Set(res.guarded.map(g => g.key));
+    if (held.has('activities')) held.add('attributes');
+    if ([...BATTLE_WORLD].some(k => held.has(k))) BATTLE_WORLD.forEach(k => held.add(k));
+    // 完整的一轮（推拉都做 / 以本机为准）才看全了所有表：这时更新「等用户定」的名单
+    if (opts.push && (opts.pull || opts.force)) noteReview(userId, { archives: false, guarded: res.guarded });
+
+    // ④ 写本机：拉下来的 + 合出来的。先把每张要写的行算好（还原日期、并回本机专属字段），再放进一个事务写
+    /** 合完之后和云端不一样、得推上去的 */
+    const ahead = new Set<string>();
+    if (opts.pull) {
+      const writes: LocalPlan[] = [];
+      /** 写成之后记账：底 = 云端那份（并回本机专属的东西 / 合出来的若比它多，接着推上去） */
+      const after = new Map<string, () => void>();
+      /** 合完和本机现有的一样、不用写库的 */
+      const asIs: string[] = [];
+      const applied = new Set<string>();
+      for (const x of tables.values()) {
+        const r = plans.get(x.key);
+        const divergent = DEVICE_DIVERGENT_TABLES.has(x.key);
+        if (held.has(x.key) || !(r || x.verdict === 'pull' || (divergent && x.verdict === 'both'))) continue;
+        const localized = await localizeCloudRows(x.key, r ? r.rows : cloudRowsOf(x.key));
+        if (!localized) continue;                              // 云端 settings 是空数组：不拿它盖本机
+        show();
+        const mine = stripForCloud(x.key, localized, includeApiKey);
+        const fp = fpOf(x.key, mine, includeApiKey);
+        // 底先存好（没下载过的表，云端还是账本里那份，不用动）；账等写库的事务一提交就记，中间不隔任何等待——
+        // 落了库却没记上账的话，下次会把刚合进来的那份再加一遍。各设备各有各的行的表并进来就算对齐，不再推回去
+        const mark = divergent && x.verdict === 'pull' ? { fp, rows: mine } : x.cloudRaw && typeof x.cloudFp === 'string' ? { fp: x.cloudFp, rows: x.cloudRaw } : null;
+        if (mark) await saveBase(x.key, mark.fp, mark.rows);
+        after.set(x.key, () => {
+          if (r && fp !== (x.cloudFp ?? book.base[x.key])) ahead.add(x.key);
+          if (mark) settleTable(book, x.key, mark.fp, mark.rows.length, x.version);
+          if (countsTable(x.key)) res.down += countChanges(x.key, x.local, mine);
+          applied.add(x.key);
+        });
+        // 和本机现有的一样（差的只是不上云 / 不参与比较的字段，或者本机那份本来就全）：不用写库
+        if (fp === x.localFp) { asIs.push(x.key); continue; }
+        writes.push({
+          key: x.key as SyncKey, rows: localized, together: !!r,
+          // 判定之后、写库之前这张表又被改了（用户正好在操作）：先不写，下一轮再判
+          unchanged: cur => {
+            const now = fpOf(x.key, stripForCloud(x.key, cur, includeApiKey), includeApiKey);
+            return now === (x.key === 'attributes' ? fpOf(x.key, x.local.map(uncounted), includeApiKey) : x.localFp);
+          },
         });
       }
-      const written = await writePlansLocally(plans, done => {
-        for (const k of done) {
-          const a = after.get(k);
-          if (a) settleTable(book, k, a.fp, a.n, a.version);
-        }
+      const written = await writePlansLocally(writes, async done => {
+        // 一起合的几张里有哪张正好又被改了、没写成：不用写的那几张也别算数，下一轮重新对着算
+        const torn = writes.some(w => w.together && !done.includes(w.key));
+        for (const k of [...asIs.filter(x => !(torn && plans.has(x))), ...done]) after.get(k)?.();
         saveBook(book);
+        const kept = [...plans].filter(([k]) => applied.has(k)).flatMap(([, r]) => r.kept);
+        res.kept = kept.length;
+        await noteSync({ up: 0, down: res.down, kept });
       });
       res.pulled.push(...written);
+      res.merged.push(...[...plans.keys()].filter(k => applied.has(k)));
       if (written.length) console.log('[velvet-sync] pulled', written.join(','));
     }
 
-    // ④ 推：只有本机变了的表
+    // ⑤ 推：只有本机变了的表，和合完之后比云端多的表
     if (opts.push) {
+      let pushKeys = [...tables.values()].filter(x => !held.has(x.key) && (plans.has(x.key) ? ahead.has(x.key) : x.verdict === 'push')).map(x => x.key);
+      // 从看版本到现在（下载、合并、重载内存态）可能过了好几秒：别的设备要是正好也写了，直接推就把它的盖掉了
+      if (pushKeys.length && !opts.force) {
+        const now = await fetchCloudSnapshot('ids');
+        const moved = (k: string): boolean => (now.tables.get(k)?.version ?? '') !== (snap.tables.get(k)?.version ?? '');
+        // 说同一件事的几张（记录和点数、爬塔那一套）一张被抢先，整组都等下一轮
+        const kin = (k: string): readonly string[] => (POINT_PAIR.includes(k) ? POINT_PAIR : BATTLE_WORLD.has(k) ? [...BATTLE_WORLD] : [k]);
+        res.beaten = pushKeys.filter(k => kin(k).some(moved));
+        if (res.beaten.length) pushKeys = pushKeys.filter(k => !res.beaten.includes(k));
+        snap = { ...snap, meta: now.meta, metaId: now.metaId };
+      }
       const meta: CloudMeta = { ...snap.meta, chunks: { ...(snap.meta.chunks ?? {}) } };
       const chunksBefore = JSON.stringify(meta.chunks ?? {});
       const del = async (id: string) => { try { await client.collection('user_data').delete(id, { requestKey: null }); } catch (e) { console.warn('[velvet-sync] push: delete failed', id, e); } };
@@ -1033,26 +1115,34 @@ async function reconcileInner(opts: ReconcileOpts): Promise<ReconcileResult> {
       /** 没传上去的表：一张表失败不中断后面的（以前第一张出错整轮就停，后面的表永远传不上去） */
       const failed: Array<{ key: string; why: string }> = [];
       /** 分片表：要等 _meta 登记成功才算数（别的设备靠它才读得到新分片） */
-      const deferred: Array<{ key: string; fp: string; n: number; version: string }> = [];
+      const deferred: Array<{ key: string; fp: string; rows: Row[]; version: string }> = [];
       if (pushKeys.length) show();
       for (const key of pushKeys) {
+        // 记录没传上去，点数也先不传：点数里的底数是跟着「删掉了哪几条」变的，先到了别的设备会多算一份
+        if (key === 'attributes' && failed.some(f => f.key === 'activities')) continue;
         // 重新读一遍：上面拉完会重载本机状态，派生出来的改动要一起带上；记账记的是真正写上去的那一份
         const rows = await readLocal(key);
-        const fp = fingerprintRows(key, rows);
+        const fp = fpOf(key, rows, includeApiKey);
+        // 「上去几条」：和云端原来那份比（没有它的底就不数）
+        const was = !countsTable(key) ? null : tables.get(key)?.cloudFp === null ? [] : await loadBase(key, book.base[key]);
         // 写前登记：这一写的回执要是丢了 / 进程在这儿被杀，下次看到云端是这份内容，就知道是自己写的
+        await saveBase(key, fp, rows);
         book.pending[key] = fp;
         saveBook(book);
         markBusy();
         try {
           const w = await writeTable(key, rows);
-          if (w.chunked) deferred.push({ key, fp, n: rows.length, version: w.version });
+          if (w.chunked) deferred.push({ key, fp, rows, version: w.version });
           else {
-            settleTable(book, key, fp, rows.length, w.version);
+            await settle(key, fp, rows, w.version);
             saveBook(book);
           }
           res.pushed.push(key);
+          if (was) res.up += countChanges(key, was, rows);
         } catch (e) {
           const st = (e as { status?: number })?.status;
+          // 服务器明说没收：登记作废（整表写的才算数；分片可能已经写进去几片）
+          if (st && st >= 400 && !snap.tables.get(key)?.chunkIds.size) { delete book.pending[key]; saveBook(book); }
           // 紧急修复 #4：把服务器的话带出来（PB 的 400 会说是哪个字段、为什么），别只剩一个数字
           const resp = (e as { response?: { message?: string; data?: Record<string, { message?: string }> } })?.response;
           const fieldMsg = resp?.data ? Object.entries(resp.data).map(([f, d]) => `${f}：${d?.message ?? ''}`).filter(Boolean).join('；') : '';
@@ -1068,13 +1158,14 @@ async function reconcileInner(opts: ReconcileOpts): Promise<ReconcileResult> {
           const metaValue = { schema: SYNC_SCHEMA, chunks: meta.chunks ?? {} };
           if (snap.metaId) await client.collection('user_data').update(snap.metaId, { value: metaValue }, { requestKey: null });
           else await client.collection('user_data').create({ user: userId, key: META_KEY, value: metaValue }, { requestKey: null });
-          for (const d of deferred) settleTable(book, d.key, d.fp, d.n, d.version);
+          for (const d of deferred) await settle(d.key, d.fp, d.rows, d.version);
         } catch (e) {
           failed.push({ key: '_meta', why: '登记分片失败' });
           console.warn('[velvet-sync] push: meta failed', e);
         }
       }
       saveBook(book);
+      await noteSync({ up: res.up, down: 0, kept: [] });
       if (res.pushed.length) console.log('[velvet-sync] pushed', res.pushed.join(','));
 
       // 「公开档案」（等级 / 昵称 / 五维 / 名片 / 头像，在线同伴和好友页查的是 users 表这份）是从这些表里算出来的：
@@ -1083,16 +1174,16 @@ async function reconcileInner(opts: ReconcileOpts): Promise<ReconcileResult> {
 
       if (failed.length) {
         // 传上去的表已经在云端、账也记了；没传上去的报出来，让用户知道哪几张还留在本机（下次再推）
-        throw new Error(`这几张表没有传上去：${failed.map(f => `${f.key}（${f.why}）`).join('、')}`);
+        throw new Error(`这几样没有传上去：${failed.map(f => `${f.key === '_meta' ? '分片登记' : tableLabel(f.key)}（${f.why}）`).join('、')}`);
       }
     }
 
+    await pruneBases(book.base, book.pending);
     saveSyncOwner(userId);
     if (shown) {
       const now = new Date();
       saveLastSync(now);
       cloudStore.setLastSyncAt(now);
-      cloudStore.setLastSyncDirection(res.pulled.length && !res.pushed.length ? 'pull' : 'push');
       cloudStore.setSyncStatus('success');
     }
     return res;
@@ -1116,7 +1207,7 @@ export const pullAll = (): Promise<void> => runExclusive('拉取', pullAllInner)
  *   · callingCards：24 小时终端卡只存本机，云端没有，并回去
  *   · dailyDivinations：云端没有今天这一张时保留本地那张（每日一抽不可逆，丢了等于可以重抽）
  * 返回 null = 这张表跳过（云端 settings 是空数组：覆盖会把本地设置抹掉）。
- * 拉取和「查阅并合并」写库前都走这里。
+ * 云端的行写进本机之前都走这里。
  */
 export async function localizeCloudRows(key: string, rows: Row[]): Promise<Row[] | null> {
   if (key === 'settings' && rows.length === 0) {
@@ -1185,12 +1276,6 @@ export async function localizeCloudRows(key: string, rows: Row[]): Promise<Row[]
         return mine ? mergeMemoBookkeeping(r, mine) : r;
       });
     }
-  }
-  if (key === 'todos' || key === 'weeklyGoals') {
-    // completedAt 在 ISO_STRING_KEYS 里（为了愿望步骤的字符串字段），任务 / 本周目标的 completedAt 却是 Date：
-    // 拉取后成了字符串（老问题，第 31 批补）——按表还原
-    toWrite = toWrite.map(r => (r && typeof r.completedAt === 'string' && !isNaN(new Date(r.completedAt).getTime())
-      ? { ...r, completedAt: new Date(r.completedAt) } : r));
   }
   if (key === 'summaries') {
     // 云端不存追问上下文（见 stripForCloud）：本机原来有的补回来，追问功能不因一次拉取而失效
@@ -1311,6 +1396,8 @@ interface LocalPlan {
   rows: Row[];
   /** 写之前在事务里再看一眼本机这张表现在的行：返回 false = 判定之后又被改过，这张不写（自动拉取用；用户点的整体拉取不设） */
   unchanged?: (current: Row[]) => boolean;
+  /** 逐条合出来的几张是互相对着算的（记录 ↔ 点数、爬塔那一套）：其中一张又被改过，就都不写，留给下一轮 */
+  together?: boolean;
 }
 
 /**
@@ -1319,44 +1406,29 @@ interface LocalPlan {
  * afterCommit：事务提交之后、重载之前立刻调（传真正写了的表）——调用方在这里记账。重载要读好几张表、跑开机清扫，
  * 手机上切到后台时常常就在这段时间被系统挂起 / 杀掉；账若等重载完再记，下次会把自己刚拉下来的东西当成「本机改过」。
  */
-async function writePlansLocally(plans: LocalPlan[], afterCommit?: (written: SyncKey[]) => void): Promise<SyncKey[]> {
+async function writePlansLocally(plans: LocalPlan[], afterCommit?: (written: SyncKey[]) => Promise<void>): Promise<SyncKey[]> {
   const written: SyncKey[] = [];
-  if (!plans.length) { afterCommit?.(written); return written; }
+  if (!plans.length) { await afterCommit?.(written); return written; }
   // 冷启动正在读本机数据：等它读完再落库（见 bootPhase）。等完之后事务里照常复核（unchanged）：
   // 开机那几步动过的表这一轮不拉，留给下一轮判
   await waitForBoot();
   await db.transaction('rw', plans.map(p => db.table(p.key)), async () => {
+    const stale = new Set<LocalPlan>();
+    for (const p of plans) if (p.unchanged && !p.unchanged((await db.table(p.key).toArray()) as Row[])) stale.add(p);
+    const torn = [...stale].some(p => p.together);
     for (const p of plans) {
+      if (stale.has(p) || (torn && p.together)) continue;
       const table = db.table(p.key);
-      if (p.unchanged && !p.unchanged((await table.toArray()) as Row[])) continue;
       await table.clear();
-      if (p.rows.length) await table.bulkAdd(p.rows as never[]);
+      if (p.rows.length) await table.bulkAdd(p.rows.map(uncounted) as never[]);
       written.push(p.key);
     }
   });
-  afterCommit?.(written);
+  await afterCommit?.(written);
   if (!written.length) return written;
   // 等在开机闸后面的开机维护：云端数据落库了，这一趟别在旧的内存态上动手，下面的重载里会重跑（见 utils/bootGate）
   openBootGate(true);
-  // 重载 Zustand in-memory 状态
-  await useAppStore.getState().initializeApp();
-  // 拉回来的可能有新的自定义人格：人格表「读过了」的标记作废，下次用到时重读（第 31 批）
-  if (written.includes('navigatorPresets')) {
-    try {
-      const { invalidateNavigatorPresets, useNavigatorStore } = await import('@/store/navigator');
-      invalidateNavigatorPresets();
-      void useNavigatorStore.getState().loadPresets();
-    } catch { /* 黑猫模块没加载过：下次加载自然读最新的 */ }
-  }
-  // 拉回来的可能是**未做过任务×终端合并迁移**的老设备数据，这里补跑一次；已迁移则读到标记瞬时返回
-  try {
-    await useAppStore.getState().runTasksMergeMigration();
-  } catch (e) {
-    console.warn('[velvet-sync] pull: tasks-merge 迁移补跑失败，下次启动续跑', e);
-  }
-  // 本机数据整份换过了：本地通知和桌面小组件按新的重排一遍（另一台设备上做完的待办别再提醒、小组件别停在旧数字上）。
-  // 内部有合并计时，多叫不多排；失败不影响同步
-  try { void useAppStore.getState().syncNotifications(); } catch { /* ignore */ }
+  await reloadStores(written, { migrate: true });
   return written;
 }
 
@@ -1373,8 +1445,7 @@ const pullAllInner = async (): Promise<void> => {
     const snap = await fetchCloudSnapshot('full');
     console.log('[velvet-sync] pull: fetched', snap.tables.size, 'cloud tables');
 
-    const skipSet = getSkipSet();
-    const includeApiKey = useAppStore.getState().settings.syncCloudApiKey === true;
+    const { skipSet, includeApiKey } = await readPolicy();
     const book = loadBook(userId, readSyncOwner());
     let totalRowsWritten = 0;
     /**
@@ -1389,26 +1460,29 @@ const pullAllInner = async (): Promise<void> => {
       const t = snap.tables.get(key);
       // 云端没有这张表（从没推过 / 只剩没登记的分片）：保留本地，账本里也不留它——下一轮同步会把本机这张推上去
       if (!t || !t.exists || !t.rows) { dropTable(book, key); continue; }
-      const rows = reviveRows(t.rows);
+      const acts = key === 'attributes' ? snap.tables.get('activities')?.rows : null;
+      const rows = reviveRows(key, acts ? alignPoints(t.rows, acts, (snap.tables.get('settings')?.rows?.[0] as Row | undefined)?.levelThresholds) : t.rows);
       const toWrite = await localizeCloudRows(key, rows);
       if (!toWrite) continue;
       plans.push({ key, rows: toWrite });
       totalRowsWritten += rows.length;
-      const cr = stripForCloud(key, t.rows, includeApiKey);
-      settled.push({ key, fp: fingerprintRows(key, cr), n: cr.length, version: t.version });
+      const cr = acts ? countIn(stripForCloud(key, t.rows, includeApiKey), acts, true) : stripForCloud(key, t.rows, includeApiKey);
+      const fp = fpOf(key, cr, includeApiKey);
+      await saveBase(key, fp, cr);
+      settled.push({ key, fp, n: cr.length, version: t.version });
     }
-    await writePlansLocally(plans, () => {
+    await writePlansLocally(plans, async () => {
       for (const s of settled) settleTable(book, s.key, s.fp, s.n, s.version);
       saveBook(book);
       saveSyncOwner(userId);
     });
+    await pruneBases(book.base);
     console.log('[velvet-sync] pull: rewrote', plans.length, 'tables,', totalRowsWritten, 'total rows');
 
     noteReview(userId, NO_REVIEW);
     const now = new Date();
     saveLastSync(now);
     cloudStore.setLastSyncAt(now);
-    cloudStore.setLastSyncDirection('pull');
     cloudStore.setSyncStatus('success');
   } catch (err) {
     cloudStore.setSyncStatus('error');
@@ -1417,133 +1491,79 @@ const pullAllInner = async (): Promise<void> => {
   }
 };
 
-// ── 查阅并合并（v2.7.0.6 第 3 轮） ────────────────────────────────────────────
+// ── 要用户选的三件事：两份档案怎么放 / 一下少了很多是不是自己删的 / 这台是空的要不要拿回来 ──────────
 
-export interface MergePreview { tables: TableMergeStats[] }
-export interface MergeTotals { onlyLocal: number; onlyCloud: number; conflict: number }
-
-/** 云端这张表的行（没有 / 读不出来算空） */
-const cloudRowsOf = (snap: CloudSnapshot, key: string): Row[] => {
-  const t = snap.tables.get(key);
-  return t?.exists && t.rows ? t.rows : [];
+/** 两边各是一份什么样的档案（名字、多少条、最近一次动静）。读不到就抛错——界面上写「没读到」，不能写成 0 */
+export const compareArchives = async (): Promise<{ local: ArchiveInfo; cloud: ArchiveInfo }> => {
+  const snap = await fetchCloudSnapshot('full');
+  const { skipSet, includeApiKey } = await readPolicy();
+  const keys = SYNC_TABLES.filter(k => !skipSet.has(k));
+  const mine = new Map<string, Row[]>();
+  for (const k of keys) mine.set(k, stripForCloud(k, (await db.table(k).toArray()) as Row[], includeApiKey));
+  return {
+    local: archiveInfo(k => mine.get(k) ?? [], keys),
+    cloud: archiveInfo(k => { const t = snap.tables.get(k); return t?.exists ? stripForCloud(k, t.rows ?? [], includeApiKey) : []; }, keys),
+  };
 };
 
-/**
- * 合并引擎比较两行之前先过一遍本机的「上云口径」：云端那行带着这台设备不传的字段（别的设备传的 API Key 等）不算不同。
- * 与自动同步的判定同一个口径——不会出现「自动同步说一样、点开对账又说不同」。
- */
-const comparableFor = (includeApiKey: boolean) => (table: string, row: Row): Row => stripForCloud(table, [row], includeApiKey)[0] ?? row;
+/** 两份档案怎么放：both = 合成一份（两边的记录都留）；local / cloud = 只留一边的，另一边被盖掉 */
+export const settleArchives = async (keep: 'both' | 'local' | 'cloud'): Promise<ReconcileResult | null> => {
+  if (keep === 'cloud') { await pullAll(); return null; }
+  if (keep === 'both') return finish('user', await reconcile({ push: true, pull: true, combine: true }));
+  const r = await pushAll();
+  saveLastAutoSync(new Date());
+  return r;
+};
 
-/** 对一遍账：每张表两边差在哪（不动数据） @copy */
-export const previewMerge = (): Promise<MergePreview> => runExclusive('对账', async () => {
-  if (!pb || !pb.authStore.isValid) throw new Error('未登录');
-  const snap = await fetchCloudSnapshot('full');
-  const skipSet = getSkipSet();
-  const includeApiKey = useAppStore.getState().settings.syncCloudApiKey === true;
-  const comparable = comparableFor(includeApiKey);
-  const tables: TableMergeStats[] = [];
-  for (const key of SYNC_TABLES) {
-    if (skipSet.has(key)) continue;
-    const local = stripForCloud(key, (await db.table(key).toArray()) as Row[], includeApiKey);
-    const cloud = reviveRows(cloudRowsOf(snap, key));
-    tables.push(mergeTable(key, local, cloud, { conflictWins: 'local', dropOnlyCloud: new Set(), comparable }).stats);
-  }
-  return { tables };
-});
+/** 一下少了很多的那几张：keep = 少的补回来，两边新记的也都在；drop = 是用户自己删的，照着删 */
+export const settleGuarded = async (choice: 'keep' | 'drop', tables: readonly string[]): Promise<ReconcileResult> => {
+  const set = new Set(tables);
+  // 选完之后又冒出别的一截（刚好另一台也在动）：finish 里接着问，不悄悄放过
+  return finish('user', await reconcile({ push: true, pull: true, ...(choice === 'keep' ? { keepAll: set } : { allowShrink: set }) }));
+};
 
-/**
- * 合并：两边都留（规则见 syncMerge.ts），写进本机，再推到云端。
- * 推的时候乐观并发照常生效：对账之后云端若又被别处改过，会被拦下来让用户再对一次。
- * @copy
- */
-export const applyMerge = (opts: MergeOptions): Promise<MergeTotals> => runExclusive('合并', async () => {
-  const cloudStore = useCloudStore.getState();
-  if (!pb || !pb.authStore.isValid) throw new Error('未登录');
-  const userId = getUserId();
-  if (!userId) throw new Error('用户信息缺失（请退出重新登录）');
-  cloudStore.setSyncStatus('syncing');
-  cloudStore.setLastError(null);
-  try {
-    const snap = await fetchCloudSnapshot('full');
-    const skipSet = getSkipSet();
-    const includeApiKey = useAppStore.getState().settings.syncCloudApiKey === true;
-    const comparable = comparableFor(includeApiKey);
-    const totals: MergeTotals = { onlyLocal: 0, onlyCloud: 0, conflict: 0 };
-    const plans: LocalPlan[] = [];
-    for (const key of SYNC_TABLES) {
-      if (skipSet.has(key)) continue;
-      const local = stripForCloud(key, (await db.table(key).toArray()) as Row[], includeApiKey);
-      const cloud = reviveRows(cloudRowsOf(snap, key));
-      const { rows, stats } = mergeTable(key, local, cloud, { ...opts, comparable });
-      totals.onlyLocal += stats.onlyLocal;
-      totals.onlyCloud += opts.dropOnlyCloud.has(key) ? 0 : stats.onlyCloud;
-      totals.conflict += stats.conflict;
-      // 剥掉的本机专属字段并回去（settings 的 Key / 背景图、同伴头像、终端卡…）
-      const localized = await localizeCloudRows(key, rows);
-      if (!localized) continue;
-      plans.push({ key, rows: localized });
-    }
-    // 记账：云端这一刻的样子就是新的基线——合并出来比它多的表，下面那次推送会认出来、只推那几张
-    const book = loadBook(userId, readSyncOwner());
-    await writePlansLocally(plans, () => {
-      for (const key of SYNC_TABLES) {
-        if (skipSet.has(key)) continue;
-        const t = snap.tables.get(key);
-        if (!t?.exists || !t.rows) { dropTable(book, key); continue; }
-        const cr = stripForCloud(key, t.rows, includeApiKey);
-        settleTable(book, key, fingerprintRows(key, cr), cr.length, t.version);
-      }
-      saveBook(book);
-      saveSyncOwner(userId);
-    });
-    // 推到云端：已经持有 runExclusive 的锁，直接调内层。对账之后云端若又被别处改过，这里会抛 SyncConflictError，让用户再对一次
-    await pushAllInner({ force: false });
-    noteReview(userId, NO_REVIEW);
-    return totals;
-  } catch (err) {
-    cloudStore.setSyncStatus('error');
-    cloudStore.setLastError(err instanceof Error ? err.message : '合并失败');
-    throw err;
-  }
-});
+/** 一轮之后还剩下要用户定的：弹出来 */
+function askLeftovers(r: ReconcileResult): void {
+  if (r.strangers.length) useCloudStore.getState().setAsk({ kind: 'archives' });
+  else if (r.guarded.length) useCloudStore.getState().setAsk({ kind: 'guard', tables: r.guarded });
+}
+const asksUser = (r: ReconcileResult): boolean => r.strangers.length > 0 || r.guarded.length > 0;
+/** 合好了在底下说一声（见 components/sync/SyncHost）；还有要问的就直接问，不说 */
+function finish(by: SyncNews['by'], r: ReconcileResult): ReconcileResult {
+  if (asksUser(r)) askLeftovers(r);
+  else useCloudStore.getState().setNews({ by, up: r.up, down: r.down, kept: r.kept, moved: r.pushed.length + r.pulled.length > 0 });
+  return r;
+}
 
-export type LoginSyncResult = 'pulled' | 'pushed' | 'conflict' | 'skip' | 'review';
+/** 两份档案：弹出来让用户选怎么放。关掉了也记着，账号页一直能点开 */
+function askArchives(me: string): void {
+  noteReview(me, { archives: true, guarded: [] });
+  useCloudStore.getState().setAsk({ kind: 'archives' });
+}
 
-/** 本机没有档案（清空过 / 新装还没建档）而云端有数据：不自动选边——弹「条目差异」让用户定。返回 true = 这一轮不用再同步了 */
-async function deferToUserIfNoLocalProfile(): Promise<boolean> {
+/** 本机没有档案（清空过 / 新装还没建档）而云端有：不自动拉回来，也不拿空的去盖云端。返回 true = 这一轮不用再同步了 @copy */
+async function askIfEmpty(): Promise<boolean> {
   if (await hasLocalData()) return false;
-  const diff = await computeSyncDiff();
-  if (diff && diff.cloudTotal > 0) useCloudStore.getState().setDiffWarning(diff);
+  const cloud = await hasCloudData();
+  if (cloud === null) throw new Error('连不上云端，稍后再试');
+  if (cloud) useCloudStore.getState().setAsk({ kind: 'restore' });
   return true;
 }
 
-/** 一轮同步之后还剩下要用户定的事：缩水保护拦下的 → 「条目差异」；两边都改过的 → 「和云端对一对」（只提这几张表） */
-async function presentLeftovers(r: ReconcileResult): Promise<void> {
-  if (r.guarded.length) {
-    const diff = await computeSyncDiff().catch(() => null);
-    if (diff) {
-      useCloudStore.getState().setDiffWarning(diff);
-      return;
-    }
-  }
-  if (r.both.length) useCloudStore.getState().openMerge(r.both);
-}
+export type LoginSyncResult = 'pulled' | 'pushed' | 'synced' | 'ask' | 'skip';
 
 /**
- * 手动「立即同步」：只本机变了的表推上去，只云端变了的表拉下来；两边都改过的 / 缩水保护拦下的，弹出来让用户定。
- * 返回 null = 没有同步（交给用户选了：本机没有档案，或本机这份数据是另一个账号的）。
+ * 手动「立即同步」：各自的改动自动合到一起；一下少了很多的、两份档案的，弹出来让用户定。
+ * 返回 null = 没有同步（弹出来让用户选了：本机没有档案，或本机这份数据是另一个账号的）。
  * @copy
  */
 export const syncNow = async (): Promise<ReconcileResult | null> => {
   const owner = readSyncOwner();
   const me = getUserId();
-  // 本机这份数据上次是和另一个账号同步的：不自动合，让用户选留哪边
-  if (owner && me && owner !== me) {
-    useCloudStore.getState().setConflictPending(true);
-    return null;
-  }
+  // 本机这份数据上次是和另一个账号同步的：不自动合，让用户选怎么放
+  if (owner && me && owner !== me) { askArchives(me); return null; }
   try {
-    if (await deferToUserIfNoLocalProfile()) return null;
+    if (await askIfEmpty()) return null;
   } catch (e) {
     // 连云端有什么都查不到：亮出来，别让按钮点了没反应
     const cloudStore = useCloudStore.getState();
@@ -1551,39 +1571,30 @@ export const syncNow = async (): Promise<ReconcileResult | null> => {
     cloudStore.setLastError(e instanceof Error ? e.message : '同步失败');
     throw e;
   }
-  const r = await runExclusive('同步', () => reconcileInner({ push: true, pull: true }));
-  await presentLeftovers(r);
-  return r;
+  return finish('user', await reconcile({ push: true, pull: true }));
 };
 
 /**
- * 登录成功后调用。根据本地/云端数据情况决定同步方向：
+ * 登录成功后调用，根据本地 / 云端数据情况决定：
  *  - 两边都没数据   → skip
- *  - 只有本地有数据 → 推送（新账号首次使用）
+ *  - 只有本地有数据 → 推送（新账号首次使用）；但本机这份上次是和另一个账号同步的 → ask，不自动推进新账号
  *  - 只有云端有数据 → 拉取（换设备登录）
- *  - 两边都有数据   → 先按内容对一遍（第 38 批 i）：
- *      · 两边其实一样、或者每张表都只有一边变了 → 直接同步，不问（以前只要两边都有数据就弹「选哪边」，重新登录一次问一次）；
- *      · 同一个账号回来、账本还在，但有几张表两边都改过 → 其余的照常同步，那几张交给「和云端对一对」（review）；
- *      · 换了账号、或这台设备从没和这个账号对过账且内容不一样 → conflict（调用方弹 ConflictDialog 让用户选）
+ *  - 两边都有数据   → 同一个账号回来就照常同步（两边都改过的自己合）；两边其实一样也直接过；
+ *    换了账号、或这台设备从没和这个账号对过账且内容不一样 → ask（弹「两份档案」让用户选怎么放）
  * @copy
  */
 export const syncOnLogin = async (): Promise<LoginSyncResult> => {
+  const cloudStore = useCloudStore.getState();
   const [local, cloud] = await Promise.all([hasLocalData(), hasCloudData()]);
   if (cloud === null) {
     // 查不到云端有没有数据：不能当成「没有」去推送（弱网下会把云端那份抹掉）。报出来，让用户稍后手动同步
-    useCloudStore.getState().setLastError('连不上云端，先不同步；网络好了再到账号页手动同步');
+    cloudStore.setLastError('连不上云端，先不同步；网络好了再到账号页手动同步');
     throw new Error('连不上云端，稍后再试');
   }
   if (!local && !cloud) return 'skip';
   const owner = readSyncOwner();
   const me = getUserId();
-  if (local && !cloud) {
-    // 本机这份数据上次是和另一个账号同步的（换号登录）：不能自动推进新账号，交给用户选
-    if (owner && me && owner !== me) return 'conflict';
-    await pushAll();
-    return 'pushed';
-  }
-  if (!local && cloud) {
+  if (!local) {
     await pullAll();
     // 新设备登录、云端已经有数据：这个账号有别的设备在用（或刚用过）——从这一刻起同步勤一点、开机先追平
     if (me) {
@@ -1593,188 +1604,29 @@ export const syncOnLogin = async (): Promise<LoginSyncResult> => {
     }
     return 'pulled';
   }
-  if (owner && me && owner !== me) return 'conflict';
+  if (owner && me && owner !== me) { askArchives(me); return 'ask'; }
   /** 这台设备以前就是和这个账号同步的 */
   const known = !!owner && owner === me;
   try {
-    const r = await runExclusive('同步', () => reconcileInner({ push: true, pull: true, onlyIfClean: true, quiet: true }));
-    if (!r.aborted) return r.pulled.length ? 'pulled' : r.pushed.length ? 'pushed' : 'skip';
-    if (!known) return 'conflict';
-    const r2 = await runExclusive('同步', () => reconcileInner({ push: true, pull: true }));
-    await presentLeftovers(r2);
-    return 'review';
+    const r = await reconcile({ push: true, pull: true, quiet: !known });
+    if (asksUser(r)) { askLeftovers(r); return 'ask'; }
+    return r.pulled.length && r.pushed.length ? 'synced' : r.pulled.length ? 'pulled' : r.pushed.length ? 'pushed' : 'skip';
   } catch (e) {
-    if (known) {
-      // 同一个账号回来，只是这一次没同步成（网络抖了、某张表没传上去、云端是更新版本写的…）：
+    if (known || !cloud) {
+      // 同一个账号回来（或云端还是空的），只是这一次没同步成（网络抖了、某张表没传上去、云端是更新版本写的…）：
       // 不是「留哪边」的问题——把错误亮出来，之后的自动 / 手动同步会接着做
-      const cloudStore = useCloudStore.getState();
       cloudStore.setSyncStatus('error');
       cloudStore.setLastError(e instanceof Error ? e.message : '同步失败');
       throw e;
     }
-    // 没和这个账号对过账、探路又没走通：退回老办法，让用户自己选
-    console.warn('[velvet-sync] login reconcile failed, falling back to conflict dialog', e);
-    return 'conflict';
+    // 没和这个账号对过账、探路又没走通：让用户自己选
+    console.warn('[velvet-sync] login reconcile failed, asking the user', e);
+    if (me) askArchives(me);
+    return 'ask';
   }
 };
 
-/** 冲突解决：保留本地数据，推送覆盖云端 */
-export const resolveConflictKeepLocal = async (): Promise<void> => {
-  await pushAll({ force: true });
-};
-
-/** 冲突解决：保留云端数据，拉取覆盖本地 */
-export const resolveConflictKeepCloud = async (): Promise<void> => {
-  await pullAll();
-};
-
-// ── 条目差异检查 ──────────────────────────────────────────────────
-
-export interface SyncTableDiff {
-  key: string;
-  localCount: number;
-  cloudCount: number;
-  /** cloudCount - localCount；正数表示云端多 */
-  diff: number;
-}
-
-export interface SyncDiff {
-  tables: SyncTableDiff[];
-  /** 是否存在任何条目差异（含数量差） */
-  hasDiff: boolean;
-  /** 是否存在较大差异（任一表差 ≥ SIGNIFICANT_DIFF_THRESHOLD 或 一侧空另一侧非空） */
-  significant: boolean;
-  /**
-   * 任一表的**云端条数多于本地** —— 即"一次自动推送会毁掉云端已有数据"。
-   *
-   * 与 significant 的区别是**方向**，这是本次自动同步该不该放行的唯一判据：
-   * · 本地多于云端 → 正常使用积累出来的新数据，推上去正是我们要的，不该拦；
-   * · 云端多于本地 → 另一台设备写过东西、或本地被清过，此时静默 push 就是数据丢失。
-   *
-   * 原来 trySyncInBackground 读的是 significant，而 significant 用的是
-   * `Math.abs(diff) >= 10` —— 对称的。后果有两层：
-   *   ① 正常用一阵子（本地比云端多 10 条）就再也不自动推送了，只反复弹「条目差异」，
-   *      后台自动备份形同虚设；
-   *   ② 反过来云端比本地多 9 条时**低于阈值，直接静默推送覆盖**，
-   *      那 9 条无声消失 —— 恰恰是最该拦的那一侧漏了。
-   */
-  cloudExceedsLocal: boolean;
-  /** 总本地记录数 */
-  localTotal: number;
-  /** 总云端记录数 */
-  cloudTotal: number;
-  /** 建议方向（localTotal > cloudTotal: push；反之 pull；相同 skip） */
-  recommend: 'push' | 'pull' | 'skip';
-  /** 本地最新一条记录的 createdAt / date（找不到则为 null） */
-  localLatest: Date | null;
-  /** 云端 user_data 最新 updated 时间 */
-  cloudLatest: Date | null;
-}
-
-/**
- * 不落库地统计当前用户在云端/本地每张同步表的记录条数，供 UI 在全量覆盖前让用户确认。
- * 只拉取 fields=value 的最小数据，并通过 JSON.parse 后 .length 得到 array 大小——
- * 对比单张表的数量，足以判断"是否出现丢失/错位"。
- */
-export const computeSyncDiff = async (): Promise<SyncDiff | null> => {
-  if (!pb || !pb.authStore.isValid) return null;
-  if (!getUserId()) return null;
-
-  // 云端：读所有 user_data 记录（含 updated 字段用于时间戳）
-  //
-  // requestKey: null（v2.7.0.4，用户上报「新设备首次登录，对账窗里条目数全是 0」）：
-  // PocketBase SDK 默认按 method+path 自动生成 requestKey，**同路径的后一个请求会
-  // 取消前一个**。登录那一下 syncOnLogin() 刚用 hasCloudData() 打过
-  // /collections/user_data/records，紧接着弹出的对账窗又打同一条路径——两者一旦
-  // 首尾相接就有一个被判 autocancel，getFullList 抛 ClientResponseError 0，
-  // 上层只 console.warn 掉，于是窗里一个数都没有（详见 ConflictDialog 的呈现修复）。
-  // 第二次登录时请求已被缓存/时序错开，所以"复现一次就好了"。全仓早有同款前科：
-  // friends / coopBonds / notifications / danmaku 都显式关过 autocancel。
-  const snap = await fetchCloudSnapshot('full');
-  const cloudByKey = new Map<string, unknown>();
-  let cloudLatest: Date | null = null;
-  for (const [k, t] of snap.tables) {
-    cloudByKey.set(k, t.rows ?? []);
-    if (t.version) {
-      const d = new Date(t.version.replace(' ', 'T'));
-      if (!isNaN(d.getTime()) && (!cloudLatest || d > cloudLatest)) cloudLatest = d;
-    }
-  }
-
-  // ⚠️ 必须套用与 push/pull 相同的豁免集（FS7 审查发现的真漏）：
-  // 不套的话，任何"本地有、按用户意愿故意不上云"的表（愿望 / 黑猫记忆 / 用户自选排除的分类）
-  // 都会算成「本地 N 条 vs 云端 0 条」，直接把 significant 顶成 true——后果有两层：
-  //   ① trySyncInBackground 从此**永远不推送**，只反复弹「条目差异」，后台自动备份等于废掉；
-  //   ② 用户在「检查条目差异」里看到一排 0，像是云端把数据弄丢了，实际是自己关了开关。
-  const skipSet = getSkipSet();
-  const tables: SyncTableDiff[] = [];
-  let localTotal = 0;
-  let cloudTotal = 0;
-  for (const key of SYNC_TABLES) {
-    if (skipSet.has(key)) continue; // 这张表两边本就不该一致，不参与比对
-    const localCount = await db.table(key).count();
-    let cloudCount = 0;
-    const cloudVal = cloudByKey.get(key);
-    if (Array.isArray(cloudVal)) {
-      cloudCount = cloudVal.length;
-    } else if (typeof cloudVal === 'string') {
-      try {
-        const parsed = JSON.parse(cloudVal);
-        if (Array.isArray(parsed)) cloudCount = parsed.length;
-      } catch {
-        cloudCount = 0;
-      }
-    }
-    tables.push({ key, localCount, cloudCount, diff: cloudCount - localCount });
-    localTotal += localCount;
-    cloudTotal += cloudCount;
-  }
-
-  // 本地最新时间：从"常变动"的几张表里取最近一条（活动 / 同伴事件 / 塔罗）
-  const localLatest = await computeLocalLatest();
-
-  const hasDiff = tables.some(t => t.diff !== 0);
-  // 助手会话行（第 31 批）按（日期, 人格）合并、每台设备各有各的行，两边条数本来就对不上——
-  // 不让它触发「条目差异」拦截（真有别处的改动由推送前的版本比对拦下、走查阅合并）
-  const guarded = tables.filter(t => t.key !== 'navigatorSessions');
-  const significant = guarded.some(t => {
-    if (Math.abs(t.diff) >= SIGNIFICANT_DIFF_THRESHOLD) return true;
-    if (t.localCount === 0 && t.cloudCount > 0) return true;
-    if (t.cloudCount === 0 && t.localCount > 0) return true;
-    return false;
-  });
-
-  // 方向性判据：只要有**任何一张表**云端比本地多，自动推送就会造成丢失（见字段注释）。
-  // 不设容差 —— 少一条也是丢，且在整表覆盖模型下"云端多出来的是什么"本就无法自动判断。
-  const cloudExceedsLocal = guarded.some(t => t.cloudCount > t.localCount);
-
-  const recommend: SyncDiff['recommend'] =
-    localTotal === cloudTotal ? 'skip' : localTotal > cloudTotal ? 'push' : 'pull';
-
-  return { tables, hasDiff, significant, cloudExceedsLocal, localTotal, cloudTotal, recommend, localLatest, cloudLatest };
-};
-
-/** 从常变动的几张表里采样最近一条记录的 createdAt / date，用作本地"最后活跃时间"。 */
-async function computeLocalLatest(): Promise<Date | null> {
-  const candidates: Array<Promise<Date | null>> = [
-    db.activities.orderBy('date').reverse().limit(1).toArray()
-      .then(rs => rs[0]?.date ? new Date(rs[0].date) : null).catch(() => null),
-    db.confidantEvents.orderBy('createdAt').reverse().limit(1).toArray()
-      .then(rs => rs[0]?.createdAt ? new Date(rs[0].createdAt) : null).catch(() => null),
-    db.dailyDivinations.orderBy('date').reverse().limit(1).toArray()
-      .then(rs => rs[0]?.date ? new Date(rs[0].date) : null).catch(() => null),
-    db.todoCompletions.orderBy('date').reverse().limit(1).toArray()
-      .then(rs => rs[0]?.date ? new Date(rs[0].date) : null).catch(() => null),
-  ];
-  const results = await Promise.all(candidates);
-  let best: Date | null = null;
-  for (const d of results) {
-    if (d && !isNaN(d.getTime()) && (!best || d > best)) best = d;
-  }
-  return best;
-}
-
-/** 自动同步遇到要用户定夺的事：24 小时内只提一次（别每次退后台都弹） */
+/** 自动同步遇到要用户定的事：24 小时内只提一次（别每次退后台都弹） */
 const promptDue = (): boolean => {
   try {
     const last = Number(localStorage.getItem(SYNC_PROMPT_KEY) || 0);
@@ -1787,18 +1639,11 @@ const markPrompted = (): void => {
 
 /**
  * 后台自动同步（切到后台 / 页面关闭时调用）。
- *
- * 行为（第 38 批 i 重写）：
  *  - 节流：只有这台设备在用时每 24 小时至多一次；这个账号最近有别的设备在写时每 30 分钟至多一次
- *  - 逐表按内容判定：只本机变了的推、只云端变了的拉，都不问
- *  - 两边都改过同一张表 / 一次同步会让某张表少一大截：不动那几张，交给用户（24 小时内只提一次）；别的表照常同步
- *  - 本机没有档案（清空过）而云端有：不自动拉回来，也不拿空的去盖云端，弹「条目差异」让用户定
- *
- * 以前的判据是「云端版本号变没变」+「云端条数比本机多不多」：推到一半被杀、另一台设备推过一次、本机删过一条，
- * 都会在内容其实没冲突的时候弹出核对。
- *
+ *  - 只本机变了的推、只云端变了的拉、两边都动过的逐条合，都不问
+ *  - 一次同步会让某张表少一大截 / 两份没对过账的档案：不动，交给用户（24 小时内只提一次）；别的表照常同步
+ *  - 本机没有档案（清空过）而云端有：不自动拉回来，也不拿空的去盖云端，问一句
  * 失败不抛出，仅更新 syncStatus。
- * @copy
  */
 export const trySyncInBackground = async (): Promise<void> => {
   if (!pb || !pb.authStore.isValid) return;
@@ -1818,22 +1663,19 @@ export const trySyncInBackground = async (): Promise<void> => {
 
   try {
     if (!(await hasLocalData())) {
-      if (promptDue()) {
-        const diff = await computeSyncDiff();
-        if (diff && diff.cloudTotal > 0) {
-          useCloudStore.getState().setDiffWarning(diff);
-          markPrompted();
-        }
+      if (promptDue() && await hasCloudData()) {
+        useCloudStore.getState().setAsk({ kind: 'restore' });
+        markPrompted();
       }
       saveLastAutoSync(new Date());
       return;
     }
-    const r = await runExclusive('同步', () => reconcileInner({ push: true, pull: true }));
+    const r = await reconcile({ push: true, pull: true });
     saveLastAutoSync(new Date());
     clearAutoSyncFail();
-    if ((r.both.length || r.guarded.length) && promptDue()) {
+    if (asksUser(r) && promptDue()) {
       markPrompted();
-      await presentLeftovers(r);
+      askLeftovers(r);
     }
   } catch {
     noteAutoSyncFail(); // 已由 reconcileInner 内部 setLastError 记录，静默不扰民
@@ -1860,21 +1702,42 @@ function catchUpDue(me: string, opts: { recheck?: boolean; fresh?: boolean }): b
 let catchUpRecheck: ReturnType<typeof setTimeout> | null = null;
 
 /**
- * 追平（启动之后 / 切回前台时调用，第 38 批 i）：看一眼云端有没有别的设备推上来的新内容，有、且本机那张表没动过，就拉下来。
- * 只拉不推、不弹窗、不占状态徽章（真拉到东西才亮一下「已从云端拉取」）；两边都改过的表留给后台那一轮去提。
+ * 追平（启动之后 / 切回前台时调用，第 38 批 i）：看一眼云端有没有别的设备推上来的新内容，有就拉下来（本机也动过的逐条合）。
+ * 只写本机不推、不弹窗，拿回来几条在底下说一声；合完比云端多的、要问用户的，留给后台那一轮。
  * 平时只是一次很小的请求（各表的版本号）；云端没动静就到此为止，本机的表都不用读。
  * 节流：有别的设备在用时 15 分钟一次，否则 1 小时一次。recheck = 上一次拉到了东西之后的补看（不受节流）。
  * 失败不抛出、不报错（下次再看）。
- * @copy
  */
 export const tryCatchUp = async (opts: { recheck?: boolean; fresh?: boolean } = {}): Promise<void> => {
   const me = getUserId();
   if (!me || !catchUpDue(me, opts)) return;
+  const look = catchUp(opts);
+  looking = look;
+  await look;
+  if (looking === look) looking = null;
+};
+/** 正在看的那一眼 */
+let looking: Promise<void> | null = null;
+
+/**
+ * 要往库里补记几个钟头前、昨天的事了（桌面上勾的，第 38 批 jj）：别的设备要是刚用过，先接过来，免得同一件事记两遍。
+ * 该看就看一眼，正在看就等它；最多等 ms，等不到照样往下走。
+ */
+export const catchUpFirst = async (ms: number): Promise<void> => {
+  void tryCatchUp({ fresh: true });
+  if (looking) await Promise.race([looking, new Promise<void>(r => setTimeout(r, ms))]);
+};
+
+async function catchUp(opts: { recheck?: boolean }): Promise<void> {
   // 先记时间：这一次失败了也别连着重试
   try { localStorage.setItem(LAST_CATCH_UP_KEY, String(Date.now())); } catch { /* ignore */ }
   try {
-    if (!(await hasLocalData())) return;
-    const r = await runExclusive('同步', () => reconcileInner({ push: false, pull: true, quiet: true }));
+    // 这一趟交给开机闸记着（第 39 批）：逆流要等它真的走完再扣，不然别的设备昨天记的那几笔还没落库
+    const run = (async () => ((await hasLocalData()) ? reconcile({ push: false, pull: true, quiet: true }) : null))();
+    trackCatchUp(run);
+    const r = await run;
+    if (!r) return;
+    if (r.down || r.kept) useCloudStore.getState().setNews({ by: 'auto', up: 0, down: r.down, kept: r.kept, moved: true });
     // 拉到了东西：对面多半正推到一半（它是一张一张写的），过一会儿再看一眼把剩下的接上
     if (r.pulled.length && !opts.recheck && !catchUpRecheck) {
       catchUpRecheck = setTimeout(() => {
@@ -1885,14 +1748,14 @@ export const tryCatchUp = async (opts: { recheck?: boolean; fresh?: boolean } = 
   } catch (e) {
     console.warn('[velvet-sync] catch-up failed', e);
   }
-};
+}
 
 let bootBegun = false;
 /**
  * 冷启动时最先调（第 38 批 i）：标记「开机正在读本机数据」，并且不挡开机地去看一眼云端有没有别的设备的新内容。
  *
  * 开机会自动动本机数据：过期占卜 / 宣告卡的清扫、同伴每日维护、上周委托自动领取……另一台设备刚用过的话，
- * 这些要是跑在旧数据上，同一张表就成了「本机改过 + 云端也改过」——用户什么都没做，却被问「和云端对一对」，
+ * 这些要是跑在旧数据上，同一张表就成了「本机改过 + 云端也改过」——用户什么都没做，却成了「两边都改过」，
  * 奖励类的还会两台各领一遍。所以追平真的发了请求时把开机闸关上（utils/bootGate），那些维护在闸后面等：
  * 追平没东西可拉 → 立刻放开；拉到了 → 等开机读完再落库、放开、整体重载（维护在重载里跑，用的是新数据）；
  * 限时到了还没结果 → 放开，维护照常做，追平在后台接着做（落库前复核：维护动过的表这一轮不拉）。
@@ -1931,12 +1794,6 @@ export const noteBootLoaded = (): void => {
   resolveBootLoaded();
 };
 
-/** 用户在"条目差异"提示中选择"保留本地，覆盖云端" */
-export const acceptDiffKeepLocal = async (): Promise<void> => {
-  await pushAll({ force: true });
-  saveLastAutoSync(new Date());
-};
-
 /**
  * 删除当前用户在云端的全部 user_data 记录。
  * 本地数据不动；删完之后立即把 lastSyncAt 清空（避免状态徽章显示"已同步"）。
@@ -1972,12 +1829,12 @@ export const deleteAllCloudData = async (): Promise<{ deleted: number }> => {
       console.warn('[velvet-sync] deleteAllCloudData: failed to reset total_lv', e);
     }
     cloudStore.setLastSyncAt(null);
-    cloudStore.setLastSyncDirection(null);
     cloudStore.setSyncStatus('idle');
     try { localStorage.removeItem(LAST_SYNC_KEY); } catch { /* ignore */ }
     try { localStorage.removeItem(LAST_AUTO_SYNC_KEY); } catch { /* ignore */ }
     // 云端那份没了，记着它的账也作废（留着的话会以为「云端还是上次那份」）
     forgetSyncBook();
+    await pruneBases({});
     cloudStore.setPendingReview(NO_REVIEW);
     return { deleted };
   } catch (err) {
@@ -1985,10 +1842,4 @@ export const deleteAllCloudData = async (): Promise<{ deleted: number }> => {
     cloudStore.setLastError(err instanceof Error ? err.message : '删除云端数据失败');
     throw err;
   }
-};
-
-/** 用户在"条目差异"提示中选择"保留云端，覆盖本地" */
-export const acceptDiffKeepCloud = async (): Promise<void> => {
-  await pullAll();
-  saveLastAutoSync(new Date());
 };

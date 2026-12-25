@@ -7,6 +7,8 @@ import { resolveLevelDifficulty } from '@/utils/levelDifficulty';
 import { residentSupported } from '@/utils/nativeResident';
 import { resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import { summaryVoiceName } from '@/utils/summaryAI';
+import { inBrowserTab } from '@/utils/installPrompt';
+import { useHealth } from '@/utils/healthRun';
 import { usePack } from '@/themepack/runtime';
 
 import type { SectionMeta } from './kit';
@@ -36,6 +38,7 @@ export const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string;
   { sectionId: 'appearance', rowId: 'darkMode', label: '夜间模式', keys: '夜间 暗色 深色 dark' },
   { sectionId: 'appearance', rowId: 'bgm', label: '背景音乐', keys: '音乐 bgm 导入 播放' },
   { sectionId: 'appearance', rowId: 'newSettingsUi', label: '使用新版设置', keys: '新版 旧版 竖版 宫格 手风琴 设置页' },
+  { sectionId: 'display', rowId: 'install', label: '添加到桌面', keys: '桌面 主屏幕 主屏 安装 装 图标 全屏 pwa app 程序坞 浏览器 safari', when: inBrowserTab },
   { sectionId: 'display', rowId: 'sidebarLayout', label: '左侧栏布局', keys: 'iPad 平板 侧栏 布局' },
   { sectionId: 'display', rowId: 'bottomNav', label: '底部栏', keys: '底部栏 底栏 导航 自定义 入口 行动 任务 记录 羁绊 菜单 记账 统计 成就 占卜 战场 tab' },
   { sectionId: 'display', rowId: 'backgroundAnimation', label: '背景动画', keys: '极光 粒子 渐变波 脉冲 动画' },
@@ -76,8 +79,9 @@ export const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string;
   { sectionId: 'notifications', rowId: 'notifAIVoice', label: '让助手来写提醒文案', keys: '提醒 文案 助手 口吻' },
   { sectionId: 'notifications', rowId: 'navigatorPushNotif', label: '助手会主动找你', keys: '主动 推送 通知' },
   { sectionId: 'notifications', rowId: 'aiJobDoneNotify', label: 'AI 写完了提醒你', keys: '写完 后台 提醒' },
-  { sectionId: 'notifications', rowId: 'residentMode', label: '常驻模式', keys: '常驻 后台 保活 推送 收不到 送达 通知栏 被杀', when: residentSupported },
-  { sectionId: 'notifications', rowId: 'deliveryCheck', label: '送达体检', keys: '送达 体检 自启动 电池优化 省电 精确闹钟 收不到 测试提醒', when: residentSupported },
+  { sectionId: 'notifications', rowId: 'deliveryCheck', label: '提醒能不能准时到', keys: '送达 体检 自启动 电池优化 省电 准点 精确闹钟 收不到 测试提醒 通知权限', when: residentSupported },
+  { sectionId: 'notifications', rowId: 'watch', label: '后台存活', keys: '后台 保活 常驻 自启动 收不到 被杀 推送', when: residentSupported },
+  { sectionId: 'notifications', rowId: 'resident', label: '常驻通知栏', keys: '常驻 后台 保活 通知栏 记一句 收不到 被杀 推送', when: residentSupported },
   { sectionId: 'notifications', rowId: 'todoAutoCalendar', label: '自动加到日历', keys: '日历 截止 任务 自动' },
   { sectionId: 'growth', rowId: 'countercurrentEnabled', label: '逆流', keys: '逆流 衰减 预警' },
   { sectionId: 'growth', rowId: 'attributeNames', label: '属性名称', keys: '属性 名字 知识 胆量 灵巧 温柔 魅力' },
@@ -89,6 +93,7 @@ export const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string;
   { sectionId: 'play', rowId: 'ledgerCycle', label: '预算周期', keys: '记账 预算 周期 发薪日 自然月' },
   { sectionId: 'play', rowId: 'trialEnabled', label: '逆境试炼', keys: '试炼 番茄钟 专注 计时 番茄' },
   { sectionId: 'play', rowId: 'trialFineEnabled', label: '没走满扣 1 点', keys: '试炼 番茄钟 扣点 惩罚 提前收工 半途', when: () => useAppStore.getState().settings.trialEnabled !== false },
+  { sectionId: 'play', rowId: 'health', label: '步数和运动', keys: '健康 步数 计步 走路 跑步 骑行 运动 手环 手表', when: () => !!useHealth.getState().device?.able },
   { sectionId: 'play', rowId: 'lifeQuestAiCard', label: '今日委托多一张 AI 写的', keys: '委托 AI 卡 委托板' },
   { sectionId: 'play', rowId: 'keywordRules', label: '关键词规则', keys: '关键词 加分 规则' },
   { sectionId: 'play', rowId: 'battleEnabled', label: '逆影战场', keys: '战场 战斗 persona 开启' },

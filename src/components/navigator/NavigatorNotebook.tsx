@@ -56,8 +56,8 @@ const Owners = ({ nb, m }: { nb: Notebook; m: NavigatorMemo }) => {
   };
   return (
     <div className="nb-own" data-owner-picker>
-      <Chips label="谁读得到" value={shared ? ['', ...all] : mine} onPick={pick} items={[
-        { value: '', label: '共享', aria: copyText('设为共享') },
+      <Chips label="这条归谁" value={shared ? ['', ...all] : mine} onPick={pick} items={[
+        { value: '', label: '共享', aria: copyText('共享：所有人格都读得到') },
         ...nb.personas.map((p) => ({ value: p.id, aria: `${p.name}读得到`, label: <PresetAvatar avatar={p.avatar} className="h-4 w-4" /> })),
       ]} />
     </div>
@@ -101,7 +101,7 @@ const ProfileTab = ({ nb }: { nb: Notebook }) => {
                 <TinyKey on={locked} label={locked ? `解锁「${name}」` : `锁住「${name}」`} onTap={() => void nb.toggleLock(key)}><Glyph name={locked ? 'lock' : 'unlock'} size={18} /></TinyKey>
               </div>
               <textarea value={text} onChange={(e) => nb.setBlock(key, e.target.value.slice(0, PROFILE_LIMITS[key]))} onBlur={() => void nb.commitProfile()} aria-label={`画像 · ${name}`} placeholder={copyText(BLOCK_HINT[key])} rows={key === 'identity' || text.length > 56 ? 3 : 2} className={`${FIELD} resize-none`} />
-              {(tag || locked) && <p className="vf-h">{tag && <span data-profile-meta={key}>{tag}</span>}{tag && locked && '；'}{locked && '锁着，它不会再改这一块'}</p>}
+              {(tag || locked) && <p className="vf-h">{tag && <span data-profile-meta={key}>{tag}</span>}{tag && locked && '；'}{locked && '锁着：它不会再改这一块，只有你改。'}</p>}
             </div>
           );
         })}
@@ -174,7 +174,7 @@ const PromisesTab = ({ nb, onMenu }: { nb: Notebook; onMenu: (id: string) => voi
 
 const BitsTab = ({ nb }: { nb: Notebook }) => (
   <>
-    <Lead>你们之间的说法：昵称、代号、只有你们懂的梗。它会偶尔用；不想再听到的就删。标着「习惯」的是它记下的你说话的样子，它会轻轻跟着你的节奏。</Lead>
+    <Lead>你们之间的说法：昵称、代号、只有你们懂的梗。它偶尔会用，不想再听到的就删。标着「习惯」的是你平时怎么说话，它回你的时候会照着来一点。</Lead>
     {nb.bits.length === 0 ? <None>还没有，聊多了自然会有。</None> : (
       <div className="nb-list" data-bits-list>
         {nb.bits.map((b) => <Entry key={b.id} attrs={{ 'data-bit': b.text }} text={b.bitKind === 'style' ? b.text : `「${b.text}」`} note={[b.bitKind === 'style' && copyText('习惯'), b.bitMeaning, b.bitOrigin].filter(Boolean).join(' · ')} side={<TinyKey label={`这个梗别提了：${b.text}`} onTap={() => void nb.dropBit(b.id)}>{TRASH}</TinyKey>} />)}

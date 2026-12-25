@@ -111,7 +111,7 @@ const Weekly = ({ items, names, flash, swapUsed, swapNote, onClaim, onSwap }: {
         {!item.done && !item.claimed && (
           <div className="qb-do">
             {!swapUsed && <AltButton className="vf-sm" data-testid="quest-swap" onClick={() => onSwap(quest.id)}>换一张</AltButton>}
-            <small data-testid="quest-swap-note">{swapNote || (swapUsed ? '本周的「换一张」用过了，下周一再来' : '不想做可以换掉，每周一次')}</small>
+            <small data-testid="quest-swap-note">{swapNote || (swapUsed ? '本周的「换一张」用过了，下周一再来' : '不想做的那张可以「换一张」，每周一次')}</small>
           </div>
         )}
         {item.done && !item.claimed && (
@@ -237,7 +237,7 @@ export const QuestBoardSheet = ({ open, onClose }: { open: boolean; onClose: () 
   // 一开始只写「换一批」；换过一次才写剩几次（第 16 批用户口径）
   const reroll = !life.waiting && life.items.length > 0 && !life.allTouched && (
     <AltButton className="vf-sm" onClick={life.reroll} disabled={life.rerollsLeft <= 0} data-testid="life-reroll">
-      {life.rerollsLeft <= 0 ? '今天换不了了' : life.rerollsLeft < LIFE_QUEST_REROLLS ? `换一批（剩 ${life.rerollsLeft} 次）` : '换一批'}
+      {life.rerollsLeft <= 0 ? '今天换不了了，明天再来' : life.rerollsLeft < LIFE_QUEST_REROLLS ? `换一批（今天剩 ${life.rerollsLeft} 次）` : '换一批'}
     </AltButton>
   );
   return (
@@ -257,7 +257,7 @@ export const QuestBoardSheet = ({ open, onClose }: { open: boolean; onClose: () 
           <section>
             <PartHead label="本周委托" note={board.unlocked ? `${md(board.range.days[0])} – ${md(board.range.days[6])} · 周一刷新` : undefined} />
             {!board.unlocked ? (
-              <Entry face={<Mark name="lock" size={19} />} text="还没解锁" note={`自己记满 ${QUEST_UNLOCK.minDays} 天、${QUEST_UNLOCK.minRecords} 条记录就开：每周一刷新三张，做完来领 SP。`} />
+              <Entry face={<Mark name="lock" size={19} />} text="还没解锁" note={`自己记满 ${QUEST_UNLOCK.minDays} 天、${QUEST_UNLOCK.minRecords} 条记录后解锁：每周一刷新三张，做完来领 SP。`} />
             ) : (
               <>
                 <AnimatePresence>
@@ -268,12 +268,12 @@ export const QuestBoardSheet = ({ open, onClose }: { open: boolean; onClose: () 
                   )}
                 </AnimatePresence>
                 {board.items.length > 0 && <Weekly items={board.items} names={board.attributeNames} flash={flash} swapUsed={swapUsed} swapNote={swapNote} onClaim={(x) => void claim(x)} onSwap={(id) => void swap(id)} />}
-                {board.foreign > 0 && <p className="vf-h" data-testid="quest-foreign-note">有 {board.foreign} 条委托来自更新的版本，这个版本还看不懂——更新 App 后就能看到。</p>}
-                {board.loaded && board.items.length === 0 && board.foreign === 0 && <p className="vf-h py-6 text-center">本周的委托还在路上，稍后再来。</p>}
+                {board.foreign > 0 && <p className="vf-h" data-testid="quest-foreign-note">有 {board.foreign} 条委托来自更新的版本，更新 App 后就能看到。</p>}
+                {board.loaded && board.items.length === 0 && board.foreign === 0 && <p className="vf-h py-6 text-center">本周的委托还没准备好，稍后再来。</p>}
                 {allClaimed ? <FormNote>本周三张都收下了，岁时册里多了一枚「委托全清」。</FormNote> : <p className="vf-h">做完的委托要自己来领；上周没领的，下周一会替你领。</p>}
                 {taker && !taker.unlocked && board.claimedTotal >= takerNeed
                   ? <div className="mt-3" data-testid="quest-taker-line"><Entry fresh face={<Mark name="trophy" size={19} />} text="成就「受人之托」达成了" note="去成就页领取" side={<Mark name="play" size={13} />} onTap={() => { onClose(); setCurrentPage('achievements'); }} /></div>
-                  : <p className="vf-h" data-testid="quest-taker-line">累计领取 {board.claimedTotal} 次 · 成就「受人之托」{taker?.unlocked ? '已解锁' : `${Math.min(board.claimedTotal, takerNeed)} / ${takerNeed}`}</p>}
+                  : <p className="vf-h" data-testid="quest-taker-line">{taker?.unlocked ? <>成就「受人之托」已解锁。</> : <>成就「受人之托」：领取 {Math.min(board.claimedTotal, takerNeed)} / {takerNeed}</>}</p>}
               </>
             )}
           </section>

@@ -25,14 +25,14 @@ const Choose = ({ onFile, onText, fault, done }: Pick<Props, 'onFile' | 'onText'
   const [open, setOpen] = useState(false), [draft, setDraft] = useState('');
   const native = isNative();
   return (
-    <Card title="选一份备份">
+    <Card title="从备份恢复">
       <Row>
-        <Say>就是「下载备份」存下来的那种文件，名字像 velvet-room-backup-日期.json。选进来先看里面是谁、哪天的，确认了才会覆盖。</Say>
-        <div className="sv-keys"><PickFile onFile={onFile} testId="backup-pick">{native ? '从文件管理器选' : '选择备份文件'}</PickFile></div>
-        {!native && <span className="sv-mouse"><Say>电脑上也可以直接把文件拖到这一页。</Say></span>}
+        <Say>选进来先看是谁的、哪天的，确认了才会覆盖。</Say>
+        <div className="sv-keys"><PickFile onFile={onFile} testId="backup-pick">{native ? '从文件管理器选择备份文件' : '选择备份文件'}</PickFile></div>
+        {!native && <span className="sv-mouse"><Say>也可以把文件拖拽到这一页。</Say></span>}
         <FormNote>{done}</FormNote><FormError>{fault}</FormError>
       </Row>
-      <Row label="粘贴备份文本" desc="复制出来的那种，从聊天或邮件里拿到的也行" open={open} onClick={() => setOpen((v) => !v)} control={<LinkValue go={false}>{open ? '收起' : '展开'}</LinkValue>}>
+      <Row label="粘贴备份文本" open={open} onClick={() => setOpen((v) => !v)} control={<LinkValue go={false}>{open ? '收起' : '展开'}</LinkValue>}>
         <Textarea rows={4} value={draft} aria-label="备份文本" placeholder='粘贴备份 JSON 文本（以 {"user":... 开头）' onChange={(e) => setDraft(e.target.value)} />
         <div className="sv-keys"><Btn disabled={!draft.trim()} onClick={() => onText(draft, copyText('粘贴的文本'))}>看看里面是什么</Btn></div>
       </Row>
@@ -61,7 +61,7 @@ export const FileCards = ({ held, onFile, onText, onClear, fault }: Props) => {
 
   const pictures = async () => {
     setBusy(true); setError('');
-    try { setDone(picturesIn(await importImagesBundle(text))); onClear(); } catch (e) { setError(why(e, copyText('没导进来'))); } finally { setBusy(false); }
+    try { setDone(picturesIn(await importImagesBundle(text))); onClear(); } catch (e) { setError(why(e, copyText('导入失败'))); } finally { setBusy(false); }
   };
   if (peek.kind === 'images') return (
     <Card title="图片包" meta={held.size}>
@@ -78,9 +78,9 @@ export const FileCards = ({ held, onFile, onText, onClear, fault }: Props) => {
     setAsk(false); setError(''); setNote('');
     try {
       const file = await downloadBackup();
-      setNote(file ? copyFill('现在的这份存好了：{0}。可以放心恢复了。', file.filename) : copyText('分享面板打开了，存好之后再点恢复'));
+      setNote(file ? copyFill('现在的这份存好了：{0}。可以放心恢复了。', file.filename) : copyText('分享面板已打开，存好之后再点恢复'));
       if (file) window.setTimeout(() => URL.revokeObjectURL(file.url), 60_000);
-    } catch (e) { if (!isShareCancel(e)) setError(copyText('没存成：') + why(e, String(e))); }
+    } catch (e) { if (!isShareCancel(e)) setError(copyFill('导出失败：{0}', why(e, String(e)))); }
   };
   // 成功之后 store 会切回首页，这一页就卸掉了：没补上的配图、保留了哪几张表，都由 App 顶层的窗去说
   const restore = async () => {
@@ -96,7 +96,7 @@ export const FileCards = ({ held, onFile, onText, onClear, fault }: Props) => {
           <div><dt>导出于</dt><dd>{peek.at ? dayOf(peek.at) : '没写'}</dd></div>
           <div><dt>记录</dt><dd>{peek.records} 条</dd></div>
         </dl>
-        <Note tone="warn" word="会覆盖">恢复会清空这台设备上现在的记录，换成这一份。</Note>
+        <Note tone="warn" word="会覆盖">导入会清空并覆盖当前所有数据，操作前请先导出备份。</Note>
         <div className="sv-keys"><Btn disabled={busy} onClick={() => setAsk(true)} testId="backup-restore">{busy ? '正在恢复…' : '恢复这一份'}</Btn>{swap}</div>
         <FormNote>{note}</FormNote><FormError>{error || fault}</FormError>
       </Row>

@@ -38,6 +38,11 @@ const HEIGHT = { open: 178, tease: 116, small: 104 } as const;
 const VEIL: Record<Exclude<SkinId, 'p5'>, string> = { p3: '4, 24, 58', pink: '52, 10, 44', n: '12, 20, 44', p4: '249, 168, 30' };
 /** 这次打开软件，窗子亮过一遍了 */
 let lighted = false;
+/** 标题和副行里最靠右的那个字到哪（offset 量的，不受按下去缩一点的影响） */
+const wordsEnd = (cv: HTMLCanvasElement) => {
+  const box = cv.parentElement?.querySelector<HTMLElement>('.in');
+  return box ? Math.max(150, ...Array.from(box.querySelectorAll<HTMLElement>('.h, .s'), e => box.offsetLeft + e.offsetLeft + e.offsetWidth)) : 172;
+};
 
 function Town({ skin, seed, size, anim }: { skin: SkinId; seed: YearSeed; size: YearCardProps['size']; anim: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -56,16 +61,18 @@ function Town({ skin, seed, size, anim }: { skin: SkinId; seed: YearSeed; size: 
       }, 2.1);
       if (!c) return;
       if (skin === 'p5') {
-        const a = w * (open ? 0.66 : 0.78), b = w * (open ? 0.5 : 0.66);
+        const top = w * (open ? 0.66 : 0.78), foot = w * (open ? 0.5 : 0.66);
+        // 最窄的手机上副行会顶到这道斜边：整道往右让一点
+        const push = Math.max(0, wordsEnd(cv) + 8 - (top + (foot - top) * 0.66)), a = top + push, b = foot + push;
         slab(c, [[0, 0], [a, 0], [b, h], [0, h]], '#070707');
         slab(c, [[a, 0], [a + 7, 0], [b + 5, h], [b, h]], '#c00008');
         return;
       }
-      // 字有多宽就盖多宽，不跟着卡片缩：窄屏上城少露一点，字还是清楚的
-      const solid = Math.min(w * 0.6, 178), end = Math.min(w, solid + 118), g = c.createLinearGradient(0, 0, end, 0);
+      // 字有多宽就盖多宽（量出来的，不写死）：窄屏、长标题上城少露一点，字不压在楼上
+      const solid = wordsEnd(cv) + 6, end = solid + 118, g = c.createLinearGradient(0, 0, end, 0);
       for (const [p, o] of [[0, 0.98], [solid / end, 0.95], [(solid + 48) / end, 0.6], [1, 0]]) g.addColorStop(p, `rgba(${VEIL[skin]}, ${o})`);
       c.fillStyle = g;
-      c.fillRect(0, 0, end, h);
+      c.fillRect(0, 0, Math.min(w, end), h);
     };
     let raf = 0;
     if (open && anim && !lighted) {

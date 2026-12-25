@@ -6,6 +6,7 @@ import { PresetAvatar, PRESET_GLYPH_IDS } from '@/components/navigator/PresetAva
 import { TONE_WORDS, type GeneratorState, type usePersonaEditor } from '@/components/navigator/usePersonaEditor';
 import { snapshotFile } from '@/utils/imageCrop';
 import { AltButton, Chips, Field, FormError, SheetActions } from '@/ui/dialog/parts';
+import { SETTING_INFO } from '@/components/settings/settingInfo';
 import { copyTable, copyText } from '@/i18n/core';
 
 const TRAITS = copyTable([
@@ -27,8 +28,8 @@ export const PersonaSheet = ({ editor, hasAI }: { editor: ReturnType<typeof useP
         footer={<SheetActions ok="保存" disabled={!gen.personaPrompt.trim() || !gen.name.trim()} onOk={() => void editor.savePreset()} onCancel={editor.closeEditor} />}
       >
         <div className="space-y-5" data-persona-editor>
-          <Field label="名字"><input value={gen.name} onChange={(e) => put({ name: e.target.value })} placeholder="比如：白手套 / 老班长" className={text} /></Field>
-          <Field group label="头像" hint="上传的头像只存本机，永不上云">
+          <Field label="名字"><input value={gen.name} onChange={(e) => put({ name: e.target.value })} placeholder="如：白手套 / 老班长…" className={text} /></Field>
+          <Field group label="头像">
             <Chips label="头像" cols={own ? 6 : 5} value={own ? 'own' : gen.avatar} onPick={(v) => { if (v !== 'own') put({ avatar: v }); }}
               items={[
                 ...PRESET_GLYPH_IDS.map((g) => ({ value: g, aria: `剪影 ${g}`, label: <PresetAvatar avatar={g} className="mx-auto h-7 w-7" /> })),
@@ -41,34 +42,34 @@ export const PersonaSheet = ({ editor, hasAI }: { editor: ReturnType<typeof useP
 
           {!gen.editId && (
             <>
-              <Field label="它怎么称呼你"><input value={gen.callUser} onChange={(e) => put({ callUser: e.target.value })} placeholder="可空，比如：老板 / 小朋友" className={text} /></Field>
+              <Field label="它怎么称呼你"><input value={gen.callUser} onChange={(e) => put({ callUser: e.target.value })} placeholder="可空，如：老板 / 小朋友" className={text} /></Field>
               <Field group label="语气关键词（多选）"><Chips label="语气关键词" cols={4} value={gen.toneWords} items={TONE_WORDS.map((w) => ({ value: w, label: w }))} onPick={(w) => put({ toneWords: gen.toneWords.includes(w) ? gen.toneWords.filter((x) => x !== w) : [...gen.toneWords, w] })} /></Field>
-              <Field label="自由描述"><textarea value={gen.freeText} rows={2} onChange={(e) => put({ freeText: e.target.value })} placeholder="可空：口头禅、背景设定、想避免的说话方式…" className={`${text} resize-none`} /></Field>
+              <Field label="自由描述（可空）"><textarea value={gen.freeText} rows={2} onChange={(e) => put({ freeText: e.target.value })} placeholder="口头禅、背景设定、想避免的说话方式…" className={`${text} resize-none`} /></Field>
               <button type="button" disabled={gen.generating} onClick={() => void editor.runGenerate()} className="w-full rounded-xl bg-primary py-3 font-bold text-white disabled:opacity-50">{gen.generating ? '生成中…' : gen.personaPrompt ? '换一版' : 'AI 生成人格设定'}</button>
             </>
           )}
 
           {written && (
             <>
-              <Field label="人格设定（保存前可随意修改）"><textarea value={gen.personaPrompt} rows={7} onChange={(e) => put({ personaPrompt: e.target.value })} className={`${text} resize-none`} /></Field>
+              <Field label="人格设定"><textarea value={gen.personaPrompt} rows={7} onChange={(e) => put({ personaPrompt: e.target.value })} className={`${text} resize-none`} /></Field>
               <div data-persona-examples>
-                <Field label="口吻示例" hint="一行一句，最多 5 句；只教语气和长短，不是台词库"><textarea value={gen.examples} rows={3} onChange={(e) => put({ examples: e.target.value })} placeholder={'嗯，我在听。\n书架第三排，慢慢找。'} className={`${text} resize-none`} /></Field>
+                <Field label="口吻示例" info={SETTING_INFO.personaExamples}><textarea aria-label="口吻示例" value={gen.examples} rows={3} onChange={(e) => put({ examples: e.target.value })} placeholder={'嗯，我在听。\n书架第三排，慢慢找。'} className={`${text} resize-none`} /></Field>
                 {hasAI && <AltButton className="mt-3" disabled={gen.examplesBusy || !gen.personaPrompt.trim()} onClick={() => void editor.runExamples()}>{gen.examplesBusy ? '写着…' : '让 AI 写三句'}</AltButton>}
               </div>
               <div data-persona-coach>
-                <Field group label="相处方式" hint="督促型会提你没做的事（一天一次、只说事实）；陪伴型只提好事和快到的事">
+                <Field group label="相处方式" info={SETTING_INFO.personaCoach}>
                   <Chips label="相处方式" cols={2} value={gen.coach} onPick={(coach) => put({ coach })} items={[{ value: 'accompany', label: '陪伴型' }, { value: 'push', label: '督促型' }]} />
                 </Field>
               </div>
               {!editingBuiltin && (
                 <>
                   <div data-persona-know-since>
-                    <Field group label="认识你多久了" hint="「刚认识」的头 7 天它只知道今天的状态，之后才看得到你的记录">
+                    <Field group label="认识你多久了" info={SETTING_INFO.personaKnowSince}>
                       <Chips label="认识你多久了" cols={2} value={gen.knowSince} onPick={(knowSince) => put({ knowSince })} items={[{ value: 'always', label: '一直都在' }, { value: 'fresh', label: '刚认识' }]} />
                     </Field>
                   </div>
                   <div className="vf-group" data-persona-traits>
-                    <Field group label="喜好" hint="它每天的小状态会用到；用「、」隔开，留空的话第一次用到时按人格设定自动写">
+                    <Field group label="喜好" info={SETTING_INFO.personaTraits}>
                       <div className="space-y-3">{TRAITS.map((x) => <Field key={x.key} label={copyText(x.label)}><input value={gen[x.key]} placeholder={copyText(x.placeholder)} onChange={(e) => put({ [x.key]: e.target.value })} className={text} /></Field>)}</div>
                     </Field>
                   </div>

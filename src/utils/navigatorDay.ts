@@ -14,7 +14,7 @@
 import { db } from '@/db';
 import { chatComplete, getAIConfig } from '@/utils/aiClient';
 import { moonPhaseOf } from '@/utils/moonPhase';
-import { seasonMarkOf, seasonOfDate, SEASON_META } from '@/utils/calendar';
+import { seasonNamesOn, seasonOfDate, SEASON_META } from '@/utils/calendar';
 import { fetchWeatherNow, peekWeatherNow, weatherConfigOf, weatherReady, type WeatherNow } from '@/utils/weather';
 import { dayLabelCN, daysBetween, keyOfDate, weekdayCN } from '@/utils/navigatorClock';
 import { BUILTIN_NAVIGATOR_PRESETS, personaWithExamples } from '@/constants/navigatorPresets';
@@ -135,7 +135,7 @@ export async function ownDayFacts(settings: Settings, now: Date = new Date()): P
     dateKey,
     dayLabel: dayLabelCN(dateKey),
     season: SEASON_META[seasonOfDate(dateKey)].name,
-    mark: ((name) => name && copyText(name))(seasonMarkOf(dateKey)?.name),
+    mark: seasonNamesOn(dateKey, copyText),
     moon: { name: moon.name, full: moon.full, illum: Math.round(moon.illum * 100) },
     weather: w ? { text: w.text, temp: w.temp, icon: w.icon } : null,
     timeOfDay: timeOfDayOf(now.getHours()),
@@ -239,7 +239,7 @@ const BUILTIN_SIGNATURES: Record<string, string[]> = {
   'builtin-bear': ['帅熊今天也在熊！', '甜甜圈三个，心情满格熊。', '想你了，但熊不说熊。', '今天的风有点帅，像熊。', '来吧，把烦心事交给熊！'],
 };
 // @copy
-const NEUTRAL_SIGNATURES = ['慢一点也没关系。', '有话就说，我在。', '今天先把一件事做好。', '风不错，心情也还行。', '不急，一步一步来。'];
+const NEUTRAL_SIGNATURES = ['有话就说，我在。', '今天话不多，你问我答。', '刚发了会儿呆。', '下午有点困。', '在理东西，理到一半。'];
 
 /** 没 Key / 失败时的签名（按日期 + 人格挑一句） @copy */
 export function signatureTemplate(preset: NavigatorPreset, traits: PersonaTraits | null, f: OwnDayFacts): string {

@@ -11,11 +11,12 @@ import { SettingsFrame } from './settings/Frame';
 import { useSummaries } from './settings/meta';
 import { SettingsNavContext, useAskedSection, type SettingsNav, type SettingsSectionId } from './settings/nav';
 import { LayoutSwitchCard, MusicCard, NightCard, PackCard, SoundCard, ThemeCard } from './settings/sections/AppearanceSection';
-import { BgAnimCard, BgImageCard, BottomBarCard, SidebarCard, SplashCard, WeatherCard } from './settings/sections/DisplaySection';
+import { BgAnimCard, BgImageCard, BottomBarCard, InstallCard, SidebarCard, SplashCard, WeatherCard } from './settings/sections/DisplaySection';
 import { AttributeNamesCard, CountercurrentCard, LevelsCard } from './settings/sections/GrowthSection';
 import { BattleCard, KeywordCard, LedgerCard, QuestCard, TrialCard } from './settings/sections/PlaySection';
 import { SummarySection } from './settings/sections/SummarySection';
 import { AIServiceSection } from './settings/sections/AIServiceSection';
+import { HealthCard } from '@/components/health/HealthCard';
 import { AssistantSection } from './settings/sections/AssistantSection';
 import { NotificationsSection } from './settings/sections/NotificationsSection';
 
@@ -39,10 +40,10 @@ export const Settings = () => {
   useAskedSection(nav.open);
   const flip = (id: Slot) => { setAiJump(false); setOpen(open === id ? null : id); };
   const list: { id: Slot; label: string; icon: GlyphName; note: string; body: ReactNode }[] = [
-    { id: 'theme', label: '主题', icon: 'palette', note: now.appearance.text, body: <><ThemeCard index={0} /><PackCard index={1} /><SoundCard index={2} /><NightCard index={3} /><SidebarCard index={4} /><BottomBarCard index={4} /><BgAnimCard index={5} /><SplashCard index={5} /><WeatherCard index={6} /><BgImageCard index={6} /><MusicCard index={6} /><LayoutSwitchCard index={6} /></> },
+    { id: 'theme', label: '主题', icon: 'palette', note: now.appearance.text, body: <><ThemeCard index={0} /><PackCard index={1} /><SoundCard index={2} /><NightCard index={3} /><InstallCard index={3} /><SidebarCard index={4} /><BottomBarCard index={4} /><BgAnimCard index={5} /><SplashCard index={5} /><WeatherCard index={6} /><BgImageCard index={6} /><MusicCard index={6} /><LayoutSwitchCard index={6} /></> },
     { id: 'ai', label: 'AI 服务', icon: 'key', note: now.ai.text, body: <AIServiceSection /> },
     { id: 'summary', label: 'AI 总结', icon: 'spark', note: now.summary.text, body: <SummarySection /> },
-    { id: 'personalize', label: '体验个性化', icon: 'sliders', note: now.growth.text, body: <><CountercurrentCard index={0} /><LedgerCard index={1} /><TrialCard index={2} /><AttributeNamesCard index={3} /><LevelsCard index={4} /><QuestCard index={5} /><KeywordCard index={6} /><BattleCard index={6} /></> },
+    { id: 'personalize', label: '体验个性化', icon: 'sliders', note: now.growth.text, body: <><CountercurrentCard index={0} /><LedgerCard index={1} /><TrialCard index={2} /><HealthCard index={2} /><AttributeNamesCard index={3} /><LevelsCard index={4} /><QuestCard index={5} /><KeywordCard index={6} /><BattleCard index={6} /></> },
     { id: 'navigator', label: '助手', icon: 'mask', note: now.assistant.text, body: <AssistantSection /> },
     { id: 'notifications', label: '通知提醒', icon: 'bell', note: now.notifications.text, body: <NotificationsSection /> },
   ];

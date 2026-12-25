@@ -97,13 +97,13 @@ export function LongReadingFlow({ initialReading = null, onBack }: { /** 从档�
         >
           {phase === 'base' && <>{channel === 'p3' && <Mask index={0} />}<Hold done={!!f.base} onDone={f.infuse} /></>}
         </CardTable>
-        {phase === 'base' && <BondPlate id={f.base ? 'b1' : 'b0'} word="FATE" title={f.base ? '波纹已注入' : '请注入波纹'} facts={[f.base ? <>底色已定</> : <>请您注入命运的波纹</>]} text={f.base ? <>稍后与三张牌一起翻开。</> : <>长按牌堆，直到波纹注满。</>} />}
-        {phase === 'pick' && <BondPlate id="pick" word="ARCANA" title="选出三张" badge={<><small>Draw</small><b>{3 - f.picked.length}</b></>} facts={[<>依次点击，依次进入牌阵</>]} text={places.slice(four ? 1 : 0).join(' → ')} />}
+        {phase === 'base' && <BondPlate id={f.base ? 'b1' : 'b0'} word="FATE" title={f.base ? '命运的波纹已注入' : '请您注入命运的波纹'} text={f.base ? <>底色已定，稍后与三张牌一起翻开</> : <>长按牌堆，直到波纹注满</>} />}
+        {phase === 'pick' && <BondPlate id="pick" word="ARCANA" title="选出三张" badge={<><small>Draw</small><b>{3 - f.picked.length}</b></>} facts={[<>从六张牌中选出三张</>]} text={<>依次点击 = 依次进入牌阵：{places.slice(four ? 1 : 0).join(' → ')}</>} />}
         {(phase === 'turn' || phase === 'read') && (
           <BondPlate
             id="read" word="READING" title={copyText(PERIOD_LABELS[f.period].label)} badge={waiting ? <><small>解读</small><b>{Math.round(f.progress * 100)}%</b></> : undefined}
-            facts={[phase === 'turn' ? <>牌依次翻开</> : f.error ? <>解读遇到了阻碍</> : !waiting ? <>解读者正在落笔</> : f.thinking ? <>三张牌正在一起推演</> : <>正在展开牌阵</>]}
-            text={f.error ? undefined : <>离开这页也不会中断，回来接着看。</>}
+            facts={[phase === 'turn' ? <>揭示牌阵…</> : f.error ? <>解读遇到了阻碍</> : !waiting ? <>解读者正在落笔</> : f.thinking ? <>三张牌正在一起推演</> : <>正在展开牌阵</>]}
+            text={f.error ? undefined : phase === 'turn' ? <>三张牌依次翻开，等候星象的解读</> : <>离开这页也不会中断，回来接着看。</>}
           />
         )}
         {done && <DetailPlate reading={reading!} />}
@@ -117,8 +117,8 @@ export function LongReadingFlow({ initialReading = null, onBack }: { /** 从档�
                 <div className="ar-in"><p className="ar-you">{f.kept.question}</p><div className="ar-acts"><AltButton onClick={f.discard}>放弃</AltButton><button type="button" className="bg-primary text-white" onClick={f.resume}>用同一副牌继续</button></div></div>
               </LkGroup>
             )}
-            {f.full && <LkHint tone="warn">当前已有 {f.active} 条活跃占卜（上限 {LONG_CAP}）。请先归档，或等已有的过期（14 天）后再发起新的。</LkHint>}
-            {f.noKey && <NoKey>中长期占卜需要 AI 解读。</NoKey>}
+            {f.full && <LkHint tone="warn">当前已有 {f.active} 条活跃占卜（上限 {LONG_CAP}）。请先归档或等已有占卜过期（14 天）后再发起新的。</LkHint>}
+            {f.noKey && <NoKey>中长期占卜需要 AI 解读，请先在「设置 → AI 服务」中配置 API 密钥。</NoKey>}
             <Field label="你想要询问什么？" hint={`${f.question.length} / 300`}><textarea value={f.question} rows={4} maxLength={300} className="w-full px-3 py-2.5" placeholder="例：我最近对工作的方向感到迷茫，接下来该如何取舍？" onChange={(e) => f.setQuestion(e.target.value.slice(0, 300))} /></Field>
             <Field label="时间周期" group>
               <Chips big cols={3} label="时间周期" value={f.period} onPick={f.setPeriod} items={PERIODS.map((p) => ({ value: p, label: <><b>{copyText(PERIOD_LABELS[p].label)}</b><small>{copyText(PERIOD_LABELS[p].days)}</small></> }))} />

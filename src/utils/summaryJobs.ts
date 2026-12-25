@@ -19,7 +19,7 @@ import { createThinkTracker, type ThinkTracker } from '@/utils/thinkProgress';
 import { registerAIJobSource, summaryJobViews, summaryJobLive } from '@/utils/aiJobs';
 import { formatApiError } from '@/utils/tarotAI';
 import {
-  buildContinueMessages, extractSummaryMemo, parseSummaryResult, visibleSummaryText, looksTruncated, trimSeam,
+  buildContinueMessages, extractSummaryMemo, parseSummaryResult, visibleSummaryText, joinSeam, looksTruncated, trimSeam,
   summaryKindOf, SUMMARY_MAX_TOKENS, SUMMARY_MAX_TOKENS_YEAR, type SummaryRequestData,
 } from '@/utils/summaryAI';
 
@@ -178,7 +178,7 @@ async function stream(settings: Settings, job: SummaryJob, messages: SummaryRequ
   controller = ac;
   const tracker = job.tracker ?? createThinkTracker(req.model);
   patch({ status: 'thinking', tracker, thinking: true, error: undefined });
-  let full = seed;
+  let full = seed, rest = '';
   let finish = '';
   let sawContent = false;
   try {
@@ -192,7 +192,8 @@ async function stream(settings: Settings, job: SummaryJob, messages: SummaryRequ
     })) {
       if (ac.signal.aborted) return;
       if (!sawContent) { sawContent = true; tracker.onContent(); }
-      full += delta;
+      rest += delta;
+      full = joinSeam(seed, rest);
       patch({ status: 'streaming', thinking: false, full, text: visibleSummaryText(full) });
     }
     if (ac.signal.aborted) return;

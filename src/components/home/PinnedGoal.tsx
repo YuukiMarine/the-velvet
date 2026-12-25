@@ -46,7 +46,9 @@ export const PinnedGoal = ({ className = '' }: { className?: string }) => {
     const day = new Date(), k = `velvet_cc_urgent_${card.id}_${day.getFullYear()}-${day.getMonth() + 1}-${day.getDate()}`;
     if (read(k)) return;
     keep(k);
-    showLkToast({ text: t('home.goal.soon', { title: card.title, n: days }), icon: 'clock', ms: 3600 });
+    // 提示只有一行：标题长了先截短，「还剩几天」不能被挤出屏幕
+    const name = Array.from(card.title);
+    showLkToast({ text: t('home.goal.soon', { title: name.length > 10 ? `${name.slice(0, 9).join('')}…` : card.title, n: days }), icon: 'clock', ms: 3600 });
     playSound('/themec-switch.mp3', 0.6);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [card?.id, days]);
@@ -54,9 +56,9 @@ export const PinnedGoal = ({ className = '' }: { className?: string }) => {
   const kind = card ? 'set' : live.length ? 'loose' : mine.length || hidden ? null : 'new';
   if (!kind) return null;
 
-  const title = card ? card.title : t(kind === 'loose' ? 'home.goal.loose' : 'home.goal.new', { n: live.length });
+  const title = card ? card.title : t(kind === 'loose' ? 'home.goal.loose' : channel === 'p3' ? 'home.goal.new.p3' : 'home.goal.new', { n: live.length });
   const tasks = card && days === undefined && p?.todosTotal ? p : null;
-  const note = card ? card.subtitle : kind === 'new' ? t('home.goal.why') : t('home.goal.pin');
+  const note = card ? card.subtitle : kind === 'new' ? t(channel === 'p3' ? 'home.goal.why.p3' : 'home.goal.why') : t('home.goal.pin');
   /** 右边那个大数：还剩几天，或者完成了几项 */
   const big: ReactNode = days === 0 ? <b className="pg-now">{t('home.goal.now')}</b>
     : days !== undefined ? <><small>{t('home.goal.left')}</small><b>{days}</b><small>{t('home.goal.days')}</small></>

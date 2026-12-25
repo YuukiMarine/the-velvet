@@ -1,4 +1,4 @@
-/** 显示与动效：左侧栏（平板）、底部栏、背景动画、开屏动画、天气、背景图片。每张卡单独导出，旧版竖排按自己的顺序拼 */
+/** 显示与动效：添加到桌面（在浏览器里开着时）、左侧栏（平板）、底部栏、背景动画、开屏动画、天气、背景图片。每张卡单独导出，旧版竖排按自己的顺序拼 */
 import { useRef, useState, useSyncExternalStore } from 'react';
 import type { ChangeEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -7,7 +7,9 @@ import { playSound } from '@/utils/feedback';
 import { downscaleDataUrl } from '@/utils/imageCrop';
 import { getLayoutModeVersion, setSidebarEnabled, sidebarEnabled, sidebarSettingVisible, subscribeLayoutMode } from '@/ui/layoutMode';
 import { WeatherSettings } from '@/components/settings/WeatherSettings';
-import { BottomNavPicker } from '@/components/settings/BottomNavPicker';
+import { NavEditor } from '@/components/nav/NavEditor';
+import { useInstallEntry } from '@/components/install/useInstallEntry';
+import { SETTING_INFO } from '@/components/settings/settingInfo';
 import { copyTable, copyText } from '@/i18n/core';
 import { Btn, Card, LinkValue, Pick, PickGrid, Row, Segmented, Slide, Toggle } from '../kit';
 import { SplashPick, SPLASH_OPTIONS } from '../pickers';
@@ -20,16 +22,23 @@ export const SidebarCard = ({ index }: { index?: number }) => {
   if (!shown) return null;
   return (
     <Card title="布局" index={index}>
-      <Row id="sidebarLayout" label="左侧栏布局" desc={on ? '宽屏时导航在左边一列；只影响这台设备' : '改用手机布局（底部导航），平板上按屏幕放大铺满'}
+      <Row id="sidebarLayout" label="左侧栏布局" info={SETTING_INFO.sidebarLayout}
         control={<Toggle checked={on} onChange={setSidebarEnabled} aria-label="左侧栏布局" />} />
     </Card>
   );
 };
 
-/** 首页和助手固定，其余三格自己挑；开着左侧栏时侧栏跟着同一个顺序 */
+/** 首页和助手不动，其余三格拖上去就换；开着左侧栏时侧栏跟着同一个顺序 */
 export const BottomBarCard = ({ index }: { index?: number }) => {
   const { shown, on } = useSidebar();
-  return <Card title="底部栏" meta={shown && on ? '首页和助手固定 · 左侧栏同序' : '首页和助手固定'} index={index}><BottomNavPicker /></Card>;
+  return <Card title="底部栏" meta="首页和助手不动" index={index}><Row id="bottomNav"><NavEditor note={shown && on ? '左侧栏跟着同一个顺序' : '长按底部栏也能直接换'} /></Row></Card>;
+};
+
+/** 只在浏览器里开着时有：把 App 装到桌面 */
+export const InstallCard = ({ index }: { index?: number }) => {
+  const install = useInstallEntry();
+  if (!install) return null;
+  return <Card index={index}><Row id="install" label={install.title} control={<Btn small onClick={install.run} ariaLabel={`${install.title}：${install.action}`}>{install.action}</Btn>} /></Card>;
 };
 
 const ANIM_OPTIONS = copyTable([
@@ -51,7 +60,7 @@ export const BgAnimCard = ({ index }: { index?: number }) => {
     updateSettings(red ? { backgroundAnimation: next, p5BgAnimOptIn: next.length > 0 } : { backgroundAnimation: next });
   };
   return (
-    <Card title="背景动画" meta={red ? '最多开两个' : '最多开两个 · 跟随主题色'} index={index}>
+    <Card title="背景动画" meta="最多两个" index={index}>
       <Row id="backgroundAnimation">
         <PickGrid cols={2} label="背景动画">{ANIM_OPTIONS.map((x) => <Pick key={x.value} on={now.includes(x.value)} onPick={() => flip(x.value)} label={copyText(x.label)} sub={copyText(x.desc)} pic={x.value} />)}</PickGrid>
       </Row>
@@ -62,7 +71,7 @@ export const BgAnimCard = ({ index }: { index?: number }) => {
 export const SplashCard = ({ index }: { index?: number }) => {
   const { settings, updateSettings } = useSettings();
   return (
-    <Card title="开屏动画" meta="启动时的过场" index={index}>
+    <Card title="开屏动画" index={index}>
       <Row id="splashStyle">
         <PickGrid cols={2} label="开屏动画">
           {SPLASH_OPTIONS.map((x) => <SplashPick key={x.value} opt={x} on={(settings.splashStyle ?? 'velvet') === x.value} onPick={() => { playSound(x.sound, 0.55); updateSettings({ splashStyle: x.value }); }} />)}
@@ -76,7 +85,7 @@ export const SplashCard = ({ index }: { index?: number }) => {
   );
 };
 
-export const WeatherCard = ({ index }: { index?: number }) => <Card title="天气" index={index}><WeatherSettings /></Card>;
+export const WeatherCard = ({ index }: { index?: number }) => <Card title="天气" info={SETTING_INFO.weather} index={index}><WeatherSettings /></Card>;
 
 export const BgImageCard = ({ index }: { index?: number }) => {
   const { settings, updateSettings } = useSettings();
@@ -127,6 +136,7 @@ export const BgImageCard = ({ index }: { index?: number }) => {
 
 export const DisplaySection = () => (
   <>
+    <InstallCard index={0} />
     <SidebarCard index={0} />
     <BottomBarCard index={1} />
     <BgAnimCard index={2} />

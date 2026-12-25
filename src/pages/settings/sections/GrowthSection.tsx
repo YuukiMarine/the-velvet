@@ -12,6 +12,7 @@ import { generateAttributeLevelTitles, normalizeAttributeLevelTitles, patchAttri
 import { generatePresetNameMatches, type PresetNameMatchResult } from '@/utils/presetNameMatcher';
 import { LevelTitleSheet, PresetNameSheet } from '@/components/settings/AiNameSheets';
 import type { LevelTitleSelection, PresetNameSelection } from '@/components/settings/AiNameSheets';
+import { SETTING_INFO } from '@/components/settings/settingInfo';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Btn, Card, LinkValue, Note, NumberBox, Pick, PickGrid, Row, Toggle } from '../kit';
 import { ATTRIBUTE_META, AttributeNameField, LevelTitleField } from '../pickers';
@@ -24,7 +25,7 @@ export const CountercurrentCard = ({ index }: { index?: number }) => {
   const { settings, updateSettings } = useSettings();
   return (
     <Card title="逆流" meta="实验性" index={index}>
-      <Row id="countercurrentEnabled" label="逆流" desc="连续 3 日某属性无增长，次日起每天该属性自动 −1，并在首页提前一天预警"
+      <Row id="countercurrentEnabled" label="逆流" info={SETTING_INFO.countercurrentEnabled}
         control={<Toggle checked={!!settings.countercurrentEnabled} onChange={(on) => updateSettings({ countercurrentEnabled: on, countercurrentEnabledAt: on ? toLocalDateKey() : settings.countercurrentEnabledAt })} aria-label="逆流" />} />
     </Card>
   );
@@ -130,7 +131,7 @@ const usePresetNames = () => {
 export const AttributeNamesCard = ({ index }: { index?: number }) => {
   const { settings, updateSettings } = useSettings(), ai = usePresetNames();
   return (
-    <Card title="属性名称" meta="立刻在整个房间里生效" index={index}>
+    <Card title="属性名称" index={index}>
       <Row id="attributeNames">
         <div className="cg-attrs">
           {ATTRIBUTE_META.map((meta, i) => (
@@ -138,10 +139,10 @@ export const AttributeNamesCard = ({ index }: { index?: number }) => {
           ))}
         </div>
       </Row>
-      <Row id="aiPresetNames" label="让成就和技能也换个名字" desc="AI 按你改过的属性名给成就 / 技能起名：先出建议，你挑着覆写，随时能还原">
+      <Row id="aiPresetNames">
         <div className="cg-stack">
           <Btn onClick={ai.match} disabled={ai.busy}>{ai.busy ? '匹配中…' : 'AI 匹配成就 / 技能名称'}</Btn>
-          {ai.backup && <Btn tone="soft" onClick={ai.restore} disabled={ai.busy}>还原成覆写前的名字</Btn>}
+          {ai.backup && <Btn tone="soft" onClick={ai.restore} disabled={ai.busy}>还原</Btn>}
           {ai.message && <Note>{ai.message}</Note>}
         </div>
       </Row>
@@ -234,15 +235,14 @@ export const LevelsCard = ({ index }: { index?: number }) => {
   };
   return (
     <Card title="等级需求" meta={`${top} / ${MAX_LEVEL} 级`} index={index}>
-      <Row id="levelDifficulty" label="难度档" desc="困难档的等级标签会换成一套专属配色——菜单、同伴塔罗、以及别人看到的你，都认得出来">
+      <Row id="levelDifficulty" label="难度档">
         <PickGrid label="难度档">
           <Pick on={difficulty === 'easy'} onPick={() => setDifficulty('easy')} label="简单" sub={`LV5 需 ${LEVEL_PRESETS.easy.base[4]} 点`} />
           <Pick on={difficulty === 'hard'} onPick={() => setDifficulty('hard')} label="困难" sub={`LV5 需 ${LEVEL_PRESETS.hard.base[4]} 点`} />
         </PickGrid>
       </Row>
-      <Row id="levelThresholds" label="每一级要多少点" desc="累计点数，随时可调，一级比一级多就行。LV1–5 不能删" />
       {needs.map((need, i) => (
-        <Row key={i} label={<span className="cg-lvn">LV{i + 1}</span>}
+        <Row key={i} id={i ? undefined : 'levelThresholds'} label={<span className="cg-lvn">LV{i + 1}</span>}
           control={<NumberBox unit="点" value={need} min="0" aria-label={`LV${i + 1} 需求点数`} onChange={(e) => { const next = [...needs]; next[i] = parseInt(e.target.value) || 0; setNeeds(next); }} />} />
       ))}
       <Row>
@@ -252,7 +252,7 @@ export const LevelsCard = ({ index }: { index?: number }) => {
           <Btn tone="soft" small ariaLabel="恢复默认阈值" onClick={() => setAsk('reset')}>恢复默认</Btn>
         </div>
       </Row>
-      <Row id="levelTitles" label="等级称号" desc="每个属性的每一级显示一个四字称号" control={<LinkValue go={false}>{settings.attributeNames[attr]}</LinkValue>}>
+      <Row id="levelTitles" label="等级称号" info={SETTING_INFO.levelTitles} control={<LinkValue go={false}>{settings.attributeNames[attr]}</LinkValue>}>
         <div className="cg-stack">
           <PickGrid cols={5} label="看哪个属性的称号">
             {ATTRIBUTE_META.map((m) => <Pick key={m.id} on={attr === m.id} onPick={() => setAttr(m.id)} label={settings.attributeNames[m.id] || m.defaultLabel} art={<P5AttrGlyph id={m.id} size={24} color="currentColor" />} />)}
@@ -262,19 +262,19 @@ export const LevelsCard = ({ index }: { index?: number }) => {
               <LevelTitleField key={`${attr}-${i}`} level={i + 1} value={titleShown(titles[i])} onCommit={(v) => v !== titleShown(titles[i]) && updateSettings({ attributeLevelTitles: patchAttributeLevelTitle(settings.attributeLevelTitles, attr, i, v, top) })} />
             ))}
           </div>
-          <Btn onClick={ai.refresh} disabled={ai.busy}>{ai.busy ? '正在想…' : '让 AI 重新起一套'}</Btn>
-          <Btn tone="soft" onClick={ai.reset}>填回默认称号</Btn>
+          <Btn onClick={ai.refresh} disabled={ai.busy}>{ai.busy ? '刷新中' : 'AI 刷新'}</Btn>
+          <Btn tone="soft" onClick={ai.reset}>默认</Btn>
           {ai.message && <Note>{ai.message}</Note>}
         </div>
       </Row>
 
       <LevelTitleSheet start={attr} {...ai.sheet} />
-      <ConfirmDialog isOpen={ask === 'reset'} icon="again" title="恢复默认等级阈值？" description={`回到${difficulty === 'hard' ? '困难' : '简单'}档的 5 级默认数值。${top > 5 ? '你加的 LV6 及以上会一起清掉。' : ''}`} confirmText="恢复默认" cancelText="取消"
+      <ConfirmDialog isOpen={ask === 'reset'} icon="again" title="恢复默认等级阈值？" description={`将等级阈值恢复为${difficulty === 'hard' ? '困难' : '简单'}档的 5 级默认配置。${top > 5 ? '若你当前有 Lv.6 及以上自定义等级，它们会一并被清除。' : ''}`} confirmText="恢复默认" cancelText="取消"
         onConfirm={() => { setNeeds([...LEVEL_PRESETS[difficulty].base]); setAsk(null); }} onCancel={() => setAsk(null)}>
         <span className="flex flex-wrap justify-center gap-1.5">{LEVEL_PRESETS[difficulty].base.map((v, i) => <MiniTag key={i}>LV{i + 1} · {v}</MiniTag>)}</span>
       </ConfirmDialog>
-      <ConfirmDialog isOpen={ask === 'drop'} tone="danger" title={`移除 LV${top}？`} description={`这是现在的最高等级，要 ${needs[top - 1] ?? 0} 点。移除后，已经到这一级的属性会回落到上一级。`} confirmText="确认移除" cancelText="再想想" onConfirm={() => { if (top > 5) setNeeds(needs.slice(0, -1)); setAsk(null); }} onCancel={() => setAsk(null)} />
-      <ConfirmDialog isOpen={ask === 'add'} icon="warn" title="温馨提示" description="前方是未曾有人达到过的领域！加上之后，只能从最高一级开始往下移除。" confirmText="继续添加" cancelText="取消" onConfirm={add} onCancel={() => setAsk(null)} />
+      <ConfirmDialog isOpen={ask === 'drop'} tone="danger" title={`移除 Lv.${top}？`} description={`这是当前的最高等级，所需点数 ${needs[top - 1] ?? 0}。移除后，已达到此等级的属性会回落到上一级。（Lv.1–5 为系统保护等级，无法删除。）`} confirmText="确认移除" cancelText="再想想" onConfirm={() => { if (top > 5) setNeeds(needs.slice(0, -1)); setAsk(null); }} onCancel={() => setAsk(null)} />
+      <ConfirmDialog isOpen={ask === 'add'} icon="warn" title="温馨提示" description="该操作不可逆：前方是未曾有人达到过的领域！" confirmText="继续添加" cancelText="取消" onConfirm={add} onCancel={() => setAsk(null)} />
     </Card>
   );
 };

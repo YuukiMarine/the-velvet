@@ -123,7 +123,7 @@ export function AccountManagePanel({ isOpen, onClose }: Props) {
   const toHome = () => setView('home');
   const footer = view === 'home' ? undefined
     : view === 'userid' ? (
-      <SheetActions onCancel={toHome} onOk={() => { void handleSetUserId(); }} busy={loading} ok={loading ? '保存中…' : currentUserId ? '保存' : '设置 UserID'} />
+      <SheetActions onCancel={toHome} onOk={() => { void handleSetUserId(); }} busy={loading} ok={loading ? '保存中…' : currentUserId ? '保存新的 UserID' : '设置 UserID'} />
     ) : view === 'password_change' ? (
       <SheetActions onCancel={toHome} onOk={() => { void handleChangePassword(); }} busy={loading} ok={loading ? '保存中…' : '确认修改'} />
     ) : (
@@ -140,7 +140,7 @@ export function AccountManagePanel({ isOpen, onClose }: Props) {
 
           <Field group label="UserID" hint={currentUserId ? undefined : '需要它才能让其他客人通过 UserID 找到你、发起好友申请。'}>
             <div className="flex items-center justify-between gap-3">
-              <span className="min-w-0 truncate text-[15px] font-bold">{currentUserId ? `@${currentUserId}` : '还没设置'}</span>
+              <span className="min-w-0 truncate text-[15px] font-bold">{currentUserId ? `@${currentUserId}` : '未设置'}</span>
               <AltButton className="vf-sm shrink-0" onClick={() => { setNewUserId(currentUserId); setView('userid'); }}>
                 {currentUserId ? '修改' : '设置'}
               </AltButton>

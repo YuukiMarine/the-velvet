@@ -1,0 +1,41 @@
+/* 提醒能不能准时到（第 38 批 ii）：结论 + 一个按钮 + 打勾的一行 + 两个开关；和「自启动怎么开」那几步。
+   卡片在设置页里，颜色走那边的 --cg-*；步骤在弹窗里，颜色走表单的 --fr-* / --fc-* */
+.rm-card { --rm-good: var(--cg-ok); --rm-bad: var(--cg-warn); }
+.rm-head { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.rm-head > i { --face: var(--rm-bad); --pen: #ffffff; position: relative; display: grid; flex: none; place-items: center; width: 50px; height: 50px; background: var(--face); color: var(--pen); }
+.rm-head > span { min-width: 0; } .rm-head b { display: block; font-size: 18px; line-height: 1.3; font-weight: 900; text-wrap: balance; } .rm-head small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.5; font-weight: 600; text-wrap: pretty; }
+.rm-gates { display: flex; flex-wrap: wrap; align-items: center; gap: 0 15px; font-size: 14px; font-weight: 800; }
+.rm-gates > * { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0; border: 0; background: none; color: inherit; font: inherit; } .rm-gates > button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rm-gates > [data-ok="true"] svg { color: var(--rm-good); } .rm-gates > [data-ok="false"] { color: var(--rm-bad); } .rm-gates > .rm-ask { margin-left: auto; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.rm-say[data-tone="good"] { color: var(--rm-good); } .rm-say[data-tone="bad"] { color: var(--rm-bad); }
+/* 句尾能按的：上下多撑出来的好按，不占行高 */
+.rm-say > button { margin: -10px 0 -10px 3px; padding: 10px 4px; border: 0; background: none; font: inherit; white-space: nowrap; cursor: pointer; }
+.cg-row[data-cur] > .cg-line :is(.rm-say, .rm-say > button) { color: inherit; }
+
+.cg3 .rm-head > i { --face: var(--cg-hot); clip-path: polygon(16% 0, 100% 9%, 86% 100%, 0 90%); } .cg3 .rm-head[data-tone="ask"] > i { --face: var(--cg-text); --pen: var(--cg-cap); } .cg3 .rm-head[data-tone="ok"] > i { --face: var(--cg-ok); --pen: var(--cg-cap); }
+.cg3 .rm-head b { color: var(--cg-face); font: 900 italic 18px/1.3 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; } .cg3 .rm-ask { color: var(--cg-text); }
+.cg5 .rm-card { --rm-bad: #ff5a5f; } .cg5 .rm-head > i { --face: var(--cg-red); clip-path: polygon(4% 14%, 50% 0, 95% 2%, 100% 80%, 82% 100%, 8% 96%); } .cg5 .rm-head[data-tone="ask"] > i, .cg5 .rm-head[data-tone="ok"] > i { --face: var(--cg-face); --pen: var(--cg-ink); } .cg5 .rm-head small { color: var(--cg-soft); }
+.cg4 .rm-card { --rm-good: #2f7d1e; } html.dark .cg4 .rm-card { --rm-good: var(--cg-ok); }
+.cg4 .rm-head > i { border-radius: 50%; --face: var(--cg-hot); } .cg4 .rm-head[data-tone="ask"] > i { --face: var(--cg-dark); --pen: var(--cg-lemon); } .cg4 .rm-head[data-tone="ok"] > i { --face: var(--cg-green); --pen: #16260f; } .cg4 .rm-head b { font: 700 19px/1.3 var(--p4-display-font, serif); } .cg4 .rm-head small { color: var(--cg-soft); }
+.cg0 .rm-card { --rm-good: #15803d; } html.dark .cg0 .rm-card { --rm-good: #4ade80; }
+.cg0 .rm-head > i { border-radius: 14px; } .cg0 .rm-head[data-tone="ask"] > i { --face: var(--color-primary); --pen: var(--vt-on-accent-hex, #ffffff); } .cg0 .rm-head[data-tone="ok"] > i { --face: #16a34a; } .cg0 .rm-head b { font-size: 17px; font-weight: 800; } .cg0 .rm-head small { color: var(--cg-soft); font-weight: 400; }
+
+/* ── 自启动怎么开：一步一行，左边画出要拨的那个长什么样 ── */
+.rm-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 4px 0 0; padding: 0; list-style: none; }
+.rm-steps > li { display: flex; align-items: center; gap: 12px; min-width: 0; } .rm-steps > li > b { flex: 1; min-width: 0; font-size: 16px; line-height: 1.4; font-weight: 800; text-wrap: balance; }
+.rm-steps > li > i { flex: none; width: 16px; font-size: 25px; line-height: 1; font-style: normal; font-weight: 900; text-align: center; }
+.rm-draw { --on: var(--fr-on); --on-ink: #ffffff; position: relative; display: grid; flex: none; align-content: center; gap: 7px; width: 78px; height: 58px; padding: 0 13px; border-radius: 10px; background: rgba(127, 137, 155, .16); }
+.rm-draw > u { position: relative; display: block; height: 6px; text-decoration: none; }
+.rm-draw[data-kind="switch"] > u { background: currentColor; opacity: .24; } .rm-draw[data-kind="switch"] > u[data-on] { height: 14px; background: linear-gradient(currentColor, currentColor) 0 50% / calc(100% - 30px) 6px no-repeat; opacity: 1; }
+.rm-draw[data-kind="switch"] > u[data-on]::before { content: ""; position: absolute; right: 0; top: 0; width: 24px; height: 14px; border-radius: 9px; background: var(--on); } .rm-draw[data-kind="switch"] > u[data-on]::after { content: ""; position: absolute; right: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--on-ink); }
+.rm-draw[data-kind="radio"] > u { height: 9px; background: linear-gradient(currentColor, currentColor) 100% 50% / calc(100% - 16px) 6px no-repeat; opacity: .32; } .rm-draw[data-kind="radio"] > u::before { content: ""; position: absolute; left: 0; top: 0; width: 9px; height: 9px; border: 2px solid currentColor; border-radius: 50%; }
+.rm-draw[data-kind="radio"] > u[data-on] { opacity: 1; } .rm-draw[data-kind="radio"] > u[data-on]::before { border-color: var(--on); background: var(--on); }
+.rm-draw[data-kind="lock"] > u { position: absolute; left: 11px; top: 10px; width: 30px; height: 38px; background: currentColor; opacity: .24; } .rm-draw[data-kind="lock"] > u[data-on] { left: 35px; display: grid; place-items: center; background: var(--on); color: var(--on-ink); opacity: 1; }
+.rm-note { display: block; margin: 14px 0 0; text-align: center; text-wrap: balance; }
+
+[data-form="p3"] .rm-draw { --on: var(--p3r-blue, #1b57ff); border-radius: 0; background: var(--p3r-cyan-pale, #cfeaf6); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); } [data-form="p3"] .rm-steps > li > i { color: var(--p3r-blue, #1b57ff); font: 400 italic 30px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; }
+:root.dark [data-form="p3"] .rm-draw { --on-ink: #04231a; }
+[data-form="p4"] .rm-draw { --on: #f9a80a; --on-ink: #2d2a25; background: #2d2a25; color: var(--p4-lemon, #fff200); } [data-form="p4"] .rm-steps > li > i { font: 700 27px/1 var(--p4-display-font, serif); }
+:root.dark [data-form="p4"] .rm-draw { background: #150c30; }
+[data-form="p5"] .rm-draw { --on: #d40010; border-radius: 0; background: #050505; color: #ffffff; clip-path: polygon(0 3px, 100% 0, calc(100% - 3px) 100%, 4px calc(100% - 2px)); } [data-form="p5"] .rm-steps > li > i { width: 20px; font: 400 32px/1 "Velvet Red Slab", "Velvet Heavy SC", sans-serif; transform: rotate(-6deg); }
+[data-form="p5"] .rm-draw[data-kind="switch"] > u[data-on]::before, [data-form="p5"] .rm-draw[data-kind="switch"] > u[data-on]::after { border-radius: 0; }

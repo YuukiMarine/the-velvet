@@ -11,10 +11,12 @@ import type { CSSProperties, FocusEvent, InputHTMLAttributes, MouseEvent, ReactN
 import { boardProps, useUiChannel } from '@/ui/useUiChannel';
 import { Range } from '@/ui/components/Range';
 import { Mark } from '@/ui/Mark';
+import { byClause } from '@/ui/byClause';
 import { useBoldness } from '@/utils/boldness';
 import { Toggle } from '@/components/Toggle';
 import { copyText } from '@/i18n/core';
-import { wordEm } from '@/components/cheer/fit';
+import { emOf, wordEm } from '@/components/cheer/fit';
+import { useHint } from '@/components/settings/InfoHint';
 import { Glyph } from './glyph';
 import type { GlyphName } from './glyph';
 import './kit.css';
@@ -108,20 +110,26 @@ export const Section = ({ id, at, open, onToggle, children, ...face }: HeadProps
   );
 };
 
-/** 一组。meta = 标题右边那句说明 */
-export const Card = ({ title, meta, children, index = 0 }: { title?: ReactNode; meta?: ReactNode; children: ReactNode; index?: number }) => (
-  <section className="cg-card" style={{ '--i': index } as CSSProperties}>
-    {title && <header className="cg-cap"><h3>{title}</h3>{meta && <span>{meta}</span>}</header>}
-    {children}
-  </section>
-);
+/** 一组。meta = 标题右边写的当前状态，info = 整张卡的说明（收在「!」里） */
+export const Card = ({ title, meta, info, children, index = 0 }: { title?: ReactNode; meta?: ReactNode; info?: ReactNode; children: ReactNode; index?: number }) => {
+  const { mark, said } = useHint(info, title);
+  return (
+    <section className="cg-card" style={{ '--i': index } as CSSProperties}>
+      {title && <header className="cg-cap"><h3>{title}</h3>{mark}{meta && <span>{meta}</span>}</header>}
+      {said}
+      {children}
+    </section>
+  );
+};
 
 /** 说明有多长：中文算一个字，拉丁字母算半个 */
-const wordy = (x: ReactNode) => typeof x === 'string' && [...x].reduce((n, ch) => n + (ch > '\u2e7f' ? 1 : 0.55), 0) > 44;
+const wordy = (x: ReactNode) => typeof x === 'string' && emOf(x) > 44;
 
-export const Row = ({ id, label, desc, control, free, onClick, open, attrs, children }: {
+export const Row = ({ id, label, info, desc, control, free, onClick, open, attrs, children }: {
   /** 搜索、跳转认它（data-setting-row） */ id?: string;
-  label?: ReactNode; desc?: ReactNode;
+  label?: ReactNode;
+  /** 这一项做什么、花什么、有什么限制：收在标题旁的「!」里，文字放 components/settings/settingInfo */ info?: ReactNode;
+  /** 一直露着的小字：只写当前状态、为什么用不了。标题自己说得清的不写 */ desc?: ReactNode;
   /** 右边的值：开关 / LinkValue / Select / Btn，撑满那一栏 */ control?: ReactNode;
   /** 右边的东西多宽就多宽，不对齐那一栏 */ free?: boolean;
   onClick?: () => void;
@@ -129,16 +137,21 @@ export const Row = ({ id, label, desc, control, free, onClick, open, attrs, chil
   /** 测试钩子之类的 data-* */ attrs?: Record<`data-${string}`, string | undefined>;
   /** 下面整宽的内容 */ children?: ReactNode;
 }) => {
+  const { mark, said } = useHint(info, label);
   const line = label !== undefined && (
     <>
-      <span className="cg-say"><b>{label}</b>{desc && <small>{desc}</small>}</span>
+      <span className="cg-say"><b>{label}{mark}</b>{desc && <small>{wordy(desc) ? desc : byClause(desc)}</small>}</span>
       {control && <span className="cg-ctl">{control}</span>}
     </>
   );
   const look = { className: 'cg-line', 'data-solo': !control || undefined, 'data-free': (free && !!control) || undefined, 'data-long': (!!control && !free && wordy(desc)) || undefined };
   return (
     <div className="cg-row" data-setting-row={id} {...attrs}>
-      {line && (onClick ? <button type="button" {...look} aria-expanded={open} onClick={onClick}>{line}</button> : <div {...look}>{line}</div>)}
+      {line && (!onClick ? <div {...look}>{line}</div>
+        // 按钮里不能再套「!」这个按钮：整行铺一层看不见的键，「!」浮在它上面
+        : mark ? <div {...look} data-tap><button type="button" className="cg-hit" aria-expanded={open} aria-label={typeof label === 'string' ? label : undefined} onClick={onClick} />{line}</div>
+          : <button type="button" {...look} aria-expanded={open} onClick={onClick}>{line}</button>)}
+      {said}
       {children && open !== false && <div className="cg-more">{children}</div>}
     </div>
   );
@@ -146,7 +159,7 @@ export const Row = ({ id, label, desc, control, free, onClick, open, attrs, chil
 
 const NEXT = <svg aria-hidden viewBox="0 0 9 14"><path d="M1.500 1.500 7.500 7l-6 5.500" fill="none" stroke="currentColor" strokeWidth={2} /></svg>;
 /** 右边那一格里写着现在是什么；点整行去别处改 */
-export const LinkValue = ({ children, go = true, lamp }: { children: ReactNode; go?: boolean; /** 前面一盏灯：绿 / 橙 / 灰 */ lamp?: 'ok' | 'warn' | 'idle' }) => (
+export const LinkValue = ({ children, go = true, lamp }: { children?: ReactNode; go?: boolean; /** 前面一盏灯：绿 / 橙 / 灰 */ lamp?: 'ok' | 'warn' | 'idle' }) => (
   <span className="cg-val" data-go={go || undefined}><span data-lamp={lamp}>{lamp && <i aria-hidden className="cg-lamp" data-ok={lamp === 'ok' || undefined} data-warn={lamp === 'warn' || undefined} />}{children}</span>{go && NEXT}</span>
 );
 
@@ -183,15 +196,21 @@ export const Pick = ({ on, onPick, label, sub, pic, art, badge, hue, ariaLabel, 
 
 /** 一条条往下排的单选（人格、口吻、风格）：选中的那条是光标的样子，右边可以挂几个小按钮 */
 export const ChoiceList = ({ label, children }: { label: string; children: ReactNode }) => <div role="radiogroup" aria-label={label} className="cg-opts">{children}</div>;
-export const Choice = ({ id, on, onPick, label, tag, desc, art, side, aria, attrs }: {
-  id?: string; on: boolean; onPick: () => void; label: ReactNode; tag?: ReactNode; desc?: ReactNode; art?: ReactNode; side?: ReactNode; aria?: string; attrs?: Record<`data-${string}`, string | undefined>;
-}) => (
-  <div className="cg-opt" data-setting-row={id} data-on={on || undefined} {...attrs}>
-    <i aria-hidden className="cg-bg" />
-    <button type="button" role="radio" aria-checked={on} aria-label={aria} onClick={onPick}>{art && <i aria-hidden className="cg-opt-i">{art}</i>}<span><b>{label}{tag && <em>{tag}</em>}</b>{desc && <small>{desc}</small>}</span></button>
-    {side && <div>{side}</div>}
-  </div>
-);
+export const Choice = ({ id, on, onPick, label, tag, info, desc, art, side, aria, attrs }: {
+  id?: string; on: boolean; onPick: () => void; label: ReactNode; tag?: ReactNode; /** 点「!」只看说明，不顺手把它选上 */ info?: ReactNode; desc?: ReactNode; art?: ReactNode; side?: ReactNode; aria?: string; attrs?: Record<`data-${string}`, string | undefined>;
+}) => {
+  const { mark, said } = useHint(info, label);
+  return (
+    <>
+      <div className="cg-opt" data-setting-row={id} data-on={on || undefined} {...attrs}>
+        <i aria-hidden className="cg-bg" />
+        <button type="button" role="radio" aria-checked={on} aria-label={aria} onClick={onPick}>{art && <i aria-hidden className="cg-opt-i">{art}</i>}<span><b>{label}{tag && <em>{tag}</em>}</b>{desc && <small>{desc}</small>}</span></button>
+        {(side || mark) && <div>{mark}{side}</div>}
+      </div>
+      {said}
+    </>
+  );
+};
 /** 挂在 Choice 右边的小图标键 */
 export const IconKey = ({ name, label, onTap }: { name: GlyphName; label: string; onTap: () => void }) => <button type="button" className="cg-key" aria-label={label} title={label} onClick={onTap}><Glyph name={name} size={18} /></button>;
 
@@ -210,7 +229,7 @@ export const ChipRow = ({ children, label }: { children: ReactNode; label?: stri
 
 /** 一句提醒；warn = 有事要处理。word 换掉前面那个小签 */
 export const Note = ({ tone = 'info', word, children, action, testId }: { tone?: 'info' | 'warn'; word?: string; children: ReactNode; action?: ReactNode; testId?: string }) => (
-  <div className="cg-note" data-warn={tone === 'warn' || undefined} data-act={!!action || undefined} data-word={copyText(word ?? (tone === 'warn' ? '注意' : '说明'))} data-testid={testId}><span>{children}</span>{action && <div>{action}</div>}</div>
+  <div className="cg-note" data-warn={tone === 'warn' || undefined} data-act={!!action || undefined} data-word={copyText(word ?? (tone === 'warn' ? '注意' : '说明'))} data-testid={testId}><span>{wordy(children) ? children : byClause(children)}</span>{action && <div>{action}</div>}</div>
 );
 
 /** 一段小字说明 */

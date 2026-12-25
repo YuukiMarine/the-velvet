@@ -4,7 +4,7 @@
  *
  * 脱敏规则（导入端依赖此约定）：
  *   - settings 表：剥离 backgroundImage（背景图 base64 体积大）。API Key 保留（第 13 轮用户口径）：
- *     备份是用户自己的恢复文件，带着 Key 换设备 / 重装恢复不用重填；要不要上云另由同步里的「AI 模型 API」
+ *     备份是用户自己的恢复文件，带着 Key 换设备 / 重装恢复不用重填；要不要上云另由「同步哪些内容」里的「AI 的 API Key」
  *     开关管（默认关）。以前只剥了 summaryApiKey、各家档案里的 Key 一直在，恢复后当前那家反而要重填；
  *   - users 表：剥离 avatarDataUrl（base64 头像体积大，导入后可重新上传）；
  *   - confidants 表：剥离 customAvatarDataUrl（长按上传的自定义头像，语义上属本地私有）；
@@ -95,7 +95,7 @@ export const buildExportJson = async (): Promise<string> => {
     navigatorPresets: await db.navigatorPresets.toArray(),
     navigatorMemos: await db.navigatorMemos.toArray(),
     // ── v9（v2.6 上线审计）：dailyEvents 补挂 ──
-    //   这张表已是旧版遗留（全站无任何读写点，SyncDiffDialog 里标着「旧版每日事件」），
+    //   这张表已是旧版遗留（全站无任何读写点，同步记录里叫「旧版每日事件」），
     //   但它**一直在 SYNC_TABLES 里**——也就是说同步层认它是用户数据、备份层不认。
     //   两层对同一张表的判断相反，总有一层是错的。存量用户手里可能还留着旧行，
     //   按"备份是一份完整快照"的承诺，这里补上（纯字符串字段，无 Date 需还原）。

@@ -90,8 +90,8 @@ export const OpsSection = ({ view, blocked, onFlash }: { view: OrgView; blocked:
           <h3>一起做一件事</h3>
           <dl className="vf-kv">
             <div><dt>目标</dt><dd>一句话加截止日，选几个人，谁都能发</dd></div>
-            <div><dt>作战</dt><dd>一个大目标，每人分一条子任务，可以让 AI 拆；只有队长能发</dd></div>
-            <div><dt>达成</dt><dd>发出去之后每个人的任务里多一条，做完一次就算；全员做完，每人 +6 SP，公告板上出一张达成卡</dd></div>
+            <div><dt>作战</dt><dd>一个作战目标，每人分一条子任务（可以让 AI 拆），只有队长能发</dd></div>
+            <div><dt>达成</dt><dd>发出去之后，每个人的任务里会多一条；做完一次就算，全员做完就是达成：每人 +6 SP，公告板上出一张达成卡</dd></div>
           </dl>
         </div>
       )}
@@ -115,7 +115,7 @@ export const OpsSection = ({ view, blocked, onFlash }: { view: OrgView; blocked:
       <ReportSheet post={reportFor} done={copyText('已举报，会在 2 天内处理')} onClose={() => setReportFor(null)} onSay={onFlash} />
       <ConfirmDialog
         isOpen={!!ask} tone="danger" title={ask?.out ? '这次不参加？' : copyFill('取消这个{0}？', kindOf(ask?.p))} cancelText="再想想" confirmText={ask?.out ? '不参加了' : copyFill('取消{0}', kindOf(ask?.p))} onCancel={() => setAsk(null)} onConfirm={confirm}
-        description={ask?.out ? '你会从名单里退出，任务里那条会收起来。退出之后不能再回来。' : copyFill('「{0}」：所有人任务里的这一条都会收起来，已经做完的不受影响。这一步不能撤销。', ask?.p.op.title ?? '')}
+        description={ask?.out ? '你会从这场作战的名单里退出，任务里那条会收起来。退出之后不能再回来。' : copyFill('「{0}」：所有人任务里的这一条都会收起来，已经做完的不受影响。这一步不能撤销。', ask?.p.op.title ?? '')}
       />
     </>
   );

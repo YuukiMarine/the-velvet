@@ -36,7 +36,7 @@ export const LevelUpModal = ({ data, onClose }: { data: { id: string; displayNam
       isOpen={!!data} onClose={onClose} scene={star ? 'level' : 'stat'} ms={star ? 3600 : 4200} onShown={triggerLevelFeedback}
       shout={t(star ? 'cheer.mastery' : 'cheer.level')} heading={star ? t('cheer.mastery.title') : t('cheer.level.title')} name={data?.displayName ?? ''}
       from={to - 1} to={to} was={data && !star ? getAttributeLevelTitle(settings.attributeLevelTitles, data.id as AttributeId, to - 1) : undefined} star={star} next={stats?.find((s) => s.up)?.left} stats={stats}
-      lines={[star ? <>满级之后，你还在往前走。</> : <>继续加油，你越来越强了！</>]}
+      lines={[star ? <>新称号「{getMasteryTitle(data!.id as AttributeId, to)}」</> : <>继续加油，你越来越强了！</>]}
     />
   );
 };

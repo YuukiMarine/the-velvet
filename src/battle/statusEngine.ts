@@ -22,7 +22,13 @@ export function removeStatus(list: EngineStatus[], kind: StatusKind): EngineStat
   return list.filter(e => e.kind !== kind);
 }
 
-/** 施加（带 fresh）：可叠加则加层数并刷新回合，否则刷新数值/回合 */
+/**
+ * 施加（带 fresh）：可叠加则加层数并刷新回合，否则刷新数值/回合。
+ *
+ * 可叠加的（中毒）再补一层时**沿用身上那份的 fresh**：fresh 的意思是「这回合刚挂上，先不结算」，
+ * 已经在发作的毒不该因为又补了一层就停一回合。以前这里一律标回 fresh，于是每回合补毒、
+ * 或者拿镶了「淬毒之牙」的技能连打，毒一次都不会跳——用户反馈的「怎么都毒不死」就是它。
+ */
 export function applyStatus(
   list: EngineStatus[],
   eff: StatusEffect,
@@ -37,8 +43,9 @@ export function applyStatus(
     ? {
         ...prev,
         stacks: Math.min(prev.stacks + (eff.stacks || 1), maxStacks),
+        // 每层的强度取高的：先挂了轻毒再上「蚀影之誓」，要按誓约那份算，不然写着 4/层、实际还跳 3
+        value: Math.max(prev.value, eff.value),
         remainingTurns: Math.max(prev.remainingTurns, eff.remainingTurns),
-        fresh: true,
       }
     : {
         ...prev,

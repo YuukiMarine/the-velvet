@@ -90,7 +90,7 @@ export const PresetNameSheet = ({ isOpen, suggestions, selection, busy, onToggle
             </div>
           </section>
         ))}
-        {shown.length === 0 && <p className="py-8 text-center text-[13px] text-gray-500 dark:text-gray-400">这个属性没有可换的名称</p>}
+        {shown.length === 0 && <p className="py-8 text-center text-[13px] text-gray-500 dark:text-gray-400">这一维没有可覆写的建议。</p>}
       </div>
     </SheetModal>
   );

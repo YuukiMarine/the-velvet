@@ -10,6 +10,7 @@ import { ArchiveIcon, EditIcon, MoreIcon, ShoutIcon, StarIcon, TrashIcon } from 
 import { DanmakuCompose } from '@/components/danmaku/DanmakuCompose';
 import { QuestAct, QuestEmpty, QuestEntries, QuestEntry, QuestList, QuestRow, QuestStar } from '@/components/todo/QuestRow';
 import { copyText, t } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 import { pendingDanmakuCount } from '@/services/danmakuWatch';
 import { useAppStore } from '@/store';
 import type { Wish } from '@/types';
@@ -25,7 +26,7 @@ export const WishBoard = ({ onAdd }: { onAdd: () => void }) => {
   const waiting = useMemo(() => pendingDanmakuCount(), [writing]);
   const list = wishes.filter((w) => w.status === 'active' && !w.parentId), menu = list.find((w) => w.id === menuId), drop = list.find((w) => w.id === dropId);
   const actions: ActionSheetAction[] = menu ? [
-    { label: copyText('拆成小步'), icon: <EditIcon />, onClick: () => setPanelId(menu.id) },
+    { label: copyText('拆子任务'), icon: <EditIcon />, onClick: () => setPanelId(menu.id) },
     { label: copyText('愿望已实现'), icon: <StarIcon />, onClick: () => setWon(menu) },
     { label: copyText('收起'), icon: <ArchiveIcon />, onClick: () => void setWishStatus(menu.id, 'archived') },
     { label: copyText('删除'), icon: <TrashIcon />, tone: 'danger', onClick: () => setDropId(menu.id) },
@@ -40,12 +41,12 @@ export const WishBoard = ({ onAdd }: { onAdd: () => void }) => {
           return (
             <QuestRow key={w.id} i={i} name={t('quest.wish')} glyph={<QuestStar />} title={w.title} tail={r.evaluated ? { big: r.pct, small: '%' } : { big: '?' }} fill={r.evaluated ? r.pct / 100 : 0}
               notes={[r.times > 0 ? t('wish.times', { n: r.times }) : '', r.total > 0 ? t('wish.steps', { done: r.done, n: r.total }) : r.times > 0 ? '' : t('wish.idle')].filter(Boolean)}
-              side={<QuestAct label={copyText('这个愿望能做的事')} onClick={() => setMenuId(w.id)}><MoreIcon /></QuestAct>} onTap={() => setPanelId(w.id)} onHold={() => setMenuId(w.id)} />
+              side={<QuestAct label={copyFill('「{0}」的操作', w.title)} onClick={() => setMenuId(w.id)}><MoreIcon /></QuestAct>} onTap={() => setPanelId(w.id)} onHold={() => setMenuId(w.id)} />
           );
         })}
       </QuestList>
       <ActionSheet isOpen={!!menu} onClose={() => setMenuId(null)} title={menu?.title} actions={actions} />
-      <ConfirmDialog isOpen={!!drop} tone="danger" title="删除这个愿望？" description={drop ? `「${drop.title}」和它的小步会永久删除。挂在它上面的记录还在，只是不再算进它。` : undefined} confirmText="删除"
+      <ConfirmDialog isOpen={!!drop} tone="danger" title="删除这个愿望？" description={drop ? `「${drop.title}」和它的子任务会永久删除。挂在它上面的记录还在，只是不再算进它。` : undefined} confirmText="删除"
         onConfirm={() => { if (drop) void deleteWish(drop.id); setDropId(null); }} onCancel={() => setDropId(null)} />
       <WishFulfillDialog wish={won} onClose={() => setWon(null)} />
       <WishPanel wishId={panelId} onClose={() => setPanelId(null)} />

@@ -1,5 +1,5 @@
 /* 黄频道的技能面板（PanelP4）。颜色都从 .bt-root 上的 --bt-* 拿，夜里在 battle.css 里换 */
-.bt-panel.bp4 { margin: 4px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 34px 20px calc(14px + env(safe-area-inset-bottom)); border-radius: 0; background: none; font-family: var(--p4-display-font, serif); animation: none; }
+.bt-panel.bp4 { margin: 4px -20px calc(-20px - var(--app-safe-bottom, 0px)); padding: 34px 20px calc(14px + var(--app-safe-bottom, 0px)); border-radius: 0; background: none; font-family: var(--p4-display-font, serif); animation: none; }
 .bp4-word { position: absolute; left: 4px; top: -16px; color: var(--bt-word, rgba(255, 238, 0, .44)); font-family: "Velvet Blue Display", "Velvet Heavy SC", sans-serif; font-style: italic; font-weight: 400; line-height: 1; letter-spacing: -.02em; white-space: nowrap; pointer-events: none; animation: bp4-word .3s cubic-bezier(.16, 1, .3, 1) backwards; }
 .bp4-bed { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(circle 420px at 0 100%, var(--bt-panel-low), transparent), var(--bt-panel); clip-path: polygon(0 26px, 100% 0, 100% 100%, 0 100%); pointer-events: none; animation: bp4-bed .24s cubic-bezier(.16, 1, .3, 1) backwards; }
 .bp4-bed .bp4-word { color: var(--bt-panel-ghost); }

@@ -11,13 +11,12 @@ export type Row = Record<string, any>;
 export interface UiState {
   syncStatus: string;
   lastError: string | null;
-  diffWarning: any;
-  mergeOpen: boolean;
-  mergeHint: string[] | null;
-  conflictPending: boolean;
-  lastSyncDirection: string | null;
-  /** 账号页常驻的「还有几张表没合上」 */
-  pendingReview: { both: string[]; guarded: string[] };
+  /** 正在问用户的那件事（一下少了很多 / 两份档案 / 这台是空的） */
+  ask: any;
+  /** 刚合好的一轮（底下那条小提示） */
+  news: any;
+  /** 账号页常驻的「还有事等你定」 */
+  pendingReview: { archives: boolean; guarded: any[] };
 }
 
 export interface Device {
@@ -40,6 +39,8 @@ export interface Device {
   storeLoaded: boolean;
   /** 往本机库里写的那个事务要这么久才提交（表很大 / 机器很慢；走假定时器） */
   slowWriteMs: number;
+  /** 主键已经有了还 bulkAdd：真库会让整个事务回滚，这里也报错 */
+  strictAdd: boolean;
 }
 
 export interface Server {
@@ -55,6 +56,10 @@ export interface Server {
     hangAt: string | null;
     /** 写之前就失败（500），服务器上没有变化 */
     failKeys: Set<string>;
+    /** 每写一次跑一下（= 另一台设备赶在这个当口也写了） */
+    onWrite: ((key: string) => void) | null;
+    /** 每列一次版本号跑一下 */
+    onList: (() => void) | null;
     /** 所有请求都失败（断网） */
     offline: boolean;
     /** 整份下载（带内容的列表）失败；只看版本号的小请求照常 */
@@ -76,20 +81,17 @@ export const world = (): World => {
 const srv = (): Server => world().server;
 const dev = (): Device => world().dev;
 
-const blankUi = (): UiState => ({
-  syncStatus: 'idle', lastError: null, diffWarning: null, mergeOpen: false, mergeHint: null, conflictPending: false, lastSyncDirection: null,
-  pendingReview: { both: [], guarded: [] },
-});
+const blankUi = (): UiState => ({ syncStatus: 'idle', lastError: null, ask: null, news: null, pendingReview: { archives: false, guarded: [] } });
 
 export function newDevice(name: string, userId = 'u1'): Device {
-  return { name, userId, loggedIn: true, ls: new Map(), tables: new Map(), ui: blankUi(), reloads: 0, notifResyncs: 0, hangReload: false, beforeLocalWrite: null, storeLoaded: true, slowWriteMs: 0 };
+  return { name, userId, loggedIn: true, ls: new Map(), tables: new Map(), ui: blankUi(), reloads: 0, notifResyncs: 0, hangReload: false, beforeLocalWrite: null, storeLoaded: true, slowWriteMs: 0, strictAdd: true };
 }
 
 /** 新世界：一台空服务器。返回服务器；设备用 newDevice + use */
 export function newWorld(): Server {
   const server: Server = {
     recs: new Map(), seq: 0, clock: Date.UTC(2026, 11, 1, 0, 0, 0), log: [],
-    faults: { applyThenDrop: new Set(), hangAt: null, failKeys: new Set(), offline: false, failFull: false, delayMs: 0 },
+    faults: { applyThenDrop: new Set(), hangAt: null, failKeys: new Set(), onWrite: null, onList: null, offline: false, failFull: false, delayMs: 0 },
     lacksUpdated: false,
   };
   G.__syncWorld = { server, dev: newDevice('none') };
@@ -104,8 +106,8 @@ export function newWorld(): Server {
 /** 切到这台设备（之后的同步调用、本机库读写、localStorage 都是它的） */
 export const use = (d: Device): Device => { world().dev = d; return d; };
 
-/** 界面上弹过的东西收起来（用户点了「暂不处理」/ 关掉了弹层） */
-export const dismissUi = (d: Device): void => { d.ui.diffWarning = null; d.ui.mergeOpen = false; d.ui.mergeHint = null; d.ui.conflictPending = false; };
+/** 界面上弹过的东西收起来（用户点了「先不同步」/ 关掉了弹层） */
+export const dismissUi = (d: Device): void => { d.ui.ask = null; d.ui.news = null; };
 
 // ── 假服务器 ────────────────────────────────────────────────────────────────
 
@@ -118,7 +120,7 @@ class FakeResponseError extends Error {
 const fail = (status: number, message: string): FakeResponseError => Object.assign(new FakeResponseError(message), { status });
 const stamp = (): string => {
   const s = srv();
-  s.clock += 137;
+  s.clock = Math.max(s.clock + 137, Date.now());             // 服务器的钟和设备的差不多（测试里的时间是假的）
   return new Date(s.clock).toISOString().replace('T', ' ');
 };
 const present = (r: Row, fields?: string): Row => {
@@ -144,7 +146,9 @@ const userData = {
     const full = !(opts.fields && !String(opts.fields).includes('value'));
     if (full && srv().faults.failFull) throw fail(0, 'Failed to fetch');
     srv().log.push(full ? 'list:full' : 'list:ids');
-    return mine().map(r => present(r, opts.fields));
+    const out = mine().map(r => present(r, opts.fields));
+    srv().faults.onList?.();
+    return out;
   },
   async getOne(id: string) {
     await guardOnline();
@@ -176,6 +180,7 @@ const userData = {
       s.recs.set(nid, rec);
     }
     s.log.push(`write:${key}`);
+    s.faults.onWrite?.(key);
     if (s.faults.hangAt === key) return new Promise<Row>(() => { /* 永远不回 */ });
     if (s.faults.applyThenDrop.has(key)) throw fail(0, 'Failed to fetch');
     return present(rec);
@@ -241,11 +246,25 @@ function tableOf(name: string) {
     filter: (f: (r: Row) => boolean) => q(() => get().filter(f)),
     count: async () => get().length,
   });
+  const at = (id: unknown): number => rows().findIndex(r => r.id === id);
+  const put = (r: Row): void => { const i = at(r.id); if (i < 0) rows().push(clone(r)); else rows()[i] = clone(r); };
   return {
     toArray: async () => clone(rows()),
     count: async () => rows().length,
     clear: async () => { dev().tables.set(name, []); },
-    bulkAdd: async (rs: Row[]) => { rows().push(...clone(rs)); },
+    bulkAdd: async (rs: Row[]) => {
+      if (dev().strictAdd) {
+        const ids = [...rows(), ...rs].map(r => r.id);
+        if (new Set(ids).size !== ids.length) throw new Error(`ConstraintError: ${name} 主键重复`);
+      }
+      rows().push(...clone(rs));
+    },
+    get: async (id: unknown) => { const r = rows()[at(id)]; return r ? clone(r) : undefined; },
+    put: async (r: Row) => { put(r); return r.id; },
+    bulkPut: async (rs: Row[]) => { rs.forEach(put); },
+    delete: async (id: unknown) => { const i = at(id); if (i >= 0) rows().splice(i, 1); },
+    bulkDelete: async (ids: unknown[]) => { dev().tables.set(name, rows().filter(r => !ids.includes(r.id))); },
+    toCollection: () => ({ primaryKeys: async () => rows().map(r => r.id) }),
     orderBy: (k: string) => q(() => rows().slice().sort((a, b) => (a[k] > b[k] ? 1 : a[k] < b[k] ? -1 : 0))),
     where: (k: string) => ({ equals: (v: unknown) => q(() => rows().filter(r => r[k] === v)) }),
   };
@@ -253,13 +272,16 @@ function tableOf(name: string) {
 export const dbModule = () => ({
   db: new Proxy({
     table: (name: string) => tableOf(name),
-    transaction: async (_mode: string, _tables: unknown, fn: () => Promise<void>) => {
+    transaction: async (mode: string, _tables: unknown, fn: () => Promise<unknown>) => {
       const d = dev();
+      if (mode === 'r') return fn();
       const hook = d.beforeLocalWrite;
       d.beforeLocalWrite = null;
       hook?.();
       if (d.slowWriteMs > 0) await new Promise<void>(r => setTimeout(r, d.slowWriteMs));
-      await fn();
+      // 中途出错整个回滚（真库就是这样）
+      const before = new Map([...d.tables].map(([k, v]) => [k, clone(v)]));
+      try { return await fn(); } catch (e) { d.tables = before; throw e; }
     },
   } as Row, {
     get(target, prop: string) { return prop in target ? target[prop] : tableOf(prop); },
@@ -305,12 +327,9 @@ export const cloudStoreModule = () => ({
         setSyncStatus: (s: string) => { ui.syncStatus = s; },
         setLastError: (e: string | null) => { ui.lastError = e; },
         setLastSyncAt: () => { /* no-op */ },
-        setLastSyncDirection: (d: string | null) => { ui.lastSyncDirection = d; },
-        setDiffWarning: (d: unknown) => { ui.diffWarning = d; },
-        setConflictPending: (b: boolean) => { ui.conflictPending = b; },
-        setPendingReview: (r: { both: string[]; guarded: string[] }) => { ui.pendingReview = { both: [...r.both], guarded: [...r.guarded] }; },
-        openMerge: (h: string[] | null) => { ui.mergeOpen = true; ui.mergeHint = h; },
-        setMergeOpen: (b: boolean) => { ui.mergeOpen = b; if (!b) ui.mergeHint = null; },
+        setAsk: (a: unknown) => { ui.ask = a; },
+        setNews: (n: unknown) => { ui.news = n; },
+        setPendingReview: (r: UiState['pendingReview']) => { ui.pendingReview = { archives: r.archives, guarded: [...r.guarded] }; },
       };
     },
   },
@@ -324,17 +343,18 @@ export const navigatorStoreModule = () => ({
 // ── 一份像样的本机数据 ───────────────────────────────────────────────────────
 
 const D = (s: string): Date => new Date(s);
-export const newActivity = (id: string, description = '新记录', date = '2026-12-01T03:00:00.000Z'): Row => ({
+/** 一条新记录（不加点的那种；要加点就自己带 knowledge，并把点数那张表也改了） */
+export const newActivity = (id: string, description = '新记录', date = '2026-12-01T03:00:00.000Z', knowledge = 0): Row => ({
   id, userId: 'local-user', date: D(date), description,
-  pointsAwarded: { knowledge: 2, guts: 0, dexterity: 0, kindness: 0, charm: 0 }, method: 'local',
+  pointsAwarded: { knowledge, guts: 0, dexterity: 0, kindness: 0, charm: 0 }, method: 'local',
 });
 
 export function seed(d: Device): Device {
   const T = d.tables;
   T.set('users', [{ id: 'local-user', name: '客人', createdAt: D('2026-01-01T02:00:00.000Z'), theme: 'blue', avatarDataUrl: 'data:image/jpeg;base64,AAAA' }]);
-  T.set('attributes', ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'].map((id, i) => ({ id, displayName: id, points: 10 * i, level: 1, levelThresholds: [0, 40, 90], unlocked: true })));
+  T.set('attributes', ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'].map((id, i) => ({ id, displayName: id, points: 10 * i, level: i < 4 ? 1 : 2, levelThresholds: [0, 40, 90], unlocked: true })));
   T.set('activities', Array.from({ length: 30 }, (_, i) => ({
-    ...newActivity('act' + i, '读书 ' + i, `2026-11-${String(1 + (i % 28)).padStart(2, '0')}T12:00:00.000Z`),
+    ...newActivity('act' + i, '读书 ' + i, `2026-11-${String(1 + (i % 28)).padStart(2, '0')}T12:00:00.000Z`, 2),
     weather: { icon: '100', temp: 20 },
   })));
   T.set('achievements', Array.from({ length: 12 }, (_, i) => ({

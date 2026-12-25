@@ -16,7 +16,7 @@ interface KeepAlivePlugin {
   end(): Promise<void>;
 }
 
-/** 插件句柄只能注册一次（重复 registerPlugin 会报警告）：常驻模式（utils/nativeResident）从这里借同一个 */
+/** 插件句柄只能注册一次（重复 registerPlugin 会报警告）：后台存活 / 常驻通知栏（utils/nativeResident）从这里借同一个 */
 const handle = registerPlugin<KeepAlivePlugin>('BackgroundKeepAlive');
 export const keepAliveHandle = (): unknown => handle;
 

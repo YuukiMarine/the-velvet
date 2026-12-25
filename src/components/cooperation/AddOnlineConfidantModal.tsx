@@ -108,10 +108,10 @@ export function AddOnlineConfidantModal({ isOpen, onClose }: Props) {
   return (
     <SheetModal isOpen={isOpen} onClose={onClose} title="邀请在线同伴" position="center" busy={loading && phase === 'preview'} footer={footer}>
       {!cloudUser ? (
-        <p className="text-sm leading-relaxed text-gray-700 dark:text-gray-200">邀请之前，请先在设置页登录云端账号。</p>
+        <p className="text-sm leading-relaxed text-gray-700 dark:text-gray-200">邀请在线同伴之前，请先在设置页登录云端账号。</p>
       ) : phase === 'search' ? (
         <>
-          <Field label="对方的 UserID" hint="对方注册时选的唯一标识，要完全一致才找得到。3-18 位小写字母 / 数字 / ._-，不区分大小写。">
+          <Field label="对方的 UserID" hint="UserID 是对方在注册时选的唯一标识（3-18 位小写字母/数字/._-），不区分大小写，精确匹配后才能找到。">
             <input
               type="text"
               value={userId}
@@ -136,7 +136,7 @@ export function AddOnlineConfidantModal({ isOpen, onClose }: Props) {
               <div className="truncate text-xs opacity-80">@{found.userId} · LV {found.totalLv ?? 0}</div>
             </div>
           </div>
-          <Field label="留言（可选）" hint={`${message.length} / 200`}>
+          <Field label="留言（可选，≤ 200 字）" hint={`${message.length} / 200`}>
             <textarea value={message} onChange={(e) => setMessage(e.target.value.slice(0, 200))} rows={3} placeholder="嗨，是我……" className="w-full px-3 py-2 resize-none" />
           </Field>
           <FormError>{error}</FormError>

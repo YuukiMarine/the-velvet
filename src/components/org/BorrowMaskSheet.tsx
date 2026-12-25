@@ -95,12 +95,12 @@ export function BorrowMaskSheet({ view, member, open, onClose, onFlash }: { view
             ) : <p className="vf-group text-[14px] font-semibold">这张面具还没有解锁的技能。</p>}
           </>
         ) : <p className="vf-group text-[14px] font-semibold">Ta 没有展示面具。</p>}
-        {cur && !on && <p className="vf-group text-[14px] font-bold leading-relaxed">你正同调着{cur.ownerCodename}的「{cur.persona.name}」，借这里的会把它换掉。</p>}
+        {cur && !on && <p className="vf-group text-[14px] font-bold leading-relaxed">你正同调着{cur.ownerCodename}的「{cur.persona.name}」，借用这里的任何一张都会替换它。</p>}
         {!bs && <FormError>你还没有自己的人格面具：先去逆影战场唤醒一张，才能同调别人的。</FormError>}
         <FormError>{error}</FormError>
         <Fold title="怎么算" open={rules} onToggle={() => setRules(!rules)}>
           <ul className="og-rules">
-            <li>同调来的面具在逆影战场面具切换栏的第六格，只在本周有效。</li>
+            <li>同调来的面具是逆影战场面具切换栏的第六格，只在本周有效。</li>
             <li>每周能带进 {BORROW_BATTLES_PER_WEEK} 场：一场里第一次戴着它出手才算一场，之后这一场随便用。</li>
             <li>伤害 = 威力 × 据点系数。它是万能属性：出招、挨打都不吃克制和弱点。</li>
             <li>戴着它的时候，你自己面具的被动不生效。</li>

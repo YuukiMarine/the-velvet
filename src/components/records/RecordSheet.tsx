@@ -9,14 +9,17 @@ import { Stepper } from '@/components/Stepper';
 import { WishMountPicker } from '@/components/wish/WishMountPicker';
 import { t } from '@/i18n/core';
 import { copyFill } from '@/i18n/source';
-import { useAppStore } from '@/store';
+import { toLocalDateKey, useAppStore } from '@/store';
 import type { AttributeId } from '@/types';
 import { AltButton, Chips, Field, FormError, FormNote, FormTold, Shots } from '@/ui/dialog/parts';
 import type { Told } from '@/ui/dialog/parts';
 import { addActivityImages, MAX_IMAGES_PER_ACTIVITY, prepareActivityImage } from '@/utils/activityImages';
 import type { PreparedImage } from '@/utils/activityImages';
 import { getVisionAIConfig } from '@/utils/aiClient';
+import { dayWord, type HealthHint } from '@/utils/health';
+import { acceptHint } from '@/utils/healthRun';
 import { downscaleDataUrl, readAsDataUrl } from '@/utils/imageCrop';
+import { pointsByKeywords } from '@/utils/keywordPoints';
 import { extractActivitiesFromImage } from '@/utils/visionIntake';
 import type { ActivityIntakeItem } from '@/utils/visionIntake';
 import { prefetchWeather, weatherConfigOf } from '@/utils/weather';
@@ -26,10 +29,14 @@ type Points = Record<AttributeId, number>;
 const ZERO: Points = { knowledge: 0, guts: 0, dexterity: 0, kindness: 0, charm: 0 };
 export interface SavedRecord { description: string; points: Points; important: boolean; hint: { achievements: number; skills: number } }
 
-export const RecordSheet = ({ open, backdate, onClose, onSaved }: { open: boolean; /** 补录到哪天（YYYY-MM-DD），记今天的就是 null */ backdate: string | null; onClose: () => void; onSaved: (r: SavedRecord) => void }) => {
+export const RecordSheet = ({ open, backdate, phone, onClose, onSaved }: { open: boolean; /** 补录到哪天（YYYY-MM-DD），记今天的就是 null */ backdate: string | null; /** 从首页「手机记到的」带过来的那条 */ phone: HealthHint | null; onClose: () => void; onSaved: (r: SavedRecord) => void }) => {
   const settings = useAppStore((s) => s.settings), names = settings.attributeNames;
   const [text, setText] = useState(''), [points, setPoints] = useState<Points>(ZERO), [scored, setScored] = useState(false);
   const [star, setStar] = useState(false), [wish, setWish] = useState<string | undefined>(undefined), [saving, setSaving] = useState(false);
+
+  // 手机记到的那条：句子和点数先替他填好，改完直接存。这一条不给 AI 看，所以没有「让 AI 再评一遍」
+  const [had, setHad] = useState<HealthHint | null>(null);
+  if (phone !== had) { setHad(phone); if (phone) { setText(phone.text); setPoints({ ...ZERO, ...phone.points }); setScored(true); } }
 
   // 保存那一刻要有一份半小时内的天气：打开时顺手取一次（缓存还新、没配天气时什么也不做）
   useEffect(() => { if (open) prefetchWeather(weatherConfigOf(useAppStore.getState().settings)); }, [open]);
@@ -64,8 +71,8 @@ export const RecordSheet = ({ open, backdate, onClose, onSaved }: { open: boolea
       const url = await downscaleDataUrl(await readAsDataUrl(f)), mine = turn.current;
       void prepareActivityImage(f).then((x) => { if (mine === turn.current) setShot(x); }).catch(() => setShot(null));
       const items = await extractActivitiesFromImage(url, settings, names);
-      if (!items.length) setReadTold({ kind: 'info', text: '这张截图里没读出可入档的事，换一张试试' });
-      else if (items.length === 1) { append(items[0].text); setReadTold({ kind: 'ok', text: '已经填进去了，点「分析关键词」算点数' }); }
+      if (!items.length) setReadTold({ kind: 'info', text: '这张图里没读出能记的事，换一张试试' });
+      else if (items.length === 1) { append(items[0].text); setReadTold({ kind: 'ok', text: '已填写，点「分析」配点' }); }
       else setFound(items);
     } catch (e) {
       setReadTold({ kind: 'bad', text: e instanceof Error ? e.message : '解析失败，稍后再试' });
@@ -76,9 +83,7 @@ export const RecordSheet = ({ open, backdate, onClose, onSaved }: { open: boolea
   const [thinking, setThinking] = useState(false), [aiError, setAiError] = useState(''), [aiWhy, setAiWhy] = useState(''), ctrl = useRef<AbortController | null>(null);
   const score = () => {
     if (!text.trim()) return;
-    const next = { ...ZERO };
-    for (const rule of settings.keywordRules) if (rule.keywords.some((k) => text.includes(k))) next[rule.attribute as AttributeId] += rule.points;
-    setPoints(next); setScored(true); setAiError(''); setAiWhy('');
+    setPoints(pointsByKeywords(text, settings.keywordRules)); setScored(true); setAiError(''); setAiWhy('');
   };
   const scoreByAI = async () => {
     if (!text.trim() || thinking) return;
@@ -94,14 +99,16 @@ export const RecordSheet = ({ open, backdate, onClose, onSaved }: { open: boolea
     } finally { setThinking(false); }
   };
 
-  const close = () => { onClose(); setScored(false); dropImages(); };
+  const close = () => { onClose(); setScored(false); if (phone) setText(''); dropImages(); };
   const save = async () => {
     if (!text.trim() || saving) return;
     if (imgBusy) { setImgTold({ kind: 'info', text: '图片还在处理，稍等一下再保存' }); return; }
     setSaving(true);
     try {
       // 补录：时间落在那天中午，免得时区一偏掉到前后一天
-      const r = await useAppStore.getState().addActivity(text, points, 'local', { important: star, date: backdate ? new Date(`${backdate}T12:00:00`) : undefined, wishId: wish });
+      const r = phone ? await acceptHint(phone, { text, points, important: star, wishId: wish })
+        : await useAppStore.getState().addActivity(text, points, 'local', { important: star, date: backdate ? new Date(`${backdate}T12:00:00`) : undefined, wishId: wish });
+      if (!r) return; // 连点了两下，前一下正在记
       if (images.length) await addActivityImages(r.activityId, images).catch((e) => console.warn('[activities] attach images failed', e));
       onSaved({ description: text, points, important: star, hint: r.unlockHints });
       dropImages(); setText(''); setScored(false); setPoints(ZERO); setStar(false); setWish(undefined); setAiError(''); setAiWhy(''); setReadTold(null); setFound([]);
@@ -126,7 +133,7 @@ export const RecordSheet = ({ open, backdate, onClose, onSaved }: { open: boolea
           className="with-toolbar block w-full resize-none rounded-2xl border border-gray-200 px-4 pb-12 pt-3 text-sm focus:border-primary focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
         />
         <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 flex flex-wrap items-center gap-1.5 [&>*]:pointer-events-auto">
-          {vision && <AttachChip icon={<CameraIcon className="h-4 w-4" />} label={reading ? '正在读图…' : '读图代打字'} disabled={reading} onClick={() => pickShot.current?.click()} />}
+          {vision && <AttachChip icon={<CameraIcon className="h-4 w-4" />} label={reading ? '正在读图…' : '读图填字'} disabled={reading} onClick={() => pickShot.current?.click()} />}
           <AttachChip icon={<ImageIcon className="h-4 w-4" />} seed={57} active={images.length > 0} disabled={imgBusy || room <= 0} label={imgBusy ? '处理中…' : images.length ? `已附 ${images.length} 张` : '附一张图'} onClick={() => pickImages.current?.click()} />
         </div>
       </div>
@@ -135,11 +142,12 @@ export const RecordSheet = ({ open, backdate, onClose, onSaved }: { open: boolea
       <input ref={pickShot} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f); }} />
 
       <div className="mt-3 space-y-4 empty:hidden">
+        {phone && <FormNote info><span data-testid="from-hint">{phone.day !== toLocalDateKey() && `记在${dayWord(phone.day, new Date())}。`}手机记的，助手看不到这一条{phone.todo && `。单独记，不勾「${phone.todo.title}」`}</span></FormNote>}
         {images.length > 0 && (
           <Shots pics={images.map((x, i) => ({ id: String(i), src: x.thumbDataUrl }))} onDrop={(i) => setImages((v) => v.filter((_, k) => k !== i))} />
         )}
         <FormTold told={imgTold ?? readTold} />
-        {shot && room > 0 && !images.includes(shot) && <AltButton className="vf-sm" onClick={() => setImages((v) => [...v, shot].slice(0, MAX_IMAGES_PER_ACTIVITY))}>顺便把这张截图附上</AltButton>}
+        {shot && room > 0 && !images.includes(shot) && <AltButton className="vf-sm" onClick={() => setImages((v) => [...v, shot].slice(0, MAX_IMAGES_PER_ACTIVITY))}>把这张截图也附上</AltButton>}
         {found.length > 0 && (
           <Field label="读出了几条，点一下加进去" group>
             <Chips label="读出来的记录" value={-1} items={found.map((x, i) => ({ value: i, label: `${x.text}${x.attribute ? ` · ${names[x.attribute]}` : ''}` }))} onPick={(i) => { append(found[i].text); setFound((v) => v.filter((_, k) => k !== i)); }} />
@@ -154,7 +162,7 @@ export const RecordSheet = ({ open, backdate, onClose, onSaved }: { open: boolea
                 ))}
               </div>
             </Field>
-            <AltButton className="w-full" onClick={() => void scoreByAI()} disabled={!text.trim() || thinking}>{thinking ? 'AI 正在想…' : '让 AI 再评一遍'}</AltButton>
+            {!phone && <AltButton className="w-full" onClick={() => void scoreByAI()} disabled={!text.trim() || thinking}>{thinking ? 'AI 思考中' : 'AI 分析'}</AltButton>}
             {aiError ? <FormError>{`AI 分析失败：${aiError}`}</FormError> : aiWhy ? <FormNote>{aiWhy}</FormNote> : null}
             <WishMountPicker value={wish} onChange={setWish} />
           </>

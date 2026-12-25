@@ -50,19 +50,16 @@ export function WeatherSettings() {
   return (
     <>
       <Row id="weather" attrs={{ 'data-testid': 'weather-settings' }}>
-        <div className="cg-stack">
-          <Say>配好之后，首页的<b>月相</b>点一下就能切成天气，切换会被记住。<b>Key 与城市只存本机</b>——不随云同步上传，但会进本地备份文件。</Say>
-          <PickGrid label="天气服务商">
-            <Pick on={wind} onPick={() => swap('qweather')} label="和风天气" sub="需 KEY · 国内节点 · 区县级" />
-            <Pick on={!wind} onPick={() => swap('openmeteo')} label="Open-Meteo" sub="免 Key · 服务器在欧美" />
-          </PickGrid>
-        </div>
+        <PickGrid label="天气服务商">
+          <Pick on={wind} onPick={() => swap('qweather')} label="和风天气" sub="需 KEY · 国内节点 · 区县级" />
+          <Pick on={!wind} onPick={() => swap('openmeteo')} label="Open-Meteo" sub="免 Key · 服务器在欧美" />
+        </PickGrid>
       </Row>
 
       {wind && (
         <>
           {/* 用户最常卡住的地方：Host 在「设置」里、KEY 在「项目」里，凭据要选 API KEY */}
-          <Row attrs={{ 'data-testid': 'weather-guide' }} open={guide} onClick={() => setGuide(!guide)} label="怎么拿到 KEY 和 Host" control={<LinkValue>三步</LinkValue>}>
+          <Row attrs={{ 'data-testid': 'weather-guide' }} open={guide} onClick={() => setGuide(!guide)} label="三步拿到 API KEY 和 API Host" control={<LinkValue />}>
             <div className="cg-stack">
               <Say>① 打开 <Out href={QWEATHER_CONSOLE}>和风天气控制台 ↗</Out>，注册登录后进「项目管理」→「创建项目」，名字随便填。</Say>
               <Say>② 进入这个项目，点「添加凭据」，身份认证方式选 <b>API KEY</b>（不要选 JSON Web Token），保存后复制那一长串 KEY。</Say>
@@ -80,7 +77,6 @@ export function WeatherSettings() {
             <div className="cg-stack">
               <BufferedTextInput value={settings.weatherApiHost ?? ''} onCommit={(v) => updateSettings({ weatherApiHost: normalizeQWeatherHost(v) || undefined })} placeholder="如 abc123xyz.re.qweatherapi.com" type="url" inputMode="url" className={inputClass()} aria-label="和风天气 API Host" />
               {hostIssue && (hostIssue !== 'missing' || settings.weatherApiKey?.trim()) && <Note tone="warn" testId="weather-host-hint">{qweatherHostHint(hostIssue)}</Note>}
-              <Say>不想注册？<button type="button" className="cg-link" onClick={() => swap('openmeteo')}>先用 Open-Meteo</button>，免 Key，但服务器在欧美，国内偶尔连不上。</Say>
             </div>
           </Row>
         </>
@@ -90,10 +86,9 @@ export function WeatherSettings() {
       <Row label={city ? '换一个城市' : '城市'}>
         <div className="cg-stack">
           <div className="cg-ask">
-            <BufferedTextInput value={q} onCommit={setQ} debounceMs={200} placeholder="城市 / 区县，如杭州、朝阳" className={inputClass()} aria-label="搜索城市" />
+            <BufferedTextInput value={q} onCommit={setQ} debounceMs={200} placeholder="搜城市 / 区县，如「杭州」「朝阳」" className={inputClass()} aria-label="搜索城市" />
             <Btn disabled={busy || locked} onClick={search}>{busy ? '…' : '搜索'}</Btn>
           </div>
-          {locked && <Say>先填好 API KEY 和 API Host，才能用和风搜城市。</Say>}
           {hits && hits.length > 0 && (
             <PickGrid cols={1} label="搜到的城市">
               {hits.map((c, i) => <Pick key={`${c.id ?? ''}${c.lat}${c.lon}${i}`} on={false} label={c.name} sub={`${c.lat.toFixed(2)}, ${c.lon.toFixed(2)}`} onPick={() => { updateSettings({ weatherCity: c }); setHits(null); setMsg(null); }} />)}

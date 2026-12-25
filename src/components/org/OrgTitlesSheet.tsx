@@ -82,7 +82,7 @@ export function OrgTitlesSheet({ view, open, onClose, onFlash }: { view: OrgView
           ) : <Ladder rungs={ORG_LEVEL_NAMES.map((d, i) => ({ key: d, no: `Lv.${i + 1}`, text: custom?.levelNames?.[i] || copyText(d), side: i + 1 === level ? '现在' : undefined, state: i + 1 === level ? 'now' as const : i + 1 < level ? 'past' as const : 'next' as const }))} />}
         </Field>
 
-        <Field group label={`称号 · ${ORG_BUILTIN_TITLES.length}`} hint={leader ? '改名只影响之后的纪要；称号册里改名前后算同一个称号。' : '每周一跟着纪要发。'}>
+        <Field group label={`称号 · ${ORG_BUILTIN_TITLES.length}`} hint={leader ? '改名只影响之后的纪要，称号册里改名前后算同一个称号。' : '每周一跟着纪要发。'}>
           {leader ? <ul className="os-names">{ORG_BUILTIN_TITLES.map((d) => <li key={d.id}><input className="w-full px-3 py-2" value={names[d.id] ?? ''} placeholder={copyText(d.name)} aria-label={copyFill('称号「{0}」改名', copyText(d.name))} onChange={(e) => setNames((m) => ({ ...m, [d.id]: clip(e.target.value, ORG_TITLE_NAME_MAX) }))} /><small>{copyText(d.how)}</small></li>)}</ul>
             : <dl className="vf-kv">{ORG_BUILTIN_TITLES.map((d) => <div key={d.id}><dt>{titleLabelOf(custom, d.id)}</dt><dd>{copyText(d.how)}</dd></div>)}</dl>}
         </Field>

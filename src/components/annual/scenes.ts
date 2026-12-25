@@ -11,6 +11,7 @@ import type { SceneBit } from './art/scene';
 import { skyKeys, type SeaSkin } from './art/sea';
 import { type TextBox, type Town, fitTown, streakCam } from './art/town';
 import { cityTop } from './art/city';
+import { GROW_X, growTip } from './art/figures';
 import { streetTop } from './art/street';
 import { redTop } from './art/redtown';
 import { type Cue, type Hand, type SceneSet, type SkinId, worldOf } from './show';
@@ -23,10 +24,27 @@ const MID = { tcx: W / 2, sx: W / 2 };
 /** 图形随屏高缩多少：最矮的屏八成 */
 export const figK = (V: View): number => clamp(1 + (V.dk * 0.2) / 124, 0.78, 1.06);
 
-/** 年轮图摆在哪、多大、名字离多远（字的位置在 Pages.tsx 里也按这个算） */
+/** 五项长成的那张图摆在哪、多大、名字离多远 */
 export function growPlace(world: World, V: View): { gy: number; gk: number; extra: number } {
-  const [gy, extra] = world === 'sea' ? [372, 34] : world === 'tv' ? [392, 26] : [398, 18];
+  if (world === 'tv') { // 标题底下（200）到那块板子（572，和 stage.css 的 .pan 是同一个数）之间都给星：上下各留一条名牌的地方，矮屏跟着收
+    const room = 572 + V.dk * 0.85 - 200 - 78, gk = Math.min(1.1 + Math.max(0, V.dk) * 0.0008, room / 249);
+    return { gy: 241 + 131 * gk + (room - 249 * gk) / 2, gk, extra: 0 };
+  }
+  const [gy, extra] = world === 'sea' ? [372, 34] : [398, 18];
   return { gy: gy + V.dk * (V.dk < 0 ? 0.28 : 0.35), gk: figK(V) * (world === 'sea' && V.dk < 0 ? 1 + V.dk * 0.0005 : 1), extra };
+}
+/** 第 i 项的名字写在哪（名牌正中，版面坐标）。half = 名牌半宽：名字是客人自己起的，长短不一定 */
+export function growLabel(world: World, M: YearModel, i: number, V: View, half: number): { left: number; top: number } {
+  const { gy, gk: k, extra } = growPlace(world, V), [x, y] = growTip(M, i, extra, world);
+  // 往左还是往右；底下那两块别碰到一起；太靠边就往里收
+  const low = i === 2 || i === 3, side = i === 0 ? 0 : i < 3 ? 1 : -1, wide = Math.abs(x) * k;
+  const put = (dx: number, top: number, rim: number) => ({ left: clamp(GROW_X + side * (low ? Math.max(dx, half + 6) : dx), half + rim, W - half - rim), top });
+  if (world === 'tv') { // 星的尖不能给名牌盖住：上头三个角的写在尖上面，底下两个的写在尖下面（影子也让开）；头顶那块总比两边的高一头
+    const lid = (j: number): number => growTip(M, j, extra, world)[1] * k - 28;
+    return put(wide + (low ? 6 : 24), gy + (low ? y * k + 20 + 12 * k : side ? lid(i) : Math.min(y * k - 24, lid(1) - 30, lid(4) - 30)), 8);
+  }
+  const q = Math.max(1, 64 / (Math.hypot(x, y) || 1)); // 离圆心太近就往外推一点
+  return put(wide * q, gy + y * q * k, 4);
 }
 
 /** 来过的日子：一天一天点过去，数字跟着亮的窗走 */
@@ -39,7 +57,7 @@ function countStreak(h: Hand, wins: number, total: number, at: number, d: number
   const e = h.q('.num b');
   h.run(0, 1, at, d, q => { h.S.th = q * wins; if (e) e.textContent = String(Math.floor(q * total + 0.001)); }, ease);
 }
-/** 长出来的年轮：一个月一圈 */
+/** 努力的痕迹：一个月一圈 */
 function countMonths(h: Hand, M: YearModel, w: YearWords, at: number, d: number, ease?: string): void {
   const mo = h.q('.mon b'), a = M.rings ? M.firstRing - 1 : 0, b = M.rings ? M.lastRing : 12;
   h.run(a, b, at, d, n => { h.S.growM = n; if (mo) mo.textContent = String(clamp(Math.ceil(n - 0.02), a + 1, b)); }, ease);

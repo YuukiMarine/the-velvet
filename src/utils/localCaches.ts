@@ -20,9 +20,13 @@ const DATA_CACHE_KEYS = [
   'velvet:revealJob.stratum.v1', 'velvet:revealJob.final.v1', 'velvet:moonJob',
   'velvet.dailyDraw.pending.v1', 'velvet.longReading.pending.v1', 'velvet.followUp.pending.v1',
   'velvet.summary.draft.v1', 'velvet.autoSummary.v1', 'velvet-notif-voice-v1',
+  // 今天逆流扣过哪几项（第 39 批 · store 的 tideDoneToday）
+  'velvet:tideDone.v1',
   // 委托 / 愿望 / 同伴
   'velvet:lifeQuests.v1', 'velvet:lifeQuestLog.v1', 'velvet:lifeQuestAI.v1', 'velvet:questBoardSeenWeek.v1',
   'velvet:wish-proposal-cooldown', 'velvet:coop.pendingDescription.v1',
+  // 手机记到的步数和运动，哪些处理过了（第 38 批 kk · healthPrefs）：记录没了，再问一次才对。开关和目标留着
+  'velvet:healthMarks.v1',
 ];
 
 export function clearLocalDataCaches(): number {

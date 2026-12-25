@@ -343,7 +343,7 @@ export function ReturnPanel({ payload, onClose }: { payload: ReturnPayload | nul
               <p className="text-sm leading-relaxed">
                 {payload.tier === 'recent'
                   ? '想补上这几天也行，不补也行，空着的日子也是日子。'
-                  : '隔了有一阵子了。逐日回忆多半不准，不如用一句话说说这段时间。'}
+                  : '隔得有点久，一天天回忆多半不准，用一句话说说这段时间就好。'}
               </p>
             )}
 
@@ -357,12 +357,12 @@ export function ReturnPanel({ payload, onClose }: { payload: ReturnPayload | nul
             )}
 
             {mode === 'summary' && (
-              <Field label="这段时间过得怎么样" hint={`会记在 ${payload.lastSeenKey} 那一天，讲的是那段时间的事，不是今天的。`}>
+              <Field label="这段时间过得怎么样" hint={`会记在 ${payload.lastSeenKey} 那一天。`}>
                 <BufferedTextInput
                   value={summary}
                   onCommit={setSummary}
                   debounceMs={150}
-                  placeholder="比如：忙完了一个大项目"
+                  placeholder="一句话就够，比如：忙完了一个大项目"
                   className="w-full px-3 py-2"
                   aria-label="这段时间的一句话概括"
                 />
@@ -371,8 +371,6 @@ export function ReturnPanel({ payload, onClose }: { payload: ReturnPayload | nul
 
             <p className="text-xs leading-relaxed opacity-80">
               补记的条目<b>不加点数</b>，也<b>不会修复连续天数</b>。
-              那个数字记的是「没有断过」，补得回来它就不再代表任何东西了。
-              回来这件事，本来就该有自己的名字。
             </p>
           </div>
         )}

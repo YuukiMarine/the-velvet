@@ -133,7 +133,11 @@ export const copyMark = (t: typeof BabelTypes, program: NodePath<BabelTypes.Prog
     look(root);
     root.traverse({ StringLiteral: look, TemplateLiteral: look });
     // 从里往外换：`…${late ? '过点了' : ''}…` 里面那句先换好，再当参数交给外面这句
-    todo.reverse().forEach((p) => { p.replaceWith(say(p.node as BabelTypes.StringLiteral)); p.skip(); });
+    todo.reverse().forEach((p) => {
+      const said = say(p.node as BabelTypes.StringLiteral);
+      p.replaceWith(p.parentPath?.isJSXAttribute() && !t.isStringLiteral(said) ? t.jsxExpressionContainer(said) : said); // <X tail="…" /> 里的要套上花括号
+      p.skip();
+    });
     return todo.length;
   };
 

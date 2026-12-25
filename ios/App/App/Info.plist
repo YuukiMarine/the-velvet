@@ -20,6 +20,18 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<!-- 月历小组件「点哪天开哪天」用的 velvet://day/YYYY-MM-DD；App 里只认这一种写法，别的一律不理 -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>velvet</string>
+			</array>
+		</dict>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
@@ -74,6 +86,11 @@
 	<!-- 头像上传 / 拍照记账走系统拍照时需要相机 -->
 	<key>NSCameraUsageDescription</key>
 	<string>拍摄头像或账单照片时需要使用相机。</string>
+	<!-- 步数和运动（第 38 批 kk，默认关，设置里打开时才弹）。只读不写；上架检查两句都要有，写的那句也照实说 -->
+	<key>NSHealthShareUsageDescription</key>
+	<string>读取步数和运动：走够步数、跑完步，首页会问一句要不要记成一条记录。只读，这些数字只留在这台手机上。</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>靛蓝色房间不会往「健康」里写任何东西。</string>
 	<!-- 仅使用标准 HTTPS（豁免加密审查），免去每次提交都答一遍出口合规问卷 -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>

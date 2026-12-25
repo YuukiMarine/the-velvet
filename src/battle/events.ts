@@ -75,9 +75,9 @@ export const TOWER_EVENTS: TowerEvent[] = [
       {
         label: '为它引路',
         chance: 0.6,
-        resultText: '小影感激地散开，掌心留下一件蒙尘的旧物。（获得残月遗物）',
+        resultText: '你把它送到楼梯口，它塞给你一样旧东西就散了。（失去 8% 体力，获得残月遗物）',
         effects: [{ kind: 'hpLossPct', pct: 0.08 }, { kind: 'relicWaning' }],
-        elseResultText: '引路耗去了你不少体力，小影消散前只留下一声叹息。',
+        elseResultText: '你背着它爬了半层，它中途就散了，什么也没留下。（失去 8% 体力）',
         elseEffects: [{ kind: 'hpLossPct', pct: 0.08 }],
       },
       { label: '无视它', resultText: '你径直走过。身后传来轻微的水声。', effects: [{ kind: 'nothing' }] },
@@ -94,7 +94,7 @@ export const TOWER_EVENTS: TowerEvent[] = [
         resultText: '电流声里播出了你的记录——「{echo}」。那一刻的你在为现在的你充电。（+8 SP）',
         effects: [{ kind: 'echoLine' }, { kind: 'sp', amount: 8 }],
       },
-      { label: '捂住耳朵', resultText: '有些声音，现在还不想听。', effects: [{ kind: 'nothing' }] },
+      { label: '捂住耳朵', resultText: '你捂着耳朵走过去，它还在念。', effects: [{ kind: 'nothing' }] },
     ],
   },
   {

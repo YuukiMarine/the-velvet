@@ -411,7 +411,8 @@ export const Menu = () => {
           </PlaneLevel>
 
           {/* ── 对角断层宫格 ── */}
-          <section aria-label="功能入口">
+          {/* 底下垫高一点：底栏中间那颗按钮凸出来一截，滚到底时会盖住「关于」那条（第 38 批 kk） */}
+          <section aria-label="功能入口" className="pb-8">
             <div className="relative grid grid-cols-2 gap-3">
               {/* 左列：断层上方 = 高频 */}
               <div className="flex flex-col gap-3">

@@ -212,7 +212,7 @@ export function FateRitual({
         <CrossIcon className="h-3.5 w-3.5" />
       </button>
 
-      <div className="relative mx-auto flex min-h-full w-full max-w-md flex-col items-center px-4 pb-10" style={{ paddingTop: 'calc(var(--app-safe-top) + 40px)' }}>
+      <div className="relative mx-auto flex min-h-full w-full max-w-md flex-col items-center px-4 pb-[calc(2.5rem+var(--app-safe-bottom))]" style={{ paddingTop: 'calc(var(--app-safe-top) + 40px)' }}>
         {/* 标题 */}
         <motion.div
           initial={{ opacity: 0, y: -8 }}

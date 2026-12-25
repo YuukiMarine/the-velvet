@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { BOSS_ATTACK_BY_LEVEL } from '@/battle/numbers';
+import { SETTING_INFO } from '@/components/settings/settingInfo';
 import { copyTable, copyText } from '@/i18n/core';
 import { Btn, Card, NumberBox, Note, Panel, Row, SettingsBoard, Toggle } from '@/pages/settings/kit';
 import { useAppStore } from '@/store';
@@ -39,9 +40,9 @@ export const ArenaSettings = ({ open, canShuffle, onShuffle, onReset }: { /** �
     <SettingsBoard>
       <Panel>
         <Card index={0}>
-          <Row label="启用逆影战场" desc="关掉后，首页和菜单里的入口一起藏起来" control={<Toggle checked={settings.battleEnabled !== false} onChange={(v) => set({ battleEnabled: v })} aria-label="启用逆影战场" />} />
-          <Row label="影之评语" desc="登塔回顾附一句 AI 点评（需配置 API Key）" control={<Toggle checked={settings.battleCommentEnabled !== false} onChange={(v) => set({ battleCommentEnabled: v })} aria-label="影之评语" />} />
-          {canShuffle && <Row label="Persona 洗牌" desc="给不满意的属性重新配一个 Persona" free control={<Btn small tone="soft" onClick={onShuffle}>洗牌</Btn>} />}
+          <Row label="启用逆影战场" info={SETTING_INFO.battleEnabled} control={<Toggle checked={settings.battleEnabled !== false} onChange={(v) => set({ battleEnabled: v })} aria-label="启用逆影战场" />} />
+          <Row label="影之评语" info={SETTING_INFO.battleVerdict} control={<Toggle checked={settings.battleCommentEnabled !== false} onChange={(v) => set({ battleCommentEnabled: v })} aria-label="影之评语" />} />
+          {canShuffle && <Row label="Persona 洗牌" info={SETTING_INFO.battlePersonaShuffle} free control={<Btn small tone="soft" onClick={onShuffle}>洗牌</Btn>} />}
         </Card>
 
         <Card title="影时间" index={1}>
@@ -53,7 +54,7 @@ export const ArenaSettings = ({ open, canShuffle, onShuffle, onReset }: { /** �
 
         {taps >= 10 && (
           <Card title="战斗参数" index={2}>
-            <Row label="玩家基础 HP" desc="击败 Shadow 后会自动提升上限" control={<Num now={settings.battlePlayerMaxHp ?? 40} min={1} max={9999} unit="HP" label="玩家基础 HP" onSave={(v) => set({ battlePlayerMaxHp: v })} />} />
+            <Row label="玩家基础 HP" desc="击败Shadow后会自动提升上限" control={<Num now={settings.battlePlayerMaxHp ?? 40} min={1} max={9999} unit="HP" label="玩家基础 HP" onSave={(v) => set({ battlePlayerMaxHp: v })} />} />
             <Row label="Shadow 攻击倍率" desc={`基础攻击按等级 ${BOSS_ATTACK_BY_LEVEL.join('/')}，此倍率整体缩放`} control={<Num now={settings.battleAttackScale ?? 100} min={1} max={500} unit="%" label="Shadow 攻击倍率" onSave={(v) => set({ battleAttackScale: v })} />} />
           </Card>
         )}

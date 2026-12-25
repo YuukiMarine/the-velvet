@@ -1,0 +1,173 @@
+/* 换底部栏（第 38 批 ee）：上面一块照真底栏画（底色、地砖形状、猫的壳都跟着皮走），下面一排是没放上去的。
+   颜色和形状全在 --nx-* / --lk-* 里；形状仍然走 .lk-s（伪元素画，命中区是整块矩形）。 */
+.nx-root {
+  --nx-bg: #eef0f5;                         /* 小手机的底：这套皮的页面底色 */
+  --nx-ghost: rgba(17, 24, 39, 0.09);       /* 上面那几条假内容 */
+  --nx-strip: #ffffff;                      /* 栏的底 */
+  --nx-plate: #eef1f5;                      /* 可换的三格垫一块，看得出能动 */
+  --nx-cell: var(--lk-ink);
+  --nx-dim: #a3abb8;                        /* 首页：不能动，淡下去 */
+  --nx-cat: var(--color-primary);
+  --nx-tile: var(--lk-tile);
+  --nx-tile-ink: var(--lk-tile-ink);
+  --nx-r: 14px;
+  --nx-r-cell: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 520px;                         /* 平板上别把一条底栏拉成横幅 */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.nx-phone { --bg: var(--nx-bg); --r: var(--nx-r); --c: var(--nx-c, none); padding: 16px 0 0; }
+.nx-page { display: flex; flex-direction: column; gap: 7px; padding: 0 22px 14px; }
+.nx-page u { display: block; height: 9px; border-radius: var(--nx-r-ghost, 5px); background: var(--nx-ghost); clip-path: var(--nx-c-ghost, none); text-decoration: none; }
+.nx-page u:nth-child(1) { width: 42%; height: 13px; }
+.nx-page u:nth-child(2) { width: 100%; }
+.nx-page u:nth-child(3) { width: 74%; }
+.nx-bar { position: relative; display: flex; align-items: stretch; height: 66px; padding: 6px; gap: 5px; }
+.nx-bar::before { content: ''; position: absolute; left: 0; right: var(--nx-strip-r, 0px); top: 0; bottom: 0; border-radius: 0 0 var(--nx-r) var(--nx-r); background: var(--nx-strip); clip-path: var(--nx-c-strip, none); }
+
+.nx-cell { position: relative; flex: 1 1 0; min-width: 0; color: var(--nx-cell); }
+.nx-cell .pl { --bg: var(--nx-plate); --r: var(--nx-r-cell); --c: var(--nx-c-cell, var(--lk-c-tile)); display: grid; place-items: center; width: 100%; height: 100%; }
+.nx-cell .in { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.nx-cell i, .nx-tile i { font-style: normal; font-size: 11px; font-weight: 800; line-height: 1; white-space: nowrap; }
+.nx-cell svg, .nx-tile svg { flex: none; }
+.nx-cell.fixed { color: var(--nx-dim); }
+.nx-cell.fixed .pl { --bg: transparent; }
+.nx-cell.fixed.cat { color: var(--nx-cat); }
+.nx-root button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.nx-root.now .nx-tray, .nx-root.now .nx-bar { touch-action: none; }
+.nx-root.dragging, .nx-root.dragging button { cursor: grabbing; }
+
+/* 拿着一个：能放的格子亮一圈边；手移到上面，那一格整块变色 */
+.nx-cell.held .pl, .nx-cell.target .pl { --bg: var(--nx-on, var(--lk-accent)); }
+.nx-cell.held { color: var(--nx-on-ink, var(--lk-on)); }
+.nx-cell.target .in { opacity: 0; }
+.nx-cell.ask .pl { --ln: var(--nx-on, var(--lk-accent)); --lw: 2px; }
+.nx-cell.hole .in, .nx-tile.hole > * { opacity: .26; }
+.nx-tile.held { --bg: var(--nx-on, var(--lk-accent)); color: var(--nx-on-ink, var(--lk-on)); }
+.nx-tile.target { --bg: var(--nx-on, var(--lk-accent)); }
+.nx-tile.target > * { opacity: 0; }
+
+.nx-tip { min-height: 19px; font-size: 12.5px; font-weight: 600; line-height: 1.5; color: var(--lk-sub); }
+.nx-tip b { font-weight: 900; color: var(--lk-ink); }
+.nx-tray { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+.nx-tile { --bg: var(--nx-tile); --r: var(--nx-r); --c: var(--lk-c-tile); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; height: 60px; min-width: 0; color: var(--nx-tile-ink); }
+.nx-end { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.nx-end .lk-fine { min-width: 0; }
+.nx-end .lk-link { flex: none; margin-left: auto; }
+
+/* 拿在手里的那一块（挂在 body 上，弹窗和页面都压不住它） */
+.nx-fly { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; will-change: transform; }
+.nx-fly .nx-tile { width: 100%; height: 100%; min-height: 58px; --bg: var(--nx-fly, #fff); color: var(--nx-fly-ink, var(--lk-accent)); filter: drop-shadow(0 8px 10px rgba(10, 18, 48, .28)); transform: scale(1.12) rotate(-3deg); animation: nx-up .16s cubic-bezier(.3, 1.6, .5, 1) both; transition: transform .15s ease; }
+.nx-fly.land { transition: transform .15s cubic-bezier(.2, .7, .3, 1); }
+.nx-fly.land .nx-tile { transform: none; animation: none; }
+@keyframes nx-up { from { transform: none; } to { transform: scale(1.12) rotate(-3deg); } }
+@keyframes nx-pop { 0% { transform: scale(.6); } 55% { transform: scale(1.14); } 100% { transform: none; } }
+.nx-cell .in.pop { animation: nx-pop .36s cubic-bezier(.3, 1.3, .5, 1); }
+.nx-tile.pop > * { animation: nx-pop .36s cubic-bezier(.3, 1.3, .5, 1); }
+:root[data-boldness="0"] .nx-fly .nx-tile, :root[data-boldness="0"] .nx-root .pop, :root[data-boldness="0"] .nx-root .pop > * { animation: none; }
+@media (prefers-reduced-motion: reduce) { .nx-fly .nx-tile, .nx-root .pop, .nx-root .pop > * { animation: none !important; } }
+
+/* 自定义主题：猫坐在菱形壳里 */
+:root:not([data-ui-channel]) .nx-cell.cat { color: #fff; }
+:root:not([data-ui-channel]) .nx-cell.cat .in { opacity: .6; }
+:root:not([data-ui-channel]) .nx-cell.cat .in::before { content: ''; position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 11px; background: var(--nx-cat); transform: rotate(45deg); }
+:root:not([data-ui-channel]) .nx-cell.cat svg { position: relative; }
+:root.dark:not([data-ui-channel]) .nx-root { --nx-bg: #0b1220; --nx-ghost: rgba(255, 255, 255, 0.1); --nx-strip: #111827; --nx-plate: #273142; --nx-dim: #5f6b7d; }
+:root.dark:not([data-ui-channel]) .nx-fly { --nx-fly: #f3f4f6; }
+
+/* ── 蓝 / 粉：平行四边形；猫不套壳 ── */
+:root[data-ui-channel="p3"] .nx-root {
+  --nx-bg: #e4f0f8;
+  --nx-ghost: rgba(27, 87, 255, 0.13);
+  --nx-dim: #9aa8bb;
+  --nx-cat: var(--p3-cat, #0a1230);
+  --nx-plate: var(--lk-chip);
+  --nx-r: 0px;
+  --nx-r-cell: 0px;
+  --nx-r-ghost: 0px;
+  --nx-c: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  --nx-c-ghost: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+  --nx-c-strip: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  --nx-strip-r: 4px;
+}
+:root[data-ui-channel="p3"] .nx-bar { padding-left: 9px; padding-right: 11px; }
+:root[data-theme="pink"] .nx-root { --nx-bg: #fbe4ee; --nx-ghost: rgba(214, 46, 118, 0.14); --nx-dim: #c39fb0; }
+:root.dark[data-ui-channel="p3"] .nx-root { --nx-bg: #0a1530; --nx-ghost: rgba(140, 190, 255, 0.14); --nx-strip: #111f41; --nx-plate: #233c70; --nx-tile: #28437c; --nx-dim: #5b7099; }
+:root.dark[data-theme="pink"] .nx-root { --nx-bg: #1c0914; --nx-ghost: rgba(255, 160, 200, 0.14); --nx-strip: #2b1020; --nx-plate: #4a1f38; --nx-tile: #552642; --nx-dim: #8b5a73; }
+:root.dark[data-ui-channel="p3"] .nx-fly { --nx-fly: #eaf4ff; --nx-fly-ink: #0d3b2a; }
+:root.dark[data-theme="pink"] .nx-fly { --nx-fly: #ffeaf4; --nx-fly-ink: #a8105a; }
+
+/* ── 黄：瓷砖坐在黄底上，圆顶；猫是蓝圆壳 ── */
+:root[data-ui-channel="p4"] .nx-root {
+  --nx-bg: #ffd900;
+  --nx-ghost: rgba(19, 19, 19, 0.12);
+  --nx-strip: transparent;
+  --nx-plate: #fff6d0;
+  --nx-dim: rgba(19, 19, 19, 0.42);
+  --nx-tile: #ffe98f;
+  --nx-on: #131313;
+  --nx-on-ink: #ffd900;
+  --nx-r: 16px;
+  --nx-r-cell: 14px 14px 0 0;
+  --nx-r-ghost: 9px;
+}
+:root[data-ui-channel="p4"]:not(.dark) .nx-root.now { --nx-bg: #f2c200; }   /* 弹窗本身就是黄的：小手机深一档，看得出边 */
+:root[data-ui-channel="p4"] .nx-phone { overflow: hidden; border-radius: 16px; }
+:root[data-ui-channel="p4"] .nx-bar { padding-bottom: 0; }
+:root[data-ui-channel="p4"] .nx-cell.fixed .pl { --bg: rgba(255, 246, 208, 0.45); }
+:root[data-ui-channel="p4"] .nx-cell.cat .pl { --bg: transparent; }
+:root[data-ui-channel="p4"] .nx-cell.cat .in { width: 50px; height: 50px; border: 3px solid #fff; border-radius: 50%; background: #2e6be6; color: #131313; transform: translateY(-9px); opacity: .62; }
+:root[data-ui-channel="p4"] .nx-fly { --nx-fly: #fffdf2; --nx-fly-ink: #131313; }
+:root.dark[data-ui-channel="p4"] .nx-root {
+  --nx-bg: #24134b;
+  --nx-ghost: rgba(243, 236, 255, 0.14);
+  --nx-plate: #4b358a;
+  --nx-dim: rgba(243, 236, 255, 0.4);
+  --nx-tile: #45307f;
+  --nx-on: #ffd900;
+  --nx-on-ink: #1b0f3a;
+}
+:root.dark[data-ui-channel="p4"] .nx-cell.fixed .pl { --bg: rgba(75, 53, 138, 0.45); }
+:root.dark[data-ui-channel="p4"] .nx-cell.cat .pl { --bg: transparent; }
+:root.dark[data-ui-channel="p4"] .nx-fly { --nx-fly: #f3ecff; --nx-fly-ink: #1b0f3a; }
+
+/* ── 红：黑台子上几块纸描边的砖；猫是红的，坐在六边形黑座上 ── */
+:root[data-ui-channel="p5"] .nx-root {
+  --nx-bg: #1c1a18;
+  --nx-ghost: rgba(240, 233, 223, 0.2);
+  --nx-strip: transparent;
+  --nx-plate: #050505;
+  --nx-cell: #f0e9df;
+  --nx-dim: rgba(240, 233, 223, 0.45);
+  --nx-cat: #e01018;
+  --nx-r: 0px;
+  --nx-r-cell: 0px;
+  --nx-r-ghost: 0px;
+  --nx-c: polygon(0 4px, 100% 0, calc(100% - 4px) 100%, 5px calc(100% - 3px));
+  --nx-c-ghost: polygon(3px 0, 100% 1px, calc(100% - 3px) 100%, 0 calc(100% - 1px));
+}
+:root[data-ui-channel="p5"] .nx-bar { padding: 5px 12px 9px; }
+:root[data-ui-channel="p5"] .nx-cell .pl { --ln: #f0e9df; --lw: 2px; }
+:root[data-ui-channel="p5"] .nx-cell.fixed .pl { --ln: transparent; --bg: transparent; }
+:root[data-ui-channel="p5"] .nx-cell.cat .pl { --bg: #050505; --ln: rgba(240, 233, 223, 0.4); --c: polygon(23% 6%, 71% 0%, 100% 44%, 79% 98%, 30% 94%, 1% 56%); }
+:root[data-ui-channel="p5"] .nx-cell.cat .in { opacity: .8; }
+:root[data-ui-channel="p5"] .nx-cell.ask .pl { --ln: #e01018; }
+:root[data-ui-channel="p5"] .nx-tile:nth-child(2n) { --c: polygon(0 3px, calc(100% - 3px) 0, 100% calc(100% - 4px), 3px 100%); }
+:root[data-ui-channel="p5"] .nx-fly { --nx-fly: #f8f8f6; --nx-fly-ink: #050505; }
+:root[data-ui-channel="p5"] .nx-fly .nx-tile { --ln: #050505; --lw: 3px; }
+:root[data-ui-channel="p5"] .nx-tip b { font-family: var(--lk-font-num); }
+
+/* 设置页里红频道是黑底：字换成浅的，砖描一圈纸边 */
+.cg5 .nx-root:not(.nx-fly) { --lk-sub: var(--cg-text); --lk-ink: var(--cg-face); --lk-mute: var(--cg-soft); --lk-accent: var(--cg-face); }
+.cg5 .nx-tile { --ln: rgba(240, 233, 223, .62); --lw: 2px; } .cg5 .nx-tile:is(.held, .target) { --nx-on: #e01018; --ln: transparent; }
+
+/* 小屏：字和格子都收一点 */
+@media (max-width: 345px) {
+  .nx-tray { gap: 5px; }
+  .nx-cell i, .nx-tile i { font-size: 10px; }
+  .nx-page { padding-left: 16px; padding-right: 16px; }
+}

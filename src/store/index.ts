@@ -1,10 +1,15 @@
 import { create } from 'zustand';
+import type { Table } from 'dexie';
 import { User, Attribute, Activity, Achievement, Skill, Settings, ThemeType, AttributeId, AttributeNamesKey, DailyEvent, Todo, TodoCompletion, TodoStep, FateCandidate, BigDealClearPayload, PeriodSummary, SummaryPeriod, SummaryPromptPreset, WeeklyGoal, WeeklyGoalItem, Persona, Shadow, BattleState, TowerStratum, StratumNode, DailyDivination, LongReading, LongReadingFollowUp, FateGlimpse, Confidant, ConfidantEvent, ConfidantBuff, CounselSession, CounselMessage, CounselArchive, CallingCard, NotifSlot, LedgerEntry, Budget, SpendWorth, LedgerAsset, LedgerAccount, LedgerAccountKind, LedgerCycleRule, LedgerMetaRow, Wish, WishProgressPoint, WishProgressSource, WishProgressCutPayload, WishProposalPayload, ReturnPayload, ReturnTier, BackfillEntry, BattleArsenal, ChainKey, AffixKind, NavigatorPreset, NavigatorMemo, NavigatorSessionRow, RelicInstance, FinalBossFlaw, FinalePhase , MoonShadowState , SeasonStamp, Quest, TarotOrientation, CloudProfile } from '@/types';
 import { TAROT_BY_ID } from '@/constants/tarot';
 import { summarizeCounsel, type CounselContext, type CounselConfidantBrief, type CounselRecentEvent } from '@/utils/counselAI';
 import { db } from '@/db';
 import { bootGate } from '@/utils/bootGate';
-import { attrsToDecay } from '@/utils/countercurrent';
+import { attrsAtRisk, attrsToDecay, tideReturns } from '@/utils/countercurrent';
+import { todoCount, todoDoneText, todoPaidSince, todoPoints, todoTarget } from '@/utils/todoCount';
+import { autoKey, countsSteps } from '@/utils/health';
+import { forAI, forOthers } from '@/utils/healthBorn';
+import { markHealth } from '@/utils/healthPrefs';
 import { TRIAL_ATTRS, amendedTrial, fineBlock, fineDescription, fineRecordId, scaledAward, trialAttrsOf, trialDayKey, trialDayTotals, trialDescription, trialLabelOf, trialLedger, trialOf, trialPointsOf, trialTotalsBetween, type FineBlock } from '@/utils/trial';
 import { repairedGoalText, weeklyGoalRecordText } from '@/utils/weeklyGoalRecord';
 import { deleteImagesOfActivity, loadActivityImageIndex, findOrphanActivityImages, pruneOrphanActivityImages } from '@/utils/activityImages';
@@ -18,9 +23,11 @@ import { ensureLifeQuestAttrMap, lifeAttrMapStatus, readLifeQuestAiCard } from '
 import { deedCounter, isReady, isSkillReady } from '@/utils/achievements';
 import { applyUiChannel, syncDarkClass } from '@/ui/channel';
 import { bindPackTheme, leavePack, packTheme } from '@/themepack/runtime';
-import { computeAndSchedule, type NotifSnapshot } from '@/utils/notifications';
+import { NOTIF_WINDOW_DAYS, computeAndSchedule, notifPlatformSupported, type NotifSnapshot } from '@/utils/notifications';
 import { getCachedNotifVoice, refreshNotifVoiceIfNeeded } from '@/utils/notifVoice';
 import { pushWidgetSnapshot } from '@/utils/widgetSnapshot';
+import { agendaPlaced } from '@/utils/nativeWidget';
+import { agendaLeftAhead } from '@/utils/widgetAgenda';
 import { isGrowthCategory, roundMoney, DEFAULT_CHANNELS } from '@/utils/ledgerFormat';
 import { replayBalancesCached, sumExpense, sumIncome, isRewardable, isTrackedPeriod, activeDays, ledgerFirstDay, periodRecap, renameAccountEntries, mergeAccountEntries, type PeriodRecap } from '@/utils/ledgerMath';
 import { changeCycle, normalizeRules, periodByKey, periodOf, periodsBetween, prevPeriod, NATURAL_MONTH, type CycleChange, type LedgerPeriod } from '@/utils/ledgerPeriods';
@@ -29,7 +36,7 @@ import { accountBalances, buildAccounts, missingAccountNames, normalizeAccountNa
 import { chatComplete, getAIConfig, type AIConfig, type AIMessage } from '@/utils/aiClient';
 import { keepLocalAISecrets } from '@/utils/aiSecrets';
 import { clearLocalDataCaches } from '@/utils/localCaches';
-import { forgetSyncBook } from '@/services/syncState';
+import { forgetSyncBook, NO_REVIEW } from '@/services/syncState';
 import { BACKUP_TABLE_KEYS, parseBackup, slimSessionRow, tableLabel } from '@/services/backupFormat';
 import { syncCustomProvider } from '@/utils/aiProviders';
 import { isEmptyReply } from '@/utils/aiErrors';
@@ -95,6 +102,8 @@ export const ALL_LOCAL_TABLES = [
   'quests',
   // 未缔结在线好友的自裁卡面（本地缓存；第 31 批补进来：以前「清空数据」清不掉别人的头像）
   'onlineCardFaces',
+  // 第 38 批 gg 同步的底和同步记录（本地专属；不上云、不进主备份）：本机数据整体换掉时一起清
+  'syncBase', 'syncLog',
 ] as const;
 
 /** 新建 / 修改账户时能填的字段（第 38 批 k） */
@@ -155,6 +164,18 @@ const BIGDEAL_CLEAR_SP_PER_STEP = 3;
 const BIGDEAL_CLEAR_SP_CAP = 20;
 /** completeTodoStep 在途锁：同一子步双击在 addActivity 异步窗口内重入会双发点数 */
 const _completingStepIds = new Set<string>();
+
+/**
+ * 同一条任务的勾选一个一个来（第 38 批 jj）：桌面上勾的正在入账、人又在首页点了同一条，
+ * 两边都读到「还没勾」就会记两遍、给两遍点。
+ */
+const _todoTurns = new Map<string, Promise<unknown>>();
+function inTodoTurn<T>(todoId: string, run: () => Promise<T>): Promise<T> {
+  const mine = (_todoTurns.get(todoId) ?? Promise.resolve()).then(run, run);
+  const tail = mine.catch(() => undefined).then(() => { if (_todoTurns.get(todoId) === tail) _todoTurns.delete(todoId); });
+  _todoTurns.set(todoId, tail);
+  return mine;
+}
 /**
  * 迁移单飞锁：StrictMode 下 App 启动 effect 双跑，两次调用会在 settings 标记落库前
  * 双双通过防重入检查 → 大事被迁两份。同一 JS 会话内只允许第一次真正执行。
@@ -289,7 +310,7 @@ import { generateDefeatLetter, type FinalBossFacts } from '@/utils/battleAI';
 import { ATTRIBUTE_IDS, normalizeAttributeLevelTitles } from '@/utils/attributeLevelTitles';
 import { levelForPoints, masteryOf, thresholdsOf } from '@/utils/levels';
 import { peekWeatherNow, RECORD_WEATHER_MAX_AGE_MS, weatherConfigOf } from '@/utils/weather';
-import { seasonMarkOf } from '@/utils/calendar';
+import { seasonMarksOn } from '@/utils/calendar';
 import { generateWeekQuests, previousWeekKey, questBoardUnlocked, questDone, questTitle, swapQuestFor, weekRangeOf, weekRangeOfKey, type QuestData } from '@/utils/questBoard';
 import { meetingReminder } from '@/utils/orgLogic';
 import { resolveLevelDifficulty } from '@/utils/levelDifficulty';
@@ -324,6 +345,8 @@ interface AppState {
   currentPage: string;
   /** 「当年今日」→ 记录页：要定位到的那一天（YYYY-MM-DD），记录页消费后清空（第 6 轮） */
   activitiesJumpDate: string | null;
+  /** 桌面「月历」组件上点了哪天 → 记录页的日历翻过去、选中它；记录页消费后清空（第 38 批 hh） */
+  activitiesCalendarDay: string | null;
   /** 打开记账页之后直接去哪（设置里的「去改」、助手的预算提醒）；记账页拿到就清掉 */
   ledgerJump: LedgerJump | null;
   /** 行动页（任务+记录合并）当前子页；菜单/首页等外部入口可在导航前指定 */
@@ -341,13 +364,14 @@ interface AppState {
   createUser: (name: string, attrNames?: Partial<import('@/types').AttributeNames>, blessingAttribute?: AttributeId) => Promise<void>;
   updateUser: (patch: Partial<Pick<User, 'name' | 'avatarDataUrl'>>) => Promise<void>;
   setTheme: (theme: ThemeType) => Promise<void>;
-  /** skipLoad：调用方紧接着还要再记一条时，把内存刷新留给后一条（少跑一整轮 loadData） */
-  addActivity: (description: string, points: Record<string, number>, method: 'local' | 'todo' | 'battle', options?: { important?: boolean; date?: Date; category?: Activity['category']; bigDealId?: string; wishId?: string; skipLoad?: boolean; trial?: Activity['trial'] }) => Promise<{ unlockHints: { achievements: number; skills: number }; activityId: string }>;
+  /** skipLoad：调用方紧接着还要再记一条时，把内存刷新留给后一条（少跑一整轮 loadData）；onTheSpot：date 那一刻就写下了、过后才收进来（常驻通知上的那句），塔罗加成和节气印章按那一天算 */
+  addActivity: (description: string, points: Record<string, number>, method: 'local' | 'todo' | 'battle', options?: { id?: string; important?: boolean; date?: Date; category?: Activity['category']; bigDealId?: string; wishId?: string; skipLoad?: boolean; trial?: Activity['trial']; onTheSpot?: boolean; fromHealth?: string[]; backfilled?: boolean }) => Promise<{ unlockHints: { achievements: number; skills: number }; activityId: string }>;
   updateAttribute: (attributeId: string, points: number) => Promise<void>;
   unlockAchievement: (achievementId: string) => Promise<void>;
   unlockSkill: (skillId: string) => Promise<void>;
   setCurrentPage: (page: string) => void;
   setActivitiesJumpDate: (key: string | null) => void;
+  setActivitiesCalendarDay: (key: string | null) => void;
   setLedgerJump: (to: LedgerJump | null) => void;
   setActionsSubTab: (tab: 'todos' | 'activities') => void;
   updateSettings: (newSettings: Partial<Settings>) => Promise<void>;
@@ -515,7 +539,13 @@ interface AppState {
   /** 同级排序（第 31 批）：一次写好一层的 sortOrder，只重读一次 */
   setTodoOrder: (updates: Array<{ id: string; sortOrder: number }>) => Promise<void>;
   deleteTodo: (id: string) => Promise<void>;
-  completeTodo: (todoId: string) => Promise<{ unlockHints: { achievements: number; skills: number } } | null>;
+  /**
+   * 勾一下。做满了就记一条「完成任务」、给点，返回解锁提示；没做满（计次任务的前几下）、或者已经做完了，返回 null。
+   * at / tick（第 38 批 jj）：在桌面小组件上勾的，晚一点才入账——算在 at 那一刻、那一天；tick 是那一下自己的编号，
+   * 重复来入账（中途被杀、没来得及销账）也只数一次。
+   * backfilled（第 38 批 kk）：照手机记到的补前几天的——点数照给，不补连续天数。id = 那条记录用这个编号。
+   */
+  completeTodo: (todoId: string, opts?: { at?: Date; tick?: string; backfilled?: boolean; id?: string }) => Promise<{ unlockHints: { achievements: number; skills: number }; activityId: string } | null>;
   /**
    * 撤销今日的 todo 完成：从 activity 历史里抠出当天因这条 todo 触发的活动，
    * 走 deleteActivity 完整撤销链路（扣回属性点数、回算 level、删 todoCompletion、还原 todo 为 active）。
@@ -562,7 +592,8 @@ interface AppState {
   setAchievementNotification: (notification: { id: string; title: string } | null) => void;
   setSkillNotification: (notification: { id: string; name: string } | null) => void;
   setModalBlocker: (value: boolean) => void;
-  deleteActivity: (id: string) => Promise<void>;
+  /** ofTodo（第 38 批 kk）：这条是刚替他勾掉前几天的任务记下的，撤回时连那天的勾也一起撤（平时只有当天的才连着撤） */
+  deleteActivity: (id: string, opts?: { ofTodo?: string }) => Promise<void>;
   /** 试炼收工之后往短了改（第 38 批 u）：时长 / 通过与否 / 点数一起退，多记的点从属性里扣回。往长了改不动。返回改完的那条，不是试炼记录返回 null */
   amendTrial: (id: string, minutes: number) => Promise<Activity | null>;
   /** 试炼没走满扣 1 点（第 38 批 aa，自己在设置里开的）。同一场叫几次都只扣一次；扣不着的说清楚为什么（怎么算见 utils/trial 的 fineBlock） */
@@ -723,7 +754,16 @@ interface AppState {
   loadBattleData: () => Promise<void>;
   savePersona: (persona: Persona) => Promise<void>;
   saveShadow: (shadow: Shadow) => Promise<void>;
+  /** 整份写回战况。⚠️ 传进来的必须是**这一拍**现读的 get().battleState 改出来的——中间隔过 await 就用 patchBattleState */
   saveBattleState: (state: BattleState) => Promise<void>;
+  /** 改战况的一部分：现读最新的一份、改、写回，一步做完（隔着网络 / 读库之后再写的地方都用它） */
+  patchBattleState: (fn: (cur: BattleState) => Partial<BattleState>) => Promise<void>;
+  /** 心魔战打完一回合：心魔的血和战况放在同一个事务里写 */
+  saveBattleTurn: (shadow: Shadow, state: BattleState) => Promise<void>;
+  /** 心魔血已经打空、状态却没写成胜利的坏档 → 补成胜利（战场页见到 victory 会照常结算发奖）；返回有没有补 */
+  healDeadShadow: () => Promise<boolean>;
+  /** 领完奖 / 演出收尾：把心魔本体从内存和库里一起拿掉 */
+  clearShadow: () => Promise<void>;
   earnSP: (amount: number) => Promise<void>;
   // ── 满月心魔（第 6 轮 · PRD §11.6）──
   /** 满月当天：建本月的月度心魔并在后台生成；满月那天没进战场的过后作废；生成到一半被杀的接着跑 */
@@ -993,6 +1033,12 @@ let ensureAccountsInflight: Promise<void> | null = null;
 /** loadLedger 正在跑的那一趟：开机尾巴、建档、记账页兜底都会叫它，撞在一起时共用一趟 */
 let loadLedgerInflight: Promise<void> | null = null;
 
+/** 某天抽的那张塔罗；同一天有两张的（两台设备各抽了一次）认先抽的 */
+async function dailyCardOf(day: string): Promise<DailyDivination | null> {
+  const rows = await db.dailyDivinations.where('date').equals(day).toArray();
+  return rows.length ? rows.reduce((a, b) => (new Date(a.createdAt).getTime() <= new Date(b.createdAt).getTime() ? a : b)) : null;
+}
+
 /** 扣一项属性 1 点、留一条记录（逆流 / 试炼没走满）。在事务里叫；扣到 0 为止，跌破了门槛等级也跟着掉 */
 async function dockPoint(attr: Attribute, settings: Settings, row: Pick<Activity, 'id' | 'userId' | 'date' | 'description' | 'category'>): Promise<void> {
   const points = Math.max(0, attr.points - 1);
@@ -1001,6 +1047,22 @@ async function dockPoint(attr: Attribute, settings: Settings, row: Pick<Activity
 }
 
 // ── 逆流（扣减那一步）──
+/**
+ * 今天这台设备上逆流扣过哪几项（第 39 批）。平时看当天的「逆流」记录就够了；多记一份是防删：
+ * 在记录页把那条删掉，下次回首页会被当成「今天还没扣过」再扣一遍。
+ */
+const TIDE_DONE_KEY = 'velvet:tideDone.v1';
+function tideDoneToday(): AttributeId[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(TIDE_DONE_KEY) || 'null') as { day?: string; attrs?: unknown } | null;
+    return v?.day === toLocalDateKey() && Array.isArray(v.attrs) ? TRIAL_ATTRS.filter(k => (v.attrs as unknown[]).includes(k)) : [];
+  } catch { return []; }
+}
+function noteTideDone(add: readonly AttributeId[], remove: readonly AttributeId[] = []): void {
+  const attrs = TRIAL_ATTRS.filter(k => (tideDoneToday().includes(k) || add.includes(k)) && !remove.includes(k));
+  try { localStorage.setItem(TIDE_DONE_KEY, JSON.stringify({ day: toLocalDateKey(), attrs })); } catch { /* 存不下：只是少一道防删 */ }
+}
+
 let decayInflight: Promise<AttributeId[]> | null = null;
 async function decayOnce(get: () => AppState): Promise<AttributeId[]> {
   const { settings, user } = get();
@@ -1009,7 +1071,10 @@ async function decayOnce(get: () => AppState): Promise<AttributeId[]> {
   // 扣点和留记录是一件事：中途被杀只写了一半的话，下次开机会再扣一遍
   await db.transaction('rw', [db.attributes, db.activities], async () => {
     const attributes = await db.attributes.toArray();
-    decayed = attrsToDecay({ attributes, activities: await db.activities.toArray(), enabledAt: settings.countercurrentEnabledAt, today: new Date() });
+    decayed = attrsToDecay({
+      attributes, activities: await db.activities.toArray(),
+      enabledAt: settings.countercurrentEnabledAt, today: new Date(), already: tideDoneToday(),
+    });
     for (const attr of attributes) {
       if (!decayed.includes(attr.id)) continue;
       await dockPoint(attr, settings, {
@@ -1018,8 +1083,45 @@ async function decayOnce(get: () => AppState): Promise<AttributeId[]> {
       });
     }
   });
-  if (decayed.length) await get().loadData();
+  if (decayed.length) {
+    noteTideDone(decayed);
+    await get().loadData();
+  }
   return decayed;
+}
+
+/**
+ * 把今天不该扣的逆流退回去（第 39 批，哪几条该退见 utils/countercurrent 的 tideReturns）：点数加回来、那条记录拿掉。
+ * 在库里重新算一遍再动手——几处同时在重读数据，也只会退一次。返回退没退过。
+ */
+async function returnTide(settings: Pick<Settings, 'levelThresholds'>): Promise<boolean> {
+  const back: AttributeId[] = [];
+  await db.transaction('rw', [db.attributes, db.activities], async () => {
+    for (const { id, attr, points } of tideReturns(await db.activities.toArray(), new Date())) {
+      const row = await db.activities.get(id);
+      if (!row) continue;
+      const pointsAwarded = { ...row.pointsAwarded, [attr]: 0 };
+      if (Object.values(pointsAwarded).some(v => v)) await db.activities.update(id, { pointsAwarded });
+      else await db.activities.delete(id);
+      const a = await db.attributes.get(attr);
+      if (a) await db.attributes.update(attr, { points: a.points + points, level: levelForPoints(a.points + points, thresholdsOf(settings, a)) });
+      back.push(attr);
+    }
+  });
+  if (back.length) noteTideDone([], back);
+  return back.length > 0;
+}
+
+/**
+ * 只留这一行的表（面具 / 心魔）：别的行清掉、这一行改写。不先整张清空——那样每次存都算「新建」，
+ * 同步要的「最后一次真改动是什么时候」就盖不上了（见 db/touch）。
+ */
+async function putOnly<T extends { id: string }>(table: Table<T>, row: T): Promise<void> {
+  await db.transaction('rw', table, async () => {
+    const others = (await table.toCollection().primaryKeys()).filter(k => k !== row.id);
+    if (others.length) await table.bulkDelete(others as never);
+    await table.put(row);
+  });
 }
 
 // ── 记录顺带写下的「升级」行 ──
@@ -1276,8 +1378,34 @@ function settingsEquivalent(a: Settings | undefined, b: Settings): boolean {
 
 /** 通知重排的合并计时（第 4 轮）：记一条 + 完成待办各叫一次 syncNotifications，实际只排一次 */
 let notifSyncPending: { promise: Promise<void>; resolve: () => void; timer: ReturnType<typeof setTimeout> } | null = null;
+/**
+ * 战场四张单例表（人格 / 心魔 / 战况 / 区层）的写入口径（第 39 批）：**内存先改、库随后落**，每写一次这个数 +1。
+ *
+ * 以前是反过来的：先 `await db.put(state)`，落完库才 `set`。而一场胜利收尾会在同一拍里发出五六笔
+ * 「读当前战况 → 改一处 → 整份写回」（面具羁绊、登塔统计、壮举、节点结算、掉落），它们读到的是同一份旧快照，
+ * 后写的把先写的整份盖掉——毒杀 / 无伤的壮举就是这么没的：写进去了，又被后面那笔不含它的快照冲回去，
+ * 紧接着 unlockAchievement 一查进度是 0，静默放弃。内存先改之后，「读 → 改 → 写」在一拍里做完，谁也看不到旧的。
+ *
+ * 反过来，读库的那边（loadBattleData）就得防着拿旧的盖内存，两种情形都要重读：读的那几拍里有人写过（这个数变了）；
+ * 开始读的时候还有一笔没落完（battleWritesPending 不是 0）——Dexie 的事务要晚一个微任务才真正开，紧跟着发出去的读会抢到前面。
+ */
+let battleWriteSeq = 0;
+let battleWritesPending = 0;
+/** 战场的一笔写。内存要在调用的同一拍里先改好；要动几张表的放进同一个事务，别分几步落 */
+async function battleWrite(run: () => PromiseLike<unknown>): Promise<void> {
+  battleWriteSeq++;
+  battleWritesPending++;
+  try { await run(); } finally { battleWritesPending--; }
+}
 /** 战场壮举写入串行锁：一场胜利会连发好几笔，见 recordBattleFeat 的注释 */
 let featWriteLock: Promise<void> = Promise.resolve();
+/** 排队等着弹的「成就解锁」（一次解锁好几个时一张张来） */
+const achievementQueue: Array<{ id: string; title: string }> = [];
+
+/** 改背包的一部分：现读最新的一份再改（前面常隔着一次存人格面具，别拿那之前的背包写回去） */
+async function patchArsenal(get: () => AppState, fn: (cur: BattleArsenal) => Partial<BattleArsenal>): Promise<void> {
+  await get().patchBattleState(bs => (bs.arsenal ? { arsenal: { ...bs.arsenal, ...fn(bs.arsenal) } } : {}));
+}
 
 /** 满月心魔换进当前回廊环的顶层（shadows 单例 = 这一环的守卫） */
 async function installMoonGuard(get: () => AppState, ms: MoonShadowState): Promise<void> {
@@ -1412,6 +1540,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   settings: DEFAULT_SETTINGS,
   currentPage: 'dashboard',
   activitiesJumpDate: null,
+  activitiesCalendarDay: null,
   ledgerJump: null,
   questNotice: null,
   // 每次启动首进「行动」先落记录页（内存态不持久化，会话内仍记忆上次停留）
@@ -1430,14 +1559,14 @@ export const useAppStore = create<AppState>((set, get) => ({
   counselArchives: [],
 
   initializeApp: async (opts) => {
-    // 请求持久化存储，防止浏览器主动驱逐 IndexedDB（Chrome/Firefox 有效，iOS 17+ 部分有效）
+    // 请求持久化存储，防止浏览器主动驱逐 IndexedDB（Chrome/Firefox 有效；iOS 17+ 基本只批给从主屏幕打开的）
     if (navigator.storage?.persist) {
       navigator.storage.persist().catch(() => {/* 不支持时静默忽略 */});
     }
     try {
       const users = await db.users.toArray();
       if (users.length === 0) {
-        // 标题画面也有三套画法：没建档就按新档默认的那套来（用着主题包按包的），建完档不会突然换个样子
+        // 没建档也先按新档默认的那套上色（用着主题包按包的），建完档不会突然换个样子
         paintTheme(get().settings);
         return;
       }
@@ -1510,7 +1639,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         id: uuidv4(),
         name,
         createdAt: new Date(),
-        // 标题画面上可以先挑频道（没挑就是蓝）
+        // 没挑过就是蓝
         theme: ownTheme
       };
 
@@ -1656,7 +1785,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (user) await db.users.update(user.id, { theme });
     ownTheme = theme;
     leavePack(); // 挑了五套自带皮肤里的一套 = 不用主题包了
-    // 还没建档（标题画面上挑频道）：先记着、先换上，createUser 会接过去
+    // 还没建档：先记着、先换上，createUser 会接过去
     if (user) {
       set({ user: { ...user, theme } });
       void pushWidgetSnapshot(); // 换主题：组件的频道色 / 夜间口径跟着变（第 5 轮补漏推）
@@ -1664,7 +1793,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     paintTheme(settings);
   },
 
-  addActivity: async (description: string, points: Record<string, number>, method: 'local' | 'todo' | 'battle', options?: { important?: boolean; date?: Date; category?: Activity['category']; bigDealId?: string; wishId?: string; skipLoad?: boolean; trial?: Activity['trial'] }) => {
+  addActivity: async (description: string, points: Record<string, number>, method: 'local' | 'todo' | 'battle', options?: { id?: string; important?: boolean; date?: Date; category?: Activity['category']; bigDealId?: string; wishId?: string; skipLoad?: boolean; trial?: Activity['trial']; onTheSpot?: boolean; fromHealth?: string[]; backfilled?: boolean }) => {
     const { user, dailyDivination, settings } = get();
     if (!user) return { unlockHints: { achievements: 0, skills: 0 }, activityId: '' };
 
@@ -1675,12 +1804,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     const difficulty = resolveLevelDifficulty(settings);
     const levelUpActivities: Activity[] = [];
     const activityDate = options?.date || new Date();
+    const dayOf = toLocalDateKey(activityDate), today = toLocalDateKey();
+    const late = !!options?.onTheSpot && dayOf !== today;
 
     // ── 前置纯计算：塔罗 / 技能 / 面具加成（只读，不写 DB）─────────────
-    if (dailyDivination && dailyDivination.date === toLocalDateKey()) {
-      const attr = dailyDivination.effect.attribute;
+    const card = late ? await dailyCardOf(dayOf) : dailyDivination?.date === today ? dailyDivination : null;
+    if (card) {
+      const attr = card.effect.attribute;
       if (adjustedPoints[attr]) {
-        adjustedPoints[attr] = Math.round(adjustedPoints[attr] * dailyDivination.effect.multiplier);
+        adjustedPoints[attr] = Math.round(adjustedPoints[attr] * card.effect.multiplier);
       }
     }
     for (const [attrId, pts] of Object.entries(adjustedPoints)) {
@@ -1695,20 +1827,21 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     // 记录天气（第 6 轮）：只给当天、当下记的用户记录附一份 10 分钟内的缓存天气；没缓存就不附，
     // 绝不为等天气拖慢保存。字段只存本机，上云时 stripForCloud 剥掉。
-    const isTodayUserRecord = method === 'local' && !options?.category && toLocalDateKey(activityDate) === toLocalDateKey();
+    const liveUserRecord = method === 'local' && !options?.category && (dayOf === today || late);
     // 第 31 批：30 分钟内的读数都算（以前 10 分钟，加上只有首页会取，体感就是「有时有、有时没有」）
-    const weatherNow = isTodayUserRecord ? peekWeatherNow(weatherConfigOf(settings), RECORD_WEATHER_MAX_AGE_MS) : null;
+    // 早先在通知栏里写下、这会儿才收进来的（第 38 批 ii）：那时候什么天气不知道，不附；试炼的时刻记的是开场，照附
+    const justNow = !!options?.trial || Date.now() - activityDate.getTime() < RECORD_WEATHER_MAX_AGE_MS;
+    const weatherNow = liveUserRecord && justNow ? peekWeatherNow(weatherConfigOf(settings), RECORD_WEATHER_MAX_AGE_MS) : null;
 
     // 窥探命运 buff（v2.7，3 天）：当日**首次带加点的手动记录** → 加点最高的那项额外 +1。
     // 判定纯粹从数据推导（当日尚无带加点的手动记录），无需额外标记位；
     // 只认 method==='local' 且无 category —— 任务完成 / 战场结算 / 系统行不吃这份馈赠。
     if (method === 'local' && !options?.category) {
-      const dayKey = toLocalDateKey(activityDate);
-      const buffed = get().fateGlimpses.some(g => g.buffStart <= dayKey && dayKey <= g.buffEnd);
+      const buffed = get().fateGlimpses.some(g => g.buffStart <= dayOf && dayOf <= g.buffEnd);
       if (buffed) {
         const hasPointedToday = get().activities.some(a =>
           a.method === 'local' && !a.category &&
-          toLocalDateKey(new Date(a.date)) === dayKey &&
+          toLocalDateKey(new Date(a.date)) === dayOf &&
           Object.values(a.pointsAwarded ?? {}).some(v => (v as number) > 0));
         const top = (Object.entries(adjustedPoints) as Array<[string, number]>)
           .filter(([, v]) => v > 0)
@@ -1721,7 +1854,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     // 创建活动记录（事务内填 levelUps 后写入）
     const activity: Activity = {
-      id: uuidv4(),
+      id: options?.id ?? uuidv4(),
       userId: user.id,
       date: activityDate,
       description,
@@ -1740,6 +1873,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       wishId: options?.wishId,
       bigDealId: options?.bigDealId,
       ...(options?.trial ? { trial: options.trial } : {}),
+      ...(options?.backfilled ? { backfilled: true } : {}),
+      ...(options?.fromHealth?.length ? { fromHealth: options.fromHealth } : {}),
     };
 
     // ── 所有 DB 写操作包在事务里：中途崩溃 / 异常时自动回滚 ─────────
@@ -1901,10 +2036,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!options?.skipLoad) await get().loadData();
 
     // 岁时印章（第 6 轮）：当天是节气 / 节日、且这条是当下记的用户记录 → 收进岁时册（只打开 App 不算，用户口径）
-    if (isTodayUserRecord) {
+    if (liveUserRecord) {
       try {
-        const mark = seasonMarkOf(toLocalDateKey(activityDate));
-        if (mark && !(await db.stamps.get(mark.key))) {
+        for (const mark of seasonMarksOn(dayOf)) {
+          if (await db.stamps.get(mark.key)) continue;
           await db.stamps.put({ id: mark.key, kind: mark.kind, name: mark.name, date: mark.date, year: Number(mark.date.slice(0, 4)), collectedAt: new Date().toISOString() });
         }
       } catch { /* 印章收不进不影响记录本身 */ }
@@ -2018,6 +2153,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   setActivitiesJumpDate: (key: string | null) => set({ activitiesJumpDate: key }),
+  setActivitiesCalendarDay: (key: string | null) => set({ activitiesCalendarDay: key }),
   setLedgerJump: (to) => set({ ledgerJump: to }),
 
   setCurrentPage: (page: string) => {
@@ -2100,16 +2236,7 @@ export const useAppStore = create<AppState>((set, get) => ({
    * —— 重抽本来就不该发生，认后抽的等于追认那次作弊。
    */
   loadDailyDivination: async () => {
-    const today = toLocalDateKey();
-    const sameDay = await db.dailyDivinations.where('date').equals(today).toArray();
-    if (sameDay.length === 0) {
-      set({ dailyDivination: null });
-      return;
-    }
-    const earliest = sameDay.reduce((a, b) =>
-      new Date(a.createdAt).getTime() <= new Date(b.createdAt).getTime() ? a : b,
-    );
-    set({ dailyDivination: earliest });
+    set({ dailyDivination: await dailyCardOf(toLocalDateKey()) });
   },
 
   saveDailyDivination: async (d: DailyDivination) => {
@@ -2764,8 +2891,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     const cfg = getAIConfig(get().settings);
     if (cfg) {
       try {
-        const recent = get().activities
-          .filter(a => a.wishId === wishId)
+        // 手机记的步数、运动不给 AI 看，条数里也不算（第 38 批 kk）；本地估算照全的
+        const mounted = get().activities.filter(a => a.wishId === wishId), shown = forOthers(mounted);
+        const recent = shown
           .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
           .slice(0, 8)
           .map(a => `· ${a.description}`.slice(0, 40));
@@ -2774,7 +2902,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           w.note ? `补充：${w.note.slice(0, 80)}` : '',
           w.currentState ? `用户自述现状：${w.currentState.slice(0, 90)}` : '',
           steps.length ? `子任务：已完成 ${done} / 共 ${steps.length}（${steps.slice(0, 8).map(s => `${s.done ? '✓' : '○'}${s.title.slice(0, 18)}`).join('，')}）` : '子任务：还没拆',
-          `挂到这个愿望的记录：${times} 条${recent.length ? `\n${recent.join('\n')}` : ''}`,
+          `挂到这个愿望的记录：${times - (mounted.length - shown.length)} 条${recent.length ? `\n${recent.join('\n')}` : ''}`,
           typeof prev === 'number' ? `上次评估：${prev}%${w.progressBasis ? `（依据：${w.progressBasis}）` : ''}` : '此前没有评估过',
           opts?.context ? `用户刚刚在对话里说的（重要，优先据此调整）：${opts.context.slice(0, 300)}` : '',
           '请给出现在的完成度百分比。',
@@ -2841,6 +2969,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   // ── 回归面板（PRD_V2.6 §12）──────────────────────────────
 
   markAppOpened: async () => {
+    // 通知栏里写的、桌面上勾的先收进来（第 38 批 ii / jj），下面要拿它判断人是不是真的离开过
+    if (notifPlatformSupported()) await import('@/utils/outside').then(m => m.outsideSettled()).catch(() => undefined);
     const s = get();
     const nowIso = new Date().toISOString();
     const last = s.settings.lastOpenedAt;
@@ -2851,8 +2981,13 @@ export const useAppStore = create<AppState>((set, get) => ({
       return null;
     }
 
-    const lastMs = new Date(last).getTime();
-    const daysAway = Math.floor((Date.now() - lastMs) / 86400000);
+    // 没打开 App、但一直在通知栏里记着、在桌面上勾着，不算离开：从最后那一笔算起
+    const now = Date.now();
+    const lastMs = s.activities.reduce((t, a) => {
+      const at = a.category ? 0 : new Date(a.date).getTime();
+      return at > t && at <= now ? at : t;
+    }, new Date(last).getTime());
+    const daysAway = Math.floor((now - lastMs) / 86400000);
     await get().updateSettings({ lastOpenedAt: nowIso });
     if (!Number.isFinite(daysAway) || daysAway < RETURN_MIN_DAYS) return null;
 
@@ -3103,12 +3238,19 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   loadData: async () => {
     try {
-      const attributes = await db.attributes.toArray();
-      const activities = await db.activities.orderBy('date').reverse().toArray();
+      let attributes = await db.attributes.toArray();
+      let activities = await db.activities.orderBy('date').reverse().toArray();
       const achievements = await db.achievements.toArray();
       let skills = await db.skills.toArray();
        const settingsArray = await db.settings.toArray();
        const settings = settingsArray[0] || get().settings;
+
+      // 逆流早上扣过的那一项，今天又长了 / 补录了昨天的 / 别的设备那条刚同步过来（第 39 批）：退回来。
+      // 记一笔、改一笔、拉完云端都会走到这里，放一处就都管到了；今天没扣过的话只是看一眼
+      if (tideReturns(activities, new Date()).length > 0 && await returnTide(settings)) {
+        attributes = await db.attributes.toArray();
+        activities = await db.activities.orderBy('date').reverse().toArray();
+      }
 
       // 赐福删过了（设置里有标记）却又出现在表里 = 从云端 / 备份 / 老版本设备回来的幽灵行：当场清掉（第 22 批）
       if (settings?.blessingRemovedAt) {
@@ -3149,7 +3291,11 @@ export const useAppStore = create<AppState>((set, get) => ({
 
       // 少数系统成就的口径跟着代码走（第 31 批）：还没解锁的，描述 / 条件和代码里不一样就更新——存量用户库里存的是
       // 当初补种时的那份，代码改了也到不了他们那儿。只同步列在这里的几条：别的系统成就的描述会被属性改名改写，不能一刀切
-      const SYNC_DEFINITION_IDS = new Set(['quest_taker']);
+      const SYNC_DEFINITION_IDS = new Set([
+        'quest_taker',
+        // 第 39 批：战场成就把条件写清楚了（毒杀放宽到心魔也算）
+        'battle_allout', 'battle_flawless', 'battle_poison_elite', 'battle_five_masks', 'battle_first_clear', 'battle_night_climb',
+      ]);
       for (const def of ACHIEVEMENTS) {
         if (!SYNC_DEFINITION_IDS.has(def.id)) continue;
         const row = achievements.find(a => a.id === def.id);
@@ -3350,7 +3496,17 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   setAchievementNotification: (notification) => {
-    set({ achievementNotification: notification });
+    if (notification) {
+      const cur = get().achievementNotification;
+      if (!cur) { set({ achievementNotification: notification }); return; }
+      // 已经有一张在弹（一场硬仗常常一口气解锁两三个）：排到后面，以前是后来的把前面的顶掉，只看得见最后一个
+      if (cur.id !== notification.id && !achievementQueue.some(q => q.id === notification.id)) achievementQueue.push(notification);
+      return;
+    }
+    set({ achievementNotification: null });
+    const next = achievementQueue.shift();
+    // 隔一小会儿再弹下一张：上一张先卸掉，进场动画和自动关闭的计时才会重来
+    if (next) setTimeout(() => get().setAchievementNotification(next), 350);
   },
 
   setSkillNotification: (notification) => {
@@ -3374,7 +3530,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     // 账本不作数了——留着的话，清空后的空表会被判成「本机删光了」去覆盖云端。忘掉之后回到「没对过账」：两边不一样就问用户
     forgetSyncBook();
     // 账号页「还有几张表没合上」的名单跟着账本一起作废（内存里那份也清掉）
-    void import('@/store/cloud').then(m => m.useCloudStore.getState().setPendingReview({ both: [], guarded: [] })).catch(() => { /* ignore */ });
+    void import('@/store/cloud').then(m => m.useCloudStore.getState().setPendingReview(NO_REVIEW)).catch(() => { /* ignore */ });
     // 黑猫是独立 store：表清了，内存里的人格列表/消息流还留着，不重置会出现
     //「数据已清空但猫还在接着上一句说」的错乱。人格表「读过了」的标记也要撤掉，不然导入回来的自定义人格要重启才读得到
     try {
@@ -3384,6 +3540,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       resetNavigatorThread();
     } catch { /* 尚未加载过黑猫模块则无需重置 */ }
 
+    achievementQueue.length = 0;
+    battleWriteSeq++;
     set({
       user: null,
       attributes: [],
@@ -3405,6 +3563,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       settings: DEFAULT_SETTINGS,
       currentPage: 'dashboard',
       activitiesJumpDate: null,
+      activitiesCalendarDay: null,
       ledgerJump: null,
   questNotice: null,
       levelUpNotification: null,
@@ -3425,7 +3584,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       ledgerConfirmedPeriod: undefined,
       ledgerNoSpendDays: [],
     });
-    // 清空之后就是刚装好的样子：标题画面回到蓝频道（导入备份不走这里，它自己带着主题）
+    // 清空之后就是刚装好的样子：回到蓝频道（导入备份不走这里，它自己带着主题）
     if (!opts?.keepImages) { ownTheme = 'blue'; paintTheme(DEFAULT_SETTINGS); }
   },
 
@@ -3504,7 +3663,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     return saved;
   },
 
-  deleteActivity: async (id: string) => {
+  deleteActivity: async (id, opts) => {
     // ── 撤销语义升级（v2.1）─────────────────────────────────
     // 旧行为：仅 db.activities.delete(id)，导致：
     //   1. 加成的属性点数仍保留在 attributes 上（"幽灵点数"）
@@ -3549,7 +3708,8 @@ export const useAppStore = create<AppState>((set, get) => ({
         const settingsThresholds = get().settings.levelThresholds;
         for (const attrId of attrIds) {
           const delta = target.pointsAwarded?.[attrId] ?? 0;
-          if (delta <= 0) continue;
+          // 逆流那一行是负数：撤掉它就把扣的那 1 点还回来（第 39 批）。以前撤了点数不回来，回到首页还会再扣一遍
+          if (delta === 0 || (delta < 0 && target.category !== 'countercurrent')) continue;
           const attr = await db.attributes.get(attrId);
           if (!attr) continue;
           const newPoints = Math.max(0, attr.points - delta);
@@ -3561,20 +3721,20 @@ export const useAppStore = create<AppState>((set, get) => ({
         // 3. 清理 level_up 副记录：addActivity 在同事务里把 levelUpActivities push 进 db（见 dropLevelUpRows）
         await dropLevelUpRows(target, target.levelUps ?? [], get().settings.attributeNames);
 
-        // 4. todo 联动撤销（仅同日 + method='todo'）
-        if (sameDay && target.method === 'todo') {
+        // 4. todo 联动撤销（仅同日 + method='todo'；刚勾的前几天的那条点名撤，见 ofTodo）
+        if ((sameDay || opts?.ofTodo) && target.method === 'todo') {
           // 描述形如 "完成任务: <todo.title>"
           const m = /^完成任务[:：]\s*(.+)$/.exec(target.description.trim());
           const todoTitle = m?.[1]?.trim();
           if (todoTitle) {
-            // 先按 title 找 active todo，找不到再尝试已归档的（误触自动归档场景）
-            const todo = await db.todos.toArray().then(arr =>
-              arr.find(t => t.title === todoTitle && t.isActive)
-              ?? arr.find(t => t.title === todoTitle),
-            );
+            // 同名的可能有好几条（做完一条又照着新建了一条）：先认今天勾过的那条（第 38 批 jj），
+            // 再按老办法找 active 的，找不到再尝试已归档的（误触自动归档场景）
+            const named = (await db.todos.toArray()).filter(t => (opts?.ofTodo ? t.id === opts.ofTodo : t.title === todoTitle));
+            const ticked = named.length > 1 ? new Set((await db.todoCompletions.where('date').equals(targetDateKey).toArray()).map(c => c.todoId)) : null;
+            const todo = named.find(t => ticked?.has(t.id)) ?? named.find(t => t.isActive) ?? named[0];
             if (todo) {
               const completion = await db.todoCompletions.where('todoId').equals(todo.id)
-                .filter(c => c.date === todayKey).first();
+                .filter(c => c.date === targetDateKey).first();
               if (completion) {
                 if (completion.count > 1) {
                   await db.todoCompletions.update(completion.id, { count: completion.count - 1 });
@@ -3582,11 +3742,11 @@ export const useAppStore = create<AppState>((set, get) => ({
                   await db.todoCompletions.delete(completion.id);
                 }
               }
-              // 若 todo 因这次完成而被归档（非 repeatDaily / 非 isLongTerm），恢复为 active
-              if (!todo.isActive && !todo.repeatDaily && !todo.isLongTerm) {
+              // 若 todo 因这次完成而被归档，恢复为 active：不重复的，还有做满了收走的长期任务（第 38 批 jj；自己手动收起来的没有 completedAt，不动）
+              if (!todo.isActive && (todo.isLongTerm ? !!todo.completedAt : !todo.repeatDaily)) {
                 await db.todos.update(todo.id, { isActive: true, archivedAt: undefined, completedAt: undefined });
               }
-              if (todo.pact) pactRetract = { id: todo.pact.id, day: todayKey };
+              if (todo.pact) pactRetract = { id: todo.pact.id, day: targetDateKey };
               if (todo.orgOp) opRetract = { orgId: todo.orgOp.orgId, opId: todo.orgOp.opId };
             }
           }
@@ -3617,6 +3777,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     for (const t of ALL_LOCAL_TABLES) {
       if (t === 'bgmTracks') continue; // 导入音乐的 Blob（最多 120MB）不进内存快照：导入时不清它，也不需要恢复
       if (t === 'navigatorMessages') continue; // 助手的聊天原文（第 38 批起一直留着，可能带图、很大）同口径：导入时不清它
+      if (t === 'syncBase' || t === 'syncLog') continue; // 同步自己的账：跟着同步账本一起作废，导入失败也不用恢复（下次同步重新记）
       snapshot[t] = await db.table(t).toArray();
     }
 
@@ -4217,16 +4378,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       const done = steps.filter(s => s.done).length;
       return { count: done, isComplete: steps.length > 0 && done >= steps.length, target: Math.max(1, steps.length) };
     }
-    const target = todo?.frequency === 'count' ? (todo.targetCount || 1) : 1;
-    let count: number;
-    if (todo?.isLongTerm) {
-      // 长期任务：累计所有天的完成次数
-      const allCompletions = get().todoCompletions.filter(c => c.todoId === todoId);
-      count = allCompletions.reduce((sum, c) => sum + c.count, 0);
-    } else {
-      const completion = get().todoCompletions.find(c => c.todoId === todoId && c.date === today);
-      count = completion?.count || 0;
-    }
+    const target = todoTarget(todo);
+    const count = todoCount(todo, get().todoCompletions.filter(c => c.todoId === todoId), today);
     return { count, isComplete: count >= target, target };
   },
 
@@ -4239,7 +4392,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     return date.toLocaleDateString(dateLang(), { year: 'numeric', month: 'long', day: 'numeric' });
   },
 
-  completeTodo: async (todoId) => {
+  completeTodo: (todoId, opts) => inTodoTurn(todoId, async () => {
     const { user, todos } = get();
     if (!user) return null;
 
@@ -4247,57 +4400,52 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!todo || !todo.isActive) return null;
     if (todo.isBigDeal) return null; // 大事只能逐子步完成（completeTodoStep），整单完成路径拦死
 
-    const today = toLocalDateKey();
-    const completion = await db.todoCompletions.where('todoId').equals(todoId).filter(c => c.date === today).first();
-    const target = todo.frequency === 'count' ? (todo.targetCount || 1) : 1;
-
-    if (completion && completion.count >= target) return null;
-
-    const newCount = completion ? completion.count + 1 : 1;
-    if (completion) {
-      await db.todoCompletions.update(completion.id, { count: newCount });
-    } else {
-      await db.todoCompletions.add({
-        id: uuidv4(),
-        todoId,
-        date: today,
-        count: newCount
-      });
+    // 算在哪一刻、哪一天：一般就是现在；桌面上勾的是勾的那一刻（昨晚勾的今早才入账，也算昨天的）
+    const at = opts?.at ?? new Date();
+    const day = toLocalDateKey(at);
+    const late = day !== toLocalDateKey();
+    const rows = await db.todoCompletions.where('todoId').equals(todoId).toArray();
+    const target = todoTarget(todo);
+    let count = todoCount(todo, rows, day);
+    // 这一下上回已经数进去了、没来得及收尾就被杀：不再数，只看点数给了没有
+    const counted = !!opts?.tick && rows.some(r => r.tick === opts.tick);
+    if (!counted) {
+      if (count >= target) return null;
+      const row = rows.find(r => r.date === day);
+      const tick = opts?.tick ? { tick: opts.tick } : {};
+      if (row) await db.todoCompletions.update(row.id, { count: row.count + 1, ...tick });
+      else await db.todoCompletions.add({ id: uuidv4(), todoId, date: day, count: 1, ...tick });
+      count += 1;
     }
 
-    const reachedTarget = newCount >= target;
+    const reachedTarget = count >= target && !(counted && todoPaidSince(todo, get().activities, day));
     if (reachedTarget) {
-      const points = {
-        knowledge: 0,
-        guts: 0,
-        dexterity: 0,
-        kindness: 0,
-        charm: 0
-      } as Record<string, number>;
-      points[todo.attribute] = todo.points;
-      // 合并多属性额外加成
-      if (todo.extraBoosts) {
-        for (const boost of todo.extraBoosts) {
-          points[boost.attribute] = (points[boost.attribute] || 0) + boost.points;
-        }
-      }
+      const points = todoPoints(todo); // 主属性 + 多属性额外加成
       // 待办挂了愿望 → 完成它产生的活动带上同一个 wishId，愿望进度才数得到（V2.6 §1.3）
-      const fateBonus = todo.fateDrawnDate === today;
+      const fateBonus = todo.fateDrawnDate === day;
+      // 做完就收走的，loadData 里那遍清扫也会收；它管不到的两种——长期任务、好几天前在桌面上勾的——自己收好了再刷新一次
+      const sweepSelf = !!todo.isLongTerm || late;
+      // 数步数的任务（第 38 批 kk）：勾上没有是步数告诉我们的，记录带上记号，不给 AI 看；那天不管谁勾的，都不再替他勾第二遍
+      const born = countsSteps(todo) ? { fromHealth: [autoKey(todo.id, day)] } : {};
+      if (born.fromHealth) markHealth(born.fromHealth);
+      const when = { ...(opts?.at ? { date: at, onTheSpot: true } : {}), ...(opts?.backfilled ? { backfilled: true } : {}), ...born };
       // 命运加成会紧接着再记一条：两条只在第二条之后刷新一次内存（第 4 轮，以前跑两整轮 loadData）
-      const result = await get().addActivity(`完成任务: ${todo.title}`, points, 'todo', { important: !!todo.important, wishId: todo.wishId, skipLoad: fateBonus });
+      const result = await get().addActivity(todoDoneText(todo.title), points, 'todo', { id: opts?.id, important: !!todo.important, wishId: todo.wishId, skipLoad: fateBonus || sweepSelf, ...when });
       // 命运加成（TASKS_MERGE_PRD §4.2）：当日抽中并完成 → 主属性额外 +1。
       // 独立小记录而非改主记录描述——undoTodayTodoCompletion/deleteActivity 都按
       // 「完成任务: {title}」逐字匹配，动模板会断撤销链；单删本记录也能正确回档
       if (fateBonus) {
         const bonus = { knowledge: 0, guts: 0, dexterity: 0, kindness: 0, charm: 0 } as Record<string, number>;
         bonus[todo.attribute] = 1;
-        await get().addActivity(`命运加成: ${todo.title}`, bonus, 'todo');
+        await get().addActivity(`命运加成: ${todo.title}`, bonus, 'todo', { skipLoad: sweepSelf, ...when });
       }
       await get().checkTodoCompletionAchievements({ skipLoad: true });
 
-      if (!todo.repeatDaily && !todo.isLongTerm) {
-        await db.todos.update(todo.id, { archivedAt: new Date(), completedAt: new Date(), isActive: false });
+      // 长期任务做满了也收走（第 38 批 jj；以前做满了还一直挂在今日任务里）
+      if (!todo.repeatDaily || todo.isLongTerm) {
+        await db.todos.update(todo.id, { archivedAt: at, completedAt: at, isActive: false });
       }
+      if (sweepSelf) await get().loadData();
 
       // ✦ 倒计时联动：完成 todo 后扫一遍宣告卡，若关联的全部完成会自动归档；
       //   归档后 cutInShown=false，App.tsx 顶层会立即弹出"宣告 · 达成"结算屏，
@@ -4311,12 +4459,12 @@ export const useAppStore = create<AppState>((set, get) => ({
       // 一起进步（v2.7.0.6）：完成即打卡；离线 / 失败时下次社交同步补上
       if (todo.pact) {
         const pactId = todo.pact.id;
-        void import('@/services/pactSync').then(m => m.onPactTodoCompleted(pactId, today));
+        void import('@/services/pactSync').then(m => m.onPactTodoCompleted(pactId, day));
       }
       // 组织作战（第 8 轮）：同上，完成即在这场作战上打卡
       if (todo.orgOp) {
         const { orgId, opId } = todo.orgOp;
-        void import('@/services/orgOpsSync').then(m => m.onOrgOpTodoCompleted(orgId, opId, today));
+        void import('@/services/orgOpsSync').then(m => m.onOrgOpTodoCompleted(orgId, opId, day));
       }
 
       void get().syncNotifications(); // 待办完成 → 重排，撤掉已完成的「今日待办」提醒
@@ -4325,7 +4473,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       await get().loadData();
       return null;
     }
-  },
+  }),
 
   undoTodayTodoCompletion: async (todoId: string) => {
     // ── 设计契约 ─────────────────────────────────────────
@@ -4345,8 +4493,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       void import('@/services/pactSync').then(m => m.onPactTodoUndone(pactId, today));
     }
     const all = await db.activities.toArray();
-    // 注意：completeTodo 的 description 模板是 `完成任务: ${todo.title}`，这里逐字匹配
-    const expectedDesc = `完成任务: ${todo.title}`;
+    // completeTodo 记的那一句，逐字匹配
+    const expectedDesc = todoDoneText(todo.title);
     const target = all.find(a =>
       a.method === 'todo'
       && toLocalDateKey(new Date(a.date)) === today
@@ -4885,16 +5033,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     const questWeek = await db.quests.where('weekKey').equals(weekRangeOf(new Date()).weekKey).toArray();
     // 正在逆境试炼的话，这一轮走完之前到点的提醒往后挪（第 38 批 y）
     const busyUntil = await import('@/utils/trialRun').then(m => m.trialBusyUntil()).catch(() => null);
-    const dueTodos = todos.filter(t =>
-      t.isActive && !t.archivedAt && (!t.startDate || t.startDate <= todayKey),
-    );
     const snapshot: NotifSnapshot = {
       enabled: !!settings.notificationsEnabled,
       slots,
       attributeNames: settings.attributeNames,
       tarotDrawnToday: !!dailyDivination && dailyDivination.date === todayKey,
-      incompleteTodoCount: dueTodos.filter(t => !get().getTodayTodoProgress(t.id).isComplete).length,
-      hasActiveDailyTodos: dueTodos.some(t => t.repeatDaily),
+      todosLeft: agendaLeftAhead(todos, get().todoCompletions, new Date(), NOTIF_WINDOW_DAYS),
       countercurrentWarnings: get().getCountercurrentWarnings(),
       // 只提醒「新报告」一次（v2.7.0.6）：写好 7 天内、未读、推送还没送达过
       summaryNotice: (() => {
@@ -4912,6 +5056,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       orgMeeting: meetingReminder(useCloudSocialStore.getState().orgs),
       // 助手口吻（v2.7 notifVoice）：只取当日缓存，绝不在这里等生成——先排内置文案
       aiCopy: settings.notifAIVoice ? getCachedNotifVoice(settings.navigatorPresetId ?? 'board') : null,
+      unsure: await agendaPlaced(),
     };
     // 后台刷新（档 2）跟着提醒设置走：关了提醒 / 各时段都去掉「一起进步」，后台也不再弹催促
     void import('@/services/pactBackground').then(m => m.setPactRunnerEnabled(
@@ -4924,6 +5069,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     } catch (e) {
       console.warn('[notifications] sync failed', e);
     }
+    // 安卓常驻那条通知上写着「下一条提醒几点」（第 38 批 ii）：重排完叫它跟着换
+    if (notifPlatformSupported()) void import('@/utils/nativeResident').then(m => m.refreshResident()).catch(() => {});
     // 助手找你（第二批 C）：自己一段通知 ID，和时段提醒同一个触发点（判送达 → 重算 → 撤旧排新）
     void import('@/utils/navigatorPush').then(m => m.syncAssistantPush(get().settings)).catch(() => {});
     // 缓存未命中则后台生成，货到重排（幂等：生成成功后缓存命中，不会循环）
@@ -5054,16 +5201,13 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   // ── 逆流 ─────────────────────────────────────────────────
 
-  /** 共用：判断某属性过lookback 天（不含今天）是否有正向增长 */
-
-  // 扣掉今天该扣的（哪几项该扣见 utils/countercurrent：连着三天没增长、今天还没扣过、今天也没用试炼顶回去）。
+  // 扣掉今天该扣的（哪几项该扣见 utils/countercurrent：前三天没长过、今天也还没长、今天还没扣过）。
   // 上一趟还没写完又来一趟（首页刚装上就切走再回来）会都看到「今天还没扣过」、各扣一次：跟着前一趟走
   applyCountercurrentDecay: () => {
     decayInflight ??= decayOnce(get).finally(() => { decayInflight = null; });
     return decayInflight;
   },
 
-  // 返回明天将要扣减的属性（今天是连续无增长天，明天会触decay  // 逻辑：今+ 过去2天（天）均无增长，且今天没有decay记录（已经decay就不再预警）  // 且距离开启日至少2 天（否则明天也不会触发）
   // ── F5 心相记账 ──────────────────────────────────────────
   loadLedger: async () => {
     if (loadLedgerInflight) return loadLedgerInflight;
@@ -5662,66 +5806,34 @@ export const useAppStore = create<AppState>((set, get) => ({
     return saved;
   },
 
+  // 今天再不碰、明天就要扣的那几项（口径和真的扣减是同一份，见 utils/countercurrent）
   getCountercurrentWarnings: (): AttributeId[] => {
     const { settings, attributes, activities } = get();
     if (!settings.countercurrentEnabled) return [];
-
-    const ATTR_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
-    const todayKey = toLocalDateKey();
-    const warnings: AttributeId[] = [];
-
-    // Need at least 2 full days since enabled for tomorrow's decay to potentially fire
-    if (settings.countercurrentEnabledAt) {
-      const enabledDate = new Date(settings.countercurrentEnabledAt + 'T00:00:00');
-      const todayDate = new Date(todayKey + 'T00:00:00');
-      const daysSinceEnabled = Math.floor((todayDate.getTime() - enabledDate.getTime()) / 86400000);
-      if (daysSinceEnabled < 2) return [];
-    }
-
-    // Today + past 2 days = 3-day window ending today
-    const dayKeys: string[] = [];
-    for (let i = 0; i <= 2; i++) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      dayKeys.push(toLocalDateKey(d));
-    }
-
-    for (const attrId of ATTR_IDS) {
-      const attr = attributes.find(a => a.id === attrId);
-      if (!attr || attr.points <= 0) continue;
-
-      const hadGrowth = dayKeys.some(dk =>
-        activities.some(a =>
-          toLocalDateKey(new Date(a.date)) === dk &&
-          !a.category &&
-          (a.pointsAwarded[attrId as keyof typeof a.pointsAwarded] || 0) > 0
-        )
-      );
-      if (hadGrowth) continue;
-
-      // If today already decayed, no warning needed (decay already happened this morning)
-      const decayedToday = activities.some(a =>
-        toLocalDateKey(new Date(a.date)) === todayKey &&
-        a.category === 'countercurrent' &&
-        (a.pointsAwarded[attrId as keyof typeof a.pointsAwarded] || 0) < 0
-      );
-      if (decayedToday) continue;
-
-      warnings.push(attrId);
-    }
-    return warnings;
+    return attrsAtRisk({ attributes, activities, enabledAt: settings.countercurrentEnabledAt, today: new Date() });
   },
 
   // ── 逆影战场 ─────────────────────────────────────────────
 
   loadBattleData: async () => {
     try {
-      const [personas, shadows, battleStates, strata] = await Promise.all([
+      const readAll = () => Promise.all([
         db.personas.toArray(),
         db.shadows.toArray(),
         db.battleStates.toArray(),
         db.strata.toArray(),
       ]);
+      // 前后都没有人在写的那一次才算数（见 battleWriteSeq 的注释），不然重读。
+      // 一直有人在写就算了：内存里的本来就是最新的，不拿库里的盖它
+      let rows: Awaited<ReturnType<typeof readAll>> | null = null;
+      for (let i = 0; i < 4 && !rows; i++) {
+        const seq = battleWriteSeq;
+        const quiet = battleWritesPending === 0;
+        const got = await readAll();
+        if (quiet && seq === battleWriteSeq) rows = got;
+      }
+      if (!rows) return;
+      const [personas, shadows, battleStates, strata] = rows;
       const latestStratum = strata
         .slice()
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0] || null;
@@ -5742,29 +5854,61 @@ export const useAppStore = create<AppState>((set, get) => ({
           memoryEcho: memoryEchoCandidates(get().activities).length >= MEMORY_ECHO_MIN_CANDIDATES,
           chestSp: (floor) => nodeSpReward(sh.level, floor, 0, Math.random) + 5,
         });
-        await db.strata.put(migrated);
-        set({ stratum: migrated });
+        await get().saveStratum(migrated);
       }
       // 满月心魔（第 6 轮）：满月当天第一次打开就在后台开始显形
       void get().ensureMoonShadow();
     } catch { /* ignore */ }
   },
 
+  // 四个写入口都是「内存先改、库随后落」（见 battleWriteSeq 的注释）。
+  // 面具、心魔走 putOnly：别的行删掉、这一行改写，在一个事务里——以前是「清表」「写入」分开的两步，
+  // 正好卡在中间读库的那一次会读到空表，心魔本体就从内存里消失了；不整张清空，同步要的改动时间（db/touch）也才盖得上
   savePersona: async (persona: Persona) => {
-    await db.personas.clear();
-    await db.personas.put(persona);
     set({ persona });
+    await battleWrite(() => putOnly(db.personas, persona));
   },
 
   saveShadow: async (shadow: Shadow) => {
-    await db.shadows.clear();
-    await db.shadows.put(shadow);
     set({ shadow });
+    await battleWrite(() => putOnly(db.shadows, shadow));
+  },
+
+  clearShadow: async () => {
+    set({ shadow: null });
+    await battleWrite(() => db.shadows.clear());
   },
 
   saveBattleState: async (state: BattleState) => {
-    await db.battleStates.put(state);
     set({ battleState: state });
+    await battleWrite(() => db.battleStates.put(state));
+  },
+
+  patchBattleState: async (fn) => {
+    const cur = get().battleState;
+    if (!cur) return;
+    await get().saveBattleState({ ...cur, ...fn(cur) });
+  },
+
+  // 分两笔写的话，中间被杀进程就会留下「血已经是 0、状态还在战斗中」的坏档
+  saveBattleTurn: async (shadow, state) => {
+    set({ shadow, battleState: state });
+    await battleWrite(() => db.transaction('rw', db.shadows, db.battleStates, async () => {
+      await db.shadows.clear();
+      await db.shadows.put(shadow);
+      await db.battleStates.put(state);
+    }));
+  },
+
+  healDeadShadow: async () => {
+    const { battleState: bs, shadow: sh, stratum: st } = get();
+    if (!bs || !sh || bs.status === 'victory' || st?.status !== 'climbing') return false;
+    // 只有真有这条血、而且打空了才算（currentHp2 / 3 没写过 = 还没打到，按满血看）
+    const empty = (hp: number | undefined, max: number | undefined) => max === undefined || (hp ?? max) <= 0;
+    if (sh.currentHp > 0 || !empty(sh.currentHp2, sh.maxHp2) || !empty(sh.currentHp3, sh.maxHp3)) return false;
+    console.warn('[battle] 心魔血已打空但状态没写成胜利：补成胜利');
+    await get().saveBattleState({ ...bs, status: 'victory' });
+    return true;
   },
 
   earnSP: async (amount: number) => {
@@ -5862,16 +6006,11 @@ export const useAppStore = create<AppState>((set, get) => ({
       shadow.currentHp <= 0 && (shadow.currentHp2 ?? shadow.maxHp2) > 0;
     const newStatus = alreadyPhase2 ? 'shadow_phase2' as const : 'in_battle' as const;
     const updated = { ...battleState, playerHp: maxHp, playerMaxHp: maxHp, status: newStatus, lastChallengeDate: toLocalDateKey() };
-    set({ battleState: updated });
-    get().saveBattleState(updated);
+    void get().saveBattleState(updated);
   },
 
   endBattleSession: () => {
-    const { battleState } = get();
-    if (!battleState) return;
-    const updated = { ...battleState, status: 'idle' as const };
-    set({ battleState: updated });
-    get().saveBattleState(updated);
+    void get().patchBattleState(() => ({ status: 'idle' }));
   },
 
   defeatShadow: async () => {
@@ -5937,16 +6076,15 @@ export const useAppStore = create<AppState>((set, get) => ({
         ? { ...battleState.moonShadow, status: 'defeated' as const, name: shadow!.name }
         : battleState.moonShadow,
     };
-    await get().saveBattleState(updated);
+    // 批2：区层主影被击破 → 区层通关（上方新区层随「显形仪式」解锁；深渊环通关 → 同晚可深入下一环）。
+    // 和战况在同一拍里写：只写了一半的话，下次进来会以为奖还没领
+    const writes = [get().saveBattleState(updated)];
+    if (stratum && stratum.status === 'climbing') writes.push(get().saveStratum({ ...stratum, status: 'cleared' }));
+    await Promise.all(writes);
     if (isMoon && shadow) {
       await get().earnSP(MOON_BOSS_SP);
       const dk = toLocalDateKey();
       await db.stamps.put({ id: `${dk}-moon`, kind: 'moon', name: shadow.name, date: dk, year: Number(dk.slice(0, 4)), collectedAt: new Date().toISOString() });
-    }
-    // 批2：区层主影被击破 → 区层通关（上方新区层随「显形仪式」解锁；深渊环通关 → 同晚可深入下一环）
-    const st = get().stratum;
-    if (st && st.status === 'climbing') {
-      await get().saveStratum({ ...st, status: 'cleared' });
     }
   },
 
@@ -5963,40 +6101,40 @@ export const useAppStore = create<AppState>((set, get) => ({
     const { battleState: prev } = get();
     const preservedSp = prev?.sp ?? 0;
     const preservedTotalSp = prev?.totalSpEarned ?? 0;
-    await db.personas.clear();
-    await db.shadows.clear();
-    await db.battleStates.clear();
-    await db.strata.clear();
-    if (preservedSp > 0) {
-      const freshState: BattleState = {
-        id: 'current',
-        playerHp: 10,
-        playerMaxHp: 10,
-        sp: preservedSp,
-        totalSpEarned: preservedTotalSp,
-        status: 'idle',
-        shadowsDefeated: 0,
-      };
-      await db.battleStates.put(freshState);
-      set({ persona: null, shadow: null, battleState: freshState, stratum: null });
-    } else {
-      set({ persona: null, shadow: null, battleState: null, stratum: null });
-    }
+    const freshState: BattleState | null = preservedSp > 0
+      ? {
+          id: 'current',
+          playerHp: 10,
+          playerMaxHp: 10,
+          sp: preservedSp,
+          totalSpEarned: preservedTotalSp,
+          status: 'idle',
+          shadowsDefeated: 0,
+        }
+      : null;
+    set({ persona: null, shadow: null, battleState: freshState, stratum: null });
+    await battleWrite(() => db.transaction('rw', db.personas, db.shadows, db.battleStates, db.strata, async () => {
+      await db.personas.clear();
+      await db.shadows.clear();
+      await db.battleStates.clear();
+      await db.strata.clear();
+      if (freshState) await db.battleStates.put(freshState);
+    }));
   },
 
   equipMask: async (attr: AttributeId | null) => {
     const { persona } = get();
     if (!persona) return;
     const updated = { ...persona, equippedMaskAttribute: attr };
-    await db.personas.put(updated);
     set({ persona: updated });
+    await battleWrite(() => db.personas.put(updated));
   },
 
   // ── 影时间高塔（批2）：区层攀登 ─────────────────────────
 
   saveStratum: async (s: TowerStratum) => {
-    await db.strata.put(s);
     set({ stratum: s });
+    await battleWrite(() => db.strata.put(s));
   },
 
   revealStratum: async ({ level, name, description, themeAttribute, boss: rawBoss }) => {
@@ -6105,7 +6243,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     const { nodeSpPct } = towerRelicBonus(battleState.arsenal?.relics);
     if (sp > 0 && nodeSpPct > 0) sp = Math.round(sp * (1 + nodeSpPct));
     const nodes = stratum.nodes.map(n => (n.id === nodeId ? { ...n, cleared: true } : n));
-    await get().saveStratum({ ...stratum, nodes });
+    // 「节点算打完了」和「SP 发了」在同一拍里写，不会只落一半
+    const cleared = get().saveStratum({ ...stratum, nodes });
     const bs = get().battleState!;
     const ts = bs.towerSession;
     const session = ts && ts.dateKey === toLocalDateKey()
@@ -6117,7 +6256,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           spEarned: ts.spEarned + sp,
         }
       : ts;
-    await get().saveBattleState({ ...bs, sp: bs.sp + sp, towerSession: session });
+    await Promise.all([cleared, get().saveBattleState({ ...bs, sp: bs.sp + sp, towerSession: session })]);
     return sp;
   },
 
@@ -6352,7 +6491,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   // ── Lv6 · 最终 BOSS「伪神」（PRD_FINAL_BOSS §3/§6）───────────
 
   collectFinalBossFacts: () => {
-    const { attributes, activities, todos, callingCards, wishes, battleState } = get();
+    const { attributes, activities, callingCards, wishes, battleState } = get(), { todos } = forAI(get());
     const ATTR_LIST: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
     const attrLevels = Object.fromEntries(
       ATTR_LIST.map(a => [a, attributes.find(x => x.id === a)?.level ?? 1]),
@@ -6556,15 +6695,20 @@ export const useAppStore = create<AppState>((set, get) => ({
       attackPower: BOSS_ATTACK_BY_LEVEL[lv - 1],
       archivedName: archived,
     });
-    await get().saveBattleState({
+    const next: BattleState = {
       ...battleState,
       maxStratumLevel: get().highestClearedStratum(),
       parkedStratum: alreadyParked ? battleState.parkedStratum : (stratum ?? undefined),
       parkedShadow: alreadyParked ? battleState.parkedShadow : (shadow ?? undefined),
       status: 'idle',
-    });
-    await get().saveShadow(boss);
-    await get().saveStratum(rv);
+    };
+    // 「主线寄存好了」和「换上重游层」一起成：只成了一半的话，下次会把寄存的那份旧主线当成最新的还回来
+    set({ battleState: next, shadow: boss, stratum: rv });
+    await battleWrite(() => db.transaction('rw', db.battleStates, db.shadows, db.strata, async () => {
+      await db.battleStates.put(next);
+      await putOnly(db.shadows, boss); // shadows 只留一行 = 当前区层的主影
+      await db.strata.put(rv);
+    }));
   },
 
   endRevisit: async () => {
@@ -6572,25 +6716,19 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!bs) return;
     const parked = bs.parkedStratum;
     const parkedShadow = bs.parkedShadow;
-    if (parked) {
-      await db.strata.clear();
-      await db.strata.put(parked);
-      set({ stratum: parked });
-    } else {
-      await db.strata.clear();
-      set({ stratum: null });
-    }
-    await db.shadows.clear();
-    if (parkedShadow) {
-      await db.shadows.put(parkedShadow);
-      set({ shadow: parkedShadow });
-    } else {
-      set({ shadow: null });
-    }
+    // 三样一起换、一个事务落库：不然有一瞬间是「主塔的层 + 残响的心魔」；分几步落的话，正好这时候读库
+    // （比如云同步刚拉完）会把内存盖回重游层，下次再进重游就把它当主线寄存，主塔的进度就丢了
     const next = { ...bs, status: 'idle' as const };
     delete next.parkedStratum;
     delete next.parkedShadow;
-    await get().saveBattleState(next);
+    set({ stratum: parked ?? null, shadow: parkedShadow ?? null, battleState: next });
+    await battleWrite(() => db.transaction('rw', db.battleStates, db.shadows, db.strata, async () => {
+      await db.strata.clear();
+      if (parked) await db.strata.put(parked);
+      await db.shadows.clear();
+      if (parkedShadow) await db.shadows.put(parkedShadow);
+      await db.battleStates.put(next);
+    }));
   },
 
   // ── 满月心魔（第 6 轮 · PRD §11.6）──────────────────────────────
@@ -6619,12 +6757,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     const slot = fullMoonSlotOnDay(now);
     if (slot === null || ms?.slot === slot) return;
     const month = monthKeyOf(now);
+    // 上面 import 过一次，战况可能已经变了：写之前按最新的一份算
+    const cur = get().battleState;
+    if (!cur || cur.moonShadow?.slot === slot) return;
     // 今天已经进过战场才走到这里（App 跨夜一直开着）：这个月忽略
-    if (bs.lastChallengeDate === today) {
-      await get().saveBattleState({ ...bs, moonShadow: { slot, month, date: today, status: 'skipped', eligible: false } });
+    if (cur.lastChallengeDate === today) {
+      await get().saveBattleState({ ...cur, moonShadow: { slot, month, date: today, status: 'skipped', eligible: false } });
       return;
     }
-    await get().saveBattleState({ ...bs, moonShadow: { slot, month, date: today, status: 'generating' } });
+    await get().saveBattleState({ ...cur, moonShadow: { slot, month, date: today, status: 'generating' } });
     void job.startMoonJob(slot);
   },
 
@@ -6870,10 +7011,9 @@ export const useAppStore = create<AppState>((set, get) => ({
         socket: { stoneId: stone.id, kind: stone.kind, value: stone.value, permanent: true },
       } : s)),
     };
-    // 石头消耗：从背包移除（烧进技能里了）
-    const nextArsenal = { ...arsenal, myths: arsenal.myths.filter(m => m.id !== stoneId) };
     await get().savePersona({ ...persona, skills: nextSkills });
-    await get().saveBattleState({ ...get().battleState!, arsenal: nextArsenal });
+    // 石头消耗：从背包移除（烧进技能里了）
+    await patchArsenal(get, a => ({ myths: a.myths.filter(m => m.id !== stoneId) }));
     return null;
   },
 
@@ -6902,15 +7042,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (cached) oathSkill = { ...oathSkill, name: cached.name, description: cached.description };
     const nextSkills = { ...persona.skills, [attr]: skills.map((s, i) => (i === idx ? oathSkill : s)) };
     await get().savePersona({ ...persona, skills: nextSkills });
-    await get().saveBattleState({
-      ...get().battleState!,
-      arsenal: { ...arsenal, oaths: arsenal.oaths.map(o => (o.id === stoneId ? { ...o, equippedAttr: attr } : o)) },
-    });
+    await patchArsenal(get, a => ({ oaths: a.oaths.map(o => (o.id === stoneId ? { ...o, equippedAttr: attr } : o)) }));
     return null;
   },
 
   unequipOathStone: async (attr) => {
-    const { persona, battleState: bs } = get();
+    const { persona } = get();
     if (!persona) return;
     const skills = persona.skills[attr];
     const oathSkill = skills.find(s => s.oath);
@@ -6919,17 +7056,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     // 完整可逆：原技能快照恢复（保留置换期间攒下的熟练度不回写——快照即当时状态）
     const nextSkills = { ...persona.skills, [attr]: skills.map(s => (s.oath ? s.oath.original : s)) };
     await get().savePersona({ ...persona, skills: nextSkills });
-    const arsenal = bs?.arsenal;
-    if (bs && arsenal) {
-      await get().saveBattleState({
-        ...get().battleState!,
-        arsenal: { ...arsenal, oaths: arsenal.oaths.map(o => (o.id === stoneId ? { ...o, equippedAttr: undefined } : o)) },
-      });
-    }
+    await patchArsenal(get, a => ({ oaths: a.oaths.map(o => (o.id === stoneId ? { ...o, equippedAttr: undefined } : o)) }));
   },
 
   renameOathSkill: async (attr, name, description) => {
-    const { persona, battleState: bs } = get();
+    const { persona } = get();
     if (!persona) return;
     const skills = persona.skills[attr];
     const oathSkill = skills.find(s => s.oath);
@@ -6937,18 +7068,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     const nextSkills = { ...persona.skills, [attr]: skills.map(s => (s.oath ? { ...s, name, description } : s)) };
     await get().savePersona({ ...persona, skills: nextSkills });
     // 缓存到石头：重复装备不再调 AI
-    const arsenal = bs?.arsenal;
-    if (bs && arsenal) {
-      await get().saveBattleState({
-        ...get().battleState!,
-        arsenal: {
-          ...arsenal,
-          oaths: arsenal.oaths.map(o => (o.id === oathSkill.oath!.stoneId
-            ? { ...o, namedCache: { ...o.namedCache, [attr]: { name, description } } }
-            : o)),
-        },
-      });
-    }
+    await patchArsenal(get, a => ({
+      oaths: a.oaths.map(o => (o.id === oathSkill.oath!.stoneId
+        ? { ...o, namedCache: { ...o.namedCache, [attr]: { name, description } } }
+        : o)),
+    }));
   },
 
   setActiveChain: async (key) => {

@@ -38,6 +38,9 @@
 :is(.cg3, .cg5) .cg-row[data-grow] > .cg-line { grid-template-columns: minmax(0, 1fr) minmax(var(--cg-col), auto); } .cg-row[data-grow] .cg-val { max-width: 212px; }
 button.cg-line { cursor: pointer; } button.cg-line:focus-visible { outline: 0; }
 .cg-line[data-solo] { grid-template-columns: minmax(0, 1fr); }
+/* 整行能点、标题旁又有「!」：看不见的键铺满一行，「!」和右边的值画在它上面（值不接手指，点下去还是整行） */
+.cg-hit { position: absolute; inset: 0; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; } .cg-hit:focus-visible { outline: 0; }
+.cg-line[data-tap] > :is(.cg-say, .cg-ctl) { position: relative; pointer-events: none; } .cg-line[data-tap] .hint-i { pointer-events: auto; }
 /* 值多长列多宽，但左边那几个字总有地方站（很长的 UserID 会折行，不会把标题挤成一字一行） */
 .cg-line[data-free] { grid-template-columns: minmax(92px, 1fr) minmax(0, auto); }
 .cg-say { display: block; min-width: 0; }
@@ -60,6 +63,13 @@ button.cg-line { cursor: pointer; } button.cg-line:focus-visible { outline: 0; }
 .cg-slide { position: relative; display: flex; align-items: center; min-width: 0; } .cg-slide > em { display: none; }
 .cg-word { font-size: 13px; line-height: 1.55; text-wrap: pretty; }
 .cg-dot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--cg-dim); } .cg-dot[data-ok] { background: var(--cg-ok); box-shadow: 0 0 6px var(--cg-ok); } .cg-dot[data-warn] { background: var(--cg-warn); }
+
+/* 「!」展开的那段：左右和这一行对齐；光标条压着的那一行，「!」换成在那条底上看得见的颜色 */
+.cg-row > .hint-told, .cg-card > .hint-told { position: relative; } .cg3 :is(.cg-row, .cg-card) > .hint-told { --hi-line: var(--cg-hot); padding: 0 var(--cg-r) 0 var(--cg-l); color: var(--cg-face); } .cg5 :is(.cg-row, .cg-card) > .hint-told { --hi-line: var(--cg-red); padding: 0 20px 0 var(--cg-l); color: var(--cg-face); } .cg4 :is(.cg-row, .cg-card) > .hint-told { --hi-line: var(--cg-or2); color: var(--cg-ink); } .cg0 :is(.cg-row, .cg-card) > .hint-told { --hi-line: var(--color-primary); color: var(--cg-ink); }
+.cg3 .hint-i { --hi-r: 0; --hi-clip: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); --hi-bg: var(--cg-cap); --hi-ink: var(--cg-text); --hi-on: var(--cg-text); --hi-on-ink: var(--cg-cap); } .cg3 [data-cur] > .cg-line .hint-i { --hi-bg: var(--cg-key); --hi-ink: #ffffff; --hi-on: var(--cg-hot); --hi-on-ink: #ffffff; }
+.cg5 .hint-i { --hi-r: 0; --hi-clip: polygon(8% 0, 100% 6%, 92% 100%, 0 92%); --hi-bg: #ffffff; --hi-ink: #000000; --hi-on: var(--cg-red); --hi-on-ink: #ffffff; } .cg5 [data-cur] > .cg-line .hint-i { --hi-on: #000000; }
+.cg4 .hint-i { --hi-bg: transparent; --hi-ring: inset 0 0 0 1.500px currentColor; --hi-on: var(--cg-dark); --hi-on-ink: var(--cg-lemon); } .cg4 [data-cur] > .cg-line .hint-i { --hi-on: var(--cg-lemon); --hi-on-ink: var(--cg-dark); }
+.cg0 .hint-i { --hi-bg: rgb(var(--color-primary-rgb) / .12); --hi-ink: var(--color-primary); }
 
 /* ── 收起 ── */
 .cg-foot { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: flex-end; width: 100%; min-height: 58px; padding: 0 18px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }

@@ -19,7 +19,7 @@ export const DanmakuCompose = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
     if (sending.current) return;
     const S = useAppStore.getState, last = S().settings.lastDanmakuSentAt, wait = last ? DANMAKU_COOLDOWN_MS - (Date.now() - new Date(last).getTime()) : 0;
     if (left <= 0) { setError('暂时没有鼓励机会了'); return; }
-    if (wait > 0) { setError(`还要等 ${Math.ceil(wait / 86400000)} 天才能再发一条，留点时间给上一句`); return; }
+    if (wait > 0) { setError(`三天发一条，再等 ${Math.ceil(wait / 86400000)} 天`); return; }
     sending.current = true; setBusy(true); setError('');
     try {
       await submitDanmaku(text, danmakuThemeOf(S().user?.theme));
@@ -30,16 +30,17 @@ export const DanmakuCompose = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
   };
   return (
     <SheetModal isOpen={isOpen} onClose={onClose} position="center" busy={busy} title="写一句鼓励"
-      footer={done ? <SheetActions ok="好" onOk={onClose} /> : <SheetActions ok={busy ? '送出中…' : '送出'} onOk={() => void send()} onCancel={onClose} busy={busy} disabled={left <= 0 || !validateDanmaku(text).ok} />}>
+      footer={done ? <SheetActions ok="好" onOk={onClose} /> : <SheetActions ok={busy ? '送出中…' : '送出鼓励'} onOk={() => void send()} onCancel={onClose} busy={busy} disabled={left <= 0 || !validateDanmaku(text).ok} />}>
       {done ? (
         <div className="py-4 text-center">
           <StarIcon className="mx-auto mb-3 h-10 w-10" />
-          <p className="font-bold leading-relaxed">送出去了。过审以后，它会出现在同样卡住的人面前。</p>
-          <p className="mt-2 text-[13px] leading-relaxed opacity-80">过没过审，下次打开的时候告诉你。</p>
+          <p className="font-bold leading-relaxed">已送出。过审后，它会出现在同样困扰着的人面前。</p>
+          <p className="mt-2 text-[13px] leading-relaxed opacity-80">过审后下次打开时会告诉你。</p>
         </div>
       ) : (
         <>
-          <Field label={`给同样在努力的人（还剩 ${left} 次）`} hint={`匿名发出，审核过了才会飘出来。${len}/${DANMAKU_MAX_LEN}`}>
+          <p className="mb-3 text-[13px] leading-relaxed opacity-85">匿名发送弹幕鼓励一同努力的人，审核通过将会发出，慎言即可。还剩 {left} 次机会。</p>
+          <Field label="写一句鼓励" hint={`${len} / ${DANMAKU_MAX_LEN}`}>
             <textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={DANMAKU_MAX_LEN + 10} aria-invalid={len > DANMAKU_MAX_LEN || undefined} placeholder="比如：我也熬过来了，你可以的" className="w-full resize-none px-3.5 py-3 text-[16px]" />
           </Field>
           <FormError>{error}</FormError>

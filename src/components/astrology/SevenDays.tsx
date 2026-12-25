@@ -88,7 +88,7 @@ export function SevenDays() {
         <div className="ar-in ar-week">
           <div className="ar-days">{days.map((d, i) => <Slot key={d.date || i} day={d} i={i} now={d.date === today} linked={!!days[i - 1]?.drawn} onOpen={setDay} />)}</div>
           {buff ? (
-            <p>命运的祝福生效中：战场伤害 +10%，每日首次记录 +1 点。七日计数已重新开始。</p>
+            <p>命运的祝福生效中：战场伤害 +10%，每日首次记录 +1 点。七天从头数起。</p>
           ) : !win?.eligible && <p>连续七日抽取每日塔罗，七星连缀之时，可窥探一次命运。</p>}
           {buff ? <AltButton onClick={() => setRitual({ mode: 'review', glimpse: buff })}>查看解读</AltButton>
             : win?.eligible ? <button type="button" className="ar-fate bg-primary text-white" onClick={() => setRitual({ mode: 'new' })}><Mark name="gleam" size={17} />窥探命运<Mark name="gleam" size={17} /></button>

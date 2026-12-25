@@ -1,319 +1,670 @@
 /**
- * 第一次打开（或者重置之后）：标题画面 → 名字 → 五项属性 → 快速上手 → 馆长的赐福 → 进首页。
+ * 第一次打开：标题 → 名字 → 五项属性 → 馆长的赐福 → 来客卡 + 快速上手 → 建档进房间。
+ * 回来的人走「我已经是客人了」：登录云端，或者导入备份。
  *
- * 标题画面三个频道各一张（components/title）：NEW GAME 建档 / LOAD GAME 接着上次的来 / CONFIG 先挑频道。
- * 快速上手是一扇整屏的教学窗（title/Tutorial）；其余几步都是标准抽屉，频道、昼夜、主题包、键盘避让和返回键都跟别处一样。
- * 返回键 / 往下拉 = 退一步；退到头是标题画面。
+ * 第 39 批 k 整个重做（用户口径：照 P3R 的界面来）。样子在 welcome/ 里，这里只管走到哪一步、填了什么、建档和导入。
+ * 步骤比以前少：选预设和改名字并成一步；「你好」那页并进最后一步；
+ * 赐福挪到上手清单前面——三样要填的连着填完，最后一页想看就看、不看直接进。
  */
-import { useState, useRef, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '@/store';
 import { useCloudStore } from '@/store/cloud';
-import type { AttributeId, AttributeNames, ThemeType } from '@/types';
+import type { AttributeId, AttributeNames } from '@/types';
+import { isNative } from '@/utils/native';
 import { useBoldness } from '@/utils/boldness';
-import { triggerThemeSwitchFeedback } from '@/utils/feedback';
+import { useBackHandler } from '@/utils/useBackHandler';
+import { copyTable, copyText } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
+import { Mark } from '@/ui/Mark';
 import { LoginModal } from '@/components/auth/LoginModal';
-import { SheetModal } from '@/components/SheetModal';
-import { TalkBox } from '@/components/talk/Talk';
-import { P5AttrGlyph } from '@/components/p5r/kit';
-import { AltButton, Chips, Field, FormError, FormNote, SheetActions } from '@/ui/dialog/parts';
-import { useUiChannel } from '@/ui/useUiChannel';
-import { SlotScope } from '@/themepack/SlotScope';
-import { usePack } from '@/themepack/runtime';
-import { TitleP3 } from '@/components/title/TitleP3';
-import { TitleP4 } from '@/components/title/TitleP4';
-import { TitleP5 } from '@/components/title/TitleP5';
-import { Tutorial, type GuideCard } from '@/components/title/Tutorial';
-import type { TitleEntry, TitleProps } from '@/components/title/types';
-import type { MarkName } from '@/ui/marks';
-import { useAnyOverlayOpen } from '@/ui/overlayPause';
-import { syncOnLogin } from '@/services/sync';
-import { copyTable, copyText, latinName, useT } from '@/i18n/core';
-import './welcome.css';
+import { afterLogin } from '@/components/sync/run';
+import { inAppName, inBrowserTab, installWay, isSeparateStorageApp, nudgeable, startsEmpty, useInstall } from '@/utils/installPrompt';
+import { isIOSDevice } from '@/utils/platform';
+import { InstallSteps } from '@/components/install/InstallSteps';
+import { installSteps, installTitle, placeOf, welcomeInstallCopy } from '@/components/install/installGuide';
+import { P3Highlight, TitlePeriod, TitleTri, slantClip } from '@/components/p3r/kit';
+import { SEA, SeaStage, TITLE_FONT, type Scene } from '@/components/welcome/sea';
+import { ATTR_IDS, BackButton, Cap, GuestCard, Paper, PickRow, SeaButton, StepHud, StepTitle, TalkBox, Tri } from '@/components/welcome/parts';
+import { GUIDE_TOPICS } from '@/components/welcome/guide';
+import { PentaHero } from '@/components/welcome/hero';
 
-const ATTR_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
-const BLANK: AttributeNames = { knowledge: '', guts: '', dexterity: '', kindness: '', charm: '' };
+// ── 填什么 ────────────────────────────────────────────────────────────
 
-/** 五项属性的起手名字：挑一套，填进下面五格，每格还能再改 */
-const PRESETS: Array<{ label: string; names: AttributeNames }> = [
-  { label: '学习成长', names: copyTable({ knowledge: '知识', guts: '胆量', dexterity: '灵巧', kindness: '温柔', charm: '魅力' }) },
-  { label: '冒险勇士', names: copyTable({ knowledge: '智慧', guts: '勇气', dexterity: '敏捷', kindness: '仁慈', charm: '威望' }) },
-  { label: '自己起', names: BLANK },
+const PRESETS: Array<{ label: string; desc: string; names: AttributeNames }> = [
+  { label: '学习成长', desc: '适合注重知识积累与综合成长的你', names: copyTable({ knowledge: '知识', guts: '胆量', dexterity: '灵巧', kindness: '温柔', charm: '魅力' }) },
+  { label: '冒险勇士', desc: '适合喜欢挑战与行动导向的你', names: copyTable({ knowledge: '智慧', guts: '勇气', dexterity: '敏捷', kindness: '仁慈', charm: '威望' }) },
 ];
-const presetNames = (i: number) => Object.fromEntries(ATTR_IDS.map((id) => [id, copyText(PRESETS[i].names[id])])) as AttributeNames;
+const CUSTOM = { label: '自定义', desc: '自由设定五项属性的名称' };
+const CUSTOM_INDEX = PRESETS.length;
+const EMPTY_NAMES: AttributeNames = { knowledge: '', guts: '', dexterity: '', kindness: '', charm: '' };
+/** 这套名字现在的说法（主题包 / 语言能换）：填进五格的、拿来比对的都是它 */
+const presetNames = (i: number) => ATTR_IDS.reduce((all, id) => ({ ...all, [id]: copyText(PRESETS[i].names[id]) }), { ...EMPTY_NAMES });
 
-const PLACEHOLDERS: Record<AttributeId, string> = copyTable({
+/** 空着的时候提示这一格大概放什么 */
+const ATTR_HINTS: Record<AttributeId, string> = {
   knowledge: '如：知识、智慧、学识…',
   guts: '如：胆量、勇气、意志…',
   dexterity: '如：灵巧、敏捷、技艺…',
   kindness: '如：温柔、仁慈、共情…',
   charm: '如：魅力、威望、气质…',
-});
+};
+
+const sameNames = (a: AttributeNames, b: AttributeNames) => ATTR_IDS.every((id) => a[id].trim() === b[id]);
+
+// ── 走到哪 ────────────────────────────────────────────────────────────
+
+type Step = Scene;
+
+/** 要填的四步，右上角数的就是这个 */
+const FLOW: Step[] = ['name', 'attrs', 'blessing', 'guide'];
+const HUD_WORD: Partial<Record<Step, string>> = { name: 'Name', attrs: 'Status', blessing: 'Blessing', guide: 'Guest' };
+/** 越大越靠后：决定换页时从哪边进来 */
+const DEPTH: Record<Step, number> = { title: 0, restore: 1, install: 1, name: 1, attrs: 2, blessing: 3, guide: 4 };
+const BACK: Record<Step, Step> = { title: 'title', restore: 'title', install: 'title', name: 'title', attrs: 'name', blessing: 'attrs', guide: 'blessing' };
+
+/** 蓝皮那几个零件认 --p3r-* 变量；这里钉死，免得跟着系统夜间变色 */
+const KIT_VARS = {
+  '--p3r-blue': SEA.blue,
+  '--p3r-cyan': SEA.cyan,
+  '--p3r-magenta': SEA.magenta,
+  '--p3r-ink': SEA.ink,
+  // 滚动区上下两头的淡出（见 Frame）
+  '--wl-fade': 'linear-gradient(180deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%)',
+} as CSSProperties;
+
+const SLIDE = {
+  enter: (d: number) => ({ opacity: 0, x: 34 * d, skewX: -3 * d }),
+  center: { opacity: 1, x: 0, skewX: 0, transition: { type: 'spring' as const, stiffness: 420, damping: 36 } },
+  exit: (d: number) => ({ opacity: 0, x: -26 * d, transition: { duration: 0.12 } }),
+};
+const FADE = {
+  enter: { opacity: 0 },
+  center: { opacity: 1, transition: { duration: 0.12 } },
+  exit: { opacity: 0, transition: { duration: 0.08 } },
+};
+
+// ── 版面 ──────────────────────────────────────────────────────────────
 
 /**
- * 快速上手的七张卡（2026-08-03 按用户口径重排）。
- *   · 「愿望」不单开一张，并进任务里一句带过；
- *   · 爬塔并入「逆影战场」—— 它不是另一个玩法，是战场里往上走的那条线；
- *   · 全文不出现「黑猫」：那是开发期的临时代号，对外一律叫「助手」（内置人格里叫「黑猫」的角色是它的名字，保留）。
+ * 要填的那几步：上面能滚，按钮钉在底下。
+ * 手机占满一屏，标题跟着内容一起滚。
+ * 够宽（1024 起，左边放得下来客卡）就跟着内容高，最高到一屏；标题不动，只滚它下面那块——
+ * 清单点开变长了，标题和底下的按钮都还在原地。
+ * 768–1023（竖着的平板、横着的手机）还是手机那种一栏，只是居中。
+ *
+ * 能滚的那块上下两头各淡出 14px（--wl-fade 挂在根上），滚到一半的东西不会被一刀切掉；
+ * 所以它自己上下都留了 16px 的空，停在头尾时什么也不会被淡掉。
+ * 宽屏那圈 -mx-3 / px-3 是留给纸板错开的蓝底的，不留会被滚动区裁掉。
  */
-const GUIDE: GuideCard[] = copyTable([
-  {
-    title: '记录', word: 'JOURNAL', mark: 'pen' as MarkName,
-    points: [
-      '在「行动」页写下你做了什么，用大白话就行',
-      '点「分析关键词」自动配点，也可以自己调每项属性（0–5）',
-      '忘了记也没关系——一周内的事都能补，选个日期就行',
-      '标成「重要事件」的，日历上会用琥珀色圆点亮出来',
-      '「统计」页有每周 / 每月的 AI 总结，替你回头看一眼',
-    ],
-  },
-  {
-    title: '任务', word: 'TASKS', mark: 'check' as MarkName,
-    points: [
-      '建任务时绑定属性与点数，完成就自动加点',
-      '「每日重复」用来养习惯，「长期目标」记累计次数',
-      '大事可以拆成子步，一步步勾掉，收官时有一次结算',
-      '还没想清楚的事先写成「愿望」，想动手了再转成任务',
-    ],
-  },
-  {
-    title: '成就与技能', word: 'GROWTH', mark: 'trophy' as MarkName,
-    points: [
-      '成就达成后要你自己去点亮 —— 那一下是留给你的仪式',
-      '技能跟属性等级绑定，够级了在「技能」页解锁',
-      '解锁之后，对应属性的每次加点都会多拿一点',
-      '「统计」页看成长曲线、属性分布和连续天数',
-    ],
-  },
-  {
-    title: '同伴', word: 'CONFIDANT', mark: 'cards' as MarkName,
-    points: [
-      '用 22 张大阿卡纳代表你身边重要的人或关系',
-      '记录互动会涨亲密度，等级上去解锁道具与日常加成',
-      '每天可以向同伴祈愿（凌晨 4 点重置），互相祈愿双方都多拿',
-      '登录后输入对方 UserID 就能缔结 COOP，亲密度与历史双向同步',
-    ],
-  },
-  {
-    title: '记账', word: 'LEDGER', mark: 'receipt' as MarkName,
-    points: [
-      '一句话记一笔，AI 替你认出金额和类目',
-      '首页看总余额与本月预算环，还有「今天还可以花多少」',
-      '「成长」类的支出会回过来给属性加点 —— 花在自己身上的不算白花',
-      '可以给一笔标「值 / 不值」，月底回头看的时候最有用',
-    ],
-  },
-  {
-    title: '逆影战场', word: 'BATTLE', mark: 'swords' as MarkName,
-    points: [
-      '「影时间」降临时（默认周五至周日 20:00），暗影出现',
-      '先召唤属于你的 Persona，为五项属性各绑一套技能',
-      '出招看局势：伤害、暴击、蓄力、易伤各有各的用处',
-      '打赢有大量属性点；拖着不打，暗影会自己回血',
-      '想再往深处走，就顺着高塔一层层往上爬，越高奖励越重',
-    ],
-  },
-  {
-    title: '助手', word: 'NAVIGATOR', mark: 'compass' as MarkName,
-    points: [
-      '底部中央的键随时叫出来，说人话就能记账、加任务、写记录',
-      '它记得你手头在做的事，会在合适的时候提一句',
-      '人格可以换，也可以自己捏一个',
-      '聊天原文只存在你的设备上，永远不上传',
-    ],
-  },
-]);
-
-/** 标题画面上能先挑的四个频道；自定义颜色要调色，留到设置里 */
-const LOOKS: Array<{ value: ThemeType; label: string; color: string }> = copyTable([
-  { value: 'blue', label: '蓝', color: '#2a4bff' }, { value: 'yellow', label: '黄', color: '#ffcf00' }, { value: 'red', label: '红', color: '#d90014' }, { value: 'pink', label: '粉', color: '#f25aa6' },
-]);
-
-/** 自定义主题没有频道画面，一张干净的底 */
-const TitlePlain = ({ entries, title, latin, lead }: TitleProps) => (
-  <div className="wl-plain">
-    <header><p>{latin}</p><h1>{title}</h1><small>{lead}</small></header>
-    <nav aria-label="开始">
-      {entries.map((e, i) => <button key={e.key} type="button" data-menu-key={e.key} onClick={e.onPress} className={i ? 'wl-ghost' : 'bg-primary text-white'}>{e.name}</button>)}
-    </nav>
+const Frame = ({ title, sub, children, footer, fitChars }: { title: ReactNode; sub?: ReactNode; children: ReactNode; footer: ReactNode; fitChars?: number }) => (
+  <div className="flex h-full flex-col wide-lg:h-auto wide-lg:min-h-0">
+    <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4 pt-4 [-webkit-mask-image:var(--wl-fade)] [mask-image:var(--wl-fade)] wide-lg:flex wide-lg:flex-col wide-lg:overflow-visible wide-lg:p-0 wide-lg:[-webkit-mask-image:none] wide-lg:[mask-image:none]">
+      <StepTitle title={title} sub={sub} fitChars={fitChars} className="mb-6 wide-lg:mb-2 wide-lg:shrink-0" />
+      <div className="wide-lg:-mx-3 wide-lg:min-h-0 wide-lg:flex-1 wide-lg:overflow-y-auto wide-lg:px-3 wide-lg:py-4 wide-lg:[-webkit-mask-image:var(--wl-fade)] wide-lg:[mask-image:var(--wl-fade)]">
+        {children}
+      </div>
+    </div>
+    <div className="shrink-0 px-6 pb-5 pt-3 wide-lg:px-0 wide-lg:pb-0">{footer}</div>
   </div>
 );
-const TITLES = { p3: TitleP3, p4: TitleP4, p5: TitleP5, neutral: TitlePlain };
 
-const Cover = ({ hush, busy, ...p }: Omit<TitleProps, 'at' | 'live'> & { /** 教学窗开着：标志和菜单先收起来，只留景 */ hush: boolean; /** 盖着抽屉也照常动：正在挑频道，要看的就是它 */ busy: boolean }) => {
-  const live = useBoldness(), covered = useAnyOverlayOpen(), Form = TITLES[useUiChannel()], [at, setAt] = useState(0);
-  // 手指按下去（或者键盘走到）先选中，松手才进；按住划开就只是换了选中项
-  const pick = (el: EventTarget) => { const key = (el as HTMLElement).closest('[data-menu-key]')?.getAttribute('data-menu-key'); if (key) setAt(p.entries.findIndex((e) => e.key === key)); };
-  return <main className="wl-cover" data-paused={(covered && !busy) || undefined} data-hush={hush || undefined} onPointerDown={(e) => pick(e.target)} onFocus={(e) => pick(e.target)}><Form {...p} at={at} live={live} /></main>;
-};
+/** 单独一页（接回记录、添加到主屏幕） */
+const Sheet = ({ children, way }: { children: ReactNode; way?: string }) => (
+  <div className="h-full overflow-y-auto [-webkit-mask-image:var(--wl-fade)] [mask-image:var(--wl-fade)]">
+    <div className="mx-auto w-full max-w-[460px] px-6 pb-8 pt-4 wide:max-w-[520px] wide:pt-[5vh]" data-install-sheet={way}>{children}</div>
+  </div>
+);
 
-type Sheet = 'name' | 'attrs' | 'blessing' | 'import' | 'look';
-/** 快速上手是自己一扇窗（Tutorial），其余几步都在同一张抽屉里 */
-type Step = Sheet | 'guide';
-const TITLE: Record<Sheet, string> = copyTable({ name: '你叫什么名字？', attrs: '五项属性', blessing: '馆长的赐福', import: '接着上次的来', look: '换个频道' });
-const GHOST: Record<Sheet, string> = copyTable({ name: 'WHO ARE\nYOU?', attrs: 'STATUS', blessing: 'CONTRACT', import: 'LOAD', look: 'CONFIG' });
-const BACK: Record<Step, Step | null> = { name: null, attrs: 'name', guide: 'attrs', blessing: 'guide', import: null, look: null };
+/** 标题页的两条指令 */
+const Command = ({ primary, label, sub, cap, onClick, testId, anim, delay }: {
+  primary?: boolean; label: string; sub?: string; cap: string; onClick: () => void; testId: string; anim: boolean; delay: number;
+}) => (
+  <motion.button
+    type="button"
+    onClick={onClick}
+    data-testid={testId}
+    className="relative mb-3 flex h-[68px] w-full items-center gap-3 pl-7 pr-6 text-left focus-visible:outline-none focus-visible:[box-shadow:inset_0_0_0_3px_#35d1e8]"
+    style={{ color: primary ? SEA.ink : '#fff' }}
+    initial={anim ? { opacity: 0, x: 44, skewX: -6 } : false}
+    animate={{ opacity: 1, x: 0, skewX: 0 }}
+    transition={{ type: 'spring', stiffness: 380, damping: 30, delay }}
+    whileTap={anim ? { scale: 0.985 } : undefined}
+  >
+    <span aria-hidden className="absolute inset-0 overflow-hidden" style={{ background: primary ? '#fff' : SEA.glass, clipPath: slantClip(14) }}>
+      {primary
+        ? <><span className="absolute inset-x-0 top-0 h-[3px]" style={{ background: SEA.magenta }} /><P3Highlight className="absolute inset-0 h-full w-full" color="rgba(27,87,255,0.12)" /></>
+        : <span className="absolute inset-y-0 left-0 w-[6px]" style={{ background: SEA.cyan }} />}
+    </span>
+    <span className="relative min-w-0 flex-1">
+      <span className="block text-[20px] font-black leading-tight">{label}</span>
+      {sub && <span className="mt-0.5 block truncate text-[12.5px] font-bold" style={{ color: primary ? SEA.inkSoft : SEA.dim }}>{sub}</span>}
+    </span>
+    <Cap className="relative max-[345px]:hidden" color={primary ? SEA.blue : SEA.faint}>{cap}</Cap>
+    <Tri className="relative" color={primary ? SEA.blue : SEA.cyan} />
+  </motion.button>
+);
 
-/** 换一步，正文从旁边滑进来；还没动过（刚打开抽屉）时不播，抽屉自己有入场 */
-const Swap = ({ id, dir, children }: { id: string; dir: number; children: ReactNode }) => {
-  const live = useBoldness();
-  return (
-    <AnimatePresence mode="wait" initial={false} custom={dir}>
-      <motion.div
-        key={id} initial={live ? { opacity: 0, x: dir * 34 } : false} animate={{ opacity: 1, x: 0 }}
-        exit={live ? { opacity: 0, x: dir * -22, transition: { duration: 0.09 } } : { opacity: 0, transition: { duration: 0 } }}
-        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-      >
-        {children}
-      </motion.div>
-    </AnimatePresence>
-  );
-};
+/** 标题页上的一条提醒：左边两行字，右边一个动作（第 39 批 g） */
+const Tip = ({ title, body, action, onClick, testId }: { title?: string; body: string; action: string; onClick: () => void; testId: string }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    data-testid={testId}
+    className="mb-3 flex w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline-none focus-visible:[box-shadow:inset_0_0_0_3px_#35d1e8]"
+    style={{ background: 'rgba(53,209,232,0.13)', boxShadow: 'inset 0 0 0 1.5px rgba(53,209,232,0.6)' }}
+  >
+    <span className="min-w-0 flex-1">
+      {title && <span className="block text-[14px] font-black leading-snug text-white">{title}</span>}
+      {/* 没有标题的那条（浏览器里打开）：正文自己当主句，字放大一档 */}
+      <span className={title ? 'mt-0.5 block text-[12px] font-medium leading-snug' : 'block text-[13px] font-bold leading-snug text-white'} style={title ? { color: SEA.dim } : undefined}>{body}</span>
+    </span>
+    <span className="shrink-0 px-3 text-[12px] font-black leading-[26px]" style={{ background: SEA.cyan, color: SEA.ink, clipPath: slantClip(6) }}>{action}</span>
+  </button>
+);
 
-/** 建了档就整个卸掉：下回「清空数据」再回到这里，一切从头，不会还停在上次那一步 */
-export const WelcomeModal = () => (useAppStore((s) => s.user) ? null : <Welcome />);
+const NextButton = ({ label = '下一步', disabled, onClick, testId = 'welcome-next' }: { label?: ReactNode; disabled?: boolean; onClick: () => void; testId?: string }) => (
+  <div className="flex justify-end">
+    <SeaButton onClick={onClick} disabled={disabled} testId={testId} className="w-full wide-lg:w-auto wide-lg:min-w-[200px]">
+      {label}
+      <Tri color={SEA.blue} />
+    </SeaButton>
+  </div>
+);
+
+// ── 本体 ──────────────────────────────────────────────────────────────
+
+/** 建了档就整个卸掉：「清空数据」以后再回到这里，一切从头，不会还停在上次那一步 */
+export const WelcomeModal = () => (useAppStore(s => s.user) ? null : <Welcome />);
 
 const Welcome = () => {
-  const { createUser, importData, setTheme } = useAppStore(useShallow((s) => ({ createUser: s.createUser, importData: s.importData, setTheme: s.setTheme })));
-  const pack = usePack();
-  const cloudEnabled = useCloudStore((s) => s.cloudEnabled);
-  const t = useT();
+  const { createUser, importData } = useAppStore(useShallow(s => ({ createUser: s.createUser, importData: s.importData })));
+  const cloudEnabled = useCloudStore(s => s.cloudEnabled);
+  const anim = useBoldness();
 
-  const [step, setStep] = useState<Step | null>(null);
-  // 抽屉收下去的时候还要看得见刚才那一步的内容
-  const [shown, setShown] = useState<Sheet>('name');
-  const [dir, setDir] = useState(1);
+  const [step, setStep] = useState<Step>('title');
+  /** 换页时从哪边进来：1 往后、-1 往回；刚打开是 0（原地淡入，里面的标题和指令再各自进场） */
+  const [dir, setDir] = useState(0);
+  const [showLoginModal, setShowLoginModal] = useState(false);
   const [name, setName] = useState('');
-  const [preset, setPreset] = useState(0);
-  const [names, setNames] = useState<AttributeNames>(() => presetNames(0));
-  const [card, setCard] = useState(0);
-  const [bless, setBless] = useState<AttributeId | null>(null);
-  const [backup, setBackup] = useState('');
-  const [fileName, setFileName] = useState('');
-  const [busy, setBusy] = useState(false);
-  /** 建档 / 导入没成时要看得见原因，不能只是「点了没反应」 */
-  const [error, setError] = useState<string | null>(null);
-  const [login, setLogin] = useState(false);
-  const [look, setLook] = useState<ThemeType>('blue');
-  const file = useRef<HTMLInputElement>(null);
+  const [attrNames, setAttrNames] = useState<AttributeNames>(() => presetNames(0));
+  /** 自己起到一半又去看预设：回来还在 */
+  const customDraft = useRef<AttributeNames>({ ...EMPTY_NAMES });
+  const attrInputs = useRef<Array<HTMLInputElement | null>>([]);
+  const [blessingAttr, setBlessingAttr] = useState<AttributeId | null>(null);
+  const [openTopic, setOpenTopic] = useState<number | null>(null);
+  const topicEls = useRef<Array<HTMLDivElement | null>>([]);
+  /** 建档失败时的可见反馈：以前 createUser 一抛错就是"按钮点了没反应"，用户完全没法自救 */
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const go = (next: Step | null, d = 1) => { setError(null); setDir(d); setStep(next); if (next && next !== 'guide') setShown(next); };
+  const [importJson, setImportJson] = useState('');
+  const [importLoading, setImportLoading] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // 第 39 批 g：iPhone 上从主屏幕打开的是另一份存储。还在浏览器里的，建档之前先劝他加过去；
+  // 已经从主屏幕打开的，告诉他之前的记录从哪接回来
+  const canPrompt = useInstall(s => s.canPrompt);
+  const install = useMemo(() => {
+    if (!inBrowserTab()) return null;
+    const way = installWay(canPrompt);
+    return startsEmpty(way) && nudgeable(way) ? { way, app: inAppName() } : null;
+  }, [canPrompt]);
+  const carry = useMemo(() => isSeparateStorageApp(), []);
+
+  /** 提示条件中途变了（比如浏览器这才给出安装按钮）：步骤页没东西可放，退回标题 */
+  const scene: Step = step === 'install' && !install ? 'title' : step;
+  const go = (next: Step) => {
+    setDir(DEPTH[next] >= DEPTH[scene] ? 1 : -1);
+    setStep(next);
+  };
   const back = () => {
-    if (busy) return;
-    if (step === 'guide' && card > 0) { turn(card - 1); return; }
-    if (step) go(BACK[step], -1);
+    if (scene === 'restore') {
+      setImportJson('');
+      setImportError(null);
+    }
+    go(BACK[scene]);
   };
-  const run = async (job: () => Promise<unknown>, failed: string) => {
-    if (busy) return;
-    setBusy(true); setError(null);
-    // 成了的话 user 会落进 store，这个组件整个卸掉，不用收拾
-    try { await job(); } catch (e) { setError(e instanceof Error && e.message ? e.message : failed); setBusy(false); }
+  // 手机的返回键 = 左上角那个「返回」；标题页上不接，照旧是退出
+  useBackHandler(scene !== 'title' && !submitting && !importLoading, back);
+
+  const presetIndex = PRESETS.findIndex((_, i) => sameNames(attrNames, presetNames(i)));
+  const activePreset = presetIndex === -1 ? CUSTOM_INDEX : presetIndex;
+  const pickPreset = (index: number) => {
+    if (index === activePreset) return;
+    if (activePreset === CUSTOM_INDEX) customDraft.current = { ...attrNames };
+    if (index === CUSTOM_INDEX) {
+      setAttrNames({ ...customDraft.current });
+      // 等输入框换成空的再把光标放进第一格
+      window.setTimeout(() => attrInputs.current[0]?.focus(), 0);
+    } else {
+      setAttrNames(presetNames(index));
+    }
   };
-  const readFile = (f: File) => {
-    if (!f.name.endsWith('.json') && f.type !== 'application/json') { setError('请选择 JSON 格式的备份文件'); return; }
-    setError(null);
+
+  /** 点开一条：等它展开完，整条不在眼前就滚过去（最底下那几条点开是在屏幕外的） */
+  const toggleTopic = (i: number) => {
+    const opening = openTopic !== i;
+    setOpenTopic(opening ? i : null);
+    if (opening) window.setTimeout(() => topicEls.current[i]?.scrollIntoView({ block: 'nearest', behavior: anim ? 'smooth' : 'auto' }), 260);
+  };
+
+  const canName = name.trim().length > 0;
+  const canAttrs = ATTR_IDS.every(id => attrNames[id].trim().length > 0);
+
+  const handleSubmit = async () => {
+    if (!canName || submitting) return;
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const names = ATTR_IDS.reduce((acc, id) => ({ ...acc, [id]: attrNames[id].trim() }), { ...EMPTY_NAMES });
+      await createUser(name.trim(), names, blessingAttr ?? undefined);
+      // 成功即 user 落库 → 本组件整体卸载，不需要复位 submitting
+    } catch (e) {
+      setSubmitError(e instanceof Error ? e.message : '建档失败，请重试');
+      setSubmitting(false);
+    }
+  };
+
+  const handleFileSelect = (file: File) => {
+    if (!file.name.endsWith('.json') && file.type !== 'application/json') {
+      setImportError('请选择 JSON 格式的备份文件');
+      return;
+    }
+    setImportError(null);
     const reader = new FileReader();
-    reader.onload = () => { setBackup(String(reader.result ?? '')); setFileName(f.name); };
-    reader.onerror = () => setError('这个文件读不出来，换一份试试');
-    reader.readAsText(f, 'utf-8');
+    reader.onload = e => {
+      const text = e.target?.result as string;
+      if (text) setImportJson(text);
+    };
+    reader.readAsText(file, 'utf-8');
   };
 
-  const named = name.trim().length > 0, filled = ATTR_IDS.every((id) => names[id].trim().length > 0);
-  const turn = (i: number) => { if (i >= 0 && i < GUIDE.length && i !== card) { setDir(i > card ? 1 : -1); setCard(i); } };
+  const handleImport = async () => {
+    if (!importJson.trim()) return;
+    setImportLoading(true);
+    setImportError(null);
+    try {
+      await importData(importJson);
+      // 成功后 store 里有了 user → 本组件卸载
+    } catch (error) {
+      setImportError(error instanceof Error ? error.message : '导入失败，请检查备份文件格式');
+      setImportLoading(false);
+    }
+  };
 
-  const VIEW: Record<Sheet, { body: ReactNode; foot: ReactNode }> = {
-    name: {
-      body: (
-        <Field label="称呼" hint="可以是你的名字、代号或任何你喜欢的称呼">
-          <input type="text" autoFocus value={name} maxLength={40} enterKeyHint="next" placeholder="输入你的昵称" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && named) go('attrs'); }} className="w-full px-4 py-3" />
-        </Field>
-      ),
-      foot: <SheetActions ok="下一步" onOk={() => go('attrs')} disabled={!named} onCancel={back} cancel="返回" />,
-    },
-    attrs: {
-      body: (
-        <div className="space-y-4">
-          <Field group label="挑一套名字" hint="每一格都能再改。技能和成就的说明会跟着这些名字走，之后在「设置」里也能改。">
-            <Chips cols={3} label="挑一套名字" value={preset} onPick={(i) => { setPreset(i); setNames(presetNames(i)); }} items={PRESETS.map((p, i) => ({ value: i, label: copyText(p.label) }))} />
-          </Field>
-          <ul className="wl-attrs">
-            {ATTR_IDS.map((id, i) => (
-              <li key={id}>
-                <span aria-hidden className="vf-face"><P5AttrGlyph id={id} size={21} color="currentColor" /></span>
-                <input type="text" value={names[id]} maxLength={12} aria-label={`第 ${i + 1} 项属性的名字`} placeholder={copyText(PLACEHOLDERS[id])} onChange={(e) => setNames({ ...names, [id]: e.target.value })} className="w-full px-4 py-2.5" />
-              </li>
-            ))}
-          </ul>
+  const variants = anim ? SLIDE : FADE;
+  const inFlow = FLOW.includes(scene);
+  const flowIndex = FLOW.indexOf(scene);
+  const reached = { attrs: flowIndex >= 1, blessing: flowIndex >= 2 };
+
+  // ── 标题 ──
+  const titleScreen = (
+    <div className="h-full overflow-y-auto">
+      <div className="mx-auto flex min-h-full w-full max-w-[460px] flex-col px-6 pb-6 wide:max-w-[520px] wide-lg:max-w-[1000px] wide-lg:flex-row wide-lg:items-center wide-lg:gap-16 wide-lg:px-10">
+        <div className="pt-[9vh] wide-lg:flex-1 wide-lg:pt-0">
+          <h1
+            className="relative inline-block whitespace-nowrap font-black italic leading-none tracking-tight text-white"
+            style={{ isolation: 'isolate', fontFamily: TITLE_FONT, fontSize: 'clamp(44px, 14.6vw, 76px)' }}
+          >
+            <motion.span
+              className="inline-block"
+              initial={anim ? { clipPath: 'inset(-12% 104% -12% -4%)', x: -14 } : false}
+              animate={{ clipPath: 'inset(-12% -8% -12% -4%)', x: 0 }}
+              transition={{ duration: 0.5, ease: [0.22, 0.9, 0.3, 1], delay: 0.15 }}
+            >
+              靛蓝色房间
+            </motion.span>
+            <TitleTri wobble delay={0.4} style={{ left: '-5%', right: '-2%', top: '16%', bottom: '18%', transform: 'rotate(-4deg)' }} />
+            <TitlePeriod className="ml-2" />
+          </h1>
+          <motion.div
+            initial={anim ? { opacity: 0, y: 10 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, delay: 0.45 }}
+          >
+            <p className="mt-6 text-[18px] font-black text-white">欢迎来到你的成长空间</p>
+            <p className="mt-1.5 text-[14px] font-medium leading-relaxed" style={{ color: SEA.dim }}>在这里，每一次行动都将化作灵魂成长的印记。</p>
+          </motion.div>
         </div>
-      ),
-      foot: <SheetActions ok="下一步" onOk={() => { setCard(0); go('guide'); }} disabled={!filled} onCancel={back} cancel="返回" />,
-    },
-    blessing: {
-      body: (
-        <div className="space-y-5">
-          <div>
-            <TalkBox side="them" name={copyText('馆长')} fresh><>你好，{name.trim()}。既然你踏入了靛蓝色房间，说明你并非等闲之辈。</></TalkBox>
-            <TalkBox side="them" last fresh>作为初次来访的礼遇，馆长将为你的专长赐予一项永久祝福。</TalkBox>
-          </div>
-          <Field group label="你最擅长的领域" hint={bless ? <>以后每次给「{names[bless]}」加点，都多拿 1 点。</> : '选中的那项，以后每次加点都多拿 1 点。'}>
-            <Chips cols={5} big label="你最擅长的领域" className="wl-bless" value={bless ?? ''} onPick={(id) => setBless(id as AttributeId)} items={ATTR_IDS.map((id) => ({ value: id, label: <><P5AttrGlyph id={id} size={24} color="currentColor" /><b>{names[id]}</b></> }))} />
-          </Field>
-          <FormError>{error && <><b>建档没能完成：</b><span className="break-all">{error}</span></>}</FormError>
-        </div>
-      ),
-      foot: <SheetActions ok={busy ? '正在建档…' : error ? '再试一次' : '接受赐福'} onOk={() => void run(() => createUser(name.trim(), names, bless ?? undefined), copyText('建档失败，请重试'))} disabled={!bless} busy={busy} onCancel={back} cancel="返回" />,
-    },
-    import: {
-      body: (
-        <div className="space-y-5">
-          {cloudEnabled && (
-            <Field group label="从云端" hint="邮箱验证码登录，自动拉取你的所有数据。">
-              <button type="button" onClick={() => setLogin(true)} className="w-full rounded-xl bg-primary py-3 font-bold text-white">登录云端同步</button>
-            </Field>
+
+        {/* 中间空着的那块放五边形；有提醒条要显示、或者屏幕太矮，就不放了 */}
+        <div className="relative min-h-[28px] flex-1 wide-lg:hidden">
+          {!install && !carry && (
+            <PentaHero anim={anim} className="absolute left-1/2 top-1/2 h-[calc(100%-24px)] max-h-[250px] -translate-x-1/2 -translate-y-1/2 [@media(max-height:700px)]:hidden" />
           )}
-          <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) readFile(f); }}>
-            <Field label="从本地备份" hint="导入会覆盖当前所有数据。">
-              <textarea rows={4} value={backup} placeholder={'粘贴备份 JSON 文本\n（以 {"user":... 开头）'} onChange={(e) => { setBackup(e.target.value); setFileName(''); setError(null); }} className="w-full px-4 py-3 text-[13px]" />
-            </Field>
-            <input ref={file} type="file" accept=".json,application/json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) readFile(f); e.target.value = ''; }} />
-            <AltButton className="mt-3 w-full" onClick={() => file.current?.click()}>{fileName ? '换一份文件' : '选择备份文件'}</AltButton>
-            <FormNote>{fileName && <>已读入 {fileName}</>}</FormNote>
-          </div>
-          <FormError>{error}</FormError>
         </div>
-      ),
-      foot: <SheetActions ok={busy ? '正在导入…' : '确认导入'} onOk={() => void run(() => importData(backup), copyText('导入失败，请检查备份文件格式'))} disabled={!backup.trim()} busy={busy} onCancel={back} cancel="返回" />,
-    },
-    look: {
-      body: (
-        <Field group label="主题色" hint="标题画面就跟着换了，挑个顺眼的开始。建档之后在「设置」里还能再换，也能自己调颜色。">
-          <Chips cols={4} big label="主题色" className="wl-look" value={pack ? '' : look} onPick={(v) => { setLook(v as ThemeType); triggerThemeSwitchFeedback(v as ThemeType); void setTheme(v as ThemeType); }} items={LOOKS.map((x) => ({ value: x.value, label: <><i aria-hidden style={{ background: x.color }} /><b>{copyText(x.label)}</b></> }))} />
-        </Field>
-      ),
-      foot: <SheetActions ok="就用这个" onOk={back} />,
-    },
-  };
-  const view = VIEW[shown];
-  const entries: TitleEntry[] = [
-    { key: 'new', word: t('welcome.new.word'), name: t('welcome.new.name'), note: t('welcome.new.note'), onPress: () => go('name') },
-    { key: 'load', word: t('welcome.load.word'), name: t('welcome.load.name'), note: t('welcome.load.note'), onPress: () => go('import') },
-    { key: 'look', word: t('welcome.look.word'), name: t('welcome.look.name'), note: t('welcome.look.note'), onPress: () => go('look') },
-  ];
 
-  return (
-    <>
-      <SlotScope slot="menu"><Cover hush={step === 'guide'} busy={step === 'look'} entries={entries} title={copyText('靛蓝色房间')} latin={latinName()} lead={t('welcome.lead')} /></SlotScope>
-      <Tutorial open={step === 'guide'} cards={GUIDE} at={card} dir={dir} onTurn={turn} onSkip={() => go('blessing')} onDone={() => go('blessing')} onBack={back} />
-      <SheetModal isOpen={step !== null && step !== 'guide'} onClose={back} title={copyText(TITLE[shown])} closable={false} closeOnBackdrop={false} busy={busy} seeThrough={shown === 'look'} footer={view.foot} ghost={copyText(GHOST[shown])}>
-        <Swap id={shown} dir={dir}>{view.body}</Swap>
-      </SheetModal>
-      <LoginModal
-        isOpen={login} onClose={() => setLogin(false)} origin="welcome"
-        onSuccess={async () => {
-          try { if (await syncOnLogin() === 'conflict') useCloudStore.getState().setConflictPending(true); } catch { /* sync 自己记了 lastError */ }
+        <div className="wide-lg:w-[400px] wide-lg:shrink-0">
+          <PentaHero anim={anim} className="mx-auto mb-8 hidden h-[250px] w-auto wide-lg:block [@media(max-height:620px)]:!hidden" />
+          {install && <Tip {...welcomeInstallCopy(install.way, install.app)} onClick={() => go('install')} testId="welcome-install" />}
+          {carry && (
+            <Tip
+              title="之前在浏览器里用过？"
+              body={copyFill('{0}上的是单独一份，记录要搬过来。', placeOf(installWay(false)))}
+              action="搬过来"
+              onClick={() => go('restore')}
+              testId="welcome-carry"
+            />
+          )}
+          {/* 「开始设定 →」的箭头就是右边那个三角 */}
+          <Command primary label="开始设定" cap="New" onClick={() => go('name')} testId="welcome-start" anim={anim} delay={0.55} />
+          <Command label="我已经是客人了" cap="Continue" onClick={() => go('restore')} testId="welcome-return" anim={anim} delay={0.63} />
+        </div>
+      </div>
+    </div>
+  );
+
+  // ── 接回记录 ──
+  const restoreScreen = (
+    <Sheet>
+      {cloudEnabled && (
+        <>
+          <button
+            type="button"
+            onClick={() => setShowLoginModal(true)}
+            data-testid="welcome-login"
+            className="relative flex h-[68px] w-full items-center gap-3 pl-7 pr-6 text-left focus-visible:outline-none focus-visible:[box-shadow:inset_0_0_0_3px_#35d1e8]"
+            style={{ color: SEA.ink }}
+          >
+            <span aria-hidden className="absolute inset-0" style={{ background: '#fff', clipPath: slantClip(14) }}>
+              <span className="absolute inset-x-0 top-0 h-[3px]" style={{ background: SEA.magenta }} />
+            </span>
+            <span className="relative min-w-0 flex-1">
+              <span className="block text-[19px] font-black leading-tight">登录云端同步</span>
+              <span className="mt-0.5 block truncate text-[12.5px] font-bold" style={{ color: SEA.inkSoft }}>邮箱验证码登录，自动拉取你的所有数据</span>
+            </span>
+            <Tri className="relative" color={SEA.blue} />
+          </button>
+          <div className="my-6 flex items-center gap-3" aria-hidden>
+            <span className="h-px flex-1" style={{ background: SEA.line }} />
+            <Cap color={SEA.faint}>Or</Cap>
+            <span className="h-px flex-1" style={{ background: SEA.line }} />
+          </div>
+        </>
+      )}
+
+      <h2 className="text-[19px] font-black text-white">从本地备份导入</h2>
+      <p className="mb-4 mt-1 text-[13px] font-medium" style={{ color: SEA.dim }}>粘贴备份内容或选择备份文件</p>
+
+      <Paper>
+        <textarea
+          data-plain
+          rows={4}
+          placeholder={'粘贴备份 JSON 文本\n（以 {"user":... 开头）'}
+          value={importJson}
+          onChange={e => {
+            setImportJson(e.target.value);
+            setImportError(null);
+          }}
+          className="block w-full resize-none bg-transparent px-6 py-4 font-mono text-[12px] leading-relaxed outline-none placeholder:text-[#9aa8ba]"
+          style={{ color: SEA.ink, caretColor: SEA.blue }}
+        />
+      </Paper>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json,application/json"
+        className="hidden"
+        onChange={e => {
+          const f = e.target.files?.[0];
+          if (f) handleFileSelect(f);
+          e.target.value = '';
         }}
       />
-    </>
+      <div
+        className="mt-5"
+        onDragOver={e => e.preventDefault()}
+        onDrop={e => {
+          e.preventDefault();
+          const f = e.dataTransfer.files?.[0];
+          if (f) handleFileSelect(f);
+        }}
+      >
+        <SeaButton tone="line" onClick={() => fileInputRef.current?.click()} className="w-full !text-[15px]">
+          {importJson ? '文件已加载' : isNative() ? '从文件管理器选择备份文件' : <>选择备份文件<span className="hidden font-bold wide:inline" style={{ color: SEA.faint }}>或拖拽至此</span></>}
+        </SeaButton>
+      </div>
+
+      {importError && <p role="alert" className="mt-3 text-[13px] font-bold" style={{ color: '#ff9ab8' }}>{importError}</p>}
+
+      <SeaButton onClick={handleImport} disabled={!importJson.trim() || importLoading} className="mt-3 w-full" testId="welcome-import">
+        {importLoading ? '正在导入…' : '确认导入'}
+      </SeaButton>
+      <p className="mt-3 text-center text-[12px] font-medium" style={{ color: SEA.faint }}>导入会覆盖当前所有数据</p>
+    </Sheet>
+  );
+
+  // ── 先加到主屏幕（第 39 批 g）──
+  const installScreen = install && (
+    <Sheet way={install.way}>
+      <StepTitle
+        title={installTitle(install.way)}
+        sub={install.way === 'inapp' ? '打开以后在那边建档，这一页就不用管了。' : `加好以后从${placeOf(install.way)}打开，在那边建档，这一页就不用管了。`}
+      />
+      <div className="px-5 py-5" style={{ background: SEA.glass, boxShadow: `inset 0 0 0 1px ${SEA.line}` }}>
+        <InstallSteps tone="welcome" steps={installSteps({ way: install.way, ios: isIOSDevice(), app: install.app, hasArchive: false, loggedIn: false, localOnly: [] })} />
+      </div>
+    </Sheet>
+  );
+
+  // ── 要填的四步 ──
+  const flowStep = scene === 'name' ? (
+    <Frame title="你叫什么名字？" fitChars={7} sub="你在这里的称呼，随时能改" footer={<NextButton disabled={!canName} onClick={() => go('attrs')} />}>
+      <Paper>
+        <label className="block px-8 pb-6 pt-4">
+          <Cap color={SEA.blue}>Name</Cap>
+          <input
+            data-plain
+            type="text"
+            value={name}
+            onChange={e => setName(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && canName && go('attrs')}
+            placeholder="输入你的昵称"
+            enterKeyHint="next"
+            autoFocus
+            className="mt-2 block w-full border-b-[3px] border-[#0a1230] bg-transparent pb-1.5 text-[26px] font-black leading-tight outline-none placeholder:font-bold placeholder:text-[#a9b6c6] focus:border-[#1b57ff]"
+            style={{ color: SEA.ink, caretColor: SEA.blue }}
+          />
+        </label>
+      </Paper>
+    </Frame>
+  ) : scene === 'attrs' ? (
+    <Frame
+      title="选择你的成长风格"
+      fitChars={8}
+      sub="这将预设你的五项属性名称，之后也可以在设置中修改"
+      footer={<NextButton disabled={!canAttrs} onClick={() => go('blessing')} />}
+    >
+      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="现成的叫法">
+        {[...PRESETS, CUSTOM].map((p, i) => {
+          const on = i === activePreset;
+          return (
+            <button
+              key={p.label}
+              type="button"
+              aria-pressed={on}
+              onClick={() => pickPreset(i)}
+              className="relative h-10 px-4 text-[14px] font-black focus-visible:outline-none focus-visible:[box-shadow:inset_0_0_0_3px_#35d1e8]"
+              style={{ clipPath: slantClip(8), background: on ? '#fff' : SEA.glass, color: on ? SEA.ink : SEA.cyanPale }}
+            >
+              {on && <span aria-hidden className="absolute inset-x-0 top-0 h-[3px]" style={{ background: SEA.magenta }} />}
+              {p.label}
+            </button>
+          );
+        })}
+      </div>
+      {/* 选中那套的说明；选的是现成的，再带一句「可以改」 */}
+      <p className="mb-4 text-[12.5px] font-medium leading-relaxed" style={{ color: SEA.dim }} aria-live="polite">
+        <span className="block font-bold" style={{ color: SEA.cyanPale }}>{activePreset === CUSTOM_INDEX ? CUSTOM.desc : PRESETS[activePreset].desc}</span>
+        {activePreset !== CUSTOM_INDEX && <span className="block">以下是基于预设的属性名，可以自由修改。初始化后也可随时在设置中调整。</span>}
+      </p>
+      <Paper>
+        <ol className="px-8 pb-3 pt-2">
+          {ATTR_IDS.map((id, i) => (
+            <li key={id} className="flex h-[48px] items-center gap-3 border-b last:border-b-0" style={{ borderColor: '#dbe6ee' }}>
+              <span aria-hidden className="w-[26px] shrink-0 text-[17px] font-black italic leading-none" style={{ fontFamily: TITLE_FONT, color: SEA.blue }}>{String(i + 1).padStart(2, '0')}</span>
+              <input
+                data-plain
+                ref={el => { attrInputs.current[i] = el; }}
+                type="text"
+                value={attrNames[id]}
+                onChange={e => setAttrNames(prev => ({ ...prev, [id]: e.target.value }))}
+                onKeyDown={e => {
+                  if (e.key !== 'Enter') return;
+                  const next = attrInputs.current[i + 1];
+                  if (next) next.focus();
+                  else e.currentTarget.blur();
+                }}
+                placeholder={ATTR_HINTS[id]}
+                aria-label={`第 ${i + 1} 项属性叫什么`}
+                enterKeyHint={i < ATTR_IDS.length - 1 ? 'next' : 'done'}
+                className="min-w-0 flex-1 bg-transparent text-[18px] font-black outline-none placeholder:text-[14px] placeholder:font-medium placeholder:text-[#a9b6c6]"
+                style={{ color: SEA.ink, caretColor: SEA.blue }}
+              />
+            </li>
+          ))}
+        </ol>
+      </Paper>
+      <p className="mt-5 text-balance text-[12.5px] font-medium" style={{ color: canAttrs ? SEA.dim : '#ff9ab8' }}>
+        {canAttrs ? '之后在设置里还能改，技能和成就里的属性名跟着变。' : '填写你的五项属性名称'}
+      </p>
+    </Frame>
+  ) : scene === 'blessing' ? (
+    <Frame title="馆长的赐福" footer={<NextButton label={<>接受赐福，开始旅程 <Mark inline name="butterfly" /></>} disabled={!blessingAttr} onClick={() => go('guide')} />}>
+      <TalkBox who={copyText('馆长')} cap={copyText('Curator')}>
+        客人，欢迎来到靛蓝色房间。踏入此处说明你并非等闲之辈，按规矩，第一次来的人可以挑一项属性，以后它每次加点都多 1 点。
+      </TalkBox>
+      <div className="mt-6" role="radiogroup" aria-label="挑一项属性">
+        {ATTR_IDS.map((id, i) => {
+          const on = blessingAttr === id;
+          return (
+            <PickRow
+              key={id}
+              index={i + 1}
+              label={attrNames[id].trim()}
+              selected={on}
+              role="radio"
+              onClick={() => setBlessingAttr(id)}
+              testId={`welcome-bless-${id}`}
+              meta={on ? <span className="px-2 text-[12px] font-black leading-[22px] text-white" style={{ background: SEA.ink, clipPath: slantClip(5) }}>每次 额外+1</span> : null}
+            />
+          );
+        })}
+      </div>
+    </Frame>
+  ) : (
+    <Frame
+      title={`你好，${name.trim()}`}
+      sub="你的五项属性已就绪"
+      footer={(
+        <>
+          {submitError && (
+            <div role="alert" className="mb-3 px-4 py-3 text-[12.5px] font-medium leading-relaxed text-white" style={{ background: 'rgba(240,65,127,0.2)', boxShadow: 'inset 0 0 0 1.5px rgba(240,65,127,0.7)' }}>
+              <span className="font-black">建档没能完成：</span>
+              <span className="break-all">{submitError}</span>
+            </div>
+          )}
+          <NextButton label={submitting ? '正在建档…' : submitError ? '再试一次' : <>开始旅程 <Mark inline name="butterfly" /></>} disabled={submitting} onClick={handleSubmit} testId="welcome-enter" />
+        </>
+      )}
+    >
+      <div className="mb-7 pr-2 wide-lg:hidden">
+        <GuestCard name={name} attrNames={attrNames} blessing={blessingAttr} layout="chips" reached={reached} />
+      </div>
+      <div className="mb-2">
+        <h2 className="text-[20px] font-black italic leading-none text-white" style={{ fontFamily: TITLE_FONT }}>快速上手</h2>
+        <p className="mt-1.5 break-words text-[12.5px] font-bold leading-snug" style={{ color: SEA.cyan }}>{name.trim()}，七件事，看完就能开始</p>
+      </div>
+      <div>
+        {GUIDE_TOPICS.map((t, i) => {
+          const on = openTopic === i;
+          return (
+            <div key={t.title} ref={el => { topicEls.current[i] = el; }}>
+              <PickRow
+                index={i + 1}
+                label={copyText(t.title)}
+                cap={t.en}
+                selected={on}
+                ariaExpanded={on}
+                onClick={() => toggleTopic(i)}
+                testId={`welcome-topic-${i + 1}`}
+                meta={<>{t.brief && <span className="truncate">{copyText(t.brief)}</span>}<Tri dir={on ? 'down' : 'right'} size={8} color={on ? SEA.blue : SEA.cyan} /></>}
+              />
+              <AnimatePresence initial={false}>
+                {on && (
+                  <motion.div
+                    className="overflow-hidden"
+                    initial={anim ? { height: 0, opacity: 0 } : false}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={anim ? { height: 0, opacity: 0 } : { opacity: 0, transition: { duration: 0 } }}
+                    transition={{ duration: 0.2, ease: 'easeOut' }}
+                  >
+                    <ul className="px-4 py-3" style={{ background: SEA.glass }}>
+                      {t.points.map(p => (
+                        <li key={p} className="flex gap-2.5 py-[5px] text-[14px] font-medium leading-relaxed text-white">
+                          <span aria-hidden className="mt-[8px] h-[7px] w-[9px] shrink-0" style={{ background: SEA.cyan, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />
+                          <span>{copyText(p)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          );
+        })}
+      </div>
+    </Frame>
+  );
+
+  const screenKey = inFlow ? 'flow' : scene;
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-hidden text-white" style={{ background: SEA.abyss, ...KIT_VARS }} data-welcome-step={scene}>
+      <SeaStage scene={scene} anim={anim} />
+
+      <div className="relative z-10 flex h-full flex-col pb-[var(--app-safe-bottom)] pt-[var(--app-safe-top)]">
+        <div className="flex h-[52px] shrink-0 items-center justify-between pl-6 wide:pl-10">
+          {scene === 'title' ? <Cap>The Velvet</Cap> : <BackButton onClick={back} />}
+          {inFlow && <StepHud n={flowIndex + 1} total={FLOW.length} word={HUD_WORD[scene] ?? ''} />}
+        </div>
+
+        <div className="min-h-0 flex-1">
+          {/* 这一层不能写 initial={false}：那样第一次打开时里面所有东西的进场都会被一起关掉 */}
+          <AnimatePresence mode="wait" custom={dir}>
+            <motion.div key={screenKey} className="h-full" custom={dir} variants={variants} initial="enter" animate="center" exit="exit">
+              {scene === 'title' ? titleScreen : scene === 'restore' ? restoreScreen : scene === 'install' ? installScreen : (
+                <div className="h-full">
+                  <div className="mx-auto flex h-full w-full max-w-[460px] wide:max-w-[520px] wide-lg:max-w-[1000px] wide-lg:items-center wide-lg:gap-16 wide-lg:px-10 wide-lg:py-6">
+                    <aside className="hidden w-[340px] shrink-0 wide-lg:block [@media(max-height:560px)]:!hidden">
+                      <GuestCard name={name} attrNames={attrNames} blessing={blessingAttr} layout="rows" reached={reached} />
+                    </aside>
+                    <div className="h-full min-w-0 flex-1 wide-lg:flex wide-lg:h-auto wide-lg:max-h-full wide-lg:flex-col">
+                      <AnimatePresence mode="wait" custom={dir} initial={false}>
+                        <motion.div key={scene} className="h-full wide-lg:flex wide-lg:h-auto wide-lg:min-h-0 wide-lg:flex-col" custom={dir} variants={variants} initial="enter" animate="center" exit="exit">
+                          {flowStep}
+                        </motion.div>
+                      </AnimatePresence>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </div>
+
+      {/* 云端登录弹窗 —— 「我已经是客人了」那一页的入口 */}
+      <LoginModal
+        isOpen={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+        origin="welcome"
+        onSuccess={afterLogin}
+      />
+    </div>
   );
 };

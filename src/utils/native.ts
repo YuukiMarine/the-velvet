@@ -98,7 +98,13 @@ export async function exportTextFile(
     await Share.share({ title: opts.title, text: filename, files: [uri], dialogTitle: '保存 / 分享导出的文件' });
     return null;
   }
-  const blob = new Blob([text], { type: opts.mime });
+  return downloadBlob(new Blob([text], { type: opts.mime }), filename);
+}
+
+/** 几 KB / 几 MB：给人看的文件大小 */
+export const fileSize = (bytes: number): string => (bytes < 1024 * 1024 ? `${Math.max(0.1, bytes / 1024).toFixed(bytes < 10240 ? 1 : 0)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
+
+function downloadBlob(blob: Blob, filename: string): { url: string; filename: string; size: string } {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -106,8 +112,29 @@ export async function exportTextFile(
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  const size = blob.size < 1024 * 1024 ? `${(blob.size / 1024).toFixed(1)} KB` : `${(blob.size / 1024 / 1024).toFixed(2)} MB`;
-  return { url, filename, size };
+  return { url, filename, size: fileSize(blob.size) };
+}
+
+/** 导出一份二进制文件（第 38 批 ff · 压缩包）：路子同 exportTextFile，原生端按 base64 落盘 @copy */
+export async function exportBinaryFile(
+  filename: string,
+  bytes: Uint8Array,
+  opts: { mime: string; title: string },
+): Promise<{ url: string; filename: string; size: string } | null> {
+  const blob = new Blob([bytes as BlobPart], { type: opts.mime });
+  if (!isNative()) return downloadBlob(blob, filename);
+  const { Filesystem, Directory } = await import('@capacitor/filesystem');
+  const { Share } = await import('@capacitor/share');
+  const data = await new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] ?? '');
+    r.onerror = () => reject(r.error ?? new Error('读不出文件'));
+    r.readAsDataURL(blob);
+  });
+  await Filesystem.writeFile({ path: filename, data, directory: Directory.Cache });
+  const { uri } = await Filesystem.getUri({ path: filename, directory: Directory.Cache });
+  await Share.share({ title: opts.title, text: filename, files: [uri], dialogTitle: '保存 / 分享导出的文件' });
+  return null;
 }
 
 /**

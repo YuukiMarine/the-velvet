@@ -196,6 +196,17 @@ export interface FxEvent {
   attr?: AttributeId;
   /** maskSwitch：换上的是同调来的第六张 */
   borrowed?: boolean;
+  /** shadowHit：挨完这一下它还剩多少。引擎一次算完整回合，UI 拿它让血条跟着叙事一格格掉——
+   *  不然一开口血条就见底，后面还在念「它发动了攻击」，看着像 0 血打不死 */
+  foe?: FoeHp;
+}
+
+/** 对手的血量快照（三条血 + 正在第几形态） */
+export interface FoeHp {
+  hp: number;
+  hp2: number | undefined;
+  hp3: number | undefined;
+  phase: 1 | 2 | 3;
 }
 
 export interface PersistPatch {
@@ -494,7 +505,7 @@ export class BattleEngine {
           return this.result(['SP 不足，无法施展这个技能。'], [], false, false);
         }
         if (input.skill.oathEffect === 'sp_once' && this.oathSpUsed) {
-          return this.result(['誓约之力已在本场战斗中兑现——月光不会照两次。'], [], false, false);
+          return this.result(['誓约之力只能兑现一次，这场已经用过了。'], [], false, false);
         }
         return this.doTurnAction(input);
       case 'borrowed': {
@@ -859,7 +870,7 @@ export class BattleEngine {
       } else {
         lines.push(`造成了 ${dmg} 点伤害。`);
       }
-      fx.push({ atLine: lines.length - 1, type: 'shadowHit', value: dmg, isWeak: isWeakness, isCrit });
+      fx.push({ atLine: lines.length - 1, type: 'shadowHit', value: dmg, isWeak: isWeakness, isCrit, foe: this.foeHp() });
       if (isWeakness) fx.push({ atLine: lines.length - 1, type: 'weak' });
       if (isWeakness || isCrit) this.comboCount++;
 
@@ -1002,7 +1013,7 @@ export class BattleEngine {
       const dmg = computeDamage(base, flats, adds, mults);
       this.damageShadow(dmg);
       lines.push(isCrit ? `暴击！造成了 ${dmg} 点伤害！` : `造成了 ${dmg} 点伤害。`);
-      fx.push({ atLine: lines.length - 1, type: 'shadowHit', value: dmg, isWeak: false, isCrit });
+      fx.push({ atLine: lines.length - 1, type: 'shadowHit', value: dmg, isWeak: false, isCrit, foe: this.foeHp() });
       if (isCrit) this.comboCount++;
       this.applyThorns(dmg, lines, fx);
       if (this.over === 'defeat') return false;
@@ -1140,7 +1151,7 @@ export class BattleEngine {
     lines.push(`你向 ${this.shName} 发起了普通攻击！`);
     this.damageShadow(dmg);
     lines.push(isCrit ? `暴击！造成了 ${dmg} 点伤害！` : `造成了 ${dmg} 点伤害。`);
-    fx.push({ atLine: lines.length - 1, type: 'shadowHit', value: dmg, isCrit });
+    fx.push({ atLine: lines.length - 1, type: 'shadowHit', value: dmg, isCrit, foe: this.foeHp() });
     this.applyThorns(dmg, lines, fx);
     if (this.over === 'defeat') return;
     this.maybeForcedWindow(lines, fx);
@@ -1170,7 +1181,7 @@ export class BattleEngine {
     fx.push({ atLine: lines.length - 1, type: 'allOut' });
     this.damageShadow(dmg);
     lines.push(`造成 ${dmg} 点巨额伤害！`);
-    fx.push({ atLine: lines.length - 1, type: 'shadowHit', value: dmg, isWeak: true });
+    fx.push({ atLine: lines.length - 1, type: 'shadowHit', value: dmg, isWeak: true, foe: this.foeHp() });
     this.applyThorns(dmg, lines, fx);
   }
 
@@ -1194,7 +1205,7 @@ export class BattleEngine {
       lines.push(`${this.shName}：${pickShadowLine('beguiled', this.shName)}`);
       this.damageShadow(selfDmg);
       lines.push(`${this.shName} 在魅惑中自伤 ${selfDmg} 点！`);
-      fx.push({ atLine: lines.length - 1, type: 'shadowHit', value: selfDmg });
+      fx.push({ atLine: lines.length - 1, type: 'shadowHit', value: selfDmg, foe: this.foeHp() });
       return;
     }
 
@@ -1476,6 +1487,11 @@ export class BattleEngine {
     }
   }
 
+  /** 对手此刻的血量（跟着每一下 shadowHit 发给 UI） */
+  foeHp(): FoeHp {
+    return { hp: this.shHp, hp2: this.shHp2, hp3: this.shHp3, phase: this.phase };
+  }
+
   private phase2Pending: { newWeak: AttributeId; resist: AttributeId | null; to: 2 | 3 } | null = null;
   /** 变身消耗 Shadow 下一次行动（实例级：跨 1More 连段仍然生效） */
   private phase2ActionSkip = false;
@@ -1563,7 +1579,13 @@ export class BattleEngine {
     if (this.berserk && !this.over) {
       this.damageShadow(BERSERK_SELF_DAMAGE);
       lines.push(`狂化反噬：${this.shName} 自损 ${BERSERK_SELF_DAMAGE} 点。`);
-      if (this.over === 'victory') return;
+      fx.push({ atLine: lines.length - 1, type: 'shadowHit', value: BERSERK_SELF_DAMAGE, foe: this.foeHp() });
+      if (this.over === 'victory') {
+        // 中着毒、最后一点血被狂化自损先扣掉的，也算毒杀：残血的强敌多半在狂化，
+        // 每回合先自损 1 点再跳毒，不算的话毒 3 层有一成、毒 1 层有四分之一的机会被它抢走
+        if (findStatus(this.shadowStatuses, 'poison')) this.poisonKill = true;
+        return;
+      }
       this.flushPhase2Lines(lines, fx);
     }
 
@@ -1590,7 +1612,7 @@ export class BattleEngine {
     if (sTick.poisonDamage > 0 && !this.over) {
       this.damageShadow(sTick.poisonDamage);
       lines.push(`中毒侵蚀：${this.shName} 损失 ${sTick.poisonDamage} 点HP。`);
-      fx.push({ atLine: lines.length - 1, type: 'shadowHit', value: sTick.poisonDamage });
+      fx.push({ atLine: lines.length - 1, type: 'shadowHit', value: sTick.poisonDamage, foe: this.foeHp() });
       this.flushPhase2Lines(lines, fx);
       if (this.over === 'victory') { this.poisonKill = true; return; } // 批4 成就：毒杀
     }

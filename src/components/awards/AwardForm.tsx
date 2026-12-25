@@ -62,23 +62,23 @@ export const AwardForm = ({ open, award, onClose }: { open: boolean; /** 不给�
         footer={<SheetActions ok={target ? '保存' : '添加'} onOk={() => void save()} onCancel={onClose} />}
       >
         <div className="space-y-4">
-          <Field label="名字"><input type="text" value={d.title} onChange={(e) => set({ title: e.target.value })} className="w-full px-3 py-2" /></Field>
-          <Field label="说明"><textarea value={d.why} onChange={(e) => set({ why: e.target.value })} rows={2} className="w-full resize-none px-3 py-2" /></Field>
+          <Field label="成就标题"><input type="text" value={d.title} onChange={(e) => set({ title: e.target.value })} className="w-full px-3 py-2" /></Field>
+          <Field label="成就描述"><textarea value={d.why} onChange={(e) => set({ why: e.target.value })} rows={2} className="w-full resize-none px-3 py-2" /></Field>
           <Field label="图标" group><IconPick key={was ?? 'shut'} value={d.icon} onChange={(icon) => set({ icon })} /></Field>
           {own && (
             <>
               <Field label="怎样算达成" group>
                 <Chips label="怎样算达成" value={d.kind} onPick={(kind) => set({ kind, value: kind === 'attribute_level' ? String(Math.max(2, Math.min(value || 2, top))) : d.value })}
-                  items={[{ value: 'total_points', label: '总点数' }, { value: 'consecutive_days', label: '连续天数' }, { value: 'todo_completions', label: '完成任务' }, { value: 'attribute_level', label: '属性等级' }, { value: 'keyword_match', label: '关键字' }]} />
+                  items={[{ value: 'total_points', label: '总点数' }, { value: 'consecutive_days', label: '连续天数' }, { value: 'todo_completions', label: '完成任务次数' }, { value: 'attribute_level', label: '属性等级' }, { value: 'keyword_match', label: '关键字匹配' }]} />
               </Field>
               {d.kind === 'attribute_level' ? (
                 <>
-                  <Field label="哪项属性" group><Chips label="哪项属性" cols={5} value={d.attribute} onPick={(attribute) => set({ attribute })} items={(Object.keys(names) as AttributeId[]).map((id) => ({ value: id, label: names[id] }))} /></Field>
+                  <Field label="选择属性" group><Chips label="选择属性" cols={5} value={d.attribute} onPick={(attribute) => set({ attribute })} items={(Object.keys(names) as AttributeId[]).map((id) => ({ value: id, label: names[id] }))} /></Field>
                   <Field label="达到几级" row group><Stepper value={Math.min(top, Math.max(1, value))} min={1} max={top} onChange={(v) => set({ value: String(v) })} aria-label="达到几级" /></Field>
                 </>
               ) : (
                 <>
-                  {d.kind === 'keyword_match' && <Field label="关键字" hint="用逗号隔开，提到哪个都算"><input type="text" value={d.words} onChange={(e) => set({ words: e.target.value })} placeholder="阅读，学习，看书" className="w-full px-3 py-2" /></Field>}
+                  {d.kind === 'keyword_match' && <Field label="关键字（用逗号分隔）"><input type="text" value={d.words} onChange={(e) => set({ words: e.target.value })} placeholder="例如：阅读,学习,看书" className="w-full px-3 py-2" /></Field>}
                   <Field label={d.kind === 'total_points' ? '到多少点' : d.kind === 'consecutive_days' ? '连着多少天' : '多少次'}><input type="number" inputMode="numeric" min={1} value={d.value} onChange={(e) => set({ value: e.target.value })} className="w-full px-3 py-2" /></Field>
                 </>
               )}
@@ -89,7 +89,7 @@ export const AwardForm = ({ open, award, onClose }: { open: boolean; /** 不给�
         </div>
       </SheetModal>
       <ConfirmDialog
-        isOpen={asking} tone="danger" title="删除这个成就？" description="删掉以后找不回来。" confirmText="删除" onCancel={() => setAsking(false)}
+        isOpen={asking} tone="danger" title="确认删除" description="确定要删除这个成就吗？此操作不可恢复。" confirmText="删除" onCancel={() => setAsking(false)}
         onConfirm={async () => { if (target) await remove(target.id); setAsking(false); onClose(); }}
       />
     </>

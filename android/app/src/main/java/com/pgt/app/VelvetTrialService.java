@@ -16,7 +16,7 @@ import android.util.Log;
  *   · 听屏幕亮灭和解锁（这几个广播清单里登记不了，只能活着的时候听），好分清「锁屏」和「切走了」；
  *   · 收工 / 走完就自己撤掉。
  *
- * 和常驻模式（VelvetKeepAliveService）是两码事：那条是设置里手动开的，这条只在试炼的时候有。
+ * 和常驻通知栏（VelvetKeepAliveService）是两码事：那条是设置里手动开的，这条只在试炼的时候有。
  * targetSdk 升到 34+ 时同样要在清单里给它声明 foregroundServiceType（specialUse）。
  */
 public class VelvetTrialService extends Service {

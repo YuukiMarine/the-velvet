@@ -27,6 +27,7 @@ import { PinnedGoal } from '@/components/home/PinnedGoal';
 import { Rituals } from '@/components/home/Rituals';
 import { TodayList, useToday } from '@/components/home/TodayList';
 import { useGreeting } from '@/components/home/greetings';
+import { HealthHints } from '@/components/health/HealthHints';
 import { getAttributeLevelTitle, getMasteryTitle } from '@/utils/attributeLevelTitles';
 import { useSideLabelClamp } from '@/components/starLabelClamp';
 import { masteryOf } from '@/utils/levels';
@@ -571,6 +572,9 @@ export const DashboardP5 = () => {
 
           <div className="mt-1.5"><TodayList today={today} onAdd={() => go('todos')} /></div>
         </motion.section>
+
+        {/* 第 38 批 kk：手机记到的步数和运动，问一句要不要记 */}
+        <motion.div {...enter(0.25)}><HealthHints /></motion.div>
 
         {/* ──「今日仪式」红横幅轮播 ── */}
         <motion.section className="mt-7" aria-label="今日仪式" {...enter(0.28)}>

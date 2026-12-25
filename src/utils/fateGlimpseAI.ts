@@ -13,6 +13,7 @@
 import { Activity, Attribute, AttributeId, FateGlimpseDay, Settings, TarotOrientation } from '@/types';
 import { TAROT_BY_ID, FORTUNE_META, TarotCardData, cardNameOf } from '@/constants/tarot';
 import { chatStream, getAIConfig, getDeliberateAIConfig } from '@/utils/aiClient';
+import { forOthers } from '@/utils/healthBorn';
 import { fallbackConfig, requestHead, type AIRequestData, type StreamOpts } from '@/utils/tarotAI';
 
 const ATTRIBUTE_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
@@ -108,7 +109,8 @@ export function buildFateGlimpseRequest(params: {
     return `第${i + 1}天 ${d.date}（${WEEKDAYS[dt.getDay()]}，${rel(dt)}）：${card ? cardLine(card, d.orientation) : d.cardId}${fortune ? `；当日运势：${fortune}` : ''}；当日加成属性：${attrNames[d.attribute] ?? d.attribute}`;
   }).join('\n');
 
-  const actLines = recentActivities.slice(0, 28).map(a => {
+  // 手机记的步数、运动不写出来（第 38 批 kk · healthBorn）；哪项在长照全的算
+  const actLines = forOthers(recentActivities).slice(0, 28).map(a => {
     const d = new Date(a.date);
     const touched = ATTRIBUTE_IDS
       .filter(k => (a.pointsAwarded?.[k] ?? 0) > 0)
@@ -146,7 +148,7 @@ export function buildFateGlimpseRequest(params: {
     attrBlock,
     ``,
     `**这七天的足迹**（每行带日期；只可旁敲侧击，不写原文）：`,
-    actLines.length ? actLines.join('\n') : '（这七天没有记录——这件事本身也值得被牌面看见）',
+    actLines.length ? actLines.join('\n') : recentActivities.length ? '（这七天有记录，没有写在这里：不是空白，也别去猜是什么）' : '（这七天没有记录——这件事本身也值得被牌面看见）',
     ``,
     `**远处的愿望**（只作底色，不照抄原文）：`,
     wishBlock,
@@ -225,20 +227,20 @@ export function buildOfflineFateGlimpse(
 
   const summary = [
     `七天前，《${firstCard ? cardNameOf(firstCard) : '起始之牌'}》为这段旅程起了头；到今天，《${lastCard ? cardNameOf(lastCard) : '收束之牌'}》把线收在了此刻。`,
-    reversed >= 4 ? '这一程走得并不轻省，多数时候你是在与惯性角力。' : '大势尚顺，波折只是间奏。',
+    `${days.length} 张里${reversed > 0 ? `有 ${reversed} 张逆位` : '一张逆位都没有'}，${reversed >= 4 ? '这一周不算轻松。' : '大势尚顺，波折只是间奏。'}`,
     `命运在这七天里反复落在「${domName}」上：它既是你被看见的地方，也是下一步的支点。`,
   ].join('');
 
   const outlook = tone === 'bright'
-    ? `接下来三天顺风仍在。已经点着的火别让它熄，趁势把最想推进的那件事再往前推一格；警惕的只有一样——把顺利误认为理所当然。`
+    ? `接下来三天还是顺的，最想推进的那件事，趁现在往前推一格。别因为顺就漏了细节。`
     : tone === 'rough'
       ? `接下来三天宜稳不宜急。把大事拆小，先守住每天一件确定能完成的事；低潮期的推进比顺境更算数，牌面会记得。`
-      : `接下来三天明暗参半：有一件事会给你正反馈，也有一件事考验耐心。分清哪件值得用力，别把力气平均摊薄。`;
+      : `接下来三天有顺有不顺。挑最要紧的一件先做，别的往后放。`;
 
   const advice = [
     `· 顺着「${domName}」再安排一次具体行动，让这周的侧重延续成惯性`,
-    `· 挑一个未完成的愿望，为它写下最小的下一步（十分钟内能做完的那种）`,
-    `· 三天 buff 生效期间，每天至少记录一件事——首次记录会得到命运的馈赠`,
+    `· 挑一个还没完成的愿望，写下十分钟能做完的那一步`,
+    `· buff 生效期间，每日首次记录会得到命运的馈赠`,
   ].join('\n');
 
   return { verdict, summary, outlook, advice };

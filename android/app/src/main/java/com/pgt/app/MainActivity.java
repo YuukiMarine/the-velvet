@@ -20,6 +20,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        dropUsedLink(savedInstanceState != null);
         // 小组件快照通道（PRD_V2.6 §8）。必须在 super.onCreate 之前注册，
         // 否则 Bridge 已经建好了插件表，registerPlugin 不会被采纳。
         registerPlugin(VelvetWidgetPlugin.class);
@@ -33,6 +34,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SystemAudioPlugin.class);
         // 第 38 批 x：逆境试炼的通知栏 / 锁屏倒计时、数离开、严格模式、屏幕常亮
         registerPlugin(VelvetTrialPlugin.class);
+        // 第 38 批 kk：手机自带的计步（默认关，设置页「步数和运动」里开）
+        registerPlugin(VelvetHealthPlugin.class);
         super.onCreate(savedInstanceState);
 
         // 关掉 WebView 缩放（v2.7，用户上报「安卓设置页双指能把整页放大」）。
@@ -46,6 +49,18 @@ public class MainActivity extends BridgeActivity {
         settings.setDisplayZoomControls(false);
 
         setupEdgeToEdge();
+    }
+
+    /**
+     * 月历组件点的那一天（velvet://day/…，第 38 批 hh）只算一次：从「最近任务」回来、界面被系统重建时，
+     * 系统会把当初那个 intent 原样再送一遍，不收掉的话每次回来都会跳到那天。
+     */
+    private void dropUsedLink(boolean rebuilt) {
+        Intent i = getIntent();
+        if (i == null || i.getData() == null || !"velvet".equals(i.getData().getScheme())) return;
+        if (rebuilt || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
+            setIntent(new Intent(this, MainActivity.class).setAction(Intent.ACTION_MAIN));
+        }
     }
 
     /**
@@ -64,6 +79,7 @@ public class MainActivity extends BridgeActivity {
      * 系统栏的高度通过 SystemBars 插件推给网页（网页按 CSS 变量避让，底导下面那条按频道上色 = 三键导航也有实底）；
      * 键盘弹起时把键盘高度做成 WebView 的底外边距（等效以前的 adjustResize，网页里的键盘逻辑不用改），
      * 同时推给网页的 bottom 给 0（键盘盖住了导航栏，再留导航栏那条就是空档）。
+     * 手机横过来时三键在屏幕左边 / 右边：那一侧也做成外边距，左侧栏才不会被三个键盖住（第 39 批）。
      */
     private void setupEdgeToEdge() {
         final Window window = getWindow();
@@ -89,11 +105,14 @@ public class MainActivity extends BridgeActivity {
                 ViewGroup.LayoutParams lp = v.getLayoutParams();
                 if (lp instanceof ViewGroup.MarginLayoutParams) {
                     ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
-                    if (mlp.bottomMargin != imeBottom) {
+                    if (mlp.bottomMargin != imeBottom || mlp.leftMargin != bars.left || mlp.rightMargin != bars.right) {
                         mlp.bottomMargin = imeBottom;
+                        mlp.leftMargin = bars.left;
+                        mlp.rightMargin = bars.right;
                         v.setLayoutParams(mlp);
                     }
                 }
+                SystemBarsPlugin.setSideNav(window, v, bars.left > 0 || bars.right > 0);
                 SystemBarsPlugin.publish(v, bars.top, imeVisible ? 0 : bars.bottom, imeVisible);
                 return WindowInsetsCompat.CONSUMED;
             }

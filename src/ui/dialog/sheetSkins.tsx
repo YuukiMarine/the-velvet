@@ -70,21 +70,29 @@ export const CloseKey = ({ onClose, disabled = false }: { onClose: () => void; d
   </button>
 );
 
-export const SheetHead = ({ skin, title, titleId, side, onClose, busy, closable, center }: {
-  skin: UIChannel; title?: string; titleId: string; side?: ReactNode; onClose: () => void; busy: boolean; closable: boolean; center: boolean;
+/** 弹窗里还有一层时标题左边的返回键：蓝压在条子的蓝头上，黄顶掉那颗星，红是一小块黑纸，自定义是圆片 */
+const BackKey = ({ onBack, disabled }: { onBack: () => void; disabled: boolean }) => (
+  <button type="button" aria-label={t('dialog.back')} data-testid="sheet-back" onClick={onBack} disabled={disabled} className="vs-back">
+    <svg viewBox="0 0 24 24" aria-hidden><path d="M16.5 4 6 12l10.5 8z" /></svg>
+  </button>
+);
+
+export const SheetHead = ({ skin, title, titleId, side, onBack, onClose, busy, closable, center }: {
+  skin: UIChannel; title?: string; titleId: string; side?: ReactNode; onBack?: () => void; onClose: () => void; busy: boolean; closable: boolean; center: boolean;
 }) => {
   // 红：八个字以内用一块块剪下来的字，再长就换成名牌（不然要叠成三四行）
   const n = Array.from(title ?? '').length, tiles = n <= 8;
   // 一块字占 1.2 倍字号加 3px 缝；窄屏上整行放不下就把字号收小，不折行
-  const room = Math.min(window.innerWidth, 448) - (center ? 32 : 0) - 84;
+  const room = Math.min(window.innerWidth, 448) - (center ? 32 : 0) - (onBack ? 132 : 84);
   const tile = Math.min(side || n > 7 ? 28 : n > 5 ? 32 : 40, side ? 28 : Math.floor((room / Math.max(1, n) - 3) / 1.2));
   const end = (side || closable) && <>{side}{closable && <CloseKey onClose={onClose} disabled={busy} />}</>;
   if (!title && !end) return null;
   return (
-    <div className={`vs-head ${side ? 'vs-head-side' : ''} ${title ? '' : 'vs-head-bare'}`}>
+    <div className={`vs-head ${side ? 'vs-head-side' : ''} ${onBack ? 'vs-head-back' : ''} ${title ? '' : 'vs-head-bare'}`}>
+      {onBack && <BackKey onBack={onBack} disabled={busy} />}
       {title ? (
         <h2 id={titleId} className="vs-title">
-          {skin === 'p4' && <P4Sparkle size={16} color="var(--vs4-star, #fff200)" className="shrink-0" />}
+          {skin === 'p4' && !onBack && <P4Sparkle size={16} color="var(--vs4-star, #fff200)" className="shrink-0" />}
           {skin !== 'p5' ? <span>{title}</span> : tiles ? <><span className="sr-only">{title}</span><P5CollageTitle text={title} size={tile} star={!side && n < 5} /></> : <span className="vs5-plate"><span><Plate text={title} /></span></span>}
         </h2>
       ) : <span />}

@@ -23,6 +23,7 @@
  */
 import { useAppStore } from '@/store';
 import type { Wish } from '@/types';
+import { isHealthBorn } from '@/utils/healthBorn';
 
 /**
  * 「读取」侧：把在途愿望与它们的距离喂进黑猫的动态上下文（§8「Agent 也能够读取…」）。
@@ -41,7 +42,8 @@ export function buildWishContextLine(): string {
     const ring = s.getWishRing(w.id);
     const steps = ring.total > 0 ? `，子任务 ${ring.done}/${ring.total}` : '';
     const dist = ring.evaluated ? `${ring.pct}%` : '未评估';
-    return `· ${w.title} — ${dist}（挂了 ${ring.times} 条记录${steps}）`;
+    const unseen = s.activities.filter(a => a.wishId === w.id && isHealthBorn(a)).length; // 手机记的步数、运动不数（第 38 批 kk）
+    return `· ${w.title} — ${dist}（挂了 ${ring.times - unseen} 条记录${steps}）`;
   });
   return [
     '【愿望与距离】',

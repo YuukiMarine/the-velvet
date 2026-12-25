@@ -1,5 +1,5 @@
 /**
- * 通知提醒：每日提醒（总开关 + 今天的轨道）、时段、还会提醒你、送达保障（安卓）、截止日进日历。状态与动作在 useNotificationSettings。
+ * 通知提醒：每日提醒（总开关 + 今天的轨道）、时段、还会提醒你、提醒能不能准时到（安卓）、截止日进日历。状态与动作在 useNotificationSettings。
  * 每个时段按游戏里的时间段打英文签（MORNING / AFTER SCHOOL / EVENING…，蓝频道 0 点那一小时是 DARK HOUR）。
  */
 import type { CSSProperties } from 'react';
@@ -9,9 +9,11 @@ import { useUiChannel } from '@/ui/useUiChannel';
 import type { UIChannel } from '@/ui/channel';
 import type { NotifContentType, NotifSlot } from '@/types';
 import { copyText, copyTable } from '@/i18n/core';
-import { Btn, Card, Chip, ChipRow, Glyph, Input, Note, Row, Say, Toggle, type GlyphName } from '../kit';
+import { Btn, Card, Chip, ChipRow, Glyph, Input, Note, Row, Toggle, type GlyphName } from '../kit';
 import { DayTrack, minutesOf } from '../dayTrack';
-import { DeliveryCard } from './DeliveryCard';
+import { SETTING_INFO } from '@/components/settings/settingInfo';
+import ReminderCard from '@/components/reminders/ReminderCard';
+import { useReminders } from '@/components/reminders/useReminders';
 import { DEFAULT_NOTIF_SLOTS } from '@/store';
 
 const CONTENT_GLYPH: Record<NotifContentType, GlyphName> = {
@@ -57,29 +59,32 @@ export const NotificationsSection = () => {
   const n = useNotificationSettings(), { settings, updateSettings, enabled, slots } = n;
   const calendar = useCalendarCapabilities().calendar;
   const clock = new Date(), live = slots.filter((s) => s.enabled);
+  // 提醒能不能准时到（只有安卓）：有事要办顶在最前面，都好了排在后面
+  const r = useReminders(enabled, n.requestPermission);
+  const reach = (at: typeof r.place, index: number) => r.st && r.place === at && <Card index={index}><ReminderCard r={r} /></Card>;
   return (
     <>
+      {reach('top', 0)}
       <Card title="每日提醒" index={0}>
-        <Row id="notificationsEnabled" label="每日提醒" desc="在你选的时段提醒抽塔罗、没做完的待办、逆流预警等；文案在手机上生成，不经服务器"
+        <Row id="notificationsEnabled" label="每日提醒" info={SETTING_INFO.notificationsEnabled}
           control={<Toggle checked={enabled} onChange={(v) => void n.handleMasterToggle(v)} aria-label="每日提醒总开关" />}>
-          {(!n.supported || (enabled && n.perm !== 'granted')) && (n.supported
-            ? <Note tone="warn" action={<Btn small tone="soft" onClick={() => void n.requestPermission()}>去授权</Btn>}>通知权限没给，提醒送不到。</Note>
-            : <Note>网页版收不到本地通知。可以先在这里配好时段和内容，装上 Android / iOS 客户端后就生效。</Note>)}
+          {(!n.supported || (enabled && n.perm !== 'granted' && r.verdict?.next !== 'notifications')) && (n.supported
+            ? <Note tone="warn" action={<Btn small tone="soft" onClick={() => void n.requestPermission()}>去授权</Btn>}>通知权限未授予，提醒不会送达。</Note>
+            : <Note>本地通知在 Android / iOS 客户端送达（网页版没有这个能力）。你仍可在此预先配置时段与内容，装上客户端后即生效。</Note>)}
         </Row>
-        {enabled
-          ? (
-            <Row id="notifTimeline" label="今天的提醒" desc={live.length ? `${live.length} 个时段开着` : '还没有开着的时段'}>
-              <DayTrack ariaLabel={`今天的提醒：${live.map((s) => s.time).join('、') || '没有'}`} now={clock.getHours() * 60 + clock.getMinutes()} marks={slots.map((s) => ({ id: s.id, time: s.time, on: s.enabled, label: s.label }))} />
-            </Row>
-          )
-          : <Row><Say>打开后可以设几个时段，每个时段挑要提醒的内容。</Say></Row>}
+        {enabled && (
+          <Row id="notifTimeline" label="今天的提醒" desc={live.length ? `${live.length} 个时段开着` : '还没有开着的时段'}>
+            <DayTrack ariaLabel={`今天的提醒：${live.map((s) => s.time).join('、') || '没有'}`} now={clock.getHours() * 60 + clock.getMinutes()} marks={slots.map((s) => ({ id: s.id, time: s.time, on: s.enabled, label: s.label }))} />
+          </Row>
+        )}
       </Card>
+      {reach('next', 1)}
 
       {enabled && (
         <Card title="时段" meta={`${slots.length} 个`} index={1}>
           <Row id="notifSlots">
             <div className="cg-slots">
-              {slots.length === 0 && <Note>还没有提醒时段，点下面添加一个。</Note>}
+              {slots.length === 0 && <Note>还没有提醒时段，点下方添加一个。</Note>}
               {slots.map((slot, i) => <SlotCard key={slot.id} slot={slot} index={i} onPatch={(patch) => n.updateSlot(slot.id, patch)} onToggleContent={(c) => n.toggleContent(slot, c)} onRemove={() => n.removeSlot(slot.id)} />)}
               <Btn tone={slots.length ? 'soft' : 'primary'} onClick={n.addSlot}>添加提醒时段</Btn>
               {n.supported && n.perm === 'granted' && <Btn tone="soft" onClick={() => void n.handleTest()} ariaLabel="发送一条测试通知">{n.testSent ? '已发送，请查看通知栏' : '发送一条测试通知'}</Btn>}
@@ -90,21 +95,20 @@ export const NotificationsSection = () => {
 
       {enabled && (
         <Card title="还会提醒你" index={2}>
-          <Row id="notifAIVoice" label="让助手来写提醒文案" desc="每天用当前人格的口吻写一套推送文案（走助手档模型，一天一次）；没配 AI 或失败时用内置文案"
+          <Row id="notifAIVoice" label="让助手来写提醒文案" info={SETTING_INFO.notifAIVoice}
             control={<Toggle checked={!!settings.notifAIVoice} onChange={(v) => updateSettings({ notifAIVoice: v })} aria-label="让助手来写提醒文案" />} />
-          <Row id="navigatorPushNotif" label="助手会主动找你" desc="每天最多一条：约好的事过后问一句结果、纪念日、好几天没见时说一次想念。夜里 22:30～08:30 不发"
+          <Row id="navigatorPushNotif" label="助手会主动找你" info={SETTING_INFO.navigatorPushNotif}
             control={<Toggle checked={settings.navigatorPushEnabled !== false} onChange={(v) => updateSettings({ navigatorPushEnabled: v })} aria-label="助手会主动找你" />} />
-          <Row id="aiJobDoneNotify" label="AI 写完了提醒你" desc="塔罗解读、成长总结、区层显形在后台写完时，你不在 App 里就提醒一条，每个任务只提醒一次"
+          <Row id="aiJobDoneNotify" label="AI 写完了提醒你" info={SETTING_INFO.aiJobDoneNotify}
             control={<Toggle checked={settings.aiJobDoneNotify !== false} onChange={(v) => updateSettings({ aiJobDoneNotify: v })} aria-label="AI 写完了提醒你" />} />
         </Card>
       )}
 
-      <DeliveryCard index={3} remindersOn={enabled} />
+      {reach('end', 3)}
 
       {calendar && (
         <Card title="任务截止" index={4}>
-          <Row id="todoAutoCalendar" attrs={{ 'data-testid': 'auto-calendar' }} label="保存带截止日的任务后自动加到日历"
-            desc="任务页保存、或助手的任务卡确认后，直接拉起手机日历的新建页（都填好了，你点保存就行）。关着也能在长按菜单里手动加"
+          <Row id="todoAutoCalendar" attrs={{ 'data-testid': 'auto-calendar' }} label="保存带截止日的任务后自动加到日历" info={SETTING_INFO.todoAutoCalendar}
             control={<Toggle checked={!!settings.todoAutoCalendar} onChange={(v) => updateSettings({ todoAutoCalendar: v })} aria-label="保存带截止日的任务后自动加到日历" />} />
         </Card>
       )}

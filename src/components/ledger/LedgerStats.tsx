@@ -111,7 +111,7 @@ export function LedgerStats() {
     <div className="lk lk-stage space-y-3.5">
       <div className="lk-mbar">
         <LkTurn way={-1} label="上一期" onTap={() => setAnchor(prevP.start)} />
-        <div className="mid"><b className="lk-tn">{period.label}</b>{s.refunded > 0 && <span className="lk-tn">已冲掉退款 / 报销 {$}{fmtMoney(s.refunded)}</span>}</div>
+        <div className="mid"><b className="lk-tn">{period.label}</b>{s.refunded > 0 && <span className="lk-tn">支出里已冲掉退款 / 报销 {$}{fmtMoney(s.refunded)}</span>}</div>
         <LkTurn way={1} label="下一期" disabled={period.start >= current.start} onTap={() => setAnchor(nextPeriod(rules, period).start)} />
       </div>
 
@@ -132,7 +132,7 @@ export function LedgerStats() {
           </div>
           {savingsGoal != null && savingsGoal > 0 && (
             <div className="lk-li">
-              <LkIc name="pig" tone="in" /><span className="mid"><span className="t1">省钱挑战</span><span className="t2">这一期想省下的</span></span><b className="am lk-tn">{$}{fmtMoney(savingsGoal)}</b>
+              <LkIc name="pig" tone="in" /><span className="mid"><span className="t1">省钱挑战 · 想省</span></span><b className="am lk-tn">{$}{fmtMoney(savingsGoal)}</b>
             </div>
           )}
         </LkGroup>
@@ -195,7 +195,7 @@ export function LedgerStats() {
         </LkGroup>
       )}
 
-      {hasAny && <p className="lk-fine px-1">转账、还款、对账都不算收支。</p>}
+      {hasAny && <p className="lk-fine px-1">转账、还款不算收支。</p>}
 
       <SettleSheet isOpen={settleOpen} onClose={() => setSettleOpen(false)} />
     </div>

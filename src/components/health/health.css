@@ -1,0 +1,58 @@
+/* 步数和运动（第 38 批 kk）：首页「手机记到的」那张卡、设置里「今天走了几步」那一块。颜色走 .lk 的变量表，形状按皮肤换 */
+
+/* ── 首页的卡 ── */
+.hh-card { position: relative; }
+.hh { display: flex; flex-direction: column; }
+.hh-fold { overflow: hidden; }
+.hh-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 71px; padding: 13px 0; }
+.hh-fold + .hh-fold > .hh-row::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--lk-line); }
+.hh-ic { --bg: var(--lk-tint); --r: 13px; --c: var(--lk-c-tile); display: grid; place-items: center; flex: none; width: 42px; height: 42px; color: var(--lk-tint-ink); }
+.hh-tx { display: block; flex: 1 1 0; min-width: 0; padding: 0; text-align: left; }
+.hh-tx > b, .hh-tx > i { display: block; font-style: normal; }
+.hh-tx > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; font-weight: 900; line-height: 1.3; color: var(--lk-ink); }
+.hh-tx > b > u { margin: 0 3px; text-decoration: none; font-size: 21px; font-weight: 900; line-height: 1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+/* 放不下就折行，几点整个儿挪到下一行，不能被截掉 */
+.hh-tx > i { word-wrap: break-word; margin-top: 3px; font-size: 12.5px; font-weight: 600; line-height: 1.4; color: var(--lk-sub); }
+.hh-tx > i > em { word-break: keep-all; font-style: normal; font-weight: 900; color: var(--lk-accent); }
+.hh-x { display: grid; place-items: center; flex: none; width: 30px; height: 44px; margin: 0 -8px 0 -4px; color: var(--lk-mute); }
+.hh-row.done .hh-ic { --bg: var(--lk-accent); color: var(--lk-on); }
+/* 「记下」淡一档：这是顺带问一句，别抢过「今日任务」 */
+.hh-row .lk-btn.xs { flex: none; height: 36px; min-width: 62px; padding: 0 14px; }
+.hh-row .lk-btn.xs.pri { --bg: var(--lk-tint); --ln: var(--lk-tint); color: var(--lk-tint-ink); }
+
+/* 蓝 / 粉：斜切 */
+:root[data-ui-channel="p3"] .hh-ic { --r: 0; width: 46px; }
+:root[data-ui-channel="p3"] .hh-tx > b > u { font-style: italic; }
+:root[data-ui-channel="p3"] .hh-row .lk-btn.pri:not(:disabled)::after { background: var(--bg); }
+/* 黄 */
+:root[data-ui-channel="p4"] .hh-ic { --r: 50%; }
+:root[data-ui-channel="p4"]:not(.dark) .hh-ic { --bg: #131313; color: #ffd900; }
+:root[data-ui-channel="p4"] .hh-tx > b > u { font-family: var(--p4-display-font, serif); font-size: 22px; }
+:root[data-ui-channel="p4"]:not(.dark) .hh-tx > i > em { color: #1d4fc4; }
+:root[data-ui-channel="p4"]:not(.dark) .hh-row .lk-btn.xs.pri { --bg: #ffd900; --sh: 0 3px 0 #d6b300; color: #131313; }
+/* 红 */
+:root[data-ui-channel="p5"] .hh-ic { --r: 0; --bg: #050505; --c: polygon(0 3px, 100% 0, calc(100% - 3px) 100%, 4px calc(100% - 2px)); color: #f8f8f6; }
+:root[data-ui-channel="p5"] .hh-tx > b, :root[data-ui-channel="p5"] .hh-tx > b > u { font-family: var(--lk-font-num); }
+:root[data-ui-channel="p5"] .hh-fold + .hh-fold > .hh-row::before { height: 2px; }
+:root[data-ui-channel="p5"] .hh-row .lk-btn.xs.pri { --bg: #c00008; --ln: #050505; color: #fff; }
+/* 窄屏：先收紧；再窄就不画图标，「昨天走了 9,214 步」一个字都不能少 */
+@media (max-width: 379px) {
+  .hh-row { gap: 9px; }
+  :root .hh-row .hh-ic { width: 38px; height: 38px; }
+  :root .hh-tx > b > u { font-size: 19px; }
+  .hh-row .lk-btn.xs { min-width: 54px; padding: 0 10px; }
+}
+@media (max-width: 351px) { .hh-row .hh-ic { display: none; } }
+
+/* ── 设置：今天到现在（颜色走设置页的 --cg-*） ── */
+.hs-now { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--hs-min, 144px), 1fr)); gap: 10px; } .cg3 .hs-now { --hs-min: 162px; }
+.hs-one { position: relative; isolation: isolate; display: flex; align-items: center; gap: 11px; min-width: 0; padding: 10px 16px 11px; } .hs-one > svg { flex: none; }
+.hs-one > span { min-width: 0; } .hs-one b { display: block; font-size: 25px; line-height: 1.05; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; } .hs-one b > u { margin-left: 4px; font-size: 13px; font-family: "Velvet Sans SC", sans-serif; font-style: normal; font-weight: 800; text-decoration: none; }
+.hs-one small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.4; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
+.hs-foot { display: grid; gap: 7px; } .hs-foot a { margin-left: 4px; white-space: nowrap; }
+.cg3 .hs-one { gap: 8px; padding: 10px 14px 11px; background: var(--cg-cap); color: var(--cg-text); clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); } .cg3 .hs-one b { font: 400 italic 27px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; color: var(--cg-face); } .cg3 .hs-one small { color: var(--cg-soft); }
+.cg5 .hs-one { color: var(--cg-ink); } .cg5 .hs-one::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--cg-face); clip-path: polygon(0 4px, 100% 0, calc(100% - 5px) 100%, 5px calc(100% - 3px)); } .cg5 .hs-one b { font: 400 28px/1 "Velvet Red Slab", "Velvet Heavy SC", sans-serif; }
+.cg4 .hs-one { border-radius: 16px; background: linear-gradient(118deg, var(--cg-dark2) 46%, var(--cg-dark) 46.500%); color: var(--cg-lemon); } .cg4 .hs-one b { font: 700 27px/1.05 var(--p4-display-font, serif); } .cg4 .hs-one small { color: var(--cg-on2); }
+.cg0 .hs-one { border-radius: 14px; background: rgb(var(--color-primary-rgb) / .1); color: var(--color-primary); } .cg0 .hs-one b { color: var(--cg-ink); font-weight: 800; } .cg0 .hs-one small { color: var(--cg-soft); font-weight: 500; }
+/* 步数那个加减钮：数字垫一块底，光标条压过来也看得清 */
+.hs-goal { display: grid; justify-items: center; padding: 2px 8px; } .cg3 .hs-goal { border-radius: 22px; background: var(--cg-cap); } .cg5 .hs-goal { padding: 4px 8px; background: var(--cg-face); clip-path: polygon(4px 1px, 100% 0, calc(100% - 2px) 100%, 0 calc(100% - 1px)); } .cg4 .hs-goal { border-radius: 99px; background: var(--cg-cream); } .cg0 .hs-goal { padding: 0; }

@@ -366,7 +366,7 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
               items={d.steps.map((text, i) => ({ key: i, text }))}
               onText={(i, v) => patch({ steps: d.steps.map((x, j) => (j === i ? v : x)) })}
               onRemove={(i) => patch({ steps: d.steps.filter((_, j) => j !== i) })}
-              placeholder="一个够得着的小步…"
+              placeholder="这一步做什么…"
             />
             <AddLine label="再加一步" placeholder="再加一步…" ok="加上" onAdd={(text) => patch({ steps: [...d.steps, text] })} />
           </Field>

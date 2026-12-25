@@ -14,6 +14,7 @@
 import { useAppStore, toLocalDateKey } from '@/store';
 import { TAROT_BY_ID, cardNameOf } from '@/constants/tarot';
 import { freshUnreadSummary } from '@/utils/reportNotice';
+import { forAI } from '@/utils/healthBorn';
 
 export type Stance = 'vent' | 'chat' | 'ask' | 'report' | 'bye';
 export type Energy = 'low' | 'normal' | 'high';
@@ -49,7 +50,7 @@ const write = (l: Ledger) => {
 
 /** 今天还没完成、也还没主动提过的待办 */
 function unmentionedDueTodos(ledger: Ledger) {
-  const s = useAppStore.getState();
+  const s = forAI(useAppStore.getState());
   const mentioned = new Set(ledger.todoIds);
   return s.getDueTodosToday().filter(t => !s.getTodayTodoProgress(t.id).isComplete && !mentioned.has(t.id));
 }

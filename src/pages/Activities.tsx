@@ -2,7 +2,7 @@
  * 「行动 · 记录」：总结入口、搜索、月历、按月日排开的记录。页头和切换由宿主 Actions.tsx 管，这里只画内容。
  * 月历、列表、筛选、记一笔的表单都在 components/records/ 里，这个文件只把它们接到一起。
  */
-import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { ActionSheet } from '@/components/ActionSheet';
 import type { ActionSheetAction } from '@/components/ActionSheet';
@@ -33,6 +33,8 @@ import { useCloudSocialStore } from '@/store/cloudSocial';
 import type { Activity, AttributeId } from '@/types';
 import { loadActivityImageIndex } from '@/utils/activityImages';
 import { triggerNavFeedback } from '@/utils/feedback';
+import type { HealthHint } from '@/utils/health';
+import { useHealthDraft } from '@/utils/healthDraft';
 import { canShareActivity } from '@/utils/orgLogic';
 import { consumeOpenSummaryRequest, useSummaryOpenRequest } from '@/utils/reportNotice';
 import { isSummaryJobRunning, useSummaryJobs } from '@/utils/summaryJobs';
@@ -61,7 +63,9 @@ export const ActivitiesView = () => {
 
   // ── 成长总结。别处（助手的「看总结」、点通知）要求打开某一份时，也从这里直达 ──
   const [summary, setSummary] = useState(false), [summaryId, setSummaryId] = useState<string | undefined>(undefined);
-  const request = useSummaryOpenRequest((s) => s.request), job = useSummaryJobs((s) => s.job), writing = isSummaryJobRunning(job), { dot, period } = useSummaryReminder();
+  const request = useSummaryOpenRequest((s) => s.request), { dot, period } = useSummaryReminder();
+  // 只取「在写 / 有草稿」：整份任务每写一个字都在变，跟着它走的话整页一个字重画一遍，记录多了写信就卡
+  const writing = useSummaryJobs((s) => isSummaryJobRunning(s.job)), drafted = useSummaryJobs((s) => s.job?.status === 'done');
   useEffect(() => {
     const r = request && consumeOpenSummaryRequest();
     if (r) { setSummaryId(r.summaryId); setSummary(true); }
@@ -71,6 +75,14 @@ export const ActivitiesView = () => {
   const [showCal, setShowCal] = useState(() => { try { return localStorage.getItem(CAL_KEY) !== '0'; } catch { return true; } });
   const toggleCal = () => { const on = !showCal; setShowCal(on); try { localStorage.setItem(CAL_KEY, on ? '1' : '0'); } catch { /* 记不住就只管这一次 */ } };
   const [day, setDay] = useState<string | null>(null);
+  // 桌面「月历」组件上点了某一天：月历收着也打开这一次（不改「平时开不开」的记忆），选中那天
+  const wanted = useAppStore((s) => s.activitiesCalendarDay), calBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!wanted) return;
+    setShowCal(true); setDay(wanted);
+    const id = window.setTimeout(() => { calBox.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); useAppStore.getState().setActivitiesCalendarDay(null); }, 420);
+    return () => window.clearTimeout(id);
+  }, [wanted]);
   const dueTasks = useMemo<DueTask[]>(() => todos.filter((x) => x.deadline && x.isActive && !x.archivedAt).map((x) => ({ id: x.id, title: x.title, deadline: x.deadline!, deadlineTime: x.deadlineTime })), [todos]);
 
   const [filter, setFilter] = useState<RecordFilter>(NO_FILTER), [filterOpen, setFilterOpen] = useState(false), live = useDeferredValue(filter);
@@ -87,6 +99,9 @@ export const ActivitiesView = () => {
   const today = toLocalDateKey(), since = new Date(); since.setDate(since.getDate() - 7);
   const past = showCal && day && day < today && day >= toLocalDateKey(since) ? day : null;
   const write = (on: string | null) => { triggerNavFeedback(); setBackdate(on); setWritingNew(true); };
+  // 首页「手机记到的」点了字：带着那一句来改
+  const draft = useHealthDraft((s) => s.hint), [phone, setPhone] = useState<HealthHint | null>(null);
+  useEffect(() => { if (draft) { useHealthDraft.setState({ hint: null }); setPhone(draft); setBackdate(null); setWritingNew(true); } }, [draft]);
 
   // ── 点一条开的菜单、删除、照片、分享 ──
   const [menuId, setMenuId] = useState<string | null>(null), [removeId, setRemoveId] = useState<string | null>(null), [imagesId, setImagesId] = useState<string | null>(null);
@@ -131,7 +146,7 @@ export const ActivitiesView = () => {
       {/* p5-body-sans：红频道里这几颗选项按钮和月历的字走黑体正文（用户口径） */}
       <div className="p5-body-sans space-y-2.5">
         <QuestEntries tight>
-          <QuestEntry wide busy={writing} dot={dot && !writing} icon={<ReportIcon className="h-5 w-5" />} label={t(writing ? 'record.summary.busy' : job?.status === 'done' ? 'record.summary.draft' : 'record.summary')} onTap={() => setSummary(true)} />
+          <QuestEntry wide busy={writing} dot={dot && !writing} icon={<ReportIcon className="h-5 w-5" />} label={t(writing ? 'record.summary.busy' : drafted ? 'record.summary.draft' : 'record.summary')} onTap={() => setSummary(true)} />
           <QuestEntry tight on={showCal} icon={<CalendarIcon className="h-5 w-5" />} label={t('record.cal')} onTap={toggleCal} />
           <QuestEntry tight on={filterCount(filter) > 0} count={filterCount(filter)} icon={<FilterIcon className="h-5 w-5" />} label={t('record.filter')} onTap={() => setFilterOpen(true)} />
         </QuestEntries>
@@ -143,19 +158,19 @@ export const ActivitiesView = () => {
         {chips.length > 0 && (
           <div className="rc-chips">
             {chips.map((c) => <button key={c.key} type="button" className="vf-chip vf-sm" aria-pressed aria-label={`不再按「${c.label}」筛选`} onClick={c.off}>{c.label}<CrossIcon /></button>)}
-            <button type="button" className="vf-alt vf-sm" onClick={reset}>全部清除</button>
+            <button type="button" className="vf-alt vf-sm" onClick={reset}>清除全部</button>
           </div>
         )}
       </div>
 
-      {showCal && <div className="p5-body-sans mc-wrap"><MonthCal activities={activities} deadlines={dueTasks} selected={day} onSelect={setDay}>{dayList}</MonthCal></div>}
+      {showCal && <div ref={calBox} className="p5-body-sans mc-wrap scroll-mt-4"><MonthCal activities={activities} deadlines={dueTasks} selected={day} onSelect={setDay}>{dayList}</MonthCal></div>}
 
       <RecordList list={shown} all={activities} filtering={isFiltering(live)} onMenu={setMenuId} onImage={(id, index) => setLight({ id, index })} onReset={reset} onAdd={() => write(null)} />
 
       <AddFab label={past ? '补录历史记录' : '添加记录'} word={t(past ? 'record.back' : 'record.word')} mark={past ? t('record.back.mark') : undefined} onTap={() => write(past)} />
 
       <FilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} value={filter} onChange={setFilter} found={shown.length} years={years} months={months} />
-      <RecordSheet open={writingNew} backdate={backdate} onClose={() => setWritingNew(false)} onSaved={(r) => { setWritingNew(false); setSaved(r); setModalBlocker(true); setCheer(true); }} />
+      <RecordSheet open={writingNew} backdate={backdate} phone={phone} onClose={() => { setWritingNew(false); setPhone(null); }} onSaved={(r) => { setWritingNew(false); setPhone(null); setSaved(r); setModalBlocker(true); setCheer(true); }} />
       <SaveSuccessModal isOpen={cheer} onClose={() => { setCheer(false); setModalBlocker(false); }} description={saved?.description ?? ''} pointsAwarded={saved?.points ?? {}} unlockHint={saved?.hint ?? { achievements: 0, skills: 0 }} important={saved?.important ?? false} />
 
       {light && <LightboxFor id={light.id} index={light.index} onIndex={(index) => setLight((l) => l && { ...l, index })} onClose={() => setLight(null)} />}
@@ -164,7 +179,7 @@ export const ActivitiesView = () => {
       {shareUsed && <Suspense fallback={null}><ShareToOrgSheet activity={find(shareId) ?? null} onClose={() => setShareId(null)} /></Suspense>}
       <ConfirmDialog
         isOpen={!!target} tone="danger" title="确认删除这条记录？" onConfirm={() => setRemoveId(null)} onCancel={() => setRemoveId(null)}
-        description={target ? `「${clip(target.description, 40)}」\n「删除并回档」会同时收回这条记录获得的点数；「仅删除条目」只移除记录本身。` : undefined}
+        description={target ? `「${clip(target.description, 40)}」\n「删除并回档」会${target.category === 'countercurrent' ? '把扣掉的点数还回来' : '同时收回这条记录获得的点数'}；「仅删除条目」只移除记录本身。` : undefined}
         actions={[
           { label: '取消', tone: 'cancel', onClick: () => setRemoveId(null) },
           { label: '仅删除条目', onClick: () => remove(deleteActivityRecordOnly) },

@@ -16,6 +16,7 @@ import { Field, SheetActions } from '@/ui/dialog/parts';
 import { Waiting } from './ConfidantCreateModal';
 import { Lead, Notice } from './PactModals';
 import { copyFill } from '@/i18n/source';
+import { forOthers } from '@/utils/healthBorn';
 
 type Stage = 'celebrate' | 'input' | 'thinking' | 'preview' | 'done' | 'error';
 
@@ -69,7 +70,7 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, from, 
       });
     }
     // 另外补充一些"记录"里用户明确关联到 Ta 的条目（category=confidant）作为外部线索
-    const related = activities
+    const related = forOthers(activities) // 手机记的不给出去（第 38 批 kk）
       .filter(a => a.confidantId === confidant.id)
       .slice(0, 10);
     for (const a of related) {
@@ -169,7 +170,8 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, from, 
           {/* ── 星移输入阶段 ─────────────────────── */}
           {stage === 'input' && (
             <>
-              <Field label="你觉得你们的关系发生了什么变化？（可不填）" hint={`${changeNote.length} / 300 · 落墨会用掉 1 次星移`}>
+              <p className="text-[13px] leading-relaxed opacity-85">星移可以以当前的相处状态，为这段关系重新撰写描述、解读与未来；若关系发生质变（上一阶段 vs 现在），很值得用一次。</p>
+              <Field label="你觉得你们的关系发生了什么变化？（可不填）" hint={`${changeNote.length} / 300`}>
                 <textarea
                   value={changeNote}
                   onChange={(e) => setChangeNote(e.target.value)}
@@ -180,7 +182,7 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, from, 
                 />
               </Field>
               {recentActs.length > 0 && (
-                <Field label={`一同纳入推演的 ${recentActs.length} 条记录`} group>
+                <Field label={`${recentActs.length} 条与 Ta 相关的记录（一同纳入星象推演）`} group>
                   <div className="vf-group max-h-40 space-y-2 overflow-y-auto">
                     {recentActs.map((a, i) => (
                       <p key={i} className="text-xs leading-relaxed text-gray-700 dark:text-gray-200">

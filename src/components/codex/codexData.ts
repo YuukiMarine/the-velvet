@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db';
 import { MAJOR_ARCANA } from '@/constants/tarot';
 import { toLocalDateKey } from '@/store';
-import { seasonMarksOfYear, seasonPagesOf, type SeasonMark, type SeasonPage } from '@/utils/calendar';
+import { seasonBookYears, seasonMarksOfYear, seasonPagesOf, type SeasonMark, type SeasonPage } from '@/utils/calendar';
 import type { SeasonStamp, TarotOrientation } from '@/types';
 
 /**
@@ -72,12 +72,10 @@ export function useSeasonCollection(): SeasonCollection {
   return useMemo(() => {
     const list = stamps ?? [];
     const byId = new Map(list.map((s) => [s.id, s]));
-    const thisYear = new Date().getFullYear();
-    const years = Array.from(new Set([thisYear, ...list.map((s) => s.year)])).sort((a, b) => b - a);
     const decorate = (m: SeasonMark): CollectedMark => ({ ...m, collected: byId.has(m.key), collectedAt: byId.get(m.key)?.collectedAt });
     return {
       stamps: list,
-      years,
+      years: seasonBookYears(toLocalDateKey(new Date()), list.map((s) => s.year)),
       marksOf: (year: number) => seasonMarksOfYear(year).map(decorate),
       pagesOf: (year: number) => seasonPagesOf(year).map((p) => ({ ...p, marks: p.marks.map(decorate) })),
       extras: list.filter((s) => s.kind === 'moon' || s.kind === 'quest' || s.kind === 'raid').sort((a, b) => (a.date < b.date ? 1 : -1)),

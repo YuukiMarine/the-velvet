@@ -27,7 +27,8 @@ import { AttributeId, PersonaSkill, MobSpec } from '@/types';
 import { triggerLightHaptic, playSound } from '@/utils/feedback';
 import { SKILL_EFFECT_MAP } from '@/constants';
 import { useBoldness } from '@/utils/boldness';
-import { BattleEngine, PlayerActionInput, FxEvent, TurnResult, type BorrowedSetup } from '@/battle/engine';
+import { BattleEngine, PlayerActionInput, FxEvent, TurnResult, type BorrowedSetup, type FoeHp } from '@/battle/engine';
+import { battleFeatsOf, withFeats } from '@/battle/feats';
 import { BORROW_BATTLES_PER_WEEK, borrowNow, borrowedSkillCost } from '@/utils/orgBorrow';
 import { borrowMultNow, markBorrowBattle } from '@/services/borrowMask';
 import { QTE_FALLBACK_MULT, healAmount, BASIC_ATTACK_POWER, maskBondTier, FATE_GLIMPSE_ADD } from '@/battle/numbers';
@@ -87,6 +88,8 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
   const fxBatchRef = useRef<FxEvent[]>([]);
   const firedFxRef = useRef<Set<number>>(new Set());
   const pendingOutcomeRef = useRef<'ongoing' | 'victory' | 'defeat'>('ongoing');
+  /** 正在结算 / 播叙事的同步锁：isAnimating 要等重渲染才生效，手快连点两下时第二下看到的还是旧值，会把引擎多推一回合 */
+  const busyRef = useRef(false);
   const actionsTakenRef = useRef(0);
   /** 第 8 轮：这一场已经把「借来的面具」记进本周场数了 */
   const borrowCountedRef = useRef(false);
@@ -105,6 +108,11 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
   const [playerDamageNums, setPlayerDamageNums] = useState<Array<{ id: number; value: number; isCrit: boolean }>>([]);
   const damageIdRef = useRef(0);
   const [displayPlayerHp, setDisplayPlayerHp] = useState<number | null>(null);
+  /**
+   * 血条上显示的对手血量：叙事播到哪一下就掉到哪一下。引擎是一次算完整回合的，直接拿结果去画，
+   * 一开口血条就见底，后面还在念「它发动了攻击」——看着就是「血到 0 了却打不死」。null = 直接看引擎。
+   */
+  const [displayFoe, setDisplayFoe] = useState<FoeHp | null>(null);
   const [hpBarFlash, setHpBarFlash] = useState(false);
   const [shadowAttackAnim, setShadowAttackAnim] = useState(false);
   // 变身闪屏：变成第几形态（2 / 3）；false = 不闪
@@ -140,7 +148,8 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
   /** 开场 / 收尾 / 拔河这几段不许撤退 */
   const noRetreat = phase === 'battle_start' || showBattleFinishAnim || qteOpen;
   // 返回键 / ESC：翻着技能或支援时先回指令盘；再按才是撤退（确认窗开着时归它自己管，再按一次就是「继续战斗」）
-  const { ref } = useDialogBase(shown, () => { if (phase === 'waiting' && panel !== 'command') setPanel('command'); else if (!noRetreat) setShowRetreatConfirm(true); });
+  const leaveRef = useRef<() => void>(() => {});
+  const { ref } = useDialogBase(shown, () => { if (phase === 'waiting' && panel !== 'command') setPanel('command'); else leaveRef.current(); });
 
   // 登塔统计回写（回顾用）：任何一场战斗收尾时调用一次
   const recordTowerStats = useCallback(() => {
@@ -153,17 +162,12 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
     });
   }, [stratum, towerRecordBattleStats]);
 
-  // 批4 §6.8 战场成就：胜利时按引擎事实记壮举（battleFeats 去重，重复调用无害）
-  const recordVictoryFeats = useCallback(() => {
+  // 批4 §6.8 战场成就：离场时按引擎事实记壮举、解锁成就（去重，重复调用无害）。
+  // 壮举本身在每回合落库时就写进战况了（persistResult），中途被杀也丢不了；解锁和弹窗留到这里，免得打到一半盖一层庆祝
+  const recordFeats = useCallback((won: boolean) => {
     const s = engineRef.current?.snapshot;
     if (!s) return;
-    const feats: string[] = [];
-    if (s.allOutUsed) feats.push('allout');
-    if (s.masksSummoned.size === 5) feats.push('five_masks');
-    if (s.poisonKill && s.tier === 'elite') feats.push('poison_elite');
-    // 第 13 轮：无伤不只认主影——强敌（塔里的 elite 节点）也算（用户拍板）
-    if ((s.tier === 'boss' || s.tier === 'elite') && s.playerHpLost === 0) feats.push('flawless');
-    feats.forEach(f => void useAppStore.getState().recordBattleFeat(f));
+    battleFeatsOf(s, won).forEach(f => void useAppStore.getState().recordBattleFeat(f));
   }, []);
 
   // ── 开场：建引擎 + 叙事 ─────────────────────────────────
@@ -182,6 +186,8 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
       setQteOpen(false); setPanel('command');
       fxBatchRef.current = []; firedFxRef.current = new Set();
       pendingOutcomeRef.current = 'ongoing';
+      busyRef.current = false;
+      setDisplayFoe(null);
       actionsTakenRef.current = 0;
       return;
     }
@@ -253,9 +259,10 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
           hp: sh.currentHp, maxHp: sh.maxHp,
           hp2: sh.currentHp2, maxHp2: sh.maxHp2,
           hp3: sh.currentHp3, maxHp3: sh.maxHp3,
-          // 形态从 HP 反推而不是从 status 读：伪神有三条血，status 只有 shadow_phase2 一个取值
+          // 形态只从 HP 反推，不看 status：伪神有三条血，status 只有 shadow_phase2 一个取值；
+          // 而且换了对手（满月心魔换防）/ 异变加深回满血之后，status 可能还停在上一只的 shadow_phase2
           phase: (sh.maxHp3 !== undefined && sh.currentHp <= 0 && (sh.currentHp2 ?? 0) <= 0 ? 3
-            : (sh.maxHp2 !== undefined && sh.currentHp <= 0) || bs.status === 'shadow_phase2' ? 2
+            : sh.maxHp2 !== undefined && sh.currentHp <= 0 ? 2
             : 1) as 1 | 2 | 3,
           phase2WeakAttribute: sh.phase2WeakAttribute,
           phase2ResistAttribute: sh.phase2ResistAttribute,
@@ -374,7 +381,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
     // 结果必须持久化（锁定 session_end）并在叙事走完后路由到败北界面——否则战斗卡死无法退出
     if (opening.outcome === 'defeat') {
       pendingOutcomeRef.current = 'defeat';
-      void persistResult(opening);
+      persistResult(opening);
     }
     setNarLines([...intro, ...opening.lines]);
     setNarIndex(0);
@@ -394,8 +401,8 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
   // 第 17 批（用户反馈「结算偶尔点不动」）：以前这个计时器的依赖里有 onVictory / onClose 等每次渲染都换新的回调，
   // 战场页一重渲染就从头计时——后台显形任务每 120ms 推一次进度时，2.6 秒永远走不完，全屏的 BATTLE FINISH 一直盖着。
   // 现在计时器只认动画开关，回调走 ref 取最新的；动画出来一会儿后点一下也能直接收尾（兜底）。
-  const finishCbRef = useRef({ onVictory, onClose, recordTowerStats, recordVictoryFeats });
-  finishCbRef.current = { onVictory, onClose, recordTowerStats, recordVictoryFeats };
+  const finishCbRef = useRef({ onVictory, onClose, recordTowerStats, recordFeats });
+  finishCbRef.current = { onVictory, onClose, recordTowerStats, recordFeats };
   const finishDoneRef = useRef(false);
   const runBattleFinish = useCallback(() => {
     if (finishDoneRef.current) return;
@@ -404,7 +411,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
     setShowBattleFinishAnim(false);
     setShowDeathExplosion(false); setFallen(false);
     f.recordTowerStats();
-    f.recordVictoryFeats();
+    f.recordFeats(true);
     f.onVictory();
     f.onClose();
   }, []);
@@ -422,26 +429,35 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
   }, [showDeathExplosion]);
 
   // ── store 持久化适配器 ─────────────────────────────────
-  const persistResult = useCallback(async (res: TurnResult) => {
-    const bs = useAppStore.getState().battleState;
+  // 内存在这一拍就写好（库随后落），调用方不用等；这一场已经挣到的壮举跟着这一笔一起进战况
+  const persistResult = useCallback((res: TurnResult) => {
+    const st = useAppStore.getState();
+    const bs = st.battleState;
     if (!bs) return;
     const p = res.persist;
+    const s = engineRef.current?.snapshot;
+    const common = {
+      playerHp: p.playerHp,
+      sp: p.sp,
+      everRetreatedDown: bs.everRetreatedDown || res.outcome === 'defeat', // 批3「记仇」事实源
+      battleFeats: s ? withFeats(bs.battleFeats, battleFeatsOf(s, res.outcome === 'victory')) : bs.battleFeats,
+    };
     if (isEncounter) {
       // 小影战：临时敌人不落表；败退锁定当晚，胜利/进行中不动 session 状态
-      const status = res.outcome === 'defeat' ? 'session_end' as const : bs.status;
-      await saveBattleState({
-        ...bs, playerHp: p.playerHp, sp: p.sp, status,
-        everRetreatedDown: bs.everRetreatedDown || res.outcome === 'defeat', // 批3「记仇」事实源
-      });
+      void saveBattleState({ ...bs, ...common, status: res.outcome === 'defeat' ? 'session_end' : bs.status });
       return;
     }
-    const sh = useAppStore.getState().shadow;
+    const sh = st.shadow;
     if (!sh) return;
     const status = res.outcome === 'victory' ? 'victory' as const
       : res.outcome === 'defeat' ? 'session_end' as const
       : p.phase >= 2 ? 'shadow_phase2' as const
       : 'in_battle' as const;
-    await useAppStore.getState().saveShadow({
+    // Lv6 伪神：致命一击落地的这一笔就把演出阶段写上。以前要等死亡叙事播完才由 beginFinalBossFinale 写，
+    // 中间关窗 / 返回 / 进程被杀，存档就停在「status=victory 且 stage=revealed」——BattleArena 按普通心魔弹胜利屏，
+    // 领完奖 stage 永远是 revealed，终局、英雄的证明、深渊都进不去
+    const finaleNow = res.outcome === 'victory' && !!sh.isFinalBoss && bs.finalBossStage === 'revealed';
+    void st.saveBattleTurn({
       ...sh,
       currentHp: p.shadowHp,
       currentHp2: p.shadowHp2,
@@ -449,22 +465,74 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
       weakAttribute: p.phase >= 2 ? sh.weakAttribute : p.weakAttribute,
       phase2WeakAttribute: p.phase2WeakAttribute,
       phase2ResistAttribute: p.phase2ResistAttribute,
-    });
-    // Lv6 伪神：致命一击落地的这一笔就把演出阶段写上。以前要等死亡叙事播完才由 beginFinalBossFinale 写，
-    // 中间关窗 / 返回 / 进程被杀，存档就停在「status=victory 且 stage=revealed」——BattleArena 按普通心魔弹胜利屏，
-    // 领完奖 stage 永远是 revealed，终局、英雄的证明、深渊都进不去
-    const finaleNow = res.outcome === 'victory' && !!sh.isFinalBoss && bs.finalBossStage === 'revealed';
-    await saveBattleState({
-      ...bs, playerHp: p.playerHp, sp: p.sp, status,
-      everRetreatedDown: bs.everRetreatedDown || res.outcome === 'defeat', // 批3「记仇」事实源
+    }, {
+      ...bs, ...common, status,
       ...(finaleNow ? { finalBossStage: 'finale' as const, finalePhase: 'shock' as const, finaleHits: 0, finaleAllySp: 0, finaleSpBefore: p.sp } : {}),
     });
   }, [saveBattleState, isEncounter]);
 
+  // ── 胜负收尾 ────────────────────────────────────────────
+  /**
+   * 打赢了的收尾。叙事播完会走到这里；叙事还没播完就按了撤退 / 返回键，也直接走这里——
+   * 胜负在出手那一刻就定了，以前那样会当成撤退处理：小影 / 强敌白打一场，毒杀、无伤的成就也跟着没了。
+   */
+  const finishVictory = useCallback(() => {
+    pendingOutcomeRef.current = 'ongoing';
+    setShowRetreatConfirm(false);
+    // R18 面具羁绊：本场召唤过的面具出战场次 +1（小影/强敌/心魔胜利通吃）
+    void useAppStore.getState().recordMaskBattles(Array.from(engineRef.current?.snapshot.masksSummoned ?? []));
+    if (isEncounter) {
+      // 小影战胜利：不播大 FINISH（每节点一场，2.6s 太重）——短促收线回地图
+      recordTowerStats();
+      recordFeats(true);
+      playSound('/battle-fanfare.mp3', 0.5);
+      onEncounterEnd?.('victory');
+      onClose();
+      return;
+    }
+    // Lv6 伪神：三条血归零不进常规结算——交给终局演出（BattleArena 层的全屏 overlay）。
+    // 阶段落库后才关窗，杀进程重入也会回到演出而不是弹胜利屏。
+    if (useAppStore.getState().shadow?.isFinalBoss) {
+      recordTowerStats();
+      recordFeats(true);
+      playSound('/battle-impact.mp3', 0.85);
+      void useAppStore.getState().beginFinalBossFinale().then(() => onClose());
+      return;
+    }
+    setShowBattleFinishAnim(true);
+    playSound('/battle-fanfare.mp3');
+  }, [isEncounter, recordTowerStats, recordFeats, onEncounterEnd, onClose]);
+
+  const showDefeat = useCallback(() => {
+    pendingOutcomeRef.current = 'ongoing';
+    setShowRetreatConfirm(false);
+    setPhase('defeat');
+  }, []);
+
+  /** 没打赢的离场（败北 / 撤离）：登塔统计和已经挣到的壮举照样记 */
+  const settleLeave = () => { recordTowerStats(); recordFeats(false); };
+  const leaveAfterDefeat = () => {
+    settleLeave();
+    if (isEncounter) onEncounterEnd?.('defeat');
+    // 塔模式：败退锁定当晚（status 已是 session_end），不重置为 idle
+    onClose();
+  };
+
+  /** ✕ 撤退 / 安卓返回键 */
+  const requestLeave = () => {
+    if (noRetreat) return;
+    if (phase === 'defeat') { leaveAfterDefeat(); return; }
+    // 这一回合已经分出胜负、只是叙事还没念完：直接去收尾，不问「撤离？」
+    if (pendingOutcomeRef.current === 'victory') { finishVictory(); return; }
+    if (pendingOutcomeRef.current === 'defeat') { showDefeat(); return; }
+    setShowRetreatConfirm(v => !v);
+  };
+  leaveRef.current = requestLeave;
+
   // ── 行动派发 ────────────────────────────────────────────
-  const runAction = useCallback(async (input: PlayerActionInput) => {
+  const runAction = useCallback((input: PlayerActionInput) => {
     const engine = engineRef.current;
-    if (!engine || isAnimating || (phase !== 'waiting' && phase !== 'intro')) return;
+    if (!engine || busyRef.current || isAnimating || (phase !== 'waiting' && phase !== 'intro')) return;
     // WEAK 即点即现：弱点判定是确定性的（出战属性 === 当前弱点），点击瞬间先出演出
     weakPreFiredRef.current = false;
     if (input.kind === 'skill') {
@@ -485,11 +553,19 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
       }
     }
     const prevHp = useAppStore.getState().battleState?.playerHp;
+    const prevFoe = engine.foeHp();
     const maskAtAct = engine.snapshot.activeMask;
     const res = engine.act(input);
     bump();
+    if (res.lines.length === 0) {
+      // 引擎不受理 = 这一场已经分出胜负。界面不该停在这里等人点，直接去收尾
+      if (res.outcome === 'victory') finishVictory();
+      else if (res.outcome === 'defeat') showDefeat();
+      return;
+    }
+    busyRef.current = true;
     if (res.consumedTurn) actionsTakenRef.current++;
-    await persistResult(res);
+    persistResult(res);
     // 第 8 轮：这一场第一次用借来的面具 → 本周场数 +1（persist 之后再记，读的是最新的战场状态）
     // 第 9 轮：戴着第六张出手（普攻 / 防御也算）同样记；只是戴上、路过不记
     if (res.consumedTurn && engine.snapshot.borrowUsed && !borrowCountedRef.current) {
@@ -503,23 +579,21 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
     // 批4：结余护壁 / 同伴庇护 每 session 一次——引擎消耗后回写 towerSession
     const s4 = engine.snapshot;
     if (s4.wardConsumed || s4.companionGuardConsumed) {
-      const cur = useAppStore.getState().battleState;
-      const ts4 = cur?.towerSession;
-      if (cur && ts4 && ((s4.wardConsumed && !ts4.wardUsed) || (s4.companionGuardConsumed && !ts4.companionGuardUsed))) {
+      const ts4 = useAppStore.getState().battleState?.towerSession;
+      if (ts4 && ((s4.wardConsumed && !ts4.wardUsed) || (s4.companionGuardConsumed && !ts4.companionGuardUsed))) {
         // 庇护成功（消耗发生且没败北）→ cut-in toast
         if (s4.companionGuardConsumed && !ts4.companionGuardUsed && res.outcome !== 'defeat') {
           setConfidantSupportToast('同伴庇护——在鬼门关被拽了回来！');
           playSound('/battle-seal.mp3', 0.6);
           setTimeout(() => setConfidantSupportToast(null), 2000);
         }
-        await useAppStore.getState().saveBattleState({
-          ...cur,
+        void useAppStore.getState().patchBattleState(() => ({
           towerSession: {
             ...ts4,
             wardUsed: ts4.wardUsed || s4.wardConsumed,
             companionGuardUsed: ts4.companionGuardUsed || s4.companionGuardConsumed,
           },
-        });
+        }));
       }
     }
     setStriking(false);
@@ -528,6 +602,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
     if (res.fx.some(f => f.type === 'playerHit') && prevHp !== undefined) {
       setDisplayPlayerHp(prevHp);
     }
+    if (res.fx.some(f => f.type === 'shadowHit')) setDisplayFoe(prevFoe);
     fxBatchRef.current = res.fx;
     firedFxRef.current = new Set();
     pendingOutcomeRef.current = res.outcome;
@@ -535,7 +610,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
     setNarLines(res.lines);
     setNarIndex(0);
     setPhase('animating');
-  }, [isAnimating, phase, persistResult]);
+  }, [isAnimating, phase, persistResult, finishVictory, showDefeat]);
 
   // ── 叙事推进 ────────────────────────────────────────────
   const advanceNarration = useCallback(() => {
@@ -545,51 +620,20 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
     }
     if (phase === 'intro') {
       // 开场先手已定胜负（批3 验收修复）：不进 waiting，直接败北收线
-      if (pendingOutcomeRef.current === 'defeat') {
-        pendingOutcomeRef.current = 'ongoing';
-        setPhase('defeat');
-        return;
-      }
+      if (pendingOutcomeRef.current === 'defeat') { showDefeat(); return; }
       setPhase('waiting');
       return;
     }
     if (phase === 'animating') {
-      if (pendingOutcomeRef.current === 'victory') {
-        pendingOutcomeRef.current = 'ongoing';
-        // R18 面具羁绊：本场召唤过的面具出战场次 +1（小影/强敌/心魔胜利通吃）
-        void useAppStore.getState().recordMaskBattles(Array.from(engineRef.current?.snapshot.masksSummoned ?? []));
-        if (isEncounter) {
-          // 小影战胜利：不播大 FINISH（每节点一场，2.6s 太重）——短促收线回地图
-          recordTowerStats();
-          recordVictoryFeats();
-          playSound('/battle-fanfare.mp3', 0.5);
-          onEncounterEnd?.('victory');
-          onClose();
-          return;
-        }
-        // Lv6 伪神：三条血归零不进常规结算——交给终局演出（BattleArena 层的全屏 overlay）。
-        // 阶段落库后才关窗，杀进程重入也会回到演出而不是弹胜利屏。
-        if (useAppStore.getState().shadow?.isFinalBoss) {
-          recordTowerStats();
-          recordVictoryFeats();
-          playSound('/battle-impact.mp3', 0.85);
-          void useAppStore.getState().beginFinalBossFinale().then(() => onClose());
-          return;
-        }
-        setShowBattleFinishAnim(true);
-        playSound('/battle-fanfare.mp3');
-        return;
-      }
-      if (pendingOutcomeRef.current === 'defeat') {
-        pendingOutcomeRef.current = 'ongoing';
-        setPhase('defeat');
-        return;
-      }
+      if (pendingOutcomeRef.current === 'victory') { finishVictory(); return; }
+      if (pendingOutcomeRef.current === 'defeat') { showDefeat(); return; }
+      busyRef.current = false;
       setPhase('waiting');
       setIsAnimating(false);
       setDisplayPlayerHp(null);
+      setDisplayFoe(null);
     }
-  }, [narIndex, narLines.length, phase, isEncounter, recordTowerStats, recordVictoryFeats, onEncounterEnd, onClose]);
+  }, [narIndex, narLines.length, phase, finishVictory, showDefeat]);
 
   // ── fx 触发（叙事行对齐） ───────────────────────────────
   useEffect(() => {
@@ -607,6 +651,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
   const fireFx = (f: FxEvent) => {
     switch (f.type) {
       case 'shadowHit': {
+        if (f.foe) setDisplayFoe(f.foe);
         setIsHurt(true);
         playSound('/pi.mp3', 0.6);
         setTimeout(() => setIsHurt(false), 400);
@@ -689,7 +734,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
   // ── 出战位切换（自由行动） ──────────────────────────────
   const handleSwitchMask = async (attr: AttributeId) => {
     const engine = engineRef.current;
-    if (!engine || isAnimating || phase !== 'waiting' || qteOpen) return;
+    if (!engine || busyRef.current || isAnimating || phase !== 'waiting' || qteOpen) return;
     // 戴着同调来的那张时，换回原来那张也是一次换面具
     if (attr === engine.snapshot.activeMask && !engine.snapshot.wearingBorrowed) return;
     const res = engine.act({ kind: 'switchMask', attribute: attr });
@@ -706,7 +751,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
   // ── 第六张：戴上同调来的面具（自由行动；万能属性，挨打不吃克制、自己面具的被动不生效） ──
   const handleWearBorrowed = () => {
     const engine = engineRef.current;
-    if (!engine || isAnimating || phase !== 'waiting' || qteOpen || engine.snapshot.wearingBorrowed) return;
+    if (!engine || busyRef.current || isAnimating || phase !== 'waiting' || qteOpen || engine.snapshot.wearingBorrowed) return;
     const res = engine.act({ kind: 'wearBorrowed' });
     bump();
     if (!engine.snapshot.wearingBorrowed) { if (res.lines[0]) flashMaskHint(res.lines[0]); return; }
@@ -716,7 +761,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
 
   // ── 总攻击（QTE 门） ────────────────────────────────────
   const handleAllOut = () => {
-    if (!snap?.canAllOut || isAnimating || phase !== 'waiting') return;
+    if (!snap?.canAllOut || busyRef.current || isAnimating || phase !== 'waiting') return;
     if (!bold) {
       // D0：跳过 QTE 直接结算
       setAllOutCutIn(true);
@@ -733,10 +778,10 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
     ? {
         icon: 'wind', title: '撤离节点？', ok: '撤离', danger: false,
         text: '退回塔层地图。这只影会恢复元气，今晚仍可重新挑战该节点。',
-        run: () => { recordTowerStats(); onEncounterEnd?.('retreat'); },
+        run: () => { settleLeave(); onEncounterEnd?.('retreat'); },
       }
     : stratum
-      ? { icon: 'eclipse', title: '暂时撤离心魔？', ok: '撤离', danger: true, text: '对它造成的伤害会保留。今晚体力尚存时仍可再次挑战。', run: recordTowerStats }
+      ? { icon: 'eclipse', title: '暂时撤离心魔？', ok: '撤离', danger: true, text: '对它造成的伤害会保留。今晚体力尚存时仍可再次挑战。', run: settleLeave }
       : actionsTakenRef.current === 0
         ? {
             icon: 'again', title: '重整旗鼓？', ok: '重整旗鼓', danger: false,
@@ -746,7 +791,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
               if (bs) saveBattleState({ ...bs, status: 'idle', lastChallengeDate: undefined });
             },
           }
-        : { icon: 'eclipse', title: '确认撤退？', ok: '撤退', danger: true, text: '今天的影时间挑战将会结束，明天才能再次进入战斗。', run: () => { endBattleSession(); } };
+        : { icon: 'eclipse', title: '确认撤退？', ok: '撤退', danger: true, text: '今天的影时间挑战将会结束，明天才能再次进入战斗。', run: () => { recordFeats(false); endBattleSession(); } };
   // 确认窗跟战斗画面并排放、一直挂着：撤退的那一下战斗画面立刻没了，它的退场照样播完
   const shell = (stage: ReactNode) => (
     <>
@@ -796,7 +841,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
     const cur = showBorrowed ? slots.length - 1 : slots.indexOf(snap.activeMask);
     let next = slots[(cur + dir + slots.length) % slots.length];
     if (next === 'borrowed' && !snap.borrowAvailable) {
-      flashMaskHint(`「${borrowView!.name}」本周 ${BORROW_BATTLES_PER_WEEK} 场已用完，下周一重置`);
+      flashMaskHint(`借来的面具本周已经带进 ${BORROW_BATTLES_PER_WEEK} 场战斗了，下周一重置。`);
       next = slots[(cur + dir * 2 + slots.length * 2) % slots.length];
     }
     if (next === 'borrowed') { handleWearBorrowed(); return; }
@@ -868,7 +913,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`fixed inset-0 ${zClass.modal} overflow-hidden outline-none`}
     >
       <BattleView
-        snap={snap} phase={phase} panel={panel} onPanel={(next) => { playSound('/ui-menu.mp3', 0.5); setPanel(next); }}
+        snap={snap} foe={displayFoe ?? engineRef.current!.foeHp()} phase={phase} panel={panel} onPanel={(next) => { playSound('/ui-menu.mp3', 0.5); setPanel(next); }}
         foeName={foeName} foeLevel={foeLevel} attrNames={attrNamesMap} hp={visibleHp} mask={mask} slots={slots}
         skills={skillRows} noSkill={<>提升{attrNamesMap[snap.activeMask]}等级以解锁技能</>} help={helpRows} basicPower={BASIC_ATTACK_POWER}
         busy={isAnimating || qteOpen} locked={noRetreat} lines={narLines} lineIndex={narIndex} onAdvance={advanceNarration}
@@ -877,13 +922,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
         hurt={isHurt} weakHit={showWeak && !weakCutIn} loud={weakCutIn} cut={striking && weakCutIn} struck={shadowAttackAnim} flash={hpBarFlash} dying={fallen} burst={showDeathExplosion} form={phase2Animation} note={maskHint ?? confidantSupportToast}
         onAttack={() => { playSound('/themea-nav.mp3', 0.5); void runAction({ kind: 'basic' }); }}
         onGuard={() => { playSound('/ui-menu.mp3', 0.6); void runAction({ kind: 'defend' }); }}
-        onMask={cycleMask} onAllOut={handleAllOut} onInsight={() => void runAction({ kind: 'insight' })} onRetreat={() => setShowRetreatConfirm(true)}
-        onLeave={() => {
-          recordTowerStats();
-          // 塔模式：败退锁定当晚（status 已是 session_end），不重置为 idle
-          if (isEncounter) onEncounterEnd?.('defeat');
-          onClose();
-        }}
+        onMask={cycleMask} onAllOut={handleAllOut} onInsight={() => void runAction({ kind: 'insight' })} onRetreat={requestLeave} onLeave={leaveAfterDefeat}
       />
       <AnimatePresence>
         {qteOpen && (

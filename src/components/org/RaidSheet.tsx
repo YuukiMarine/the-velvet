@@ -132,7 +132,7 @@ export function RaidSheet({ view, open, onClose, onFlash }: { view: OrgView; ope
               {hit && <p key={hit.key} role="status" className="hu-dm">{hit.word && <small>{hit.word}</small>}{hit.damage}</p>}
               {state.defeated && !hit && <p className="rd-end"><b>暗影击退</b></p>}
             </div>
-          ) : <p className="vf-group text-[14px] font-semibold leading-relaxed">{now.phase === 'open' && view.raidsFailed ? '团战暂时拉不到：可能是网络，也可能是服务器还没准备好。稍后刷新再看看。' : now.phase === 'open' ? '月亮正在升起，刷新一下就能看到首领。' : '还没到满月。'}</p>}
+          ) : <p className="vf-group text-[14px] font-semibold leading-relaxed">{now.phase === 'open' && view.raidsFailed ? '团战暂时拉不到（可能是网络，或者服务器还没准备好）。稍后刷新再看看。' : now.phase === 'open' ? '月亮正在升起……刷新一下就能看到首领。' : '还没到满月。'}</p>}
 
           <div>
             <ol className="rd-nights" aria-label="三个晚上" data-raid-nights>
@@ -166,15 +166,15 @@ export function RaidSheet({ view, open, onClose, onFlash }: { view: OrgView; ope
                 })}
                 <li data-state={all ? 'next' : 'got'} data-off={!opt.canAllOut || undefined}>
                   <span className="rk-lv"><small>SP</small><b>0</b></span>
-                  <span className="rk-tx"><b>总攻击</b><small>{opt.allOutUsed ? '这次满月你已经用过了' : !mine ? '先出一次手，才能发动' : opt.allOutNeed > 0 ? `全队再出手 ${opt.allOutNeed} 次解锁` : '每人每次满月一次'}</small></span>
+                  <span className="rk-tx"><b>总攻击</b><small>{opt.allOutUsed ? '这次满月你已经用过了' : !mine ? '先出一次手才能发动' : opt.allOutNeed > 0 ? `全队再出手 ${opt.allOutNeed} 次解锁` : '已解锁：每人每次满月一次，不花 SP'}</small></span>
                   <span className="hu-pw"><b>{together}</b><small>伤害</small></span>
                   <button type="button" data-plain aria-pressed={all} aria-label={`总攻击：伤害 ${together}`} disabled={busy || !opt.canAllOut} onClick={() => { setPick(all ? null : ALLOUT); triggerLightHaptic(); }} />
                 </li>
               </ol>
             </>
           )}
-          {fighting && opt && !opt.canStrike && !held && <p className="vf-group text-[14px] font-bold leading-relaxed">{opt.struckTonight ? <>{tonight && <span className="block">「{tonight.skill}」打掉了 {tonight.damage}。</span>}{now.nightIndex < 2 ? '明晚 18:00 再来。' : '这是最后一晚。'}</> : '白天不能出手，18:00 开打。'}</p>}
-          {raid && state?.defeated && !held && <p className="vf-group text-[14px] font-bold leading-relaxed">{mine ? `出过手的人各 +${reward} SP，岁时册多一枚印记，据点每人 +${RAID_XP_PER_HITTER} 经验。` : '这次你没赶上，下次满月再一起。'}{state.finisher && ` 最后一击：${state.finisher === me ? copyText('你') : who(state.finisher).name}。`}</p>}
+          {fighting && opt && !opt.canStrike && !held && <p className="vf-group text-[14px] font-bold leading-relaxed">{opt.struckTonight ? <>今日的锋芒已经出过了{tonight && `：${tonight.skill} · ${tonight.damage}`}。{now.nightIndex < 2 ? '明晚 18:00 再来。' : '这是最后一晚。'}</> : '白天不能出手，18:00 开打。'}</p>}
+          {raid && state?.defeated && !held && <p className="vf-group text-[14px] font-bold leading-relaxed">{mine ? `暗影击退！出过手的人各 +${reward} SP，岁时册多一枚印记，据点每人 +${RAID_XP_PER_HITTER} 经验。` : '暗影击退！这次你没赶上，下次满月再一起。'}{state.finisher && ` 最后一击：${state.finisher === me ? copyText('你') : who(state.finisher).name}。`}</p>}
           {now.phase === 'after' && raid && state && !state.defeated && <p className="vf-group text-[14px] font-bold leading-relaxed">这次还差 {Math.round((state.left / raid.hpMax) * 100)}%。下次满月再来。</p>}
           <FormError>{error}</FormError>
 
@@ -190,10 +190,10 @@ export function RaidSheet({ view, open, onClose, onFlash }: { view: OrgView; ope
           <Fold title="怎么打" open={rules} onToggle={() => setRules(!rules)}>
             <ul className="og-rules">
               <li>满月那天的前一晚、当晚、后一晚，每晚 18:00 到第二天 07:00 能出手（按据点的时区）。</li>
-              <li>每人每晚出手一次：选一张面具、一招，按那一招的 SP 扣，普攻不花。伤害 = 威力 + 同伴增伤；打中弱点 ×{RAID_WEAK_MULT}，满月当晚 ×{RAID_FULL_MOON_MULT}。</li>
-              <li>全队出手满 {allOutThreshold(view.members.length)} 次就能发动总攻击：每人每次满月一次，不花 SP，伤害跟着全队等级和出手次数涨。</li>
-              <li>首领的等级就是开团时的据点等级，血量按名册和它定，三晚里据点升级也不变；之后进来的人也能出手。只写谁出过手，不排名次。</li>
-              <li>击退以后，出过手的人各 +{reward} SP（首领 Lv.1 是 25，每高一级 +5）、岁时册一枚印记，据点每人 +{RAID_XP_PER_HITTER} 经验；这周出过手的人拿「月下同行」。</li>
+              <li>每人每晚出手一次：挑一张面具、一招释放，按那一招的 SP 扣（普攻不花）。伤害 = 威力 + 同伴增伤；打首领的弱点 ×{RAID_WEAK_MULT}，满月当晚 ×{RAID_FULL_MOON_MULT}。</li>
+              <li>全队出手满 {allOutThreshold(view.members.length)} 次后能发动总攻击：每人每次满月一次、不花 SP，伤害随全队等级和出手次数涨（现在是 {together}）。</li>
+              <li>首领的等级就是开团时的据点等级，血量按名册和它定（每高一级 +5%），三晚里据点升级也不变；之后进来的人也能出手。只显示谁出过手，不排名次。</li>
+              <li>暗影击退：出过手的人各 +{reward} SP（首领 Lv.1 是 25，每高一级 +5）、岁时册一枚印记，据点每人 +{RAID_XP_PER_HITTER} 经验；这周出过手的人拿「月下同行」。</li>
             </ul>
           </Fold>
         </div>

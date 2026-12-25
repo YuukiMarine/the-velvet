@@ -147,7 +147,7 @@ export function SetupView({ skin, onSound }: { skin: Skin; onSound: () => void }
             {rows.map((o) => <TargetRow key={o.key} bare o={o} tides={tides} onPick={(x) => setTarget(targetFrom(x))} />)}
           </div>
         )}
-        {fresh && <p className="tr-line">选一件事、定个时间，中途不碰别的。通过了折成属性点。</p>}
+        {fresh && <p className="tr-line">选一件事、定个时间，中途不碰别的。通过了，时间折成属性点。</p>}
       </section>
 
       <section className="tr-into" aria-label="记在哪几项">
@@ -162,7 +162,7 @@ export function SetupView({ skin, onSound }: { skin: Skin; onSound: () => void }
             </button>
           ))}
         </div>
-        {tides.length > 0 && tight < 4 && <p className="tr-tides"><LkIcon name="tide" size={15} sw={2.8} />{tideGone ? '今天的逆流加成拿过了' : '这几项正在逆流，对着它通过多 +1'}</p>}
+        {tides.length > 0 && tight < 4 && <p className="tr-tides"><LkIcon name="tide" size={15} sw={2.8} />{tideGone ? '今天的逆流加成拿过了' : '正在逆流，通过多 +1'}</p>}
       </section>
 
       <div className="tr-opts" role="group" aria-label="试炼的时候">

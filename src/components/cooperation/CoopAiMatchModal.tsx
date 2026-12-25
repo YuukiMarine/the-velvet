@@ -159,7 +159,7 @@ export function CoopAiMatchModal({ isOpen, onClose, targetName, takenArcanaIds, 
               label={`你眼中的 ${targetName} 是怎样的人？`}
               hint={<>
                 {description.length} / 300 · {descriptionValid ? `接下来还有 ${TRAIT_QUESTIONS.length} 个小问题` : '至少几个字，让塔罗有内容可参考'}
-                <br />这段只给 AI 参考，不会发给对方；给对方的话在结果页写。
+                <br />这段不会发给对方，只用来推荐塔罗。对方看到的「留一句话」在结果页填。
                 {!hasApiKey && <><br />未配置 AI API，将使用离线模式进行匹配</>}
               </>}
             >
@@ -173,7 +173,7 @@ export function CoopAiMatchModal({ isOpen, onClose, targetName, takenArcanaIds, 
 
           {stage === 'trait' && <TraitQuestion step={traitStep} answer={traitAnswers[traitStep]} onPick={handleTraitPick} />}
 
-          {stage === 'matching' && <Waiting title="星象正在翻动塔罗……" hint="一段关系的倒影，正从 22 张牌里浮现" />}
+          {stage === 'matching' && <Waiting title="品尝命运的果实吧……" hint="一段关系的倒影，正从 22 张牌里浮现" />}
 
           {stage === 'result' && matchResult && (
             <>
@@ -185,7 +185,7 @@ export function CoopAiMatchModal({ isOpen, onClose, targetName, takenArcanaIds, 
                 <Chips items={ATTR_ORDER.map((id) => ({ value: id, label: attributeNames[id]?.slice(0, 4) || id }))} value={skillAttribute} onPick={setSkillAttribute} label="能力加成属性" cols={5} />
               </Field>
               {/* 给对方看的，和第一页写给 AI 的描述是两回事 */}
-              <Field label="留一句话（给对方看，可选）" hint={`${userMessage.length} / 200`}>
+              <Field label="留一句话（给对方看，可选，≤ 200 字）" hint={`${userMessage.length} / 200`}>
                 <textarea value={userMessage} onChange={(e) => setUserMessage(e.target.value.slice(0, 200))} rows={2} placeholder={`想对 ${targetName} 说的话……`} className="w-full px-3 py-2 resize-none" />
               </Field>
             </>

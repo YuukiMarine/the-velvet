@@ -154,7 +154,7 @@ const PlainStepRow = ({ current }: { current: number }) => (
 const STEP_ROW = { p3: P3StepRow, p4: P4StepRow, p5: P5StepRow, neutral: PlainStepRow };
 
 export function PersonaCreateModal({ isOpen, onClose }: Props) {
-  const { settings, savePersona, saveBattleState, battleState, user } = useAppStore(useShallow(s => ({ settings: s.settings, savePersona: s.savePersona, saveBattleState: s.saveBattleState, battleState: s.battleState, user: s.user })));
+  const { settings, savePersona, saveBattleState, user } = useAppStore(useShallow(s => ({ settings: s.settings, savePersona: s.savePersona, saveBattleState: s.saveBattleState, user: s.user })));
 
   const hasApi = aiConfigured(settings);
 
@@ -266,7 +266,8 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
       };
       await savePersona(persona);
 
-      if (!battleState) {
+      // 召唤要等 AI 一两分钟：现查一次，别用打开弹窗时的那份判断——中途从云端拉回来的战况会被空档盖掉
+      if (!useAppStore.getState().battleState) {
         const bs: BattleState = {
           id: 'current',
           playerHp: settings.battlePlayerMaxHp ?? PLAYER_BASE_HP,
@@ -415,7 +416,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
         <span aria-hidden className="pointer-events-none fixed bottom-8 left-0 h-0 w-0 border-b-[52px] border-r-[76px] border-r-transparent" style={{ borderBottomColor: 'rgba(var(--p3r-blue-rgb,27,87,255),0.8)' }} />
 
         {/* 顶部让过刘海/状态栏：iOS 上 ✕ 原来顶在 safe-area 里点不到（用户上报） */}
-        <div className="relative mx-auto flex min-h-full w-full max-w-md flex-col px-5 pb-14" style={{ paddingTop: 'calc(1.75rem + var(--app-safe-top))' }}>
+        <div className="relative mx-auto flex min-h-full w-full max-w-md flex-col px-5 pb-[calc(3.5rem+var(--app-safe-bottom))]" style={{ paddingTop: 'calc(1.75rem + var(--app-safe-top))' }}>
           {/* 页眉：觉醒协议 + ✕ */}
           <div className="flex items-center justify-between">
             <span className="text-[17px] font-black italic" style={{ color: P3R.ink }}>觉醒协议</span>
@@ -584,7 +585,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
         </div>
 
         {/* 顶部让过刘海/状态栏（与 P3 版同口径） */}
-        <div className="relative mx-auto flex min-h-full w-full max-w-md flex-col px-5 pb-16" style={{ paddingTop: 'calc(1.75rem + var(--app-safe-top))' }}>
+        <div className="relative mx-auto flex min-h-full w-full max-w-md flex-col px-5 pb-[calc(4rem+var(--app-safe-bottom))]" style={{ paddingTop: 'calc(1.75rem + var(--app-safe-top))' }}>
           <div className="flex items-center justify-between">
             <span className="text-[20px] font-black" style={{ color: 'var(--ui-ink, #131313)', fontFamily: 'var(--p4-display-font, serif)' }}>觉醒协议</span>
             <motion.button
@@ -754,7 +755,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
         </div>
 
         {/* 顶部让过刘海/状态栏（与 P3 版同口径） */}
-        <div className="relative mx-auto flex min-h-full w-full max-w-md flex-col px-5 pb-16" style={{ paddingTop: 'calc(1.75rem + var(--app-safe-top))' }}>
+        <div className="relative mx-auto flex min-h-full w-full max-w-md flex-col px-5 pb-[calc(4rem+var(--app-safe-bottom))]" style={{ paddingTop: 'calc(1.75rem + var(--app-safe-top))' }}>
           <div className="flex items-start justify-between">
             <P5Collage
               size={26}

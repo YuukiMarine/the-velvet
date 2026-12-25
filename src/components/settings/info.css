@@ -1,0 +1,18 @@
+/* 「!」和点开的那段。底色、形状画在里面的 svg 上：外面这个按钮往外撑一圈，手指才点得准，切角会把那一圈切掉 */
+.hint-i { position: relative; display: inline-grid; flex: none; place-items: center; width: 18px; height: 18px; margin: 0 0 0 7px; padding: 0; border: 0; background: none; color: inherit; vertical-align: -.17em; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hint-i::before { content: ""; position: absolute; inset: -11px -10px; }
+.hint-i > svg { width: 18px; height: 18px; padding: 2.500px; border-radius: var(--hi-r, 50%); background: var(--hi-bg, rgba(107, 122, 153, .2)); color: var(--hi-ink, currentColor); clip-path: var(--hi-clip, none); box-shadow: var(--hi-ring, none); }
+.hint-i[aria-expanded="true"] > svg { background: var(--hi-on, var(--color-primary)); color: var(--hi-on-ink, #ffffff); box-shadow: none; }
+.hint-i:focus-visible { outline: 0; } .hint-i:focus-visible > svg { outline: 2px solid currentColor; outline-offset: 2px; }
+.hint-told { overflow: hidden; text-align: left; }
+.hint-told > div { margin: 6px 0 8px; padding-left: 11px; border-left: 3px solid var(--hi-line, var(--color-primary)); font-size: 12.5px; line-height: 1.6; font-weight: 500; text-wrap: pretty; }
+.hint-told p { margin: 0; } .hint-told p + dl, .hint-told dl + p { margin-top: 5px; } .hint-told dl { margin: 0; } .hint-told dl > div { display: flex; gap: 9px; } .hint-told dl > div + div { margin-top: 3px; } .hint-told dt { flex: none; font-weight: 800; } .hint-told dd { min-width: 0; margin: 0; }
+
+/* 表单里的（弹窗） */
+[data-form="p3"] .hint-i { --hi-r: 0; --hi-clip: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); --hi-bg: var(--p3r-cyan); --hi-ink: rgb(var(--p3-dim, 9 12 31)); --hi-on: #ffffff; --hi-on-ink: rgb(var(--p3-dim, 9 12 31)); --hi-line: var(--p3r-cyan); }
+[data-form="p3"] .hint-told { --hi-line: var(--p3r-cyan); }
+[data-form="p4"] .hint-i { --hi-bg: transparent; --hi-ring: inset 0 0 0 1.500px currentColor; --hi-on: #ffd900; --hi-on-ink: #3a362c; }
+[data-form="p4"] .hint-told { --hi-line: #3a362c; }
+:root.dark [data-form="p4"] .hint-told { --hi-line: #ffd900; }
+[data-form="p5"] .hint-i { --hi-r: 0; --hi-clip: polygon(8% 0, 100% 6%, 92% 100%, 0 92%); --hi-bg: #ffffff; --hi-ink: #050505; --hi-on: #e60012; }
+[data-form="p5"] .hint-told { --hi-line: #e60012; }

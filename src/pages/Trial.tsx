@@ -69,7 +69,7 @@ export const Trial = () => {
   const quiet = result?.kind === 'discard' && result.end === 'hand';
   useEffect(() => {
     if (!quiet || !result) return;
-    const text = result.minutes >= TRIAL_MIN_RECORD_MIN ? '收工了，这一场没留记录' : `不满 ${TRIAL_MIN_RECORD_MIN} 分钟，没有留下记录`;
+    const text = result.minutes >= TRIAL_MIN_RECORD_MIN ? '结束了，这一场没留记录' : `不满 ${TRIAL_MIN_RECORD_MIN} 分钟，没有留下记录`;
     showLkToast({ text: result.fine === 'taken' ? `${text}，扣了 1 点${names[result.attribute]}` : text, icon: 'info' });
     clearTrialResult();
   }, [quiet, result, names]);

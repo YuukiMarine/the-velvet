@@ -10,6 +10,7 @@ import { useUiChannel } from '@/ui/useUiChannel';
 import { ThemePackPanel } from '@/components/themepack/ThemePackPanel';
 import { CUSTOM_HUE, THEMES, useThemePick } from '@/components/themepack/themes';
 import { usePack } from '@/themepack/runtime';
+import { SETTING_INFO } from '@/components/settings/settingInfo';
 import { useT } from '@/i18n/core';
 import { Card, PickGrid, Row, Toggle, Segmented, Input, useInHub } from '../kit';
 import { ThemeSwatch } from '../pickers';
@@ -31,19 +32,19 @@ export const ThemeCard = ({ index }: { index?: number }) => {
       </Row>
       {!pack && theme === 'custom' && (
         <>
-          <Row id="customThemeColor" label="自定义颜色" desc="输入 HEX 色值，或者点左边的色块挑">
+          <Row id="customThemeColor" label="自定义颜色">
             <div className="flex items-center gap-3">
               <input type="color" className="cg-well" value={isHex(draft) ? draft : CUSTOM_HUE} aria-label="色盘" onChange={(e) => tint(e.target.value)} onBlur={save} />
               <Input type="text" value={draft} aria-label="HEX 色值" onChange={(e) => tint(e.target.value)} onBlur={save} placeholder="#6366F1" className="font-mono" />
             </div>
           </Row>
-          <Row id="customSoundScheme" label="音效方案" desc="自定义主题借用哪一套音效">
+          <Row id="customSoundScheme" label="音效方案">
             <Segmented
               ariaLabel="音效方案" value={(settings.customSoundScheme ?? 'blue') as 'blue' | 'yellow' | 'red'} onChange={(v) => updateSettings({ customSoundScheme: v })}
               options={[{ value: 'blue', label: '清亮', hint: 'P3 风格' }, { value: 'yellow', label: '复古', hint: 'P4 风格' }, { value: 'red', label: '霓虹', hint: 'P5 风格' }]}
             />
           </Row>
-          <Row id="customTarotSet" label="塔罗卡面" desc="换的是星象页抽到的牌长什么样；小组件上的牌面不跟随，始终是蓝那套">
+          <Row id="customTarotSet" label="塔罗卡面" info={SETTING_INFO.customTarotSet}>
             <Segmented
               ariaLabel="塔罗卡面" value={(settings.customTarotSet ?? 'p3') as 'p3' | 'p4' | 'p5'} onChange={(v) => updateSettings({ customTarotSet: v })}
               options={[{ value: 'p3', label: '蓝' }, { value: 'p4', label: '黄' }, { value: 'p5', label: '红' }]}
@@ -65,15 +66,12 @@ export const SoundCard = ({ index }: { index?: number }) => {
   const ios = Capacitor.getPlatform() === 'ios', respect = settings.soundRespectSilent ?? ios;
   return (
     <Card title="声音" index={index}>
-      <Row id="soundMuted" label="静音模式" desc="开启后所有音效静音"
+      <Row id="soundMuted" label="静音模式"
         control={<Toggle checked={!!settings.soundMuted} onChange={(v) => updateSettings({ soundMuted: v })} aria-label="静音模式" />} />
       {!settings.soundMuted && <SoundVolumeRow />}
       {Capacitor.isNativePlatform() && (
         <Row
           id="soundRespectSilent" label="响应系统静音模式"
-          desc={ios
-            ? (respect ? '手机拨到静音时，这里的音效和音乐也不出声' : '静音拨键不影响这里的音效和音乐（和视频类 App 一样）')
-            : (respect ? '手机处于静音 / 振动时，这里的音效和音乐也不出声' : '手机静音 / 振动时照常出声（安卓的媒体音量本来就不受静音影响）')}
           control={<Toggle checked={respect} onChange={(v) => updateSettings({ soundRespectSilent: v })} aria-label="响应系统静音模式" />}
         />
       )}
@@ -88,7 +86,7 @@ export const NightCard = ({ index }: { index?: number }) => {
   if (red && hub) return null;
   return (
     <Card title="夜间" index={index}>
-      <Row id="darkMode" label="夜间模式" desc="降低屏幕亮度，保护眼睛"
+      <Row id="darkMode" label="夜间模式"
         control={<Toggle checked={!!settings.darkMode} onChange={(v) => updateSettings({ darkMode: v })} aria-label="夜间模式" />} />
     </Card>
   );
@@ -100,8 +98,7 @@ export const LayoutSwitchCard = ({ index }: { index?: number }) => {
   const { settings, updateSettings } = useSettings(), hub = useInHub();
   return (
     <Card title="设置页" index={index}>
-      <Row id="newSettingsUi" label="使用新版设置"
-        desc={hub ? '关掉就回到竖排的旧设置页；想再换回来，在那边「主题」最下面打开' : '打开就换成宫格式的新设置页（还在逐步开放）；两版改的是同一份数据，随时能换回来'}
+      <Row id="newSettingsUi" label="使用新版设置" info={hub ? undefined : SETTING_INFO.newSettingsUiOff}
         control={<Toggle checked={usesNewSettingsUi(settings)} onChange={(v) => updateSettings({ newSettingsUi: v })} aria-label="使用新版设置" />} />
     </Card>
   );

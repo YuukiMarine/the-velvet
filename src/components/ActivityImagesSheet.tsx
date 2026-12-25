@@ -41,7 +41,7 @@ export function ActivityImagesSheet({ activityId, title, onClose }: Props) {
       for (const f of take) prepared.push(await prepareActivityImage(f));
       const added = await addActivityImages(activityId, prepared);
       triggerLightHaptic();
-      if (files.length > take.length) setTold({ kind: 'info', text: copyFill('一条记录最多 {0} 张，多出的没有加', MAX_IMAGES_PER_ACTIVITY) });
+      if (files.length > take.length) setTold({ kind: 'info', text: copyFill('每条记录最多 {0} 张，多出的没有加', MAX_IMAGES_PER_ACTIVITY) });
       else if (!added.length) setTold({ kind: 'info', text: '已经满了' });
     } catch (e) {
       setTold({ kind: 'bad', text: e instanceof Error ? e.message : '图片处理失败' });
@@ -71,7 +71,7 @@ export function ActivityImagesSheet({ activityId, title, onClose }: Props) {
         />
       </SheetModal>
       <ConfirmDialog
-        isOpen={!!gone} title="删掉这张图？" description="图片只存在这台设备上，删了找不回来。" tone="danger" confirmText="删除"
+        isOpen={!!gone} title="删除这张图？" description="图片只存在这台设备上，删了找不回来。" tone="danger" confirmText="删除"
         onConfirm={() => { if (gone) void handleRemove(gone); setGone(null); }} onCancel={() => setGone(null)}
       />
       {lightbox !== null && images[lightbox] && (

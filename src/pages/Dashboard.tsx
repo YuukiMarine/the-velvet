@@ -20,6 +20,7 @@ import { P4CountPill, P4Flower, P4SectionTitle, P4Sparkle, P4SkyCircle, P4_HEADE
 import { FlowerChart } from '@/components/FlowerChart';
 import { AttrDetailInlineP4 } from '@/components/AttrDetailInlineP4';
 import { HomeYearCard } from '@/components/annual/HomeYearCard';
+import { HealthHints } from '@/components/health/HealthHints';
 import { DateCard } from '@/components/home/DateCard';
 import { PinnedGoal } from '@/components/home/PinnedGoal';
 import { Rituals } from '@/components/home/Rituals';
@@ -563,7 +564,7 @@ export const Dashboard = () => {
 
   const today = new Date();
   const tasks = useToday();
-  const { hello, note } = useGreeting(user?.name || copyText('朋友'));
+  const { hello, note, mark } = useGreeting(user?.name || copyText('朋友'));
 
   // 统计数据
   const totalPoints = attributes.reduce((sum, attr) => sum + attr.points, 0);
@@ -652,7 +653,7 @@ export const Dashboard = () => {
        <div style={isP4 ? { transform: 'skewX(2deg)' } : undefined}>
         <div className="flex items-start justify-between">
           <div className="flex-1 min-w-0 pr-3">
-            <p className={`text-xs mb-1.5 font-bold ${textMutedClass}`}>{note}</p>
+            <p className={`text-xs mb-1.5 font-bold ${textMutedClass}`}><Mark inline name={mark} /> {note}</p>
             <h2 className={`text-2xl font-black tracking-tight leading-tight ${textClass}`}>{hello}</h2>
           </div>
           {!isP4 && (
@@ -701,6 +702,7 @@ export const Dashboard = () => {
 
       {/* 今日任务 ×「今日仪式」：竖屏上下排（并排时两栏都太挤，用户口径），宽屏才回双列 */}
       <div className={isP4 ? 'grid grid-cols-1 items-stretch gap-3 wide:grid-cols-2' : 'space-y-5'}>
+      <div className="min-w-0">
       <section
         aria-label="今日任务"
         className={isP4 ? 'relative mt-2' : 'relative rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden'}
@@ -726,6 +728,9 @@ export const Dashboard = () => {
 
         <div className={isP4 ? '' : 'px-3 pb-3'}><TodayList today={tasks} onAdd={() => setCurrentPage('todos')} /></div>
       </section>
+      {/* 手机记到的步数和运动，问一句要不要记 */}
+      <HealthHints />
+      </div>
 
       {/* ──「今日仪式」：逆流预警 / 星象 / 逆影战场 / 逆境试炼 / 一年前的今天，见 home/Rituals */}
       <motion.section aria-label="今日仪式" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className={isP4 ? 'mt-2' : ''}>

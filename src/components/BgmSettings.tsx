@@ -8,6 +8,7 @@ import { Toggle } from '@/components/Toggle';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useVolumeDraft } from '@/components/SoundVolumeRow';
 import { Btn, LinkValue, Note, Row, Say, Select, Slide } from '@/pages/settings/kit';
+import { SETTING_INFO } from '@/components/settings/settingInfo';
 import { copyTable, copyText } from '@/i18n/core';
 import type { BgmTrack, ThemeType } from '@/types';
 import { BGM_MAX_TRACKS, bgmVolumeOf, getBgmState, importBgmTrack, listBgmTracks, previewBgmVolume, refreshBgm, removeBgmTrack, subscribeBgm, unlockBgm } from '@/utils/bgm';
@@ -56,20 +57,20 @@ export function BgmSettings() {
   return (
     <>
       <Row
-        id="bgm" attrs={{ 'data-testid': 'bgm-settings' }} open={open} onClick={() => setOpen(!open)} label="导入音乐" desc="把自己的歌导进来当背景音，只在这台手机上放"
-        control={<LinkValue>{!tracks.length ? '还没有' : !live ? '已关闭' : now.playing ? '播放中' : `${tracks.length} 首`}</LinkValue>}
+        id="bgm" attrs={{ 'data-testid': 'bgm-settings' }} open={open} onClick={() => setOpen(!open)} label="导入音乐" info={SETTING_INFO.bgm}
+        control={<LinkValue>{tracks.length ? `${tracks.length} 首 · ${!live ? '已关闭' : now.playing ? '播放中' : '已开启'}` : '本机 BGM'}</LinkValue>}
       >
         <div className="cg-stack">
-          <Say>不上云、不进备份，最多 {BGM_MAX_TRACKS} 首、单首 20 MB。逆境试炼里的「音律」也能挑这些歌。请只导入你有权使用的音频；录屏或分享时注意版权。</Say>
           <input ref={file} type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac" className="hidden" aria-label="选择音乐文件" onChange={(e) => void load(e.target.files?.[0])} />
           <Btn disabled={busy || full} onClick={() => { unlockBgm(); file.current?.click(); }}>{busy ? '导入中…' : full ? `已满 ${BGM_MAX_TRACKS} 首` : '选一首歌'}</Btn>
+          {!tracks.length && <Say>请只导入你有权使用的音频。</Say>}
           {error && <Note tone="warn">{error}</Note>}
         </div>
       </Row>
       {open && tracks.length > 0 && (
         <>
           <Row label="播放背景音乐" control={<Toggle checked={on} onChange={(v) => { unlockBgm(); void updateSettings({ bgmEnabled: v }); }} aria-label="播放背景音乐" />} />
-          <Row label="音乐音量" desc="和音效的音量各管各的；「静音模式」开着时音乐也静音" control={<LinkValue go={false}>{volume.shown}%</LinkValue>}>
+          <Row label="音乐音量" desc={settings.soundMuted && '「静音模式」开着，音乐不出声。'} control={<LinkValue go={false}>{volume.shown}%</LinkValue>}>
             <Slide min={0} max={100} step={5} value={volume.shown} aria-label="音乐音量" onChange={(e) => { const v = Number(e.target.value); volume.setDraft(v); previewBgmVolume(v); }} {...volume.bind} />
           </Row>
           {tracks.map((x, i) => (
@@ -79,7 +80,7 @@ export function BgmSettings() {
           <TrackRow label="Boss 战" none="跟随战斗曲目" tracks={tracks} value={settings.bgmBossTrackId} onChange={(v) => void updateSettings({ bgmBossTrackId: v })} />
           <TrackRow label="爬塔" none="跟随主页曲目" tracks={tracks} value={settings.bgmTowerTrackId} onChange={(v) => void updateSettings({ bgmTowerTrackId: v })} />
           {HOME.map((x) => <TrackRow key={x.theme} label={copyText(x.label)} none="不放" tracks={tracks} value={settings.bgmHomeTrackIds?.[x.theme]} onChange={(v) => home(x.theme, v)} />)}
-          <Row free label="现在" desc={<span data-testid="bgm-now">{playing ? `正在播放：${playing}` : live ? '没有在放（当前场景没选曲，或 App 在后台）' : '已关闭'}</span>} control={<Btn small tone="soft" onClick={() => { unlockBgm(); void refreshBgm(); }}>没响？重放</Btn>} />
+          <Row free label="现在" desc={<span data-testid="bgm-now">{playing ? `正在播放：${playing}` : live ? '现在没有在放（当前场景没选曲，或 App 在后台）' : '已关闭'}</span>} control={<Btn small tone="soft" onClick={() => { unlockBgm(); void refreshBgm(); }}>没响？点一下重放</Btn>} />
         </>
       )}
       <ConfirmDialog isOpen={!!doomed} tone="danger" title={`删除「${doomed?.name ?? ''}」？`} confirmText="删除" onCancel={() => setDoomed(null)}

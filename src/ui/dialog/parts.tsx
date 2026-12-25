@@ -10,17 +10,20 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
 import { CrossIcon } from '@/components/icons';
+import { useHint } from '@/components/settings/InfoHint';
 import { t, copyText } from '@/i18n/core';
 import { Mark } from '@/ui/Mark';
 import { boardProps, useUiChannel } from '@/ui/useUiChannel';
 import './parts.css';
 
 /** 一个字段。控件放在 children 里；不止一个控件（步进器、一排选项）时传 group，外层就不用 <label> 包，免得点空白处误触第一个；row = 标签在左、控件在右 */
-export const Field = ({ label, hint, group = false, row = false, className = '', children }: { label: ReactNode; hint?: ReactNode; group?: boolean; row?: boolean; className?: string; children: ReactNode }) => {
-  const Tag = group ? 'div' : 'label';
+export const Field = ({ label, info, hint, group = false, row = false, className = '', children }: { label: ReactNode; /** 收在标题旁的「!」里，点开才看得见 */ info?: ReactNode; hint?: ReactNode; group?: boolean; row?: boolean; className?: string; children: ReactNode }) => {
+  // 带「!」的不能用 <label> 包：浏览器会把里面第一个按钮当成它管的控件。控件自己写 aria-label
+  const { mark, said } = useHint(info, label), plain = group || !!info, Tag = plain ? 'div' : 'label';
   return (
-    <Tag className={`vf ${row ? 'vf-row' : ''} ${className}`} role={group ? 'group' : undefined} aria-label={group && typeof label === 'string' ? label : undefined}>
-      <span className="vf-l">{label}</span>
+    <Tag className={`vf ${row ? 'vf-row' : ''} ${className}`} role={plain ? 'group' : undefined} aria-label={plain && typeof label === 'string' ? label : undefined}>
+      <span className="vf-l">{label}{mark}</span>
+      {said}
       {children}
       {hint && <small className="vf-h">{hint}</small>}
     </Tag>

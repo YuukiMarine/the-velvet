@@ -12,7 +12,7 @@ import { AwardWall, type Hang } from '@/components/awards/AwardWall';
 import { Plate } from '@/components/awards/Plate';
 import { PaneTabs } from '@/components/todo/PaneHead';
 import { MAJOR_ARCANA, TAROT_BY_ID, cardNameOf } from '@/constants/tarot';
-import { t, useCopyVersion, copyText } from '@/i18n/core';
+import { copyTable, copyText, dateLang, t, useCopyVersion } from '@/i18n/core';
 import type { CopyKey } from '@/i18n/zh-CN';
 import { toLocalDateKey } from '@/store';
 import { Chips, MiniTag } from '@/ui/dialog/parts';
@@ -61,13 +61,14 @@ const TarotBook = ({ col }: { col: TarotCollection }) => {
   );
 };
 
+const HOU = copyTable(['初候', '二候', '三候']);
 const SeasonFlipView = ({ mark, open, onClose, today }: { mark: CollectedMark | null; open: boolean; onClose: () => void; today: string }) => {
   if (!mark) return null;
-  const day = mark.date.slice(5).replace('-', '/');
-  const status = mark.collected ? t('codex.day.got', { date: (mark.collectedAt ?? mark.date).slice(0, 10) }) : mark.date === today ? t('codex.day.today') : mark.date < today ? t('codex.day.missed') : t('codex.day.ahead', { date: day });
+  const [y, m, d] = mark.date.split('-').map(Number), at = new Date(y, m - 1, d, 12);
+  const status = t(mark.collected ? 'codex.day.got' : mark.date === today ? 'codex.day.today' : mark.date < today ? 'codex.day.missed' : 'codex.day.ahead');
   return (
     <FlipCardView
-      open={open} onClose={onClose} label={`${copyText(mark.name)} · ${t('codex.season')}`} resetKey={mark.key} hint="点一下或左右拖动翻面 · 背面是小注"
+      open={open} onClose={onClose} label={`${copyText(mark.name)} · ${t('codex.season')}`} resetKey={mark.key}
       front={(w) => <SeasonCardSVG mark={mark} collected={mark.collected} width={w} />}
       back={() => (
         <FlipBackPanel>
@@ -76,10 +77,18 @@ const SeasonFlipView = ({ mark, open, onClose, today }: { mark: CollectedMark | 
               <div className="text-[24px] font-black leading-none">{copyText(mark.name)}</div>
               <div className="mt-1 text-[11px] font-bold tracking-[0.2em] opacity-60">{seasonCardEn(mark).toUpperCase()}</div>
             </div>
-            <div className="text-[12px] font-black opacity-50">{t(mark.kind === 'term' ? 'codex.term' : 'codex.feast')} · {day}</div>
+            <div className="shrink-0 text-[12px] font-black opacity-50">{t(mark.kind === 'term' ? 'codex.term' : 'codex.feast')}</div>
           </div>
-          <p className="mt-5 text-[15px] font-bold leading-relaxed">{copyText(mark.note)}</p>
-          <div className="mt-5 border-t border-black/10 pt-3 text-[12px] font-bold opacity-70">{status}</div>
+          <div className="mt-2 text-[12px] font-bold opacity-70">{dateLang() === 'zh-CN' ? `${y} 年 ${m} 月 ${d} 日 · 周${'日一二三四五六'[at.getDay()]}` : at.toLocaleDateString(dateLang(), { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' })}</div>
+          {/* 两三行的短句：行长匀一点，别让最后一行只剩一两个字 */}
+          <p className="mt-4 text-balance text-[15px] font-bold leading-relaxed">{copyText(mark.note)}</p>
+          {mark.yearLine && <p className="mt-3 text-balance text-[13px] font-bold leading-relaxed opacity-75">{copyText(mark.yearLine)}</p>}
+          {mark.hou && (
+            <dl className="mt-4 space-y-1 border-t border-black/10 pt-3 text-[13px] leading-snug" style={{ fontFamily: "'Velvet Serif SC', 'Songti SC', 'STSong', 'Noto Serif SC', serif" }}>
+              {mark.hou.map((h, i) => <div key={h} className="flex gap-2"><dt className="shrink-0 opacity-50">{copyText(HOU[i])}</dt><dd className="font-bold">{copyText(h)}</dd></div>)}
+            </dl>
+          )}
+          <div className="mt-4 border-t border-black/10 pt-3 text-[12px] font-bold opacity-70">{status}</div>
         </FlipBackPanel>
       )}
     />

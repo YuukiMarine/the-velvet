@@ -43,7 +43,7 @@ export function CounselArchiveModal({ isOpen, onClose }: Props) {
           <Notice icon="folder" title="归档库还是空的">聊完之后点「归档」，这次谈话的摘要会留在这里。</Notice>
         ) : (
           <div className="space-y-3">
-            <p className="text-xs opacity-80">{sorted.length} 次被你亲手存下的谈话</p>
+            <p className="text-xs opacity-80">存了 {sorted.length} 次被你亲手存下的谈话</p>
             {sorted.map(a => {
               const mentioned = a.mentionedConfidantIds.map(confidantById).filter(Boolean);
               return (

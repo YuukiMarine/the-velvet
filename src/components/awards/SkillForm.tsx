@@ -38,15 +38,15 @@ export const SkillForm = ({ open, skill, attr, onClose, onDelete }: { open: bool
   return (
     <SheetModal isOpen={open} onClose={onClose} title={target ? t('skill.edit') : t('skill.add')} footer={<SheetActions ok={target ? '保存' : '添加'} onOk={() => void save()} onCancel={onClose} />}>
       <div className="space-y-4">
-        <Field label="名字"><input type="text" value={d.name} onChange={(e) => set({ name: e.target.value })} className="w-full px-3 py-2" /></Field>
+        <Field label="技能名称"><input type="text" value={d.name} onChange={(e) => set({ name: e.target.value })} className="w-full px-3 py-2" /></Field>
         {own && (
           <>
-            <Field label="哪项属性" group><Chips label="哪项属性" cols={5} value={d.attribute} onPick={(attribute) => set({ attribute })} items={ATTRIBUTE_IDS.map((x) => ({ value: x, label: names[x] }))} /></Field>
-            <Field label="几级能学" row group><Stepper value={d.level} min={2} max={top} onChange={(level) => set({ level })} aria-label="几级能学" /></Field>
-            <Field label="加成倍数" hint="1.0 到 3.0，同一项属性合起来最多 ×3" row group><Stepper value={d.mult} min={1} max={3} step={0.1} onChange={(mult) => set({ mult })} aria-label="加成倍数" /></Field>
+            <Field label="需求属性" group><Chips label="需求属性" cols={5} value={d.attribute} onPick={(attribute) => set({ attribute })} items={ATTRIBUTE_IDS.map((x) => ({ value: x, label: names[x] }))} /></Field>
+            <Field label={`需求等级（2–${top}）`} row group><Stepper value={d.level} min={2} max={top} onChange={(level) => set({ level })} aria-label="需求等级" /></Field>
+            <Field label="额外加成倍数（1.0–3.0）" row group><Stepper value={d.mult} min={1} max={3} step={0.1} onChange={(mult) => set({ mult })} aria-label="加成倍数" /></Field>
           </>
         )}
-        {own && <Field label="效果" hint="按上面的属性和倍数自动写" group><p className="text-[14px] font-bold leading-relaxed">{effect}</p></Field>}
+        {own && <Field label="技能效果（自动生成）" group><p className="text-[14px] font-bold leading-relaxed">{effect}</p></Field>}
         <FormError>{error}</FormError>
         {target && own && <DangerButton onClick={() => onDelete(target.id)}>删除技能</DangerButton>}
       </div>

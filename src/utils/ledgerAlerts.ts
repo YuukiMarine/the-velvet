@@ -9,7 +9,6 @@
 import type { LedgerAlertPrefs, Settings } from '@/types';
 import type { BudgetPulse } from '@/utils/ledgerBudget';
 import { shiftDay, type LedgerPeriod } from '@/utils/ledgerPeriods';
-import { copyTable } from '@/i18n/core';
 
 export type AlertKind = 'over' | 'at80' | 'pace' | 'day';
 
@@ -31,7 +30,6 @@ export const alertPrefsOf = (
 export const ALERT_WHEN: readonly { key: AlertKind; label: string }[] = [
   { key: 'at80', label: '花到 80%' }, { key: 'over', label: '超了预算' }, { key: 'pace', label: '照这速度会超' }, { key: 'day', label: '单日超日均 2 倍' },
 ];
-export const ALERT_LIMITS = copyTable('一天最多说一次；同一件事一期只提一次；安静时段不发通知');
 
 export interface AlertState { lastDay?: string; raised: string[] }
 export const alertKey = (periodKey: string, kind: AlertKind): string => `${periodKey}:${kind}`;

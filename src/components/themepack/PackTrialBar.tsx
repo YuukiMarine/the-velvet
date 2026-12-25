@@ -43,7 +43,7 @@ export const PackTrialBar = () => {
         role="alertdialog"
         aria-label={t('pack.trial.title', { name: pack.name })}
         style={{
-          position: 'fixed', left: 12, right: 12, top: 'calc(10px + env(safe-area-inset-top, 0px))', zIndex: Z.transition + 1,
+          position: 'fixed', left: 12, right: 12, top: 'calc(10px + var(--app-safe-top, 0px))', zIndex: Z.transition + 1,
           maxWidth: 460, margin: '0 auto', padding: 12, borderRadius: 16, boxSizing: 'border-box',
           display: 'flex', flexWrap: 'wrap', gap: 10,
           background: '#16181d', color: '#ffffff', border: '1px solid #3b3f48', boxShadow: '0 12px 32px rgba(0,0,0,.45)',
