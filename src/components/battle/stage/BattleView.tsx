@@ -181,7 +181,7 @@ export const BattleView = (p: BattleViewProps) => {
   const bars = [[foe.hp, snap.shadowMaxHp], [foe.hp2 ?? snap.shadowMaxHp2, snap.shadowMaxHp2], [foe.hp3 ?? snap.shadowMaxHp3, snap.shadowMaxHp3]].filter((b): b is [number, number] => b[1] !== undefined);
   const now = Math.min(foe.phase, bars.length) - 1, [hp, maxHp] = bars[now] ?? [foe.hp, snap.shadowMaxHp];
   const allOut = snap.staggerWindow && !p.dying; // 人都倒了，就别再喊「总攻击窗口」
-  const weakName = snap.weaknessHidden ? '？？？' : attrNames[snap.weakAttribute];
+  const weakName = snap.weaknessHidden ? '？？？' : attrNames[foe.weak]; // 弱点和血一样跟着台词走：没说到换形态那一句，写的仍是原来那一个
   const view = ready ? panel : 'command', swapped = useSwapped(view !== 'command', view === 'persona' ? mask.name : view), formWord = t(p.form === 3 ? 'battle.form3' : 'battle.form2');
   const cmds = [
     { id: 'persona' as const, word: word.persona, note: <>使用技能</>, glyph: <IconMask size={15} />, ok: true, run: () => p.onPanel('persona') },
@@ -195,7 +195,7 @@ export const BattleView = (p: BattleViewProps) => {
         <Hall skin={skin} />
         {phase !== 'defeat' && (
           <div className="bt-foe" data-dying={p.dying || undefined} data-loud={p.loud || p.weakHit || undefined}>
-            <Foe level={p.foeLevel} hurt={p.hurt} weak={snap.weaknessHidden ? undefined : snap.weakAttribute} />
+            <Foe level={p.foeLevel} hurt={p.hurt} weak={snap.weaknessHidden ? undefined : foe.weak} />
             {art && <Strike skin={art} hurt={p.hurt} />}
             {p.burst && <DeathExplosion />}
             {snap.intent && phase !== 'battle_start' && !p.dying && (
@@ -239,7 +239,7 @@ export const BattleView = (p: BattleViewProps) => {
         <div className="bt-pad">
           {/* 敌人：弱点标 + 血 + 失衡 */}
           <div className="bt-target">
-            <span className="bt-dia" data-known={!snap.weaknessHidden || undefined}><i /><i />{snap.weaknessHidden ? <b>?</b> : <P5AttrGlyph id={snap.weakAttribute} size={21} color="currentColor" />}</span>
+            <span className="bt-dia" data-known={!snap.weaknessHidden || undefined}><i /><i />{snap.weaknessHidden ? <b>?</b> : <P5AttrGlyph id={foe.weak} size={21} color="currentColor" />}</span>
             <div className="bt-gauge">
               <p><span>弱点 {weakName}</span><b>{hp}<small>/{maxHp}</small></b></p>
               <Bar v={hp} max={maxHp} />

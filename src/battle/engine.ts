@@ -201,12 +201,13 @@ export interface FxEvent {
   foe?: FoeHp;
 }
 
-/** 对手的血量快照（三条血 + 正在第几形态） */
+/** 对手的血量快照（三条血 + 正在第几形态 + 那时候的弱点） */
 export interface FoeHp {
   hp: number;
   hp2: number | undefined;
   hp3: number | undefined;
   phase: 1 | 2 | 3;
+  weak: AttributeId;
 }
 
 export interface PersistPatch {
@@ -1489,7 +1490,7 @@ export class BattleEngine {
 
   /** 对手此刻的血量（跟着每一下 shadowHit 发给 UI） */
   foeHp(): FoeHp {
-    return { hp: this.shHp, hp2: this.shHp2, hp3: this.shHp3, phase: this.phase };
+    return { hp: this.shHp, hp2: this.shHp2, hp3: this.shHp3, phase: this.phase, weak: this.shWeak };
   }
 
   private phase2Pending: { newWeak: AttributeId; resist: AttributeId | null; to: 2 | 3 } | null = null;
