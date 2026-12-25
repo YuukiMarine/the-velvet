@@ -110,7 +110,7 @@ export function FinalBossRevealModal({ isOpen, onClose }: Props) {
         isOpen={isOpen && !warn} onClose={onClose} busy={(!!generating && !canLeave) || told} title="伪神显形" stage="final" ghost="FINAL"
         titleSide={generating ? <span className="tk-clock">{clock}</span> : undefined} closable={!told && (!generating || canLeave)}
       >
-        <RiteView gold level={6} seen={told || generating ? 3 : 0} busy={generating} place="顶阙" name={told ? verdict.name : <>它一直都在</>} />
+        <RiteView gold level={6} seen={told || generating ? 3 : 0} busy={generating} place="顶阙" name={told ? verdict.name : <>伪神</>} />
         <div className="ri-body">
           {generating ? (
             <RiteThinking
@@ -127,9 +127,9 @@ export function FinalBossRevealModal({ isOpen, onClose }: Props) {
             </div>
           ) : step === 'error' ? (
             <RiteTrouble
-              cut={canResume} error={error}
+              error={error}
               hint={canResume ? <>它说到一半断了。可以让它接着说完，或者重来。</> : <>顶阙不提供手动模式——它必须读得懂你，才能显形。</>}
-              model={job?.modelLabel ? <>这一步用的是「深思熟虑」档：{job.modelLabel}。可以在「设置 → AI 服务 → 模型分档」换个模型，重试就会用新的。</> : undefined}
+              model={job?.modelLabel ? <>这一步用的是「深思熟虑」档：<span className="inline-block">{job.modelLabel}</span>。可以在「设置 → AI 服务 → 模型分档」换个模型，重试就会用新的。</> : undefined}
               options={[
                 { label: copyText('以后再说'), kind: 'cancel', onClick: onClose },
                 { label: copyText('重试'), kind: canResume ? 'plain' : 'primary', onClick: () => { if (job) retryFinalJob(); else doGenerate(); } },
@@ -138,8 +138,8 @@ export function FinalBossRevealModal({ isOpen, onClose }: Props) {
             />
           ) : (
             <>
-              <RiteTalk>五个区层都被你走完了。可塔顶之上还有一层——它一直在那里，只是在你走完之前，不允许自己被看见。</RiteTalk>
-              <RiteHint>上面的东西会先读你：你的每一条记录、每一次断链、每一张过期的宣告。然后用读到的东西，替你写一句结论。</RiteHint>
+              <RiteTalk>五个区层都被你走完了。可塔顶之上还有一层——它一直在那里，只是在你走完之前，它不允许自己被看见。</RiteTalk>
+              <RiteHint>上面的东西会先读你：你的每一条记录、每一次断链、每一张过期的宣告。然后它会用读到的东西，替你写一句结论。</RiteHint>
               <RiteHint>这是一次性的。它显形之后，深渊回廊要等它倒下才会开。</RiteHint>
               <Choices options={[{ label: copyText('以后再说'), kind: 'cancel', onClick: onClose }, { label: copyText('让它读'), kind: 'primary', onClick: doGenerate }]} />
             </>

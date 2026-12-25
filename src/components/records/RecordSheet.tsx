@@ -114,11 +114,10 @@ export const RecordSheet = ({ open, backdate, phone, onClose, onSaved }: { open:
       dropImages(); setText(''); setScored(false); setPoints(ZERO); setStar(false); setWish(undefined); setAiError(''); setAiWhy(''); setReadTold(null); setFound([]);
     } finally { setSaving(false); }
   };
-  const [, bm, bd] = backdate?.split('-').map(Number) ?? [];
 
   return (
     <SheetModal
-      isOpen={open} onClose={close} busy={saving} title={backdate ? `补录 ${bm} 月 ${bd} 日` : '记录一件事'}
+      isOpen={open} onClose={close} busy={saving} title={backdate ? '补录历史记录' : '记录一件事'}
       footer={scored ? (
         <div className="flex items-center gap-3">
           <label className="flex flex-1 cursor-pointer items-center gap-2 text-sm font-bold text-gray-800 dark:text-gray-100"><input type="checkbox" checked={star} onChange={(e) => setStar(e.target.checked)} />这很重要</label>
@@ -142,16 +141,15 @@ export const RecordSheet = ({ open, backdate, phone, onClose, onSaved }: { open:
       <input ref={pickShot} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f); }} />
 
       <div className="mt-3 space-y-4 empty:hidden">
+        {backdate && <FormNote info>{t('record.back.note', { date: backdate.replace(/-/g, '/') })}</FormNote>}
         {phone && <FormNote info><span data-testid="from-hint">{phone.day !== toLocalDateKey() && `记在${dayWord(phone.day, new Date())}。`}手机记的，助手看不到这一条{phone.todo && `。单独记，不勾「${phone.todo.title}」`}</span></FormNote>}
         {images.length > 0 && (
           <Shots pics={images.map((x, i) => ({ id: String(i), src: x.thumbDataUrl }))} onDrop={(i) => setImages((v) => v.filter((_, k) => k !== i))} />
         )}
         <FormTold told={imgTold ?? readTold} />
-        {shot && room > 0 && !images.includes(shot) && <AltButton className="vf-sm" onClick={() => setImages((v) => [...v, shot].slice(0, MAX_IMAGES_PER_ACTIVITY))}>把这张截图也附上</AltButton>}
+        {shot && room > 0 && !images.includes(shot) && <AltButton className="vf-sm" onClick={() => setImages((v) => [...v, shot].slice(0, MAX_IMAGES_PER_ACTIVITY))}>＋ 把这张截图也附上</AltButton>}
         {found.length > 0 && (
-          <Field label="读出了几条，点一下加进去" group>
-            <Chips label="读出来的记录" value={-1} items={found.map((x, i) => ({ value: i, label: `${x.text}${x.attribute ? ` · ${names[x.attribute]}` : ''}` }))} onPick={(i) => { append(found[i].text); setFound((v) => v.filter((_, k) => k !== i)); }} />
-          </Field>
+          <Chips label="读出来的记录" value={-1} items={found.map((x, i) => ({ value: i, label: `＋ ${x.text}${x.attribute ? ` · ${names[x.attribute]}` : ''}` }))} onPick={(i) => { append(found[i].text); setFound((v) => v.filter((_, k) => k !== i)); }} />
         )}
         {scored && (
           <>
@@ -167,7 +165,6 @@ export const RecordSheet = ({ open, backdate, phone, onClose, onSaved }: { open:
             <WishMountPicker value={wish} onChange={setWish} />
           </>
         )}
-        {backdate && <FormNote info>{t('record.back.note')}</FormNote>}
       </div>
     </SheetModal>
   );

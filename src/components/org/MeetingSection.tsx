@@ -27,7 +27,7 @@ const RESULTS: Result[] = ['done', 'partial', 'missed'];
 const Sign = ({ day, left, till }: { day: string; left: number; till?: string }) => {
   const skin = useSkin(), word = t('org.word.sunday');
   return (
-    <div className={`om om-${skin}`} data-live={till ? '' : undefined} role="img" aria-label={till ? copyFill('周日会议，开会中，{0}', till) : copyFill('下一场会议：周日，{0}，还有 {1} 天', md(day), left)}>
+    <div className={`om om-${skin}`} data-live={till ? '' : undefined} role="img" aria-label={till ? copyFill('周日会议，开会中，{0}', till) : copyFill(left === 1 ? '下一场：周日（{0}），明天就开' : '下一场：周日（{0}），{1} 天后', md(day), left)}>
       <span className="om-word">{skin === 'p5' ? <Ransom text={word} seed="org-sun" even /> : word}</span>
       <b className="om-date">{md(day)}</b><i className="om-day">周日</i>
       <span className="om-slot">{till ? '开会中' : '全天'}</span>

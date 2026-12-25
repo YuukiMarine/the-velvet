@@ -93,8 +93,8 @@ export function VictoryModal({ isOpen, onClose }: Props) {
   return (
     <Victory
       isOpen={isOpen} onClose={onClose} won locked
-      heading={seen ? <>击破「{seen.name}」</> : <>Shadow·击破</>}
-      sub={seen ? <>历经 {seen.days} 天{seen.moon && <span className="cw-moon"><Mark inline name="fullmoon" /> 月度心魔 · {monthLabelOf(seen.moon)}</span>}</> : null}
+      heading={<>Shadow·击破</>}
+      sub={seen ? <>反抗者 vs {seen.name}<br />历经 {seen.days} 天{seen.moon && <span className="cw-moon"><Mark inline name="fullmoon" /> 月度心魔 · {monthLabelOf(seen.moon)}</span>}</> : null}
     >
       {!able && step === 'ready' ? (
         // 没有可领的（对手已经结算过 / 存档里找不到）：以前一直转圈、按钮没反应、也没有出口（第 17 批）

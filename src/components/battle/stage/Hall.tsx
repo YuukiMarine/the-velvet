@@ -51,7 +51,7 @@ const P3 = ({ id }: { id: string }) => (
     <path d={GRID3} stroke="var(--bh-7, #4b62e8)" strokeWidth="1.300" opacity=".36" />
     {/* 窗光落在地上 */}
     <g fill="var(--bh-lit, #3dff62)" opacity=".1"><path d="M150 392h118l60 200H120ZM34 392h78L-20 600h-120ZM302 392h66l190 210H400Z" /></g>
-    <g stroke="var(--bh-lit, #3dff62)" fill="none"><ellipse cx={VX} cy="446" rx="162" ry="33" strokeWidth="9" strokeDasharray="26 9" opacity=".62" /><ellipse cx={VX} cy="446" rx="122" ry="23" strokeWidth="2" opacity=".9" /><ellipse cx={VX} cy="446" rx="92" ry="16" strokeWidth="6" strokeDasharray="7 12" opacity=".7" /></g>
+    <g className="bt-hall-ring" stroke="var(--bh-lit, #3dff62)" fill="none"><ellipse cx={VX} cy="446" rx="162" ry="33" strokeWidth="9" strokeDasharray="26 9" opacity=".62" /><ellipse cx={VX} cy="446" rx="122" ry="23" strokeWidth="2" opacity=".9" /><ellipse cx={VX} cy="446" rx="92" ry="16" strokeWidth="6" strokeDasharray="7 12" opacity=".7" /></g>
   </>
 );
 
@@ -117,7 +117,7 @@ const Plain = ({ id }: { id: string }) => (
   <>
     <defs><radialGradient id={`${id}g`}><stop offset="0" stopColor="var(--color-primary)" stopOpacity=".5" /><stop offset="1" stopColor="var(--color-primary)" stopOpacity="0" /></radialGradient></defs>
     <rect x="-1700" y="-500" width="3800" height="2000" fill="var(--bt-base, #10121c)" /><rect x={VX - 370} y="-40" width="740" height="760" fill={`url(#${id}g)`} />
-    <g fill="none" stroke="#fff" opacity=".2"><ellipse cx={VX} cy="446" rx="150" ry="30" strokeWidth="2" /><ellipse cx={VX} cy="446" rx="110" ry="21" /></g>
+    <g className="bt-hall-ring" fill="none" stroke="#fff" opacity=".2"><ellipse cx={VX} cy="446" rx="150" ry="30" strokeWidth="2" /><ellipse cx={VX} cy="446" rx="110" ry="21" /></g>
   </>
 );
 

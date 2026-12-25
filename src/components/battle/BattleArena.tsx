@@ -413,7 +413,7 @@ export const BattleArena = () => {
   const summon = { label: <>召唤 Persona</>, onTap: () => setShowPersonaCreate(true) };
 
   if (!persona) {
-    say('none', 'mask', <>你尚未召唤 Persona</>, <>答完几道题，五项属性会各认出一张面具。</>);
+    say('none', 'mask', <>你尚未召唤 Persona</>, <>回答五个问题，觉醒你内心的五灵 Persona</>);
     main = summon;
   } else if (!stratum) {
     say('dark', 'tower', <>影时间高塔隐于夜色</>, <>第 1 区层尚未显形。</>);
@@ -442,7 +442,7 @@ export const BattleArena = () => {
       setTowerOpen(false);
       showSpToast(copyText('已回到塔顶'));
     };
-    if (inRevisit) say('revisit', 'again', <>你在回望第 {stratum.level} 区层</>, stratumCleared ? <>这一层又走完了。回塔顶去，接着原来的进度。</> : <>这里的收获照常进背包，但进度、HP 上限与档案都不动。</>);
+    if (inRevisit) say('revisit', 'again', <>你在回望第 {stratum.level} 区层</>, <>这里的收获照常进背包，但进度、HP 上限与档案都不动。</>);
 
     // 重游的那层打穿了：只剩回塔顶。这时候绝不能给「显形下一区层」，那会拿一座低层的新塔盖掉寄存着的主线
     if (inRevisit && stratumCleared) main = { label: <>回到塔顶</>, onTap: () => void goTop() };
@@ -494,7 +494,7 @@ export const BattleArena = () => {
             {activeTab === 'battle' ? <Lobby me={me} stratum={persona ? stratum : null} shadow={shadow} attrNames={settings.attributeNames as Record<AttributeId, string>} notes={notes} main={main} hint={hint} rows={rows} />
               : activeTab === 'settings' ? <ArenaSettings open={inShadowTime} canShuffle={!!persona} onShuffle={() => setShowPersonaShuffle(true)} onReset={() => setShowResetConfirm(true)} />
               : persona ? <PersonaCodex attrIdx={personaCardIdx} onSelectAttr={setPersonaCardIdx} />
-              : <LobbyMenu notes={[{ id: 'none', mark: 'mask', title: <>还没有 Persona</>, body: <>召唤之后，五张面具和它们的技能都在这里看。</> }]} main={summon} rows={[]} />}
+              : <LobbyMenu notes={[{ id: 'none', mark: 'mask', title: <>还没有 Persona</>, body: <>回答五个问题，觉醒你内心的五灵 Persona</> }]} main={summon} rows={[]} />}
           </motion.div>
         </AnimatePresence>
       </motion.div>
@@ -525,7 +525,7 @@ export const BattleArena = () => {
 
     <ConfirmDialog
       isOpen={showResetConfirm} title="确认要重置所有战场数据吗？" tone="danger" confirmText="重置" cancelText="取消"
-      description="所有 Persona、Shadow、击败史和 HP 上限加成都会清掉，不能撤销。没用掉的 SP 会留着。"
+      description="清除所有 Persona、Shadow、击败史与 HP 上限加成；未使用的 SP 会保留。此操作不可撤销。"
       onConfirm={() => { setShowResetConfirm(false); void resetBattle(); }} onCancel={() => setShowResetConfirm(false)}
     />
 

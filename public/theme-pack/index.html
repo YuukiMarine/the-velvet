@@ -367,7 +367,7 @@
 <tr><td><code>menu.title</code></td><td>Main</td></tr>
 <tr><td><code>menu.command</code></td><td>Command</td></tr>
 <tr><td><code>menu.wallet</code></td><td>总点数</td></tr>
-<tr><td><code>menu.profile</code></td><td>资料：{name}，等级 {lv}</td></tr>
+<tr><td><code>menu.profile</code></td><td>用户资料：{name}，等级 {lv}</td></tr>
 <tr><td><code>menu.goal</code></td><td>目标 {n}%</td></tr>
 <tr><td><code>menu.statistics.word</code></td><td>Stats</td></tr>
 <tr><td><code>menu.statistics.name</code></td><td>统计</td></tr>
@@ -425,14 +425,16 @@
 <tr><td><code>home.goal.left</code></td><td>剩</td></tr>
 <tr><td><code>home.goal.days</code></td><td>天</td></tr>
 <tr><td><code>home.goal.now</code></td><td>就是今天</td></tr>
-<tr><td><code>home.goal.loose</code></td><td>你有 {n} 张倒计时没钉到首页</td></tr>
+<tr><td><code>home.goal.loose</code></td><td>还有 {n} 个倒计时没钉上来</td></tr>
 <tr><td><code>home.goal.pin</code></td><td>点这里挑一张钉上</td></tr>
-<tr><td><code>home.goal.new</code></td><td>写一张「{@calling.card}」</td></tr>
-<tr><td><code>home.goal.why</code></td><td>为重要的事倒数，随时在这里看到</td></tr>
+<tr><td><code>home.goal.new</code></td><td>为重要的事写一张「{@calling.card}」</td></tr>
+<tr><td><code>home.goal.why</code></td><td>倒计时随时映入眼帘</td></tr>
+<tr><td><code>home.goal.new.p3</code></td><td>还没有{@calling.card}</td></tr>
+<tr><td><code>home.goal.why.p3</code></td><td>立下一个倒计时或目标宣言</td></tr>
 <tr><td><code>home.goal.soon</code></td><td>「{title}」还剩 {n} 天</td></tr>
 <tr><td><code>home.ritual.arcana</code></td><td>ARCANA</td></tr>
 <tr><td><code>home.ritual.arcana.title</code></td><td>今日{@astrology}尚未展开</td></tr>
-<tr><td><code>home.ritual.arcana.sub</code></td><td>从三张塔罗里抽一张，看看今天偏向哪项属性</td></tr>
+<tr><td><code>home.ritual.arcana.sub</code></td><td>点击进入{@astrology}，从三张塔罗中抽取一张</td></tr>
 <tr><td><code>home.ritual.battle</code></td><td>SHADOW</td></tr>
 <tr><td><code>home.ritual.battle.title</code></td><td>{@shadow}战场</td></tr>
 <tr><td><code>home.ritual.battle.wake</code></td><td>还没唤醒 Persona</td></tr>
@@ -444,8 +446,8 @@
 <tr><td><code>home.ritual.trial.sub</code></td><td>一次只做一件事，时间折成属性点</td></tr>
 <tr><td><code>home.ritual.trial.today</code></td><td>今天专注 {time} · 通过 {n} 场</td></tr>
 <tr><td><code>home.ritual.trial.one</code></td><td>{who}在{@countercurrent}里：对着它通过一场，多 +1</td></tr>
-<tr><td><code>home.ritual.trial.many</code></td><td>{who}在{@countercurrent}里：一场就能顶回去{what}</td></tr>
-<tr><td><code>home.ritual.trial.items</code></td><td> {n} 项</td></tr>
+<tr><td><code>home.ritual.trial.many</code></td><td>{who}在{@countercurrent}里：一场能顶回去</td></tr>
+<tr><td><code>home.ritual.trial.lots</code></td><td>{n} 项在{@countercurrent}里：一场能顶回 {max} 项</td></tr>
 <tr><td><code>home.ritual.memory</code></td><td>MEMORY</td></tr>
 <tr><td><code>home.ritual.memory.title</code></td><td>一年前的今天</td></tr>
 <tr><td><code>home.ritual.tide</code></td><td>WARNING</td></tr>
@@ -460,6 +462,7 @@
 <tr><td><code>quest.plan</code></td><td>PLAN</td></tr>
 <tr><td><code>quest.kept</code></td><td>ARCHIVE</td></tr>
 <tr><td><code>quest.daily</code></td><td>每日</td></tr>
+<tr><td><code>quest.steps</code></td><td>{n} 步</td></tr>
 <tr><td><code>quest.times</code></td><td>{n} 次</td></tr>
 <tr><td><code>quest.long</code></td><td>长期</td></tr>
 <tr><td><code>quest.tried</code></td><td>试炼过 {n} 场</td></tr>
@@ -483,26 +486,26 @@
 <tr><td><code>quest.none.add</code></td><td>添加一个开始吧</td></tr>
 <tr><td><code>quest.add</code></td><td>接入</td></tr>
 <tr><td><code>quest.add.wish</code></td><td>许愿</td></tr>
-<tr><td><code>quest.kept.none</code></td><td>归档区暂无内容</td></tr>
-<tr><td><code>quest.none.today</code></td><td>今日暂无任务</td></tr>
-<tr><td><code>quest.none.p3</code></td><td>暂无可追踪的信号</td></tr>
-<tr><td><code>quest.none.p4</code></td><td>暂无待播行动</td></tr>
+<tr><td><code>quest.kept.none</code></td><td>归档区是空的</td></tr>
+<tr><td><code>quest.none.today</code></td><td>今天还没有任务</td></tr>
 <tr><td><code>quest.none.go</code></td><td>去「行动」页添加 ›</td></tr>
 <tr><td><code>quest.more</code></td><td>展开全部（共 {n} 项）</td></tr>
 <tr><td><code>quest.less</code></td><td>收起</td></tr>
 <tr><td><code>step.word</code></td><td>STEPS</td></tr>
-<tr><td><code>step.name</code></td><td>小步</td></tr>
-<tr><td><code>step.none</code></td><td>还没有小步</td></tr>
-<tr><td><code>step.none.add</code></td><td>先拆一个够得着的</td></tr>
+<tr><td><code>step.name</code></td><td>子步</td></tr>
+<tr><td><code>step.none</code></td><td>还没有子步</td></tr>
+<tr><td><code>step.none.add</code></td><td>先拆第一步</td></tr>
 <tr><td><code>step.ai</code></td><td>AI 拆的</td></tr>
 <tr><td><code>wish.word</code></td><td>WISH</td></tr>
+<tr><td><code>wish.step.name</code></td><td>子任务</td></tr>
+<tr><td><code>wish.step.none</code></td><td>还没有子任务</td></tr>
 <tr><td><code>wish.none</code></td><td>还没有愿望</td></tr>
-<tr><td><code>wish.none.add</code></td><td>写下一个远一点的，记录的时候把事挂上去</td></tr>
-<tr><td><code>wish.times</code></td><td>为它记下过 {n} 次</td></tr>
-<tr><td><code>wish.steps</code></td><td>小步 {done}/{n}</td></tr>
+<tr><td><code>wish.none.add</code></td><td>写一个想实现的。以后记录时把事挂上去，这里会显示进度</td></tr>
+<tr><td><code>wish.times</code></td><td>已完成相关任务 {n} 次</td></tr>
+<tr><td><code>wish.steps</code></td><td>子任务 {done}/{n}</td></tr>
 <tr><td><code>wish.idle</code></td><td>还没有记录挂到这里</td></tr>
-<tr><td><code>wish.cheer</code></td><td>还能鼓励别人 {n} 次</td></tr>
-<tr><td><code>wish.cheer.wait</code></td><td>{n} 条鼓励正在审核</td></tr>
+<tr><td><code>wish.cheer</code></td><td>你还有 {n} 次机会鼓励同样努力的人</td></tr>
+<tr><td><code>wish.cheer.wait</code></td><td>{n} 条鼓励正在审核中</td></tr>
 <tr><td><code>stat.guest</code></td><td>客人</td></tr>
 <tr><td><code>stat.role.me</code></td><td>Leader</td></tr>
 <tr><td><code>stat.role.no</code></td><td>No.{n}</td></tr>
@@ -522,9 +525,9 @@
 <tr><td><code>stat.flash.streak</code></td><td>连续</td></tr>
 <tr><td><code>stat.flash.days</code></td><td>{n} 天</td></tr>
 <tr><td><code>stat.flash.best</code></td><td>最长 {n} 天</td></tr>
-<tr><td><code>stat.num.times</code></td><td>记录</td></tr>
-<tr><td><code>stat.num.days</code></td><td>天数</td></tr>
-<tr><td><code>stat.num.each</code></td><td>日均</td></tr>
+<tr><td><code>stat.num.times</code></td><td>总记录数</td></tr>
+<tr><td><code>stat.num.days</code></td><td>记录天数</td></tr>
+<tr><td><code>stat.num.each</code></td><td>日均点数</td></tr>
 <tr><td><code>stat.act.all</code></td><td>成就与技能</td></tr>
 <tr><td><code>stat.act.one</code></td><td>称号与档案</td></tr>
 <tr><td><code>stat.prev</code></td><td>上一个</td></tr>
@@ -535,7 +538,7 @@
 <tr><td><code>stat.five.name</code></td><td>人格指数</td></tr>
 <tr><td><code>stat.five.pick</code></td><td>点一项，上下都换成它</td></tr>
 <tr><td><code>stat.max</code></td><td>MAX</td></tr>
-<tr><td><code>stat.track.name</code></td><td>成长轨迹</td></tr>
+<tr><td><code>stat.track.name</code></td><td>属性趋势</td></tr>
 <tr><td><code>stat.track.day</code></td><td>每天加的点数</td></tr>
 <tr><td><code>stat.track.week</code></td><td>每周加的点数</td></tr>
 <tr><td><code>stat.track.month</code></td><td>每月加的点数</td></tr>
@@ -564,7 +567,7 @@
 <tr><td><code>award.shout</code></td><td>NEW AWARD!</td></tr>
 <tr><td><code>award.got</code></td><td>已达成</td></tr>
 <tr><td><code>award.all</code></td><td>共</td></tr>
-<tr><td><code>award.say.ready</code></td><td>有 {n} 个达成了，点一下领走</td></tr>
+<tr><td><code>award.say.ready</code></td><td>有 {n} 个已达成，点击解锁</td></tr>
 <tr><td><code>award.say.half</code></td><td>再来 {n} 个就过半了</td></tr>
 <tr><td><code>award.say.rest</code></td><td>还差 {n} 个就全齐了</td></tr>
 <tr><td><code>award.say.full</code></td><td>全都拿到了</td></tr>
@@ -573,17 +576,17 @@
 <tr><td><code>award.word.locked</code></td><td>LOCKED</td></tr>
 <tr><td><code>award.word.unlocked</code></td><td>OBTAINED</td></tr>
 <tr><td><code>award.tab.all</code></td><td>全部</td></tr>
-<tr><td><code>award.tab.locked</code></td><td>未达成</td></tr>
-<tr><td><code>award.tab.unlocked</code></td><td>已达成</td></tr>
-<tr><td><code>award.cap.ready</code></td><td>可以领了</td></tr>
+<tr><td><code>award.tab.locked</code></td><td>未完成</td></tr>
+<tr><td><code>award.tab.unlocked</code></td><td>已完成</td></tr>
+<tr><td><code>award.cap.ready</code></td><td>已达成，点击解锁</td></tr>
 <tr><td><code>award.cap.open</code></td><td>进行中</td></tr>
 <tr><td><code>award.cap.got</code></td><td>已达成</td></tr>
-<tr><td><code>award.claim</code></td><td>领取</td></tr>
-<tr><td><code>award.date</code></td><td>{date} 达成</td></tr>
+<tr><td><code>award.claim</code></td><td>解锁</td></tr>
+<tr><td><code>award.date</code></td><td>解锁于 {date}</td></tr>
 <tr><td><code>award.add</code></td><td>添加</td></tr>
 <tr><td><code>award.add.title</code></td><td>添加成就</td></tr>
-<tr><td><code>award.none.locked</code></td><td>没有还没完成的成就</td></tr>
-<tr><td><code>award.none.unlocked</code></td><td>还没有达成的成就</td></tr>
+<tr><td><code>award.none.locked</code></td><td>暂无可展示的成就</td></tr>
+<tr><td><code>award.none.unlocked</code></td><td>暂无可展示的成就</td></tr>
 <tr><td><code>award.hidden</code></td><td>隐藏成就</td></tr>
 <tr><td><code>award.new</code></td><td>NEW</td></tr>
 <tr><td><code>award.edit</code></td><td>编辑成就</td></tr>
@@ -608,7 +611,7 @@
 <tr><td><code>skill.shout</code></td><td>NEW SKILL!</td></tr>
 <tr><td><code>skill.none</code></td><td>NONE</td></tr>
 <tr><td><code>skill.next</code></td><td>NEXT SKILL</td></tr>
-<tr><td><code>skill.next.none</code></td><td>这一项的技能都学会了</td></tr>
+<tr><td><code>skill.next.none</code></td><td>这一项的技能都解锁了</td></tr>
 <tr><td><code>skill.next.far</code></td><td>还差 {n} 点</td></tr>
 <tr><td><code>skill.lv</code></td><td>Lv</td></tr>
 <tr><td><code>skill.top</code></td><td>MAX</td></tr>
@@ -617,15 +620,15 @@
 <tr><td><code>skill.next.top</code></td><td>已满级</td></tr>
 <tr><td><code>skill.effect.mult</code></td><td>{attr}积累额外提升 {n}%</td></tr>
 <tr><td><code>skill.effect.flat</code></td><td>{attr}每次加点额外 +{n}</td></tr>
-<tr><td><code>skill.count</code></td><td>已学会 {n}/{total}</td></tr>
+<tr><td><code>skill.count</code></td><td>已解锁 {n}/{total}</td></tr>
 <tr><td><code>skill.edit</code></td><td>编辑技能</td></tr>
 <tr><td><code>skill.mult</code></td><td>合计 ×{n}</td></tr>
-<tr><td><code>skill.mult.top</code></td><td>已到上限 ×{n}</td></tr>
-<tr><td><code>skill.learn</code></td><td>学会</td></tr>
-<tr><td><code>skill.learned</code></td><td>已学会</td></tr>
+<tr><td><code>skill.mult.top</code></td><td>已达上限 ×{n}</td></tr>
+<tr><td><code>skill.learn</code></td><td>解锁</td></tr>
+<tr><td><code>skill.learned</code></td><td>已解锁</td></tr>
 <tr><td><code>skill.on</code></td><td>生效中</td></tr>
 <tr><td><code>skill.off</code></td><td>已停用</td></tr>
-<tr><td><code>skill.need</code></td><td>{attr} Lv.{n} 可学</td></tr>
+<tr><td><code>skill.need</code></td><td>需 {attr} Lv.{n}</td></tr>
 <tr><td><code>skill.add</code></td><td>添加技能</td></tr>
 <tr><td><code>codex.tarot</code></td><td>塔罗</td></tr>
 <tr><td><code>codex.season</code></td><td>岁时</td></tr>
@@ -635,7 +638,7 @@
 <tr><td><code>codex.season.name</code></td><td>岁时 {y}</td></tr>
 <tr><td><code>codex.got</code></td><td>已收录</td></tr>
 <tr><td><code>codex.tarot.how</code></td><td>正位、逆位各算一格，抽到就收</td></tr>
-<tr><td><code>codex.season.how</code></td><td>节气或节日当天记一条就收一枚</td></tr>
+<tr><td><code>codex.season.how</code></td><td>节气或节日，当天记过一条就收到</td></tr>
 <tr><td><code>codex.none</code></td><td>未收录</td></tr>
 <tr><td><code>codex.kind.moon</code></td><td>满月</td></tr>
 <tr><td><code>codex.kind.quest</code></td><td>委托</td></tr>
@@ -644,17 +647,17 @@
 <tr><td><code>codex.rev</code></td><td>逆</td></tr>
 <tr><td><code>codex.term</code></td><td>节气</td></tr>
 <tr><td><code>codex.feast</code></td><td>节日</td></tr>
-<tr><td><code>codex.day.today</code></td><td>今天记一条，就收进册子</td></tr>
-<tr><td><code>codex.day.missed</code></td><td>那天没有记录，这一枚空着了</td></tr>
-<tr><td><code>codex.day.ahead</code></td><td>{date} 那天记一条就能收</td></tr>
-<tr><td><code>codex.day.got</code></td><td>{date} 收录</td></tr>
+<tr><td><code>codex.day.today</code></td><td>今天记一条，就收进岁时册</td></tr>
+<tr><td><code>codex.day.missed</code></td><td>没收到：那天没有记录</td></tr>
+<tr><td><code>codex.day.ahead</code></td><td>当天记一条就能收</td></tr>
+<tr><td><code>codex.day.got</code></td><td>已收录</td></tr>
 <tr><td><code>codex.marks</code></td><td>印记</td></tr>
 <tr><td><code>mate.menu</code></td><td>{@companion}系统菜单</td></tr>
 <tr><td><code>mate.about</code></td><td>关于{@companion}系统</td></tr>
 <tr><td><code>mate.about.lead</code></td><td>每一段关系都对应一张塔罗大阿卡纳。记录下 Ta，让这段{@bond}随着你的真诚一起成长——亲密度提升会解锁日常加成、战斗道具与永久技能。</td></tr>
 <tr><td><code>mate.about.a</code></td><td>22 张大阿卡纳，每位{@companion}唯一占用一张</td></tr>
-<tr><td><code>mate.about.b</code></td><td>点一下详情页的塔罗牌，可以换成自己的头像（仅保留本地）</td></tr>
-<tr><td><code>mate.about.c</code></td><td>详情页底部的「谏言」，可以直接聊聊这段关系</td></tr>
+<tr><td><code>mate.about.b</code></td><td>点详情页的塔罗牌可换为自定义头像（仅保留本地）</td></tr>
+<tr><td><code>mate.about.c</code></td><td>详情页底部可一键进入「谏言」，直接聊聊这段关系</td></tr>
 <tr><td><code>mate.counsel</code></td><td>谏言</td></tr>
 <tr><td><code>mate.counsel.live</code></td><td>当前窗口仍开着</td></tr>
 <tr><td><code>mate.counsel.wait</code></td><td>冷却中</td></tr>
@@ -671,14 +674,14 @@
 <tr><td><code>mate.tab.online</code></td><td>在线</td></tr>
 <tr><td><code>mate.tab.archived</code></td><td>归档</td></tr>
 <tr><td><code>mate.tabs</code></td><td>看哪些{@companion}</td></tr>
-<tr><td><code>mate.view.list</code></td><td>换成列表</td></tr>
-<tr><td><code>mate.view.wall</code></td><td>换成卡墙</td></tr>
+<tr><td><code>mate.view.list</code></td><td>切换到列表视图</td></tr>
+<tr><td><code>mate.view.wall</code></td><td>切换到专辑墙视图</td></tr>
 <tr><td><code>mate.blocked</code></td><td>有 {n} 位已缔结 COOP 的{@companion}因塔罗冲突未能生成本地卡片</td></tr>
 <tr><td><code>mate.blocked.how</code></td><td>{names} 想占用的塔罗已被其他活跃{@companion}使用。请先把冲突的{@companion}归档（或让对方改选塔罗），然后下次刷新会自动补齐。</td></tr>
 <tr><td><code>mate.none</code></td><td>尚未与任何{@companion}建立{@bond}</td></tr>
 <tr><td><code>mate.none.go</code></td><td>邀请第一位{@companion}</td></tr>
 <tr><td><code>mate.none.archived</code></td><td>暂无归档的{@companion}</td></tr>
-<tr><td><code>mate.cap.guest</code></td><td>还没缔结 COOP</td></tr>
+<tr><td><code>mate.cap.guest</code></td><td>未缔结 COOP</td></tr>
 <tr><td><code>mate.word.p3</code></td><td>COMMU</td></tr>
 <tr><td><code>mate.word.p4</code></td><td>Commu</td></tr>
 <tr><td><code>mate.word.p5</code></td><td>COOPERATION</td></tr>
@@ -690,8 +693,9 @@
 <tr><td><code>mate.rank.get</code></td><td>GET ABILITY</td></tr>
 <tr><td><code>mate.rank.new</code></td><td>NEW ABILITY</td></tr>
 <tr><td><code>mate.rank.shift</code></td><td>STAR SHIFT</td></tr>
-<tr><td><code>mate.rank.shift.name</code></td><td>多了 {k} 次星移（余 {n}）</td></tr>
-<tr><td><code>mate.rank.shift.what</code></td><td>按你们现在的样子，把描述、解读与未来重写一遍。</td></tr>
+<tr><td><code>mate.rank.shift.name</code></td><td>获得一次星移机会（余 {n}）</td></tr>
+<tr><td><code>mate.rank.shift.names</code></td><td>获得 {k} 次星移机会（余 {n}）</td></tr>
+<tr><td><code>mate.rank.shift.what</code></td><td>星移可以以当前的相处状态，为这段关系重新撰写描述、解读与未来；若关系发生质变（上一阶段 vs 现在），很值得用一次。</td></tr>
 <tr><td><code>mate.rank.more</code></td><td>说明都在「能力」那一页</td></tr>
 <tr><td><code>mate.wall</code></td><td>{@bond}专辑墙</td></tr>
 <tr><td><code>mate.wall.option</code></td><td>{name}（{card}，RANK {n}）</td></tr>
@@ -729,7 +733,7 @@
 <tr><td><code>mate.tag.decay</code></td><td>{@countercurrent}</td></tr>
 <tr><td><code>mate.tag.archived</code></td><td>归档</td></tr>
 <tr><td><code>mate.hunt</code></td><td>共战中 · {name}</td></tr>
-<tr><td><code>mate.hunt.hidden</code></td><td>还没识破</td></tr>
+<tr><td><code>mate.hunt.hidden</code></td><td>未识破</td></tr>
 <tr><td><code>mate.guest.done</code></td><td>今日已为 Ta 祈愿 · 点开查看详情</td></tr>
 <tr><td><code>mate.guest.back</code></td><td>Ta 今天为你祈愿了，回敬一下？</td></tr>
 <tr><td><code>mate.guest.tip</code></td><td>点开看名片 · 或直接祈愿（双方各 +2 SP）</td></tr>
@@ -754,7 +758,7 @@
 <tr><td><code>goal.card.word</code></td><td>LIMIT</td></tr>
 <tr><td><code>goal.card.name</code></td><td>TASK</td></tr>
 <tr><td><code>goal.card.none</code></td><td>还没有倒计时</td></tr>
-<tr><td><code>goal.card.first</code></td><td>写下日子，立个约定</td></tr>
+<tr><td><code>goal.card.first</code></td><td>立下约定</td></tr>
 <tr><td><code>goal.card.add</code></td><td>新建倒计时</td></tr>
 <tr><td><code>goal.card.kept</code></td><td>归档 · {n}</td></tr>
 <tr><td><code>goal.card.today</code></td><td>今天</td></tr>
@@ -770,25 +774,25 @@
 <tr><td><code>record.word</code></td><td>记录</td></tr>
 <tr><td><code>record.back</code></td><td>补录</td></tr>
 <tr><td><code>record.back.mark</code></td><td>补</td></tr>
-<tr><td><code>record.back.note</code></td><td>补录的时间算在那天中午 12:00</td></tr>
+<tr><td><code>record.back.note</code></td><td>记录日期：{date}</td></tr>
 <tr><td><code>record.today</code></td><td>今天</td></tr>
 <tr><td><code>record.yesterday</code></td><td>昨天</td></tr>
 <tr><td><code>record.month</code></td><td>{m} 月</td></tr>
 <tr><td><code>record.year</code></td><td>{y} 年</td></tr>
 <tr><td><code>record.count</code></td><td>{n} 条</td></tr>
 <tr><td><code>record.none</code></td><td>还没有任何记录</td></tr>
-<tr><td><code>record.none.add</code></td><td>把今天做过的一件小事记下来吧</td></tr>
+<tr><td><code>record.none.add</code></td><td>随便记一件今天做过的事吧</td></tr>
 <tr><td><code>record.miss</code></td><td>没有符合条件的记录</td></tr>
-<tr><td><code>record.miss.fix</code></td><td>清掉筛选条件 ›</td></tr>
-<tr><td><code>record.day.none</code></td><td>这天没有记录</td></tr>
+<tr><td><code>record.miss.fix</code></td><td>试试调整或清除筛选条件 ›</td></tr>
+<tr><td><code>record.day.none</code></td><td>这天暂无记录</td></tr>
 <tr><td><code>record.day.add</code></td><td>补一条 ›</td></tr>
 <tr><td><code>record.day.due</code></td><td>到期</td></tr>
 <tr><td><code>record.more</code></td><td>接着看 {month}</td></tr>
 <tr><td><code>record.level</code></td><td>{attr} {a}→{b}</td></tr>
 <tr><td><code>record.first</code></td><td>首杀</td></tr>
 <tr><td><code>record.early</code></td><td>提前收工</td></tr>
-<tr><td><code>record.steps</code></td><td>一共走了 {n} 步</td></tr>
-<tr><td><code>record.steps.none</code></td><td>每一步的记录已经单独清理过</td></tr>
+<tr><td><code>record.steps</code></td><td>子步时间线（{n}）</td></tr>
+<tr><td><code>record.steps.none</code></td><td>子步记录已被单独清理</td></tr>
 <tr><td><code>record.cal</code></td><td>日历</td></tr>
 <tr><td><code>record.cal.month</code></td><td>{y}年{m}月</td></tr>
 <tr><td><code>record.cal.pick</code></td><td>{y}年{m}月，点一下挑别的月份</td></tr>
@@ -808,7 +812,7 @@
 <tr><td><code>record.kind.achievement</code></td><td>成就解锁</td></tr>
 <tr><td><code>record.kind.skill</code></td><td>技能解锁</td></tr>
 <tr><td><code>record.kind.level</code></td><td>升级</td></tr>
-<tr><td><code>record.kind.shadow</code></td><td>击破{@shadow}</td></tr>
+<tr><td><code>record.kind.shadow</code></td><td>Shadow击破</td></tr>
 <tr><td><code>record.kind.bond</code></td><td>{@companion}</td></tr>
 <tr><td><code>record.kind.week</code></td><td>本周目标</td></tr>
 <tr><td><code>record.kind.card</code></td><td>倒计时</td></tr>
@@ -825,24 +829,12 @@
 <tr><td><code>record.short.deal</code></td><td>大事</td></tr>
 <tr><td><code>record.short.trial</code></td><td>试炼</td></tr>
 <tr><td><code>record.short.todo</code></td><td>任务</td></tr>
-<tr><td><code>welcome.lead</code></td><td>在这里，每一次行动都将化作灵魂成长的印记。</td></tr>
-<tr><td><code>welcome.pick</code></td><td>从哪里开始？</td></tr>
-<tr><td><code>welcome.new.word</code></td><td>New Game</td></tr>
-<tr><td><code>welcome.new.name</code></td><td>开始设定</td></tr>
-<tr><td><code>welcome.new.note</code></td><td>起个名字就能开始</td></tr>
-<tr><td><code>welcome.load.word</code></td><td>Load Game</td></tr>
-<tr><td><code>welcome.load.name</code></td><td>我已经是客人了</td></tr>
-<tr><td><code>welcome.load.note</code></td><td>从云端或备份接着来</td></tr>
-<tr><td><code>welcome.look.word</code></td><td>Config</td></tr>
-<tr><td><code>welcome.look.name</code></td><td>换个频道</td></tr>
-<tr><td><code>welcome.look.note</code></td><td>整个房间跟着换个样子</td></tr>
-<tr><td><code>welcome.next</code></td><td>Next</td></tr>
-<tr><td><code>welcome.ok</code></td><td>OK</td></tr>
 <tr><td><code>dialog.check</code></td><td>CHECK</td></tr>
 <tr><td><code>dialog.caution</code></td><td>CAUTION</td></tr>
 <tr><td><code>dialog.ghost</code></td><td>ARE YOU<br>SURE?</td></tr>
 <tr><td><code>dialog.ghost.danger</code></td><td>REALLY<br>SURE?</td></tr>
 <tr><td><code>dialog.close</code></td><td>关闭</td></tr>
+<tr><td><code>dialog.back</code></td><td>返回</td></tr>
 <tr><td><code>dialog.shot</code></td><td>查看第 {n} 张图</td></tr>
 <tr><td><code>dialog.cancel</code></td><td>取消</td></tr>
 <tr><td><code>battle.command</code></td><td>COMMAND</td></tr>
@@ -916,8 +908,8 @@
 <tr><td><code>cheer.saved.title</code></td><td>记录成功</td></tr>
 <tr><td><code>cheer.ledger.title</code></td><td>记账完成</td></tr>
 <tr><td><code>cheer.reward.title</code></td><td>奖励已领取</td></tr>
-<tr><td><code>cheer.closer.title</code></td><td>又近了一步</td></tr>
-<tr><td><code>cheer.steady.title</code></td><td>离这个愿望</td></tr>
+<tr><td><code>cheer.closer.title</code></td><td>愿望进度</td></tr>
+<tr><td><code>cheer.steady.title</code></td><td>愿望进度</td></tr>
 <tr><td><code>cheer.step.title</code></td><td>推进一步</td></tr>
 <tr><td><code>cheer.base.title</code></td><td>据点升级</td></tr>
 <tr><td><code>cheer.raid.title</code></td><td>满月团战 · 暗影击退</td></tr>

@@ -83,7 +83,7 @@ export const PrayerSentModal = ({ data, onClose }: { data: { kind: 'sent' | 'rec
     <Cheer
       isOpen={!!data} onClose={onClose} scene="done" ms={both ? 2400 : 1800} emblem="star"
       shout={t(both ? 'cheer.echo' : 'cheer.wish')} heading={t(both ? 'cheer.echo.title' : 'cheer.wish.title')} name={data?.name ?? ''}
-      lines={[both ? <>你们今天互相祈愿了</> : <>双方 +2 SP</>]}
+      lines={[both ? <>今日互祈</> : <>双方 +2 SP</>]}
     />
   );
 };

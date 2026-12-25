@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { Mark } from '@/ui/Mark';
@@ -39,11 +39,11 @@ const DELTA_LABELS: Record<number, string> = {
 };
 
 /** 「同步到记录」：写之前和看完解读都能改，两处是同一份选择 */
-const SyncToLog = ({ on, onToggle, attr, onAttr, points, onPoints, names }: {
-  on: boolean; onToggle: (v: boolean) => void; attr: AttributeId | null; onAttr: (a: AttributeId | null) => void; points: number; onPoints: (n: number) => void; names: AttributeNames;
+const SyncToLog = ({ on, onToggle, attr, onAttr, points, onPoints, names, hint }: {
+  on: boolean; onToggle: (v: boolean) => void; attr: AttributeId | null; onAttr: (a: AttributeId | null) => void; points: number; onPoints: (n: number) => void; names: AttributeNames; hint: ReactNode;
 }) => (
   <>
-    <CheckRow checked={on} onChange={onToggle} title="同步到「记录」（带「同伴」标签）" hint="会在记录列表里生成一条专属条目；可选择将这次相处经验换算为某一属性的加点（最多 +3）。" />
+    <CheckRow checked={on} onChange={onToggle} title="同步到「记录」（带「同伴」标签）" hint={hint} />
     {on && (
       <Field label="选择加点属性（可不选）" group>
         <Chips items={ATTR_ORDER.map(id => ({ value: id, label: names[id] ?? id }))} value={attr ? [attr] : []} onPick={id => onAttr(attr === id ? null : id)} label="选择加点属性" />
@@ -178,6 +178,7 @@ export function ConfidantInteractionModal({ isOpen, onClose, confidant }: Props)
     <SyncToLog
       on={syncToActivity} onToggle={(v) => { setSyncToActivity(v); if (!v) setActivityAttr(null); }}
       attr={activityAttr} onAttr={setActivityAttr} points={activityPoints} onPoints={setActivityPoints} names={settings.attributeNames}
+      hint={stage === 'result' ? <>勾选后可选任一属性加 1–3 点，确认时会有音符弹起～</> : <>会在记录列表里生成一条专属条目；可选择将这次相处经验换算为某一属性的加点（最多 +3）。</>}
     />
   );
 
@@ -227,8 +228,8 @@ export function ConfidantInteractionModal({ isOpen, onClose, confidant }: Props)
                 <Field label="未来" group><p className="text-sm leading-relaxed text-gray-700 dark:text-gray-200">{evalResult.advice}</p></Field>
                 {/* 加点选择（0–5），AI 荐的那个写在下面 */}
                 <Field
-                  label={confidant.intimacy < MAX_INTIMACY ? `亲密度加点：+${pickedDelta} · ${DELTA_LABELS[pickedDelta]}` : '亲密度已达圆满'}
-                  hint={<>建议 +{evalResult.delta}（可调整）· {INTIMACY_LABELS[confidant.intimacy]}（当前）{confidant.intimacy < MAX_INTIMACY && <> → Lv.{confidant.intimacy} + {pickedDelta} 点</>}</>}
+                  label={<>建议加点（可调整）：{confidant.intimacy < MAX_INTIMACY ? `+${pickedDelta} · ${DELTA_LABELS[pickedDelta]}` : '已达圆满'}</>}
+                  hint={<>AI 荐 +{evalResult.delta} · {INTIMACY_LABELS[confidant.intimacy]}（当前）{confidant.intimacy < MAX_INTIMACY && <> → Lv.{confidant.intimacy} + {pickedDelta} 点</>}</>}
                   group
                 >
                   <Chips items={[0, 1, 2, 3, 4, 5].map(n => ({ value: n, label: `+${n}` }))} value={pickedDelta} onPick={setPickedDelta} label="亲密度加点" cols={6} />

@@ -187,7 +187,7 @@ export function TowerEchoModal({ isOpen, onChoose }: { isOpen: boolean; onChoose
   return (
     <ConfirmDialog
       isOpen={isOpen} title="月光回响" icon="moon"
-      description={`一小片月光落在塔层间。它愿意回应你一次：\n沐浴月光：回复 ${Math.round(ECHO_HEAL_PCT * 100)}% 体力\n汲取月辉：本次登塔伤害 +6%`}
+      description={`一小片月光落在塔层间。它愿意回应你一次——\n沐浴月光：回复 ${Math.round(ECHO_HEAL_PCT * 100)}% 体力\n汲取月辉：本次登塔伤害 +6%`}
       actions={[{ label: '沐浴月光', tone: 'primary', onClick: () => choose('heal') }, { label: '汲取月辉', tone: 'primary', onClick: () => choose('buff') }]}
       onConfirm={stay} onCancel={stay}
     />
@@ -217,7 +217,7 @@ const RecapRing = ({ r1, stroke, width, delay, duration }: { r1: number; stroke:
 /** 三档：攻略 / 败退 / 下塔。攻略档照旧有一圈金环爆开（纯装饰，不接点击） */
 export function TowerRecapModal({ reason, stats, stratum, comment, onClose }: RecapProps) {
   const open = useOpenWhilePresent();
-  const title = reason === 'clear' ? '区层攻略！' : reason === 'defeat' ? '败退' : '下塔结算';
+  const title = reason === 'clear' ? '区层攻略！' : reason === 'defeat' ? '败退……' : '下塔结算';
   const flavor = reason === 'clear'
     ? `【${stratum.name}】的心魔已被讨伐——上方的黑暗开始蠕动。`
     : reason === 'defeat'

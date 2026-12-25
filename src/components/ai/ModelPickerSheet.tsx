@@ -7,7 +7,7 @@
  *   · 区内给**血统徽标**——托管的外族模型标出身（千问里的 deepseek-r1 → 「DeepSeek 系」），
  *     一眼分清"DeepSeek 官方"和"别家托管的开源版"；
  *   · 默认「只看对话模型」（滤掉 embedding/语音/图像等，237 → 几十）；
- *   · 搜索框子串过滤；上面一颗「刷新列表」把配好 Key 的几家都拉一遍。
+ *   · 搜索框子串过滤；上面一颗「刷新」把配好 Key 的几家都拉一遍。
  *
  * mode='fast'：只列当前连接那家，写 summaryModel；
  * mode='deliberate'：列所有已配 Key 的家，写 navigatorModel + navigatorProvider；
@@ -115,7 +115,7 @@ export const ModelPickerSheet = ({ mode, isOpen, onClose }: { mode: ModelPickerM
         <Field label="搜索模型名"><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="比如 deepseek" className="w-full px-3 py-2" /></Field>
         <div className="mp-tools">
           <Chips label="筛选" value={only ? 1 : 0} onPick={() => setOnly((v) => !v)} items={[{ value: 1, label: filterLabel }]} />
-          <AltButton className="vf-sm" onClick={() => void refresh()} disabled={refreshing} aria-busy={refreshing || undefined}>{refreshing ? '拉取中…' : '刷新列表'}</AltButton>
+          <AltButton className="vf-sm" onClick={() => void refresh()} disabled={refreshing} aria-busy={refreshing || undefined}>{refreshing ? '拉取中…' : '刷新'}</AltButton>
         </div>
         {/* 拉到了几家、跳过几家是一次说完的，分成好消息和要留意的两段 */}
         <FormNote>{said && <span className="whitespace-pre-wrap">{said}</span>}</FormNote>
@@ -131,7 +131,7 @@ export const ModelPickerSheet = ({ mode, isOpen, onClose }: { mode: ModelPickerM
               {aggregator && <MiniTag>聚合平台</MiniTag>}
             </PartHead>
             {all.length === 0 ? (
-              <p className="vf-h">还没拉过这家的模型列表——点上面的「刷新列表」（不支持 /models 的第三方网关会提示跳过，直接手填即可）。</p>
+              <p className="vf-h">还没拉过这家的模型列表——点上方「刷新」（不支持 /models 的第三方网关会提示跳过，直接手填即可）。</p>
             ) : shown.length === 0 ? (
               <p className="vf-h">没有匹配的条目（试试关掉「{filterLabel}」或换个关键词）。</p>
             ) : shown.map((m) => {
@@ -146,7 +146,7 @@ export const ModelPickerSheet = ({ mode, isOpen, onClose }: { mode: ModelPickerM
             })}
           </section>
         ))}
-        {!sections.some((s) => s.all.length) && <p className="vf-h">「测试连接」成功时会自动拉一次当前家的列表。</p>}
+        {!sections.some((s) => s.all.length) && <p className="vf-h">提示：「测试连接」成功时会自动拉一次当前家的列表。</p>}
       </div>
     </SheetModal>
   );

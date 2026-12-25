@@ -21,11 +21,11 @@ import { Lead, Notice } from './PactModals';
 import type { CloudProfile } from '@/types';
 import { copyText } from '@/i18n/core';
 
-/** 挑这张塔罗的两条路，发起和回应（CoopAcceptModal）共用 */
-export const WayPicker = ({ onPick }: { onPick: (way: 'ai' | 'manual') => void }) => (
+/** 挑这张塔罗的两条路，发起和回应（CoopAcceptModal）共用，说明各有各的 */
+export const WayPicker = ({ onPick, reply = false }: { onPick: (way: 'ai' | 'manual') => void; reply?: boolean }) => (
   <Chips big cols={1} label="怎么挑这张塔罗" value={[]} onPick={onPick} items={[
-    { value: 'ai', label: <><b>星象匹配</b><span className="text-xs leading-relaxed opacity-80">星象从 22 张里推演一张。结果页可改加成属性和留言。</span></> },
-    { value: 'manual', label: <><b>手动输入</b><span className="text-xs leading-relaxed opacity-80">自己挑塔罗、正逆位、等级、加成属性，写一句想说的话。</span></> },
+    { value: 'ai', label: <><b>星象匹配</b><span className="text-xs leading-relaxed opacity-80">{reply ? '星象推演一张塔罗。结果页可改加成属性和留言。' : '星象从 22 张里推演一张。结果页可改加成属性和留言。'}</span></> },
+    { value: 'manual', label: <><b>手动输入</b><span className="text-xs leading-relaxed opacity-80">{reply ? '自己挑塔罗、正逆位、等级、加成属性，写一句回给 Ta 的话。' : '自己挑塔罗、正逆位、等级、加成属性，写一句想说的话。契约建立时默认仍由 AI 生成解读，可用下方开关关闭。'}</span></> },
   ]} />
 );
 
@@ -150,7 +150,7 @@ export function CoopProposeModal({ isOpen, onClose, target }: Props) {
             </Notice>
           ) : (
             <>
-              <Lead title={`和 ${targetName} 缔结契约`}>选一种方式为 Ta 挑一张塔罗 —— 两种方式最终都会发出提议，对方接受后建立 COOP 契约。</Lead>
+              <Lead title={`和 ${targetName} 缔结契约`}>挑一张塔罗代表 Ta 在你眼里的样子。Ta 接受后，你们的在线同伴卡会自动建立。</Lead>
               {phase === 'manual' ? (
                 <>
                   <ArcanaPickerForm
@@ -164,7 +164,12 @@ export function CoopProposeModal({ isOpen, onClose, target }: Props) {
                   />
                   <FormError>{error}</FormError>
                 </>
-              ) : <WayPicker onPick={setPhase} />}
+              ) : (
+                <>
+                  <p className="text-xs leading-relaxed opacity-80">选一种方式为 {targetName} 挑一张塔罗 —— 两种方式最终都会发出提议，对方接受后建立 COOP 契约。</p>
+                  <WayPicker onPick={setPhase} />
+                </>
+              )}
             </>
           )}
         </div>

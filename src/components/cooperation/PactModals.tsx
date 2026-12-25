@@ -160,10 +160,10 @@ export function PactProposeModal({ open, onClose, partnerId, partnerName, isConf
               { value: 'once', label: <><b>一次性目标</b><small>截止日前各完成一次</small></> },
             ]} />
           </Field>
-          <Field label="目标" hint={mode === 'different' ? `${partnerName} 接受时写 Ta 自己的那份` : undefined} group>
+          <Field label="目标" group>
             <Chips big cols={2} label="目标" value={mode} onPick={setMode} items={[
               { value: 'same', label: <><b>共同目标</b><small>两人做同一件事</small></> },
-              { value: 'different', label: <><b>不同目标</b><small>各做各的</small></> },
+              { value: 'different', label: <><b>不同目标</b><small>各做各的，{partnerName} 接受时写 Ta 的</small></> },
             ]} />
           </Field>
           <Field label={mode === 'same' ? '一起做的事' : '你这边要做的事'}>

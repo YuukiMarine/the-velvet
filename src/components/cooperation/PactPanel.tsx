@@ -19,6 +19,7 @@ import {
 import { AltButton, FormError } from '@/ui/dialog/parts';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { copyFill } from '@/i18n/source';
+import { Mark } from '@/ui/Mark';
 import { PactAcceptModal, PactProposeModal, PactShell, describePactTerms } from './PactModals';
 import { usePactStatus } from './PactTag';
 import { copyText } from '@/i18n/core';
@@ -66,8 +67,8 @@ export function PactPanel({ partnerId, partnerName, isConfidant, canPropose = tr
     body = pact.fromId === me ? (
       <>
         <p className={lead}>已邀请：「{pact.titleFrom}」</p>
-        <p className={sub}>{describePactTerms(pact)} · 等 {partnerName} 回应，3 天内有效</p>
-        <AltButton className="mt-4 w-full" onClick={() => void run('end', () => endPactFromUi(pact.id))} disabled={!!busy}>{busy === 'end' ? '撤回中…' : '撤回邀请'}</AltButton>
+        <p className={sub}>{describePactTerms(pact)} · 等 {partnerName} 回应（3 天内有效）</p>
+        <AltButton className="mt-4 w-full" onClick={() => void run('end', () => endPactFromUi(pact.id))} disabled={!!busy}>{busy === 'end' ? '…' : '撤回邀请'}</AltButton>
       </>
     ) : (
       <>
@@ -91,7 +92,7 @@ export function PactPanel({ partnerId, partnerName, isConfidant, canPropose = tr
           <b className="block text-[14px] font-black">{who}</b>
           {pact.mode !== 'same' && <span className="block text-[13px] leading-relaxed">「{what}」</span>}
         </span>
-        <b className={`shrink-0 text-[14px] font-black ${done ? '' : 'opacity-60'}`}>{done ? '完成了' : '还没完成'}</b>
+        <b className={`shrink-0 text-[14px] font-black ${done ? '' : 'opacity-60'}`}>{done ? <>已完成 <Mark inline name="tick" /></> : '还没完成'}</b>
       </div>
     );
     body = (
@@ -99,15 +100,15 @@ export function PactPanel({ partnerId, partnerName, isConfidant, canPropose = tr
         {pact.mode === 'same' && <p className={lead}>「{pact.titleFrom}」</p>}
         <p className={sub}>{progress}</p>
         <div className="vf-group mt-3 !py-1.5">
-          {side(copyText('你'), myTitle(pact, me), v.mineDone)}
-          {side(partnerName, theirTitle(pact, me), v.theirsDone)}
+          {side(copyText(pact.kind === 'daily' ? '你今天' : '你'), myTitle(pact, me), v.mineDone)}
+          {side(pact.kind === 'daily' ? copyFill('{0}今天', partnerName) : partnerName, theirTitle(pact, me), v.theirsDone)}
         </div>
         {v.nudgedMe && !v.mineDone && <p className="mt-3 text-[14px] font-black">{partnerName} 今天催你了</p>}
         {isConfidant && pact.kind === 'daily' && <p className={`${sub} mt-3`}>同一天都完成，亲密度 +1；连续同步满 7 天再 +2。</p>}
         <div className="mt-4 grid grid-cols-2 gap-3">
           <AltButton onClick={() => setConfirmEnd(true)}>结束约定</AltButton>
-          <button type="button" onClick={() => void run('nudge', () => nudgePartner(pact.id))} disabled={!!busy || v.theirsDone || v.iNudged} className="rounded-xl bg-primary py-3 font-bold text-white disabled:opacity-40">
-            {busy === 'nudge' ? '催着呢…' : v.theirsDone ? 'Ta 已完成' : v.iNudged ? '今天催过了' : '催一下'}
+          <button type="button" onClick={() => void run('nudge', () => nudgePartner(pact.id))} disabled={!!busy || v.theirsDone || v.iNudged} className="min-w-0 truncate rounded-xl bg-primary px-3 py-3 font-bold text-white disabled:opacity-40">
+            {busy === 'nudge' ? '…' : v.theirsDone ? `${partnerName} 已完成` : v.iNudged ? '今天催过了' : '催一下'}
           </button>
         </div>
         <ConfirmDialog
@@ -115,7 +116,7 @@ export function PactPanel({ partnerId, partnerName, isConfidant, canPropose = tr
           tone="danger"
           title={copyFill('结束和 {0} 的约定？', partnerName)}
           description="任务里的那条会收进归档，已经打过的卡都留着。"
-          confirmText={busy === 'end' ? '结束中…' : '确定结束'}
+          confirmText={busy === 'end' ? '…' : '确定结束'}
           cancelText="不结束"
           busy={busy === 'end'}
           onConfirm={() => void run('end', () => endPactFromUi(pact.id))}

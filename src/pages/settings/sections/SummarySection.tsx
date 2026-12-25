@@ -21,11 +21,11 @@ const PresetSheet = ({ preset, onClose, onSave }: { preset: SummaryPromptPreset 
   const [draft, setDraft] = useState(preset), [seen, setSeen] = useState(preset);
   if (preset && preset !== seen) { setSeen(preset); setDraft(preset); }
   return (
-    <SheetModal isOpen={!!preset} onClose={onClose} title={draft?.isBuiltin ? '改一改这个风格' : '自定义风格'} footer={<SheetActions ok="保存" disabled={!draft?.name.trim()} onOk={() => draft && onSave({ ...draft, name: draft.name.trim() })} onCancel={onClose} />}>
+    <SheetModal isOpen={!!preset} onClose={onClose} title={draft?.isBuiltin ? `编辑「${voiceNameOf(draft)}」` : '自定义风格'} footer={<SheetActions ok="保存" disabled={!draft?.name.trim()} onOk={() => draft && onSave({ ...draft, name: draft.name.trim() })} onCancel={onClose} />}>
       {draft && (
         <div className="space-y-4">
           <Field label="风格名称"><Input type="text" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="风格名称" /></Field>
-          <Field label="写给 AI 的要求（system prompt）"><Textarea value={draft.systemPrompt} rows={8} onChange={(e) => setDraft({ ...draft, systemPrompt: e.target.value })} placeholder="它是谁、用什么口气写、要写哪些内容……" /></Field>
+          <Field label="system prompt"><Textarea value={draft.systemPrompt} rows={8} onChange={(e) => setDraft({ ...draft, systemPrompt: e.target.value })} placeholder="输入 system prompt…" /></Field>
         </div>
       )}
     </SheetModal>
@@ -70,7 +70,7 @@ export const SummarySection = () => {
         </Row>
       </Card>
 
-      <Card title="自动撰写" index={2}>
+      <Card index={2}>
         <Row id="summaryAutoWrite" label="自动撰写上一期总结" info={SETTING_INFO.summaryAutoWrite}
           control={<Toggle checked={settings.summaryAutoWrite !== false} onChange={(v) => updateSettings({ summaryAutoWrite: v })} aria-label="自动撰写上一期总结" />} />
       </Card>

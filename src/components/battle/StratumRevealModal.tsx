@@ -234,13 +234,13 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
       </ModalPortal>
       {/* 生成的头 30 秒退不出去；预警演出那一段的返回键交给 ShadowWarningOverlay（onBack） */}
       <SheetModal
-        isOpen={isOpen && !warn} onClose={onClose} busy={(!!generating && !canLeave) || saving} title="区层显形" stage="rite" ghost="SHADOW"
+        isOpen={isOpen && !warn} onClose={onClose} busy={(!!generating && !canLeave) || saving} title="区层显形仪式" stage="rite" ghost="SHADOW"
         titleSide={generating ? <span className="tk-clock">{clock}</span> : undefined} closable={!generating || canLeave}
         footer={naming ? <SheetActions ok="显形" onOk={() => void doManual()} onCancel={() => { setError(''); setStep('choose'); }} cancel="返回" busy={saving} disabled={!manualName.trim()} /> : undefined}
       >
         <RiteView
           level={level} seen={generating ? 3 : asking ? at : naming ? 2 : 1} busy={generating}
-          place={<>第 {level} 区层</>} name={<>还没显形</>} step={asking ? [at + 1, REVEAL_QA.length] : undefined}
+          place={<>第 {level} 区层</>} name={<>尚未显形</>} step={asking ? [at + 1, REVEAL_QA.length] : undefined}
           facts={[<>HP {cfg.maxHp}{cfg.maxHp2 ? ` + ${cfg.maxHp2}` : ''}</>, <>攻击 {BOSS_ATTACK_BY_LEVEL[level - 1]}</>]}
         />
         <div className="ri-body">
@@ -257,8 +257,8 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
             </div>
           ) : naming ? (
             <>
-              <Field label="心魔的名字">
-                <input className="w-full px-3 py-2.5" value={manualName} onChange={e => setManualName(e.target.value)} placeholder="给它起个名字" onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) void doManual(); }} />
+              <Field>
+                <input className="w-full px-3 py-2.5" aria-label="心魔名称" value={manualName} onChange={e => setManualName(e.target.value)} placeholder="心魔名称…" onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) void doManual(); }} />
               </Field>
               <Field label="弱点属性" hint="受到该属性技能 ×1.5 伤害" group>
                 <Chips items={(Object.keys(attrNames) as AttributeId[]).map(a => ({ value: a, label: attrNames[a] }))} value={manualWeak} onPick={setManualWeak} label="弱点属性" />
@@ -267,12 +267,12 @@ export function StratumRevealModal({ isOpen, onClose, level }: Props) {
             </>
           ) : (
             <RiteTrouble
-              cut={canResume} error={error}
+              error={error}
               hint={canResume
                 ? <>它说到一半断了。可以让它接着说完，或者重来一遍；也可以选「手动」自行命名心魔。</>
                 // 写明这一步用的是哪一档、哪个模型（第 16 批）：用户以前以为跟着「快速响应」走，换了那一档还是同一个错
                 : job?.modelLabel ? undefined : <>请确认 API 配置可用后重试，或选「手动」自行命名心魔。</>}
-              model={!canResume && job?.modelLabel ? <>这一步用的是「深思熟虑」档：{job.modelLabel}。可以在「设置 → AI 服务 → 模型分档」换个模型再点重试（会用新的），或选「手动」自行命名心魔。</> : undefined}
+              model={!canResume && job?.modelLabel ? <>这一步用的是「深思熟虑」档：<span className="inline-block">{job.modelLabel}</span>。可以在「设置 → AI 服务 → 模型分档」换个模型再点重试（会用新的），或选「手动」自行命名心魔。</> : undefined}
               options={trouble}
             />
           )}

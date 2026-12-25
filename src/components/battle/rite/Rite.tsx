@@ -92,9 +92,8 @@ export const RiteThinking = ({ line, text, note, canLeave, options }: { line: st
 );
 
 /** 没成：说一半断了，或者整个出错。原因和「这一步用的是哪个模型」照实写 */
-export const RiteTrouble = ({ cut, error, hint, model, options }: { /** 说到一半断的，能接着说 */ cut: boolean; error?: string; hint?: ReactNode; model?: ReactNode; options: DialogOption[] }) => (
+export const RiteTrouble = ({ error, hint, model, options }: { error?: string; hint?: ReactNode; model?: ReactNode; options: DialogOption[] }) => (
   <>
-    <RiteTalk>{cut ? <>等等……我还没说完。</> : <>……听不清。再靠近一点。</>}</RiteTalk>
     {error && <FormError>{error}</FormError>}
     {error && hint && <RiteHint>{hint}</RiteHint>}
     {error && model && <RiteHint testId="reveal-model">{model}</RiteHint>}

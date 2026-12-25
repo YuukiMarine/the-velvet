@@ -22,7 +22,7 @@ import { useBackHandler } from '@/utils/useBackHandler';
 import { SheetModal } from '@/components/SheetModal';
 import { Chips, Field, SheetActions } from '@/ui/dialog/parts';
 import { LevelField, MatchedCard, MatchReading, StepBar, TRAIT_QUESTIONS, TraitQuestion, Waiting } from './ConfidantCreateModal';
-import { Notice } from './PactModals';
+import { Lead, Notice } from './PactModals';
 import { copyText } from '@/i18n/core';
 
 const ATTR_ORDER: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', 'charm'];
@@ -139,7 +139,7 @@ export function CoopAiMatchModal({ isOpen, onClose, targetName, takenArcanaIds, 
   useBackHandler(isOpen && stage === 'trait', stepBack);
 
   const footer =
-    stage === 'description' ? <SheetActions ok="下一步" onOk={() => { setErr(null); setStage('trait'); setTraitStep(0); }} disabled={!descriptionValid} onCancel={onClose} />
+    stage === 'description' ? <SheetActions ok="下一步（4 个小问题）" onOk={() => { setErr(null); setStage('trait'); setTraitStep(0); }} disabled={!descriptionValid} onCancel={onClose} />
     : stage === 'trait' ? <button type="button" onClick={stepBack} className="w-full rounded-xl bg-gray-100 dark:bg-gray-800">{traitStep > 0 ? '上一题' : '上一步'}</button>
     : stage === 'result' ? <SheetActions ok="就用这份" onOk={handleApply} cancel="重新匹配" onCancel={() => { setStage('description'); setMatchResult(null); }} />
     : stage === 'error' ? <SheetActions ok="回去改一改" onOk={() => { setStage('description'); setErr(null); }} />
@@ -149,7 +149,8 @@ export function CoopAiMatchModal({ isOpen, onClose, targetName, takenArcanaIds, 
     <SheetModal isOpen={isOpen} onClose={onClose} title="星象匹配" busy={stage === 'matching'} footer={footer}>
       <div>
         {(stage === 'description' || stage === 'trait') && (
-          <div className="mb-4">
+          <div className="mb-4 space-y-3">
+            <Lead title={`星象为 ${targetName} 推演一张塔罗`} />
             <StepBar at={stage === 'trait' ? 1 + traitStep : 0} of={1 + TRAIT_QUESTIONS.length} note={stage === 'trait' ? `第 ${traitStep + 1} / ${TRAIT_QUESTIONS.length} 问 · ${TRAIT_QUESTIONS[traitStep].short}` : undefined} />
           </div>
         )}
@@ -158,8 +159,8 @@ export function CoopAiMatchModal({ isOpen, onClose, targetName, takenArcanaIds, 
             <Field
               label={`你眼中的 ${targetName} 是怎样的人？`}
               hint={<>
-                {description.length} / 300 · {descriptionValid ? `接下来还有 ${TRAIT_QUESTIONS.length} 个小问题` : '至少几个字，让塔罗有内容可参考'}
-                <br />这段不会发给对方，只用来推荐塔罗。对方看到的「留一句话」在结果页填。
+                {description.length} / 300{!descriptionValid && <> · 至少几个字，让塔罗有内容可参考</>}
+                <br />这段不会发给对方，只用来推荐塔罗。<br />对方看到的"留一句话"在结果页填。
                 {!hasApiKey && <><br />未配置 AI API，将使用离线模式进行匹配</>}
               </>}
             >
@@ -177,9 +178,9 @@ export function CoopAiMatchModal({ isOpen, onClose, targetName, takenArcanaIds, 
 
           {stage === 'result' && matchResult && (
             <>
-              <MatchedCard match={matchResult} />
+              <MatchedCard match={matchResult} coop />
               <MatchReading match={matchResult} />
-              <LevelField level={pickedLevel} onPick={setPickedLevel} />
+              <LevelField level={pickedLevel} onPick={setPickedLevel} coop />
               {/* 默认跟随塔罗花色，可改 */}
               <Field label="能力加成属性" hint="默认来自塔罗花色。Lv2 日常加点、Lv7 战斗固伤、Lv10 SP 道具都会指向这个属性。" group>
                 <Chips items={ATTR_ORDER.map((id) => ({ value: id, label: attributeNames[id]?.slice(0, 4) || id }))} value={skillAttribute} onPick={setSkillAttribute} label="能力加成属性" cols={5} />

@@ -102,7 +102,7 @@ export function LongReadingFlow({ initialReading = null, onBack }: { /** 从档�
         {(phase === 'turn' || phase === 'read') && (
           <BondPlate
             id="read" word="READING" title={copyText(PERIOD_LABELS[f.period].label)} badge={waiting ? <><small>解读</small><b>{Math.round(f.progress * 100)}%</b></> : undefined}
-            facts={[phase === 'turn' ? <>揭示牌阵…</> : f.error ? <>解读遇到了阻碍</> : !waiting ? <>解读者正在落笔</> : f.thinking ? <>三张牌正在一起推演</> : <>正在展开牌阵</>]}
+            facts={[phase === 'turn' ? <>揭示牌阵…</> : f.error ? <>解读遇到了阻碍</> : !waiting ? <>解读者正在落笔</> : f.thinking ? <>三张牌正在被放在一起推演</> : <>正在展开牌阵</>]}
             text={f.error ? undefined : phase === 'turn' ? <>三张牌依次翻开，等候星象的解读</> : <>离开这页也不会中断，回来接着看。</>}
           />
         )}

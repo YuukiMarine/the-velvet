@@ -33,9 +33,11 @@ interface ActionSheetProps {
   /** 顶部小标题（如被长按对象的名称），可省 */
   title?: string;
   actions: ActionSheetAction[];
+  /** 列表底下的一行小字 */
+  note?: ReactNode;
 }
 
-export const ActionSheet = ({ isOpen, onClose, title, actions }: ActionSheetProps) => {
+export const ActionSheet = ({ isOpen, onClose, title, actions, note }: ActionSheetProps) => {
   // danger 兜底排到最末：协议要求危险操作离手指起点最远
   const sorted = [...actions].sort((a, b) => Number(a.tone === 'danger') - Number(b.tone === 'danger'));
   return (
@@ -44,6 +46,7 @@ export const ActionSheet = ({ isOpen, onClose, title, actions }: ActionSheetProp
         ...sorted.map(({ tone, onClick, ...a }) => ({ ...a, kind: tone === 'danger' ? 'danger' as const : 'plain' as const, onClick: () => { onClose(); onClick(); } })),
         { label: t('dialog.cancel'), kind: 'cancel', onClick: onClose },
       ]} />
+      {note && <p className="mt-2 text-center text-xs font-semibold opacity-80">{note}</p>}
     </SheetModal>
   );
 };

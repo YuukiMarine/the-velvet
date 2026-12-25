@@ -12,7 +12,7 @@ import { copyFill } from '@/i18n/source';
 import { borrowMaskFromUi } from '@/services/borrowMask';
 import { useAppStore } from '@/store';
 import type { AttributeId, OrgMember, OrgPersonaSnapshot, OrgView } from '@/types';
-import { Fold, FormError, MiniTag, SheetActions } from '@/ui/dialog/parts';
+import { FormError, MiniTag, SheetActions } from '@/ui/dialog/parts';
 import { playSound } from '@/utils/feedback';
 import { BORROW_BATTLES_PER_WEEK, borrowNow, borrowedPower, borrowedSkillCost, sanitizePersona } from '@/utils/orgBorrow';
 import { displayCodename, memberAttrNames, shownPersonas } from '@/utils/orgLogic';
@@ -40,7 +40,7 @@ const effect = (s: OrgPersonaSnapshot['skills'][number], mult: number): [string,
 
 export function BorrowMaskSheet({ view, member, open, onClose, onFlash }: { view: OrgView; member: OrgMember | null; open: boolean; onClose: () => void; onFlash: (s: string) => void }) {
   const skin = useSkin(), bs = useAppStore((s) => s.battleState);
-  const [at, setAt] = useState<AttributeId | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [rules, setRules] = useState(false);
+  const [at, setAt] = useState<AttributeId | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const { left, mask: cur } = borrowNow(bs), level = orgLevelOfView(view), names = memberAttrNames(member?.card), name = member ? displayCodename(member) : '';
   const masks = member ? shownPersonas(member.card).map(sanitizePersona).filter((p): p is OrgPersonaSnapshot => !!p) : [];
   const same = (p: OrgPersonaSnapshot) => !!cur && cur.ownerId === member?.userId && cur.persona.name === p.name && cur.persona.attribute === p.attribute;
@@ -69,7 +69,7 @@ export function BorrowMaskSheet({ view, member, open, onClose, onFlash }: { view
   return (
     <SheetModal
       isOpen={open && !!member} onClose={() => { if (!busy) onClose(); }} title="同调" busy={busy} ghost={t('org.word.borrow')} maxHeightClass="max-h-[92dvh]"
-      footer={p && <SheetActions ok={busy ? '同调中…' : on ? '正在同调' : '借用'} onOk={() => void take()} busy={busy} disabled={!bs || on || !p.skills.length} />}
+      footer={p && <SheetActions ok={on ? '已装备' : '借用'} onOk={() => void take()} busy={busy} disabled={!bs || on || !p.skills.length} />}
     >
       <div className={`og-dlg og-${skin} space-y-4`} data-borrow-sheet>
         {p ? (
@@ -78,7 +78,8 @@ export function BorrowMaskSheet({ view, member, open, onClose, onFlash }: { view
               <MaskHead whole={name} value={p.attribute} onPick={pick} flash={false} wornText={copyText('同调中')}
                 tabs={masks.map((m) => ({ id: m.attribute, attr: names[m.attribute] ?? m.attribute, name: m.name, level: m.level, tier: null, worn: same(m), hot: false }))} />
             </div>
-            <p className="ob-facts"><MiniTag hot>本周还能带进 {left} 场</MiniTag><MiniTag>据点 Lv.{level.level} · 威力 ×{level.mult.toFixed(1)}</MiniTag></p>
+            <p className="ob-facts"><MiniTag hot>本周还能带进 {left} 场</MiniTag><MiniTag>据点 Lv.{level.level} · 威力 ×{level.mult.toFixed(1)}</MiniTag><MiniTag>只在本周有效</MiniTag></p>
+            <p className="og-rules">同调来的面具是逆影战场面具切换栏的第六格：每周能带进 {BORROW_BATTLES_PER_WEEK} 场战斗（一场里第一次戴着它出手才算一场，之后这一场随便用），伤害 = 威力 × 据点系数，万能属性（出招、挨打都不吃克制和弱点）；戴着它的时候，你自己面具的被动不生效。</p>
             {p.skills.length ? (
               <ol className="rk-abs hu-sk" aria-label={copyFill('「{0}」能用的招', p.name)}>
                 {p.skills.map((s, i) => {
@@ -95,17 +96,9 @@ export function BorrowMaskSheet({ view, member, open, onClose, onFlash }: { view
             ) : <p className="vf-group text-[14px] font-semibold">这张面具还没有解锁的技能。</p>}
           </>
         ) : <p className="vf-group text-[14px] font-semibold">Ta 没有展示面具。</p>}
-        {cur && !on && <p className="vf-group text-[14px] font-bold leading-relaxed">你正同调着{cur.ownerCodename}的「{cur.persona.name}」，借用这里的任何一张都会替换它。</p>}
+        {cur && <p className="vf-group text-[14px] font-bold leading-relaxed">你现在同调着「{cur.persona.name}」（{cur.ownerCodename} 的）。{masks.some(same) ? '' : '借用这里的任何一张都会替换它。'}</p>}
         {!bs && <FormError>你还没有自己的人格面具：先去逆影战场唤醒一张，才能同调别人的。</FormError>}
         <FormError>{error}</FormError>
-        <Fold title="怎么算" open={rules} onToggle={() => setRules(!rules)}>
-          <ul className="og-rules">
-            <li>同调来的面具是逆影战场面具切换栏的第六格，只在本周有效。</li>
-            <li>每周能带进 {BORROW_BATTLES_PER_WEEK} 场：一场里第一次戴着它出手才算一场，之后这一场随便用。</li>
-            <li>伤害 = 威力 × 据点系数。它是万能属性：出招、挨打都不吃克制和弱点。</li>
-            <li>戴着它的时候，你自己面具的被动不生效。</li>
-          </ul>
-        </Fold>
       </div>
     </SheetModal>
   );

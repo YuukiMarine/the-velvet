@@ -57,7 +57,7 @@ const PersonasCard = ({ hasAI, index }: { hasAI: boolean; index: number }) => {
           </ChoiceList>
           {hasAI
             ? <Btn onClick={() => editor.openEditor()}>新建人格（AI 生成）</Btn>
-            : <Note action={<Btn small tone="soft" onClick={() => nav.open('ai', { aiJump: true })}>去配置</Btn>}>配置 AI 密钥后可创建自定义人格。</Note>}
+            : <Note action={<Btn small tone="soft" onClick={() => nav.open('ai', { aiJump: true })}>去配置</Btn>}>配好 AI 服务的 Key 之后才能创建自定义人格。</Note>}
         </div>
       </Row>
       <PersonaSheet editor={editor} hasAI={hasAI} />
@@ -192,7 +192,7 @@ export const AssistantSection = () => {
       </Card>
       {settings.ledgerEnabled !== false && <BudgetAlertCard name={name} index={4} />}
       <Card title="进阶" index={5}>
-        <Row id="assistantModel" label="单独给助手挑一个模型" info={SETTING_INFO.assistantModel} desc={<span data-testid="assistant-model-value">{hasAI ? model : '先在「AI 服务」里填好 API Key，这里才能选模型。'}</span>}
+        <Row id="assistantModel" label="对话模型" info={SETTING_INFO.assistantModel} desc={<span data-testid="assistant-model-value">{hasAI ? model : '先在「AI 服务」里填好 API Key，这里才能选模型。'}</span>}
           onClick={() => (hasAI ? setPicking(true) : nav.open('ai', { aiJump: true }))} control={<LinkValue>{hasAI ? (own ? '已指定' : '跟随') : '先配 Key'}</LinkValue>}>
           {own && <div className="cg-acts" data-end><Btn small tone="soft" onClick={() => updateSettings({ assistantModel: undefined, assistantProvider: undefined })}>恢复跟随深思熟虑档</Btn></div>}
         </Row>

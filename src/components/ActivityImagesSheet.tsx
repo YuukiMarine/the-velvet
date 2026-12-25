@@ -60,7 +60,7 @@ export function ActivityImagesSheet({ activityId, title, onClose }: Props) {
       <SheetModal isOpen={!!activityId} onClose={onClose} title={title ?? '记录图片'}>
         <Shots
           big pics={images.map((im) => ({ id: im.id, src: im.thumbDataUrl }))} onOpen={setLightbox} onDrop={(i) => setGone(images[i]?.id ?? null)}
-          add={room > 0 ? { label: busy ? '处理中…' : <>还可 {room} 张</>, aria: '添加图片', busy, onTap: () => fileRef.current?.click() } : undefined}
+          add={room > 0 ? { label: busy ? '处理中…' : <>添加（还可 {room} 张）</>, aria: '添加图片', busy, onTap: () => fileRef.current?.click() } : undefined}
         />
         <FormTold told={told} />
         {!images.length && <p className="mt-4 text-[13px] font-medium leading-relaxed opacity-80">这条记录还没有图片。图片只存在本机，不上云，可在「账号与数据」单独导出图片包。</p>}

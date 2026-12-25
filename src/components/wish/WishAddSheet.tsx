@@ -16,8 +16,8 @@ export const WishAddSheet = ({ open, onClose }: { open: boolean; onClose: () => 
   };
   return (
     <SheetModal isOpen={open} onClose={onClose} busy={busy} title="写下一个愿望" footer={<SheetActions ok="记下" disabled={!title.trim()} busy={busy} onOk={() => void save()} onCancel={onClose} />}>
-      <Field label="想实现的事" hint="愿望不会出现在今日任务里。以后记录时把事挂上去，这里会显示进度。">
-        <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="比如：去看一次极光" className="w-full px-3.5 py-3 text-[16px] font-semibold" />
+      <Field hint="愿望不会出现在今日任务里。以后记录时把事挂上去，这里会显示进度。">
+        <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="想实现的事…" aria-label="愿望标题" className="w-full px-3.5 py-3 text-[16px] font-semibold" />
       </Field>
     </SheetModal>
   );

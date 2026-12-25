@@ -1603,7 +1603,7 @@
       },
       "menu.profile": {
        "type": "string",
-       "description": "原文：资料：{name}，等级 {lv}",
+       "description": "原文：用户资料：{name}，等级 {lv}",
        "maxLength": 400
       },
       "menu.goal": {
@@ -1893,7 +1893,7 @@
       },
       "home.goal.loose": {
        "type": "string",
-       "description": "原文：你有 {n} 张倒计时没钉到首页",
+       "description": "原文：还有 {n} 个倒计时没钉上来",
        "maxLength": 400
       },
       "home.goal.pin": {
@@ -1903,12 +1903,22 @@
       },
       "home.goal.new": {
        "type": "string",
-       "description": "原文：写一张「{@calling.card}」",
+       "description": "原文：为重要的事写一张「{@calling.card}」",
        "maxLength": 400
       },
       "home.goal.why": {
        "type": "string",
-       "description": "原文：为重要的事倒数，随时在这里看到",
+       "description": "原文：倒计时随时映入眼帘",
+       "maxLength": 400
+      },
+      "home.goal.new.p3": {
+       "type": "string",
+       "description": "原文：还没有{@calling.card}",
+       "maxLength": 400
+      },
+      "home.goal.why.p3": {
+       "type": "string",
+       "description": "原文：立下一个倒计时或目标宣言",
        "maxLength": 400
       },
       "home.goal.soon": {
@@ -1928,7 +1938,7 @@
       },
       "home.ritual.arcana.sub": {
        "type": "string",
-       "description": "原文：从三张塔罗里抽一张，看看今天偏向哪项属性",
+       "description": "原文：点击进入{@astrology}，从三张塔罗中抽取一张",
        "maxLength": 400
       },
       "home.ritual.battle": {
@@ -1988,12 +1998,12 @@
       },
       "home.ritual.trial.many": {
        "type": "string",
-       "description": "原文：{who}在{@countercurrent}里：一场就能顶回去{what}",
+       "description": "原文：{who}在{@countercurrent}里：一场能顶回去",
        "maxLength": 400
       },
-      "home.ritual.trial.items": {
+      "home.ritual.trial.lots": {
        "type": "string",
-       "description": "原文： {n} 项",
+       "description": "原文：{n} 项在{@countercurrent}里：一场能顶回 {max} 项",
        "maxLength": 400
       },
       "home.ritual.memory": {
@@ -2064,6 +2074,11 @@
       "quest.daily": {
        "type": "string",
        "description": "原文：每日",
+       "maxLength": 400
+      },
+      "quest.steps": {
+       "type": "string",
+       "description": "原文：{n} 步",
        "maxLength": 400
       },
       "quest.times": {
@@ -2183,22 +2198,12 @@
       },
       "quest.kept.none": {
        "type": "string",
-       "description": "原文：归档区暂无内容",
+       "description": "原文：归档区是空的",
        "maxLength": 400
       },
       "quest.none.today": {
        "type": "string",
-       "description": "原文：今日暂无任务",
-       "maxLength": 400
-      },
-      "quest.none.p3": {
-       "type": "string",
-       "description": "原文：暂无可追踪的信号",
-       "maxLength": 400
-      },
-      "quest.none.p4": {
-       "type": "string",
-       "description": "原文：暂无待播行动",
+       "description": "原文：今天还没有任务",
        "maxLength": 400
       },
       "quest.none.go": {
@@ -2223,17 +2228,17 @@
       },
       "step.name": {
        "type": "string",
-       "description": "原文：小步",
+       "description": "原文：子步",
        "maxLength": 400
       },
       "step.none": {
        "type": "string",
-       "description": "原文：还没有小步",
+       "description": "原文：还没有子步",
        "maxLength": 400
       },
       "step.none.add": {
        "type": "string",
-       "description": "原文：先拆一个够得着的",
+       "description": "原文：先拆第一步",
        "maxLength": 400
       },
       "step.ai": {
@@ -2246,6 +2251,16 @@
        "description": "原文：WISH",
        "maxLength": 400
       },
+      "wish.step.name": {
+       "type": "string",
+       "description": "原文：子任务",
+       "maxLength": 400
+      },
+      "wish.step.none": {
+       "type": "string",
+       "description": "原文：还没有子任务",
+       "maxLength": 400
+      },
       "wish.none": {
        "type": "string",
        "description": "原文：还没有愿望",
@@ -2253,17 +2268,17 @@
       },
       "wish.none.add": {
        "type": "string",
-       "description": "原文：写下一个远一点的，记录的时候把事挂上去",
+       "description": "原文：写一个想实现的。以后记录时把事挂上去，这里会显示进度",
        "maxLength": 400
       },
       "wish.times": {
        "type": "string",
-       "description": "原文：为它记下过 {n} 次",
+       "description": "原文：已完成相关任务 {n} 次",
        "maxLength": 400
       },
       "wish.steps": {
        "type": "string",
-       "description": "原文：小步 {done}/{n}",
+       "description": "原文：子任务 {done}/{n}",
        "maxLength": 400
       },
       "wish.idle": {
@@ -2273,12 +2288,12 @@
       },
       "wish.cheer": {
        "type": "string",
-       "description": "原文：还能鼓励别人 {n} 次",
+       "description": "原文：你还有 {n} 次机会鼓励同样努力的人",
        "maxLength": 400
       },
       "wish.cheer.wait": {
        "type": "string",
-       "description": "原文：{n} 条鼓励正在审核",
+       "description": "原文：{n} 条鼓励正在审核中",
        "maxLength": 400
       },
       "stat.guest": {
@@ -2378,17 +2393,17 @@
       },
       "stat.num.times": {
        "type": "string",
-       "description": "原文：记录",
+       "description": "原文：总记录数",
        "maxLength": 400
       },
       "stat.num.days": {
        "type": "string",
-       "description": "原文：天数",
+       "description": "原文：记录天数",
        "maxLength": 400
       },
       "stat.num.each": {
        "type": "string",
-       "description": "原文：日均",
+       "description": "原文：日均点数",
        "maxLength": 400
       },
       "stat.act.all": {
@@ -2443,7 +2458,7 @@
       },
       "stat.track.name": {
        "type": "string",
-       "description": "原文：成长轨迹",
+       "description": "原文：属性趋势",
        "maxLength": 400
       },
       "stat.track.day": {
@@ -2588,7 +2603,7 @@
       },
       "award.say.ready": {
        "type": "string",
-       "description": "原文：有 {n} 个达成了，点一下领走",
+       "description": "原文：有 {n} 个已达成，点击解锁",
        "maxLength": 400
       },
       "award.say.half": {
@@ -2633,17 +2648,17 @@
       },
       "award.tab.locked": {
        "type": "string",
-       "description": "原文：未达成",
+       "description": "原文：未完成",
        "maxLength": 400
       },
       "award.tab.unlocked": {
        "type": "string",
-       "description": "原文：已达成",
+       "description": "原文：已完成",
        "maxLength": 400
       },
       "award.cap.ready": {
        "type": "string",
-       "description": "原文：可以领了",
+       "description": "原文：已达成，点击解锁",
        "maxLength": 400
       },
       "award.cap.open": {
@@ -2658,12 +2673,12 @@
       },
       "award.claim": {
        "type": "string",
-       "description": "原文：领取",
+       "description": "原文：解锁",
        "maxLength": 400
       },
       "award.date": {
        "type": "string",
-       "description": "原文：{date} 达成",
+       "description": "原文：解锁于 {date}",
        "maxLength": 400
       },
       "award.add": {
@@ -2678,12 +2693,12 @@
       },
       "award.none.locked": {
        "type": "string",
-       "description": "原文：没有还没完成的成就",
+       "description": "原文：暂无可展示的成就",
        "maxLength": 400
       },
       "award.none.unlocked": {
        "type": "string",
-       "description": "原文：还没有达成的成就",
+       "description": "原文：暂无可展示的成就",
        "maxLength": 400
       },
       "award.hidden": {
@@ -2808,7 +2823,7 @@
       },
       "skill.next.none": {
        "type": "string",
-       "description": "原文：这一项的技能都学会了",
+       "description": "原文：这一项的技能都解锁了",
        "maxLength": 400
       },
       "skill.next.far": {
@@ -2853,7 +2868,7 @@
       },
       "skill.count": {
        "type": "string",
-       "description": "原文：已学会 {n}/{total}",
+       "description": "原文：已解锁 {n}/{total}",
        "maxLength": 400
       },
       "skill.edit": {
@@ -2868,17 +2883,17 @@
       },
       "skill.mult.top": {
        "type": "string",
-       "description": "原文：已到上限 ×{n}",
+       "description": "原文：已达上限 ×{n}",
        "maxLength": 400
       },
       "skill.learn": {
        "type": "string",
-       "description": "原文：学会",
+       "description": "原文：解锁",
        "maxLength": 400
       },
       "skill.learned": {
        "type": "string",
-       "description": "原文：已学会",
+       "description": "原文：已解锁",
        "maxLength": 400
       },
       "skill.on": {
@@ -2893,7 +2908,7 @@
       },
       "skill.need": {
        "type": "string",
-       "description": "原文：{attr} Lv.{n} 可学",
+       "description": "原文：需 {attr} Lv.{n}",
        "maxLength": 400
       },
       "skill.add": {
@@ -2943,7 +2958,7 @@
       },
       "codex.season.how": {
        "type": "string",
-       "description": "原文：节气或节日当天记一条就收一枚",
+       "description": "原文：节气或节日，当天记过一条就收到",
        "maxLength": 400
       },
       "codex.none": {
@@ -2988,22 +3003,22 @@
       },
       "codex.day.today": {
        "type": "string",
-       "description": "原文：今天记一条，就收进册子",
+       "description": "原文：今天记一条，就收进岁时册",
        "maxLength": 400
       },
       "codex.day.missed": {
        "type": "string",
-       "description": "原文：那天没有记录，这一枚空着了",
+       "description": "原文：没收到：那天没有记录",
        "maxLength": 400
       },
       "codex.day.ahead": {
        "type": "string",
-       "description": "原文：{date} 那天记一条就能收",
+       "description": "原文：当天记一条就能收",
        "maxLength": 400
       },
       "codex.day.got": {
        "type": "string",
-       "description": "原文：{date} 收录",
+       "description": "原文：已收录",
        "maxLength": 400
       },
       "codex.marks": {
@@ -3033,12 +3048,12 @@
       },
       "mate.about.b": {
        "type": "string",
-       "description": "原文：点一下详情页的塔罗牌，可以换成自己的头像（仅保留本地）",
+       "description": "原文：点详情页的塔罗牌可换为自定义头像（仅保留本地）",
        "maxLength": 400
       },
       "mate.about.c": {
        "type": "string",
-       "description": "原文：详情页底部的「谏言」，可以直接聊聊这段关系",
+       "description": "原文：详情页底部可一键进入「谏言」，直接聊聊这段关系",
        "maxLength": 400
       },
       "mate.counsel": {
@@ -3123,12 +3138,12 @@
       },
       "mate.view.list": {
        "type": "string",
-       "description": "原文：换成列表",
+       "description": "原文：切换到列表视图",
        "maxLength": 400
       },
       "mate.view.wall": {
        "type": "string",
-       "description": "原文：换成卡墙",
+       "description": "原文：切换到专辑墙视图",
        "maxLength": 400
       },
       "mate.blocked": {
@@ -3158,7 +3173,7 @@
       },
       "mate.cap.guest": {
        "type": "string",
-       "description": "原文：还没缔结 COOP",
+       "description": "原文：未缔结 COOP",
        "maxLength": 400
       },
       "mate.word.p3": {
@@ -3218,12 +3233,17 @@
       },
       "mate.rank.shift.name": {
        "type": "string",
-       "description": "原文：多了 {k} 次星移（余 {n}）",
+       "description": "原文：获得一次星移机会（余 {n}）",
+       "maxLength": 400
+      },
+      "mate.rank.shift.names": {
+       "type": "string",
+       "description": "原文：获得 {k} 次星移机会（余 {n}）",
        "maxLength": 400
       },
       "mate.rank.shift.what": {
        "type": "string",
-       "description": "原文：按你们现在的样子，把描述、解读与未来重写一遍。",
+       "description": "原文：星移可以以当前的相处状态，为这段关系重新撰写描述、解读与未来；若关系发生质变（上一阶段 vs 现在），很值得用一次。",
        "maxLength": 400
       },
       "mate.rank.more": {
@@ -3413,7 +3433,7 @@
       },
       "mate.hunt.hidden": {
        "type": "string",
-       "description": "原文：还没识破",
+       "description": "原文：未识破",
        "maxLength": 400
       },
       "mate.guest.done": {
@@ -3538,7 +3558,7 @@
       },
       "goal.card.first": {
        "type": "string",
-       "description": "原文：写下日子，立个约定",
+       "description": "原文：立下约定",
        "maxLength": 400
       },
       "goal.card.add": {
@@ -3618,7 +3638,7 @@
       },
       "record.back.note": {
        "type": "string",
-       "description": "原文：补录的时间算在那天中午 12:00",
+       "description": "原文：记录日期：{date}",
        "maxLength": 400
       },
       "record.today": {
@@ -3653,7 +3673,7 @@
       },
       "record.none.add": {
        "type": "string",
-       "description": "原文：把今天做过的一件小事记下来吧",
+       "description": "原文：随便记一件今天做过的事吧",
        "maxLength": 400
       },
       "record.miss": {
@@ -3663,12 +3683,12 @@
       },
       "record.miss.fix": {
        "type": "string",
-       "description": "原文：清掉筛选条件 ›",
+       "description": "原文：试试调整或清除筛选条件 ›",
        "maxLength": 400
       },
       "record.day.none": {
        "type": "string",
-       "description": "原文：这天没有记录",
+       "description": "原文：这天暂无记录",
        "maxLength": 400
       },
       "record.day.add": {
@@ -3703,12 +3723,12 @@
       },
       "record.steps": {
        "type": "string",
-       "description": "原文：一共走了 {n} 步",
+       "description": "原文：子步时间线（{n}）",
        "maxLength": 400
       },
       "record.steps.none": {
        "type": "string",
-       "description": "原文：每一步的记录已经单独清理过",
+       "description": "原文：子步记录已被单独清理",
        "maxLength": 400
       },
       "record.cal": {
@@ -3808,7 +3828,7 @@
       },
       "record.kind.shadow": {
        "type": "string",
-       "description": "原文：击破{@shadow}",
+       "description": "原文：Shadow击破",
        "maxLength": 400
       },
       "record.kind.bond": {
@@ -3891,71 +3911,6 @@
        "description": "原文：任务",
        "maxLength": 400
       },
-      "welcome.lead": {
-       "type": "string",
-       "description": "原文：在这里，每一次行动都将化作灵魂成长的印记。",
-       "maxLength": 400
-      },
-      "welcome.pick": {
-       "type": "string",
-       "description": "原文：从哪里开始？",
-       "maxLength": 400
-      },
-      "welcome.new.word": {
-       "type": "string",
-       "description": "原文：New Game",
-       "maxLength": 400
-      },
-      "welcome.new.name": {
-       "type": "string",
-       "description": "原文：开始设定",
-       "maxLength": 400
-      },
-      "welcome.new.note": {
-       "type": "string",
-       "description": "原文：起个名字就能开始",
-       "maxLength": 400
-      },
-      "welcome.load.word": {
-       "type": "string",
-       "description": "原文：Load Game",
-       "maxLength": 400
-      },
-      "welcome.load.name": {
-       "type": "string",
-       "description": "原文：我已经是客人了",
-       "maxLength": 400
-      },
-      "welcome.load.note": {
-       "type": "string",
-       "description": "原文：从云端或备份接着来",
-       "maxLength": 400
-      },
-      "welcome.look.word": {
-       "type": "string",
-       "description": "原文：Config",
-       "maxLength": 400
-      },
-      "welcome.look.name": {
-       "type": "string",
-       "description": "原文：换个频道",
-       "maxLength": 400
-      },
-      "welcome.look.note": {
-       "type": "string",
-       "description": "原文：整个房间跟着换个样子",
-       "maxLength": 400
-      },
-      "welcome.next": {
-       "type": "string",
-       "description": "原文：Next",
-       "maxLength": 400
-      },
-      "welcome.ok": {
-       "type": "string",
-       "description": "原文：OK",
-       "maxLength": 400
-      },
       "dialog.check": {
        "type": "string",
        "description": "原文：CHECK",
@@ -3979,6 +3934,11 @@
       "dialog.close": {
        "type": "string",
        "description": "原文：关闭",
+       "maxLength": 400
+      },
+      "dialog.back": {
+       "type": "string",
+       "description": "原文：返回",
        "maxLength": 400
       },
       "dialog.shot": {
@@ -4348,12 +4308,12 @@
       },
       "cheer.closer.title": {
        "type": "string",
-       "description": "原文：又近了一步",
+       "description": "原文：愿望进度",
        "maxLength": 400
       },
       "cheer.steady.title": {
        "type": "string",
-       "description": "原文：离这个愿望",
+       "description": "原文：愿望进度",
        "maxLength": 400
       },
       "cheer.step.title": {

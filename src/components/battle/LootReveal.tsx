@@ -18,6 +18,7 @@ import type { LootDrop } from '@/battle/loot';
 import { BondPlate, BondStage, KeyHints, Sparkles } from '@/components/cooperation/wall/BondStage';
 import { CardReverse, SuitCard } from '@/components/SuitCard';
 import { copyTable, copyText, useT } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 import { inSlot } from '@/themepack/SlotScope';
 import { useDialogBase } from '@/ui/dialog/base';
 import { formAttr, useUiChannel } from '@/ui/useUiChannel';
@@ -178,12 +179,12 @@ function LootRevealInner({ open, source, drops, sp = 0, onClose }: Props) {
               </button>
             ))}
           </div>
-          {phase === 'case' ? <BondPlate id="case" word={t('loot.case')} title={label} text="匣子在动……" />
+          {phase === 'case' ? <BondPlate id="case" word={t('loot.case')} title={label} />
             : now ? <BondPlate id={`c${at}`} word={t(now.word)} title={now.name} badge={draw} facts={now.facts} text={now.text} />
-              : <BondPlate id="start" word={shuffle.split(' ')[0]} title={label} badge={draw} text={cards.length > 1 ? '点一张牌，翻开它。翻过的可以点回来再看。' : '点一下牌，翻开它。'} />}
+              : <BondPlate id="start" word={shuffle.split(' ')[0]} title={label} badge={draw} text={copyFill('战利品 ×{0}', cards.length)} />}
           <div className="lt-foot">
             {isChest && allUp && phase === 'draw' ? <button type="button" className="lt-ok bg-primary font-bold text-white" onClick={handleDone}>收下</button>
-              : phase === 'draw' && <KeyHints items={allUp ? [<>点牌再看一眼</>, <>点空白处继续</>] : [<>点牌翻开</>]} />}
+              : phase === 'draw' && <KeyHints items={allUp ? [<>点牌再看一眼</>, <>点按收束</>] : [<>点卡翻开</>]} />}
           </div>
         </BondStage>
       )}

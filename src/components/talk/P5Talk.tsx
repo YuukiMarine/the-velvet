@@ -112,6 +112,13 @@ export const P5Bubble = ({ side, children }: { side: 'cat' | 'user'; children: R
   );
 };
 
+/** 离容器内容顶端多远：不看外框，气泡进场时正转着 */
+const topIn = (host: HTMLElement, el: HTMLElement): number => {
+  let y = 0;
+  for (let e: HTMLElement | null = el; e && e !== host; e = e.offsetParent as HTMLElement | null) y += e.offsetTop;
+  return y;
+};
+
 /**
  * P5Spine —— p5-navigator 稿的黑色生长折线脊。
  *
@@ -154,16 +161,16 @@ export const P5Spine = ({ containerRef, count, phase }: {
         // 对准气泡的尖角：气泡下面还会挂「想起了几件事」这类便签，按整行取中会偏下去，最后一条还会拖出一截竖线。
         // 用 offsetTop 而不是外框：气泡进场时正转着，外框是歪的
         const at = Array.from(row.querySelectorAll<HTMLElement>('[data-spine-at]')).pop() ?? row;
-        let y = at.offsetHeight / 2;
-        for (let e: HTMLElement | null = at; e && e !== host; e = e.offsetParent as HTMLElement | null) y += e.offsetTop;
+        const y = topIn(host, at) + at.offsetHeight / 2;
         // 拐点靠到气泡那侧的内侧（留出头像宽度）
         const x = side === 'user' ? w - 26 : 26;
         pts.push([x, y]);
       });
       // 只从顶部接一段进来；末端**不**再往下拖垂直段（用户：停下来那根竖线不要）。
       // 同侧连着多条时，相邻拐点 x 相同，自然就是一段竖向延伸——这是要的。
-      const first = pts[0];
-      const all: Array<[number, number]> = [[first[0], Math.max(0, first[1] - 44)], ...pts];
+      // 头一条是对方说的、气泡又很高时，尖角离头像很远：从头像背后接出来，不留一截悬空的黑块
+      const first = pts[0], from = rows[0].dataset.spineSide === 'cat' ? Math.min(first[1] - 44, topIn(host, rows[0]) + 34) : first[1] - 44;
+      const all: Array<[number, number]> = [[first[0], Math.max(0, from)], ...pts];
       const d = all.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
       // 几何没变就不 setState：measure 由 ResizeObserver 驱动，无脑 setState 会
       // 触发「重渲染 → svg 尺寸变 → RO 再触发」的抖动（用户上报的卡顿来源之一）

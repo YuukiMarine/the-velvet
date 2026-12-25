@@ -215,7 +215,7 @@ export const Choice = ({ id, on, onPick, label, tag, info, desc, art, side, aria
 export const IconKey = ({ name, label, onTap }: { name: GlyphName; label: string; onTap: () => void }) => <button type="button" className="cg-key" aria-label={label} title={label} onClick={onTap}><Glyph name={name} size={18} /></button>;
 
 /** 值是一个数：右边那格直接打字 */
-export const NumberBox = ({ unit, ...rest }: { unit: string } & InputHTMLAttributes<HTMLInputElement>) => <span className="cg-num"><input type="number" inputMode="numeric" {...rest} /><i aria-hidden>{unit}</i></span>;
+export const NumberBox = ({ unit, ...rest }: { unit?: string } & InputHTMLAttributes<HTMLInputElement>) => <span className="cg-num"><input type="number" inputMode="numeric" {...rest} />{unit && <i aria-hidden>{unit}</i>}</span>;
 
 /** 滑条；lo / hi 是红频道两头竖着贴的那两张字条 */
 export const Slide = ({ lo = '低', hi = '高', ...rest }: { lo?: string; hi?: string } & Parameters<typeof Range>[0]) => <div className="cg-slide"><em aria-hidden>{lo}</em><Range {...rest} /><em aria-hidden>{hi}</em></div>;

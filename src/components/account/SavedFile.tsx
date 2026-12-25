@@ -17,7 +17,7 @@ export const useSavedLink = () => {
 export const SavedFile = ({ link, onClose }: { link: SavedLink | null; onClose: () => void }) => link && (
   <div className="sv-file">
     <Mark name="doc" size={22} />
-    <a href={link.url} download={link.filename} target="_blank" rel="noopener noreferrer"><b>{link.filename}</b><small>{link.size} · 点开看，或另存为</small></a>
+    <a href={link.url} download={link.filename} target="_blank" rel="noopener noreferrer"><b>{link.filename}</b><small>{link.size} · 点击打开或另存为</small></a>
     <button type="button" aria-label="收起这份文件" onClick={onClose}><CrossIcon className="h-3 w-3" /></button>
   </div>
 );

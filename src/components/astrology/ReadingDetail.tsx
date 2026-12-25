@@ -30,7 +30,7 @@ export const DetailPlate = ({ reading }: { reading: LongReading }) => {
   return (
     <BondPlate
       id={reading.id} word="READING" title={copyText(PERIOD_LABELS[reading.period].label)} facts={[md(reading.createdAt), live.archived ? <>已归档</> : late ? <>已到期</> : <>活跃</>]}
-      badge={live.archived || late ? undefined : <><small>剩余天数</small><b>{left}</b></>} text={late ? <>{md(live.expiresAt)}已经到期。</> : <>有效到{md(live.expiresAt)}。</>}
+      badge={live.archived || late ? undefined : <><small>剩</small><b>{left}</b></>} text={<>到期 {live.expiresAt}</>}
     />
   );
 };

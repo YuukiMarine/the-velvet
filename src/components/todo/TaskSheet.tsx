@@ -112,12 +112,12 @@ export const TaskSheet = ({ open, todoId, onClose }: { open: boolean; /** 编辑
       <SheetModal isOpen={open} onClose={onClose} busy={saving} title={todoId ? '编辑任务' : '添加任务'} footer={<SheetActions ok={todoId ? '保存' : '添加'} onOk={() => void save()} onCancel={onClose} disabled={!f.title.trim()} busy={saving} />}>
         <div className="space-y-5">
           {!todoId && <ScheduleShot onItems={(items) => { onClose(); setFound(items); }} />}
-          <Field label={big ? '想搞定的大事' : '要做什么'} hint={link && (link.orgOp
+          <Field hint={link && (link.orgOp
             ? `这条待办是「${link.orgOp.orgName}」${copyText(link.orgOp.kind === 'big' ? '一场作战' : '一个目标')}里你的那一份：标题、截止日由它决定，这里只能改属性、分值和「重要」。不想参加了，到组织的作战区里点「这次不参加」。`
             : `这条待办跟着和 ${link.pact?.partnerName ?? 'Ta'} 的「一起进步」约定走：标题、每日重置、截止日和执行日期都由约定决定，这里只能改属性、分值和「重要」。要停下，到羁绊页结束这个约定。`)}>
-            <input type="text" value={f.title} readOnly={!!link} aria-readonly={!!link} onChange={(e) => { if (!link) set({ title: e.target.value }); }} placeholder={big ? '想搞定的一件大事…' : '今日要完成什么？'} className="w-full px-3.5 py-3 text-[16px] font-semibold" />
+            <input type="text" aria-label={big ? '想搞定的一件大事' : '今日要完成什么'} value={f.title} readOnly={!!link} aria-readonly={!!link} onChange={(e) => { if (!link) set({ title: e.target.value }); }} placeholder={big ? '想搞定的一件大事…' : '今日要完成什么？'} className="w-full px-3.5 py-3 text-[16px] font-semibold" />
           </Field>
-          <Field label="怎么算完成" hint={todoId ? '编辑中不可切换模式' : undefined} group>
+          <Field hint={todoId ? '编辑中不可切换模式' : undefined} group>
             <Chips big cols={3} label="任务类型" value={f.mode} onPick={(mode) => set({ mode })} items={MODES.map((m) => ({
               value: m.value, disabled: !!todoId && f.mode !== m.value,
               label: <><svg viewBox="0 0 20 20" className="h-[19px] w-[19px]" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinejoin="round" aria-hidden><path d={m.d} /></svg><b>{copyText(m.name)}</b><small>{copyText(m.hint)}</small></>,
@@ -182,7 +182,7 @@ export const TaskSheet = ({ open, todoId, onClose }: { open: boolean; /** 编辑
               {!big && !link && <Field label="截止日 DDL（可选）" hint="列表里会显示「剩 N 天」，不弹通知。和「每日重置」只能选一个" group>{when}</Field>}
               {!big && !link && <Field label="每周几执行（可选）" group><Chips cols={7} label="每周几执行" value={f.weekdays} onPick={(d) => setF((v) => ({ ...v, weekdays: v.weekdays.includes(d) ? v.weekdays.filter((x) => x !== d) : [...v.weekdays, d] }))} items={WEEK.map((w, value) => ({ value, label: copyText(w) }))} /></Field>}
               {!link && <Field label="指定启用日期（可选）" hint="到这天才出现在今日任务里" group><WhenInput label="指定启用日期" date={f.startDate} onDate={(startDate) => set({ startDate })} min={today} /></Field>}
-              {!link && <Field label="启用" group row><Toggle checked={f.active} onChange={(active) => set({ active })} aria-label="是否启用" /></Field>}
+              {!link && <Field label="是否启用" group row><Toggle checked={f.active} onChange={(active) => set({ active })} aria-label="是否启用" /></Field>}
             </div>
           </Fold>
         </div>

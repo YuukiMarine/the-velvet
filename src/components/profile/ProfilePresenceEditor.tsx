@@ -122,7 +122,7 @@ export function PresencePanels() {
   if (panel === 'status') {
     return (
       <div key="status" className="vf-group me-panel">
-        <Field group label="状态" hint={preset && settings.profileStatus ? <>{statusAgeText(settings.profileStatus)}设的 · 24 小时后自动消失</> : '24 小时后自动消失'}>
+        <Field group label="状态" hint={preset && settings.profileStatus ? <>设于{statusAgeText(settings.profileStatus)} · 24 小时后自动消失</> : '24 小时后自动消失'}>
           <Chips label="状态" value={preset?.id ?? ''} onPick={(id) => void setStatus(id)} items={STATUS_PRESETS.map(p => ({ value: p.id, label: <><IconMark inline icon={p.emoji} className="mr-1.5" />{copyText(p.label)}</> }))} />
         </Field>
         {preset && <DangerButton onClick={() => void setStatus(null)}>清除状态</DangerButton>}

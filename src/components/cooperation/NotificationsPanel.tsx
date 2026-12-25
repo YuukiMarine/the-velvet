@@ -439,9 +439,9 @@ function NotificationItem({
     </div>
   );
   const settled = coopResolved
-    ? copyText(coopBondStatus === 'linked' ? '已缔结 COOP' : coopBondStatus === 'rejected' ? '已拒绝' : coopBondStatus === 'severed' ? '这段 COOP 已解除' : coopBondStatus === 'expired' ? '提议已过期' : coopBondStatus === 'withdrawn' ? '对方撤回了提议' : '提议已失效')
+    ? copyText(coopBondStatus === 'linked' ? '已缔结 COOP，无需再响应。' : coopBondStatus === 'rejected' ? '已拒绝这次提议。' : coopBondStatus === 'severed' ? '此 COOP 已被解除。' : coopBondStatus === 'expired' ? '提议已过期。' : coopBondStatus === 'withdrawn' ? '对方撤回了这次提议。' : '此提议已不可响应。')
     : pactInviteResolved
-      ? copyText(pactStatus === 'active' || pactStatus === 'finished' ? '已接受这份约定' : pactStatus === 'declined' ? '已婉拒' : pactStatus === 'expired' ? '邀请已过期' : '邀请已撤回')
+      ? copyText(pactStatus === 'active' || pactStatus === 'finished' ? '已接受这份约定。' : pactStatus === 'declined' ? '已婉拒。' : pactStatus === 'expired' ? '邀请已过期。' : '这份邀请已撤回。')
       : null;
 
   return (
@@ -466,8 +466,8 @@ function NotificationItem({
         <p className="mt-1 text-[13.5px] leading-relaxed"><b>{fromName}</b> {detail}</p>
 
         {!selectionMode && isPendingFriend && !n.read && ask(copyText(working ? '处理中…' : '接受'), () => onAccept(n), copyText('拒绝'), () => onReject(n))}
-        {!selectionMode && coopPending && ask(copyText('看看提议'), () => onCoopOpen(n), copyText('拒绝'), () => onCoopReject(n))}
-        {!selectionMode && pactInvitePending && ask(copyText('看看约定'), () => onPactOpen(n), copyText('婉拒'), () => onPactDecline(n))}
+        {!selectionMode && coopPending && ask(copyText('响应'), () => onCoopOpen(n), copyText('拒绝'), () => onCoopReject(n))}
+        {!selectionMode && pactInvitePending && ask(copyText('查看'), () => onPactOpen(n), copyText('婉拒'), () => onPactDecline(n))}
         {settled && <p className="mt-1 text-[12.5px] font-bold opacity-75">{settled}</p>}
 
         {!selectionMode && (n.read || (!isPendingFriend && !isCoopProposal && !pactInvitePending)) && (

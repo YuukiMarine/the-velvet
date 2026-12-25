@@ -22,9 +22,9 @@ export const CelebrationModal = ({ isOpen, onClose, settings, attributes, onConf
   }, [isOpen]);
   const reward = (id: AttributeId) => ((attributes.find((a) => a.id === id)?.level ?? 0) >= 3 ? 7 : 5);
   return (
-    <SheetModal isOpen={isOpen} onClose={onClose} position="center" title="本周目标达成"
-      footer={<SheetActions ok={picked ? `领取 +${reward(picked)}` : '领取奖励'} onOk={() => picked && onConfirm(picked)} onCancel={onClose} disabled={!picked} />}>
-      <p className="mb-3.5 text-[14px] leading-relaxed text-gray-700 dark:text-gray-200">选一项属性领奖励。</p>
+    <SheetModal isOpen={isOpen} onClose={onClose} position="center" title="本周目标达成！"
+      footer={<SheetActions ok="领取奖励" onOk={() => picked && onConfirm(picked)} onCancel={onClose} disabled={!picked} />}>
+      <p className="mb-3.5 text-[14px] leading-relaxed text-gray-700 dark:text-gray-200">选一项属性领奖励</p>
       <Chips label="奖励记在哪项属性" big cols={2} value={picked ?? ''} onPick={(id) => setPicked(id as AttributeId)}
         items={ATTR_IDS.map((id) => ({ value: id as string, label: <><b>{settings.attributeNames[id]}</b><small>+{reward(id)} 点</small></> }))} />
     </SheetModal>

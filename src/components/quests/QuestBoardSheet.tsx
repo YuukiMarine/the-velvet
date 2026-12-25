@@ -257,7 +257,7 @@ export const QuestBoardSheet = ({ open, onClose }: { open: boolean; onClose: () 
           <section>
             <PartHead label="本周委托" note={board.unlocked ? `${md(board.range.days[0])} – ${md(board.range.days[6])} · 周一刷新` : undefined} />
             {!board.unlocked ? (
-              <Entry face={<Mark name="lock" size={19} />} text="还没解锁" note={`自己记满 ${QUEST_UNLOCK.minDays} 天、${QUEST_UNLOCK.minRecords} 条记录后解锁：每周一刷新三张，做完来领 SP。`} />
+              <Entry face={<Mark name="lock" size={19} />} text={`自己记满 ${QUEST_UNLOCK.minDays} 天、${QUEST_UNLOCK.minRecords} 条记录后解锁：每周一刷新三张，做完来领 SP。`} />
             ) : (
               <>
                 <AnimatePresence>

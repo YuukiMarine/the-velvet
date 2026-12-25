@@ -143,11 +143,11 @@ export function ConfidantStarShiftModal({ isOpen, confidant, initialMode, from, 
       const d = formatBuffDisplay(b, confidant.arcanaId, settings.attributeNames);
       return { word: t(channel === 'p4' ? 'mate.rank.get' : 'mate.rank.new'), title: d.title, text: d.description };
     }),
-    { word: t('mate.rank.shift'), title: t('mate.rank.shift.name', { k: rank - was, n: charges }), text: t('mate.rank.shift.what') },
+    { word: t('mate.rank.shift'), title: t(rank - was > 1 ? 'mate.rank.shift.names' : 'mate.rank.shift.name', { k: rank - was, n: charges }), text: t('mate.rank.shift.what') },
   ];
 
   const footer =
-    stage === 'input' ? <SheetActions ok="重新落墨" onOk={() => void handleStartShift()} onCancel={onClose} disabled={charges <= 0} />
+    stage === 'input' ? <SheetActions ok="重新落墨（消耗 1 次）" onOk={() => void handleStartShift()} onCancel={onClose} disabled={charges <= 0} />
     : stage === 'preview' ? <SheetActions ok="落墨" onOk={() => void handleConfirm()} cancel="再想想" onCancel={() => setStage('input')} />
     : stage === 'error' ? <SheetActions ok="返回重试" onOk={() => setStage('input')} />
     : undefined;

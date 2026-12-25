@@ -302,7 +302,7 @@ function OTPCodeStep({
     <>
       <Field
         label="验证码"
-        hint={signupInProgress ? '输入验证码就给你开一个房间，UserID 以后在设置里补。' : undefined}
+        hint={signupInProgress ? '新客人登记中：输入验证码就给你开一个房间，UserID 以后在设置里补。' : undefined}
         className="mt-4"
       >
         <TextInput

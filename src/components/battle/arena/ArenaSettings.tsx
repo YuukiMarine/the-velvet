@@ -20,7 +20,7 @@ export const ShadowHours = ({ days = [5, 6, 0], from = 20 }: { days?: number[]; 
 };
 
 /** 边打边改会存进半截数：离开输入框才存，填得不对就退回原来的 */
-const Num = ({ now, min, max, unit, label, onSave }: { now: number; min: number; max: number; unit: string; label: string; onSave: (v: number) => void }) => {
+const Num = ({ now, min, max, unit, label, onSave }: { now: number; min: number; max: number; unit?: string; label: string; onSave: (v: number) => void }) => {
   const [draft, setDraft] = useState<string | null>(null);
   const save = () => {
     const v = parseInt(draft ?? '', 10);
@@ -47,8 +47,8 @@ export const ArenaSettings = ({ open, canShuffle, onShuffle, onReset }: { /** �
 
         <Card title="影时间" index={1}>
           <Row label="开放日"><Chips cols={7} label="开放日" value={days} onPick={(d) => set({ battleShadowTimeDays: days.includes(d) ? days.filter((x) => x !== d) : [...days, d] })} items={WEEK} /></Row>
-          <Row label="从几点开始" control={<Num now={from} min={0} max={23} unit="点" label="影时间从几点开始" onSave={(v) => set({ battleShadowTimeStart: v })} />} />
-          <Row label="到几点结束" desc={to <= from ? '第二天的这个钟点' : undefined} control={<Num now={to} min={0} max={23} unit="点" label="影时间到几点结束" onSave={(v) => set({ battleShadowTimeEnd: v })} />} />
+          <Row label="开始（时）" control={<Num now={from} min={0} max={23} label="影时间开始（时）" onSave={(v) => set({ battleShadowTimeStart: v })} />} />
+          <Row label="结束（时）" control={<Num now={to} min={0} max={23} label="影时间结束（时）" onSave={(v) => set({ battleShadowTimeEnd: v })} />} />
           <Row><Note word={open ? '开着' : '还没到'}>{open ? `当前正处于影时间（${from}:00 – ${to}:00）` : '当前不在影时间范围内'}</Note></Row>
         </Card>
 

@@ -207,7 +207,7 @@ export function OnlineConfidantProfileCard({
       </ConfirmDialog>
       <ConfirmDialog
         isOpen={isOpen && severConfirm} tone="danger" title="解除好友关系？"
-        description={hasLivePact ? `解除后，你和 ${name} 3 天内无法再次相互邀请。你们进行中的「一起进步」约定也会一起结束。` : `解除后，你和 ${name} 3 天内无法再次相互邀请。`}
+        description={hasLivePact ? `确认要与 ${name} 解除好友？\n解除后 3 天内无法再次相互邀请。\n你们进行中的「一起进步」约定也会一起结束。` : `确认要与 ${name} 解除好友？\n解除后 3 天内无法再次相互邀请。`}
         cancelText="再想想" confirmText="确认解除" busy={severing} onCancel={() => { setSeverConfirm(false); setSeverError(''); }} onConfirm={() => void handleSever()}
       >
         <FormError>{severError}</FormError>

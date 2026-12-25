@@ -121,7 +121,7 @@ export function TarotCoverflow({ index, onIndex, taken }: { index: number; onInd
       <BondPlate
         id={card.id} word={arcanaWord(card.nameEn)} title={copyText(card.name)} badge={<><small>No.</small><b>{card.number}</b></>}
         facts={card.upright.keywords.slice(0, 4).map((k) => copyText(k))}
-        text={copyText(card.upright.meaning)} alert={holder && copyFill('这张在{0}手里，滑到别的牌看看。', holder)}
+        text={copyText(card.upright.meaning)} alert={holder && copyText('这张已经有人持有了，滑到别的牌看看。')}
       />
       <Ticks count={count} index={index} label={copyText('代表牌')} text={say(index)} onJump={jump} off={(i) => taken.has(MAJOR_ARCANA[i].id)} />
       <KeyHints items={[copyText('左右滑动挑一张 · 同一组织里每张只能一个人')]} />

@@ -376,9 +376,9 @@ export function ConfidantDetailModal({
     ? <img src={avatar} alt="" className="h-[147px] w-[92px] object-cover" draggable={false} />
     : card && <TarotCardSVG card={card} orientation={confidant.orientation} width={92} staticCard showOrientationTag={false} />;
   const faceActions: ActionSheetAction[] = [
-    { label: copyText(confidant.customAvatarDataUrl ? '换一张头像' : '上传头像'), onClick: () => avatarFileInputRef.current?.click() },
+    { label: copyText(confidant.customAvatarDataUrl ? '更换头像' : '上传头像替换塔罗'), onClick: () => avatarFileInputRef.current?.click() },
     ...(avatar ? [{
-      label: copyText(confidant.avatarAsCardFace ? '卡面改回塔罗牌' : '卡面也用这张头像'),
+      label: copyText(confidant.avatarAsCardFace ? '卡面：头像（点此改回塔罗）' : '卡面：塔罗（点此换成头像）'),
       onClick: () => {
         if (confidant.avatarAsCardFace) { void updateConfidant(confidant.id, { avatarAsCardFace: false }); return; }
         // 上传的头像已经是 1:1.6，直接用；在线的官方头像是 1:1，先让用户裁一次
@@ -397,7 +397,7 @@ export function ConfidantDetailModal({
   const decayNote = confidant.source === 'online' && confidant.linkedCloudUserId
     ? confidant.decayEnabled
       ? otherSideDecay ? '双方同意，3 天无互动 −1/天' : '你已开启，等 Ta 同意'
-      : otherSideDecay ? '对方已开启，等你同意' : '3 天无互动 −1/天，双方都开启才生效'
+      : otherSideDecay ? '对方已开启，等你同意' : '逆流未开启'
     : '3 天无互动 −1/天';
 
   return (
@@ -514,7 +514,7 @@ export function ConfidantDetailModal({
       </SheetModal>
 
       {/* 换头像 / 换卡面 */}
-      <ActionSheet isOpen={avatarMenuOpen} onClose={() => setAvatarMenuOpen(false)} title="头像和卡面" actions={faceActions} />
+      <ActionSheet isOpen={avatarMenuOpen} onClose={() => setAvatarMenuOpen(false)} title="头像和卡面" actions={faceActions} note={<>图片仅保留在本地</>} />
       {/* AI 判断互动弹窗 */}
       <ConfidantInteractionModal
         isOpen={interactionOpen}

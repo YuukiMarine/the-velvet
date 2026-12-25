@@ -88,7 +88,7 @@ const AwakeningInner = ({ isOpen, previewRef, bufRef }: { isOpen: boolean; previ
               <div className="wk-lines">{LINES.slice(0, n).map((line, i) => <p key={line} style={{ '--i': i } as CSSProperties}><span>{copyText(line)}</span></p>)}</div>
               {/* AI 流式输出预览（两行小字，慢慢往上滚） */}
               <StreamPreview ref={previewRef} initial={() => bufRef.current} />
-              <p className="wk-tap">{done ? <>面具正在成形<TalkDots /></> : <>点一下，往下念</>}</p>
+              <p className="wk-tap">{done ? <>Persona 正在觉醒<TalkDots /></> : <>点一下，往下念</>}</p>
             </div>
           </motion.div>
         )}

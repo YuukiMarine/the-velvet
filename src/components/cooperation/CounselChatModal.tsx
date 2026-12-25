@@ -254,7 +254,6 @@ export function CounselChatModal({ isOpen, onClose, initialMentionId }: Props) {
   const toggleMention = (id: string) => setSelectedMentions(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
 
   const messages = counselSession?.messages ?? [];
-  const [nextMonth, nextDay] = (cooldown.nextAvailableDate ?? '').split('-').slice(1).map(Number);
   const chatting = sessionLive && !showExpired;
   const people = (
     <Chips
@@ -262,7 +261,7 @@ export function CounselChatModal({ isOpen, onClose, initialMentionId }: Props) {
       items={activeConfidants.map(c => ({ value: c.id, label: <>{c.name}{isMentionActive(c.id) && <small className="ml-1.5 opacity-75">在聊</small>}</> }))}
     />
   );
-  const troubles = <FormError>{lastConnectError && <>无法连接到 AI 服务。刚才这次临时退回了离线回复，网络恢复后再发一条试试。<small className="mt-1 block truncate font-normal opacity-80">{lastConnectError}</small></>}</FormError>;
+  const troubles = <FormError>{lastConnectError && <>无法连接到 AI 服务。刚才这次临时退回了离线回复。网络恢复后再发一条试试。<small className="mt-1 block truncate font-normal opacity-80">{lastConnectError}</small></>}</FormError>;
 
   return (
     <>
@@ -316,7 +315,7 @@ export function CounselChatModal({ isOpen, onClose, initialMentionId }: Props) {
         {chatting ? (
           <Thread
             messages={messages} replying={replying} liveText={liveText} confidantById={confidantById}
-            notice={!hasApiKey && <p className="vf-group mb-4 text-[13px] font-semibold leading-relaxed">尚未配置 AI 密钥，现在是简版离线回复。到「设置 → AI 服务」填入密钥后，残响才会真正用心听你说。</p>}
+            notice={!hasApiKey && <p className="vf-group mb-4 text-[13px] font-semibold leading-relaxed">尚未配置 AI 密钥。现在是简版离线回复；到「设置 → AI 服务」填入密钥后，残响才会真正用心听你说。</p>}
           >
             {troubles}
           </Thread>
@@ -325,25 +324,26 @@ export function CounselChatModal({ isOpen, onClose, initialMentionId }: Props) {
             {showExpired ? (
               <div data-counsel-expired>
                 <Murmur>
+                  <b>这次谈话已经过去了</b>{'\n'}
                   一小时的窗口已经合上，聊天记录随之散去。{'\n'}
-                  {locked ? <>这次的冷却会到 {nextMonth} 月 {nextDay} 日，之后再来找残响。</> : <>想说的话还没说完，可以再开一次。</>}
+                  {locked ? <>这次的冷却会到 {cooldown.nextAvailableDate}，之后再来找残响。</> : <>想说的话还没说完，可以再开一次。</>}
                 </Murmur>
                 <Choices options={[{ label: '离开', kind: locked ? 'primary' : 'cancel', onClick: onClose }, ...(locked ? [] : [{ label: '再开一次', kind: 'primary' as const, onClick: () => void handleStart() }])]} />
               </div>
             ) : locked ? (
               <div data-counsel-cooldown>
-                <Murmur>每 3 天一次，留出余地给沉淀。{'\n'}下一次可在 {nextMonth} 月 {nextDay} 日开启（还有 {cooldown.daysLeft} 天）。</Murmur>
+                <Murmur><b>谏言冷却中</b>{'\n'}每 3 天一次，留出余地给沉淀。{'\n'}下一次可在 {cooldown.nextAvailableDate} 开启（还有 {cooldown.daysLeft} 天）。</Murmur>
                 <Choices options={[{ label: '先回到房间', kind: 'primary', onClick: onClose }]} />
               </div>
             ) : (
               <>
                 <div>
-                  <Murmur>房间的尽头，有人一直注视着你。{'\n'}准备好了就按下去，Ta 会先开口。</Murmur>
+                  <Murmur>房间的尽头，有人一直注视着你——{'\n'}准备好了就按下去，Ta 会先开口。</Murmur>
                   <Choices options={[{ label: '开始对话', kind: 'primary', onClick: () => void handleStart() }]} busy={replying} />
                 </div>
                 <p className="tk-hint">每 3 天可以开一次，开始后一小时内随便聊，到点原文就散了；想留个念想可以归档成一小段摘要。关于哪位同伴，聊天时 @ Ta。</p>
-                {!hasApiKey && <p className="tk-hint">尚未配置 AI 密钥，会用简版离线回复。到「设置 → AI 服务」填入密钥后，残响才会真正用心听你说。</p>}
-                {activeConfidants.length > 0 && <Field label="想聊到谁" hint="可以先不选，聊的时候随时能 @ Ta" group>{people}</Field>}
+                {!hasApiKey && <p className="tk-hint">尚未配置 AI 密钥。现在是简版离线回复；到「设置 → AI 服务」填入密钥后，残响才会真正用心听你说。</p>}
+                {activeConfidants.length > 0 && <Field label="关心的人" group>{people}</Field>}
                 {troubles}
               </>
             )}

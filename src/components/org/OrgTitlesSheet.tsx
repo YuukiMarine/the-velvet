@@ -58,9 +58,9 @@ export function OrgTitlesSheet({ view, open, onClose, onFlash }: { view: OrgView
 
   const editor = form && def && (
     <div className="vf-group space-y-4" data-title-form>
-      <Field label="称号名字" hint={`${Array.from(form.name).length} / ${ORG_TITLE_NAME_MAX}`}><input className="w-full px-3 py-2.5" placeholder="比如：夜猫子" value={form.name} onChange={(e) => setForm({ ...form, name: clip(e.target.value, ORG_TITLE_NAME_MAX) })} /></Field>
-      <Field group label="看什么"><Chips label="条件" value={form.cond.type} onPick={(type) => setForm({ ...form, cond: { type, value: condDefOf(type).def } })} items={ORG_TITLE_CONDS.map((c) => ({ value: c.type, label: copyText(c.label) }))} /></Field>
-      {!def.noValue && <Field group row label={copyFill('至少几{0}', copyText(def.unit))}>{def.max > 30
+      <Field label="称号名字" hint={`${Array.from(form.name).length} / ${ORG_TITLE_NAME_MAX}`}><input className="w-full px-3 py-2.5" placeholder={copyFill('称号名字（最多 {0} 个字）', ORG_TITLE_NAME_MAX)} aria-label="称号名字" value={form.name} onChange={(e) => setForm({ ...form, name: clip(e.target.value, ORG_TITLE_NAME_MAX) })} /></Field>
+      <Field group label="条件"><Chips label="条件" value={form.cond.type} onPick={(type) => setForm({ ...form, cond: { type, value: condDefOf(type).def } })} items={ORG_TITLE_CONDS.map((c) => ({ value: c.type, label: copyText(c.label) }))} /></Field>
+      {!def.noValue && <Field group row label={`${copyText(def.label)} ≥`}>{def.max > 30
         ? <Amount key={def.type} value={form.cond.value} min={def.min} max={def.max} label={range(def)} onChange={setValue} />
         : <Stepper value={form.cond.value} min={def.min} max={def.max} aria-label={range(def)} onChange={setValue} />}</Field>}
       <p className="vf-h">每周一发纪要时，{condText(form.cond)}的人拿到「{form.name.trim() || '…'}」，挂一周。</p>
@@ -74,7 +74,8 @@ export function OrgTitlesSheet({ view, open, onClose, onFlash }: { view: OrgView
       footer={leader && !form && <SheetActions ok={busy ? '存着…' : '保存'} onOk={() => void save()} onCancel={onClose} busy={busy} />}
     >
       <div className={`og-dlg og-${skin} space-y-5`} data-org-titles>
-        <Field group label={`等级名字 · 现在 Lv.${level}`} hint={leader ? '空着就用默认的。' : '名字由队长定。'}>
+        <p className="og-rules">{leader ? '队长可以给每一级起名字、给称号改名，也可以加自己的称号。改名只影响之后的纪要，称号册里改名前后算同一个称号。' : '据点每一级的名字、每周纪要里发的称号都在这里。名字由队长定。'}</p>
+        <Field group label={`等级名字 · 现在 Lv.${level}`}>
           {leader ? (
             <ol className="os-lv">
               {ORG_LEVEL_NAMES.map((d, i) => <li key={d} data-now={i + 1 === level || undefined}><i>Lv.{i + 1}</i><input className="w-full px-3 py-2" value={levels[i] ?? ''} placeholder={copyText(d)} aria-label={copyFill('Lv.{0} 的名字（默认：{1}）', i + 1, copyText(d))} onChange={(e) => setLevels((l) => l.map((x, k) => (k === i ? clip(e.target.value, ORG_LEVEL_NAME_MAX) : x)))} />{i + 1 === level && <MiniTag hot>现在</MiniTag>}</li>)}
@@ -82,7 +83,7 @@ export function OrgTitlesSheet({ view, open, onClose, onFlash }: { view: OrgView
           ) : <Ladder rungs={ORG_LEVEL_NAMES.map((d, i) => ({ key: d, no: `Lv.${i + 1}`, text: custom?.levelNames?.[i] || copyText(d), side: i + 1 === level ? '现在' : undefined, state: i + 1 === level ? 'now' as const : i + 1 < level ? 'past' as const : 'next' as const }))} />}
         </Field>
 
-        <Field group label={`称号 · ${ORG_BUILTIN_TITLES.length}`} hint={leader ? '改名只影响之后的纪要，称号册里改名前后算同一个称号。' : '每周一跟着纪要发。'}>
+        <Field group label={`称号 · ${ORG_BUILTIN_TITLES.length}`}>
           {leader ? <ul className="os-names">{ORG_BUILTIN_TITLES.map((d) => <li key={d.id}><input className="w-full px-3 py-2" value={names[d.id] ?? ''} placeholder={copyText(d.name)} aria-label={copyFill('称号「{0}」改名', copyText(d.name))} onChange={(e) => setNames((m) => ({ ...m, [d.id]: clip(e.target.value, ORG_TITLE_NAME_MAX) }))} /><small>{copyText(d.how)}</small></li>)}</ul>
             : <dl className="vf-kv">{ORG_BUILTIN_TITLES.map((d) => <div key={d.id}><dt>{titleLabelOf(custom, d.id)}</dt><dd>{copyText(d.how)}</dd></div>)}</dl>}
         </Field>

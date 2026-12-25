@@ -28,23 +28,23 @@ export const PersonaSheet = ({ editor, hasAI }: { editor: ReturnType<typeof useP
         footer={<SheetActions ok="保存" disabled={!gen.personaPrompt.trim() || !gen.name.trim()} onOk={() => void editor.savePreset()} onCancel={editor.closeEditor} />}
       >
         <div className="space-y-5" data-persona-editor>
-          <Field label="名字"><input value={gen.name} onChange={(e) => put({ name: e.target.value })} placeholder="如：白手套 / 老班长…" className={text} /></Field>
+          <Field label="名字"><input value={gen.name} onChange={(e) => put({ name: e.target.value })} placeholder="比如：白手套 / 老班长" className={text} /></Field>
           <Field group label="头像">
             <Chips label="头像" cols={own ? 6 : 5} value={own ? 'own' : gen.avatar} onPick={(v) => { if (v !== 'own') put({ avatar: v }); }}
               items={[
                 ...PRESET_GLYPH_IDS.map((g) => ({ value: g, aria: `剪影 ${g}`, label: <PresetAvatar avatar={g} className="mx-auto h-7 w-7" /> })),
                 ...(own ? [{ value: 'own', aria: copyText('上传的头像'), label: <PresetAvatar avatar={gen.avatar} className="mx-auto h-8 w-8" /> }] : []),
               ]} />
-            <AltButton className="mt-3" onClick={() => file.current?.click()}>从相册选一张</AltButton>
+            <AltButton className="mt-3" onClick={() => file.current?.click()}>上传头像</AltButton>
             <input ref={file} type="file" accept="image/*" className="hidden" aria-label="上传头像" data-plain="1"
               onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void snapshotFile(f).then(setCrop).catch(() => setCrop(f)); }} />
           </Field>
 
           {!gen.editId && (
             <>
-              <Field label="它怎么称呼你"><input value={gen.callUser} onChange={(e) => put({ callUser: e.target.value })} placeholder="可空，如：老板 / 小朋友" className={text} /></Field>
+              <Field label="它怎么称呼你"><input value={gen.callUser} onChange={(e) => put({ callUser: e.target.value })} placeholder="可空，比如：老板 / 小朋友" className={text} /></Field>
               <Field group label="语气关键词（多选）"><Chips label="语气关键词" cols={4} value={gen.toneWords} items={TONE_WORDS.map((w) => ({ value: w, label: w }))} onPick={(w) => put({ toneWords: gen.toneWords.includes(w) ? gen.toneWords.filter((x) => x !== w) : [...gen.toneWords, w] })} /></Field>
-              <Field label="自由描述（可空）"><textarea value={gen.freeText} rows={2} onChange={(e) => put({ freeText: e.target.value })} placeholder="口头禅、背景设定、想避免的说话方式…" className={`${text} resize-none`} /></Field>
+              <Field label="自由描述"><textarea value={gen.freeText} rows={2} onChange={(e) => put({ freeText: e.target.value })} placeholder="可空：口头禅、背景设定、想避免的说话方式…" className={`${text} resize-none`} /></Field>
               <button type="button" disabled={gen.generating} onClick={() => void editor.runGenerate()} className="w-full rounded-xl bg-primary py-3 font-bold text-white disabled:opacity-50">{gen.generating ? '生成中…' : gen.personaPrompt ? '换一版' : 'AI 生成人格设定'}</button>
             </>
           )}

@@ -28,7 +28,7 @@ const runs = EDGES.slice(1).map((e, i) => {
 
 export const ChanceP4 = ({ kill, note, off, onTap }: { kill: boolean; note: ReactNode; off: boolean; onTap: () => void }) => {
   const t = useT(), id = useId().replace(/[^a-z0-9]/gi, ''), word = t(kill ? 'battle.kill' : 'battle.chance');
-  const ghost = <text textLength={262} lengthAdjust="spacingAndGlyphs">{word}</text>;
+  const ghost = <text textLength={244} lengthAdjust="spacingAndGlyphs">{word}</text>;
   return (
     <button type="button" className="bt-all bt-ch" data-kill={kill || undefined} disabled={off} onClick={onTap}>
       <svg className="bt-sweep" viewBox="0 0 390 84" aria-hidden>

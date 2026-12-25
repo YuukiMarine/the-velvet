@@ -82,8 +82,8 @@ export function WeatherSettings() {
         </>
       )}
 
-      {city && <Row free label="现在的城市" control={<><LinkValue go={false}>{city.name}</LinkValue><Btn small tone="soft" onClick={() => updateSettings({ weatherCity: undefined })}>清除</Btn></>} />}
-      <Row label={city ? '换一个城市' : '城市'}>
+      {city && <Row free label="城市" control={<><LinkValue go={false}>{city.name}</LinkValue><Btn small tone="soft" onClick={() => updateSettings({ weatherCity: undefined })}>清除</Btn></>} />}
+      <Row label={city ? undefined : '城市'}>
         <div className="cg-stack">
           <div className="cg-ask">
             <BufferedTextInput value={q} onCommit={setQ} debounceMs={200} placeholder="搜城市 / 区县，如「杭州」「朝阳」" className={inputClass()} aria-label="搜索城市" />

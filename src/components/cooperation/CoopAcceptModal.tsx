@@ -198,7 +198,7 @@ export function CoopAcceptModal({ isOpen, onClose, bond }: Props) {
           {/* 我给 Ta 选 */}
           {bondStillPending && (
             <>
-              <Field label={`在你眼里的 ${proposerName}`} group>
+              <Field label={`在你眼里的 ${proposerName}`} hint={phase === 'manual' ? undefined : '选一种方式回应 —— 两种方式最终都会完成接受。'} group>
                 {phase === 'manual' ? (
                   <ArcanaPickerForm
                     key={formKey}
@@ -210,10 +210,10 @@ export function CoopAcceptModal({ isOpen, onClose, bond }: Props) {
                     hint="挑一张塔罗代表 Ta（已为你预选 Ta 那张）"
                     messagePlaceholder={`回给 ${proposerName} 的一句话（可选）`}
                   />
-                ) : <WayPicker onPick={setPhase} />}
+                ) : <WayPicker onPick={setPhase} reply />}
               </Field>
               <FormError>{error}</FormError>
-              <DangerButton onClick={() => void handleReject()} disabled={!!submitting}>{submitting === 'reject' ? '处理中…' : '拒绝（1 天冷却）'}</DangerButton>
+              <DangerButton onClick={() => void handleReject()} disabled={!!submitting}>{submitting === 'reject' ? '处理中…' : '拒绝这次提议（1 天冷却）'}</DangerButton>
             </>
           )}
         </div>

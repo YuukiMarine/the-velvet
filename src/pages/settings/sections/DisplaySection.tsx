@@ -77,7 +77,7 @@ export const SplashCard = ({ index }: { index?: number }) => {
           {SPLASH_OPTIONS.map((x) => <SplashPick key={x.value} opt={x} on={(settings.splashStyle ?? 'velvet') === x.value} onPick={() => { playSound(x.sound, 0.55); updateSettings({ splashStyle: x.value }); }} />)}
         </PickGrid>
       </Row>
-      <Row id="splashSpeed" label="开屏速率">
+      <Row id="splashSpeed" label="速率">
         <Segmented ariaLabel="开屏速率" size="sm" value={(settings.splashSpeed ?? 'normal') as 'fast' | 'normal' | 'slow'} onChange={(v) => updateSettings({ splashSpeed: v })}
           options={[{ value: 'fast', label: '快' }, { value: 'normal', label: '正常' }, { value: 'slow', label: '慢' }]} />
       </Row>
@@ -109,12 +109,12 @@ export const BgImageCard = ({ index }: { index?: number }) => {
   };
   const has = !!settings.backgroundImage;
   return (
-    <Card title="背景图片" meta={has ? '已经换上' : '换上之后，背景动画会停下来'} index={index}>
+    <Card title="背景图片" index={index}>
       <Row id="backgroundImage">
         <div className="cg-stack">
           {has && <span className="cg-shot"><img src={settings.backgroundImage} alt="背景预览" /></span>}
           <div className="cg-acts">
-            <Btn tone={has ? 'soft' : 'primary'} className={has ? '' : 'w-full'} disabled={busy} onClick={() => file.current?.click()}>{busy ? '正在处理…' : has ? '换一张' : '从相册选一张'}</Btn>
+            <Btn tone={has ? 'soft' : 'primary'} className={has ? '' : 'w-full'} disabled={busy} onClick={() => file.current?.click()}>{busy ? '正在处理…' : has ? '换一张' : '选择背景图片'}</Btn>
             {has && <Btn tone="danger" className="!w-auto px-5" onClick={() => updateSettings({ backgroundImage: undefined })}>移除</Btn>}
           </div>
           <input ref={file} type="file" accept="image/*" className="hidden" aria-label="选择背景图片" onChange={load} />
@@ -125,8 +125,8 @@ export const BgImageCard = ({ index }: { index?: number }) => {
           <Row id="backgroundOpacity" label="透明度" control={<LinkValue go={false}>{Math.round(opacity * 100)}%</LinkValue>}>
             <Slide lo="淡" hi="浓" min={0} max={1} step={0.05} value={opacity} aria-label="背景透明度" onChange={(e) => setDraft(parseFloat(e.target.value))} onPointerUp={save} onPointerCancel={save} onTouchEnd={save} onKeyUp={save} onBlur={save} />
           </Row>
-          <Row label="画面方向">
-            <Segmented ariaLabel="背景方向" value={settings.backgroundOrientation || 'landscape'} onChange={(v) => updateSettings({ backgroundOrientation: v })} options={[{ value: 'landscape', label: '横屏' }, { value: 'portrait', label: '竖屏' }]} />
+          <Row label="背景方向">
+            <Segmented ariaLabel="背景方向" value={settings.backgroundOrientation || 'landscape'} onChange={(v) => updateSettings({ backgroundOrientation: v })} options={[{ value: 'landscape', label: '横屏模式' }, { value: 'portrait', label: '竖屏模式' }]} />
           </Row>
         </>
       )}

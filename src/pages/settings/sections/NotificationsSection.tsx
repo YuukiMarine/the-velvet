@@ -69,8 +69,8 @@ export const NotificationsSection = () => {
         <Row id="notificationsEnabled" label="每日提醒" info={SETTING_INFO.notificationsEnabled}
           control={<Toggle checked={enabled} onChange={(v) => void n.handleMasterToggle(v)} aria-label="每日提醒总开关" />}>
           {(!n.supported || (enabled && n.perm !== 'granted' && r.verdict?.next !== 'notifications')) && (n.supported
-            ? <Note tone="warn" action={<Btn small tone="soft" onClick={() => void n.requestPermission()}>去授权</Btn>}>通知权限未授予，提醒不会送达。</Note>
-            : <Note>本地通知在 Android / iOS 客户端送达（网页版没有这个能力）。你仍可在此预先配置时段与内容，装上客户端后即生效。</Note>)}
+            ? <Note tone="warn" action={<Btn small tone="soft" onClick={() => void n.requestPermission()}>去授权</Btn>}>通知权限没给，提醒送不到。</Note>
+            : <Note>网页版收不到本地通知。可以先在这里配好时段和内容，装上 Android / iOS 客户端后就生效。</Note>)}
         </Row>
         {enabled && (
           <Row id="notifTimeline" label="今天的提醒" desc={live.length ? `${live.length} 个时段开着` : '还没有开着的时段'}>
@@ -84,7 +84,7 @@ export const NotificationsSection = () => {
         <Card title="时段" meta={`${slots.length} 个`} index={1}>
           <Row id="notifSlots">
             <div className="cg-slots">
-              {slots.length === 0 && <Note>还没有提醒时段，点下方添加一个。</Note>}
+              {slots.length === 0 && <Note>还没有提醒时段，点下面添加一个。</Note>}
               {slots.map((slot, i) => <SlotCard key={slot.id} slot={slot} index={i} onPatch={(patch) => n.updateSlot(slot.id, patch)} onToggleContent={(c) => n.toggleContent(slot, c)} onRemove={() => n.removeSlot(slot.id)} />)}
               <Btn tone={slots.length ? 'soft' : 'primary'} onClick={n.addSlot}>添加提醒时段</Btn>
               {n.supported && n.perm === 'granted' && <Btn tone="soft" onClick={() => void n.handleTest()} ariaLabel="发送一条测试通知">{n.testSent ? '已发送，请查看通知栏' : '发送一条测试通知'}</Btn>}

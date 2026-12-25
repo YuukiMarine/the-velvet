@@ -35,11 +35,11 @@ export const LevelTitleSheet = ({ isOpen, start, suggestions, selection, busy, o
   const next = suggestions ? normalizeAttributeLevelTitles(suggestions, levels)[view] : now;
   const count = ATTRIBUTE_META.filter((m) => selection[m.id]).length;
   return (
-    <SheetModal isOpen={isOpen && !!suggestions} onClose={onClose} busy={busy} title="确认等级称号"
+    <SheetModal isOpen={isOpen && !!suggestions} onClose={onClose} busy={busy} title="确认刷新"
       footer={<SheetActions ok={busy ? '应用中' : `应用 ${count} 个`} onOk={onApply} onCancel={onClose} busy={busy} disabled={count === 0} />}>
       <div className="space-y-4">
         <Chips label="看哪个属性" value={view} onPick={setView} items={ATTRIBUTE_META.map((m) => ({ value: m.id, label: nameOf(m.id) }))} />
-        <CheckRow checked={selection[view]} onChange={() => onToggle(view)} title="换成新的称号" hint={`${nameOf(view)} · LV1–LV${levels}`} />
+        <CheckRow checked={selection[view]} onChange={() => onToggle(view)} title="刷新这个属性" hint={`${nameOf(view)} · LV1–LV${levels}`} />
         <ol className="vf-group space-y-2.5">
           {now.map((old, i) => (
             <li key={i} className="flex items-baseline gap-3">
@@ -75,7 +75,7 @@ export const PresetNameSheet = ({ isOpen, suggestions, selection, busy, onToggle
   ];
   const shown = groups.filter((g) => g.rows.length > 0);
   return (
-    <SheetModal isOpen={isOpen && !!suggestions} onClose={onClose} busy={busy} title="确认新名称"
+    <SheetModal isOpen={isOpen && !!suggestions} onClose={onClose} busy={busy} title="确认覆写"
       footer={<SheetActions ok={busy ? '应用中' : `应用 ${count} 项`} onOk={onApply} onCancel={onClose} busy={busy} disabled={count === 0} />}>
       <div className="space-y-4">
         <Chips label="看哪个属性" value={view} onPick={setView} items={ATTRIBUTE_META.map((m) => ({ value: m.id, label: nameOf(m.id) }))} />
@@ -85,7 +85,7 @@ export const PresetNameSheet = ({ isOpen, suggestions, selection, busy, onToggle
             <div className="space-y-2">
               {g.rows.map((r) => (
                 <CheckRow key={r.id} checked={!!selection[g.kind][r.id]} onChange={() => onToggle(g.kind, r.id)}
-                  title={r.next} hint={<>现在叫「{r.old}」<br />{r.what}</>} />
+                  title={r.next} hint={<><s>{r.old}</s><br />{r.what}</>} />
               ))}
             </div>
           </section>

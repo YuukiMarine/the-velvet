@@ -123,7 +123,7 @@ export const Waiting = ({ title, hint }: { title: ReactNode; hint?: ReactNode })
 );
 
 /** 抽到的那张牌 */
-export const MatchedCard = ({ match }: { match: ConfidantMatchResult }) => {
+export const MatchedCard = ({ match, coop = false }: { match: ConfidantMatchResult; coop?: boolean }) => {
   const card = TAROT_BY_ID[match.arcanaId];
   if (!card) return null;
   return (
@@ -133,7 +133,7 @@ export const MatchedCard = ({ match }: { match: ConfidantMatchResult }) => {
       </div>
       <div className="text-lg font-black text-gray-900 dark:text-white">《{cardNameOf(card)}》{match.orientation === 'reversed' ? '逆位' : '正位'}</div>
       <div className="text-xs tracking-wider opacity-80">{copyText(card.nameEn)}</div>
-      <div className="mt-1.5 text-sm font-bold text-gray-700 dark:text-gray-200">星象建议 Lv.{match.initialIntimacy} · {INTIMACY_LABELS[match.initialIntimacy]}</div>
+      <div className="mt-1.5 text-sm font-bold text-gray-700 dark:text-gray-200">{coop ? '星象建议起点' : '星象建议'} Lv.{match.initialIntimacy} · {INTIMACY_LABELS[match.initialIntimacy]}</div>
       {match.source === 'offline' && <div className="text-xs opacity-80">本次为离线匹配</div>}
     </div>
   );
@@ -148,8 +148,8 @@ export const MatchReading = ({ match }: { match: ConfidantMatchResult }) => (
 );
 
 /** 起点等级自己定 */
-export const LevelField = ({ level, onPick, hint }: { level: number; onPick: (lv: number) => void; hint?: ReactNode }) => (
-  <Field label={`当前亲密度（由你决定）：Lv.${level} · ${INTIMACY_LABELS[level]}`} hint={hint} group>
+export const LevelField = ({ level, onPick, hint, coop = false }: { level: number; onPick: (lv: number) => void; hint?: ReactNode; coop?: boolean }) => (
+  <Field label={<>{coop ? '起点羁绊（你最终决定）' : '当前亲密度（由你决定）'}：Lv.{level} · {INTIMACY_LABELS[level]}</>} hint={hint} group>
     <Chips items={LEVELS} value={level} onPick={onPick} label="亲密度" cols={5} />
   </Field>
 );
@@ -302,7 +302,7 @@ export function ConfidantCreateModal({ isOpen, onClose, onCreated, onPickOnline 
 
   const footer =
     stage === 'basic' ? <SheetActions ok="下一步" onOk={handleNextFromBasic} disabled={!basicValid} onCancel={onClose} />
-    : stage === 'description' ? <SheetActions ok="下一步" onOk={handleNextFromDescription} disabled={!descriptionValid} cancel="上一步" onCancel={handleBack} />
+    : stage === 'description' ? <SheetActions ok="下一步（还有 4 个小问题）" onOk={handleNextFromDescription} disabled={!descriptionValid} cancel="上一步" onCancel={handleBack} />
     : stage === 'trait' ? <button type="button" onClick={handleBack} className="w-full rounded-xl bg-gray-100 dark:bg-gray-800">{traitStep > 0 ? '上一题' : '上一步'}</button>
     : stage === 'result' ? <SheetActions ok="就是 Ta 了" onOk={() => void handleConfirm()} cancel="回去改一改" onCancel={() => { setStage('trait'); setTraitStep(TRAIT_QUESTIONS.length - 1); }} />
     : stage === 'error' ? <SheetActions ok="返回修改" onOk={() => setStage('trait')} />
@@ -335,7 +335,7 @@ export function ConfidantCreateModal({ isOpen, onClose, onCreated, onPickOnline 
           )}
 
           {stage === 'description' && (
-            <Field label="你们的关系 / Ta 是什么样的人？" hint={<>{description.length} / 300 · {descriptionValid ? `接下来还有 ${TRAIT_QUESTIONS.length} 个小问题` : '至少几个字，让塔罗有内容可参考'}</>}>
+            <Field label="你们的关系 / Ta 是什么样的人？" hint={<>{description.length} / 300{!descriptionValid && <> · 至少几个字，让塔罗有内容可参考</>}</>}>
               <textarea
                 value={description} onChange={(e) => setDescription(e.target.value)} rows={6} maxLength={300} autoFocus
                 placeholder="比如：一起长大的朋友，现在在外地上班，过年才见得上。打游戏很菜瘾还大……"

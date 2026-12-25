@@ -75,7 +75,7 @@ export const OpsSection = ({ view, blocked, onFlash }: { view: OrgView; blocked:
 
   return (
     <>
-      <SecHead id="ops" note={board.active.length ? copyFill('进行中 {0} 项', board.active.length) : undefined} side={<button type="button" className="bg-primary font-bold" onClick={() => setCreate(true)}>发起</button>} />
+      <SecHead id="ops" note={board.active.length ? copyFill('进行中 {0} 项', board.active.length) : copyText('现在没有进行中的目标或作战')} side={<button type="button" className="bg-primary font-bold" onClick={() => setCreate(true)}>发起</button>} />
       {board.active.length ? (
         <ul className="ojs">
           {board.active.map((p, i) => (
@@ -89,14 +89,14 @@ export const OpsSection = ({ view, blocked, onFlash }: { view: OrgView; blocked:
         <div className="og-blank">
           <h3>一起做一件事</h3>
           <dl className="vf-kv">
-            <div><dt>目标</dt><dd>一句话加截止日，选几个人，谁都能发</dd></div>
-            <div><dt>作战</dt><dd>一个作战目标，每人分一条子任务（可以让 AI 拆），只有队长能发</dd></div>
-            <div><dt>达成</dt><dd>发出去之后，每个人的任务里会多一条；做完一次就算，全员做完就是达成：每人 +6 SP，公告板上出一张达成卡</dd></div>
+            <div><dt>目标</dt><dd>一句话 + 截止日，选几个人，谁都能发。</dd></div>
+            <div><dt>作战</dt><dd>一个作战目标，每人分一条子任务（可以让 AI 拆），只有队长能发。</dd></div>
+            <div><dt>达成</dt><dd>发出去之后，每个人的任务里会多一条；做完一次就算，全员做完就是达成：每人 +6 SP，公告板上出一张达成卡。</dd></div>
           </dl>
         </div>
       )}
       {board.history.length > 0 && (
-        <Fold title="结束了的" note={copyFill('最近 30 天 {0} 项', board.history.length)} open={past} onToggle={() => setPast((v) => !v)}>
+        <Fold title={copyFill('最近 30 天结束的 {0} 项', board.history.length)} open={past} onToggle={() => setPast((v) => !v)}>
           <ul className={`oj-old oj-${skin}`}>
             {board.history.map((p) => <li key={p.op.id} data-state={p.status}><b>{p.op.title}</b><small>{kindOf(p)} · {p.done} / {Math.max(p.counted, p.done)} 人 · {md(opEndedDay(p, view.org.tz))}</small><em>{p.status === 'achieved' ? '达成' : p.status === 'failed' ? '未达成' : '已取消'}</em></li>)}
           </ul>

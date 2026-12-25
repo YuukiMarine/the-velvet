@@ -14,11 +14,11 @@ import type { BgmTrack, ThemeType } from '@/types';
 import { BGM_MAX_TRACKS, bgmVolumeOf, getBgmState, importBgmTrack, listBgmTracks, previewBgmVolume, refreshBgm, removeBgmTrack, subscribeBgm, unlockBgm } from '@/utils/bgm';
 
 const HOME: Array<{ theme: ThemeType; label: string }> = copyTable([
-  { theme: 'blue', label: '蓝主题的主页' },
-  { theme: 'yellow', label: '黄主题的主页' },
-  { theme: 'red', label: '红主题的主页' },
-  { theme: 'pink', label: '粉主题的主页' },
-  { theme: 'custom', label: '自定义主题的主页' },
+  { theme: 'blue', label: '蓝主题' },
+  { theme: 'yellow', label: '黄主题' },
+  { theme: 'red', label: '红主题' },
+  { theme: 'pink', label: '粉主题' },
+  { theme: 'custom', label: '自定义主题' },
 ]);
 const sizeOf = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`);
 
@@ -62,7 +62,7 @@ export function BgmSettings() {
       >
         <div className="cg-stack">
           <input ref={file} type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac" className="hidden" aria-label="选择音乐文件" onChange={(e) => void load(e.target.files?.[0])} />
-          <Btn disabled={busy || full} onClick={() => { unlockBgm(); file.current?.click(); }}>{busy ? '导入中…' : full ? `已满 ${BGM_MAX_TRACKS} 首` : '选一首歌'}</Btn>
+          <Btn disabled={busy || full} onClick={() => { unlockBgm(); file.current?.click(); }}>{busy ? '导入中…' : full ? `已满 ${BGM_MAX_TRACKS} 首` : '导入音乐'}</Btn>
           {!tracks.length && <Say>请只导入你有权使用的音频。</Say>}
           {error && <Note tone="warn">{error}</Note>}
         </div>
@@ -76,9 +76,11 @@ export function BgmSettings() {
           {tracks.map((x, i) => (
             <Row key={x.id} attrs={i ? undefined : { 'data-testid': 'bgm-tracks' }} free label={x.name} desc={`${sizeOf(x.size)}${now.playing && now.trackId === x.id ? ' · 播放中' : ''}`} control={<Btn small tone="soft" ariaLabel={`删除 ${x.name}`} onClick={() => setDoomed(x)}>删除</Btn>} />
           ))}
+          <Row><Say>在哪里放哪首</Say></Row>
           <TrackRow label="战斗" none="跟随主页曲目" tracks={tracks} value={settings.bgmBattleTrackId} onChange={(v) => void updateSettings({ bgmBattleTrackId: v })} />
           <TrackRow label="Boss 战" none="跟随战斗曲目" tracks={tracks} value={settings.bgmBossTrackId} onChange={(v) => void updateSettings({ bgmBossTrackId: v })} />
           <TrackRow label="爬塔" none="跟随主页曲目" tracks={tracks} value={settings.bgmTowerTrackId} onChange={(v) => void updateSettings({ bgmTowerTrackId: v })} />
+          <Row><Say>各主题的主页默认曲目</Say></Row>
           {HOME.map((x) => <TrackRow key={x.theme} label={copyText(x.label)} none="不放" tracks={tracks} value={settings.bgmHomeTrackIds?.[x.theme]} onChange={(v) => home(x.theme, v)} />)}
           <Row free label="现在" desc={<span data-testid="bgm-now">{playing ? `正在播放：${playing}` : live ? '现在没有在放（当前场景没选曲，或 App 在后台）' : '已关闭'}</span>} control={<Btn small tone="soft" onClick={() => { unlockBgm(); void refreshBgm(); }}>没响？点一下重放</Btn>} />
         </>

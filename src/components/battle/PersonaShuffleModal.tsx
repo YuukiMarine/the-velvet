@@ -126,7 +126,7 @@ export function PersonaShuffleModal({ isOpen, onClose }: Props) {
         : <AltButton className="w-full" onClick={() => { setSelectedAttr(null); setError(''); }}>返回</AltButton>;
 
   return (
-    <SheetModal isOpen={isOpen && !!persona} onClose={handleClose} title="人格洗牌" ghost="SHUFFLE" busy={generating} footer={footer}>
+    <SheetModal isOpen={isOpen && !!persona} onClose={handleClose} title="Persona 洗牌" ghost="SHUFFLE" busy={generating} footer={footer}>
       {/* 各步长短不一：定个最低高度，换步时抽屉不跳 */}
       <div className="flex min-h-[260px] flex-col">
         {/* 第一步：选属性 */}

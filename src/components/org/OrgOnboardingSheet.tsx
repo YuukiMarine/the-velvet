@@ -152,7 +152,7 @@ export function OrgOnboardingSheet({ mode, orgId: editOrgId, onClose, onDone }: 
             </>
           )}
           {step === 'code' && (
-            <Field label="邀请码" hint="在队长的据点页底部。码里没有 0、O、1、I，看着像的都按别的字母输。">
+            <Field label="邀请码" hint="邀请码在队长的据点页底部。码里没有 0、O、1、I，看着像的都按别的字母输。">
               <input
                 className="os-key w-full px-3 py-3" value={code} onChange={(e) => setCode(normalizeInviteInput(e.target.value).slice(0, INVITE_LEN))} placeholder="8 位字母和数字"
                 inputMode="text" autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoComplete="off" enterKeyHint="search"
@@ -171,7 +171,7 @@ export function OrgOnboardingSheet({ mode, orgId: editOrgId, onClose, onDone }: 
           {step === 'codename' && (
             <>
               {view && <Mine view={view} tarotId={tarotId} name={codename || '？'} />}
-              <Field group label="代号" hint={kind === 'nickname' && !nickname ? '还没有昵称，换一种写法吧。' : '名册、公告板、纪要上都这样叫你。'}>
+              <Field group label="代号" hint={<>名册上显示为：{codename || (kind === 'tarot' ? '（先选一张牌）' : kind === 'nickname' ? '（还没有昵称）' : '（写一个代号）')}</>}>
                 <Chips label="代号" cols={3} value={kind} onPick={setKind} items={[{ value: 'nickname', label: <>用昵称</> }, { value: 'tarot', label: <>用牌名</> }, { value: 'custom', label: <>自己写</> }]} />
                 {kind === 'custom' && <input className="mt-3 w-full px-3 py-2.5" aria-label="代号" autoFocus value={custom} onChange={(e) => setCustom(Array.from(e.target.value).slice(0, ORG_CODENAME_MAX).join(''))} placeholder={copyFill('最多 {0} 个字', ORG_CODENAME_MAX)} />}
               </Field>

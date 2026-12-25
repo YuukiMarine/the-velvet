@@ -268,7 +268,7 @@ export const BattleView = (p: BattleViewProps) => {
           {ready && snap.staggerWindow && art !== 'p4' && (
             <button type="button" className="bt-all" data-kill={snap.executeReady || undefined} disabled={off || !snap.canAllOut} onClick={p.onAllOut}>
               <b>{art === 'p5' ? <Tiles text={t(snap.executeReady ? 'battle.kill' : 'battle.allout')} cls="ch5-row" size={24} /> : t(snap.executeReady ? 'battle.kill' : 'battle.allout')}</b>
-              <small>{snap.executeReady ? <>处决 · 残焰将熄，{snap.allOutSpCost} SP 送它谢幕</> : <>总攻击 · {snap.allOutSpCost} SP</>}</small>
+              <small>{snap.executeReady ? <>残焰将熄——{snap.allOutSpCost} SP 送它谢幕</> : <>总攻击 · {snap.allOutSpCost} SP</>}</small>
             </button>
           )}
 

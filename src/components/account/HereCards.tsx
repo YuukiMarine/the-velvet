@@ -51,7 +51,7 @@ const Backup = () => {
   return (
     <Card title="备份导出">
       <Row>
-        {!native && <Say>数据保存在本地，已构建防护但以防一万如需清理浏览器缓存请注意备份数据哦</Say>}
+        {!native && <Say>数据保存在本地，已构建防护但以防万一如需清理浏览器缓存请注意备份数据哦</Say>}
         <div className="sv-keys">
           <Btn onClick={() => void save()} disabled={busy} testId="backup-save">{busy ? '处理中…' : native ? '分享备份' : '下载备份'}</Btn>
           <Btn tone="soft" onClick={() => void copy()}>{copied ? '已复制' : '复制 JSON'}</Btn>
@@ -93,7 +93,7 @@ const Pictures = () => {
       <Row>
         <div className="sv-keys">
           <Btn onClick={() => void give()} disabled={busy || !stat?.count}>{busy ? '处理中…' : '导出图片包'}</Btn>
-          <PickFile tone="soft" disabled={busy} onFile={(f) => void take(f)}>导入图片包</PickFile>
+          <PickFile tone="soft" disabled={busy} onFile={(f) => void take(f)}>{isNative() ? '从文件导入图片包' : '导入图片包'}</PickFile>
         </div>
         <SavedFile link={link} onClose={() => setLink(null)} />
         <FormNote>{note}</FormNote><FormError>{error}</FormError>

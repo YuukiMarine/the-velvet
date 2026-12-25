@@ -79,9 +79,9 @@ const RuleBox = ({ rule, name, index, onWords }: { rule: KeywordRule; name: stri
     <div className="cg-attr" style={{ '--hue': meta?.color ?? '#6B7280', '--i': index } as CSSProperties}>
       <i aria-hidden className="cg-bg" />
       <span aria-hidden className="cg-attr-i">{meta ? <P5AttrGlyph id={meta.id} size={24} color="currentColor" /> : <Mark name="tag" size={22} />}</span>
-      <span className="cg-attr-n"><b>{name}</b><small>出现一次 +{rule.points} 点 · {rule.keywords.length} 个词</small></span>
+      <span className="cg-attr-n"><b>{name}</b><small>命中后 +{rule.points} 点 · {rule.keywords.length} 词</small></span>
       <div className="cg-attr-b">
-        {rule.keywords.length > 0 && (
+        {rule.keywords.length === 0 ? <p className="vf-h !mt-0">暂无关键词，下方输入回车添加</p> : (
           <div className="vf-chips">
             {rule.keywords.map((word, i) => <button key={`${word}-${i}`} type="button" className="vf-chip vf-sm" aria-label={`移除「${word}」`} onClick={() => onWords(rule.keywords.filter((_, at) => at !== i))}><span className="inline-flex max-w-[150px] items-center gap-1.5"><span className="truncate">{word}</span><Mark name="cross" size={10} /></span></button>)}
           </div>
@@ -97,7 +97,7 @@ export const KeywordCard = ({ index }: { index?: number }) => {
   const rules = settings.keywordRules, total = rules.reduce((n, r) => n + r.keywords.length, 0);
   return (
     <Card title="关键词规则" index={index}>
-      <Row id="keywordRules" open={open} onClick={() => setOpen(!open)} label="记录里出现就加分" control={<LinkValue>{total} 个词</LinkValue>}>
+      <Row id="keywordRules" open={open} onClick={() => setOpen(!open)} label="记录里出现关键词就自动加分" control={<LinkValue>{total} 个词</LinkValue>}>
         <div className="cg-attrs">
           {rules.map((rule, i) => (
             <RuleBox key={i} rule={rule} index={i} name={settings.attributeNames[rule.attribute] || ATTRIBUTE_META.find((m) => m.id === rule.attribute)?.defaultLabel || rule.attribute}

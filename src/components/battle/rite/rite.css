@@ -20,7 +20,7 @@
 .ri-body { position: relative; padding: 16px 18px 0; } :where(.ri-body) :is(p, h3) { margin: 0; } :is(.ri-body, .ri-ask, .ri-told, .ri-exit) > * + * { margin-top: 14px; }
 /* 对白框的底边和旋钮会探出去一点，后面的字让开 */
 :is(.ri-body, .ri-ask, .ri-told) > .tk-root + :not(.cx) { margin-top: 22px; } :is(.ri-body, .ri-ask, .ri-told, .ri-exit) > * + .cx { margin-top: 18px; }
-.ri-hint { font-size: 13px; font-weight: 600; line-height: 1.7; text-align: center; text-wrap: balance; opacity: .9; }
+.ri-hint { font-size: 13px; font-weight: 600; line-height: 1.7; text-align: center; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; opacity: .9; }
 .ri-line { min-width: 0; } .ri-line > .sp { justify-content: flex-start; margin: 4px 0 0; }
 /* 出口的位置一开始就留好，到点只淡进来 */
 .ri-exit { opacity: 0; pointer-events: none; transition: opacity .7s; } .ri-exit[data-on] { opacity: 1; pointer-events: auto; }

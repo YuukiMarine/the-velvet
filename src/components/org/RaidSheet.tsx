@@ -81,7 +81,7 @@ export function RaidSheet({ view, open, onClose, onFlash }: { view: OrgView; ope
   const wait = (ms: number) => new Promise<void>((go) => later(ms, go));
   const land = async (r: RaidHitResult) => {
     stage.current?.scrollIntoView({ block: 'nearest' });
-    setHit({ key: r.hit.id, damage: r.damage, word: r.hit.kind === 'allout' ? 'ALL-OUT' : r.isWeak ? 'WEAK' : undefined });
+    setHit({ key: r.hit.id, damage: r.damage, word: copyText(r.hit.kind === 'allout' ? '总攻击！' : r.isWeak ? '打中弱点！' : '出手！') });
     if (r.defeated) triggerSuccessFeedback();
     if (r.dup) onFlash(copyText('今晚另一台设备已经出过手了'));
     await wait(1200);
@@ -105,11 +105,11 @@ export function RaidSheet({ view, open, onClose, onFlash }: { view: OrgView; ope
   };
 
   const status = now.phase === 'before' ? copyFill('下次满月 · {0}', md(now.nights[1])) : now.phase === 'after' ? copyText('这次团战已经结束') : state?.defeated ? copyFill('{0} 满月', md(now.nights[1]))
-    : now.nightIndex < 0 ? copyText('白天 · 18:00 开打') : opt?.struckTonight ? copyText('今晚已出手') : copyText('现在能出手');
+    : now.nightIndex < 0 ? copyText('白天 · 18:00 开打') : opt?.struckTonight ? copyText('今晚已出手') : copyText('今晚还没出手');
   const footer = won && !busy ? <SheetActions ok="收下战果" onOk={onClose} /> : fighting && (opt?.canStrike || opt?.canAllOut) && (
     <>
       <p className="rd-sum">
-        <span>{chosen && got ? <>{chosen.power + chosen.plus}{got.isWeak && ` × 弱点 ${RAID_WEAK_MULT}`}{got.fullMoon && ` × 满月 ${RAID_FULL_MOON_MULT}`} = <b>{got.damage}</b></> : all ? <>平均等级 × 连携 = <b>{together}</b></> : '挑一招，再放出去'}</span>
+        <span>{chosen && got ? <>{chosen.power + chosen.plus}{got.isWeak && ` × 弱点 ${RAID_WEAK_MULT}`}{got.fullMoon && ` × 满月 ${RAID_FULL_MOON_MULT}`} = <b>{got.damage}</b></> : all ? <>平均等级 × 连携 = <b>{together}</b></> : '挑一招释放'}</span>
         <small data-low={dear || undefined}>SP {sp}{chosen && chosen.sp > 0 && !dear && ` → ${sp - chosen.sp}`}</small>
       </p>
       <SheetActions ok={busy ? '出手中…' : all ? '发动总攻击' : chosen?.sp ? `释放 · ${chosen.sp} SP` : '释放'} onOk={() => void fire()} busy={busy} disabled={!all && (!chosen || dear)} />
@@ -190,7 +190,7 @@ export function RaidSheet({ view, open, onClose, onFlash }: { view: OrgView; ope
           <Fold title="怎么打" open={rules} onToggle={() => setRules(!rules)}>
             <ul className="og-rules">
               <li>满月那天的前一晚、当晚、后一晚，每晚 18:00 到第二天 07:00 能出手（按据点的时区）。</li>
-              <li>每人每晚出手一次：挑一张面具、一招释放，按那一招的 SP 扣（普攻不花）。伤害 = 威力 + 同伴增伤；打首领的弱点 ×{RAID_WEAK_MULT}，满月当晚 ×{RAID_FULL_MOON_MULT}。</li>
+              <li>每人每晚出手一次：五张面具左右切，挑一招释放，按那一招的 SP 扣（普攻不花）。伤害 = 威力 + 同伴增伤；打首领的弱点 ×{RAID_WEAK_MULT}，满月当晚 ×{RAID_FULL_MOON_MULT}。</li>
               <li>全队出手满 {allOutThreshold(view.members.length)} 次后能发动总攻击：每人每次满月一次、不花 SP，伤害随全队等级和出手次数涨（现在是 {together}）。</li>
               <li>首领的等级就是开团时的据点等级，血量按名册和它定（每高一级 +5%），三晚里据点升级也不变；之后进来的人也能出手。只显示谁出过手，不排名次。</li>
               <li>暗影击退：出过手的人各 +{reward} SP（首领 Lv.1 是 25，每高一级 +5）、岁时册一枚印记，据点每人 +{RAID_XP_PER_HITTER} 经验；这周出过手的人拿「月下同行」。</li>

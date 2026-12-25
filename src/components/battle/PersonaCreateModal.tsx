@@ -386,7 +386,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
               placeholder="输入你的回答…" rows={4} className="mt-3 w-full resize-none px-4 py-3"
             />
             {retryMode && <p className="mt-1.5 text-[12px] opacity-80">换一种说法或补充细节可能有助于 AI 稳定输出。</p>}
-            <Field group label={sources.length ? `附加题 · 已选 ${sources.length} / ${MAX_SOURCES}` : `附加题 · 可不答 · 最多选 ${MAX_SOURCES} 个`} hint="选了就只从这些范围里找你的面具，地域依旧不限；不选则不限范围。" className="mt-6">
+            <Field group label={<>附加题 · 可不答<i className="float-right not-italic opacity-80">{sources.length ? `已选 ${sources.length} / ${MAX_SOURCES}` : `最多选 ${MAX_SOURCES} 个`}</i></>} hint="选了就只从这些范围里找你的面具，地域依旧不限；不选则不限范围。" className="mt-6">
               <p className="mb-2.5 text-[14px] font-bold leading-snug">你心中所熟知的、构成你的力量之源来自于：</p>
               <Chips
                 big cols={2} label="力量之源" value={sources} onPick={toggleSource}

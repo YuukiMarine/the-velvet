@@ -326,7 +326,7 @@ export function CoopShadowBattleModal({ isOpen, shadow: shadowProp, partnerName,
 
   const foeName = phase === 'identifying' ? '？？？' : displayName;
   const canHit = !iAlreadyAttackedToday && windowOpen && shadow?.status === 'active' && !!persona;
-  const why = iAlreadyAttackedToday ? (allOutAvailable ? <>你今日已出手 · 明天 18:00 后再来（总攻击仍可使用）</> : <>你今日已出手 · 明天 18:00 后再来</>)
+  const why = iAlreadyAttackedToday ? <>你今日已出手 · 明天 18:00 后再来</>
     : !windowOpen ? <>月相攻击窗口已闭合（每日 18:00 – 次日 07:00）</>
     : shadow?.status !== 'active' ? (shadow?.status === 'defeated' ? <>这只羁绊之影已经被封印了。</> : <>这只羁绊之影已经退走了。</>)
     : <>你还没有创建 Persona —— 先去「逆影战场」召唤一位面具</>;
@@ -337,10 +337,10 @@ export function CoopShadowBattleModal({ isOpen, shadow: shadowProp, partnerName,
       <SheetModal
         isOpen={isOpen && !!shadow} onClose={onClose} title="羁绊之影" ghost="SHADOW" maxHeightClass="max-h-[92dvh]"
         footer={phase === 'identifying'
-          ? <SheetActions ok={myIdentified ? `等 @${partnerName}` : '识破'} onOk={() => void handleIdentify()} busy={working} disabled={!!myIdentified} />
+          ? <SheetActions ok={myIdentified ? `你已识破 · 等待 @${partnerName} 一起揭开真相` : '识破 SHADOW'} onOk={() => void handleIdentify()} busy={working} disabled={!!myIdentified} />
           : phase === 'battle' && allOutAvailable && (
             <>
-              <p className="mb-2 text-center text-[13px] font-bold">两人等级和 × COMBO {Math.min(comboCount, ALL_OUT_COMBO_CAP)}，约 {allOutDamageOf(myTotalLevels, partnerTotalLevels, comboCount)} 点伤害 · 不占当日回合</p>
+              <p className="mb-2 text-center text-[13px] font-bold">(Lv{myTotalLevels} + Lv{partnerTotalLevels}) × COMBO {Math.min(comboCount, ALL_OUT_COMBO_CAP)} ≈ {allOutDamageOf(myTotalLevels, partnerTotalLevels, comboCount)} · 不占当日回合</p>
               <SheetActions ok="总攻击" onOk={() => void handleAllOut()} busy={working} />
             </>
           )}
@@ -368,12 +368,14 @@ export function CoopShadowBattleModal({ isOpen, shadow: shadowProp, partnerName,
             {phase === 'identifying' && (
               <>
                 <p className="text-[14px] leading-relaxed">{description || copyText('一只躲在阴影里的羁绊之影。')}</p>
-                <div className="vf-group">
-                  <ul className="hu-log">
-                    <li><span><b>你</b></span><em>{myIdentified ? '已识破' : '未识破'}</em></li>
-                    <li><span><b>@{partnerName}</b></span><em>{partnerIdentified ? '已识破' : '未识破'}</em></li>
-                  </ul>
-                </div>
+                <Field label="识破进度 · BREAK THROUGH" group>
+                  <div className="vf-group">
+                    <ul className="hu-log">
+                      <li><span><b>你</b></span><em>{myIdentified ? '已识破' : '未识破'}</em></li>
+                      <li><span><b>@{partnerName}</b></span><em>{partnerIdentified ? '已识破' : '未识破'}</em></li>
+                    </ul>
+                  </div>
+                </Field>
                 <p className="text-[13px] font-semibold opacity-80">两人都识破后，这只影的真身才会现形。</p>
                 <FormError>{err}</FormError>
               </>
@@ -395,7 +397,7 @@ export function CoopShadowBattleModal({ isOpen, shadow: shadowProp, partnerName,
                 <FormError>{err}</FormError>
                 {canHit ? (
                   <>
-                    <Field label={<>出手的面具<span className="ml-2 opacity-80">{equippedName}</span></>} group hint="弱点命中伤害 ×1.3，COMBO +1">
+                    <Field label={<>出手的面具<span className="ml-2 opacity-80">{equippedName}</span></>} group hint={<>弱点：{settings.attributeNames[shadow.weaknessAttribute] || copyText(ATTR_LABELS[shadow.weaknessAttribute])} ×1.3 伤害 · 弱点命中 COMBO +1</>}>
                       <Chips label="出手的面具" value={selectedAttr} onPick={handleAttrChange} items={ATTR_IDS.map((id) => ({ value: id, label: settings.attributeNames[id] || copyText(ATTR_LABELS[id]) }))} />
                     </Field>
                     {availableSkills.length === 0 ? <p className="py-3 text-center text-[13px] font-semibold opacity-80">此属性尚无可用技能（需要提升等级）</p> : (
@@ -432,10 +434,10 @@ export function CoopShadowBattleModal({ isOpen, shadow: shadowProp, partnerName,
                       <ol className="hu-log">
                         {attackLog.slice(0, 8).map((a) => {
                           const allOut = a.day === 'allout';
-                          const note = a.skillKind === 'buff' ? copyText('攻击强化') : a.skillKind === 'debuff' ? copyText('易伤') : '';
+                          const note = a.skillKind === 'buff' ? copyText('施加攻击强化') : a.skillKind === 'debuff' ? copyText('施加易伤') : '';
                           return (
                             <li key={a.id}>
-                              <span><b>{a.attackerId === pbUserId ? '你' : <>@{partnerName}</>}</b> · {allOut ? '总攻击' : a.skillName}{a.weaknessBonus && ' · 弱点'}{a.resonanceBonus && ' · 共鸣'}</span>
+                              <span><b>{a.attackerId === pbUserId ? '你' : <>@{partnerName}</>}</b> · {allOut ? '总攻击' : a.skillName}{a.weaknessBonus && ' · 弱点'}{a.resonanceBonus && ' · 共鸣 ×1.5'}</span>
                               <em>{note || `−${a.damageFinal}`}</em>
                               {!allOut && <small>{a.day.slice(5).replace('-', '/')}</small>}
                             </li>

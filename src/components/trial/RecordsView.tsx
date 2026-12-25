@@ -46,7 +46,7 @@ export function RecordsView({ skin, onStart, onAgainst }: { skin: Skin; /** 一�
     <>通过 <b>{r.passed}</b> 场</>,
     ...(r.early > 0 ? [<>提前收工 <b>{r.early}</b> 场</>] : []),
     ...(stats.passStreak > 1 ? [<>连着 <b>{stats.passStreak}</b> 天</>] : []),
-    ...(diff ? [<>比上{range === 'week' ? '周' : '月'}{diff > 0 ? '多' : '少'} <b className="d">{fmtMinutes(Math.abs(diff))}</b></>] : []),
+    ...(diff ? [<>比上{range === 'week' ? '周' : '个月'}{diff > 0 ? '多' : '少'} <b className="d">{fmtMinutes(Math.abs(diff))}</b></>] : []),
   ].slice(0, 4);
 
   const none = stats.totalSessions === 0;

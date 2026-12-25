@@ -44,7 +44,7 @@ const CLAUSES: { icon: MarkName; title: string; body: string }[] = [
 const TEXT = {
   gate: {
     title: '用云同步之前',
-    intro: '看完再决定。不同意也能照常使用，只是数据只留在这台设备上。',
+    intro: '不同意也能照常使用，只是数据只留在这台设备上',
     decline: '先不用云同步',
   },
   catchup: {
