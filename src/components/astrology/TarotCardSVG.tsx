@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { TarotCardData, TarotOrientation, SUIT_META, cardNameOf } from '@/constants/tarot';
-import { MarkAt, type MarkName } from '@/ui/Mark';
+import type { MarkName } from '@/ui/Mark';
 import { tarotArtUrl } from '@/constants/tarotArt';
 import { useTarotArtSet } from '@/ui/useTarotArtSet';
 import { P4Face, P5Face, type TarotFaceProps } from './TarotFaces';
-import { fitPx } from '@/components/cheer/fit';
+import { P3Face } from './P3Face';
 import { copyText } from '@/i18n/core';
 
 interface TarotCardSVGProps {
@@ -59,10 +59,6 @@ export function TarotCardSVG({
   const artUrl = tarotArtUrl(card.id, artSet);
   const artSrc = faceOverride ?? (artUrl && artUrl !== failedSrc ? artUrl : null);
 
-  // 内部使用的 viewBox 尺寸（方便绘制）
-  const VB_W = 200;
-  const VB_H = 320;
-
   const accent = card.accent;
   const isMajor = card.arcana === 'major';
   const rankLabel = isMajor
@@ -72,7 +68,7 @@ export function TarotCardSVG({
   const court = !isMajor && card.number >= 11 ? COURT_LETTERS[card.number] : undefined;
   const centerMark: MarkName = isMajor ? MAJOR_MARKS[card.id] ?? 'gleam' : suitMark ?? 'gleam';
 
-  /** 频道卡面共用的一份入参（P5Face / P4Face 只画脸，翻转与角标仍由本组件管） */
+  /** 频道卡面共用的一份入参（P3Face / P4Face / P5Face 只画脸，翻转与角标仍由本组件管） */
   const faceProps: TarotFaceProps = {
     cardId: card.id,
     name: cardNameOf(card),
@@ -126,12 +122,11 @@ export function TarotCardSVG({
             transition: 'transform 0.45s ease',
           }}
         />
-      ) : artSet === 'p5' || artSet === 'p4' ? (
-        /* 红/黄那两套的程序化卡面（PRD_V2.6 §5）。
-           走到这里的是**小阿卡纳 56 张**（本来就没实拍图）与实拍图加载失败的兜底——
-           此前这两种情况在所有频道都渲染同一张深紫金框卡，红频道尤其出戏。 */
+      ) : (
+        /* 程序化卡面，三套各画各的（PRD_V2.6 §5；蓝那套 12-26 补上）。
+           走到这里的是**小阿卡纳 56 张**（本来就没实拍图）与实拍图加载失败的兜底。 */
         <svg
-          viewBox={`0 0 ${VB_W} ${VB_H}`}
+          viewBox="0 0 200 320"
           width={width}
           height={height}
           style={{
@@ -140,119 +135,8 @@ export function TarotCardSVG({
             display: 'block',
           }}
         >
-          {artSet === 'p5'
-            ? <P5Face {...faceProps} />
-            : <P4Face {...faceProps} />}
+          {artSet === 'p5' ? <P5Face {...faceProps} /> : artSet === 'p4' ? <P4Face {...faceProps} /> : <P3Face {...faceProps} />}
         </svg>
-      ) : (
-      <svg
-        viewBox={`0 0 ${VB_W} ${VB_H}`}
-        width={width}
-        height={height}
-        style={{
-          transform: flipped ? 'rotate(180deg)' : 'none',
-          transition: 'transform 0.45s ease',
-          display: 'block',
-        }}
-      >
-        <defs>
-          {/* 深色背景渐变 */}
-          <linearGradient id={`bg-${card.id}`} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#1A1530" />
-            <stop offset="50%" stopColor="#0F0A1F" />
-            <stop offset="100%" stopColor="#181230" />
-          </linearGradient>
-          {/* 中心光晕 */}
-          <radialGradient id={`glow-${card.id}`} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor={accent} stopOpacity="0.45" />
-            <stop offset="60%" stopColor={accent} stopOpacity="0.1" />
-            <stop offset="100%" stopColor={accent} stopOpacity="0" />
-          </radialGradient>
-          {/* 金色描边 */}
-          <linearGradient id={`gold`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#F6E5B5" />
-            <stop offset="50%" stopColor="#D4AF37" />
-            <stop offset="100%" stopColor="#A0802A" />
-          </linearGradient>
-          {/* 网点纹理 */}
-          <pattern id={`dots-${card.id}`} width="6" height="6" patternUnits="userSpaceOnUse">
-            <circle cx="1" cy="1" r="0.5" fill="#ffffff" opacity="0.05" />
-          </pattern>
-        </defs>
-
-        {/* 卡面底板 */}
-        <rect x="2" y="2" width={VB_W - 4} height={VB_H - 4} rx="10"
-              fill={`url(#bg-${card.id})`} stroke="url(#gold)" strokeWidth="2" />
-        <rect x="2" y="2" width={VB_W - 4} height={VB_H - 4} rx="10"
-              fill={`url(#dots-${card.id})`} />
-
-        {/* 内边框 */}
-        <rect x="10" y="10" width={VB_W - 20} height={VB_H - 20} rx="6"
-              fill="none" stroke="url(#gold)" strokeWidth="0.8" opacity="0.8" />
-
-        {/* 四角菱形装饰 */}
-        {[
-          [14, 14], [VB_W - 14, 14], [14, VB_H - 14], [VB_W - 14, VB_H - 14],
-        ].map(([cx, cy], i) => (
-          <g key={i}>
-            <polygon points={`${cx},${cy - 4} ${cx + 4},${cy} ${cx},${cy + 4} ${cx - 4},${cy}`}
-                     fill="url(#gold)" />
-            <circle cx={cx} cy={cy} r="1.5" fill={accent} />
-          </g>
-        ))}
-
-        {/* 顶部 rank banner */}
-        <g transform={`translate(${VB_W / 2}, 32)`}>
-          <line x1="-40" y1="0" x2="-14" y2="0" stroke="url(#gold)" strokeWidth="0.8" />
-          <line x1="14"  y1="0" x2="40"  y2="0" stroke="url(#gold)" strokeWidth="0.8" />
-          <text x="0" y="5" textAnchor="middle"
-                fontFamily="Georgia, 'Times New Roman', serif"
-                fontSize={rankLabel.length > 3 ? 13 : 16}
-                fontWeight="700" fill="url(#gold)" letterSpacing="1">
-            {rankLabel}
-          </text>
-        </g>
-
-        {/* 中心光晕 */}
-        <circle cx={VB_W / 2} cy={VB_H / 2 - 10} r="70" fill={`url(#glow-${card.id})`} />
-
-        {/* 中心符号圈 */}
-        <circle cx={VB_W / 2} cy={VB_H / 2 - 10} r="52"
-                fill="none" stroke="url(#gold)" strokeWidth="0.6" opacity="0.7" />
-        <circle cx={VB_W / 2} cy={VB_H / 2 - 10} r="60"
-                fill="none" stroke={accent} strokeWidth="0.5" opacity="0.4"
-                strokeDasharray="2 4" />
-
-        {/* 中心意象：宫廷牌是字母，其余画图形 */}
-        {court ? (
-          <text x={VB_W / 2} y={VB_H / 2 + 8} textAnchor="middle" fontSize={54} fontFamily="Georgia, serif" fontWeight="700" fill="#F6E5B5" style={{ filter: `drop-shadow(0 0 6px ${accent})` }}>{court}</text>
-        ) : (
-          <MarkAt name={centerMark} x={VB_W / 2} y={VB_H / 2 - 10} size={isMajor ? 62 : 58} fill="#F6E5B5" style={{ filter: `drop-shadow(0 0 6px ${accent})` }} />
-        )}
-
-        {/* 小阿卡纳的花色标记（左上 + 右下）*/}
-        {suitMark && (
-          <>
-            <MarkAt name={suitMark} x={33} y={39} size={15} fill={accent} opacity="0.85" />
-            <MarkAt name={suitMark} x={VB_W - 33} y={VB_H - 39} size={15} fill={accent} opacity="0.85" />
-          </>
-        )}
-
-        {/* 卡名（底部）*/}
-        <g transform={`translate(${VB_W / 2}, ${VB_H - 42})`}>
-          <line x1="-50" y1="0" x2="50" y2="0" stroke="url(#gold)" strokeWidth="0.6" opacity="0.6" />
-          <text x="0" y="16" textAnchor="middle"
-                fontFamily="'Songti SC', 'STSong', serif"
-                fontSize={fitPx(cardNameOf(card), VB_W - 52, 15)} fontWeight="700" fill="#F6E5B5" letterSpacing="2">
-            {cardNameOf(card)}
-          </text>
-          <text x="0" y="30" textAnchor="middle"
-                fontFamily="Georgia, serif"
-                fontSize="7.5" fill="#F6E5B5" opacity="0.6" letterSpacing="1.5">
-            {copyText(card.nameEn).toUpperCase()}
-          </text>
-        </g>
-      </svg>
       )}
 
       {/* 正/逆位角标（不参与卡面翻转） */}

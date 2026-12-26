@@ -10,7 +10,7 @@
  * 本文件补两个分身：
  *   · P5Face —— P5R 语言：纸面 / 猩红 / 黑描边 / 半调网点 / 撕边多边形；
  *   · P4Face —— 浅黄基调（用户定的「改成浅黄色」）+ P4 的黑框套色块 + 四角星。
- * 蓝/粉沿用现成的通用卡（PRD §5：「蓝/粉复用现成 P3R 版本，不动」）。
+ * 蓝那套在 P3Face.tsx，和作者的水下大牌配成一副（12-26）。
  *
  * 两张脸共用 TarotCardSVG 的 200×320 viewBox 与外层容器，
  * 所以正/逆位翻转、选中外发光、角标都由宿主统一处理，这里只画脸。
@@ -256,11 +256,11 @@ export function P4Face(p: TarotFaceProps) {
 
       {/* 四角小四角星（黑/橙交替） */}
       {([[36, 74], [VB_W - 36, 74], [36, VB_H - 96], [VB_W - 36, VB_H - 96]] as const).map(([sx, sy], i) => (
-        <path key={i} d={p4Star(sx, sy, 11)} fill={i % 2 ? P4_ORANGE : P4_INK} />
+        i === 0 && p.court && p.suitMark ? null /* 宫廷牌这一角放花色 */ : <path key={i} d={p4Star(sx, sy, 11)} fill={i % 2 ? P4_ORANGE : P4_INK} />
       ))}
 
       {/* 花色符只给宫廷牌画一枚（理由同 P5Face） */}
-      {p.court && p.suitMark && <MarkAt name={p.suitMark} x={38} y={66} size={17} fill={P4_INK} opacity="0.75" />}
+      {p.court && p.suitMark && <MarkAt name={p.suitMark} x={37} y={74} size={22} fill={P4_INK} />}
 
       {/* 牌名黑条 */}
       <rect x="22" y="244" width={VB_W - 44} height="32" rx="16" fill={P4_INK} />

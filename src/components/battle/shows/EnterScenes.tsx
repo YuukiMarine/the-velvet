@@ -1,5 +1,6 @@
 /**
- * 潜入战场的两张底图（蓝、粉、自定义还是原来的碎钟，在 InfiltrationOverlay.tsx 里）。整段 2.3 秒，都画在 390×844 的画板上：
+ * 潜入战场的三张底图。整段 2.3 秒，都画在 390×844 的画板上：
+ *   蓝、粉、自定义 —— P3 的影时间：两根针并到零点，咚的一声，绿光从地面漫上来，灯全灭了，街上站起一排棺材；最后从表心钻进去
  *   黄 —— P4 的午夜电视：没开的电视到了零点自己亮起来，屏幕像水面一样漾开，人被吸进去，穿过一圈圈圆角框
  *   红 —— P5 进宫殿：红黑的波纹把现实推开，城堡、月亮拼成一张剪贴画，宣告卡甩上来，剪字砸上去，最后一把短刀飞来把卡钉住
  */
@@ -13,6 +14,52 @@ import { CASE, HOLE, Knobs } from './WarnScenes';
 
 const at = (i: number) => ({ '--i': i }) as CSSProperties;
 const FULL = { x: -1500, y: -900, width: 3400, height: 2700 };
+
+// ── 蓝、粉、自定义 ──────────────────────────────────────────────────────────
+
+const ROOFS = 'M-900 1800V650H-160V604h70v-40h54v64H0V566h44v-62h16v-26h20v26h16v84h30v-40h46v70h42V540h22v-30h28v30h18v70h34v-84h38v-52h12v52h32v92h48v-60h64v44h70v40H1300V1800Z';
+const FAR = 'M-900 1800V600H-90V540h52v34h60v-70h34v-40h30v40h26v92h44v-62h60v40h36v-88h26v-34h26v34h34v96h50v-50h70v64H1300V1800Z';
+const LAMPS = [[-30, 590], [-14, 590], [58, 520], [58, 540], [76, 520], [76, 560], [140, 566], [156, 566], [214, 566], [232, 590], [300, 548], [300, 570], [316, 548], [360, 640], [376, 640], [440, 610]].map(([x, y]) => `M${x} ${y}h8v11h-8Z`).join('');
+const TICKS = Array.from({ length: 60 }, (_, i) => { const a = (i * Math.PI) / 30, big = i % 5 === 0, r = i % 15 === 0 ? 106 : big ? 114 : 126; return { d: `M${(Math.sin(a) * r).toFixed(1)} ${(-Math.cos(a) * r).toFixed(1)}L${(Math.sin(a) * 132).toFixed(1)} ${(-Math.cos(a) * 132).toFixed(1)}`, big }; });
+const HOURS = TICKS.filter((x) => x.big).map((x) => x.d).join(''), MINUTES = TICKS.filter((x) => !x.big).map((x) => x.d).join('');
+/** 一口竖着的棺材，脚在 0,0 */
+const COFFIN = 'M-17 0-25-58-15-86H15L25-58 17 0Z', LID = 'M-11-7-18-56-10-77H10L18-56 11-7Z';
+const COFFINS = [[26, 836, 1.5], [88, 792, 0.98], [318, 796, 1.02], [372, 842, 1.56], [-70, 820, 1.3], [470, 824, 1.32]] as const;
+
+/** 同一条街画两遍：零点之前、零点之后。后一张盖在上面，从下往上露出来 */
+const Midnight = ({ dark = false }: { dark?: boolean }) => (
+  <svg aria-hidden className={`ch-art nf3 ${dark ? 'nf3-b' : 'nf3-a'}`} viewBox="0 0 390 844">
+    <rect {...FULL} className="sky" /><path className="sky2" d="M-900 1800V420C-300 560 60 610 420 560 780 510 1000 470 1300 440V1800Z" />
+    {dark && <><circle className="glow" cx="195" cy="318" r="262" /><circle className="glow" cx="195" cy="318" r="214" /></>}
+    <path className="far" d={FAR} /><path className="near" d={ROOFS} />{!dark && <path className="lamp" d={LAMPS} />}
+    <g transform="translate(195 318)">
+      <g className="nf3-clock">
+        <circle r="156" className="ring" /><circle r="142" className="dial" /><circle r="142" fill="none" className="rim" /><path d={MINUTES} className="t1" /><path d={HOURS} className="t2" />
+        <path className="hand nf3-h" d="M-8 22-6-66 0-84 6-66 8 22Z" /><path className="hand nf3-m" d="M-5 30-4-108 0-126 4-108 5 30Z" /><circle r="13" className="hub" /><circle r="5" className="dial" />
+      </g>
+    </g>
+    <path className="street" d="M-900 1800V764C-300 744 60 738 400 742 780 746 1000 758 1300 770V1800Z" />
+    {dark && <>
+      <g className="pool"><ellipse cx="60" cy="838" rx="96" ry="13" /><ellipse cx="342" cy="842" rx="104" ry="14" /><ellipse cx="206" cy="800" rx="58" ry="7" /></g>
+      {COFFINS.map(([x, y, k], i) => <g key={x} transform={`translate(${x} ${y}) scale(${k})`}><g className="nf3-box" style={at(i)}><path d={COFFIN} className="box" /><path d={LID} className="lid" /><path d="M0-64 6-50 0-36-6-50ZM0-30V-16" className="mark" /></g></g>)}
+    </>}
+  </svg>
+);
+
+export const EnterP3 = () => {
+  const t = useT(), word = t('battle.infiltrate');
+  return (
+    <>
+      <div className="nf3-lay"><Midnight /></div>
+      <div className="nf3-lay nf3-rise"><Midnight dark /></div>
+      <svg aria-hidden className="ch-art nf3-tide" viewBox="0 0 390 844"><path className="t0" d="M-900 40C-600-20-360 76-90 24 60-6 150 62 300 20 480-30 700 64 1300 10V150C900 190 620 120 380 162 200 194 60 132-120 170-380 206-640 140-900 180Z" /><path className="t1" d="M-900 84C-560 30-330 116-60 70 90 44 190 104 340 66 520 24 760 106 1300 58V128C960 164 660 106 420 140 240 166 100 112-90 146-360 184-620 120-900 156Z" /></svg>
+      <i aria-hidden className="nf3-dong" />
+      <p aria-hidden className="nf-w nf3-w"><b style={{ fontSize: fitPx(word, 350, 74, 0.62) }}>{word}</b></p>
+      <p className="nf-sub nf3-sub">潜入 · 影时间</p>
+      <i aria-hidden className="nf3-in" />
+    </>
+  );
+};
 
 // ── 黄 ──────────────────────────────────────────────────────────────────────
 

@@ -814,9 +814,12 @@ html[data-ios-standalone="true"]:not([data-android-edge="1"]) {
   --tint-hero: color-mix(in srgb, var(--color-primary) 15%, #ffffff);   /* 自定义首页的问候卡：白底上薄薄一层主色 */
   --tint-night: color-mix(in hsl, var(--color-primary) 12%, #0a0a0d);
   --tint-dusk: color-mix(in hsl, var(--color-primary) 22%, #14141a);
+  --tint-deep: color-mix(in hsl, var(--color-primary) 52%, #0a0c14);
   --tint-pale: color-mix(in hsl, var(--color-primary) 70%, #fff);
   --tint-ink: color-mix(in srgb, var(--color-primary) 45%, #101b8e);
 }
+/* 自定义皮肤的塔罗小牌跟主题色走（astrology/P3Face） */
+:root[data-theme="custom"] { --tf-top: var(--tint-pale); --tf-mid: var(--color-primary); --tf-low: var(--tint-deep); --tf-foam: var(--tint-pale); --tf-cy: var(--tint-pale); --tf-navy: var(--tint-night); --tf-deep: var(--tint-deep); }
 :root.dark { --tint-hero: color-mix(in srgb, var(--color-primary) 30%, #111827); }
 
 /* 自定义主题 = 干净中性皮（FS2.2 用户口径）：不参与斜界世界。

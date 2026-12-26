@@ -1,9 +1,11 @@
 import { motion } from 'motion/react';
+import { useUiChannel } from '@/ui/useUiChannel';
+import './battle-start.css';
 
 /**
  * BATTLE START —— 神秘 / 老式钟表风
  * 总时长 ~2.5s：墨色晕染浮现 → 罗马数字钟盘具现 → 秒针加速 → 裂纹蔓延 → 钟盘碎裂成片飞散 → 标题从烛光中浮出
- * 色调：深夜靛蓝 + 古铜琥珀 + 烛光黄 + 墨黑；serif 字体。
+ * 样子是作者定的老钟，12-26 起只换颜色：每个频道一套，写在 battle-start.css（--cl-*）。serif 字体。
  */
 
 /** 缓慢膨胀的墨色光晕 */
@@ -17,7 +19,7 @@ function InkBloom() {
         transition={{ duration: 2.5, times: [0, 0.2, 0.7, 1], ease: 'easeOut' }}
         style={{
           background:
-            'radial-gradient(ellipse at 50% 55%, rgba(56,32,90,0.9) 0%, rgba(16,8,36,0.94) 45%, rgba(0,0,0,0.98) 100%)',
+            'radial-gradient(ellipse at 50% 55%, rgba(var(--cl-ink0),0.9) 0%, rgba(var(--cl-ink1),0.94) 45%, rgba(var(--cl-ink2),0.98) 100%)',
         }}
       />
       {/* 烛光从底部透出 */}
@@ -28,7 +30,7 @@ function InkBloom() {
         transition={{ duration: 2.5, times: [0, 0.4, 1] }}
         style={{
           background:
-            'radial-gradient(ellipse at 50% 110%, rgba(251,191,36,0.35) 0%, rgba(193,94,34,0.2) 30%, transparent 70%)',
+            'radial-gradient(ellipse at 50% 110%, rgba(var(--cl-glow),0.35) 0%, rgba(var(--cl-low),0.2) 30%, transparent 70%)',
         }}
       />
     </>
@@ -44,7 +46,7 @@ function EmberMotes() {
     delay: -Math.random() * 3,
     duration: 5 + Math.random() * 5,
     drift: (Math.random() - 0.5) * 40,
-    tint: i % 3 === 0 ? '#fde68a' : '#c4b5fd',
+    tint: i % 3 === 0 ? 'rgb(var(--cl-glow))' : 'var(--cl-mote)',
   }));
   return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden">
@@ -93,7 +95,7 @@ function ArcaneRings() {
       }}
       transition={{ duration: 2.2, times: [0, 0.35, 0.7, 1], ease: 'easeOut' }}
     >
-      <g fill="none" stroke="#e7d7a7" strokeOpacity="0.65" strokeWidth="0.8" style={{ filter: 'drop-shadow(0 0 2px rgba(251,191,36,0.6))' }}>
+      <g fill="none" stroke="rgb(var(--cl-line))" strokeOpacity="0.65" strokeWidth="0.8" style={{ filter: 'drop-shadow(0 0 2px rgba(var(--cl-glow),0.6))' }}>
         <circle cx="130" cy="130" r="122" strokeDasharray="3 5" />
         <circle cx="130" cy="130" r="108" strokeDasharray="1 3" />
         <circle cx="130" cy="130" r="95" strokeDasharray="6 4" strokeOpacity="0.4" />
@@ -103,9 +105,9 @@ function ArcaneRings() {
         <g key={a} transform={`rotate(${a} 130 130)`}>
           <path
             d="M130,12 L126,22 L130,18 L134,22 Z"
-            fill="#e7d7a7"
+            fill="rgb(var(--cl-line))"
             fillOpacity="0.55"
-            style={{ filter: 'drop-shadow(0 0 3px rgba(251,191,36,0.7))' }}
+            style={{ filter: 'drop-shadow(0 0 3px rgba(var(--cl-glow),0.7))' }}
           />
         </g>
       ))}
@@ -155,10 +157,10 @@ function RomanClockShatter() {
         transition={{ duration: 2.1, delay: 0.05, times: [0, 0.25, 0.55, 0.82, 1] }}
         style={{
           background:
-            'radial-gradient(circle, rgba(244,224,180,0.14) 0%, rgba(214,179,120,0.07) 55%, rgba(0,0,0,0.2) 100%)',
-          border: '1.5px solid rgba(231,215,167,0.75)',
+            'radial-gradient(circle, rgba(var(--cl-line),0.14) 0%, rgba(var(--cl-line),0.07) 55%, rgba(0,0,0,0.2) 100%)',
+          border: '1.5px solid rgba(var(--cl-line),0.75)',
           boxShadow:
-            'inset 0 0 30px rgba(231,215,167,0.25), 0 0 28px rgba(251,191,36,0.35), 0 0 60px rgb(var(--color-battle-bright-rgb) / 0.25)',
+            'inset 0 0 30px rgba(var(--cl-line),0.25), 0 0 28px rgba(var(--cl-glow),0.35), 0 0 60px rgba(var(--cl-low),0.25)',
         }}
       />
       {/* 12 碎片 — 一开始组成完整钟盘，后飞散 */}
@@ -169,9 +171,9 @@ function RomanClockShatter() {
           style={{
             clipPath: s.clip,
             WebkitClipPath: s.clip,
-            border: '1px solid rgba(231,215,167,0.55)',
-            background: 'rgba(231,215,167,0.05)',
-            boxShadow: 'inset 0 0 14px rgba(251,191,36,0.25)',
+            border: '1px solid rgba(var(--cl-line),0.55)',
+            background: 'rgba(var(--cl-line),0.05)',
+            boxShadow: 'inset 0 0 14px rgba(var(--cl-glow),0.25)',
           }}
           initial={{ x: 0, y: 0, rotate: 0, opacity: 0 }}
           animate={{
@@ -202,8 +204,8 @@ function RomanClockShatter() {
               fontFamily: '"Cinzel", "Times New Roman", "Noto Serif SC", serif',
               fontSize: 13,
               fontWeight: 700,
-              color: '#f0dfae',
-              textShadow: '0 0 6px rgba(251,191,36,0.6)',
+              color: 'var(--cl-lit)',
+              textShadow: '0 0 6px rgba(var(--cl-glow),0.6)',
               whiteSpace: 'nowrap',
               marginLeft: -6,
               marginTop: -8,
@@ -223,10 +225,10 @@ function RomanClockShatter() {
         style={{
           width: 2.5,
           height: 54,
-          background: 'linear-gradient(180deg, #f4e0b4, #8a6a2a)',
+          background: 'linear-gradient(180deg, var(--cl-lit), var(--cl-dim))',
           transform: 'translate(-50%, 0) rotate(-60deg)',
           borderRadius: 2,
-          boxShadow: '0 0 5px rgba(231,215,167,0.6)',
+          boxShadow: '0 0 5px rgba(var(--cl-line),0.6)',
         }}
         initial={{ opacity: 0 }}
         animate={{ opacity: [0, 1, 1, 0] }}
@@ -238,10 +240,10 @@ function RomanClockShatter() {
         style={{
           width: 2,
           height: 72,
-          background: 'linear-gradient(180deg, #e7d7a7, #6a5220)',
+          background: 'linear-gradient(180deg, rgb(var(--cl-line)), var(--cl-dim))',
           transform: 'translate(-50%, 0) rotate(30deg)',
           borderRadius: 2,
-          boxShadow: '0 0 4px rgba(231,215,167,0.55)',
+          boxShadow: '0 0 4px rgba(var(--cl-line),0.55)',
         }}
         initial={{ opacity: 0 }}
         animate={{ opacity: [0, 1, 1, 0] }}
@@ -254,10 +256,10 @@ function RomanClockShatter() {
         style={{
           width: 1.6,
           height: 82,
-          background: '#c94b2f',
+          background: 'rgb(var(--cl-hot))',
           x: '-50%',
           borderRadius: 1.5,
-          boxShadow: '0 0 6px rgba(201,75,47,0.75), 0 0 12px rgba(239,68,68,0.4)',
+          boxShadow: '0 0 6px rgba(var(--cl-hot),0.75), 0 0 12px rgba(var(--cl-hot),0.4)',
         }}
         initial={{ rotate: 0, opacity: 0 }}
         animate={{
@@ -277,10 +279,10 @@ function RomanClockShatter() {
         style={{
           width: 10,
           height: 10,
-          background: 'radial-gradient(circle, #f4e0b4 0%, #8a5a2a 80%)',
+          background: 'radial-gradient(circle, var(--cl-lit) 0%, var(--cl-dim) 80%)',
           x: '-50%',
           y: '-50%',
-          boxShadow: '0 0 8px #f4e0b4, 0 0 16px rgba(251,191,36,0.6)',
+          boxShadow: '0 0 8px var(--cl-lit), 0 0 16px rgba(var(--cl-glow),0.6)',
         }}
         initial={{ opacity: 0, scale: 0 }}
         animate={{ opacity: [0, 1, 1, 1, 0], scale: [0, 1, 1, 1, 2.4] }}
@@ -297,10 +299,10 @@ function RomanClockShatter() {
       >
         <g
           fill="none"
-          stroke="#f4e0b4"
+          stroke="var(--cl-lit)"
           strokeWidth="1"
           strokeOpacity="0.9"
-          style={{ filter: 'drop-shadow(0 0 4px rgba(231,215,167,0.9))' }}
+          style={{ filter: 'drop-shadow(0 0 4px rgba(var(--cl-line),0.9))' }}
         >
           <path d="M100,100 L30,35 L10,20" />
           <path d="M100,100 L180,48 L196,28" />
@@ -329,7 +331,7 @@ function AuraPulse() {
       transition={{ duration: 0.8, delay: 1.25, times: [0, 0.25, 0.5, 0.75, 1] }}
       style={{
         background:
-          'radial-gradient(circle at center, rgba(255,245,210,0.85) 0%, rgba(251,191,36,0.4) 25%, rgb(var(--color-battle-bright-rgb) / 0.15) 55%, transparent 78%)',
+          'radial-gradient(circle at center, rgba(var(--cl-flash),0.85) 0%, rgba(var(--cl-glow),0.4) 25%, rgba(var(--cl-low),0.15) 55%, transparent 78%)',
       }}
     />
   );
@@ -365,9 +367,9 @@ function FloatingPetals() {
           <svg viewBox="0 0 10 16" width="100%" height="100%">
             <path
               d="M5,0 C9,4 9,10 5,16 C1,10 1,4 5,0 Z"
-              fill="#e7d7a7"
+              fill="rgb(var(--cl-line))"
               fillOpacity="0.8"
-              style={{ filter: 'drop-shadow(0 0 3px rgba(251,191,36,0.6))' }}
+              style={{ filter: 'drop-shadow(0 0 3px rgba(var(--cl-glow),0.6))' }}
             />
           </svg>
         </motion.div>
@@ -377,16 +379,15 @@ function FloatingPetals() {
 }
 
 export function BattleStartOverlay() {
+  const channel = useUiChannel();
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.35 }}
-      className="absolute inset-0 z-30 flex flex-col items-center justify-center overflow-hidden"
-      style={{
-        background: 'radial-gradient(ellipse at center, #0b0720 0%, #03010a 100%)',
-      }}
+      data-ch={channel}
+      className="bso absolute inset-0 z-30 flex flex-col items-center justify-center overflow-hidden"
     >
       <InkBloom />
       <EmberMotes />
@@ -409,11 +410,11 @@ export function BattleStartOverlay() {
       >
         <p
           style={{
-            color: '#e7d7a7',
+            color: 'rgb(var(--cl-line))',
             fontFamily: '"Cinzel", "Times New Roman", serif',
             fontSize: 10,
             fontStyle: 'italic',
-            textShadow: '0 0 8px rgba(251,191,36,0.5)',
+            textShadow: '0 0 8px rgba(var(--cl-glow),0.5)',
           }}
         >
           TEMPUS · FRANGITUR
@@ -433,10 +434,10 @@ export function BattleStartOverlay() {
             fontFamily: '"Noto Serif SC", "Songti SC", "Source Han Serif", serif',
             fontSize: 'clamp(2.4rem, 11vw, 3.8rem)',
             fontWeight: 800,
-            color: '#f4e0b4',
+            color: 'var(--cl-lit)',
             letterSpacing: '0.55em',
             textShadow:
-              '0 0 16px rgba(251,191,36,0.55), 0 0 36px rgb(var(--color-battle-bright-rgb) / 0.4), 0 2px 0 rgba(0,0,0,0.8)',
+              '0 0 16px rgba(var(--cl-glow),0.55), 0 0 36px rgba(var(--cl-low),0.4), 0 2px 0 rgba(0,0,0,0.8)',
             lineHeight: 1.1,
             marginRight: '-0.55em', // 抵消 letter-spacing 末尾偏移
           }}
@@ -457,15 +458,15 @@ export function BattleStartOverlay() {
           style={{
             fontFamily: '"Cinzel", "Times New Roman", serif',
             fontSize: 11,
-            color: '#e7d7a7',
-            textShadow: '0 0 10px rgba(251,191,36,0.55)',
+            color: 'rgb(var(--cl-line))',
+            textShadow: '0 0 10px rgba(var(--cl-glow),0.55)',
           }}
         >
           battle engaged
         </p>
         <motion.div
           className="mx-auto mt-3"
-          style={{ width: 120, height: 1, background: 'linear-gradient(90deg, transparent, rgba(231,215,167,0.7), transparent)' }}
+          style={{ width: 120, height: 1, background: 'linear-gradient(90deg, transparent, rgba(var(--cl-line),0.7), transparent)' }}
           initial={{ scaleX: 0 }}
           animate={{ scaleX: 1 }}
           transition={{ duration: 0.7, delay: 1.9 }}

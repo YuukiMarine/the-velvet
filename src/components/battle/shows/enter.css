@@ -1,6 +1,32 @@
 /* 潜入战场（InfiltrationOverlay.tsx、EnterScenes.tsx）。整段 2.3 秒；每样东西停下来的样子就是最后那一张，关掉动效时直接看到它 */
-.nf { background: radial-gradient(ellipse at 50% 42%, #0a1436 0%, #050a1e 62%, #02040f 100%); color: #fff; } .nf p { margin: 0; }
+.nf { color: #fff; } .nf p { margin: 0; }
 .nf-w, .nf-sub { position: absolute; white-space: nowrap; }
+
+/* ── 蓝、粉、自定义：影时间 ─────────────────────────────────────────────
+   -a 是零点之前的街，-b 是之后的。先走针（0～.5），并拢的那一下震一震，光从 .52 漫到 .92，字 1.0 甩进来，2.0 起从表心钻进去 */
+.nf-p3.nf, .nf-p0.nf { background: #01020c; }
+.nf3-lay { position: absolute; inset: 0; }
+.nf3-a { --a0: #08124e; --a1: #1539bb; --a2: #0b2082; --a3: #040936; --a4: #02041c; --dial: #e6f0ff; --ring: #5f86ff; --ink: #0a1350; --lamp: #ffd873; }
+.nf3-b { --a0: #06331a; --a1: #3fae2a; --a2: #0b4a22; --a3: #021409; --a4: #010b05; --dial: #f1ffc4; --ring: #d6ff5a; --ink: #04240f; --glow: #d6ff5a; --box: #020a06; --lid: #0a2f19; --mark: #d6ff5a; --pool: #b1001c; }
+.nf3 .sky { fill: var(--a0); } .nf3 .sky2 { fill: var(--a1); } .nf3 .far { fill: var(--a2); } .nf3 .near { fill: var(--a3); } .nf3 .street { fill: var(--a4); } .nf3 .lamp { fill: var(--lamp); } .nf3 .glow { fill: var(--glow); opacity: .14; } .nf3 .pool { fill: var(--pool); }
+.nf3 .ring { fill: var(--ring); } .nf3 .dial { fill: var(--dial); } .nf3 .rim { stroke: var(--ink); stroke-width: 5; } .nf3 :is(.t1, .t2) { fill: none; stroke: var(--ink); stroke-width: 2.500; } .nf3 .t2 { stroke-width: 7; } .nf3 :is(.hand, .hub) { fill: var(--ink); }
+.nf3 .box { fill: var(--box); } .nf3 .lid { fill: var(--lid); } .nf3 .mark { fill: none; stroke: var(--mark); stroke-width: 2.500; }
+.nf3-clock { transform-box: fill-box; transform-origin: 50% 50%; animation: nf3-clock .5s cubic-bezier(.15, .9, .3, 1) backwards, nf3-thud .3s .5s linear; } @keyframes nf3-clock { from { transform: scale(1.900) rotate(-9deg); } } @keyframes nf3-thud { 0% { transform: scale(1.090); } 30% { transform: translate(-7px, 5px); } 55% { transform: translate(5px, -4px); } 80% { transform: translate(-2px, 1px); } }
+.nf3-m { animation: nf3-m .5s cubic-bezier(.4, 0, .9, .6) backwards; } @keyframes nf3-m { from { transform: rotate(-108deg); } } .nf3-h { animation: nf3-h .5s cubic-bezier(.4, 0, .9, .6) backwards; } @keyframes nf3-h { from { transform: rotate(-14deg); } }
+/* 光往上漫：后一张从下往上露，水头正好压在切口上 */
+.nf3-rise { animation: nf3-rise .42s .52s cubic-bezier(.3, .1, .3, 1) backwards; } @keyframes nf3-rise { from { clip-path: inset(114.600% -1200px -900px -1200px); } to { clip-path: inset(-10% -1200px -900px -1200px); } }
+.nf3-tide { transform: translateY(-120%); animation: nf3-tide .42s .52s cubic-bezier(.3, .1, .3, 1) backwards; } @keyframes nf3-tide { from { transform: translateY(101%); } to { transform: translateY(-23.600%); } } .nf3-tide .t0 { fill: var(--nf-foam, #d6ff5a); opacity: .55; } .nf3-tide .t1 { fill: var(--nf-foam, #d6ff5a); }
+.nf3-box { animation: nf3-box .22s calc(.78s + var(--i) * .04s) cubic-bezier(.2, 1.300, .4, 1) backwards; } @keyframes nf3-box { from { transform: translateY(130px); } }
+.nf3-dong { position: absolute; left: 195px; top: 318px; width: 0; height: 0; } .nf3-dong::before, .nf3-dong::after { content: ""; position: absolute; left: -160px; top: -160px; width: 320px; height: 320px; border: 10px solid var(--nf-foam, #d6ff5a); border-radius: 50%; opacity: 0; animation: nf3-dong .6s .5s cubic-bezier(.1, .7, .3, 1); } .nf3-dong::after { border-width: 4px; animation-delay: .6s; } @keyframes nf3-dong { from { opacity: 1; transform: scale(.94); } to { opacity: 0; transform: scale(2.600); } }
+.nf3-w { left: -1200px; right: -1200px; top: 520px; padding: 10px 0 13px; background: #fff; text-align: center; transform: rotate(-7deg); box-shadow: 0 -7px 0 var(--nf-hot, #e4001b); animation: nf3-band .2s 1s cubic-bezier(.1, .9, .3, 1) backwards; } @keyframes nf3-band { from { transform: rotate(-7deg) translateX(2200px); } }
+.nf3-w > b { display: block; color: var(--nf-ink, #020a06); font: italic 400 1em/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; letter-spacing: -.02em; transform: skewX(-8deg); animation: nf3-word .2s 1.100s cubic-bezier(.1, .9, .3, 1) backwards; } @keyframes nf3-word { from { transform: skewX(-8deg) translateX(-560px); } }
+.nf3-sub { right: 26px; top: 614px; padding: 4px 18px 6px 22px; background: var(--nf-ink, #020a06); color: var(--nf-foam, #d6ff5a); font: 900 17px/1.300 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); transform: rotate(-7deg); animation: nf3-band .2s 1.180s cubic-bezier(.1, .9, .3, 1) backwards; }
+.nf3-in { position: absolute; left: 195px; top: 318px; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: var(--nf-ink, #020a06); transform: scale(0); animation: nf3-in 2.300s linear forwards; } @keyframes nf3-in { 0%, 86% { transform: scale(0); animation-timing-function: cubic-bezier(.6, 0, .9, .5); } 100% { transform: scale(64); } }
+:root[data-theme="pink"] .nf-p3 { --nf-foam: #ffc2e0; --nf-ink: #22031a; --nf-hot: #ff8a3d; } :root[data-theme="pink"] .nf3-a { --a0: #3a0a30; --a1: #971d6a; --a2: #64114b; --a3: #200419; --a4: #12020d; --dial: #fff0f7; --ring: #ff7ab8; --ink: #3a0628; --lamp: #ffd9a8; }
+:root[data-theme="pink"] .nf3-b { --a0: #7a0f4a; --a1: #ff5fa6; --a2: #a8175f; --a3: #2c0420; --a4: #1a0212; --dial: #fff4fa; --ring: #ffd0e6; --ink: #4a0630; --glow: #ffd0e6; --box: #14020e; --lid: #4a0a34; --mark: #ffb5d8; --pool: #e01b3c; }
+/* 自定义：没有血泊和棺材的颜色，全跟主题色走 */
+.nf-p0 { --nf-foam: var(--tint-pale); --nf-ink: #07090f; --nf-hot: var(--color-primary); } .nf-p0 .nf3-a { --a0: #171c28; --a1: #323b50; --a2: #222a3a; --a3: #0c1019; --a4: #06080d; --dial: #eef1f6; --ring: #7c879c; --ink: #1a2030; --lamp: #ffdf9a; }
+.nf-p0 .nf3-b { --a0: var(--tint-deep); --a1: var(--color-primary); --a2: var(--tint-deep); --a3: var(--tint-night); --a4: #06080d; --dial: #ffffff; --ring: var(--tint-pale); --ink: #0c1018; --glow: #ffffff; --box: #06080d; --lid: var(--tint-dusk); --mark: var(--tint-pale); --pool: var(--tint-dusk); }
 
 /* ── 黄：午夜电视 ───────────────────────────────────────────────────── */
 .nf-p4.nf { --nf-base: #ffe014; --nf-a: #ffe600; --nf-b: #f59a0c; --nf-c: #fff6c8; --nf-d: #f5c20a; --nf-e: #f07a10; --nf-w: #ffffff; --nf-k: #1b1208; --nf-ink: #17120a; --nf-wall: #0c0b16; --nf-floor: #15131f; --nf-desk: #241d33; --nf-glass: #1a2030; --nf-set: #2a1b16; --nf-edge: #6e4a30; --nf-knob: #c98a2a; --nf-rain: #8fa6d8; background: var(--nf-wall); } .nf4 .base { fill: var(--nf-base); } .nf4 .wall { fill: var(--nf-wall); } .nf4 .floor { fill: var(--nf-floor); } .nf4 .desk { fill: var(--nf-desk); } .nf4 .glass { fill: var(--nf-glass); }
