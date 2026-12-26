@@ -40,6 +40,7 @@ import { BattleStartOverlay } from '@/components/battle/BattleStartOverlay';
 import { TugQTE } from '@/components/battle/TugQTE';
 import { Finish } from '@/components/cheer/Finish';
 import { BattleOver, EyeCut, MaskChip, OneMoreFlash } from '@/components/cheer/Shout';
+import { maskOf } from '@/constants/masks';
 import { BattleView, type BattleHelp, type BattlePanel, type BattlePhase, type BattleSkill, type BattleViewProps } from '@/components/battle/stage/BattleView';
 import { useBattleSupport } from '@/components/battle/stage/useBattleSupport';
 import { copyFill } from '@/i18n/source';
@@ -823,6 +824,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
   const borrowView = lentNow.mask && lentNow.mask.persona.skills.length
     ? {
         name: lentNow.mask.persona.name,
+        art: lentNow.mask.persona.mask ?? lentNow.mask.persona.attribute,
         owner: lentNow.mask.ownerCodename,
         mult: borrowMultNow(lentNow.mask.orgId, lentNow.mask.mult),
         left: lentNow.left,
@@ -904,7 +906,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
         note: <>本周剩余 {borrowView.left} 场{snap.borrowUsed ? ' · 本场已计入' : borrowView.left > 0 ? ' · 出手才算一场' : ' · 下周一重置'}</>,
       }
     : { name: attrNamesMap[snap.activeMask], sub: <>{activePersonaName} · {copyText(MASK_PASSIVE_HINT[snap.activeMask])}</>, weak: weakShown, blaze: snap.blazingReady?.includes(snap.activeMask) };
-  const slots = [...ATTR_IDS, ...(borrowView ? ['borrowed' as const] : [])].map(id => ({ id, on: id === 'borrowed' ? showBorrowed : !showBorrowed && id === snap.activeMask, lent: id === 'borrowed' }));
+  const slots = [...ATTR_IDS, ...(borrowView ? ['borrowed' as const] : [])].map(id => ({ id, on: id === 'borrowed' ? showBorrowed : !showBorrowed && id === snap.activeMask, lent: id === 'borrowed', mask: id === 'borrowed' ? borrowView?.art : maskOf(settings.attributeMasks, id) }));
 
   // R18：portal 到 body——原在页面内容层（z-10 语境）里，z-50 压不过底部导航（z-40），导航条会悬在技能面板上
   return shell(createPortal(
@@ -942,7 +944,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
       <AnimatePresence>
         {maskCutIn && (maskCutIn.full
           ? <EyeCut key="eye" name={persona.attributePersonas?.[maskCutIn.attr]?.name ?? copyText('反抗者')} note={`${attrNamesMap[maskCutIn.attr]}之面具 · 出战`} line={persona.summonLines?.[maskCutIn.attr] ?? SUMMON_FALLBACK[maskCutIn.attr]} />
-          : <MaskChip key="chip">{attrNamesMap[maskCutIn.attr]} · {persona.attributePersonas?.[maskCutIn.attr]?.name ?? copyText('反抗者')}</MaskChip>)}
+          : <MaskChip key="chip" mask={maskOf(settings.attributeMasks, maskCutIn.attr)}>{attrNamesMap[maskCutIn.attr]} · {persona.attributePersonas?.[maskCutIn.attr]?.name ?? copyText('反抗者')}</MaskChip>)}
       </AnimatePresence>
       <AnimatePresence>{phase === 'battle_start' && <BattleStartOverlay />}</AnimatePresence>
       <AnimatePresence>{showBattleFinishAnim && <BattleOver onSkip={runBattleFinish} />}</AnimatePresence>

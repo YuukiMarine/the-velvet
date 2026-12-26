@@ -236,7 +236,7 @@ export const acceptOrgRules = (): void => {
 function maskSnapshots(attrs: AttributeId[]): OrgPersonaSnapshot[] {
   const st = useAppStore.getState();
   return [...new Set(attrs)]
-    .map(a => personaSnapshot(st.persona, st.attributes, a))
+    .map(a => personaSnapshot(st.persona, st.attributes, a, st.settings.attributeMasks))
     .filter((p): p is OrgPersonaSnapshot => !!p)
     .slice(0, ORG_MAX_SHOWN_MASKS);
 }
@@ -478,7 +478,7 @@ function ensureAutoPush(): void {
   autoPushOn = true;
   useAppStore.subscribe((s, prev) => {
     // 等级（LV）和五维跟着属性走：属性、属性名变了也推
-    if (s.activities === prev.activities && s.attributes === prev.attributes && s.settings.attributeNames === prev.settings.attributeNames && s.settings.attributeLevelTitles === prev.settings.attributeLevelTitles && s.settings.profileStatus === prev.settings.profileStatus && s.user?.name === prev.user?.name) return;
+    if (s.activities === prev.activities && s.attributes === prev.attributes && s.settings.attributeNames === prev.settings.attributeNames && s.settings.attributeMasks === prev.settings.attributeMasks && s.settings.attributeLevelTitles === prev.settings.attributeLevelTitles && s.settings.profileStatus === prev.settings.profileStatus && s.user?.name === prev.user?.name) return;
     if (!social().orgs.length) return;
     if (pushTimer) clearTimeout(pushTimer);
     pushTimer = setTimeout(() => { void pushCardsNow(); }, 5000);

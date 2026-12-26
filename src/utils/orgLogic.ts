@@ -7,6 +7,7 @@ import { DEFAULT_ATTRIBUTE_NAMES } from '@/constants/index';
 import { copyTable } from '@/i18n/core';
 import { auditText } from '@/utils/textAudit';
 import { liveStatus } from '@/constants/profileStatus';
+import { isMask, maskOf } from '@/constants/masks';
 import { isHealthBorn } from '@/utils/healthBorn';
 import { calcCurrentStreak, streakDates } from '@/utils/streak';
 import { meetingState, nextWeekKey, orgWeekKey, shiftDayKey, weekDayKeys, zonedDay } from './orgTime';
@@ -14,7 +15,7 @@ import { raidStrikesInWeek } from './orgRaid';
 import { resolveWeekTitles, type OrgWeekFacts } from './orgTitles';
 import type {
   Activity, Attribute, AttributeId, AttributeNames, OrgMember, OrgMemberAttr, OrgMemberCard, OrgMinutesSnapshot, OrgPersonaSnapshot,
-  OrgPost, OrgPostSnapshot, OrgReaction, OrgReactionTag, OrgView, Persona, ProfileStatus,
+  OrgPost, OrgPostSnapshot, OrgReaction, OrgReactionTag, OrgView, Persona, ProfileStatus, Settings,
 } from '@/types';
 
 export const ORG_MAX_SEATS = 7;
@@ -79,7 +80,7 @@ export const ORG_MAX_SHOWN_MASKS = 3;
  * 名册背面的面具快照：某个属性的那张（不指定就是装备中的那张，没装备取第一张），技能取已解锁里等级最高的三个。
  * 第 8 轮起可以展示最多 3 张，每张各算一份。
  */
-export function personaSnapshot(persona: Persona | null | undefined, attributes: Pick<Attribute, 'id' | 'level' | 'unlocked'>[], which?: AttributeId): OrgPersonaSnapshot | null {
+export function personaSnapshot(persona: Persona | null | undefined, attributes: Pick<Attribute, 'id' | 'level' | 'unlocked'>[], which?: AttributeId, picked?: Settings['attributeMasks']): OrgPersonaSnapshot | null {
   if (!persona) return null;
   const masks = Object.keys(persona.attributePersonas ?? {}) as AttributeId[];
   const attr: AttributeId = which ?? persona.equippedMaskAttribute ?? masks[0] ?? 'knowledge';
@@ -90,7 +91,8 @@ export function personaSnapshot(persona: Persona | null | undefined, attributes:
     .sort((x, y) => y.level - x.level || y.power - x.power)
     .slice(0, 3)
     .map(s => ({ name: s.name, type: s.type, power: s.power, level: s.level }));
-  return { name: persona.attributePersonas?.[attr]?.name || persona.name, attribute: attr, level, skills };
+  const mask = maskOf(picked, attr);
+  return { name: persona.attributePersonas?.[attr]?.name || persona.name, attribute: attr, ...(mask !== attr ? { mask } : {}), level, skills };
 }
 
 /** 这张牌上展示的面具（第 8 轮的 personas；老牌子只有 persona 一张） */
@@ -210,6 +212,7 @@ function parsePersona(v: unknown): OrgPersonaSnapshot | null {
   return {
     name: p.name.slice(0, 24),
     attribute: p.attribute as AttributeId,
+    ...(isMask(p.mask) && p.mask !== p.attribute ? { mask: p.mask } : {}),
     level: num(p.level, 1, 99, 1),
     skills: Array.isArray(p.skills)
       ? (p.skills as Array<Record<string, unknown>>).filter(x => x && typeof x.name === 'string' && (SKILL_TYPES as readonly string[]).includes(String(x.type))).slice(0, 3).map(x => ({

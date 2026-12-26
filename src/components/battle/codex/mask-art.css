@@ -1,0 +1,15 @@
+/* 面具的颜色（MaskArt.tsx）。哪儿用面具就跟着它一起进来 */
+.mk { overflow: visible; } .mk path { stroke-linejoin: round; }
+.mk-k { fill: var(--mk-k); } .mk-w { fill: var(--mk-w); } .mk-c { fill: var(--mk-c); } .mk-o { fill: var(--mk-o); } .mk-p { fill: var(--mk-p); } .mk-e { fill: var(--mk-e); }
+.mk-cast { fill: var(--mk-cast, transparent); transform: var(--mk-cast-at, none); } .mk-rim { fill: var(--mk-rim); stroke: var(--mk-rim); stroke-width: var(--mk-rw, 6px); } .mk-rim2 { fill: var(--mk-rim2, transparent); stroke: var(--mk-rim2, transparent); stroke-width: var(--mk-rw2, 0px); }
+/* 黑 白 青 橙 粉 + 眼洞：蓝频道里没有黑，主色是白，点缀是青 */
+.mk-p3 { --mk-k: #061058; --mk-w: #ffffff; --mk-c: #20f0fc; --mk-o: #2f7bff; --mk-p: #9fd4ff; --mk-e: #0014c4; --mk-rim: #04042e; --mk-cast: #2b43ff; --mk-cast-at: translate(-9px, 4px); }
+:root.dark[data-ui-channel="p3"] .mk-p3 { --mk-k: #03231a; --mk-w: #ecfff6; --mk-c: #43f7b2; --mk-o: #17a673; --mk-p: #a9f5d3; --mk-e: #04604a; --mk-rim: #03110f; --mk-cast: #14a274; }
+:root[data-theme="pink"] .mk-p3 { --mk-k: #5a0838; --mk-w: #ffffff; --mk-c: #ff8fc8; --mk-o: #ff8a3d; --mk-p: #ffd0e6; --mk-e: #d0217c; --mk-rim: #3a0424; --mk-cast: #ff5fae; }
+:root.dark[data-theme="pink"] .mk-p3 { --mk-k: #3a0424; --mk-w: #fff0f7; --mk-c: #ff7cbc; --mk-o: #e8702a; --mk-p: #ffc2de; --mk-e: #8a1250; --mk-rim: #17020f; --mk-cast: #c42f7e; }
+.mk-p4 { --mk-k: #0d0b0a; --mk-w: #ffffff; --mk-c: #08c8f6; --mk-o: #fc5c04; --mk-p: #fc3eac; --mk-e: #ffe000; --mk-rim: #0d0b0a; --mk-rim2: #ffe000; --mk-rw: 0px; --mk-rw2: 13px; }
+.mk-p5 { --mk-k: #080808; --mk-w: #ffffff; --mk-c: #ffffff; --mk-o: #7a0006; --mk-p: #ffffff; --mk-e: #e20012; --mk-rim: #080808; --mk-rim2: #ffffff; --mk-rw: 6px; --mk-rw2: 16px; }
+.mk-p0 { --mk-k: #1f2937; --mk-w: #ffffff; --mk-c: color-mix(in srgb, var(--color-primary) 45%, #ffffff); --mk-o: color-mix(in srgb, var(--color-primary) 72%, #ffffff); --mk-p: color-mix(in srgb, var(--color-primary) 22%, #ffffff); --mk-e: var(--color-primary); --mk-rim: #1f2937; --mk-rw: 5px; }
+/* 一格色板，和草图一样摆在频道的纯色上：眼洞和底是一个颜色，看着就是挖空的，用不着描边 */
+.mk-plate { position: relative; display: grid; place-items: center; background: var(--mp-bg); } .mk-plate .mk { --mk-e: var(--mp-bg); --mk-cast: transparent; --mk-rim: transparent; --mk-rim2: transparent; }
+.mk-plate { --mp-bg: #0014c4; } :root.dark[data-ui-channel="p3"] .mk-plate { --mp-bg: #04604a; } :root[data-theme="pink"] .mk-plate { --mp-bg: #d0217c; } :root.dark[data-theme="pink"] .mk-plate { --mp-bg: #8a1250; } :root[data-ui-channel="p4"] .mk-plate { --mp-bg: #ffd800; } :root[data-ui-channel="p5"] .mk-plate { --mp-bg: #e20012; } :root[data-theme="custom"] .mk-plate { --mp-bg: var(--color-primary); }

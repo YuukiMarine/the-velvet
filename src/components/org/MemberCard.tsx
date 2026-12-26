@@ -113,7 +113,7 @@ export const MemberCardBack = ({ view, member, width }: { view: OrgView; member:
                     const top = one ? undefined : best(m);
                     return (
                       <li key={`${m.attribute}-${i}`}>
-                        <MaskArt id={m.attribute} look={skin} />
+                        <MaskArt id={m.mask ?? m.attribute} look={skin} />
                         <b>{m.name}</b>
                         <small>{names[m.attribute] ?? m.attribute} · Lv.{m.level}{top && !small && <em>{top.name} {copyText(SKILL_KIND[top.type] ?? top.type)} {top.power}</em>}</small>
                       </li>

@@ -69,4 +69,5 @@
 @keyframes sh5-fly { to { transform: translate(var(--fx, -96px, -70px)) rotate(var(--fr, -150deg)); } } @keyframes sh5-burst { from { transform: scale(.35); } 60% { transform: scale(1.05); } to { transform: scale(1.2); visibility: hidden; } }
 @keyframes sh4-tv { from { transform: scaleY(.04); } }
 @keyframes sh5-ey { from { transform: scale(1.3, .05); } }
+.sh-mask { position: absolute; right: 26px; top: calc(var(--y0) + 146px / var(--k)); width: 150px; height: 150px; animation: sh-mask .24s cubic-bezier(.2, 1.2, .4, 1) backwards; } [data-out] > .ch-b > .sh-mask { transform: translateX(200px); transition: transform .14s ease-in; } @keyframes sh-mask { from { opacity: 0; transform: translate(150px, -30px) rotate(26deg) scale(1.3); } }
 @keyframes sh-chip { from { transform: translateX(46px); opacity: 0; } }

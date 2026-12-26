@@ -13,7 +13,7 @@
  */
 import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion, type MotionStyle } from 'motion/react';
-import type { AttributeId, PersonaSkill, StatusEffect } from '@/types';
+import type { AttributeId, MaskId, PersonaSkill, StatusEffect } from '@/types';
 import type { BattleEngine, FoeHp } from '@/battle/engine';
 import type { IntentKind } from '@/battle/intents';
 import { AFFIX_POOL } from '@/battle/loot';
@@ -78,7 +78,7 @@ export interface BattleViewProps {
   hp: number;
   mask: { name: string; sub: ReactNode; note?: ReactNode; owner?: string; weak?: boolean; blaze?: boolean };
   /** 面具一格一格的小点 */
-  slots: Array<{ id: string; on: boolean; lent?: boolean }>;
+  slots: Array<{ id: string; on: boolean; lent?: boolean; /** 画哪张面具 */ mask?: MaskId }>;
   skills: BattleSkill[];
   noSkill: ReactNode;
   help: BattleHelp[];

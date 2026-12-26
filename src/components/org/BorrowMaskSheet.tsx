@@ -76,7 +76,7 @@ export function BorrowMaskSheet({ view, member, open, onClose, onFlash }: { view
           <>
             <div className={`ob-head cz-${skin} sk-${skin} ob-${skin}`} data-one={masks.length < 2 || undefined} style={{ touchAction: 'pan-y' }} {...flick}>
               <MaskHead whole={name} value={p.attribute} onPick={pick} flash={false} wornText={copyText('同调中')}
-                tabs={masks.map((m) => ({ id: m.attribute, attr: names[m.attribute] ?? m.attribute, name: m.name, level: m.level, tier: null, worn: same(m), hot: false }))} />
+                tabs={masks.map((m) => ({ id: m.attribute, mask: m.mask ?? m.attribute, attr: names[m.attribute] ?? m.attribute, name: m.name, level: m.level, tier: null, worn: same(m), hot: false }))} />
             </div>
             <p className="ob-facts"><MiniTag hot>本周还能带进 {left} 场</MiniTag><MiniTag>据点 Lv.{level.level} · 威力 ×{level.mult.toFixed(1)}</MiniTag><MiniTag>只在本周有效</MiniTag></p>
             <p className="og-rules">同调来的面具是逆影战场面具切换栏的第六格：每周能带进 {BORROW_BATTLES_PER_WEEK} 场战斗（一场里第一次戴着它出手才算一场，之后这一场随便用），伤害 = 威力 × 据点系数，万能属性（出招、挨打都不吃克制和弱点）；戴着它的时候，你自己面具的被动不生效。</p>

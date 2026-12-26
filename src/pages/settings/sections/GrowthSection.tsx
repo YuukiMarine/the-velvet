@@ -7,7 +7,11 @@ import { useAppStore, toLocalDateKey, settingsAfterPendingEdits } from '@/store'
 import { db } from '@/db';
 import { LEVEL_PRESETS } from '@/constants';
 import { resolveLevelDifficulty } from '@/utils/levelDifficulty';
-import type { AttributeLevelTitles, LevelDifficulty } from '@/types';
+import type { AttributeId, AttributeLevelTitles, LevelDifficulty } from '@/types';
+import { maskOf } from '@/constants/masks';
+import { MaskArt } from '@/components/battle/codex/MaskArt';
+import { MaskPicker } from '@/components/battle/codex/MaskPicker';
+import { useUiChannel } from '@/ui/useUiChannel';
 import { generateAttributeLevelTitles, normalizeAttributeLevelTitles, patchAttributeLevelTitle, titleShown } from '@/utils/attributeLevelTitles';
 import { generatePresetNameMatches, type PresetNameMatchResult } from '@/utils/presetNameMatcher';
 import { LevelTitleSheet, PresetNameSheet } from '@/components/settings/AiNameSheets';
@@ -129,13 +133,16 @@ const usePresetNames = () => {
 };
 
 export const AttributeNamesCard = ({ index }: { index?: number }) => {
-  const { settings, updateSettings } = useSettings(), ai = usePresetNames();
+  const { settings, updateSettings } = useSettings(), ai = usePresetNames(), channel = useUiChannel();
+  /** 正在给哪一项换面具；收下去的时候还要看得见是谁 */
+  const [mask, setMask] = useState<{ id: AttributeId; open: boolean }>({ id: 'knowledge', open: false });
   return (
     <Card title="属性名称" index={index}>
       <Row id="attributeNames">
         <div className="cg-attrs">
           {ATTRIBUTE_META.map((meta, i) => (
-            <AttributeNameField key={meta.id} id={meta.id} color={meta.color} defaultLabel={meta.defaultLabel} value={settings.attributeNames[meta.id]} index={i} onCommit={(v) => updateSettings({ attributeNames: { ...settings.attributeNames, [meta.id]: v } })} />
+            <AttributeNameField key={meta.id} id={meta.id} color={meta.color} defaultLabel={meta.defaultLabel} value={settings.attributeNames[meta.id]} index={i} onCommit={(v) => updateSettings({ attributeNames: { ...settings.attributeNames, [meta.id]: v } })}
+              side={<button type="button" className="cg-mask mk-plate" aria-label={`${settings.attributeNames[meta.id] || meta.defaultLabel}：换个面具`} onClick={(e) => { e.preventDefault(); setMask({ id: meta.id, open: true }); }}><MaskArt id={maskOf(settings.attributeMasks, meta.id)} look={channel === 'neutral' ? 'p0' : channel} roomy /></button>} />
           ))}
         </div>
       </Row>
@@ -146,6 +153,7 @@ export const AttributeNamesCard = ({ index }: { index?: number }) => {
           {ai.message && <Note>{ai.message}</Note>}
         </div>
       </Row>
+      <MaskPicker attr={mask.id} open={mask.open} onClose={() => setMask((m) => ({ ...m, open: false }))} />
       <PresetNameSheet {...ai.sheet} />
     </Card>
   );

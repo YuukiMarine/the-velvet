@@ -28,7 +28,9 @@ import { ATTRIBUTE_IDS } from '@/utils/attributeLevelTitles';
 import { useBoldness } from '@/utils/boldness';
 import { playSound } from '@/utils/feedback';
 import { useFlick } from '@/utils/useFlick';
+import { maskOf } from '@/constants/masks';
 import { Cut5, MaskHead, Pips } from './codex/MaskHead';
+import { MaskPicker } from './codex/MaskPicker';
 import '@/components/awards/awards.css';
 import '@/components/awards/skills.css';
 import './codex/codex.css';
@@ -70,6 +72,7 @@ export function PersonaCodex({ attrIdx, onSelectAttr }: { attrIdx: number; onSel
   useEffect(() => () => window.clearTimeout(timer.current), []);
   // 觉醒：练满的是哪一级的技能、烧哪颗迷思、改什么名
   const [awaken, setAwaken] = useState<{ open: boolean; level: number; stone: string; name: string; error: string }>({ open: false, level: 0, stone: '', name: '', error: '' });
+  const [looking, setLooking] = useState(false);
   const pickAt = (i: number) => { if (i === attrIdx || i < 0 || i >= ATTRIBUTE_IDS.length) return; playSound('/ui-menu.mp3', 0.4); onSelectAttr(i); };
   const flick = useFlick((way) => pickAt(attrIdx + way));
   if (!persona) return null;
@@ -129,8 +132,8 @@ export function PersonaCodex({ attrIdx, onSelectAttr }: { attrIdx: number; onSel
   return (
     <div {...boardProps(channel, channel === 'neutral' ? 'sk cz vf-page sk-p0 cz-p0' : `sk cz vf-page sk-${channel} cz-${channel}`)} data-still={bold ? undefined : ''} {...flick}>
       <MaskHead
-        key={channel} whole={persona.name} value={attr} flash={justOn === attr} onPick={(a) => pickAt(ATTRIBUTE_IDS.indexOf(a))}
-        tabs={ATTRIBUTE_IDS.map(a => ({ id: a, attr: settings.attributeNames[a], name: nameOf(a), level: levelOf(a), tier: maskBondTier(battlesOf(a)), worn: persona.equippedMaskAttribute === a, hot: blazing.includes(a) }))}
+        key={channel} whole={persona.name} value={attr} flash={justOn === attr} onPick={(a) => pickAt(ATTRIBUTE_IDS.indexOf(a))} onMask={() => setLooking(true)}
+        tabs={ATTRIBUTE_IDS.map(a => ({ id: a, mask: maskOf(settings.attributeMasks, a), attr: settings.attributeNames[a], name: nameOf(a), level: levelOf(a), tier: maskBondTier(battlesOf(a)), worn: persona.equippedMaskAttribute === a, hot: blazing.includes(a) }))}
       />
       <div key={attr} className="cz-body">
         <section className="cz-info">
@@ -142,7 +145,10 @@ export function PersonaCodex({ attrIdx, onSelectAttr }: { attrIdx: number; onSel
             <p><b>羁绊 {TIER[tier]}</b><Pips n={tier} />{tier > 0 && <span>伤害 +{Math.round(tier * MASK_BOND_ADD_PER_TIER * 100)}%</span>}<small>出战 <b>{battles}</b>{next != null && <>/{next}</>} 场</small></p>
             <i aria-hidden className="cz-bar" style={{ '--p': next == null ? 1 : battles / next } as CSSProperties} />
           </div>
-          {worn ? <AltButton className="w-full" onClick={toggleMask}>卸下面具</AltButton> : <button type="button" className="w-full rounded-xl bg-primary py-3 font-bold text-white" onClick={toggleMask}>佩戴面具</button>}
+          <div className="cz-keys">
+            {worn ? <AltButton onClick={toggleMask}>卸下面具</AltButton> : <button type="button" className="rounded-xl bg-primary py-3 font-bold text-white" onClick={toggleMask}>佩戴面具</button>}
+            <AltButton onClick={() => setLooking(true)}>换个样子</AltButton>
+          </div>
         </section>
         <section className="cz-skills">
           <h3 className="cz-cap">{channel === 'p5' ? <Cut5 text={t('skill.word')[0] + t('skill.word').slice(1).toLowerCase()} size={31} w={116} /> : <i aria-hidden>{t('skill.word')}</i>}<b>技能 · 熟练度</b><small>使用即涨 · 满星伤害/效果 +15%</small></h3>
@@ -151,6 +157,7 @@ export function PersonaCodex({ attrIdx, onSelectAttr }: { attrIdx: number; onSel
       </div>
 
       {/* 觉醒：满星技 + 一颗迷思 → 词条永久烧进去、星级清零、改个名（留空 = 原名·觉醒） */}
+      <MaskPicker attr={attr} open={looking} onClose={() => setLooking(false)} />
       <SheetModal
         isOpen={awaken.open && !!target} onClose={() => patch({ open: false })} title="技能觉醒" ghost="AWAKEN"
         footer={<SheetActions ok="觉醒" onOk={() => void doAwaken()} disabled={!awaken.stone} cancel="再想想" onCancel={() => patch({ open: false })} />}

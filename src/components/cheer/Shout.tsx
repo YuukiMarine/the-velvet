@@ -23,6 +23,8 @@ import { useBoardScale } from './Cheer';
 import { fitPx } from './fit';
 import { Hot } from './p4';
 import { Dots, Tiles } from './p5';
+import { MaskArt } from '@/components/battle/codex/MaskArt';
+import type { MaskId } from '@/types';
 import './cheer.css';
 import './finish.css';
 import './shout.css';
@@ -152,5 +154,5 @@ export const EyeCut = ({ name, note, line }: { name: string; note: string; line?
   );
 };
 
-/** 换面具的轻量提示：第二次起只出一条小牌子 */
-export const MaskChip = ({ children }: { children: ReactNode }) => <Stage>{(skin) => <p className={`sh-chip sh-${skin}`}>{children}</p>}</Stage>;
+/** 换面具的轻量提示：第二次起只出一条小牌子，牌子上头甩出这项属性戴的那张面具 */
+export const MaskChip = ({ mask, children }: { mask?: MaskId; children: ReactNode }) => <Stage>{(skin) => <>{mask && <MaskArt id={mask} look={skin === 'neutral' ? 'p0' : skin} roomy className={`sh-mask sh-${skin}`} />}<p className={`sh-chip sh-${skin}`}>{children}</p></>}</Stage>;

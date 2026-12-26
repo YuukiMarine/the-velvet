@@ -497,9 +497,14 @@ export interface NotifSlot {
   contents: NotifContentType[];
 }
 
+/** 面具的样子：五项属性各有一张自己的，另外十三张哪一项都能戴（constants/masks.ts） */
+export type MaskId = AttributeId | 'raven' | 'flame' | 'moon' | 'horizon' | 'gauge' | 'skull' | 'petal' | 'checker' | 'rabbit' | 'melt' | 'wing' | 'fox' | 'harlequin';
+
 export interface Settings {
   id?: string;
   attributeNames: AttributeNames;
+  /** 每项属性戴哪张面具（12-26）；没挑过就是它自己那张 */
+  attributeMasks?: Partial<Record<AttributeId, MaskId>>;
   levelThresholds: number[];
   /** 名片状态（v2.7.0.6 第 6 项）：预设 id + 设定时刻；过了 24 小时按没有算 */
   profileStatus?: ProfileStatus;
@@ -2704,6 +2709,8 @@ export interface OrgPersonaSnapshot {
   /** 面具名（该属性的人格面具名；没有就是人格名） */
   name: string;
   attribute: AttributeId;
+  /** 本人给这项属性挑的面具；没挑过（或老版本推的）就没有，画它自己那张 */
+  mask?: MaskId;
   /** 该属性的等级 */
   level: number;
   skills: Array<{ name: string; type: PersonaSkill['type']; power: number; level: number }>;

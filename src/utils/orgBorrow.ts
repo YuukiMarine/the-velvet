@@ -4,6 +4,7 @@
  * 伤害 = 快照威力 × 据点系数，不吃属性克制、弱点和自己面具的被动；SP 按技能等级的标准消耗扣。
  * 不碰 store，无头脚本里可以直接验。
  */
+import { isMask } from '@/constants/masks';
 import { weekKeyOf } from '@/battle/tower';
 import type { AttributeId, BattleState, BorrowedMask, OrgPersonaSnapshot, PersonaSkill } from '@/types';
 
@@ -38,7 +39,7 @@ export function sanitizePersona(v: unknown): OrgPersonaSnapshot | null {
       power: clampInt(x.power, BORROW_POWER_MIN, BORROW_POWER_MAX, BORROW_POWER_MIN),
       level: clampInt(x.level, 1, 5, 1),
     }));
-  return { name, attribute, level: clampInt(o.level, 1, 99, 1), skills };
+  return { name, attribute, ...(isMask(o.mask) && o.mask !== attribute ? { mask: o.mask } : {}), level: clampInt(o.level, 1, 99, 1), skills };
 }
 
 /** 借来技能的 SP：按技能等级的标准消耗（不吃任何减耗） */

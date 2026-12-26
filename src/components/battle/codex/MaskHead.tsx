@@ -11,16 +11,16 @@ import { BandName, Digits, Short } from '@/components/awards/SkillHead';
 import { fitPx, narrow } from '@/components/cheer/fit';
 import { P5AttrGlyph } from '@/components/p5r/kit';
 import { copyText, t } from '@/i18n/core';
-import type { AttributeId } from '@/types';
+import type { AttributeId, MaskId } from '@/types';
 import { Mark } from '@/ui/Mark';
 import { useUiChannel } from '@/ui/useUiChannel';
-import { MaskArt } from './MaskArt';
+import { MaskArt, type MaskLook } from './MaskArt';
 import '@/components/awards/awards.css';
 import '@/components/awards/skills.css';
 import './codex.css';
 
-export interface MaskTab { id: AttributeId; /** 属性叫什么 */ attr: string; /** 这张面具的人格叫什么 */ name: string; level: number; /** 羁绊到第几档；别人的面具没有这一栏，给 null */ tier: number | null; worn: boolean; /** 今晚燃起 */ hot: boolean }
-export interface MaskHeadProps { /** 整副人格的名字 */ whole: string; tabs: MaskTab[]; value: AttributeId; onPick: (id: AttributeId) => void; /** 刚戴上的那一下 */ flash: boolean; /** 戴着的那张写什么（同调来的写「同调中」） */ wornText?: string }
+export interface MaskTab { id: AttributeId; /** 戴的是哪张面具 */ mask: MaskId; /** 属性叫什么 */ attr: string; /** 这张面具的人格叫什么 */ name: string; level: number; /** 羁绊到第几档；别人的面具没有这一栏，给 null */ tier: number | null; worn: boolean; /** 今晚燃起 */ hot: boolean }
+export interface MaskHeadProps { /** 整副人格的名字 */ whole: string; tabs: MaskTab[]; value: AttributeId; onPick: (id: AttributeId) => void; /** 刚戴上的那一下 */ flash: boolean; /** 戴着的那张写什么（同调来的写「同调中」） */ wornText?: string; /** 点那张大面具 = 换个样子；别人的面具换不了，不给 */ onMask?: () => void }
 
 export const Pips = ({ n }: { n: number | null }) => n === null ? null : <span aria-hidden className="cz-pips">{[0, 1, 2].map((k) => <i key={k} data-on={k < n || undefined} />)}</span>;
 const spoken = (m: MaskTab) => [m.attr, m.name, `Lv.${m.level}`, m.tier !== null && `${copyText('羁绊')} ${m.tier}/3`, m.worn && copyText('佩戴中'), m.hot && copyText('今晚燃起')].filter(Boolean).join('，');
@@ -35,6 +35,10 @@ const Tabs = ({ size, label = false, ...p }: MaskHeadProps & { size: number; lab
     ))}
   </div>
 );
+/** 正中那张大面具。自己的点一下能换样子 */
+const Big = ({ p, look }: { p: MaskHeadProps & { cur: MaskTab }; look: MaskLook }) => (p.onMask
+  ? <button type="button" key={p.cur.id + p.cur.mask} className="cz-mask cz-mkey" aria-label="换个样子" onClick={p.onMask}><MaskArt id={p.cur.mask} look={look} /></button>
+  : <MaskArt key={p.cur.id + p.cur.mask} id={p.cur.mask} look={look} className="cz-mask" />);
 const On = ({ show }: { show: boolean }) => <p role="status" className="cz-on">{show && <b>Persona 已佩戴</b>}</p>;
 
 const P3 = (p: MaskHeadProps & { cur: MaskTab }) => (
@@ -48,7 +52,7 @@ const P3 = (p: MaskHeadProps & { cur: MaskTab }) => (
       </div>
       <p aria-hidden className="aw3-word" style={{ fontSize: narrow(fitPx(t('battle.persona'), 366, 78, 0.62)) }}>{t('battle.persona')}</p>
     </div>
-    <MaskArt key={p.cur.id} id={p.cur.id} look="p3" className="cz-mask" />
+    <Big p={p} look="p3" />
     <div className="cz3-tabs"><Tabs {...p} size={21} /></div>
     {p.cur.worn && !p.wornText && <p className="cz-tag3">{t('battle.equip')}</p>}
     <On show={p.flash} />
@@ -73,7 +77,7 @@ const P4 = (p: MaskHeadProps & { cur: MaskTab }) => {
           <text className="sk4-lv" x="146" y="110">LV</text>
           <text key={p.cur.id} className="sk4-num" x="256" y="115" textAnchor="end" fontSize={p.cur.level > 9 ? 62 : 80}>{p.cur.level}</text>
         </svg>
-        <MaskArt key={p.cur.id} id={p.cur.id} look="p4" className="cz-mask" />
+        <Big p={p} look="p4" />
         <div className="cz4-tx"><b style={{ fontSize: fitPx(p.cur.attr, 74, 16) }}>{p.cur.attr}</b><p style={{ fontSize: fitPx(p.cur.name, 176, 25) }}>{p.cur.name}</p></div>
         <svg aria-hidden className="cz4-scan" viewBox="0 0 358 206" preserveAspectRatio="none"><rect width="358" height="206" fill={`url(#l${id})`} /><path d="M0 84V0h358v22Q146 14 0 84Z" fill="#fff" opacity=".12" /></svg>
         {p.cur.worn && <p className="cz4-worn"><Mark name="mask" size={14} />{p.wornText ?? '佩戴中'}</p>}
@@ -105,7 +109,7 @@ const P5 = (p: MaskHeadProps & { cur: MaskTab }) => (
         </button>
       ))}
     </div>
-    <MaskArt key={p.cur.id} id={p.cur.id} look="p5" className="cz-mask" />
+    <Big p={p} look="p5" />
     <On show={p.flash} />
   </div>
 );
@@ -113,7 +117,7 @@ const P5 = (p: MaskHeadProps & { cur: MaskTab }) => (
 const P0 = (p: MaskHeadProps & { cur: MaskTab }) => (
   <div className="sk0 cz0" data-worn={p.cur.worn || undefined}>
     <Tabs {...p} size={20} label />
-    <div className="cz0-hd"><MaskArt key={p.cur.id} id={p.cur.id} look="p0" className="cz-mask" /><div><small>{p.whole}</small><b style={{ fontSize: fitPx(p.cur.name, 190, 24) }}>{p.cur.name}</b><p>{p.cur.attr} {t('skill.lv')} <b>{p.cur.level}</b>{p.cur.worn && <span>{p.wornText ?? '佩戴中'}</span>}</p></div></div>
+    <div className="cz0-hd"><Big p={p} look="p0" /><div><small>{p.whole}</small><b style={{ fontSize: fitPx(p.cur.name, 190, 24) }}>{p.cur.name}</b><p>{p.cur.attr} {t('skill.lv')} <b>{p.cur.level}</b>{p.cur.worn && <span>{p.wornText ?? '佩戴中'}</span>}</p></div></div>
     <On show={p.flash} />
   </div>
 );

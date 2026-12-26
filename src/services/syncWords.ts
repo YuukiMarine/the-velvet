@@ -5,6 +5,7 @@
  * 说得出口的改动才记进去：没有名字的字段（自动维护的标记、缓存）直接用新的，不拿来烦人。
  */
 import { copyText } from '@/i18n/core';
+import { MASKS } from '@/constants/masks';
 import { agoText as ago } from '@/utils/ago';
 import { commas } from '@/utils/health';
 import { toTime } from './syncMerge';
@@ -150,6 +151,7 @@ const WORDS: Record<string, Record<string, Say>> = {
   navigatorMemos: { text: say(26) },
   settings: {
     'attributeNames.*': (r, _w, k) => cut(r[k]) || '空着',
+    'attributeMasks.*': (r, _w, k) => copyText(MASKS.find(m => m.id === (r[k] ?? k))?.name ?? ''),
     curve: r => (r.levelDifficulty === 'hard' ? '困难' : r.levelDifficulty === 'easy' ? '简单' : Array.isArray(r.levelThresholds) ? `${r.levelThresholds.length} 级` : ''),
     customThemeColor: r => text(r.customThemeColor),
     darkMode: r => onOff(r.darkMode), notificationsEnabled: r => onOff(r.notificationsEnabled), countercurrent: r => onOff(r.countercurrentEnabled),
@@ -182,6 +184,7 @@ export function partText(table: string, u: string, value: Row, w: SyncWordCtx): 
 /** 设置 / 档案里这处改动叫什么（属性名带上是哪一项） @copy */
 export function partTitle(table: string, u: string, w: SyncWordCtx): string {
   if (u.startsWith('attributeNames.')) return `属性名 · ${w.attr(u.slice('attributeNames.'.length))}`;
+  if (u.startsWith('attributeMasks.')) return `面具 · ${w.attr(u.slice('attributeMasks.'.length))}`;
   return TITLES[`${table}.${u}`] ?? tableLabel(table);
 }
 /** 值不值得留着让人换回来：说得出口，而且两边说出来不一样 */

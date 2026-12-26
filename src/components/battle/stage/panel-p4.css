@@ -8,7 +8,7 @@
 @media (max-height: 480px) and (min-width: 600px) { .bp4-bed { left: -40px; clip-path: polygon(76px 21px, 100% 0, 100% 100%, 24px 100%); } .bp4-bed > * { margin-left: 40px; } }
 /* 面具的剪影：一色平涂，眼孔和描线透出底色 */
 .bp4-sil { position: absolute; left: -46px; bottom: -40px; width: 250px; height: 250px; transform: rotate(-12deg); animation: bp4-sil .34s .06s cubic-bezier(.16, 1, .3, 1) backwards; }
-.bp4-sil :is(.mk-f, .mk-back, .mk-h) { fill: var(--bt-panel-ghost); } .bp4-sil .mk-e { fill: var(--bt-panel); } .bp4-sil .mk-l { fill: none; stroke: var(--bt-panel); stroke-width: 3; } .bp4-sil :is(.mk-cast, .mk-rim, .mk-rim2, .mk-s, .mk-tone, .mk-w) { display: none; }
+.bp4-sil { --mk-k: var(--bt-panel-ghost); --mk-w: var(--bt-panel-ghost); --mk-c: var(--bt-panel-ghost); --mk-o: var(--bt-panel-ghost); --mk-p: var(--bt-panel-ghost); --mk-e: var(--bt-panel); } .bp4-sil :is(.mk-cast, .mk-rim, .mk-rim2) { display: none; } .bp4-sil .mk-w { fill: var(--bt-panel); opacity: .55; }
 
 .bp4-strip { position: relative; display: flex; align-items: center; min-height: 54px; margin: 0 2px 0 -20px; padding: 3px 4px 5px 20px; border-radius: 0 8px 8px 0; background: var(--bt-strip); color: #ffffff; animation: bp4-strip .2s cubic-bezier(.16, 1, .3, 1) backwards; }
 /* 两头的四角星花纹：一排排圆之间漏出来的底 */

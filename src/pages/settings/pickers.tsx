@@ -1,6 +1,6 @@
 /** 设置页专用的几个小件：主题色块、开屏动画、属性名、等级称号 */
 import { useEffect, useRef, useState } from 'react';
-import type { ChangeEvent, CompositionEvent, CSSProperties } from 'react';
+import type { ChangeEvent, CompositionEvent, CSSProperties, ReactNode } from 'react';
 import { Mark } from '@/ui/Mark';
 import type { MarkName } from '@/ui/Mark';
 import { useUiChannel } from '@/ui/useUiChannel';
@@ -51,13 +51,14 @@ const useImeDraft = (value: string, onCommit: (v: string) => void, live: boolean
 };
 
 /** 属性名卡（用户口径「华丽、醒目、有动效，信息不减」）：属性色的徽章和左缘、右下斜置的英文水印；改哪张哪张换成光标的样子，按 index 逐张滑入 */
-export const AttributeNameField = ({ id, color, defaultLabel, value, onCommit, index }: { id: AttributeId; color: string; defaultLabel: string; value: string; onCommit: (v: string) => void; index: number }) => (
-  <label className="cg-attr" style={{ '--hue': color, '--i': index } as CSSProperties}>
+export const AttributeNameField = ({ id, color, defaultLabel, value, onCommit, index, side }: { id: AttributeId; color: string; defaultLabel: string; value: string; onCommit: (v: string) => void; index: number; /** 右边那一格：这项属性戴的面具 */ side?: ReactNode }) => (
+  <label className="cg-attr" data-side={side ? '' : undefined} style={{ '--hue': color, '--i': index } as CSSProperties}>
     <i aria-hidden className="cg-bg" />
     <i aria-hidden className="cg-attr-w">0{index + 1}</i>
     <span aria-hidden className="cg-attr-i"><P5AttrGlyph id={id} size={24} color="currentColor" /></span>
-    <span className="cg-attr-t"><em>{id}</em><small>默认「{defaultLabel}」</small></span>
+    <span className="cg-attr-t"><em>{id}</em>{(!side || value !== defaultLabel) && <small>默认「{defaultLabel}」</small>}</span>
     <Input type="text" {...useImeDraft(value, onCommit, true)} placeholder={defaultLabel} aria-label={`${defaultLabel}的名称`} />
+    {side}
   </label>
 );
 

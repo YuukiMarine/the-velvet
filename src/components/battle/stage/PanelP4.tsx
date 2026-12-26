@@ -7,15 +7,12 @@
  */
 import type { CSSProperties } from 'react';
 import { motion } from 'motion/react';
-import type { AttributeId } from '@/types';
 import { fitPx, wordEm } from '@/components/cheer/fit';
 import { useT } from '@/i18n/core';
 import { MaskArt } from '../codex/MaskArt';
 import { SkillGlyph } from '../warKit';
 import type { BattleHelp, BattlePanel, BattleSkill, BattleViewProps } from './BattleView';
 import './panel-p4.css';
-
-const FACES: ReadonlySet<string> = new Set<AttributeId>(['knowledge', 'guts', 'dexterity', 'kindness', 'charm']);
 
 interface PanelP4Props extends Pick<BattleViewProps, 'mask' | 'slots' | 'skills' | 'help' | 'noSkill' | 'onMask'> {
   kind: Exclude<BattlePanel, 'command'>;
@@ -56,13 +53,13 @@ const HelpRow = ({ h, i, off }: { h: BattleHelp; i: number; off: boolean }) => {
 };
 
 export const PanelP4 = ({ kind, word, mask, slots, skills, help, noSkill, off, onBack, onMask }: PanelP4Props) => {
-  const t = useT(), face = slots.find(s => s.on)?.id ?? '', size = { fontSize: fitPx(word, 372, 86, 0.66) };
+  const t = useT(), face = slots.find(s => s.on)?.mask, size = { fontSize: fitPx(word, 372, 86, 0.66) };
   return (
     <div className="bt-panel bp4" data-kind={kind}>
       <p aria-hidden className="bp4-word" style={size}>{word}</p>
       <div aria-hidden className="bp4-bed">
         <p className="bp4-word" style={size}>{word}</p>
-        {kind === 'persona' && FACES.has(face) && <MaskArt key={face} id={face as AttributeId} look="p4" className="bp4-sil" />}
+        {kind === 'persona' && face && <MaskArt key={face} id={face} look="p4" className="bp4-sil" />}
       </div>
       <div className="bp4-strip">
         <button type="button" className="bt-back" aria-label="回到指令" onClick={onBack}><svg aria-hidden viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4.500 9H14a5.500 5.500 0 0 1 0 11h-4" /></svg></button>
