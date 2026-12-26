@@ -7,17 +7,9 @@
  */
 import { CSSProperties } from 'react';
 
-/** 区层色温（⑩）：等级 → 主色/辅色/背景端色 */
-export const STRATUM_PALETTE: Record<number, { accent: string; accentRgb: string; deep: string; mist: string }> = {
-  1: { accent: '#9fc0ff', accentRgb: '159,192,255', deep: '#0a1030', mist: 'rgba(159,192,255,0.08)' },
-  2: { accent: 'var(--p3r-cyan, #35d1e8)', accentRgb: '53,209,232', deep: '#071426', mist: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.08)' },
-  3: { accent: '#7d8cff', accentRgb: '125,140,255', deep: '#0c0b2e', mist: 'rgba(125,140,255,0.09)' },
-  4: { accent: '#b06cff', accentRgb: '176,108,255', deep: '#150a30', mist: 'rgba(176,108,255,0.09)' },
-  5: { accent: '#ff5c7a', accentRgb: '255,92,122', deep: '#1c0716', mist: 'rgba(255,92,122,0.08)' },
-};
-export const paletteFor = (level: number) => STRATUM_PALETTE[Math.min(5, Math.max(1, level))];
-/** 批5 深渊回廊专属色温：暗金——月光在这里是往上坠的 */
-export const ABYSS_PALETTE = { accent: '#e8b64c', accentRgb: '232,182,76', deep: '#171003', mist: 'rgba(232,182,76,0.08)' };
+/** 区层色温（⑩）：每一层的月亮（灯光）外面那圈光晕是什么颜色；深渊回廊是暗金——月光在这里是往上坠的 */
+const TONES = ['#9fc0ff', 'var(--p3r-cyan, #35d1e8)', '#7d8cff', '#b06cff', '#ff5c7a'];
+export const towerTone = (level: number, abyss: boolean): string => (abyss ? '#e8b64c' : TONES[Math.min(5, Math.max(1, level)) - 1]);
 
 // ── 噪点/半调纹理层（⑪）：去"数码平涂"味 ────────────────────
 export function NoiseLayer({ opacity = 0.05 }: { opacity?: number }) {

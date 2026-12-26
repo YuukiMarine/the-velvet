@@ -213,7 +213,7 @@ export const DanmakuLayer = ({
               animate={{ opacity: 1, scale: 1, y: 0, x: '-50%' }}
               exit={{ opacity: 0, scale: 0.9, x: '-50%' }}
               transition={{ duration: 0.14 }}
-              className="absolute flex items-center gap-1.5 rounded-full bg-black/85 py-2 pl-2.5 pr-3.5 text-[12px] font-bold text-white shadow-lg backdrop-blur-sm"
+              className="absolute flex items-center gap-1.5 rounded-full bg-black/85 py-2 pl-2.5 pr-3.5 text-[12px] font-bold text-white shadow-lg"
               style={{ left: hold.x, top: hold.y - 46 }}
               onClick={confirm}
             >

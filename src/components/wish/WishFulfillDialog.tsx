@@ -75,7 +75,7 @@ export function WishFulfillDialog({ wish, onClose }: { wish: Wish | null; onClos
       position="center"
       title="愿望已实现"
       ghost="WISH"
-      backdropBlur
+      deepVeil
       busy={busy}
       footer={result ? (
         <SheetActions ok={<span>记录这一刻</span>} onOk={onClose} />

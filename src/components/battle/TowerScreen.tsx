@@ -9,7 +9,7 @@
  * 战斗（Shadow / 强敌 / 心魔）通过 onRequestBattle 委托给 BattleArena（BattleModal 叠于本屏之上，盖着时动画定格）。
  * 配色：底色是区层色温（深渊暗金），强调色跟频道（towerKit）。
  */
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import { CrossIcon } from '@/components/icons';
@@ -34,10 +34,11 @@ import { TowerEventModal, TowerEchoModal, TowerQuizModal, type TowerQuiz } from 
 import { abyssRuleById, abyssRuleLabel, abyssWeeklyWeakAttribute } from '@/battle/abyssRules';
 import { weekKeyOf } from '@/battle/tower';
 import { memoryEchoCandidates, memoryEchoText, pickMemoryEcho } from '@/utils/towerMemory';
-import { IconTower, IconEvilEye, NoiseLayer, paletteFor, ABYSS_PALETTE, NodeGlyph } from '@/components/battle/warKit';
+import { IconTower, IconEvilEye, towerTone, NodeGlyph } from '@/components/battle/warKit';
 import { P5AttrGlyph } from '@/components/p5r/kit';
 import { RouteMap, TowerScoutCard, TOWER_LEGEND, TOWER_NODE, bossHpPct, echoHealPctOf } from '@/components/battle/RouteMap';
-import { TOWER_SKINS, TW_HP, TW_SP, TowerBar, TowerChip, TowerDeco, twShape, type TowerSkin } from '@/components/battle/towerKit';
+import { TOWER_SKINS, TW_HP, TW_SP, TowerBar, TowerChip, twShape, type TowerSkin } from '@/components/battle/towerKit';
+import { TowerBackdrop } from '@/components/battle/TowerBackdrop';
 import { copyText } from '@/i18n/core';
 import { recordTextOf } from '@/utils/recordText';
 
@@ -110,7 +111,6 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
   const buffs = ts?.buffs ?? [];
   const climbed = ts && ts.dateKey === toLocalDateKey() ? ts.floorsClimbed : 0;
   const curFloor = stratum.nodes.find(n => n.id === stratum.currentNodeId)?.floor ?? 0;
-  const pal = stratum.abyssRing ? ABYSS_PALETTE : paletteFor(stratum.level); // ⑩ 区层色温（批5：深渊暗金）
   const skin = TOWER_SKINS[channel];
   // 批4：弹药匣（今日记录 → 属性加算）与勤勉的光辉
   const attrNames = useAppStore.getState().settings.attributeNames as Record<AttributeId, string>;
@@ -291,22 +291,21 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
   };
   const weakHiddenRing = !!stratum.abyssRing && stratum.abyssRuleId === 'eclipse';
   const panelSkin = skin.ch === 'p4'
-    ? { background: 'rgba(12,10,6,0.86)', borderRadius: 14, boxShadow: `0 0 0 2px ${skin.accent}, 4px 4px 0 0 rgba(0,0,0,0.6)` }
+    ? { background: 'rgba(var(--tw-ink), .86)', borderRadius: 14, boxShadow: `0 0 0 2px ${skin.accent}, 4px 4px 0 0 rgba(0,0,0,0.6)` }
     : skin.ch === 'p5'
       ? { background: 'rgba(0,0,0,0.88)', clipPath: skin.shape(31, 4), boxShadow: 'inset 0 0 0 2px rgba(248,248,246,0.85)' }
       : skin.ch === 'p3'
-        ? { background: 'rgba(6,16,40,0.78)', clipPath: skin.shape(0, 12), boxShadow: `inset 0 0 0 1px rgba(${skin.accentRgb},0.35)` }
-        : { background: 'rgba(16,10,36,0.78)', borderRadius: 16, boxShadow: `inset 0 0 0 1px rgba(${skin.accentRgb},0.3)` };
+        ? { background: 'rgba(var(--tw-ink), .8)', clipPath: skin.shape(0, 12), boxShadow: `inset 0 0 0 1px rgba(${skin.accentRgb},0.35)` }
+        : { background: 'rgba(var(--tw-ink), .8)', borderRadius: 16, boxShadow: `inset 0 0 0 1px rgba(${skin.accentRgb},0.3)` };
 
   return createPortal(
     <motion.div
       ref={ref} role="dialog" aria-modal="true" aria-label={`影时间高塔 · ${stratum.name}`}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      className={`fixed inset-0 ${zClass.trial} flex flex-col overflow-hidden text-white outline-none ${bold ? '' : 'tw-still'} ${covered ? 'tw-paused' : ''}`}
-      style={{ background: `linear-gradient(180deg, ${pal.deep} 0%, #0a1030 46%, #060a22 100%)` }}
+      className={`tw-root fixed inset-0 ${zClass.trial} flex flex-col overflow-hidden text-white outline-none ${bold ? '' : 'tw-still'} ${covered ? 'tw-paused' : ''}`}
+      data-ch={skin.ch} data-abyss={stratum.abyssRing ? '' : undefined} style={skin.ch === 'p4' || skin.ch === 'p5' ? undefined : { '--tw-tone': towerTone(stratum.level, !!stratum.abyssRing) } as CSSProperties}
     >
-      <TowerDeco skin={skin} />
-      <NoiseLayer opacity={0.05} />
+      <TowerBackdrop channel={skin.ch} />
       {/* 上浮的光点 */}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
         {Array.from({ length: 14 }, (_, i) => (
@@ -315,7 +314,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
       </div>
 
       {/* ── 顶部状态 ── */}
-      <div className="relative z-20 flex-shrink-0 px-3 pb-2" style={{ paddingTop: 'calc(10px + var(--app-safe-top))' }}>
+      <div className="tw-hud relative z-20 flex-shrink-0 px-3 pb-2" style={{ paddingTop: 'calc(10px + var(--app-safe-top))' }}>
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -415,7 +414,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
       <RouteMap stratum={stratum} shadow={shadow} skin={skin} reachable={reachable} selected={selNode?.id ?? null} interactive={interactive} still={!bold} onPick={pick} />
 
       {/* ── 图例 ── */}
-      <div className="relative z-20 flex flex-shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 px-3 py-1.5" style={{ background: 'linear-gradient(0deg, rgba(5,8,26,0.9), rgba(5,8,26,0))' }} aria-label="图例">
+      <div className="tw-legend relative z-20 flex flex-shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 px-3 py-1.5" aria-label="图例">
         {TOWER_LEGEND.map(t => (
           <span key={t} className="flex items-center gap-1 text-[10px] font-bold text-white/60">
             <span style={{ color: TOWER_NODE[t].color }}><NodeGlyph type={t} size={12} /></span>{TOWER_NODE[t].label}
@@ -424,7 +423,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
       </div>
 
       {/* ── 底部：选择前路 / 侦察卡 ── */}
-      <div className="relative z-30 flex-shrink-0 px-3" style={{ paddingBottom: 'calc(12px + var(--app-safe-bottom))' }}>
+      <div className="tw-dock relative z-30 flex-shrink-0 px-3" style={{ paddingBottom: 'calc(12px + var(--app-safe-bottom))' }}>
         <AnimatePresence mode="wait" initial={false}>
           {selNode ? (
             <TowerScoutCard
@@ -461,7 +460,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
                         onClick={() => pick(n)}
                         aria-label={`${t.label} · ${title}，点一下先侦察`}
                         className="relative min-w-0 flex-1 px-2 pb-2.5 pt-2 text-left"
-                        style={{ ...roomShape(skin, i), background: `rgba(${t.rgb},0.1)`, boxShadow: skin.ch === 'p4' ? `0 0 0 2px ${t.color}` : `inset 0 0 0 1px rgba(${t.rgb},0.55)` }}
+                        style={{ ...roomShape(skin, i), background: `linear-gradient(rgba(${t.rgb},.14), rgba(${t.rgb},.14)), rgba(var(--tw-ink), .82)`, boxShadow: skin.ch === 'p4' ? `0 0 0 2px ${t.color}` : `inset 0 0 0 1px rgba(${t.rgb},0.55)` }}
                       >
                         <span className="flex items-center gap-1.5" style={{ color: t.color }}>
                           <NodeGlyph type={n.type} size={16} />

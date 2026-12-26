@@ -904,7 +904,7 @@ function App() {
             style={{ x: '-50%' }}
             className="fixed bottom-[calc(8rem+var(--bottom-nav-safe-height,0px)+var(--trial-strip-h,0px))] left-1/2 z-[200] pointer-events-none"
           >
-            <div className="bg-gray-900/90 dark:bg-gray-100/90 text-white dark:text-gray-900 text-sm font-semibold px-5 py-3 rounded-2xl shadow-xl backdrop-blur-sm whitespace-nowrap">
+            <div className="bg-gray-900/95 dark:bg-gray-100/95 text-white dark:text-gray-900 text-sm font-semibold px-5 py-3 rounded-2xl shadow-xl whitespace-nowrap">
               再次点击回到现实
             </div>
           </motion.div>
@@ -925,7 +925,7 @@ function App() {
             role="alert"
             data-testid="boot-notice"
           >
-            <div className="flex items-start gap-3 px-4 py-3 rounded-2xl bg-slate-800/95 text-white shadow-xl backdrop-blur-sm">
+            <div className="flex items-start gap-3 px-4 py-3 rounded-2xl bg-slate-800/95 text-white shadow-xl">
               <Mark name="buoy" size={22} />
               <div className="flex-1 text-xs leading-relaxed">
                 <div className="font-semibold mb-0.5">上次打开没走完就重新开始了（连续 {bootInfo.failures} 次）</div>
@@ -964,7 +964,7 @@ function App() {
             style={{ top: 'calc(1rem + var(--app-safe-top))' }}
             role="alert"
           >
-            <div className="flex items-start gap-3 px-4 py-3 rounded-2xl bg-amber-500/95 text-white shadow-xl backdrop-blur-sm">
+            <div className="flex items-start gap-3 px-4 py-3 rounded-2xl bg-amber-500/95 text-white shadow-xl">
               <Mark name="warn" size={22} />
               <div className="flex-1 text-xs leading-relaxed">
                 <div className="font-semibold mb-0.5">这条密码重置链接不能用了</div>

@@ -23,7 +23,7 @@ const useBeat = (on: boolean) => {
 export const BattleHero = ({ skin, hurt }: { skin: Skin; hurt: boolean }) => {
   const own = usePackImage('hero.stand'), n = useBeat(hurt), go = n > 0 ? '' : undefined;
   if (own) return <div className="bt-hero bt-own"><img src={own} alt="" /></div>;
-  if (skin === 'p3') return <div className="bt-hero bt-fly"><span key={n} data-go={go}><Butterfly open={[0.4, 0.92]} data-flap="quick" /></span></div>;
+  if (skin === 'p3') return <div className="bt-hero bt-fly"><span key={n} data-go={go}><Butterfly open={[0.4, 0.92]} data-flap="" /></span></div>;
   if (skin === 'p4') return <div className="bt-hero bt-set"><span key={n} data-go={go}><Telly ears={[-62, 78]} /></span></div>;
   return (
     <div className="bt-hero bt-knife">

@@ -372,7 +372,7 @@
 .trs.pass[data-enter="full"].k3 .trp-ttl { animation: trp-slash 0.36s 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 @keyframes trp-slash { from { transform: translateX(-104%) skewX(-14deg); } }
 /* 蝶从左下角绕上来，落在月亮上 */
-.trs.pass[data-enter="full"] .ph-fly { animation: ph-fly 0.8s 0.18s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; } .trs.pass[data-enter="full"] .ph-fly :is(.hb-l, .hb-r) { animation-duration: 0.36s, 2.6s; animation-iteration-count: 3, infinite; animation-delay: 0s, 1.1s; } .trs.pass[data-enter="full"] .ph-fly .hb-l { animation-name: hb-flap-l, hb-flap-l; } .trs.pass[data-enter="full"] .ph-fly .hb-r { animation-name: hb-flap-r, hb-flap-r; }
+.trs.pass[data-enter="full"] .ph-fly { animation: ph-fly 0.8s 0.18s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; } .trs.pass[data-enter="full"] .ph-fly :is(.hb-l, .hb-r) { animation-duration: 0.9s, 6s; animation-iteration-count: 1, infinite; animation-delay: 0.1s, 1.4s; } .trs.pass[data-enter="full"] .ph-fly .hb-l { animation-name: hb-flap-l, hb-flap-l; } .trs.pass[data-enter="full"] .ph-fly .hb-r { animation-name: hb-flap-r, hb-flap-r; }
 @keyframes ph-fly { from { transform: translate(-190px, 210px) rotate(-38deg) scale(0.34); opacity: 0; } 14% { opacity: 1; } 62% { transform: translate(17px, -22px) rotate(14deg); } }
 /* 镜头从画面里退出来：电视缩回原来大小，眼镜戴上，镜片过一道光 */
 .trs.pass[data-enter="full"] .ph-tv > svg { animation: ph-tv 0.4s cubic-bezier(0.2, 0.9, 0.25, 1) backwards; transform-origin: 39% 62%; } @keyframes ph-tv { from { transform: scale(3.1); } }

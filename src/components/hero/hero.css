@@ -1,16 +1,15 @@
 /* 三件主角的动法。怎么摆、多大，在用它的那一屏里写；这里只管它自己怎么活 */
 .hb-l, .hb-r { transform: scaleX(var(--o, 1)); }
-[data-flap] .hb-l { animation: hb-flap-l 2.6s ease-in-out infinite; }
-[data-flap] .hb-r { animation: hb-flap-r 2.6s ease-in-out infinite; }
-[data-flap="quick"] :is(.hb-l, .hb-r) { animation-duration: .42s; }
-/* 扇得快、收得慢，中间停一停 */
-@keyframes hb-flap-l { 0%, 34%, 100% { transform: scaleX(var(--o, -1)); } 12% { transform: scaleX(calc(var(--o, -1) * .34)); } 22% { transform: scaleX(calc(var(--o, -1) * 1.04)); } }
-@keyframes hb-flap-r { 0%, 34%, 100% { transform: scaleX(var(--o, 1)); } 12% { transform: scaleX(calc(var(--o, 1) * .34)); } 22% { transform: scaleX(calc(var(--o, 1) * 1.04)); } }
+[data-flap] .hb-l { animation: hb-flap-l 6s ease-in-out infinite; }
+[data-flap] .hb-r { animation: hb-flap-r 6s ease-in-out infinite; }
+/* 歇着的时候慢慢合一下、再张开，然后停很久；中间轻轻动一下。飞过来、冲出去各自只扇一下（写在各屏里） */
+@keyframes hb-flap-l { 0%, 36%, 56%, 100% { transform: scaleX(var(--o, -1)); } 15% { transform: scaleX(calc(var(--o, -1) * .46)); } 46% { transform: scaleX(calc(var(--o, -1) * .9)); } }
+@keyframes hb-flap-r { 0%, 36%, 56%, 100% { transform: scaleX(var(--o, 1)); } 15% { transform: scaleX(calc(var(--o, 1) * .46)); } 46% { transform: scaleX(calc(var(--o, 1) * .9)); } }
 :is([data-still], :root[data-boldness="0"]) :is(.hb-l, .hb-r) { animation: none; }
 /* 玻璃蝶的颜色：粉主题是粉玻璃，影时间是绿玻璃，粉主题的夜里是酒红 */
-:root[data-theme="pink"] { --hb-a: #fff3fa; --hb-b: #ffcfe7; --hb-c: #ff93cb; --hb-d: #f25aa6; --hb-e: #c4226f; --hb-ink: #3a0424; }
-:root.dark[data-ui-channel="p3"] { --hb-a: #ecfff6; --hb-b: #aef7d3; --hb-c: #4fe0a3; --hb-d: #1fae7c; --hb-e: #0b7a58; --hb-ink: #04120f; --hb-halo: #d9e9e2; }
-:root.dark[data-theme="pink"] { --hb-a: #ffe6f2; --hb-b: #ffb3d8; --hb-c: #f06cad; --hb-d: #c23a82; --hb-e: #8a1f58; --hb-ink: #1a0312; --hb-halo: #f1dbe6; }
+:root[data-theme="pink"] { --hb-a: #fff3fa; --hb-b: #ffcfe7; --hb-c: #ff93cb; --hb-d: #f25aa6; --hb-e: #c4226f; --hb-ink: #8f0f55; }
+:root.dark[data-ui-channel="p3"] { --hb-a: #ecfff6; --hb-b: #aef7d3; --hb-c: #4fe0a3; --hb-d: #1fae7c; --hb-e: #0b7a58; --hb-ink: #06543f; --hb-halo: #d9e9e2; }
+:root.dark[data-theme="pink"] { --hb-a: #ffe6f2; --hb-b: #ffb3d8; --hb-c: #f06cad; --hb-d: #c23a82; --hb-e: #8a1f58; --hb-ink: #5c0f3a; --hb-halo: #f1dbe6; }
 
 /* 电视：天线绕底座歪着站；换一行，天线弹两下、屏幕闪一格雪花、镜片过一道光 */
 .tv-ear { transform: rotate(var(--a, 0deg)); }

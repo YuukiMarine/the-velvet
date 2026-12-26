@@ -62,10 +62,10 @@ type Chan = ReturnType<typeof useUiChannel>;
 
 /** 收场时盖上来的那层纱 */
 const OUTRO_VEIL: Record<Chan, string> = {
-  p5: 'rgba(5,5,5,0.8)',
-  p3: 'rgba(9,24,45,0.7)',
-  p4: 'rgba(42,30,2,0.66)',
-  neutral: 'rgba(15,23,42,0.66)',
+  p5: 'rgba(5,5,5,0.88)',
+  p3: 'rgba(5,14,34,0.86)',
+  p4: 'rgba(32,23,2,0.84)',
+  neutral: 'rgba(12,17,32,0.84)',
 };
 
 // ── 收场演出「返场印章 · 三幕」──────────────────────────────────────────────
@@ -133,7 +133,7 @@ const ReturnOutro = ({ ch, boxRef }: { ch: Chan; boxRef: RefObject<HTMLDivElemen
       exit={{ opacity: 0 }}
       transition={{ duration: 0.22 }}
       ref={boxRef} role="dialog" aria-modal="true" aria-label="欢迎回来"
-      className={`fixed inset-0 ${zClass.cutin} flex items-center justify-center overflow-hidden outline-none backdrop-blur-md`}
+      className={`fixed inset-0 ${zClass.cutin} flex items-center justify-center overflow-hidden outline-none`}
       style={{ background: OUTRO_VEIL[ch] }}
     >
       {/* 背景装饰巨字（用户定稿）：WELCOME 从左推入、BACK 从右推入，
@@ -276,7 +276,7 @@ export function ReturnPanel({ payload, onClose }: { payload: ReturnPayload | nul
         title="欢迎回来"
         ghost="WELCOME"
         busy={busy}
-        backdropBlur
+        deepVeil
         footer={
           <div className="flex gap-3">
             {mode === 'welcome' ? (

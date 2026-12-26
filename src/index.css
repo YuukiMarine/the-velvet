@@ -1320,14 +1320,6 @@ html[data-ios-standalone="true"]:not([data-android-edge="1"]) {
 :root[data-boldness="0"] [data-bg-anim] *::after {
   animation: none !important;
 }
-/* 毛玻璃：全仓 55 处，基本都在弹窗上。弹窗打开时用户没在滚动，正常机器上代价可接受，
-   但低端机开弹窗那一下的卡顿主要就是它。D0 下一律撤掉。 */
-:root[data-boldness="0"] *,
-:root[data-boldness="0"] *::before,
-:root[data-boldness="0"] *::after {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
 :root[data-boldness="0"] .animate-bounce,
 :root[data-boldness="0"] .animate-ping {
   animation: none !important;

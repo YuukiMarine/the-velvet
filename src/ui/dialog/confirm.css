@@ -5,12 +5,12 @@
 .vd button:focus-visible, .vd [role="alertdialog"]:focus { outline: none; }
 .vd[data-still] *, .vd[data-still] *::before, .vd[data-still] *::after { animation: none !important; transition: none !important; }
 .vd:is(.c3, .c4, .c5):not([data-still]) { animation: vd-veil .1s linear; } @keyframes vd-veil { from { background-color: transparent; } }
-.c0 { display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(0, 0, 0, .55); backdrop-filter: blur(4px); }
+.c0 { display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(0, 0, 0, .7); }
 
 /* ══ P3R 选择窗 ══════════════════════════════════════════════ */
 .c3 {
-  --c3-a: #1b1f86; --c3-b: #141279; --c3-c: #191c5c; --c3-edge: #4340c8; --c3-bright: #1442ff; --c3-sel: #2412d6; --c3-line: #4b3df2; --c3-hot: #ff2f6d; --c3-hot-ink: #c8103f; --c3-hot-soft: #ff8fb0; --c3-tag: #13eff4; --c3-veil: rgba(4, 8, 66, .56);
-  display: grid; place-items: center; padding: 10vh 14px calc(16px + var(--app-safe-bottom, 0px)); background: var(--c3-veil); backdrop-filter: blur(3px); color: #fff;
+  --c3-a: #1b1f86; --c3-b: #141279; --c3-c: #191c5c; --c3-edge: #4340c8; --c3-bright: #1442ff; --c3-sel: #2412d6; --c3-line: #4b3df2; --c3-hot: #ff2f6d; --c3-hot-ink: #c8103f; --c3-hot-soft: #ff8fb0; --c3-tag: #13eff4; --c3-veil: rgba(3, 5, 48, .8);
+  display: grid; place-items: center; padding: 10vh 14px calc(16px + var(--app-safe-bottom, 0px)); background: var(--c3-veil); color: #fff;
 }
 .c3-box { position: relative; width: min(100%, 412px); }
 /* 只认画框架的那几片；内容里也会有 <i>（百分号、小标），不能一起收成绝对定位 */
@@ -45,9 +45,9 @@
 @keyframes c3-face { from { transform: scaleX(.9); } }
 @keyframes c3-text { from { opacity: 0; } }
 @keyframes c3-pick { 0% { opacity: 0; transform: scale(.9, .94); } .1% { opacity: 1; transform: scale(.9, .94); } }
-:root[data-theme="pink"] .c3 { --c3-a: #8b1257; --c3-b: #780a4c; --c3-c: #571041; --c3-edge: #d4488f; --c3-bright: #ff3d9a; --c3-sel: #c20f63; --c3-line: #ff5fae; --c3-tag: #ffd0e8; --c3-hot: #ff7a3d; --c3-hot-ink: #b5350a; --c3-hot-soft: #ffc3a3; --c3-veil: rgba(66, 4, 40, .5); }
-:root.dark[data-ui-channel="p3"] .c3 { --c3-a: #0d4146; --c3-b: #0a2f3b; --c3-c: #0a2030; --c3-edge: #2b8f78; --c3-bright: #17b884; --c3-sel: #075f47; --c3-line: #35d99b; --c3-tag: #7dffcb; --c3-veil: rgba(1, 10, 18, .66); }
-:root.dark[data-theme="pink"] .c3 { --c3-a: #56103d; --c3-b: #450b33; --c3-c: #300a28; --c3-edge: #a33a77; --c3-bright: #d62b80; --c3-sel: #96104f; --c3-line: #ff5fae; --c3-tag: #ffc0de; --c3-veil: rgba(18, 2, 14, .66); }
+:root[data-theme="pink"] .c3 { --c3-a: #8b1257; --c3-b: #780a4c; --c3-c: #571041; --c3-edge: #d4488f; --c3-bright: #ff3d9a; --c3-sel: #c20f63; --c3-line: #ff5fae; --c3-tag: #ffd0e8; --c3-hot: #ff7a3d; --c3-hot-ink: #b5350a; --c3-hot-soft: #ffc3a3; --c3-veil: rgba(48, 2, 30, .78); }
+:root.dark[data-ui-channel="p3"] .c3 { --c3-a: #0d4146; --c3-b: #0a2f3b; --c3-c: #0a2030; --c3-edge: #2b8f78; --c3-bright: #17b884; --c3-sel: #075f47; --c3-line: #35d99b; --c3-tag: #7dffcb; --c3-veil: rgba(1, 10, 18, .76); }
+:root.dark[data-theme="pink"] .c3 { --c3-a: #56103d; --c3-b: #450b33; --c3-c: #300a28; --c3-edge: #a33a77; --c3-bright: #d62b80; --c3-sel: #96104f; --c3-line: #ff5fae; --c3-tag: #ffc0de; --c3-veil: rgba(18, 2, 14, .76); }
 
 /* ══ P4R 确认窗 ══════════════════════════════════════════════ */
 .c4 {
@@ -140,7 +140,7 @@
 @media (max-height: 560px) { .vd.c3, .vd.c5 { padding-top: 12px; overflow-y: auto; } }
 
 /* 正文里的选项（Choices）：只留那一块选项，遮罩和外边距都不要 */
-.cx { display: block !important; padding: 0 !important; background: none !important; backdrop-filter: none !important; }
+.cx { display: block !important; padding: 0 !important; background: none !important; }
 .cx button { cursor: pointer; }
 .cx button:focus-visible { outline: none; }
 .cx[data-still] *, .cx[data-still] *::before { animation: none !important; transition: none !important; }

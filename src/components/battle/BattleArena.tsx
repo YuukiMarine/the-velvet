@@ -110,6 +110,13 @@ export const BattleArena = () => {
   const [recapComment, setRecapComment] = useState<string | null>(null);
   const [deepenNotice, setDeepenNotice] = useState(false);
   const [towerOpen, setTowerOpen] = useState(false);
+  /** 塔屏把战场页整个盖住了：底下的画收起来、停住，不然看不见的那一屏还在一帧帧画 */
+  const [sunk, setSunk] = useState(false);
+  useEffect(() => {
+    if (!towerOpen) { setSunk(false); return; }
+    const timer = setTimeout(() => setSunk(true), 500);
+    return () => clearTimeout(timer);
+  }, [towerOpen]);
   const [infiltrating, setInfiltrating] = useState(false);
   const [prepChoice, setPrepChoice] = useState<PrepBuff[] | null>(null);
   /** 为什么今晚能挑：写在抽取窗上（今日待办 / 试炼通过几场） */
@@ -490,7 +497,7 @@ export const BattleArena = () => {
   return (
     <>
     <P5RPage active={uiChannel === 'p5'}>
-      <motion.div key="battle-page" data-pagefade initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="relative isolate space-y-5 pb-8">
+      <motion.div key="battle-page" data-pagefade data-sunk={sunk || undefined} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="relative isolate space-y-5 pb-8">
         <ArenaStage />
         <ArenaHead open={inShadowTime} tab={activeTab} onTab={setActiveTab} onBack={() => setCurrentPage('menu')} />
         <AnimatePresence mode="wait" initial={false}>

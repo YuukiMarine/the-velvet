@@ -7,7 +7,7 @@
  *   · 侦察卡：点能去的房间先看它（类型、层数、离心魔几层；敌人全名 + 小剪影、危险度、HP、弱点、它的属性、词缀、打赢的收获），确认了才进。
  *     月蚀（词缀 / 深渊本周规则）时弱点写「？」；收获按真实的发奖规则算区间。
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Mark } from '@/ui/Mark';
 import type { AttributeId, RelicInstance, Shadow, StratumNode, TowerStratum } from '@/types';
@@ -68,8 +68,13 @@ export function RouteMap({ stratum, shadow, skin, reachable, selected, interacti
   const cf = cur?.floor ?? 0;
   const fogFloor = cf + 3;
   const wrap = useRef<HTMLDivElement>(null);
+  // 节点是记住的（memo）：给它们的回调不能每次都换新的
+  const latest = useRef(onPick);
+  latest.current = onPick;
+  const pick = useCallback((n: StratumNode) => latest.current(n), []);
   const [w, setW] = useState(366);
-  const [scrollTop, setScrollTop] = useState(0);
+  /** 塔顶滚出去了没有：只在过线的那一下改，不跟着每一帧滚动重画整张图 */
+  const [away, setAway] = useState(false);
   useLayoutEffect(() => {
     const el = wrap.current;
     if (!el) return;
@@ -81,6 +86,8 @@ export function RouteMap({ stratum, shadow, skin, reachable, selected, interacti
   const H = TOP_PAD + s.floors * ROW + BOTTOM_PAD;
   const yOf = (f: number) => H - BOTTOM_PAD - (f - 0.5) * ROW;
   const xOf = (lane: number) => GUTTER + (w - GUTTER - 10) * ((lane + 0.5) / 3);
+  const topLine = yOf(s.floors) - 40;
+  const onScroll = useCallback(() => { const el = wrap.current; if (el) setAway(el.scrollTop > topLine); }, [topLine]);
   const hereX = cur ? xOf(cur.lane) : xOf(1);
   const hereY = cur ? yOf(cur.floor) : yOf(0) + 8;
 
@@ -89,7 +96,7 @@ export function RouteMap({ stratum, shadow, skin, reachable, selected, interacti
     const el = wrap.current;
     if (!el) return;
     el.scrollTop = Math.max(0, hereY - el.clientHeight * 0.68);
-    setScrollTop(el.scrollTop);
+    onScroll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [w, s.currentNodeId]);
 
@@ -104,7 +111,8 @@ export function RouteMap({ stratum, shadow, skin, reachable, selected, interacti
   };
 
   const edges = useMemo(() => {
-    const out: Array<{ key: string; d: string; kind: 'walked' | 'next' | 'past' | 'future' | 'fog'; to: string }> = [];
+    const out: Array<{ key: string; d: string; kind: 'walked' | 'next' | 'past' | 'future' | 'fog'; to: string; /** 这条线占的那一小块 */ box: { x: number; y: number; w: number; h: number } }> = [];
+    const boxOf = (x1: number, y1: number, x2: number, y2: number) => ({ x: Math.min(x1, x2) - 8, y: Math.min(y1, y2) - 8, w: Math.abs(x1 - x2) + 16, h: Math.abs(y1 - y2) + 16 });
     const byId = new Map(s.nodes.map(n => [n.id, n]));
     for (const n of s.nodes) {
       for (const tid of n.edges) {
@@ -115,7 +123,7 @@ export function RouteMap({ stratum, shadow, skin, reachable, selected, interacti
         const d = `M ${x1} ${y1} C ${x1} ${y1 - 28}, ${x2} ${y2 + 28}, ${x2} ${y2}`;
         const walked = n.cleared && t.cleared;
         const kind = walked ? 'walked' : cur && n.id === cur.id && reachable.has(t.id) ? 'next' : n.floor < cf ? 'past' : t.floor > fogFloor ? 'fog' : 'future';
-        out.push({ key: `${n.id}-${t.id}`, d, kind, to: t.id });
+        out.push({ key: `${n.id}-${t.id}`, d, kind, to: t.id, box: boxOf(x1, y1, x2, y2) });
       }
     }
     // 还没进第 1 层：从入口连到第 1 层
@@ -123,7 +131,7 @@ export function RouteMap({ stratum, shadow, skin, reachable, selected, interacti
       for (const t of s.nodes.filter(n => n.floor === 1)) {
         const x1 = xOf(1), y1 = yOf(0) - 6;
         const x2 = xOf(t.lane), y2 = yOf(1) + 22;
-        out.push({ key: `entry-${t.id}`, d: `M ${x1} ${y1} C ${x1} ${y1 - 24}, ${x2} ${y2 + 24}, ${x2} ${y2}`, kind: reachable.has(t.id) ? 'next' : 'future', to: t.id });
+        out.push({ key: `entry-${t.id}`, d: `M ${x1} ${y1} C ${x1} ${y1 - 24}, ${x2} ${y2 + 24}, ${x2} ${y2}`, kind: reachable.has(t.id) ? 'next' : 'future', to: t.id, box: boxOf(x1, y1, x2, y2) });
       }
     }
     return out;
@@ -135,11 +143,11 @@ export function RouteMap({ stratum, shadow, skin, reachable, selected, interacti
   const bossName = s.moonBossPending ? copyText('显形中…') : shadow?.name ?? copyText('心魔');
 
   return (
-    <div ref={wrap} onScroll={(e) => setScrollTop((e.target as HTMLDivElement).scrollTop)} className="relative z-10 min-h-0 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="塔图">
+    <div ref={wrap} onScroll={onScroll} className="relative z-10 min-h-0 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="塔图">
       {/* 心魔钉在塔顶：滚到看不见塔顶时，顶上挂一条（点一下滚上去） */}
       <div className="sticky top-0 z-30 h-0">
         <AnimatePresence>
-          {boss && scrollTop > yOf(s.floors) - 40 && (
+          {boss && away && (
             <motion.button
               type="button"
               initial={{ opacity: 0, y: -12 }}
@@ -171,7 +179,7 @@ export function RouteMap({ stratum, shadow, skin, reachable, selected, interacti
       <div className="relative" style={{ height: H }}>
         <WarGhost text="ASCEND" className="text-[64px]" style={{ right: -6, top: Math.max(0, hereY + 40), color: `rgba(${skin.accentRgb},0.05)` }} />
         {/* 我在的位置往上打一道光柱 */}
-        <div aria-hidden className="tw-anim pointer-events-none absolute" style={{ left: hereX - 18, top: hereY - 190, width: 36, height: 170, background: `linear-gradient(0deg, rgba(${skin.selRgb},0.32), rgba(${skin.selRgb},0))`, filter: 'blur(6px)', animation: 'tw-beam 2.6s ease-in-out infinite', zIndex: 1 }} />
+        <div aria-hidden className="tw-anim pointer-events-none absolute" style={{ left: hereX - 34, top: hereY - 200, width: 68, height: 180, background: `radial-gradient(50% 100% at 50% 100%, rgba(${skin.selRgb},0.42), rgba(${skin.selRgb},0))`, animation: 'tw-beam 2.6s ease-in-out infinite' }} />
 
         {/* 层号脊柱（全塔层号；顶层写 TOP） */}
         {Array.from({ length: s.floors }, (_, i) => i + 1).map(f => {
@@ -193,38 +201,27 @@ export function RouteMap({ stratum, shadow, skin, reachable, selected, interacti
         <div aria-hidden className="absolute bottom-0 top-0" style={{ left: GUTTER + 2, width: 1, background: `linear-gradient(180deg, transparent, rgba(${skin.selRgb},0.25) 30%, rgba(${skin.selRgb},0.25) 80%, transparent)` }} />
         {cf > 0 && <div aria-hidden className="absolute right-0" style={{ left: GUTTER, top: yOf(cf) - 1, height: 2, background: `linear-gradient(90deg, rgba(${skin.selRgb},0.5), transparent)` }} />}
 
-        {/* 连线 */}
-        <svg className="pointer-events-none absolute inset-0" width={w} height={H} aria-hidden>
-          {edges.map(e => {
-            const isSel = e.kind === 'next' && e.to === selected;
-            const stroke = e.kind === 'walked' || e.kind === 'next' ? skin.sel
-              : e.kind === 'past' ? 'rgba(255,255,255,0.08)'
-                : e.kind === 'fog' ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.2)';
-            return (
-              <path
-                key={e.key}
-                d={e.d}
-                fill="none"
-                stroke={stroke}
-                strokeWidth={e.kind === 'walked' ? 3 : e.kind === 'next' ? (isSel ? 3.5 : 2.5) : 1.5}
-                strokeDasharray={e.kind === 'next' ? '7 5' : e.kind === 'future' || e.kind === 'fog' ? '2 6' : undefined}
-                strokeLinecap="round"
-                className={e.kind === 'next' ? 'tw-anim' : undefined}
-                style={{
-                  animation: e.kind === 'next' ? `tw-flow ${isSel ? 0.5 : 0.9}s linear infinite` : undefined,
-                  filter: e.kind === 'walked' || e.kind === 'next' ? `drop-shadow(0 0 ${isSel ? 6 : 4}px rgba(${skin.selRgb},0.9))` : undefined,
-                  opacity: e.kind === 'next' && selected && !isSel ? 0.45 : 1,
-                }}
-              />
-            );
-          })}
+        {/* 连线：不动的都在一张图上；能去的那几条在流动，各自只占一小块，省得每一帧重画整座塔 */}
+        <svg className="pointer-events-none absolute inset-0" width={w} height={H} aria-hidden fill="none" strokeLinecap="round">
+          {edges.filter(e => e.kind !== 'next').map(e => (
+            <g key={e.key}>
+              {e.kind === 'walked' && <path d={e.d} stroke={`rgba(${skin.selRgb},0.28)`} strokeWidth="9" />}
+              <path d={e.d} stroke={e.kind === 'walked' ? skin.sel : `rgba(255,255,255,${e.kind === 'past' ? 0.1 : e.kind === 'fog' ? 0.09 : 0.26})`} strokeWidth={e.kind === 'walked' ? 3 : 1.5} strokeDasharray={e.kind === 'future' || e.kind === 'fog' ? '2 6' : undefined} />
+            </g>
+          ))}
         </svg>
+        {edges.filter(e => e.kind === 'next').map(e => {
+          const isSel = e.to === selected, { x, y, w: bw, h: bh } = e.box;
+          return (
+            <svg key={e.key} className="tw-edge" style={{ left: x, top: y, opacity: selected && !isSel ? 0.45 : 1 }} width={bw} height={bh} viewBox={`${x} ${y} ${bw} ${bh}`} aria-hidden fill="none" strokeLinecap="round">
+              <path d={e.d} stroke={`rgba(${skin.selRgb},0.3)`} strokeWidth={isSel ? 11 : 8} />
+              <path d={e.d} className="tw-anim" stroke={skin.sel} strokeWidth={isSel ? 3.5 : 2.5} strokeDasharray="7 5" style={{ animation: `tw-flow ${isSel ? 0.5 : 0.9}s linear infinite` }} />
+            </svg>
+          );
+        })}
 
         {/* 雾：往上三层以外 */}
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0" style={{ height: Math.max(0, yOf(fogFloor) + ROW * 0.2), background: 'linear-gradient(180deg, rgba(5,8,26,0.96) 0%, rgba(5,8,26,0.88) 55%, rgba(5,8,26,0) 100%)', zIndex: 3 }}>
-          <div className="tw-anim absolute left-[-20%] top-[30%] h-24 w-[90%] rounded-full blur-2xl" style={{ background: 'rgba(160,180,255,0.07)', animation: 'tw-drift 14s ease-in-out infinite' }} />
-          <div className="tw-anim absolute right-[-25%] top-[58%] h-20 w-[80%] rounded-full blur-2xl" style={{ background: `rgba(${skin.accentRgb},0.06)`, animation: 'tw-drift 18s ease-in-out -6s infinite' }} />
-        </div>
+        <div aria-hidden className="tw-fog" style={{ height: Math.max(0, yOf(fogFloor) + ROW * 0.2) }}><i className="tw-anim" /><i className="tw-anim" /></div>
 
         {/* 入口（还没踏进第 1 层时，人站在这里） */}
         {!cur && (
@@ -233,7 +230,7 @@ export function RouteMap({ stratum, shadow, skin, reachable, selected, interacti
               <span key={i} aria-hidden className="tw-anim absolute left-1/2 top-[10px] block rounded-full" style={{ width: 34, height: 34, marginLeft: -17, boxShadow: `0 0 0 2px rgba(${skin.selRgb},0.8)`, animation: `tw-pulse 1.8s ease-out ${i * 0.9}s infinite` }} />
             ))}
             <span className="tw-anim relative mt-[16px]" style={{ color: skin.sel, animation: 'tw-bob 2.4s ease-in-out infinite' }}><IconFigure size={18} /></span>
-            <span className="mt-1 rounded px-1.5 text-[10px] font-black text-white/70" style={{ background: 'rgba(5,8,26,0.82)' }}>入口</span>
+            <span className="mt-1 rounded px-1.5 text-[10px] font-black text-white/70" style={{ background: 'rgba(var(--tw-ink), .84)' }}>入口</span>
           </div>
         )}
 
@@ -248,7 +245,7 @@ export function RouteMap({ stratum, shadow, skin, reachable, selected, interacti
             x={xOf(n.lane)}
             y={yOf(n.floor)}
             selected={n.id === selected}
-            onPick={() => onPick(n)}
+            onPick={pick}
           />
         )))}
 
@@ -263,7 +260,8 @@ export function RouteMap({ stratum, shadow, skin, reachable, selected, interacti
             moon={!!shadow?.moonSlot || !!s.moonBossPending}
             live={interactive && reachable.has(boss.id)}
             selected={boss.id === selected}
-            onPick={() => onPick(boss)}
+            node={boss}
+            onPick={pick}
           />
         )}
       </div>
@@ -273,12 +271,12 @@ export function RouteMap({ stratum, shadow, skin, reachable, selected, interacti
 
 // ── 节点 ─────────────────────────────────────────────────────────────────────
 
-function MapNode({ node, state, live, skin, x, y, selected, onPick }: { node: StratumNode; state: NodeState; live: boolean; skin: TowerSkin; x: number; y: number; selected: boolean; onPick: () => void }) {
+const MapNode = memo(function MapNode({ node, state, live, skin, x, y, selected, onPick }: { node: StratumNode; state: NodeState; live: boolean; skin: TowerSkin; x: number; y: number; selected: boolean; onPick: (n: StratumNode) => void }) {
   const t = TOWER_NODE[node.type];
   const size = 46;
   const fog = state === 'fog';
   const ring = selected || live || state === 'here' ? skin.sel : `rgba(${t.rgb},${state === 'done' || state === 'skipped' ? 0.25 : state === 'dim' ? 0.35 : 0.6})`;
-  const fill = selected ? skin.sel : fog ? 'rgba(255,255,255,0.02)' : state === 'here' ? `rgba(${skin.selRgb},0.22)` : 'rgba(8,10,34,0.9)';
+  const fill = selected ? skin.sel : fog ? 'rgba(255,255,255,0.02)' : state === 'here' ? `linear-gradient(rgba(${skin.selRgb},0.24), rgba(${skin.selRgb},0.24)), rgba(var(--tw-ink), .9)` : 'rgba(var(--tw-ink), .9)';
   const glyphColor = selected ? skin.onSel : fog ? 'rgba(255,255,255,0.18)' : state === 'done' || state === 'skipped' ? 'rgba(255,255,255,0.3)' : state === 'dim' ? `rgba(${t.rgb},0.5)` : t.color;
   const shape: CSSProperties = skin.ch === 'p3'
     ? { clipPath: 'polygon(14% 0, 100% 0, 86% 100%, 0 100%)' }
@@ -316,13 +314,13 @@ function MapNode({ node, state, live, skin, x, y, selected, onPick }: { node: St
       {selected && (
         <span aria-hidden className="tw-anim pointer-events-none absolute left-1/2 block" style={{ top: -13, width: outer + 26, height: size + 26, marginLeft: -(outer + 26) / 2, animation: 'tw-lock 1.2s ease-in-out infinite', zIndex: 8 }}>
           {[['left-0 top-0', 'border-l-[3px] border-t-[3px]'], ['right-0 top-0', 'border-r-[3px] border-t-[3px]'], ['left-0 bottom-0', 'border-l-[3px] border-b-[3px]'], ['right-0 bottom-0', 'border-r-[3px] border-b-[3px]']].map(([pos, b]) => (
-            <span key={pos} className={`absolute h-4 w-4 ${pos} ${b}`} style={{ borderColor: skin.sel, filter: `drop-shadow(0 0 4px rgba(${skin.selRgb},0.9))` }} />
+            <span key={pos} className={`absolute h-4 w-4 ${pos} ${b}`} style={{ borderColor: skin.sel }} />
           ))}
         </span>
       )}
       <motion.button
         type="button"
-        onClick={onPick}
+        onClick={() => onPick(node)}
         disabled={!live}
         whileTap={live ? { scale: 0.92 } : undefined}
         aria-label={fog ? '迷雾里的房间' : `${t.label}${name ? ` · ${name}` : ''}${live ? '（可以去，点一下先侦察）' : state === 'done' ? '（走过了）' : ''}`}
@@ -347,15 +345,15 @@ function MapNode({ node, state, live, skin, x, y, selected, onPick }: { node: St
       )}
       {!fog && state !== 'skipped' && (
         <div className="relative mt-1.5 flex flex-col items-center leading-tight">
-          <span className="whitespace-nowrap rounded px-1.5 py-[1px] text-[10px] font-black" style={{ background: 'rgba(5,8,26,0.82)', color: selected || live ? '#fff' : `rgba(255,255,255,${state === 'dim' || state === 'done' ? 0.4 : 0.65})` }}>{t.label}</span>
-          {(live || selected) && name && <span className="mt-[2px] max-w-[104px] truncate whitespace-nowrap rounded px-1.5 text-[9px] font-bold text-white/70" style={{ background: 'rgba(5,8,26,0.82)' }}>{name}</span>}
+          <span className="whitespace-nowrap rounded px-1.5 py-[1px] text-[10px] font-black" style={{ background: 'rgba(var(--tw-ink), .84)', color: selected || live ? '#fff' : `rgba(255,255,255,${state === 'dim' || state === 'done' ? 0.4 : 0.65})` }}>{t.label}</span>
+          {(live || selected) && name && <span className="mt-[2px] max-w-[104px] truncate whitespace-nowrap rounded px-1.5 text-[9px] font-bold text-white/70" style={{ background: 'rgba(var(--tw-ink), .84)' }}>{name}</span>}
         </div>
       )}
     </div>
   );
-}
+});
 
-function BossNode({ skin, x, y, pct, name, moon, live, selected, onPick }: { skin: TowerSkin; x: number; y: number; pct: number | null; name: string; moon: boolean; live: boolean; selected: boolean; onPick: () => void }) {
+const BossNode = memo(function BossNode({ node, skin, x, y, pct, name, moon, live, selected, onPick }: { node: StratumNode; skin: TowerSkin; x: number; y: number; pct: number | null; name: string; moon: boolean; live: boolean; selected: boolean; onPick: (n: StratumNode) => void }) {
   const size = 66;
   const r = 40;
   const c = 2 * Math.PI * r;
@@ -372,7 +370,7 @@ function BossNode({ skin, x, y, pct, name, moon, live, selected, onPick }: { ski
       </div>
       <motion.button
         type="button"
-        onClick={onPick}
+        onClick={() => onPick(node)}
         disabled={!live}
         whileTap={live ? { scale: 0.94 } : undefined}
         aria-label={`心魔 · ${name}${pct !== null ? `，还剩 ${pct}%` : ''}${live ? '（可以挑战，点一下先侦察）' : ''}`}
@@ -390,7 +388,7 @@ function BossNode({ skin, x, y, pct, name, moon, live, selected, onPick }: { ski
       </motion.button>
     </div>
   );
-}
+});
 
 // ── 侦察卡 ───────────────────────────────────────────────────────────────────
 
@@ -449,12 +447,12 @@ export function TowerScoutCard({ skin, stratum, node, shadow, relics, echoHealPc
   const name = isBoss ? (pending ? '月度心魔显形中' : shadow?.name ?? '心魔') : mob?.name;
   const toBoss = stratum.floors - node.floor;
   const shell: CSSProperties = skin.ch === 'p4'
-    ? { background: '#14110a', borderRadius: 18, boxShadow: `0 0 0 2.5px ${skin.accent}, 6px 6px 0 0 rgba(0,0,0,0.7)` }
+    ? { background: 'rgba(var(--tw-ink), .96)', borderRadius: 18, boxShadow: `0 0 0 2.5px ${skin.accent}, 6px 6px 0 0 rgba(0,0,0,0.7)` }
     : skin.ch === 'p5'
       ? { background: '#050505', clipPath: skin.shape(node.floor + 0.77, 6), boxShadow: 'inset 0 0 0 2.5px #f8f8f6' }
       : skin.ch === 'p3'
-        ? { background: 'linear-gradient(160deg, rgba(10,26,60,0.97), rgba(6,12,34,0.97))', clipPath: twSlant(16), boxShadow: `inset 0 0 0 1.5px rgba(${skin.accentRgb},0.55)` }
-        : { background: 'rgba(20,12,44,0.97)', borderRadius: 20, boxShadow: `inset 0 0 0 1.5px rgba(${skin.accentRgb},0.45), 0 -10px 40px rgba(0,0,0,0.5)` };
+        ? { background: 'linear-gradient(160deg, var(--tw-1), rgba(var(--tw-ink), .97) 62%), rgb(var(--tw-ink))', clipPath: twSlant(16), boxShadow: `inset 0 0 0 1.5px rgba(${skin.accentRgb},0.55)` }
+        : { background: 'rgba(var(--tw-ink), .97)', borderRadius: 20, boxShadow: `inset 0 0 0 1.5px rgba(${skin.accentRgb},0.45), 0 -10px 40px rgba(0,0,0,0.5)` };
   const enterLabel = !interactive ? '今晚已结束' : pending ? '显形中，稍后再来' : isBoss ? '挑战心魔' : fight ? '进入战斗' : node.type === 'chest' ? '开匣' : node.type === 'echo' ? '进去看看' : '进去看看';
   return (
     <motion.div

@@ -118,7 +118,7 @@ export function AIJobsBanner() {
             </div>
           ) : (
             <div
-              className="pointer-events-auto mx-3 overflow-hidden shadow-xl backdrop-blur-sm"
+              className="pointer-events-auto mx-3 overflow-hidden shadow-xl"
               style={{ background: skin.bg, color: skin.fg, border: skin.border, borderRadius: skin.radius }}
             >
               <div className="flex items-center justify-between gap-2 px-3 pt-2 pb-1">

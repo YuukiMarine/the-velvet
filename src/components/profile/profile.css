@@ -1,7 +1,7 @@
-/* 用户资料：频道里直接铺在弹窗底板上，自定义主题里自己带一张玻璃卡（data-card） */
+/* 用户资料：频道里直接铺在弹窗底板上，自定义主题里自己带一张卡（data-card）。原来是毛玻璃，底下的极光每动一帧就重算一遍模糊，换成实色 */
 .me-root { --me-on: var(--color-primary); --me-off: rgba(var(--vt-gray-500, 107, 114, 128), .26); --me-chip: rgb(var(--color-primary-rgb) / .12); --me-chip-ink: var(--color-primary); --me-back: var(--color-primary); --me-ink: rgba(var(--vt-gray-900, 17, 24, 39), 1); --me-star: var(--color-primary); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; color: var(--me-ink); }
-.dark .me-root[data-card] { --me-ink: #ffffff; }
-.me-root[data-card] { padding: 20px; border: 1px solid rgba(255, 255, 255, .4); border-radius: 24px; background: linear-gradient(135deg, rgb(var(--color-primary-rgb) / .1), rgb(var(--color-primary-rgb) / .03) 55%, rgb(var(--color-primary-rgb) / .08)); box-shadow: 0 10px 28px -20px rgb(var(--color-primary-rgb) / .4), inset 0 1px 0 rgba(255, 255, 255, .28); -webkit-backdrop-filter: blur(28px) saturate(1.5); backdrop-filter: blur(28px) saturate(1.5); }
+.dark .me-root[data-card] { --me-ink: #ffffff; --me-face: rgba(17, 24, 39, .92); }
+.me-root[data-card] { padding: 20px; border: 1px solid rgba(255, 255, 255, .4); border-radius: 24px; background: linear-gradient(135deg, rgb(var(--color-primary-rgb) / .14), rgb(var(--color-primary-rgb) / .05) 55%, rgb(var(--color-primary-rgb) / .1)), var(--me-face, rgba(255, 255, 255, .92)); box-shadow: 0 10px 28px -20px rgb(var(--color-primary-rgb) / .4), inset 0 1px 0 rgba(255, 255, 255, .28); }
 .dark .me-root[data-card] { border-color: rgba(255, 255, 255, .1); }
 .me-root :is(em, i, s) { font-style: normal; text-decoration: none; }
 

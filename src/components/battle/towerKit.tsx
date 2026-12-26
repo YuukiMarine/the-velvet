@@ -1,8 +1,8 @@
 /**
- * 塔屏（第 9 轮 9a · PRD §14.7）的界面零件：频道配色、资源条、小签、频道装饰层。
+ * 塔屏（第 9 轮 9a · PRD §14.7）的界面零件：频道配色、资源条、小签。底下那张画在 TowerBackdrop。
  *
- * 配色口径（用户拍板）：底色保持「影时间」的暗色（区层色温照旧），强调色跟着频道走——
- *   蓝 = 青蓝 + 洋红点缀（斜切）；黄 = 明黄 + 橙（圆角 + 黑描边）；红 = 正红 + 白（不规则四边）；中性 = 紫（圆角）。
+ * 配色口径：底色每个频道一套（12-26 作者定，见 tower.css），强调色跟着频道走——
+ *   蓝 = 青蓝 + 洋红点缀（斜切）；黄 = 明黄 + 橙（圆角 + 黑描边）；红 = 正红 + 白（不规则四边）；自定义 = 主题色（圆角）。
  *   「选中 / 当前 / 走过的路」用 sel：多数频道就是强调色；红频道用纸白，红色留给危险和心魔，免得撞色。
  * 自己的 HP 统一青绿、SP 统一金色（四个频道一样，只认颜色就知道是谁的）。
  * 动画的关键帧在 index.css（tw-*）：元素挂 tw-anim；粗犷度关掉时外层挂 tw-still 全停，被战斗盖住时挂 tw-paused 定格。
@@ -50,7 +50,7 @@ const TITLE_BLACK = '"Noto Sans SC Black", "Velvet Sans SC", sans-serif';
 
 export const TOWER_SKINS: Record<UIChannel, TowerSkin> = {
   p3: {
-    ch: 'p3', accent: 'var(--p3r-cyan, #35d1e8)', accentRgb: '53,209,232', onAccent: '#04131f', sel: 'var(--p3r-cyan, #35d1e8)', selRgb: '53,209,232', onSel: '#04131f', hot: 'var(--p3d-magenta, #f0417f)',
+    ch: 'p3', accent: 'var(--p3r-cyan, #35d1e8)', accentRgb: 'var(--p3r-cyan-rgb, 53, 209, 232)', onAccent: '#04131f', sel: 'var(--p3r-cyan, #35d1e8)', selRgb: 'var(--p3r-cyan-rgb, 53, 209, 232)', onSel: '#04131f', hot: 'var(--p3d-magenta, #f0417f)',
     shape: (_s, cut = 10) => twSlant(cut), radius: 0, titleFont: TITLE_BLACK,
   },
   p4: {
@@ -62,7 +62,7 @@ export const TOWER_SKINS: Record<UIChannel, TowerSkin> = {
     shape: (s, cut = 5) => twRough(s, cut), radius: 0, titleFont: TITLE_BLACK,
   },
   neutral: {
-    ch: 'neutral', accent: '#a78bfa', accentRgb: '167,139,250', onAccent: '#ffffff', sel: '#a78bfa', selRgb: '167,139,250', onSel: '#ffffff', hot: '#f472b6',
+    ch: 'neutral', accent: 'var(--color-primary)', accentRgb: 'var(--color-primary-list, 59, 130, 246)', onAccent: 'var(--vt-on-accent-hex, #ffffff)', sel: 'var(--tint-pale)', selRgb: 'var(--color-primary-list, 59, 130, 246)', onSel: '#0d1016', hot: 'var(--color-primary)',
     shape: () => undefined, radius: 14, titleFont: 'inherit',
   },
 };
@@ -134,39 +134,4 @@ export function TowerChip({ skin, children, tone = 'soft', seed = 1, className, 
   };
   if (onClick) return <motion.button type="button" whileTap={{ scale: 0.94 }} onClick={onClick} aria-label={ariaLabel} className={cls} style={st}>{children}</motion.button>;
   return <span className={cls} style={st} aria-label={ariaLabel}>{children}</span>;
-}
-
-/** 每个频道压在暗底上的那一层装饰：蓝 = 斜光带；黄 = 扫描线 + 斜纹；红 = 碎片 + 网点；中性 = 柔光 */
-export function TowerDeco({ skin }: { skin: TowerSkin }) {
-  if (skin.ch === 'p3') {
-    return (
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-24 top-[12%] h-[38%] w-[150%] -rotate-[24deg]" style={{ background: 'linear-gradient(90deg, transparent, rgba(var(--p3r-cyan-rgb,53,209,232),0.07), transparent)' }} />
-        <div className="absolute -left-10 top-[58%] h-[16%] w-[140%] -rotate-[24deg]" style={{ background: 'linear-gradient(90deg, transparent, rgba(var(--p3r-blue-rgb,27,87,255),0.12), transparent)' }} />
-      </div>
-    );
-  }
-  if (skin.ch === 'p4') {
-    return (
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute inset-0" style={{ background: 'repeating-linear-gradient(0deg, rgba(255,212,0,0.035) 0 1px, transparent 1px 4px)' }} />
-        <div className="absolute -right-10 top-0 h-full w-24 rotate-[8deg]" style={{ background: 'repeating-linear-gradient(135deg, rgba(255,212,0,0.09) 0 10px, transparent 10px 22px)' }} />
-      </div>
-    );
-  }
-  if (skin.ch === 'p5') {
-    return (
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-16 -top-10 h-56 w-56" style={{ background: 'rgba(255,31,45,0.16)', clipPath: 'polygon(0 0, 100% 12%, 62% 100%, 8% 70%)' }} />
-        <div className="absolute -bottom-12 -right-10 h-64 w-60" style={{ background: 'rgba(255,31,45,0.12)', clipPath: 'polygon(30% 0, 100% 20%, 90% 100%, 0 76%)' }} />
-        <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1.4px)', backgroundSize: '9px 9px' }} />
-      </div>
-    );
-  }
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div className="absolute -left-20 top-[20%] h-72 w-72 rounded-full blur-3xl" style={{ background: 'rgba(167,139,250,0.12)' }} />
-      <div className="absolute -right-24 bottom-[10%] h-72 w-72 rounded-full blur-3xl" style={{ background: 'rgba(124,58,237,0.14)' }} />
-    </div>
-  );
 }

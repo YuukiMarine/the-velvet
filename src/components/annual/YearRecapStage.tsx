@@ -4,7 +4,8 @@
  * 分工：YearRecap 是数（utils/yearRecap 在本机算好、存进归档，重温不重算）→ words.ts 拼成句子 → art/ 画布景 →
  * scenes.ts 写每一页怎么动 → show.ts 放映 → 这里只管壳子：量屏幕、翻页、进度、跳过、声音、拆信、存成一张图。
  *
- * 操作：点一下，动画没放完先摆好，放完了翻到下一页；点左边三成往回；左右划、方向键、空格都行。
+ * 操作：点一下，动画没放完先摆好，放完了翻到下一页；点左边三成往回；方向键、空格一样。
+ * 左右划：字跟着手走一点，划够远或者甩得够快就翻，没放完也直接翻，不用划两次。
  * 末页的信有四种样子（RecapLetterState）：还在写、写好了、没写成、这一份没有信。写好的时候人还停在那儿，信封会当着面合上、盖章。
  * 拆开就在这块舞台里看（LetterSheet），不跳回别的页面；看完存进归档，或者再放一遍。
  */
@@ -186,20 +187,20 @@ function Stage({ recap, writer, userName, letter, paper, atLetter, onSaveLetter,
   useEffect(() => { if (card) void loadImage(card); }, [card]);
 
   // ── 翻页 ──
-  const goTo = useCallback((n: number) => {
+  const goTo = useCallback((n: number, force = false) => {
     const s = show.current;
-    if (s?.busy()) { s.finish(); return; }
+    if (s?.busy()) { s.finish(); if (!force) return; }
     setTurn(t => {
       const cur = Math.max(0, Math.min(last, n < 0 ? t.cur + n : n));
       return cur === t.cur ? t : { cur, old: t.cur, dir: cur > t.cur ? 1 : -1 };
     });
   }, [last]);
-  const next = useCallback(() => {
+  const next = useCallback((force = false) => {
     if (turn.cur === 0) sound.current?.start();
     if (turn.cur < last) triggerLightHaptic();
-    goTo(Math.min(last, turn.cur + 1));
+    goTo(Math.min(last, turn.cur + 1), force);
   }, [turn.cur, last, goTo]);
-  const prev = useCallback(() => { if (turn.cur > 0) goTo(-1); else show.current?.finish(); }, [turn.cur, goTo]);
+  const prev = useCallback((force = false) => { if (turn.cur > 0) goTo(-1, force); else show.current?.finish(); }, [turn.cur, goTo]);
   const skip = useCallback(() => { sound.current?.start(); show.current?.finish(); setTurn(t => (t.cur === last ? t : { cur: last, old: t.cur, dir: 1 })); }, [last]);
 
   // ── 拆信：写好的先播拆信封那一下；还在写的信封本来就开着，直接看 ──
@@ -243,17 +244,35 @@ function Stage({ recap, writer, userName, letter, paper, atLetter, onSaveLetter,
     return () => window.removeEventListener('keydown', onKey);
   }, [next, prev, poster, sheet]);
 
-  // 点一下 / 横着划一下
-  const down = useRef<{ x: number; y: number } | null>(null), swiped = useRef(false);
-  const onDown = (e: PointerEvent) => { down.current = { x: e.clientX, y: e.clientY }; swiped.current = false; };
+  // 点一下 / 横着划一下。stage.css 里关掉了系统自己的平移手势，不然手机上划到一半浏览器就把手势收走了
+  const drag = useRef<{ id: number; x: number; y: number; t: number; on: boolean } | null>(null), swiped = useRef(false);
+  /** 这一页的字跟着手歪过去多少；null = 弹回原位 */
+  const lean = (dx: number | null) => {
+    const el = curEl.current;
+    if (!el || !anim) return;
+    el.style.transition = dx === null ? 'transform .26s cubic-bezier(.2, .9, .3, 1), opacity .2s' : 'none';
+    el.style.transform = dx === null ? '' : `translateX(${dx}px)`;
+    el.style.opacity = dx === null ? '' : `${1 - Math.min(0.5, Math.abs(dx) / 260)}`;
+  };
+  const onDown = (e: PointerEvent) => { swiped.current = false; drag.current = e.button ? null : { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, on: false }; };
+  const onMove = (e: PointerEvent) => {
+    const d = drag.current;
+    if (!d || e.pointerId !== d.id) return;
+    const dx = e.clientX - d.x;
+    if (!d.on && (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(e.clientY - d.y) * 1.2)) return;
+    d.on = true;
+    // 第一页往回、最后一页往后都没有了：只让它歪一点点，像拉到头
+    lean(dx * ((dx > 0 ? turn.cur === 0 : turn.cur === last) ? 0.1 : 0.36));
+  };
   const onUp = (e: PointerEvent) => {
-    const d = down.current;
-    down.current = null;
-    if (!d) return;
-    const dx = e.clientX - d.x, dy = e.clientY - d.y;
-    if (Math.abs(dx) < 46 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    const d = drag.current;
+    if (!d || e.pointerId !== d.id) return;
+    drag.current = null;
+    if (!d.on) return;
     swiped.current = true;
-    if (dx < 0) next(); else prev();
+    const dx = e.clientX - d.x, flick = Math.abs(dx) / Math.max(1, e.timeStamp - d.t) > 0.45, there = dx < 0 ? turn.cur < last : turn.cur > 0;
+    if (e.type === 'pointercancel' || !there || Math.abs(dx) < (flick ? 24 : 56)) { lean(null); return; }
+    if (dx < 0) next(true); else prev(true);
   };
   const onTap = (e: MouseEvent<HTMLDivElement>) => {
     if (swiped.current) { swiped.current = false; return; }
@@ -270,7 +289,7 @@ function Stage({ recap, writer, userName, letter, paper, atLetter, onSaveLetter,
   const openPoster = useCallback(() => { show.current?.finish(); setPoster(true); }, []);
   const ctx: PageCtx | null = V && {
     world, words, M, V, user: userName, writer, photos, stream, card, letter,
-    sound: { ...snd, toggle: toggleSound }, opening, next, openLetter, retry: onRetry, poster: openPoster, save: onSaveRecap, close: onClose,
+    sound: { ...snd, toggle: toggleSound }, opening, next: () => next(), openLetter, retry: onRetry, poster: openPoster, save: onSaveRecap, close: onClose,
     mini: <button type="button" onClick={() => { if (show.current?.busy()) show.current.finish(); else openPoster(); }} aria-label="看看这一年的图"><PosterCanvas init={init} k={1.4} /></button>,
   };
   const layers: Array<{ i: number; ref: typeof curEl }> = turn.old === null ? [{ i: turn.cur, ref: curEl }] : [{ i: turn.old, ref: oldEl }, { i: turn.cur, ref: curEl }];
@@ -278,7 +297,7 @@ function Stage({ recap, writer, userName, letter, paper, atLetter, onSaveLetter,
   const col: CSSProperties | undefined = V && size ? ({ left: -V.L * V.s, top: size.top, height: V.E, transform: `scale(${V.s})`, '--dk': `${V.dk}px`, '--sh': `${Math.min(0, V.dk)}px`, '--ek': 1 + Math.min(0, V.dk) * 0.0011, '--sb': `${V.B - V.E}px`, '--side': `${V.L > -24 ? -V.L : 0}px` } as CSSProperties) : undefined;
 
   return (
-    <div className={`yr w-${world} k-${skin}${anim ? '' : ' still'}${V && V.L < -24 ? ' wide' : ''}`} data-page={seen} data-testid="recap-stage" onClick={onTap} onPointerDown={onDown} onPointerUp={onUp}>
+    <div className={`yr w-${world} k-${skin}${anim ? '' : ' still'}${V && V.L < -24 ? ' wide' : ''}`} data-page={seen} data-testid="recap-stage" onClick={onTap} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       <div className="probe" ref={probe} aria-hidden />
       <canvas className="bg" ref={bg} aria-hidden />
       {V && ctx && (

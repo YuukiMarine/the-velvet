@@ -1,60 +1,50 @@
 /**
  * 蓝频道的主角：一只玻璃蝶（Persona 系列里引路的那种蓝蝴蝶，这一只是我们自己画的）。
- * 翅膀是一格格碎玻璃，亮的多、暗的少，外面一圈细的深边和一圈白边——压在黑字、海水、夜色上都分得开。
+ * 12-26 按作者的意思重画：原来每片翅膀切成二十几格、格与格之间全是黑线，和扁平的画面不搭。
+ * 现在一片翅膀只有三四块平涂，从亮到深往下排，块和块直接挨着不勾线；外面只留一道深蓝的边和一圈白边。
  * 只画了右半边的正面，左边是镜像；每半边各自绕身体开合（scaleX），所以同一张画能摊开、能合拢、能侧着飞。
  *   open   左右各张开多少：1 = 平摊，.3 = 快合上了，负的 = 翻到另一侧（侧着飞时两片翅都在同一边）
- * 扇翅膀在 hero.css：外面套 data-flap 就动。翅膀的路径由脚本算出来，不手改。
+ * 扇翅膀在 hero.css：外面套 data-flap 就动。
  */
 import type { CSSProperties, SVGProps } from 'react';
 import './hero.css';
 
-type Tone = 'a' | 'b' | 'c' | 'd' | 'e' | 'w';
-interface Wing { sil: string; panes: Partial<Record<Tone, string>>; band: string; dots: string; vein: string; cross: string }
+type Tone = 'a' | 'b' | 'c' | 'd' | 'e';
+interface Wing { /** 整片翅膀的外形 */ sil: string; /** 底色 */ base: Tone; /** 压在底色上的几块，后写的在上 */ planes: Array<[Tone, string]> }
 const FORE: Wing = {
-  sil: 'M6 -8L150 -206L168 -199.1L196 -204L201 -185.5L218 -178L210.7 -153.5L216 -138L203.9 -114.7L204 -98L191.3 -75.9L190 -58L174.8 -37.1L170 -18Z',
-  panes: { c: 'M6 -8L63.7 -103.6L97.1 -113.8ZM6 -8L111.1 -77L90.6 -47.8ZM6 -8L98.3 -34L72.1 -12.2ZM97.1 -113.8L92.7 -85.4L156.6 -133.4L133.8 -147.7ZM154.8 -102.6L134.2 -67.2L180 -87.6L198.6 -128.2ZM98.3 -34L72.1 -12.2L106.9 -14.3L130 -42.3Z',
-    b: 'M6 -8L97.1 -113.8L92.7 -85.4ZM6 -8L90.6 -47.8L98.3 -34ZM63.7 -103.6L97.1 -113.8L152.8 -165.3L84 -128.3ZM133.8 -147.7L156.6 -133.4L190.9 -159.2L179.2 -189.8ZM138.7 -120L173.1 -113.3L198.6 -128.2L190.9 -159.2ZM90.6 -47.8L98.3 -34L139.6 -44.9L133.6 -67ZM130 -42.3L106.9 -14.3L148.6 -16.8L174.8 -54.1Z',
-    d: 'M6 -8L92.7 -85.4L111.1 -77ZM111.1 -77L90.6 -47.8L134.2 -67.2L154.8 -102.6Z',
-    a: 'M84 -128.3L152.8 -165.3L179.2 -189.8L131.1 -186.1ZM92.7 -85.4L111.1 -77L173.1 -113.3L138.7 -120ZM133.6 -67L139.6 -44.9L174.8 -54.1L180 -87.6Z',
-    w: 'M71.7 -106L78.4 -108.1L148.4 -187.4ZM96.1 -107L95.2 -101.3L183.2 -179.1ZM97.1 -83.4L100.8 -81.7L194.5 -144.4ZM106.2 -70L102.1 -64.2L191.6 -112.9ZM92.4 -44.5L94 -41.7L178.2 -76.3ZM92 -28.8L86.8 -24.4L163 -37.3Z' },
-  band: 'M150 -206L168 -199.1L196 -204L201 -185.5L218 -178L210.7 -153.5L216 -138L203.9 -114.7L204 -98L191.3 -75.9L190 -58L174.8 -37.1L170 -18L148.6 -16.8L152.4 -33.8L174.8 -54.1L167.1 -67.1L180 -87.6L178.3 -101.9L198.6 -128.2L183.4 -135.6L190.9 -159.2L174.3 -164.5L179.2 -189.8L146.2 -177.2L131.1 -186.1Z',
-  dots: 'M161.8 -195.7L163.2 -193.7L161.8 -191.8L160.4 -193.7ZM193.3 -182.6L195 -180.2L193.3 -177.8L191.6 -180.2ZM203 -151.3L204.7 -148.8L203 -146.4L201.3 -148.8ZM196.9 -114.1L198.7 -111.5L196.9 -108.8L195 -111.5ZM184.6 -75.4L185.9 -73.5L184.6 -71.6L183.3 -73.5ZM168.5 -38.4L170 -36.3L168.5 -34.2L167.1 -36.3Z',
-  vein: 'M6 -8Q58 -112 146.3 -202.2Q61.2 -108.8 9.2 -4.8ZM6 -8Q74 -102 191.1 -199.9Q76 -100 8 -6ZM6 -8Q86 -88 212.7 -174.4Q88 -86 8 -6ZM6 -8Q90 -68 211 -135.2Q92 -66 8 -6ZM6 -8Q88 -48 199.4 -96Q90 -46 8 -6ZM6 -8Q80 -30 185.6 -56.9Q82 -28 8 -6ZM6 -8Q66 -12 165.9 -17.8Q69.2 -8.8 9.2 -4.8Z',
-  cross: 'M63.7 -103.6L97.1 -113.8L92.7 -85.4L111.1 -77L90.6 -47.8L98.3 -34L72.1 -12.2',
+  sil: 'M4-10C30-104 92-186 190-224C212-196 224-156 214-112C208-80 196-54 176-34C116-26 58-18 4-4Z', base: 'c',
+  planes: [
+    ['a', 'M4-10C30-104 92-186 190-224C199-211 206-197 211-182C150-128 76-68 4-10Z'],
+    ['d', 'M4-7C78-42 146-76 215-104C208-78 196-54 176-34C116-26 58-18 4-4Z'],
+    ['e', 'M190-224C212-196 224-156 214-112C208-80 196-54 176-34C192-62 199-90 201-118C203-154 199-192 190-224Z'],
+  ],
 };
 const HIND: Wing = {
-  sil: 'M6 0L158 -6L156.3 14.6L164 36L154.4 53.4L154 74L138.9 87.3L132 106L121.4 131.9L118 166L96.2 137.7L80 118L61.3 107.7L46 104Z',
-  panes: { d: 'M6 0L62.5 -5.8L76.9 15.6ZM6 0L61.2 49.4L43.2 57.9ZM6 0L36.8 58.3L18.5 38.8ZM76.9 15.6L59.9 28.9L103.6 50.1L103.1 21.7ZM61.2 49.4L43.2 57.9L84.8 118.4L95.6 77.2ZM36.8 58.3L18.5 38.8L33.1 74.2L51.8 79.5Z',
-    c: 'M6 0L76.9 15.6L59.9 28.9ZM6 0L43.2 57.9L36.8 58.3ZM62.5 -5.8L76.9 15.6L108.9 23.1L84.9 -6.1ZM103.1 21.7L103.6 50.1L133.3 64.5L148.5 32.3ZM43.2 57.9L36.8 58.3L52.4 80.5L73.6 102.1ZM51.8 79.5L33.1 74.2L39.5 89.8L72 108.1Z',
-    e: 'M6 0L59.9 28.9L61.2 49.4Z',
-    b: 'M84.9 -6.1L108.9 23.1L148.5 32.3L137.2 -6.8ZM59.9 28.9L61.2 49.4L86.5 69.8L92 44.5ZM95.6 77.2L84.8 118.4L100.8 141.6L119.3 96.2ZM73.6 102.1L52.4 80.5L72 108.1L100.8 141.6Z',
-    w: 'M66 -0.7L68.9 3.6L141.6 8.3ZM72.8 18.8L69.4 21.5L141.6 47ZM60.2 33.8L60.5 37.9L128.9 74.4ZM56.9 51.5L53.3 53.2L113.3 110.8ZM41.7 58L40.4 58.1L88.3 127.2ZM32.4 53.6L28.7 49.7L60.7 101.8Z',
-    a: 'M92 44.5L86.5 69.8L119.3 96.2L133.3 64.5Z' },
-  band: 'M158 -6L156.3 14.6L164 36L154.4 53.4L154 74L138.9 87.3L132 106L121.4 131.9L118 166L96.2 137.7L80 118L61.3 107.7L46 104L39.5 89.8L52.8 93L72 108.1L81.6 117.4L100.8 141.6L103.8 111.8L119.3 96.2L119.1 75.5L133.3 64.5L132.8 45.5L148.5 32.3L134.7 12L137.2 -6.8Z',
-  dots: 'M149.9 10.7L152 13.7L149.9 16.7L147.8 13.7ZM147.9 49.2L149.2 51L147.9 52.8L146.7 51ZM132.8 80.9L135 84L132.8 87.1L130.7 84ZM115.9 123.5L117.4 125.7L115.9 127.8L114.5 125.7ZM91.5 129.5L93 131.6L91.5 133.7L90 131.6ZM58.6 100.5L60.7 103.5L58.6 106.5L56.6 103.5Z',
-  vein: 'M6 0Q70 -10 154.5 -6.2Q73.2 -6.8 9.2 3.2ZM6 0Q72 14 160.3 35.1Q74 16 8 2ZM6 0Q66 34 150.5 72.4Q68 36 8 2ZM6 0Q56 48 129 103.7Q58 50 8 2ZM6 0Q44 62 115.1 161.9Q46 64 8 2ZM6 0Q32 60 78.1 115.7Q34 62 8 2ZM6 0Q18 44 44.9 101.6Q21.2 47.2 9.2 3.2Z',
-  cross: 'M62.5 -5.8L76.9 15.6L59.9 28.9L61.2 49.4L43.2 57.9L36.8 58.3L18.5 38.8',
+  sil: 'M4 2C60-8 116-14 168-18C172 14 160 46 138 74C130 104 124 134 112 176C70 142 26 86 4 14Z', base: 'd',
+  planes: [
+    ['b', 'M4 2C60-8 116-14 168-18C169 2 165 22 157 40C104 34 52 20 4 2Z'],
+    ['c', 'M4 6C54 28 104 44 153 48C148 58 143 66 138 74C134 88 131 100 128 113C80 90 36 52 4 6Z'],
+    ['e', 'M138 74C130 104 124 134 112 176C96 163 82 149 68 133C96 124 120 104 138 74Z'],
+  ],
 };
-const TONES: Record<Tone, string> = { a: 'var(--hb-a, #effdff)', b: 'var(--hb-b, #b6f2ff)', c: 'var(--hb-c, #4fd8ff)', d: 'var(--hb-d, #2199ff)', e: 'var(--hb-e, #0a4dff)', w: 'var(--hb-w, #fff)' };
-const INK = 'var(--hb-ink, #071246)', HALO = 'var(--hb-halo, #fff)';
+const TONES: Record<Tone, string> = { a: 'var(--hb-a, #e9fcff)', b: 'var(--hb-b, #b6f2ff)', c: 'var(--hb-c, #45d4ff)', d: 'var(--hb-d, #2199ff)', e: 'var(--hb-e, #0a4dff)' };
+const INK = 'var(--hb-ink, #0a2bb8)', HALO = 'var(--hb-halo, #fff)';
 
 const Pane = ({ w }: { w: Wing }) => (
   <>
-    <path d={w.sil} fill={INK} stroke={INK} strokeWidth="5" strokeLinejoin="round" />
-    {(['e', 'd', 'c', 'b', 'a', 'w'] as const).map((k) => w.panes[k] && <path key={k} d={w.panes[k]} fill={TONES[k]} />)}
-    <path d={w.cross} stroke={INK} strokeWidth="2.200" fill="none" strokeLinejoin="round" /><path d={w.vein} fill={INK} /><path d={w.band} fill={INK} /><path d={w.dots} fill={TONES.a} />
+    <path d={w.sil} fill={INK} stroke={INK} strokeWidth="6" strokeLinejoin="round" /><path d={w.sil} fill={TONES[w.base]} />
+    {w.planes.map(([k, d]) => <path key={d} d={d} fill={TONES[k]} />)}
   </>
 );
 /** 半边翅膀：后翅垫在前翅底下 */
-const Half = ({ halo }: { halo: number }) => <>{halo > 0 && <path d={HIND.sil + FORE.sil} fill={HALO} stroke={HALO} strokeWidth={5 + halo * 2} strokeLinejoin="round" />}<Pane w={HIND} /><Pane w={FORE} /></>;
-const BODY = 'M0 -34C7 -30 8 -18 7 -8 9 8 8 34 0 78-8 34-9 8-7 -8-8 -18-7 -30 0 -34Z', FEEL = 'M-2-32C-8-62-24-84-46-94M2-32C8-62 24-84 46-94';
+const Half = ({ halo }: { halo: number }) => <>{halo > 0 && <path d={HIND.sil + FORE.sil} fill={HALO} stroke={HALO} strokeWidth={6 + halo * 2} strokeLinejoin="round" />}<Pane w={HIND} /><Pane w={FORE} /></>;
+const BODY = 'M0-34C7-30 8-18 7-8 9 8 8 34 0 78-8 34-9 8-7-8-8-18-7-30 0-34Z', FEEL = 'M-2-32C-8-62-24-84-46-94M2-32C8-62 24-84 46-94';
 
 export const Butterfly = ({ open = [1, 1], halo = 5, ...rest }: { open?: readonly [left: number, right: number]; halo?: number } & SVGProps<SVGSVGElement>) => (
   <svg aria-hidden viewBox="-240 -230 480 420" fill="none" overflow="visible" {...rest}>
-    {halo > 0 && <><path d={FEEL} stroke={HALO} strokeWidth={4 + halo * 2} strokeLinecap="round" /><path d={BODY} fill={HALO} stroke={HALO} strokeWidth={halo * 2} strokeLinejoin="round" /></>}
+    {halo > 0 && <><path d={FEEL} stroke={HALO} strokeWidth={5 + halo * 2} strokeLinecap="round" /><path d={BODY} fill={HALO} stroke={HALO} strokeWidth={halo * 2} strokeLinejoin="round" /></>}
     <g className="hb-l" style={{ '--o': -open[0] } as CSSProperties}><Half halo={halo} /></g>
     <g className="hb-r" style={{ '--o': open[1] } as CSSProperties}><Half halo={halo} /></g>
-    <path d={FEEL} stroke={INK} strokeWidth="4" strokeLinecap="round" /><circle cx="-47" cy="-95" r="5" fill={INK} /><circle cx="47" cy="-95" r="5" fill={INK} />
-    <path d={BODY} fill={INK} /><path d="M0-28C4-24 4-14 3-6 4 8 4 26 0 54-1 24-2-6 0-28Z" fill={TONES.c} />
+    <path d={FEEL} stroke={INK} strokeWidth="5" strokeLinecap="round" /><path d={BODY} fill={INK} />
   </svg>
 );
