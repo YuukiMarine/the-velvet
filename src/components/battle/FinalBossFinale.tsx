@@ -10,13 +10,15 @@
  *  ② 不提供「跳过演出」：一生一次。D0 只退化动效，流程一步不少
  *  ③ 渲染归 BattleArena（不是 BattleModal）：战斗窗已经关了，这是战斗之后的事
  *
+ * 画面 12-26 重画（剧情、台词、上面三条都没动）：台子在 finale/FinaleStage，记录牌在 finale/Records，
+ * 说话用各频道的对白框，收尾是各频道自己的总攻击（cheer/Finish）。
+ *
  * 台词来源：伪神的 18 条挑衅在显形时随本体一起生成（shadow.responseLines）；
  * 援军鼓励语取该同伴自己的 aiAdvice 首句，没有则按属性走模板——
  * 演出中途不发网络请求，宁可句子朴素也不能卡在最动情的那一段。
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { RelicInstance, FinalePhase } from '@/types';
 import { RELIC_POOL, relicEntryText } from '@/battle/loot';
@@ -27,19 +29,31 @@ import {
 import { playSound } from '@/utils/feedback';
 import { useBoldness } from '@/utils/boldness';
 import { HoldButton } from '@/components/battle/HoldButton';
-import { CardArena, StarFlash } from '@/components/battle/finaleCards';
+import { FinaleStage, useFinaleScale, type StageAlly } from '@/components/battle/finale/FinaleStage';
+import { FLIGHT, Records } from '@/components/battle/finale/Records';
+import { LootBack } from '@/components/battle/shows/LootFinale';
+import { cardOf } from '@/components/battle/shows/lootCards';
+import { useBoardScale } from '@/components/cheer/Cheer';
+import { Finish } from '@/components/cheer/Finish';
+import { fitPx } from '@/components/cheer/fit';
+import { MyFace } from '@/components/hero/MyFace';
+import { SuitCard } from '@/components/SuitCard';
+import { Murmur, TalkBox } from '@/components/talk/Talk';
 import { ModalPortal } from '@/components/ModalPortal';
+import { SlotScope } from '@/themepack/SlotScope';
+import { formAttr, useUiChannel } from '@/ui/useUiChannel';
 import { zClass } from '@/utils/zIndex';
 import { useDialogBase } from '@/ui/dialog/base';
 import { copyText } from '@/i18n/core';
 import { copyFill } from '@/i18n/source';
+import '@/components/cheer/cheer.css';
+import '@/components/cheer/finish.css';
+import '@/components/battle/shows/loot.css';
 
 interface Props {
   isOpen: boolean;
   onDone: () => void;
 }
-
-const GOLD = '#e8b64c';
 
 /** 段①的吃惊 + 段②的挑衅：伪神在这里还没输，语气要撑住 */
 const SHOCK_LINE = '……三层。你把三层都打穿了。';
@@ -57,7 +71,29 @@ const RESOLVE_LINES = (flaw: string, name: string) => [
   copyFill('我不是空的。{0}走过的每一天，都还在。', name),
 ];
 
-export function FinalBossFinale({ isOpen, onDone }: Props) {
+/** 数字从旧的滚到新的 */
+const Roll = ({ to, still }: { to: number; still: boolean }) => {
+  const [n, setN] = useState(to), at = useRef(to);
+  useEffect(() => {
+    const from = at.current, t0 = performance.now();
+    if (still || from === to) { at.current = to; setN(to); return; }
+    let id = 0;
+    const tick = (now: number) => { const p = Math.min(1, (now - t0) / 520), v = Math.round(from + (to - from) * (1 - (1 - p) ** 3)); at.current = v; setN(v); if (p < 1) id = requestAnimationFrame(tick); };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [to, still]);
+  return <>{n}</>;
+};
+/** 砸下来的大字 */
+const Shout = ({ children, tone, small }: { children: string; tone: 'bad' | 'good'; small?: ReactNode }) => (
+  <p className="fn-word" data-tone={tone}><b style={{ fontSize: fitPx(children, 330, 74) }}>{children}</b>{small && <small>{small}</small>}</p>
+);
+
+export function FinalBossFinale(props: Props) {
+  return <SlotScope slot="battle"><Finale {...props} /></SlotScope>;
+}
+
+function Finale({ isOpen, onDone }: Props) {
   const bold = useBoldness();
   const shadow = useAppStore(s => s.shadow);
   const battleState = useAppStore(s => s.battleState);
@@ -66,6 +102,8 @@ export function FinalBossFinale({ isOpen, onDone }: Props) {
   const confidants = useAppStore(s => s.confidants);
   const saveFinaleProgress = useAppStore(s => s.saveFinaleProgress);
   const defeatFinalBoss = useAppStore(s => s.defeatFinalBoss);
+  const persona = useAppStore(s => s.persona);
+  const skin = useUiChannel(), k = useFinaleScale(isOpen), board = useBoardScale(isOpen);
 
   const flaw = battleState?.finalBossFlaw;
   const flawTitle = flaw?.title ?? copyText('未竟');
@@ -87,6 +125,16 @@ export function FinalBossFinale({ isOpen, onDone }: Props) {
   const hitsRef = useRef(hits);
   /** 打出去的是哪几张。null = 还没按存档补记 */
   const consumedRef = useRef<Set<string> | null>(null);
+  // ── 只管画面的几样：牌飞到了才算打中，血条、裂纹、换下一轮都等它落地 ──
+  const [landed, setLanded] = useState(hits);
+  const [hit, setHit] = useState<{ id: number; value: number } | null>(null);
+  const [hurt, setHurt] = useState(false);
+  const [holding, setHolding] = useState(false);
+  const [show, setShow] = useState(false);
+  const foe = useRef<HTMLDivElement>(null);
+  const timers = useRef<number[]>([]);
+  const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)); };
+  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
 
   // 落库的阶段是唯一事实源，本地 state 只是它的镜像。
   // go() 先改本地再落库，所以这个 effect 在自己触发的那一次上是 no-op；
@@ -116,12 +164,12 @@ export function FinalBossFinale({ isOpen, onDone }: Props) {
     return rounds.length - 1;
   };
   const roundStart = (r: number) => rounds.slice(0, r).reduce((s, v) => s + v, 0);
-  const curRound = roundOf(hits);
+  const curRound = roundOf(landed);
   const roundCards = cards.slice(roundStart(curRound), roundStart(curRound) + rounds[curRound]);
   // 存档只记了打掉几张，重入时按顺序把前几张算作打过。
   // 剩下哪些要按「打过没有」来挑：以前总是从最前面去掉几张，先点后面的牌就会留下一张点不动的，凑不满数，终局卡死
   if (!consumedRef.current && cards.length > 0) consumedRef.current = new Set(cards.slice(0, hits).map(c => c.id));
-  const shownCards = roundCards.filter(c => !consumedRef.current?.has(c.id));
+  const gone = (id: string) => !!consumedRef.current?.has(id);
 
   // ── 段①→②→③→④ 的自动推进（每段有停留，D0 也不跳） ──
   useEffect(() => {
@@ -188,11 +236,17 @@ export function FinalBossFinale({ isOpen, onDone }: Props) {
     hitsRef.current = next;
     setHits(next);
     setBossLine(taunts[Math.min(next - 1, Math.max(0, taunts.length - 1))] ?? null);
-    playSound('/battle-impact.mp3', 0.55);
     void saveFinaleProgress({ hits: next });
-    if (next >= cards.length) {
-      setTimeout(() => go('finish', { hits: next }), 900);
-    }
+    // 这一张打掉那条血的几分之几，就跳几点
+    const r = roundOf(next - 1), max = [shadow?.maxHp, shadow?.maxHp2, shadow?.maxHp3][r] ?? shadow?.maxHp ?? 100;
+    later(() => {
+      playSound('/battle-impact.mp3', 0.55);
+      setHit({ id: next, value: Math.max(1, Math.round(max / Math.max(1, rounds[r]))) });
+      setHurt(true); later(() => setHurt(false), 380);
+      // 一轮的最后一张：先让它挨完，再发下一轮
+      if (roundOf(next) !== r && next < cards.length) { playSound('/battle-seal.mp3', 0.6); later(() => setLanded(next), bold ? 460 : 0); } else setLanded(next);
+    }, bold ? FLIGHT : 0);
+    if (next >= cards.length) later(() => go('finish', { hits: next }), 1150);
   };
 
   const doFinish = async () => {
@@ -201,10 +255,12 @@ export function FinalBossFinale({ isOpen, onDone }: Props) {
     setSettling(true);
     setFinishError(null);
     setFlash('white');
+    setShow(true);
     playSound('/battle-fanfare.mp3');
     try {
-      // defeatFinalBoss 可重入：已终结就直接返回，英雄的证明一生一枚——失败后再按一次是安全的
-      const got = await defeatFinalBoss();
+      // defeatFinalBoss 可重入：已终结就直接返回，英雄的证明一生一枚——失败后再按一次是安全的。
+      // 先落库再等总攻击演完：演到一半被杀进程，奖励也已经在手里
+      const [got] = await Promise.all([defeatFinalBoss(), new Promise((ok) => window.setTimeout(ok, bold ? 1900 : 900))]);
       setRelic(got);
       setPhase('reward');
     } catch (e) {
@@ -215,6 +271,7 @@ export function FinalBossFinale({ isOpen, onDone }: Props) {
       setFinishError(`没结算成：${(e instanceof Error ? e.message : String(e)).slice(0, 60)}——再按住一次试试`);
     } finally {
       setFlash(null);
+      setShow(false);
     }
   };
 
@@ -223,10 +280,32 @@ export function FinalBossFinale({ isOpen, onDone }: Props) {
 
   if (!isOpen) return null;
 
-  const bossHpBars = rounds.map((n, r) => {
-    const done = Math.max(0, Math.min(n, hits - roundStart(r)));
-    return phase === 'cards' || phase === 'finish' ? 1 - done / Math.max(1, n) : 1;
+  // 三条血：刚开场是空的（三层都被你打穿了），「禁忌之力」一条条回满，记录牌再把它们打空
+  const bars = rounds.map((n, r) => {
+    if (phase === 'shock' || phase === 'taunt' || phase === 'reward') return 0;
+    if (phase !== 'cards' && phase !== 'finish') return 1;
+    return 1 - Math.max(0, Math.min(n, (phase === 'finish' ? cards.length : landed) - roundStart(r))) / Math.max(1, n);
   });
+  const emptied = bars.filter((b) => b <= 0).length;
+  const cracks = phase === 'shock' || phase === 'taunt' ? 1 : phase === 'finish' ? 4 : phase === 'cards' ? emptied + (landed > 0 ? 1 : 0) : 0;
+  const bossName = shadow?.name ?? '伪神', still = !bold;
+  const stageAllies: StageAlly[] = allyList ? allyList.map((a) => {
+    const c = confidants.find((x) => x.id === a.id);
+    return { id: a.id, attr: a.attr, arcanaId: c?.arcanaId, orientation: c?.orientation, face: c?.avatarAsCardFace ? c.cardFaceDataUrl || c.customAvatarDataUrl || c.linkedProfile?.avatarUrl || undefined : undefined };
+  }) : [{ id: 'room' }];
+  const front = phase === 'allies' ? step : phase === 'awaken' || phase === 'cards' || phase === 'finish' ? stageAllies.length : -1;
+  // 存档里的 HP / SP 到这一段走完才写；画面上当场就变
+  const hp = phase === 'crush' ? 1 : battleState?.playerHp ?? 0;
+  const sp = phase === 'crush' ? 1 : phase === 'allies' ? 1 + (allyList ? allyList.slice(0, step + 1).reduce((n, a) => n + a.sp, 0) : FINALE_ROOM_SP) : battleState?.sp ?? 0;
+
+  const proof = cardOf({ kind: 'relic', relic: relic ?? { id: 'heroproof', kind: 'heroproof', quality: 'full', value: 0, obtainedAt: '' } });
+  const taunting = TAUNT_LINES(flawTitle), waking = RESOLVE_LINES(flawTitle, userName), ally = allyList?.[Math.min(step, (allyList?.length ?? 1) - 1)];
+  /** 点一下往下走的三段：整屏都是按钮 */
+  const tap = phase === 'taunt' ? () => { playSound('/dd.mp3', 0.4); if (step < taunting.length - 1) setStep(step + 1); else go('forbidden'); }
+    : phase === 'resolve' ? () => { playSound('/dd.mp3', 0.4); if (step < waking.length - 1) setStep(step + 1); else go('allies'); }
+      : phase === 'allies' ? nextAlly : null;
+  const says = (children: ReactNode, last = false, key: string | number = 0) => <TalkBox key={key} side="them" name={bossName} last={last} fresh><span>{children}</span></TalkBox>;
+  const nar = (children: ReactNode) => <p className="fn-nar">{children}</p>;
 
   // portal 到 body：战场页在 PageShell 的 stacking context 内，页内浮层对外只等效
   // z=1，底部导航（z-40）会盖在上面（见 components/ModalPortal.tsx）。
@@ -234,306 +313,98 @@ export function FinalBossFinale({ isOpen, onDone }: Props) {
     <ModalPortal>
     <AnimatePresence>
       <motion.div
-        ref={ref} role="dialog" aria-modal="true" aria-label={`终局 · ${shadow?.name ?? '伪神'}`}
+        ref={ref} role="dialog" aria-modal="true" aria-label={`终局 · ${bossName}`}
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-        className={`fixed inset-0 ${zClass.celebration} flex flex-col overflow-y-auto outline-none`}
-        // 不留半透明：底下战场页的大字会透出来，一生一次的收尾不该看见上一屏
-        style={{ background: '#040300' }}
+        className={`fn-root fn-${skin === 'neutral' ? 'p0' : skin} fixed inset-0 ${zClass.celebration} overflow-hidden outline-none`}
+        data-form={formAttr(skin)} data-ph={phase} data-still={still || undefined} data-hold={holding || undefined}
+        style={{ '--u': `${k}px`, '--bk': `${board}px` } as CSSProperties}
       >
-        <div
-          aria-hidden
-          className="pointer-events-none fixed inset-0"
-          style={{ background: 'repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(232,182,76,0.05) 3px, rgba(232,182,76,0.05) 4px)' }}
-        />
+        {phase !== 'reward' && <FinaleStage skin={skin} k={k} phase={phase} step={step} bars={bars} cracks={cracks} hurt={hurt} hit={hit} allies={stageAllies} front={front} holding={holding} foe={foe} />}
         {/* 全屏闪：禁忌之力泛红 / 碾压与觉醒的白 */}
         <AnimatePresence>
           {flash && (
-            <motion.div
-              key={flash}
-              initial={{ opacity: 0.85 }} animate={{ opacity: 0 }} exit={{ opacity: 0 }}
-              transition={{ duration: flash === 'red' ? 0.7 : 0.45 }}
-              className="pointer-events-none fixed inset-0 z-[2]"
-              style={{ background: flash === 'red' ? '#8b0f1a' : '#ffffff' }}
+            <motion.i
+              key={flash} aria-hidden className="fn-flash" data-tone={flash}
+              initial={{ opacity: 0.85 }} animate={{ opacity: 0 }} exit={{ opacity: 0 }} transition={{ duration: flash === 'red' ? 0.7 : 0.45 }}
             />
           )}
         </AnimatePresence>
+        {tap && <button type="button" className="fn-tapall" onClick={tap} aria-label="点击继续" />}
 
-        <div className="relative z-[1] mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-[calc(1.5rem+var(--app-safe-bottom))] pt-[calc(1.5rem+var(--app-safe-top))]">
-          {/* ── 伪神与三条血 ── */}
-          <div className="text-center">
-            <p className="text-[10px] font-bold uppercase tracking-[0.5em]" style={{ color: GOLD }}>
-              {phase === 'reward' ? 'hidden relic' : 'the false god'}
-            </p>
-            <motion.h2
-              animate={phase === 'forbidden' && bold ? { x: [0, -6, 5, -3, 0] } : {}}
-              transition={{ duration: 0.45, repeat: phase === 'forbidden' ? 3 : 0 }}
-              className="mt-1 text-2xl font-black text-white"
-              style={{ fontFamily: '"Noto Serif SC", "Songti SC", serif' }}
-            >
-              {shadow?.name ?? '伪神'}
-            </motion.h2>
-            {phase !== 'reward' && (
-              <div className="mt-2.5 flex gap-1.5">
-                {bossHpBars.map((f, i) => (
-                  <div key={i} className="h-[6px] flex-1 overflow-hidden" style={{ background: 'rgba(255,255,255,0.08)' }}>
-                    <motion.div
-                      className="h-full origin-left"
-                      animate={{ scaleX: f }}
-                      transition={{ duration: bold ? 0.45 : 0 }}
-                      style={{ background: `linear-gradient(90deg, ${GOLD}, #ef4444)` }}
-                    />
-                  </div>
-                ))}
-              </div>
+        {phase !== 'reward' && (
+          <header className="fn-top">
+            <small>the false god</small>
+            <h2 style={{ fontSize: fitPx(bossName, 300, 27) }}>{bossName}</h2>
+            <div className="fn-bars">{bars.map((f, i) => <span key={i} style={{ '--i': i } as CSSProperties}><i style={{ transform: `scaleX(${f})` }} /></span>)}</div>
+          </header>
+        )}
+
+        {phase === 'forbidden' && <Shout tone="bad">禁 忌 之 力</Shout>}
+        {phase === 'crush' && <p className="fn-one"><span><small>HP</small><b>1</b></span><span><small>SP</small><b>1</b></span></p>}
+        {phase === 'awaken' && <Shout tone="good">觉 醒</Shout>}
+        {phase === 'allies' && <p className="fn-with"><small>they stand with you</small></p>}
+
+        {phase !== 'reward' && (
+          <div className="fn-foot">
+            {phase !== 'cards' && phase !== 'finish' && (
+              <p className="fn-my">
+                <MyFace /><b>{userName}</b>
+                <span data-k="hp"><small>HP</small><Roll to={hp} still={still} /></span>
+                <span data-k="sp"><small>SP</small><Roll to={sp} still={still} />{phase === 'allies' && (ally?.sp ?? FINALE_ROOM_SP) > 0 && <em key={step}>+{ally ? ally.sp : FINALE_ROOM_SP}</em>}</span>
+              </p>
             )}
-          </div>
-
-          <div className="flex flex-1 flex-col justify-center py-5">
-            {/* ── ① 吃惊 ── */}
-            {phase === 'shock' && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center">
-                <div className="relative mx-auto h-24 w-24">
-                  <StarFlash size={80} ink="#ef4444" />
-                </div>
-                <p className="mt-4 text-[15px] leading-relaxed text-white/90">「{SHOCK_LINE}」</p>
-                <p className="mt-2 text-[11px] text-white/35">它的轮廓上裂开了一道缝。</p>
-              </motion.div>
-            )}
-
-            {/* ── ② 挑衅（逐条点击推进） ── */}
-            {phase === 'taunt' && (
-              <button
-                type="button"
-                onClick={() => {
-                  playSound('/dd.mp3', 0.4);
-                  const lines = TAUNT_LINES(flawTitle);
-                  if (step < lines.length - 1) setStep(step + 1);
-                  else go('forbidden');
-                }}
-                className="w-full text-left"
-              >
-                <AnimatePresence mode="wait">
-                  <motion.p
-                    key={step}
-                    initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
-                    className="px-1 text-[16px] leading-relaxed text-white/95"
-                  >
-                    「{TAUNT_LINES(flawTitle)[step]}」
-                  </motion.p>
-                </AnimatePresence>
-                <p className="mt-4 text-center text-[11px] text-white/30">▾ 点击继续</p>
-              </button>
-            )}
-
-            {/* ── ③ 禁忌之力 ── */}
-            {phase === 'forbidden' && (
-              <div className="text-center">
-                <motion.p
-                  initial={{ letterSpacing: '0.6em', opacity: 0 }}
-                  animate={{ letterSpacing: '0.22em', opacity: 1 }}
-                  transition={{ duration: 0.6 }}
-                  className="text-2xl font-black"
-                  style={{ color: '#ff5b5b' }}
-                >
-                  禁 忌 之 力
-                </motion.p>
-                <p className="mt-3 text-[14px] leading-relaxed text-white/80">
-                  三条血——全部回满了。
-                </p>
-                <p className="mt-1.5 text-[12px] text-white/40">「我不需要赢。我只需要你停下。」</p>
-              </div>
-            )}
-
-            {/* ── ④ 碾压 ── */}
-            {phase === 'crush' && (
-              <div className="text-center">
-                <motion.p
-                  initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-                  transition={{ duration: 0.35 }}
-                  className="text-5xl font-black"
-                  style={{ color: '#ff5b5b', fontFamily: '"Impact", "Arial Black", sans-serif' }}
-                >
-                  1
-                </motion.p>
-                <p className="mt-3 text-[14px] leading-relaxed text-white/85">
-                  一击。体力剩 1，SP 剩 1。
-                </p>
-                <p className="mt-1.5 text-[12px] text-white/40">它没有杀你——它要你看着自己站不起来。</p>
-              </div>
-            )}
-
-            {/* ── ⑤ 玩家反应 ── */}
-            {phase === 'resolve' && (
-              <button
-                type="button"
-                onClick={() => {
-                  playSound('/dd.mp3', 0.4);
-                  const lines = RESOLVE_LINES(flawTitle, userName);
-                  if (step < lines.length - 1) setStep(step + 1);
-                  else go('allies');
-                }}
-                className="w-full text-left"
-              >
-                <AnimatePresence mode="wait">
-                  <motion.p
-                    key={step}
-                    initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
-                    className="px-1 text-[16px] leading-relaxed"
-                    style={{ color: step >= 2 ? '#fff' : 'rgba(255,255,255,0.6)' }}
-                  >
-                    {RESOLVE_LINES(flawTitle, userName)[step]}
-                  </motion.p>
-                </AnimatePresence>
-                <p className="mt-4 text-center text-[11px] text-white/30">▾ 点击继续</p>
-              </button>
-            )}
-
-            {/* ── ⑥ 援军上阵 ── */}
+            {phase === 'shock' && <>{nar('它的轮廓上裂开了一道缝。')}{says(SHOCK_LINE)}</>}
+            {phase === 'taunt' && says(taunting[step], true, step)}
+            {phase === 'forbidden' && <>{nar('三条血——全部回满了。')}{says('我不需要赢。我只需要你停下。')}</>}
+            {phase === 'crush' && <TalkBox side="them" fresh><>一击。体力剩 1，SP 剩 1。<br />它没有杀你——它要你看着自己站不起来。</></TalkBox>}
+            {phase === 'resolve' && <div key={step} className="fn-mind" data-lit={step >= 2 || undefined}><Murmur>{waking[step]}</Murmur></div>}
             {phase === 'allies' && (
-              <button type="button" onClick={nextAlly} className="w-full text-left">
-                <p className="mb-3 text-center text-[10px] font-bold uppercase tracking-[0.4em]" style={{ color: GOLD }}>
-                  they stand with you
-                </p>
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={step}
-                    initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }}
-                    className="px-1"
-                  >
-                    <p className="text-[13px] font-black" style={{ color: GOLD }}>
-                      {allyList ? allyList[step].name : '靛蓝色房间'}
-                      {allyList && <span className="ml-2 text-[10px] font-bold text-white/35">羁绊 Lv{allyList[step].intimacy}</span>}
-                    </p>
-                    <p className="mt-1.5 text-[15px] leading-relaxed text-white/95">
-                      「{allyList
-                        ? allyList[step].line
-                        : '你一个人爬完了整座塔。房间记得每一晚——现在换它借你力气。'}」
-                    </p>
-                    <p className="mt-2 text-[12px] font-bold" style={{ color: GOLD }}>
-                      + {allyList ? allyList[step].sp : FINALE_ROOM_SP} SP
-                    </p>
-                  </motion.div>
-                </AnimatePresence>
-                <p className="mt-5 text-center text-[11px] text-white/30">
-                  ▾ {allyList ? `${step + 1} / ${allyList.length}` : '点击继续'}
-                </p>
-              </button>
+              <TalkBox key={step} side="them" name={ally ? ally.name : '靛蓝色房间'} time={ally && copyFill('羁绊 Lv{0}', ally.intimacy)} last fresh>
+                <span>{ally ? ally.line : '你一个人爬完了整座塔。房间记得每一晚——现在换它借你力气。'}</span>
+              </TalkBox>
             )}
-
-            {/* ── ⑦ 最终觉醒（长按） ── */}
-            {phase === 'awaken' && (
-              <div className="text-center">
-                <motion.p
-                  initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                  className="text-2xl font-black" style={{ color: GOLD }}
-                >
-                  觉 醒
-                </motion.p>
-                <p className="mt-3 text-[13px] leading-relaxed text-white/70">
-                  SP 回到了 {1 + allySp}。<br />你身后站了一排人。
-                </p>
-              </div>
-            )}
-
-            {/* ── ⑧ 记录卡 ── */}
+            {phase === 'awaken' && <TalkBox side="them" fresh>SP 回到了 {1 + allySp}。<br />你身后站了一排人。</TalkBox>}
+            {tap && <p aria-hidden className="fn-next">{phase === 'allies' && allyList ? `${step + 1} / ${allyList.length}` : '点击继续'}</p>}
             {phase === 'cards' && (
-              <div>
-                <p className="mb-1 text-center text-[10px] font-bold uppercase tracking-[0.4em]" style={{ color: GOLD }}>
-                  round {curRound + 1} / {rounds.length}
-                </p>
-                <p className="mb-3 text-center text-[11px] text-white/40">
-                  点一张记录——它挡不住自己写下的东西（{hits} / {cards.length}）
-                </p>
-                {bossLine && (
-                  <motion.p
-                    key={bossLine}
-                    initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
-                    className="mb-3 text-center text-[13px] font-bold text-red-300/90"
-                  >
-                    「{bossLine}」
-                  </motion.p>
-                )}
-                {shownCards.length > 0 ? (
-                  <CardArena cards={shownCards} onHit={hitCard} />
-                ) : (
-                  <p className="text-center text-[12px] text-white/40">这一轮打空了……</p>
-                )}
-              </div>
+              <>
+                <p key={`r${curRound}`} className="fn-round">round {curRound + 1} / {rounds.length}</p>
+                <div className="fn-back-talk">{bossLine && <p key={bossLine}>「{bossLine}」</p>}</div>
+                <p className="fn-how">点一张记录——它挡不住自己写下的东西（{hits} / {cards.length}）</p>
+                {roundCards.length > 0
+                  ? <Records key={`c${curRound}`} cards={roundCards} gone={gone} still={still} target={foe} onHit={hitCard} />
+                  : <p className="fn-how">这一轮打空了……</p>}
+              </>
             )}
-
-            {/* ── 总攻击 ── */}
             {phase === 'finish' && (
-              <div className="space-y-5 text-center">
-                {flaw && (
-                  <p className="px-2 text-[13px] leading-relaxed text-white/55">
-                    它写给你的结论是「{flaw.title}」——<br />「{flaw.verdict}」
-                  </p>
-                )}
-                <p className="px-2 text-[15px] leading-relaxed text-white/95">
-                  三条血都空了。它跪在那里，还在张嘴。<br />
-                  该由你来结束这句话了。
-                </p>
-                <HoldButton key={finishTry} label="总 攻 击" holdMs={1400} disabled={settling} onComplete={() => void doFinish()} />
-                {finishError && <p role="alert" className="px-2 text-[12px] leading-relaxed text-rose-200">{finishError}</p>}
-              </div>
-            )}
-
-            {/* ── 掉落 ── */}
-            {phase === 'reward' && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.5 }}
-                className="space-y-5 text-center"
-              >
-                <motion.div
-                  initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}
-                  className="mx-auto px-5 py-6"
-                  style={{
-                    maxWidth: 320,
-                    background: 'linear-gradient(165deg, #1a1204 0%, #2e1d04 55%, #120c02 100%)',
-                    border: `1px solid ${GOLD}8c`,
-                    borderRadius: 14,
-                  }}
-                >
-                  <Mark name="spark" size={34} className="mx-auto" style={{ color: GOLD }} />
-                  <p className="mt-2 text-xl font-black" style={{ color: GOLD }}>{RELIC_POOL.heroproof.name}</p>
-                  <p className="mt-1.5 text-[13px] text-amber-100/75">
-                    {relic ? relicEntryText(relic) : 'SP 消耗 −5 · 攻击 +20%'}
-                  </p>
-                  <p className="mt-3 text-[11px] leading-relaxed text-amber-200/45">
-                    它不是从伪神身上掉下来的。<br />是你走到这里的那些天，自己攒出来的。
-                  </p>
-                </motion.div>
-                <motion.p
-                  initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9 }}
-                  className="text-[11px] text-amber-200/40"
-                >
-                  去「战备 → 遗物」里把它装上。
-                </motion.p>
-                <motion.button
-                  initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.1 }}
-                  onClick={onDone}
-                  className="w-full py-3.5 text-[15px] font-black"
-                  style={{
-                    clipPath: 'polygon(5% 0, 100% 0, 95% 100%, 0 100%)',
-                    background: `linear-gradient(135deg, #92610e, ${GOLD})`,
-                    color: '#160d02',
-                  }}
-                >
-                  收下
-                </motion.button>
-              </motion.div>
+              <>
+                <TalkBox side="them" fresh>
+                  <span className="fn-para">
+                    {flaw && <span className="fn-dim">它写给你的结论是「{flaw.title}」——<br />「{flaw.verdict}」</span>}
+                    三条血都空了。它跪在那里，还在张嘴。<br />该由你来结束这句话了。
+                  </span>
+                </TalkBox>
+                <HoldButton key={finishTry} className="fn-hold" label="总 攻 击" holdMs={1400} disabled={settling} onHold={setHolding} onComplete={() => void doFinish()} />
+                {finishError && <p role="alert" className="fn-err">{finishError}</p>}
+              </>
             )}
           </div>
+        )}
 
-          {/* ── 玩家条（被碾压之后才有意义，掉落屏收起） ── */}
-          {phase !== 'reward' && (
-            <div className="flex items-center justify-between text-[10px] font-bold tabular-nums text-white/40">
-              <span>{userName} · HP {battleState?.playerHp ?? 0}</span>
-              <span>SP {battleState?.sp ?? 0}</span>
+        {/* ── 掉落 ── */}
+        {phase === 'reward' && (
+          <div className={`fn-reward lt-root lt-${skin === 'neutral' ? 'p0' : skin} rt-root rt-${skin === 'neutral' ? 'p0' : skin}`} data-still={still || undefined}>
+            <div className="ch-b lt-end" style={{ '--k': board } as CSSProperties}><LootBack skin={skin} cards={[proof]} say="HIDDEN RELIC" /></div>
+            {(skin === 'p3' || skin === 'neutral') && <div aria-hidden className="fn-relic"><SuitCard {...proof.art} /></div>}
+            <div className="fn-got">
+              <h2>{RELIC_POOL.heroproof.name}</h2>
+              <p><b>{relic ? relicEntryText(relic) : 'SP 消耗 −5 · 攻击 +20%'}</b></p>
+              <p>它不是从伪神身上掉下来的。<br />是你走到这里的那些天，自己攒出来的。</p>
+              <p className="fn-how">去「战备 → 遗物」里把它装上。</p>
+              <button type="button" className="fn-hold" onClick={onDone}><span>收下</span></button>
             </div>
-          )}
-        </div>
+          </div>
+        )}
+        <Finish open={show} by={persona?.name ?? userName} damage={[shadow?.maxHp, shadow?.maxHp2, shadow?.maxHp3].reduce<number>((n, v) => n + (v ?? 0), 0) || null} />
       </motion.div>
     </AnimatePresence>
     </ModalPortal>

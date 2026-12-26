@@ -22,7 +22,7 @@ const SHOWS: Record<string, number> = {
   'components/astrology/FateGlimpse.tsx': 2,
   'components/battle/AwakeningOverlay.tsx': 1,
   'components/battle/BattleModal.tsx': 1,
-  'components/battle/FinalBossFinale.tsx': 3,
+  'components/battle/FinalBossFinale.tsx': 1,
   'components/battle/InfiltrationOverlay.tsx': 1,
   'components/battle/LootReveal.tsx': 1,
   'components/battle/PersonaCreateModal.tsx': 3,
@@ -64,9 +64,7 @@ const LAYERS: Record<string, [number, string]> = {
 };
 
 /** 层级写死成 z-[数字] 的：只有「和自己画面里的东西比高低」才说得过去。其余用 utils/zIndex.ts 的 zClass */
-const OWN_Z: Record<string, string> = {
-  'components/battle/FinalBossFinale.tsx': '演出里的闪白，只压自己的画面',
-};
+const OWN_Z: Record<string, string> = {};
 
 interface Layer { line: number; tokens: string[] }
 

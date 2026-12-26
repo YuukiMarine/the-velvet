@@ -573,6 +573,9 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--hb-d': '#0c5a44',
       '--hb-e': '#053328',
     } },
+    { at: '.fn-p3', dark: true, vars: {
+      '--fn-lit': '#8dffb8',
+    } },
     { at: '.hk-p3', dark: false, vars: {
       '--hk-bg': '#0b0f2c',
       '--hk-ink': '#2be8f4',
@@ -2578,6 +2581,9 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
     } },
     { at: '.dt-p4[data-tone="sun"]', dark: false, vars: {
       '--dt-week': '#d8402c',
+    } },
+    { at: '.fn-p4', dark: true, vars: {
+      '--fn-lit': '#ffe81c',
     } },
     { at: '.hh-ic', dark: false, vars: {
       '--bg': '#131313',

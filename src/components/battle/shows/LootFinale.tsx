@@ -9,6 +9,7 @@ import { SuitArt } from '@/components/SuitCard';
 import { useT } from '@/i18n/core';
 import { Mark } from '@/ui/Mark';
 import { P5AttrGlyph } from '@/components/p5r/kit';
+import type { UIChannel } from '@/ui/channel';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { fitPx } from '@/components/cheer/fit';
 import type { LootCard } from './lootCards';
@@ -26,13 +27,14 @@ const At = ({ card, x, y, w, rot, i = 0 }: { card: LootCard; x: number; y: numbe
   </g>
 );
 
-export const LootFinale = ({ cards, source, sp }: { cards: LootCard[]; source: ReactNode; sp: number }) => {
-  const t = useT(), skin = useUiChannel(), k = useBoardScale(true);
-  const words = t(skin === 'neutral' ? 'cheer.finish.p3' : `cheer.finish.${skin}`).split(' '), line = words.join(' ');
+/** 底图：水波纹环爆、巨字、扇着摆的牌。终局领「英雄的证明」也用它 */
+export const LootBack = ({ skin, cards, say }: { skin: UIChannel; cards: LootCard[]; /** 巨字换成别的 */ say?: string }) => {
+  const t = useT();
+  const words = (say ?? t(skin === 'neutral' ? 'cheer.finish.p3' : `cheer.finish.${skin}`)).split(' '), line = words.join(' ');
   const fan = cards.slice(0, 3), mid = (fan.length - 1) / 2;
   const big = <p aria-hidden className="lt-big">{words.map((w, i) => <b key={i} style={{ '--i': i } as CSSProperties}>{w}</b>)}</p>;
   return (
-    <div className="ch-b lt-end" style={{ '--k': k } as CSSProperties}>
+    <>
       {skin === 'p3' && (
         <>
           <svg aria-hidden className="ch-art lt3-back" viewBox="0 0 390 844">
@@ -56,6 +58,15 @@ export const LootFinale = ({ cards, source, sp }: { cards: LootCard[]; source: R
         </>
       )}
       {skin === 'neutral' && <><Rings x={195} y={250} />{big}</>}
+    </>
+  );
+};
+
+export const LootFinale = ({ cards, source, sp }: { cards: LootCard[]; source: ReactNode; sp: number }) => {
+  const skin = useUiChannel(), k = useBoardScale(true);
+  return (
+    <div className="ch-b lt-end" style={{ '--k': k } as CSSProperties}>
+      <LootBack skin={skin} cards={cards} />
       <div className="lt-got">
         <p className="lt-got-h"><b>{source}</b>{sp > 0 && <em>+{sp} SP</em>}</p>
         <ul>{cards.map((c, i) => (
