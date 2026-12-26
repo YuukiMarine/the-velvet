@@ -6,6 +6,7 @@
    仪式性的几张（-deep）再暗一档 */
 .vs-veil { position: fixed; inset: 0; background: rgba(0, 0, 0, .7); }
 .vs-veil-deep { box-shadow: inset 0 0 0 100vmax rgba(0, 0, 0, .42); }
+.vs > .vs-veil.vs-veil-clear { background: none; }
 .vs-panel { position: relative; display: flex; flex-direction: column; width: 100%; isolation: isolate; outline: none; }
 .vs-center > .vs-panel { max-width: 28rem; margin: 0 16px; }
 .vs-grip { position: relative; flex: none; touch-action: none; }

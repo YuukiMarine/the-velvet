@@ -1,5 +1,6 @@
 /**
  * 第一次打开：标题 → 名字 → 五项属性 → 馆长的赐福 → 来客卡 + 快速上手 → 建档进房间。
+ * 标题那一屏是各频道自己的标题画面（title/，12-26 作者选的），能先挑频道；选完沉进水里，后面几步都在水下。
  * 回来的人走「我已经是客人了」：登录云端，或者导入备份。
  *
  * 第 39 批 k 整个重做（用户口径：照 P3R 的界面来）。样子在 welcome/ 里，这里只管走到哪一步、填了什么、建档和导入。
@@ -11,11 +12,11 @@ import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'r
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '@/store';
 import { useCloudStore } from '@/store/cloud';
-import type { AttributeId, AttributeNames } from '@/types';
+import type { AttributeId, AttributeNames, ThemeType } from '@/types';
 import { isNative } from '@/utils/native';
 import { useBoldness } from '@/utils/boldness';
 import { useBackHandler } from '@/utils/useBackHandler';
-import { copyTable, copyText } from '@/i18n/core';
+import { copyTable, copyText, latinName } from '@/i18n/core';
 import { copyFill } from '@/i18n/source';
 import { Mark } from '@/ui/Mark';
 import { LoginModal } from '@/components/auth/LoginModal';
@@ -24,11 +25,17 @@ import { inAppName, inBrowserTab, installWay, isSeparateStorageApp, nudgeable, s
 import { isIOSDevice } from '@/utils/platform';
 import { InstallSteps } from '@/components/install/InstallSteps';
 import { installSteps, installTitle, placeOf, welcomeInstallCopy } from '@/components/install/installGuide';
-import { P3Highlight, TitlePeriod, TitleTri, slantClip } from '@/components/p3r/kit';
+import { slantClip } from '@/components/p3r/kit';
+import { SheetModal } from '@/components/SheetModal';
+import { TitleCover, TitleDive } from '@/components/title/TitleCover';
+import type { TitleEntry } from '@/components/title/types';
+import { Chips, SheetActions } from '@/ui/dialog/parts';
+import { SlotScope } from '@/themepack/SlotScope';
+import { usePack } from '@/themepack/runtime';
+import { triggerThemeSwitchFeedback } from '@/utils/feedback';
 import { SEA, SeaStage, TITLE_FONT, type Scene } from '@/components/welcome/sea';
 import { ATTR_IDS, BackButton, Cap, GuestCard, Paper, PickRow, SeaButton, StepHud, StepTitle, TalkBox, Tri } from '@/components/welcome/parts';
 import { GUIDE_TOPICS } from '@/components/welcome/guide';
-import { PentaHero } from '@/components/welcome/hero';
 
 // ── 填什么 ────────────────────────────────────────────────────────────
 
@@ -52,6 +59,18 @@ const ATTR_HINTS: Record<AttributeId, string> = {
 };
 
 const sameNames = (a: AttributeNames, b: AttributeNames) => ATTR_IDS.every((id) => a[id].trim() === b[id]);
+
+/** 标题画面上能先挑的频道；自定义颜色要调色，留到设置里 */
+const LOOKS: Array<{ value: ThemeType; label: string; color: string }> = copyTable([
+  { value: 'blue', label: '蓝', color: '#2a4bff' }, { value: 'yellow', label: '黄', color: '#ffcf00' }, { value: 'red', label: '红', color: '#d90014' }, { value: 'pink', label: '粉', color: '#f25aa6' },
+]);
+/** 标题画面上的几行：大字照原作的标题菜单，说明写在选中那行旁边 */
+const LINES = copyTable({
+  install: { word: 'Install', name: '', note: '' },
+  new: { word: 'New Game', name: '开始设定', note: '起个名字就能开始' },
+  load: { word: 'Load Game', name: '我已经是客人了', note: '从云端或备份接着来' },
+  look: { word: 'Config', name: '换个频道', note: '整个房间跟着换个样子' },
+});
 
 // ── 走到哪 ────────────────────────────────────────────────────────────
 
@@ -117,53 +136,6 @@ const Sheet = ({ children, way }: { children: ReactNode; way?: string }) => (
   </div>
 );
 
-/** 标题页的两条指令 */
-const Command = ({ primary, label, sub, cap, onClick, testId, anim, delay }: {
-  primary?: boolean; label: string; sub?: string; cap: string; onClick: () => void; testId: string; anim: boolean; delay: number;
-}) => (
-  <motion.button
-    type="button"
-    onClick={onClick}
-    data-testid={testId}
-    className="relative mb-3 flex h-[68px] w-full items-center gap-3 pl-7 pr-6 text-left focus-visible:outline-none focus-visible:[box-shadow:inset_0_0_0_3px_#35d1e8]"
-    style={{ color: primary ? SEA.ink : '#fff' }}
-    initial={anim ? { opacity: 0, x: 44, skewX: -6 } : false}
-    animate={{ opacity: 1, x: 0, skewX: 0 }}
-    transition={{ type: 'spring', stiffness: 380, damping: 30, delay }}
-    whileTap={anim ? { scale: 0.985 } : undefined}
-  >
-    <span aria-hidden className="absolute inset-0 overflow-hidden" style={{ background: primary ? '#fff' : SEA.glass, clipPath: slantClip(14) }}>
-      {primary
-        ? <><span className="absolute inset-x-0 top-0 h-[3px]" style={{ background: SEA.magenta }} /><P3Highlight className="absolute inset-0 h-full w-full" color="rgba(27,87,255,0.12)" /></>
-        : <span className="absolute inset-y-0 left-0 w-[6px]" style={{ background: SEA.cyan }} />}
-    </span>
-    <span className="relative min-w-0 flex-1">
-      <span className="block text-[20px] font-black leading-tight">{label}</span>
-      {sub && <span className="mt-0.5 block truncate text-[12.5px] font-bold" style={{ color: primary ? SEA.inkSoft : SEA.dim }}>{sub}</span>}
-    </span>
-    <Cap className="relative max-[345px]:hidden" color={primary ? SEA.blue : SEA.faint}>{cap}</Cap>
-    <Tri className="relative" color={primary ? SEA.blue : SEA.cyan} />
-  </motion.button>
-);
-
-/** 标题页上的一条提醒：左边两行字，右边一个动作（第 39 批 g） */
-const Tip = ({ title, body, action, onClick, testId }: { title?: string; body: string; action: string; onClick: () => void; testId: string }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    data-testid={testId}
-    className="mb-3 flex w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline-none focus-visible:[box-shadow:inset_0_0_0_3px_#35d1e8]"
-    style={{ background: 'rgba(53,209,232,0.13)', boxShadow: 'inset 0 0 0 1.5px rgba(53,209,232,0.6)' }}
-  >
-    <span className="min-w-0 flex-1">
-      {title && <span className="block text-[14px] font-black leading-snug text-white">{title}</span>}
-      {/* 没有标题的那条（浏览器里打开）：正文自己当主句，字放大一档 */}
-      <span className={title ? 'mt-0.5 block text-[12px] font-medium leading-snug' : 'block text-[13px] font-bold leading-snug text-white'} style={title ? { color: SEA.dim } : undefined}>{body}</span>
-    </span>
-    <span className="shrink-0 px-3 text-[12px] font-black leading-[26px]" style={{ background: SEA.cyan, color: SEA.ink, clipPath: slantClip(6) }}>{action}</span>
-  </button>
-);
-
 const NextButton = ({ label = '下一步', disabled, onClick, testId = 'welcome-next' }: { label?: ReactNode; disabled?: boolean; onClick: () => void; testId?: string }) => (
   <div className="flex justify-end">
     <SeaButton onClick={onClick} disabled={disabled} testId={testId} className="w-full wide-lg:w-auto wide-lg:min-w-[200px]">
@@ -179,7 +151,8 @@ const NextButton = ({ label = '下一步', disabled, onClick, testId = 'welcome-
 export const WelcomeModal = () => (useAppStore(s => s.user) ? null : <Welcome />);
 
 const Welcome = () => {
-  const { createUser, importData } = useAppStore(useShallow(s => ({ createUser: s.createUser, importData: s.importData })));
+  const { createUser, importData, setTheme } = useAppStore(useShallow(s => ({ createUser: s.createUser, importData: s.importData, setTheme: s.setTheme })));
+  const pack = usePack();
   const cloudEnabled = useCloudStore(s => s.cloudEnabled);
   const anim = useBoldness();
 
@@ -187,6 +160,10 @@ const Welcome = () => {
   /** 换页时从哪边进来：1 往后、-1 往回；刚打开是 0（原地淡入，里面的标题和指令再各自进场） */
   const [dir, setDir] = useState(0);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  /** 标题画面整个盖着的时候，底下的水先收起来 */
+  const [dry, setDry] = useState(true);
+  const [picking, setPicking] = useState(false);
+  const [look, setLook] = useState<ThemeType>('blue');
   const [name, setName] = useState('');
   const [attrNames, setAttrNames] = useState<AttributeNames>(() => presetNames(0));
   /** 自己起到一半又去看预设：回来还在 */
@@ -218,6 +195,7 @@ const Welcome = () => {
   const scene: Step = step === 'install' && !install ? 'title' : step;
   const go = (next: Step) => {
     setDir(DEPTH[next] >= DEPTH[scene] ? 1 : -1);
+    if (next !== 'title') setDry(false);
     setStep(next);
   };
   const back = () => {
@@ -301,61 +279,16 @@ const Welcome = () => {
   const reached = { attrs: flowIndex >= 1, blessing: flowIndex >= 2 };
 
   // ── 标题 ──
-  const titleScreen = (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto flex min-h-full w-full max-w-[460px] flex-col px-6 pb-6 wide:max-w-[520px] wide-lg:max-w-[1000px] wide-lg:flex-row wide-lg:items-center wide-lg:gap-16 wide-lg:px-10">
-        <div className="pt-[9vh] wide-lg:flex-1 wide-lg:pt-0">
-          <h1
-            className="relative inline-block whitespace-nowrap font-black italic leading-none tracking-tight text-white"
-            style={{ isolation: 'isolate', fontFamily: TITLE_FONT, fontSize: 'clamp(44px, 14.6vw, 76px)' }}
-          >
-            <motion.span
-              className="inline-block"
-              initial={anim ? { clipPath: 'inset(-12% 104% -12% -4%)', x: -14 } : false}
-              animate={{ clipPath: 'inset(-12% -8% -12% -4%)', x: 0 }}
-              transition={{ duration: 0.5, ease: [0.22, 0.9, 0.3, 1], delay: 0.15 }}
-            >
-              靛蓝色房间
-            </motion.span>
-            <TitleTri wobble delay={0.4} style={{ left: '-5%', right: '-2%', top: '16%', bottom: '18%', transform: 'rotate(-4deg)' }} />
-            <TitlePeriod className="ml-2" />
-          </h1>
-          <motion.div
-            initial={anim ? { opacity: 0, y: 10 } : false}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.45 }}
-          >
-            <p className="mt-6 text-[18px] font-black text-white">欢迎来到你的成长空间</p>
-            <p className="mt-1.5 text-[14px] font-medium leading-relaxed" style={{ color: SEA.dim }}>在这里，每一次行动都将化作灵魂成长的印记。</p>
-          </motion.div>
-        </div>
-
-        {/* 中间空着的那块放五边形；有提醒条要显示、或者屏幕太矮，就不放了 */}
-        <div className="relative min-h-[28px] flex-1 wide-lg:hidden">
-          {!install && !carry && (
-            <PentaHero anim={anim} className="absolute left-1/2 top-1/2 h-[calc(100%-24px)] max-h-[250px] -translate-x-1/2 -translate-y-1/2 [@media(max-height:700px)]:hidden" />
-          )}
-        </div>
-
-        <div className="wide-lg:w-[400px] wide-lg:shrink-0">
-          <PentaHero anim={anim} className="mx-auto mb-8 hidden h-[250px] w-auto wide-lg:block [@media(max-height:620px)]:!hidden" />
-          {install && <Tip {...welcomeInstallCopy(install.way, install.app)} onClick={() => go('install')} testId="welcome-install" />}
-          {carry && (
-            <Tip
-              title="之前在浏览器里用过？"
-              body={copyFill('{0}上的是单独一份，记录要搬过来。', placeOf(installWay(false)))}
-              action="搬过来"
-              onClick={() => go('restore')}
-              testId="welcome-carry"
-            />
-          )}
-          {/* 「开始设定 →」的箭头就是右边那个三角 */}
-          <Command primary label="开始设定" cap="New" onClick={() => go('name')} testId="welcome-start" anim={anim} delay={0.55} />
-          <Command label="我已经是客人了" cap="Continue" onClick={() => go('restore')} testId="welcome-return" anim={anim} delay={0.63} />
-        </div>
-      </div>
-    </div>
-  );
+  const line = (key: keyof typeof LINES, onPress: () => void, testId: string, over?: { name: string; note: string }): TitleEntry =>
+    ({ key, word: LINES[key].word, name: over?.name ?? copyText(LINES[key].name), note: over?.note ?? copyText(LINES[key].note), onPress, testId });
+  // 第 39 批 g 的两条提醒也并进这几行：一打开就停在它上面，说明里写着为什么
+  const tip = install && welcomeInstallCopy(install.way, install.app);
+  const entries: TitleEntry[] = [
+    ...(install && tip ? [line('install', () => go('install'), 'welcome-install', { name: installTitle(install.way), note: tip.body })] : []),
+    line('new', () => go('name'), 'welcome-start'),
+    line('load', () => go('restore'), 'welcome-return', carry ? { name: copyText(LINES.load.name), note: `${copyText('之前在浏览器里用过？')}${copyFill('{0}上的是单独一份，记录要搬过来。', placeOf(installWay(false)))}` } : undefined),
+    line('look', () => setPicking(true), 'welcome-look'),
+  ];
 
   // ── 接回记录 ──
   const restoreScreen = (
@@ -625,11 +558,11 @@ const Welcome = () => {
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden text-white" style={{ background: SEA.abyss, ...KIT_VARS }} data-welcome-step={scene}>
-      <SeaStage scene={scene} anim={anim} />
+      {(scene !== 'title' || !dry) && <SeaStage scene={scene} anim={anim} />}
 
       <div className="relative z-10 flex h-full flex-col pb-[var(--app-safe-bottom)] pt-[var(--app-safe-top)]">
         <div className="flex h-[52px] shrink-0 items-center justify-between pl-6 wide:pl-10">
-          {scene === 'title' ? <Cap>The Velvet</Cap> : <BackButton onClick={back} />}
+          {scene !== 'title' && <BackButton onClick={back} />}
           {inFlow && <StepHud n={flowIndex + 1} total={FLOW.length} word={HUD_WORD[scene] ?? ''} />}
         </div>
 
@@ -637,7 +570,7 @@ const Welcome = () => {
           {/* 这一层不能写 initial={false}：那样第一次打开时里面所有东西的进场都会被一起关掉 */}
           <AnimatePresence mode="wait" custom={dir}>
             <motion.div key={screenKey} className="h-full" custom={dir} variants={variants} initial="enter" animate="center" exit="exit">
-              {scene === 'title' ? titleScreen : scene === 'restore' ? restoreScreen : scene === 'install' ? installScreen : (
+              {scene === 'title' ? null : scene === 'restore' ? restoreScreen : scene === 'install' ? installScreen : (
                 <div className="h-full">
                   <div className="mx-auto flex h-full w-full max-w-[460px] wide:max-w-[520px] wide-lg:max-w-[1000px] wide-lg:items-center wide-lg:gap-16 wide-lg:px-10 wide-lg:py-6">
                     <aside className="hidden w-[340px] shrink-0 wide-lg:block [@media(max-height:560px)]:!hidden">
@@ -657,6 +590,23 @@ const Welcome = () => {
           </AnimatePresence>
         </div>
       </div>
+
+      <AnimatePresence initial={false}>
+        {scene === 'title' && (
+          <TitleDive key="title" still={!anim} back={dir !== 0} onDry={() => setDry(true)}>
+            <SlotScope slot="menu">
+              <TitleCover entries={entries} first={carry && !install ? 1 : 0} watching={picking} title={copyText('靛蓝色房间')} latin={latinName()} hello="欢迎来到你的成长空间" lead="在这里，每一次行动都将化作灵魂成长的印记。" />
+            </SlotScope>
+          </TitleDive>
+        )}
+      </AnimatePresence>
+      <SheetModal isOpen={picking && scene === 'title'} onClose={() => setPicking(false)} title={copyText(LINES.look.name)} ghost="CONFIG" seeThrough closable={false} footer={<SheetActions ok="就用这个" onOk={() => setPicking(false)} />}>
+        <Chips
+          cols={4} big label="主题色" className="tc-look" value={pack ? '' : look}
+          onPick={(v) => { setLook(v as ThemeType); triggerThemeSwitchFeedback(v as ThemeType); void setTheme(v as ThemeType); }}
+          items={LOOKS.map((x) => ({ value: x.value, label: <><i aria-hidden style={{ background: x.color }} /><b>{copyText(x.label)}</b></> }))}
+        />
+      </SheetModal>
 
       {/* 云端登录弹窗 —— 「我已经是客人了」那一页的入口 */}
       <LoginModal
