@@ -66,7 +66,7 @@ const Title = ({ en }: { en: string }) => {
   const px = Math.min(33, 108 / Math.max(0.6, emOf(last, 0.6))), small = Math.min(px * 0.72, 100 / Math.max(0.6, emOf(first, 0.6)));
   const type = { fontFamily: '"Velvet Blue Display", "Velvet Heavy SC", "Velvet Sans SC", sans-serif', fontStyle: 'italic', textAnchor: 'end' } as const;
   return (
-    <g transform="translate(184 296) rotate(-7)">
+    <g transform="translate(184 296) rotate(-7)" data-card-name="">
       <path d="M-122-2H-10L-14 6H-126Z" fill="#02040f" /><path d="M-10 6 6-9 2 4Z" fill={C.hot} />
       <g transform="scale(.8 1)"><text x="-14" y="-7" fontSize={px.toFixed(1)} fill={C.cy} {...type}>{last}</text>{first && <text x={(-14 - px * 0.12).toFixed(1)} y={(-7 - px * 0.82).toFixed(1)} fontSize={small.toFixed(1)} fill={C.w} {...type}>{first}</text>}</g>
     </g>

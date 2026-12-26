@@ -55,7 +55,7 @@ extension Pen {
         nameTag(d, x, y, w, h, e, inside)
     }
 
-    /// 牌背（今天还没抽 / 小阿卡纳没有配图）
+    /// 牌背（今天还没抽 / 装的是没带小牌图的旧网页包）
     private func cardBack(_ d: VelvetSnapshot, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) {
         let cx = x + w / 2, cy = y + h * 0.43
         let base: Ink, lit: Ink

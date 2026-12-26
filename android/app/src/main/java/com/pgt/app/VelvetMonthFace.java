@@ -27,7 +27,7 @@ final class VelvetMonthFace {
         final boolean stack;
         /** 左栏宽（叠放时是整宽） */
         final float colW;
-        /** 纸的四边（蓝粉和自定义没有纸，只当边界用） */
+        /** 纸的四边（自定义没有纸，只当边界用） */
         final float l, t, r, b;
         /** 格子区左上角、一格多大、周几那行的基线 */
         final float gx, gy, cw, ch, head;
@@ -41,7 +41,7 @@ final class VelvetMonthFace {
             days = c.getActualMaximum(Calendar.DAY_OF_MONTH);
             rows = (first + days + 6) / 7;
             stack = H > W * 0.62f;
-            boolean paper = kind == VelvetSkin.P4 || kind == VelvetSkin.P5;
+            boolean paper = kind != VelvetSkin.PLAIN;
             float pad = paper ? 7 : 0, foot = paper ? 5 : 0, up = stack ? 15 : 13;
             t = stack ? 80 : 10;
             r = W - 11;
@@ -133,7 +133,7 @@ final class VelvetMonthFace {
 
     private static void grid(VelvetPen p, VelvetSnapshot d, Layout g, boolean marks) {
         VelvetSkin s = p.s;
-        boolean paper = s.kind == VelvetSkin.P4 || s.kind == VelvetSkin.P5;
+        boolean paper = s.kind != VelvetSkin.PLAIN;
         if (paper) p.sheet(g.l, g.t, g.r, g.b);
         for (int i = 0; i < 7; i++) {
             int col = i == 0 || i == 6 ? (s.kind == VelvetSkin.P4 ? s.ink : s.accentInk) : s.soft;

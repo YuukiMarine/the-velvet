@@ -57,9 +57,9 @@ struct Ink: Equatable {
 
 /// 小组件的皮肤（第 38 批 hh）：App 用哪套，桌面上就是哪套。逐值对位安卓的 VelvetSkin.java，改色时两边一起改；
 /// 颜色都取自网页端 index.css 里同一套变量。
-///   · p3    蓝 / 粉：斜切板、斜体大数字、底色上一条薄纱；
-///   · p4    黄：奶油纸、药丸形、衬线数字、四角星、大圆环；
-///   · p5    红：黑底红碎片、剪贴字块、毛边纸、五角星；
+///   · p3    蓝 / 粉：整块沉在水里，斜切板、斜体大数字带一道青影；
+///   · p4    黄：一角蓝天，奶油纸、药丸形、衬线数字、四角星；
+///   · p5    红：黑底一颗炸开的红星，剪贴字块、毛边纸、五角星、天边一排楼；
 ///   · plain 自定义：圆角卡片，强调色用用户自己挑的那个。
 /// 夜间按快照的 dark 位换一组颜色（红的本来就不进夜间）。蓝皮肤夜间的强调色是绿 #3ecf8e，网页端就是这么定的，别改回蓝。
 struct Skin {
@@ -73,8 +73,12 @@ struct Skin {
     /// 亮 = 主角，暗 = 底板和空槽；压着字的板子必须比字暗得多，不然字就没了。
     var mono = false
 
-    /// 整块的底、底上的装饰（薄纱 / 圆环）
+    /// 整块的底、底上的装饰（圆环）
     var bg = Ink.clear, veil = Ink.clear
+    /// 场景用的几样（见 VelvetDraw 里的「场景」）：水底、水光；天顶、天边
+    var deep = Ink.clear, foam = Ink.clear, sky = Ink.clear, haze = Ink.clear
+    /// 大数字后面错开的那道影，没有就不画
+    var trail: Ink?
     /// 直接写在底上的字：正文、次要、大数字
     var onBg = Ink.black, onBgSoft = Ink.black, hero = Ink.black
     /// 放内容的那张纸，和纸上的字
@@ -90,6 +94,8 @@ struct Skin {
     /// 记录深浅四档，和没记的那一格
     var heat: [Ink] = []
     var none = Ink.clear
+    /// 直接画在底上时换一套深浅（水里的蓝格子看不见），没有就用同一套
+    var heatBg: [Ink]?
 
     init(_ kind: Kind, dark: Bool) { self.kind = kind; self.dark = dark }
 
@@ -113,8 +119,11 @@ struct Skin {
     }
 
     /// 记了几条 → 深浅。0 条是「没记」那一格的颜色
-    func shade(_ count: Int) -> Ink {
-        count <= 0 ? none : heat[count >= 6 ? 3 : count >= 4 ? 2 : count >= 2 ? 1 : 0]
+    func shade(_ count: Int, onBg over: Bool = false) -> Ink {
+        if count <= 0 { return over ? trackBg : none }
+        let step = count >= 6 ? 3 : count >= 4 ? 2 : count >= 2 ? 1 : 0
+        if over, let deepHeat = heatBg { return deepHeat[step] }
+        return heat[step]
     }
 
     /// 压在 plate 上的字用深的还是浅的
@@ -138,54 +147,64 @@ struct Skin {
         steps([0.17, 0.40, 0.70, 1])
     }
 
+    /// 蓝粉沉在水里：直接写在底上的字全换成浅的，热力格、进度条也换一套在水里看得见的
+    private mutating func dive() {
+        onBg = .white; onBgSoft = foam.mix(.white, 0.35); hero = .white
+        trail = dark ? accent.mix(bg, 0.25) : foam.mix(sheetLine, 0.6)
+        trackBg = bg.mix(deep, 0.62)
+        heatBg = [bg.mix(foam, 0.34), bg.mix(foam, 0.62), foam, .white]
+    }
+
     private static func blue(_ dark: Bool) -> Skin {
         var s = Skin(.p3, dark: dark)
         if dark {
-            s.bg = Ink(0x081226); s.veil = Ink(0x0d2b26); s.sheet = Ink(0x10203f); s.sheetLine = Ink(0x1f6b52)
+            s.bg = Ink(0x0c3a4a); s.deep = Ink(0x050d1f); s.foam = Ink(0x7fffd0); s.veil = Ink(0x0d2b26); s.sheet = Ink(0x10203f); s.sheetLine = Ink(0x1f6b52)
             s.ink = Ink(0xe9f6f1); s.soft = Ink(0x9fb6c6); s.accent = Ink(0x3ecf8e); s.onAccent = Ink(0x062015)
             s.track = Ink(0x223a66); s.none = Ink(0x1a2d55); s.due = Ink(0xff5a93); s.urgent = Ink(0xff8fb4); s.star = Ink(0xfbbf24)
             s.onToday = s.bg
         } else {
-            s.bg = Ink(0xeef5f9); s.veil = Ink(0xe2f2fa); s.sheet = .white; s.sheetLine = Ink(0xb9dcf2)
+            s.bg = Ink(0x1478ff); s.deep = Ink(0x0322a0); s.foam = Ink(0x9df3ff); s.veil = Ink(0xe2f2fa); s.sheet = .white; s.sheetLine = Ink(0x21e2ff)
             s.ink = Ink(0x0a1230); s.soft = Ink(0x5d6b86); s.accent = Ink(0x1b57ff); s.onAccent = .white
             s.track = Ink(0xdbe8f2); s.none = Ink(0xe6eff6); s.due = Ink(0xf0417f); s.urgent = Ink(0xd81e60); s.star = Ink(0xf59e0b)
             s.onToday = .white
         }
         s.settle()
+        s.dive()
         return s
     }
 
     private static func pink(_ dark: Bool) -> Skin {
         var s = Skin(.p3, dark: dark)
         if dark {
-            s.bg = Ink(0x1a0a14); s.veil = Ink(0x2f1226); s.sheet = Ink(0x2a1020); s.sheetLine = Ink(0x7a2d54)
+            s.bg = Ink(0x5a1840); s.deep = Ink(0x14050e); s.foam = Ink(0xffb3d6); s.veil = Ink(0x2f1226); s.sheet = Ink(0x2a1020); s.sheetLine = Ink(0x7a2d54)
             s.ink = Ink(0xffeaf4); s.soft = Ink(0xd9aec4); s.accent = Ink(0xff5fa2); s.onAccent = Ink(0x2b0714)
             s.track = Ink(0x4a2038); s.none = Ink(0x3d1830); s.due = Ink(0xff9a55); s.urgent = Ink(0xffb27a); s.star = Ink(0xfbbf24)
             s.onToday = s.bg
         } else {
-            s.bg = Ink(0xfdf2f7); s.veil = Ink(0xfbe3ef); s.sheet = .white; s.sheetLine = Ink(0xf5c3da)
+            s.bg = Ink(0xff5fa6); s.deep = Ink(0xa30b4e); s.foam = Ink(0xffe1f0); s.veil = Ink(0xfbe3ef); s.sheet = .white; s.sheetLine = Ink(0xffb0d4)
             s.ink = Ink(0x2b0a1c); s.soft = Ink(0x836274); s.accent = Ink(0xe11d74); s.onAccent = .white
             s.track = Ink(0xf6dce8); s.none = Ink(0xfbe9f2); s.due = Ink(0xff8a3d); s.urgent = Ink(0xc2410c); s.star = Ink(0xf59e0b)
             s.onToday = .white
         }
         s.settle()
+        s.dive()
         return s
     }
 
     private static func yellow(_ dark: Bool) -> Skin {
         var s = Skin(.p4, dark: dark)
         if dark {
-            s.bg = Ink(0x241447); s.veil = Ink(0x2f1c5c); s.sheet = Ink(0x33205f); s.sheetLine = Ink(0x47327c)
+            s.bg = Ink(0x241447); s.sky = Ink(0x0b0628); s.haze = Ink(0x3b2a86); s.veil = Ink(0x2f1c5c); s.sheet = Ink(0x33205f); s.sheetLine = Ink(0x47327c)
             s.ink = Ink(0xf3ecff); s.soft = Ink(0xb7a6dc); s.accent = Ink(0xffd900); s.onAccent = Ink(0x131313)
             s.track = Ink(0x4b3685); s.none = Ink(0x3d2870); s.due = Ink(0x8fd0f4); s.urgent = Ink(0xffab8a); s.star = Ink(0xffd900)
         } else {
-            s.bg = Ink(0xffd900); s.veil = Ink(0xffcf0a); s.sheet = Ink(0xfff6d0); s.sheetLine = Ink(0xf0dc8c)
+            s.bg = Ink(0xffd900); s.sky = Ink(0x3a9cf4); s.haze = Ink(0xb4e4ff); s.veil = Ink(0xffcb0a); s.sheet = Ink(0xfff6d0); s.sheetLine = Ink(0xf0dc8c)
             s.ink = Ink(0x131313); s.soft = Ink(0x716746); s.accent = Ink(0xf9a11b); s.onAccent = Ink(0x131313)
             s.track = Ink(0xf0e1a4); s.none = Ink(0xf7eab4); s.due = Ink(0x2e6be0); s.urgent = Ink(0xcf3418); s.star = Ink(0xf08a00)
         }
         s.settle()
         s.onBg = s.ink
-        s.onBgSoft = dark ? s.soft : Ink(0x6b5a00)
+        s.onBgSoft = dark ? s.soft : Ink(0x473b00)
         s.hero = s.ink                       // 黄底上橙字读不清，大数字一律墨色
         s.accentInk = s.ink
         s.today = s.ink

@@ -247,14 +247,16 @@ final class VelvetPen {
     // ── 底和装饰 ────────────────────────────────────────────────────────
 
     /**
-     * 铺底。split = 左边那一栏到哪儿为止（红碎片、黄圆环都贴着它画）；ghost = 蓝粉底上那个浅浅的英文词（可以没有）。
+     * 铺底：每套皮肤自己的场景（VelvetScene）。split = 左边那一栏到哪儿为止（红的大星垫在那一栏后面）；
+     * veilH = 抬头到哪儿为止（黄的天收在这条线附近）；ghost = 蓝粉底上那个浅浅的英文词（可以没有）。
      */
     void backdrop(float split, float veilH, String ghost, float gx, float gBase, float gSize) {
+        boolean strip = H < 100;
         switch (s.kind) {
             case VelvetSkin.P3: {
-                c.drawRect(0, 0, W, veilH, fill(s.veil));
+                VelvetScene.sea(this);
                 if (ghost != null) {
-                    Paint g = label(gSize, VelvetSkin.alpha(s.accent, s.dark ? 0.12f : 0.085f));
+                    Paint g = label(gSize, VelvetSkin.alpha(s.foam, 0.17f));
                     g.setTextSkewX(SKEW);
                     left(ghost, gx, gBase, g);
                 }
@@ -265,22 +267,16 @@ final class VelvetPen {
                 c.drawCircle(8, H + 4, 78, a);
                 a.setStrokeWidth(10);
                 c.drawCircle(8, H + 4, 112, a);
+                float from = Math.max(split + 8, W * (W < 200 ? 0.44f : 0.60f));
+                VelvetScene.sky(this, from, strip ? H + 8 : Math.max(veilH + 26, 74));
                 break;
             }
             case VelvetSkin.P5: {
-                Path red = new Path();
-                red.moveTo(0, 0);
-                red.lineTo(split * 1.16f, 0);
-                red.lineTo(split * 0.66f, H * 0.74f);
-                red.lineTo(0, H * 0.60f);
-                red.close();
-                c.drawPath(red, fill(s.accent));
+                VelvetScene.burst(this, split * 0.42f, H * (strip ? 0.5f : 0.36f), strip ? 0.62f : 0.95f, split / (strip ? 80f : 116f), s.accent);
                 dots(5, 5, 7, 1);
                 break;
             }
-            default: {
-                c.drawCircle(-6, -10, 96, fill(s.veil));
-            }
+            default: VelvetScene.rings(this);
         }
     }
 
@@ -355,6 +351,8 @@ final class VelvetPen {
         // 黄底上橙条不够显眼，用墨色；红碎片上红条看不见，用纸色
         if (onBg && s.kind == VelvetSkin.P4 && !s.dark) return s.ink;
         if (onBg && s.kind == VelvetSkin.P5) return s.onBg;
+        // 水里的蓝条看不见，用白的
+        if (onBg && s.kind == VelvetSkin.P3) return s.onBg;
         return s.accent;
     }
 
@@ -375,7 +373,7 @@ final class VelvetPen {
             int at = v.length - n + i;
             int count = at >= 0 ? v[at] : 0;
             float x = l + (i % cols) * cw, y = t + (i / cols) * ch;
-            int color = count <= 0 && onBg ? s.trackBg : s.shade(count);
+            int color = count <= 0 && onBg ? s.trackBg : onBg && s.heatBg != null ? s.heatBg[VelvetSkin.step(count)] : s.shade(count);
             Path p = plate(x + g, y + g, x + cw - g, y + ch - g, i + 3);
             c.drawPath(p, fill(color));
             if (i == n - 1) c.drawPath(p, line(onBg ? s.onBg : s.ink, 1.7f));
@@ -556,6 +554,8 @@ final class VelvetPen {
             float z = size * 0.80f;
             return tiles(t, x + 1.5f, base - z * 0.90f, z);
         }
+        // 蓝粉的大数字后面错开一道青影，和大牌上的罗马数字一个做法
+        if (s.shade != 0 && color == s.hero) left(t, x + size * 0.045f, base + size * 0.035f, num(size, s.shade));
         return left(t, x - size * (s.kind == VelvetSkin.P3 ? 0.0f : 0.035f), base, num(size, color));
     }
 
@@ -638,7 +638,7 @@ final class VelvetPen {
         c.restore();
     }
 
-    /** 牌背（今天还没抽 / 小阿卡纳没有配图） */
+    /** 牌背（今天还没抽 / 装的是没带小牌图的旧网页包） */
     private void cardBack(VelvetSnapshot d, float x, float y, float w, float h, boolean drawn, boolean mini) {
         float cx = x + w / 2, cy = y + h * (mini ? 0.5f : 0.43f);
         int base = s.kind == VelvetSkin.P4 ? VelvetSkin.hex(s.dark ? "#1a0e36" : "#131313")

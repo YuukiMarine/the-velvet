@@ -504,7 +504,7 @@ struct VelvetSnapshot {
         return arr.map { max(0, ($0 as? NSNumber)?.intValue ?? 0) }
     }
 
-    /// 当日牌面图（主 App 拷进共享容器的那张）。小阿卡纳没有配图 → nil，调用方退回程序化卡面。
+    /// 当日牌面图（主 App 拷进共享容器的那张）。没抽、没拷成 → nil，调用方画牌背。
     static func tarotArt() -> UIImage? {
         guard
             let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: kVelvetAppGroup)

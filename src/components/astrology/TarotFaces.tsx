@@ -1,6 +1,7 @@
 /**
  * 小牌（和没载出来的大牌）程序化卡面共用的入参。三套脸各在自己的文件里，都和作者画的大牌配成一副：
  * 蓝 P3Face、黄 P4Face、红 P5Face；花色怎么摆、宫廷牌的半身像在 pips.ts。
+ * 桌面小组件用的是 public/tarot/<套>/<花色_点数>.webp：同一张脸出的图，去掉牌名（data-card-name）——组件上另贴中文名。改了牌面要重出一遍。
  * 三张脸共用 TarotCardSVG 的 200×320 viewBox 与外层容器，正 / 逆位翻转、选中外发光、角标都由宿主统一处理，这里只画脸。
  */
 import type { MarkName } from '@/ui/Mark';

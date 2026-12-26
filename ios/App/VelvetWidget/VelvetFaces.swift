@@ -62,6 +62,8 @@ enum Face {
         let size = 46 + min(16, extra * 0.16), base = 14 + size * 0.74 + min(8, extra * 0.08)
         // 底纹那个英文月份让开「几月 / 周几」，从它们右边开始
         p.backdrop(cx + cw * 0.96, base + 5, ghost: d.monthEn, lx + p.bigWidth(String(ymd.d), size) + 48, base + 1, 44)
+        // 红的：右上角空着的那块画天边一排楼，楼脚正好踩在纸上
+        if s.kind == .p5 { p.town(max(W * 0.66, lx + p.bigWidth(String(ymd.d), size) + 52), base + 12) }
         p.card(d, art, cx, cy, cw, ch)
 
         // 几号
@@ -109,7 +111,7 @@ enum Face {
             if room > 24 {
                 let t = p.fit(st.emoji + " " + st.label, f, room)
                 let w = p.width(t, f) + 14, x = ex + 10
-                let plate = s.mono ? Ink.white.alpha(0.16) : s.bg.mix(s.onBg, s.dark || s.kind == .p5 ? 0.22 : 0.09)
+                let plate = s.mono ? Ink.white.alpha(0.16) : s.bg.mix(s.onBg, s.dark || s.kind == .p5 || s.kind == .p3 ? 0.22 : 0.09)
                 p.fill(p.plate(x, base - 13.2, x + w, base + 4.6, 29), plate)
                 p.left(t, x + 7, base - 0.3, f)
             }
@@ -444,7 +446,7 @@ struct MonthLayout {
     let first: Int, days: Int, rows: Int
     let stack: Bool
     let colW: CGFloat
-    /// 纸的四边（蓝粉和自定义没有纸，只当边界用）
+    /// 纸的四边（自定义没有纸，只当边界用）
     let l: CGFloat, t: CGFloat, r: CGFloat, b: CGFloat
     /// 格子区左上角、一格多大、周几那行的基线
     let gx: CGFloat, gy: CGFloat, cw: CGFloat, ch: CGFloat, head: CGFloat
@@ -455,7 +457,7 @@ struct MonthLayout {
         days = MonthLayout.length(ymd.y, ymd.m)
         rows = (first + days + 6) / 7
         stack = H > W * 0.62
-        let paper = kind == .p4 || kind == .p5, pad: CGFloat = paper ? 7 : 0, foot: CGFloat = paper ? 5 : 0
+        let paper = kind != .plain, pad: CGFloat = paper ? 7 : 0, foot: CGFloat = paper ? 5 : 0
         t = stack ? 80 : 10
         r = W - 11
         b = H - 10
@@ -531,7 +533,7 @@ extension Face {
     }
 
     private static func grid(_ p: Pen, _ d: VelvetSnapshot, _ g: MonthLayout, _ marks: Bool) {
-        let s = p.s, paper = s.kind == .p4 || s.kind == .p5
+        let s = p.s, paper = s.kind != .plain
         if paper { p.sheet(g.l, g.t, g.r, g.b) }
         for i in 0..<7 {
             let i6 = i == 0 || i == 6 ? (s.kind == .p4 ? s.ink : s.accentInk) : s.soft

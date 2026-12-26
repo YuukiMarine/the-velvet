@@ -217,15 +217,16 @@ final class Pen {
 
     // ── 底和装饰 ────────────────────────────────────────────────────
 
-    /// 铺底上的装饰。split = 左边那一栏到哪儿为止（红碎片贴着它画）；ghost = 蓝粉底上那个浅浅的英文词。
+    /// 铺底：每套皮肤自己的场景（见文件末尾「场景」）。split = 左边那一栏到哪儿为止（红的大星垫在那一栏后面）；
+    /// veilH = 抬头到哪儿为止（黄的天收在这条线附近）；ghost = 蓝粉底上那个浅浅的英文词。
     /// 「色调」模式一样都不画：底交给系统的染色板，画了只是一层白雾
     func backdrop(_ split: CGFloat, _ veilH: CGFloat, ghost: String? = nil, _ gx: CGFloat = 0, _ gBase: CGFloat = 0, _ gSize: CGFloat = 0) {
         if s.mono { return }
         switch s.kind {
         case .p3:
-            fill(Path(CGRect(x: 0, y: 0, width: W, height: veilH)), s.veil)
+            sea()
             if let g = ghost, gSize > 0 {
-                var f = label(gSize, s.accent.alpha(s.dark ? 0.12 : 0.085))
+                var f = label(gSize, s.foam.alpha(0.17))
                 f.weight = .black
                 f.slant = true
                 left(g, gx, gBase, f)
@@ -233,12 +234,15 @@ final class Pen {
         case .p4:
             line(Pen.circle(8, H + 4, 78), s.veil, 17)
             line(Pen.circle(8, H + 4, 112), s.veil, 10)
+            sky(max(split + 8, W * (W < 200 ? 0.44 : 0.60)), max(veilH + 26, 74))
         case .p5:
-            fill(Pen.poly([CGPoint(x: 0, y: 0), CGPoint(x: split * 1.16, y: 0), CGPoint(x: split * 0.66, y: H * 0.74), CGPoint(x: 0, y: H * 0.60)]), s.accent)
+            burst(split * 0.42, H * 0.36, 0.95, split / 116)
             // 左上角往外散的网点
             for i in 0..<7 { for j in 0..<(7 - i) { fill(Pen.circle(5 + CGFloat(i) * 6.4, 5 + CGFloat(j) * 6.4, 1.5), Ink(0, 0, 0, 0.35)) } }
         case .plain:
             fill(Pen.circle(-6, -10, 96), s.veil)
+            line(Pen.circle(-6, -10, 104), s.accent.alpha(0.30), 3)
+            line(Pen.circle(-6, -10, 116), s.accent.alpha(0.14), 6)
         }
     }
 
@@ -270,8 +274,8 @@ final class Pen {
     /// 进度条。onBg = 直接画在底上（空槽换一档颜色）
     func bar(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ percent: Double, onBg: Bool = false) {
         let q = CGFloat(max(0, min(100, percent)) / 100), slot = onBg ? s.trackBg : s.track
-        // 黄底上橙条不够显眼，用墨色；红碎片上红条看不见，用纸色
-        let on = onBg && s.kind == .p4 && !s.dark ? s.ink : onBg && s.kind == .p5 ? s.onBg : s.accent
+        // 黄底上橙条不够显眼，用墨色；红碎片上红条、水里的蓝条看不见，用底上那种浅色
+        let on = onBg && s.kind == .p4 && !s.dark ? s.ink : onBg && (s.kind == .p5 || s.kind == .p3) ? s.onBg : s.accent
         let cut = h * 0.62
         let all: Path
         switch s.kind {
@@ -311,7 +315,7 @@ final class Pen {
             let at = v.count - n + i, count = at >= 0 ? v[at] : 0
             let x = l + CGFloat(i % cols) * cw, y = t + CGFloat(i / cols) * ch
             let p = plate(x + g, y + g, x + cw - g, y + ch - g, i + 3)
-            fill(p, count <= 0 && onBg ? s.trackBg : s.shade(count))
+            fill(p, s.shade(count, onBg: onBg))
             if i == n - 1 { line(p, onBg ? s.onBg : s.ink, 1.7) }
         }
     }
@@ -492,6 +496,8 @@ final class Pen {
             let z = size * 0.80
             return tiles(t, x + 1.5, base - z * 0.90, z)
         }
+        // 蓝粉的大数字后面错开一道青影，和大牌上的罗马数字一个做法
+        if let sh = s.trail, ink == s.hero { left(t, x + size * 0.045, base + size * 0.035, num(size, sh)) }
         return left(t, x - size * (s.kind == .p3 ? 0 : 0.035), base, num(size, ink))
     }
 
@@ -501,6 +507,116 @@ final class Pen {
             return CGFloat(t.count) * z * 0.90 - z * 0.08 + 1.5
         }
         return width(t, num(size, .clear))
+    }
+}
+
+// ── 场景 ────────────────────────────────────────────────────────────
+
+/// 小组件背后的画面（第 41 批 eu），逐一对位安卓的 VelvetScene.java：
+///   · 蓝粉：整块沉在水里——顶上是透着光的水面，几道光柱斜着打下来，边上两枚气泡；
+///   · 黄：右上角斜切进来一块蓝天白云，夜里是满天星；
+///   · 红：一颗炸开的大红星垫在日期后面；「今日」右上角空着，天上是红黑相间的弧、底下一排黑白的楼。
+extension Pen {
+    private func shape(_ v: [CGFloat]) -> Path {
+        Pen.poly(stride(from: 0, to: v.count - 1, by: 2).map { CGPoint(x: v[$0], y: v[$0 + 1]) })
+    }
+
+    /// 上下两种颜色的渐变铺满一块
+    private func fade(_ p: Path, _ y0: CGFloat, _ y1: CGFloat, _ a: Ink, _ b: Ink) {
+        c.fill(p, with: .linearGradient(Gradient(colors: [a.color, b.color]), startPoint: CGPoint(x: 0, y: y0), endPoint: CGPoint(x: 0, y: y1)))
+    }
+
+    /// 从左到右一道水波：顶上封到画面外，下沿起伏
+    private func swell(_ y: CGFloat, _ amp: CGFloat, _ slip: CGFloat) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: 0, y: -2))
+        p.addLine(to: CGPoint(x: W, y: -2))
+        p.addLine(to: CGPoint(x: W, y: y))
+        let step = W / 4
+        for n in stride(from: 3, through: 0, by: -1) {
+            let i = CGFloat(n)
+            let a: CGFloat = sin(i * 2.1 + slip) * amp
+            let b: CGFloat = sin(i * 1.3 + slip + 1.4) * amp
+            let to = CGPoint(x: step * i, y: y + (a + b) * 0.3)
+            let c1 = CGPoint(x: step * (i + 0.66), y: y + a)
+            let c2 = CGPoint(x: step * (i + 0.33), y: y + b)
+            p.addCurve(to: to, control1: c1, control2: c2)
+        }
+        p.closeSubpath()
+        return p
+    }
+
+    private func sea() {
+        fade(Path(CGRect(x: 0, y: 0, width: W, height: H)), 0, H, s.bg, s.deep)
+        // 斜插下来的暗柱、透下来的光
+        fill(shape([W * 0.86, 0, W * 1.02, 0, W * 0.74, H, W * 0.50, H]), s.deep.alpha(0.42))
+        fill(shape([W * 0.40, 0, W * 0.47, 0, W * 0.30, H, W * 0.16, H]), s.foam.alpha(0.13))
+        fill(shape([W * 0.56, 0, W * 0.60, 0, W * 0.47, H, W * 0.40, H]), s.foam.alpha(0.10))
+        // 水面
+        fill(swell(13, 4.6, 0.4), s.foam.alpha(0.20))
+        fill(swell(5.4, 3.2, 2.2), s.foam.alpha(0.46))
+        // 气泡
+        line(Pen.circle(W - 13, H - 15, 4.2), s.foam.alpha(0.62), 1.2)
+        line(Pen.circle(W - 22, H - 26, 2.2), s.foam.alpha(0.62), 1.1)
+    }
+
+    /// 天从 from 切进来，到 low 为止：右上角一块四边形，左边那条斜着
+    private func sky(_ from: CGFloat, _ low: CGFloat) {
+        let w = W - from
+        save()
+        c.clip(to: shape([from, -2, W + 2, -2, W + 2, low, from + w * 0.30, low * 0.86]))
+        fade(Path(CGRect(x: 0, y: 0, width: W + 2, height: low + 2)), 0, low, s.sky, s.haze)
+        if s.dark {
+            for i in 0..<16 { fill(Pen.circle(from + Pen.jit(5, i) * w, Pen.jit(6, i) * low, 0.5 + Pen.jit(7, i) * 0.9), .white) }
+        } else {
+            cloud(from + w * 0.72, low * 0.86, w * 0.30)
+            cloud(from + w * 0.34, low * 0.52, w * 0.15)
+        }
+        restore()
+    }
+
+    /// 一团云：一串圆叠出来，底边平着
+    private func cloud(_ cx: CGFloat, _ base: CGFloat, _ r: CGFloat) {
+        let at: [(CGFloat, CGFloat)] = [(-0.95, 0.26), (-0.52, 0.42), (0, 0.56), (0.50, 0.40), (0.94, 0.24)]
+        for (x, k) in at { fill(Pen.circle(cx + x * r, base - k * r * 0.52, k * r), .white) }
+        fill(Path(CGRect(x: cx - r * 1.05, y: base - r * 0.10, width: r * 2.1, height: r * 0.26)), .white)
+    }
+
+    /// App 里那颗炸开的星（burst.ts 的 STAR）
+    private func burst(_ cx: CGFloat, _ cy: CGFloat, _ k: CGFloat, _ sx: CGFloat) {
+        let v: [(CGFloat, CGFloat)] = [(-30, -135), (17, -63), (130, -110), (83, -30), (163, 33), (57, 45), (53, 128), (-12, 68), (-158, 137), (-83, 40), (-158, -38), (-60, -53)]
+        fill(Pen.poly(v.map { CGPoint(x: cx + $0.0 * k * sx, y: cy + $0.1 * k) }), s.accent)
+    }
+
+    /// 右边天上的弧、底下一排楼。base = 楼脚；从 l 画到右边
+    func town(_ l: CGFloat, _ base: CGFloat) {
+        if s.mono { return }
+        save()
+        c.clip(to: shape([l + 26, -2, W + 2, -2, W + 2, base, l, base]))
+        let cx = W - 34
+        for i in 0..<5 { line(Pen.circle(cx, base + 78, 96 + CGFloat(i) * 22), s.accent, 11) }
+        var x: CGFloat = l + 4
+        var i = 0
+        while x < W {
+            let w: CGFloat = 9 + Pen.jit(41, i) * 9
+            let h: CGFloat = 8 + Pen.jit(43, i) * Pen.jit(44, i) * 30
+            let top: CGFloat = base - h, r: CGFloat = x + w
+            let lean: CGFloat = (x + w / 2 - cx) * 0.05
+            let r2: CGFloat = r + lean, side: CGFloat = r2 + 2.6, foot: CGFloat = r + 2.6
+            let dim = i % 3 == 2, face = dim ? Ink(0x5b5960) : i % 3 == 1 ? Ink(0xa9a6a2) : Ink(0xf4f1ea)
+            fill(shape([x + lean, top, r2, top, r, base, x, base]), face)
+            fill(shape([r2, top, side, top + 1.6, foot, base, r, base]), .black)
+            // 一层层的窗
+            let wx: CGFloat = x + 2 + lean * 0.5
+            var y: CGFloat = top + 3
+            while y < base - 2 {
+                fill(Path(CGRect(x: wx, y: y, width: w - 4, height: 1.6)), dim ? Ink(0xd8d4cc) : Ink(0x1b1a1d))
+                y += 4.2
+            }
+            x += w + 2.6 + Pen.jit(47, i) * 2
+            i += 1
+        }
+        restore()
     }
 }
 

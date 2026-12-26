@@ -10,7 +10,7 @@ import { packImage } from '@/themepack/runtime';
  * 与 app 内 card.roman 不一致，这是原稿的编号体系差异，未做改动。
  * 蓝色那套有四张原稿多写了几笔（愚者 0、倒吊人 XII、高塔 XVI、星星 XVII），12-26 按作者的意思抹掉了，画面别处没碰。
  *
- * 小阿卡纳没有配图，返回 null → TarotCardSVG 退回原来的程序化卡面。
+ * 小阿卡纳返回 null → TarotCardSVG 用程序化卡面（清楚、跟主题色走）。public/tarot 里也有小牌的图，那是给桌面小组件用的（240×384、不带牌名，约 2 MB / 168 张，由 TarotCardSVG 出图）。
  * WebP 不在 PWA 预缓存的 globPatterns 里（见 vite.config.ts），首次访问后由 runtimeCaching 收编，
  * 不会把安装包撑大；加载失败时组件同样退回程序化卡面。
  */

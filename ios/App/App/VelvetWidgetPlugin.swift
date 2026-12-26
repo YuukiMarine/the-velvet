@@ -91,7 +91,7 @@ public class VelvetWidgetPlugin: CAPPlugin {
         // 牌面随 Web 构建打进 App 包的 public/tarot/<p3|p4|p5>/<id>.webp
         guard let src = Bundle.main.url(forResource: id, withExtension: "webp",
                                         subdirectory: "public/tarot/" + deck) else {
-            // 小阿卡纳没有配图：清掉旧图，组件会退回程序化卡面
+            // 这张牌没有图：清掉旧图，组件会画牌背
             try? FileManager.default.removeItem(at: dest)
             marker?.removeObject(forKey: "velvet_widget_tarot_id")
             return

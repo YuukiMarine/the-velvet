@@ -109,7 +109,7 @@ class VelvetSnapshot {
     String monthEn = "";
     String weekdayEn = "";
 
-    String tarotId;       // 牌面图文件名（assets/public/tarot/<tarotSet>/<id>.webp）；小阿卡纳没有图
+    String tarotId;       // 牌面图文件名（assets/public/tarot/<tarotSet>/<id>.webp），大牌小牌都有
     String tarotName;     // null = 今天还没抽
     String tarotRoman = "";
     boolean tarotReversed;

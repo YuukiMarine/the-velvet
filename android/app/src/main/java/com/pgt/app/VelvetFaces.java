@@ -136,6 +136,8 @@ final class VelvetFaces {
         float grow = Math.min(16, extra * 0.16f), size = 46 + grow, base = 14 + size * 0.74f + Math.min(8, extra * 0.08f);
         // 底纹那个英文月份让开「几月 / 周几」，从它们右边开始
         p.backdrop(cx + cw * 0.96f, base + 5, d.monthEn, lx + p.bigWidth(String.valueOf(ymd[2]), size) + 48, base + 1, 44);
+        // 红的：右上角空着的那块画天边一排楼，楼脚正好踩在纸上
+        if (s.kind == VelvetSkin.P5) VelvetScene.town(p, Math.max(W * 0.66f, lx + p.bigWidth(String.valueOf(ymd[2]), size) + 52), base + 12);
         p.card(d, cx, cy, cw, ch, true);
 
         // 几号
@@ -212,7 +214,7 @@ final class VelvetFaces {
             if (room > 24) {
                 String t = VelvetPen.fit(d.status.emoji + " " + d.status.label, sp, room);
                 float w = sp.measureText(t) + 14, x = ex + 10;
-                p.c.drawPath(p.plate(x, base - 13.2f, x + w, base + 4.6f, 29), VelvetPen.fill(VelvetSkin.mix(s.bg, s.onBg, s.dark || s.kind == VelvetSkin.P5 ? 0.22f : 0.09f)));
+                p.c.drawPath(p.plate(x, base - 13.2f, x + w, base + 4.6f, 29), VelvetPen.fill(VelvetSkin.mix(s.bg, s.onBg, s.dark || s.kind == VelvetSkin.P5 || s.kind == VelvetSkin.P3 ? 0.22f : 0.09f)));
                 p.left(t, x + 7, base - 0.3f, sp);
             }
         }

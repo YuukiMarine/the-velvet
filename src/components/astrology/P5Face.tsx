@@ -26,7 +26,7 @@ const Name = ({ en }: { en: string }) => {
   const words = en.toUpperCase().split(/\s+/), last = words.pop() ?? '', head = words.join(' '), rows = head ? [head, last] : [last];
   const type = { fontFamily: '"Velvet Red Fat", "Velvet Heavy SC", "Velvet Sans SC", sans-serif', textAnchor: 'middle', strokeLinejoin: 'miter', strokeMiterlimit: 6 } as const;
   return (
-    <g transform="translate(100 288) rotate(-4) skewX(-13)">
+    <g transform="translate(100 288) rotate(-4) skewX(-13)" data-card-name="">
       {([[RED, 11], [INK, 7.500], [W, 0]] as const).map(([c, k]) => (
         <g key={k} fill={c} stroke={k ? c : undefined} strokeWidth={k || undefined} {...type}>
           {rows.map((t, i) => { const big = i === rows.length - 1, px = Math.min(big ? 31 : 17, (big ? 158 : 118) / Math.max(1, emOf(t, 0.78) * 0.74)); return <g key={i} transform={`translate(${big ? 4 : -28} ${big ? 6 : -21}) scale(.74 1)`}><text fontSize={px}>{t.split(' ').map((x, j) => <tspan key={j}>{j ? ' ' : ''}<tspan fontSize={px * 1.16}>{x[0]}</tspan>{x.slice(1)}</tspan>)}</text></g>; })}

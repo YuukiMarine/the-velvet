@@ -72,7 +72,7 @@ export function P4Face(p: TarotFaceProps) {
         <Spark x={flip ? 158 : 42} y={flip ? 86 : 92} r={9} /><Spark x={flip ? 28 : 170} y={216} r={7.500} /><Spark x={flip ? 176 : 22} y={206} r={6} />
         {/* 底下那座拱和牌名 */}
         <path d="M0 288 58 282 100 250 142 282 200 288V320H0Z" fill={SUN} /><path d="M46 320C52 280 78 262 100 262 122 262 148 280 154 320Z" fill={LIT} opacity=".7" /><Bloom x={100} y={271} r={7.5} /><Bloom x={17} y={303} r={7} /><Bloom x={183} y={303} r={7} />
-        <Tight x={100} y={307} px={26} room={136}>{p.nameEn.toUpperCase()}</Tight>
+        <g data-card-name=""><Tight x={100} y={307} px={26} room={136}>{p.nameEn.toUpperCase()}</Tight></g>
         <Tight x={100} y={36} px={33} room={62}>{p.isMajor ? p.rankLabel : p.court ?? ROMAN[num] ?? p.rankLabel}</Tight>
       </g>
     </>
