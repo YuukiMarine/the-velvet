@@ -134,6 +134,7 @@
 .q0 .qr[data-state="next"] { box-shadow: inset 0 0 0 1.500px rgb(var(--color-primary-rgb) / .45); } .q0 .qr[data-state="next"] .q0-ring { border-color: var(--color-primary); }
 .q0 .qr[data-state="done"] .q0-ring { border-color: var(--color-primary); background: var(--color-primary); } .q0 .qr:is([data-state="done"], [data-state="off"]) { opacity: .66; } .q0 .qr[data-state="done"] .qr-name { text-decoration: line-through; }
 .q0 .qr-fill { left: 0; right: 0; bottom: 0; background: var(--q0-line); } .q0 .qr-fill > i { background: var(--color-primary); }
+.q0 .qr-count[data-hot="act"] b { color: var(--color-primary); }   /* 「解锁」是让人点的，跟主题色；剩几天这种才用红 */
 .q0 .qr-act { color: var(--q0-soft); } .q0 .qr-act > span { border-radius: 50%; background: rgba(var(--vt-gray-500, 107, 114, 128), .12); } .q0 .qr-act[data-danger] { color: var(--vt-danger-hex, #ef4444); }
 .qr-drop { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--color-primary); opacity: 0; pointer-events: none; animation: splashRipple .55s ease-out; }
 

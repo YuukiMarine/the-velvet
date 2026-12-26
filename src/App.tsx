@@ -9,6 +9,7 @@ import { readLastSync, trySyncInBackground, tryCatchUp, beginBoot, noteBootLoade
 import { pb as pbClient } from '@/services/pocketbase';
 import { SyncHost } from '@/components/sync/SyncHost';
 import { Sidebar, BottomNav } from '@/components/Navigation';
+import { useUnlocksHeld } from '@/ui/unlockHold';
 // 欢迎页 / 黑猫窗 / 回归面板改按需分包（第 4 轮，主包瘦身）：都不在首屏关键路径上
 const WelcomeModal = lazy(() => import('@/components/WelcomeModal').then(m => ({ default: m.WelcomeModal })));
 import { AchievementUnlockModal, LevelUpModal, SkillUnlockModal } from '@/components/cheer/shows';
@@ -241,7 +242,9 @@ function App() {
   const initializeApp = useAppStore(s => s.initializeApp);
   const user = useAppStore(s => s.user);
   const settings = useAppStore(s => s.settings);
-  const modalBlocker = useAppStore(s => s.modalBlocker);
+  const modalBlocker = useAppStore(s => s.modalBlocker), unlocksHeld = useUnlocksHeld();
+  /** 解锁画面先等等：手头的弹窗没关，或者战斗、战利品、领奖屏还没收完 */
+  const unlocksWait = modalBlocker || unlocksHeld;
   const annualShow = useAnnualShow(s => !!s.stage);
   const levelUpNotification = useAppStore(s => s.levelUpNotification);
   const setLevelUpNotification = useAppStore(s => s.setLevelUpNotification);
@@ -1119,16 +1122,16 @@ function App() {
               </main>
 
               {/* 升级 → 成就 → 技能，一次只出一张 */}
-              <LevelUpModal data={modalBlocker ? null : levelUpNotification} onClose={() => setLevelUpNotification(null)} />
+              <LevelUpModal data={unlocksWait ? null : levelUpNotification} onClose={() => setLevelUpNotification(null)} />
               <AchievementUnlockModal
-                isOpen={!!achievementNotification && !modalBlocker && !levelUpNotification}
+                isOpen={!!achievementNotification && !unlocksWait && !levelUpNotification}
                 id={achievementNotification?.id}
                 achievementTitle={achievementNotification ? awardTitleOf(achievementNotification) : ''}
                 lines={achievementNotification ? ACHIEVEMENT_UNLOCK_LINES[achievementNotification.id] ?? DEFAULT_ACHIEVEMENT_UNLOCK_LINES : undefined}
                 onClose={() => setAchievementNotification(null)}
               />
               <SkillUnlockModal
-                isOpen={!!skillNotification && !modalBlocker && !levelUpNotification && !achievementNotification}
+                isOpen={!!skillNotification && !unlocksWait && !levelUpNotification && !achievementNotification}
                 skillName={skillNotification ? skillNameOf(skillNotification) : ''}
                 onClose={() => setSkillNotification(null)}
               />

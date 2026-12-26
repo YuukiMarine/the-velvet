@@ -4,7 +4,6 @@
  */
 import { useId, type CSSProperties } from 'react';
 import type { AttributeId } from '@/types';
-import { SHADOW_ACCENT_BY_WEAKNESS } from '@/constants';
 import './foe.css';
 
 const OOZE = [
@@ -30,7 +29,7 @@ export const Foe = ({ level, hurt = false, weak, size, className = '', still = f
   const id = useId().replace(/[^a-z0-9]/gi, ''), form = level <= 2 ? 0 : level <= 4 ? 1 : 2, body = [OOZE, KING, LORD][form];
   const ink = 'var(--fo-ink, #0a0714)', rim = 'var(--fo-rim, #4a3bff)', mask = 'var(--fo-mask, #e8edf8)', dim = 'var(--fo-mask-dim, #8f9cc4)', hot = 'var(--fo-hot, #ff3b4e)';
   return (
-    <span className={`fo ${className}`} data-hurt={hurt || undefined} data-still={still || undefined} style={{ width: size, '--fo-hot': weak ? SHADOW_ACCENT_BY_WEAKNESS[weak].eye : undefined } as CSSProperties}>
+    <span className={`fo ${className}`} data-hurt={hurt || undefined} data-still={still || undefined} style={{ width: size, '--fo-hot': weak ? `var(--at-${weak})` : undefined } as CSSProperties}>
       <svg aria-hidden viewBox="-24 -14 308 280" fill="none" overflow="visible">
         <defs>
           <radialGradient id={`${id}g`}><stop offset="0" stopColor={hot} stopOpacity=".5" /><stop offset="1" stopColor={hot} stopOpacity="0" /></radialGradient>

@@ -26,6 +26,7 @@ import { FinalBossRevealModal } from '@/components/battle/FinalBossRevealModal';
 import { FinalBossFinale } from '@/components/battle/FinalBossFinale';
 import { BattleModal } from '@/components/battle/BattleModal';
 import { VictoryModal } from '@/components/battle/VictoryModal';
+import { useUnlockHold } from '@/ui/unlockHold';
 import { PersonaShuffleModal } from '@/components/battle/PersonaShuffleModal';
 import { TowerScreen } from '@/components/battle/TowerScreen';
 import { InfiltrationOverlay } from '@/components/battle/InfiltrationOverlay';
@@ -372,6 +373,9 @@ export const BattleArena = () => {
   // Lv6 终局演出的开关要「闩住」：defeatFinalBoss 会把 finalBossStage 推到 'defeated'，
   // 若直接拿 inFinale 当 isOpen，掉落屏会在结算落库的同一帧被卸掉——玩家根本看不见奖励。
   const [finaleOpen, setFinaleOpen] = useState(false);
+  /** 战斗、翻战利品、领奖、终局还占着屏幕：塔屏定格，成就这些解锁画面也等它们收完 */
+  const covered = showBattle || showVictory || !!lootReveal || finaleOpen;
+  useUnlockHold(covered);
   // 演出阶段现在在致命一击落地时就写上了：战斗窗还开着（死亡叙事没播完）时先不开，关窗后再接管
   useEffect(() => { if (inFinale && !showBattle) setFinaleOpen(true); }, [inFinale, showBattle]);
 
@@ -584,7 +588,7 @@ export const BattleArena = () => {
           onRequestBattle={handleRequestBattle}
           onToast={showSpToast}
           interactive={sessionActive}
-          covered={showBattle || showVictory || !!lootReveal || finaleOpen}
+          covered={covered}
         />
       )}
     </AnimatePresence>

@@ -256,7 +256,9 @@ function myCardFor(view: OrgView): OrgMemberCard {
     tarotAt: view.me.card.tarotAt,
     prevCard: view.me.card,
     lv: computeTotalLv(st.attributes),
-    // 五维：用本人起的名字（设置里的属性名），名字推之前过屏蔽词；点数 / 满级 / 精通星 / 称号和首页星图同一口径
+    // 点数只推一个合计：每一维各是多少不往外发
+    total: st.attributes.reduce((n, a) => n + (a.points || 0), 0),
+    // 五维：用本人起的名字（设置里的属性名），名字推之前过屏蔽词；满级 / 精通星 / 称号和首页星图同一口径
     attrs: st.attributes.map(a => {
       const thresholds = st.settings.levelThresholds?.length ? st.settings.levelThresholds : a.levelThresholds;
       const max = thresholds.length || 5;
@@ -266,7 +268,6 @@ function myCardFor(view: OrgView): OrgMemberCard {
         name: st.settings.attributeNames?.[a.id] ?? '',
         level: a.unlocked === false ? 0 : a.level || 0,
         ...(a.unlocked === false ? { locked: true } : {}),
-        points: a.points || 0,
         max,
         ...(stars ? { stars } : {}),
         title: stars > 0 ? rawMasteryTitle(a.id, stars) : rawLevelTitle(st.settings.attributeLevelTitles, a.id, a.level),

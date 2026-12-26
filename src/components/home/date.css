@@ -16,7 +16,8 @@
 .dark .dt-p3:not([data-hour="dark"]) { --dt-word: #0f4d4a; --dt-lit: #43e39a; --dt-w0: #1fae8a; --dt-w1: #0f8a6c; --dt-w2: #08604f; --dt-w3: #17907a; --dt-slot: #a8ffd2; --dt-glow: #03251f; --dt-shade: #0a2a2a; --dt-name: #cfeedd; }
 :root.dark[data-theme="pink"] .dt-p3:not([data-hour="dark"]) { --dt-word: #5a1240; --dt-lit: #ff8cc4; --dt-w0: #c63a83; --dt-w1: #a02468; --dt-w2: #7a1550; --dt-w3: #b33a7c; --dt-slot: #ffd9ea; --dt-glow: #2c0718; --dt-shade: #2a0818; --dt-name: #ffd0e4; }
 .dark .dt-p3[data-hour="dark"] { --dt-name: #cfffc4; }
-.dt-p3[data-tone="sat"] { --dt-tri: #3fb4f5; } .dt-p3[data-tone="sun"] { --dt-tri: #f0412a; }
+:where(:root[data-theme="pink"]) .dt-p3 { --dt-tri: #3a0524; }
+.dt-p3[data-tone="sat"] { --dt-tri: #3fb4f5; } :root[data-theme="pink"] .dt-p3[data-tone="sat"] { --dt-tri: #c4126a; } .dt-p3[data-tone="sun"] { --dt-tri: #f0412a; }
 .dt3-sea { position: absolute; inset: 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent 4%, #000 13%); mask-image: linear-gradient(90deg, transparent 4%, #000 13%); pointer-events: none; animation: dt3-in .42s cubic-bezier(.16, 1, .3, 1) backwards; }
 .dt3-w { position: absolute; left: 0; top: 0; width: 200%; height: 100%; will-change: transform; animation: dt3-run 17s linear infinite; }
 .dt3-w0 { fill: var(--dt-w0); opacity: .5; animation-duration: 23s; animation-direction: reverse; } .dt3-w1 { fill: var(--dt-w1); opacity: .84; }

@@ -225,7 +225,7 @@
 
 /* ══ P5 ════════════════════════════════════════════════════ */
 [data-form="p5"] {
-  --ch5-blue-0: #1230c4; --ch5-blue-1: #0a1b80; --ch5-blue-2: #050c40; --ch5-lime: #eaff1c; --ch5-gray: #8d8d8d; --ch5-t0: #35b6ff; --ch5-t1: #ff8a1c; --ch5-t2: #ffe51c; --ch5-t3: #3fe05a; --ch5-t4: #ff4fd0;
+  --ch5-blue-0: #1230c4; --ch5-blue-1: #0a1b80; --ch5-blue-2: #050c40; --ch5-lime: #eaff1c; --ch5-gray: #8d8d8d;
 }
 .ch5 { position: absolute; inset: 0; color: #fff; font-family: "Velvet Sans SC", sans-serif; }
 .ch5-band { animation: ch3-l .2s cubic-bezier(.2, .8, .3, 1) backwards; } .ch5-sweep { animation: ch3-r .24s .04s cubic-bezier(.2, .8, .3, 1) backwards; }

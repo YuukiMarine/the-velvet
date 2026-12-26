@@ -22,6 +22,7 @@ import { getTowerEvent, TOWER_EVENTS, TowerEventEffect } from '@/battle/events';
 import { ECHO_HEAL_PCT } from '@/battle/numbers';
 import { towerRelicBonus, AFFIX_POOL, type LootDrop } from '@/battle/loot';
 import { LootReveal } from '@/components/battle/LootReveal';
+import { useUnlockHold } from '@/ui/unlockHold';
 import { rollPrepDraw } from '@/battle/preparation';
 import { buildMirrorQuiz } from '@/battle/quiz';
 import { playSound } from '@/utils/feedback';
@@ -76,6 +77,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
   const [quiz, setQuiz] = useState<TowerQuiz | null>(null);
   // R17 #2：月匣从 toast 升格为开匣抽取仪式
   const [chestReveal, setChestReveal] = useState<{ drops: LootDrop[]; sp: number } | null>(null);
+  useUnlockHold(!!chestReveal);
   // 第 9 轮：点了哪个房间（侦察卡）；位置变了 / 这一层走完了就收起来
   const [selected, setSelected] = useState<string | null>(null);
   const eventPostRef = useRef<{ skip?: boolean; reroll?: boolean; fight?: boolean; quizReward?: number }>({});

@@ -139,11 +139,11 @@ export function raidId(orgId: string, slot: number): string {
 export const RAID_BOSS_NAMES = copyTable(['月下百鬼', '千面之月', '银潮巨像', '无眠之城', '镜海之主', '长夜行列', '月影集会', '白夜巨兽', '月轮之冠', '群星之噬', '回廊之月', '潮汐王座'] as const);
 
 /** 首领的台词（团战面板上按第几晚换一句；{weak} = 弱点那一维，用看的人自己的属性名） */
-export const RAID_BOSS_LINES = [
+export const RAID_BOSS_LINES = copyTable([
   '一个人记下的夜晚很轻。你们的，加起来就重了。',
   '月亮把你们照在一起——那就一起来吧。今晚，{weak}是我的缺口。',
   '三个夜晚。月亮落下之前，看看你们能走多远。',
-] as const;
+] as const);
 
 /** 开团时的弱点：全队五维等级加起来最低的一维（成员牌上的 attrs；都没有就按种子挑） */
 export function raidWeakOf(members: Pick<OrgMember, 'card'>[], seed: number): AttributeId {

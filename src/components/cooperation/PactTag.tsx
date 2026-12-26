@@ -42,7 +42,7 @@ export function TagShell({ tone, children, seed = 3, label }: { tone: Tone; chil
     return <span {...say} className={`${base} px-2 py-[3px]`} style={style}>{children}</span>;
   }
   const cls = tone === 'hot'
-    ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
+    ? 'bg-primary text-[color:var(--vt-on-accent-hex,#ffffff)]'
     : tone === 'warm'
       ? 'bg-amber-400/20 text-amber-700 dark:text-amber-300'
       : tone === 'done'

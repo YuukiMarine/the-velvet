@@ -64,7 +64,7 @@ export const AchievementsTab = () => {
         key={x.a.id} i={i} full title={x.title} name={x.kind} attr={x.a.condition.type === 'attribute_level' ? x.a.condition.attribute : undefined}
         glyph={<IconMark icon={x.icon} size={GLYPH[channel]} className="qr-mark-icon" />} testId={`award-${x.a.id}`}
         state={x.a.unlocked ? 'got' : first ? 'next' : 'open'} stamp={t('award.new')} fill={x.a.unlocked || x.masked ? undefined : x.n / x.goal}
-        tail={x.a.unlocked ? gotOn(x.a.unlockedDate) : isReady ? { big: t('award.claim'), hot: true } : x.masked ? { big: '？' } : { big: x.n, small: `/${x.goal}` }}
+        tail={x.a.unlocked ? gotOn(x.a.unlockedDate) : isReady ? { big: t('award.claim'), hot: 'act' } : x.masked ? { big: '？' } : { big: x.n, small: `/${x.goal}` }}
         notes={[x.why]}
         onTap={tap} onHold={can ? () => edit(x.a) : undefined}
       />

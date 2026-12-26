@@ -134,7 +134,7 @@ const skinOf = (bright: boolean, p4 = false, p5 = false) => p5
   }
   : p4
   ? {
-    // p4-navigator-reference-v2：黄舞台 + 奶油斜切信头（蓝圆黑猫）+ 奶油/黑气泡 + 蓝圆发送
+    // p4-navigator-reference-v2：黄舞台 + 奶油斜切信头（蓝圆黑猫）+ 奶油/黑气泡 + 橙圆发送
     root: undefined as string | undefined,
     // 舞台底走 --p4-stage：夜间紫舞台自动跟随（--ui-bg 保持黄当强调，不能用）
     rootStyle: { background: 'var(--p4-stage, #ffd900)' } as React.CSSProperties,
@@ -155,11 +155,12 @@ const skinOf = (bright: boolean, p4 = false, p5 = false) => p5
     inputStyle: { color: 'var(--ui-ink, #131313)', clipPath: 'polygon(0 0, 100% 0, 98% 100%, 0 100%)' } as React.CSSProperties,
     key: 'w-11 rounded-full shadow-[0_3px_0_rgba(19,19,19,0.15)]',
     keyTone: 'bg-[color:var(--p4-cream-face,#fff6d0)] text-[color:var(--ui-ink,#131313)]',
-    send: 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg font-black text-white disabled:opacity-40',
-    sendStyle: { background: 'var(--ui-accent, #2e6be0)', boxShadow: '0 3px 0 rgba(19,19,19,0.25)' } as React.CSSProperties,
+    // 这扇窗里能按的主键都是橙的：发送、动作卡、记账卡同一个颜色（12-26 作者定）
+    send: 'p4-onlight flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg font-black text-[#131313] disabled:opacity-40',
+    sendStyle: { background: 'var(--p4-orange, #f9a11b)', boxShadow: '0 3px 0 rgba(19,19,19,0.25)' } as React.CSSProperties,
     card: 'bg-[color:var(--p4-cream-face,#fff6d0)] shadow-[0_5px_0_rgba(19,19,19,0.15)]',
     cardStyle: { borderRadius: 18, color: 'var(--ui-ink, #131313)' } as React.CSSProperties,
-    cardBtn: 'min-h-10 px-4 text-[13px] font-black text-white disabled:opacity-40 rounded-xl bg-[var(--ui-accent,#2e6be0)]',
+    cardBtn: 'p4-onlight min-h-10 px-4 text-[13px] font-black text-[#131313] disabled:opacity-40 rounded-xl bg-[color:var(--p4-orange,#f9a11b)]',
     cardBtnGhost: 'p4-onlight min-h-10 px-3.5 text-[13px] font-black text-[#131313] rounded-xl bg-[color:var(--p4-yellow,#ffd900)]',
     cardBtnText: 'min-h-10 px-2 text-[13px] font-bold text-[#131313]/60',
     stamp: 'px-2 py-0.5 text-[10px] font-black tracking-[0.12em]',

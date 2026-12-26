@@ -24,9 +24,9 @@
 
 /* ── 蓝：P3R 的 LIST ─────────────────────────────────────────────────────── */
 .rw-p3 { --rw3-top: #6fffff; --rw3-mid: #1c7deb; --rw3-low: #0219c1; --rw3-wave: rgba(214, 255, 255, .62); --rw3-white: #ffffff; --rw3-quad: #0015d2; --rw3-shard: #c724d4; --rw3-word: #a9a9a9; --rw3-cap: #0e0e54; --rw3-cap-ink: #73fcfe; }
-:root[data-theme="pink"] .rw-p3 { --rw3-top: #ffd9ec; --rw3-mid: #f0569f; --rw3-low: #8d0c57; --rw3-wave: rgba(255, 246, 251, .7); --rw3-quad: #d0127a; --rw3-shard: #6a2bd4; --rw3-word: #c9a7b8; --rw3-cap: #4a0630; --rw3-cap-ink: #ffc2e0; }
+:root[data-theme="pink"] .rw-p3 { --rw3-top: #ffd9ec; --rw3-mid: #f0569f; --rw3-low: #8d0c57; --rw3-wave: rgba(255, 246, 251, .7); --rw3-quad: #d0127a; --rw3-shard: #ff8a3d; --rw3-word: #c9a7b8; --rw3-cap: #4a0630; --rw3-cap-ink: #ffc2e0; }
 html.dark .rw-p3 { --rw3-top: #4fe3a4; --rw3-mid: #0c6f5a; --rw3-low: #03231f; --rw3-wave: rgba(196, 255, 224, .34); --rw3-white: #0b4a41; --rw3-quad: #0a5a4a; --rw3-shard: #f1e24b; --rw3-word: #2f7a6a; --rw3-cap: #04211d; --rw3-cap-ink: #8dffd0; }
-:root.dark[data-theme="pink"] .rw-p3 { --rw3-top: #c0508c; --rw3-mid: #6d1449; --rw3-low: #1f0415; --rw3-wave: rgba(255, 200, 228, .26); --rw3-white: #48102f; --rw3-quad: #5c123c; --rw3-shard: #b58bff; --rw3-word: #7c3e5d; --rw3-cap: #26041a; --rw3-cap-ink: #ffb6da; }
+:root.dark[data-theme="pink"] .rw-p3 { --rw3-top: #c0508c; --rw3-mid: #6d1449; --rw3-low: #1f0415; --rw3-wave: rgba(255, 200, 228, .26); --rw3-white: #48102f; --rw3-quad: #5c123c; --rw3-shard: #ff9d5c; --rw3-word: #7c3e5d; --rw3-cap: #26041a; --rw3-cap-ink: #ffb6da; }
 .rw-p3 .rw-it { --rw3-row: #0e0e54; --rw3-strip: #71ffff; --rw3-ink: #0e1a55; --rw3-text: #73fcfe; --rw3-soft: #d6f7ff; --rw3-hot: #fa0204; --rw-star: #73fcfe; --rw-star0: rgba(115, 252, 254, .24); --tag-plain: rgba(115, 252, 254, .2); --tag-plain-on: #c9feff; --p3r-cyan: #0b2bd0; }
 :root[data-theme="pink"] .rw-p3 .rw-it { --rw3-row: #4a0630; --rw3-strip: #ffd2e8; --rw3-ink: #5a0636; --rw3-text: #ffc2e0; --rw3-soft: #ffe9f4; --rw3-hot: #ff2e88; --rw-star: #ffc2e0; --rw-star0: rgba(255, 194, 224, .24); --tag-plain: rgba(255, 194, 224, .2); --tag-plain-on: #ffe3f1; --p3r-cyan: #b80f63; }
 html.dark .rw-p3 .rw-it { --rw3-row: #04211d; --rw3-strip: #8dffd0; --rw3-ink: #04302a; --rw3-text: #8dffd0; --rw3-soft: #d7fff0; --rw-star: #8dffd0; --rw-star0: rgba(141, 255, 208, .22); --tag-plain: rgba(141, 255, 208, .18); --tag-plain-on: #d7fff0; --p3r-cyan: #00695a; }
@@ -43,6 +43,7 @@ html.dark .rw-p3 .rw-it { --rw3-row: #04211d; --rw3-strip: #8dffd0; --rw3-ink: #
 .rw-p3 .rw-note { padding: 5px 0 0 9px; color: var(--rw3-soft); font-weight: 700; } .rw-p3 .rw-more { padding: 6px 0 2px 9px; color: var(--rw3-soft); }
 /* 轮到的那条：白底黑字，上沿一道红，右边一条红 */
 .rw-p3 .rw-it.rw-it[data-lit][data-lit] { --rw3-text: #000000; --rw3-strip: #000000; --rw3-ink: #ffffff; --rw3-soft: #14141c; --rw-star: #000000; --rw-star0: rgba(0, 0, 0, .18); --tag-plain: #000000; --tag-plain-on: #ffffff; --p3r-blue: #4fb4ff; --p3r-cyan: #71ffff; }
+:root[data-theme="pink"] .rw-p3 .rw-it.rw-it[data-lit][data-lit] { --p3r-blue: #ff8cc6; --p3r-cyan: #ffd2e8; }
 .rw-p3 [data-lit] .rw-bg { background: linear-gradient(#ffffff, #ffffff) no-repeat 0 0 / 100% 100%; animation: rw3-wipe .14s ease-out; } @keyframes rw3-wipe { from { background-size: 0 100%; } }
 .rw-p3 [data-lit] .rw-bg::before { content: ""; position: absolute; left: 14%; right: -7px; top: -3px; height: 3px; background: var(--rw3-hot); } .rw-p3 [data-lit] .rw-bg::after { content: ""; position: absolute; right: -7px; top: -3px; bottom: -3px; width: 7px; background: var(--rw3-hot); }
 .rw-p3 [data-lit] .rw-pic { border-color: #ffffff; background: #000000; box-shadow: 0 0 0 2px #000000; color: #ffffff; }

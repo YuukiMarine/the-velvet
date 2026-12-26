@@ -8,6 +8,7 @@ import { packImage } from '@/themepack/runtime';
  * 归位口径：按牌名（slug）而不是编号——P5 那套走 Thoth 序（VIII=Justice / XI=Strength），
  * 与 P3/P4 的 Rider-Waite 序正好对调，按编号会整套错位。牌面上印的罗马数字因此可能
  * 与 app 内 card.roman 不一致，这是原稿的编号体系差异，未做改动。
+ * 蓝色那套有四张原稿多写了几笔（愚者 0、倒吊人 XII、高塔 XVI、星星 XVII），12-26 按作者的意思抹掉了，画面别处没碰。
  *
  * 小阿卡纳没有配图，返回 null → TarotCardSVG 退回原来的程序化卡面。
  * WebP 不在 PWA 预缓存的 globPatterns 里（见 vite.config.ts），首次访问后由 runtimeCaching 收编，
@@ -35,6 +36,9 @@ export const tarotSetOf = (channel: UIChannel, custom?: TarotArtSet): TarotArtSe
       : channel === 'p3' ? 'p3'
         : (custom ?? 'p3');
 
+/** 图改过、文件名没变的：网址后面带个版本，不然装过网页版的人半年内看到的还是缓存里那张旧的 */
+const REVISED = new Set(['p3/fool', 'p3/hanged_man', 'p3/tower', 'p3/star']);
+
 /** 主题包给了这张牌就用包里的，没给用当前那套 */
 export const tarotArtUrl = (cardId: string, set: TarotArtSet): string | null =>
-  packImage(`tarot.${cardId}`) ?? (MAJOR_WITH_ART.has(cardId) ? `${import.meta.env.BASE_URL}tarot/${set}/${cardId}.webp` : null);
+  packImage(`tarot.${cardId}`) ?? (MAJOR_WITH_ART.has(cardId) ? `${import.meta.env.BASE_URL}tarot/${set}/${cardId}.webp${REVISED.has(`${set}/${cardId}`) ? '?v=2' : ''}` : null);

@@ -110,6 +110,8 @@ export function buildMemberCard(input: {
   prevCard?: OrgMemberCard | null;
   /** 总等级（五维之和） */
   lv?: number;
+  /** 总点数（五维相加）：只有合计，每一维各是多少不带 */
+  total?: number;
   /** 五维（本人的属性名 + 等级），推之前名字过一道屏蔽词 */
   attrs?: OrgMemberAttr[];
 }): OrgMemberCard {
@@ -132,6 +134,7 @@ export function buildMemberCard(input: {
     ...(input.personas.length ? { personas: input.personas.slice(0, ORG_MAX_SHOWN_MASKS) } : {}),
     ...(input.tarotAt ? { tarotAt: input.tarotAt } : {}),
     ...(input.lv && input.lv > 0 ? { lv: Math.floor(input.lv) } : {}),
+    ...(input.total !== undefined ? { total: cleanTotal(input.total) } : {}),
     ...(input.attrs && input.attrs.length ? { attrs: cleanMemberAttrs(input.attrs) } : {}),
     at: input.now.toISOString(),
   };
@@ -157,6 +160,8 @@ export function cardFingerprint(c: OrgMemberCard | undefined | null): string {
   const { at: _at, ...rest } = c;
   return JSON.stringify(sortedDeep(rest));
 }
+
+const cleanTotal = (n: number): number => Math.max(0, Math.min(99_999_999, Math.floor(n || 0)));
 
 /** 服务器上的 card json → 结构化（字段缺了 / 类型不对都按空处理，别让一张坏牌拖垮整页） */
 export function parseMemberCard(v: unknown): OrgMemberCard {
@@ -186,7 +191,11 @@ export function parseMemberCard(v: unknown): OrgMemberCard {
   if (Array.isArray(o.attrs)) {
     const list = parseMemberAttrs(o.attrs);
     if (list.length) card.attrs = list;
+    // 老版本把每一维的点数都推上来：这里只留合计，看的人拿不到分项
+    const pts = (o.attrs as Array<{ points?: unknown } | null>).map((a) => a?.points).filter((n): n is number => typeof n === 'number' && Number.isFinite(n));
+    if (pts.length) card.total = cleanTotal(pts.reduce((n, x) => n + Math.max(0, x), 0));
   }
+  if (typeof o.total === 'number' && Number.isFinite(o.total)) card.total = cleanTotal(o.total);
   if (typeof o.at === 'string') card.at = o.at;
   return card;
 }
@@ -276,7 +285,7 @@ export type OrgEmblemId = typeof ORG_EMBLEMS[number]['id'];
 export const isEmblemId = (s: string): s is OrgEmblemId => ORG_EMBLEMS.some(e => e.id === s);
 
 /** 别人能看到什么（加入前的预览、建立时的说明、据点设置里都放这一段） */
-export const ORG_PRIVACY_NOTE = copyTable('组织里的其他成员能看到：你的代号、头像、代表牌、名片状态、连续天数、本周哪几天有记录、五维的等级和点数、你写的目标、你选择展示的面具，以及你主动分享的动态。看不到你的记录原文和记录列表。');
+export const ORG_PRIVACY_NOTE = copyTable('组织里的其他成员能看到：你的代号、头像、代表牌、名片状态、连续天数、本周哪几天有记录、五维的等级和总点数、你写的目标、你选择展示的面具，以及你主动分享的动态。看不到你的记录原文和记录列表。');
 
 // ── 公告板（7b · PRD §12.16）─────────────────────────────────────────────────
 
@@ -370,16 +379,14 @@ export function cleanMemberAttrs(list: OrgMemberAttr[]): OrgMemberAttr[] {
     .map(a => attrExtras(a, { id: a.id, name: cleanAttrName(a.id, a.name), level: Math.max(0, Math.min(99, Math.floor(a.level || 0))), ...(a.locked ? { locked: true } : {}) }));
 }
 
-/** 点数 / 满级 / 精通星 / 称号：数字夹一夹，称号过屏蔽词（不过就不带，看的人那边不显示称号） */
-function attrExtras(src: Partial<Record<'points' | 'max' | 'stars' | 'title', unknown>>, out: OrgMemberAttr): OrgMemberAttr {
+/** 满级 / 精通星 / 称号：数字夹一夹，称号过屏蔽词（不过就不带，看的人那边不显示称号） */
+function attrExtras(src: Partial<Record<'max' | 'stars' | 'title', unknown>>, out: OrgMemberAttr): OrgMemberAttr {
   const num = (v: unknown, lo: number, hi: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : undefined);
-  const points = num(src.points, 0, 9_999_999);
   const max = num(src.max, 1, 99);
   const stars = num(src.stars, 0, 99);
   const t = typeof src.title === 'string' ? [...src.title.trim()].slice(0, 10).join('') : '';
   return {
     ...out,
-    ...(points !== undefined ? { points } : {}),
     ...(max !== undefined ? { max } : {}),
     ...(stars ? { stars } : {}),
     ...(t && auditText(t).ok ? { title: t } : {}),

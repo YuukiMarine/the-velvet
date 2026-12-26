@@ -26,8 +26,8 @@ export const AddFab = ({ label, word, mark, onTap }: { label: string; /** 蓝频
   return (
     <div ref={dodge.ref} style={dodge.style} className="fixed bottom-[calc(6rem+var(--bottom-nav-safe-height,0px)+var(--trial-strip-h,0px))] right-5 z-40 wide:bottom-[calc(2rem+var(--app-safe-bottom,0px)+var(--trial-float-h,0px))] wide:right-8">
       {channel === 'p3' ? (
-        <SlantButton tone={hot ? 'danger' : 'primary'} ariaLabel={label} className="text-[20px]" onClick={onTap}
-          style={{ padding: '14px 34px', boxShadow: '0 14px 28px rgba(var(--p3r-blue-rgb,27,87,255),0.32)' }}>{word}</SlantButton>
+        <SlantButton tone={hot ? 'danger' : 'primary'} ariaLabel={label} className="text-[17px]" onClick={onTap}
+          style={{ minHeight: 44, padding: '10px 26px', boxShadow: '0 10px 20px rgba(var(--p3r-blue-rgb,27,87,255),0.3)' }}>{word}</SlantButton>
       ) : (
         <motion.button type="button" whileTap={TAP} onClick={onTap} aria-label={label}
           className={`relative flex items-center justify-center text-white ${big ? 'h-16 w-16' : `h-14 w-14 rounded-full shadow-lg ${hot ? 'bg-amber-500 shadow-amber-500/30' : 'bg-primary shadow-primary/30'}`}`}>

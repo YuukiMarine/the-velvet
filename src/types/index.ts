@@ -640,7 +640,7 @@ export interface Settings {
   /** 保存带截止日的任务后自动拉起系统日历的新建页（第 29 批；只在原生、缺省关）。截止日 / 时刻没变就不再拉 */
   todoAutoCalendar?: boolean;
   /**
-   * 用新版宫格设置页（第 30 批 b · 按版本逐步开放）：undefined = 跟版本默认（这一版是旧版竖排，见 utils/settingsUi）；
+   * 用新版宫格设置页（第 30 批 b）：undefined = 跟版本默认（现在是新版，见 utils/settingsUi）；
    * 用户在「使用新版设置」里打开 = true、关掉 = false，选择记住并随设置同步
    */
   newSettingsUi?: boolean;
@@ -2715,8 +2715,6 @@ export interface OrgMemberAttr {
   name: string;
   level: number;
   locked?: boolean;
-  /** 这一维累计点数（总点数 = 五维相加） */
-  points?: number;
   /** 本人的满级（阈值档数；首页星图的满格） */
   max?: number;
   /** 满级后的精通星数 */
@@ -2741,6 +2739,8 @@ export interface OrgMemberCard {
   personas?: OrgPersonaSnapshot[];
   /** 总等级（五维等级之和，和同伴页的 LV 同口径）；老版本推的牌子没有 */
   lv?: number;
+  /** 总点数（五维相加）。每一维各是多少不往外推，只推这一个数 */
+  total?: number;
   /** 五维：本人起的属性名 + 等级（名册上展示；名字过屏蔽词，不过就用默认名）；老版本推的牌子没有 */
   attrs?: OrgMemberAttr[];
   /** 选定现在这张代表牌的时刻（ISO）：两人撞牌时先选的留下 */

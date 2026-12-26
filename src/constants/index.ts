@@ -50,15 +50,6 @@ export const LEVEL_PRESETS = {
  */
 export const DEFAULT_LEVEL_THRESHOLDS: number[] = [...LEVEL_PRESETS.easy.base];
 
-/** Shadow 按弱点属性染色时使用的一组派生色（眼睛/发光/glitch），更深的主题以保留"阴影"质感 */
-export const SHADOW_ACCENT_BY_WEAKNESS: Record<AttributeId, { eye: string; glow: string; glitch: string }> = {
-  knowledge: { eye: '#60A5FA', glow: 'rgba(59,130,246,0.55)',  glitch: 'rgba(96,165,250,0.65)' },
-  guts:      { eye: '#F87171', glow: 'rgba(239,68,68,0.55)',   glitch: 'rgba(248,113,113,0.65)' },
-  dexterity: { eye: '#34D399', glow: 'rgba(16,185,129,0.55)',  glitch: 'rgba(52,211,153,0.65)' },
-  kindness:  { eye: '#FBBF24', glow: 'rgba(245,158,11,0.55)',  glitch: 'rgba(251,191,36,0.65)' },
-  charm:     { eye: '#C084FC', glow: 'rgba(139,92,246,0.55)',  glitch: 'rgba(192,132,252,0.65)' },
-};
-
 export const INITIAL_ATTRIBUTES = [
   {
     id: 'knowledge' as AttributeId,

@@ -464,17 +464,6 @@ export const AttributeGrid = ({ attributes, settings, onEditingChange }: {
   );
 };
 
-// Returns true if the hex color is perceptually light (luminance > 0.4)
-const isLightColor = (hex: string): boolean => {
-  const h = hex.replace('#', '');
-  const r = parseInt(h.substring(0, 2), 16) / 255;
-  const g = parseInt(h.substring(2, 4), 16) / 255;
-  const b = parseInt(h.substring(4, 6), 16) / 255;
-  // sRGB luminance
-  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return luminance > 0.4;
-};
-
 export const Dashboard = () => {
   /**
    * P4 页头标题：窄屏下缩字号而不是折行。
@@ -508,19 +497,6 @@ export const Dashboard = () => {
   // 逆流衰减弹窗
   const [decayedAttrs, setDecayedAttrs] = useState<import('@/types').AttributeId[]>([]);
 
-  // Detect primary color luminance for banner text contrast
-  const [bannerLight, setBannerLight] = useState(false);
-  useEffect(() => {
-    const check = () => {
-      const raw = getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim();
-      if (raw) setBannerLight(isLightColor(raw));
-    };
-    check();
-    const obs = new MutationObserver(check);
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => obs.disconnect();
-  }, []);
-
   // 逆流：进入首页时检查并执行衰减（等开机追平、等没走完的试炼，见 useDailyDecay）
   useDailyDecay(setDecayedAttrs);
 
@@ -531,12 +507,11 @@ export const Dashboard = () => {
   const [petalRipples, setPetalRipples] = useState<{ id: number; x: number; y: number }[]>([]);
   const petalSectionRef = useRef<HTMLDivElement>(null);
 
-  // In dark mode the UI background is dark, so light text always reads better on the colored banner
   // P4（p4-redraw 定稿）：问候卡是黑色斜板，文字奶油/黄，覆盖亮暗判定
   const isP4 = useUiChannel() === 'p4';
   const pack = usePack();
-  // 主题包的问候卡底色（--vt-hero）一律按白字调好了深浅
-  const useLightText = !!pack || settings.darkMode || !bannerLight;
+  // 白天的问候卡是浅底（--tint-hero），写深字；主题包的那张（--vt-hero）一律按白字调好了深浅
+  const useLightText = !!pack || settings.darkMode;
   const textClass = isP4 ? 'text-[color:var(--p4-cream,#fff6d0)]' : useLightText ? 'text-white' : 'text-black/90';
   const textMutedClass = isP4 ? 'text-[var(--ui-bg)]' : useLightText ? 'text-white/70' : 'text-black/50';
   const textSecondaryClass = isP4 ? 'text-[color:rgba(var(--p4-cream-rgb,255,246,208),0.8)]' : useLightText ? 'text-white/80' : 'text-black/60';
@@ -643,7 +618,7 @@ export const Dashboard = () => {
       <motion.div
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
-        className={isP4 ? 'relative p-5' : 'relative rounded-2xl p-5 shadow-lg shadow-primary/20'}
+        className={isP4 ? 'relative p-5' : 'relative rounded-2xl p-5 shadow-md shadow-primary/10'}
         style={
           isP4
             ? { background: '#131313', borderRadius: 18, skewX: -2, boxShadow: '0 5px 0 rgba(19,19,19,0.2)' }
@@ -688,7 +663,7 @@ export const Dashboard = () => {
                 style={{
                   background: isP4
                     ? 'linear-gradient(to right, var(--p4-orange, #f9a11b), var(--ui-bg))'
-                    : 'var(--vt-hero-bar, linear-gradient(to right, #EF4444, #3B82F6, #F59E0B))',
+                    : 'var(--vt-hero-bar, var(--color-primary))',
                 }}
                 initial={{ width: 0 }}
                 animate={{ width: `${(tasks.done / tasks.total) * 100}%` }}

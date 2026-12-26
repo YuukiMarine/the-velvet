@@ -16,13 +16,14 @@ import { allOutFromUi, strikeFromUi, type RaidHitResult } from '@/services/orgRa
 import { getUserId } from '@/services/pocketbase';
 import { useAppStore } from '@/store';
 import { Chips, Field, Fold, FormError, SheetActions } from '@/ui/dialog/parts';
+import { TalkBox } from '@/components/talk/Talk';
 import { Mark } from '@/ui/Mark';
 import { useBoldness } from '@/utils/boldness';
 import { sumDamagePlus } from '@/utils/confidantLevels';
 import { playSound, triggerLightHaptic, triggerSuccessFeedback } from '@/utils/feedback';
 import { displayCodename } from '@/utils/orgLogic';
 import {
-  RAID_ATTRS, RAID_BASIC_POWER, RAID_FULL_MOON_MULT, RAID_WEAK_MULT, RAID_XP_PER_HITTER, allOutDamage, allOutThreshold, avgLvOf, myRaidOptions, raidSeed, raidSpOf, strikeDamage,
+  RAID_ATTRS, RAID_BASIC_POWER, RAID_BOSS_LINES, RAID_FULL_MOON_MULT, RAID_WEAK_MULT, RAID_XP_PER_HITTER, allOutDamage, allOutThreshold, avgLvOf, myRaidOptions, raidSeed, raidSpOf, strikeDamage,
 } from '@/utils/orgRaid';
 import { useFlick } from '@/utils/useFlick';
 import type { AttributeId, OrgView, PersonaSkill } from '@/types';
@@ -133,6 +134,8 @@ export function RaidSheet({ view, open, onClose, onFlash }: { view: OrgView; ope
               {state.defeated && !hit && <p className="rd-end"><b>暗影击退</b></p>}
             </div>
           ) : <p className="vf-group text-[14px] font-semibold leading-relaxed">{now.phase === 'open' && view.raidsFailed ? '团战暂时拉不到（可能是网络，或者服务器还没准备好）。稍后刷新再看看。' : now.phase === 'open' ? '月亮正在升起……刷新一下就能看到首领。' : '还没到满月。'}</p>}
+
+          {fighting && now.nightIndex >= 0 && raid && <TalkBox side="them" name={copyText(raid.boss.name)} last>{copyText(RAID_BOSS_LINES[now.nightIndex]).replace('{weak}', names[weak] ?? weak)}</TalkBox>}
 
           <div>
             <ol className="rd-nights" aria-label="三个晚上" data-raid-nights>

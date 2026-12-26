@@ -23,7 +23,6 @@ export const Tiles = ({ text, cls, size }: { text: string; cls: string; size: nu
     {Array.from(text).map((c, i) => c === ' ' ? <s key={i} aria-hidden> </s> : <b key={i} style={{ '--r': `${(wob(i, 1) * 7).toFixed(1)}deg`, '--y': `${(wob(i, 2) * 5).toFixed(1)}px`, '--z': (i === 0 ? 1.2 : 0.94 + Math.abs(wob(i, 3)) * 0.16).toFixed(2), '--i': i } as CSSProperties}>{c}</b>)}
   </span>
 );
-const TILE_COLOR = { knowledge: '--ch5-t0', guts: '--ch5-t1', dexterity: '--ch5-t2', kindness: '--ch5-t3', charm: '--ch5-t4' } as const;
 export const Dots = ({ id, r = 1.5, s = 5 }: { id: string; r?: number; s?: number }) => <pattern id={id} width={s} height={s} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx={s / 2} cy={s / 2} r={r} /></pattern>;
 
 export const LevelP5 = ({ shout, heading, name, from = 1, to = 2, star, next, stats, lines }: SceneProps) => {
@@ -49,7 +48,7 @@ export const LevelP5 = ({ shout, heading, name, from = 1, to = 2, star, next, st
         <p className="ch5-who">{heading}！</p>
         <p className="ch5-lvl"><i>{star ? '★' : 'LV'}</i><b>{to}</b><em>{next ? 'NEXT LEVEL' : star ? 'LAST ★' : 'LAST LV'} <u>{next ?? from}</u></em></p>
       </div>
-      {stats && <ul aria-hidden className="ch5-ic">{stats.map((s, i) => <li key={s.id} data-up={s.up || undefined} style={{ '--i': i, '--c': `var(${TILE_COLOR[s.id]})` } as CSSProperties}><P5AttrGlyph id={s.id} size={24} color="var(--c)" />{s.up && <em>Up</em>}</li>)}</ul>}
+      {stats && <ul aria-hidden className="ch5-ic">{stats.map((s, i) => <li key={s.id} data-up={s.up || undefined} style={{ '--i': i, '--c': `var(--at-${s.id})` } as CSSProperties}><P5AttrGlyph id={s.id} size={24} color="var(--c)" />{s.up && <em>Up</em>}</li>)}</ul>}
       <span aria-hidden className="ch5-knife"><svg className="ch5-hole" viewBox="-110 -110 220 220"><Crack fill="#fff" /></svg><DaggerHero slot="hero.bust" pic="ch5-bust" /></span>
       <p aria-hidden className="ch5-word"><Tiles text={b ? a : `${a}!`} cls="ch5-lime" size={fitPx(b ? a : `${a}!`, 276, 58, 0.78)} />{b && <Tiles text={`${b}!`} cls="ch5-lime ch5-lime2" size={fitPx(`${b}!`, 200, 58, 0.78)} />}</p>
       {stats && (

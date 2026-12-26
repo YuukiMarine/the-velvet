@@ -41,7 +41,7 @@ import { IconMark } from '@/ui/Mark';
  * 字形可染，裁掉零损失。改 TitleTri 形状或姿态时此处需同步。染色取 #0e3a63——
  * 比标题藏青 #021c36 稍浅一档的蓝（v2.7.0.2e 用户口径；此前的暗红 #7a1c36 弃用）；
  * 旋转/偏移与底衬八稿等效变换（translate(-1.6,-6.9) rotate(3°)）对应：旋转烘进
- * path，平移并进 backgroundPosition。
+ * path，平移并进 backgroundPosition。粉皮换成深玫瑰（index.css 的 --p3-title / --p3-title-tri）。
  */
 const TRI_MASK_URI = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 60' preserveAspectRatio='none'%3E%3Cpath d='M2 32 L296 6 L70 74 Z' transform='rotate(3 150 30)' fill='%230e3a63'/%3E%3C/svg%3E")`;
 
@@ -324,7 +324,7 @@ export const DashboardP3 = () => {
               aria-hidden
               className="pointer-events-none absolute inset-0 select-none"
               style={{
-                backgroundImage: TRI_MASK_URI,
+                backgroundImage: `var(--p3-title-tri, ${TRI_MASK_URI})`,
                 backgroundRepeat: 'no-repeat',
                 backgroundPosition: '-11.6px -0.9px',
                 backgroundSize: 'calc(100% - 20px) calc(100% + 2px)',

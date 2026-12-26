@@ -12,11 +12,11 @@ import { Input, Pick } from './kit';
 
 /** 五维属性的主色 + 默认中文名；图形是 P5AttrGlyph */
 export const ATTRIBUTE_META: Array<{ id: AttributeId; color: string; defaultLabel: string }> = [
-  { id: 'knowledge', color: '#3B82F6', defaultLabel: '知识' },
-  { id: 'guts',      color: '#EF4444', defaultLabel: '胆量' },
-  { id: 'dexterity', color: '#F59E0B', defaultLabel: '灵巧' },
-  { id: 'kindness',  color: '#10B981', defaultLabel: '温柔' },
-  { id: 'charm',     color: '#EC4899', defaultLabel: '魅力' },
+  { id: 'knowledge', color: 'var(--at-knowledge)', defaultLabel: '知识' },
+  { id: 'guts',      color: 'var(--at-guts)', defaultLabel: '胆量' },
+  { id: 'dexterity', color: 'var(--at-dexterity)', defaultLabel: '灵巧' },
+  { id: 'kindness',  color: 'var(--at-kindness)', defaultLabel: '温柔' },
+  { id: 'charm',     color: 'var(--at-charm)', defaultLabel: '魅力' },
 ];
 
 /** 主题色：黄频道是一朵花，其余是一块色 */

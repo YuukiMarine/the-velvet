@@ -1,6 +1,6 @@
 /**
- * 设置中心：八块宫格 + 搜索 + 账号入口，点一块进它的子页。默认给用户看的是竖排的那一版（pages/Settings.tsx），
- * 打开「使用新版设置」（settings.newSettingsUi，见 utils/settingsUi）才走这里。卡片两边是同一批（sections/）。
+ * 设置中心：八块宫格 + 搜索 + 账号入口，点一块进它的子页。默认走这里；关掉「使用新版设置」
+ * （settings.newSettingsUi，见 utils/settingsUi）就回到竖排的那一版（pages/Settings.tsx）。卡片两边是同一批（sections/）。
  */
 import { useEffect, useMemo, useState } from 'react';
 import type { ComponentType } from 'react';

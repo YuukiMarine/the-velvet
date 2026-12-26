@@ -101,7 +101,7 @@ export const MemberCardBack = ({ view, member, width }: { view: OrgView; member:
               {tiny
                 ? <ul className="oz-kv">{stars.map((s) => <li key={s.id}><span>{s.name}</span><b>{s.level}</b></li>)}</ul>
                 : <div className="oz-star" onPointerDown={hush}><StarChartP3 items={stars} palette={paletteOf(skin)} compact showTitles={!small} onSelect={(_id, e) => e.stopPropagation()} /></div>}
-              <p className="oz-sum">总点数<b>{attrs.some((a) => a.points !== undefined) ? attrs.reduce((n, a) => n + (a.points ?? 0), 0).toLocaleString() : '—'}</b></p>
+              <p className="oz-sum">总点数<b>{member.card.total?.toLocaleString() ?? '—'}</b></p>
             </>
           ))}
           {tab === 'masks' && (

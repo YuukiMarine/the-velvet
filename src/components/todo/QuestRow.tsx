@@ -55,7 +55,7 @@ export interface QuestRowProps {
   /** 不是任务的条目（离场的愿望）：没有属性和点数，行首画这个 */ glyph?: ReactNode;
   state?: QuestState;
   count?: number; target?: number;
-  /** 行尾不是「做了几次」而是别的数（倒计时还剩几天） */ tail?: { big: ReactNode; small?: ReactNode; hot?: boolean };
+  /** 行尾不是「做了几次」而是别的数（倒计时还剩几天） */ tail?: { big: ReactNode; small?: ReactNode; /** act = 是让人点的，不是告急 */ hot?: boolean | 'act' };
   /** 做到几成（0～1）。不给就按 count / target 算 */ fill?: number;
   /** 轮到的那条盖什么字，默认 NEXT */ stamp?: string; /** 铺在底上的纹理 */ skin?: ReactNode;
   /** 重要 */ star?: boolean; /** 今天抽签抽中的 */ drawn?: boolean;

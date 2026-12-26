@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useBoardScale } from '@/components/cheer/Cheer';
 import { fitPx } from '@/components/cheer/fit';
 import { P5AttrGlyph } from '@/components/p5r/kit';
-import { SHADOW_ACCENT_BY_WEAKNESS } from '@/constants';
 import { useT } from '@/i18n/core';
 import { inSlot } from '@/themepack/SlotScope';
 import type { AttributeId } from '@/types';
@@ -64,7 +63,7 @@ const WarningInner = ({ isOpen, shadowName, level, weakAttribute, weakAttributeN
           data-form={formAttr(channel)} data-phase={phase} data-still={!bold || undefined} data-gold={gold || undefined}
           initial={{ opacity: 0 }} animate={showIn(channel, 0.16)} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
           className={`ch-root wr wr-${channel === 'neutral' ? 'p0' : channel} fixed inset-0 ${zClass.celebration} cursor-default select-none overflow-hidden outline-none`}
-          style={{ '--wr-weak': weakAttribute ? SHADOW_ACCENT_BY_WEAKNESS[weakAttribute].eye : '#ef4444' } as CSSProperties}
+          style={{ '--wr-weak': weakAttribute ? `var(--at-${weakAttribute})` : '#ef4444' } as CSSProperties}
           onClick={(e) => e.stopPropagation()}
         >
           <div className="ch-b" style={{ '--k': k } as CSSProperties}>
