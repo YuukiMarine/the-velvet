@@ -22,7 +22,7 @@ export const ATTRIBUTE_META: Array<{ id: AttributeId; color: string; defaultLabe
 /** 主题色：黄频道是一朵花，其余是一块色 */
 export const ThemeSwatch = ({ label, color, on, onPick }: { label: string; color: string; on: boolean; onPick: () => void }) => {
   const flower = useUiChannel() === 'p4';
-  return <Pick on={on} onPick={onPick} label={label} hue={color} pic={flower ? undefined : 'hue'} art={flower ? <P4Flower size={36} color={color} /> : undefined} />;
+  return <Pick on={on} onPick={onPick} label={label} hue={color} pic={flower ? undefined : 'hue'} art={flower ? <P4Flower size={40} color={color} split /> : undefined} />;
 };
 
 export interface SplashOpt { value: 'velvet' | 'p5' | 'p3' | 'p4'; label: string; sub: string; sound: string; icon: MarkName }

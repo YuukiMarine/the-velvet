@@ -18,11 +18,11 @@ describe('面具', () => {
   });
 
   it('列出来的每一张都有画：五项属性自己的三个频道各一版，其余的一版', () => {
-    for (const { id } of MASKS) {
+    for (const id of MASKS) {
       if ((ATTRS as string[]).includes(id)) for (const k of 'bry') expect(MASK_PATHS[`${id}.${k}`]?.[2]).toBe(k);
       else expect(MASK_PATHS[id]).toBeDefined();
     }
-    expect(new Set(MASKS.map((m) => m.id)).size).toBe(MASKS.length);
+    expect(new Set(MASKS).size).toBe(MASKS.length);
     expect(Object.keys(MASK_PATHS)).toHaveLength(15 + 13);
   });
 

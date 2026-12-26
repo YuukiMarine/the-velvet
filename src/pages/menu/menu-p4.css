@@ -16,11 +16,10 @@
 .m4-bloom { position: absolute; display: block; transition: left .16s cubic-bezier(.85, 0, .15, 1); }
 .m4-bloom > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .m4-bloom1 { right: calc(var(--u) * -50); top: calc(var(--u) * 578); width: calc(var(--u) * 116); height: calc(var(--u) * 116); animation: m4-pop .34s .26s cubic-bezier(.2, 1.7, .4, 1) both, m4-spin 46s .6s linear infinite; }
-.m4-bloom1 > svg:first-child { left: -5%; top: 4%; }
+.m4-bloom1 > svg:first-child { left: 2.500%; top: 1.500%; }
 .m4-bloom2 { left: calc(var(--u) * 14); top: calc(var(--u) * 632); width: calc(var(--u) * 92); height: calc(var(--u) * 92); animation: m4-pop .34s .38s cubic-bezier(.2, 1.7, .4, 1) both, m4-spin 34s .72s linear infinite reverse; }
 /* 选中最后一行时它正好在字头旁边：往左让开 */
 .m4[data-end] .m4-bloom2 { left: calc(var(--u) * -30); }
-.m4-bloom2 > svg:nth-child(1) { left: 3%; } .m4-bloom2 > svg:nth-child(2) { left: -3%; }
 .m4-bloom3 { right: calc(var(--u) * 32); top: calc(var(--u) * 652); width: calc(var(--u) * 34); height: calc(var(--u) * 34); animation: m4-pop .3s .32s cubic-bezier(.2, 1.7, .4, 1) both, m4-spin 20s .62s linear infinite; }
 .m4-beam { position: absolute; inset: -20% -60%; background: repeating-linear-gradient(56deg, transparent 0 34px, rgba(255, 255, 255, .9) 34px 37px, transparent 37px 58px, rgba(255, 170, 0, .75) 58px 78px, transparent 78px 96px, var(--p4-lemon, #fff200) 96px 124px); -webkit-mask-image: linear-gradient(56deg, transparent 30%, #000 46% 54%, transparent 70%); mask-image: linear-gradient(56deg, transparent 30%, #000 46% 54%, transparent 70%); animation: m4-beam .62s cubic-bezier(.3, 0, .2, 1) both; }
 .m4-petal { position: absolute; top: -40px; background: var(--p4-neon, #ffee00); border-radius: 0 80% 0 80%; animation: m4-petal 12s linear infinite; }

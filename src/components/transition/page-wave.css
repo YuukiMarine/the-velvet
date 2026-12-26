@@ -1,0 +1,8 @@
+/* 切页那道浪起头的一小朵（PageWave.tsx）。浪一走起来它就让位 */
+.pwave-drop { position: absolute; will-change: transform, opacity; animation: pwave-pop .13s cubic-bezier(.2, 1.500, .4, 1) both; }
+[data-wave="p4"] .pwave-drop { animation-name: pwave-glint; }
+[data-go] > .pwave-drop { opacity: 0; animation: none; }
+@keyframes pwave-pop { from { transform: translate(-50%, -50%) scale(.2); } to { transform: translate(-50%, -50%) scale(1); } }
+@keyframes pwave-glint { from { transform: translate(-50%, -50%) rotate(-40deg) scale(.1); } to { transform: translate(-50%, -50%) rotate(8deg) scale(1); } }
+/* 黄圆的颜色（切页那道浪、换频道那颗星都读它）。夜里整屏亮黄太晃眼：换成夜间那身紫，黄只留在洞边 */
+:root.dark[data-ui-channel="p4"] { --p4-iris: #3d2688; --p4-iris-lit: #ffe600; --p4-iris-film: rgba(255, 230, 0, .15); }

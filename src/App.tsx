@@ -85,7 +85,7 @@ import { tryHandleBack } from '@/utils/useBackHandler';
 import { initBoldnessRuntime, schedulePerfSample, setStraightenMode, useBoldness } from '@/utils/boldness';
 import { TransitionLayer } from '@/components/transition/HeavyTransition';
 import { MenuPass } from '@/components/transition/MenuPass';
-import { consumePendingCircleReveal, consumeCurtainMidpoint, cutAtMenu } from '@/ui/transitionDirector';
+import { consumePendingCircleReveal, consumeCurtainMidpoint, cutAtMenu, takePageWave } from '@/ui/transitionDirector';
 import { P4StageDecor } from '@/ui/p4Kit';
 import { bgAnimStyles } from '@/ui/bgAnim';
 import { awardTitleOf, skillNameOf } from '@/utils/builtinText';
@@ -1200,8 +1200,7 @@ const PAGE_HOLD_MS = 520;
 /** 换栈前一刻 #root 的真实 scrollTop（PageSwitcher 在 setStack 之前记）：离场页冻结几何用它，不用换栈 commit 里被钳过的那个 */
 let swapScrollTop = 0;
 /** 圆形揭示时长（原生 CSS transition 驱动，见 PageShell 内注释） */
-// 圆形擦除时长。v2.7.0.4 由 460 放缓到 540（用户口径「蒙版转场稍微慢一点点」）——
-// 与底部栏波纹的同幅放缓（HeavyTransition 的 0.45→0.53 系数）保持同步，两者是一套演出。
+// 只在没有浪可领时用（见 PageShell 的 start）；浪自己的时长在 transition/pageWave.ts。
 const REVEAL_MS = 540;
 /** 擦除在途时旧页出栈 / 强制淡出的兜底：启动保险丝 500 + 擦除 540 + 收尾 40 + 余量（只兜「擦完的回调永远不来」） */
 const WIPE_PRUNE_FALLBACK_MS = 1150;
@@ -1258,6 +1257,7 @@ const PageShell = ({ leaving, coveredByWipe, cut, stageBg, stageDecor, onReveale
   const [phase, setPhase] = useState<'pending' | 'revealing' | 'done'>(origin ? 'pending' : 'done');
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
+  const stopWave = useRef<(() => void) | null>(null);
   const onRevealedRef = useRef(onRevealed);
   onRevealedRef.current = onRevealed;
   // 首帧即隐藏：paint 前把 r=0 的 clip 写上（r=0 全裁，位置无关紧要）。不写进 JSX
@@ -1305,21 +1305,30 @@ const PageShell = ({ leaving, coveredByWipe, cut, stageBg, stageDecor, onReveale
           Math.ceil(window.innerHeight - rect.top) + 40,
         )}px`;
       }
-      el.style.transition = 'none';
-      el.style.clipPath = `circle(0px at ${lx}px ${ly}px)`;
-      // ⚠️ 这里不要加 will-change: clip-path（v2.7.0.2 加过、v2.7.0.3 撤回）：
-      // 它把**整页**强提成一张巨型合成层，恰在挂载最忙的瞬间要求整层重栅格化，
-      // 低端 GPU 来不及就闪未就绪的白 tile——用户复验「闪烁依旧」且形态是闪不是卡，
-      // 该层嫌疑大于收益。不提层时 clip 过渡走主线程重绘：慢帧表现为擦得钝，不闪。
-      void el.offsetWidth; // 强制 reflow 钉住起点，下一条赋值才会被当作 transition 终点
-      el.style.transition = `clip-path ${REVEAL_MS}ms cubic-bezier(0.3, 0, 0.2, 1)`;
-      el.style.clipPath = `circle(${R}px at ${lx}px ${ly}px)`;
+      // 正常都有一道浪在等：它一边画自己、一边推着这一页露出来（transition/PageWave.tsx），两条边天然对齐。
+      // 没有（浪已经自己走完了）才退回下面那个素圆
+      const wave = takePageWave()?.run(el, lx, ly);
+      let ms = REVEAL_MS;
+      if (wave) {
+        stopWave.current = wave.stop;
+        ms = wave.ms;
+      } else {
+        el.style.transition = 'none';
+        el.style.clipPath = `circle(0px at ${lx}px ${ly}px)`;
+        // ⚠️ 这里不要加 will-change: clip-path（v2.7.0.2 加过、v2.7.0.3 撤回）：
+        // 它把**整页**强提成一张巨型合成层，恰在挂载最忙的瞬间要求整层重栅格化，
+        // 低端 GPU 来不及就闪未就绪的白 tile——用户复验「闪烁依旧」且形态是闪不是卡，
+        // 该层嫌疑大于收益。不提层时 clip 过渡走主线程重绘：慢帧表现为擦得钝，不闪。
+        void el.offsetWidth; // 强制 reflow 钉住起点，下一条赋值才会被当作 transition 终点
+        el.style.transition = `clip-path ${REVEAL_MS}ms cubic-bezier(0.3, 0, 0.2, 1)`;
+        el.style.clipPath = `circle(${R}px at ${lx}px ${ly}px)`;
+      }
       setPhase('revealing');
       doneTimer = window.setTimeout(() => {
         if (phaseRef.current !== 'revealing') return;
         setPhase('done');
         onRevealedRef.current?.();
-      }, REVEAL_MS + 40);
+      }, ms + 40);
     };
     let r2 = 0;
     const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(start); });
@@ -1331,12 +1340,13 @@ const PageShell = ({ leaving, coveredByWipe, cut, stageBg, stageDecor, onReveale
   }, []);
   // 连点保护：上一张还没擦完就被顶成 leaving 时立刻收掉它的圆蒙版，
   // 否则它会带着半截圆停在垫底层上，看起来就是"两个界面卡在一起"（用户上报）。
-  useEffect(() => { if (leaving) setPhase('done'); }, [leaving]);
+  useEffect(() => { if (leaving) { stopWave.current?.(); setPhase('done'); } }, [leaving]);
   // done 的样式收尾（定时器到点 / leaving 截断都汇到这里）：clip 撤干净——
   // clip-path 会给 fixed 子孙创建 containing block，不撤会让页面背景错位。
   // layout effect：连点截断的半圆必须在下一次 paint 前消失，不能多挂一帧
   useLayoutEffect(() => {
     if (phase !== 'done') return;
+    stopWave.current?.(); // 浪手里还攥着这一层的话先松开，别在撤干净之后又写回去
     const el = shellRef.current;
     if (el) { el.style.transition = ''; el.style.clipPath = ''; }
   }, [phase]);

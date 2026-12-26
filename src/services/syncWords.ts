@@ -6,6 +6,7 @@
  */
 import { copyText } from '@/i18n/core';
 import { MASKS } from '@/constants/masks';
+import type { MaskId } from '@/types';
 import { agoText as ago } from '@/utils/ago';
 import { commas } from '@/utils/health';
 import { toTime } from './syncMerge';
@@ -151,7 +152,7 @@ const WORDS: Record<string, Record<string, Say>> = {
   navigatorMemos: { text: say(26) },
   settings: {
     'attributeNames.*': (r, _w, k) => cut(r[k]) || '空着',
-    'attributeMasks.*': (r, _w, k) => copyText(MASKS.find(m => m.id === (r[k] ?? k))?.name ?? ''),
+    'attributeMasks.*': (r, _w, k) => { const i = MASKS.indexOf((r[k] ?? k) as MaskId); return i < 0 ? '' : `第 ${i + 1} 张`; },
     curve: r => (r.levelDifficulty === 'hard' ? '困难' : r.levelDifficulty === 'easy' ? '简单' : Array.isArray(r.levelThresholds) ? `${r.levelThresholds.length} 级` : ''),
     customThemeColor: r => text(r.customThemeColor),
     darkMode: r => onOff(r.darkMode), notificationsEnabled: r => onOff(r.notificationsEnabled), countercurrent: r => onOff(r.countercurrentEnabled),

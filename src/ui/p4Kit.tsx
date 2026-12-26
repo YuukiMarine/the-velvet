@@ -31,53 +31,27 @@ export const P4_HEADER_BLEED: CSSProperties = { clipPath: 'inset(-999px 0 -999px
 /**
  * 六瓣花（P4 签名符号：按钮/徽章/圆图标/空状态装饰通用）。
  *
- * 几何按用户定稿 —— **从一枚六角星出发**：
- *   外半径 120、内半径 18（15~22 区间取中，≈外半径 15%）、6 个角；
- *   六个外尖做**极大圆角**变成圆润花瓣，内侧凹角只留很轻的圆角（≈0~5）。
- * 这里按 1:10 缩到 viewBox -12..12：外半径 12、内半径 1.8。
- *
- * 每瓣两段三次贝塞尔：从左内凹点鼓出去到尖端、再收回右内凹点。尖端处两段的切线都
- * 与瓣轴垂直（控制点与尖端同高、左右对开 4.8），所以尖是一个又宽又圆的帽——这就是
- * "外角圆角尽量大"。内凹点由相邻两瓣共用，切线不共线 → 自然形成近乎尖的谷（≈0 圆角）。
- *
- * 六瓣首尾相接连成**一条**闭合 path（第 k 瓣的右内凹点 = 第 k+1 瓣的左内凹点，
- * 已验算重合）：单一轮廓，没有交叠区，半透明色也不会在瓣根叠深——早先"每瓣一个
- * <path>"的版本就是栽在这里（背景装饰层用的是 rgba）。
+ * 形状照 P4R 主菜单官方截图上那朵白花量的（12-26 重画，叠上去六瓣全对得上）。以外半径为 1：
+ *   瓣端是一个半径 .285 的正圆；从圆上引两条切线，直直地收到离中心 .2 的缝底；缝底只有一点点圆。
+ * 缩到 viewBox -12..12，六瓣连成**一条**闭合路径：没有交叠，半透明色也不会在瓣根叠深。
  */
-const R_OUT = 12;    // 外半径（六角星的角尖）
-const R_IN = 1.8;    // 内半径（凹点）≈ 外半径 15%
-/** 单瓣锚点（局部系：瓣尖朝 -Y）。顺序＝左凹点 / 左腹两控制点 / 尖端 / 右腹两控制点 / 右凹点 */
-const PETAL_ANCHORS: readonly (readonly [number, number])[] = [
-  [-R_IN * 0.5, -R_IN * 0.866],   // 左内凹点：内半径 ∠-30°
-  [-2.9, -4.3],                    // 左腹控制点1：腰身（从 -3.6 收到 -2.9 → 腹线更朝内、瓣间更分明）
-  [-4.8, -R_OUT],                  // 左腹控制点2：与尖端同高 → 尖端切线水平
-  [0, -R_OUT],                     // 尖端
-  [4.8, -R_OUT],                   // 右腹控制点1：同上，镜像
-  [2.9, -4.3],                     // 右腹控制点2
-  [R_IN * 0.5, -R_IN * 0.866],     // 右内凹点：内半径 ∠+30°
-];
-
-const rotPt = (p: readonly [number, number], deg: number) => {
-  const a = (deg * Math.PI) / 180;
-  const x = p[0] * Math.cos(a) - p[1] * Math.sin(a);
-  const y = p[0] * Math.sin(a) + p[1] * Math.cos(a);
-  return `${Math.round(x * 1000) / 1000} ${Math.round(y * 1000) / 1000}`;
+const PETAL_END = 0.285, SEAM = 0.2, SEAM_ROUND = 0.032;
+/** n 瓣的花，外半径 r。瓣端圆和缝底的比例可以改（五瓣的雷达图也用它） */
+export const flowerPath = (n = 6, r = 12, end = PETAL_END, seam = SEAM): string => {
+  const half = Math.PI / n, out = (v: number) => String(Math.round(v * r * 1000) / 1000);
+  // 单瓣（瓣尖朝上）的右半边：缝底 g → 切点 t
+  const g = [Math.sin(half) * seam, -Math.cos(half) * seam], d = end - 1, dx = -g[0], dy = d - g[1], far = Math.hypot(dx, dy);
+  const a = Math.atan2(dy, dx) + Math.asin(end / far), len = Math.sqrt(far * far - end * end), u = [Math.cos(a), Math.sin(a)];
+  const t = [g[0] + u[0] * len, g[1] + u[1] * len], e = [g[0] + u[0] * SEAM_ROUND, g[1] + u[1] * SEAM_ROUND];
+  const at = ([x, y]: number[], k: number) => { const q = k * 2 * half, c = Math.cos(q), s = Math.sin(q); return `${out(x * c - y * s)} ${out(x * s + y * c)}`; };
+  const flip = ([x, y]: number[]) => [-x, y];
+  return Array.from({ length: n }, (_, k) => `${k ? 'L' : 'M'}${at(flip(e), k)}L${at(flip(t), k)}A${out(end)} ${out(end)} 0 1 1 ${at(t, k)}L${at(e, k)}Q${at(g, k)} ${at(flip(e), k + 1)}`).join('') + 'Z';
 };
+export const P4_FLOWER_PATH = flowerPath();
 
-/** 六瓣连成的单一闭合轮廓（模块级算一次） */
-export const P4_FLOWER_PATH = (() => {
-  const seg = (deg: number) => PETAL_ANCHORS.map((pt) => rotPt(pt, deg));
-  const first = seg(0);
-  let d = `M${first[0]}`;
-  for (const deg of [0, 60, 120, 180, 240, 300]) {
-    const p = seg(deg);
-    d += `C${p[1]} ${p[2]} ${p[3]}C${p[4]} ${p[5]} ${p[6]}`;
-  }
-  return `${d}Z`;
-})();
-
-export const P4Flower = ({ size = 16, color = 'currentColor', className, style }: {
-  size?: number; color?: string; className?: string; style?: CSSProperties;
+/** split = 印刷套色没对齐的样子：底下错出一朵红的、一朵绿的（P4R 主菜单左下角那朵白花） */
+export const P4Flower = ({ size = 16, color = 'currentColor', split = false, className, style }: {
+  size?: number; color?: string; split?: boolean; className?: string; style?: CSSProperties;
 }) => (
   <svg
     aria-hidden
@@ -85,9 +59,11 @@ export const P4Flower = ({ size = 16, color = 'currentColor', className, style }
     width={size}
     height={size}
     viewBox="-12 -12 24 24"
+    overflow={split ? 'visible' : undefined}
     style={style}
   >
-    <path d={P4_FLOWER_PATH} fill={color} fillRule="nonzero" />
+    {split && <><path d={P4_FLOWER_PATH} fill="#fb0032" transform="translate(-.28 -.52)" /><path d={P4_FLOWER_PATH} fill="#00f52a" transform="translate(.42 .1)" /></>}
+    <path d={P4_FLOWER_PATH} fill={color} />
   </svg>
 );
 

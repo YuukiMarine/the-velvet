@@ -3,7 +3,7 @@
  *
  * 四个频道四种画法，样子都在 toggle.css：
  *   蓝 = 黑胶囊里一枚白签写着 ON / OFF（P3R 的 CONFIG 画面），红 = 白框黑槽里一张歪白纸片（P5R 的 CONFIG 画面），
- *   黄 = 绿胶囊 + 白圆花（用户定稿），自定义 = 圆胶囊。
+ *   黄 = 绿胶囊 + 白花（用户定稿）：花就是滑块，P4R 主菜单那朵的形状，滑过去时转半圈、套色错开，自定义 = 圆胶囊。
  * 方向全场统一：开在右、关在左。语义是 button role="switch"，旁边的文字往往不在里面，所以 aria-label 必传。
  */
 import { useUiChannel } from '@/ui/useUiChannel';
@@ -26,7 +26,7 @@ export const Toggle = ({ checked, onChange, disabled = false, 'aria-label': labe
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={() => onChange(!checked)} className={`tgl tgl-${channel === 'neutral' ? 'p0' : channel}`}>
       {(channel === 'p3' || channel === 'p5') && <span aria-hidden className="tgl-bed"><i>OFF</i><i>ON</i></span>}
-      <b aria-hidden>{channel === 'p3' ? word : channel === 'p5' ? cut(word) : channel === 'p4' ? <P4Flower size={13} color={checked ? '#131313' : 'rgba(19,19,19,0.35)'} /> : null}</b>
+      <b aria-hidden>{channel === 'p3' ? word : channel === 'p5' ? cut(word) : channel === 'p4' ? <P4Flower size={34} color="#fff" split={checked} /> : null}</b>
     </button>
   );
 };

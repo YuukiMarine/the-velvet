@@ -3,6 +3,7 @@
  * P3R 主菜单的 CALENDAR、P5R 的 CALENDAR、P4R 天鹅绒房间的合体预报。
  */
 import type { CSSProperties } from 'react';
+import { P4_FLOWER_PATH } from '@/ui/p4Kit';
 
 /** P5R 的星期是大小写混着剪的，每个字母高低、歪斜都不一样 */
 const CUTS = ['SuN', 'MoN', 'TUE', 'WeD', 'THu', 'FRi', 'SAT'];
@@ -14,9 +15,9 @@ export const CutWeek = ({ at }: { at: number }) => (
 export const Fang = () => <svg className="mc-fang" viewBox="-36 -28 72 56" aria-hidden><path d="M0-23.500 27.500 8.500-32.500 23.500Z" /></svg>;
 
 /** P4R 每格右下角那朵六瓣的小花，瓣是水滴形的；底下那条带子左边的是同一种花的八瓣大号 */
-const PETAL = 'M0-1.200 1.500-6.300A1.560 1.560 0 1 0-1.500-6.300Z', DROP = 'M0-7C1.500-14 2-19 5.400-25.500A6.200 6.200 0 1 0-5.400-25.500C-2-19-1.500-14 0-7Z';
+const DROP = 'M0-7C1.500-14 2-19 5.400-25.500A6.200 6.200 0 1 0-5.400-25.500C-2-19-1.500-14 0-7Z';
 export const Bloom = ({ star = false }: { /** 重要的日子：花换成四角星 */ star?: boolean }) => (
-  <svg className="mc-bloom" viewBox="-13 -13 26 26" aria-hidden data-star={star || undefined}><circle r="12.500" />{star ? <path d="M0-10.500C1.300-3 3-1.300 10.500 0 3 1.300 1.300 3 0 10.500-1.300 3-3 1.300-10.500 0-3-1.300-1.300-3 0-10.500Z" /> : Array.from({ length: 6 }, (_, i) => <path key={i} d={PETAL} transform={`rotate(${i * 60})`} />)}</svg>
+  <svg className="mc-bloom" viewBox="-13 -13 26 26" aria-hidden data-star={star || undefined}><circle r="12.500" />{star ? <path d="M0-10.500C1.300-3 3-1.300 10.500 0 3 1.300 1.300 3 0 10.500-1.300 3-3 1.300-10.500 0-3-1.300-1.300-3 0-10.500Z" /> : <path d={P4_FLOWER_PATH} transform="scale(.7)" />}</svg>
 );
 
 export const BigBloom = () => <svg className="mc-splash" viewBox="-36 -36 72 72" aria-hidden><circle r="15" />{Array.from({ length: 8 }, (_, i) => <path key={i} d={DROP} transform={`rotate(${i * 45})${i % 2 ? ' scale(.62)' : ''}`} />)}</svg>;

@@ -40,7 +40,7 @@
   --fc-on-paint: #ffffff; --fc-on-ink: #1b1812; --fc-hot: #f9a80a; --fc-on-edge: inset 0 0 0 3px var(--p4-amber, #f9a80a); --fc-bad: #e60012;
   --fc-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M0 0h14L7 9z' fill='%23f9a80a'/%3E%3C/svg%3E") right 14px center / 13px 9px no-repeat;
   --fk-paint: #fffef2; --fk-edge: inset 0 0 0 2.5px #2d2a25; --fk-radius: 7px; --fk-clip: none; --fk-frame: 0px; --fk-on: #2d2a25; --fk-tick: #fff200;
-  --ft-on: var(--p4-green, #55c34f); --ft-off: #d9d2ac;
+  --ft-on: #6fd11c; --ft-off: #d2c99a;
   --fr-on: #f9a80a; --fr-off: rgba(42, 38, 24, .2); --fr-h: 10px; --fr-radius: 6px; --fr-clip: none; --fr-knob: radial-gradient(circle, var(--p4-lemon, #fff200) 0 34%, #2d2a25 37% 57%, var(--p4-amber, #f9a80a) 60%); --fr-knob-w: 28px; --fr-knob-h: 28px; --fr-knob-radius: 50%; --fr-knob-clip: none; --fr-knob-edge: 0 0 0 2px #2d2a25;
   --fb-go: #f9a80a; --fb-go-ink: #1b1812; --fb-go-edge: inset 0 0 0 2px rgba(255, 255, 255, .6); --fb-bad: #e60012; --fb-bad-ink: #ffffff; --fb-bad-edge: inset 0 0 0 2px rgba(255, 255, 255, .6); --fb-back: #35322d; --fb-back-ink: #ffffff; --fb-back-edge: none; --fb-radius: 999px; --fb-clip: none; --fb-style: normal; --fb-font: initial;
 }

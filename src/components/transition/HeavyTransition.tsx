@@ -13,8 +13,7 @@
  * D0：Layer 拒接请求 → director 同步执行 midpoint，零演出（guide 降级铁律）。
  * 演出中再次触发同样拒接（midpoint 直接执行），防双层幕布。
  */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { MorphSVGPlugin } from 'gsap/MorphSVGPlugin';
 import { gsap } from '@/utils/gsap';
@@ -22,6 +21,7 @@ import { useBoldness } from '@/utils/boldness';
 import { zClass } from '@/utils/zIndex';
 import { buildStar, STAR_SPIKES } from './starPath';
 import { IrisAct, SplashAct } from './curtains';
+import { PageWave } from './PageWave';
 import { _registerTransitionLayer, type HeavyTransitionRequest } from '@/ui/transitionDirector';
 
 interface ActProps {
@@ -181,129 +181,6 @@ const STAMP_OUTER = starPts5(50);
 const STAMP_MID = starPts5(41);
 const STAMP_CORE = starPts5(33);
 
-// ── water：纯粗波纹擦洗（P8.4 试验，底部栏切换指定）──────────────────────────
-// 无蒙版无填充：2 圈粗蓝系波纹从点击点外扩、速率各异；切页与波纹**同帧开始**
-// （0ms midpoint，不等波列——先动画后切页会不跟手，用户口径）。新页本体由
-// App 层 CircleRevealOnEnter 以同一原点做扩散圆形蒙版揭示（真正的"蒙版转场"）。
-// 波纹层不拦截指针，连点由 busyRef 兜底。
-// 环宽与起手直径：initial 的 width/height 是**内径**，外径还要加两倍边框——
-// 旧口径 24px 内径 + 60px 边框 = 144px 的近实心大圆盘（用户上报"有点大"），收到 76px。
-//
-// ⚠️ 波纹终径不再按「屏高一半」写死（旧口径 h×1.0 直径）：那是按 19.5:9 长屏调的——
-// 半径 0.5h 在长屏上 ≈ 1.08w，环会扫出左右屏缘、读作满潮；可 3:4 竖屏上 0.5h 只有
-// 0.67w，环在屏中央就衰减没了，正是用户上报的「蒙版扩散到屏幕一半就消失」。
-// 现在终径 = 2×(原点到最远屏角距离)（与新页圆形揭示的 R 同一几何），任意纵横比都铺满；
-// 淡出改成后置关键帧（前 55% 只轻微衰减），环消失时刻贴近满屏时刻。
-// w 是 390px 基准宽（标准手机）下的环宽，实际渲染按短边比例缩放（见 WaterRippleAct 内
-// rippleScale）：此前写死 px，在小窗手机上环粗得抢戏、平板上又细成线，观感不一致（用户上报）。
-// o/衰减：初始透明度压低 + 前 45% 就衰过半（旧口径 55% 处才 0.82），环到中场已经很淡——
-// 「圆环有点抢眼，衰减再快一些」（用户口径）。
-// v2.7.0.4：环宽各 +20%（34→41 / 54→65，用户口径「稍微宽一点点」）。外径不受影响——
-// 全站 box-sizing:border-box，width 就是外径，加粗只往内长，满潮直径与揭示圆仍同几何。
-// 「越扩越宽」是元素画成终态环 + 只做 scale 的自然结果（起手 ~7% 的细线 → 满潮时的
-// 全宽），这一轮把淡出关键帧再往后压（见 index.css 的 nav-ripple-fade）：最宽的那一
-// 刻原本已经淡到快看不见，观感就是"没变宽"。
-const RIPPLE_LINES = [
-  { w: 41, reach: 1.00, d: 0.50, delay: 0.00, o: 0.72 },
-  { w: 65, reach: 0.86, d: 0.62, delay: 0.07, o: 0.62 },
-];
-
-/** 波纹配色随频道走：P3 蓝青（原口径）／P4 橙黄（黄舞台上蓝波纹是异色，用户口径）／
- *  P5 主题红＋墨／neutral 主题色。两条波纹 = [粗内圈, 细外圈]。 */
-type RingPaint = [color: string, alpha: number];
-const RIPPLE_PALETTE: Record<string, [RingPaint, RingPaint]> = {
-  p3: [['#1b57ff', 0.78], ['#35d1e8', 0.65]],
-  p4: [['#f9a11b', 0.85], ['#fff6d0', 0.72]],
-  p5: [['#d71920', 0.78], ['#131313', 0.55]],
-};
-/** 中性皮用主题色：画在 canvas 上，color-mix 用不了，直接读 --color-primary */
-const primaryColor = (): string =>
-  (typeof document !== 'undefined' ? getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim() : '') || '#6366f1';
-const rippleColors = (channel: string): [RingPaint, RingPaint] =>
-  RIPPLE_PALETTE[channel] ?? [[primaryColor(), 0.78], ['#94a3b8', 0.6]];
-
-/**
- * 波纹环画在 <canvas> 上，而不是带 border 的 span（第 11 轮，安卓录屏「切页瞬间整页黑一两帧」的减负）。
- * span 环是合成器里一张按**终态**尺寸（一千多 px 见方）整张光栅的层：两圈环的瓦片数是整页内容的八倍，
- * 和旧页改 fixed 后的重新光栅挤在同一帧，手机来不及就把旧页那张画成了空的。canvas 是一张固定
- * 512×512 的纹理，放大缩小全由合成器采样，不光栅、不占瓦片；环本身是半透明软边，放大后看不出差别。
- * 几何与 border 版完全一致：外缘半径 dia/2，环宽 width（画在 border-box 里侧）。
- */
-const RIPPLE_TEX = 512;
-const RippleRing = ({ ox, oy, dia, width, paint, from, dur, delay, o }: {
-  ox: number; oy: number; dia: number; width: number; paint: RingPaint; from: string; dur: number; delay: number; o: number;
-}) => {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useLayoutEffect(() => {
-    const c = ref.current;
-    const ctx = c?.getContext('2d');
-    if (!c || !ctx) return;
-    const k = RIPPLE_TEX / dia; // CSS px → 纹理像素
-    ctx.clearRect(0, 0, RIPPLE_TEX, RIPPLE_TEX);
-    ctx.globalAlpha = paint[1];
-    ctx.strokeStyle = paint[0];
-    ctx.lineWidth = width * k;
-    ctx.beginPath();
-    ctx.arc(RIPPLE_TEX / 2, RIPPLE_TEX / 2, RIPPLE_TEX / 2 - (width * k) / 2, 0, Math.PI * 2);
-    ctx.stroke();
-  }, [dia, width, paint]);
-  return (
-    <canvas
-      ref={ref}
-      width={RIPPLE_TEX}
-      height={RIPPLE_TEX}
-      className="nav-ripple absolute"
-      style={{ left: ox, top: oy, width: dia, height: dia, '--nr-from': from, '--nr-dur': `${dur}ms`, '--nr-delay': `${delay}s`, '--nr-o': o } as CSSProperties}
-    />
-  );
-};
-
-const WaterRippleAct = ({ midpoint, onDone, origin, channel }: ActProps & { origin?: { x: number; y: number }; channel: string }) => {
-  useTimeline([
-    [0, midpoint],
-    [760, onDone],
-  ]);
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  const ox = origin?.x ?? w / 2;
-  const oy = origin?.y ?? h - 40;
-  // 满潮直径：原点到最远屏角 ×2（与 PageShell 圆形揭示的 R 同一几何，纵横比无关）
-  const fullDia = Math.hypot(Math.max(ox, w - ox), Math.max(oy, h - oy)) * 2.1;
-  // 环宽随屏幕短边等比（390 = 标准手机基准），钳在 [0.8, 1.5]：小窗不糊、平板/桌面不细成线，
-  // 各终端的「环宽 : 屏幕」比例一致（用户口径）
-  const rippleScale = Math.min(1.5, Math.max(0.8, Math.min(w, h) / 390));
-  const colors = rippleColors(channel);
-  return (
-    <div className={`fixed inset-0 ${zClass.transition} pointer-events-none overflow-hidden`} aria-hidden>
-      {RIPPLE_LINES.map((ln, k) => {
-        // 元素画成**终态环**（刹车点直径 + 终态描边宽），动画只做合成器 scale+opacity：
-        // 此前 framer 逐帧改 width/height（布局属性），切页挂载把主线程整段吃掉时
-        // 环一帧都动不了——定格成一块半透明圆盘、主线程回来后又瞬移到透明，正是
-        // 用户上报的「圆形没有缩放动画、结束后直接消失」。CSS 合成器动画在主线程
-        // 满载时照常走：起手 ~76px 小环绽出、边扩边淡、到点已全透明，卸载无感。
-        // 描边宽随 scale 等比（起手薄、扩开渐厚）：水纹越荡越宽，观感比恒宽更「水」。
-        const dia = Math.round(fullDia * ln.reach * 0.63);
-        return (
-          <RippleRing
-            key={k}
-            ox={ox}
-            oy={oy}
-            dia={dia}
-            width={Math.round(ln.w * rippleScale)}
-            paint={colors[k]}
-            from={Math.max(0.03, 76 / dia).toFixed(3)}
-            // 0.45 → 0.53：整体放缓约 18%（用户口径「波纹速度稍微慢一点点」），
-            // 与 App.tsx 的 REVEAL_MS 460→540 同幅，蒙版与波纹仍是同一套节奏
-            dur={Math.round(ln.d * 0.53 * 1000)}
-            delay={ln.delay}
-            o={ln.o}
-          />
-        );
-      })}
-    </div>
-  );
-};
-
 // ── neutral：黑幕淡切 ──────────────────────────────────────────────────────
 const FadeAct = ({ midpoint, onDone }: ActProps) => {
   const [phase, setPhase] = useState<'in' | 'out'>('in');
@@ -329,12 +206,15 @@ export const TransitionLayer = () => {
   boldRef.current = bold;
   const [req, setReq] = useState<HeavyTransitionRequest | null>(null);
   const busyRef = useRef(false);
+  const effectRef = useRef<HeavyTransitionRequest['effect']>(undefined);
 
   useEffect(
     () =>
       _registerTransitionLayer((r) => {
-        if (busyRef.current || !boldRef.current) return false; // 忙 / D0 → director 直接执行 midpoint
+        // 忙 / D0 → director 直接执行 midpoint。连点底栏例外：上一道浪让位，每一下都有自己的浪
+        if (!boldRef.current || (busyRef.current && !(r.effect === 'water' && effectRef.current === 'water'))) return false;
         busyRef.current = true;
+        effectRef.current = r.effect;
         setReq(r);
         return true;
       }),
@@ -344,11 +224,11 @@ export const TransitionLayer = () => {
   if (!req) return null;
   const done = () => {
     busyRef.current = false;
-    setReq(null);
+    setReq((now) => (now?.id === req.id ? null : now));
   };
   const props = { midpoint: req.midpoint, onDone: done };
-  // 指定效果优先于频道默认（底部栏切换 → 水波纹试验）
-  if (req.effect === 'water') return <WaterRippleAct key={req.id} {...props} origin={req.origin} channel={req.channel} />;
+  // 指定效果优先于频道默认（底栏切页那道浪）
+  if (req.effect === 'water') return <PageWave key={req.id} {...props} origin={req.origin} skin={req.channel === 'neutral' ? 'p0' : req.channel} />;
   switch (req.channel) {
     case 'p5':
       return <StarTearAct key={req.id} {...props} />;

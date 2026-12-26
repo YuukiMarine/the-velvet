@@ -16,7 +16,7 @@
 import { packForm } from '@/themepack/runtime';
 import { currentChannel, themeToChannel, type UIChannel } from './channel';
 
-/** 指定演出效果（覆盖频道默认幕布）。'water' = 水波纹涨潮转场（P8.4 试验） */
+/** 指定演出效果（覆盖频道默认幕布）。'water' = 底栏切页那道浪，四个频道四种样子 */
 export type HeavyTransitionEffect = 'water';
 
 export interface HeavyTransitionRequest {
@@ -61,6 +61,13 @@ let circleReveal: { x: number; y: number; until: number } | null = null;
  *  读取不清除（靠 TTL 自然过期）——StrictMode 双挂载下两次读取都要拿到同一原点。 */
 export const consumePendingCircleReveal = (): { x: number; y: number } | null =>
   circleReveal && Date.now() <= circleReveal.until ? { x: circleReveal.x, y: circleReveal.y } : null;
+
+// ── 底栏切页的浪（transition/PageWave.tsx）：新页画好第一帧后来领，浪和新页的边由同一个循环推着走 ──
+export interface PageWaveHandle { run: (page: HTMLElement, x: number, y: number) => { ms: number; stop: () => void } }
+let pageWave: PageWaveHandle | null = null;
+export const _offerPageWave = (h: PageWaveHandle) => { pageWave = h; return () => { if (pageWave === h) pageWave = null; }; };
+/** 领走这道浪（只领得到一次）。没有浪时返回 null，页面自己擦一个圆 */
+export const takePageWave = (): PageWaveHandle | null => { const h = pageWave; pageWave = null; return h; };
 
 // ── 菜单 ⇄ 页：当场换页。进页时再有一道东西从镜头前扫过去（MenuPass.tsx）──
 export interface MenuPassRequest { id: number; form: 'p3' | 'p4' }

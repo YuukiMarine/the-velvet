@@ -60,8 +60,8 @@ export const MenuP4 = ({ entries, selected, profile, gesture, onKey, live, under
             <path fill="#22070f" d="m24 326 26 8c6 2 9 8 7 14l-7 22-36-12 6-22c1-6 0-10 4-10Z" /><path stroke="#22070f" strokeWidth="5" strokeLinecap="round" d="m24 364-6 18M42 370l-6 18" />
           </svg>
           <TellyHero slot="hero.menu" pic="m4-pic" className="m4-tv" key={selected} data-first={selected === first ? '' : undefined} ears={[-46, 16]} />
-          <span className="m4-bloom m4-bloom1"><P4Flower size={200} color="var(--p4-honey, #e98a00)" /><P4Flower size={200} color="var(--p4-neon, #ffee00)" /></span>
-          <span className="m4-bloom m4-bloom2"><P4Flower size={120} color="#00e08a" /><P4Flower size={120} color="#ff1f4e" /><P4Flower size={120} color="#fff" /></span>
+          <span className="m4-bloom m4-bloom1"><P4Flower size={200} color="#6d0a22" /><P4Flower size={200} color="var(--p4-neon, #ffee00)" /></span>
+          <span className="m4-bloom m4-bloom2"><P4Flower size={120} color="#fff" split /></span>
           <span className="m4-bloom m4-bloom3"><P4Flower size={60} color="#160309" /></span>
         </div>
         {entries.map((e, i) => {

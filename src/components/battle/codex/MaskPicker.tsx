@@ -1,11 +1,11 @@
 /**
  * 「换个样子」：给一项属性挑面具（12-26，作者的想法：属性名能自己起，面具也该能自己挑）。
- * 上面一大张是正在看的那张，下面十八张随便挑；每一格都摆在频道的纯色上，和草图一样。
+ * 上面一大张是正在看的那张，下面十八张随便挑；每一格都摆在频道的纯色上，和草图一样。面具不起名字，只看图；读屏念第几张。
  */
 import { useEffect, useState } from 'react';
 import { MASKS, maskOf } from '@/constants/masks';
 import { SheetModal } from '@/components/SheetModal';
-import { copyText, t } from '@/i18n/core';
+import { t } from '@/i18n/core';
 import { useAppStore } from '@/store';
 import type { AttributeId, MaskId } from '@/types';
 import { SheetActions } from '@/ui/dialog/parts';
@@ -28,12 +28,10 @@ export const MaskPicker = ({ attr, open, onClose }: { attr: AttributeId; open: b
   return (
     <SheetModal isOpen={open} onClose={onClose} title="换个样子" ghost={t('battle.mask')} footer={<SheetActions ok="就戴这张" onOk={wear} onCancel={onClose} />}>
       <div className={`mp mp-${look}`}>
-        <div className="mp-now mk-plate"><MaskArt key={pick} id={pick} look={look} roomy /><p><small>{name}</small><b>{copyText(MASKS.find((m) => m.id === pick)?.name ?? '')}</b></p></div>
+        <div className="mp-now mk-plate"><MaskArt key={pick} id={pick} look={look} roomy /><p><b>{name}</b></p></div>
         <div role="radiogroup" aria-label="面具" className="mp-all">
-          {MASKS.map((m) => (
-            <button key={m.id} type="button" role="radio" aria-checked={pick === m.id} onClick={() => { if (pick !== m.id) { setPick(m.id); playSound('/ui-menu.mp3', 0.4); } }}>
-              <span className="mk-plate"><MaskArt id={m.id} look={look} roomy /></span><b>{copyText(m.name)}</b>
-            </button>
+          {MASKS.map((id, i) => (
+            <button key={id} type="button" role="radio" className="mk-plate" aria-checked={pick === id} aria-label={`第 ${i + 1} 张`} onClick={() => { if (pick !== id) { setPick(id); playSound('/ui-menu.mp3', 0.4); } }}><MaskArt id={id} look={look} roomy /></button>
           ))}
         </div>
       </div>
