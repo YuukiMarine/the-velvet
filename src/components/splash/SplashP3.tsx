@@ -74,7 +74,7 @@ export const SplashP3 = (p: SplashProps) => {
       </g></Sheet>
       {/* 带子里的字：月份、离满月几天 */}
       <Sheet><g data-show="" clipPath="url(#s3-band)">
-        <g className="spl-a s3-left" style={T(1470, 260)}><g className="spl-a s3-rise" style={T(110, 300)}>{roll(String(old + 1), String(month + 1), (s) => <text className="s3-month" x="-190" y={mid(-140) + 53} fontSize="146">{s}</text>)}</g></g>
+        <g className="spl-a s3-left" style={T(1470, 260)}><g className="spl-a s3-rise" style={T(110, 300)}>{roll(String(old + 1), String(month + 1), (s) => <text className="s3-month" x="-190" y={mid(-140) + (s.length > 1 ? 45 : 53)} fontSize={s.length > 1 ? 124 : 146}>{s}</text>)}</g></g>
         <g className="spl-a s3-right s3-limit" style={T(1470, 260)}><g className="spl-a spl-fade" style={T(260, 260)}><Wide x={103} y={mid(120) - 22} px={11} gap={1.5}>LIMIT</Wide>{roll(limit0, limit, (s) => <Wide x={101} y={mid(140) + 38} px={s.length > 2 ? 38 : 66}>{s}</Wide>)}</g></g>
       </g></Sheet>
       <Sheet><g data-show="" className="spl-a s3-left" style={T(1470, 260)}><g className="spl-a spl-fade" style={T(200, 240)}><Wide x={-184} y={mid(-150) - 86} px={20}>{String(year)}</Wide><Wide x={-184} y={mid(-150) - 70} px={12}>{MONTH[month]}</Wide></g></g></Sheet>

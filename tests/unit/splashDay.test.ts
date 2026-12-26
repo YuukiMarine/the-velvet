@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { daysAround, yearShare } from '@/components/splash/day';
 import { spread, SUIT, type Suit } from '@/components/astrology/pips';
+import { DAY_OPTIONS, SPLASH_OPTIONS } from '@/pages/settings/pickers';
+import { SPLASH_LABEL } from '@/pages/settings/meta';
 import { noteSky, skyToday } from '@/utils/lastSky';
 import { splashDue } from '@/utils/splashWhen';
 
@@ -51,5 +53,13 @@ describe('小牌怎么摆', () => {
       for (const q of p) { expect(q.x).toBeGreaterThan(20); expect(q.x).toBeLessThan(180); expect(q.y).toBeGreaterThan(50); expect(q.y).toBeLessThan(232); expect(q.k).toBeGreaterThan(0.3); }
       expect(new Set(p.map((q) => `${q.x.toFixed(1)} ${q.y.toFixed(1)} ${q.r}`)).size).toBe(n);
     }
+  });
+});
+
+describe('设置里挑得到的开屏', () => {
+  it('三套开场、三套日期，每套都有名字，没有重的', () => {
+    const all = [...SPLASH_OPTIONS, ...DAY_OPTIONS].map((o) => o.value);
+    expect([SPLASH_OPTIONS.length, DAY_OPTIONS.length, new Set(all).size]).toEqual([3, 3, 6]);
+    expect(Object.keys(SPLASH_LABEL).sort()).toEqual([...all].sort());
   });
 });

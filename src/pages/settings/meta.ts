@@ -109,7 +109,7 @@ const PROVIDER_LABEL: Record<string, string> = { openai: 'OpenAI', deepseek: 'De
 // @copy
 const THEME_LABEL: Record<string, string> = { blue: '蓝', yellow: '黄', red: '红', pink: '粉', custom: '自定义' };
 // @copy
-const SPLASH_LABEL: Record<string, string> = { velvet: '靛蓝色房间', p5: '红黑剪报', p3: '深夜月光', p4: '黄色警戒线', day5: '红黑日历页' };
+export const SPLASH_LABEL: Record<string, string> = { velvet: '靛蓝色房间', p5: '红黑剪报', p3: '深夜月光', p4: '黄色警戒线', day4: '黄色日历带', day5: '红黑日历页' };
 
 /** 每个分区现在是什么状态，一行话：宫格每块下面、竖排收着的条子上都写它 @copy */
 export const useSummaries = (): Record<SettingsSectionId, { text: string; status?: 'ok' | 'warn' | 'off' }> => {

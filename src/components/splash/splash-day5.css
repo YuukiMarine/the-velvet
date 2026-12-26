@@ -2,10 +2,10 @@
 .d5-sky { background: #0b0a0b; } .d5-sky[data-sky="blue"] { background: linear-gradient(#7fd2ee, #e8f7fb 52%); } .d5-sky[data-sky="grey"] { background: linear-gradient(#6d6f78, #b9bac0 52%); }
 .d5-bloom { transform-box: view-box; animation-name: d5-bloom; animation-timing-function: cubic-bezier(.1, .8, .2, 1); } @keyframes d5-bloom { from { transform: translateY(var(--cy)) scale(.72); } to { transform: translateY(var(--cy)); } }
 .d5-float { animation-name: d5-float; animation-timing-function: linear; } @keyframes d5-float { from { transform: translateX(26px); } to { transform: none; } }
-.d5-night { background: linear-gradient(rgba(7, 6, 20, .98) 30%, rgba(7, 6, 20, .8)); }
+.d5-over { inset: -14px; } .d5-night { background: linear-gradient(rgba(7, 6, 20, .98) 30%, rgba(7, 6, 20, .8)); }
 .d5-push { transform-origin: 50% 62%; animation-name: d5-push; animation-timing-function: cubic-bezier(.2, .3, .4, 1); } @keyframes d5-push { from { transform: scale(1.1); } 34% { transform: scale(1.02); } to { transform: none; } }
 /* 刀扎进去那一下，整个画面一震 */
-.d5-jolt { animation-name: d5-jolt; animation-timing-function: step-end; } @keyframes d5-jolt { 0% { transform: translate(-9px, 12px); } 22% { transform: translate(7px, -8px); } 44% { transform: translate(-4px, 5px); } 66% { transform: translate(2px, -2px); } 100% { transform: none; } }
+.d5-jolt { animation-name: d5-jolt; animation-timing-function: step-end; } @keyframes d5-jolt { 0% { transform: none; } 1% { transform: translate(-9px, 12px); } 22% { transform: translate(7px, -8px); } 44% { transform: translate(-4px, 5px); } 66% { transform: translate(2px, -2px); } 100% { transform: none; } }
 .d5-row { position: absolute; left: 50%; top: 50%; }
 .d5-step { position: absolute; left: calc(var(--u) * -100); top: calc(var(--u) * -92); width: calc(var(--u) * 200); height: calc(var(--u) * 184); animation-name: d5-step; animation-timing-function: cubic-bezier(.5, 0, .12, 1); }
 @keyframes d5-step { from { transform: translate(calc(var(--u) * var(--x0)), calc(var(--u) * var(--y0))) scale(var(--k0)); } to { transform: translate(calc(var(--u) * var(--x1)), calc(var(--u) * var(--y1))) scale(var(--k1)); } }
@@ -14,7 +14,7 @@
 .d5-dig { font: 400 122px/1 "Velvet Red Slab", "Velvet Heavy SC", sans-serif; letter-spacing: -.04em; }
 .d5-hit, .d5-pop { position: relative; } .d5-pop svg { display: block; width: 100%; }
 .d5-week { position: absolute; left: -50%; right: -50%; top: calc(var(--u) * 122); display: flex; justify-content: center; font-size: calc(var(--u) * 36); --rsm-fg: #fff; --rsm-back: #0b0a0b; transform: rotate(-4deg); }
-.d5-ym { position: absolute; left: calc(50% - var(--u) * 180); top: calc(50% - var(--u) * 372); width: calc(var(--u) * 176); animation-name: d5-ym; animation-timing-function: cubic-bezier(.1, .9, .2, 1.15); } @keyframes d5-ym { from { transform: translateX(-140%); } to { transform: none; } }
+.d5-ym { position: absolute; left: calc(50% - var(--u) * 180); top: max(calc(50% - var(--u) * 372), calc(var(--u) * 12)); width: calc(var(--u) * 176); animation-name: d5-ym; animation-timing-function: cubic-bezier(.1, .9, .2, 1.15); } @keyframes d5-ym { from { transform: translateX(-140%); } to { transform: none; } }
 .d5-gone { position: absolute; inset: 0; animation-name: d5-gone; animation-timing-function: cubic-bezier(.6, 0, .9, .4); } @keyframes d5-gone { to { transform: translateX(-60%); } }
 .d5-year { font: 400 43px/1 "Velvet Red Narrow", "Velvet Heavy SC", sans-serif; } .d5-mon text { font: 400 52px/1 "Velvet Red Slab", "Velvet Heavy SC", sans-serif; } .d5-none { display: none; }
 /* 刀：从右上打着转飞下来，扎进去以后抖两下。刀尖是转轴 */

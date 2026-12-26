@@ -15,7 +15,7 @@ import './splash-p4.css';
 
 const MS = 3150;
 /** 四条边往里凹的四角星，半径 100 */
-const STAR4 = 'M0-100Q13-13 100 0 13 13 0 100-13 13-100 0-13-13 0-100Z';
+export const STAR4 = 'M0-100Q13-13 100 0 13 13 0 100-13 13-100 0-13-13 0-100Z';
 
 // ── 走廊 ──────────────────────────────────────────────────────────────────
 /** 每往里一格缩到几分之几；灭点在原点。离镜头最近那一格半宽 620、顶 -560、地 520 */
@@ -58,7 +58,7 @@ const stripe = (rib: (i: number) => Rib, i: number) => { const a = rib(i), b = r
 /** 四角星形的洞（和 STAR4 同一条边），给走廊那一层当窗口用；R 是稿子像素 */
 const peep = (R: number) => { const c = [[0, -1], [1, 0], [0, 1], [-1, 0]], q = [[0.13, -0.13], [0.13, 0.13], [-0.13, 0.13], [-0.13, -0.13]]; return `polygon(${c.flatMap((a, i) => { const b = c[(i + 1) % 4]; return Array.from({ length: 9 }, (_, j) => { const t = j / 9, f = (n: 0 | 1) => (1 - t) ** 2 * a[n] + 2 * t * (1 - t) * q[i][n] + t * t * b[n]; return `calc(50% + var(--u) * ${(f(0) * R).toFixed(1)}) calc(50% + var(--u) * ${(f(1) * R).toFixed(1)})`; }); }).join(',')})`; };
 /** 显像管的雪花：一小张随机噪点，铺开了抖 */
-const snow = () => {
+export const snow = () => {
   try {
     const c = document.createElement('canvas'); c.width = c.height = 72; const g = c.getContext('2d'); if (!g) return undefined;
     const d = g.createImageData(72, 72); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random(), k = v < 0.5 ? 0.16 + v * 0.7 : 0.5 + v * 0.5; d.data[i] = 226 * k; d.data[i + 1] = 232 * k; d.data[i + 2] = 58 * k; d.data[i + 3] = 255; }

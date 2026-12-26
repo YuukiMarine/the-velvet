@@ -50,6 +50,9 @@ const RINGS = Array.from({ length: 9 }, (_, i) => CORE - HORIZON - 34 + i * 74);
 const CLOUD = 'M-70 24C-96 22-98-4-74-8-76-32-44-42-30-24-20-48 20-48 26-22 44-36 72-24 66-4 92-4 92 24 66 24Z';
 const DROPS = Array.from({ length: 64 }, (_, i) => ({ x: seededRand(i * 2.3), y: seededRand(i * 4.9 + 1), k: 0.6 + seededRand(i * 7.1) * 0.7 }));
 
+/** 比屏幕四边各多画 14 像素：刀扎下来画面一震，不露边 */
+const OVER = { inset: -14, width: 'calc(100% + 28px)', height: 'calc(100% + 28px)' };
+
 export const SplashDay5 = (p: SplashProps) => {
   const { rows, year, month, old, share, sky } = useMemo(() => {
     const now = new Date();
@@ -62,12 +65,12 @@ export const SplashDay5 = (p: SplashProps) => {
     <Splash name="day5" ms={MS} {...p}>
       <div className="spl-full spl-a d5-jolt" style={T(STAB + 10, 260)}><div className="spl-full spl-a d5-push" style={T(0, MS)}>
         {/* 天 */}
-        <div className="spl-full d5-sky" data-sky={sky === 'clear' ? 'blue' : grey ? 'grey' : 'arcs'} />
+        <div className="spl-full d5-over d5-sky" data-sky={sky === 'clear' ? 'blue' : grey ? 'grey' : 'arcs'} />
         {!grey && sky !== 'clear' && <Sheet><g className="spl-a d5-bloom" style={T(FLIP + 40, 420, { '--cy': `${CORE}px` })} transform={`translate(0 ${CORE})`}>{RINGS.map((r) => <circle key={r} r={r} stroke="#e60012" strokeWidth="38" />)}</g></Sheet>}
         {(grey || sky === 'clear') && <Sheet className="d5-clouds"><g className="spl-a d5-float" style={T(FLIP, MS - FLIP)}>{[[-118, -262, 1], [96, -318, 1.2], [150, -190, 0.8], [-300, -210, 1.3], [330, -270, 1.4]].slice(0, grey ? 5 : 2).map(([x, y, k]) => <path key={x} d={CLOUD} transform={`translate(${x} ${y}) scale(${k})`} fill={wet ? '#c9c9cf' : '#ffffff'} stroke="#0b0a0b" strokeWidth="3" strokeLinejoin="round" />)}</g></Sheet>}
-        <Still paint={paintTown} />
+        <Still paint={paintTown} style={OVER} />
         {/* 夜里那一层：零点一到就揭掉 */}
-        <div data-show="" className="spl-full spl-a spl-off d5-night" style={T(FLIP, 260)}><Still paint={paintNight} /></div>
+        <div data-show="" className="spl-full spl-a spl-off d5-over d5-night" style={T(FLIP, 260)}><Still paint={paintNight} /></div>
         {(wet || sky === 'snow') && <Ink until={MS} s={p.s} paint={(ctx, ms, w, h) => { ctx.strokeStyle = ctx.fillStyle = 'rgba(255, 255, 255, .72)'; ctx.lineWidth = 1.4; ctx.beginPath(); for (const d of DROPS) { const go = (d.y + (ms / 1000) * (wet ? 1.7 : 0.22) * d.k) % 1, y = (go - 0.5) * (h + 60), x = ((d.x + (wet ? -go * 0.12 : Math.sin(go * 9 + d.x * 9) * 0.02)) % 1 - 0.44) * w; if (wet) { ctx.moveTo(x, y); ctx.lineTo(x - 5 * d.k, y + 24 * d.k); } else { ctx.moveTo(x + 2 * d.k, y); ctx.arc(x, y, 2 * d.k, 0, 7); } } if (wet) ctx.stroke(); else ctx.fill(); }} />}
         {/* 一整排日期 */}
         <div className="d5-row">

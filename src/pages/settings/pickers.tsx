@@ -35,6 +35,7 @@ export const SPLASH_OPTIONS: SplashOpt[] = [
 /** 日期动画：原作每过一天放的那张画面，日期、星期、月相都是真的今天 */
 export const DAY_OPTIONS: SplashOpt[] = [
   { value: 'p3', label: '深夜月光录', sub: 'Memento Mori', sound: '/themea-switch.mp3' },
+  { value: 'day4', label: '黄色日历带', sub: 'Today\'s Show', sound: '/themeb-switch.mp3' },
   { value: 'day5', label: '红黑日历页', sub: 'Take Your Time', sound: '/themec-switch.mp3' },
 ];
 /** 小图上那个数字：今天几号 */

@@ -3,6 +3,7 @@
  * 开场动画：velvet / p5 / p4；日期动画：p3（P3R 那张）/ day4 / day5。
  */
 import { useRef } from 'react';
+import { SplashDay4 } from '@/components/splash/SplashDay4';
 import { SplashDay5 } from '@/components/splash/SplashDay5';
 import { SplashP3 } from '@/components/splash/SplashP3';
 import { SplashP4 } from '@/components/splash/SplashP4';
@@ -13,7 +14,7 @@ import type { SplashStyle } from '@/types';
 type SplashSpeedOption = 'fast' | 'normal' | 'slow';
 
 const SPEED_MULT: Record<SplashSpeedOption, number> = { fast: 0.55, normal: 1, slow: 1.65 };
-const STYLES: Partial<Record<SplashStyle, typeof SplashVelvet>> = { velvet: SplashVelvet, p3: SplashP3, p4: SplashP4, p5: SplashP5, day5: SplashDay5 };
+const STYLES: Record<SplashStyle, typeof SplashVelvet> = { velvet: SplashVelvet, p3: SplashP3, p4: SplashP4, p5: SplashP5, day4: SplashDay4, day5: SplashDay5 };
 
 export interface SplashScreenProps {
   isVisible: boolean;
