@@ -1,121 +1,100 @@
 /**
- * 深夜月光录 —— 照 P3R 官方预告片结尾出标志那一段排的（53.6 → 57.5 秒，逐帧对过）：
- *   影时间的大满月，一群黑碎块打着旋聚过来，聚出名字的样子 → 几块蓝色的板子横着划过去，底下已经是印好的黑字
- *   → 青色的取景框一层层往里套，字错版、放大重影 → 闪一格白 → 黑底白字，水从左边灌进下面那一格。
- * 碎块落在哪不是写死的：先把名字画在一小块看不见的画布上，挑有墨的地方落，所以主题包换成别的名字也聚得出来。
- * 底下那行「00:00　MEMENTO MORI」是作者旧版开屏里的影时间记号。
- * 收场是浪从底下涨上来盖满，颜色接 App 的底色。
+ * 深夜月光录 —— P3R 每过一天放的那张日期画面（12-27 按作者的意思换掉了照预告片做的那一版；照玩家录像的定格量的）：
+ *   深灰的底，一道蓝带斜着横过去，月份的大字被带子的边裁掉一角；一根白线从左下拉到右上，日期一天一天排在线上，
+ *   旁边跟着各自的月相，今天的那颗压在线上、亮着黄。底下一声零点，整排往下错一格，昨天换成今天，荡开一圈细环。
+ * 日期、星期、月相、离满月几天全是真的今天。然后带子撑开，今天那颗月亮飞过去，落在名字后面。
+ * 「00:00」和「MEMENTO MORI」是作者旧版开屏里的影时间记号，这里正好给零点用。
  */
 import { useMemo, type ReactNode } from 'react';
+import { emOf, wordEm } from '@/components/cheer/fit';
 import { useStage } from '@/components/title/useStage';
-import { seededRand } from '@/components/transition/starPath';
-import { wordEm } from '@/components/cheer/fit';
-import { bigRows, Ink, latinLine, Sheet, Splash, T, type SplashProps } from './kit';
+import { daysToFullMoon, moonLitPath, moonMarkOf, moonPhaseOf } from '@/utils/moonPhase';
+import { bigRows, latinLine, Sheet, Splash, T, type SplashProps } from './kit';
 import './splash-p3.css';
 
-const MS = 3300, FACE = '"Velvet Heavy SC", "Noto Sans SC Black", sans-serif', LEFT = -161, TOP = -132;
+const MS = 3300, FACE = '"Velvet Heavy SC", "Noto Sans SC Black", sans-serif';
+const WEEK = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'], MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-interface Lockup { rows: Array<{ text: string; px: number; y: number }>; bar: { x: number; y: number; w: number; h: number; stack: boolean } }
-/** 标志怎么摆：两行时第二行后面空出来的地方放那一格水，一行时放在底下 */
-const lay = (): Lockup => {
-  const list = bigRows(322, [106, 106]), wide = (t: string, px: number) => Array.from(t).reduce((n, c) => n + (c.codePointAt(0)! > 0x2e7f ? 1 : 0.62), 0) * px;
-  let y = TOP; const rows = list.map((r) => { y += r.px * 0.94; const at = y; y += r.px * 0.1; return { ...r, y: at }; });
-  const last = rows[rows.length - 1], used = wide(last.text, last.px) + 10, room = 322 - used;
-  return { rows, bar: rows.length > 1 && room > 74 ? { x: LEFT + used, y: last.y - last.px * 0.82, w: room, h: last.px * 0.88, stack: true } : { x: LEFT, y: last.y + 18, w: 322, h: 44, stack: false } };
-};
-/** 有墨的地方：每 3 格探一下，再按固定的顺序挑 n 个 */
-const inked = ({ rows, bar }: Lockup, n: number): Array<[number, number]> => {
-  const spots: Array<[number, number]> = [];
-  try {
-    const c = document.createElement('canvas'); c.width = 390; c.height = 420;
-    const g = c.getContext('2d', { willReadFrequently: true });
-    if (g) {
-      g.fillStyle = '#000'; for (const r of rows) { g.font = `900 ${r.px}px ${FACE}`; g.fillText(r.text, LEFT + 195, r.y + 210); }
-      g.fillRect(bar.x + 195, bar.y + 210, bar.w, bar.h);
-      const d = g.getImageData(0, 0, 390, 420).data;
-      for (let y = 0; y < 420; y += 3) for (let x = 0; x < 390; x += 3) if (d[(y * 390 + x) * 4 + 3] > 90) spots.push([x - 195, y - 210]);
-    }
-  } catch { /* 量不了就按格子铺 */ }
-  if (spots.length < n) for (let i = 0; i < 400; i++) spots.push([LEFT + (i % 25) * 13, TOP + Math.floor(i / 25) * 13]);
-  return Array.from({ length: n }, (_, i) => spots[Math.floor(seededRand(i + 0.5) * spots.length)]);
-};
+/** 蓝带：斜率、过哪一点、多厚；白线的方向；日期隔多远、今天前后各多让出一点 */
+const LEAN = 0.268, HOME = [54, 8] as const, THICK = 124, UPWARD = [0.407, -0.914] as const, STEP = 76, ROOM = 36;
+const mid = (x: number) => HOME[1] + LEAN * (x - HOME[0]);
+const BAND = `M-1400 ${mid(-1400) - THICK / 2}L1400 ${mid(1400) - THICK / 2}V${mid(1400) + THICK / 2}L-1400 ${mid(-1400) + THICK / 2}Z`;
+/** 离今天 j 天的那一行在哪 */
+const spot = (j: number): [number, number] => { const far = j * STEP + Math.sign(j) * ROOM; return [HOME[0] + UPWARD[0] * far, HOME[1] + UPWARD[1] * far]; };
 
-/** 碎块：从哪来、多大、转多少、晚多久。落点另算 */
-const COUNT = 300, GATHER = 700;
-const CHIPS = Array.from({ length: COUNT }, (_, i) => { const r = (k: number) => seededRand(i * 1.7 + k); return { turn: (r(3) - 0.5) * 1.7, from: 70 + r(7) ** 0.7 * 380, size: 2.4 + r(11) ** 2.4 * 8.6, spin: (r(13) - 0.5) * 9, late: r(17) * 210, wob: [r(19), r(23), r(29), r(31)].map((v) => 0.72 + v * 0.5) }; });
-/** 满月上深一块浅一块的地方：几团不规则的暗斑，再撒几个坑 */
-const blot = (seed: number, x: number, y: number, r: number) => { const n = 13, p = Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2, d = r * (0.62 + seededRand(seed + i) * 0.62); return [x + Math.cos(a) * d * 1.18, y + Math.sin(a) * d * 0.84]; }); return p.map(([px, py], i) => { const [qx, qy] = p[(i + 1) % n], m = `${((px + qx) / 2).toFixed(1)} ${((py + qy) / 2).toFixed(1)}`; return i ? `Q${px.toFixed(1)} ${py.toFixed(1)} ${m}` : `M${m}`; }).join('') + `Q${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)} ${((p[0][0] + p[1][0]) / 2).toFixed(1)} ${((p[0][1] + p[1][1]) / 2).toFixed(1)}Z`; };
-const SEAS: Array<[string, number]> = [[blot(3, -34, -8, 34), 0.42], [blot(21, 14, 24, 40), 0.46], [blot(41, 40, -26, 24), 0.4], [blot(57, -20, 44, 26), 0.36], [blot(73, 6, 8, 22), 0.4], [blot(91, 58, 18, 18), 0.4], [blot(107, -58, 20, 15), 0.3], [blot(127, 20, -58, 16), 0.26]];
-const PITS = Array.from({ length: 26 }, (_, i) => { const a = seededRand(i + 5) * 6.28, d = Math.sqrt(seededRand(i + 45)) * 88; return [Math.cos(a) * d, Math.sin(a) * d, 0.9 + seededRand(i + 85) ** 2 * 4.6] as const; });
+/** 正着的宽体字：字库里那套蓝频道的大字是斜的，扳正再拉宽一点 */
+const Wide = ({ x, y, px, end, gap = 0, children, className }: { x: number; y: number; px: number; end?: boolean; gap?: number; children: string; className?: string }) => (
+  <g transform={`translate(${x} ${y}) skewX(9.400) scale(1.1 1)`}><text className={`s3-wide ${className ?? ''}`} fontSize={px} textAnchor={end ? 'end' : undefined} letterSpacing={gap || undefined}>{children}</text></g>
+);
+/** 一颗月亮：暗的一面、亮的一面 */
+const Moon = ({ phase, r, dark, lit }: { phase: number; r: number; dark: string; lit: string }) => <><circle r={r} fill={dark} /><path d={moonLitPath(phase, r, 0)} fill={lit} /></>;
 
-/** 四块板子横着划过去：[颜色, 形状, 往哪边, 开始, 走多久]。从屏幕外进来、到屏幕外才停，宽屏也不会停在画面里 */
-const SLABS: Array<[string, string, 1 | -1, number, number]> = [
-  ['#2384b8', 'M0-120L150-120L262-30V190H0Z', 1, 930, 230], ['#0b5f7a', 'M0-60H78V190L20 150H0Z', -1, 985, 190], ['#0a4a63', 'M0-70H170V190H0Z', -1, 1000, 215], ['#12a6dc', 'M0-10H120L150 14V90H60L40 66H0Z', -1, 1050, 200],
-];
-
-const Logo = ({ k, fill, latin, water }: { k: Lockup; fill: string; latin: string; water?: ReactNode }) => {
-  const { bar } = k, words = bar.stack ? latin.split(/\s+/) : [latin], fit = Math.min(34, ...words.map((w) => (bar.w - 19) / wordEm(w, 0.01)));
-  return (
-    <g>
-      {k.rows.map((r) => <text key={r.text} x={LEFT} y={r.y} fontFamily={FACE} fontWeight={900} fontSize={r.px} fill={fill}>{r.text}</text>)}
-      {water ?? <path d={`M${bar.x} ${bar.y}H${bar.x + bar.w}V${bar.y + bar.h - 12}L${bar.x + bar.w - 12} ${bar.y + bar.h}H${bar.x}Z`} fill={fill} />}
-      {words.map((w, i) => <text key={w} className="s3-latin" x={bar.x + 8} y={bar.y + bar.h / 2 + (i - (words.length - 1) / 2) * fit * 0.98 + fit * 0.34} fontSize={fit} fill={water ? '#000' : 'var(--s3-knock, #b9d41c)'}>{w}</text>)}
-    </g>
-  );
-};
+const noon = (from: Date, add: number) => new Date(from.getFullYear(), from.getMonth(), from.getDate() + add, 12);
+/** 原作在那个位置写离满月还有几天；正好走到新月、弦月、满月的日子写字 */
+const limitOf = (d: Date) => ({ new: 'NEW', first: 'HALF', last: 'HALF', full: 'FULL' })[moonMarkOf(d.getFullYear(), d.getMonth(), d.getDate()) as 'new'] ?? String(daysToFullMoon(d));
 
 export const SplashP3 = (p: SplashProps) => {
   const { w, u } = useStage(), half = Math.round(w / u / 2);
-  const k = useMemo(lay, []), to = useMemo(() => inked(k, COUNT), [k]), latin = latinLine(300, 13, 0.42), name = latin.text, { bar } = k;
+  const { rows, month, old, year, limit, limit0, phase, today } = useMemo(() => {
+    const now = new Date(), day = noon(now, 0), last = noon(now, -1);
+    return {
+      today: day, year: day.getFullYear(), month: day.getMonth(), old: last.getMonth(), phase: moonPhaseOf(day).phase, limit: limitOf(day), limit0: limitOf(last),
+      rows: Array.from({ length: 13 }, (_, i) => { const j = i - 6, d = noon(now, j); return { j, n: d.getDate(), w: d.getDay(), phase: moonPhaseOf(d).phase, from: spot(j + 1), to: spot(j) }; }),
+    };
+  }, []);
+  // 名字：两行时月亮落在第二行后面，一行放得下就跟在后面，再不行跟在拉丁那行后面
+  const list = bigRows(322, [106, 106]), latin = latinLine(210, 27, 0.02).text;
+  let y = -124; const names = list.map((r) => { y += r.px * 0.94; const at = y; y += r.px * 0.1; return { ...r, y: at }; });
+  const tail = names[names.length - 1], used = emOf(tail.text, 0.62) * tail.px, fits = 322 - used > 78, R = fits ? Math.min(42, (322 - used - 12) / 2, tail.px * 0.42) : 17, foot = tail.y + 44;
+  const rest: [number, number] = fits ? [-161 + used + 12 + R, tail.y - tail.px * 0.37] : [161 - R, foot - 9], px = Math.min(27, 214 / (wordEm(latin) * 1.12));
+  const slide = (from: readonly number[], to: readonly number[]) => ({ '--x0': `${from[0].toFixed(1)}px`, '--y0': `${from[1].toFixed(1)}px`, '--x1': `${to[0].toFixed(1)}px`, '--y1': `${to[1].toFixed(1)}px` });
+  const roll = (a: string, b: string, draw: (s: string) => ReactNode) => (a === b ? draw(b) : <><g className="spl-a s3-up" style={T(560, 220)}>{draw(a)}</g><g className="spl-a s3-in" style={T(640, 260)}>{draw(b)}</g></>);
+
   return (
     <Splash name="p3" ms={MS} {...p}>
-      <div data-show="" className="spl-full spl-a spl-fade s3-hour" style={T(0, 160)}>
-        <i className="s3-cloud a" /><i className="s3-cloud b" />
-        <div className="spl-a s3-moon" style={T(0, 2000)}>
-          <svg viewBox="-100 -100 200 200"><defs><radialGradient id="s3-m" cx=".32" cy=".26" r=".82"><stop offset="0" stopColor="#fbffcf" /><stop offset=".26" stopColor="#eefb62" /><stop offset=".6" stopColor="#c9e31a" /><stop offset="1" stopColor="#7e9c06" /></radialGradient></defs><clipPath id="s3-mc"><circle r="97" /></clipPath><circle r="97" fill="url(#s3-m)" /><g clipPath="url(#s3-mc)">{SEAS.map(([d, o]) => <path key={d} d={d} fill="#5f7404" opacity={o} />)}{PITS.map(([x, y, r]) => <g key={x}><circle cx={x} cy={y} r={r} fill="#55680a" opacity=".42" /><circle cx={x - r * 0.24} cy={y - r * 0.24} r={r * 0.7} fill="#eefb7a" opacity=".3" /></g>)}</g></svg>
-        </div>
-        <Ink until={1070} s={p.s} paint={(ctx, ms) => {
-          // 整群先绕着圈，边转边收；每一片自己也在翻
-          const q = Math.min(1, ms / 900), whirl = -0.95 * (1 - q) ** 2.2;
-          ctx.rotate(whirl); ctx.scale(1 + 0.2 * (1 - q), 1 + 0.2 * (1 - q));
-          CHIPS.forEach((c, i) => {
-            const k = Math.min(1, Math.max(0, (ms - c.late) / GATHER)), e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2, far = 1 - e, [x, y] = to[i], a = Math.atan2(y, x || 1) + c.turn * far;
-            const X = x * (0.45 + 0.55 * e) + Math.cos(a) * c.from * far, Y = y * (0.45 + 0.55 * e) + Math.sin(a) * c.from * far, z = c.size * (1 + far * 1.3), r = c.spin * far + 0.2 * Math.sin(ms / 160 + i), cs = Math.cos(r) * z, sn = Math.sin(r) * z, w = c.wob;
-            const at = (px: number, py: number): [number, number] => [X + px * cs - py * sn, Y + px * sn + py * cs];
-            const A = at(-w[0], -w[1]), B = at(w[2], -w[3]), C = at(w[1], w[0]), D = at(-w[3], w[2]), E = at(w[2] * 0.55, -w[3] * 0.36), F = at(-w[0] * 0.6, -w[1] * 0.4);
-            ctx.fillStyle = '#0f1f18'; ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...B); ctx.lineTo(...C); ctx.lineTo(...D); ctx.fill();
-            ctx.fillStyle = i % 3 ? '#4f6b1c' : '#8fae2a'; ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...B); ctx.lineTo(...E); ctx.lineTo(...F); ctx.fill();
-          });
-        }} />
-        <Sheet>
-          <g className="spl-a spl-on" style={T(1010)}><g className="spl-a s3-breath" style={T(1010, 900)}><Logo k={k} fill="#0b100c" latin={name} /></g></g>
-          {SLABS.map(([fill, d, way, at, dur]) => <path key={fill} className="spl-a s3-slab" style={T(at, dur, { '--from': `${way > 0 ? -half - 290 : half + 20}px`, '--dest': `${way > 0 ? half + 20 : -half - 290}px` })} d={d} fill={fill} />)}
-          {/* 取景框一层层往里套 */}
-          {Array.from({ length: 7 }, (_, i) => <rect key={i} className="spl-a spl-on" style={T(1530 + i * 42)} x={-178 + i * 13} y={-392 + i * 30} width={356 - i * 26} height={784 - i * 60} transform={`rotate(${i * 1.3 - 2})`} stroke={i % 3 ? '#38d6d0' : '#8bffb0'} strokeWidth={1.3} />)}
-          <g className="spl-a spl-blink" style={T(1660, 90)}><g transform="translate(-5 0)" opacity=".8"><Logo k={k} fill="#00d8ff" latin={name} /></g><g transform="translate(5 0)" opacity=".8"><Logo k={k} fill="#ff2a3d" latin={name} /></g><Logo k={k} fill="#0b100c" latin={name} /></g>
-          <g className="spl-a spl-blink" style={T(1750, 90)}><g transform="translate(-70 -40) scale(1.8)" opacity=".72"><Logo k={k} fill="#0b100c" latin={name} /></g></g>
-        </Sheet>
-        <div className="spl-full spl-a spl-blink s3-neg" style={T(1840, 60)}><Sheet><g transform="translate(-40 -20) scale(1.360)" opacity=".7"><Logo k={k} fill="#ffffff" latin={name} /></g></Sheet></div>
-        <div className="spl-full spl-a spl-blink s3-white" style={T(1900, 70)}><Sheet><Logo k={k} fill="#000" latin={name} /></Sheet></div>
-      </div>
-      {/* 黑底白字，水灌进那一格 */}
-      <div className="spl-full spl-a spl-on s3-night" style={T(1970)}>
-        <Sheet>
-          <defs><clipPath id="s3-bar"><path d={`M${bar.x} ${bar.y}H${bar.x + bar.w}V${bar.y + bar.h - 12}L${bar.x + bar.w - 12} ${bar.y + bar.h}H${bar.x}Z`} /></clipPath></defs>
-          <Logo k={k} fill="#ffffff" latin={name} water={
-            <g clipPath="url(#s3-bar)">
-              <rect x={bar.x} y={bar.y} width={bar.w} height={bar.h} fill="#0a1a26" />
-              <g transform={`translate(${bar.x} ${bar.y}) scale(${bar.w / 100} ${bar.h / 100})`}>
-                <path className="spl-a s3-fill" style={T(2010, 460)} fill="#0b86c9" d="M-140-10H-6C2 8-16 20-4 36 8 52-14 62-2 78 6 90-10 100-2 112H-140Z" />
-                <path className="spl-a s3-fill" style={T(2070, 460)} fill="#d8fbff" d="M-140-10H-4C-14 6 10 16-2 32-14 48 8 58-6 74-14 88 2 98-8 112H-140Z" />
-                <path className="spl-a s3-fill" style={T(2100, 480)} fill="#22bff5" d="M-140-10H-8C4 10-14 22-2 38 10 54-12 66 0 82 8 94-8 102 0 112H-140Z" />
-              </g>
-            </g>
-          } />
-        </Sheet>
-        <span className="spl-a s3-motto" style={{ ...T(2180, 420), top: `calc(50% + var(--u) * ${(k.bar.stack ? k.rows[k.rows.length - 1].y + 34 : bar.y + bar.h + 26).toFixed(0)})` }}><b>00:00</b><i>MEMENTO MORI</i></span>
-      </div>
-      <div data-show="" className="spl-a s3-flood" style={T(MS - 430, 420)}><svg viewBox="0 0 390 60" preserveAspectRatio="none"><path fill="#b8fbff" d="M0 34C40 6 78 44 120 24 168 2 196 46 246 22 292 2 330 40 390 16V60H0Z" /><path fill="#1273e6" d="M0 46C44 20 88 56 134 36 178 16 214 56 262 36 306 18 344 52 390 32V60H0Z" /></svg><i /></div>
+      <div className="spl-full s3-dusk" />
+      <Sheet>
+        <defs><clipPath id="s3-band"><path d={BAND} /></clipPath></defs>
+        {/* 右下那颗大月亮，垫在带子底下 */}
+        <g data-show="" className="spl-a s3-far" style={T(1480, 260)}><g className="spl-a spl-fade" style={T(200, 320)} transform="translate(140 132)"><path d={moonLitPath(phase, 96, 0)} fill="#47453d" /><circle r="104" stroke="#4a4d58" strokeWidth="2" /><circle r="94" stroke="#383b46" strokeWidth="1.500" /></g></g>
+        <g className="spl-a s3-wipe" style={T(0, 300)}><path className="spl-a s3-grow" style={T(1500, 380)} d={`M-1400 ${-THICK / 2}H1400V${THICK / 2}H-1400Z`} fill="#074a9d" /></g>
+      </Sheet>
+      <Sheet><g data-show="" className="spl-a s3-away" style={T(1480, 280)}>
+        <path className="spl-a s3-draw" style={T(60, 320)} d={`M${HOME[0] - UPWARD[0] * 900} ${HOME[1] - UPWARD[1] * 900}L${HOME[0] + UPWARD[0] * 900} ${HOME[1] + UPWARD[1] * 900}`} stroke="#fff" strokeWidth="2" />
+        {[0, 1].map((i) => <circle key={i} className="spl-a s3-ripple" style={T(940 + i * 130, 620)} cx={HOME[0]} cy={HOME[1]} r="150" stroke="#5b9bee" strokeWidth="1.500" />)}
+        {rows.map((r) => (
+          <g key={r.j} className="spl-a s3-pop" style={T(130 + (r.j + 6) * 18, 220)}><g className="spl-a s3-step" style={T(560, 380, slide(r.from, r.to))}>
+            <Wide x={-62} y={15} px={42} end>{String(r.n)}</Wide><Wide x={-58} y={15} px={13} gap={1.2}>{WEEK[r.w]}</Wide>
+            {(r.w === 0 || r.w === 6) && <path d="M-58 20.500H-24" stroke={r.w ? '#3fa9e6' : '#d9302c'} strokeWidth="3" />}
+            {/* 平时在线的右边、灰的；轮到自己那天压到线上、亮起来 */}
+            {r.j !== 0 && <g transform="translate(29 13)"><g className={r.j === -1 ? 'spl-a s3-in' : undefined} style={r.j === -1 ? T(640, 300) : undefined}><Moon phase={r.phase} r={14} dark="#8c8f98" lit="#ffffff" /></g></g>}
+            {r.j === -1 && <g className="spl-a s3-up" style={T(560, 200)}><circle r="21" fill="#fff" /><Moon phase={r.phase} r={18.500} dark="#12131c" lit="#f4e216" /></g>}
+            {r.j === 0 && <g transform="translate(29 13)"><g className="spl-a s3-up" style={T(560, 200)}><Moon phase={r.phase} r={14} dark="#8c8f98" lit="#ffffff" /></g></g>}
+          </g></g>
+        ))}
+      </g></Sheet>
+      {/* 带子里的字：月份、离满月几天 */}
+      <Sheet><g data-show="" clipPath="url(#s3-band)">
+        <g className="spl-a s3-left" style={T(1470, 260)}><g className="spl-a s3-rise" style={T(110, 300)}>{roll(String(old + 1), String(month + 1), (s) => <text className="s3-month" x="-190" y={mid(-140) + 53} fontSize="146">{s}</text>)}</g></g>
+        <g className="spl-a s3-right s3-limit" style={T(1470, 260)}><g className="spl-a spl-fade" style={T(260, 260)}><Wide x={103} y={mid(120) - 22} px={11} gap={1.5}>LIMIT</Wide>{roll(limit0, limit, (s) => <Wide x={101} y={mid(140) + 38} px={s.length > 2 ? 38 : 66}>{s}</Wide>)}</g></g>
+      </g></Sheet>
+      <Sheet><g data-show="" className="spl-a s3-left" style={T(1470, 260)}><g className="spl-a spl-fade" style={T(200, 240)}><Wide x={-184} y={mid(-150) - 86} px={20}>{String(year)}</Wide><Wide x={-184} y={mid(-150) - 70} px={12}>{MONTH[month]}</Wide></g></g></Sheet>
+      {/* 名字停住以后底下不空着：那条线和前后几天的月亮退成暗纹，从带子后面穿过去 */}
+      <Sheet><g data-show="" className="spl-a s3-echo" style={T(1700, 520)}>
+        <path d={`M${HOME[0] - UPWARD[0] * 900} ${HOME[1] - UPWARD[1] * 900}L${HOME[0] - UPWARD[0] * 226} ${HOME[1] - UPWARD[1] * 226}M${HOME[0] + UPWARD[0] * 212} ${HOME[1] + UPWARD[1] * 212}L${HOME[0] + UPWARD[0] * 900} ${HOME[1] + UPWARD[1] * 900}`} stroke="#3a3f52" strokeWidth="1.500" />
+        {rows.filter((r) => r.j < -2 || r.j > 2).map((r) => <g key={r.j} transform={`translate(${r.to[0].toFixed(1)} ${r.to[1].toFixed(1)})`} opacity=".3"><Wide x={-62} y={15} px={42} end>{String(r.n)}</Wide><Wide x={-58} y={15} px={13} gap={1.2}>{WEEK[r.w]}</Wide><g transform="translate(29 13)"><Moon phase={r.phase} r={14} dark="#5d606b" lit="#ffffff" /></g></g>)}
+      </g></Sheet>
+      {/* 名字 */}
+      <Sheet>
+        {/* 中文一个字一个字进来；带字母的名字字宽不一样，整行一起进 */}
+        {names.map((r, i) => { const cjk = Array.from(r.text).every((c) => c.codePointAt(0)! > 0x2e7f), parts = cjk ? Array.from(r.text) : [r.text]; return parts.map((c, k) => <g key={`${i}-${k}`} className="spl-a s3-name" style={T(1650 + (i * 3 + k) * 34, 300)}><text x={-161 + k * r.px} y={r.y} fontFamily={FACE} fontWeight={900} fontSize={r.px} fill="#fff">{c}</text></g>); })}
+        <g className="spl-a s3-name" style={T(1860, 300)}><Wide x={-160} y={foot} px={px} gap={0.4}>{latin}</Wide></g>
+        {fits && <g className="spl-a s3-name" style={T(1900, 300)} opacity=".78"><Wide x={160} y={foot} px={13} end gap={0.6}>{`${month + 1}/${today.getDate()} ${WEEK[today.getDay()]}`}</Wide></g>}
+        {/* 今天那颗月亮：先在线上亮起来，再飞到名字后面 */}
+        <g className="spl-a s3-fly" style={T(1500, 420, { '--x0': `${HOME[0]}px`, '--y0': `${HOME[1]}px`, '--x1': `${rest[0].toFixed(1)}px`, '--y1': `${rest[1].toFixed(1)}px`, '--k': (R / 21).toFixed(3) })}><g className="spl-a s3-in" style={T(760, 240)}><circle r="21" fill="#fff" /><Moon phase={phase} r={18.500} dark="#12131c" lit="#f4e216" /></g></g>
+      </Sheet>
+      <span className="spl-a spl-fade s3-motto" style={T(160, 260)}><b><i className="spl-a spl-off" style={T(560)}>23:59</i><i className="spl-a spl-on" style={T(560)}>00:00</i></b><em>MEMENTO MORI</em></span>
+      <Sheet><path data-show="" className="spl-a s3-out" style={T(MS - 300, 290, { '--half': `${half + 60}px` })} d="M-2600-1000H0L300 1000H-2600Z" /></Sheet>
     </Splash>
   );
 };

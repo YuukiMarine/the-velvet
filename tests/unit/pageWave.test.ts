@@ -34,7 +34,10 @@ describe('底栏切页的浪', () => {
     expect(waveClip(skin, 0.5, 100, 700, 800)).not.toMatch(/NaN|Infinity/);
   });
 
-  it('人等得起：没有一道超过半秒', () => {
-    for (const skin of SKINS) expect(WAVE_MS[skin]).toBeLessThanOrEqual(500);
+  it.each(SKINS)('%s：先快后慢，头三分之一就走完大半，越走越慢，总共不超过 0.4 秒', (skin) => {
+    const speed = Array.from({ length: 20 }, (_, i) => waveEase(skin, (i + 1) / 20) - waveEase(skin, i / 20));
+    speed.forEach((v, i) => { if (i) expect(v).toBeLessThan(speed[i - 1]); });
+    expect(waveEase(skin, 1 / 3)).toBeGreaterThan(0.55);
+    expect(WAVE_MS[skin]).toBeLessThanOrEqual(400);
   });
 });

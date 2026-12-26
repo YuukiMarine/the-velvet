@@ -1,14 +1,24 @@
 /* 深夜月光录（SplashP3.tsx） */
-.s3-hour { background: radial-gradient(90% 62% at 50% 44%, #6fc21c 0%, #2f7f1c 38%, #0d3a1c 72%, #061c12 100%); }
-.s3-cloud { position: absolute; left: -20%; width: 140%; height: 34%; border-radius: 50%; background: radial-gradient(50% 50% at 50% 50%, rgba(9, 38, 22, .82), rgba(9, 38, 22, 0)); } .s3-cloud.a { top: -6%; transform: rotate(-9deg); } .s3-cloud.b { bottom: -4%; transform: rotate(7deg); }
-.s3-moon { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 520); height: calc(var(--u) * 520); margin: calc(var(--u) * -290) 0 0 calc(var(--u) * -260); animation-name: s3-moon; animation-timing-function: cubic-bezier(.2, .6, .4, 1); } .s3-moon > svg { display: block; width: 100%; height: 100%; }
-.s3-moon::before { content: ""; position: absolute; inset: -16%; border-radius: 50%; background: radial-gradient(circle, transparent 51%, rgba(231, 255, 96, .75) 52%, rgba(180, 255, 60, .26) 62%, rgba(140, 255, 60, 0) 71%); }
-@keyframes s3-moon { from { transform: scale(1.34); } to { transform: none; } }
-.s3-slab { animation-name: s3-slab; animation-timing-function: cubic-bezier(.4, .1, .5, .9); } @keyframes s3-slab { from { transform: translateX(var(--from)); } to { transform: translateX(var(--dest)); } }
-.s3-breath { animation-name: s3-breath; animation-timing-function: linear; } @keyframes s3-breath { from { transform: scale(1.030); } to { transform: none; } }
-.s3-latin { font-family: "Velvet Blue Display", "Velvet Heavy SC", sans-serif; }
-.s3-neg { background: radial-gradient(80% 56% at 50% 44%, #dfffc8, #6fe08a 46%, #0b5a30); } .s3-white { background: #fff; --s3-knock: #fff; } .s3-night { background: #000; }
-.s3-fill { animation-name: s3-fill; animation-timing-function: cubic-bezier(.3, .1, .3, 1); } @keyframes s3-fill { from { transform: none; } to { transform: translateX(128px); } }
-.s3-motto { position: absolute; left: 50%; width: calc(var(--u) * 318); margin-left: calc(var(--u) * -159); display: flex; align-items: center; justify-content: space-between; color: #57d8ff; font: 700 calc(var(--u) * 11)/1 "Velvet Sans SC", sans-serif; animation-name: s3-motto; } .s3-motto > b { font: 400 calc(var(--u) * 17)/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; letter-spacing: .06em; } .s3-motto > i { font-style: normal; letter-spacing: .46em; margin-right: -.46em; } @keyframes s3-motto { from { opacity: 0; transform: translateY(calc(var(--u) * 8)); } to { opacity: 1; transform: none; } }
-.s3-flood { position: absolute; left: 0; right: 0; top: 0; height: calc(100% + var(--u) * 230); animation-name: s3-flood; animation-timing-function: cubic-bezier(.5, 0, .4, 1); } .s3-flood > svg { display: block; width: 100%; height: calc(var(--u) * 60); } .s3-flood > i { display: block; height: 100%; background: linear-gradient(#1273e6, var(--spl-out) calc(var(--u) * 150)); }
-@keyframes s3-flood { from { transform: translateY(104%); } to { transform: translateY(calc(var(--u) * -210)); } }
+.s3-dusk { background: #191b27; }
+.s3-wide { font-family: "Velvet Blue Display", "Velvet Heavy SC", sans-serif; fill: #fff; } .s3-month { font-family: "Velvet Red Narrow", "Velvet Heavy SC", sans-serif; fill: #fff; }
+.s3-wipe { animation-name: s3-wipe; animation-timing-function: cubic-bezier(.1, .8, .2, 1); } @keyframes s3-wipe { from { transform: translate(-1500px, -402px); } to { transform: none; } }
+/* 带子：一个平的长条扳成斜的，撑开时只长厚度 */
+.s3-grow { animation-name: s3-grow; animation-timing-function: cubic-bezier(.6, 0, .1, 1); } @keyframes s3-grow { from { transform: translate(54px, 8px) skewY(15deg) translate(-54px, 0); } to { transform: translate(54px, 8px) skewY(15deg) translate(-54px, 0) scaleY(3.250); } }
+.s3-far { animation-name: s3-far; } @keyframes s3-far { to { transform: translate(180px, 130px); opacity: 0; } }
+.s3-draw { animation-name: s3-draw; animation-timing-function: cubic-bezier(.1, .8, .2, 1); } @keyframes s3-draw { from { transform: translate(-560px, 1258px); } to { transform: none; } }
+.s3-pop { animation-name: s3-pop; } @keyframes s3-pop { from { transform: translate(-30px, 68px); opacity: 0; } to { transform: none; opacity: 1; } }
+.s3-step { animation-name: s3-step; animation-timing-function: cubic-bezier(.5, 0, .15, 1); } @keyframes s3-step { from { transform: translate(var(--x0), var(--y0)); } to { transform: translate(var(--x1), var(--y1)); } }
+.s3-up { animation-name: s3-up; animation-timing-function: ease-in; } @keyframes s3-up { to { transform: translateY(-16px); opacity: 0; } } .s3-in { animation-name: s3-in; } @keyframes s3-in { from { transform: translateY(16px) scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+.s3-ripple { transform-origin: 54px 8px; animation-name: s3-ripple; animation-timing-function: cubic-bezier(.1, .6, .3, 1); } @keyframes s3-ripple { from { transform: scale(.14); opacity: 1; } to { transform: none; opacity: 0; } }
+/* 整排顺着线冲出去 */
+.s3-away { animation-name: s3-away; animation-timing-function: cubic-bezier(.6, 0, .9, .5); } @keyframes s3-away { 70% { opacity: 1; } to { transform: translate(780px, -1752px); opacity: 0; } }
+.s3-rise { animation-name: s3-rise; animation-timing-function: cubic-bezier(.1, .8, .2, 1); } @keyframes s3-rise { from { transform: translateY(150px); } to { transform: none; } }
+.s3-echo { animation-name: s3-echo; } @keyframes s3-echo { from { transform: translate(-60px, 135px); opacity: 0; } to { transform: none; opacity: 1; } }
+.s3-left { animation-name: s3-left; animation-timing-function: cubic-bezier(.6, 0, .9, .5); } @keyframes s3-left { 60% { opacity: 1; } to { transform: translate(-300px, -80px); opacity: 0; } } .s3-right { animation-name: s3-right; animation-timing-function: cubic-bezier(.6, 0, .9, .5); } @keyframes s3-right { 60% { opacity: 1; } to { transform: translate(300px, 80px); opacity: 0; } }
+.s3-fly { animation-name: s3-fly; animation-timing-function: cubic-bezier(.5, 0, .15, 1); } @keyframes s3-fly { from { transform: translate(var(--x0), var(--y0)); } to { transform: translate(var(--x1), var(--y1)) scale(var(--k)); } }
+.s3-name { animation-name: s3-name; animation-timing-function: cubic-bezier(.1, .8, .2, 1); } @keyframes s3-name { from { transform: translate(90px, 24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.s3-limit .s3-wide { fill: #3d74c0; }
+.s3-motto { position: absolute; right: calc(50% - var(--u) * 163); bottom: calc(var(--u) * 34); display: grid; gap: calc(var(--u) * 8); justify-items: end; color: #6db6ff; font: 700 calc(var(--u) * 11)/1 "Velvet Sans SC", sans-serif; }
+.s3-motto > b { display: grid; font: 400 calc(var(--u) * 25)/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; letter-spacing: .06em; } .s3-motto > b > i { grid-area: 1 / 1; font-style: normal; } .s3-motto > em { font-style: normal; letter-spacing: .46em; margin-right: -.46em; }
+.s3-out { fill: var(--spl-out); stroke: #12a6dc; stroke-width: 26px; animation-name: s3-out; animation-timing-function: cubic-bezier(.5, 0, .5, 1); } @keyframes s3-out { from { transform: translateX(calc(var(--half) * -1 - 320px)); } to { transform: translateX(calc(var(--half) + 320px)); } }
+.spl[data-lite] .s3-grow { animation-duration: .01s !important; }

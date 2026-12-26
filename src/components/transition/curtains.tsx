@@ -1,7 +1,7 @@
 /**
  * 用画布逐帧画的两块转场幕布。
  *   P4：四角星从正中炸开，黑、天空、黄三圈依次撑满 → 换页 → 黄幕正中再开一颗星，露出新页（官方预告片 107.2–107.5 秒那一下）；
- *   P3：水柱从上砸下来灌满 → 换页 → 水从中间裂开、流走（主菜单打开的那一下）。
+ *   P3：水从上面泼下来灌满 → 换页 → 往下退干净（主菜单打开的那一下）。
  * 换页只发生在「盖满」那一帧画出来之后；揭开的计时从换页完成后的第一帧重新算，新页挂得慢也不会把揭开的动画吃掉。
  */
 import { useEffect, useRef } from 'react';
@@ -97,20 +97,8 @@ export const IrisAct = (p: ActProps) => {
 
 export const SplashAct = (p: ActProps) => {
   const ink = useRef(splashInk()).current;
-  const deep = useRef(getComputedStyle(document.documentElement).getPropertyValue('--sea-3').trim() || '#0a4bd6').current;
-  /** 底下跟着灌下来的那层海：水柱后面先是深的，前沿齐着水花走 */
-  const flood: Paint = (ctx, w, h, k) => {
-    const y = h * Math.min(1, k * 1.5) ** 1.4 * 1.15;
-    ctx.fillStyle = deep; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(w, 0); ctx.lineTo(w, y * 0.86);
-    ctx.quadraticCurveTo(w * 0.75, y * 1.1, w * 0.5, y); ctx.quadraticCurveTo(w * 0.25, y * 1.12, 0, y * 0.88); ctx.closePath(); ctx.fill();
-    drawSplash(ctx, w, h, 0.06 + k * 0.5, ink, true);
-    if (k >= 1) { ctx.fillStyle = ink.foam; ctx.fillRect(0, 0, w, h); }
-    else if (k > 0.72) { ctx.globalAlpha = (k - 0.72) / 0.28; ctx.fillStyle = ink.foam; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1; }
-  };
-  const part: Paint = (ctx, w, h, k) => {
-    const a = Math.max(0, 1 - k * 2.6);
-    if (a > 0) { ctx.globalAlpha = a; ctx.fillStyle = ink.foam; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1; }
-    drawSplash(ctx, w, h, 0.34 + k * 0.66, ink);
-  };
-  return <Curtain {...p} cover={flood} open={part} coverMs={290} openMs={420} />;
+  // 盖上：水从上面泼下来，灌满以后是一整块深蓝；揭开：水往下退干净，后面已经是新页
+  const flood: Paint = (ctx, w, h, k) => { drawSplash(ctx, w, h, k * 0.62, ink, true); if (k >= 1) { ctx.fillStyle = ink.deep; ctx.fillRect(0, 0, w, h); } };
+  const part: Paint = (ctx, w, h, k) => drawSplash(ctx, w, h, 0.42 + k * 0.58, ink);
+  return <Curtain {...p} cover={flood} open={part} coverMs={260} openMs={360} />;
 };

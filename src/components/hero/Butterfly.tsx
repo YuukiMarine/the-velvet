@@ -10,8 +10,8 @@ import type { CSSProperties, SVGProps } from 'react';
 import './hero.css';
 
 type Tone = 'a' | 'b' | 'c' | 'd' | 'e';
-interface Wing { /** 整片翅膀的外形 */ sil: string; /** 底色 */ base: Tone; /** 压在底色上的几块，后写的在上 */ planes: Array<[Tone, string]> }
-const FORE: Wing = {
+export interface Wing { /** 整片翅膀的外形 */ sil: string; /** 底色 */ base: Tone; /** 压在底色上的几块，后写的在上 */ planes: Array<[Tone, string]> }
+export const FORE: Wing = {
   sil: 'M4-10C30-104 92-186 190-224C212-196 224-156 214-112C208-80 196-54 176-34C116-26 58-18 4-4Z', base: 'c',
   planes: [
     ['a', 'M4-10C30-104 92-186 190-224C199-211 206-197 211-182C150-128 76-68 4-10Z'],
@@ -19,7 +19,7 @@ const FORE: Wing = {
     ['e', 'M190-224C212-196 224-156 214-112C208-80 196-54 176-34C192-62 199-90 201-118C203-154 199-192 190-224Z'],
   ],
 };
-const HIND: Wing = {
+export const HIND: Wing = {
   sil: 'M4 2C60-8 116-14 168-18C172 14 160 46 138 74C130 104 124 134 112 176C70 142 26 86 4 14Z', base: 'd',
   planes: [
     ['b', 'M4 2C60-8 116-14 168-18C169 2 165 22 157 40C104 34 52 20 4 2Z'],
@@ -38,7 +38,7 @@ const Pane = ({ w }: { w: Wing }) => (
 );
 /** 半边翅膀：后翅垫在前翅底下 */
 const Half = ({ halo }: { halo: number }) => <>{halo > 0 && <path d={HIND.sil + FORE.sil} fill={HALO} stroke={HALO} strokeWidth={6 + halo * 2} strokeLinejoin="round" />}<Pane w={HIND} /><Pane w={FORE} /></>;
-const BODY = 'M0-34C7-30 8-18 7-8 9 8 8 34 0 78-8 34-9 8-7-8-8-18-7-30 0-34Z', FEEL = 'M-2-32C-8-62-24-84-46-94M2-32C8-62 24-84 46-94';
+export const BODY = 'M0-34C7-30 8-18 7-8 9 8 8 34 0 78-8 34-9 8-7-8-8-18-7-30 0-34Z', FEEL = 'M-2-32C-8-62-24-84-46-94M2-32C8-62 24-84 46-94';
 
 export const Butterfly = ({ open = [1, 1], halo = 5, ...rest }: { open?: readonly [left: number, right: number]; halo?: number } & SVGProps<SVGSVGElement>) => (
   <svg aria-hidden viewBox="-240 -230 480 420" fill="none" overflow="visible" {...rest}>

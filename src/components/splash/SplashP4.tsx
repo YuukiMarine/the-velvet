@@ -13,7 +13,7 @@ import { Telly } from '@/components/hero/Telly';
 import { bigRows, Ink, latinLine, nudge, Sheet, Splash, T, type SplashProps } from './kit';
 import './splash-p4.css';
 
-const MS = 3200;
+const MS = 3150;
 /** 四条边往里凹的四角星，半径 100 */
 const STAR4 = 'M0-100Q13-13 100 0 13 13 0 100-13 13-100 0-13-13 0-100Z';
 
@@ -78,49 +78,49 @@ export const SplashP4 = (p: SplashProps) => {
   return (
     <Splash name="p4" ms={MS} {...p}>
       {/* 关了灯的屋子，窗外的雨，亮起来的电视 */}
-      <div data-show="" className="spl-full spl-a spl-off s4-dark" style={T(1010)}>
-        <Ink until={900} s={p.s} paint={(ctx, ms, w, h) => {
+      <div data-show="" className="spl-full spl-a spl-off s4-dark" style={T(780)}>
+        <Ink until={760} s={p.s} paint={(ctx, ms, w, h) => {
           ctx.lineWidth = 1.1; ctx.lineCap = 'round';
           for (let i = 0; i < 90; i++) { const a = Math.sin(i * 91.7) * 43758.5, q = a - Math.floor(a), b = Math.sin(i * 47.3) * 24634.6, v = b - Math.floor(b), len = 34 + v * 60, y = ((q * h * 2 + ms * (1.05 + v * 0.8)) % (h + 160)) - h / 2 - 80, x = (v - 0.5) * w * 1.1 - y * 0.06; ctx.strokeStyle = `rgba(168, 196, 150, ${(0.1 + v * 0.26).toFixed(2)})`; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - len * 0.06, y + len); ctx.stroke(); }
         }} />
-        <div className="spl-a s4-glow" style={T(130, 260)} />
-        <div className="spl-a s4-dive" style={T(560, 430)}>
+        <div className="spl-a s4-glow" style={T(60, 220)} />
+        <div className="spl-a s4-dive" style={T(420, 330)}>
           <Telly specs={false} className="s4-tv" lit={<path fill="#0b0d06" d="M20 20H306V280H20Z" />} />
           <div className="s4-tube">
-            <i className="s4-snow" style={{ backgroundImage: grain }} /><b className="spl-a s4-word" style={T(270, 120)}>MIDNIGHT CHANNEL</b><i className="s4-scan" />
-            <i className="spl-a s4-lid t" style={T(110, 170)} /><i className="spl-a s4-lid b" style={T(110, 170)} /><i className="spl-a s4-beamline" style={T(60, 190)} />
+            <i className="s4-snow" style={{ backgroundImage: grain }} /><b className="spl-a s4-word" style={T(180, 100)}>MIDNIGHT CHANNEL</b><i className="s4-scan" />
+            <i className="spl-a s4-lid t" style={T(60, 140)} /><i className="spl-a s4-lid b" style={T(60, 140)} /><i className="spl-a s4-beamline" style={T(20, 160)} />
           </div>
         </div>
-        {[0, 1].map((n) => <div key={n} className={`spl-a s4-snap n${n}`} style={T(600 + n * 40, 260)}><div className="spl-a s4-tape" style={T(130, 260)}><span className="spl-a s4-roll" style={T(0, 1000)}>{tape()}</span></div></div>)}
+        {[0, 1].map((n) => <div key={n} className={`spl-a s4-snap n${n}`} style={T(440 + n * 30, 210)}><div className="spl-a s4-tape" style={T(60, 220)}><span className="spl-a s4-roll" style={T(0, 800)}>{tape()}</span></div></div>)}
       </div>
       {/* 四角星撑开：黑、天空、黄，再里面就是走廊 */}
-      <div data-show="" className="spl-full spl-a spl-off" style={T(2110)}>
+      <div data-show="" className="spl-full spl-a spl-off" style={T(1770)}>
         <Sheet>
-          <path className="spl-a s4-iris" style={T(880, 260)} d={STAR4} fill="#0b0608" /><path className="spl-a s4-iris" style={T(925, 260)} d={STAR4} fill="#19b6f5" /><path className="spl-a s4-iris" style={T(985, 260)} d={STAR4} fill="#fff200" />
+          <path className="spl-a s4-iris" style={T(660, 230)} d={STAR4} fill="#0b0608" /><path className="spl-a s4-iris" style={T(700, 230)} d={STAR4} fill="#19b6f5" /><path className="spl-a s4-iris" style={T(750, 230)} d={STAR4} fill="#fff200" />
         </Sheet>
-        <div className="spl-a s4-peep" style={T(1050, 260, { '--p0': peep(1), '--p1': peep(2300) })}>
+        <div className="spl-a s4-peep" style={T(805, 230, { '--p0': peep(1), '--p1': peep(2300) })}>
           <div className="spl-full s4-hall">
-            <Sheet><g className="spl-a s4-run" style={T(1040, 1080)}><Hall /></g></Sheet>
+            <Sheet><g className="spl-a s4-run" style={T(800, 980)}><Hall /></g></Sheet>
             {/* 彩虹带：一条从左边绕过来，一条从右边甩过去 */}
             <Sheet>
-              {[0, 1].map((n) => <g key={n} className={`spl-a s4-ribbon r${n}`} style={T(1090 + n * 60, 1000)}>{RAIN.map((c, i) => <path key={c} d={stripe(RIBS[n], i)} fill={c} />)}</g>)}
+              {[0, 1].map((n) => <g key={n} className={`spl-a s4-ribbon r${n}`} style={T(840 + n * 50, 900)}>{RAIN.map((c, i) => <path key={c} d={stripe(RIBS[n], i)} fill={c} />)}</g>)}
             </Sheet>
-            <div className="spl-a s4-exit" style={T(1040, 1060)} /><div className="spl-full spl-a spl-fade" style={T(1790, 260, { background: '#fff' })} />
+            <div className="spl-a s4-exit" style={T(800, 960)} /><div className="spl-full spl-a spl-fade" style={T(1480, 240, { background: '#fff' })} />
           </div>
         </div>
       </div>
       {/* 蓝天、标志 */}
-      <div className="spl-full spl-a spl-on s4-air" style={T(2090)}>
-        <i className="spl-a s4-drift" style={T(2090, 1200)} />
-        <Sheet><g transform="rotate(-22)">{BARS.map(([y, w, a, b, c, late]) => <g key={y} data-show="" className="spl-a s4-dash" style={T(2110 + late, 520, { '--go': `${b - a}px` })}><path d={`M${a} ${y}H${b}`} stroke={c} strokeWidth={w} strokeLinecap="round" /></g>)}</g>
-          {RINGS.map(([x, y, r, c, late]) => <g key={x} transform={`translate(${x} ${y})`}><circle data-show="" className="spl-a s4-ring" style={T(2200 + late, 620)} r={r} stroke={c} strokeWidth="3" /></g>)}</Sheet>
-        <div className="spl-a s4-logo" style={T(2130, 260)}>
+      <div className="spl-full spl-a spl-on s4-air" style={T(1750)}>
+        <i className="spl-a s4-drift" style={T(1750, 1400)} />
+        <Sheet><g transform="rotate(-22)">{BARS.map(([y, w, a, b, c, late]) => <g key={y} data-show="" className="spl-a s4-dash" style={T(1765 + late, 480, { '--go': `${b - a}px` })}><path d={`M${a} ${y}H${b}`} stroke={c} strokeWidth={w} strokeLinecap="round" /></g>)}</g>
+          {RINGS.map(([x, y, r, c, late]) => <g key={x} transform={`translate(${x} ${y})`}><circle data-show="" className="spl-a s4-ring" style={T(1840 + late, 640)} r={r} stroke={c} strokeWidth="3" /></g>)}</Sheet>
+        <div className="spl-a s4-logo" style={T(1770, 220)}>
           {rows.map((r, i) => <b key={r.text} data-t={r.text} style={{ fontSize: `calc(var(--u) * ${r.px})`, marginLeft: i ? `calc(var(--u) * ${nudge(r, 318, 70)})` : 0 }}>{r.text}</b>)}
           <span className="s4-foot"><i aria-hidden className="s4-bars" /><em data-t={latin.text} style={latin.style}>{latin.text}</em></span>
         </div>
-        <div data-show="" className="spl-full spl-a s4-dazzle" style={T(2090, 260)} />
+        <div data-show="" className="spl-full spl-a s4-dazzle" style={T(1750, 220)} />
       </div>
-      <Sheet><path className="spl-a s4-close" style={T(MS - 340, 330)} d={STAR4} /></Sheet>
+      <Sheet><path className="spl-a s4-close" style={T(MS - 250, 240)} d={STAR4} /></Sheet>
     </Splash>
   );
 };
