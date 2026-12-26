@@ -24,6 +24,8 @@
  * 但它们照常进本地备份（buildExportJson）。理由同背景图——设备偏好 + 位置语义。
  */
 
+import { noteSky } from './lastSky';
+
 export type WeatherProvider = 'qweather' | 'openmeteo';
 
 export interface WeatherNow {
@@ -481,6 +483,7 @@ export async function fetchWeatherNow(
           ? await fetchOpenMeteo(cfg, ctl?.signal)
           : await fetchQWeather(cfg, ctl?.signal);
         cache.set(key, { at: Date.now(), data });
+        noteSky(data.icon);
         if (block) saveBlock(null);
         return data;
       } catch (e) {

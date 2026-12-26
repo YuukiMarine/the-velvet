@@ -1,8 +1,4 @@
 /* 四套开场动画共用（kit.tsx）。--s = 快慢档，--u = 稿子一像素；--spl-out = 收场那一下的颜色，和 App 第一帧的底色接上 */
-:root { --spl-out: #f9fafb; } :root.dark { --spl-out: #111827; }
-:root[data-ui-channel="p3"] { --spl-out: #f4f8ff; } :root.dark[data-ui-channel="p3"] { --spl-out: #0f1d3a; }
-:root[data-ui-channel="p4"] { --spl-out: #ffd800; } :root.dark[data-ui-channel="p4"] { --spl-out: #34206f; }
-:root[data-ui-channel="p5"] { --spl-out: #0a0a0a; }
 .spl { user-select: none; -webkit-user-select: none; contain: strict; background: #000; }
 /* 只要写了 --at / --for 的都用这一个类，动画名各自另写 */
 .spl-a { animation-duration: calc(var(--for, 200) * var(--s, 1) * 1ms); animation-delay: calc(var(--at, 0) * var(--s, 1) * 1ms); animation-timing-function: var(--by, cubic-bezier(.2, .8, .3, 1)); animation-fill-mode: both; }
@@ -18,3 +14,10 @@
 /* 减配：别的都不要，名字一下子亮出来 */
 .spl[data-lite] [data-show] { display: none; }
 .spl[data-lite] .spl-a { animation-delay: 0s !important; animation-duration: .32s !important; }
+
+/* 数据还没读完、动画又放完了（或者关掉了）：安静地等，底色就是 App 的底色 */
+.boot-wait { background: var(--spl-out); color: #4b5563; } :root.dark .boot-wait { color: #c7d2e5; } :root[data-ui-channel="p4"]:not(.dark) .boot-wait { color: #1a1a1a; } :root[data-ui-channel="p5"] .boot-wait { color: #d6d2ca; }
+.boot-mark { display: block; width: 46px; height: 46px; margin: 0 auto 16px; border-radius: 50%; border: 4px solid rgba(128, 146, 180, .28); border-top-color: var(--color-primary, #3b82f6); animation: boot-spin .9s linear infinite; } @keyframes boot-spin { to { transform: rotate(1turn); } }
+:root[data-ui-channel="p3"] .boot-mark { border-color: rgba(27, 87, 255, .18); border-top-color: #1b57ff; border-right-color: #21e2ff; }
+:root[data-ui-channel="p4"] .boot-mark, :root[data-ui-channel="p5"] .boot-mark { border: 0; border-radius: 0; background: #1a1a1a; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation-duration: 1.4s; } :root.dark[data-ui-channel="p4"] .boot-mark { background: #ffd900; }
+:root[data-ui-channel="p5"] .boot-mark { background: #e60012; clip-path: polygon(50% 0, 62% 34%, 98% 35%, 69% 57%, 79% 92%, 50% 71%, 21% 92%, 31% 57%, 2% 35%, 38% 34%); animation-timing-function: steps(8); }

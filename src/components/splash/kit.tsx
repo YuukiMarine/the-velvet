@@ -78,3 +78,16 @@ export const Ink = ({ until, s, paint, className, style }: { /** 画到第几毫
   }, [until, s]);
   return <canvas ref={ref} aria-hidden className={`spl-full spl-a spl-clock ${className ?? ''}`} style={{ width: '100%', height: '100%', ...T(0, until), ...style }} />;
 };
+
+/** 不动的底图：画一次就停在那儿，要动就动整张（一张位图比几百个 DOM 便宜得多）。坐标系同 Ink */
+export const Still = ({ paint, className, style }: { paint: (ctx: CanvasRenderingContext2D, w: number, h: number) => void; className?: string; style?: CSSProperties }) => {
+  const ref = useRef<HTMLCanvasElement>(null), draw = useRef(paint);
+  useEffect(() => {
+    const c = ref.current, ctx = c?.getContext('2d');
+    if (!c || !ctx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), W = c.clientWidth, H = c.clientHeight, u = parseFloat(getComputedStyle(c).getPropertyValue('--u')) || 1;
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    ctx.setTransform(dpr * u, 0, 0, dpr * u, c.width / 2, c.height / 2); draw.current(ctx, W / u, H / u);
+  }, []);
+  return <canvas ref={ref} aria-hidden className={`spl-full ${className ?? ''}`} style={{ width: '100%', height: '100%', ...style }} />;
+};

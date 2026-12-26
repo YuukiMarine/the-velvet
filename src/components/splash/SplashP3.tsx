@@ -9,11 +9,11 @@ import { useMemo, type ReactNode } from 'react';
 import { emOf, wordEm } from '@/components/cheer/fit';
 import { useStage } from '@/components/title/useStage';
 import { daysToFullMoon, moonLitPath, moonMarkOf, moonPhaseOf } from '@/utils/moonPhase';
+import { MONTH, noon, WEEK } from './day';
 import { bigRows, latinLine, Sheet, Splash, T, type SplashProps } from './kit';
 import './splash-p3.css';
 
 const MS = 3300, FACE = '"Velvet Heavy SC", "Noto Sans SC Black", sans-serif';
-const WEEK = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'], MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /** 蓝带：斜率、过哪一点、多厚；白线的方向；日期隔多远、今天前后各多让出一点 */
 const LEAN = 0.268, HOME = [54, 8] as const, THICK = 124, UPWARD = [0.407, -0.914] as const, STEP = 76, ROOM = 36;
@@ -29,7 +29,6 @@ const Wide = ({ x, y, px, end, gap = 0, children, className }: { x: number; y: n
 /** 一颗月亮：暗的一面、亮的一面 */
 const Moon = ({ phase, r, dark, lit }: { phase: number; r: number; dark: string; lit: string }) => <><circle r={r} fill={dark} /><path d={moonLitPath(phase, r, 0)} fill={lit} /></>;
 
-const noon = (from: Date, add: number) => new Date(from.getFullYear(), from.getMonth(), from.getDate() + add, 12);
 /** 原作在那个位置写离满月还有几天；正好走到新月、弦月、满月的日子写字 */
 const limitOf = (d: Date) => ({ new: 'NEW', first: 'HALF', last: 'HALF', full: 'FULL' })[moonMarkOf(d.getFullYear(), d.getMonth(), d.getDate()) as 'new'] ?? String(daysToFullMoon(d));
 

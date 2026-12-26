@@ -500,6 +500,11 @@ export interface NotifSlot {
 /** 面具的样子：五项属性各有一张自己的，另外十三张哪一项都能戴（constants/masks.ts） */
 export type MaskId = AttributeId | 'raven' | 'flame' | 'moon' | 'horizon' | 'gauge' | 'skull' | 'petal' | 'checker' | 'rabbit' | 'melt' | 'wing' | 'fox' | 'harlequin';
 
+/** 打开 App 时放哪一套。前三个是开场动画；后三个是日期动画（P3R / P4R / P5R 每过一天放的那张画面） */
+export type SplashStyle = 'velvet' | 'p5' | 'p4' | 'p3' | 'day4' | 'day5';
+/** 开屏什么时候放：每次打开（默认）/ 每天第一次 / 不放 */
+export type SplashWhen = 'always' | 'daily' | 'never';
+
 export interface Settings {
   id?: string;
   attributeNames: AttributeNames;
@@ -859,7 +864,8 @@ export interface Settings {
    */
   summaryIncludeSpecial?: boolean;
   // 开屏动画
-  splashStyle?: 'velvet' | 'p5' | 'p3' | 'p4';
+  splashStyle?: SplashStyle;
+  splashWhen?: SplashWhen;
   splashSpeed?: 'fast' | 'normal' | 'slow';
   // 逆影战场
   battleEnabled?: boolean;

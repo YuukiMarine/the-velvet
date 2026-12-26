@@ -3,7 +3,6 @@ export interface PaletteBlock { at: string; dark: boolean; vars: Record<string, 
 export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
   p3: [
     { at: '', dark: false, vars: {
-      '--spl-out': '#f4f8ff',
       '--color-primary': '#3B82F6',
       '--color-primary-rgb': '59 130 246',
       '--color-secondary': '#60A5FA',
@@ -21,6 +20,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--ui-radius': '6px',
       '--ui-axis': '0deg',
       '--ui-skew-ui': '0deg',
+      '--spl-out': '#f4f8ff',
       '--fc-paint': 'var(--p3r-field, rgba(207, 234, 246, .5))',
       '--fc-ink': 'var(--p3r-ink, #0a1230)',
       '--fc-ph': 'var(--p3r-ph, #8fa8bd)',
@@ -2142,7 +2142,6 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
   ],
   p4: [
     { at: '', dark: false, vars: {
-      '--spl-out': '#ffd800',
       '--nav-rise': '18px',
       '--color-battle-rgb': '176 88 0',
       '--color-battle-bright-rgb': '249 161 27',
@@ -2169,6 +2168,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--color-primary': '#F59E0B',
       '--color-primary-rgb': '245 158 11',
       '--color-secondary': '#FBBF24',
+      '--spl-out': '#ffd800',
       '--at-knowledge': '#01d4cd',
       '--at-knowledge-d': '#009b94',
       '--at-knowledge-i': '#00877f',
@@ -2318,10 +2318,10 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--tv-rim2': '#7a4be0',
       '--tv-case': '#12062c',
       '--tv-face': '#2c1560',
-      '--spl-out': '#34206f',
       '--p4-iris': '#3d2688',
       '--p4-iris-lit': '#ffe600',
       '--p4-iris-film': 'rgba(255, 230, 0, .15)',
+      '--spl-out': '#34206f',
       '--p4-stage': '#241447',
       '--ui-surface': '#2f1c5c',
       '--ui-surface-ink': '#f3ecff',
@@ -4371,7 +4371,6 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
   ],
   p5: [
     { at: '', dark: false, vars: {
-      '--spl-out': '#0a0a0a',
       '--nav-rise': '16px',
       '--color-battle-rgb': '192 0 8',
       '--color-battle-bright-rgb': '212 0 16',
@@ -4390,6 +4389,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--color-primary': '#EF4444',
       '--color-primary-rgb': '239 68 68',
       '--color-secondary': '#F87171',
+      '--spl-out': '#0a0a0a',
       '--at-knowledge': '#35b6ff',
       '--at-knowledge-d': '#0f86cc',
       '--at-knowledge-i': '#0b6ba6',

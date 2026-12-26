@@ -66,6 +66,7 @@ const NavigatorWindow = lazy(() => import('@/components/navigator/NavigatorWindo
 import { primeCurrentTheme } from '@/utils/feedback';
 import { usesNewSettingsUi } from '@/utils/settingsUi';
 import { bootStage, bootDone, getBootInfo, ackBootFailures, collectBootDiagnostics } from '@/utils/bootGuard';
+import { splashDue } from '@/utils/splashWhen';
 import { initBgm, unlockBgm } from '@/utils/bgm';
 import { BackgroundAnimation } from '@/components/BackgroundAnimation';
 import { PWAUpdateToast } from '@/components/PWAUpdateToast';
@@ -91,6 +92,9 @@ import { bgAnimStyles } from '@/ui/bgAnim';
 import { awardTitleOf, skillNameOf } from '@/utils/builtinText';
 import { useCopyVersion } from '@/i18n/core';
 
+/** 这次启动放不放开屏：只问一次。「每天第一次」问的时候就把今天记下了，再问一遍会变成不放 */
+let dueNow: boolean | undefined;
+
 /**
  * 「加载中」页（第 12 轮）：初始化实测 0.03～0.14s，平时根本来不及看见；只有初始化比开屏动画还慢
  * （升级后第一次建表、安卓旧进程还占着数据库、数据特别多的机器）才轮到它。600ms 内完成就什么都不画——
@@ -114,11 +118,11 @@ function BootLoading() {
     } catch { setCopied(false); }
   };
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+    <div className="min-h-screen flex items-center justify-center boot-wait">
       {show && (
         <div className="text-center px-6">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">正在读取本地数据…</p>
+          <i aria-hidden className="boot-mark" />
+          <p>正在读取本地数据…</p>
           {stuck && (
             <div className="mt-5 text-xs text-gray-500 dark:text-gray-400 space-y-3" data-testid="boot-stuck">
               <p>等了 15 秒还没读完。多半是上次没关干净，本地数据库还被占着，重新加载一般就好。</p>
@@ -306,8 +310,11 @@ function App() {
   useEffect(() => {
     bootStage('splash');
     db.settings.get('default').then(s => {
+      // 设置里关掉了、或者选了「每天第一次」而今天已经放过：直接进门
+      const due = (dueNow ??= splashDue(s?.splashWhen));
       // 诊断里能看出卡在哪一套开屏（第 22 批）
-      bootStage(`splash:${s?.splashStyle ?? 'velvet'}`);
+      bootStage(`splash:${due ? s?.splashStyle ?? 'velvet' : 'off'}`);
+      if (!due) setShowSplash(false);
       if (s) setSplashPrefs({ splashStyle: s.splashStyle, splashSpeed: s.splashSpeed });
       else setSplashPrefs({});
     }).catch(() => { bootStage('splash:settings-failed'); setSplashPrefs({}); });

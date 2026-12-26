@@ -1,18 +1,20 @@
 /** 显示与动效：添加到桌面（在浏览器里开着时）、左侧栏（平板）、底部栏、背景动画、开屏动画、天气、背景图片。每张卡单独导出，旧版竖排按自己的顺序拼 */
 import { useRef, useState, useSyncExternalStore } from 'react';
 import type { ChangeEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '@/store';
 import { playSound } from '@/utils/feedback';
 import { downscaleDataUrl } from '@/utils/imageCrop';
 import { getLayoutModeVersion, setSidebarEnabled, sidebarEnabled, sidebarSettingVisible, subscribeLayoutMode } from '@/ui/layoutMode';
+import { SplashScreen } from '@/components/SplashScreen';
 import { WeatherSettings } from '@/components/settings/WeatherSettings';
 import { NavEditor } from '@/components/nav/NavEditor';
 import { useInstallEntry } from '@/components/install/useInstallEntry';
 import { SETTING_INFO } from '@/components/settings/settingInfo';
 import { copyTable, copyText } from '@/i18n/core';
 import { Btn, Card, LinkValue, Pick, PickGrid, Row, Segmented, Slide, Toggle } from '../kit';
-import { SplashPick, SPLASH_OPTIONS } from '../pickers';
+import { DAY_OPTIONS, SplashPick, SPLASH_OPTIONS, type SplashOpt } from '../pickers';
 
 const useSettings = () => useAppStore(useShallow((s) => ({ settings: s.settings, updateSettings: s.updateSettings })));
 const useSidebar = () => { useSyncExternalStore(subscribeLayoutMode, getLayoutModeVersion); return { shown: sidebarSettingVisible(), on: sidebarEnabled() }; };
@@ -70,17 +72,24 @@ export const BgAnimCard = ({ index }: { index?: number }) => {
 
 export const SplashCard = ({ index }: { index?: number }) => {
   const { settings, updateSettings } = useSettings();
+  const when = settings.splashWhen ?? 'always', style = settings.splashStyle ?? 'velvet', [trying, setTrying] = useState(false);
+  const picks = (list: SplashOpt[]) => list.map((x) => <SplashPick key={x.value} opt={x} on={style === x.value} onPick={() => { playSound(x.sound, 0.55); updateSettings({ splashStyle: x.value }); }} />);
   return (
     <Card title="开屏动画" index={index}>
-      <Row id="splashStyle">
-        <PickGrid cols={2} label="开屏动画">
-          {SPLASH_OPTIONS.map((x) => <SplashPick key={x.value} opt={x} on={(settings.splashStyle ?? 'velvet') === x.value} onPick={() => { playSound(x.sound, 0.55); updateSettings({ splashStyle: x.value }); }} />)}
-        </PickGrid>
+      <Row id="splashWhen" label="什么时候放" info={SETTING_INFO.splashWhen}>
+        <Segmented ariaLabel="什么时候放" size="sm" value={when} onChange={(v) => updateSettings({ splashWhen: v })}
+          options={[{ value: 'always', label: '每次打开' }, { value: 'daily', label: '每天第一次' }, { value: 'never', label: '不放' }]} />
       </Row>
-      <Row id="splashSpeed" label="速率">
-        <Segmented ariaLabel="开屏速率" size="sm" value={(settings.splashSpeed ?? 'normal') as 'fast' | 'normal' | 'slow'} onChange={(v) => updateSettings({ splashSpeed: v })}
-          options={[{ value: 'fast', label: '快' }, { value: 'normal', label: '正常' }, { value: 'slow', label: '慢' }]} />
-      </Row>
+      {when !== 'never' && <>
+        <Row id="splashStyle" label="开场动画"><PickGrid cols={3} label="开场动画">{picks(SPLASH_OPTIONS)}</PickGrid></Row>
+        <Row id="splashDay" label="日期动画"><PickGrid cols={3} label="日期动画">{picks(DAY_OPTIONS)}</PickGrid></Row>
+        <Row id="splashSpeed" label="速率">
+          <Segmented ariaLabel="开屏速率" size="sm" value={(settings.splashSpeed ?? 'normal') as 'fast' | 'normal' | 'slow'} onChange={(v) => updateSettings({ splashSpeed: v })}
+            options={[{ value: 'fast', label: '快' }, { value: 'normal', label: '正常' }, { value: 'slow', label: '慢' }]} />
+        </Row>
+        <Row label="放一遍看看" control={<Btn onClick={() => setTrying(true)}>试放</Btn>} />
+      </>}
+      {trying && createPortal(<SplashScreen isVisible onComplete={() => setTrying(false)} splashStyle={style} splashSpeed={settings.splashSpeed} />, document.body)}
     </Card>
   );
 };

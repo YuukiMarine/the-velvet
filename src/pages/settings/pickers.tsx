@@ -6,7 +6,7 @@ import type { MarkName } from '@/ui/Mark';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { P5AttrGlyph } from '@/components/p5r/kit';
 import { P4Flower } from '@/ui/p4Kit';
-import type { AttributeId } from '@/types';
+import type { AttributeId, SplashStyle } from '@/types';
 import { copyText } from '@/i18n/core';
 import { Input, Pick } from './kit';
 
@@ -25,14 +25,21 @@ export const ThemeSwatch = ({ label, color, on, onPick }: { label: string; color
   return <Pick on={on} onPick={onPick} label={label} hue={color} pic={flower ? undefined : 'hue'} art={flower ? <P4Flower size={40} color={color} split /> : undefined} />;
 };
 
-export interface SplashOpt { value: 'velvet' | 'p5' | 'p3' | 'p4'; label: string; sub: string; sound: string; icon: MarkName }
+export interface SplashOpt { value: SplashStyle; label: string; sub: string; sound: string; icon?: MarkName }
+/** 开场动画 */
 export const SPLASH_OPTIONS: SplashOpt[] = [
   { value: 'velvet', label: '靛蓝色房间', sub: 'The Velvet', sound: '/themea-switch.mp3', icon: 'butterfly' },
   { value: 'p5', label: '红黑剪报风', sub: 'Phantom Thief', sound: '/themec-switch.mp3', icon: 'mask' },
-  { value: 'p3', label: '深夜月光录', sub: 'Memento Mori', sound: '/themea-switch.mp3', icon: 'moon' },
   { value: 'p4', label: '黄色警戒线', sub: 'Midnight Channel', sound: '/themeb-switch.mp3', icon: 'tv' },
 ];
-export const SplashPick = ({ opt, on, onPick }: { opt: SplashOpt; on: boolean; onPick: () => void }) => <Pick on={on} onPick={onPick} label={copyText(opt.label)} sub={opt.sub} pic={opt.value} art={<Mark name={opt.icon} size={30} />} />;
+/** 日期动画：原作每过一天放的那张画面，日期、星期、月相都是真的今天 */
+export const DAY_OPTIONS: SplashOpt[] = [
+  { value: 'p3', label: '深夜月光录', sub: 'Memento Mori', sound: '/themea-switch.mp3' },
+  { value: 'day5', label: '红黑日历页', sub: 'Take Your Time', sound: '/themec-switch.mp3' },
+];
+/** 小图上那个数字：今天几号 */
+const DayPic = ({ of }: { of: SplashStyle }) => <span className="cg-day" data-of={of}>{new Date().getDate()}</span>;
+export const SplashPick = ({ opt, on, onPick }: { opt: SplashOpt; on: boolean; onPick: () => void }) => <Pick on={on} onPick={onPick} label={copyText(opt.label)} sub={opt.sub} pic={opt.value} art={opt.icon ? <Mark name={opt.icon} size={30} /> : <DayPic of={opt.value} />} />;
 
 /**
  * 中文输入法组词时 input 也会触发 change，直接写进设置会把拼音永久「吃进」去。

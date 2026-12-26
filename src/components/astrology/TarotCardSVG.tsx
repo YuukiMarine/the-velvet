@@ -4,8 +4,10 @@ import { TarotCardData, TarotOrientation, SUIT_META, cardNameOf } from '@/consta
 import type { MarkName } from '@/ui/Mark';
 import { tarotArtUrl } from '@/constants/tarotArt';
 import { useTarotArtSet } from '@/ui/useTarotArtSet';
-import { P4Face, P5Face, type TarotFaceProps } from './TarotFaces';
 import { P3Face } from './P3Face';
+import { P4Face } from './P4Face';
+import { P5Face } from './P5Face';
+import type { TarotFaceProps } from './TarotFaces';
 import { copyText } from '@/i18n/core';
 
 interface TarotCardSVGProps {

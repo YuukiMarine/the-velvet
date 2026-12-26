@@ -1,17 +1,19 @@
 /**
- * 开场动画的入口：设置里选哪套就放哪套（四套的样子各在 components/splash/）。
+ * 开场动画的入口：设置里选哪套就放哪套（各套的样子在 components/splash/）。
+ * 开场动画：velvet / p5 / p4；日期动画：p3（P3R 那张）/ day4 / day5。
  */
 import { useRef } from 'react';
+import { SplashDay5 } from '@/components/splash/SplashDay5';
 import { SplashP3 } from '@/components/splash/SplashP3';
 import { SplashP4 } from '@/components/splash/SplashP4';
 import { SplashP5 } from '@/components/splash/SplashP5';
 import { SplashVelvet } from '@/components/splash/SplashVelvet';
+import type { SplashStyle } from '@/types';
 
-type SplashStyle = 'velvet' | 'p5' | 'p3' | 'p4';
 type SplashSpeedOption = 'fast' | 'normal' | 'slow';
 
 const SPEED_MULT: Record<SplashSpeedOption, number> = { fast: 0.55, normal: 1, slow: 1.65 };
-const STYLES = { velvet: SplashVelvet, p3: SplashP3, p4: SplashP4, p5: SplashP5 };
+const STYLES: Partial<Record<SplashStyle, typeof SplashVelvet>> = { velvet: SplashVelvet, p3: SplashP3, p4: SplashP4, p5: SplashP5, day5: SplashDay5 };
 
 export interface SplashScreenProps {
   isVisible: boolean;

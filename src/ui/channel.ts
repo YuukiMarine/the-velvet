@@ -54,4 +54,17 @@ export const currentChannel = (): UIChannel =>
 export const syncDarkClass = (darkMode: boolean): void => {
   document.documentElement.classList.toggle('dark', darkMode && currentChannel() !== 'p5');
   pokePackForm();
+  noteSkin();
+};
+
+/**
+ * 把这次的皮肤记在本机，下次打开时 index.html 在第一帧之前就挂上：以前读完库才知道是哪套，
+ * 开屏关掉的人会先看到一下灰白、再跳成自己的颜色。键名和字段两处一致，改一处要改两处。
+ */
+let noted = '';
+const noteSkin = (): void => {
+  const d = document.documentElement, v = JSON.stringify({ t: d.getAttribute('data-theme') ?? '', c: d.getAttribute('data-ui-channel') ?? '', d: d.classList.contains('dark') });
+  if (v === noted) return;
+  noted = v;
+  try { localStorage.setItem('velvet:skin.v1', v); } catch { /* 存不下就还是老样子 */ }
 };

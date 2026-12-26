@@ -551,6 +551,12 @@ html, body {
      gesture 事件闸（iOS Safari 标签页），以及 MainActivity 的原生 WebView 设置。 */
   touch-action: pan-x pan-y;
 }
+/* App 第一帧的底色，按频道。开场动画收场的那一下、什么都还没画出来的那一会儿都用它 */
+:root { --spl-out: #f9fafb; } :root.dark { --spl-out: #111827; }
+:root[data-ui-channel="p3"] { --spl-out: #f4f8ff; } :root.dark[data-ui-channel="p3"] { --spl-out: #0f1d3a; }
+:root[data-ui-channel="p4"] { --spl-out: #ffd800; } :root.dark[data-ui-channel="p4"] { --spl-out: #34206f; }
+:root[data-ui-channel="p5"] { --spl-out: #0a0a0a; }
+#root:empty { position: fixed; inset: 0; background: var(--spl-out); }
 html.dark, html.dark body {
   background-color: rgba(var(--vt-gray-900, 17, 24, 39), 1);
 }

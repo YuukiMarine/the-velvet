@@ -15,7 +15,10 @@
 .cg-pic[data-pic="hue"] { aspect-ratio: 5 / 4; background: var(--hue); }
 .cg-pic[data-pic="velvet"] { background: radial-gradient(circle at 50% 118%, #4334ad 0 38%, transparent 38.500%), radial-gradient(circle at 50% 118%, #2f2388 0 58%, transparent 58.500%), radial-gradient(circle at 50% 118%, #1f1664 0 80%, transparent 80.500%), #120b3a; }
 .cg-pic[data-pic="p5"] { background: linear-gradient(107deg, #dc0012 56%, #ffffff 56.500% 60%, #000000 60.500%); }
-.cg-pic[data-pic="p3"] { background: radial-gradient(circle at 76% 30%, #d6ffd9 0 13%, transparent 14%), linear-gradient(#04211c, #0b5144 74%, #020b0a 74.500%); }
+.cg-pic[data-pic="p3"] { background: radial-gradient(circle at 77% 52%, #f4e216 0 11%, #ffffff 11.500% 14%, transparent 14.500%), linear-gradient(-66deg, transparent 49.500%, #ffffff 49.800% 50.800%, transparent 51.100%) 14px 0, linear-gradient(15deg, transparent 27%, #074a9d 27.500% 70%, transparent 70.500%), #191b27; }
+.cg-pic[data-pic="day5"] { background: linear-gradient(transparent 74%, #55535a 74.500% 82%, #1a191d 82.500%), repeating-radial-gradient(circle at 50% 190%, #e60012 0 8px, #0b0a0b 8px 16px); }
+.cg-day { font: 400 30px/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; color: #ffffff; transform: translateX(-14px); font-style: normal; }
+.cg-day[data-of="day5"] { font: 400 34px/1 "Velvet Red Slab", "Velvet Heavy SC", sans-serif; color: #0b0a0b; transform: rotate(-5deg); text-shadow: -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 2px 2px 0 #fff, 0 3px 0 #fff, 0 -3px 0 #fff, 3px 0 0 #fff, -3px 0 0 #fff; }
 .cg-pic[data-pic="p4"] { background: repeating-linear-gradient(118deg, #1a1a1a 0 9px, #ffd900 9px 18px) top / 100% 24% no-repeat, repeating-linear-gradient(118deg, #1a1a1a 0 9px, #ffd900 9px 18px) bottom / 100% 24% no-repeat, #ffd900; color: #1a1a1a; }
 .cg-pic:is([data-pic="aurora"], [data-pic="particles"], [data-pic="wave"], [data-pic="pulse"]) { background: #0a1038; } .cg-pic:is([data-pic="aurora"], [data-pic="particles"], [data-pic="wave"], [data-pic="pulse"])::before { inset: -40%; }
 .cg-pic[data-pic="aurora"]::before { background: radial-gradient(42% 46% at 36% 40%, #2ba7ff, transparent 72%), radial-gradient(38% 42% at 66% 62%, #7b5cff, transparent 72%); }

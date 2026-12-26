@@ -26,6 +26,9 @@ export const SECTIONS: Array<SectionMeta & { id: SettingsSectionId }> = [
   { id: 'play', title: '玩法扩展', glyph: 'play', desc: '记账、委托 AI 卡、关键词、战场' },
 ];
 
+/** 开屏关掉以后，挑哪套、多快这几行就收起来了 */
+const splashOn = () => useAppStore.getState().settings.splashWhen !== 'never';
+
 /** 设置中心的搜索：rowId 就是那一行的 id（data-setting-row），没有 id 的写它的 aria-label @copy */
 export const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string; label: string; keys: string; /** 只在这个条件成立时才出现在搜索里（平台专属的行） */ when?: () => boolean }> = [
   { sectionId: 'appearance', rowId: 'theme', label: '主题色', keys: '颜色 蓝 黄 红 粉 自定义 theme color' },
@@ -42,8 +45,10 @@ export const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string;
   { sectionId: 'display', rowId: 'sidebarLayout', label: '左侧栏布局', keys: 'iPad 平板 侧栏 布局' },
   { sectionId: 'display', rowId: 'bottomNav', label: '底部栏', keys: '底部栏 底栏 导航 自定义 入口 行动 任务 记录 羁绊 菜单 记账 统计 成就 占卜 战场 tab' },
   { sectionId: 'display', rowId: 'backgroundAnimation', label: '背景动画', keys: '极光 粒子 渐变波 脉冲 动画' },
-  { sectionId: 'display', rowId: 'splashStyle', label: '开屏动画', keys: '开屏 启动 过场 splash' },
-  { sectionId: 'display', rowId: 'splashSpeed', label: '开屏速率', keys: '快 慢 速率' },
+  { sectionId: 'display', rowId: 'splashWhen', label: '开屏什么时候放', keys: '开屏 启动 入场 动画 关闭 关掉 跳过 不放 每天 第一次 直接进入 splash' },
+  { sectionId: 'display', rowId: 'splashStyle', label: '开场动画', keys: '开屏 启动 过场 splash', when: splashOn },
+  { sectionId: 'display', rowId: 'splashDay', label: '日期动画', keys: '开屏 启动 日期 日历 月相 每天 splash', when: splashOn },
+  { sectionId: 'display', rowId: 'splashSpeed', label: '开屏速率', keys: '快 慢 速率', when: splashOn },
   { sectionId: 'display', rowId: 'weather', label: '天气', keys: '天气 和风 城市 月相' },
   { sectionId: 'display', rowId: 'backgroundImage', label: '背景图片', keys: '背景 图片 壁纸 透明度' },
   { sectionId: 'ai', rowId: 'aiService', label: 'AI 服务 · 连接', keys: 'key api 密钥 服务商 deepseek openai kimi 模型 自定义' },
@@ -104,7 +109,7 @@ const PROVIDER_LABEL: Record<string, string> = { openai: 'OpenAI', deepseek: 'De
 // @copy
 const THEME_LABEL: Record<string, string> = { blue: '蓝', yellow: '黄', red: '红', pink: '粉', custom: '自定义' };
 // @copy
-const SPLASH_LABEL: Record<string, string> = { velvet: '靛蓝色房间', p5: '红黑剪报', p3: '深夜月光', p4: '黄色警戒线' };
+const SPLASH_LABEL: Record<string, string> = { velvet: '靛蓝色房间', p5: '红黑剪报', p3: '深夜月光', p4: '黄色警戒线', day5: '红黑日历页' };
 
 /** 每个分区现在是什么状态，一行话：宫格每块下面、竖排收着的条子上都写它 @copy */
 export const useSummaries = (): Record<SettingsSectionId, { text: string; status?: 'ok' | 'warn' | 'off' }> => {
@@ -126,7 +131,7 @@ export const useSummaries = (): Record<SettingsSectionId, { text: string; status
     const keywordTotal = settings.keywordRules.reduce((n, r) => n + r.keywords.length, 0);
     return {
       appearance: { text: `${theme}${night} · ${sound}${settings.bgmEnabled ? ' · BGM 开' : ''}` },
-      display: { text: `背景动画 ${settings.backgroundImage ? '背景图' : anim ? `开 ${anim}` : '关'} · 开屏 ${SPLASH_LABEL[settings.splashStyle ?? 'velvet'] ?? '靛蓝色房间'}` },
+      display: { text: `背景动画 ${settings.backgroundImage ? '背景图' : anim ? `开 ${anim}` : '关'} · 开屏 ${settings.splashWhen === 'never' ? '关' : SPLASH_LABEL[settings.splashStyle ?? 'velvet'] ?? '靛蓝色房间'}` },
       ai: { text: hasKey ? `${provider} · 已配置${settings.summaryModel ? ` · ${settings.summaryModel}` : ''}` : `${provider} · 还没填 Key`, status: hasKey ? 'ok' : 'off' },
       summary: { text: `${summaryVoiceName(settings, presetName)} · 自动撰写${settings.summaryAutoWrite === false ? '关' : '开'}` },
       assistant: { text: `${presetName} · ${settings.navigatorMemoryIsolated ? '记忆按人格' : '记忆共享'} · 主动找你${settings.navigatorPushEnabled !== false ? '开' : '关'}` },
