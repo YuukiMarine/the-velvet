@@ -14,7 +14,7 @@
 .d5-dig { font: 400 122px/1 "Velvet Red Slab", "Velvet Heavy SC", sans-serif; letter-spacing: -.04em; }
 .d5-hit, .d5-pop { position: relative; } .d5-pop svg { display: block; width: 100%; }
 .d5-week { position: absolute; left: -50%; right: -50%; top: calc(var(--u) * 122); display: flex; justify-content: center; font-size: calc(var(--u) * 36); --rsm-fg: #fff; --rsm-back: #0b0a0b; transform: rotate(-4deg); }
-.d5-ym { position: absolute; left: calc(50% - var(--u) * 180); top: max(calc(50% - var(--u) * 372), calc(var(--u) * 12)); width: calc(var(--u) * 176); animation-name: d5-ym; animation-timing-function: cubic-bezier(.1, .9, .2, 1.15); } @keyframes d5-ym { from { transform: translateX(-140%); } to { transform: none; } }
+.d5-ym { position: absolute; left: calc(50% - var(--u) * 180); top: max(calc(50% - var(--u) * 372), calc(var(--u) * 44)); width: calc(var(--u) * 176); animation-name: d5-ym; animation-timing-function: cubic-bezier(.1, .9, .2, 1.15); } @keyframes d5-ym { from { transform: translateX(-140%); } to { transform: none; } }
 .d5-gone { position: absolute; inset: 0; animation-name: d5-gone; animation-timing-function: cubic-bezier(.6, 0, .9, .4); } @keyframes d5-gone { to { transform: translateX(-60%); } }
 .d5-year { font: 400 43px/1 "Velvet Red Narrow", "Velvet Heavy SC", sans-serif; } .d5-mon text { font: 400 52px/1 "Velvet Red Slab", "Velvet Heavy SC", sans-serif; } .d5-none { display: none; }
 /* 刀：从右上打着转飞下来，扎进去以后抖两下。刀尖是转轴 */
