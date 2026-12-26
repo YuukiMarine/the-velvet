@@ -1,0 +1,20 @@
+/* 四套开场动画共用（kit.tsx）。--s = 快慢档，--u = 稿子一像素；--spl-out = 收场那一下的颜色，和 App 第一帧的底色接上 */
+:root { --spl-out: #f9fafb; } :root.dark { --spl-out: #111827; }
+:root[data-ui-channel="p3"] { --spl-out: #f4f8ff; } :root.dark[data-ui-channel="p3"] { --spl-out: #0f1d3a; }
+:root[data-ui-channel="p4"] { --spl-out: #ffd800; } :root.dark[data-ui-channel="p4"] { --spl-out: #34206f; }
+:root[data-ui-channel="p5"] { --spl-out: #0a0a0a; }
+.spl { user-select: none; -webkit-user-select: none; contain: strict; background: #000; }
+/* 只要写了 --at / --for 的都用这一个类，动画名各自另写 */
+.spl-a { animation-duration: calc(var(--for, 200) * var(--s, 1) * 1ms); animation-delay: calc(var(--at, 0) * var(--s, 1) * 1ms); animation-timing-function: var(--by, cubic-bezier(.2, .8, .3, 1)); animation-fill-mode: both; }
+.spl-full { position: absolute; inset: 0; }
+.spl-sheet { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 390); height: calc(var(--u) * 844); margin: calc(var(--u) * -422) 0 0 calc(var(--u) * -195); display: block; }
+/* 一下子出现 / 一下子不见（原作切镜头都是硬切） */
+.spl-on { animation-name: spl-on; --for: 1; } @keyframes spl-on { from { opacity: 0; } to { opacity: 1; } }
+.spl-off { animation-name: spl-off; --for: 1; } @keyframes spl-off { from { opacity: 1; } to { opacity: 0; } }
+/* 只露一小会儿：--for 毫秒里亮着，前后都不在 */
+.spl-blink { opacity: 0; animation-name: spl-blink; animation-timing-function: linear; animation-fill-mode: none; } @keyframes spl-blink { from, to { opacity: 1; } }
+.spl-fade { animation-name: spl-on; }
+.spl-clock { animation-name: spl-clock; animation-timing-function: linear; } @keyframes spl-clock { from, to { visibility: visible; } }
+/* 减配：别的都不要，名字一下子亮出来 */
+.spl[data-lite] [data-show] { display: none; }
+.spl[data-lite] .spl-a { animation-delay: 0s !important; animation-duration: .32s !important; }

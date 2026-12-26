@@ -3,6 +3,7 @@ export interface PaletteBlock { at: string; dark: boolean; vars: Record<string, 
 export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
   p3: [
     { at: '', dark: false, vars: {
+      '--spl-out': '#f4f8ff',
       '--color-primary': '#3B82F6',
       '--color-primary-rgb': '59 130 246',
       '--color-secondary': '#60A5FA',
@@ -184,6 +185,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--sea-bit-1': '#0b8f6d',
       '--sea-bit-2': '#e8ff6a',
       '--sea-bit-3': '#021018',
+      '--spl-out': '#0f1d3a',
       '--p3-title': 'var(--p3r-ink)',
       '--p3r-bg': '#081226',
       '--p3r-panel': '#10203f',
@@ -2140,6 +2142,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
   ],
   p4: [
     { at: '', dark: false, vars: {
+      '--spl-out': '#ffd800',
       '--nav-rise': '18px',
       '--color-battle-rgb': '176 88 0',
       '--color-battle-bright-rgb': '249 161 27',
@@ -2315,6 +2318,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--tv-rim2': '#7a4be0',
       '--tv-case': '#12062c',
       '--tv-face': '#2c1560',
+      '--spl-out': '#34206f',
       '--p4-iris': '#3d2688',
       '--p4-iris-lit': '#ffe600',
       '--p4-iris-film': 'rgba(255, 230, 0, .15)',
@@ -4367,6 +4371,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
   ],
   p5: [
     { at: '', dark: false, vars: {
+      '--spl-out': '#0a0a0a',
       '--nav-rise': '16px',
       '--color-battle-rgb': '192 0 8',
       '--color-battle-bright-rgb': '212 0 16',

@@ -702,12 +702,6 @@ html[data-ios-standalone="true"]:not([data-android-edge="1"]) {
  * 请在该组件自己加 `padding-top: env(safe-area-inset-top)`，而不是全局加在 body。
  */
 
-@keyframes splashRipple {
-  0%   { transform: scale(0);  opacity: 0.5; }
-  60%  { transform: scale(18); opacity: 0.15; }
-  100% { transform: scale(24); opacity: 0; }
-}
-
 /* P3R 菜单选项高亮：深蓝从左揭入（CSS animation，不依赖 rAF；结束后无 clip-path 全显） */
 @keyframes p3MenuReveal {
   from { clip-path: inset(0 100% 0 0); }

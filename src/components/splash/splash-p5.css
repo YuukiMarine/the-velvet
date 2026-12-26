@@ -1,0 +1,25 @@
+/* 红黑剪报风（SplashP5.tsx）。原作一格停两帧，弹出来的东西都不补间 */
+.s5-ink { background: radial-gradient(circle, #2b2a2f 22%, transparent 24%) 0 0 / 7px 7px, #0d0c0e; }
+.s5-red { background: radial-gradient(circle, #a10018 24%, transparent 26%) 0 0 / 9px 9px, #cf0021; }
+.s5-card { background: radial-gradient(120% 74% at 50% 46%, #ee0a24 0%, #d80019 52%, #8e0010 100%); }
+.s5-pop { animation-name: s5-pop; animation-timing-function: step-end; } @keyframes s5-pop { 0% { transform: scale(.4) rotate(-14deg); opacity: 0; } 1% { opacity: 1; } 45% { transform: scale(1.12) rotate(4deg); } 100% { transform: none; opacity: 1; } }
+.s5-throw { animation-name: s5-throw; animation-timing-function: step-end; }
+@keyframes s5-throw { 0% { opacity: 0; transform: scale(.7) rotate(5deg); } 1% { opacity: 1; } 22% { transform: scale(.94) rotate(-3deg); } 44% { transform: scale(1.02); } 66% { transform: scale(1.1) rotate(2deg); } 100% { opacity: 1; transform: scale(1.22) rotate(-1deg); } }
+.s5-slam { animation-name: s5-slam; animation-timing-function: cubic-bezier(.7, 0, 1, .5); } @keyframes s5-slam { to { transform: scale(12) rotate(9deg); } }
+.s5-drift { animation-name: s5-drift; animation-timing-function: linear; } @keyframes s5-drift { from { transform: scale(1.1) rotate(-1.500deg); } to { transform: none; } }
+.s5-rush { animation-name: s5-rush; animation-timing-function: cubic-bezier(.2, .6, .4, 1); } @keyframes s5-rush { 0% { transform: scale(.5); opacity: 0; } 1% { opacity: 1; } 60% { opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
+.s5-slab { animation-name: s5-slab; animation-timing-function: cubic-bezier(.1, .9, .2, 1.12); } @keyframes s5-slab { from { transform: translate(-1100px, 440px); } to { transform: none; } }
+.s5-name { position: absolute; left: 50%; width: calc(var(--u) * 390); top: 50%; display: flex; flex-direction: column; align-items: center; margin: calc(var(--u) * -128) 0 0 calc(var(--u) * -195); transform: rotate(-8deg); animation-name: s5-hold; animation-timing-function: linear; }
+@keyframes s5-hold { 0% { transform: rotate(-8deg) scale(1.13); } 3% { transform: rotate(-8.600deg) scale(.985); } 6% { transform: rotate(-8deg) scale(1); } 100% { transform: rotate(-8deg) scale(1.045); } }
+.s5-row { display: flex; align-items: center; line-height: 1; } .s5-row + .s5-row { margin-top: calc(var(--u) * -4); }
+.s5-tile { position: relative; display: grid; place-items: center; width: 1.060em; height: 1.160em; margin: 0 -.02em; font-weight: 900; animation-name: s5-tile; animation-timing-function: step-end; }
+.s5-tile[data-slim] { width: .8em; } .s5-tile > i { position: absolute; inset: 0; } .s5-tile > i.in { inset: .045em; } .s5-tile > u { position: relative; font-size: .86em; line-height: 1; text-decoration: none; }
+.s5-tile[data-face="sans"] { font-family: "Velvet Heavy SC", "Noto Sans SC Black", sans-serif; } .s5-tile[data-face="serif"] { font-family: "Velvet Heavy Serif SC", "Noto Serif SC", serif; }
+@keyframes s5-tile { 0% { transform: rotate(calc(var(--r) * -2)) scale(1.7); opacity: 0; } 1% { opacity: 1; } 34% { transform: rotate(calc(var(--r) * 1.6)) scale(.9); } 67% { transform: rotate(var(--r)) scale(calc(var(--k) * 1.050)); } 100% { transform: rotate(var(--r)) scale(var(--k)); opacity: 1; } }
+/* 砸下来那一格印刷错版：青往左、红往右 */
+.s5-off { position: absolute; inset: 0; animation-name: s5-off; animation-timing-function: step-end; animation-fill-mode: none; } @keyframes s5-off { 0% { filter: drop-shadow(calc(var(--u) * -5) 0 0 #00e5ff) drop-shadow(calc(var(--u) * 5) 0 0 #ff3b57); } 100% { filter: none; } }
+.s5-latin { align-self: flex-end; margin: calc(var(--u) * 6) calc(var(--u) * 40) 0 0; padding: calc(var(--u) * 3) calc(var(--u) * 12); background: #fff; color: #0b0a0b; box-shadow: calc(var(--u) * 4) calc(var(--u) * 4) 0 #0b0a0b; animation-name: s5-latin; animation-timing-function: cubic-bezier(.1, .9, .2, 1.2); transform-origin: 0 50%; }
+.s5-latin > em { display: block; font: 400 21px/1.1 "Velvet Red Fat", "Velvet Heavy SC", sans-serif; white-space: nowrap; } @keyframes s5-latin { from { transform: skewX(-12deg) scaleX(0); } to { transform: skewX(-12deg); } }
+.s5-glint { animation-name: s5-glint; animation-timing-function: ease-in-out; } @keyframes s5-glint { 0% { transform: scale(0) rotate(-40deg); } 22% { transform: scale(1.16); } 40% { transform: scale(.86); } 64% { transform: scale(1.06); } 100% { transform: scale(.94) rotate(4deg); } }
+.s5-close { fill: var(--spl-out); animation-name: s5-close; animation-timing-function: cubic-bezier(.6, 0, .9, .5); } @keyframes s5-close { from { transform: scale(0) rotate(-30deg); } to { transform: scale(17) rotate(10deg); } }
+.spl[data-lite] .s5-close { display: none; }

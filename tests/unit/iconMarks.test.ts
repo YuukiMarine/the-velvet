@@ -16,7 +16,7 @@ const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => { const 
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
 
 /** 确实要写表情的几处：开屏滚动字幕（用户的设计）、宣告卡可选的图标（存进数据里的值）、表情 → 图形的对照表 */
-const FREE = ['components/SplashScreen.tsx', 'components/callingCard/CallingCardEditor.tsx', 'ui/Mark.tsx'];
+const FREE = ['components/splash/SplashP4.tsx', 'components/callingCard/CallingCardEditor.tsx', 'ui/Mark.tsx'];
 
 describe('图标是画出来的', () => {
   it('组件里没有拿表情当图标', () => {
