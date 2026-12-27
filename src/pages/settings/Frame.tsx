@@ -3,16 +3,17 @@ import type { ReactNode } from 'react';
 import { useAppStore } from '@/store';
 import { BackButton } from '@/components/BackButton';
 import { PageTitle } from '@/components/PageTitle';
-import { GhostWords, P3PageHeader, P3RPage } from '@/components/p3r/kit';
+import { GhostWords, P3PageHeader, P3RPage, SeaWord } from '@/components/p3r/kit';
 import { P5Collage, P5R, P5RPage, P5Rough, P5Star, P5_TITLE_FONT } from '@/components/p5r/kit';
 import { P4ArcRings, P4SkyFan, P4Sparkle, P4_HEADER_BLEED } from '@/ui/p4Kit';
-import { useShellChannel } from '@/ui/useUiChannel';
+import { useClassic, useShellChannel } from '@/ui/useUiChannel';
 import { SettingsBoard } from './kit';
 import { copyText } from '@/i18n/core';
 
 const Title = () => {
-  const channel = useShellChannel(), setCurrentPage = useAppStore((s) => s.setCurrentPage), word = copyText('SETTINGS');
+  const channel = useShellChannel(), classic = useClassic(), setCurrentPage = useAppStore((s) => s.setCurrentPage), word = copyText('SETTINGS');
   const back = () => setCurrentPage('menu');
+  if (channel === 'p3' && !classic) return <><SeaWord word="CONFIG" /><P3PageHeader ticks title="设置" onBack={back} className="relative mb-4" /></>;
   if (channel === 'p3') {
     return (
       <div className="relative mb-5">

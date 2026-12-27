@@ -20,12 +20,13 @@ export function DeadlineTag({ todo, done = false }: { todo: Todo; done?: boolean
   const st = deadlineStatus(todo.deadline, toLocalDateKey(), todo.deadlineTime);
   if (!st) return null;
   const { text, tone } = st;
-  const base = 'inline-flex shrink-0 items-center whitespace-nowrap text-[10px] font-black leading-none tabular-nums';
+  const base = 'inline-flex shrink-0 items-center whitespace-nowrap text-[11px] font-black leading-none tabular-nums';
   const label = `截止日 ${todo.deadline}${todo.deadlineTime ? ` ${todo.deadlineTime}` : ''}，${text}`;
 
   if (channel === 'p3') {
-    const bg = hot(tone) ? P3R.magenta : tone === 'soon' ? P3R.blue : `var(--tag-plain, ${P3R.cyanFaint})`;
-    const fg = tone === 'plain' ? `var(--tag-plain-on, ${P3R.blueDeep})` : '#fff';
+    // 小字压在洋红上要够深才读得清；三天内那档的底是亮蓝（夜里浅绿），字用压在强调色上的那支
+    const bg = hot(tone) ? 'var(--p3r-hot, #d81e63)' : tone === 'soon' ? P3R.blue : `var(--tag-plain, ${P3R.cyanFaint})`;
+    const fg = tone === 'plain' ? `var(--tag-plain-on, ${P3R.blueDeep})` : tone === 'soon' ? P3R.on : '#fff';
     return <span aria-label={label} className={`${base} px-2 py-[3px]`} style={{ background: bg, color: fg, clipPath: slantClip(4) }}>{text}</span>;
   }
   if (channel === 'p4') {

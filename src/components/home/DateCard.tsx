@@ -1,6 +1,6 @@
 /**
  * 首页的日期牌：日期、星期、这会儿算哪一段、天上是什么。三个频道照三作右上角那块重画：
- *   蓝 —— 一片海浪从右边漫过来，WEEKDAY / WEEKEND 泡在水里；月亮边上数着离满月的天数。影时间里整块变绿
+ *   蓝 —— 屏幕右上角一块小牌：一笔蓝压着半截 WEEKDAY / WEEKEND，日期、星期、时段，右边一轮月亮，底下数着离满月的天数。影时间里整块变绿
  *   黄 —— 胶囊从屏幕右边伸进来，底下一片四分之一圆托着时段，圆盘里是天气
  *   红 —— 月、日、星期是三块叠着贴的剪字，天气画在后面那张白纸上，时段另贴一条
  * 圆盘（月亮 / 天气那块）整块可以点，月相 ⇄ 天气，记在设置里。天气没配好也照样切过去说「去设置天气」，
@@ -70,12 +70,6 @@ const useSky = (key: string): Sky => {
   return { ...base, weather: true, strong: true, head: text, num: `${temp}°`, name: feelsLike == null ? '' : t('home.weather.feels', { n: feelsLike }), pct: `${temp}°`, label: t('home.weather', { text: `${text} ${temp}°` }) };
 };
 
-/** 蓝频道的天气词：一条深色小签，长的（强雷阵雨伴冰雹）折两行 */
-const SkyTag = ({ text }: { text: string }) => {
-  const at = twoLines(text, { width: 52, size: 15, min: 12.500, two: 12.500 }), rows = at?.rows ?? [text], px = at?.px ?? fitPx(text, 52, 12);
-  return <small data-tag="" style={{ fontSize: `calc(var(--u) * ${px})` }}>{rows.map((r) => <span key={r}>{r}</span>)}</small>;
-};
-
 /** 圆盘里的东西：月亮或天气。颜色由外面的 CSS 给 */
 const Orb = ({ sky, size, two = false }: { sky: Sky; size: number; /** 黄频道：图形沿对角线分两种深浅 */ two?: boolean }) => {
   const art = (cls: string) => (
@@ -88,52 +82,25 @@ const Orb = ({ sky, size, two = false }: { sky: Sky; size: number; /** 黄频道
   return <span key={sky.weather ? 'w' : 'm'} className="dt-orb" data-moon={!sky.weather || undefined} style={{ '--sz': size } as CSSProperties} aria-hidden>{art('dt-art')}{two && art('dt-art dt-art2')}</span>;
 };
 
-// ── 蓝：海浪 ────────────────────────────────────────────────────────────────
+// ── 蓝：右上角那块小牌 ──────────────────────────────────────────────────────
 
-const TILE = 390, TALL = 118;
-type Sine = [amp: number, k: number, ph: number];
-/** 一张能左右接起来的浪：y 是水位，后面每组是［起伏、一屏几个浪头、错开多少］；foot 给出来就是下沿也起伏，不给就一直灌到底 */
-const wave = (y: number, sines: Sine[], foot?: [y: number, sines: Sine[]]) => {
-  const line = (base: number, list: Sine[]) => Array.from({ length: 79 }, (_, i) => `${i * 10} ${(base + list.reduce((n, [a, k, p]) => n + a * Math.sin((i / 39) * Math.PI * 2 * k + p), 0)).toFixed(1)}`);
-  return `M${line(y, sines).join('L')}L${foot ? line(foot[0], foot[1]).reverse().join('L') : `780 ${TALL}L0 ${TALL}`}Z`;
-};
-const W_BACK = wave(25, [[6, 1, 0.6], [2.5, 2, 2]], [84, [[3, 1, 2]]]), W_MID = wave(35, [[6, 1, 3.4], [2, 3, 1]], [90, [[3, 1, 4]]]), W_LOW = wave(68, [[3.5, 2, 1.2], [2, 1, 4]], [92, [[3, 1, 1], [2, 2, 3]]]), W_FOOT = wave(60, [[2, 1, 0]], [106, [[5, 1, 3.6], [2.5, 2, 1]]]);
-/** 中间那张浪的形状，给泡在水里的字当蒙版 */
-const WATER = { '--dt-water': `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${TILE} ${TALL}" preserveAspectRatio="none"><path d="${W_MID}"/></svg>`)}")` } as CSSProperties;
-const Wave = ({ d, cls }: { d: string; cls: string }) => (
-  <svg className={`dt3-w ${cls}`} viewBox={`0 0 ${TILE * 2} ${TALL}`} preserveAspectRatio="none"><path d={d} /></svg>
+const P3 = ({ f, sky }: { f: Face; sky: Sky }) => (
+  <>
+    {/* 一笔蓝，后面压着半截 WEEKDAY：和原作一样是一整块贴在屏幕右上角的小牌，不是一条横幅 */}
+    <svg aria-hidden className="dt3-bed" viewBox="0 0 190 58" preserveAspectRatio="none">
+      <text x="34" y="0" textLength="156" lengthAdjust="spacingAndGlyphs" transform="translate(0 29) scale(1 1.1)">{f.word}</text>
+      <path d="M22 25 190 19V48L6 53Z" className="dt3-b1" /><path d="M58 47 190 41V50L40 57Z" className="dt3-b2" />
+    </svg>
+    <span className="dt3-main">
+      <span className="dt3-line"><b className="dt3-date">{f.month}<i>/</i>{f.day}</b><span className="dt3-wk"><i>{f.wk}</i></span></span>
+      <span className="dt3-sub"><SeasonStampBadge dateKey={f.key} align="right" pop="below" /><b>{f.slot}</b></span>
+    </span>
+    <button type="button" className="dt3-sky" onClick={sky.toggle} aria-label={sky.label}>
+      <span className="dt3-moon"><Orb sky={sky} size={sky.weather ? 25 : 27} /></span>
+      <small>{sky.weather ? `${sky.head || sky.name}${sky.num ? ` ${sky.num}` : ''}` : sky.num ? `${sky.head} ${sky.num}` : sky.head}</small>
+    </button>
+  </>
 );
-
-const P3 = ({ f, sky }: { f: Face; sky: Sky }) => {
-  const word = <svg viewBox={`0 0 ${TILE} ${TALL}`}><text x="30" y="0" textLength="356" lengthAdjust="spacingAndGlyphs" transform="translate(0 69) scale(1 1.12)">{f.word}</text></svg>;
-  return (
-    <>
-      <span aria-hidden className="dt3-sea">
-        <Wave d={W_BACK} cls="dt3-w0" />
-        <Wave d={W_FOOT} cls="dt3-w3" />
-        <span className="dt3-word">{word}</span>
-        <Wave d={W_MID} cls="dt3-w1" />
-        {/* 泡在水里的那半截字：外层带着浪形的蒙版走，里层原地往回走，字不动、水位线在字上动 */}
-        <span className="dt3-lit" style={WATER}><i>{word}</i></span>
-        <Wave d={W_LOW} cls="dt3-w2" />
-      </span>
-      <span className="dt3-line">
-        <b className="dt3-date">{f.month}<i>/</i>{f.day}</b>
-        <span className="dt3-wk"><i>{f.wk}</i></span>
-      </span>
-      <span className="dt3-sub"><SeasonStampBadge dateKey={f.key} align="left" pop="above" /><b>{f.slot}</b></span>
-      <button type="button" className="dt3-sky" onClick={sky.toggle} aria-label={sky.label}>
-        <span className="dt3-num" data-strong={sky.strong || undefined}>
-          {sky.head && !sky.weather && <small>{sky.head}</small>}
-          {sky.head && sky.weather && <SkyTag text={sky.head} />}
-          {sky.num && <b>{sky.num}</b>}
-        </span>
-        <span className="dt3-moon"><Orb sky={sky} size={sky.weather ? 30 : 48} /></span>
-        {sky.name && <span className="dt3-name">{sky.name}</span>}
-      </button>
-    </>
-  );
-};
 
 // ── 黄：胶囊 ────────────────────────────────────────────────────────────────
 

@@ -320,14 +320,14 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
   const declaring = stage === 'intro' || stage === 'choice' || stage === 'text';
 
   /** 四套皮共用：整屏一页（宣言 / 揭示）+ 盖在上面的问答抽屉 + 觉醒动画。画面由 page 各画各的 */
-  const shell = (root: { className?: string; style: CSSProperties; onClick?: MouseEventHandler }, page: ReactNode) => (
+  const shell = (root: { className?: string; form?: string; style: CSSProperties; onClick?: MouseEventHandler }, page: ReactNode) => (
     <>
       <AwakeningOverlay ref={awakeningRef} isOpen={isOpen && stage === 'generating'} />
       <ModalPortal>
         <AnimatePresence>
           {isOpen && (
             <motion.div
-              ref={ref} role="dialog" aria-modal="true" aria-label="觉醒协议"
+              ref={ref} role="dialog" aria-modal="true" aria-label="觉醒协议" data-form={root.form}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -406,8 +406,8 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
   // （蓝带压「汝即是吾…」+ 青「吾」+ 点列 + 洋红角）+ 五步三角进度 + 蓝大 CTA；
   // 揭示页稿上未画，按同语言换装（白斜卡 + 深蓝墨字 + SlantButton）。
   if (p3) {
-    // 底色走 --p3nav-root（夜间深蓝 / 粉皮换粉）：以前写死浅蓝，夜间「觉醒协议」等大字翻浅色 = 白底白字（第 19 批）
-    return shell({ style: { background: 'var(--p3nav-root, linear-gradient(160deg, #f2f9fd 0%, #e2f0f9 55%, #cfe9f6 100%))' } }, (
+    // 整页和别的页一样沉在深海里；宣言牌还是白的（原作的白条），上面的字用深的
+    return shell({ className: 'sea-bed p3-sea dark overflow-y-auto overscroll-contain', form: 'p3', style: {} }, (
       <>
         {/* 幽灵字：05 巨数字 + AWAKEN */}
         <div aria-hidden className="pointer-events-none absolute -left-3 -top-6 select-none font-black italic leading-none" style={{ fontFamily: 'Arial, sans-serif', fontSize: '9.5rem', color: 'rgba(var(--p3r-blue-rgb,27,87,255),0.10)' }}>05</div>
@@ -439,12 +439,12 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
             <div className="mt-8">
               {/* 宣言白斜面板 + 蓝带第二行 */}
               <div className="relative">
-                <div className="relative bg-white px-6 pb-11 pt-9" style={{ clipPath: 'polygon(7% 0, 100% 3%, 93% 100%, 0 97%)', boxShadow: '0 18px 44px rgba(38,96,140,0.16)' }}>
+                <div className="relative px-6 pb-11 pt-9" style={{ background: 'var(--sea-paper, #ffffff)', clipPath: 'polygon(7% 0, 100% 3%, 93% 100%, 0 97%)', boxShadow: '0 18px 44px rgba(38,96,140,0.16)' }}>
                   <span aria-hidden className="absolute left-5 top-4 flex gap-1">
                     <span className="h-[12px] w-[10px]" style={{ background: P3R.cyan, clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
                     <span className="h-[12px] w-[10px]" style={{ background: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.5)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />
                   </span>
-                  <div className="whitespace-nowrap text-center font-black leading-none" style={{ fontSize: 'min(44px, 10.5vw)', color: P3R.ink, fontFamily: '"Noto Sans SC Black", "Velvet Sans SC", sans-serif' }}>吾即是汝，</div>
+                  <div className="whitespace-nowrap text-center font-black leading-none" style={{ fontSize: 'min(44px, 10.5vw)', color: 'var(--sea-paper-ink, #0a1230)', fontFamily: '"Noto Sans SC Black", "Velvet Sans SC", sans-serif' }}>吾即是汝，</div>
                 </div>
                 <div className="relative z-10 -mt-7 px-6 py-4" style={{ background: 'var(--p3r-solid)', clipPath: 'polygon(22px 0, 100% 0, calc(100% - 22px) 100%, 0 100%)', boxShadow: '0 14px 32px rgba(var(--p3r-blue-rgb,27,87,255),0.35)' }}>
                   <span className="whitespace-nowrap font-black leading-none text-white" style={{ fontSize: 'min(38px, 9.2vw)', fontFamily: '"Noto Sans SC Black", "Velvet Sans SC", sans-serif' }}>

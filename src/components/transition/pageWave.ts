@@ -66,7 +66,7 @@ export interface WaveInk { a: string; b: string; c: string; d: string; e: string
 /** 当前皮的颜料。蓝 / 粉 / 夜间写在 sea.css，自定义跟主题色 */
 export const waveInk = (skin: WaveSkin, el: Element = document.documentElement): WaveInk => {
   const css = getComputedStyle(el), v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
-  if (skin === 'p3') return { a: v('--sea-foam', '#b8fbff'), b: v('--sea-0', '#21e2ff'), c: v('--sea-1', '#0fa3f2'), d: v('--sea-3', '#0834c4'), e: v('--sea-core', '#ffffff'), f: v('--sea-3', '#0834c4') };
+  if (skin === 'p3') return { a: v('--sea-foam', '#b8fbff'), b: v('--sea-0', '#21e2ff'), c: v('--sea-1', '#0fa3f2'), d: v('--sea-3', '#0834c4'), e: v('--sea-core', '#ffffff'), f: v('--sea-bed-mid', '#0a2cb6') };
   if (skin === 'p4') return { a: v('--p4-iris', '#fff200'), b: v('--p4-iris-lit', '#ffff3c'), c: '#e60000', d: v('--p4-iris-film', 'rgba(205, 212, 0, .34)'), e: '#ffffff', f: v('--p4-iris', '#fff200') };
   if (skin === 'p5') return { a: '#fbfaf6', b: '#e6002d', c: '#0b0a0b', d: '#17161a', e: '#ffffff', f: '#0b0a0b' };
   const main = v('--color-primary', '#6366f1'), stage = document.querySelector('[data-app-stage]'), bed = stage ? getComputedStyle(stage).backgroundColor : '';

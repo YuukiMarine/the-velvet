@@ -558,13 +558,17 @@ html, body {
 }
 /* App 第一帧的底色，按频道。开场动画收场的那一下、什么都还没画出来的那一会儿都用它 */
 :root { --spl-out: #f9fafb; } :root.dark { --spl-out: #111827; }
-:root:is([data-ui-channel="p3"], [data-classic]) { --spl-out: #f4f8ff; } :root.dark:is([data-ui-channel="p3"], [data-classic]) { --spl-out: #0f1d3a; }
+:root[data-classic] { --spl-out: #f4f8ff; } :root.dark[data-classic] { --spl-out: #0f1d3a; }
+/* 蓝频道是深海：和 p3r/sea.css 的 --sea-bed-mid 同一支，进首页时颜色接得上，不会先闪一下白 */
+:root[data-ui-channel="p3"] { --spl-out: #0a2cb6; } :root[data-ui-channel="p3"][data-theme="pink"] { --spl-out: #a50f5a; }
+:root.dark[data-ui-channel="p3"] { --spl-out: #053430; } :root.dark[data-ui-channel="p3"][data-theme="pink"] { --spl-out: #3d0a2a; }
 :root[data-ui-channel="p4"] { --spl-out: #ffd800; } :root.dark[data-ui-channel="p4"] { --spl-out: #34206f; }
 :root[data-ui-channel="p5"] { --spl-out: #0a0a0a; }
 #root:empty { position: fixed; inset: 0; background: var(--spl-out); }
 html.dark, html.dark body {
   background-color: rgba(var(--vt-gray-900, 17, 24, 39), 1);
 }
+html[data-ui-channel="p3"], html[data-ui-channel="p3"] body { background-color: var(--spl-out); }
 
 body {
   margin: 0;

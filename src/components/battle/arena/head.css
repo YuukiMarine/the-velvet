@@ -12,6 +12,10 @@ html.dark .ah-s4 { background: radial-gradient(circle at 50% 8%, #33206a 0%, #1a
 /* 蓝：白斜片，亮的那片蓝底、右下一角洋红 */
 .ah3 .ah-row { align-items: flex-end; } .ah3 .ah-now { margin-bottom: 8px; background: var(--p3r-solid, #1b57ff); color: #fff; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); } .ah3 .ah-now > i { border: 5px solid transparent; border-top: 7px solid currentColor; border-bottom: 0; }
 .ah3 .ah-tabs > button { background: var(--p3r-panel, #ffffff); color: var(--p3r-ink, #0a1230); font-size: 16px; font-weight: 900; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); } .ah3 .ah-tabs > button + button { margin-left: -7px; } .ah3 .ah-tabs > button[aria-selected="true"] { z-index: 1; background: linear-gradient(117deg, var(--p3r-blue, #1b57ff) calc(100% - 21px), var(--p3r-magenta, #f0417f) 0); color: var(--p3r-on, #ffffff); }
+/* 深海那套：没选的只留一层淡底，选中的一格才亮（和别的页的标签一个样）。朴素界面还是上一版的白条 */
+:root[data-ui-channel="p3"] .ah3 .ah-tabs > button:not([aria-selected="true"]) { background: rgba(255, 255, 255, .13); color: #e9ecff; }
+:root[data-ui-channel="p3"] .ah3 .ah-tabs > button[aria-selected="true"] { background: linear-gradient(117deg, var(--ah3-on, #4db4ff) calc(100% - 21px), var(--p3r-magenta, #f0417f) 0); color: var(--ah3-ink, #060c6e); }
+:root[data-theme="pink"] .ah3 { --ah3-on: #ffb0d8; --ah3-ink: #6b0644; } :root.dark[data-ui-channel="p3"] .ah3 { --ah3-on: #3ecf8e; --ah3-ink: #04231a; } :root.dark[data-theme="pink"] .ah3 { --ah3-on: #ff5fa2; --ah3-ink: #2a0725; }
 /* 黄：深夜档的选台条 */
 .ah-t4 { flex: 1; min-width: 0; } .ah-t4 > h1 { color: var(--p4-cream, #fff6d0); font: 900 min(40px, 10.400vw)/1 var(--p4-display-font, serif); white-space: nowrap; } .ah-t4 > p { margin-top: -2px; padding-left: 32px; color: var(--p4-orange, #f9a11b); font: italic 700 21px/1 "Caveat", "Segoe Script", cursive; white-space: nowrap; } @media (max-width: 359px) { .ah-lens { display: none; } }
 .ah4 .ah-now { margin-top: 4px; border-radius: 12px; background: var(--p4-orange, #f9a11b); box-shadow: 0 3px 0 rgba(0, 0, 0, .45); color: #131313; }

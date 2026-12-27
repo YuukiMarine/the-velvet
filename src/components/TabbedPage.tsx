@@ -7,7 +7,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { PageTabs } from '@/components/PageTabs';
-import { GhostWords, P3RPage } from '@/components/p3r/kit';
+import { GhostWords, P3RPage, SeaWord } from '@/components/p3r/kit';
 import { P5Dots, P5R, P5RPage, P5Slab, P5Star } from '@/components/p5r/kit';
 import { P4_HEADER_BLEED, P4SkyCircle } from '@/ui/p4Kit';
 import { useClassic, useShellChannel } from '@/ui/useUiChannel';
@@ -55,7 +55,7 @@ export const TabbedPage = <T extends string>({ ghost, side, seed = 281, sky = tr
     return (
       <motion.div {...FADE}>
         <P3RPage>
-          {ghost && <GhostWords words={[ghost]} className="right-[8px] top-[58px] text-[62px]" />}
+          {ghost && (classic ? <GhostWords words={[ghost]} className="right-[8px] top-[58px] text-[62px]" /> : <SeaWord word={ghost} />)}
           <div className={`relative ${className}`}>{head(ghost || classic ? 'mb-5' : '')}{children}</div>
         </P3RPage>
       </motion.div>

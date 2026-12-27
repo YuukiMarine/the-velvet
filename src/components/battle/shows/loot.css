@@ -4,7 +4,7 @@
 /* 每样东西一个颜色，像原作的剑红、杯青、币黄 */
 .lt-root [data-kind="relic"] { --rt-suit: #ff5468; } .lt-root [data-kind="myth"] { --rt-suit: #35d4ff; } .lt-root [data-kind="oath"] { --rt-suit: #ffd21f; } .lt-root [data-kind="chain"] { --rt-suit: #6fe39a; } .lt-root [data-kind="sp"] { --rt-suit: #fff36b; }
 /* 牌背一律一个颜色：没翻开之前不能从颜色看出是什么 */
-.lt-p3 .lt-back { --rt-suit: #35d4ff; } .dark .lt-p3 .lt-back { --rt-suit: #6dffb0; } :root[data-theme="pink"] .lt-p3 .lt-back { --rt-suit: #ff8cc4; } .lt-p4 .lt-back { --rt-suit: #f7c51e; } .lt-p0 .lt-back { --rt-suit: var(--color-primary); }
+.lt-p3 .lt-back { --rt-suit: #35d4ff; } :root.dark .lt-p3 .lt-back { --rt-suit: #6dffb0; } :root[data-theme="pink"] .lt-p3 .lt-back { --rt-suit: #ff8cc4; } .lt-p4 .lt-back { --rt-suit: #f7c51e; } .lt-p0 .lt-back { --rt-suit: var(--color-primary); }
 
 .lt-head { position: relative; display: flex; align-items: center; gap: 10px; padding: calc(var(--app-safe-top, 0px) + 22px) 18px 0; } .lt-head > b { font-size: 20px; font-weight: 900; line-height: 1.3; white-space: nowrap; } .lt-head > em { font-style: normal; font-weight: 900; font-size: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lt-ghost { position: absolute; right: -6px; top: calc(var(--app-safe-top, 0px) + 44px); display: grid; justify-items: end; pointer-events: none; opacity: .16; } .lt-ghost > b { font-weight: 400; font-size: 84px; line-height: .82; white-space: nowrap; }

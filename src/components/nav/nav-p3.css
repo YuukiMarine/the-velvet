@@ -1,0 +1,10 @@
+/*
+ * 蓝频道的底栏和侧栏：页面沉到最底下那一档，图标浅、选中的一格是亮的（和页头那排标签一个样）。
+ * 朴素界面还是上一版的白底栏，不走这里。底色和 App.tsx 的 SEA_STAGE.bar 同一支。
+ */
+.nav-p3, .sn-p3 { --n3: #050f66; --n3-up: #0a1f97; --n3-edge: rgba(110, 196, 255, .5); --p3-cat: #8fd0ff; }
+:root[data-theme="pink"] :is(.nav-p3, .sn-p3) { --n3: #5a0634; --n3-up: #860b4e; --n3-edge: rgba(255, 190, 222, .5); --p3-cat: #ffc4e2; }
+:root.dark[data-ui-channel="p3"] :is(.nav-p3, .sn-p3) { --n3: #021b19; --n3-up: #053a35; --n3-edge: rgba(120, 240, 190, .36); --p3-cat: #8fc7ff; }
+:root.dark[data-theme="pink"] :is(.nav-p3, .sn-p3) { --n3: #1c0412; --n3-up: #3d0a2a; --n3-edge: rgba(255, 170, 214, .36); --p3-cat: #ff9ec7; }
+.nav-p3 { background: linear-gradient(var(--n3-edge), var(--n3-edge)) top / 100% 1px no-repeat, var(--n3); }
+.sn-p3 { border-right: 1px solid var(--n3-edge); background: linear-gradient(178deg, var(--n3-up) 0, var(--n3) 68%); }

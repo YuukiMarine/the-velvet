@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { AttributeDossier } from '@/components/AttributeDossier';
 import { BackButton } from '@/components/BackButton';
 import { PageTitle } from '@/components/PageTitle';
-import { P3R, P3RPage, GhostWords, P3PageHeader } from '@/components/p3r/kit';
+import { P3R, P3RPage, GhostWords, P3PageHeader, SeaWord } from '@/components/p3r/kit';
 import { P5R, P5Collage, P5SubBar, P5Star, P5Dots, P5Slab, P5RPage } from '@/components/p5r/kit';
 import { FiveStats } from '@/components/status/FiveStats';
 import { StatusPlate } from '@/components/status/StatusPlate';
@@ -43,15 +43,18 @@ const HeadP4 = ({ onBack }: { onBack: () => void }) => (
     </div>
   </div>
 );
-const HeadP3 = ({ onBack }: { onBack: () => void }) => (
-  <div className="relative">
-    <P3PageHeader ticks title="统计" onBack={onBack} className="pt-2" />
-    <div className="mt-1.5 inline-block pl-1">
-      <span className="text-[15px] font-black" style={{ color: P3R.blue }}>命运轨迹</span>
-      <span aria-hidden className="mt-0.5 block h-[3px] w-full" style={{ background: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.7)', transform: 'skewX(-24deg)' }} />
+const HeadP3 = ({ onBack }: { onBack: () => void }) => {
+  if (!useClassic()) return <P3PageHeader ticks title="统计" note="命运轨迹" onBack={onBack} className="relative mb-1" />;
+  return (
+    <div className="relative">
+      <P3PageHeader ticks title="统计" onBack={onBack} className="pt-2" />
+      <div className="mt-1.5 inline-block pl-1">
+        <span className="text-[15px] font-black" style={{ color: P3R.blue }}>命运轨迹</span>
+        <span aria-hidden className="mt-0.5 block h-[3px] w-full" style={{ background: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.7)', transform: 'skewX(-24deg)' }} />
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 export const Statistics = () => {
   useCopyVersion();
@@ -71,7 +74,7 @@ export const Statistics = () => {
           <P5Dots className="absolute" style={{ left: 0, top: 90, width: 76, height: 70 }} color="#4a4741" />
         </div>
       )}
-      {p3 && <GhostWords words={['TRACE']} className="right-[8px] top-[-12px] text-right text-[78px]" style={{ transform: 'rotate(0deg)' }} />}
+      {p3 && (classic ? <GhostWords words={['TRACE']} className="right-[8px] top-[-12px] text-right text-[78px]" style={{ transform: 'rotate(0deg)' }} /> : <SeaWord word="TRACE" />)}
       {p4 && (
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0" style={{ zIndex: -1 }}>
           <P4ArcRings size={250} className="absolute" style={{ right: '-4.5rem', top: 'calc(-6.5rem - var(--app-safe-top))' }} />
@@ -82,9 +85,9 @@ export const Statistics = () => {
       <StatusPlate members={members} at={at} onStep={(way) => setWho(members[(at + way + members.length) % members.length].id)} act={who === 'all' ? { label: t('stat.act.all'), onTap: () => setCurrentPage('achievements') } : { label: t('stat.act.one'), onTap: () => setDossier(who) }} />
       <FiveStats five={members.slice(1)} who={who} onPick={setWho} />
       <Track activities={activities} members={members} who={who} onPick={setWho} />
-      {p3 && (
-        <div aria-hidden className={`relative ${classic ? 'mt-3 h-12' : 'h-14'}`}>
-          <GhostWords words={['STATISTICS']} parallax={!classic} className={classic ? 'left-[6px] top-0 text-[46px]' : 'left-[6px] top-[12px] text-[46px]'} style={{ transform: 'rotate(0deg)', color: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.28)' }} />
+      {classic && (
+        <div aria-hidden className="relative mt-3 h-12">
+          <GhostWords words={['STATISTICS']} className="left-[6px] top-0 text-[46px]" style={{ transform: 'rotate(0deg)', color: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.28)' }} />
         </div>
       )}
       <AttributeDossier attrId={dossier} onClose={() => setDossier(null)} />

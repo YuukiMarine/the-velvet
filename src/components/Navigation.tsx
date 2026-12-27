@@ -9,7 +9,7 @@ import { springSnappy } from '@/utils/motion';
 import { zClass } from '@/utils/zIndex';
 import { RadialQuickNav } from '@/components/RadialQuickNav';
 import { playHeavyTransition } from '@/ui/transitionDirector';
-import { useShellChannel } from '@/ui/useUiChannel';
+import { useClassic, useShellChannel } from '@/ui/useUiChannel';
 import { P4Sparkle } from '@/ui/p4Kit';
 import { P3R, slantClip, TitlePeriod } from '@/components/p3r/kit';
 import { P5R, roughQuad, starPts } from '@/components/p5r/kit';
@@ -20,6 +20,7 @@ import { PackGlyph } from '@/components/themepack/PackGlyph';
 import { latinName, useCopyVersion } from '@/i18n/core';
 import { usePackImage } from '@/themepack/runtime';
 import './side-nav.css';
+import './nav/nav-p3.css';
 
 // 长按底部栏出来的「换底部栏」（第 38 批 ee）：用到才下载
 const NavEditorSheet = lazy(() => import('@/components/nav/NavEditorSheet'));
@@ -273,6 +274,8 @@ const SidebarInner = () => {
   const openNavigator = useNavigatorStore((s) => s.open);
   // P3R：蓝主题侧栏换形（水面底 + 蓝斜块选中 + 洋红角），其余主题不受影响
   const p3 = useShellChannel() === 'p3';
+  /** 蓝频道的深底；朴素界面还是上一版的白底 */
+  const sea = !useClassic() && p3;
   // P5R：红主题侧栏换形（纯黑底 + 猩红斜块选中 + 纸色字）
   const p5 = useShellChannel() === 'p5';
   // P4R：黄主题侧栏换形（奶油纸面 + 深色亮条选中，side-nav.css）
@@ -339,9 +342,9 @@ const SidebarInner = () => {
       transition={{ type: 'spring', stiffness: 300, damping: 30 }}
       // zClass.nav：p3 页面壳带 fixed 全屏水面底（绘制序在侧栏后），无 z 的侧栏会被整条盖住（横屏上报根因）
       className={`hidden wide:flex wide:flex-col wide:w-60 h-screen fixed left-0 top-0 ${zClass.nav} ${
-        p4 ? 'sn-p4' : p3 || p5 ? '' : 'bg-white dark:bg-gray-900 border-r border-gray-100 dark:border-gray-800 shadow-sm'
+        p4 ? 'sn-p4' : sea ? 'sn-p3 p3-sea dark' : p3 || p5 ? '' : 'bg-white dark:bg-gray-900 border-r border-gray-100 dark:border-gray-800 shadow-sm'
       }`}
-      style={p3
+      style={p3 && !sea
         ? { background: 'var(--p3r-sheet-grad, linear-gradient(175deg, #f8fcff 0%, #eaf5fb 60%, #dfeff8 100%))', borderRight: '1px solid rgba(var(--p3r-cyan-rgb,53,209,232),0.4)', boxShadow: '0 0 24px rgba(38,96,140,0.08)' }
         : p5
           ? { background: '#050505', borderRight: '2px solid rgba(var(--p5-paper-rgb,240,233,223),0.35)' }
@@ -645,6 +648,8 @@ const BottomNavInner = () => {
   const isP4 = channel === 'p4';
   // P3R：蓝主题底导换形（选中整格蓝斜块 / 黑猫去菱形壳），红黄频道不受影响
   const p3 = channel === 'p3';
+  /** 蓝频道的深底；朴素界面还是上一版的白底 */
+  const sea = !useClassic() && p3;
   // P5R：红主题底导换形（黑舞台 + 纸描边斜块 tab + 中央六边形黑基座红猫）
   const p5 = channel === 'p5';
 
@@ -758,7 +763,7 @@ const BottomNavInner = () => {
           ? 'nav-p4 px-1' // p4-redraw：瓷砖坐在黄底上，缝隙露出舞台色——底色在 trial/strip.css（以前是透明的，页面滚过去会从缝里露字）
           : p5
             ? 'bg-black px-0.5' // p5-redraw：纯黑舞台条，纸描边瓷砖浮在其上
-            : 'bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800'
+            : sea ? 'nav-p3 p3-sea dark' : 'bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800'
       }`}
     >
       {/* 第 38 批 v：试炼在走的时候，底栏上沿多一条（自己订阅、自己决定要不要出现，不带着整条底栏重渲染） */}
@@ -846,7 +851,7 @@ const BottomNavInner = () => {
       </div>
       <div
         aria-hidden
-        className={isP4 ? 'bg-[var(--ui-paper)]' : p5 ? 'bg-black' : 'bg-white dark:bg-gray-900'}
+        className={isP4 ? 'bg-[var(--ui-paper)]' : p5 ? 'bg-black' : sea ? '' : 'bg-white dark:bg-gray-900'}
         style={{ height: 'var(--bottom-nav-safe-height, var(--app-safe-bottom))' }}
       />
       {/* P8.3 轮盘（portal 到 body；手势在 window 级跟踪，与 ◈ 的长按触发配套） */}

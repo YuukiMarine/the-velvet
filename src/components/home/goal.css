@@ -56,6 +56,6 @@
 
 /* ── 粉、夜 ───────────────────────────────────────────────────────────── */
 :root[data-theme="pink"] .pg-p3 { --pg-line: #e11d74; --pg-ink: #2a0518; --pg-soft: #74485e; --pg-ghost: #f0cddd; --pg-num: #e11d74; --pg-hot: #a3004f; }
-.dark .pg-p3 { --pg-band: #0d3b3a; --pg-line: #35c98a; --pg-ink: #eafff3; --pg-soft: #9fd0ba; --pg-ghost: #165350; --pg-num: #6dffb0; --pg-hot: #ff6c9f; }
+:root.dark .pg-p3 { --pg-band: #0d3b3a; --pg-line: #35c98a; --pg-ink: #eafff3; --pg-soft: #9fd0ba; --pg-ghost: #165350; --pg-num: #6dffb0; --pg-hot: #ff6c9f; }
 :root.dark[data-theme="pink"] .pg-p3 { --pg-band: #47102e; --pg-line: #ff5fa6; --pg-ink: #fff0f7; --pg-soft: #e0aac6; --pg-ghost: #641b43; --pg-num: #ff9ccc; --pg-hot: #ffd23c; }
 .dark .pg-p4 { --pg-dark: rgba(18, 9, 46, .78); }

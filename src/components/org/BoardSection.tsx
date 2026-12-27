@@ -117,7 +117,7 @@ export const BoardSection = ({ view, blocked, onFlash, onShare }: { view: OrgVie
       {counts.all > 0 ? (
         <>
           <div className="of-tabs"><PaneTabs label="公告板筛选" value={filter} onPick={setFilter} items={FILTERS.map((id) => ({ id, label: `${t(`org.feed.${id}`)} ${counts[id]}` }))} /></div>
-          {top && <Minutes org={view.org} minutes={top} blocked={blocked} />}
+          {top && <Minutes fold org={view.org} minutes={top} blocked={blocked} />}
           {items.length > 0 && (
             <ul className={`ofs of-${skin}`}>
               {items.map((x, i) => [

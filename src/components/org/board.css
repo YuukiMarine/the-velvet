@@ -82,6 +82,12 @@
 .oq { position: relative; isolation: isolate; margin-top: 18px; }
 .oq h3, .oq h3 > button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; width: 100%; text-align: left; } .oq h3 > button { position: relative; min-height: 44px; align-content: center; padding-right: 26px; } .oq h3 > button > i { position: absolute; right: 4px; top: 50%; width: 10px; height: 10px; margin-top: -8px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); } .oq h3 > button[aria-expanded="true"] > i { margin-top: -3px; transform: rotate(225deg); }
 .oq h3 b { flex: 1 0 100%; } .oq h3 small { font-weight: 700; }
+/* 收着的时候只是一条：不印大词，标题和日期挨着排，把地方让给下面的动态 */
+.oq:not([data-open]) h3 b { flex: 0 1 auto; } .oq:not([data-open]) .oq-word { display: none; }
+.oq-p3.oq:not([data-open]) { margin-top: 14px; padding: calc(var(--u) * 9) calc(var(--u) * 26) calc(var(--u) * 11) calc(var(--u) * 30); } .oq-p3.oq:not([data-open]) h3 { margin-top: 0; } .oq-p3.oq:not([data-open]) h3 b { font-size: 16px; }
+.oq-p4.oq:not([data-open]) { padding: 4px 18px 6px; } .oq-p4.oq:not([data-open]) h3 b { font-size: 17px; }
+.oq-p5.oq:not([data-open]) { margin-top: 18px; padding: 9px 22px 16px 16px; } .oq-p5.oq:not([data-open]) h3 b { font-size: 17px; }
+.oq-p0.oq:not([data-open]) { padding: 6px 18px; } .oq-p0.oq:not([data-open]) h3 b { font-size: 16px; }
 .oq > div > p { font-size: 14px; line-height: 1.6; } .oq h4 { margin: 14px 0 4px; font-size: 13px; font-weight: 900; }
 .oq-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; } .oq-sum > i { position: relative; flex: 1 0 100%; height: 6px; overflow: hidden; } .oq-sum > i::after { content: ""; position: absolute; inset: 0; transform: scaleX(var(--p)); transform-origin: 0 50%; }
 .oq-done svg { display: inline; margin-right: 4px; vertical-align: -2px; }

@@ -226,6 +226,12 @@ function isAuthRejected(err: { status?: number; response?: { message?: unknown }
   return false;
 }
 
+/** 蓝频道的系统栏颜色：顶上接水面那一档，底下接底栏。和 p3r/sea.css 的 .sea-bed、navigation.css 的 .nav-p3 同一组，改一处要一起改 */
+const SEA_STAGE = {
+  blue: { color: '#1c6be8', bar: '#050f66' }, blueNight: { color: '#0c5a4c', bar: '#021b19' },
+  pink: { color: '#e23a8a', bar: '#5a0634' }, pinkNight: { color: '#6d1648', bar: '#1c0412' },
+};
+
 function App() {
   /**
    * 逐字段订阅（v2.6.5 性能整改 A2）。
@@ -263,7 +269,9 @@ function App() {
   const shell = useShellChannel(), homeChannel = homeForm ? themeToChannel(homeForm) : shell;
   const packDark = settings.darkMode && uiChannel !== 'p5';
   const stage = pack ? packStage(packDark) : null;
-  const stageColor = stage?.color, stageBar = stage?.bar, stageDark = stage?.dark;
+  // 蓝频道（蓝 / 粉）的页面是一片深海（p3r/sea.css 的 .sea-bed）：系统栏、过场露出来的底都跟着它，不再是白的
+  const sea = !pack && uiChannel === 'p3' ? SEA_STAGE[`${user?.theme === 'pink' ? 'pink' : 'blue'}${settings.darkMode ? 'Night' : ''}`] : null;
+  const stageColor = stage?.color ?? sea?.color, stageBar = stage?.bar ?? sea?.bar, stageDark = stage?.dark ?? (sea ? true : undefined);
   const stageLight = usePackImage('stage.light'), stageNight = usePackImage('stage.dark');
   const stageImage = packDark ? stageNight ?? stageLight : stageLight ?? stageNight;
   const [isLoading, setIsLoading] = useState(true);
@@ -995,7 +1003,7 @@ function App() {
             top: 0,
             height: '1px',
             zIndex: 1,
-            backgroundColor: stage?.bar ?? (settings.darkMode ? '#111827' : '#ffffff'),
+            backgroundColor: stageBar ?? (settings.darkMode ? '#111827' : '#ffffff'),
           }}
         />
         {/* 同样为底部地址栏 / Tab 栏 tint 提供一个采样源（兜底，防止 Safari
@@ -1007,7 +1015,7 @@ function App() {
             bottom: 0,
             height: '1px',
             zIndex: 1,
-            backgroundColor: stage?.bar ?? (settings.darkMode ? '#111827' : '#ffffff'),
+            backgroundColor: stageBar ?? (settings.darkMode ? '#111827' : '#ffffff'),
           }}
         />
 
@@ -1022,7 +1030,7 @@ function App() {
           // 红频道：页面自己铺不透明的纯黑舞台（P5RPage），App 根也跟着黑——转场 / 安卓状态栏底下那条一旦露底，
           // 露出来的不再是一块浅灰（第 33 批：切页时顶条先泛白再变黑）。开了背景图时页面让位，图的下面仍然是黑：
           // 红频道的字直接写在页面上、全是白的，垫浅灰就看不见了
-          style={stage ? { background: stage.color } : uiChannel === 'p4' && !settings.backgroundImage
+          style={stage ? { background: stage.color } : uiChannel === 'p3' ? { background: 'var(--sea-bed-mid, #0a2cb6)' } : uiChannel === 'p4' && !settings.backgroundImage
             ? { background: 'var(--p4-stage, var(--ui-bg, #ffd900))' }
             : uiChannel === 'p5' ? { background: '#000000' } : undefined}
         >

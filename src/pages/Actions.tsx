@@ -5,21 +5,21 @@ import { useEffect } from 'react';
 import { motion } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
 import { PagePanel, PageTabs } from '@/components/PageTabs';
-import { GhostWords, P3RPage } from '@/components/p3r/kit';
+import { GhostWords, P3RPage, SeaWord } from '@/components/p3r/kit';
 import { P5Dots, P5R, P5RPage, P5Slab, P5Star } from '@/components/p5r/kit';
 import { copyText } from '@/i18n/core';
 import { ActivitiesView } from '@/pages/Activities';
 import { TodosView } from '@/pages/Todos';
 import { useAppStore } from '@/store';
 import { P4_HEADER_BLEED, P4SkyCircle } from '@/ui/p4Kit';
-import { useShellChannel } from '@/ui/useUiChannel';
+import { useClassic, useShellChannel } from '@/ui/useUiChannel';
 
 /** 顺序就是方位：记录在左，任务在右 */
 const ORDER = ['activities', 'todos'] as const;
 
 export const Actions = () => {
   const { actionsSubTab, setActionsSubTab, currentPage, setCurrentPage } = useAppStore(useShallow((s) => ({ actionsSubTab: s.actionsSubTab, setActionsSubTab: s.setActionsSubTab, currentPage: s.currentPage, setCurrentPage: s.setCurrentPage })));
-  const channel = useShellChannel();
+  const channel = useShellChannel(), classic = useClassic();
 
   // 老的跳转还会写 'todos' / 'activities' 这两个页名：落到对应的那边，再把页名归成 'actions'，底栏才亮得对
   useEffect(() => {
@@ -67,9 +67,8 @@ export const Actions = () => {
     return (
       <motion.div {...fade}>
         <P3RPage>
-          <GhostWords words={['ACTION']} className="right-[8px] top-[64px] text-[72px]" />
-          {tabs('mb-6')}
-          {panel}
+          {classic ? <GhostWords words={['ACTION']} className="right-[8px] top-[64px] text-[72px]" /> : <SeaWord word="ACTION" />}
+          <div className="relative">{tabs(classic ? 'mb-6' : 'mb-4')}{panel}</div>
         </P3RPage>
       </motion.div>
     );

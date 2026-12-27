@@ -14,11 +14,12 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { motion, useMotionValue } from 'motion/react';
+import { motion } from 'motion/react';
+import { useClassic } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { startLowFpsLoop, lerpK } from '@/utils/rafThrottle';
 import { useAppStore } from '@/store';
-import { useAnyOverlayOpen } from '@/ui/overlayPause';
+import './sea.css';
 
 /**
  * 调色板走 CSS 变量（浅色值为 fallback）：夜间模式只需在
@@ -49,77 +50,31 @@ export const slantClip = (cut = 7, dir: 'lead' | 'tail' = 'lead') =>
     ? `polygon(${cut}px 0, 100% 0, calc(100% - ${cut}px) 100%, 0 100%)`
     : `polygon(0 0, calc(100% - ${cut}px) 0, 100% 100%, ${cut}px 100%)`;
 
-/** 页面壳：水面底（fixed 铺满视口）+ 内容层。active=false 时退化为透明直通
+/** 页面壳：深海底（fixed 铺满视口）+ 内容层。active=false 时退化为透明直通
  *  （给"组件内 p3 分支"的页面用：恒挂同一组件、按频道开关壳，避免内联 Wrapper 每渲染重建导致子树 remount） */
-export const P3RPage = ({ children, className, active = true }: { children: ReactNode; className?: string; active?: boolean }) => {
-  const yieldStage = useAppStore((s) => !!s.settings.backgroundImage);
+export const P3RPage = ({ children, className = '', active = true }: { children: ReactNode; className?: string; active?: boolean }) => {
+  const yieldStage = useAppStore((s) => !!s.settings.backgroundImage), classic = useClassic();
   if (!active) return <>{children}</>;
+  // 从水面往下沉：上面透光、越往下越深，斜着两道光（原作主菜单的底）。一层画完，不叠图片（sea.css 的 .sea-bed）。
+  // 页面和弹窗用同一套深色语境（ui/forms.css 的 .p3-sea）：字、面板、控件的颜色整组跟着换，不用一处处改。
+  // 朴素界面还是上一版那片浅水面，不进这套语境
   return (
-    <div className={`relative ${className ?? ''}`}>
-      {/* 水面底：浅色基底 + caustic 素材极淡平铺（页面卸载即消失，不污染其它主题） */}
-      {!yieldStage && (
-        <div aria-hidden className="fixed inset-0 z-0" style={{ background: P3R.bg }}>
-          <div
-            className="absolute inset-0"
-            style={{
-              backgroundImage: 'url(/assets/terminal/p3-water-wide.png)',
-              backgroundSize: 'cover',
-              backgroundPosition: 'center top',
-              opacity: 0.3,
-            }}
-          />
-          <div className="absolute inset-0" style={{ background: 'var(--p3r-veil-grad, linear-gradient(180deg, rgba(238,245,249,0.35) 0%, rgba(238,245,249,0.82) 58%, rgba(238,245,249,0.95) 100%))' }} />
-        </div>
-      )}
+    <div className={`relative ${classic ? '' : 'p3-sea dark'} ${className}`} data-form={classic ? undefined : 'p3'}>
+      {!yieldStage && <div aria-hidden className={`${classic ? 'shallow-bed' : 'sea-bed'} fixed inset-0 z-0`} />}
       <div className="relative z-10">{children}</div>
     </div>
   );
 };
 
-/** 背景幽灵大字（多行，整块斜置；移动端低透明度护栏 §18.1）
- *  字重口径（2026-08-31 用户改稿）：Noto Sans SC Black 真 900——旧稿「Arial 合成加粗、
- *  比 Arial Black 细一档」被推翻（用户："THE VELVET 字重太小了，让它们粗一点"）
- *  动效（A3）：内层随页面滚动慢速视差漂移 + 极低频呼吸透明度；外层结构不变
- *  （调用方经 className/style 传入的定位与 rotate 覆盖全部保留），D0 静止。 */
-export const GhostWords = ({ words, className, style, parallax = true }: { words: ReactNode[]; className?: string; style?: CSSProperties; parallax?: boolean }) => {
-  const anim = useBoldness();
-  const rootRef = useRef<HTMLDivElement>(null);
-  const y = useMotionValue(0);
-  // 本应用不滚 window（body overflow hidden，内容在内部容器滚动）：
-  // 挂载时向上找最近的可滚祖先并监听它，找不到才退回 window
-  useEffect(() => {
-    if (!anim || !parallax) return;
-    let el: HTMLElement | null = rootRef.current?.parentElement ?? null;
-    while (el && el !== document.body) {
-      if (/(auto|scroll|overlay)/.test(getComputedStyle(el).overflowY)) break;
-      el = el.parentElement;
-    }
-    const scroller: HTMLElement | Window = el && el !== document.body ? el : window;
-    const read = () => (scroller instanceof Window ? window.scrollY : scroller.scrollTop);
-    const onScroll = () => y.set(read() * -0.07);
-    onScroll();
-    scroller.addEventListener('scroll', onScroll, { passive: true });
-    return () => scroller.removeEventListener('scroll', onScroll);
-  }, [anim, parallax, y]);
-  return (
-    <div
-      ref={rootRef}
-      aria-hidden
-      className={`pointer-events-none absolute select-none font-black italic leading-[0.86] tracking-tight ${className ?? ''}`}
-      style={{ fontFamily: '"Noto Sans SC Black", "Velvet Sans SC", sans-serif', color: 'var(--p3r-ghost, rgba(147,190,222,0.30))', transform: 'rotate(-12deg)', ...style }}
-    >
-      <motion.div
-        style={anim ? { y } : undefined}
-        animate={anim ? { opacity: [1, 0.78, 1] } : undefined}
-        transition={{ duration: 8.5, repeat: Infinity, ease: 'easeInOut' }}
-      >
-        {words.map((w, i) => (
-          <div key={i}>{w}</div>
-        ))}
-      </motion.div>
-    </div>
-  );
-};
+/** 背景里那行很淡的英文大字。只当底纹：不跟着滚、不呼吸（以前每页都为它空转一条动画、滚一下算一次位置）。深海底上用下面的 SeaWord */
+export const GhostWords = ({ words, className = '', style }: { words: ReactNode[]; className?: string; style?: CSSProperties }) => (
+  <div aria-hidden className={`pointer-events-none absolute select-none font-black italic leading-[0.86] tracking-tight ${className}`} style={{ fontFamily: '"Noto Sans SC Black", "Velvet Sans SC", sans-serif', color: 'var(--p3r-ghost, rgba(147,190,222,0.30))', transform: 'rotate(-12deg)', ...style }}>
+    {words.map((w, i) => <div key={i}>{w}</div>)}
+  </div>
+);
+
+/** 页头背后那个很大的英文词，右边裁进屏幕外。只露在页头那一条里：够不到下面的按钮和列表，不和要读的字抢 */
+export const SeaWord = ({ word }: { word: string }) => <div aria-hidden className="sea-word"><span>{word}</span></div>;
 
 /** 节标记：蓝色小斜块 + 标题 + 右侧 meta 槽（variant='blue'：蓝色斜体；
  *  marker='tri'：蓝色实心倒三角 + 黑粗斜体，p3-modal-03「▼ 关键词分析」式） */
@@ -214,15 +169,18 @@ export const SectionMark = ({ title, meta, variant = 'ink', marker = 'slab', tri
 };
 
 /** 碎裂星徽碎片表（点集 + 填色规则 + 可选透明度）；centroid 供入场"从中心炸开"计算位移向量 */
-/** P3R 页头：可选返回三角 + 可选大蓝斜块前导 + 超大黑斜体标题 + 可选尾随青双片 */
+/** P3R 页头：返回三角、标题、一句小字排在一行里，和有标签的页面（PageTabs）一样高。朴素界面还是上一版那种两行的大标题 */
 export const P3PageHeader = ({
   title,
   lead = false,
   ticks = false,
   onBack,
-  className,
+  className = '',
+  note,
 }: {
   title: ReactNode;
+  /** 标题右边的一句小字 */
+  note?: ReactNode;
   /** 标题左侧的大蓝斜块（account 页式） */
   lead?: boolean;
   /** 标题右下的青双斜片（成就/星象页式） */
@@ -230,13 +188,27 @@ export const P3PageHeader = ({
   onBack?: () => void;
   className?: string;
 }) => {
-  const anim = useBoldness();
+  const anim = useBoldness(), classic = useClassic();
   // 动效（A6）三段错帧：蓝斜块自上砸入 → 标题从左裁切揭示 → 青双片弹入；D0 直接终态
   const tickMotion = (delay: number) => ({
     initial: anim ? { scale: 0, x: -6, opacity: 0 } : (false as const),
     animate: { scale: 1, x: 0, opacity: 1 },
     transition: { type: 'spring' as const, stiffness: 520, damping: 22, delay },
   });
+  if (!classic) {
+    return (
+      <div className={`flex min-h-[46px] items-center ${className}`}>
+        {onBack && (
+          <button type="button" onClick={onBack} aria-label="返回" className="-ml-1 mr-1 grid h-11 w-8 shrink-0 place-items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]">
+            <span aria-hidden className="h-[17px] w-[14px]" style={{ background: P3R.ink, clipPath: 'polygon(100% 0, 100% 100%, 0 50%)' }} />
+          </button>
+        )}
+        <h1 data-vt="title" className="shrink-0 whitespace-nowrap text-[30px] font-black italic leading-none tracking-tight" style={{ color: P3R.ink, fontFamily: '"Noto Sans SC Black", "Velvet Sans SC", sans-serif' }}>{title}</h1>
+        {ticks && <TitlePeriod className="ml-1.5 mt-3" size={0.7} />}
+        {note && <span className="ml-3 mt-2.5 min-w-0 truncate text-[13px] font-bold leading-none" style={{ color: P3R.inkSoft }}>{note}</span>}
+      </div>
+    );
+  }
   return (
     <div className={className}>
       {onBack && (
@@ -333,7 +305,7 @@ export const BigSlantTitle = ({ title, count, className, titleSuffix }: { title:
     </h2>
     {count !== undefined && (
       <div className="flex items-center gap-1.5 pb-1">
-        <span className="text-[17px] font-black italic leading-none" style={{ color: P3R.blue }}>{count}</span>
+        <span className="text-[16px] font-black italic leading-none" style={{ color: 'var(--p3-on-count, var(--p3r-cyan, #35d1e8))' }}>{count}</span>
         <span aria-hidden className="h-3 w-3" style={{ background: P3R.cyan, clipPath: 'polygon(100% 0, 100% 100%, 0 100%)' }} />
       </div>
     )}
@@ -411,35 +383,9 @@ export const SlantButton = ({
   );
 };
 
-/** 标题句点：青片 + 洋红小片错位（午夜状态 / 任务 tab 右下的签名符号）
- *  动效（A1）：两片先后戳入（spring 回弹），落定后洋红片低频眨动 + 错位小抖——"活着的句点"；D0 静态 */
-export const TitlePeriod = ({ className, style }: { className?: string; style?: CSSProperties }) => {
-  const anim = useBoldness();
-  // 弹层盖着时眨眼也停（第 23 批顺手）：第 12 轮把眨眼改成 CSS 关键帧后它不再归背景动画管，
-  // 谏言 / 抽屉开着时蓝页页眉这一枚仍在逐帧动——回归 r11-d 抓到的「12 层 1 层不停」就是它
-  const overlayOpen = useAnyOverlayOpen();
-  return (
-    <span aria-hidden className={`relative inline-block h-[14px] w-[30px] ${className ?? ''}`} style={style}>
-      <motion.span
-        className="absolute left-0 top-0 h-full w-[20px]"
-        style={{ background: P3R.cyan, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }}
-        initial={anim ? { scale: 0, x: -6, opacity: 0 } : false}
-        animate={{ scale: 1, x: 0, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 520, damping: 24, delay: 0.12 }}
-      />
-      <motion.span
-        className="absolute left-[16px] top-[4px] h-[10px] w-[14px]"
-        initial={anim ? { scale: 0, x: -4, opacity: 0 } : false}
-        animate={{ scale: 1, x: 0, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 520, damping: 20, delay: 0.24 }}
-      >
-        {/* 眨眼改 CSS 关键帧 p3-dot-blink（index.css）：Framer 版 x / opacity 是 JS 逐帧写、没有自己的层，
-            每个蓝页页眉一枚，帧循环因此在所有蓝页空转（第 12 轮 P2）；D0 不眨 */}
-        <span
-          className={`absolute inset-0${anim ? ' p3-dot-blink' : ''}`}
-          style={{ background: P3R.magenta, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)', ...(overlayOpen ? { animationPlayState: 'paused' } : {}) }}
-        />
-      </motion.span>
-    </span>
-  );
-};
+/** 标题后面那两片：青的大、洋红的小。以前会眨，每个蓝页都为它空转一条动画，定住了 */
+export const TitlePeriod = ({ className = '', style, size = 1 }: { className?: string; style?: CSSProperties; size?: number }) => (
+  <svg aria-hidden viewBox="0 0 30 14" width={30 * size} height={14 * size} className={`inline-block shrink-0 ${className}`} style={style}>
+    <path d="M6 0h14l-6 14H0z" fill={P3R.cyan} /><path d="M20.2 4H30l-4.2 10H16z" fill={P3R.magenta} />
+  </svg>
+);

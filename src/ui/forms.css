@@ -123,15 +123,18 @@
 :root.dark[data-theme="pink"] { --p3r-on: #2a0725; --p3r-solid: #b8327f; --p3r-lit: #ffd9ec; --p3-dim: 18 1 14; }
 /* 夜里的抽屉是绿的（粉的夜是酒红）：里面的格子不能还用页面上那种藏青，改成在水面上压一层暗 */
 :root.dark[data-ui-channel="p3"] .p3-sea {
+  --p3nav-cat-bub: linear-gradient(315deg, #35e0b8 13px, #0d4f45 13px); --sea-paper: #e9f6f1; --sea-paper-ink: #04231a;
   --p3r-panel: #0b4a40; --p3r-panel-glass: rgba(9, 58, 52, .94); --p3r-chip: rgba(2, 22, 24, .46); --p3r-row: rgba(2, 22, 24, .5); --p3r-cyan-pale: rgba(2, 22, 24, .5); --p3r-cyan-faint: rgba(2, 22, 24, .34);
   --p3r-field: rgba(1, 14, 18, .55); --p3r-track: rgba(255, 255, 255, .2); --p3r-wheel-bar: #0f5546; --p3r-statstrip: rgba(2, 22, 24, .55); --p3r-ink-soft: #c9eadf; --p3r-grey: #8fc4b2; --p3r-ph: #7fb5a4;
 }
 :root.dark[data-theme="pink"] .p3-sea {
+  --p3nav-cat-bub: linear-gradient(315deg, #ff9ad0 13px, #5c1040 13px); --sea-paper: #ffeaf4; --sea-paper-ink: #2a0725;
   --p3r-panel: #5c1040; --p3r-panel-glass: rgba(70, 10, 46, .94); --p3r-chip: rgba(24, 2, 18, .46); --p3r-row: rgba(24, 2, 18, .5); --p3r-cyan-pale: rgba(24, 2, 18, .5); --p3r-cyan-faint: rgba(24, 2, 18, .34);
   --p3r-field: rgba(18, 1, 14, .55); --p3r-wheel-bar: #6d1a4c; --p3r-statstrip: rgba(24, 2, 18, .55); --p3r-ink-soft: #ffd3e8; --p3r-grey: #dc9bbd; --p3r-ph: #c98bae;
 }
 .p3-sea :is(.bg-gray-50, .bg-gray-100):is(.dark\:bg-gray-800, .dark\:bg-gray-900) { background-color: var(--p3r-chip); }
 :root:not(.dark)[data-ui-channel="p3"] .p3-sea {
+  --p3nav-cat-bub: linear-gradient(315deg, #13dcf5 13px, #1a35c6 13px); --sea-paper: #ffffff; --sea-paper-ink: #0a1230;
   --p3r-on: #060c6e;
   --color-primary: #4db4ff; --color-primary-rgb: 77 180 255;
   --p3r-bg: #0a1196; --p3r-panel: #1426b4; --p3r-panel-glass: rgba(18, 32, 176, .94); --p3r-ink: #ffffff; --p3r-ink-soft: #d3e4ff; --p3r-grey: #a8c0ff; --p3r-blue: #4db4ff; --p3r-blue-deep: #8fd0ff;
@@ -144,6 +147,7 @@
   --sea-item: rgba(120, 160, 255, .17); --sea-item-2: rgba(120, 160, 255, .28); --sea-line: rgba(160, 190, 255, .3); --sea-ink: #ffffff; --sea-ink-2: #d3e4ff; --sea-ink-3: #a8c0ff;
 }
 :root:not(.dark)[data-theme="pink"] .p3-sea {
+  --p3nav-cat-bub: linear-gradient(315deg, #ffd0ea 13px, #b01a6e 13px); --sea-paper-ink: #3d0626;
   --p3r-on: #6b0644;
   --color-primary: #ffb0d8; --color-primary-rgb: 255 176 216;
   --p3r-bg: #8f0d58; --p3r-panel: #b01a6e; --p3r-panel-glass: rgba(166, 22, 102, .94); --p3r-ink-soft: #ffdcee; --p3r-grey: #ffb6da; --p3r-blue: #ffb0d8; --p3r-blue-deep: #ffd3ea; --p3r-cyan: #ffd0ea; --p3r-cyan-pale: #c22a80; --p3r-cyan-faint: #a5176a; --p3r-cyan-rgb: 255, 208, 234;

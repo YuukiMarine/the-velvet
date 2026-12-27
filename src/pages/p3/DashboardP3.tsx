@@ -299,15 +299,14 @@ export const DashboardP3 = () => {
   return (
     <P3RPage>
       <motion.div ref={rootRef} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="relative pb-6">
-        {/* 斜界引力线已按用户裁决移除（2026-07-12："删除主页背景那条莫名其妙的生长线"） */}
-
+        {classic ? <>
         {/* 幽灵字（右上，随页滚动） */}
         <GhostWords words={latinName().split(' ')} className="right-[10px] top-[10px] text-right text-[58px]" />
         {/* 幽灵字（左缘竖排：顺时针 90° 贴左侧；关视差防竖排字横漂） */}
         {/* 竖排 WILD HEART：放大到 104px 并整体下移到首屏下半（用户口径"平移到屏幕底部、
             放大一些"）。rotate(90deg)+origin:left top 下，字样占的横向宽度 = 行高
             (104 × leading .86 ≈ 90px)，所以 left 必须 ≥ 90 才不被页面左缘削掉。 */}
-        <GhostWords words={['WILD HEART']} parallax={false} className="left-[104px] top-[336px] text-[104px] whitespace-nowrap" style={{ transform: 'rotate(90deg)', transformOrigin: 'left top' }} />
+        <GhostWords words={['WILD HEART']} className="left-[104px] top-[336px] text-[104px] whitespace-nowrap" style={{ transform: 'rotate(90deg)', transformOrigin: 'left top' }} />
 
         {/* ── 页头 ── */}
         <header className="relative pt-4">
@@ -344,10 +343,21 @@ export const DashboardP3 = () => {
             >靛蓝色房间</span>
           </h1>
           <p className="mt-2 text-[15px] font-bold" style={{ color: P3R.blue }}>{note}</p>
-          {classic ? <ClassicDate /> : <div className="-mx-4 mt-1 flex justify-end"><DateCard /></div>}
+          <ClassicDate />
         </header>
 
-        <PinnedGoal className={classic ? 'mt-5' : 'mt-4'} />
+        </> : (
+          /* 一行：左边名字和一句话，右边原作那块日期牌。大字、三角、背后的英文都不要了，让位给今天要做的事 */
+          <header className="-mr-4 flex items-center justify-between gap-2 wide:-mr-8">
+            <div className="min-w-0">
+              <h1 data-vt="title" className="inline-flex items-end whitespace-nowrap font-black italic leading-none tracking-tight" style={{ color: P3R.ink, fontSize: `min(${30 * nameK}px, ${7.4 * nameK}vw)` }}>靛蓝色房间<TitlePeriod className="mb-0.5 ml-1" size={0.6} /></h1>
+              <p className="mt-2 truncate text-[13px] font-bold leading-tight" style={{ color: P3R.inkSoft }}>{note}</p>
+            </div>
+            <DateCard />
+          </header>
+        )}
+
+        <PinnedGoal className="mt-5" />
 
         {/* 第 38 批 bb：年终总结（12/24～1/31，看过就收起） */}
         {classic ? <ChannelScope.Provider value="p3"><HomeYearCard className="mt-5" /></ChannelScope.Provider> : <HomeYearCard className="mt-5" />}
@@ -358,7 +368,7 @@ export const DashboardP3 = () => {
             tri
             title="今日任务"
             meta={
-              <button type="button" onClick={() => go('todos')} className="flex items-baseline gap-1.5 text-[14px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]" style={{ color: P3R.blue }} aria-label="打开任务页">
+              <button type="button" onClick={() => go('todos')} className="flex items-baseline gap-1.5 text-[14px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]" style={{ color: classic ? P3R.blue : P3R.cyan }} aria-label="打开任务页">
                 {today.total > 0 && (
                   <span className="font-black italic tabular-nums">
                     {today.done}<span className="mx-0.5" style={{ color: P3R.grey }}>/</span>{today.total}
@@ -390,7 +400,7 @@ export const DashboardP3 = () => {
             tri
             title="人格指数"
             meta={
-              <button type="button" onClick={() => go('statistics')} className="text-[14px] font-bold" style={{ color: P3R.blue }}>
+              <button type="button" onClick={() => go('statistics')} className="text-[14px] font-bold" style={{ color: classic ? P3R.blue : P3R.cyan }}>
                 详细统计 <span aria-hidden>›</span>
               </button>
             }

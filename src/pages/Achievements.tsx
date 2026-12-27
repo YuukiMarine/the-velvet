@@ -7,7 +7,7 @@ import { AchievementsTab } from '@/components/awards/AchievementsTab';
 import { SkillsTab } from '@/components/awards/SkillsTab';
 import { CodexTab } from '@/components/codex/CodexTab';
 import { PagePanel, PageTabs } from '@/components/PageTabs';
-import { GhostWords, P3RPage } from '@/components/p3r/kit';
+import { GhostWords, P3RPage, SeaWord } from '@/components/p3r/kit';
 import { P5Dots, P5R, P5RPage, P5Slab, P5Star } from '@/components/p5r/kit';
 import { copyText } from '@/i18n/core';
 import { useAppStore } from '@/store';
@@ -57,7 +57,7 @@ export const Achievements = () => {
     return (
       <motion.div {...fade}>
         <P3RPage>
-          <GhostWords words={['ARCHIVE']} className={classic ? 'right-[2px] top-[8px] text-[60px]' : 'right-[8px] top-[58px] text-[62px]'} />
+          {classic ? <GhostWords words={['ARCHIVE']} className="right-[2px] top-[8px] text-[60px]" /> : <SeaWord word="ARCHIVE" />}
           {tabs('mb-5')}
           {panel}
         </P3RPage>

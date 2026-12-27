@@ -9,42 +9,27 @@
 @keyframes dt-orb { from { opacity: 0; transform: scaleX(.12); } }
 .dt-root[data-still] :is(*, *::before) { animation: none !important; }
 
-/* ── 蓝：海浪。字泡在水里，月亮边上数离满月的天数 ─────────────────────── */
-.dt-p3 { --dt-word: #1c2470; --dt-lit: #3fc6ff; --dt-w0: #4b86ff; --dt-w1: #1c5cff; --dt-w2: #0a2cff; --dt-w3: #2f63ff; --dt-slot: #12f0ff; --dt-glow: #0422c8; --dt-tri: #0a0f33; --dt-moon: #ffe31a; --dt-shade: #16183a; --dt-ink: #ffffff; --dt-hot: #ffe31a; --dt-name: #10205e; width: calc(var(--u) * 390); height: calc(var(--u) * 118); margin-left: auto; color: #fff; }
-/* 粉、夜两套只换水色。影时间不管什么皮都是绿的（下面 data-hour="dark"），所以这里让开它 */
-:root[data-theme="pink"] .dt-p3:not([data-hour="dark"]) { --dt-word: #7a0f4a; --dt-lit: #ffb0d6; --dt-w0: #ff7db8; --dt-w1: #ff4d9d; --dt-w2: #e11d74; --dt-w3: #ff8cc4; --dt-slot: #ffe9f4; --dt-glow: #8f0c55; --dt-shade: #3a0a24; --dt-name: #6d0a55; }
-.dark .dt-p3:not([data-hour="dark"]) { --dt-word: #0f4d4a; --dt-lit: #43e39a; --dt-w0: #1fae8a; --dt-w1: #0f8a6c; --dt-w2: #08604f; --dt-w3: #17907a; --dt-slot: #a8ffd2; --dt-glow: #03251f; --dt-shade: #0a2a2a; --dt-name: #cfeedd; }
-:root.dark[data-theme="pink"] .dt-p3:not([data-hour="dark"]) { --dt-word: #5a1240; --dt-lit: #ff8cc4; --dt-w0: #c63a83; --dt-w1: #a02468; --dt-w2: #7a1550; --dt-w3: #b33a7c; --dt-slot: #ffd9ea; --dt-glow: #2c0718; --dt-shade: #2a0818; --dt-name: #ffd0e4; }
-.dark .dt-p3[data-hour="dark"] { --dt-name: #cfffc4; }
-:where(:root[data-theme="pink"]) .dt-p3 { --dt-tri: #3a0524; }
-.dt-p3[data-tone="sat"] { --dt-tri: #3fb4f5; } :root[data-theme="pink"] .dt-p3[data-tone="sat"] { --dt-tri: #c4126a; } .dt-p3[data-tone="sun"] { --dt-tri: #f0412a; }
-.dt3-sea { position: absolute; inset: 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent 4%, #000 13%); mask-image: linear-gradient(90deg, transparent 4%, #000 13%); pointer-events: none; animation: dt3-in .42s cubic-bezier(.16, 1, .3, 1) backwards; }
-.dt3-w { position: absolute; left: 0; top: 0; width: 200%; height: 100%; will-change: transform; animation: dt3-run 17s linear infinite; }
-.dt3-w0 { fill: var(--dt-w0); opacity: .5; animation-duration: 23s; animation-direction: reverse; } .dt3-w1 { fill: var(--dt-w1); opacity: .84; }
-.dt3-w2 { fill: var(--dt-w2); animation-duration: 13s; } .dt3-w3 { fill: var(--dt-w3); opacity: .38; animation-duration: 19s; animation-direction: reverse; }
-.dt3-word, .dt3-lit > i { position: absolute; left: 0; top: 0; height: 100%; } .dt3-word { width: 100%; }
-.dt3-sea text { font: 400 72px "Velvet Red Narrow", "Noto Sans SC Black", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; fill: var(--dt-word); }
-.dt3-lit { position: absolute; left: 0; top: 0; width: 200%; height: 100%; opacity: .72; -webkit-mask: var(--dt-water) 0 0 / 50% 100% repeat-x; mask: var(--dt-water) 0 0 / 50% 100% repeat-x; will-change: transform; animation: dt3-run 17s linear infinite; }
-.dt3-lit > i { width: 50%; will-change: transform; animation: dt3-stay 17s linear infinite; } .dt3-lit text { fill: var(--dt-lit); }
-.dt-root[data-covered] :is(.dt3-w, .dt3-lit, .dt3-lit > i) { animation-play-state: paused; }
-@keyframes dt3-run { to { transform: translate3d(-50%, 0, 0); } }
-@keyframes dt3-stay { to { transform: translate3d(100%, 0, 0); } }
+/* ── 蓝：右上角的小牌（原作的比例：只占一角，一行高） ─────────────────── */
+.dt-p3 { --dt-word: rgba(3, 8, 66, .62); --dt-b1: #1f57ff; --dt-b2: #0a1fd0; --dt-deep: #0418a4; --dt-slot: #3ff0ff; --dt-tri: #0a0f3c; --dt-moon: #ffe31a; --dt-shade: #12163f; --dt-ink: #ffffff; --dt-hot: #ffe31a; display: flex; justify-content: flex-end; align-items: center; gap: calc(var(--u) * 9); flex: none; width: calc(var(--u) * 190); height: calc(var(--u) * 58); padding-right: calc(var(--u) * 14); color: #fff; }
+/* 粉、夜两套只换底色。影时间不管什么皮都是绿的（下面 data-hour="dark"），所以这里让开它 */
+:root[data-theme="pink"] .dt-p3:not([data-hour="dark"]) { --dt-word: rgba(66, 2, 38, .6); --dt-b1: #f0468f; --dt-b2: #b00f60; --dt-deep: #860a47; --dt-slot: #ffe9f4; --dt-tri: #4a0630; --dt-shade: #3a0a24; }
+:root.dark .dt-p3:not([data-hour="dark"]) { --dt-word: rgba(1, 24, 22, .66); --dt-b1: #129072; --dt-b2: #08604f; --dt-deep: #04403a; --dt-slot: #a8ffd2; --dt-tri: #04231f; --dt-shade: #0a2a2a; }
+:root.dark[data-theme="pink"] .dt-p3:not([data-hour="dark"]) { --dt-word: rgba(34, 2, 22, .66); --dt-b1: #a5306f; --dt-b2: #7a1550; --dt-deep: #4f0a32; --dt-slot: #ffd9ea; --dt-tri: #2a0418; --dt-shade: #2a0818; }
+.dt-p3[data-tone="sat"] { --dt-tri: #2ea0ee; } :root[data-theme="pink"] .dt-p3[data-tone="sat"] { --dt-tri: #a80e5a; } .dt-p3[data-tone="sun"] { --dt-tri: #f0412a; }
+.dt3-bed { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; animation: dt3-in .3s cubic-bezier(.16, 1, .3, 1) backwards; }
+.dt3-bed text { font: 400 35px "Velvet Red Narrow", "Noto Sans SC Black", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; fill: var(--dt-word); } .dt3-b1 { fill: var(--dt-b1); } .dt3-b2 { fill: var(--dt-b2); }
 @keyframes dt3-in { from { opacity: 0; transform: translate3d(18%, 0, 0); } }
-.dt3-line { position: absolute; right: calc(var(--u) * 172); top: calc(var(--u) * 27); display: flex; align-items: flex-start; animation: dt3-in .3s .08s cubic-bezier(.16, 1, .3, 1) backwards; }
-.dt3-date { font: 400 calc(var(--u) * 46)/.86 "Velvet Blue Display", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; letter-spacing: -.035em; transform: skewX(9deg) scaleX(.92); transform-origin: 100% 100%; } .dt3-date > i { display: inline-block; margin: 0 .05em 0 .08em; transform: scaleX(.8); }
-.dt3-wk { position: relative; width: calc(var(--u) * 42); height: calc(var(--u) * 34); margin: calc(var(--u) * 3) 0 0 calc(var(--u) * 5); } .dt3-wk::before { content: ""; position: absolute; inset: 0; background: var(--dt-tri); clip-path: polygon(0 0, 100% 0, 50% 100%); }
-.dt3-wk > i { position: relative; display: block; text-align: center; font: 900 calc(var(--u) * 18)/1.25 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; }
-.dt3-sub { position: absolute; right: calc(var(--u) * 174); top: calc(var(--u) * 73); display: flex; align-items: center; gap: calc(var(--u) * 8); }
-.dt3-sub > b { color: var(--dt-slot); font: 900 calc(var(--u) * 19)/1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; letter-spacing: .02em; text-shadow: 0 0 calc(var(--u) * 5) var(--dt-glow), 0 0 calc(var(--u) * 5) var(--dt-glow), 0 0 calc(var(--u) * 2) var(--dt-glow); }
-.dt-root .dt3-sky { right: 0; top: calc(var(--u) * 24); width: calc(var(--u) * 158); height: calc(var(--u) * 94); }
-.dt3-num { position: absolute; right: calc(var(--u) * 107); top: calc(var(--u) * 3); display: flex; flex-direction: column; align-items: flex-end; color: var(--dt-moon); text-shadow: 0 0 calc(var(--u) * 5) var(--dt-glow), 0 0 calc(var(--u) * 2.500) var(--dt-glow), 0 0 calc(var(--u) * 1.500) var(--dt-glow); }
-.dt3-num > small { margin-right: calc(var(--u) * -33); font: 700 calc(var(--u) * 13)/1 "Velvet Sans SC", sans-serif; letter-spacing: .34em; } .dt3-num[data-strong] > small { font-size: calc(var(--u) * 22); font-weight: 900; letter-spacing: -.05em; }
-.dt3-num[data-strong] > small[data-tag] { display: grid; justify-items: center; margin-right: calc(var(--u) * -7); padding: calc(var(--u) * 3) calc(var(--u) * 9) calc(var(--u) * 3.500) calc(var(--u) * 10); background: var(--dt-shade); clip-path: polygon(calc(var(--u) * 6) 0, 100% 0, calc(100% - var(--u) * 5) 100%, 0 100%); line-height: 1.1; letter-spacing: 0; } .dt3-num > small[data-tag] + b { margin-top: calc(var(--u) * 3); }
-.dt3-num > b { margin-top: calc(var(--u) * 5); font: 400 calc(var(--u) * 34)/.86 "Velvet Blue Display", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; letter-spacing: -.05em; transform: skewX(9deg) scaleX(.94); transform-origin: 100% 100%; }
-.dt3-moon { position: absolute; right: calc(var(--u) * 44); top: calc(var(--u) * 16); display: grid; place-items: center; width: calc(var(--u) * 52); height: calc(var(--u) * 52); border: calc(var(--u) * 2.500) solid var(--dt-moon); border-radius: 50%; background: var(--dt-shade); }
-.dt3-name { position: absolute; right: calc(var(--u) * 44); top: calc(var(--u) * 73); min-width: calc(var(--u) * 52); text-align: center; font: 900 calc(var(--u) * 11)/1.2 "Velvet Sans SC", sans-serif; color: var(--dt-name); }
+.dt3-main { display: grid; justify-items: end; gap: calc(var(--u) * 4); padding-top: calc(var(--u) * 3); }
+.dt3-line { display: flex; align-items: flex-start; gap: calc(var(--u) * 4); }
+.dt3-date { font: 400 calc(var(--u) * 28)/.9 "Velvet Blue Display", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; letter-spacing: -.03em; transform: skewX(-6deg); } .dt3-date > i { display: inline-block; margin: 0 .05em 0 .08em; transform: scaleX(.8); }
+.dt3-wk { position: relative; width: calc(var(--u) * 25); height: calc(var(--u) * 20); } .dt3-wk::before { content: ""; position: absolute; inset: 0; background: var(--dt-tri); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.dt3-wk > i { position: relative; display: block; text-align: center; font: 900 calc(var(--u) * 12)/1.2 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; }
+.dt3-sub { display: flex; align-items: center; gap: calc(var(--u) * 6); } .dt3-sub > b { color: var(--dt-slot); font: 900 calc(var(--u) * 13.500)/1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; letter-spacing: .02em; }
+.dt-root > .dt3-sky { position: relative; display: grid; justify-items: center; gap: calc(var(--u) * 3); padding: calc(var(--u) * 3) 0; text-align: center; } .dt-root > .dt3-sky::before { content: ""; position: absolute; inset: -4px -10px -6px; }
+.dt3-moon { display: grid; place-items: center; width: calc(var(--u) * 32); height: calc(var(--u) * 32); border: calc(var(--u) * 2) solid var(--dt-moon); border-radius: 50%; background: var(--dt-shade); }
+.dt3-sky > small { max-width: calc(var(--u) * 76); overflow: hidden; text-overflow: ellipsis; font: 800 calc(var(--u) * 11)/1 "Velvet Sans SC", sans-serif; color: var(--dt-moon); }
 /* 影时间：整块变绿（日期、星期、月亮不变） */
-.dt-p3[data-hour="dark"] { --dt-word: #0c5a17; --dt-lit: #b6ff5c; --dt-w0: #6dff39; --dt-w1: #27d41c; --dt-w2: #0b7d16; --dt-w3: #14a51f; --dt-slot: #6dffa0; --dt-glow: #033a0a; }
+.dt-p3[data-hour="dark"] { --dt-word: rgba(1, 34, 6, .7); --dt-b1: #1faf1e; --dt-b2: #0b7d16; --dt-deep: #075010; --dt-slot: #b6ff7a; }
 
 /* ── 黄：胶囊从右边伸进来 ─────────────────────────────────────────────── */
 .dt-p4 { --dt-fill: #fbef08; --dt-end: #b9ad0c; --dt-rim: #fdf20a; --dt-text: #3c3c39; --dt-disc: #42423f; --dt-disc2: #33332f; --dt-moon: #ffe600; --dt-shade: #6b6a62; --dt-ink: #e9e9e4; --dt-hot: #ff9d0a; --dt-dim: rgba(80, 66, 0, .2); width: calc(var(--u) * 208); height: calc(var(--u) * 122); color: var(--dt-text); }

@@ -21,3 +21,22 @@
 /* 夜间 = 影时间：整片海变绿，和夜间导航、强调色是同一个绿 */
 :root.dark[data-ui-channel="p3"] { --sea-foam: #c4ffe2; --sea-0: #63f2b0; --sea-1: #14a878; --sea-2: #0a6a58; --sea-3: #073b41; --sea-4: #06182b; --sea-tread: #0f7a62; --sea-riser: #052831; --sea-wall: #094d4b; --sea-pillar: #14916f; --sea-ray: rgba(170, 255, 214, .3); --sea-top-filter: hue-rotate(-38deg) saturate(1.1) brightness(.92); --sea-bit-0: #54f0b0; --sea-bit-1: #0b8f6d; --sea-bit-2: #e8ff6a; --sea-bit-3: #021018; }
 :root.dark[data-theme="pink"] { --sea-foam: #ffc2e2; --sea-0: #e26bab; --sea-1: #b32f79; --sea-2: #7d1656; --sea-3: #4f0d43; --sea-4: #2c0730; --sea-tread: #97276a; --sea-riser: #3c0a36; --sea-wall: #651550; --sea-pillar: #b03a80; --sea-ray: rgba(255, 196, 226, .26); --sea-top-filter: hue-rotate(140deg) saturate(.7) brightness(.72); --sea-bit-0: #ff9ccc; --sea-bit-1: #a3195f; --sea-bit-2: #ff9d5c; --sea-bit-3: #1c0312; }
+
+/* 页面的底（kit 的 P3RPage）：上面透光、越往下越深，斜着两道光。--sea-bed-mid 是正中那一档，切页那道浪盖满时用它，页一换上来颜色接得住。
+   夜里是影时间的青绿，粉的是玫瑰酒。系统栏的颜色在 App.tsx 的 SEA_STAGE，改这里要一起改 */
+:root { --sea-bed-top: #1c6be8; --sea-bed-up: #1250d6; --sea-bed-mid: #0a2cb6; --sea-bed-low: #081f9a; --sea-bed-end: #05127a; --sea-bed-ray: rgba(120, 214, 255, .13); --sea-bed-ray2: rgba(120, 214, 255, .08); }
+:root[data-theme="pink"] { --sea-bed-top: #e23a8a; --sea-bed-up: #cb1d72; --sea-bed-mid: #a50f5a; --sea-bed-low: #850a48; --sea-bed-end: #650637; --sea-bed-ray: rgba(255, 206, 230, .13); --sea-bed-ray2: rgba(255, 206, 230, .08); }
+:root.dark[data-ui-channel="p3"] { --sea-bed-top: #0c5a4c; --sea-bed-up: #08473f; --sea-bed-mid: #053430; --sea-bed-low: #042724; --sea-bed-end: #021b19; --sea-bed-ray: rgba(130, 255, 200, .08); --sea-bed-ray2: rgba(130, 255, 200, .05); }
+:root.dark[data-theme="pink"] { --sea-bed-top: #6d1648; --sea-bed-up: #54103a; --sea-bed-mid: #3d0a2a; --sea-bed-low: #2d071f; --sea-bed-end: #1c0412; --sea-bed-ray: rgba(255, 190, 222, .08); --sea-bed-ray2: rgba(255, 190, 222, .05); }
+.sea-bed { background:
+    linear-gradient(112deg, transparent 57%, var(--sea-bed-ray) 57.3% 73%, transparent 73.3%),
+    linear-gradient(112deg, transparent 80%, var(--sea-bed-ray2) 80.3% 88%, transparent 88.3%),
+    linear-gradient(180deg, var(--sea-bed-top) 0, var(--sea-bed-up) 15%, var(--sea-bed-mid) 44%, var(--sea-bed-low) 72%, var(--sea-bed-end) 100%); }
+/* 页头背后的英文大词：只在页头那一条里露着，右边裁进屏幕外 */
+.sea-word { position: absolute; z-index: 0; left: -1rem; right: -1rem; top: calc(-1rem - var(--app-safe-top, 0px)); height: calc(var(--app-safe-top, 0px) + 74px); overflow: hidden; pointer-events: none; user-select: none; }
+.sea-word > span { position: absolute; right: -6px; bottom: -13px; color: var(--sea-word, rgba(2, 10, 104, .3)); font: italic 900 84px/1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; letter-spacing: -.045em; white-space: nowrap; }
+:root[data-theme="pink"] { --sea-word: rgba(92, 2, 50, .3); } :root.dark[data-ui-channel="p3"] { --sea-word: rgba(0, 20, 18, .5); } :root.dark[data-theme="pink"] { --sea-word: rgba(26, 0, 14, .5); }
+@media (min-width: 768px) { .sea-word { left: -2rem; right: -2rem; top: -2rem; height: 96px; } .sea-word > span { font-size: 108px; } }
+/* 朴素界面（上一版的蓝）：浅水面，图案一成五的浓淡，上面罩一层往下变实的白 */
+.shallow-bed { background: var(--p3r-veil-grad, linear-gradient(180deg, rgba(238, 245, 249, .35) 0%, rgba(238, 245, 249, .82) 58%, rgba(238, 245, 249, .95) 100%)), linear-gradient(var(--shallow-wash, rgba(238, 245, 249, .7)), var(--shallow-wash, rgba(238, 245, 249, .7))), url(/assets/terminal/p3-water-wide.png) center top / cover, var(--p3r-bg, #eef5f9); }
+:root.dark .shallow-bed { --shallow-wash: rgba(8, 18, 38, .7); }

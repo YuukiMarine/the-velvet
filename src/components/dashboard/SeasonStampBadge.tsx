@@ -39,10 +39,10 @@ export const SeasonStampBadge = ({ dateKey, className = '', align = 'left', pop 
   let chipStyle: React.CSSProperties;
   let chipClass = 'relative inline-flex h-[20px] shrink-0 items-center whitespace-nowrap px-1.5 text-[11.5px] font-black leading-none tracking-[0.06em] select-none transition-transform active:scale-95';
   if (channel === 'p3') {
-    // 贴在日期牌的浪上：和旁边「上午」一个颜色（白天青、夜间浅绿、粉皮浅粉，跟着日期牌的变量走），蓝字印在蓝浪上是看不见的
+    // 贴在日期牌上：和旁边「上午」一个颜色，底是牌子下沿那一档深的（夜间、粉皮、影时间都跟着日期牌的变量走）
     chipStyle = collected
-      ? { background: 'var(--dt-slot, #12f0ff)', color: 'var(--dt-glow, #0422c8)', clipPath: 'polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%)' }
-      : { background: 'var(--dt-glow, #0422c8)', color: 'var(--dt-slot, #12f0ff)', outline: '1.5px dashed currentColor', outlineOffset: -1.5 };
+      ? { background: 'var(--dt-slot, #3ff0ff)', color: 'var(--dt-deep, #0418a4)', clipPath: 'polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%)' }
+      : { background: 'var(--dt-deep, #0418a4)', color: 'var(--dt-slot, #3ff0ff)', outline: '1.5px dashed currentColor', outlineOffset: -1.5 };
   } else if (channel === 'p4') {
     // 小签挂在黄 / 紫舞台上（不在天空日期牌上了），字和虚线跟着夜间翻浅
     chipClass += ' rounded-full';

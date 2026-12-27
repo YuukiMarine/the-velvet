@@ -179,7 +179,7 @@ const skinOf = (bright: boolean, p4 = false, p5 = false) => p5
     catBubble: 'shadow-[0_8px_22px_rgba(38,96,140,.12)]',
     // 右下角青三角：渐变在右下 14px 处硬切一刀（clip 斜切后正好是设计稿的小角）
     catBubbleStyle: { clipPath: 'polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%)', background: 'var(--p3nav-cat-bub, linear-gradient(315deg, var(--p3r-cyan, #35d1e8) 13px, #c9e9f6 13px))', color: 'var(--p3r-ink, #0a1230)' } as React.CSSProperties,
-    userBubble: 'text-white shadow-[0_8px_22px_rgba(var(--p3r-blue-rgb,27,87,255),.25)]',
+    userBubble: 'text-[color:var(--p3r-on,#ffffff)] shadow-[0_8px_22px_rgba(var(--p3r-blue-rgb,27,87,255),.25)]',
     userBubbleStyle: { background: 'var(--p3r-blue, #1b57ff)', clipPath: 'polygon(0 0, calc(100% - 14px) 0, 100% 100%, 14px 100%)' } as React.CSSProperties,
     avatar: 'text-[color:var(--p3r-blue,#1b57ff)]',
     avatarStyle: { background: 'var(--p3r-cyan-pale, #cfeaf6)' } as React.CSSProperties,
@@ -191,7 +191,7 @@ const skinOf = (bright: boolean, p4 = false, p5 = false) => p5
     inputStyle: { color: 'var(--p3r-ink, #0a1230)', clipPath: 'polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%)' } as React.CSSProperties,
     key: `w-12 ${SLANT_MD}`,
     keyTone: 'bg-white text-[color:var(--p3r-blue,#1b57ff)]',
-    send: 'flex h-12 w-16 shrink-0 items-center justify-center text-lg font-black text-white disabled:opacity-40',
+    send: 'flex h-12 w-16 shrink-0 items-center justify-center text-lg font-black text-[color:var(--p3r-on,#ffffff)] disabled:opacity-40',
     sendStyle: { background: 'var(--p3r-blue, #1b57ff)', clipPath: 'polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)' } as React.CSSProperties,
     card: 'bg-white shadow-[0_14px_32px_rgba(38,96,140,.16)]',
     cardStyle: { clipPath: 'polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%)', color: 'var(--p3r-ink, #0a1230)' } as React.CSSProperties,
@@ -257,6 +257,8 @@ export const NavigatorWindow = () => {
   // 朴素界面 + 蓝：上一版的窗口就是白日水面，和现在的蓝同一套
   const classic = useClassic(), channel = classic ? 'p3' : skinChannel(user?.theme);
   const bright = channel === 'p3';
+  /** 深海那套；朴素界面还是上一版的浅水面 */
+  const sea = bright && !classic;
   const isP4 = channel === 'p4';
   const isP5 = channel === 'p5';
   const sk = skinOf(bright, isP4, isP5);
@@ -635,10 +637,11 @@ export const NavigatorWindow = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={bold ? { opacity: 0, y: 18 } : { opacity: 0 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className={`fixed inset-0 ${zClass.modal} flex flex-col overflow-hidden ${sk.root ?? ''}`}
+            data-form={sea ? 'p3' : undefined}
+            className={`fixed inset-0 ${zClass.modal} flex flex-col overflow-hidden ${sea ? 'sea-bed p3-sea dark' : sk.root ?? ''}`}
             // 第 17 批（用户反馈「字把整个界面顶到左边」）：overflow-hidden 的盒子仍能被光标 / 焦点横向滚动、用户却滚不回来。
             // clip 不能被滚（老 iOS 不认 clip 会退回 class 里的 hidden）；万一还是被滚了，横向拨回 0（纵向不动，留给键盘顶起）
-            style={{ ...sk.rootStyle, overflow: 'clip' }}
+            style={{ ...(sea ? undefined : sk.rootStyle), overflow: 'clip' }}
             onScroll={(e) => { if (e.currentTarget.scrollLeft) e.currentTarget.scrollLeft = 0; }}
           >
             {/* P5 舞台装饰：半调网点 + 四缘暗红巨星粗描边（只在边缘露一截） */}
@@ -674,7 +677,7 @@ export const NavigatorWindow = () => {
             )}
             {/* P3R 房景装饰（p3-navigator 设计稿：整行 NAVIGATOR 横排词整体顺时针旋转 90°，
                 字母躺倒、正常字距，沿左缘纵向纵贯全高（N 顶 R 底，自上而下读）——竖屏侧边字样。 */}
-            {bright && (
+            {bright && !sea && (
               <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
                 <div className="absolute inset-y-0 left-0 flex w-[96px] select-none items-center justify-center">
                   <span
