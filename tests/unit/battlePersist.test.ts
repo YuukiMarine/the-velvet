@@ -22,7 +22,7 @@ const noop = () => {};
 (globalThis as unknown as { document: unknown }).document = {
   documentElement: {
     classList: { add: noop, remove: noop, toggle: noop, contains: () => false },
-    style: { setProperty: noop, removeProperty: noop }, dataset: {}, setAttribute: noop, removeAttribute: noop, getAttribute: () => null,
+    style: { setProperty: noop, removeProperty: noop }, dataset: {}, setAttribute: noop, removeAttribute: noop, toggleAttribute: noop, getAttribute: () => null,
   },
   querySelector: () => null, addEventListener: noop, removeEventListener: noop,
 };

@@ -115,7 +115,7 @@ export const Trial = () => {
 
   return (
     <TabbedPage
-      name="trial" label="开一场，还是看战绩" value={view} onPick={setView} onBack={() => setCurrentPage('menu')} seed={271} word={skin === 'p4' ? 'TRIAL HOUR' : 'trial'}
+      name="trial" label="开一场，还是看战绩" value={view} onPick={setView} onBack={() => setCurrentPage('menu')} seed={271} word={skin === 'p4' ? 'TRIAL HOUR' : 'trial'} big={{ title: copyText('逆境试炼') }}
       items={[{ id: 'setup', label: copyText('试炼') }, { id: 'records', label: copyText('战绩'), testId: 'trial-records' }]}
       side={<HeadKey label="怎么算" onTap={() => setPop('rules')}><Mark name="ask" size={18} /></HeadKey>}
     >

@@ -21,9 +21,9 @@
 .hh-row .lk-btn.xs.pri { --bg: var(--lk-tint); --ln: var(--lk-tint); color: var(--lk-tint-ink); }
 
 /* 蓝 / 粉：斜切 */
-:root[data-ui-channel="p3"] .hh-ic { --r: 0; width: 46px; }
-:root[data-ui-channel="p3"] .hh-tx > b > u { font-style: italic; }
-:root[data-ui-channel="p3"] .hh-row .lk-btn.pri:not(:disabled)::after { background: var(--bg); }
+:root:is([data-ui-channel="p3"], [data-classic]) .hh-ic { --r: 0; width: 46px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .hh-tx > b > u { font-style: italic; }
+:root:is([data-ui-channel="p3"], [data-classic]) .hh-row .lk-btn.pri:not(:disabled)::after { background: var(--bg); }
 /* 黄 */
 :root[data-ui-channel="p4"] .hh-ic { --r: 50%; }
 :root[data-ui-channel="p4"]:not(.dark) .hh-ic { --bg: #131313; color: #ffd900; }

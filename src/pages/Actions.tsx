@@ -12,14 +12,14 @@ import { ActivitiesView } from '@/pages/Activities';
 import { TodosView } from '@/pages/Todos';
 import { useAppStore } from '@/store';
 import { P4_HEADER_BLEED, P4SkyCircle } from '@/ui/p4Kit';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useShellChannel } from '@/ui/useUiChannel';
 
 /** 顺序就是方位：记录在左，任务在右 */
 const ORDER = ['activities', 'todos'] as const;
 
 export const Actions = () => {
   const { actionsSubTab, setActionsSubTab, currentPage, setCurrentPage } = useAppStore(useShallow((s) => ({ actionsSubTab: s.actionsSubTab, setActionsSubTab: s.setActionsSubTab, currentPage: s.currentPage, setCurrentPage: s.setCurrentPage })));
-  const channel = useUiChannel();
+  const channel = useShellChannel();
 
   // 老的跳转还会写 'todos' / 'activities' 这两个页名：落到对应的那边，再把页名归成 'actions'，底栏才亮得对
   useEffect(() => {

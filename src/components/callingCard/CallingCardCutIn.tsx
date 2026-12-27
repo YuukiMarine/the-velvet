@@ -4,7 +4,7 @@ import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import { IconMark, Mark } from '@/ui/Mark';
 import { useAppStore } from '@/store';
 import { zClass } from '@/utils/zIndex';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useShellChannel } from '@/ui/useUiChannel';
 import { useDialogBase } from '@/ui/dialog/base';
 import { triggerLightHaptic, playSound } from '@/utils/feedback';
 import type { CallingCard } from '@/types';
@@ -356,7 +356,7 @@ export function CallingCardCutIn({ card, onClose }: Props) {
   const writeCallingCardLedger = useAppStore(s => s.writeCallingCardLedger);
   const markCallingCardCutInShown = useAppStore(s => s.markCallingCardCutInShown);
   // 皮按频道选，粉色单独一档（它和蓝共用 p3 频道，但性格是柔的，不能共用硬斜切那套）
-  const channel = useUiChannel();
+  const channel = useShellChannel();
   const theme = useAppStore(s => s.user?.theme);
   const S = CUTIN_SKIN[
     theme === 'pink' ? 'pink'

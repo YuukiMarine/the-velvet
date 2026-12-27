@@ -28,12 +28,25 @@ export const themeToChannel = (theme: ThemeType | undefined | null): UIChannel =
   }
 };
 
+/**
+ * 朴素界面（settings.plainUi）：主题色不动，频道一律当 neutral。蓝另外挂 data-classic（粉不挂，和黄、红一样用素的）——
+ * 外壳（页头、标题、底栏、「接入」键）和首页、菜单照 V2.8.6 那版蓝色界面画，内容板套它的浅色斜切（components/classic）。
+ * store 写皮肤的时候先告诉这里；themeToChannel 只管「这个颜色归哪个频道」，主题包借版式还用它。
+ */
+let plainOn = false;
+export const setPlainUi = (on: boolean): void => { plainOn = on; };
+/** 这套主题现在用哪个频道的画法 */
+export const skinChannel = (theme: ThemeType | undefined | null): UIChannel => (plainOn ? 'neutral' : themeToChannel(theme));
+const isClassic = (theme: ThemeType | undefined | null): boolean => plainOn && theme === 'blue';
+
 /** 与 setAttribute('data-theme', …) 成对调用；neutral 时移除属性走 :root 缺省 */
 export const applyUiChannel = (theme: ThemeType | undefined | null): void => {
-  const channel = themeToChannel(theme);
+  const channel = skinChannel(theme);
+  document.documentElement.toggleAttribute('data-classic', isClassic(theme));
   if (channel === 'neutral') {
     document.documentElement.removeAttribute('data-ui-channel');
-  } else {
+  } else if (document.documentElement.getAttribute('data-ui-channel') !== channel) {
+    // 每次写库后都会重画一遍皮肤：值没变就别写，写了等于叫醒所有盯着这个属性的组件
     document.documentElement.setAttribute('data-ui-channel', channel);
   }
 };
@@ -41,6 +54,9 @@ export const applyUiChannel = (theme: ThemeType | undefined | null): void => {
 /** 当前频道（渲染期读取用；响应式场景请观察 html 属性变化或订阅 store 的 user.theme） */
 export const currentChannel = (): UIChannel =>
   (document.documentElement.getAttribute('data-ui-channel') as UIChannel | null) ?? 'neutral';
+
+/** 整屏幕布用哪套：旧蓝的外壳是蓝频道那套（见 useShellChannel），泼一片深蓝，不落黑幕 */
+export const shellChannel = (): UIChannel => (document.documentElement.hasAttribute('data-classic') ? 'p3' : currentChannel());
 
 /**
  * 全局 .dark class 的唯一闸门 —— 红频道（P5）铁律不响应夜间模式。
@@ -63,7 +79,7 @@ export const syncDarkClass = (darkMode: boolean): void => {
  */
 let noted = '';
 const noteSkin = (): void => {
-  const d = document.documentElement, v = JSON.stringify({ t: d.getAttribute('data-theme') ?? '', c: d.getAttribute('data-ui-channel') ?? '', d: d.classList.contains('dark') });
+  const d = document.documentElement, v = JSON.stringify({ t: d.getAttribute('data-theme') ?? '', c: d.getAttribute('data-ui-channel') ?? '', d: d.classList.contains('dark'), k: d.hasAttribute('data-classic') });
   if (v === noted) return;
   noted = v;
   try { localStorage.setItem('velvet:skin.v1', v); } catch { /* 存不下就还是老样子 */ }

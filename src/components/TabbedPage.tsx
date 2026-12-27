@@ -10,7 +10,7 @@ import { PageTabs } from '@/components/PageTabs';
 import { GhostWords, P3RPage } from '@/components/p3r/kit';
 import { P5Dots, P5R, P5RPage, P5Slab, P5Star } from '@/components/p5r/kit';
 import { P4_HEADER_BLEED, P4SkyCircle } from '@/ui/p4Kit';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useClassic, useShellChannel } from '@/ui/useUiChannel';
 
 const FADE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } };
 
@@ -25,10 +25,12 @@ export const TabbedPage = <T extends string>({ ghost, side, seed = 281, sky = tr
   className?: string;
   children: ReactNode;
 }) => {
-  const channel = useUiChannel();
+  const channel = useShellChannel(), classic = useClassic();
   // 红频道一个字一块牌：窄屏上右边有小键、或者单独一个长词时缩一号，最后一块不贴到屏幕边
   const less = channel === 'p5' && window.innerWidth < 360 && (side || (tabs.items.length < 2 && tabs.items[0].label.length > 4)) ? 'origin-left scale-90' : '';
-  const head = (cls: string) => side
+  const head = (cls: string) => side && classic && tabs.big
+    ? <div className={`relative ${cls}`}><PageTabs {...tabs} /><div className="absolute right-0 top-1 z-10 flex items-center gap-1.5">{side}</div></div>
+    : side
     ? <div className={`flex items-start justify-between gap-2 ${cls}`}><PageTabs {...tabs} className={`min-w-0 flex-1 ${less}`} /><div className="flex shrink-0 items-center gap-1.5 pt-2">{side}</div></div>
     : <PageTabs {...tabs} className={`${cls} ${less}`} />;
   if (channel === 'p5') {
@@ -54,7 +56,7 @@ export const TabbedPage = <T extends string>({ ghost, side, seed = 281, sky = tr
       <motion.div {...FADE}>
         <P3RPage>
           {ghost && <GhostWords words={[ghost]} className="right-[8px] top-[58px] text-[62px]" />}
-          <div className={`relative ${className}`}>{head(ghost ? 'mb-5' : '')}{children}</div>
+          <div className={`relative ${className}`}>{head(ghost || classic ? 'mb-5' : '')}{children}</div>
         </P3RPage>
       </motion.div>
     );

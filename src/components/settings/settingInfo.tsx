@@ -39,6 +39,7 @@ const CoachInfo = () => <InfoOptions items={[['陪伴型', '只提好事和快�
 export const SETTING_INFO = {
   // ── 外观与声音 ──
   customTarotSet: '星象页抽到的牌用哪套画面，桌面小组件上的牌也跟着换。',
+  plainUi: '主题色不变，换成干净的版式。蓝色换回上一版的界面。随时能换回来。',
   newSettingsUiOff: '打开后换成宫格式的新设置页。两版改的是同一份数据，随时能换回来。',
   bgm: `只在这台设备上播放，不上云、不进备份，最多 ${BGM_MAX_TRACKS} 首、单首 20 MB。逆境试炼里的「音律」也能挑这些歌。请只导入你有权使用的音频，录屏或分享时注意版权。`,
 

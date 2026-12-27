@@ -21,7 +21,7 @@ import { FATE_SOURCE_WEIGHT, fateHistoryCandidates, pickWeighted } from '@/utils
 import { ensureLifeQuestDay, lifeDayKeyOf, normTitle, recordLifeQuestEvent } from '@/utils/lifeQuests';
 import { ensureLifeQuestAttrMap, lifeAttrMapStatus, readLifeQuestAiCard } from '@/utils/lifeQuestAI';
 import { deedCounter, isReady, isSkillReady } from '@/utils/achievements';
-import { applyUiChannel, syncDarkClass } from '@/ui/channel';
+import { applyUiChannel, setPlainUi, syncDarkClass } from '@/ui/channel';
 import { bindPackTheme, leavePack, packTheme } from '@/themepack/runtime';
 import { NOTIF_WINDOW_DAYS, computeAndSchedule, notifPlatformSupported, type NotifSnapshot } from '@/utils/notifications';
 import { getCachedNotifVoice, refreshNotifVoiceIfNeeded } from '@/utils/notifVoice';
@@ -1013,7 +1013,8 @@ let ownTheme: ThemeType = 'blue';
 const paintTheme = (settings: Settings): void => {
   const pack = packTheme();
   const theme = pack ?? ownTheme;
-  document.documentElement.setAttribute('data-theme', theme);
+  setPlainUi(!pack && !!settings.plainUi);
+  if (document.documentElement.getAttribute('data-theme') !== theme) document.documentElement.setAttribute('data-theme', theme);
   applyUiChannel(theme);
   syncDarkClass(!!settings.darkMode);
   if (!pack && theme === 'custom' && settings.customThemeColor) applyCustomThemeColor(settings.customThemeColor);
@@ -1564,7 +1565,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       navigator.storage.persist().catch(() => {/* 不支持时静默忽略 */});
     }
     try {
-      const users = await db.users.toArray();
+      const [users, savedSettings] = await Promise.all([db.users.toArray(), db.settings.toArray()]);
       if (users.length === 0) {
         // 没建档也先按新档默认的那套上色（用着主题包按包的），建完档不会突然换个样子
         paintTheme(get().settings);
@@ -1574,8 +1575,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       const user = users[0];
       ownTheme = user.theme;
       set({ user: { ...user, theme: packTheme() ?? ownTheme } });
-      // 频道就位后立刻按闸门重估 .dark（红频道要摘）；loadData 拿到落盘设置后还会再同步一次
-      paintTheme(get().settings);
+      // 夜间、朴素界面、自定义色都写在设置里：拿库里那一行上色。按内存里的默认值画，会先闪一下新界面 / 白天，读完库再跳回来
+      paintTheme(savedSettings[0] ?? get().settings);
 
       await get().loadData();
       // 第 34 批：老档改过五维名、成就 / 技能说明还停在建档时的名字，开机补一次（不挡首页）
@@ -2213,8 +2214,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({ attributes: updatedAttributes });
     }
     
+    // 朴素界面开关：频道、第一帧记号、夜间闸门一起重画
+    if (newSettings.plainUi !== undefined) paintTheme(updated);
     // 应用夜间模式设置（经闸门：红频道不响应夜间）
-    if (updated.darkMode !== undefined) {
+    else if (updated.darkMode !== undefined) {
       syncDarkClass(updated.darkMode);
     }
 
@@ -3469,16 +3472,11 @@ export const useAppStore = create<AppState>((set, get) => ({
          weeklyGoals,
        });
       
-      // 应用夜间模式设置（经闸门：红频道不响应夜间）
-       syncDarkClass(!!normalizedSettings.darkMode);
+      // 皮肤按读到的设置重画：夜间（红频道不响应）、朴素界面、自定义色。值没变就是原样写回去，不会重渲染
+       paintTheme(normalizedSettings);
        // 增删改任务、撤销完成、改截止日或重要标记……凡是写库后全量重读的操作都经过这里：
        // 桌面组件一并刷（第 5 轮补漏推；300ms 合并 + 指纹去重，多叫几次不多推）
        void pushWidgetSnapshot();
-       // 自定义主题色
-       const currentTheme = get().user?.theme;
-       if (currentTheme === 'custom' && !packTheme() && normalizedSettings.customThemeColor) {
-         applyCustomThemeColor(normalizedSettings.customThemeColor);
-       }
 
        // 加载战场数据
        await get().loadBattleData();

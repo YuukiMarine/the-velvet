@@ -12,12 +12,13 @@
  * 这样切回蓝/黄主题时他原来的选择原样还在。
  */
 import type { Settings, ThemeType } from '@/types';
+import { skinChannel } from './channel';
 
 export function bgAnimStyles(settings: Settings, theme: ThemeType | undefined): string[] {
   if (settings.backgroundImage) return [];          // 背景图优先，动画整层让位
   const styles = (settings.backgroundAnimation ?? []) as string[];
   if (styles.length === 0) return [];
-  if (theme === 'red' && !settings.p5BgAnimOptIn) return [];
+  if (skinChannel(theme) === 'p5' && !settings.p5BgAnimOptIn) return [];
   return styles;
 }
 

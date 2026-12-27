@@ -260,7 +260,7 @@ export const Ledger = () => {
     <TabbedPage
       name="ledger" label="记账、账户还是资产" value={mode} onPick={setMode} onBack={() => setCurrentPage('menu')} seed={261} sky={false} className={channel === 'p3' ? '' : 'pb-8'}
       items={[{ id: 'ledger', label: copyText('记账') }, { id: 'accounts', label: copyText('账户') }, { id: 'assets', label: copyText('资产') }]}
-      word={channel === 'p4' ? 'LEDGER SHOW' : 'ledger'}
+      word={channel === 'p4' ? 'LEDGER SHOW' : 'ledger'} big={{ title: copyText('记账'), ghost: 'LEDGER' }}
     >
       {mode === 'ledger' && needsSetup && <SetupBanner onClick={() => setAdjust({})} />}
       <SlantBoard word={mode === 'ledger' ? 'LEDGER' : mode === 'accounts' ? 'ACCOUNT' : 'ASSETS'}>

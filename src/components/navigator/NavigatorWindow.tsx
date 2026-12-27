@@ -50,7 +50,8 @@ import {
 import { pinDay } from '@/utils/navigatorReceipt';
 import { hidesProgress } from '@/utils/healthBorn';
 import { recordsLevelOf } from '@/utils/navigatorBriefing';
-import { themeToChannel } from '@/ui/channel';
+import { skinChannel } from '@/ui/channel';
+import { useClassic } from '@/ui/useUiChannel';
 import { speechAvailable, recorderSupported, startRecording, transcribe, type Recording } from '@/utils/speech';
 import { readAsDataUrl, downscaleDataUrl } from '@/utils/imageCrop';
 import { getAssistantAIConfig, getVisionAIConfig } from '@/utils/aiClient';
@@ -253,7 +254,8 @@ export const NavigatorWindow = () => {
   const bold = useBoldness();
   // 皮肤按**频道**分（FS2）：p3=白日水面亮皮（蓝/粉）· p4=节目单 · p5=剪报 ·
   // neutral（自定义）落第四支 —— 原始未风格化的暗底聊天窗（用户口径：自定义要干净）。
-  const channel = themeToChannel(user?.theme);
+  // 朴素界面 + 蓝：上一版的窗口就是白日水面，和现在的蓝同一套
+  const classic = useClassic(), channel = classic ? 'p3' : skinChannel(user?.theme);
   const bright = channel === 'p3';
   const isP4 = channel === 'p4';
   const isP5 = channel === 'p5';
@@ -957,14 +959,14 @@ export const NavigatorWindow = () => {
                     className={`flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left text-xs font-bold transition disabled:opacity-60 ${
                       bright
                         ? 'bg-white text-[color:var(--p3r-ink,#0a1230)] shadow-[0_6px_16px_rgba(7,40,120,.14)] [clip-path:polygon(10px_0,100%_0,calc(100%_-_10px)_100%,0_100%)]'
-                        : user?.theme === 'red'
+                        : isP5
                           ? 'border-2 border-[#050505] bg-[color:var(--p5-paper,#f0e9df)] text-[#131313] shadow-[3px_3px_0_rgba(0,0,0,0.45)]'
-                          : user?.theme === 'yellow'
+                          : isP4
                             ? 'rounded-full border-2 border-[color:rgba(var(--p4-sun-rgb,255,225,0),0.7)] bg-[#131313] text-[color:var(--p4-sun,#ffe100)]'
                             : 'rounded-full border border-white/20 bg-white/10 text-gray-100'
                     }`}
                   >
-                    <span aria-hidden className={user?.theme === 'red' ? 'text-[color:var(--p5-red,#c00008)]' : user?.theme === 'yellow' ? 'text-[color:var(--p4-sun,#ffe100)]' : 'text-primary'}>◆</span>
+                    <span aria-hidden className={isP5 ? 'text-[color:var(--p5-red,#c00008)]' : isP4 ? 'text-[color:var(--p4-sun,#ffe100)]' : 'text-primary'}>◆</span>
                     <span className="min-w-0 flex-1 truncate">
                       {stuckBusy ? '正在拆成小步…' : `听起来卡住了——要${preset.id === 'builtin-cat' ? '吾辈' : '我'}把它拆成小步吗？`}
                     </span>

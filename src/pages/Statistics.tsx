@@ -17,7 +17,7 @@ import { copyText, t, useCopyVersion } from '@/i18n/core';
 import { useAppStore } from '@/store';
 import type { AttributeId } from '@/types';
 import { P4Sparkle, P4SkyCircle, P4ArcRings, P4_HEADER_BLEED } from '@/ui/p4Kit';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useClassic, useShellChannel } from '@/ui/useUiChannel';
 
 /** 纸片方键和两块剪贴字：红频道的页头 */
 const HeadP5 = ({ onBack }: { onBack: () => void }) => (
@@ -55,7 +55,7 @@ const HeadP3 = ({ onBack }: { onBack: () => void }) => (
 
 export const Statistics = () => {
   useCopyVersion();
-  const setCurrentPage = useAppStore((s) => s.setCurrentPage), channel = useUiChannel(), { members, activities } = useStatus();
+  const setCurrentPage = useAppStore((s) => s.setCurrentPage), channel = useShellChannel(), classic = useClassic(), { members, activities } = useStatus();
   const [who, setWho] = useState<Who>('all'), [dossier, setDossier] = useState<AttributeId | null>(null);
   const back = () => setCurrentPage('menu'), at = Math.max(0, members.findIndex((m) => m.id === who)), p3 = channel === 'p3', p4 = channel === 'p4', p5 = channel === 'p5';
   return (
@@ -83,8 +83,8 @@ export const Statistics = () => {
       <FiveStats five={members.slice(1)} who={who} onPick={setWho} />
       <Track activities={activities} members={members} who={who} onPick={setWho} />
       {p3 && (
-        <div aria-hidden className="relative h-14">
-          <GhostWords words={['STATISTICS']} className="left-[6px] top-[12px] text-[46px]" style={{ transform: 'rotate(0deg)', color: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.28)' }} />
+        <div aria-hidden className={`relative ${classic ? 'mt-3 h-12' : 'h-14'}`}>
+          <GhostWords words={['STATISTICS']} parallax={!classic} className={classic ? 'left-[6px] top-0 text-[46px]' : 'left-[6px] top-[12px] text-[46px]'} style={{ transform: 'rotate(0deg)', color: 'rgba(var(--p3r-cyan-rgb,53,209,232),0.28)' }} />
         </div>
       )}
       <AttributeDossier attrId={dossier} onClose={() => setDossier(null)} />

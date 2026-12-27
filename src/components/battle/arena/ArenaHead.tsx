@@ -7,7 +7,7 @@ import { P5Collage, P5Dots, P5R, P5Slab, P5Star, P5StarOutline } from '@/compone
 import { copyTable, copyText, useT } from '@/i18n/core';
 import type { UIChannel } from '@/ui/channel';
 import { P4CautionStripes, P4Magnifier, P4Scanlines, P4Sparkle } from '@/ui/p4Kit';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useShellChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import './head.css';
 
@@ -16,7 +16,7 @@ const TABS = copyTable<{ id: ArenaTab; label: string }[]>([{ id: 'battle', label
 const cls = (channel: UIChannel) => (channel === 'neutral' ? '0' : channel[1]);
 
 export const ArenaStage = () => {
-  const channel = useUiChannel();
+  const channel = useShellChannel();
   if (channel === 'p5') return null;
   return (
     <div aria-hidden className={`ah-stage ah-s${channel === 'p4' ? '4' : '0'} pointer-events-none fixed inset-0 -z-10 overflow-hidden`}>
@@ -55,7 +55,7 @@ const Title5 = ({ word, onBack }: { word: string; onBack: () => void }) => (
 
 /** open：现在是影时间，页头右边亮一枚小签 */
 export const ArenaHead = ({ open, tab, onTab, onBack }: { open: boolean; tab: ArenaTab; onTab: (tab: ArenaTab) => void; onBack: () => void }) => {
-  const t = useT(), channel = useUiChannel(), bold = useBoldness(), word = t('battle.word');
+  const t = useT(), channel = useShellChannel(), bold = useBoldness(), word = t('battle.word');
   return (
     <div className={`ah ah${cls(channel)}`} data-still={!bold || undefined}>
       {channel === 'p3' && <GhostWords words={[word]} className="right-[8px] top-[-14px] text-right text-[72px]" style={{ color: 'rgba(160,150,255,0.13)' }} />}

@@ -8,7 +8,7 @@ import { PaneHead, PaneTabs } from '@/components/todo/PaneHead';
 import { copyTable, copyText, useCopyVersion } from '@/i18n/core';
 import { useAppStore } from '@/store';
 import { AttributeId, WeeklyGoal, WeeklyGoalItem } from '@/types';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useShellChannel } from '@/ui/useUiChannel';
 import { useFlick } from '@/utils/useFlick';
 import { WeeklyGoalSection } from './WeeklyGoalSection';
 
@@ -43,7 +43,7 @@ const slide = {
 };
 
 export const GoalDeck = (props: GoalDeckProps) => {
-  const channel = useUiChannel(), neutral = channel === 'neutral';
+  const neutral = useShellChannel() === 'neutral';
   const [panel, setPanel] = useState<GoalPanel>(firstPanel);
   const way = panel === 'countdown' ? 1 : -1;
   useCopyVersion();

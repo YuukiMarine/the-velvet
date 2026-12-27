@@ -10,7 +10,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '@/store';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useShellChannel } from '@/ui/useUiChannel';
 import { zClass } from '@/utils/zIndex';
 import { LkIcon } from '@/components/ledger/ui/icons';
 import { elapsedSec, fmtClock, isPaused, progressOf, remainingSec } from '@/utils/trial';
@@ -36,7 +36,7 @@ function useStrip() {
 }
 
 const Body = () => {
-  const channel = useUiChannel();
+  const channel = useShellChannel();
   const { run, fresh } = useStrip();
   const setCurrentPage = useAppStore((s) => s.setCurrentPage);
   const now = useNow(run);
@@ -84,7 +84,7 @@ const Body = () => {
 /** 手机：底栏的第一行。宽屏没有底栏，走下面浮着的那块 */
 export function TrialStrip() {
   const { show } = useStrip();
-  const channel = useUiChannel();
+  const channel = useShellChannel();
   const on = usePhoneLayout() && show;
   const h = HEIGHT[channel];
   useEffect(() => {
@@ -107,7 +107,7 @@ export function TrialStrip() {
 
 export function TrialStripFloat() {
   const { show } = useStrip();
-  const channel = useUiChannel();
+  const channel = useShellChannel();
   const on = !usePhoneLayout() && show;
   useEffect(() => {
     if (!on) return;
@@ -129,7 +129,7 @@ export function TrialStripFloat() {
 
 /** 任务上的小标：这件事正在试炼。给了 stepId 就只认大事件里的这一步 */
 export function TrialLiveTag({ todoId, stepId, className }: { todoId: string; stepId?: string; className?: string }) {
-  const channel = useUiChannel();
+  const channel = useShellChannel();
   const live = useTrialStore((s) => s.run?.phase === 'focus' && s.run.todoId === todoId && (!stepId || s.run.stepId === stepId));
   const enabled = useAppStore((s) => s.settings.trialEnabled !== false);
   if (!live || !enabled) return null;

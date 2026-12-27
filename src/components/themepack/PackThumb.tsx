@@ -57,9 +57,9 @@ export const PackThumb = ({ pack, className = 'h-[76px] w-[54px]' }: { pack: The
   return <FormThumb form={form} c={colorsOf(pack)} radius={pack.shape.radius} night={form || !pack.colors ? undefined : resolveRoles(darkSetOf(pack.colors)).stage} art={pack.assets.images['stage.light']} className={className} />;
 };
 
-/** 自带的五套。自定义那套 = 白卡片加用户自己挑的颜色 */
-export const ThemeThumb = ({ theme, hue, className = 'h-[76px] w-[54px]' }: { theme: ThemeType; hue: string; className?: string }) => {
-  if (theme === 'custom') return <FormThumb form={null} c={{ stage: '#e9ebf1', surface: '#ffffff', ink: '#2a2f40', accent: hue }} radius={16} className={className} />;
+/** 自带的五套。自定义那套 = 白卡片加用户自己挑的颜色；开着朴素界面，五套都这么画 */
+export const ThemeThumb = ({ theme, hue, plain = false, className = 'h-[76px] w-[54px]' }: { theme: ThemeType; hue: string; plain?: boolean; className?: string }) => {
+  if (theme === 'custom' || plain) return <FormThumb form={null} c={{ stage: '#e9ebf1', surface: '#ffffff', ink: '#2a2f40', accent: hue }} radius={16} className={className} />;
   const form: Form = theme === 'yellow' ? 'p4' : theme === 'red' ? 'p5' : 'p3';
   return <FormThumb form={form} c={turned(form, theme === 'pink' ? PINK : null)} className={className} />;
 };

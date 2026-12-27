@@ -9,7 +9,8 @@ import { resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import { summaryVoiceName } from '@/utils/summaryAI';
 import { inBrowserTab } from '@/utils/installPrompt';
 import { useHealth } from '@/utils/healthRun';
-import { usePack } from '@/themepack/runtime';
+import { getActivePack, usePack } from '@/themepack/runtime';
+import { skinChannel } from '@/ui/channel';
 
 import type { SectionMeta } from './kit';
 import type { SettingsSectionId } from './nav';
@@ -27,11 +28,14 @@ export const SECTIONS: Array<SectionMeta & { id: SettingsSectionId }> = [
 ];
 
 /** 开屏关掉以后，挑哪套、多快这几行就收起来了 */
+/** 自定义那套本来就是素的，用着主题包时版式归包管 */
+const plainFits = () => useAppStore.getState().user?.theme !== 'custom' && !getActivePack();
 const splashOn = () => useAppStore.getState().settings.splashWhen !== 'never';
 
 /** 设置中心的搜索：rowId 就是那一行的 id（data-setting-row），没有 id 的写它的 aria-label @copy */
 export const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string; label: string; keys: string; /** 只在这个条件成立时才出现在搜索里（平台专属的行） */ when?: () => boolean }> = [
   { sectionId: 'appearance', rowId: 'theme', label: '主题色', keys: '颜色 蓝 黄 红 粉 自定义 theme color' },
+  { sectionId: 'appearance', rowId: 'plainUi', label: '朴素界面', keys: '朴素 简洁 干净 旧版 上一版 蓝色 界面 版式 风格 plain classic', when: plainFits },
   { sectionId: 'appearance', rowId: 'themePack', label: '主题包', keys: '主题包 皮肤 载入 导入 换皮 字体 文案 自定义 theme pack skin' },
   { sectionId: 'appearance', rowId: 'customSoundScheme', label: '音效方案', keys: '自定义 音效 清亮 复古 霓虹' },
   { sectionId: 'appearance', rowId: 'customTarotSet', label: '塔罗卡面', keys: '自定义 牌 卡面' },
@@ -119,7 +123,7 @@ export const useSummaries = (): Record<SettingsSectionId, { text: string; status
   return useMemo(() => {
     const theme = packName ?? THEME_LABEL[user?.theme ?? 'blue'] ?? '蓝';
     const sound = settings.soundMuted ? '静音' : `音效 ${settings.soundVolume ?? 80}%`;
-    const night = user?.theme === 'red' ? '' : ` · 夜间${settings.darkMode ? '开' : '关'}`;
+    const night = skinChannel(user?.theme) === 'p5' ? '' : ` · 夜间${settings.darkMode ? '开' : '关'}`;
     const anim = (settings.backgroundAnimation ?? []).length;
     const providerKey = settings.summaryApiProvider ?? 'deepseek';
     const provider = providerKey === 'custom' ? (settings.customProviderName?.trim() || '自定义') : (PROVIDER_LABEL[providerKey] ?? providerKey);

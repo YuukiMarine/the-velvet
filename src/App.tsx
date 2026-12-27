@@ -30,8 +30,9 @@ const DashboardP5 = lazy(() => import('@/pages/p5/DashboardP5').then(m => ({ def
 import { PackTrialBar } from '@/components/themepack/PackTrialBar';
 import { packStage, usePack, usePackForm, usePackImage } from '@/themepack/runtime';
 import { SlotScope } from '@/themepack/SlotScope';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useShellChannel, useUiChannel } from '@/ui/useUiChannel';
 import { syncDarkClass, themeToChannel } from '@/ui/channel';
+import './components/classic/classic.css';
 import { getLayoutModeVersion, isPhoneLayout, subscribeLayoutMode } from '@/ui/layoutMode';
 const Achievements = lazy(() => import('@/pages/Achievements').then(m => ({ default: m.Achievements })));
 const Statistics = lazy(() => import('@/pages/Statistics').then(m => ({ default: m.Statistics })));
@@ -261,7 +262,7 @@ function App() {
   // 主题包：底色、底图、首页版式都由它给；没用包时全是空的，下面走原来的分支
   const pack = usePack();
   const homeForm = usePackForm('home');
-  const homeChannel = homeForm ? themeToChannel(homeForm) : uiChannel;
+  const shell = useShellChannel(), homeChannel = homeForm ? themeToChannel(homeForm) : shell;
   const packDark = settings.darkMode && uiChannel !== 'p5';
   const stage = pack ? packStage(packDark) : null;
   const stageColor = stage?.color, stageBar = stage?.bar, stageDark = stage?.dark;
@@ -689,9 +690,10 @@ function App() {
   // body 的背景色 —— 修复 iOS PWA standalone 模式下安全区白色条带。
   // 经 syncDarkClass 闸门：红频道（P5）铁律不响应夜间，依赖里挂 theme 是因为
   // 切进/切出红主题时 .dark 要跟着摘/还（data-ui-channel 由 store 写点先行更新）。
+  // 还在读库的时候 settings 是内存里的默认值（白天），按它摘掉 .dark 会先闪一下白：这时听 <html> 上已经挂好的
   useEffect(() => {
-    syncDarkClass(settings.darkMode);
-  }, [settings.darkMode, user?.theme]);
+    if (!isLoading) syncDarkClass(settings.darkMode);
+  }, [isLoading, settings.darkMode, user?.theme, uiChannel]);
 
   // iOS PWA standalone has its own safe-area handling. Mark it from JS because
   // display-mode media queries are not reliable across all iOS 26 PWA launches.
@@ -723,12 +725,13 @@ function App() {
   // 左侧栏开关 / 转屏会改「是不是手机布局」，下面的安全区着色要跟着重算（第 20 批）
   const layoutVersion = useSyncExternalStore(subscribeLayoutMode, getLayoutModeVersion);
   useEffect(() => {
-    let color = settings.darkMode ? '#111827' : '#f9fafb';
+    const night = isLoading ? document.documentElement.classList.contains('dark') : !!settings.darkMode;
+    let color = night ? '#111827' : '#f9fafb';
     if (user?.theme === 'custom' && settings.customThemeColor) {
       color = settings.customThemeColor;
     }
     // P4 黄频道（p4-redraw）：舞台就是高饱和黄平面，html/body 同步染黄防缩放白条
-    if (user?.theme === 'yellow') {
+    if (uiChannel === 'p4') {
       color = '#ffd900';
     }
     if (stageColor) color = stageColor;
@@ -737,16 +740,16 @@ function App() {
     const isStandalone = isStandaloneWindow();
     const isMobile = isPhoneLayout(); // 手机布局：窗口窄，或宽屏但关了左侧栏（第 20 批，原来是 max-width: 767px）
     const systemAreaColor = isStandalone && isMobile
-      ? stageBar ?? (settings.darkMode ? '#111827' : '#ffffff')
+      ? stageBar ?? (night ? '#111827' : '#ffffff')
       : color;
     const meta = document.querySelector('meta[name="theme-color"]') as HTMLMetaElement | null;
     if (meta) meta.content = color;
     document.documentElement.style.backgroundColor = systemAreaColor;
     document.body.style.backgroundColor = systemAreaColor;
     // 安卓沉浸式（第 29 批）：状态栏 / 导航栏图标明暗跟着舞台底色——红频道是黑舞台、黄频道永远是亮的、其余看夜间
-    const darkStage = stageDark ?? (user?.theme === 'red' || (user?.theme !== 'yellow' && !!settings.darkMode));
+    const darkStage = stageDark ?? (uiChannel === 'p5' || (uiChannel !== 'p4' && night));
     setBarStyle(darkStage, darkStage);
-  }, [settings.darkMode, settings.customThemeColor, user?.theme, layoutVersion, stageColor, stageBar, stageDark]);
+  }, [isLoading, settings.darkMode, settings.customThemeColor, user?.theme, uiChannel, layoutVersion, stageColor, stageBar, stageDark]);
 
   // 在首次用户交互时预加载当前主题音效，之后所有点击都是零延迟播放
   useEffect(() => {
@@ -898,7 +901,7 @@ function App() {
 
   return (
     // 红频道（P5）不响应夜间：这层局部 dark 作用域与 <html> 的 .dark 同一口径闸门
-    <div className={`min-h-screen ${settings.darkMode && themeToChannel(user?.theme) !== 'p5' ? 'dark' : ''}`}>
+    <div className={`min-h-screen ${settings.darkMode && uiChannel !== 'p5' ? 'dark' : ''}`}>
       {/* Android 返回键双击退出 Toast */}
       <AnimatePresence>
         {showBackToast && (
@@ -1032,9 +1035,9 @@ function App() {
           // 红频道：页面自己铺不透明的纯黑舞台（P5RPage），App 根也跟着黑——转场 / 安卓状态栏底下那条一旦露底，
           // 露出来的不再是一块浅灰（第 33 批：切页时顶条先泛白再变黑）。开了背景图时页面让位，图的下面仍然是黑：
           // 红频道的字直接写在页面上、全是白的，垫浅灰就看不见了。开了背景动画的不动（P5RPage 会盖一层暗幕）
-          style={stage ? { background: stage.color } : user?.theme === 'yellow' && !settings.backgroundImage
+          style={stage ? { background: stage.color } : uiChannel === 'p4' && !settings.backgroundImage
             ? { background: 'var(--p4-stage, var(--ui-bg, #ffd900))' }
-            : user?.theme === 'red' && !bgAnimOn ? { background: '#000000' } : undefined}
+            : uiChannel === 'p5' && !bgAnimOn ? { background: '#000000' } : undefined}
         >
           {/* 背景图片（与擦除垫底层复刻的是同一个节点，见 bgImageLayer） */}
           {bgImageLayer}
@@ -1057,7 +1060,7 @@ function App() {
               它是全屏一张 24px 平铺渐变，四个频道各自的舞台装饰早就把这层盖过去了。 */}
 
           {/* P4 黄舞台背景装饰：巨型橙弧环 + 大花剪影 + 四角星，缓解纯黄大面积平铺 */}
-          {user?.theme === 'yellow' && !bgImageOn && <P4StageDecor />}
+          {uiChannel === 'p4' && !bgImageOn && <P4StageDecor />}
 
         <div className="relative z-10">
           <Suspense fallback={null}><WelcomeModal /></Suspense>
@@ -1102,18 +1105,18 @@ function App() {
                   // 背景图开着时黄频道不能再垫不透明黄：擦除瞬间一块黄盖住背景图
                   // 再消失，就是"蒙版闪烁"（垫底层里已复刻了 bgImageLayer，用中性底即可）
                   stageBg={
-                    stage ? stage.color : user?.theme === 'yellow' && !bgImageOn
+                    stage ? stage.color : uiChannel === 'p4' && !bgImageOn
                       ? 'var(--p4-stage, var(--ui-bg, #ffd900))'
-                      : user?.theme === 'red' && !bgAnimOn ? '#000000'
+                      : uiChannel === 'p5' && !bgAnimOn ? '#000000'
                       : settings.darkMode ? '#111827' : '#f9fafb'
                   }
                   // 擦除垫底层要把**所有全局背景层**都复刻一份，否则垫层期间它们被盖成
                   // 纯色、垫层一卸又跳回来——这就是"切页时背景动画闪一下"的全部原因
                   // （P4StageDecor 早就这么做了，背景动画一直漏在外面）。
                   stageDecor={
-                    (user?.theme === 'yellow' || bgAnimOn || bgImageLayer) ? (
+                    (uiChannel === 'p4' || bgAnimOn || bgImageLayer) ? (
                       <>
-                        {user?.theme === 'yellow' && !bgImageOn && <P4StageDecor />}
+                        {uiChannel === 'p4' && !bgImageOn && <P4StageDecor />}
                         {/* 复刻份原样跟着活层跑，**不冻结**。相位靠 BackgroundAnimation 里
                             的 -sync 负 delay 对齐，两份逐帧同相，垫层卸载无痕。
                             v2.6.5 曾为省帧预算把它冻住（先摘 animation、后改 paused），

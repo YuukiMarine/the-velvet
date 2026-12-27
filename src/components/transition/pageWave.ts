@@ -63,7 +63,7 @@ export const waveInk = (skin: WaveSkin, el: Element = document.documentElement):
   if (skin === 'p4') return { a: v('--p4-iris', '#fff200'), b: v('--p4-iris-lit', '#ffff3c'), c: '#e60000', d: v('--p4-iris-film', 'rgba(205, 212, 0, .34)'), e: '#ffffff' };
   if (skin === 'p5') return { a: '#fbfaf6', b: '#e6002d', c: '#0b0a0b', d: '#17161a', e: '#ffffff' };
   const main = v('--color-primary', '#6366f1');
-  return { a: main, b: v('--color-primary-light', '#a5b4fc'), c: main, d: main, e: '#ffffff' };
+  return { a: main, b: v('--cl-cyan', v('--color-primary-light', '#a5b4fc')), c: main, d: main, e: '#ffffff' };
 };
 
 const band = (ctx: Ctx, inner: number, outer: number) => { if (outer <= inner) return; ctx.beginPath(); ctx.arc(0, 0, outer, 0, TAU); if (inner > 0) { ctx.moveTo(inner, 0); ctx.arc(0, 0, inner, 0, TAU, true); } ctx.fill(); };

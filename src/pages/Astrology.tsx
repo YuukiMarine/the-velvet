@@ -52,7 +52,7 @@ export const Astrology = () => {
 
   return (
     <TabbedPage
-      name="astro" label="今日塔罗、中长期占卜，还是翻档案" word="ARCANA" value={tab} onPick={pick} onBack={() => setCurrentPage('dashboard')} seed={317}
+      name="astro" label="今日塔罗、中长期占卜，还是翻档案" word="ARCANA" big={{ title: copyText('星象'), ghost: 'ARCANA' }} value={tab} onPick={pick} onBack={() => setCurrentPage('dashboard')} seed={317}
       items={[{ id: 'daily', label: copyText('塔罗'), aria: copyText('今日塔罗') }, { id: 'long', label: copyText('占卜'), aria: copyText('中长期占卜') }, { id: 'archive', label: copyText('档案'), aria: copyText('占卜档案') }]}
       side={opened ? <HeadKey label="回到档案列表" onTap={() => setOpened(null)}><Mark name="list" size={18} /></HeadKey> : undefined}
     >

@@ -128,10 +128,10 @@
 .sm-why { padding: 3px 0; text-align: center; }
 
 /* ═════════ 各皮肤自己的讲究 ═════════ */
-:root[data-ui-channel="p3"] :is(.sm-home .nums b, .sm-strip b) { font-style: italic; }
-:root[data-ui-channel="p3"] .sm-home .bars:not(.m) u { width: 12px; clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); }
-:root[data-ui-channel="p3"] :is(.sm-home .who button, .sm-tag, .sm-tidy .del, .sm-rounds .q) { --r: 0; }
-:root[data-ui-channel="p3"] .sm-rounds .dots i { border-radius: 0; clip-path: polygon(2px 0, 100% 0, calc(100% - 2px) 100%, 0 100%); }
+:root:is([data-ui-channel="p3"], [data-classic]) :is(.sm-home .nums b, .sm-strip b) { font-style: italic; }
+:root:is([data-ui-channel="p3"], [data-classic]) .sm-home .bars:not(.m) u { width: 12px; clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); }
+:root:is([data-ui-channel="p3"], [data-classic]) :is(.sm-home .who button, .sm-tag, .sm-tidy .del, .sm-rounds .q) { --r: 0; }
+:root:is([data-ui-channel="p3"], [data-classic]) .sm-rounds .dots i { border-radius: 0; clip-path: polygon(2px 0, 100% 0, calc(100% - 2px) 100%, 0 100%); }
 
 :root[data-ui-channel="p4"] .sm-home .bars u { border-radius: 5px 5px 0 0; }
 :root[data-ui-channel="p4"] .sm-home .bars.m u { border-radius: 1.5px 1.5px 0 0; }

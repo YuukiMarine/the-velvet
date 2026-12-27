@@ -39,7 +39,7 @@ import { useCloudSocialStore } from '@/store/cloudSocial';
 import type { CloudProfile, Confidant, CoopBond, CoopShadow, Friendship } from '@/types';
 import { Mark } from '@/ui/Mark';
 import { PageNote } from '@/ui/dialog/parts';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useShellChannel, useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { MAJOR_ARCANA_IDS } from '@/utils/confidantLevels';
 import { playSound } from '@/utils/feedback';
@@ -60,7 +60,7 @@ const lsSetFlag = (key: string): void => {
 };
 
 export function Cooperation() {
-  const channel = useUiChannel(), bold = useBoldness();
+  const channel = useUiChannel(), shell = useShellChannel(), bold = useBoldness();
   const { confidants, counselArchives, getCounselCooldown, hasActiveCounsel, bumpConfidantIntimacy, updateConfidant, battleState, patchBattleState, settings, updateSettings } = useAppStore(useShallow(s => ({ confidants: s.confidants, counselArchives: s.counselArchives, getCounselCooldown: s.getCounselCooldown, hasActiveCounsel: s.hasActiveCounsel, bumpConfidantIntimacy: s.bumpConfidantIntimacy, updateConfidant: s.updateConfidant, battleState: s.battleState, patchBattleState: s.patchBattleState, settings: s.settings, updateSettings: s.updateSettings })));
   // P9 专辑墙：视图偏好持久记忆（PRD §5.3），默认墙
   const viewMode = settings.confidantViewMode ?? 'wall';
@@ -367,7 +367,7 @@ export function Cooperation() {
   const online = visible.filter((c) => !c.archivedAt && c.source === 'online'), others = visible.filter((c) => c.archivedAt || c.source !== 'online');
 
   return (
-    <P3RPage active={channel === 'p3'}>
+    <P3RPage active={shell === 'p3'}>
     <P5RPage active={channel === 'p5'}>
     <motion.div
       data-pagefade initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}

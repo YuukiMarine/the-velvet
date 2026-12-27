@@ -8,7 +8,7 @@
 :is([data-still], :root[data-boldness="0"]) :is(.hb-l, .hb-r) { animation: none; }
 /* 玻璃蝶的颜色：粉主题是粉玻璃，影时间是绿玻璃，粉主题的夜里是酒红 */
 :root[data-theme="pink"] { --hb-a: #fff3fa; --hb-b: #ffcfe7; --hb-c: #ff93cb; --hb-d: #f25aa6; --hb-e: #c4226f; --hb-ink: #8f0f55; }
-:root.dark[data-ui-channel="p3"] { --hb-a: #ecfff6; --hb-b: #aef7d3; --hb-c: #4fe0a3; --hb-d: #1fae7c; --hb-e: #0b7a58; --hb-ink: #06543f; --hb-halo: #d9e9e2; }
+:root.dark:is([data-ui-channel="p3"], [data-classic]) { --hb-a: #ecfff6; --hb-b: #aef7d3; --hb-c: #4fe0a3; --hb-d: #1fae7c; --hb-e: #0b7a58; --hb-ink: #06543f; --hb-halo: #d9e9e2; }
 :root.dark[data-theme="pink"] { --hb-a: #ffe6f2; --hb-b: #ffb3d8; --hb-c: #f06cad; --hb-d: #c23a82; --hb-e: #8a1f58; --hb-ink: #5c0f3a; --hb-halo: #f1dbe6; }
 
 /* 电视：天线绕底座歪着站；换一行，天线弹两下、屏幕闪一格雪花、镜片过一道光 */

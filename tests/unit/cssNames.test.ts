@@ -11,7 +11,9 @@
  * ④ 根类名（-root 结尾）只许一个组件目录拿来起头；样式里默认藏起来的类名，别的目录不许用
  *    （试炼页也有一个 .sh-root，写着 display: none，战斗里的 WEAK!、1 MORE!、结束画面就全不见了）；
  * ⑤ 要改别的组件里的东西，选择器里得带上自己的类名
- *    （拔河的样式写了一句「.ch5-row b 不要动画」，想的是自己那三个 TAP!，结果全站的剪字都不砸了）。
+ *    （拔河的样式写了一句「.ch5-row b 不要动画」，想的是自己那三个 TAP!，结果全站的剪字都不砸了）；
+ * ⑥ 朴素界面的旧蓝是一张换皮的样式，本来就要改别人的东西，③⑤ 不管它；换来的条件是每一条都得写在 [data-classic] 底下，
+ *    关了开关就一条都不生效。
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -74,6 +76,7 @@ const usedClasses = () => {
 };
 /** 标准件住在这几个地方，别处的样式只能带着自己的类名去改 */
 const KIT = /^(?:ui\/|index\.css$|components\/toggle\.css$)/, PART = /^(?:vf-[\w-]+|vs-(?:body|foot|note|x|p[345]|neutral)|tgl(?:-[\w-]+)?)$/;
+const SKIN = 'components/classic/classic.css';
 const folder = (f: string) => f.split('/').slice(0, 2).join('/');
 const open = openClasses(), used = usedClasses();
 
@@ -99,7 +102,7 @@ describe('样式名不撞', () => {
   it('页面样式不碰全站的标准件', () => {
     const bad: string[] = [];
     for (const [file, text] of css) {
-      if (KIT.test(file)) continue;
+      if (KIT.test(file) || file === SKIN) continue;
       for (const m of text.replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '').matchAll(/([^{}]+)\{/g)) {
         const head = (m[1].split(';').pop() ?? '').trim(); if (head.startsWith('@')) continue;
         for (const sel of split(head).flatMap(expand)) {
@@ -134,7 +137,7 @@ describe('样式名不撞', () => {
   it('改别的组件里的东西，得带上自己的类名', () => {
     const bad: string[] = [];
     for (const [file, text] of css) {
-      if (KIT.test(file)) continue;
+      if (KIT.test(file) || file === SKIN) continue;
       for (const m of text.replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '').matchAll(/([^{}]+)\{/g)) {
         const head = (m[1].split(';').pop() ?? '').trim(); if (head.startsWith('@')) continue;
         for (const sel of split(head).flatMap(expand)) {
@@ -145,6 +148,13 @@ describe('样式名不撞', () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+
+  it('旧蓝那张皮只在 [data-classic] 底下生效', () => {
+    const text = css.find(([f]) => f === SKIN)?.[1] ?? '', heads = [...text.matchAll(/([^{}]+)\{/g)].map((m) => (m[1].split(';').pop() ?? '').trim()).filter((h) => !h.startsWith('@'));
+    expect(heads.length).toBeGreaterThan(50);
+    // .cl- 开头的是它自己的零件
+    expect(heads.flatMap(split).filter((sel) => !/^(?::root)?(?:\.dark)?\[data-classic\]|^\.cl-/.test(sel))).toEqual([]);
   });
 
   it('登记的共用名都还在', () => {

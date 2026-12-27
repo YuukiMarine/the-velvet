@@ -74,9 +74,9 @@
 .sy-scope .lk-switch:disabled { opacity: .45; }
 
 /* ── 皮肤补笔 ── */
-:root[data-ui-channel="p3"] .sy-choice { --lw: 0px; }
-:root[data-ui-channel="p3"] .sy-scale .bar, :root[data-ui-channel="p3"] .sy-scale .bar u { border-radius: 0; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
-:root[data-ui-channel="p3"] :is(.sy-two .big, .sy-scale .ln b) { font-style: italic; }
+:root:is([data-ui-channel="p3"], [data-classic]) .sy-choice { --lw: 0px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .sy-scale .bar, :root:is([data-ui-channel="p3"], [data-classic]) .sy-scale .bar u { border-radius: 0; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+:root:is([data-ui-channel="p3"], [data-classic]) :is(.sy-two .big, .sy-scale .ln b) { font-style: italic; }
 :root.dark .sy-choice.sure { --sy-sure-ink: #2b0714; }
 
 :root[data-ui-channel="p4"] .sy-choice { --lw: 0px; --sh: 0 3px 0 var(--lk-edge); }

@@ -12,9 +12,10 @@ import type { ReactNode } from 'react';
 import { AnimatePresence, motion, type PanInfo } from 'motion/react';
 import { BackButton } from '@/components/BackButton';
 import { wordEm } from '@/components/cheer/fit';
+import { ClassicTabs, type BigHead } from '@/components/classic/ClassicTabs';
 import { P3R, slantClip } from '@/components/p3r/kit';
 import { P5R, P5_TITLE_FONT } from '@/components/p5r/kit';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useClassic, useShellChannel } from '@/ui/useUiChannel';
 import { triggerNavFeedback } from '@/utils/feedback';
 import { springSnappy, TAP } from '@/utils/motion';
 
@@ -29,12 +30,13 @@ const TILES = [
 ];
 const SERIF = { fontFamily: 'var(--p4-display-font, serif)' };
 
-export const PageTabs = <T extends string>({ items, value, onPick, label, name, word, onBack, className = '' }: {
+export const PageTabs = <T extends string>({ items, value, onPick, label, name, word, big, onBack, className = '' }: {
   items: PageTab<T>[]; value: T; onPick: (id: T) => void; /** 读屏用：这一排是干什么的 */ label: string;
   /** 和 PagePanel 对上号的前缀；换一整页的（同伴 / 组织）不用给 */ name?: string;
-  /** 黄频道标题下面、自定义频道角上的那行英文 */ word?: ReactNode; onBack?: () => void; className?: string;
+  /** 黄频道标题下面、自定义频道角上的那行英文 */ word?: ReactNode;
+  /** 朴素界面 + 蓝：上一版这一页的大标题和背后的英文；不给就还是这排词 */ big?: BigHead; onBack?: () => void; className?: string;
 }) => {
-  const channel = useUiChannel(), at = items.findIndex((x) => x.id === value), many = items.length > 2, solo = items.length < 2;
+  const classic = useClassic(), channel = useShellChannel(), at = items.findIndex((x) => x.id === value), many = items.length > 2, solo = items.length < 2;
   const pick = (x?: PageTab<T>) => { if (!x || x.id === value) return; triggerNavFeedback(); onPick(x.id); };
   const onDragEnd = (_e: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => { if (Math.abs(info.offset.x) > 40) pick(items[at + (info.offset.x < 0 ? 1 : -1)]); };
   const list = { role: 'tablist', 'aria-label': label };
@@ -58,6 +60,8 @@ export const PageTabs = <T extends string>({ items, value, onPick, label, name, 
   });
   const dot = (x: PageTab<T>, on: string, ring: string) => x.dot && x.id !== value
     ? <span aria-hidden className="absolute -right-1.5 -top-1 z-10 h-2.5 w-2.5 rounded-full" style={{ background: on, boxShadow: `0 0 0 2px ${ring}` }} /> : null;
+
+  if (classic && big) return <ClassicTabs big={big} items={items} value={value} tab={tab} label={label} onBack={onBack} className={className} />;
 
   if (channel === 'p5') {
     const k = fit(many ? 25 : 27, many ? 15 : 17, many ? 10 : 42, (_, n) => n * 9, (on) => (on ? (many ? 14 : 16) : many ? 10 : 12)), z = (px: number) => `${Math.round(px * k * 10) / 10}px`;

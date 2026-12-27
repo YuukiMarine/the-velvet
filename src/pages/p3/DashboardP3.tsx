@@ -16,6 +16,7 @@ import type { AttributeId } from '@/types';
 import { P3R, P3RPage, GhostWords, SectionMark, TitlePeriod, TitleTri, slantClip } from '@/components/p3r/kit';
 import { DecayNotice } from '@/components/dashboard/DecayNotice';
 import { useDailyDecay } from '@/components/dashboard/useDailyDecay';
+import { ClassicDate } from '@/components/classic/ClassicDate';
 import { DateCard } from '@/components/home/DateCard';
 import { PinnedGoal } from '@/components/home/PinnedGoal';
 import { Rituals } from '@/components/home/Rituals';
@@ -32,6 +33,7 @@ import { StarChartP3, type StarItem } from '@/components/StarChartP3';
 import { copyText, fitName, latinName, useCopyVersion } from '@/i18n/core';
 import { toAward } from '@/components/awards/awards';
 import { IconMark } from '@/ui/Mark';
+import { ChannelScope, useClassic } from '@/ui/useUiChannel';
 
 /**
  * 页头三角蒙版染字（手稿四稿）：与底衬 TitleTri 同形状同位置的暗红三角，作为标题字的
@@ -291,6 +293,8 @@ export const DashboardP3 = () => {
   };
 
   const nameK = fitName(copyText('靛蓝色房间'), '靛蓝色房间');
+  // 朴素界面：这一页照 V2.8.6 那版蓝色界面，日期、宣告条、任务板、仪式卡换回当时的样子（components/classic）
+  const classic = useClassic();
 
   return (
     <P3RPage>
@@ -340,13 +344,13 @@ export const DashboardP3 = () => {
             >靛蓝色房间</span>
           </h1>
           <p className="mt-2 text-[15px] font-bold" style={{ color: P3R.blue }}>{note}</p>
-          <div className="-mx-4 mt-1 flex justify-end"><DateCard /></div>
+          {classic ? <ClassicDate /> : <div className="-mx-4 mt-1 flex justify-end"><DateCard /></div>}
         </header>
 
-        <PinnedGoal className="mt-4" />
+        <PinnedGoal className={classic ? 'mt-5' : 'mt-4'} />
 
         {/* 第 38 批 bb：年终总结（12/24～1/31，看过就收起） */}
-        <HomeYearCard className="mt-5" />
+        {classic ? <ChannelScope.Provider value="p3"><HomeYearCard className="mt-5" /></ChannelScope.Provider> : <HomeYearCard className="mt-5" />}
 
         {/* ── 今日任务（白斜卡列表：直接打卡；接入 CTA 探出右缘）── */}
         <section className="mt-7" aria-label="今日任务">
@@ -364,7 +368,10 @@ export const DashboardP3 = () => {
               </button>
             }
           />
-          <div className="mt-2.5"><TodayList today={today} onAdd={() => go('todos')} /></div>
+          <div className={classic ? 'cl-board mt-3' : 'mt-2.5'}>
+            <TodayList today={today} onAdd={() => go('todos')} />
+            {classic && today.total > 0 && <i aria-hidden className="cl-meter"><u style={{ transform: `scaleX(${today.done / today.total})` }} /></i>}
+          </div>
         </section>
 
         {/* 第 38 批 kk：手机记到的步数和运动，问一句要不要记 */}

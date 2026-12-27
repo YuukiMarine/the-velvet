@@ -14,7 +14,7 @@
  *   - Layer 未挂载（异常/极早期调用）→ midpoint 直接执行，导航永不被吞。
  */
 import { packForm } from '@/themepack/runtime';
-import { currentChannel, themeToChannel, type UIChannel } from './channel';
+import { currentChannel, shellChannel, themeToChannel, type UIChannel } from './channel';
 
 /** 指定演出效果（覆盖频道默认幕布）。'water' = 底栏切页那道浪，四个频道四种样子 */
 export type HeavyTransitionEffect = 'water';
@@ -118,7 +118,7 @@ export const playHeavyTransition = (midpoint: () => void, opts?: HeavyTransition
         };
   // 主题包可以单独给转场指定一套；底部栏的水波纹是手势反馈，不归它管
   const form = packForm('transition');
-  const accepted = listener?.({ id: ++seq, channel: form ? themeToChannel(form) : currentChannel(), midpoint: staged, effect: opts?.effect, origin }) ?? false;
+  const accepted = listener?.({ id: ++seq, channel: form ? themeToChannel(form) : opts?.effect === 'water' ? currentChannel() : shellChannel(), midpoint: staged, effect: opts?.effect, origin }) ?? false;
   // 未接演出 = 没有幕布：直接执行原始 midpoint（不打标，走常规淡切）
   if (!accepted) midpoint();
   return accepted;

@@ -18,7 +18,7 @@
  */
 import { motion } from 'motion/react';
 import { TAP } from '@/utils/motion';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useShellChannel } from '@/ui/useUiChannel';
 
 export interface StepperProps {
   value: number;
@@ -54,7 +54,7 @@ export const Stepper = ({
   const canDec = min === undefined || value > min;
   const canInc = max === undefined || value < max;
   // P3R（p3-modal-02/04 稿）：−/+ = 浅青斜块，中值 = 大黑斜体数字
-  const channel = useUiChannel(), p3 = channel === 'p3', p4 = channel === 'p4';
+  const channel = useShellChannel(), p3 = channel === 'p3', p4 = channel === 'p4';
   // P5R（p5-modal-14 稿）：− 黑块 / + 红块（微斜方块），中值大黑数字
   const p5 = channel === 'p5';
 

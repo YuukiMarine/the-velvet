@@ -12,20 +12,20 @@ import { P5Dots, P5R, P5RPage, P5Slab, P5Star } from '@/components/p5r/kit';
 import { copyText } from '@/i18n/core';
 import { useAppStore } from '@/store';
 import { P4_HEADER_BLEED, P4SkyCircle } from '@/ui/p4Kit';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useClassic, useShellChannel } from '@/ui/useUiChannel';
 
 const ORDER = ['achievements', 'skills', 'codex'] as const;
 type Tab = (typeof ORDER)[number];
 
 export const Achievements = () => {
-  const setCurrentPage = useAppStore((s) => s.setCurrentPage), channel = useUiChannel();
+  const setCurrentPage = useAppStore((s) => s.setCurrentPage), channel = useShellChannel(), classic = useClassic();
   const [tab, setTab] = useState<Tab>('achievements');
 
   const tabs = (className: string) => (
     <PageTabs
       name="awards" label="成就、技能还是图鉴" value={tab} onPick={setTab} className={className} onBack={() => setCurrentPage('menu')}
       items={[{ id: 'achievements', label: copyText('成就') }, { id: 'skills', label: copyText('技能') }, { id: 'codex', label: copyText('图鉴') }]}
-      word={channel === 'p4' ? 'AWARD SHOW' : 'awards'}
+      word={channel === 'p4' ? 'AWARD SHOW' : 'awards'} big={{ title: copyText('成就') }}
     />
   );
   const panel = (
@@ -57,7 +57,7 @@ export const Achievements = () => {
     return (
       <motion.div {...fade}>
         <P3RPage>
-          <GhostWords words={['ARCHIVE']} className="right-[8px] top-[58px] text-[62px]" />
+          <GhostWords words={['ARCHIVE']} className={classic ? 'right-[2px] top-[8px] text-[60px]' : 'right-[8px] top-[58px] text-[62px]'} />
           {tabs('mb-5')}
           {panel}
         </P3RPage>

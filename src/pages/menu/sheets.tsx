@@ -4,10 +4,11 @@ import { SheetModal } from '@/components/SheetModal';
 import { ThemeThumb } from '@/components/themepack/PackThumb';
 import { THEMES, useThemePick } from '@/components/themepack/themes';
 import { UserProfileCard } from '@/components/UserProfileCard';
+import { SETTING_INFO } from '@/components/settings/settingInfo';
 import { copyText } from '@/i18n/core';
 import { useAppStore } from '@/store';
 import { Mark } from '@/ui/Mark';
-import { AltButton, Chips, Entry, Field, FormNote } from '@/ui/dialog/parts';
+import { AltButton, CheckRow, Chips, Entry, Field, FormNote } from '@/ui/dialog/parts';
 import { checkForUpdate, privacyLink, UPDATE_LINK, useAppUpdate } from '@/utils/appUpdate';
 import './sheets.css';
 
@@ -17,16 +18,17 @@ export const ProfileSheet = ({ open, onClose }: Props) => <SheetModal isOpen={op
 
 /** 主题：五张小样，点哪张整个房间当场换掉；自定义色、音效、主题包在设置里 */
 export const ThemeSheet = ({ open, onClose }: Props) => {
-  const { pack, hueOf, isOn, pick } = useThemePick(), setCurrentPage = useAppStore((s) => s.setCurrentPage);
+  const { pack, theme, hueOf, isOn, pick } = useThemePick(), setCurrentPage = useAppStore((s) => s.setCurrentPage), plain = useAppStore((s) => !!s.settings.plainUi) && !pack, updateSettings = useAppStore((s) => s.updateSettings);
   return (
     <SheetModal isOpen={open} onClose={onClose} title="主题">
       <div className="space-y-5">
         <Field group label="选一套，整个房间随之换样" hint={pack ? <>正用着主题包「{pack.name}」，点任何一套就换下它</> : undefined}>
           <Chips
             pics cols={5} label="主题" value={THEMES.find((x) => isOn(x.value))?.value ?? ''} onPick={(v) => { const to = THEMES.find((x) => x.value === v); if (to) pick(to.value); }}
-            items={THEMES.map((x) => ({ value: x.value, aria: `切换主题：${x.label}`, label: <><ThemeThumb theme={x.value} hue={hueOf(x)} className="h-[72px] w-[51px]" /><b>{x.label}</b></> }))}
+            items={THEMES.map((x) => ({ value: x.value, aria: `切换主题：${x.label}`, label: <><ThemeThumb theme={x.value} hue={hueOf(x)} plain={plain} className="h-[72px] w-[51px]" /><b>{x.label}</b></> }))}
           />
         </Field>
+        {!pack && theme !== 'custom' && <CheckRow title="朴素界面" hint={SETTING_INFO.plainUi} checked={plain} onChange={(v) => void updateSettings({ plainUi: v })} />}
         <AltButton className="w-full" onClick={() => { onClose(); setCurrentPage('settings'); }}>更多主题设置（自定义色 / 音效 / 主题包）</AltButton>
       </div>
     </SheetModal>

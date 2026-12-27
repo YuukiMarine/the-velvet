@@ -4,6 +4,7 @@ import type { ChangeEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '@/store';
+import { useUiChannel } from '@/ui/useUiChannel';
 import { playSound } from '@/utils/feedback';
 import { downscaleDataUrl } from '@/utils/imageCrop';
 import { getLayoutModeVersion, setSidebarEnabled, sidebarEnabled, sidebarSettingVisible, subscribeLayoutMode } from '@/ui/layoutMode';
@@ -52,7 +53,7 @@ const ANIM_OPTIONS = copyTable([
 type Anim = typeof ANIM_OPTIONS[number]['value'];
 
 export const BgAnimCard = ({ index }: { index?: number }) => {
-  const { settings, updateSettings } = useSettings(), red = useAppStore((s) => s.user?.theme === 'red');
+  const { settings, updateSettings } = useSettings(), red = useUiChannel() === 'p5';
   if (settings.backgroundImage) return null;
   const now = (settings.backgroundAnimation ?? []) as Anim[];
   const flip = (v: Anim) => {

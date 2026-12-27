@@ -54,6 +54,7 @@
           d.setAttribute('data-theme', s.t);
           if (s.c) d.setAttribute('data-ui-channel', s.c);
           if (s.d) d.classList.add('dark');
+          if (s.k) d.setAttribute('data-classic', '');
         } catch (e) {}
       })();
       // 主题包：首帧前把上次存下的样式贴上，免得先闪一下原来的皮肤。键名、字段、id 与 src/themepack/session.ts 一致，改一处要改两处。

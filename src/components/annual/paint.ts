@@ -2,7 +2,7 @@
  * 年终总结在别处也要用的那座城（第 38 批 bb）：存成的一张图、入口那张卡、信纸最上面那一条，都从这里拿画家、画一帧静的。
  */
 import { useAppStore } from '@/store';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useShellChannel } from '@/ui/useUiChannel';
 import type { UIChannel } from '@/ui/channel';
 import type { Ctx, View } from './art/kit';
 import type { YearModel } from './art/model';
@@ -16,7 +16,7 @@ import { type SkinId, type StageBit, worldOf } from './show';
 /** 现在是哪一套：蓝 / 粉 / 自定义都是海，只是颜色和棱角不同 */
 export const skinOf = (channel: UIChannel, theme?: string): SkinId => (channel === 'p4' ? 'p4' : channel === 'p5' ? 'p5' : channel === 'neutral' ? 'n' : theme === 'pink' ? 'pink' : 'p3');
 export function useRecapSkin(): SkinId {
-  const channel = useUiChannel(), theme = useAppStore(s => s.user?.theme);
+  const channel = useShellChannel(), theme = useAppStore(s => s.user?.theme);
   return skinOf(channel, theme);
 }
 

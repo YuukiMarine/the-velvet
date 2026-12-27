@@ -655,6 +655,11 @@ export interface Settings {
    */
   newSettingsUi?: boolean;
   /**
+   * 朴素界面（主题色下面的开关，缺省关）：主题色不变，三套频道界面换成素的版式。
+   * 蓝照 V2.8.6 那版蓝色界面画，见 ui/channel 的 skinChannel / isClassic。用着主题包时不算
+   */
+  plainUi?: boolean;
+  /**
    * 底部栏自定义（第 38 批 j）：首页和助手固定，这里存其余三格的入口 id，按从左到右的顺序（见 utils/bottomNav）。
    * undefined = 出厂的 行动 / 羁绊 / 菜单。存的是字符串：别的版本写进来的不认识的 id 显示时会被换回默认项，不报错。
    */

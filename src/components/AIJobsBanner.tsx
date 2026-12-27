@@ -11,7 +11,7 @@ import { useEffect, useMemo, useReducer } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAIJobs, openAIJob, dismissAIJobNote, setAIJobsCollapsed, liveStatusOf, type AIJobKey } from '@/utils/aiJobs';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useShellChannel } from '@/ui/useUiChannel';
 import { zClass } from '@/utils/zIndex';
 import { P3R } from '@/components/p3r/kit';
 import { P5R } from '@/components/p5r/kit';
@@ -74,7 +74,7 @@ export function AIJobsBanner() {
   const notes = useAIJobs(s => s.notes);
   const watching = useAIJobs(s => s.watching);
   const collapsed = useAIJobs(s => s.collapsed);
-  const channel = useUiChannel();
+  const channel = useShellChannel();
   const dark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
   const skin = skinOf(channel, dark);
 

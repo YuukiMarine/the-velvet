@@ -30,6 +30,10 @@ export const ThemeCard = ({ index }: { index?: number }) => {
       <Row id="theme">
         <PickGrid cols={5} label="主题色">{THEMES.map((x) => <ThemeSwatch key={x.value} label={x.label} color={hueOf(x)} on={isOn(x.value)} onPick={() => pick(x.value)} />)}</PickGrid>
       </Row>
+      {!pack && theme !== 'custom' && (
+        <Row id="plainUi" label="朴素界面" info={SETTING_INFO.plainUi}
+          control={<Toggle checked={!!settings.plainUi} onChange={(v) => updateSettings({ plainUi: v })} aria-label="朴素界面" />} />
+      )}
       {!pack && theme === 'custom' && (
         <>
           <Row id="customThemeColor" label="自定义颜色">

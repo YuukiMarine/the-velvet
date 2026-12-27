@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db';
 import { seasonMarksOn } from '@/utils/calendar';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useShellChannel } from '@/ui/useUiChannel';
 import { useAppStore } from '@/store';
 import { P3R } from '@/components/p3r/kit';
 import { copyText } from '@/i18n/core';
@@ -24,7 +24,7 @@ export const SeasonStampBadge = ({ dateKey, className = '', align = 'left', pop 
   const marks = useMemo(() => seasonMarksOn(dateKey), [dateKey]);
   const stamps = useLiveQuery(() => db.stamps.bulkGet(marks.map((m) => m.key)), [marks]);
   const [open, setOpen] = useState(false);
-  const channel = useUiChannel();
+  const channel = useShellChannel();
   const dark = useAppStore((s) => !!s.settings.darkMode);
   useEffect(() => {
     if (!open) return;

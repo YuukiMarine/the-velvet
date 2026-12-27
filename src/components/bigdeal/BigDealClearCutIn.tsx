@@ -12,7 +12,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useAppStore } from '@/store';
 import { useCloudStore } from '@/store/cloud';
 import { useBoldness } from '@/utils/boldness';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useShellChannel } from '@/ui/useUiChannel';
 import { triggerLevelFeedback } from '@/utils/feedback';
 import { TERMINAL_DANMAKU_SEEDS } from '@/constants/terminalDanmaku';
 import { fillDanmaku, listApprovedDanmaku, type DanmakuItem } from '@/services/danmaku';
@@ -105,7 +105,7 @@ export const BigDealClearCutIn = () => {
   const settings = useAppStore(s => s.settings);
   const cloudUser = useCloudStore((s) => s.cloudUser);
   const bold = useBoldness();
-  const channel = useUiChannel();
+  const channel = useShellChannel();
   const sk = SKINS[channel === 'p5' || channel === 'p4' || channel === 'p3' ? channel : 'neutral'];
   const [composeOpen, setComposeOpen] = useState(false);
   const [approved, setApproved] = useState<DanmakuItem[]>([]);

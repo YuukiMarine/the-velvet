@@ -1,0 +1,91 @@
+/*
+ * 朴素界面 + 蓝（<html data-classic>）：内容板用的是素的那套件，这里给它们换上 V2.8.6 那版蓝色界面的样子——
+ * 浅底白板、斜切边、深一档的蓝，青和洋红只点一下。外壳（页头、标题、底栏、「接入」键）直接用蓝频道的件，不在这里；
+ * 表单的格子、开关、滑条在 ui/forms.css（和蓝频道共用一组变量）。颜色全走 --p3r-*，夜里自己跟着换。
+ */
+:root[data-classic] { --cl-cut: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); --cl-cut-s: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); --cl-cut-l: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); --cl-face: var(--p3r-panel, #fff); --cl-pale: var(--p3r-cyan-pale, #cfeaf6); --cl-faint: var(--p3r-cyan-faint, #e2f2fa); --cl-blue: var(--p3r-blue, #1b57ff); --cl-on: var(--p3r-on, #fff); --cl-ink: var(--p3r-ink, #0a1230); --cl-soft: var(--p3r-ink-soft, #3d4a66); --cl-cyan: var(--p3r-cyan, #35d1e8); --cl-hot: var(--p3r-magenta, #f0417f); }
+:root.dark[data-classic] { --p3r-row-alt: rgba(24, 43, 82, .92); }
+:root[data-classic][data-theme="blue"]:not(.dark) { --color-primary: #1b57ff; --color-primary-rgb: 27 87 255; }
+
+/* ── 首页 ── */
+/* 宣告条：没立过的是一圈虚线；钉了一张的是白斜条 */
+[data-classic] .pg-p0 { border-radius: 0; background: var(--cl-face); clip-path: var(--cl-cut); color: var(--cl-ink); }
+[data-classic] .pg-p0[data-kind="new"] { background: none; clip-path: none; } [data-classic] .pg-p0[data-kind="new"]::before { content: ""; position: absolute; inset: 0; border: 1.500px dashed rgba(var(--p3r-blue-rgb, 27, 87, 255), .4); transform: skewX(-8deg); pointer-events: none; }
+[data-classic] .pg-p0[data-kind="loose"] { background: var(--cl-faint); } [data-classic] .pg-p0 .pg-go { padding-left: 20px; } [data-classic] .pg-p0 .pg-note { color: var(--cl-soft); opacity: 1; }
+[data-classic] .pg-p0 .pg-big > b { color: var(--cl-blue); font-weight: 900; font-style: italic; } [data-classic] .pg-p0[data-hot] .pg-big { padding: 0; background: none; color: var(--cl-soft); } [data-classic] .pg-p0[data-hot] .pg-big > b { color: var(--cl-hot); }
+[data-classic] .pg0-bar { border-radius: 0; } [data-classic] .pg-p0 .pg-x { color: var(--p3r-grey, #8a97ad); } [data-classic] .pg-p0 .pg-x > i { width: 11px; height: 11px; }
+
+/* 今日任务：一整张白斜板，一行一件 */
+.cl-board { position: relative; padding: 8px 6px 11px 16px; background: var(--p3r-panel, #fff); clip-path: var(--cl-cut-l); }
+.cl-meter { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--p3r-cyan-pale, #cfeaf6); } .cl-meter > u { display: block; height: 100%; background: var(--p3r-cyan, #35d1e8); transform-origin: 0 50%; transition: transform .5s ease-out; }
+.cl-board .ql.q0[class] { gap: 0; } .cl-board .q0[class] .qr { min-height: 54px; border-radius: 0; background: none; box-shadow: none; clip-path: none; } .cl-board .q0[class] .qr-main { padding: 7px 14px; }
+
+/* 今日仪式：浅青斜条，牌缩在左边 */
+[data-classic] .rt-p0 { min-height: 92px; border: 0; border-radius: 0; background: var(--cl-pale); clip-path: var(--cl-cut-l); --rt-top: 41px; --rt-left: 96px; --rt-lit: var(--cl-blue); }
+[data-classic] .rt-p0 .rt-art { left: 0; width: 100px; transform: scale(.62); } [data-classic] .rt-p0 .rt-word { display: none; } [data-classic] .rt-p0 .rt-name { top: 15px; left: 96px; font-weight: 900; color: var(--cl-ink); } [data-classic] .rt-p0 .rt-sub { font-size: 12px; color: var(--cl-soft); }
+[data-classic] .rt-p0[data-tone="hot"] { --rt-lit: var(--cl-hot); }
+
+/* ── 一行一件的列表（任务、记录、成就、技能） ── */
+[data-classic] .q0 { --q0-face: var(--cl-face); --q0-ink: var(--cl-ink); --q0-soft: var(--p3r-grey, #7a879d); --q0-line: var(--cl-pale); --q0-star: var(--cl-hot); }
+[data-classic] .q0 .qr { border-radius: 0; clip-path: var(--cl-cut); } [data-classic] .q0 .qr-main { padding-left: 20px; } [data-classic] .q0 .qr-name { font-weight: 800; } [data-classic] .q0 .qr[data-state="next"] { box-shadow: none; } [data-classic] .q0 .qr[data-state="next"] .qr-bg { border-left: 14px solid var(--cl-blue); clip-path: polygon(10px 0, 14px 0, 4px 100%, 0 100%); }
+[data-classic] .q0-ring { width: 19px; height: 19px; border: 0; border-radius: 0; background: linear-gradient(var(--cl-face) 0 0) center / calc(100% - 5px) calc(100% - 5px) no-repeat, var(--cl-cyan); transform: skewX(-12deg); } [data-classic] .q0 .qr[data-state="done"] .q0-ring { background: var(--cl-cyan); } [data-classic] .q0-ring > * { transform: skewX(12deg); }
+[data-classic] .q0-ring[data-icon] { width: 32px; height: 32px; background: var(--cl-blue); color: var(--cl-on); transform: none; clip-path: var(--cl-cut-s); } [data-classic] .q0-ring[data-icon] > * { transform: none; } [data-classic] .q0-ring .qr-mark-icon { width: 17px; height: 17px; } [data-classic] .q0-ring .qr-plus { color: var(--cl-blue); }
+[data-classic] .q0 .qr-star { clip-path: polygon(50% 0, 100% 100%, 0 100%); } [data-classic] .q0 .qr-count { font-style: italic; } [data-classic] .q0 .qr-act > span { border-radius: 0; background: var(--cl-faint); color: var(--cl-blue); clip-path: var(--cl-cut-s); }
+[data-classic] .q0 .qe-bg { border-radius: 0; background: var(--cl-face); box-shadow: none; clip-path: var(--cl-cut); } [data-classic] .q0 .qe { padding-left: 14px; } [data-classic] .q0 .qe-icon { border-radius: 0; background: none; } [data-classic] .q0 .qe[aria-pressed="true"] { color: var(--cl-on); } [data-classic] .q0 .qe[aria-pressed="true"] .qe-bg { background: var(--cl-blue); box-shadow: none; } [data-classic] .q0 .qe[aria-pressed="true"] .qe-icon { color: inherit; }
+[data-classic] .q0 .qd { border-radius: 0; background: var(--cl-pale); clip-path: var(--cl-cut); }
+[data-classic] .rc-p0 .rc-month { border: 0; border-radius: 0; background: none; } [data-classic] .rc-p0 .rc-day { padding: 0 0 12px; } [data-classic] .rc-find { border-color: transparent; }
+
+/* ── 白卡片：成就、统计、设置、记账、账号、试炼、战场 ── */
+[data-classic] :is(.aw-p0, .zt0-card, .zt0-list, .zt-p0 .zt-tr, .wl-p0 .wl-ground, .tp-p0, .cg0 .cg-card, .sv0-row, .oc-p0 .oc-say) { border: 0; border-radius: 0; box-shadow: none; clip-path: var(--cl-cut-l); }
+[data-classic] :is(.wl-tip.wl-p0, .ly-note, .cg-find > label, .cg-find, .cg-note) { border: 0; border-radius: 0; box-shadow: none; clip-path: var(--cl-cut); }
+/* 夜里：灰黑的卡换回藏青 */
+:root.dark[data-classic] :is(.aw-p0, .zt0-card, .zt0-list, .zt-p0 .zt-tr, .wl-p0 .wl-ground, .wl-tip.wl-p0, .tp-p0, .cg0 .cg-card, .cg-find > label, .cg0 .cg-head .cg-bg, .sv0-row, .ly-note, .oc-say) { background: var(--cl-face); }
+[data-classic] :is(.aw-p0, .zt0-card, .zt0-list) { padding-left: 24px; padding-right: 24px; } [data-classic] .zt0-nums > * { border-radius: 0; background: var(--cl-faint); clip-path: var(--cl-cut-s); } [data-classic] .zt0-ico { border-radius: 0; background: var(--cl-faint); clip-path: var(--cl-cut-s); } [data-classic] .zt-p0 .zt-act { border-radius: 0; background: var(--cl-pale); clip-path: var(--cl-cut); }
+[data-classic] .cg0 .cg-tile .cg-bg { border-radius: 0; box-shadow: none; background: var(--cl-face); clip-path: var(--cl-cut-l); } [data-classic] .cg0 .cg-tile { padding-left: 20px; } [data-classic] .cg0 .cg-tile .cg-ico { border-radius: 0; clip-path: var(--cl-cut-s); }
+[data-classic] :is(.wl-p0 .wl-keys > *, .sv0-no) { border-radius: 0; clip-path: var(--cl-cut-s); }
+
+[data-classic] .cg0 .cg-head .cg-bg { border-radius: 0; box-shadow: none; clip-path: var(--cl-cut-l); } [data-classic] .cg0 .cg-head { padding-left: 22px; } [data-classic] .cg0 .cg-ico { border-radius: 0; background: var(--cl-faint); clip-path: var(--cl-cut-s); } [data-classic] .cg0 .cg-head[data-on] .cg-ico { background: var(--cl-blue); }
+[data-classic] .cg0 .cg-card { padding-left: 24px; padding-right: 24px; } [data-classic] .cg0 .cg-seg { border-radius: 0; background: var(--cl-faint); clip-path: var(--cl-cut-s); } [data-classic] .cg0 .cg-seg > i { border-radius: 0; clip-path: var(--cl-cut-s); }
+[data-classic] .ly0 .ly-menu ul { border-radius: 0; clip-path: var(--cl-cut-l); } [data-classic] .ly0 .ly-go:not(:disabled) { --fb-radius: 0; --fb-clip: var(--cl-cut-l); --fb-go: linear-gradient(135deg, transparent calc(100% - 13px), var(--cl-hot) calc(100% - 13px)), linear-gradient(90deg, var(--cl-blue), var(--cl-cyan)); } [data-classic] .zt-p0 .zt-face { border-radius: 0; clip-path: var(--cl-cut-s); }
+/* 开关：斜切的两段，滑块是蓝的 */
+[data-classic] .tgl-p0 { width: 48px; border-radius: 0; background: #dfe9f1; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); } [data-classic] .tgl-p0[aria-checked="true"] { background: #aee5f2; }
+[data-classic] .tgl-p0 > b { top: 0; width: 25px; height: 24px; border-radius: 0; background: #9fb4c6; box-shadow: none; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); transform: none; } [data-classic] .tgl-p0[aria-checked="true"] > b { background: var(--cl-blue); transform: translateX(23px); }
+:root.dark[data-classic] .tgl-p0 { background: #23405a; } :root.dark[data-classic] .tgl-p0[aria-checked="true"] { background: #1c5a4a; }
+/* 主题色的五格 */
+[data-classic] .cg0 .cg-pick::before { border-radius: 0; box-shadow: none; } [data-classic] .cg0 .cg-pick[aria-pressed="true"]::before { background: var(--cl-faint); box-shadow: none; clip-path: var(--cl-cut-s); } [data-classic] .cg0 .cg-pic[data-pic="hue"], [data-classic] .cg0 .cg-pic[data-pic="hue"]::before { border-radius: 0; clip-path: var(--cl-cut); }
+/* 委托板 */
+[data-classic] .qb { --qb-face: var(--cl-face); --qb-ink: var(--cl-ink); } [data-classic] .qb-slip { padding: 14px 24px 18px; border-radius: 0; clip-path: var(--cl-cut-l); } [data-classic] .qb-dot > i { border-radius: 0; clip-path: polygon(2px 0, 100% 0, calc(100% - 2px) 100%, 0 100%); }
+/* 底栏编辑器：猫不套壳 */
+:root[data-classic]:not([data-ui-channel]) .nx-cell.cat { color: var(--p3-cat, #0a1230); } :root[data-classic]:not([data-ui-channel]) .nx-cell.cat .in::before { display: none; }
+/* 同伴列表 */
+[data-classic] .rw-p0 { --rw0-face: var(--cl-face); --rw-star: var(--cl-blue); --rw-star0: var(--cl-pale); color: var(--cl-ink); } [data-classic] .rw-p0 .rw-bg { border-radius: 0; box-shadow: none; clip-path: var(--cl-cut-l); } [data-classic] .rw-p0 [data-lit] .rw-bg { box-shadow: none; background: var(--cl-pale); } [data-classic] .rw-p0 .rw-main { padding-left: 22px; } [data-classic] .rw-p0 .rw-pic { border-radius: 0; clip-path: var(--cl-cut-s); } [data-classic] .rw-p0 .rw-rank { font-style: italic; } [data-classic] .rw-p0 .rw-hunt { border-radius: 0; clip-path: var(--cl-cut-s); }
+/* 技能、图鉴、流水 */
+[data-classic] .sk-p0 { padding: 16px 24px 20px; border-radius: 0; box-shadow: none; clip-path: var(--cl-cut-l); } [data-classic] .sk0 .sk-attrs { gap: 0; } [data-classic] .sk0 .sk-attrs > button { border-radius: 0; margin-left: -3px; background: var(--cl-faint); color: var(--cl-ink); clip-path: var(--cl-cut); } [data-classic] .sk0 .sk-attrs > [aria-selected="true"] { background: var(--cl-blue); color: var(--cl-on); } [data-classic] .sk0 .sk-attrs > [data-hot]::after { border-radius: 0; background: var(--cl-hot); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+[data-classic] .sk-p0 .sk-cell { border-radius: 0; padding: 0 15px; clip-path: var(--cl-cut-s); } [data-classic] .sk-p0 .sk-cell[aria-pressed="true"] { box-shadow: inset 0 -3px 0 var(--cl-cyan); } [data-classic] .sk-p0 .sk-add { border: 0; background: var(--cl-pale); } [data-classic] .sk-p0 .sk-info { border-radius: 0; padding: 13px 22px; background: var(--cl-faint); clip-path: var(--cl-cut); }
+[data-classic] .kx-p0 .kx-bg { border-radius: 0; box-shadow: none; clip-path: var(--cl-cut-l); }
+:root[data-classic]:not([data-ui-channel]) :is(.lk-rows, .lst-sums) { border: 0; border-radius: 0; background: var(--cl-face); clip-path: var(--cl-cut-l); } :root[data-classic]:not([data-ui-channel]) .lk-rows .lk-li { padding-left: 20px; padding-right: 20px; background: var(--cl-face); } :root[data-classic]:not([data-ui-channel]) .lst-cols > button > i { border-radius: 0; }
+:root.dark[data-classic] :is(.sk-p0, .kx-p0 .kx-bg) { background: var(--cl-face); }
+/* 试炼 */
+[data-classic] .tp-p0 .tp-mode > button { border-radius: 0; clip-path: var(--cl-cut-s); padding: 0 15px; } [data-classic] .tp-p0 .tp-num { font-style: italic; }
+:root[data-classic] .tr-page .tr-pick > label { border: 0; border-bottom: 2.5px solid var(--cl-cyan); border-radius: 0; background: var(--cl-faint); clip-path: var(--cl-cut); padding-left: 18px; }
+:root[data-classic] .tr-page .tr-what .tr-rows { gap: 5px; overflow: visible; border: 0; border-radius: 0; background: none; } :root[data-classic] .tr-page .tr-what .tr-row { padding: 0 20px; border: 0; background: var(--cl-face); clip-path: var(--cl-cut); }
+:root[data-classic] .tr-page .tr-attrs > button { border: 0; border-radius: 0; background: var(--cl-face); clip-path: var(--cl-cut-s); } :root[data-classic] .tr-page .tr-attrs > button[aria-pressed="true"] { background: var(--cl-blue); color: var(--cl-on); } :root[data-classic] .tr-page .tr-opts > button { border: 0; border-radius: 0; background: var(--cl-face); clip-path: var(--cl-cut-s); } :root[data-classic] .tr-page .tr-opts > button[aria-pressed="true"] { background: var(--cl-pale); color: var(--cl-ink); } :root[data-classic] .tr-page .tr-cta .lk-btn > b { border-radius: 0; background: #ffffff; clip-path: var(--cl-cut-s); }
+/* 同伴墙的空白牌：牌背是蓝的，加号和字条翻成白的 */
+[data-classic] .bw-p0 .cf-plus { background: #ffffff; } [data-classic] .bw-p0 .cf-blank > b { border-radius: 0; background: #ffffff; color: var(--cl-blue); clip-path: var(--cl-cut-s); }
+/* ── 按钮：斜切 ── */
+[data-classic] :is(main, .vs-neutral) :is(.rounded-lg, .rounded-xl, .rounded-2xl).bg-primary[class] { border-radius: 0; clip-path: var(--cl-cut); }
+/* 页头右边的小键：浅青斜块 */
+[data-classic] .hk-p0 > span { border-radius: 0; background: var(--cl-faint); color: var(--cl-blue); clip-path: var(--cl-cut-s); }
+
+/* ── 表单和弹窗：上沿斜着切一刀，青色小把手，斜体标题带一枚蓝三角 ── */
+[data-classic] .vf-chip { border-radius: 0; background: var(--cl-face); color: var(--cl-ink); clip-path: var(--cl-cut-s); } [data-classic] .vf-chip[aria-pressed="true"] { background: linear-gradient(135deg, transparent calc(100% - 9px), var(--cl-hot) calc(100% - 9px)), var(--cl-blue); color: var(--cl-on); } [data-classic] .vf-chips.vf-big .vf-chip { border-radius: 0; padding-left: 16px; clip-path: var(--cl-cut); }
+[data-classic] :is(.vf-alt, .vf-del, .vf-check, .vf-group, .vf-msg, .vf-meter, .vf-err) { border-radius: 0; clip-path: var(--cl-cut); } [data-classic] .vf-alt { background: var(--cl-pale); color: var(--cl-ink); } [data-classic] :is(.vf-check, .vf-group, .vf-msg) { background: rgba(var(--p3r-cyan-rgb, 53, 209, 232), .1); padding-left: 20px; } [data-classic] .vf-tag { border-radius: 0; clip-path: var(--cl-cut-s); }
+[data-classic] .vs-neutral > .vs-panel { border-radius: 0; background: none; box-shadow: none; } [data-classic] .vs-neutral > .vs-panel::before { content: ""; position: absolute; z-index: -1; inset: -16px 0 0; background: linear-gradient(180deg, var(--p3r-panel, #fff) 24px, var(--p3r-panel, #fff) 34%, var(--cl-faint)); clip-path: polygon(0 24px, 100% 0, 100% 100%, 0 100%); }
+[data-classic] .vs-neutral.vs-center > .vs-panel { border-radius: 0; } [data-classic] .vs-neutral.vs-center > .vs-panel::before { inset: -12px 0; clip-path: polygon(0 18px, 100% 0, 100% calc(100% - 18px), 0 100%); }
+[data-classic] .vs-neutral.vs-bottom .vs-grip > [aria-hidden] { width: 54px; height: 15px; margin-top: 6px; border-radius: 0; background: linear-gradient(#fff 0 0) center / 18px 2px no-repeat, var(--cl-cyan); clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); transform: rotate(-3deg); }
+[data-classic] .vs-neutral .vs-title { font-size: 21px; font-weight: 900; font-style: italic; color: var(--cl-ink); } [data-classic] .vs-neutral .vs-title::after { content: ""; display: inline-block; width: 11px; height: 11px; margin-left: 9px; background: var(--cl-blue); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+[data-classic] .vs-neutral .vs-foot { border-top: 0; --fb-go: linear-gradient(135deg, transparent calc(100% - 11px), var(--cl-hot) calc(100% - 11px)), var(--cl-blue); }
+[data-classic] .vl-neutral .vl-bg { border-radius: 0; clip-path: var(--cl-cut); } [data-classic] .vl-neutral .vl-row { padding-left: 22px; }
+/* 庆祝卡：上沿和下沿各斜一刀 */
+[data-classic] .ch0-c { border-radius: 0; padding-bottom: 34px; clip-path: polygon(0 16px, 100% 0, 100% calc(100% - 16px), 0 100%); } [data-classic] .ch0-top { border-radius: 0; background: linear-gradient(170deg, transparent calc(100% - 26px), var(--cl-cyan) calc(100% - 26px)), var(--cl-blue); } [data-classic] .ch0-hd { font-style: italic; } [data-classic] .ch0-nm { font-style: italic; }
+@media (prefers-reduced-motion: reduce) { .cl-meter > u { transition: none; } }

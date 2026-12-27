@@ -37,7 +37,7 @@ import { trialCounts } from '@/utils/trialReport';
 import { commas } from '@/utils/health';
 import { useStepsToday } from '@/utils/healthRun';
 import { canMoveInTier, compareTodos, reorderInTier } from '@/utils/todoOrder';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useShellChannel } from '@/ui/useUiChannel';
 import { copyTable, copyText, t, dateLang } from '@/i18n/core';
 
 const weekdayLabels = copyTable(['周日', '周一', '周二', '周三', '周四', '周五', '周六']);
@@ -49,7 +49,6 @@ const isLinkedTodo = (t: Pick<Todo, 'pact' | 'orgOp'>): boolean => !!t.pact || !
 // 行动页子视图（任务）：页头/页级转场由宿主 Actions.tsx 承担，本组件只渲染内容
 export const TodosView = () => {
   const { todos, settings, attributes, addTodo, updateTodo, deleteTodo, getTodayTodoProgress, getTodoDateLabel, weeklyGoals, saveWeeklyGoal, deleteWeeklyGoal, completeWeeklyGoal, getWeeklyGoalProgress, undoTodayTodoCompletion, wishes, setWishStatus } = useAppStore(useShallow(s => ({ todos: s.todos, settings: s.settings, attributes: s.attributes, addTodo: s.addTodo, updateTodo: s.updateTodo, deleteTodo: s.deleteTodo, getTodayTodoProgress: s.getTodayTodoProgress, getTodoDateLabel: s.getTodoDateLabel, weeklyGoals: s.weeklyGoals, saveWeeklyGoal: s.saveWeeklyGoal, deleteWeeklyGoal: s.deleteWeeklyGoal, completeWeeklyGoal: s.completeWeeklyGoal, getWeeklyGoalProgress: s.getWeeklyGoalProgress, undoTodayTodoCompletion: s.undoTodayTodoCompletion, addWish: s.addWish, wishes: s.wishes, setWishStatus: s.setWishStatus })));
-  const channel = useUiChannel();
   /** 添加 / 编辑任务的表单；关上以后 editId 先留着，等退场放完 */
   const [formOpen, setFormOpen] = useState(false), [editId, setEditId] = useState<string | null>(null);
   /**
@@ -274,8 +273,10 @@ export const TodosView = () => {
   };
   const kept = completedArchivedTodos.length + inactiveArchivedTodos.length + pendingDateTodos.length;
   const shownDone = expandCompleted ? completedArchivedTodos : completedArchivedTodos.slice(0, 5);
-  const shell = channel === 'neutral' ? 'overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900' : 'relative';
-  const inner = channel === 'neutral' ? 'px-3 pb-3' : '';
+  // 标题跟着外壳走：素的收在白卡片里，蓝的大标题直接写在页面上
+  const boxed = useShellChannel() === 'neutral';
+  const shell = boxed ? 'overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900' : 'relative';
+  const inner = boxed ? 'px-3 pb-3' : '';
 
   return (
     // 子视图化：页级 motion 容器（opacity 进出场）移交宿主 Actions 的 tabpanel 包装层，
@@ -292,7 +293,7 @@ export const TodosView = () => {
         getWeeklyGoalProgress={getWeeklyGoalProgress}
       />
 
-      <div className={`grid grid-cols-1 wide-lg:grid-cols-2 ${channel === 'neutral' ? 'gap-4' : 'gap-8'}`}>
+      <div className={`grid grid-cols-1 wide-lg:grid-cols-2 ${boxed ? 'gap-4' : 'gap-8'}`}>
         <section className={shell} aria-label={isWishPane ? '愿望' : '今日任务'}>
           <PaneHead title={isWishPane ? copyText('愿望') : copyText('今日任务')} count={isWishPane ? t('quest.count', { n: activeWishCount }) : t('quest.items', { n: activeTodos.length })} onSwap={togglePane} swapLabel={paneLabel} />
           <div className={inner}>

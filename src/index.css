@@ -206,7 +206,7 @@
   --page-foot: calc(4.5rem + var(--nav-rise, 24px) + var(--app-bottom-safe-padding, var(--app-safe-bottom, 0px)) + var(--bottom-nav-overhang, 0px) + var(--trial-strip-h, 0px));
 }
 /* 中间那颗键比底栏高出一截（黄还顶着几道光），滚到底时最后一行要能整行露出来 */
-:root[data-ui-channel="p3"] { --nav-rise: 0px; } :root[data-ui-channel="p4"] { --nav-rise: 18px; } :root[data-ui-channel="p5"] { --nav-rise: 16px; }
+:root:is([data-ui-channel="p3"], [data-classic]) { --nav-rise: 0px; } :root[data-ui-channel="p4"] { --nav-rise: 18px; } :root[data-ui-channel="p5"] { --nav-rise: 16px; }
 /* 左侧栏布局没有底栏 */
 @media (min-width: 768px) { :root.layout-wide { --page-foot: calc(2rem + var(--app-safe-bottom, 0px) + var(--trial-float-h, 0px)); } }
 
@@ -229,6 +229,11 @@
 /* 战场的紫是蓝、粉和自定义主题那片深紫虚空的颜色。黄的战场是关了机的电视、红的是黑红舞台，紫块摆上去串味，各用自己的 */
 :root[data-ui-channel="p4"] { --color-battle-rgb: 176 88 0; --color-battle-bright-rgb: 249 161 27; --color-battle-indigo-rgb: 214 116 0; }
 :root[data-ui-channel="p5"] { --color-battle-rgb: 192 0 8; --color-battle-bright-rgb: 212 0 16; --color-battle-indigo-rgb: 142 0 0; }
+/* 朴素界面没有频道：战场的紫换成主题色（自定义主题还是紫） */
+:root:not([data-ui-channel], [data-theme="custom"]) { --color-battle-rgb: var(--color-primary-rgb); --color-battle-bright-rgb: var(--color-primary-rgb); --color-battle-indigo-rgb: var(--color-primary-rgb); }
+/* 朴素的黄：琥珀底上白字太淡，压深字 */
+:root[data-theme="yellow"]:not([data-ui-channel]) { --vt-on-accent-hex: #221803; }
+:root[data-theme="yellow"]:not([data-ui-channel]) .bg-primary.text-white { color: #221803; }
 
 /* ── 频道 token（PERSONA_UI_REWRITE_GUIDE §3.1/§4，P7.1）────────────────────
    data-ui-channel 由 src/ui/channel.ts 与 data-theme 同步写入：
@@ -553,7 +558,7 @@ html, body {
 }
 /* App 第一帧的底色，按频道。开场动画收场的那一下、什么都还没画出来的那一会儿都用它 */
 :root { --spl-out: #f9fafb; } :root.dark { --spl-out: #111827; }
-:root[data-ui-channel="p3"] { --spl-out: #f4f8ff; } :root.dark[data-ui-channel="p3"] { --spl-out: #0f1d3a; }
+:root:is([data-ui-channel="p3"], [data-classic]) { --spl-out: #f4f8ff; } :root.dark:is([data-ui-channel="p3"], [data-classic]) { --spl-out: #0f1d3a; }
 :root[data-ui-channel="p4"] { --spl-out: #ffd800; } :root.dark[data-ui-channel="p4"] { --spl-out: #34206f; }
 :root[data-ui-channel="p5"] { --spl-out: #0a0a0a; }
 #root:empty { position: fixed; inset: 0; background: var(--spl-out); }
@@ -1003,7 +1008,7 @@ html[data-ios-standalone="true"]:not([data-android-edge="1"]) {
 /* ── 夜间模式 · 蓝频道（深蓝底 + 浅绿强调）────────────────────────────────
    P3 页面的配色几乎全部经 P3R 常量内联（kit 里已变量化），这里覆盖变量即全站生效。
    洋红句点是频道签名件，夜间保持不变。 */
-:root.dark[data-ui-channel="p3"] {
+:root.dark:is([data-ui-channel="p3"], [data-classic]) {
   --p3-title: var(--p3r-ink);   /* 首页大标题：白天的藏青压在夜色底上看不见，字翻白，只有三角盖住的那截保持深色 */
   --p3r-bg: #081226;
   --p3r-panel: #10203f;
@@ -1061,13 +1066,13 @@ html[data-ios-standalone="true"]:not([data-android-edge="1"]) {
 /* 夜间 · 蓝频道补漏：--color-primary 是 store 往 :root 内联写的（主题主色），
    内联普通声明干不过样式表 !important——借此在夜间把旧蓝体系（底导航高亮、
    text-primary/bg-primary 族）整体翻到浅绿强调。 */
-:root.dark[data-ui-channel="p3"] {
+:root.dark:is([data-ui-channel="p3"], [data-classic]) {
   --color-primary: #3ecf8e !important;
   --color-primary-rgb: 62 207 142 !important;
   --color-secondary: #6fe3b0 !important;
 }
 /* 夜间的绿 / 粉是亮色，压在上面的白字看不清：主色块上的字跟着翻深 */
-:root.dark[data-ui-channel="p3"] .bg-primary.text-white { color: var(--p3r-on); }
+:root.dark:is([data-ui-channel="p3"], [data-classic]) .bg-primary.text-white { color: var(--p3r-on); }
 /* 夜间 · 黄频道补漏：半透明白面（bg-white/70 一族）压在紫舞台上泛灰紫，
    上面的浅字直接没了对比——统一翻成深紫半透明面。只认真的有底的：光写了 hover:bg-white/… 的（返回键、几颗小图标）不算。 */
 :root.dark[data-ui-channel="p4"] :is([class^="bg-white/"], [class*=" bg-white/"], [class*="dark:bg-white/"], .bg-white) {
@@ -1080,7 +1085,7 @@ html[data-ios-standalone="true"]:not([data-android-edge="1"]) {
 :root.dark[data-ui-channel="p4"] .text-primary { color: var(--p4-n-gold, #f5c76b) !important; }
 :root.dark[data-ui-channel="p4"] [class*="bg-primary/"] { background-color: rgba(var(--p4-n-gold-rgb, 245, 199, 107), 0.16) !important; }
 :root.dark[data-ui-channel="p4"] [class*="border-primary/"] { border-color: rgba(var(--p4-n-gold-rgb, 245, 199, 107), 0.4) !important; }
-:root.dark[data-ui-channel="p3"] {
+:root.dark:is([data-ui-channel="p3"], [data-classic]) {
   --p3r-row: rgba(16, 32, 63, 0.92);
 }
 
@@ -1091,7 +1096,7 @@ html[data-ios-standalone="true"]:not([data-android-edge="1"]) {
    ③ p4 亮件上的黑字（太阳盘/天空日期牌）→ .p4-onlight 钉黑，其余灰系翻浅紫。 */
 
 /* ── 蓝 · 新变量（调用点 fallback 即浅色值，此处只声明夜间值）── */
-:root.dark[data-ui-channel="p3"] {
+:root.dark:is([data-ui-channel="p3"], [data-classic]) {
   --p3r-panel-glass: rgba(16, 32, 63, 0.94);
   --p3r-field: rgba(53, 224, 184, 0.10);
   --p3r-ph: #5e7d99;
@@ -1121,25 +1126,25 @@ html[data-ios-standalone="true"]:not([data-android-edge="1"]) {
 
 /* ── 蓝 · 旧工具类毯式翻色（表单/设置/战场/目标·倒计时/技能等未换壳页面）──
    同时压过 bg-white 与它的 dark:bg-gray-* 变体：中性灰在深蓝世界里发闷，统一进靛蓝阶。 */
-:root.dark[data-ui-channel="p3"] :is(.bg-white, [class*="dark:bg-gray-900"]) {
+:root.dark:is([data-ui-channel="p3"], [data-classic]) :is(.bg-white, [class*="dark:bg-gray-900"]) {
   background-color: var(--p3r-panel, #10203f) !important;
 }
-:root.dark[data-ui-channel="p3"] :is(.bg-gray-50, .bg-gray-100, [class*="dark:bg-gray-800"]) {
+:root.dark:is([data-ui-channel="p3"], [data-classic]) :is(.bg-gray-50, .bg-gray-100, [class*="dark:bg-gray-800"]) {
   background-color: var(--p3-n-soft, #182b52) !important;
 }
-:root.dark[data-ui-channel="p3"] .bg-gray-200 {
+:root.dark:is([data-ui-channel="p3"], [data-classic]) .bg-gray-200 {
   background-color: var(--p3-n-line, #24395f) !important;
 }
-:root.dark[data-ui-channel="p3"] :is(.text-gray-900, .text-gray-800, .text-gray-700, .text-black) {
+:root.dark:is([data-ui-channel="p3"], [data-classic]) :is(.text-gray-900, .text-gray-800, .text-gray-700, .text-black) {
   color: var(--p3-n-ink, #e9f6f1) !important;
 }
-:root.dark[data-ui-channel="p3"] :is(.text-gray-600, .text-gray-500) {
+:root.dark:is([data-ui-channel="p3"], [data-classic]) :is(.text-gray-600, .text-gray-500) {
   color: var(--p3-n-ink-soft, #9fb6c8) !important;
 }
-:root.dark[data-ui-channel="p3"] .text-gray-400 {
+:root.dark:is([data-ui-channel="p3"], [data-classic]) .text-gray-400 {
   color: var(--p3-n-grey, #7e94ab) !important;
 }
-:root.dark[data-ui-channel="p3"] :is(.border-gray-100, .border-gray-200, .border-gray-300, [class*="dark:border-gray-800"], [class*="dark:border-gray-700"]) {
+:root.dark:is([data-ui-channel="p3"], [data-classic]) :is(.border-gray-100, .border-gray-200, .border-gray-300, [class*="dark:border-gray-800"], [class*="dark:border-gray-700"]) {
   border-color: var(--p3-n-line, #24395f) !important;
 }
 /* ── 粉 · 夜间（FS2.1）──────────────────────────────────────────────────
@@ -1189,14 +1194,14 @@ html[data-ios-standalone="true"]:not([data-android-edge="1"]) {
 }
 /* 粉 · 夜间毯式：p3 夜间那套把中性灰翻成靛蓝，粉室里改翻梅紫。
    与 p3 版同特异度，靠源码顺序压过。 */
-:root.dark[data-theme="pink"] :is(.bg-gray-50, .bg-gray-100, [class*="dark:bg-gray-800"]) {
+:root.dark[data-theme="pink"]:where([data-ui-channel="p3"]) :is(.bg-gray-50, .bg-gray-100, [class*="dark:bg-gray-800"]) {
   background-color: #33142a !important;
 }
-:root.dark[data-theme="pink"] .bg-gray-200 { background-color: #4a2038 !important; }
-:root.dark[data-theme="pink"] :is(.text-gray-900, .text-gray-800, .text-gray-700, .text-black) { color: #ffeaf4 !important; }
-:root.dark[data-theme="pink"] :is(.text-gray-600, .text-gray-500) { color: #c89fb4 !important; }
-:root.dark[data-theme="pink"] .text-gray-400 { color: #a3798d !important; }
-:root.dark[data-theme="pink"] :is(.border-gray-100, .border-gray-200, .border-gray-300, [class*="dark:border-gray-800"], [class*="dark:border-gray-700"]) {
+:root.dark[data-theme="pink"]:where([data-ui-channel="p3"]) .bg-gray-200 { background-color: #4a2038 !important; }
+:root.dark[data-theme="pink"]:where([data-ui-channel="p3"]) :is(.text-gray-900, .text-gray-800, .text-gray-700, .text-black) { color: #ffeaf4 !important; }
+:root.dark[data-theme="pink"]:where([data-ui-channel="p3"]) :is(.text-gray-600, .text-gray-500) { color: #c89fb4 !important; }
+:root.dark[data-theme="pink"]:where([data-ui-channel="p3"]) .text-gray-400 { color: #a3798d !important; }
+:root.dark[data-theme="pink"]:where([data-ui-channel="p3"]) :is(.border-gray-100, .border-gray-200, .border-gray-300, [class*="dark:border-gray-800"], [class*="dark:border-gray-700"]) {
   border-color: #4a2038 !important;
 }
 
@@ -1204,7 +1209,7 @@ html[data-ios-standalone="true"]:not([data-android-edge="1"]) {
    横贯斜带 cut-in（今日完成 / 记录成功 / 记账完成，BandCutInP3）挂 .p3-dayface：
    底色与正文墨色拉回日间值，--p3r-blue / --p3r-cyan 这些强调色不动——夜间照样是浅绿（粉是夜玫瑰）。
    粉那条必须排在后面：两条特异度相同，靠源码顺序。 */
-:root.dark[data-ui-channel="p3"] .p3-dayface {
+:root.dark:is([data-ui-channel="p3"], [data-classic]) .p3-dayface {
   --p3r-sheet-grad: linear-gradient(172deg, #ffffff 0%, #f2f9fd 70%, #e8f4fa 100%);
   --p3r-ink: #0a1230;
   --p3r-ink-soft: #3d4a66;
@@ -1369,14 +1374,14 @@ html[data-ios-standalone="true"]:not([data-android-edge="1"]) {
    过渡（用户追加："非线性、先快后慢"）：easeOutExpo 曲线，但只发给**没有**
    transition-* 类的按钮——带类的按钮其 transition-all/colors 自会兜住位移过渡，
    毯式 transition 会砸掉它们的既有过渡属性表，不能碰。 */
-[data-ui-channel='p3'] :is(button, [role='button']):not([class*='transition']),
+:is([data-ui-channel='p3'], [data-classic]) :is(button, [role='button']):not([class*='transition']),
 [data-ui-channel='p4'] :is(button, [role='button']):not([class*='transition']) {
   transition:
     translate 0.22s cubic-bezier(0.16, 1, 0.3, 1),
     rotate 0.22s cubic-bezier(0.16, 1, 0.3, 1),
     filter 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
-[data-ui-channel='p3'] :is(button, [role='button']):not(:disabled):active {
+:is([data-ui-channel='p3'], [data-classic]) :is(button, [role='button']):not(:disabled):active {
   translate: 1px 2px; /* 顺着 P3R 斜轴方向「按进水面」 */
   filter: brightness(0.93) saturate(1.15);
 }
@@ -1547,12 +1552,12 @@ html[data-ios-standalone="true"]:not([data-android-edge="1"]) {
 }
 :root[data-ui-channel="p5"] .md-hr { border-top: 2px solid #050505; }
 /* P3：蓝描边，表头浅蓝 */
-:root[data-ui-channel="p3"] .md-table th {
+:root:is([data-ui-channel="p3"], [data-classic]) .md-table th {
   background: rgba(var(--p3r-blue-rgb, 27, 87, 255), 0.12);
   color: var(--p3r-ink, #0a1230);
   border-color: rgba(var(--p3r-blue-rgb, 27, 87, 255), 0.28);
 }
-:root[data-ui-channel="p3"] .md-table td { border-color: rgba(var(--p3r-blue-rgb, 27, 87, 255), 0.18); }
+:root:is([data-ui-channel="p3"], [data-classic]) .md-table td { border-color: rgba(var(--p3r-blue-rgb, 27, 87, 255), 0.18); }
 /* P4：奶油表头 + 黑描边 */
 :root[data-ui-channel="p4"] .md-table th {
   background: var(--p4-table, #fff1a8);

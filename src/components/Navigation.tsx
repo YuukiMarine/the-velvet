@@ -9,7 +9,7 @@ import { springSnappy } from '@/utils/motion';
 import { zClass } from '@/utils/zIndex';
 import { RadialQuickNav } from '@/components/RadialQuickNav';
 import { playHeavyTransition } from '@/ui/transitionDirector';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useShellChannel } from '@/ui/useUiChannel';
 import { P4Sparkle } from '@/ui/p4Kit';
 import { P3R, slantClip, TitlePeriod } from '@/components/p3r/kit';
 import { P5R, roughQuad, starPts } from '@/components/p5r/kit';
@@ -205,7 +205,7 @@ const HomeStar = () => (
     <polygon points={starPtsSidebar} fill="none" stroke="currentColor" strokeWidth={9} strokeLinejoin="miter" />
   </svg>
 );
-export const NavHomeIcon = () => { const p5 = useUiChannel() === 'p5'; return <PackGlyph slot="icon.dashboard">{p5 ? <HomeStar /> : <HomeIcon />}</PackGlyph>; };
+export const NavHomeIcon = () => { const p5 = useShellChannel() === 'p5'; return <PackGlyph slot="icon.dashboard">{p5 ? <HomeStar /> : <HomeIcon />}</PackGlyph>; };
 export { CatSilhouetteIcon };
 
 /** 底部栏可自定义的三格。选择器返回字符串：设置里别的字段怎么变都不会让导航重渲染 */
@@ -272,11 +272,11 @@ const SidebarInner = () => {
   // F6：黑猫对话窗（NavigatorWindow 挂在 App 顶层，这里只负责打开）
   const openNavigator = useNavigatorStore((s) => s.open);
   // P3R：蓝主题侧栏换形（水面底 + 蓝斜块选中 + 洋红角），其余主题不受影响
-  const p3 = useUiChannel() === 'p3';
+  const p3 = useShellChannel() === 'p3';
   // P5R：红主题侧栏换形（纯黑底 + 猩红斜块选中 + 纸色字）
-  const p5 = useUiChannel() === 'p5';
+  const p5 = useShellChannel() === 'p5';
   // P4R：黄主题侧栏换形（奶油纸面 + 深色亮条选中，side-nav.css）
-  const p4 = useUiChannel() === 'p4';
+  const p4 = useShellChannel() === 'p4';
 
   const renderItem = (item: NavItem) => {
     const active = item.id === activeId;
@@ -452,7 +452,7 @@ const useHoldTab = (run: () => void): HoldProps => {
 /** 常规 tab（移动端）：激活指示条 = 斜切平行四边形，layoutId 在四格之间滑动。
  *  P4：奶油圆顶瓷砖 + 橙星角标；P3：整格蓝斜块白字；其余：顶部小条。 */
 const NavTab = ({ item, active, onSelect, hold, p3 = false, p5 = false }: { item: NavItem; active: boolean; onSelect: (e: ReactMouseEvent<HTMLButtonElement>) => void; hold: HoldProps; p3?: boolean; p5?: boolean }) => {
-  const isP4 = useUiChannel() === 'p4';
+  const isP4 = useShellChannel() === 'p4';
 
   if (p5) {
     // P5R（p5-dashboard 设计稿底导）：黑舞台上每格 = 纸白描边斜块，选中格整块猩红；
@@ -641,7 +641,7 @@ const BottomNavInner = () => {
   const menuOnBar = slots.some(i => i.id === 'menu');
   // F6：黑猫对话窗（NavigatorWindow 挂在 App 顶层，这里只负责打开）
   const openNavigator = useNavigatorStore((s) => s.open);
-  const channel = useUiChannel();
+  const channel = useShellChannel();
   const isP4 = channel === 'p4';
   // P3R：蓝主题底导换形（选中整格蓝斜块 / 黑猫去菱形壳），红黄频道不受影响
   const p3 = channel === 'p3';

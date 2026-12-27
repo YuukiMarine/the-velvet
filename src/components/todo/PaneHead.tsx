@@ -6,7 +6,7 @@ import { P3R, BigSlantTitle } from '@/components/p3r/kit';
 import { P5Chip, P5Wedge } from '@/components/p5r/kit';
 import { PaneSwapMark } from '@/components/wish/PaneSwapMark';
 import { P4CountPill, P4SectionTitle } from '@/ui/p4Kit';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useShellChannel } from '@/ui/useUiChannel';
 import './pane.css';
 
 const TONE = { p3: P3R.blue, p4: 'var(--p4-orange, #f9a11b)', p5: 'var(--p5-red-lit, #d40010)', neutral: 'var(--color-primary)' };
@@ -16,7 +16,7 @@ export const PaneHead = ({ title, count, side, onSwap, swapLabel, open, onFold }
   /** 点标题换到另一面 */ onSwap?: () => void; swapLabel?: string;
   /** 整行是一颗按钮，点了把下面那块收起来 / 展开 */ open?: boolean; onFold?: () => void;
 }) => {
-  const channel = useUiChannel(), tone = TONE[channel];
+  const channel = useShellChannel(), tone = TONE[channel];
   // 一行放不下就换到下一行靠右，标题自己不断开
   const tail = side && <span className="ml-auto">{side}</span>;
   const mark = onFold ? <i aria-hidden className="pt-fold" style={{ color: tone }} /> : onSwap && <PaneSwapMark tone={tone} />;
@@ -51,7 +51,7 @@ export const PaneHead = ({ title, count, side, onSwap, swapLabel, open, onFold }
 
 /** 小节头右边的两三个标签 */
 export const PaneTabs = <T extends string>({ items, value, onPick, label }: { items: { id: T; label: string }[]; value: T; onPick: (id: T) => void; label: string }) => {
-  const channel = useUiChannel();
+  const channel = useShellChannel();
   return (
     <span className={`pt pt-${channel === 'neutral' ? 'p0' : channel}`} role="tablist" aria-label={label}>
       {items.map((x) => <button key={x.id} type="button" role="tab" aria-selected={x.id === value} onClick={() => onPick(x.id)}><b>{x.label}</b></button>)}

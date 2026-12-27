@@ -43,14 +43,15 @@ import { calcCurrentStreak, streakDates } from '@/utils/streak';
 import { triggerNavFeedback } from '@/utils/feedback';
 import { useBoldness } from '@/utils/boldness';
 import { STAGGER, TAP, springSoft, fadeIn } from '@/utils/motion';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { ClassicMenu } from '@/components/classic/ClassicMenu';
+import { useClassic, useUiChannel } from '@/ui/useUiChannel';
 import { themeToChannel } from '@/ui/channel';
 import { computeTotalLv } from '@/utils/lvTiers';
 import { usePack, usePackForm } from '@/themepack/runtime';
 import { SlotScope } from '@/themepack/SlotScope';
 import { copyText, useT } from '@/i18n/core';
 import type { CopyKey } from '@/i18n/zh-CN';
-import type { MenuEntry } from './menu/types';
+import type { MenuEntry, MenuFormProps } from './menu/types';
 import { MenuP3 } from './menu/MenuP3';
 import { MenuP4 } from './menu/MenuP4';
 import { MenuP5 } from './menu/MenuP5';
@@ -116,6 +117,9 @@ const ChevronRightIcon = () => (
     <path d="M8.25 4.5l7.5 7.5-7.5 7.5" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
+
+/** 入口的图标，按 MenuEntry.key 取 */
+const ENTRY_ICONS: Record<string, ReactNode> = { statistics: <ChartIcon />, battle: <BoltIcon />, theme: <PaletteIcon />, achievements: <TrophyIcon />, astrology: <MoonIcon />, ledger: <WalletIcon />, trial: <HourglassIcon />, settings: <GearIcon />, about: <InfoIcon /> };
 
 // ── 入场动效 ────────────────────────────────────────────────────────────────
 // 手工 delay 而非 staggerParent：级联次序是「左1→右1→左2→右2…」的沿断层对角
@@ -208,6 +212,8 @@ export const Menu = () => {
   // 主题包可以让菜单单独借用某个频道的版式；没指定就跟着频道走
   const menuForm = usePackForm('menu');
   const channel = menuForm ? themeToChannel(menuForm) : skin;
+  // 朴素界面 + 蓝：照 V2.8.6 那版蓝色界面
+  const classic = useClassic() && !menuForm;
 
   // 用户资料 / 主题 / 关于：本页内打开、不跳页
   const [sheet, setSheet] = useState<'profile' | 'theme' | 'about' | null>(null);
@@ -325,26 +331,24 @@ export const Menu = () => {
   );
 
   const Form = channel === 'p3' ? MenuP3 : channel === 'p4' ? MenuP4 : channel === 'p5' ? MenuP5 : null;
-  if (Form) {
+  if (Form || classic) {
+    const props: MenuFormProps = {
+      entries, selected: selectedKey, live: bold, under: !!settings.backgroundImage,
+      profile: {
+        name: user?.name || copyText('客人'), avatar: user?.avatarDataUrl, lv: computeTotalLv(attributes), points: totalPoints, hard: hardInk, goal: status.pct,
+        status: status.preset ? <><IconMark inline icon={status.preset.emoji} />{copyText(status.preset.label)}</> : null,
+        onPress: () => { triggerNavFeedback(); setSheet('profile'); },
+      },
+      gesture: {
+        onPointerDown: beginPress, onPointerMove: trackPress, onPointerCancel: () => { press.current.active = false; },
+        onPointerUp: () => endPress((key) => entries.find((e) => e.key === key)?.onPress()),
+      },
+      onKey: (e) => { setSelectedKey(e.key); e.onPress(); },
+    };
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
         <SlotScope slot="menu">
-          <Form
-            entries={entries}
-            selected={selectedKey}
-            live={bold}
-            under={!!settings.backgroundImage}
-            profile={{
-              name: user?.name || copyText('客人'), avatar: user?.avatarDataUrl, lv: computeTotalLv(attributes), points: totalPoints, hard: hardInk, goal: status.pct,
-              status: status.preset ? <><IconMark inline icon={status.preset.emoji} />{copyText(status.preset.label)}</> : null,
-              onPress: () => { triggerNavFeedback(); setSheet('profile'); },
-            }}
-            gesture={{
-              onPointerDown: beginPress, onPointerMove: trackPress, onPointerCancel: () => { press.current.active = false; },
-              onPointerUp: () => endPress((key) => entries.find((e) => e.key === key)?.onPress()),
-            }}
-            onKey={(e) => { setSelectedKey(e.key); e.onPress(); }}
-          />
+          {Form ? <Form {...props} /> : <ClassicMenu {...props} icons={ENTRY_ICONS} streak={currentStreak} />}
         </SlotScope>
         {sheets}
       </motion.div>

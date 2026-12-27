@@ -18,6 +18,6 @@
 /* 数据还没读完、动画又放完了（或者关掉了）：安静地等，底色就是 App 的底色 */
 .boot-wait { background: var(--spl-out); color: #4b5563; } :root.dark .boot-wait { color: #c7d2e5; } :root[data-ui-channel="p4"]:not(.dark) .boot-wait { color: #1a1a1a; } :root[data-ui-channel="p5"] .boot-wait { color: #d6d2ca; }
 .boot-mark { display: block; width: 46px; height: 46px; margin: 0 auto 16px; border-radius: 50%; border: 4px solid rgba(128, 146, 180, .28); border-top-color: var(--color-primary, #3b82f6); animation: boot-spin .9s linear infinite; } @keyframes boot-spin { to { transform: rotate(1turn); } }
-:root[data-ui-channel="p3"] .boot-mark { border-color: rgba(27, 87, 255, .18); border-top-color: #1b57ff; border-right-color: #21e2ff; }
+:root:is([data-ui-channel="p3"], [data-classic]) .boot-mark { border-color: rgba(27, 87, 255, .18); border-top-color: #1b57ff; border-right-color: #21e2ff; }
 :root[data-ui-channel="p4"] .boot-mark, :root[data-ui-channel="p5"] .boot-mark { border: 0; border-radius: 0; background: #1a1a1a; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation-duration: 1.4s; } :root.dark[data-ui-channel="p4"] .boot-mark { background: #ffd900; }
 :root[data-ui-channel="p5"] .boot-mark { background: #e60012; clip-path: polygon(50% 0, 62% 34%, 98% 35%, 69% 57%, 79% 92%, 50% 71%, 21% 92%, 31% 57%, 2% 35%, 38% 34%); animation-timing-function: steps(8); }

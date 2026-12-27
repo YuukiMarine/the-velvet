@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
 import { LkToastHost, showLkToast } from '@/components/ledger/ui/toast';
 import { t, useCopyVersion } from '@/i18n/core';
 import { useAppStore } from '@/store';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useShellChannel, useUiChannel } from '@/ui/useUiChannel';
 import { fitPx } from '@/components/cheer/fit';
 import { useBoldness } from '@/utils/boldness';
 import { useNow } from '@/utils/dayTime';
@@ -35,7 +35,7 @@ export const PinnedGoal = ({ className = '' }: { className?: string }) => {
   const cards = useAppStore((s) => s.callingCards), progress = useAppStore((s) => s.getCallingCardProgress);
   // 进度是现算的：任务、打卡记录变了，或者过了零点，都要重算
   useAppStore((s) => s.todos); useAppStore((s) => s.todoCompletions); useNow(); useCopyVersion();
-  const channel = useUiChannel(), still = !useBoldness();
+  const channel = useUiChannel(), blue = useShellChannel() === 'p3', still = !useBoldness();
   const [hidden, setHidden] = useState(() => read(HIDE));
 
   const mine = cards.filter((c) => !c.terminal), live = mine.filter((c) => !c.archived), card = live.find((c) => c.pinned);
@@ -56,9 +56,9 @@ export const PinnedGoal = ({ className = '' }: { className?: string }) => {
   const kind = card ? 'set' : live.length ? 'loose' : mine.length || hidden ? null : 'new';
   if (!kind) return null;
 
-  const title = card ? card.title : t(kind === 'loose' ? 'home.goal.loose' : channel === 'p3' ? 'home.goal.new.p3' : 'home.goal.new', { n: live.length });
+  const title = card ? card.title : t(kind === 'loose' ? 'home.goal.loose' : blue ? 'home.goal.new.p3' : 'home.goal.new', { n: live.length });
   const tasks = card && days === undefined && p?.todosTotal ? p : null;
-  const note = card ? card.subtitle : kind === 'new' ? t(channel === 'p3' ? 'home.goal.why.p3' : 'home.goal.why') : t('home.goal.pin');
+  const note = card ? card.subtitle : kind === 'new' ? t(blue ? 'home.goal.why.p3' : 'home.goal.why') : t('home.goal.pin');
   /** 右边那个大数：还剩几天，或者完成了几项 */
   const big: ReactNode = days === 0 ? <b className="pg-now">{t('home.goal.now')}</b>
     : days !== undefined ? <><small>{t('home.goal.left')}</small><b>{days}</b><small>{t('home.goal.days')}</small></>

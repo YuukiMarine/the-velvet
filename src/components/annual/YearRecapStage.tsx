@@ -14,10 +14,9 @@ import type { CSSProperties, MouseEvent, PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import type { YearRecap } from '@/types';
-import { tarotArtUrl, tarotSetOf } from '@/constants/tarotArt';
+import { tarotArtUrl } from '@/constants/tarotArt';
 import { db } from '@/db';
-import { useAppStore } from '@/store';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useTarotArtSet } from '@/ui/useTarotArtSet';
 import { getActivityImageData } from '@/utils/activityImages';
 import { useBoldness } from '@/utils/boldness';
 import { triggerLightHaptic } from '@/utils/feedback';
@@ -105,7 +104,7 @@ function Ticker({ lines, V, wide }: { lines: string[]; V: View; wide: number }) 
 }
 
 function Stage({ recap, writer, userName, letter, paper, atLetter, onSaveLetter, onContinue, onRetry, onSaveRecap, onReachEnd, onRead, onClose, skin, anim }: YearRecapStageProps & { skin: SkinId; anim: boolean }) {
-  const world = worldOf(skin), channel = useUiChannel(), customSet = useAppStore(s => s.settings.customTarotSet), set = tarotSetOf(channel, customSet);
+  const world = worldOf(skin), set = useTarotArtSet();
   // 一打开就定下来是哪天、放哪几页：翻到一半过了零点也不会变
   const [now] = useState(() => new Date());
   const M = useMemo(() => buildYearModel(recap), [recap]);

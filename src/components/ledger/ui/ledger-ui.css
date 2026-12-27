@@ -128,7 +128,7 @@
 }
 
 /* ── 蓝 / 粉（P3）：全是「左上 → 右下」的平行四边形，不用圆角；颜色走 --p3r-*，粉皮跟着换 ── */
-:root[data-ui-channel="p3"] .lk {
+:root:is([data-ui-channel="p3"], [data-classic]) .lk {
   --lk-ink: var(--p3r-ink, #0a1230);
   --lk-sub: var(--p3r-ink-soft, #56657f);
   --lk-mute: var(--p3r-grey, #7b89a0);
@@ -177,7 +177,7 @@
   --lk-c-card: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
   --lk-c-day: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
 }
-:root[data-theme="pink"] .lk {
+:root[data-theme="pink"]:where([data-ui-channel="p3"]) .lk {
   --lk-tint: #ffd9e9;
   --lk-line: #f6dce8;
   --lk-ghost-line: #e9bdd1;
@@ -196,7 +196,7 @@
   --lk-fresh: #ffd3e6;
   --lk-del: #a8123c;
 }
-:root.dark[data-ui-channel="p3"] .lk {
+:root.dark:is([data-ui-channel="p3"], [data-classic]) .lk {
   --lk-on: #04231a;                        /* 夜间强调色是浅绿：上面压深字，白字读不清 */
   --lk-tint: rgba(62, 207, 142, 0.2);
   --lk-tint-ink: #7eeab8;
@@ -228,7 +228,7 @@
   --lk-fresh: rgba(62, 207, 142, 0.3);
   --lk-del: #c2305e;
 }
-:root.dark[data-theme="pink"] .lk {
+:root.dark[data-theme="pink"]:where([data-ui-channel="p3"]) .lk {
   --lk-on: #2b0714;
   --lk-tint: rgba(255, 95, 162, 0.24);
   --lk-tint-ink: #ffb3d3;
@@ -566,8 +566,8 @@
 .lk-seg > button[aria-pressed="true"] { --bg: var(--lk-accent); --ln: var(--lk-accent); color: var(--lk-on); }
 .lk-seg.wide { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .lk-seg.wide > button { display: flex; align-items: center; justify-content: center; gap: 6px; }
-:root[data-ui-channel="p3"] .lk-seg > button { --r: 0; }
-:root[data-ui-channel="p3"] .lk-seg.wide > button { height: 38px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-seg > button { --r: 0; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-seg.wide > button { height: 38px; }
 :root[data-ui-channel="p4"] .lk-seg { gap: 0; padding: 3px; border-radius: 999px; background: var(--lk-chip); }
 :root[data-ui-channel="p4"] .lk-seg > button { --r: 999px; --bg: transparent; height: 32px; min-width: 50px; padding: 0 11px; }
 :root[data-ui-channel="p4"] .lk-seg > button[aria-pressed="true"] { --bg: var(--lk-tint); color: var(--lk-tint-ink); }
@@ -627,9 +627,9 @@
 :root[data-ui-channel="p4"] .lk-chip { --sh: 0 2px 0 var(--lk-edge); }
 :root[data-ui-channel="p4"] .lk-chip:is([aria-pressed="true"], .add, .typing) { --sh: none; }
 /* 斜切的皮：描边层和面层用同一个斜角、面缩 1.5px，边才跟着斜（box-shadow 会被裁出缺口） */
-:root[data-ui-channel="p3"] .lk-chip:is(.add, .typing) { --ln: var(--lk-ghost-line); --bg: var(--lk-sheet); --lw: 1.5px; }
-:root[data-ui-channel="p3"] .lk-chip.typing { --ln: var(--lk-accent); }
-:root[data-ui-channel="p3"] .lk-chip:is(.add, .typing)::after,
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-chip:is(.add, .typing) { --ln: var(--lk-ghost-line); --bg: var(--lk-sheet); --lw: 1.5px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-chip.typing { --ln: var(--lk-accent); }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-chip:is(.add, .typing)::after,
 :root[data-ui-channel="p5"] .lk-chip:is(.add, .typing)::after { box-shadow: none; }
 :root[data-ui-channel="p5"] .lk-chip:is(.add, .typing) { --ln: #050505; --bg: var(--lk-sheet); --lw: 2px; color: var(--lk-ink); }
 :root[data-ui-channel="p5"] .lk-chip.typing { --ln: #c00008; }
@@ -704,9 +704,9 @@
 /* 自定义：一圈细边；点亮时边变主色 */
 .lk-amt, .lk-field { --lw: 1.5px; }
 /* 蓝 / 粉：白斜块 + 底下一道青线，正在输的变蓝 */
-:root[data-ui-channel="p3"] :is(.lk-amt, .lk-field) { --lw: 0px; }
-:root[data-ui-channel="p3"] :is(.lk-amt, .lk-field)::before { background: none; }
-:root[data-ui-channel="p3"] :is(.lk-amt, .lk-field)::after { background: linear-gradient(to top, var(--ln) 3px, var(--bg) 3px); }
+:root:is([data-ui-channel="p3"], [data-classic]) :is(.lk-amt, .lk-field) { --lw: 0px; }
+:root:is([data-ui-channel="p3"], [data-classic]) :is(.lk-amt, .lk-field)::before { background: none; }
+:root:is([data-ui-channel="p3"], [data-classic]) :is(.lk-amt, .lk-field)::after { background: linear-gradient(to top, var(--ln) 3px, var(--bg) 3px); }
 /* 黄：奶油 + 底下一道影，正在输的换成蓝影 */
 :root[data-ui-channel="p4"] :is(.lk-amt, .lk-field) { --lw: 0px; --sh: 0 3px 0 var(--lk-edge); }
 :root[data-ui-channel="p4"] :is(.lk-amt.on, .lk-field:focus-within, .lk-field.on) { --sh: 0 3px 0 var(--lk-accent); }
@@ -743,12 +743,12 @@
 .lk-key.go.down { --bg: var(--lk-accent); color: var(--lk-on); opacity: 0.86; }
 .lk-key.down > * { transform: scale(0.9); }
 :root:not([data-ui-channel]) .lk-key { --sh: 0 1px 0 var(--lk-key-edge); }
-:root[data-ui-channel="p3"] .lk-pad { gap: 5px; padding-left: 10px; padding-right: 10px; }
-:root[data-ui-channel="p3"] .lk-key::before { background: none; }
-:root[data-ui-channel="p3"] .lk-key:not(.go)::after { background: linear-gradient(to top, var(--ln) 2px, var(--bg) 2px); }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-pad { gap: 5px; padding-left: 10px; padding-right: 10px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-key::before { background: none; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-key:not(.go)::after { background: linear-gradient(to top, var(--ln) 2px, var(--bg) 2px); }
 /* 蓝皮确认键的洋红角（按钮签名件） */
-:root[data-ui-channel="p3"] .lk-key.go:not(:disabled)::after,
-:root[data-ui-channel="p3"] .lk-btn.pri:not(:disabled)::after { background: linear-gradient(135deg, var(--bg) calc(100% - 15px), var(--lk-corner) 0); }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-key.go:not(:disabled)::after,
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-btn.pri:not(:disabled)::after { background: linear-gradient(135deg, var(--bg) calc(100% - 15px), var(--lk-corner) 0); }
 :root[data-ui-channel="p4"] .lk-pad { padding: 4px 10px 12px; }
 :root[data-ui-channel="p4"] .lk-key { --sh: 0 3px 0 var(--lk-key-edge); font-family: var(--lk-font-num); font-weight: 600; }
 :root[data-ui-channel="p4"] .lk-key:is(.sm, .go) { font-family: inherit; font-weight: 800; }
@@ -793,7 +793,7 @@
 :root[data-ui-channel="p5"] .lk-btn.pri { --bg: #c00008; --ln: #050505; font-family: var(--lk-font-num); }
 :root[data-ui-channel="p5"] .lk-btn.dng { --bg: #050505; --ln: #050505; color: #f8f8f6; }
 :root[data-ui-channel="p5"] .lk-btn:disabled { --bg: #cfc6b5; --ln: #a59d8e; color: #6b6862; }
-:root[data-ui-channel="p3"] .lk-btn.pri.todo::after { background: var(--bg); }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-btn.pri.todo::after { background: var(--bg); }
 :root[data-ui-channel="p4"] .lk-btn.pri.todo { --sh: none; }
 :root[data-ui-channel="p5"] .lk-btn.pri.todo { --bg: #f8f8f6; --ln: #c00008; --lw: 3px; color: #a30007; }
 
@@ -833,11 +833,11 @@
 :root[data-ui-channel="p5"] .lk-field { --c: polygon(0 3px, 100% 0, calc(100% - 3px) 100%, 4px calc(100% - 2px)); --lw: 3px 4px 4px 3px; }
 :root[data-ui-channel="p5"] .lk-field:is(:focus-within, .on) { --ln: #c00008; }
 /* 弹层里的字段：蓝皮的面板已经是近白的，白字段要靠底色分出来 */
-:root[data-ui-channel="p3"] .lk-popbody .lk-field { --bg: var(--p3r-field, rgba(207, 234, 246, 0.42)); }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-popbody .lk-field { --bg: var(--p3r-field, rgba(207, 234, 246, 0.42)); }
 
 /* ═════════ 卡片 / 分组 / 一行设置 ═════════ */
 .lk-card { --r: var(--lk-r-card); --c: var(--lk-c-card); --bg: var(--lk-card); --ln: var(--lk-card-line); --lw: 1px; padding: 12px 14px; }
-:root[data-ui-channel="p3"] .lk-card { --lw: 0px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-card { --lw: 0px; }
 :root[data-ui-channel="p4"] .lk-card { --lw: 0px; --sh: 0 3px 0 var(--lk-edge); }
 /* 奶油卡里面再放小块 / 输入框：同一个奶油色叠在一起就没了，里头换成深一档的黄和白 */
 :root[data-ui-channel="p4"]:not(.dark) .lk-card:not(.soft) { --lk-chip: #ffe98f; --lk-tile: #ffe98f; --lk-field: #ffffff; --lk-warn-bg: #ffd9a3; }
@@ -851,7 +851,7 @@
 /* 表单里插进来的一小块（加点 / 评估）：比卡片轻一档 */
 .lk-card.soft { --bg: var(--lk-soft, #f5f7fa); --ln: transparent; }
 :root.dark:not([data-ui-channel]) .lk-card.soft { --lk-soft: #1a2434; }
-:root[data-ui-channel="p3"] .lk-card.soft { --lk-soft: var(--lk-card); }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-card.soft { --lk-soft: var(--lk-card); }
 :root[data-ui-channel="p4"] .lk-card.soft { --lk-soft: rgba(var(--p4-cream-rgb, 255, 246, 208), 0.62); --sh: none; }
 :root.dark[data-ui-channel="p4"] .lk-card.soft { --lk-soft: rgba(243, 236, 255, 0.09); }
 :root[data-ui-channel="p5"] .lk-card.soft { --lk-soft: #f8f8f6; --ln: #050505; }
@@ -872,10 +872,10 @@
 .lk-end.need .lk-lbl { color: inherit; }
 .lk-swap { --r: 50%; --bg: var(--lk-accent); --ln: var(--lk-sheet); --lw: 4px; position: absolute !important; left: 50%; top: 50%; display: grid; place-items: center; width: 46px; height: 46px; margin: -23px 0 0 -23px; color: var(--lk-on); transition: transform 0.2s ease; }
 .lk-swap:active { transform: rotate(180deg); }
-:root[data-ui-channel="p3"] .lk-end { --ln: #d5e3ee; --lw: 1.5px; }
-:root[data-theme="pink"] .lk-end { --ln: #f3d3e2; }
-:root.dark[data-ui-channel="p3"] .lk-end { --ln: var(--lk-line); }
-:root[data-ui-channel="p3"] .lk-swap { --r: 0; --c: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-end { --ln: #d5e3ee; --lw: 1.5px; }
+:root[data-theme="pink"]:where([data-ui-channel="p3"]) .lk-end { --ln: #f3d3e2; }
+:root.dark:is([data-ui-channel="p3"], [data-classic]) .lk-end { --ln: var(--lk-line); }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-swap { --r: 0; --c: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
 :root[data-ui-channel="p4"] .lk-end { --lw: 0px; --sh: 0 3px 0 var(--lk-edge); }
 :root[data-ui-channel="p5"] .lk-end { --lw: 3px 4px 4px 3px; }
 :root[data-ui-channel="p5"] .lk-end.to { --c: polygon(0 5px, calc(100% - 4px) 0, 100% calc(100% - 5px), 5px 100%); }
@@ -890,9 +890,9 @@
 .lk-linkrow.ghost { --bg: transparent; --ln: transparent; justify-content: center; min-height: 42px; color: var(--lk-accent-ink); }
 .lk-linkrow.ghost > svg { color: inherit; }
 .lk-linkrow.ghost::after { box-shadow: inset 0 0 0 1.5px var(--lk-ghost-line); }
-:root[data-ui-channel="p3"] .lk-linkrow.ghost { --ln: var(--lk-ghost-line); --bg: var(--lk-under); --lw: 1.5px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-linkrow.ghost { --ln: var(--lk-ghost-line); --bg: var(--lk-under); --lw: 1.5px; }
 :root[data-ui-channel="p5"] .lk-linkrow.ghost { --ln: #050505; --bg: var(--lk-sheet); --lw: 2.5px; color: var(--lk-ink); }
-:root[data-ui-channel="p3"] .lk-linkrow.ghost::after,
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-linkrow.ghost::after,
 :root[data-ui-channel="p5"] .lk-linkrow.ghost::after { box-shadow: none; }
 
 /* 一条账：图标 + 两行字 + 金额（批量摘要、流水共用） */
@@ -908,8 +908,8 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-card.need { --bg: var(--lk-warn-bg); --ln: var(--lk-warn-line); --lw: 1.5px; }
 .lk-card.open { --ln: var(--lk-accent); --lw: 2px; }
 .lk-lack { display: inline-flex; align-items: center; gap: 4px; margin-top: 3px; font-size: 12px; font-weight: 800; color: var(--lk-warn); }
-:root[data-ui-channel="p3"] .lk-card.need { --lw: 1.5px; }
-:root[data-ui-channel="p3"] .lk-card.open { --lw: 2px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-card.need { --lw: 1.5px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-card.open { --lw: 2px; }
 :root[data-ui-channel="p4"] .lk-card.open { --lw: 0px; --sh: inset 0 0 0 2.5px var(--lk-ink); }
 :root[data-ui-channel="p5"] .lk-card.need { --bg: #f8f8f6; --ln: #c00008; --lw: 3px 4px 4px 3px; }
 :root[data-ui-channel="p5"] .lk-card.open { --ln: #c00008; --lw: 3px 4px 4px 3px; }
@@ -947,7 +947,7 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-item .am.on { color: var(--lk-accent-ink); box-shadow: inset 0 -2px 0 var(--lk-accent); }
 .lk-item .am.on.bad { animation: lk-shake 0.28s linear; }
 .lk-item .am.empty { color: var(--lk-mute); }
-:root[data-ui-channel="p3"] .lk-cg { --r: 0; --c: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-cg { --r: 0; --c: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
 :root[data-ui-channel="p4"] .lk-cg { --r: 999px; --bg: var(--lk-icbg); }
 :root[data-ui-channel="p5"] .lk-cg { --r: 0; --c: polygon(1px 1px, 100% 0, calc(100% - 2px) 100%, 0 calc(100% - 1px)); --bg: #ddd6c8; color: #3a3630; }
 
@@ -962,7 +962,7 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-hint.warn { --bg: var(--lk-warn-bg); color: var(--lk-warn); }
 .lk-hint.bad { --bg: var(--lk-bad-bg); color: var(--lk-bad); }
 :root[data-ui-channel="p4"] .lk-hint { --r: 14px; }
-:root[data-ui-channel="p3"] .lk-hint { --c: var(--lk-c-chip); padding-left: 15px; padding-right: 15px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-hint { --c: var(--lk-c-chip); padding-left: 15px; padding-right: 15px; }
 :root[data-ui-channel="p5"] .lk-hint { --c: var(--lk-c-card); }
 
 /* 勾选框 / 开关 */
@@ -970,9 +970,9 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-check::after { box-shadow: inset 0 0 0 1.5px var(--lk-ghost-line); }
 [aria-pressed="true"] > .lk-check, [aria-checked="true"] > .lk-check { --bg: var(--lk-accent); color: var(--lk-on); }
 [aria-pressed="true"] > .lk-check::after, [aria-checked="true"] > .lk-check::after { box-shadow: none; }
-:root[data-ui-channel="p3"] .lk-check { --r: 0; --c: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); --ln: var(--lk-ghost-line); --bg: var(--lk-card); --lw: 1.5px; }
-:root[data-ui-channel="p3"] .lk-check::after { box-shadow: none; }
-:root[data-ui-channel="p3"] :is([aria-pressed="true"], [aria-checked="true"]) > .lk-check { --bg: var(--lk-accent); --ln: var(--lk-accent); }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-check { --r: 0; --c: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); --ln: var(--lk-ghost-line); --bg: var(--lk-card); --lw: 1.5px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-check::after { box-shadow: none; }
+:root:is([data-ui-channel="p3"], [data-classic]) :is([aria-pressed="true"], [aria-checked="true"]) > .lk-check { --bg: var(--lk-accent); --ln: var(--lk-accent); }
 :root[data-ui-channel="p4"] .lk-check { --r: 50%; }
 :root[data-ui-channel="p5"] .lk-check { --r: 0; --c: polygon(1px 0, 100% 2px, calc(100% - 2px) 100%, 0 calc(100% - 1px)); --ln: #050505; --bg: #f8f8f6; --lw: 2.5px; }
 :root[data-ui-channel="p5"] .lk-check::after { box-shadow: none; }
@@ -981,9 +981,9 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-switch > i { position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); transition: transform 0.18s ease; }
 .lk-switch[aria-checked="true"] { --bg: var(--lk-accent); }
 .lk-switch[aria-checked="true"] > i { transform: translateX(20px); }
-:root[data-ui-channel="p3"] .lk-switch { --r: 0; --c: var(--lk-c-chip); }
-:root[data-ui-channel="p3"] .lk-switch > i { left: 6px; top: 4px; width: 18px; height: 20px; border-radius: 0; clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); box-shadow: none; }
-:root[data-ui-channel="p3"] .lk-switch[aria-checked="true"] > i { transform: translateX(18px); }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-switch { --r: 0; --c: var(--lk-c-chip); }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-switch > i { left: 6px; top: 4px; width: 18px; height: 20px; border-radius: 0; clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); box-shadow: none; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-switch[aria-checked="true"] > i { transform: translateX(18px); }
 :root[data-ui-channel="p5"] .lk-switch { --r: 0; --c: var(--lk-c-chip); --ln: #050505; --bg: #f8f8f6; --lw: 2.5px; }
 :root[data-ui-channel="p5"] .lk-switch > i { left: 6px; top: 6px; width: 16px; height: 16px; border-radius: 0; background: #050505; box-shadow: none; }
 :root[data-ui-channel="p5"] .lk-switch[aria-checked="true"] { --bg: #c00008; }
@@ -994,7 +994,7 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-bar > i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transform-origin: 0 50%; background: var(--lk-accent); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .lk-bar.warn > i { background: #f59e0b; }
 .lk-bar.bad > i { background: var(--lk-bad); }
-:root[data-ui-channel="p3"] .lk-bar { border-radius: 0; clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-bar { border-radius: 0; clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
 :root[data-ui-channel="p5"] .lk-bar { height: 12px; border-radius: 0; clip-path: polygon(0 2px, 100% 0, calc(100% - 3px) 100%, 2px calc(100% - 1px)); background: #050505; }
 :root[data-ui-channel="p5"] .lk-bar.warn > i { background: #e06808; }
 
@@ -1002,8 +1002,8 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-ic { --r: 11px; --bg: var(--tb, var(--lk-chip)); flex: none; display: grid; place-items: center; width: 40px; height: 40px; color: var(--tf, var(--lk-ink)); }
 .lk-ic.sm { width: 34px; height: 34px; --r: 9px; }
 .lk-ic.on { --bg: var(--lk-accent); color: var(--lk-on); }
-:root[data-ui-channel="p3"] .lk-ic { --r: 0; --c: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
-:root[data-ui-channel="p3"] .lk-ic.sm { --r: 0; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-ic { --r: 0; --c: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-ic.sm { --r: 0; }
 :root[data-ui-channel="p4"] .lk-ic { --r: 50%; --bg: var(--tb, var(--lk-icbg)); }
 :root[data-ui-channel="p4"] .lk-ic.on { --bg: var(--lk-tile-on); color: var(--lk-tile-on-ink); }
 :root[data-ui-channel="p4"] .lk-ic.sm { --r: 50%; }
@@ -1045,9 +1045,9 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-popbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 16px 14px; }
 .lk-popfoot { flex: none; padding: 4px 16px 14px; }
 .lk-iconbtn { display: grid; place-items: center; width: 40px; height: 40px; margin-right: -8px; color: var(--lk-sub); }
-:root[data-ui-channel="p3"] .lk-pop { border-radius: 0; box-shadow: none; clip-path: polygon(0 14px, 100% 0, 100% 100%, 0 100%); padding-top: 12px; }
-:root[data-ui-channel="p3"] .lk-pophead > b { font-style: italic; font-size: 20px; letter-spacing: -0.3px; }
-:root[data-ui-channel="p3"] .lk-pophead > b::after { content: ''; display: inline-block; width: 10px; height: 8px; margin-left: 5px; background: var(--lk-accent); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-pop { border-radius: 0; box-shadow: none; clip-path: polygon(0 14px, 100% 0, 100% 100%, 0 100%); padding-top: 12px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-pophead > b { font-style: italic; font-size: 20px; letter-spacing: -0.3px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-pophead > b::after { content: ''; display: inline-block; width: 10px; height: 8px; margin-left: 5px; background: var(--lk-accent); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
 :root[data-ui-channel="p4"] .lk-pop { width: calc(100% - 16px); margin-bottom: 8px; border-radius: 26px; border: 5px solid #fff6d0; box-shadow: 0 8px 0 rgba(19, 19, 19, 0.28); }
 :root.dark[data-ui-channel="p4"] .lk-pop { border-color: #5a4392; }
 :root[data-ui-channel="p4"] .lk-pophead > b { font-family: var(--p4-display-font, serif); font-size: 21px; }
@@ -1076,9 +1076,9 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-day[aria-pressed="true"] > span::after { box-shadow: none; }
 .lk-day.dot > span > i { position: absolute; bottom: 4px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--lk-pop); }
 .lk-day[aria-pressed="true"].dot > span > i { background: currentColor; opacity: 0.75; }
-:root[data-ui-channel="p3"] .lk-day.today > span { --ln: var(--lk-accent); --bg: var(--lk-pop-bg); --lw: 1.5px; }
-:root[data-ui-channel="p3"] .lk-day[aria-pressed="true"] > span { --bg: var(--lk-tile-on); --lw: 0px; }
-:root[data-ui-channel="p3"] .lk-day.today > span::after { box-shadow: none; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-day.today > span { --ln: var(--lk-accent); --bg: var(--lk-pop-bg); --lw: 1.5px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-day[aria-pressed="true"] > span { --bg: var(--lk-tile-on); --lw: 0px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-day.today > span::after { box-shadow: none; }
 :root[data-ui-channel="p5"] .lk-day.today > span { --ln: #050505; --bg: #f8f8f6; --lw: 2.5px; }
 :root[data-ui-channel="p5"] .lk-day[aria-pressed="true"] > span { --ln: #050505; --bg: #c00008; --lw: 0px; transform: rotate(-4deg); filter: drop-shadow(2px 2px 0 #050505); }
 :root[data-ui-channel="p5"] .lk-day.today > span::after { box-shadow: none; }
@@ -1105,13 +1105,13 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-acct.hollow[aria-pressed="true"] { color: var(--lk-ink); }
 .lk-acct.hollow[aria-pressed="true"]::after { box-shadow: inset 0 0 0 2.5px var(--lk-accent); }
 .lk-acct:disabled { opacity: 0.45; }
-:root[data-ui-channel="p3"] .lk-acct { --r: 0; --ln: #dfe9f1; }
-:root[data-theme="pink"] .lk-acct { --ln: #f6dce8; }
-:root.dark[data-ui-channel="p3"] .lk-acct { --ln: var(--lk-line); }
-:root[data-ui-channel="p3"] .lk-acct[aria-pressed="true"] { --ln: var(--lk-accent); }
-:root[data-ui-channel="p3"] .lk-acct.hollow { --bg: var(--lk-pop-bg); --ln: var(--lk-ghost-line); --lw: 1.5px; }
-:root[data-ui-channel="p3"] .lk-acct.hollow[aria-pressed="true"] { --ln: var(--lk-accent); --lw: 2.5px; }
-:root[data-ui-channel="p3"] .lk-acct.hollow::after,
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-acct { --r: 0; --ln: #dfe9f1; }
+:root[data-theme="pink"]:where([data-ui-channel="p3"]) .lk-acct { --ln: #f6dce8; }
+:root.dark:is([data-ui-channel="p3"], [data-classic]) .lk-acct { --ln: var(--lk-line); }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-acct[aria-pressed="true"] { --ln: var(--lk-accent); }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-acct.hollow { --bg: var(--lk-pop-bg); --ln: var(--lk-ghost-line); --lw: 1.5px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-acct.hollow[aria-pressed="true"] { --ln: var(--lk-accent); --lw: 2.5px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-acct.hollow::after,
 :root[data-ui-channel="p5"] .lk-acct.hollow::after { box-shadow: none; }
 :root[data-ui-channel="p4"] .lk-acct { --sh: 0 2px 0 var(--lk-edge); --lw: 0px; }
 :root[data-ui-channel="p4"] .lk-acct[aria-pressed="true"] { --sh: inset 0 0 0 2.5px var(--lk-ink); }
@@ -1130,12 +1130,12 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
   font-size: 14px; font-weight: 700; color: var(--lk-toast-ink); white-space: pre-line;
 }
 .lk-toast > .act { margin-left: auto; flex: none; min-height: 40px; padding: 0 14px; font-weight: 800; color: var(--lk-toast-act); }
-:root[data-ui-channel="p3"] .lk-toast { --r: 0; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-toast { --r: 0; }
 :root[data-ui-channel="p4"] .lk-toast { --r: 999px; }
 :root[data-ui-channel="p5"] .lk-toast { --r: 0; --ln: #f8f8f6; --lw: 2.5px; }
 
 .lk-dot { --r: 50%; flex: none; display: inline-block; width: 11px; height: 11px; }
-:root[data-ui-channel="p3"] .lk-dot { --r: 0; --c: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); width: 13px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-dot { --r: 0; --c: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); width: 13px; }
 :root[data-ui-channel="p5"] .lk-dot { --r: 0; --c: polygon(1px 0, 100% 2px, calc(100% - 1px) 100%, 0 calc(100% - 2px)); }
 .lk-state { font-style: normal; font-weight: 800; }
 .lk-state.inuse { color: var(--lk-good); }
@@ -1152,11 +1152,11 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-cell > .v > i { font-size: 12px; font-style: normal; font-weight: 700; color: var(--lk-sub); }
 .lk-cell.soon { --bg: var(--lk-warn-bg); color: var(--lk-warn); }
 .lk-cell.soon > .lk-lbl, .lk-cell.soon > .v > i { color: inherit; }
-:root[data-ui-channel="p3"] .lk-cell { padding-left: 15px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-cell { padding-left: 15px; }
 :root[data-ui-channel="p5"] .lk-cell.soon { --bg: #c00008; color: #f8f8f6; }
 .lk-sum { padding-top: 9px; padding-bottom: 9px; }
 .lk-sum > .lk-num { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; line-height: 1.35; }
-:root[data-ui-channel="p3"] .lk-sum { padding-left: 18px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .lk-sum { padding-left: 18px; }
 .lk-order { padding: 7px 6px 7px 12px; list-style: none; }
 .lk-order > .grab { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--lk-mute); cursor: grab; }
 .lk .lk-order > .grab { touch-action: none; }
@@ -1245,14 +1245,14 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 @keyframes nlc-fold { from { opacity: 0; transform: translateY(-6px); } }
 
 /* 蓝 / 粉：大平行四边形，里头的小块也都斜着；左右让开斜角，字不会被裁 */
-:root[data-ui-channel="p3"] .nlc-card { --c: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); padding: 13px 22px 15px; }
-:root[data-ui-channel="p3"] .nlc .lk-ic { --r: 0; --c: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
-:root[data-ui-channel="p3"] .nlc-row > .lk-ic { --c: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
-:root[data-ui-channel="p3"] .nlc-diff .new { --r: 0; }
-:root[data-ui-channel="p3"] .nlc-line { --r: 0; --lw: 0px; padding: 6px 13px 6px 19px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .nlc-card { --c: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); padding: 13px 22px 15px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .nlc .lk-ic { --r: 0; --c: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+:root:is([data-ui-channel="p3"], [data-classic]) .nlc-row > .lk-ic { --c: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
+:root:is([data-ui-channel="p3"], [data-classic]) .nlc-diff .new { --r: 0; }
+:root:is([data-ui-channel="p3"], [data-classic]) .nlc-line { --r: 0; --lw: 0px; padding: 6px 13px 6px 19px; }
 /* 聊天里的小按钮和旁边几张卡的一样：不带那个洋红角 */
-:root[data-ui-channel="p3"] .nlc-acts > .lk-btn.pri:not(:disabled)::after { background: var(--bg); }
-:root[data-ui-channel="p3"] .nlc-acts > .lk-btn:not(.pri):not(:disabled) { --bg: var(--lk-tint); color: var(--lk-tint-ink); }
+:root:is([data-ui-channel="p3"], [data-classic]) .nlc-acts > .lk-btn.pri:not(:disabled)::after { background: var(--bg); }
+:root:is([data-ui-channel="p3"], [data-classic]) .nlc-acts > .lk-btn:not(.pri):not(:disabled) { --bg: var(--lk-tint); color: var(--lk-tint-ink); }
 
 /* 黄：奶油贴纸 */
 :root[data-ui-channel="p4"] .nlc-card { padding: 14px 16px 16px; }

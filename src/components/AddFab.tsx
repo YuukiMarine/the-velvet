@@ -9,7 +9,7 @@ import { SlantButton } from '@/components/p3r/kit';
 import { P4Sparkle } from '@/ui/p4Kit';
 import type { UIChannel } from '@/ui/channel';
 import { useFabDodge, type FabShape } from '@/ui/useFabDodge';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useShellChannel } from '@/ui/useUiChannel';
 import { TAP } from '@/utils/motion';
 
 /** 每个频道这颗键的轮廓（量自下面的图形，红的连影子一起算）：蓝的斜条当方的算 */
@@ -21,7 +21,7 @@ const SHAPE: Record<UIChannel, FabShape | undefined> = {
 };
 
 export const AddFab = ({ label, word, mark, onTap }: { label: string; /** 蓝频道写在斜条上的字 */ word: string; mark?: string; onTap: () => void }) => {
-  const channel = useUiChannel(), dodge = useFabDodge(SHAPE[channel]), hot = !!mark;
+  const channel = useShellChannel(), dodge = useFabDodge(SHAPE[channel]), hot = !!mark;
   const big = channel === 'p4' || channel === 'p5';
   return (
     <div ref={dodge.ref} style={dodge.style} className="fixed bottom-[calc(6rem+var(--bottom-nav-safe-height,0px)+var(--trial-strip-h,0px))] right-5 z-40 wide:bottom-[calc(2rem+var(--app-safe-bottom,0px)+var(--trial-float-h,0px))] wide:right-8">

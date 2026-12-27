@@ -22,7 +22,7 @@ import { useAppStore } from '@/store';
 import { resolveBottomNav } from '@/utils/bottomNav';
 import { triggerLightHaptic } from '@/utils/feedback';
 import { zClass } from '@/utils/zIndex';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useShellChannel } from '@/ui/useUiChannel';
 import { RadialWheelP5 } from '@/components/RadialWheelP5';
 import { RadialWheelP3, p3Pick, p3Strip } from '@/components/RadialWheelP3';
 import { RadialWheelP4 } from '@/components/RadialWheelP4';
@@ -67,7 +67,7 @@ export interface RadialQuickNavProps {
 
 export const RadialQuickNav = ({ open, origin, onClose, onNavigate }: RadialQuickNavProps) => {
   const bold = useBoldness();
-  const channel = useUiChannel();
+  const channel = useShellChannel();
   const [active, setActive] = useState<number | null>(null);
   const activeRef = useRef<number | null>(null);
   const menuOnBar = useAppStore(s => resolveBottomNav(s.settings).includes('menu'));

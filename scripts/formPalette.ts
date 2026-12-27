@@ -46,7 +46,8 @@ const formOfScope = (rest: string): Form | null => {
 interface Rule { selector: string; decls: Array<[string, string]> }
 const rulesOf = (css: string): Rule[] => {
   const out: Rule[] = [];
-  const src = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  // 朴素界面的旧蓝（data-classic）借蓝频道的颜色用，不是另一套：和蓝合写的那半当蓝，单独写的不收
+  const src = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/:is\((\[data-ui-channel=["']p3["']\]), \[data-classic\]\)/g, '$1');
   const walk = (from: number, to: number) => {
     let i = from;
     while (i < to) {
@@ -81,11 +82,14 @@ export const collectFormPalette = (srcDir: string): FormPalette => {
   // ① css 里的定义
   for (const file of files(srcDir, /\.css$/)) {
     // 年报是自带场景的整屏演出，有一套固定色，不归形制管
-    if (/components\/annual\//.test(file.replace(/\\/g, '/'))) continue;
+    // 朴素界面的旧蓝只是借蓝频道的颜色，备用值不是定义
+    if (/components\/(?:annual|classic)\//.test(file.replace(/\\/g, '/'))) continue;
     for (const rule of rulesOf(readFileSync(file, 'utf8'))) {
       for (const sel of splitSelectors(rule.selector)) {
         // .vs-final、data-gold：顶阙那几屏的金是固定含义（终局镀过金），不跟着包的主色转；data-a：五项属性徽章的颜色认的是哪一项，也不转
-        if (/data-theme="(?:pink|custom)"|data-boldness|\.vs-final|data-gold|\[data-a=/.test(sel.replace(/:not\([^)]*\)/g, ''))) continue;
+        if (/data-theme="(?:pink|custom)"|data-classic|data-boldness|\.vs-final|data-gold|\[data-a=/.test(sel.replace(/:not\([^)]*\)/g, ''))) continue;
+        // 没有频道（自定义、朴素界面）的规则不归任何一套版式，哪怕写着颜色名
+        if (/:not\(\[data-ui-channel\]/.test(sel)) continue;
         const root = /^(?::root(?:\[[^\]]*\]|\.dark|:not\([^)]*\))*|(?:html)?\.dark(?=\s))/.exec(sel)?.[0] ?? '';
         const rest = sel.slice(root.length).trim();
         const dark = /\.dark/.test(root.replace(/:not\([^)]*\)/g, ''));
@@ -101,8 +105,8 @@ export const collectFormPalette = (srcDir: string): FormPalette => {
   // ② 只写在 var(--x, 后备值) 里的默认值：同一个变量有几种后备时取用得最多的
   const seen = new Map<string, Map<string, number>>();
   for (const file of files(srcDir, /\.(?:css|tsx?)$/)) {
-    // 生成出来的那份自己不算，不然要跑两遍才稳定
-    if (/themepack\/formPalette\.ts$/.test(file.replace(/\\/g, '/'))) continue;
+    // 生成出来的那份自己不算，不然要跑两遍才稳定；旧蓝借的颜色也不算
+    if (/themepack\/formPalette\.ts$|components\/classic\//.test(file.replace(/\\/g, '/'))) continue;
     const text = readFileSync(file, 'utf8');
     for (const m of text.matchAll(/var\(\s*(--[\w-]+)\s*,/g)) {
       if (!formOfVar(m[1])) continue;

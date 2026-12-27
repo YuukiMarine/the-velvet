@@ -36,7 +36,7 @@
 import { moonPhaseOf } from '@/utils/moonPhase';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { getActivePack } from '@/themepack/runtime';
-import { themeToChannel } from '@/ui/channel';
+import { skinChannel, themeToChannel } from '@/ui/channel';
 import { TAROT_BY_ID, FORTUNE_META } from '@/constants/tarot';
 import { tarotSetOf, type TarotArtSet } from '@/constants/tarotArt';
 import { STATUS_TTL_MS, statusPreset } from '@/constants/profileStatus';
@@ -248,7 +248,7 @@ export function buildWidgetSnapshot(pacts: CoopPact[] = []): WidgetSnapshot {
   const weekAgo = toLocalDateKey(later(-AGENDA_DAYS - 1));
 
   const skin: ThemeType = s.user?.theme ?? 'blue';
-  const channel = themeToChannel(skin);
+  const channel = skinChannel(skin);
 
   // 名片状态：预设 emoji + 标签，24 小时后过期（原生侧到点自己收）
   let status: WidgetSnapshot['status'] = null;
@@ -275,7 +275,8 @@ export function buildWidgetSnapshot(pacts: CoopPact[] = []): WidgetSnapshot {
     dark: !!s.settings.darkMode && channel !== 'p5',
     channel,
     skin,
-    tarotSet: tarotSetOf(channel, s.settings.customTarotSet),
+    // 朴素界面只换版式，牌还是这个主题色自己的那套
+    tarotSet: tarotSetOf(themeToChannel(skin), s.settings.customTarotSet),
     accent: getActivePack()?.colors?.light.accent ?? (skin === 'custom' ? (s.settings.customThemeColor || ACCENT.custom) : ACCENT[skin]),
   };
 }

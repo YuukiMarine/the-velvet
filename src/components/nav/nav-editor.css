@@ -80,7 +80,7 @@
 :root.dark:not([data-ui-channel]) .nx-fly { --nx-fly: #f3f4f6; }
 
 /* ── 蓝 / 粉：平行四边形；猫不套壳 ── */
-:root[data-ui-channel="p3"] .nx-root {
+:root:is([data-ui-channel="p3"], [data-classic]) .nx-root {
   --nx-bg: #e4f0f8;
   --nx-ghost: rgba(27, 87, 255, 0.13);
   --nx-dim: #9aa8bb;
@@ -94,11 +94,11 @@
   --nx-c-strip: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
   --nx-strip-r: 4px;
 }
-:root[data-ui-channel="p3"] .nx-bar { padding-left: 9px; padding-right: 11px; }
+:root:is([data-ui-channel="p3"], [data-classic]) .nx-bar { padding-left: 9px; padding-right: 11px; }
 :root[data-theme="pink"] .nx-root { --nx-bg: #fbe4ee; --nx-ghost: rgba(214, 46, 118, 0.14); --nx-dim: #c39fb0; }
-:root.dark[data-ui-channel="p3"] .nx-root { --nx-bg: #0a1530; --nx-ghost: rgba(140, 190, 255, 0.14); --nx-strip: #111f41; --nx-plate: #233c70; --nx-tile: #28437c; --nx-dim: #5b7099; }
+:root.dark:is([data-ui-channel="p3"], [data-classic]) .nx-root { --nx-bg: #0a1530; --nx-ghost: rgba(140, 190, 255, 0.14); --nx-strip: #111f41; --nx-plate: #233c70; --nx-tile: #28437c; --nx-dim: #5b7099; }
 :root.dark[data-theme="pink"] .nx-root { --nx-bg: #1c0914; --nx-ghost: rgba(255, 160, 200, 0.14); --nx-strip: #2b1020; --nx-plate: #4a1f38; --nx-tile: #552642; --nx-dim: #8b5a73; }
-:root.dark[data-ui-channel="p3"] .nx-fly { --nx-fly: #eaf4ff; --nx-fly-ink: #0d3b2a; }
+:root.dark:is([data-ui-channel="p3"], [data-classic]) .nx-fly { --nx-fly: #eaf4ff; --nx-fly-ink: #0d3b2a; }
 :root.dark[data-theme="pink"] .nx-fly { --nx-fly: #ffeaf4; --nx-fly-ink: #a8105a; }
 
 /* ── 黄：瓷砖坐在黄底上，圆顶；猫是蓝圆壳 ── */

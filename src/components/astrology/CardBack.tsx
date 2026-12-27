@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useShellChannel } from '@/ui/useUiChannel';
 import { P4_FLOWER_PATH } from '@/ui/p4Kit';
 import { P5R, P5_FONT, starPts } from '@/components/p5r/kit';
 // 卡背与卡面共用同一套撕边轮廓（都是 200×320），形状语言必须同源
@@ -51,7 +51,7 @@ export function CardBack({
   const VB_W = 200;
   const VB_H = 320;
   const interactive = !!onClick && !disabled;
-  const channel = useUiChannel();
+  const channel = useShellChannel();
   const isP4 = channel === 'p4';
   const isP3 = channel === 'p3';
   const art = usePackImage('tarot.back');

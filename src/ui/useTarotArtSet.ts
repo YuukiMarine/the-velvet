@@ -7,11 +7,14 @@
  * 两条路必须同时跟着选择走，否则同一副牌里 22 张红、56 张蓝。
  */
 import { useAppStore } from '@/store';
+import { themeToChannel } from './channel';
 import { useUiChannel } from './useUiChannel';
 import { tarotSetOf, type TarotArtSet } from '@/constants/tarotArt';
 
 export const useTarotArtSet = (): TarotArtSet => {
-  const channel = useUiChannel();
+  const theme = useAppStore(s => s.user?.theme), plain = useAppStore(s => !!s.settings.plainUi), read = useUiChannel();
+  // 朴素界面只换版式，牌还是这个主题色自己的那套
+  const channel = plain && read === 'neutral' ? themeToChannel(theme) : read;
   const custom = useAppStore(s => s.settings.customTarotSet);
   return tarotSetOf(channel, custom);
 };

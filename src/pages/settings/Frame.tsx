@@ -6,12 +6,12 @@ import { PageTitle } from '@/components/PageTitle';
 import { GhostWords, P3PageHeader, P3RPage } from '@/components/p3r/kit';
 import { P5Collage, P5R, P5RPage, P5Rough, P5Star, P5_TITLE_FONT } from '@/components/p5r/kit';
 import { P4ArcRings, P4SkyFan, P4Sparkle, P4_HEADER_BLEED } from '@/ui/p4Kit';
-import { useUiChannel } from '@/ui/useUiChannel';
+import { useShellChannel } from '@/ui/useUiChannel';
 import { SettingsBoard } from './kit';
 import { copyText } from '@/i18n/core';
 
 const Title = () => {
-  const channel = useUiChannel(), setCurrentPage = useAppStore((s) => s.setCurrentPage), word = copyText('SETTINGS');
+  const channel = useShellChannel(), setCurrentPage = useAppStore((s) => s.setCurrentPage), word = copyText('SETTINGS');
   const back = () => setCurrentPage('menu');
   if (channel === 'p3') {
     return (
@@ -73,7 +73,7 @@ const Title = () => {
 
 /** title = false：设置中心的子页，页头那条自己就是标题。hub 是给测试认的钩子 */
 export const SettingsFrame = ({ title = true, hub, children }: { title?: boolean; hub?: string; children: ReactNode }) => {
-  const channel = useUiChannel();
+  const channel = useShellChannel();
   return (
     <P3RPage active={channel === 'p3'}>
       <P5RPage active={channel === 'p5'}>

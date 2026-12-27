@@ -18,8 +18,8 @@
 }
 :root.dark, .dark [data-form="plain"], .dark[data-form="plain"] { --fc-paint: rgba(var(--vt-gray-800, 31, 41, 55), 1); --fc-ink: rgba(var(--vt-gray-50, 249, 250, 251), 1); --fc-ph: rgba(var(--vt-gray-500, 107, 114, 128), 1); --fc-edge: inset 0 0 0 1px rgba(var(--vt-gray-700, 55, 65, 81), 1); --fc-on-paint: rgba(var(--vt-gray-900, 17, 24, 39), 1); --fc-on-ink: #ffffff; --fc-scheme: dark; --fk-paint: rgba(var(--vt-gray-800, 31, 41, 55), 1); --fk-edge: inset 0 0 0 2px rgba(var(--vt-gray-600, 75, 85, 99), 1); --ft-off: rgba(var(--vt-gray-600, 75, 85, 99), 1); --fb-back: rgba(var(--vt-gray-800, 31, 41, 55), 1); --fb-back-ink: rgba(var(--vt-gray-200, 229, 231, 235), 1); }
 
-/* ── 蓝 / 粉（P3R）：斜切的格子、底下一道青线；点进去翻成白条、顶上一道粉线——原作里「选中的那一行」 ── */
-:root[data-ui-channel="p3"], [data-form="p3"] {
+/* ── 蓝 / 粉（P3R）：斜切的格子、底下一道青线；点进去翻成白条、顶上一道粉线——原作里「选中的那一行」。朴素界面的旧蓝（data-classic）页面和弹窗都用它 ── */
+:root[data-ui-channel="p3"], [data-form="p3"], :root[data-classic], [data-classic] [data-form="plain"] {
   --fc-paint: var(--p3r-field, rgba(207, 234, 246, .5)); --fc-ink: var(--p3r-ink, #0a1230); --fc-ph: var(--p3r-ph, #8fa8bd); --fc-weight: 700; --fc-edge: inset 0 -2px 0 var(--p3r-cyan, #35d1e8); --fc-radius: 0; --fc-scheme: light;
   --fc-clip: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); --fc-clip-2: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); --fc-clip-area: polygon(9px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 9px) 100%, 0 100%, 0 13px);
   --fc-on-paint: #ffffff; --fc-on-ink: #0b1070; --fc-hot: #ff2f6d; --fc-on-edge: inset 0 3px 0 var(--fc-hot), inset 0 -2px 0 var(--p3r-blue, #1b57ff); --fc-bad: #e91067;
@@ -29,10 +29,10 @@
   --fr-on: var(--p3r-cyan, #35d1e8); --fr-off: var(--p3r-track, #dcecf6); --fr-h: 8px; --fr-radius: 0; --fr-clip: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); --fr-knob: var(--p3r-blue, #1b57ff); --fr-knob-w: 20px; --fr-knob-h: 26px; --fr-knob-radius: 0; --fr-knob-clip: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); --fr-knob-edge: none;
   --fb-go: var(--p3r-blue, #1b57ff); --fb-go-ink: #ffffff; --fb-go-edge: none; --fb-bad: #e91067; --fb-bad-ink: #ffffff; --fb-bad-edge: none; --fb-back: var(--p3r-cyan-pale, #cfeaf6); --fb-back-ink: var(--p3r-ink, #0a1230); --fb-back-edge: none; --fb-radius: 0; --fb-clip: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); --fb-style: italic; --fb-font: initial;
 }
-:root.dark[data-ui-channel="p3"], :root.dark [data-form="p3"] { --fc-scheme: dark; --fc-on-paint: #e9f6f1; --fc-on-ink: #04231a; --fb-go-ink: #04231a; --fk-tick: #04231a; --ft-on: #1f8f6d; --ft-off: #23405a; --fc-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M0 0h14L7 9z' fill='%23ffffff'/%3E%3C/svg%3E") right 16px center / 12px 8px no-repeat; }
-:root.dark[data-theme="pink"], :root.dark[data-theme="pink"] [data-form="p3"] { --fc-on-paint: #fff0f8; --fc-on-ink: #3a0626; --fb-go-ink: #2a0725; --fk-tick: #2a0725; --ft-on: #b8327f; --ft-off: #4a2238; }
+:root.dark[data-ui-channel="p3"], :root.dark [data-form="p3"], :root.dark[data-classic], :root.dark[data-classic] [data-form="plain"] { --fc-scheme: dark; --fc-on-paint: #e9f6f1; --fc-on-ink: #04231a; --fb-go-ink: #04231a; --fk-tick: #04231a; --ft-on: #1f8f6d; --ft-off: #23405a; --fc-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M0 0h14L7 9z' fill='%23ffffff'/%3E%3C/svg%3E") right 16px center / 12px 8px no-repeat; }
+:root.dark[data-theme="pink"]:where([data-ui-channel="p3"]), :root.dark[data-theme="pink"] [data-form="p3"] { --fc-on-paint: #fff0f8; --fc-on-ink: #3a0626; --fb-go-ink: #2a0725; --fk-tick: #2a0725; --ft-on: #b8327f; --ft-off: #4a2238; }
 
-:root[data-theme="pink"] { --fc-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M0 0h14L7 9z' fill='%23ec4899'/%3E%3C/svg%3E") right 16px center / 12px 8px no-repeat; --ft-on: #ffc2df; --ft-off: #f1e2ea; }
+:root[data-theme="pink"]:where([data-ui-channel="p3"]) { --fc-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M0 0h14L7 9z' fill='%23ec4899'/%3E%3C/svg%3E") right 16px center / 12px 8px no-repeat; --ft-on: #ffc2df; --ft-off: #f1e2ea; }
 
 /* ── 黄（P4R）：近白的圆角格子、底下一道深线（Stats 卡片上的横线）；点进去套一圈橙 ── */
 :root[data-ui-channel="p4"], [data-form="p4"] {

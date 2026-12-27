@@ -14,7 +14,7 @@ import type { UIChannel } from './channel';
 
 const subscribe = (onChange: () => void) => {
   const obs = new MutationObserver(onChange);
-  obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-ui-channel'] });
+  obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-ui-channel', 'data-classic'] });
   return () => obs.disconnect();
 };
 
@@ -32,6 +32,12 @@ export const useUiChannel = (): UIChannel => {
   const root = useSyncExternalStore(subscribe, getSnapshot);
   return scoped ?? root;
 };
+
+const getClassic = (): boolean => document.documentElement.hasAttribute('data-classic');
+/** 朴素界面 + 蓝：照 V2.8.6 那版蓝色界面画（ui/channel 的 isClassic）。圈在别的频道里的不算 */
+export const useClassic = (): boolean => { const scoped = useContext(ChannelScope), on = useSyncExternalStore(subscribe, getClassic); return on && scoped === null; };
+/** 外壳件（页头、标题、底栏、右下角那颗键）用哪套：上一版蓝色的外壳和现在的蓝是同一套，里面的内容板才是素的 */
+export const useShellChannel = (): UIChannel => { const channel = useUiChannel(); return useClassic() ? 'p3' : channel; };
 
 /** 页面上自带底色的一整块板（技能表、图鉴）：里面的按钮、圆片按弹窗那套画。蓝频道的弹窗是深蓝底，字和控件一起走深色 */
 export const boardProps = (channel: UIChannel, className: string): { className: string; 'data-form'?: string } => ({
