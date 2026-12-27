@@ -14,10 +14,9 @@
 .bw-cards { position: relative; flex: 1 0 auto; touch-action: none; outline: none; }
 .bw-card { position: absolute; left: 50%; cursor: pointer; transform-style: preserve-3d; } .bw-card > div { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; } .bw-card > .bw-back { transform: rotateY(180deg); }
 .bw-front { border-radius: 14px; } .bw-dim { position: absolute; inset: 0; border-radius: 14px; background: var(--bw-dim, #000); }
-.bw-sparks { position: absolute; inset: 0; pointer-events: none; } .bw-sparks > i { position: absolute; width: 22px; height: 22px; background: var(--rt-word, #fff); clip-path: polygon(50% 0, 56% 44%, 100% 50%, 56% 56%, 50% 100%, 44% 56%, 0 50%, 44% 44%); animation: bw-spark 2.400s ease-in-out infinite; }
-.bw-sparks > :nth-child(1) { right: -9px; top: -13px; width: 27px; height: 27px; } .bw-sparks > :nth-child(2) { left: -22px; top: 31%; animation-delay: -.8s; background: var(--rt-suit); } .bw-sparks > :nth-child(3) { left: -11px; top: 21%; width: 11px; height: 11px; animation-delay: -1.500s; }
-.bw-sparks > :nth-child(4) { right: -11px; bottom: 8%; width: 15px; height: 15px; animation-delay: -1.900s; } .bw-sparks > :nth-child(5) { left: 12%; bottom: -14px; width: 17px; height: 17px; animation-delay: -.3s; background: var(--rt-suit); }
-@keyframes bw-spark { 50% { opacity: .25; transform: scale(.55) rotate(45deg); } }
+.bw-sparks { position: absolute; inset: 0; pointer-events: none; } .bw-sparks > i { position: absolute; width: 22px; height: 22px; background: var(--rt-word, #fff); clip-path: polygon(50% 0, 56% 44%, 100% 50%, 56% 56%, 50% 100%, 44% 56%, 0 50%, 44% 44%); }
+.bw-sparks > :nth-child(1) { right: -9px; top: -13px; width: 27px; height: 27px; } .bw-sparks > :nth-child(2) { left: -22px; top: 31%; background: var(--rt-suit); } .bw-sparks > :nth-child(3) { left: -11px; top: 21%; width: 11px; height: 11px; }
+.bw-sparks > :nth-child(4) { right: -11px; bottom: 8%; width: 15px; height: 15px; } .bw-sparks > :nth-child(5) { left: 12%; bottom: -14px; width: 17px; height: 17px; background: var(--rt-suit); }
 
 /* 铭牌 */
 .bw-plate { position: relative; isolation: isolate; align-self: center; width: min(100vw, 430px); height: 186px; } .bw[data-box] .bw-plate { width: 100%; max-width: 430px; }

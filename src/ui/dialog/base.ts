@@ -2,7 +2,7 @@
  * 弹层共用的底子。SheetModal / ConfirmDialog 都从这里拿行为，画法各频道自己管。
  *
  * 新写弹窗不要再自己铺 `fixed inset-0`：用 SheetModal（表单、列表、详情）或 ConfirmDialog（一句话加两三个选项）。
- * 两者已经带好了：挂到 body、焦点陷阱、ESC / 安卓返回键、键盘避让、暂停背景动画、三个频道的皮。
+ * 两者已经带好了：挂到 body、焦点陷阱、ESC / 安卓返回键、键盘避让、报一声「有弹层开着」、三个频道的皮。
  */
 import { useEffect } from 'react';
 import { useBackHandler } from '@/utils/useBackHandler';

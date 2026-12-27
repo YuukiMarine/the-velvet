@@ -1,6 +1,7 @@
 /**
  * P3R 的「海」：从水面往下看，越深越暗。主菜单、开屏这类整屏演出共用。
- * 水面的光斑是现算的（没有贴图），低分辨率画好再放大，每秒十二帧；弹层盖上来、页面切到后台、动效关着时只画一帧。
+ * 水面的光斑是现算的（没有贴图），低分辨率画好再放大，每秒八帧，进来半秒以后才开始动——刚换页那会儿手机正忙；
+ * 弹层盖上来、页面切到后台、动效关着时只画一帧。光柱和碎片不动：会动的东西每个都要单独占一层显存，还逼着它前面的字也各占一层。
  */
 import { useEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
@@ -38,10 +39,9 @@ const paint = (ctx: CanvasRenderingContext2D, img: ImageData, t: number) => {
   ctx.putImageData(img, 0, 0);
 };
 
-/** 往上漂的碎片：位置、大小、颜色、快慢都定死，不随机，免得每次进来都换一副样子 */
-const BITS: Array<[left: number, size: number, tone: number, sec: number, delay: number, shape: number]> = [
-  [8, 15, 0, 15, -2, 0], [23, 9, 1, 11, -7, 1], [35, 20, 2, 19, -12, 2], [47, 8, 0, 10, -4, 1], [58, 13, 1, 16, -9, 0],
-  [66, 7, 2, 9, -1, 2], [74, 18, 0, 21, -15, 1], [82, 10, 3, 13, -6, 0], [90, 14, 1, 17, -11, 2], [96, 8, 0, 12, -3, 1],
+/** 水里悬着的碎片：位置、大小、颜色、角度都定死 */
+const BITS: Array<[left: number, top: number, size: number, tone: number, rot: number, shape: number]> = [
+  [8, 64, 13, 0, 40, 0], [38, 22, 8, 1, 120, 1], [58, 31, 13, 1, 200, 0], [47, 76, 8, 0, 95, 1], [66, 12, 7, 2, 20, 2], [90, 25, 16, 0, 300, 1], [95, 58, 11, 1, 160, 2],
 ];
 
 export const Sea = ({ live = true, className = '', style, stairs = true }: { live?: boolean; className?: string; style?: CSSProperties; stairs?: boolean }) => {
@@ -52,15 +52,11 @@ export const Sea = ({ live = true, className = '', style, stairs = true }: { liv
     const ctx = ref.current?.getContext('2d');
     if (!ctx) return;
     const img = ctx.createImageData(W, H);
-    let raf = 0, last = -1;
-    const frame = (now: number) => {
-      raf = run ? requestAnimationFrame(frame) : 0;
-      if (now - last < 82 && last >= 0) return;
-      last = now;
-      paint(ctx, img, now / 1000);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    paint(ctx, img, performance.now() / 1000);
+    if (!run) return;
+    let tick = 0;
+    const wait = window.setTimeout(() => { tick = window.setInterval(() => { if (!document.hidden) paint(ctx, img, performance.now() / 1000); }, 125); }, 500);
+    return () => { clearTimeout(wait); clearInterval(tick); };
   }, [run]);
   return (
     <div aria-hidden className={`sea ${className}`} data-still={run ? undefined : ''} style={style}>
@@ -76,8 +72,8 @@ export const Sea = ({ live = true, className = '', style, stairs = true }: { liv
           <path className="sea-pillar" d="M318 0h34l-3 14v196l7 12v10h-42v-10l7-12V14Z" />
         </svg>
       )}
-      {BITS.map(([left, size, tone, sec, delay, shape], i) => (
-        <i key={i} className={`sea-bit sea-bit${shape} sea-tone${tone}`} style={{ left: `${left}%`, width: size, height: size * 1.3, animationDuration: `${sec}s`, animationDelay: `${delay}s` }} />
+      {BITS.map(([left, top, size, tone, rot, shape], i) => (
+        <i key={i} className={`sea-bit sea-bit${shape} sea-tone${tone}`} style={{ left: `${left}%`, top: `${top}%`, width: size, height: size * 1.3, transform: `rotate(${rot}deg)` }} />
       ))}
     </div>
   );

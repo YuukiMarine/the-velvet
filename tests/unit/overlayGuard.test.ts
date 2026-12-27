@@ -42,7 +42,6 @@ const SHOWS: Record<string, number> = {
 /** ② 纯画面、底层件：[几处, 为什么可以不接] */
 const LAYERS: Record<string, [number, string]> = {
   'App.tsx': [2, '用户的背景图和主题包的底图，垫在页面底下，点不到'],
-  'components/BackgroundAnimation.tsx': [1, '背景动画，点不到'],
   'components/RadialQuickNav.tsx': [1, '长按底栏才有的快捷轮盘，手指一松就收，不是停在那里等人操作的窗'],
   'components/SheetModal.tsx': [1, '标准件自己'],
   'components/WelcomeModal.tsx': [1, '第一次打开的整页：底下还没有页面；返回键它自己接（退一步）'],
@@ -54,7 +53,7 @@ const LAYERS: Record<string, [number, string]> = {
   'components/ledger/ui/Pop.tsx': [1, '记账抽屉里再升一层的选择面板，自己接了焦点和返回键'],
   'components/navigator/NavigatorWindow.tsx': [2, '助手的聊天窗，自己接了焦点和返回键；另一处是人格菜单背后接点击的透明底'],
   'components/p3r/kit.tsx': [1, '蓝频道页面的水面底'],
-  'components/p5r/kit.tsx': [2, '红频道页面的底色和压暗，点不到'],
+  'components/p5r/kit.tsx': [1, '红频道页面的底色，点不到'],
   'components/splash/kit.tsx': [1, '四套开屏共用的底：底下还没有页面，放完自己走，点一下就跳过'],
   'components/transition/HeavyTransition.tsx': [2, '转场幕布，几百毫秒自己拉开'],
   'components/transition/PageWave.tsx': [1, '底栏切页那道浪，半秒内自己走完，不拦点击'],

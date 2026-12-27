@@ -27,10 +27,10 @@
 [data-form="plain"] .hu-dm { color: #fff; -webkit-text-stroke: 6px #0b0d18; paint-order: stroke fill; }
 @media (prefers-reduced-motion: no-preference) {
   :where(.vs:not([data-still])) .hu-dm { animation: hu-dm .9s cubic-bezier(.2, 1.4, .4, 1) both; }
-  :where(.vs:not([data-still])) .hu-co { animation: hu-co .26s cubic-bezier(.2, 1.4, .4, 1) both; }
+  :where(.vs:not([data-still])) .hu-co { animation: hu-co .26s cubic-bezier(.2, 1.4, .4, 1) backwards; }
   :where(.vs:not([data-still])) .hu[data-hit] .hu-pic { animation: hu-hit .28s linear; }
-  :where(.vs:not([data-still])) .hu[data-in] .hu-pic { animation: hu-in .7s cubic-bezier(.2, .9, .3, 1) both; }
-  :where(.vs:not([data-still])) .hu[data-in] :is(.hu-nm, .hu-gh) { animation: hu-slide .34s .3s cubic-bezier(.16, 1, .3, 1) both; }
+  :where(.vs:not([data-still])) .hu[data-in] .hu-pic { animation: hu-in .7s cubic-bezier(.2, .9, .3, 1) backwards; }
+  :where(.vs:not([data-still])) .hu[data-in] :is(.hu-nm, .hu-gh) { animation: hu-slide .34s .3s cubic-bezier(.16, 1, .3, 1) backwards; }
 }
 @keyframes hu-dm { 0% { opacity: 0; scale: 2.6; } 14%, 78% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1; translate: 0 -16px; } }
 @keyframes hu-co { from { opacity: 0; scale: 2; } }

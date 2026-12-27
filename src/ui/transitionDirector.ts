@@ -54,19 +54,12 @@ export const consumeCurtainMidpoint = (): boolean => {
   return hit;
 };
 
-// ── 水波纹配套：新页圆形揭示原点（App 页面壳 CircleRevealOnEnter 挂载时查询）──
-let circleReveal: { x: number; y: number; until: number } | null = null;
 
-/** 800ms 内发生过水波纹转场则返回其点击原点，否则 null。
- *  读取不清除（靠 TTL 自然过期）——StrictMode 双挂载下两次读取都要拿到同一原点。 */
-export const consumePendingCircleReveal = (): { x: number; y: number } | null =>
-  circleReveal && Date.now() <= circleReveal.until ? { x: circleReveal.x, y: circleReveal.y } : null;
-
-// ── 底栏切页的浪（transition/PageWave.tsx）：新页画好第一帧后来领，浪和新页的边由同一个循环推着走 ──
-export interface PageWaveHandle { run: (page: HTMLElement, x: number, y: number) => { ms: number; stop: () => void } }
+// ── 底栏切页的浪（transition/PageWave.tsx）：先盖满，换页的人（PageSwitcher.tsx）把新页换好，再叫它打开 ──
+export interface PageWaveHandle { /** 盖满了 */ covered: Promise<void>; /** 我来管打开；没人领它就自己开 */ claim: () => void; /** 新页换好了，打开 */ open: () => void }
 let pageWave: PageWaveHandle | null = null;
 export const _offerPageWave = (h: PageWaveHandle) => { pageWave = h; return () => { if (pageWave === h) pageWave = null; }; };
-/** 领走这道浪（只领得到一次）。没有浪时返回 null，页面自己擦一个圆 */
+/** 领走这道浪（只领得到一次）。没有浪时返回 null，当场换页 */
 export const takePageWave = (): PageWaveHandle | null => { const h = pageWave; pageWave = null; return h; };
 
 // ── 菜单 ⇄ 页：当场换页。进页时再有一道东西从镜头前扫过去（MenuPass.tsx）──
@@ -105,10 +98,8 @@ export const playHeavyTransition = (midpoint: () => void, opts?: HeavyTransition
         y: Math.min(Math.max(opts.origin.y, 0), window.innerHeight),
       }
     : undefined;
-  // 水波纹导航：登记新页圆形揭示原点（即便 Layer 拒接降级，新页揭示仍成立）
-  if (opts?.effect === 'water' && origin) circleReveal = { ...origin, until: Date.now() + 800 };
-  // 幕布类演出（非 water）的 midpoint 打上原子换页标记（见 consumeCurtainMidpoint）。
-  // water 不打标：它的旧页要留下来当擦除底衬，走的是垫底路径。
+  // 幕布类演出（非 water）的 midpoint 打上标记（见 consumeCurtainMidpoint）：幕布正遮着屏，进出菜单时不用再扫一道。
+  // water 不打标：换页的人直接来领那道浪（takePageWave）。
   const staged =
     opts?.effect === 'water'
       ? midpoint

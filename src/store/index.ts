@@ -1258,7 +1258,6 @@ const DEFAULT_SETTINGS: Settings = {
   backgroundImage: undefined,
   backgroundOrientation: undefined,
   backgroundOpacity: 0.3,
-  backgroundAnimation: ['aurora'],
   soundMuted: false,
   customLevelThresholds: undefined,
   battleEnabled: true,
@@ -1729,8 +1728,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         backgroundImage: undefined,
         backgroundOrientation: undefined,
         backgroundOpacity: 0.3,
-              backgroundAnimation: ['aurora'],
-        soundMuted: false
+                    soundMuted: false
       };
       await db.settings.put(defaultSettings);
 
@@ -3400,15 +3398,6 @@ export const useAppStore = create<AppState>((set, get) => ({
         migratedTodos.push(updatedTodo);
       }
       
-       // 迁移：backgroundAnimation 旧字符串格式 数组格式
-       const rawAnim = (settings as any).backgroundAnimation;
-       let migratedAnim: string[] | undefined = undefined;
-       if (typeof rawAnim === 'string') {
-         migratedAnim = rawAnim === 'none' ? [] : [rawAnim];
-       } else if (!Array.isArray(rawAnim)) {
-         migratedAnim = ['aurora']; // 未设置过则默认极光
-       }
-
        const normalizedThresholds = settings.levelThresholds?.length
          ? settings.levelThresholds
          : DEFAULT_LEVEL_THRESHOLDS;
@@ -3422,7 +3411,6 @@ export const useAppStore = create<AppState>((set, get) => ({
           attributeLevelTitles: normalizedLevelTitles,
           backgroundOpacity: settings.backgroundOpacity ?? 0.3,
           soundMuted: settings.soundMuted ?? false,
-          backgroundAnimation: migratedAnim ?? (settings.backgroundAnimation as string[]),
        };
 
        const settingsPatch: Partial<Settings> = {};
@@ -3431,9 +3419,6 @@ export const useAppStore = create<AppState>((set, get) => ({
        }
        if (settings.soundMuted === undefined) {
          settingsPatch.soundMuted = false;
-       }
-       if (migratedAnim !== undefined) {
-         settingsPatch.backgroundAnimation = migratedAnim;
        }
        if (
          settings.levelThresholds !== normalizedThresholds ||

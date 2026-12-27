@@ -3,35 +3,35 @@
 .m5-stage { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: radial-gradient(90% 46% at 34% 40%, var(--m5-lit, #ff1020) 0, var(--m5-mid, #d0000c) 42%, var(--m5-deep, #7a0006) 78%, var(--m5-dark, #3a0003) 100%); }
 .m5[data-wallpaper] .m5-stage { opacity: .72; }
 .m5-grit { position: absolute; inset: 0; opacity: .5; background: repeating-linear-gradient(94deg, transparent 0 17px, rgba(60, 0, 0, .55) 17px 19px, transparent 19px 41px, rgba(40, 0, 0, .4) 41px 44px), radial-gradient(circle at 2px 2px, rgba(30, 0, 0, .8) 1.4px, transparent 1.8px) 0 0 / 7px 7px; -webkit-mask-image: linear-gradient(180deg, #000, transparent 70%); mask-image: linear-gradient(180deg, #000, transparent 70%); }
-.m5-floor { position: absolute; left: calc(50% - var(--u) * 99); right: 0; bottom: 0; height: calc(88px + var(--app-safe-bottom, 0px) + var(--u) * 60); background: #050505; clip-path: polygon(5% 0, 100% 0, 100% 100%, 0 100%); animation: m5-right .3s .04s cubic-bezier(.2, 1.2, .4, 1) both; }
-.m5-strip { position: absolute; right: 0; top: 0; width: max(100%, calc(var(--u) * 390)); height: 100%; animation: m5-strip .22s cubic-bezier(.2, 1.1, .4, 1) both; }
+.m5-floor { position: absolute; left: calc(50% - var(--u) * 99); right: 0; bottom: 0; height: calc(88px + var(--app-safe-bottom, 0px) + var(--u) * 60); background: #050505; clip-path: polygon(5% 0, 100% 0, 100% 100%, 0 100%); animation: m5-right .3s .04s cubic-bezier(.2, 1.2, .4, 1) backwards; }
+.m5-strip { position: absolute; right: 0; top: 0; width: max(100%, calc(var(--u) * 390)); height: 100%; animation: m5-strip .22s cubic-bezier(.2, 1.1, .4, 1) backwards; }
 
 /* 卡、刀、绑带：一起挂在词列上。竖着的尺寸全按词列的高走，行数变了也对得上 */
 .m5-set { position: absolute; z-index: -1; left: 0; top: 0; bottom: 0; width: calc(var(--u) * 390); pointer-events: none; }
-.m5-back { position: absolute; left: calc(var(--u) * 96); right: calc(var(--u) * -40); top: calc(var(--u) * 4); bottom: calc(var(--u) * -190); background: #050505; clip-path: polygon(14% 0, 88% 5%, 100% 100%, 0 100%); animation: m5-right .3s .04s cubic-bezier(.2, 1.2, .4, 1) both; }
-.m5-card { position: absolute; left: calc(var(--u) * 22); width: calc(var(--u) * 254); top: calc(var(--u) * -38); bottom: calc(var(--u) * -12); background: #050505; clip-path: polygon(11% 3%, 55% 1.6%, 100% 0, 98.5% 44%, 94% 98%, 48% 98.6%, 0 100%, 7% 52%); animation: m5-slap .15s cubic-bezier(.3, .8, .4, 1) both; }
+.m5-back { position: absolute; left: calc(var(--u) * 96); right: calc(var(--u) * -40); top: calc(var(--u) * 4); bottom: calc(var(--u) * -190); background: #050505; clip-path: polygon(14% 0, 88% 5%, 100% 100%, 0 100%); animation: m5-right .3s .04s cubic-bezier(.2, 1.2, .4, 1) backwards; }
+.m5-card { position: absolute; left: calc(var(--u) * 22); width: calc(var(--u) * 254); top: calc(var(--u) * -38); bottom: calc(var(--u) * -12); background: #050505; clip-path: polygon(11% 3%, 55% 1.6%, 100% 0, 98.5% 44%, 94% 98%, 48% 98.6%, 0 100%, 7% 52%); animation: m5-slap .15s cubic-bezier(.3, .8, .4, 1) backwards; }
 .m5-card i { position: absolute; inset: calc(var(--u) * 5); background: radial-gradient(circle at 66% 60%, transparent 0 calc(var(--u) * 26), #e3e1de calc(var(--u) * 26.5) calc(var(--u) * 48), transparent calc(var(--u) * 48.5) calc(var(--u) * 74), #e3e1de calc(var(--u) * 74.5) calc(var(--u) * 100), transparent calc(var(--u) * 100.5) calc(var(--u) * 130), #ebe9e6 calc(var(--u) * 130.5) calc(var(--u) * 160), transparent calc(var(--u) * 160.5)), #fff; clip-path: polygon(11% 3%, 55% 1.6%, 100% 0, 98.5% 44%, 94% 98%, 48% 98.6%, 0 100%, 7% 52%); }
-.m5-knife { position: absolute; left: calc(var(--u) * -40); top: calc(var(--u) * -54); bottom: calc(var(--u) * -6); width: calc(var(--u) * 168); transform: rotate(-2deg); transform-origin: 50% 98.6%; animation: m5-stab .13s .29s cubic-bezier(.6, 0, 1, .8) both; }
+.m5-knife { position: absolute; left: calc(var(--u) * -40); top: calc(var(--u) * -54); bottom: calc(var(--u) * -6); width: calc(var(--u) * 168); transform: rotate(-2deg); transform-origin: 50% 98.6%; animation: m5-stab .13s .29s cubic-bezier(.6, 0, 1, .8) backwards; }
 .m5-knife span { position: absolute; inset: 0; transform-origin: 50% 98.6%; animation: m5-twang .34s var(--d, 0s) linear both; }
 .m5-knife svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .m5-knife .m5-pic { position: absolute; left: 24%; bottom: 0; width: 76%; height: 100%; object-position: 50% 100%; }
-.m5-crack { position: absolute; left: calc(var(--u) * -12); bottom: calc(var(--u) * -52); width: calc(var(--u) * 112); height: calc(var(--u) * 112); animation: m5-crack .12s .42s cubic-bezier(.2, 1.4, .4, 1) both; }
-.m5-sash { position: absolute; left: 0; top: calc(var(--u) * -104); width: calc(var(--u) * 390); height: calc(var(--u) * 420); transform-origin: 7% 20%; animation: m5-sash .34s .4s cubic-bezier(.2, 1.2, .4, 1) both, m5-sway 5.2s .8s ease-in-out infinite alternate; }
+.m5-crack { position: absolute; left: calc(var(--u) * -12); bottom: calc(var(--u) * -52); width: calc(var(--u) * 112); height: calc(var(--u) * 112); animation: m5-crack .12s .42s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.m5-sash { position: absolute; left: 0; top: calc(var(--u) * -104); width: calc(var(--u) * 390); height: calc(var(--u) * 420); transform-origin: 7% 20%; animation: m5-sash .34s .4s cubic-bezier(.2, 1.2, .4, 1) backwards; }
 .m5-sash path { fill: var(--m5-eye, #e60000); stroke: #050505; stroke-width: 6; stroke-linejoin: round; }
-.m5-sash .m5-sash-b { fill: var(--m5-sash, #a10008); transform-origin: 330px 90px; animation: m5-sway2 3.4s .8s ease-in-out infinite alternate; }
+.m5-sash .m5-sash-b { fill: var(--m5-sash, #a10008); transform-origin: 330px 90px; }
 /* 刀刚扎稳时亮一下，之后隔很久才再亮一次 */
 .m5-knife .hd-glint { opacity: 1; animation: m5-glint 7s .56s linear infinite both; }
 
 .m5-head { position: relative; z-index: 3; display: flex; justify-content: space-between; align-items: flex-start; flex-direction: row-reverse; padding: 0 calc(var(--u) * 10); min-height: calc(var(--u) * 92); }
 .m5-tapes { position: relative; display: block; width: calc(var(--u) * 170); height: calc(var(--u) * 100); }
-.m5-tape { position: absolute; padding: calc(var(--u) * 4) calc(var(--u) * 11); background: #050505; box-shadow: 0 0 0 2.5px #fff, 0 0 0 5px #050505; animation: m5-tape .24s cubic-bezier(.2, 1.5, .4, 1) both; }
+.m5-tape { position: absolute; padding: calc(var(--u) * 4) calc(var(--u) * 11); background: #050505; box-shadow: 0 0 0 2.5px #fff, 0 0 0 5px #050505; animation: m5-tape .24s cubic-bezier(.2, 1.5, .4, 1) backwards; }
 .m5-tape .rsm { font-size: calc(var(--u) * 21); --rsm-back: transparent; }
 .m5-tape1 { right: calc(var(--u) * 2); top: calc(var(--u) * 10); --r: -7deg; transform: rotate(-7deg); animation-delay: .12s; }
 .m5-tape2 { right: calc(var(--u) * 74); top: calc(var(--u) * 52); --r: -4deg; transform: rotate(-4deg); background: #fff; box-shadow: 0 0 0 2.5px #050505; animation-delay: .17s; }
 .m5-tape2 .rsm { --rsm-fg: #050505; }
 .m5-tape3 { right: calc(var(--u) * 4); top: calc(var(--u) * 54); --r: 6deg; transform: rotate(6deg); padding: 0 calc(var(--u) * 10); background: #fff; box-shadow: 0 0 0 3px #050505; animation-delay: .22s; }
 .m5-tape3 .rsm { --rsm-fg: #050505; font-size: calc(var(--u) * 38); }
-.m5-me { position: relative; z-index: 1; display: flex; align-items: center; gap: calc(var(--u) * 10); min-height: 48px; padding: 0; background: none; border: 0; color: #fff; text-align: left; transform: rotate(-2.5deg); animation: m5-left .3s .1s cubic-bezier(.2, 1.3, .4, 1) both; --r: -2.5deg; }
+.m5-me { position: relative; z-index: 1; display: flex; align-items: center; gap: calc(var(--u) * 10); min-height: 48px; padding: 0; background: none; border: 0; color: #fff; text-align: left; transform: rotate(-2.5deg); animation: m5-left .3s .1s cubic-bezier(.2, 1.3, .4, 1) backwards; --r: -2.5deg; }
 .m5-face { display: grid; place-items: center; width: calc(var(--u) * 56); height: calc(var(--u) * 56); background: #050505; clip-path: polygon(6% 0, 100% 8%, 92% 100%, 0 90%); }
 .m5-face img, .m5-face b { width: 88%; height: 88%; clip-path: polygon(6% 0, 100% 8%, 92% 100%, 0 90%); object-fit: cover; }
 .m5-face b { display: grid; place-items: center; background: #fff; color: #050505; font-size: calc(var(--u) * 30); }
@@ -45,7 +45,7 @@
 .m5-goal i { display: block; height: 100%; background: var(--m5-lit, #ff1020); }
 
 .m5-list { position: relative; z-index: 2; margin-top: auto; padding: calc(var(--u) * 4) 0; touch-action: pan-y; animation: m5-jolt .17s .42s linear; }
-.m5-row { position: relative; display: block; width: 100%; height: calc(var(--u) * 52); padding: 0; background: none; border: 0; transform-origin: 40% 50%; animation: m5-slam .11s calc(.09s + var(--i) * .026s) cubic-bezier(.3, .8, .4, 1) both; transition: height .14s; }
+.m5-row { position: relative; display: block; width: 100%; height: calc(var(--u) * 52); padding: 0; background: none; border: 0; transform-origin: 40% 50%; animation: m5-slam .11s calc(.09s + var(--i) * .026s) cubic-bezier(.3, .8, .4, 1) backwards; transition: height .14s; }
 .m5-in { position: absolute; right: calc(var(--u) * var(--x)); top: 50%; display: block; transform: translateY(-50%) rotate(var(--r)); }
 .m5-word { font-size: calc(var(--u) * var(--s, 39)); }
 .m5-name { display: inline-flex; align-items: center; gap: 6px; position: absolute; left: calc(100% + var(--u) * 7); bottom: calc(var(--u) * 5); white-space: nowrap; padding: 3px 9px; background: #050505; color: #fff; font-size: calc(var(--u) * var(--n, 13.5)); line-height: 1.25; clip-path: polygon(0 10%, 100% 0, 98% 100%, 3% 92%); }
@@ -53,16 +53,16 @@
 .m5-row[data-on] .m5-in { transform: translate(calc(var(--u) * 34), -50%) rotate(-6deg); }
 .m5-row[data-on] .m5-word { --rsm-fg: #dcffd6; animation: m5-pop .2s cubic-bezier(.2, 1.8, .4, 1); }
 .m5-row[data-on] .m5-name { background: #fff; color: #050505; font-size: calc(var(--u) * var(--n, 15)); left: calc(100% - var(--u) * 34); bottom: calc(var(--u) * -20); }
-.m5-fang { position: absolute; z-index: -1; inset: calc(var(--u) * 5) calc(var(--u) * -46) calc(var(--u) * 2) calc(var(--u) * -28); background: var(--m5-lit, #ff1020); clip-path: polygon(0 84%, 20% 12%, 100% 6%, 74% 62%, 30% 100%); animation: m5-fang .2s cubic-bezier(.2, 1.7, .4, 1) both; }
+.m5-fang { position: absolute; z-index: -1; inset: calc(var(--u) * 5) calc(var(--u) * -46) calc(var(--u) * 2) calc(var(--u) * -28); background: var(--m5-lit, #ff1020); clip-path: polygon(0 84%, 20% 12%, 100% 6%, 74% 62%, 30% 100%); animation: m5-fang .2s cubic-bezier(.2, 1.7, .4, 1) backwards; }
 .m5-fang2 { inset: calc(var(--u) * 12) calc(var(--u) * -58) calc(var(--u) * 8) calc(var(--u) * 40); background: #18f0e4; clip-path: polygon(0 40%, 100% 0, 80% 70%, 34% 100%); animation-delay: .04s; }
 
 .m5-foot { position: relative; z-index: 3; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 calc(var(--u) * 14) 0 calc(var(--u) * 12); margin-top: calc(var(--u) * 4); }
-.m5-money { display: grid; justify-items: start; gap: 2px; --r: -7deg; transform: rotate(-7deg); animation: m5-tape .14s .4s cubic-bezier(.3, .8, .4, 1) both; }
+.m5-money { display: grid; justify-items: start; gap: 2px; --r: -7deg; transform: rotate(-7deg); animation: m5-tape .14s .4s cubic-bezier(.3, .8, .4, 1) backwards; }
 .m5-money .rsm { font-size: calc(var(--u) * 28); }
 .m5-money small { padding: 1px 7px; background: #050505; color: #fff; font-size: calc(var(--u) * 11.500); }
 .m5-command { display: grid; justify-items: end; transform: rotate(-5deg); }
-.m5-command .rsm { font-size: calc(var(--u) * 43); animation: m5-slam .13s .34s cubic-bezier(.3, .8, .4, 1) both; }
-.m5-note { max-width: calc(var(--u) * 236); margin-top: calc(var(--u) * 5); padding: 3px 12px 4px; background: #fff; color: #050505; font-size: calc(var(--u) * 15); line-height: 1.3; clip-path: polygon(0 0, 100% 9%, 97% 100%, 2% 90%); animation: m5-tape .16s var(--d, 0s) cubic-bezier(.3, .8, .4, 1) both; }
+.m5-command .rsm { font-size: calc(var(--u) * 43); animation: m5-slam .13s .34s cubic-bezier(.3, .8, .4, 1) backwards; }
+.m5-note { max-width: calc(var(--u) * 236); margin-top: calc(var(--u) * 5); padding: 3px 12px 4px; background: #fff; color: #050505; font-size: calc(var(--u) * 15); line-height: 1.3; clip-path: polygon(0 0, 100% 9%, 97% 100%, 2% 90%); animation: m5-tape .16s var(--d, 0s) cubic-bezier(.3, .8, .4, 1) backwards; }
 
 @keyframes m5-strip { from { transform: translate(60%, -40%); } }
 @keyframes m5-right { from { transform: translateX(70%); } }
@@ -74,8 +74,6 @@
 @keyframes m5-twang { 0%, 100% { transform: none; } 14% { transform: rotate(2.6deg); } 32% { transform: rotate(-2deg); } 52% { transform: rotate(1.2deg); } 74% { transform: rotate(-.6deg); } }
 @keyframes m5-crack { from { transform: scale(0); } }
 @keyframes m5-sash { from { transform: scale(0, .4) rotate(-20deg); } }
-@keyframes m5-sway { from { transform: rotate(0); } to { transform: rotate(1.4deg) skewX(-1.6deg); } }
-@keyframes m5-sway2 { from { transform: rotate(-1deg); } to { transform: rotate(3deg); } }
 @keyframes m5-glint { 0% { transform: none; } 7%, 100% { transform: translateY(790px); } }
 @keyframes m5-left { 0% { transform: translateX(-90px) rotate(var(--r, 0deg)); opacity: 0; } 1% { opacity: 1; } }
 @keyframes m5-tape { 0% { transform: scale(2) rotate(12deg); opacity: 0; } 1% { opacity: 1; } }

@@ -22,13 +22,6 @@
 .cg-day[data-of="day4"] { font: italic 900 30px/1 "Velvet Heavy SC", "Velvet Sans SC", sans-serif; color: #17130a; transform: translateX(-9px); }
 .cg-day[data-of="day5"] { font: 400 34px/1 "Velvet Red Slab", "Velvet Heavy SC", sans-serif; color: #0b0a0b; transform: rotate(-5deg); text-shadow: -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 2px 2px 0 #fff, 0 3px 0 #fff, 0 -3px 0 #fff, 3px 0 0 #fff, -3px 0 0 #fff; }
 .cg-pic[data-pic="p4"] { background: repeating-linear-gradient(118deg, #1a1a1a 0 9px, #ffd900 9px 18px) top / 100% 24% no-repeat, repeating-linear-gradient(118deg, #1a1a1a 0 9px, #ffd900 9px 18px) bottom / 100% 24% no-repeat, #ffd900; color: #1a1a1a; }
-.cg-pic:is([data-pic="aurora"], [data-pic="particles"], [data-pic="wave"], [data-pic="pulse"]) { background: #0a1038; } .cg-pic:is([data-pic="aurora"], [data-pic="particles"], [data-pic="wave"], [data-pic="pulse"])::before { inset: -40%; }
-.cg-pic[data-pic="aurora"]::before { background: radial-gradient(42% 46% at 36% 40%, #2ba7ff, transparent 72%), radial-gradient(38% 42% at 66% 62%, #7b5cff, transparent 72%); }
-.cg-pic[data-pic="particles"]::before { background: radial-gradient(circle, #8fe9ff 0 1.600px, transparent 2.200px) 0 0 / 19px 23px, radial-gradient(circle, #ffffff 0 1px, transparent 1.500px) 8px 11px / 27px 17px; }
-.cg-pic[data-pic="wave"]::before { background: linear-gradient(104deg, #1b57ff 0 22%, #17b8e8 40%, #6a4dff 60%, #1b57ff 82%); }
-.cg-pic[data-pic="pulse"]::before { background: linear-gradient(#49d7ff 1px, transparent 1px) 0 0 / 14px 14px, linear-gradient(90deg, #49d7ff 1px, transparent 1px) 0 0 / 14px 14px; opacity: .55; }
-.cg-pick[aria-pressed="true"] .cg-pic[data-pic="aurora"]::before { animation: cg-drift 3s ease-in-out infinite alternate; } .cg-pick[aria-pressed="true"] .cg-pic[data-pic="particles"]::before { animation: cg-rise 2.400s linear infinite; } .cg-pick[aria-pressed="true"] .cg-pic[data-pic="wave"]::before { animation: cg-drift 2.600s ease-in-out infinite alternate; } .cg-pick[aria-pressed="true"] .cg-pic[data-pic="pulse"]::before { animation: cg-beat 1.600s ease-in-out infinite alternate; }
-@keyframes cg-drift { from { transform: translate3d(-14%, -7%, 0); } to { transform: translate3d(14%, 7%, 0); } }
 @keyframes cg-rise { to { transform: translate3d(0, -23px, 0); } }
 @keyframes cg-beat { from { opacity: .2; } to { opacity: .9; } }
 

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, useRef, useCallback, useMemo, useSyncExternalStore, lazy, Suspense } from 'react';
+import { useEffect, useState, useRef, useCallback, useMemo, useSyncExternalStore, lazy, Suspense } from 'react';
 import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CrossIcon } from '@/components/icons';
@@ -69,7 +69,6 @@ import { usesNewSettingsUi } from '@/utils/settingsUi';
 import { bootStage, bootDone, getBootInfo, ackBootFailures, collectBootDiagnostics } from '@/utils/bootGuard';
 import { splashDue } from '@/utils/splashWhen';
 import { initBgm, unlockBgm } from '@/utils/bgm';
-import { BackgroundAnimation } from '@/components/BackgroundAnimation';
 import { PWAUpdateToast } from '@/components/PWAUpdateToast';
 import { InstallNudge } from '@/components/install/InstallNudge';
 import { AIJobsBanner } from '@/components/AIJobsBanner';
@@ -84,12 +83,11 @@ import { isIosStandalone, isStandaloneWindow } from '@/utils/platform';
 import { warmDisplayFontShards } from '@/utils/fontWarmup';
 import { checkForUpdate } from '@/utils/appUpdate';
 import { tryHandleBack } from '@/utils/useBackHandler';
-import { initBoldnessRuntime, schedulePerfSample, setStraightenMode, useBoldness } from '@/utils/boldness';
+import { initBoldnessRuntime, schedulePerfSample, setStraightenMode } from '@/utils/boldness';
 import { TransitionLayer } from '@/components/transition/HeavyTransition';
 import { MenuPass } from '@/components/transition/MenuPass';
-import { consumePendingCircleReveal, consumeCurtainMidpoint, cutAtMenu, takePageWave } from '@/ui/transitionDirector';
+import { PageArrived, PageSwitcher } from '@/components/transition/PageSwitcher';
 import { P4StageDecor } from '@/ui/p4Kit';
-import { bgAnimStyles } from '@/ui/bgAnim';
 import { awardTitleOf, skillNameOf } from '@/utils/builtinText';
 import { useCopyVersion } from '@/i18n/core';
 
@@ -234,7 +232,7 @@ function App() {
    *
    * 这里原本是一句无选择器的 `useAppStore()`：zustand 于是把**整个 state 对象**
    * 当订阅目标，任何一次 set() 都让 App 重渲染——而 App 是全站的根，它一动，
-   * 侧栏、底导、当前页、背景动画层全部跟着 reconcile。记一笔账、勾一个任务、
+   * 侧栏、底导、当前页全部跟着 reconcile。记一笔账、勾一个任务、
    * 同步落库、逆流衰减……每一下都是一次全树重算。
    *
    * 拆开之后每个订阅各自用 Object.is 比对：动作（initializeApp/setXxx）是建 store
@@ -786,22 +784,10 @@ function App() {
     return () => { cancelled = true; };
   }, [showSplash, isLoading, user]);
 
-  // 背景动画是否开着——口径收在 ui/bgAnim.ts（含 P5 的"默认不开"闸）。
-  // 擦除垫底层也按它决定是否复刻，两边必须同源，否则切页时会一层在画一层不画。
-  // **必须 useMemo**：BackgroundAnimation 是 memo 化的，styles 是数组 prop，
-  // 每次渲染新建一个引用就会把那道 memo 边界原地打穿（v2.6.5 性能整改）。
-  // ⚠️ 必须待在**所有提前 return 之上**——下面 showSplash / isLoading / error
-  //    三处会直接 return，hook 写在它们后面就会出现「渲染次数不同、hook 数量不同」，
-  //    React 直接抛 Rendered more hooks than during the previous render。
   // 首页画出来了 → 这一次启动算完成（看门狗 failures 清零）
   useEffect(() => {
     if (!isLoading && !showSplash) { bootDone(); initBgm(); }
   }, [isLoading, showSplash]);
-
-  const bgAnimStyleList = useMemo(
-    () => bgAnimStyles(settings, user?.theme),
-    [settings.backgroundImage, settings.backgroundAnimation, settings.p5BgAnimOptIn, user?.theme, settings],
-  );
 
   if (showSplash) {
     if (!splashPrefs) return null; // 等待开屏设置加载
@@ -827,7 +813,6 @@ function App() {
     );
   }
 
-  const bgAnimOn = bgAnimStyleList.length > 0;
   // 背景图开着：三个频道的页面壳都要给它让位，擦除垫底层也要把它复刻一份
   const bgImageOn = !!settings.backgroundImage;
   const bgImageLayer = bgImageOn ? (
@@ -849,8 +834,10 @@ function App() {
   const lazyPage = (node: ReactNode, blank = false) => (
     <Suspense fallback={<LazyFallback blank={blank} />}>
       {node}
+      <PageArrived />
     </Suspense>
   );
+  const home = <><Dashboard /><PageArrived /></>;
   const renderPage = (page: string) => {
     switch (page) {
       case 'dashboard':
@@ -858,7 +845,7 @@ function App() {
           <SlotScope slot="home">
             {homeChannel === 'p3' ? lazyPage(<DashboardP3 />, true)
               : homeChannel === 'p5' ? lazyPage(<DashboardP5 />, true)
-                : <Dashboard />}
+                : home}
           </SlotScope>
         );
       // 'todos'/'activities' 是合并前的旧路由 id：散落的 setCurrentPage('todos') 调用点
@@ -890,12 +877,12 @@ function App() {
         return lazyPage(<Ledger />);
       case 'trial':
         // 试炼关掉了（设置 → 玩法）还留在这页 / 被旧入口带过来：回首页
-        return settings.trialEnabled === false ? <Dashboard /> : lazyPage(<Trial />);
+        return settings.trialEnabled === false ? home : lazyPage(<Trial />);
       case 'terminal':
         // F3 终端已并入任务系统（TASKS_MERGE_PRD）：旧跳转一律落回首页
-        return <Dashboard />;
+        return home;
       default:
-        return <Dashboard />;
+        return home;
     }
   };
 
@@ -999,7 +986,7 @@ function App() {
             "采集页面顶部最近 fixed/sticky 元素的 background-color" 作为
             浏览器顶部状态栏 / 底部地址栏的 tint。这里挂一个 1px 高度的
             fixed top-0 元素专门当采样源，背景色跟随 darkMode 和 custom
-            主题色变化。z-index 介于 BackgroundAnimation(0) 和内容(10) 之间，
+            主题色变化。z-index 在内容(10) 之下，
             视觉上几乎不可见，仅供 Safari 取色。 */}
         <div
           aria-hidden
@@ -1034,30 +1021,12 @@ function App() {
           // 舞台底走 --p4-stage（夜间=紫），fallback 到 --ui-bg（白天=黄，黄同时兼任强调色）
           // 红频道：页面自己铺不透明的纯黑舞台（P5RPage），App 根也跟着黑——转场 / 安卓状态栏底下那条一旦露底，
           // 露出来的不再是一块浅灰（第 33 批：切页时顶条先泛白再变黑）。开了背景图时页面让位，图的下面仍然是黑：
-          // 红频道的字直接写在页面上、全是白的，垫浅灰就看不见了。开了背景动画的不动（P5RPage 会盖一层暗幕）
+          // 红频道的字直接写在页面上、全是白的，垫浅灰就看不见了
           style={stage ? { background: stage.color } : uiChannel === 'p4' && !settings.backgroundImage
             ? { background: 'var(--p4-stage, var(--ui-bg, #ffd900))' }
-            : uiChannel === 'p5' && !bgAnimOn ? { background: '#000000' } : undefined}
+            : uiChannel === 'p5' ? { background: '#000000' } : undefined}
         >
-          {/* 背景图片（与擦除垫底层复刻的是同一个节点，见 bgImageLayer） */}
           {bgImageLayer}
-
-          {/* 背景动画（无背景图时，优先于纹理；红频道默认不开，见 ui/bgAnim.ts） */}
-          {bgAnimOn && (
-            // 用独立 will-change 容器包裹，使背景动画层与页面切换（AnimatePresence）
-            // 产生的 stacking context 完全隔离，避免页面转场时背景闪烁
-            // 不写 will-change：这个 wrapper 自身没有 transform 动画，钉一次纯属白占
-            // 一层后备存储；BackgroundAnimation 根上的 translateZ(0) 已经完成提升
-            <div data-bg-anim style={{ isolation: 'isolate', position: 'fixed', inset: 0, zIndex: 0 }}>
-              <BackgroundAnimation
-                styles={bgAnimStyleList}
-                darkMode={settings.darkMode}
-              />
-            </div>
-          )}
-
-          {/* 「装饰纹理」（无背景图无动画时铺的 24px 点阵）已下架 —— 用户口径「没啥用」。
-              它是全屏一张 24px 平铺渐变，四个频道各自的舞台装饰早就把这层盖过去了。 */}
 
           {/* P4 黄舞台背景装饰：巨型橙弧环 + 大花剪影 + 四角星，缓解纯黄大面积平铺 */}
           {uiChannel === 'p4' && !bgImageOn && <P4StageDecor />}
@@ -1097,38 +1066,7 @@ function App() {
                 // 裁切发生在 main 的 padding box（含 px-4），所以 -mx-4 这类"贴到屏缘"的满幅设计不受影响。
                 style={{ overflowX: 'clip', overflowY: 'visible' }}
               >
-                {/* 页面双缓冲切换：水波纹导航=旧页垫底+新页圆形擦除（页对页，无背景闪白）；
-                    普通导航=交叉淡化 */}
-                <PageSwitcher
-                  current={currentPage}
-                  // 与 App 根的舞台底色同源（黄频道走 --ui-bg，其余走 gray-50 / gray-900）
-                  // 背景图开着时黄频道不能再垫不透明黄：擦除瞬间一块黄盖住背景图
-                  // 再消失，就是"蒙版闪烁"（垫底层里已复刻了 bgImageLayer，用中性底即可）
-                  stageBg={
-                    stage ? stage.color : uiChannel === 'p4' && !bgImageOn
-                      ? 'var(--p4-stage, var(--ui-bg, #ffd900))'
-                      : uiChannel === 'p5' && !bgAnimOn ? '#000000'
-                      : settings.darkMode ? '#111827' : '#f9fafb'
-                  }
-                  // 擦除垫底层要把**所有全局背景层**都复刻一份，否则垫层期间它们被盖成
-                  // 纯色、垫层一卸又跳回来——这就是"切页时背景动画闪一下"的全部原因
-                  // （P4StageDecor 早就这么做了，背景动画一直漏在外面）。
-                  stageDecor={
-                    (uiChannel === 'p4' || bgAnimOn || bgImageLayer) ? (
-                      <>
-                        {uiChannel === 'p4' && !bgImageOn && <P4StageDecor />}
-                        {/* 复刻份原样跟着活层跑，**不冻结**。相位靠 BackgroundAnimation 里
-                            的 -sync 负 delay 对齐，两份逐帧同相，垫层卸载无痕。
-                            v2.6.5 曾为省帧预算把它冻住（先摘 animation、后改 paused），
-                            两版都被用户判为"切页闪一下 / 顿一下再跳"，已撤回：
-                            那 420ms 的帧预算不值得拿每次切页都看得见的闪烁去换。 */}
-                        {bgAnimOn && <BackgroundAnimation styles={bgAnimStyleList} darkMode={settings.darkMode} />}
-                        {bgImageLayer}
-                      </>
-                    ) : undefined
-                  }
-                  render={renderPage}
-                />
+                <PageSwitcher current={currentPage} render={renderPage} />
               </main>
 
               {/* 升级 → 成就 → 技能，一次只出一张 */}
@@ -1195,485 +1133,6 @@ function App() {
     </div>
   );
 }
-
-/**
- * 水波纹转场配套（P8.4）：页面双缓冲切换器。
- * 水波纹导航（800ms 内登记过原点）：旧页**原样垫底**，新页以点击点为圆心经扩散
- * 圆形蒙版直接擦出来——页对页擦除，中间不露背景（用户口径：不要白色遮罩）。
- * 普通导航：旧页快速淡出 + 新页自身入场动画（原交叉淡化口径）。
- * 擦除完旧页出栈、clip 撤为 none：clip-path 会给 fixed 子孙创建 containing block
- * （P3RPage 的水面底就是 fixed inset-0），不撤会让页面背景错位。
- * 同实例约束：active→leaving 必须由同一个 PageShell 承载（换组件类型会 remount
- * 页面、on-mount 数据副作用重跑——逆流衰减等不可重放）。
- */
-const PAGE_HOLD_MS = 520;
-/** 换栈前一刻 #root 的真实 scrollTop（PageSwitcher 在 setStack 之前记）：离场页冻结几何用它，不用换栈 commit 里被钳过的那个 */
-let swapScrollTop = 0;
-/** 圆形揭示时长（原生 CSS transition 驱动，见 PageShell 内注释） */
-// 只在没有浪可领时用（见 PageShell 的 start）；浪自己的时长在 transition/pageWave.ts。
-const REVEAL_MS = 540;
-/** 擦除在途时旧页出栈 / 强制淡出的兜底：启动保险丝 500 + 擦除 540 + 收尾 40 + 余量（只兜「擦完的回调永远不来」） */
-const WIPE_PRUNE_FALLBACK_MS = 1150;
-/** 旧路由 id todos/activities 与 actions 同页，归一避免瞬间误 remount */
-const normPageKey = (id: string) => (id === 'todos' || id === 'activities' ? 'actions' : id);
-
-const PageShell = ({ leaving, coveredByWipe, cut, stageBg, stageDecor, onRevealed, children }: {
-  leaving: boolean; coveredByWipe: boolean; cut?: boolean; stageBg: string; stageDecor?: ReactNode; onRevealed?: () => void; children: ReactNode;
-}) => {
-  // D0（reduced-motion / 校直 / 低帧永久降级）：圆形揭示是装饰动效，按降级铁律直出
-  // ——origin 置 null 走普通淡切路径（与 TransitionLayer 拒接波纹演出同一口径，
-  // 否则 D0 用户只剩一个没有波纹陪衬的裸 clip 扩散，观感是"莫名其妙的圆"）
-  const bold = useBoldness();
-  const [origin] = useState(() => (bold ? consumePendingCircleReveal() : null)); // 入场时查询一次（读取不清除，StrictMode 双挂载安全）
-  // 「当场换页」只管进场这一下：过了就把 data-cut 撤掉，别把这一页以后切标签时的淡入淡出也按死
-  const [cutting, setCutting] = useState(!!cut);
-  useEffect(() => {
-    if (!cutting) return;
-    const id = window.setTimeout(() => setCutting(false), 700);
-    return () => clearTimeout(id);
-  }, [cutting]);
-  // 垫底色以 App 根的**实际计算色**为准：夜间频道毯式规则会把根的 dark:bg-gray-900
-  // 翻成频道色（蓝→靛/黄→紫），stageBg 里写死的 #111827 与之差一档——垫层一卸就是
-  // 一次底色跳变，即夜间开背景动画/背景图时的"切页背景闪烁"。量不到再退回 stageBg。
-  const [measuredBg] = useState(() => {
-    if (!origin) return null;
-    const el = document.querySelector('[data-app-stage]');
-    const c = el ? getComputedStyle(el).backgroundColor : '';
-    return c && c !== 'transparent' && c !== 'rgba(0, 0, 0, 0)' ? c : null;
-  });
-  /**
-   * 圆形揭示改三相：pending（新页隐藏，等首帧画完）→ revealing（圆扩散中）→ done。
-   *
-   * 为什么不再挂载即开擦：clip 动画在低端机上切页那一刻会被新页挂载/布局整段饿死，
-   * 等主线程空出来时进度已 ≥1，蒙版从半截跳到消失（用户上报「圆圈扩散到屏幕一半
-   * 就消失」，3:4 低端机稳定复现）。现在先把挂载成本付掉（双 rAF = 首帧已上屏），
-   * 再开 0.46s 的擦除，全程都有帧可画。
-   *
-   * 坐标系：clip-path 画在**本元素**的 border box 里，而点击原点是视口坐标——开擦前
-   * 量一次自身 rect 做换算（main 的 padding 普通机型 16px，iOS 刘海机安全区 ~60px）。
-   *
-   * 驱动改原生 CSS transition、完成判定改定时器（v2.7.1，用户上报「蒙版一闪而过/
-   * 圆心和波纹圆环对不上」的根因）：此前 clip 走 framer 的 animate 插值 +
-   * onAnimationComplete 收尾，但该回调**分不清完成的是哪段动画**——挂载期 pending
-   * 目标那个零时长动画的完成回调若迟到落在 revealing 相内，守卫照样放行，蒙版开擦
-   * 即被掐成 'none'（本机日志实锤：complete 的 def 还是 pending 值、phase 已是
-   * revealing）。CSS transition 起终点写死同一个本地圆心，半径是唯一变化量，圆心
-   * 恒定；时长已知，定时器收尾没有回调歧义。clip 样式全程手写在 el.style 上，
-   * React/framer 不参与（framer 只管这层的 opacity，按属性写入，互不相扰）。
-   */
-  const shellRef = useRef<HTMLDivElement>(null);
-  /** 擦除垫底层：高度在开擦前手写补到视口底，见下方 start() 注释 */
-  const backingRef = useRef<HTMLDivElement>(null);
-  const [phase, setPhase] = useState<'pending' | 'revealing' | 'done'>(origin ? 'pending' : 'done');
-  const phaseRef = useRef(phase);
-  phaseRef.current = phase;
-  const stopWave = useRef<(() => void) | null>(null);
-  const onRevealedRef = useRef(onRevealed);
-  onRevealedRef.current = onRevealed;
-  // 首帧即隐藏：paint 前把 r=0 的 clip 写上（r=0 全裁，位置无关紧要）。不写进 JSX
-  // style——那样每次 re-render 都会把手写的 transition 中间值冲掉
-  useLayoutEffect(() => {
-    if (origin && shellRef.current) shellRef.current.style.clipPath = 'circle(0px at 0px 0px)';
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useEffect(() => {
-    if (!origin) return;
-    let doneTimer = 0;
-    let started = false;
-    const start = () => {
-      const el = shellRef.current;
-      if (started || phaseRef.current !== 'pending' || !el) return;
-      started = true;
-      const rect = el.getBoundingClientRect();
-      // 半径按**视口**几何算（原点到最远屏角 ×1.1 吸收换算与安全区余量），圆画在本元素坐标系
-      const R = Math.ceil(Math.hypot(
-        Math.max(origin.x, window.innerWidth - origin.x),
-        Math.max(origin.y, window.innerHeight - origin.y),
-      ) * 1.1);
-      const lx = Math.round(origin.x - rect.left);
-      const ly = Math.round(origin.y - rect.top);
-      if (import.meta.env.DEV) console.debug('[reveal] origin=', origin, 'rect=', { l: rect.left, t: rect.top }, 'local=', { lx, ly, R });
-      /**
-       * 垫底层补到视口底（v2.7.0.4，用户上报「羁绊页底部截断依旧」的真根因）。
-       *
-       * 垫层的 JSX 几何是 `top:-40 / bottom:0` —— 贴的是**壳的高度**，而壳只有内容
-       * 那么高。空羁绊页（未添加同伴）整页只有 445px，视口 812px：擦除圆扫过
-       * 「邀请第一位同伴」按钮下方那片空白时，圆内没有任何不透明垫底，直接看穿到
-       * 还没出栈的旧页——就是那条横着的割裂线（下半截显示上一个页面），擦完旧页
-       * 淡出才恢复正常。
-       *
-       * 补法：把垫层高度顶到**视口底**（innerHeight 而非 100vh：iOS 上后者含工具条，
-       * 会多出一截）。用 height 而不是改 bottom —— top/height/bottom 同时非 auto 时
-       * bottom 被忽略，React 仍原样管着 style 里的 bottom:0，两条通道不打架。
-       * 过滚零风险：垫层文档坐标下缘 = 恰好 innerHeight（挂载时 scrollTop 已复位 0），
-       * 而舞台本来就是 min-h-screen，滚动区一寸没长。
-       */
-      const backEl = backingRef.current;
-      if (backEl) {
-        backEl.style.height = `${Math.max(
-          Math.ceil(rect.height) + 40,
-          Math.ceil(window.innerHeight - rect.top) + 40,
-        )}px`;
-      }
-      // 正常都有一道浪在等：它一边画自己、一边推着这一页露出来（transition/PageWave.tsx），两条边天然对齐。
-      // 没有（浪已经自己走完了）才退回下面那个素圆
-      const wave = takePageWave()?.run(el, lx, ly);
-      let ms = REVEAL_MS;
-      if (wave) {
-        stopWave.current = wave.stop;
-        ms = wave.ms;
-      } else {
-        el.style.transition = 'none';
-        el.style.clipPath = `circle(0px at ${lx}px ${ly}px)`;
-        // ⚠️ 这里不要加 will-change: clip-path（v2.7.0.2 加过、v2.7.0.3 撤回）：
-        // 它把**整页**强提成一张巨型合成层，恰在挂载最忙的瞬间要求整层重栅格化，
-        // 低端 GPU 来不及就闪未就绪的白 tile——用户复验「闪烁依旧」且形态是闪不是卡，
-        // 该层嫌疑大于收益。不提层时 clip 过渡走主线程重绘：慢帧表现为擦得钝，不闪。
-        void el.offsetWidth; // 强制 reflow 钉住起点，下一条赋值才会被当作 transition 终点
-        el.style.transition = `clip-path ${REVEAL_MS}ms cubic-bezier(0.3, 0, 0.2, 1)`;
-        el.style.clipPath = `circle(${R}px at ${lx}px ${ly}px)`;
-      }
-      setPhase('revealing');
-      doneTimer = window.setTimeout(() => {
-        if (phaseRef.current !== 'revealing') return;
-        setPhase('done');
-        onRevealedRef.current?.();
-      }, ms + 40);
-    };
-    let r2 = 0;
-    const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(start); });
-    // rAF 断供保险丝（后台化/个别 WebView 暂停 rAF）：500ms 内没开擦就强启，
-    // 蒙版宁可少一段扩散，也绝不把新页锁在隐藏态
-    const fuse = window.setTimeout(start, 500);
-    return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); clearTimeout(fuse); clearTimeout(doneTimer); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  // 连点保护：上一张还没擦完就被顶成 leaving 时立刻收掉它的圆蒙版，
-  // 否则它会带着半截圆停在垫底层上，看起来就是"两个界面卡在一起"（用户上报）。
-  useEffect(() => { if (leaving) { stopWave.current?.(); setPhase('done'); } }, [leaving]);
-  // done 的样式收尾（定时器到点 / leaving 截断都汇到这里）：clip 撤干净——
-  // clip-path 会给 fixed 子孙创建 containing block，不撤会让页面背景错位。
-  // layout effect：连点截断的半圆必须在下一次 paint 前消失，不能多挂一帧
-  useLayoutEffect(() => {
-    if (phase !== 'done') return;
-    stopWave.current?.(); // 浪手里还攥着这一层的话先松开，别在撤干净之后又写回去
-    const el = shellRef.current;
-    if (el) { el.style.transition = ''; el.style.clipPath = ''; }
-  }, [phase]);
-  /**
-   * 变 leaving 时是否"原样垫底等着被擦掉"。
-   *
-   * ⚠️ 这里不能自己去问 consumePendingCircleReveal()——**有没有人来擦我，只有
-   * PageSwitcher 知道**：连点时新页可能是被复活的旧实例（origin 是它上次挂载时的，
-   * 不会再擦一次），此时若我还把 opacity 钉在 1 等擦除，就永远等不到，
-   * 两张页面就都不透明地叠在一起（用户上报的"1 秒点 3~4 次出现两个页面"）。
-   * 所以改由外部传 coveredByWipe。
-   */
-  const holdStatic = leaving && coveredByWipe;
-  // 兜底：leaving 超过这个时长仍没被出栈（擦除没来 / prune 被连点冲掉），强制淡出。
-  // 宁可少一次"垫底等擦除"的观感，也不能留一张不透明的旧页压在新页上。
-  // 时长与 PageSwitcher 的出栈兜底同一口径（擦除在途 1150ms）：以前是 260ms，圆还没扩到屏顶旧页就开始淡，
-  // 顶上那条（安卓沉浸式的状态栏底下，离圆心最远）先露出 App 舞台底色、擦到了才变回来——切页时顶条「刷新」一下（第 33 批）
-  const [forceFade, setForceFade] = useState(false);
-  useEffect(() => {
-    if (!leaving) { setForceFade(false); return; }
-    const t = setTimeout(() => setForceFade(true), WIPE_PRUNE_FALLBACK_MS);
-    return () => clearTimeout(t);
-  }, [leaving]);
-  /**
-   * 滚动复位 + 离场冻结（v2.7.0.2，用户上报「转场时上一个页面突然闪现一帧」的根因）。
-   *
-   * 旧做法是 PageSwitcher 里一个按 current 键控的 layout effect 复位 #root 滚动。
-   * 但 current 变化的那次 commit 里**页面栈还没换**（栈更新在普通 effect 里，晚一拍）：
-   * 于是存在整整一帧——旧页仍是场上唯一一页、却已被拽回 scrollTop 0，滚动过的页面
-   * 就闪出一帧自己的顶部。桌面 Chrome 常把两次 commit 合进一次 paint 看不出来，
-   * 安卓主线程慢、两次分开画，这一帧就露了（「安卓端比 chrome 更明显」的来源）。
-   *
-   * 现在两件事都搬进**换栈那次 commit**、由 PageShell 自理，并且靠兄弟间 layout effect
-   * 的树序保证先后（离场页在栈数组前面，先执行）：
-   *   ① 离场页：在滚动被复位**之前**量下 root.scrollTop，把自己钉在 top:-S ——
-   *      absolute 化后展示的正是用户离开瞬间看到的那一屏，而不是页面顶部；
-   *      擦除揭示的底衬内容从此也是对的（此前垫底的一直是旧页顶部）。
-   *   ② 新页（挂载时 leaving=false）：复位 root.scrollTop。
-   * 行动页子 tab 互切（todos⇄activities 同 key 同实例）leaving 不变，effect 不重跑，
-   * 阅读位置照旧不被冲掉——与旧行为一致。复活（reviving，leaving→false）也走 ②。
-   */
-  /**
-   * 离场冻结几何（v2.7.0.3 三稿）：离场瞬间量下壳的视口 rect（top/left/width），
-   * fixed 壳就钉在这个几何上——像素级复刻用户离开时看到的画面。
-   * 此前二稿用 fixed inset-x-0 top-0 + 内层 -frozenTop 位移：inset-x-0 是**视口**全宽，
-   * 而壳原本活在 main 的 px-4 / safe-area padding / wide:ml-60 内容盒里——转场瞬间旧页
-   * 变宽上移、内容重排，观感就是「切换时莫名其妙的缩放」（用户上报）。量 rect 发生在
-   * 滚动复位之前（离场页 layout effect 树序先于新页，见下方注释），量到的正是离开
-   * 瞬间的几何，frozenTop/内层位移机制随之整体退役。
-   */
-  /** 本壳左上角的视口坐标（滚动复位后量）：垫底层里装饰复刻份的锚点校正用，见下 */
-  const [shellPos, setShellPos] = useState<{ x: number; y: number } | null>(null);
-  useLayoutEffect(() => {
-    const root = document.getElementById('root');
-    const el = shellRef.current;
-    if (leaving) {
-      // 冻结几何直接手写到 DOM，**不走 state**（v2.7.0.3 四稿）：此前 setFrozenRect 在
-      // layout effect 里 setState，React 会在 paint 前同步再渲染一整轮——新页（P5 首页
-      // 这类重树）被 double render，framer 的 stagger 入场起步被推后，再叠上圆擦的全页
-      // 重绘，真机上入场块全程停在屏外等主线程（用户截图实锤「内容晚很多才出现」）。
-      // 几何从 main 的 padding box 推导（壳的流内几何 ≡ main 内容盒：PageSwitcher 是
-      // main 唯一子、壳是其首子），零样式还原、单次读取；React 不管理 top/left/width
-      // 这几个键（style prop 从未含有），后续 re-render 不会清掉手写值。
-      const main = document.querySelector('main');
-      if (el) {
-        if (main) {
-          const r = main.getBoundingClientRect();
-          const cs = getComputedStyle(main);
-          const padL = parseFloat(cs.paddingLeft) || 0;
-          // 滚动量用换栈前记下的 swapScrollTop，不用此刻的：本壳在这次 commit 里已经 fixed 出流，
-          // main 里只剩刚挂上的新页（往往比旧页矮），滚动容器会把 scrollTop 钳到新上限（实测
-          // 589 → 152，切到短页直接 → 0），此刻量到的 r.top 已经是钳过的——按它钉的旧页会在
-          // 圆擦中途整页跳回自己的顶部（第 11 轮录屏实锤）。r.top + 当前 scrollTop 是 main 在
-          // 滚动内容里的固定位置，减去用户离开时真正的滚动量，才是离开瞬间看到的那一屏。
-          const scrollNow = root ? root.scrollTop : 0;
-          el.style.top = `${r.top + scrollNow - swapScrollTop + (parseFloat(cs.paddingTop) || 0)}px`;
-          el.style.left = `${r.left + padL}px`;
-          el.style.width = `${main.clientWidth - padL - (parseFloat(cs.paddingRight) || 0)}px`;
-        } else {
-          el.style.top = '0px';
-          el.style.left = '0px';
-          el.style.width = '100vw';
-        }
-      }
-    } else {
-      if (el) {
-        el.style.top = '';
-        el.style.left = '';
-        el.style.width = '';
-      }
-      if (root && root.scrollTop !== 0) root.scrollTop = 0;
-      // 量壳位必须在滚动复位**之后**（同一 effect 保序）：壳的视口位置随滚动走
-      if (origin && shellRef.current) {
-        const r = shellRef.current.getBoundingClientRect();
-        setShellPos({ x: r.left, y: r.top });
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [leaving]);
-  /**
-   * 垫底层驻留淡出（v2.7.0.3，「切页闪烁」的收尾针）。
-   *
-   * 此前 done 的同一次 commit 里三件事同时发生：裁切撤除 + 垫底层卸载 + 旧页出栈。
-   * 页面本体是透明的——垫层一卸，页面底下瞬间从「垫层里的复刻舞台」换成「活舞台」，
-   * 复刻份与活层但凡有一点相位/颜色差（背景动画在低端机上会被卡出相位漂移），
-   * 这一换就是一帧全屏闪变；旧页出栈的重排也恰好挤在同一帧。
-   * 现在垫层在 done 后原样多驻留 200ms（旧页在它的不透明掩护下出栈），再用 240ms
-   * 淡出——换底从一帧硬切变成软融，相位差被摊进渐变里。垫层 pointer-events-none
-   * 且在页面内容之下（zIndex -1），驻留期间不挡任何交互。
-   */
-  const [backingFade, setBackingFade] = useState(false);
-  const [backingGone, setBackingGone] = useState(false);
-  useEffect(() => {
-    if (!origin || backingGone) return;
-    if (leaving) { setBackingGone(true); return; }
-    if (phase !== 'done') return;
-    const t1 = window.setTimeout(() => setBackingFade(true), 200);
-    const t2 = window.setTimeout(() => setBackingGone(true), 480);
-    return () => { clearTimeout(t1); clearTimeout(t2); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, leaving]);
-  const masked = !!origin && !backingGone;
-  return (
-    <motion.div
-      ref={shellRef}
-      /**
-       * 离场壳（v2.7.0.3 传染性过滚修复，二稿）：原先是 absolute + top:-frozenTop 的
-       * **整页高**盒子——绝对定位元素的溢出计入 #root 的 scrollHeight，转场在途的
-       * 520~1150ms 里滚动区被撑到旧页大小：切页后立刻快滑就滚进透明旧页的"空白区"，
-       * 旧页出栈 scrollHeight 骤缩、滚动位置超界 = 弹回卡死，且每次切页都有窗口。
-       * 一稿用 h-screen+overflow-hidden 裁切壳，过滚是治住了，但矩形硬裁把离场页的
-       * 出血装饰切出一圈空白、长页离场画面被切成一屏（用户上报「外圈方形错误裁切/
-       * 羁绊页下半方框」）。二稿改 **fixed**——fixed 脱离滚动布局、天然不计入
-       * scrollHeight（过滚仍治），且完全不需要裁切；但 inset-x-0 是视口全宽，丢了
-       * main 内容盒的 padding，旧页转场瞬间变宽上移（「莫名其妙的缩放」）。
-       * 三稿：fixed + **离场瞬间的冻结几何**（四稿起由 layout effect 直接手写
-       * top/left/width 到 DOM，不走 state，见上方 effect 注释）——壳钉在离开画面的
-       * 原几何上，宽度/位置逐像素不变。
-       * fixed 的包含块劫持在此无虞：本壳无 transform/clip-path（framer 只动 opacity），
-       * 壳内旧页自己的 fixed 装饰仍相对视口，与原 absolute 时代行为一致。
-       */
-      className={leaving ? 'pointer-events-none fixed z-0' : 'relative z-[1]'}
-      aria-hidden={leaving || undefined}
-      // 从菜单当场换过来的：页自己那层淡入也免了（menu-pass.css），剪影扫过去后面就已经是整页
-      data-cut={cutting || undefined}
-      // clip-path 不在这里声明：蒙版全程由上方 effect 手写 el.style（原生 CSS
-      // transition），JSX/framer 只碰 opacity——两条通道井水不犯河水
-      animate={{ opacity: leaving && (!holdStatic || forceFade) ? 0 : 1 }}
-      transition={{ opacity: { duration: 0.18 } }}
-    >
-      {/* 恒存直通层（避免 leaving 切换时子树 remount）：三稿后壳自身已钉在冻结几何上，
-          此层不再承担位移 */}
-      <div>
-      {/* 擦除期给新页垫一层不透明舞台底。页面本体自己是透明的（底色由 App 根铺），
-          不垫底的话圆内是"新页压在旧页上"的重影而不是擦除。
-          垫层在 clip 之内（跟着圆一起长），所以不会出现整屏白幕；四周出血盖住 main
-          的左右内边距与短页下方，避免边缘漏出旧页。
-          stageDecor：把全局背景装饰层原样复刻一份进来。装饰是 fixed inset-0，两份
-          落点完全重合——不复刻的话垫底层会把它盖成纯色，擦除结束垫层一卸，装饰"跳"
-          回来就是用户看到的"背景错误闪烁"。 */}
-      {masked && (
-        <div
-          ref={backingRef}
-          aria-hidden
-          className="pointer-events-none absolute"
-          style={{
-            // bottom 原是 -2000（盖住"比新页高的旧页从底部露出"）——离场壳改为视口高
-            // 裁切壳后旧页永不超底，这 2000px 的向下出血反而成了转场期的过滚源
-            //（absolute 溢出计入 scrollHeight），收敛到 0；左右/顶部出血照旧（顶部与
-            // 横向溢出不产生滚动区，由 main 的 overflow-x:clip 兜横向）。
-            // bottom:0 只是**下限**：短页（如空羁绊页 445px < 812px 视口）会在 start()
-            // 里被手写 height 顶到视口底，否则圆擦扫过内容下方的空白就看穿到旧页
-            //（用户上报的「邀请按钮正下方割裂」）——见 start() 内注释。
-            left: -40, right: -40, top: -40, bottom: 0, zIndex: -1,
-            background: measuredBg ?? stageBg,
-            // 驻留淡出（见上方 backingFade 注释）：done 后 200ms 原样撑住、240ms 融走
-            opacity: backingFade ? 0 : 1,
-            transition: 'opacity 0.24s linear',
-          }}
-        >
-          {/* 复刻装饰的锚点校正（v2.7.0.2g，黄主题残余闪烁的真根因与正解）：
-              复刻份内部是 fixed inset-0，而揭示期间本壳带 clip-path——clip-path 会劫持
-              fixed 后代的包含块：复刻份被错位锚在壳上（右移/下移一个页边距+页头的量），
-              done 撤裁切的瞬间又跳回视口锚——巨弧/花剪影可见地跳一下。装饰本是全页一致
-              的静态层，正解不是遮掩跳变（v2.7.0.2f 曾改成 done 即撤+淡入，用户裁决：
-              「没必要加淡入，它们本来就不该动」），而是让复刻份**始终**与活装饰逐像素
-              重合：套一层带 transform 的包装（任何非 none 的 transform 自身就是 fixed
-              后代的包含块，裁切在与不在都轮不到壳），包装按量得的壳位反偏移、恰好铺满
-              视口——复刻份与活装饰全程重合，垫底层怎么卸怎么淡都不可见。 */}
-          {shellPos && (
-            <div
-              aria-hidden
-              style={{
-                position: 'absolute',
-                left: 40 - shellPos.x,
-                top: 40 - shellPos.y,
-                width: '100vw',
-                height: '100vh',
-                transform: 'translate(0px)',
-              }}
-            >
-              {stageDecor}
-            </div>
-          )}
-        </div>
-      )}
-      {children}
-      </div>
-    </motion.div>
-  );
-};
-
-const PageSwitcher = ({ current, stageBg, stageDecor, render }: {
-  current: string; stageBg: string; stageDecor?: ReactNode; render: (page: string) => ReactNode;
-}) => {
-  /**
-   * 页面栈。**每个 key 至多一条** —— 这是本组件最重要的不变量。
-   *
-   * 之前是"旧条目标 leaving + 直接 push 新条目"，来回快点同两个 tab 时
-   * （1 秒 3~4 下，用户上报）栈会变成 [A, B] → [B, A] → [A, B]…：
-   * React 按 key 复用实例并**交换顺序**，于是刚才那张 leaving 的被原地复活成 active，
-   * 却带着上一次挂载的内部状态（origin/revealing 都是旧的、不会再擦一次），
-   * 而新变 leaving 的那张又在 holdStatic 里等一个永远不来的擦除 —— 两张都不透明，叠住。
-   *
-   * 现在遇到"目标页已在栈里"就**原地复活**它（reviving=true 告诉即将离场的那张：
-   * 别等擦除了，直接淡出），而不是再压一条同 key 的进来。
-   */
-  const [stack, setStack] = useState<Array<{ key: string; id: string; leaving: boolean; reviving: boolean; cut?: boolean }>>(() => [
-    { key: normPageKey(current), id: current, leaving: false, reviving: false },
-  ]);
-  const lastKey = useRef(normPageKey(current));
-  const pruneTimer = useRef<number | null>(null);
-  const prune = useCallback(() => setStack((prev) => (prev.some((p) => p.leaving) ? prev.filter((p) => !p.leaving) : prev)), []);
-  // 切页的滚动复位不在这里做了（v2.7.0.2）：按 current 键控会比换栈早一拍 commit，
-  // 那一帧旧页还是唯一在场的页、却被拽回顶部——正是「转场时上一个页面闪一帧」。
-  // 现在由 PageShell 在换栈 commit 内自理：离场页先量 scrollTop 冻结自身（top:-S），
-  // 新页挂载再复位——见 PageShell 里 frozenTop 的注释。
-  useEffect(() => {
-    const key = normPageKey(current);
-    // 本次 current 变化是否由幕布演出的 midpoint 引发（v2.7.0.2d 事件驱动标记，
-    // 见 transitionDirector.consumeCurtainMidpoint 注释）：是 → **原子换页**，直接
-    // 只留新页、不留 leaving 垫底。旧判据「幕布此刻是否正遮着屏」是定时窗口，
-    // 本 effect 被卡到窗口外就退回旧页 0.18s 淡出——幕布已离场，半透明残影叠在
-    // 新页上，正是「偶尔切页旧页闪一下」。标记不参与竞速：effect 多晚都消费得到。
-    const from = lastKey.current;
-    lastKey.current = key;
-    // 第二种原子换页：进出菜单。两边都是满屏的大字，叠着淡 0.18s 就是一团糊；三作也都是一步换过去的
-    const curtain = consumeCurtainMidpoint();
-    const menuCut = !curtain && bold && from !== key && (from === 'menu' || key === 'menu') && !consumePendingCircleReveal() && cutAtMenu(from === 'menu');
-    const atomicSwap = curtain || menuCut;
-    // 换栈前记下真实滚动量（离场页冻结几何用；换栈 commit 里 scrollTop 会被新页高度钳住，见 PageShell）
-    swapScrollTop = document.getElementById('root')?.scrollTop ?? 0;
-    setStack((prev) => {
-      const top = prev[prev.length - 1];
-      // 同页（含 todos→actions 归一）：仅同步 id，保持实例
-      if (top.key === key) return top.id === current ? prev : [...prev.slice(0, -1), { ...top, id: current }];
-      if (atomicSwap) {
-        // 目标页在栈里则复活其实例（保持内部状态），否则全新；其余全部立即出栈
-        const existing = prev.find((p) => p.key === key);
-        return [existing ? { ...existing, id: current, leaving: false, reviving: true } : { key, id: current, leaving: false, reviving: false, cut: menuCut && from === 'menu' }];
-      }
-      // 目标页仍在栈里（连点回头）：原地复活它，其余全部标 leaving 且不等擦除
-      const existing = prev.find((p) => p.key === key);
-      if (existing) {
-        return [
-          ...prev.filter((p) => p.key !== key).map((p) => ({ ...p, leaving: true, reviving: true })),
-          { ...existing, id: current, leaving: false, reviving: true },
-        ];
-      }
-      // 常规切页：清掉上一轮残留的 leaving，当前顶置为 leaving 垫底、新页压顶
-      return [
-        ...prev.filter((p) => !p.leaving).map((p) => ({ ...p, leaving: true, reviving: false })),
-        { key, id: current, leaving: false, reviving: false },
-      ];
-    });
-    // 兜底出栈（新页没有圆擦除时走这条）；有擦除时由 onRevealed 提前收。
-    // ⚠️ 擦除在途时兜底必须让路（v2.7.0.2e）：擦除正常完成在 ~533ms（onRevealed 收），
-    // 被卡时启动保险丝还能再推最多 500ms——而旧口径 520ms 的兜底会**先到**：旧页在
-    // 圆还没扩满时被提前抽走，圆外区域闪一帧裸舞台底。黄主题的亮黄底 + 满屏字卡
-    // 最放大这一闪（用户上报「小标题等元素闪、黄主题尤甚」的一份）。兜底只须兜
-    //「onRevealed 永远不来」的病态场景，擦除在途时放到 1150ms（500+460+40+余量）之外。
-    if (pruneTimer.current) clearTimeout(pruneTimer.current);
-    const wipeInFlight = bold && !!consumePendingCircleReveal();
-    pruneTimer.current = window.setTimeout(prune, wipeInFlight ? WIPE_PRUNE_FALLBACK_MS : PAGE_HOLD_MS);
-    return () => {
-      if (pruneTimer.current) clearTimeout(pruneTimer.current);
-    };
-  }, [current, prune]);
-  // 本轮切页是否登记过水波纹原点：只在 current 变化时取一次快照，
-  // 不要让每张 shell 各问一遍（各问各的会拿到不同答案，正是叠页的来源之一）。
-  // D0 下 PageShell 不放圆擦除（见其 origin 初始化），这里同口径按"无擦除"走，
-  // 否则旧页会垫底空等一个不会来的擦除（虽有 forceFade 兜底，但要等 1 秒多）
-  const bold = useBoldness();
-  const hasPendingWipe = bold && !!consumePendingCircleReveal();
-  return (
-    <div className="relative">
-      {stack.map((p) => (
-        <PageShell
-          key={p.key}
-          leaving={p.leaving}
-          cut={p.cut}
-          // 只有"新页确实会放圆形擦除"时，离场页才值得原样垫底等着被盖掉。
-          // 复活场景（reviving）不会再擦一次 —— 必须直接淡出，否则两张页面都留在屏上。
-          coveredByWipe={!p.reviving && hasPendingWipe}
-          stageBg={stageBg}
-          stageDecor={stageDecor}
-          // 擦除一到位就把旧页出栈。原先固定等 PAGE_HOLD_MS(520ms)，比擦除(420ms)晚
-          // 100ms——这段时间垫底层已卸、旧页还在，比新页高的部分就从底部露出来一帧
-          //（用户上报的"转完后底部闪一下原来的界面"）。
-          onRevealed={p.leaving ? undefined : prune}
-        >
-          {render(p.id)}
-        </PageShell>
-      ))}
-    </div>
-  );
-};
 
 /**
  * 全局宣告·达成结算屏：渲染在 App 顶层，确保用户在任何页面完成最后一项关联待办时

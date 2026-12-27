@@ -18,7 +18,6 @@ import { motion, useMotionValue } from 'motion/react';
 import { useBoldness } from '@/utils/boldness';
 import { startLowFpsLoop, lerpK } from '@/utils/rafThrottle';
 import { useAppStore } from '@/store';
-import { bgAnimOn } from '@/ui/bgAnim';
 import { useAnyOverlayOpen } from '@/ui/overlayPause';
 
 /**
@@ -53,13 +52,7 @@ export const slantClip = (cut = 7, dir: 'lead' | 'tail' = 'lead') =>
 /** 页面壳：水面底（fixed 铺满视口）+ 内容层。active=false 时退化为透明直通
  *  （给"组件内 p3 分支"的页面用：恒挂同一组件、按频道开关壳，避免内联 Wrapper 每渲染重建导致子树 remount） */
 export const P3RPage = ({ children, className, active = true }: { children: ReactNode; className?: string; active?: boolean }) => {
-  // 开了背景动画就不铺水面底：这层是不透明的 fixed z-0，且比 App 根的动画层后画，
-  // 铺上去就把动画整块盖住了（观感 = 蓝主题下"背景动画开关没反应"）。
-  // 与 App 根同源（ui/bgAnim.ts）：让位与否必须两边一致，否则会出现"一层在画、一层不画"
-  const settings = useAppStore((s) => s.settings);
-  const theme = useAppStore((s) => s.user?.theme);
-  const bgImage = settings.backgroundImage;
-  const yieldStage = !!bgImage || bgAnimOn(settings, theme);
+  const yieldStage = useAppStore((s) => !!s.settings.backgroundImage);
   if (!active) return <>{children}</>;
   return (
     <div className={`relative ${className ?? ''}`}>

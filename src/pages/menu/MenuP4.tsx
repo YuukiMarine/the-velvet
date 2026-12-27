@@ -22,7 +22,7 @@ import './menu-p4.css';
 const ROWS: Array<[x: number, size: number, tone: 'ink' | 'sun']> = [
   [176, 38, 'ink'], [190, 38, 'ink'], [196, 40, 'ink'], [150, 42, 'sun'], [138, 43, 'sun'], [130, 46, 'sun'], [138, 48, 'sun'], [128, 48, 'sun'], [118, 44, 'sun'],
 ];
-const PETALS: Array<[left: number, size: number, sec: number, delay: number]> = [[12, 13, 13, -2], [34, 9, 10, -7], [52, 15, 16, -11], [68, 10, 12, -4], [84, 12, 14, -9], [94, 8, 11, -1]];
+const PETALS: Array<[left: number, top: number, size: number, rot: number]> = [[12, 71, 13, 40], [34, 18, 9, 120], [52, 62, 13, 210], [70, 13, 10, 300], [86, 47, 12, 160], [94, 27, 8, 80]];
 
 export const MenuP4 = ({ entries, selected, profile, gesture, onKey, live, under }: MenuFormProps) => {
   const t = useT(), wordEm = useWordEm('800 100px "Velvet Yellow Display"');
@@ -33,7 +33,7 @@ export const MenuP4 = ({ entries, selected, profile, gesture, onKey, live, under
         <div className="m4-sky"><img src="/assets/terminal/p4-cloud-sky-1200.webp" alt="" decoding="async" /></div>
         <div className="m4-sky m4-sky2"><img src="/assets/terminal/p4-cloud-sky-480.webp" alt="" decoding="async" /></div>
         <i className="m4-beam" />
-        {PETALS.map(([left, size, sec, delay], i) => <i key={i} className="m4-petal" style={{ left: `${left}%`, width: size, height: size * 1.7, animationDuration: `${sec}s`, animationDelay: `${delay}s` }} />)}
+        {PETALS.map(([left, top, size, rot], i) => <i key={i} className="m4-petal" style={{ left: `${left}%`, top: `${top}%`, width: size, height: size * 1.7, transform: `rotate(${rot}deg)` }} />)}
       </div>
 
       <h1 className="sr-only">菜单</h1>

@@ -4,7 +4,8 @@
  * 对着原作来的：整屏是海，左边一条白、上面压着竖排黑字，主体头朝下往深处沉——原作是主角，这里不放人，是一只玻璃蝶；词一个叠一个往下落，
  * 每个的角度、缩进、颜色都不同，离水面越远越暗；选中的那个放大、转起来，黑字被一片白色尖片切过，切到的部分翻红；
  * 左上白签是「钱包」，右上是队员栏，右下一句说明拖一条线到屏幕边。
- * 入场照官方预告片逐帧对的：水柱从上砸开露出海 → 人倒着落下来 → 字从最下面一行往上浮 → 选中的那行最后亮，边上再补一道粉。
+ * 入场照官方预告片逐帧对的：水柱从上砸开露出海（底栏切过来的那道浪就是它，这里不再涨第二遍）→ 人倒着落下来 → 字从最下面一行往上浮
+ * → 选中的那行最后亮，边上再补一道粉。退回菜单也走这一段，总共不到半秒。
  * 9:16 改的：队员栏只留自己、并到右上角；词列从中间挪到右边；蝴蝶沉在竖排大字的下面那块空白里，字、蝶、词列各占各的地方；入口名写在大字右侧。
  */
 import { useState, type CSSProperties } from 'react';
@@ -12,7 +13,6 @@ import { Butterfly } from '@/components/hero/Butterfly';
 import { usePackImage } from '@/themepack/runtime';
 import { useWordEm } from '@/themepack/wordWidth';
 import { Sea } from '@/components/p3r/Sea';
-import { Splash } from '@/components/p3r/Splash';
 import { useT } from '@/i18n/core';
 import { EntryName } from './EntryName';
 import type { MenuFormProps } from './types';
@@ -34,7 +34,6 @@ export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live, under
   return (
     <div className="m3" data-still={live ? undefined : ''} data-wallpaper={under || undefined}>
       <div aria-hidden className="m3-stage"><Sea live={live && !under} /></div>
-      {live && <div aria-hidden className="m3-splash"><Splash /></div>}
       <div aria-hidden className="m3-fig">
         <i className="m3-slab" /><i className="m3-band" />
         <b className="m3-title" style={{ '--em': Math.max(2.42, wordEm(t('menu.title').toUpperCase(), -0.06) - 0.02).toFixed(2) } as CSSProperties}><span>{t('menu.title')}</span><small>01</small></b>

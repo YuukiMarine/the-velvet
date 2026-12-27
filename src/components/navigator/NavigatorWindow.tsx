@@ -264,7 +264,7 @@ export const NavigatorWindow = () => {
 
   const a11yRef = useModalA11y(nav.isOpen, nav.close, { closeOnEscape: true, trapFocus: true });
   useBackHandler(nav.isOpen, nav.close);
-  // 全屏聊天窗开着 → 背景动画暂停（见 ui/overlayPause）
+  // 全屏聊天窗算一层弹层：底下会动的先停（见 ui/overlayPause）
   useOverlayPresence(nav.isOpen);
 
   const [formDraft, setFormDraft] = useState<FormDraft | null>(null);

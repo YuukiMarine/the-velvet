@@ -52,7 +52,7 @@
 .fn-ally[data-at="wait"] { opacity: 0; transform: translate(-50%, 70vh) rotate(-24deg) scale(.7); } .fn-ally[data-at="now"] { z-index: 30; transform: translate(-50%, -50%) translateY(calc(-84 * var(--u))) rotate(-4deg); } .fn-ally[data-at="now"]::before { opacity: .85; }
 .fn-ally[data-at="now"] > * { animation: fn-flip .5s .08s cubic-bezier(.2, .9, .3, 1) backwards; } @keyframes fn-flip { from { transform: rotateY(-90deg) scale(.9); } }
 .fn-back { display: block; aspect-ratio: 100 / 140; } .fn-back > * { width: 100%; height: 100%; }
-[data-ph="awaken"] .fn-ally > * { animation: fn-hop .5s calc(var(--i) * .05s) cubic-bezier(.2, .8, .3, 1) both; } @keyframes fn-hop { 40% { transform: translateY(-16%) scale(1.06); } }
+[data-ph="awaken"] .fn-ally > * { animation: fn-hop .5s calc(var(--i) * .05s) cubic-bezier(.2, .8, .3, 1) backwards; } @keyframes fn-hop { 40% { transform: translateY(-16%) scale(1.06); } }
 [data-hold] :is(.fn-hero > svg, .fn-face, .fn-ally > *) { animation: fn-tremble .12s linear infinite; } @keyframes fn-tremble { 25% { transform: translate(1px, -1px); } 75% { transform: translate(-1px, 1px); } }
 .fn-rush { background: repeating-conic-gradient(from 2deg at 50% 38%, transparent 0 5deg, rgba(255, 255, 255, .3) 5deg 5.7deg, transparent 5.7deg 9deg); -webkit-mask-image: radial-gradient(circle at 50% 38%, transparent 26%, #000 58%); mask-image: radial-gradient(circle at 50% 38%, transparent 26%, #000 58%); animation: fn-rush .24s steps(3) infinite; } @keyframes fn-rush { to { transform: rotate(9deg) scale(1.06); } }
 

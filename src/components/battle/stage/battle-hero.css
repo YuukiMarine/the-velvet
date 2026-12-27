@@ -29,7 +29,7 @@
 /* 黄：站在台边 */
 .bt-set { left: calc(9 * var(--u)); width: calc(126 * var(--u)); transform-origin: 40% 100%; transform: translateY(calc(0px - var(--perch))) scale(.84) rotate(-5deg); }
 .bt-root[data-phase="waiting"][data-view="command"] .bt-set { transform: translateY(-58px) rotate(-5deg); }
-.bt-set > [data-go] { animation: bh4-hop .4s cubic-bezier(.2, .8, .3, 1) both; } .bt-set [data-go] .tv-snow { animation: tv-snow .3s steps(1, end) both; } .bt-set [data-go] .tv-ear { animation: tv-twang .6s linear both; }
+.bt-set > [data-go] { animation: bh4-hop .4s cubic-bezier(.2, .8, .3, 1) backwards; } .bt-set [data-go] .tv-snow { animation: tv-snow .3s steps(1, end) both; } .bt-set [data-go] .tv-ear { animation: tv-twang .6s linear both; }
 @keyframes bh4-hop { 24% { transform: translateY(-26px) rotate(-7deg); } 56% { transform: translateY(0) rotate(3deg) scale(1.05, .94); } }
 [data-form="p4"] .bt-cut .a { fill: #14110a; stroke: #14110a; stroke-width: 12; stroke-linejoin: round; } [data-form="p4"] .bt-cut .b { fill: #fffbd0; stroke: var(--bt-lemon, #fff200); stroke-width: 13; stroke-linejoin: round; paint-order: stroke fill; }
 [data-form="p4"] .bt-cut { animation: bh4-bolt .34s steps(1, end) both; }
@@ -41,7 +41,7 @@
 .bt-knife { --dx: calc(50vw - 63 * var(--u)); --dy: calc(var(--pad) + var(--more) - var(--perch) - 2px + .417 * var(--fw)); --tx: calc(var(--dx) * 1.415 + var(--dy) * .199); --ty: calc(var(--dx) * .199 - var(--dy) * 1.415); left: calc(38 * var(--u)); width: calc(88 * var(--u)); transform-origin: 50% 98.6%; transform: translateY(calc(6px - var(--perch))) rotate(-8deg) scale(.7); }
 .bt-root[data-phase="waiting"][data-view="command"] .bt-knife { transform: translateY(-64px) rotate(-9deg); } .bt-root[data-all][data-phase="waiting"][data-view="command"] .bt-knife { transform: translateY(-64px) rotate(-9deg) scale(.88); }
 .bt-knife > span { transform-origin: 50% 98.6%; animation: bh5-land .42s cubic-bezier(.5, 0, .9, .6) backwards; }
-.bt-knife > [data-go] { animation: bh5-throw .86s linear both; }
+.bt-knife > [data-go] { animation: bh5-throw .86s linear backwards; }
 .bt-crack { position: absolute; left: 50%; bottom: 0; width: calc(96 * var(--u)); height: calc(96 * var(--u)); margin: 0 0 calc(-46 * var(--u)) calc(-48 * var(--u)); transform: rotate(9deg) scaleY(.42); }
 @keyframes bh5-land { 0% { transform: translateY(-160%); } 40% { transform: none; } 52% { transform: rotate(3deg); } 66% { transform: rotate(-2.200deg); } 82% { transform: rotate(1deg); } }
 /* 甩出去 → 扎中 → 从头顶落回来 */

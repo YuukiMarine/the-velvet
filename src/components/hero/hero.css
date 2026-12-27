@@ -19,7 +19,7 @@
 .m4-tv .tv-ear { animation: tv-twang .5s linear both; } .m4-tv .tv-ear:nth-of-type(2) { animation-duration: .62s; }
 .m4-tv .tv-snow { animation: tv-snow .16s steps(1, end) both; }
 .m4-tv .tv-glint { opacity: .9; animation: tv-glint .5s .1s cubic-bezier(.4, 0, .3, 1) both; }
-.m4-tv[data-first] .tv-specs { animation: tv-wear .26s .3s cubic-bezier(.3, 1.5, .4, 1) both; }
+.m4-tv[data-first] .tv-specs { animation: tv-wear .26s .3s cubic-bezier(.3, 1.5, .4, 1) backwards; }
 .m4-tv[data-first] .tv-glint { animation-delay: .54s; }
 @keyframes tv-twang { 0%, 100% { transform: rotate(var(--a, 0deg)); } 12% { transform: rotate(calc(var(--a, 0deg) + 13deg)); } 30% { transform: rotate(calc(var(--a, 0deg) - 9deg)); } 50% { transform: rotate(calc(var(--a, 0deg) + 5deg)); } 72% { transform: rotate(calc(var(--a, 0deg) - 3deg)); } }
 @keyframes tv-snow { 0% { opacity: .9; } 34% { opacity: .3; } 67% { opacity: .7; } 100% { opacity: 0; } }

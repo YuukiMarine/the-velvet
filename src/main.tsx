@@ -133,7 +133,7 @@ class ErrorBoundary extends React.Component<
 
 // ── 路径分叉：/reset-password 走独立的轻量页面，不加载主 App ────────────────
 // 从 PB 邮件点进来的场景：token 在 ?token= 中，前端调用 pb 的 confirmPasswordReset。
-// 独立路径可以跳过 initializeApp / IndexedDB / 背景动画等一整套主 App 初始化，
+// 独立路径可以跳过 initializeApp / IndexedDB 等一整套主 App 初始化，
 // 避免"邮箱点进来 → 先触发一次完整登录态加载 → 再渲染重置表单"的连锁副作用。
 const rootEl = document.getElementById('root')!;
 const isResetPasswordPath = typeof window !== 'undefined'

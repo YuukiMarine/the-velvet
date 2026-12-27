@@ -18,7 +18,7 @@ import type { SettingsSectionId } from './nav';
 // @copy
 export const SECTIONS: Array<SectionMeta & { id: SettingsSectionId }> = [
   { id: 'appearance', title: '外观与声音', glyph: 'palette', desc: '主题色、夜间、音效与音乐' },
-  { id: 'display', title: '显示与动效', glyph: 'display', desc: '底部栏、背景动画、开屏、天气与背景图' },
+  { id: 'display', title: '显示与动效', glyph: 'display', desc: '底部栏、开屏、天气与背景图' },
   { id: 'ai', title: 'AI 服务', glyph: 'key', desc: '连接、服务商、模型分档' },
   { id: 'summary', title: 'AI 总结', glyph: 'spark', desc: '沟通风格、预设、自动撰写' },
   { id: 'assistant', title: '助手', glyph: 'mask', desc: '人格、记忆、主动与实验' },
@@ -48,7 +48,6 @@ export const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string;
   { sectionId: 'display', rowId: 'install', label: '添加到桌面', keys: '桌面 主屏幕 主屏 安装 装 图标 全屏 pwa app 程序坞 浏览器 safari', when: inBrowserTab },
   { sectionId: 'display', rowId: 'sidebarLayout', label: '左侧栏布局', keys: 'iPad 平板 侧栏 布局' },
   { sectionId: 'display', rowId: 'bottomNav', label: '底部栏', keys: '底部栏 底栏 导航 自定义 入口 行动 任务 记录 羁绊 菜单 记账 统计 成就 占卜 战场 tab' },
-  { sectionId: 'display', rowId: 'backgroundAnimation', label: '背景动画', keys: '极光 粒子 渐变波 脉冲 动画' },
   { sectionId: 'display', rowId: 'splashWhen', label: '开屏什么时候放', keys: '开屏 启动 入场 动画 关闭 关掉 跳过 不放 每天 第一次 直接进入 splash' },
   { sectionId: 'display', rowId: 'splashStyle', label: '开场动画', keys: '开屏 启动 过场 splash', when: splashOn },
   { sectionId: 'display', rowId: 'splashDay', label: '日期动画', keys: '开屏 启动 日期 日历 月相 每天 splash', when: splashOn },
@@ -124,7 +123,6 @@ export const useSummaries = (): Record<SettingsSectionId, { text: string; status
     const theme = packName ?? THEME_LABEL[user?.theme ?? 'blue'] ?? '蓝';
     const sound = settings.soundMuted ? '静音' : `音效 ${settings.soundVolume ?? 80}%`;
     const night = skinChannel(user?.theme) === 'p5' ? '' : ` · 夜间${settings.darkMode ? '开' : '关'}`;
-    const anim = (settings.backgroundAnimation ?? []).length;
     const providerKey = settings.summaryApiProvider ?? 'deepseek';
     const provider = providerKey === 'custom' ? (settings.customProviderName?.trim() || '自定义') : (PROVIDER_LABEL[providerKey] ?? providerKey);
     const hasKey = !!settings.summaryApiKey?.trim();
@@ -135,7 +133,7 @@ export const useSummaries = (): Record<SettingsSectionId, { text: string; status
     const keywordTotal = settings.keywordRules.reduce((n, r) => n + r.keywords.length, 0);
     return {
       appearance: { text: `${theme}${night} · ${sound}${settings.bgmEnabled ? ' · BGM 开' : ''}` },
-      display: { text: `背景动画 ${settings.backgroundImage ? '背景图' : anim ? `开 ${anim}` : '关'} · 开屏 ${settings.splashWhen === 'never' ? '关' : SPLASH_LABEL[settings.splashStyle ?? 'velvet'] ?? '靛蓝色房间'}` },
+      display: { text: `背景图${settings.backgroundImage ? '开' : '关'} · 开屏 ${settings.splashWhen === 'never' ? '关' : SPLASH_LABEL[settings.splashStyle ?? 'velvet'] ?? '靛蓝色房间'}` },
       ai: { text: hasKey ? `${provider} · 已配置${settings.summaryModel ? ` · ${settings.summaryModel}` : ''}` : `${provider} · 还没填 Key`, status: hasKey ? 'ok' : 'off' },
       summary: { text: `${summaryVoiceName(settings, presetName)} · 自动撰写${settings.summaryAutoWrite === false ? '关' : '开'}` },
       assistant: { text: `${presetName} · ${settings.navigatorMemoryIsolated ? '记忆按人格' : '记忆共享'} · 主动找你${settings.navigatorPushEnabled !== false ? '开' : '关'}` },

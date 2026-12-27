@@ -28,7 +28,7 @@ export const FlipCardView = ({ open, onClose, label, resetKey, front, back, hint
   const drag = useMotionValue(0);
   // 阻尼：拖动时牌面跟手转，松手回弹到 0 或翻过去
   const dragSpring = useSpring(drag, { stiffness: 260, damping: 22, mass: 0.9 });
-  // 算一层弹层：背景动画暂停；组织的庆祝卡等它关了再弹（不然两层叠在一起）。焦点、ESC、返回键也归它
+  // 算一层弹层：组织的庆祝卡等它关了再弹（不然两层叠在一起）。焦点、ESC、返回键也归它
   const { ref } = useDialogBase(open, onClose);
   useEffect(() => { if (open) { setFlipped(false); drag.set(0); } }, [open, resetKey, drag]);
 
