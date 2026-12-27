@@ -53,14 +53,15 @@ export const slantClip = (cut = 7, dir: 'lead' | 'tail' = 'lead') =>
 /** 页面壳：深海底（fixed 铺满视口）+ 内容层。active=false 时退化为透明直通
  *  （给"组件内 p3 分支"的页面用：恒挂同一组件、按频道开关壳，避免内联 Wrapper 每渲染重建导致子树 remount） */
 export const P3RPage = ({ children, className = '', active = true }: { children: ReactNode; className?: string; active?: boolean }) => {
-  const yieldStage = useAppStore((s) => !!s.settings.backgroundImage), classic = useClassic();
+  // 用户自己放了背景图：底让给图，只在上面罩一层海水。图越实罩得越厚，不然亮图上的白字就看不见了
+  const picture = useAppStore((s) => (s.settings.backgroundImage ? s.settings.backgroundOpacity ?? 0.3 : null)), classic = useClassic();
   if (!active) return <>{children}</>;
   // 从水面往下沉：上面透光、越往下越深，斜着两道光（原作主菜单的底）。一层画完，不叠图片（sea.css 的 .sea-bed）。
   // 页面和弹窗用同一套深色语境（ui/forms.css 的 .p3-sea）：字、面板、控件的颜色整组跟着换，不用一处处改。
   // 朴素界面还是上一版那片浅水面，不进这套语境
   return (
     <div className={`relative ${classic ? '' : 'p3-sea dark'} ${className}`} data-form={classic ? undefined : 'p3'}>
-      {!yieldStage && <div aria-hidden className={`${classic ? 'shallow-bed' : 'sea-bed'} fixed inset-0 z-0`} />}
+      {(picture === null || !classic) && <div aria-hidden className={`${classic ? 'shallow-bed' : 'sea-bed'} fixed inset-0 z-0`} style={picture === null ? undefined : { opacity: 0.2 + 0.55 * picture }} />}
       <div className="relative z-10">{children}</div>
     </div>
   );
