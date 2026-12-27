@@ -9,6 +9,7 @@
  * 只写 transform，不写 CSS 变量：变量会让底下几百个节点跟着重算样式。
  */
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { pageScroller } from '@/ui/pageScroll';
 
 /** 行在屏幕高度的几成处 → 斜几度（顶上 +1.2，底下 -2.8） */
 const fanAt = (y: number) => Math.max(-3, Math.min(1.6, 1.2 - (y - 0.22) * 5.7));
@@ -16,7 +17,7 @@ const fanAt = (y: number) => Math.max(-3, Math.min(1.6, 1.2 - (y - 0.22) * 5.7))
 export const useRail = (deg: number, fan = false): RefObject<HTMLDivElement> => {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const el = ref.current, page = document.getElementById('root');
+    const el = ref.current, page = pageScroller(el);
     if (!el) return;
     const rows = () => Array.from(el.getElementsByClassName('rw-in')) as HTMLElement[];
     if (!deg || !page) { el.style.transform = ''; rows().forEach((x) => { x.style.transform = ''; }); return; }

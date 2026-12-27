@@ -12,15 +12,16 @@
 .m5-card { position: absolute; left: calc(var(--u) * 22); width: calc(var(--u) * 254); top: calc(var(--u) * -38); bottom: calc(var(--u) * -12); background: #050505; clip-path: polygon(11% 3%, 55% 1.6%, 100% 0, 98.5% 44%, 94% 98%, 48% 98.6%, 0 100%, 7% 52%); animation: m5-slap .15s cubic-bezier(.3, .8, .4, 1) backwards; }
 .m5-card i { position: absolute; inset: calc(var(--u) * 5); background: radial-gradient(circle at 66% 60%, transparent 0 calc(var(--u) * 26), #e3e1de calc(var(--u) * 26.5) calc(var(--u) * 48), transparent calc(var(--u) * 48.5) calc(var(--u) * 74), #e3e1de calc(var(--u) * 74.5) calc(var(--u) * 100), transparent calc(var(--u) * 100.5) calc(var(--u) * 130), #ebe9e6 calc(var(--u) * 130.5) calc(var(--u) * 160), transparent calc(var(--u) * 160.5)), #fff; clip-path: polygon(11% 3%, 55% 1.6%, 100% 0, 98.5% 44%, 94% 98%, 48% 98.6%, 0 100%, 7% 52%); }
 .m5-knife { position: absolute; left: calc(var(--u) * -40); top: calc(var(--u) * -54); bottom: calc(var(--u) * -6); width: calc(var(--u) * 168); transform: rotate(-2deg); transform-origin: 50% 98.6%; animation: m5-stab .13s .29s cubic-bezier(.6, 0, 1, .8) backwards; }
-.m5-knife span { position: absolute; inset: 0; transform-origin: 50% 98.6%; animation: m5-twang .34s var(--d, 0s) linear both; }
-.m5-knife svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.m5-knife span { position: absolute; inset: 0; transform-origin: 50% 98.6%; animation: m5-twang .34s var(--d, 0s) linear backwards; }
+:is(.m5-knife, .m5-shine) svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .m5-knife .m5-pic { position: absolute; left: 24%; bottom: 0; width: 76%; height: 100%; object-position: 50% 100%; }
 .m5-crack { position: absolute; left: calc(var(--u) * -12); bottom: calc(var(--u) * -52); width: calc(var(--u) * 112); height: calc(var(--u) * 112); animation: m5-crack .12s .42s cubic-bezier(.2, 1.4, .4, 1) backwards; }
 .m5-sash { position: absolute; left: 0; top: calc(var(--u) * -104); width: calc(var(--u) * 390); height: calc(var(--u) * 420); transform-origin: 7% 20%; animation: m5-sash .34s .4s cubic-bezier(.2, 1.2, .4, 1) backwards; }
 .m5-sash path { fill: var(--m5-eye, #e60000); stroke: #050505; stroke-width: 6; stroke-linejoin: round; }
 .m5-sash .m5-sash-b { fill: var(--m5-sash, #a10008); transform-origin: 330px 90px; }
-/* 刀刚扎稳时亮一下，之后隔很久才再亮一次 */
-.m5-knife .hd-glint { opacity: 1; animation: m5-glint 7s .56s linear infinite both; }
+/* 刀刚扎稳时亮一下，之后隔很久才再亮一次。这道光摆在词列最上面，位置和刀一样：夹在刀和词中间的话，它一直在动，词列就得另起一整层 */
+.m5-shine { position: absolute; z-index: 5; left: calc(var(--u) * -40); top: calc(var(--u) * -54); bottom: calc(var(--u) * -6); width: calc(var(--u) * 168); transform: rotate(-2deg); transform-origin: 50% 98.6%; pointer-events: none; }
+.m5-shine .hd-glint { opacity: 1; animation: m5-glint 7s .56s linear infinite backwards; }
 
 .m5-head { position: relative; z-index: 3; display: flex; justify-content: space-between; align-items: flex-start; flex-direction: row-reverse; padding: 0 calc(var(--u) * 10); min-height: calc(var(--u) * 92); }
 .m5-tapes { position: relative; display: block; width: calc(var(--u) * 170); height: calc(var(--u) * 100); }

@@ -56,7 +56,7 @@ const P3 = (p: SkillHeadProps) => (
         <p className="aw3-lv"><span><i>{t('skill.lv')}</i><Digits n={p.level} /></span>{p.next == null ? <span><b>{t('skill.top')}</b></span> : <span><i>NEXT</i><b>{p.next}</b></span>}</p>
       </div>
       <Tabs {...p} size={21} />
-      {p.ready ? <p aria-hidden className="aw3-word" style={{ fontSize: narrow(fitPx(t('skill.shout'), 372, 66, 0.62)) }}>{t('skill.shout')}</p>
+      {p.ready ? <p aria-hidden className="aw3-word" style={{ fontSize: narrow(fitPx(t('skill.shout'), 350, 60, 0.62)) }}>{t('skill.shout')}</p>
         : <p className="sk3-mult"><i aria-hidden style={{ '--p': (p.mult - 1) / 2 } as CSSProperties} /><span>{multText(p)}</span></p>}
     </div>
   </div>

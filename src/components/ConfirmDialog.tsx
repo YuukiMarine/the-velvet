@@ -16,6 +16,7 @@ import { zClass } from '@/utils/zIndex';
 import type { MarkName } from '@/ui/Mark';
 import { ChannelScope } from '@/ui/useUiChannel';
 import { useDialogBase, useDialogSkin } from '@/ui/dialog/base';
+import { usePageDialog } from '@/ui/pageLive';
 import type { DialogOption } from '@/ui/dialog/choice';
 import { ConfirmP3, ConfirmP4, ConfirmP5, ConfirmPlain } from '@/ui/dialog/confirmViews';
 
@@ -51,9 +52,9 @@ const VIEW = { p3: ConfirmP3, p4: ConfirmP4, p5: ConfirmP5, neutral: ConfirmPlai
 const KIND: Record<NonNullable<ConfirmAction['tone']>, DialogOption['kind']> = { default: 'plain', cancel: 'cancel', primary: 'primary', danger: 'danger' };
 
 export const ConfirmDialog = ({
-  isOpen, title = '确认操作', description, children, icon, tone = 'default', confirmText = '确认', cancelText = '取消', onConfirm, onCancel, actions, busy = false, forceDark = false,
+  isOpen: wanted, title = '确认操作', description, children, icon, tone = 'default', confirmText = '确认', cancelText = '取消', onConfirm, onCancel, actions, busy = false, forceDark = false,
 }: ConfirmDialogProps) => {
-  const titleId = useId(), descId = useId();
+  const titleId = useId(), descId = useId(), isOpen = usePageDialog(wanted);
   const { ref, kb } = useDialogBase(isOpen, onCancel, busy);
   const skin = useDialogSkin(forceDark), View = VIEW[skin];
   const options: DialogOption[] = actions

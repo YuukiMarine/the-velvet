@@ -14,7 +14,7 @@ import { goalLineText, goalPercent } from '@/utils/profilePresence';
 import type { ProfileGoalSnapshot, ProfileStatus } from '@/types';
 import { copyText } from '@/i18n/core';
 import { copyFill } from '@/i18n/source';
-
+import { usePageLive } from '@/ui/pageLive';
 export interface PresenceColors {
   ink: string;
   sub: string;
@@ -36,15 +36,15 @@ export function useStatusSwap(status?: ProfileStatus | null): StatusSwap {
   const preset = liveStatus(status);
   const id = preset?.id;
   const [showStatus, setShowStatus] = useState(true);
-  const [kick, setKick] = useState(0);
+  const [kick, setKick] = useState(0), live = usePageLive();
   // 换了状态（或换了人）：先显示状态
   useEffect(() => { setShowStatus(true); }, [id]);
   // 每一面停 3 秒；点过就从点的那一刻重新数
   useEffect(() => {
-    if (!id) return;
+    if (!id || !live) return;
     const t = setTimeout(() => setShowStatus(v => !v), SWAP_MS);
     return () => clearTimeout(t);
-  }, [id, showStatus, kick]);
+  }, [id, showStatus, kick, live]);
   const toggle = useCallback((e?: { stopPropagation?: () => void }) => {
     e?.stopPropagation?.();
     if (!id) return;

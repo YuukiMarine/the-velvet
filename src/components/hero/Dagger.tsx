@@ -46,6 +46,12 @@ export const Dagger = ({ halo = 13, ...rest }: { /** 外面那圈白边有多宽
   );
 };
 
+/** 刀身上扫过去的那道光，单独一张、和 Dagger 一样大：给要让它一直闪、又不想把刀后面的东西顶成另一层的地方用 */
+export const DaggerShine = () => {
+  const blade = `dh${useId().replace(/[^a-z0-9]/gi, '')}`;
+  return <svg aria-hidden viewBox="0 0 300 1000" fill="none"><clipPath id={blade}><path d={BLADE} /></clipPath><g clipPath={`url(#${blade})`}><path className="hd-glint" d="M60 300h180v44L60 414Z" fill="var(--hd-lit, #fff)" opacity="0" /></g></svg>;
+};
+
 const wob = (i: number, k: number) => Math.abs((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1);
 /** 扎进去的地方炸开的一圈裂口：长短粗细由序号定，每次一个样。中心在 (0, 0)，半径约 100 */
 const RAYS = Array.from({ length: 13 }, (_, i) => {

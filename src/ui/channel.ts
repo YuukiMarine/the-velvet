@@ -79,7 +79,7 @@ export const syncDarkClass = (darkMode: boolean): void => {
  */
 let noted = '';
 const noteSkin = (): void => {
-  const d = document.documentElement, v = JSON.stringify({ t: d.getAttribute('data-theme') ?? '', c: d.getAttribute('data-ui-channel') ?? '', d: d.classList.contains('dark'), k: d.hasAttribute('data-classic') });
+  const d = document.documentElement, v = JSON.stringify({ t: d.getAttribute('data-theme') ?? '', c: d.getAttribute('data-ui-channel') ?? '', d: d.classList.contains('dark'), k: d.getAttribute('data-classic') != null });
   if (v === noted) return;
   noted = v;
   try { localStorage.setItem('velvet:skin.v1', v); } catch { /* 存不下就还是老样子 */ }

@@ -26,6 +26,7 @@ import { afterLogin } from '@/components/sync/run';
 import { useAppStore } from '@/store';
 import { useCloudStore } from '@/store/cloud';
 import { useUiChannel } from '@/ui/useUiChannel';
+import { pageScroller } from '@/ui/pageScroll';
 
 export const Account = () => {
   const channel = useUiChannel();
@@ -38,7 +39,7 @@ export const Account = () => {
   const [later, setLater] = useState(false);
   const { faces, ask } = useSaveFaces(held);
   useEffect(clearAskedSave, []);
-  useLayoutEffect(() => { document.getElementById('root')?.scrollTo(0, 0); }, []);
+  useLayoutEffect(() => { pageScroller()?.scrollTo(0, 0); }, []);
 
   const load = (text: string, name: string) => { setFault(''); setHeld({ text, name, size: sizeOf(text), peek: peekBackup(text) }); };
   const take = async (file: File) => {

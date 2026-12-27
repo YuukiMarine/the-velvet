@@ -21,7 +21,6 @@ import { useBoldness } from '@/utils/boldness';
 import { zClass } from '@/utils/zIndex';
 import { buildStar, STAR_SPIKES } from './starPath';
 import { IrisAct, SplashAct } from './curtains';
-import { PageWave } from './PageWave';
 import { _registerTransitionLayer, type HeavyTransitionRequest } from '@/ui/transitionDirector';
 
 interface ActProps {
@@ -206,15 +205,13 @@ export const TransitionLayer = () => {
   boldRef.current = bold;
   const [req, setReq] = useState<HeavyTransitionRequest | null>(null);
   const busyRef = useRef(false);
-  const effectRef = useRef<HeavyTransitionRequest['effect']>(undefined);
 
   useEffect(
     () =>
       _registerTransitionLayer((r) => {
-        // 忙 / D0 → director 直接执行 midpoint。连点底栏例外：上一道浪让位，每一下都有自己的浪
-        if (!boldRef.current || (busyRef.current && !(r.effect === 'water' && effectRef.current === 'water'))) return false;
+        // 忙 / D0 → director 直接执行 midpoint
+        if (!boldRef.current || busyRef.current) return false;
         busyRef.current = true;
-        effectRef.current = r.effect;
         setReq(r);
         return true;
       }),
@@ -227,8 +224,6 @@ export const TransitionLayer = () => {
     setReq((now) => (now?.id === req.id ? null : now));
   };
   const props = { midpoint: req.midpoint, onDone: done };
-  // 指定效果优先于频道默认（底栏切页那道浪）
-  if (req.effect === 'water') return <PageWave key={req.id} {...props} origin={req.origin} skin={req.channel === 'neutral' ? 'p0' : req.channel} />;
   switch (req.channel) {
     case 'p5':
       return <StarTearAct key={req.id} {...props} />;

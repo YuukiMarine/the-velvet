@@ -26,7 +26,7 @@ import { useFlick } from '@/utils/useFlick';
 import { BigBloom, Bloom, CutWeek, Fang, Nib, Paper } from './calArt';
 import { isKeyRecord, pointsOf } from './kinds';
 import './month.css';
-
+import { usePageShown } from '@/ui/pageLive';
 export interface DueTask { id: string; title: string; deadline: string; deadlineTime?: string }
 
 interface Day {
@@ -61,6 +61,8 @@ export const MonthCal = ({ activities, deadlines, selected, onSelect, children }
   useCopyVersion();
   const now = new Date(), todayKey = toLocalDateKey(now);
   const [view, setView] = useState(() => (selected ? monthOf(selected) : month0(now))), [way, setWay] = useState(0);
+  // 离开就翻回这个月（下次来多半是看今天，也可能已经跨月了）
+  usePageShown(() => () => { setView(month0(new Date())); setWay(0); });
   // 从桌面组件点进来的那天可能不在正看着的这个月：翻过去（在格子里点选时本来就是这个月，等于没动）
   const [was, setWas] = useState(selected);
   if (selected !== was) { setWas(selected); if (selected) setView(monthOf(selected)); }

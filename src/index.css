@@ -603,8 +603,8 @@ body {
 /*
  * 防橡皮筋 + 全屏布局。
  *
- * html 作为固定"锁"容器，#root 作为滚动容器。普通浏览器环境用 100dvh，
- * 让地址栏伸缩时视口高度跟随更新。
+ * html 作为固定"锁"容器。页面在自己那块屏里滚（transition/page-switcher.css 的 .screen），
+ * #root 只兜住不在换页器里的东西（欢迎页、重置密码页）。普通浏览器环境用 100dvh，让地址栏伸缩时视口高度跟随更新。
  */
 html {
   position: fixed;
@@ -858,6 +858,9 @@ html[data-ios-standalone="true"]:not([data-android-edge="1"]) {
   --p3r-chip: color-mix(in srgb, var(--color-primary) 10%, #ffffff);
   --p3r-track: color-mix(in srgb, var(--color-primary) 14%, #e5e7eb);
 }
+
+/* 等级章：高等级的渐变慢慢流过去（LVTag.tsx） */
+@keyframes lv-flow { from { background-position: 0% 50%; } to { background-position: 300% 50%; } }
 
 /* D0 通道 1：系统级减少动效偏好 */
 @media (prefers-reduced-motion: reduce) {

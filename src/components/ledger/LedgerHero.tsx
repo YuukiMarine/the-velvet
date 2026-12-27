@@ -24,7 +24,7 @@ export function LedgerHero({ onBudget, onAdjust }: { onBudget: () => void; onAdj
   ];
   return (
     <Wallet
-      $={w.$} word="Ledger" line={line} gauge={gauge} keys={keys}
+      $={w.$} line={line} gauge={gauge} keys={keys}
       label={total ? <>总余额</> : w.hasBudget ? <>月余额</> : w.monthly ? <>本月已花</> : <>本期已花</>}
       amount={total ? w.total : w.hasBudget ? w.left : w.spent}
       turn={{ label: total ? (w.hasBudget ? <>月余额</> : <>已花</>) : <>总余额</>, aria: copyText(total ? '切换到月余额' : '切换到总余额'), onTap: w.flip }}

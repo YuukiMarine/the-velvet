@@ -7,7 +7,7 @@ html.dark .bd-p3.bd-night { --bd3-board: #020d0d; --bd3-mid: #052a26; --bd3-low:
 /* 上沿放平了一点，时间牌里的东西跟着往上提；整块不动，不然它上面那截空白会盖住页头的标签 */
 .bd-p3.bd-night .tp-p3 { --tp-up: 20; }
 /* 钉在底下的「开始」后面那层渐变，不盖住底板左边露出来的白边 */
-.bd-p3.bd-night .tr-cta::before { left: calc(var(--u) * 13 - 16px); }
+.bd-p3.bd-night .tr-cta::before { left: calc(var(--bd-edge) - 16px); }
 .bd-sky { position: absolute; inset: 0; background: linear-gradient(180deg, var(--bd3-board), var(--bd3-mid) calc(var(--u) * 300), var(--bd3-low) calc(var(--u) * 820)); } .bd-sky > svg { position: absolute; left: 0; top: 0; height: calc(var(--u) * 520); -webkit-mask-image: linear-gradient(#000 calc(var(--u) * 250), transparent calc(var(--u) * 330)); mask-image: linear-gradient(#000 calc(var(--u) * 250), transparent calc(var(--u) * 330)); }
 
 .tr-page { --tr-gap: 12px; }

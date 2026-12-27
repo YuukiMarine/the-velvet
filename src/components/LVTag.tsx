@@ -1,4 +1,3 @@
-import { motion } from 'motion/react';
 import { resolveTier } from '@/utils/lvTiers';
 
 interface Props {
@@ -66,7 +65,7 @@ export const LVTag = ({ level, size = 'md', showLabel, subdued = false, classNam
     : undefined;
 
   return (
-    <motion.div
+    <div
       className={`inline-flex items-center ${sz.gap} ${sz.padX} ${sz.padY} ${sz.radius} ${sz.minW} select-none ${className}`}
       style={{
         background: gradientStr,
@@ -75,17 +74,8 @@ export const LVTag = ({ level, size = 'md', showLabel, subdued = false, classNam
         boxShadow,
         border: tier.glow && !subdued ? '1px solid rgba(255,255,255,0.25)' : undefined,
         filter: subdued ? 'saturate(0.55) brightness(0.96)' : undefined,
+        animation: tier.animated && !subdued ? `lv-flow ${tier.id === 'foolsJourney' ? 5 : 6}s linear infinite` : undefined,
       }}
-      animate={
-        tier.animated && !subdued
-          ? { backgroundPosition: ['0% 50%', '300% 50%'] }
-          : undefined
-      }
-      transition={
-        tier.animated && !subdued
-          ? { duration: tier.id === 'foolsJourney' ? 5 : 6, repeat: Infinity, ease: 'linear' }
-          : undefined
-      }
     >
       <span className={`${sz.lvFont} opacity-70 tracking-wider font-semibold`}>LV</span>
       <span className={sz.numFont}>{level}</span>
@@ -94,6 +84,6 @@ export const LVTag = ({ level, size = 'md', showLabel, subdued = false, classNam
           {tier.label}
         </span>
       )}
-    </motion.div>
+    </div>
   );
 };

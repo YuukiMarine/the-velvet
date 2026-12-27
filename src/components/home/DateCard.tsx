@@ -1,12 +1,13 @@
 /**
  * 首页的日期牌：日期、星期、这会儿算哪一段、天上是什么。三个频道照三作右上角那块重画：
- *   蓝 —— 屏幕右上角一块小牌：一笔蓝压着半截 WEEKDAY / WEEKEND，日期、星期、时段，右边一轮月亮，底下数着离满月的天数。影时间里整块变绿
+ *   蓝 —— 一片海浪从右边漫过来，WEEKDAY / WEEKEND 泡在水里；日期、星期、时段浮在上面，右边一轮月亮，底下数着离满月的天数。
+ *         和名字排在一行，只占屏幕右上角。影时间里整块变绿
  *   黄 —— 胶囊从屏幕右边伸进来，底下一片四分之一圆托着时段，圆盘里是天气
  *   红 —— 月、日、星期是三块叠着贴的剪字，天气画在后面那张白纸上，时段另贴一条
  * 圆盘（月亮 / 天气那块）整块可以点，月相 ⇄ 天气，记在设置里。天气没配好也照样切过去说「去设置天气」，
  * 不悄悄退回月相——那样看着像点了没反应。
  */
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { SeasonStampBadge } from '@/components/dashboard/SeasonStampBadge';
 import { Ransom } from '@/components/p5r/Ransom';
@@ -15,6 +16,7 @@ import { WeatherGlyph } from '@/components/sky/WeatherGlyph';
 import { copyText, getLocale, t, useCopyVersion, dateLang } from '@/i18n/core';
 import { toLocalDateKey } from '@/store';
 import { useAnyOverlayOpen } from '@/ui/overlayPause';
+import { usePageLive } from '@/ui/pageLive';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { daySlotOf, useNow, useShadowTime } from '@/utils/dayTime';
@@ -82,21 +84,76 @@ const Orb = ({ sky, size, two = false }: { sky: Sky; size: number; /** 黄频道
   return <span key={sky.weather ? 'w' : 'm'} className="dt-orb" data-moon={!sky.weather || undefined} style={{ '--sz': size } as CSSProperties} aria-hidden>{art('dt-art')}{two && art('dt-art dt-art2')}</span>;
 };
 
-// ── 蓝：右上角那块小牌 ──────────────────────────────────────────────────────
+// ── 蓝：海浪 ────────────────────────────────────────────────────────────────
 
-const P3 = ({ f, sky }: { f: Face; sky: Sky }) => (
+/** 稿子多大（390 宽的手机上 1 = 1px） */
+const SEA_W = 222, SEA_H = 70;
+type Sine = [amp: number, k: number, ph: number];
+interface Wave { ink: string; alpha: number; /** 走一个来回几秒，负的往回走 */ sec: number; /** 水位和起伏 */ top: [y: number, sines: Sine[]]; foot: [y: number, sines: Sine[]] }
+/** 四张浪，从后往前。字夹在第二张和第三张中间，泡在第三张里的那半截再亮一遍 */
+const BACK: Wave = { ink: '--dt-w0', alpha: 0.5, sec: -23, top: [18, [[4.4, 1, 0.9], [1.8, 2, 2]]], foot: [52, [[2.2, 1, 2]]] };
+const FOOT: Wave = { ink: '--dt-w3', alpha: 0.42, sec: -19, top: [38, [[1.5, 1, 0]]], foot: [65, [[3.2, 1, 3.6], [1.7, 2, 1]]] };
+const MID: Wave = { ink: '--dt-w1', alpha: 0.84, sec: 17, top: [25, [[4.4, 1, 3.4], [1.5, 3, 1]]], foot: [57, [[2.2, 1, 4]]] };
+const LOW: Wave = { ink: '--dt-w2', alpha: 1, sec: 13, top: [44, [[2.8, 2, 1.2], [1.6, 1, 4]]], foot: [59, [[2.2, 1, 1], [1.5, 2, 3]]] };
+const lap = (ctx: CanvasRenderingContext2D, w: Wave, t: number) => {
+  const at = t / w.sec, y = ([base, list]: Wave['top'], x: number) => base + list.reduce((n, [a, k, p]) => n + a * Math.sin(Math.PI * 2 * k * (x / SEA_W + at) + p), 0);
+  ctx.beginPath();
+  for (let x = -6; x <= SEA_W + 6; x += 6) ctx.lineTo(x, y(w.top, x));
+  for (let x = SEA_W + 6; x >= -6; x -= 6) ctx.lineTo(x, y(w.foot, x));
+  ctx.closePath();
+};
+/** 字拉满右边那一截，头顶到浪外面 */
+const WORD_X = 26, WORD_W = 196, WORD_FACE = '400 40px "Velvet Red Narrow", "Noto Sans SC Black", "Velvet Heavy SC", "Velvet Sans SC", sans-serif';
+
+/**
+ * 一片海浪从右边漫过来，WEEKDAY / WEEKEND 泡在水里，字不动、水位线在字上动。
+ * 画在一张小画布上，一秒二十来帧；收起来、滚出去、盖着弹层、动效关着的时候只画一帧。
+ * 以前是五张双倍宽的图各走各的，每张都要单独占一层，手机上一页就多出半屏画布内存。
+ */
+const Sea = ({ word, still }: { word: string; still: boolean }) => {
+  const ref = useRef<HTMLCanvasElement>(null), shown = usePageLive(), run = shown && !still;
+  useEffect(() => {
+    const cv = ref.current, ctx = cv?.getContext('2d');
+    if (!cv || !ctx) return;
+    // 颜色写在 date.css：白天、夜里、粉、影时间、主题包各有一套，每次画都现取
+    const css = getComputedStyle(cv), ink = (name: string) => css.getPropertyValue(name).trim() || '#1c5cff';
+    const draw = (t: number) => {
+      const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(3, window.devicePixelRatio || 1);
+      if (!w || !h) return;
+      if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(cv.width / SEA_W, 0, 0, cv.height / SEA_H, 0, 0);
+      const fill = (o: Wave) => { ctx.globalAlpha = o.alpha; ctx.fillStyle = ink(o.ink); lap(ctx, o, t); ctx.fill(); };
+      const text = (name: string, alpha: number) => { ctx.save(); ctx.font = WORD_FACE; ctx.globalAlpha = alpha; ctx.fillStyle = ink(name); ctx.translate(WORD_X, 43); ctx.scale(WORD_W / Math.max(1, ctx.measureText(word).width), 1.1); ctx.fillText(word, 0, 0); ctx.restore(); };
+      fill(BACK); fill(FOOT); text('--dt-word', 1); fill(MID);
+      ctx.save(); lap(ctx, MID, t); ctx.clip(); text('--dt-lit', 0.72); ctx.restore();
+      fill(LOW); ctx.globalAlpha = 1;
+    };
+    const now = () => performance.now() / 1000;
+    let live = true, raf = 0, seen = true, last = 0;
+    draw(now());
+    // 字体晚到、换主题、换昼夜：不动的时候也要补画一帧
+    void document.fonts?.load(WORD_FACE, word).then(() => { if (live) draw(now()); });
+    const again = () => { if (live) draw(now()); };
+    const skin = new MutationObserver(again); skin.observe(document.documentElement, { attributes: true });
+    const size = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(again) : null; size?.observe(cv);
+    const step = (at: number) => { raf = 0; if (at - last > 44) { last = at; draw(at / 1000); } go(); };
+    const go = () => { if (run && seen && !raf && live) raf = requestAnimationFrame(step); };
+    const eye = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) { cancelAnimationFrame(raf); raf = 0; } else go(); }) : null; eye?.observe(cv);
+    go();
+    return () => { live = false; cancelAnimationFrame(raf); skin.disconnect(); size?.disconnect(); eye?.disconnect(); };
+  }, [word, run]);
+  return <canvas ref={ref} aria-hidden className="dt3-sea" />;
+};
+
+const P3 = ({ f, sky, still }: { f: Face; sky: Sky; still: boolean }) => (
   <>
-    {/* 一笔蓝，后面压着半截 WEEKDAY：和原作一样是一整块贴在屏幕右上角的小牌，不是一条横幅 */}
-    <svg aria-hidden className="dt3-bed" viewBox="0 0 190 58" preserveAspectRatio="none">
-      <text x="34" y="0" textLength="156" lengthAdjust="spacingAndGlyphs" transform="translate(0 29) scale(1 1.1)">{f.word}</text>
-      <path d="M22 25 190 19V48L6 53Z" className="dt3-b1" /><path d="M58 47 190 41V50L40 57Z" className="dt3-b2" />
-    </svg>
+    <Sea word={f.word} still={still} />
     <span className="dt3-main">
       <span className="dt3-line"><b className="dt3-date">{f.month}<i>/</i>{f.day}</b><span className="dt3-wk"><i>{f.wk}</i></span></span>
       <span className="dt3-sub"><SeasonStampBadge dateKey={f.key} align="right" pop="below" /><b>{f.slot}</b></span>
     </span>
     <button type="button" className="dt3-sky" onClick={sky.toggle} aria-label={sky.label}>
-      <span className="dt3-moon"><Orb sky={sky} size={sky.weather ? 25 : 27} /></span>
+      <span className="dt3-moon"><Orb sky={sky} size={sky.weather ? 26 : 30} /></span>
       <small>{sky.weather ? `${sky.head || sky.name}${sky.num ? ` ${sky.num}` : ''}` : sky.num ? `${sky.head} ${sky.num}` : sky.head}</small>
     </button>
   </>
@@ -152,7 +209,7 @@ export const DateCard = ({ className = '', children }: { className?: string; chi
   return (
     <div className={`dt-root dt-${channel} ${className}`} data-tone={f.tone} data-hour={f.dark ? 'dark' : undefined} data-still={bold ? undefined : ''} data-covered={covered || undefined} role="group" aria-labelledby={id}>
       <time id={id} className="sr-only" dateTime={f.key}>{f.label}</time>
-      <Form f={f} sky={sky} />
+      <Form f={f} sky={sky} still={!bold || covered} />
       {children}
     </div>
   );

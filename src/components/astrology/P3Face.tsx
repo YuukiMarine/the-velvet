@@ -5,6 +5,7 @@
  * 颜色都是变量：自定义皮肤跟主题色走（index.css 的 --tf-*），粉皮用的是同一套蓝色大牌，小牌也保持蓝。
  */
 import type { ReactNode } from 'react';
+import { useSvgId } from '@/ui/svgId';
 import { MarkAt } from '@/ui/Mark';
 import { emOf } from '@/components/cheer/fit';
 import type { TarotFaceProps } from './TarotFaces';
@@ -74,7 +75,7 @@ const Title = ({ en }: { en: string }) => {
 };
 
 export function P3Face(p: TarotFaceProps) {
-  const id = `tf-${p.cardId}`, [suit, n] = p.cardId.split('_'), num = Number(n), art = SUIT[suit as Suit], spots = SPOTS[num] ?? SPOTS[0];
+  const id = useSvgId('tf'), [suit, n] = p.cardId.split('_'), num = Number(n), art = SUIT[suit as Suit], spots = SPOTS[num] ?? SPOTS[0];
   const seed = [...p.cardId].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), lean = 18 + (seed % 5) * 9;
   return (
     <>

@@ -41,8 +41,8 @@ export const SeasonStampBadge = ({ dateKey, className = '', align = 'left', pop 
   if (channel === 'p3') {
     // 贴在日期牌上：和旁边「上午」一个颜色，底是牌子下沿那一档深的（夜间、粉皮、影时间都跟着日期牌的变量走）
     chipStyle = collected
-      ? { background: 'var(--dt-slot, #3ff0ff)', color: 'var(--dt-deep, #0418a4)', clipPath: 'polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%)' }
-      : { background: 'var(--dt-deep, #0418a4)', color: 'var(--dt-slot, #3ff0ff)', outline: '1.5px dashed currentColor', outlineOffset: -1.5 };
+      ? { background: 'var(--dt-slot, #3ff0ff)', color: 'var(--dt-glow, #0422c8)', clipPath: 'polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%)' }
+      : { background: 'var(--dt-glow, #0422c8)', color: 'var(--dt-slot, #3ff0ff)', outline: '1.5px dashed currentColor', outlineOffset: -1.5 };
   } else if (channel === 'p4') {
     // 小签挂在黄 / 紫舞台上（不在天空日期牌上了），字和虚线跟着夜间翻浅
     chipClass += ' rounded-full';

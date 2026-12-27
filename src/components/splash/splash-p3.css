@@ -3,7 +3,7 @@
 .s3-wide { font-family: "Velvet Blue Display", "Velvet Heavy SC", sans-serif; fill: #fff; } .s3-month { font-family: "Velvet Red Narrow", "Velvet Heavy SC", sans-serif; fill: #fff; }
 .s3-wipe { animation-name: s3-wipe; animation-timing-function: cubic-bezier(.1, .8, .2, 1); } @keyframes s3-wipe { from { transform: translate(-1500px, -402px); } to { transform: none; } }
 /* 带子：一个平的长条扳成斜的，撑开时只长厚度 */
-.s3-grow { animation-name: s3-grow; animation-timing-function: cubic-bezier(.6, 0, .1, 1); } @keyframes s3-grow { from { transform: translate(54px, 8px) skewY(15deg) translate(-54px, 0); } to { transform: translate(54px, 8px) skewY(15deg) translate(-54px, 0) scaleY(3.250); } }
+.s3-grow { animation-name: s3-grow; animation-timing-function: cubic-bezier(.6, 0, .1, 1); } @keyframes s3-grow { from { transform: translate(54px, 8px) skewY(15deg) translate(-54px, 0); } to { transform: translate(54px, 8px) skewY(15deg) translate(-54px, 0) scaleY(1.900); } }
 .s3-far { animation-name: s3-far; } @keyframes s3-far { to { transform: translate(180px, 130px); opacity: 0; } }
 .s3-draw { animation-name: s3-draw; animation-timing-function: cubic-bezier(.1, .8, .2, 1); } @keyframes s3-draw { from { transform: translate(-560px, 1258px); } to { transform: none; } }
 .s3-pop { animation-name: s3-pop; } @keyframes s3-pop { from { transform: translate(-30px, 68px); opacity: 0; } to { transform: none; opacity: 1; } }

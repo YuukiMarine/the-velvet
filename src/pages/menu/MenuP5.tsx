@@ -9,12 +9,13 @@
  * 入场：卡先拍上来 → 刀飞下来扎住、卡跟着一震 → 绑带甩开。
  */
 import { useState, type CSSProperties } from 'react';
-import { Crack } from '@/components/hero/Dagger';
+import { Crack, DaggerShine } from '@/components/hero/Dagger';
 import { DaggerHero } from '@/components/hero/Hero';
 import { starPts } from '@/components/p5r/kit';
 import { fitPx } from '@/components/cheer/fit';
 import { Ransom } from '@/components/p5r/Ransom';
 import { useT } from '@/i18n/core';
+import { usePackImage } from '@/themepack/runtime';
 import { EntryName } from './EntryName';
 import type { MenuFormProps } from './types';
 import './menu-p5.css';
@@ -44,7 +45,7 @@ const Sash = () => (
 );
 
 export const MenuP5 = ({ entries, selected, profile, gesture, onKey, live, under }: MenuFormProps) => {
-  const t = useT();
+  const t = useT(), pic = usePackImage('hero.menu');
   const at = Math.max(0, entries.findIndex((e) => e.key === selected)), [first] = useState(selected);
   return (
     <div className="m5" data-still={live ? undefined : ''} data-wallpaper={under || undefined} style={{ '--d': selected === first ? '.42s' : '0s' } as CSSProperties}>
@@ -93,6 +94,7 @@ export const MenuP5 = ({ entries, selected, profile, gesture, onKey, live, under
             </button>
           );
         })}
+        {!pic && <span aria-hidden className="m5-shine"><DaggerShine /></span>}
       </nav>
 
       <footer className="m5-foot">

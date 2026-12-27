@@ -63,6 +63,9 @@ const Mastery = ({ skill, onAwaken, children }: { skill: PersonaSkill; onAwaken:
   );
 };
 
+/** 黄：台词前面的左引号。中文字库里的“是全角字，墨迹在右半边，直接写会压住第一个字，所以画出来 */
+const Quote = () => <svg aria-hidden className="cz-quote" viewBox="0 0 24 18">{[0, 12.6].map((x) => <path key={x} transform={`translate(${x} 0)`} d="M9.900 0C4.200 2.300.5 6.700.5 11.800.5 15.500 2.700 18 5.800 18 8.500 18 10.400 16.200 10.400 13.700 10.400 11.200 8.600 9.500 6.200 9.500 5.500 9.500 4.900 9.600 4.400 9.900 4.800 6.500 7 3.600 10.700 1.500Z" />)}</svg>;
+
 export function PersonaCodex({ attrIdx, onSelectAttr }: { attrIdx: number; onSelectAttr: (i: number) => void }) {
   const { persona, settings, attributes, equipMask, battleState, todos, todoCompletions } = useAppStore(useShallow(s => ({ persona: s.persona, settings: s.settings, attributes: s.attributes, equipMask: s.equipMask, battleState: s.battleState, todos: s.todos, todoCompletions: s.todoCompletions })));
   const channel = useUiChannel(), bold = useBoldness();
@@ -137,7 +140,7 @@ export function PersonaCodex({ attrIdx, onSelectAttr }: { attrIdx: number; onSel
       />
       <div key={attr} className="cz-body">
         <section className="cz-info">
-          {line && <blockquote className="cz-line"><cite>{sub?.name ?? persona.name}</cite><p>{line}</p></blockquote>}
+          {line && <blockquote className="cz-line">{channel === 'p4' && <Quote />}<cite>{sub?.name ?? persona.name}</cite><p>{line}</p></blockquote>}
           {sub?.description && <p className="cz-who">{sub.description}</p>}
           <p className="cz-buff"><i aria-hidden><Mark name="mask" size={17} /></i><span>{copyText(MASK_BUFFS[attr])}</span></p>
           {blazing.includes(attr) && <p className="cz-buff" data-hot><i aria-hidden><Mark name="flame" size={17} /></i><span>今晚燃起——白天{attrName}待办达标，首个技能免 SP</span></p>}

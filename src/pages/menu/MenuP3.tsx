@@ -37,7 +37,7 @@ export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live, under
       <div aria-hidden className="m3-fig">
         <i className="m3-slab" /><i className="m3-band" />
         <b className="m3-title" style={{ '--em': Math.max(2.42, wordEm(t('menu.title').toUpperCase(), -0.06) - 0.02).toFixed(2) } as CSSProperties}><span>{t('menu.title')}</span><small>01</small></b>
-        {hero ? <img src={hero} alt="" className="m3-pic" style={{ objectFit: 'contain' }} /> : <div className="m3-fall"><Butterfly className="m3-fly" open={[0.34, 0.6]} data-flap="" /></div>}
+        {hero && <img src={hero} alt="" className="m3-pic" style={{ objectFit: 'contain' }} />}
       </div>
 
       <h1 className="sr-only">菜单</h1>
@@ -82,6 +82,8 @@ export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live, under
           );
         })}
       </nav>
+      {/* 蝴蝶一直在扇翅膀，单独占一层：摆在最上面，别夹在白条和词列中间，不然词列又得另起一整层 */}
+      {!hero && <div aria-hidden className="m3-fig m3-front"><div className="m3-fall"><Butterfly className="m3-fly" open={[0.34, 0.6]} data-flap="" /></div></div>}
 
       <p className="m3-note" key={selected}><b>{entries[at]?.note}</b><small>{t('menu.command')}</small></p>
     </div>

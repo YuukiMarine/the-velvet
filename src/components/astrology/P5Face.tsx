@@ -4,6 +4,7 @@
  * 正中一轮白日往外放针，东西全是黑的、只勾白线、一点红；两边方尖碑，底下斜着的大白字外面裂开一圈红，最底下一条锁链一枚红菱。
  * 大牌的图没载出来时也用它兜底。
  */
+import { useSvgId } from '@/ui/svgId';
 import { MarkAt } from '@/ui/Mark';
 import { emOf } from '@/components/cheer/fit';
 import { COURT, spread, SUIT, type Suit } from './pips';
@@ -38,7 +39,7 @@ const Name = ({ en }: { en: string }) => {
 
 export function P5Face(p: TarotFaceProps) {
   const [suit, n] = p.cardId.split('_') as [Suit, string], num = Number(n), art = SUIT[suit], pips = art && num <= 10 ? spread(suit, num) : [], bust = art && num > 10 ? COURT[p.court ?? 'P'] : undefined;
-  const seed = [...p.cardId].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), flip = seed % 2 === 1, id = `t5-${p.cardId}`, label = p.isMajor ? p.rankLabel : p.court ?? ROMAN[num] ?? p.rankLabel, cy = bust ? 98 : 136, R = bust ? 44 : 58;
+  const seed = [...p.cardId].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), flip = seed % 2 === 1, id = useSvgId('t5'), label = p.isMajor ? p.rankLabel : p.court ?? ROMAN[num] ?? p.rankLabel, cy = bust ? 98 : 136, R = bust ? 44 : 58;
   return (
     <>
       <defs>

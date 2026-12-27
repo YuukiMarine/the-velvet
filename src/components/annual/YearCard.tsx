@@ -2,9 +2,10 @@
  * 年终总结的入口卡（第 38 批 bb）：首页、成长总结、归档里是同一张——就是开场里那座城，亮着的窗是真的来过的那些天。
  *
  * 只管样子：上面写什么、点了去哪，由外面给（HomeYearCard / SummaryModal）。大卡整张能点，小卡有一到两个按钮。
- * 画布只画一帧；这次打开软件头一回见到大卡时，窗子从一月亮到今天（减弱动效时直接是亮好的）。
+ * 只画一帧；这次打开软件头一回见到大卡时，窗子从一月亮到今天（减弱动效时直接是亮好的）。
+ * 画完就换成一张普通的图：画布一直单独占一层，排在它后面的整页内容都得跟着另起一层，切页时手机的画布内存就紧了。
  */
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { TAROT_BY_ID } from '@/constants/tarot';
 import { useAppStore } from '@/store';
 import type { PeriodSummary } from '@/types';
@@ -17,7 +18,7 @@ import { type YearSeed, buildYearModel } from './art/model';
 import { painterOf, paintStill, useRecapSkin } from './paint';
 import { type SkinId, worldOf } from './show';
 import './yearcard.css';
-
+import { usePageLive } from '@/ui/pageLive';
 export interface CardAct { label: string; onClick: () => void; testid?: string }
 export interface YearCardProps {
   /** open 大卡；tease 预告；small 看过以后、归档里 */
@@ -45,11 +46,15 @@ const wordsEnd = (cv: HTMLCanvasElement) => {
 };
 
 function Town({ skin, seed, size, anim }: { skin: SkinId; seed: YearSeed; size: YearCardProps['size']; anim: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null);
+  const ref = useRef<HTMLCanvasElement>(null), [still, setStill] = useState('');
+  // 首页还没上屏：先黑着灯，等人来了再从一月亮起
+  const shown = usePageLive(), wait = size === 'open' && anim && !lighted && !shown;
   const M = useMemo(() => buildYearModel(seed), [seed]);
+  useEffect(() => () => { if (still) URL.revokeObjectURL(still); }, [still]);
   useEffect(() => {
     const cv = ref.current;
     if (!cv) return;
+    cv.style.display = '';
     const painter = painterOf(skin, M), open = size === 'open', tz = open ? 0.6 : 0.5;
     const draw = (lit: number) => {
       const w = cv.clientWidth, h = cv.clientHeight;
@@ -74,23 +79,27 @@ function Town({ skin, seed, size, anim }: { skin: SkinId; seed: YearSeed; size: 
       c.fillStyle = g;
       c.fillRect(0, 0, Math.min(w, end), h);
     };
-    let raf = 0;
-    if (open && anim && !lighted) {
+    let raf = 0, live = true;
+    const keep = () => cv.toBlob((b) => { if (live && b) setStill(URL.createObjectURL(b)); });
+    setStill('');
+    if (wait) draw(0);
+    else if (open && anim && !lighted) {
       draw(0);
       const t0 = performance.now() + 380;
       const step = (now: number) => {
         const p = Math.max(0, Math.min(1, (now - t0) / 1500));
         if (p > 0) draw(easeIO(p) * 366);
-        if (p < 1) raf = requestAnimationFrame(step); else lighted = true;
+        if (p < 1) raf = requestAnimationFrame(step); else { lighted = true; keep(); }
       };
       raf = requestAnimationFrame(step);
-    } else draw(366);
-    let was = cv.clientWidth;
-    const ro = new ResizeObserver(() => { if (cv.clientWidth !== was) { was = cv.clientWidth; cancelAnimationFrame(raf); draw(366); } });
-    ro.observe(cv);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
-  }, [skin, M, size, anim]);
-  return <canvas ref={ref} aria-hidden />;
+    } else { draw(366); keep(); }
+    // 画布收起来以后量不到宽，量外面那张卡
+    const card = cv.parentElement ?? cv; let was = card.clientWidth;
+    const ro = new ResizeObserver(() => { if (card.clientWidth && card.clientWidth !== was) { was = card.clientWidth; cancelAnimationFrame(raf); setStill(''); cv.style.display = ''; draw(366); keep(); } });
+    ro.observe(card);
+    return () => { live = false; cancelAnimationFrame(raf); ro.disconnect(); };
+  }, [skin, M, size, anim, wait]);
+  return <><canvas ref={ref} aria-hidden style={still ? { display: 'none' } : undefined} />{still && <img src={still} alt="" draggable={false} />}</>;
 }
 
 /** 红色皮肤的年份：四个字各贴一块 */

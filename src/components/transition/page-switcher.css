@@ -1,3 +1,29 @@
-/* 屏上那张，和底下备着的那张（PageSwitcher.tsx）。备着的只排版、不画，位置和宽度由脚本钉在换上来以后的地方 */
-.page-live { position: relative; z-index: 1; }
-.page-next { position: fixed; z-index: -1; visibility: hidden; opacity: 0; pointer-events: none; }
+/* 换页（PageSwitcher.tsx）。每页一块屏：外壳不滚，页自己滚；屏外面套一个窗，切页时窗放大、里头反着缩小，页一动不动。
+   窗和里头那层一直是独立图层：走环的前后图层结构不变，整页就不用重画 */
+.lens { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 1; overflow: hidden; will-change: transform, opacity; transform: scale(1); }
+.lens-in { position: absolute; left: 0; top: 0; width: 100%; height: 100%; will-change: transform; transform: scale(1); }
+.lens-ground { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.screen { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: none; -webkit-overflow-scrolling: touch;
+  /* 滚动条不占宽度：有的页不用滚、有的要滚，来回切时整页不会横着抖一下 */
+  scrollbar-width: none; -ms-overflow-style: none;
+  /* 横屏时让开刘海 */
+  padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+.screen::-webkit-scrollbar { width: 0; height: 0; }
+/* 正要离开的那页：环没扫到的地方还是它 */
+.lens[data-place="old"] { pointer-events: none; }
+/* 要来的那页：先几乎全透明地摆在最上面画一遍（全透明的浏览器会跳过不画），画好了窗再打开 */
+.lens[data-place="next"] { z-index: 3; opacity: .004; pointer-events: none; }
+/* 备着的：warm 先把版排好，rest 连排版都省了，存着现成的 */
+.lens[data-place="warm"], .lens[data-place="rest"] { z-index: 0; visibility: hidden; pointer-events: none; }
+.lens[data-place="rest"] { content-visibility: hidden; }
+/* 老一点的浏览器不认上面那条，收起来的页里循环动画还在走：自己停住 */
+@supports not (content-visibility: hidden) { .lens[data-place="rest"] *, .lens[data-place="rest"] *::before, .lens[data-place="rest"] *::after { animation-play-state: paused !important; } }
+/* 当场换到一张备好的页：先把动画全部掐掉、再放开，入场就从头走一遍（PageSwitcher.tsx 的 replay） */
+[data-rewind] *, [data-rewind] *::before, [data-rewind] *::after { animation: none !important; }
+
+/* 环的几块（ringStage.ts）：垫着新页的在 2，盖在新页上面的在 4，手指底下那一小朵在底栏上面 */
+.ring { position: fixed; width: 0; height: 0; visibility: hidden; pointer-events: none; } .ring-under { z-index: 2; } .ring-over { z-index: 4; }
+.ring-part { position: absolute; left: 0; top: 0; max-width: none; will-change: transform, opacity; transform: translate(-50%, -50%) scale(0); }
+.ring-drop { position: fixed; z-index: 41; max-width: none; visibility: hidden; pointer-events: none; will-change: transform; }
+/* 黄圆的颜色（切页那道圆、换频道那颗星都读它）。夜里整屏亮黄太晃眼：换成夜间那身紫，黄只留在洞边 */
+:root.dark[data-ui-channel="p4"] { --p4-iris: #3d2688; --p4-iris-lit: #ffe600; --p4-iris-film: rgba(255, 230, 0, .15); }

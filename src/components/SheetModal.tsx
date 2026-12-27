@@ -23,6 +23,7 @@ import { ChannelScope } from '@/ui/useUiChannel';
 import type { UIChannel } from '@/ui/channel';
 import type { KeyboardInset } from '@/utils/useKeyboardInset';
 import { useDialogBase, useDialogSkin } from '@/ui/dialog/base';
+import { usePageDialog } from '@/ui/pageLive';
 import { SheetBack, SheetHead } from '@/ui/dialog/sheetSkins';
 
 export interface SheetModalProps {
@@ -145,8 +146,8 @@ const Sheet = ({ p, skin, box, kb, grow, titleId }: {
 };
 
 export const SheetModal = (props: SheetModalProps) => {
-  const { isOpen, onClose, onBack, position = 'bottom', originRef, busy = false, forceDark = false } = props;
-  const titleId = useId();
+  const { isOpen: wanted, onClose, onBack, position = 'bottom', originRef, busy = false, forceDark = false } = props;
+  const titleId = useId(), isOpen = usePageDialog(wanted);
   const { ref, kb } = useDialogBase(isOpen, () => (onBack ? onBack() : onClose('key')), busy);
   const skin = useDialogSkin(forceDark);
 

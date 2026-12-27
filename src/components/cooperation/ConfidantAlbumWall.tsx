@@ -11,7 +11,7 @@
  * 画面在 wall/：舞台和铭牌（BondStage）、牌背和客人牌（CardFaces）、样式（bond-wall.css），三个频道各照一作的抽牌画面。
  * 工程护栏：只渲染中央 ±3 张；动画全走 transform；关掉动效时降级为横向 snap 列表。
  */
-import { useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { motion } from 'motion/react';
 import type { Confidant } from '@/types';
 import { OnlineStarBadge } from './OnlineStarBadge';
@@ -30,7 +30,7 @@ import { useShortViewportScale } from '@/utils/useViewportScale';
 import { BondPlate, BondStage, KeyHints, Sparkles, arcanaWord, type PlateProps } from './wall/BondStage';
 import { BlankCard, GuestBack, GuestFront, MateBack, guestName, isWaiting, standing, type FriendWallItem, type PrayState } from './wall/CardFaces';
 import { Ticks } from './wall/Ticks';
-
+import { usePageShown } from '@/ui/pageLive';
 // 基准尺寸（19.5:9 长屏）；实际尺寸 = 基准 × useShortViewportScale，矮屏整墙按比例缩，铭牌才装得进一屏
 const CARD_W = 182;
 const SPACING = 88;          // 相邻卡横向间距
@@ -97,7 +97,11 @@ export const ConfidantAlbumWall = ({ confidants, onOpenDetail, onCreate, canCrea
   // 会更新排序权重，关闭弹窗后数字锚让中央卡换人）。
   const [centerId, setCenterId] = useState<string | null>(null);
   const [flipped, setFlipped] = useState(false);
+  usePageShown(() => () => setFlipped(false)); // 离开就翻回正面
   const [dragRot, setDragRot] = useState(0);   // 中央卡拖拽的实时附加角
+  // 正在翻、或者翻着的时候牌才是立体的（bond-wall.css 的 data-turn）；翻回正面那半秒也算
+  const turned = flipped || dragRot !== 0, [settling, setSettling] = useState(false);
+  useEffect(() => { if (turned) { setSettling(true); return; } const timer = setTimeout(() => setSettling(false), 700); return () => clearTimeout(timer); }, [turned]);
   const [slideX, setSlideX] = useState(0);     // 滑动切换的实时位移
   const [dragY, setDragY] = useState(0);       // 中央卡上滑预览位移（负值）
   const [dragDown, setDragDown] = useState(0); // 中央卡下滑「往下翻一点点」橡皮筋位移（正值）
@@ -374,6 +378,7 @@ export const ConfidantAlbumWall = ({ confidants, onOpenDetail, onCreate, canCrea
               aria-selected={isCenter}
               aria-label={say(item)}
               className="bw-card"
+              data-turn={turned || settling || undefined}
               style={{ top: '50%', width: cw, height: ch, marginLeft: -cw / 2, marginTop: -ch / 2, zIndex: 100 - Math.abs(offset) }}
               initial={false}
               animate={{

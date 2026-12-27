@@ -17,6 +17,7 @@ import type { LongReading } from '@/types';
 import { Mark } from '@/ui/Mark';
 import { consumeAIJobFocus, peekAIJobFocus, useAIJobFocus } from '@/utils/aiJobs';
 import { useTarotJobs } from '@/utils/tarotJobs';
+import { pageScroller } from '@/ui/pageScroll';
 
 type Tab = 'daily' | 'long' | 'archive';
 const ORDER: readonly Tab[] = ['daily', 'long', 'archive'];
@@ -47,7 +48,7 @@ export const Astrology = () => {
     consumeAIJobFocus(['follow']); setTab('archive'); setOpened(owner ?? null);
   }, [jobFocus, longReadings]);
 
-  useLayoutEffect(() => { const root = document.getElementById('root'); if (root?.scrollTop) root.scrollTop = 0; }, [tab, opened]);
+  useLayoutEffect(() => { const at = pageScroller(); if (at?.scrollTop) at.scrollTop = 0; }, [tab, opened]);
   const pick = (t: Tab) => { setTab(t); setOpened(null); };
 
   return (

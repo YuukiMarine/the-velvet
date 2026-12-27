@@ -21,7 +21,7 @@ import { editHint } from '@/utils/healthDraft';
 import { takeOutside } from '@/utils/outside';
 import { HealthIcon } from './HealthIcon';
 import './health.css';
-
+import { usePageShown } from '@/ui/pageLive';
 const MAX_ROWS = 3;
 /** 记完停多久再折起来：来得及看一眼、来得及撤回 */
 const DONE_MS = 6000;
@@ -40,12 +40,11 @@ export function HealthHints() {
   const order = useRef<string[]>([]);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
-  useEffect(() => {
+  usePageShown(() => {
     const { on, readAt } = useHealth.getState();
     if (on && Date.now() - readAt > FRESH_MS) void takeOutside();
-    const all = timers.current;
-    return () => all.forEach(clearTimeout);
-  }, []);
+  });
+  useEffect(() => { const all = timers.current; return () => all.forEach(clearTimeout); }, []);
 
   const rows = useMemo(() => {
     const fresh = new Map(hints.map(h => [h.id, h])), ids = order.current.filter(id => fresh.has(id) || kept[id]);

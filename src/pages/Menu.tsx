@@ -24,11 +24,11 @@
  *     （高度差 ≈140px），再追加横条会把缺口拉到 ≈200px——故改为跨两列的
  *     全宽矮条放宫格底部，且置于 gridRef 之外，断层线 atan2 几何不被拉长。
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { motion, type Variants } from 'motion/react';
 import { IconMark, Mark } from '@/ui/Mark';
-import { useAppStore } from '@/store';
+import { toLocalDateKey, useAppStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { PagePlane, PlaneLevel } from '@/components/PagePlane';
 import { UserProfileCard } from '@/components/UserProfileCard';
@@ -56,7 +56,7 @@ import { MenuP3 } from './menu/MenuP3';
 import { MenuP4 } from './menu/MenuP4';
 import { MenuP5 } from './menu/MenuP5';
 import { AboutSheet, ProfileSheet, ThemeSheet } from './menu/sheets';
-
+import { usePageShown } from '@/ui/pageLive';
 // ── 图标（24px stroke 制式，与 Navigation.tsx 同一套 heroicons outline 风格）──
 
 const ChartIcon = () => (
@@ -230,7 +230,8 @@ export const Menu = () => {
   const [selectedKey, setSelectedKey] = useState<string>('statistics');
   const enterTimer = useRef<number | null>(null);
   const press = useRef({ active: false, key: '', moved: false, x: 0, y: 0 });
-  useEffect(() => () => { if (enterTimer.current) window.clearTimeout(enterTimer.current); }, []);
+  // 按下去到跳转有 200ms：这会儿人点了底栏去别处，那一下就作废，不然又被拽回来
+  usePageShown(() => () => { if (enterTimer.current) window.clearTimeout(enterTimer.current); press.current.active = false; });
 
   /**
    * 入口列的按压手势（p3 / p4 共用）。
@@ -272,7 +273,9 @@ export const Menu = () => {
     enterTimer.current = window.setTimeout(() => onEnter(key), 200);
   };
 
-  const currentStreak = useMemo(() => calcCurrentStreak(streakDates(activities)), [activities]);
+  const today = toLocalDateKey(); // 过了零点「连续几天」要重算
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const currentStreak = useMemo(() => calcCurrentStreak(streakDates(activities)), [activities, today]);
 
   // 角标上的数 = 成就页里现在能领的条数
   const totalPendingUnlocks = useMemo(() => {

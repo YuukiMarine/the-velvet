@@ -109,7 +109,7 @@ export function AccountBoard({ $, onTransfer, onAdjust, onOpenEntry, onShowEntri
   return (
     <div className="lk lk-stage space-y-3.5" data-testid="account-board">
       <Wallet
-        $={$} word="Account" label={<>净资产</>} amount={sum.net} testId="account-net"
+        $={$} label={<>净资产</>} amount={sum.net} testId="account-net"
         line={sum.debts > 0 ? { label: copyText('欠的钱'), value: sum.debts, hot: owed >= 0.7 } : { label: copyText('没有欠款') }}
         gauge={{ big: `${Math.min(999, Math.round(owed * 100))}%`, small: copyText('欠款占比'), ratio: owed, hot: owed >= 0.7 }}
         keys={[

@@ -18,12 +18,13 @@ import { useClassic, useShellChannel } from '@/ui/useUiChannel';
 const ORDER = ['activities', 'todos'] as const;
 
 export const Actions = () => {
-  const { actionsSubTab, setActionsSubTab, currentPage, setCurrentPage } = useAppStore(useShallow((s) => ({ actionsSubTab: s.actionsSubTab, setActionsSubTab: s.setActionsSubTab, currentPage: s.currentPage, setCurrentPage: s.setCurrentPage })));
+  const { actionsSubTab, setActionsSubTab, currentPage, setCurrentPage } = useAppStore(useShallow((s) => ({ actionsSubTab: s.actionsSubTab, setActionsSubTab: s.setActionsSubTab, currentPage: s.currentPage === 'todos' ? 'todos' as const : s.currentPage === 'activities' ? 'activities' as const : null, setCurrentPage: s.setCurrentPage })));
   const channel = useShellChannel(), classic = useClassic();
 
+  // 这一页常驻：只认那两个老页名，别的页怎么换都不用跟着重画。
   // 老的跳转还会写 'todos' / 'activities' 这两个页名：落到对应的那边，再把页名归成 'actions'，底栏才亮得对
   useEffect(() => {
-    if (currentPage === 'todos' || currentPage === 'activities') {
+    if (currentPage) {
       setActionsSubTab(currentPage);
       setCurrentPage('actions');
     }

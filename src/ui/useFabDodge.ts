@@ -14,6 +14,7 @@
  * 「+」不是方的就把轮廓也给进来，字落在星角之间的空处不算压着。
  */
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { usePageLive } from './pageLive';
 
 const GAP = 10;
 /** 最多抬这么高：几排钮叠在一起时抬过两排就够用了，再高「+」就像飞走了 */
@@ -45,14 +46,14 @@ const covered = (t: DOMRect, base: Box, top: number, shape: FabShape, room: numb
   }
   return sum / rows / t.width;
 };
-/** 和「+」同一竖条里的那些 */
-const inLane = (selector: string, base: Box, pad: number) => Array.from(document.querySelectorAll<HTMLElement>(selector))
+/** 同一页里、和「+」同一竖条里的那些。几页同时在，别的页收着的不算 */
+const inLane = (home: ParentNode, selector: string, base: Box, pad: number) => Array.from(home.querySelectorAll<HTMLElement>(selector))
   .map((el) => el.getBoundingClientRect())
   .filter((t) => t.width > 0 && t.height > 0 && t.left < base.right + pad && t.right > base.left - pad);
 
 /** 停下来以后站哪儿（往上为正）：不碰小钮，压住的字越少越好，挨得太紧的也算一点，挪远一点算一小笔。没有地方站返回 null */
-function restAt(base: Box, buttons: DOMRect[], shape: FabShape): number | null {
-  const words = inLane(SHY, base, -3);
+function restAt(home: ParentNode, base: Box, buttons: DOMRect[], shape: FabShape): number | null {
+  const words = inLane(home, SHY, base, -3);
   // 侧栏也带着这个标记（宽屏用，手机上收着），只认真的垫在脚下的那条
   const nav = Array.from(document.querySelectorAll('[data-vt="nav"]')).map((el) => el.getBoundingClientRect().top).find((top) => top >= base.bottom);
   const room = (foot: number) => (nav === undefined ? 0 : Math.max(0, Math.floor(nav - foot - base.bottom)));
@@ -68,13 +69,15 @@ function restAt(base: Box, buttons: DOMRect[], shape: FabShape): number | null {
   return best;
 }
 
-export function useFabDodge(shape: FabShape = SQUARE, enabled = true): { ref: RefObject<HTMLDivElement>; style: CSSProperties } {
+export function useFabDodge(shape: FabShape = SQUARE, on = true): { ref: RefObject<HTMLDivElement>; style: CSSProperties } {
+  // 这一页收起来的时候不用量，也别动它：正在离开的那页还看得见
+  const live = usePageLive(), enabled = live && on;
   const ref = useRef<HTMLDivElement>(null);
   const shiftRef = useRef(0);
   const [shift, setShift] = useState(0);
 
   useEffect(() => {
-    if (!enabled) { shiftRef.current = 0; setShift(0); return; }
+    if (!enabled) { if (live) { shiftRef.current = 0; setShift(0); } return; }
     let raf = 0, still = 0;
     const measure = (idle: boolean) => {
       raf = 0;
@@ -92,8 +95,8 @@ export function useFabDodge(shape: FabShape = SQUARE, enabled = true): { ref: Re
       const base = { left: r.left, right: r.right, top: r.top - live, bottom: r.bottom - live };
       let next = 0;
       // 从下往上推：每找到一排挡住的钮，就把 FAB 抬到它上面，再看抬完会不会撞上更上面的那排
-      const targets = inLane(SELECTOR, base, GAP).sort((a, b) => b.top - a.top), now = shiftRef.current;
-      const rest = idle ? restAt(base, targets, shape) : null;
+      const home = fab.closest('[data-screen]') ?? document, targets = inLane(home, SELECTOR, base, GAP).sort((a, b) => b.top - a.top), now = shiftRef.current;
+      const rest = idle ? restAt(home, base, targets, shape) : null;
       // 还在滚：现在站的地方没碰着小钮就不动
       if (!idle && !targets.some(t => t.top < base.bottom - now + 2 && t.bottom > base.top - now - 2)) return;
       // 一行一颗钮的名单里，两颗之间放得下「+」、放不下它外面那圈空：先按宽松的找，找不着就贴近一点再找
@@ -122,8 +125,8 @@ export function useFabDodge(shape: FabShape = SQUARE, enabled = true): { ref: Re
     window.addEventListener('scroll', schedule, { capture: true, passive: true });
     window.addEventListener('resize', schedule);
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
-    // 滚的是 #root，html 自己的高度不会变：内容长高、字体换上、图片载完，要看 main
-    ro?.observe(document.querySelector('main') ?? document.documentElement);
+    // 页面在自己那块屏里滚，html 的高度不会变：内容长高、字体换上、图片载完，要看这一页的内容有多高
+    ro?.observe(ref.current?.closest('[data-page-pad]') ?? document.documentElement);
     const mo = new MutationObserver(schedule);
     mo.observe(document.body, { childList: true, subtree: true });
     schedule();

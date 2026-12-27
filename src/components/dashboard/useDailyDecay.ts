@@ -9,6 +9,7 @@
  *      等它完了再来（guarding 变回 false 时重跑）；
  *   ④ 真的扣（store.applyCountercurrentDecay）。
  *
+ * 首页常驻以后（transition/PageSwitcher.tsx），「看首页」= 首页上屏，不是挂载：收在后面的时候不扣也不弹；过了零点还停在首页上，也会再走一趟。
  * 扣了一定说一声：扣完时人已经离开首页的，记着，下次回来再弹（第 39 批）——以前就这么静悄悄地扣掉了。
  */
 import { useEffect, useRef } from 'react';
@@ -19,7 +20,7 @@ import { isNative } from '@/utils/native';
 import { isGuarding, trialDayKey } from '@/utils/trial';
 import { hydrateTrial, trialGuarding, useTrialStore } from '@/utils/trialRun';
 import type { AttributeId } from '@/types';
-
+import { usePageLive } from '@/ui/pageLive';
 /** 扣完弹的那张卡上的话（三张首页共用一句） */
 export const DECAYED_NOTE = copyTable('以下属性连续3日无增长，已各扣减 1 点');
 
@@ -54,10 +55,11 @@ function stillDocked(id: AttributeId): boolean {
 export function useDailyDecay(onDecayed: (ids: AttributeId[]) => void): void {
   const enabled = useAppStore((s) => s.settings.countercurrentEnabled);
   const guarding = useTrialStore((s) => isGuarding(s.run));
+  const live = usePageLive(), day = trialDayKey(Date.now());
   const tell = useRef(onDecayed);
   tell.current = onDecayed;
   useEffect(() => {
-    if (!enabled || guarding) return;
+    if (!enabled || guarding || !live) return;
     let alive = true;
     void runDailyDecay().then((ids) => {
       untold = [...new Set([...untold, ...ids])];
@@ -67,5 +69,5 @@ export function useDailyDecay(onDecayed: (ids: AttributeId[]) => void): void {
       if (now.length) tell.current(now);
     });
     return () => { alive = false; };
-  }, [enabled, guarding]);
+  }, [enabled, guarding, live, day]);
 }

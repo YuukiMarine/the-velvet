@@ -7,7 +7,7 @@
  * 点另一个词切过去，横着拖一下也行。三个词的时候字号各小一档，320 宽也排得下；
  * 主题包、别的语言把词换长了，整排一起缩，不伸出屏幕、不压右边的小键。
  */
-import { Fragment, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AnimatePresence, motion, type PanInfo } from 'motion/react';
 import { BackButton } from '@/components/BackButton';
@@ -18,7 +18,7 @@ import { P5R, P5_TITLE_FONT } from '@/components/p5r/kit';
 import { useClassic, useShellChannel } from '@/ui/useUiChannel';
 import { triggerNavFeedback } from '@/utils/feedback';
 import { springSnappy, TAP } from '@/utils/motion';
-
+import { usePageLive } from '@/ui/pageLive';
 export interface PageTab<T extends string> { id: T; label: string; /** 里面有新动静：右上角一颗红点 */ dot?: boolean; /** 读屏念什么 */ aria?: string; testId?: string }
 
 /** 红频道选中的那个词，一字一种底 */
@@ -189,17 +189,26 @@ export const PageTabs = <T extends string>({ items, value, onPick, label, name, 
   );
 };
 
+type SlideHow = { way: number; ms: number };
+const SLIDE = {
+  enter: ({ way }: SlideHow) => ({ opacity: 0, x: way * 24 }),
+  on: ({ ms }: SlideHow) => ({ opacity: 1, x: 0, transition: { duration: ms } }),
+  leave: ({ way, ms }: SlideHow) => ({ opacity: 0, x: way * -24, transition: { duration: ms } }),
+};
 /** 切换头底下那块：去右边的词，新的从右边进、旧的往左边出 */
 export const PagePanel = <T extends string>({ name, value, order, className, children }: { name: string; value: T; order: readonly T[]; className?: string; children: ReactNode }) => {
   const at = order.indexOf(value);
   const [was, setWas] = useState(at), [way, setWay] = useState(1);
   if (was !== at) { setWas(at); setWay(at > was ? 1 : -1); }
+  // 从别处直接指定了哪一面（点通知、首页的宣告卡）：人刚到这一页，当场就该是那一面，别再滑一次给人看
+  const live = usePageLive(), [fresh, setFresh] = useState(true);
+  useEffect(() => { if (!live) { setFresh(true); return; } const timer = setTimeout(() => setFresh(false), 420); return () => clearTimeout(timer); }, [live]);
+  const custom = { way, ms: fresh ? 0 : 0.18 };
   return (
-    <AnimatePresence mode="wait" initial={false} custom={way}>
+    <AnimatePresence mode="wait" initial={false} custom={custom}>
       <motion.div
-        key={value} role="tabpanel" id={`${name}-panel-${value}`} aria-labelledby={`${name}-tab-${value}`} className={className} custom={way}
-        variants={{ enter: (d: number) => ({ opacity: 0, x: d * 24 }), on: { opacity: 1, x: 0 }, leave: (d: number) => ({ opacity: 0, x: d * -24 }) }}
-        initial="enter" animate="on" exit="leave" transition={{ duration: 0.18 }}
+        key={value} role="tabpanel" id={`${name}-panel-${value}`} aria-labelledby={`${name}-tab-${value}`} className={className} custom={custom}
+        variants={SLIDE} initial="enter" animate="on" exit="leave"
       >
         {children}
       </motion.div>

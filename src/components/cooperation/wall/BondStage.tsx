@@ -40,6 +40,11 @@ export const FACETS = {
 /** 黄：左下那堆深色碎片 */
 const SHARDS = ['M-10 20 52 34 150 100 172 190H-10Z', 'M-10 60 30 0 96 66 62 128Z', 'M44 24 128 34 96 118 62 128Z', 'M-10 96 62 128 40 190H-10Z', 'M62 128 150 104 176 190H74Z'];
 
+/** 蓝：脚下的棋盘地，按透视算好画成平面图。用 CSS 真去转一块立体的地板，浏览器会给它单独留一层，后面的牌和字都得跟着另起一层 */
+const TILE = 37, FAR = 7, WIDE = 19;
+const floorAt = (x: number, back: number): string => { const s = 260 / (260 + back * 0.8387); return `${(x * s).toFixed(1)} ${(-back * 0.5446 * s).toFixed(1)}`; };
+const FLOOR = Array.from({ length: FAR * WIDE * 2 }, (_, i) => { const row = Math.floor(i / (WIDE * 2)), col = (i % (WIDE * 2)) - WIDE; if ((row + col) % 2) return ''; const x = col * TILE, y = row * TILE; return `M${floorAt(x, y)}L${floorAt(x + TILE, y)}L${floorAt(x + TILE, y + TILE)}L${floorAt(x, y + TILE)}Z`; }).join('');
+
 const Scene = ({ index, ring }: { index: number; ring: boolean }) => {
   const channel = useUiChannel(), bold = useBoldness();
   // 铭牌背后那枚星 / 水波：跟着翻牌转。放在场景里才会被舞台的边裁住，不把页面撑高
@@ -47,7 +52,7 @@ const Scene = ({ index, ring }: { index: number; ring: boolean }) => {
   if (channel === 'neutral') return <span aria-hidden className="bw-scene">{spin}</span>;
   return (
     <span aria-hidden className="bw-scene">
-      {channel === 'p3' && <span className="bw-floor" />}
+      {channel === 'p3' && <svg className="bw-floor" viewBox="-700 -77 1400 77" preserveAspectRatio="xMidYMax slice"><path d={FLOOR} /></svg>}
       {channel === 'p4' && <span className="bw-cloud" />}
       <svg className="bw-art" viewBox="0 0 390 600" preserveAspectRatio="xMidYMid slice">{FACETS[channel].map((d, i) => <path key={d} className={`f${i}`} d={d} />)}</svg>
       {channel === 'p5' && <span className="bw-dots" />}

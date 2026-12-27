@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAppStore } from '@/store';
 import { fetchWeatherNow, weatherReady, WeatherError, type WeatherNow } from '@/utils/weather';
-
+import { usePageLive } from '@/ui/pageLive';
 /**
  * 首页「天空位」的模式与取数 —— 月相 ⇄ 天气。
  *
@@ -30,7 +30,7 @@ export function useSkyBadge() {
     host: settings.weatherApiHost,
     city: settings.weatherCity,
   };
-  const ready = weatherReady(cfg);
+  const ready = weatherReady(cfg), live = usePageLive();
 
   const [weather, setWeather] = useState<WeatherNow | null>(null);
   const [loading, setLoading] = useState(false);
@@ -38,7 +38,8 @@ export function useSkyBadge() {
   const [errorKind, setErrorKind] = useState<'config' | 'transient' | null>(null);
 
   useEffect(() => {
-    if (mode !== 'weather' || !ready) return;
+    // 每次回到这一页都看一眼（十分钟内的直接用存着的）；上次没取到，这里也会再试
+    if (mode !== 'weather' || !ready || !live) return;
     const ac = new AbortController();
     setLoading(true);
     setError(null);
@@ -54,7 +55,7 @@ export function useSkyBadge() {
     return () => ac.abort();
     // cfg 是每次渲染新建的对象，进依赖会死循环——列出真正的标量来源
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, ready, settings.weatherProvider, settings.weatherApiKey, settings.weatherApiHost, settings.weatherCity?.id, settings.weatherCity?.lat, settings.weatherCity?.lon]);
+  }, [mode, ready, live, settings.weatherProvider, settings.weatherApiKey, settings.weatherApiHost, settings.weatherCity?.id, settings.weatherCity?.lat, settings.weatherCity?.lon]);
 
   const toggle = useCallback(() => {
     void updateSettings({ homeSkyMode: mode === 'weather' ? 'moon' : 'weather' });

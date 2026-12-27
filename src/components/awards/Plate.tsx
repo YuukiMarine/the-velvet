@@ -39,7 +39,7 @@ const P3 = ({ word, title, done, total, shout, names, chips = [], say, share }: 
         <p className="aw3-lv"><span><i>{names[0]}</i><Dig n={done} /></span><span><i>{names[1]}</i><Dig n={total} /></span></p>
       </div>
       {chips.length > 0 && <p aria-hidden className="aw3-chips">{chips.map((c, i) => <span key={c.key} data-hot={c.hot || undefined} style={{ '--i': i } as CSSProperties}><i>{c.icon}</i></span>)}</p>}
-      {shout ? <p aria-hidden className="aw3-word" style={{ fontSize: narrow(fitPx(shout, 372, 66, 0.655)) }}>{shout}</p>
+      {shout ? <p aria-hidden className="aw3-word" style={{ fontSize: narrow(fitPx(shout, 350, 60, 0.655)) }}>{shout}</p>
         : <p aria-hidden className="aw3-rate"><i style={{ '--p': share } as CSSProperties} /><b>{Math.round(share * 100)}<small>%</small></b></p>}
     </div>
   </>

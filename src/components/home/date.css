@@ -9,27 +9,29 @@
 @keyframes dt-orb { from { opacity: 0; transform: scaleX(.12); } }
 .dt-root[data-still] :is(*, *::before) { animation: none !important; }
 
-/* ── 蓝：右上角的小牌（原作的比例：只占一角，一行高） ─────────────────── */
-.dt-p3 { --dt-word: rgba(3, 8, 66, .62); --dt-b1: #1f57ff; --dt-b2: #0a1fd0; --dt-deep: #0418a4; --dt-slot: #3ff0ff; --dt-tri: #0a0f3c; --dt-moon: #ffe31a; --dt-shade: #12163f; --dt-ink: #ffffff; --dt-hot: #ffe31a; display: flex; justify-content: flex-end; align-items: center; gap: calc(var(--u) * 9); flex: none; width: calc(var(--u) * 190); height: calc(var(--u) * 58); padding-right: calc(var(--u) * 14); color: #fff; }
-/* 粉、夜两套只换底色。影时间不管什么皮都是绿的（下面 data-hour="dark"），所以这里让开它 */
-:root[data-theme="pink"] .dt-p3:not([data-hour="dark"]) { --dt-word: rgba(66, 2, 38, .6); --dt-b1: #f0468f; --dt-b2: #b00f60; --dt-deep: #860a47; --dt-slot: #ffe9f4; --dt-tri: #4a0630; --dt-shade: #3a0a24; }
-:root.dark .dt-p3:not([data-hour="dark"]) { --dt-word: rgba(1, 24, 22, .66); --dt-b1: #129072; --dt-b2: #08604f; --dt-deep: #04403a; --dt-slot: #a8ffd2; --dt-tri: #04231f; --dt-shade: #0a2a2a; }
-:root.dark[data-theme="pink"] .dt-p3:not([data-hour="dark"]) { --dt-word: rgba(34, 2, 22, .66); --dt-b1: #a5306f; --dt-b2: #7a1550; --dt-deep: #4f0a32; --dt-slot: #ffd9ea; --dt-tri: #2a0418; --dt-shade: #2a0818; }
+/* ── 蓝：海浪。字泡在水里，日期和月亮浮在上面；和名字排在一行 ─────────────── */
+/* 左边一截淡出去，压到名字底下也没关系，所以往左多借 26。整块叠在页面内容上面：浪一直在动、单独占一层，夹在中间的话后面的内容也得另起一层 */
+.dt-p3 { --dt-word: #101a68; --dt-lit: #3fc6ff; --dt-w0: #4b86ff; --dt-w1: #1c5cff; --dt-w2: #0a2cff; --dt-w3: #2f63ff; --dt-slot: #3ff0ff; --dt-glow: #0422c8; --dt-tri: #0a0f33; --dt-moon: #ffe31a; --dt-shade: #12163f; --dt-ink: #ffffff; --dt-hot: #ffe31a; z-index: 3; display: flex; justify-content: flex-end; align-items: flex-start; gap: calc(var(--u) * 9); flex: none; width: calc(var(--u) * 222); height: calc(var(--u) * 70); margin-left: calc(var(--u) * -26); padding: calc(var(--u) * 11) calc(var(--u) * 13) 0 0; color: #fff; }
+/* 粉、夜两套只换水色。影时间不管什么皮都是绿的（下面 data-hour="dark"），所以这里让开它 */
+:root[data-theme="pink"] .dt-p3:not([data-hour="dark"]) { --dt-word: #6d0d42; --dt-lit: #ffb0d6; --dt-w0: #ff7db8; --dt-w1: #ff4d9d; --dt-w2: #d9156b; --dt-w3: #ff8cc4; --dt-slot: #ffe9f4; --dt-glow: #8f0c55; --dt-tri: #3a0524; --dt-shade: #3a0a24; }
+:root.dark .dt-p3:not([data-hour="dark"]) { --dt-word: #06302e; --dt-lit: #43e39a; --dt-w0: #1fae8a; --dt-w1: #0f8a6c; --dt-w2: #08604f; --dt-w3: #17907a; --dt-slot: #a8ffd2; --dt-glow: #03251f; --dt-tri: #04231f; --dt-shade: #0a2a2a; }
+:root.dark[data-theme="pink"] .dt-p3:not([data-hour="dark"]) { --dt-word: #38082a; --dt-lit: #ff8cc4; --dt-w0: #c63a83; --dt-w1: #a02468; --dt-w2: #7a1550; --dt-w3: #b33a7c; --dt-slot: #ffd9ea; --dt-glow: #2c0718; --dt-tri: #2a0418; --dt-shade: #2a0818; }
 .dt-p3[data-tone="sat"] { --dt-tri: #2ea0ee; } :root[data-theme="pink"] .dt-p3[data-tone="sat"] { --dt-tri: #a80e5a; } .dt-p3[data-tone="sun"] { --dt-tri: #f0412a; }
-.dt3-bed { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; animation: dt3-in .3s cubic-bezier(.16, 1, .3, 1) backwards; }
-.dt3-bed text { font: 400 35px "Velvet Red Narrow", "Noto Sans SC Black", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; fill: var(--dt-word); } .dt3-b1 { fill: var(--dt-b1); } .dt3-b2 { fill: var(--dt-b2); }
+.dt3-sea { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, transparent 3%, #000 24%); mask-image: linear-gradient(90deg, transparent 3%, #000 24%); animation: dt3-in .42s cubic-bezier(.16, 1, .3, 1) backwards; }
 @keyframes dt3-in { from { opacity: 0; transform: translate3d(18%, 0, 0); } }
-.dt3-main { display: grid; justify-items: end; gap: calc(var(--u) * 4); padding-top: calc(var(--u) * 3); }
+/* 压在字和浪上的都描一圈深水色，读得清 */
+.dt-p3 :is(.dt3-date, .dt3-sub > b, .dt3-sky > small) { text-shadow: 0 0 calc(var(--u) * 4) var(--dt-glow), 0 0 calc(var(--u) * 2) var(--dt-glow); }
+.dt3-main { display: grid; justify-items: end; gap: calc(var(--u) * 4); animation: dt3-in .3s .08s cubic-bezier(.16, 1, .3, 1) backwards; }
 .dt3-line { display: flex; align-items: flex-start; gap: calc(var(--u) * 4); }
-.dt3-date { font: 400 calc(var(--u) * 28)/.9 "Velvet Blue Display", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; letter-spacing: -.03em; transform: skewX(-6deg); } .dt3-date > i { display: inline-block; margin: 0 .05em 0 .08em; transform: scaleX(.8); }
-.dt3-wk { position: relative; width: calc(var(--u) * 25); height: calc(var(--u) * 20); } .dt3-wk::before { content: ""; position: absolute; inset: 0; background: var(--dt-tri); clip-path: polygon(0 0, 100% 0, 50% 100%); }
-.dt3-wk > i { position: relative; display: block; text-align: center; font: 900 calc(var(--u) * 12)/1.2 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; }
-.dt3-sub { display: flex; align-items: center; gap: calc(var(--u) * 6); } .dt3-sub > b { color: var(--dt-slot); font: 900 calc(var(--u) * 13.500)/1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; letter-spacing: .02em; }
-.dt-root > .dt3-sky { position: relative; display: grid; justify-items: center; gap: calc(var(--u) * 3); padding: calc(var(--u) * 3) 0; text-align: center; } .dt-root > .dt3-sky::before { content: ""; position: absolute; inset: -4px -10px -6px; }
-.dt3-moon { display: grid; place-items: center; width: calc(var(--u) * 32); height: calc(var(--u) * 32); border: calc(var(--u) * 2) solid var(--dt-moon); border-radius: 50%; background: var(--dt-shade); }
-.dt3-sky > small { max-width: calc(var(--u) * 76); overflow: hidden; text-overflow: ellipsis; font: 800 calc(var(--u) * 11)/1 "Velvet Sans SC", sans-serif; color: var(--dt-moon); }
+.dt3-date { font: 400 calc(var(--u) * 32)/.88 "Velvet Blue Display", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; letter-spacing: -.03em; transform: skewX(-6deg); } .dt3-date > i { display: inline-block; margin: 0 .05em 0 .08em; transform: scaleX(.8); }
+.dt3-wk { position: relative; width: calc(var(--u) * 27); height: calc(var(--u) * 22); } .dt3-wk::before { content: ""; position: absolute; inset: 0; background: var(--dt-tri); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.dt3-wk > i { position: relative; display: block; text-align: center; font: 900 calc(var(--u) * 13)/1.2 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; }
+.dt3-sub { display: flex; align-items: center; gap: calc(var(--u) * 6); } .dt3-sub > b { color: var(--dt-slot); font: 900 calc(var(--u) * 14)/1 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; letter-spacing: .02em; }
+.dt-root > .dt3-sky { position: relative; display: grid; justify-items: center; gap: calc(var(--u) * 3); padding: 0; text-align: center; } .dt-root > .dt3-sky::before { content: ""; position: absolute; inset: -6px -10px -6px; }
+.dt3-moon { display: grid; place-items: center; width: calc(var(--u) * 35); height: calc(var(--u) * 35); border: calc(var(--u) * 2) solid var(--dt-moon); border-radius: 50%; background: var(--dt-shade); }
+.dt3-sky > small { max-width: calc(var(--u) * 76); overflow: hidden; text-overflow: ellipsis; font: 800 calc(var(--u) * 11)/1.1 "Velvet Sans SC", sans-serif; color: var(--dt-moon); }
 /* 影时间：整块变绿（日期、星期、月亮不变） */
-.dt-p3[data-hour="dark"] { --dt-word: rgba(1, 34, 6, .7); --dt-b1: #1faf1e; --dt-b2: #0b7d16; --dt-deep: #075010; --dt-slot: #b6ff7a; }
+.dt-p3[data-hour="dark"] { --dt-word: #043a10; --dt-lit: #b6ff5c; --dt-w0: #6dff39; --dt-w1: #27d41c; --dt-w2: #0b7d16; --dt-w3: #14a51f; --dt-slot: #b6ff7a; --dt-glow: #033a0a; }
 
 /* ── 黄：胶囊从右边伸进来 ─────────────────────────────────────────────── */
 /* --dt-k：黄、红这两块比稿子收一号，别比页面标题还抢眼 */

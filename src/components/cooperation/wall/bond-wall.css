@@ -12,7 +12,9 @@
 
 /* 牌 */
 .bw-cards { position: relative; flex: 1 0 auto; touch-action: none; outline: none; }
-.bw-card { position: absolute; left: 50%; cursor: pointer; transform-style: preserve-3d; } .bw-card > div { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; } .bw-card > .bw-back { transform: rotateY(180deg); }
+/* 正在翻的那张才是立体的：立体的东西每面都单独占一层，排在后面的铭牌、背景也得跟着另起一层 */
+.bw-card { position: absolute; left: 50%; cursor: pointer; } .bw-card > div { position: absolute; inset: 0; } .bw-card > .bw-back { visibility: hidden; transform: rotateY(180deg); }
+.bw-card[data-turn] { transform-style: preserve-3d; } .bw-card[data-turn] > div { -webkit-backface-visibility: hidden; backface-visibility: hidden; } .bw-card[data-turn] > .bw-back { visibility: inherit; }
 .bw-front { border-radius: 14px; } .bw-dim { position: absolute; inset: 0; border-radius: 14px; background: var(--bw-dim, #000); }
 .bw-sparks { position: absolute; inset: 0; pointer-events: none; } .bw-sparks > i { position: absolute; width: 22px; height: 22px; background: var(--rt-word, #fff); clip-path: polygon(50% 0, 56% 44%, 100% 50%, 56% 56%, 50% 100%, 44% 56%, 0 50%, 44% 44%); }
 .bw-sparks > :nth-child(1) { right: -9px; top: -13px; width: 27px; height: 27px; } .bw-sparks > :nth-child(2) { left: -22px; top: 31%; background: var(--rt-suit); } .bw-sparks > :nth-child(3) { left: -11px; top: 21%; width: 11px; height: 11px; }
@@ -48,7 +50,7 @@
 .bw-p3 { --bw-foot: 12px; --bw-lit: var(--rt-lit); --bw-on: var(--rt-on); --bw-tick: rgba(255, 255, 255, .42); --bw-key: rgba(255, 255, 255, .8); --bw-key-in: var(--rt-e); --bw-dim: var(--rt-e); }
 .bw-p3 .bw-scene { background: linear-gradient(180deg, var(--rt-a), var(--rt-b) 46%, var(--rt-c) 84%, var(--rt-e)); clip-path: polygon(0 24px, 100% 0, 100% 100%, 0 100%); }
 .bw-p3 .f0 { fill: var(--rt-a); opacity: .62; } .bw-p3 .f1 { fill: var(--rt-d); opacity: .3; } .bw-p3 .f2 { fill: var(--rt-suit); opacity: .16; } .bw-p3 .f3 { fill: var(--rt-suit); opacity: .3; } .bw-p3 .f4 { fill: var(--rt-e); opacity: .84; } .bw-p3 .f5 { fill: var(--rt-b); opacity: .34; }
-.bw-floor { position: absolute; left: -40%; right: -40%; bottom: -6px; height: 250px; opacity: .2; background: repeating-conic-gradient(var(--rt-d) 0 25%, transparent 0 50%) 0 0 / 74px 74px; transform: perspective(260px) rotateX(57deg); transform-origin: 50% 100%; -webkit-mask-image: linear-gradient(180deg, transparent, #000 70%); mask-image: linear-gradient(180deg, transparent, #000 70%); }
+.bw-floor { position: absolute; left: 0; bottom: -6px; width: 100%; height: 77px; opacity: .2; fill: var(--rt-d); -webkit-mask-image: linear-gradient(180deg, transparent, #000 56%); mask-image: linear-gradient(180deg, transparent, #000 56%); }
 .bw-mask { position: absolute; right: max(-66px, calc(50% - 280px)); bottom: 34px; width: 236px; height: 236px; opacity: .5; } .bw-mask > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .bw-p3 .bw-card[data-center] > .bw-front { box-shadow: 0 0 0 2px #fff, 0 0 26px 5px color-mix(in srgb, var(--rt-suit) 74%, #fff); }
 .bw-p3 .bw-plate { --wz: 78px; height: calc(var(--wz) + 122px); } .bw-p3 .bw-word { left: 26px; top: 0; height: var(--wz); display: flex; align-items: flex-end; color: var(--rt-word); } .bw-p3 .bw-word b { font-size: min(calc(var(--ws) * var(--q)), calc(var(--wz) * 1.180)); font-family: "Velvet Yellow Display", "Velvet Heavy Serif SC", "Velvet Serif SC", serif; line-height: .76; letter-spacing: -.045em; text-transform: uppercase; transform: skewX(-10deg); transform-origin: 0 100%; } .bw-p3 .bw-word b > span + span { margin-left: .16em; } .bw-p3 .bw-word i { font-size: .75em; }

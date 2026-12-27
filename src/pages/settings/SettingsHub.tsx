@@ -19,6 +19,7 @@ import { AIServiceSection } from './sections/AIServiceSection';
 import { AssistantSection } from './sections/AssistantSection';
 import { NotificationsSection } from './sections/NotificationsSection';
 import { copyText } from '@/i18n/core';
+import { pageScroller } from '@/ui/pageScroll';
 
 const BODY: Record<SettingsSectionId, ComponentType> = {
   appearance: AppearanceSection, display: DisplaySection, ai: AIServiceSection, summary: SummarySection,
@@ -40,7 +41,7 @@ export const SettingsHub = () => {
   const [active, setActive] = useState<SettingsSectionId | null>(null), [aiJump, setAiJump] = useState(false), [query, setQuery] = useState('');
   // 宫格上「助手」那块要写自定义人格的名字：进设置就读一次名册（读过的话是空转）
   useEffect(() => { void useNavigatorStore.getState().loadPresets(); }, []);
-  const go = (id: SettingsSectionId | null) => { setActive(id); setQuery(''); document.getElementById('root')?.scrollTo({ top: 0 }); };
+  const go = (id: SettingsSectionId | null) => { setActive(id); setQuery(''); pageScroller()?.scrollTo({ top: 0 }); };
   const nav: SettingsNav = { aiJump, open: (id, opts) => { setAiJump(!!opts?.aiJump); go(id); jump(opts?.row); } };
   useAskedSection(nav.open);
   const back = () => { setAiJump(false); go(null); };

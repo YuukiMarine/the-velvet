@@ -56,7 +56,6 @@ const LAYERS: Record<string, [number, string]> = {
   'components/p5r/kit.tsx': [1, '红频道页面的底色，点不到'],
   'components/splash/kit.tsx': [1, '四套开屏共用的底：底下还没有页面，放完自己走，点一下就跳过'],
   'components/transition/HeavyTransition.tsx': [2, '转场幕布，几百毫秒自己拉开'],
-  'components/transition/PageWave.tsx': [1, '底栏切页那道浪，半秒内自己走完，不拦点击'],
   'components/transition/curtains.tsx': [1, '转场幕布，几百毫秒自己拉开'],
   'pages/ResetPasswordPage.tsx': [1, '重置密码页的水面底，点不到；表单本身是 SheetModal'],
   'ui/p4Kit.tsx': [1, '黄频道的舞台装饰，点不到'],

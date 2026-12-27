@@ -2,7 +2,7 @@
  * 愿望：「行动 · 任务」页里「今日任务 ⇄ 愿望」的另一面。愿望不进今日任务，它是远处的灯，不是今天要打的卡。
  * 上面一颗入口是给别人写鼓励（有机会、或有在审的稿子时才出现），下面一条一个愿望：点开看还差多远，长按或点「⋯」是能做的事。
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ActionSheet } from '@/components/ActionSheet';
 import type { ActionSheetAction } from '@/components/ActionSheet';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -16,7 +16,7 @@ import { useAppStore } from '@/store';
 import type { Wish } from '@/types';
 import { WishFulfillDialog } from './WishFulfillDialog';
 import { WishPanel } from './WishPanel';
-
+import { usePageShown } from '@/ui/pageLive';
 export const WishBoard = ({ onAdd }: { onAdd: () => void }) => {
   const wishes = useAppStore((s) => s.wishes), cheers = useAppStore((s) => s.settings.terminalDanmakuTokens ?? 0), ringOf = useAppStore((s) => s.getWishRing);
   const setWishStatus = useAppStore((s) => s.setWishStatus), deleteWish = useAppStore((s) => s.deleteWish);
@@ -57,8 +57,8 @@ export const WishBoard = ({ onAdd }: { onAdd: () => void }) => {
 
 /** 「今日任务 ⇄ 愿望」的开关。只在这次停留里有效：离开任务页再回来一律是今日任务（记住的话，用户会以为今日任务没了） */
 export const useWishPane = () => {
-  const wishes = useAppStore((s) => s.wishes), page = useAppStore((s) => s.currentPage), [isWishPane, setPane] = useState(false);
-  // 行动页切子页时任务页不一定卸载，也要回到今日任务
-  useEffect(() => { if (page !== 'todos') setPane(false); }, [page]);
+  const wishes = useAppStore((s) => s.wishes), [isWishPane, setPane] = useState(false);
+  // 行动页常驻：离开、收起来以后再翻回今日任务
+  usePageShown(() => () => setPane(false));
   return { isWishPane, togglePane: () => setPane((v) => !v), paneLabel: copyText(isWishPane ? '愿望（点击切回今日任务）' : '今日任务（点击切到愿望）'), activeWishCount: wishes.filter((w) => w.status === 'active' && !w.parentId).length };
 };

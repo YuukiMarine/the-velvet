@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { paged } from '@/ui/pageData';
 import type { Table } from 'dexie';
 import { User, Attribute, Activity, Achievement, Skill, Settings, ThemeType, AttributeId, AttributeNamesKey, DailyEvent, Todo, TodoCompletion, TodoStep, FateCandidate, BigDealClearPayload, PeriodSummary, SummaryPeriod, SummaryPromptPreset, WeeklyGoal, WeeklyGoalItem, Persona, Shadow, BattleState, TowerStratum, StratumNode, DailyDivination, LongReading, LongReadingFollowUp, FateGlimpse, Confidant, ConfidantEvent, ConfidantBuff, CounselSession, CounselMessage, CounselArchive, CallingCard, NotifSlot, LedgerEntry, Budget, SpendWorth, LedgerAsset, LedgerAccount, LedgerAccountKind, LedgerCycleRule, LedgerMetaRow, Wish, WishProgressPoint, WishProgressSource, WishProgressCutPayload, WishProposalPayload, ReturnPayload, ReturnTier, BackfillEntry, BattleArsenal, ChainKey, AffixKind, NavigatorPreset, NavigatorMemo, NavigatorSessionRow, RelicInstance, FinalBossFlaw, FinalePhase , MoonShadowState , SeasonStamp, Quest, TarotOrientation, CloudProfile } from '@/types';
 import { TAROT_BY_ID } from '@/constants/tarot';
@@ -1510,7 +1511,8 @@ const clampSkillMultiplier = (v: number): number => {
   return Number.isFinite(n) ? Math.min(SKILL_BONUS_MULT_CAP, Math.max(1, n)) : 1;
 };
 
-export const useAppStore = create<AppState>((set, get) => ({
+/** 底栏那几页收起来时先不跟着重画（ui/pageData.ts） */
+export const useAppStore = paged(create<AppState>((set, get) => ({
   user: null,
   attributes: [],
   activities: [],
@@ -7936,7 +7938,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       previousArchives,
     };
   },
-}));
+})));
 
 // 主题包换上 / 停用：皮肤跟着换。还没读到用户时不用管，initializeApp 会按 packTheme() 画
 bindPackTheme(() => {

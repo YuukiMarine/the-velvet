@@ -21,7 +21,7 @@
 /* 选中最后一行时它正好在字头旁边：往左让开 */
 .m4[data-end] .m4-bloom2 { left: calc(var(--u) * -30); }
 .m4-bloom3 { right: calc(var(--u) * 32); top: calc(var(--u) * 652); width: calc(var(--u) * 34); height: calc(var(--u) * 34); animation: m4-pop .3s .32s cubic-bezier(.2, 1.7, .4, 1) backwards; }
-.m4-beam { position: absolute; inset: -20% -60%; background: repeating-linear-gradient(56deg, transparent 0 34px, rgba(255, 255, 255, .9) 34px 37px, transparent 37px 58px, rgba(255, 170, 0, .75) 58px 78px, transparent 78px 96px, var(--p4-lemon, #fff200) 96px 124px); -webkit-mask-image: linear-gradient(56deg, transparent 30%, #000 46% 54%, transparent 70%); mask-image: linear-gradient(56deg, transparent 30%, #000 46% 54%, transparent 70%); animation: m4-beam .62s cubic-bezier(.3, 0, .2, 1) both; }
+.m4-beam { position: absolute; inset: -20% -60%; background: repeating-linear-gradient(56deg, transparent 0 34px, rgba(255, 255, 255, .9) 34px 37px, transparent 37px 58px, rgba(255, 170, 0, .75) 58px 78px, transparent 78px 96px, var(--p4-lemon, #fff200) 96px 124px); -webkit-mask-image: linear-gradient(56deg, transparent 30%, #000 46% 54%, transparent 70%); mask-image: linear-gradient(56deg, transparent 30%, #000 46% 54%, transparent 70%); opacity: 0; animation: m4-beam .62s cubic-bezier(.3, 0, .2, 1) backwards; }
 .m4-petal { position: absolute; background: var(--p4-neon, #ffee00); border-radius: 0 80% 0 80%; }
 
 .m4-head { position: relative; z-index: 3; display: flex; justify-content: flex-end; padding: 0 calc(var(--u) * 12); }
@@ -68,7 +68,7 @@
 @keyframes m4-shade { from { transform: scale(.1, 0); } }
 @keyframes m4-cord { 0% { transform: rotate(38deg) scaleY(.2); opacity: 0; } 1% { opacity: 1; } }
 /* 扫到头就收掉，不然最后几道停在右上角 */
-@keyframes m4-beam { from { transform: translateX(-70%); } 99% { opacity: 1; } to { transform: translateX(70%); opacity: 0; } }
+@keyframes m4-beam { from { opacity: 1; transform: translateX(-70%); } 99% { opacity: 1; } to { transform: translateX(70%); opacity: 0; } }
 /* 头两帧只有一片橙色的剪影 */
 @keyframes m4-flat { from { filter: brightness(0) invert(70%) sepia(98%) saturate(2200%) hue-rotate(1deg); } }
 @keyframes m4-pop { from { transform: scale(0) rotate(-90deg); } }

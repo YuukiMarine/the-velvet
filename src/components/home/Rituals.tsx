@@ -25,7 +25,7 @@ import { useUiChannel } from '@/ui/useUiChannel';
 import { useNow, useShadowTime } from '@/utils/dayTime';
 import { triggerNavFeedback } from '@/utils/feedback';
 import './ritual.css';
-
+import { usePageLive } from '@/ui/pageLive';
 interface Ritual {
   id: string;
   /** 大字：ARCANA / SHADOW … */ word: string;
@@ -64,10 +64,10 @@ const useRituals = (): { list: Ritual[]; sheet: ReactNode } => {
   list.push(drawn && card ? {
     id: 'arcana', word: t('home.ritual.arcana'), title: `${copyText(card.name)} · ${copyText(drawn.orientation === 'upright' ? '正位' : '逆位')}`,
     sub: drawn.advice ?? '', tag: `${names[drawn.effect.attribute]} × ${drawn.effect.multiplier}`,
-    art: <TarotCardSVG card={card} orientation={drawn.orientation} width={78} showOrientationTag={false} staticCard />, onClick: to('astrology'),
+    art: <TarotCardSVG card={card} orientation={drawn.orientation} width={64} showOrientationTag={false} staticCard />, onClick: to('astrology'),
   } : {
     id: 'arcana', word: t('home.ritual.arcana'), title: t('home.ritual.arcana.title'), sub: t('home.ritual.arcana.sub'),
-    art: <>{[0, 1, 2].map((i) => <CardBack key={i} width={62} hoverable={false} />)}</>, onClick: to('astrology'),
+    art: <>{[0, 1, 2].map((i) => <CardBack key={i} width={51} hoverable={false} />)}</>, onClick: to('astrology'),
   });
   if (settings.battleEnabled !== false) {
     const mask = persona?.equippedMaskAttribute ? persona.attributePersonas?.[persona.equippedMaskAttribute]?.name : undefined;
@@ -111,16 +111,18 @@ const RitualCard = ({ r }: { r: Ritual }) => {
 /** 横滑的一组。逆流预警刚冒出来的时候跳回第一页，之后把翻页的控制权还给手势 */
 export const Rituals = ({ className }: { className?: string }) => {
   const { list, sheet } = useRituals(), channel = useUiChannel();
-  const alarm = list[0]?.id === 'tide', was = useRef(false);
+  const alarm = list[0]?.id === 'tide', was = useRef(false), live = usePageLive();
   const [page, setPage] = useState<number>();
+  // 每次回到首页都算「刚冒出来」
   useEffect(() => {
+    if (!live) { was.current = false; return; }
     const before = was.current;
     was.current = alarm;
     if (before || !alarm) return;
     setPage(0);
     const timer = setTimeout(() => setPage(undefined), 600);
     return () => clearTimeout(timer);
-  }, [alarm]);
+  }, [alarm, live]);
   return (
     <div className={className}>
       <StackCarousel id="ritual" page={page} itemWidthClass="w-full" autoPlayMs={channel === 'p4' ? undefined : 6000}>

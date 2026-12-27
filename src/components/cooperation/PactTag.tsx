@@ -18,7 +18,7 @@ import { isPactLive, pactStatusWith, pactTodayView } from '@/utils/pactLogic';
 import { OP_KIND_LABEL, opProgress } from '@/utils/orgOps';
 import type { PactTone } from '@/utils/pactLogic';
 import type { CoopPact, Todo } from '@/types';
-
+import { usePageLive } from '@/ui/pageLive';
 type Tone = PactTone;
 
 /** 任务条上的小标记（四个频道各一套皮）。行动页的「BIG DEAL」「愿望」也用它。放在卡背这类自带底色的地方时，颜色由外面的 --tag-* 给 */
@@ -70,6 +70,7 @@ export function PactTodoTag({ todo }: { todo: Todo }) {
 
 /** 羁绊页好友卡上的标记（没有进行中 / 待回应的约定就不画） */
 export function PactPartnerTag({ partnerId }: { partnerId: string }) {
+  usePageLive(); // 「今天」是现算的：回到这一页要重算
   const pact = useCloudSocialStore(s => s.pacts.find(p => isPactLive(p) && (p.fromId === partnerId || p.toId === partnerId)));
   if (!pact) return null;
   const { text, tone, plain } = pactStatusWith(pact, partnerId, toLocalDateKey());

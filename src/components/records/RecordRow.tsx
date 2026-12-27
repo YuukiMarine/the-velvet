@@ -3,7 +3,7 @@
  * 点一下或按住都开菜单；照片、大事走过的每一步垫在这条的最底下。
  */
 import { useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { TagShell } from '@/components/cooperation/PactTag';
 import { QuestRow } from '@/components/todo/QuestRow';
 import { WeatherGlyph } from '@/components/sky/WeatherGlyph';
@@ -23,9 +23,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export const clockOf = (d: Date): string => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 /** 一组记录行外面那层：小图、步骤线的配色和裁法按频道定在它身上 */
-export const RecordBoard = ({ children }: { children: ReactNode }) => {
+export const RecordBoard = ({ children, boxRef }: { children: ReactNode; boxRef?: Ref<HTMLDivElement> }) => {
   const channel = useUiChannel();
-  return <div className={`rc rc-${channel === 'neutral' ? 'p0' : channel}`}>{children}</div>;
+  return <div ref={boxRef} className={`rc rc-${channel === 'neutral' ? 'p0' : channel}`}>{children}</div>;
 };
 
 const Thumbs = ({ images, onOpen }: { images: ActivityImage[]; onOpen: (index: number) => void }) => (

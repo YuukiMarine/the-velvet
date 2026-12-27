@@ -4,7 +4,7 @@
  * 新写弹窗不要再自己铺 `fixed inset-0`：用 SheetModal（表单、列表、详情）或 ConfirmDialog（一句话加两三个选项）。
  * 两者已经带好了：挂到 body、焦点陷阱、ESC / 安卓返回键、键盘避让、报一声「有弹层开着」、三个频道的皮。
  */
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useBackHandler } from '@/utils/useBackHandler';
 import { useModalA11y } from '@/utils/useModalA11y';
 import { useKeyboardInset } from '@/utils/useKeyboardInset';
@@ -31,8 +31,10 @@ export const useDialogBase = (open: boolean, onClose: () => void, busy = false) 
    * **打开时不能归零**：autoFocus 的输入框一挂载 WebKit 就把文档滚上去让它露出键盘，这时再归零会把抽屉
    * 又压回键盘底下（模拟器实测）——首次打开本来就靠这一下滚动才看得见输入框。
    */
+  const opened = useRef(false);
   useEffect(() => {
-    if (open) return;
+    if (open) { opened.current = true; return; }
+    if (!opened.current) return;
     const reset = () => {
       if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
       if (document.documentElement.scrollTop) document.documentElement.scrollTop = 0;

@@ -22,7 +22,7 @@
 
 /* 今日仪式：浅青斜条，牌缩在左边 */
 [data-classic] .rt-p0 { min-height: 92px; border: 0; border-radius: 0; background: var(--cl-pale); clip-path: var(--cl-cut-l); --rt-top: 41px; --rt-left: 96px; --rt-lit: var(--cl-blue); }
-[data-classic] .rt-p0 .rt-art { left: 0; width: 100px; transform: scale(.62); } [data-classic] .rt-p0 .rt-word { display: none; } [data-classic] .rt-p0 .rt-name { top: 15px; left: 96px; font-weight: 900; color: var(--cl-ink); } [data-classic] .rt-p0 .rt-sub { font-size: 12px; color: var(--cl-soft); }
+[data-classic] .rt-p0 .rt-art { left: 0; width: 100px; transform: scale(.76); } [data-classic] .rt-p0 .rt-word { display: none; } [data-classic] .rt-p0 .rt-name { top: 15px; left: 96px; font-weight: 900; color: var(--cl-ink); } [data-classic] .rt-p0 .rt-sub { font-size: 12px; color: var(--cl-soft); }
 [data-classic] .rt-p0[data-tone="hot"] { --rt-lit: var(--cl-hot); }
 
 /* ── 一行一件的列表（任务、记录、成就、技能） ── */

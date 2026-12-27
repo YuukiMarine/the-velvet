@@ -29,7 +29,7 @@ import { useGreeting } from '@/components/home/greetings';
 import { fitPx } from '@/components/cheer/fit';
 import { copyText, useCopyVersion } from '@/i18n/core';
 import { usePack } from '@/themepack/runtime';
-
+import { usePageLive } from '@/ui/pageLive';
 // Level colors: a progression from cool to warm
 const LV_COLORS = [
   { bg: 'bg-slate-100 dark:bg-slate-800', text: 'text-slate-500 dark:text-slate-400', bar: 'bg-slate-400' },
@@ -477,13 +477,15 @@ export const Dashboard = () => {
   // 只在挂载 / 换主题时量一次（第 4 轮）：以前没写依赖，每次重渲染都强制回流两次
   const themeForFit = useAppStore(s => s.user?.theme);
   const copyVersion = useCopyVersion(); // 主题包换了名字也要重量
+  const homeLive = usePageLive(); // 收起来的时候量不准，回来再量
   useEffect(() => {
+    if (!homeLive) return;
     const fit = () => fitOneLine(p4TitleRef.current, { min: 24, baseFontSize: 46, twoLines: true });
     fit();
     window.addEventListener('resize', fit);
     document.fonts?.addEventListener?.('loadingdone', fit); // 标题字体是后到的，到了再量一次
     return () => { window.removeEventListener('resize', fit); document.fonts?.removeEventListener?.('loadingdone', fit); };
-  }, [themeForFit, copyVersion]);
+  }, [themeForFit, copyVersion, homeLive]);
   // 逐字段订阅（v2.6.5 性能整改 A2）：原来是一句无选择器的 useAppStore()，
   // 于是订阅目标是**整个 state 对象**——setState 每次都换新对象，任何一次写入
   // （记账、同步落库、战斗状态…）都会重渲染整张首页。首页是常驻页，代价最大。

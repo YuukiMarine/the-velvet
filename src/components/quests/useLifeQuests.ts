@@ -11,7 +11,7 @@ import { fetchWeatherNow, weatherConfigOf, weatherReady } from '@/utils/weather'
 import { lifeAttrMapSig, lifeAttrSigOf, resolveLifeAttrs } from '@/utils/lifeQuestAttrMap';
 import { ensureLifeQuestAiCard, ensureLifeQuestAttrMap, lifeAttrMapStatus, readLifeQuestAiCard } from '@/utils/lifeQuestAI';
 import { aiConfigured } from '@/utils/aiClient';
-
+import { usePageLive } from '@/ui/pageLive';
 /** 今日生活委托（第 13 轮）：每天三张生活小事，点一下进今日任务。new 还没加 · added 加进去了 · done 做完了 */
 export type LifeStatus = 'new' | 'added' | 'done';
 
@@ -25,6 +25,8 @@ export function useLifeQuests(open: boolean) {
     activities: s.activities, todos: s.todos, todoCompletions: s.todoCompletions, user: s.user, settings: s.settings,
     addTodo: s.addTodo, getTodayTodoProgress: s.getTodayTodoProgress, updateSettings: s.updateSettings,
   })));
+  // 任务页常驻：还没给人看过、收起来的时候不去要天气、也不去问 AI；每次上屏再看一眼（上次失败的也在这时重试）
+  const live = usePageLive();
   const todayKey = toLocalDateKey();
   const seedKey = user?.id ?? user?.name ?? 'me';
   const [day, setDay] = useState<LifeQuestDay | null>(() => readLifeQuestDay());
@@ -34,12 +36,12 @@ export function useLifeQuests(open: boolean) {
   // 今天这批还没定：先把天气取好，打开委托板时情境里就有它（10 分钟缓存；没开天气 / 出错退避中什么都不做）
   const weatherKey = `${settings.weatherProvider ?? ''}|${settings.weatherApiHost ?? ''}|${settings.weatherCity?.lat ?? ''}|${settings.weatherCity?.lon ?? ''}|${settings.weatherApiKey ? 1 : 0}`;
   useEffect(() => {
-    if (hasToday) return;
+    if (hasToday || !live) return;
     const cfg = weatherConfigOf(settings);
     if (!weatherReady(cfg)) return;
     fetchWeatherNow(cfg).catch(() => { /* 取不到就不按天气筛 */ });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasToday, weatherKey]);
+  }, [hasToday, weatherKey, live]);
   /**
    * 题目 ↔ 自定义属性的对应（第 17 批）：任务页一挂载就在后台要（属性名或题库变了会自动重要，失败的隔一阵再试），
    * 打开委托板时多半已经好了。要回来 / 失败了都 bump 一下，让下面按新状态重算。
@@ -48,15 +50,17 @@ export function useLifeQuests(open: boolean) {
   const mapSig = lifeAttrMapSig(settings.attributeNames);
   const aiReady = aiConfigured(settings);
   useEffect(() => {
+    if (!live) return;
     let alive = true;
     void ensureLifeQuestAttrMap(settings, updateSettings).then(() => { if (alive) setMapTick((t) => t + 1); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mapSig, aiReady, settings.lifeQuestAttrMap?.sig]);
+  }, [mapSig, aiReady, settings.lifeQuestAttrMap?.sig, live]);
   const mapStatus = lifeAttrMapStatus(settings);
   const attrs = resolveLifeAttrs(settings);
   // 今天这批还没定、对应关系在路上：先等一会儿（最多 12 秒），别用「改过名的几类不出」的残缺版定下一整天
   const [waitExpired, setWaitExpired] = useState(false);
+  useEffect(() => { setWaitExpired(false); }, [todayKey]);
   const storedNow = open ? readLifeQuestDay() : null;
   const waiting = open && !isToday(storedNow) && !hasToday && mapStatus === 'pending' && !waitExpired;
   useEffect(() => {
@@ -128,12 +132,12 @@ export function useLifeQuests(open: boolean) {
   const batchKey = settled ? settled.items.map((q) => q.key).join('|') : '';
   useEffect(() => {
     setAiCard(readLifeQuestAiCard(seedKey, todayKey));
-    if (!settings.lifeQuestAiCard || !settled) return;
+    if (!settings.lifeQuestAiCard || !settled || !live) return;
     let alive = true;
     void ensureLifeQuestAiCard({ settings, seedKey, todayKey, activities, todos, others: settled.items }).then((q) => { if (alive && q) setAiCard(q); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seedKey, todayKey, settings.lifeQuestAiCard, batchKey, aiReady]);
+  }, [seedKey, todayKey, settings.lifeQuestAiCard, batchKey, aiReady, live]);
   const showAi = !!settings.lifeQuestAiCard && !!aiCard && !waiting;
   /** 改过名的属性对不上、AI 又帮不上（没配 / 刚失败）：说一句为什么少了几类 */
   const attrNote = attrs.source === 'fallback' && mapStatus === 'unavailable' && attrs.custom.length

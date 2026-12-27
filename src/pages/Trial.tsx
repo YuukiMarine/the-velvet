@@ -34,6 +34,7 @@ import {
   clearTrialResult, pauseTrial, reopenTrialResult, resumeTrial, retargetNext, setTrialDraft, setTrialPrefs, skipRest, startRest, stopSeries, useTrialStore,
 } from '@/utils/trialRun';
 import { useTrialNotes } from '@/utils/trialNotes';
+import { pageScroller } from '@/ui/pageScroll';
 
 /** 一轮里到点的那一屏自己停多久：没人动它就让出来，露出歇着的钟 */
 const PASS_HOLD_MS = 9000;
@@ -61,7 +62,7 @@ export const Trial = () => {
   const [pop, setPop] = useState<'end' | 'notes' | 'swap' | 'shorten' | 'rules' | 'sound' | null>(null);
   const close = () => setPop(null);
   // 立约页和战绩是同一页里换的内容，滚动条不会自己回去：换了就回到顶上，不然标题会切掉半截
-  useLayoutEffect(() => { const root = document.getElementById('root'); if (root && root.scrollTop) root.scrollTop = 0; }, [view]);
+  useLayoutEffect(() => { const at = pageScroller(); if (at?.scrollTop) at.scrollTop = 0; }, [view]);
 
   const paused = !!run && isPaused(run);
   const resting = run?.phase === 'rest';

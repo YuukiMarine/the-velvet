@@ -46,7 +46,7 @@ import { playSound } from '@/utils/feedback';
 import { nextPrayerStreak, prayerNarrative } from '@/utils/prayerStreak';
 import { useShallow } from 'zustand/react/shallow';
 import './cooperation.css';
-
+import { usePageLive, usePageShown } from '@/ui/pageLive';
 const FILTERS = ['all', 'offline', 'online', 'archived'] as const;
 type Filter = (typeof FILTERS)[number];
 
@@ -73,7 +73,10 @@ export function Cooperation() {
   const coopShadows = useCloudSocialStore(s => s.coopShadows);
   const [shadowBattle, setShadowBattle] = useState<{ shadow: CoopShadow; partnerName: string } | null>(null);
   const [shadowVictory, setShadowVictory] = useState<CoopShadow | null>(null);
+  const live = usePageLive();
   const [filter, setFilter] = useState<Filter>('all');
+  // 离开就翻回「全部」：留在「归档」上的话，回来会以为同伴没了
+  usePageShown(() => () => setFilter('all'));
   const [createOpen, setCreateOpen] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -124,8 +127,8 @@ export function Cooperation() {
   useEffect(() => {
     if (shadowVictory || shadowBattle) return; // 当前已有一个弹窗在显示，让它先收掉
     if (typeof window === 'undefined') return;
-    // 刚切走、还在退场动画里的这一页不认领：否则同步恰好这时落地，结算屏标成「已弹」却随页面一起消失，用户一次也没看到
-    if (useAppStore.getState().currentPage !== 'cooperation') return;
+    // 不在屏上的时候不认领：否则同步恰好这时落地，结算屏标成「已弹」，用户却一次也没看到。回到这一页再来扫一遍
+    if (!live || useAppStore.getState().currentPage !== 'cooperation') return;
     const FRESH_MS = 3 * 86400_000;
     const now = Date.now();
     for (const s of coopShadows) {
@@ -165,7 +168,7 @@ export function Cooperation() {
       setShadowVictory(s);
       break; // 一次只弹一个
     }
-  }, [coopShadows, confidants, shadowVictory, shadowBattle, cloudUser]);
+  }, [coopShadows, confidants, shadowVictory, shadowBattle, cloudUser, live]);
 
   const executePrayer = async (profile: CloudProfile): Promise<boolean> => {
     if (!cloudUser || prayerInFlight) return false;
@@ -227,9 +230,9 @@ export function Cooperation() {
 
   // 进同伴页时刷一次社交数据（30s 节流由 loadSocial 内部处理）
   useEffect(() => {
-    if (!cloudUser) return;
+    if (!cloudUser || !live) return;
     void loadSocial();
-  }, [cloudUser]);
+  }, [cloudUser, live]);
 
   /** 逐个同伴算祈愿状态，牌墙和列表共用。返回 undefined = 不是在线同伴（或者没登录），不显示按钮 */
   const buildPrayer = (c: typeof confidants[number]): PrayState | undefined => {

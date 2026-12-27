@@ -16,7 +16,7 @@
 import { packForm } from '@/themepack/runtime';
 import { currentChannel, shellChannel, themeToChannel, type UIChannel } from './channel';
 
-/** 指定演出效果（覆盖频道默认幕布）。'water' = 底栏切页那道浪，四个频道四种样子 */
+/** 指定演出效果（覆盖频道默认幕布）。'water' = 底栏切页的圆环，四个频道四种样子 */
 export type HeavyTransitionEffect = 'water';
 
 export interface HeavyTransitionRequest {
@@ -24,8 +24,6 @@ export interface HeavyTransitionRequest {
   channel: UIChannel;
   /** 幕布完全遮屏的时刻执行（切路由/切状态） */
   midpoint: () => void;
-  /** 覆盖频道默认演出（如底部栏切换指定水波纹）；缺省走频道幕布 */
-  effect?: HeavyTransitionEffect;
   /** 演出圆心（水波纹从点击点涨潮）；缺省取屏幕中心 */
   origin?: { x: number; y: number };
 }
@@ -55,12 +53,10 @@ export const consumeCurtainMidpoint = (): boolean => {
 };
 
 
-// ── 底栏切页的浪（transition/PageWave.tsx）：先盖满，换页的人（PageSwitcher.tsx）把新页换好，再叫它打开 ──
-export interface PageWaveHandle { /** 盖满了 */ covered: Promise<void>; /** 我来管打开；没人领它就自己开 */ claim: () => void; /** 新页换好了，打开 */ open: () => void }
-let pageWave: PageWaveHandle | null = null;
-export const _offerPageWave = (h: PageWaveHandle) => { pageWave = h; return () => { if (pageWave === h) pageWave = null; }; };
-/** 领走这道浪（只领得到一次）。没有浪时返回 null，当场换页 */
-export const takePageWave = (): PageWaveHandle | null => { const h = pageWave; pageWave = null; return h; };
+// ── 底栏切页的圆环：手指落在哪、用哪套画法。换页的人（transition/PageSwitcher.tsx）来领，只领得到一次 ──
+export interface RingRequest { x: number; y: number; skin: 'p3' | 'p4' | 'p5' | 'p0' }
+let ring: (RingRequest & { at: number }) | null = null;
+export const takeRing = (): RingRequest | null => { const r = ring; ring = null; return r && Date.now() - r.at < 1500 ? r : null; };
 
 // ── 菜单 ⇄ 页：当场换页。进页时再有一道东西从镜头前扫过去（MenuPass.tsx）──
 export interface MenuPassRequest { id: number; form: 'p3' | 'p4' }
@@ -98,18 +94,18 @@ export const playHeavyTransition = (midpoint: () => void, opts?: HeavyTransition
         y: Math.min(Math.max(opts.origin.y, 0), window.innerHeight),
       }
     : undefined;
-  // 幕布类演出（非 water）的 midpoint 打上标记（见 consumeCurtainMidpoint）：幕布正遮着屏，进出菜单时不用再扫一道。
-  // water 不打标：换页的人直接来领那道浪（takePageWave）。
-  const staged =
-    opts?.effect === 'water'
-      ? midpoint
-      : () => {
-          curtainMidpointAt = Date.now();
-          midpoint();
-        };
-  // 主题包可以单独给转场指定一套；底部栏的水波纹是手势反馈，不归它管
+  // 主题包可以单独给转场指定一套；没指定，圆环跟当前频道走、幕布跟外壳走
   const form = packForm('transition');
-  const accepted = listener?.({ id: ++seq, channel: form ? themeToChannel(form) : opts?.effect === 'water' ? currentChannel() : shellChannel(), midpoint: staged, effect: opts?.effect, origin }) ?? false;
+  // 底栏切页的圆环不是幕布：当场换页，换页的人来领落点（takeRing）
+  if (opts?.effect === 'water') {
+    const skin = form ? themeToChannel(form) : currentChannel();
+    if (origin) ring = { ...origin, skin: skin === 'neutral' ? 'p0' : skin, at: Date.now() };
+    midpoint();
+    return true;
+  }
+  // 幕布遮着屏的时候换页：打个标记（见 consumeCurtainMidpoint），进出菜单就不用再扫一道
+  const staged = () => { curtainMidpointAt = Date.now(); midpoint(); };
+  const accepted = listener?.({ id: ++seq, channel: form ? themeToChannel(form) : shellChannel(), midpoint: staged, origin }) ?? false;
   // 未接演出 = 没有幕布：直接执行原始 midpoint（不打标，走常规淡切）
   if (!accepted) midpoint();
   return accepted;

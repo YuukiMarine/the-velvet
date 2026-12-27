@@ -7,10 +7,11 @@
  */
 import { useMemo, type ReactNode } from 'react';
 import { emOf, wordEm } from '@/components/cheer/fit';
+import { copyText } from '@/i18n/core';
 import { useStage } from '@/components/title/useStage';
 import { daysToFullMoon, moonLitPath, moonMarkOf, moonPhaseOf } from '@/utils/moonPhase';
 import { MONTH, noon, PACE, WEEK } from './day';
-import { bigRows, latinLine, Sheet, Splash, T, type SplashProps } from './kit';
+import { bigRows, latinLine, Sheet, Splash, T, type NameRow, type SplashProps } from './kit';
 import './splash-p3.css';
 
 const MS = 3300, FACE = '"Velvet Heavy SC", "Noto Sans SC Black", sans-serif';
@@ -32,6 +33,12 @@ const Moon = ({ phase, r, dark, lit }: { phase: number; r: number; dark: string;
 /** 原作在那个位置写离满月还有几天；正好走到新月、弦月、满月的日子写字 */
 const limitOf = (d: Date) => ({ new: 'NEW', first: 'HALF', last: 'HALF', full: 'FULL' })[moonMarkOf(d.getFullYear(), d.getMonth(), d.getDate()) as 'new'] ?? String(daysToFullMoon(d));
 
+/** 名字尽量一行写完，字最大 54（12-27 作者：两行大字太大了）；主题包换成很长的名字、一行小得看不清了才折成两行 */
+const titleRows = (): NameRow[] => {
+  const name = copyText('靛蓝色房间'), em = Math.max(1, emOf(name, 0.62)), px = Math.floor(Math.min(54, 322 / em));
+  return px >= 30 ? [{ text: name, px, w: px * em }] : bigRows(322, [54, 54]);
+};
+
 export const SplashP3 = (p: SplashProps) => {
   const { w, u } = useStage(), half = Math.round(w / u / 2);
   const { rows, month, old, year, limit, limit0, phase, today } = useMemo(() => {
@@ -41,11 +48,11 @@ export const SplashP3 = (p: SplashProps) => {
       rows: Array.from({ length: 13 }, (_, i) => { const j = i - 6, d = noon(now, j); return { j, n: d.getDate(), w: d.getDay(), phase: moonPhaseOf(d).phase, from: spot(j + 1), to: spot(j) }; }),
     };
   }, []);
-  // 名字：两行时月亮落在第二行后面，一行放得下就跟在后面，再不行跟在拉丁那行后面
-  const list = bigRows(322, [106, 106]), latin = latinLine(210, 27, 0.02).text;
-  let y = -124; const names = list.map((r) => { y += r.px * 0.94; const at = y; y += r.px * 0.1; return { ...r, y: at }; });
-  const tail = names[names.length - 1], used = emOf(tail.text, 0.62) * tail.px, fits = 322 - used > 78, R = fits ? Math.min(42, (322 - used - 12) / 2, tail.px * 0.42) : 17, foot = tail.y + 44;
-  const rest: [number, number] = fits ? [-161 + used + 12 + R, tail.y - tail.px * 0.37] : [161 - R, foot - 9], px = Math.min(27, 214 / (wordEm(latin) * 1.12));
+  // 名字：月亮跟在最后一行后面，放不下就跟在拉丁那行后面
+  const list = titleRows(), latin = latinLine(210, 27, 0.02).text;
+  let y = list.length > 1 ? -78 : -50; const names = list.map((r) => { y += r.px * 0.94; const at = y; y += r.px * 0.1; return { ...r, y: at }; });
+  const tail = names[names.length - 1], used = emOf(tail.text, 0.62) * tail.px, fits = 322 - used > 40, R = fits ? Math.min(24, (322 - used - 12) / 2, tail.px * 0.42) : 13, foot = tail.y + 31;
+  const rest: [number, number] = fits ? [-161 + used + 12 + R, tail.y - tail.px * 0.37] : [161 - R, foot - 9], px = Math.min(19, 214 / (wordEm(latin) * 1.12));
   const slide = (from: readonly number[], to: readonly number[]) => ({ '--x0': `${from[0].toFixed(1)}px`, '--y0': `${from[1].toFixed(1)}px`, '--x1': `${to[0].toFixed(1)}px`, '--y1': `${to[1].toFixed(1)}px` });
   const roll = (a: string, b: string, draw: (s: string) => ReactNode) => (a === b ? draw(b) : <><g className="spl-a s3-up" style={T(560, 220)}>{draw(a)}</g><g className="spl-a s3-in" style={T(640, 260)}>{draw(b)}</g></>);
 

@@ -2,27 +2,30 @@
 import { useEffect, useState } from 'react';
 import { isInShadowTime } from '@/constants';
 import { useAppStore } from '@/store';
+import { usePageLive } from '@/ui/pageLive';
 
 export type DaySlot = 'dawn' | 'morning' | 'noon' | 'afternoon' | 'dusk' | 'evening' | 'night';
 
 export const daySlotOf = (hour: number): DaySlot =>
   hour < 5 ? 'night' : hour < 9 ? 'dawn' : hour < 12 ? 'morning' : hour < 14 ? 'noon' : hour < 17 ? 'afternoon' : hour < 19 ? 'dusk' : hour < 22 ? 'evening' : 'night';
 
-/** 现在几点：跟着整分钟走，从后台回来马上对一次（计时器在后台会停） */
+/** 现在几点：跟着整分钟走，从后台回来、从别的页回来马上对一次（计时器在后台会停，页收起来也停） */
 export const useNow = (): Date => {
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState(() => new Date()), live = usePageLive();
   useEffect(() => {
+    if (!live) return;
     let timer = 0;
     const tick = () => {
       window.clearTimeout(timer);
-      setNow(new Date());
+      // 还是同一分钟就不换，免得整页跟着重画
+      setNow((was) => (Math.floor(was.getTime() / 60_000) === Math.floor(Date.now() / 60_000) ? was : new Date()));
       timer = window.setTimeout(tick, 60_050 - (Date.now() % 60_000));
     };
-    timer = window.setTimeout(tick, 60_050 - (Date.now() % 60_000));
+    tick();
     const back = () => { if (document.visibilityState === 'visible') tick(); };
     document.addEventListener('visibilitychange', back);
     return () => { window.clearTimeout(timer); document.removeEventListener('visibilitychange', back); };
-  }, []);
+  }, [live]);
   return now;
 };
 

@@ -7,7 +7,7 @@ import { useEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import { useAnyOverlayOpen } from '@/ui/overlayPause';
 import './sea.css';
-
+import { usePageLive } from '@/ui/pageLive';
 const W = 200, H = 84, TAU = Math.PI * 2;
 const LUT = Float32Array.from({ length: 1024 }, (_, i) => Math.sin((i / 1024) * TAU));
 const sin = (a: number) => LUT[((a * 162.97466) | 0) & 1023];
@@ -47,7 +47,7 @@ const BITS: Array<[left: number, top: number, size: number, tone: number, rot: n
 export const Sea = ({ live = true, className = '', style, stairs = true }: { live?: boolean; className?: string; style?: CSSProperties; stairs?: boolean }) => {
   const ref = useRef<HTMLCanvasElement>(null);
   const covered = useAnyOverlayOpen();
-  const run = live && !covered;
+  const shown = usePageLive(), run = live && shown && !covered;
   useEffect(() => {
     const ctx = ref.current?.getContext('2d');
     if (!ctx) return;
@@ -60,7 +60,6 @@ export const Sea = ({ live = true, className = '', style, stairs = true }: { liv
   }, [run]);
   return (
     <div aria-hidden className={`sea ${className}`} data-still={run ? undefined : ''} style={style}>
-      <canvas ref={ref} width={W} height={H} className="sea-top" />
       <i className="sea-ray" /><i className="sea-ray sea-ray2" />
       {stairs && (
         <svg className="sea-stairs" viewBox="0 0 390 520" preserveAspectRatio="xMidYMax slice">
@@ -75,6 +74,8 @@ export const Sea = ({ live = true, className = '', style, stairs = true }: { liv
       {BITS.map(([left, top, size, tone, rot, shape], i) => (
         <i key={i} className={`sea-bit sea-bit${shape} sea-tone${tone}`} style={{ left: `${left}%`, top: `${top}%`, width: size, height: size * 1.3, transform: `rotate(${rot}deg)` }} />
       ))}
+      {/* 会动的放最后：它单独占一层，排在它后面的就都得另起一层 */}
+      <canvas ref={ref} width={W} height={H} className="sea-top" />
     </div>
   );
 };

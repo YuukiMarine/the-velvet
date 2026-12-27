@@ -36,10 +36,8 @@ export interface WalletKey { icon: LkIconName; label: string; onTap: () => void;
 
 const RING = 2 * Math.PI * 78;
 
-export function Wallet({ $, word, label, amount, turn, line, gauge, keys, children, testId }: {
+export function Wallet({ $, label, amount, turn, line, gauge, keys, children, testId }: {
   $: string;
-  /** 黄频道店名后面那个橙色的大英文 */
-  word: string;
   /** 这个数是什么：月余额 / 总余额 / 净资产… */
   label: ReactNode;
   amount: number;
@@ -70,16 +68,16 @@ export function Wallet({ $, word, label, amount, turn, line, gauge, keys, childr
   );
   const face = (
     <>
-      <span className="wl-top"><b>{shop && <i aria-hidden className="wl4-shadow">{word}</i>}<em>{label}</em></b>{turn && <i><LkIcon name="swap" size={12} sw={2.6} />{turn.label}</i>}</span>
+      <span className="wl-top"><b><em>{label}</em></b>{turn && <i><LkIcon name="swap" size={12} sw={2.6} />{turn.label}</i>}</span>
       {shop ? <span className="wl4-box">{money}</span> : money}
     </>
   );
   return (
-    <section className={`wl-root wl-p${FORM[channel]}`} data-still={bold ? undefined : ''}>
+    <section className={`wl-root wl-p${FORM[channel]}`} data-turn={turn ? '' : undefined} data-still={bold ? undefined : ''}>
       <span aria-hidden className="wl-ground" />
       <div className="wl-in">
         {channel === 'p3' && <span aria-hidden className="wl3-sheet" />}
-        {shop && <><span aria-hidden className="wl4-panel"><span className="wl4-word">{word}</span></span><VendScene /></>}
+        {shop && <VendScene />}
         {turn ? <button type="button" className="wl-plate" onClick={turn.onTap} aria-label={turn.aria}>{face}</button> : <div className="wl-plate">{face}</div>}
         {shop && <div aria-hidden className="wl-gauge" data-hot={gauge.hot || undefined}><small>{gauge.small}</small><b>{full ? <><i>{'0'.repeat(Math.max(0, 3 - full.length))}</i>{full}<em>%</em></> : gauge.big}</b></div>}
         {(channel === 'p5' || channel === 'neutral') && (

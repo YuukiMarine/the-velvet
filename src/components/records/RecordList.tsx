@@ -11,6 +11,7 @@ import { groupRecords, monthsToOpen } from './filter';
 import type { DayGroup, MonthGroup } from './filter';
 import { dealSteps, weekday } from './kinds';
 import { RecordBoard, RecordRow } from './RecordRow';
+import { pageScroller } from '@/ui/pageScroll';
 
 /** 停在底部这么久就接着开下一个月 */
 const LINGER = 1200;
@@ -43,11 +44,12 @@ export const RecordList = ({ list, all, filtering, onMenu, onImage, onReset, onA
     return () => window.clearTimeout(timer);
   }, [jump, endJump]);
 
-  // 翻到底停一会儿，接着开下一个月；中途往回翻就算了。窗口自己不滚，滚的是 #root
+  // 翻到底停一会儿，接着开下一个月；中途往回翻就算了
   const [due, setDue] = useState(false), nextKey = next?.key, armed = useRef(true);
   const openNext = useCallback(() => { setDue(false); if (nextKey) setMonths((v) => ({ ...v, [nextKey]: true })); }, [nextKey]);
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const page = document.getElementById('root');
+    const page = pageScroller(box.current);
     armed.current = true;
     if (!nextKey || !page) return;
     let timer = 0;
@@ -79,7 +81,7 @@ export const RecordList = ({ list, all, filtering, onMenu, onImage, onReset, onA
     </div>
   );
   return (
-    <RecordBoard>
+    <RecordBoard boxRef={box}>
       {groups.map((g) => (
         <section key={g.y} className={g.y === now.getFullYear() ? undefined : 'rc-year'}>
           {g.y !== now.getFullYear() && <PaneHead title={t('record.year', { y: g.y })} count={t('record.count', { n: g.count })} open={yearOpen(g.y)} onFold={() => setYears((v) => ({ ...v, [g.y]: !yearOpen(g.y) }))} />}

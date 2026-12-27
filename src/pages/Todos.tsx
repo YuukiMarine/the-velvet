@@ -39,7 +39,7 @@ import { useStepsToday } from '@/utils/healthRun';
 import { canMoveInTier, compareTodos, reorderInTier } from '@/utils/todoOrder';
 import { useShellChannel } from '@/ui/useUiChannel';
 import { copyTable, copyText, t, dateLang } from '@/i18n/core';
-
+import { usePageLive } from '@/ui/pageLive';
 const weekdayLabels = copyTable(['周日', '周一', '周二', '周三', '周四', '周五', '周六']);
 const dayText = (d: Date) => d.toLocaleDateString(dateLang(), { ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }), month: 'long', day: 'numeric' });
 
@@ -166,7 +166,8 @@ export const TodosView = () => {
   const [questOpen, setQuestOpen] = useState(false);
   const questBoard = useQuestBoard();
   const refreshQuests = useAppStore((s) => s.refreshQuests);
-  useEffect(() => { if (questBoard.unlocked) void refreshQuests(); }, [questBoard.unlocked, refreshQuests]);
+  const shown = usePageLive();
+  useEffect(() => { if (shown && questBoard.unlocked) void refreshQuests(); }, [shown, questBoard.unlocked, refreshQuests]);
   // 约定 / 作战还在进行中吗（删掉已完成的那条会被对账重新建出来，只有结束了的才给删）；没拉到时当作还在进行
   const pacts = useCloudSocialStore(s => s.pacts);
   const pactsLoaded = useCloudSocialStore(s => s.pactsLoaded);

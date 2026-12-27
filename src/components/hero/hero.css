@@ -16,9 +16,10 @@
 /* 夜里它自己亮成黄的：午夜频道 */
 :root.dark[data-ui-channel="p4"] { --tv-sky: #ffcf1a; --tv-sky2: #fff08a; --tv-cloud: #fffbe0; --tv-rim: #c9a2ff; --tv-rim2: #7a4be0; --tv-case: #12062c; --tv-face: #2c1560; }
 .tv-glint { opacity: 0; }
-.m4-tv .tv-ear { animation: tv-twang .5s linear both; } .m4-tv .tv-ear:nth-of-type(2) { animation-duration: .62s; }
-.m4-tv .tv-snow { animation: tv-snow .16s steps(1, end) both; }
-.m4-tv .tv-glint { opacity: .9; animation: tv-glint .5s .1s cubic-bezier(.4, 0, .3, 1) both; }
+/* 动画放完就松手（backwards，不用 both）：扣着最后一帧，浏览器会一直给它单独留一层，排在后面的整页内容也得跟着另起一层 */
+.m4-tv .tv-ear { animation: tv-twang .5s linear backwards; } .m4-tv .tv-ear:nth-of-type(2) { animation-duration: .62s; }
+.m4-tv .tv-snow { animation: tv-snow .16s steps(1, end) backwards; }
+.m4-tv .tv-glint { opacity: .9; animation: tv-glint .5s .1s cubic-bezier(.4, 0, .3, 1) backwards; }
 .m4-tv[data-first] .tv-specs { animation: tv-wear .26s .3s cubic-bezier(.3, 1.5, .4, 1) backwards; }
 .m4-tv[data-first] .tv-glint { animation-delay: .54s; }
 @keyframes tv-twang { 0%, 100% { transform: rotate(var(--a, 0deg)); } 12% { transform: rotate(calc(var(--a, 0deg) + 13deg)); } 30% { transform: rotate(calc(var(--a, 0deg) - 9deg)); } 50% { transform: rotate(calc(var(--a, 0deg) + 5deg)); } 72% { transform: rotate(calc(var(--a, 0deg) - 3deg)); } }

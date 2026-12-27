@@ -21,6 +21,7 @@ import { Glyph } from './glyph';
 import type { GlyphName } from './glyph';
 import './kit.css';
 import './pieces.css';
+import { pageScroller } from '@/ui/pageScroll';
 
 export { Glyph, Toggle };
 export type { GlyphName };
@@ -52,9 +53,6 @@ export const SettingsBoard = ({ children, className = '' }: { children: ReactNod
     </div>
   );
 };
-
-/** 页面的滚动容器是 #root，不是 window */
-const page = () => document.getElementById('root');
 
 interface HeadProps { label: ReactNode; note?: ReactNode; icon: ReactNode }
 const HeadFace = ({ label, note, icon }: HeadProps) => (
@@ -93,7 +91,7 @@ export const Section = ({ id, at, open, onToggle, children, ...face }: HeadProps
   const head = useRef<HTMLButtonElement>(null), keep = useRef<number | null>(null), body = useId();
   // 开合之后上面那一区会变矮：刚点的这一条留在手指底下，不往上飞
   useLayoutEffect(() => {
-    const at = keep.current, root = page();
+    const at = keep.current, root = pageScroller(head.current);
     keep.current = null;
     if (at === null || !head.current || !root) return;
     const off = head.current.getBoundingClientRect().top - at;

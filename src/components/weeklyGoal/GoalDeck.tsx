@@ -49,7 +49,8 @@ export const GoalDeck = (props: GoalDeckProps) => {
   useCopyVersion();
 
   useEffect(() => {
-    const open = () => setPanel('countdown');
+    // 这一面早就挂着时走这里：留的话一并收掉，不然下次挂上来又会翻到倒计时
+    const open = () => { firstPanel(); setPanel('countdown'); };
     window.addEventListener('velvet:open-calling-card-panel', open);
     return () => window.removeEventListener('velvet:open-calling-card-panel', open);
   }, []);

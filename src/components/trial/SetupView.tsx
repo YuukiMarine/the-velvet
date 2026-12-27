@@ -21,6 +21,7 @@ import { useMinute, wakeLockSupported } from './hooks';
 import { keyOfTarget, rewardChip, shortName, targetFrom, useFineBlock, useNames, useTargets, useTrialDay, type Skin } from './shared';
 import './setup.css';
 import { copyFill } from '@/i18n/source';
+import { pageScroller } from '@/ui/pageScroll';
 
 /** 尺子一格 5 分钟：旧的自定时长（37 分钟）落到最近的一格 */
 const onScale = (m: number): number => Math.round(clampMinutes(m) / TRIAL_CUSTOM_STEP) * TRIAL_CUSTOM_STEP;
@@ -63,10 +64,10 @@ export function SetupView({ skin, onSound }: { skin: Skin; onSound: () => void }
   const page = useRef<HTMLDivElement>(null);
   const [tight, setTight] = useState(0);
   useLayoutEffect(() => {
-    const el = page.current, main = el?.closest('main');
+    const el = page.current, main = el?.closest('[data-page-pad]');
     if (!el || !main || tight >= 4) return;
-    // 页头（和主标题、刘海）算在 top 里；底下留给底栏的那一截是 main 的下边距
-    const top = el.getBoundingClientRect().top + (document.getElementById('root')?.scrollTop ?? 0);
+    // 页头（和主标题、刘海）算在 top 里；底下留给底栏的那一截是页面外圈的下边距
+    const top = el.getBoundingClientRect().top + (pageScroller(el)?.scrollTop ?? 0);
     if (top + el.offsetHeight + parseFloat(getComputedStyle(main).paddingBottom) > window.innerHeight + 2) setTight(tight + 1);
   }, [tight, options.length, tides.length, fresh]);
   useEffect(() => {

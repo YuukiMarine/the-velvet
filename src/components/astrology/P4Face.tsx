@@ -4,6 +4,7 @@
  * 四处散着米字花、药丸、菱形、小圆点和四角星；顶上一个又窄又重的衬线数字，底下一座黄色的拱，牌名写在拱里。
  * 每个花色底下是自己的地方：权杖一片火，圣杯一汪水，宝剑一排山，星币一丛花草。大牌的图没载出来时也用它兜底。
  */
+import { useSvgId } from '@/ui/svgId';
 import { MarkAt } from '@/ui/Mark';
 import { emOf } from '@/components/cheer/fit';
 import { COURT, spread, SUIT, type Suit } from './pips';
@@ -28,24 +29,25 @@ const Dots = ({ x, y, n = 6 }: { x: number; y: number; n?: number }) => <>{Array
 /** 一团火：一大两小三条舌头 */
 const FLAME = 'M-24 14C-32-4-20-10-24-26-14-20-12-10-14-2-6-12-10-26-4-44 0-32 14-26 10-8 16-12 18-20 16-28 28-16 30 0 22 14Z';
 /** 每个花色底下那片地方 */
-const GROUND: Record<Suit, JSX.Element> = {
-  wands: <><path d="M0 262C30 254 60 264 100 258 140 252 170 264 200 256V320H0Z" fill="#3a1f04" />{[[14, 262, 1.15, 1], [52, 258, 1.35, 0], [96, 262, 1.2, 1], [140, 256, 1.4, 0], [184, 262, 1.2, 1]].map(([x, y, k, m]) => <path key={x} d={FLAME} transform={`translate(${x} ${y}) scale(${m ? -k : k} ${k})`} fill="url(#t4-dusk)" />)}{[[0, 276, 1, 0], [32, 274, 1.05, 1], [70, 276, 0.95, 0], [118, 276, 1, 1], [160, 274, 1.1, 0], [198, 276, 1, 1]].map(([x, y, k, m]) => <path key={x} d={FLAME} transform={`translate(${x} ${y}) scale(${m ? -k : k} ${k})`} fill="url(#t4-lit)" />)}<path d="M0 284H200V320H0Z" fill="url(#t4-gold)" /></>,
-  cups: <><path d="M0 236 26 218 58 232 90 224 128 238 164 220 200 234V320H0Z" fill="url(#t4-dusk)" /><path d="M0 252C40 240 70 246 104 248 140 250 170 240 200 248V320H0Z" fill="url(#t4-water)" /><g fill="none" stroke="#7cc2ff" strokeWidth="1.300" opacity=".85"><ellipse cx="42" cy="264" rx="34" ry="6" /><ellipse cx="42" cy="264" rx="20" ry="3.500" /><ellipse cx="156" cy="258" rx="40" ry="7" /><ellipse cx="156" cy="258" rx="23" ry="4" /></g></>,
-  swords: <><path d="M0 250 24 206 44 236 66 196 96 246 118 214 140 240 168 192 200 244V320H0Z" fill="url(#t4-dusk)" /><path d="M24 206 44 236 30 250 18 232ZM66 196 96 246 76 262 62 230ZM168 192 200 244V262L172 244Z" fill="url(#t4-gold)" opacity=".85" /><path d="M0 272 34 244 70 268 104 246 146 272 200 246V320H0Z" fill="url(#t4-dusk)" /></>,
-  pentacles: <><path d="M0 246C40 230 70 244 104 236 140 228 170 240 200 232V320H0Z" fill="url(#t4-dusk)" />{[[14, 240, -14], [34, 250, 10], [166, 246, -8], [187, 236, 14]].map(([x, y, r], i) => <g key={x} transform={`translate(${x} ${y}) rotate(${r})`}><path d="M0 40C-2 20-1 4 0-14" stroke={i % 2 ? BROWN : INK} strokeWidth="2" fill="none" />{[-12, -2, 8, 18].map((q) => <path key={q} d={`M0 ${q}C-10 ${q - 3}-13 ${q - 11}-12 ${q - 17}-5 ${q - 14}-1 ${q - 8} 0 ${q}C1 ${q - 8} 5 ${q - 14} 12 ${q - 17} 13 ${q - 11} 10 ${q - 3} 0 ${q}Z`} fill={i % 2 ? 'url(#t4-gold)' : 'url(#t4-dusk)'} />)}</g>)}</>,
+type Ink = (name: 'lit' | 'dusk' | 'gold' | 'water') => string;
+const GROUND: Record<Suit, (u: Ink) => JSX.Element> = {
+  wands: (u) => <><path d="M0 262C30 254 60 264 100 258 140 252 170 264 200 256V320H0Z" fill="#3a1f04" />{[[14, 262, 1.15, 1], [52, 258, 1.35, 0], [96, 262, 1.2, 1], [140, 256, 1.4, 0], [184, 262, 1.2, 1]].map(([x, y, k, m]) => <path key={x} d={FLAME} transform={`translate(${x} ${y}) scale(${m ? -k : k} ${k})`} fill={u('dusk')} />)}{[[0, 276, 1, 0], [32, 274, 1.05, 1], [70, 276, 0.95, 0], [118, 276, 1, 1], [160, 274, 1.1, 0], [198, 276, 1, 1]].map(([x, y, k, m]) => <path key={x} d={FLAME} transform={`translate(${x} ${y}) scale(${m ? -k : k} ${k})`} fill={u('lit')} />)}<path d="M0 284H200V320H0Z" fill={u('gold')} /></>,
+  cups: (u) => <><path d="M0 236 26 218 58 232 90 224 128 238 164 220 200 234V320H0Z" fill={u('dusk')} /><path d="M0 252C40 240 70 246 104 248 140 250 170 240 200 248V320H0Z" fill={u('water')} /><g fill="none" stroke="#7cc2ff" strokeWidth="1.300" opacity=".85"><ellipse cx="42" cy="264" rx="34" ry="6" /><ellipse cx="42" cy="264" rx="20" ry="3.500" /><ellipse cx="156" cy="258" rx="40" ry="7" /><ellipse cx="156" cy="258" rx="23" ry="4" /></g></>,
+  swords: (u) => <><path d="M0 250 24 206 44 236 66 196 96 246 118 214 140 240 168 192 200 244V320H0Z" fill={u('dusk')} /><path d="M24 206 44 236 30 250 18 232ZM66 196 96 246 76 262 62 230ZM168 192 200 244V262L172 244Z" fill={u('gold')} opacity=".85" /><path d="M0 272 34 244 70 268 104 246 146 272 200 246V320H0Z" fill={u('dusk')} /></>,
+  pentacles: (u) => <><path d="M0 246C40 230 70 244 104 236 140 228 170 240 200 232V320H0Z" fill={u('dusk')} />{[[14, 240, -14], [34, 250, 10], [166, 246, -8], [187, 236, 14]].map(([x, y, r], i) => <g key={x} transform={`translate(${x} ${y}) rotate(${r})`}><path d="M0 40C-2 20-1 4 0-14" stroke={i % 2 ? BROWN : INK} strokeWidth="2" fill="none" />{[-12, -2, 8, 18].map((q) => <path key={q} d={`M0 ${q}C-10 ${q - 3}-13 ${q - 11}-12 ${q - 17}-5 ${q - 14}-1 ${q - 8} 0 ${q}C1 ${q - 8} 5 ${q - 14} 12 ${q - 17} 13 ${q - 11} 10 ${q - 3} 0 ${q}Z`} fill={i % 2 ? u('gold') : u('dusk')} />)}</g>)}</>,
 };
 
 export function P4Face(p: TarotFaceProps) {
   const [suit, n] = p.cardId.split('_') as [Suit, string], num = Number(n), art = SUIT[suit], pips = art && num <= 10 ? spread(suit, num) : [], bust = art && num > 10 ? COURT[p.court ?? 'P'] : undefined;
-  const seed = [...p.cardId].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), flip = seed % 2 === 1, id = `t4-${p.cardId}`;
-  const one = (k: number) => <><path d={art.d} fill="none" stroke={CREAM} strokeWidth={5 / k} strokeLinejoin="round" /><path d={art.d} fill="url(#t4-lit)" /><path d={art.half} fill="url(#t4-dusk)" /><path d={art.line} stroke={INK} strokeWidth="1.600" fill="none" opacity=".75" /><path d={art.gem} fill={suit === 'pentacles' ? INK : GOLD} stroke={suit === 'pentacles' ? undefined : INK} strokeWidth="1.200" /></>;
+  const seed = [...p.cardId].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), flip = seed % 2 === 1, id = useSvgId('t4'), u: Ink = (name) => `url(#${id}-${name})`;
+  const one = (k: number) => <><path d={art.d} fill="none" stroke={CREAM} strokeWidth={5 / k} strokeLinejoin="round" /><path d={art.d} fill={u('lit')} /><path d={art.half} fill={u('dusk')} /><path d={art.line} stroke={INK} strokeWidth="1.600" fill="none" opacity=".75" /><path d={art.gem} fill={suit === 'pentacles' ? INK : GOLD} stroke={suit === 'pentacles' ? undefined : INK} strokeWidth="1.200" /></>;
   return (
     <>
       <defs>
-        <linearGradient id="t4-lit" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stopColor={CREAM} /><stop offset=".45" stopColor="#ffd34a" /><stop offset="1" stopColor={GOLD} /></linearGradient>
-        <linearGradient id="t4-dusk" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stopColor="#c57a08" /><stop offset=".4" stopColor={BROWN} /><stop offset="1" stopColor={INK} /></linearGradient>
-        <linearGradient id="t4-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffd248" /><stop offset="1" stopColor="#c97a04" /></linearGradient>
-        <linearGradient id="t4-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1c86ea" /><stop offset="1" stopColor="#0a3f9c" /></linearGradient>
+        <linearGradient id={`${id}-lit`} x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stopColor={CREAM} /><stop offset=".45" stopColor="#ffd34a" /><stop offset="1" stopColor={GOLD} /></linearGradient>
+        <linearGradient id={`${id}-dusk`} x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stopColor="#c57a08" /><stop offset=".4" stopColor={BROWN} /><stop offset="1" stopColor={INK} /></linearGradient>
+        <linearGradient id={`${id}-gold`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffd248" /><stop offset="1" stopColor="#c97a04" /></linearGradient>
+        <linearGradient id={`${id}-water`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1c86ea" /><stop offset="1" stopColor="#0a3f9c" /></linearGradient>
         <clipPath id={`${id}c`}><rect x="4.500" y="4.500" width="191" height="311" rx="8" /></clipPath><clipPath id={`${id}s`}><path d="M146 48 195 28V124L132 158 130 104Z" /></clipPath>
         {art && <g id={`${id}p`}>{one(1)}</g>}
       </defs>
@@ -57,9 +59,9 @@ export function P4Face(p: TarotFaceProps) {
         <g transform={flip ? 'translate(200 0) scale(-1 1)' : undefined}><image href={SKY} x="104" y="14" width="110" height="160" preserveAspectRatio="xMidYMid slice" clipPath={`url(#${id}s)`} /></g>
         {bust && <>
           {Array.from({ length: 14 }, (_, i) => <rect key={i} transform={`rotate(${(i + 0.5) * (360 / 14)} 100 106)`} x="97.200" y="20" width="5.600" height="22" rx="1" fill={GOLD} />)}
-          <g transform="translate(100 151) scale(1.100)"><path d={`${bust.back ?? ''}${bust.robe}${bust.hat}${bust.face}`} fill="none" stroke={CREAM} strokeWidth="3.600" strokeLinejoin="round" />{bust.back && <path d={bust.back} fill="url(#t4-dusk)" />}<path d={bust.robe} fill="url(#t4-dusk)" /><path d={bust.fold} fill="url(#t4-gold)" opacity=".5" /><path d={bust.face} fill="url(#t4-gold)" /><path d={bust.collar} fill="url(#t4-lit)" /><path d={bust.hair} fill={INK} /><path d={bust.hat} fill="url(#t4-lit)" /><path d={bust.shade} fill="url(#t4-dusk)" opacity=".82" /><path d={bust.trim} fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></g>
+          <g transform="translate(100 151) scale(1.100)"><path d={`${bust.back ?? ''}${bust.robe}${bust.hat}${bust.face}`} fill="none" stroke={CREAM} strokeWidth="3.600" strokeLinejoin="round" />{bust.back && <path d={bust.back} fill={u('dusk')} />}<path d={bust.robe} fill={u('dusk')} /><path d={bust.fold} fill={u('gold')} opacity=".5" /><path d={bust.face} fill={u('gold')} /><path d={bust.collar} fill={u('lit')} /><path d={bust.hair} fill={INK} /><path d={bust.hat} fill={u('lit')} /><path d={bust.shade} fill={u('dusk')} opacity=".82" /><path d={bust.trim} fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></g>
         </>}
-        {art && GROUND[suit]}
+        {art && GROUND[suit](u)}
         {/* 散着的小东西 */}
         <g transform={flip ? 'translate(200 0) scale(-1 1)' : undefined}>
           <Bloom x={19} y={21} r={10} /><Bloom x={182} y={18} r={7.5} /><Pill x={34} y={52} /><Pill x={178} y={190} r={-38} /><path d="M52 14 56 19 52 24 48 19ZM146 16 150 21 146 26 142 21ZM16 104 20 109 16 114 12 109Z" fill={INK} /><path d="M184 168 189 174 184 180 179 174Z" fill="none" stroke={INK} strokeWidth="1.600" /><circle cx="25" cy="78" r="2" fill={INK} /><Dots x={14} y={124} /><Dots x={188} y={134} n={5} /><ellipse cx="30" cy="176" rx="9" ry="4" transform="rotate(-38 30 176)" fill="none" stroke={GOLD} strokeWidth="1.300" />

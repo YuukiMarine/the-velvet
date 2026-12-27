@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useShallow } from 'zustand/react/shallow';
 import { create } from 'zustand';
@@ -8,8 +8,8 @@ import { useCloudStore } from '@/store/cloud';
 import { useCloudSocialStore } from '@/store/cloudSocial';
 import { getAIConfig } from '@/utils/aiClient';
 import { isKnownQuestTemplate, questBoardUnlocked, questProgress, weekRangeOf, type QuestData } from '@/utils/questBoard';
-import type { Quest } from '@/types';
-
+import type { ActivityImage, DailyDivination, LedgerEntry, Quest } from '@/types';
+import { usePageLive } from '@/ui/pageLive';
 export interface QuestBoardItem { quest: Quest; progress: number; done: boolean; claimed: boolean }
 
 /**
@@ -23,6 +23,8 @@ export const useQuestSeen = create<{ week: string; mark: (week: string) => void 
   mark: (week) => { try { localStorage.setItem(QUEST_SEEN_KEY, week); } catch { /* 存不了就只在这次运行里消 */ } set({ week }); },
 }));
 
+interface Aux { divinations: DailyDivination[]; images: ActivityImage[]; ledger: LedgerEntry[] }
+
 export function useQuestBoard() {
   const { activities, todos, todoCompletions, summaries, battleState, settings } = useAppStore(useShallow((s) => ({
     activities: s.activities, todos: s.todos, todoCompletions: s.todoCompletions, summaries: s.summaries, battleState: s.battleState, settings: s.settings,
@@ -34,14 +36,17 @@ export function useQuestBoard() {
   const range = useMemo(() => weekRangeOf(new Date()), [todayKey]);
   const quests = useLiveQuery(() => db.quests.where('weekKey').equals(range.weekKey).sortBy('slot'), [range.weekKey]);
   const claimedTotal = useLiveQuery(() => db.quests.filter((q) => !!q.claimedAt).count(), []);
-  const aux = useLiveQuery(async () => {
+  // 收起来的时候不跟着数据库重读（每记一笔账都要把几张表整张读一遍），回来再读
+  const live = usePageLive(), kept = useRef<Aux>();
+  const aux = useLiveQuery(async (): Promise<Aux | undefined> => {
+    if (!live) return kept.current;
     const [divinations, images, ledger] = await Promise.all([
       db.dailyDivinations.toArray(),
       db.activityImages.where('createdAt').aboveOrEqual(range.start).toArray(),
       db.ledgerEntries.toArray(),
     ]);
-    return { divinations, images, ledger };
-  }, [range.weekKey]);
+    return (kept.current = { divinations, images, ledger });
+  }, [range.weekKey, live]);
   const unlocked = useMemo(() => questBoardUnlocked(activities), [activities]);
   const items = useMemo<QuestBoardItem[]>(() => {
     if (!quests || !aux) return [];

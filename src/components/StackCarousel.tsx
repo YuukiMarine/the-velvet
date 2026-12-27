@@ -25,7 +25,7 @@ import type { EmblaCarouselType } from 'embla-carousel';
 import { DotIndicator } from '@/components/DotIndicator';
 import { useBoldness } from '@/utils/boldness';
 import { useAnyOverlayOpen } from '@/ui/overlayPause';
-
+import { usePageLive } from '@/ui/pageLive';
 interface StackCarouselProps {
   /** 页位记忆 key（组件内部加 'sl-stack-' 前缀） */
   id: string;
@@ -177,9 +177,9 @@ export const StackCarousel = ({
 
   // ── 自动轮播（autoPlayMs>0）：循环下一页；指针按下暂停、抬起重续；D0 静止 ──
   // 不可见时不翻页（第 4 轮）：切到别的标签页 / 滚出视口 / 被弹层盖住时，每 6 秒翻一页纯属白算
-  const overlayOpen = useAnyOverlayOpen();
+  const overlayOpen = useAnyOverlayOpen(), live = usePageLive();
   useEffect(() => {
-    if (!emblaApi || !autoPlayMs || autoPlayMs <= 0 || locked || overlayOpen) return;
+    if (!emblaApi || !autoPlayMs || autoPlayMs <= 0 || locked || overlayOpen || !live) return;
     let timer: number | undefined;
     const stop = () => {
       if (timer !== undefined) {
@@ -219,7 +219,7 @@ export const StackCarousel = ({
       node.removeEventListener('pointerup', onUp);
       node.removeEventListener('pointercancel', onUp);
     };
-  }, [emblaApi, autoPlayMs, locked, overlayOpen]);
+  }, [emblaApi, autoPlayMs, locked, overlayOpen, live]);
 
   // locked 切换：reInit 改 watchDrag，startIndex 取当前位置避免跳页
   useEffect(() => {

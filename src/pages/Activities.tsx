@@ -39,7 +39,7 @@ import { canShareActivity } from '@/utils/orgLogic';
 import { consumeOpenSummaryRequest, useSummaryOpenRequest } from '@/utils/reportNotice';
 import { isSummaryJobRunning, useSummaryJobs } from '@/utils/summaryJobs';
 import { prefetchWeather, weatherConfigOf } from '@/utils/weather';
-
+import { usePageLive, usePageShown } from '@/ui/pageLive';
 // 分享到据点只有在组织里的人才会用到，按需分包
 const ShareToOrgSheet = lazy(() => import('@/components/org/ShareToOrgSheet').then((m) => ({ default: m.ShareToOrgSheet })));
 
@@ -54,12 +54,14 @@ export const ActivitiesView = () => {
 
   // 天气跟着记录一起存：进记录页、回到前台都顺手取一次（缓存还新、没配天气、正在退避时什么也不做）
   const weatherKey = `${settings.weatherProvider ?? ''}|${settings.weatherApiHost ?? ''}|${settings.weatherCity?.lat ?? ''}|${settings.weatherCity?.lon ?? ''}|${settings.weatherApiKey ? 1 : 0}`;
+  const here = usePageLive();
   useEffect(() => {
+    if (!here) return;
     const warm = () => { if (document.visibilityState === 'visible') prefetchWeather(weatherConfigOf(useAppStore.getState().settings)); };
     warm();
     document.addEventListener('visibilitychange', warm);
     return () => document.removeEventListener('visibilitychange', warm);
-  }, [weatherKey]);
+  }, [weatherKey, here]);
 
   // ── 成长总结。别处（助手的「看总结」、点通知）要求打开某一份时，也从这里直达 ──
   const [summary, setSummary] = useState(false), [summaryId, setSummaryId] = useState<string | undefined>(undefined);
@@ -90,6 +92,8 @@ export const ActivitiesView = () => {
   const dates = useMemo(() => activities.map((a) => new Date(a.date)), [activities]);
   const years = useMemo(() => [...new Set(dates.map((d) => d.getFullYear()))].sort((a, b) => b - a), [dates]);
   const months = useMemo(() => [...new Set(dates.filter((d) => d.getFullYear() === filter.year).map((d) => d.getMonth() + 1))].sort((a, b) => a - b), [dates, filter.year]);
+  // 离开就复位：留着筛选，回来会以为记录少了；留着月历上点的那天，「+」会一直往那天补记
+  usePageShown(() => () => { setFilter(NO_FILTER); setDay(null); });
   // 「当年今日」跳过来：先清掉筛选，列表自己会展开那个月、滚过去
   const jump = useAppStore((s) => s.activitiesJumpDate);
   useEffect(() => { if (jump) setFilter(NO_FILTER); }, [jump]);

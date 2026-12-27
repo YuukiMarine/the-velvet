@@ -7,6 +7,7 @@
  *   specs  要不要戴眼镜
  */
 import type { CSSProperties, ReactNode, SVGProps } from 'react';
+import { useSvgId } from '@/ui/svgId';
 import './hero.css';
 
 export const TV_CASE = 'M42 10H358C378 10 391 21 390 41L384 260C383 280 371 291 352 291H48C29 291 17 280 16 260L10 41C9 21 22 10 42 10Z';
@@ -17,11 +18,11 @@ const CASE = 'var(--tv-case, #22070f)', FRAME = 'var(--tv-frame, #160309)', RIM 
 const SKY = 'var(--tv-sky, #18a0ff)', SKY2 = 'var(--tv-sky2, #7ad4ff)', CLOUD = 'var(--tv-cloud, #fff)';
 
 /** 眼镜单独拿出来：特写、终结画面里只要这一副 */
-export const Specs = ({ children }: { children?: ReactNode }) => (
+export const Specs = ({ children }: { children?: ReactNode }) => { const id = useSvgId('tv-lens'); return (
   <g className="tv-specs">
     <path fill="var(--tv-lens-c, #ff9d00)" d={LENS_L + LENS_R} />
-    <clipPath id="tv-lens"><path d={LENS_L + LENS_R} /></clipPath>
-    <g clipPath="url(#tv-lens)">
+    <clipPath id={id}><path d={LENS_L + LENS_R} /></clipPath>
+    <g clipPath={`url(#${id})`}>
       <path fill="var(--tv-lens-b, #ffe32e)" d="M0 96H330V118L196 200H150L156 140 60 200H0Z" />
       <path fill="var(--tv-lens-a, #fffbe0)" d="M30 96H86L44 190H14ZM98 96H112L70 190H56ZM196 96H250L208 190H180ZM262 96H274L232 190H220Z" />
       {children}
@@ -30,7 +31,7 @@ export const Specs = ({ children }: { children?: ReactNode }) => (
     <path fill="none" stroke={FRAME} strokeWidth="14" strokeLinejoin="round" d={`${LENS_L}${LENS_R}M151 124C160 114 172 114 181 124`} />
     <path fill={FRAME} d="M20 98-6 92V112L22 122ZM312 98 334 92V112L310 122Z" />
   </g>
-);
+); };
 const Sky = () => (
   <>
     <path fill={SKY} d="M20 20H306V280H20Z" /><path fill={SKY2} d="M20 196 306 128V280H20Z" />
@@ -47,7 +48,7 @@ export const TvFace = (props: SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
-export const Telly = ({ ears = [-34, 30], specs = true, lit, cord = false, ...rest }: { ears?: readonly [number, number]; specs?: boolean; lit?: ReactNode; cord?: boolean } & SVGProps<SVGSVGElement>) => (
+export const Telly = ({ ears = [-34, 30], specs = true, lit, cord = false, ...rest }: { ears?: readonly [number, number]; specs?: boolean; lit?: ReactNode; cord?: boolean } & SVGProps<SVGSVGElement>) => { const id = useSvgId('tv-glass'); return (
   <svg aria-hidden viewBox="-10 -150 420 470" fill="none" overflow="visible" {...rest}>
     {ears.map((a, i) => (
       <g key={i} className="tv-ear" style={{ '--a': `${a}deg`, transformOrigin: `${i ? 214 : 186}px -2px` } as CSSProperties}>
@@ -60,8 +61,8 @@ export const Telly = ({ ears = [-34, 30], specs = true, lit, cord = false, ...re
     <path fill={RIM2} d={TV_CASE} transform="translate(13 -9)" /><path fill={RIM} d={TV_CASE} transform="translate(8 -6)" />
     <path fill={CASE} d={TV_CASE} />
     <path fill="var(--tv-face, #4a1a26)" d="M306 34H362C368 34 371 38 371 44L366 256C366 262 362 266 356 266H306C311 190 311 110 306 34Z" />
-    <clipPath id="tv-glass"><path d={TV_GLASS} /></clipPath>
-    <g clipPath="url(#tv-glass)">
+    <clipPath id={id}><path d={TV_GLASS} /></clipPath>
+    <g clipPath={`url(#${id})`}>
       {lit ?? <Sky />}
       <path className="tv-scan" stroke="#fff" strokeOpacity=".28" strokeWidth="5" d={SCAN} />
       <path className="tv-snow" fill="#fff" d="M20 20H306V280H20Z" opacity="0" />
@@ -74,4 +75,4 @@ export const Telly = ({ ears = [-34, 30], specs = true, lit, cord = false, ...re
     {specs && <Specs />}
     {cord && <path stroke={CASE} strokeWidth="9" strokeLinecap="round" d="M20 262C-30 280-60 300-50 340" />}
   </svg>
-);
+); };

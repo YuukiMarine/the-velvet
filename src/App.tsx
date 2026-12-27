@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useCallback, useMemo, useSyncExternalStore, lazy, Suspense } from 'react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CrossIcon } from '@/components/icons';
 import { Mark } from '@/ui/Mark';
@@ -226,6 +226,16 @@ function isAuthRejected(err: { status?: number; response?: { message?: unknown }
   return false;
 }
 
+/** 这几样里有一样换了就加一 */
+const useRev = (now: readonly unknown[]): number => {
+  const seen = useRef({ was: now, n: 0 });
+  if (now.some((x, i) => x !== seen.current.was[i])) seen.current = { was: now, n: seen.current.n + 1 };
+  return seen.current.n;
+};
+
+/** 真有画面的页名。别的（旧版本留下的 'terminal' 之类）一律算首页：首页常驻着，不能在它旁边再搭一张 */
+const PAGES = new Set(['dashboard', 'actions', 'todos', 'activities', 'achievements', 'statistics', 'settings', 'battle', 'astrology', 'cooperation', 'hideout', 'menu', 'account', 'ledger', 'trial']);
+
 /** 蓝频道的系统栏颜色：顶上接水面那一档，底下接底栏。直接读 p3r/sea.css 的变量，粉、夜间、主题包换色都跟着 */
 const seaStage = () => {
   const css = getComputedStyle(document.documentElement), v = (name: string, or: string) => css.getPropertyValue(name).trim() || or;
@@ -246,7 +256,7 @@ function App() {
    * 这两个对象在各自被写时才触发，这是应该的。
    */
   // 换了主题包的文案或界面语言：正开着的那一页也当场换
-  useCopyVersion();
+  const copyRev = useCopyVersion();
   const currentPage = useAppStore(s => s.currentPage);
   const initializeApp = useAppStore(s => s.initializeApp);
   const user = useAppStore(s => s.user);
@@ -274,6 +284,8 @@ function App() {
   const stageColor = stage?.color, stageBar = stage?.bar ?? (sea ? 'var(--sea-bed-bar, #050f66)' : uiChannel === 'p5' ? '#000000' : undefined), stageDark = stage?.dark ?? (sea ? true : undefined);
   const stageLight = usePackImage('stage.light'), stageNight = usePackImage('stage.dark');
   const stageImage = packDark ? stageNight ?? stageLight : stageLight ?? stageNight;
+  // 底图、底色哪一样变了，常驻的几页才跟着重铺一次
+  const groundRev = useRev([settings.backgroundImage, settings.backgroundOpacity, settings.backgroundOrientation, stageImage, stage?.color]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showSplash, setShowSplash] = useState(true);
@@ -825,7 +837,14 @@ function App() {
     );
   }
 
-  // 背景图开着：三个频道的页面壳都要给它让位，擦除垫底层也要把它复刻一份
+  // 每块屏底下铺的那层（页是透明的，底和装饰都在它下面）。外壳自己也铺一样的颜色：开机、系统栏底下露出来的就是它
+  //   蓝 / 粉：页面自己铺深海底，这里给同一片水的中间色
+  //   黄：舞台平面直接铺 --ui-bg（p4-redraw 定稿），夜里走 --p4-stage 的紫。用户放了背景图就让位，不然这层不透明的黄会把图整块盖没
+  //   红：页面自己铺纯黑舞台（P5RPage），底下也是黑——露底的时候不会泛一下浅灰（第 33 批）；放了背景图也还是黑，红频道的字全是白的
+  const groundClass = sea ? '' : 'bg-gray-50 dark:bg-gray-900';
+  const groundStyle: CSSProperties | undefined = sea ? { background: 'var(--sea-bed-mid, #0a2cb6)' } : stage ? { background: stage.color }
+    : uiChannel === 'p4' && !settings.backgroundImage ? { background: 'var(--p4-stage, var(--ui-bg, #ffd900))' } : uiChannel === 'p5' ? { background: '#000000' } : undefined;
+  // 背景图开着：三个频道的页面壳都要给它让位
   const bgImageOn = !!settings.backgroundImage;
   const bgImageLayer = bgImageOn ? (
     <div
@@ -833,7 +852,8 @@ function App() {
       className="pointer-events-none fixed inset-0 bg-cover bg-center bg-no-repeat"
       style={{
         backgroundImage: `url(${settings.backgroundImage})`,
-        backgroundSize: settings.backgroundOrientation === 'landscape' ? '100% auto' : 'auto 100%',
+        // 没选过「背景方向」就铺满（class 里的 cover）：以前按竖屏只铺高度，屏幕比图宽的手机两边会空出两条
+        ...(settings.backgroundOrientation && { backgroundSize: settings.backgroundOrientation === 'landscape' ? '100% auto' : 'auto 100%' }),
         opacity: settings.backgroundOpacity ?? 0.3,
       }}
     />
@@ -888,11 +908,7 @@ function App() {
       case 'ledger':
         return lazyPage(<Ledger />);
       case 'trial':
-        // 试炼关掉了（设置 → 玩法）还留在这页 / 被旧入口带过来：回首页
-        return settings.trialEnabled === false ? home : lazyPage(<Trial />);
-      case 'terminal':
-        // F3 终端已并入任务系统（TASKS_MERGE_PRD）：旧跳转一律落回首页
-        return home;
+        return lazyPage(<Trial />);
       default:
         return home;
     }
@@ -1024,25 +1040,10 @@ function App() {
         />
 
         <div
-          className={`min-h-screen relative ${sea ? '' : 'bg-gray-50 dark:bg-gray-900'}`}
-          // 擦除垫底层的取色锚点：PageShell 开擦时直接量这个节点的计算色当垫底色，
-          // 夜间频道毯式规则怎么翻（蓝→靛/黄→紫），垫底就跟着是什么，永不脱钩
+          className={`min-h-screen relative ${groundClass}`}
           data-app-stage
-          // P4 黄频道：舞台平面直接铺 --ui-bg（p4-redraw 定稿），暗色也保持黄
-          // 用户自定义了背景图时让位——这层不透明黄会把图整块盖没（"背景图片没反应"）
-          // 舞台底走 --p4-stage（夜间=紫），fallback 到 --ui-bg（白天=黄，黄同时兼任强调色）
-          // 红频道：页面自己铺不透明的纯黑舞台（P5RPage），App 根也跟着黑——转场 / 安卓状态栏底下那条一旦露底，
-          // 露出来的不再是一块浅灰（第 33 批：切页时顶条先泛白再变黑）。开了背景图时页面让位，图的下面仍然是黑：
-          // 红频道的字直接写在页面上、全是白的，垫浅灰就看不见了
-          style={sea ? { background: 'var(--sea-bed-mid, #0a2cb6)' } : stage ? { background: stage.color } : uiChannel === 'p4' && !settings.backgroundImage
-            ? { background: 'var(--p4-stage, var(--ui-bg, #ffd900))' }
-            : uiChannel === 'p5' ? { background: '#000000' } : undefined}
+          style={groundStyle}
         >
-          {bgImageLayer}
-
-          {/* P4 黄舞台背景装饰：巨型橙弧环 + 大花剪影 + 四角星，缓解纯黄大面积平铺 */}
-          {uiChannel === 'p4' && !bgImageOn && <P4StageDecor />}
-
         <div className="relative z-10">
           <Suspense fallback={null}><WelcomeModal /></Suspense>
           
@@ -1060,25 +1061,24 @@ function App() {
               {/* 第 38 批 v：试炼在走、人不在试炼页——手机上底栏上沿多一条（BottomNav 里），左侧栏布局没有底栏，浮在右下角（portal 到 body） */}
               <TrialStripFloat />
 
-              <main
-                // 顶部 padding 用 calc(1rem + var(--app-safe-top)) 保证：
-                //   - 桌面 / Android：env() 为 0，退化为 1rem（=原 p-4 行为）
-                //   - iOS PWA / viewport-fit=cover：自动加上状态栏 / Dynamic Island 的高度，
-                //     防止页面标题钻到"12:25 信号 电池"这条原生 UI 下面。
-                //   - 左侧栏布局（宽屏且没关侧栏，wide: 变体）用 wide:pt-8 覆盖为 2rem，安全区为 0 时无副作用。
-                // 底部 padding 精确匹配 BottomNav 高度（4rem 图标区 + home-indicator 安全区），
-                // 避免 iPhone home bar 设备上出现多余的灰色空白条。
-                // --bottom-nav-overhang 是 BottomNav 运行时实测写入的错位补偿：常规平台恒为
-                // 0px（此式与改动前逐像素相同），只有 iOS PWA 的 100vh/内缩视口错位才 > 0。
-                // --trial-strip-h 是底栏上沿那条试炼（TrialStrip）的高度，没有试炼在走就是 0；宽屏浮在右下角，走 --trial-float-h。
-                className="wide:ml-60 px-4 wide:px-8 pt-[calc(1rem+var(--app-safe-top))] wide:pt-8 pb-[var(--page-foot)]"
-                // 横向兜底：页面的出血装饰（P5 的红斜块、P4 的头图 bleed）用负偏移探出屏缘，
-                // 这些绝对定位层会把 shell 的 scrollWidth 撑大，用户就能把整页往左划出 70~90px 空白。
-                // overflow-x:clip 只裁不滚——不建立滚动容器，不影响 sticky，也不影响页内自己的横滑组件。
-                // 裁切发生在 main 的 padding box（含 px-4），所以 -mx-4 这类"贴到屏缘"的满幅设计不受影响。
-                style={{ overflowX: 'clip', overflowY: 'visible' }}
-              >
-                <PageSwitcher current={currentPage} render={renderPage} />
+              <main>
+                <PageSwitcher
+                  // 试炼关掉了（设置 → 玩法）还留在那页 / 被旧入口带过来：也回首页
+                  current={PAGES.has(currentPage) && !(currentPage === 'trial' && settings.trialEnabled === false) ? currentPage : 'dashboard'} render={renderPage} ahead={!bootInfo.safeMode}
+                  version={[homeChannel, usesNewSettingsUi(settings), settings.trialEnabled !== false, uiChannel, groundRev, copyRev].join('|')}
+                  groundClass={groundClass} groundStyle={groundStyle}
+                  ground={<>
+                    {bgImageLayer}
+                    {/* P4 黄舞台背景装饰：巨型橙弧环 + 大花剪影 + 四角星，缓解纯黄大面积平铺 */}
+                    {uiChannel === 'p4' && !bgImageOn && <P4StageDecor />}
+                  </>}
+                  // 页外面那一圈留白：
+                  //   - 上：1rem + 安全区。桌面 / 安卓老机型安全区是 0，就是原来的 1rem；有刘海的机器页面标题不会钻到「12:25 信号 电池」底下。
+                  //     左侧栏布局（宽屏且没关侧栏，wide: 变体）用 wide:pt-8 覆盖成 2rem
+                  //   - 下：正好是底栏的高度（--page-foot，见 index.css：底栏 + Home Bar + 错位补偿 + 试炼那一条）
+                  // 横向的出血装饰（红的斜块、黄的头图）用负偏移探出屏缘，屏里再套一层 overflow-x: clip 裁掉（PageSwitcher 里写着），整页就不会被往左划出一条空白
+                  pad="wide:ml-60 px-4 wide:px-8 pt-[calc(1rem+var(--app-safe-top))] wide:pt-8 pb-[var(--page-foot)]"
+                />
               </main>
 
               {/* 升级 → 成就 → 技能，一次只出一张 */}

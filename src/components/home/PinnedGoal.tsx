@@ -16,7 +16,7 @@ import { useBoldness } from '@/utils/boldness';
 import { useNow } from '@/utils/dayTime';
 import { playSound } from '@/utils/feedback';
 import './goal.css';
-
+import { usePageLive } from '@/ui/pageLive';
 const HIDE = 'velvet_cc_hint_dismissed';
 const read = (k: string) => { try { return localStorage.getItem(k) === '1'; } catch { return false; } };
 const keep = (k: string) => { try { localStorage.setItem(k, '1'); } catch { /* 隐私模式记不住，下次再提醒 */ } };
@@ -24,11 +24,17 @@ const keep = (k: string) => { try { localStorage.setItem(k, '1'); } catch { /* �
 /** 跳到行动页，打开宣告卡那一栏 */
 const jump = () => {
   try { sessionStorage.setItem('velvet:todos-goal-panel', 'countdown'); } catch { /* 记不住就停在行动页顶上 */ }
-  useAppStore.getState().setCurrentPage('todos');
-  requestAnimationFrame(() => requestAnimationFrame(() => {
+  const store = useAppStore.getState();
+  store.setActionsSubTab('todos'); store.setCurrentPage('actions');
+  // 行动页可能早就备好了（那就只差翻面），也可能正停在「记录」上，要等任务那一面挂出来
+  let left = 40;
+  const go = () => {
+    const el = document.getElementById('calling-card-section');
+    if (!el) { if (left--) requestAnimationFrame(go); return; }
     window.dispatchEvent(new CustomEvent('velvet:open-calling-card-panel'));
-    document.getElementById('calling-card-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }));
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  requestAnimationFrame(() => requestAnimationFrame(go));
 };
 
 export const PinnedGoal = ({ className = '' }: { className?: string }) => {
@@ -36,13 +42,14 @@ export const PinnedGoal = ({ className = '' }: { className?: string }) => {
   // 进度是现算的：任务、打卡记录变了，或者过了零点，都要重算
   useAppStore((s) => s.todos); useAppStore((s) => s.todoCompletions); useNow(); useCopyVersion();
   const channel = useUiChannel(), blue = useShellChannel() === 'p3', still = !useBoldness();
-  const [hidden, setHidden] = useState(() => read(HIDE));
+  const [hidden, setHidden] = useState(() => read(HIDE)), shown = usePageLive();
 
   const mine = cards.filter((c) => !c.terminal), live = mine.filter((c) => !c.archived), card = live.find((c) => c.pinned);
   const p = card ? progress(card.id) : null, days = card?.targetDate ? p?.daysLeft : undefined;
 
   useEffect(() => {
-    if (!card || !days || days > 3) return;
+    // 首页不在屏上就先不提醒：每天只有一次，别用在没人看的时候
+    if (!shown || !card || !days || days > 3) return;
     const day = new Date(), k = `velvet_cc_urgent_${card.id}_${day.getFullYear()}-${day.getMonth() + 1}-${day.getDate()}`;
     if (read(k)) return;
     keep(k);
@@ -51,7 +58,7 @@ export const PinnedGoal = ({ className = '' }: { className?: string }) => {
     showLkToast({ text: t('home.goal.soon', { title: name.length > 10 ? `${name.slice(0, 9).join('')}…` : card.title, n: days }), icon: 'clock', ms: 3600 });
     playSound('/themec-switch.mp3', 0.6);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [card?.id, days]);
+  }, [card?.id, days, shown]);
 
   const kind = card ? 'set' : live.length ? 'loose' : mine.length || hidden ? null : 'new';
   if (!kind) return null;

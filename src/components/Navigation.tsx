@@ -21,6 +21,7 @@ import { latinName, useCopyVersion } from '@/i18n/core';
 import { usePackImage } from '@/themepack/runtime';
 import './side-nav.css';
 import './nav/nav-p3.css';
+import { pageScroller } from '@/ui/pageScroll';
 
 // 长按底部栏出来的「换底部栏」（第 38 批 ee）：用到才下载
 const NavEditorSheet = lazy(() => import('@/components/nav/NavEditorSheet'));
@@ -562,13 +563,13 @@ const NavTab = ({ item, active, onSelect, hold, p3 = false, p5 = false }: { item
 };
 
 /**
- * 实测「#root 底边 − BottomNav 底边」并写进 --bottom-nav-overhang。
+ * 实测「页面那块屏的底边 − BottomNav 底边」并写进 --bottom-nav-overhang。
  *
- * 为什么需要它：#root 是滚动容器（height:100vh），BottomNav 是 fixed bottom:0。
- * 绝大多数环境里这两条底边严丝合缝重合，差值恒为 0，main 的底部留白按静态公式算就够。
+ * 为什么需要它：外壳是 height:100vh，BottomNav 是 fixed bottom:0。
+ * 绝大多数环境里这两条底边严丝合缝重合，差值恒为 0，页面的底部留白按静态公式算就够。
  * 但 iOS 的 PWA standalone 会出现两者**不在同一条线上**的情形——系统把可视视口向上内缩
  * 了一截（Home Indicator 那条），fixed 元素贴的是内缩后的底边，而 100vh 仍是整块屏幕高。
- * 于是 #root 的底端有一段落在可视区之外：main 按老公式留的白全被这段吃掉，
+ * 于是滚动容器的底端有一段落在可视区之外：页面按老公式留的白全被这段吃掉，
  * 滚到底时页面最后一行正好被压在栏下面，看得见、点不到。用户上报「只有 iOS 复现」。
  *
  * 静态常量修不了这件事：内缩多少是运行时才知道的。所以这里量一次，差多少补多少。
@@ -585,7 +586,8 @@ const useNavOverhangProbe = (ref: React.RefObject<HTMLElement>) => {
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
       if (idle) { clearTimeout(idle); idle = 0; }
       const el = ref.current;
-      const root = document.getElementById('root');
+      // 页面自己滚（每页一块屏）；页还没搭起来时先看外壳
+      const root = pageScroller() ?? document.getElementById('root');
       // 左侧栏布局下底导是 display:none（wide:hidden），rect 全 0 —— 那时侧栏当家，不补偿
       if (!el || !root || el.getBoundingClientRect().height === 0) return write(0);
       const gap = root.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom;

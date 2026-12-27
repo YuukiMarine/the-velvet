@@ -1,7 +1,0 @@
-/* 切页那道浪的前半段（PageWave.tsx）：一张贴图从落点放大到盖满整屏。时长是盖满要的四倍：前四分之一盖满，后面慢慢往外荡，等新页 */
-.pwave-disc { position: absolute; max-width: none; will-change: transform; animation: pwave-fill .52s both; }
-[data-wave="p5"] .pwave-disc { animation-name: pwave-burst; }
-@keyframes pwave-fill { from { transform: scale(.03) rotate(-14deg); animation-timing-function: cubic-bezier(.4, .1, .7, 1); } 25% { transform: scale(1) rotate(0deg); animation-timing-function: linear; } to { transform: scale(1.5) rotate(4deg); } }
-@keyframes pwave-burst { from { transform: scale(.02) rotate(-16deg); } 10% { transform: scale(.2) rotate(-3deg); animation-timing-function: cubic-bezier(.4, .1, .7, 1); } 25% { transform: scale(1) rotate(0deg); animation-timing-function: linear; } to { transform: scale(1.4) rotate(-5deg); } }
-/* 黄圆的颜色（切页那道浪、换频道那颗星都读它）。夜里整屏亮黄太晃眼：换成夜间那身紫，黄只留在洞边 */
-:root.dark[data-ui-channel="p4"] { --p4-iris: #3d2688; --p4-iris-lit: #ffe600; --p4-iris-film: rgba(255, 230, 0, .15); }
