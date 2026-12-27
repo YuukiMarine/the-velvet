@@ -77,3 +77,9 @@
 @media (max-height: 740px) { .m3 .m3-title { font-size: min(var(--u) * 136, (100dvh - 62px - var(--u) * 353) / var(--em, 2.42)); } .m3 .m3-title small { display: none; } }
 @media (max-height: 640px) { .m3 .m3-title { font-size: min(var(--u) * 136, (100dvh - 62px - var(--u) * 320) / var(--em, 2.42)); } .m3 .m3-fall { left: calc(var(--u) * -92); width: calc(var(--u) * 300); } }
 @media (min-width: 768px) { .m3 { --u: 1.12px; max-width: 520px; margin-inline: auto; overflow: visible; } .m3 :is(.m3-band, .m3-slab) { bottom: -46px; } }
+/* 手机横过来：页比一屏高，竖排大字写在签子底下、长短按第一屏剩下的高度走；蝴蝶放到词列右边那片空的海里 */
+@media (min-width: 600px) and (max-height: 520px) {
+  .m3 .m3-title { font-size: min(var(--u) * 136, (100dvh - 62px - var(--u) * 96) / var(--em, 2.42)); } .m3 .m3-title small { display: none; }
+  .m3 .m3-fall { left: auto; right: calc(var(--u) * -4); top: calc(var(--u) * 146); bottom: auto; width: calc(var(--u) * 210); }
+}
+@media (min-width: 768px) and (max-height: 520px) { .m3 { max-width: none; margin-inline: -16px; } :root.layout-wide .m3 { margin-inline: -32px; } }

@@ -6,7 +6,7 @@
  *   Section        竖排里的一个分区：点条子开合，最后有「收起」
  *   Card / Row     一组 / 一行；行的右边是值：开关、LinkValue、Select、Btn，下面能接整宽的内容
  */
-import { createContext, useCallback, useContext, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, createContext, useCallback, useContext, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, FocusEvent, InputHTMLAttributes, MouseEvent, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 import { boardProps, useUiChannel } from '@/ui/useUiChannel';
 import { Range } from '@/ui/components/Range';
@@ -279,11 +279,13 @@ const FitTitle = ({ children }: { children: ReactNode }) => {
   return <b ref={ref} data-tile-title className="block min-w-0 flex-1 overflow-hidden whitespace-nowrap leading-tight" style={{ fontSize: px }}>{children}</b>;
 };
 
+/** 一行小字按「·」断开：一句要么整句在这一行，要么整句到下一行，不从中间拆 */
+const Phrases = ({ text }: { text: string }) => { const at = text.split(' · '); return <>{at.map((x, i) => <Fragment key={i}>{i > 0 && ' '}<span>{x}{i < at.length - 1 && ' ·'}</span></Fragment>)}</>; };
 export const HubTile = ({ section, summary, status, index, onOpen }: { section: SectionMeta; summary: string; status?: 'ok' | 'warn' | 'off'; index: number; onOpen: () => void }) => (
   <button type="button" className="cg-tile" data-settings-tile={section.id} style={{ '--i': index } as CSSProperties} onClick={onOpen}>
     <i aria-hidden className="cg-bg" />
     <span><i aria-hidden className="cg-ico"><Glyph name={section.glyph} /></i><FitTitle>{section.title}</FitTitle></span>
-    <small>{summary}</small>
+    <small><Phrases text={summary} /></small>
     {status && status !== 'off' && <i aria-hidden className="cg-dot" data-ok={status === 'ok' || undefined} data-warn={status === 'warn' || undefined} />}
   </button>
 );

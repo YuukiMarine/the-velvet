@@ -48,7 +48,7 @@
 .oc-more li::before { content: ""; position: absolute; left: 0; top: .62em; width: 6px; height: 6px; background: currentColor; opacity: .7; }
 
 /* ── 蓝：图钉、左下压上来的蓝斜板 ── */
-.oc-p3 { --oc-pin2: #4f8dff; --oc-slab: #0a0af5; --oc-slab2: #111c66; --oc-news: #ff2d7e; --oc-newsring: #ffffff; --oc-mine: #ff2d7e; --oc-glow: rgba(178, 160, 255, .9); --oc-cyan: #19f0ff; --oc-moon1: #ffee00; --oc-moon0: #8a7a00; --oc-moonlit: #fff3b0; --oc-hp: #ff2d62; }
+.oc-p3 { --oc-pin2: #4f8dff; --oc-slab: #0a0af5; --oc-news: #ff2d7e; --oc-newsring: #ffffff; --oc-mine: #ff2d7e; --oc-glow: rgba(178, 160, 255, .9); --oc-cyan: #19f0ff; --oc-moon1: #ffee00; --oc-moon0: #8a7a00; --oc-moonlit: #fff3b0; --oc-hp: #ff2d62; }
 .oc-p3 .oc-view { padding-top: calc(var(--u) * 14); }
 .oc-pic.oc-p3 { transform: skewY(var(--tilt)); transform-origin: 100% 0; overflow: visible; }
 .oc-p3 .oc-face { width: calc(var(--u) * 32); height: calc(var(--u) * 32); border: calc(var(--u) * 2.5) solid #fff; border-radius: 50%; background: var(--oc-face, #1d2f8f); box-shadow: 0 0 0 calc(var(--u) * 2.5) var(--oc-pin); color: #fff; font-size: calc(var(--u) * 14); }
@@ -78,7 +78,8 @@
 
 .oc3-plate { position: relative; z-index: 2; margin: calc(var(--u) * -58) calc(var(--side) * -1) 0; padding: calc(var(--u) * 40) var(--side) calc(var(--u) * 40); color: #fff; }
 .oc3-plate > i { position: absolute; inset: 0; background: var(--oc-slab); clip-path: polygon(0 0, 100% calc(var(--u) * 52), 100% calc(100% - calc(var(--u) * 28)), 0 100%); }
-.oc3-plate > em { position: absolute; left: calc(var(--u) * 8); top: calc(var(--u) * 37); color: var(--oc-slab2); font: 400 calc(var(--u) * 56)/1 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; white-space: nowrap; transform: skewX(9deg); pointer-events: none; }
+/* 大字和板子一个颜色，站在右边那段斜边上：既不垫在名字底下，也把板子的边打断（P3R 收边的办法） */
+.oc3-plate > em { position: absolute; right: calc(var(--u) * 12); top: calc(var(--u) * 21); color: var(--oc-slab); font: 400 calc(var(--u) * 40)/.8 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; white-space: nowrap; transform: rotate(var(--oc-tilt, 7.6deg)) skewX(-6deg); transform-origin: 100% 100%; pointer-events: none; }
 .oc3-plate > :is(h2, p, div) { position: relative; }
 .oc3-plate h2 { max-width: calc(var(--u) * 236); font: italic 900 calc(var(--u) * 28)/1.15 "Velvet Sans SC", sans-serif; }
 .oc3-motto { max-width: calc(var(--u) * 236); margin-top: calc(var(--u) * 3); color: var(--oc-cyan); font: 700 calc(var(--u) * 13.5)/1.4 "Velvet Sans SC", sans-serif; }
@@ -101,9 +102,9 @@
 .oc3-plate .oc-more b { color: var(--oc-moon1); }
 html.dark .oc-p3, .oc-p3[data-raid] { --oc-sky0: #0b5a48; --oc-sky1: #3fae7a; --oc-cloud: #0a3b39; --oc-cloud2: #14564b; --oc-haze: #4fbd86; --oc-land: #143a3a; --oc-land2: #0e2a30; --oc-quay: #1f4e4a; --oc-coast: #6fd3a4; --oc-road: #2f6b60; --oc-sea0: #1d6f64; --oc-sea1: #123f4c; --oc-sea2: #0a1f33; --oc-glint: #8df0b8; --oc-t0: #4f9b86; --oc-l0: #265f5c; --oc-r0: #153c42; --oc-t1: #37776b; --oc-l1: #1b474a; --oc-r1: #0f2f37; --oc-pane: #0a2228; --oc-pale: #a8e3c4; --oc-dark: #071a1f; --oc-hq0: #fff3b0; --oc-hq1: #e0b24c; --oc-hq2: #a8782e; --oc-rail: #0a2024; --oc-green: #3c8c5f; --oc-pier: #3f4a3a; --oc-tree: #164a34; --oc-lawn: #1c5c3f; --oc-sakura: #5b8f7a; --oc-red: #7a2a35; --oc-roof: #2f6d66; --oc-dome: #1c4a5c; }
 
-html.dark .oc-p3 { --oc-face: #0b4a40; --oc-pin: #0a7a5c; --oc-pin2: #6fe6bb; --oc-slab: #07604c; --oc-slab2: #053c33; --oc-glow: rgba(130, 255, 205, .55); --oc-cyan: #7dffc4; }
-:root[data-theme="pink"] .oc-p3 { --oc-face: #8a1657; --oc-pin: #d6237c; --oc-pin2: #ffa5cd; --oc-slab: #cf1f74; --oc-slab2: #8f0f54; --oc-glow: rgba(255, 170, 215, .85); --oc-mine: #ff9d3d; --oc-news: #ff9d3d; --oc-cyan: #ffe0ee; }
-:root.dark[data-theme="pink"] .oc-p3 { --oc-face: #741046; --oc-pin: #b51560; --oc-sky0: #3a0a2c; --oc-sky1: #a2406f; --oc-cloud: #2c0a24; --oc-cloud2: #52173f; --oc-haze: #b9527f; --oc-land: #3b1631; --oc-land2: #2a0f26; --oc-quay: #54264a; --oc-coast: #dc87ae; --oc-road: #74375e; --oc-sea0: #7c2a58; --oc-sea1: #45193f; --oc-sea2: #1c0b26; --oc-glint: #ffa9cd; --oc-t0: #a3688c; --oc-l0: #643757; --oc-r0: #3f1c3a; --oc-t1: #7f4a6c; --oc-l1: #4c2543; --oc-r1: #311430; --oc-pane: #220b20; --oc-pale: #ecb6d0; --oc-dark: #1a0716; --oc-slab: #8c1050; --oc-slab2: #57083a; --oc-glow: rgba(255, 130, 190, .5); --oc-cyan: #ffb9d8; }
+html.dark .oc-p3 { --oc-face: #0b4a40; --oc-pin: #0a7a5c; --oc-pin2: #6fe6bb; --oc-slab: #07604c; --oc-glow: rgba(130, 255, 205, .55); --oc-cyan: #7dffc4; }
+:root[data-theme="pink"] .oc-p3 { --oc-face: #8a1657; --oc-pin: #d6237c; --oc-pin2: #ffa5cd; --oc-slab: #cf1f74; --oc-glow: rgba(255, 170, 215, .85); --oc-mine: #ff9d3d; --oc-news: #ff9d3d; --oc-cyan: #ffe0ee; }
+:root.dark[data-theme="pink"] .oc-p3 { --oc-face: #741046; --oc-pin: #b51560; --oc-sky0: #3a0a2c; --oc-sky1: #a2406f; --oc-cloud: #2c0a24; --oc-cloud2: #52173f; --oc-haze: #b9527f; --oc-land: #3b1631; --oc-land2: #2a0f26; --oc-quay: #54264a; --oc-coast: #dc87ae; --oc-road: #74375e; --oc-sea0: #7c2a58; --oc-sea1: #45193f; --oc-sea2: #1c0b26; --oc-glint: #ffa9cd; --oc-t0: #a3688c; --oc-l0: #643757; --oc-r0: #3f1c3a; --oc-t1: #7f4a6c; --oc-l1: #4c2543; --oc-r1: #311430; --oc-pane: #220b20; --oc-pale: #ecb6d0; --oc-dark: #1a0716; --oc-slab: #8c1050; --oc-glow: rgba(255, 130, 190, .5); --oc-cyan: #ffb9d8; }
 /* ── 黄：棚子下挂的木牌、地上立的木牌、围着圆桌的人、地名和状态行 ── */
 .oc-p4 { --oc-news: #e8452c; --oc-newsring: #ffffff; --oc-lemon: #fff200; --oc-orange: #fbb016; --oc-orange2: #f59a0c; --oc-cream: #fff5c8; --oc-ink: #35312a; --oc-plate: #393938; --oc-plate2: #62615f; --oc-go: #1fd13c; --oc-stop: #e01b24; --oc-hp: #ffd400; --oc-moonlit: #fff0a0; }
 .oc-p4 .oc-view { background: var(--oc-tile1); }

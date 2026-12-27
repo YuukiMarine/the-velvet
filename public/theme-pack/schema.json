@@ -2056,21 +2056,6 @@
        "description": "原文：要做什么",
        "maxLength": 400
       },
-      "quest.today": {
-       "type": "string",
-       "description": "原文：TODAY",
-       "maxLength": 400
-      },
-      "quest.plan": {
-       "type": "string",
-       "description": "原文：PLAN",
-       "maxLength": 400
-      },
-      "quest.kept": {
-       "type": "string",
-       "description": "原文：ARCHIVE",
-       "maxLength": 400
-      },
       "quest.daily": {
        "type": "string",
        "description": "原文：每日",
@@ -2221,11 +2206,6 @@
        "description": "原文：收起",
        "maxLength": 400
       },
-      "step.word": {
-       "type": "string",
-       "description": "原文：STEPS",
-       "maxLength": 400
-      },
       "step.name": {
        "type": "string",
        "description": "原文：子步",
@@ -2244,11 +2224,6 @@
       "step.ai": {
        "type": "string",
        "description": "原文：AI 拆的",
-       "maxLength": 400
-      },
-      "wish.word": {
-       "type": "string",
-       "description": "原文：WISH",
        "maxLength": 400
       },
       "wish.step.name": {
@@ -4009,11 +3984,6 @@
       "battle.where": {
        "type": "string",
        "description": "原文：SELECT MAP",
-       "maxLength": 400
-      },
-      "battle.town": {
-       "type": "string",
-       "description": "原文：TACTICAL",
        "maxLength": 400
       },
       "battle.allout": {

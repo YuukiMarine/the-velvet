@@ -99,13 +99,11 @@ export const en: Partial<Record<CopyKey, string>> = {
   'quest.more': 'Show all {n}',
   'quest.less': 'Show less',
 
-  'step.word': 'STEPS',
   'step.name': 'Step',
   'step.none': 'No steps yet',
   'step.none.add': 'Start with one you can reach',
   'step.ai': 'By AI',
 
-  'wish.word': 'WISH',
   'wish.step.name': 'Step',
   'wish.step.none': 'No steps yet',
   'wish.none': 'No wishes yet',

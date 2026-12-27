@@ -71,7 +71,6 @@ const Menu = ({ notes, main, hint, rows, where }: MenuProps & { where?: boolean 
       {main && <button type="button" className="ly-go w-full rounded-xl bg-primary py-3 font-bold text-white" disabled={main.disabled} onClick={main.onTap}><span>{main.label}</span>{main.sub && <small>{main.sub}</small>}</button>}
       {hint && <p className="ly-hint">{hint}</p>}
       {rows.length > 0 && <ul>{rows.map((r, i) => <li key={r.id} style={{ '--i': i } as CSSProperties}><button type="button" className="ly-row" onClick={r.onTap}><b>{r.label}</b>{r.note !== undefined && <small>{r.note}</small>}</button></li>)}</ul>}
-      {where && <span aria-hidden className="ly-foot">{t('battle.town')}</span>}
     </div>
   );
 };

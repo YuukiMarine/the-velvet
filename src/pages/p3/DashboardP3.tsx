@@ -470,7 +470,7 @@ export const DashboardP3 = () => {
             { v: stats.totalPoints, label: '累计点数', color: P3R.blue },
             { v: stats.totalActivities, label: '总记录数', color: P3R.blue },
             { v: stats.totalLevel, label: '总等级', color: P3R.blue },
-            { v: stats.uniqueDays, label: '记录天数', color: '#10b981' },
+            { v: stats.uniqueDays, label: '记录天数', color: P3R.blue },
           ].map((s, i) => (
             <div key={s.label} className={`flex flex-col items-center gap-1 px-1 ${i > 0 ? 'border-l' : ''}`} style={i > 0 ? { borderColor: 'var(--p3r-statstrip-div, rgba(255,255,255,0.7))' } : undefined}>
               <span className="text-[26px] font-black italic leading-none tabular-nums" style={{ color: s.color }}>{s.v}</span>

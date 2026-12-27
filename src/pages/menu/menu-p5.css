@@ -85,6 +85,8 @@
 .m5[data-still] .hd-glint { opacity: 0; }
 
 @media (min-width: 768px) { .m5 { --u: 1.12px; max-width: 520px; margin-inline: auto; overflow: visible; } }
+/* 手机横过来：卡、刀、绑带跟着词列靠右，卡收窄，不在左边空出一大块白 */
+@media (min-width: 600px) and (max-height: 520px) { .m5 .m5-set { left: auto; right: 0; } .m5 .m5-shine { left: calc(100% - var(--u) * 430); } .m5 .m5-card { left: calc(var(--u) * 34); width: calc(var(--u) * 206); } }
 @media (max-height: 640px) {
   .m5 .m5-knife { top: calc(var(--u) * -20); } .m5 .m5-sash { top: calc(var(--u) * -72); }
 }

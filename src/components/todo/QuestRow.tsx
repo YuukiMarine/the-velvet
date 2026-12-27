@@ -4,18 +4,23 @@
  *   黄 —— P4R 的队伍表：左边橙块写大数字，右边奶黄写名字；轮到的那条是上绿下红的深灰条
  *   红 —— P5 的人格名单：黑底错边，白块写属性、大数字、圆点、名字；轮到的那条是往左伸出去的红条
  * 手指按住的那条直接穿「轮到的那条」的样子——手机上没有光标，手指就是光标。
+ *
+ * 用户自己写的（记录、任务、小步、愿望）是拿来读的，不是拿来看的：列表给 own，名字就当正文排——大一号、从左边起头、
+ * 对比拉满，属性、点数、时间收到下面一行，做没做完看行首那个框（own.css，12-27 作者定的）。
  */
-import { Children, useRef, useState } from 'react';
+import { Children, createContext, useContext, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { Mark } from '@/ui/Mark';
 import { fitPx, twoLines, wordEm } from '@/components/cheer/fit';
 import { P5AttrGlyph } from '@/components/p5r/kit';
-import { t, useCopyVersion } from '@/i18n/core';
+import { copyText, t, useCopyVersion } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
 import type { AttributeId } from '@/types';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { useLongPress } from '@/utils/useLongPress';
 import './quest.css';
+import './own.css';
 
 /** open 还没做 · next 轮到它了 · done 做完了 · off 没在用（归档、日期没到） · got 到手了（奖章：比没到手的更亮） */
 export type QuestState = 'open' | 'next' | 'done' | 'off' | 'got';
@@ -25,18 +30,19 @@ const Tick = () => <svg className="qr-tick" viewBox="0 0 16 16" aria-hidden><pat
 /** 白条里外两种颜色的一个词：条子里是黑字，伸出条子的部分是白字 */
 const Strip = ({ text }: { text: string }) => <span className="q5-strip"><i aria-hidden>{text}</i><b>{text}</b></span>;
 
-/** 一组任务条。ghost 是垫在底下的大字（只有蓝频道画）；ratio 是整组做完了几成（蓝：右边那根滚动条，红：底下一条） */
-export const QuestList = ({ children, ghost, ratio, slots = 0, className = '' }: { children: ReactNode; ghost?: string; ratio?: number; /** 红频道：不满这么多行就用虚线补齐 */ slots?: number; className?: string }) => {
+const Own = createContext(false);
+
+/** 一组任务条。ghost 是垫在底下的大字（只有蓝频道画）；ratio 是整组做完了几成（红：底下一条） */
+export const QuestList = ({ children, own = false, ghost, ratio, slots = 0, className = '' }: { children: ReactNode; /** 用户自己写的：当正文排 */ own?: boolean; ghost?: string; ratio?: number; /** 红频道：不满这么多行就用虚线补齐 */ slots?: number; className?: string }) => {
   const channel = useUiChannel(), bold = useBoldness(), rows = Children.toArray(children).length;
   return (
-    <div className={`ql q${channel === 'neutral' ? 0 : digit(channel)} ${className}`} data-still={bold ? undefined : ''}>
-      {channel === 'p3' && <span aria-hidden className="q3-panel">{ghost && <b>{ghost}</b>}</span>}
+    <Own.Provider value={own}><div className={`ql q${channel === 'neutral' ? 0 : digit(channel)} ${className}`} data-own={own || undefined} data-still={bold ? undefined : ''}>
+      {channel === 'p3' && !own && <span aria-hidden className="q3-panel">{ghost && <b>{ghost}</b>}</span>}
       {channel === 'p5' && <span aria-hidden className="q5-slab" />}
       {children}
-      {channel === 'p3' && ratio != null && <span aria-hidden className="q3-roll"><i style={{ '--p': ratio } as CSSProperties} /></span>}
       {channel === 'p5' && Array.from({ length: Math.max(0, slots - rows) }, (_, k) => <span key={k} aria-hidden className="q5-slot" style={jag(rows + k)} />)}
       {channel === 'p5' && ratio != null && <span aria-hidden className="q5-roll"><i style={{ '--p': ratio } as CSSProperties} /></span>}
-    </div>
+    </div></Own.Provider>
   );
 };
 
@@ -67,11 +73,20 @@ export interface QuestRowProps {
   /** 第几条：错边和进场的先后 */ i?: number;
   onTap?: () => void; onHold?: () => void;
   /** 点一下打勾、再点一下取消（大事的小步）：做完了也点得动 */ check?: boolean;
+  /** 行首的框单独能点（整条点下去是开菜单的时候） */ onCheck?: () => void;
+  /** 几点记的 */ when?: string; /** App 自己写的那种（解锁、升级）：只占一行小字，比用户写的弱一档 */ quiet?: boolean;
   testId?: string;
 }
 
-export const QuestRow = ({ attr = 'knowledge', name = '', points, title, glyph, state = 'open', count, target = 1, tail, fill, stamp, skin, star, drawn, tags, notes = [], lead, side, full = false, foot, i = 0, onTap, onHold, check = false, testId }: QuestRowProps) => {
-  const channel = useUiChannel(), done = state === 'done', next = state === 'next';
+/** 行首的框：勾 = 做完了，一横 = 没在用。给了 onCheck 就是一颗按钮，不然只是画的（点哪儿都算点这一条） */
+const Box = ({ state, title, onCheck }: { state: QuestState; title: ReactNode; onCheck?: () => void }) => {
+  const face = <i>{state === 'done' ? <svg viewBox="0 0 16 16" aria-hidden><path d="M2 8.600 6.200 13 14 3.400" fill="none" stroke="currentColor" strokeWidth="3" /></svg> : state === 'off' ? <u /> : null}</i>;
+  if (!onCheck || state === 'done') return <span aria-hidden className="qr-box">{face}</span>;
+  return <button type="button" className="qr-box" aria-label={typeof title === 'string' ? copyFill('做完了：{0}', title) : copyText('做完了')} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onCheck(); }}>{face}</button>;
+};
+
+export const QuestRow = ({ attr = 'knowledge', name = '', points, title, glyph, state = 'open', count, target = 1, tail, fill, stamp, skin, star, drawn, tags, notes = [], lead, side, full = false, foot, i = 0, onTap, onHold, check = false, onCheck, when, quiet = false, testId }: QuestRowProps) => {
+  const channel = useUiChannel(), own = useContext(Own), done = state === 'done', next = state === 'next';
   useCopyVersion();
   const held = useRef(false);
   const { pressing, bindings } = useLongPress(() => { if (onHold) { held.current = true; onHold(); } });
@@ -103,7 +118,7 @@ export const QuestRow = ({ attr = 'knowledge', name = '', points, title, glyph, 
   const icon = glyph ?? <P5AttrGlyph id={attr} size={15} color="currentColor" />;
   // 没有点数的条目（周目标、倒计时）：黄、红那块大数字的位置放图标
   const lead0 = points == null ? glyph ?? <P5AttrGlyph id={attr} size={channel === 'p4' ? 25 : 19} color="currentColor" /> : null;
-  const mark = channel === 'p3' ? (
+  const mark = own ? quiet && <span className="qr-dot" aria-hidden>{icon}</span> : channel === 'p3' ? (
     <span className="q3-mark" aria-hidden>
       <span className="q3-ring">{done ? <Tick /> : icon}</span>
       {next && <span className="q3-stamp">{word}</span>}
@@ -121,11 +136,19 @@ export const QuestRow = ({ attr = 'knowledge', name = '', points, title, glyph, 
     </span>
   ) : <span className="q0-ring" data-icon={(glyph || full || points == null) && !done ? '' : undefined} aria-hidden>{done ? <Tick /> : glyph || full || points == null ? icon : null}</span>;
 
+  // 用户自己写的：主属性和点数是一小块，时间跟在后面，再是别的。目标就一次的不写「0/1」，框已经说了
+  // （一行小字的把时间放最后，靠右对齐成一列）
+  const clock = when && <time className="qr-when">{when}</time>;
+  const meta = own && <>{points != null && !!name && <b className="qr-chip">{name} {gain}</b>}{!quiet && clock}{lead && <span>{lead}</span>}{notes.map((x, k) => <span key={k}>{x}</span>)}{quiet && clock}</>;
+  const hasMeta = own ? points != null || !!when || !!lead || notes.length > 0 : line.length > 0;
+  const boxed = own && !quiet && (count != null || check || ((done || state === 'off') && !when));
+  const showCount = own ? !!tail || (count != null && target > 1) : !!tail || count != null;
+
   const body = (
     <>
       {mark}
       <span className="qr-text">
-        {lead && <span className="qr-lead">{lead}</span>}
+        {lead && !own && <span className="qr-lead">{lead}</span>}
         <span className="qr-line">
           <span className="qr-name">
             {star && <><i className="qr-star" aria-hidden /><span className="sr-only">重要</span></>}
@@ -134,20 +157,22 @@ export const QuestRow = ({ attr = 'knowledge', name = '', points, title, glyph, 
           </span>
           {tags}
         </span>
-        {line.length > 0 && <span className="qr-note">{line.map((x, k) => <span key={k}>{x}</span>)}</span>}
+        {hasMeta && <span className="qr-note">{meta || line.map((x, k) => <span key={k}>{x}</span>)}</span>}
       </span>
-      {tail || count != null ? (done && channel === 'p5' && !tail ? <Strip text={t('quest.clear')} /> : (
+      {showCount ? (done && channel === 'p5' && !tail && !own ? <Strip text={t('quest.clear')} /> : (
         <span className="qr-count" data-fab-shy data-hot={tail?.hot || undefined} data-word={(tail && !tail.small && !(typeof tail.big === 'string' && /^[\d:/]+$/.test(tail.big))) || undefined}>
           <span className="qr-figs"><b>{tail ? tail.big : count}</b>{tail ? tail.small && <i>{tail.small}</i> : <i>/{target}</i>}</span>
           {channel === 'p4' && share != null && <span aria-hidden className="q4-gauge"><em style={{ '--p': share } as CSSProperties} /></span>}
         </span>
       )) : null}
+      {own && next && <span aria-hidden className="qr-word" data-fab-shy>{word}</span>}
     </>
   );
   return (
-    <div className="qr" data-state={state} data-lit={lit || undefined} data-press={(pressing && !dead) || undefined} data-turned={turned || undefined} data-side={side ? '' : undefined} data-full={full ? (typeof title === 'string' && title.length > 44 ? 'long' : '') : undefined} data-foot={foot ? '' : undefined} data-testid={testId} style={jag(i)} {...press}>
+    <div className="qr" data-box={boxed || undefined} data-quiet={(own && quiet) || undefined} data-state={state} data-lit={lit || undefined} data-press={(pressing && !dead) || undefined} data-turned={turned || undefined} data-side={side ? '' : undefined} data-full={full || own ? (typeof title === 'string' && title.length > (own ? 60 : 44) ? 'long' : '') : undefined} data-foot={foot ? '' : undefined} data-testid={testId} style={jag(i)} {...press}>
       <span aria-hidden className="qr-bg">{skin}</span>
       {onTap ? <button type="button" className="qr-main" disabled={dead} aria-pressed={check ? done : undefined} onClick={tap}>{body}</button> : <div className="qr-main">{body}</div>}
+      {boxed && <Box state={state} title={title} onCheck={onCheck} />}
       {side && <span className="qr-side" data-fab-avoid>{side}</span>}
       {foot && <div className="qr-foot" onPointerDown={(e) => e.stopPropagation()}>{foot}</div>}
       {(fill != null || target > 1) && share != null && channel !== 'p4' && <span aria-hidden className="qr-fill"><i style={{ '--p': share } as CSSProperties} /></span>}
@@ -158,12 +183,12 @@ export const QuestRow = ({ attr = 'knowledge', name = '', points, title, glyph, 
 
 /** 一条都没有的时候：整行就是「去添加」，样子和轮到的那条一样；没有能点的（归档区空着）就只是淡淡一行 */
 export const QuestEmpty = ({ text, action, undo = false, onTap }: { text: string; action?: string; /** 点下去是清掉条件，不是新增：加号转成叉 */ undo?: boolean; onTap?: () => void }) => {
-  const channel = useUiChannel();
+  const channel = useUiChannel(), own = useContext(Own);
   useCopyVersion();
   const plus = <span aria-hidden className={onTap ? 'qr-plus' : 'qr-dash'} style={undo ? { transform: 'rotate(45deg)' } : undefined} />;
   const body = (
     <>
-      {channel === 'p3' ? <span className="q3-mark"><span className="q3-ring">{plus}</span></span> : channel === 'p4' ? <span className="q4-mark"><span className="q4-num" style={{ fontSize: 26 }}>{plus}</span></span> : channel === 'p5' ? <span className="q5-mark"><span className="q5-chip">{plus}</span></span> : <span className="q0-ring">{plus}</span>}
+      {own ? <span className="qr-dot">{plus}</span> : channel === 'p3' ? <span className="q3-mark"><span className="q3-ring">{plus}</span></span> : channel === 'p4' ? <span className="q4-mark"><span className="q4-num" style={{ fontSize: 26 }}>{plus}</span></span> : channel === 'p5' ? <span className="q5-mark"><span className="q5-chip">{plus}</span></span> : <span className="q0-ring">{plus}</span>}
       <span className="qr-text"><span className="qr-name">{text}</span>{action && <span className="qr-note"><span>{action}</span></span>}</span>
     </>
   );

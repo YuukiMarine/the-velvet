@@ -111,9 +111,6 @@ export const zhCN = {
   'quest.task.p4': 'INFO',
   'quest.task.p5': 'TARGET',
   'quest.task.plain': '要做什么',
-  'quest.today': 'TODAY',
-  'quest.plan': 'PLAN',
-  'quest.kept': 'ARCHIVE',
   'quest.daily': '每日',
   'quest.steps': '{n} 步',
   'quest.times': '{n} 次',
@@ -146,14 +143,12 @@ export const zhCN = {
   'quest.less': '收起',
 
   /** 小步：大事和愿望底下拆出来的那几件 */
-  'step.word': 'STEPS',
   'step.name': '子步',
   'step.none': '还没有子步',
   'step.none.add': '先拆第一步',
   'step.ai': 'AI 拆的',
 
   /** 愿望 */
-  'wish.word': 'WISH',
   'wish.step.name': '子任务',
   'wish.step.none': '还没有子任务',
   'wish.none': '还没有愿望',
@@ -514,7 +509,7 @@ export const zhCN = {
 
   // 庆祝画面里的拉丁大字。两个词的，蓝和黄只放第一个
   // 战斗：指令盘上的大字（原作就是英文），换 IP 时一起换
-  'battle.command': 'COMMAND', 'battle.persona': 'PERSONA', 'battle.attack': 'ATTACK', 'battle.guard': 'GUARD', 'battle.item': 'ITEM', 'battle.cost': 'COST', 'battle.support': 'SUPPORT', 'battle.mask': 'MASK', 'battle.equip': 'EQUIP', 'battle.word': 'BATTLE', 'battle.midnight': 'Midnight Battle', 'battle.where': 'SELECT MAP', 'battle.town': 'TACTICAL',
+  'battle.command': 'COMMAND', 'battle.persona': 'PERSONA', 'battle.attack': 'ATTACK', 'battle.guard': 'GUARD', 'battle.item': 'ITEM', 'battle.cost': 'COST', 'battle.support': 'SUPPORT', 'battle.mask': 'MASK', 'battle.equip': 'EQUIP', 'battle.word': 'BATTLE', 'battle.midnight': 'Midnight Battle', 'battle.where': 'SELECT MAP',
   'battle.allout': 'ALL-OUT ATTACK', 'battle.chance': 'CHANCE', 'battle.go': 'GO!', 'battle.kill': 'FINISH IT!', 'battle.form2': 'SECOND FORM', 'battle.form3': 'FINAL FORM', 'battle.over': 'DAWN BREAKS', 'battle.tap': 'TAP! TAP! TAP!', 'battle.warning': 'WARNING', 'battle.infiltrate': 'INFILTRATE', 'battle.shadow': 'SHADOW',
   // 战利品（抽牌那一屏）
   'loot.shuffle': 'SHUFFLE TIME', 'loot.case': 'MOON CASE', 'loot.draw': 'DRAW', 'loot.relic': 'RELIC', 'loot.myth': 'MYTH', 'loot.oath': 'OATH', 'loot.chain': 'CHAIN', 'loot.sp': 'SPIRIT',

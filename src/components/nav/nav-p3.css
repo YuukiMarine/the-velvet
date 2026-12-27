@@ -4,7 +4,7 @@
  */
 .nav-p3, .sn-p3 { --n3: var(--sea-bed-bar, #050f66); --n3-up: #0a1f97; --n3-edge: rgba(110, 196, 255, .5); --p3-cat: #8fd0ff; }
 :root[data-theme="pink"] :is(.nav-p3, .sn-p3) { --n3-up: #860b4e; --n3-edge: rgba(255, 190, 222, .5); --p3-cat: #ffc4e2; }
-:root.dark[data-ui-channel="p3"] :is(.nav-p3, .sn-p3) { --n3-up: #053a35; --n3-edge: rgba(120, 240, 190, .36); --p3-cat: #8fc7ff; }
+:root.dark[data-ui-channel="p3"] :is(.nav-p3, .sn-p3) { --n3-up: #053a35; --n3-edge: rgba(120, 240, 190, .36); --p3-cat: #86f2c4; }
 :root.dark[data-theme="pink"] :is(.nav-p3, .sn-p3) { --n3-up: #3d0a2a; --n3-edge: rgba(255, 170, 214, .36); --p3-cat: #ff9ec7; }
 .nav-p3 { background: linear-gradient(var(--n3-edge), var(--n3-edge)) top / 100% 1px no-repeat, var(--n3); }
 .sn-p3 { border-right: 1px solid var(--n3-edge); background: linear-gradient(178deg, var(--n3-up) 0, var(--n3) 68%); }

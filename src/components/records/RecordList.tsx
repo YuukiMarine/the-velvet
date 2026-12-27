@@ -9,7 +9,7 @@ import { toLocalDateKey, useAppStore } from '@/store';
 import type { Activity } from '@/types';
 import { groupRecords, monthsToOpen } from './filter';
 import type { DayGroup, MonthGroup } from './filter';
-import { dealSteps, weekday } from './kinds';
+import { dealSteps, isAutoRecord, weekday } from './kinds';
 import { RecordBoard, RecordRow } from './RecordRow';
 import { pageScroller } from '@/ui/pageScroll';
 
@@ -66,17 +66,19 @@ export const RecordList = ({ list, all, filtering, onMenu, onImage, onReset, onA
 
   if (!list.length) {
     return (
-      <QuestList slots={3}>
+      <QuestList own slots={3}>
         <QuestEmpty undo={filtering} text={t(filtering ? 'record.miss' : 'record.none')} action={t(filtering ? 'record.miss.fix' : 'record.none.add')} onTap={filtering ? onReset : onAdd} />
       </QuestList>
     );
   }
 
+  // 「NEW」给今天用户自己写的最新一条：它后面常跟着一条自动写的「成就解锁」
+  const newest = filtering ? undefined : list.find((a) => !isAutoRecord(a) && toLocalDateKey(new Date(a.date)) === today)?.id;
   const day = (d: DayGroup) => (
     <div key={d.key} data-day-key={d.key} className="rc-day" data-today={d.key === today || undefined}>
-      <QuestList ghost={String(d.date.getDate())}>
+      <QuestList own>
         <QuestCap>{[d.key === today ? t('record.today') : d.key === yesterday ? t('record.yesterday') : `${d.date.getMonth() + 1}/${d.date.getDate()} ${weekday(d.date)}`, d.pts > 0 && `+${d.pts}`].filter(Boolean).join(' · ')}</QuestCap>
-        {d.items.map((a, i) => <RecordRow key={a.id} a={a} i={i} fresh={!filtering && i === 0 && d.key === today} stepsOf={stepsOf} onMenu={() => onMenu(a.id)} onImage={(n) => onImage(a.id, n)} />)}
+        {d.items.map((a, i) => <RecordRow key={a.id} a={a} i={i} fresh={a.id === newest} stepsOf={stepsOf} onMenu={() => onMenu(a.id)} onImage={(n) => onImage(a.id, n)} />)}
       </QuestList>
     </div>
   );

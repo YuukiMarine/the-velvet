@@ -34,7 +34,7 @@ export const WishBoard = ({ onAdd }: { onAdd: () => void }) => {
   return (
     <>
       {(cheers > 0 || waiting > 0) && <QuestEntries><QuestEntry wide icon={<ShoutIcon />} label={cheers > 0 ? t('wish.cheer', { n: cheers }) : t('wish.cheer.wait', { n: waiting })} onTap={() => setWriting(true)} /></QuestEntries>}
-      <QuestList ghost={t('wish.word')} slots={3}>
+      <QuestList own slots={3}>
         {list.length === 0 && <QuestEmpty text={t('wish.none')} action={t('wish.none.add')} onTap={onAdd} />}
         {list.map((w, i) => {
           const r = ringOf(w.id);

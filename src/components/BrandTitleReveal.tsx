@@ -215,10 +215,10 @@ export const BrandTitleReveal = ({ darkMode }: BrandTitleRevealProps) => {
           靛蓝色房间
         </h1>
 
-        {/* The Velvet — 叠加在标题右下角 */}
+        {/* The Velvet — 写在标题右下角底下，不压字 */}
         <span
           ref={velvetRef}
-          className="absolute -bottom-1.5 -right-1 text-lg leading-none text-primary opacity-75 pointer-events-none"
+          className="absolute -bottom-[15px] -right-1 text-lg leading-none text-primary opacity-75 pointer-events-none"
           style={{ fontFamily: "'Caveat', cursive", fontWeight: 600 }}
         >
           {latinName(false)}
@@ -228,7 +228,7 @@ export const BrandTitleReveal = ({ darkMode }: BrandTitleRevealProps) => {
       {/* 装饰性分隔线 */}
       <div
         ref={dividerRef}
-        className="mt-2.5 h-px bg-gradient-to-r from-primary/40 via-primary/10 to-transparent"
+        className="mt-[17px] h-px bg-gradient-to-r from-primary/40 via-primary/10 to-transparent"
       />
     </div>
   );

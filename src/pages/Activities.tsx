@@ -126,7 +126,7 @@ export const ActivitiesView = () => {
     const [, m, d] = on.split('-').map(Number), list = activities.filter((a) => toLocalDateKey(new Date(a.date)) === on), pts = list.reduce((s, a) => s + pointsOf(a), 0);
     return (
       <div className="mc-list" key={on}>
-        <QuestList ghost={String(d)}>
+        <QuestList own>
           <QuestCap>{[`${m}/${d}${on === today ? ` ${t('record.today')}` : ''}`, pts > 0 && `+${pts}`].filter(Boolean).join(' · ')}</QuestCap>
           {due.map((x, i) => <div key={x.id} data-cal-due-list><QuestRow i={i} title={x.title} name={t('record.day.due')} glyph={<QuestStar />} notes={[t('record.day.due')]} tail={x.deadlineTime ? { big: x.deadlineTime, hot: on === today } : undefined} /></div>)}
           {list.map((a, i) => row(a, i + due.length))}

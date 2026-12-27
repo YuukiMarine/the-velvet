@@ -1,7 +1,7 @@
 /**
  * LedgerRow — 流水里的一行（记账页的流水、账户详情、搜索结果共用）。
  *
- * 第 38 批 s 重画：彩色小方块 + 两行字 + 右边一列金额。金额那列永远完整，名字长了自己省略；怎么写见 utils/ledgerRow。
+ * 第 38 批 s 重画：彩色小方块 + 两行字 + 右边一列金额。金额那列永远完整；名字是用户自己写的，当正文排、长了就换行，不省略（12-27）。怎么写见 utils/ledgerRow。
  */
 import { memo } from 'react';
 import { useAppStore } from '@/store';
@@ -33,7 +33,7 @@ export const LedgerRow = memo(function LedgerRow({ entry: e, $, book, perspectiv
   const line = entryLine(e, { $, accounts, book, perspective, lead, tail });
   const books = e.direction === 'adjust';
   const face = (
-    <button type="button" data-face data-ledger-row={e.direction} className={cx('lk-li', books && 'book', fresh && 'new')} onClick={() => onOpen(e)}>
+    <button type="button" data-face data-ledger-row={e.direction} className={cx('lk-li', books ? 'book' : 'own', fresh && 'new')} onClick={() => onOpen(e)}>
       <LkIc name={entryIcon(e)} tone={line.tone} sm={books} className={cx(line.flow === 'in' && 'hot', line.flow === 'move' && 'off')} />
       <span className="mid">
         {fresh ? <span className="t1 tag"><span className="lk-cut">{line.title}</span><i className="lk-new">刚记</i></span> : <span className="t1">{line.title}</span>}

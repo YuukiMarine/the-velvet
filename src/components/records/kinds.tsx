@@ -23,6 +23,11 @@ export const recordKindsOf = (a: Activity): RecordKind[] => {
   return out;
 };
 
+/** App 自己写的那几种：解锁、升级、逆流、战斗、周目标……用户没动笔，列表里只占一行小字。写着用户自己的话的（任务、小步、大事、愿望、宣告、同伴）不算 */
+const AUTO = new Set<Activity['category']>(['achievement_unlock', 'skill_unlock', 'level_up', 'countercurrent', 'trial_fine', 'shadow_defeat', 'weekly_goal', 'terminal_clear', 'return']);
+export const isAutoRecord = (a: Activity): boolean =>
+  AUTO.has(a.category) || a.method === 'battle' || (!a.category && /^(成就解锁|技能解锁)[:：]/.test(a.description));
+
 /** 「重要」不只看手动打的星：升级、解锁成就和技能也算。月历上的标记和筛选用同一把尺子 */
 export const isKeyRecord = (a: Activity): boolean =>
   !!a.important || !!a.levelUps?.length || a.description.includes('成就解锁') || a.description.includes('技能解锁');

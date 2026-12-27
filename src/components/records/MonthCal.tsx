@@ -23,7 +23,7 @@ import { triggerLightHaptic } from '@/utils/feedback';
 import { moonMarkOf } from '@/utils/moonPhase';
 import type { MoonMark } from '@/utils/moonPhase';
 import { useFlick } from '@/utils/useFlick';
-import { BigBloom, Bloom, CutWeek, Fang, Nib, Paper } from './calArt';
+import { BigBloom, Bloom, CutWeek, Fang, Halo, Nib, Paper } from './calArt';
 import { isKeyRecord, pointsOf } from './kinds';
 import './month.css';
 import { usePageShown } from '@/ui/pageLive';
@@ -128,7 +128,7 @@ export const MonthCal = ({ activities, deadlines, selected, onSelect, children }
     <section className={`mc mc-${plain ? 'p0' : channel}`} data-still={bold ? undefined : ''} data-wide={wide || undefined} style={{ '--rows': rows.length, '--way': way < 0 ? -1 : 1 } as CSSProperties} aria-label={t('record.cal')}>
       {!plain && (
         <span aria-hidden className="mc-art">
-          {p3 ? <><i className="mc-disc" /><b className="mc-huge" key={m} data-two={m > 8 || undefined}>{m + 1}</b><i className="mc-wedge" /><span className="mc-word">{t('record.cal.word')}<small>{y}</small></span></>
+          {p3 ? <><i className="mc-disc"><Halo /></i><b className="mc-huge" key={m} data-two={m > 8 || undefined}>{m + 1}</b><i className="mc-wedge" /><span className="mc-word">{t('record.cal.word')}<small>{y}</small></span></>
             : p4 ? <i className="mc-disc"><b className="mc-huge" key={m} data-two={m > 8 || undefined}>{m + 1}</b></i>
               : <><i className="mc-base" /><Paper /></>}
         </span>

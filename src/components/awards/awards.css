@@ -4,11 +4,11 @@
 .aw[data-still] :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
 
 /* ── 蓝：P3R「NEW SKILL」的上半截 ─────────────────────────────────────── */
-.aw-p3 { --aw-tilt: 8deg; --aw-navy: #04042e; --aw-blue: #0b14d8; --aw-deep: #0a0a8c; --aw-line: #e0142f; --aw-band: #ffffff; --aw-ghost: #c9ccd4; --aw-ink: #08080f; --aw-pale: #a3a5ad; --aw-word: #ffee1c; --aw-cyan: #17eaee; --aw-track: #06122f; --aw-chip: #05060f; --aw-ring: #ffffff; margin: 0 -16px; height: 240px; overflow: clip; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), 0 100%); }
+.aw-p3 { --aw-tilt: 8deg; --aw-navy: #04042e; --aw-blue: #0b14d8; --aw-deep: #0a0a8c; --aw-line: #e0142f; --aw-band: #ffffff; --aw-ghost: #c9ccd4; --aw-ink: #08080f; --aw-pale: #a3a5ad; --aw-word: #ffee1c; --aw-cyan: #17eaee; --aw-track: #06122f; --aw-chip: #05060f; --aw-ring: #ffffff; margin: -34px -16px 0; height: 274px; overflow: clip; clip-path: polygon(0 62px, 100% 0, 100% calc(100% - 26px), 0 100%); }
 /* 屏越宽斜得越轻：左头掉下去的那一截和手机上一样多，大字才不会被框裁掉 */
 @media (min-width: 600px) { .aw-p3 { --aw-tilt: 5.300deg; } } @media (min-width: 900px) { .aw-p3 { --aw-tilt: 4deg; } } @media (min-width: 1240px) { .aw-p3 { --aw-tilt: 3.200deg; } }
 .aw3-bg { position: absolute; inset: 0; z-index: -1; background: linear-gradient(calc(180deg - var(--aw-tilt)), transparent 51.300%, var(--aw-navy) 51.700% 88%, transparent 88.400%), linear-gradient(calc(180deg - var(--aw-tilt)), var(--aw-navy) 28.500%, var(--aw-blue) 28.900% 70%, var(--aw-deep) 70.400%); }
-.aw3-tilt { position: absolute; left: -30px; right: -30px; top: 36px; transform: rotate(calc(var(--aw-tilt) * -1)); }
+.aw3-tilt { position: absolute; left: -30px; right: -30px; top: 70px; transform: rotate(calc(var(--aw-tilt) * -1)); }
 .aw3-who { position: absolute; left: 50px; top: -23px; max-width: 270px; overflow: hidden; color: var(--aw-cyan); font-size: 12.500px; font-weight: 700; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; animation: aw3-in .22s .06s ease-out backwards; }
 .aw3-band { position: relative; height: 86px; border-top: 3px solid var(--aw-line); background: var(--aw-band); color: var(--aw-ink); animation: aw3-in .24s cubic-bezier(.2, .8, .3, 1) backwards; }
 .aw3-gh { position: absolute; left: 48px; top: 4px; color: var(--aw-ghost); font: 400 47px/.8 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; letter-spacing: -.03em; white-space: nowrap; } .aw3-gh > small { display: block; margin-bottom: 1px; font-size: 10.500px; line-height: 1; letter-spacing: .02em; }

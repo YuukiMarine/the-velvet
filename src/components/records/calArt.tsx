@@ -3,6 +3,7 @@
  * P3R 主菜单的 CALENDAR、P5R 的 CALENDAR、P4R 天鹅绒房间的合体预报。
  */
 import type { CSSProperties } from 'react';
+import { useSvgId } from '@/ui/svgId';
 import { P4_FLOWER_PATH } from '@/ui/p4Kit';
 
 /** P5R 的星期是大小写混着剪的，每个字母高低、歪斜都不一样 */
@@ -10,6 +11,14 @@ const CUTS = ['SuN', 'MoN', 'TUE', 'WeD', 'THu', 'FRi', 'SAT'];
 export const CutWeek = ({ at }: { at: number }) => (
   <b className="mc-cutw">{[...CUTS[at]].map((c, i) => <i key={i} style={{ '--s': 1 + (((at * 5 + i * 3) % 4) - 1.5) * 0.09, '--t': `${((at * 7 + i * 5) % 5) - 2}deg`, '--d': ((at + i * 2) % 3) - 1 } as CSSProperties}>{c}</i>)}</b>
 );
+
+/** 蓝：圆盘外头那两圈水光，越往下越淡，化进水里。格子和圆盘一样，半径 296 */
+export const Halo = () => { const id = useSvgId('mc-halo'); return (
+  <svg className="mc-halo" viewBox="-320 -320 640 640" aria-hidden>
+    <linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset=".08" stopColor="currentColor" /><stop offset=".74" stopColor="currentColor" stopOpacity="0" /></linearGradient>
+    <g fill="none" stroke={`url(#${id})`}><circle r="300.500" strokeWidth="9" opacity=".22" /><circle r="305.600" strokeWidth="1.300" opacity=".62" /><circle r="312" strokeWidth="11.800" opacity=".13" /><circle r="318.300" strokeWidth=".9" opacity=".34" /></g>
+  </svg>
+); };
 
 /** 选中的那天：蓝 = 垫在数字后面的粉色尖三角 */
 export const Fang = () => <svg className="mc-fang" viewBox="-36 -28 72 56" aria-hidden><path d="M0-23.500 27.500 8.500-32.500 23.500Z" /></svg>;

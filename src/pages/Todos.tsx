@@ -5,7 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { OrgOpTodoTag, PactTodoTag, TagShell } from '@/components/cooperation/PactTag';
 import { PactPanelModal } from '@/components/cooperation/PactPanel';
 import { AddFab } from '@/components/AddFab';
-import { useToday } from '@/components/home/TodayList';
+import { useTick, useToday } from '@/components/home/TodayList';
 import { DeadlineTag } from '@/components/todo/DeadlineTag';
 import { TaskSheet } from '@/components/todo/TaskSheet';
 import { PaneHead } from '@/components/todo/PaneHead';
@@ -211,7 +211,7 @@ export const TodosView = () => {
   };
 
   // ── 列表：今天的、日期没到的、收起来的、做完的，都是同一种任务条，点一下（或长按）弹出能做的事 ──
-  const { nextId } = useToday(), steps = useStepsToday();
+  const { nextId } = useToday(), steps = useStepsToday(), { tick, cheer } = useTick();
   const names = settings.attributeNames;
   /** 第二行：别的属性加成、每日 / 长期 / 几次、星期、试炼过几场 */
   const notesOf = (td: Todo, resting = false) => [
@@ -313,14 +313,14 @@ export const TodosView = () => {
                     <QuestEntry icon={<BoardIcon />} label={t('quest.board')} count={questBoard.claimable} dot={questBoard.unseen} onTap={() => setQuestOpen(true)}
                       aria={questBoard.claimable ? t('quest.board.ready', { n: questBoard.claimable }) : questBoard.unseen ? t('quest.board.new') : t('quest.board.plain')} />
                   </QuestEntries>
-                  <QuestList ghost={t('quest.plan')} slots={3}>
+                  <QuestList own slots={3}>
                     {activeTodos.length === 0 && <QuestEmpty text={t('quest.none')} action={t('quest.none.add')} onTap={openAdd} />}
                     {activeTodos.map((td, i) => {
                       // 大事是聚合卡：进度从子步算，点开二级面板，⋯ 走同一份菜单
                       if (td.isBigDeal) return <BigDealHomeCard key={td.id} todo={td} onOpen={() => setDealPanelId(td.id)} onMenu={() => setMenuTodoId(td.id)} trials={trialTimes?.get(td.id)} />;
                       const p = progressOf(td.id);
                       return rowOf(td, i, {
-                        state: p.isComplete ? 'done' : td.id === nextId ? 'next' : 'open', count: p.count, target: p.target, ...stepLook(td, p, steps), drawn: td.fateDrawnDate === todayDateKey, notes: notesOf(td),
+                        state: p.isComplete ? 'done' : td.id === nextId ? 'next' : 'open', count: p.count, target: p.target, ...stepLook(td, p, steps), drawn: td.fateDrawnDate === todayDateKey, notes: notesOf(td), onCheck: () => void tick(td),
                         tags: <><TrialLiveTag todoId={td.id} /><PactTodoTag todo={td} /><OrgOpTodoTag todo={td} /><DeadlineTag todo={td} done={p.isComplete} /></>,
                       });
                     })}
@@ -334,7 +334,7 @@ export const TodosView = () => {
         <section className={shell} aria-label="已归档">
           <PaneHead title={copyText('已归档')} count={t('quest.items', { n: kept })} />
           <div className={inner}>
-            <QuestList ghost={t('quest.kept')}>
+            <QuestList own>
               {kept + archivedWishes.length === 0 && <QuestEmpty text={t('quest.kept.none')} />}
               {pendingDateTodos.length > 0 && <QuestCap key="wait">{t('quest.wait')}</QuestCap>}
               {pendingDateTodos.map((td, i) => rowOf(td, i, { state: 'off', notes: notesOf(td, true), lead: td.startDate ? t('quest.from', { date: dayText(new Date(`${td.startDate}T00:00:00`)) }) : undefined }))}
@@ -371,6 +371,7 @@ export const TodosView = () => {
 
       <AddFab label={isWishPane ? '添加愿望' : '添加任务'} word={t(isWishPane ? 'quest.add.wish' : 'quest.add')} onTap={openAdd} />
 
+      {cheer}
       <TaskSheet open={formOpen} todoId={editId} onClose={() => setFormOpen(false)} />
       <WishAddSheet open={wishAddOpen} onClose={() => setWishAddOpen(false)} />
 

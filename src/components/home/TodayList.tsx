@@ -14,6 +14,7 @@ import { TrialLiveTag } from '@/components/trial/TrialStrip';
 import { t } from '@/i18n/core';
 import { toLocalDateKey, useAppStore } from '@/store';
 import type { Todo } from '@/types';
+import { useClassic } from '@/ui/useUiChannel';
 import { useNow } from '@/utils/dayTime';
 import { holdStepTick, useStepsToday } from '@/utils/healthRun';
 import { tickableOf, todayTodosOf } from '@/utils/todayTodos';
@@ -37,25 +38,32 @@ export const useToday = () => {
 
 type Done = { title: string; points: number; hint: { achievements: number; skills: number } };
 
-export const TodayList = ({ today, onAdd }: { today: ReturnType<typeof useToday>; onAdd: () => void }) => {
-  const steps = useStepsToday();
-  const names = useAppStore((s) => s.settings.attributeNames), completeTodo = useAppStore((s) => s.completeTodo), block = useAppStore((s) => s.setModalBlocker);
-  const [deal, setDeal] = useState<string | null>(null), [cheer, setCheer] = useState<Done | null>(null), [open, setOpen] = useState(false);
-
+/** 打卡：做满了弹「今日完成」。首页点整条，「行动」页点行首那个框。cheer 放在列表外面 */
+export const useTick = () => {
+  const completeTodo = useAppStore((s) => s.completeTodo), block = useAppStore((s) => s.setModalBlocker);
+  const [done, setDone] = useState<Done | null>(null), [open, setOpen] = useState(false);
   const tick = async (todo: Todo) => {
     // 数步数的走够了自己勾上：没走够就点，先说一声还差多少，再点一次才算
     if (holdStepTick(todo)) return;
     const result = await completeTodo(todo.id);
     // 要读打完卡之后的进度，不能用这次渲染时算好的那份
     if (!useAppStore.getState().getTodayTodoProgress(todo.id).isComplete) return;
-    setCheer({ title: todo.title, points: todo.points + (todo.extraBoosts?.reduce((n, b) => n + b.points, 0) ?? 0), hint: result?.unlockHints ?? { achievements: 0, skills: 0 } });
+    setDone({ title: todo.title, points: todo.points + (todo.extraBoosts?.reduce((n, b) => n + b.points, 0) ?? 0), hint: result?.unlockHints ?? { achievements: 0, skills: 0 } });
     setOpen(true);
     block(true);
   };
+  return { tick, cheer: <TodoCompleteModal isOpen={open} onClose={() => { setOpen(false); block(false); }} title={done?.title ?? ''} totalPoints={done?.points ?? 1} unlockHint={done?.hint} /> };
+};
+
+export const TodayList = ({ today, onAdd }: { today: ReturnType<typeof useToday>; onAdd: () => void }) => {
+  // 朴素界面的蓝色首页照上一版画，条目也留着那时候的样子
+  const steps = useStepsToday(), { tick, cheer } = useTick(), before = useClassic();
+  const names = useAppStore((s) => s.settings.attributeNames);
+  const [deal, setDeal] = useState<string | null>(null);
 
   return (
     <>
-      <QuestList ghost={t('quest.today')} ratio={today.total ? today.done / today.total : undefined} slots={3}>
+      <QuestList own={!before} ratio={today.total ? today.done / today.total : undefined} slots={3}>
         {today.list.length === 0
           ? <QuestEmpty text={t('quest.none.today')} action={t('quest.none.go')} onTap={onAdd} />
           : today.list.map((todo, i) => {
@@ -74,7 +82,7 @@ export const TodayList = ({ today, onAdd }: { today: ReturnType<typeof useToday>
           })}
       </QuestList>
       <BigDealPanel todoId={deal} onClose={() => setDeal(null)} />
-      <TodoCompleteModal isOpen={open} onClose={() => { setOpen(false); block(false); }} title={cheer?.title ?? ''} totalPoints={cheer?.points ?? 1} unlockHint={cheer?.hint} />
+      {cheer}
     </>
   );
 };

@@ -93,9 +93,9 @@ export function RecordsView({ skin, onStart, onAgainst }: { skin: Skin; /** 一�
       {r.byTask.length > 0 && (
         <LkGroup i={3} name={<>花在哪件事上</>}>
           {r.byTask.slice(0, 5).map((t) => (
-            <div key={t.key} className="lk-li">
+            <div key={t.key} className="lk-li own">
               <LkIc name={t.todoId ? 'check' : 'pen'} tone="other" />
-              <span className="mid"><span className="t1 lk-cut">{(t.todoId && todos.find((x) => x.id === t.todoId)?.title) || t.label}</span><span className="t2">{t.sessions} 场</span></span>
+              <span className="mid"><span className="t1">{(t.todoId && todos.find((x) => x.id === t.todoId)?.title) || t.label}</span><span className="t2">{t.sessions} 场</span></span>
               <Dur m={t.minutes} />
             </div>
           ))}
@@ -109,10 +109,10 @@ export function RecordsView({ skin, onStart, onAgainst }: { skin: Skin; /** 一�
           const gains = TRIAL_ATTRS.filter((k) => (a.pointsAwarded?.[k] ?? 0) > 0).map((k) => ({ k, n: a.pointsAwarded[k] }));
           const at = t.startedAt ?? d.getTime() - t.sec * 1000;
           return (
-            <div key={a.id} className="lk-li">
+            <div key={a.id} className="lk-li own">
               <LkIc name={t.passed ? 'okc' : 'hold'} tone={t.passed ? 'in' : 'book'} className={t.passed ? undefined : 'off'} />
               <span className="mid">
-                <span className="t1 lk-cut">{trialLabelOf(a) || '专注'}</span>
+                <span className="t1">{trialLabelOf(a) || '专注'}</span>
                 <span className="t2">{trialDayKey(d) === today ? '今天' : `${d.getMonth() + 1}/${d.getDate()}`} {fmtTime(at)} · {fmtMinutes(trialMinutes(a))}{!t.passed && ' · 提前收工'}</span>
               </span>
               {gains.length > 0 && <span className="lst-two"><b className="am lk-tn">+{gains.reduce((s, g) => s + g.n, 0)}</b><small>{gains.length > 2 ? `${gains.length} 项` : gains.map((g) => names[g.k]).join(' ')}</small></span>}

@@ -38,6 +38,7 @@
 /* ── 白卡片：成就、统计、设置、记账、账号、试炼、战场 ── */
 [data-classic] :is(.aw-p0, .zt0-card, .zt0-list, .zt-p0 .zt-tr, .wl-p0 .wl-ground, .tp-p0, .cg0 .cg-card, .sv0-row, .oc-p0 .oc-say) { border: 0; border-radius: 0; box-shadow: none; clip-path: var(--cl-cut-l); }
 [data-classic] :is(.wl-tip.wl-p0, .ly-note, .cg-find > label, .cg-find, .cg-note) { border: 0; border-radius: 0; box-shadow: none; clip-path: var(--cl-cut); }
+[data-classic] :is(.vw-p0 .vw-hero, .vw-p0 .vw-go) { border: 0; border-radius: 0; clip-path: var(--cl-cut-l); } [data-classic] .vw-p0 .vw-hero { background: var(--cl-face); } [data-classic] .vw-p0 .vw-what { padding-left: 24px; } [data-classic] :is(.vw-p0 .vw-sum > .m, .vw-p0 .vw-go > span) { border-radius: 0; clip-path: var(--cl-cut-s); } [data-classic] .vw-p0 .vw-go > b { font-style: italic; }
 /* 夜里：灰黑的卡换回藏青 */
 :root.dark[data-classic] :is(.aw-p0, .zt0-card, .zt0-list, .zt-p0 .zt-tr, .wl-p0 .wl-ground, .wl-tip.wl-p0, .tp-p0, .cg0 .cg-card, .cg-find > label, .cg0 .cg-head .cg-bg, .sv0-row, .ly-note, .oc-say) { background: var(--cl-face); }
 [data-classic] :is(.aw-p0, .zt0-card, .zt0-list) { padding-left: 24px; padding-right: 24px; } [data-classic] .zt0-nums > * { border-radius: 0; background: var(--cl-faint); clip-path: var(--cl-cut-s); } [data-classic] .zt0-ico { border-radius: 0; background: var(--cl-faint); clip-path: var(--cl-cut-s); } [data-classic] .zt-p0 .zt-act { border-radius: 0; background: var(--cl-pale); clip-path: var(--cl-cut); }

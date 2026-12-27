@@ -13,6 +13,7 @@ button.yc { cursor: pointer; transition: transform .12s ease-out; } button.yc:ac
 /* 海 */
 .yc.w-sea { clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%); } .yc.w-sea .in { left: 30px; } .yc.k-p3 .h, .yc.k-pink .h { font-style: italic; }
 .yc.w-sea .tg { background: #35d1e8; color: #04182a; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); } .yc.w-sea .g { background: #fff; color: #04182a; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); } .yc.w-sea .g.q { background: rgba(255, 255, 255, .2); color: #fff; }
+:root.dark .yc.k-p3 { background: #021e19; } :root.dark .yc.k-p3 .tg { background: #43f7b2; color: #03211b; } :root.dark .yc.k-p3 .g:not(.q) { color: #03211b; }
 .yc.k-pink { background: #340a2c; } .yc.k-pink .tg { background: #ff8cc0; color: #3a0a24; } .yc.k-pink .g { color: #3a0a24; } .yc.k-pink .g.q { color: #fff; }
 .yc.k-n { background: #0c142c; border-radius: 22px; clip-path: none; } .yc.k-n .in { left: 22px; } .yc.k-n .tg { border-radius: 12px; background: rgba(255, 255, 255, .2); color: #fff; clip-path: none; } .yc.k-n .g { border-radius: 19px; clip-path: none; } .yc.k-n .x svg { border-radius: 50%; }
 /* 午夜电视 */

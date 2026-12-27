@@ -13,7 +13,7 @@ import { replayAnnual, useAnnualShow } from '@/utils/annualShow';
 import { useBoldness } from '@/utils/boldness';
 import { isLocalRecap } from '@/utils/summaryAI';
 import { yearGlance } from '@/utils/yearRecap';
-import { easeIO, slab } from './art/kit';
+import { easeIO, moon, slab } from './art/kit';
 import { type YearSeed, buildYearModel } from './art/model';
 import { painterOf, paintStill, useRecapSkin } from './paint';
 import { type SkinId, worldOf } from './show';
@@ -37,6 +37,8 @@ export interface YearCardProps {
 const HEIGHT = { open: 178, tease: 116, small: 104 } as const;
 /** 左边那层底：和夜空 / 黄昏同一个颜色，字不跟窗子打架 */
 const VEIL: Record<Exclude<SkinId, 'p5'>, string> = { p3: '4, 24, 58', pink: '52, 10, 44', n: '12, 20, 44', p4: '249, 168, 30' };
+/** 蓝色的夜里是影时间：城和水都染成绿的，只有月亮是黄的 */
+const HOUR = { veil: '2, 30, 25', tint: '#0b7a5a', moon: { glow: '#f6ee9a', a: '#fff8c4', b: '#e6d54a', dark: '#0a3a2c', mare: '#c4b23a' } };
 /** 这次打开软件，窗子亮过一遍了 */
 let lighted = false;
 /** 标题和副行里最靠右的那个字到哪（offset 量的，不受按下去缩一点的影响） */
@@ -49,7 +51,7 @@ function Town({ skin, seed, size, anim }: { skin: SkinId; seed: YearSeed; size: 
   const ref = useRef<HTMLCanvasElement>(null), [still, setStill] = useState('');
   // 首页还没上屏：先黑着灯，等人来了再从一月亮起
   const shown = usePageLive(), wait = size === 'open' && anim && !lighted && !shown;
-  const M = useMemo(() => buildYearModel(seed), [seed]);
+  const M = useMemo(() => buildYearModel(seed), [seed]), hour = useAppStore(s => !!s.settings.darkMode) && skin === 'p3';
   useEffect(() => () => { if (still) URL.revokeObjectURL(still); }, [still]);
   useEffect(() => {
     const cv = ref.current;
@@ -73,9 +75,14 @@ function Town({ skin, seed, size, anim }: { skin: SkinId; seed: YearSeed; size: 
         slab(c, [[a, 0], [a + 7, 0], [b + 5, h], [b, h]], '#c00008');
         return;
       }
+      if (hour) {
+        c.globalCompositeOperation = 'color'; c.globalAlpha = 0.94; c.fillStyle = HOUR.tint; c.fillRect(0, 0, w, h);
+        c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+        if (open) moon(c, w - 30, 30, 13, 0.26, -24, HOUR.moon, 1);
+      }
       // 字有多宽就盖多宽（量出来的，不写死）：窄屏、长标题上城少露一点，字不压在楼上
       const solid = wordsEnd(cv) + 6, end = solid + 118, g = c.createLinearGradient(0, 0, end, 0);
-      for (const [p, o] of [[0, 0.98], [solid / end, 0.95], [(solid + 48) / end, 0.6], [1, 0]]) g.addColorStop(p, `rgba(${VEIL[skin]}, ${o})`);
+      for (const [p, o] of [[0, 0.98], [solid / end, 0.95], [(solid + 48) / end, 0.6], [1, 0]]) g.addColorStop(p, `rgba(${hour ? HOUR.veil : VEIL[skin]}, ${o})`);
       c.fillStyle = g;
       c.fillRect(0, 0, Math.min(w, end), h);
     };
@@ -98,7 +105,7 @@ function Town({ skin, seed, size, anim }: { skin: SkinId; seed: YearSeed; size: 
     const ro = new ResizeObserver(() => { if (card.clientWidth && card.clientWidth !== was) { was = card.clientWidth; cancelAnimationFrame(raf); setStill(''); cv.style.display = ''; draw(366); keep(); } });
     ro.observe(card);
     return () => { live = false; cancelAnimationFrame(raf); ro.disconnect(); };
-  }, [skin, M, size, anim, wait]);
+  }, [skin, M, size, anim, wait, hour]);
   return <><canvas ref={ref} aria-hidden style={still ? { display: 'none' } : undefined} />{still && <img src={still} alt="" draggable={false} />}</>;
 }
 

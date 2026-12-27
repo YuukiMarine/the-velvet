@@ -88,12 +88,14 @@
 :root:not(#_) input:not([data-plain]):-webkit-autofill { -webkit-text-fill-color: var(--fc-ink); transition: background-color 99999s 99999s; }
 
 /* ── 勾选框 ── */
+/* 蓝：没勾就只有一圈边（一整块浅色看着像已经勾上了），和任务前面那个框一个样 */
+:root[data-ui-channel="p3"], [data-form="p3"] { --fk-paint: transparent; --fk-edge: none; --fk-clip: none; --fk-frame: 2px; --fk-rim: var(--p3r-cyan, #35d1e8); --fk-rim-on: var(--fk-on); --fk-lean: skewX(-9deg); }
 :root:not(#_) input[type="checkbox"]:not([data-plain], .sr-only) {
   -webkit-appearance: none; appearance: none; display: inline-grid; place-content: center; flex: none; width: 24px; height: 24px; margin: 0; cursor: pointer;
-  border: var(--fk-frame) solid #050505; border-radius: var(--fk-radius); clip-path: var(--fk-clip); background: var(--fk-paint); box-shadow: var(--fk-edge); transition: background-color .1s;
+  border: var(--fk-frame) solid var(--fk-rim, #050505); border-radius: var(--fk-radius); clip-path: var(--fk-clip); transform: var(--fk-lean, none); background: var(--fk-paint); box-shadow: var(--fk-edge); transition: background-color .1s;
 }
 :root:not(#_) input[type="checkbox"]:not([data-plain], .sr-only)::before { content: ""; width: 15px; height: 15px; background: var(--fk-tick); clip-path: polygon(13% 43%, 0 60%, 40% 98%, 100% 20%, 82% 4%, 38% 64%); transform: scale(0); transition: transform .12s cubic-bezier(.3, 1.7, .6, 1); }
-:root:not(#_) input[type="checkbox"]:not([data-plain], .sr-only):checked { background: var(--fk-on); box-shadow: none; }
+:root:not(#_) input[type="checkbox"]:not([data-plain], .sr-only):checked { border-color: var(--fk-rim-on, var(--fk-rim, #050505)); background: var(--fk-on); box-shadow: none; }
 :root:not(#_) input[type="checkbox"]:not([data-plain], .sr-only):checked::before { transform: scale(1); }
 :root:not(#_) input[type="checkbox"]:disabled { opacity: .45; cursor: default; }
 
@@ -163,7 +165,6 @@
 :root.dark[data-ui-channel="p3"] .p3-sea :is(.text-gray-500, .text-gray-400) { color: var(--p3r-grey) !important; }
 /* 面板上的控件：主操作是那条白的（蓝斜体字 + 顶上一道粉），次要的只有一圈细线 */
 .p3-sea[data-form="p3"] {
-  --fk-paint: rgba(255, 255, 255, .92); --fk-edge: none;
   --fc-on-edge: inset 0 3px 0 var(--fc-hot); --fk-on: #13dcf5; --fk-tick: #0a1196; --ft-on: var(--p3r-cyan); --ft-off: var(--p3r-field); --fc-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M0 0h14L7 9z' fill='%23ffffff'/%3E%3C/svg%3E") right 16px center / 12px 8px no-repeat; --fr-knob: #ffffff; --fc-scheme: dark;
   --fb-go: #ffffff; --fb-go-ink: #1a10c8; --fb-go-edge: inset 0 3px 0 var(--fc-hot); --fb-back: rgba(3, 5, 74, .7); --fb-back-ink: #ffffff; --fb-back-edge: inset 0 0 0 1.5px rgba(255, 255, 255, .3); --fb-bad-edge: inset 0 3px 0 rgba(255, 255, 255, .5); --fb-radius: 3px; --fb-clip: none;
 }

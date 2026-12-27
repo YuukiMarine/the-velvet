@@ -69,7 +69,7 @@ export const BigDealPanel = ({ todoId, onClose }: { /** null = 关着 */ todoId:
             {trials && trials.sessions > 0 && <small data-testid="deal-trials">试炼过 {trials.sessions} 场，共 {fmtMinutes(trials.minutes)}</small>}
             {todo.currentState && <small>{todo.currentState}</small>}
           </Meter>
-          <QuestList ghost={t('step.word')} ratio={steps.length ? done / steps.length : undefined}>
+          <QuestList own ratio={steps.length ? done / steps.length : undefined}>
             {steps.length === 0 && <QuestEmpty text={t('step.none')} action={t('step.none.add')} />}
             {steps.map((s, i) => {
               const attr = s.attribute ?? todo.attribute, tried = trials?.steps.get(s.id), open = !s.done && !cleared;

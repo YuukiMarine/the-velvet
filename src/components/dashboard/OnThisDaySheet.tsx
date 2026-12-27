@@ -82,7 +82,7 @@ export const OnThisDaySheet = ({ view, isOpen, onClose }: { view: OnThisDayView;
           </p>
         )}
         <RecordBoard>
-          <QuestList ghost={String(view.date.getDate())}>
+          <QuestList own>
             <QuestCap>{[view.key.replace(/-/g, '/'), weekday(view.date), pts > 0 && `+${pts}`].filter(Boolean).join(' · ')}</QuestCap>
             {all.map((a, i) => <RecordRow key={a.id} a={a} i={i} stepsOf={(deal) => dealSteps(activities, deal)} onImage={(index) => setLight({ id: a.id, index })} />)}
           </QuestList>

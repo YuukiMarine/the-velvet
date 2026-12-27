@@ -102,14 +102,9 @@ export const BgImageCard = ({ index }: { index?: number }) => {
         </div>
       </Row>
       {has && (
-        <>
-          <Row id="backgroundOpacity" label="透明度" control={<LinkValue go={false}>{Math.round(opacity * 100)}%</LinkValue>}>
-            <Slide lo="淡" hi="浓" min={0} max={1} step={0.05} value={opacity} aria-label="背景透明度" onChange={(e) => setDraft(parseFloat(e.target.value))} onPointerUp={save} onPointerCancel={save} onTouchEnd={save} onKeyUp={save} onBlur={save} />
-          </Row>
-          <Row label="背景方向">
-            <Segmented ariaLabel="背景方向" value={settings.backgroundOrientation || 'landscape'} onChange={(v) => updateSettings({ backgroundOrientation: v })} options={[{ value: 'landscape', label: '横屏模式' }, { value: 'portrait', label: '竖屏模式' }]} />
-          </Row>
-        </>
+        <Row id="backgroundOpacity" label="透明度" control={<LinkValue go={false}>{Math.round(opacity * 100)}%</LinkValue>}>
+          <Slide lo="淡" hi="浓" min={0} max={1} step={0.05} value={opacity} aria-label="背景透明度" onChange={(e) => setDraft(parseFloat(e.target.value))} onPointerUp={save} onPointerCancel={save} onTouchEnd={save} onKeyUp={save} onBlur={save} />
+        </Row>
       )}
     </Card>
   );

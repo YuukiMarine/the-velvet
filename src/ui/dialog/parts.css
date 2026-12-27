@@ -112,6 +112,7 @@
 [data-form="p3"] .vf-group { border-radius: 0; background: rgb(var(--p3-dim) / .3); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%); }
 [data-form="p3"] .vf-check { border-radius: 0; background: rgb(var(--p3-dim) / .36); color: #fff; box-shadow: inset 0 -2px 0 var(--p3r-cyan); }
 [data-form="p3"] .vf-check[data-on] { background: #fff; color: var(--fb-go-ink); box-shadow: inset 0 3px 0 var(--fc-hot); }
+:root[data-theme="pink"] [data-form="p3"] .vf-check[data-on] input[type="checkbox"] { --fk-on: #d4127e; --fk-rim-on: #d4127e; --fk-tick: #ffffff; }
 [data-form="p3"] .vf-chip { border-radius: 0; background: rgb(var(--p3-dim) / .42); color: #fff; font-style: italic; font-weight: 900; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); transition: background-color .12s; }
 [data-form="p3"] .vf-chip[aria-pressed="true"] { background: var(--p3r-cyan); color: var(--p3r-on); }
 [data-form="p3"] .vf-big .vf-chip { border-radius: 0; padding-left: 18px; clip-path: polygon(13px 0, 100% 0, calc(100% - 13px) 100%, 0 100%); }

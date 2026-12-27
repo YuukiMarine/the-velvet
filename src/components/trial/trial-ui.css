@@ -54,8 +54,6 @@
 .tr-ruler .num { font-size: 13px; font-weight: 700; fill: var(--tp-num, var(--lk-sub)); font-variant-numeric: lining-nums tabular-nums; }
 .tr-ruler > .ptr { position: absolute; left: calc(var(--ptr, 62px) - 7px); top: 1px; width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 11px solid var(--tp-now, var(--lk-corner, var(--lk-pop))); transform: translateX(-1px) skewX(-12deg); pointer-events: none; }
 .tr-ruler > .run:focus-visible ~ .ptr { border-top-color: var(--lk-ink); }
-/* 自己带的指针（匕首）：原点就在那一格的顶上 */
-.tr-ruler > .nd { position: absolute; left: var(--ptr, 62px); top: 16px; width: 0; height: 0; pointer-events: none; }
 .tr-line { margin-top: 10px; font-size: 13px; line-height: 1.5; font-weight: 700; color: var(--lk-sub); }
 
 /* 弹层里的几张 */
@@ -111,4 +109,3 @@
 .ts-vol > input { flex: 1 1 auto; min-width: 0; }
 :root[data-ui-channel="p4"] .ts-tile { --sh: 0 3px 0 var(--lk-edge); --r: 22px; }
 :root[data-ui-channel="p4"] .ts-row { --r: 23px; }
-.tr-opts > button > em { min-width: 0; font-style: normal; overflow: hidden; text-overflow: ellipsis; }

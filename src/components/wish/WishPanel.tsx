@@ -70,7 +70,7 @@ export const WishPanel = ({ wishId, onClose }: { /** null = 关着 */ wishId: st
           </Field>
           <Field label="子任务" hint="愿望的子任务勾掉不加点。要拿点数，去今日任务建一条，挂到这个愿望上" group>
             <div className="space-y-3">
-              <QuestList ghost={t('step.word')} ratio={steps.length ? ring.done / steps.length : undefined}>
+              <QuestList own ratio={steps.length ? ring.done / steps.length : undefined}>
                 {steps.length === 0 && <QuestEmpty text={t('wish.step.none')} action={t('step.none.add')} />}
                 {steps.map((x, i) => (
                   <QuestRow key={x.id} i={i} full check name={t('wish.step.name')} glyph={<b>{i + 1}</b>} title={x.title} state={x.done ? 'done' : x.id === nextId ? 'next' : 'open'} notes={x.source === 'ai' ? [t('step.ai')] : []}

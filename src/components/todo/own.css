@@ -1,0 +1,69 @@
+/*
+ * 用户自己写的条目（QuestList own）：当正文排，不当游戏里的委托排（12-27 作者定的）。
+ * 名字大一号、从左边起头、一个字不省；主属性和点数是一小块，时间和别的收在同一行小字里；NEXT / NEW 退到右下角。
+ * 行首那个框：勾 = 做完了，一横 = 没在用。整条点下去是开菜单的时候（「行动」页），框单独是一颗键。
+ * App 自己写的（data-quiet：解锁、升级、战斗……）只占一行小字，比用户写的弱一档。
+ */
+.ql[data-own] .qr { --own-in: 0px; min-height: 0; } .ql[data-own] .qr[data-box] { --own-in: 35px; }
+.ql[data-own] .qr-main { align-items: flex-start; gap: 12px; padding: 11px var(--own-r) 12px calc(var(--own-l) + var(--own-in)); }
+.ql[data-own] .qr-text { padding: 0; } .ql[data-own] .qr-line { display: block; text-wrap: pretty; } .ql[data-own] .qr-line > :not(.qr-name) { margin-left: 8px; vertical-align: 1.500px; }
+.ql[data-own] .qr .qr-name { display: inline; color: var(--own-ink); font: var(--own-font); } .ql[data-own] .qr[data-full="long"] .qr-name { font-size: 16px; }
+.ql[data-own] .qr .qr-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; overflow: visible; color: var(--own-soft); font-size: 12.500px; font-weight: 600; line-height: 1.35; white-space: normal; } .ql[data-own] .qr-note > span::before { content: none; }
+.ql[data-own] .qr-chip { flex: none; background: var(--own-chip); color: var(--own-chip-on); font-weight: 700; } .qr-when { font-variant-numeric: tabular-nums; }
+.ql[data-own] .qr-count { margin-top: 3px; } .ql[data-own] .qr-word { flex: none; align-self: flex-end; color: var(--own-word); white-space: nowrap; }
+.ql[data-own] .qr-side { align-self: flex-start; margin: 3px calc(var(--own-r) - 12px) 0 0; padding: 0; } .ql[data-own] .qr[data-side] .qr-main { padding-right: 4px; }
+.ql[data-own] .qr-foot { padding: 0 var(--own-r) 12px calc(var(--own-l) + var(--own-in)); } .ql[data-own] .qr-fill { left: var(--own-l); right: var(--own-r); bottom: 0; }
+/* 框：看得见的 22px，点得到的 46px */
+.qr-box { position: absolute; left: calc(var(--own-l) - 12px); top: 1px; display: grid; place-items: center; width: 46px; height: 46px; -webkit-tap-highlight-color: transparent; } span.qr-box { pointer-events: none; }
+.qr-box > i { display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--own-box); color: var(--own-tick); transition: transform .12s; } button.qr-box:active > i { transform: scale(.84); } .qr-box:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+.qr-box svg { width: 14px; height: 14px; } .qr-box u { width: 9px; height: 2px; background: var(--own-box); } .qr[data-state="done"] > .qr-box > i { background: var(--own-box); } .qr[data-turned][data-state="done"] > .qr-box svg { animation: qr-tick .22s cubic-bezier(.2, 1.6, .4, 1); }
+/* 一行小字 */
+.ql[data-own] .qr[data-quiet] .qr-main { align-items: center; gap: 9px; padding-top: 6px; padding-bottom: 6px; min-height: 38px; } .ql[data-own] .qr[data-quiet] { --own-ink: var(--own-soft); }
+.ql[data-own] .qr[data-quiet] .qr-text { display: flex; align-items: baseline; gap: 12px; } .ql[data-own] .qr[data-quiet] .qr-line { flex: 1; min-width: 0; } .ql[data-own] .qr[data-quiet] .qr-name { font-size: 13.500px; font-weight: 600; line-height: 1.45; }
+.ql[data-own] .qr[data-quiet] .qr-note { flex: none; flex-wrap: nowrap; justify-content: flex-end; max-width: 46%; margin: 0; font-size: 12px; } .ql[data-own] .qr[data-quiet] .qr-chip { padding: 0; background: none; color: inherit; clip-path: none; }
+.qr-dot { display: grid; flex: none; place-items: center; width: 15px; height: 15px; color: var(--own-soft); } .qr-dot > svg { width: 14px; height: 14px; }
+/* 一条都没有的时候：加号站在框的位置 */
+.ql[data-own] .qr[data-empty] .qr-main { align-items: center; padding-top: 13px; padding-bottom: 13px; } .ql[data-own] .qr[data-empty] .qr-dot { width: 22px; height: 22px; color: inherit; } .ql[data-own] .qr[data-empty] .qr-note.qr-note { margin-top: 3px; }
+
+/* ── 蓝：照 P3R 的面具清单——没有板子，字直接写在水里；轮到的那条是从屏幕左边伸进来的一道白，压一根红线 ── */
+.q3[data-own] { --own-l: calc(20px + var(--q-l, 0px)); --own-r: calc(20px + var(--q-l, 0px)); --own-font: 600 17px/1.5 "Velvet Sans SC", sans-serif; --own-ink: #ffffff; --own-soft: #b9d5ff; --own-line: rgba(255, 255, 255, .17); --own-chip: var(--q3-tile); --own-chip-on: #5cecff; --own-box: #5cecff; --own-tick: var(--q3-tile); --own-word: var(--q3-hot); --tag-plain: rgba(5, 6, 15, .5); padding: 0; }
+.q3[data-own] .qr { padding: 0; } .q3[data-own] .qr + .qr::before { content: ""; position: absolute; left: var(--own-l); right: var(--own-r); top: 0; height: 1px; background: var(--own-line); } .q3[data-own] .qr[data-lit]::before, .q3[data-own] .qr[data-lit] + .qr::before, .q3[data-own] .qr[data-quiet] + .qr[data-quiet]::before { content: none; }
+.q3[data-own] .qr-chip { padding: 2px 10px 3px 9px; font-size: 12px; font-style: italic; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); } .q3 .qr-box > i { transform: skewX(-9deg); } .q3 button.qr-box:active > i { transform: skewX(-9deg) scale(.84); }
+.q3[data-own] .qr-word { margin-right: 4px; font: 400 italic 15px/1.2 "Velvet Blue Display", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; letter-spacing: -.02em; }
+.q3[data-own] .qr[data-lit] { --own-ink: var(--q3-ink); --own-soft: var(--q3-ink2); --own-box: var(--q3-ink); } .q3[data-own] .qr[data-lit] .qr-bg { right: 12px; border-top-width: 2.500px; border-radius: 0 4px 4px 0; }
+.q3[data-own] .qr[data-state="done"] { --own-ink: #a3bbf2; --own-soft: #93abe6; --own-box: #6f9be8; --own-chip-on: #8fb4ee; } .q3[data-own] .qr[data-state="off"] { --own-ink: #cfe0ff; --own-box: #8fb4ee; }
+.q3[data-own] .qr-cap { min-height: 30px; padding: 4px var(--own-r) 2px var(--own-l); } .q3[data-own] button.qr-cap { min-height: 44px; }
+
+/* ── 黄：一条奶油纸，左边只留一道橙边；轮到的那条是上绿下红的深灰条 ── */
+.q4[data-own] { --own-l: 34px; --own-r: 24px; --own-font: 700 17.500px/1.5 var(--p4-display-font, serif); --own-ink: #26241f; --own-soft: #74540f; --own-chip: var(--q4-or); --own-chip-on: #3a2a04; --own-box: #393938; --own-tick: #ffffff; --own-word: var(--q4-lemon); gap: 4px; }
+.q4[data-own] .qr-bg { background: var(--q4-or2); } .q4[data-own] .qr-bg::before { inset: 0 0 0 12px; border-radius: 0; box-shadow: none; clip-path: polygon(0 0, 100% 0, 100% 100%, 12px 100%); }
+.q4[data-own] .qr-chip { padding: 2px 11px 3px; border-radius: 99px; } .q4 .qr-box > i { border-width: 2.500px; border-radius: 50%; } .q4 .qr-box svg { width: 13px; height: 13px; } .q4[data-own] .qr-word { font: 700 italic 15px/1.2 "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; }
+.q4[data-own] .qr[data-lit] { --own-ink: var(--q4-on); --own-soft: var(--q4-on2); --own-chip: var(--q4-lemon); --own-chip-on: var(--q4-dark); --own-box: var(--q4-lemon); }
+.q4[data-own] .qr[data-state="done"] { --own-ink: #6f6d49; --own-soft: #7a7a48; --own-chip: #cfe08b; --own-chip-on: #44511a; --own-box: #6fb52b; } .q4[data-own] .qr[data-state="done"] .qr-name { opacity: 1; } .q4[data-own] .qr[data-state="off"] { --own-ink: #5f573c; --own-chip: #dccb92; --own-box: #8b7d52; }
+.q4[data-own] .qr[data-quiet] { --q4-or2: #f3cf7a; --q4-cream: #fff1b0; } .q4[data-own] .qr[data-quiet] + .qr[data-quiet] { margin-top: -2px; }
+
+/* ── 红：黑条照旧错边，字挪到最前面；白底黑字的属性块缩小，收在下面 ── */
+.q5[data-own] .qr { --own-l: calc(27px + var(--l) * .4 + var(--q-l, 0px)); --own-r: calc(25px + var(--r) * .4 + var(--q-l, 0px)); } .q5[data-own] { --own-font: 800 17px/1.5 "Velvet Sans SC", sans-serif; --own-ink: #ffffff; --own-soft: #d0d0d0; --own-chip: #ffffff; --own-chip-on: #000000; --own-box: #ffffff; --own-tick: var(--q5-red); --own-word: #ffffff; }
+.q5[data-own] .qr-bg { left: calc(12px + var(--l) * .4 + var(--q-l, 0px)); right: calc(6px + var(--r) * .4 + var(--q-l, 0px)); } .q5[data-own] .qr-text::before { content: none; }
+.q5[data-own] .qr-chip { padding: 2px 9px 3px; font: 900 12.500px/1.25 "Noto Sans SC Black", "Velvet Sans SC", sans-serif; clip-path: polygon(0 5%, 98% 0, 100% 95%, 3% 100%); } .q5[data-own] .qr-when { font: 400 17px/1 "Velvet Red Narrow", "Velvet Heavy SC", sans-serif; color: var(--own-ink); } .q5[data-own] .qr[data-quiet] .qr-when { font-size: 15px; color: inherit; }
+.q5 .qr-box > i { border-width: 2.500px; clip-path: polygon(4% 6%, 97% 0, 100% 94%, 0 100%); } .q5[data-own] .qr-word { font: 400 20px/1 "Velvet Red Narrow", "Noto Sans SC Black", "Velvet Heavy SC", sans-serif; }
+.q5[data-own] .qr[data-lit] { --own-soft: #ffe1e1; }
+.q5[data-own] .qr[data-state="done"] { --own-ink: #9a9a9a; --own-soft: #8f8f8f; --own-chip: #6d6d6d; --own-box: #3f3f3f; } .q5[data-own] .qr[data-state="off"] { --own-ink: #c9c9c9; --own-chip: #a8a8a8; --own-box: #a8a8a8; }
+
+/* ── 自定义：圆角卡照旧，行首的图标收走 ── */
+.q0[data-own] { --own-l: 16px; --own-r: 16px; --own-ink: var(--q0-ink); --own-soft: var(--q0-soft); --own-chip: rgb(var(--color-primary-rgb) / .12); --own-chip-on: var(--color-primary); --own-box: var(--q0-line); --own-tick: var(--vt-on-accent-hex, #ffffff); --own-word: var(--color-primary); }
+.q0[data-own] .qr .qr-name { font: inherit; font-size: 16.500px; font-weight: 600; line-height: 1.5; } .q0[data-own] .qr-chip { padding: 2px 8px 3px; border-radius: 6px; } .q0 .qr-box > i { border-radius: 7px; } .q0 .qr-box svg { width: 13px; height: 13px; } .q0[data-own] .qr-word { display: none; }
+.q0[data-own] .qr[data-state="next"], .q0[data-own] .qr[data-state="done"] { --own-box: var(--color-primary); } .q0[data-own] .qr[data-quiet] { background: none; } .q0[data-own] .qr[data-quiet] .qr-name { font-size: 13.500px; line-height: 1.45; } .q0[data-own] .qr[data-quiet] + .qr[data-quiet] { margin-top: -8px; }
+
+/* ── 粉、夜 ── */
+:root[data-theme="pink"] .q3[data-own] { --own-soft: #ffd0e5; --own-chip-on: #ffb3d6; --own-box: #ffb3d6; } :root[data-theme="pink"] .q3[data-own] .qr[data-lit] { --own-soft: var(--q3-ink2); --own-box: var(--q3-ink); }
+:root[data-theme="pink"] .q3[data-own] .qr[data-state="done"] { --own-ink: #f0b3cf; --own-soft: #e6a3c3; --own-box: #e07fae; --own-chip-on: #e79abf; } :root[data-theme="pink"] .q3[data-own] .qr[data-state="off"] { --own-ink: #ffdbea; --own-box: #e79abf; }
+html.dark .q3[data-own] { --own-ink: #f1fff8; --own-soft: #a8dcc5; --own-chip-on: #6dffb0; --own-box: #6dffb0; --own-line: rgba(200, 255, 226, .15); } html.dark .q3[data-own] .qr[data-lit] { --own-ink: var(--q3-ink); --own-soft: var(--q3-ink2); --own-box: var(--q3-ink); }
+html.dark .q3[data-own] .qr[data-state="done"] { --own-ink: #86baa4; --own-soft: #78aa95; --own-box: #4f9d7d; --own-chip-on: #6fbf9b; } html.dark .q3[data-own] .qr[data-state="off"] { --own-ink: #c4ebd9; --own-box: #6fbf9b; }
+:root.dark[data-theme="pink"] .q3[data-own] { --own-ink: #fff4f9; --own-soft: #e6b2cb; --own-chip-on: #ff9ccc; --own-box: #ff9ccc; --own-line: rgba(255, 214, 233, .15); } :root.dark[data-theme="pink"] .q3[data-own] .qr[data-lit] { --own-ink: var(--q3-ink); --own-soft: var(--q3-ink2); --own-box: var(--q3-ink); }
+:root.dark[data-theme="pink"] .q3[data-own] .qr[data-state="done"] { --own-ink: #c48aa6; --own-soft: #b57d98; --own-box: #a8537b; --own-chip-on: #cc86a8; } :root.dark[data-theme="pink"] .q3[data-own] .qr[data-state="off"] { --own-ink: #ecc6d8; --own-box: #cc86a8; }
+html.dark .q4[data-own] { --own-ink: #fff3d8; --own-soft: #d6c6f4; --own-chip-on: #2a1748; --own-box: #ffd98a; --own-tick: #2a1748; } html.dark .q4[data-own] .qr[data-lit] { --own-word: #5a3aa8; --own-ink: var(--q4-on); --own-soft: var(--q4-on2); --own-chip-on: #fff3b0; --own-box: #3a2a68; }
+html.dark .q4[data-own] .qr[data-state="done"] { --own-ink: #b9b0d8; --own-soft: #a79dca; --own-chip: #4e8f2c; --own-chip-on: #eaffd0; --own-box: #6fae3a; } html.dark .q4[data-own] .qr[data-state="off"] { --own-ink: #d3c8ea; --own-chip: #75664a; --own-chip-on: #fff3d8; --own-box: #a8966c; } html.dark .q4[data-own] .qr[data-quiet] { --q4-or2: #8a6a3a; --q4-cream: #2e2158; }
+
+/* ── 朴素界面 + 蓝：斜切的卡，框和标记跟着斜 ── */
+[data-classic] .q0[data-own] { --own-l: 20px; --own-soft: var(--p3r-grey, #6b7a92); --own-box: var(--cl-cyan); --own-tick: var(--cl-face); } [data-classic] .q0[data-own] .qr-main { padding-left: calc(var(--own-l) + var(--own-in)); } [data-classic] .q0[data-own] .qr-chip { border-radius: 0; clip-path: var(--cl-cut-s); } [data-classic] .q0 .qr-box > i { border-radius: 0; transform: skewX(-12deg); } [data-classic] .q0[data-own] .qr .qr-name { font-weight: 700; } [data-classic] .q0[data-own] .qr[data-quiet] .qr-name { font-weight: 600; }

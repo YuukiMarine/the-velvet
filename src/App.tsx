@@ -285,7 +285,7 @@ function App() {
   const stageLight = usePackImage('stage.light'), stageNight = usePackImage('stage.dark');
   const stageImage = packDark ? stageNight ?? stageLight : stageLight ?? stageNight;
   // 底图、底色哪一样变了，常驻的几页才跟着重铺一次
-  const groundRev = useRev([settings.backgroundImage, settings.backgroundOpacity, settings.backgroundOrientation, stageImage, stage?.color]);
+  const groundRev = useRev([settings.backgroundImage, settings.backgroundOpacity, stageImage, stage?.color]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showSplash, setShowSplash] = useState(true);
@@ -852,8 +852,6 @@ function App() {
       className="pointer-events-none fixed inset-0 bg-cover bg-center bg-no-repeat"
       style={{
         backgroundImage: `url(${settings.backgroundImage})`,
-        // 没选过「背景方向」就铺满（class 里的 cover）：以前按竖屏只铺高度，屏幕比图宽的手机两边会空出两条
-        ...(settings.backgroundOrientation && { backgroundSize: settings.backgroundOrientation === 'landscape' ? '100% auto' : 'auto 100%' }),
         opacity: settings.backgroundOpacity ?? 0.3,
       }}
     />
