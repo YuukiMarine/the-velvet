@@ -17,8 +17,8 @@ import { NEEDLES, PAINT, RED, STAR, turned, type Pt } from '@/components/p5r/bur
 export type WaveSkin = 'p3' | 'p4' | 'p5' | 'p0';
 type Ctx = CanvasRenderingContext2D;
 
-export const COVER_MS: Record<WaveSkin, number> = { p3: 130, p4: 120, p5: 130, p0: 120 };
-export const OPEN_MS: Record<WaveSkin, number> = { p3: 270, p4: 250, p5: 250, p0: 240 };
+export const COVER_MS: Record<WaveSkin, number> = { p3: 105, p4: 100, p5: 100, p0: 105 };
+export const OPEN_MS: Record<WaveSkin, number> = { p3: 230, p4: 220, p5: 205, p0: 220 };
 
 const TAU = Math.PI * 2;
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
