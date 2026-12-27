@@ -1,7 +1,7 @@
 /**
  * 日期动画（红）—— P5R 每过一天放的那张日历页，照玩家录像的定格画的：
  *   鱼眼镜头里一整座城，大日期一个个站在楼顶上，越远越小；天还黑着 → 零点一到，一整排往前走一格、天亮，
- *   天上是红黑相间的弧（开了天气的人看到的是今天的天）→ 一把刀飞下来扎在今天那个数字上。原作扎的就是刀，这里用的是红频道自己那把。
+ *   天上是红黑相间的弧（开了天气的人看到的是今天的天）→ 一把刀顺着刀身扎在今天那个数字上，数字背后炸开一颗黑星。原作扎的就是刀，这里用的是红频道自己那把。
  * 左上角的年月、右下角那块问答板也是原作的位置；板子上原来是「怪盗正义吗」的得票，这里换成今年已经过了多少。
  * 然后 App 的名字一片片砸在天上。日期、星期、天气全是真的今天。
  */
@@ -12,7 +12,7 @@ import { roughQuad } from '@/components/p5r/kit';
 import { Ransom } from '@/components/p5r/Ransom';
 import { skyToday } from '@/utils/lastSky';
 import { seededRand } from '@/components/transition/starPath';
-import { daysAround, WEEKDAY, yearShare } from './day';
+import { daysAround, PACE, WEEKDAY, yearShare } from './day';
 import { bigRows, Ink, latinLine, Sheet, Splash, Still, T, type SplashProps } from './kit';
 import { CORE, HORIZON, paintNight, paintTown } from './skyline';
 import './splash-day5.css';
@@ -62,7 +62,7 @@ export const SplashDay5 = (p: SplashProps) => {
   const wet = sky === 'rain' || sky === 'thunder', grey = wet || sky === 'cloud' || sky === 'snow' || sky === 'fog';
   let n = -1;
   return (
-    <Splash name="day5" ms={MS} {...p}>
+    <Splash name="day5" ms={MS} {...p} s={p.s * PACE}>
       <div className="spl-full spl-a d5-jolt" style={T(STAB + 10, 260)}><div className="spl-full spl-a d5-push" style={T(0, MS)}>
         {/* 天 */}
         <div className="spl-full d5-over d5-sky" data-sky={sky === 'clear' ? 'blue' : grey ? 'grey' : 'arcs'} />
@@ -71,7 +71,9 @@ export const SplashDay5 = (p: SplashProps) => {
         <Still paint={paintTown} style={OVER} />
         {/* 夜里那一层：零点一到就揭掉 */}
         <div data-show="" className="spl-full spl-a spl-off d5-over d5-night" style={T(FLIP, 260)}><Still paint={paintNight} /></div>
-        {(wet || sky === 'snow') && <Ink until={MS} s={p.s} paint={(ctx, ms, w, h) => { ctx.strokeStyle = ctx.fillStyle = 'rgba(255, 255, 255, .72)'; ctx.lineWidth = 1.4; ctx.beginPath(); for (const d of DROPS) { const go = (d.y + (ms / 1000) * (wet ? 1.7 : 0.22) * d.k) % 1, y = (go - 0.5) * (h + 60), x = ((d.x + (wet ? -go * 0.12 : Math.sin(go * 9 + d.x * 9) * 0.02)) % 1 - 0.44) * w; if (wet) { ctx.moveTo(x, y); ctx.lineTo(x - 5 * d.k, y + 24 * d.k); } else { ctx.moveTo(x + 2 * d.k, y); ctx.arc(x, y, 2 * d.k, 0, 7); } } if (wet) ctx.stroke(); else ctx.fill(); }} />}
+        {(wet || sky === 'snow') && <Ink until={MS} s={p.s * PACE} paint={(ctx, ms, w, h) => { ctx.strokeStyle = ctx.fillStyle = 'rgba(255, 255, 255, .72)'; ctx.lineWidth = 1.4; ctx.beginPath(); for (const d of DROPS) { const go = (d.y + (ms / 1000) * (wet ? 1.7 : 0.22) * d.k) % 1, y = (go - 0.5) * (h + 60), x = ((d.x + (wet ? -go * 0.12 : Math.sin(go * 9 + d.x * 9) * 0.02)) % 1 - 0.44) * w; if (wet) { ctx.moveTo(x, y); ctx.lineTo(x - 5 * d.k, y + 24 * d.k); } else { ctx.moveTo(x + 2 * d.k, y); ctx.arc(x, y, 2 * d.k, 0, 7); } } if (wet) ctx.stroke(); else ctx.fill(); }} />}
+        {/* 刀扎进去，今天背后炸开一颗黑星，一下就撤（整屏白闪晃眼，不用） */}
+        <Sheet><g data-show="" className="spl-a spl-off" style={T(STAB + 230)} transform="translate(-6 88)"><polygon className="spl-a d5-burst" style={T(STAB, 230)} points={STAR5} fill="#0b0a0b" stroke="#e60012" strokeWidth="2.6" strokeLinejoin="round" /></g></Sheet>
         {/* 一整排日期 */}
         <div className="d5-row">
           {rows.map((r) => {
@@ -93,8 +95,7 @@ export const SplashDay5 = (p: SplashProps) => {
       </div></div>
       {/* 刀 */}
       <Sheet><g className="spl-a spl-on" style={T(STAB)} transform="translate(26 74) scale(.62)" fill="#0b0a0b"><g className="spl-a d5-crack" style={T(STAB, 180)}><Crack /></g></g></Sheet>
-      <div className="d5-knife"><div className="spl-a spl-on" style={T(STAB - 150)}><div className="spl-a d5-plunge" style={T(STAB - 150, 420)}><Dagger halo={11} width="100%" /></div></div></div>
-      <div data-show="" className="spl-full spl-a spl-blink" style={T(STAB, 50, { background: '#fff' })} />
+      <div className="d5-knife"><div className="spl-a spl-on" style={T(STAB - 170)}><div className="spl-a d5-plunge" style={T(STAB - 170, 440)}><Dagger halo={11} width="100%" /></div></div></div>
       {/* 名字 */}
       <Sheet><g className="spl-a spl-on" style={T(NAME - 60)}><g className="spl-a d5-slab" style={T(NAME - 60, 170)}><path fill="#0b0a0b" d="M-1500-96L-128-268L-166-290L64-330L44-352L1500-520V-300L108-196L148-176L-70-142L-48-120L-1500 34Z" /><path d="M-1500-108L-140-280M1500-292L120-190" stroke="#fff" strokeWidth="2" /></g></g></Sheet>
       <div className="d5-name">

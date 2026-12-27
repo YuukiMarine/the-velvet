@@ -12,7 +12,7 @@ import { moonLitPath, moonPhaseOf } from '@/utils/moonPhase';
 import { skyToday, type Sky } from '@/utils/lastSky';
 import { Telly } from '@/components/hero/Telly';
 import { flowerPath } from '@/ui/p4Kit';
-import { daysAround, MONTH, WEEK, type DayRow } from './day';
+import { daysAround, MONTH, PACE, WEEK, type DayRow } from './day';
 import { snow, STAR4 } from './SplashP4';
 import { bigRows, latinLine, nudge, Sheet, Splash, T, type SplashProps } from './kit';
 import './splash-p4.css';
@@ -68,7 +68,7 @@ export const SplashDay4 = (p: SplashProps) => {
   );
   const roll = month === old ? <span>{digits(month + 1)}</span> : <><span className="spl-a d4-up" style={T(FLIP, 220)}>{digits(old + 1)}</span><span className="spl-a d4-down" style={T(FLIP + 90, 260)}>{digits(month + 1)}</span></>;
   return (
-    <Splash name="day4" ms={MS} {...p}>
+    <Splash name="day4" ms={MS} {...p} s={p.s * PACE}>
       <div className="spl-full d4-dark" />
       <div data-show="" className="spl-full spl-a d4-hum" style={T(0, 260)} />
       {/* 背后的月份 */}

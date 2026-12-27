@@ -11,3 +11,6 @@ export const daysAround = (now: Date, from: number, to: number): DayRow[] => Arr
 
 /** 今年过了多少（0–1），算到今天这一天过完 */
 export const yearShare = (d: Date): number => { const y = d.getFullYear(), a = Date.UTC(y, 0, 1), b = Date.UTC(y + 1, 0, 1); return (Date.UTC(y, d.getMonth(), d.getDate() + 1) - a) / (b - a); };
+
+/** 三套日期动画的快慢：稿子上的毫秒一律乘这个（作者嫌原来的三秒多慢了点） */
+export const PACE = 0.85;

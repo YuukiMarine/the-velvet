@@ -9,7 +9,7 @@ import { useMemo, type ReactNode } from 'react';
 import { emOf, wordEm } from '@/components/cheer/fit';
 import { useStage } from '@/components/title/useStage';
 import { daysToFullMoon, moonLitPath, moonMarkOf, moonPhaseOf } from '@/utils/moonPhase';
-import { MONTH, noon, WEEK } from './day';
+import { MONTH, noon, PACE, WEEK } from './day';
 import { bigRows, latinLine, Sheet, Splash, T, type SplashProps } from './kit';
 import './splash-p3.css';
 
@@ -50,7 +50,7 @@ export const SplashP3 = (p: SplashProps) => {
   const roll = (a: string, b: string, draw: (s: string) => ReactNode) => (a === b ? draw(b) : <><g className="spl-a s3-up" style={T(560, 220)}>{draw(a)}</g><g className="spl-a s3-in" style={T(640, 260)}>{draw(b)}</g></>);
 
   return (
-    <Splash name="p3" ms={MS} {...p}>
+    <Splash name="p3" ms={MS} {...p} s={p.s * PACE}>
       <div className="spl-full s3-dusk" />
       <Sheet>
         <defs><clipPath id="s3-band"><path d={BAND} /></clipPath></defs>
