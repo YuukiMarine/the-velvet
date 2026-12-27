@@ -582,7 +582,7 @@ export const Dashboard = () => {
           P4（p4-dashboard-reference-v2 1:1）：衬线特大标题 + TODAY'S SHOW 眉标 + 右上大日期，
           右上角橙色太阳环 + 天空扇 + 花朵，元素出血到屏幕右缘。 */}
       {isP4 ? (
-        <div className="relative -mx-4 min-h-[150px] px-4 pb-1 pt-[42px] wide:-mx-8 wide:px-8" style={P4_HEADER_BLEED}>
+        <div className="relative -mx-4 min-h-[140px] px-4 pb-1 pt-[34px] wide:-mx-8 wide:px-8" style={P4_HEADER_BLEED}>
           {/* 首页天空改与行动页同制式：整圆出血到右上角外（用户对照：行动页的圆没问题，
               扇形的弧线终点落在屏幕右缘内、末段近乎水平，看着像被水平切了一刀）。
               圆的弧永远越出屏幕边缘，不存在"终点落在屏内"这回事。-top 同时抵掉 main 的 pt。 */}
@@ -590,20 +590,23 @@ export const Dashboard = () => {
           <P4Sparkle size={14} color="var(--ui-accent)" className="absolute left-[50%] top-[124px]" />
           {/* 日期牌从屏幕右边伸进来，压在天空上。z-[1]：标题那两行是后画的整宽盒子，不抬一层会盖住牌（点不到） */}
           <DateCard className="p4-onlight !absolute right-0 top-0 z-[1]" />
-          <h1
-            ref={p4TitleRef}
-            // 不再 break-words：宁可缩小也不折行；只有主题包换成很长的名字、缩到 24px 还放不下才折两行（见上面的 fitOneLine effect）
-            data-vt="title"
-            className="relative w-[62%] whitespace-nowrap text-[46px] font-black leading-[1.05] tracking-tight text-[#131313]"
-            style={{ fontFamily: 'var(--p4-display-font, serif)' }}
-          >
-            靛蓝色房间
-          </h1>
-          <div className="relative mt-1.5 text-[13px] font-black tracking-[0.16em] text-[#131313]">
-            TODAY&apos;S SHOW <span className="ml-1 inline-block rounded-full bg-[#131313] px-2 text-[12px] leading-[1.45] tracking-[0.06em] text-[color:var(--p4-yellow,#ffe600)]">04</span>
+          {/* 左边这一摞至少和日期牌一样高：没有岁时小签的日子，下面的任务追踪不会顶上来压住「亏凸月」那行 */}
+          <div style={{ minHeight: 'calc(min(1.2px, 100vw / 390) * 110 - 34px)' }}>
+            <h1
+              ref={p4TitleRef}
+              // 不再 break-words：宁可缩小也不折行；只有主题包换成很长的名字、缩到 24px 还放不下才折两行（见上面的 fitOneLine effect）
+              data-vt="title"
+              className="relative w-[62%] whitespace-nowrap text-[46px] font-black leading-[1.05] tracking-tight text-[#131313]"
+              style={{ fontFamily: 'var(--p4-display-font, serif)' }}
+            >
+              靛蓝色房间
+            </h1>
+            <div className="relative mt-1.5 text-[13px] font-black tracking-[0.16em] text-[#131313]">
+              TODAY&apos;S SHOW <span className="ml-1 inline-block rounded-full bg-[#131313] px-2 text-[12px] leading-[1.45] tracking-[0.06em] text-[color:var(--p4-yellow,#ffe600)]">04</span>
+            </div>
+            {/* 岁时小签（第 6 轮）：挂在 TODAY'S SHOW 下面一行，气泡往上弹（往下会被问候卡盖住） */}
+            <SeasonStampBadge dateKey={toLocalDateKey(today)} className="mt-2" align="left" pop="above" />
           </div>
-          {/* 岁时小签（第 6 轮）：挂在 TODAY'S SHOW 下面一行，气泡往上弹（往下会被问候卡盖住） */}
-          <SeasonStampBadge dateKey={toLocalDateKey(today)} className="mt-2" align="left" pop="above" />
           {/* 宣告卡：日期牌下面那条任务追踪 */}
           <PinnedGoal className="mt-2" />
         </div>
@@ -675,8 +678,8 @@ export const Dashboard = () => {
        </div>
       </motion.div>
 
-      {/* 今日任务 ×「今日仪式」：竖屏上下排（并排时两栏都太挤，用户口径），宽屏才回双列 */}
-      <div className={isP4 ? 'grid grid-cols-1 items-stretch gap-3 wide:grid-cols-2' : 'space-y-5'}>
+      {/* 今日任务 ×「今日仪式」：上下排，只有真的够宽（每栏约 390）才并排。横过来的手机、小平板上并排会把大字和任务名都裁断 */}
+      <div className={isP4 ? 'grid grid-cols-1 items-stretch gap-3 min-[1100px]:grid-cols-2' : 'space-y-5'}>
       <div className="min-w-0">
       <section
         aria-label="今日任务"

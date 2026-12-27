@@ -1,5 +1,5 @@
-/* 首页日期牌（DateCard.tsx）。--u 是 390 宽时的 1px，窄屏跟着缩，宽屏最多放到 1.2 倍 */
-.dt-root { --u: min(1.2px, 100vw / 390); position: relative; isolation: isolate; line-height: 1; white-space: nowrap; user-select: none; }
+/* 首页日期牌（DateCard.tsx）。--u 是 390 宽时的 1px，窄屏跟着缩，宽屏最多放到 1.2 倍；--dt-k 是这个频道再收多少 */
+.dt-root { --u: calc(min(1.2px, 100vw / 390) * var(--dt-k, 1)); position: relative; isolation: isolate; line-height: 1; white-space: nowrap; user-select: none; }
 .dt-root :is(b, i, small) { font-style: normal; }
 .dt-root > button { position: absolute; display: block; text-align: left; -webkit-tap-highlight-color: transparent; }
 .dt-root > button:focus-visible { outline: 2px solid var(--dt-moon); outline-offset: 2px; }
@@ -32,7 +32,8 @@
 .dt-p3[data-hour="dark"] { --dt-word: rgba(1, 34, 6, .7); --dt-b1: #1faf1e; --dt-b2: #0b7d16; --dt-deep: #075010; --dt-slot: #b6ff7a; }
 
 /* ── 黄：胶囊从右边伸进来 ─────────────────────────────────────────────── */
-.dt-p4 { --dt-fill: #fbef08; --dt-end: #b9ad0c; --dt-rim: #fdf20a; --dt-text: #3c3c39; --dt-disc: #42423f; --dt-disc2: #33332f; --dt-moon: #ffe600; --dt-shade: #6b6a62; --dt-ink: #e9e9e4; --dt-hot: #ff9d0a; --dt-dim: rgba(80, 66, 0, .2); width: calc(var(--u) * 208); height: calc(var(--u) * 122); color: var(--dt-text); }
+/* --dt-k：黄、红这两块比稿子收一号，别比页面标题还抢眼 */
+.dt-p4 { --dt-k: .88; --dt-fill: #fbef08; --dt-end: #b9ad0c; --dt-rim: #fdf20a; --dt-text: #3c3c39; --dt-disc: #42423f; --dt-disc2: #33332f; --dt-moon: #ffe600; --dt-shade: #6b6a62; --dt-ink: #e9e9e4; --dt-hot: #ff9d0a; --dt-dim: rgba(80, 66, 0, .2); width: calc(var(--u) * 208); height: calc(var(--u) * 122); color: var(--dt-text); }
 .dt-p4[data-tone="sat"] { --dt-week: #0d8a84; } .dt-p4[data-tone="sun"] { --dt-week: #d8402c; }
 .dt4-o { font-family: "Velvet Sans SC", sans-serif; font-weight: 700; text-shadow: calc(var(--u) * 2.6) 0 0 var(--dt-rim), calc(var(--u) * 2.25) calc(var(--u) * 1.3) 0 var(--dt-rim), calc(var(--u) * 1.3) calc(var(--u) * 2.25) 0 var(--dt-rim), 0 calc(var(--u) * 2.6) 0 var(--dt-rim), calc(var(--u) * -1.3) calc(var(--u) * 2.25) 0 var(--dt-rim), calc(var(--u) * -2.25) calc(var(--u) * 1.3) 0 var(--dt-rim), calc(var(--u) * -2.6) 0 0 var(--dt-rim), calc(var(--u) * -2.25) calc(var(--u) * -1.3) 0 var(--dt-rim), calc(var(--u) * -1.3) calc(var(--u) * -2.25) 0 var(--dt-rim), 0 calc(var(--u) * -2.6) 0 var(--dt-rim), calc(var(--u) * 1.3) calc(var(--u) * -2.25) 0 var(--dt-rim), calc(var(--u) * 2.25) calc(var(--u) * -1.3) 0 var(--dt-rim); }
 .dt4-pill { position: absolute; left: 0; right: 0; top: calc(var(--u) * 9); height: calc(var(--u) * 26); border-radius: 99px 0 0 99px; background: linear-gradient(142deg, transparent 74%, var(--dt-dim) 74.4%), linear-gradient(90deg, var(--dt-fill) 40%, var(--dt-end)); display: flex; align-items: center; padding-left: calc(var(--u) * 20); gap: calc(var(--u) * 11); animation: dt4-in .34s cubic-bezier(.16, 1, .3, 1) backwards; }
@@ -49,7 +50,7 @@
 @keyframes dt4-pop { from { opacity: 0; transform: scale(.4); } }
 
 /* ── 红：叠着贴的剪字 ─────────────────────────────────────────────────── */
-.dt-p5 { --dt-edge: #ffffff; --dt-cut: #000000; --dt-lip: #ffffff; --dt-moon: #fff; --dt-shade: #000; --dt-ring: #000; --dt-ink: #000; --dt-hot: #000; width: calc(var(--u) * 180); height: calc(var(--u) * 136); color: var(--dt-cut); }
+.dt-p5 { --dt-k: .9; --dt-edge: #ffffff; --dt-cut: #000000; --dt-lip: #ffffff; --dt-moon: #fff; --dt-shade: #000; --dt-ring: #000; --dt-ink: #000; --dt-hot: #000; width: calc(var(--u) * 180); height: calc(var(--u) * 136); color: var(--dt-cut); }
 .dt-p5[data-tone="sat"] { --dt-lip: #12e6f5; } .dt-p5[data-tone="sun"] { --dt-lip: #ff2a2a; }
 .dt5-all { position: absolute; inset: 0; transform: rotate(-13deg); transform-origin: 40% 60%; }
 .dt5-cut { position: absolute; inset: 0; } .dt5-cut > * { position: absolute; }

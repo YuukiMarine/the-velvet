@@ -208,6 +208,9 @@
 /* 中间那颗键比底栏高出一截（黄还顶着几道光），滚到底时最后一行要能整行露出来 */
 :root:is([data-ui-channel="p3"], [data-classic]) { --nav-rise: 0px; } :root[data-ui-channel="p4"] { --nav-rise: 18px; } :root[data-ui-channel="p5"] { --nav-rise: 16px; }
 /* 左侧栏布局没有底栏 */
+/* 页面两边的留白（App 里 main 的 px-4 / wide:px-8）：要贴到屏幕边的条用它往外伸，弹窗里还是 16 */
+:root, [role="dialog"] { --page-x: 16px; }
+@media (min-width: 768px) { :root.layout-wide { --page-x: 32px; } }
 @media (min-width: 768px) { :root.layout-wide { --page-foot: calc(2rem + var(--app-safe-bottom, 0px) + var(--trial-float-h, 0px)); } }
 
 /* 域色 token（UI_AUDIT_V2.5.md §4.5）：战场紫 / 塔罗金 / 羁绊靛是有意的域身份，

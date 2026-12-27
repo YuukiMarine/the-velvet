@@ -1,9 +1,13 @@
 /* 立约页时间牌下面的那些：做什么、记在哪几项、三个开关、开始。蓝频道整页铺在夜空底板上（p3r/SlantBoard + .bd-night） */
-.bd-p3.bd-night { --tilt: 8.6deg; --bd-wx: 48; --bd3-board: #050f22; --bd3-mid: #08264a; --bd3-low: #0c4766; --bd3-ghost: #0e2c50; --bd3-strip: #17497a; --bd3-line: rgba(120, 190, 235, .26); --bd3-foot: #0b3f60; --tn-star: #dff6ff; }
+.bd-p3.bd-night { --tilt: 6.8deg; --bd-wx: 48; --bd3-board: #050f22; --bd3-mid: #08264a; --bd3-low: #0c4766; --bd3-ghost: #0e2c50; --bd3-strip: #17497a; --bd3-line: rgba(120, 190, 235, .26); --bd3-foot: #0b3f60; --tn-star: #dff6ff; }
 :root[data-theme="pink"] .bd-p3.bd-night { --bd3-board: #1e0415; --bd3-mid: #4a0d38; --bd3-low: #7a2358; --bd3-ghost: #4c1038; --bd3-strip: #7d2560; --bd3-line: rgba(255, 170, 212, .26); --bd3-foot: #6b1b4e; --tn-star: #ffe6f2; }
 html.dark .bd-p3.bd-night { --bd3-board: #020d0d; --bd3-mid: #052a26; --bd3-low: #0b4a3c; --bd3-ghost: #0a332d; --bd3-strip: #0d5247; --bd3-line: rgba(130, 235, 185, .2); --bd3-foot: #094035; --tn-star: #d9ffe9; }
 :root.dark[data-theme="pink"] .bd-p3.bd-night { --bd3-board: #12020b; --bd3-mid: #32081f; --bd3-low: #571339; --bd3-ghost: #370a24; --bd3-strip: #611a45; --bd3-line: rgba(255, 160, 205, .2); --bd3-foot: #4b1031; --tn-star: #ffe0ee; }
 .bd-p3.bd-fit { --bd-foot: 8px; }
+/* 上沿放平了一点，时间牌里的东西跟着往上提；整块不动，不然它上面那截空白会盖住页头的标签 */
+.bd-p3.bd-night .tp-p3 { --tp-up: 20; }
+/* 钉在底下的「开始」后面那层渐变，不盖住底板左边露出来的白边 */
+.bd-p3.bd-night .tr-cta::before { left: calc(var(--u) * 13 - 16px); }
 .bd-sky { position: absolute; inset: 0; background: linear-gradient(180deg, var(--bd3-board), var(--bd3-mid) calc(var(--u) * 300), var(--bd3-low) calc(var(--u) * 820)); } .bd-sky > svg { position: absolute; left: 0; top: 0; height: calc(var(--u) * 520); -webkit-mask-image: linear-gradient(#000 calc(var(--u) * 250), transparent calc(var(--u) * 330)); mask-image: linear-gradient(#000 calc(var(--u) * 250), transparent calc(var(--u) * 330)); }
 
 .tr-page { --tr-gap: 12px; }

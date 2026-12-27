@@ -39,8 +39,8 @@ export const PaneHead = ({ title, count, side, onSwap, swapLabel, open, onFold }
     return onFold ? row(head, 'block') : wrap(head, 'block w-full');
   }
   if (channel === 'p3') {
-    const big = <BigSlantTitle title={title} titleSuffix={mark} count={side ? undefined : <span data-fab-shy>{count}</span>} className={side ? '' : 'mb-3'} />;
-    return side ? <div className="mb-3 flex flex-wrap items-end justify-between gap-x-3 gap-y-1.5 whitespace-nowrap">{big}{tail}</div> : onFold ? row(big, 'block') : wrap(big, 'block w-full');
+    const big = <BigSlantTitle title={title} titleSuffix={mark} count={side ? undefined : <span data-fab-shy>{count}</span>} className={side ? '' : 'mb-2'} />;
+    return side ? <div className="mb-2 flex flex-wrap items-end justify-between gap-x-3 gap-y-1.5 whitespace-nowrap">{big}{tail}</div> : onFold ? row(big, 'block') : wrap(big, 'block w-full');
   }
   return row(
     <>

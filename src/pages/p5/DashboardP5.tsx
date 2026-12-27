@@ -522,9 +522,9 @@ export const DashboardP5 = () => {
           <FitRow designWidth={HEAD_DESIGN_W} className="flex items-start justify-between">
             {/* 拼贴大字「靛蓝色房间」（五块瓷砖异色穿插，配色循环沿用稿上口径） */}
             <div className="min-w-0 pt-1">
-              {/* 字号 +30%（33→43）；瓷砖变宽后日期卡同步收窄，两块在 450 宽下仍互不挤压 */}
+              {/* 最后一块「间」和日期的「12」之间留一条缝：贴在一起时两边都读不清 */}
               <P5Collage
-                size={43}
+                size={38}
                 gap={3}
                 rows={3}
                 tiles={[

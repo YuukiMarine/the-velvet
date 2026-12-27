@@ -5,7 +5,7 @@
 :root[data-theme="pink"] .bd-p3 { --bd3-board: #8e0f56; --bd3-deep: #3a0426; --bd3-far: #a81266; --bd3-ghost: #6e0a42; }
 html.dark .bd-p3 { --bd3-board: #0b3f3a; --bd3-deep: #03191b; --bd3-far: #0a5349; --bd3-ghost: #07302e; --bd3-frame: #e4fff4; }
 :root.dark[data-theme="pink"] .bd-p3 { --bd3-board: #4a0d34; --bd3-deep: #1c0313; --bd3-far: #62123f; --bd3-ghost: #360726; --bd3-frame: #ffe9f4; }
-.bd-p3 { --u: calc(min(100vw, 460px) / 390); --tilt: 11.3deg; position: relative; isolation: isolate; min-height: calc(100vh - 68px - var(--app-safe-top, 0px)); margin: 0 -16px calc(var(--page-foot) * -1); padding: 0 16px calc(var(--page-foot) + var(--bd-foot, 32px)); }
+.bd-p3 { --u: calc(min(100vw, 460px) / 390); --tilt: 9deg; position: relative; isolation: isolate; min-height: calc(100vh - 68px - var(--app-safe-top, 0px)); margin: 0 -16px calc(var(--page-foot) * -1); padding: 0 16px calc(var(--page-foot) + var(--bd-foot, 32px)); }
 .bd-bed, .bd-bed > div { position: absolute; inset: 0; }
 .bd-bed { z-index: -1; pointer-events: none; }
 .bd-bed > div { overflow: hidden; }

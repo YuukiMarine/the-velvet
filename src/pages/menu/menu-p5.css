@@ -58,11 +58,12 @@
 
 .m5-foot { position: relative; z-index: 3; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 calc(var(--u) * 14) 0 calc(var(--u) * 12); margin-top: calc(var(--u) * 4); }
 .m5-money { display: grid; justify-items: start; gap: 2px; --r: -7deg; transform: rotate(-7deg); animation: m5-tape .14s .4s cubic-bezier(.3, .8, .4, 1) backwards; }
-.m5-money .rsm { font-size: calc(var(--u) * 28); }
+.m5-money .rsm { font-size: calc(var(--u) * 25); }
 .m5-money small { padding: 1px 7px; background: #050505; color: #fff; font-size: calc(var(--u) * 11.500); }
 .m5-command { display: grid; justify-items: end; transform: rotate(-5deg); }
-.m5-command .rsm { font-size: calc(var(--u) * 43); animation: m5-slam .13s .34s cubic-bezier(.3, .8, .4, 1) backwards; }
-.m5-note { max-width: calc(var(--u) * 236); margin-top: calc(var(--u) * 5); padding: 3px 12px 4px; background: #fff; color: #050505; font-size: calc(var(--u) * 15); line-height: 1.3; clip-path: polygon(0 0, 100% 9%, 97% 100%, 2% 90%); animation: m5-tape .16s var(--d, 0s) cubic-bezier(.3, .8, .4, 1) backwards; }
+/* 页脚的小签，不和上面的菜单词抢：要读的是底下那句说明 */
+.m5-command .rsm { font-size: calc(var(--u) * 17); animation: m5-slam .13s .34s cubic-bezier(.3, .8, .4, 1) backwards; }
+.m5-note { max-width: calc(var(--u) * 236); margin-top: calc(var(--u) * 4); padding: 3px 12px 4px; background: #fff; color: #050505; font-size: calc(var(--u) * 16); line-height: 1.3; clip-path: polygon(0 0, 100% 9%, 97% 100%, 2% 90%); animation: m5-tape .16s var(--d, 0s) cubic-bezier(.3, .8, .4, 1) backwards; }
 
 @keyframes m5-strip { from { transform: translate(60%, -40%); } }
 @keyframes m5-right { from { transform: translateX(70%); } }

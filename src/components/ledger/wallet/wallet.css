@@ -27,8 +27,9 @@
 html.dark .wl-p3 { --wl3-board: #0b3f3a; --wl3-deep: #03191b; --wl3-paper: #b9ffcf; --wl3-box: #020c0c; --wl3-frame: #e4fff4; --wl3-lit: #9dffc0; --wl3-two: #ffffff; --wl3-face: #f0fff9; --wl3-key: #6dffb0; --wl3-hot: #ff6d9c; --wl3-soft: #97cdbd; --wl3-stub: #2f6f63; }
 :root.dark[data-theme="pink"] .wl-p3 { --wl3-board: #4a0d34; --wl3-deep: #1c0313; --wl3-paper: #ffbcdc; --wl3-box: #12020b; --wl3-frame: #ffe9f4; --wl3-lit: #ff9fcb; --wl3-two: #ffffff; --wl3-face: #fff3f9; --wl3-key: #ff9ccc; --wl3-hot: #ffc94a; --wl3-soft: #d59dba; --wl3-stub: #7a3a5c; }
 
-.wl-p3 .wl-in { padding: calc(var(--u) * 116) 0 calc(var(--u) * 6); }
-.wl3-sheet { position: absolute; left: calc(var(--u) * 45); top: calc(var(--u) * 80); width: calc(var(--u) * 340); height: calc(var(--u) * 158); background: linear-gradient(158deg, var(--wl3-paper) 60%, var(--wl3-frame) 160%); transform: rotate(9.7deg); transform-origin: 0 0; animation: wl3-sheet .26s cubic-bezier(.16, 1, .3, 1) backwards; }
+/* 上沿没那么斜了（SlantBoard 9 度），钱牌跟着往上提，页头和它之间不空一大块 */
+.wl-p3 .wl-in { padding: calc(var(--u) * 97) 0 calc(var(--u) * 6); }
+.wl3-sheet { position: absolute; left: calc(var(--u) * 45); top: calc(var(--u) * 61); width: calc(var(--u) * 340); height: calc(var(--u) * 158); background: linear-gradient(158deg, var(--wl3-paper) 60%, var(--wl3-frame) 160%); transform: rotate(9.7deg); transform-origin: 0 0; animation: wl3-sheet .26s cubic-bezier(.16, 1, .3, 1) backwards; }
 .wl-p3 .wl-plate { position: relative; width: calc(var(--u) * 306); margin-left: calc(var(--u) * 50); border: calc(var(--u) * 4) solid var(--wl3-frame); border-top: 0; background: var(--wl3-box); color: var(--wl3-face); animation: wl3-plate .24s .05s cubic-bezier(.16, 1, .3, 1) backwards; }
 .wl-p3 .wl-top { height: calc(var(--u) * 23); padding: 0 calc(var(--u) * 9) calc(var(--u) * 1); background: var(--wl3-frame); color: var(--wl3-box); font: 800 calc(var(--u) * 12.5)/1 "Velvet Sans SC", sans-serif; } .wl-p3 .wl-top > i { font-weight: 700; font-size: calc(var(--u) * 11.5); opacity: .72; }
 .wl-p3 .wl-num { height: calc(var(--u) * 60); padding: 0 calc(var(--u) * 12) 0 calc(var(--u) * 16); justify-content: space-between; align-items: center; } .wl-p3 .wl-num > em { font: 600 calc(var(--u) * 38)/1 "Velvet Serif SC", serif; } .wl-p3 .wl-num > span { font: 300 calc(var(--u) * var(--n))/1 "Velvet Sans SC", sans-serif; }

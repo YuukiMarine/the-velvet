@@ -9,7 +9,7 @@
 .pg-arrow { flex: none; width: 9px; height: 9px; margin-right: 4px; border: solid currentColor; border-width: 2.500px 2.500px 0 0; transform: rotate(45deg); }
 
 /* ── 蓝：换曲页底下那条白带 ─────────────────────────────────────────── */
-.pg-p3 { --pg-band: #ffffff; --pg-line: #1b4dff; --pg-ink: #05060c; --pg-soft: #56627c; --pg-ghost: #c4cad6; --pg-num: #0a2cff; --pg-hot: #e91067; margin-inline: -16px; padding-left: 16px; background: linear-gradient(90deg, transparent, var(--pg-band) 26%); color: var(--pg-ink); }
+.pg-p3 { --pg-band: #ffffff; --pg-line: #1b4dff; --pg-ink: #05060c; --pg-soft: #56627c; --pg-ghost: #c4cad6; --pg-num: #0a2cff; --pg-hot: #e91067; margin-inline: calc(var(--page-x, 16px) * -1); padding: 0 calc(var(--page-x, 16px) - 16px) 0 var(--page-x, 16px); background: linear-gradient(90deg, transparent, var(--pg-band) 26%); color: var(--pg-ink); }
 .pg-p3::before { content: ""; position: absolute; left: 26%; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, transparent, var(--pg-line) 40%); }
 .pg3-ghost { position: absolute; z-index: -1; right: 4px; bottom: -3px; height: 56px; overflow: hidden; padding-right: 8px; color: var(--pg-ghost); font: 400 66px/.93 "Velvet Blue Display", "Velvet Heavy SC", "Velvet Sans SC", sans-serif; letter-spacing: -.05em; opacity: .55; pointer-events: none; }
 .pg-p3 .pg-go { gap: 12px; padding: 12px 18px 11px 0; min-height: 62px; }
@@ -21,8 +21,8 @@
 .pg-p3 .pg-go:active { background: var(--pg-line); color: #fff; } .pg-p3 .pg-go:active :is(.pg-note, .pg-big > b) { color: inherit; }
 
 /* ── 黄：日期牌下面的任务追踪，从屏幕右边伸进来 ───────────────────────── */
-.pg-p4 { --pg-rim: #fdf20a; --pg-fill: #f2dc08; --pg-ink: #3c3c39; --pg-dark: rgba(38, 32, 14, .74); --pg-light: #fffdf2; --pg-new: #fff21c; --pg-hot: #c4241c; margin-right: -16px; color: var(--pg-ink); font-family: "Velvet Sans SC", sans-serif; }
-.pg-p4 .pg-go { flex-direction: column; align-items: flex-end; gap: 4px; padding-right: 26px; }
+.pg-p4 { --pg-rim: #fdf20a; --pg-fill: #f2dc08; --pg-ink: #3c3c39; --pg-dark: rgba(38, 32, 14, .74); --pg-light: #fffdf2; --pg-new: #fff21c; --pg-hot: #c4241c; margin-right: calc(var(--page-x, 16px) * -1); color: var(--pg-ink); font-family: "Velvet Sans SC", sans-serif; }
+.pg-p4 .pg-go { flex-direction: column; align-items: flex-end; gap: 4px; padding-right: calc(10px + var(--page-x, 16px)); }
 .pg4-head { position: relative; display: flex; align-items: center; gap: 3px; max-width: 100%; padding-right: 8px; } .pg4-head::before { content: ""; position: absolute; z-index: -1; left: 18px; right: -16px; bottom: 5px; height: 14px; border-radius: 0 99px 99px 0; background: var(--pg-fill); }
 .pg4-star { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; background: radial-gradient(circle, var(--pg-fill) 46%, transparent 47%), color-mix(in srgb, var(--pg-rim) 60%, transparent); } .pg4-star::after { content: ""; position: absolute; inset: 3px; background: var(--pg-ink); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
 .pg-p4 .pg-title { min-width: 0; padding: 2px 4px; font-weight: 700; line-height: 1.2; -webkit-text-stroke: 4.500px var(--pg-rim); paint-order: stroke fill; }

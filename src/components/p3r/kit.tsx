@@ -295,10 +295,11 @@ export const P3Highlight = ({ className, color = 'rgba(255,255,255,0.24)', live 
 };
 
 /** 超大黑斜体节题（今日任务 / 已归档 式），右侧计数槽 */
+/** 页里的小节标题：比页头那排词小一号（以前是 34px，比页面标题还大，主次是反的）。朴素界面还是上一版的大字 */
 export const BigSlantTitle = ({ title, count, className, titleSuffix }: { title: string; count?: ReactNode; className?: string; titleSuffix?: ReactNode }) => (
   <div className={`flex items-end justify-between gap-3 ${className ?? ''}`}>
     <h2
-      className="flex items-center text-[34px] font-black italic leading-none tracking-tight"
+      className={`flex items-center font-black italic leading-none tracking-tight ${useClassic() ? 'text-[34px]' : 'text-[24px]'}`}
       style={{ color: P3R.ink, fontFamily: '"Noto Sans SC Black", "Velvet Sans SC", sans-serif' }}
     >
       {title}{titleSuffix}
