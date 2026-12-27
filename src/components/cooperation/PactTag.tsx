@@ -25,7 +25,7 @@ type Tone = PactTone;
 export function TagShell({ tone, children, seed = 3, label }: { tone: Tone; children: ReactNode; seed?: number; /** 长按、读屏时的整句 */ label?: string }) {
   const channel = useUiChannel(), say = label ? { title: label, 'aria-label': label } : undefined;
   // max-w-full + truncate：字号被系统放得很大时，标记自己比一行还宽也只截断、不撑破（第 14 批）
-  const base = 'inline-block max-w-full shrink-0 truncate whitespace-nowrap align-middle text-[10px] font-black leading-none';
+  const base = 'inline-block max-w-full shrink-0 truncate whitespace-nowrap align-middle text-[11px] font-black leading-none';
   if (channel === 'p3') {
     const bg = tone === 'hot' ? P3R.magenta : tone === 'warm' ? P3R.blue : tone === 'done' ? P3R.cyan : `var(--tag-plain, ${P3R.cyanFaint})`;
     const fg = tone === 'plain' ? `var(--tag-plain-on, ${P3R.blueDeep})` : '#fff';

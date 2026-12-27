@@ -230,7 +230,7 @@ export function RouteMap({ stratum, shadow, skin, reachable, selected, interacti
               <span key={i} aria-hidden className="tw-anim absolute left-1/2 top-[10px] block rounded-full" style={{ width: 34, height: 34, marginLeft: -17, boxShadow: `0 0 0 2px rgba(${skin.selRgb},0.8)`, animation: `tw-pulse 1.8s ease-out ${i * 0.9}s infinite` }} />
             ))}
             <span className="tw-anim relative mt-[16px]" style={{ color: skin.sel, animation: 'tw-bob 2.4s ease-in-out infinite' }}><IconFigure size={18} /></span>
-            <span className="mt-1 rounded px-1.5 text-[10px] font-black text-white/70" style={{ background: 'rgba(var(--tw-ink), .84)' }}>入口</span>
+            <span className="mt-1 rounded px-1.5 text-[11px] font-black text-white/70" style={{ background: 'rgba(var(--tw-ink), .84)' }}>入口</span>
           </div>
         )}
 
@@ -345,7 +345,7 @@ const MapNode = memo(function MapNode({ node, state, live, skin, x, y, selected,
       )}
       {!fog && state !== 'skipped' && (
         <div className="relative mt-1.5 flex flex-col items-center leading-tight">
-          <span className="whitespace-nowrap rounded px-1.5 py-[1px] text-[10px] font-black" style={{ background: 'rgba(var(--tw-ink), .84)', color: selected || live ? '#fff' : `rgba(255,255,255,${state === 'dim' || state === 'done' ? 0.4 : 0.65})` }}>{t.label}</span>
+          <span className="whitespace-nowrap rounded px-1.5 py-[1px] text-[11px] font-black" style={{ background: 'rgba(var(--tw-ink), .84)', color: selected || live ? '#fff' : `rgba(255,255,255,${state === 'dim' || state === 'done' ? 0.4 : 0.65})` }}>{t.label}</span>
           {(live || selected) && name && <span className="mt-[2px] max-w-[104px] truncate whitespace-nowrap rounded px-1.5 text-[9px] font-bold text-white/70" style={{ background: 'rgba(var(--tw-ink), .84)' }}>{name}</span>}
         </div>
       )}
@@ -360,7 +360,7 @@ const BossNode = memo(function BossNode({ node, skin, x, y, pct, name, moon, liv
   return (
     <div className="absolute" style={{ left: x - 64, top: y - size / 2 - 64, width: 128, zIndex: 6 }}>
       <div className="mb-2 text-center leading-tight text-white">
-        <div className="text-[10px] font-black tracking-[0.3em]" style={{ color: TOWER_NODE.boss.color }}>{moon ? '满月心魔 · TOP' : '心魔 · TOP'}</div>
+        <div className="text-[11px] font-black tracking-[0.3em]" style={{ color: TOWER_NODE.boss.color }}>{moon ? '满月心魔 · TOP' : '心魔 · TOP'}</div>
         <div className="truncate text-[14px] font-black" style={{ fontFamily: skin.titleFont }}>{name}</div>
         {pct !== null && (
           <div className="mx-auto mt-1 h-[4px] w-[84px] overflow-hidden" style={{ background: 'rgba(255,255,255,0.12)', clipPath: twSlant(3) }}>
@@ -474,8 +474,8 @@ export function TowerScoutCard({ skin, stratum, node, shadow, relics, echoHealPc
           <NodeGlyph type={node.type} size={12} />{t.label}
         </span>
         <span className="text-[11px] font-black tabular-nums text-white/60">{isBoss ? 'TOP' : `${absoluteFloor(stratum, node.floor)}F`}</span>
-        {!isBoss && <span className="text-[10px] font-bold text-white/40">· 离心魔还有 {toBoss} 层</span>}
-        <span className="ml-auto text-[10px] font-black tracking-[0.25em] text-white/35">SCOUT</span>
+        {!isBoss && <span className="text-[11px] font-bold text-white/40">· 离心魔还有 {toBoss} 层</span>}
+        <span className="ml-auto text-[11px] font-black tracking-[0.25em] text-white/35">SCOUT</span>
       </div>
 
       {fight ? (

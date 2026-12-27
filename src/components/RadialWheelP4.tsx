@@ -262,7 +262,7 @@ const Hub = ({ origin, item, R }: { origin: { x: number; y: number }; item: Whee
           {item.label}
         </span>
         <span className="mt-1 h-[3px] w-[42px]" style={{ background: ORANGE }} />
-        <span className="mt-1 text-[10px] font-black tracking-[0.22em]" style={{ color: 'rgba(19,19,19,0.62)' }}>
+        <span className="mt-1 text-[11px] font-black tracking-[0.22em]" style={{ color: 'rgba(19,19,19,0.62)' }}>
           {copyText(item.en)}
         </span>
       </motion.div>

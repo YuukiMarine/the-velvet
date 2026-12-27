@@ -122,7 +122,7 @@ export function AIJobsBanner() {
               style={{ background: skin.bg, color: skin.fg, border: skin.border, borderRadius: skin.radius }}
             >
               <div className="flex items-center justify-between gap-2 px-3 pt-2 pb-1">
-                <span className="flex items-center gap-1.5 text-[10px] font-black tracking-[0.18em]" style={{ color: skin.sub }}>
+                <span className="flex items-center gap-1.5 text-[11px] font-black tracking-[0.18em]" style={{ color: skin.sub }}>
                   <span style={{ color: skin.accent }}><PenIcon className="h-3 w-3" /></span>
                   {rows.length > 0 ? '正在写' : '写好了'}
                 </span>

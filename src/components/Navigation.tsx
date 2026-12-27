@@ -368,7 +368,7 @@ const SidebarInner = () => {
             ) : (
               <h1 className="text-base font-bold text-gray-900 dark:text-white leading-none">靛蓝色房间</h1>
             )}
-            <p className={p4 ? undefined : p3 || p5 ? 'mt-0.5 text-[10px] font-black tracking-[0.14em]' : 'text-[11px] text-gray-400 dark:text-gray-500 mt-0.5'} style={p3 ? { color: P3R.blue } : p5 ? { color: P5R.red } : undefined}>{latinName()}</p>
+            <p className={p4 ? undefined : p3 || p5 ? 'mt-0.5 text-[11px] font-black tracking-[0.14em]' : 'text-[11px] text-gray-400 dark:text-gray-500 mt-0.5'} style={p3 ? { color: P3R.blue } : p5 ? { color: P5R.red } : undefined}>{latinName()}</p>
           </div>
         </div>
       </div>
@@ -478,7 +478,7 @@ const NavTab = ({ item, active, onSelect, hold, p3 = false, p5 = false }: { item
           style={{ transform: 'translateY(var(--bottom-nav-content-shift, 0px))' }}
         >
           {item.id === 'dashboard' ? <PackGlyph slot="icon.dashboard" on={active}><HomeStar /></PackGlyph> : <ItemGlyph item={item} active={active} />}
-          <span className="text-[10px] font-black leading-none">{item.label}</span>
+          <span className="text-[11px] font-black leading-none">{item.label}</span>
         </div>
       </motion.button>
     );
@@ -507,7 +507,7 @@ const NavTab = ({ item, active, onSelect, hold, p3 = false, p5 = false }: { item
           style={{ transform: 'translateY(var(--bottom-nav-content-shift, 0px))' }}
         >
           <ItemGlyph item={item} active={active} />
-          <span className="text-[10px] font-black leading-none">{item.label}</span>
+          <span className="text-[11px] font-black leading-none">{item.label}</span>
         </div>
       </motion.button>
     );
@@ -553,7 +553,7 @@ const NavTab = ({ item, active, onSelect, hold, p3 = false, p5 = false }: { item
         style={{ transform: 'translateY(var(--bottom-nav-content-shift, 0px))' }}
       >
         <ItemGlyph item={item} active={active} />
-        <span className={`text-[10px] leading-none ${active ? 'font-semibold' : 'font-normal'}`}>
+        <span className={`text-[11px] leading-none ${active ? 'font-semibold' : 'font-normal'}`}>
           {item.label}
         </span>
       </div>

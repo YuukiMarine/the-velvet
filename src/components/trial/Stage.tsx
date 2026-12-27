@@ -24,7 +24,7 @@ export type Enter = 'full' | 'quick' | 'none';
 const CHROME: Record<Scene, (skin: Skin, night: boolean) => [string, boolean]> = {
   focus: (s, night) => (s === 'p4' ? ['#fff200', false] : [s === 'p5' ? '#070707' : s === 'p3' && night ? '#010b08' : '#030d19', true]),
   pass: (s, night) => (s === 'p4' ? ['#1f8fee', false] : s === 'p5' ? ['#d40010', true] : [s === 'p3' && night ? '#010b08' : '#030d19', true]),
-  rest: (s, night) => (night && s !== 'p5' ? ['#13274c', true] : [s === 'p4' ? '#ffd900' : s === 'p5' ? '#f0e9df' : '#eef5f9', false]),
+  rest: (s, night) => (night && s !== 'p5' ? ['#13274c', true] : s === 'p3' ? [document.documentElement.dataset.theme === 'pink' ? '#e23a8a' : '#1c6be8', true] : [s === 'p4' ? '#ffd900' : s === 'p5' ? '#f0e9df' : '#eef5f9', false]),
 };
 
 export function TrialStage({ scene, skin, enter, idle, paused, label, children }: {

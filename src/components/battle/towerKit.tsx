@@ -86,7 +86,7 @@ export function TowerBar({ label, value, max, scale, color, rgb, segments = 0, h
   return (
     <div className="min-w-0">
       <div className="mb-1 flex items-baseline justify-between gap-2 leading-none">
-        <span className="text-[10px] font-black tracking-[0.2em]" style={{ color: `rgba(${rgb},0.75)` }}>{label}</span>
+        <span className="text-[11px] font-black tracking-[0.2em]" style={{ color: `rgba(${rgb},0.75)` }}>{label}</span>
         <span className="tabular-nums" style={{ color }}>
           <span className="text-[15px] font-black">{value}</span>
           {max !== undefined && <span className="text-[11px] font-bold opacity-60"> / {max}</span>}
@@ -124,7 +124,7 @@ export function TowerChip({ skin, children, tone = 'soft', seed = 1, className, 
           : `rgba(${skin.accentRgb},0.16)`;
   const color = tone === 'solid' ? skin.onAccent : tone === 'danger' ? '#fca5a5' : tone === 'gold' ? '#fde68a' : tone === 'line' ? 'rgba(255,255,255,0.8)' : skin.ch === 'p5' ? '#ffd5d8' : skin.accent;
   const ring = tone === 'danger' ? 'rgba(239,68,68,0.5)' : tone === 'gold' ? 'rgba(251,191,36,0.45)' : tone === 'line' ? 'rgba(255,255,255,0.3)' : tone === 'solid' ? 'transparent' : `rgba(${skin.accentRgb},0.45)`;
-  const cls = `inline-flex items-center gap-1 whitespace-nowrap px-2 py-[3px] text-[10px] font-black leading-none ${className ?? ''}`;
+  const cls = `inline-flex items-center gap-1 whitespace-nowrap px-2 py-[3px] text-[11px] font-black leading-none ${className ?? ''}`;
   const st: CSSProperties = {
     background: bg, color,
     boxShadow: skin.ch === 'p4' ? `0 0 0 1.5px ${tone === 'solid' ? '#131313' : ring}` : `inset 0 0 0 1px ${ring}`,

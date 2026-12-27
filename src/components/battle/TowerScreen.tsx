@@ -330,7 +330,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
               <IconTower size={14} className="shrink-0" />
               <span className="truncate text-[17px] font-black leading-tight" style={{ fontFamily: skin.titleFont }}>{stratum.name}</span>
             </div>
-            <div className="mt-0.5 whitespace-nowrap text-[10px] font-bold tracking-[0.12em] text-white/55">
+            <div className="mt-0.5 whitespace-nowrap text-[11px] font-bold tracking-[0.12em] text-white/55">
               {stratum.abyssRing ? `深渊 第 ${stratum.abyssRing} 环` : stratum.revisit ? '重游' : `第 ${stratum.level} 区层`}
               {stratum.deepenCount > 0 && <span className="hidden min-[360px]:inline"> · 异变×{stratum.deepenCount}</span>}
               {' · '}{absoluteFloor(stratum, curFloor)}F / {absoluteFloor(stratum, stratum.floors)}F
@@ -385,7 +385,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
         </div>
         {/* 满月心魔（第 6 轮）：本环守卫是它 / 它还在显形 */}
         {stratum.abyssRing && (stratum.moonBossPending || shadow?.moonSlot) && (
-          <p className="mt-1.5 flex items-center gap-1.5 text-[10px] font-bold text-amber-100/85" data-moon-guard>
+          <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-bold text-amber-100/85" data-moon-guard>
             <span className="flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-black" style={{ background: 'rgba(253,230,138,0.14)', color: '#fde68a', boxShadow: 'inset 0 0 0 1px rgba(253,230,138,0.4)', ...twShape(skin, 1.3, 4, 6), lineHeight: 1.2 }}>
               <BuffGlyph kind="moon" />满月
             </span>
@@ -401,7 +401,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
           // 「本周最好」只认这一周的纪录（上周的不带过来）
           const best = battleState.abyssWeekly?.weekKey === weekKey ? battleState.abyssWeekly.bestRing : 0;
           return (
-            <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-bold text-amber-100/80" data-abyss-rule={stratum.abyssRuleId}>
+            <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-amber-100/80" data-abyss-rule={stratum.abyssRuleId}>
               <span className="px-1.5 py-0.5 text-[9px] font-black" style={{ background: 'rgba(250,204,21,0.14)', color: '#fde047', boxShadow: 'inset 0 0 0 1px rgba(250,204,21,0.35)', ...twShape(skin, 2.3, 4, 6), lineHeight: 1.2 }}>本周回廊 · {lbl.name}</span>
               <span>{lbl.text}</span>
               <span className="text-amber-100/50">{best > 0 ? `· 本周最好 第${best}环` : '· 本周还没破过环'}</span>
@@ -416,7 +416,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
       {/* ── 图例 ── */}
       <div className="tw-legend relative z-20 flex flex-shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 px-3 py-1.5" aria-label="图例">
         {TOWER_LEGEND.map(t => (
-          <span key={t} className="flex items-center gap-1 text-[10px] font-bold text-white/60">
+          <span key={t} className="flex items-center gap-1 text-[11px] font-bold text-white/60">
             <span style={{ color: TOWER_NODE[t].color }}><NodeGlyph type={t} size={12} /></span>{TOWER_NODE[t].label}
           </span>
         ))}
@@ -444,7 +444,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
               <motion.div key="pick" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.18 }}>
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-[12px] font-black tracking-[0.3em]" style={{ color: skin.ch === 'p5' ? '#fff' : skin.accent }}>选择前路</span>
-                  <span className="text-[10px] font-bold text-white/45">点房间先看侦察，再决定进不进</span>
+                  <span className="text-[11px] font-bold text-white/45">点房间先看侦察，再决定进不进</span>
                 </div>
                 <div className="flex gap-2">
                   {nextNodes.map((n, i) => {
@@ -468,7 +468,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
                         </span>
                         <span className="mt-1 block truncate text-[12px] font-bold text-white/90">{title}</span>
                         {n.mob && (
-                          <span className="mt-1 flex items-center gap-1 text-[10px] font-bold text-white/55">
+                          <span className="mt-1 flex items-center gap-1 text-[11px] font-bold text-white/55">
                             弱 {hidden ? '？' : <><P5AttrGlyph id={n.mob.weakAttribute} size={11} color="#fca5a5" /> {attrNames[n.mob.weakAttribute]}</>}
                           </span>
                         )}

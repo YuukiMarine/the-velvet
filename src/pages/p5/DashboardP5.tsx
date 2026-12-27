@@ -40,7 +40,7 @@ import { toAward } from '@/components/awards/awards';
 import { IconMark } from '@/ui/Mark';
 
 /** 页头一行的设计宽度：拼贴五块（43 × 1.24 = 53.3，四道 3px 间隙）≈ 279，加日期牌 180，日期牌压住标题 14px */
-const HEAD_DESIGN_W = 464;
+const HEAD_DESIGN_W = 458;
 
 /**
  * FitRow —— 放不下就整体等比缩小，而不是把右边裁掉。
@@ -330,8 +330,8 @@ const AttrDetailInlineP5 = ({ attrId, level: fallbackLevel, onBack }: { attrId: 
               >
                 <span className="w-9 shrink-0 text-[11px] font-black tabular-nums">Lv.{lv}</span>
                 <span className="flex-1 font-black">{getAttributeLevelTitle(settings.attributeLevelTitles, attrId, lv)}</span>
-                {current && <span className="text-[10px] font-black">现在</span>}
-                {!reached && <span className="text-[10px] tabular-nums">{thresholds[i] ?? 0} pt</span>}
+                {current && <span className="text-[11.5px] font-black">现在</span>}
+                {!reached && <span className="text-[11.5px] tabular-nums">{thresholds[i] ?? 0} pt</span>}
               </div>
             );
           })}
@@ -358,8 +358,8 @@ const AttrDetailInlineP5 = ({ attrId, level: fallbackLevel, onBack }: { attrId: 
                 >
                   <span className="w-9 shrink-0 text-[11px] font-black tabular-nums">★{k}</span>
                   <span className="flex-1 font-black">{getMasteryTitle(attrId, k)}</span>
-                  {current && <span className="text-[10px] font-black">现在</span>}
-                  {!reached && <span className="text-[10px] tabular-nums">还差 {mastery.toNext} pt</span>}
+                  {current && <span className="text-[11.5px] font-black">现在</span>}
+                  {!reached && <span className="text-[11.5px] tabular-nums">还差 {mastery.toNext} pt</span>}
                 </div>
               );
             })}
@@ -399,10 +399,10 @@ const AttrDetailInlineP5 = ({ attrId, level: fallbackLevel, onBack }: { attrId: 
               <div key={a.id} className="flex w-[126px] shrink-0 select-none flex-col gap-1 px-3 py-2.5" style={{ background: a.unlocked ? P5R.paper : '#8f8b82', clipPath: roughQuad(90 + ai, 5) }}>
                 <div className="flex items-center justify-between">
                   <IconMark icon={icon} size={20} style={{ color: P5R.ink }} />
-                  <span className="shrink-0 text-[9px] font-black" style={{ color: a.unlocked ? P5R.red : '#403d38' }}>{a.unlocked ? '已解锁' : '未解锁'}</span>
+                  <span className="shrink-0 text-[11px] font-black" style={{ color: a.unlocked ? P5R.red : '#403d38' }}>{a.unlocked ? '已解锁' : '未解锁'}</span>
                 </div>
                 <div className="truncate text-[12px] font-black" style={{ color: P5R.ink }}>{title}</div>
-                <div className="line-clamp-2 text-[10px] font-bold leading-tight" style={{ color: a.unlocked ? P5R.grey : '#403d38' }}>{why}</div>
+                <div className="line-clamp-2 text-[11.5px] font-bold leading-tight" style={{ color: a.unlocked ? P5R.grey : '#403d38' }}>{why}</div>
               </div>
             ))}
           </div>

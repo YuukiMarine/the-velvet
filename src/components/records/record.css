@@ -5,7 +5,7 @@
 /* 黄频道的月历圆盘会往下垂到列表后面 */
 .rc { position: relative; }
 /* 往年：年份是大标题，底下的月份小一号 */
-.rc-year { margin-top: 34px; } .rc-year .rc-month > .pt-head { width: 125%; transform: scale(.8); transform-origin: 0 50%; }
+.rc-year { margin-top: 34px; } .rc-year .rc-month > .pt-head { width: 111.2%; transform: scale(.9); transform-origin: 0 50%; }
 .rc-sky { display: inline-flex; align-items: center; gap: 4px; vertical-align: -2px; } .rc-sky > svg { flex: none; }
 .rc-thumbs { display: flex; gap: 8px; padding-top: 4px; } .rc-thumbs > button { position: relative; flex: none; width: 58px; height: 58px; -webkit-tap-highlight-color: transparent; } .rc-thumbs > button:active { transform: scale(.94); } .rc-thumbs > button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; } .rc-thumbs img { width: 100%; height: 100%; object-fit: cover; }
 .rc-steps > button { display: inline-flex; align-items: center; min-height: 36px; font-family: inherit; font-size: 12px; font-weight: 800; -webkit-tap-highlight-color: transparent; } .rc-steps > button > i { width: 0; height: 0; margin-left: 8px; border: 5px solid transparent; border-top: 7px solid currentColor; border-bottom: 0; transition: transform .16s; } .rc-steps > button[aria-expanded="true"] > i { transform: rotate(180deg); }

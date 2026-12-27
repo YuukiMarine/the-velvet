@@ -128,8 +128,8 @@ export const AttrDetailInlineP4 = ({ attrId, level: fallbackLevel, onBack }: {
               >
                 <span className="w-9 shrink-0 text-[11px] font-black tabular-nums">Lv.{lv}</span>
                 <span className="flex-1 font-black">{getAttributeLevelTitle(settings.attributeLevelTitles, attrId, lv)}</span>
-                {current && <span className="text-[10px] font-black" style={{ color: NOW_TAG }}>现在</span>}
-                {!reached && <span className="text-[10px] tabular-nums">{thresholds[i] ?? 0} pt</span>}
+                {current && <span className="text-[11px] font-black" style={{ color: NOW_TAG }}>现在</span>}
+                {!reached && <span className="text-[11px] tabular-nums">{thresholds[i] ?? 0} pt</span>}
               </div>
             );
           })}
@@ -159,8 +159,8 @@ export const AttrDetailInlineP4 = ({ attrId, level: fallbackLevel, onBack }: {
                 >
                   <span className="w-9 shrink-0 text-[11px] font-black tabular-nums">★{k}</span>
                   <span className="flex-1 font-black">{getMasteryTitle(attrId, k)}</span>
-                  {current && <span className="text-[10px] font-black" style={{ color: NOW_TAG }}>现在</span>}
-                  {!reached && <span className="text-[10px] tabular-nums">还差 {mastery.toNext} pt</span>}
+                  {current && <span className="text-[11px] font-black" style={{ color: NOW_TAG }}>现在</span>}
+                  {!reached && <span className="text-[11px] tabular-nums">还差 {mastery.toNext} pt</span>}
                 </div>
               );
             })}
@@ -195,7 +195,7 @@ export const AttrDetailInlineP4 = ({ attrId, level: fallbackLevel, onBack }: {
                   {a.unlocked && <P4Check size={11} />}
                 </div>
                 <span className="truncate text-[12px] font-black">{title}</span>
-                <span className="truncate text-[10px] font-bold opacity-70">{why}</span>
+                <span className="truncate text-[11px] font-bold opacity-70">{why}</span>
               </div>
             ))}
           </div>

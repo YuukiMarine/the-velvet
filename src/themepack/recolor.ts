@@ -120,8 +120,12 @@ export const formCss = (form: Form, blocks: PaletteBlock[], colors: PackColors |
   return out;
 };
 
-/** 形制自带舞台色的只有黄（整片高饱和平面）；蓝是水、红是黑，都由各自的页面底图画 */
+/** 系统栏和页面背后露出来的颜色。黄是整片高饱和平面，蓝是一片深海（顶上接水面、底下接底栏，和 p3r/sea.css 的 --sea-bed-top / --sea-bed-bar 同一组）；红是黑，由页面自己画 */
 export const formStage = (form: Form, colors: PackColors | null, dark: boolean): { color: string; bar: string; dark: boolean } | null => {
+  if (form === 'p3') {
+    const [top, bar] = dark ? ['#0c5a4c', '#021b19'] : ['#1c6be8', '#050f66'], turn = colors ? formTurn('p3', colors, dark) : null;
+    return { color: turn ? recolorValue(top, turn) : top, bar: turn ? recolorValue(bar, turn) : bar, dark: true };
+  }
   if (form !== 'p4') return null;
   const original = dark ? '#241447' : '#ffd900';
   const color = colors ? recolorValue(original, formTurn('p4', colors, dark)) : original;

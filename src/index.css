@@ -571,7 +571,7 @@ html, body {
 html.dark, html.dark body {
   background-color: rgba(var(--vt-gray-900, 17, 24, 39), 1);
 }
-html[data-ui-channel="p3"], html[data-ui-channel="p3"] body { background-color: var(--spl-out); }
+html:is([data-ui-channel="p3"], [data-ui-channel="p5"]), html:is([data-ui-channel="p3"], [data-ui-channel="p5"]) body { background-color: var(--spl-out); }
 
 body {
   margin: 0;

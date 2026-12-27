@@ -374,7 +374,7 @@ export const AttributeGrid = ({ attributes, settings, onEditingChange }: {
             >
               {/* edit mode: wide-card tap-to-shrink hint */}
               {editMode && isWide && (
-                <div className="absolute top-2 right-3 text-[9px] text-primary/60 dark:text-primary/50 select-none">点击收起</div>
+                <div className="absolute top-2 right-3 text-[11px] text-primary/60 dark:text-primary/50 select-none">点击收起</div>
               )}
 
               {/* Card body */}
@@ -382,7 +382,7 @@ export const AttributeGrid = ({ attributes, settings, onEditingChange }: {
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">{attrName}</p>
                   <div className="flex items-baseline gap-1">
-                    <span className={`text-[10px] font-black uppercase tracking-widest ${colorTier.text} opacity-70`}>LV</span>
+                    <span className={`text-[11.5px] font-black uppercase tracking-widest ${colorTier.text} opacity-70`}>LV</span>
                     <span
                       className={`font-black leading-none tabular-nums ${colorTier.text} ${isMax ? 'text-2xl' : 'text-4xl'}`}
                       style={{ letterSpacing: '-0.03em' }}
@@ -413,16 +413,16 @@ export const AttributeGrid = ({ attributes, settings, onEditingChange }: {
                   />
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2 min-h-[18px]">
-                  <div className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-black tabular-nums whitespace-nowrap ${colorTier.bg} ${colorTier.text}`}>
+                  <div className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11.5px] font-black tabular-nums whitespace-nowrap ${colorTier.bg} ${colorTier.text}`}>
                     {levelTitle}
                   </div>
                   {!isMax && (
-                    <p className="text-[10px] text-gray-400 dark:text-gray-500 text-right whitespace-nowrap tabular-nums">
+                    <p className="text-[11.5px] text-gray-400 dark:text-gray-500 text-right whitespace-nowrap tabular-nums">
                       差 <span className="font-semibold">{nextThreshold - attr.points}</span> 升 Lv.{attr.level + 1}
                     </p>
                   )}
                   {isMax && (
-                    <p className="text-[10px] text-gray-400 dark:text-gray-500 text-right whitespace-nowrap tabular-nums">
+                    <p className="text-[11.5px] text-gray-400 dark:text-gray-500 text-right whitespace-nowrap tabular-nums">
                       {mastery ? <>差 <span className="font-semibold">{mastery.toNext}</span> 点亮 ★{stars + 1}</> : '已达满级'}
                     </p>
                   )}
@@ -639,11 +639,11 @@ export const Dashboard = () => {
               <div className={`text-4xl font-black leading-none tabular-nums ${textClass}`} style={{ letterSpacing: '-0.03em' }}>
                 {String(today.getDate()).padStart(2, '0')}
               </div>
-              <div className={`text-[10px] font-bold tracking-widest uppercase text-center ${textMutedClass}`}>
+              <div className={`text-[11.5px] font-bold tracking-widest uppercase text-center ${textMutedClass}`}>
                 {today.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()}
               </div>
               <div className="mt-1 flex items-center gap-1">
-                <div className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${useLightText ? 'bg-white/15 text-white/90' : 'bg-black/10 text-black/70'}`}>
+                <div className={`text-[11.5px] font-medium px-1.5 py-0.5 rounded ${useLightText ? 'bg-white/15 text-white/90' : 'bg-black/10 text-black/70'}`}>
                   {today.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}
                 </div>
                 {/* 岁时小签（第 6 轮）：和星期几并排、一般大，不把问候卡撑高 */}
@@ -695,7 +695,7 @@ export const Dashboard = () => {
         ) : (
           <div className="flex items-center justify-between px-5 pt-5 pb-3">
             <div>
-              <p className="text-[10px] font-semibold tracking-widest text-gray-400 dark:text-gray-500 uppercase mb-0.5">Today</p>
+              <p className="text-[11.5px] font-semibold tracking-widest text-gray-400 dark:text-gray-500 uppercase mb-0.5">Today</p>
               <h3 className="font-extrabold text-gray-900 dark:text-white">今日任务</h3>
             </div>
             <span className="text-xs text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-800 px-2.5 py-1 rounded-full">
@@ -813,7 +813,7 @@ export const Dashboard = () => {
                   <span className="font-black leading-none tabular-nums" style={{ color: s.c, fontFamily: 'var(--p4-num-font, sans-serif)', fontSize: fitPx(String(s.v), 66, 27) }}>
                     {s.v}
                   </span>
-                  <span className="mt-0.5 px-0.5 text-center text-[10px] font-black leading-tight text-[#131313]">
+                  <span className="mt-0.5 px-0.5 text-center text-[11.5px] font-black leading-tight text-[#131313]">
                     {s.label}
                   </span>
                 </div>
@@ -845,29 +845,29 @@ export const Dashboard = () => {
           <div className="grid grid-cols-3 divide-x divide-gray-100 dark:divide-gray-800 border-t border-gray-100 dark:border-gray-800">
             <div className="px-3 py-3 text-center">
               <div className="text-xl font-bold text-primary tabular-nums">{totalPoints}</div>
-              <div className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">累计点数</div>
+              <div className="text-[11.5px] text-gray-400 dark:text-gray-500 mt-0.5">累计点数</div>
             </div>
             <div className="px-3 py-3 text-center">
               <div className="text-xl font-bold text-primary tabular-nums">{maxStreak}</div>
-              <div className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">最长连续天</div>
+              <div className="text-[11.5px] text-gray-400 dark:text-gray-500 mt-0.5">最长连续天</div>
             </div>
             <div className="px-3 py-3 text-center">
               <div className="text-xl font-bold text-primary tabular-nums">{totalActivitiesCount}</div>
-              <div className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">总记录数</div>
+              <div className="text-[11.5px] text-gray-400 dark:text-gray-500 mt-0.5">总记录数</div>
             </div>
           </div>
           <div className="grid grid-cols-3 divide-x divide-gray-100 dark:divide-gray-800 border-t border-gray-100 dark:border-gray-800">
             <div className="px-3 py-3 text-center">
               <div className="text-xl font-bold text-amber-500 tabular-nums">{unlockedAchievementsCount}</div>
-              <div className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">成就已解锁</div>
+              <div className="text-[11.5px] text-gray-400 dark:text-gray-500 mt-0.5">成就已解锁</div>
             </div>
             <div className="px-3 py-3 text-center">
               <div className="text-xl font-bold text-violet-500 tabular-nums">{unlockedSkillsCount}</div>
-              <div className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">技能已解锁</div>
+              <div className="text-[11.5px] text-gray-400 dark:text-gray-500 mt-0.5">技能已解锁</div>
             </div>
             <div className="px-3 py-3 text-center">
               <div className="text-xl font-bold text-emerald-500 tabular-nums">{uniqueDays}</div>
-              <div className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">记录天数</div>
+              <div className="text-[11.5px] text-gray-400 dark:text-gray-500 mt-0.5">记录天数</div>
             </div>
           </div>
         </div>

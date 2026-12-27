@@ -130,7 +130,7 @@ const skinOf = (bright: boolean, p4 = false, p5 = false) => p5
     cardBtn: 'min-h-10 px-4 text-[13px] font-black text-white disabled:opacity-40 bg-[color:var(--p5-red,#c00008)] [clip-path:polygon(4px_1px,calc(100%-1px)_3px,calc(100%-4px)_calc(100%-1px),1px_calc(100%-3px))]',
     cardBtnGhost: 'min-h-10 px-3.5 text-[13px] font-black text-[#050505] bg-[color:var(--p5-paper-dim,#dcd4c4)] [clip-path:polygon(4px_1px,calc(100%-1px)_3px,calc(100%-4px)_calc(100%-1px),1px_calc(100%-3px))]',
     cardBtnText: 'min-h-10 px-2 text-[13px] font-bold text-[#6b6862]',
-    stamp: 'px-2 py-0.5 text-[10px] font-black tracking-[0.12em]',
+    stamp: 'px-2 py-0.5 text-[11px] font-black tracking-[0.12em]',
     stampStyle: { background: '#050505', color: 'var(--p5-paper, #f0e9df)', transform: 'rotate(-2deg)' } as React.CSSProperties,
   }
   : p4
@@ -164,7 +164,7 @@ const skinOf = (bright: boolean, p4 = false, p5 = false) => p5
     cardBtn: 'p4-onlight min-h-10 px-4 text-[13px] font-black text-[#131313] disabled:opacity-40 rounded-xl bg-[color:var(--p4-orange,#f9a11b)]',
     cardBtnGhost: 'p4-onlight min-h-10 px-3.5 text-[13px] font-black text-[#131313] rounded-xl bg-[color:var(--p4-yellow,#ffd900)]',
     cardBtnText: 'min-h-10 px-2 text-[13px] font-bold text-[#131313]/60',
-    stamp: 'px-2 py-0.5 text-[10px] font-black tracking-[0.12em]',
+    stamp: 'px-2 py-0.5 text-[11px] font-black tracking-[0.12em]',
     stampStyle: { background: 'var(--p4-orange, #f9a11b)', color: '#131313', transform: 'rotate(-2deg)', borderRadius: 6 } as React.CSSProperties,
   }
   : bright
@@ -230,7 +230,7 @@ const skinOf = (bright: boolean, p4 = false, p5 = false) => p5
     cardBtn: 'min-h-10 rounded-xl bg-primary px-4 text-[13px] font-bold text-white disabled:opacity-40',
     cardBtnGhost: 'min-h-10 rounded-xl border border-white/15 px-3.5 text-[13px] font-bold text-gray-200',
     cardBtnText: 'min-h-10 px-2 text-[13px] font-bold text-gray-400',
-    stamp: 'rounded px-2 py-0.5 text-[10px] font-black tracking-[0.12em] bg-primary/25 text-primary',
+    stamp: 'rounded px-2 py-0.5 text-[11px] font-black tracking-[0.12em] bg-primary/25 text-primary',
     stampStyle: undefined as React.CSSProperties | undefined,
   };
 type Skin = ReturnType<typeof skinOf>;
@@ -858,7 +858,7 @@ export const NavigatorWindow = () => {
                           </div>
                         ) : (
                           <>
-                            <div className="px-4 pb-1 pt-3 text-[10px] font-black uppercase tracking-[0.18em] opacity-55">切换人格</div>
+                            <div className="px-4 pb-1 pt-3 text-[11px] font-black uppercase tracking-[0.18em] opacity-55">切换人格</div>
                             {mergedNavigatorPresets(nav.presets).map((p) => (
                               <button
                                 key={p.id}
@@ -871,7 +871,7 @@ export const NavigatorWindow = () => {
                                   <PresetAvatar avatar={p.avatar} className="h-4 w-4" />
                                 </span>
                                 <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                                {p.id === preset.id && <span className="text-[10px] font-black opacity-60">当前</span>}
+                                {p.id === preset.id && <span className="text-[11px] font-black opacity-60">当前</span>}
                               </button>
                             ))}
                             <div className="mx-4 my-1 h-px bg-white/10" aria-hidden />
@@ -918,14 +918,14 @@ export const NavigatorWindow = () => {
                   return (
                     <div key={m.id} className="relative space-y-3" style={{ zIndex: 1 }}>
                       {foldLine && (
-                        <div data-context-line className={`flex items-center gap-2 pt-1 text-[10px] font-bold ${bright ? 'text-[color:var(--p3r-blue-deep,#3c69c9)]' : isP5 ? 'text-[color:rgba(var(--p5-paper-rgb,240,233,223),0.7)]' : 'text-gray-500'}`}>
+                        <div data-context-line className={`flex items-center gap-2 pt-1 text-[11px] font-bold ${bright ? 'text-[color:var(--p3r-blue-deep,#3c69c9)]' : isP5 ? 'text-[color:rgba(var(--p5-paper-rgb,240,233,223),0.7)]' : 'text-gray-500'}`}>
                           <span aria-hidden className="h-px flex-1 bg-current opacity-30" />
                           <span>这条线往上的，助手只记得大意</span>
                           <span aria-hidden className="h-px flex-1 bg-current opacity-30" />
                         </div>
                       )}
                       {showStamp && (
-                        <div className={`pt-1 text-center text-[10px] font-bold ${bright ? 'text-[color:var(--p3r-blue-deep,#3c69c9)]' : isP5 ? '' : 'text-gray-500'}`}>
+                        <div className={`pt-1 text-center text-[11px] font-bold ${bright ? 'text-[color:var(--p3r-blue-deep,#3c69c9)]' : isP5 ? '' : 'text-gray-500'}`}>
                           {isP5 ? (
                             <span className="relative inline-flex items-center px-3 py-1 text-[11px] font-black" style={{ color: 'var(--p5-paper, #f0e9df)' }}>
                               <span aria-hidden className="absolute inset-0" style={{ background: 'var(--p5-paper, #f0e9df)', clipPath: 'polygon(4px 0, 100% 2px, calc(100% - 5px) 100%, 0 calc(100% - 3px))' }} />
@@ -1023,7 +1023,7 @@ export const NavigatorWindow = () => {
                           type="button"
                           onClick={() => { setShots((prev) => prev.filter((_, j) => j !== i)); setShotHint(null); }}
                           aria-label={shots.length > 1 ? `移除第 ${i + 1} 张图片` : '移除图片'}
-                          className={`absolute -top-1.5 flex h-5 items-center justify-center text-[10px] font-black text-white ${bright ? 'right-[-5px] w-6 bg-[#0a1230]/80 [clip-path:polygon(4px_0,100%_0,calc(100%-4px)_100%,0_100%)]' : '-right-1.5 w-5 rounded-full bg-black/70'}`}
+                          className={`absolute -top-1.5 flex h-5 items-center justify-center text-[11px] font-black text-white ${bright ? 'right-[-5px] w-6 bg-[#0a1230]/80 [clip-path:polygon(4px_0,100%_0,calc(100%-4px)_100%,0_100%)]' : '-right-1.5 w-5 rounded-full bg-black/70'}`}
                         >
                           <CrossIcon className="h-2.5 w-2.5" />
                         </button>
@@ -1272,7 +1272,7 @@ const TurnIssueRow = ({ issue, bright, p4, p5, onRetry }: {
     <div data-testid="turn-issue" data-kind={issue.kind} role="status" className={`flex items-center gap-3 py-2 pl-4 pr-3 text-xs font-bold ${box}`}>
       <div className="min-w-0 flex-1">
         <p>{text}</p>
-        {issue.detail && <p className="mt-0.5 break-words text-[10px] font-normal opacity-70">{issue.detail}</p>}
+        {issue.detail && <p className="mt-0.5 break-words text-[11px] font-normal opacity-70">{issue.detail}</p>}
       </div>
       <button type="button" data-testid="turn-retry" onClick={onRetry} className={`min-h-9 shrink-0 px-3.5 text-xs font-black ${btn}`}>
         {action}

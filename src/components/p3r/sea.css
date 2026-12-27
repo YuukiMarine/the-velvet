@@ -23,11 +23,11 @@
 :root.dark[data-theme="pink"] { --sea-foam: #ffc2e2; --sea-0: #e26bab; --sea-1: #b32f79; --sea-2: #7d1656; --sea-3: #4f0d43; --sea-4: #2c0730; --sea-tread: #97276a; --sea-riser: #3c0a36; --sea-wall: #651550; --sea-pillar: #b03a80; --sea-ray: rgba(255, 196, 226, .26); --sea-top-filter: hue-rotate(140deg) saturate(.7) brightness(.72); --sea-bit-0: #ff9ccc; --sea-bit-1: #a3195f; --sea-bit-2: #ff9d5c; --sea-bit-3: #1c0312; }
 
 /* 页面的底（kit 的 P3RPage）：上面透光、越往下越深，斜着两道光。--sea-bed-mid 是正中那一档，切页那道浪盖满时用它，页一换上来颜色接得住。
-   夜里是影时间的青绿，粉的是玫瑰酒。系统栏的颜色在 App.tsx 的 SEA_STAGE，改这里要一起改 */
-:root { --sea-bed-top: #1c6be8; --sea-bed-up: #1250d6; --sea-bed-mid: #0a2cb6; --sea-bed-low: #081f9a; --sea-bed-end: #05127a; --sea-bed-ray: rgba(120, 214, 255, .13); --sea-bed-ray2: rgba(120, 214, 255, .08); }
-:root[data-theme="pink"] { --sea-bed-top: #e23a8a; --sea-bed-up: #cb1d72; --sea-bed-mid: #a50f5a; --sea-bed-low: #850a48; --sea-bed-end: #650637; --sea-bed-ray: rgba(255, 206, 230, .13); --sea-bed-ray2: rgba(255, 206, 230, .08); }
-:root.dark[data-ui-channel="p3"] { --sea-bed-top: #0c5a4c; --sea-bed-up: #08473f; --sea-bed-mid: #053430; --sea-bed-low: #042724; --sea-bed-end: #021b19; --sea-bed-ray: rgba(130, 255, 200, .08); --sea-bed-ray2: rgba(130, 255, 200, .05); }
-:root.dark[data-theme="pink"] { --sea-bed-top: #6d1648; --sea-bed-up: #54103a; --sea-bed-mid: #3d0a2a; --sea-bed-low: #2d071f; --sea-bed-end: #1c0412; --sea-bed-ray: rgba(255, 190, 222, .08); --sea-bed-ray2: rgba(255, 190, 222, .05); }
+   夜里是影时间的青绿，粉的是玫瑰酒。--sea-bed-bar 是底栏和系统栏的颜色（App.tsx 直接读这两个变量） */
+:root { --sea-bed-top: #1c6be8; --sea-bed-up: #1250d6; --sea-bed-mid: #0a2cb6; --sea-bed-low: #081f9a; --sea-bed-end: #05127a; --sea-bed-bar: #050f66; --sea-bed-ray: rgba(120, 214, 255, .13); --sea-bed-ray2: rgba(120, 214, 255, .08); }
+:root[data-theme="pink"] { --sea-bed-top: #e23a8a; --sea-bed-up: #cb1d72; --sea-bed-mid: #a50f5a; --sea-bed-low: #850a48; --sea-bed-end: #650637; --sea-bed-bar: #5a0634; --sea-bed-ray: rgba(255, 206, 230, .13); --sea-bed-ray2: rgba(255, 206, 230, .08); }
+:root.dark[data-ui-channel="p3"] { --sea-bed-top: #0c5a4c; --sea-bed-up: #08473f; --sea-bed-mid: #053430; --sea-bed-low: #042724; --sea-bed-end: #021b19; --sea-bed-bar: #021b19; --sea-bed-ray: rgba(130, 255, 200, .08); --sea-bed-ray2: rgba(130, 255, 200, .05); }
+:root.dark[data-theme="pink"] { --sea-bed-top: #6d1648; --sea-bed-up: #54103a; --sea-bed-mid: #3d0a2a; --sea-bed-low: #2d071f; --sea-bed-end: #1c0412; --sea-bed-bar: #1c0412; --sea-bed-ray: rgba(255, 190, 222, .08); --sea-bed-ray2: rgba(255, 190, 222, .05); }
 .sea-bed { background:
     linear-gradient(112deg, transparent 57%, var(--sea-bed-ray) 57.3% 73%, transparent 73.3%),
     linear-gradient(112deg, transparent 80%, var(--sea-bed-ray2) 80.3% 88%, transparent 88.3%),

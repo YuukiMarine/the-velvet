@@ -171,7 +171,7 @@ export function PassView({ result: r, skin, names, seriesResting, onClose, onRes
         </div>
         {lower && <div className="trp-facts trs-in" style={{ '--i': 4 } as CSSProperties}>{many && tags}{record && why && <span className="lk-s">{why}</span>}{facts.map((t) => <span key={t} className="lk-s">{t}</span>)}</div>}
 
-        <div className="trp-sheet lk">
+        <div className={`trp-sheet lk ${skin === 'p3' ? 'p3-sea dark' : ''}`} data-form={skin === 'p3' ? 'p3' : undefined}>
           {(canCheck || checked) && (
             <button type="button" className={cx('trp-rw', checked && 'done')} disabled={checked || busy === 'check'} aria-pressed={checked} onClick={() => void check()} data-testid="trial-check-todo">
               <span className={cx('bx lk-s', checked ? 'on' : 'off')}><LkIcon name="check" size={15} sw={3.4} /></span>

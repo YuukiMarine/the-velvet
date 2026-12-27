@@ -226,10 +226,10 @@ function isAuthRejected(err: { status?: number; response?: { message?: unknown }
   return false;
 }
 
-/** 蓝频道的系统栏颜色：顶上接水面那一档，底下接底栏。和 p3r/sea.css 的 .sea-bed、navigation.css 的 .nav-p3 同一组，改一处要一起改 */
-const SEA_STAGE = {
-  blue: { color: '#1c6be8', bar: '#050f66' }, blueNight: { color: '#0c5a4c', bar: '#021b19' },
-  pink: { color: '#e23a8a', bar: '#5a0634' }, pinkNight: { color: '#6d1648', bar: '#1c0412' },
+/** 蓝频道的系统栏颜色：顶上接水面那一档，底下接底栏。直接读 p3r/sea.css 的变量，粉、夜间、主题包换色都跟着 */
+const seaStage = () => {
+  const css = getComputedStyle(document.documentElement), v = (name: string, or: string) => css.getPropertyValue(name).trim() || or;
+  return { color: v('--sea-bed-top', '#1c6be8'), bar: v('--sea-bed-bar', '#050f66') };
 };
 
 function App() {
@@ -269,9 +269,9 @@ function App() {
   const shell = useShellChannel(), homeChannel = homeForm ? themeToChannel(homeForm) : shell;
   const packDark = settings.darkMode && uiChannel !== 'p5';
   const stage = pack ? packStage(packDark) : null;
-  // 蓝频道（蓝 / 粉）的页面是一片深海（p3r/sea.css 的 .sea-bed）：系统栏、过场露出来的底都跟着它，不再是白的
-  const sea = !pack && uiChannel === 'p3' ? SEA_STAGE[`${user?.theme === 'pink' ? 'pink' : 'blue'}${settings.darkMode ? 'Night' : ''}`] : null;
-  const stageColor = stage?.color ?? sea?.color, stageBar = stage?.bar ?? sea?.bar, stageDark = stage?.dark ?? (sea ? true : undefined);
+  // 蓝频道（蓝 / 粉，和借它打底的主题包）的页面是一片深海（p3r/sea.css 的 .sea-bed）：系统栏、过场露出来的底都跟着它，不再是白的
+  const sea = uiChannel === 'p3';
+  const stageColor = stage?.color, stageBar = stage?.bar ?? (sea ? 'var(--sea-bed-bar, #050f66)' : uiChannel === 'p5' ? '#000000' : undefined), stageDark = stage?.dark ?? (sea ? true : undefined);
   const stageLight = usePackImage('stage.light'), stageNight = usePackImage('stage.dark');
   const stageImage = packDark ? stageNight ?? stageLight : stageLight ?? stageNight;
   const [isLoading, setIsLoading] = useState(true);
@@ -740,13 +740,17 @@ function App() {
     if (uiChannel === 'p4') {
       color = '#ffd900';
     }
+    // 红频道的页面是黑的：系统栏、下拉回弹露出来的底也是黑的
+    if (uiChannel === 'p5') color = '#000000';
     if (stageColor) color = stageColor;
+    const water = sea && !stageColor ? seaStage() : null;
+    if (water) color = water.color;
     // iOS standalone + 移动端：html/body 是系统安全区（状态栏/Home Bar）的着色来源，
     // 用中性面色而非主题色，避免顶/底被主题色染出「彩条」——用户真机手改口径
     const isStandalone = isStandaloneWindow();
     const isMobile = isPhoneLayout(); // 手机布局：窗口窄，或宽屏但关了左侧栏（第 20 批，原来是 max-width: 767px）
     const systemAreaColor = isStandalone && isMobile
-      ? stageBar ?? (night ? '#111827' : '#ffffff')
+      ? water?.bar ?? stageBar ?? (night ? '#111827' : '#ffffff')
       : color;
     const meta = document.querySelector('meta[name="theme-color"]') as HTMLMetaElement | null;
     if (meta) meta.content = color;
@@ -755,7 +759,7 @@ function App() {
     // 安卓沉浸式（第 29 批）：状态栏 / 导航栏图标明暗跟着舞台底色——红频道是黑舞台、黄频道永远是亮的、其余看夜间
     const darkStage = stageDark ?? (uiChannel === 'p5' || (uiChannel !== 'p4' && night));
     setBarStyle(darkStage, darkStage);
-  }, [isLoading, settings.darkMode, settings.customThemeColor, user?.theme, uiChannel, layoutVersion, stageColor, stageBar, stageDark]);
+  }, [isLoading, settings.darkMode, settings.customThemeColor, user?.theme, uiChannel, layoutVersion, stageColor, stageBar, stageDark, sea]);
 
   // 在首次用户交互时预加载当前主题音效，之后所有点击都是零延迟播放
   useEffect(() => {
@@ -1020,7 +1024,7 @@ function App() {
         />
 
         <div
-          className="min-h-screen bg-gray-50 dark:bg-gray-900 relative"
+          className={`min-h-screen relative ${sea ? '' : 'bg-gray-50 dark:bg-gray-900'}`}
           // 擦除垫底层的取色锚点：PageShell 开擦时直接量这个节点的计算色当垫底色，
           // 夜间频道毯式规则怎么翻（蓝→靛/黄→紫），垫底就跟着是什么，永不脱钩
           data-app-stage
@@ -1030,7 +1034,7 @@ function App() {
           // 红频道：页面自己铺不透明的纯黑舞台（P5RPage），App 根也跟着黑——转场 / 安卓状态栏底下那条一旦露底，
           // 露出来的不再是一块浅灰（第 33 批：切页时顶条先泛白再变黑）。开了背景图时页面让位，图的下面仍然是黑：
           // 红频道的字直接写在页面上、全是白的，垫浅灰就看不见了
-          style={stage ? { background: stage.color } : uiChannel === 'p3' ? { background: 'var(--sea-bed-mid, #0a2cb6)' } : uiChannel === 'p4' && !settings.backgroundImage
+          style={sea ? { background: 'var(--sea-bed-mid, #0a2cb6)' } : stage ? { background: stage.color } : uiChannel === 'p4' && !settings.backgroundImage
             ? { background: 'var(--p4-stage, var(--ui-bg, #ffd900))' }
             : uiChannel === 'p5' ? { background: '#000000' } : undefined}
         >

@@ -532,7 +532,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                         className="bg-white px-5 py-3.5"
                         style={{ clipPath: slantClip(12), boxShadow: '0 8px 20px rgba(38,96,140,0.10)' }}
                       >
-                        <span className="inline-block px-2 py-0.5 text-[10px] font-black tracking-[0.14em] text-white" style={{ background: 'var(--p3r-solid)', clipPath: slantClip(5) }}>
+                        <span className="inline-block px-2 py-0.5 text-[11px] font-black tracking-[0.14em] text-white" style={{ background: 'var(--p3r-solid)', clipPath: slantClip(5) }}>
                           {attrNames[attr] ?? attr}
                         </span>
                         <p className="mt-1.5 text-[15px] font-black" style={{ color: P3R.ink }}>{ap.name}</p>
@@ -693,7 +693,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                         style={{ background: 'var(--ui-paper, #fff6d0)', borderRadius: 18, skewX: -3, boxShadow: '0 3px 0 rgba(19,19,19,0.16)' }}
                       >
                         <div className="px-5 py-3.5" style={{ transform: 'skewX(3deg)' }}>
-                          <span className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-black tracking-[0.14em] text-[#131313]" style={{ background: 'var(--p4-orange, #f9a11b)' }}>
+                          <span className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-black tracking-[0.14em] text-[#131313]" style={{ background: 'var(--p4-orange, #f9a11b)' }}>
                             {attrNames[attr] ?? attr}
                           </span>
                           <p className="mt-1.5 flex items-center gap-1.5 text-[15px] font-black" style={{ color: 'var(--ui-ink, #131313)' }}>
@@ -891,7 +891,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                         className="relative px-5 py-3.5"
                         style={{ background: P5R.paper, clipPath: roughQuad(931 + i, 5), boxShadow: '4px 5px 0 #000000' }}
                       >
-                        <span className="inline-block px-2 py-0.5 text-[10px] font-black tracking-[0.14em]" style={{ background: P5R.red, color: P5R.paper, clipPath: roughQuad(941 + i, 3) }}>
+                        <span className="inline-block px-2 py-0.5 text-[11px] font-black tracking-[0.14em]" style={{ background: P5R.red, color: P5R.paper, clipPath: roughQuad(941 + i, 3) }}>
                           {attrNames[attr] ?? attr}
                         </span>
                         <p className="mt-1.5 flex items-center gap-1.5 text-[15px] font-black" style={{ color: '#050505', fontFamily: P5_TITLE_FONT }}>
@@ -1030,7 +1030,7 @@ export function PersonaCreateModal({ isOpen, onClose }: Props) {
                       }}
                     >
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-[10px] font-bold tracking-widest uppercase text-purple-400/60">
+                        <span className="text-[11px] font-bold tracking-widest uppercase text-purple-400/60">
                           {attrNames[attr] ?? attr}
                         </span>
                       </div>
