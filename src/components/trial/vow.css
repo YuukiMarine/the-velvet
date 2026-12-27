@@ -109,4 +109,6 @@
 .vw-attrs > button > i { display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 2px; font-size: 13px; line-height: 1; font-weight: 900; font-variant-numeric: lining-nums tabular-nums; } .vw-attrs > button > .w { position: absolute; right: 5px; top: 4px; display: flex; color: var(--lk-bad); } .vw-attrs > button[aria-pressed="true"] > .w { color: inherit; }
 .vw-tides { display: flex; align-items: center; justify-content: flex-end; gap: 5px; margin-top: 8px !important; font-size: 12.5px; line-height: 18px; font-weight: 700; color: var(--lk-bad); }
 .vw-more { border-top: 1px solid var(--lk-line); } .vw-more .lk-row { width: 100%; min-height: 52px; text-align: left; } .vw-more button.lk-row { display: flex; align-items: center; gap: 8px; color: var(--lk-ink); font-size: 14px; font-weight: 700; } .vw-more button.lk-row > em { max-width: 46%; color: var(--lk-sub); font-size: 13.5px; font-weight: 700; }
+/* 窄的手机：刀跟着屏幕缩，字没缩那么多，「还有几件」再往右让，不给刀刃盖住 */
+@media (max-width: 379px) { .vw-p5 .vw-what .more { right: calc(var(--u) * 2); padding: 0 6px 0 0; font-size: 12px; } }
 @media (max-width: 359px) { .vw-attrs { gap: 3px; } .vw-attrs > button { font-size: 13px; } .vw-pips > button { width: 36px; } }
