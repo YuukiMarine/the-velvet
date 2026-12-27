@@ -85,7 +85,7 @@ export const SplashP5 = (p: SplashProps) => {
       {/* 字卡 */}
       <div className="spl-full spl-a spl-on" style={T(905)}>
         <div className="spl-full s5-card" />
-        <div data-show="" className="spl-full spl-a spl-blink" style={T(1330, 60, { background: '#fff' })} />
+        <div data-show="" className="spl-full spl-a spl-blink" style={T(1330, 35, { background: '#fff' })} />
         <Sheet className="s5-low">
           <g data-show="" className="spl-a s5-rise0" style={T(1000, 260)}>{ARCS.map((r, i) => <circle key={r} cy={SKY} r={r} stroke="#0b0a0b" strokeWidth={24 - i * 2} opacity={0.9 - i * 0.17} />)}</g>
           <g className="spl-a s5-rise" style={T(960, 300)}><Row list={CITY.far} foot={GROUND.far} tones={['#f4f1ea', '#dcd8d0', '#ffffff']} dark="#8f8b85" glass="#a9a59e" /><path d={TOWER} fill="#1b1a1d" stroke="#f4f1ea" strokeWidth="1.500" /></g>
