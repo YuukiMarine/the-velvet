@@ -19,8 +19,9 @@ import { tokenize, queryChars } from '@/utils/textTokens';
 import { estTokens } from '@/utils/navigatorThread';
 import {
   allowsProfile, archiveItemsOf, archiveLineOf, ARCHIVE_CHUNKS_PER_FINALIZE, ARCHIVE_CHUNKS_PER_FOLD, ARCHIVE_LONG_LINES, chunkStats,
-  planArchiveChunks, priorSummaryLines, progressOf, worthArchiving, type ArchiveProgress,
+  NEUTRAL_SPEAKERS, planArchiveChunks, priorSummaryLines, progressOf, speakersFor, worthArchiving, type ArchiveProgress, type Speakers,
 } from '@/utils/navigatorArchive';
+import { bondOf, isAskOnly, memoFact, NOBODY, tellsWho, type WhoCard } from '@/utils/navigatorWho';
 import {
   askedFollowUp, buildMemoIndex, FOLLOWUP_KEEP_DAYS, FOLLOWUP_MAX_OFFERS, followUpLine, forgetCandidates, matchMemos, MATCH_HEAD, memoLine,
   normalizeMemoText, pickFollowUp, pickRoster, ROSTER_BY_CONTEXT, ROSTER_HEAD, usedMemoIds, type ReadCue, type RosterSize,
@@ -297,7 +298,9 @@ function extractJson(raw: string): Record<string, unknown> | null {
 const COMPACT_PROTOCOL = `你是对话归档器。把给定的「用户与陪伴 AI 的对话片段」压缩归档。
 只输出这一个 JSON 对象（不要代码块、不要其它文字）：
 {"summary":"","personaSummary":"","memories":[],"followUp":null,"profile":null,"keyBlocks":[],"promises":[],"bits":[],"styleNotes":[]}
-- summary：中性第三人称摘要，≤120 字，保留具体事实（做了什么/提到什么/情绪如何）。
+- **先分清是谁的事**：「用户：」开头的是用户说的，陪伴 AI 的名字开头的是它说的。陪伴 AI 有它自己的人设（见【陪伴 AI 自己的人设】）：它的年纪、学校 / 工作、考试、作息、宠物都是它的，
+  不是用户的，一概不写进 memories / profile / promises / followUp；用户附和一句（「难兄难弟」「我也是」）不等于他也有那件事。他没说清是什么事（「被说了」「写不完了」），就照原话记，别替他补成作业、上班、考试。
+- summary：中性第三人称摘要，≤120 字，保留具体事实（做了什么/提到什么/情绪如何）；两个人的事分开写：「用户……；（陪伴 AI 的名字）……」。
 - personaSummary：同样内容，改用陪伴 AI 的第一人称口吻复述，≤100 字。
 - memories：0~2 条值得长期记住的**关于用户的**原子事实（各 ≤40 字，中性陈述句），
   每条 {"op":"add|update|supersede|noop","ref":"m1","text":"","importance":1..5,"colorHint":"提起时的情绪，可空","cues":["线索词"]}。
@@ -374,6 +377,8 @@ const cleanCues = (raw: unknown): string[] | undefined => {
  * prior = 这一天前面已经归档过的那段的摘要（第 38 批 q · 续读：摘要接着写，记忆只从新的这段里找）
  */
 interface CompactProfileOpts {
+  /** 陪伴 AI 自己的人设（V2.8.6 第 46 批）：告诉归档器哪些身份是它的，别记到用户头上 */
+  setting?: string;
   meta?: Partial<Record<keyof ProfileBlocks, ProfileBlockMeta>>;
   short?: boolean;
   long?: boolean;
@@ -396,9 +401,11 @@ async function compactViaAI(
     const relatedText = related.length ? related.map((r) => `- ${r.ref}（${shortMD(r.dateKey)} 记）：${r.text}`).join('\n') : '（无）';
     const shortLine = profileOpts.short ? '【短对话】这段很短：goals / recent 不改；identity / preferences / rules 只在他亲口说出关于自己的关键定义时改，并写进 keyBlocks。\n'
       : profileOpts.long ? '【长对话】这段很长（中间可能省略了几行）：memories 可以写到 4 条，summary 可以写到 200 字。\n' : '';
+    const setting = (profileOpts.setting ?? '').replace(/\s+/g, ' ').trim().slice(0, 240);
+    const settingLine = setting ? `【陪伴 AI 自己的人设（写给它看的，里面的「你」是它；这些都是它的，不是用户的）】${setting}\n` : '';
     const messages: AIMessage[] = [
       { role: 'system', content: COMPACT_PROTOCOL },
-      { role: 'user', content: `这段对话发生在 ${dayLabelCN(dateKey)}（${dateKey}）。\n【日历】\n${calendarTable(dateKey, 21)}\n陪伴 AI 的名字：${personaName}\n${shortLine}${priorSummaryLines(profileOpts.prior ?? '')}【现有用户画像】\n${profileText}\n【已有的相关记忆】\n${relatedText}\n【对话片段】\n${lines.join('\n')}` },
+      { role: 'user', content: `这段对话发生在 ${dayLabelCN(dateKey)}（${dateKey}）。\n【日历】\n${calendarTable(dateKey, 21)}\n陪伴 AI 的名字：${personaName}\n${settingLine}${shortLine}${priorSummaryLines(profileOpts.prior ?? '')}【现有用户画像】\n${profileText}\n【已有的相关记忆】\n${relatedText}\n【对话片段】\n${lines.join('\n')}` },
     ];
     try {
       raw = await chatComplete(cfg, messages, { temperature: 0.3, maxTokens: 1100, jsonMode: true, purpose: 'compact' });
@@ -477,8 +484,8 @@ export async function _compactForTest(lines: string[], personaName: string, oldP
 }
 
 /** 消息行 → compact 输入行（卡片折叠为一行事实） */
-export function rowsToLines(rows: NavigatorMessageRow[]): string[] {
-  return rows.map(archiveLineOf).filter((l) => l.length > 3);
+export function rowsToLines(rows: NavigatorMessageRow[], who: Speakers = NEUTRAL_SPEAKERS): string[] {
+  return rows.filter((r) => r.role === 'card' || !!r.text?.trim()).map((r) => archiveLineOf(r, who)).filter((l) => l.length > 3);
 }
 
 /**
@@ -634,10 +641,8 @@ export function finalizeStaleSessions(activePresetId?: string): Promise<LastChat
   return finalizing;
 }
 
-/** 会话所属人格的名字（compact 提示词里的「陪伴 AI 的名字」；以前写死成黑猫） */
-async function personaNameOf(presetId: string | undefined, custom: NavigatorPreset[]): Promise<string> {
-  return resolveNavigatorPreset(presetId, custom).name;
-}
+/** 会话所属的那位人格（compact 提示词里的「陪伴 AI 的名字 / 自己的人设」；以前写死成黑猫） */
+const personaOf = (presetId: string | undefined, custom: NavigatorPreset[]): NavigatorPreset => resolveNavigatorPreset(presetId, custom);
 
 type ArchiveOutcome = 'complete' | 'budget' | 'failed' | 'stopped';
 
@@ -653,11 +658,12 @@ async function archiveSessionRange(
   opts: { until?: number; final: boolean; cfg: AIConfig; custom: NavigatorPreset[]; budget: { chunks: number } },
 ): Promise<{ outcome: ArchiveOutcome; progress: ArchiveProgress | null }> {
   let progress = progressOf(session);
-  const items = archiveItemsOf(rows, progress?.through ?? Number.NEGATIVE_INFINITY, opts.until);
+  const persona = personaOf(session.presetId, opts.custom);
+  const personaName = persona.name;
+  const items = archiveItemsOf(rows, progress?.through ?? Number.NEGATIVE_INFINITY, opts.until, speakersFor(personaName));
   const chunks = planArchiveChunks(items);
   if (!chunks.length) return { outcome: 'complete', progress };
   const sessionPreset = session.presetId ?? BUILTIN_NAVIGATOR_PRESETS[0].id;
-  const personaName = await personaNameOf(session.presetId, opts.custom);
   for (const chunk of chunks) {
     const stats = chunkStats(chunk);
     if (!worthArchiving(stats)) {
@@ -672,7 +678,7 @@ async function archiveSessionRange(
     const related = await relatedMemosFor(lines, sessionPreset);
     const profileState = await getProfileState(sessionPreset);
     const result = await compactViaAI(opts.cfg, lines, personaName, profileState.blocks, session.dateKey, related,
-      { meta: profileState.meta, short: !allowProfile, long, prior: progress?.summary });
+      { setting: persona.personaPrompt, meta: profileState.meta, short: !allowProfile, long, prior: progress?.summary });
     if (!result) return { outcome: 'failed', progress };
     await persistMemories(result, session.dateKey, allowProfile, sessionPreset, personaName, related, session.id, long ? 5 : 3);
     progress = { through: chunk[chunk.length - 1].at, summary: result.summary, personaSummary: result.personaSummary };
@@ -770,7 +776,9 @@ function localSummary(rows: NavigatorMessageRow[]): string {
 // ── 前情提要（第 38 批 · 连续上下文）：对话窗超预算时，把最早的一截并进一段滚动更新的提要；原文留在库里不动 ──
 
 const FOLD_PROTOCOL = `你是对话摘要员。一段很长的聊天里，最早的一部分要从「原话」换成「前情提要」。把【新折进来的对话】并进【已有提要】，输出更新后的提要全文。
-- 中性第三人称（「用户」「AI」）。只写聊过的事实：发生了什么、他的处境和情绪、做了什么决定、提到的人名 / 数字 / 日子、说好要做的事、还没聊完的话头。
+- 这份提要是写给陪他聊天的那位（名字在输入第一行）自己看的：用户写成「他」，那位写成「你」；已有提要里的「用户」「AI」也照这个改。
+- 两个人的事分清楚：那位自己的学校 / 工作、考试、作息、心情写「你……」，别写到他头上；他没说清是什么事的，照原话写，别补。
+- 只写聊过的事实：发生了什么、他的处境和情绪、做了什么决定、提到的人名 / 数字 / 日子、说好要做的事、还没聊完的话头。
 - 按日子分行，一天一行，以「M月D日：」开头（对话里的「—— M月D日 ——」就是日子）；隔得久的几天可以并成一行（「12月上旬：」）。越早的写得越短，最近的写细一点。
 - 全文不超过 600 字。超了就压早的，别丢最近的；已有提要里的内容可以压短，但别整段丢掉。
 - 不写口吻、不评价、不写建议；对话里没有的不要补。「今天 / 明天 / 周五」这类说法一律换成具体日子。
@@ -779,14 +787,14 @@ const FOLD_PROTOCOL = `你是对话摘要员。一段很长的聊天里，最早
 /** 提要最长留这么多字（模型偶尔不听 600 字的话：按行截，留后面的——后面的离现在近） */
 const FOLD_SUMMARY_MAX_CHARS = 900;
 
-/** 把一块对话并进前情提要：有 Key 走快速档；没 Key / 失败返回 null（调用方决定这次先不折，还是本地拼一句） */
-export async function summarizeThreadFold(prev: string, lines: string[]): Promise<string | null> {
+/** 把一块对话并进前情提要：有 Key 走快速档；没 Key / 失败返回 null（调用方决定这次先不折，还是本地拼一句）。selfName = 陪聊的那位叫什么 */
+export async function summarizeThreadFold(prev: string, lines: string[], selfName = 'AI'): Promise<string | null> {
   const cfg = getAIConfig(useAppStore.getState().settings);
   if (!cfg || !lines.length) return null;
   try {
     const raw = await chatComplete(cfg, [
       { role: 'system', content: FOLD_PROTOCOL },
-      { role: 'user', content: `今天是 ${dayLabelCN(toLocalDateKey())}（${toLocalDateKey()}）。\n【已有提要】\n${prev.trim() || '（无）'}\n【新折进来的对话】\n${lines.join('\n')}` },
+      { role: 'user', content: `陪他聊天的那位叫「${selfName}」（对话里「${selfName}：」开头的是那位说的）。今天是 ${dayLabelCN(toLocalDateKey())}（${toLocalDateKey()}）。\n【已有提要】\n${prev.trim() || '（无）'}\n【新折进来的对话】\n${lines.join('\n')}` },
     ], { temperature: 0.2, maxTokens: 1000, instant: true, purpose: 'thread-fold' });
     let t = raw.replace(/```[a-z]*/gi, '').trim().replace(/^["“「]|["”」]$/g, '').trim();
     if (!t) return null;
@@ -846,9 +854,9 @@ const NO_MEMORY: TurnMemory = { rosterBlock: '', matchBlock: '', matchedIds: [],
 
 /**
  * 这一轮带哪些记忆。queryText 为空（问候）时只有清单和话头。纯本地零 AI；异常返回空（记忆失效不阻断对话）。
- * prevUser = 之前几句用户的话（新的在后），权重减半——指代（「那个考试」）才接得上。
+ * prevUser = 之前几句用户的话（新的在后），权重减半——指代（「那个考试」）才接得上。selfName = 当前助手的名字（写「谁的事」时用，见 navigatorWho）。
  */
-export async function loadTurnMemory(queryText: string, presetId?: string, prevUser: string[] = [], rosterSize: RosterSize = ROSTER_BY_CONTEXT.compact): Promise<TurnMemory> {
+export async function loadTurnMemory(queryText: string, presetId?: string, prevUser: string[] = [], rosterSize: RosterSize = ROSTER_BY_CONTEXT.compact, selfName = ''): Promise<TurnMemory> {
   try {
     const all = (await db.navigatorMemos.where('status').equals('active').toArray())
       .filter((m) => !isMetaMemo(m) && !m.muted) // 画像另行常驻注入，说法另有一块，别再提的不进
@@ -875,14 +883,14 @@ export async function loadTurnMemory(queryText: string, presetId?: string, prevU
       ? forgetCandidates(index, queryText, matched).map((m) => ({ id: m.id, text: m.text }))
       : [];
     const followUp = pickFollowUp(memos.filter((m) => !relatedOf(m)));
-    const matchBlockOf = (ms: typeof matched): string => (ms.length ? `${MATCH_HEAD}\n${ms.map((x) => memoLine(x.memo, noteOf(x.memo))).join('\n')}` : '');
+    const matchBlockOf = (ms: typeof matched): string => (ms.length ? `${MATCH_HEAD}\n${ms.map((x) => memoLine(x.memo, noteOf(x.memo), selfName)).join('\n')}` : '');
     const candidatesOf = (): NavigatorMemo[] => {
       const out = [...roster];
       for (const x of matched) if (!out.some((m) => m.id === x.memo.id)) out.push(x.memo);
       return out;
     };
     return {
-      rosterBlock: roster.length ? `${ROSTER_HEAD}\n${roster.map((m) => memoLine(m, noteOf(m))).join('\n')}` : '',
+      rosterBlock: roster.length ? `${ROSTER_HEAD}\n${roster.map((m) => memoLine(m, noteOf(m), selfName)).join('\n')}` : '',
       matchBlock: matchBlockOf(matched),
       matchedIds: matched.map((x) => x.memo.id),
       refs,
@@ -907,6 +915,26 @@ export async function loadTurnMemory(queryText: string, presetId?: string, prevU
     };
   } catch {
     return NO_MEMORY;
+  }
+}
+
+/**
+ * 「他是谁」（V2.8.6 第 46 批）：画像里的身份 / 近况（过时的近况不带）；身份还没写时拿看得出他是做什么的一两条记忆顶上。
+ * 先想一遍、正式回答、补一句都用它——以前先想一遍那步不知道用户是谁，就拿助手自己的人设去猜。读不到当不知道，不挡对话。
+ */
+export async function loadWho(preset: Pick<NavigatorPreset, 'id' | 'name' | 'personaPrompt'>): Promise<WhoCard> {
+  const bond = bondOf(preset.personaPrompt ?? '');
+  const own = bond ? { bond } : {};
+  try {
+    const st = await getProfileState(preset.id);
+    const identity = st.blocks.identity ?? '';
+    const recent = st.blocks.recent && !isRecentStale(st.meta) ? st.blocks.recent : '';
+    if (identity) return { identity, recent, facts: [], ...own };
+    const memos = (await db.navigatorMemos.where('status').equals('active').toArray())
+      .filter((m) => tellsWho(m.text) && !isMetaMemo(m) && !m.muted && !isAskOnly(m) && !isPromise(m) && memoVisibleTo(m, preset.id));
+    return { identity: '', recent, facts: pickRoster(memos, 120, 2).map((m) => memoFact(m, preset.name)), ...own };
+  } catch {
+    return { ...NOBODY, ...own };
   }
 }
 

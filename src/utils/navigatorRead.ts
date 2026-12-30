@@ -10,11 +10,14 @@
  * 它的输出贴在尾部 system、人设锚之前，口径是**依据不是围栏**：照这个判断来，说什么、怎么说还是人格自己的。
  * 旁边再给几条本地算的提醒（隔了多久才回、连着问了几轮、他只是应了一声、前几条的开头别重样），同样只是提醒。
  * 读失败 / 超时就不带，照旧回合；沉下来那一轮不读（安全口径优先）。每会话留最近 30 条读，给下一轮和第二天的日记。
+ * 他是谁也要给它看（V2.8.6 第 46 批）：以前它手上只有人格设定和最近几轮，不知道对方是谁，就拿自己的人设去猜——
+ * 高中生人设把上班族的「写不完了」想成「作业写不完」，正式回答照着这个判断来，就问出「哪科最卡你」。
  */
 import { db } from '@/db';
 import { chatComplete, getAIConfig, getAssistantAIConfig, type AIConfig } from '@/utils/aiClient';
 import type { Settings } from '@/types';
 import type { TurnHistoryItem } from '@/utils/navigatorIntent';
+import { NOBODY, whoText, type WhoCard } from '@/utils/navigatorWho';
 
 // 性格（对用户只开这一个分档）和它管的几个概率在 navigatorPace（第 38 批 p：多了「自适应」，主动程度按他接不接来调）
 
@@ -149,10 +152,10 @@ export async function appendSessionRead(sessionId: string, read: ReadResult, ts:
 
 // ── 调用 ──
 
-const READ_PROTOCOL = `你是这段对话里「陪伴 AI」的内心独白。给你它的人格、最近几轮对话、对方刚发来的最新一句和几条本地事实。
+const READ_PROTOCOL = `你是这段对话里「陪伴 AI」的内心独白。给你它的人格、他是谁、最近几轮对话、对方刚发来的最新一句和几条本地事实。
 在它开口之前，替它在心里过一遍。只输出这一个 JSON 对象（不要代码块、不要其它文字）：
 {"topic":"","keys":[],"wants":"talk","answered":"na","needAsk":null,"react":"","unsaid":null,"mood":null}
-- topic：他这句在说什么，一句（≤30 字）。
+- topic：他这句在说什么，一句（≤30 字）；他没说清是什么事（「写不完了」「又被说了」「终于放假了」）就照他的原话写，别补成作业、上班、考试（【他是谁】里说了两人同班、同公司的除外）；react / unsaid / needAsk 也一样，别冒出「哪科」「哪个项目」这种带着猜的话。
 - keys：0~3 个找旧事用的词（各 ≤8 字）：他这句说到的具体的人 / 事 / 物 / 地方，用平常的说法；「她」「那个」「那事」换成最近几轮里指的具体是谁 / 什么。只是闲聊、应声、没有具体对象就 []。
 - wants：他这句要的是什么——understood 被懂（倾诉、理不清思路、要先被听到）/ advice 要办法 / company 要陪着（不要分析、不要办法）/ talk 只是说说、闲聊 / tease 在逗它、开玩笑 / ask 在问事、要答案 / ack 只是应一声（嗯、哈哈、好）。
 - answered：它上一轮如果问了什么或抛了个话题，他这句是在回应（yes）、无视了继续说自己的（ignored）、换了话题（switched）；它上一轮没问也没抛话题就 na。
@@ -160,6 +163,8 @@ const READ_PROTOCOL = `你是这段对话里「陪伴 AI」的内心独白。给
 - react：心里话，不是回复稿（≤60 字，第一人称）：它会怎么看这件事、想先接哪一句、有没有自己的看法、该不该收着。要符合它的人格——高冷的就高冷，爱闹的就闹，毒舌的照样毒舌。
 - unsaid：它这轮大概不会说出口、但心里冒出来的一句（≤30 字，第一人称；可以是一句感想、一个想起来的事），没有就 null。
 - mood：这一轮它自己的情绪余温（≤12 字，如「被噎了一下」「有点得意」「替他松了口气」），没有就 null。
+它和他是两个人：它的年纪、身份、学校 / 工作、考试、作息、宠物都只是它的，别套到他身上（不说「你也要上早读」这种话）；他是做什么的，只看【他是谁】、人格里明写的两人关系和他亲口说的，没写就当不知道。
+最近几轮里「我」要是说错过（把他当成和它一样的人），以【他是谁】为准。
 不评价对方、不写建议正文、不写格式要求。`;
 
 function historyLines(history: TurnHistoryItem[], maxItems = 10, maxChars = 160): string[] {
@@ -233,11 +238,13 @@ export async function readTurn(
   userText: string,
   facts: LocalTurnFacts,
   signal?: AbortSignal,
+  who: WhoCard = NOBODY,
 ): Promise<ReadResult | null> {
   const lines = historyLines(history);
   const fl = factsLines(facts);
   const user = [
     `【它的人格】\n${persona.slice(0, 1200)}`,
+    `【他是谁（说的是对方，不是它）】${whoText(who)}`,
     fl.length ? `【本地事实】\n${fl.map((l) => `- ${l}`).join('\n')}` : '',
     lines.length ? `【最近几轮】\n${lines.join('\n')}` : '【最近几轮】（这是今天的第一句）',
     `【他刚发来的】${userText.slice(0, 600)}`,
@@ -256,18 +263,18 @@ export async function readTurn(
 }
 
 /** 收口窗口里预跑 / 回合里现跑：没配 AI 直接 null */
-export function startRead(settings: Settings, persona: string, history: TurnHistoryItem[], userText: string, facts: LocalTurnFacts, signal: AbortSignal): Promise<ReadResult | null> {
+export function startRead(settings: Settings, persona: string, history: TurnHistoryItem[], userText: string, facts: LocalTurnFacts, signal: AbortSignal, who: WhoCard = NOBODY): Promise<ReadResult | null> {
   const cfg = readConfig(settings);
   if (!cfg) return Promise.resolve(null);
-  return readTurn(cfg, persona, history, userText, facts, signal);
+  return readTurn(cfg, persona, history, userText, facts, signal, who);
 }
 
 /** 评测用（tests-local/evals/read-run.mjs）：直接跑一次读，不落库、不碰会话状态 */
-export function _readForTest(settings: Settings, persona: string, history: TurnHistoryItem[], userText: string, facts?: Partial<LocalTurnFacts>): Promise<ReadResult | null> {
+export function _readForTest(settings: Settings, persona: string, history: TurnHistoryItem[], userText: string, facts?: Partial<LocalTurnFacts>, who?: WhoCard): Promise<ReadResult | null> {
   const cfg = readConfig(settings);
   if (!cfg) throw new Error('未配置 AI');
   const full: LocalTurnFacts = { gapMinutes: null, askStreak: 0, shortAck: false, openings: [], lastRead: null, mood: null, ...facts };
-  return readTurn(cfg, persona, history, userText, full);
+  return readTurn(cfg, persona, history, userText, full, undefined, who);
 }
 
 // ── 注入 ──
@@ -282,7 +289,7 @@ export function readBlock(read: ReadResult): string {
     read.react ? `你心里的反应：${read.react}` : '',
     read.mood ? `（你这会儿${read.mood}）` : '',
   ].filter(Boolean).join('');
-  return `【你刚才心里过的一遍】${parts}\n——照这个判断来；说什么、怎么说，还是你自己的。`;
+  return `【你刚才心里过的一遍】${parts}\n——照这个判断来；要是里面把他当成了和你一样的人，以【他是谁】为准。说什么、怎么说，还是你自己的。`;
 }
 
 /** 本地提醒：都是参考，不是命令 */
@@ -306,17 +313,33 @@ export function hintsBlock(facts: LocalTurnFacts, read: ReadResult | null): stri
 export const AFTERTHOUGHT_MIN_MS = 20_000;
 export const AFTERTHOUGHT_MAX_MS = 45_000;
 
-/** 把「想说但没说」用人格的口吻说成一条短消息；失败 null */
-export async function renderAfterthought(cfg: AIConfig, persona: string, anchorLine: string, unsaid: string, signal?: AbortSignal): Promise<string | null> {
+/** 补一句要核对的底：他是谁、他刚才说的、自己刚才回的 */
+export interface AfterthoughtBasis { who: WhoCard; said: string; replied: string }
+/** 核对没过时模型回的那个字（「无」「无。」「不发」）：这条不发 */
+const NOTHING = /^[「『"“（(]*(?:无|没有|不发|null|none)[」』"”）)]*[。.!！]*$/i;
+
+/**
+ * 把「想说但没说」用人格的口吻说成一条短消息；失败 / 核对没过 null。
+ * 先核对再说（V2.8.6 第 46 批）：这句是先想一遍时冒出来的，中间没有核对过他是谁——
+ * 高中生人设会冒出「你敢不去早读我第一个告诉老班」，原样发出去就又把他当成高中生了。
+ */
+export async function renderAfterthought(cfg: AIConfig, persona: string, anchorLine: string, unsaid: string, basis: AfterthoughtBasis, signal?: AbortSignal): Promise<string | null> {
   try {
     const raw = await chatComplete(cfg, [
       { role: 'system', content: `${persona}\n${anchorLine}` },
       {
         role: 'user',
-        content: `你刚回完他，过了一会儿心里还冒出来这一句：「${unsaid}」。现在把它作为补发的一条消息说出来：一句话，不超过 30 个字，用你自己的口吻，像想起来补一句那样自然；不解释为什么补、不重复刚才说过的、不问他问题、不用表情符号、不加引号。只输出这一句。`,
+        content: `【他是谁（正在和你聊天的这个人，不是你）】${whoText(basis.who)}\n`
+          + `【刚才】他说：「${basis.said.replace(/\s+/g, ' ').slice(0, 200)}」你回：「${basis.replied.replace(/\s+/g, ' ').slice(0, 200)}」\n`
+          + `过了一会儿，你心里还冒出来这一句：「${unsaid}」。\n`
+          + '先核对，只看这两样：① 把他当成了和你一样的人（拿你自己的年纪、学校 / 工作、考试、作息去说他）；② 把他的事、他的猫狗朋友说成了你的。有一样就只输出「无」，这条不发。'
+          + '关心他、打趣他、说你自己的事，都不算，照常发。\n'
+          + `没有问题，就把它作为补发的一条消息说出来：一句话，不超过 30 个字，用你自己的口吻，像想起来补一句那样自然；不解释为什么补、不重复刚才说过的、不问他问题、不用表情符号、不加引号。只输出这一句。`,
       },
     ], { temperature: 0.9, maxTokens: 120, instant: true, timeoutMs: 15000, signal, purpose: 'afterthought' });
-    const text = raw.replace(/```[a-z]*/gi, '').trim().replace(/^["“「]|["”」]$/g, '').split('\n')[0].trim();
+    const line = raw.replace(/```[a-z]*/gi, '').trim().split('\n')[0].trim();
+    if (NOTHING.test(line)) return null;
+    const text = line.replace(/^["“「]|["”」]$/g, '').trim();
     return text.length >= 2 && text.length <= 60 ? text : null;
   } catch {
     return null;

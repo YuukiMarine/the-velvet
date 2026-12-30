@@ -20,6 +20,7 @@ import { seasonOfDate, SEASON_META } from '@/utils/calendar';
 import { peekWeatherNow, weatherConfigOf } from '@/utils/weather';
 import { shortMD, keyOfDate } from '@/utils/navigatorClock';
 import { isPromise } from '@/utils/navigatorPromise';
+import { aboutUser, isAskOnly } from '@/utils/navigatorWho';
 import type { NavigatorMemo, NavigatorPreset, Settings } from '@/types';
 
 const LEDGER_KEY = 'velvet.navAssoc.v1';
@@ -99,7 +100,7 @@ export async function pickAssociation(
   let memos: NavigatorMemo[] = [];
   try {
     memos = (await db.navigatorMemos.where('status').equals('active').toArray())
-      .filter((m) => !isMetaMemo(m) && !m.muted && !excludeIds.has(m.id) && memoVisibleTo(m, preset.id))
+      .filter((m) => !isMetaMemo(m) && !m.muted && !isAskOnly(m) && !excludeIds.has(m.id) && memoVisibleTo(m, preset.id))
       .filter((m) => !isPromise(m) || (m.promiseState ?? 'waiting') !== 'waiting');
   } catch { return null; }
   if (!memos.length) return null;
@@ -135,7 +136,7 @@ export async function pickAssociation(
   const why = best.why.length ? `由头：${best.why.slice(0, 2).join('，')}` : '由头：想到就想到了';
   return {
     memo: best.m,
-    line: `【可以顺口想起的旧事（想不起来也行；要提就一句带过、像忽然想到的那样，不解释来历，这轮之后别再提）】（${day} 记）${best.m.text}${best.m.colorHint ? `（当时${best.m.colorHint}）` : ''}——${why}`,
+    line: `【可以顺口想起的旧事（他的事；想不起来也行；要提就一句带过、像忽然想到的那样，不解释来历，这轮之后别再提）】（${day} 记）${aboutUser(best.m.text, preset.name)}${best.m.colorHint ? `（当时${best.m.colorHint}）` : ''}——${why}`,
   };
 }
 

@@ -13,13 +13,14 @@ import { db } from '@/db';
 import { useAppStore, toLocalDateKey } from '@/store';
 import { chatComplete, getAIConfig, type AIMessage } from '@/utils/aiClient';
 import { isEmptyReply } from '@/utils/aiErrors';
-import { BUILTIN_NAVIGATOR_PRESETS } from '@/constants/navigatorPresets';
+import { BUILTIN_NAVIGATOR_PRESETS, resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import { dayLabelCN, daysBetween } from '@/utils/navigatorClock';
 import { activeCountdowns, activeWishes, attrName, bigDealsCleared, habits, wishProgress } from '@/utils/navigatorRecords';
 import { briefingEnabled } from '@/utils/navigatorBriefing';
 import { isPromise } from '@/utils/navigatorPromise';
 import { getProfileState, isMetaMemo, isRecentStale, memoryIsolated, memoVisibleTo, PROFILE_KEYS, PROFILE_LABELS, PROFILE_LIMITS, profileAutoOn, profileTextForPrompt, saveProfileBlocks, withoutLocked } from '@/utils/navigatorMemory';
 import type { ProfileBlocks, WeeklyGoalItem } from '@/types';
+import { aboutUser, isAskOnly } from '@/utils/navigatorWho';
 
 /** 参考记录整理画像的间隔（天；用户 10-27 定） */
 export const PROFILE_RECORDS_EVERY_DAYS = 5;
@@ -78,10 +79,11 @@ async function chatMaterial(presetId: string | undefined, todayKey: string): Pro
       .slice(0, 6);
     for (const x of sessions) out.push(`- ${dayLabelCN(x.dateKey, todayKey)}聊的：${x.compactedSummary}`);
     const memos = (await db.navigatorMemos.where('status').equals('active').toArray())
-      .filter((m) => !isMetaMemo(m) && !isPromise(m) && memoVisibleTo(m, presetId))
+      .filter((m) => !isMetaMemo(m) && !isPromise(m) && !isAskOnly(m) && memoVisibleTo(m, presetId))
       .sort((a, b) => (Number(!!b.pinned) - Number(!!a.pinned)) || b.importance - a.importance || new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
       .slice(0, 20);
-    for (const m of memos) out.push(`- 记得：${m.text}`);
+    const selfName = presetId ? resolveNavigatorPreset(presetId, []).name : '';
+    for (const m of memos) out.push(`- 记得：${aboutUser(m.text, selfName)}`);
   } catch { /* 材料少一点而已 */ }
   return out;
 }
@@ -93,6 +95,7 @@ const REFRESH_PROTOCOL = `你是用户画像整理员。给你【现有用户画
 - from：每个改了的块按什么改的，chat（聊天里的材料）或 records（App 里的记录）。
 - 【App 里的记录】只能用来改 goals 和 recent：goals 写他长期在追的事，recent 写最近这阵子在忙什么、状态怎样。
   记录推不出他喜欢什么、讨厌什么、希望被怎样对待——identity、preferences、rules 不要根据记录改。
+- 【聊天里的材料】里「AI」和陪聊那位名字开头的事（它的年纪、学校 / 工作、考试、作息）是陪聊那位自己的，不是用户的，别写进画像。
 - 【聊天里的材料】里他亲口说过的，几块都可以据此改；rules 只在他明确表达过时写，写成「他希望…」。
 - 【只能改这几块】之外的块一个字都不要输出。
 - 每块后面括号里写了它上次是谁、哪天、据什么改的：**用户手改**的块只在材料里他亲口说的和它明显矛盾、或有了新进展时才改，别用你的措辞重写它。

@@ -13,7 +13,8 @@ import { toLocalDateKey } from '@/store';
 import { chatComplete, getAIConfig, getAssistantAIConfig } from '@/utils/aiClient';
 import { BUILTIN_NAVIGATOR_PRESETS, personaWithExamples, resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import { dayLabelCN, daysBetween, relativeDayCN } from '@/utils/navigatorClock';
-import { rowsToLines } from '@/utils/navigatorMemory';
+import { loadWho, rowsToLines } from '@/utils/navigatorMemory';
+import { whoText } from '@/utils/navigatorWho';
 import { clampLines } from '@/utils/navigatorThread';
 import type { NavigatorDiary, NavigatorPreset, NavigatorSessionRow, Settings } from '@/types';
 
@@ -49,9 +50,10 @@ export async function deleteDiary(sessionId: string): Promise<void> {
 const DIARY_RULES = (dateLabel: string, heavy: boolean): string => [
   `现在不是在聊天：写你 ${dateLabel} 的日记——以你自己的身份、你平时的口吻，写这一天和他相处的样子。`,
   '要求：三百到四百字上下，第一人称，像写给自己看的，不是写给他看的；写他这天的样子、你当时的感受、你注意到的小事、你没说出口的话，也可以有一点你自己的事。',
+  '你和他是两个人：材料里「他：」是他说的，「我：」是你说的。你自己的年纪、学校 / 工作、考试、作息是你的，别写成他的；他的事也别写成你的；他没说清是什么事的，照他的话写，别替他猜。',
   '不复述整段对话、不列清单、不写标题、不写日期开头；不写卡片 / 待办确认这类功能；不编材料里没有的事。',
   heavy ? '这天他很沉：只写你陪着他的心情和你对他的在意，**不复述他说的任何原话，不分析他为什么**。' : '',
-  '只输出这一个 JSON（不要代码块）：{"diary":"正文","brief":"≤60 字的中性第三人称缩略（这天聊了什么、他状态如何）","seed":"明天想对他说的一句（≤30 字，你的口吻）或 null"}',
+  '只输出这一个 JSON（不要代码块）：{"diary":"正文","brief":"≤60 字的缩略：这天聊了什么、他状态如何；他的事写「他……」，你的事写「我……」","seed":"明天想对他说的一句（≤30 字，你的口吻）或 null"}',
 ].filter(Boolean).join('\n');
 
 const extract = (raw: string): Record<string, unknown> | null => {
@@ -74,13 +76,14 @@ export async function composeDiary(preset: NavigatorPreset, session: NavigatorSe
     const rows = await db.navigatorMessages.where('sessionId').equals(session.id).sortBy('createdAt');
     heavy = rows.some((r) => !!r.heavy);
     // 一天聊得多时留头三成、尾七成（第 38 批：以前只取最后 80 行，白天说的事进不了日记）
-    lines = clampLines(rowsToLines(rows).map((l) => l.slice(0, 200)), DIARY_INPUT_TOKENS);
+    lines = clampLines(rowsToLines(rows, { user: '他', self: '我' }).map((l) => l.slice(0, 200)), DIARY_INPUT_TOKENS);
   } catch { /* 老版本删过原文的那些天读不到，按摘要写 */ }
   const reads = (session.reads ?? []).slice(-12).map((r) => `- ${r.text}`);
   if (!lines.length && !session.compactedSummary && !reads.length) return null;
   const material = [
     `这天是 ${dayLabelCN(session.dateKey, todayKey)}（${relativeDayCN(session.dateKey, todayKey)}）。`,
-    session.compactedSummary ? `【归档摘要】${session.compactedSummary}` : '',
+    `【他是谁】${whoText(await loadWho(preset), false)}`,
+    session.compactedSummary ? `【归档摘要（「用户」是他，「AI」和你的名字是你）】${session.compactedSummary}` : '',
     reads.length ? `【你当时心里过的几遍】\n${reads.join('\n')}` : '',
     lines.length ? `【对话原文（节选）】\n${lines.join('\n')}` : '',
   ].filter(Boolean).join('\n');
@@ -155,8 +158,8 @@ export async function diaryBlock(presetId: string, todayKey: string = toLocalDat
       if (d && daysBetween(s.dateKey, todayKey) <= DIARY_FULL_DAYS && full.length < DIARY_FULL_DAYS) full.push(`【你 ${when} 的日记】\n${d.text}`);
       else brief.push(`- ${when}：${d ? d.brief : s.compactedSummary}`);
     }
-    const head = '【你的日记（你自己写的；是你知道的背景，不是要念给他听的；别复述里面的话，更别把日记当话题）】';
-    return [head, ...full, brief.length ? `更早几天（缩略）：\n${brief.join('\n')}` : ''].filter(Boolean).join('\n');
+    const head = '【你的日记（你自己写的，里面的「我」是你、「他」是对方；是你知道的背景，不是要念给他听的；别复述里面的话，更别把日记当话题）】';
+    return [head, ...full, brief.length ? `更早几天（缩略；「用户」「他」是对方，「我」「AI」和你的名字是你）：\n${brief.join('\n')}` : ''].filter(Boolean).join('\n');
   } catch {
     return '';
   }

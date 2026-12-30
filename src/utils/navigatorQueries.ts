@@ -8,13 +8,14 @@
 import { useAppStore, toLocalDateKey } from '@/store';
 import { db } from '@/db';
 import { TAROT_BY_ID, cardNameOf } from '@/constants/tarot';
-import { BUILTIN_NAVIGATOR_PRESETS } from '@/constants/navigatorPresets';
+import { BUILTIN_NAVIGATOR_PRESETS, resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import { sumExpense } from '@/utils/ledgerMath';
 import { ledgerSummaryLines, type LedgerBudgetFact } from '@/utils/navigatorLedger';
 import { dayLabelCN, daysBetween, relativeDayCN, shiftKey } from '@/utils/navigatorClock';
 import { forAI } from '@/utils/healthBorn';
 import { isMetaMemo, memoVisibleTo } from '@/utils/navigatorMemoryScope';
 import { isPromise } from '@/utils/navigatorPromise';
+import { aboutUser } from '@/utils/navigatorWho';
 import type { NavigatorMemo } from '@/types';
 import {
   activeCountdowns, activeWishes, activityDay, attrName, completionDays, gainsText, recentSummaries, summaryFacts, wishProgress,
@@ -181,7 +182,7 @@ export interface MemoSearchRow { text: string; cues?: string[]; status: 'active'
  * 翻记忆的纯逻辑：正文或线索词里有这几个词的；淡出的（自然遗忘）照样翻，被新说法替代的标「后来变了」；
  * 让它忘掉的（作废了又没有替代）和「别再提」的不翻。在用的在前，再按重要度、新旧。
  */
-export function memorySearchLines(memos: readonly MemoSearchRow[], terms: string[], todayKey: string, max = SEARCH_MAX_HITS): string[] {
+export function memorySearchLines(memos: readonly MemoSearchRow[], terms: string[], todayKey: string, max = SEARCH_MAX_HITS, selfName = ''): string[] {
   const seen = new Set<string>();
   const hits = memos
     .filter((m) => !m.muted && !(m.status === 'archived' && m.invalidAt && !m.supersededBy))
@@ -196,7 +197,7 @@ export function memorySearchLines(memos: readonly MemoSearchRow[], terms: string
     seen.add(key);
     const day = dayLabelCN(toLocalDateKey(new Date(m.createdAt)), todayKey);
     const state = m.status === 'active' ? '' : m.supersededBy ? '；后来有了新说法，这是旧的' : '；已经淡出，平时想不起来';
-    out.push(`- （${day} 记${state}）${m.text}`);
+    out.push(`- （${day} 记${state}）${aboutUser(m.text, selfName)}`);
     if (out.length >= max) break;
   }
   return out;
@@ -314,7 +315,7 @@ async function qMemories(keyword: string, presetId: string, todayKey: string): P
   if (!terms.length) return '';
   let memos: NavigatorMemo[] = [];
   try { memos = (await db.navigatorMemos.toArray()).filter((m) => !isMetaMemo(m) && !isPromise(m) && memoVisibleTo(m, presetId)); } catch { memos = []; }
-  const lines = memorySearchLines(memos, terms, todayKey);
+  const lines = memorySearchLines(memos, terms, todayKey, SEARCH_MAX_HITS, resolveNavigatorPreset(presetId, []).name);
   if (!lines.length) return `【翻了记下的关于他的事，没有和「${keyword}」有关的】`;
   return `【翻了记下的关于他的事，和「${keyword}」有关的】\n${cut(lines.join('\n'))}`;
 }

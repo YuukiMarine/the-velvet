@@ -52,6 +52,7 @@ import {
 } from '@/utils/navigatorTrial';
 import { attrsOf, isGuarding, todoTarget, trialDayTotals } from '@/utils/trial';
 import { fineIfStarted, useTrialStore } from '@/utils/trialRun';
+import { WHO_BRIEF, WHO_RULES, type WhoCard } from '@/utils/navigatorWho';
 import type { AttributeId } from '@/types';
 
 export interface NavigatorTurnResult {
@@ -215,6 +216,8 @@ export const _triageProtocolForTest = (web: boolean, trial = false, ledgerEdit =
 
 // ── 阶段2 · 表演规范（人格侧；输出纯文本，无任何格式负担） ──
 const PERFORM_RULES = `
+${WHO_RULES}
+
 ## 说话方式
 - 直接输出你要对用户说的话（纯文本）。用空行分段，一段就是一个气泡；别用 markdown 标题 / 列表 / 代码块。
 - 【背景资料】是你知道的情况，不是要汇报的清单：只在对方问起、或和他此刻说的事直接相关时才用。
@@ -239,8 +242,8 @@ const PERFORM_RULES = `
   只有用户明确问「我现在几级 / 多少点」时才直接报数字。
 
 ## 事实边界（与数值纪律同级）
-- 用户的经历、身份、职业、人际关系，只有四个来源：【用户画像】、【关于用户的记忆】、
-  本次对话里他亲口说的、数据区列出的记录。**四处都没有的事，一个字都不要替他编**——
+- 用户的经历、身份、职业、人际关系，只有这几个来源：【他是谁】/【用户画像】、【关于用户的记忆】、
+  人格设定里明写的你们的关系、对话里他亲口说的、数据区列出的记录。**哪儿都没有的事，一个字都不要替他编**——
   不存在的实习、上学、出差、项目、人名，说出口就是在冒充了解他。
 - 记不清或没依据时就照实说「这个我不记得你提过」，或者直接开口问。
   对老朋友，问一句永远比编一段更体面。
@@ -276,7 +279,7 @@ export function buildDynamicContext(snap: NavigatorSnapshot, swallowed: string[]
   const now = new Date();
   const weekday = ['日', '一', '二', '三', '四', '五', '六'][now.getDay()];
   const lines = [
-    `【背景资料 · 今日状态 ${snap.dateKey}】（你知道的情况，不是要汇报的话题）`,
+    `【背景资料 · 他今天的状态 ${snap.dateKey}】（你知道的情况，不是要汇报的话题；待办、记录、塔罗都是他的）`,
     `用户：${snap.userName}；现在是 ${snap.dateKey}（周${weekday}）${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}（历史消息前的 [时:分]、[昨天 时:分]、[M月D日 时:分] 是那句话说出口的时刻；问到现在的日期、星期、时间一律以本行为准）`,
     attrs ? `【属性面板】${attrs}` : '',
     `今日任务 ${snap.todosDone}/${snap.todosTotal}；今日已记 ${snap.activityCountToday} 条活动`,
@@ -383,6 +386,8 @@ export interface TurnExtras {
   trailing?: string[];
   /** 当前人格 id（查询「最近聊过什么」要按人格取） */
   presetId?: string;
+  /** 他是谁（V2.8.6 第 46 批）：回合里现跑「先想一遍」时带上（预跑的那份 store 已经带了） */
+  who?: WhoCard;
   /** 人格的认真模式那一句（第 25 批 · 沉下来）：对方很沉时用 */
   serious?: string;
   /** 相处方式行（督促型 / 陪伴型）：决定敢不敢主动提没做的事 */
@@ -857,7 +862,7 @@ export async function runNavigatorTurn(
   // 就重复生成卡片」的直接原因）。cardsDigest 本身截到最近 10 张，不会撑大上下文。
   // 「读」（第 36 批）：和分诊并行——预跑的拿来用，没有就现跑；最多等 8s，等不到就不带、照旧回合
   const readFacts = turnExtras.readFacts ?? await buildLocalFacts(history, userText, Date.now(), null);
-  const readP: Promise<ReadResult | null> = (turnExtras.preread ?? startRead(settings, personaPrompt, history, userText, readFacts, signal)).catch(() => null);
+  const readP: Promise<ReadResult | null> = (turnExtras.preread ?? startRead(settings, personaPrompt, history, userText, readFacts, signal, turnExtras.who)).catch(() => null);
   let tri: TriageResult | null = null;
   if (turnExtras.pretriage) {
     // 收口窗口里预跑的那份（第 24 批 · D2）：拿到就用；失败 / 被取消就现跑一次
@@ -939,8 +944,9 @@ export async function runNavigatorTurn(
         buildTopicPermission(stance, energy),
         turnExtras.coachLine ?? '',
       ]).filter(Boolean).join('\n');
-  // 拼装（第 24 批；第 38 批历史改成连续的）：［人格 + 规范 + 天级块（常驻记忆清单在最前）］［这条线上还在窗口里的原话，可能跨好几天］
-  // ［前情提要 + 今日状态 + 素材 + 本轮卡片 + 姿态 + 回溯 + 人设锚］［最新一句］
+  // 拼装（第 24 批；第 38 批历史改成连续的；第 46 批天级块分成「他的事 / 你自己的事」）：
+  // ［人格 + 规范 + 天级块］［这条线上还在窗口里的原话，可能跨好几天］
+  // ［前情提要 + 今日状态 + 素材 + 本轮卡片 + 姿态 + 回溯 + 他是谁 + 人设锚］［最新一句］
   // 天级块一天不变、历史只在尾部追加，一起吃前缀缓存；会变的全在尾部那条 system 里
   const messages: AIMessage[] = [
     { role: 'system', content: [personaOrNeutral(personaPrompt), PERFORM_RULES, turnExtras.dayLevel ?? ''].filter(Boolean).join('\n') },
@@ -1191,7 +1197,7 @@ export async function generateAIGreeting(
      * 总时长由调用方 signal（30s 总闸）兜底。等待期间打字指示本来就在动，不亏。
      */
     const messages: AIMessage[] = [
-      { role: 'system', content: `${personaOrNeutral(personaPrompt)}\n今天第一次见面，说一句自然的问候。像正常人刚见面：简短、贴合时段和对方状态，**不要刻意罗列数据**，不要问候语大礼包。只根据给定素材说话，对方没提过的经历不要脑补。若给了上次聊天的摘要或记忆，可自然接一句上次的话茬——按标注的日子说（几天前的事别说成昨天），别复读原文。可用空行分成最多 2 段。只输出问候本身。` },
+      { role: 'system', content: `${personaOrNeutral(personaPrompt)}\n${WHO_BRIEF}\n今天第一次见面，说一句自然的问候。像正常人刚见面：简短、贴合时段和对方状态，**不要刻意罗列数据**，不要问候语大礼包。只根据给定素材说话，对方没提过的经历不要脑补。若给了上次聊天的摘要或记忆，可自然接一句上次的话茬——按标注的日子说（几天前的事别说成昨天），别复读原文。可用空行分成最多 2 段。只输出问候本身。` },
       {
         role: 'user',
         content: [

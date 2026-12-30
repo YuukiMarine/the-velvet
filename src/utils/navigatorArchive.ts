@@ -45,22 +45,29 @@ export interface ArchiveItem {
   userChars: number;
 }
 
-/** 一条消息在归档器眼里的一行（和以前 rowsToLines 一样的写法） */
-export function archiveLineOf(r: Pick<NavigatorMessageRow, 'role' | 'text' | 'cardStatus' | 'receipt' | 'heavy'>): string {
+/** 一行开头写谁说的：归档器用「用户 / 助手的名字」，写日记时是「他 / 我」 */
+export interface Speakers { user: string; self: string }
+export const NEUTRAL_SPEAKERS: Speakers = { user: '用户', self: 'AI' };
+/** 归档器眼里的两个人（V2.8.6 第 46 批）：助手写它自己的名字，不再写成「AI」——它说自己月考没考好，摘要里就是它的事 */
+export const speakersFor = (selfName: string): Speakers => ({ user: '用户', self: selfName.trim() || 'AI' });
+
+/** 一条消息在归档器眼里的一行 */
+export function archiveLineOf(r: Pick<NavigatorMessageRow, 'role' | 'text' | 'cardStatus' | 'receipt' | 'heavy'>, who: Speakers = NEUTRAL_SPEAKERS): string {
   if (r.role === 'card') {
     const status = r.cardStatus === 'done' ? '已确认' : r.cardStatus === 'cancelled' ? '已取消' : '未确认';
     return `[卡片·${status}] ${r.receipt ?? r.text ?? ''}`.trim();
   }
   if (r.role === 'summary') return `[早前摘要] ${r.text ?? ''}`;
-  return `${r.heavy ? '[沉] ' : ''}${r.role === 'user' ? '用户' : 'AI'}：${r.text ?? ''}`;
+  return `${r.heavy ? '[沉] ' : ''}${r.role === 'user' ? who.user : who.self}：${r.text ?? ''}`;
 }
 
 /** 进度之后（不含 from）、until 之前（不含）的消息 → 归档的行；太短的行（空消息）不要 */
-export function archiveItemsOf(rows: readonly NavigatorMessageRow[], from: number, until?: number): ArchiveItem[] {
+export function archiveItemsOf(rows: readonly NavigatorMessageRow[], from: number, until?: number, who: Speakers = NEUTRAL_SPEAKERS): ArchiveItem[] {
   return [...rows]
     .filter((r) => r.createdAt > from && (until === undefined || r.createdAt < until))
     .sort((a, b) => a.createdAt - b.createdAt)
-    .map((r) => ({ line: archiveLineOf(r), at: r.createdAt, role: r.role, userChars: r.role === 'user' ? (r.text ?? '').length : 0 }))
+    .filter((r) => r.role === 'card' || !!r.text?.trim())
+    .map((r) => ({ line: archiveLineOf(r, who), at: r.createdAt, role: r.role, userChars: r.role === 'user' ? (r.text ?? '').length : 0 }))
     .filter((x) => x.line.length > 3);
 }
 

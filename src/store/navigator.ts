@@ -48,7 +48,7 @@ import { diaryBlock, writeDiaries } from '@/utils/navigatorDiary';
 import { evolveBlock, maybeEvolve } from '@/utils/navigatorEvolve';
 import {
   AFTERTHOUGHT_MAX_MS, AFTERTHOUGHT_MIN_MS, appendSessionRead, buildLocalFacts, noteRead, readConfig,
-  renderAfterthought, startRead, type LocalTurnFacts, type ReadResult,
+  renderAfterthought, startRead, type AfterthoughtBasis, type LocalTurnFacts, type ReadResult,
 } from '@/utils/navigatorRead';
 import { paceAfterTurn, paceKnobs, paceNoteAfterthought, raisedTopic, type PaceChannelId } from '@/utils/navigatorPace';
 import { trialFocusing } from '@/utils/navigatorTrial';
@@ -67,10 +67,11 @@ import { parseLedgerShot } from '@/utils/ledgerAI';
 import { MILESTONES } from '@/utils/navigatorBond';
 import { dayLabelCN, relativeDayCN } from '@/utils/navigatorClock';
 import {
-  archiveBeforeFold, bitsBlock, buildWarmthLine, finalizeStaleSessions, followUpLine, getProfile, lazySweepMemos, loadTurnMemory, noteBitsUsed, noteFollowUpOffered,
+  archiveBeforeFold, bitsBlock, buildWarmthLine, finalizeStaleSessions, followUpLine, getProfile, lazySweepMemos, loadTurnMemory, loadWho, noteBitsUsed, noteFollowUpOffered,
   summarizeThreadFold,
 } from '@/utils/navigatorMemory';
 import { ROSTER_BY_CONTEXT, ROSTER_GREET } from '@/utils/navigatorRecall';
+import { profileLine, splitDayLevel, whoHead, whoTail } from '@/utils/navigatorWho';
 import {
   capToBudget, chunkLines, CONTEXT_BUDGET, contextSizeOf, FOLD_KEEP_RATIO, foldLines, HARD_CAP_RATIO, itemTokens, localFoldSummary, planFold,
   readThread, threadSummaryBlock, writeThread, type ThreadLineItem,
@@ -727,8 +728,10 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       if (get().sessionId !== sid || get().activePreset().id !== pid) return;
       const st = readThread(pid);
       let summary: string | null = st.summary;
-      for (const chunk of chunkLines(foldLines(folded), FOLD_CHUNK_TOKENS)) {
-        summary = await summarizeThreadFold(summary, chunk);
+      // 它说的话记在它自己名下（第 46 批）：提要里两个人的事分开写
+      const selfName = get().activePreset().name;
+      for (const chunk of chunkLines(foldLines(folded, selfName), FOLD_CHUNK_TOKENS)) {
+        summary = await summarizeThreadFold(summary, chunk, selfName);
         if (summary === null) break;
       }
       if (get().sessionId !== sid || get().activePreset().id !== pid) return; // 期间换了人格 / 过了零点：这次作废，下回再折
@@ -769,7 +772,9 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       const presetNow = get().activePreset();
       const sidNow = get().sessionId;
       const factsP = buildLocalFacts(history, batch, Date.now(), sidNow, paceKnobs(useAppStore.getState().settings).askLimit);
-      const read = factsP.then((facts) => startRead(useAppStore.getState().settings, personaWithExamples(presetNow), history, batch, facts, abort.signal));
+      // 他是谁也交给它（第 46 批）：不知道的话，它会拿自己的人设去猜
+      const whoP = loadWho(presetNow);
+      const read = Promise.all([factsP, whoP]).then(([facts, who]) => startRead(useAppStore.getState().settings, personaWithExamples(presetNow), history, batch, facts, abort.signal, who));
       read.catch(() => { /* 回合里现跑 */ });
       const entry = { key, promise, abort, read, facts: { gapMinutes: null, askStreak: 0, shortAck: false, openings: [], lastRead: null, mood: null } as LocalTurnFacts };
       void factsP.then((facts) => { entry.facts = facts; });
@@ -915,7 +920,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
   };
 
   /** 补一句（第 36 批）：回完过 20–45 秒，还是空闲、他没在打字、最后一条还是自己的 → 把心里那句用人格的口吻补发出来 */
-  const scheduleAfterthought = (gen: number, preset: NavigatorPreset, anchor: string, unsaid: string) => {
+  const scheduleAfterthought = (gen: number, preset: NavigatorPreset, anchor: string, unsaid: string, basis: AfterthoughtBasis) => {
     cancelAfterthought();
     const delay = AFTERTHOUGHT_MIN_MS + Math.random() * (AFTERTHOUGHT_MAX_MS - AFTERTHOUGHT_MIN_MS);
     afterthoughtTimer = setTimeout(() => {
@@ -925,7 +930,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         if (!stillFree()) return;
         const cfg = readConfig(useAppStore.getState().settings);
         if (!cfg) return;
-        const text = await renderAfterthought(cfg, personaWithExamples(preset), anchorLine(anchor), unsaid);
+        const text = await renderAfterthought(cfg, personaWithExamples(preset), anchorLine(anchor), unsaid, basis);
         if (!text || !stillFree()) return;
         get().pushCat(text);
         noteTopicsMentioned(text);
@@ -1065,13 +1070,14 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       const turnNo = assocTick(presetNow.id);
       void turnNo;
       const recordsLevel = recordsLevelOf(settingsNow);
-      const [memory, profile, together, pctx, diaries, dayRecall, anchor, sinceKey, serious, bits, tarot, evolve] = await Promise.all([
-        loadTurnMemory(batch, activeId, prevUser, ROSTER_BY_CONTEXT[contextSizeOf(settingsNow)]), // 记忆（第 38 批重做：常驻清单 + 实词命中的沾边 + 话头；纯本地，失败返回空不阻断）
+      const [memory, profile, who, together, pctx, diaries, dayRecall, anchor, sinceKey, serious, bits, tarot, evolve] = await Promise.all([
+        loadTurnMemory(batch, activeId, prevUser, ROSTER_BY_CONTEXT[contextSizeOf(settingsNow)], presetNow.name), // 记忆（第 38 批重做：常驻清单 + 实词命中的沾边 + 话头；纯本地，失败返回空不阻断）
         getProfile(activeId),
+        loadWho(presetNow), // 他是谁（第 46 批）：先想一遍、天级块开头、回合末尾、补一句都用这一份
         togetherFacts(presetNow.id),
         promiseContext(Date.now(), presetNow.id),
         diaryBlock(presetNow.id, todayKey), // 你的日记（第 36 批 c：替掉「最近几次聊天的摘要」；近 3 天全文、4–14 天缩略；没日记的日子退回摘要行）
-        buildDayRecall(batch, presetNow.id, todayKey), // 他说起「昨天 / 上周三」→ 那几天的摘要和记忆
+        buildDayRecall(batch, presetNow.id, todayKey, presetNow.name), // 他说起「昨天 / 上周三」→ 那几天的摘要和记忆
         // 人设锚：自定义人格第一次用到要 AI 写一句（≤ 4s，超了这轮先用兜底）
         Promise.race([ensurePersonaAnchor(presetNow, settingsNow), sleep(4000).then(() => anchorOf(presetNow))]),
         happeningsSince(presetNow.id, todayKey), // 近况流：上次聊完是哪天
@@ -1095,13 +1101,17 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       const happenings = recordsLevel === 'off' ? [] : unmentionedHappenings(buildHappenings(sinceKey, coach, todayKey))
         .filter((h) => !(toldBudget && h.key.startsWith('spend:'))).slice(0, 5);
       const recordHits = recordsLevel === 'off' ? [] : searchRecords(batch, 4);
-      // 常驻记忆清单放最前：它只在记忆变了才变，比后面按天变的几块更稳，前缀缓存能多吃一段
-      const dayLevel = [memory.rosterBlock, briefingBlock(presetNow, settingsNow, todayKey), freshIntroLine(presetNow, settingsNow, todayKey), tarot, evolve, diaries].filter(Boolean).join('\n');
+      // 天级块分成「他的事」和「你自己的事」两段（第 46 批）：以前几块接着往下贴，模型会把用户的记忆当成自己的设定。
+      // 常驻记忆清单放在前面：它只在记忆变了才变，比后面按天变的几块更稳，前缀缓存能多吃一段
+      const dayLevel = splitDayLevel(
+        [whoHead(who), memory.rosterBlock, briefingBlock(presetNow, settingsNow, todayKey), freshIntroLine(presetNow, settingsNow, todayKey), tarot],
+        [evolve, diaries],
+      );
       const coachLine = coach === 'push'
         ? '【相处方式】督促型：ta 没做的事（断了的习惯、快到的截止、没动的任务）可以提，一天最多一次，说事实不说教、不翻旧账。'
         : '【相处方式】陪伴型：只提好事和快到的事；没做的、断了的不主动提，ta 说起再接。';
       const extra = [
-        profile ? `【用户画像（长期）】${profile}` : '',
+        profileLine(profile),
         // 和这句话沾边的记忆：放到回合里「读」完之后再定（turnExtras.memoryMatch；读给了检索词会再对一遍）
         recordsBlock(recordHits),
         bits.block,
@@ -1125,9 +1135,9 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       const slot: 'ask' | 'followUp' | 'assoc' | 'oldStory' | 'happenings' | null = focusing || Math.random() >= pace.slot ? null
         : ask ? 'ask' : followUp ? 'followUp' : assoc?.line ? 'assoc' : oldStory ? 'oldStory' : happenings.length ? 'happenings' : null;
       const slotLine = slot === 'ask' && ask ? buildAskLine(ask, todayKey)
-        : slot === 'followUp' && followUp ? followUpLine(followUp)
+        : slot === 'followUp' && followUp ? followUpLine(followUp, presetNow.name)
           : slot === 'assoc' ? (assoc?.line ?? '')
-            : slot === 'oldStory' && oldStory ? buildOldStoryLine(oldStory)
+            : slot === 'oldStory' && oldStory ? buildOldStoryLine(oldStory, presetNow.name)
               : slot === 'happenings' ? happeningsBlock(happenings) : '';
       // 读的本地事实：预跑算好的拿来用，没有就现算
       const readFacts = pre?.facts ?? await buildLocalFacts(turnHistory(), batch, turnStartedAt, get().sessionId, pace.askLimit);
@@ -1179,6 +1189,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         },
         readFacts,
         presetId: presetNow.id,
+        who,
         serious,
         coachLine,
         memoRefs,
@@ -1187,6 +1198,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         leading: [threadLeadBlock()].filter(Boolean),
         trailing: [
           dayRecall.block,
+          whoTail(who), // 「他是谁」紧挨着「你是谁」（第 46 批）：最后再说一遍这是两个人
           anchorLine(anchor), // 人设锚一定在最后一行（第 24 批 · C1）
         ].filter(Boolean),
         memoryMatch: {
@@ -1303,7 +1315,9 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         }
         const chatty = !result.heavy && (result.stance === 'chat' || result.stance === 'report') && result.energy !== 'low';
         // 话没说完的那一轮不补一句（先等他决定要不要重说）；概率现取（他这一句要是刚说了「你话好多」，这一轮就已经算数）
-        if (!result.cut && !focusing && chatty && result.read.unsaid && Math.random() < paceKnobs(settingsNow).afterthought) scheduleAfterthought(gen, presetNow, anchor, result.read.unsaid);
+        if (!result.cut && !focusing && chatty && result.read.unsaid && Math.random() < paceKnobs(settingsNow).afterthought) {
+          scheduleAfterthought(gen, presetNow, anchor, result.read.unsaid, { who, said: batch, replied: result.segments.join(' ') });
+        }
       }
       if (result.heavy) {
         // 沉下来的那一轮（第 25 批）：这轮的消息标 heavy（归档器不从中出话头）、明天轻轻问一句；不嗅探约定、不提议愿望
@@ -1686,7 +1700,8 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
             Promise.race([ownDayP, sleep(2500).then(() => null)]),
           ]);
           // 记忆（第 38 批）：问候带小一点的常驻清单；话头只在没有别的要说的事（约定 / 加油 / 久别 / 推送 / 昨天沉下来）时给一条
-          const memory = await loadTurnMemory('', preset.id, [], ROSTER_GREET);
+          const memory = await loadTurnMemory('', preset.id, [], ROSTER_GREET, preset.name);
+          const who = await loadWho(preset);
           greetFollow = !ask && !cheer && !careLine && !away && !opener ? memory.followUp : null;
           const profile = await getProfile(preset.id);
           const briefing = briefingBlock(preset, app.settings, snap.dateKey);
@@ -1699,7 +1714,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
             opener ? openerInstruction(opener.kind, preset.name, { topic: openerPromise?.promiseTopic, label: openerMilestone?.label }) : '',
             // 沉下来的第二天：轻轻问一句（压过别的闲话）
             careLine ?? '',
-            profile ? `【用户画像（长期）】${profile}` : '',
+            profileLine(profile),
             // 用户简报（第 25 批）：记录里的 ta；这个人格第一次见面时另加一句「别炫耀」
             briefing,
             freshIntroLine(preset, app.settings, snap.dateKey),
@@ -1712,7 +1727,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
             ask ? buildAskLine(ask, snap.dateKey) : '',
             cheer ? buildCheerLine(cheer) : '',
             memory.rosterBlock,
-            greetFollow ? followUpLine(greetFollow) : '',
+            greetFollow ? followUpLine(greetFollow, preset.name) : '',
             buildWarmthLine(),
             away ? '' : buildOwnDayLine(preset.id),
             // 今天的心思（第 36 批 c）：久别归来 / 昨天沉下来另有专门的那一句，这两种情况不再叠一层
@@ -1735,6 +1750,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
                 + '这一轮**只说想念**：让他知道你惦记着、位置一直留着。\n'
                 + '禁止追问他去哪了/为什么不来，禁止催他补记录，禁止先报今天的任务与塔罗。'
               : '',
+            whoTail(who),
             anchorLine(greetAnchor), // 锚一定在最后一行（与聊天回合同口径）
           ].filter(Boolean);
           // 总闸计时只覆盖 AI 调用本身（此前从素材准备就开始计时，预算被前置步骤吃掉）

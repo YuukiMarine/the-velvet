@@ -19,6 +19,7 @@ import type { NavigatorMemo } from '@/types';
 import { CJK, contentTokens, queryChars, soloChars, STOP_CHAR } from '@/utils/textTokens';
 import { estTokens, type ContextSize } from '@/utils/navigatorThread';
 import { keyOfDate, shortMD } from '@/utils/navigatorClock';
+import { aboutUser, isAskOnly, memoFact } from '@/utils/navigatorWho';
 
 /** 去空白与标点后的小写文本（查重用） */
 export const normalizeMemoText = (t: string): string => t.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '').replace(/^用户/, '');
@@ -235,6 +236,7 @@ export function pickRoster(memos: NavigatorMemo[], budgetTokens: number = ROSTER
   let used = 0;
   for (const m of ranked) {
     if (out.length >= max) break;
+    if (isAskOnly(m) && !m.pinned) continue; // 只留了一句话头的：不是关于他的事实，说到同一件事时再带出来
     const key = normalizeMemoText(m.text);
     if (!key || seen.has(key)) continue;
     const cost = memoCost(m);
@@ -246,14 +248,14 @@ export function pickRoster(memos: NavigatorMemo[], budgetTokens: number = ROSTER
   return out;
 }
 
-/** 一行记忆：（哪天记的）正文（提起时的情绪）+ 调用方给的附注（约定的口径） */
-export function memoLine(m: NavigatorMemo, note = ''): string {
+/** 一行记忆：（哪天记的）正文（提起时的情绪）+ 调用方给的附注（约定的口径）。正文写明是谁的（navigatorWho）；self = 当前助手的名字 */
+export function memoLine(m: NavigatorMemo, note = '', self = ''): string {
   const day = shortMD(keyOfDate(new Date(m.createdAt)));
-  return `- （${day} 记${m.pinned ? '·置顶' : ''}）${m.text}${m.colorHint ? `（${m.colorHint}）` : ''}${note}`;
+  return `- （${day} 记${m.pinned ? '·置顶' : ''}）${memoFact(m, self)}${m.colorHint ? `（${m.colorHint}）` : ''}${note}`;
 }
 
-export const ROSTER_HEAD = '【关于用户的记忆（你一直记得的事。是背景，不是话题：他说到相关的再自然用上；不要主动罗列，不要每次都提，更不要一口气提好几条）】';
-export const MATCH_HEAD = '【和这句话沾边的记忆（上面清单里的 / 更早记下的；像老朋友那样顺口带出，用不上就不用）】';
+export const ROSTER_HEAD = '【关于用户的记忆（你一直记得的、他的事，不是你的事。是背景，不是话题：他说到相关的再自然用上；不要主动罗列，不要每次都提，更不要一口气提好几条）】';
+export const MATCH_HEAD = '【和这句话沾边的记忆（也是他的事；上面清单里的 / 更早记下的，像老朋友那样顺口带出，用不上就不用）】';
 
 // ── 回复用没用到 ──
 
@@ -300,9 +302,10 @@ export function pickFollowUp(memos: NavigatorMemo[], now: number = Date.now()): 
   return ok[0];
 }
 
-export function followUpLine(m: NavigatorMemo): string {
+export function followUpLine(m: NavigatorMemo, self = ''): string {
   const day = shortMD(keyOfDate(new Date(m.createdAt)));
-  return `【可以顺口问一句（${day} 聊到「${m.text.slice(0, 40)}」时留下的话头；只问这一次，他正说着别的事就先不问）】${m.followUp}`;
+  const from = isAskOnly(m) ? `${day} 聊完` : `${day} 聊到「${aboutUser(m.text.slice(0, 40), self)}」时`;
+  return `【可以顺口问一句（${from}留下的话头，问的是他的事；只问这一次，他正说着别的事就先不问）】${m.followUp}`;
 }
 
 /**

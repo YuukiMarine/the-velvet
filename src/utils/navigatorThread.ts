@@ -161,8 +161,8 @@ export interface ThreadLineItem { role: 'cat' | 'user' | 'summary'; text: string
 
 const pad = (n: number): string => String(n).padStart(2, '0');
 
-/** 对话 → 带日子的行（换了一天就起一行日期，同一天里隔 30 分钟以上标一下几点） */
-export function foldLines(items: ThreadLineItem[]): string[] {
+/** 对话 → 带日子的行（换了一天就起一行日期，同一天里隔 30 分钟以上标一下几点）；selfName = 助手的名字，它说的话记在它名下 */
+export function foldLines(items: ThreadLineItem[], selfName = 'AI'): string[] {
   const out: string[] = [];
   let lastDay = '';
   let lastTs = 0;
@@ -174,7 +174,7 @@ export function foldLines(items: ThreadLineItem[]): string[] {
     if (day !== lastDay) { out.push(`—— ${d.getMonth() + 1}月${d.getDate()}日 ——`); lastDay = day; lastTs = 0; }
     const stamp = it.createdAt - lastTs > 30 * 60_000 ? `[${pad(d.getHours())}:${pad(d.getMinutes())}] ` : '';
     lastTs = it.createdAt;
-    out.push(it.role === 'summary' ? `[这之前的一段，当时留下的摘要] ${text}` : `${stamp}${it.role === 'user' ? '用户' : 'AI'}：${text}`);
+    out.push(it.role === 'summary' ? `[这之前的一段，当时留下的摘要] ${text}` : `${stamp}${it.role === 'user' ? '用户' : selfName.trim() || 'AI'}：${text}`);
   }
   return out;
 }
@@ -224,9 +224,9 @@ export function localFoldSummary(prev: string, items: ThreadLineItem[]): string 
   return joined.length > 600 ? `…${joined.slice(joined.length - 600)}` : joined;
 }
 
-/** 注入块：前情提要 */
+/** 注入块：前情提要。以前写的提要里管助手叫「AI」（存着的不改），这里说明那就是它自己 */
 export function threadSummaryBlock(summary: string): string {
   const t = summary.trim();
   if (!t) return '';
-  return `【更早聊过的（前情提要：这些话已经不在上面的对话里了；知道就行，接着聊，别复述）】\n${t}`;
+  return `【更早聊过的（前情提要：这些话已经不在上面的对话里了；知道就行，接着聊，别复述。里面的「用户」「他」是对方，「你」「AI」是你自己）】\n${t}`;
 }

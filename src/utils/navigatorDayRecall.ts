@@ -10,6 +10,7 @@ import { db } from '@/db';
 import { BUILTIN_NAVIGATOR_PRESETS } from '@/constants/navigatorPresets';
 import { dayLabelCN, daysBetween, dateOfKey, keyOfDate, relativeDayCN, shiftKey } from '@/utils/navigatorClock';
 import { isMetaMemo, memoVisibleTo } from '@/utils/navigatorMemoryScope';
+import { memoFact } from '@/utils/navigatorWho';
 
 export interface DayRange {
   from: string;
@@ -150,7 +151,7 @@ const rangeLabel = (r: DayRange, todayKey: string): string =>
  * 取那几天当前人格的聊天摘要（最多 5 场）和那几天记下的记忆（最多 5 条），拼成注入块。
  * 老会话没 presetId 的按黑猫算（与 finalizeStaleSessions 同口径）。
  */
-export async function loadDayRecall(ranges: DayRange[], presetId: string, todayKey: string): Promise<DayRecall> {
+export async function loadDayRecall(ranges: DayRange[], presetId: string, todayKey: string, selfName = ''): Promise<DayRecall> {
   if (!ranges.length) return { block: '', asked: false, found: false };
   const cat = BUILTIN_NAVIGATOR_PRESETS[0].id;
   const lines: string[] = [];
@@ -178,7 +179,7 @@ export async function loadDayRecall(ranges: DayRange[], presetId: string, todayK
         const day = r.from === r.to ? '那天' : dayLabelCN(s.dateKey, todayKey);
         lines.push(`- ${day}的聊天：${s.compactedSummary ?? '聊过，但还没整理成摘要（只知道聊过）'}`);
       }
-      for (const m of memoHits) lines.push(`- ${r.from === r.to ? '那天' : dayLabelCN(keyOfDate(new Date(m.createdAt)), todayKey)}记下的：${m.text}`);
+      for (const m of memoHits) lines.push(`- ${r.from === r.to ? '那天' : dayLabelCN(keyOfDate(new Date(m.createdAt)), todayKey)}记下的：${memoFact(m, selfName)}`);
     }
   } catch {
     return { block: '', asked: true, found: false };
@@ -187,8 +188,8 @@ export async function loadDayRecall(ranges: DayRange[], presetId: string, todayK
 }
 
 /** 一步到位：解析 + 取数 */
-export async function buildDayRecall(text: string, presetId: string, todayKey: string): Promise<DayRecall> {
-  return loadDayRecall(parseDateMentions(text, todayKey), presetId, todayKey);
+export async function buildDayRecall(text: string, presetId: string, todayKey: string, selfName = ''): Promise<DayRecall> {
+  return loadDayRecall(parseDateMentions(text, todayKey), presetId, todayKey, selfName);
 }
 
 /**

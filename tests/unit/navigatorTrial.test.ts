@@ -228,10 +228,10 @@ describe('给模型看的状态行', () => {
     const lines = trialContextLines({ run: newRestRun('r', 5, 'knowledge', T0), now: T0 + 2 * MIN, today: { minutes: 68, sessions: 3, passed: 2 } });
     expect(lines).toEqual([
       '【逆境试炼】他刚走完一场，正在休息（还剩约 3 分钟）',
-      '今天在逆境试炼（番茄钟）里专注了 1 小时 8 分，通过 2 场、1 场提前收工',
+      '他今天在逆境试炼（番茄钟）里专注了 1 小时 8 分，通过 2 场、1 场提前收工',
     ]);
     expect(trialContextLines({ run: null, now: T0, today: { minutes: 25, sessions: 1, passed: 1 } }))
-      .toEqual(['今天在逆境试炼（番茄钟）里专注了 25 分钟，通过 1 场']);
+      .toEqual(['他今天在逆境试炼（番茄钟）里专注了 25 分钟，通过 1 场']);
   });
 
   it('今天没碰过试炼、也没有在走的：一行都不加', () => {

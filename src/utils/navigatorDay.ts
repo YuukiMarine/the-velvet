@@ -269,7 +269,7 @@ const SIGNATURE_TASK = (f: OwnDayFacts, traits: PersonaTraits | null, seeds: str
   '现在请你写「你今天的签名」——像社交软件个性签名那样的一句话：是你自己此刻的态度或心情，不是对用户说的话。',
   `素材：今天 ${f.dayLabel}，${f.season}${f.mark ? `，${f.mark}` : ''}；月相：${f.moon.name}；${f.weather ? `天气：${f.weather.text} ${f.weather.temp}°C；` : ''}现在是${f.timeOfDay}。`,
   traits ? `你的喜好：喜欢${traits.likes.join('、') || '（无）'}；讨厌${traits.dislikes.join('、') || '（无）'}。` : '',
-  seeds.length ? `最近你们聊过（只取一点感触，别点名他、别复述事情）：\n${seeds.map((x) => `- ${x}`).join('\n')}` : '',
+  seeds.length ? `最近你们聊过（里面的「用户」「他」是对方，「AI」和你的名字是你；只取一点感触，别把他的处境写成你的，别点名他、别复述事情）：\n${seeds.map((x) => `- ${x}`).join('\n')}` : '',
   '要求：一句话，不超过 24 个字；用你自己的口吻和自称；可以有态度、有情绪、有一点你的个性；'
     + '不提用户、不提 App、不说教、不写「签名：」、不用表情符号、不加引号。只输出这一句。',
 ].filter(Boolean).join('\n');

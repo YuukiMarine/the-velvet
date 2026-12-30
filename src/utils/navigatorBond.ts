@@ -11,8 +11,9 @@
  * 换人格就是重新认识（各算各的）。记账放 localStorage：节流状态，不上云、不进备份。
  */
 import { db } from '@/db';
-import { isMetaMemo } from '@/utils/navigatorMemoryScope';
+import { isMetaMemo, memoVisibleTo } from '@/utils/navigatorMemoryScope';
 import { daysBetween, dayLabelCN, keyOfDate, shiftKey, shortMD } from '@/utils/navigatorClock';
+import { aboutUser, isAskOnly } from '@/utils/navigatorWho';
 import type { NavigatorMemo, NavigatorSessionRow } from '@/types';
 
 export type BondStage = 'new' | 'familiar' | 'old';
@@ -170,7 +171,7 @@ const weekOf = (key: string): string => {
 
 /**
  * 这周可以顺口提的一件旧事（熟悉以上才有）：30 天以前、重要度 ≥3、没挂着话头 / 约定的记忆，
- * 挑最久没被想起来的那条。一周一条；提过就到下周再说。
+ * 挑最久没被想起来的那条。一周一条；提过就到下周再说。点过「别再提」的、开着记忆隔离时归别的人格的，都不拿（第 46 批补上）。
  */
 export async function pickOldStory(f: TogetherFacts, now: Date = new Date()): Promise<NavigatorMemo | null> {
   if (f.stage === 'new') return null;
@@ -181,11 +182,11 @@ export async function pickOldStory(f: TogetherFacts, now: Date = new Date()): Pr
     if (ledger.oldStory?.week === week) {
       if (ledger.oldStory.used) return null;
       const memo = await db.navigatorMemos.get(ledger.oldStory.memoId);
-      if (memo && memo.status === 'active') return memo;
+      if (memo && memo.status === 'active' && !memo.muted && memoVisibleTo(memo, f.presetId)) return memo;
     }
     const cutoff = now.getTime() - 30 * 86400_000;
     const memos = (await db.navigatorMemos.where('status').equals('active').toArray())
-      .filter((m) => !isMetaMemo(m) && m.source !== 'image' && m.importance >= 3 && !m.followUp && !m.dueDate
+      .filter((m) => !isMetaMemo(m) && !isAskOnly(m) && !m.muted && memoVisibleTo(m, f.presetId) && m.source !== 'image' && m.importance >= 3 && !m.followUp && !m.dueDate
         && new Date(m.createdAt).getTime() < cutoff)
       .sort((a, b) => new Date(a.lastRecalledAt ?? a.createdAt).getTime() - new Date(b.lastRecalledAt ?? b.createdAt).getTime()
         || b.importance - a.importance);
@@ -198,8 +199,8 @@ export async function pickOldStory(f: TogetherFacts, now: Date = new Date()): Pr
   }
 }
 
-export function buildOldStoryLine(m: NavigatorMemo): string {
-  return `【可以顺口提的旧事】（${shortMD(keyOfDate(new Date(m.createdAt)))} 记）${m.text}——只在闲聊、话题接得上时提一句，像老朋友那样随口一说；接不上就别提，这周就这一次。`;
+export function buildOldStoryLine(m: NavigatorMemo, selfName = ''): string {
+  return `【可以顺口提的旧事】（${shortMD(keyOfDate(new Date(m.createdAt)))} 记）${aboutUser(m.text, selfName)}——这是他的事，只在闲聊、话题接得上时提一句，像老朋友那样随口一说；接不上就别提，这周就这一次。`;
 }
 
 const bigrams = (t: string): Set<string> => {

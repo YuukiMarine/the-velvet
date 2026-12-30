@@ -150,7 +150,7 @@ export function trialContextLines(i: { run: TrialRun | null; now: number; today:
   }
   if (i.today.sessions > 0) {
     const missed = i.today.sessions - i.today.passed;
-    out.push(`今天在逆境试炼（番茄钟）里专注了 ${fmtMinutes(i.today.minutes)}，通过 ${i.today.passed} 场${missed > 0 ? `、${missed} 场提前收工` : ''}`);
+    out.push(`他今天在逆境试炼（番茄钟）里专注了 ${fmtMinutes(i.today.minutes)}，通过 ${i.today.passed} 场${missed > 0 ? `、${missed} 场提前收工` : ''}`);
   }
   return out;
 }
