@@ -20,6 +20,8 @@ export interface MenuProfile { name: string; avatar?: string; lv: number; points
 export interface MenuFormProps {
   entries: MenuEntry[];
   selected: string;
+  /** 手指每按下一次加一：再按已经选中的那一行，高亮也重新展开一遍 */
+  beat: number;
   profile: MenuProfile;
   /** 按压手势挂在整列上：竖着划是滚动，原地按是选中，松手进入 */
   gesture: {

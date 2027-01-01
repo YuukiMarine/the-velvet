@@ -227,7 +227,7 @@ export const Menu = () => {
   const currentThemeLabel = pack?.name ?? THEMES.find((x) => x.value === user?.theme)?.label ?? copyText('默认');
   // P3R 菜单选项「游戏化选择」：selectedKey 驱动高亮（深蓝从左揭入 + 长度伸缩）；
   // pointerdown 即选中预览、松手延时进入（让滑入动效播完）。默认选中首项「统计」。
-  const [selectedKey, setSelectedKey] = useState<string>('statistics');
+  const [selectedKey, setSelectedKey] = useState<string>('statistics'), [beat, setBeat] = useState(0);
   const enterTimer = useRef<number | null>(null);
   const press = useRef({ active: false, key: '', moved: false, x: 0, y: 0 });
   // 按下去到跳转有 200ms：这会儿人点了底栏去别处，那一下就作废，不然又被拽回来
@@ -253,7 +253,7 @@ export const Menu = () => {
     if (!el) return null;
     const key = el.getAttribute('data-menu-key') || '';
     press.current = { active: true, key, moved: false, x: e.clientX, y: e.clientY };
-    setSelectedKey(key);
+    setSelectedKey(key); setBeat((n) => n + 1);
     return key;
   };
   const trackPress = (e: React.PointerEvent) => {
@@ -337,7 +337,7 @@ export const Menu = () => {
   const Form = channel === 'p3' ? MenuP3 : channel === 'p4' ? MenuP4 : channel === 'p5' ? MenuP5 : null;
   if (Form || classic) {
     const props: MenuFormProps = {
-      entries, selected: selectedKey, live: bold, under: !!settings.backgroundImage,
+      entries, selected: selectedKey, beat, live: bold, under: !!settings.backgroundImage,
       profile: {
         name: user?.name || copyText('客人'), avatar: user?.avatarDataUrl, lv: computeTotalLv(attributes), points: totalPoints, hard: hardInk, goal: status.pct,
         status: status.preset ? <><IconMark inline icon={status.preset.emoji} />{copyText(status.preset.label)}</> : null,
