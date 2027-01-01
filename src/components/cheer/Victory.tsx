@@ -66,7 +66,7 @@ const VictoryInner = ({ isOpen, onClose, won, heading, sub, streak = 0, rows = [
                 {skin === 'p3' && (
                   <svg aria-hidden className="ch-art" viewBox="0 0 390 844">
                     <rect {...FULL} fill="var(--ch3-floor)" />
-                    <g transform="rotate(-10 195 240)"><g className="ch3-slide"><path d="M-1500-900H1900V96H-1500Z" fill="var(--ch3-navy)" /><path d="M-1500 90H1900v7H-1500Z" fill="var(--ch3-line)" /><path d="M-1500 97H1900v132H-1500Z" fill="var(--ch3-band)" /><path d="M-1500 229H1900v330H-1500Z" fill="var(--ch3-deep)" /><path d="M120 229 420 559H-1500V229Z" fill="var(--ch3-lit)" opacity=".5" /></g></g>
+                    <g transform="rotate(-10 195 240)"><g className="ch3-slide ch-clip" data-tilt=""><path d="M-1500-900H1900V96H-1500Z" fill="var(--ch3-navy)" /><path d="M-1500 90H1900v7H-1500Z" fill="var(--ch3-line)" /><path d="M-1500 97H1900v132H-1500Z" fill="var(--ch3-band)" /><path d="M-1500 229H1900v330H-1500Z" fill="var(--ch3-deep)" /><path d="M120 229 420 559H-1500V229Z" fill="var(--ch3-lit)" opacity=".5" /></g></g>
                     <path d="M-100 700 500 420v900H-100Z" fill="var(--ch3-navy)" opacity=".34" />
                   </svg>
                 )}

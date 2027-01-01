@@ -4,7 +4,7 @@
  * - 吐泡按段（空行切，最多 4 段），段间按长短停 0.35～0.9 秒；以前一句一个气泡、每句停 1 秒，
  *   六句话模型 0.24 秒写完、界面 6.1 秒才放完，期间输入框锁着。
  * - 输入框不再锁：回复途中发话 = 打断（已经写出来的留成一段「已打断」，然后接着回新的话）；空着输入框时有「打断」。
- * - 连着的几段只在第一段上写「残响 · 21:00」。
+ * - 残响没有名字（12-31 作者）：不挂名牌，连着的几段只在第一段上写一行时刻。
  * - 壳子是标准的 SheetModal，一问一答用三作的对白框（components/talk），离开 / 归档用标准确认窗（第 38 批 ci）。
  * - 性能：倒计时拆成独立小组件，整窗不每秒重渲；到点按真实时钟收窗口。
  */
@@ -454,7 +454,7 @@ function Thread({ messages, replying, liveText, confidantById, notice, children 
       {replying && (
         <TalkBox
           key={messages.length} side="them" last live fresh label="残响正在说"
-          name={last?.role === 'assistant' ? undefined : copyText('残响')} time={last?.role === 'assistant' ? undefined : formatTime(new Date())}
+          time={last?.role === 'assistant' ? undefined : formatTime(new Date())}
         >
           {liveText.trim() || <TalkDots />}
         </TalkBox>
@@ -464,7 +464,7 @@ function Thread({ messages, replying, liveText, confidantById, notice, children 
   );
 }
 
-/** 一段话：连着的同一个人只在第一段上写名字和时间（隔 >5 分钟、或者 @ 了人，再写一次） */
+/** 一段话：连着的同一个人只在第一段上写时间（隔 >5 分钟、或者 @ 了人，再写一次） */
 const Line = memo(function Line({ message, prev, confidantById, last, fresh }: {
   message: CounselMessage; prev?: CounselMessage; confidantById: (id: string) => Confidant | undefined; last: boolean; fresh: boolean;
 }) {
@@ -476,7 +476,6 @@ const Line = memo(function Line({ message, prev, confidantById, last, fresh }: {
   return (
     <TalkBox
       side={mine ? 'me' : 'them'} fresh={fresh} last={last}
-      name={!mine && head ? copyText('残响') : undefined}
       time={head ? formatTime(message.timestamp) : undefined}
       tags={names.length > 0 ? names.map(n => <span key={n}>@{n}</span>) : undefined}
       foot={message.interrupted && !mine ? copyText('已打断') : undefined}

@@ -14,7 +14,7 @@ html.dark .ss4 {
 .ss4-room { filter: blur(calc(var(--u) * 3)); }
 .ss4-disc { transform-origin: 390px 646px; animation: ss4-disc .34s cubic-bezier(.16, .84, .24, 1) backwards; }
 @keyframes ss4-disc { from { transform: scale(.3); } }
-.ss4-rays { animation: ss4-fade .3s .3s backwards; }
+.ss4-rays { animation: ss4-fade .3s .3s backwards; clip-path: inset(-440px calc(var(--cx, -260px) - 40px)) view-box; /* 虚线画得很远，只留屏幕里的（见 cheer.css 的 .ch-art） */ }
 .ss4-five { transform-origin: 188px 408px; animation: ss4-five .3s .14s cubic-bezier(.2, .9, .3, 1) backwards; }
 @keyframes ss4-five { from { transform: scale(0) rotate(-60deg); } }
 .ss4-core { transform-origin: 188px 408px; animation: ss4-core .42s .4s cubic-bezier(.2, 1.3, .4, 1) backwards; }

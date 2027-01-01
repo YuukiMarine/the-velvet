@@ -3,6 +3,14 @@
 .ch-b { position: absolute; left: 50%; top: 50%; width: 390px; height: 844px; margin: -422px 0 0 -195px; transform: scale(var(--k, 1)); }
 .ch-b p { margin: 0; }
 .ch-art { position: absolute; left: 0; top: 0; width: 390px; height: 844px; overflow: visible; }
+/* 底图为了什么形状的屏都铺得满，画到了稿子外头一千多像素；分层以后，每一层都按画出去的全部大小占显存，手机装不下就整块整块地丢画面（结算闪就是这么来的）。
+   所以每张底图只留屏幕里的这一块：--cx / --cy 是屏幕边在稿子坐标里的位置（屏幕比稿子大就是负的）。自己会挪位置的，用 --px / --py 多留一圈。
+   底图里面单独会动的大块（.ch-clip），裁在它自己身上；认不得 view-box 的老浏览器照旧整块画 */
+.ch-b { --cx: calc((390px - 100vw / var(--k, 1)) / 2 - 2px); --cy: calc((844px - 100vh / var(--k, 1)) / 2 - 2px); }
+.ch-b .ch-art { clip-path: inset(calc(var(--cy) - var(--py, 0px)) calc(var(--cx) - var(--px, 0px))); }
+.ch-b .ch-clip { --px: 120px; --py: 120px; } .ch-b .ch-clip[data-tilt] { --px: 280px; --py: 280px; } /* 底图自己是斜的：裁的框也跟着斜了，多留一圈 */
+.ch-paint { position: absolute; left: var(--cx); top: var(--cy); width: calc(390px - 2 * var(--cx)); height: calc(844px - 2 * var(--cy)); pointer-events: none; }
+.ch-b .ch-clip { clip-path: inset(calc(var(--cy) - var(--py, 0px)) calc(var(--cx) - var(--px, 0px))) view-box; }
 .ch-x { position: absolute; right: max(10px, env(safe-area-inset-right)); top: max(10px, var(--app-safe-top, 0px)); z-index: 3; }
 .ch-hint { position: absolute; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
 .ch-hint svg { width: 19px; height: 19px; } .ch-hint circle { fill: none; stroke: currentColor; stroke-width: 1.6; } .ch-hint circle + circle { fill: currentColor; stroke: none; }

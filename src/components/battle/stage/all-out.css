@@ -1,0 +1,23 @@
+/* 总攻击的连斩和炸开（AllOut.tsx）。bg 底 / low 速度线 / ink 影子 / edge 影子外圈 / hot 被斩的那一下和刀边 / cut 刀心 / last 最后一刀，颜色跟后面那张定格的底接上 */
+.ao-rush { position: absolute; inset: 0; z-index: 60; width: 100%; height: 100%; --ao-bg: #101426; --ao-low: #1c2340; --ao-ink: #05060e; --ao-edge: rgb(var(--color-primary-rgb)); --ao-hot: rgb(var(--color-primary-rgb)); --ao-cut: #ffffff; --ao-last: #06080f; }
+[data-form="p3"] .ao-rush { --ao-bg: #0a2fd8; --ao-low: #1b6bff; --ao-ink: #03092c; --ao-edge: #35e9ff; --ao-hot: #35e9ff; --ao-last: var(--fi3-out); }
+[data-form="p4"] .ao-rush { --ao-bg: #ffd60a; --ao-low: #fff36b; --ao-ink: #14100a; --ao-edge: #ffffff; --ao-hot: #ff7a12; --ao-cut: #fffbe0; --ao-last: var(--fi4-sky-1); }
+[data-form="p5"] .ao-rush { --ao-bg: #c60012; --ao-low: #7c0008; --ao-ink: #000000; --ao-edge: #ffffff; --ao-hot: #000000; --ao-last: var(--fi5-red); }
+:root.dark[data-ui-channel="p3"] [data-form="p3"] .ao-rush { --ao-bg: #05603f; --ao-low: #12a06a; --ao-ink: #01140c; --ao-edge: #c8ff4a; --ao-hot: #c8ff4a; }
+:root[data-theme="pink"] [data-form="p3"] .ao-rush { --ao-bg: #d81f78; --ao-low: #ff6cb2; --ao-ink: #2a0218; --ao-edge: #ffd6ea; --ao-hot: #ffe14a; }
+:root.dark[data-ui-channel="p4"] [data-form="p4"] .ao-rush { --ao-bg: #4a1f96; --ao-low: #7a3ee0; --ao-hot: #ffe614; }
+
+.ao-burst { position: absolute; left: 50%; top: 46%; z-index: 4; width: 150%; margin: -75% 0 0 -75%; pointer-events: none; --ab-a: rgb(var(--color-primary-rgb)); --ab-b: #ffffff; --ab-c: #101426; }
+[data-form="p3"] .ao-burst { --ab-a: var(--bt-cy, #3fe6ff); --ab-c: var(--bt-navy, #050a3c); } [data-form="p4"] .ao-burst { --ab-a: #ff8a14; --ab-b: #fffbc4; --ab-c: #14110a; } [data-form="p5"] .ao-burst { --ab-a: var(--bt-red, #e4001b); --ab-c: #000000; }
+.ao-burst .ring { stroke: var(--ab-b); stroke-width: 16; animation: ao-ring .46s cubic-bezier(.1, .8, .3, 1) both; } .ao-burst .ring2 { stroke: var(--ab-a); stroke-width: 26; animation: ao-ring .58s .06s cubic-bezier(.1, .8, .3, 1) both; }
+.ao-burst .rays { fill: var(--ab-a); animation: ao-rays .5s cubic-bezier(.1, .8, .3, 1) both; }
+.ao-burst .star { fill: var(--ab-c); stroke: var(--ab-b); stroke-width: 7; stroke-linejoin: round; animation: ao-star .52s cubic-bezier(.2, 1.3, .4, 1) both; } .ao-burst .core { fill: var(--ab-a); animation: ao-star .52s .03s cubic-bezier(.2, 1.3, .4, 1) both; }
+.ao-burst .slash { fill: var(--ab-b); animation: ao-sl .3s cubic-bezier(.1, .9, .3, 1) both; } .ao-burst .slash.b { animation-delay: .07s; }
+@keyframes ao-ring { from { transform: scale(.16); opacity: 1; } 55% { opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
+@keyframes ao-rays { from { transform: scale(.2) rotate(-16deg); opacity: 1; } 62% { opacity: 1; } to { transform: scale(1.24) rotate(4deg); opacity: 0; } }
+@keyframes ao-star { from { transform: scale(.1) rotate(-34deg); } 40% { transform: scale(1.14); opacity: 1; } 78% { transform: scale(1); opacity: 1; } to { transform: scale(.92); opacity: 0; } }
+@keyframes ao-sl { from { transform: scaleX(.05); opacity: 1; } 60% { transform: scaleX(1); opacity: 1; } to { transform: scale(1.04, .1); opacity: 0; } }
+/* 台面跟着晃；数字放到最大 */
+.bt-root[data-grand] .bt-hall, .bt-root[data-grand] .bt-foe { animation: ao-quake .44s linear; } @keyframes ao-quake { 0%, 100% { translate: 0 0; } 12% { translate: 11px -7px; } 28% { translate: -10px 6px; } 46% { translate: 7px 5px; } 64% { translate: -5px -3px; } 82% { translate: 3px 1px; } }
+.bt-foe .bt-hit[data-grand] { --hs: 104; z-index: 6; } .bt-foe .bt-hit[data-grand] i { animation: ao-dgt .26s calc(.1s + var(--i) * 55ms) cubic-bezier(.2, 1.4, .4, 1) backwards; } @keyframes ao-dgt { from { opacity: 0; transform: scale(2.6) translateY(-.2em); } }
+[data-still] :is(.ao-burst, .ao-burst *) { animation: none !important; } [data-still] .ao-burst { display: none; }

@@ -40,7 +40,7 @@ export const LevelP3 = ({ shout, heading, name, from = 1, to = 2, star, next, st
       <path d="M-1500 900 120 610l110 210-1730 420Z" fill="var(--ch3-lit)" opacity=".5" />
       <g className="ch3-tilt">
         <rect x="-1500" y="-1500" width="3400" height="1652" fill="var(--ch3-navy)" />
-        <g className="ch3-slide"><path d="M-1500 156h3400v132H176l-12 30H-1500Z" fill="var(--ch3-band)" /><rect x="-1500" y="151" width="3400" height="5" fill="var(--ch3-line)" /></g>
+        <g className="ch3-slide ch-clip" data-tilt=""><path d="M-1500 156h3400v132H176l-12 30H-1500Z" fill="var(--ch3-band)" /><rect x="-1500" y="151" width="3400" height="5" fill="var(--ch3-line)" /></g>
       </g>
     </svg>
     <div className="ch3-tilt ch3-info">
@@ -80,7 +80,7 @@ export const UnlockP3 = ({ shout, heading, name, lines, emblem = 'trophy', pin, 
     <svg aria-hidden className="ch-art" viewBox="0 0 390 844">
       <defs><linearGradient id="ch3-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--ch3-sky-0)" /><stop offset=".42" stopColor="var(--ch3-sky-1)" /><stop offset="1" stopColor="var(--ch3-sky-2)" /></linearGradient></defs>
       <rect x="-1500" y="-900" width="3400" height="2700" fill="url(#ch3-sky)" />
-      <g className="ch3-facet">
+      <g className="ch3-facet ch-clip">
         <path d="M-1500 120 160 -60 420 300-1500 430Z" fill="var(--ch3-lit)" opacity=".55" /><path d="M60 300 230 130 430 300 230 470Z" fill="var(--ch3-sky-1)" /><path d="M-40 330 90 230 260 400 90 560Z" fill="var(--ch3-cyan)" opacity=".28" />
         <path d="M-1500 640 80 430 250 620-1500 900Z" fill="var(--ch3-sky-1)" opacity=".7" /><path d="M120 700 390 440l1510-120v560Z" fill="var(--ch3-floor)" opacity=".5" /><path d="M-1500 720 40 610 300 860v900h-1800Z" fill="var(--ch3-navy)" opacity=".62" />
       </g>

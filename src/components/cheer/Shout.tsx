@@ -5,7 +5,8 @@
  *                       它长在战斗画面里，落在敌人头顶那块空地，伤害数字留在敌人身上
  *   more    再动一次    右上角一小块，不占中间。黄的那条带和字也在 callouts.tsx 和 p4.tsx 的 Hot 里
  *   over    一场打完    两个大字盖住战场，过一会儿能点掉
- *   EyeCut  换上面具    眼神切入：蓝是玻璃碎片里的蝶翼眼斑，黄是错色电视条里的黑框眼镜，红是撕开的纸条里映着眼睛的刀身
+ *   MaskFlash 换面具  平时的那一下光，不写字
+ *   EyeCut  换上面具    每天、每个新区层的第一次，眼神切入：蓝是玻璃碎片里的蝶翼眼斑，黄是错色电视条里的黑框眼镜，红是撕开的纸条里映着眼睛的刀身
  */
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { motion, useIsPresent } from 'motion/react';
@@ -96,7 +97,7 @@ export const BattleOver = ({ onSkip }: { onSkip?: () => void }) => {
     <Stage cls="sh-over" onClick={armed && onSkip ? onSkip : () => {}}>
       {(skin) => <div data-testid="battle-finish">{skin === 'p3' ? (
         <>
-          <svg className="ch-art" viewBox="0 0 390 844"><g transform="rotate(-10 195 420)"><g className="ch3-slide"><path d="M-1500 250H1900v330H-1500Z" fill="var(--ch3-deep)" /><path d="M-1500 250H1900v72H-1500Z" fill="var(--ch3-band)" /><path d="M-1500 242H1900v8H-1500Z" fill="var(--ch3-line)" /><path d="M-1500 580H1900v26H-1500Z" fill="var(--ch3-navy)" /></g></g></svg>
+          <svg className="ch-art" viewBox="0 0 390 844"><g transform="rotate(-10 195 420)"><g className="ch3-slide ch-clip" data-tilt=""><path d="M-1500 250H1900v330H-1500Z" fill="var(--ch3-deep)" /><path d="M-1500 250H1900v72H-1500Z" fill="var(--ch3-band)" /><path d="M-1500 242H1900v8H-1500Z" fill="var(--ch3-line)" /><path d="M-1500 580H1900v26H-1500Z" fill="var(--ch3-navy)" /></g></g></svg>
           <p className="ch3-word sh3-over">{words.map((w, i) => <b key={i} style={{ '--i': i, fontSize: fitPx(w, 350, 104, 0.74) } as CSSProperties}>{w}</b>)}</p>
         </>
       ) : skin === 'p4' ? (
@@ -105,7 +106,7 @@ export const BattleOver = ({ onSkip }: { onSkip?: () => void }) => {
             <g className="ch4-hot">{words.map((w, i) => <Hot key={i} id={`h${id}`} className="ch4-w" x={26 + i * 36} y={414 + i * 76} fontSize={fitPx(w, 296, 82, 0.76)}>{w}</Hot>)}</g></g></svg>
       ) : skin === 'p5' ? (
         <>
-          <svg className="ch-art" viewBox="0 0 390 844"><defs><Dots id={`d${id}`} r={2.6} s={7} /></defs><rect x="-1500" y="-900" width="3400" height="2700" fill="#1a1a1a" /><rect x="-1500" y="-900" width="3400" height="2700" fill={`url(#d${id})`} /><g className="ch5-shards"><path d="M130 420-500 90 190 470ZM250 380 900 40 260 430ZM170 470-260 1000 240 480ZM260 460 760 900 220 470Z" fill="var(--p5-red-lit, #e4001b)" /><path d="M180 400-20-300 220 400ZM210 480 330 1200 180 480Z" fill="#fff" /></g></svg>
+          <svg className="ch-art" viewBox="0 0 390 844"><defs><Dots id={`d${id}`} r={2.6} s={7} /></defs><rect x="-1500" y="-900" width="3400" height="2700" fill="#1a1a1a" /><rect x="-1500" y="-900" width="3400" height="2700" fill={`url(#d${id})`} /><g className="ch5-shards ch-clip"><path d="M130 420-500 90 190 470ZM250 380 900 40 260 430ZM170 470-260 1000 240 480ZM260 460 760 900 220 470Z" fill="var(--p5-red-lit, #e4001b)" /><path d="M180 400-20-300 220 400ZM210 480 330 1200 180 480Z" fill="#fff" /></g></svg>
           <p className="ch5-paper sh5-over">{words.map((w, i) => <Tiles key={i} text={w} cls="ch5-row" size={fitPx(w, 330, 66, 0.98)} />)}</p>
         </>
       ) : <p className="sh0-w sh0-over">{words.map((w, i) => <b key={i}>{w}</b>)}</p>}</div>}
@@ -154,5 +155,20 @@ export const EyeCut = ({ name, note, line }: { name: string; note: string; line?
   );
 };
 
-/** 换面具的轻量提示：第二次起只出一条小牌子，牌子上头甩出这项属性戴的那张面具 */
-export const MaskChip = ({ mask, children }: { mask?: MaskId; children: ReactNode }) => <Stage>{(skin) => <>{mask && <MaskArt id={mask} look={skin === 'neutral' ? 'p0' : skin} roomy className={`sh-mask sh-${skin}`} />}<p className={`sh-chip sh-${skin}`}>{children}</p></>}</Stage>;
+/**
+ * 换面具的那一下光：舞台左边甩出那张面具，背后一道本频道的光，不到半秒就走。不写字（名字就写在底下的面板上），也不挡点击。
+ * 整屏的 EyeCut 太打断操作（12-31 作者），只留给每天第一次、或者刚进一个新区层的那一次，见 BattleModal。
+ */
+export const MaskFlash = ({ mask }: { mask: MaskId }) => (
+  <Stage cls="sh-flash">{(skin) => (
+    <span className={`mswap mswap-${skin}`}>
+      <svg className="mswap-fx" viewBox="-160 -160 320 320" fill="none" overflow="visible">
+        {skin === 'p3' && <><path className="beam" d="M-230 96-40-34 330-214 80 20-230 128Z" /><g className="wing l"><path className="a" d="M-10 0-146-104-128-14Z" /><path className="b" d="M-10 8-132 4-96 92Z" /></g><g className="wing r"><path className="a" d="M10 0 146-104 128-14Z" /><path className="b" d="M10 8 132 4 96 92Z" /></g><circle className="ring" r="104" /></>}
+        {skin === 'p4' && <><g className="rays">{Array.from({ length: 12 }, (_, i) => <path key={i} className={i % 2 ? 'b' : 'a'} d="M0 0-25-168 25-168Z" transform={`rotate(${i * 30})`} />)}</g><circle className="ring" r="108" />{[[-118, -84, 20], [122, -62, 15], [96, 102, 12]].map(([x, y, r]) => <path key={x} className="star" d={`M${x} ${y - r}Q${x + r * 0.16} ${y - r * 0.16} ${x + r} ${y}Q${x + r * 0.16} ${y + r * 0.16} ${x} ${y + r}Q${x - r * 0.16} ${y + r * 0.16} ${x - r} ${y}Q${x - r * 0.16} ${y - r * 0.16} ${x} ${y - r}Z`} />)}</>}
+        {skin === 'p5' && <><path className="b" d="M0-150 34-58 126-104 78-18 172 12 74 36 108 126 24 68 0 164-26 66-112 118-72 32-170 2-76-20-128-102-34-56Z" /><path className="a" d="M0-118 26-44 98-78 60-12 134 10 58 28 84 98 18 52 0 128-20 52-86 92-56 24-132 2-60-16-98-80-26-44Z" /><path className="cut" d="M-250 92-60-4 260-116 60 30-250 118Z" /></>}
+        {skin === 'neutral' && <><circle className="disc" r="96" /><circle className="ring" r="118" /></>}
+      </svg>
+      <MaskArt id={mask} look={skin === 'neutral' ? 'p0' : skin} roomy className="mswap-m" />
+    </span>
+  )}</Stage>
+);

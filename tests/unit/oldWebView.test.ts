@@ -51,8 +51,8 @@ describe('样式里别用补不了的新写法', () => {
     expect(bad).toEqual([]);
   });
   it(':has 和单独的 translate / rotate / scale 只用在缺了也不碍事的装饰上', () => {
-    // 命令转盘上斜着的字、按下去的反馈、命中数字蹦一下、黄频道按钮按下去歪一下：老内核里只是不斜、不蹦
-    const decor = ['index.css', 'components/battle/stage/battle.css', 'components/cooperation/hunt.css', 'components/cheer/cheer.css', 'components/cooperation/rank-plate.css'];
+    // 命令转盘上斜着的字、按下去的反馈、命中数字蹦一下、黄频道按钮按下去歪一下、总攻击时台面晃一下：老内核里只是不斜、不蹦、不晃
+    const decor = ['index.css', 'components/battle/stage/battle.css', 'components/battle/stage/all-out.css', 'components/cooperation/hunt.css', 'components/cheer/cheer.css', 'components/cooperation/rank-plate.css'];
     const used = files.filter(([, css]) => /:has\(|[;{]\s*(?:translate|rotate|scale):/.test(css)).map(([f]) => f.split('\\').join('/'));
     expect(used.filter((f) => !decor.includes(f))).toEqual([]);
   });

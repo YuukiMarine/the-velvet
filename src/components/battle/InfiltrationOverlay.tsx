@@ -21,10 +21,14 @@ import '@/components/cheer/cheer.css';
 import './shows/enter.css';
 
 interface Props {
+  /** 已经盖严了：底下可以开始准备塔里的东西，放完就不用再等 */
+  onCover?: () => void;
   onDone: () => void;
 }
+/** 淡进来要 0.16 秒，再宽一点 */
+const COVER_MS = 260;
 
-const InfiltrationInner = ({ onDone }: Props) => {
+const InfiltrationInner = ({ onCover, onDone }: Props) => {
   const bold = useBoldness(), channel = useUiChannel(), k = useBoardScale(true);
   // 自己会放完，中途不给退。淡出一开始就撒手，焦点好让给紧接着出来的塔屏
   const here = useIsPresent();
@@ -32,8 +36,8 @@ const InfiltrationInner = ({ onDone }: Props) => {
 
   useEffect(() => {
     playSound('/battle-start.mp3', 0.85);
-    const timer = setTimeout(onDone, bold ? 2300 : 500);
-    return () => clearTimeout(timer);
+    const cover = setTimeout(() => onCover?.(), COVER_MS), timer = setTimeout(onDone, bold ? 2300 : 500);
+    return () => { clearTimeout(cover); clearTimeout(timer); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

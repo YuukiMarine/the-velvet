@@ -11,7 +11,7 @@ import { TowerEvent, TowerEventOption, TowerEventEffect } from '@/battle/events'
 import { TowerSessionStats, TowerStratum } from '@/types';
 import { ECHO_HEAL_PCT } from '@/battle/numbers';
 import type { MirrorQuestion } from '@/battle/quiz';
-import { playSound, triggerLightHaptic } from '@/utils/feedback';
+import { playSound, triggerLightHaptic, triggerSuccessFeedback } from '@/utils/feedback';
 import { zClass } from '@/utils/zIndex';
 import { SheetModal } from '@/components/SheetModal';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -183,7 +183,8 @@ export function TowerQuizModal({ quiz, onDone }: { quiz: TowerQuiz | null; onDon
 
 // ── 回响弹窗（回复 20% / 小增益 二选一） ────────────────────
 export function TowerEchoModal({ isOpen, onChoose }: { isOpen: boolean; onChoose: (choice: 'heal' | 'buff') => void }) {
-  const choose = (c: 'heal' | 'buff') => { triggerLightHaptic(); playSound('/pi.mp3', 0.4); onChoose(c); };
+  // 以前放的是打中敌人的那一声（12-31 作者：听着像挨了一下）：回体力用主题的「成功」，加伤害用封印那声
+  const choose = (c: 'heal' | 'buff') => { if (c === 'heal') triggerSuccessFeedback(); else { triggerLightHaptic(); playSound('/battle-seal.mp3', 0.45); } onChoose(c); };
   return (
     <ConfirmDialog
       isOpen={isOpen} title="月光回响" icon="moon"

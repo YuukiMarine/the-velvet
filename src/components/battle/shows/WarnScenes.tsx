@@ -100,7 +100,7 @@ export const WarnP4 = ({ level, weak }: WarnSceneProps) => {
         ))}
       </svg>
       <div className="wr4-main">
-        <span className="scr"><i /><Foe level={level} weak={weak} size={236} /><i className="scan" /></span>
+        <span className="scr"><i /><Foe level={level} weak={weak} size={236} glitch={2} /><i className="scan" /></span>
         <svg aria-hidden viewBox="0 0 100 82"><path className="set" fillRule="evenodd" d={CASE + HOLE} /><Knobs /><path className="line" d={`${CASE}${HOLE}`} /></svg>
       </div>
     </div>
@@ -138,9 +138,9 @@ export const WarnP5 = ({ level, weak }: WarnSceneProps) => {
           <path d="M-130 424C40 204 340 190 536 382 384 268 50 260-130 424Z" fill="#0a0a0a" /><path d="M-96 408C70 584 352 560 494 384 356 588 60 612-96 408Z" fill="#0a0a0a" />
           <path d="M-60 300C70 170 330 150 470 268 330 180 90 196-60 300ZM40 636c110 40 230 30 320-26-86 70-222 86-320 26Z" fill="#0a0a0a" />
         </g>
-        <path className="wr5-rays" d={LINES} fill="#fff" />
+        <path className="wr5-rays ch-clip" data-tilt="" d={LINES} fill="#fff" />
       </svg>
-      <span className="wr5-foe"><Foe level={level} weak={weak} size={190} /></span>
+      <span className="wr5-foe"><Foe level={level} weak={weak} size={190} glitch={2} /></span>
       <svg aria-hidden className="ch-art" viewBox="0 0 390 844">
         <path d="M-1500-900H1900V40L560 14 552 26 230 62 224 50-1500 190ZM-1500 1800H1900V690L420 742 412 730 90 786 84 800-1500 900Z" fill="#0a0a0a" />
         <polygon points={starPts(352, 58, 30, 12)} fill="var(--wr5-red)" stroke="#fff" strokeWidth="4" /><polygon points={starPts(30, 802, 38, -20)} fill="var(--wr5-red)" stroke="#fff" strokeWidth="4" />

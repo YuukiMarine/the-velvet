@@ -36,12 +36,12 @@ export const LevelP5 = ({ shout, heading, name, from = 1, to = 2, star, next, st
           <Dots id={`d${id}`} />
         </defs>
         <rect x="-1500" y="-900" width="3400" height="2700" fill={`url(#g${id})`} /><rect x="-1500" y="-900" width="3400" height="2700" fill={`url(#d${id})`} opacity=".16" />
-        <g className="ch5-sweep">
+        <g className="ch5-sweep ch-clip">
           <path d="M-1500 560-20 300 420 210 1900 -80V1800H-1500Z" fill="#fff" />
           <path d="M-1500 640-20 372C130 330 280 316 344 352c74 42 70 190 44 290-30 112-96 180-230 192-70 6-130 2-178-10l-1480-60Z" fill={`url(#h${id})`} />
           <path d="M-20 520c60-40 40-90 90-120s120 10 170-30M-20 640c90-10 90-70 160-90s130 20 200-40M-20 770c100 0 140-60 200-70s110 0 150-30" fill="none" stroke="#000" strokeWidth="14" opacity=".16" />
         </g>
-        <g className="ch5-band"><path d="M-1500 420-20 124 420 36 1900 -260V-60L420 208-20 312-1500 600Z" fill="#000" /></g>
+        <g className="ch5-band ch-clip"><path d="M-1500 420-20 124 420 36 1900 -260V-60L420 208-20 312-1500 600Z" fill="#000" /></g>
       </svg>
       <div className="ch5-hd">
         <span className="ch5-pl" style={{ fontSize: fitPx(name, 132, 38) }}>{name}</span>
@@ -91,7 +91,7 @@ export const UnlockP5 = ({ shout, heading, name, lines, meter, card, pin }: Scen
           </g>
           <path d="M-190 372C-60 190 60 128 195 128s260 66 390 244" fill="none" stroke="#000" strokeWidth="30" /><path d="M-190 372C-70 520 60 580 195 580S470 520 585 372" fill="none" stroke="#000" strokeWidth="14" />
         </g>}
-        <g transform={card ? 'translate(0 -56)' : undefined}><path className="ch5-rays" d={RAYS} fill="#fff" /></g>
+        <g transform={card ? 'translate(0 -56)' : undefined}><path className="ch5-rays ch-clip" d={RAYS} fill="#fff" /></g>
         <rect x="-1500" y="-900" width="3400" height="2700" fill={`url(#b${id})`} mask={`url(#k${id})`} opacity=".85" />
       </svg>
       {card && (
@@ -118,7 +118,7 @@ export const DoneP5 = ({ shout, heading, name, points = 0, lines, meter }: Scene
   return (
     <div className="ch5 ch5-dn">
       <svg aria-hidden className="ch-art" viewBox="0 0 390 844">
-        <g className="ch5-shards"><path d="M96 470-420 250l470 250ZM150 500-300 830 170 540ZM210 520 330 1100 250 510ZM230 440 900 330 240 480ZM180 380 60 -200 210 390Z" fill="var(--p5-red-lit, #e4001b)" /><path d="M130 420-260 160 160 400ZM250 500 760 700 230 520Z" fill="#000" /></g>
+        <g className="ch5-shards ch-clip"><path d="M96 470-420 250l470 250ZM150 500-300 830 170 540ZM210 520 330 1100 250 510ZM230 440 900 330 240 480ZM180 380 60 -200 210 390Z" fill="var(--p5-red-lit, #e4001b)" /><path d="M130 420-260 160 160 400ZM250 500 760 700 230 520Z" fill="#000" /></g>
       </svg>
       <p className="ch5-strip" style={{ fontSize: fitPx(name, 460, 21) }}><i>{heading}</i><span>{name}</span></p>
       <div aria-hidden className="ch5-more" data-n={n ? '' : undefined}>

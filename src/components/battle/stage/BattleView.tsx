@@ -34,6 +34,7 @@ import { IconBolt, IconCase, IconDown, IconEvilEye, IconGuard, IconInsight, Icon
 import { DeathExplosion } from '../cutins';
 import { BattleHero, Strike } from './BattleHero';
 import { ChanceP4 } from './ChanceP4';
+import { AllOutBurst } from './AllOut';
 import { Foe } from './Foe';
 import { Hall, Tube } from './Hall';
 import { Narrate } from './Narrate';
@@ -63,7 +64,7 @@ export interface BattleSkill {
   use: () => void;
 }
 export interface BattleHelp { key: string; kind: 'hp' | 'sp'; who: string; note: ReactNode; gain: string; use: () => void }
-export interface BattleHit { id: number; value: number; hot: boolean; heal?: boolean }
+export interface BattleHit { id: number; value: number; hot: boolean; heal?: boolean; /** 总攻击的那一下：数字放到最大 */ grand?: boolean }
 export interface BattleViewProps {
   snap: BattleEngine['snapshot'];
   /** 血条上画的对手血量：说到哪一句掉到哪一下，不直接看引擎（它一次就把整回合算完了） */
@@ -92,6 +93,8 @@ export interface BattleViewProps {
   foeHits: BattleHit[];
   myHits: BattleHit[];
   hurt: boolean;
+  /** 总攻击打中了几次：变一次，影子身上炸开一次大的 */
+  grand?: number;
   /** 刚打中弱点：影子头上亮一块 WEAK（第一次另有整屏的切入，见 cheer/Shout） */
   weakHit: boolean;
   /** 第一次打中弱点：头顶那块空地喊一个大字 */
@@ -190,13 +193,14 @@ export const BattleView = (p: BattleViewProps) => {
     { id: 'attack' as const, word: word.attack, note: <>普攻 {p.basicPower} 伤害</>, glyph: <IconSword size={15} />, ok: true, run: p.onAttack },
   ];
   return (
-    <div ref={root} className="bt-root" data-view={view} data-phase={phase} data-shape={p.foeLevel <= 2 ? 'ooze' : p.foeLevel <= 4 ? 'king' : 'lord'} data-struck={p.struck || undefined} data-hard={p.loud || undefined} data-packhero={own ? '' : undefined} data-all={(ready && snap.staggerWindow) || undefined}>
+    <div ref={root} className="bt-root" data-grand={p.foeHits.some(h => h.grand) || undefined} data-view={view} data-phase={phase} data-shape={p.foeLevel <= 2 ? 'ooze' : p.foeLevel <= 4 ? 'king' : 'lord'} data-struck={p.struck || undefined} data-hard={p.loud || undefined} data-packhero={own ? '' : undefined} data-all={(ready && snap.staggerWindow) || undefined}>
       <div className="bt-scene">
         <Hall skin={skin} />
         {phase !== 'defeat' && (
           <div className="bt-foe" data-dying={p.dying || undefined} data-loud={p.loud || p.weakHit || undefined}>
-            <Foe level={p.foeLevel} hurt={p.hurt} weak={snap.weaknessHidden ? undefined : foe.weak} />
+            <Foe level={p.foeLevel} hurt={p.hurt} weak={snap.weaknessHidden ? undefined : foe.weak} glitch={p.dying || snap.tier === 'mob' ? 0 : snap.tier === 'boss' ? 2 : 1} />
             {art && <Strike skin={art} hurt={p.hurt} />}
+            <AllOutBurst n={p.grand ?? 0} />
             {p.burst && <DeathExplosion />}
             {snap.intent && phase !== 'battle_start' && !p.dying && (
               <p key={`${snap.turn}${snap.intent.kind}`} className="bt-intent" data-warn={snap.windup || undefined}><IntentGlyph kind={snap.intent.kind} /><span>{copyText(snap.intent.label)}</span></p>
@@ -344,7 +348,7 @@ export const BattleView = (p: BattleViewProps) => {
  *  描边画在每一位自己的底层，后一位的边不会啃掉前一位 */
 const Hit = ({ hit, art, mine }: { hit: BattleHit; art: 'p3' | 'p4' | 'p5' | null; mine?: boolean }) => (
   <motion.b
-    aria-hidden className="bt-hit" data-hot={hit.hot || undefined} data-heal={hit.heal || undefined} data-mine={mine || undefined} data-n={hit.value}
+    aria-hidden className="bt-hit" data-hot={hit.hot || undefined} data-grand={hit.grand || undefined} data-heal={hit.heal || undefined} data-mine={mine || undefined} data-n={hit.value}
     style={{ '--hx': `${(mine ? 20 : 34) + ((hit.id * 37) % 28)}%`, '--hn': String(hit.value).length, rotate: art === 'p5' ? ((hit.id * 29) % 23) - 11 : art === 'p4' ? -4 : 0 } as MotionStyle}
     initial={{ y: 0 }} animate={{ opacity: [1, 1, 0], y: [0, 0, -4, -8, -30] }} exit={{ opacity: 0 }} transition={{ duration: 1.25, times: [0, 0.16, 0.36, 0.74, 1], opacity: { duration: 1.25, times: [0, 0.74, 1] } }}
   >{Array.from(`${hit.heal ? '+' : ''}${hit.value}`).map((c, i) => <i key={i} data-d={c} style={{ '--i': i } as CSSProperties}>{c}</i>)}</motion.b>

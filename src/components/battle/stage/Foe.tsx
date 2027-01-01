@@ -1,9 +1,12 @@
 /**
  * 影子。等级分三档：贴着地爬的一滩（1–2）、披袍戴冠的（3–4）、背后张开一圈刃的（5 以上）。
  * 眼睛和纹路的颜色是它的弱点；弱点还没看出来时传 undefined，不然颜色先说漏了嘴。
+ * 强敌和心魔身上带故障（glitch，12-31 作者要回来的）：隔两三秒抽一下，挨打也抽——身子按横条错开，两边翻出颜色，冒几块碎格。
+ * 抽的那四分之一秒才有这些东西，平时不占层；由计时器直接改 data-glitch，不走 React。
  */
-import { useId, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, type CSSProperties } from 'react';
 import type { AttributeId } from '@/types';
+import { useBoldness } from '@/utils/boldness';
 import './foe.css';
 
 const OOZE = [
@@ -25,14 +28,60 @@ const BLADE = 'M0-52 8-98 0-128-8-98Z';
 const FAN = Array.from({ length: 13 }, (_, i) => -114 + i * 19);
 const TICKS = Array.from({ length: 12 }, (_, i) => i * 30);
 
-export const Foe = ({ level, hurt = false, weak, size, className = '', still = false }: { level: number; hurt?: boolean; weak?: AttributeId; size?: number; className?: string; still?: boolean }) => {
+/** 画在身子外面的头：袍子那位的脸、冠和领口 */
+const HEADS = [
+  [],
+  ['M103 46c10-12 44-12 54 0 5 23-6 47-27 58-21-11-32-35-27-58Z', 'M98 48 88 6l22 20L130-4l20 30 22-20-10 42c-18-9-46-9-64 0Z', 'M96 98l20-14 14 11 14-11 20 14-13 17-21-9-21 9Z'],
+  ['M90 82c14-20 66-20 80 0 7 38-10 72-40 90-30-18-47-52-40-90Z'],
+];
+/** 整个身子的外形（画布用，坐标同 svg：-24 -14 308 280） */
+export const foeShape = (level: number): Path2D => {
+  const form = level <= 2 ? 0 : level <= 4 ? 1 : 2, out = new Path2D();
+  for (const d of [...[OOZE, KING, LORD][form], ...HEADS[form]]) out.addPath(new Path2D(d));
+  if (form === 2) for (const a of FAN) out.addPath(new Path2D(BLADE), new DOMMatrix().translate(130, 122).rotate(a).scale(a % 38 === 0 ? 1.08 : 0.92));
+  return out;
+};
+
+/** 错开的横条：从多高起、多高；哪一条往哪边错在 foe.css */
+const BANDS: [y: number, h: number][] = [[34, 30], [92, 15], [132, 34], [196, 17]];
+/** 冒出来的碎格 */
+const BITS: [x: number, y: number, w: number, h: number][] = [[18, 62, 34, 7], [206, 44, 26, 9], [196, 150, 46, 6], [-4, 176, 30, 10], [90, 20, 22, 6], [150, 214, 38, 7], [44, 120, 14, 14], [214, 102, 12, 12]];
+const BURST_MS = 270;
+
+/** 抽一下、停一会儿、再抽。how：1 强敌，2 心魔（抽得勤、错得远） */
+const useGlitch = (how: 0 | 1 | 2, hurt: boolean) => {
+  const ref = useRef<HTMLSpanElement>(null), kick = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!how || !el) return;
+    let timer = 0, last = 0;
+    const rest = () => { el.removeAttribute('data-glitch'); timer = window.setTimeout(burst, how === 2 ? 1300 + Math.random() * 1700 : 2200 + Math.random() * 2600); };
+    const burst = () => {
+      window.clearTimeout(timer);
+      last = last % 3 + 1; // 三种错法轮着来
+      el.setAttribute('data-glitch', String(last));
+      // 心魔有时候连抽两下
+      timer = window.setTimeout(how === 2 && Math.random() < 0.34 ? () => { el.removeAttribute('data-glitch'); timer = window.setTimeout(burst, 90); } : rest, BURST_MS);
+    };
+    kick.current = burst;
+    timer = window.setTimeout(burst, 700 + Math.random() * 900);
+    return () => { window.clearTimeout(timer); kick.current = null; el.removeAttribute('data-glitch'); };
+  }, [how]);
+  // 挨打：先让发白那一下过去，再抽
+  useEffect(() => { if (!hurt) return; const h = window.setTimeout(() => kick.current?.(), 170); return () => window.clearTimeout(h); }, [hurt]);
+  return ref;
+};
+
+export const Foe = ({ level, hurt = false, weak, size, className = '', still = false, glitch = 0 }: { level: number; hurt?: boolean; weak?: AttributeId; size?: number; className?: string; still?: boolean; /** 身上的故障：1 强敌，2 心魔 */ glitch?: 0 | 1 | 2 }) => {
+  const bold = useBoldness(), on = glitch && !still && bold ? glitch : 0, ref = useGlitch(on, hurt);
   const id = useId().replace(/[^a-z0-9]/gi, ''), form = level <= 2 ? 0 : level <= 4 ? 1 : 2, body = [OOZE, KING, LORD][form];
   const ink = 'var(--fo-ink, #0a0714)', rim = 'var(--fo-rim, #4a3bff)', mask = 'var(--fo-mask, #e8edf8)', dim = 'var(--fo-mask-dim, #8f9cc4)', hot = 'var(--fo-hot, #ff3b4e)';
   return (
-    <span className={`fo ${className}`} data-hurt={hurt || undefined} data-still={still || undefined} style={{ width: size, '--fo-hot': weak ? `var(--at-${weak})` : undefined } as CSSProperties}>
+    <span ref={ref} className={`fo ${className}`} data-hurt={hurt || undefined} data-still={still || undefined} data-gl={on || undefined} style={{ width: size, '--fo-hot': weak ? `var(--at-${weak})` : undefined } as CSSProperties}>
       <svg aria-hidden viewBox="-24 -14 308 280" fill="none" overflow="visible">
         <defs>
           <radialGradient id={`${id}g`}><stop offset="0" stopColor={hot} stopOpacity=".5" /><stop offset="1" stopColor={hot} stopOpacity="0" /></radialGradient>
+          {on > 0 && BANDS.map(([y, h], i) => <clipPath key={i} id={`${id}c${i}`}><rect x="-120" y={y} width="500" height={h} /></clipPath>)}
           <g id={`${id}s`}>
             {form === 2 && <g transform="translate(130 122)">{FAN.map(a => <path key={a} d={BLADE} transform={`rotate(${a}) scale(${a % 38 === 0 ? 1.08 : .92})`} />)}</g>}
             {body.map(d => <path key={d.slice(0, 12)} d={d} />)}
@@ -40,6 +89,8 @@ export const Foe = ({ level, hurt = false, weak, size, className = '', still = f
         </defs>
         <ellipse cx="130" cy="130" rx="150" ry="140" fill={`url(#${id}g)`} />
         <g className="fo-body">
+          {on > 0 && <g className="fo-gl"><use className="fo-ga" href={`#${id}s`} /><use className="fo-gb" href={`#${id}s`} /></g>}
+          <g id={`${id}w`}>
           {form === 1 && (
             <g className="fo-ring" stroke={hot} opacity=".8"><circle cx="130" cy="96" r="88" strokeWidth="3" /><circle cx="130" cy="96" r="74" strokeWidth="1.400" strokeDasharray="3 6" />{TICKS.map(a => <path key={a} d="M130 14v12" strokeWidth={a % 90 ? 3 : 7} transform={`rotate(${a} 130 96)`} />)}</g>
           )}
@@ -74,6 +125,13 @@ export const Foe = ({ level, hurt = false, weak, size, className = '', still = f
               <path d="M97 106c11-10 23-8 29 1-7 14-22 14-29-1Z" fill={ink} /><path d="M105 106c5-5 11-5 14 0-3 7-11 7-14 0Z" fill={hot} /><path d="M134 107c7-10 19-11 29-1-8 14-22 15-29 1Z" fill={hot} />
               <path d="M130 74c7 6 7 16 0 24-7-8-7-18 0-24Z" fill={hot} stroke={ink} strokeWidth="2.500" /><path d="M110 138l8 5 6-5 6 6" stroke={ink} strokeWidth="3" strokeLinejoin="round" /><path d="M130 144l6-6 6 5 8-5" stroke={hot} strokeWidth="3" strokeLinejoin="round" /><path d="M112 122l-5 12M148 122l5 12" stroke={hot} strokeWidth="3" strokeLinecap="round" />
             </>
+          )}
+          </g>
+          {on > 0 && (
+            <g className="fo-gl">
+              {BANDS.map((_, i) => <g key={i} clipPath={`url(#${id}c${i})`}><g className="fo-gs" data-i={i}><use href={`#${id}w`} /></g></g>)}
+              {BITS.map(([x, y, w, h], i) => <rect key={i} className="fo-gx" data-i={i % 4} x={x} y={y} width={w} height={h} fill={i % 3 === 0 ? hot : i % 3 === 1 ? 'var(--fo-gl-a, #35f0ff)' : 'var(--fo-gl-b, #ff2f7d)'} />)}
+            </g>
           )}
           <use className="fo-flash" href={`#${id}s`} fill="#fff" />
         </g>

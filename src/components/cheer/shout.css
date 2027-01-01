@@ -52,8 +52,6 @@
 .sh-nm.sh-p4 { top: 512px; transform: rotate(-6deg); font-family: var(--p4-display-font, serif); } .sh-nm.sh-p4 b { width: fit-content; padding: 3px 24px 6px; border-radius: 18px 24px 8px 20px; background: var(--ch4-lab); box-shadow: 0 5px 0 var(--ch4-red); } .sh-nm.sh-p4 p { width: fit-content; margin-top: 11px; padding: 2px 14px 3px; border-radius: 99px; background: rgba(20, 16, 22, .86); }
 .sh-nm.sh-p5 { transform: rotate(-6deg); } .sh-nm.sh-p5 b { width: fit-content; padding: 7px 20px 9px; background: #000; box-shadow: 0 0 0 4px #fff; } .sh-nm.sh-p5 p { width: fit-content; margin-top: 9px; padding: 3px 12px 4px; background: var(--p5-red, #c00008); } .sh-nm.sh-p5 p + p { background: #000; }
 .sh-nm.sh-neutral { top: 372px; text-align: center; } .sh-nm.sh-neutral b { color: var(--vt-on-accent-hex, #fff); }
-.sh-chip { position: absolute; right: 14px; top: calc(var(--y0) + 104px / var(--k)); padding: 7px 20px 8px; color: #fff; font-size: 15px; font-weight: 800; white-space: nowrap; animation: sh-chip .16s ease-out backwards; }
-.sh-chip.sh-p3 { background: var(--ch3-lit); box-shadow: 0 0 0 2px #fff; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); font-style: italic; } .sh-chip.sh-p4 { border-radius: 14px 18px 6px 16px; background: var(--ch4-lab); box-shadow: 0 4px 0 var(--ch4-red); font-family: var(--p4-display-font, serif); } .sh-chip.sh-p5 { background: #000; box-shadow: 0 0 0 3px #fff; transform: rotate(-3deg); } .sh-chip.sh-neutral { border-radius: 99px; background: var(--color-primary); color: var(--vt-on-accent-hex, #fff); }
 
 @keyframes sh3-in { from { transform: scale(1.9) rotate(5deg); opacity: 0; } }
 @keyframes sh-r { from { transform: translateX(110%); } }
@@ -69,5 +67,15 @@
 @keyframes sh5-fly { to { transform: translate(var(--fx, -96px, -70px)) rotate(var(--fr, -150deg)); } } @keyframes sh5-burst { from { transform: scale(.35); } 60% { transform: scale(1.05); } to { transform: scale(1.2); visibility: hidden; } }
 @keyframes sh4-tv { from { transform: scaleY(.04); } }
 @keyframes sh5-ey { from { transform: scale(1.3, .05); } }
-.sh-mask { position: absolute; right: 26px; top: calc(var(--y0) + 146px / var(--k)); width: 150px; height: 150px; animation: sh-mask .24s cubic-bezier(.2, 1.2, .4, 1) backwards; } [data-out] > .ch-b > .sh-mask { transform: translateX(200px); transition: transform .14s ease-in; } @keyframes sh-mask { from { opacity: 0; transform: translate(150px, -30px) rotate(26deg) scale(1.3); } }
-@keyframes sh-chip { from { transform: translateX(46px); opacity: 0; } }
+
+/* 换面具的光（MaskFlash）：站在舞台左边，不压影子也不压下面的技能。整段 .46 秒，到点就收 */
+.sh-root.sh-flash { background: none; } .mswap { position: absolute; left: 8px; top: 292px; width: 176px; height: 176px; animation: mswap-out .46s linear both; } .mswap > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mswap-m { animation: mswap-m .2s cubic-bezier(.2, 1.3, .4, 1) backwards; } @keyframes mswap-m { from { transform: translateX(-70px) rotate(-22deg) scale(1.8); opacity: 0; } 40% { opacity: 1; } }
+@keyframes mswap-out { 0%, 74% { transform: none; opacity: 1; } 100% { transform: translate(26px, 60px) scale(.7); opacity: 0; } }
+.mswap-fx .ring { stroke-width: 9; animation: mswap-ring .42s cubic-bezier(.1, .8, .3, 1) both; } @keyframes mswap-ring { from { transform: scale(.3); opacity: 1; } 60% { opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
+.mswap-p3 .a { fill: #fff; } .mswap-p3 .b { fill: var(--ch3-cyan); } .mswap-p3 .ring { stroke: var(--ch3-cyan); } .mswap-p3 .beam { fill: var(--ch3-cyan); opacity: .5; animation: mswap-beam .34s cubic-bezier(.1, .9, .3, 1) both; } @keyframes mswap-beam { from { transform: translateX(-180px) scaleX(.1); opacity: 0; } 40% { opacity: .6; } to { transform: none; opacity: 0; } }
+.mswap-p3 .wing { animation: mswap-wing .24s cubic-bezier(.2, 1.3, .4, 1) backwards; } @keyframes mswap-wing { from { transform: scaleX(.04); } }
+.mswap-p4 .rays { animation: mswap-rays .46s cubic-bezier(.1, .8, .3, 1) both; } .mswap-p4 .a { fill: var(--ch4-hot-1); } .mswap-p4 .b { fill: #ffe614; } .mswap-p4 .ring { stroke: #fff; } .mswap-p4 .star { fill: #fff; } @keyframes mswap-rays { from { transform: scale(.15) rotate(-34deg); } to { transform: scale(1) rotate(8deg); } }
+.mswap-p5 .b { fill: #fff; } .mswap-p5 .a { fill: #000; } .mswap-p5 :is(.a, .b) { animation: mswap-slam .13s cubic-bezier(.3, .8, .4, 1) backwards; } @keyframes mswap-slam { from { transform: scale(2) rotate(-24deg); } } .mswap-p5 .cut { fill: var(--p5-red-lit, #e4001b); animation: mswap-cut .16s .05s cubic-bezier(.1, .9, .3, 1) backwards; } @keyframes mswap-cut { from { transform: translateX(-260px) scaleX(.1); } }
+.mswap-neutral .disc { fill: var(--color-primary); animation: mswap-slam .16s cubic-bezier(.3, .8, .4, 1) backwards; } .mswap-neutral .ring { stroke: #fff; }
+.sh-flash[data-still] .mswap-fx :is(.ring, .beam) { display: none; }

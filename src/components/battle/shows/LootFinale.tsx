@@ -12,11 +12,26 @@ import { P5AttrGlyph } from '@/components/p5r/kit';
 import type { UIChannel } from '@/ui/channel';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { fitPx } from '@/components/cheer/fit';
+import { easeOut, Paint } from '@/ui/Paint';
 import type { LootCard } from './lootCards';
 
-/** 环放大的时候描边一样粗 */
+/** 四道环：第几毫秒出、走多久、最后多大、多粗、什么颜色。环放大的时候描边一样粗 */
+const RINGS: [late: number, run: number, r: number, w: number, ink: string][] = [[0, 1050, 340, 16, '#fff'], [90, 1200, 430, 22, '--lt-ring'], [200, 1350, 520, 10, '#fff'], [260, 1450, 640, 14, '--lt-ring2']];
 const Rings = ({ x, y }: { x: number; y: number }) => (
-  <svg aria-hidden className="ch-art lt-rings" viewBox="0 0 390 844">{[340, 430, 520, 640].map((r) => <circle key={r} cx={x} cy={y} r={r} vectorEffect="non-scaling-stroke" style={{ transformOrigin: `${x}px ${y}px` }} />)}</svg>
+  <Paint still={0} draw={({ c, x0, y0, x1, y1, ink }, t) => {
+    c.clearRect(x0, y0, x1 - x0, y1 - y0);
+    let busy = false;
+    for (const [late, run, r, w, color] of RINGS) {
+      const p = (t - late) / run;
+      if (p >= 1) continue;
+      busy = true;
+      if (p <= 0) continue;
+      c.globalAlpha = p < 0.1 ? p * 9 : p < 0.4 ? 0.9 - ((p - 0.1) / 0.3) * 0.4 : Math.max(0, 0.5 * (1 - (p - 0.4) / 0.35));
+      c.strokeStyle = color.startsWith('--') ? ink(color) : color; c.lineWidth = w;
+      c.beginPath(); c.arc(x, y, r * (0.05 + 0.95 * easeOut(p, 2.6)), 0, Math.PI * 2); c.stroke();
+    }
+    return busy;
+  }} />
 );
 /** 画在 svg 里的一张牌：(x, y) 是中心 */
 const At = ({ card, x, y, w, rot, i = 0 }: { card: LootCard; x: number; y: number; w: number; rot: number; i?: number }) => (

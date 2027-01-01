@@ -31,6 +31,8 @@ export const Z = {
   pop: 55,
   /** 确认层（可叠在 modal 之上） */
   confirm: 60,
+  /** 结算几屏之间垫的幕布（battle/shows/Curtain）：盖住塔和战斗，让着每一屏结算 */
+  curtain: 80,
   /** 庆祝画面（components/cheer） */
   celebration: 90,
   /** 全屏 cut-in 演出（CallingCardCutIn / 黑猫剪影过场） */
@@ -53,6 +55,7 @@ export const zClass = {
   modal: 'z-50',
   pop: 'z-[55]',
   confirm: 'z-[60]',
+  curtain: 'z-[80]',
   celebration: 'z-[90]',
   cutin: 'z-[120]',
   system: 'z-[150]',

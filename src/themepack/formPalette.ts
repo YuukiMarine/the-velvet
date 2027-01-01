@@ -132,7 +132,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--p3r-cyan-rgb': '53,209,232',
       '--p3r-field': '#cfeaf6',
       '--p3r-ghost': 'rgba(147,190,222,0.30)',
-      '--p3r-grey': '#8a97ad',
+      '--p3r-grey': '#6b7a92',
       '--p3r-hot': '#d81e63',
       '--p3r-ink': '#0a1230',
       '--p3r-ink-soft': '#3d4a66',
@@ -2121,6 +2121,24 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--ft-off': '#23405a',
       '--fc-arrow': 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 14 9\'%3E%3Cpath d=\'M0 0h14L7 9z\' fill=\'%23ffffff\'/%3E%3C/svg%3E") right 16px center / 12px 8px no-repeat',
     } },
+    { at: '[data-form="p3"] .ao-burst', dark: false, vars: {
+      '--ab-a': 'var(--bt-cy, #3fe6ff)',
+      '--ab-c': 'var(--bt-navy, #050a3c)',
+    } },
+    { at: '[data-form="p3"] .ao-rush', dark: false, vars: {
+      '--ao-bg': '#0a2fd8',
+      '--ao-low': '#1b6bff',
+      '--ao-ink': '#03092c',
+      '--ao-edge': '#35e9ff',
+      '--ao-hot': '#35e9ff',
+    } },
+    { at: '[data-form="p3"] .ao-rush', dark: true, vars: {
+      '--ao-bg': '#05603f',
+      '--ao-low': '#12a06a',
+      '--ao-ink': '#01140c',
+      '--ao-edge': '#c8ff4a',
+      '--ao-hot': '#c8ff4a',
+    } },
     { at: '[data-form="p3"] .bt-dial', dark: false, vars: {
       '--hb-a': '#3d7dff',
       '--hb-b': '#2458ee',
@@ -3067,6 +3085,10 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--nf-edge': '#6e4a30',
       '--nf-knob': '#c98a2a',
       '--nf-rain': '#8fa6d8',
+      '--nf-exit': '#2b2100',
+    } },
+    { at: '.nf-p4.nf', dark: true, vars: {
+      '--nf-exit': '#1c0c40',
     } },
     { at: '.nlc-hd > .lk-ic', dark: false, vars: {
       '--bg': '#131313',
@@ -4354,6 +4376,24 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--fb-back': '#150c30',
       '--fb-back-ink': '#f6efff',
     } },
+    { at: '[data-form="p4"] .ao-burst', dark: false, vars: {
+      '--ab-a': '#ff8a14',
+      '--ab-b': '#fffbc4',
+      '--ab-c': '#14110a',
+    } },
+    { at: '[data-form="p4"] .ao-rush', dark: false, vars: {
+      '--ao-bg': '#ffd60a',
+      '--ao-low': '#fff36b',
+      '--ao-ink': '#14100a',
+      '--ao-edge': '#ffffff',
+      '--ao-hot': '#ff7a12',
+      '--ao-cut': '#fffbe0',
+    } },
+    { at: '[data-form="p4"] .ao-rush', dark: true, vars: {
+      '--ao-bg': '#4a1f96',
+      '--ao-low': '#7a3ee0',
+      '--ao-hot': '#ffe614',
+    } },
     { at: '[data-form="p4"] .bt-ch', dark: false, vars: {
       '--bt-ch0': '#fffd0a',
       '--bt-ch1': '#fe9307',
@@ -4439,6 +4479,10 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
     } },
     { at: '[data-form="p4"] .bt-stat [data-k="sp"]', dark: false, vars: {
       '--bt-fill': 'linear-gradient(90deg, #52d800, #a8f41c)',
+    } },
+    { at: '[data-form="p4"] .fo', dark: false, vars: {
+      '--fo-gl-a': '#00e5ff',
+      '--fo-gl-b': '#ff2bd6',
     } },
     { at: '[data-form="p4"] .hint-i', dark: false, vars: {
       '--hi-on': '#ffd900',
@@ -5626,6 +5670,17 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--fb-style': 'normal',
       '--fb-font': '"Noto Sans SC Black", "Velvet Sans SC", sans-serif',
     } },
+    { at: '[data-form="p5"] .ao-burst', dark: false, vars: {
+      '--ab-a': 'var(--bt-red, #e4001b)',
+      '--ab-c': '#000000',
+    } },
+    { at: '[data-form="p5"] .ao-rush', dark: false, vars: {
+      '--ao-bg': '#c60012',
+      '--ao-low': '#7c0008',
+      '--ao-ink': '#000000',
+      '--ao-edge': '#ffffff',
+      '--ao-hot': '#000000',
+    } },
     { at: '[data-form="p5"] .bt-hit', dark: false, vars: {
       '--he': '#fff',
     } },
@@ -5649,6 +5704,10 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
     { at: '[data-form="p5"] .c5-extra', dark: false, vars: {
       '--fc-paint': 'linear-gradient(225deg, var(--p5-red, #c00008) 10px, transparent 10.5px), #ffffff',
       '--fc-on-paint': 'linear-gradient(225deg, var(--p5-red-lit, #d40010) 20px, transparent 20.5px), #ffffff',
+    } },
+    { at: '[data-form="p5"] .fo', dark: false, vars: {
+      '--fo-gl-a': '#18f0e4',
+      '--fo-gl-b': '#ff1028',
     } },
     { at: '[data-form="p5"] .hint-i', dark: false, vars: {
       '--hi-bg': '#ffffff',

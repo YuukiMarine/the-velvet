@@ -72,7 +72,7 @@ export function TugQTE({ shadowLevel, shadowName, onDone }: Props) {
       ref={rootRef} role="button" tabIndex={0} aria-label="连点压制" className="tg-root" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
       onPointerDown={tap} onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); tap(); } }}
     >
-      <div className="tg-foe"><Foe level={shadowLevel} /></div>
+      <div className="tg-foe"><Foe level={shadowLevel} glitch={2} /></div>
       <div ref={oursRef} className="tg-ours" style={{ transform: `translateY(${lineAt(QTE_START)}%)` }}>
         <div className="tg-edge" /><div className="tg-fill" />
         {art && <div className="tg-hero" key={taps % 2}>{art === 'p3' ? <FlyHero slot="hero.bust" pic="tg-bust" data-flap="quick" /> : art === 'p4' ? <TellyHero slot="hero.bust" pic="tg-bust" ears={[-34, 30]} /> : <DaggerHero slot="hero.bust" pic="tg-bust" />}</div>}

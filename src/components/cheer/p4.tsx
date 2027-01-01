@@ -39,7 +39,7 @@ export const LevelP4 = ({ shout, heading, name, from = 1, to = 2, star, next, st
           <radialGradient id={`f${id}`} cx=".1" cy="0" r=".9"><stop offset="0" stopColor="var(--ch4-flare)" stopOpacity=".5" /><stop offset="1" stopColor="var(--ch4-flare)" stopOpacity="0" /></radialGradient>
         </defs>
         <rect x="-1500" y="-900" width="3400" height="2700" fill="var(--ch4-room)" />
-        <g className="ch4-wall">
+        <g className="ch4-wall ch-clip">
           <g transform="rotate(-5 195 420)">
             {cells.filter((q) => !lit(q.c, q.r)).map((q) => <rect key={`${q.c}${q.r}`} x={q.x} y={q.y} width={q.w} height={q.h} rx="13" fill={`url(#g${id})`} />)}
             <g className="ch4-on" clipPath={`url(#c${id})`}>
@@ -89,12 +89,12 @@ export const UnlockP4 = ({ shout, heading, name, lines, emblem = 'trophy', pin, 
           <pattern id={`k${id}`} width="26" height="26" patternUnits="userSpaceOnUse"><path d="M13 0 26 13 13 26 0 13Z" fill="#fff" opacity=".13" /></pattern>
         </defs>
         <rect x="-1500" y="-900" width="3400" height="2700" fill={`url(#g${id})`} />
-        <g className="ch4-facet">
+        <g className="ch4-facet ch-clip">
           <path d="M-60 -40 90 180-60 400-210 180ZM450 -40 600 180 450 400 300 180Z" fill="var(--ch4-gold-2)" opacity=".7" /><path d="M195 -140 345 80 195 300 45 80Z" fill="var(--ch4-gold-3)" opacity=".5" />
           <path d="M195 300 345 520 195 740 45 520Z" fill="var(--ch4-gold-3)" opacity=".34" /><path d="M-60 400 90 620-60 840-210 620ZM450 400 600 620 450 840 300 620Z" fill="var(--ch4-gold-2)" opacity=".55" /><path d="M195 740 345 960H45Z" fill="var(--ch4-gold-2)" opacity=".6" />
           <path d="M45 80 195 300 45 520-105 300ZM345 80 495 300 345 520 195 300Z" fill="#fff" opacity=".1" />
         </g>
-        <g className="ch4-shard"><g transform="translate(-6 62)"><path d="M-60 560 64 612 40 700-60 690Z" fill="var(--ch4-shard)" opacity=".5" /><path d="M30 604 152 634 100 770-20 700Z" fill="var(--ch4-shard)" opacity=".82" /><path d="M30 604 70 676-20 700Z" fill="#fff" opacity=".13" /><path d="M-80 660 76 742 60 900H-80Z" fill="var(--ch4-shard)" opacity=".9" /><path d="M70 760 190 734 226 900H40Z" fill="var(--ch4-shard)" opacity=".7" /><path d="M70 760 120 826 40 900Z" fill="#fff" opacity=".1" /></g></g>
+        <g className="ch4-shard ch-clip"><g transform="translate(-6 62)"><path d="M-60 560 64 612 40 700-60 690Z" fill="var(--ch4-shard)" opacity=".5" /><path d="M30 604 152 634 100 770-20 700Z" fill="var(--ch4-shard)" opacity=".82" /><path d="M30 604 70 676-20 700Z" fill="#fff" opacity=".13" /><path d="M-80 660 76 742 60 900H-80Z" fill="var(--ch4-shard)" opacity=".9" /><path d="M70 760 190 734 226 900H40Z" fill="var(--ch4-shard)" opacity=".7" /><path d="M70 760 120 826 40 900Z" fill="#fff" opacity=".1" /></g></g>
         <g><Star4 x={330} y={132} r={13} c="#fff" /><Star4 x={48} y={236} r={9} c="#fff" d={2} /><Star4 x={352} y={410} r={8} c="#fff" d={1} /></g>
       </svg>
       <div className="ch4-cards">

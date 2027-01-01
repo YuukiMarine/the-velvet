@@ -1,5 +1,4 @@
 /* 「总攻击」定格（Finish.tsx）。进场都在 0.35 秒里落完，之后画面只慢慢推近 */
-.fi::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; animation: fi-flash .22s ease-out; }
 .fi-in { position: absolute; display: grid; justify-items: start; gap: 4px; }
 .fi-in p { margin: 0; font-weight: 800; line-height: 1.3; white-space: nowrap; } .fi-in i { margin: 0 2px; font-style: normal; } .fi-in .fi-ln { max-width: 340px; font-size: 14px; white-space: normal; overflow-wrap: anywhere; } .fi-in .fi-ln[data-cl] { word-break: keep-all; }
 .fi-dm { font-weight: 400; line-height: .84; animation: fi-dm .16s ease-out backwards; }
@@ -9,7 +8,7 @@
 .fi3 .ch-art:first-child { animation: fi-push 1.9s ease-out; transform-origin: 260px 380px; }
 .fi3-bust { position: absolute; left: 42px; bottom: -40px; width: 462px; filter: drop-shadow(-24px 10px 0 var(--fi3-shade)); animation: fi3-cat 1.8s cubic-bezier(.05, .9, .2, 1) backwards; }
 .fi3-fly { --hb-a: #a6efff; --hb-b: #3f9bff; --hb-c: #1c53e6; --hb-d: #0d2fa8; --hb-e: #071a6a; --hb-ink: var(--fi3-ink); position: absolute; inset: 0; } .fi3-wing { position: absolute; left: 66px; top: 322px; width: 392px; height: auto; transform: rotate(13deg); filter: drop-shadow(-20px 12px 0 var(--fi3-shade)); animation: fi3-fly 1.9s cubic-bezier(.05, .9, .2, 1) backwards; }
-.fi3-wave { animation: fi3-wave 1.8s cubic-bezier(.05, .9, .2, 1) backwards; }
+.fi3-wave { --px: 320px; animation: fi3-wave 1.8s cubic-bezier(.05, .9, .2, 1) backwards; }
 .fi3-w { position: absolute; left: 0; top: 146px; display: grid; justify-items: end; width: 214px; }
 .fi3-w b { color: #fff; font: 400 48px/.86 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; letter-spacing: -.05em; animation: fi3-w .16s calc(.16s + var(--i) * .07s) ease-out backwards; }
 .fi3-in { left: 22px; bottom: 92px; color: #fff; font-style: italic; } .fi3-in .fi-dm { font: 400 italic 84px/.84 "Velvet Blue Display", "Velvet Heavy SC", sans-serif; letter-spacing: -.04em; text-shadow: 5px 5px 0 var(--fi3-ink); } .fi3-in p { text-shadow: 0 1px 5px var(--fi3-ink); }
@@ -42,7 +41,7 @@
 :root.dark[data-theme="pink"] [data-form="p3"] { --fi3-in: #c63a83; --fi3-out: #7a1a55; --fi3-ink: #22051a; --fi3-wave: rgba(50, 4, 40, .66); --fi3-shade: #5f1147; --fi3-badge: #ffe98a; }
 :root.dark[data-ui-channel="p4"] [data-form="p4"] { --fi4-sky-0: #0b0524; --fi4-sky-1: #5a2cc4; --fi4-lit: #ffc65a; --fi4-red: #c2246a; --fi4-lime: #ffe27a; --fi4-floor: #0e0720; }
 
-@keyframes fi-flash { from { opacity: .95; } }
+
 @keyframes fi-dm { from { transform: scale(2.8); opacity: 0; } }
 @keyframes fi-push { from { transform: scale(1.16); } }
 @keyframes fi3-cat { 0% { transform: translateX(240px); } 16% { transform: translateX(14px); } }

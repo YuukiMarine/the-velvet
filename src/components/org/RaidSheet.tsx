@@ -125,7 +125,7 @@ export function RaidSheet({ view, open, onClose, onFlash }: { view: OrgView; ope
             <div ref={stage} className="hu" data-raid-stage data-hit={hit ? '' : undefined} data-gone={(state.defeated && !hit) || undefined} style={{ '--hp': `${Math.max(state.defeated ? 0 : 2, (state.left / raid.hpMax) * 100)}%` } as CSSProperties}>
               <i aria-hidden className="hu-bg" /><i aria-hidden className="rd-moon" />
               {/* 每次满月的首领长得不一样：三种样子按这一场的种子挑，不跟等级走 */}
-              <div className="hu-pic"><Foe level={[1, 3, 5][raidSeed(raid.orgId, raid.slot) % 3]} weak={weak} size={196} hurt={!!hit} still={!bold} /></div>
+              <div className="hu-pic"><Foe level={[1, 3, 5][raidSeed(raid.orgId, raid.slot) % 3]} weak={weak} size={196} hurt={!!hit} still={!bold} glitch={2} /></div>
               <p className="hu-nm">{copyText(raid.boss.name)}</p>
               <p className="hu-wk"><small>弱点</small>{names[weak] ?? weak}<span data-boss-lv>Lv.{raid.boss.lv ?? 1}</span></p>
               <p className="hu-no"><small>HP</small><b>{state.left}</b><span>/ {raid.hpMax}</span></p>

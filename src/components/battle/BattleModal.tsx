@@ -39,7 +39,8 @@ import { MasteryStars } from '@/components/battle/ArsenalModal';
 import { BattleStartOverlay } from '@/components/battle/BattleStartOverlay';
 import { TugQTE } from '@/components/battle/TugQTE';
 import { Finish } from '@/components/cheer/Finish';
-import { BattleOver, EyeCut, MaskChip, OneMoreFlash } from '@/components/cheer/Shout';
+import { BattleOver, EyeCut, MaskFlash, OneMoreFlash } from '@/components/cheer/Shout';
+import { AllOutRush, RUSH_MS } from '@/components/battle/stage/AllOut';
 import { maskOf } from '@/constants/masks';
 import { BattleView, type BattleHelp, type BattlePanel, type BattlePhase, type BattleSkill, type BattleViewProps } from '@/components/battle/stage/BattleView';
 import { useBattleSupport } from '@/components/battle/stage/useBattleSupport';
@@ -58,6 +59,19 @@ const ATTR_IDS: AttributeId[] = ['knowledge', 'guts', 'dexterity', 'kindness', '
 
 /** 技能名旁边的类型小签 */
 const SKILL_TAG: Record<PersonaSkill['type'], string> = copyTable({ damage: '伤害', crit: '暴击', buff: '增伤', debuff: '易伤', charge: '蓄力', heal: '回复', attack_boost: '攻击增益' });
+
+/** 整屏的换面具特写（12-31 作者：弹窗太影响操作）：只在每天第一次、或者刚进一个新区层时放一次，其余时候是一道光 */
+const MASK_INTRO_KEY = 'battle.maskIntro.v1';
+const maskIntroDue = (stratumId: string | undefined): boolean => {
+  const now = `${toLocalDateKey()}|${stratumId ?? ''}`;
+  try {
+    if (localStorage.getItem(MASK_INTRO_KEY) === now) return false;
+    localStorage.setItem(MASK_INTRO_KEY, now);
+    return true;
+  } catch { return false; }
+};
+/** 「总攻击」定格停多久 */
+const FINISH_MS = 1700;
 
 const MASK_PASSIVE_HINT: Record<AttributeId, string> = copyTable({
   knowledge: '弱点攻击 +2',
@@ -105,7 +119,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
   /** 弱点大字刚出、这一下还没存完档：面板先撤，台面当场到位。原作这里是硬切，字钉在画面上不动 */
   const [striking, setStriking] = useState(false);
   const firstWeakHitRef = useRef(false);
-  const [damageNums, setDamageNums] = useState<Array<{ id: number; value: number; isWeak: boolean; isHeal?: boolean }>>([]);
+  const [damageNums, setDamageNums] = useState<Array<{ id: number; value: number; isWeak: boolean; isHeal?: boolean; grand?: boolean }>>([]);
   const [playerDamageNums, setPlayerDamageNums] = useState<Array<{ id: number; value: number; isCrit: boolean }>>([]);
   const damageIdRef = useRef(0);
   const [displayPlayerHp, setDisplayPlayerHp] = useState<number | null>(null);
@@ -124,6 +138,12 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
   const [fallen, setFallen] = useState(false);
   const [oneMoreFlash, setOneMoreFlash] = useState(false);
   const [allOutCutIn, setAllOutCutIn] = useState(false);
+  /** 总攻击的连斩正在放；放完接定格，定格上写这一下一共打了多少 */
+  const [rush, setRush] = useState(false);
+  const [allOutDmg, setAllOutDmg] = useState<number | null>(null);
+  /** 旁白念到总攻击的伤害那一句时，影子身上炸开一次大的 */
+  const grandRef = useRef(false);
+  const [grand, setGrand] = useState(0);
   const [maskCutIn, setMaskCutIn] = useState<{ attr: AttributeId; full: boolean } | null>(null);
   const [qteOpen, setQteOpen] = useState(false);
   /** 指令盘 / 技能 / 同伴支援。技能面板用完不收（光标记忆），下一回合接着点 */
@@ -183,7 +203,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
       setDisplayPlayerHp(null); setHpBarFlash(false);
       setShadowAttackAnim(false); setPhase2Animation(false);
       setShowBattleFinishAnim(false); setShowDeathExplosion(false); setFallen(false);
-      setOneMoreFlash(false); setAllOutCutIn(false); setMaskCutIn(null);
+      setOneMoreFlash(false); setAllOutCutIn(false); setRush(false); setAllOutDmg(null); grandRef.current = false; setMaskCutIn(null);
       setQteOpen(false); setPanel('command');
       fxBatchRef.current = []; firedFxRef.current = new Set();
       pendingOutcomeRef.current = 'ongoing';
@@ -565,6 +585,11 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
       return;
     }
     busyRef.current = true;
+    if (input.kind === 'allOut') {
+      const hit = res.fx.find(f => f.type === 'shadowHit');
+      grandRef.current = !!hit;
+      setAllOutDmg(hit?.value ?? null);
+    }
     if (res.consumedTurn) actionsTakenRef.current++;
     persistResult(res);
     // 第 8 轮：这一场第一次用借来的面具 → 本周场数 +1（persist 之后再记，读的是最新的战场状态）
@@ -653,12 +678,15 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
     switch (f.type) {
       case 'shadowHit': {
         if (f.foe) setDisplayFoe(f.foe);
+        const big = grandRef.current; // 总攻击的那一下
+        grandRef.current = false;
         setIsHurt(true);
-        playSound('/pi.mp3', 0.6);
+        playSound(big ? '/battle-critical.mp3' : '/pi.mp3', big ? 0.75 : 0.6);
         setTimeout(() => setIsHurt(false), 400);
+        if (big) { setGrand(n => n + 1); triggerLightHaptic(); }
         const id = ++damageIdRef.current;
-        setDamageNums(prev => [...prev, { id, value: f.value ?? 0, isWeak: !!(f.isWeak || f.isCrit) }]);
-        setTimeout(() => setDamageNums(prev => prev.filter(d => d.id !== id)), 1500);
+        setDamageNums(prev => [...prev, { id, value: f.value ?? 0, isWeak: !!(f.isWeak || f.isCrit), grand: big }]);
+        setTimeout(() => setDamageNums(prev => prev.filter(d => d.id !== id)), big ? 1900 : 1500);
         break;
       }
       case 'weak': {
@@ -741,11 +769,12 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
     const res = engine.act({ kind: 'switchMask', attribute: attr });
     bump();
     const fx = res.fx.find(f => f.type === 'maskSwitch');
-    const full = !!fx?.isCrit; // 首次切换 = 完整 cut-in
+    const full = !!fx?.isCrit && maskIntroDue(stratum?.id); // 整屏的特写；平时只是一道光
     playSound('/battle-mask-swap.mp3', full ? 0.8 : 0.4);
     triggerLightHaptic();
-    setMaskCutIn({ attr, full });
-    setTimeout(() => setMaskCutIn(null), full ? 900 : 650);
+    const shot = { attr, full };
+    setMaskCutIn(shot);
+    setTimeout(() => setMaskCutIn(now => (now === shot ? null : now)), full ? 900 : 470); // 连着换的时候，前一下的计时器别把后一下收掉
     equipMask(attr); // 出战面具即佩戴面具（B案）
   };
 
@@ -761,13 +790,18 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
   };
 
   // ── 总攻击（QTE 门） ────────────────────────────────────
+  const showFinish = () => {
+    setRush(false);
+    setAllOutCutIn(true);
+    playSound('/battle-critical.mp3', 0.8);
+    setTimeout(() => setAllOutCutIn(false), FINISH_MS);
+  };
   const handleAllOut = () => {
     if (!snap?.canAllOut || busyRef.current || isAnimating || phase !== 'waiting') return;
     if (!bold) {
-      // D0：跳过 QTE 直接结算
-      setAllOutCutIn(true);
-      setTimeout(() => setAllOutCutIn(false), 1400);
+      // D0：跳过 QTE 和连斩，直接结算
       void runAction({ kind: 'allOut', qteMult: QTE_FALLBACK_MULT });
+      showFinish();
       return;
     }
     playSound('/battle-fanfare.mp3', 0.7);
@@ -919,7 +953,7 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
         foeName={foeName} foeLevel={foeLevel} attrNames={attrNamesMap} hp={visibleHp} mask={mask} slots={slots}
         skills={skillRows} noSkill={<>提升{attrNamesMap[snap.activeMask]}等级以解锁技能</>} help={helpRows} basicPower={BASIC_ATTACK_POWER}
         busy={isAnimating || qteOpen} locked={noRetreat} lines={narLines} lineIndex={narIndex} onAdvance={advanceNarration}
-        foeHits={damageNums.filter(d => !d.isHeal).map(d => ({ id: d.id, value: d.value, hot: d.isWeak }))}
+        foeHits={damageNums.filter(d => !d.isHeal).map(d => ({ id: d.id, value: d.value, hot: d.isWeak, grand: d.grand }))} grand={grand}
         myHits={[...playerDamageNums.map(d => ({ id: d.id, value: d.value, hot: d.isCrit })), ...damageNums.filter(d => d.isHeal).map(d => ({ id: d.id, value: d.value, hot: false, heal: true }))]}
         hurt={isHurt} weakHit={showWeak && !weakCutIn} loud={weakCutIn} cut={striking && weakCutIn} struck={shadowAttackAnim} flash={hpBarFlash} dying={fallen} burst={showDeathExplosion} form={phase2Animation} note={maskHint ?? confidantSupportToast}
         onAttack={() => { playSound('/themea-nav.mp3', 0.5); void runAction({ kind: 'basic' }); }}
@@ -932,19 +966,22 @@ function BattleModalInner({ isOpen, onClose, onVictory, encounter, onEncounterEn
             shadowLevel={foeLevel} shadowName={foeName}
             onDone={(mult) => {
               setQteOpen(false);
-              setAllOutCutIn(true);
-              setTimeout(() => setAllOutCutIn(false), 1400);
+              setRush(true);
+              setTimeout(showFinish, RUSH_MS);
               void runAction({ kind: 'allOut', qteMult: mult });
             }}
           />
         )}
       </AnimatePresence>
-      <Finish open={allOutCutIn} by={activePersonaName} line={persona.summonLines?.[snap.activeMask]} />
+      {rush && <AllOutRush level={foeLevel} />}
+      <Finish open={allOutCutIn} by={activePersonaName} damage={allOutDmg} line={persona.summonLines?.[snap.activeMask]} />
+      {/* 连斩和定格放着的时候接住点击：急着点会把底下的旁白先翻过去；定格点一下就收 */}
+      {(rush || allOutCutIn) && <div aria-hidden className="absolute inset-0 z-[70]" onClick={() => { if (!rush) setAllOutCutIn(false); }} />}
       <AnimatePresence>{oneMoreFlash && <OneMoreFlash />}</AnimatePresence>
       <AnimatePresence>
         {maskCutIn && (maskCutIn.full
           ? <EyeCut key="eye" name={persona.attributePersonas?.[maskCutIn.attr]?.name ?? copyText('反抗者')} note={`${attrNamesMap[maskCutIn.attr]}之面具 · 出战`} line={persona.summonLines?.[maskCutIn.attr] ?? SUMMON_FALLBACK[maskCutIn.attr]} />
-          : <MaskChip key="chip" mask={maskOf(settings.attributeMasks, maskCutIn.attr)}>{attrNamesMap[maskCutIn.attr]} · {persona.attributePersonas?.[maskCutIn.attr]?.name ?? copyText('反抗者')}</MaskChip>)}
+          : <MaskFlash key={`flash-${maskCutIn.attr}`} mask={maskOf(settings.attributeMasks, maskCutIn.attr)} />)}
       </AnimatePresence>
       <AnimatePresence>{phase === 'battle_start' && <BattleStartOverlay />}</AnimatePresence>
       <AnimatePresence>{showBattleFinishAnim && <BattleOver onSkip={runBattleFinish} />}</AnimatePresence>

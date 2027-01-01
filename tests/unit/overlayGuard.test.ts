@@ -46,6 +46,7 @@ const LAYERS: Record<string, [number, string]> = {
   'components/SheetModal.tsx': [1, '标准件自己'],
   'components/WelcomeModal.tsx': [1, '第一次打开的整页：底下还没有页面；返回键它自己接（退一步）'],
   'components/battle/arena/ArenaHead.tsx': [1, '战场页的底色，点不到'],
+  'components/battle/shows/Curtain.tsx': [1, '结算几屏之间垫的一块底色，里面什么都没有，只是不让塔露出来；每一屏结算自己接返回键'],
   'components/battle/TowerModals.tsx': [1, '通关时扩开的光环，点不到；弹窗本身是 SheetModal'],
   'components/cheer/Finish.tsx': [1, '总攻击的收尾画面，点不到，一秒多自己走'],
   'components/cheer/Shout.tsx': [1, '战斗里的短喊话，点不到；BATTLE FINISH 那层点一下就收，返回键归底下的战斗画面'],

@@ -98,7 +98,7 @@ export const FinaleStage = ({ skin, k, phase, step, bars, cracks, hurt, hit, all
       <div className="fn-foe" ref={foe}>
         <Halo bars={bars} />
         <span className="fn-foe-in">
-          <Foe level={6} hurt={hurt} />
+          <Foe level={6} hurt={hurt} glitch={2} />
           <svg viewBox={BOX} className="fn-cracks"><g className="fo-body">{CRACKS.slice(0, cracks).map((d) => <g key={d}><path className="w" d={d} /><path className="n" d={d} /></g>)}</g></svg>
         </span>
         {skin !== 'neutral' && <Strike skin={skin} hurt={hurt} />}

@@ -28,6 +28,7 @@ import { buildMirrorQuiz } from '@/battle/quiz';
 import { playSound } from '@/utils/feedback';
 import { zClass } from '@/utils/zIndex';
 import { useBoldness } from '@/utils/boldness';
+import { useCoverPage } from '@/ui/coverPage';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { useDialogBase } from '@/ui/dialog/base';
 import { TowerEventModal, TowerEchoModal, TowerQuizModal, type TowerQuiz } from '@/components/battle/TowerModals';
@@ -52,8 +53,10 @@ interface Props {
   onRequestBattle: (node: StratumNode, eventMob?: MobSpec) => void;
   onToast: (text: string) => void;
   interactive: boolean;
-  /** 战斗 / 结算 / 掉落盖在上面：装饰动画定格 */
+  /** 战斗 / 结算 / 掉落盖在上面：装饰动画定格，淡进来盖严了以后整屏先不画 */
   covered?: boolean;
+  /** 潜入的画面还盖在上面：直接搭好，不用淡进来 */
+  ready?: boolean;
 }
 
 /** 增益小签前面的几何图标（不用 emoji） */
@@ -65,7 +68,7 @@ function BuffGlyph({ kind }: { kind: 'moon' | 'ammo' | 'spark' }) {
 
 const roomShape = (skin: TowerSkin, seed: number) => twShape(skin, seed + 7.1, 10, 14);
 
-export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast, interactive, covered = false }: Props) {
+export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast, interactive, covered = false, ready = false }: Props) {
   const {
     stratum, battleState, shadow,
     moveToTowerNode, completeTowerNode, towerAdjust, towerSkipNextFloor, towerRerollNextFloor,
@@ -86,6 +89,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
   useEffect(() => { setSelected(null); }, [currentNodeId, interactive]);
 
   const here = useIsPresent(); // 父级包在 AnimatePresence 里：淡出一开始就撒手，焦点好让给回顾窗
+  useCoverPage(open && here);
   const { ref } = useDialogBase(open && here && !!stratum && !!battleState, () => {
     if (eventNode || echoNode || quiz) return; // 节点弹窗处理中不响应
     if (selected) { setSelected(null); return; } // 侦察卡开着：先收起来
@@ -301,7 +305,7 @@ export function TowerScreen({ open, onClose, onDescend, onRequestBattle, onToast
   return createPortal(
     <motion.div
       ref={ref} role="dialog" aria-modal="true" aria-label={`影时间高塔 · ${stratum.name}`}
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      initial={ready ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       className={`tw-root fixed inset-0 ${zClass.trial} flex flex-col overflow-hidden text-white outline-none ${bold ? '' : 'tw-still'} ${covered ? 'tw-paused' : ''}`}
       data-ch={skin.ch} data-abyss={stratum.abyssRing ? '' : undefined} style={skin.ch === 'p4' || skin.ch === 'p5' ? undefined : { '--tw-tone': towerTone(stratum.level, !!stratum.abyssRing) } as CSSProperties}
     >

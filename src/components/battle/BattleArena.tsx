@@ -10,6 +10,7 @@ import { orphanBossOf } from '@/battle/tower';
 import { setBgmScene } from '@/utils/bgm';
 import { type LootDrop } from '@/battle/loot';
 import { LootReveal, type LootRevealSource } from '@/components/battle/LootReveal';
+import { painted, ResultCurtain } from '@/components/battle/shows/Curtain';
 import { prepDrawCount, prepTrialDays, rollPrepDraw, type PrepBuff } from '@/battle/preparation';
 import { trialDayTotals } from '@/utils/trial';
 import { generateSummonLines, generateRecapComment } from '@/utils/battleAI';
@@ -105,6 +106,8 @@ export const BattleArena = () => {
   // ── 高塔（批2） ──
   const [activeEncounter, setActiveEncounter] = useState<{ mob: MobSpec; level: number; nodeId: string } | null>(null);
   // R17 #5：强敌/金色/心魔战利品 → 抽卡仪式（心魔在仪式关闭后再拉 VictoryModal）
+  /** 正在结账（存档、抽战利品）：上一屏收了、下一屏还没好。这段时间拉着幕布，别把塔和大厅露出来 */
+  const [settling, setSettling] = useState(false);
   const [lootReveal, setLootReveal] = useState<{ source: LootRevealSource; drops: LootDrop[]; sp: number; thenVictory?: boolean } | null>(null);
   const [recap, setRecap] = useState<'descend' | 'defeat' | 'clear' | null>(null);
   const [recapComment, setRecapComment] = useState<string | null>(null);
@@ -250,10 +253,12 @@ export const BattleArena = () => {
   const handleVictory = async () => {
     if (victoryFlowRef.current) return;
     victoryFlowRef.current = true;
+    setSettling(true);
     try {
       await runVictoryFlow();
     } finally {
       victoryFlowRef.current = false;
+      setSettling(false); // 下一屏这时已经开了（同一拍）；中途出错也一定放下来
     }
   };
   const runVictoryFlow = async () => {
@@ -304,15 +309,21 @@ export const BattleArena = () => {
     setActiveEncounter(null);
     if (!enc) return;
     if (outcome === 'victory') {
-      const sp = await completeTowerNode(enc.nodeId, { wasMob: true });
-      // 批3：强敌 60% 掉战利品；批5：金色回响必掉满月
-      let drops: LootDrop[] = [];
-      const node = stratum?.nodes.find(n => n.id === enc.nodeId);
-      const floorRatio = stratum ? (node?.floor ?? 1) / Math.max(1, stratum.floors) : 0.5;
-      if (enc.mob.golden) {
-        drops = await useAppStore.getState().rollTowerLoot('golden', floorRatio);
-      } else if (enc.mob.tier === 'elite') {
-        drops = await useAppStore.getState().rollTowerLoot('elite', floorRatio);
+      let drops: LootDrop[] = [], sp = 0;
+      // 可能要接战利品的那两种才拉幕布；小影打完直接回塔
+      if (enc.mob.golden || enc.mob.tier === 'elite') setSettling(true);
+      try {
+        sp = await completeTowerNode(enc.nodeId, { wasMob: true });
+        // 批3：强敌 60% 掉战利品；批5：金色回响必掉满月
+        const node = stratum?.nodes.find(n => n.id === enc.nodeId);
+        const floorRatio = stratum ? (node?.floor ?? 1) / Math.max(1, stratum.floors) : 0.5;
+        if (enc.mob.golden) {
+          drops = await useAppStore.getState().rollTowerLoot('golden', floorRatio);
+        } else if (enc.mob.tier === 'elite') {
+          drops = await useAppStore.getState().rollTowerLoot('elite', floorRatio);
+        }
+      } finally {
+        setSettling(false);
       }
       if (drops.length > 0) {
         // R17 #5：有掉落 → 抽卡仪式；空手（强敌 40%）与小怪保持轻量 toast
@@ -347,11 +358,20 @@ export const BattleArena = () => {
     }
   };
 
+  /** 进塔的存档：潜入的画面一盖严就开始写，放完多半已经好了。last = 写之前的「上次进塔是哪天」（它会被写成今天） */
+  const entryRef = useRef<{ last?: string; ready: Promise<unknown> } | null>(null);
+  const prepareEntry = () => (entryRef.current ??= { last: useAppStore.getState().battleState?.lastChallengeDate, ready: enterTowerToday() });
   const handleInfiltrationDone = async () => {
-    setInfiltrating(false);
-    const lastEntry = useAppStore.getState().battleState?.lastChallengeDate; // enterTowerToday 会把它写成今天，先记下来
-    await enterTowerToday();
-    setTowerOpen(true);
+    const entry = prepareEntry(), lastEntry = entry.last;
+    entryRef.current = null;
+    // 塔先在底下搭好，潜入的画面再撤。以前是先撤后搭，中间会把大厅露出来闪一下（12-31 作者）
+    try {
+      await entry.ready;
+      setTowerOpen(true);
+      await painted();
+    } finally {
+      setInfiltrating(false);
+    }
     // 批4 §6.2 备战抽取（每次登塔一次）：底子抽 1 张直接生效；今日完成待办 ≥3 多一张，试炼每通过一场多一张（最多两张）——多于 1 张就挑 1
     const st = useAppStore.getState();
     const ts = st.battleState?.towerSession;
@@ -382,6 +402,7 @@ export const BattleArena = () => {
   const [finaleOpen, setFinaleOpen] = useState(false);
   /** 战斗、翻战利品、领奖、终局还占着屏幕：塔屏定格，成就这些解锁画面也等它们收完 */
   const covered = showBattle || showVictory || !!lootReveal || finaleOpen;
+  const curtain = settling || showVictory || !!lootReveal;
   useUnlockHold(covered);
   // 演出阶段现在在致命一击落地时就写上了：战斗窗还开着（死亡叙事没播完）时先不开，关窗后再接管
   useEffect(() => { if (inFinale && !showBattle) setFinaleOpen(true); }, [inFinale, showBattle]);
@@ -568,6 +589,8 @@ export const BattleArena = () => {
         if (useAppStore.getState().stratum?.status === 'cleared') setRecap('clear');
       }}
     />
+    {/* 幕布：从打完的大字一直拉到最后一屏结算收掉，中间哪一屏先收、哪一屏后开都不会露底 */}
+    <AnimatePresence>{curtain && <ResultCurtain key="curtain" />}</AnimatePresence>
     {/* R17 #5：战利品抽卡仪式（强敌/金色即场；心魔在终幕后接 VictoryModal） */}
     <AnimatePresence>
       {lootReveal && (
@@ -596,11 +619,12 @@ export const BattleArena = () => {
           onToast={showSpToast}
           interactive={sessionActive}
           covered={covered}
+          ready={infiltrating}
         />
       )}
     </AnimatePresence>
     <AnimatePresence>
-      {infiltrating && <InfiltrationOverlay onDone={() => void handleInfiltrationDone()} />}
+      {infiltrating && <InfiltrationOverlay onCover={() => { prepareEntry().ready.catch(() => { /* 放完再等它的时候一起报 */ }); }} onDone={() => void handleInfiltrationDone()} />}
     </AnimatePresence>
     {/* 批4 §6.2：备战抽取（今日待办、试炼的犒赏）。和塔屏同一拍挂上、写在它后面：后挂的弹层在上，返回键先归它 */}
     <AnimatePresence>

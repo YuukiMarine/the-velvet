@@ -81,8 +81,8 @@ export const StageP4 = ({ words, pic }: { words?: string[]; pic?: ReactNode }) =
           <clipPath id={`a${id}`}><path d="M-60 60 262 14v470L-60 566Z" /></clipPath><clipPath id={`c${id}`}><path d="M276 70 520 22v470L276 520Z" /></clipPath>
         </defs>
         <rect {...FULL} fill={`url(#b${id})`} />
-        <g className="fi4-beams" fill="#bfe4ff"><path d="M318 26-420 900h260ZM318 26 40 1000h220ZM318 26 420 1000h220ZM318 26 860 820l80-160Z" opacity=".16" /></g>
-        <g className="fi4-zoom">
+        <g className="fi4-beams ch-clip" fill="#bfe4ff"><path d="M318 26-420 900h260ZM318 26 40 1000h220ZM318 26 420 1000h220ZM318 26 860 820l80-160Z" opacity=".16" /></g>
+        <g className="fi4-zoom ch-clip">
           <g clipPath={`url(#a${id})`}>
             <rect x="-80" y="0" width="360" height="580" fill="var(--fi4-lit)" />
             <g transform="rotate(-24 90 300)">{BARS.map((c, i) => <rect key={c} x="-300" y={30 + i * 30} width="900" height={i % 2 ? 16 : 26} fill={c} />)}{BARS.map((c, i) => <rect key={c} x="-300" y={430 + i * 26} width="900" height={i % 2 ? 22 : 12} fill={c} />)}</g>
@@ -128,7 +128,7 @@ export const StarP5 = ({ ink = true }: { ink?: boolean }) => {
           <path d={crack(150, 232, 210, 26, 1)} fill="#000" /><path d={splat(150, 232, 58, 15, 2)} fill="var(--fi5-red)" />
         </g>
         {ink && <path d={`${splat(70, 560, 84, 17, 9)}${drops([[24, 470, 9], [150, 510, 7], [128, 470, 4], [10, 626, 13], [170, 590, 5]])}M40 560h34l-10 300H24ZM92 570h26l16 290H96Z`} fill="#000" />}
-        <path className="fi5-floor" d="M-1500 900-20 690 420 626 1900 400V1800H-1500Z" fill="#000" />
+        <path className="fi5-floor ch-clip" d="M-1500 900-20 690 420 626 1900 400V1800H-1500Z" fill="#000" />
       </svg>
   );
 };

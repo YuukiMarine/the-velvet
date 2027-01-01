@@ -1605,6 +1605,10 @@ html[data-ios-standalone="true"]:not([data-android-edge="1"]) {
 .p3-corner-blink { animation: p3-corner-blink 4.6s linear infinite; will-change: opacity; }
 .tw-still .tw-anim { animation: none !important; }
 .tw-paused .tw-anim { animation-play-state: paused !important; }
+/* 战斗、结算盖严了（它们自己淡进来要一会儿）：塔整屏先不画，省下显存给上面的演出；它们一撤马上回来 */
+.tw-root.tw-paused { visibility: hidden; transition: visibility 0s .4s; }
+/* 塔、战斗、结算盖着的时候，底下的页同理（ui/coverPage） */
+html[data-covered] #root { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .tw-anim { animation: none !important; }
 }

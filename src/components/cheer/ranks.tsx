@@ -23,8 +23,8 @@ export const StatUpP3 = ({ heading, from = 1, was, next, stats = [], lines }: Sc
   return (
     <div className="su su3">
       <svg aria-hidden className="ch-art" viewBox="0 0 390 844">
-        <path className="su3-band" d="M-62-280-1561 1709V1800H400V-280Z" fill="var(--su3-floor)" opacity=".5" transform={`translate(${-side * 0.4} 0)`} />
-        <g className="su3-floor"><path d={`M334-33-1500 1709V1800H${1200 + side}L${350 + side}-0V-33Z`} fill="var(--su3-floor)" /></g>
+        <path className="su3-band ch-clip" d="M-62-280-1561 1709V1800H400V-280Z" fill="var(--su3-floor)" opacity=".5" transform={`translate(${-side * 0.4} 0)`} />
+        <g className="su3-floor ch-clip"><path d={`M334-33-1500 1709V1800H${1200 + side}L${350 + side}-0V-33Z`} fill="var(--su3-floor)" /></g>
       </svg>
       <div className="su3-fig"><SocialP3 five={stats} up={up} from={from} was={was} /></div>
       <svg aria-hidden className="ch-art" viewBox="0 0 390 844"><g className="su-top">
@@ -74,7 +74,7 @@ export const StatUpP5 = ({ shout, heading, from = 1, was, next, stats = [], line
   const ok = t('cheer.ok.p5'), side = spare() * 0.55, key = { x: 40, y: 34, fontSize: fitPx(ok, 80, 34, 0.62) };
   return (
     <div className="su su5">
-      <svg aria-hidden className="ch-art" viewBox="0 0 390 844"><path className="su5-band" d={`M${660 - side}-900 ${-949 - side} 1800H${-62 + side}L${1201 + side}-900Z`} fill="#000000" /></svg>
+      <svg aria-hidden className="ch-art" viewBox="0 0 390 844"><path className="su5-band ch-clip" d={`M${660 - side}-900 ${-949 - side} 1800H${-62 + side}L${1201 + side}-900Z`} fill="#000000" /></svg>
       <div className="su5-fig"><SocialP5 five={stats} up={stats.find((s) => s.up)?.id} from={from} was={was} /></div>
       <svg aria-hidden className="ch-art su-top" viewBox="0 0 390 844"><g transform="translate(20 166) rotate(-10)"><g className="su5-word"><Sticker text={shout} max={262} /></g></g></svg>
       <p className="su5-head" style={{ fontSize: fitPx(heading, 170, 19) }}>{heading}</p>

@@ -48,6 +48,6 @@ html.dark .su4 { --su4-floor: #150b33; --su4-rim: #0d0722; --su4-key: #1b1040; }
 
 /* 矮屏、横屏只看得见画板中间 700 那段：标题往下让，不碰关闭键，也不出屏 */
 @media (min-aspect-ratio: 1/2) and (max-height: 1100px) {
-  .su[class] .su-top { transform: translateY(50px); } .su5[class] > .su-top { transform: translateY(9px); } .su5[class] > .su5-head { top: 197px; } .su4[class] > .su4-fig { top: 54px; }
+  .su[class] .su-top { --py: 60px; transform: translateY(50px); } .su5[class] > .su-top { transform: translateY(9px); } .su5[class] > .su5-head { top: 197px; } .su4[class] > .su4-fig { top: 54px; }
 }
 @media (min-aspect-ratio: 3/5) { .su4[class] > .su4-say { border-radius: 26px; } }

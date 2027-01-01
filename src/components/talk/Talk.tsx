@@ -29,7 +29,7 @@ const Cue = ({ ch, live }: { ch: UIChannel; live: boolean }) => {
 
 export interface TalkBoxProps {
   side: 'them' | 'me';
-  /** 对方的名字：连着说的几段只在第一段上写 */
+  /** 对方的名字：连着说的几段只在第一段上写。不给就没有名牌 */
   name?: string;
   time?: string;
   /** 自己那边时间旁的小字（@ 了谁） */
@@ -50,10 +50,11 @@ export interface TalkBoxProps {
 export const TalkBox = ({ side, name, time, tags, foot, last = false, live = false, fresh = false, label, children }: TalkBoxProps) => {
   const ch = useUiChannel(), mine = side === 'me';
   const plate = !mine && name ? <span className="tk-name"><b>{ch === 'p5' ? <Plate text={name} /> : name}</b>{time && <time>{time}</time>}</span> : null;
-  const cue = !mine && last && <Cue ch={ch} live={live} />;
+  const cue = !mine && last && <Cue ch={ch} live={live} />, over = mine ? !!(time || tags) : !!time && !name;
   return (
-    <div className={`tk-root tk-${side}`} data-head={plate ? '' : undefined} data-fresh={fresh || undefined} data-spine-side={mine ? 'user' : 'cat'} role={label ? 'status' : undefined} aria-label={label}>
-      {mine && (time || tags) && <div className="tk-over">{tags}{time && <time>{time}</time>}</div>}
+    <div className={`tk-root tk-${side}`} data-head={plate ? '' : undefined} data-over={over && !mine ? '' : undefined} data-fresh={fresh || undefined} data-spine-side={mine ? 'user' : 'cat'} role={label ? 'status' : undefined} aria-label={label}>
+      {/* 自己那边不写名字；对方也可以不写（谏言里的残响），只留一行小小的时刻 */}
+      {over && <div className="tk-over">{tags}{time && <time>{time}</time>}</div>}
       {ch === 'p5' ? (
         <BubbleIn side={mine ? 'user' : 'cat'} still={!fresh}><P5Bubble side={mine ? 'user' : 'cat'}>{children}</P5Bubble>{plate}{cue}</BubbleIn>
       ) : (
