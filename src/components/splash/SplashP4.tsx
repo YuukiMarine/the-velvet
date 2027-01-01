@@ -15,6 +15,8 @@ import { makeStuff, NIGHT_END, paintMidnight, STAR4 } from './midnight';
 import './splash-p4.css';
 
 const MS = 3150;
+/** 前半段按手机原生的精细度画，字边、窗框才和原来排版出来的一样利落 */
+const FINE = 4;
 /** 警戒带上的字（作者定的） */
 const tape = () => '⚠\ufe0e THE VELVET ⚠\ufe0e CAUTION ⚠\ufe0e THE VELVET ⚠\ufe0e DANGER '.split('THE VELVET').join(latinName()).repeat(4);
 
@@ -24,13 +26,15 @@ const RINGS: Array<[number, number, number, string, number]> = [[126, -118, 62, 
 
 export const SplashP4 = (p: SplashProps) => {
   const rows = bigRows(318, [98, 98]), latin = latinLine(186, 30, 0.02), { u } = useStage();
-  const [kit] = useState(() => makeStuff(tape(), u * Math.min(window.devicePixelRatio || 1, 2), 1 / u));
+  const [kit] = useState(() => makeStuff(tape(), u * Math.min(window.devicePixelRatio || 1, FINE), 1 / u));
   // 画布不会自己去取字库：取到了把那两行字再画一遍
   useEffect(() => { let on = true; document.fonts?.load('700 15px "Velvet Yellow Number"').then(() => { if (on) kit.letter(); }).catch(() => undefined); return () => { on = false; }; }, [kit]);
   return (
     <Splash name="p4" ms={MS} {...p}>
-      {/* 关了灯的屋子、电视、四角星、走廊：一张画布 */}
-      {!p.lite && <Ink until={NIGHT_END} rest="#fff" s={p.s} fine={2} paint={(ctx, ms, w, h) => paintMidnight(ctx, ms, w, h, kit.stuff)} />}
+      {/* 关了灯的屋子，电视映出来的光。四角星盖满屏幕以后就看不见了 */}
+      <div data-show="" className="spl-full spl-a spl-off s4-dark" style={T(900)}><div className="spl-a s4-glow" style={T(60, 220)} /></div>
+      {/* 电视、四角星、走廊：一张画布。电视停着的头 400 毫秒 App 还在读数据，慢几帧不算跟不上 */}
+      {!p.lite && <Ink until={NIGHT_END} rest="#fff" s={p.s} fine={FINE} watch={400} paint={(ctx, ms, w, h) => paintMidnight(ctx, ms, w, h, kit.stuff)} />}
       {/* 蓝天、标志 */}
       <div className="spl-full spl-a spl-on s4-air" style={T(1750)}>
         <i className="spl-a s4-drift" style={T(1750, 1400)} />

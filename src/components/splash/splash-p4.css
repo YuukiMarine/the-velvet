@@ -1,4 +1,6 @@
-/* 黄色警戒线（SplashP4.tsx）。蓝天以前那一段画在画布上（midnight.ts）；.s4-tv / tube / snow / scan 是日期动画里那台小电视在用 */
+/* 黄色警戒线（SplashP4.tsx）。蓝天以前那一段：屋子的底色和电视映出来的光在这里，会动的画在画布上（midnight.ts）；.s4-tv / tube / snow / scan 是日期动画里那台小电视在用 */
+.s4-dark { background: radial-gradient(70% 46% at 50% 52%, #17210f 0%, #090d08 58%, #030503 100%); }
+.s4-glow { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 620); height: calc(var(--u) * 520); margin: calc(var(--u) * -270) 0 0 calc(var(--u) * -310); background: radial-gradient(50% 50% at 50% 50%, rgba(226, 246, 60, .5), rgba(186, 220, 40, .16) 52%, rgba(160, 200, 40, 0)); animation-name: s4-glow; animation-timing-function: steps(5, end); } @keyframes s4-glow { 0% { opacity: 0; } 40% { opacity: .9; } 60% { opacity: .45; } 100% { opacity: 1; } }
 .s4-tv { --tv-case: #1b1712; --tv-frame: #0c0a08; --tv-rim: #4c4a2a; --tv-rim2: #6b6a34; --tv-knob: #57532a; --tv-face: #0a0a07; display: block; width: 100%; height: auto; }
 .s4-tube { position: absolute; left: 9.900%; top: 38.900%; width: 62.700%; height: 50%; border-radius: 12% / 14%; overflow: hidden; background: #6c7010; }
 .s4-snow { position: absolute; inset: -40%; background-size: calc(var(--u) * 58) calc(var(--u) * 58); image-rendering: pixelated; animation: s4-snow .16s steps(4, end) infinite; } @keyframes s4-snow { 0% { transform: none; } 25% { transform: translate(-6%, 4%); } 50% { transform: translate(5%, -7%); } 75% { transform: translate(-3%, -4%); } 100% { transform: translate(6%, 6%); } }

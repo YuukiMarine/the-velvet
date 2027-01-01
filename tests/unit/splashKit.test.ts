@@ -42,3 +42,17 @@ describe('开屏不撑爆手机的显存', () => {
     expect(big).toEqual(['d5-close', 's4-iris', 's5-close']);
   });
 });
+
+/** 「黄色警戒线」的前半段画在画布上，要和原来浏览器排版出来的落在同一个像素上（第 49 批 e，四种屏幕都量过） */
+describe('画布上的字和排版落在一处', () => {
+  it('基线按浏览器的取整规则算', async () => {
+    const { baseline } = await import('@/components/splash/midnight');
+    // [上沿, 下沿, 行高] 都是物理像素：393 宽 3 倍、390 宽 2 倍、412 宽 2.625 倍，答案是从原来那版的截图上量的
+    for (const [up, down, line, want] of [[29, 10, 32.65, 25], [19, 7, 21.6, 16], [27, 9, 29.95, 23]]) expect(baseline(up, down, line)).toBe(want);
+  });
+  it('跟不上就退细度只给黄色警戒线用，别的开场一直按自己的细度画', () => {
+    const dir = join(__dirname, '../../src/components/splash');
+    expect(readdirSync(dir).filter((f) => f.endsWith('.tsx') && /<Ink[^>]*\swatch=/.test(readFileSync(join(dir, f), 'utf8')))).toEqual(['SplashP4.tsx']);
+  });
+});
+

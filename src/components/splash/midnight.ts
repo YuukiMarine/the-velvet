@@ -1,5 +1,5 @@
 /**
- * 「黄色警戒线」的前半段（0 → 1770 毫秒），全画在一张画布上：关了灯的屋子、亮起来的老电视、两道警戒带、
+ * 「黄色警戒线」的前半段（0 → 1770 毫秒），会动的全画在一张画布上：窗外的雨、亮起来的老电视、两道警戒带、
  * 四角星一圈黑一圈天空一圈黄地撑开、黄色的走廊和彩虹带、尽头扑过来的白光。只管画，不管时间从哪来（SplashP4 里跟着 Ink 的钟走）。
  *
  * 以前这一段是一层层会放大的 DOM。镜头要冲到 7 倍、四角星要撑到 22 倍，浏览器就按最大那一刻给每层备料，
@@ -76,7 +76,7 @@ const TX = -89 + 216 * 0.099, TY = -154 + 241.7 * 0.389, TW = 216 * 0.627, TH = 
 
 /**
  * 不动的整屏底先画好一张，往后每帧整张搬过来：没有显卡帮忙的时候，铺一遍渐变要四五毫秒，搬一张不到一毫秒。
- * 在没有别的变形的时候叫它；画布换了大小会重画一张。used 给了就把别的都扔掉。
+ * 在没有别的变形的时候叫它；画布换了大小会重画一张。keep 给了就把不在里面的都扔掉。
  */
 export type Sheets = Map<string, HTMLCanvasElement>;
 export const lay = (g: Ctx, sheets: Sheets, name: string, draw: (o: Ctx) => void, keep?: string[]) => {
@@ -86,12 +86,21 @@ export const lay = (g: Ctx, sheets: Sheets, name: string, draw: (o: Ctx) => void
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, 0, 0); g.restore();
 };
 
+/** 只画方框（半宽 x、半高 y）外面的一圈：里面马上要被盖住，不白画。框对齐到整像素，四块之间没有缝 */
+const around = (g: Ctx, x: number, y: number, draw: () => void) => {
+  const m = g.getTransform(), W = g.canvas.width, H = g.canvas.height, l = Math.ceil(m.e - x * m.a), r = Math.floor(m.e + x * m.a), t = Math.ceil(m.f - y * m.d), b = Math.floor(m.f + y * m.d);
+  if (r - l < 40 || b - t < 40) { draw(); return; }
+  for (const [x0, y0, x1, y1] of [[0, 0, W, t], [0, b, W, H], [0, t, l, b], [r, t, W, b]]) { if (x1 <= x0 || y1 <= y0) continue; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip(); g.setTransform(m); draw(); g.restore(); }
+};
+
 /** 显像管的雪花：随机噪点，铺开了抖 */
 export const noise = (w: number, h: number): HTMLCanvasElement | null => {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); if (!g) return null;
   const d = g.createImageData(w, h); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random(), k = v < 0.5 ? 0.16 + v * 0.7 : 0.5 + v * 0.5; d.data[i] = 226 * k; d.data[i + 1] = 232 * k; d.data[i + 2] = 58 * k; d.data[i + 3] = 255; }
   g.putImageData(d, 0, 0); return c;
 };
+/** 把一小张噪点按屏幕像素铺大，一颗还是一颗，不抹匀 */
+const spread = (from: HTMLCanvasElement | null, w: number, h: number) => { const c = document.createElement('canvas'), g = c.getContext('2d'); if (!from || !g) return null; c.width = Math.round(w); c.height = Math.round(h); g.imageSmoothingEnabled = false; g.drawImage(from, 0, 0, c.width, c.height); return c; };
 /** 日期动画里那台小电视用的：一小张，当背景铺开 */
 export const snow = () => { try { const c = noise(72, 72); return c ? `url(${c.toDataURL()})` : undefined; } catch { return undefined; } };
 /** ⚠ 自己画：各家手机拿来顶这个字的字库不一样，有的是实心的、有的是彩色的 */
@@ -100,15 +109,21 @@ const sign = (g: CanvasRenderingContext2D, x: number, k: number) => {
   g.beginPath(); g.moveTo(6.7, 5.9); g.lineTo(12.5, 16.5); g.lineTo(0.9, 16.5); g.closePath(); g.moveTo(6.7, 9.6); g.lineTo(6.7, 12.6); g.stroke(); g.beginPath(); g.arc(6.7, 14.6, 0.85, 0, 7); g.fill(); g.restore();
   return 13.4 * k;
 };
+/** 一行字的基线离行顶多远，和浏览器排版算的一样：上下沿先取整，剩下的空对半分、往小里取整（都是物理像素） */
+export const baseline = (up: number, down: number, line: number) => Math.floor((line - Math.round(up) - Math.round(down)) / 2) + Math.round(up);
+/** 显卡一张图最宽能有多少，老一点的手机是 4096 */
+const WIDEST = 4096;
 /**
  * 一条带字的底板先画好（画布上一个字一个字排太慢；要淡进来的时候，底和字也得一起淡）。
- * k = 一格几个像素；字距和 CSS 一样加在每个字后面；mid = 字居中，不给就从左边起头，铺到 w 为止
+ * k = 一格几个像素，dot = 屏幕上一格几个像素；那一行字从 top 起、高 line 格；字距和 CSS 一样加在每个字后面；mid = 字居中，不给就从左边起头，铺到 w 为止
  */
-const strip = (text: string, px: number, gap: number, k: number, w: number, h: number, ink: string, base: (g: CanvasRenderingContext2D) => void, mid = false) => {
+const strip = (text: string, px: number, gap: number, k: number, dot: number, w: number, h: number, [top, line]: V, ink: string, base: (g: CanvasRenderingContext2D) => void, mid = false) => {
   const c = document.createElement('canvas'), g = c.getContext('2d'); if (!g) return null;
-  c.width = Math.ceil(w * k); c.height = Math.ceil(h * k); g.save(); g.scale(c.width / w, c.height / h); base(g); g.restore();
-  g.font = `700 ${px * k}px "Velvet Yellow Number", "Velvet Sans SC", sans-serif`; g.fillStyle = g.strokeStyle = ink;
-  const chars = Array.from(text.replace(/\ufe0e/g, '')), m = g.measureText('M'), up = m.fontBoundingBoxAscent ?? px * k * 0.9, down = m.fontBoundingBoxDescent ?? px * k * 0.25, y = (h * k - up - down) / 2 + up, wide = (ch: string) => (ch === '⚠' ? 13.4 * k : g.measureText(ch).width) + gap * px * k;
+  c.width = Math.min(WIDEST, Math.ceil(w * k)); c.height = Math.ceil(h * k); g.save(); g.scale(c.width / w, c.height / h); base(g); g.restore();
+  const font = (n: number) => `700 ${n}px "Velvet Yellow Number", "Velvet Sans SC", sans-serif`;
+  g.font = font(px * dot); const m = g.measureText('M'), y = (top + baseline(m.fontBoundingBoxAscent ?? px * dot * 1.07, m.fontBoundingBoxDescent ?? px * dot * 0.37, line * dot) / dot) * k;
+  g.font = font(px * k); g.fillStyle = g.strokeStyle = ink;
+  const chars = Array.from(text.replace(/\ufe0e/g, '')), wide = (ch: string) => (ch === '⚠' ? 13.4 * k : g.measureText(ch).width) + gap * px * k;
   let x = mid ? (c.width - chars.reduce((n, ch) => n + wide(ch), 0)) / 2 : 0;
   for (const ch of chars) { if (x >= c.width) break; if (ch === '⚠') sign(g, x, k); else g.fillText(ch, x, y); x += wide(ch); }
   return { c, w, h };
@@ -120,29 +135,28 @@ const glow = () => {
   g.shadowColor = '#fffbe0'; g.shadowBlur = 30; g.shadowOffsetX = 400; g.fillRect(46 - 400, 46, 98, 106); return c;
 };
 
-export interface Stuff { sheets: Sheets; veil: HTMLCanvasElement | null; bays: Array<Array<[string, Path2D]>>; ribs: Path2D[][]; star: Path2D; tv: Record<'hump' | 'feet' | 'body' | 'panel' | 'glass' | 'scan' | 'shine' | 'vents', Path2D>; snow: HTMLCanvasElement | null; glow: HTMLCanvasElement | null; word: Strip | null; tape: Strip | null }
-/** 罩在屏幕玻璃上的：扫描线（按屏幕像素，一道压一道空两道）和四角压暗。先画好一张，跟着电视一起放大 */
-const veil = (px: number, k: number) => {
+export interface Stuff { /** 扫描线，从玻璃下沿往上，按屏幕像素一道压一道空两道 */ lines: Path2D; veil: HTMLCanvasElement | null; bays: Array<Array<[string, Path2D]>>; ribs: Path2D[][]; star: Path2D; tv: Record<'hump' | 'feet' | 'body' | 'panel' | 'glass' | 'scan' | 'shine' | 'vents', Path2D>; snow: HTMLCanvasElement | null; grain: HTMLCanvasElement | null; glow: HTMLCanvasElement | null; word: Strip | null; tape: Strip | null }
+/** 罩在屏幕玻璃上的四角压暗，从离中心 CLEAR 那么远开始。先画好一小张，跟着电视一起放大 */
+const CLEAR = 0.52;
+const veil = () => {
   const c = document.createElement('canvas'), g = c.getContext('2d'); if (!g) return null;
-  c.width = Math.ceil(TW * k); c.height = Math.ceil(TH * k); g.scale(c.width / TW, c.height / TH);
-  g.fillStyle = 'rgba(20,24,0,.22)'; for (let y = TH - px; y > -px; y -= px * 3) g.fillRect(0, y, TW, px);
-  pool(g, TW / 2, TH / 2, TW * 0.9, TH * 0.9, [[0.52, 'rgba(20,24,0,0)'], [1, 'rgba(20,24,0,.6)']], TW, TH); return c;
+  c.width = 272; c.height = 242; g.scale(c.width / TW, c.height / TH); pool(g, TW / 2, TH / 2, TW * 0.9, TH * 0.9, [[CLEAR, 'rgba(20,24,0,0)'], [1, 'rgba(20,24,0,.6)']], TW, TH); return c;
 };
 /** 字库还没到的时候先用后备的字，到了叫 letter 再画一遍。scale = 一格几个像素，px = 屏幕上一像素合几格 */
 export const makeStuff = (tape: string, scale: number, px: number): { stuff: Stuff; letter: () => void } => {
-  const P = (d: string) => new Path2D(d);
+  const flakes = noise(304, 270), P = (d: string) => new Path2D(d), lines = new Path2D(); for (let y = -px; y > -TH - px; y -= px * 3) lines.rect(0, y, TW, px);
   const stuff: Stuff = {
-    sheets: new Map(), veil: veil(px, scale * 2), bays: Array.from({ length: BAYS }, (_, i) => bay(i - 1).map(([c, d]) => [PAINT[c], P(d)])), ribs: RIBS.map((r) => RAIN.map((_, i) => P(stripe(r, i)))), star: P(STAR4),
+    lines, veil: veil(), bays: Array.from({ length: BAYS }, (_, i) => bay(i - 1).map(([c, d]) => [PAINT[c], P(d)])), ribs: RIBS.map((r) => RAIN.map((_, i) => P(stripe(r, i)))), star: P(STAR4),
     tv: {
       hump: P('M160 12C162-16 238-16 240 12Z'), feet: P('M66 284 46 318H72L104 284ZM334 284 354 318H328L296 284Z'), body: P(TV_CASE), panel: P('M306 34H362C368 34 371 38 371 44L366 256C366 262 362 266 356 266H306C311 190 311 110 306 34Z'),
       glass: P(TV_GLASS), scan: P(Array.from({ length: 11 }, (_, i) => `M20 ${46 + i * 21}H306`).join('')), shine: P('M54 42C96 37 128 36 160 36L96 74C72 88 50 96 40 98 40 70 40 46 54 42Z'), vents: P('M320 170H358M320 188H358M320 206H357M320 224H357M320 242H356'),
     },
-    snow: noise(304, 270), glow: glow(), word: null, tape: null,
+    snow: flakes, grain: spread(flakes, TW * 1.8 * scale, TH * 1.8 * scale), glow: glow(), word: null, tape: null,
   };
-  const letter = () => { 
-    stuff.word = strip('MIDNIGHT CHANNEL', 9, 0.08, scale * 6, TW, 10.8, '#161703', (g) => { g.fillStyle = '#eaf23a'; g.fillRect(0, 0, TW, 10.8); }, true);
+  const letter = () => {
+    stuff.word = strip('MIDNIGHT CHANNEL', 9, 0.08, Math.min(scale * 6, WIDEST / TW), scale, TW, 10.8, [0, 10.8], '#161703', (g) => { g.fillStyle = '#eaf23a'; g.fillRect(0, 0, TW, 10.8); }, true);
     // 上下各一道细线；带子往左滚，所以多备 200 来格
-    stuff.tape = strip(tape, 15, 0.14, scale * 1.4, 1120, 32, '#14110a', (g) => { g.fillStyle = '#ffdf00'; g.fillRect(0, 0, 1120, 32); g.fillStyle = '#14110a'; g.fillRect(0, 2, 1120, 1.5); g.fillRect(0, 28.5, 1120, 1.5); });
+    stuff.tape = strip(tape, 15, 0.14, Math.min(scale * 1.4, WIDEST / 1120), scale, 1120, 32, [4, 24], '#14110a', (g) => { g.fillStyle = '#ffdf00'; g.fillRect(0, 0, 1120, 32); g.fillStyle = '#14110a'; g.fillRect(0, 2, 1120, 1.5); g.fillRect(0, 28.5, 1120, 1.5); });
   };
   letter();
   return { stuff, letter };
@@ -156,6 +170,8 @@ const pool = (g: Ctx, x: number, y: number, rx: number, ry: number, stops: Array
   g.fillStyle = c; g.fillRect(-w / rx, -h / ry, (w / rx) * 2, (h / ry) * 2); g.restore();
 };
 const K = 216 / 420; // 电视的稿子 420 宽，画面里 216
+/** 镜头冲向电视上的这一点 */
+const AIM: V = [-89 + 216 * 0.412, -154 + 241.7 * 0.638];
 const telly = (g: Ctx, s: Stuff) => {
   const CASE = '#1b1712', FRAME = '#0c0a08', RIM = '#4c4a2a', t = s.tv;
   g.save(); g.translate(-89 + 10 * K, -154 + 150 * K); g.scale(K, K); g.lineCap = 'round';
@@ -171,14 +187,21 @@ const telly = (g: Ctx, s: Stuff) => {
   g.restore();
 };
 const SHAKE: V[] = [[0, 0], [-0.06, 0.04], [0.05, -0.07], [-0.03, -0.04], [0.06, 0.06]];
-const tube = (g: Ctx, ms: number, s: Stuff) => {
+/** k = 镜头多近；seen = 玻璃上看得见的那一块有多宽（半宽，格） */
+const tube = (g: Ctx, ms: number, s: Stuff, k: number, seen: number) => {
   g.save(); g.translate(TX, TY);
   const rx = TW * 0.12, ry = TH * 0.14; g.beginPath(); g.ellipse(rx, ry, rx, ry, 0, Math.PI, Math.PI * 1.5); g.ellipse(TW - rx, ry, rx, ry, 0, -Math.PI / 2, 0); g.ellipse(TW - rx, TH - ry, rx, ry, 0, 0, Math.PI / 2); g.ellipse(rx, TH - ry, rx, ry, 0, Math.PI / 2, Math.PI); g.closePath(); g.clip();
   g.fillStyle = '#6c7010'; g.fillRect(0, 0, TW, TH);
-  if (s.snow) { const t = (ms % 160) / 40, i = Math.floor(t), q = Math.floor((t - i) * 4) / 4, a = SHAKE[i], b = SHAKE[i + 1]; g.imageSmoothingEnabled = false; g.drawImage(s.snow, TW * (-0.4 + mix(a[0], b[0], q) * 1.8), TH * (-0.4 + mix(a[1], b[1], q) * 1.8), TW * 1.8, TH * 1.8); g.imageSmoothingEnabled = true; }
+  // 离得远时用按屏幕像素铺好的那张，挪不到一个像素边就化开一点；冲近了直接放大小的那张，反差收一点。两样都是为了和原来浏览器合成出来的雪花一个样
+  const far = k < 2, grain = far ? s.grain : s.snow;
+  if (grain) { const t = (ms % 160) / 40, i = Math.floor(t), q = Math.floor((t - i) * 4) / 4, a = SHAKE[i], b = SHAKE[i + 1]; g.imageSmoothingEnabled = far; g.globalAlpha = far ? 1 : 0.92; g.drawImage(grain, TW * (-0.4 + mix(a[0], b[0], q) * 1.8), TH * (-0.4 + mix(a[1], b[1], q) * 1.8), TW * 1.8, TH * 1.8); g.imageSmoothingEnabled = true; g.globalAlpha = 1; }
   const on = part(ms, 180, 100);
   if (on > 0) { g.globalAlpha = SOFT(on); if (s.word) g.drawImage(s.word.c, 0, TH * 0.4, s.word.w, s.word.h); g.globalAlpha = 1; }
-  if (s.veil) g.drawImage(s.veil, 0, 0, TW, TH);
+  // 扫描线：最下面那道对齐到物理像素，停着的时候才利落
+  const m = g.getTransform(), foot = m.b === 0 ? (Math.ceil(m.f + TH * m.d) - m.f) / m.d : TH;
+  g.save(); g.translate(0, foot); g.fillStyle = 'rgba(20,24,0,.22)'; g.fill(s.lines); g.restore();
+  // 压暗：中间一大块本来就是透明的，镜头冲近了只画上下两条
+  if (s.veil) { const q = Math.min(TW / 2, seen) / (TW * 0.9), edge = q < CLEAR ? Math.max(0, TH / 2 - Math.sqrt(CLEAR ** 2 - q * q) * TH * 0.9) : TH / 2, cut = (edge / TH) * s.veil.height; if (edge > 0) { g.drawImage(s.veil, 0, 0, s.veil.width, cut, 0, 0, TW, edge); g.drawImage(s.veil, 0, s.veil.height - cut, s.veil.width, cut, 0, TH - edge, TW, edge); } }
   const lid = TH * 0.505 * (1 - LID(part(ms, 60, 140))); if (lid > 0) { g.fillStyle = '#0b0d06'; g.fillRect(0, 0, TW, lid); g.fillRect(0, TH - lid, TW, lid); }
   const b = part(ms, 20, 160); if (b < 1) { const wide = b < 0.4 ? SOFT(b / 0.4) : 1, k = b < 0.4 ? 0 : SOFT((b - 0.4) / 0.6), high = TH * 0.02 * mix(1, 8, k); g.globalAlpha = 1 - k; g.fillStyle = '#fdffd0'; g.fillRect((TW * (1 - wide)) / 2, TH * 0.5 - high / 2, TW * wide, high); g.globalAlpha = 1; }
   g.restore();
@@ -192,21 +215,17 @@ const tapes = (g: Ctx, ms: number, s: Stuff) => TAPES.forEach(([y, a0, [dx, dy],
   if (s.tape) { const q = s.tape.c.width / s.tape.w; g.drawImage(s.tape.c, -roll * q, 0, 900 * q, s.tape.c.height, -450, -16, 900, 32); }
   g.restore();
 });
-/** 窗外的雨——午夜频道只在下雨的半夜出现 */
+/** 窗外的雨——午夜频道只在下雨的半夜出现。同一档深浅的并成一笔画 */
+const DROPS = (() => { const m = new Map<string, V[]>(); for (let i = 0; i < 90; i++) { const a = Math.sin(i * 91.7) * 43758.5, b = Math.sin(i * 47.3) * 24634.6, v = b - Math.floor(b), ink = (0.1 + v * 0.26).toFixed(2); m.set(ink, [...(m.get(ink) ?? []), [a - Math.floor(a), v]]); } return [...m]; })();
 const rain = (g: Ctx, ms: number, w: number, h: number) => {
   g.lineWidth = 1.1; g.lineCap = 'round';
-  for (let i = 0; i < 90; i++) { const a = Math.sin(i * 91.7) * 43758.5, q = a - Math.floor(a), b = Math.sin(i * 47.3) * 24634.6, v = b - Math.floor(b), len = 34 + v * 60, y = ((q * h * 2 + ms * (1.05 + v * 0.8)) % (h + 160)) - h / 2 - 80, x = (v - 0.5) * w * 1.1 - y * 0.06; g.strokeStyle = `rgba(168, 196, 150, ${(0.1 + v * 0.26).toFixed(2)})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x - len * 0.06, y + len); g.stroke(); }
+  for (const [ink, drops] of DROPS) { g.strokeStyle = `rgba(168, 196, 150, ${ink})`; g.beginPath(); for (const [q, v] of drops) { const len = 34 + v * 60, y = ((q * h * 2 + ms * (1.05 + v * 0.8)) % (h + 160)) - h / 2 - 80, x = (v - 0.5) * w * 1.1 - y * 0.06; g.moveTo(x, y); g.lineTo(x - len * 0.06, y + len); } g.stroke(); }
 };
-const wallpaper = (g: Ctx, w: number, h: number) => pool(g, 0, h * 0.02, w * 0.7, h * 0.46, [[0, '#17210f'], [0.58, '#090d08'], [1, '#030503']], w, h);
-/** 电视映在屋里的光 */
-const shine = (g: Ctx) => { g.save(); g.beginPath(); g.rect(-310, -270, 620, 520); g.clip(); pool(g, 0, -10, 310, 260, [[0, 'rgba(226,246,60,.5)'], [0.52, 'rgba(186,220,40,.16)'], [1, 'rgba(160,200,40,0)']], 620, 520); g.restore(); };
+/** 屋子的底色和电视映出来的光不动，交给 CSS 铺（.s4-dark、.s4-glow），这里只画会动的 */
 const room = (g: Ctx, ms: number, w: number, h: number, s: Stuff) => {
-  // 光闪的那一会儿分两张叠；亮定了就并成一张。雨在光底下，光只有淡淡一层，并了以后看不出来
-  const lit = ms >= 280;
-  if (lit) lay(g, s.sheets, 'lit', (o) => { wallpaper(o, w, h); shine(o); }, []); else lay(g, s.sheets, 'dark', (o) => wallpaper(o, w, h));
+  const t = DIVE(part(ms, 420, 330)), k = mix(1, 7.4, t), a = -3 * t * RAD;
   if (ms < 760) rain(g, ms, w, h);
-  if (!lit) { g.globalAlpha = keys([[0, 0], [0.4, 0.9], [0.6, 0.45], [1, 1]], part(ms, 60, 220), FIVE); if (g.globalAlpha > 0) lay(g, s.sheets, 'shine', shine); g.globalAlpha = 1; }
-  const t = DIVE(part(ms, 420, 330)), k = mix(1, 7.4, t); g.save(); g.scale(k, k); g.rotate(-3 * t * RAD); telly(g, s); tube(g, ms, s); g.restore();
+  g.save(); g.translate(...AIM); g.scale(k, k); g.rotate(a); g.translate(-AIM[0], -AIM[1]); telly(g, s); tube(g, ms, s, k, (w / 2 + (h / 2) * Math.abs(Math.sin(a))) / k + 1); g.restore();
   tapes(g, ms, s);
 };
 const hall = (g: Ctx, ms: number, w: number, h: number, s: Stuff) => {
@@ -217,7 +236,7 @@ const hall = (g: Ctx, ms: number, w: number, h: number, s: Stuff) => {
   s.bays.forEach((b, i) => { if (Math.min(W, -UP, LOW) * STEP ** (i + 0.02) * k < far * 1.02) for (const [c, p] of b) { g.fillStyle = c; g.fill(p); } });
   g.restore();
   s.ribs.forEach((r, n) => { const q = part(ms, 840 + n * 50, 900); if (q <= 0) return; g.save(); g.globalAlpha = q < 0.1 ? FLING(q / 0.1) : 1; g.rotate(keys(SPIN[n].turn, q, FLING) * RAD); const z = keys(SPIN[n].size, q, FLING); g.scale(z, z); r.forEach((p, i) => { g.fillStyle = RAIN[i]; g.fill(p); }); g.restore(); });
-  const e = mix(0.18, 16, EXIT(part(ms, 800, 960))); if (s.glow) g.drawImage(s.glow, -95 * e, -99 * e, 190 * e, 198 * e); g.fillStyle = '#fff'; g.fillRect(-35 * e, -39 * e, 70 * e, 78 * e);
+  const e = mix(0.18, 16, EXIT(part(ms, 800, 960))); if (s.glow) { const c = s.glow; around(g, 35 * e, 39 * e, () => g.drawImage(c, -95 * e, -99 * e, 190 * e, 198 * e)); } g.fillStyle = '#fff'; g.fillRect(-35 * e, -39 * e, 70 * e, 78 * e);
   const f = SOFT(part(ms, 1480, 240)); if (f > 0) { g.globalAlpha = f; g.fillRect(-w / 2, -h / 2, w, h); g.globalAlpha = 1; }
 };
 /** 四角星要多大（半径，格）才盖得住 w × h 这块屏幕的四个角：角上那一点落在凹边上的时候算出来，再放宽两成（它还带一点歪） */
@@ -237,7 +256,6 @@ export const paintMidnight = (g: Ctx, ms: number, w: number, h: number, s: Stuff
     return;
   }
   // 盖满了，屋子就看不见了。从里往外画：最里面是走廊，往外一圈圈盖上「中间挖掉一颗星」的整屏色（裁切最慢，不用它）
-  s.sheets.clear();
   const open = ms > 805; if (open) hall(g, ms, w, h, s);
   const ring = (k: number, a: number, c: string) => { const p = new Path2D(); p.rect(-w / 2, -h / 2, w, h); p.addPath(s.star, { a: Math.cos(a) * k, b: Math.sin(a) * k, c: -Math.sin(a) * k, d: Math.cos(a) * k }); g.fillStyle = c; g.fill(p, 'evenodd'); };
   if (open) ring(mix(1, 2300, IRIS(part(ms, 805, 230))) / 100, 0, '#fff200'); else { g.fillStyle = '#fff200'; g.fillRect(-w / 2, -h / 2, w, h); }

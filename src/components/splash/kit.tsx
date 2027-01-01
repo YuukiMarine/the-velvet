@@ -54,7 +54,7 @@ export const Sheet = ({ children, className, style }: { children: ReactNode; cla
  * 走时跟着这张画布自己身上的一段空动画（.spl-clock）读，所以和旁边的 CSS 动画永远是同一个钟。
  * paint 收到的坐标系：原点在屏幕正中，一格 = 稿子一像素；ms 已经除掉快慢档。
  */
-export const Ink = ({ until, s, paint, fine = 1.5, hold = false, rest, className, style }: { /** 画到第几毫秒 */ until: number; s: number; /** 最细画到一格几个像素 */ fine?: number; /** 画完停在最后一格，不撤 */ hold?: boolean; /** 画完撤走以后原地铺什么颜色：后面那层晚到一拍，也不会露出最底下的黑 */ rest?: string; paint: (ctx: CanvasRenderingContext2D, ms: number, w: number, h: number) => void; className?: string; style?: CSSProperties }) => {
+export const Ink = ({ until, s, paint, fine = 1.5, hold = false, rest, watch, className, style }: { /** 画到第几毫秒 */ until: number; s: number; /** 最细画到一格几个像素 */ fine?: number; /** 画完停在最后一格，不撤 */ hold?: boolean; /** 画完撤走以后原地铺什么颜色：后面那层晚到一拍，也不会露出最底下的黑 */ rest?: string; /** 从第几毫秒起盯着跟不跟得上：一连四帧都超过 24 毫秒，就退回 2 倍，只退一次。不给就一直按 fine 画 */ watch?: number; paint: (ctx: CanvasRenderingContext2D, ms: number, w: number, h: number) => void; className?: string; style?: CSSProperties }) => {
   const ref = useRef<HTMLCanvasElement>(null), draw = useRef(paint);
   draw.current = paint;
   useEffect(() => {
@@ -67,9 +67,8 @@ export const Ink = ({ until, s, paint, fine = 1.5, hold = false, rest, className
     const clock = c.getAnimations?.()[0];
     let raf = 0, last = -1;
     const frame = (at?: number) => {
-      // 跟不上了（一连四帧都超过 24 毫秒）就画粗一档，只降一次：顺比细要紧，动着的时候看不出来
-      if (at !== undefined && slow < 4) { slow = beat && at - beat > 24 && at - beat < 400 ? slow + 1 : 0; beat = at; if (slow === 4) { size(Math.min(dpr, Math.max(1.25, dpr * 0.72))); last = -1; } }
       const now = (clock ? Number(clock.currentTime ?? 0) : performance.now() - born) / s;
+      if (at !== undefined && watch !== undefined && dpr > 2) { slow = beat && now >= watch && at - beat > 24 && at - beat < 400 ? slow + 1 : 0; beat = at; if (slow === 4) { size(2); last = -1; } }
       if (now !== last) {
         last = now;
         // 最后停住的那一格要看上一秒多，补成和屏幕一样细
@@ -81,7 +80,7 @@ export const Ink = ({ until, s, paint, fine = 1.5, hold = false, rest, className
     };
     frame();
     return () => cancelAnimationFrame(raf);
-  }, [until, s, fine, hold, rest]);
+  }, [until, s, fine, hold, rest, watch]);
   return <canvas ref={ref} aria-hidden className={`spl-full spl-a spl-clock ${className ?? ''}`} style={{ width: '100%', height: '100%', ...T(0, until), ...style }} />;
 };
 
