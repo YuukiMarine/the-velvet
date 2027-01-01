@@ -50,7 +50,9 @@ export interface Activity {
   weather?: { icon: string; temp?: number; text?: string };
   category?: 'skill_unlock' | 'achievement_unlock' | 'level_up' | 'weekly_goal' | 'countercurrent' | 'shadow_defeat' | 'confidant' | 'calling_card_clear' | 'ledger' | 'terminal_clear' | 'bigdeal_step' | 'bigdeal_clear' | 'wish_fulfilled' | 'return'
     /** 试炼没走满扣掉的那 1 点（第 38 批 aa；自己在设置里开了才有） */
-    | 'trial_fine';
+    | 'trial_fine'
+    /** 上手四件事做成一件给的那 1 点（第 48 批 c） */
+    | 'starter';
   /**
    * 回归补记（PRD_V2.6 §12）：这条是**事后补上的**，不是当天记的。
    *
@@ -312,6 +314,9 @@ export interface TodoCompletion {
   tick?: string;
 }
 
+/** 上手的几件小事：前四件是手机上的；没有小组件、没有底部中间那个键的地方，用后两件补 */
+export type StarterId = 'todo' | 'record' | 'wheel' | 'widget' | 'tarot' | 'theme';
+
 export interface Achievement {
   id: string;
   title: string;
@@ -320,7 +325,7 @@ export interface Achievement {
   unlocked: boolean;
   unlockedDate?: Date;
   condition: {
-    type: 'consecutive_days' | 'total_points' | 'attribute_level' | 'keyword_match' | 'all_attributes_max' | 'todo_completions' | 'weekly_goal_completions' | 'shadow_defeats' | 'confidants_at_level' | 'battle_feat' | 'days_since_first_record' | 'quests_claimed';
+    type: 'consecutive_days' | 'total_points' | 'attribute_level' | 'keyword_match' | 'all_attributes_max' | 'todo_completions' | 'weekly_goal_completions' | 'shadow_defeats' | 'confidants_at_level' | 'battle_feat' | 'days_since_first_record' | 'quests_claimed' | 'starter_done';
     value: number;
     attribute?: AttributeId;
     keywords?: string[];
@@ -579,6 +584,11 @@ export interface Settings {
   weatherApiHost?: string;
   /** 选定城市。位置语义强，**不上云**，只进本地备份 */
   weatherCity?: { id?: string; name: string; lat: number; lon: number };
+  /**
+   * 上手四件事（第 48 批 c，utils/starter）：是哪四件、做成了哪几件。guide = 建档时就有的新客人，首页上带着走、每件给 1 点；
+   * 老客人也数着（「熟门熟路」那条成就要用），只是不上首页、不补点数。closed = 自己收起来了
+   */
+  starter?: { items: StarterId[]; done: StarterId[]; guide?: boolean; closed?: boolean };
   /** 桌面小组件每小时自己取一次天气（第 48 批 b）。默认关：KEY 和城市要交给小组件那边存一份。按设备生效，不上云 */
   weatherWidget?: boolean;
   backgroundOpacity?: number;

@@ -151,7 +151,7 @@ export const ActivitiesView = () => {
       <div className="p5-body-sans space-y-2.5">
         <QuestEntries tight>
           <QuestEntry wide busy={writing} dot={dot && !writing} icon={<ReportIcon className="h-5 w-5" />} label={t(writing ? 'record.summary.busy' : drafted ? 'record.summary.draft' : 'record.summary')} onTap={() => setSummary(true)} />
-          <QuestEntry tight on={showCal} icon={<CalendarIcon className="h-5 w-5" />} label={t('record.cal')} onTap={toggleCal} />
+          <QuestEntry tight on={showCal} icon={<CalendarIcon className="h-5 w-5" />} label={t('record.cal')} coach="cal-key" onTap={toggleCal} />
           <QuestEntry tight on={filterCount(filter) > 0} count={filterCount(filter)} icon={<FilterIcon className="h-5 w-5" />} label={t('record.filter')} onTap={() => setFilterOpen(true)} />
         </QuestEntries>
         <div className="rc-find">

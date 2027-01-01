@@ -42,6 +42,8 @@ export const SETTINGS_VOLATILE_KEYS = [
   'ledgerRewardDate', 'ledgerSpToday', 'ledgerAttrToday', 'ledgerBonusSpToday', 'ledgerLastChannel', 'ledgerChannelsExpanded',
   // 助手：今天问候过没有
   'navigatorLastGreetDate', 'navigatorGreetDates',
+  // 上手四件事做到哪了（第 48 批 c）：老客人开机会自己补记，不算「改了设置」
+  'starter',
   // 头像上次传的是哪一张（同步自己记的）；今日委托 ↔ 属性的 AI 对应结果（后台自动算的缓存，每台各算各的）
   'lastUploadedAvatarSig', 'lifeQuestAttrMap',
 ] as const;

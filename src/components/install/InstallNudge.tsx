@@ -9,8 +9,7 @@ import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence } from 'motion/react';
 import { useAppStore } from '@/store';
-import { overlayOpenCount } from '@/ui/overlayPause';
-import { trialGuarding } from '@/utils/trialRun';
+import { calm } from './calm';
 import {
   closeInstallSheet, fireInstallPrompt, inAppName, inBrowserTab, installWay, noteNudged, nudgeable, nudgeDue, openInstallSheet, readNudge, useInstall,
   type InstallWay,
@@ -21,15 +20,6 @@ import type { InstallCardProps } from './InstallCard';
 const FIRST_WAIT = 6000;
 const RETRY = 4000;
 const JUST_CREATED = 30 * 60_000;
-
-/** 首页这会儿没别的事 */
-function calm(): boolean {
-  const s = useAppStore.getState();
-  return document.visibilityState === 'visible'
-    && !s.modalBlocker && !s.levelUpNotification && !s.achievementNotification && !s.skillNotification
-    && overlayOpenCount() === 0 && !document.querySelector('[aria-modal="true"], [data-pwa-toast]')
-    && !trialGuarding();
-}
 
 export function InstallNudge() {
   const onHome = useAppStore(s => s.currentPage === 'dashboard');

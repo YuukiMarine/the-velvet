@@ -297,6 +297,15 @@ export const ACHIEVEMENTS = copyTable([
     unlocked: false,
     condition: { type: 'quests_claimed' as const, value: 10 }
   },
+  // 上手四件事（第 48 批 c）：新客人在首页一件件做，做完当场解锁；老客人做过的也算，差哪件自己补上
+  {
+    id: 'starter_four',
+    title: '熟门熟路',
+    description: '做完一件任务、写一条记录、按住底部中间的键、把一块小组件放到桌面',
+    icon: '🧭',
+    unlocked: false,
+    condition: { type: 'starter_done' as const, value: 4 }
+  },
   // 隐藏成就（v2.7.0.6）：第一条（非补记）记录起满 365 天。领取前卡面只有问号，领取弹窗揭晓
   {
     id: 'your_memory',

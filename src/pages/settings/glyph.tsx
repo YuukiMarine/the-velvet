@@ -12,7 +12,9 @@ export type GlyphName =
   // 第 38 批 e：联网搜索
   | 'globe'
   // 竖排的「体验个性化」
-  | 'sliders';
+  | 'sliders'
+  // 第 48 批 c：桌面小组件
+  | 'widget';
 
 const GLYPH_PATHS: Record<GlyphName, ReactNode> = {
   palette: <><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-.8 2-1.7 0-.9-.6-1.3-.6-2.1 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.7-4-8.5-9-8.5Z" /><circle cx="7.5" cy="11.5" r="1.1" fill="currentColor" /><circle cx="10.5" cy="7.5" r="1.1" fill="currentColor" /><circle cx="15" cy="7.5" r="1.1" fill="currentColor" /></>,
@@ -24,6 +26,7 @@ const GLYPH_PATHS: Record<GlyphName, ReactNode> = {
   sliders: <><path d="M3 7h9M18 7h3M3 17h3M12 17h9" /><circle cx="15" cy="7" r="3" /><circle cx="9" cy="17" r="3" /></>,
   growth: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   play: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M7 12h3M8.5 10.5v3M15 11h.01M17.5 13h.01" /></>,
+  widget: <><rect x="3" y="3" width="18" height="8" rx="2" /><rect x="3" y="14" width="8" height="7" rx="2" /><path d="M15 14.500h.01M20 14.500h.01M15 20.500h.01M20 20.500h.01" strokeWidth="3.200" /></>,
   moon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />,
   speaker: <><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor" stroke="none" /><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10" /></>,
   mute: <><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor" stroke="none" /><path d="M16 9l5 6M21 9l-5 6" /></>,

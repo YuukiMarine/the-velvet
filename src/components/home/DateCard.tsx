@@ -152,7 +152,7 @@ const P3 = ({ f, sky, still }: { f: Face; sky: Sky; still: boolean }) => (
       <span className="dt3-line"><b className="dt3-date">{f.month}<i>/</i>{f.day}</b><span className="dt3-wk"><i>{f.wk}</i></span></span>
       <span className="dt3-sub"><SeasonStampBadge dateKey={f.key} align="right" pop="below" /><b>{f.slot}</b></span>
     </span>
-    <button type="button" className="dt3-sky" onClick={sky.toggle} aria-label={sky.label}>
+    <button type="button" className="dt3-sky" data-coach="sky" onClick={sky.toggle} aria-label={sky.label}>
       <span className="dt3-moon"><Orb sky={sky} size={sky.weather ? 26 : 30} /></span>
       <small>{sky.weather ? `${sky.head || sky.name}${sky.num ? ` ${sky.num}` : ''}` : sky.num ? `${sky.head} ${sky.num}` : sky.head}</small>
     </button>
@@ -168,7 +168,7 @@ const P4 = ({ f, sky }: { f: Face; sky: Sky }) => {
   <>
     <span className="dt4-pill"><b className="dt4-date dt4-o">{f.month}<i>/</i>{f.day}</b><span className="dt4-wk dt4-o">{f.wkTile && <i>（{f.wkTile}）</i>}{f.wkEn.slice(0, 3)}</span></span>
     <span className="dt4-slot"><b className="dt4-o" data-rows={rows.length} style={{ fontSize: `calc(var(--u) * ${at?.px ?? fitPx(f.slot, 62, 12, 0.56)})` }}>{rows.map((r) => <span key={r}>{r}</span>)}</b></span>
-    <button type="button" className="dt4-sky" onClick={sky.toggle} aria-label={sky.label}>
+    <button type="button" className="dt4-sky" data-coach="sky" onClick={sky.toggle} aria-label={sky.label}>
       <span className="dt4-disc"><Orb sky={sky} size={sky.weather ? 38 : 30} two /></span>
       <span className="dt4-say"><i aria-hidden /><b className="dt4-o">{sky.weather ? `${sky.head || sky.name}${sky.num ? ` ${sky.num}` : ''}` : `${sky.name} ${sky.pct}`}</b></span>
     </button>
@@ -189,7 +189,7 @@ const P5 = ({ f, sky }: { f: Face; sky: Sky }) => {
   const say = sky.weather ? `${sky.head || sky.name}${sky.num ? ` ${sky.num}` : ''}` : `${sky.name} ${sky.pct}`;
   return (
   <>
-    <button type="button" className="dt5-sky" onClick={sky.toggle} aria-label={sky.label}>
+    <button type="button" className="dt5-sky" data-coach="sky" onClick={sky.toggle} aria-label={sky.label}>
       <span className="dt5-card"><Orb sky={sky} size={34} /></span>
       <span className="dt5-say" style={{ fontSize: `calc(var(--u) * ${fitPx(say, 84, 11.500)})` }}>{say}</span>
     </button>

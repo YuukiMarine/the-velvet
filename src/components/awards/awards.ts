@@ -13,7 +13,7 @@ type Kind = Achievement['condition']['type'];
 /** 行首那一小格写的是哪一类。属性等级写属性自己的名字，不在这张表里 */
 const KIND: Record<Exclude<Kind, 'attribute_level'>, CopyKey> = {
   consecutive_days: 'award.kind.streak', total_points: 'award.kind.points', keyword_match: 'award.kind.word', all_attributes_max: 'award.kind.all', todo_completions: 'award.kind.todo',
-  weekly_goal_completions: 'award.kind.week', shadow_defeats: 'award.kind.battle', battle_feat: 'award.kind.battle', confidants_at_level: 'award.kind.bond', days_since_first_record: 'award.kind.days', quests_claimed: 'award.kind.quest',
+  weekly_goal_completions: 'award.kind.week', shadow_defeats: 'award.kind.battle', battle_feat: 'award.kind.battle', confidants_at_level: 'award.kind.bond', days_since_first_record: 'award.kind.days', starter_done: 'award.kind.start', quests_claimed: 'award.kind.quest',
 };
 
 export const isCustomAward = (a: Pick<Achievement, 'id'>): boolean => a.id.startsWith('custom_');

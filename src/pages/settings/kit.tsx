@@ -64,8 +64,8 @@ const HeadFace = ({ label, note, icon }: HeadProps) => (
 );
 
 /** 分区条，两种用处：账号那一行（去别的页）、设置中心子页的页头（整条就是返回） */
-export const HeadBar = ({ back = false, onTap, ...face }: HeadProps & { back?: boolean; onTap: () => void }) => (
-  <button type="button" className="cg-head" data-on={back || undefined} data-settings-back={back ? 'sub' : undefined} data-settings-tile={back ? undefined : 'account'} aria-label={back ? '返回设置' : undefined} onClick={onTap}>
+export const HeadBar = ({ back = false, tile = 'account', onTap, ...face }: HeadProps & { back?: boolean; /** 测试和引导认它 */ tile?: string; onTap: () => void }) => (
+  <button type="button" className="cg-head" data-on={back || undefined} data-settings-back={back ? 'sub' : undefined} data-settings-tile={back ? undefined : tile} aria-label={back ? '返回设置' : undefined} onClick={onTap}>
     {back && <i aria-hidden className="cg-tip" data-go="back" />}
     <HeadFace {...face} />
     {!back && <i aria-hidden className="cg-tip" data-go="next" />}

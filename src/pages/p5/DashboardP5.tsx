@@ -26,6 +26,7 @@ import { DateCard } from '@/components/home/DateCard';
 import { PinnedGoal } from '@/components/home/PinnedGoal';
 import { Rituals } from '@/components/home/Rituals';
 import { TodayList, useToday } from '@/components/home/TodayList';
+import { StarterSection, useStarter } from '@/components/home/Starter';
 import { useGreeting } from '@/components/home/greetings';
 import { HealthHints } from '@/components/health/HealthHints';
 import { getAttributeLevelTitle, getMasteryTitle } from '@/utils/attributeLevelTitles';
@@ -438,7 +439,7 @@ export const DashboardP5 = () => {
   const [starRipples, setStarRipples] = useState<{ id: number; x: number; y: number }[]>([]);
   const starSectionRef = useRef<HTMLDivElement>(null);
   const { note } = useGreeting(user?.name ?? '');
-  const today = useToday();
+  const today = useToday(), starter = useStarter();
 
   // ── 逆流：进入首页执行衰减；预警 false→true 沿仪式组跳回第一页 ────────────
   useDailyDecay(setDecayedAttrs);
@@ -552,7 +553,8 @@ export const DashboardP5 = () => {
         <HomeYearCard className="relative mt-6" />
 
         {/* ── 今日任务：P5 人格名单那样的错边黑底，红块衬在后面 ── */}
-        <motion.section className="relative mt-7" aria-label="今日任务" {...enter(0.22)}>
+        {starter && <motion.div {...enter(0.2)}><StarterSection st={starter} className="mt-7" /></motion.div>}
+        {(!starter || today.list.length > 0) && <motion.section className="relative mt-7" aria-label="今日任务" {...enter(0.22)}>
           <P5Dots className="absolute" style={{ right: 0, top: -14, width: 80, height: 70, zIndex: -1 }} color="#4a4741" />
           <div className="flex items-center justify-between px-1">
             <P5Wedge tone="ink">今日任务</P5Wedge>
@@ -571,7 +573,7 @@ export const DashboardP5 = () => {
           </div>
 
           <div className="mt-1.5"><TodayList today={today} onAdd={() => go('todos')} /></div>
-        </motion.section>
+        </motion.section>}
 
         {/* 第 38 批 kk：手机记到的步数和运动，问一句要不要记 */}
         <motion.div {...enter(0.25)}><HealthHints /></motion.div>

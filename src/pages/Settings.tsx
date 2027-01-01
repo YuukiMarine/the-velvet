@@ -9,6 +9,7 @@ import { useAppStore } from '@/store';
 import { Glyph, HeadBar, Section, useJumpToRow, type GlyphName } from './settings/kit';
 import { SettingsFrame } from './settings/Frame';
 import { useSummaries } from './settings/meta';
+import { GuideRowBar } from './settings/guideRows';
 import { SettingsNavContext, useAskedSection, type SettingsNav, type SettingsSectionId } from './settings/nav';
 import { LayoutSwitchCard, MusicCard, NightCard, PackCard, SoundCard, ThemeCard } from './settings/sections/AppearanceSection';
 import { BgImageCard, BottomBarCard, InstallCard, SidebarCard, SplashCard, WeatherCard } from './settings/sections/DisplaySection';
@@ -52,7 +53,10 @@ export const Settings = () => {
       <SettingsFrame>
         <div className="cg-list">
           {list.map((s, i) => <Section key={s.id} id={s.id} at={i} open={open === s.id} onToggle={() => flip(s.id)} label={s.label} note={s.note} icon={<Glyph name={s.icon} />}>{s.body}</Section>)}
+          <GuideRowBar sheet="widgets" />
           <HeadBar label="账号与数据" note="云同步 · 数据管理 · 备份导出" icon={<Glyph name="cloud" />} onTap={() => setCurrentPage('account')} />
+          <GuideRowBar sheet="intro" />
+          <GuideRowBar sheet="tips" />
         </div>
       </SettingsFrame>
     </SettingsNavContext.Provider>

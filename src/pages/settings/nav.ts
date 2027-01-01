@@ -1,7 +1,7 @@
 /** 设置页内部导航（宫格 ⇄ 子页）：子页里的「前往 AI 服务」之类走这里 */
-import { createContext, useContext, useEffect } from 'react';
+import { createContext, useContext, useEffect, useRef } from 'react';
 import { useAppStore } from '@/store';
-import { askSettingsSection, takeSettingsSection } from '@/utils/settingsUi';
+import { askSettingsSection, onSettingsAsk, takeSettingsSection } from '@/utils/settingsUi';
 
 export type SettingsSectionId = 'appearance' | 'display' | 'ai' | 'summary' | 'assistant' | 'notifications' | 'growth' | 'play';
 
@@ -16,10 +16,12 @@ export interface SettingsNav {
 export const openSettingsAt = (id: SettingsSectionId): void => { askSettingsSection(id); useAppStore.getState().setCurrentPage('settings'); };
 /** 设置页两种排法共用：挂上来看一眼有没有人点名 */
 export const useAskedSection = (open: SettingsNav['open']): void => {
+  const go = useRef(open);
+  go.current = open;
   useEffect(() => {
-    const id = takeSettingsSection();
-    if (id) open(id, { aiJump: id === 'ai' });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const look = () => { const id = takeSettingsSection(); if (id) go.current(id, { aiJump: id === 'ai' }); };
+    look();
+    return onSettingsAsk(look);
   }, []);
 };
 

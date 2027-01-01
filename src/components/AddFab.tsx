@@ -24,7 +24,7 @@ export const AddFab = ({ label, word, mark, onTap }: { label: string; /** 蓝频
   const channel = useShellChannel(), dodge = useFabDodge(SHAPE[channel]), hot = !!mark;
   const big = channel === 'p4' || channel === 'p5';
   return (
-    <div ref={dodge.ref} style={dodge.style} className="fixed bottom-[calc(6rem+var(--bottom-nav-safe-height,0px)+var(--trial-strip-h,0px))] right-5 z-40 wide:bottom-[calc(2rem+var(--app-safe-bottom,0px)+var(--trial-float-h,0px))] wide:right-8">
+    <div ref={dodge.ref} data-coach="add" style={dodge.style} className="fixed bottom-[calc(6rem+var(--bottom-nav-safe-height,0px)+var(--trial-strip-h,0px))] right-5 z-40 wide:bottom-[calc(2rem+var(--app-safe-bottom,0px)+var(--trial-float-h,0px))] wide:right-8">
       {channel === 'p3' ? (
         <SlantButton tone={hot ? 'danger' : 'primary'} ariaLabel={label} className="text-[17px]" onClick={onTap}
           style={{ minHeight: 44, padding: '10px 26px', boxShadow: '0 10px 20px rgba(var(--p3r-blue-rgb,27,87,255),0.3)' }}>{word}</SlantButton>

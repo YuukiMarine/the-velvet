@@ -23,6 +23,8 @@
 export const Z = {
   /** 底部导航 / 侧边栏 */
   nav: 40,
+  /** 带人走一遍的高亮（guide/Coach）：压住页面和底栏，让着一切弹层——点开的表单要盖在它上面 */
+  coach: 44,
   /** 试炼的整屏（入夜 / 通过 / 歇，第 38 批 v）：盖住导航，让着一切弹层（助手窗、收工那张面板都在它上面开） */
   trial: 45,
   /** 标准弹窗、抽屉（SheetModal） */
@@ -51,6 +53,7 @@ export const Z = {
 
 export const zClass = {
   nav: 'z-40',
+  coach: 'z-[44]',
   trial: 'z-[45]',
   modal: 'z-50',
   pop: 'z-[55]',

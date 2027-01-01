@@ -47,7 +47,7 @@ export function DailyDraw({ children }: { /** 抽完以后接在解读下面的�
 
   return (
     <>
-      <div className="ar-top">
+      <div className="ar-top" data-coach={done ? undefined : 'tarot'}>
         <CardTable
           cards={cards} height={done ? 258 : at === null ? 310 : 298} turn={at === null ? 0 : done || phase === 'read' || phase === 'error' ? 2 : 1} mixing={phase === 'mix'}
           onTap={phase === 'mix' ? ready : phase === 'pick' ? d.pick : undefined} label={(i) => copyFill('第 {0} 张牌，背面朝上', i + 1)}

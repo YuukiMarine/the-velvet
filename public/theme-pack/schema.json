@@ -2766,6 +2766,11 @@
        "description": "原文：年月",
        "maxLength": 400
       },
+      "award.kind.start": {
+       "type": "string",
+       "description": "原文：上手",
+       "maxLength": 400
+      },
       "award.kind.word": {
        "type": "string",
        "description": "原文：关键字",

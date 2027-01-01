@@ -23,6 +23,8 @@ import { usePackImage } from '@/themepack/runtime';
 import './side-nav.css';
 import './nav/nav-p3.css';
 import { pageScroller } from '@/ui/pageScroll';
+import { wheelTurned } from '@/utils/guide';
+import { noteStarter } from '@/utils/starter';
 
 // 长按底部栏出来的「换底部栏」（第 38 批 ee）：用到才下载
 const NavEditorSheet = lazy(() => import('@/components/nav/NavEditorSheet'));
@@ -777,6 +779,7 @@ const BottomNavInner = () => {
         <div className="relative flex-1 h-full">
           <motion.button
             data-vt="nav-center"
+            data-coach="nav-center"
             aria-label="助手（长按打开快捷跳转）"
             whileTap={{ scale: 0.9 }}
             onClick={() => {
@@ -857,7 +860,7 @@ const BottomNavInner = () => {
       <RadialQuickNav
         open={wheelOpen}
         origin={wheelOrigin}
-        onClose={() => setWheelOpen(false)}
+        onClose={() => { setWheelOpen(false); wheelTurned(); void noteStarter('wheel'); }}
         onNavigate={wheelNavigate}
       />
       {editing !== null && <Suspense fallback={null}><NavEditorSheet isOpen={editing} onClose={() => setEditing(false)} /></Suspense>}

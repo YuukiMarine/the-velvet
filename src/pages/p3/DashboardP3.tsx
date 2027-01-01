@@ -21,6 +21,7 @@ import { DateCard } from '@/components/home/DateCard';
 import { PinnedGoal } from '@/components/home/PinnedGoal';
 import { Rituals } from '@/components/home/Rituals';
 import { TodayList, useToday } from '@/components/home/TodayList';
+import { StarterSection, useStarter } from '@/components/home/Starter';
 import { useGreeting } from '@/components/home/greetings';
 import { getAttributeLevelTitle, getMasteryTitle } from '@/utils/attributeLevelTitles';
 import { masteryOf } from '@/utils/levels';
@@ -242,7 +243,7 @@ export const DashboardP3 = () => {
   const rootRef = useRef<HTMLDivElement>(null);
 
   const { note } = useGreeting(user?.name ?? '');
-  const today = useToday();
+  const today = useToday(), starter = useStarter();
 
   // ── 逆流：进入首页执行衰减；预警条 false→true 沿触发仪式组跳回第一页（同 Dashboard）──
   useDailyDecay(setDecayedAttrs);
@@ -363,7 +364,8 @@ export const DashboardP3 = () => {
         {classic ? <ChannelScope.Provider value="p3"><HomeYearCard className="mt-5" /></ChannelScope.Provider> : <HomeYearCard className="mt-5" />}
 
         {/* ── 今日任务（白斜卡列表：直接打卡；接入 CTA 探出右缘）── */}
-        <section className="mt-7" aria-label="今日任务">
+        {starter && <StarterSection st={starter} className="mt-7" />}
+        {(!starter || today.list.length > 0) && <section className="mt-7" aria-label="今日任务">
           <SectionMark
             tri
             title="今日任务"
@@ -382,7 +384,7 @@ export const DashboardP3 = () => {
             <TodayList today={today} onAdd={() => go('todos')} />
             {classic && today.total > 0 && <i aria-hidden className="cl-meter"><u style={{ transform: `scaleX(${today.done / today.total})` }} /></i>}
           </div>
-        </section>
+        </section>}
 
         {/* 第 38 批 kk：手机记到的步数和运动，问一句要不要记 */}
         <HealthHints />

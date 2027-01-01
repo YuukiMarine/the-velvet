@@ -28,6 +28,7 @@ import { NOTIF_WINDOW_DAYS, computeAndSchedule, notifPlatformSupported, type Not
 import { getCachedNotifVoice, refreshNotifVoiceIfNeeded } from '@/utils/notifVoice';
 import { pushWidgetSnapshot } from '@/utils/widgetSnapshot';
 import { agendaPlaced } from '@/utils/nativeWidget';
+import { pickStarter } from '@/utils/starterPick';
 import { agendaLeftAhead } from '@/utils/widgetAgenda';
 import { isGrowthCategory, roundMoney, DEFAULT_CHANNELS } from '@/utils/ledgerFormat';
 import { replayBalancesCached, sumExpense, sumIncome, isRewardable, isTrackedPeriod, activeDays, ledgerFirstDay, periodRecap, renameAccountEntries, mergeAccountEntries, type PeriodRecap } from '@/utils/ledgerMath';
@@ -1730,7 +1731,9 @@ export const useAppStore = paged(create<AppState>((set, get) => ({
         backgroundImage: undefined,
         backgroundOrientation: undefined,
         backgroundOpacity: 0.3,
-                    soundMuted: false
+                    soundMuted: false,
+        // 上手四件事（第 48 批 c）：只有新建的档带 guide，首页上带着走
+        starter: { items: pickStarter(), done: [], guide: true },
       };
       await db.settings.put(defaultSettings);
 
@@ -2025,7 +2028,7 @@ export const useAppStore = paged(create<AppState>((set, get) => ({
         attributesSnapshot = attributes;
 
         const st = get();
-        const count = deedCounter({ attributes, activities, todoCompletions, weeklyGoals, confidants: st.confidants, shadows: st.battleState?.defeatedShadowLog?.length ?? 0, feats: st.battleState?.battleFeats ?? [], quests: st.questClaimedTotal });
+        const count = deedCounter({ attributes, activities, todoCompletions, weeklyGoals, confidants: st.confidants, shadows: st.battleState?.defeatedShadowLog?.length ?? 0, feats: st.battleState?.battleFeats ?? [], quests: st.questClaimedTotal, starter: settings.starter?.done.length ?? 0 });
         matchedAchievements = achievements.filter((a) => isReady(a, count));
         matchedSkills = skills.filter((s) => isSkillReady(s, attributes));
       },
@@ -2090,7 +2093,7 @@ export const useAppStore = paged(create<AppState>((set, get) => ({
       // 领之前从库里重新数一遍，不信页面上那份
       const [attributes, todoCompletions, activities, weeklyGoals, quests] = await Promise.all([db.attributes.toArray(), db.todoCompletions.toArray(), db.activities.toArray(), db.weeklyGoals.toArray(), db.quests.filter((q) => !!q.claimedAt).count()]);
       const { confidants, battleState } = get();
-      if (!isReady(achievement, deedCounter({ attributes, activities, todoCompletions, weeklyGoals, confidants, shadows: battleState?.defeatedShadowLog?.length ?? 0, feats: battleState?.battleFeats ?? [], quests }))) return;
+      if (!isReady(achievement, deedCounter({ attributes, activities, todoCompletions, weeklyGoals, confidants, shadows: battleState?.defeatedShadowLog?.length ?? 0, feats: battleState?.battleFeats ?? [], quests, starter: get().settings.starter?.done.length ?? 0 }))) return;
       await db.achievements.update(achievementId, { 
         unlocked: true, 
         unlockedDate: new Date() 

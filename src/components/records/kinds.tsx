@@ -24,7 +24,7 @@ export const recordKindsOf = (a: Activity): RecordKind[] => {
 };
 
 /** App 自己写的那几种：解锁、升级、逆流、战斗、周目标……用户没动笔，列表里只占一行小字。写着用户自己的话的（任务、小步、大事、愿望、宣告、同伴）不算 */
-const AUTO = new Set<Activity['category']>(['achievement_unlock', 'skill_unlock', 'level_up', 'countercurrent', 'trial_fine', 'shadow_defeat', 'weekly_goal', 'terminal_clear', 'return']);
+const AUTO = new Set<Activity['category']>(['achievement_unlock', 'skill_unlock', 'level_up', 'countercurrent', 'trial_fine', 'shadow_defeat', 'weekly_goal', 'terminal_clear', 'return', 'starter']);
 export const isAutoRecord = (a: Activity): boolean =>
   AUTO.has(a.category) || a.method === 'battle' || (!a.category && /^(成就解锁|技能解锁)[:：]/.test(a.description));
 

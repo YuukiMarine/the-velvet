@@ -25,6 +25,7 @@ import { DateCard } from '@/components/home/DateCard';
 import { PinnedGoal } from '@/components/home/PinnedGoal';
 import { Rituals } from '@/components/home/Rituals';
 import { TodayList, useToday } from '@/components/home/TodayList';
+import { StarterSection, useStarter } from '@/components/home/Starter';
 import { useGreeting } from '@/components/home/greetings';
 import { fitPx } from '@/components/cheer/fit';
 import { copyText, useCopyVersion } from '@/i18n/core';
@@ -540,7 +541,7 @@ export const Dashboard = () => {
   });
 
   const today = new Date();
-  const tasks = useToday();
+  const tasks = useToday(), starter = useStarter();
   const { hello, note, mark } = useGreeting(user?.name || copyText('朋友'));
 
   // 统计数据
@@ -683,7 +684,8 @@ export const Dashboard = () => {
       {/* 今日任务 ×「今日仪式」：上下排，只有真的够宽（每栏约 390）才并排。横过来的手机、小平板上并排会把大字和任务名都裁断 */}
       <div className={isP4 ? 'grid grid-cols-1 items-stretch gap-3 min-[1100px]:grid-cols-2' : 'space-y-5'}>
       <div className="min-w-0">
-      <section
+      {starter && <StarterSection st={starter} className={isP4 ? 'mt-2' : 'mb-5'} />}
+      {(!starter || tasks.list.length > 0) && <section
         aria-label="今日任务"
         className={isP4 ? 'relative mt-2' : 'relative rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden'}
       >
@@ -707,7 +709,7 @@ export const Dashboard = () => {
         )}
 
         <div className={isP4 ? '' : 'px-3 pb-3'}><TodayList today={tasks} onAdd={() => setCurrentPage('todos')} /></div>
-      </section>
+      </section>}
       {/* 手机记到的步数和运动，问一句要不要记 */}
       <HealthHints />
       </div>

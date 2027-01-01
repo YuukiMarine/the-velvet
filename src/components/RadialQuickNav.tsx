@@ -150,6 +150,7 @@ export const RadialQuickNav = ({ open, origin, onClose, onNavigate }: RadialQuic
       {open && (
         <motion.div
           key={genRef.current}
+          data-radial=""
           className={`fixed inset-0 ${zClass.cutin}`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

@@ -1,0 +1,22 @@
+/* 引导那几张弹窗（第 48 批 c）：桌面小组件 .gw、小窍门 .gt、这一版多了什么 .gn。颜色跟着弹窗走，只用 currentColor 和透明度 */
+.gw { display: grid; gap: 22px; } .gw p, .gw ol { margin: 0; }
+.gw-one { display: grid; gap: 9px; }
+.gw-pic { display: block; width: 100%; } .gw-pic > img { display: block; width: 100%; height: 100%; object-fit: contain; } :root:not([data-ui-channel]) .gw-pic:not([data-bare]) > img { border-radius: 22px; box-shadow: 0 0 0 1px rgba(99, 102, 241, .16); }
+/* 透明底的那块：垫一张假壁纸，看得出哪里是空的 */
+.gw-pic[data-bare] { box-sizing: border-box; padding: 4% 6%; border-radius: 18px; background: linear-gradient(160deg, #6d86b4 0%, #a79bb4 46%, #d9b48c 78%, #8a7f74 100%); }
+.gw-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .gw-line > span { min-width: 0; }
+.gw-line b { display: flex; align-items: center; gap: 8px; font-size: 16.500px; line-height: 1.3; font-weight: 900; } .gw-line em { padding: 2px 7px 3px; border-radius: 99px; background: currentColor; font: 800 11px/1.2 "Velvet Sans SC", sans-serif; } .gw-line em { background: rgba(127, 127, 127, .24); }
+.gw-line small, .gw-from { display: block; margin-top: 2px; font-size: 13px; line-height: 1.5; font-weight: 500; opacity: .8; } .gw-line small[data-warn] { opacity: 1; font-weight: 700; color: var(--gw-warn, #c2410c); } .dark .gw-line small[data-warn] { color: var(--gw-warn, #ffc266); }
+.gw-key { flex: none; min-height: 42px; padding: 0 16px; font-size: 14.500px; white-space: nowrap; }
+.gw-sky { display: grid; gap: 8px; margin-top: 5px; padding: 13px 0; border-top: 1px solid rgba(127, 127, 127, .32); border-bottom: 1px solid rgba(127, 127, 127, .32); } .gw-from { margin: 0; font-size: 12px; } .gw-from a { text-decoration: underline; text-underline-offset: 2px; }
+.gw-tip { font-size: 14px; line-height: 1.55; font-weight: 600; opacity: .9; }
+.gw-how { display: grid; gap: 9px; padding: 0; list-style: none; } .gw-how > li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 14.500px; line-height: 1.5; font-weight: 700; } .gw-how b { font: 900 19px/1 "Velvet Sans SC", sans-serif; }
+
+.gt { margin: 0; padding: 0; list-style: none; } .gt > li + li { border-top: 1px solid rgba(127, 127, 127, .28); }
+.gt button { display: grid; grid-template-columns: 26px minmax(0, 1fr) 9px; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 10px 2px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s; } .gt button:active { transform: translateX(6px); } .gt button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.gt b { font: 900 21px/1 "Velvet Sans SC", sans-serif; opacity: .85; } .gt strong { display: block; font-size: 16px; line-height: 1.35; font-weight: 900; } .gt small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.5; font-weight: 500; opacity: .8; } .gt svg { width: 9px; height: 14px; opacity: .7; }
+[data-form="p3"] .gt b { font-style: italic; }
+
+.gn { display: grid; gap: 20px; } .gn > section { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 15px; align-items: center; } .gn b { display: block; font-size: 16.500px; line-height: 1.3; font-weight: 900; } .gn small { display: block; margin-top: 3px; font-size: 13.500px; line-height: 1.5; font-weight: 500; opacity: .85; } .gn .gw-key { margin-top: 9px; }
+.gn-art { display: block; width: 112px; overflow: hidden; border-radius: 9px; } .gn-art > * { display: block; width: 100%; height: auto; }
+@media (orientation: landscape) and (max-height: 520px) { .gw-pic { max-width: 300px; } }

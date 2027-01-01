@@ -1,11 +1,11 @@
 /**
- * 第一次打开：标题 → 名字 → 五项属性 → 馆长的赐福 → 来客卡 + 快速上手 → 建档进房间。
+ * 第一次打开：标题 → 名字 → 五项属性 → 馆长的赐福 → 软件简介 → 来客卡 + 推荐设置 → 建档进房间。
  * 标题那一屏是各频道自己的标题画面（title/，12-26 作者选的），能先挑频道；选完沉进水里，后面几步都在水下。
  * 回来的人走「我已经是客人了」：登录云端，或者导入备份。
  *
  * 第 39 批 k 整个重做（用户口径：照 P3R 的界面来）。样子在 welcome/ 里，这里只管走到哪一步、填了什么、建档和导入。
  * 步骤比以前少：选预设和改名字并成一步；「你好」那页并进最后一步；
- * 赐福挪到上手清单前面——三样要填的连着填完，最后一页想看就看、不看直接进。
+ * 赐福挪到前面——三样要填的连着填完。最后那七条「快速上手」没人点开看，第 48 批 c 换成四页左右划的软件简介，和几个先替人开好的开关。
  */
 import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -34,8 +34,10 @@ import { SlotScope } from '@/themepack/SlotScope';
 import { usePack } from '@/themepack/runtime';
 import { triggerThemeSwitchFeedback } from '@/utils/feedback';
 import { SEA, SeaStage, TITLE_FONT, type Scene } from '@/components/welcome/sea';
-import { ATTR_IDS, BackButton, Cap, GuestCard, Paper, PickRow, SeaButton, StepHud, StepTitle, TalkBox, Tri } from '@/components/welcome/parts';
-import { GUIDE_TOPICS } from '@/components/welcome/guide';
+import { ATTR_IDS, BackButton, Cap, GuestCard, Paper, PickRow, SeaButton, SetupRow, StepHud, StepTitle, TalkBox, Tri } from '@/components/welcome/parts';
+import { applySetup, SETUP_DEFAULT, setupRows, type SetupId } from '@/components/welcome/setup';
+import { INTRO, IntroPages } from '@/components/guide/IntroPages';
+import { markNewsSeen } from '@/utils/news';
 
 // ── 填什么 ────────────────────────────────────────────────────────────
 
@@ -76,12 +78,21 @@ const LINES = copyTable({
 
 type Step = Scene;
 
-/** 要填的四步，右上角数的就是这个 */
-const FLOW: Step[] = ['name', 'attrs', 'blessing', 'guide'];
-const HUD_WORD: Partial<Record<Step, string>> = { name: 'Name', attrs: 'Status', blessing: 'Blessing', guide: 'Guest' };
+/** 走的五步，右上角数的就是这个 */
+const FLOW: Step[] = ['name', 'attrs', 'blessing', 'intro', 'guide'];
+const HUD_WORD: Partial<Record<Step, string>> = { name: 'Name', attrs: 'Status', blessing: 'Blessing', intro: 'About', guide: 'Guest' };
 /** 越大越靠后：决定换页时从哪边进来 */
-const DEPTH: Record<Step, number> = { title: 0, restore: 1, install: 1, name: 1, attrs: 2, blessing: 3, guide: 4 };
-const BACK: Record<Step, Step> = { title: 'title', restore: 'title', install: 'title', name: 'title', attrs: 'name', blessing: 'attrs', guide: 'blessing' };
+const DEPTH: Record<Step, number> = { title: 0, restore: 1, install: 1, name: 1, attrs: 2, blessing: 3, intro: 4, guide: 5 };
+const BACK: Record<Step, Step> = { title: 'title', restore: 'title', install: 'title', name: 'title', attrs: 'name', blessing: 'attrs', intro: 'blessing', guide: 'intro' };
+
+// ── 推荐设置 ──────────────────────────────────────────────────────────
+
+const SETUP: Record<SetupId, { label: string; cap: string; on: string; off: string }> = copyTable({
+  remind: { label: '每天提醒我', cap: 'REMINDER', on: '早 8 点、晚 9 点半', off: '不提醒' },
+  splash: { label: '开屏动画', cap: 'OPENING', on: '每次都放', off: '直接进来' },
+  battle: { label: '影时间的战斗', cap: 'BATTLE', on: '周五到周日晚上', off: '不打' },
+  ai: { label: '接上 AI 助手', cap: 'NAVIGATOR', on: '进去就配', off: '以后再说' },
+} as const);
 
 /** 蓝皮那几个零件认 --p3r-* 变量；这里钉死，免得跟着系统夜间变色 */
 const KIT_VARS = {
@@ -170,8 +181,9 @@ const Welcome = () => {
   const customDraft = useRef<AttributeNames>({ ...EMPTY_NAMES });
   const attrInputs = useRef<Array<HTMLInputElement | null>>([]);
   const [blessingAttr, setBlessingAttr] = useState<AttributeId | null>(null);
-  const [openTopic, setOpenTopic] = useState<number | null>(null);
-  const topicEls = useRef<Array<HTMLDivElement | null>>([]);
+  /** 软件简介翻到第几页；先替人开好的几样 */
+  const [page, setPage] = useState(0);
+  const [setup, setSetup] = useState(SETUP_DEFAULT);
   /** 建档失败时的可见反馈：以前 createUser 一抛错就是"按钮点了没反应"，用户完全没法自救 */
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -222,13 +234,6 @@ const Welcome = () => {
     }
   };
 
-  /** 点开一条：等它展开完，整条不在眼前就滚过去（最底下那几条点开是在屏幕外的） */
-  const toggleTopic = (i: number) => {
-    const opening = openTopic !== i;
-    setOpenTopic(opening ? i : null);
-    if (opening) window.setTimeout(() => topicEls.current[i]?.scrollIntoView({ block: 'nearest', behavior: anim ? 'smooth' : 'auto' }), 260);
-  };
-
   const canName = name.trim().length > 0;
   const canAttrs = ATTR_IDS.every(id => attrNames[id].trim().length > 0);
 
@@ -238,7 +243,10 @@ const Welcome = () => {
     setSubmitError(null);
     try {
       const names = ATTR_IDS.reduce((acc, id) => ({ ...acc, [id]: attrNames[id].trim() }), { ...EMPTY_NAMES });
+      // 新装的看过简介了，别进门再弹「这一版多了什么」
+      markNewsSeen();
       await createUser(name.trim(), names, blessingAttr ?? undefined);
+      void applySetup(setup);
       // 成功即 user 落库 → 本组件整体卸载，不需要复位 submitting
     } catch (e) {
       setSubmitError(e instanceof Error ? e.message : '建档失败，请重试');
@@ -467,7 +475,7 @@ const Welcome = () => {
       </p>
     </Frame>
   ) : scene === 'blessing' ? (
-    <Frame title="馆长的赐福" footer={<NextButton label={<>接受赐福，开始旅程 <Mark inline name="butterfly" /></>} disabled={!blessingAttr} onClick={() => go('guide')} />}>
+    <Frame title="馆长的赐福" footer={<NextButton label={<>接受赐福，开始旅程 <Mark inline name="butterfly" /></>} disabled={!blessingAttr} onClick={() => go('intro')} />}>
       <TalkBox who={copyText('馆长')} cap={copyText('Curator')}>
         客人，欢迎来到靛蓝色房间。踏入此处说明你并非等闲之辈，按规矩，第一次来的人可以挑一项属性，以后它每次加点都多 1 点。
       </TalkBox>
@@ -489,6 +497,18 @@ const Welcome = () => {
         })}
       </div>
     </Frame>
+  ) : scene === 'intro' ? (
+    <Frame
+      title="这里能做什么"
+      footer={(
+        <div className="flex items-center justify-between gap-4">
+          <button type="button" data-testid="welcome-skip-intro" onClick={() => go('guide')} className="min-h-[44px] px-2 text-[15px] font-bold focus-visible:outline-none focus-visible:[box-shadow:inset_0_0_0_3px_#35d1e8]" style={{ color: SEA.cyanPale, visibility: page < INTRO.length - 1 ? undefined : 'hidden' }}>跳过</button>
+          <NextButton label={page < INTRO.length - 1 ? '下一页' : '下一步'} onClick={() => { if (page < INTRO.length - 1) setPage(page + 1); else go('guide'); }} testId="welcome-intro-next" />
+        </div>
+      )}
+    >
+      <IntroPages look="p3" names={attrNames} at={page} onAt={setPage} />
+    </Frame>
   ) : (
     <Frame
       title={`你好，${name.trim()}`}
@@ -505,52 +525,11 @@ const Welcome = () => {
         </>
       )}
     >
-      <div className="mb-7 pr-2 wide-lg:hidden">
-        <GuestCard name={name} attrNames={attrNames} blessing={blessingAttr} layout="chips" reached={reached} />
+      <div className="mb-1">
+        <h2 className="text-[20px] font-black italic leading-none text-white" style={{ fontFamily: TITLE_FONT }}>推荐设置</h2>
+        <p className="mt-1.5 break-words text-[12.5px] font-bold leading-snug" style={{ color: SEA.cyan }}>先替你开好这几样，不合适随时在设置里改</p>
       </div>
-      <div className="mb-2">
-        <h2 className="text-[20px] font-black italic leading-none text-white" style={{ fontFamily: TITLE_FONT }}>快速上手</h2>
-        <p className="mt-1.5 break-words text-[12.5px] font-bold leading-snug" style={{ color: SEA.cyan }}>{name.trim()}，七件事，看完就能开始</p>
-      </div>
-      <div>
-        {GUIDE_TOPICS.map((t, i) => {
-          const on = openTopic === i;
-          return (
-            <div key={t.title} ref={el => { topicEls.current[i] = el; }}>
-              <PickRow
-                index={i + 1}
-                label={copyText(t.title)}
-                cap={t.en}
-                selected={on}
-                ariaExpanded={on}
-                onClick={() => toggleTopic(i)}
-                testId={`welcome-topic-${i + 1}`}
-                meta={<>{t.brief && <span className="truncate">{copyText(t.brief)}</span>}<Tri dir={on ? 'down' : 'right'} size={8} color={on ? SEA.blue : SEA.cyan} /></>}
-              />
-              <AnimatePresence initial={false}>
-                {on && (
-                  <motion.div
-                    className="overflow-hidden"
-                    initial={anim ? { height: 0, opacity: 0 } : false}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={anim ? { height: 0, opacity: 0 } : { opacity: 0, transition: { duration: 0 } }}
-                    transition={{ duration: 0.2, ease: 'easeOut' }}
-                  >
-                    <ul className="px-4 py-3" style={{ background: SEA.glass }}>
-                      {t.points.map(p => (
-                        <li key={p} className="flex gap-2.5 py-[5px] text-[14px] font-medium leading-relaxed text-white">
-                          <span aria-hidden className="mt-[8px] h-[7px] w-[9px] shrink-0" style={{ background: SEA.cyan, clipPath: 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)' }} />
-                          <span>{copyText(p)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          );
-        })}
-      </div>
+      <div>{setupRows().map((id, i) => <SetupRow key={id} index={i + 1} label={SETUP[id].label} cap={SETUP[id].cap} now={setup[id] ? SETUP[id].on : SETUP[id].off} on={setup[id]} onFlip={() => setSetup((v) => ({ ...v, [id]: !v[id] }))} testId={`welcome-setup-${id}`} />)}</div>
     </Frame>
   );
 
@@ -574,7 +553,7 @@ const Welcome = () => {
                 <div className="h-full">
                   <div className="mx-auto flex h-full w-full max-w-[460px] wide:max-w-[520px] wide-lg:max-w-[1000px] wide-lg:items-center wide-lg:gap-16 wide-lg:px-10 wide-lg:py-6">
                     <aside className="hidden w-[340px] shrink-0 wide-lg:block [@media(max-height:560px)]:!hidden">
-                      <GuestCard name={name} attrNames={attrNames} blessing={blessingAttr} layout="rows" reached={reached} />
+                      <GuestCard name={name} attrNames={attrNames} blessing={blessingAttr} reached={reached} />
                     </aside>
                     <div className="h-full min-w-0 flex-1 wide-lg:flex wide-lg:h-auto wide-lg:max-h-full wide-lg:flex-col">
                       <AnimatePresence mode="wait" custom={dir} initial={false}>

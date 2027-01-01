@@ -16,6 +16,7 @@ export interface Deeds {
   confidants: readonly { intimacy: number; archivedAt?: unknown }[];
   /** 击败过多少只、立过哪些战功 */ shadows: number; feats: readonly string[];
   /** 领过多少张委托 */ quests: number;
+  /** 上手四件事做成了几件 */ starter: number;
 }
 
 /** 数出一条条件现在到几了。要扫全部记录的两种只算一次，用到才算 */
@@ -36,6 +37,7 @@ export const deedCounter = (d: Deeds) => {
       case 'shadow_defeats': return d.shadows;
       case 'battle_feat': return c.feat && d.feats.includes(c.feat) ? 1 : 0;
       case 'quests_claimed': return d.quests;
+      case 'starter_done': return d.starter;
       // 新加了条件却忘了写在这里，类型检查当场报错
       default: { const missed: never = c.type; return missed; }
     }

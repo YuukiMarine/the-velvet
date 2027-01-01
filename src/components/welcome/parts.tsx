@@ -166,56 +166,53 @@ export const PickRow = ({ index, label, cap, meta, selected, onClick, role, aria
   </button>
 );
 
-/** 来客卡上的一小片：属性名 + Lv.1，被赐福的那项是蓝底 */
-const AttrChip = ({ name, blessed }: { name: string; blessed: boolean }) => (
-  <span className="inline-flex h-[26px] items-center gap-1.5 px-2.5 text-[12.5px] font-black" style={{ clipPath: slantClip(5), background: blessed ? SEA.blue : '#e2f2fa', color: blessed ? '#fff' : SEA.ink }}>
-    <span className="max-w-[7em] truncate">{name}</span>
-    <span className="font-bold" style={{ opacity: 0.66 }}>Lv.1</span>
-    {blessed && <span className="-mr-1 px-1 text-[11px] leading-[16px]" style={{ background: SEA.magenta }}>+1</span>}
-  </span>
+/** 推荐设置里的一行：整行是个开关，右边写着现在是什么样 */
+export const SetupRow = ({ index, label, cap, now, on, onFlip, testId }: { index: number; label: string; cap: string; now: string; on: boolean; onFlip: () => void; testId: string }) => (
+  <button type="button" role="switch" aria-checked={on} data-testid={testId} onClick={onFlip} className={`relative flex h-[60px] w-full items-center gap-3 pl-3 pr-1.5 text-left text-white max-[379px]:gap-2 max-[379px]:pl-1 ${FOCUS}`}>
+    <span aria-hidden className="absolute inset-x-0 bottom-0 h-px" style={{ background: SEA.line }} />
+    <span aria-hidden className="w-[26px] shrink-0 text-[17px] font-black italic leading-none" style={{ fontFamily: TITLE_FONT, color: SEA.cyan }}>{pad(index)}</span>
+    <span className="flex shrink-0 flex-col gap-[4px]"><span className="whitespace-nowrap text-[17px] font-black leading-none">{label}</span><Cap className="!text-[8.5px]" color={SEA.faint}>{cap}</Cap></span>
+    <span className="ml-auto min-w-0 text-right text-[13px] font-bold leading-snug max-[379px]:text-[12px]" style={{ color: SEA.dim }}>{now}</span>
+    <span aria-hidden className="relative h-[26px] w-[50px] shrink-0 -skew-x-[14deg]" style={{ background: on ? SEA.cyan : 'rgba(214,234,255,.2)', boxShadow: on ? undefined : `inset 0 0 0 1.5px ${SEA.faint}`, transition: 'background .16s' }}>
+      <i className="absolute left-[3px] top-[3px] h-5 w-[21px]" style={{ background: on ? SEA.navy : '#fff', transform: `translateX(${on ? 23 : 0}px)`, transition: 'transform .2s cubic-bezier(.2,1.2,.4,1), background .16s' }} />
+    </span>
+  </button>
 );
 
 /**
  * 来客卡：名字、五项属性、赐福，填到哪显示到哪。
- * 宽屏一直在左边（rows）；手机只在最后一步出现（chips，省高度）。
+ * 只有宽屏有，一直在左边；手机上地方留给要填的东西。
  */
-export const GuestCard = ({ name, attrNames, blessing, layout, reached }: {
+export const GuestCard = ({ name, attrNames, blessing, reached }: {
   name: string;
   attrNames: AttributeNames;
   blessing: AttributeId | null;
-  layout: 'rows' | 'chips';
   /** 走到哪一步了：没到的部分先淡着 */
   reached: { attrs: boolean; blessing: boolean };
 }) => (
   <Paper>
-    <div className={layout === 'rows' ? 'px-8 pb-7 pt-5' : 'px-7 pb-5 pt-4'}>
+    <div className="px-8 pb-7 pt-5">
       <Cap color={SEA.blue}>GUEST</Cap>
       <div
-        className={`mt-2 min-h-[1.2em] break-words font-black italic leading-[1.15] tracking-tight ${layout === 'rows' ? 'text-[34px]' : 'text-[26px]'}`}
+        className="mt-2 min-h-[1.2em] break-words text-[34px] font-black italic leading-[1.15] tracking-tight"
         style={{ fontFamily: TITLE_FONT }}
         data-testid="guest-name"
       >
         {name.trim() || <span aria-hidden className="inline-block h-[0.34em] w-[4.2em] align-middle" style={{ background: '#d5dfe8', clipPath: slantClip(4) }} />}
       </div>
-      {layout === 'rows' ? (
-        <ul className="mt-4 border-t-[3px] pt-1 transition-opacity duration-300" style={{ borderColor: SEA.ink, opacity: reached.attrs ? 1 : 0.32 }}>
-          {ATTR_IDS.map((id, i) => {
-            const blessed = reached.blessing && blessing === id;
-            return (
-              <li key={id} className="flex h-[38px] items-center gap-3 border-b" style={{ borderColor: '#dbe6ee' }}>
-                <span aria-hidden className="w-[24px] text-[15px] font-black italic leading-none" style={{ fontFamily: TITLE_FONT, color: SEA.blue }}>{pad(i + 1)}</span>
-                <span className="min-w-0 flex-1 truncate text-[16px] font-black">{attrNames[id].trim() || '　'}</span>
-                {blessed && <span className="px-1.5 text-[12px] font-black leading-[18px] text-white" style={{ background: SEA.magenta, clipPath: slantClip(4) }}>+1</span>}
-                <span className="text-[13px] font-bold" style={{ color: SEA.inkSoft }}>Lv.1</span>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <div className="mt-3 flex flex-wrap gap-x-1.5 gap-y-2">
-          {ATTR_IDS.map((id) => <AttrChip key={id} name={attrNames[id].trim()} blessed={blessing === id} />)}
-        </div>
-      )}
+      <ul className="mt-4 border-t-[3px] pt-1 transition-opacity duration-300" style={{ borderColor: SEA.ink, opacity: reached.attrs ? 1 : 0.32 }}>
+        {ATTR_IDS.map((id, i) => {
+          const blessed = reached.blessing && blessing === id;
+          return (
+            <li key={id} className="flex h-[38px] items-center gap-3 border-b" style={{ borderColor: '#dbe6ee' }}>
+              <span aria-hidden className="w-[24px] text-[15px] font-black italic leading-none" style={{ fontFamily: TITLE_FONT, color: SEA.blue }}>{pad(i + 1)}</span>
+              <span className="min-w-0 flex-1 truncate text-[16px] font-black">{attrNames[id].trim() || '　'}</span>
+              {blessed && <span className="px-1.5 text-[12px] font-black leading-[18px] text-white" style={{ background: SEA.magenta, clipPath: slantClip(4) }}>+1</span>}
+              <span className="text-[13px] font-bold" style={{ color: SEA.inkSoft }}>Lv.1</span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   </Paper>
 );

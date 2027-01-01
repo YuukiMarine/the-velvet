@@ -314,7 +314,7 @@ function prevRange(period: SummaryPeriod, startDate: string, endDate: string): {
 
 // ── 记录筛选（与旧 store 口径一致）──────────────────────────────────────────
 
-const SPECIAL_CATS = new Set<string>(['shadow_defeat', 'weekly_goal', 'countercurrent', 'trial_fine', 'level_up', 'skill_unlock', 'achievement_unlock']);
+const SPECIAL_CATS = new Set<string>(['shadow_defeat', 'weekly_goal', 'countercurrent', 'trial_fine', 'level_up', 'skill_unlock', 'achievement_unlock', 'starter']);
 export const CATEGORY_TAGS: Record<string, string> = {
   confidant: '同伴', shadow_defeat: '战场', weekly_goal: '周目标', countercurrent: '逆流', trial_fine: '试炼没走满', level_up: '升级',
   skill_unlock: '技能', achievement_unlock: '成就', calling_card_clear: '倒计时达成', terminal_clear: '终端',
@@ -365,7 +365,7 @@ function lineOf(a: Activity, names: Record<AttributeId, string>): string {
 // 例行公事（同一句话在这段时间里出现三次以上）不靠「重要」上位；回归 / 逆流不当亮点；同一句话只挑一次。
 
 const REAL_MILESTONES = new Set<string>(['wish_fulfilled', 'bigdeal_clear', 'calling_card_clear']);
-const NEVER_HIGHLIGHT = new Set<string>(['return', 'countercurrent', 'trial_fine']);
+const NEVER_HIGHLIGHT = new Set<string>(['return', 'countercurrent', 'trial_fine', 'starter']);
 const ROUTINE_AT = 3;
 const descKey = (a: Activity): string => a.description.replace(/\s+/g, ' ').trim();
 

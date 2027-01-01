@@ -261,6 +261,7 @@ export const zhCN = {
   'award.kind.quest': '委托',
   'award.kind.all': '全能',
   'award.kind.days': '年月',
+  'award.kind.start': '上手',
   'award.kind.word': '关键字',
   'award.kind.hidden': '？？',
   /** 成就页：技能 */

@@ -71,6 +71,7 @@ import { splashDue } from '@/utils/splashWhen';
 import { initBgm, unlockBgm } from '@/utils/bgm';
 import { PWAUpdateToast } from '@/components/PWAUpdateToast';
 import { InstallNudge } from '@/components/install/InstallNudge';
+import { GuideDock } from '@/components/guide/GuideDock';
 import { AIJobsBanner } from '@/components/AIJobsBanner';
 import { useAnnualShow } from '@/utils/annualShow';
 import { setBarStyle } from '@/utils/nativeBars';
@@ -1105,6 +1106,8 @@ function App() {
                {!isNative() && <PWAUpdateToast />}
                {/* 第 39 批 g：在浏览器里开着的，提一句「添加到桌面」（主要是 iPhone）；步骤抽屉也挂在这里 */}
                {!isNative() && <InstallNudge />}
+               {/* 第 48 批 c：桌面小组件、小窍门、软件简介、这一版多了什么，和高亮着带人走一遍的那一层 */}
+               <GuideDock />
             </>
           )}
 

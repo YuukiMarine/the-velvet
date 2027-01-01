@@ -10,7 +10,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import type { CSSProperties } from 'react';
 import { CAUSTIC_PATH } from './caustic';
 
-export type Scene = 'title' | 'name' | 'attrs' | 'blessing' | 'guide' | 'restore' | 'install';
+export type Scene = 'title' | 'name' | 'attrs' | 'blessing' | 'intro' | 'guide' | 'restore' | 'install';
 
 export const SEA = {
   abyss: '#030a2c',
@@ -47,6 +47,7 @@ const WORDS: Record<Scene, string[]> = {
   name: ['NAME'],
   attrs: ['STATUS'],
   blessing: ['BLESSING'],
+  intro: ['ABOUT'],
   guide: ['GUEST'],
   restore: ['RETURN'],
   install: ['INSTALL'],
@@ -58,6 +59,7 @@ const POSE: Record<Scene, { x: number; y: number; r: number }> = {
   name: { x: 4, y: 31, r: -6 },
   attrs: { x: 24, y: 22, r: -11 },
   blessing: { x: 0, y: 37, r: -5 },
+  intro: { x: 14, y: 12, r: 6 },
   guide: { x: 18, y: 16, r: -8 },
   restore: { x: 8, y: 27, r: -12 },
   install: { x: 22, y: 25, r: -7 },

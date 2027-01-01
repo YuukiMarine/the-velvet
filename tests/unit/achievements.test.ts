@@ -10,7 +10,7 @@ import { deedCounter, isReady, isSkillReady, type Deeds } from '@/utils/achievem
 
 const day = (n: number) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return d; };
 const attr = (id: string, level: number, points = 0) => ({ id, level, points }) as Deeds['attributes'][number];
-const deeds = (o: Partial<Deeds> = {}): Deeds => ({ attributes: [], activities: [], todoCompletions: [], weeklyGoals: [], confidants: [], shadows: 0, feats: [], quests: 0, ...o });
+const deeds = (o: Partial<Deeds> = {}): Deeds => ({ attributes: [], activities: [], todoCompletions: [], weeklyGoals: [], confidants: [], shadows: 0, feats: [], quests: 0, starter: 0, ...o });
 const award = (id: string, condition: Achievement['condition'], x: Partial<Achievement> = {}): Achievement => ({ id, title: id, description: '说明', icon: '⭐', unlocked: false, condition, ...x });
 
 describe('一条成就做到几了', () => {
@@ -18,7 +18,7 @@ describe('一条成就做到几了', () => {
     const count = deedCounter(deeds({
       attributes: [attr('knowledge', 4, 120), attr('guts', 5, 300), attr('charm', 5, 10)],
       activities: [0, 1, 2, 5, 9].map((n) => ({ date: day(n) })), todoCompletions: [{ count: 3 }, { count: 4 }], weeklyGoals: [{ completed: true }, { completed: false }, {}],
-      confidants: [{ intimacy: 5 }, { intimacy: 3 }, { intimacy: 8, archivedAt: 1 }], shadows: 7, feats: ['all_out'], quests: 11,
+      confidants: [{ intimacy: 5 }, { intimacy: 3 }, { intimacy: 8, archivedAt: 1 }], shadows: 7, feats: ['all_out'], quests: 11, starter: 3,
     }));
     const n = (c: Partial<Achievement['condition']> & { type: Achievement['condition']['type'] }) => count({ value: 1, ...c } as Achievement['condition']);
     expect(n({ type: 'total_points' })).toBe(430);
@@ -34,6 +34,7 @@ describe('一条成就做到几了', () => {
     expect(n({ type: 'battle_feat', feat: 'all_out' as never })).toBe(1);
     expect(n({ type: 'battle_feat', feat: 'flawless' as never })).toBe(0);
     expect(n({ type: 'quests_claimed' })).toBe(11);
+    expect(n({ type: 'starter_done' })).toBe(3);
     expect(n({ type: 'consecutive_days' })).toBe(3);
     expect(n({ type: 'days_since_first_record' })).toBe(9);
   });

@@ -82,7 +82,7 @@ export interface QuestRowProps {
 const Box = ({ state, title, onCheck }: { state: QuestState; title: ReactNode; onCheck?: () => void }) => {
   const face = <i>{state === 'done' ? <svg viewBox="0 0 16 16" aria-hidden><path d="M2 8.600 6.200 13 14 3.400" fill="none" stroke="currentColor" strokeWidth="3" /></svg> : state === 'off' ? <u /> : null}</i>;
   if (!onCheck || state === 'done') return <span aria-hidden className="qr-box">{face}</span>;
-  return <button type="button" className="qr-box" aria-label={typeof title === 'string' ? copyFill('做完了：{0}', title) : copyText('做完了')} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onCheck(); }}>{face}</button>;
+  return <button type="button" className="qr-box" data-coach="todo-box" aria-label={typeof title === 'string' ? copyFill('做完了：{0}', title) : copyText('做完了')} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onCheck(); }}>{face}</button>;
 };
 
 export const QuestRow = ({ attr = 'knowledge', name = '', points, title, glyph, state = 'open', count, target = 1, tail, fill, stamp, skin, star, drawn, tags, notes = [], lead, side, full = false, foot, i = 0, onTap, onHold, check = false, onCheck, when, quiet = false, testId }: QuestRowProps) => {
@@ -216,8 +216,8 @@ export const QuestEntries = ({ children, tight = false }: { children: ReactNode;
 };
 
 /** 一个入口。count = 角上的数字，dot = 只亮一个红点（有新的、还没看过） */
-export const QuestEntry = ({ icon, label, wide = false, tight = false, on, busy = false, count = 0, dot = false, aria, onTap }: { icon: ReactNode; label: string; wide?: boolean; /** 一排挤三个的时候 */ tight?: boolean; /** 开关：现在开着没有 */ on?: boolean; /** 后台正在忙它的事 */ busy?: boolean; count?: number; dot?: boolean; aria?: string; onTap: () => void }) => (
-  <button type="button" className="qe" data-fab-avoid={wide ? undefined : ''} data-wide={wide || undefined} data-tight={tight || undefined} data-busy={busy || undefined} aria-pressed={on} aria-label={aria} onClick={onTap}>
+export const QuestEntry = ({ icon, label, wide = false, tight = false, on, busy = false, count = 0, dot = false, aria, coach, onTap }: { icon: ReactNode; label: string; wide?: boolean; /** 一排挤三个的时候 */ tight?: boolean; /** 开关：现在开着没有 */ on?: boolean; /** 后台正在忙它的事 */ busy?: boolean; count?: number; dot?: boolean; aria?: string; /** 高亮引导认的名字（data-coach） */ coach?: string; onTap: () => void }) => (
+  <button type="button" className="qe" data-fab-avoid={wide ? undefined : ''} data-wide={wide || undefined} data-tight={tight || undefined} data-busy={busy || undefined} data-coach={coach} aria-pressed={on} aria-label={aria} onClick={onTap}>
     <span aria-hidden className="qe-bg" />
     <span aria-hidden className="qe-icon">{icon}</span>
     <span className="qe-label"><b style={{ fontSize: fitPx(label, wide ? 168 : 60, tight ? 13.5 : 14.5, 0.6), '--em': wordEm(label) } as CSSProperties}>{label}</b></span>

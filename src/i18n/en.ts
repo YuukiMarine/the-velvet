@@ -211,6 +211,7 @@ export const en: Partial<Record<CopyKey, string>> = {
   'award.kind.quest': 'Quests',
   'award.kind.all': 'All',
   'award.kind.days': 'Years',
+  'award.kind.start': 'Basics',
   'award.kind.word': 'Keyword',
   'award.kind.hidden': '??',
   'skill.word': 'SKILL',

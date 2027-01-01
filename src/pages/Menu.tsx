@@ -277,11 +277,12 @@ export const Menu = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const currentStreak = useMemo(() => calcCurrentStreak(streakDates(activities)), [activities, today]);
 
+  const starterN = settings.starter?.done.length ?? 0;
   // 角标上的数 = 成就页里现在能领的条数
   const totalPendingUnlocks = useMemo(() => {
-    const count = deedCounter({ attributes, activities, todoCompletions, weeklyGoals, confidants, shadows: battleState?.defeatedShadowLog?.length ?? 0, feats: battleState?.battleFeats ?? [], quests: questClaimedTotal });
+    const count = deedCounter({ attributes, activities, todoCompletions, weeklyGoals, confidants, shadows: battleState?.defeatedShadowLog?.length ?? 0, feats: battleState?.battleFeats ?? [], quests: questClaimedTotal, starter: starterN });
     return skills.filter((s) => isSkillReady(s, attributes)).length + achievements.filter((a) => isReady(a, count)).length;
-  }, [skills, achievements, attributes, activities, todoCompletions, weeklyGoals, confidants, battleState, questClaimedTotal]);
+  }, [skills, achievements, attributes, activities, todoCompletions, weeklyGoals, confidants, battleState, questClaimedTotal, starterN]);
 
   const inShadowTime = useShadowTime();
 
