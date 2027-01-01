@@ -38,6 +38,11 @@
 		A084ECDBA7D38E1E42DFC39D /* Pods_App.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF277DCFFFF123FFC6DF26C7 /* Pods_App.framework */; };
 		C171C9B02BBC1C966A10D00A /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F17BE902730A056327CF5C95 /* Foundation.framework */; };
 		FF0FCAC6E77416AB8942FC51 /* VelvetFaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9A106331A6EEFC4DE940E04 /* VelvetFaces.swift */; };
+		A1C0DE4701000000000001B1 /* VelvetLetters.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE4701000000000001F1 /* VelvetLetters.swift */; };
+		A1C0DE4701000000000002B1 /* VelvetListFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE4701000000000002F1 /* VelvetListFace.swift */; };
+		A1C0DE4701000000000003B1 /* VelvetMonthFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE4701000000000003F1 /* VelvetMonthFace.swift */; };
+		A1C0DE4701000000000004B1 /* VelvetSkyFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE4701000000000004F1 /* VelvetSkyFace.swift */; };
+		A1C0DE4701000000000005B1 /* Fonts in Resources */ = {isa = PBXBuildFile; fileRef = A1C0DE4701000000000005F1 /* Fonts */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -97,6 +102,11 @@
 		AF51FD2D460BCFE21FA515B2 /* Pods-App.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-App.release.xcconfig"; path = "Pods/Target Support Files/Pods-App/Pods-App.release.xcconfig"; sourceTree = "<group>"; };
 		B4A3298757669DF10F6A8870 /* VelvetWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VelvetWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B9A106331A6EEFC4DE940E04 /* VelvetFaces.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VelvetFaces.swift; sourceTree = "<group>"; };
+		A1C0DE4701000000000001F1 /* VelvetLetters.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VelvetLetters.swift; sourceTree = "<group>"; };
+		A1C0DE4701000000000002F1 /* VelvetListFace.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VelvetListFace.swift; sourceTree = "<group>"; };
+		A1C0DE4701000000000003F1 /* VelvetMonthFace.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VelvetMonthFace.swift; sourceTree = "<group>"; };
+		A1C0DE4701000000000004F1 /* VelvetSkyFace.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VelvetSkyFace.swift; sourceTree = "<group>"; };
+		A1C0DE4701000000000005F1 /* Fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Fonts; sourceTree = "<group>"; };
 		BA92098934E60433011800AD /* App.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		C2E3AEAD82EADD8152DE24EC /* VelvetWidgetBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VelvetWidgetBundle.swift; sourceTree = "<group>"; };
 		F17BE902730A056327CF5C95 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
@@ -200,6 +210,11 @@
 				447D77047469495359B09285 /* VelvetDraw.swift */,
 				486ABC5FF10D1CF6C4242D69 /* VelvetCard.swift */,
 				B9A106331A6EEFC4DE940E04 /* VelvetFaces.swift */,
+				A1C0DE4701000000000001F1 /* VelvetLetters.swift */,
+				A1C0DE4701000000000002F1 /* VelvetListFace.swift */,
+				A1C0DE4701000000000003F1 /* VelvetMonthFace.swift */,
+				A1C0DE4701000000000004F1 /* VelvetSkyFace.swift */,
+				A1C0DE4701000000000005F1 /* Fonts */,
 				C2E3AEAD82EADD8152DE24EC /* VelvetWidgetBundle.swift */,
 				831A12A70B266A1C2DC95CF9 /* Info.plist */,
 				7FF4B50C8A8DC9335E165A5A /* VelvetWidget.entitlements */,
@@ -309,6 +324,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1C0DE4701000000000005B1 /* Fonts in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -362,6 +378,10 @@
 				301632A2EFE3969C909143CD /* VelvetDraw.swift in Sources */,
 				397D613181FF4C32FE191ACB /* VelvetCard.swift in Sources */,
 				FF0FCAC6E77416AB8942FC51 /* VelvetFaces.swift in Sources */,
+				A1C0DE4701000000000001B1 /* VelvetLetters.swift in Sources */,
+				A1C0DE4701000000000002B1 /* VelvetListFace.swift in Sources */,
+				A1C0DE4701000000000003B1 /* VelvetMonthFace.swift in Sources */,
+				A1C0DE4701000000000004B1 /* VelvetSkyFace.swift in Sources */,
 				7E4D83A23FBA95D5FAC26F4B /* VelvetWidgetBundle.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

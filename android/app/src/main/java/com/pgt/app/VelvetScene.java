@@ -49,7 +49,10 @@ final class VelvetScene {
 
     // ── 蓝粉 ────────────────────────────────────────────────────────────
 
-    static void sea(VelvetPen p) {
+    static void sea(VelvetPen p) { sea(p, true); }
+
+    /** bubbles = 右下角那两枚气泡；那里要写字的就不画 */
+    static void sea(VelvetPen p, boolean bubbles) {
         VelvetSkin s = p.s;
         float W = p.W, H = p.H;
         p.c.drawRect(0, 0, W, H, fade(0, H, s.bg, s.deep));
@@ -61,6 +64,7 @@ final class VelvetScene {
         p.c.drawPath(swell(W, 13, 4.6f, 0.4f), VelvetPen.fill(VelvetSkin.alpha(s.foam, 0.20f)));
         p.c.drawPath(swell(W, 5.4f, 3.2f, 2.2f), VelvetPen.fill(VelvetSkin.alpha(s.foam, 0.46f)));
         // 气泡
+        if (!bubbles) return;
         float bx = W - 13, by = H - 15;
         p.c.drawCircle(bx, by, 4.2f, VelvetPen.line(VelvetSkin.alpha(s.foam, 0.62f), 1.2f));
         p.c.drawCircle(bx - 9, by - 11, 2.2f, VelvetPen.line(VelvetSkin.alpha(s.foam, 0.62f), 1.1f));
@@ -87,7 +91,7 @@ final class VelvetScene {
         p.c.restore();
     }
 
-    private static void cloud(VelvetPen p, float cx, float base, float r, Paint w) {
+    static void cloud(VelvetPen p, float cx, float base, float r, Paint w) {
         float[] at = { -0.95f, 0.26f, -0.52f, 0.42f, 0, 0.56f, 0.50f, 0.40f, 0.94f, 0.24f };
         for (int i = 0; i < at.length; i += 2) p.c.drawCircle(cx + at[i] * r, base - at[i + 1] * r * 0.52f, at[i + 1] * r, w);
         p.c.drawRect(cx - r * 1.05f, base - r * 0.10f, cx + r * 1.05f, base + r * 0.16f, w);

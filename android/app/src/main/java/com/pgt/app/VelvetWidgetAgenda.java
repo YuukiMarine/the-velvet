@@ -9,7 +9,7 @@ import android.widget.RemoteViews;
  * 唯一显示任务标题的组件——隐私口径见 widgetSnapshot.ts 文件头的 V2.7 例外说明。
  *
  * 【在桌面上直接勾】（第 38 批 jj）图上盖着两列看不见的格子（widget_velvet_agenda.xml）：左边一列是勾选框，
- * 右边一列是刚勾完那几秒的「撤回」。每行摆在哪和画的时候用同一份 VelvetFaces.Rows，永远对得上。
+ * 右边一列是刚勾完那几秒的「撤回」。每行摆在哪和画的时候用同一份 VelvetListFace.Rows，永远对得上。
  * 点了交给 VelvetTickReceiver；BIG DEAL 按步骤走，不在这里勾，点它和点标题一样打开 App。
  */
 public class VelvetWidgetAgenda extends VelvetWidgetBase {
@@ -31,14 +31,14 @@ public class VelvetWidgetAgenda extends VelvetWidgetBase {
 
     @Override
     void dress(Context ctx, RemoteViews rv, VelvetSnapshot s, VelvetFaces.Box box, float ux, float uy) {
-        VelvetFaces.Rows g = VelvetFaces.Rows.of(s, box);
+        VelvetListFace.Rows g = VelvetListFace.Rows.of(s, box);
         int shown = s.present && s.agendaKnown ? Math.min(g.shown, TICKS.length) : 0;
         rv.setViewVisibility(R.id.velvet_ticks, shown > 0 ? View.VISIBLE : View.GONE);
         rv.setViewVisibility(R.id.velvet_undos, shown > 0 ? View.VISIBLE : View.GONE);
         if (shown == 0) return;
         int top = Math.round(g.top * uy), foot = Math.round((box.H - g.top - g.pitch * shown) * uy);
-        rv.setViewPadding(R.id.velvet_ticks, 0, top, Math.round((box.W - g.x0 - VelvetFaces.Rows.TICK_W) * ux), foot);
-        rv.setViewPadding(R.id.velvet_undos, Math.round((g.x1 - VelvetFaces.Rows.UNDO_W) * ux), top, 0, foot);
+        rv.setViewPadding(R.id.velvet_ticks, 0, top, Math.round((box.W - g.x0 - VelvetListFace.Rows.TICK_W) * ux), foot);
+        rv.setViewPadding(R.id.velvet_undos, Math.round((g.x1 - VelvetListFace.Rows.UNDO_W) * ux), top, 0, foot);
         for (int i = 0; i < TICKS.length; i++) {
             if (i >= shown) {
                 rv.setViewVisibility(TICKS[i], View.GONE);

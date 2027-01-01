@@ -40,6 +40,36 @@ struct VelvetProvider: TimelineProvider {
     }
 }
 
+/// 「此刻」的时间线（第 47 批 e）：每分钟一帧，一次排两个钟头，用完了再来一条。
+/// 一条线里日子最多换一次：快照按日子各读一遍就够，不用每帧都去拆那份 JSON。
+struct VelvetMomentProvider: TimelineProvider {
+    private static let frames = 120
+
+    private func entry(_ at: Date, _ kept: inout [String: VelvetSnapshot]) -> VelvetEntry {
+        let key = VelvetSnapshot.localDateKey(at)
+        var s = kept[key] ?? VelvetSnapshot.read(for: at)
+        kept[key] = s
+        s.now = at
+        return VelvetEntry(date: at, snap: s, art: nil)
+    }
+
+    func placeholder(in context: Context) -> VelvetEntry { VelvetEntry(date: Date(), snap: VelvetSnapshot(), art: nil) }
+
+    func getSnapshot(in context: Context, completion: @escaping (VelvetEntry) -> Void) {
+        var kept: [String: VelvetSnapshot] = [:]
+        completion(entry(Date(), &kept))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<VelvetEntry>) -> Void) {
+        let now = Date(), minute = (now.timeIntervalSince1970 / 60).rounded(.down) * 60
+        var kept: [String: VelvetSnapshot] = [:], entries: [VelvetEntry] = []
+        for i in 0..<VelvetMomentProvider.frames {
+            entries.append(entry(i == 0 ? now : Date(timeIntervalSince1970: minute + Double(i) * 60), &kept))
+        }
+        completion(Timeline(entries: entries, policy: .atEnd))
+    }
+}
+
 // ── 画布宿主 ─────────────────────────────────────────────────────────
 
 /// 把某个 Face 铺进组件的整块区域。用 Canvas 而不是 SwiftUI 栈布局，
@@ -78,7 +108,7 @@ struct VelvetDayLinks: View {
     var body: some View {
         GeometryReader { geo in
             let k = Face.unit(geo.size.width, geo.size.height)
-            let g = MonthLayout(Skin.kind(snap), geo.size.width / k, geo.size.height / k, snap.ymd)
+            let g = MonthLayout(snap.mono ? .plain : Skin.kind(snap), geo.size.width / k, geo.size.height / k, snap.ymd)
             ForEach(1...g.days, id: \.self) { d in
                 let c = g.cell(d)
                 if let url = URL(string: String(format: "velvet://day/%04d-%02d-%02d", g.year, g.month, d)) {
@@ -150,7 +180,7 @@ struct VelvetFamilyView: View {
         } else if days, entry.snap.present {
             // 每天的格子要能单独点、单独念：画布本身不再当一个整体念
             VelvetCanvas(snap: homeSnap, art: entry.art, face: home, spoken: says)
-                .overlay { VelvetDayLinks(snap: entry.snap) }
+                .overlay { VelvetDayLinks(snap: homeSnap) }
                 .containerBackground(for: .widget) { homeBg }
         } else {
             VelvetCanvas(snap: homeSnap, art: entry.art, face: home, spoken: says)
@@ -160,7 +190,7 @@ struct VelvetFamilyView: View {
     }
 }
 
-// ── 五个组件 ─────────────────────────────────────────────────────────
+// ── 六个组件 ─────────────────────────────────────────────────────────
 
 struct VelvetDailyWidget: Widget {
     var body: some WidgetConfiguration {
@@ -238,6 +268,18 @@ struct VelvetCalendarWidget: Widget {
     }
 }
 
+struct VelvetMomentWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "VelvetMoment", provider: VelvetMomentProvider()) { entry in
+            VelvetFamilyView(entry: entry, home: Face.moment, square: Face.momentSquare, spoken: Face.spokenMoment)
+        }
+        .configurationDisplayName("此刻")
+        .description("时间、日期、天气或月相，和首页右上角那块一个样。")
+        .supportedFamilies([.systemSmall, .systemMedium])
+        .contentMarginsDisabled()
+    }
+}
+
 @main
 struct VelvetWidgetBundle: WidgetBundle {
     var body: some Widget {
@@ -246,5 +288,6 @@ struct VelvetWidgetBundle: WidgetBundle {
         VelvetAgendaWidget()
         VelvetTarotWidget()
         VelvetCalendarWidget()
+        VelvetMomentWidget()
     }
 }

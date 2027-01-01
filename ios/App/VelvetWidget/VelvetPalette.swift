@@ -89,8 +89,6 @@ struct Skin {
     var track = Ink.clear, trackBg = Ink.clear
     /// 截止日记号；来不及了（逾期 / 今天 / 两天内）；重要
     var due = Ink.black, urgent = Ink.black, star = Ink.black
-    /// 月历里「今天」那一格
-    var today = Ink.black, onToday: Ink?
     /// 记录深浅四档，和没记的那一格
     var heat: [Ink] = []
     var none = Ink.clear
@@ -126,15 +124,6 @@ struct Skin {
         return heat[step]
     }
 
-    /// 压在 plate 上的字用深的还是浅的
-    func on(_ plate: Ink) -> Ink {
-        if mono { return .white }
-        let light = ink.lum < bg.lum
-        let a = light || kind == .p5 ? ink : bg
-        let b = kind == .p5 ? Ink(0xf8f8f6) : light ? .white : ink
-        return a.contrast(plate) >= b.contrast(plate) ? a : b
-    }
-
     // ── 各套颜色 ────────────────────────────────────────────────────
 
     private mutating func steps(_ t: [Double]) { heat = t.map { sheet.mix(accent, $0) } }
@@ -142,8 +131,6 @@ struct Skin {
     /// 没单独指定的那几样，按这套颜色推出来
     private mutating func settle() {
         onBg = ink; onBgSoft = soft; hero = accent; accentInk = accent; trackBg = track
-        today = ink
-        if onToday == nil { onToday = bg }
         steps([0.17, 0.40, 0.70, 1])
     }
 
@@ -161,12 +148,10 @@ struct Skin {
             s.bg = Ink(0x0c3a4a); s.deep = Ink(0x050d1f); s.foam = Ink(0x7fffd0); s.veil = Ink(0x0d2b26); s.sheet = Ink(0x10203f); s.sheetLine = Ink(0x1f6b52)
             s.ink = Ink(0xe9f6f1); s.soft = Ink(0x9fb6c6); s.accent = Ink(0x3ecf8e); s.onAccent = Ink(0x062015)
             s.track = Ink(0x223a66); s.none = Ink(0x1a2d55); s.due = Ink(0xff5a93); s.urgent = Ink(0xff8fb4); s.star = Ink(0xfbbf24)
-            s.onToday = s.bg
         } else {
             s.bg = Ink(0x1478ff); s.deep = Ink(0x0322a0); s.foam = Ink(0x9df3ff); s.veil = Ink(0xe2f2fa); s.sheet = .white; s.sheetLine = Ink(0x21e2ff)
             s.ink = Ink(0x0a1230); s.soft = Ink(0x5d6b86); s.accent = Ink(0x1b57ff); s.onAccent = .white
             s.track = Ink(0xdbe8f2); s.none = Ink(0xe6eff6); s.due = Ink(0xf0417f); s.urgent = Ink(0xd81e60); s.star = Ink(0xf59e0b)
-            s.onToday = .white
         }
         s.settle()
         s.dive()
@@ -179,12 +164,10 @@ struct Skin {
             s.bg = Ink(0x5a1840); s.deep = Ink(0x14050e); s.foam = Ink(0xffb3d6); s.veil = Ink(0x2f1226); s.sheet = Ink(0x2a1020); s.sheetLine = Ink(0x7a2d54)
             s.ink = Ink(0xffeaf4); s.soft = Ink(0xd9aec4); s.accent = Ink(0xff5fa2); s.onAccent = Ink(0x2b0714)
             s.track = Ink(0x4a2038); s.none = Ink(0x3d1830); s.due = Ink(0xff9a55); s.urgent = Ink(0xffb27a); s.star = Ink(0xfbbf24)
-            s.onToday = s.bg
         } else {
             s.bg = Ink(0xff5fa6); s.deep = Ink(0xa30b4e); s.foam = Ink(0xffe1f0); s.veil = Ink(0xfbe3ef); s.sheet = .white; s.sheetLine = Ink(0xffb0d4)
             s.ink = Ink(0x2b0a1c); s.soft = Ink(0x836274); s.accent = Ink(0xe11d74); s.onAccent = .white
             s.track = Ink(0xf6dce8); s.none = Ink(0xfbe9f2); s.due = Ink(0xff8a3d); s.urgent = Ink(0xc2410c); s.star = Ink(0xf59e0b)
-            s.onToday = .white
         }
         s.settle()
         s.dive()
@@ -207,8 +190,6 @@ struct Skin {
         s.onBgSoft = dark ? s.soft : Ink(0x473b00)
         s.hero = s.ink                       // 黄底上橙字读不清，大数字一律墨色
         s.accentInk = s.ink
-        s.today = s.ink
-        s.onToday = dark ? s.bg : Ink(0xffd900)
         s.trackBg = dark ? Ink(0x4b3685) : Ink(0xe8bf00)
         if dark { s.heat = [Ink(0x48338a), Ink(0x6b50b8), Ink(0xa68ce8), Ink(0xffd900)] }
         return s
@@ -221,7 +202,6 @@ struct Skin {
         s.track = Ink(0xd6ccbd); s.none = Ink(0xe0d7ca); s.due = Ink(0x050505); s.urgent = Ink(0xc00008); s.star = Ink(0xc00008)
         s.onBg = Ink(0xf8f8f6); s.onBgSoft = Ink(0xc9c3b9); s.hero = Ink(0xf8f8f6); s.accentInk = s.accent
         s.trackBg = Ink(0x4a4744)
-        s.today = s.ink; s.onToday = Ink(0xf8f8f6)
         s.steps([0.20, 0.46, 0.80, 1])
         return s
     }
@@ -231,11 +211,9 @@ struct Skin {
         if dark {
             s.bg = Ink(0x111827); s.sheet = Ink(0x1f2937); s.ink = Ink(0xf3f4f6); s.soft = Ink(0x9ca3af)
             s.track = Ink(0x374151); s.none = Ink(0x2b3646); s.due = Ink(0xf87171); s.urgent = Ink(0xfca5a5); s.star = Ink(0xfbbf24)
-            s.onToday = s.bg
         } else {
             s.bg = .white; s.sheet = Ink(0xf3f4f8); s.ink = Ink(0x111827); s.soft = Ink(0x616876)
             s.track = Ink(0xdfe2ea); s.none = Ink(0xe6e8ef); s.due = Ink(0xef4444); s.urgent = Ink(0xdc2626); s.star = Ink(0xf59e0b)
-            s.onToday = .white
         }
         s.sheetLine = s.sheet
         s.accent = color.legible(on: s.sheet, 1.9)
@@ -257,7 +235,6 @@ struct Skin {
         s.accent = w; s.onAccent = w; s.accentInk = w
         s.track = w.alpha(0.22); s.trackBg = w.alpha(0.22)
         s.due = w; s.urgent = w; s.star = w
-        s.today = w; s.onToday = w              // 今天那格是整块白，数字从白里挖出来（见 Pen.cut）
         s.heat = [w.alpha(0.36), w.alpha(0.55), w.alpha(0.78), w]
         s.none = w.alpha(0.12)
         return s

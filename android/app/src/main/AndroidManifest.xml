@@ -96,6 +96,18 @@
                 android:resource="@xml/widget_calendar_info" />
         </receiver>
 
+        <receiver
+            android:name=".VelvetWidgetMoment"
+            android:label="@string/widget_moment_name"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_moment_info" />
+        </receiver>
+
         <!-- 在桌面「清单」上点了勾选框 / 撤回（第 38 批 jj）。不导出：只有组件上自己的 PendingIntent 叫得到它 -->
         <receiver
             android:name=".VelvetTickReceiver"

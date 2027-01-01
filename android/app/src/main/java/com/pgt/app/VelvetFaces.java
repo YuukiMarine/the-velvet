@@ -20,7 +20,7 @@ import java.util.Calendar;
  */
 final class VelvetFaces {
 
-    static final int DAILY = 0, JOURNEY = 1, AGENDA = 2, TAROT = 3, CALENDAR = 4;
+    static final int DAILY = 0, JOURNEY = 1, AGENDA = 2, TAROT = 3, CALENDAR = 4, MOMENT = 5;
 
     /** 位图长边上限（见 VelvetPen 的类注释） */
     private static final int MAX_EDGE = 1080;
@@ -34,6 +34,7 @@ final class VelvetFaces {
 
     /** 读屏念的那一句：和画面一样，只有数字（清单也不念标题） */
     static String spoken(Context ctx, VelvetSnapshot d, int which) {
+        if (which == MOMENT) return VelvetSkyFace.spoken(d);
         if (!d.present) return ctx.getString(R.string.widget_face_desc);
         int[] ymd = d.ymd();
         StringBuilder t = new StringBuilder().append(ymd[1]).append(" 月 ").append(ymd[2]).append(" 日，").append(weekday(ymd));
@@ -64,8 +65,8 @@ final class VelvetFaces {
             float px = scale(wDp, hDp, density);
             wPx = Math.max(1, Math.round(wDp * px));
             hPx = Math.max(1, Math.round(hDp * px));
-            boolean square = which == TAROT || (which == AGENDA && wDp < 220);
-            strip = !square && which != CALENDAR && hDp < 100 && hDp < wDp * 0.42f;
+            boolean square = which == TAROT || (which == AGENDA && wDp < 220) || (which == MOMENT && wDp < 220 && hDp >= 100);
+            strip = !square && which != CALENDAR && hDp < 100 && (which == MOMENT || hDp < wDp * 0.42f);
             this.square = square;
             float rw = square ? 155 : which == CALENDAR && wDp < 270 ? 236 : 340, rh = square ? 155 : strip ? 72 : 160;
             float unit = Math.min(wDp / rw, hDp / rh);
@@ -80,12 +81,14 @@ final class VelvetFaces {
     static Bitmap render(Context ctx, VelvetSnapshot d, int which, Box b) {
         Bitmap bmp = Bitmap.createBitmap(b.wPx, b.hPx, Bitmap.Config.ARGB_8888);
         VelvetPen p = new VelvetPen(ctx, VelvetSkin.of(d), bmp, b.k, b.radius);
-        if (!d.present) { notSynced(p); return bmp; }
+        // 「此刻」不靠快照也画得出来：几号、月相都按手机的钟算
+        if (!d.present && which != MOMENT) { notSynced(p); return bmp; }
         switch (which) {
             case DAILY: if (b.strip) dailyStrip(p, d); else daily(p, d); break;
             case JOURNEY: if (b.strip) journeyStrip(p, d); else journey(p, d); break;
-            case AGENDA: if (b.strip) agendaStrip(p, d, b); else if (b.square) agendaSquare(p, d, b); else agenda(p, d, b); break;
+            case AGENDA: VelvetListFace.draw(p, d, b); break;
             case TAROT: tarot(p, d); break;
+            case MOMENT: VelvetSkyFace.draw(p, d, b); break;
             default: VelvetMonthFace.draw(p, d);
         }
         return bmp;
@@ -105,7 +108,7 @@ final class VelvetFaces {
     }
 
     /** 倒计时的说法 */
-    private static String leftText(int days) {
+    static String leftText(int days) {
         return days < 0 ? "已过期" : days == 0 ? "就是今天" : "剩 " + days + " 天";
     }
 
@@ -375,247 +378,6 @@ final class VelvetFaces {
             float e2 = p.right(d.todosDone + "/" + d.todosTotal, x1, b - 8.6f, p.num(13, s.ink));
             p.bar(e + 9, b - 15.5f, e2 - e - 18, 6, pct(d), false);
         } else p.left(d.nothing(), x0, b - 9, n);
-    }
-
-    // ── 清单 ────────────────────────────────────────────────────────────
-    // 唯一把任务标题摆上桌面的组件（其余只出数字）：显示具体任务是用户点名要的，组件描述里写明了会显示标题。
-
-    /**
-     * 清单纸上每一行摆在哪（第 38 批 jj）：画和点用同一份，永远对得上。
-     * 行高先保证手指点得准（四格宽的 28dp、两格宽的 25dp 起），剩下的地方再匀给各行。
-     */
-    static final class Rows {
-        /** 勾选框那一列从 x0 往右占多宽、「撤回」那一列从 x1 往左占多宽 */
-        static final float TICK_W = 26, UNDO_W = 46;
-        /** 纸的四边；任务从 top 起，每行 pitch 高 */
-        float l, t, r, b, x0, x1, top, pitch, dealT = -1, dealB;
-        int shown;
-        /** 露出来的里面还没做完的有几条（刚勾完、停在原地的不算） */
-        int open;
-        /** 没做完的下面还能排几条做完的 */
-        int old;
-
-        static Rows of(VelvetSnapshot d, Box box) {
-            Rows g = new Rows();
-            float W = box.W, H = box.H, dp = box.dp;
-            boolean deal = d.agendaDeal != null;
-            if (box.strip) {
-                g.l = 8; g.t = 7; g.r = W - 8; g.b = H - 7;
-                g.x0 = g.l + 11; g.x1 = g.r - 13;
-                g.pitch = (g.b - g.t - 4) / 2;
-                g.top = g.t + 2;
-                if (deal) { g.dealT = g.top + 1; g.dealB = g.top + g.pitch - 2; g.top += g.pitch; }
-                return g.show(d, deal ? 1 : 2);
-            }
-            float head = box.square ? (d.todosTotal > 0 ? 58 : 46) : 46, in = box.square ? 4 : 5;
-            g.l = box.square ? 8 : 10; g.t = head; g.r = W - g.l; g.b = H - g.l;
-            g.x0 = g.l + (box.square ? 9 : 12); g.x1 = g.r - (box.square ? 10 : 13);
-            float y = g.t + in, end = g.b - in, least = (box.square ? 25 : 28) / dp;
-            if (deal) { g.dealT = y; g.dealB = y + 28; y += 28 + 2; }
-            int slots = Math.max(1, (int) Math.floor((end - y) / least + 0.02f));
-            g.show(d, slots);
-            g.old = Math.min(d.agendaDone.length, slots - g.shown);
-            int lines = Math.max(1, g.shown + g.old);
-            g.pitch = Math.min((end - y) / lines, Math.max(least, box.square ? 32 : 37));
-            // 行少的时候别全挤在上面
-            g.top = y + Math.min((end - y - g.pitch * lines) * 0.42f, 9);
-            return g;
-        }
-
-        private Rows show(VelvetSnapshot d, int slots) {
-            shown = Math.min(d.agendaItems.length, slots);
-            for (int i = 0; i < shown; i++) if (!d.agendaItems[i].ticked) open++;
-            return this;
-        }
-
-        float mid(int i) { return top + pitch * (i + 0.5f); }
-
-        /** 蓝粉的纸是斜的：每一行跟着纸边往里挪一点，左右留的空才一样宽 */
-        float lean(VelvetPen p, int i) { return p.s.kind == VelvetSkin.P3 ? 9 * ((b - mid(i)) / (b - t) - 0.5f) : 0; }
-    }
-
-    private static void agenda(VelvetPen p, VelvetSnapshot d, Box box) {
-        VelvetSkin s = p.s;
-        float W = p.W;
-        Rows g = Rows.of(d, box);
-        p.backdrop(92, 40, null, 0, 0, 0);
-        // 抬头：2/5 + 任务条，右边挂宣告卡的倒计时
-        float hx = 15;
-        if (d.todosTotal > 0) hx = p.left(d.todosDone + "/" + d.todosTotal, 14, 36.5f, p.num(33, s.hero)) + 11;
-        Paint lb = p.label(12.5f, s.onBg);
-        boolean card = d.cardTitle != null && d.cardTitle.length() > 0;
-        if (d.todosTotal > 0) {
-            boolean all = d.agendaKnown && d.agendaLeft == 0;
-            float e = p.left(all ? "今天的都做完了" : "今日任务", hx, 21, lb);
-            // 纸上放不下全部：说一声还剩几件（以前单占一行，那一行现在留给能勾的）
-            if (d.agendaLeft > g.open && d.agendaKnown) e = p.left("还剩 " + d.agendaLeft + " 件", e + 8, 21, p.note(11.5f, s.onBgSoft));
-            if (card) {
-                Paint q = p.label(11, s.onBg), u = p.user(11, s.onBgSoft);
-                String tail = d.cardDaysLeft != null ? leftText(d.cardDaysLeft) : d.cardPercent + "%";
-                if (W - 15 - q.measureText(tail) > e + 14) {
-                    float x = p.right(tail, W - 15, 21, q);
-                    String t = VelvetPen.fit(d.cardTitle, u, x - e - 20);
-                    if (t.length() > 1) p.right(t, x - 6, 21, u);
-                }
-            }
-            p.bar(hx, 28, W - 15 - hx, 8.5f, pct(d), true);
-        } else {
-            // 没有安排：这句话写在纸上，抬头给日期
-            int[] ymd = d.ymd();
-            float e = p.left(ymd[1] + " 月 " + ymd[2] + " 日", hx, 31, p.label(17, s.onBg));
-            e = p.left(weekday(ymd), e + 8, 31, p.label(13, s.onBgSoft));
-            if (card && d.cardDaysLeft != null) {
-                Paint q = p.label(11.5f, s.onBg), u = p.user(11.5f, s.onBgSoft);
-                float x = p.right(leftText(d.cardDaysLeft), W - 15, 30.5f, q);
-                String t = VelvetPen.fit(d.cardTitle, u, x - e - 20);
-                if (t.length() > 1) p.right(t, x - 6, 30.5f, u);
-            }
-        }
-        p.sheet(g.l, g.t, g.r, g.b);
-        list(p, d, g, 13.5f);
-    }
-
-    /** 2×2：分数、任务条，纸上三行 */
-    private static void agendaSquare(VelvetPen p, VelvetSnapshot d, Box box) {
-        VelvetSkin s = p.s;
-        float W = p.W;
-        Rows g = Rows.of(d, box);
-        p.backdrop(84, 40, null, 0, 0, 0);
-        if (d.todosTotal > 0) {
-            float e = p.left(d.todosDone + "/" + d.todosTotal, 13, 37, p.num(32, s.hero));
-            Paint n = p.label(12, s.onBg);
-            String t = d.agendaLeft > g.open && d.agendaKnown ? "还剩 " + d.agendaLeft + " 件" : d.agendaKnown && d.agendaLeft == 0 ? "都做完了" : "今日任务";
-            if (e + 8 + n.measureText(t) < W - 12) p.right(t, W - 13, 35, n);
-            p.bar(13, 44, W - 26, 7.5f, pct(d), true);
-        } else {
-            int[] ymd = d.ymd();
-            float e = p.left(ymd[1] + " 月 " + ymd[2] + " 日", 14, 32, p.label(16, s.onBg));
-            p.left(weekday(ymd), e + 7, 32, p.label(12, s.onBgSoft));
-        }
-        p.sheet(g.l, g.t, g.r, g.b);
-        list(p, d, g, 12.5f);
-    }
-
-    /** 4×1：两行都占满整宽，分数收在第二行右边 */
-    private static void agendaStrip(VelvetPen p, VelvetSnapshot d, Box box) {
-        VelvetSkin s = p.s;
-        Rows g = Rows.of(d, box);
-        p.backdrop(110, p.H * 0.4f, null, 0, 0, 0);
-        p.sheet(g.l, g.t, g.r, g.b);
-        if (!d.agendaKnown || (d.agendaDeal == null && d.agendaItems.length == 0)) {
-            empty(p, d, g.x0 + 2, g.t, g.x1, g.b);
-            return;
-        }
-        if (d.agendaDeal != null) dealRow(p, d.agendaDeal, g.x0 - 2, g.dealT, g.x1 + 4, g.dealB);
-        // 最后一行右边：分数，再多还有几件。那行刚勾过的话，「撤回」照样在最右边，分数往左让
-        int last = Math.max(0, g.shown - 1), more = d.agendaLeft - g.open;
-        boolean alone = d.agendaDeal == null && g.shown == 1, undo = !alone && g.shown > 0 && fresh(d.agendaItems[last]);
-        float y = g.mid(alone ? 1 : last), e = g.x1 - (undo ? undoWidth(p) : 0);
-        if (d.todosTotal > 0) e = p.right(d.todosDone + "/" + d.todosTotal, e, y + 5.4f, p.num(15.5f, s.accentInk)) - 8;
-        if (more > 0 && !undo) e = p.right("还有 " + more + " 件", e, y + 4.2f, p.note(11, s.soft)) - 8;
-        for (int i = 0; i < g.shown; i++) itemRow(p, d.agendaItems[i], g.x0 + g.lean(p, i), g.x1 + g.lean(p, i), i == last && !alone ? e : g.x1 + g.lean(p, i), g.mid(i), 13);
-        if (g.shown < (d.agendaDeal == null ? 2 : 1)) p.left(d.todosTotal > 0 ? "其余都做完了" : "今天没有别的安排", g.x0 + 3, y + 4.4f, p.note(12, s.soft));
-    }
-
-    private static void empty(VelvetPen p, VelvetSnapshot d, float x0, float t, float x1, float b) {
-        VelvetSkin s = p.s;
-        float cy = (t + b) / 2, w = x1 - x0;
-        // 快照里最多带十二条：全在桌面上勾完了、后面还有的，请人进 App
-        boolean more = d.agendaKnown && d.agendaLeft > 0, done = d.agendaKnown && d.todosTotal > 0 && !more;
-        Paint a = p.label(14, s.ink), n = p.note(11.5f, s.soft);
-        String big = more ? "还有 " + d.agendaLeft + " 件" : done ? "今天的都做完了" : d.nothing();
-        String sub = more ? "打开 App 接着做" : !d.agendaKnown ? "任务就会出现在这里" : done ? "歇一会儿吧" : "去添一件今天要做的事";
-        boolean two = b - t > 44;
-        if (done && w > 150) p.bullet(x0 + 6, two ? cy - 6 : cy, 7, true);
-        float x = done && w > 150 ? x0 + 20 : x0;
-        p.left(VelvetPen.fit(big, a, x1 - x), x, two ? cy - 1 : cy + 5, a);
-        if (two) p.left(VelvetPen.fit(sub, n, x1 - x), x, cy + 16, n);
-    }
-
-    /** 纸上的一列：BIG DEAL 一条、能勾的任务若干行；还有空地方才写一起进步那一句 */
-    private static void list(VelvetPen p, VelvetSnapshot d, Rows g, float size) {
-        VelvetSkin s = p.s;
-        if (!d.agendaKnown || (d.agendaDeal == null && d.agendaItems.length == 0 && g.old == 0)) { empty(p, d, g.x0 + 2, g.t, g.x1, g.b); return; }
-        if (d.agendaDeal != null) dealRow(p, d.agendaDeal, g.x0 - 3, g.dealT, g.x1 + 4, g.dealB);
-        for (int i = 0; i < g.old; i++) doneRow(p, d.agendaDone[i], g.x0 + g.lean(p, g.shown + i), g.x1 + g.lean(p, g.shown + i), g.mid(g.shown + i), size + (g.pitch >= 34 ? 0.8f : 0));
-        for (int i = 0; i < g.shown; i++) itemRow(p, d.agendaItems[i], g.x0 + g.lean(p, i), g.x1 + g.lean(p, i), g.x1 + g.lean(p, i), g.mid(i), size + (g.pitch >= 34 ? 0.8f : 0));
-        if (d.agendaItems.length == 0 && g.old == 0) p.left(d.todosTotal > 0 ? "其余都做完了" : "今天没有别的安排", g.x0 + 3, g.mid(0) + 4.2f, p.note(12.5f, s.soft));
-    }
-
-    /** 今天做完的一条：淡一档，只留个勾。点它和点标题一样，打开 App */
-    private static void doneRow(VelvetPen p, String title, float x0, float x1, float cy, float size) {
-        p.ticked(x0 + 8.5f, cy);
-        Paint u = p.user(size, VelvetSkin.mix(p.s.soft, p.s.sheet, 0.12f));
-        p.left(VelvetPen.fit(title, u, x1 - x0 - 25), x0 + 25, cy + size * 0.35f, u);
-    }
-
-    /** 刚在桌面上勾过、还能撤回 */
-    private static boolean fresh(VelvetSnapshot.AgendaItem it) { return it.ticked || it.bumped; }
-
-    /** 「撤回」那枚小签连同左边的空，占多宽 */
-    private static float undoWidth(VelvetPen p) { return p.chipWidth("撤回", 11) + 5; }
-
-    /** 一条任务：勾选框、标题、右边是计次和截止。刚勾完的划掉，最右边（x1）是「撤回」；end = 字写到哪为止 */
-    private static void itemRow(VelvetPen p, VelvetSnapshot.AgendaItem it, float x0, float x1, float end, float cy, float size) {
-        VelvetSkin s = p.s;
-        boolean narrow = x1 - x0 < 170, can = it.id.length() > 0;
-        float base = cy + size * 0.35f, e = end, x = x0 + 25;
-        if (can) p.tick(x0 + 8.5f, cy, it.ticked, it.target > 1, it.count / (float) it.target, it.important);
-        else { p.bullet(x0 + 6, cy, 5, it.important); x = x0 + 17; }
-        if (fresh(it)) {
-            p.chip("撤回", x1 - p.chipWidth("撤回", 11) + 2, cy, 11, s.track, s.ink, 6);
-            e = Math.min(e, x1 - undoWidth(p));
-        } else {
-            if (it.daysLeft != null && (!narrow || it.daysLeft <= 0)) {
-                int n = it.daysLeft;
-                String dl = narrow ? (n < 0 ? "逾期" : "今天") : VelvetSnapshot.deadlineTag(n, false);
-                e = p.right(dl, e, base, p.label(size - 2, n <= 0 ? s.urgent : s.soft)) - 7;
-            } else if (it.with.length() > 0 && !narrow) {
-                e = p.right(it.with, e, base, p.user(size - 2.2f, it.nudged ? s.urgent : s.soft)) - 7;
-            }
-        }
-        if (it.target > 1) e = p.right(it.count + "/" + it.target, e, base, p.num(size - 0.5f, it.bumped ? s.accentInk : s.soft)) - 7;
-        if (it.important && !it.ticked && can) { p.bullet(x + 3.6f, cy, 3.9f, true); x += 11; }
-        Paint u = p.user(size, it.ticked ? s.soft : s.ink);
-        String t = VelvetPen.fit(it.title, u, e - x);
-        float to = p.left(t, x, base, u);
-        if (it.ticked) p.c.drawLine(x - 0.6f, cy + 0.6f, to + 1.4f, cy + 0.6f, VelvetPen.line(s.soft, 1.5f));
-    }
-
-    /** BIG DEAL：纸上最重的一条。底下一根细线 = 立项到截止走了多少 */
-    private static void dealRow(VelvetPen p, VelvetSnapshot.AgendaDeal deal, float l, float t, float r, float b) {
-        VelvetSkin s = p.s;
-        boolean inkPlate = s.kind == VelvetSkin.P4 && !s.dark || s.kind == VelvetSkin.P5;
-        int plate = inkPlate ? s.ink : s.accent;
-        int on = s.kind == VelvetSkin.P4 && !s.dark ? VelvetSkin.hex("#fff6d0") : s.onAccent;
-        Path shape = s.kind == VelvetSkin.P3 ? VelvetPen.slab(l, t, r, b, 7)
-            : s.kind == VelvetSkin.P5 ? VelvetPen.rough(l, t, r, b, 3.2f, 11)
-            : VelvetPen.round(l, t, r, b, s.kind == VelvetSkin.P4 ? 10 : 8);
-        p.c.drawPath(shape, VelvetPen.fill(plate));
-        boolean urgent = deal.daysLeft != null && deal.daysLeft <= 2;
-        if (deal.timeUsed != null) {
-            // 线收在板子里面：贴着底边画的话，浅色那截会和纸连成一片，板子像缺了一块
-            float q = Math.max(0, Math.min(100, deal.timeUsed)) / 100f, a = l + 12, z = r - 12, y = b - 3.9f;
-            int run = s.kind == VelvetSkin.P5 || (s.kind == VelvetSkin.P4 && !s.dark) ? s.accent : on;
-            p.c.drawLine(a, y, z, y, VelvetPen.line(VelvetSkin.alpha(on, 0.24f), 1.9f));
-            if (q > 0) p.c.drawLine(a, y, a + (z - a) * q, y, VelvetPen.line(run, 1.9f));
-        }
-        float cy = (t + b) / 2 - (deal.timeUsed != null ? 2.6f : 0), base = cy + 4.6f, e = r - 11;
-        boolean narrow = r - l < 180;
-        if (deal.daysLeft != null) {
-            int n = deal.daysLeft;
-            String lb = narrow ? (n > 0 ? n + " 天" : n == 0 ? "今天" : "逾期") : n > 0 ? "剩 " + n + " 天" : n == 0 ? "今天截止" : "已过截止";
-            if (urgent) {
-                int cp = s.kind == VelvetSkin.P5 ? s.accent : s.kind == VelvetSkin.P4 && !s.dark ? VelvetSkin.hex("#ffd900") : s.dark ? s.bg : Color.WHITE;
-                int ct = s.kind == VelvetSkin.P5 ? s.onAccent : s.kind == VelvetSkin.P4 && !s.dark ? s.ink : s.urgent;
-                float w = p.chipWidth(lb, 11);
-                p.chip(lb, e - w + 3, cy, 11, cp, ct, 7);
-                e -= w + 5;
-            } else e = p.right(lb, e, base - 0.4f, p.label(11.5f, on)) - 9;
-        }
-        if (deal.total > 0 && !narrow) e = p.right(deal.done + "/" + deal.total, e, base, p.num(12.5f, VelvetSkin.mix(plate, on, 0.78f))) - 9;
-        Paint u = p.user(13, on);
-        p.left(VelvetPen.fit(deal.title, u, e - l - 12), l + 12, base, u);
     }
 
     // ── 牌与月 ──────────────────────────────────────────────────────────

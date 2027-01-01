@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 「此刻」的壳（第 47 批 e）：底下一整张图，上面一只自己会走的钟。
+     四套皮肤各一只：字体只能写在布局里（安卓 8 起有效，更老的用系统字体）；红的斜着、横着压，角度和比例要和
+     VelvetSkyFace 的 RED_TURN / RED_WIDE 一样。露出哪一只、摆在哪、多大，由 VelvetWidgetMoment 按底图定。
+     宽度都铺满：斜体字会探出字宽，wrap_content 会把它裁掉一截。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/velvet_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/velvet_face"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:contentDescription="@string/widget_face_desc" />
+
+    <FrameLayout
+        android:id="@+id/velvet_clock"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
+        <TextClock
+            android:id="@+id/velvet_clock_p3"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/velvet_clock_blue"
+            android:format12Hour="h:mm"
+            android:format24Hour="HH:mm"
+            android:gravity="start"
+            android:includeFontPadding="false"
+            android:singleLine="true"
+            android:textColor="#ffffff"
+            android:visibility="gone" />
+
+        <TextClock
+            android:id="@+id/velvet_clock_p4"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/velvet_clock_yellow"
+            android:format12Hour="h:mm"
+            android:format24Hour="HH:mm"
+            android:gravity="start"
+            android:includeFontPadding="false"
+            android:singleLine="true"
+            android:textColor="#ffffff"
+            android:visibility="gone" />
+
+        <TextClock
+            android:id="@+id/velvet_clock_p5"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/velvet_clock_red"
+            android:format12Hour="h:mm"
+            android:format24Hour="HH:mm"
+            android:gravity="start"
+            android:includeFontPadding="false"
+            android:singleLine="true"
+            android:rotation="-5"
+            android:textScaleX="0.74"
+            android:transformPivotX="0dp"
+            android:transformPivotY="0dp"
+            android:textColor="#ffffff"
+            android:visibility="gone" />
+
+        <TextClock
+            android:id="@+id/velvet_clock_plain"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/velvet_clock_plain"
+            android:format12Hour="h:mm"
+            android:format24Hour="HH:mm"
+            android:gravity="start"
+            android:includeFontPadding="false"
+            android:singleLine="true"
+            android:textColor="#ffffff"
+            android:visibility="gone" />
+    </FrameLayout>
+</FrameLayout>

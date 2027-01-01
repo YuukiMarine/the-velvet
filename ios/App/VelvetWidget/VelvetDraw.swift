@@ -240,10 +240,15 @@ final class Pen {
             // 左上角往外散的网点
             for i in 0..<7 { for j in 0..<(7 - i) { fill(Pen.circle(5 + CGFloat(i) * 6.4, 5 + CGFloat(j) * 6.4, 1.5), Ink(0, 0, 0, 0.35)) } }
         case .plain:
-            fill(Pen.circle(-6, -10, 96), s.veil)
-            line(Pen.circle(-6, -10, 104), s.accent.alpha(0.30), 3)
-            line(Pen.circle(-6, -10, 116), s.accent.alpha(0.14), 6)
+            rings()
         }
+    }
+
+    /// 自定义：左上角强调色的两道环
+    func rings() {
+        fill(Pen.circle(-6, -10, 96), s.veil)
+        line(Pen.circle(-6, -10, 104), s.accent.alpha(0.30), 3)
+        line(Pen.circle(-6, -10, 116), s.accent.alpha(0.14), 6)
     }
 
     /// 放内容的那张纸
@@ -338,67 +343,6 @@ final class Pen {
             }
         case .plain:
             if important { fill(Pen.penta(cx, cy, r * 1.25), s.star) } else { fill(Pen.circle(cx, cy, r * 0.6), s.mono ? dim : s.accent) }
-        }
-    }
-
-    /// 桌面上能点的勾选框（第 38 批 jj）：样子和 App 首页那一排同一套——蓝粉斜框、黄 / 自定义圆圈、红方框。
-    /// 计次的里面是个「＋」，从底下往上按进度填；勾完填满、打勾。
-    func tick(_ cx: CGFloat, _ cy: CGFloat, done: Bool, count: Bool, _ part: CGFloat) {
-        let r: CGFloat = 8.2, box: Path, rim: Ink, full: Ink, mark: Ink, wide: CGFloat = s.kind == .p5 ? 2.5 : 2
-        switch s.kind {
-        case .p3: box = Pen.slab(cx - r, cy - r, cx + r, cy + r, 4); rim = s.accent; full = s.accent; mark = s.onAccent
-        case .p4: box = Pen.circle(cx, cy, r); rim = s.mono ? .white : s.dark ? s.soft : s.ink; full = s.mono ? .white : Ink(0x55c34f); mark = .white
-        case .p5: box = Pen.rough(cx - r, cy - r, cx + r, cy + r, 1.8, 33); rim = s.ink; full = s.accent; mark = s.onAccent
-        case .plain: box = Pen.circle(cx, cy, r); rim = s.accent; full = s.accent; mark = s.onAccent
-        }
-        if done {
-            fill(box, full)
-            line(box, full, wide)
-            var v = Path()
-            v.move(to: CGPoint(x: cx - 3.9, y: cy + 0.3))
-            v.addLine(to: CGPoint(x: cx - 1.1, y: cy + 3.1))
-            v.addLine(to: CGPoint(x: cx + 4.2, y: cy - 3.2))
-            if s.mono { cut { line(v, .white, 2.4) } } else { line(v, mark, 2.4) }
-            return
-        }
-        if count, part > 0 {
-            save()
-            c.clip(to: box)
-            let top = cy + r - 2 * r * min(1, part)
-            fill(Path(CGRect(x: cx - r, y: top, width: r * 2, height: cy + r - top)), s.mono ? Ink.white.alpha(0.34) : s.sheet.mix(full, 0.34))
-            restore()
-        }
-        line(box, rim, wide)
-        if count {
-            var v = Path()
-            v.move(to: CGPoint(x: cx - 3.4, y: cy))
-            v.addLine(to: CGPoint(x: cx + 3.4, y: cy))
-            v.move(to: CGPoint(x: cx, y: cy - 3.4))
-            v.addLine(to: CGPoint(x: cx, y: cy + 3.4))
-            line(v, rim, 2)
-        }
-    }
-
-    /// 早就做完的那种勾：不填满，只有淡淡的一块加一个勾，别抢没做完的
-    func ticked(_ cx: CGFloat, _ cy: CGFloat) {
-        let r: CGFloat = 7.4
-        let box = s.kind == .p3 ? Pen.slab(cx - r, cy - r, cx + r, cy + r, 3.6)
-            : s.kind == .p5 ? Pen.rough(cx - r, cy - r, cx + r, cy + r, 1.6, 33) : Pen.circle(cx, cy, r)
-        fill(box, s.track)
-        var v = Path()
-        v.move(to: CGPoint(x: cx - 3.5, y: cy + 0.3))
-        v.addLine(to: CGPoint(x: cx - 1, y: cy + 2.8))
-        v.addLine(to: CGPoint(x: cx + 3.8, y: cy - 2.9))
-        line(v, s.mono ? s.soft : s.kind == .p4 && !s.dark ? Ink(0x3f9a3a) : s.accentInk, 2.1)
-    }
-
-    /// 截止日记号，画在文字前面当图例（格子上的那枚见 Face.dueCorner）
-    func dueMark(_ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat, onBg: Bool) {
-        switch s.kind {
-        case .p3: fill(Pen.poly([CGPoint(x: cx - r * 0.8, y: cy - r * 0.7), CGPoint(x: cx + r * 0.9, y: cy - r * 0.7), CGPoint(x: cx + r * 0.55, y: cy + r * 0.75)]), s.due)
-        case .p4: fill(Pen.spark(cx, cy, r * 1.15), s.due)
-        case .p5: fill(Pen.penta(cx, cy, r * 1.15), onBg ? s.onBg : s.due)
-        case .plain: fill(Pen.circle(cx, cy, r * 0.6), s.due)
         }
     }
 
@@ -546,7 +490,8 @@ extension Pen {
         return p
     }
 
-    private func sea() {
+    /// bubbles = 右下角那两枚气泡；那里要写字的就不画
+    func sea(bubbles: Bool = true) {
         fade(Path(CGRect(x: 0, y: 0, width: W, height: H)), 0, H, s.bg, s.deep)
         // 斜插下来的暗柱、透下来的光
         fill(shape([W * 0.86, 0, W * 1.02, 0, W * 0.74, H, W * 0.50, H]), s.deep.alpha(0.42))
@@ -556,6 +501,7 @@ extension Pen {
         fill(swell(13, 4.6, 0.4), s.foam.alpha(0.20))
         fill(swell(5.4, 3.2, 2.2), s.foam.alpha(0.46))
         // 气泡
+        if !bubbles { return }
         line(Pen.circle(W - 13, H - 15, 4.2), s.foam.alpha(0.62), 1.2)
         line(Pen.circle(W - 22, H - 26, 2.2), s.foam.alpha(0.62), 1.1)
     }
@@ -576,14 +522,14 @@ extension Pen {
     }
 
     /// 一团云：一串圆叠出来，底边平着
-    private func cloud(_ cx: CGFloat, _ base: CGFloat, _ r: CGFloat) {
+    func cloud(_ cx: CGFloat, _ base: CGFloat, _ r: CGFloat) {
         let at: [(CGFloat, CGFloat)] = [(-0.95, 0.26), (-0.52, 0.42), (0, 0.56), (0.50, 0.40), (0.94, 0.24)]
         for (x, k) in at { fill(Pen.circle(cx + x * r, base - k * r * 0.52, k * r), .white) }
         fill(Path(CGRect(x: cx - r * 1.05, y: base - r * 0.10, width: r * 2.1, height: r * 0.26)), .white)
     }
 
     /// App 里那颗炸开的星（burst.ts 的 STAR）
-    private func burst(_ cx: CGFloat, _ cy: CGFloat, _ k: CGFloat, _ sx: CGFloat) {
+    func burst(_ cx: CGFloat, _ cy: CGFloat, _ k: CGFloat, _ sx: CGFloat) {
         let v: [(CGFloat, CGFloat)] = [(-30, -135), (17, -63), (130, -110), (83, -30), (163, 33), (57, 45), (53, 128), (-12, 68), (-158, 137), (-83, 40), (-158, -38), (-60, -53)]
         fill(Pen.poly(v.map { CGPoint(x: cx + $0.0 * k * sx, y: cy + $0.1 * k) }), s.accent)
     }

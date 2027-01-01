@@ -150,6 +150,8 @@ struct VelvetSnapshot {
     var monthYm = ""
     var monthRec: [Int] = []
     var monthDue: [Int] = []
+    /// 那天拿的点数占这个月最高那天的百分之几；哪几天有要紧的记录（几号）。旧快照没有这两样（第 47 批 e）
+    var monthShare: [Int] = [], monthStar: [Int] = []
     /// 快照里有没有 month 字段（升级后还没打开过 App 的旧快照没有：月历只画日期，不标记录与截止）
     var monthKnown = false
 
@@ -157,6 +159,13 @@ struct VelvetSnapshot {
     var pact: VelvetPact?
 
     var dark = false
+
+    /// 天气（第 47 批 e）：App 上一次取到的。首页那块点成「月相」的、没配天气的是 nil；skyAt = 什么时候取的
+    var skyIcon: String?, skyText = "", skyTemp = 0, skyAt: Date?
+    /// 影时间：周几（0 = 周日）、几点到几点。空 = 没开
+    var shadowDays: [Int] = [], shadowFrom = 20, shadowTo = 7
+    /// 「此刻」要画哪一刻（时间线每分钟一帧，不来自快照本身）
+    var now = Date()
     var channel = "neutral"
     /// App 现在用的皮肤（第 38 批 hh）：blue / pink / yellow / red / custom；旧快照没有这个字段
     var skin = ""
@@ -291,6 +300,17 @@ struct VelvetSnapshot {
         chosen.maxLevel = max(1, o["maxLevel"] as? Int ?? 5)
         if let lv = o["levels"] as? [Int] { chosen.levels = lv }
         chosen.dark = o["dark"] as? Bool ?? false
+        if let sky = o["sky"] as? [String: Any], let icon = sky["icon"] as? String, let at = (sky["at"] as? NSNumber)?.doubleValue {
+            chosen.skyIcon = icon
+            chosen.skyText = sky["text"] as? String ?? ""
+            chosen.skyTemp = (sky["temp"] as? NSNumber)?.intValue ?? 0
+            chosen.skyAt = Date(timeIntervalSince1970: at / 1000)
+        }
+        if let sh = o["shadow"] as? [String: Any] {
+            chosen.shadowDays = ints(sh["days"])
+            chosen.shadowFrom = (sh["from"] as? NSNumber)?.intValue ?? 20
+            chosen.shadowTo = (sh["to"] as? NSNumber)?.intValue ?? 7
+        }
         chosen.channel = o["channel"] as? String ?? "neutral"
         chosen.skin = o["skin"] as? String ?? ""
         chosen.tarotSet = o["tarotSet"] as? String ?? "p3"
@@ -451,6 +471,8 @@ struct VelvetSnapshot {
             s.monthYm = mo["ym"] as? String ?? ""
             s.monthRec = ints(mo["rec"])
             s.monthDue = ints(mo["due"])
+            s.monthShare = ints(mo["share"])
+            s.monthStar = ints(mo["star"])
         }
     }
 

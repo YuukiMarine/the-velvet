@@ -32,6 +32,7 @@
  * 第 5 轮新增的三样也守同一条线：名片状态只有预设 emoji 与两三个字；一起进步只带
  * 伙伴昵称与那条约定的标题（本来就在清单里）；截止日只是日期。
  * 第 38 批 g 的「月历」同样只有数字：当月每天记了几条、哪天有几件事截止，不带标题。
+ * 第 47 批 e 的「此刻」带天气：图标、说法、度数和取到的时刻，不带城市。
  */
 import { moonPhaseOf } from '@/utils/moonPhase';
 import { useAppStore, toLocalDateKey } from '@/store';
@@ -44,6 +45,8 @@ import { pushSnapshot, widgetSupported } from '@/utils/nativeWidget';
 import { calcCurrentStreak, streakDates } from '@/utils/streak';
 import { pactTodayView, pickTogetherReminder } from '@/utils/pactLogic';
 import { buildWidgetMonth, type WidgetMonth } from '@/utils/widgetMonth';
+import { lastSky } from '@/utils/lastSky';
+import { isKeyRecord, pointsOf } from '@/components/records/kinds';
 import { AGENDA_TITLE_MAX, buildAgendaDay, cut, daysBetween, rowsByTodo, type WidgetAgenda } from '@/utils/widgetAgenda';
 import { todoDoneText } from '@/utils/todoCount';
 import type { CoopPact, ThemeType, TodoCompletion } from '@/types';
@@ -116,6 +119,10 @@ export interface WidgetSnapshot extends WidgetDayView {
   pact: { partner: string; title: string; state: 'nudged' | 'partnerDone' | 'mineDone' | 'both' | 'none' } | null;
   /** 「逆境试炼」开着没有：安卓常驻通知上那个「开始试炼」按它放不放（第 38 批 ii） */
   trial: boolean;
+  /** 天气（「此刻」用）：首页那块点成「天气」、取到过才有。at = 几点取的，放久了组件自己换回月亮 */
+  sky: { icon: string; text: string; temp: number; at: number } | null;
+  /** 影时间：周几（0 = 周日）、几点到几点；战斗关着就没有。组件按手机的钟自己判断这会儿是不是 */
+  shadow: { days: number[]; from: number; to: number } | null;
   /** 夜间模式：组件读不到 CSS，只能跟着快照走（红频道永远 false：它本来就不进夜间） */
   dark: boolean;
   channel: 'p3' | 'p4' | 'p5' | 'neutral';
@@ -191,10 +198,12 @@ function buildDayView(date: Date, sh: Shared): WidgetDayView {
   const card = dd ? TAROT_BY_ID[dd.cardId] : undefined;
 
   // 热力图：先按日期 key 计数再展开成定长数组，避免 O(天数 × 活动数)；以 date 为最后一格
-  const counts = new Map<string, number>();
+  const counts = new Map<string, number>(), points = new Map<string, number>(), stars = new Set<string>();
   for (const a of s.activities) {
     const k = toLocalDateKey(new Date(a.date));
     counts.set(k, (counts.get(k) ?? 0) + 1);
+    points.set(k, (points.get(k) ?? 0) + pointsOf(a));
+    if (isKeyRecord(a)) stars.add(k);
   }
   const heat: number[] = [];
   for (let i = HEAT_DAYS - 1; i >= 0; i--) {
@@ -214,7 +223,7 @@ function buildDayView(date: Date, sh: Shared): WidgetDayView {
     fortune: dd?.fortune
       ? { label: FORTUNE_META[dd.fortune].label, accent: FORTUNE_META[dd.fortune].accent }
       : null,
-    month: buildWidgetMonth(date, counts, s.todos),
+    month: buildWidgetMonth(date, counts, s.todos, { points, stars }),
   };
 }
 
@@ -271,6 +280,8 @@ export function buildWidgetSnapshot(pacts: CoopPact[] = []): WidgetSnapshot {
     status,
     pact: buildPact(pacts, today.dateKey),
     trial: s.settings.trialEnabled !== false,
+    sky: s.settings.homeSkyMode === 'weather' ? lastSky() : null,
+    shadow: s.settings.battleEnabled !== false ? { days: s.settings.battleShadowTimeDays ?? [5, 6, 0], from: s.settings.battleShadowTimeStart ?? 20, to: s.settings.battleShadowTimeEnd ?? 7 } : null,
     // 红频道本来就不进夜间（ui/channel.syncDarkClass 同一条规则）：组件也不该自己变黑
     dark: !!s.settings.darkMode && channel !== 'p5',
     channel,

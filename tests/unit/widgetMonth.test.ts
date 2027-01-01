@@ -83,7 +83,19 @@ describe('buildWidgetMonth', () => {
     const m = buildWidgetMonth(new Date(2026, 11, 19), new Map([['2026-12-19', 2]]), [todo('2026-12-22')]);
     const back = JSON.parse(JSON.stringify(m));
     expect(back).toEqual(m);
-    expect(Object.keys(back).sort()).toEqual(['due', 'rec', 'ym']);
+    expect(Object.keys(back).sort()).toEqual(['due', 'rec', 'share', 'star', 'ym']);
     expect(back.rec.every((n: unknown) => Number.isInteger(n))).toBe(true);
+  });
+
+  it('点数占几成、哪天要紧：只数这个月的，没传就全是 0、没有星', () => {
+    const counts = new Map([['2026-12-01', 1], ['2026-12-19', 2]]);
+    const points = new Map([['2026-12-01', 3], ['2026-12-19', 12], ['2026-11-30', 99]]);
+    const m = buildWidgetMonth(new Date(2026, 11, 19), counts, [], { points, stars: new Set(['2026-12-24', '2026-12-05', '2027-01-02']) });
+    expect(m.share).toHaveLength(31);
+    expect([m.share[0], m.share[18], m.share[1]]).toEqual([25, 100, 0]);
+    expect(m.star).toEqual([5, 24]);
+    const bare = buildWidgetMonth(new Date(2026, 11, 19), counts, []);
+    expect(Math.max(...bare.share)).toBe(0);
+    expect(bare.star).toEqual([]);
   });
 });

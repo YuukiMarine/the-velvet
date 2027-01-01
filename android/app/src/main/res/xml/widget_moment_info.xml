@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 「此刻」（第 47 批 e）。尺寸口径说明见 widget_daily_info.xml。默认 4×2，可以拉成 4×1、2×2。
+     updatePeriodMillis=0：时间是 TextClock 自己走的，换时段和天气由 VelvetWidgetClock 与 App 催。 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="40dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:description="@string/widget_moment_desc"
+    android:previewImage="@drawable/widget_preview_moment"
+    android:initialLayout="@layout/widget_velvet_face" />

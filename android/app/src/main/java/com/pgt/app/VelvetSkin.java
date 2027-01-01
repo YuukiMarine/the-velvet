@@ -36,8 +36,6 @@ final class VelvetSkin {
     int track, trackBg;
     /** 截止日记号；来不及了（逾期 / 今天 / 两天内）；重要 */
     int due, urgent, star;
-    /** 月历里「今天」那一格 */
-    int today, onToday;
     /** 记录深浅四档，和没记的那一格；heatBg = 直接画在底上时换一套（水里的蓝格子看不见），没有就用同一套 */
     final int[] heat = new int[4];
     int[] heatBg;
@@ -87,13 +85,6 @@ final class VelvetSkin {
         return to;
     }
 
-    /** 压在 plate 上的字用深的还是浅的 */
-    int on(int plate) {
-        int a = lum(ink) < lum(bg) || kind == P5 ? ink : bg;
-        int b = kind == P5 ? hex("#f8f8f6") : lum(ink) < lum(bg) ? Color.WHITE : ink;
-        return contrast(a, plate) >= contrast(b, plate) ? a : b;
-    }
-
     static VelvetSkin of(VelvetSnapshot s) {
         String k = s == null ? "blue" : s.skin();
         boolean dark = s != null && s.dark;
@@ -115,12 +106,10 @@ final class VelvetSkin {
             s.bg = hex("#0c3a4a"); s.deep = hex("#050d1f"); s.foam = hex("#7fffd0"); s.veil = hex("#0d2b26"); s.sheet = hex("#10203f"); s.sheetLine = hex("#1f6b52");
             s.ink = hex("#e9f6f1"); s.soft = hex("#9fb6c6"); s.accent = hex("#3ecf8e"); s.onAccent = hex("#062015");
             s.track = hex("#223a66"); s.none = hex("#1a2d55"); s.due = hex("#ff5a93"); s.urgent = hex("#ff8fb4"); s.star = hex("#fbbf24");
-            s.onToday = s.bg;
         } else {
             s.bg = hex("#1478ff"); s.deep = hex("#0322a0"); s.foam = hex("#9df3ff"); s.veil = hex("#e2f2fa"); s.sheet = Color.WHITE; s.sheetLine = hex("#21e2ff");
             s.ink = hex("#0a1230"); s.soft = hex("#5d6b86"); s.accent = hex("#1b57ff"); s.onAccent = Color.WHITE;
             s.track = hex("#dbe8f2"); s.none = hex("#e6eff6"); s.due = hex("#f0417f"); s.urgent = hex("#d81e60"); s.star = hex("#f59e0b");
-            s.onToday = Color.WHITE;
         }
         return s.settle().dive();
     }
@@ -131,12 +120,10 @@ final class VelvetSkin {
             s.bg = hex("#5a1840"); s.deep = hex("#14050e"); s.foam = hex("#ffb3d6"); s.veil = hex("#2f1226"); s.sheet = hex("#2a1020"); s.sheetLine = hex("#7a2d54");
             s.ink = hex("#ffeaf4"); s.soft = hex("#d9aec4"); s.accent = hex("#ff5fa2"); s.onAccent = hex("#2b0714");
             s.track = hex("#4a2038"); s.none = hex("#3d1830"); s.due = hex("#ff9a55"); s.urgent = hex("#ffb27a"); s.star = hex("#fbbf24");
-            s.onToday = s.bg;
         } else {
             s.bg = hex("#ff5fa6"); s.deep = hex("#a30b4e"); s.foam = hex("#ffe1f0"); s.veil = hex("#fbe3ef"); s.sheet = Color.WHITE; s.sheetLine = hex("#ffb0d4");
             s.ink = hex("#2b0a1c"); s.soft = hex("#836274"); s.accent = hex("#e11d74"); s.onAccent = Color.WHITE;
             s.track = hex("#f6dce8"); s.none = hex("#fbe9f2"); s.due = hex("#ff8a3d"); s.urgent = hex("#c2410c"); s.star = hex("#f59e0b");
-            s.onToday = Color.WHITE;
         }
         return s.settle().dive();
     }
@@ -157,8 +144,6 @@ final class VelvetSkin {
         s.onBgSoft = dark ? s.soft : hex("#473b00");
         s.hero = s.ink;                       // 黄底上橙字读不清，大数字一律墨色
         s.accentInk = s.ink;
-        s.today = s.ink;
-        s.onToday = dark ? s.bg : hex("#ffd900");
         s.trackBg = dark ? hex("#4b3685") : hex("#e8bf00");
         if (dark) {
             s.heat[0] = hex("#48338a"); s.heat[1] = hex("#6b50b8"); s.heat[2] = hex("#a68ce8"); s.heat[3] = hex("#ffd900");
@@ -173,7 +158,6 @@ final class VelvetSkin {
         s.track = hex("#d6ccbd"); s.none = hex("#e0d7ca"); s.due = hex("#050505"); s.urgent = hex("#c00008"); s.star = hex("#c00008");
         s.onBg = hex("#f8f8f6"); s.onBgSoft = hex("#c9c3b9"); s.hero = hex("#f8f8f6"); s.accentInk = s.accent;
         s.trackBg = hex("#4a4744");
-        s.today = s.ink; s.onToday = hex("#f8f8f6");
         s.steps(.20f, .46f, .80f, 1f);
         return s;
     }
@@ -183,11 +167,9 @@ final class VelvetSkin {
         if (dark) {
             s.bg = hex("#111827"); s.sheet = hex("#1f2937"); s.ink = hex("#f3f4f6"); s.soft = hex("#9ca3af");
             s.track = hex("#374151"); s.none = hex("#2b3646"); s.due = hex("#f87171"); s.urgent = hex("#fca5a5"); s.star = hex("#fbbf24");
-            s.onToday = s.bg;
         } else {
             s.bg = Color.WHITE; s.sheet = hex("#f3f4f8"); s.ink = hex("#111827"); s.soft = hex("#616876");
             s.track = hex("#dfe2ea"); s.none = hex("#e6e8ef"); s.due = hex("#ef4444"); s.urgent = hex("#dc2626"); s.star = hex("#f59e0b");
-            s.onToday = Color.WHITE;
         }
         s.sheetLine = s.sheet;
         s.accent = legible(color, s.sheet, 1.9);
@@ -202,8 +184,6 @@ final class VelvetSkin {
     /** 没单独指定的那几样，按这套颜色推出来 */
     private VelvetSkin settle() {
         onBg = ink; onBgSoft = soft; hero = accent; accentInk = accent; trackBg = track;
-        today = ink;
-        if (onToday == 0) onToday = bg;
         steps(.17f, .40f, .70f, 1f);
         return this;
     }

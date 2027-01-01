@@ -97,9 +97,9 @@ struct VelvetTickButtons: View {
         } else {
             Toggle(isOn: false, intent: VelvetTickIntent(todo: it.id)) { EmptyView() }
                 .toggleStyle(TickStyle(was: false) { ctx, size in
-                    Pen(ctx, Skin.of(snap), unit: k, size.width, size.height, bare: true)
-                        .tick(g.x0 + g.lean(i) + 8.5, g.pitch / 2, done: it.count + 1 >= it.target, count: it.target > 1,
-                              CGFloat(it.count + 1) / CGFloat(it.target))
+                    let p = Pen(ctx, Skin.of(snap), unit: k, size.width, size.height, bare: true)
+                    Face.listTick(p, g.x0 + 7, g.pitch / 2, 6, done: it.count + 1 >= it.target, count: it.target > 1,
+                                  CGFloat(it.count + 1) / CGFloat(max(1, it.target)), Face.tone(p.s, lit: i == g.next))
                 })
                 .accessibilityLabel(it.target > 1 ? "加一次：\(it.title)，\(it.count)/\(it.target)" : it.title)
         }

@@ -169,12 +169,22 @@ class VelvetSnapshot {
     String monthYm = "";
     int[] monthRec = new int[0];
     int[] monthDue = new int[0];
+    /** 那天拿的点数占这个月最高那天的百分之几；哪几天有要紧的记录（几号）。旧快照没有这两样（第 47 批 e） */
+    int[] monthShare = new int[0], monthStar = new int[0];
     /** 快照里有没有 month 字段（升级后还没打开过 App 的旧快照没有：月历只画日期，不标记录与截止） */
     boolean monthKnown;
     Status status;
     Pact pact;
     /** 夜间模式：组件读不到 CSS，只能跟着快照走（红频道 App 侧恒为 false） */
     boolean dark;
+
+    /** 天气（第 47 批 e）：App 上一次取到的。首页那块点成「月相」的、没配天气的是 null；skyAt = 什么时候取的 */
+    String skyIcon, skyText = "";
+    int skyTemp;
+    long skyAt;
+    /** 影时间：周几（0 = 周日）、几点到几点。空 = 没开 */
+    int[] shadowDays = new int[0];
+    int shadowFrom = 20, shadowTo = 7;
 
     String channel = "neutral";
     int accent = Color.parseColor("#6366f1");
@@ -315,6 +325,19 @@ class VelvetSnapshot {
             }
             chosen.trial = o.optBoolean("trial", true);
             chosen.dark = o.optBoolean("dark", false);
+            JSONObject sky = o.optJSONObject("sky");
+            if (sky != null && sky.optString("icon", "").length() > 0) {
+                chosen.skyIcon = sky.optString("icon");
+                chosen.skyText = sky.optString("text", "");
+                chosen.skyTemp = sky.optInt("temp", 0);
+                chosen.skyAt = sky.optLong("at", 0);
+            }
+            JSONObject sh = o.optJSONObject("shadow");
+            if (sh != null) {
+                chosen.shadowDays = ints(sh.optJSONArray("days"));
+                chosen.shadowFrom = sh.optInt("from", 20);
+                chosen.shadowTo = sh.optInt("to", 7);
+            }
             chosen.channel = o.optString("channel", "neutral");
             chosen.skin = o.optString("skin", "");
             chosen.tarotSet = o.optString("tarotSet", "");
@@ -533,6 +556,8 @@ class VelvetSnapshot {
             s.monthYm = mo.optString("ym", "");
             s.monthRec = ints(mo.optJSONArray("rec"));
             s.monthDue = ints(mo.optJSONArray("due"));
+            s.monthShare = ints(mo.optJSONArray("share"));
+            s.monthStar = ints(mo.optJSONArray("star"));
         }
     }
 

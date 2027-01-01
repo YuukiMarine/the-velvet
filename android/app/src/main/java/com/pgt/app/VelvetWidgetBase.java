@@ -41,7 +41,7 @@ abstract class VelvetWidgetBase extends AppWidgetProvider {
      */
     static final Class<?>[] PROVIDERS = new Class<?>[] {
         VelvetWidgetDaily.class, VelvetWidgetTarot.class, VelvetWidgetJourney.class,
-        VelvetWidgetAgenda.class, VelvetWidgetCalendar.class,
+        VelvetWidgetAgenda.class, VelvetWidgetCalendar.class, VelvetWidgetMoment.class,
     };
 
     /** 这是哪一块（VelvetFaces.DAILY …） */
@@ -186,6 +186,12 @@ abstract class VelvetWidgetBase extends AppWidgetProvider {
             if (ids != null && ids.length > 0) return true;
         }
         return false;
+    }
+
+    /** 某一种规格有没有摆在桌面上 */
+    static boolean placed(Context ctx, Class<?> provider) {
+        int[] ids = idsOf(ctx, provider);
+        return ids != null && ids.length > 0;
     }
 
     /** AlarmManager 句柄（VelvetWidgetClock 用） */

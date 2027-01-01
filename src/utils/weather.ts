@@ -483,7 +483,7 @@ export async function fetchWeatherNow(
           ? await fetchOpenMeteo(cfg, ctl?.signal)
           : await fetchQWeather(cfg, ctl?.signal);
         cache.set(key, { at: Date.now(), data });
-        noteSky(data.icon);
+        noteSky(data.icon, Date.now(), { text: data.text, temp: data.temp });
         if (block) saveBlock(null);
         return data;
       } catch (e) {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAppStore } from '@/store';
 import { fetchWeatherNow, weatherReady, WeatherError, type WeatherNow } from '@/utils/weather';
 import { usePageLive } from '@/ui/pageLive';
+import { pushWidgetSnapshot } from '@/utils/widgetSnapshot';
 /**
  * 首页「天空位」的模式与取数 —— 月相 ⇄ 天气。
  *
@@ -45,7 +46,7 @@ export function useSkyBadge() {
     setError(null);
     setErrorKind(null);
     fetchWeatherNow(cfg, { signal: ac.signal })
-      .then(w => { if (!ac.signal.aborted) setWeather(w); })
+      .then(w => { if (ac.signal.aborted) return; setWeather(w); void pushWidgetSnapshot(); /* 桌面上的「此刻」也换成新的 */ })
       .catch(e => {
         if (ac.signal.aborted) return;
         setError(e instanceof Error ? e.message : '天气取不到');

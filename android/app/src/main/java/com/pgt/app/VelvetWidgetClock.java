@@ -55,6 +55,8 @@ public class VelvetWidgetClock extends BroadcastReceiver {
                 at = s.status.until + 1000L;
             }
             if (s.sinkAt > 0 && s.sinkAt < at) at = s.sinkAt + 1000L;
+            // 「此刻」摆着的话，换时段、影时间开关、天气放旧了也要重画一次（第 47 批 e）；时间自己会走，不归这里管
+            if (VelvetWidgetBase.placed(ctx, VelvetWidgetMoment.class)) at = Math.min(at, VelvetSkyFace.nextTurn(s, VelvetTrial.now()));
             AlarmManager am = VelvetWidgetBase.alarms(ctx);
             if (am == null) return;
             PendingIntent pi = tick(ctx);
