@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback, useMemo, useSyncExternalStore, lazy, Suspense } from 'react';
+import { useEffect, useLayoutEffect, useState, useRef, useCallback, useMemo, useSyncExternalStore, lazy, Suspense } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CrossIcon } from '@/components/icons';
@@ -68,6 +68,7 @@ import { primeCurrentTheme } from '@/utils/feedback';
 import { usesNewSettingsUi } from '@/utils/settingsUi';
 import { bootStage, bootDone, getBootInfo, ackBootFailures, collectBootDiagnostics } from '@/utils/bootGuard';
 import { splashDue } from '@/utils/splashWhen';
+import { noteBootColor } from '@/utils/bootColor';
 import { initBgm, unlockBgm } from '@/utils/bgm';
 import { PWAUpdateToast } from '@/components/PWAUpdateToast';
 import { InstallNudge } from '@/components/install/InstallNudge';
@@ -794,6 +795,11 @@ function App() {
 
   // 稳定的回调引用，防止 Android 返回键等触发的 re-render 导致开屏动画定时器重启
   const handleSplashComplete = useCallback(() => setShowSplash(false), []);
+  // 开屏走了，底下那张纸换回自己皮肤的颜色（index.html 在第一帧之前换上的）
+  useLayoutEffect(() => { if (!showSplash) document.documentElement.removeAttribute('data-boot'); }, [showSplash]);
+  // 下次打开时，开屏挂上来之前先铺什么颜色
+  const nextStyle = useAppStore((s) => s.settings.splashStyle), nextWhen = useAppStore((s) => s.settings.splashWhen);
+  useEffect(() => { if (!isLoading && user) noteBootColor(nextStyle, nextWhen); }, [isLoading, user, nextStyle, nextWhen]);
 
   // ── 回归面板（PRD_V2.6 §12）────────────────────────────────
   // 触发时机刻意压到「开屏结束 + 数据加载完 + 有档案」之后：

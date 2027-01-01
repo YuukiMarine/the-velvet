@@ -54,13 +54,13 @@ export const Sheet = ({ children, className, style }: { children: ReactNode; cla
  * 走时跟着这张画布自己身上的一段空动画（.spl-clock）读，所以和旁边的 CSS 动画永远是同一个钟。
  * paint 收到的坐标系：原点在屏幕正中，一格 = 稿子一像素；ms 已经除掉快慢档。
  */
-export const Ink = ({ until, s, paint, className, style }: { /** 画到第几毫秒 */ until: number; s: number; paint: (ctx: CanvasRenderingContext2D, ms: number, w: number, h: number) => void; className?: string; style?: CSSProperties }) => {
+export const Ink = ({ until, s, paint, fine = 1.5, className, style }: { /** 画到第几毫秒 */ until: number; s: number; /** 最细画到一格几个像素 */ fine?: number; paint: (ctx: CanvasRenderingContext2D, ms: number, w: number, h: number) => void; className?: string; style?: CSSProperties }) => {
   const ref = useRef<HTMLCanvasElement>(null), draw = useRef(paint);
   draw.current = paint;
   useEffect(() => {
     const c = ref.current, ctx = c?.getContext('2d');
     if (!c || !ctx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5), W = c.clientWidth, H = c.clientHeight, u = parseFloat(getComputedStyle(c).getPropertyValue('--u')) || 1, born = performance.now();
+    const dpr = Math.min(window.devicePixelRatio || 1, fine), W = c.clientWidth, H = c.clientHeight, u = parseFloat(getComputedStyle(c).getPropertyValue('--u')) || 1, born = performance.now();
     c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
     const clock = c.getAnimations?.()[0];
     let raf = 0, last = -1;
@@ -71,11 +71,11 @@ export const Ink = ({ until, s, paint, className, style }: { /** 画到第几毫
         ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height);
         if (now < until) { ctx.setTransform(dpr * u, 0, 0, dpr * u, c.width / 2, c.height / 2); draw.current(ctx, now, W / u, H / u); }
       }
-      if (now < until || clock?.playState === 'paused') raf = requestAnimationFrame(frame);
+      if (now < until || clock?.playState === 'paused') raf = requestAnimationFrame(frame); else c.width = c.height = 0; // 画完了，那一屏的内存还回去
     };
     frame();
     return () => cancelAnimationFrame(raf);
-  }, [until, s]);
+  }, [until, s, fine]);
   return <canvas ref={ref} aria-hidden className={`spl-full spl-a spl-clock ${className ?? ''}`} style={{ width: '100%', height: '100%', ...T(0, until), ...style }} />;
 };
 

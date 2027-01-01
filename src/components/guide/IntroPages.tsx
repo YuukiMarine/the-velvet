@@ -13,7 +13,7 @@ export const INTRO: ReadonlyArray<{ title: string; text: string }> = copyTable([
   { title: '做过的事，都算数', text: '写一句今天做了什么，点数就落到你的五项属性上。攒够了会升级，技能和成就也跟着解锁。' },
   { title: '要做的事，一件件勾掉', text: '每天的习惯、要拆成几步的大事、想了很久的愿望，都放在一起。做完当场加点。' },
   { title: '身边的人，和影时间', text: '每个重要的人都是一张塔罗，一起做的事会让羁绊变深。影时间里暗影会出现，平时攒的点数就是战力。' },
-  { title: '底下那只猫，是你的助手', text: '用大白话就能记账、加任务、写记录。它记得你手头的事，聊天原文只存在这台设备上，不跟着云同步。' },
+  { title: '底部栏中间，是你的助手', text: '用大白话就能记账、加任务、写记录。它记得你手头的事，聊天原文只存在这台设备上，不跟着云同步。' },
 ]);
 
 export const IntroPages = ({ look, names, at, onAt }: { look: IntroLook; names: AttributeNames; at: number; onAt: (i: number) => void }) => {

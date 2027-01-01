@@ -572,6 +572,8 @@ html.dark, html.dark body {
   background-color: rgba(var(--vt-gray-900, 17, 24, 39), 1);
 }
 html:is([data-ui-channel="p3"], [data-ui-channel="p5"]), html:is([data-ui-channel="p3"], [data-ui-channel="p5"]) body { background-color: var(--spl-out); }
+/* 要放开屏的那一次：挂上来之前，整张纸先是它第一帧的颜色（记号是 index.html 打的，开屏走了由 App 撤掉） */
+html[data-boot], html[data-boot] body, html[data-boot] #root:empty { background-color: var(--boot); }
 
 body {
   margin: 0;

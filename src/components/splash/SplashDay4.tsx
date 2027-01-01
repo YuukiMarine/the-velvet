@@ -13,7 +13,7 @@ import { skyToday, type Sky } from '@/utils/lastSky';
 import { Telly } from '@/components/hero/Telly';
 import { flowerPath } from '@/ui/p4Kit';
 import { daysAround, MONTH, PACE, WEEK, type DayRow } from './day';
-import { snow, STAR4 } from './SplashP4';
+import { snow, STAR4 } from './midnight';
 import { bigRows, latinLine, nudge, Sheet, Splash, T, type SplashProps } from './kit';
 import './splash-p4.css';
 import './splash-day4.css';

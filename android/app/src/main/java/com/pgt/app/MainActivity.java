@@ -8,7 +8,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.webkit.WebSettings;
+import android.webkit.WebView;
 
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.OnApplyWindowInsetsListener;
 import androidx.core.view.ViewCompat;
@@ -16,6 +18,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -48,7 +51,22 @@ public class MainActivity extends BridgeActivity {
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
 
+        coverFirstFrame();
         setupEdgeToEdge();
+    }
+
+    /**
+     * 网页画出第一帧之前，WebView 自己是一块白：夹在近黑的启动画面和开屏中间，打开时会白闪一下。
+     * 先垫成启动画面那个颜色，第一页载好了再还成白（往后它只在键盘收起、转屏时露一下，照旧）。
+     */
+    private void coverFirstFrame() {
+        getBridge().getWebView().setBackgroundColor(ContextCompat.getColor(this, R.color.velvetLaunch));
+        getBridge().addWebViewListener(new WebViewListener() {
+            @Override
+            public void onPageLoaded(WebView webView) {
+                webView.setBackgroundColor(Color.WHITE);
+            }
+        });
     }
 
     /**
