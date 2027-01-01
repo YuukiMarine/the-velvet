@@ -301,7 +301,8 @@
 .ch5-mt i { position: relative; height: 13px; background: #fff; clip-path: polygon(0 2px, 100% 0, calc(100% - 5px) 100%, 3px calc(100% - 1px)); } .ch5-mt i::before { content: ""; position: absolute; inset: 3px auto 3px 3px; width: calc((100% - 8px) * var(--n, 1)); background: #000; } .ch5-mt i::after { content: ""; position: absolute; inset: 3px auto 3px 3px; width: calc(var(--p) - 6px); background: var(--p5-red-lit, #e4001b); transform-origin: 0 0; animation: ch3-bar .3s .36s ease-out backwards; }
 
 @keyframes ch5-slap { 0% { transform: scale(2.4) rotate(24deg); opacity: 0; } 1% { opacity: 1; } }
-@keyframes ch5-slam { from { visibility: hidden; transform: scale(4) rotate(var(--tilt, 0deg)); } }
+/* 12-31：原来从四倍大缩回来，白纸黑字的头一格是满屏白，晃眼；两倍出头一样砸得住 */
+@keyframes ch5-slam { from { visibility: hidden; transform: scale(2.3) rotate(var(--tilt, 0deg)); } }
 @keyframes ch5-pop { 0% { transform: scale(.3); opacity: 0; } 1% { opacity: 1; } }
 @keyframes ch5-stab { 0% { transform: translate(230px, -600px) rotate(21deg); } 34% { transform: rotate(21deg); } 46% { transform: rotate(26deg); } 60% { transform: rotate(18deg); } 76% { transform: rotate(22.500deg); } 90% { transform: rotate(20.500deg); } } @keyframes ch5-hole { from { opacity: 0; } }
 @keyframes ch5-eye { from { transform: scaleY(.04); } }

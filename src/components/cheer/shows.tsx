@@ -81,7 +81,7 @@ export const PrayerSentModal = ({ data, onClose }: { data: { kind: 'sent' | 'rec
   const t = useT(), both = data?.kind === 'reciprocal';
   return (
     <Cheer
-      isOpen={!!data} onClose={onClose} scene="done" ms={both ? 2400 : 1800} emblem="star"
+      isOpen={!!data} onClose={onClose} scene="done" ms={both ? 3000 : 2600} emblem="star" wish={both ? 'both' : 'sent'}
       shout={t(both ? 'cheer.echo' : 'cheer.wish')} heading={t(both ? 'cheer.echo.title' : 'cheer.wish.title')} name={data?.name ?? ''}
       lines={[both ? <>今日互祈</> : <>双方 +2 SP</>]}
     />

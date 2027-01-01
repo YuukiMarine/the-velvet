@@ -22,11 +22,13 @@ import { usePackImage } from '@/themepack/runtime';
 import { useBoardScale } from './Cheer';
 import { StageP4, StarP5 } from './Finish';
 import { fitPx } from './fit';
+import { Leaving } from './leave';
 import { Tiles } from './p5';
 import { showIn } from './showIn';
 import './cheer.css';
 import './finish.css';
 import './victory.css';
+import './motion.css';
 
 export interface VictoryRow { id: string; label: ReactNode; sub?: ReactNode; value: ReactNode }
 export interface VictoryProps {
@@ -55,11 +57,12 @@ const VictoryInner = ({ isOpen, onClose, won, heading, sub, streak = 0, rows = [
     <ModalPortal>
       <AnimatePresence>
         {isOpen && (
+          <Leaving>{({ out, quick, sweep }) => (
           <motion.div
             ref={ref} role="dialog" aria-modal="true" aria-label={children ? copyText('击破结算') : t(won ? 'cheer.victory.title' : 'cheer.retreat.title')}
-            data-form={formAttr(skin)} data-still={!bold || undefined} data-won={won || undefined} data-claim={!!children || undefined}
+            data-form={formAttr(skin)} data-still={!bold || undefined} data-won={won || undefined} data-out={out || undefined} data-claim={!!children || undefined}
             className={`ch-root cw fixed inset-0 ${zClass.celebration} overflow-hidden outline-none`}
-            initial={{ opacity: 0 }} animate={showIn(skin, 0.12)} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
+            initial={{ opacity: 0 }} animate={showIn(skin, 0.12)} exit={quick ? { opacity: 0 } : undefined} transition={{ duration: 0.12 }}
           >
             <div className="ch-b" style={{ '--k': k } as CSSProperties}>
               <div className="cw-art">
@@ -84,7 +87,9 @@ const VictoryInner = ({ isOpen, onClose, won, heading, sub, streak = 0, rows = [
               </div>}
             </div>
             {!locked && <div className={`ch-x vs-${skin}`}><CloseKey onClose={onClose} /></div>}
+            {sweep}
           </motion.div>
+          )}</Leaving>
         )}
       </AnimatePresence>
     </ModalPortal>

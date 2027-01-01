@@ -10,7 +10,9 @@ import { useId, type CSSProperties, type ReactNode } from 'react';
 import { HeroFace, TellyHero } from '@/components/hero/Hero';
 import { Telly } from '@/components/hero/Telly';
 import type { SceneProps } from './Cheer';
+import { Pop4 } from './beats';
 import { Band4 } from './callouts';
+import { CrossStar } from './CrossStar';
 import { Emblem } from './emblems';
 import { fitPx } from './fit';
 
@@ -66,6 +68,7 @@ export const LevelP4 = ({ shout, heading, name, from = 1, to = 2, star, next, st
       </div>
       {stats && <ul className="ch4-st">{stats.map((s) => <li key={s.id} data-up={s.up || undefined}><b>{s.name}</b><span>{s.lv}</span></li>)}</ul>}
       <p className="ch4-say">{lines?.[0]}</p>
+      <i aria-hidden className="ch4-scan" />
       <Hint />
     </div>
   );
@@ -100,6 +103,7 @@ export const UnlockP4 = ({ shout, heading, name, lines, emblem = 'trophy', pin, 
       <div className="ch4-cards">
         <Card cls="ch4-ca">{!card && <g className="ch4-suit"><Emblem kind={emblem} pin={pin} className="ch4-emb" /></g>}</Card>
         {card ? <><span aria-hidden className="ch4-seal">{card.seal}</span><div className="ch4-cb" data-card="">{card.face(146)}</div></> : <Card cls="ch4-cb"><g><circle cx="60" cy="84" r="43" fill="var(--ch4-sun)" /><g fill="var(--ch4-sun)">{Array.from({ length: 16 }, (_, i) => <path key={i} d="M55 36 60 22 65 36Z" transform={`rotate(${i * 22.5} 60 84)`} />)}</g><Telly x="21" y="44" width="79" height="88" ears={[-36, 30]} /></g></Card>}
+        <span aria-hidden className="ch4-shine"><i /></span>
       </div>
       <div className="ch4-ti">
         <p aria-hidden className="ch4-big" style={{ fontSize: fitPx(shout.split(' ')[0], 300, 76, 0.62) }}>{cap(shout.split(' ')[0])}</p>
@@ -133,24 +137,27 @@ export const Hot = ({ children, id, late = 0, edge = 1, ...at }: { children: str
 };
 const CHIPS: [x: number, y: number, r: number, c: string][] = [[44, 250, 20, '--ch4-cy'], [330, 232, -30, '--ch4-lime'], [366, 420, 12, '--ch4-cy'], [28, 470, 40, '--ch4-lime'], [250, 236, 16, '--ch4-pk'], [120, 196, -20, '--ch4-lime'], [300, 506, 34, '--ch4-pk'], [176, 556, -14, '--ch4-cy']];
 
-export const DoneP4 = ({ shout, heading, name, points = 0, lines, meter }: SceneProps) => {
+export const DoneP4 = ({ shout, heading, name, points = 0, lines, meter, wish }: SceneProps) => {
   const id = `h${useId().replace(/[^a-z0-9]/gi, '')}`, word = shout.replace(/!$/, ''), n = points > 0 ? String(points) : '';
-  const left = n ? 26 + n.length * 62 : 30, size = fitPx(word, 372 - left, 76, 0.76);
+  const left = n ? 26 + n.length * 62 : wish ? 118 : 30, size = fitPx(word, 372 - left, 76, 0.76);
   return (
     <div className="ch4 ch4-dn">
+      <Pop4 x={n ? 92 : wish ? 78 : 196} y={n || wish ? 452 : 412} />
       <svg aria-hidden className="ch-art" viewBox="0 0 390 844">
         <defs><linearGradient id={id} x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stopColor="var(--ch4-hot-0)" /><stop offset="1" stopColor="var(--ch4-hot-1)" /></linearGradient></defs>
-        <g transform="rotate(-19 195 400)" style={{ '--t0': '110ms' } as CSSProperties}>
+        <g transform="rotate(-19 195 400)" style={{ '--t0': '110ms' } as CSSProperties}><g className="ch4-ride">
           <Band4 x={74} y={410} h={80} />
+          <path className="ch4-gloss" d="M0 372h34l-22 76h-34ZM48 372h12l-22 76H26Z" fill="#fff" />
           <g className="ch4-hot">
-            {n && <Hot id={id} className="ch4-n" late={33} x={18} y={432} fontSize={138}>{n}</Hot>}
-            <Hot id={id} className="ch4-w" x={left} y={428} fontSize={size}>{word}</Hot>
+            {n && <g className="ch4-hop"><Hot id={id} className="ch4-n" late={33} x={18} y={432} fontSize={138}>{n}</Hot></g>}
+            <g className="ch4-hop" style={{ '--i': n ? 1 : 0 } as CSSProperties}><Hot id={id} className="ch4-w" x={left} y={428} fontSize={size}>{word}</Hot></g>
           </g>
-        </g>
-        <g className="ch4-chips">{CHIPS.map(([x, y, r, c], i) => <rect key={i} x={x} y={y} width="11" height="11" fill={`var(${c})`} transform={`rotate(${r} ${x} ${y}) skewX(-14)`} />)}</g>
+        </g></g>
+        <g className="ch4-chips">{CHIPS.map(([x, y, r, c], i) => <g key={i} className="ch4-bob" style={{ '--i': i } as CSSProperties}><rect x={x} y={y} width="11" height="11" fill={`var(${c})`} transform={`rotate(${r} ${x} ${y}) skewX(-14)`} /></g>)}</g>
         <Star4 x={326} y={300} r={24} c="var(--ch4-pipe-2)" /><Star4 x={62} y={536} r={15} c="var(--ch4-pipe-0)" d={2} /><Star4 x={352} y={350} r={11} c="#fff" d={1} /><Star4 x={86} y={330} r={9} c="var(--ch4-pipe-0)" d={3} />
       </svg>
-      <div className="ch4-sup"><i aria-hidden>SUPPORT</i><p style={{ fontFamily: SERIF, fontSize: fitPx(heading, 196, 24) }}>{heading}！</p><span aria-hidden className="ch4-tv"><HeroFace skin="p4" className="ch4-who" /></span></div>
+      <div className="ch4-sup"><i aria-hidden>SUPPORT</i><p style={{ fontFamily: SERIF, fontSize: fitPx(heading, 196, 24) }}>{heading}！</p><span aria-hidden className="ch4-tv"><HeroFace skin="p4" className="ch4-who" /><i className="ch4-beam" /></span></div>
+      {wish && <CrossStar skin="p4" both={wish === 'both'} className="ch4-wish" />}
       <p className="ch4-lab" style={{ fontSize: fitPx(name, 470, 21) }}><span>{name}</span></p>
       {(meter || !!lines?.length) && (
         <div className="ch4-ft">

@@ -13,6 +13,8 @@ import { Ransom } from '@/components/p5r/Ransom';
 import { Crack } from '@/components/hero/Dagger';
 import { DaggerHero } from '@/components/hero/Hero';
 import type { SceneProps } from './Cheer';
+import { Rip5 } from './beats';
+import { CrossStar } from './CrossStar';
 import { fitPx } from './fit';
 
 const Hint = () => <p className="ch-hint"><svg aria-hidden viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" /><circle cx="10" cy="10" r="3.2" /></svg>点任意处继续</p>;
@@ -86,8 +88,8 @@ export const UnlockP5 = ({ shout, heading, name, lines, meter, card, pin }: Scen
         {!card && <g className="ch5-eye">
           <g clipPath={`url(#e${id})`}>
             <rect x="-1500" y="-900" width="3400" height="2700" fill={`url(#w${id})`} /><rect x="-1500" y="-900" width="3400" height="2700" fill={`url(#a${id})`} opacity=".42" />
-            <circle cx="195" cy="352" r="172" fill="var(--p5-red, #c00008)" /><circle cx="195" cy="352" r="172" fill={`url(#c${id})`} opacity=".6" /><circle cx="195" cy="352" r="172" fill="none" stroke="#000" strokeWidth="15" /><circle cx="195" cy="352" r="118" fill="none" stroke="var(--p5-red-lit, #e4001b)" strokeWidth="16" strokeDasharray="5 9" />
-            <circle className="ch5-slit" cx="195" cy="352" r="76" fill="#000" /><path d="M88.500 249A148 148 0 0 1 164 207.500C169 209 170 216 165 220A134 134 0 0 0 99 257C93 259 87 255 88.500 249Z" fill="#fff" /><circle cx="186" cy="212" r="7" fill="#fff" />
+            <g className="ch5-look"><circle cx="195" cy="352" r="172" fill="var(--p5-red, #c00008)" /><circle cx="195" cy="352" r="172" fill={`url(#c${id})`} opacity=".6" /><circle cx="195" cy="352" r="172" fill="none" stroke="#000" strokeWidth="15" /><circle cx="195" cy="352" r="118" fill="none" stroke="var(--p5-red-lit, #e4001b)" strokeWidth="16" strokeDasharray="5 9" />
+            <circle className="ch5-slit" cx="195" cy="352" r="76" fill="#000" /><path d="M88.500 249A148 148 0 0 1 164 207.500C169 209 170 216 165 220A134 134 0 0 0 99 257C93 259 87 255 88.500 249Z" fill="#fff" /><circle cx="186" cy="212" r="7" fill="#fff" /></g>
           </g>
           <path d="M-190 372C-60 190 60 128 195 128s260 66 390 244" fill="none" stroke="#000" strokeWidth="30" /><path d="M-190 372C-70 520 60 580 195 580S470 520 585 372" fill="none" stroke="#000" strokeWidth="14" />
         </g>}
@@ -113,18 +115,20 @@ export const UnlockP5 = ({ shout, heading, name, lines, meter, card, pin }: Scen
   );
 };
 
-export const DoneP5 = ({ shout, heading, name, points = 0, lines, meter }: SceneProps) => {
+export const DoneP5 = ({ shout, heading, name, points = 0, lines, meter, wish }: SceneProps) => {
   const word = shout.replace(/!$/, ''), n = points > 0 ? String(points) : '';
   return (
     <div className="ch5 ch5-dn">
       <svg aria-hidden className="ch-art" viewBox="0 0 390 844">
-        <g className="ch5-shards ch-clip"><path d="M96 470-420 250l470 250ZM150 500-300 830 170 540ZM210 520 330 1100 250 510ZM230 440 900 330 240 480ZM180 380 60 -200 210 390Z" fill="var(--p5-red-lit, #e4001b)" /><path d="M130 420-260 160 160 400ZM250 500 760 700 230 520Z" fill="#000" /></g>
+        <g className="ch5-shards ch-clip"><g className="ch5-boil"><path d="M96 470-420 250l470 250ZM150 500-300 830 170 540ZM210 520 330 1100 250 510ZM230 440 900 330 240 480ZM180 380 60 -200 210 390Z" fill="var(--p5-red-lit, #e4001b)" /><path d="M130 420-260 160 160 400ZM250 500 760 700 230 520Z" fill="#000" /></g></g>
       </svg>
+      <Rip5 stamp={!wish} />
       <p className="ch5-strip" style={{ fontSize: fitPx(name, 460, 21) }}><i>{heading}</i><span>{name}</span></p>
       <div aria-hidden className="ch5-more" data-n={n ? '' : undefined}>
-        {n ? <b className="ch5-n" data-t={n}>{n}</b> : <svg className="ch5-ok" viewBox="0 0 150 150"><path d="M4 78 34 52l30 34L128 6l18 22L70 142Z" /></svg>}
+        {n ? <b className="ch5-n" data-t={n}>{n}</b> : wish ? <CrossStar skin="p5" both={wish === 'both'} className="ch5-wish" /> : <svg className="ch5-ok" viewBox="0 0 150 150"><path d="M4 78 34 52l30 34L128 6l18 22L70 142Z" /></svg>}
         <span className="ch5-w"><Ransom text={word} tiles={0.5} style={{ fontSize: fitPx(word, 252, 82, 0.92) }} /></span>
       </div>
+      {!wish && <svg aria-hidden className="ch5-stamp" viewBox="-70 -70 140 140"><polygon points={starPts(0, 0, 64, -100, 0.46)} fill="#fff" stroke="#000" strokeWidth="5" /><polygon points={starPts(0, 0, 50, -100, 0.46)} fill="#000" /><polygon points={starPts(0, 0, 32, -100, 0.46)} fill="var(--p5-red-lit, #e4001b)" /></svg>}
       {(meter || !!lines?.length) && (
         <div className="ch5-box ch5-ft">
           {meter && <p className="ch5-mt" style={{ '--p': `${meter.pct}%` } as CSSProperties}><b>{meter.value}</b><i />{meter.label && <small>{meter.label}</small>}</p>}

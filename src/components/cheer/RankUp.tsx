@@ -18,10 +18,12 @@ import { triggerLevelFeedback } from '@/utils/feedback';
 import { useFeedbackOnce } from '@/utils/useFeedbackOnce';
 import { zClass } from '@/utils/zIndex';
 import { useBoardScale } from './Cheer';
+import { Leaving } from './leave';
 import { RankP3, RankP4, RankP5, RankPlain } from './rankScenes';
 import { showIn } from './showIn';
 import './cheer.css';
 import './rank-up.css';
+import './motion.css';
 
 export interface RankGift { /** 上面那句拉丁大字 */ word: string; title: string; text: string }
 export interface RankUpShow {
@@ -56,23 +58,26 @@ const RankUpInner = ({ isOpen, onClose, onShift, ...show }: RankUpShow & {
     <ModalPortal>
       <AnimatePresence>
         {isOpen && (
-          <motion.div
-            ref={ref} role="dialog" aria-modal="true" aria-label={`${t('mate.rank.title')}：${show.name} RANK ${show.rank}`}
-            data-form={formAttr(skin)} data-scene="rank" data-still={!bold || undefined}
-            className={`ch-root ru fixed inset-0 ${zClass.celebration} overflow-hidden outline-none`}
-            initial={{ opacity: 0 }} animate={showIn(skin, 0.12)} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
-          >
-            <div className="ch-b" style={{ '--k': k } as CSSProperties}>
-              <Scene {...show}>
-                <div className="ru-go vs-foot !p-0">
-                  {onShift
-                    ? <SheetActions ok={copyText('使用星移')} onOk={onShift} cancel={copyText('稍后再说')} onCancel={onClose} />
-                    : <SheetActions ok={copyText('欣然接受')} onOk={onClose} />}
-                </div>
-              </Scene>
-            </div>
-            <div className={`ch-x vs-${skin}`}><CloseKey onClose={onClose} /></div>
-          </motion.div>
+          <Leaving>{({ out, quick, sweep }) => (
+            <motion.div
+              ref={ref} role="dialog" aria-modal="true" aria-label={`${t('mate.rank.title')}：${show.name} RANK ${show.rank}`}
+              data-form={formAttr(skin)} data-scene="rank" data-still={!bold || undefined} data-out={out || undefined}
+              className={`ch-root ru fixed inset-0 ${zClass.celebration} overflow-hidden outline-none`}
+              initial={{ opacity: 0 }} animate={showIn(skin, 0.12)} exit={quick ? { opacity: 0 } : undefined} transition={{ duration: 0.12 }}
+            >
+              <div className="ch-b" style={{ '--k': k } as CSSProperties}>
+                <Scene {...show}>
+                  <div className="ru-go vs-foot !p-0">
+                    {onShift
+                      ? <SheetActions ok={copyText('使用星移')} onOk={onShift} cancel={copyText('稍后再说')} onCancel={onClose} />
+                      : <SheetActions ok={copyText('欣然接受')} onOk={onClose} />}
+                  </div>
+                </Scene>
+              </div>
+              <div className={`ch-x vs-${skin}`}><CloseKey onClose={onClose} /></div>
+              {sweep}
+            </motion.div>
+          )}</Leaving>
         )}
       </AnimatePresence>
     </ModalPortal>

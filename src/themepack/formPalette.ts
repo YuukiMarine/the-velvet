@@ -88,7 +88,7 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--color-primary-list': '59, 130, 246',
       '--hb-a': '#e9fcff',
       '--hb-b': '#b6f2ff',
-      '--hb-c': '#4fd8ff',
+      '--hb-c': '#45d4ff',
       '--hb-d': '#2199ff',
       '--hb-e': '#0a4dff',
       '--hb-halo': '#fff',

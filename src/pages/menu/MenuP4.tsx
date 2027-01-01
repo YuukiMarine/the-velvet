@@ -9,12 +9,13 @@
  * 入场照官方预告片逐帧对的：斜光条扫过去 → 主体先是一片橙、再露出细节 → 天空斜着切进来 → 花一朵朵弹开。
  * 9:16 改的：影子从左上斜着拖到右下，下半截的字全落在它身上；队员栏只留自己，放右上。
  */
-import { useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { TellyHero } from '@/components/hero/Hero';
 import { P4Flower, P4Sparkle } from '@/ui/p4Kit';
 import { useT } from '@/i18n/core';
 import { useWordEm } from '@/themepack/wordWidth';
 import { EntryName } from './EntryName';
+import { useLivePoly, type LivePoly } from './livePoly';
 import type { MenuFormProps } from './types';
 import './menu-p4.css';
 
@@ -24,9 +25,16 @@ const ROWS: Array<[x: number, size: number, tone: 'ink' | 'sun']> = [
 ];
 const PETALS: Array<[left: number, top: number, size: number, rot: number]> = [[12, 71, 13, 40], [34, 18, 9, 120], [52, 62, 13, 210], [70, 13, 10, 300], [86, 47, 12, 160], [94, 27, 8, 80]];
 
+/** 云带和开头那块反色，各四个角 */
+const LIVE: LivePoly[] = [
+  { on: '.m4-slip', box: [[0, 5, 0, 15], [93, 100, 0, 13], [90, 100, 85, 100], [0, 4, 86, 100]] },
+  { on: '.m4-flip', box: [[2, 20, 0, 10], [86, 100, 0, 12], [74, 96, 88, 100], [0, 12, 89, 100]] },
+];
+
 export const MenuP4 = ({ entries, selected, profile, gesture, onKey, live, under }: MenuFormProps) => {
   const t = useT(), wordEm = useWordEm('800 100px "Velvet Yellow Display"');
-  const at = Math.max(0, entries.findIndex((e) => e.key === selected)), [first] = useState(selected);
+  const at = Math.max(0, entries.findIndex((e) => e.key === selected)), [first] = useState(selected), list = useRef<HTMLElement>(null);
+  useLivePoly(list, LIVE, live, selected);
   return (
     <div className="m4" data-low={at > 3 ? '' : undefined} data-end={at === entries.length - 1 ? '' : undefined} data-still={live ? undefined : ''} data-wallpaper={under || undefined}>
       <div aria-hidden className="m4-stage">
@@ -49,7 +57,7 @@ export const MenuP4 = ({ entries, selected, profile, gesture, onKey, live, under
         </button>
       </header>
 
-      <nav aria-label="功能入口" className="m4-list" {...gesture}>
+      <nav ref={list} aria-label="功能入口" className="m4-list" {...gesture}>
         {/* 电视、影子和花跟着词列走，不跟着屏幕走：哪几行落在黑影上、哪几行落在天上，各种屏高都一样 */}
         <div aria-hidden className="m4-art">
           <svg className="m4-shade" viewBox="0 0 390 1200" preserveAspectRatio="xMinYMin meet" fill="none">

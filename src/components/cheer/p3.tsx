@@ -9,6 +9,8 @@ import type { CSSProperties } from 'react';
 import { Butterfly } from '@/components/hero/Butterfly';
 import { FlyHero } from '@/components/hero/Hero';
 import type { SceneProps } from './Cheer';
+import { Ripple3 } from './beats';
+import { CrossStar } from './CrossStar';
 import { Emblem } from './emblems';
 import { fitPx, tailAt, twoDigits } from './fit';
 
@@ -68,7 +70,7 @@ export const LevelP3 = ({ shout, heading, name, from = 1, to = 2, star, next, st
 /** 太阳面具：左亮右暗，刻在底上，淡淡的一枚 */
 const SunMask = () => (
   <svg aria-hidden className="ch3-sun" viewBox="-160 -160 320 320">
-    <g fill="var(--ch3-sun-b)">{Array.from({ length: 24 }, (_, i) => <path key={i} d="M-11 -112 0 -156 11 -112Z" transform={`rotate(${i * 15})`} />)}<circle r="112" /></g>
+    <g className="ch3-sunray" fill="var(--ch3-sun-b)">{Array.from({ length: 24 }, (_, i) => <path key={i} d="M-11 -112 0 -156 11 -112Z" transform={`rotate(${i * 15})`} />)}<circle r="112" /></g>
     <path d="M0 -112a112 112 0 0 0 0 224Z" fill="var(--ch3-sun-a)" />
     {['var(--ch3-sun-b)', 'var(--ch3-sun-a)'].map((c, i) => <path key={c} fill={c} transform={i ? 'scale(-1 1)' : undefined} d="M-74-20C-58-42-34-46-14-20-24 2-58 6-74-20ZM-72-48C-56-64-34-66-16-54-34-56-54-54-72-48ZM0-22-9 22C-12 32-22 34-24 42-16 47-8 47 0 45ZM0 62C-12 74-26 74-38 62-28 82-12 88 0 84Z" />)}
   </svg>
@@ -103,10 +105,11 @@ export const UnlockP3 = ({ shout, heading, name, lines, emblem = 'trophy', pin, 
   </div>
 );
 
-export const DoneP3 = ({ shout, heading, name, points = 0, lines, meter }: SceneProps) => (
+export const DoneP3 = ({ shout, heading, name, points = 0, lines, meter, wish }: SceneProps) => (
   <div className="ch3 ch3-dn" data-more={meter || lines?.length ? '' : undefined}>
+    {!wish && <Ripple3 x={322} y={meter || lines?.length ? 604 : 560} />}
     <div className="ch3-tilt ch3-lane">
-      <i className="ch3-l0" /><i className="ch3-l1" /><i className="ch3-l2" />
+      <i className="ch3-l0" /><i className="ch3-l1" /><i className="ch3-l2" /><i className="ch3-shaft" /><i className="ch3-shaft" /><i className="ch3-run" />
       <p aria-hidden className="ch3-gh"><small>MISSION</small>TODAY</p>
       <Tail word="TODAY" at={18} size={62} name={heading} max={44} />
       <p aria-hidden className="ch3-word">{points > 0 && <em>+{points}</em>}<b style={{ fontSize: fitPx(shout, points > 0 ? 330 : 420, 104, 0.74) }}>{shout}</b></p>
@@ -116,5 +119,7 @@ export const DoneP3 = ({ shout, heading, name, points = 0, lines, meter }: Scene
         {lines?.map((l, i) => <p key={i} className="ch3-ln">{l}</p>)}
       </div>
     </div>
+    {wish ? <CrossStar skin="p3" both={wish === 'both'} className="ch3-wish" />
+      : <span aria-hidden className="ch3-visit"><span><Butterfly open={[0.55, 1]} data-flap="" /></span></span>}
   </div>
 );

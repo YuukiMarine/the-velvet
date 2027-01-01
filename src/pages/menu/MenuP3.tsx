@@ -8,19 +8,28 @@
  * → 选中的那行最后亮，边上再补一道粉。退回菜单也走这一段，总共不到半秒。
  * 9:16 改的：队员栏只留自己、并到右上角；词列从中间挪到右边；蝴蝶沉在竖排大字的下面那块空白里，字、蝶、词列各占各的地方；入口名写在大字右侧。
  */
-import { useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { Butterfly } from '@/components/hero/Butterfly';
 import { usePackImage } from '@/themepack/runtime';
 import { useWordEm } from '@/themepack/wordWidth';
 import { Sea } from '@/components/p3r/Sea';
 import { useT } from '@/i18n/core';
 import { EntryName } from './EntryName';
+import { useLivePoly, type LivePoly } from './livePoly';
 import type { MenuFormProps } from './types';
 import './menu-p3.css';
 
 /** 每一行的缩进（设计稿像素）、角度、颜色号。多出来的行从头循环 */
 const ROWS: Array<[x: number, rot: number, tone: number]> = [
   [0, -11, 1], [8, -5, 1], [26, -9, 2], [-10, -11, 3], [6, -3, 1], [2, -8, 4], [16, -7, 5], [-12, -5, 5], [18, 7, 1],
+];
+
+/** 字宽是按字母的平均数估的；整个词几乎都是宽字母（ARCANA）就估窄了，词尾会伸出屏幕 */
+const extra = (word: string) => Math.max(0, (word.toUpperCase().match(/[ACDGHNOQRU]/g)?.length ?? 0) - 4) * 0.15;
+/** 白尖片和被它切红的字用同一副顶点，粉边另有一副：三个角各动各的，边上的粉就时宽时窄 */
+const LIVE: LivePoly[] = [
+  { on: '.m3-shard, .m3-red', box: [[0, 6, 78, 96], [94, 100, 1, 15], [76, 92, 50, 76]] },
+  { on: '.m3-shard2', box: [[0, 7, 82, 99], [95, 100, 0, 9], [82, 98, 58, 84]] },
 ];
 
 export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live, under }: MenuFormProps) => {
@@ -31,6 +40,8 @@ export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live, under
   // 开场就选中的那行跟着整段入场走；手指一换过行，尖片就随点随出
   const [opening] = useState(selected), [moved, setMoved] = useState(false);
   if (!moved && selected !== opening) setMoved(true);
+  const list = useRef<HTMLElement>(null);
+  useLivePoly(list, LIVE, live, selected);
   return (
     <div className="m3" data-still={live ? undefined : ''} data-wallpaper={under || undefined}>
       <div aria-hidden className="m3-stage"><Sea live={live && !under} /></div>
@@ -54,9 +65,9 @@ export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live, under
         </button>
       </header>
 
-      <nav aria-label="功能入口" className="m3-list" {...gesture}>
+      <nav ref={list} aria-label="功能入口" className="m3-list" {...gesture}>
         {entries.map((e, i) => {
-          const [x, rot, tone] = ROWS[i % ROWS.length], on = i === at, em = wordEm(e.word.toUpperCase(), -0.055);
+          const [x, rot, tone] = ROWS[i % ROWS.length], on = i === at, em = wordEm(e.word.toUpperCase(), -0.055) + extra(e.word);
           // 选中的往左收一点，长词按宽度压字号：词尾和名牌都留在屏幕里
           const left = on ? Math.min(x, 2) : x, size = Math.floor(Math.min(on ? 70 : 45, (on ? 260 - left : 180 - left) / em));
           // 名字排在词尾后面，选中的那个挂在大字下面、从右往左长

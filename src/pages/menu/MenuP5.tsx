@@ -8,7 +8,7 @@
  * 红的是系在刀环上的绑带。刀自己占左边一列，字顺着它的轮廓往右让，谁也不压谁；换一行，刀就颤一下。
  * 入场：卡先拍上来 → 刀飞下来扎住、卡跟着一震 → 绑带甩开。
  */
-import { useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { Crack, DaggerShine } from '@/components/hero/Dagger';
 import { DaggerHero } from '@/components/hero/Hero';
 import { starPts } from '@/components/p5r/kit';
@@ -17,6 +17,7 @@ import { Ransom } from '@/components/p5r/Ransom';
 import { useT } from '@/i18n/core';
 import { usePackImage } from '@/themepack/runtime';
 import { EntryName } from './EntryName';
+import { useLivePoly, type LivePoly } from './livePoly';
 import type { MenuFormProps } from './types';
 import './menu-p5.css';
 
@@ -44,9 +45,16 @@ const Sash = () => (
   </svg>
 );
 
+/** 一红一青两片尖角，五个角和四个角，各抖各的 */
+const LIVE: LivePoly[] = [
+  { on: '.m5-fang:not(.m5-fang2)', box: [[0, 8, 70, 96], [10, 30, 0, 24], [91, 100, 0, 18], [64, 86, 50, 76], [20, 42, 88, 100]] },
+  { on: '.m5-fang2', box: [[0, 10, 26, 56], [91, 100, 0, 14], [70, 92, 56, 86], [24, 46, 88, 100]] },
+];
+
 export const MenuP5 = ({ entries, selected, profile, gesture, onKey, live, under }: MenuFormProps) => {
   const t = useT(), pic = usePackImage('hero.menu');
-  const at = Math.max(0, entries.findIndex((e) => e.key === selected)), [first] = useState(selected);
+  const at = Math.max(0, entries.findIndex((e) => e.key === selected)), [first] = useState(selected), list = useRef<HTMLElement>(null);
+  useLivePoly(list, LIVE, live, selected);
   return (
     <div className="m5" data-still={live ? undefined : ''} data-wallpaper={under || undefined} style={{ '--d': selected === first ? '.42s' : '0s' } as CSSProperties}>
       <div aria-hidden className="m5-stage"><i className="m5-grit" /><Strip /><i className="m5-floor" /></div>
@@ -68,7 +76,7 @@ export const MenuP5 = ({ entries, selected, profile, gesture, onKey, live, under
         </button>
       </header>
 
-      <nav aria-label="功能入口" className="m5-list" {...gesture}>
+      <nav ref={list} aria-label="功能入口" className="m5-list" {...gesture}>
         {/* 卡、刀、绑带跟着词列走，不跟着屏幕走：哪一行让哪一截刀，各种屏高都一样 */}
         <div aria-hidden className="m5-set">
           <i className="m5-back" />

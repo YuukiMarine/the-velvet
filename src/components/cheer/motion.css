@@ -1,0 +1,166 @@
+/* 庆祝画面的后半段：停着时的呼吸、一秒出头的第二下重音（beats.tsx 的 SECOND = 1080）、退场。进场在 cheer.css。
+   守着的规矩：只动 transform 和 opacity（手机上不用重画）；一处一件事，别的静着；红的是一格一格跳的定格，蓝的是滑，黄的是弹。
+   同一个零件进场和停着的动作要写在一条 animation 里，所以这里把进场那句也带上 */
+
+/* ── 整屏的退场：一道频道色的斜带扫过去，正中那一刻（50%）画面已经换掉 ── */
+.ch-root[data-out] { pointer-events: none; }
+.ch-root[data-out][data-scene="done"] { background-color: transparent; transition: background-color .2s; }
+.ch-root[data-out]:not([data-scene="done"]):not([data-still]):not([data-form="plain"]) { animation: ch-clear .42s steps(1) forwards; }
+.ch-root[data-out]:not([data-scene="done"]):not([data-still]):not([data-form="plain"]) > :not(.ch-go) { animation: ch-gone .42s steps(1) forwards; }
+@keyframes ch-clear { 50%, 100% { background-color: transparent; } } @keyframes ch-gone { 50%, 100% { visibility: hidden; } }
+.ch-root .ch-go { position: absolute; left: 0; top: -4vh; z-index: 9; width: 210vw; height: 108vh; animation: ch-go .42s cubic-bezier(.35, .2, .65, .8) both; }
+@keyframes ch-go { from { transform: translateX(-237vw) skewX(var(--lean)); } to { transform: translateX(127vw) skewX(var(--lean)); } }
+.ch-root[data-form="p3"] > .ch-go { --lean: -13deg; background: linear-gradient(90deg, var(--ch3-cyan) 0 2%, var(--ch3-lit) 2% 34%, var(--ch3-deep) 34% 60%, var(--ch3-navy) 60% 93%, var(--ch3-line) 93% 94%, var(--ch3-cyan) 94%); }
+.ch-root[data-form="p4"] > .ch-go { --lean: -17deg; background: linear-gradient(90deg, var(--ch4-lime) 0 3%, var(--ch4-pipe-2) 3% 30%, var(--ch4-pipe-0) 30% 58%, var(--ch4-hot-0) 58% 76%, var(--ch4-pipe-2) 76% 93%, var(--ch4-red) 93% 95%, var(--ch4-lime) 95%); }
+.ch-root[data-form="p5"] > .ch-go { --lean: -11deg; background: linear-gradient(90deg, var(--p5-red, #c00008) 0 5%, #fff 5% 6%, #000 6% 94%, #fff 94% 95%, var(--p5-red, #c00008) 95%); clip-path: polygon(1% 0, 0 9%, 1.600% 21%, .3% 34%, 2% 47%, .2% 61%, 1.400% 74%, 0 88%, 1.200% 100%, 99% 100%, 100% 90%, 98.400% 77%, 99.800% 63%, 98% 50%, 99.700% 36%, 98.500% 23%, 100% 11%, 98.800% 0); }
+
+/* ══ 蓝 · 完成 ══ 进来以后继续慢慢往前滑；红线上跑过一点光；蝴蝶落在色带下沿 */
+.ch-root .ch3-dn .ch3-word { animation: ch3-word .24s .12s cubic-bezier(.15, .85, .3, 1.12) backwards, ch3-drift-w 2.7s .36s cubic-bezier(.1, .5, .4, 1) forwards; }
+@keyframes ch3-drift-w { from { transform: skewX(-6deg); } to { transform: translateX(-8px) skewX(-6deg); } }
+.ch-root .ch3-dn :is(.ch3-gh, .ch3-nm) { animation: ch3-l .22s .08s cubic-bezier(.2, .8, .3, 1) backwards, ch3-drift 2.7s .3s cubic-bezier(.1, .5, .4, 1) forwards; }
+@keyframes ch3-drift { from { transform: none; } to { transform: translateX(var(--go, 14px)); } }
+.ch-root .ch3-dn .ch3-nm { --go: 6px; }
+.ch-root .ch3-lane > .ch3-shaft { left: 0; top: 130px; width: 74px; height: 172px; background: var(--ch3-cyan); opacity: .13; animation: ch3-shaft 3s .3s linear infinite backwards; } .ch-root .ch3-dn[data-more] .ch3-shaft { height: 254px; }
+.ch-root .ch3-lane > .ch3-shaft + .ch3-shaft { width: 26px; opacity: .2; animation-duration: 2.3s; animation-delay: .8s; }
+@keyframes ch3-shaft { from { transform: translateX(-320px) skewX(-32deg); } to { transform: translateX(620px) skewX(-32deg); } }
+.ch-root .ch3-lane > .ch3-run { left: 0; top: 33px; width: 190px; height: 7px; background: linear-gradient(90deg, transparent, var(--ch3-cyan) 55%, #fff 92%, transparent); animation: ch3-run 1.7s .6s cubic-bezier(.4, 0, .5, 1) infinite backwards; }
+@keyframes ch3-run { from { transform: translateX(-420px); } 44%, 100% { transform: translateX(620px); } }
+/* 蝴蝶：横着匀过来，竖着先沉再扬，合起来是一道弧；飞的时候只扇两下 */
+.ch-root .ch3-visit { position: absolute; left: 270px; top: 490px; width: 104px; animation: ch3-visit-x .78s .7s cubic-bezier(.2, .65, .3, 1) backwards; } .ch-root .ch3-dn[data-more] .ch3-visit { top: 534px; }
+.ch-root .ch3-visit > span { display: block; animation: ch3-visit-y .78s .7s cubic-bezier(.4, 0, .3, 1) backwards, ch3-sit 2.2s 1.48s ease-in-out infinite alternate; } .ch-root .ch3-visit svg { display: block; width: 100%; height: auto; transform: rotate(14deg); }
+@keyframes ch3-visit-x { from { transform: translateX(-430px); } } @keyframes ch3-visit-y { from { transform: translateY(150px) rotate(38deg); } 62% { transform: translateY(-46px) rotate(16deg); } }
+@keyframes ch3-sit { to { transform: translateY(5px) rotate(-3deg); } }
+.ch-root .ch3-visit .hb-l { animation: hb-beat-l .36s .7s ease-in-out 2, hb-flap-l 3.4s 1.5s ease-in-out infinite; } .ch-root .ch3-visit .hb-r { animation: hb-beat-r .36s .7s ease-in-out 2, hb-flap-r 3.4s 1.5s ease-in-out infinite; }
+@keyframes hb-beat-l { 50% { transform: scaleX(calc(var(--o, -1) * .3)); } } @keyframes hb-beat-r { 50% { transform: scaleX(calc(var(--o, 1) * .3)); } }
+/* 走：字往右冲出去，蝶先起飞，三条带子往那道红线上一合，合成一条线就没了 */
+.ch-root[data-out] .ch3-dn :is(.ch3-l0, .ch3-l1, .ch3-l2) { transform-origin: 50% 0; animation: ch3-shut .2s .05s cubic-bezier(.5, 0, .2, 1) forwards; } .ch-root[data-out] .ch3-dn .ch3-l0 { transform-origin: 50% 100%; } .ch-root[data-out] .ch3-dn .ch3-l2 { --up: -96px; } @keyframes ch3-shut { to { transform: translateY(var(--up, 0)) scaleY(0); } }
+.ch-root[data-out] .ch3-dn :is(.ch3-gh, .ch3-nm) { animation: ch3-go-l .18s cubic-bezier(.5, 0, .9, .5) forwards; } .ch-root[data-out] .ch3-dn :is(.ch3-word, .ch3-ft) { animation: ch3-go-r .18s cubic-bezier(.5, 0, .9, .5) forwards; } .ch-root[data-out] .ch3-dn :is(.ch3-shaft, .ch3-run) { visibility: hidden; }
+@keyframes ch3-go-l { to { transform: translateX(-1330px); } } @keyframes ch3-go-r { to { transform: translateX(1330px); } }
+.ch-root[data-out] .ch3-visit { animation: ch3-visit-off .24s cubic-bezier(.4, 0, .8, .7) forwards; } @keyframes ch3-visit-off { to { transform: translate(150px, -420px) rotate(24deg); } }
+
+/* ══ 黄 · 完成 ══ 虚线一直往前走，光从带子上滑过，彩纸片浮着；第二下是数字和字挨个蹦一下 */
+.ch-root .ch4-dash { animation: ch-hold calc(var(--t0, 0ms) + var(--a)) steps(1), ch4-dash .42s linear infinite; } @keyframes ch4-dash { to { transform: translateX(var(--gap)); } }
+.ch-root .ch4-gloss { opacity: .5; animation: ch4-gloss 1.9s .62s cubic-bezier(.4, 0, .5, 1) infinite backwards; } @keyframes ch4-gloss { from { transform: translateX(-120px); } 42%, 100% { transform: translateX(760px); } }
+.ch-root .ch4-hop { transform-box: fill-box; transform-origin: 50% 100%; animation: ch4-hop .46s calc(1.08s + var(--i, 0) * .09s) cubic-bezier(.3, 0, .3, 1), ch4-hop .46s calc(2.2s + var(--i, 0) * .09s) cubic-bezier(.3, 0, .3, 1); }
+@keyframes ch4-hop { 0%, 100% { transform: none; } 18% { transform: scale(1.1, .86); } 48% { transform: translateY(-30px) scale(.95, 1.08); } 76% { transform: scale(1.06, .93); } }
+.ch-root .ch4-bob { animation: ch4-bob calc(.9s + var(--i) * .07s) calc(var(--i) * -.23s) ease-in-out infinite alternate; } @keyframes ch4-bob { from { transform: translateY(-7px); } to { transform: translateY(9px); } }
+.ch-root .ch4-beam { position: absolute; left: 0; top: -20%; width: 20px; height: 140%; background: #fff; opacity: .7; animation: ch4-beam 1.9s .98s cubic-bezier(.4, 0, .4, 1) infinite backwards; } @keyframes ch4-beam { from { transform: translateX(-60px) skewX(-24deg); } 30%, 100% { transform: translateX(150px) skewX(-24deg); } }
+.ch-root[data-out] .ch4-ride { animation: ch4-ride .24s cubic-bezier(.5, 0, .9, .5) forwards; } @keyframes ch4-ride { to { transform: translateX(1100px); } }
+.ch-root[data-out] .ch4-dn :is(.ch4-sup, .ch4-ft) { animation: ch3-go-r .22s cubic-bezier(.5, 0, .9, .5) forwards; } .ch-root[data-out] .ch4-dn .ch4-lab { animation: ch4-lab-off .2s cubic-bezier(.5, 0, .9, .5) forwards; } @keyframes ch4-lab-off { to { transform: translateX(-420px) rotate(-5deg); } }
+.ch-root[data-out] .ch4-dn :is(.ch4-chips, .ch-tw) { animation: ch4-scatter .2s ease-in forwards; } @keyframes ch4-scatter { to { transform: scale(2.1); opacity: 0; } }
+.ch-root[data-form="p4"][data-scene="done"][data-out]::before { transform: scale(1.14); transition: transform .22s ease-in; }
+
+/* ══ 红 · 完成 ══ 剪纸是一格一格抖的：换着三个姿势，一秒六七格。第二下是星章盖上来，整幅跟着一震 */
+.ch-root .ch5-dn { animation: ch5-jolt .16s .2s steps(1), ch5-jolt-s .14s 1.15s steps(1); }
+@keyframes ch5-jolt { 0% { transform: translate(9px, -7px); } 34% { transform: translate(-7px, 6px); } 67% { transform: translate(3px, -2px); } } @keyframes ch5-jolt-s { 0% { transform: translate(4px, 4px); } 50% { transform: translate(-3px, -2px); } }
+.ch-root .ch5-boil { transform-origin: 195px 480px; animation: ch5-boil .48s .4s steps(1) infinite; } @keyframes ch5-boil { 0% { transform: rotate(-1.100deg); } 34% { transform: rotate(.9deg) scale(1.02); } 67% { transform: none; } }
+.ch-root .ch5-dn .ch5-n { animation: ch5-drop .17s .1s linear backwards, ch5-sway .54s .5s steps(1) infinite; } .ch-root .ch5-dn .ch5-ok { animation: ch5-drop .17s .1s linear backwards, ch5-sway .54s .5s steps(1) infinite; --tilt: 0deg; }
+/* 又大又白的数字不从四倍缩回来：那样头一格是满屏白，晃眼 */
+@keyframes ch5-drop { 0% { transform: scale(1.9) rotate(calc(var(--tilt) + 8deg)); opacity: 0; } 1% { opacity: 1; } 55% { transform: scale(.93) rotate(calc(var(--tilt) - 2deg)); } 80% { transform: scale(1.03) rotate(var(--tilt)); } }
+@keyframes ch5-sway { 0% { transform: rotate(calc(var(--tilt) - 1.300deg)); } 34% { transform: rotate(calc(var(--tilt) + 1deg)) translateY(-2px); } 67% { transform: rotate(var(--tilt)); } }
+.ch-root .ch5-dn .ch5-w { --tilt: 0deg; animation: ch5-drop .15s .26s linear backwards, ch5-nudge .6s .62s steps(1) infinite; } @keyframes ch5-nudge { 0% { transform: rotate(.8deg); } 50% { transform: rotate(-.7deg) translateX(-2px); } }
+/* 字母挨个被磕一下，像多米诺 */
+.ch-root .ch5-dn .rsm-l { animation: ch5-tick .7s steps(1) infinite; } .ch-root .ch5-dn .rsm-l:nth-child(3n + 1) { animation-delay: .44s; } .ch-root .ch5-dn .rsm-l:nth-child(3n + 2) { animation-delay: .52s; } .ch-root .ch5-dn .rsm-l:nth-child(3n) { animation-delay: .6s; }
+@keyframes ch5-tick { 0% { transform: translateY(-5px) rotate(-4deg); } 22% { transform: translateY(1px) rotate(2.500deg); } 46% { transform: none; } 72% { transform: rotate(-2deg); } }
+.ch-root .ch5-dn .ch5-strip { animation: ch5-tear .2s cubic-bezier(.2, .8, .3, 1) backwards, ch5-flap .72s .56s steps(1) infinite; } @keyframes ch5-tear { from { transform: rotate(-6deg) translateX(-110%); } 78% { transform: rotate(-6deg) translateX(16px); } } @keyframes ch5-flap { 0% { transform: rotate(-6.700deg); } 50% { transform: rotate(-5.500deg); } }
+.ch-root .ch5-stamp { position: absolute; left: 234px; top: 306px; width: 140px; height: 140px; overflow: visible; animation: ch5-stamp .15s 1.05s linear backwards, ch5-spin .66s 1.3s steps(1) infinite; } @keyframes ch5-stamp { 0% { transform: scale(2.6) rotate(50deg); opacity: 0; } 1% { opacity: 1; } 60% { transform: scale(.88) rotate(-6deg); } } @keyframes ch5-spin { 0% { transform: rotate(-5deg); } 34% { transform: rotate(4deg) scale(1.04); } 67% { transform: none; } }
+.ch-root[data-out] .ch5-dn .ch5-strip { animation: ch5-off-l .18s cubic-bezier(.5, 0, .9, .5) forwards; } @keyframes ch5-off-l { to { transform: translateX(-520px) rotate(-14deg); } }
+.ch-root[data-out] .ch5-dn :is(.ch5-n, .ch5-ok) { animation: ch5-off-n .22s cubic-bezier(.5, 0, .9, .5) forwards; } @keyframes ch5-off-n { to { transform: translate(-420px, -260px) rotate(-36deg); } }
+.ch-root[data-out] .ch5-dn .ch5-w { animation: ch5-off-w .2s cubic-bezier(.5, 0, .9, .5) forwards; } @keyframes ch5-off-w { to { transform: translate(480px, 120px) rotate(22deg); } } .ch-root[data-out] .ch5-dn .ch5-ft { animation: ch5-off-f .2s cubic-bezier(.5, 0, .9, .5) forwards; } @keyframes ch5-off-f { to { transform: translate(-480px, 90px) rotate(8deg); } }
+.ch-root[data-out] .ch5-stamp { animation: ch5-off-s .24s cubic-bezier(.5, 0, .9, .5) forwards; } @keyframes ch5-off-s { to { transform: translate(260px, 560px) rotate(200deg); } } .ch-root[data-out] .ch5-boil { animation: ch5-off-b .24s cubic-bezier(.5, 0, .9, .5) forwards; } @keyframes ch5-off-b { to { transform: scale(2.4) rotate(16deg); opacity: 0; } }
+
+/* ══ 整屏的几种 ══ 一样三件事：字顺着进来的方向接着滑一点（蓝）、挨个蹦（黄）、抖着换姿势（红）；主角自己有动作；1.08 秒再来一下 */
+/* 蓝 · 五维升级 / 精通 */
+.ch-root .su3-word { animation: su3-word .24s .12s cubic-bezier(.16, .84, .24, 1) backwards, su3-slide 3.8s .38s cubic-bezier(.1, .5, .4, 1) forwards; } @keyframes su3-slide { to { transform: translate(15px, -2.900px); } }
+.ch-root .su3-sub { animation: su3-word .26s .2s cubic-bezier(.16, .84, .24, 1) backwards, su3-slide-b 3.8s .48s cubic-bezier(.1, .5, .4, 1) forwards; } @keyframes su3-slide-b { to { transform: translate(-13px, 2.500px); } }
+.ch-root .su3-bang { animation: su3-bang .3s .34s cubic-bezier(.2, 1.7, .4, 1) backwards, su3-pop .5s 1.56s cubic-bezier(.3, 0, .3, 1) 2; } @keyframes su3-pop { 34% { transform: scale(1.34) rotate(7deg); } 66% { transform: scale(.94); } }
+.ch-root .su3 .su3-fig { animation: ch3-float 2.1s 1.5s ease-in-out infinite alternate; } .ch-root .su3 .ss3-st[data-up] > .ss3-n { animation: su3-num .46s 1.56s cubic-bezier(.3, 0, .3, 1), su3-num .46s 2.7s cubic-bezier(.3, 0, .3, 1); } @keyframes su3-num { 40% { transform: translate(-50%, -50%) scale(1.26); } 72% { transform: translate(-50%, -50%) scale(.95); } }
+.ch-root .ch3-lv :is(.ch3-gh, .ch3-nm, .ch3-lvl) { animation: ch3-l .24s .08s cubic-bezier(.2, .8, .3, 1) backwards, ch3-drift 3.2s .32s cubic-bezier(.1, .5, .4, 1) forwards; } .ch-root .ch3-lv .ch3-nm { --go: 6px; } .ch-root .ch3-lv .ch3-lvl { --go: 9px; }
+.ch-root .ch3-lv .ch3-word b { animation: ch3-word .24s calc(.12s + var(--i) * .06s) cubic-bezier(.15, .85, .3, 1.12) backwards, ch3-drift 3.2s calc(.36s + var(--i) * .06s) cubic-bezier(.1, .5, .4, 1) forwards; --go: 9px; }
+.ch-root .ch3-st em { animation: ch3-tag .42s 1.08s cubic-bezier(.3, 0, .3, 1) 2; } @keyframes ch3-tag { 40% { transform: skewX(-10deg) translateX(7px) scale(1.16); } }
+/* 蓝 · 解锁：太阳面具的光芒慢慢转，底上的切面往上浮，亮光从牌面上滑过去 */
+.ch-root .ch3-sunray { animation: ch3-turn 46s linear infinite; } @keyframes ch3-turn { to { transform: rotate(360deg); } }
+.ch-root .ch3-un .ch3-facet { animation: ch3-facet .5s cubic-bezier(.2, .8, .3, 1) backwards, ch3-rise 4s .5s cubic-bezier(.1, .5, .4, 1) forwards; } @keyframes ch3-rise { to { transform: translate(14px, -20px); } }
+.ch-root .ch3-cb::after { content: ""; position: absolute; left: 0; top: -20%; width: 40px; height: 140%; background: #fff; opacity: .55; transform: translateX(-110px) skewX(-22deg); animation: ch3-shine 2.1s 1.08s cubic-bezier(.4, 0, .4, 1) infinite; } @keyframes ch3-shine { 34%, 100% { transform: translateX(230px) skewX(-22deg); } }
+.ch-root .ch3-big { animation: ch3-l .26s .24s ease-out backwards, ch3-drift 3.6s .5s cubic-bezier(.1, .5, .4, 1) forwards; } .ch-root .ch3-chip { animation: ch3-wipe .2s .34s ease-out backwards, ch3-drift 3.6s .54s cubic-bezier(.1, .5, .4, 1) forwards; --go: -10px; }
+.ch-root .ch3-rule svg { animation: ch3-star 1.3s .5s ease-in-out infinite alternate; } @keyframes ch3-star { to { transform: rotate(45deg) scale(1.45); } }
+
+/* 黄 · 五维升级 / 精通 */
+.ch-root .su4 .ss4-b { animation: ss4-b .26s calc(.3s + var(--i) * .05s) cubic-bezier(.2, 1.3, .4, 1) backwards, su4-hop .5s calc(1.7s + var(--i) * .1s) cubic-bezier(.3, 0, .3, 1), su4-hop .5s calc(3s + var(--i) * .1s) cubic-bezier(.3, 0, .3, 1); } @keyframes su4-hop { 20% { transform: scale(1.07, .9); } 50% { transform: translateY(-15px) rotate(-4deg); } 78% { transform: scale(1.04, .96); } }
+.ch-root .su4 .ss4-flare { animation: none; } .ch-root .su4 .ss4-flare > circle { animation: ss4-flare .5s .72s cubic-bezier(.2, .8, .3, 1) backwards, su4-glow .7s 1.3s ease-in-out infinite alternate; } @keyframes su4-glow { to { transform: scale(1.5); } }
+.ch-root .su4 .ss4-word { animation: ss4-word .28s .1s cubic-bezier(.16, .84, .24, 1) backwards, su4-word 3.8s .4s cubic-bezier(.1, .5, .4, 1) forwards; } @keyframes su4-word { from { transform: rotate(-9deg); } to { transform: rotate(-9deg) translateX(15px); } }
+.ch-root .su4-key > svg { animation: su4-press .44s 1.9s cubic-bezier(.3, 0, .3, 1), su4-press .44s 3s cubic-bezier(.3, 0, .3, 1); } @keyframes su4-press { 36% { transform: scale(.88) rotate(-3deg); } 70% { transform: scale(1.08); } }
+.ch-root .ch4-wall { animation: ch4-zoom .46s cubic-bezier(.16, .8, .3, 1) backwards, ch4-push 3.4s .46s cubic-bezier(.1, .5, .4, 1) forwards; } @keyframes ch4-push { to { transform: scale(1.045) rotate(-.6deg); } }
+.ch-root .ch4-tag { animation: ch4-tag .46s 1.08s cubic-bezier(.3, 0, .3, 1), ch4-tag .46s 2.3s cubic-bezier(.3, 0, .3, 1); } @keyframes ch4-tag { 20% { transform: skewX(-6deg) scale(1.08, .88); } 50% { transform: skewX(-6deg) translateY(-12px); } 78% { transform: skewX(-6deg) scale(1.03, .96); } }
+.ch-root .ch4-st [data-up] { animation: ch4-tag .46s 1.24s cubic-bezier(.3, 0, .3, 1), ch4-tag .46s 2.5s cubic-bezier(.3, 0, .3, 1); }
+.ch-root .ch4-scan { position: absolute; left: var(--cx); right: var(--cx); top: var(--cy); height: 90px; background: linear-gradient(180deg, transparent, rgba(255, 255, 255, .2) 70%, rgba(255, 255, 255, .34) 97%, transparent); animation: ch4-scan 2.2s .5s linear infinite backwards; } @keyframes ch4-scan { from { transform: translateY(-120px); } to { transform: translateY(1100px); } }
+/* 黄 · 解锁：牌晃着，亮光滑过去，底下那堆晶块浮着；「1」和大字先后蹦 */
+.ch-root .ch4-un .ch4-facet { animation: ch4-zoom .5s cubic-bezier(.16, .8, .3, 1) backwards, ch4-push 4s .5s cubic-bezier(.1, .5, .4, 1) forwards; }
+.ch-root .ch4-ca, .ch-root .ch4-seal { animation: ch4-deal .3s .08s cubic-bezier(.2, .9, .3, 1.1) backwards, ch4-sway 1.5s .6s ease-in-out infinite alternate; --r: -8deg; } .ch-root .ch4-cb { animation: ch4-deal .32s .18s cubic-bezier(.2, .9, .3, 1.1) backwards, ch4-sway 1.8s .7s ease-in-out infinite alternate; --r: 9deg; } @keyframes ch4-sway { from { transform: rotate(var(--r)); } to { transform: rotate(calc(var(--r) * .55)) translateY(-7px); } }
+.ch-root .ch4-shine { position: absolute; left: 60px; top: 0; width: 158px; height: 226px; overflow: hidden; border-radius: 4px; transform: rotate(9deg); animation: ch-in .01s .6s backwards, ch4-sway 1.8s .7s ease-in-out infinite alternate; --r: 9deg; } .ch-root .ch4-shine > i { position: absolute; left: 0; top: -20%; width: 42px; height: 140%; background: #fff; opacity: .5; transform: translateX(-120px) skewX(-22deg); animation: ch3-shine 2.1s 1.08s cubic-bezier(.4, 0, .4, 1) infinite; }
+.ch-root .ch4-un .ch4-shard { animation: ch4-shard .3s .12s cubic-bezier(.2, .8, .3, 1) backwards, ch4-float 1.9s .5s ease-in-out infinite alternate; } @keyframes ch4-float { to { transform: translate(5px, -11px); } }
+.ch-root .ch4-big { transform-origin: 30% 100%; animation: ch4-rise .24s .26s ease-out backwards, ch4-leap .5s 1.08s cubic-bezier(.3, 0, .3, 1), ch4-leap .5s 2.6s cubic-bezier(.3, 0, .3, 1); } .ch-root .ch4-draw b { transform-origin: 50% 100%; animation: ch4-leap .5s 1.24s cubic-bezier(.3, 0, .3, 1), ch4-leap .5s 2.76s cubic-bezier(.3, 0, .3, 1); } @keyframes ch4-leap { 20% { transform: scale(1.06, .86); } 50% { transform: translateY(-17px); } 78% { transform: scale(1.03, .94); } }
+
+/* 红 · 五维升级 / 精通：大灰星一格一格地歪，贴纸和名签抖 */
+.ch-root .su5 .ss5-back { animation: ss5-back .34s cubic-bezier(.16, 1, .3, 1) backwards, su5-tick .72s .6s steps(1) infinite; } @keyframes su5-tick { 0% { transform: rotate(-1.600deg); } 34% { transform: rotate(1.400deg) scale(1.015); } 67% { transform: none; } }
+.ch-root .su5-word { animation: su5-word .16s .3s cubic-bezier(.2, .8, .3, 1) backwards, su5-jig .54s .7s steps(1) infinite; } @keyframes su5-jig { 0% { transform: rotate(-.9deg) translateY(-2px); } 34% { transform: rotate(.8deg); } 67% { transform: translateX(2px); } }
+.ch-root .su5 .ss5-st[data-up] > .ss5-tag { animation: su5-stamp .3s 1.5s linear, su5-jig-b .6s 1.9s steps(1) infinite; } @keyframes su5-stamp { 30% { transform: scale(1.5) rotate(7deg); } 62% { transform: scale(.92) rotate(-3deg); } } @keyframes su5-jig-b { 0% { transform: rotate(-3deg) scale(1.05); } 34% { transform: rotate(2.500deg); } 67% { transform: none; } }
+.ch-root .su5-key > svg { animation: su5-jig .6s 1.5s steps(1) infinite; }
+.ch-root .ch5-lime b { animation: ch5-rock .7s calc(.62s + var(--i) * .035s) steps(1) infinite; } @keyframes ch5-rock { 0% { transform: translateY(calc(var(--y) - 5px)) rotate(calc(var(--r) - 5deg)); } 22% { transform: translateY(var(--y)) rotate(calc(var(--r) + 3deg)); } 50% { transform: translateY(var(--y)) rotate(var(--r)); } 76% { transform: translateY(var(--y)) rotate(calc(var(--r) - 2deg)); } }
+.ch-root .ch5-hd { animation: ch3-l .22s .08s cubic-bezier(.2, .8, .3, 1) backwards, ch5-hd .8s .6s steps(1) infinite; } @keyframes ch5-hd { 0% { transform: rotate(-11.500deg); } 50% { transform: rotate(-10.600deg); } }
+.ch-root .ch5-ic em { animation: ch5-up .24s 1.08s linear, ch5-up .24s 2.2s linear; } @keyframes ch5-up { 40% { transform: rotate(-16deg) scale(1.6); } 70% { transform: rotate(-4deg) scale(.9); } }
+.ch-root .ch5-blob { animation: ch5-pop .18s .4s cubic-bezier(.2, 1.4, .4, 1) backwards, ch5-blob .9s .8s steps(1) infinite; } @keyframes ch5-blob { 0% { transform: rotate(-1deg) scale(1.015); } 50% { transform: rotate(.8deg); } }
+/* 入队：主角是一张真的牌，牌自己晃 */
+.ch-root .ch5-dealt { animation: ch5-deal 1s .7s steps(1) infinite; } @keyframes ch5-deal { 0% { transform: rotate(-6.500deg); } 34% { transform: rotate(-3.500deg) scale(1.015); } 67% { transform: rotate(-5deg); } } .ch-root .ch5-disc { animation: ch5-rays .2s cubic-bezier(.2, .8, .3, 1) backwards, ch5-beat .6s .5s steps(1) infinite; }
+/* 红 · 解锁：那只眼睛会看两边，再看回来，眨一下；放射线和纸片抖 */
+.ch-root .ch5-rays { animation: ch5-rays .26s .06s ease-out backwards, ch5-beat .4s .5s steps(1) infinite; } @keyframes ch5-beat { 0% { transform: rotate(-.9deg); } 34% { transform: rotate(.8deg) scale(1.025); } 67% { transform: none; } }
+.ch-root .ch5-eye { animation: ch5-eye .22s cubic-bezier(.2, .8, .3, 1) backwards, ch5-wink .2s 2.5s cubic-bezier(.4, 0, .4, 1); } @keyframes ch5-wink { 45%, 55% { transform: scaleY(.05); } }
+.ch-root .ch5-look { animation: ch5-look 2.4s .9s linear infinite; } @keyframes ch5-look { 0%, 4% { transform: none; } 8%, 28% { transform: translateX(-30px); } 32%, 54% { transform: translate(28px, -6px); } 58%, 100% { transform: none; } }
+.ch-root .ch5-row b { animation: ch5-flip .8s calc(.5s + var(--i) * .05s) steps(1) infinite; } @keyframes ch5-flip { 0% { transform: translateY(calc(var(--y) - 4px)) rotate(calc(var(--r) * .45 - 3.500deg)); } 20% { transform: translateY(var(--y)) rotate(calc(var(--r) * .45 + 2deg)); } 50% { transform: translateY(var(--y)) rotate(calc(var(--r) * .45)); } 76% { transform: translateY(var(--y)) rotate(calc(var(--r) * .45 - 1.500deg)); } }
+.ch-root .ch5-get > i { animation: ch5-pin .18s .26s cubic-bezier(.2, 1, .3, 1) backwards, ch5-medal .34s 1.08s linear, ch5-medal .34s 2.4s linear; } @keyframes ch5-medal { 26% { transform: scale(1.3) rotate(-12deg); } 56% { transform: scale(.94) rotate(5deg); } 80% { transform: scale(1.03); } }
+
+/* ══ 羁绊升级、胜利结算 ══ 这两张等你按键，会停很久：要读的字一律不动，动的只有图和大字 */
+/* 蓝：牌浮着，新点亮的那颗星一下一下亮，几块切面慢慢错开，大数字顺势滑一点 */
+.ch-root .ru3 .ru3-card { animation: ru3-card .42s .1s cubic-bezier(.16, .84, .24, 1) backwards, ch3-float 2.3s .7s ease-in-out infinite alternate; }
+.ch-root .ru3-st[data-new] { animation: ru3-land .4s calc(.5s + var(--n) * .06s) cubic-bezier(.3, 0, .4, 1) backwards, ru3-wink 1.5s 1.6s ease-in-out infinite; } @keyframes ru3-wink { 0%, 60%, 100% { transform: none; } 28% { transform: scale(1.3) rotate(10deg); } }
+.ch-root .ru3-sh { animation: ru3-sh .3s calc(.12s + var(--i) * .05s) cubic-bezier(.15, .85, .2, 1) backwards, ru3-float calc(3.4s + var(--i) * .6s) .6s ease-in-out infinite alternate; } @keyframes ru3-float { to { transform: translate(calc((var(--i) - 1.5) * 7px), calc((1.5 - var(--i)) * 6px)); } }
+.ch-root .ru3-no { animation: ru3-l .26s .2s cubic-bezier(.2, .8, .2, 1) backwards, ch3-drift 3.6s .5s cubic-bezier(.1, .5, .4, 1) forwards; --go: 7px; }
+/* 黄：火光一呼一吸，站出来的那张牌晃着，数字和新亮的星隔一会儿蹦一下 */
+.ch-root .ru4-fi { animation: ru4-fi .4s .3s ease-out backwards, ru4-breathe 1.3s .8s ease-in-out infinite alternate; } @keyframes ru4-breathe { to { transform: scale(1.14); opacity: .72; } }
+.ch-root .ru4-me > div { animation: ru4-me .36s .3s cubic-bezier(.2, .8, .2, 1) backwards, ru4-sway 1.9s .8s ease-in-out infinite alternate; } @keyframes ru4-sway { from { transform: rotate(-1.300deg); } to { transform: rotate(1.300deg) translateY(-5px); } }
+.ch-root .ru4-no .ru-now { animation: ru-now var(--flip) step-end, ru4-now .3s var(--flip) cubic-bezier(.2, 1.3, .4, 1) backwards, ru4-hop 2.6s 2s cubic-bezier(.3, 0, .3, 1) infinite; } @keyframes ru4-hop { 0%, 22%, 100% { transform: none; } 5% { transform: scale(1.06, .88); } 11% { transform: translateY(-18px) scale(.97, 1.05); } 17% { transform: scale(1.03, .96); } }
+.ch-root .ru4-s[data-new] { animation: ru4-new .34s calc(var(--flip) - .24s) cubic-bezier(.3, 0, .3, 1) backwards, ru3-wink 2.6s 2.1s ease-in-out infinite; }
+/* 红：锁链和红斜块一格一格抖，牌换着歪，数字蹦着换姿势 */
+.ch-root .ru5-tie { animation: ru5-tie .52s .18s linear backwards, ch5-blob .8s 1.3s steps(1) infinite; } .ch-root .ru5-red { transform-box: fill-box; transform-origin: 50% 50%; animation: ru5-red .16s steps(4) backwards, ch5-beat .7s 1.3s steps(1) infinite; }
+.ch-root .ru5-card { animation: ru5-card .2s .08s cubic-bezier(.3, 0, .3, 1) backwards, ru5-rock .96s 1.2s steps(1) infinite; } @keyframes ru5-rock { 0% { transform: rotate(-1.200deg); } 34% { transform: rotate(1deg); } 67% { transform: none; } }
+.ch-root .ru5 g.ru-now { animation: ru-now var(--flip) step-end, ru5-num .24s var(--flip) cubic-bezier(.3, 0, .3, 1) backwards, ru5-tick .72s 1.5s steps(1) infinite; } @keyframes ru5-tick { 0% { transform: rotate(-3deg) scale(1.03); } 34% { transform: rotate(2deg); } 67% { transform: none; } }
+.ch-root .ru5-st[data-new] { animation: ru5-new .24s calc(var(--flip) - .1s) backwards, ru5-star .72s 1.4s steps(1) infinite; } @keyframes ru5-star { 0% { transform: scale(1.5) rotate(14deg); } 40% { transform: none; } }
+/* 胜利 */
+.ch-root .cw[data-form="p3"] .cw-word { animation: ch3-word .24s .12s cubic-bezier(.15, .85, .3, 1.12) backwards, cw-glide 3.4s .36s cubic-bezier(.1, .5, .4, 1) forwards; } @keyframes cw-glide { from { transform: perspective(900px) rotateY(-20deg) rotate(-13deg) skewX(-10deg); } to { transform: translateX(10px) perspective(900px) rotateY(-20deg) rotate(-13deg) skewX(-10deg); } }
+.ch-root .cw-fly { animation: ch3-float 2.1s .7s ease-in-out infinite alternate; }
+.ch-root .cw[data-form="p4"] .cw-word { animation: fi-dm .2s .2s ease-out backwards, cw-hop 2.8s 1.08s cubic-bezier(.3, 0, .3, 1) infinite; } @keyframes cw-hop { 0%, 20%, 100% { transform: rotate(-7deg); } 4% { transform: rotate(-7deg) scale(1.05, .88); } 10% { transform: rotate(-5deg) translateY(-15px); } 15% { transform: rotate(-7deg) scale(1.03, .95); } }
+.ch-root .cw .fi4-beams { transform-origin: 318px 26px; animation: cw-beams 2.6s .5s ease-in-out infinite alternate; } @keyframes cw-beams { from { transform: rotate(-3.500deg); } to { transform: rotate(4.500deg); } }
+.ch-root .cw .fi5-star { animation: fi5-star 1.9s cubic-bezier(.05, .9, .2, 1), ch5-beat .8s 1.9s steps(1) infinite; }
+/* 打完的大字（Finish）：本来就一直在推近，红的补上抖 */
+.ch-root .fi5 .fi5-v { animation: fi5-v .18s .1s cubic-bezier(.2, .8, .3, 1) backwards, fi5-jig .5s .45s steps(1) infinite; } @keyframes fi5-jig { 0% { transform: translate(-2px, 3px) rotate(.5deg); } 34% { transform: translate(2px, -2px) rotate(-.4deg); } 67% { transform: none; } }
+.ch-root .fi5 .fi5-spl { animation: ch5-pop .16s .16s ease-out backwards, ch5-beat .5s .5s steps(1) infinite; }
+
+/* ══ 祈愿的十字星 ══ 蓝：先亮一道横线，再从当中撑开；黄：转着蹦进来；红：一下砸到位。互祈是两颗从两边来，撞上了才长成一颗大的 */
+.ch-root .xs { position: absolute; pointer-events: none; } .ch-root .xs[data-both] { --late: .34s; } .ch-root .xs-p5[data-both] { --late: .54s; }
+.ch-root .xs .xs-in { transform-box: view-box; transform-origin: 0 0; }
+.ch-root .ch3-wish { left: 182px; top: 372px; width: 214px; height: 214px; }
+.ch-root .xs-p3 .xs-in { animation: xs3-in .42s calc(.34s + var(--late, 0s)) cubic-bezier(.16, .9, .3, 1) backwards; } @keyframes xs3-in { 0% { transform: scale(1.7, .02); opacity: 0; } 1% { opacity: 1; } 42% { transform: scale(1.5, .03); } 100% { transform: none; } }
+.ch-root .xs-p3 .xs-turn { animation: xs3-glow 1.5s calc(.8s + var(--late, 0s)) ease-in-out infinite alternate; } @keyframes xs3-glow { to { transform: scale(.9, 1.07) rotate(4deg); } }
+.ch-root .xs-ring { fill: none; stroke: var(--ch3-cyan); stroke-width: 2; opacity: 0; animation: xs3-ring 1.5s calc(.62s + var(--late, 0s)) cubic-bezier(.16, .8, .3, 1) infinite; } .ch-root .xs-ring.b { animation-delay: calc(1.1s + var(--late, 0s)); } @keyframes xs3-ring { 0% { transform: scale(.3); opacity: .95; } 80%, 100% { transform: scale(1.62); opacity: 0; } }
+.ch-root .ch4-wish { left: 4px; top: 352px; width: 188px; height: 188px; }
+.ch-root .xs-p4 .xs-in { animation: xs4-in .44s calc(.3s + var(--late, 0s)) cubic-bezier(.2, 1.3, .4, 1) backwards; } @keyframes xs4-in { from { transform: scale(0) rotate(-210deg); } }
+.ch-root .xs-p4 .xs-turn { animation: xs4-sway .7s calc(.74s + var(--late, 0s)) ease-in-out infinite alternate, xs4-twirl .46s 1.5s cubic-bezier(.3, 0, .2, 1.3); } @keyframes xs4-sway { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } } @keyframes xs4-twirl { from { transform: rotate(0) scale(1); } 45% { transform: rotate(50deg) scale(1.22); } to { transform: rotate(90deg) scale(1); } }
+.ch-root .xs-e1 { transform: translate(8px, 9px); } .ch-root .xs-e2 { transform: translate(15px, 17px); } .ch-root .xs-p4 :is(.xs-e1, .xs-e2) { animation: xs4-echo .7s calc(.74s + var(--late, 0s)) ease-in-out infinite alternate; } @keyframes xs4-echo { from { transform: none; } }
+.ch-root .ch5-wish { left: 12px; top: -6px; width: 222px; height: 222px; }
+.ch-root .xs-p5 .xs-in { animation: ch5-drop .17s calc(.1s + var(--late, 0s)) linear backwards; --tilt: 0deg; } .ch-root .xs-p5 .xs-turn { transform: rotate(-7deg); animation: xs5-tick .6s calc(.5s + var(--late, 0s)) steps(1) infinite; } @keyframes xs5-tick { 0% { transform: rotate(-9deg); } 34% { transform: rotate(-4deg) scale(1.03); } 67% { transform: rotate(-7deg); } }
+.ch-root .xs-p5 .xs-core { animation: xs5-core .9s 1.1s steps(1) infinite; } @keyframes xs5-core { 0% { transform: scale(1.16); } 30% { transform: scale(.86) rotate(4deg); } 60% { transform: none; } }
+.ch-root .ch0-wish { position: static; width: 46px; overflow: visible; } .ch-root .xs-neutral .xs-in { animation: ch0-pop .3s .1s cubic-bezier(.2, 1.4, .4, 1) backwards; } .ch-root .xs-neutral .xs-turn { animation: xs3-glow 1.1s .5s ease-in-out infinite alternate; }
+.ch-root .xs-twin { visibility: hidden; fill: var(--twin, #fff); animation: xs-twin calc(.3s + var(--late)) .04s cubic-bezier(.5, 0, .8, .6) backwards; } .ch-root .xs-p3 { --twin: var(--ch3-cyan); } .ch-root .xs-p4 { --twin: var(--ch4-pipe-2); } .ch-root .xs-twin[data-s="-1"] { --from: -420px; } .ch-root .xs-twin[data-s="1"] { --from: 420px; } @keyframes xs-twin { from { visibility: visible; transform: translateX(var(--from)) rotate(-160deg); } to { visibility: visible; } }
+.ch-root[data-out] .xs-in { animation: xs-off .22s cubic-bezier(.5, 0, .9, .5) forwards; } @keyframes xs-off { to { transform: scale(.02, 2.4); opacity: 0; } } .ch-root[data-out] .xs-p5 .xs-in { animation: ch5-off-n .22s cubic-bezier(.5, 0, .9, .5) forwards; }
+
+.ch-root[data-still] :is(.ch3-shaft, .ch3-run, .ch4-gloss, .ch4-beam, .ch4-scan, .ch4-shine, .xs-ring, .xs-twin), .ch-root[data-still] .ch3-cb::after { display: none; }

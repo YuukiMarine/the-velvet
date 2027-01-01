@@ -6,12 +6,15 @@
  *   unlock  成就、技能、喜报  整屏
  *   done    做完一件事      横在当中的一条，底下的页面还看得见
  *
+ * 一场分四段（12-31 作者：后半段不能定在那里）：零件飞进来 → 停着也一直有呼吸 → 一秒出头再来一下重音 → 退场。
+ *   done 的退场是零件各自飞走；整屏的是一道频道色的斜带扫过去，扫到正中时把画面换掉。除了进场，动作都在 motion.css。
+ *
  * 守着的规矩：随时能关（到点自己关、点任意处、✕，安卓返回键和 ESC 也算）；声音每次打开只响一次；
  * 跳音符的个数 = 加的点数，四个频道都有，挂在幕布层。
  *
  * 画面都在 390×844 的画板上按像素摆，中间 700 高是安全区，出界的只有底图；--k 把画板缩到屏幕里。
  */
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ModalPortal } from '@/components/ModalPortal';
 import { MusicalNotes } from '@/components/MusicalNotes';
@@ -25,6 +28,7 @@ import { useFeedbackOnce } from '@/utils/useFeedbackOnce';
 import { zClass } from '@/utils/zIndex';
 import type { StatFace } from '@/components/status/face';
 import type { EmblemKind } from './emblems';
+import { Leaving } from './leave';
 import { DoneP3, LevelP3, UnlockP3 } from './p3';
 import { DoneP4, LevelP4, UnlockP4 } from './p4';
 import { DoneP5, LevelP5, UnlockP5 } from './p5';
@@ -32,6 +36,7 @@ import { ScenePlain } from './plain';
 import { showIn } from './showIn';
 import { StatUpP3, StatUpP4, StatUpP5 } from './ranks';
 import './cheer.css';
+import './motion.css';
 
 export interface CheerStat extends StatFace { /** 这次升的就是它 */ up: boolean }
 
@@ -61,6 +66,8 @@ export interface CheerProps {
   pin?: string;
   /** 解锁画面的主角换成一张真的牌（入队：你选的代表牌），face 按给的宽度画，高是宽的 1.6 倍；seal 盖在旁边那张小牌上 */
   card?: { face: (width: number) => ReactNode; seal: ReactNode };
+  /** 祈愿：当中升起一颗十字星；both = 互祈，两颗撞成一颗 */
+  wish?: 'sent' | 'both';
   /** 几毫秒后自己关 */
   ms?: number;
   /** 每次打开只叫一次：音效、震动接在这 */
@@ -95,31 +102,31 @@ const SCENES = {
 const perchOf = (skin: keyof typeof SCENES, name: string): [x: number, y: number] =>
   skin === 'p3' ? [-90, -154] : skin === 'p5' ? [-150, -180] : skin === 'neutral' ? [-80, -112] : name.length > 11 ? [-60, 170] : [-30, -56];
 
+const Frame = ({ boxRef, onClose, scene }: { boxRef: Ref<HTMLDivElement>; onClose: () => void; scene: SceneProps }) => {
+  const skin = useUiChannel(), k = useBoardScale(true), bold = useBoldness(), Scene = SCENES[skin][scene.scene];
+  return (
+    <Leaving full={scene.scene !== 'done'}>{({ out, quick, sweep }) => (
+      <motion.div
+        ref={boxRef} role="dialog" aria-modal="true" aria-label={`${scene.heading}：${scene.name}`}
+        data-form={formAttr(skin)} data-scene={scene.scene} data-still={!bold || undefined} data-out={out || undefined}
+        className={`ch-root fixed inset-0 ${zClass.celebration} overflow-hidden outline-none`}
+        initial={{ opacity: 0 }} animate={showIn(skin, 0.12)} exit={quick ? { opacity: 0 } : undefined} transition={{ duration: 0.12 }}
+        onClick={onClose}
+      >
+        <div className="ch-b" style={{ '--k': k } as CSSProperties}><Scene {...scene} /></div>
+        <div className={`ch-x vs-${skin}`}><CloseKey onClose={onClose} /></div>
+        {bold && (scene.points ?? 0) > 0 && <div aria-hidden className="ch-b pointer-events-none" style={{ '--k': k } as CSSProperties}><MusicalNotes count={scene.points!} perch={perchOf(skin, scene.name)} /></div>}
+        {sweep}
+      </motion.div>
+    )}</Leaving>
+  );
+};
+
 const CheerInner = ({ isOpen, onClose, onShown, ms = 3000, ...scene }: CheerProps) => {
-  const skin = useUiChannel(), k = useBoardScale(isOpen), bold = useBoldness();
   const { ref } = useDialogBase(isOpen, onClose);
   useAutoClose(isOpen, ms, onClose);
   useFeedbackOnce(isOpen, onShown);
-  const Scene = SCENES[skin][scene.scene];
-  return (
-    <ModalPortal>
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            ref={ref} role="dialog" aria-modal="true" aria-label={`${scene.heading}：${scene.name}`}
-            data-form={formAttr(skin)} data-scene={scene.scene} data-still={!bold || undefined}
-            className={`ch-root fixed inset-0 ${zClass.celebration} overflow-hidden outline-none`}
-            initial={{ opacity: 0 }} animate={showIn(skin, 0.12)} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
-            onClick={onClose}
-          >
-            <div className="ch-b" style={{ '--k': k } as CSSProperties}><Scene {...scene} /></div>
-            <div className={`ch-x vs-${skin}`}><CloseKey onClose={onClose} /></div>
-            {bold && (scene.points ?? 0) > 0 && <div aria-hidden className="ch-b pointer-events-none" style={{ '--k': k } as CSSProperties}><MusicalNotes count={scene.points!} perch={perchOf(skin, scene.name)} /></div>}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </ModalPortal>
-  );
+  return <ModalPortal><AnimatePresence>{isOpen && <Frame boxRef={ref} onClose={onClose} scene={scene} />}</AnimatePresence></ModalPortal>;
 };
 
 /** 主题包可以单独给庆祝画面指定一套形制 */

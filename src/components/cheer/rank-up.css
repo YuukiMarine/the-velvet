@@ -137,7 +137,7 @@ html.dark .ru4 { --ru4-0: #150a28; --ru4-gap: #37215e; --ru4-dot: #1b0f33; --ru4
 @keyframes ru5-red2 { from { transform: translate(-300px, 300px); } }
 .ru5-card { transform-origin: 143px 250px; animation: ru5-card .2s .08s cubic-bezier(.3, 0, .3, 1) backwards; }
 div.ru5-card { position: absolute; inset: 0; }
-@keyframes ru5-card { 0% { transform: scale(2.2) rotate(18deg); opacity: 0; } 1% { opacity: 1; } 70% { transform: scale(.96) rotate(-1deg); opacity: 1; } }
+@keyframes ru5-card { 0% { transform: scale(1.55) rotate(14deg); opacity: 0; } 1% { opacity: 1; } 70% { transform: scale(.96) rotate(-1deg); opacity: 1; } }
 .ru5-fr { position: absolute; left: 0; top: 0; box-sizing: border-box; width: 200px; height: 308px; padding: 10px; background: #ffffff; transform-origin: 0 0; }
 .ru5-tie { animation: ru5-tie .52s .18s linear backwards; }
 @keyframes ru5-tie { 0% { transform: translate(340px, -340px); } 24%, 52% { transform: none; } 60% { transform: translate(-5px, 4px); } 68% { transform: translate(5px, -4px); } 76% { transform: translate(-6px, -4px); } 84% { transform: translate(6px, 5px); } 92% { transform: translate(-4px, 3px); } }

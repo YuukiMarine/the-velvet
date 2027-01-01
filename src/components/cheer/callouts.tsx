@@ -89,7 +89,7 @@ export const Band4 = ({ x, y, h, tail = 2.6, far = 1500 }: { x: number; y: numbe
       {line(x + 0.5 * h, y + 0.5 * h + thin, thin * 1.7, '--ch4-red', 50, 130)}
       {line(x + 0.2 * h, y + 0.72 * h + thin, thin * 0.8, '--ch4-pipe-1', 60, 130)}
       {line(x + 3.4 * h, y + 0.26 * h, thin * 1.2, '--ch4-cy', 130, 120)}
-      <path className="ch-at" style={at(67)} d={`M${x + 0.7 * h} ${y - 0.88 * h}H${far}`} stroke="var(--ch4-pk)" strokeWidth={thin * 1.1} strokeDasharray={`${thin * 2.4} ${thin}`} />
+      <path className="ch-at ch4-dash" style={{ ...at(67), '--gap': `${thin * 3.4}px` } as CSSProperties} d={`M${x + 0.7 * h} ${y - 0.88 * h}H${far}`} stroke="var(--ch4-pk)" strokeWidth={thin * 1.1} strokeDasharray={`${thin * 2.4} ${thin}`} />
       <circle className="ch-win" style={at(0, 67)} cx={x - 0.6 * h} cy={y} r={h * 0.2} stroke="var(--ch4-pipe-2)" strokeWidth={thin} /><circle className="ch-at" style={at(67)} cx={x + 0.1 * h} cy={y + 0.86 * h} r={h * 0.24} stroke="var(--ch4-pipe-2)" strokeWidth={thin * 1.4} />
     </g>
   );
