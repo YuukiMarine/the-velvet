@@ -5,6 +5,7 @@
  * 样子：安卓当场按你现在的数据和主题画（VelvetWidget.look），别处用打包好的样图（public/widgets/<主题>-<哪块>.webp）。
  */
 import { useCallback, useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { SheetModal } from '@/components/SheetModal';
 import { Toggle } from '@/components/Toggle';
 import { copyText } from '@/i18n/core';
@@ -17,11 +18,12 @@ import { startCoach } from '@/utils/guide';
 import { noteWidgetsPlaced } from '@/utils/starter';
 import { syncWidgetSky } from '@/utils/widgetSky';
 import { pushWidgetSnapshotNow } from '@/utils/widgetSnapshot';
-import { isIOSDevice } from '@/utils/platform';
 import type { GuideSheetProps } from './GuideHost';
 import './guide.css';
 
 interface Face { id: WidgetName; name: string; what: string; /** 样图多宽多高（dp） */ w: number; h: number; /** 天气、时段会画在上面 */ sky?: boolean }
+// @copy
+const IOS_DATE: Partial<Face> = { what: '首页右上角那块，原样搬过来', w: 338, h: 158 };
 // @copy
 const FACES: Face[] = [
   { id: 'moment', name: '此刻', what: '时间、日期、天气或月相，能拉成三种大小', w: 340, h: 160, sky: true },
@@ -35,7 +37,7 @@ const FACES: Face[] = [
 type Desk = Awaited<ReturnType<typeof widgetDesk>>;
 
 /** 一块的样子：先放样图，安卓画好了换成真的 */
-const Look = ({ face, skin, live }: { face: Face; skin: string; live: boolean }) => {
+const Look = ({ face, skin, live, ios }: { face: Face; skin: string; live: boolean; ios: boolean }) => {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     if (!live) return;
@@ -44,8 +46,8 @@ const Look = ({ face, skin, live }: { face: Face; skin: string; live: boolean })
     return () => { on = false; };
   }, [face, live, skin]);
   return (
-    <span className="gw-pic" data-bare={face.id === 'date' || undefined} style={{ aspectRatio: `${face.w} / ${face.h}`, maxWidth: face.w === face.h ? '52%' : undefined }}>
-      <img src={src ?? `${import.meta.env.BASE_URL}widgets/${skin}-${face.id}.webp`} alt="" loading="lazy" decoding="async" />
+    <span className="gw-pic" data-bare={(face.id === 'date' && !ios) || undefined} style={{ aspectRatio: `${face.w} / ${face.h}`, maxWidth: face.w === face.h ? '52%' : undefined }}>
+      <img src={src ?? `${import.meta.env.BASE_URL}widgets/${skin}-${face.id}${face.id === 'date' && ios ? '-ios' : ''}.webp`} alt="" loading="lazy" decoding="async" />
     </span>
   );
 };
@@ -88,7 +90,7 @@ const HOW = {
 };
 
 export default function WidgetSheet({ isOpen, onClose }: GuideSheetProps) {
-  const skin = useAppStore((s) => s.user?.theme ?? 'blue'), native = widgetSupported(), ios = isIOSDevice();
+  const skin = useAppStore((s) => s.user?.theme ?? 'blue'), native = widgetSupported(), ios = Capacitor.getPlatform() === 'ios';
   const [desk, setDesk] = useState<Desk>(null), [asked, setAsked] = useState<WidgetName | null>(null);
   const check = useCallback(() => { void widgetDesk().then((d) => { setDesk(d); noteWidgetsPlaced(d?.on); }); }, []);
   useEffect(() => {
@@ -108,11 +110,13 @@ export default function WidgetSheet({ isOpen, onClose }: GuideSheetProps) {
       <div className="gw">
         {!native && <p className="gw-tip">小组件要装手机版才有，安卓和 iPhone 都行。网页版只能看看样子。</p>}
         {steps && <ol className="gw-how">{steps.map((s, i) => <li key={s}><b aria-hidden>{i + 1}</b><span>{s}</span></li>)}</ol>}
-        {FACES.map((f, i) => {
+        {FACES.map((x, i) => {
+          // iPhone 的小组件一定有圆角和底：「日期牌」垫着首页的背景，不是透明的
+          const f = ios && x.id === 'date' ? { ...x, ...IOS_DATE } : x;
           const n = desk?.on[f.id] ?? 0;
           return (
             <section key={f.id} className="gw-one" data-widget={f.id}>
-              <Look face={f} skin={skin} live={native && !ios} />
+              <Look face={f} skin={skin} live={native && !ios} ios={ios} />
               <div className="gw-line">
                 <span><b>{f.name}{n > 0 && <em>已放上</em>}</b><small>{f.what}</small></span>
                 {desk?.pin && <AltButton className="gw-key" data-testid={`pin-${f.id}`} onClick={() => { void pin(f.id); }}>{n > 0 ? '再放一块' : '放到桌面'}</AltButton>}
