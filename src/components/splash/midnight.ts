@@ -19,7 +19,7 @@ export const STAR4 = 'M0-100Q13-13 100 0 13 13 0 100-13 13-100 0-13-13 0-100Z';
 // ── 时间 ──────────────────────────────────────────────────────────────────
 
 /** CSS 的 cubic-bezier。二分法解 x，画一帧用不了几次 */
-const bezier = (x1: number, y1: number, x2: number, y2: number) => (x: number): number => {
+export const bezier = (x1: number, y1: number, x2: number, y2: number) => (x: number): number => {
   if (x <= 0) return 0; if (x >= 1) return 1;
   const f = (a: number, b: number, t: number) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
   let lo = 0, hi = 1;
@@ -28,8 +28,8 @@ const bezier = (x1: number, y1: number, x2: number, y2: number) => (x: number): 
 };
 const SOFT = bezier(0.2, 0.8, 0.3, 1), LID = bezier(0.2, 0.8, 0.2, 1), DIVE = bezier(0.7, 0, 0.9, 0.5), SNAP = bezier(0.6, 0, 0.9, 0.5), IRIS = bezier(0.6, 0, 0.9, 0.6), RUN = bezier(0.3, 0, 0.9, 0.8), FLING = bezier(0.3, 0, 0.8, 0.7), EXIT = bezier(0.7, 0, 0.9, 0.4);
 /** 从第 at 毫秒起走 dur 毫秒，走到几成 */
-const part = (ms: number, at: number, dur: number) => Math.min(1, Math.max(0, (ms - at) / dur));
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+export const part = (ms: number, at: number, dur: number) => Math.min(1, Math.max(0, (ms - at) / dur));
+export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 /** 一串 [几成, 值]，每两个之间各按 by 走一遍（CSS 关键帧就是这么算的） */
 const keys = (k: ReadonlyArray<readonly [number, number]>, t: number, by: (x: number) => number) => { for (let i = 1; i < k.length; i++) if (t <= k[i][0]) return mix(k[i - 1][1], k[i][1], by((t - k[i - 1][0]) / (k[i][0] - k[i - 1][0]))); return k[k.length - 1][1]; };
 const steps = (n: number) => (x: number) => Math.min(1, Math.floor(x * n + 1e-6) / n), FIVE = steps(5);

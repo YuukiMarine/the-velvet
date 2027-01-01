@@ -54,7 +54,7 @@ export const Sheet = ({ children, className, style }: { children: ReactNode; cla
  * 走时跟着这张画布自己身上的一段空动画（.spl-clock）读，所以和旁边的 CSS 动画永远是同一个钟。
  * paint 收到的坐标系：原点在屏幕正中，一格 = 稿子一像素；ms 已经除掉快慢档。
  */
-export const Ink = ({ until, s, paint, fine = 1.5, className, style }: { /** 画到第几毫秒 */ until: number; s: number; /** 最细画到一格几个像素 */ fine?: number; paint: (ctx: CanvasRenderingContext2D, ms: number, w: number, h: number) => void; className?: string; style?: CSSProperties }) => {
+export const Ink = ({ until, s, paint, fine = 1.5, hold = false, className, style }: { /** 画到第几毫秒 */ until: number; s: number; /** 最细画到一格几个像素 */ fine?: number; /** 画完停在最后一格，不撤 */ hold?: boolean; paint: (ctx: CanvasRenderingContext2D, ms: number, w: number, h: number) => void; className?: string; style?: CSSProperties }) => {
   const ref = useRef<HTMLCanvasElement>(null), draw = useRef(paint);
   draw.current = paint;
   useEffect(() => {
@@ -69,13 +69,13 @@ export const Ink = ({ until, s, paint, fine = 1.5, className, style }: { /** 画
       if (now !== last) {
         last = now;
         ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height);
-        if (now < until) { ctx.setTransform(dpr * u, 0, 0, dpr * u, c.width / 2, c.height / 2); draw.current(ctx, now, W / u, H / u); }
+        if (now < until || hold) { ctx.setTransform(dpr * u, 0, 0, dpr * u, c.width / 2, c.height / 2); draw.current(ctx, hold ? Math.min(now, until) : now, W / u, H / u); }
       }
-      if (now < until || clock?.playState === 'paused') raf = requestAnimationFrame(frame); else c.width = c.height = 0; // 画完了，那一屏的内存还回去
+      if (now < until || clock?.playState === 'paused') raf = requestAnimationFrame(frame); else if (!hold) c.width = c.height = 0; // 画完了，那一屏的内存还回去
     };
     frame();
     return () => cancelAnimationFrame(raf);
-  }, [until, s, fine]);
+  }, [until, s, fine, hold]);
   return <canvas ref={ref} aria-hidden className={`spl-full spl-a spl-clock ${className ?? ''}`} style={{ width: '100%', height: '100%', ...T(0, until), ...style }} />;
 };
 
