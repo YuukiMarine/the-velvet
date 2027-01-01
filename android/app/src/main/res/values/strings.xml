@@ -18,6 +18,8 @@
     <string name="widget_calendar_desc">本月日历 · 每天的记录 · 截止日标记，点哪天看哪天（只有数字，不显示标题）</string>
     <string name="widget_moment_name">此刻</string>
     <string name="widget_moment_desc">时间 · 日期 · 天气或月相，和首页右上角那块一个样</string>
+    <string name="widget_date_name">日期牌</string>
+    <string name="widget_date_desc">日期 · 星期 · 时段 · 天气或月相，透明底，直接贴在壁纸上</string>
     <!-- 整块组件是一张位图，无障碍读屏靠这一条 -->
     <string name="widget_face_desc">靛蓝色房间小组件</string>
 </resources>

@@ -579,6 +579,8 @@ export interface Settings {
   weatherApiHost?: string;
   /** 选定城市。位置语义强，**不上云**，只进本地备份 */
   weatherCity?: { id?: string; name: string; lat: number; lon: number };
+  /** 桌面小组件每小时自己取一次天气（第 48 批 b）。默认关：KEY 和城市要交给小组件那边存一份。按设备生效，不上云 */
+  weatherWidget?: boolean;
   backgroundOpacity?: number;
   soundMuted?: boolean;
   soundVolume?: number;     // 音量大小 0–100，默认 80

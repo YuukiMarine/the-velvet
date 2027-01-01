@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 「日期牌」（第 48 批 b）。尺寸口径说明见 widget_daily_info.xml。默认 3×2，和首页那块差不多大；
+     整块等比放大，拉多大就多大。updatePeriodMillis=0：换日期、换时段由 VelvetWidgetClock 与 App 催。 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="40dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:description="@string/widget_date_desc"
+    android:previewImage="@drawable/widget_preview_date"
+    android:initialLayout="@layout/widget_velvet_bare" />

@@ -5,7 +5,7 @@ import UIKit
 // 第 47 批 e：皮肤自己的大字。数字、英文用包里带的那几份字（Fonts 文件夹，和网页端、安卓同一套字形），
 // 先取出字的轮廓再画——SwiftUI 的字描不了边、压不扁，轮廓可以。中文也走这条路时用系统字。
 
-/// 一种写法。face：blue 蓝的斜体大数字；yellow 黄的细衬线、flare 黄的日子、ynum 黄的日期；red 红的剪字、slab 红的粗衬线、
+/// 一种写法。face：blue 蓝的斜体大数字；yellow 黄的细衬线、flare 黄的日子、ynum、yday 黄的日期；red 红的剪字、slab 红的粗衬线、
 /// narrow 水里的 WEEKDAY；heavy 系统的重体（中文、自定义皮肤的数字）。slant 斜多少，wide 横着拉多少，gap 字距（几个字宽）。
 struct Show {
     var face: String
@@ -83,12 +83,12 @@ extension Pen {
     /// 写一行。ring = 外面先描一圈（edge 是描边的总宽，两边各一半）；only = 只要描边那一层（叠着贴的剪字要分几遍印）。
     /// 返回另一头停在哪：靠左写的给右端，靠右写的给左端
     @discardableResult
-    func show(_ t: String, _ x: CGFloat, _ base: CGFloat, _ f: Show, _ side: Side = .left, ring: Ink? = nil, edge: CGFloat = 0) -> CGFloat {
+    func show(_ t: String, _ x: CGFloat, _ base: CGFloat, _ f: Show, _ side: Side = .left, ring: Ink? = nil, edge: CGFloat = 0, join: CGLineJoin = .round) -> CGFloat {
         guard !t.isEmpty else { return x }
         let g = Letters.of(t, f.face, f.gap), k = f.size / 100, w = g.width * k * f.wide
         let x0 = side == .left ? x : side == .mid ? x - w / 2 : x - w
         let p = g.path.applying(CGAffineTransform(a: k * f.wide, b: 0, c: -f.slant * k, d: k, tx: x0, ty: base))
-        if let r = ring { line(p, r, edge) }
+        if let r = ring { line(p, r, edge, join: join) }
         fill(p, f.ink)
         return side == .right ? x0 : x0 + w
     }

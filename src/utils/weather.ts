@@ -8,8 +8,9 @@
  *         公共域名 devapi.qweather.com 已于 2026-01-01、api / geoapi.qweather.com 已于 2026-06-01 停服，
  *         以前「留空回落 devapi」的默认值现在必然 403（Invalid Host）。
  *       - 城市搜索在 API Host 下是 /geo/v2/city/lookup（以前拼成 /v2/…，填了 Host 也搜不到城市）。
- *       - 实时天气优先走新版 /weather/v1/current/{lat}/{lon}；这台 Host 上 v1 不在（404）才退回 v7
- *         （v7 天气预报接口 2027-08-01 停服）。
+ *       - 实时天气优先走新版 /weather/v1/current/{lat}/{lon}；这台 Host 上 v1 不在（404）才退回 v7。
+ *         2027-01-01 又对过一遍官方文档（qwd/dev-site）：v7 实时天气 2027-06-01 停服，过了那天就不再退；
+ *         空气质量、太阳辐照、预警的 v7 已经在 2026 年停了，我们没用过；新接口现在会给观测时间（validTime）。
  *       - KEY 仍放在 `key=` 查询参数：官方同样支持，且是「简单请求」不触发 CORS 预检——
  *         换成 X-QW-Api-Key 请求头后每个请求都要预检，而个人 Host 对预检的处理没法在不登录的前提下验证。
  *       - 错误码 v2：HTTP 状态 + application/problem+json（error.title / detail），按类给出能照着做的提示；
@@ -39,7 +40,7 @@ export interface WeatherNow {
   feelsLike: number;
   /** 相对湿度 %（拿不到为 null） */
   humidity: number | null;
-  /** 数据观测时间（新版和风接口不给，用取数时刻） */
+  /** 数据观测时间（接口没给的用取数时刻） */
   observedAt: Date;
   /** 这条结果来自哪家（UI 上标注来源用） */
   provider: WeatherProvider;
@@ -251,6 +252,12 @@ function kindOfLegacyCode(code: string): QWeatherErrorKind {
   return code.startsWith('5') ? 'server' : 'unknown';
 }
 
+/** 状态码 + problem+json 里的标题、类型 → 分类 */
+function kindOfStatus(status: number, title = '', type = ''): QWeatherErrorKind {
+  const hit = KIND_BY_TITLE.find(([re]) => re.test(`${title} ${type.split('#')[1] ?? ''}`))?.[1];
+  return hit ?? (status === 401 ? 'auth' : status === 402 ? 'billing' : status === 429 ? 'rate' : status >= 500 ? 'server' : status === 403 ? 'forbidden' : 'unknown');
+}
+
 /** 非 2xx 响应 → WeatherError（读 problem+json 的 error.title / type / detail / invalidParams） */
 async function errorFromResponse(resp: Response, host: string): Promise<WeatherError> {
   let title = '', type = '', detail = '', params = '';
@@ -262,14 +269,7 @@ async function errorFromResponse(resp: Response, host: string): Promise<WeatherE
     params = (j.error?.invalidParams ?? []).join('、');
     if (!title && j.code) return new WeatherError(kindOfLegacyCode(String(j.code)), weatherErrorMessage(kindOfLegacyCode(String(j.code)), host), resp.status);
   } catch { /* 空 body / 不是 JSON */ }
-  const probe = `${title} ${type.split('#')[1] ?? ''}`;
-  let kind: QWeatherErrorKind = KIND_BY_TITLE.find(([re]) => re.test(probe))?.[1] ?? 'unknown';
-  if (kind === 'unknown') {
-    if (resp.status === 401) kind = 'auth';
-    else if (resp.status === 429) kind = 'rate';
-    else if (resp.status >= 500) kind = 'server';
-    else if (resp.status === 403) kind = 'forbidden';
-  }
+  const kind = kindOfStatus(resp.status, title, type);
   return new WeatherError(kind, weatherErrorMessage(kind, host, params || detail || title), resp.status);
 }
 
@@ -311,6 +311,14 @@ export function weatherReady(cfg: WeatherConfig): boolean {
 /** 这台 Host 上 v1 实时天气不在（404）→ 本次运行里直接走 v7，不再每次先撞一下 v1 */
 const v7Hosts = new Set<string>();
 
+/** v7 实时天气的停服日：过了就不再退回去撞它 */
+const V7_ENDS = Date.UTC(2027, 5, 1);
+
+/** 三个地址：自己取数和小组件那张单子（widgetSkyPlan）共用。v1 的经纬度最多两位小数；v7 的 location 是 LocationID 或「经度,纬度」 */
+const v1Url = (cfg: WeatherConfig) => `https://${normalizeQWeatherHost(cfg.host)}/weather/v1/current/${cfg.city!.lat.toFixed(2)}/${cfg.city!.lon.toFixed(2)}?lang=zh&key=${qkey(cfg)}`;
+const v7Url = (cfg: WeatherConfig) => `https://${normalizeQWeatherHost(cfg.host)}/v7/weather/now?location=${encodeURIComponent(cfg.city!.id?.trim() || `${cfg.city!.lon.toFixed(2)},${cfg.city!.lat.toFixed(2)}`)}&key=${qkey(cfg)}`;
+const meteoUrl = (cfg: WeatherConfig) => `https://api.open-meteo.com/v1/forecast?latitude=${cfg.city!.lat}&longitude=${cfg.city!.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code&timezone=auto`;
+
 const qkey = (cfg: WeatherConfig) => encodeURIComponent(cfg.apiKey!.trim());
 
 async function getJson(url: string, host: string, signal?: AbortSignal): Promise<Response> {
@@ -321,17 +329,19 @@ async function getJson(url: string, host: string, signal?: AbortSignal): Promise
   }
 }
 
+/** 接口写的观测时间；没写或者认不出来就用现在 */
+const seenAt = (iso?: string): Date => { const d = new Date(iso ?? ''); return isNaN(d.getTime()) ? new Date() : d; };
+
 // @copy
 async function fetchQWeather(cfg: WeatherConfig, signal?: AbortSignal): Promise<WeatherNow> {
   const host = normalizeQWeatherHost(cfg.host);
-  const city = cfg.city!;
   if (!v7Hosts.has(host)) {
-    // 新版 v1：经纬度最多两位小数；不给观测时间、不分昼夜
-    const url = `https://${host}/weather/v1/current/${city.lat.toFixed(2)}/${city.lon.toFixed(2)}?lang=zh&key=${qkey(cfg)}`;
-    const resp = await getJson(url, host, signal);
+    // 新版 v1：不分昼夜
+    const resp = await getJson(v1Url(cfg), host, signal);
     if (resp.ok) {
       const j = await resp.json().catch(() => null) as null | {
         metadata?: { attributions?: string[] };
+        validTime?: string;
         condition?: { text?: string; code?: string };
         temperature?: { value?: number };
         feelsLike?: { value?: number };
@@ -345,17 +355,15 @@ async function fetchQWeather(cfg: WeatherConfig, signal?: AbortSignal): Promise<
         icon: qweatherIcon(String(j.condition.code ?? '')),
         feelsLike: typeof j.feelsLike?.value === 'number' ? Math.round(j.feelsLike.value) : temp,
         humidity: typeof j.humidity === 'number' ? Math.round(j.humidity * 100) : null,
-        observedAt: new Date(),
+        observedAt: seenAt(j.validTime),
         provider: 'qweather',
         attribution: j.metadata?.attributions?.find((u) => /^https:\/\//.test(u)) ?? QWEATHER_SITE,
       };
     }
-    if (resp.status !== 404) throw await errorFromResponse(resp, host);
+    if (resp.status !== 404 || Date.now() >= V7_ENDS) throw await errorFromResponse(resp, host);
     v7Hosts.add(host);
   }
-  // v7（2027-08-01 停服前的退路）：location 是 LocationID 或「经度,纬度」
-  const loc = city.id?.trim() || `${city.lon.toFixed(2)},${city.lat.toFixed(2)}`;
-  const resp = await getJson(`https://${host}/v7/weather/now?location=${encodeURIComponent(loc)}&key=${qkey(cfg)}`, host, signal);
+  const resp = await getJson(v7Url(cfg), host, signal);
   if (!resp.ok) throw await errorFromResponse(resp, host);
   const j = await resp.json().catch(() => null) as { code?: string; now?: Record<string, string> } | null;
   if (j?.code && j.code !== '200') {
@@ -370,7 +378,7 @@ async function fetchQWeather(cfg: WeatherConfig, signal?: AbortSignal): Promise<
     icon: qweatherIcon(String(n.icon ?? '')),
     feelsLike: Math.round(Number(n.feelsLike ?? n.temp)),
     humidity: n.humidity != null ? Number(n.humidity) : null,
-    observedAt: n.obsTime ? new Date(n.obsTime) : new Date(),
+    observedAt: seenAt(n.obsTime),
     provider: 'qweather',
     attribution: QWEATHER_SITE,
   };
@@ -378,11 +386,8 @@ async function fetchQWeather(cfg: WeatherConfig, signal?: AbortSignal): Promise<
 
 // @copy
 async function fetchOpenMeteo(cfg: WeatherConfig, signal?: AbortSignal): Promise<WeatherNow> {
-  const { lat, lon } = cfg.city!;
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
-    + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code&timezone=auto';
   let resp: Response;
-  try { resp = await fetch(url, { signal }); } catch (e) {
+  try { resp = await fetch(meteoUrl(cfg), { signal }); } catch (e) {
     if (e instanceof Error && e.name === 'AbortError') throw e;
     throw new WeatherError('network', '连不上 Open-Meteo：它的服务器在欧美，当前网络可能到不了，换个网络或改用和风天气。');
   }
@@ -531,6 +536,46 @@ export function peekWeatherNow(cfg: WeatherConfig, maxAgeMs: number = CACHE_MS):
   if (!weatherReady(cfg)) return null;
   const hit = cache.get(cacheKey(cfg));
   return hit && Date.now() - hit.at < maxAgeMs ? hit.data : null;
+}
+
+// ── 给桌面小组件的单子（第 48 批 b）───────────────────────────────────────
+
+/** 小组件自己取天气时照着做的单子：去哪取、代码认成什么图标、什么说法。取数在原生那边（安卓 VelvetSky.java、iPhone VelvetSky.swift），表只有这里这一份 */
+export interface WidgetSkyPlan {
+  /** 这套配置的指纹：换了才算新单子 */
+  id: string;
+  /** 第一个回 404（新接口在这台 Host 上不在）才试下一个 */
+  urls: string[];
+  /** 代码 → 图标；白天夜里不一样的写成「白天|夜里」 */
+  icons: Record<string, string>;
+  /** Open-Meteo 不给说法，只给代码：代码 → 中文。和风自己会说，不用带 */
+  words?: Record<string, string>;
+}
+/** 和风现在用的代码，加上 v7 夜里那几个 */
+const QCODES = [100, 101, 102, 103, 104, 150, 151, 152, 153, ...Array.from({ length: 19 }, (_, i) => 300 + i), 350, 351, 399, ...Array.from({ length: 11 }, (_, i) => 400 + i), 456, 457, 499, 500, 501, 502, 503, 504, 507, 508, 509, 510, 511, 512, 513, 514, 515];
+
+export function widgetSkyPlan(cfg: WeatherConfig, now = Date.now()): WidgetSkyPlan | null {
+  if (!weatherReady(cfg)) return null;
+  const meteo = cfg.provider === 'openmeteo', noon = new Date(2027, 0, 1, 12), late = new Date(2027, 0, 1, 23);
+  const pair = (day: WeatherIcon, night: WeatherIcon) => (day === night ? day : `${day}|${night}`);
+  const codes = meteo ? Object.keys(WMO_TEXT).map(Number) : QCODES;
+  return {
+    id: configSig(cfg),
+    urls: meteo ? [meteoUrl(cfg)] : now < V7_ENDS ? [v1Url(cfg), v7Url(cfg)] : [v1Url(cfg)],
+    icons: Object.fromEntries(codes.map((c) => [String(c), meteo ? pair(wmoIcon(c, true), wmoIcon(c, false)) : pair(qweatherIcon(String(c), noon), qweatherIcon(String(c), late))])),
+    ...(meteo ? { words: { ...WMO_TEXT } } : {}),
+  };
+}
+
+/** 小组件那边没取到，报回来的状态码和标题 → 和 App 自己取数同一套说法 @copy */
+export function widgetSkyError(cfg: WeatherConfig, fail: { status: number; title?: string; type?: string }): WeatherError {
+  if (cfg.provider === 'openmeteo') {
+    return fail.status
+      ? new WeatherError('server', 'Open-Meteo 暂时出错，过一会儿会再试。', fail.status)
+      : new WeatherError('network', '连不上 Open-Meteo：它的服务器在欧美，当前网络可能到不了，换个网络或改用和风天气。');
+  }
+  const kind = fail.status ? kindOfStatus(fail.status, fail.title, fail.type) : 'network';
+  return new WeatherError(kind, weatherErrorMessage(kind, normalizeQWeatherHost(cfg.host)), fail.status);
 }
 
 /** settings 里的四个天气字段 → WeatherConfig（首页天气角标与记录附天气共用一个口径） */

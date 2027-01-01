@@ -24,7 +24,9 @@ export const SETTINGS_DEVICE_KEYS = ['syncExcludedTables', 'syncConfidantsToClou
   'bgmEnabled', 'bgmVolume', 'bgmBattleTrackId', 'bgmBossTrackId', 'bgmTowerTrackId', 'bgmHomeTrackIds', 'bgmNoticeSeen',
   // 第 31 批：只对这台设备有意义的几个开关——自动加到系统日历（原生才有）、AI 写完的本机通知、
   // 原生工具调用试验（看这台设备配的服务商）、响应系统静音（iOS / 安卓默认值不同）
-  'todoAutoCalendar', 'aiJobDoneNotify', 'navigatorNativeTools', 'soundRespectSilent'] as const;
+  'todoAutoCalendar', 'aiJobDoneNotify', 'navigatorNativeTools', 'soundRespectSilent',
+  // 第 48 批 b：小组件自己取天气——KEY 和城市本来就只在这台设备上
+  'weatherWidget'] as const;
 
 /**
  * settings 里的「簿记」字段（第 38 批 i）：打开一次 App、每天的封顶计数、同步自己记的指纹……它们会自己变，

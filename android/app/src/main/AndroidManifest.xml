@@ -108,6 +108,24 @@
                 android:resource="@xml/widget_moment_info" />
         </receiver>
 
+        <receiver
+            android:name=".VelvetWidgetDate"
+            android:label="@string/widget_date_name"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_date_info" />
+        </receiver>
+
+        <!-- 小组件自己取天气（第 48 批 b）：默认关，设置 → 桌面小组件里开。不导出，只有系统能绑定它 -->
+        <service
+            android:name=".VelvetSkyJob"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+
         <!-- 在桌面「清单」上点了勾选框 / 撤回（第 38 批 jj）。不导出：只有组件上自己的 PendingIntent 叫得到它 -->
         <receiver
             android:name=".VelvetTickReceiver"

@@ -54,7 +54,7 @@ final class Pen {
     func fill(_ p: Path, _ i: Ink) { c.fill(p, with: .color(i.color)) }
 
     func line(_ p: Path, _ i: Ink, _ w: CGFloat, join: CGLineJoin = .round) {
-        c.stroke(p, with: .color(i.color), style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: join))
+        c.stroke(p, with: .color(i.color), style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: join, miterLimit: 4))
     }
 
     /// 绕一点转

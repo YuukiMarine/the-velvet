@@ -43,7 +43,10 @@ final class VelvetPen {
 
     private static Typeface heavy, bold, serif;
 
-    VelvetPen(Context ctx, VelvetSkin s, Bitmap bmp, float k, float radius) {
+    VelvetPen(Context ctx, VelvetSkin s, Bitmap bmp, float k, float radius) { this(ctx, s, bmp, k, radius, false); }
+
+    /** bare = 不铺底、不裁圆角：「日期牌」直接贴在壁纸上 */
+    VelvetPen(Context ctx, VelvetSkin s, Bitmap bmp, float k, float radius, boolean bare) {
         this.ctx = ctx;
         this.s = s;
         this.k = k;
@@ -51,11 +54,12 @@ final class VelvetPen {
         this.H = bmp.getHeight() / k;
         c = new Canvas(bmp);
         c.scale(k, k);
+        fonts(ctx);
+        if (bare) return;
         Path clip = new Path();
         clip.addRoundRect(new RectF(0, 0, W, H), radius, radius, Path.Direction.CW);
         c.clipPath(clip);
         c.drawColor(s.bg);
-        fonts(ctx);
     }
 
     // ── 字体 ────────────────────────────────────────────────────────────
@@ -112,7 +116,7 @@ final class VelvetPen {
 
     /**
      * 皮肤自己的大字（只有数字、英文和几个符号，第 47 批 e）：和网页端同一套字形，各十来 KB。
-     * blue 蓝的斜体大数字；yellow 黄的细衬线、flare 黄的日子、ynum 黄的日期；red 红的剪字、slab 红的粗衬线、narrow 水里的 WEEKDAY。
+     * blue 蓝的斜体大数字；yellow 黄的细衬线、flare 黄的日子、ynum、yday 黄的日期；red 红的剪字、slab 红的粗衬线、narrow 水里的 WEEKDAY。
      * slant = 斜多少（蓝的本来就是斜体），wide = 横着拉多少。
      */
     Paint show(String face, float size, int color, float slant, float wide) {

@@ -59,6 +59,29 @@ public class VelvetWidgetPlugin: CAPPlugin {
         }
     }
 
+    /// 桌面上摆着哪几块（第 48 批 b：设置里「桌面小组件」那一页）。iPhone 不让 App 自己放，pin 永远是 false
+    @objc func desk(_ call: CAPPluginCall) {
+        let names = ["VelvetDaily": "daily", "VelvetTarot": "tarot", "VelvetJourney": "journey", "VelvetAgenda": "agenda", "VelvetCalendar": "calendar", "VelvetMoment": "moment", "VelvetDate": "date"]
+        WidgetCenter.shared.getCurrentConfigurations { found in
+            var on: [String: Int] = [:]
+            for w in (try? found.get()) ?? [] { if let n = names[w.kind] { on[n, default: 0] += 1 } }
+            call.resolve(["on": on, "pin": false])
+        }
+    }
+
+    @objc func pin(_ call: CAPPluginCall) { call.resolve(["asked": false]) }
+
+    /// 小组件自己取天气的单子（见 VelvetSky）；plan 为空 = 不取了
+    @objc func sky(_ call: CAPPluginCall) {
+        if VelvetSky.setPlan(call.getString("plan"), again: call.getBool("again") ?? false) { WidgetCenter.shared.reloadAllTimelines() }
+        call.resolve()
+    }
+
+    /// 自己取到的那一份，和上一次没取到是为什么
+    @objc func skyState(_ call: CAPPluginCall) {
+        call.resolve(["on": VelvetSky.on, "own": VelvetSky.own ?? NSNull(), "fail": VelvetSky.fail ?? NSNull()])
+    }
+
     /// 从快照里取出 tarot.id 和 tarotSet，把那一套里的这张牌拷进共享容器。
     /// 牌和套都没变就不重拷（每次 loadData 都写一次文件没必要）。
     private func copyTarotArt(from json: String) {

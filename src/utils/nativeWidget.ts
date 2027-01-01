@@ -19,7 +19,15 @@ export interface WidgetPlugin {
   ticks(): Promise<{ ticks?: unknown }>;
   settleTicks(o: { ids: string[] }): Promise<void>;
   placed(): Promise<{ agenda?: unknown }>;
+  desk(): Promise<{ on?: unknown; pin?: unknown }>;
+  pin(o: { which: WidgetName }): Promise<{ asked?: unknown }>;
+  look(o: { which: WidgetName; w: number; h: number }): Promise<{ src?: unknown }>;
+  sky(o: { plan?: string; again?: boolean }): Promise<void>;
+  skyState(): Promise<{ on?: unknown; own?: unknown; fail?: unknown }>;
 }
+
+/** 七块小组件在这一层的名字 */
+export type WidgetName = 'daily' | 'tarot' | 'journey' | 'agenda' | 'calendar' | 'moment' | 'date';
 
 /** 插件句柄只能注册一次（重复 registerPlugin 会报警告） */
 const real = registerPlugin<WidgetPlugin>('VelvetWidget');
@@ -56,4 +64,44 @@ export async function settleWidgetTicks(ids: string[]): Promise<void> {
 export async function agendaPlaced(): Promise<boolean> {
   if (!widgetSupported()) return false;
   try { return (await plugin().placed()).agenda === true; } catch { return false; }
+}
+
+/**
+ * 桌面上摆着哪几块（名字 → 几块），能不能在 App 里直接放（安卓 8 起、桌面也支持才行；iPhone 一律不行）。
+ * null = 问不到：网页版，或者装的还是没有这一样的旧包。
+ */
+export async function widgetDesk(): Promise<{ on: Partial<Record<WidgetName, number>>; pin: boolean } | null> {
+  if (!widgetSupported()) return null;
+  try {
+    const { on, pin } = await plugin().desk();
+    return on && typeof on === 'object' ? { on: on as Partial<Record<WidgetName, number>>, pin: pin === true } : null;
+  } catch { return null; }
+}
+
+/** 叫系统把这一块放到桌面。true = 系统弹了确认；放没放成要再问 widgetDesk */
+export async function pinWidget(which: WidgetName): Promise<boolean> {
+  try { return (await plugin().pin({ which })).asked === true; } catch { return false; }
+}
+
+/** 照现在的数据和主题画一张（只有安卓画得了）：data URL，画不了是 null */
+export async function widgetLook(which: WidgetName, w: number, h: number): Promise<string | null> {
+  if (!widgetSupported()) return null;
+  try { const { src } = await plugin().look({ which, w, h }); return typeof src === 'string' && src.startsWith('data:image/') ? src : null; } catch { return null; }
+}
+
+/** 自己取天气的单子；null = 不取了。again = 出错停手以后「再试一次」。送不过去会抛（旧包没有这一样） */
+export async function pushSkyPlan(plan: string | null, again = false): Promise<void> {
+  await plugin().sky({ ...(plan ? { plan } : {}), again });
+}
+
+export interface WidgetSkyState { own: { text: string; temp: number; at: number } | null; fail: { at: number; status: number; title: string; type: string; stop: boolean } | null }
+export async function widgetSkyState(): Promise<WidgetSkyState | null> {
+  if (!widgetSupported()) return null;
+  try {
+    const r = await plugin().skyState(), own = r.own as Partial<WidgetSkyState['own'] & object> | null, fail = r.fail as Partial<WidgetSkyState['fail'] & object> | null;
+    return {
+      own: own && typeof own.at === 'number' && typeof own.temp === 'number' ? { text: String(own.text ?? ''), temp: own.temp, at: own.at } : null,
+      fail: fail && typeof fail.at === 'number' ? { at: fail.at, status: Number(fail.status) || 0, title: String(fail.title ?? ''), type: String(fail.type ?? ''), stop: fail.stop === true } : null,
+    };
+  } catch { return null; }
 }

@@ -20,7 +20,7 @@ import java.util.Calendar;
  */
 final class VelvetFaces {
 
-    static final int DAILY = 0, JOURNEY = 1, AGENDA = 2, TAROT = 3, CALENDAR = 4, MOMENT = 5;
+    static final int DAILY = 0, JOURNEY = 1, AGENDA = 2, TAROT = 3, CALENDAR = 4, MOMENT = 5, DATE = 6;
 
     /** 位图长边上限（见 VelvetPen 的类注释） */
     private static final int MAX_EDGE = 1080;
@@ -34,7 +34,7 @@ final class VelvetFaces {
 
     /** 读屏念的那一句：和画面一样，只有数字（清单也不念标题） */
     static String spoken(Context ctx, VelvetSnapshot d, int which) {
-        if (which == MOMENT) return VelvetSkyFace.spoken(d);
+        if (which == MOMENT || which == DATE) return VelvetSkyFace.spoken(d);
         if (!d.present) return ctx.getString(R.string.widget_face_desc);
         int[] ymd = d.ymd();
         StringBuilder t = new StringBuilder().append(ymd[1]).append(" 月 ").append(ymd[2]).append(" 日，").append(weekday(ymd));
@@ -60,6 +60,8 @@ final class VelvetFaces {
         final float W, H;
         /** 一格 = 几 dp：手指要点的地方按 dp 定大小 */
         final float dp;
+        /** 「此刻」：把几点也写进图里（设置里的样子、出图测试）。桌面上的留空，由 TextClock 自己走 */
+        String clock;
 
         Box(int which, float wDp, float hDp, float density, float cornerDp) {
             float px = scale(wDp, hDp, density);
@@ -80,15 +82,16 @@ final class VelvetFaces {
 
     static Bitmap render(Context ctx, VelvetSnapshot d, int which, Box b) {
         Bitmap bmp = Bitmap.createBitmap(b.wPx, b.hPx, Bitmap.Config.ARGB_8888);
-        VelvetPen p = new VelvetPen(ctx, VelvetSkin.of(d), bmp, b.k, b.radius);
-        // 「此刻」不靠快照也画得出来：几号、月相都按手机的钟算
-        if (!d.present && which != MOMENT) { notSynced(p); return bmp; }
+        VelvetPen p = new VelvetPen(ctx, VelvetSkin.of(d), bmp, b.k, b.radius, which == DATE);
+        // 「此刻」「日期牌」不靠快照也画得出来：几号、月相都按手机的钟算
+        if (!d.present && which != MOMENT && which != DATE) { notSynced(p); return bmp; }
         switch (which) {
             case DAILY: if (b.strip) dailyStrip(p, d); else daily(p, d); break;
             case JOURNEY: if (b.strip) journeyStrip(p, d); else journey(p, d); break;
             case AGENDA: VelvetListFace.draw(p, d, b); break;
             case TAROT: tarot(p, d); break;
             case MOMENT: VelvetSkyFace.draw(p, d, b); break;
+            case DATE: VelvetDateFace.draw(p, d); break;
             default: VelvetMonthFace.draw(p, d);
         }
         return bmp;

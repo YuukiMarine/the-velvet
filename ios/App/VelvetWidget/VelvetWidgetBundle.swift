@@ -40,11 +40,9 @@ struct VelvetProvider: TimelineProvider {
     }
 }
 
-/// 「此刻」的时间线（第 47 批 e）：每分钟一帧，一次排两个钟头，用完了再来一条。
+/// 「此刻」的时间线（第 47 批 e）：每分钟一帧，一次排两个钟头，用完了再来一条；自己取天气的一次排一个钟头，每条开头取一回。
 /// 一条线里日子最多换一次：快照按日子各读一遍就够，不用每帧都去拆那份 JSON。
 struct VelvetMomentProvider: TimelineProvider {
-    private static let frames = 120
-
     private func entry(_ at: Date, _ kept: inout [String: VelvetSnapshot]) -> VelvetEntry {
         let key = VelvetSnapshot.localDateKey(at)
         var s = kept[key] ?? VelvetSnapshot.read(for: at)
@@ -61,12 +59,45 @@ struct VelvetMomentProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<VelvetEntry>) -> Void) {
-        let now = Date(), minute = (now.timeIntervalSince1970 / 60).rounded(.down) * 60
-        var kept: [String: VelvetSnapshot] = [:], entries: [VelvetEntry] = []
-        for i in 0..<VelvetMomentProvider.frames {
-            entries.append(entry(i == 0 ? now : Date(timeIntervalSince1970: minute + Double(i) * 60), &kept))
+        VelvetSky.refresh(since: VelvetSnapshot.read(for: Date()).skyAt) {
+            let now = Date(), minute = (now.timeIntervalSince1970 / 60).rounded(.down) * 60
+            var kept: [String: VelvetSnapshot] = [:], entries: [VelvetEntry] = []
+            for i in 0..<(VelvetSky.on ? 60 : 120) {
+                entries.append(self.entry(i == 0 ? now : Date(timeIntervalSince1970: minute + Double(i) * 60), &kept))
+            }
+            completion(Timeline(entries: entries, policy: .atEnd))
         }
-        completion(Timeline(entries: entries, policy: .atEnd))
+    }
+}
+
+/// 「日期牌」的时间线（第 48 批 b）：没有钟，只在要换样子的时刻换一帧——换时段、影时间开关、过零点、天气放旧了。
+/// 排到明天夜里；自己取天气的一个钟头后再来一条。
+struct VelvetDateProvider: TimelineProvider {
+    private func entry(_ at: Date) -> VelvetEntry {
+        var s = VelvetSnapshot.read(for: at)
+        s.now = at
+        return VelvetEntry(date: at, snap: s, art: nil)
+    }
+
+    func placeholder(in context: Context) -> VelvetEntry { VelvetEntry(date: Date(), snap: VelvetSnapshot(), art: nil) }
+
+    func getSnapshot(in context: Context, completion: @escaping (VelvetEntry) -> Void) { completion(entry(Date())) }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<VelvetEntry>) -> Void) {
+        VelvetSky.refresh(since: VelvetSnapshot.read(for: Date()).skyAt) {
+            let now = Date(), first = self.entry(now), cal = Calendar.current, d = first.snap
+            var turns: [Date] = []
+            for day in 0...1 {
+                let zero = cal.startOfDay(for: now.addingTimeInterval(Double(day) * 86400))
+                for h in Set([0, 5, 9, 12, 14, 17, 19, 22] + (d.shadowDays.isEmpty ? [] : [d.shadowFrom % 24, d.shadowTo % 24])) {
+                    if let t = cal.date(bySettingHour: h, minute: 0, second: 0, of: zero) { turns.append(t) }
+                }
+            }
+            if let at = d.skyAt { turns += [at.addingTimeInterval(d.skyStale + 1), at.addingTimeInterval(6 * 3600 + 1)] }
+            let later = Array(Set(turns)).filter { $0 > now }.sorted()
+            let next = VelvetSky.on ? now.addingTimeInterval(3600) : later.last ?? now.addingTimeInterval(86400)
+            completion(Timeline(entries: [first] + later.map { self.entry($0) }, policy: .after(next)))
+        }
     }
 }
 
@@ -190,7 +221,7 @@ struct VelvetFamilyView: View {
     }
 }
 
-// ── 六个组件 ─────────────────────────────────────────────────────────
+// ── 七个组件 ─────────────────────────────────────────────────────────
 
 struct VelvetDailyWidget: Widget {
     var body: some WidgetConfiguration {
@@ -280,6 +311,19 @@ struct VelvetMomentWidget: Widget {
     }
 }
 
+/// 安卓那块是透明底；iPhone 的组件一定有圆角框，就把框当成屏幕的右上角来画（VelvetDateFace）
+struct VelvetDateWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "VelvetDate", provider: VelvetDateProvider()) { entry in
+            VelvetFamilyView(entry: entry, home: Face.date, square: Face.dateSquare, spoken: Face.spokenDate)
+        }
+        .configurationDisplayName("日期牌")
+        .description("日期、星期、时段、天气或月相，和首页右上角那块一格不差。")
+        .supportedFamilies([.systemSmall, .systemMedium])
+        .contentMarginsDisabled()
+    }
+}
+
 @main
 struct VelvetWidgetBundle: WidgetBundle {
     var body: some Widget {
@@ -289,5 +333,6 @@ struct VelvetWidgetBundle: WidgetBundle {
         VelvetTarotWidget()
         VelvetCalendarWidget()
         VelvetMomentWidget()
+        VelvetDateWidget()
     }
 }

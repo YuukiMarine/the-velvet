@@ -9,10 +9,11 @@ import SwiftUI
 //
 // 【时间】iOS 的组件没有会自己走的钟：时间线每分钟一帧（VelvetMomentProvider），时间直接画进画布。
 // 【时段、月相】按手机的钟自己算，和 App 同一套规则（utils/dayTime.ts、utils/moonPhase.ts）。
-// 【天气】App 取到时带过来的。首页那块点成「月相」的、没配天气的、隔了六小时以上的，都画月亮；隔了一小时以上的写明是几点的。
+// 【天气】App 取到时带过来的，或者组件自己取的（VelvetSky，两份挑新的那份）。首页那块点成「月相」又没开自己取的、没配天气的、
+// 隔了六小时以上的，都画月亮；放旧了的写明是几点的（平时一小时，自己取的两小时）。
 
 /// 画的时候要知道的几样
-private struct Moment {
+struct Moment {
     let month: Int, day: Int, dow: Int
     let clock: String, slot: String
     /// 影时间
@@ -44,7 +45,7 @@ private struct Moment {
             icon = w
             say = (d.skyText.isEmpty ? "" : d.skyText + " ") + "\(d.skyTemp)°"
             let t = Moon.calendar.dateComponents([.hour, .minute], from: at)
-            old = age > 3600 ? String(format: "%d:%02d 的天气", t.hour ?? 0, t.minute ?? 0) : ""
+            old = age > d.skyStale ? String(format: "%d:%02d 的天气", t.hour ?? 0, t.minute ?? 0) : ""
         } else {
             icon = nil
             old = ""
@@ -66,11 +67,14 @@ private struct Moment {
         return (h >= s && days.contains(dow)) || (h < e && days.contains((dow + 6) % 7))
     }
 
+    /// 「日期牌」读屏念的那一句：没有钟，不念几点
+    var spokenDay: String { "\(month) 月 \(day) 日，星期\(MonthLayout.week[dow])，\(slot)，\(icon != nil ? say : Moment.moons[Int((phase * 8).rounded()) % 8])" }
+
     /// 读屏念的那一句
     var spoken: String { "\(month) 月 \(day) 日，星期\(MonthLayout.week[dow])，\(clock)，\(slot)，\(icon != nil ? say : Moment.moons[Int((phase * 8).rounded()) % 8])" }
 }
 
-private let dayNames = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"]
+let dayNames = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"]
 
 extension Face {
     static func moment(_ ctx: inout GraphicsContext, _ d: VelvetSnapshot, art: UIImage?, _ w: CGFloat, _ h: CGFloat) { sky(ctx, d, w, h, false) }
@@ -101,7 +105,7 @@ extension Face {
 
     // ── 圆盘里的东西 ────────────────────────────────────────────────
 
-    private static func orbMoon(_ p: Pen, _ phase: Double, _ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat, _ lit: Ink, _ shade: Ink) {
+    static func orbMoon(_ p: Pen, _ phase: Double, _ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat, _ lit: Ink, _ shade: Ink) {
         p.fill(Pen.circle(cx, cy, r), shade)
         let rx = max(0.01, abs(CGFloat(cos(2 * Double.pi * phase))) * r), waxing = phase < 0.5, gibbous = phase > 0.25 && phase < 0.75
         // 外缘半圆 + 明暗界线那条椭圆弧：都拿折线描，四十段看不出棱
@@ -135,7 +139,7 @@ extension Face {
     }
 
     /// 天气图形：和 App 里同一套（components/sky/WeatherGlyph.tsx）
-    private static func glyph(_ p: Pen, _ icon: String, _ cx: CGFloat, _ cy: CGFloat, _ size: CGFloat, _ ink: Ink, _ hot: Ink) {
+    static func glyph(_ p: Pen, _ icon: String, _ cx: CGFloat, _ cy: CGFloat, _ size: CGFloat, _ ink: Ink, _ hot: Ink) {
         let u = size / 32, x0 = cx - size / 2, y0 = cy - size / 2
         func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x0 + x * u, y: y0 + y * u) }
         func dash(_ a: CGFloat, _ b: CGFloat, _ c: CGFloat, _ d: CGFloat, _ i: Ink, _ w: CGFloat) { p.dash(x0 + a * u, y0 + b * u, x0 + c * u, y0 + d * u, i, w * u) }
@@ -226,7 +230,7 @@ extension Face {
     }
 
     /// 字、字泡在水里的亮面、四张浪、时段、描边、星期那块、月亮暗面
-    private static func seaInk(_ s: Skin, _ pink: Bool, _ shadow: Bool) -> [Ink] {
+    static func seaInk(_ s: Skin, _ pink: Bool, _ shadow: Bool) -> [Ink] {
         let v: [UInt32]
         if shadow { v = [0x043a10, 0xb6ff5c, 0x6dff39, 0x27d41c, 0x0b7d16, 0x14a51f, 0xb6ff7a, 0x033a0a, 0x0a0f33, 0x12163f] } else if pink {
             v = s.dark ? [0x38082a, 0xff8cc4, 0xc63a83, 0xa02468, 0x7a1550, 0xb33a7c, 0xffd9ea, 0x2c0718, 0x2a0418, 0x2a0818]
@@ -354,7 +358,7 @@ extension Face {
     }
 
     /// 圆窗里的天：白天有云，夜里有星
-    private static func window(_ p: Pen, _ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat) {
+    static func window(_ p: Pen, _ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat) {
         let s = p.s, q = Pen.circle(cx, cy, r)
         p.save()
         p.c.clip(to: q)
@@ -477,7 +481,7 @@ extension Face {
     /// 月亮上的坑：x、y、半径，按半径 21 的月亮量的
     private static let pits: [(CGFloat, CGFloat, CGFloat)] = [(-9, -8, 5.2), (8.5, -11, 3), (11, 5.5, 5.6), (-4, 10.5, 3.6), (-14.5, 5, 2.2)]
 
-    private static func plainOrb(_ p: Pen, _ n: Moment, _ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat) {
+    static func plainOrb(_ p: Pen, _ n: Moment, _ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat) {
         let s = p.s
         let tint = s.mono ? Ink.white.alpha(0.14) : s.bg.mix(s.accent, s.dark ? 0.24 : 0.13), gold = s.mono ? Ink.white : Ink(s.dark ? 0xffe9a8 : 0xf8d778)
         p.fill(Pen.circle(cx, cy, r), tint)

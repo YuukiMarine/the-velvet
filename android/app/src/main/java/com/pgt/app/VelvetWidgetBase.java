@@ -42,6 +42,7 @@ abstract class VelvetWidgetBase extends AppWidgetProvider {
     static final Class<?>[] PROVIDERS = new Class<?>[] {
         VelvetWidgetDaily.class, VelvetWidgetTarot.class, VelvetWidgetJourney.class,
         VelvetWidgetAgenda.class, VelvetWidgetCalendar.class, VelvetWidgetMoment.class,
+        VelvetWidgetDate.class,
     };
 
     /** 这是哪一块（VelvetFaces.DAILY …） */
@@ -65,6 +66,7 @@ abstract class VelvetWidgetBase extends AppWidgetProvider {
     public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
         for (int id : ids) render(ctx, mgr, id);
         VelvetWidgetClock.arm(ctx);
+        VelvetSky.arm(ctx);
     }
 
     @Override
@@ -78,6 +80,7 @@ abstract class VelvetWidgetBase extends AppWidgetProvider {
         // onDisabled 是「**这一种**规格的最后一块被移除」，别的规格可能还摆在桌面上：
         // 直接 disarm 会让剩下的组件过了零点不翻页。交给 arm 自己判断——桌面上一块都不剩它才撤闹钟。
         VelvetWidgetClock.arm(ctx);
+        VelvetSky.arm(ctx);
     }
 
     void render(Context ctx, AppWidgetManager mgr, int id) {

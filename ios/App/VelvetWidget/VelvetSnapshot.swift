@@ -162,6 +162,8 @@ struct VelvetSnapshot {
 
     /// 天气（第 47 批 e）：App 上一次取到的。首页那块点成「月相」的、没配天气的是 nil；skyAt = 什么时候取的
     var skyIcon: String?, skyText = "", skyTemp = 0, skyAt: Date?
+    /// 放多久算旧：要写明是几点的
+    var skyStale: TimeInterval = 3600
     /// 影时间：周几（0 = 周日）、几点到几点。空 = 没开
     var shadowDays: [Int] = [], shadowFrom = 20, shadowTo = 7
     /// 「此刻」要画哪一刻（时间线每分钟一帧，不来自快照本身）
@@ -300,11 +302,16 @@ struct VelvetSnapshot {
         chosen.maxLevel = max(1, o["maxLevel"] as? Int ?? 5)
         if let lv = o["levels"] as? [Int] { chosen.levels = lv }
         chosen.dark = o["dark"] as? Bool ?? false
-        if let sky = o["sky"] as? [String: Any], let icon = sky["icon"] as? String, let at = (sky["at"] as? NSNumber)?.doubleValue {
+        // 天气有两份：App 取的，和组件自己取的（第 48 批 b）。挑新的那份
+        if VelvetSky.on { chosen.skyStale = 7200 }
+        for sky in [o["sky"] as? [String: Any], VelvetSky.own].compactMap({ $0 }) {
+            guard let icon = sky["icon"] as? String, let at = (sky["at"] as? NSNumber)?.doubleValue else { continue }
+            let when = Date(timeIntervalSince1970: at / 1000)
+            if let kept = chosen.skyAt, kept >= when { continue }
             chosen.skyIcon = icon
             chosen.skyText = sky["text"] as? String ?? ""
             chosen.skyTemp = (sky["temp"] as? NSNumber)?.intValue ?? 0
-            chosen.skyAt = Date(timeIntervalSince1970: at / 1000)
+            chosen.skyAt = when
         }
         if let sh = o["shadow"] as? [String: Any] {
             chosen.shadowDays = ints(sh["days"])

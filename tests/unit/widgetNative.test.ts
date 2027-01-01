@@ -62,11 +62,56 @@ it('每一种小组件都登记了：清单里有的，催重画的名单里也�
 });
 
 it('展示字：代码里点到的每一份，两端包里都有', () => {
-  const used = new Set([...text(J + 'VelvetSkyFace.java').matchAll(/"(blue|yellow|flare|ynum|red|slab|narrow)"/g), ...text(J + 'VelvetMonthFace.java').matchAll(/show\("(\w+)"/g)].map((m) => m[1]));
+  const used = new Set([...text(J + 'VelvetSkyFace.java').matchAll(/"(blue|yellow|flare|ynum|red|slab|narrow)"/g), ...text(J + 'VelvetMonthFace.java').matchAll(/show\("(\w+)"/g), ...text(J + 'VelvetDateFace.java').matchAll(/"(blue|yellow|yday|red|slab|narrow)"/g)].map((m) => m[1]));
   expect(used.size).toBeGreaterThan(5);
   const a = readdirSync(A + 'assets/widget'), i = readdirSync(S + 'Fonts');
   for (const f of used) { expect(a).toContain(`velvet-${f}.ttf`); expect(i).toContain(`velvet-${f}.ttf`); }
   expect(text('ios/App/App.xcodeproj/project.pbxproj')).toContain('/* Fonts in Resources */,');
+});
+
+describe('日期牌：首页那块、安卓、iPhone 是同一份稿子（第 48 批 b）', () => {
+  const java = text(J + 'VelvetDateFace.java'), swift = text(S + 'VelvetDateFace.swift'), web = text('src/components/home/DateCard.tsx');
+  /** 一段里的数，按顺序 */
+  const nums = (t: string) => [...t.matchAll(/-?\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
+  it('四张浪的水位、起伏', () => {
+    const w = [...web.matchAll(/const (BACK|FOOT|MID|LOW): Wave = .*?top: (.*?), foot: (.*?) };/g)].map((m) => nums(m[2] + ' ' + m[3]));
+    const j = [...java.slice(java.indexOf('WAVES = {')).split('};')[0].matchAll(/\{ \{(.*?)\}, \{(.*?)\} \}/g)].map((m) => nums((m[1] + ' ' + m[2]).replace(/f\b/g, '')));
+    const i = [...swift.matchAll(/\(top: (.*?), foot: (.*?)\),?\n/g)].map((m) => nums(m[1] + ' ' + m[2]));
+    expect(w).toHaveLength(4);
+    expect(j).toEqual(w);
+    expect(i).toEqual(w);
+  });
+  it('剪字：挑哪套字、多高、能不能小写，掷的是同一串随机数', () => {
+    const faces = [...text('src/components/p5r/Ransom.tsx').matchAll(/\['"Velvet (Red Slab|Red Narrow|Red Fat|Yellow Display)"', ([\d.]+), (true|false)\]/g)].map((m) => [{ 'Red Slab': 'slab', 'Red Narrow': 'narrow', 'Red Fat': 'red', 'Yellow Display': 'yellow' }[m[1]], Number(m[2]), m[3]]);
+    expect(faces).toHaveLength(5);
+    expect(java).toContain(`FACES = { ${faces.map((f) => `"${f[0]}"`).join(', ')} }`);
+    expect(nums(java.match(/TALL = \{(.*?)\}/)![1].replace(/f/g, ''))).toEqual(faces.map((f) => f[1]));
+    expect(java).toContain(`LOW = { ${faces.map((f) => f[2]).join(', ')} }`);
+    expect([...swift.matchAll(/\("(\w+)", ([\d.]+), (true|false)\)/g)].map((m) => [m[1], Number(m[2]), m[3]])).toEqual(faces);
+    for (const n of ['2166136261', '16777619', '2246822507', '3266489909']) for (const t of [java, swift]) expect(t).toContain(n);
+  });
+  it('安卓那块不铺底、不让桌面裁圆角', () => {
+    expect(text(A + 'res/layout/widget_velvet_bare.xml')).toMatch(/android:id="@android:id\/background"[\s\S]*android:clipToOutline="true"/);
+    expect(text(J + 'VelvetFaces.java')).toContain('b.radius, which == DATE)');
+  });
+});
+
+it('七块的名字：网页、安卓、iPhone 叫的是同一套，iPhone 上也都登记了', () => {
+  const names = text('src/utils/nativeWidget.ts').match(/export type WidgetName = (.*?);/)![1].match(/\w+/g)!.sort();
+  expect(names).toHaveLength(7);
+  expect([...text(J + 'VelvetWidgetPlugin.java').matchAll(/\{ "(\w+)", VelvetWidget\w+\.class/g)].map((m) => m[1]).sort()).toEqual(names);
+  const ios = [...text('ios/App/App/VelvetWidgetPlugin.swift').matchAll(/"(Velvet\w+)": "(\w+)"/g)], bundle = text(S + 'VelvetWidgetBundle.swift');
+  expect(ios.map((m) => m[2]).sort()).toEqual(names);
+  for (const [, kind] of ios) { expect(bundle).toContain(`StaticConfiguration(kind: "${kind}"`); expect(bundle).toContain(`        ${kind}Widget()\n`); }
+});
+
+it('iPhone 工程里：小组件文件夹的每份代码都编得进去，插件的每个方法都登记了', () => {
+  const proj = text('ios/App/App.xcodeproj/project.pbxproj');
+  for (const f of readdirSync(S).filter((n) => n.endsWith('.swift'))) expect(proj).toContain(`/* ${f} in Sources */,`);
+  // 两边都要用的：App 送单子、组件照着取
+  expect(proj.split('/* VelvetSky.swift in Sources */,')).toHaveLength(3);
+  const swift = [...text('ios/App/App/VelvetWidgetPlugin.swift').matchAll(/@objc func (\w+)\(/g)].map((m) => m[1]).sort();
+  expect([...text('ios/App/App/VelvetWidgetPlugin.m').matchAll(/CAP_PLUGIN_METHOD\((\w+),/g)].map((m) => m[1]).sort()).toEqual(swift);
 });
 
 describe('带给「此刻」的天气', () => {

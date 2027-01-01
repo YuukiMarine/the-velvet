@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 「日期牌」的壳（第 48 批 b）：没有底，空的地方透出壁纸。
+     安卓 12 起桌面会把组件裁成圆角；外面这层挂着系统认的 background 这个 id、自己声明了裁切，桌面就不再动它
+     （没有背景图，所以实际上什么也不裁）。点击和图照旧挂在里面那层。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToOutline="true"
+    tools:targetApi="31">
+
+    <FrameLayout
+        android:id="@+id/velvet_root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <ImageView
+            android:id="@+id/velvet_face"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:contentDescription="@string/widget_face_desc" />
+    </FrameLayout>
+</FrameLayout>

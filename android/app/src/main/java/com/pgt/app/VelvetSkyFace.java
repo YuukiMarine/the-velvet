@@ -20,20 +20,18 @@ import java.util.Locale;
  *
  * 【时间】图上不画，只留好位置（Spot）：由桌面自己走字的 TextClock 写（VelvetWidgetMoment），不用每分钟叫醒手机。
  * 【时段、月相】按手机的钟自己算，和 App 同一套规则（utils/dayTime.ts、utils/moonPhase.ts）；换段的那一刻由 VelvetWidgetClock 催一次重画。
- * 【天气】App 取到时带过来的。首页那块点成「月相」的、没配天气的、隔了六小时以上的，都画月亮；隔了一小时以上的写明是几点的。
+ * 【天气】App 取到时带过来的，或者组件自己取的（VelvetSky，两份挑新的那份）。首页那块点成「月相」又没开自己取的、没配天气的、
+ * 隔了六小时以上的，都画月亮；放旧了的写明是几点的（平时一小时，自己取的两小时：系统不保证每小时准点叫醒）。
  */
 final class VelvetSkyFace {
 
     private VelvetSkyFace() { }
 
-    /** 出图测试用：把这几个字按真机上的位置写进图里 */
-    static String preview;
-
     // ── 此刻 ────────────────────────────────────────────────────────────
 
     private static final long HOUR = 3600000L;
     private static final String[] MOONS = { "新月", "娥眉月", "上弦月", "盈凸月", "满月", "亏凸月", "下弦月", "残月" };
-    private static final String[] DAYS = { "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY" };
+    static final String[] DAYS = { "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY" };
     /** 一天分成几段：从几点起 */
     private static final int[] SLOT_AT = { 0, 5, 9, 12, 14, 17, 19, 22 };
     private static final String[] SLOT = { "深夜", "清晨", "上午", "中午", "下午", "傍晚", "夜晚", "深夜" };
@@ -61,12 +59,12 @@ final class VelvetSkyFace {
         }
         long at = c.getTimeInMillis();
         // 天气放久了要写明是几点的，再久就换回月亮
-        if (d.skyIcon != null) for (long t : new long[] { d.skyAt + HOUR, d.skyAt + 6 * HOUR }) if (t > now && t < at) at = t + 1000;
+        if (d.skyIcon != null) for (long t : new long[] { d.skyAt + d.skyStale, d.skyAt + 6 * HOUR }) if (t > now && t < at) at = t + 1000;
         return at;
     }
 
     /** 画的时候要知道的几样 */
-    private static final class Now {
+    static final class Now {
         final int month, day, dow;
         final String slot;
         /** 影时间 */
@@ -97,7 +95,7 @@ final class VelvetSkyFace {
                 say = (d.skyText.length() > 0 ? d.skyText + " " : "") + d.skyTemp + "°";
                 Calendar t = Calendar.getInstance();
                 t.setTimeInMillis(d.skyAt);
-                old = age > HOUR ? String.format(Locale.US, "%d:%02d 的天气", t.get(Calendar.HOUR_OF_DAY), t.get(Calendar.MINUTE)) : "";
+                old = age > d.skyStale ? String.format(Locale.US, "%d:%02d 的天气", t.get(Calendar.HOUR_OF_DAY), t.get(Calendar.MINUTE)) : "";
             } else {
                 int pct = (int) Math.round((1 - Math.cos(2 * Math.PI * phase)) / 2 * 100);
                 int kind = d.skin().equals("blue") || d.skin().equals("pink") ? VelvetSkin.P3 : 0, left = daysToFull(at);
@@ -173,18 +171,18 @@ final class VelvetSkyFace {
             case VelvetSkin.P5: clippings(p, n, b); break;
             default: card(p, n, b);
         }
-        if (preview != null) {
+        if (b.clock != null) {
             Spot q = spot(p.s, b);
             p.c.save();
             if (q.turn != 0) p.c.rotate(q.turn, q.x, q.base);
-            p.left(preview, q.x, q.base, p.show(q.face, q.size, q.color, 0, q.wide));
+            p.left(b.clock, q.x, q.base, p.show(q.face, q.size, q.color, 0, q.wide));
             p.c.restore();
         }
     }
 
     private static int hex(String s) { return VelvetSkin.hex(s); }
 
-    private static Path poly(float... v) {
+    static Path poly(float... v) {
         Path p = new Path();
         p.moveTo(v[0], v[1]);
         for (int i = 2; i < v.length; i += 2) p.lineTo(v[i], v[i + 1]);
@@ -207,7 +205,7 @@ final class VelvetSkyFace {
 
     // ── 圆盘里的东西 ────────────────────────────────────────────────────
 
-    private static void moon(VelvetPen p, double phase, float cx, float cy, float r, int lit, int shade) {
+    static void moon(VelvetPen p, double phase, float cx, float cy, float r, int lit, int shade) {
         p.c.drawCircle(cx, cy, r, VelvetPen.fill(shade));
         float rx = (float) Math.max(0.01, Math.abs(Math.cos(2 * Math.PI * phase)) * r);
         boolean waxing = phase < 0.5, gibbous = phase > 0.25 && phase < 0.75;
@@ -325,7 +323,7 @@ final class VelvetSkyFace {
     }
 
     /** 字、字泡在水里的亮面、四张浪、时段、描边、星期那块、月亮暗面 */
-    private static int[] seaInk(VelvetSkin s, boolean pink, boolean shadow) {
+    static int[] seaInk(VelvetSkin s, boolean pink, boolean shadow) {
         String[] v = shadow ? new String[] { "#043a10", "#b6ff5c", "#6dff39", "#27d41c", "#0b7d16", "#14a51f", "#b6ff7a", "#033a0a", "#0a0f33", "#12163f" }
             : pink && s.dark ? new String[] { "#38082a", "#ff8cc4", "#c63a83", "#a02468", "#7a1550", "#b33a7c", "#ffd9ea", "#2c0718", "#2a0418", "#2a0818" }
             : pink ? new String[] { "#6d0d42", "#ffb0d6", "#ff7db8", "#ff4d9d", "#d9156b", "#ff8cc4", "#ffe9f4", "#8f0c55", "#3a0524", "#3a0a24" }

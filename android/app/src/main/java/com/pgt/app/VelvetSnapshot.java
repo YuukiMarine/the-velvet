@@ -182,6 +182,8 @@ class VelvetSnapshot {
     String skyIcon, skyText = "";
     int skyTemp;
     long skyAt;
+    /** 放多久算旧：要写明是几点的 */
+    long skyStale = 3600000L;
     /** 影时间：周几（0 = 周日）、几点到几点。空 = 没开 */
     int[] shadowDays = new int[0];
     int shadowFrom = 20, shadowTo = 7;
@@ -192,6 +194,15 @@ class VelvetSnapshot {
     private String skin = "";
     /** 牌面用哪一套图（第 38 批 hh）：p3 / p4 / p5 */
     private String tarotSet = "";
+
+    /** 一份天气；比手上这份旧的不要 */
+    private void sky(JSONObject v) {
+        if (v == null || v.optString("icon", "").length() == 0 || v.optLong("at", 0) <= skyAt) return;
+        skyIcon = v.optString("icon");
+        skyText = v.optString("text", "");
+        skyTemp = v.optInt("temp", 0);
+        skyAt = v.optLong("at", 0);
+    }
 
     /** 皮肤：旧快照只写了频道，粉色混在 p3 里认不出来，先按蓝的画，打开一次 App 就对了 */
     String skin() {
@@ -325,12 +336,11 @@ class VelvetSnapshot {
             }
             chosen.trial = o.optBoolean("trial", true);
             chosen.dark = o.optBoolean("dark", false);
-            JSONObject sky = o.optJSONObject("sky");
-            if (sky != null && sky.optString("icon", "").length() > 0) {
-                chosen.skyIcon = sky.optString("icon");
-                chosen.skyText = sky.optString("text", "");
-                chosen.skyTemp = sky.optInt("temp", 0);
-                chosen.skyAt = sky.optLong("at", 0);
+            chosen.sky(o.optJSONObject("sky"));
+            // 组件自己取的（第 48 批 b）：两份里挑新的那份
+            if (VelvetSky.on(ctx)) {
+                chosen.skyStale = 2 * 3600000L;
+                chosen.sky(VelvetSky.own(ctx));
             }
             JSONObject sh = o.optJSONObject("shadow");
             if (sh != null) {

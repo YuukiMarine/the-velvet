@@ -7,4 +7,8 @@ CAP_PLUGIN(VelvetWidgetPlugin, "VelvetWidget",
            CAP_PLUGIN_METHOD(ticks, CAPPluginReturnPromise);
            CAP_PLUGIN_METHOD(settleTicks, CAPPluginReturnPromise);
            CAP_PLUGIN_METHOD(placed, CAPPluginReturnPromise);
+           CAP_PLUGIN_METHOD(desk, CAPPluginReturnPromise);
+           CAP_PLUGIN_METHOD(pin, CAPPluginReturnPromise);
+           CAP_PLUGIN_METHOD(sky, CAPPluginReturnPromise);
+           CAP_PLUGIN_METHOD(skyState, CAPPluginReturnPromise);
 )

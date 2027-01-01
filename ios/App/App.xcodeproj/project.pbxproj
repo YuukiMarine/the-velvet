@@ -42,6 +42,9 @@
 		A1C0DE4701000000000002B1 /* VelvetListFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE4701000000000002F1 /* VelvetListFace.swift */; };
 		A1C0DE4701000000000003B1 /* VelvetMonthFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE4701000000000003F1 /* VelvetMonthFace.swift */; };
 		A1C0DE4701000000000004B1 /* VelvetSkyFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE4701000000000004F1 /* VelvetSkyFace.swift */; };
+		A1C0DE4801000000000001B1 /* VelvetDateFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE4801000000000001F1 /* VelvetDateFace.swift */; };
+		A1C0DE4801000000000002B1 /* VelvetSky.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE4801000000000002F1 /* VelvetSky.swift */; };
+		A1C0DE4801000000000002B2 /* VelvetSky.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE4801000000000002F1 /* VelvetSky.swift */; };
 		A1C0DE4701000000000005B1 /* Fonts in Resources */ = {isa = PBXBuildFile; fileRef = A1C0DE4701000000000005F1 /* Fonts */; };
 /* End PBXBuildFile section */
 
@@ -106,6 +109,8 @@
 		A1C0DE4701000000000002F1 /* VelvetListFace.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VelvetListFace.swift; sourceTree = "<group>"; };
 		A1C0DE4701000000000003F1 /* VelvetMonthFace.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VelvetMonthFace.swift; sourceTree = "<group>"; };
 		A1C0DE4701000000000004F1 /* VelvetSkyFace.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VelvetSkyFace.swift; sourceTree = "<group>"; };
+		A1C0DE4801000000000001F1 /* VelvetDateFace.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VelvetDateFace.swift; sourceTree = "<group>"; };
+		A1C0DE4801000000000002F1 /* VelvetSky.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VelvetSky.swift; sourceTree = "<group>"; };
 		A1C0DE4701000000000005F1 /* Fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Fonts; sourceTree = "<group>"; };
 		BA92098934E60433011800AD /* App.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		C2E3AEAD82EADD8152DE24EC /* VelvetWidgetBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VelvetWidgetBundle.swift; sourceTree = "<group>"; };
@@ -214,6 +219,8 @@
 				A1C0DE4701000000000002F1 /* VelvetListFace.swift */,
 				A1C0DE4701000000000003F1 /* VelvetMonthFace.swift */,
 				A1C0DE4701000000000004F1 /* VelvetSkyFace.swift */,
+				A1C0DE4801000000000001F1 /* VelvetDateFace.swift */,
+				A1C0DE4801000000000002F1 /* VelvetSky.swift */,
 				A1C0DE4701000000000005F1 /* Fonts */,
 				C2E3AEAD82EADD8152DE24EC /* VelvetWidgetBundle.swift */,
 				831A12A70B266A1C2DC95CF9 /* Info.plist */,
@@ -382,6 +389,8 @@
 				A1C0DE4701000000000002B1 /* VelvetListFace.swift in Sources */,
 				A1C0DE4701000000000003B1 /* VelvetMonthFace.swift in Sources */,
 				A1C0DE4701000000000004B1 /* VelvetSkyFace.swift in Sources */,
+				A1C0DE4801000000000001B1 /* VelvetDateFace.swift in Sources */,
+				A1C0DE4801000000000002B1 /* VelvetSky.swift in Sources */,
 				7E4D83A23FBA95D5FAC26F4B /* VelvetWidgetBundle.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -393,6 +402,7 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				48B479048CFB68CDA7FEE790 /* VelvetWidgetPlugin.swift in Sources */,
 				A1C0DE3801000000000000B2 /* VelvetTicks.swift in Sources */,
+				A1C0DE4801000000000002B2 /* VelvetSky.swift in Sources */,
 				0C9EDD902D23739A4591FFBE /* VelvetWidgetPlugin.m in Sources */,
 				09FAAACF10099408A7DED010 /* PactRefreshPlugin.swift in Sources */,
 				2598806A702965F49138DC92 /* PactRefreshPlugin.m in Sources */,
