@@ -11,7 +11,7 @@ import java.util.TimeZone;
 
 /**
  * 「月历」小组件（第 47 批 e 重画）：和 App 记录页的月历一个样（components/records/MonthCal.tsx、month.css），颜色也取自那里。
- *   蓝粉  大圆盘和两圈水光，斜的大月份；月相日画成月亮，今天垫一枚粉色尖三角，连着记了几天就连一条线
+ *   蓝粉  大圆盘和两圈水光，斜的大月份；月相日画一个圆，今天垫一枚粉色尖三角，连着记了几天就连一条线
  *   黄    橙色大圆盘，圆角方格；记过的日子右下角一朵小花，今天是柠檬黄的格子
  *   红    整块斜着的剪字大数字，今天盖一块红纸；月份写在撕下来的白纸上
  *   自定义 圆角卡和圆点
@@ -167,25 +167,14 @@ final class VelvetMonthFace {
         return p;
     }
 
-    /** 字外面先描一圈，再写字面 */
-    private static void ringed(VelvetPen p, String t, float cx, float base, Paint face, int ring, float w) {
-        Paint o = new Paint(face);
-        o.setStyle(Paint.Style.STROKE);
-        o.setStrokeWidth(w);
-        o.setStrokeJoin(Paint.Join.ROUND);
-        o.setColor(ring);
-        p.mid(t, cx, base, o);
-        p.mid(t, cx, base, face);
-    }
-
     // ── 蓝粉：P3R 的 CALENDAR ───────────────────────────────────────────
 
-    /** 圆盘从亮到深五档、圈、大月份、尖角、周六、周日、今天、月亮、坑、月亮的暗面 */
+    /** 圆盘从亮到深五档、圈、大月份、尖角、周六、周日、今天、半个月亮、满月那天又正好是今天时的字 */
     private static int[] tide(VelvetSkin s, boolean pink) {
-        String[] v = !pink && !s.dark ? new String[] { "#42a7ff", "#3594fe", "#2565d3", "#0c2a8c", "#03114e", "#aae0ff", "#050543", "#52f9ff", "#42feff", "#ff6a80", "#ff2f9b", "#ffe36b", "#1a1030" }
-            : !pink ? new String[] { "#4fe3a4", "#2fc98a", "#12895f", "#07554a", "#032c2e", "#b8ffe0", "#02201f", "#6dffb0", "#7ff5ff", "#ff8a92", "#ff2f9b", "#eaff8f", "#02201f" }
-            : !s.dark ? new String[] { "#ff9ccb", "#ff7ab8", "#dc3a86", "#98145a", "#56062f", "#ffd6ea", "#45052a", "#ffd0e6", "#ffc4e4", "#ffc9a8", "#ff3d98", "#ffe6b8", "#45052a" }
-            : new String[] { "#c94e8c", "#a83672", "#7c1c52", "#4d0c34", "#2a051d", "#ffb8da", "#1f0315", "#ff9ccc", "#ffb6dc", "#ffb59c", "#ff3d98", "#ffdcae", "#1f0315" };
+        String[] v = !pink && !s.dark ? new String[] { "#42a7ff", "#3594fe", "#2565d3", "#0c2a8c", "#03114e", "#aae0ff", "#050543", "#52f9ff", "#42feff", "#ff6a80", "#ff2f9b", "#c8d4ff", "#07071a" }
+            : !pink ? new String[] { "#4fe3a4", "#2fc98a", "#12895f", "#07554a", "#032c2e", "#b8ffe0", "#02201f", "#6dffb0", "#7ff5ff", "#ff8a92", "#ff2f9b", "#beffe1", "#02110f" }
+            : !s.dark ? new String[] { "#ff9ccb", "#ff7ab8", "#dc3a86", "#98145a", "#56062f", "#ffd6ea", "#45052a", "#ffd0e6", "#ffc4e4", "#ffc9a8", "#ff3d98", "#ffd4e8", "#07071a" }
+            : new String[] { "#c94e8c", "#a83672", "#7c1c52", "#4d0c34", "#2a051d", "#ffb8da", "#1f0315", "#ff9ccc", "#ffb6dc", "#ffb59c", "#ff3d98", "#beffe1", "#02110f" };
         int[] c = new int[v.length];
         for (int i = 0; i < v.length; i++) c[i] = hex(v[i]);
         return c;
@@ -246,26 +235,25 @@ final class VelvetMonthFace {
         // 星期、日子
         float hs = Math.min(10, g.cw * 0.31f);
         for (int i = 0; i < 7; i++) p.mid(WEEK_EN[i], g.gx + g.cw * (i + 0.5f), g.head, p.label(hs, i == 0 ? c[9] : i == 6 ? c[8] : Color.WHITE));
-        float size = Math.min(g.ch * 0.56f, g.cw * 0.50f), lune = Math.min(g.cw, g.ch) * 0.47f;
+        float size = Math.min(g.ch * 0.56f, g.cw * 0.50f), lune = Math.min(g.cw, g.ch) * 0.46f;
         // 先铺月亮和今天那枚尖三角，再走线，最后写字：线压不住字
         for (int i = 1; i <= g.days; i++) {
             float x = g.cellX(i) + g.cw / 2, y = g.cellY(i) + g.ch * 0.46f;
             int q = quarter(g.year, g.month, i);
-            if (q >= 0) lune(p, q, x, y, lune, c[11], s.dark);
+            if (q >= 0) lune(p, q, x, y, lune, c[11]);
             if (i == g.today) {
                 float z = Math.min(g.cw / 50f, g.ch / 42f);
                 p.c.drawPath(poly(x, y - 23.5f * z, x + 30 * z, y + 9 * z, x - 35 * z, y + 23 * z), VelvetPen.fill(c[10]));
             }
         }
-        if (r.marks) run(p, d, g, r, g.ch * 0.93f, Color.WHITE, 1.3f);
+        if (r.marks) run(p, d, g, r, g.ch * 0.90f, Color.WHITE, 1.3f);
         for (int i = 1; i <= g.days; i++) {
             int col = (g.first + i - 1) % 7, q = quarter(g.year, g.month, i);
             float x = g.cellX(i) + g.cw / 2, y = g.cellY(i) + g.ch * 0.46f;
-            Paint n = p.label(size, q == 2 && i != g.today ? c[12] : i == g.today ? Color.WHITE : col == 0 ? c[9] : col == 6 ? c[8] : Color.WHITE);
+            Paint n = p.label(size, q == 2 && i == g.today ? c[12] : q == 2 || i == g.today ? Color.WHITE : col == 0 ? c[9] : col == 6 ? c[8] : Color.WHITE);
             n.setTextSkewX(-0.2f);
             n.setTextScaleX(1.06f);
-            if (i != g.today && (q == 1 || q == 3)) ringed(p, String.valueOf(i), x, y + size * 0.36f, n, c[6], 2.2f);
-            else p.mid(String.valueOf(i), x, y + size * 0.36f, n);
+            p.mid(String.valueOf(i), x, y + size * 0.36f, n);
             if (r.marks && at(d.monthDue, i) > 0) flag(p, x + Math.min(g.cw * 0.47f, size * (i > 9 ? 0.92f : 0.66f)), g.cellY(i) + g.ch * 0.13f, Math.min(4.6f, g.ch * 0.15f), c[7], true);
         }
     }
@@ -285,25 +273,19 @@ final class VelvetMonthFace {
         p.c.drawPath(q, VelvetPen.fill(color));
     }
 
-    /** 这一天的月亮：亮面、暗面和坑；新月只留一道边（calArt.tsx 的 Lune） */
-    private static void lune(VelvetPen p, int q, float cx, float cy, float r, int lit, boolean dark) {
-        float k = r / 21f;
-        int shade = dark ? hex("#9e011614") : hex("#9e030830"), pit = dark ? hex("#52467814") : hex("#4db07600");
-        if (q == 2) p.c.drawCircle(cx, cy, 25 * k, VelvetPen.fill(VelvetSkin.alpha(lit, 0.22f)));
-        p.c.drawCircle(cx, cy, r, VelvetPen.fill(shade));
-        p.c.drawCircle(cx, cy, r, VelvetPen.line(q == 0 ? VelvetSkin.alpha(lit, 0.55f) : hex("#57c8d4ff"), 1));
-        if (q == 0) return;
-        Path m = new Path();
-        m.addCircle(cx, cy, r, Path.Direction.CW);
+    /** 这一天的月亮，和 App 里那张一样只画一个圆：满月是一块金，新月是一圈金，上弦、下弦亮半边（month.css 的 .mc-lune） */
+    private static void lune(VelvetPen p, int q, float cx, float cy, float r, int pale) {
+        if (q == 2) { p.c.drawCircle(cx, cy, r, VelvetPen.fill(hex("#9effc600"))); return; }
+        float w = Math.max(1, r * 0.09f);
+        if (q == 0) { p.c.drawCircle(cx, cy, r - w / 2, VelvetPen.line(hex("#9effd628"), w)); return; }
+        Path all = new Path();
+        all.addCircle(cx, cy, r, Path.Direction.CW);
         p.c.save();
-        p.c.clipPath(m);
-        // 上弦亮右边、下弦亮左边；明暗界线微微鼓出去一点
-        if (q == 1) p.c.clipRect(cx - 1, cy - r, cx + r, cy + r);
-        else if (q == 3) p.c.clipRect(cx - r, cy - r, cx + 1, cy + r);
-        p.c.drawCircle(cx, cy, r, VelvetPen.fill(lit));
-        float[] pits = { -9, -8, 5.2f, 8.5f, -11, 3, 11, 5.5f, 5.6f, -4, 10.5f, 3.6f, -14.5f, 5, 2.2f };
-        for (int i = 0; i < pits.length; i += 3) p.c.drawCircle(cx + pits[i] * k, cy + pits[i + 1] * k, pits[i + 2] * k, VelvetPen.fill(pit));
+        p.c.clipPath(all);
+        if (q == 1) p.c.drawRect(cx, cy - r, cx + r, cy + r, VelvetPen.fill(VelvetSkin.alpha(pale, 0.34f)));
+        else p.c.drawRect(cx - r, cy - r, cx, cy + r, VelvetPen.fill(VelvetSkin.alpha(pale, 0.34f)));
         p.c.restore();
+        p.c.drawCircle(cx, cy, r - w * 0.4f, VelvetPen.line(VelvetSkin.alpha(pale, 0.26f), w * 0.8f));
     }
 
     /** 记过的日子：连着几天就连一条线，点子的大小是那天的多少，要紧的那天点子变成星 */

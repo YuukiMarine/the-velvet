@@ -474,6 +474,9 @@ extension Face {
         }
     }
 
+    /// 月亮上的坑：x、y、半径，按半径 21 的月亮量的
+    private static let pits: [(CGFloat, CGFloat, CGFloat)] = [(-9, -8, 5.2), (8.5, -11, 3), (11, 5.5, 5.6), (-4, 10.5, 3.6), (-14.5, 5, 2.2)]
+
     private static func plainOrb(_ p: Pen, _ n: Moment, _ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat) {
         let s = p.s
         let tint = s.mono ? Ink.white.alpha(0.14) : s.bg.mix(s.accent, s.dark ? 0.24 : 0.13), gold = s.mono ? Ink.white : Ink(s.dark ? 0xffe9a8 : 0xf8d778)

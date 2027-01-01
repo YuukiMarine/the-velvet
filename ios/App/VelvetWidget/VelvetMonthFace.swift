@@ -1,7 +1,7 @@
 import SwiftUI
 
 // 「月历」（第 47 批 e 重画），逐一对位安卓的 VelvetMonthFace.java；两边都照 App 记录页的月历（components/records/MonthCal.tsx、month.css）：
-//   蓝粉  大圆盘和两圈水光，斜的大月份；月相日画成月亮，今天垫一枚粉色尖三角，连着记了几天就连一条线
+//   蓝粉  大圆盘和两圈水光，斜的大月份；月相日画一个圆，今天垫一枚粉色尖三角，连着记了几天就连一条线
 //   黄    橙色大圆盘，圆角方格；记过的日子右下角一朵小花，今天是柠檬黄的格子
 //   红    整块斜着的剪字大数字，今天盖一块红纸；月份写在撕下来的白纸上
 //   自定义 圆角卡和圆点（「色调」模式也走这一种）
@@ -152,15 +152,15 @@ extension Face {
 
     // ── 蓝粉：P3R 的 CALENDAR ───────────────────────────────────────
 
-    /// 圆盘从亮到深五档、圈、大月份、尖角、周六、周日、今天、月亮、满月上的字
+    /// 圆盘从亮到深五档、圈、大月份、尖角、周六、周日、今天、半个月亮、满月那天又正好是今天时的字
     private static func tide(_ s: Skin, _ pink: Bool) -> [Ink] {
         let v: [UInt32]
         if pink {
-            v = s.dark ? [0xc94e8c, 0xa83672, 0x7c1c52, 0x4d0c34, 0x2a051d, 0xffb8da, 0x1f0315, 0xff9ccc, 0xffb6dc, 0xffb59c, 0xff3d98, 0xffdcae, 0x1f0315]
-                : [0xff9ccb, 0xff7ab8, 0xdc3a86, 0x98145a, 0x56062f, 0xffd6ea, 0x45052a, 0xffd0e6, 0xffc4e4, 0xffc9a8, 0xff3d98, 0xffe6b8, 0x45052a]
+            v = s.dark ? [0xc94e8c, 0xa83672, 0x7c1c52, 0x4d0c34, 0x2a051d, 0xffb8da, 0x1f0315, 0xff9ccc, 0xffb6dc, 0xffb59c, 0xff3d98, 0xbeffe1, 0x02110f]
+                : [0xff9ccb, 0xff7ab8, 0xdc3a86, 0x98145a, 0x56062f, 0xffd6ea, 0x45052a, 0xffd0e6, 0xffc4e4, 0xffc9a8, 0xff3d98, 0xffd4e8, 0x07071a]
         } else {
-            v = s.dark ? [0x4fe3a4, 0x2fc98a, 0x12895f, 0x07554a, 0x032c2e, 0xb8ffe0, 0x02201f, 0x6dffb0, 0x7ff5ff, 0xff8a92, 0xff2f9b, 0xeaff8f, 0x02201f]
-                : [0x42a7ff, 0x3594fe, 0x2565d3, 0x0c2a8c, 0x03114e, 0xaae0ff, 0x050543, 0x52f9ff, 0x42feff, 0xff6a80, 0xff2f9b, 0xffe36b, 0x1a1030]
+            v = s.dark ? [0x4fe3a4, 0x2fc98a, 0x12895f, 0x07554a, 0x032c2e, 0xb8ffe0, 0x02201f, 0x6dffb0, 0x7ff5ff, 0xff8a92, 0xff2f9b, 0xbeffe1, 0x02110f]
+                : [0x42a7ff, 0x3594fe, 0x2565d3, 0x0c2a8c, 0x03114e, 0xaae0ff, 0x050543, 0x52f9ff, 0x42feff, 0xff6a80, 0xff2f9b, 0xc8d4ff, 0x07071a]
         }
         return v.map { Ink($0) }
     }
@@ -210,22 +210,22 @@ extension Face {
         for (i, t) in ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].enumerated() {
             p.mid(t, g.gx + g.cw * (CGFloat(i) + 0.5), g.head, p.label(hs, i == 0 ? c[9] : i == 6 ? c[8] : .white))
         }
-        let size = min(g.ch * 0.56, g.cw * 0.50), lr = min(g.cw, g.ch) * 0.47
+        let size = min(g.ch * 0.56, g.cw * 0.50), lr = min(g.cw, g.ch) * 0.46
         // 先铺月亮和今天那枚尖三角，再走线，最后写字：线压不住字
         for i in 1...g.days {
             let b = g.cell(i), x = b.midX, y = b.minY + g.ch * 0.46
-            if let q = Moon.quarter(g.year, g.month, i) { lune(p, q, x, y, lr, c[11], s.dark) }
+            if let q = Moon.quarter(g.year, g.month, i) { lune(p, q, x, y, lr, c[11]) }
             if i == g.today {
                 let z = min(g.cw / 50, g.ch / 42)
                 p.fill(p.block(x, y - 23.5 * z, x + 30 * z, y + 9 * z, x - 35 * z, y + 23 * z), c[10])
             }
         }
-        if r.marks { runLine(p, d, g, r, g.ch * 0.93, 1.3) }
+        if r.marks { runLine(p, d, g, r, g.ch * 0.90, 1.3) }
         for i in 1...g.days {
             let col = (g.first + i - 1) % 7, q = Moon.quarter(g.year, g.month, i), b = g.cell(i), x = b.midX, y = b.minY + g.ch * 0.46
-            let ink: Ink = i == g.today ? .white : q == 2 ? c[12] : col == 0 ? c[9] : col == 6 ? c[8] : .white
-            let n = Show(face: "heavy", size: size, ink: ink, slant: 0.2, wide: 1.06), half = i != g.today && (q == 1 || q == 3)
-            p.show(String(i), x, y + size * 0.36, n, .mid, ring: half ? c[6] : nil, edge: 2.2)
+            let ink: Ink = q == 2 && i == g.today ? c[12] : q == 2 || i == g.today ? .white : col == 0 ? c[9] : col == 6 ? c[8] : .white
+            let n = Show(face: "heavy", size: size, ink: ink, slant: 0.2, wide: 1.06)
+            p.show(String(i), x, y + size * 0.36, n, .mid)
             if r.marks, monthAt(d.monthDue, i) > 0 { flag(p, x + min(g.cw * 0.47, size * (i > 9 ? 0.92 : 0.66)), b.minY + g.ch * 0.13, min(4.6, g.ch * 0.15), c[7], ring: true) }
         }
     }
@@ -245,24 +245,19 @@ extension Face {
         p.fill(q, ink)
     }
 
-    /// 月亮上的坑：x、y、半径，按半径 21 的月亮量的
-    static let pits: [(CGFloat, CGFloat, CGFloat)] = [(-9, -8, 5.2), (8.5, -11, 3), (11, 5.5, 5.6), (-4, 10.5, 3.6), (-14.5, 5, 2.2)]
-
-    /// 这一天的月亮：亮面、暗面和坑；新月只留一道边（calArt.tsx 的 Lune）
-    private static func lune(_ p: Pen, _ q: Int, _ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat, _ lit: Ink, _ dark: Bool) {
-        let k = r / 21, all = Pen.circle(cx, cy, r)
-        if q == 2 { p.fill(Pen.circle(cx, cy, 25 * k), lit.alpha(0.22)) }
-        p.fill(all, (dark ? Ink(0x011614) : Ink(0x030830)).alpha(0.62))
-        p.line(all, q == 0 ? lit.alpha(0.55) : Ink(0xc8d4ff).alpha(0.34), 1)
-        if q == 0 { return }
-        p.save()
-        p.c.clip(to: all)
-        // 上弦亮右边、下弦亮左边；明暗界线微微鼓出去一点
-        if q == 1 { p.c.clip(to: p.rect(cx - 1, cy - r, cx + r, cy + r)) } else if q == 3 { p.c.clip(to: p.rect(cx - r, cy - r, cx + 1, cy + r)) }
-        p.fill(all, lit)
-        let pit = dark ? Ink(0x467814).alpha(0.32) : Ink(0xb07600).alpha(0.30)
-        for o in pits { p.fill(Pen.circle(cx + o.0 * k, cy + o.1 * k, o.2 * k), pit) }
-        p.restore()
+    /// 这一天的月亮，和 App 里那张一样只画一个圆：满月是一块金，新月是一圈金，上弦、下弦亮半边（month.css 的 .mc-lune）
+    private static func lune(_ p: Pen, _ q: Int, _ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat, _ pale: Ink) {
+        let w = max(1, r * 0.09)
+        switch q {
+        case 2: p.fill(Pen.circle(cx, cy, r), Ink(0xffc600).alpha(0.62))
+        case 0: p.line(Pen.circle(cx, cy, r - w / 2), Ink(0xffd628).alpha(0.62), w)
+        default:
+            p.save()
+            p.c.clip(to: Pen.circle(cx, cy, r))
+            p.fill(q == 1 ? p.rect(cx, cy - r, cx + r, cy + r) : p.rect(cx - r, cy - r, cx, cy + r), pale.alpha(0.34))
+            p.restore()
+            p.line(Pen.circle(cx, cy, r - w * 0.4), pale.alpha(0.26), w * 0.8)
+        }
     }
 
     /// 记过的日子：连着几天就连一条线，点子的大小是那天的多少，要紧的那天点子变成星

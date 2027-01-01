@@ -5,7 +5,6 @@
 import type { CSSProperties } from 'react';
 import { useSvgId } from '@/ui/svgId';
 import { P4_FLOWER_PATH } from '@/ui/p4Kit';
-import type { MoonMark } from '@/utils/moonPhase';
 
 /** P5R 的星期是大小写混着剪的，每个字母高低、歪斜都不一样 */
 const CUTS = ['SuN', 'MoN', 'TUE', 'WeD', 'THu', 'FRi', 'SAT'];
@@ -18,15 +17,6 @@ export const Halo = () => { const id = useSvgId('mc-halo'); return (
   <svg className="mc-halo" viewBox="-320 -320 640 640" aria-hidden>
     <linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset=".08" stopColor="currentColor" /><stop offset=".74" stopColor="currentColor" stopOpacity="0" /></linearGradient>
     <g fill="none" stroke={`url(#${id})`}><circle r="300.500" strokeWidth="9" opacity=".22" /><circle r="305.600" strokeWidth="1.300" opacity=".62" /><circle r="312" strokeWidth="11.800" opacity=".13" /><circle r="318.300" strokeWidth=".9" opacity=".34" /></g>
-  </svg>
-); };
-
-/** 蓝：这一天的月亮。原作只是几个圆，看不出是月亮，这里画出亮面、暗面和坑；新月只留一道边 */
-const LIT: Record<MoonMark, string> = { full: 'M0-21A21 21 0 0 1 0 21 21 21 0 0 1 0-21Z', first: 'M0-21A21 21 0 0 1 0 21C2.500 8 2.500-8 0-21Z', last: 'M0-21A21 21 0 0 0 0 21C-2.500 8-2.500-8 0-21Z', new: 'M14.800-14.900A21 21 0 0 1 14.800 14.900 23.500 23.500 0 0 0 14.800-14.900Z' };
-export const Lune = ({ k }: { k: MoonMark }) => { const id = useSvgId('mc-lune'); return (
-  <svg className="mc-lune" data-k={k} viewBox="-26 -26 52 52" aria-hidden>
-    <clipPath id={id}><path d={LIT[k]} /></clipPath>{k === 'full' && <circle className="mc-glow" r="25.500" />}<circle className="mc-dark" r="21" /><path className="mc-lit" d={LIT[k]} />
-    {k !== 'new' && <g className="mc-pit" clipPath={`url(#${id})`}><circle cx="-9" cy="-8" r="5.200" /><circle cx="8.500" cy="-11" r="3" /><circle cx="11" cy="5.500" r="5.600" /><circle cx="-4" cy="10.500" r="3.600" /><circle cx="-14.500" cy="5" r="2.200" /></g>}
   </svg>
 ); };
 
