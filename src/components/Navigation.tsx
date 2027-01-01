@@ -13,6 +13,7 @@ import { useClassic, useShellChannel } from '@/ui/useUiChannel';
 import { P4Sparkle } from '@/ui/p4Kit';
 import { P3R, slantClip, TitlePeriod } from '@/components/p3r/kit';
 import { P5R, roughQuad, starPts } from '@/components/p5r/kit';
+import { NavGlyph, type NavGlyphId } from '@/components/nav/glyphs';
 import { TrialStrip } from '@/components/trial/TrialStrip';
 import { activeNavId, navEntry, navPress, resolveBottomNav, sidebarNavIds } from '@/utils/bottomNav';
 import type { NavEntryId, NavPress } from '@/utils/bottomNav';
@@ -29,7 +30,7 @@ const NavEditorSheet = lazy(() => import('@/components/nav/NavEditorSheet'));
 // P5 侧栏选中角标的五角星点集（模块级算一次）
 const starPtsSidebar = starPts(50, 50, 48);
 
-// ── SVG 图标组件（24px viewBox / stroke 1.8 / filled 双态制式）──────────────
+// ── 细线图标（24px viewBox / stroke 1.8 / filled 双态制式）：自定义主题和朴素界面用；蓝黄红各有一套，在 nav/glyphs.tsx ──────────────
 
 const HomeIcon = ({ filled }: { filled?: boolean }) => (
   <svg viewBox="0 0 24 24" fill="none" strokeWidth={filled ? 0 : 1.8} stroke="currentColor" className="w-6 h-6">
@@ -191,23 +192,20 @@ const NAV_ICONS: Record<NavEntryId, NavIcon> = {
 /** 名字现取：条目会被记住，主题包换了文案也得跟上 */
 const toNavItem = (id: NavEntryId): NavItem => ({ id, get label() { return navEntry(id).label; }, Icon: NAV_ICONS[id] });
 
+/** 蓝黄红用自己频道的那套；自定义主题、朴素界面用上面的细线图标 */
+const useGlyphSkin = () => { const skin = useShellChannel(), classic = useClassic(); return classic || skin === 'neutral' ? null : skin; };
 /** 一格的图标：主题包给了就画包里的 */
-const ItemGlyph = ({ item, active }: { item: NavItem; active: boolean }) => (
-  <PackGlyph slot={`icon.${item.id}`} on={active}><item.Icon filled={active} /></PackGlyph>
-);
+const ItemGlyph = ({ item, active }: { item: NavItem; active: boolean }) => {
+  const skin = useGlyphSkin();
+  return <PackGlyph slot={`icon.${item.id}`} on={active}>{skin ? <NavGlyph id={item.id as NavGlyphId} skin={skin} on={active} /> : <item.Icon filled={active} />}</PackGlyph>;
+};
 
 /** 「换底部栏」（components/nav/NavEditor）要照着真底栏画，用同一套图标 */
 export const NavEntryIcon = ({ id, filled }: { id: NavEntryId; filled?: boolean }) => {
-  const Icon = NAV_ICONS[id];
-  return <PackGlyph slot={`icon.${id}`} on={filled}><Icon filled={filled} /></PackGlyph>;
+  const Icon = NAV_ICONS[id], skin = useGlyphSkin();
+  return <PackGlyph slot={`icon.${id}`} on={filled}>{skin ? <NavGlyph id={id} skin={skin} on={filled} /> : <Icon filled={filled} />}</PackGlyph>;
 };
-/** P5 首页格：设计稿首格是描边五角星 */
-const HomeStar = () => (
-  <svg viewBox="0 0 100 100" className="h-6 w-6" aria-hidden>
-    <polygon points={starPtsSidebar} fill="none" stroke="currentColor" strokeWidth={9} strokeLinejoin="miter" />
-  </svg>
-);
-export const NavHomeIcon = () => { const p5 = useShellChannel() === 'p5'; return <PackGlyph slot="icon.dashboard">{p5 ? <HomeStar /> : <HomeIcon />}</PackGlyph>; };
+export const NavHomeIcon = () => { const skin = useGlyphSkin(); return <PackGlyph slot="icon.dashboard">{skin ? <NavGlyph id="dashboard" skin={skin} /> : <HomeIcon />}</PackGlyph>; };
 export { CatSilhouetteIcon };
 
 /** 底部栏可自定义的三格。选择器返回字符串：设置里别的字段怎么变都不会让导航重渲染 */
@@ -459,8 +457,7 @@ const NavTab = ({ item, active, onSelect, hold, p3 = false, p5 = false }: { item
   const isP4 = useShellChannel() === 'p4';
 
   if (p5) {
-    // P5R（p5-dashboard 设计稿底导）：黑舞台上每格 = 纸白描边斜块，选中格整块猩红；
-    // 首页格图标按稿用描边五角星（设计稿首格 ☆），其余格沿用功能图标
+    // P5R（p5-dashboard 设计稿底导）：黑舞台上每格 = 纸白描边斜块，选中格整块猩红
     const seed = 300 + item.id.length * 7 + item.id.charCodeAt(0);
     return (
       <motion.button
@@ -478,7 +475,7 @@ const NavTab = ({ item, active, onSelect, hold, p3 = false, p5 = false }: { item
           className="relative flex flex-col items-center justify-center gap-1"
           style={{ transform: 'translateY(var(--bottom-nav-content-shift, 0px))' }}
         >
-          {item.id === 'dashboard' ? <PackGlyph slot="icon.dashboard" on={active}><HomeStar /></PackGlyph> : <ItemGlyph item={item} active={active} />}
+          <ItemGlyph item={item} active={active} />
           <span className="text-[11px] font-black leading-none">{item.label}</span>
         </div>
       </motion.button>

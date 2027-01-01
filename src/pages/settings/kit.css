@@ -1,6 +1,7 @@
 /* ═══ 设置页的一套件 ═════════════════════════════════════════════════════════
    旧版竖排和设置中心共用。结构只有一份（kit.tsx），四个频道各给一套颜色和形状：
-     蓝 / 粉 = P3R 的 CONFIG：石板蓝的底，青字靠右贴着一列黑胶囊，点过的那行是从屏幕左边伸进来的白条、错开一道粉
+     蓝 / 粉 = P3R 的 CONFIG：石板蓝的底，青字配一列黑胶囊，点过的那行是从屏幕左边伸进来的白条、错开一道粉
+              （原作的字是靠右贴着胶囊的；12-31 作者：手机上反着找不顺，字一律靠左，右边那列不动。红的也是）
      红     = P5R 的 CONFIG：黑底，一行比一行往右错一点，值是两头露黑角的白纸片，点过的那行是一头尖的红条
      黄     = P4R：奶油卡、衬线字，值是深色胶囊荧光字，点过的那行是上绿下红的深灰条（它的设置画面没有公开素材，照队伍表和主菜单推的）
      自定义 = 白卡片
@@ -45,11 +46,11 @@ button.cg-line { cursor: pointer; } button.cg-line:focus-visible { outline: 0; }
 .cg-line[data-free] { grid-template-columns: minmax(92px, 1fr) minmax(0, auto); }
 .cg-say { display: block; min-width: 0; }
 .cg-say > b { display: block; font-size: 16px; line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; text-wrap: balance; }
-.cg-say > small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.5; font-weight: 500; overflow-wrap: anywhere; text-wrap: pretty; } :is(.cg3, .cg5) .cg-line:not([data-solo], [data-long]) > .cg-say > small { text-wrap: balance; }
+.cg-say > small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.5; font-weight: 500; overflow-wrap: anywhere; text-wrap: pretty; }
 .cg-ctl { --tgl-w: 100%; --tgl-z: 1; --tgl-in: 3px; --tgl-in5: 0px; position: relative; display: grid; justify-items: stretch; min-width: 0; }
 .cg-more { position: relative; min-width: 0; }
 /* 说明一长，挤在左边一窄列里读不顺：放到这一行底下，整宽、靠左 */
-.cg-line[data-long] > .cg-say { display: contents; } .cg-line[data-long] > .cg-say > b { grid-area: 1 / 1; align-self: center; } .cg-line[data-long] > .cg-ctl { grid-area: 1 / 2; } .cg-root .cg-line[data-long] > .cg-say > small { grid-area: 2 / 1 / auto / -1; margin-top: 7px; text-align: left; } :is(.cg3, .cg5) .cg-line[data-long] > .cg-say > b { text-align: right; }
+.cg-line[data-long] > .cg-say { display: contents; } .cg-line[data-long] > .cg-say > b { grid-area: 1 / 1; align-self: center; } .cg-line[data-long] > .cg-ctl { grid-area: 1 / 2; } .cg-root .cg-line[data-long] > .cg-say > small { grid-area: 2 / 1 / auto / -1; margin-top: 7px; text-align: left; }
 
 /* ── 值 / 小件 ── */
 .cg-val { position: relative; isolation: isolate; display: grid; grid-auto-flow: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 34px; font-size: 14px; line-height: 1.25; font-weight: 700; text-align: center; }
@@ -119,7 +120,7 @@ button.cg-line { cursor: pointer; } button.cg-line:focus-visible { outline: 0; }
 .cg3 .cg-card + .cg-card { margin-top: 26px; } .cg3 .cg-card:first-child > .cg-row:first-child { padding-top: 26px; }
 .cg3 .cg-cap { margin-bottom: 8px; padding: 0 var(--cg-r) 0 var(--cg-l); color: var(--cg-text); } .cg3 .cg-card:first-child .cg-cap { padding-right: 74px; }
 .cg3 .cg-cap > h3 { padding: 2px 15px 3px; border: 2px solid currentColor; border-radius: 99px; background: rgba(9, 12, 31, .22); font-size: 14px; line-height: 1.35; font-weight: 700; } .cg3 .cg-cap > span { font-weight: 600; }
-.cg3 .cg-line { padding: 6px var(--cg-r) 6px var(--cg-l); } .cg3 .cg-line:not([data-solo]) > .cg-say { text-align: right; } .cg3 .cg-line:not([data-solo]) .cg-digest { justify-content: flex-end; }
+.cg3 .cg-line { padding: 6px var(--cg-r) 6px var(--cg-l); }
 .cg3 .cg-say > b { color: var(--cg-text); letter-spacing: .01em; } .cg3 .cg-say > small { color: var(--cg-soft); }
 .cg3 .cg-line::before { content: ""; position: absolute; z-index: -1; left: 0; right: calc(var(--cg-r) - 10px); top: 0; bottom: 0; border-radius: 0 7px 7px 0; background: var(--cg-face); box-shadow: 4px -4px 0 var(--cg-hot); opacity: 0; transform-origin: 0 50%; }
 .cg3 .cg-row[data-cur] > .cg-line::before { opacity: 1; animation: cg-bar .17s cubic-bezier(.2, .9, .3, 1); } .cg3 .cg-row[data-cur] > .cg-line .cg-say > b { color: var(--cg-ink); } .cg3 .cg-row[data-cur] > .cg-line .cg-say > small { color: var(--cg-ink2); }
@@ -156,7 +157,7 @@ html.dark .cg3.cg3 { --p3-dim: 3 17 15; --p3r-ph: #6f9e8e; --fc-ph: #6f9e8e; --f
 .cg5 .cg-card + .cg-card { margin-top: 24px; }
 .cg5 .cg-cap { margin-bottom: 8px; padding: 0 20px 0 var(--cg-l); } .cg5 .cg-cap > h3 { padding: 4px 16px 5px 12px; background: var(--cg-face); color: var(--cg-ink); font-size: 15px; line-height: 1.3; font-weight: 900; clip-path: polygon(0 8%, 100% 0, calc(100% - 7px) 100%, 4px 92%); transform: rotate(-1.500deg); } .cg5 .cg-cap > span { color: var(--cg-soft); font-weight: 700; }
 .cg5 .cg-row { --s: 0px; } .cg5 .cg-row ~ .cg-row { --s: 6px; } .cg5 .cg-row ~ .cg-row ~ .cg-row { --s: 12px; } .cg5 .cg-row ~ .cg-row ~ .cg-row ~ .cg-row { --s: 18px; } .cg5 .cg-row ~ .cg-row ~ .cg-row ~ .cg-row ~ .cg-row { --s: 24px; } .cg5 .cg-row .cg-row { --s: 0px; }
-.cg5 .cg-line { min-height: 54px; padding: 7px calc(var(--cg-r) - var(--s)) 7px var(--cg-l); } .cg5 .cg-line:not([data-solo]) > .cg-say { text-align: right; } .cg5 .cg-line:not([data-solo]) .cg-digest { justify-content: flex-end; } .cg5 .cg-line[data-long] > .cg-say > small { margin-right: max(0px, calc(14px - var(--cg-r) + var(--s))); }
+.cg5 .cg-line { min-height: 54px; padding: 7px calc(var(--cg-r) - var(--s)) 7px var(--cg-l); } .cg5 .cg-line[data-long] > .cg-say > small { margin-right: max(0px, calc(14px - var(--cg-r) + var(--s))); }
 .cg5 .cg-say > b { font-size: 17px; font-weight: 900; } .cg5 .cg-say > small { color: var(--cg-soft); font-weight: 600; }
 .cg5 .cg-line::before { content: ""; position: absolute; z-index: -1; left: 0; right: calc(var(--cg-r) - var(--s) - 12px); top: -3px; bottom: 0; background: var(--cg-red); clip-path: polygon(0 25%, 100% 0, calc(100% - 2px) 100%, 25px 100%); opacity: 0; transform-origin: 0 50%; }
 .cg5 .cg-row[data-cur] > .cg-line::before { opacity: 1; animation: cg-bar .12s cubic-bezier(.2, 1, .3, 1); } .cg5 .cg-row[data-cur] > .cg-line .cg-say > small { color: var(--cg-face); }

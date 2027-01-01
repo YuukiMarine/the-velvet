@@ -1,0 +1,4 @@
+/* 导航图标底下错开的那一层（glyphs.tsx）。黄的平时是一层浅影，选中才亮成橙；红的选中时格子自己翻红，影子就换成黑 */
+.ng { display: block; overflow: visible; }
+.ng4 { --ng-b: rgba(96, 74, 12, .26); } .ng4[data-on] { --ng-b: var(--p4-orange, #f9a11b); }
+.ng5 { --ng-b: var(--p5-red, #c00008); } .ng5[data-on] { --ng-b: #000000; }

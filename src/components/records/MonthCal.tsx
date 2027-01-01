@@ -1,7 +1,7 @@
 /**
  * 「记录」页的月历。数据只算一份，四个频道各一种画法（month.css，道具在 calArt.tsx）：
  *   蓝 —— P3R 的 CALENDAR：切掉左上角的大圆盘，巨大的月份从顶上垂下来，两边是上个月、下个月。
- *         满月、新月、上下弦按原作画成圆；选中的那天垫一枚粉色尖三角
+ *         满月、新月、上下弦画成月亮，底下一排写着是哪天，点开说那晚有什么事（utils/moonNight.ts）；选中的那天垫一枚粉色尖三角
  *   黄 —— P4R 的合体预报：整只大圆盘，圆角方格，记过的日子右下角开一朵小花，今天是柠檬黄的格子
  *   红 —— P5R 的 CALENDAR：整块斜着的大数字，选中的那天盖一块红纸，盖住的部分翻成黑字
  *   自定义 —— 圆角卡和圆点
@@ -20,11 +20,13 @@ import { useRoomyLayout } from '@/ui/usePhoneLayout';
 import { useUiChannel } from '@/ui/useUiChannel';
 import { useBoldness } from '@/utils/boldness';
 import { triggerLightHaptic } from '@/utils/feedback';
+import { moonName } from '@/utils/moonNight';
 import { moonMarkOf } from '@/utils/moonPhase';
 import type { MoonMark } from '@/utils/moonPhase';
 import { useFlick } from '@/utils/useFlick';
-import { BigBloom, Bloom, CutWeek, Fang, Halo, Nib, Paper } from './calArt';
+import { BigBloom, Bloom, CutWeek, Fang, Halo, Lune, Nib, Paper } from './calArt';
 import { isKeyRecord, pointsOf } from './kinds';
+import { MoonNote } from './moonNote';
 import './month.css';
 import { usePageShown } from '@/ui/pageLive';
 export interface DueTask { id: string; title: string; deadline: string; deadlineTime?: string }
@@ -114,12 +116,13 @@ export const MonthCal = ({ activities, deadlines, selected, onSelect, children }
   const week = Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(plain ? lang : 'en-US', { weekday: plain ? 'narrow' : 'short' }));
   const say = (d: Day) => [
     new Date(y, m, d.n).toLocaleDateString(lang, { month: 'long', day: 'numeric', weekday: 'long' }), d.today && t('record.today'),
-    d.count > 0 && t('record.cal.kept', { n: d.count, pts: d.pts }), showDue && d.due > 0 && t('record.cal.due', { n: d.due }),
+    p3 && d.moon && moonName(d.moon), d.count > 0 && t('record.cal.kept', { n: d.count, pts: d.pts }), showDue && d.due > 0 && t('record.cal.due', { n: d.due }),
   ].filter(Boolean).join('，');
   /** 光标停在哪天：没点开哪天就停在今天（三作打开日历都是这样） */
   const at = selected ?? todayKey;
   const near = (step: number) => String(((m + step + 12) % 12) + 1);
   const open = selected ?? (wide && todayKey.startsWith(prefix) ? todayKey : null), list = open && children?.(open, showDue ? dueBy.get(open) ?? [] : []);
+  const moons = p3 ? rows.flat().flatMap((d) => (d?.moon ? [d] : [])) : [], moon = open ? moons.find((d) => d.key === open) : undefined;
   const total = !plain && (wide || !selected) && (
     <p className="mc-sum" key={`${prefix}s`}>{p4 && <b className="mc-lab"><BigBloom /><small aria-hidden>{t('record.cal.total.word')}</small>{t('record.cal.total')}</b>}<span data-fab-shy>{kept ? t('record.cal.sum', { d: kept, pts: sum }) : t('record.cal.none')}</span></p>
   );
@@ -153,13 +156,13 @@ export const MonthCal = ({ activities, deadlines, selected, onSelect, children }
                   style={{ '--p': d.share, '--c': c, '--n': d.n } as CSSProperties}
                   onClick={() => onSelect(selected === d.key ? null : d.key)}
                 >
-                  {p3 && d.moon && <i aria-hidden className="mc-lune" data-k={d.moon} />}
+                  {p3 && d.moon && <Lune k={d.moon} />}
                   {p3 && (d.key === at || d.today) && <Fang />}
                   {(p4 || plain) && <i aria-hidden className="mc-fill" />}
                   {(p3 || p5) && d.count > 0 && <i aria-hidden className="mc-run" data-from={d.from || undefined} data-to={d.to || undefined} data-star={(showStars && d.star) || undefined} />}
-                  <b className="mc-num" data-lit={(p3 && d.moon === 'full') || undefined}>{d.n}</b>
+                  <b className="mc-num" data-lit={(p3 && d.moon === 'full') || undefined} data-half={(p3 && (d.moon === 'first' || d.moon === 'last')) || undefined}>{d.n}</b>
                   {p5 && (d.key === at || d.today) && <i aria-hidden className="mc-slip"><b className="mc-num">{d.n}</b></i>}
-                  {p4 && d.today && <em aria-hidden className="mc-now">{t('record.cal.now')}</em>}
+                  {(p3 || p4) && d.today && <em aria-hidden className="mc-now">{t('record.cal.now')}</em>}
                   {p4 && d.count > 0 && <Bloom star={showStars && d.star} />}
                   {plain && showStars && d.star && <StarMark />}
                   {showDue && d.due > 0 && <DueMark clock={d.clock} />}
@@ -169,7 +172,12 @@ export const MonthCal = ({ activities, deadlines, selected, onSelect, children }
           ))}
         </div>
       </div>
-      {wide ? <div className="mc-side">{list}{total}</div> : <>{total}{list}</>}
+      {p3 && (
+        <div className="mc-tide" role="group" aria-label="这个月的月亮">
+          {moons.map((d) => <button key={d.key} type="button" aria-pressed={selected === d.key} data-past={(prefix === todayKey.slice(0, 7) && d.key < todayKey) || undefined} onClick={() => onSelect(selected === d.key ? null : d.key)}><Lune k={d.moon!} /><small>{moonName(d.moon!, true)}</small><b>{d.n}</b></button>)}
+        </div>
+      )}
+      {wide ? <div className="mc-side">{moon && <MoonNote k={moon.moon!} y={y} m={m} d={moon.n} />}{list}{total}</div> : <>{total}{moon && <MoonNote k={moon.moon!} y={y} m={m} d={moon.n} />}{list}</>}
 
       <SheetModal isOpen={picking} onClose={() => setPicking(false)} title={t('record.cal.pick.title')}>
         <div className={`mc-pick mc-${plain ? 'p0' : channel}`}>
@@ -177,6 +185,15 @@ export const MonthCal = ({ activities, deadlines, selected, onSelect, children }
           <Field label={t('record.cal.months')} group>
             <Chips cols={4} items={Array.from({ length: 12 }, (_, i) => ({ value: i, label: t('record.month', { m: i + 1 }) }))} value={pickYear === y ? m : -1} onPick={(v) => { go({ y: pickYear, m: v }); setPicking(false); }} label={t('record.cal.months')} />
           </Field>
+          {p3 && (
+            <Field label="日历上的记号" group>
+              <ul className="mc-keys">
+                <li><Fang /><span>今天，或者你点开的那天</span></li>
+                <li><i className="mc-run" data-from data-to style={{ '--p': 0.7 } as CSSProperties} /><span>记过的日子，连着记就连成一条线；点越大，那天拿的点数越多</span></li>
+                <li><Lune k="full" /><span>月相。满月和新月的晚上会有事发生，点那一天看是什么</span></li>
+              </ul>
+            </Field>
+          )}
           <CheckRow checked={showStars} onChange={setShowStars} title={<span className="mc-key"><StarMark />在日历上显示重要事件</span>} />
           <CheckRow checked={showDue} onChange={setShowDue} title={<span className="mc-key"><DueMark />在日历上显示任务截止日</span>} hint={<span className="mc-key"><DueMark clock />约了几点的，画成钟</span>} />
           {prefix !== todayKey.slice(0, 7) && <AltButton className="w-full" onClick={() => { go(month0(new Date())); setPicking(false); }}>回到这个月</AltButton>}
