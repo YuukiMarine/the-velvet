@@ -73,6 +73,8 @@ export interface LocalTurnFacts {
    * 1 = 他平时不太接你的问题（刚问过就别再问，没问也提醒一句）；3 = 他爱接（连问三轮才提醒）
    */
   askLimit?: 1 | 2 | 3;
+  /** 他刚在 App 里自己记下的几件（utils/navigatorFresh，只有名字）：他说「我刚记的那个」才对得上号 */
+  fresh?: string[];
 }
 
 /** 历史按「轮」切成 AI 的几段（连续的 AI 气泡合成一段） */
@@ -184,6 +186,7 @@ function factsLines(f: LocalTurnFacts): string[] {
   if (f.gapMinutes !== null && f.gapMinutes >= 30) out.push(`他隔了 ${fmtGap(f.gapMinutes)} 才回这条。`);
   if (f.askStreak >= 2) out.push(`我已经连着 ${f.askStreak} 轮都在问他了。`);
   if (f.askLimit === 1) out.push('他平时不太接我的问题。');
+  if (f.fresh?.length) out.push(`他刚在 App 里记了：${f.fresh.map((t) => `「${t}」`).join('、')}。`);
   if (f.lastRead?.react) out.push(`上一轮我心里想的是：${f.lastRead.react}`);
   if (f.mood) out.push(`上一轮的余温：${f.mood}`);
   return out;

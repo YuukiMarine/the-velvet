@@ -34,6 +34,9 @@ import { anchorLine, anchorOf, ensurePersonaAnchor, ensurePersonaSerious, seriou
 import { buildDayRecall, hasRecallCue, RECALL_GAP_LINE } from '@/utils/navigatorDayRecall';
 import { buildHappenings, coachStyleOf, happeningsBlock, happeningsSince } from '@/utils/navigatorHappenings';
 import { recordsBlock, searchRecords } from '@/utils/navigatorIndex';
+import { freshGreetBlock, freshItems, freshTitles, freshTurnBlock, markFresh } from '@/utils/navigatorFresh';
+import { CURRENT_VERSION, markUpdateTold, releaseNotesLine, updateToTell } from '@/utils/appUpdate';
+import { copyText } from '@/i18n/core';
 import { briefingBlock, FIRST_MEET_LINE, freshIntroLine, recordsLevelOf } from '@/utils/navigatorBriefing';
 import { tarotBlock } from '@/utils/navigatorTarot';
 import { maybeRefreshProfileFromRecords } from '@/utils/navigatorProfileRefresh';
@@ -369,14 +372,13 @@ const failureIssue = (e: unknown): NavigatorTurnIssue => {
 };
 
 /**
- * AI 问候的**总闸**（不再是唯一计时）。
- * 旧口径：非流式 + 9s 硬超时——推理模型（DeepSeek 思考档）常要想 5~15s，
- * 超过 9s 整段作废落模板，这就是「每日首次问候回退默认偏多」的主因。
- * 新口径：generateAIGreeting 内部改走流式、9s **空闲**超时（思维链增量也会重置计时，
- * 见 aiClient rearm）——连接死了照旧 9s 内落模板；模型确实在想就等它想完，
- * 这里的 30s 只兜「想个没完」的极端情况。打字指示本来就是拟人化等待。
+ * AI 问候的**总闸**。generateAIGreeting 里另有「多久没动静就算断了」的那一道；这里只兜「想个没完」。
+ * 原来是 30 秒（空闲 9 秒）。12-31 作者：「每日第一句问候降档的时间太短了，我换了比较好的模型，上下文一长就会慢非常多」，放到两分半。
+ * 等得久也不耽误人：几秒后那行小字会说一声还在想，他先开口就不等了；Key 不对、断网会立刻报错，照旧马上落模板。
  */
-const GREET_TOTAL_MS = 30000;
+const GREET_TOTAL_MS = 150_000;
+/** 过多久说一声「还在想」 */
+const GREET_NOTE_MS = 7_000;
 const SETTLE_INPUT_POLL_MS = 500;
 const SETTLE_INPUT_MAX_WAIT_MS = 15000;
 
@@ -771,7 +773,8 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       // 「读」（第 36 批）和分诊并行预跑：本地事实先算（会话行里上一轮想的要读一次库）
       const presetNow = get().activePreset();
       const sidNow = get().sessionId;
-      const factsP = buildLocalFacts(history, batch, Date.now(), sidNow, paceKnobs(useAppStore.getState().settings).askLimit);
+      const factsP = buildLocalFacts(history, batch, Date.now(), sidNow, paceKnobs(useAppStore.getState().settings).askLimit)
+        .then((f) => ({ ...f, fresh: freshTitles(freshItems(presetNow.id)) }));
       // 他是谁也交给它（第 46 批）：不知道的话，它会拿自己的人设去猜
       const whoP = loadWho(presetNow);
       const read = Promise.all([factsP, whoP]).then(([facts, who]) => startRead(useAppStore.getState().settings, personaWithExamples(presetNow), history, batch, facts, abort.signal, who));
@@ -1070,6 +1073,8 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       const turnNo = assocTick(presetNow.id);
       void turnNo;
       const recordsLevel = recordsLevelOf(settingsNow);
+      // 他上次说话之后自己在 App 里记的（12-31 作者：聊到一半切出去记完回来，要马上看得到）
+      const fresh = freshItems(activeId);
       const [memory, profile, who, together, pctx, diaries, dayRecall, anchor, sinceKey, serious, bits, tarot, evolve] = await Promise.all([
         loadTurnMemory(batch, activeId, prevUser, ROSTER_BY_CONTEXT[contextSizeOf(settingsNow)], presetNow.name), // 记忆（第 38 批重做：常驻清单 + 实词命中的沾边 + 话头；纯本地，失败返回空不阻断）
         getProfile(activeId),
@@ -1112,6 +1117,9 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         : '【相处方式】陪伴型：只提好事和快到的事；没做的、断了的不主动提，ta 说起再接。';
       const extra = [
         profileLine(profile),
+        freshTurnBlock(fresh),
+        // 问起版本、更新了什么，才把发布说明带上（每一轮都带的只有一行版本号，见 buildDynamicContext）
+        releaseNotesLine(batch),
         // 和这句话沾边的记忆：放到回合里「读」完之后再定（turnExtras.memoryMatch；读给了检索词会再对一遍）
         recordsBlock(recordHits),
         bits.block,
@@ -1140,7 +1148,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
             : slot === 'oldStory' && oldStory ? buildOldStoryLine(oldStory, presetNow.name)
               : slot === 'happenings' ? happeningsBlock(happenings) : '';
       // 读的本地事实：预跑算好的拿来用，没有就现算
-      const readFacts = pre?.facts ?? await buildLocalFacts(turnHistory(), batch, turnStartedAt, get().sessionId, pace.askLimit);
+      const readFacts = pre?.facts ?? { ...await buildLocalFacts(turnHistory(), batch, turnStartedAt, get().sessionId, pace.askLimit), fresh: freshTitles(fresh) };
       if (gen !== generation) return;
       // 这一轮它起没起头（节奏的账用）：递过去的那条「起」、或它自己的事在回复里出现了 = 起了话头；不然回复里有问句 = 问了问题
       const topicProbes: string[] = slot === 'ask' && ask ? [ask.promiseTopic]
@@ -1157,6 +1165,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         casualContext: [slotLine, buildOwnDayLine(presetNow.id), buildInnerLine(presetNow.id)],
         afterReply: (text, _stance, _energy, casualShown) => {
           initiative = casualShown && raisedTopic(text, topicProbes) ? 'topic' : /[?？]/.test(text) ? 'ask' : null;
+          markFresh(activeId, fresh); // 这一句送到了，才算看过
           noteOwnDayMentioned(text, presetNow.id);
           if (casualShown) noteInnerShown(text, presetNow.id, peekInner(presetNow.id));
           if (oldStory && slot === 'oldStory') noteOldStoryMentioned(text, presetNow.id, oldStory);
@@ -1622,9 +1631,15 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         const snap = buildSnapshot();
         const app = useAppStore.getState();
         const preset = get().activePreset();
+        // 打开之前他自己记下的（12-31 作者：首次打开的问候要能对今天的记录说一句）；新版本每一版只提一次
+        const fresh = freshItems(preset.id);
+        if (fresh.length) snap.logged = { title: fresh[fresh.length - 1].title, count: fresh.length };
+        snap.newVersion = updateToTell() ?? undefined;
+        /** 这一句送到了：刚记的算看过、新版本算提过 */
+        const noteTold = () => { markFresh(preset.id, fresh); if (snap.newVersion) markUpdateTold(snap.newVersion); };
         // 正在试炼的：招呼一声就好，约定、总结、塔罗那些留到收工以后
         greetOwed = !opener && inTrial();
-        if (greetOwed) { get().pushCat(buildShortGreeting(snap, preset.id)); return; }
+        if (greetOwed) { get().pushCat(buildShortGreeting({ ...snap, logged: undefined, newVersion: undefined }, preset.id)); return; }
         // 从推送进来的那一次一定走完整问候（第一句就是推送要说的那件事），哪怕今天已经问候过
         const firstToday = !greetedToday(app.settings, preset.id, snap.dateKey) || !!opener;
         // 第二批：今天的小状态（有 Key 一次 AI，没 Key 模板）先跑着；相处时长（纪念日在这里提）
@@ -1688,12 +1703,18 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
           }
           get().pushCat(text);
           if (firstToday) markGreeted(text);
+          noteTold();
           return;
         }
         // 有 Key 的跨天首开：打字指示等 AI，超时/失败静默落模板（等待本身就是拟人）
         const gen = ++generation;
         set({ phase: 'thinking', turnNote: null });
+        // 好一点的模型、上下文长了以后，第一个字常常要等很久：过一会儿说一声在想，也让他知道可以先开口
+        const noteTimer = setTimeout(() => { if (gen === generation && get().phase === 'thinking') set({ turnNote: copyText('还在想第一句，你可以先说') }); }, GREET_NOTE_MS);
         try {
+          // 塔罗、人设锚和摘要一起等（以前排着队等，光备素材就可能先花掉 8 秒）
+          const tarotP = Promise.race([tarotBlock(preset, app.settings, snap.dateKey), sleep(3000).then(() => '')]);
+          const greetAnchorP = Promise.race([ensurePersonaAnchor(preset, app.settings), sleep(2500).then(() => anchorOf(preset))]);
           // 跨日叙事素材：上次聊天的摘要（等主泵最多 2.5s，拿不到就不带）+ 今天的小状态（同样最多等 2.5s）+ 记忆 + 语气
           const [last] = await Promise.all([
             Promise.race([finalizing, sleep(2500).then(() => null)]),
@@ -1706,15 +1727,17 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
           const profile = await getProfile(preset.id);
           const briefing = briefingBlock(preset, app.settings, snap.dateKey);
           // 塔罗块（第 35 批 f）：高档才有；最多等 3s
-          const tarot = await Promise.race([tarotBlock(preset, app.settings, snap.dateKey), sleep(3000).then(() => '')]);
+          const tarot = await tarotP;
           // 人设锚（第 35 批 · 串戏排查）：问候以前只带人格设定不带锚，和聊天回合不是一个口径
-          const greetAnchor = await Promise.race([ensurePersonaAnchor(preset, app.settings), sleep(2500).then(() => anchorOf(preset))]);
+          const greetAnchor = await greetAnchorP;
           const extra = [
             // 推送开场：第一句就说那件事（压过别的素材）
             opener ? openerInstruction(opener.kind, preset.name, { topic: openerPromise?.promiseTopic, label: openerMilestone?.label }) : '',
             // 沉下来的第二天：轻轻问一句（压过别的闲话）
             careLine ?? '',
             profileLine(profile),
+            // 他自己刚记下的：久别归来只说想念、昨天沉下来另有专门的那一句，这两种情况先不提
+            away || careLine ? '' : freshGreetBlock(fresh),
             // 用户简报（第 25 批）：记录里的 ta；这个人格第一次见面时另加一句「别炫耀」
             briefing,
             freshIntroLine(preset, app.settings, snap.dateKey),
@@ -1740,6 +1763,9 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
             snap.annualOpenYear && !away
               ? `【年终总结可以看了】${snap.annualOpenYear} 年的年终总结已经开放（开到 1 月底）：首页有一张卡，点开就能把这一年从头翻一遍，最后是一封信。问候里顺带提一句就好，用你自己的口吻；别替他总结这一年，也别报数字。`
               : '',
+            snap.newVersion && !away
+              ? `【出了新版本】他装的是 v${CURRENT_VERSION}，v${snap.newVersion} 已经发布了。问候最后顺带说一句就好：在「菜单」的「关于」里能看到。只提这一次，别催。`
+              : '',
             // 主动话题配额：问候也算一次主动提起（塔罗一天一次；待办、报告各只提一次）
             buildTopicPermission(null, null),
             // 久别归来（PRD_V2.6 §12）：这一条要压过上面所有素材。
@@ -1754,17 +1780,21 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
             anchorLine(greetAnchor), // 锚一定在最后一行（与聊天回合同口径）
           ].filter(Boolean);
           // 总闸计时只覆盖 AI 调用本身（此前从素材准备就开始计时，预算被前置步骤吃掉）
+          if (gen !== generation) return; // 备素材的时候他已经开口了
           const ac = new AbortController();
+          turnAbort = ac; // 他先开口（userSend）就把这一句掐掉，不白等也不白花
           const timer = setTimeout(() => ac.abort(), GREET_TOTAL_MS);
           const text = await generateAIGreeting(snap, ac.signal, personaWithExamples(preset), extra);
           clearTimeout(timer);
           if (gen !== generation) return;
+          if (turnAbort === ac) turnAbort = null;
           if (!text && import.meta.env.DEV) console.warn('[navigator] AI 问候失败/超时，落模板');
           if (!text) greetFollow = null; // 落了模板：话头没递出去，不算一次机会
           const greeting = text ?? buildDailyGreeting(snap, preset.id);
           splitSegments(greeting).forEach((seg) => get().pushCat(seg));
           markGreeted(greeting);
-          set({ phase: 'idle' });
+          noteTold();
+          set({ phase: 'idle', turnNote: null });
         } catch (e) {
           if (gen !== generation) return;
           if (import.meta.env.DEV) console.warn('[navigator] 问候流程异常，落模板', e);
@@ -1772,7 +1802,10 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
           const fallback = buildDailyGreeting(snap, preset.id);
           get().pushCat(fallback);
           markGreeted(fallback);
-          set({ phase: 'idle' });
+          noteTold();
+          set({ phase: 'idle', turnNote: null });
+        } finally {
+          clearTimeout(noteTimer);
         }
       })().then(() => tellBudget(budgetWhy));
     },

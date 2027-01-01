@@ -26,6 +26,7 @@ import {
   type EditTodoDraft, type NavigatorDraft, type NavigatorSnapshot,
 } from '@/utils/navigatorRegistry';
 import type { AIMessage } from '@/utils/aiClient';
+import { versionLine } from '@/utils/appUpdate';
 import { forAI, stepTitles, unseenNote } from '@/utils/healthBorn';
 import { stampOf, calendarTable, deadlineLabelCN } from '@/utils/navigatorClock';
 import { isDeadlineTime } from '@/utils/deadline';
@@ -281,6 +282,7 @@ export function buildDynamicContext(snap: NavigatorSnapshot, swallowed: string[]
   const lines = [
     `【背景资料 · 他今天的状态 ${snap.dateKey}】（你知道的情况，不是要汇报的话题；待办、记录、塔罗都是他的）`,
     `用户：${snap.userName}；现在是 ${snap.dateKey}（周${weekday}）${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}（历史消息前的 [时:分]、[昨天 时:分]、[M月D日 时:分] 是那句话说出口的时刻；问到现在的日期、星期、时间一律以本行为准）`,
+    versionLine(),
     attrs ? `【属性面板】${attrs}` : '',
     `今日任务 ${snap.todosDone}/${snap.todosTotal}；今日已记 ${snap.activityCountToday} 条活动`,
     snap.tarotDrawn ? `今日塔罗已抽：「${snap.tarotCardName ?? '?'}」` : '今日塔罗未抽',
@@ -775,7 +777,7 @@ function draftLine(d: NavigatorDraft): string {
     case 'todo':
       return `- 待办「${d.title}」（${navAttrName(d.attribute)}+${d.points}${d.extraAttribute ? ` ${navAttrName(d.extraAttribute)}+${d.extraPoints}` : ''}${d.repeatDaily && !d.deadline ? '·每日' : ''}${d.deadline ? `·截止 ${deadlineLabelCN(d.deadline, toLocalDateKey(), d.deadlineTime)}` : ''}）`;
     case 'bigdeal':
-      // 递刀产物（批5）：卡由客户端 chip 直出，不经分诊；此行仅供表演阶段知情
+      // 分诊不开这种卡；聊天里留下的旧卡还会进实录，这一行给表演阶段看
       return `- 大事「${d.title}」拆 ${d.steps.length} 步（${navAttrName(d.attribute)} 每步+${d.points}）`;
     case 'ledger':
       return ledgerDraftLine(d, toLocalDateKey());
@@ -1177,6 +1179,9 @@ export async function generatePersonaPrompt(input: {
   return text.slice(0, 600);
 }
 
+/** 问候：多久没有任何动静就算断了 */
+const GREET_IDLE_MS = 60_000;
+
 /** 有 Key 时的 AI 每日问候（>timeout 由调用方落模板；失败返回 null） */
 export async function generateAIGreeting(
   snap: NavigatorSnapshot,
@@ -1189,12 +1194,10 @@ export async function generateAIGreeting(
   if (!cfg) return null;
   try {
     /**
-     * 走流式而不是一发拿全（问候回退模板偏多的主修复）：
-     * 非流式 + 外部 9s 硬计时，对推理模型（DeepSeek 思考档常想 5~15s）意味着
-     * 「必须 9s 内想完+写完」，超一点就整段作废落模板。改成流式后 timeoutMs 语义
-     * 变为**空闲超时**——思维链增量也会重置计时（aiClient rearm），于是：
-     * 连接死了 9s 没动静 → 照旧快速落模板；模型确实在想 → 等它想完，
-     * 总时长由调用方 signal（30s 总闸）兜底。等待期间打字指示本来就在动，不亏。
+     * 走流式，timeoutMs 是**空闲**超时：思维链的增量也算动静。
+     * 12-31 作者：换了好一点的模型、上下文长了以后首字要等很久，9 秒没动静就落模板太早。很多模型闷头想的时候一个字节都不发，
+     * 所以放到一分钟；思维链模型用 aiClient 自己的那一档（更长）。网络断了、Key 不对会立刻报错，照旧马上落模板，不用等满。
+     * 总时长由调用方的 signal 兜底；等的时候打字指示在动，他先开口就不等了。
      */
     const messages: AIMessage[] = [
       { role: 'system', content: `${personaOrNeutral(personaPrompt)}\n${WHO_BRIEF}\n今天第一次见面，说一句自然的问候。像正常人刚见面：简短、贴合时段和对方状态，**不要刻意罗列数据**，不要问候语大礼包。只根据给定素材说话，对方没提过的经历不要脑补。若给了上次聊天的摘要或记忆，可自然接一句上次的话茬——按标注的日子说（几天前的事别说成昨天），别复读原文。可用空行分成最多 2 段。只输出问候本身。` },
@@ -1212,7 +1215,7 @@ export async function generateAIGreeting(
       },
     ];
     let text = '';
-    for await (const delta of chatStream(cfg, messages, { temperature: 0.9, maxTokens: 600, signal, timeoutMs: 9000, purpose: 'greet' })) {
+    for await (const delta of chatStream(cfg, messages, { temperature: 0.9, maxTokens: 600, signal, ...(isThinkingModel(cfg.model) ? {} : { timeoutMs: GREET_IDLE_MS }), purpose: 'greet' })) {
       text += delta;
     }
     const trimmed = text.trim();

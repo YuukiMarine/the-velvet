@@ -27,9 +27,6 @@ import { useOverlayPresence } from '@/ui/overlayPause';
 import { useModalA11y } from '@/utils/useModalA11y';
 import { useBackHandler } from '@/utils/useBackHandler';
 import { useBoldness } from '@/utils/boldness';
-import { detectStagnation, stagnationTitle } from '@/utils/stagnationHint';
-import { minimalStep } from '@/utils/minimalStep';
-import type { Wish } from '@/types';
 import { P4ArcRings, P4Flower, P4Sparkle } from '@/ui/p4Kit';
 import { SheetModal } from '@/components/SheetModal';
 import { Chips } from '@/ui/dialog/parts';
@@ -50,6 +47,7 @@ import {
 import { pinDay } from '@/utils/navigatorReceipt';
 import { hidesProgress } from '@/utils/healthBorn';
 import { recordsLevelOf } from '@/utils/navigatorBriefing';
+import { freshItems, markFresh, useFresh } from '@/utils/navigatorFresh';
 import { skinChannel } from '@/ui/channel';
 import { useClassic } from '@/ui/useUiChannel';
 import { speechAvailable, recorderSupported, startRecording, transcribe, type Recording } from '@/utils/speech';
@@ -334,6 +332,8 @@ export const NavigatorWindow = () => {
   const [viewer, setViewer] = useState<{ images: string[]; index: number } | null>(null);
   /** 一次发出的多张图并成一组显示（库里仍是一条消息一张图） */
   const albums = useMemo(() => buildAlbums(nav.messages), [nav.messages]);
+  /** 他切出去自己记的、它还没看到的 */
+  const fresh = useFresh(preset.id), hasAI = useAppStore((s) => !!getAssistantAIConfig(s.settings));
   const [micState, setMicState] = useState<'idle' | 'recording' | 'transcribing'>('idle');
   const [micHint, setMicHint] = useState<string | null>(null);
   const recRef = useRef<Recording | null>(null);
@@ -504,8 +504,11 @@ export const NavigatorWindow = () => {
     try {
       // 第 28 批 · G2：走操作日志（同一张卡只执行一次；带撤销材料）
       const prevTodo = draft.kind === 'editTodo' ? useAppStore.getState().todos.find((t) => t.id === draft.todoId) : null;
+      const before = new Set(freshItems(preset.id).map((x) => x.id));
       const { receipt } = await runCardAction({ id: m.id, draft }, { sessionId: nav.sessionId ?? undefined, presetId: preset.id });
       nav.updateCard(m.id, { draft, cardStatus: 'done', receipt, actionAt: Date.now() });
+      // 这张卡记下的它本来就知道：不当成「他刚在 App 里记的」再递一遍
+      markFresh(preset.id, freshItems(preset.id).filter((x) => !before.has(x.id)));
       // 第 29 批：设置开着就顺手拉起系统日历（带截止的新任务 / 改了截止的任务）
       const after = cardTodoLike(draft);
       if (after) void maybeAutoCalendar(after, prevTodo ? { title: prevTodo.title, deadline: prevTodo.deadline, deadlineTime: prevTodo.deadlineTime } : null);
@@ -541,61 +544,12 @@ export const NavigatorWindow = () => {
     if (!text && !shots.length) return;
     if (shotBusy > 0) return; // 图还在处理（发送键这时也是灰的）：等它好了再发，免得落下
     nav.userSend(text, shots); // 进仲裁器：收口/打断由它裁决
-    // 递刀检测（TASKS_MERGE_PRD §4.4）：纯客户端关键词，不给分诊/表演加任何职责。
-    // 发送后命中的话，chip 留在场上等这轮倾诉说完；上一次按的「先不拆」到这里失效
-    setStuckDismissed(false);
-    setSentStuck(text && detectStagnation(text) ? text : null);
     setInput('');
     setShots([]);
     setShotHint(null);
     nav.setInputActive(false);
   };
 
-  // ── 黑猫递刀：输入中实时命中 or 刚发送的消息命中 → 亮一枚本地 chip ──
-  const [sentStuck, setSentStuck] = useState<string | null>(null);
-  // 「先不拆」（第 35 批）：按下 ✕ 之后压到下一次发送为止。以前记的是关掉时那串文字，再打一个字文字就变了、chip 又回来
-  const [stuckDismissed, setStuckDismissed] = useState(false);
-  const [stuckBusy, setStuckBusy] = useState(false);
-  const liveStuck = detectStagnation(input) ? input.trim() : null;
-  const stuckText = liveStuck ?? sentStuck;
-  const showStuck = !!stuckText && !stuckDismissed;
-
-  const runStuckSplit = async () => {
-    if (!stuckText || stuckBusy) return;
-    setStuckBusy(true);
-    try {
-      const title = stagnationTitle(stuckText);
-      // 确定性拆解管线：decomposeWishAI（伪 Wish）→ 失败/无 Key 落 minimalStep 一条
-      let steps: string[] = [];
-      try {
-        const pseudo: Wish = {
-          id: 'draft',
-          title,
-          kind: 'pressure',
-          currentState: stuckText.slice(0, 90),
-          status: 'active',
-          source: 'manual',
-          createdAt: new Date(),
-        };
-        steps = await useAppStore.getState().decomposeWishAI(pseudo, []);
-      } catch { /* 离线兜底 */ }
-      if (steps.length === 0) steps = [minimalStep(title)];
-      // 产出 BIG DEAL 确认卡（复用既有卡片确认流：预览/编辑/确认/取消）
-      nav.pushCard({
-        kind: 'bigdeal',
-        title,
-        attribute: 'guts',
-        points: 2,
-        currentState: stuckText.slice(0, 60),
-        deadline: '',
-        steps,
-      });
-      setSentStuck(null);
-      setStuckDismissed(true);
-    } finally {
-      setStuckBusy(false);
-    }
-  };
   const jump = (page: string) => { nav.close(); setCurrentPage(page); };
   // 预算提醒的「看看花在哪」（第 38 批 t）：接了 AI、也让它看记录，就让它查了说给你听；不然直接去统计页看图
   const askSpend = (m: NavigatorMessage, from: string | null) => {
@@ -946,44 +900,18 @@ export const NavigatorWindow = () => {
                 {(nav.phase === 'thinking' || nav.phase === 'replying') && (
                   <TypingRow sk={sk} bright={bright} bold={bold} p5={isP5} note={nav.phase === 'thinking' ? nav.turnNote : null} />
                 )}
+                {/* 聊着的时候切出去记了东西（12-31 作者）：说一声已经同步过来了，下一句它就看得到。不发请求 */}
+                {nav.phase === 'idle' && fresh.length > 0 && hasAI && nav.messages.some((m) => m.role === 'user' || m.role === 'cat') && (
+                  <p data-testid="nav-fresh" role="status" className={`flex items-center justify-center gap-1.5 px-6 text-center text-[11px] font-bold ${bright ? 'text-[color:var(--p3r-blue-deep,#3c69c9)]' : isP5 ? 'text-[color:rgba(var(--p5-paper-rgb,240,233,223),0.72)]' : 'text-gray-400'}`}>
+                    <Mark inline name="tick" size={11} /><span className="min-w-0 truncate">已同步你刚记的「{fresh[fresh.length - 1].title}」</span>{fresh.length > 1 && <span className="-ml-1 shrink-0">等 {fresh.length} 条</span>}
+                  </p>
+                )}
                 {/* 这一轮出了岔子（第 38 批 b）：等太久只在还等着的时候出；没回上 / 说到一半断了只在停下来之后出 */}
                 {nav.turnIssue && (nav.turnIssue.kind === 'stalled' ? (nav.phase === 'thinking' || nav.phase === 'replying') : nav.phase === 'idle') && (
                   <TurnIssueRow issue={nav.turnIssue} bright={bright} p4={isP4} p5={isP5} onRetry={nav.retryTurn} />
                 )}
               </div>
 
-              {/* 递刀 chip（§4.4）：倾诉里听出卡住 → 递一把确定性拆解的刀，聊天零打扰 */}
-              {showStuck && (
-                <div className="flex items-center gap-1.5 px-4 pb-1">
-                  <button
-                    type="button"
-                    onClick={() => void runStuckSplit()}
-                    disabled={stuckBusy}
-                    className={`flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left text-xs font-bold transition disabled:opacity-60 ${
-                      bright
-                        ? 'bg-white text-[color:var(--p3r-ink,#0a1230)] shadow-[0_6px_16px_rgba(7,40,120,.14)] [clip-path:polygon(10px_0,100%_0,calc(100%_-_10px)_100%,0_100%)]'
-                        : isP5
-                          ? 'border-2 border-[#050505] bg-[color:var(--p5-paper,#f0e9df)] text-[#131313] shadow-[3px_3px_0_rgba(0,0,0,0.45)]'
-                          : isP4
-                            ? 'rounded-full border-2 border-[color:rgba(var(--p4-sun-rgb,255,225,0),0.7)] bg-[#131313] text-[color:var(--p4-sun,#ffe100)]'
-                            : 'rounded-full border border-white/20 bg-white/10 text-gray-100'
-                    }`}
-                  >
-                    <span aria-hidden className={isP5 ? 'text-[color:var(--p5-red,#c00008)]' : isP4 ? 'text-[color:var(--p4-sun,#ffe100)]' : 'text-primary'}>◆</span>
-                    <span className="min-w-0 flex-1 truncate">
-                      {stuckBusy ? '正在拆成小步…' : `听起来卡住了——要${preset.id === 'builtin-cat' ? '吾辈' : '我'}把它拆成小步吗？`}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="先不拆"
-                    onClick={() => { setStuckDismissed(true); setSentStuck(null); }}
-                    className={`shrink-0 p-1.5 text-sm font-black ${bright ? 'text-[color:var(--p3r-grey,#8a97ad)]' : 'text-white/40'}`}
-                  >
-                    <CrossIcon className="h-3 w-3" />
-                  </button>
-                </div>
-              )}
               {/* chips：快捷动作 + 跳转（bright：白斜块 + 左侧蓝/青竖斜片，p3-navigator 设计稿） */}
               <div className="flex gap-2 overflow-x-auto px-4 pb-2 pt-1">
                 {(['activity', 'todo', 'ledger', 'completeTodo'] as const).map((kind, i) => (
@@ -1008,7 +936,6 @@ export const NavigatorWindow = () => {
                     {!bright && <><Mark inline name="scroll" /> </>}看总结
                   </button>
                 )}
-                {/* 终端跳转 chip 已退役（TASKS_MERGE_PRD）：批5 黑猫改为「拆小步」递刀 */}
               </div>
 
               {/* 输入栏 */}

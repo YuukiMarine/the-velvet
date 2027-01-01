@@ -101,7 +101,10 @@ export interface EditTodoDraft {
   deadlineTime?: string;
   archive?: boolean;
 }
-/** 黑猫递刀产物（TASKS_MERGE_PRD §4.4）：一件大事 + AI/离线拆好的子步，确认即立 BIG DEAL */
+/**
+ * 一件大事 + 拆好的子步，确认即立 BIG DEAL。开这种卡的「要我拆成小步吗」12-31 去掉了（作者：没用，还一直弹），
+ * 拆步在任务表单的 BIG DEAL 里；这里留着是因为聊天记录里可能还有没确认的旧卡。
+ */
 export interface BigDealDraft {
   kind: 'bigdeal';
   title: string;
@@ -568,6 +571,10 @@ export interface NavigatorSnapshot {
    * 不发通知——「助手记得」止于开口提一句。
    */
   todayDeadlines: Array<{ title: string; time?: string }>;
+  /** 打开之前他自己记下的（utils/navigatorFresh）：几条、最近那条叫什么。问候时由 store 填 */
+  logged?: { title: string; count: number };
+  /** 出了新版本、还没跟他提过（只提一次）。问候时由 store 填 */
+  newVersion?: string;
 }
 
 export function buildSnapshot(): NavigatorSnapshot {
@@ -639,6 +646,10 @@ interface GreetVoice {
   tarotNot: string;
   due: (list: string) => string;
   terminal: (title: string) => string;
+  /** 他打开之前自己记了几条（最近那条叫什么）。只说看到了：不知道是好事还是坏事，不夸也不评 */
+  logged: (title: string, count: number) => string;
+  /** 出了新版本（每一版只提一次） */
+  update: (version: string) => string;
   short: (name: string) => string[];
   fallback: string[];
 }
@@ -669,6 +680,8 @@ const GREET_VOICES: Record<string, GreetVoice> = {
     tarotNot: '今天的塔罗还没抽。',
     due: (l) => `今天到期的：${l}。我记着呢。`,
     terminal: (t) => `那件「${t}」还在进行中，别忘了。`,
+    logged: (t, c) => (c > 1 ? `你记的那 ${c} 条我都翻过了，最近的是「${t}」。` : `「${t}」，我看见了。`),
+    update: (v) => `对了，新版本 v${v} 出了，「菜单」里的「关于」能看到。`,
     short: (n) => [`又来了？坐。`, `我还在。想记点什么？`, `${n}，回来啦。继续。`],
     fallback: [
       `这句我先记在心里——不过眼下我还接不住自由对话，用下面的快捷项吧。等你配好 AI 密钥，我就能听懂整句话了。`,
@@ -699,6 +712,8 @@ const GREET_VOICES: Record<string, GreetVoice> = {
     tarotNot: '今日的塔罗尚未抽取。',
     due: (l) => `今日到期事项：${l}。本机体会持续关注。`,
     terminal: (t) => `「${t}」仍在进行中，请阁下勿忘。`,
+    logged: (t, c) => (c > 1 ? `报告：已读取新记录 ${c} 条，最近一条为「${t}」。` : `报告：已读取新记录「${t}」。`),
+    update: (v) => `报告：检测到新版本 v${v}，入口为「菜单」里的「关于」。`,
     short: (n) => [`阁下再次上线。本机体待命中。`, `收到。阁下请继续。`, `欢迎回来，${n}阁下。需要记录什么吗。`],
     fallback: [
       `报告：本机体的语言模块尚未接入（请在设置的 AI 服务里配置密钥）。在此之前，请使用下方的快捷项进行记录。`,
@@ -729,6 +744,8 @@ const GREET_VOICES: Record<string, GreetVoice> = {
     tarotNot: '今天的塔罗还没抽熊！',
     due: (l) => `今天到期的有：${l}。帅熊帮你记着熊！`,
     terminal: (t) => `那件「${t}」还在进行中熊，别忘了哦！`,
+    logged: (t, c) => (c > 1 ? `你记的 ${c} 条帅熊都看了熊！最近的是「${t}」！` : `帅熊看到你记的「${t}」了熊！`),
+    update: (v) => `对了熊！新版本 v${v} 出来啦，「菜单」里的「关于」能看到熊！`,
     short: (n) => [`又来啦熊！`, `帅熊在呢熊！想记点什么？`, `${n}回来啦熊！继续继续！`],
     fallback: [
       `帅熊现在还听不懂长句子熊……先用下面的快捷项吧！去设置的 AI 服务里配好密钥，熊就能好好聊天了熊！`,
@@ -761,6 +778,8 @@ const NEUTRAL_GREET_VOICE: GreetVoice = {
   tarotNot: '今天的塔罗还没抽。',
   due: (l) => `今天到期的：${l}。我记着。`,
   terminal: (t) => `「${t}」还在进行中，别忘了。`,
+  logged: (t, c) => (c > 1 ? `你记的 ${c} 条我都看了，最近的是「${t}」。` : `看到你记的「${t}」了。`),
+  update: (v) => `对了，新版本 v${v} 出来了，在「菜单」的「关于」里能看到。`,
   short: (n) => [`你来了。`, `我在。想记点什么？`, `${n}，回来啦。`],
   fallback: [
     `我现在还接不住自由对话，先用下面的快捷项吧。在设置的 AI 服务里配好密钥，我就能听懂整句话了。`,
@@ -780,6 +799,8 @@ export function buildDailyGreeting(snap: NavigatorSnapshot, presetId?: string): 
   const hello = pick(slots[snap.hour < 5 ? 0 : snap.hour < 11 ? 1 : snap.hour < 14 ? 2 : snap.hour < 19 ? 3 : 4]);
 
   const status: string[] = [];
+  // 打开之前刚记的：先接住这件事（12-31 作者）
+  if (snap.logged) status.push(v.logged(snap.logged.title, snap.logged.count));
   // 未读总结放最前：用户点名要的提醒，不能被 slice(0,2) 挤掉
   if (snap.unreadSummaryLabel) status.push(v.summary(snap.unreadSummaryLabel));
   // 年度总结的入口开了：同样放前面（一年只提这一次）
@@ -801,12 +822,13 @@ export function buildDailyGreeting(snap: NavigatorSnapshot, presetId?: string): 
   if (dueLine) status.push(dueLine);
   if (snap.terminalStepTitle) status.push(v.terminal(snap.terminalStepTitle));
 
-  return [hello, ...status.slice(0, dueLine ? 3 : 2)].join('\n');
+  return [hello, ...status.slice(0, dueLine ? 3 : 2), ...(snap.newVersion ? [v.update(snap.newVersion)] : [])].join('\n');
 }
 
 /** 当日再次打开（会话被清空 / App 重启）时的简短招呼；口吻按人格 */
 export function buildShortGreeting(snap: NavigatorSnapshot, presetId?: string): string {
-  return pick(voiceOf(presetId).short(snap.userName));
+  const v = voiceOf(presetId);
+  return [pick(v.short(snap.userName)), ...(snap.logged ? [v.logged(snap.logged.title, snap.logged.count)] : []), ...(snap.newVersion ? [v.update(snap.newVersion)] : [])].join('\n');
 }
 
 /** 没 Key 时自由输入的模板接话；口吻按人格 */

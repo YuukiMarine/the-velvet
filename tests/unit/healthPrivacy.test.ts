@@ -58,6 +58,7 @@ import { buildSnapshot } from '@/utils/navigatorRegistry';
 import { buildTopicPermission } from '@/utils/navigatorTopics';
 import { buildWishContextLine } from '@/utils/navigatorWishProgress';
 import { attendanceBits, canShareActivity } from '@/utils/orgLogic';
+import { freshGreetBlock, freshItems, freshTitles, freshTurnBlock } from '@/utils/navigatorFresh';
 import { buildSummaryBrief } from '@/utils/summaryAI';
 import { buildDailyBrief, buildLongBrief } from '@/utils/tarotContext';
 import { buildYearRecap } from '@/utils/yearRecap';
@@ -171,6 +172,13 @@ describe('助手', () => {
     expect(user).toContain('写完了第三章');
     expect(user).toContain('「每天走八千步」');
     expect(user).not.toMatch(/id=s[12]\b/);
+  });
+
+  it('他刚在 App 里记的（问候、下一句都会带）：手机记的、数步数的任务都不在里面', () => {
+    const list = freshItems('p');
+    const text = clean([freshTurnBlock(list), freshGreetBlock(list), freshTitles(list).join()].join('\n'), 'navigatorFresh');
+    expect(text).toContain('写完了第三章');
+    expect(text).not.toMatch(/八千步|一万五/);
   });
 
   it('数步数的任务，助手勾不了也改不了', () => {
