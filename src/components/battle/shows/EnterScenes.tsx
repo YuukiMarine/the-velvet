@@ -1,6 +1,6 @@
 /**
- * 潜入战场的三张底图。整段 2.3 秒，都画在 390×844 的画板上：
- *   蓝、粉、自定义 —— P3 的影时间：两根针并到零点，咚的一声，绿光从地面漫上来，灯全灭了，街上站起一排棺材；最后从表心钻进去
+ * 潜入战场的三张底图。1.9 秒停住，塔搭好了才收场，都画在 390×844 的画板上：
+ *   蓝、粉、自定义 —— P3 的影时间：两根针并到零点，咚的一声，绿光从地面漫上来，灯全灭了，街上站起一排棺材；收场从表心钻进去
  *   黄 —— P4 的午夜电视：没开的电视到了零点自己亮起来，屏幕像水面一样漾开，人被吸进去，穿过一圈圈圆角框
  *   红 —— P5 进宫殿：红黑的波纹把现实推开，城堡、月亮拼成一张剪贴画，宣告卡甩上来，剪字砸上去，最后一把短刀飞来把卡钉住
  */
@@ -67,15 +67,15 @@ export const EnterP3 = () => {
 /** 雨丝：从哪儿落、多长 */
 const RAIN = Array.from({ length: 34 }, (_, i) => ({ x: -420 + ((i * 197) % 1230), y: -120 + ((i * 331) % 1040), n: 46 + ((i * 53) % 60) }));
 const FRAMES = ['b', 'c', 'a', 'k', 'd', 'w', 'e', 'a', 'k'];
-/** 每毫秒往里钻多少：放大的倍数匀速涨，看着才不是越冲越快 */
+/** 每毫秒往里钻多少：放大的倍数匀速涨，看着才不是越冲越快。最后半秒慢下来停住：那时候外面在搭塔，停着才看不出卡 */
 const DIVE = Math.log(120) / 1080;
-/** 电视自己亮起来 / 开始往里钻 / 穿进去了 / 最后一圈黑框追上来 */
-const ON = 400, GO = 500, IN = 1220, EXIT = 1900, DONE = 2300;
+/** 电视自己亮起来 / 开始往里钻 / 穿进去了 / 开始慢下来 / 停住 */
+const ON = 400, GO = 500, IN = 1220, EASE = 1300, REST = 1880;
 const ANTENNA = 'M46 2 20-40M52 2 86-34', FLOOR = 'M-900 82H1000V1000H-900Z', DESK = 'M-26 82H126l12 12H-38Z', WALL = `M-900-900H1000V1000H-900Z${HOLE}`, VENT = 'M81 46h12M81 52h12M81 58h12M81 64h12';
 
 /**
  * 整段画在一块画布上（12-31 作者：黄色的入场会闪）。以前每一圈方框、每样家具各占一层，手机显存装不下就丢画面；
- * 另外两处是自己写出来的闪：电视关屏时忽明忽暗，收尾整屏刷白。现在照老显像管的开机：一道亮线上下拉开；收尾穿过最后一圈黑框，落进塔的暗色里
+ * 另外两处是自己写出来的闪：电视关屏时忽明忽暗，收尾整屏刷白。现在照老显像管的开机：一道亮线上下拉开；收场是最后一圈方框追上来（enter.css 的 .nf4-in），落进塔的暗色里
  */
 const midnight = () => {
   const path = Object.fromEntries(Object.entries({ hole: HOLE, set: CASE + HOLE, wall: WALL, antenna: ANTENNA, floor: FLOOR, desk: DESK, vent: VENT }).map(([k, d]) => [k, new Path2D(d)]));
@@ -85,8 +85,9 @@ const midnight = () => {
     const full = () => c.fillRect(x0, y0, x1 - x0, y1 - y0);
     c.fillStyle = ink('--nf-base'); full();
     // 一圈圈往外冲的方框：小的在里面，冲出屏幕就从中心再来
+    const p = span(t, EASE, REST), flow = Math.min(t, EASE) + (REST - EASE) * (p - p * p / 2);
     for (let i = 0; i < FRAMES.length; i++) {
-      const s = 0.05 * Math.exp(DIVE * ((t + i * 120) % 1080)), w = 42 * s;
+      const s = 0.05 * Math.exp(DIVE * ((flow + i * 120) % 1080)), w = 42 * s;
       if (s * 195 - w > Math.max(195 - x0, 407 - y0, x1 - 195, y1 - 407) * 1.5) continue;
       c.strokeStyle = ink(`--nf-${FRAMES[i]}`); c.lineWidth = w; frame(c, s); c.stroke();
     }
@@ -119,9 +120,7 @@ const midnight = () => {
       const fall = (t % 500) / 500; for (const { x, y, n } of RAIN) { const a = x + 12 - 12 * fall, b = y - 76 + 76 * fall; c.moveTo(a, b); c.lineTo(a - n * 0.16, b + n); } c.stroke();
       c.restore(); c.globalAlpha = 1;
     }
-    // 收尾：当中那圈黑框越追越近，一直盖满整屏，颜色就是塔里的暗色
-    if (t > EXIT) { c.fillStyle = ink('--nf-exit'); frame(c, 0.03 * Math.exp(Math.log(260) * span(t, EXIT, DONE - 60) ** 1.25)); c.fill(); }
-    return t < DONE;
+    return t < REST;
   };
 };
 
@@ -129,9 +128,10 @@ export const EnterP4 = () => {
   const t = useT(), word = t('battle.infiltrate'), [draw] = useState(midnight);
   return (
     <>
-      <Paint draw={draw} still={1700} />
+      <Paint draw={draw} still={REST} />
       <p aria-hidden className="nf-w nf4-w"><b style={{ fontSize: fitPx(word, 344, 70, 0.6) }}>{word}</b></p>
       <p className="nf-sub nf4-sub">潜入 · 影时间</p>
+      <i aria-hidden className="nf4-in" />
     </>
   );
 };

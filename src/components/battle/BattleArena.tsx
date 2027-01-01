@@ -361,6 +361,8 @@ export const BattleArena = () => {
   /** 进塔的存档：潜入的画面一盖严就开始写，放完多半已经好了。last = 写之前的「上次进塔是哪天」（它会被写成今天） */
   const entryRef = useRef<{ last?: string; ready: Promise<unknown> } | null>(null);
   const prepareEntry = () => (entryRef.current ??= { last: useAppStore.getState().battleState?.lastChallengeDate, ready: enterTowerToday() });
+  /** 潜入的画面撤干净了，叫一声 */
+  const leftRef = useRef<() => void>();
   const handleInfiltrationDone = async () => {
     const entry = prepareEntry(), lastEntry = entry.last;
     entryRef.current = null;
@@ -370,7 +372,8 @@ export const BattleArena = () => {
       setTowerOpen(true);
       await painted();
     } finally {
-      setInfiltrating(false);
+      // 收场还要放三分之一秒：塔露出来了再说话，别把提示压在收场上面。最多等一秒
+      await new Promise<void>((r) => { leftRef.current = r; setTimeout(r, 1000); setInfiltrating(false); });
     }
     // 批4 §6.2 备战抽取（每次登塔一次）：底子抽 1 张直接生效；今日完成待办 ≥3 多一张，试炼每通过一场多一张（最多两张）——多于 1 张就挑 1
     const st = useAppStore.getState();
@@ -623,7 +626,7 @@ export const BattleArena = () => {
         />
       )}
     </AnimatePresence>
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={() => leftRef.current?.()}>
       {infiltrating && <InfiltrationOverlay onCover={() => { prepareEntry().ready.catch(() => { /* 放完再等它的时候一起报 */ }); }} onDone={() => void handleInfiltrationDone()} />}
     </AnimatePresence>
     {/* 批4 §6.2：备战抽取（今日待办、试炼的犒赏）。和塔屏同一拍挂上、写在它后面：后挂的弹层在上，返回键先归它 */}
