@@ -24,13 +24,13 @@ const RINGS: Array<[number, number, number, string, number]> = [[126, -118, 62, 
 
 export const SplashP4 = (p: SplashProps) => {
   const rows = bigRows(318, [98, 98]), latin = latinLine(186, 30, 0.02), { u } = useStage();
-  const [kit] = useState(() => makeStuff(tape(), u * Math.min(window.devicePixelRatio || 1, 2)));
+  const [kit] = useState(() => makeStuff(tape(), u * Math.min(window.devicePixelRatio || 1, 2), 1 / u));
   // 画布不会自己去取字库：取到了把那两行字再画一遍
   useEffect(() => { let on = true; document.fonts?.load('700 15px "Velvet Yellow Number"').then(() => { if (on) kit.letter(); }).catch(() => undefined); return () => { on = false; }; }, [kit]);
   return (
     <Splash name="p4" ms={MS} {...p}>
       {/* 关了灯的屋子、电视、四角星、走廊：一张画布 */}
-      {!p.lite && <Ink until={NIGHT_END} s={p.s} fine={2} paint={(ctx, ms, w, h) => paintMidnight(ctx, ms, w, h, kit.stuff, 1 / u)} />}
+      {!p.lite && <Ink until={NIGHT_END} rest="#fff" s={p.s} fine={2} paint={(ctx, ms, w, h) => paintMidnight(ctx, ms, w, h, kit.stuff)} />}
       {/* 蓝天、标志 */}
       <div className="spl-full spl-a spl-on s4-air" style={T(1750)}>
         <i className="spl-a s4-drift" style={T(1750, 1400)} />

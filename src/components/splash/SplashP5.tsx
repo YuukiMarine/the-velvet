@@ -7,13 +7,13 @@
  * 最底下一行剪字 TAKE YOUR TIME，原作读盘时就放在角上。
  * 收场是一颗星从正中长出来盖满，颜色接 App 的底色。
  */
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { STAR } from '@/components/p5r/burst';
 import { roughQuad } from '@/components/p5r/kit';
 import { Ransom } from '@/components/p5r/Ransom';
 import { useStage } from '@/components/title/useStage';
 import { bigRows, Ink, latinLine, nudge, Sheet, Splash, Still, T, type SplashProps } from './kit';
-import { makeKit, paintPhantom, PHANTOM_END } from './phantom';
+import { makeKit, paintPhantom, PHANTOM_CARD, PHANTOM_END } from './phantom';
 import './splash-p5.css';
 
 const MS = 2800;
@@ -41,14 +41,16 @@ const Card = () => (
 
 export const SplashP5 = (p: SplashProps) => {
   const rows = bigRows(322, [102, 130], 0.78), latin = latinLine(210, 21, 0.1), beat = Math.min(62, 330 / rows.reduce((k, r) => k + r.text.length, 0));
-  const { u } = useStage(), [kit] = useState(makeKit);
+  const { u } = useStage(), [kit] = useState(makeKit), front = useRef<HTMLDivElement>(null);
+  // 画布万一起不来，名字也得有
+  useEffect(() => { const id = window.setTimeout(() => front.current?.removeAttribute('data-wait'), (PHANTOM_CARD + 260) * p.s); return () => clearTimeout(id); }, [p.s]);
   let n = -1;
   return (
     <Splash name="p5" ms={MS} {...p}>
       {/* 炸开的星 → 三个特写 → 字卡的红底、城、黑裂片：一张画布（phantom.ts），落定以后停在那一格 */}
-      {p.lite ? <Still paint={(g, w, h) => paintPhantom(g, PHANTOM_END, w, h, kit, 1 / u)} /> : <Ink hold until={PHANTOM_END} s={p.s} fine={2} paint={(g, ms, w, h) => paintPhantom(g, ms, w, h, kit, 1 / u)} />}
-      {/* 字卡上的小件 */}
-      <div className="spl-full spl-a spl-on" style={T(905)}>
+      {p.lite ? <Still paint={(g, w, h) => paintPhantom(g, PHANTOM_END, w, h, kit, 1 / u)} /> : <Ink hold until={PHANTOM_END} s={p.s} fine={2} paint={(g, ms, w, h) => { paintPhantom(g, ms, w, h, kit, 1 / u); if (ms >= PHANTOM_CARD) front.current?.removeAttribute('data-wait'); }} />}
+      {/* 字卡上的小件。等画布切到字卡了再露面：手机一卡，画布会晚一两拍，不等的话字块会贴在上一个镜头上 */}
+      <div ref={front} data-wait={p.lite ? undefined : ''} className="spl-full spl-a spl-on s5-front" style={T(PHANTOM_CARD)}>
         <div className="spl-a s5-off" style={T(1280, 70)}><div className="spl-a s5-name" style={T(1290, 1300)}>
           {rows.map((row, i) => (
             <div key={row.text} className="s5-row" style={{ fontSize: `calc(var(--u) * ${row.px})`, marginLeft: i ? `calc(var(--u) * ${nudge(row, 326, 44)})` : 0 }} aria-hidden>

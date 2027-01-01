@@ -1,4 +1,5 @@
 /* 红黑剪报风（SplashP5.tsx）。原作一格停两帧，弹出来的东西都不补间 */
+.s5-front[data-wait] { visibility: hidden; }
 .s5-name { position: absolute; left: 50%; width: calc(var(--u) * 390); top: 50%; display: flex; flex-direction: column; align-items: center; margin: calc(var(--u) * -128) 0 0 calc(var(--u) * -195); transform: rotate(-8deg); animation-name: s5-hold; animation-timing-function: linear; }
 @keyframes s5-hold { 0% { transform: rotate(-8deg) scale(1.13); } 3% { transform: rotate(-8.600deg) scale(.985); } 6% { transform: rotate(-8deg) scale(1); } 100% { transform: rotate(-8deg) scale(1.045); } }
 .s5-row { display: flex; align-items: center; line-height: 1; } .s5-row + .s5-row { margin-top: calc(var(--u) * -4); }

@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 /** 开屏的名字可能被主题包换成任何长度：两行都得放得进画面，第二行错开以后也不能出去 */
 let name = '靛蓝色房间', latin = 'The Velvet';
@@ -22,5 +24,21 @@ describe('开屏的名字', () => {
     name = zh; latin = en;
     const line = latinLine(210, 21, 0.1), px = Number(/\* ([\d.]+)\)/.exec(String(line.style.fontSize))?.[1]);
     expect(line.text).toBe(en.toUpperCase()); expect(px).toBeGreaterThan(9);
+  });
+});
+
+/**
+ * 手机给网页画面留的显存只有二十屏左右（V2.8.6 第 49 批）：会放大的层，浏览器按它最大那一刻备料；
+ * 会动的裁切窗口还要另备一张同样大的遮罩。「黄色警戒线」以前光那张遮罩就有 64 屏，走廊在真机上一闪一闪地缺。
+ * 要冲得很近、撑得很大的画面，画在画布上（midnight.ts、phantom.ts、corridor.ts）。
+ */
+describe('开屏不撑爆手机的显存', () => {
+  const dir = join(__dirname, '../../src/components/splash');
+  const frames = readdirSync(dir).filter((f) => f.endsWith('.css')).flatMap((f) => [...readFileSync(join(dir, f), 'utf8').matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)/g)].map((m) => [f, m[1], m[2]] as const));
+  it('动画里没有会动的裁切窗口；放大四倍以上的只有收场那一颗纯色的星', () => {
+    expect(frames.length).toBeGreaterThan(40);
+    const clip = frames.filter(([, , body]) => body.includes('clip-path')).map(([f, n]) => `${f} ${n}`), big = frames.filter(([, , body]) => [...body.matchAll(/scale\(([\d.]+)/g)].some((m) => Number(m[1]) > 4)).map(([, n]) => n).sort();
+    expect(clip).toEqual([]);
+    expect(big).toEqual(['d5-close', 's4-iris', 's5-close']);
   });
 });
