@@ -57,12 +57,13 @@
           if (s.k) d.setAttribute('data-classic', '');
         } catch (e) {}
       })();
-      // 开屏挂上来之前那一小截：要放开屏就先铺它第一帧的颜色，免得亮一下皮肤的底色再掉进暗处。没记过 = 还没改过设置，放的是默认那套。
+      // 开屏挂上来之前那一小截：要放开屏就先铺它第一帧的颜色，免得亮一下皮肤的底色再掉进暗处。
+      // 没记过分两种：什么都没存过 = 新装的，放的是默认那套；存过别的 = 从旧版本升上来的第一次，还不知道放哪套，先接着系统启动画面的近黑。
       // 键名、字段、默认颜色与 src/utils/bootColor.ts 一致，改一处要改两处
       (function () {
         try {
           if (location.pathname === '/reset-password') return;
-          var b = JSON.parse(localStorage.getItem('velvet:bootColor.v1') || '{"c":"#3d3d93"}');
+          var b = JSON.parse(localStorage.getItem('velvet:bootColor.v1') || '{"c":"' + (localStorage.length ? '#05030f' : '#3d3d93') + '"}');
           if (!b || !b.c || (b.d && localStorage.getItem('velvet:splash.day') === new Date().toDateString())) return;
           document.documentElement.style.setProperty('--boot', b.c);
           document.documentElement.setAttribute('data-boot', '');

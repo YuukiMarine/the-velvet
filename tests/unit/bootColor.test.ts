@@ -5,12 +5,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { BOOT_KEY, bootNote, noteBootColor, SPLASH_FIRST } from '@/utils/bootColor';
+import { BOOT_KEY, BOOT_UNSURE, bootNote, noteBootColor, SPLASH_FIRST } from '@/utils/bootColor';
 
 const ROOT = join(__dirname, '../..');
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const store = new Map<string, string>();
-const local = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); } };
+const local = { get length() { return store.size; }, getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); } };
 (globalThis as Record<string, unknown>).localStorage = local;
 
 /** 把 index.html 里读这个键的那一段脚本原样跑一遍，看它给页面设了什么 */
@@ -31,9 +31,14 @@ describe('开屏之前先铺的颜色', () => {
     noteBootColor('p4', undefined);
     expect(firstFrame()).toBe(`--boot=${SPLASH_FIRST.p4}`);
   });
-  it('什么都没记过：放的是默认那套，两边默认颜色一样', () => {
+  it('新装的，什么都没存过：放的是默认那套，两边默认颜色一样', () => {
     expect(firstFrame()).toBe(`--boot=${SPLASH_FIRST.velvet}`);
     expect(bootNote(undefined, undefined).c).toBe(SPLASH_FIRST.velvet);
+  });
+  it('从旧版本升上来的第一次：不猜是哪套，接着系统启动画面的颜色', () => {
+    store.set('velvet:skin.v1', '{"t":"yellow"}');
+    expect(firstFrame()).toBe(`--boot=${BOOT_UNSURE}`);
+    expect(readFileSync(join(ROOT, 'android/app/src/main/res/values/colors.xml'), 'utf8').toLowerCase()).toContain(`"velvetlaunch">${BOOT_UNSURE}<`);
   });
   it('开屏关掉的铺自己皮肤的底色；每天第一次的，今天放过就不再铺', () => {
     noteBootColor('p4', 'never');

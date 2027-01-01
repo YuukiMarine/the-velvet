@@ -12,6 +12,9 @@ export const BOOT_KEY = 'velvet:bootColor.v1';
 /** 六套开屏第一帧的颜色（拍下来量的中位数），改了哪套的开头要跟着改 */
 export const SPLASH_FIRST: Record<SplashStyle, string> = { velvet: '#3d3d93', p5: '#0d0c0e', p4: '#080b06', p3: '#191b27', day4: '#262315', day5: '#0c0b18' };
 
+/** 从旧版本升上来的第一次打开：设置还在数据库里没读出来，不知道要放哪套。接着安卓的启动画面（colors.xml 的 velvetLaunch），哪套都不会多闪一下 */
+export const BOOT_UNSURE = '#05030f';
+
 /** c = 铺什么颜色，空着 = 皮肤的底色；d = 每天只放第一次（今天放过没有由 index.html 自己看） */
 export const bootNote = (style: SplashStyle | undefined, when: SplashWhen | undefined): { c?: string; d?: 1 } =>
   when === 'never' ? {} : { c: SPLASH_FIRST[style ?? 'velvet'] ?? SPLASH_FIRST.velvet, ...(when === 'daily' ? { d: 1 as const } : {}) };
