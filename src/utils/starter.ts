@@ -9,7 +9,7 @@ import { copyFill } from '@/i18n/source';
 import { copyTable, copyText } from '@/i18n/core';
 import { openSettingsAt } from '@/pages/settings/nav';
 import { toLocalDateKey, useAppStore } from '@/store';
-import type { Activity, AttributeId, StarterId } from '@/types';
+import type { Activity, AttributeId, Settings, StarterId } from '@/types';
 import { startCoach, openGuide, type CoachStep } from './guide';
 import { widgetDesk, type WidgetName } from './nativeWidget';
 import { pickStarter } from './starterPick';
@@ -29,6 +29,8 @@ export const STARTER: Record<StarterId, { title: string; note: string; attr: Att
 
 /** 首页要不要摆出来：新客人、没收起、还有没做完的 */
 export const starterUp = (s: Pick<State, 'settings'>): boolean => { const st = s.settings.starter; return !!st?.guide && !st.closed && st.done.length < st.items.length; };
+/** 「熟门熟路」要做的是哪四件：手机 App 有小组件和转盘，网页版、电脑上是塔罗和主题色 */
+export const starterWhy = (st: Settings['starter']): string => copyFill(copyText('上手四件事：{0}'), (st?.items ?? pickStarter()).map((id) => copyText(STARTER[id].title)).join('；'));
 export const starterDone = (id: StarterId): boolean => !!now().settings.starter?.done.includes(id);
 
 // ── 做成了没有 ──────────────────────────────────────────────────────

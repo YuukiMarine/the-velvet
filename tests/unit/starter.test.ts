@@ -22,7 +22,7 @@ vi.mock('@/utils/nativeWidget', () => ({ widgetSupported: () => true, widgetDesk
 
 import { TIPS } from '@/components/guide/tips';
 import { useGuide } from '@/utils/guide';
-import { closeStarter, noteStarter, STARTER, starterUp, startStarter, watchStarter } from '@/utils/starter';
+import { closeStarter, noteStarter, STARTER, starterUp, starterWhy, startStarter, watchStarter } from '@/utils/starter';
 import { pickStarter } from '@/utils/starterPick';
 
 const NAMES = { knowledge: '知识', guts: '胆量', dexterity: '灵巧', kindness: '温柔', charm: '魅力' };
@@ -53,6 +53,13 @@ describe('挑哪四件', () => {
     expect(pickStarter({ wheel: true, widget: false })).toEqual(['todo', 'record', 'wheel', 'tarot']);
     expect(pickStarter({ wheel: false, widget: true })).toEqual(['todo', 'record', 'widget', 'tarot']);
     expect(pickStarter({ wheel: false, widget: false })).toEqual(['todo', 'record', 'tarot', 'theme']);
+  });
+});
+
+describe('成就上怎么写', () => {
+  it('写的是这台设备挑的那四件，不是写死的', () => {
+    expect(starterWhy(undefined)).toBe('上手四件事：加一件任务，再把它做完；写一条记录；按住底部中间的键；把一块小组件放到桌面');
+    expect(starterWhy({ items: ['todo', 'record', 'tarot', 'theme'], done: [] })).toBe('上手四件事：加一件任务，再把它做完；写一条记录；抽一张今天的塔罗；换个主题色看看');
   });
 });
 

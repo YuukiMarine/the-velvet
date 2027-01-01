@@ -18,6 +18,7 @@ import { triggerNavFeedback } from '@/utils/feedback';
 import { AwardForm } from './AwardForm';
 import { AwardSheet } from './AwardSheet';
 import { AwardWall, TrophyWall, type Hang } from './AwardWall';
+import { starterWhy } from '@/utils/starter';
 import { canEditAward, sortAwards, toAward, type Award } from './awards';
 import { Plate, type PlateChip } from './Plate';
 
@@ -33,7 +34,7 @@ const gotOn = (d?: Date | string) => { if (!d) return undefined; const x = new D
 export const AchievementsTab = () => {
   const s = useAppStore(useShallow((x) => ({
     achievements: x.achievements, activities: x.activities, attributes: x.attributes, names: x.settings.attributeNames, todoCompletions: x.todoCompletions, battle: x.battleState,
-    weeklyGoals: x.weeklyGoals, confidants: x.confidants, quests: x.questClaimedTotal, starter: x.settings.starter?.done.length ?? 0, unlock: x.unlockAchievement,
+    weeklyGoals: x.weeklyGoals, confidants: x.confidants, quests: x.questClaimedTotal, starter: x.settings.starter, unlock: x.unlockAchievement,
   })));
   const channel = useUiChannel(), version = useCopyVersion();
   const [filter, setFilter] = useState<Filter>(readFilter);
@@ -42,8 +43,8 @@ export const AchievementsTab = () => {
 
   const list = useMemo(() => {
     void version;
-    const count = deedCounter({ attributes: s.attributes, activities: s.activities, todoCompletions: s.todoCompletions, weeklyGoals: s.weeklyGoals, confidants: s.confidants, shadows: s.battle?.defeatedShadowLog?.length ?? 0, feats: s.battle?.battleFeats ?? [], quests: s.quests, starter: s.starter });
-    return sortAwards(s.achievements.map((a) => toAward(a, count, s.names)));
+    const count = deedCounter({ attributes: s.attributes, activities: s.activities, todoCompletions: s.todoCompletions, weeklyGoals: s.weeklyGoals, confidants: s.confidants, shadows: s.battle?.defeatedShadowLog?.length ?? 0, feats: s.battle?.battleFeats ?? [], quests: s.quests, starter: s.starter?.done.length ?? 0 });
+    return sortAwards(s.achievements.map((a) => { const x = toAward(a, count, s.names); return a.id === 'starter_four' ? { ...x, why: starterWhy(s.starter) } : x; }));
   }, [s.achievements, s.activities, s.attributes, s.names, s.todoCompletions, s.battle, s.weeklyGoals, s.confidants, s.quests, s.starter, version]);
   const { ready, open, got } = list, total = s.achievements.length, half = Math.ceil(total / 2) - got.length;
   const state = ready.length ? 'ready' : got.length === total ? 'full' : half > 0 ? 'half' : 'rest', left = { n: ready.length || (half > 0 ? half : total - got.length) };

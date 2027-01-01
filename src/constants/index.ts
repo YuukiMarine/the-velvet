@@ -301,7 +301,7 @@ export const ACHIEVEMENTS = copyTable([
   {
     id: 'starter_four',
     title: '熟门熟路',
-    description: '做完一件任务、写一条记录、按住底部中间的键、把一块小组件放到桌面',
+    description: '做完上手的四件事', // 成就页上按这台设备挑的四件写全（utils/starter 的 starterWhy）
     icon: '🧭',
     unlocked: false,
     condition: { type: 'starter_done' as const, value: 4 }
