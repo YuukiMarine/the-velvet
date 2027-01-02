@@ -15,7 +15,7 @@ import { useWordEm } from '@/themepack/wordWidth';
 import { Sea } from '@/components/p3r/Sea';
 import { useT } from '@/i18n/core';
 import { EntryName } from './EntryName';
-import { useLivePoly, type LivePoly } from './livePoly';
+import { GENTLE, useLivePoly, type LivePoly } from './livePoly';
 import type { MenuFormProps } from './types';
 import './menu-p3.css';
 
@@ -41,7 +41,7 @@ export const MenuP3 = ({ entries, selected, profile, gesture, onKey, live, under
   const [opening] = useState(selected), [moved, setMoved] = useState(false);
   if (!moved && selected !== opening) setMoved(true);
   const list = useRef<HTMLElement>(null);
-  useLivePoly(list, LIVE, live, selected);
+  useLivePoly(list, LIVE, live, selected, GENTLE);
   return (
     <div className="m3" data-still={live ? undefined : ''} data-wallpaper={under || undefined}>
       <div aria-hidden className="m3-stage"><Sea live={live && !under} /></div>

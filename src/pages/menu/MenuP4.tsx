@@ -17,7 +17,7 @@ import { useT } from '@/i18n/core';
 import { useWordEm } from '@/themepack/wordWidth';
 import { usePackImage } from '@/themepack/runtime';
 import { EntryName } from './EntryName';
-import { useLivePoly, type LivePoly } from './livePoly';
+import { GENTLE, useLivePoly, type LivePoly } from './livePoly';
 import { CoatFront, CoatShade } from './TvCoat';
 import type { MenuFormProps } from './types';
 import './menu-p4.css';
@@ -28,9 +28,8 @@ const ROWS: Array<[x: number, size: number, tone: 'ink' | 'sun']> = [
 ];
 const PETALS: Array<[left: number, top: number, size: number, rot: number]> = [[12, 71, 13, 40], [34, 18, 9, 120], [52, 62, 13, 210], [70, 13, 10, 300], [86, 47, 12, 160], [94, 27, 8, 80]];
 
-/** 云带四个角；开头压着字的三片尖三角，各三个角 */
+/** 开头压着字的三片尖三角，各三个角。身后那片天空不动，只在换行、点击时展开 */
 const LIVE: LivePoly[] = [
-  { on: '.m4-slip', box: [[0, 5, 0, 15], [93, 100, 0, 13], [90, 100, 85, 100], [0, 4, 86, 100]] },
   { on: '.m4-flip', box: [[0, 7, 2, 18], [84, 100, 8, 36], [16, 38, 86, 100]] },
   { on: '.m4-blue', box: [[0, 16, 0, 22], [72, 100, 34, 62], [0, 12, 84, 100]] },
   { on: '.m4-glint', box: [[0, 12, 62, 90], [88, 100, 0, 24], [34, 62, 78, 100]] },
@@ -39,7 +38,7 @@ const LIVE: LivePoly[] = [
 export const MenuP4 = ({ entries, selected, beat, profile, gesture, onKey, live, under }: MenuFormProps) => {
   const t = useT(), wordEm = useWordEm('800 100px "Velvet Yellow Display"');
   const at = Math.max(0, entries.findIndex((e) => e.key === selected)), [first] = useState(selected), list = useRef<HTMLElement>(null);
-  useLivePoly(list, LIVE, live, `${selected}-${beat}`);
+  useLivePoly(list, LIVE, live, `${selected}-${beat}`, GENTLE);
   // 主题包换了自己的主角就不披外套，领子会对不上
   const own = !usePackImage('hero.menu');
   return (
