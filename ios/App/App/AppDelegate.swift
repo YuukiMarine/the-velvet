@@ -1,6 +1,7 @@
 import UIKit
 import Capacitor
 import AVFoundation
+import WebKit
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -128,5 +129,28 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
         _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, continue: userActivity, restorationHandler: { _ in })
+    }
+
+    private var settled = false
+
+    /// 打开时网页还没画出来，露在外面的是 capacitor.config.ts 里给的深紫（和启动图同色，不然浅色模式会白一下）。
+    /// 网页画好以后换回系统底色：键盘收起、转屏那一下还会露到它，那时候深紫就不对了。
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        guard !settled else { return }
+        settled = true
+        settleBackground()
+    }
+
+    private func settleBackground() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+            guard let self = self, let web = (self.window?.rootViewController as? CAPBridgeViewController)?.webView else { return }
+            // 慢手机上还没读完：再等一轮，别把白的又露出来
+            if web.isLoading {
+                self.settleBackground()
+                return
+            }
+            web.backgroundColor = .systemBackground
+            web.scrollView.backgroundColor = .systemBackground
+        }
     }
 }

@@ -3,8 +3,9 @@
  * 两边各写了一份键名、字段、默认颜色，这里把它们钉在一起；index.html 里那段就按真的跑一遍。
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { closeSync, openSync, readdirSync, readFileSync, readSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { constants, inflateSync } from 'node:zlib';
 import { BOOT_KEY, BOOT_UNSURE, bootNote, noteBootColor, SPLASH_FIRST } from '@/utils/bootColor';
 
 const ROOT = join(__dirname, '../..');
@@ -54,6 +55,17 @@ describe('开屏之前先铺的颜色', () => {
     expect(firstFrame('/reset-password')).toBe('');
     store.set(BOOT_KEY, '{坏的');
     expect(firstFrame()).toBe('');
+  });
+  it('苹果：网页画出来之前露的是启动图的底色，不是系统的白', () => {
+    // 启动图是一整块底色加中间的标志，左上角第一个点就是底色。只解开头几 KB，不把 2732 见方的图全读进来
+    const file = openSync(join(ROOT, 'ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732.png'), 'r'), head = Buffer.alloc(65536);
+    readSync(file, head, 0, head.length, 0); closeSync(file);
+    const at = head.indexOf('IDAT') + 4, deep = head[24], kind = head[25];
+    expect([deep, kind === 2 || kind === 6], '只认 8 位的真彩图，换了图的格式这条要跟着改').toEqual([8, true]);
+    const px = inflateSync(head.subarray(at, at + Math.min(head.readUInt32BE(at - 8), head.length - at)), { finishFlush: constants.Z_SYNC_FLUSH }).subarray(1, 4);
+    const config = readFileSync(join(ROOT, 'capacitor.config.ts'), 'utf8');
+    expect(/backgroundColor: '(#[0-9a-f]{6})'/.exec(config)?.[1]).toBe(`#${px.toString('hex')}`);
+    expect(readFileSync(join(ROOT, 'ios/App/App/AppDelegate.swift'), 'utf8')).toContain('web.backgroundColor = .systemBackground');
   });
   it('这个键没有别人在用（第一版起名撞上了启动看门狗的）', () => {
     const walk = (d: string): string[] => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(n) ? [p] : []; });

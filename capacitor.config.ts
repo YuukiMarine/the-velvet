@@ -13,6 +13,13 @@ const config: CapacitorConfig = {
      * 强制移动版：和 iPhone 同一套行为，宽屏布局 / 手机布局铺满都靠 viewport 才算得准（第 20 批）。
      */
     preferredContentMode: 'mobile',
+    /**
+     * 网页画出第一帧之前，露在外面的是 WKWebView 自己的底色。不配这个，Capacitor 给的是系统底色，
+     * 浅色模式下就是：深紫的启动图 → 白一下 → 开屏。这里填启动图（Splash.imageset）的底色，直接接上；
+     * 网页画好以后由 AppDelegate.swift 的 SceneDelegate 换回系统底色。
+     * ⚠️ 改完要跑一次 `npx cap sync ios`。
+     */
+    backgroundColor: '#140b28',
   },
   plugins: {
     LocalNotifications: {
