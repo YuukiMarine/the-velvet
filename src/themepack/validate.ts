@@ -7,7 +7,7 @@
 import {
   COLOR_ROLES, DOMAINS, EXTENDS, FONT_MIME, FONT_SLOTS, IMAGE_MIME, IMAGE_SLOTS, LAYOUT_FORMS, LAYOUT_SLOTS, LIMITS, PACK_FORMAT, PALETTE_FAMILIES, PARTS, PART_PROPERTIES, REQUIRED_ROLES, RESERVED_PREFIX, SOUND_MIME, SOUND_SLOTS,
 } from './contract';
-import type { ColorRole, ColorSet, ExtendsId, LayoutForm, LayoutSlot, LayoutSpec, PackColors, ThemePack } from './contract';
+import type { ColorRole, ColorSet, ExtendsId, LayoutForm, LayoutSlot, LayoutSpec, PackColors, PackMaking, ThemePack } from './contract';
 import { contrast, isHex } from './color';
 import { darkSetOf, ownForm, resolveRoles } from './css';
 import type { Roles } from './css';
@@ -185,9 +185,10 @@ export const validatePack = (raw: unknown, opts: { builtin?: boolean; messages?:
     const out: Record<string, string> = {};
     for (const [prop, value] of entries(decls)) {
       if (!(PART_PROPERTIES as readonly string[]).includes(prop)) { warn(`parts.${part}.${prop}`, '这条样式不开放，已忽略'); continue; }
-      const why = checkPartValue(prop, value);
+      // 粗细、行内的 0 这类写成数字也认
+      const text = typeof value === 'number' ? String(value) : value, why = checkPartValue(prop, text);
       if (why) warn(`parts.${part}.${prop}`, `${why}，已忽略`);
-      else out[prop] = (value as string).trim();
+      else out[prop] = (text as string).trim();
     }
     // 去掉看不清的那一条再量一次：底色和字色可能要各去掉一个
     for (let bad = faint(part, out), i = 0; bad && i < 3; bad = faint(part, out), i++) { warn(`parts.${part}.${bad.prop}`, bad.why); delete out[bad.prop]; }
@@ -249,7 +250,16 @@ export const validatePack = (raw: unknown, opts: { builtin?: boolean; messages?:
     sounds: readAssets('sounds', SOUND_SLOTS, SOUND_MIME, LIMITS.sound),
   };
 
-  const KNOWN = ['$schema', 'format', 'id', 'name', 'version', 'author', 'license', 'description', 'homepage', 'extends', 'colors', 'palette', 'domains', 'shape', 'type', 'layout', 'parts', 'copy', 'assets'];
+  // ── 做法 ──
+  let making: PackMaking | undefined;
+  if (raw.making !== undefined) {
+    const m = objOf(raw.making, 'making');
+    const said = (Array.isArray(m.said) ? m.said : []).filter((x): x is string => typeof x === 'string').map((x) => cleanText(x).trim().slice(0, LIMITS.makingText)).filter(Boolean).slice(0, LIMITS.makingSaid);
+    const from = typeof m.from === 'string' ? cleanText(m.from).trim().slice(0, 80) : '';
+    if (said.length || from) making = { ...(from ? { from } : {}), said };
+  }
+
+  const KNOWN = ['$schema', 'format', 'id', 'name', 'version', 'author', 'license', 'description', 'homepage', 'extends', 'colors', 'palette', 'domains', 'shape', 'type', 'layout', 'parts', 'copy', 'assets', 'making'];
   for (const k of Object.keys(raw)) if (!KNOWN.includes(k)) warn(k.slice(0, 40), '不认识的字段，已忽略');
 
   if (errors.length) return { pack: null, errors, warnings };
@@ -265,9 +275,11 @@ export const validatePack = (raw: unknown, opts: { builtin?: boolean; messages?:
         displayWeight: Math.round(num(typeRaw, 'displayWeight', 'type', 400, 900, 900) / 100) * 100,
         displayItalic: typeRaw.displayItalic === true,
         displayTracking: num(typeRaw, 'displayTracking', 'type', -0.06, 0.12, 0),
+        displayScale: num(typeRaw, 'displayScale', 'type', 0.8, 1.35, 1),
       },
       layout, parts,
       copy: { terms, messages, source }, assets,
+      ...(making ? { making } : {}),
     },
   };
 };

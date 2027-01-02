@@ -36,6 +36,7 @@ import { deadlineLabelCN } from '@/utils/navigatorClock';
 import { attrsOf, fineOnStop, isGuarding, splitAttrs } from '@/utils/trial';
 import { roundsOf, trialBusyReceipt, trialPreviewLines, trialReceipt, type StartTrialDraft } from '@/utils/navigatorTrial';
 import { clearTrialResult, fineIfStarted, fineNow, finishTrial, hydrateTrial, startTrial, useTrialStore } from '@/utils/trialRun';
+import { dressPreviewLines, dressReceipt, type DressDraft } from '@/utils/navigatorDress';
 import { isDeadlineTime } from '@/utils/deadline';
 import { addActivityImages } from '@/utils/activityImages';
 import { takeCardImages } from '@/utils/navigatorCardImages';
@@ -129,13 +130,14 @@ export interface ForgetDraft {
 }
 /** 开一场逆境试炼（第 38 批 n）：用户说「帮我开个番茄钟」→ 一张确认卡，确认后钟开始走 */
 export type { StartTrialDraft } from '@/utils/navigatorTrial';
+export type { DressDraft } from '@/utils/navigatorDress';
 /** 改一笔记过的账 / 一张小票 / 账单截图里的几笔 / 预算提醒（第 38 批 t） */
 export type { EditLedgerDraft } from '@/utils/navigatorLedgerEdit';
 export type { LedgerBatchDraft, ReceiptDraft } from '@/utils/navigatorReceipt';
 export type { BudgetAlertDraft } from '@/utils/ledgerAlerts';
 export type NavigatorDraft =
   | ActivityDraft | TodoDraft | LedgerDraft | CompleteTodoDraft | EditTodoDraft | BigDealDraft | RememberDraft | ForgetDraft | StartTrialDraft
-  | EditLedgerDraft | ReceiptDraft | LedgerBatchDraft | BudgetAlertDraft;
+  | EditLedgerDraft | ReceiptDraft | LedgerBatchDraft | BudgetAlertDraft | DressDraft;
 /** 记账那几样卡：用记账页同一套零件画（components/navigator/LedgerCards），办完收成一行 */
 export type LedgerCardDraft = LedgerDraft | EditLedgerDraft | ReceiptDraft | LedgerBatchDraft | BudgetAlertDraft;
 export const isLedgerCard = (d: NavigatorDraft): d is LedgerCardDraft =>
@@ -165,6 +167,8 @@ export const emptyDraft = (kind: FormDraft['kind']): FormDraft => {
       return { kind, text: '' };
     case 'forget':
       return { kind, memoId: '', memoText: '' };
+    case 'dress':
+      return { kind, text: '' };
     case 'trial': {
       // 缺省和试炼页一样：上次怎么开的
       const prefs = useTrialStore.getState().prefs;
@@ -184,6 +188,7 @@ export const ACTION_META: Record<NavigatorActionKind, { label: string; icon: str
   remember: { label: '记住一件事', icon: '🔖' },
   forget: { label: '忘掉一件事', icon: '🫥' },
   trial: { label: '开始试炼', icon: '⏳', done: '已开始', busy: '开始中…' },
+  dress: { label: '换装', icon: '🎨', done: '在做了', busy: '准备中…' },
   editLedger: { label: '改记账', icon: '✏️', done: '已改', busy: '正在改…' },
   receipt: { label: '小票', icon: '🧾' },
   ledgerBatch: { label: '记几笔账', icon: '🧾' },
@@ -255,6 +260,8 @@ export function buildPreviewLines(draft: NavigatorDraft): string[] {
       return [`「${draft.memoText}」`, '这条记忆会作废：不再想起、不再提；记事本里还能看到'];
     case 'trial':
       return trialPreviewLines(draft, navAttrName, draft.todoId ? useAppStore.getState().todos.find((t) => t.id === draft.todoId)?.title : undefined, fineIfStarted(draft));
+    case 'dress':
+      return dressPreviewLines(draft);
     // 下面几样在聊天里有自己的卡；这几行给「它替你做过的事」和聊天导出用（都只在本机，可以写账户名）
     case 'editLedger': {
       const accounts = useAppStore.getState().ledgerAccounts ?? [];
@@ -298,6 +305,7 @@ export function draftReady(draft: NavigatorDraft): boolean {
     case 'forget': return draft.memoId.length > 0;
     // 做什么可以不写（记录上写「专注」），所以这张卡总是能确认
     case 'trial': return true;
+    case 'dress': return draft.text.trim().length > 1;
     case 'editLedger': {
       const e = entryById(draft.entryId);
       const diff = e ? ledgerEditDiff(e, draft.patch) : {};
@@ -495,6 +503,12 @@ export async function executeDraftDetailed(draft: NavigatorDraft, opts: { cardId
       const run = useTrialStore.getState().run;
       if (!ok || !run) return { receipt: '这一场没开起来，去试炼页再试一次。', undo: null };
       return { receipt: trialReceipt(draft, navAttrName, fineNow(run)), undo: { kind: 'trial', runId: run.id } };
+    }
+    case 'dress': {
+      // 单独开一个任务去做：它有自己的上下文，聊天这边只留一张看进度的卡（第 51 批 b）
+      const { startTailor } = await import('@/tailor/job');
+      await startTailor({ id: opts.cardId ?? uuidv4(), text: draft.text.trim(), fresh: draft.fresh, packId: draft.packId });
+      return { receipt: dressReceipt(), undo: null };
     }
     case 'editLedger': {
       // 旧值现读：卡片躺着的这段时间里那笔可能在别处改过、删过

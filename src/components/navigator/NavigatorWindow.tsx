@@ -31,6 +31,8 @@ import { P4ArcRings, P4Flower, P4Sparkle } from '@/ui/p4Kit';
 import { SheetModal } from '@/components/SheetModal';
 import { Chips } from '@/ui/dialog/parts';
 import { NavigatorActionForm } from './NavigatorActionForm';
+import { DressCard } from './DressCard';
+import { useDressAsk } from '@/tailor/state';
 import { LedgerCard, type LedgerCardActs } from './LedgerCards';
 import type { LedgerSheetJob } from './LedgerCardSheets';
 import { PresetAvatar } from './PresetAvatar';
@@ -471,13 +473,22 @@ export const NavigatorWindow = () => {
   };
 
   const openSheet = (job: LedgerSheetJob) => { setSheetsOn(true); setSheetJob(job); };
-  const openForm = (kind: 'activity' | 'todo' | 'ledger' | 'completeTodo') => {
+  const openForm = (kind: 'activity' | 'todo' | 'ledger' | 'completeTodo' | 'dress') => {
     if (kind === 'completeTodo') { setPickerOpen(true); return; }
     if (kind === 'ledger') { openSheet({ kind }); return; }
     setEditingCardId(null);
     setFormDraft(emptyDraft(kind));
     setFormKey((k) => k + 1);
   };
+  // 从主题包那页点「让助手做一份 / 接着改」过来的：表单直接摆出来（第 51 批 b）
+  const dressAsk = useDressAsk((s) => s.ask);
+  useEffect(() => {
+    if (!nav.isOpen || !dressAsk) return;
+    useDressAsk.setState({ ask: null });
+    setEditingCardId(null);
+    setFormDraft({ kind: 'dress', text: '', ...dressAsk });
+    setFormKey((k) => k + 1);
+  }, [nav.isOpen, dressAsk]);
   const editCard = (m: NavigatorMessage) => {
     const draft = draftOf(m);
     if (!draft) return;
@@ -892,7 +903,7 @@ export const NavigatorWindow = () => {
                       <MessageRow m={m} sk={sk} bright={bright} p5={isP5} p4={isP4} busy={busyCardId === m.id}
                         album={album?.map((x) => x.imageDataUrl!)} onViewImages={(images, index) => setViewer({ images, index })}
                         onConfirm={() => void confirmCard(m)} onEdit={() => editCard(m)} onUndo={() => void undoCard(m)}
-                        onOpenTrial={() => jump('trial')} ledgerActs={ledgerActs}
+                        onOpenTrial={() => jump('trial')} onLook={(away) => (away ? nav.close() : nav.open())} ledgerActs={ledgerActs}
                         onCancel={() => { takeCardImages(m.id); nav.updateCard(m.id, { cardStatus: 'cancelled' }); }} />
                     </div>
                   );
@@ -914,7 +925,7 @@ export const NavigatorWindow = () => {
 
               {/* chips：快捷动作 + 跳转（bright：白斜块 + 左侧蓝/青竖斜片，p3-navigator 设计稿） */}
               <div className="flex gap-2 overflow-x-auto px-4 pb-2 pt-1">
-                {(['activity', 'todo', 'ledger', 'completeTodo'] as const).map((kind, i) => (
+                {(['activity', 'todo', 'ledger', 'completeTodo', 'dress'] as const).map((kind, i) => (
                   <button key={kind} type="button" onClick={() => openForm(kind)}
                     className={`shrink-0 ${bright ? 'flex items-center gap-2 py-2 pl-2.5 pr-3.5' : 'px-3.5 py-2'} ${sk.chip}`} style={sk.chipStyle}>
                     {bright && <span aria-hidden className="h-[16px] w-[7px] shrink-0" style={{ background: i === 0 ? 'var(--p3r-blue, #1b57ff)' : i % 2 ? 'var(--p3r-cyan, #35d1e8)' : 'var(--p3r-cyan-mid, #7fd8ee)', clipPath: 'polygon(38% 0, 100% 0, 62% 100%, 0 100%)' }} />}
@@ -1332,7 +1343,7 @@ function cardTodoLike(d: NavigatorDraft): TodoLike | null {
   return null;
 }
 
-const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onViewImages, onConfirm, onEdit, onCancel, onUndo, onOpenTrial, ledgerActs }: {
+const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onViewImages, onConfirm, onEdit, onCancel, onUndo, onOpenTrial, onLook, ledgerActs }: {
   m: NavigatorMessage; sk: Skin; bright: boolean; p5?: boolean; p4?: boolean; busy: boolean;
   /** 一次发出的多张图（含这条自己的那张，按发出顺序）；单张 / 没图时不传 */
   album?: string[];
@@ -1340,6 +1351,8 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
   onConfirm: () => void; onEdit: () => void; onCancel: () => void; onUndo?: () => void;
   /** 去试炼页看钟（助手替你开的那一场还在走的时候，回执旁给一个入口） */
   onOpenTrial?: () => void;
+  /** 试穿：聊天先收起来看界面，没留下再打开 */
+  onLook: (away: boolean) => void;
   /** 记账那几样卡上的按钮（第 38 批 t） */
   ledgerActs: (m: NavigatorMessage) => LedgerCardActs;
 }) => {
@@ -1474,6 +1487,8 @@ const MessageRow = ({ m, sk, bright, p5 = false, p4 = false, busy, album, onView
       </div>
     );
   }
+  // 换装（第 51 批 b）：确认以后这张卡就是那个任务，进度、问答、试穿都在上面
+  if (m.draft.kind === 'dress' && m.cardStatus === 'done') return <DressCard id={m.id} draft={m.draft} sk={sk} p5={p5} bright={bright} onLook={onLook} />;
   const meta = ACTION_META[m.draft.kind];
   const lines = buildPreviewLines(m.draft);
   const cancelled = m.cardStatus === 'cancelled';

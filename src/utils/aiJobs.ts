@@ -26,13 +26,13 @@ import type { useSummaryJobs } from '@/utils/summaryJobs';
 import type { useRevealJobs } from '@/utils/revealJobs';
 import type { useMoonJob } from '@/utils/moonJob';
 
-export type AIJobKey = 'daily' | 'long' | 'follow' | 'fate' | 'summary' | 'stratum' | 'final' | 'moon';
+export type AIJobKey = 'daily' | 'long' | 'follow' | 'fate' | 'summary' | 'stratum' | 'final' | 'moon' | 'dress';
 export type AIJobState = 'running' | 'done' | 'error';
 
 // @copy
 export const AI_JOB_LABELS: Record<AIJobKey, string> = {
   daily: '今日塔罗', long: '中长期占卜', follow: '塔罗追问', fate: '窥探命运',
-  summary: '成长总结', stratum: '区层显形', final: '伪神显形', moon: '月度心魔',
+  summary: '成长总结', stratum: '区层显形', final: '伪神显形', moon: '月度心魔', dress: '换装',
 };
 
 /** 通知正文（标题是「〈名字〉写好了」） @copy */
@@ -45,6 +45,7 @@ const DONE_BODY: Record<AIJobKey, string> = {
   stratum: '区层已经显形，回战场看看。',
   final: '塔顶的那位已经显形，回战场看看。',
   moon: '这个月的月度心魔已经凝成形。',
+  dress: '回去看看：做好了先试穿，不满意接着说。',
 };
 
 export interface AIJobView {
@@ -309,13 +310,17 @@ export function openAIJob(key: AIJobKey, ref?: string): void {
       requestAIJobFocus(key, ref);
       st.setCurrentPage('battle');
       return;
+    case 'dress':
+      // 换装的卡片在聊天里（第 51 批 b）
+      void import('@/store/navigator').then(m => m.useNavigatorStore.getState().open());
+      return;
   }
 }
 
 // ── 写完提醒（原生本地通知；网页版只有横幅那条） ───────────────────────────
 
 export const AI_JOB_NOTIF_ID_BASE = 44000;
-const KEY_INDEX: Record<AIJobKey, number> = { daily: 0, long: 1, follow: 2, fate: 3, summary: 4, stratum: 5, final: 6, moon: 7 };
+const KEY_INDEX: Record<AIJobKey, number> = { daily: 0, long: 1, follow: 2, fate: 3, summary: 4, stratum: 5, final: 6, moon: 7, dress: 8 };
 const notified = new Set<string>();
 
 /** 设置口径：跟着提醒总开关走（和「助手找你」一样），子开关缺省 = 开 */

@@ -74,6 +74,7 @@ export const schema = (): object => {
       type: only({
         displayWeight: { type: 'number', minimum: 400, maximum: 900, default: 900 }, displayItalic: { type: 'boolean', default: false },
         displayTracking: { type: 'number', minimum: -0.06, maximum: 0.12, default: 0 },
+        displayScale: { type: 'number', minimum: 0.8, maximum: 1.35, default: 1, description: '各页大标题放大、缩小到几倍' },
       }),
       layout: each(Object.keys(LAYOUT_SLOTS), (k) => ({ enum: [...LAYOUT_FORMS], default: 'base', description: (LAYOUT_SLOTS as Record<string, string>)[k] })),
       parts: each(Object.keys(PARTS), (k) => ({ description: PARTS[k].note, ...each(PART_PROPERTIES, (p) => ({ type: 'string', maxLength: LIMITS.partValue, ...(PART_RULES[p] ? { description: PART_RULES[p] } : {}) })) })),

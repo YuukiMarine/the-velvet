@@ -53,6 +53,8 @@ import {
   AFTERTHOUGHT_MAX_MS, AFTERTHOUGHT_MIN_MS, appendSessionRead, buildLocalFacts, noteRead, readConfig,
   renderAfterthought, startRead, type AfterthoughtBasis, type LocalTurnFacts, type ReadResult,
 } from '@/utils/navigatorRead';
+import { dressDigest } from '@/utils/navigatorDress';
+import { useTailor } from '@/tailor/state';
 import { paceAfterTurn, paceKnobs, paceNoteAfterthought, raisedTopic, type PaceChannelId } from '@/utils/navigatorPace';
 import { trialFocusing } from '@/utils/navigatorTrial';
 import { useTrialStore } from '@/utils/trialRun';
@@ -691,7 +693,7 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
         // 模型无从得知内容被动过（用户上报「Agent 不知道我改没改 / 取消没取消卡片」）
         const edited = m.userEdited ? ' · 用户已手改' : '';
         // 记账卡不带账户那一行（buildDigestLines）：账户名只留本机
-        const head = buildDigestLines(m.draft!).join('；');
+        const head = m.draft!.kind === 'dress' ? dressDigest(m.draft!, m.id, useTailor.getState().job) : buildDigestLines(m.draft!).join('；');
         return `- ${ACTION_META[m.draft!.kind].label}【${status}${edited}】${head}${m.receipt ? `（回执：${m.receipt}）` : ''}`;
       });
 
@@ -802,6 +804,8 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
           : d.kind === 'editTodo' ? `e:${d.todoId}:${JSON.stringify([d.title, d.attribute, d.points, d.repeatDaily, d.deadline, d.archive])}`
             // 开试炼的卡场上只留一张（第 38 批 n）：钟一次只能走一场，还有一张等确认就别再出第二张
             : d.kind === 'trial' ? 'trial'
+              // 换装也一样（第 51 批 b）：一次只做一身
+              : d.kind === 'dress' ? 'dress'
               // 改同一笔账的同一种改法，场上只留一张（第 38 批 t）
               : d.kind === 'editLedger' ? `l:${d.entryId || d.candidates?.join()}:${JSON.stringify(d.patch)}`
                 : '';
@@ -1292,7 +1296,9 @@ export const useNavigatorStore = create<NavigatorState>((set, get) => {
       if (!alreadySettled) {
         // 小票 / 账单读出来的卡排在前面，不占「一轮最多三张」（第 38 批 t）；沉下来的那一轮什么卡都不出
         if (!result.heavy) for (const d of opened) get().pushCard(d);
-        const pushed = dedupDrafts(result.drafts).map((d) => ({ id: get().pushCard(d), kind: d.kind }));
+        // 换装任务正做着：他对这身说的话直接转过去，不另开卡（第 51 批 b）
+        for (const d of result.drafts) if (d.kind === 'dress' && d.relay) void import('@/tailor/job').then((m) => m.tellTailor(d.text));
+        const pushed = dedupDrafts(result.drafts.filter((d) => !(d.kind === 'dress' && d.relay))).map((d) => ({ id: get().pushCard(d), kind: d.kind }));
         // 这一批里用户随消息发了图（第 28 批）：第一张记录卡自动带上它，确认时随记录存（卡片上能看到缩略图）
         const sentImages = currentSessionMessages().filter((m) => batchMsgIds.includes(m.id) && m.imageDataUrl).map((m) => m.imageDataUrl!);
         const firstActivity = pushed.find((p) => p.kind === 'activity');

@@ -33,6 +33,13 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((fn) => fn());
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 
+/** 试穿有了结果（留下 / 换回去）喊一声：换装任务要知道他要不要 */
+const trialEnds = new Set<(id: string, kept: boolean) => void>();
+export const onTrialEnd = (fn: (id: string, kept: boolean) => void): (() => void) => { trialEnds.add(fn); return () => { trialEnds.delete(fn); }; };
+const tellTrial = (id: string, kept: boolean) => [...trialEnds].forEach((fn) => fn(id, kept));
+/** 试穿多久 */
+export const TRIAL_SECONDS = 15;
+
 /** store 登记：包换上 / 停用时重画皮肤（该按哪套画，问 packTheme） */
 let themeSink: (() => void) | null = null;
 export const bindPackTheme = (fn: () => void): void => { themeSink = fn; };
@@ -185,21 +192,25 @@ export const keepPack = (): void => {
   trial = null;
   writeSession({ v: 1, id: active.id, css, trial: null });
   emit();
+  tellTrial(active.id, true);
 };
 export const leavePack = (): void => {
   if (!active && !readSession()) return;
+  const tried = trial && active?.id;
   trial = null;
   writeSession(null);
   swap(null);
   emit();
+  if (tried) tellTrial(tried, false);
 };
 /** 试穿不满意：回到换之前的那份（之前没用包就回到原来的皮肤） */
 export const revertPack = async (): Promise<void> => {
   // 倒计时四分之一秒查一次，换回去又是异步的：第一次就把 trial 摘掉，免得连着退两回
   if (!trial) return;
-  const { back } = trial;
+  const { back } = trial, tried = active?.id;
   trial = null;
   if (back) await applyPack(back); else leavePack();
+  if (tried) tellTrial(tried, false);
 };
 
 /**

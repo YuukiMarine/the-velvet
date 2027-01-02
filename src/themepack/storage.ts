@@ -11,9 +11,12 @@ export interface PackRow { id: string; installedAt: number; bytes: number; pack:
 
 class PackDatabase extends Dexie {
   packs!: Table<PackRow, string>;
+  jobs!: Table<{ id: string; job: unknown }, string>;
   constructor() {
     super('velvet-theme-packs');
     this.version(1).stores({ packs: 'id, installedAt' });
+    // 换装任务做到哪儿了（src/tailor）：只有一行，关掉 App 再打开能接着做
+    this.version(2).stores({ packs: 'id, installedAt', jobs: 'id' });
   }
 }
 let instance: PackDatabase | null = null;
@@ -23,3 +26,8 @@ export const listPackRows = (): Promise<PackRow[]> => packDb().packs.orderBy('in
 export const getPackRow = (id: string): Promise<PackRow | undefined> => packDb().packs.get(id);
 export const putPackRow = (row: PackRow): Promise<string> => packDb().packs.put(row);
 export const deletePackRow = (id: string): Promise<void> => packDb().packs.delete(id);
+
+const JOB = 'tailor';
+export const getTailorRow = async (): Promise<unknown> => (await packDb().jobs.get(JOB))?.job;
+export const putTailorRow = (job: unknown): Promise<string> => packDb().jobs.put({ id: JOB, job });
+export const deleteTailorRow = (): Promise<void> => packDb().jobs.delete(JOB);

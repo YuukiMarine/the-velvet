@@ -9,6 +9,9 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { copyText, copyTable } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
+import { aiConfigured } from '@/utils/aiClient';
+import { dressNeedsAI } from '@/utils/navigatorDress';
 import type { AttributeId } from '@/types';
 import { TRIAL_ATTR_MAX, TRIAL_PRESETS, TRIAL_ROUNDS_MAX, TRIAL_RUN_POINT_CAP, TRIAL_STOPWATCH_PASS_MIN, attrsOf, splitAttrs } from '@/utils/trial';
 import { fineIfStarted } from '@/utils/trialRun';
@@ -47,6 +50,7 @@ const FORM_GHOST: Record<FormDraft['kind'], string> = copyTable({
   remember: 'MEMO',
   forget: 'FADE',
   trial: 'FOCUS',
+  dress: 'STYLE',
 });
 
 /** 正计时在「试炼多久」那排里的值（倒计时的都是分钟数） */
@@ -102,6 +106,7 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
 
   const patch = (p: Partial<FormDraft>) => setD((prev) => (prev ? ({ ...prev, ...p } as FormDraft) : prev));
 
+  const hasAI = aiConfigured(useAppStore.getState().settings);
   const ready = !!d && draftReady(d);
   const submit = () => { if (d && ready) onSubmit(d, d.kind === 'activity' ? imgs : []); };
 
@@ -219,6 +224,30 @@ export const NavigatorActionForm = ({ draft, channel, images, onSubmit, onClose 
               />
             </Field>
           )}
+        </>
+      )}
+
+      {d.kind === 'dress' && (
+        <>
+          <Field label="想换成什么样" hint={hasAI ? '颜色、图标、底图、标题、用词都能换。做好了先给你试穿。' : dressNeedsAI()}>
+            <textarea
+              autoFocus
+              rows={4}
+              value={d.text}
+              onChange={(e) => patch({ text: e.target.value.slice(0, 300) })}
+              placeholder="例：秋天的，标题再大一点，图标圆一点"
+              aria-label="想换成什么样"
+              className="w-full resize-none px-3 py-2"
+            />
+          </Field>
+          <Field label="从哪儿改起" group>
+            <Chips
+              label="从哪儿改起"
+              value={d.fresh ? 'fresh' : 'now'}
+              onPick={(v) => patch({ fresh: v === 'fresh' ? true : undefined })}
+              items={[{ value: 'now', label: <span>{d.packName ? copyFill('「{0}」', d.packName) : '现在这身'}</span> }, { value: 'fresh', label: <span>从头做</span> }]}
+            />
+          </Field>
         </>
       )}
 

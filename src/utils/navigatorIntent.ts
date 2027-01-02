@@ -51,6 +51,8 @@ import { isNativeHost } from '@/utils/aiTransport';
 import {
   TRIAL_ACTION_PROTOCOL, TRIAL_CUE_RE, TRIAL_EXAMPLES, TRIAL_RULE_PROTOCOL, trialContextLines, trialDraftFromAction, trialDraftLine, trialTriageLine,
 } from '@/utils/navigatorTrial';
+import { DRESS_ACTION_PROTOCOL, DRESS_EXAMPLES, DRESS_RULE_PROTOCOL, dressContextLine, dressCue, dressDraftFromAction, dressDraftLine, dressTriageLine } from '@/utils/navigatorDress';
+import { tailorAlive } from '@/tailor/state';
 import { attrsOf, isGuarding, todoTarget, trialDayTotals } from '@/utils/trial';
 import { fineIfStarted, useTrialStore } from '@/utils/trialRun';
 import { WHO_BRIEF, WHO_RULES, type WhoCard } from '@/utils/navigatorWho';
@@ -194,26 +196,28 @@ const TRIAGE_PROTOCOL_WEB = `${TRIAGE_PROTOCOL.replace(QUERY_PROTOCOL, () => `${
 /**
  * 平时不带、用得着才接进协议的几种卡：actions 多一种（接在清单末尾）、规则多一条（接在查询表前面）、末尾补几条示例。
  *   · trial（第 38 批 n）：试炼开着、而且这几轮话里提到了番茄钟 / 专注 / 计时 / 试炼（见 triageActions 的 trialOn）；
- *   · ledgerEdit（第 38 批 t）：记账开着、有账、而且话里像在改一笔记过的账。
+ *   · ledgerEdit（第 38 批 t）：记账开着、有账、而且话里像在改一笔记过的账；
+ *   · dress（第 51 批 b）：话里像在说界面长什么样，或者换装任务正等他回话。
  * 其余的轮次用的还是上面那两份，一个字都不变（判定行为、前缀缓存都不受影响）。
  */
 const withKind = (p: string, action: string, rule: string, examples: string): string => `${p
   .replace('\n\n规则：\n', () => `\n${action}\n\n规则：\n`)
   .replace(QUERY_PROTOCOL, () => `${rule}\n${QUERY_PROTOCOL}`)}\n${examples}`;
 const protocols = new Map<string, string>();
-const triageProtocolFor = (web: boolean, trial: boolean, ledgerEdit: boolean): string => {
-  const key = `${web}/${trial}/${ledgerEdit}`;
+const triageProtocolFor = (web: boolean, trial: boolean, ledgerEdit: boolean, dress = false): string => {
+  const key = `${web}/${trial}/${ledgerEdit}/${dress}`;
   let p = protocols.get(key);
   if (!p) {
     p = web ? TRIAGE_PROTOCOL_WEB : TRIAGE_PROTOCOL;
     if (trial) p = withKind(p, TRIAL_ACTION_PROTOCOL, TRIAL_RULE_PROTOCOL, TRIAL_EXAMPLES);
     if (ledgerEdit) p = withKind(p, LEDGER_EDIT_ACTION_PROTOCOL, LEDGER_EDIT_RULE_PROTOCOL, LEDGER_EDIT_EXAMPLES);
+    if (dress) p = withKind(p, DRESS_ACTION_PROTOCOL, DRESS_RULE_PROTOCOL, DRESS_EXAMPLES);
     protocols.set(key, p);
   }
   return p;
 };
-/** 测试用：几份分诊协议（联网 × 试炼 × 改账） */
-export const _triageProtocolForTest = (web: boolean, trial = false, ledgerEdit = false): string => triageProtocolFor(web, trial, ledgerEdit);
+/** 测试用：几份分诊协议（联网 × 试炼 × 改账 × 换装） */
+export const _triageProtocolForTest = (web: boolean, trial = false, ledgerEdit = false, dress = false): string => triageProtocolFor(web, trial, ledgerEdit, dress);
 
 // ── 阶段2 · 表演规范（人格侧；输出纯文本，无任何格式负担） ──
 const PERFORM_RULES = `
@@ -290,6 +294,7 @@ export function buildDynamicContext(snap: NavigatorSnapshot, swallowed: string[]
     ...(s.settings.trialEnabled !== false
       ? trialContextLines({ run: useTrialStore.getState().run, now: now.getTime(), today: trialDayTotals(s.activities, snap.dateKey) })
       : []),
+    dressContextLine(tailorAlive(), now.getTime()),
     snap.terminalStepTitle ? `进行中的终端小步：「${snap.terminalStepTitle}」` : '',
     due.length
       ? `【今日未完成待办（此刻的真实状态）】\n${due.slice(0, 12).map((t) => `- 「${t.title}」(${navAttrName(t.attribute)}+${t.points})${t.deadline ? `（截止 ${deadlineLabelCN(t.deadline, snap.dateKey, t.deadlineTime)}）` : ''}`).join('\n')}`
@@ -550,6 +555,7 @@ function toDraft(a: Record<string, unknown> | null | undefined, memoRefs: MemoRe
       .map((x) => ({ ...todoTarget(x), id: x.id, title: x.title }));
     return trialDraftFromAction(a, { dueTodos, fallback: attrsOf(t.prefs) });
   }
+  if (kind === 'dress') return dressDraftFromAction(a, !!tailorAlive());
   return undefined;
 }
 
@@ -672,6 +678,8 @@ async function triageActions(
   const ledger = s.ledgerEntries ?? [];
   const said = [userText, ...(lastTurns[lastTurns.length - 1] ?? []).map((h) => h.text)].join('\n');
   const blind = recordsLevelOf(s.settings) === 'off';
+  // 换装（第 51 批 b）：这一句像在说界面长什么样，或者换装任务正等他回话，协议里才有 dress 这一种卡
+  const dressOn = dressCue(userText, tailorAlive(), Date.now());
   const ledgerRefs = s.settings.ledgerEnabled !== false && ledger.length && ledgerEditCue(said, blind ? [] : ledger, todayKey)
     ? pickLedgerRefs(ledger, said, todayKey).slice(0, blind ? 1 : undefined) : [];
   const user = [
@@ -682,6 +690,7 @@ async function triageActions(
     todoLines.length ? `【任务清单已有（查重 / editTodo 用）】\n${todoLines.join('\n')}` : '',
     todayActs.length ? `【今天已记录的活动】\n${todayActs.join('\n')}` : '',
     trialOn ? trialTriageLine(useTrialStore.getState().run, Date.now()) : '',
+    dressOn ? dressTriageLine(tailorAlive()) : '',
     ledgerRefsBlock(ledgerRefs, { accounts: s.ledgerAccounts ?? [], todayKey, blind }),
     pendingCards.length ? `【本会话卡片（含状态）】\n${pendingCards.join('\n')}` : '【本会话尚无卡片】',
     memoRefs.length ? `【这一轮带着的记忆（forget 用）】\n${memoRefs.slice(0, 8).map((m) => `- id=${m.id} 「${m.text.slice(0, 40)}」`).join('\n')}` : '',
@@ -694,7 +703,7 @@ async function triageActions(
     let raw = '';
     if (s.settings.navigatorNativeTools && toolsBackendUsable(cfg)) {
       try {
-        const out = await triageViaTools(cfg, user, effectivePresetId(s.settings.navigatorPresetId), { signal, instant, purpose: 'triage-tools', web: webOn, trial: trialOn, ledgerEdit: ledgerRefs.length > 0 });
+        const out = await triageViaTools(cfg, user, effectivePresetId(s.settings.navigatorPresetId), { signal, instant, purpose: 'triage-tools', web: webOn, trial: trialOn, ledgerEdit: ledgerRefs.length > 0, dress: dressOn });
         parsed = out.parsed;
         raw = JSON.stringify(out.parsed);
         if (import.meta.env.DEV) console.debug('[navigator] 分诊（工具版）:', out.trace, out.parsed);
@@ -705,7 +714,7 @@ async function triageActions(
     }
     if (!parsed) {
       const ask = () => callJson(cfg, [
-        { role: 'system', content: triageProtocolFor(webOn, trialOn, ledgerRefs.length > 0) },
+        { role: 'system', content: triageProtocolFor(webOn, trialOn, ledgerRefs.length > 0, dressOn) },
         { role: 'user', content: user },
       ], { temperature: 0.1, maxTokens: 800, signal, instant, purpose: 'triage' });
       try {
@@ -791,6 +800,8 @@ function draftLine(d: NavigatorDraft): string {
       return `- 忘掉「${d.memoText}」（这条记忆作废）`;
     case 'trial':
       return trialDraftLine(d, navAttrName, fineIfStarted(d));
+    case 'dress':
+      return dressDraftLine(d);
     case 'editLedger': {
       const s = useAppStore.getState();
       return editLedgerDraftLine(d, (s.ledgerEntries ?? []).find((e) => e.id === d.entryId), s.ledgerAccounts ?? [], toLocalDateKey());

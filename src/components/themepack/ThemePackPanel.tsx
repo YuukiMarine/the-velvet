@@ -9,37 +9,23 @@ import { SheetModal } from '@/components/SheetModal';
 import { AltButton, DangerButton, SheetActions } from '@/ui/dialog/parts';
 import { Btn, Pick, PickGrid, Row, Say } from '@/pages/settings/kit';
 import { t, useCopyVersion } from '@/i18n/core';
-import type { CopyKey } from '@/i18n/zh-CN';
 import { LIMITS } from '@/themepack/contract';
-import type { LayoutSlot, ThemePack } from '@/themepack/contract';
-import { applyPack, installPack, leavePack, listPacks, packFileName, packFileText, packForExport, removePack, usePack, usePackTrial } from '@/themepack/runtime';
+import type { ThemePack } from '@/themepack/contract';
+import { applyPack, installPack, leavePack, listPacks, packFileName, packFileText, packForExport, removePack, TRIAL_SECONDS, usePack, usePackTrial } from '@/themepack/runtime';
 import type { PackIssue } from '@/themepack/validate';
 import { exportTextFile, isNative, isShareCancel } from '@/utils/native';
 import { triggerWheelOpenFeedback } from '@/utils/feedback';
+import { useDressAsk, type DressAsk } from '@/tailor/state';
+import { useNavigatorStore } from '@/store/navigator';
+import { changesOf } from './changes';
+import { ExportSheet } from './ExportSheet';
 import { PackThumb } from './PackThumb';
 
-const TRIAL_SECONDS = 15;
 /** 文档是单独一页网页：原生壳里开自带的那份会把 App 自己顶掉，所以去官网看 */
 const DOCS_URL = isNative() ? 'https://the-velvet.com/theme-pack/' : `${import.meta.env.BASE_URL}theme-pack/`;
 
 type Entry = { pack: ThemePack; builtin: boolean };
 type Open = { entry: Entry; warnings: PackIssue[]; fresh: boolean };
-
-const SLOT_COPY: Record<LayoutSlot, CopyKey> = { home: 'pack.slot.home', nav: 'pack.slot.nav', menu: 'pack.slot.menu', dialog: 'pack.slot.dialog', transition: 'pack.slot.transition', celebrate: 'pack.slot.celebrate', battle: 'pack.slot.battle' };
-
-/** 这份包动了哪些东西，一行一项 */
-const changesOf = (pack: ThemePack): Array<[string, string]> => {
-  const n = (o: object) => Object.keys(o).length;
-  const copy = n(pack.copy.terms) + n(pack.copy.messages) + n(pack.copy.source);
-  const slots = Object.keys(pack.layout).map((s) => t(SLOT_COPY[s as LayoutSlot]));
-  const out: Array<[string, string]> = [[t('pack.change.base'), t(`pack.base.${pack.extends}` as CopyKey)]];
-  if (slots.length) out.push([t('pack.change.layout'), slots.join('、')]);
-  if (n(pack.assets.images)) out.push([t('pack.change.images'), t('pack.count.images', { n: n(pack.assets.images) })]);
-  if (n(pack.assets.fonts)) out.push([t('pack.change.fonts'), t('pack.count.fonts', { n: n(pack.assets.fonts) })]);
-  if (n(pack.assets.sounds)) out.push([t('pack.change.sounds'), t('pack.count.sounds', { n: n(pack.assets.sounds) })]);
-  if (copy) out.push([t('pack.change.copy'), t('pack.count.copy', { n: copy })]);
-  return out;
-};
 
 const Issues = ({ list, max = 6 }: { list: PackIssue[]; max?: number }) => (
   <ul className="mt-2 space-y-1.5">
@@ -63,6 +49,7 @@ export const ThemePackPanel = () => {
   const [failed, setFailed] = useState<PackIssue[] | null>(null);
   const [sure, setSure] = useState(false);
   const [note, setNote] = useState('');
+  const [exporting, setExporting] = useState<ThemePack | null>(null);
 
   const refresh = useCallback(() => { void listPacks().then(setPacks); }, []);
   useEffect(refresh, [refresh]);
@@ -88,6 +75,8 @@ export const ThemePackPanel = () => {
     await applyPack(pack, TRIAL_SECONDS);
     triggerWheelOpenFeedback();
   };
+  /** 去聊天里把「换装」那张表单摆出来 */
+  const ask = (a: DressAsk) => { setOpen(null); useDressAsk.setState({ ask: a }); useNavigatorStore.getState().open(); };
   const exportPack = async (own: ThemePack) => {
     const pack = packForExport(own);
     try { await exportTextFile(packFileName(pack), packFileText(pack), { mime: 'application/json', title: pack.name }); }
@@ -102,6 +91,8 @@ export const ThemePackPanel = () => {
 
   const p = open?.entry.pack;
   const using = !!p && active?.id === p.id;
+  /** 让助手做的那些：导出前问一句署名和做法 */
+  const mine = !!p?.id.startsWith('my.');
   return (
     <>
       <Row id="themePack">
@@ -115,6 +106,7 @@ export const ThemePackPanel = () => {
               })}
             </PickGrid>
           )}
+          <Btn onClick={() => ask({})}>{t('pack.ask')}</Btn>
           <Btn disabled={busy} onClick={() => fileRef.current?.click()}>{busy ? t('pack.importing') : t('pack.import')}</Btn>
           <Say><a href={DOCS_URL} target="_blank" rel="noopener noreferrer" className="cg-link">{t('pack.docs')}</a></Say>
           <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" aria-label={t('pack.import')} data-testid="theme-pack-file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void load(f); }} />
@@ -149,8 +141,15 @@ export const ThemePackPanel = () => {
             <div className="text-[13px] leading-relaxed text-gray-600 dark:text-gray-300">
               <p><b className="mr-1.5 text-gray-900 dark:text-white">{t('pack.license')}</b>{p.license}</p>
               {p.homepage && <p className="mt-1 break-all"><a href={p.homepage} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">{p.homepage}</a></p>}
-              {!open.entry.builtin && <p className="mt-2 text-gray-500 dark:text-gray-400">{t('pack.rights')}</p>}
+              {!open.entry.builtin && !mine && <p className="mt-2 text-gray-500 dark:text-gray-400">{t('pack.rights')}</p>}
             </div>
+            {p.making && (p.making.said.length > 0 || p.making.from) && (
+              <details className="text-[13px] text-gray-700 dark:text-gray-200">
+                <summary className="cursor-pointer font-bold">{t('pack.making')}</summary>
+                {p.making.from && <p className="mt-2">{t('pack.making.from', { name: p.making.from })}</p>}
+                {p.making.said.length > 0 && <ol className="mt-2 list-decimal space-y-1.5 pl-5">{p.making.said.map((s, i) => <li key={i} className="leading-snug [overflow-wrap:anywhere]">{s}</li>)}</ol>}
+              </details>
+            )}
             {open.warnings.length > 0 && (
               <details className="text-[13px] text-gray-700 dark:text-gray-200">
                 <summary className="cursor-pointer font-bold">{t('pack.warnings', { n: open.warnings.length })}</summary>
@@ -159,12 +158,17 @@ export const ThemePackPanel = () => {
             )}
             {note && <p role="alert" className="text-[13px] text-red-500">{note}</p>}
             <div className="space-y-3">
-              <AltButton onClick={() => void exportPack(p)}>{t(open.entry.builtin ? 'pack.export.base' : 'pack.export')}</AltButton>
+              <div className="flex flex-wrap gap-3 [&>*]:flex-1">
+                <AltButton onClick={() => ask({ packId: p.id, packName: p.name })}>{t('pack.ask.more')}</AltButton>
+                <AltButton onClick={() => (mine ? setExporting(p) : void exportPack(p))}>{t(open.entry.builtin ? 'pack.export.base' : 'pack.export')}</AltButton>
+              </div>
               {!open.entry.builtin && <DangerButton onClick={() => setSure(true)}>{t('pack.remove')}</DangerButton>}
             </div>
           </div>
         )}
       </SheetModal>
+
+      <ExportSheet pack={exporting} onClose={() => setExporting(null)} onExport={(pack) => void exportPack(pack)} />
 
       <SheetModal isOpen={!!failed} onClose={() => setFailed(null)} position="center" title={t('pack.failed')} footer={<SheetActions ok={t('pack.gotIt')} onOk={() => setFailed(null)} />}>
         {failed && <Issues list={failed} max={8} />}

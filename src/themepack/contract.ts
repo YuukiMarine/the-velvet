@@ -27,6 +27,9 @@ export const LIMITS = {
   /** 单条文案（字数） */
   copyText: 400,
   copyEntries: 20000,
+  /** 做法：最多几句、一句多长 */
+  makingSaid: 40,
+  makingText: 300,
   partValue: 300,
 } as const;
 
@@ -147,6 +150,14 @@ export interface PackCopy {
   source: Record<string, string>;
 }
 
+/** 做法：当初怎么跟 Agent 说的。别人拿到包，能照着接着改；导出前会问带不带 */
+export interface PackMaking {
+  /** 从哪一份改来的：名字（作者） */
+  from?: string;
+  /** 说过的话，按先后 */
+  said: string[];
+}
+
 export interface ThemePack {
   format: 1;
   /** 作者.包名，全小写，例如 lin.paper-lantern */
@@ -165,7 +176,8 @@ export interface ThemePack {
   palette: Partial<Record<PaletteFamily, string>>;
   domains: Partial<Record<Domain, string>>;
   shape: { radius: number; shadow: 'none' | 'soft' | 'hard' };
-  type: { displayWeight: number; displayItalic: boolean; displayTracking: number };
+  /** displayScale：各页大标题放大、缩小到几倍 */
+  type: { displayWeight: number; displayItalic: boolean; displayTracking: number; displayScale: number };
   layout: LayoutSpec;
   parts: Record<string, Record<string, string>>;
   copy: PackCopy;
@@ -174,4 +186,5 @@ export interface ThemePack {
     fonts: Partial<Record<FontSlot, string>>;
     sounds: Partial<Record<SoundSlot, string>>;
   };
+  making?: PackMaking;
 }

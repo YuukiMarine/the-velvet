@@ -144,7 +144,7 @@ export const compilePackCss = (pack: ThemePack, forms?: typeof FORM_PALETTE): st
 
   const shadowRule = (ink: string) => `--tw-shadow:${SHADOWS[pack.shape.shadow](ink)}`;
   const shadowSel = ':is(.shadow-sm,.shadow,.shadow-md,.shadow-lg,.shadow-xl,.shadow-2xl)';
-  const { displayWeight, displayItalic, displayTracking } = pack.type;
+  const { displayWeight, displayItalic, displayTracking, displayScale = 1 } = pack.type;
   const out = [
     ...(own ? [
       // 整体就是某个频道的形制：灰阶和卡片面沿用那套皮自己的，只换色相（见 recolor.ts）
@@ -172,6 +172,8 @@ export const compilePackCss = (pack: ThemePack, forms?: typeof FORM_PALETTE): st
       ...(displayItalic ? ['font-style:italic'] : []),
     ])] : []),
     ...(own ? [] : [block(`${ROOT} :is(h1,h2)`, [`font-weight:${displayWeight}`])]),
+    // 各页大标题连同它占的地方一起放大缩小：几套形制的字号各写各的，用 zoom 才一视同仁
+    ...(displayScale === 1 ? [] : [block(`${ROOT} [data-vt="title"]`, [`zoom:${displayScale}`])]),
   ];
   for (const [part, decls] of Object.entries(pack.parts)) {
     const target = PARTS[part];

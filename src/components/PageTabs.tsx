@@ -19,6 +19,7 @@ import { useClassic, useShellChannel } from '@/ui/useUiChannel';
 import { triggerNavFeedback } from '@/utils/feedback';
 import { springSnappy, TAP } from '@/utils/motion';
 import { usePageLive } from '@/ui/pageLive';
+import { usePack } from '@/themepack/runtime';
 export interface PageTab<T extends string> { id: T; label: string; /** 里面有新动静：右上角一颗红点 */ dot?: boolean; /** 读屏念什么 */ aria?: string; testId?: string }
 
 /** 红频道选中的那个词，一字一种底 */
@@ -41,7 +42,9 @@ export const PageTabs = <T extends string>({ items, value, onPick, label, name, 
   const onDragEnd = (_e: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => { if (Math.abs(info.offset.x) > 40) pick(items[at + (info.offset.x < 0 ? 1 : -1)]); };
   const list = { role: 'tablist', 'aria-label': label };
   // 默认的词都是两个字，照 320 宽排过；只有换长了才量一次剩多宽、按字宽估出要缩多少
-  const root = useRef<HTMLDivElement>(null), long = items.some((x) => x.label.length > (solo ? 5 : 2)), [room, setRoom] = useState(0);
+  // 主题包能把大标题整个放大缩小（type.displayScale）：放大了也得量一次，别顶出屏幕
+  const scale = usePack()?.type.displayScale ?? 1;
+  const root = useRef<HTMLDivElement>(null), long = scale > 1 || items.some((x) => x.label.length > (solo ? 5 : 2)), [room, setRoom] = useState(0);
   useLayoutEffect(() => {
     if (!long) return;
     const read = () => setRoom((root.current?.clientWidth ?? 0) - (onBack ? 44 : 0) - (channel === 'p4' ? 48 : 8));
@@ -52,7 +55,7 @@ export const PageTabs = <T extends string>({ items, value, onPick, label, name, 
   const fit = (on: number, rest: number, gap: number, still: (on: boolean, letters: number) => number, letter: (on: boolean) => number = () => 0) => {
     let give = 0, hold = gap * (items.length - 1);
     for (const x of items) { const own = x.id === value, n = Array.from(x.label).length; give += (own ? on : rest) * wordEm(x.label) + n * letter(own); hold += still(own, n); }
-    return long && room > 0 ? Math.max(0.5, Math.min(1, (room - hold) / give)) : 1;
+    return long && room > 0 ? Math.max(0.5, Math.min(scale, (room - hold) / give)) : Math.min(1, scale);
   };
   const drag = { drag: solo ? (false as const) : ('x' as const), dragConstraints: { left: 0, right: 0 }, dragElastic: 0.15, onDragEnd };
   const tab = (x: PageTab<T>) => ({

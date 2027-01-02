@@ -354,6 +354,13 @@
      "minimum": -0.06,
      "maximum": 0.12,
      "default": 0
+    },
+    "displayScale": {
+     "type": "number",
+     "minimum": 0.8,
+     "maximum": 1.35,
+     "default": 1,
+     "description": "各页大标题放大、缩小到几倍"
     }
    },
    "additionalProperties": false
@@ -4656,6 +4663,26 @@
        "description": "原文：载入主题包",
        "maxLength": 400
       },
+      "pack.ask": {
+       "type": "string",
+       "description": "原文：让助手做一份",
+       "maxLength": 400
+      },
+      "pack.ask.more": {
+       "type": "string",
+       "description": "原文：让助手接着改",
+       "maxLength": 400
+      },
+      "pack.making": {
+       "type": "string",
+       "description": "原文：做法",
+       "maxLength": 400
+      },
+      "pack.making.from": {
+       "type": "string",
+       "description": "原文：从{name}改来",
+       "maxLength": 400
+      },
       "pack.importing": {
        "type": "string",
        "description": "原文：正在检查…",
@@ -4689,6 +4716,31 @@
       "pack.export.base": {
        "type": "string",
        "description": "原文：导出一份来改",
+       "maxLength": 400
+      },
+      "pack.export.ask": {
+       "type": "string",
+       "description": "原文：导出之前",
+       "maxLength": 400
+      },
+      "pack.export.author": {
+       "type": "string",
+       "description": "原文：署名",
+       "maxLength": 400
+      },
+      "pack.export.author.hint": {
+       "type": "string",
+       "description": "原文：拿到文件的人会看到。",
+       "maxLength": 400
+      },
+      "pack.export.making": {
+       "type": "string",
+       "description": "原文：把做法也带上",
+       "maxLength": 400
+      },
+      "pack.export.making.hint": {
+       "type": "string",
+       "description": "原文：就是下面这几句。别人拿到，能照着接着改。",
        "maxLength": 400
       },
       "pack.remove": {
