@@ -6,12 +6,15 @@
  */
 import {
   COLOR_ROLES, DOMAINS, EXTENDS, FONT_MIME, FONT_SLOTS, IMAGE_MIME, IMAGE_SLOTS, LAYOUT_FORMS, LAYOUT_SLOTS, LIMITS, PACK_FORMAT, PALETTE_FAMILIES, PARTS, PART_PROPERTIES, REQUIRED_ROLES, RESERVED_PREFIX, SOUND_MIME, SOUND_SLOTS,
+  VOICE_ATTRS, VOICE_LIMITS,
 } from './contract';
-import type { ColorRole, ColorSet, ExtendsId, LayoutForm, LayoutSlot, LayoutSpec, PackColors, PackMaking, ThemePack } from './contract';
+import type { ColorRole, ColorSet, ExtendsId, LayoutForm, LayoutSlot, LayoutSpec, PackColors, PackMaking, PackVoice, ThemePack } from './contract';
 import { contrast, isHex } from './color';
 import { darkSetOf, ownForm, resolveRoles } from './css';
 import type { Roles } from './css';
 import { checkPartValue } from './partValue';
+import { cleanText, readFlow } from '@/flow/read';
+import type { FlowWhy } from '@/flow/read';
 import { placeholdersOf } from '@/i18n/format';
 import { TERMS } from '@/i18n/terms';
 
@@ -21,12 +24,12 @@ export interface PackReport { pack: ThemePack | null; errors: PackIssue[]; warni
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-/** 控制字符和会把文字方向翻过来的不可见字符：能让界面显示的和实际的不一样，一律去掉 */
-const cleanText = (s: string): string =>
-  Array.from(s).filter((ch) => {
-    const c = ch.codePointAt(0)!;
-    return !((c < 32 && c !== 10) || c === 127 || (c >= 0x202a && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069));
-  }).join('');
+/** 用法里哪里不对，说给人听 */
+// @copy
+const FLOW_SAY: Record<FlowWhy, string> = {
+  shape: '格式不对，已忽略', unknown: '不认识的名字，已忽略', twice: '写了两遍，只算第一次', keep: '这个入口收不起来，已忽略', range: '超出范围，已收回到边上',
+  long: '太长，已截短', many: '太多，多出来的没收', empty: '缺文字，已忽略', time: '时间要写成 06:00 这样，头尾不能一样，已忽略', act: '不认识的动作，已忽略', fact: '不认识的数，这一行已忽略',
+};
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)+$/;
 const VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
@@ -53,7 +56,7 @@ const checkAsset = (value: unknown, mimes: string[], max: number): string | null
 };
 
 // @copy
-export const validatePack = (raw: unknown, opts: { builtin?: boolean; messages?: Record<string, string> } = {}): PackReport => {
+export const validatePack = (raw: unknown, opts: { builtin?: boolean; messages?: Record<string, string>; /** 内置成就有哪些；不给就不查 id */ achievements?: readonly string[] } = {}): PackReport => {
   const errors: PackIssue[] = [], warnings: PackIssue[] = [];
   const err = (path: string, message: string) => { errors.push({ path, message }); };
   const warn = (path: string, message: string) => { warnings.push({ path, message }); };
@@ -259,7 +262,54 @@ export const validatePack = (raw: unknown, opts: { builtin?: boolean; messages?:
     if (said.length || from) making = { ...(from ? { from } : {}), said };
   }
 
-  const KNOWN = ['$schema', 'format', 'id', 'name', 'version', 'author', 'license', 'description', 'homepage', 'extends', 'colors', 'palette', 'domains', 'shape', 'type', 'layout', 'parts', 'copy', 'assets', 'making'];
+  // ── 用法 ──
+  const flow = readFlow(raw.flow, (path, why) => warn(path ? `flow.${path}` : 'flow', FLOW_SAY[why]));
+  for (const x of flow.home ?? []) if (x.startsWith('card.') && !flow.cards?.some((c) => c.id === x.slice(5))) warn('flow.home', `没有 ${x} 这张卡，那一格会空着`);
+
+  // ── 一整套说法 ──
+  const voice: PackVoice = {};
+  if (raw.voice !== undefined) {
+    const v = objOf(raw.voice, 'voice');
+    const word = (x: unknown, path: string, max: number): string | undefined => {
+      if (x === undefined) return undefined;
+      const s = typeof x === 'string' ? cleanText(x).trim() : '';
+      if (!s) { warn(path, '要写成文字，已忽略'); return undefined; }
+      if (Array.from(s).length > max) { warn(path, `太长（最多 ${max} 字），已忽略`); return undefined; }
+      return s;
+    };
+    const attributes: NonNullable<PackVoice['attributes']> = {}, levels: NonNullable<PackVoice['levels']> = {}, achievements: NonNullable<PackVoice['achievements']> = {};
+    for (const [k, x] of entries(objOf(v.attributes, 'voice.attributes'))) {
+      const id2 = VOICE_ATTRS.find((a) => a === k), s = id2 && word(x, `voice.attributes.${k}`, VOICE_LIMITS.attribute);
+      if (!id2) warn(`voice.attributes.${k}`, `只有 ${VOICE_ATTRS.join('、')}，已忽略`); else if (s) attributes[id2] = s;
+    }
+    for (const [k, x] of entries(objOf(v.levels, 'voice.levels'))) {
+      const id2 = VOICE_ATTRS.find((a) => a === k), at = `voice.levels.${k}`;
+      if (!id2 || !Array.isArray(x)) { warn(at, '不认识或格式不对，已忽略'); continue; }
+      const list = x.slice(0, VOICE_LIMITS.levels).map((y, i) => word(y, `${at}[${i}]`, VOICE_LIMITS.level) ?? '');
+      // 中间缺一级：后面的就对不上号了，从那里截断
+      const cut = list.indexOf('');
+      const good = cut < 0 ? list : list.slice(0, cut);
+      if (good.length) levels[id2] = good;
+    }
+    for (const [k, x] of entries(objOf(v.achievements, 'voice.achievements'))) {
+      const at = `voice.achievements.${k.slice(0, 40)}`;
+      if (opts.achievements && !opts.achievements.includes(k)) { warn(at, '没有这个成就，已忽略'); continue; }
+      const o = objOf(x, at), title = word(o.title, `${at}.title`, VOICE_LIMITS.achievementTitle), body = word(o.text, `${at}.text`, VOICE_LIMITS.achievementText);
+      if (title || body) achievements[k] = { ...(title ? { title } : {}), ...(body ? { text: body } : {}) };
+    }
+    if (Object.keys(attributes).length) voice.attributes = attributes;
+    if (Object.keys(levels).length) voice.levels = levels;
+    if (Object.keys(achievements).length) voice.achievements = achievements;
+    if (v.persona !== undefined) {
+      const o = objOf(v.persona, 'voice.persona'), who = word(o.name, 'voice.persona.name', VOICE_LIMITS.personaName), body = word(o.text, 'voice.persona.text', VOICE_LIMITS.personaText);
+      const hello = (Array.isArray(o.hello) ? o.hello : []).slice(0, VOICE_LIMITS.hello).flatMap((y, i) => word(y, `voice.persona.hello[${i}]`, VOICE_LIMITS.helloText) ?? []);
+      if (who && body) voice.persona = { name: who, text: body, ...(hello.length ? { hello } : {}) };
+      else warn('voice.persona', '名字和设定都要写，已忽略');
+    }
+    for (const k of Object.keys(v)) if (!['attributes', 'levels', 'achievements', 'persona'].includes(k)) warn(`voice.${k.slice(0, 40)}`, '不认识的字段，已忽略');
+  }
+
+  const KNOWN = ['$schema', 'format', 'id', 'name', 'version', 'author', 'license', 'description', 'homepage', 'extends', 'colors', 'palette', 'domains', 'shape', 'type', 'layout', 'parts', 'copy', 'assets', 'making', 'flow', 'voice'];
   for (const k of Object.keys(raw)) if (!KNOWN.includes(k)) warn(k.slice(0, 40), '不认识的字段，已忽略');
 
   if (errors.length) return { pack: null, errors, warnings };
@@ -280,12 +330,14 @@ export const validatePack = (raw: unknown, opts: { builtin?: boolean; messages?:
       layout, parts,
       copy: { terms, messages, source }, assets,
       ...(making ? { making } : {}),
+      ...(Object.keys(flow).length ? { flow } : {}),
+      ...(Object.keys(voice).length ? { voice } : {}),
     },
   };
 };
 
 /** 从文件文字读：大小、JSON、字段一路查下来 @copy */
-export const parsePack = (textBody: string, opts: { messages?: Record<string, string> } = {}): PackReport => {
+export const parsePack = (textBody: string, opts: { messages?: Record<string, string>; achievements?: readonly string[] } = {}): PackReport => {
   if (textBody.length > LIMITS.total) return { pack: null, errors: [{ path: '', message: `文件太大（上限 ${LIMITS.total / 1048576} MB）` }], warnings: [] };
   let raw: unknown;
   try { raw = JSON.parse(textBody.replace(/^\uFEFF/, '')); }

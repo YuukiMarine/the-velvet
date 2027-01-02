@@ -19,6 +19,11 @@ import { activeNavId, navEntry, navPress, resolveBottomNav, sidebarNavIds } from
 import type { NavEntryId, NavPress } from '@/utils/bottomNav';
 import { PackGlyph } from '@/components/themepack/PackGlyph';
 import { latinName, useCopyVersion } from '@/i18n/core';
+import { copyFill } from '@/i18n/source';
+import { useFlow } from '@/flow';
+import { actName, runAct, useActs } from '@/flow/acts';
+import type { Act } from '@/themepack/contract';
+import { Mark, type MarkName } from '@/ui/Mark';
 import { usePackImage } from '@/themepack/runtime';
 import './side-nav.css';
 import './nav/nav-p3.css';
@@ -209,6 +214,15 @@ export const NavEntryIcon = ({ id, filled }: { id: NavEntryId; filled?: boolean 
 };
 export const NavHomeIcon = () => { const skin = useGlyphSkin(); return <PackGlyph slot="icon.dashboard">{skin ? <NavGlyph id="dashboard" skin={skin} /> : <HomeIcon />}</PackGlyph>; };
 export { CatSilhouetteIcon };
+
+/** 中间的键画什么：助手是猫头；换成别的事就画那件事 */
+const CENTER_MARK: Record<string, MarkName> = { record: 'pen', todo: 'bolt', ledger: 'coin', trial: 'hourglass', tarot: 'orb', wheel: 'compass' };
+const CenterFace = ({ act, className, size }: { act: Act; className: string; size: number }) => {
+  if (act === 'assistant') return <CatSilhouetteIcon className={className} />;
+  if (act === 'go.dashboard') return <NavHomeIcon />;
+  if (act.startsWith('go.')) return <NavEntryIcon id={act.slice(3) as NavEntryId} filled />;
+  return <Mark name={CENTER_MARK[act]} size={size} />;
+};
 
 /** 底部栏可自定义的三格。选择器返回字符串：设置里别的字段怎么变都不会让导航重渲染 */
 const useBottomNavItems = (): NavItem[] => {
@@ -677,24 +691,44 @@ const BottomNavInner = () => {
   };
   useEffect(() => cancelHold, []);
 
-  const startHold = (e: React.PointerEvent<HTMLButtonElement>) => {
+  const centerRef = useRef<HTMLButtonElement>(null);
+  const openWheel = () => {
+    const rect = centerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    // 轮盘绽放音效 = 主题切换声（用户口径），触觉一并在内
+    triggerWheelOpenFeedback();
+    setWheelOrigin({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+    setWheelOpen(true);
+  };
+  const startHold = () => {
     suppressClick.current = false;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
     cancelHold();
     holdTimer.current = window.setTimeout(() => {
       holdTimer.current = null;
       suppressClick.current = true;
-      // 轮盘绽放音效 = 主题切换声（用户口径），触觉一并在内
-      triggerWheelOpenFeedback();
-      setWheelOrigin({ x: cx, y: cy });
-      setWheelOpen(true);
+      openWheel();
     }, 500);
+  };
+
+  // 中间的键点一下做什么（第 51 批 d）：平时是打开助手；用户自己换过、或者主题包换过就听那份，助手挪到转盘上
+  const { center } = useFlow(), asked = useActs((s) => s.wheel), askedBefore = useRef(asked);
+  // 别处（小卡片的按钮）叫转盘开
+  useEffect(() => { if (asked === askedBefore.current) return; askedBefore.current = asked; openWheel(); }, [asked]);
+  const pressCenter = (e: React.MouseEvent<HTMLButtonElement>) => {
+    triggerNavFeedback();
+    if (center === 'wheel') { openWheel(); return; }
+    // 去别的页的，和底部栏的格子一样从手指那里荡开
+    if (center === 'trial' || center === 'tarot' || center.startsWith('go.')) {
+      const rect = e.currentTarget.getBoundingClientRect(), real = e.detail > 0 && (e.clientX !== 0 || e.clientY !== 0);
+      playHeavyTransition(() => runAct(center), { effect: 'water', origin: real ? { x: e.clientX, y: e.clientY } : { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } });
+      return;
+    }
+    runAct(center);
   };
 
   const wheelNavigate = (pageId: string) => {
     triggerNavFeedback();
+    if (pageId === 'assistant') { openNavigator(); return; }
     // 松手瞬间衔接频道幕布：midpoint（全遮时刻）执行真正的切页
     playHeavyTransition(() => setCurrentPage(pageId));
   };
@@ -780,16 +814,17 @@ const BottomNavInner = () => {
           <motion.button
             data-vt="nav-center"
             data-coach="nav-center"
-            aria-label="助手（长按打开快捷跳转）"
+            data-act={center === 'assistant' ? undefined : center}
+            ref={centerRef}
+            aria-label={center === 'assistant' ? '助手（长按打开快捷跳转）' : copyFill('{0}（长按打开快捷跳转）', actName(center))}
             whileTap={{ scale: 0.9 }}
-            onClick={() => {
+            onClick={(e) => {
               // 长按已触发轮盘：吞掉随 pointerup 而来的这次 click（短按语义不受影响）
               if (suppressClick.current) {
                 suppressClick.current = false;
                 return;
               }
-              triggerNavFeedback();
-              openNavigator();
+              pressCenter(e);
             }}
             onPointerDown={startHold}
             onPointerUp={cancelHold}
@@ -843,7 +878,7 @@ const BottomNavInner = () => {
             {/* 内层 -rotate-45 回正：菱形是壳，猫保持水平（字恒水平的图形版）；P4 圆壳 / P3 无壳 / P5 六边形壳无需回正 */}
             <span className={`${isP4 || p3 || p5 ? '' : '-rotate-45'} relative flex items-center justify-center`} aria-hidden="true">
               {/* P3 无壳裸猫：可见的「键」就是猫本身，键身放大在这一档体现为猫 +2px */}
-              <CatSilhouetteIcon className={p3 ? 'w-[38px] h-[38px]' : p5 ? 'w-8 h-8' : 'w-7 h-7'} />
+              <CenterFace act={center} className={p3 ? 'w-[38px] h-[38px]' : p5 ? 'w-8 h-8' : 'w-7 h-7'} size={p3 ? 34 : p5 ? 30 : 26} />
               <AIJobsDot channel={isP4 ? 'p4' : p3 ? 'p3' : p5 ? 'p5' : 'neutral'} />
             </span>
           </motion.button>

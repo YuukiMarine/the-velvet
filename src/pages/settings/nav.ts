@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useRef } from 'react';
 import { useAppStore } from '@/store';
 import { askSettingsSection, onSettingsAsk, takeSettingsSection } from '@/utils/settingsUi';
 
-export type SettingsSectionId = 'appearance' | 'display' | 'ai' | 'summary' | 'assistant' | 'notifications' | 'growth' | 'play';
+export type SettingsSectionId = 'appearance' | 'display' | 'ai' | 'summary' | 'assistant' | 'notifications' | 'growth' | 'play' | 'flow';
 
 export interface SettingsNav {
   /** 打开某个分区；aiJump = 顺手把 AI 服务的连接卡展开；row = 滚到并闪一下某行 */

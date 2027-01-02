@@ -7,6 +7,7 @@
  * 宽屏的左侧栏跟着同一份设置走（见 sidebarNavIds）：三格之外补上「记账」和「菜单」，侧栏地方够，入口不能少。
  */
 import type { Settings } from '@/types';
+import { packFlow } from '@/themepack/runtime';
 
 /** 能放进底部栏的入口（首页、助手不在里面：它们固定） */
 export type NavEntryId =
@@ -63,9 +64,10 @@ export function navEntryAvailable(id: NavEntryId, s: Pick<Settings, 'ledgerEnabl
  * 设置里存的那份 → 真正显示的三格。
  * 存的东西不可信（旧版本、别的设备、手改的备份）：不认识的、重复的、已经关掉的功能都丢掉，
  * 空出来的格子按位置补出厂的那几个——所以关掉记账后，原来放记账的那一格会自己变回默认项，别的格不动。
+ * 自己没排过、身上的主题包排过（flow.nav）：照包的。换包、关掉包的用法时 store 会跟着刷一遍，用选择器读的地方自己会变。
  */
 export function resolveBottomNav(s: NavSettings): NavEntryId[] {
-  const raw: unknown[] = Array.isArray(s.bottomNavItems) ? s.bottomNavItems : [];
+  const raw: unknown[] = Array.isArray(s.bottomNavItems) ? s.bottomNavItems : packFlow()?.nav ?? [];
   const slots: Array<NavEntryId | null> = [];
   const used = new Set<NavEntryId>();
   for (let i = 0; i < NAV_SLOT_COUNT; i++) {

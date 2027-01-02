@@ -1,3 +1,5 @@
+import type { PackFlow } from '@/themepack/contract';
+
 export type AttributeId = 'knowledge' | 'guts' | 'dexterity' | 'kindness' | 'charm';
 
 export type AttributeNames = {
@@ -669,6 +671,8 @@ export interface Settings {
    * undefined = 出厂的 行动 / 羁绊 / 菜单。存的是字符串：别的版本写进来的不认识的 id 显示时会被换回默认项，不报错。
    */
   bottomNavItems?: string[];
+  /** 自己排的用法（第 51 批 d，设置 → 排版和手势）：首页放哪几块、菜单先后、手势、快慢……和主题包的 flow 一个写法，写了的永远比包优先。读之前过一遍 flow/read */
+  flow?: PackFlow;
   /** 逆境试炼（番茄钟）总开关（第 38 批 m）。undefined = 开：入口、首页仪式卡、任务菜单里的「开一场试炼」都跟着它 */
   trialEnabled?: boolean;
   /** 没走满扣 1 点（第 38 批 aa）：自己打开的，undefined = 关。只管倒计时的试炼；怎么扣见 utils/trial 的文件头 */

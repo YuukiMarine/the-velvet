@@ -7,6 +7,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import {
+  ACTS, CARD_LISTS, CELEBRATE, FACTS, FLOW_LIMITS, FLOW_PAGES, HAPTICS, HOME_BLOCKS, MENU_ITEMS, MENU_KEEP, NAV_SIZE, SOUND_FROM, STEPS, SWIPES, VOICE_ATTRS, VOICE_LIMITS, WHEEL_SIZE,
   COLOR_ROLES, DOMAINS, EXTENDS, FONT_SLOTS, IMAGE_SLOTS, LAYOUT_FORMS, LAYOUT_SLOTS, LIMITS, NAV_ICON_IDS, PACK_FORMAT, PALETTE_FAMILIES, PARTS, PART_PROPERTIES, REQUIRED_ROLES, SOUND_SLOTS, TAROT_MAJORS,
 } from '../src/themepack/contract';
 import { PART_RULES } from '../src/themepack/partValue';
@@ -44,6 +45,28 @@ export const sections = (): Record<string, string> => ({
     ['整个包', mb(LIMITS.total)], ['单张图', mb(LIMITS.image)], ['单个字体', mb(LIMITS.font)], ['单段音效', mb(LIMITS.sound)],
     ['单条文案', `${LIMITS.copyText} 字`], ['文案条数', `${LIMITS.copyEntries} 条`],
   ]),
+  // ── 用法 ──
+  blocks: table(['写法', '是什么'], [...Object.entries(HOME_BLOCKS).map(([k, note]) => [code(k), note]), [code('card.卡片的 id'), '自己拼的小卡片']]),
+  menuitems: Object.entries(MENU_ITEMS).map(([k, note]) => `${code(k)} ${note}`).join('、'),
+  pages: Object.entries(FLOW_PAGES).map(([k, note]) => `${code(k)} ${note}`).join('、'),
+  acts: table(['写法', '按下去'], [...Object.entries(ACTS).map(([k, note]) => [code(k), note]), [code('go.页名'), `去那一页，例如 ${code('go.ledger')}`]]),
+  feel: table(['字段', '能写什么'], [
+    [code('pace'), '换页、弹窗的快慢。1 是原来，0.5 快一倍，0 没有动画、点了就到；最大 2'],
+    [code('celebrate'), Object.entries(CELEBRATE).map(([k, n]) => `${code(k)} ${n}`).join('、')],
+    [code('haptics'), Object.entries(HAPTICS).map(([k, n]) => `${code(k)} ${n}`).join('、')],
+    [code('sounds'), `${SOUND_SLOTS.map((k) => code(k)).join('、')}，各写 ${Object.entries(SOUND_FROM).map(([k, n]) => `${code(k)} ${n}`).join('、')}`],
+    [code('center'), '底部中间的键点一下做什么，见下面的动作表。不是 assistant 的话，助手会挪到转盘上'],
+    [`${code('swipe.left')}、${code('swipe.right')}`, Object.entries(SWIPES).map(([k, n]) => `${code(k)} ${n}`).join('、')],
+  ]),
+  steps: table(['写法', '怎么算做完'], Object.entries(STEPS).map(([k, note]) => [code(k), note])),
+  facts: table(['写法', '是什么'], Object.entries(FACTS).map(([k, note]) => [code(k), note])),
+  flowlimits: `小卡片最多 ${FLOW_LIMITS.cards} 张，每张 ${FLOW_LIMITS.cardRows} 行，一行最多 ${FLOW_LIMITS.buttons} 个按钮；流程最多 ${FLOW_LIMITS.routines} 份，每份 ${FLOW_LIMITS.steps} 步。标题 ${FLOW_LIMITS.title} 字，一句话 ${FLOW_LIMITS.text} 字，键上和数字下面 ${FLOW_LIMITS.label} 字，单位 ${FLOW_LIMITS.unit} 字。`,
+  voicelimits: table(['写什么', '限制'], [
+    [code('attributes'), `五维各叫什么，${VOICE_ATTRS.map(code).join('、')}，每个最多 ${VOICE_LIMITS.attribute} 字`],
+    [code('levels'), `每一级的称号，从 1 级起，最多 ${VOICE_LIMITS.levels} 级，每个最多 ${VOICE_LIMITS.level} 字。没写到的级数照原来的`],
+    [code('achievements'), `内置成就的名字（最多 ${VOICE_LIMITS.achievementTitle} 字）和说明（最多 ${VOICE_LIMITS.achievementText} 字）`],
+    [code('persona'), `助手的一个新人格：名字最多 ${VOICE_LIMITS.personaName} 字，设定最多 ${VOICE_LIMITS.personaText} 字，打招呼的话最多 ${VOICE_LIMITS.hello} 句`],
+  ]),
   terms: table(['id', '原来叫', '是什么'], Object.entries(TERMS).map(([k, v]) => [code(k), esc(v.zh), esc(v.note)])),
   messages: table(['id', '原文'], Object.entries(zhCN).map(([k, v]) => [code(k), esc(v).replace(/\n/g, '<br>')])),
 });
@@ -56,6 +79,9 @@ export const schema = (): object => {
   const each = (keys: readonly string[], value: (k: string) => object) => only(Object.fromEntries(keys.map((k) => [k, value(k)])));
   const colors = only(Object.fromEntries(Object.entries(COLOR_ROLES).map(([k, description]) => [k, { ...hex, description }])), REQUIRED_ROLES);
   const file = (description: string) => ({ type: 'string', description });
+  const pick = (t: Record<string, unknown>) => ({ enum: Object.keys(t) });
+  const act = { anyOf: [pick(ACTS), { enum: Object.keys(FLOW_PAGES).map((p) => `go.${p}`) }] };
+  const id = { type: 'string', maxLength: 32, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }, clock = { type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' };
   return {
     $schema: 'http://json-schema.org/draft-07/schema#',
     title: '靛蓝色房间 · 主题包',
@@ -86,6 +112,29 @@ export const schema = (): object => {
       assets: only({
         images: each(IMAGE_SLOTS, () => file('图片的相对路径')), fonts: each(FONT_SLOTS, (k) => file(FONT_NOTES[k as typeof FONT_SLOTS[number]])),
         sounds: each(SOUND_SLOTS, (k) => file(SOUND_NOTES[k as typeof SOUND_SLOTS[number]])),
+      }),
+      making: only({ from: text('从哪份改来的', 80), said: { type: 'array', items: text('说过的一句话', LIMITS.makingText), maxItems: LIMITS.makingSaid } }),
+      flow: only({
+        home: { type: 'array', items: { anyOf: [pick(HOME_BLOCKS), { type: 'string', pattern: '^card\\.[a-z0-9]+(-[a-z0-9]+)*$' }] }, description: '首页放哪几块、先后' },
+        menu: { type: 'array', items: pick(MENU_ITEMS), description: '菜单的先后，没写到的接在后面' },
+        hide: { type: 'array', items: { enum: Object.keys(MENU_ITEMS).filter((k) => !(MENU_KEEP as readonly string[]).includes(k)) }, description: '收起来的入口' },
+        wheel: { type: 'array', items: { enum: [...Object.keys(FLOW_PAGES), 'assistant'] }, maxItems: WHEEL_SIZE }, nav: { type: 'array', items: { enum: Object.keys(FLOW_PAGES).filter((k) => k !== 'dashboard') }, maxItems: NAV_SIZE },
+        start: { ...pick(FLOW_PAGES), description: '打开先到哪页' }, pace: { type: 'number', minimum: 0, maximum: 2, default: 1, description: '快慢：1 原来，0.5 快一倍，0 点了就到' },
+        celebrate: pick(CELEBRATE), haptics: pick(HAPTICS), sounds: each(SOUND_SLOTS, () => pick(SOUND_FROM)), center: { ...act, description: '底部中间的键点一下做什么' }, swipe: only({ left: pick(SWIPES), right: pick(SWIPES) }),
+        routines: { type: 'array', maxItems: FLOW_LIMITS.routines, items: only({ id, name: text('叫什么', FLOW_LIMITS.title), from: clock, to: clock, steps: { type: 'array', maxItems: FLOW_LIMITS.steps, items: { anyOf: [pick(STEPS), only({ do: pick(STEPS), say: text('换个说法', FLOW_LIMITS.step) }, ['do'])] } }, done: text('走完以后的一句', FLOW_LIMITS.text) }, ['id', 'name', 'from', 'to', 'steps']) },
+        cards: { type: 'array', maxItems: FLOW_LIMITS.cards, items: only({ id, title: text('标题', FLOW_LIMITS.title), tap: act, rows: { type: 'array', maxItems: FLOW_LIMITS.cardRows, items: { anyOf: [
+          only({ text: text('一句话，能夹 {today.left} 这样的数', FLOW_LIMITS.text) }, ['text']),
+          only({ num: pick(FACTS), label: text('数字下面写什么', FLOW_LIMITS.label), unit: text('单位', FLOW_LIMITS.unit) }, ['num']),
+          only({ bar: pick(FACTS), of: { anyOf: [pick(FACTS), { type: 'number', exclusiveMinimum: 0 }] }, label: text('叫什么', FLOW_LIMITS.label) }, ['bar', 'of']),
+          only({ buttons: { type: 'array', maxItems: FLOW_LIMITS.buttons, items: only({ label: text('键上写什么', FLOW_LIMITS.label), do: act }, ['label', 'do']) } }, ['buttons']),
+          only({ list: pick(CARD_LISTS), n: { type: 'number', minimum: 1, maximum: 5 } }, ['list']),
+        ] } } }, ['id', 'rows']) },
+      }),
+      voice: only({
+        attributes: each(VOICE_ATTRS, () => text('这一项叫什么', VOICE_LIMITS.attribute)),
+        levels: each(VOICE_ATTRS, () => ({ type: 'array', maxItems: VOICE_LIMITS.levels, items: text('这一级的称号', VOICE_LIMITS.level) })),
+        achievements: { type: 'object', description: '内置成就的 id → 名字和说明', additionalProperties: only({ title: text('名字', VOICE_LIMITS.achievementTitle), text: text('说明', VOICE_LIMITS.achievementText) }) },
+        persona: only({ name: text('名字', VOICE_LIMITS.personaName), text: text('设定', VOICE_LIMITS.personaText), hello: { type: 'array', maxItems: VOICE_LIMITS.hello, items: text('打招呼的一句', VOICE_LIMITS.helloText) } }, ['name', 'text']),
       }),
     }, ['format', 'id', 'name', 'version', 'author', 'license']),
     // 频道打底可以不写颜色，neutral（也是缺省）必须写

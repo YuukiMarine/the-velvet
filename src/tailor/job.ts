@@ -17,7 +17,7 @@ import { copyFill } from '@/i18n/source';
 import { zhCN } from '@/i18n/zh-CN';
 import type { ExtendsId, ThemePack } from '@/themepack/contract';
 import { LIMITS } from '@/themepack/contract';
-import { TRIAL_SECONDS, applyPack, findPack, getActivePack, onTrialEnd } from '@/themepack/runtime';
+import { TRIAL_SECONDS, applyPack, findPack, getWornPack, onTrialEnd } from '@/themepack/runtime';
 import { deleteTailorRow, getTailorRow, putPackRow, putTailorRow } from '@/themepack/storage';
 import type { ThemeType } from '@/types';
 import { applyReply, bump, readReply, startFrom, type Raw } from './draft';
@@ -100,7 +100,7 @@ export interface TailorStart { id: string; text: string; /** 从头做一份，�
 export const startTailor = async ({ id, text, fresh = false, packId }: TailorStart): Promise<void> => {
   const { settings, user } = useAppStore.getState();
   if (!getDeliberateAIConfig(settings)) throw new Error(noAI());
-  const pack = packId ? await findPack(packId) : getActivePack();
+  const pack = packId ? await findPack(packId) : getWornPack();
   const { raw, origin } = startFrom({
     pack, base: BASE[user?.theme ?? 'custom'], accent: settings.customThemeColor ?? '#3b5bdb', author: user?.name?.slice(0, 40) || copyText('我'), fresh, seed: Date.now().toString(36).slice(-5),
   });

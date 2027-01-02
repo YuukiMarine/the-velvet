@@ -7,7 +7,7 @@
  */
 import { useEffect, useState } from 'react';
 import { ModalPortal } from '@/components/ModalPortal';
-import { keepPack, revertPack, usePack, usePackTrial } from '@/themepack/runtime';
+import { keepPack, revertPack, usePackTrial, useWornPack } from '@/themepack/runtime';
 import { useT } from '@/i18n/core';
 import { Z } from '@/utils/zIndex';
 
@@ -17,7 +17,7 @@ const BUTTON: React.CSSProperties = {
 
 export const PackTrialBar = () => {
   const trial = usePackTrial();
-  const pack = usePack();
+  const pack = useWornPack();
   const t = useT();
   const [left, setLeft] = useState(0);
   const until = trial?.until ?? 0;

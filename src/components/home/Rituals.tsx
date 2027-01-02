@@ -7,7 +7,7 @@
  * 左边一律是牌：每件事是一种花色，逆影战场那张里是它本人；今天抽过的塔罗就摆抽到的那张。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { fitPx } from '@/components/cheer/fit';
 import { CardBack } from '@/components/astrology/CardBack';
 import { TarotCardSVG } from '@/components/astrology/TarotCardSVG';
@@ -18,6 +18,7 @@ import { StackCarousel } from '@/components/StackCarousel';
 import { SuitCard } from '@/components/SuitCard';
 import { useTideCard, useTrialEntry, useTrialLive } from '@/components/trial/trialEntry';
 import { TAROT_BY_ID } from '@/constants/tarot';
+import { useFlow } from '@/flow';
 import { copyText, t, useCopyVersion } from '@/i18n/core';
 import { toLocalDateKey, useAppStore } from '@/store';
 import { byClause } from '@/ui/byClause';
@@ -43,7 +44,7 @@ const useRituals = (): { list: Ritual[]; sheet: ReactNode } => {
   const persona = useAppStore((s) => s.persona), shadow = useAppStore((s) => s.shadow), fight = useAppStore((s) => s.battleState), stratum = useAppStore((s) => s.stratum);
   useCopyVersion();
   const dark = useShadowTime(), live = useTrialLive(), trial = useTrialEntry(), memory = useOnThisDay();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), { hide } = useFlow();
 
   // 预警要扫「5 项属性 × 3 天 × 全部记录」：记录、属性、开关、日期变了才重算
   const activities = useAppStore((s) => s.activities), attributes = useAppStore((s) => s.attributes), day = toLocalDateKey(useNow());
@@ -61,7 +62,7 @@ const useRituals = (): { list: Ritual[]; sheet: ReactNode } => {
       art: <SuitCard suit="wave" n={String(low.length)} />, onClick: tide.onClick,
     });
   }
-  list.push(drawn && card ? {
+  if (!hide.includes('astrology')) list.push(drawn && card ? {
     id: 'arcana', word: t('home.ritual.arcana'), title: `${copyText(card.name)} · ${copyText(drawn.orientation === 'upright' ? '正位' : '逆位')}`,
     sub: drawn.advice ?? '', tag: `${names[drawn.effect.attribute]} × ${drawn.effect.multiplier}`,
     art: <TarotCardSVG card={card} orientation={drawn.orientation} width={64} showOrientationTag={false} staticCard />, onClick: to('astrology'),
@@ -69,7 +70,7 @@ const useRituals = (): { list: Ritual[]; sheet: ReactNode } => {
     id: 'arcana', word: t('home.ritual.arcana'), title: t('home.ritual.arcana.title'), sub: t('home.ritual.arcana.sub'),
     art: <>{[0, 1, 2].map((i) => <CardBack key={i} width={51} hoverable={false} />)}</>, onClick: to('astrology'),
   });
-  if (settings.battleEnabled !== false) {
+  if (settings.battleEnabled !== false && !hide.includes('battle')) {
     const mask = persona?.equippedMaskAttribute ? persona.attributePersonas?.[persona.equippedMaskAttribute]?.name : undefined;
     const floor = stratum ? stratum.baseFloor + (stratum.nodes.find((n) => n.id === stratum.currentNodeId)?.floor ?? 0) : 0;
     const where = !shadow ? t('home.ritual.battle.find') : stratum ? `${stratum.name} ${floor}F` : `${shadow.name} Lv.${shadow.level}`;
@@ -81,7 +82,7 @@ const useRituals = (): { list: Ritual[]; sheet: ReactNode } => {
     });
   }
   // 试炼在走的时候这张收起来：底栏上沿已经有一条钟了
-  if (settings.trialEnabled !== false && !live) {
+  if (settings.trialEnabled !== false && !live && !hide.includes('trial')) {
     list.push({ id: 'trial', word: t('home.ritual.trial'), title: trial.title, sub: trial.sub, art: <SuitCard suit="glass" n={String(trial.count || 1)} />, onClick: () => { triggerNavFeedback(); trial.onClick(); } });
   }
   if (memory) {
@@ -109,7 +110,7 @@ const RitualCard = ({ r }: { r: Ritual }) => {
 };
 
 /** 横滑的一组。逆流预警刚冒出来的时候跳回第一页，之后把翻页的控制权还给手势 */
-export const Rituals = ({ className }: { className?: string }) => {
+export const Rituals = ({ className, frame }: { className?: string; /** 这一节的标题和外框。一张卡都没有（全收起来了）时连它一起不画 */ frame: (cards: ReactNode) => ReactElement }) => {
   const { list, sheet } = useRituals(), channel = useUiChannel();
   const alarm = list[0]?.id === 'tide', was = useRef(false), live = usePageLive();
   const [page, setPage] = useState<number>();
@@ -123,12 +124,13 @@ export const Rituals = ({ className }: { className?: string }) => {
     const timer = setTimeout(() => setPage(undefined), 600);
     return () => clearTimeout(timer);
   }, [alarm, live]);
-  return (
+  if (!list.length) return null;
+  return frame(
     <div className={className}>
       <StackCarousel id="ritual" page={page} itemWidthClass="w-full" autoPlayMs={channel === 'p4' ? undefined : 6000}>
         {list.map((r) => <RitualCard key={r.id} r={r} />)}
       </StackCarousel>
       {sheet}
-    </div>
+    </div>,
   );
 };

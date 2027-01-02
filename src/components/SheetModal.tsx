@@ -16,7 +16,7 @@
 import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useDragControls, useIsPresent, type Target, type TargetAndTransition, type Transition } from 'motion/react';
-import { springSoft } from '@/utils/motion';
+import { paced, springSoft } from '@/utils/motion';
 import { useBoldness } from '@/utils/boldness';
 import { zClass } from '@/utils/zIndex';
 import { ChannelScope } from '@/ui/useUiChannel';
@@ -106,8 +106,8 @@ const Sheet = ({ p, skin, box, kb, grow, titleId }: {
     : grow
       ? { initial: { x: grow.x, y: grow.y, scale: 0.2, opacity: 0.6 }, animate: { x: 0, y: 0, scale: 1, opacity: 1 }, exit: { x: grow.x, y: grow.y, scale: 0.2, opacity: 0 } }
       : bottom
-        ? { initial: ENTER[skin].from, animate: { x: 0, y: 0, rotate: 0 }, exit: { y: '104%', transition: { duration: 0.2, ease: [0.5, 0, 0.9, 0.5] } } }
-        : { initial: { opacity: 0, scale: skin === 'p5' ? 1.3 : 0.92, x: -12, y: 12, rotate: skin === 'p5' ? 5 : 0 }, animate: { opacity: 1, scale: 1, x: 0, y: 0, rotate: 0 }, exit: { opacity: 0, scale: 0.94, x: -12, y: 12, transition: { duration: 0.14 } } };
+        ? { initial: ENTER[skin].from, animate: { x: 0, y: 0, rotate: 0 }, exit: { y: '104%', transition: paced({ duration: 0.2, ease: [0.5, 0, 0.9, 0.5] }) } }
+        : { initial: { opacity: 0, scale: skin === 'p5' ? 1.3 : 0.92, x: -12, y: 12, rotate: skin === 'p5' ? 5 : 0 }, animate: { opacity: 1, scale: 1, x: 0, y: 0, rotate: 0 }, exit: { opacity: 0, scale: 0.94, x: -12, y: 12, transition: paced({ duration: 0.14 }) } };
   /** 按住标题条往下拉就关（只在底部抽屉；按在按钮、输入框上不算） */
   const pull = (e: PointerEvent) => { if (bottom && !busy && bold && !(e.target as HTMLElement).closest('button, a, input, select, textarea, [role="slider"], [role="switch"]')) drag.start(e); };
   // 有通栏底块时安全区归它留，面板自己不再留（否则键盘底下会露出一条底色）；键盘在的时候 Home 条的留白也没意义
@@ -124,7 +124,7 @@ const Sheet = ({ p, skin, box, kb, grow, titleId }: {
       <motion.div aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className={`vs-veil ${deepVeil ? 'vs-veil-deep' : seeThrough ? 'vs-veil-clear' : ''}`} />
       <motion.div
         ref={box as RefObject<HTMLDivElement>} role="dialog" aria-modal="true" aria-labelledby={title ? titleId : undefined}
-        {...move} transition={grow || !bottom ? springSoft : bold ? ENTER[skin].to : { duration: 0.15 }}
+        {...move} transition={grow || !bottom ? springSoft : bold ? paced(ENTER[skin].to) : { duration: 0.15 }}
         drag={bottom && bold ? 'y' : false} dragListener={false} dragControls={drag} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.9 }}
         onDragEnd={(_, i) => { if (!busy && (i.offset.y > 110 || i.velocity.y > 650)) onClose('drag'); }}
         onClick={(e) => e.stopPropagation()}

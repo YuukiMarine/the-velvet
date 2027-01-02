@@ -1,0 +1,15 @@
+/* 任务左右划（SwipeTodo.tsx）：条目跟手走，身后那一块露出要做的事；划过头颜色变实 */
+.qsw { --dx: 0px; --sw-bg: color-mix(in srgb, var(--vt-accent-hex, var(--color-primary)) 22%, transparent); --sw-on: var(--vt-accent-hex, var(--color-primary)); --sw-ink: var(--vt-ink-hex, #111827); --sw-lit: var(--vt-on-accent-hex, #ffffff); position: relative; touch-action: pan-y; }
+.dark .qsw { --sw-ink: var(--vt-ink-hex, #ffffff); }
+.qsw-row { position: relative; transform: translate3d(var(--dx), 0, 0); transition: transform .24s cubic-bezier(.2, .9, .3, 1); } .qsw[data-drag] > .qsw-row { transition: none; }
+.qsw-say { position: absolute; top: 2px; bottom: 2px; display: flex; align-items: center; overflow: hidden; background: var(--sw-bg); color: var(--sw-ink); transition: width .24s cubic-bezier(.2, .9, .3, 1); pointer-events: none; }
+.qsw-say[data-side="right"] { left: 0; width: max(0px, var(--dx)); } .qsw-say[data-side="left"] { right: 0; width: max(0px, calc(var(--dx) * -1)); justify-content: flex-end; } .qsw[data-drag] > .qsw-say { transition: none; }
+.qsw-say > b { display: inline-flex; flex: none; align-items: center; gap: 6px; padding: 0 12px; font: 900 13.500px/1 "Velvet Sans SC", sans-serif; white-space: nowrap; } .qsw[data-hit] > .qsw-say { background: var(--sw-on); color: var(--sw-lit); }
+.qsw[data-ch="neutral"] > .qsw-say { border-radius: 12px; }
+.qsw[data-ch="p3"] { --sw-bg: rgba(53, 209, 232, .24); --sw-on: #5cecff; --sw-ink: #ffffff; --sw-lit: #0a1a4a; } .qsw[data-ch="p3"] > .qsw-say > b { font-style: italic; } [data-theme="pink"] .qsw[data-ch="p3"] { --sw-bg: rgba(255, 156, 204, .28); --sw-on: #ffb3d6; --sw-lit: #4a0c30; }
+[data-classic] .qsw[data-ch="p3"] { --sw-bg: rgba(27, 87, 255, .16); --sw-on: var(--p3r-blue, #1b57ff); --sw-ink: var(--p3r-ink, #0a1230); --sw-lit: #ffffff; }
+.qsw[data-ch="p4"] { --sw-bg: rgba(19, 19, 19, .16); --sw-on: #131313; --sw-ink: #131313; --sw-lit: var(--p4-yellow, #ffe600); } .dark .qsw[data-ch="p4"] { --sw-ink: #fff7d0; }
+.qsw[data-ch="p5"] { --sw-bg: rgba(255, 255, 255, .2); --sw-on: var(--p5-paper, #f0e9df); --sw-ink: #ffffff; --sw-lit: #0b0b0b; }
+:root[data-boldness="0"] :is(.qsw-row, .qsw-say) { transition: none; }
+/* 蓝频道两条之间那根细线认的是「紧挨着的两条」（own.css），外面多套了一层，在这里补上 */
+.q3[data-own] > .qsw + .qsw > .qsw-row > .qr::before { content: ""; position: absolute; left: var(--own-l); right: var(--own-r); top: 0; height: 1px; background: var(--own-line); } .q3[data-own] > .qsw + .qsw > .qsw-row > .qr[data-lit]::before { content: none; }

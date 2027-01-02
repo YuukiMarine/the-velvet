@@ -203,9 +203,13 @@ export function schedulePerfSample(): void {
  * 关闭时仅在无永久降级（内存镜像 + 持久 flag 都未命中）的前提下移除属性：
  * perf 降级是单向闸门，不允许被设置开关意外恢复。
  */
-export function setStraightenMode(on: boolean): void {
+let straight = false, still = false;
+export function setStraightenMode(on: boolean): void { straight = on; paintBoldness(); }
+/** 用法里把快慢调成「点了就到」（flow.pace = 0）：和校直模式走同一条没有动画的路，两个开关各管各的 */
+export function setStillByPace(on: boolean): void { still = on; paintBoldness(); }
+function paintBoldness(): void {
   const root = document.documentElement;
-  if (on) {
+  if (straight || still) {
     root.setAttribute('data-boldness', '0');
     return;
   }

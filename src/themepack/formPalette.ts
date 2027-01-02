@@ -642,6 +642,18 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
     { at: '.fn-p3', dark: true, vars: {
       '--fn-lit': '#8dffb8',
     } },
+    { at: '.hf[data-ch="p3"]', dark: false, vars: {
+      '--hf-b1': 'rgba(10, 48, 150, .78)',
+      '--hf-b2': 'rgba(8, 30, 112, .6)',
+      '--hf-b3': 'rgba(8, 24, 96, 0)',
+      '--hf-key': '#ffffff',
+      '--hf-key-ink': '#0a1a4a',
+      '--hf-ink': '#ffffff',
+      '--hf-soft': '#b9d5ff',
+      '--hf-hot': 'var(--p3r-cyan, #35d1e8)',
+      '--hf-line': 'rgba(255, 255, 255, .2)',
+      '--hf-track': 'rgba(255, 255, 255, .18)',
+    } },
     { at: '.hk-p3', dark: false, vars: {
       '--hk-bg': '#0b0f2c',
       '--hk-ink': '#2be8f4',
@@ -1319,6 +1331,12 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--own-ink': '#c4ebd9',
       '--own-box': '#6fbf9b',
     } },
+    { at: '.qsw[data-ch="p3"]', dark: false, vars: {
+      '--sw-bg': 'rgba(53, 209, 232, .24)',
+      '--sw-on': '#5cecff',
+      '--sw-ink': '#ffffff',
+      '--sw-lit': '#0a1a4a',
+    } },
     { at: '.rc-p3', dark: false, vars: {
       '--rc-line': '#13eff4',
     } },
@@ -1485,6 +1503,9 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--n3-up': '#0a1f97',
       '--n3-edge': 'rgba(110, 196, 255, .5)',
       '--p3-cat': '#8fd0ff',
+    } },
+    { at: '.srt', dark: false, vars: {
+      '--srt-under': '#0b3a94',
     } },
     { at: '.ss3', dark: false, vars: {
       '--ss3-c0': '#57b4ff',
@@ -2576,6 +2597,19 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--aw-pill': 'rgba(33, 25, 10, .92)',
       '--aw-text': '#fff8e2',
     } },
+    { at: '.bso[data-ch="p4"]', dark: false, vars: {
+      '--cl-ink0': '168, 122, 0',
+      '--cl-ink1': '64, 46, 0',
+      '--cl-ink2': '14, 10, 0',
+      '--cl-glow': '255, 224, 20',
+      '--cl-low': '245, 140, 16',
+      '--cl-line': '255, 238, 150',
+      '--cl-lit': '#fffbd2',
+      '--cl-dim': '#a87400',
+      '--cl-hot': '238, 43, 61',
+      '--cl-flash': '255, 250, 200',
+      '--cl-mote': '#a6e81e',
+    } },
     { at: '.bso[data-ch="p4"]', dark: true, vars: {
       '--cl-ink0': '92, 42, 164',
       '--cl-ink1': '36, 14, 78',
@@ -2732,6 +2766,26 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
     } },
     { at: '.fn-p4', dark: true, vars: {
       '--fn-lit': '#ffe81c',
+    } },
+    { at: '.hf[data-ch="p4"]', dark: false, vars: {
+      '--hf-face': '#fffdf0',
+      '--hf-edge': '#131313',
+      '--hf-dark': '#2d2c2a',
+      '--hf-go': '#2fb44a',
+      '--hf-stop': '#e0392b',
+      '--hf-key': '#131313',
+      '--hf-key-ink': '#ffe600',
+      '--hf-ink': '#26241f',
+      '--hf-soft': '#74540f',
+      '--hf-hot': '#d96b00',
+      '--hf-line': 'rgba(19, 19, 19, .16)',
+      '--hf-track': 'rgba(19, 19, 19, .14)',
+    } },
+    { at: '.hf[data-ch="p4"][data-hot]', dark: false, vars: {
+      '--hf-ink': '#ffffff',
+      '--hf-soft': '#ffd95a',
+      '--hf-hot': 'var(--p4-yellow, #ffe600)',
+      '--hf-line': 'rgba(255, 255, 255, .2)',
     } },
     { at: '.hh-ic', dark: false, vars: {
       '--bg': '#131313',
@@ -3455,6 +3509,15 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--own-chip-on': '#fff3d8',
       '--own-box': '#a8966c',
     } },
+    { at: '.qsw[data-ch="p4"]', dark: false, vars: {
+      '--sw-bg': 'rgba(19, 19, 19, .16)',
+      '--sw-on': '#131313',
+      '--sw-ink': '#131313',
+      '--sw-lit': 'var(--p4-yellow, #ffe600)',
+    } },
+    { at: '.qsw[data-ch="p4"]', dark: true, vars: {
+      '--sw-ink': '#fff7d0',
+    } },
     { at: '.rc-p4', dark: false, vars: {
       '--rc-line': '#f9a30a',
     } },
@@ -3674,6 +3737,9 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--sn4-lit': '#2a1d4d',
       '--sn4-hover': 'rgba(243, 236, 255, .12)',
       '--sn4-star': '#7a4bd0',
+    } },
+    { at: '.srt', dark: false, vars: {
+      '--srt-under': '#fffdf0',
     } },
     { at: '.ss4', dark: false, vars: {
       '--ss4-0': '#120b06',
@@ -3950,6 +4016,17 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--ttl4-latin': '#ff9a1f',
       '--ttl4-rec': '#ff2d0a',
       '--ttl4-dim': '14, 4, 4',
+    } },
+    { at: '.tw-root[data-ch="p4"]', dark: false, vars: {
+      '--tw-0': '#0f0a00',
+      '--tw-1': '#5e4700',
+      '--tw-2': '#b98a00',
+      '--tw-3': '#1c1400',
+      '--tw-4': '#3a2c00',
+      '--tw-lit': '#ffe500',
+      '--tw-moon': '#ffe500',
+      '--tw-hot': '#ff3b2f',
+      '--tw-ink': '20, 16, 3',
     } },
     { at: '.tw-root[data-ch="p4"]', dark: true, vars: {
       '--tw-0': '#0c0420',
@@ -4769,6 +4846,19 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--aw-glass3': '#7c0a10',
       '--aw-rim': '#ff9a92',
     } },
+    { at: '.bso[data-ch="p5"]', dark: false, vars: {
+      '--cl-ink0': '176, 6, 20',
+      '--cl-ink1': '62, 2, 8',
+      '--cl-ink2': '8, 0, 2',
+      '--cl-glow': '255, 52, 60',
+      '--cl-low': '212, 0, 16',
+      '--cl-line': '255, 255, 255',
+      '--cl-lit': '#ffffff',
+      '--cl-dim': '#8a8a8a',
+      '--cl-hot': '255, 32, 44',
+      '--cl-flash': '255, 255, 255',
+      '--cl-mote': '#ffffff',
+    } },
     { at: '.bw-p5', dark: false, vars: {
       '--bw-lit': '#f3ee22',
       '--bw-on': '#000',
@@ -4863,6 +4953,16 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
     } },
     { at: '.dt-p5[data-tone="sun"]', dark: false, vars: {
       '--dt-lip': '#ff2a2a',
+    } },
+    { at: '.hf[data-ch="p5"]', dark: false, vars: {
+      '--hf-face': '#0b0b0b',
+      '--hf-edge': '#f0e9df',
+      '--hf-key': '#c00008',
+      '--hf-ink': '#ffffff',
+      '--hf-soft': '#d9d3c7',
+      '--hf-hot': 'var(--p5-red-hot, #f0131e)',
+      '--hf-line': 'rgba(255, 255, 255, .22)',
+      '--hf-track': 'rgba(255, 255, 255, .2)',
     } },
     { at: '.hh-ic', dark: false, vars: {
       '--bg': '#050505',
@@ -5340,6 +5440,12 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--own-chip': '#a8a8a8',
       '--own-box': '#a8a8a8',
     } },
+    { at: '.qsw[data-ch="p5"]', dark: false, vars: {
+      '--sw-bg': 'rgba(255, 255, 255, .2)',
+      '--sw-on': 'var(--p5-paper, #f0e9df)',
+      '--sw-ink': '#ffffff',
+      '--sw-lit': '#0b0b0b',
+    } },
     { at: '.rc-p5', dark: false, vars: {
       '--rc-line': '#e60012',
     } },
@@ -5406,6 +5512,9 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--sk-mid': '#5e5e5e',
       '--sk-ink': '#000000',
       '--sk-paper': '#ffffff',
+    } },
+    { at: '.srt', dark: false, vars: {
+      '--srt-under': '#0b0b0b',
     } },
     { at: '.ss5', dark: false, vars: {
       '--ss5-bed': '#000000',
@@ -5526,6 +5635,18 @@ export const FORM_PALETTE: Record<'p3' | 'p4' | 'p5', PaletteBlock[]> = {
       '--ttl5-gold2': '#8a5a24',
       '--ttl5-cyan': '#17d5f6',
       '--ttl5-blue': '#2a1ff0',
+    } },
+    { at: '.tw-root[data-ch="p5"]', dark: false, vars: {
+      '--tw-0': '#0d0104',
+      '--tw-1': '#a30716',
+      '--tw-2': '#c80a1b',
+      '--tw-3': '#0b0103',
+      '--tw-4': '#57060e',
+      '--tw-lit': '#ffe81c',
+      '--tw-moon': '#ffffff',
+      '--tw-hot': '#000000',
+      '--tw-tone': '#57060e',
+      '--tw-ink': '8, 1, 3',
     } },
     { at: '.vs-p5 .ri-foe', dark: false, vars: {
       '--ri-eye': '#ff2a3c',

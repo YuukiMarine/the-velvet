@@ -9,7 +9,7 @@ import { resolveNavigatorPreset } from '@/constants/navigatorPresets';
 import { summaryVoiceName } from '@/utils/summaryAI';
 import { inBrowserTab } from '@/utils/installPrompt';
 import { useHealth } from '@/utils/healthRun';
-import { getActivePack, usePack } from '@/themepack/runtime';
+import { getActivePack, getWornPack, usePack, usePackFlow } from '@/themepack/runtime';
 import { skinChannel } from '@/ui/channel';
 
 import type { SectionMeta } from './kit';
@@ -26,6 +26,8 @@ export const SECTIONS: Array<SectionMeta & { id: SettingsSectionId }> = [
   { id: 'growth', title: '属性与成长', glyph: 'growth', desc: '属性名称、等级需求、逆流' },
   { id: 'play', title: '玩法扩展', glyph: 'play', desc: '记账、委托 AI 卡、关键词、战场' },
 ];
+/** 宫格底下那一条：不占格子，进去也是一个分区 @copy */
+export const FLOW_META: SectionMeta & { id: SettingsSectionId } = { id: 'flow', title: '排版和手势', glyph: 'sidebar', desc: '首页放哪几块、先后、快慢、左右划' };
 
 /** 开屏关掉以后，挑哪套、多快这几行就收起来了 */
 /** 自定义那套本来就是素的，用着主题包时版式归包管 */
@@ -105,6 +107,18 @@ export const SEARCH_INDEX: Array<{ sectionId: SettingsSectionId; rowId?: string;
   { sectionId: 'play', rowId: 'lifeQuestAiCard', label: '今日委托多一张 AI 写的', keys: '委托 AI 卡 委托板' },
   { sectionId: 'play', rowId: 'keywordRules', label: '关键词规则', keys: '关键词 加分 规则' },
   { sectionId: 'play', rowId: 'battleEnabled', label: '逆影战场', keys: '战场 战斗 persona 开启' },
+  { sectionId: 'flow', rowId: 'flowHome', label: '首页放哪几块', keys: '首页 排版 布局 顺序 先后 模块 收起 下一件 写一句 简洁 home' },
+  { sectionId: 'flow', rowId: 'flowRoutines', label: '流程', keys: '流程 早上 晚上 睡前 例行 习惯 一步一步 routine' },
+  { sectionId: 'flow', rowId: 'flowCards', label: '小卡片', keys: '卡片 小卡片 拼 数字 进度条 按钮 首页 card' },
+  { sectionId: 'flow', rowId: 'flowPace', label: '换页和弹窗多快', keys: '动画 动效 快慢 速度 换页 切页 弹窗 关掉动画 点了就到 没有动画' },
+  { sectionId: 'flow', rowId: 'flowCelebrate', label: '做完以后的庆祝', keys: '庆祝 完成 动画 整屏 弹窗 关掉' },
+  { sectionId: 'flow', rowId: 'flowHaptics', label: '震动', keys: '震动 触感 振动 不震 haptic' },
+  { sectionId: 'flow', rowId: 'flowSounds', label: '每件事响什么声', keys: '音效 声音 换页 完成 升级 不响' },
+  { sectionId: 'flow', rowId: 'flowSwipeLeft', label: '任务左右划', keys: '左划 右划 滑动 手势 完成 明天 重要 swipe' },
+  { sectionId: 'flow', rowId: 'flowStart', label: '打开先到哪页', keys: '启动 打开 首页 默认 先到 start' },
+  { sectionId: 'flow', rowId: 'flowCenter', label: '中间的键点一下', keys: '中间 助手 猫 按钮 点一下 换' },
+  { sectionId: 'flow', rowId: 'flowWheel', label: '转盘上的七格', keys: '转盘 轮盘 长按 快捷' },
+  { sectionId: 'flow', rowId: 'flowMenu', label: '菜单的先后', keys: '菜单 顺序 先后 收起 隐藏 战场 占卜 menu' },
 ];
 
 // @copy
@@ -118,7 +132,7 @@ export const SPLASH_LABEL: Record<string, string> = { velvet: '靛蓝色房间',
 export const useSummaries = (): Record<SettingsSectionId, { text: string; status?: 'ok' | 'warn' | 'off' }> => {
   const { user, settings } = useAppStore(useShallow(s => ({ user: s.user, settings: s.settings })));
   const presets = useNavigatorStore(s => s.presets);
-  const packName = usePack()?.name;
+  const packName = usePack()?.name, flowPack = usePackFlow() && getWornPack()?.name;
   return useMemo(() => {
     const theme = packName ?? THEME_LABEL[user?.theme ?? 'blue'] ?? '蓝';
     const sound = settings.soundMuted ? '静音' : `音效 ${settings.soundVolume ?? 80}%`;
@@ -131,7 +145,9 @@ export const useSummaries = (): Record<SettingsSectionId, { text: string; status
     const notifOn = !!settings.notificationsEnabled;
     const difficulty = resolveLevelDifficulty(settings) === 'hard' ? '困难' : '简单';
     const keywordTotal = settings.keywordRules.reduce((n, r) => n + r.keywords.length, 0);
+    const mine = Object.keys(settings.flow ?? {}).length;
     return {
+      flow: { text: mine ? `自己排了 ${mine} 样` : flowPack ? `照「${flowPack}」的` : '首页放哪几块 · 先后 · 快慢 · 左右划' },
       appearance: { text: `${theme}${night} · ${sound}${settings.bgmEnabled ? ' · BGM 开' : ''}` },
       display: { text: `背景图${settings.backgroundImage ? '开' : '关'} · 开屏 ${settings.splashWhen === 'never' ? '关' : SPLASH_LABEL[settings.splashStyle ?? 'velvet'] ?? '靛蓝色房间'}` },
       ai: { text: hasKey ? `${provider} · 已配置${settings.summaryModel ? ` · ${settings.summaryModel}` : ''}` : `${provider} · 还没填 Key`, status: hasKey ? 'ok' : 'off' },
@@ -141,5 +157,5 @@ export const useSummaries = (): Record<SettingsSectionId, { text: string; status
       growth: { text: `${settings.levelThresholds.length} 级 · ${difficulty}档 · 逆流${settings.countercurrentEnabled ? '开' : '关'}` },
       play: { text: `记账${settings.ledgerEnabled !== false ? '开' : '关'} · 试炼${settings.trialEnabled !== false ? '开' : '关'} · 委托 AI 卡${settings.lifeQuestAiCard ? '开' : '关'} · 关键词 ${keywordTotal} 词` },
     };
-  }, [user?.theme, packName, settings, presets]);
+  }, [user?.theme, packName, flowPack, settings, presets]);
 };

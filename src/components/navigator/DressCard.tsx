@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { PackThumb } from '@/components/themepack/PackThumb';
 import { changesOf } from '@/components/themepack/changes';
 import { tailorProgress, useTailor, type TailorJob } from '@/tailor/state';
-import { TRIAL_SECONDS, usePack } from '@/themepack/runtime';
+import { TRIAL_SECONDS, useWornPack } from '@/themepack/runtime';
 import { Mark } from '@/ui/Mark';
 import { useWatchAIJob } from '@/utils/aiJobs';
 import type { DressDraft } from '@/utils/navigatorDress';
@@ -41,7 +41,7 @@ export const DressCard = ({ id, draft, sk, p5, bright, onLook }: {
   /** 试穿时把聊天收起来，好看见界面；没留下就再打开 */
   onLook: (away: boolean) => void;
 }) => {
-  const job = useTailor((s) => (s.job?.id === id ? s.job : null)), ready = useTailor((s) => s.ready), pack = usePack();
+  const job = useTailor((s) => (s.job?.id === id ? s.job : null)), ready = useTailor((s) => s.ready), pack = useWornPack();
   const [text, setText] = useState(''), box = useRef<HTMLDivElement>(null);
   useWatchAIJob('dress', !!job);
   useEffect(() => { void task().then((m) => m.hydrateTailor()); }, []);

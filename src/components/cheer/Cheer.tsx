@@ -18,6 +18,9 @@ import { useEffect, useState, type CSSProperties, type ReactNode, type Ref } fro
 import { AnimatePresence, motion } from 'motion/react';
 import { ModalPortal } from '@/components/ModalPortal';
 import { MusicalNotes } from '@/components/MusicalNotes';
+import { showLkToast } from '@/components/ledger/ui/toast';
+import { useFlow } from '@/flow';
+import { copyText } from '@/i18n/core';
 import { inSlot } from '@/themepack/SlotScope';
 import { useDialogBase } from '@/ui/dialog/base';
 import { CloseKey } from '@/ui/dialog/sheetSkins';
@@ -122,10 +125,18 @@ const Frame = ({ boxRef, onClose, scene }: { boxRef: Ref<HTMLDivElement>; onClos
   );
 };
 
+/** 一小条上写什么：是什么、哪一件、加了几点 / 升到几级 */
+const slip = ({ heading, name, points, scene, to, star }: SceneProps): string =>
+  [`${heading}${name ? copyText('：') : ''}${name}`, points ? `+${points}` : '', (scene === 'stat' || scene === 'level') && !star && to ? `Lv.${to}` : ''].filter(Boolean).join(' ');
+
 const CheerInner = ({ isOpen, onClose, onShown, ms = 3000, ...scene }: CheerProps) => {
-  const { ref } = useDialogBase(isOpen, onClose);
-  useAutoClose(isOpen, ms, onClose);
+  // 用法里把庆祝改成「只出一小条」（第 51 批 d）：不占屏，顶上滑出一条；过一会儿再算看完，后面排队的才不会顶掉它
+  const small = useFlow().celebrate === 'small', line = slip(scene);
+  useEffect(() => { if (isOpen && small) showLkToast({ text: line, icon: 'okc', ms: 2600 }); }, [isOpen, small, line]);
+  const { ref } = useDialogBase(isOpen && !small, onClose);
+  useAutoClose(isOpen, small ? 1700 : ms, onClose);
   useFeedbackOnce(isOpen, onShown);
+  if (small) return null;
   return <ModalPortal><AnimatePresence>{isOpen && <Frame boxRef={ref} onClose={onClose} scene={scene} />}</AnimatePresence></ModalPortal>;
 };
 

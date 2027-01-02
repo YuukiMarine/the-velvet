@@ -10,6 +10,7 @@ import { OrgOpTodoTag, PactTodoTag } from '@/components/cooperation/PactTag';
 import { DeadlineTag } from '@/components/todo/DeadlineTag';
 import { QuestEmpty, QuestList, QuestRow } from '@/components/todo/QuestRow';
 import { stepLook } from '@/components/todo/stepLook';
+import { SwipeTodo } from '@/components/todo/SwipeTodo';
 import { TrialLiveTag } from '@/components/trial/TrialStrip';
 import { t } from '@/i18n/core';
 import { toLocalDateKey, useAppStore } from '@/store';
@@ -70,14 +71,14 @@ export const TodayList = ({ today, onAdd }: { today: ReturnType<typeof useToday>
             if (todo.isBigDeal) return <BigDealHomeCard key={todo.id} todo={todo} onOpen={() => setDeal(todo.id)} />;
             const p = today.at.get(todo.id)!;
             return (
-              <QuestRow
-                key={todo.id} i={i} attr={todo.attribute} name={names[todo.attribute]} points={todo.points} title={todo.title}
+              <SwipeTodo key={todo.id} todo={todo} done={p.isComplete} onDone={() => { void tick(todo); }}><QuestRow
+                i={i} attr={todo.attribute} name={names[todo.attribute]} points={todo.points} title={todo.title}
                 state={p.isComplete ? 'done' : todo.id === today.nextId ? 'next' : 'open'} count={p.count} target={p.target} {...stepLook(todo, p, steps)}
                 star={todo.important} drawn={todo.fateDrawnDate === today.key}
                 tags={<><TrialLiveTag todoId={todo.id} /><PactTodoTag todo={todo} /><OrgOpTodoTag todo={todo} /><DeadlineTag todo={todo} done={p.isComplete} /></>}
                 notes={todo.extraBoosts?.map((b) => `${names[b.attribute]} +${b.points}`)}
                 onTap={() => { void tick(todo); }}
-              />
+              /></SwipeTodo>
             );
           })}
       </QuestList>

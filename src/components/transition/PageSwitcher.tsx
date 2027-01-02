@@ -19,6 +19,7 @@ import { consumeCurtainMidpoint, cutAtMenu, takeRing } from '@/ui/transitionDire
 import { PageData, PageDataContext } from '@/ui/pageData';
 import { PageLive, PageStale } from '@/ui/pageLive';
 import { useBoldness } from '@/utils/boldness';
+import { paceNow } from '@/utils/motion';
 import { holeR, lensOf, WAVE_MS } from './pageWave';
 import { RingStage } from './ringStage';
 import './page-switcher.css';
@@ -173,7 +174,7 @@ export const PageSwitcher = ({ current, ahead = true, ...look }: PageSwitcherPro
       open(R * 1.2); ring.show(x, y);
       for (let i = 0; i < 3; i++) { ring.put({ k: 0, r: 0, u, R: R + i }); await frame(); if (!live) return; }
       open(0); el.lens.style.opacity = '1';
-      const ms = WAVE_MS[skin]; let t0 = 0, spent = 0;
+      const ms = WAVE_MS[skin] * paceNow(); let t0 = 0, spent = 0;
       const step = (now: number) => {
         // 一帧最多算走了两帧的路：中途卡一下是顿一顿，不是跳过去一截
         spent += t0 ? Math.min(34, now - t0) : 0; t0 = now;

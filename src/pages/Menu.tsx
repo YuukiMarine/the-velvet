@@ -51,6 +51,8 @@ import { usePack, usePackForm } from '@/themepack/runtime';
 import { SlotScope } from '@/themepack/SlotScope';
 import { copyText, useT } from '@/i18n/core';
 import type { CopyKey } from '@/i18n/zh-CN';
+import { useFlow } from '@/flow';
+import { arrangeMenu } from '@/flow/arrange';
 import type { MenuEntry, MenuFormProps } from './menu/types';
 import { MenuP3 } from './menu/MenuP3';
 import { MenuP4 } from './menu/MenuP4';
@@ -226,8 +228,8 @@ export const Menu = () => {
   const aboutTriggerRef = useRef<HTMLButtonElement>(null);
   const currentThemeLabel = pack?.name ?? THEMES.find((x) => x.value === user?.theme)?.label ?? copyText('默认');
   // P3R 菜单选项「游戏化选择」：selectedKey 驱动高亮（深蓝从左揭入 + 长度伸缩）；
-  // pointerdown 即选中预览、松手延时进入（让滑入动效播完）。默认选中首项「统计」。
-  const [selectedKey, setSelectedKey] = useState<string>('statistics'), [beat, setBeat] = useState(0);
+  // pointerdown 即选中预览、松手延时进入（让滑入动效播完）。默认选中第一项。
+  const [selectedKey, setSelectedKey] = useState<string>(''), [beat, setBeat] = useState(0), flow = useFlow();
   const enterTimer = useRef<number | null>(null);
   const press = useRef({ active: false, key: '', moved: false, x: 0, y: 0 });
   // 按下去到跳转有 200ms：这会儿人点了底栏去别处，那一下就作废，不然又被拽回来
@@ -313,7 +315,8 @@ export const Menu = () => {
   /** 三个频道的主菜单共用这一份；关着的功能不出现 */
   const entry = (key: string, note: string, onPress: () => void, extra?: Partial<MenuEntry>): MenuEntry =>
     ({ key, word: t(`menu.${key}.word` as CopyKey), name: t(`menu.${key}.name` as CopyKey), note, onPress, ...extra });
-  const entries: MenuEntry[] = [
+  // 先后、收起来哪些：用户自己排的，或者主题包排的
+  const entries: MenuEntry[] = arrangeMenu([
     entry('statistics', t('menu.statistics.note', { n: currentStreak }), go('statistics')),
     ...(battleVisible ? [entry('battle', t(inShadowTime ? 'menu.battle.open' : 'menu.battle.note'), go('battle'), { badge: inShadowTime ? <i className="menu-badge">!</i> : undefined })] : []),
     entry('theme', t('menu.theme.note', { name: currentThemeLabel }), () => setSheet('theme')),
@@ -323,7 +326,8 @@ export const Menu = () => {
     ...(trialVisible ? [entry('trial', t('menu.trial.note'), go('trial'))] : []),
     entry('settings', t('menu.settings.note'), go('settings')),
     entry('about', upd.hasUpdate ? t('menu.about.update', { v: upd.latest ?? '' }) : t('menu.about.note', { v: upd.current }), () => setSheet('about'), { ref: aboutTriggerRef, badge: updateDot ?? undefined }),
-  ];
+  ], flow);
+  const selected = entries.some((e) => e.key === selectedKey) ? selectedKey : entries[0].key;
 
   /** 主菜单上点开的三张面板：两种版式共用 */
   const sheets = (
@@ -337,7 +341,7 @@ export const Menu = () => {
   const Form = channel === 'p3' ? MenuP3 : channel === 'p4' ? MenuP4 : channel === 'p5' ? MenuP5 : null;
   if (Form || classic) {
     const props: MenuFormProps = {
-      entries, selected: selectedKey, beat, live: bold, under: !!settings.backgroundImage,
+      entries, selected, beat, live: bold, under: !!settings.backgroundImage,
       profile: {
         name: user?.name || copyText('客人'), avatar: user?.avatarDataUrl, lv: computeTotalLv(attributes), points: totalPoints, hard: hardInk, goal: status.pct,
         status: status.preset ? <><IconMark inline icon={status.preset.emoji} />{copyText(status.preset.label)}</> : null,
@@ -358,6 +362,56 @@ export const Menu = () => {
       </motion.div>
     );
   }
+
+  // ── 中性皮的瓷砖：内容按入口收成一份，先后跟着上面的 entries ──
+  const shownKeys = entries.map((e) => e.key).filter((k) => k !== 'about'), ordered = !!flow.menu;
+  const hero = ordered ? shownKeys[0] : 'statistics';
+  const tiles: Record<string, Omit<TileProps, 'order' | 'bold'>> = {
+    statistics: {
+      label: '统计', ariaLabel: `统计：当前连续 ${currentStreak} 天`, icon: <ChartIcon />, onPress: go('statistics'),
+      sub: <div className="mt-0.5 text-xs font-semibold text-gray-500 dark:text-gray-400">连续 {currentStreak} 天</div>,
+      bleed: (
+        /* 出血巨数：图形层复本（装饰盒 aria-hidden 已覆盖）。
+           护栏 §7.3：首位必须完整——多位数只向右出血裁尾位，
+           一位数（即首位）不做横向出血；纵向 0.12em 基本只裁
+           数字基线以下的空白区。 */
+        <span
+          className="absolute bottom-0 right-0 font-black italic leading-none text-primary/20 select-none"
+          style={{ fontSize: hero === 'statistics' ? '7.5rem' : '4.5rem', transform: `translate(${streakDigits > 1 ? '0.16em' : '0em'}, 0.12em)` }}
+        >
+          {currentStreak}
+        </span>
+      ),
+    },
+    achievements: {
+      label: '成就·技能', ariaLabel: totalPendingUnlocks > 0 ? `成就·技能：${totalPendingUnlocks} 项待解锁` : '成就·技能', icon: <TrophyIcon />, onPress: go('achievements'),
+      /* 斜边徽章：平行四边形 pill 用 --ui-skew-ui，数字反向 skew 回正（字不斜） */
+      badge: totalPendingUnlocks > 0 ? (
+        <span aria-hidden className="inline-block bg-amber-400/95 dark:bg-amber-500/95 px-2 py-0.5" style={{ transform: 'skewX(var(--ui-skew-ui))' }}>
+          <span className="inline-block text-2xs font-black text-amber-950" style={{ transform: 'skewX(calc(-1 * var(--ui-skew-ui)))' }}>{totalPendingUnlocks}</span>
+        </span>
+      ) : undefined,
+    },
+    ledger: { label: '记账', ariaLabel: '记账', icon: <WalletIcon />, onPress: go('ledger') },
+    trial: { label: '逆境试炼', ariaLabel: '逆境试炼', icon: <HourglassIcon />, onPress: go('trial') },
+    battle: {
+      label: '逆影战场', ariaLabel: inShadowTime ? '逆影战场：影时间进行中' : '逆影战场', icon: <BoltIcon />, onPress: go('battle'),
+      badge: inShadowTime ? <Mark name="gleam" size={14} className="animate-pulse text-purple-500 dark:text-purple-400" /> : undefined,
+    },
+    /* 主题：从设置上浮的入口 block，点开主题色板 Sheet */
+    theme: {
+      label: '主题', ariaLabel: `主题：当前 ${currentThemeLabel}`, icon: <PaletteIcon />, onPress: () => setSheet('theme'),
+      sub: <div className="mt-0.5 text-xs font-semibold text-gray-500 dark:text-gray-400">当前 · {currentThemeLabel}</div>,
+    },
+    astrology: { label: '占卜', ariaLabel: '占卜', icon: <MoonIcon />, onPress: go('astrology') },
+    settings: { label: '设置', ariaLabel: '设置', icon: <GearIcon />, onPress: go('settings') },
+  };
+  // 放大的那块自己没有底图：拿它的图标放大了垫在右下角
+  if (hero !== 'statistics' && tiles[hero]) tiles[hero].bleed = <span className="absolute -bottom-4 -right-3 text-primary/20 [&>svg]:h-32 [&>svg]:w-32">{tiles[hero].icon}</span>;
+  /** 左右两列各放哪几块。没人排过：左边高频、右边战场主题占卜设置；排过：第一块放大，后面的哪列短放哪列 */
+  const cols: [string[], string[]] = [[], []];
+  if (!ordered) { const left = ['statistics', 'achievements', 'ledger', 'trial'], right = ['battle', 'theme', 'astrology', 'settings']; cols[0] = left.filter((k) => shownKeys.includes(k)); cols[1] = right.filter((k) => shownKeys.includes(k)); }
+  else { const tall = [0, 28]; shownKeys.forEach((k) => { const c = tall[0] <= tall[1] ? 0 : 1; cols[c].push(k); tall[c] += k === hero ? 214 : 112; }); }
 
   return (
     <motion.div
@@ -423,135 +477,10 @@ export const Menu = () => {
           <section aria-label="功能入口" className="pb-8">
             <div className="relative grid grid-cols-2 gap-3">
               {/* 左列：断层上方 = 高频 */}
-              <div className="flex flex-col gap-3">
-                <Tile
-                  order={orderOf('left', 0)}
-                  bold={bold}
-                  hero
-                  label="统计"
-                  ariaLabel={`统计：当前连续 ${currentStreak} 天`}
-                  icon={<ChartIcon />}
-                  sub={
-                    <div className="mt-0.5 text-xs font-semibold text-gray-500 dark:text-gray-400">
-                      连续 {currentStreak} 天
-                    </div>
-                  }
-                  bleed={
-                    /* 出血巨数：图形层复本（装饰盒 aria-hidden 已覆盖）。
-                       护栏 §7.3：首位必须完整——多位数只向右出血裁尾位，
-                       一位数（即首位）不做横向出血；纵向 0.12em 基本只裁
-                       数字基线以下的空白区。 */
-                    <span
-                      className="absolute bottom-0 right-0 font-black italic leading-none text-primary/20 select-none"
-                      style={{
-                        fontSize: '7.5rem',
-                        transform: `translate(${streakDigits > 1 ? '0.16em' : '0em'}, 0.12em)`,
-                      }}
-                    >
-                      {currentStreak}
-                    </span>
-                  }
-                  onPress={() => setCurrentPage('statistics')}
-                />
-                <Tile
-                  order={orderOf('left', 1)}
-                  bold={bold}
-                  label="成就·技能"
-                  ariaLabel={totalPendingUnlocks > 0 ? `成就·技能：${totalPendingUnlocks} 项待解锁` : '成就·技能'}
-                  icon={<TrophyIcon />}
-                  badge={
-                    totalPendingUnlocks > 0 ? (
-                      /* 斜边徽章：平行四边形 pill 用 --ui-skew-ui，数字反向 skew 回正（字不斜） */
-                      <span
-                        aria-hidden
-                        className="inline-block bg-amber-400/95 dark:bg-amber-500/95 px-2 py-0.5"
-                        style={{ transform: 'skewX(var(--ui-skew-ui))' }}
-                      >
-                        <span
-                          className="inline-block text-2xs font-black text-amber-950"
-                          style={{ transform: 'skewX(calc(-1 * var(--ui-skew-ui)))' }}
-                        >
-                          {totalPendingUnlocks}
-                        </span>
-                      </span>
-                    ) : undefined
-                  }
-                  onPress={() => setCurrentPage('achievements')}
-                />
-                {ledgerVisible && (
-                  <Tile
-                    order={orderOf('left', 2)}
-                    bold={bold}
-                    label="记账"
-                    ariaLabel="记账"
-                    icon={<WalletIcon />}
-                    onPress={() => setCurrentPage('ledger')}
-                  />
-                )}
-                {trialVisible && (
-                  <Tile
-                    order={orderOf('left', ledgerVisible ? 3 : 2)}
-                    bold={bold}
-                    label="逆境试炼"
-                    ariaLabel="逆境试炼"
-                    icon={<HourglassIcon />}
-                    onPress={() => setCurrentPage('trial')}
-                  />
-                )}
-              </div>
-
+              <div className="flex flex-col gap-3">{cols[0].map((key, i) => <Tile key={key} order={orderOf('left', i)} bold={bold} {...tiles[key]} hero={key === hero} />)}</div>
               {/* 右列：断层下方整体下移 28px 形成砖砌错位（规格"半格"≈50px 的视觉收敛值，
                   全量下移会让右列底部越过左列过多） */}
-              <div className="flex flex-col gap-3 translate-y-7">
-                {battleVisible && (
-                  <Tile
-                    order={orderOf('right', 0)}
-                    bold={bold}
-                    label="逆影战场"
-                    ariaLabel={inShadowTime ? '逆影战场：影时间进行中' : '逆影战场'}
-                    icon={<BoltIcon />}
-                    badge={
-                      inShadowTime ? (
-                        <Mark name="gleam" size={14} className="animate-pulse text-purple-500 dark:text-purple-400" />
-                      ) : undefined
-                    }
-                    onPress={() => setCurrentPage('battle')}
-                  />
-                )}
-                {/* 主题：从设置上浮的入口 block（放逆影战场下方），点开主题色板 Sheet */}
-                <Tile
-                  order={orderOf('right', battleVisible ? 1 : 0)}
-                  bold={bold}
-                  label="主题"
-                  ariaLabel={`主题：当前 ${currentThemeLabel}`}
-                  icon={<PaletteIcon />}
-                  sub={
-                    <div className="mt-0.5 text-xs font-semibold text-gray-500 dark:text-gray-400">
-                      当前 · {currentThemeLabel}
-                    </div>
-                  }
-                  onPress={() => setSheet('theme')}
-                />
-                {/* 过渡：羁绊页合并后移入羁绊页 */}
-                <Tile
-                  order={orderOf('right', battleVisible ? 2 : 1)}
-                  bold={bold}
-                  label="占卜"
-                  ariaLabel="占卜"
-                  icon={<MoonIcon />}
-                  onPress={() => setCurrentPage('astrology')}
-                />
-                <Tile
-                  order={orderOf('right', battleVisible ? 3 : 2)}
-                  bold={bold}
-                  label="设置"
-                  ariaLabel="设置"
-                  icon={<GearIcon />}
-                  onPress={() => setCurrentPage('settings')}
-                />
-                {/* P9-菜单批：「账号与数据」瓷砖下沉进设置页（与主题快切上浮对调） */}
-              </div>
-
+              <div className="flex flex-col gap-3 translate-y-7">{cols[1].map((key, i) => <Tile key={key} order={orderOf('right', i)} bold={bold} {...tiles[key]} />)}</div>
             </div>
 
             {/* ── 「关于」全宽矮条（取舍见文件头注释）──
@@ -562,7 +491,7 @@ export const Menu = () => {
             <motion.button
               ref={aboutTriggerRef}
               type="button"
-              custom={orderOf('right', battleVisible ? 4 : 3) + 1}
+              custom={orderOf('right', cols[1].length) + 1}
               variants={bold ? tileIn : fadeIn}
               initial="hidden"
               animate="show"

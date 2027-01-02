@@ -73,6 +73,9 @@ import { initBgm, unlockBgm } from '@/utils/bgm';
 import { PWAUpdateToast } from '@/components/PWAUpdateToast';
 import { InstallNudge } from '@/components/install/InstallNudge';
 import { GuideDock } from '@/components/guide/GuideDock';
+import { ActDock } from '@/components/flow/ActDock';
+import { getFlow, useFlow } from '@/flow';
+import { goPage, pageOpen } from '@/flow/acts';
 import { AIJobsBanner } from '@/components/AIJobsBanner';
 import { useAnnualShow } from '@/utils/annualShow';
 import { setBarStyle } from '@/utils/nativeBars';
@@ -85,7 +88,8 @@ import { isIosStandalone, isStandaloneWindow } from '@/utils/platform';
 import { warmDisplayFontShards } from '@/utils/fontWarmup';
 import { checkForUpdate } from '@/utils/appUpdate';
 import { tryHandleBack } from '@/utils/useBackHandler';
-import { initBoldnessRuntime, schedulePerfSample, setStraightenMode } from '@/utils/boldness';
+import { initBoldnessRuntime, schedulePerfSample, setStillByPace, setStraightenMode } from '@/utils/boldness';
+import { setPace } from '@/utils/motion';
 import { TransitionLayer } from '@/components/transition/HeavyTransition';
 import { MenuPass } from '@/components/transition/MenuPass';
 import { PageArrived, PageSwitcher } from '@/components/transition/PageSwitcher';
@@ -397,6 +401,15 @@ function App() {
     init();
   }, [initializeApp]);
 
+  // 打开先到哪页（第 51 批 d，用法里排的）：只管刚开机、还停在首页的这一次；点通知、点小组件进来的听它们的
+  const began = useRef(false);
+  useLayoutEffect(() => {
+    if (began.current || isLoading || !user) return;
+    began.current = true;
+    const to = getFlow().start, st = useAppStore.getState();
+    if (to !== 'dashboard' && st.currentPage === 'dashboard' && pageOpen(to, st.settings)) goPage(to);
+  }, [isLoading, user]);
+
   /**
    * 页面分包预热。两条时间线，都锚在**开屏结束**那一刻（本 effect 的 showSplash 闸）。
    *
@@ -705,6 +718,9 @@ function App() {
   useEffect(() => {
     setStraightenMode(!!settings.straightenMode);
   }, [settings.straightenMode]);
+  // 快慢（第 51 批 d，用法里的 pace）：弹簧、换页、弹窗跟着它；0 = 点了就到，走没有动画的那条路
+  const { pace } = useFlow();
+  useLayoutEffect(() => { setPace(pace || 1); setStillByPace(pace === 0); }, [pace]);
 
   // 同步 dark class 到 <html> 元素，使 index.css 中 html.dark 选择器可控制
   // body 的背景色 —— 修复 iOS PWA standalone 模式下安全区白色条带。
@@ -1114,6 +1130,8 @@ function App() {
                {!isNative() && <InstallNudge />}
                {/* 第 48 批 c：桌面小组件、小窍门、软件简介、这一版多了什么，和高亮着带人走一遍的那一层 */}
                <GuideDock />
+               {/* 第 51 批 d：写记录、加任务、记账三张表单，哪一页都能弹 */}
+               <ActDock />
             </>
           )}
 

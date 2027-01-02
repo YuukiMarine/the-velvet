@@ -22,7 +22,10 @@ import { AttrDetailInlineP4 } from '@/components/AttrDetailInlineP4';
 import { HomeYearCard } from '@/components/annual/HomeYearCard';
 import { HealthHints } from '@/components/health/HealthHints';
 import { DateCard } from '@/components/home/DateCard';
+import { HomeStack } from '@/components/flow/HomeStack';
+import type { HomeParts } from '@/components/flow/HomeStack';
 import { PinnedGoal } from '@/components/home/PinnedGoal';
+import { useFlow } from '@/flow';
 import { Rituals } from '@/components/home/Rituals';
 import { TodayList, useToday } from '@/components/home/TodayList';
 import { StarterSection, useStarter } from '@/components/home/Starter';
@@ -30,6 +33,7 @@ import { useGreeting } from '@/components/home/greetings';
 import { fitPx } from '@/components/cheer/fit';
 import { copyText, useCopyVersion } from '@/i18n/core';
 import { usePack } from '@/themepack/runtime';
+import { triggerLightHaptic } from '@/utils/feedback';
 import { usePageLive } from '@/ui/pageLive';
 // Level colors: a progression from cool to warm
 const LV_COLORS = [
@@ -141,7 +145,7 @@ export const AttributeGrid = ({ attributes, settings, onEditingChange }: {
     dragStartY.current = e.clientY;
     activePointerId.current = e.pointerId;
     try { (e.currentTarget as Element).setPointerCapture(e.pointerId); } catch { /* ignore */ }
-    if (navigator.vibrate) navigator.vibrate(20);
+    triggerLightHaptic(20);
     setDragId(id);
   };
 
@@ -541,7 +545,7 @@ export const Dashboard = () => {
   });
 
   const today = new Date();
-  const tasks = useToday(), starter = useStarter();
+  const tasks = useToday(), starter = useStarter(), arranged = useFlow().home !== null;
   const { hello, note, mark } = useGreeting(user?.name || copyText('朋友'));
 
   // 统计数据
@@ -569,123 +573,77 @@ export const Dashboard = () => {
     return { uniqueDays, maxStreak };
   }, [activities]);
 
-  return (
+  // 首页的几块。没人排过就照 plain 的先后；自己排过、或者主题包排过，由 HomeStack 按那份摆
+  // 顶部问候卡：P4 = 黑色斜切题板（黄小字 + 奶油大字），日期已上移到页头
+  const plate = (
     <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className={`relative mx-auto max-w-2xl wide:max-w-none ${isP4 ? 'space-y-3.5' : 'space-y-5'}`}
+      initial={{ opacity: 0, y: -12 }}
+      animate={{ opacity: 1, y: 0 }}
+      className={isP4 ? 'relative p-5' : 'relative rounded-2xl p-5 shadow-md shadow-primary/10'}
+      style={
+        isP4
+          ? { background: '#131313', borderRadius: 18, skewX: -2, boxShadow: '0 5px 0 rgba(19,19,19,0.2)' }
+          : { background: 'var(--vt-hero, var(--tint-hero))' }
+      }
     >
-      {/* 斜界引力线（问候卡 → 今日任务的"先竖后斜"动线）已随 FS2.2 下架：
-          这个分支现在只服务 custom 主题，用户口径是那条线"莫名其妙"——
-          中性皮不做戏剧化引导，卡片自己的顺序就是动线。 */}
-
-      {/* 竖屏流光品牌标题 — 仅在非宽屏显示，banner正上方。
-          GSAP 时间线 + SplitText 逐字入场（BrandTitleReveal 内部 D0 守卫 + revert 清理）。
-          P4（p4-dashboard-reference-v2 1:1）：衬线特大标题 + TODAY'S SHOW 眉标 + 右上大日期，
-          右上角橙色太阳环 + 天空扇 + 花朵，元素出血到屏幕右缘。 */}
-      {isP4 ? (
-        <div className="relative -mx-4 min-h-[140px] px-4 pb-1 pt-[34px] wide:-mx-8 wide:px-8" style={P4_HEADER_BLEED}>
-          {/* 首页天空改与行动页同制式：整圆出血到右上角外（用户对照：行动页的圆没问题，
-              扇形的弧线终点落在屏幕右缘内、末段近乎水平，看着像被水平切了一刀）。
-              圆的弧永远越出屏幕边缘，不存在"终点落在屏内"这回事。-top 同时抵掉 main 的 pt。 */}
-          <P4SkyCircle size={290} className="absolute -right-[88px] -top-[112px] opacity-95" flower={false} />
-          <P4Sparkle size={14} color="var(--ui-accent)" className="absolute left-[50%] top-[124px]" />
-          {/* 日期牌从屏幕右边伸进来，压在天空上。z-[1]：标题那两行是后画的整宽盒子，不抬一层会盖住牌（点不到） */}
-          <DateCard className="p4-onlight !absolute right-0 top-0 z-[1]" />
-          {/* 左边这一摞至少和日期牌一样高：没有岁时小签的日子，下面的任务追踪不会顶上来压住「亏凸月」那行 */}
-          <div style={{ minHeight: 'calc(min(1.2px, 100vw / 390) * 110 - 34px)' }}>
-            <h1
-              ref={p4TitleRef}
-              // 不再 break-words：宁可缩小也不折行；只有主题包换成很长的名字、缩到 24px 还放不下才折两行（见上面的 fitOneLine effect）
-              data-vt="title"
-              className="relative w-[62%] whitespace-nowrap text-[46px] font-black leading-[1.05] tracking-tight text-[#131313]"
-              style={{ fontFamily: 'var(--p4-display-font, serif)' }}
-            >
-              靛蓝色房间
-            </h1>
-            <div className="relative mt-1.5 text-[13px] font-black tracking-[0.16em] text-[#131313]">
-              TODAY&apos;S SHOW <span className="ml-1 inline-block rounded-full bg-[#131313] px-2 text-[12px] leading-[1.45] tracking-[0.06em] text-[color:var(--p4-yellow,#ffe600)]">04</span>
-            </div>
-            {/* 岁时小签（第 6 轮）：挂在 TODAY'S SHOW 下面一行，气泡往上弹（往下会被问候卡盖住） */}
-            <SeasonStampBadge dateKey={toLocalDateKey(today)} className="mt-2" align="left" pop="above" />
-          </div>
-          {/* 宣告卡：日期牌下面那条任务追踪 */}
-          <PinnedGoal className="mt-2" />
+     <div style={isP4 ? { transform: 'skewX(2deg)' } : undefined}>
+      <div className="flex items-start justify-between">
+        <div className="flex-1 min-w-0 pr-3">
+          <p className={`text-xs mb-1.5 font-bold ${textMutedClass}`}><Mark inline name={mark} /> {note}</p>
+          <h2 className={`text-2xl font-black tracking-tight leading-tight [text-wrap:balance] ${textClass}`}>{hello}</h2>
         </div>
-      ) : (
-        <BrandTitleReveal darkMode={settings.darkMode} />
-      )}
-
-      {/* 第 38 批 bb：年终总结（12/24～1/31，看过就收起） */}
-      <HomeYearCard />
-
-      {/* 顶部问候卡：P4 = 黑色斜切题板（黄小字 + 奶油大字），日期已上移到页头 */}
-      <motion.div
-        initial={{ opacity: 0, y: -12 }}
-        animate={{ opacity: 1, y: 0 }}
-        className={isP4 ? 'relative p-5' : 'relative rounded-2xl p-5 shadow-md shadow-primary/10'}
-        style={
-          isP4
-            ? { background: '#131313', borderRadius: 18, skewX: -2, boxShadow: '0 5px 0 rgba(19,19,19,0.2)' }
-            : { background: 'var(--vt-hero, var(--tint-hero))' }
-        }
-      >
-       <div style={isP4 ? { transform: 'skewX(2deg)' } : undefined}>
-        <div className="flex items-start justify-between">
-          <div className="flex-1 min-w-0 pr-3">
-            <p className={`text-xs mb-1.5 font-bold ${textMutedClass}`}><Mark inline name={mark} /> {note}</p>
-            <h2 className={`text-2xl font-black tracking-tight leading-tight [text-wrap:balance] ${textClass}`}>{hello}</h2>
-          </div>
-          {!isP4 && (
-            <div className="flex flex-col items-center gap-0 flex-shrink-0">
-              <div className={`text-4xl font-black leading-none tabular-nums ${textClass}`} style={{ letterSpacing: '-0.03em' }}>
-                {String(today.getDate()).padStart(2, '0')}
-              </div>
-              <div className={`text-[11.5px] font-bold tracking-widest uppercase text-center ${textMutedClass}`}>
-                {today.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()}
-              </div>
-              <div className="mt-1 flex items-center gap-1">
-                <div className={`text-[11.5px] font-medium px-1.5 py-0.5 rounded ${useLightText ? 'bg-white/15 text-white/90' : 'bg-black/10 text-black/70'}`}>
-                  {today.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}
-                </div>
-                {/* 岁时小签（第 6 轮）：和星期几并排、一般大，不把问候卡撑高 */}
-                <SeasonStampBadge dateKey={toLocalDateKey(today)} align="right" className={textClass} />
-              </div>
+        {!isP4 && (
+          <div className="flex flex-col items-center gap-0 flex-shrink-0">
+            <div className={`text-4xl font-black leading-none tabular-nums ${textClass}`} style={{ letterSpacing: '-0.03em' }}>
+              {String(today.getDate()).padStart(2, '0')}
             </div>
-          )}
-        </div>
-        {!isP4 && <PinnedGoal className={`mt-4 ${textClass}`} />}
-
-        {tasks.total > 0 && (
-          <div className="mt-4">
-            <div className={`flex items-center justify-between text-sm mb-1.5 ${textSecondaryClass}`}>
-              <span>今日进度</span>
-              <span>{tasks.done}/{tasks.total} 项完成</span>
+            <div className={`text-[11.5px] font-bold tracking-widest uppercase text-center ${textMutedClass}`}>
+              {today.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()}
             </div>
-            <div className={`h-1.5 rounded-full overflow-hidden ${trackClass}`}>
-              <motion.div
-                className="h-full rounded-full"
-                style={{
-                  background: isP4
-                    ? 'linear-gradient(to right, var(--p4-orange, #f9a11b), var(--ui-bg))'
-                    : 'var(--vt-hero-bar, var(--color-primary))',
-                }}
-                initial={{ width: 0 }}
-                animate={{ width: `${(tasks.done / tasks.total) * 100}%` }}
-                transition={{ duration: 0.8, ease: 'easeOut' }}
-              />
+            <div className="mt-1 flex items-center gap-1">
+              <div className={`text-[11.5px] font-medium px-1.5 py-0.5 rounded ${useLightText ? 'bg-white/15 text-white/90' : 'bg-black/10 text-black/70'}`}>
+                {today.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}
+              </div>
+              {/* 岁时小签（第 6 轮）：和星期几并排、一般大，不把问候卡撑高 */}
+              <SeasonStampBadge dateKey={toLocalDateKey(today)} align="right" className={textClass} />
             </div>
           </div>
         )}
-       </div>
-      </motion.div>
+      </div>
+      {!isP4 && <PinnedGoal className={`mt-4 ${textClass}`} />}
 
-      {/* 今日任务 ×「今日仪式」：上下排，只有真的够宽（每栏约 390）才并排。横过来的手机、小平板上并排会把大字和任务名都裁断 */}
-      <div className={isP4 ? 'grid grid-cols-1 items-stretch gap-3 min-[1100px]:grid-cols-2' : 'space-y-5'}>
-      <div className="min-w-0">
-      {starter && <StarterSection st={starter} className={isP4 ? 'mt-2' : 'mb-5'} />}
-      {(!starter || tasks.list.length > 0) && <section
+      {tasks.total > 0 && (
+        <div className="mt-4">
+          <div className={`flex items-center justify-between text-sm mb-1.5 ${textSecondaryClass}`}>
+            <span>今日进度</span>
+            <span>{tasks.done}/{tasks.total} 项完成</span>
+          </div>
+          <div className={`h-1.5 rounded-full overflow-hidden ${trackClass}`}>
+            <motion.div
+              className="h-full rounded-full"
+              style={{
+                background: isP4
+                  ? 'linear-gradient(to right, var(--p4-orange, #f9a11b), var(--ui-bg))'
+                  : 'var(--vt-hero-bar, var(--color-primary))',
+              }}
+              initial={{ width: 0 }}
+              animate={{ width: `${(tasks.done / tasks.total) * 100}%` }}
+              transition={{ duration: 0.8, ease: 'easeOut' }}
+            />
+          </div>
+        </div>
+      )}
+     </div>
+    </motion.div>
+  );
+  const parts: HomeParts = {
+    // 第 38 批 bb：年终总结（12/24～1/31，看过就收起）
+    year: <HomeYearCard />,
+    // 黄的任务追踪平时挂在页头里；排过首页就和题板一起走
+    greet: isP4 && arranged ? <><PinnedGoal />{plate}</> : plate,
+    start: starter && <StarterSection st={starter} className={isP4 ? 'mt-2' : 'mb-5'} />,
+    today: (!starter || tasks.list.length > 0) && (
+      <section
         aria-label="今日任务"
         className={isP4 ? 'relative mt-2' : 'relative rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden'}
       >
@@ -709,24 +667,23 @@ export const Dashboard = () => {
         )}
 
         <div className={isP4 ? '' : 'px-3 pb-3'}><TodayList today={tasks} onAdd={() => setCurrentPage('todos')} /></div>
-      </section>}
-      {/* 手机记到的步数和运动，问一句要不要记 */}
-      <HealthHints />
-      </div>
-
-      {/* ──「今日仪式」：逆流预警 / 星象 / 逆影战场 / 逆境试炼 / 一年前的今天，见 home/Rituals */}
+      </section>
+    ),
+    // 手机记到的步数和运动，问一句要不要记
+    hints: <HealthHints />,
+    // ──「今日仪式」：逆流预警 / 星象 / 逆影战场 / 逆境试炼 / 一年前的今天，见 home/Rituals
+    rites: <Rituals frame={(cards) => (
       <motion.section aria-label="今日仪式" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className={isP4 ? 'mt-2' : ''}>
         {isP4 ? <P4SectionTitle className="px-1 pb-2.5">今日仪式</P4SectionTitle> : <EyebrowLabel className="mb-2 px-0.5">今日仪式 · 滑动</EyebrowLabel>}
-        <Rituals />
+        {cards}
       </motion.section>
-      </div>{/* /P4 双列（今日任务 × 今日仪式）；非 P4 时该包装为 display:contents */}
-
-      {/* ──「成长」＝ 星象仪（P8.1）────────────────────────────────
+    )} />,
+    /* ──「成长」＝ 星象仪（P8.1）────────────────────────────────
           原横滑两页（属性网格 / 雷达+统计）本是同一数据的两种视图，星象仪把它们
           合成一个：星形舞台=概览，五角贴纸可点=每个属性的档案入口（称号阶梯+关联
           成就+进度，即原网格的信息深度，挪进弹窗）。六格统计与「详细统计→」保留。
-          P4（p4-dashboard-reference-v2 1:1）：星象仪换花瓣雷达，统计换奶油圆圈组。 */}
-      {isP4 ? (
+          P4（p4-dashboard-reference-v2 1:1）：星象仪换花瓣雷达，统计换奶油圆圈组。 */
+    growth: isP4 ? (
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
           <div className="mb-1 flex items-center justify-between px-0.5">
             <div className="flex items-center gap-2">
@@ -876,7 +833,67 @@ export const Dashboard = () => {
           </div>
         </div>
       </motion.div>
+      ),
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className={`relative mx-auto max-w-2xl wide:max-w-none ${isP4 ? 'space-y-3.5' : 'space-y-5'}`}
+    >
+      {/* 斜界引力线（问候卡 → 今日任务的"先竖后斜"动线）已随 FS2.2 下架：
+          这个分支现在只服务 custom 主题，用户口径是那条线"莫名其妙"——
+          中性皮不做戏剧化引导，卡片自己的顺序就是动线。 */}
+
+      {/* 竖屏流光品牌标题 — 仅在非宽屏显示，banner正上方。
+          GSAP 时间线 + SplitText 逐字入场（BrandTitleReveal 内部 D0 守卫 + revert 清理）。
+          P4（p4-dashboard-reference-v2 1:1）：衬线特大标题 + TODAY'S SHOW 眉标 + 右上大日期，
+          右上角橙色太阳环 + 天空扇 + 花朵，元素出血到屏幕右缘。 */}
+      {isP4 ? (
+        <div className="relative -mx-4 min-h-[140px] px-4 pb-1 pt-[34px] wide:-mx-8 wide:px-8" style={P4_HEADER_BLEED}>
+          {/* 首页天空改与行动页同制式：整圆出血到右上角外（用户对照：行动页的圆没问题，
+              扇形的弧线终点落在屏幕右缘内、末段近乎水平，看着像被水平切了一刀）。
+              圆的弧永远越出屏幕边缘，不存在"终点落在屏内"这回事。-top 同时抵掉 main 的 pt。 */}
+          <P4SkyCircle size={290} className="absolute -right-[88px] -top-[112px] opacity-95" flower={false} />
+          <P4Sparkle size={14} color="var(--ui-accent)" className="absolute left-[50%] top-[124px]" />
+          {/* 日期牌从屏幕右边伸进来，压在天空上。z-[1]：标题那两行是后画的整宽盒子，不抬一层会盖住牌（点不到） */}
+          <DateCard className="p4-onlight !absolute right-0 top-0 z-[1]" />
+          {/* 左边这一摞至少和日期牌一样高：没有岁时小签的日子，下面的任务追踪不会顶上来压住「亏凸月」那行 */}
+          <div style={{ minHeight: 'calc(min(1.2px, 100vw / 390) * 110 - 34px)' }}>
+            <h1
+              ref={p4TitleRef}
+              // 不再 break-words：宁可缩小也不折行；只有主题包换成很长的名字、缩到 24px 还放不下才折两行（见上面的 fitOneLine effect）
+              data-vt="title"
+              className="relative w-[62%] whitespace-nowrap text-[46px] font-black leading-[1.05] tracking-tight text-[#131313]"
+              style={{ fontFamily: 'var(--p4-display-font, serif)' }}
+            >
+              靛蓝色房间
+            </h1>
+            <div className="relative mt-1.5 text-[13px] font-black tracking-[0.16em] text-[#131313]">
+              TODAY&apos;S SHOW <span className="ml-1 inline-block rounded-full bg-[#131313] px-2 text-[12px] leading-[1.45] tracking-[0.06em] text-[color:var(--p4-yellow,#ffe600)]">04</span>
+            </div>
+            {/* 岁时小签（第 6 轮）：挂在 TODAY'S SHOW 下面一行，气泡往上弹（往下会被问候卡盖住） */}
+            <SeasonStampBadge dateKey={toLocalDateKey(today)} className="mt-2" align="left" pop="above" />
+          </div>
+          {/* 宣告卡：日期牌下面那条任务追踪 */}
+          {!arranged && <PinnedGoal className="mt-2" />}
+        </div>
+      ) : (
+        <BrandTitleReveal darkMode={settings.darkMode} />
       )}
+
+      <HomeStack parts={parts} plain={<>
+        {parts.year}
+        {parts.greet}
+        {/* 今日任务 ×「今日仪式」：上下排，只有真的够宽（每栏约 390）才并排。横过来的手机、小平板上并排会把大字和任务名都裁断 */}
+        <div className={isP4 ? 'grid grid-cols-1 items-stretch gap-3 min-[1100px]:grid-cols-2' : 'space-y-5'}>
+          <div className="min-w-0">{parts.start}{parts.today}{parts.hints}</div>
+          {parts.rites}
+        </div>
+        {parts.growth}
+      </>} />
 
       {/* P8.1 属性档案：点星象仪贴纸打开（称号阶梯 + 关联成就）。
           P4 已改成花瓣图原地展开（AttrDetailInlineP4），不再叠这层弹窗。 */}

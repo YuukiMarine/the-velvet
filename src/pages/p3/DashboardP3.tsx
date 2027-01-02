@@ -18,6 +18,8 @@ import { DecayNotice } from '@/components/dashboard/DecayNotice';
 import { useDailyDecay } from '@/components/dashboard/useDailyDecay';
 import { ClassicDate } from '@/components/classic/ClassicDate';
 import { DateCard } from '@/components/home/DateCard';
+import { HomeStack, useHomeHas } from '@/components/flow/HomeStack';
+import type { HomeParts } from '@/components/flow/HomeStack';
 import { PinnedGoal } from '@/components/home/PinnedGoal';
 import { Rituals } from '@/components/home/Rituals';
 import { TodayList, useToday } from '@/components/home/TodayList';
@@ -295,108 +297,50 @@ export const DashboardP3 = () => {
 
   const nameK = fitName(copyText('靛蓝色房间'), '靛蓝色房间');
   // 朴素界面：这一页照 V2.8.6 那版蓝色界面，日期、宣告条、任务板、仪式卡换回当时的样子（components/classic）
-  const classic = useClassic();
+  const classic = useClassic(), greeted = useHomeHas('greet');
 
-  return (
-    <P3RPage>
-      <motion.div ref={rootRef} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="relative pb-6">
-        {classic ? <>
-        {/* 幽灵字（右上，随页滚动） */}
-        <GhostWords words={latinName().split(' ')} className="right-[10px] top-[10px] text-right text-[58px]" />
-        {/* 幽灵字（左缘竖排：顺时针 90° 贴左侧；关视差防竖排字横漂） */}
-        {/* 竖排 WILD HEART：放大到 104px 并整体下移到首屏下半（用户口径"平移到屏幕底部、
-            放大一些"）。rotate(90deg)+origin:left top 下，字样占的横向宽度 = 行高
-            (104 × leading .86 ≈ 90px)，所以 left 必须 ≥ 90 才不被页面左缘削掉。 */}
-        <GhostWords words={['WILD HEART']} className="left-[104px] top-[336px] text-[104px] whitespace-nowrap" style={{ transform: 'rotate(90deg)', transformOrigin: 'left top' }} />
-
-        {/* ── 页头 ── */}
-        <header className="relative pt-4">
-          <h1
-            data-vt="title"
-            className="relative inline-flex items-end text-[54px] font-black italic leading-[0.95] tracking-tight"
-            style={{ color: 'var(--p3-title, #021c36)', fontSize: `min(${54 * nameK}px, ${13.4 * nameK}vw)`, isolation: 'isolate' }}
-          >
-            靛蓝色房间
-            <TitlePeriod className="mb-1.5 ml-1.5" />
-            {/* 底衬三角（八稿）：七稿（绕右顶点顺 5°，等效中心平移 (-1.6,-6.9)px + 净角 4°）
-                再以中心逆时针回 1°——净角 +3°；顶点连续沸腾 */}
-            <TitleTri wobble style={{ left: -10, right: 30, top: 6, bottom: -8, transform: 'translate(-1.6px, -6.9px) rotate(3deg)' }} />
-            {/* 三角蒙版染字层：克隆字继承 h1 全部排版（字体/斜体/字距随继承走），背景三角
-                的定位与底衬 TitleTri 的 span 几何一致（left-10→bgX-10；top6+translateY5→bgY11；
-                size 即 span 盒尺寸），背景只透过字形显示 → 被覆盖的字变暗红 */}
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-0 select-none"
-              style={{
-                backgroundImage: `var(--p3-title-tri, ${TRI_MASK_URI})`,
-                backgroundRepeat: 'no-repeat',
-                backgroundPosition: '-11.6px -0.9px',
-                backgroundSize: 'calc(100% - 20px) calc(100% + 2px)',
-                WebkitBackgroundClip: 'text',
-                backgroundClip: 'text',
-                color: 'transparent',
-                WebkitTextFillColor: 'transparent',
-                // text-shadow 可继承：h1 的投影若漏到这层，即使字面全透明 shadow 也会
-                // 全量绘制（shadow 只认字形轮廓不认填充色），一份投影字形就会盖在
-                // 原字与染色区之上——必须显式关掉
-                textShadow: 'none',
-              }}
-            >靛蓝色房间</span>
-          </h1>
-          <p className="mt-2 text-[15px] font-bold" style={{ color: P3R.blue }}>{note}</p>
-          <ClassicDate />
-        </header>
-
-        </> : (
-          /* 一行：左边名字和一句话，右边原作那块日期牌。大字、三角、背后的英文都不要了，让位给今天要做的事 */
-          <header className="-mr-4 flex items-center justify-between gap-2 wide:-mr-8">
-            <div className="min-w-0">
-              <h1 data-vt="title" className="inline-flex items-end whitespace-nowrap font-black italic leading-none tracking-tight" style={{ color: P3R.ink, fontSize: `min(${30 * nameK}px, ${7.4 * nameK}vw)` }}>靛蓝色房间<TitlePeriod className="mb-0.5 ml-1" size={0.6} /></h1>
-              <p className="mt-2 truncate text-[13px] font-bold leading-tight" style={{ color: P3R.inkSoft }}>{note}</p>
-            </div>
-            <DateCard />
-          </header>
-        )}
-
-        <PinnedGoal className="mt-5" />
-
-        {/* 第 38 批 bb：年终总结（12/24～1/31，看过就收起） */}
-        {classic ? <ChannelScope.Provider value="p3"><HomeYearCard className="mt-5" /></ChannelScope.Provider> : <HomeYearCard className="mt-5" />}
-
-        {/* ── 今日任务（白斜卡列表：直接打卡；接入 CTA 探出右缘）── */}
-        {starter && <StarterSection st={starter} className="mt-7" />}
-        {(!starter || today.list.length > 0) && <section className="mt-7" aria-label="今日任务">
-          <SectionMark
-            tri
-            title="今日任务"
-            meta={
-              <button type="button" onClick={() => go('todos')} className="flex items-baseline gap-1.5 text-[14px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]" style={{ color: classic ? P3R.blue : P3R.cyan }} aria-label="打开任务页">
-                {today.total > 0 && (
-                  <span className="font-black italic tabular-nums">
-                    {today.done}<span className="mx-0.5" style={{ color: P3R.grey }}>/</span>{today.total}
-                  </span>
-                )}
-                <span aria-hidden>›</span>
-              </button>
-            }
-          />
-          <div className={classic ? 'cl-board mt-3' : 'mt-2.5'}>
-            <TodayList today={today} onAdd={() => go('todos')} />
-            {classic && today.total > 0 && <i aria-hidden className="cl-meter"><u style={{ transform: `scaleX(${today.done / today.total})` }} /></i>}
-          </div>
-        </section>}
-
-        {/* 第 38 批 kk：手机记到的步数和运动，问一句要不要记 */}
-        <HealthHints />
-
-        {/* ──「今日仪式」横滑组（逆流预警[条件] / 星象 / 治疗终端[条件] / 逆影战场[条件]）── */}
-        <section className="mt-7" aria-label="今日仪式">
-          <SectionMark tri title="今日仪式" meta={<span className="text-[11px] font-bold" style={{ color: P3R.grey }}>滑动切换</span>} />
-          {/* 全局裁决（2026-07-12）：仪式卡撑满一屏 + 自动轮播（第二张不再探出一截） */}
-          <Rituals className="mt-3" />
-        </section>
-
-        {/* ── 人格指数（数据驱动五角星）── */}
+  // 首页的几块。没人排过就照 plain 的先后；自己排过、或者主题包排过，由 HomeStack 按那份摆
+  const parts: HomeParts = {
+    greet: <PinnedGoal className="mt-5" />,
+    // 第 38 批 bb：年终总结（12/24～1/31，看过就收起）
+    year: classic ? <ChannelScope.Provider value="p3"><HomeYearCard className="mt-5" /></ChannelScope.Provider> : <HomeYearCard className="mt-5" />,
+    start: starter && <StarterSection st={starter} className="mt-7" />,
+    // ── 今日任务（白斜卡列表：直接打卡；接入 CTA 探出右缘）──
+    today: (!starter || today.list.length > 0) && (
+      <section className="mt-7" aria-label="今日任务">
+        <SectionMark
+          tri
+          title="今日任务"
+          meta={
+            <button type="button" onClick={() => go('todos')} className="flex items-baseline gap-1.5 text-[14px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p3r-blue,#1b57ff)]" style={{ color: classic ? P3R.blue : P3R.cyan }} aria-label="打开任务页">
+              {today.total > 0 && (
+                <span className="font-black italic tabular-nums">
+                  {today.done}<span className="mx-0.5" style={{ color: P3R.grey }}>/</span>{today.total}
+                </span>
+              )}
+              <span aria-hidden>›</span>
+            </button>
+          }
+        />
+        <div className={classic ? 'cl-board mt-3' : 'mt-2.5'}>
+          <TodayList today={today} onAdd={() => go('todos')} />
+          {classic && today.total > 0 && <i aria-hidden className="cl-meter"><u style={{ transform: `scaleX(${today.done / today.total})` }} /></i>}
+        </div>
+      </section>
+    ),
+    // 第 38 批 kk：手机记到的步数和运动，问一句要不要记
+    hints: <HealthHints />,
+    // ──「今日仪式」横滑组（逆流预警[条件] / 星象 / 治疗终端[条件] / 逆影战场[条件]）──
+    rites: <Rituals className="mt-3" frame={(cards) => (
+      <section className="mt-7" aria-label="今日仪式">
+        <SectionMark tri title="今日仪式" meta={<span className="text-[11px] font-bold" style={{ color: P3R.grey }}>滑动切换</span>} />
+        {/* 全局裁决（2026-07-12）：仪式卡撑满一屏 + 自动轮播（第二张不再探出一截） */}
+        {cards}
+      </section>
+    )} />,
+    // ── 人格指数（数据驱动五角星）──
+    growth: (
+      <>
         <section className="mt-7" aria-label="人格指数">
           <SectionMark
             tri
@@ -480,6 +424,72 @@ export const DashboardP3 = () => {
             </div>
           ))}
         </div>
+      </>
+    ),
+  };
+
+  return (
+    <P3RPage>
+      <motion.div ref={rootRef} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="relative pb-6">
+        {classic ? <>
+        {/* 幽灵字（右上，随页滚动） */}
+        <GhostWords words={latinName().split(' ')} className="right-[10px] top-[10px] text-right text-[58px]" />
+        {/* 幽灵字（左缘竖排：顺时针 90° 贴左侧；关视差防竖排字横漂） */}
+        {/* 竖排 WILD HEART：放大到 104px 并整体下移到首屏下半（用户口径"平移到屏幕底部、
+            放大一些"）。rotate(90deg)+origin:left top 下，字样占的横向宽度 = 行高
+            (104 × leading .86 ≈ 90px)，所以 left 必须 ≥ 90 才不被页面左缘削掉。 */}
+        <GhostWords words={['WILD HEART']} className="left-[104px] top-[336px] text-[104px] whitespace-nowrap" style={{ transform: 'rotate(90deg)', transformOrigin: 'left top' }} />
+
+        {/* ── 页头 ── */}
+        <header className="relative pt-4">
+          <h1
+            data-vt="title"
+            className="relative inline-flex items-end text-[54px] font-black italic leading-[0.95] tracking-tight"
+            style={{ color: 'var(--p3-title, #021c36)', fontSize: `min(${54 * nameK}px, ${13.4 * nameK}vw)`, isolation: 'isolate' }}
+          >
+            靛蓝色房间
+            <TitlePeriod className="mb-1.5 ml-1.5" />
+            {/* 底衬三角（八稿）：七稿（绕右顶点顺 5°，等效中心平移 (-1.6,-6.9)px + 净角 4°）
+                再以中心逆时针回 1°——净角 +3°；顶点连续沸腾 */}
+            <TitleTri wobble style={{ left: -10, right: 30, top: 6, bottom: -8, transform: 'translate(-1.6px, -6.9px) rotate(3deg)' }} />
+            {/* 三角蒙版染字层：克隆字继承 h1 全部排版（字体/斜体/字距随继承走），背景三角
+                的定位与底衬 TitleTri 的 span 几何一致（left-10→bgX-10；top6+translateY5→bgY11；
+                size 即 span 盒尺寸），背景只透过字形显示 → 被覆盖的字变暗红 */}
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-0 select-none"
+              style={{
+                backgroundImage: `var(--p3-title-tri, ${TRI_MASK_URI})`,
+                backgroundRepeat: 'no-repeat',
+                backgroundPosition: '-11.6px -0.9px',
+                backgroundSize: 'calc(100% - 20px) calc(100% + 2px)',
+                WebkitBackgroundClip: 'text',
+                backgroundClip: 'text',
+                color: 'transparent',
+                WebkitTextFillColor: 'transparent',
+                // text-shadow 可继承：h1 的投影若漏到这层，即使字面全透明 shadow 也会
+                // 全量绘制（shadow 只认字形轮廓不认填充色），一份投影字形就会盖在
+                // 原字与染色区之上——必须显式关掉
+                textShadow: 'none',
+              }}
+            >靛蓝色房间</span>
+          </h1>
+          {greeted && <p className="mt-2 text-[15px] font-bold" style={{ color: P3R.blue }}>{note}</p>}
+          <ClassicDate />
+        </header>
+
+        </> : (
+          /* 一行：左边名字和一句话，右边原作那块日期牌。大字、三角、背后的英文都不要了，让位给今天要做的事 */
+          <header className="-mr-4 flex items-center justify-between gap-2 wide:-mr-8">
+            <div className="min-w-0">
+              <h1 data-vt="title" className="inline-flex items-end whitespace-nowrap font-black italic leading-none tracking-tight" style={{ color: P3R.ink, fontSize: `min(${30 * nameK}px, ${7.4 * nameK}vw)` }}>靛蓝色房间<TitlePeriod className="mb-0.5 ml-1" size={0.6} /></h1>
+              {greeted && <p className="mt-2 truncate text-[13px] font-bold leading-tight" style={{ color: P3R.inkSoft }}>{note}</p>}
+            </div>
+            <DateCard />
+          </header>
+        )}
+
+        <HomeStack parts={parts} plain={<>{parts.greet}{parts.year}{parts.start}{parts.today}{parts.hints}{parts.rites}{parts.growth}</>} />
 
         {/* ── 弹窗 / Toast 族（复用现有基座；P3R 弹窗形态属 modals 批次）── */}
 

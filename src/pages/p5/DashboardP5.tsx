@@ -23,7 +23,10 @@ import {
 import { DecayNotice } from '@/components/dashboard/DecayNotice';
 import { useDailyDecay } from '@/components/dashboard/useDailyDecay';
 import { DateCard } from '@/components/home/DateCard';
+import { HomeStack, useHomeHas } from '@/components/flow/HomeStack';
+import type { HomeParts } from '@/components/flow/HomeStack';
 import { PinnedGoal } from '@/components/home/PinnedGoal';
+import { useFlow } from '@/flow';
 import { Rituals } from '@/components/home/Rituals';
 import { TodayList, useToday } from '@/components/home/TodayList';
 import { StarterSection, useStarter } from '@/components/home/Starter';
@@ -439,7 +442,7 @@ export const DashboardP5 = () => {
   const [starRipples, setStarRipples] = useState<{ id: number; x: number; y: number }[]>([]);
   const starSectionRef = useRef<HTMLDivElement>(null);
   const { note } = useGreeting(user?.name ?? '');
-  const today = useToday(), starter = useStarter();
+  const today = useToday(), starter = useStarter(), greeted = useHomeHas('greet'), arranged = useFlow().home !== null;
 
   // ── 逆流：进入首页执行衰减；预警 false→true 沿仪式组跳回第一页 ────────────
   useDailyDecay(setDecayedAttrs);
@@ -493,97 +496,42 @@ export const DashboardP5 = () => {
     transition: { type: 'spring' as const, stiffness: 260, damping: 26, delay, opacity: { duration: 0.01, delay } },
   });
 
-  return (
-    // 页面壳不裁任何方向：早年的 overflow-hidden 把上探/侧探的装饰（-top-4 红斜块、
-    // 负偏移的星）在**内容盒边缘**切平——顶部一刀、左右距屏缘 16px 各一刀，就是
-    // "装饰被最外层边框裁切"。出血的兜底在 App 的 <main>（overflow-x:clip，裁在
-    // **屏幕边缘**且不建滚动容器），页面壳再裁一遍纯属有害。
-    <P5RPage>
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="relative pb-6">
-        {/* ── 页头：拼贴标题 + 红星爆炸背景 + 日期纸卡 ── */}
-        <header className="relative pt-3">
-          {/* 头部局部装饰（沉底）：红斜块 + 爆炸星 + 半调 */}
-          <div aria-hidden className="pointer-events-none absolute -inset-x-4 -top-4 h-[300px]" style={{ zIndex: -1 }}>
-            <P5Slab color={P5R.red} seed={51} rot={-7} style={{ left: -36, top: -20, width: 250, height: 180 }} />
-            <P5Slab color={P5R.redDeep} seed={52} rot={12} style={{ left: 90, top: 60, width: 200, height: 160 }} />
-            <svg viewBox="0 0 100 100" className="absolute" style={{ left: -30, top: 20, width: 240, height: 240 }} aria-hidden>
-              <polygon points={starPts(50, 50, 50, -90 + 14)} fill={P5R.red} opacity={0.92} />
-            </svg>
-            <P5Dots className="absolute" style={{ left: 8, top: 0, width: 90, height: 90 }} color="#000000" />
-            {/* 灰斜块（v2.7.0.5 归位）：right:100 把它推到了页头**中间**（容器右缘再往里
-                100px，375 屏上落在 x≈171~291），观感像块游离的补丁。改 right:-28 让它
-                贴住右缘并探出屏外，由 main 的 overflow-x:clip 自然切掉一角——与页头其他
-                出血装饰（左侧红斜块 left:-36）同一口径。 */}
-            <P5Slab color={P5R.grey} seed={53} rot={20} style={{ right: -28, top: -30, width: 120, height: 90 }} />
-            {/* 暗红同心五角星（用户拍板落位）：标题字正下方第一层——装饰层内画在最后
-                压过红方块群，仅被拼贴标题字（内容层）盖住；暗红叠在红斜块上同心环才读得出 */}
-            <P5Star size={128} fill={P5R.redDeep} ring={P5R.ink} ring2="var(--p5-paper, #f0e9df)" rot={-10} className="absolute" style={{ left: 14, top: 20 }} />
-          </div>
+  // 首页的几块。没人排过就照 plain 的先后；自己排过、或者主题包排过，由 HomeStack 按那份摆
+  const parts: HomeParts = {
+    greet: <PinnedGoal className="mt-5" />,
+    // 第 38 批 bb：年终总结（12/24～1/31，看过就收起）
+    year: <HomeYearCard className="relative mt-6" />,
+    start: starter && <motion.div {...enter(0.2)}><StarterSection st={starter} className="mt-7" /></motion.div>,
+    // ── 今日任务：P5 人格名单那样的错边黑底，红块衬在后面 ──
+    today: (!starter || today.list.length > 0) && (
+      <motion.section className="relative mt-7" aria-label="今日任务" {...enter(0.22)}>
+        <P5Dots className="absolute" style={{ right: 0, top: -14, width: 80, height: 70, zIndex: -1 }} color="#4a4741" />
+        <div className="flex items-center justify-between px-1">
+          <P5Wedge tone="ink">今日任务</P5Wedge>
+          <button
+            type="button"
+            onClick={() => go('todos')}
+            className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
+            aria-label="打开任务页"
+          >
+            <P5Chip tone="ink" rot={1.5}>
+              {today.total > 0 ? (
+                <span className="tabular-nums">{today.done} / {today.total}</span>
+              ) : '暂无'}
+            </P5Chip>
+          </button>
+        </div>
 
-          <FitRow designWidth={HEAD_DESIGN_W} className="flex items-start justify-between">
-            {/* 拼贴大字「靛蓝色房间」（五块瓷砖异色穿插，配色循环沿用稿上口径） */}
-            <div className="min-w-0 pt-1">
-              {/* 最后一块「间」和日期的「12」之间留一条缝：贴在一起时两边都读不清 */}
-              <P5Collage
-                size={38}
-                gap={3}
-                rows={3}
-                tiles={[
-                  { ch: '靛', bg: P5R.red, fg: P5R.ink, rot: -4, dy: 0 },
-                  { ch: '蓝', bg: P5R.paper, fg: P5R.ink, rot: 2.5, dy: 9 },
-                  { ch: '色', bg: P5R.paper, fg: P5R.grey, rot: -2, dy: 3 },
-                  { ch: '房', bg: P5R.ink, fg: P5R.greyLight, rot: 3, dy: 11 },
-                  { ch: '间', bg: P5R.red, fg: P5R.white, rot: -2.6, dy: 5 },
-                ]}
-              />
-              <div className="mt-3 pl-6">
-                <P5SubBar max={200} segs={latinName().split(' ').map((w, i) => ({ t: w, c: i ? P5R.white : P5R.red }))} />
-              </div>
-              {/* 问候：白纸条黑字，贴在标题下面 */}
-              <p className="ml-3 mt-2.5 inline-block max-w-[262px] -rotate-1 px-3 py-1.5 text-[14px] font-black leading-tight" style={{ background: P5R.paper, color: P5R.ink, clipPath: roughQuad(77, 3) }}>{note}</p>
-            </div>
-
-            <DateCard className="-mt-1 shrink-0" />
-          </FitRow>
-
-          <PinnedGoal className="mt-5" />
-        </header>
-
-        {/* 第 38 批 bb：年终总结（12/24～1/31，看过就收起） */}
-        <HomeYearCard className="relative mt-6" />
-
-        {/* ── 今日任务：P5 人格名单那样的错边黑底，红块衬在后面 ── */}
-        {starter && <motion.div {...enter(0.2)}><StarterSection st={starter} className="mt-7" /></motion.div>}
-        {(!starter || today.list.length > 0) && <motion.section className="relative mt-7" aria-label="今日任务" {...enter(0.22)}>
-          <P5Dots className="absolute" style={{ right: 0, top: -14, width: 80, height: 70, zIndex: -1 }} color="#4a4741" />
-          <div className="flex items-center justify-between px-1">
-            <P5Wedge tone="ink">今日任务</P5Wedge>
-            <button
-              type="button"
-              onClick={() => go('todos')}
-              className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--p5-red,#c00008)]"
-              aria-label="打开任务页"
-            >
-              <P5Chip tone="ink" rot={1.5}>
-                {today.total > 0 ? (
-                  <span className="tabular-nums">{today.done} / {today.total}</span>
-                ) : '暂无'}
-              </P5Chip>
-            </button>
-          </div>
-
-          <div className="mt-1.5"><TodayList today={today} onAdd={() => go('todos')} /></div>
-        </motion.section>}
-
-        {/* 第 38 批 kk：手机记到的步数和运动，问一句要不要记 */}
-        <motion.div {...enter(0.25)}><HealthHints /></motion.div>
-
-        {/* ──「今日仪式」红横幅轮播 ── */}
-        <motion.section className="mt-7" aria-label="今日仪式" {...enter(0.28)}>
-          <Rituals />
-        </motion.section>
-
-        {/* ── 人格星象：黑面板 + 灰星点轨雷达 ── */}
+        <div className="mt-1.5"><TodayList today={today} onAdd={() => go('todos')} /></div>
+      </motion.section>
+    ),
+    // 第 38 批 kk：手机记到的步数和运动，问一句要不要记
+    hints: <motion.div {...enter(0.25)}><HealthHints /></motion.div>,
+    // ──「今日仪式」红横幅轮播 ──
+    rites: <Rituals frame={(cards) => <motion.section className="mt-7" aria-label="今日仪式" {...enter(0.28)}>{cards}</motion.section>} />,
+    // ── 人格星象：黑面板 + 灰星点轨雷达 ──
+    growth: (
+      <>
         <motion.section className="relative mt-7" aria-label="人格星象" {...enter(0.34)}>
           <P5Panel seed={71} jag={7} frame={2.5} keyline={0} face={P5R.panel} frameColor={P5R.paper} shadow={{ x: 5, y: 7, color: 'rgba(var(--p5-red-rgb,192,0,8),0.5)' }} bodyClassName="pb-2">
             {/* 面板角饰（裁在面板形内）：暗红角斜块 + 半调 + 右缘红爆炸星 */}
@@ -692,6 +640,68 @@ export const DashboardP5 = () => {
             </div>
           </P5Panel>
         </motion.div>
+      </>
+    ),
+  };
+
+  return (
+    // 页面壳不裁任何方向：早年的 overflow-hidden 把上探/侧探的装饰（-top-4 红斜块、
+    // 负偏移的星）在**内容盒边缘**切平——顶部一刀、左右距屏缘 16px 各一刀，就是
+    // "装饰被最外层边框裁切"。出血的兜底在 App 的 <main>（overflow-x:clip，裁在
+    // **屏幕边缘**且不建滚动容器），页面壳再裁一遍纯属有害。
+    <P5RPage>
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="relative pb-6">
+        {/* ── 页头：拼贴标题 + 红星爆炸背景 + 日期纸卡 ── */}
+        <header className="relative pt-3">
+          {/* 头部局部装饰（沉底）：红斜块 + 爆炸星 + 半调 */}
+          <div aria-hidden className="pointer-events-none absolute -inset-x-4 -top-4 h-[300px]" style={{ zIndex: -1 }}>
+            <P5Slab color={P5R.red} seed={51} rot={-7} style={{ left: -36, top: -20, width: 250, height: 180 }} />
+            <P5Slab color={P5R.redDeep} seed={52} rot={12} style={{ left: 90, top: 60, width: 200, height: 160 }} />
+            <svg viewBox="0 0 100 100" className="absolute" style={{ left: -30, top: 20, width: 240, height: 240 }} aria-hidden>
+              <polygon points={starPts(50, 50, 50, -90 + 14)} fill={P5R.red} opacity={0.92} />
+            </svg>
+            <P5Dots className="absolute" style={{ left: 8, top: 0, width: 90, height: 90 }} color="#000000" />
+            {/* 灰斜块（v2.7.0.5 归位）：right:100 把它推到了页头**中间**（容器右缘再往里
+                100px，375 屏上落在 x≈171~291），观感像块游离的补丁。改 right:-28 让它
+                贴住右缘并探出屏外，由 main 的 overflow-x:clip 自然切掉一角——与页头其他
+                出血装饰（左侧红斜块 left:-36）同一口径。 */}
+            <P5Slab color={P5R.grey} seed={53} rot={20} style={{ right: -28, top: -30, width: 120, height: 90 }} />
+            {/* 暗红同心五角星（用户拍板落位）：标题字正下方第一层——装饰层内画在最后
+                压过红方块群，仅被拼贴标题字（内容层）盖住；暗红叠在红斜块上同心环才读得出 */}
+            <P5Star size={128} fill={P5R.redDeep} ring={P5R.ink} ring2="var(--p5-paper, #f0e9df)" rot={-10} className="absolute" style={{ left: 14, top: 20 }} />
+          </div>
+
+          <FitRow designWidth={HEAD_DESIGN_W} className="flex items-start justify-between">
+            {/* 拼贴大字「靛蓝色房间」（五块瓷砖异色穿插，配色循环沿用稿上口径） */}
+            <div className="min-w-0 pt-1">
+              {/* 最后一块「间」和日期的「12」之间留一条缝：贴在一起时两边都读不清 */}
+              <P5Collage
+                size={38}
+                gap={3}
+                rows={3}
+                tiles={[
+                  { ch: '靛', bg: P5R.red, fg: P5R.ink, rot: -4, dy: 0 },
+                  { ch: '蓝', bg: P5R.paper, fg: P5R.ink, rot: 2.5, dy: 9 },
+                  { ch: '色', bg: P5R.paper, fg: P5R.grey, rot: -2, dy: 3 },
+                  { ch: '房', bg: P5R.ink, fg: P5R.greyLight, rot: 3, dy: 11 },
+                  { ch: '间', bg: P5R.red, fg: P5R.white, rot: -2.6, dy: 5 },
+                ]}
+              />
+              <div className="mt-3 pl-6">
+                <P5SubBar max={200} segs={latinName().split(' ').map((w, i) => ({ t: w, c: i ? P5R.white : P5R.red }))} />
+              </div>
+              {/* 问候：白纸条黑字，贴在标题下面 */}
+              {greeted && <p className="ml-3 mt-2.5 inline-block max-w-[262px] -rotate-1 px-3 py-1.5 text-[14px] font-black leading-tight" style={{ background: P5R.paper, color: P5R.ink, clipPath: roughQuad(77, 3) }}>{note}</p>}
+            </div>
+
+            <DateCard className="-mt-1 shrink-0" />
+          </FitRow>
+
+          {/* 排过首页的：置顶目标归 greet 那一块，由 HomeStack 摆 */}
+          {!arranged && parts.greet}
+        </header>
+
+        <HomeStack parts={parts} plain={<>{parts.year}{parts.start}{parts.today}{parts.hints}{parts.rites}{parts.growth}</>} />
 
         {/* ── 弹窗 / Toast 族 ── */}
         <DecayNotice attrs={decayedAttrs} onClose={() => setDecayedAttrs([])} />

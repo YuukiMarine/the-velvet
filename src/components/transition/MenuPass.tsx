@@ -6,24 +6,26 @@
  *   蓝 —— P3R 遇敌转场里斜着劈开画面的那块纯蓝（36.4 秒）：整块蓝沿着「/」往右切走
  * 红频道的页一上来就是满屏底色，换页本来就是硬切，再加一道反而碎，不用。
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { TellyHero } from '@/components/hero/Hero';
 import { P4Flower } from '@/ui/p4Kit';
 import { _registerMenuPass, type MenuPassRequest } from '@/ui/transitionDirector';
+import { hurry, paceNow } from '@/utils/motion';
 import { zClass } from '@/utils/zIndex';
 import './menu-pass.css';
 
 export const MenuPass = () => {
-  const [req, setReq] = useState<MenuPassRequest | null>(null);
+  const [req, setReq] = useState<MenuPassRequest | null>(null), box = useRef<HTMLDivElement>(null);
   useEffect(() => _registerMenuPass(setReq), []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!req) return;
-    const id = window.setTimeout(() => setReq(null), 420);
+    hurry(box.current);
+    const id = window.setTimeout(() => setReq(null), 420 * paceNow());
     return () => clearTimeout(id);
   }, [req]);
   if (!req) return null;
   return (
-    <div key={req.id} aria-hidden className={`mpass ${zClass.transition}`}>
+    <div ref={box} key={req.id} aria-hidden className={`mpass ${zClass.transition}`}>
       {req.form === 'p3' ? <i className="mpass-cut" /> : (
         <>
           <span className="mpass-bloom"><P4Flower size={92} color="#fff" /></span>

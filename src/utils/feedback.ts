@@ -3,6 +3,7 @@ import { isSystemMuted } from '@/utils/nativeAudio';
 import { sampleRateMismatch } from '@/utils/audioRoute';
 import type { ThemeType } from '@/types';
 import { packSound } from '@/themepack/runtime';
+import { getFlow } from '@/flow';
 
 type FeedbackKind = 'theme_switch' | 'nav' | 'success' | 'level';
 
@@ -323,17 +324,22 @@ export const playSound = (src: string, volume = 0.5): void => {
   void playBuffered(src, clampVolume(volume * getVolume() * SOUND_BOOST));
 };
 
-export const triggerLightHaptic = (): void => {
+/** 轻轻震一下。震多重、震不震听用法里的 haptics（第 51 批 d） */
+export const triggerLightHaptic = (ms = 12): void => {
+  const how = getFlow().haptics;
+  if (how === 'off') return;
   try {
-    if (navigator?.vibrate) navigator.vibrate(12);
+    if (navigator?.vibrate) navigator.vibrate(how === 'strong' ? Math.round(ms * 2.4) : ms);
   } catch { /* ignore */ }
 };
 
 const playThemeSound = (kind: FeedbackKind, themeOverride?: ThemeType, volumeOverride?: number): void => {
   if (isMuted()) return;
   const theme = themeOverride || getActiveTheme();
-  // 主题包自带的音效优先；点名要听某个主题的（切主题时的预听）不走包
-  const src = (themeOverride ? null : packSound(kind)) ?? THEME_SOUNDS[theme][kind];
+  // 点名要听某个主题的（切主题时的预听）只听那个。平时：自己挑过的 > 主题包自带的音效 > 包挑的 > 现在这套主题的
+  const flow = themeOverride ? null : getFlow(), from = flow?.sounds[kind];
+  if (from === 'off') return;
+  const src = (themeOverride || (from && flow?.from.sounds === 'mine') ? null : packSound(kind)) ?? THEME_SOUNDS[from ?? theme][kind];
   const baseVolume = kind === 'nav' || kind === 'theme_switch' ? 0.48 : 0.54;
   const userVolume = volumeOverride ?? getVolume();
   void playBuffered(src, clampVolume(baseVolume * userVolume * THEME_SOUND_BOOST));
@@ -350,6 +356,9 @@ export const triggerThemeSwitchFeedback = (theme: ThemeType): void => {
     : theme;
   playThemeSound('theme_switch', resolved);
 };
+
+/** 设置里挑完「每件事响什么声」放一遍听听 */
+export const playSoundKind = (kind: FeedbackKind): void => playThemeSound(kind);
 
 export const triggerSuccessFeedback = (): void => {
   triggerLightHaptic();

@@ -7,6 +7,7 @@ import { PactPanelModal } from '@/components/cooperation/PactPanel';
 import { AddFab } from '@/components/AddFab';
 import { useTick, useToday } from '@/components/home/TodayList';
 import { DeadlineTag } from '@/components/todo/DeadlineTag';
+import { SwipeTodo } from '@/components/todo/SwipeTodo';
 import { TaskSheet } from '@/components/todo/TaskSheet';
 import { PaneHead } from '@/components/todo/PaneHead';
 import { QuestAct, QuestCap, QuestEmpty, QuestEntries, QuestEntry, QuestList, QuestRow, QuestStar, type QuestRowProps } from '@/components/todo/QuestRow';
@@ -319,10 +320,10 @@ export const TodosView = () => {
                       // 大事是聚合卡：进度从子步算，点开二级面板，⋯ 走同一份菜单
                       if (td.isBigDeal) return <BigDealHomeCard key={td.id} todo={td} onOpen={() => setDealPanelId(td.id)} onMenu={() => setMenuTodoId(td.id)} trials={trialTimes?.get(td.id)} />;
                       const p = progressOf(td.id);
-                      return rowOf(td, i, {
+                      return <SwipeTodo key={td.id} todo={td} done={p.isComplete} onDone={() => void tick(td)} onMore={() => setMenuTodoId(td.id)}>{rowOf(td, i, {
                         state: p.isComplete ? 'done' : td.id === nextId ? 'next' : 'open', count: p.count, target: p.target, ...stepLook(td, p, steps), drawn: td.fateDrawnDate === todayDateKey, notes: notesOf(td), onCheck: () => void tick(td),
                         tags: <><TrialLiveTag todoId={td.id} /><PactTodoTag todo={td} /><OrgOpTodoTag todo={td} /><DeadlineTag todo={td} done={p.isComplete} /></>,
-                      });
+                      })}</SwipeTodo>;
                     })}
                   </QuestList>
                 </motion.div>

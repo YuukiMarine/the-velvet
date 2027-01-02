@@ -18,6 +18,7 @@ import { motion } from 'motion/react';
 import { MorphSVGPlugin } from 'gsap/MorphSVGPlugin';
 import { gsap } from '@/utils/gsap';
 import { useBoldness } from '@/utils/boldness';
+import { paceNow } from '@/utils/motion';
 import { zClass } from '@/utils/zIndex';
 import { buildStar, STAR_SPIKES } from './starPath';
 import { IrisAct, SplashAct } from './curtains';
@@ -32,7 +33,7 @@ interface ActProps {
 const useTimeline = (steps: [number, () => void][]) => {
   const stepsRef = useRef(steps);
   useEffect(() => {
-    const ids = stepsRef.current.map(([ms, fn]) => window.setTimeout(fn, ms));
+    const ids = stepsRef.current.map(([ms, fn]) => window.setTimeout(fn, ms * paceNow()));
     return () => ids.forEach(clearTimeout);
   }, []);
 };
@@ -101,6 +102,7 @@ const StarTearAct = ({ midpoint, onDone }: ActProps) => {
     // 幕布星形反撕离场：星 expanded → collapsed，可见幕布从四缘向中心缩没
     tl.to(path, { duration: 0.38, morphSVG: { shape: collapsed, shapeIndex: 0 }, ease: 'power2.in', onUpdate: syncClip }, 0.34);
 
+    tl.timeScale(1 / paceNow());
     return () => { tl.kill(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -193,7 +195,7 @@ const FadeAct = ({ midpoint, onDone }: ActProps) => {
       aria-hidden
       initial={{ opacity: 0 }}
       animate={{ opacity: phase === 'in' ? 1 : 0 }}
-      transition={{ duration: phase === 'in' ? 0.18 : 0.28 }}
+      transition={{ duration: (phase === 'in' ? 0.18 : 0.28) * paceNow() }}
     />
   );
 };

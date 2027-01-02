@@ -3,11 +3,13 @@
  *
  * 首帧就要有颜色：index.html 里有一段内联脚本，在画第一笔之前把这里存的 css 贴上（键名和字段两处一致，改一处要改两处）。
  * trial 不为空 = 刚换上、还没点「保留」。这时 App 被关掉或崩了，下次开机自动退回 prev。
+ * half = 长相、用法各开没开；没写就是都开着。关了长相的，css 存空的，首帧就不贴。
  */
 export const SESSION_KEY = 'velvet:themePack.v1';
 export const STYLE_ID = 'vt-pack-style';
 
-export interface PackSession { v: 1; id: string; css: string; trial: { prev: string | null } | null }
+export interface PackHalves { look: boolean; use: boolean }
+export interface PackSession { v: 1; id: string; css: string; trial: { prev: string | null } | null; half?: PackHalves }
 
 export const readSession = (): PackSession | null => {
   try {

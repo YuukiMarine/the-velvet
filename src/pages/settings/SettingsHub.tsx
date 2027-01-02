@@ -8,10 +8,11 @@ import { useAppStore } from '@/store';
 import { useNavigatorStore } from '@/store/navigator';
 import { Glyph, HeadBar, HubContext, HubTile, Panel, SearchBox, useJumpToRow, type SearchHit } from './kit';
 import { SettingsFrame } from './Frame';
-import { SEARCH_INDEX, SECTIONS, useSummaries } from './meta';
+import { FLOW_META, SEARCH_INDEX, SECTIONS, useSummaries } from './meta';
 import { SettingsNavContext, useAskedSection, type SettingsNav, type SettingsSectionId } from './nav';
 import { AppearanceSection } from './sections/AppearanceSection';
 import { DisplaySection } from './sections/DisplaySection';
+import { FlowSection } from './sections/FlowSection';
 import { GrowthSection } from './sections/GrowthSection';
 import { PlaySection } from './sections/PlaySection';
 import { SummarySection } from './sections/SummarySection';
@@ -23,9 +24,11 @@ import { pageScroller } from '@/ui/pageScroll';
 import { openGuide } from '@/utils/guide';
 import { GUIDE_ROWS, GuideRowBar } from './guideRows';
 
+/** 八块宫格，加上底下那一条「排版和手势」 */
+const ALL = [...SECTIONS, FLOW_META];
 const BODY: Record<SettingsSectionId, ComponentType> = {
   appearance: AppearanceSection, display: DisplaySection, ai: AIServiceSection, summary: SummarySection,
-  assistant: AssistantSection, notifications: NotificationsSection, growth: GrowthSection, play: PlaySection,
+  assistant: AssistantSection, notifications: NotificationsSection, growth: GrowthSection, play: PlaySection, flow: FlowSection,
 };
 
 const findHits = (query: string): SearchHit[] => {
@@ -34,8 +37,8 @@ const findHits = (query: string): SearchHit[] => {
   const has = (...texts: string[]) => texts.some((x) => x.toLowerCase().includes(q));
   return [
     ...GUIDE_ROWS.filter((r) => has(r.label, r.keys)).map((r) => ({ sectionId: `guide:${r.sheet}`, label: r.label, sectionTitle: copyText('引导') })),
-    ...SECTIONS.filter((s) => has(s.title, s.desc)).map((s) => ({ sectionId: s.id, label: s.title, sectionTitle: copyText('分区') })),
-    ...SEARCH_INDEX.filter((e) => (!e.when || e.when()) && has(e.label, e.keys)).map((e) => ({ sectionId: e.sectionId, rowId: e.rowId, label: e.label, sectionTitle: SECTIONS.find((s) => s.id === e.sectionId)?.title ?? '' })),
+    ...ALL.filter((s) => has(s.title, s.desc)).map((s) => ({ sectionId: s.id, label: s.title, sectionTitle: copyText('分区') })),
+    ...SEARCH_INDEX.filter((e) => (!e.when || e.when()) && has(e.label, e.keys)).map((e) => ({ sectionId: e.sectionId, rowId: e.rowId, label: e.label, sectionTitle: ALL.find((s) => s.id === e.sectionId)?.title ?? '' })),
   ].slice(0, 12);
 };
 
@@ -49,7 +52,7 @@ export const SettingsHub = () => {
   useAskedSection(nav.open);
   const back = () => { setAiJump(false); go(null); };
   const hits = useMemo(() => findHits(query), [query]);
-  const at = SECTIONS.find((s) => s.id === active), Body = active && BODY[active];
+  const at = ALL.find((s) => s.id === active), Body = active && BODY[active];
 
   return (
     <SettingsNavContext.Provider value={nav}>
@@ -66,7 +69,7 @@ export const SettingsHub = () => {
             <div key="hub" className="cg-hub">
               <SearchBox value={query} onChange={setQuery} hits={hits} onPick={(h) => { const g = GUIDE_ROWS.find((r) => h.sectionId === `guide:${r.sheet}`); if (g) openGuide(g.sheet); else nav.open(h.sectionId as SettingsSectionId, { row: h.rowId }); }} />
               <div className="cg-tiles">{SECTIONS.map((s, i) => <HubTile key={s.id} section={s} index={i} summary={summaries[s.id].text} status={summaries[s.id].status} onOpen={() => nav.open(s.id)} />)}</div>
-              <div className="cg-list"><GuideRowBar sheet="widgets" /><HeadBar label="账号与数据" note="云同步 · 数据管理 · 备份导出" icon={<Glyph name="cloud" />} onTap={() => setCurrentPage('account')} /><GuideRowBar sheet="intro" /><GuideRowBar sheet="tips" /></div>
+              <div className="cg-list"><HeadBar tile="flow" label={FLOW_META.title} note={summaries.flow.text} icon={<Glyph name={FLOW_META.glyph} />} onTap={() => nav.open('flow')} /><GuideRowBar sheet="widgets" /><HeadBar label="账号与数据" note="云同步 · 数据管理 · 备份导出" icon={<Glyph name="cloud" />} onTap={() => setCurrentPage('account')} /><GuideRowBar sheet="intro" /><GuideRowBar sheet="tips" /></div>
             </div>
           )}
         </SettingsFrame>

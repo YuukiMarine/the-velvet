@@ -60,7 +60,7 @@
 <div class="page">
 <header>
   <h1>做一个主题包</h1>
-  <p class="lead">主题包是一个文件，能把「靛蓝色房间」换成另一副样子：颜色、版式、图标、字体、音效、用词，连名字都能换。功能不变，你记下的东西也不动。</p>
+  <p class="lead">主题包是一个文件，能把「靛蓝色房间」换成另一副样子：颜色、版式、图标、字体、音效、用词，连名字都能换。首页怎么排、点一下做什么、多快，也能一起换。你记下的东西不动。</p>
   <p>在 App 里打开「设置 → 外观与声音 → 主题包」，点「载入主题包」选中文件。换上之后先试穿 15 秒，点「保留」才算数。</p>
   <div class="two">
     <div>
@@ -71,14 +71,17 @@
         <li>圆角、阴影、描边、裁切</li>
         <li>底图、图标、塔罗牌、字体、音效</li>
         <li>App 名、专有名词，和界面上的几千句话</li>
+        <li>首页放哪几块、菜单先后、快慢、手势、早晚的流程、自己拼的小卡片</li>
+        <li>五维叫什么、等级称号、成就、助手的人格，套用前逐样问</li>
       </ul>
     </div>
     <div>
       <h3>换不了的</h3>
       <ul>
-        <li>功能、流程，页面里东西的先后</li>
+        <li>功能本身：算点、记账、战斗的规则</li>
+        <li>设置、主题、关于这几个入口，和删除前的确认</li>
         <li>手机桌面上的图标和名字</li>
-        <li>AI 的提示词、助手的人格设定，还有它写的回信</li>
+        <li>AI 的提示词，还有助手写的回信</li>
         <li>你写下的内容，和你自己起的名字</li>
         <li>发给组织、同伴设备上的字</li>
         <li>「关于」里作者的名字</li>
@@ -94,6 +97,8 @@
     <li><a href="#shape">形状、标题和零件</a></li>
     <li><a href="#assets">图、字体、音效</a></li>
     <li><a href="#copy">换用词，换 IP</a></li>
+    <li><a href="#flow">用法</a></li>
+    <li><a href="#voice">一整套说法</a></li>
     <li><a href="#folder">在电脑上做</a></li>
     <li><a href="#agent">让 Agent 来做</a></li>
     <li><a href="#limits">限制和退路</a></li>
@@ -491,6 +496,45 @@
 <tr><td><code>quest.none.go</code></td><td>去「行动」页添加 ›</td></tr>
 <tr><td><code>quest.more</code></td><td>展开全部（共 {n} 项）</td></tr>
 <tr><td><code>quest.less</code></td><td>收起</td></tr>
+<tr><td><code>flow.next</code></td><td>下一件</td></tr>
+<tr><td><code>flow.next.more</code></td><td>还有 {n} 件</td></tr>
+<tr><td><code>flow.next.last</code></td><td>就剩这件</td></tr>
+<tr><td><code>flow.next.all</code></td><td>全部任务</td></tr>
+<tr><td><code>flow.next.done</code></td><td>做完了</td></tr>
+<tr><td><code>flow.next.skip</code></td><td>换一件</td></tr>
+<tr><td><code>flow.next.did</code></td><td>今天的 {n} 件都做完了</td></tr>
+<tr><td><code>flow.next.none</code></td><td>今天没有安排</td></tr>
+<tr><td><code>flow.next.rest</code></td><td>可以歇着了</td></tr>
+<tr><td><code>flow.next.empty</code></td><td>想到什么，就加一件</td></tr>
+<tr><td><code>flow.next.step</code></td><td>打开看这一步</td></tr>
+<tr><td><code>flow.next.add</code></td><td>加一件</td></tr>
+<tr><td><code>flow.line</code></td><td>写一句</td></tr>
+<tr><td><code>flow.line.more</code></td><td>细写</td></tr>
+<tr><td><code>flow.line.hint</code></td><td>今天做了什么</td></tr>
+<tr><td><code>flow.line.save</code></td><td>记下</td></tr>
+<tr><td><code>flow.line.got</code></td><td>记下了，{got}</td></tr>
+<tr><td><code>flow.line.ok</code></td><td>记下了，这句没有加点</td></tr>
+<tr><td><code>flow.line.see</code></td><td>看看</td></tr>
+<tr><td><code>flow.card.open</code></td><td>打开</td></tr>
+<tr><td><code>flow.list.todos.none</code></td><td>今天的都做完了</td></tr>
+<tr><td><code>flow.list.records.none</code></td><td>还没有记录</td></tr>
+<tr><td><code>flow.step.tarot</code></td><td>抽今天的牌</td></tr>
+<tr><td><code>flow.step.today</code></td><td>做掉一件今天的任务</td></tr>
+<tr><td><code>flow.step.record</code></td><td>写一条记录</td></tr>
+<tr><td><code>flow.step.ledger</code></td><td>记今天的账</td></tr>
+<tr><td><code>flow.step.trial</code></td><td>走一场试炼</td></tr>
+<tr><td><code>flow.step.assistant</code></td><td>和助手说一句</td></tr>
+<tr><td><code>flow.step.plan</code></td><td>给明天加一件任务</td></tr>
+<tr><td><code>swipe.done</code></td><td>做完</td></tr>
+<tr><td><code>swipe.later</code></td><td>明天</td></tr>
+<tr><td><code>swipe.star</code></td><td>重要</td></tr>
+<tr><td><code>swipe.unstar</code></td><td>去掉</td></tr>
+<tr><td><code>swipe.more</code></td><td>更多</td></tr>
+<tr><td><code>swipe.later.ok</code></td><td>挪到明天了</td></tr>
+<tr><td><code>swipe.later.no</code></td><td>每天做的、按星期排的、和别人一起做的，挪不了</td></tr>
+<tr><td><code>swipe.later.due</code></td><td>截止就是今天，没有挪</td></tr>
+<tr><td><code>swipe.star.on</code></td><td>标成重要了</td></tr>
+<tr><td><code>swipe.star.off</code></td><td>不算重要了</td></tr>
 <tr><td><code>step.name</code></td><td>子步</td></tr>
 <tr><td><code>step.none</code></td><td>还没有子步</td></tr>
 <tr><td><code>step.none.add</code></td><td>先拆第一步</td></tr>
@@ -976,7 +1020,7 @@
 <tr><td><code>save.state.bad</code></td><td>没同步上</td></tr>
 <tr><td><code>save.state.wait</code></td><td>等你定</td></tr>
 <tr><td><code>pack.title</code></td><td>主题包</td></tr>
-<tr><td><code>pack.desc</code></td><td>换掉整个 App 的颜色、字体、版式、音效和用词。只改长相，你的数据不动。</td></tr>
+<tr><td><code>pack.desc</code></td><td>换掉整个 App 的颜色、字体、版式、音效和用词；首页怎么排、点一下做什么，包里写了也跟着换。你的数据不动。</td></tr>
 <tr><td><code>pack.import</code></td><td>载入主题包</td></tr>
 <tr><td><code>pack.ask</code></td><td>让助手做一份</td></tr>
 <tr><td><code>pack.ask.more</code></td><td>让助手接着改</td></tr>
@@ -984,6 +1028,33 @@
 <tr><td><code>pack.making.from</code></td><td>从{name}改来</td></tr>
 <tr><td><code>pack.importing</code></td><td>正在检查…</td></tr>
 <tr><td><code>pack.try</code></td><td>试穿 {n} 秒</td></tr>
+<tr><td><code>pack.half.look</code></td><td>长相</td></tr>
+<tr><td><code>pack.half.look.note</code></td><td>颜色、版式、图、字体、音效、用词</td></tr>
+<tr><td><code>pack.half.use</code></td><td>用法</td></tr>
+<tr><td><code>pack.half.use.note</code></td><td>怎么排、快慢、手势、流程、小卡片</td></tr>
+<tr><td><code>pack.half.none</code></td><td>两样都关了，和没换一样</td></tr>
+<tr><td><code>pack.half.mine</code></td><td>你自己排过的那几样，一直听你的</td></tr>
+<tr><td><code>pack.use.home</code></td><td>首页</td></tr>
+<tr><td><code>pack.use.hide</code></td><td>收起来</td></tr>
+<tr><td><code>pack.use.way</code></td><td>先后</td></tr>
+<tr><td><code>pack.use.menu</code></td><td>菜单</td></tr>
+<tr><td><code>pack.use.wheel</code></td><td>转盘</td></tr>
+<tr><td><code>pack.use.nav</code></td><td>底部栏</td></tr>
+<tr><td><code>pack.use.start</code></td><td>打开先到哪页</td></tr>
+<tr><td><code>pack.use.center</code></td><td>中间的键</td></tr>
+<tr><td><code>pack.use.feel</code></td><td>手感</td></tr>
+<tr><td><code>pack.use.still</code></td><td>点了就到</td></tr>
+<tr><td><code>pack.use.fast</code></td><td>换页快一点</td></tr>
+<tr><td><code>pack.use.slow</code></td><td>换页慢一点</td></tr>
+<tr><td><code>pack.use.small</code></td><td>庆祝只出一小条</td></tr>
+<tr><td><code>pack.use.numb</code></td><td>不震</td></tr>
+<tr><td><code>pack.use.thump</code></td><td>震得重一点</td></tr>
+<tr><td><code>pack.use.sounds</code></td><td>换了响声</td></tr>
+<tr><td><code>pack.use.swipe</code></td><td>左右划</td></tr>
+<tr><td><code>pack.use.left</code></td><td>左划{what}</td></tr>
+<tr><td><code>pack.use.right</code></td><td>右划{what}</td></tr>
+<tr><td><code>pack.use.routines</code></td><td>流程</td></tr>
+<tr><td><code>pack.use.card</code></td><td>小卡片</td></tr>
 <tr><td><code>pack.using</code></td><td>使用中</td></tr>
 <tr><td><code>pack.trying</code></td><td>试穿中</td></tr>
 <tr><td><code>pack.leave</code></td><td>停用</td></tr>
@@ -1051,6 +1122,123 @@
 </ul>
 <p class="soft">原句以后可能会改，改了那一条就不再生效，别的不受影响。专有名词和 id 不会改。</p>
 
+<h2 id="flow">用法</h2>
+<p>前面说的都是长相。<code>flow</code> 管的是怎么用：首页放什么、点一下做什么、多快。换上以后，长相和用法各有一个开关，只要其中一半也行。</p>
+<p>用的人自己在「设置 → 排版和手势」里排过的那几样，永远听他的，包里写的不算。</p>
+<pre><code>"flow": {
+  "home": ["next", "card.today", "line"],
+  "hide": ["battle", "astrology"],
+  "center": "record",
+  "pace": 0.6,
+  "celebrate": "small",
+  "swipe": { "right": "done", "left": "later" },
+  "cards": [
+    { "id": "today", "title": "今天", "rows": [
+      { "num": "today.left", "label": "还剩", "unit": "件" },
+      { "num": "streak", "label": "连着记", "unit": "天" },
+      { "bar": "today.done", "of": "today.total", "label": "今天的任务" }
+    ] }
+  ]
+}</code></pre>
+<p>都是从列好的名字里挑，写不了逻辑。不写的就照原来的。</p>
+<h3>首页</h3>
+<p><code>flow.home</code> 写了哪几块就放哪几块，按写的先后。页头的名字和日期一直在。</p>
+<!-- auto:blocks --><div class="scroll"><table><thead><tr><th scope="col">写法</th><th scope="col">是什么</th></tr></thead><tbody>
+<tr><td><code>year</code></td><td>年终总结（十二月底到一月底才有）</td></tr>
+<tr><td><code>greet</code></td><td>问候、今日进度和置顶的目标</td></tr>
+<tr><td><code>routine</code></td><td>流程：这会儿该走的那几步</td></tr>
+<tr><td><code>next</code></td><td>下一件：只放轮到的那一件任务</td></tr>
+<tr><td><code>line</code></td><td>写一句：当场记一条</td></tr>
+<tr><td><code>today</code></td><td>今日任务</td></tr>
+<tr><td><code>rites</code></td><td>今日仪式：星象、战场、试炼、一年前的今天</td></tr>
+<tr><td><code>growth</code></td><td>人格星象和几格统计</td></tr>
+<tr><td><code>card.卡片的 id</code></td><td>自己拼的小卡片</td></tr>
+</tbody></table></div><!-- /auto -->
+<h3>菜单、转盘、底部栏</h3>
+<p><code>menu</code> 排先后，没写到的接在后面；<code>hide</code> 收起来的，菜单、转盘、今日仪式里都不出现，功能和数据都在。能写：<!-- auto:menuitems --><code>statistics</code> 统计、<code>battle</code> 战场、<code>theme</code> 主题、<code>achievements</code> 成就 · 技能、<code>astrology</code> 占卜、<code>ledger</code> 记账、<code>trial</code> 试炼、<code>settings</code> 设置、<code>about</code> 关于<!-- /auto -->。设置、主题、关于收不起来。</p>
+<p><code>wheel</code> 是按住中间的键出来的七格，<code>nav</code> 是底部栏的三格（首页和助手固定），<code>start</code> 是打开先到哪页。能写：<!-- auto:pages --><code>dashboard</code> 首页、<code>actions</code> 行动、<code>todos</code> 任务、<code>activities</code> 记录、<code>cooperation</code> 羁绊、<code>menu</code> 菜单、<code>ledger</code> 记账、<code>trial</code> 试炼、<code>statistics</code> 统计、<code>achievements</code> 成就、<code>astrology</code> 占卜、<code>battle</code> 战场、<code>settings</code> 设置<!-- /auto -->；转盘还能写 <code>assistant</code>。</p>
+<h3>手感和手势</h3>
+<!-- auto:feel --><div class="scroll"><table><thead><tr><th scope="col">字段</th><th scope="col">能写什么</th></tr></thead><tbody>
+<tr><td><code>pace</code></td><td>换页、弹窗的快慢。1 是原来，0.5 快一倍，0 没有动画、点了就到；最大 2</td></tr>
+<tr><td><code>celebrate</code></td><td><code>full</code> 整屏的庆祝、<code>small</code> 只出一小条</td></tr>
+<tr><td><code>haptics</code></td><td><code>normal</code> 轻轻一下、<code>strong</code> 重一点、<code>off</code> 不震</td></tr>
+<tr><td><code>sounds</code></td><td><code>theme_switch</code>、<code>nav</code>、<code>success</code>、<code>level</code>，各写 <code>off</code> 不响、<code>blue</code> 蓝色那套、<code>pink</code> 粉色那套、<code>yellow</code> 黄色那套、<code>red</code> 红色那套</td></tr>
+<tr><td><code>center</code></td><td>底部中间的键点一下做什么，见下面的动作表。不是 assistant 的话，助手会挪到转盘上</td></tr>
+<tr><td><code>swipe.left</code>、<code>swipe.right</code></td><td><code>none</code> 不做、<code>done</code> 完成、<code>later</code> 挪到明天（每天都做的不能挪）、<code>star</code> 标成重要、<code>more</code> 打开更多</td></tr>
+</tbody></table></div><!-- /auto -->
+<p>动作，<code>center</code> 和卡片上的按钮都从这里挑：</p>
+<!-- auto:acts --><div class="scroll"><table><thead><tr><th scope="col">写法</th><th scope="col">按下去</th></tr></thead><tbody>
+<tr><td><code>assistant</code></td><td>打开助手</td></tr>
+<tr><td><code>record</code></td><td>写一条记录</td></tr>
+<tr><td><code>todo</code></td><td>加一件任务</td></tr>
+<tr><td><code>ledger</code></td><td>记一笔账</td></tr>
+<tr><td><code>trial</code></td><td>去开一场试炼</td></tr>
+<tr><td><code>tarot</code></td><td>去抽今天的牌</td></tr>
+<tr><td><code>wheel</code></td><td>打开转盘</td></tr>
+<tr><td><code>go.页名</code></td><td>去那一页，例如 <code>go.ledger</code></td></tr>
+</tbody></table></div><!-- /auto -->
+<h3>流程</h3>
+<p>到了时间，首页才出来那几步。做没做 App 自己看，不用点完成。首页要有 <code>routine</code> 这一块才看得到。</p>
+<pre><code>"flow": {
+  "home": ["greet", "routine", "today"],
+  "routines": [
+    { "id": "morning", "name": "早上", "from": "06:00", "to": "11:00",
+      "steps": ["tarot", { "do": "today", "say": "挑一件先做掉" }], "done": "今天开始了" },
+    { "id": "night", "name": "睡前", "from": "21:00", "to": "01:00", "steps": ["record", "plan"] }
+  ]
+}</code></pre>
+<!-- auto:steps --><div class="scroll"><table><thead><tr><th scope="col">写法</th><th scope="col">怎么算做完</th></tr></thead><tbody>
+<tr><td><code>tarot</code></td><td>抽今天的牌</td></tr>
+<tr><td><code>today</code></td><td>做掉一件今天的任务</td></tr>
+<tr><td><code>record</code></td><td>写一条记录</td></tr>
+<tr><td><code>ledger</code></td><td>记今天的账</td></tr>
+<tr><td><code>trial</code></td><td>走一场试炼</td></tr>
+<tr><td><code>assistant</code></td><td>和助手说一句</td></tr>
+<tr><td><code>plan</code></td><td>给明天加一件任务</td></tr>
+</tbody></table></div><!-- /auto -->
+<h3>小卡片</h3>
+<p>一张卡片几行，每行从五种里挑：<code>text</code> 一句话（能夹 <code>{today.left}</code> 这样的数）、<code>num</code> 一个大数字、<code>bar</code> 一根进度条、<code>buttons</code> 几个按钮、<code>list</code> 现成的几行（<code>todos</code> 今天没做的、<code>records</code> 最近的记录）。挨着的几个数字会并成一排。</p>
+<details><summary>能写的数</summary>
+<!-- auto:facts --><div class="scroll"><table><thead><tr><th scope="col">写法</th><th scope="col">是什么</th></tr></thead><tbody>
+<tr><td><code>today.total</code></td><td>今天一共几件任务</td></tr>
+<tr><td><code>today.done</code></td><td>今天做完几件</td></tr>
+<tr><td><code>today.left</code></td><td>今天还剩几件</td></tr>
+<tr><td><code>streak</code></td><td>连续记录几天</td></tr>
+<tr><td><code>points</code></td><td>总点数</td></tr>
+<tr><td><code>level</code></td><td>总等级</td></tr>
+<tr><td><code>records.today</code></td><td>今天记了几条</td></tr>
+<tr><td><code>records.week</code></td><td>这七天记了几条</td></tr>
+<tr><td><code>records.total</code></td><td>一共记了几条</td></tr>
+<tr><td><code>trial.today</code></td><td>今天专注了几分钟</td></tr>
+<tr><td><code>ledger.today</code></td><td>今天花了多少</td></tr>
+<tr><td><code>ledger.month</code></td><td>这一期花了多少</td></tr>
+<tr><td><code>ledger.left</code></td><td>预算还剩多少</td></tr>
+<tr><td><code>goal.days</code></td><td>置顶目标还剩几天</td></tr>
+<tr><td><code>mates</code></td><td>几位同伴</td></tr>
+<tr><td><code>level.knowledge</code></td><td>第一项属性的等级</td></tr>
+<tr><td><code>level.guts</code></td><td>第二项属性的等级</td></tr>
+<tr><td><code>level.dexterity</code></td><td>第三项属性的等级</td></tr>
+<tr><td><code>level.kindness</code></td><td>第四项属性的等级</td></tr>
+<tr><td><code>level.charm</code></td><td>第五项属性的等级</td></tr>
+</tbody></table></div><!-- /auto -->
+</details>
+<p class="soft"><!-- auto:flowlimits -->小卡片最多 8 张，每张 6 行，一行最多 4 个按钮；流程最多 4 份，每份 6 步。标题 16 字，一句话 80 字，键上和数字下面 12 字，单位 4 字。<!-- /auto --></p>
+
+<h2 id="voice">一整套说法</h2>
+<p>把整个 App 换成另一个世界的口气：五维变成五门学科，等级变成读者证。这些会改到用的人自己的设置，所以装上以后逐样问他要不要，他点了才换，随时能换回来。</p>
+<pre><code>"voice": {
+  "attributes": { "knowledge": "文献", "guts": "田野" },
+  "levels": { "knowledge": ["借书证", "阅览证", "研究证"] },
+  "achievements": { "streak_7": { "title": "连读七天", "text": "连着七天都有记录" } },
+  "persona": { "name": "夜班馆员", "text": "你是一座老图书馆的夜班馆员……", "hello": ["还亮着灯呢"] }
+}</code></pre>
+<!-- auto:voicelimits --><div class="scroll"><table><thead><tr><th scope="col">写什么</th><th scope="col">限制</th></tr></thead><tbody>
+<tr><td><code>attributes</code></td><td>五维各叫什么，<code>knowledge</code>、<code>guts</code>、<code>dexterity</code>、<code>kindness</code>、<code>charm</code>，每个最多 6 字</td></tr>
+<tr><td><code>levels</code></td><td>每一级的称号，从 1 级起，最多 10 级，每个最多 12 字。没写到的级数照原来的</td></tr>
+<tr><td><code>achievements</code></td><td>内置成就的名字（最多 24 字）和说明（最多 80 字）</td></tr>
+<tr><td><code>persona</code></td><td>助手的一个新人格：名字最多 12 字，设定最多 1200 字，打招呼的话最多 5 句</td></tr>
+</tbody></table></div><!-- /auto -->
+
 <h2 id="folder">在电脑上做</h2>
 <p>素材多的时候，用文件夹写方便得多。需要装好 Node，并把<a href="https://github.com/YuukiMarine/the-velvet">项目源码</a>拿到本地：</p>
 <pre><code>npm install
@@ -1077,7 +1265,7 @@ npx playwright install chromium</code></pre>
 
 要求：
 1. 只写 pack.json 和素材，不改 App 源码。先跑 npm run theme:pack -- --new 文件夹，从示例改起。
-2. extends 用 neutral，除非我指定了频道。
+2. extends 用 neutral，除非我指定了频道。只想改用法的话，colors 留着示例的，把 flow 写好。
 3. 图标画成 24×24 的 SVG，颜色用 currentColor。
 4. 底图要淡，正文直接压在上面。
 5. 素材自己画，或用授权允许的，在 license 里写明来源。

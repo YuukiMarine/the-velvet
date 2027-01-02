@@ -2,12 +2,16 @@
  * 主题包运行时：装上、换掉、退回。
  *
  * 不依赖 store（store 反过来要问这里「现在按哪套皮肤画」），两边靠 bindPackTheme 接上。
+ *
+ * 一份包有两半，各有各的开关：长相（颜色、画法、图、字体、音效、用词）和用法（flow）。
+ * worn = 身上这一份；active = 它的长相正用着，关了长相就是 null，界面按没换包画。
  */
 import { useSyncExternalStore } from 'react';
 import type { ThemeType } from '@/types';
+import { ACHIEVEMENTS } from '@/constants';
 import { copyText, setPackCopy } from '@/i18n/core';
 import { zhCN } from '@/i18n/zh-CN';
-import type { FontSlot, LayoutSlot, SoundSlot, ThemePack } from './contract';
+import type { FontSlot, LayoutSlot, PackFlow, SoundSlot, ThemePack } from './contract';
 import { EXTENDS, PACK_FILE_SUFFIX, RESERVED_PREFIX } from './contract';
 import { ALIAS_WIDTH, FONT_ALIASES, borrowedForms, compilePackCss, darkSetOf, ownForm } from './css';
 import { formStage } from './recolor';
@@ -16,10 +20,15 @@ import { BUILTIN_PACKS } from './builtin';
 import type { PackReport } from './validate';
 import { deletePackRow, getPackRow, listPackRows, putPackRow } from './storage';
 import { STYLE_ID, readSession, writeSession } from './session';
+import type { PackHalves } from './session';
 
+export type { PackHalves } from './session';
+const BOTH: PackHalves = { look: true, use: true };
+let worn: ThemePack | null = null;
+let half: PackHalves = BOTH;
 let active: ThemePack | null = null;
 /** back：换之前用着的那份。留一份在内存里——试穿的可能是同一个包的新版本，库里的旧版已经被盖掉了 */
-let trial: { prev: string | null; until: number; back: ThemePack | null } | null = null;
+let trial: { prev: string | null; until: number; back: ThemePack | null; half: PackHalves } | null = null;
 let images = new Map<string, string>();
 let sounds = new Map<string, string>();
 /** 按遮罩画的单色图标：SVG 里写了 currentColor 的那些 */
@@ -45,6 +54,10 @@ let themeSink: (() => void) | null = null;
 export const bindPackTheme = (fn: () => void): void => { themeSink = fn; };
 
 export const getActivePack = (): ThemePack | null => active;
+/** 身上这一份，不管长相开没开 */
+export const getWornPack = (): ThemePack | null => worn;
+/** 它的用法；没写、或者关掉了就是 null */
+export const packFlow = (): PackFlow | null => (worn && half.use ? worn.flow ?? null : null);
 export const packTheme = (): ThemeType | null => (active ? EXTENDS[active.extends] : null);
 export const packImage = (slot: string): string | null => images.get(slot) ?? null;
 export const packTinted = (slot: string): boolean => tinted.has(slot);
@@ -69,6 +82,9 @@ export const packStage = (dark: boolean): { color: string; bar: string; dark: bo
 };
 
 export const usePack = (): ThemePack | null => useSyncExternalStore(subscribe, getActivePack, () => null);
+export const useWornPack = (): ThemePack | null => useSyncExternalStore(subscribe, getWornPack, () => null);
+export const usePackHalves = (): PackHalves => useSyncExternalStore(subscribe, () => half, () => BOTH);
+export const usePackFlow = (): PackFlow | null => useSyncExternalStore(subscribe, packFlow, () => null);
 /** 包里的字体顶替好了就变一次：照字宽排版的地方拿它重新量 */
 export const usePackFonts = (): number => useSyncExternalStore(subscribe, () => fontTurn, () => 0);
 export const usePackForm = (slot: LayoutSlot): ThemeType | null => {
@@ -159,11 +175,12 @@ const mount = (pack: ThemePack, css: string) => {
 let css = '';
 /** index.html 里写的原标题 */
 let pageTitle: string | null = null;
-const swap = (pack: ThemePack | null, nextCss = '') => {
+const swap = (pack: ThemePack | null, nextCss = '', next: PackHalves = BOTH) => {
   css = nextCss;
-  if (pack) mount(pack, css); else unmount();
-  active = pack;
-  setPackCopy(pack?.copy ?? null);
+  worn = pack; half = pack ? next : BOTH;
+  active = pack && next.look ? pack : null;
+  if (active) mount(active, css); else unmount();
+  setPackCopy(active?.copy ?? null);
   // 浏览器标签页上的名字
   pageTitle ??= document.title;
   document.title = copyText(pageTitle);
@@ -173,30 +190,38 @@ const swap = (pack: ThemePack | null, nextCss = '') => {
 export const findPack = async (id: string): Promise<ThemePack | null> =>
   (await BUILTIN_PACKS.find((p) => p.id === id)?.load()) ?? (await getPackRow(id))?.pack ?? null;
 
-/** 换上一份包。trialSeconds > 0：先试穿，到点没点「保留」就退回去 */
-export const applyPack = async (pack: ThemePack, trialSeconds = 0): Promise<void> => {
+const remember = () => { if (worn) writeSession({ v: 1, id: worn.id, css: half.look ? css : '', trial: trial ? { prev: trial.prev } : null, half }); };
+/** 换上一份包。trialSeconds > 0：先试穿，到点没点「保留」就退回去。刚换上的两半都开着 */
+export const applyPack = async (pack: ThemePack, trialSeconds = 0, next: PackHalves = BOTH): Promise<void> => {
   // 频道的颜色表只有借了频道形制的包才用得上，不进主包
   const palette = ownForm(pack) || borrowedForms(pack).length ? (await import('./formPalette')).FORM_PALETTE : undefined;
   const nextCss = compilePackCss(pack, palette);
   // 试穿途中又换了一份：退回去的应该是最早点过「保留」的那份，不是刚才那份没点头的
-  const back = trial ? trial.back : active;
-  swap(pack, nextCss);
+  const back = trial ? trial.back : worn, backHalf = trial ? trial.half : half;
+  swap(pack, nextCss, next);
   // 同一个包的新版本：重开之后库里只剩新版，退不回旧的，就退到不用包
   const prev = back && back.id !== pack.id ? back.id : null;
-  trial = trialSeconds > 0 ? { prev, until: Date.now() + trialSeconds * 1000, back } : null;
-  writeSession({ v: 1, id: pack.id, css, trial: trial ? { prev } : null });
+  trial = trialSeconds > 0 ? { prev, until: Date.now() + trialSeconds * 1000, back, half: backHalf } : null;
+  remember();
+  emit();
+};
+/** 只要它的颜色、不要它的用法（或者反过来） */
+export const setPackHalves = (next: PackHalves): void => {
+  if (!worn || (next.look === half.look && next.use === half.use)) return;
+  swap(worn, css, next);
+  remember();
   emit();
 };
 export const keepPack = (): void => {
-  if (!active || !trial) return;
+  if (!worn || !trial) return;
   trial = null;
-  writeSession({ v: 1, id: active.id, css, trial: null });
+  remember();
   emit();
-  tellTrial(active.id, true);
+  tellTrial(worn.id, true);
 };
 export const leavePack = (): void => {
-  if (!active && !readSession()) return;
-  const tried = trial && active?.id;
+  if (!worn && !readSession()) return;
+  const tried = trial && worn?.id;
   trial = null;
   writeSession(null);
   swap(null);
@@ -207,9 +232,9 @@ export const leavePack = (): void => {
 export const revertPack = async (): Promise<void> => {
   // 倒计时四分之一秒查一次，换回去又是异步的：第一次就把 trial 摘掉，免得连着退两回
   if (!trial) return;
-  const { back } = trial, tried = active?.id;
+  const { back, half: was } = trial, tried = worn?.id;
   trial = null;
-  if (back) await applyPack(back); else leavePack();
+  if (back) await applyPack(back, 0, was); else leavePack();
   if (tried) tellTrial(tried, false);
 };
 
@@ -227,7 +252,8 @@ export const bootPack = async (opts: { safeMode: boolean }): Promise<void> => {
     const pack = await Promise.race([findPack(wanted), new Promise<null>((r) => { window.setTimeout(() => r(null), 1500); })]);
     // 数据库被占着、1.5 秒没读出来：这次用原来的皮肤进，设置留着，下次再试
     if (!pack) { unmount(); return; }
-    await applyPack(pack);
+    // 试穿途中被关掉的：退回去的是上一份，不带刚才那份的开关
+    await applyPack(pack, 0, s.trial ? BOTH : s.half ?? BOTH);
   } catch { unmount(); }
 };
 
@@ -235,7 +261,7 @@ export const bootPack = async (opts: { safeMode: boolean }): Promise<void> => {
 export const installPack = async (fileText: string): Promise<PackReport> => {
   // 校验只有装包的时候用得到，不进主包
   const { parsePack } = await import('./validate');
-  const report = parsePack(fileText, { messages: zhCN });
+  const report = parsePack(fileText, { messages: zhCN, achievements: ACHIEVEMENTS.map((a) => a.id) });
   if (report.pack) await putPackRow({ id: report.pack.id, installedAt: Date.now(), bytes: fileText.length, pack: report.pack });
   return report;
 };
@@ -248,7 +274,7 @@ export const listPacks = async (): Promise<Array<{ pack: ThemePack; builtin: boo
   return [...own.flatMap((pack) => (pack ? [{ pack, builtin: true, bytes: 0 }] : [])), ...rows.map((r) => ({ pack: r.pack, builtin: false, bytes: r.bytes }))];
 };
 export const removePack = async (id: string): Promise<void> => {
-  if (active?.id === id) leavePack();
+  if (worn?.id === id) leavePack();
   await deletePackRow(id);
 };
 export const packFileName = (pack: ThemePack): string => `${pack.id}-${pack.version}${PACK_FILE_SUFFIX}`;

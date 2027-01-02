@@ -22,6 +22,27 @@ export const springSoft: Transition = { type: 'spring', damping: 28, stiffness: 
 /** 甩出/弹射：斜轨甩尾的完成弹射（调用方可传 velocity 继承手势末速度） */
 export const springFling: Transition = { type: 'spring', damping: 26, stiffness: 420 };
 
+// ── 快慢（第 51 批 d，用法里的 pace）：1 = 原来，0.5 = 快一倍。0 不在这里，走「没有动画」那条路（utils/boldness）──
+let pace = 1;
+const SPRINGS = [springSnappy, springSoft, springFling].map((t) => t as { damping: number; stiffness: number }).map((t) => ({ t, damping: t.damping, stiffness: t.stiffness }));
+/** 弹簧是全站共用的那几个对象，改它们的数，下一次动起来就是新的快慢；手感（阻尼比）不变 */
+export const setPace = (p: number): void => {
+  pace = Math.min(2, Math.max(0.2, p));
+  for (const s of SPRINGS) { s.t.damping = s.damping / pace; s.t.stiffness = s.stiffness / (pace * pace); }
+};
+export const paceNow = (): number => pace;
+/** 写死时长、写死弹簧的一段过渡，按现在的快慢换算 */
+export const paced = (t: Transition): Transition => {
+  if (pace === 1) return t;
+  const { duration, damping, stiffness } = t as { duration?: number; damping?: number; stiffness?: number };
+  return { ...t, ...(duration === undefined ? {} : { duration: duration * pace }), ...(damping === undefined ? {} : { damping: damping / pace }), ...(stiffness === undefined ? {} : { stiffness: stiffness / (pace * pace) }) } as Transition;
+};
+/** 一块里用 CSS 排好先后的动画，连同各自等多久，整个快慢。刚挂上来的那一刻叫 */
+export const hurry = (el: Element | null): void => {
+  if (pace === 1 || !el?.getAnimations) return;
+  for (const a of el.getAnimations({ subtree: true })) if (Number.isFinite(a.effect?.getComputedTiming().endTime as number)) a.updatePlaybackRate(1 / pace);
+};
+
 // ── 时间预算（秒）────────────────────────────────────────────────────────────
 
 /** 列表/宫格级联间隔 */

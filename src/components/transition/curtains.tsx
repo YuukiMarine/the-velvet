@@ -4,15 +4,16 @@
  *   P3：水从上面泼下来灌满 → 换页 → 往下退干净（主菜单打开的那一下）。
  * 换页只发生在「盖满」那一帧画出来之后；揭开的计时从换页完成后的第一帧重新算，新页挂得慢也不会把揭开的动画吃掉。
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { paceNow } from '@/utils/motion';
 import { zClass } from '@/utils/zIndex';
 import { drawSplash, splashInk } from '@/components/p3r/splash';
 
 interface ActProps { midpoint: () => void; onDone: () => void }
 type Paint = (ctx: CanvasRenderingContext2D, w: number, h: number, k: number) => void;
 
-const Curtain = ({ midpoint, onDone, cover, open, coverMs, openMs }: ActProps & { cover: Paint; open: Paint; coverMs: number; openMs: number }) => {
-  const ref = useRef<HTMLCanvasElement>(null);
+const Curtain = ({ midpoint, onDone, cover, open, coverMs: cover0, openMs: open0 }: ActProps & { cover: Paint; open: Paint; coverMs: number; openMs: number }) => {
+  const ref = useRef<HTMLCanvasElement>(null), [pace] = useState(paceNow), coverMs = cover0 * pace, openMs = open0 * pace;
   const box = useRef({ midpoint, onDone, cover, open });
   useEffect(() => {
     const el = ref.current, ctx = el?.getContext('2d'), { midpoint: swap, onDone: end, cover: paintCover, open: paintOpen } = box.current;

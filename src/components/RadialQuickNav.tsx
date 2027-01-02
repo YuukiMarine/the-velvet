@@ -18,6 +18,9 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Mark, type MarkName } from '@/ui/Mark';
 import { useBoldness } from '@/utils/boldness';
+import { useFlow } from '@/flow';
+import { pageOpen } from '@/flow/acts';
+import { wheelIds } from '@/flow/arrange';
 import { useAppStore } from '@/store';
 import { resolveBottomNav } from '@/utils/bottomNav';
 import { triggerLightHaptic } from '@/utils/feedback';
@@ -36,7 +39,8 @@ export interface WheelItem {
   en: string;
 }
 
-export const WHEEL_ITEMS: WheelItem[] = copyTable([
+/** 能放上转盘的全部；平时是前七个，用户自己排过、主题包排过就照那份（flow/arrange 的 wheelIds） */
+const WHEEL_ALL: WheelItem[] = copyTable([
   { id: 'astrology', label: '塔罗', icon: 'orb', en: 'TAROT' },
   { id: 'activities', label: '记录', icon: 'pen', en: 'RECORD' },
   { id: 'todos', label: '任务', icon: 'bolt', en: 'TASKS' },
@@ -44,17 +48,21 @@ export const WHEEL_ITEMS: WheelItem[] = copyTable([
   { id: 'ledger', label: '记账', icon: 'coin', en: 'ACCOUNT' },
   { id: 'achievements', label: '成就', icon: 'trophy', en: 'ACHIEVE' },
   { id: 'settings', label: '设置', icon: 'gear', en: 'SETTING' },
+  // 「菜单」被从底部栏换下去时（第 38 批 j，见 utils/bottomNav），「设置」那一瓣换成它：菜单是全部功能的总入口，不能没有明面上的路
+  { id: 'menu', label: '菜单', icon: 'compass', en: 'MENU' },
+  { id: 'statistics', label: '统计', icon: 'chart', en: 'STATUS' },
+  { id: 'trial', label: '试炼', icon: 'hourglass', en: 'TRIAL' },
+  { id: 'battle', label: '战场', icon: 'swords', en: 'BATTLE' },
+  { id: 'actions', label: '行动', icon: 'list', en: 'ACTION' },
+  { id: 'dashboard', label: '首页', icon: 'house', en: 'HOME' },
+  { id: 'assistant', label: '助手', icon: 'mask', en: 'ASSIST' },
 ]);
-
-/**
- * 「菜单」被用户从底部栏换下去时（第 38 批 j，见 utils/bottomNav），轮盘上「设置」那一瓣换成它：
- * 菜单是全部功能的总入口（设置也在里面），不能没有明面上的路；瓣数不变，四套轮盘的排布都不用动。
- */
-const MENU_WHEEL_ITEM: WheelItem = copyTable({ id: 'menu', label: '菜单', icon: 'compass', en: 'MENU' });
+/** 一直是七格：四套转盘的排布都按七格画 */
+const WHEEL_SIZE = 7;
 
 const DEAD_ZONE = 48;      // ◈ 周围取消死区（px）
 const SPAN = 180;          // 七瓣铺满的上半环角度
-const SEG = SPAN / WHEEL_ITEMS.length;
+const SEG = SPAN / WHEEL_SIZE;
 
 export interface RadialQuickNavProps {
   open: boolean;
@@ -71,11 +79,12 @@ export const RadialQuickNav = ({ open, origin, onClose, onNavigate }: RadialQuic
   const [active, setActive] = useState<number | null>(null);
   const activeRef = useRef<number | null>(null);
   const menuOnBar = useAppStore(s => resolveBottomNav(s.settings).includes('menu'));
-  const copyVersion = useCopyVersion();
+  const copyVersion = useCopyVersion(), flow = useFlow(), settings = useAppStore(s => s.settings);
+  const ids = wheelIds({ wheel: flow.wheel, hide: flow.hide, open: (p) => pageOpen(p, settings), menuOnBar, assistantAway: flow.center !== 'assistant' }).join();
   const items = useMemo(
-    () => (menuOnBar ? WHEEL_ITEMS : WHEEL_ITEMS.map(it => (it.id === 'settings' ? MENU_WHEEL_ITEM : it))).map(it => ({ ...it, label: copyText(it.label) })),
+    () => ids.split(',').map(id => { const it = WHEEL_ALL.find(x => x.id === id)!; return { ...it, label: copyText(it.label) }; }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [menuOnBar, copyVersion],
+    [ids, copyVersion],
   );
   const gestureRef = useRef({ onClose, onNavigate, items });
   gestureRef.current = { onClose, onNavigate, items };
@@ -105,14 +114,14 @@ export const RadialQuickNav = ({ open, origin, onClose, onNavigate }: RadialQuic
     // P3 的条目是等距直排，不是扇形：命中要按横向分带算，否则"手指在哪"和
     // "哪条亮"对不上（角度分区的 cos 分布会把两端挤成一堆）。
     const pick = (cx: number, cy: number): number | null => {
-      if (channel === 'p3') return p3Pick(origin, WHEEL_ITEMS.length, cx, cy);
+      if (channel === 'p3') return p3Pick(origin, WHEEL_SIZE, cx, cy);
       const dx = cx - origin.x;
       const dy = cy - origin.y;
       const dist = Math.hypot(dx, dy);
       if (dist < DEAD_ZONE || dy > 0) return null; // 死区 / 下半平面 = 取消态
       const angDeg = (Math.atan2(dy, dx) * 180) / Math.PI; // 上半平面 ∈ (-180, 0)
       const idx = Math.floor((angDeg + 180) / SEG);
-      return Math.max(0, Math.min(WHEEL_ITEMS.length - 1, idx));
+      return Math.max(0, Math.min(WHEEL_SIZE - 1, idx));
     };
 
     const onMove = (e: PointerEvent) => {
@@ -132,10 +141,13 @@ export const RadialQuickNav = ({ open, origin, onClose, onNavigate }: RadialQuic
     const onCancel = () => gestureRef.current.onClose();
 
     window.addEventListener('pointermove', onMove);
+    // 点一下就打开的（中间的键设成「打开转盘」）：手指是新按下来的，按着哪瓣哪瓣先亮
+    window.addEventListener('pointerdown', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
     return () => {
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerdown', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onCancel);
     };
@@ -198,7 +210,7 @@ export const RadialQuickNav = ({ open, origin, onClose, onNavigate }: RadialQuic
                 className="pointer-events-none absolute z-[70] w-full -translate-x-1/2 text-center"
                 style={
                   channel === 'p3'
-                    ? { left: origin.x, top: p3Strip(origin, WHEEL_ITEMS.length).bottom + 16 }
+                    ? { left: origin.x, top: p3Strip(origin, WHEEL_SIZE).bottom + 16 }
                     : { left: origin.x, top: origin.y - radius - (channel === 'p5' ? 228 : channel === 'p4' ? 150 : 128) }
                 }
               >

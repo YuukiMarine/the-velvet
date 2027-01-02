@@ -2228,6 +2228,201 @@
        "description": "原文：收起",
        "maxLength": 400
       },
+      "flow.next": {
+       "type": "string",
+       "description": "原文：下一件",
+       "maxLength": 400
+      },
+      "flow.next.more": {
+       "type": "string",
+       "description": "原文：还有 {n} 件",
+       "maxLength": 400
+      },
+      "flow.next.last": {
+       "type": "string",
+       "description": "原文：就剩这件",
+       "maxLength": 400
+      },
+      "flow.next.all": {
+       "type": "string",
+       "description": "原文：全部任务",
+       "maxLength": 400
+      },
+      "flow.next.done": {
+       "type": "string",
+       "description": "原文：做完了",
+       "maxLength": 400
+      },
+      "flow.next.skip": {
+       "type": "string",
+       "description": "原文：换一件",
+       "maxLength": 400
+      },
+      "flow.next.did": {
+       "type": "string",
+       "description": "原文：今天的 {n} 件都做完了",
+       "maxLength": 400
+      },
+      "flow.next.none": {
+       "type": "string",
+       "description": "原文：今天没有安排",
+       "maxLength": 400
+      },
+      "flow.next.rest": {
+       "type": "string",
+       "description": "原文：可以歇着了",
+       "maxLength": 400
+      },
+      "flow.next.empty": {
+       "type": "string",
+       "description": "原文：想到什么，就加一件",
+       "maxLength": 400
+      },
+      "flow.next.step": {
+       "type": "string",
+       "description": "原文：打开看这一步",
+       "maxLength": 400
+      },
+      "flow.next.add": {
+       "type": "string",
+       "description": "原文：加一件",
+       "maxLength": 400
+      },
+      "flow.line": {
+       "type": "string",
+       "description": "原文：写一句",
+       "maxLength": 400
+      },
+      "flow.line.more": {
+       "type": "string",
+       "description": "原文：细写",
+       "maxLength": 400
+      },
+      "flow.line.hint": {
+       "type": "string",
+       "description": "原文：今天做了什么",
+       "maxLength": 400
+      },
+      "flow.line.save": {
+       "type": "string",
+       "description": "原文：记下",
+       "maxLength": 400
+      },
+      "flow.line.got": {
+       "type": "string",
+       "description": "原文：记下了，{got}",
+       "maxLength": 400
+      },
+      "flow.line.ok": {
+       "type": "string",
+       "description": "原文：记下了，这句没有加点",
+       "maxLength": 400
+      },
+      "flow.line.see": {
+       "type": "string",
+       "description": "原文：看看",
+       "maxLength": 400
+      },
+      "flow.card.open": {
+       "type": "string",
+       "description": "原文：打开",
+       "maxLength": 400
+      },
+      "flow.list.todos.none": {
+       "type": "string",
+       "description": "原文：今天的都做完了",
+       "maxLength": 400
+      },
+      "flow.list.records.none": {
+       "type": "string",
+       "description": "原文：还没有记录",
+       "maxLength": 400
+      },
+      "flow.step.tarot": {
+       "type": "string",
+       "description": "原文：抽今天的牌",
+       "maxLength": 400
+      },
+      "flow.step.today": {
+       "type": "string",
+       "description": "原文：做掉一件今天的任务",
+       "maxLength": 400
+      },
+      "flow.step.record": {
+       "type": "string",
+       "description": "原文：写一条记录",
+       "maxLength": 400
+      },
+      "flow.step.ledger": {
+       "type": "string",
+       "description": "原文：记今天的账",
+       "maxLength": 400
+      },
+      "flow.step.trial": {
+       "type": "string",
+       "description": "原文：走一场试炼",
+       "maxLength": 400
+      },
+      "flow.step.assistant": {
+       "type": "string",
+       "description": "原文：和助手说一句",
+       "maxLength": 400
+      },
+      "flow.step.plan": {
+       "type": "string",
+       "description": "原文：给明天加一件任务",
+       "maxLength": 400
+      },
+      "swipe.done": {
+       "type": "string",
+       "description": "原文：做完",
+       "maxLength": 400
+      },
+      "swipe.later": {
+       "type": "string",
+       "description": "原文：明天",
+       "maxLength": 400
+      },
+      "swipe.star": {
+       "type": "string",
+       "description": "原文：重要",
+       "maxLength": 400
+      },
+      "swipe.unstar": {
+       "type": "string",
+       "description": "原文：去掉",
+       "maxLength": 400
+      },
+      "swipe.more": {
+       "type": "string",
+       "description": "原文：更多",
+       "maxLength": 400
+      },
+      "swipe.later.ok": {
+       "type": "string",
+       "description": "原文：挪到明天了",
+       "maxLength": 400
+      },
+      "swipe.later.no": {
+       "type": "string",
+       "description": "原文：每天做的、按星期排的、和别人一起做的，挪不了",
+       "maxLength": 400
+      },
+      "swipe.later.due": {
+       "type": "string",
+       "description": "原文：截止就是今天，没有挪",
+       "maxLength": 400
+      },
+      "swipe.star.on": {
+       "type": "string",
+       "description": "原文：标成重要了",
+       "maxLength": 400
+      },
+      "swipe.star.off": {
+       "type": "string",
+       "description": "原文：不算重要了",
+       "maxLength": 400
+      },
       "step.name": {
        "type": "string",
        "description": "原文：子步",
@@ -4655,7 +4850,7 @@
       },
       "pack.desc": {
        "type": "string",
-       "description": "原文：换掉整个 App 的颜色、字体、版式、音效和用词。只改长相，你的数据不动。",
+       "description": "原文：换掉整个 App 的颜色、字体、版式、音效和用词；首页怎么排、点一下做什么，包里写了也跟着换。你的数据不动。",
        "maxLength": 400
       },
       "pack.import": {
@@ -4691,6 +4886,141 @@
       "pack.try": {
        "type": "string",
        "description": "原文：试穿 {n} 秒",
+       "maxLength": 400
+      },
+      "pack.half.look": {
+       "type": "string",
+       "description": "原文：长相",
+       "maxLength": 400
+      },
+      "pack.half.look.note": {
+       "type": "string",
+       "description": "原文：颜色、版式、图、字体、音效、用词",
+       "maxLength": 400
+      },
+      "pack.half.use": {
+       "type": "string",
+       "description": "原文：用法",
+       "maxLength": 400
+      },
+      "pack.half.use.note": {
+       "type": "string",
+       "description": "原文：怎么排、快慢、手势、流程、小卡片",
+       "maxLength": 400
+      },
+      "pack.half.none": {
+       "type": "string",
+       "description": "原文：两样都关了，和没换一样",
+       "maxLength": 400
+      },
+      "pack.half.mine": {
+       "type": "string",
+       "description": "原文：你自己排过的那几样，一直听你的",
+       "maxLength": 400
+      },
+      "pack.use.home": {
+       "type": "string",
+       "description": "原文：首页",
+       "maxLength": 400
+      },
+      "pack.use.hide": {
+       "type": "string",
+       "description": "原文：收起来",
+       "maxLength": 400
+      },
+      "pack.use.way": {
+       "type": "string",
+       "description": "原文：先后",
+       "maxLength": 400
+      },
+      "pack.use.menu": {
+       "type": "string",
+       "description": "原文：菜单",
+       "maxLength": 400
+      },
+      "pack.use.wheel": {
+       "type": "string",
+       "description": "原文：转盘",
+       "maxLength": 400
+      },
+      "pack.use.nav": {
+       "type": "string",
+       "description": "原文：底部栏",
+       "maxLength": 400
+      },
+      "pack.use.start": {
+       "type": "string",
+       "description": "原文：打开先到哪页",
+       "maxLength": 400
+      },
+      "pack.use.center": {
+       "type": "string",
+       "description": "原文：中间的键",
+       "maxLength": 400
+      },
+      "pack.use.feel": {
+       "type": "string",
+       "description": "原文：手感",
+       "maxLength": 400
+      },
+      "pack.use.still": {
+       "type": "string",
+       "description": "原文：点了就到",
+       "maxLength": 400
+      },
+      "pack.use.fast": {
+       "type": "string",
+       "description": "原文：换页快一点",
+       "maxLength": 400
+      },
+      "pack.use.slow": {
+       "type": "string",
+       "description": "原文：换页慢一点",
+       "maxLength": 400
+      },
+      "pack.use.small": {
+       "type": "string",
+       "description": "原文：庆祝只出一小条",
+       "maxLength": 400
+      },
+      "pack.use.numb": {
+       "type": "string",
+       "description": "原文：不震",
+       "maxLength": 400
+      },
+      "pack.use.thump": {
+       "type": "string",
+       "description": "原文：震得重一点",
+       "maxLength": 400
+      },
+      "pack.use.sounds": {
+       "type": "string",
+       "description": "原文：换了响声",
+       "maxLength": 400
+      },
+      "pack.use.swipe": {
+       "type": "string",
+       "description": "原文：左右划",
+       "maxLength": 400
+      },
+      "pack.use.left": {
+       "type": "string",
+       "description": "原文：左划{what}",
+       "maxLength": 400
+      },
+      "pack.use.right": {
+       "type": "string",
+       "description": "原文：右划{what}",
+       "maxLength": 400
+      },
+      "pack.use.routines": {
+       "type": "string",
+       "description": "原文：流程",
+       "maxLength": 400
+      },
+      "pack.use.card": {
+       "type": "string",
+       "description": "原文：小卡片",
        "maxLength": 400
       },
       "pack.using": {
@@ -5223,6 +5553,759 @@
       }
      },
      "additionalProperties": false
+    }
+   },
+   "additionalProperties": false
+  },
+  "making": {
+   "type": "object",
+   "properties": {
+    "from": {
+     "type": "string",
+     "description": "从哪份改来的",
+     "maxLength": 80
+    },
+    "said": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "description": "说过的一句话",
+      "maxLength": 300
+     },
+     "maxItems": 40
+    }
+   },
+   "additionalProperties": false
+  },
+  "flow": {
+   "type": "object",
+   "properties": {
+    "home": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "enum": [
+         "year",
+         "greet",
+         "routine",
+         "next",
+         "line",
+         "today",
+         "rites",
+         "growth"
+        ]
+       },
+       {
+        "type": "string",
+        "pattern": "^card\\.[a-z0-9]+(-[a-z0-9]+)*$"
+       }
+      ]
+     },
+     "description": "首页放哪几块、先后"
+    },
+    "menu": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "statistics",
+       "battle",
+       "theme",
+       "achievements",
+       "astrology",
+       "ledger",
+       "trial",
+       "settings",
+       "about"
+      ]
+     },
+     "description": "菜单的先后，没写到的接在后面"
+    },
+    "hide": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "statistics",
+       "battle",
+       "achievements",
+       "astrology",
+       "ledger",
+       "trial"
+      ]
+     },
+     "description": "收起来的入口"
+    },
+    "wheel": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "dashboard",
+       "actions",
+       "todos",
+       "activities",
+       "cooperation",
+       "menu",
+       "ledger",
+       "trial",
+       "statistics",
+       "achievements",
+       "astrology",
+       "battle",
+       "settings",
+       "assistant"
+      ]
+     },
+     "maxItems": 7
+    },
+    "nav": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "actions",
+       "todos",
+       "activities",
+       "cooperation",
+       "menu",
+       "ledger",
+       "trial",
+       "statistics",
+       "achievements",
+       "astrology",
+       "battle",
+       "settings"
+      ]
+     },
+     "maxItems": 3
+    },
+    "start": {
+     "enum": [
+      "dashboard",
+      "actions",
+      "todos",
+      "activities",
+      "cooperation",
+      "menu",
+      "ledger",
+      "trial",
+      "statistics",
+      "achievements",
+      "astrology",
+      "battle",
+      "settings"
+     ],
+     "description": "打开先到哪页"
+    },
+    "pace": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 2,
+     "default": 1,
+     "description": "快慢：1 原来，0.5 快一倍，0 点了就到"
+    },
+    "celebrate": {
+     "enum": [
+      "full",
+      "small"
+     ]
+    },
+    "haptics": {
+     "enum": [
+      "normal",
+      "strong",
+      "off"
+     ]
+    },
+    "sounds": {
+     "type": "object",
+     "properties": {
+      "theme_switch": {
+       "enum": [
+        "off",
+        "blue",
+        "pink",
+        "yellow",
+        "red"
+       ]
+      },
+      "nav": {
+       "enum": [
+        "off",
+        "blue",
+        "pink",
+        "yellow",
+        "red"
+       ]
+      },
+      "success": {
+       "enum": [
+        "off",
+        "blue",
+        "pink",
+        "yellow",
+        "red"
+       ]
+      },
+      "level": {
+       "enum": [
+        "off",
+        "blue",
+        "pink",
+        "yellow",
+        "red"
+       ]
+      }
+     },
+     "additionalProperties": false
+    },
+    "center": {
+     "anyOf": [
+      {
+       "enum": [
+        "assistant",
+        "record",
+        "todo",
+        "ledger",
+        "trial",
+        "tarot",
+        "wheel"
+       ]
+      },
+      {
+       "enum": [
+        "go.dashboard",
+        "go.actions",
+        "go.todos",
+        "go.activities",
+        "go.cooperation",
+        "go.menu",
+        "go.ledger",
+        "go.trial",
+        "go.statistics",
+        "go.achievements",
+        "go.astrology",
+        "go.battle",
+        "go.settings"
+       ]
+      }
+     ],
+     "description": "底部中间的键点一下做什么"
+    },
+    "swipe": {
+     "type": "object",
+     "properties": {
+      "left": {
+       "enum": [
+        "none",
+        "done",
+        "later",
+        "star",
+        "more"
+       ]
+      },
+      "right": {
+       "enum": [
+        "none",
+        "done",
+        "later",
+        "star",
+        "more"
+       ]
+      }
+     },
+     "additionalProperties": false
+    },
+    "routines": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "maxLength": 32,
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+       },
+       "name": {
+        "type": "string",
+        "description": "叫什么",
+        "maxLength": 16
+       },
+       "from": {
+        "type": "string",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+       },
+       "to": {
+        "type": "string",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+       },
+       "steps": {
+        "type": "array",
+        "maxItems": 6,
+        "items": {
+         "anyOf": [
+          {
+           "enum": [
+            "tarot",
+            "today",
+            "record",
+            "ledger",
+            "trial",
+            "assistant",
+            "plan"
+           ]
+          },
+          {
+           "type": "object",
+           "properties": {
+            "do": {
+             "enum": [
+              "tarot",
+              "today",
+              "record",
+              "ledger",
+              "trial",
+              "assistant",
+              "plan"
+             ]
+            },
+            "say": {
+             "type": "string",
+             "description": "换个说法",
+             "maxLength": 24
+            }
+           },
+           "additionalProperties": false,
+           "required": [
+            "do"
+           ]
+          }
+         ]
+        }
+       },
+       "done": {
+        "type": "string",
+        "description": "走完以后的一句",
+        "maxLength": 80
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "name",
+       "from",
+       "to",
+       "steps"
+      ]
+     }
+    },
+    "cards": {
+     "type": "array",
+     "maxItems": 8,
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "maxLength": 32,
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+       },
+       "title": {
+        "type": "string",
+        "description": "标题",
+        "maxLength": 16
+       },
+       "tap": {
+        "anyOf": [
+         {
+          "enum": [
+           "assistant",
+           "record",
+           "todo",
+           "ledger",
+           "trial",
+           "tarot",
+           "wheel"
+          ]
+         },
+         {
+          "enum": [
+           "go.dashboard",
+           "go.actions",
+           "go.todos",
+           "go.activities",
+           "go.cooperation",
+           "go.menu",
+           "go.ledger",
+           "go.trial",
+           "go.statistics",
+           "go.achievements",
+           "go.astrology",
+           "go.battle",
+           "go.settings"
+          ]
+         }
+        ]
+       },
+       "rows": {
+        "type": "array",
+        "maxItems": 6,
+        "items": {
+         "anyOf": [
+          {
+           "type": "object",
+           "properties": {
+            "text": {
+             "type": "string",
+             "description": "一句话，能夹 {today.left} 这样的数",
+             "maxLength": 80
+            }
+           },
+           "additionalProperties": false,
+           "required": [
+            "text"
+           ]
+          },
+          {
+           "type": "object",
+           "properties": {
+            "num": {
+             "enum": [
+              "today.total",
+              "today.done",
+              "today.left",
+              "streak",
+              "points",
+              "level",
+              "records.today",
+              "records.week",
+              "records.total",
+              "trial.today",
+              "ledger.today",
+              "ledger.month",
+              "ledger.left",
+              "goal.days",
+              "mates",
+              "level.knowledge",
+              "level.guts",
+              "level.dexterity",
+              "level.kindness",
+              "level.charm"
+             ]
+            },
+            "label": {
+             "type": "string",
+             "description": "数字下面写什么",
+             "maxLength": 12
+            },
+            "unit": {
+             "type": "string",
+             "description": "单位",
+             "maxLength": 4
+            }
+           },
+           "additionalProperties": false,
+           "required": [
+            "num"
+           ]
+          },
+          {
+           "type": "object",
+           "properties": {
+            "bar": {
+             "enum": [
+              "today.total",
+              "today.done",
+              "today.left",
+              "streak",
+              "points",
+              "level",
+              "records.today",
+              "records.week",
+              "records.total",
+              "trial.today",
+              "ledger.today",
+              "ledger.month",
+              "ledger.left",
+              "goal.days",
+              "mates",
+              "level.knowledge",
+              "level.guts",
+              "level.dexterity",
+              "level.kindness",
+              "level.charm"
+             ]
+            },
+            "of": {
+             "anyOf": [
+              {
+               "enum": [
+                "today.total",
+                "today.done",
+                "today.left",
+                "streak",
+                "points",
+                "level",
+                "records.today",
+                "records.week",
+                "records.total",
+                "trial.today",
+                "ledger.today",
+                "ledger.month",
+                "ledger.left",
+                "goal.days",
+                "mates",
+                "level.knowledge",
+                "level.guts",
+                "level.dexterity",
+                "level.kindness",
+                "level.charm"
+               ]
+              },
+              {
+               "type": "number",
+               "exclusiveMinimum": 0
+              }
+             ]
+            },
+            "label": {
+             "type": "string",
+             "description": "叫什么",
+             "maxLength": 12
+            }
+           },
+           "additionalProperties": false,
+           "required": [
+            "bar",
+            "of"
+           ]
+          },
+          {
+           "type": "object",
+           "properties": {
+            "buttons": {
+             "type": "array",
+             "maxItems": 4,
+             "items": {
+              "type": "object",
+              "properties": {
+               "label": {
+                "type": "string",
+                "description": "键上写什么",
+                "maxLength": 12
+               },
+               "do": {
+                "anyOf": [
+                 {
+                  "enum": [
+                   "assistant",
+                   "record",
+                   "todo",
+                   "ledger",
+                   "trial",
+                   "tarot",
+                   "wheel"
+                  ]
+                 },
+                 {
+                  "enum": [
+                   "go.dashboard",
+                   "go.actions",
+                   "go.todos",
+                   "go.activities",
+                   "go.cooperation",
+                   "go.menu",
+                   "go.ledger",
+                   "go.trial",
+                   "go.statistics",
+                   "go.achievements",
+                   "go.astrology",
+                   "go.battle",
+                   "go.settings"
+                  ]
+                 }
+                ]
+               }
+              },
+              "additionalProperties": false,
+              "required": [
+               "label",
+               "do"
+              ]
+             }
+            }
+           },
+           "additionalProperties": false,
+           "required": [
+            "buttons"
+           ]
+          },
+          {
+           "type": "object",
+           "properties": {
+            "list": {
+             "enum": [
+              "todos",
+              "records"
+             ]
+            },
+            "n": {
+             "type": "number",
+             "minimum": 1,
+             "maximum": 5
+            }
+           },
+           "additionalProperties": false,
+           "required": [
+            "list"
+           ]
+          }
+         ]
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "rows"
+      ]
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "voice": {
+   "type": "object",
+   "properties": {
+    "attributes": {
+     "type": "object",
+     "properties": {
+      "knowledge": {
+       "type": "string",
+       "description": "这一项叫什么",
+       "maxLength": 6
+      },
+      "guts": {
+       "type": "string",
+       "description": "这一项叫什么",
+       "maxLength": 6
+      },
+      "dexterity": {
+       "type": "string",
+       "description": "这一项叫什么",
+       "maxLength": 6
+      },
+      "kindness": {
+       "type": "string",
+       "description": "这一项叫什么",
+       "maxLength": 6
+      },
+      "charm": {
+       "type": "string",
+       "description": "这一项叫什么",
+       "maxLength": 6
+      }
+     },
+     "additionalProperties": false
+    },
+    "levels": {
+     "type": "object",
+     "properties": {
+      "knowledge": {
+       "type": "array",
+       "maxItems": 10,
+       "items": {
+        "type": "string",
+        "description": "这一级的称号",
+        "maxLength": 12
+       }
+      },
+      "guts": {
+       "type": "array",
+       "maxItems": 10,
+       "items": {
+        "type": "string",
+        "description": "这一级的称号",
+        "maxLength": 12
+       }
+      },
+      "dexterity": {
+       "type": "array",
+       "maxItems": 10,
+       "items": {
+        "type": "string",
+        "description": "这一级的称号",
+        "maxLength": 12
+       }
+      },
+      "kindness": {
+       "type": "array",
+       "maxItems": 10,
+       "items": {
+        "type": "string",
+        "description": "这一级的称号",
+        "maxLength": 12
+       }
+      },
+      "charm": {
+       "type": "array",
+       "maxItems": 10,
+       "items": {
+        "type": "string",
+        "description": "这一级的称号",
+        "maxLength": 12
+       }
+      }
+     },
+     "additionalProperties": false
+    },
+    "achievements": {
+     "type": "object",
+     "description": "内置成就的 id → 名字和说明",
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "title": {
+        "type": "string",
+        "description": "名字",
+        "maxLength": 24
+       },
+       "text": {
+        "type": "string",
+        "description": "说明",
+        "maxLength": 80
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "persona": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "type": "string",
+       "description": "名字",
+       "maxLength": 12
+      },
+      "text": {
+       "type": "string",
+       "description": "设定",
+       "maxLength": 1200
+      },
+      "hello": {
+       "type": "array",
+       "maxItems": 5,
+       "items": {
+        "type": "string",
+        "description": "打招呼的一句",
+        "maxLength": 60
+       }
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "name",
+      "text"
+     ]
     }
    },
    "additionalProperties": false

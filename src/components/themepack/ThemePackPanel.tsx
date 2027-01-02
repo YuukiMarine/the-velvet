@@ -11,13 +11,15 @@ import { Btn, Pick, PickGrid, Row, Say } from '@/pages/settings/kit';
 import { t, useCopyVersion } from '@/i18n/core';
 import { LIMITS } from '@/themepack/contract';
 import type { ThemePack } from '@/themepack/contract';
-import { applyPack, installPack, leavePack, listPacks, packFileName, packFileText, packForExport, removePack, TRIAL_SECONDS, usePack, usePackTrial } from '@/themepack/runtime';
+import { applyPack, installPack, leavePack, listPacks, packFileName, packFileText, packForExport, removePack, setPackHalves, TRIAL_SECONDS, usePackHalves, usePackTrial, useWornPack } from '@/themepack/runtime';
 import type { PackIssue } from '@/themepack/validate';
 import { exportTextFile, isNative, isShareCancel } from '@/utils/native';
 import { triggerWheelOpenFeedback } from '@/utils/feedback';
 import { useDressAsk, type DressAsk } from '@/tailor/state';
 import { useNavigatorStore } from '@/store/navigator';
-import { changesOf } from './changes';
+import { useAppStore } from '@/store';
+import { Toggle } from '@/components/Toggle';
+import { changesOf, usageOf } from './changes';
 import { ExportSheet } from './ExportSheet';
 import { PackThumb } from './PackThumb';
 
@@ -40,7 +42,7 @@ const Issues = ({ list, max = 6 }: { list: PackIssue[]; max?: number }) => (
 
 export const ThemePackPanel = () => {
   useCopyVersion();
-  const active = usePack();
+  const active = useWornPack(), half = usePackHalves(), sorted = useAppStore((s) => Object.keys(s.settings.flow ?? {}).length > 0);
   const trying = !!usePackTrial();
   const fileRef = useRef<HTMLInputElement>(null);
   const [packs, setPacks] = useState<Entry[]>([]);
@@ -131,13 +133,25 @@ export const ThemePackPanel = () => {
               </div>
             </div>
             <dl className="vf-group space-y-2">
-              {changesOf(p).map(([k, v]) => (
+              {[...changesOf(p), ...usageOf(p)].map(([k, v]) => (
                 <div key={k} className="flex gap-3 text-[14px]">
                   <dt className="w-16 shrink-0 text-gray-500 dark:text-gray-400">{k}</dt>
                   <dd className="min-w-0 flex-1 font-bold text-gray-900 dark:text-white">{v}</dd>
                 </div>
               ))}
             </dl>
+            {/* 换上了才能分开要：只要它的颜色、不要它的用法，或者反过来 */}
+            {using && p.flow && !trying && (
+              <div className="vf-group">
+                {(['look', 'use'] as const).map((k) => (
+                  <div key={k} className="flex items-center gap-3 py-1.5">
+                    <p className="min-w-0 flex-1"><b className="block text-[15px] text-gray-900 dark:text-white">{t(`pack.half.${k}`)}</b><small className="text-[12.5px] text-gray-500 dark:text-gray-400">{t(`pack.half.${k}.note`)}</small></p>
+                    <Toggle checked={half[k]} onChange={(v) => setPackHalves({ ...half, [k]: v })} aria-label={t(`pack.half.${k}`)} />
+                  </div>
+                ))}
+                {(!half.look && !half.use) || sorted ? <p className="mt-1 text-[12.5px] text-gray-500 dark:text-gray-400">{t(!half.look && !half.use ? 'pack.half.none' : 'pack.half.mine')}</p> : null}
+              </div>
+            )}
             <div className="text-[13px] leading-relaxed text-gray-600 dark:text-gray-300">
               <p><b className="mr-1.5 text-gray-900 dark:text-white">{t('pack.license')}</b>{p.license}</p>
               {p.homepage && <p className="mt-1 break-all"><a href={p.homepage} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">{p.homepage}</a></p>}

@@ -13,6 +13,7 @@ import { GuideRowBar } from './settings/guideRows';
 import { SettingsNavContext, useAskedSection, type SettingsNav, type SettingsSectionId } from './settings/nav';
 import { LayoutSwitchCard, MusicCard, NightCard, PackCard, SoundCard, ThemeCard } from './settings/sections/AppearanceSection';
 import { BgImageCard, BottomBarCard, InstallCard, SidebarCard, SplashCard, WeatherCard } from './settings/sections/DisplaySection';
+import { FlowSection } from './settings/sections/FlowSection';
 import { AttributeNamesCard, CountercurrentCard, LevelsCard } from './settings/sections/GrowthSection';
 import { BattleCard, KeywordCard, LedgerCard, QuestCard, TrialCard } from './settings/sections/PlaySection';
 import { SummarySection } from './settings/sections/SummarySection';
@@ -21,9 +22,9 @@ import { HealthCard } from '@/components/health/HealthCard';
 import { AssistantSection } from './settings/sections/AssistantSection';
 import { NotificationsSection } from './settings/sections/NotificationsSection';
 
-type Slot = 'theme' | 'ai' | 'summary' | 'personalize' | 'navigator' | 'notifications';
+type Slot = 'theme' | 'flow' | 'ai' | 'summary' | 'personalize' | 'navigator' | 'notifications';
 /** 设置中心的八块，在这一版里分别住在哪个分区 */
-const HOME: Record<SettingsSectionId, Slot> = { appearance: 'theme', display: 'theme', ai: 'ai', summary: 'summary', growth: 'personalize', play: 'personalize', assistant: 'navigator', notifications: 'notifications' };
+const HOME: Record<SettingsSectionId, Slot> = { appearance: 'theme', display: 'theme', flow: 'flow', ai: 'ai', summary: 'summary', growth: 'personalize', play: 'personalize', assistant: 'navigator', notifications: 'notifications' };
 
 export const Settings = () => {
   const setCurrentPage = useAppStore((s) => s.setCurrentPage), now = useSummaries(), jump = useJumpToRow();
@@ -42,6 +43,7 @@ export const Settings = () => {
   const flip = (id: Slot) => { setAiJump(false); setOpen(open === id ? null : id); };
   const list: { id: Slot; label: string; icon: GlyphName; note: string; body: ReactNode }[] = [
     { id: 'theme', label: '主题', icon: 'palette', note: now.appearance.text, body: <><ThemeCard index={0} /><PackCard index={1} /><SoundCard index={2} /><NightCard index={3} /><InstallCard index={3} /><SidebarCard index={4} /><BottomBarCard index={4} /><SplashCard index={5} /><WeatherCard index={6} /><BgImageCard index={6} /><MusicCard index={6} /><LayoutSwitchCard index={6} /></> },
+    { id: 'flow', label: '排版和手势', icon: 'sidebar', note: now.flow.text, body: <FlowSection /> },
     { id: 'ai', label: 'AI 服务', icon: 'key', note: now.ai.text, body: <AIServiceSection /> },
     { id: 'summary', label: 'AI 总结', icon: 'spark', note: now.summary.text, body: <SummarySection /> },
     { id: 'personalize', label: '体验个性化', icon: 'sliders', note: now.growth.text, body: <><CountercurrentCard index={0} /><LedgerCard index={1} /><TrialCard index={2} /><HealthCard index={2} /><AttributeNamesCard index={3} /><LevelsCard index={4} /><QuestCard index={5} /><KeywordCard index={6} /><BattleCard index={6} /></> },
