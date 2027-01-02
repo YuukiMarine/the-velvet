@@ -67,10 +67,10 @@ export const cardIn: Variants = {
   show: { opacity: 1, x: 0, y: 0, transition: springSoft },
 };
 
-/** D0 降级用 */
+/** D0 降级用。位移也写着 0：常驻的页在半路关掉动效时，方块正停在 cardIn 的起点上，不写就留在那儿回不来了 */
 export const fadeIn: Variants = {
-  hidden: { opacity: 0 },
-  show: { opacity: 1, transition: { duration: 0.2 } },
+  hidden: { opacity: 0, x: 0, y: 0 },
+  show: { opacity: 1, x: 0, y: 0, transition: { duration: 0.2 } },
 };
 
 /** 父容器：子元素按 STAGGER 级联（子元素挂 cardIn / fadeIn） */

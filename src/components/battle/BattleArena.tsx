@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { toLocalDateKey, useAppStore } from '@/store';
+import { openSettingsAt } from '@/pages/settings/nav';
 import { useShallow } from 'zustand/react/shallow';
 import { useRevealJobs } from '@/utils/revealJobs';
 import { useWatchAIJob, useAIJobFocus, consumeAIJobFocus } from '@/utils/aiJobs';
@@ -488,7 +489,7 @@ export const BattleArena = () => {
     } else if (finalBossDue) {
       // 无 AI Key：不开放（用户拍板不做本地兜底——它必须读得懂你）
       say('final', 'lock', <>终局将至</>, <>高塔之上还有一层，但它需要读得懂你。去「设置 → AI 服务」配一个 Key，它才会显形。</>);
-      main = { label: <>前往设置</>, onTap: () => setCurrentPage('settings') };
+      main = { label: <>前往设置</>, onTap: () => openSettingsAt('ai') };
     } else if (towerTopReached) {
       if (stratum.abyssRing) say('abyss', 'pit', <>回廊·第{stratum.abyssRing}环已破</>, <>回廊仍在向下盘旋——守卫的词缀会一环比一环更多。最深纪录：第 {Math.max(battleState?.abyssHighestRing ?? 0, stratum.abyssRing)} 环</>);
       else say('abyss', 'orb', <>伪神已被终结</>, <>它替你写的那句结论，已经被你划掉了。塔顶之上没有天空——只有向下盘旋的「深渊回廊」。</>);

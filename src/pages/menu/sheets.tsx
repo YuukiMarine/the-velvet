@@ -6,6 +6,7 @@ import { THEMES, useThemePick } from '@/components/themepack/themes';
 import { UserProfileCard } from '@/components/UserProfileCard';
 import { SETTING_INFO } from '@/components/settings/settingInfo';
 import { copyText } from '@/i18n/core';
+import { openSettingsAt } from '@/pages/settings/nav';
 import { useAppStore } from '@/store';
 import { Mark } from '@/ui/Mark';
 import { AltButton, CheckRow, Chips, Entry, Field, FormNote } from '@/ui/dialog/parts';
@@ -18,7 +19,7 @@ export const ProfileSheet = ({ open, onClose }: Props) => <SheetModal isOpen={op
 
 /** 主题：五张小样，点哪张整个房间当场换掉；自定义色、音效、主题包在设置里 */
 export const ThemeSheet = ({ open, onClose }: Props) => {
-  const { pack, theme, hueOf, isOn, pick } = useThemePick(), setCurrentPage = useAppStore((s) => s.setCurrentPage), plain = useAppStore((s) => !!s.settings.plainUi) && !pack, updateSettings = useAppStore((s) => s.updateSettings);
+  const { pack, theme, hueOf, isOn, pick } = useThemePick(), plain = useAppStore((s) => !!s.settings.plainUi) && !pack, updateSettings = useAppStore((s) => s.updateSettings);
   return (
     <SheetModal isOpen={open} onClose={onClose} title="主题">
       <div className="space-y-5">
@@ -29,7 +30,7 @@ export const ThemeSheet = ({ open, onClose }: Props) => {
           />
         </Field>
         {!pack && theme !== 'custom' && <CheckRow title="朴素界面" hint={SETTING_INFO.plainUi} checked={plain} onChange={(v) => void updateSettings({ plainUi: v })} />}
-        <AltButton className="w-full" onClick={() => { onClose(); setCurrentPage('settings'); }}>更多主题设置（自定义色 / 音效 / 主题包）</AltButton>
+        <AltButton className="w-full" onClick={() => { onClose(); openSettingsAt('appearance'); }}>更多主题设置（自定义色 / 音效 / 主题包）</AltButton>
       </div>
     </SheetModal>
   );

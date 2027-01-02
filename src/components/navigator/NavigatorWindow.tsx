@@ -17,6 +17,7 @@ import { snapshotFile } from '@/utils/imageCrop';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { toLocalDateKey, useAppStore } from '@/store';
+import { openSettingsAt } from '@/pages/settings/nav';
 import { db } from '@/db';
 import { useNavigatorStore, formatBubbleTime, TIME_GAP_MS, MAX_CHAT_IMAGES, type NavigatorMessage, type NavigatorTurnIssue } from '@/store/navigator';
 import { buildAlbums } from '@/utils/navigatorAlbums';
@@ -802,7 +803,7 @@ export const NavigatorWindow = () => {
                             {([
                               { label: `上传头像（${preset.name}）`, onPick: () => avatarFileRef.current?.click() },
                               { label: '记事本', onPick: () => setNotebookOpen(true) },
-                              { label: '更多设置…', onPick: () => { nav.close(); setCurrentPage('settings'); } },
+                              { label: '更多设置…', onPick: () => { nav.close(); openSettingsAt('assistant'); } },
                             ] as const).map((item, i) => (
                               <button
                                 key={item.label}
@@ -848,7 +849,7 @@ export const NavigatorWindow = () => {
                               className="block w-full px-4 py-2 text-left text-sm font-bold transition hover:bg-white/10">
                               记事本
                             </button>
-                            <button type="button" role="menuitem" onClick={() => { setPersonaMenuOpen(false); nav.close(); setCurrentPage('settings'); }}
+                            <button type="button" role="menuitem" onClick={() => { setPersonaMenuOpen(false); nav.close(); openSettingsAt('assistant'); }}
                               className="block w-full px-4 pb-3 pt-2 text-left text-sm font-bold transition hover:bg-white/10">
                               更多设置…
                             </button>
