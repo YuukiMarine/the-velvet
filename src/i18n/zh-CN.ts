@@ -12,6 +12,9 @@ export const zhCN = {
   // 菜单页：word 是大字（三套游戏的主菜单都是英文大字配本地小字），name 是入口名，note 是选中时右下角那句
   'menu.title': 'Main',
   'menu.command': 'Command',
+  'menu.wall': 'Midnight',
+  'menu.wall.back': 'Channel',
+  'menu.wall.line': 'On rainy nights · 00:00 · No signal · Stay tuned',
   'menu.wallet': '总点数',
   'menu.profile': '用户资料：{name}，等级 {lv}',
   'menu.goal': '目标 {n}%',

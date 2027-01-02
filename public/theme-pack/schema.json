@@ -1596,6 +1596,21 @@
        "description": "原文：Command",
        "maxLength": 400
       },
+      "menu.wall": {
+       "type": "string",
+       "description": "原文：Midnight",
+       "maxLength": 400
+      },
+      "menu.wall.back": {
+       "type": "string",
+       "description": "原文：Channel",
+       "maxLength": 400
+      },
+      "menu.wall.line": {
+       "type": "string",
+       "description": "原文：On rainy nights · 00:00 · No signal · Stay tuned",
+       "maxLength": 400
+      },
       "menu.wallet": {
        "type": "string",
        "description": "原文：总点数",

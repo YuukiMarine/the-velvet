@@ -9,6 +9,9 @@
 .m4-shade { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transition: top .16s cubic-bezier(.85, 0, .15, 1); transform-origin: 14% 16%; animation: m4-shade .3s .12s cubic-bezier(.16, 1, .3, 1) backwards; }
 /* 选中的在下半截时，上面几行会一起往上收一格（92 - 54）：影子的肩膀跟着收，「Skills」那行才不会半截踩在云上 */
 .m4[data-low] .m4-shade { top: calc(var(--u) * -38); }
+.m4-wall, .m4-wall-back { font-family: "Velvet Yellow Display", "Velvet Heavy Serif SC", serif; font-weight: 800; }
+.m4-wall { fill: #5f1d31; } .m4-wall-back { font-size: 236px; letter-spacing: -.03em; fill: none; stroke: #5a2130; stroke-width: 1.5px; }
+.m4-wall-line { font: 700 12px "Velvet Yellow Number", "Velvet Sans SC", sans-serif; letter-spacing: .3em; fill: #b08a16; }
 .m4-cord { position: absolute; left: calc(var(--u) * -6); top: calc(var(--u) * 186); width: calc(var(--u) * 108); transform-origin: 12% 0; animation: m4-cord .5s .2s cubic-bezier(.2, 1.5, .4, 1) backwards; }
 .m4-tv { position: absolute; left: calc(var(--u) * -20); top: calc(var(--u) * -14); width: calc(var(--u) * 190); transform: rotate(-11deg); }
 .m4-pic { position: absolute; left: calc(var(--u) * -14); top: calc(var(--u) * -8); width: calc(var(--u) * 158); height: calc(var(--u) * 400); object-fit: contain; object-position: 50% 0; animation: m4-tv .34s cubic-bezier(.2, 1.4, .4, 1) backwards; }
