@@ -1013,6 +1013,10 @@ html[data-ios-standalone="true"]:not([data-android-edge="1"]) {
 .battle-void-head :is(.text-gray-600, .text-gray-500, .text-gray-400, .dark\:text-gray-400, .dark\:text-gray-500) {
   color: rgba(228, 223, 255, 0.6) !important;
 }
+/* 主色偏深时，标题下那行手写英文压在这片深色上就看不见了：这里一律用浅的 */
+.battle-void-head [data-vt="title-sub"] {
+  color: rgba(255, 255, 255, 0.72);
+}
 .battle-void-head :is(.bg-gray-100, .bg-white) {
   background-color: rgba(255, 255, 255, 0.1) !important;
 }

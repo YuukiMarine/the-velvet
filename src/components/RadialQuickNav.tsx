@@ -233,7 +233,7 @@ export const RadialQuickNav = ({ open, origin, onClose, onNavigate }: RadialQuic
                     key={item.id}
                     role="menuitem"
                     aria-label={item.label}
-                    className="pointer-events-none absolute flex flex-col items-center justify-center rounded-full border-2"
+                    className="pointer-events-none absolute flex flex-col items-center justify-center rounded-full border-2 text-white"
                     style={{
                       left: x,
                       top: y,

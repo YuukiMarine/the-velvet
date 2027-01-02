@@ -1057,20 +1057,34 @@ npm run theme:pack -- my-pack</code></pre>
 <p><code>pack.json</code> 第一行写上 <code>"$schema": "https://the-velvet.com/theme-pack/schema.json"</code>，VS Code 这类编辑器就会提示字段名和取值。打包命令用的检查和 App 里是同一套，这里过了，App 里就装得上。</p>
 
 <h2 id="agent">让 Agent 来做</h2>
-<p>把想要的样子说清楚，连同下面这段一起发给它：</p>
+<p>Claude Code、Codex 这类在电脑上跑的 Agent，能自己写、自己拍照看、自己改。先把<a href="https://github.com/YuukiMarine/the-velvet">项目源码</a>拿到本地，再装一次拍照要用的浏览器：</p>
+<pre><code>npm install
+npm i --no-save playwright
+npx playwright install chromium</code></pre>
+<p>然后把想要的样子说清楚，连同下面这段一起发给它：</p>
 <pre class="prose"><code>给「靛蓝色房间」做一个主题包。
-规范：https://the-velvet.com/theme-pack/
-字段校验：https://the-velvet.com/theme-pack/schema.json
+规范：public/theme-pack/index.html（网页版 https://the-velvet.com/theme-pack/）
+字段校验：public/theme-pack/schema.json
 
 要求：
-1. 只写 pack.json 和素材，不改 App 源码。
+1. 只写 pack.json 和素材，不改 App 源码。先跑 npm run theme:pack -- --new 文件夹，从示例改起。
 2. extends 用 neutral，除非我指定了频道。
 3. 图标画成 24×24 的 SVG，颜色用 currentColor。
 4. 底图要淡，正文直接压在上面。
 5. 素材自己画，或用授权允许的，在 license 里写明来源。
-6. 最后跑 npm run theme:pack -- 文件夹，把提示都处理掉。
+6. 写完跑 npm run theme:pack -- 文件夹，把提示都处理掉。
+7. 再跑 npm run theme:look -- 文件夹。先看拼在一起的 all*.jpg，再看有问题那几页的大图。看不清的字、不协调的地方改掉，重拍，直到你自己满意。
+8. 最后把拼图和打好的 .velvet-theme.json 给我。
 
 我想要的样子：</code></pre>
+<h3>拍照</h3>
+<p><code>npm run theme:look</code> 把包装进真的 App，填上示例数据，十七个地方白天黑夜各拍一张，放在 <code>theme-look/包的 id/</code> 里。同时量一遍每行字、每个图标和底色分不分得清，换了长词放不放得下，写进 <code>report.json</code>。App 本来就那样的，不算在包头上。</p>
+<pre><code>npm run theme:look -- my-pack
+# 改了一处，只拍那几页
+npm run theme:look -- my-pack --only home,menu --day
+# 换小一点的屏幕
+npm run theme:look -- my-pack --size 360x640</code></pre>
+<p>头一次两分钟左右，以后一分钟；只拍几页十几秒。改一点看一眼的时候，另开一个窗口让 <code>npm run dev</code> 一直跑着，加上 <code>--url http://localhost:5173/</code>，省掉每次重新编译。</p>
 
 <h2 id="limits">限制和退路</h2>
 <p>主题包是数据，不是代码。没有脚本，没有自由的 CSS，也没有外链：App 里有日记、账本和 AI 密钥，别人做的包不该碰得到。</p>

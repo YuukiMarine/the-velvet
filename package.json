@@ -13,6 +13,7 @@
     "lint": "eslint src tests",
     "sim": "vite-node scripts/battleSim.ts",
     "theme:pack": "vite-node scripts/themePack.ts --",
+    "theme:look": "vite-node scripts/themeLook.ts --",
     "theme:docs": "vite-node scripts/themeDocs.ts",
     "theme:palette": "vite-node scripts/formPalette.ts",
     "i18n:todo": "vite-node scripts/i18nTodo.ts --",
