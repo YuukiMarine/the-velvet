@@ -171,11 +171,11 @@ export const BrandTitleReveal = ({ darkMode }: BrandTitleRevealProps) => {
            :not(.vr-split) —— 拆字成功后 <h1> 那份必须彻底摘掉，留着会漏出黑矩形（见文件头）。 */
         .vr-title-light:not(.vr-split),
         .vr-title-light .brand-char {
-          background-image: linear-gradient(90deg, #111 0%, #555 20%, #999 40%, #333 60%, #111 80%, #555 100%);
+          background-image: linear-gradient(90deg, var(--vt-ink-hex, #111) 0%, var(--vt-muted-hex, #555) 20%, var(--vt-muted-hex, #999) 40%, var(--vt-ink-hex, #333) 60%, var(--vt-ink-hex, #111) 80%, var(--vt-muted-hex, #555) 100%);
         }
         .dark .vr-title-dark:not(.vr-split),
         .dark .vr-title-dark .brand-char {
-          background-image: linear-gradient(90deg, #fff 0%, #aaa 20%, #e0e0e0 40%, #bbb 60%, #fff 80%, #aaa 100%);
+          background-image: linear-gradient(90deg, var(--vt-ink-hex, #fff) 0%, var(--vt-muted-hex, #aaa) 20%, var(--vt-ink-hex, #e0e0e0) 40%, var(--vt-muted-hex, #bbb) 60%, var(--vt-ink-hex, #fff) 80%, var(--vt-muted-hex, #aaa) 100%);
         }
         .vr-title-light:not(.vr-split),
         .dark .vr-title-dark:not(.vr-split),
@@ -218,8 +218,8 @@ export const BrandTitleReveal = ({ darkMode }: BrandTitleRevealProps) => {
         {/* The Velvet — 写在标题右下角底下，不压字 */}
         <span
           ref={velvetRef}
-          className="absolute -bottom-[15px] -right-1 text-lg leading-none text-primary opacity-75 pointer-events-none"
-          style={{ fontFamily: "'Caveat', cursive", fontWeight: 600 }}
+          data-vt="title-sub"
+          className="vt-script absolute -bottom-[15px] -right-1 text-lg leading-none text-primary opacity-75 pointer-events-none"
         >
           {latinName(false)}
         </span>

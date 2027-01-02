@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { SheetModal } from '@/components/SheetModal';
 import { AltButton, DangerButton, SheetActions } from '@/ui/dialog/parts';
-import { Btn, Pick, PickGrid, Row, Say } from '@/pages/settings/kit';
+import { Btn, Note, Pick, PickGrid, Row, Say } from '@/pages/settings/kit';
 import { t, useCopyVersion } from '@/i18n/core';
 import { LIMITS } from '@/themepack/contract';
 import type { ThemePack } from '@/themepack/contract';
@@ -19,6 +19,7 @@ import { useDressAsk, type DressAsk } from '@/tailor/state';
 import { useNavigatorStore } from '@/store/navigator';
 import { useAppStore } from '@/store';
 import { Toggle } from '@/components/Toggle';
+import { offerVoiceBack, restoreVoice, useVoiceAsk } from '@/flow/voice';
 import { changesOf, usageOf } from './changes';
 import { ExportSheet } from './ExportSheet';
 import { PackThumb } from './PackThumb';
@@ -42,7 +43,7 @@ const Issues = ({ list, max = 6 }: { list: PackIssue[]; max?: number }) => (
 
 export const ThemePackPanel = () => {
   useCopyVersion();
-  const active = useWornPack(), half = usePackHalves(), sorted = useAppStore((s) => Object.keys(s.settings.flow ?? {}).length > 0);
+  const active = useWornPack(), half = usePackHalves(), sorted = useAppStore((s) => Object.keys(s.settings.flow ?? {}).length > 0), kept = useAppStore((s) => s.settings.voiceKept);
   const trying = !!usePackTrial();
   const fileRef = useRef<HTMLInputElement>(null);
   const [packs, setPacks] = useState<Entry[]>([]);
@@ -89,6 +90,7 @@ export const ThemePackPanel = () => {
     await removePack(pack.id);
     setOpen(null);
     refresh();
+    offerVoiceBack(pack.id);
   };
 
   const p = open?.entry.pack;
@@ -108,6 +110,7 @@ export const ThemePackPanel = () => {
               })}
             </PickGrid>
           )}
+          {kept && active?.id !== kept.packId && <Note testId="voice-left" action={<Btn small tone="soft" onClick={() => void restoreVoice()}>{t('voice.back.ok')}</Btn>}>{t('voice.left', { name: kept.packName })}</Note>}
           <Btn onClick={() => ask({})}>{t('pack.ask')}</Btn>
           <Btn disabled={busy} onClick={() => fileRef.current?.click()}>{busy ? t('pack.importing') : t('pack.import')}</Btn>
           <Say><a href={DOCS_URL} target="_blank" rel="noopener noreferrer" className="cg-link">{t('pack.docs')}</a></Say>
@@ -120,7 +123,7 @@ export const ThemePackPanel = () => {
         onClose={() => setOpen(null)}
         title={p?.name}
         footer={p && (using
-          ? <SheetActions ok={t('pack.leave')} onOk={() => { leavePack(); setOpen(null); }} />
+          ? <SheetActions ok={t('pack.leave')} onOk={() => { leavePack(); setOpen(null); offerVoiceBack(p.id); }} />
           : <SheetActions ok={t('pack.try', { n: TRIAL_SECONDS })} onOk={() => void use(p)} onCancel={() => setOpen(null)} />)}
       >
         {p && (
@@ -172,6 +175,9 @@ export const ThemePackPanel = () => {
             )}
             {note && <p role="alert" className="text-[13px] text-red-500">{note}</p>}
             <div className="space-y-3">
+              {using && !trying && p.voice && (kept?.packId === p.id
+                ? <AltButton className="w-full" onClick={() => { setOpen(null); void restoreVoice(); }}>{t('pack.voice.back')}</AltButton>
+                : <AltButton className="w-full" onClick={() => { setOpen(null); useVoiceAsk.setState({ ask: { mode: 'ask', pack: p } }); }}>{t('pack.voice.ask')}</AltButton>)}
               <div className="flex flex-wrap gap-3 [&>*]:flex-1">
                 <AltButton onClick={() => ask({ packId: p.id, packName: p.name })}>{t('pack.ask.more')}</AltButton>
                 <AltButton onClick={() => (mine ? setExporting(p) : void exportPack(p))}>{t(open.entry.builtin ? 'pack.export.base' : 'pack.export')}</AltButton>

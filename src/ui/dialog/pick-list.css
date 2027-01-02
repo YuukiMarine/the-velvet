@@ -52,7 +52,7 @@
 
 /* 素的 */
 .vl-neutral { gap: 6px; }
-.vl-neutral .vl-row { min-height: 48px; padding: 10px 16px; border-radius: 12px; background: rgba(var(--vt-gray-50, 249, 250, 251), 1); color: rgba(var(--vt-gray-800, 31, 41, 55), 1); font-size: 14px; font-weight: 600; }
+.vl-neutral .vl-row { min-height: 48px; padding: 10px 16px; border-radius: var(--vt-r-xl, 12px); background: rgba(var(--vt-gray-50, 249, 250, 251), 1); color: rgba(var(--vt-gray-800, 31, 41, 55), 1); font-size: 14px; font-weight: 600; }
 .vl-neutral .vl-bg { display: none; }
 .vl-neutral .vl-row:active { background: rgba(var(--vt-gray-100, 243, 244, 246), 1); }
 .vl-neutral .vl-row[data-kind="danger"] { background: rgb(254 242 242); color: rgb(239 68 68); }

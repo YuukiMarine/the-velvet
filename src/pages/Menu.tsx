@@ -433,7 +433,7 @@ export const Menu = () => {
                 <defs>
                   <mask id="menu-banner-knockout" maskUnits="userSpaceOnUse" x="0" y="0" width="260" height="76">
                     <rect width="260" height="76" fill="#fff" />
-                    <text x="34" y="52" fontSize="40" fontWeight="900" letterSpacing="10" fill="#000">
+                    <text x="34" y="52" fontSize="40" fontWeight="900" letterSpacing="10" fill="#000" style={{ fontFamily: 'var(--vt-display-stack, inherit)' }}>
                       菜单
                     </text>
                   </mask>
@@ -456,8 +456,9 @@ export const Menu = () => {
               </svg>
               {/* 英文水印：照搬 PageTitle 的 Caveat 字体与主题色处理 */}
               <span
-                className="absolute text-lg leading-none text-primary pointer-events-none"
-                style={{ fontFamily: "'Caveat', cursive", fontWeight: 600, right: 8, bottom: -10 }}
+                data-vt="title-sub"
+                className="vt-script absolute text-lg leading-none text-primary pointer-events-none"
+                style={{ right: 8, bottom: -10 }}
               >
                 menu
               </span>

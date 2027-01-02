@@ -5,7 +5,7 @@ import { borrowedForms, compilePackCss, darkSetOf, ownForm, resolveRoles, ROOT }
 import { FORM_PALETTE } from '@/themepack/formPalette';
 import { formTurn, recolorValue } from '@/themepack/recolor';
 import { validatePack } from '@/themepack/validate';
-import type { ThemePack } from '@/themepack/contract';
+import { PARTS, type ThemePack } from '@/themepack/contract';
 
 const pack = (patch: Record<string, unknown> = {}): ThemePack => {
   const r = validatePack({
@@ -64,9 +64,24 @@ describe('编译出来的样式', () => {
   it('只有变量和开放的零件，没有外链', () => {
     const css = compilePackCss(pack({ parts: { card: { border: '1px solid #cccccc' } } }));
     expect(css).toContain('--color-primary:#8a5a2b!important');
-    expect(css).toContain(`${ROOT} .bg-white:is(.rounded-xl,.rounded-2xl,.rounded-3xl):not(button){border:1px solid #cccccc}`);
+    expect(css).toContain(`${ROOT} ${PARTS.card.selector}{border:1px solid #cccccc}`);
     expect(css).not.toMatch(/https?:|url\(|@import|<|undefined|NaN/);
     expect((css.match(/\{/g) ?? []).length).toBe((css.match(/\}/g) ?? []).length);
+  });
+  it('圆头也切方：小标签、开关一起方，转圈的还是圆的；没写就不动', () => {
+    const square = compilePackCss(pack({ shape: { radius: 0, shadow: 'none', pill: 'square' } }));
+    expect(square).toContain('--vt-pill:0px');
+    expect(square).toContain('.rounded-full:not(.animate-spin){border-radius:0}');
+    expect(compilePackCss(pack())).not.toContain('--vt-pill');
+    // 写错了当没写
+    expect(pack({ shape: { radius: 4, shadow: 'none', pill: 'triangle' } }).shape.pill).toBeUndefined();
+  });
+  it('等级徽章的颜色写在元素自己身上，包里的样子压得过去', () => {
+    expect(compilePackCss(pack({ parts: { level: { background: '#8a5a2b' } } }))).toContain(`${PARTS.level.selector}{background:#8a5a2b!important}`);
+  });
+  it('共用的圆角只在素净打底时跟着包走，借蓝黄红的形制时一动不动', () => {
+    expect(compilePackCss(pack({ shape: { radius: 4, shadow: 'none' } }))).toContain('--vt-n-xl:');
+    expect(compilePackCss(pack({ extends: 'red', shape: { radius: 4, shadow: 'none' } }))).not.toContain('--vt-n-xl:');
   });
   it('写了删除色、完成色，整族红绿跟着换；点了名的听点名的', () => {
     const css = compilePackCss(pack({ colors: { light: { stage: '#f4f1ea', surface: '#ffffff', ink: '#22201c', accent: '#8a5a2b', danger: '#7a1f3d', ok: '#1f7a5c' } }, palette: { rose: '#aa3366' } }));

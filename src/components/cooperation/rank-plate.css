@@ -23,9 +23,9 @@ button.rk-card:active { scale: .96; }
 .rk-st { display: block; width: 100%; max-width: 240px; height: auto; overflow: visible; }
 
 .rk-abs { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.rk-abs li { position: relative; display: flex; align-items: center; gap: 13px; min-height: 58px; padding: 9px 14px 9px 9px; border-radius: 14px; background: rgb(0 0 0 / .04); }
+.rk-abs li { position: relative; display: flex; align-items: center; gap: 13px; min-height: 58px; padding: 9px 14px 9px 9px; border-radius: var(--vt-n-xl, 14px); background: rgb(0 0 0 / .04); }
 .dark .rk-abs li { background: rgb(255 255 255 / .06); }
-.rk-lv { display: grid; flex: none; place-items: center; align-content: center; width: 46px; height: 42px; border-radius: 10px; background: var(--color-primary); color: var(--vt-on-accent-hex, #fff); font-weight: 900; line-height: 1; }
+.rk-lv { display: grid; flex: none; place-items: center; align-content: center; width: 46px; height: 42px; border-radius: var(--vt-n-lg, 10px); background: var(--color-primary); color: var(--vt-on-accent-hex, #fff); font-weight: 900; line-height: 1; }
 .rk-lv small { font-size: 9px; letter-spacing: .04em; }
 .rk-lv b { font-size: 21px; font-variant-numeric: tabular-nums; }
 .rk-tx { min-width: 0; }

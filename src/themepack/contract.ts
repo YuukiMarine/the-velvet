@@ -92,12 +92,12 @@ export type LayoutSpec = Partial<Record<LayoutSlot, LayoutForm>>;
  * 零件名是公开接口；右边的选择器是内部实现，页面改了类名由我们改这里，主题包不用动。
  * 只收「长相」，不收显隐 / 定位 / 点击穿透——免得一份包把删除确认藏起来或盖住。
  */
-export const PARTS: Record<string, { note: string; /** 平时垫在什么颜色上：查字看不看得清用 */ on: ColorRole; selector: string }> = {
-  card: { note: '卡片', on: 'surface', selector: '.bg-white:is(.rounded-xl,.rounded-2xl,.rounded-3xl):not(button)' },
+export const PARTS: Record<string, { note: string; /** 平时垫在什么颜色上：查字看不看得清用 */ on: ColorRole; selector: string; /** 样子写在元素自己身上的，要压过去 */ loud?: boolean }> = {
+  card: { note: '卡片', on: 'surface', selector: ':is(.bg-white:is(.rounded-xl,.rounded-2xl,.rounded-3xl):not(button),.cg0 :is(.cg-tile,.cg-head)>.cg-bg,.cg0 .cg-card,.cg0 .cg-find>label,.rt-p0,.me-root[data-card])' },
   'card.sunken': { note: '卡片里的分块', on: 'sunken', selector: ':is(.bg-gray-50,.bg-gray-100):is(.rounded-lg,.rounded-xl,.rounded-2xl):not(button)' },
   'button.primary': { note: '主按钮', on: 'accent', selector: ':is(button,a).bg-primary' },
   'button.secondary': { note: '次级按钮', on: 'sunken', selector: 'button:is(.bg-gray-100,.bg-gray-200)' },
-  input: { note: '输入框', on: 'sunken', selector: ':is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),textarea,select)' },
+  input: { note: '输入框', on: 'sunken', selector: ':is(input:not([data-plain]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),textarea,select)' },
   dialog: { note: '弹窗', on: 'surface', selector: '[role="dialog"] .bg-white:is(.rounded-2xl,.rounded-3xl)' },
   nav: { note: '底部栏', on: 'surface', selector: '[data-vt="nav"]' },
   'nav.item': { note: '底部栏的一格', on: 'surface', selector: '[data-vt="nav-item"]' },
@@ -105,6 +105,7 @@ export const PARTS: Record<string, { note: string; /** 平时垫在什么颜色�
   'nav.center': { note: '底部栏中间的助手键', on: 'accent', selector: '[data-vt="nav-center"]' },
   title: { note: '各页大标题', on: 'stage', selector: '[data-vt="title"]' },
   'title.sub': { note: '大标题下的小注', on: 'stage', selector: '[data-vt="title-sub"]' },
+  level: { note: '等级徽章（LV 那一枚，平时按等级分色）', on: 'accent', selector: '[data-vt="level"]', loud: true },
 };
 
 export const PART_PROPERTIES = [
@@ -130,6 +131,9 @@ export const IMAGE_SLOTS: string[] = [
 ];
 export const FONT_SLOTS = ['display', 'body', 'numeral'] as const;
 export type FontSlot = typeof FONT_SLOTS[number];
+/** 随 App 带的两款字，点名就能用，不用放进包里 */
+export const OWN_FONTS = { serif: '宋体', round: '圆体' } as const;
+export type OwnFont = keyof typeof OWN_FONTS;
 export const SOUND_SLOTS = ['theme_switch', 'nav', 'success', 'level'] as const;
 export type SoundSlot = typeof SOUND_SLOTS[number];
 
@@ -249,7 +253,8 @@ export interface PackVoice {
   /** 助手的一个新人格：加进人格列表并换过去，原来的都还在 */
   persona?: { name: string; text: string; /** 打招呼的几句 */ hello?: string[] };
 }
-export const VOICE_LIMITS = { attribute: 6, level: 12, levels: 10, achievementTitle: 24, achievementText: 80, personaName: 12, personaText: 1200, hello: 5, helloText: 60 } as const;
+/** 称号在 App 里一直是四个字以内 */
+export const VOICE_LIMITS = { attribute: 6, level: 4, levels: 10, achievementTitle: 24, achievementText: 80, personaName: 12, personaText: 1200, hello: 5, helloText: 60 } as const;
 
 // ── 整包 ─────────────────────────────────────────────────────────────────────
 export const EXTENDS = { neutral: 'custom', blue: 'blue', yellow: 'yellow', red: 'red', pink: 'pink' } as const satisfies Record<string, ThemeType>;
@@ -291,9 +296,10 @@ export interface ThemePack {
   colors: PackColors | null;
   palette: Partial<Record<PaletteFamily, string>>;
   domains: Partial<Record<Domain, string>>;
-  shape: { radius: number; shadow: 'none' | 'soft' | 'hard' };
-  /** displayScale：各页大标题放大、缩小到几倍 */
-  type: { displayWeight: number; displayItalic: boolean; displayTracking: number; displayScale: number };
+  /** pill：小标签、圆按钮、开关这些圆头的，round 照圆，square 一起切方（像素、票据那种） */
+  shape: { radius: number; shadow: 'none' | 'soft' | 'hard'; pill?: 'square' };
+  /** displayScale：各页大标题放大、缩小到几倍；noFakeBold：包里的字只有一种粗细，粗体不让系统描粗（像素字一描就糊） */
+  type: { displayWeight: number; displayItalic: boolean; displayTracking: number; displayScale: number; noFakeBold?: boolean };
   layout: LayoutSpec;
   parts: Record<string, Record<string, string>>;
   copy: PackCopy;

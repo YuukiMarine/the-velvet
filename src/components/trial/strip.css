@@ -41,7 +41,7 @@ html[data-trial-strip] .nav-p4 { background: var(--p4-stage, var(--ui-bg, #ffd90
 /* 黄皮首页那张大卡也是黑的：套一圈奶油边，叠上去才分得出是两样东西 */
 .tr-float.p4 { box-shadow: 0 0 0 3px #fff6d6, 0 10px 26px -6px rgba(60, 40, 0, 0.45); }
 :root.dark .tr-float.p4 { box-shadow: 0 0 0 3px #5b43a3, 0 10px 26px -6px rgba(10, 4, 30, 0.6); }
-.tr-float.neutral, .tr-float.neutral .tr-strip { border-radius: 16px; }
+.tr-float.neutral, .tr-float.neutral .tr-strip { border-radius: var(--vt-r-2xl, 16px); }
 .tr-float.p3 { box-shadow: none; filter: drop-shadow(0 8px 16px rgba(5, 12, 30, 0.35)); }
 .tr-float.p3 .tr-strip { clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); padding-left: 26px; padding-right: 12px; }
 .tr-float.p5 .tr-strip { clip-path: polygon(0 4px, 100% 0, calc(100% - 6px) 100%, 6px calc(100% - 4px)); }
@@ -51,5 +51,5 @@ html[data-trial-strip] .nav-p4 { background: var(--p4-stage, var(--ui-bg, #ffd90
 .tr-live.p3 { clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
 .tr-live.p4 { border-radius: 11px; background: #131313; color: #ffd900; }
 .tr-live.p5 { background: #c00008; color: #fff; }
-.tr-live.neutral { border-radius: 7px; background: var(--color-primary); }
+.tr-live.neutral { border-radius: var(--vt-r-md, 7px); background: var(--color-primary); }
 :root[data-theme="pink"] .tr-live.p3 { background: #3a0a24; }

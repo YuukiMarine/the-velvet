@@ -1,0 +1,196 @@
+{
+  "$schema": "https://the-velvet.com/theme-pack/schema.json",
+  "format": 1,
+  "id": "velvet.handheld",
+  "name": "掌机",
+  "version": "1.0.0",
+  "author": "靛蓝色房间",
+  "license": "图标、底图、音效是为这份示例做的，随便用、随便改。字是开源的 Fusion Pixel 12px（TakWolf，SIL OFL 1.1），裁到常用字，授权全文在 OFL.txt",
+  "description": "四阶绿、像素字，没有动画，点了就到。长相和手感一起换的示例。",
+  "extends": "neutral",
+  "colors": {
+    "light": {
+      "stage": "#c0cd90",
+      "surface": "#d6e0ac",
+      "ink": "#16281a",
+      "accent": "#3c5f35",
+      "onAccent": "#e6efc4",
+      "accent2": "#5f8248",
+      "sunken": "#c6d198",
+      "line": "#4f6f42",
+      "muted": "#3a5436",
+      "faint": "#4f6a45",
+      "ok": "#3c6b32",
+      "danger": "#7a3320"
+    },
+    "dark": {
+      "stage": "#101d13",
+      "surface": "#1a2e1e",
+      "ink": "#d3e39f",
+      "accent": "#a5c858",
+      "onAccent": "#101d13",
+      "accent2": "#7fa84a",
+      "sunken": "#223a27",
+      "line": "#4c7044",
+      "muted": "#a9c07c",
+      "faint": "#8aa465",
+      "ok": "#9fd05a",
+      "danger": "#e09a6a"
+    }
+  },
+  "palette": {
+    "blue": "#5f8248",
+    "sky": "#5f8248",
+    "cyan": "#5f8248",
+    "teal": "#5f8248",
+    "emerald": "#5f8248",
+    "green": "#5f8248",
+    "yellow": "#5f8248",
+    "amber": "#5f8248",
+    "orange": "#5f8248",
+    "pink": "#5f8248",
+    "purple": "#5f8248",
+    "violet": "#5f8248",
+    "indigo": "#5f8248",
+    "slate": "#5f8248"
+  },
+  "domains": {
+    "battle": "#3c5f35",
+    "bond": "#3c5f35",
+    "gold": "#5f8248"
+  },
+  "shape": {
+    "radius": 0,
+    "shadow": "none",
+    "pill": "square"
+  },
+  "type": {
+    "displayWeight": 400,
+    "displayItalic": false,
+    "displayTracking": 0,
+    "noFakeBold": true
+  },
+  "parts": {
+    "card": {
+      "border": "2px solid var(--vt-ink-hex)",
+      "box-shadow": "3px 3px 0 var(--vt-line-hex)"
+    },
+    "card.sunken": {
+      "border": "2px solid var(--vt-line-hex)"
+    },
+    "button.primary": {
+      "border": "2px solid var(--vt-ink-hex)",
+      "box-shadow": "2px 2px 0 var(--vt-ink-hex)"
+    },
+    "button.secondary": {
+      "border": "2px solid var(--vt-ink-hex)",
+      "background": "var(--vt-surface-hex)"
+    },
+    "input": {
+      "border": "2px solid var(--vt-ink-hex)",
+      "background": "var(--vt-sunken-hex)"
+    },
+    "dialog": {
+      "border": "3px solid var(--vt-ink-hex)"
+    },
+    "nav": {
+      "border-width": "3px 0 0",
+      "border-style": "solid",
+      "border-color": "var(--vt-ink-hex)"
+    },
+    "nav.center": {
+      "border": "3px solid var(--vt-ink-hex)"
+    },
+    "title.sub": {
+      "font-family": "vt-display",
+      "font-style": "normal",
+      "transform": "translate(6px,5px)"
+    },
+    "level": {
+      "background": "var(--vt-ink-hex)",
+      "color": "var(--vt-surface-hex)",
+      "box-shadow": "none"
+    }
+  },
+  "copy": {
+    "terms": {
+      "app.latin": "PRESS START"
+    },
+    "messages": {}
+  },
+  "assets": {
+    "images": {
+      "logo": "logo.svg",
+      "stage.light": "stage-light.svg",
+      "stage.dark": "stage-dark.svg",
+      "tarot.back": "tarot-back.svg",
+      "icon.dashboard": "icons/dashboard.svg",
+      "icon.actions": "icons/actions.svg",
+      "icon.todos": "icons/todos.svg",
+      "icon.activities": "icons/activities.svg",
+      "icon.cooperation": "icons/cooperation.svg",
+      "icon.menu": "icons/menu.svg",
+      "icon.ledger": "icons/ledger.svg",
+      "icon.trial": "icons/trial.svg",
+      "icon.statistics": "icons/statistics.svg",
+      "icon.achievements": "icons/achievements.svg",
+      "icon.astrology": "icons/astrology.svg",
+      "icon.battle": "icons/battle.svg",
+      "icon.settings": "icons/settings.svg",
+      "icon.assistant": "icons/assistant.svg",
+      "icon.dashboard.on": "icons/dashboard.on.svg",
+      "icon.actions.on": "icons/actions.on.svg",
+      "icon.cooperation.on": "icons/cooperation.on.svg",
+      "icon.menu.on": "icons/menu.on.svg"
+    },
+    "fonts": {
+      "display": "velvet-pixel.woff2",
+      "body": "display",
+      "numeral": "display"
+    },
+    "sounds": {
+      "nav": "nav.wav",
+      "success": "success.wav",
+      "level": "level.wav",
+      "theme_switch": "switch.wav"
+    }
+  },
+  "flow": {
+    "home": [
+      "card.status",
+      "next",
+      "today",
+      "line",
+      "rites"
+    ],
+    "pace": 0,
+    "celebrate": "small",
+    "cards": [
+      {
+        "id": "status",
+        "title": "状态",
+        "rows": [
+          {
+            "num": "level",
+            "label": "等级",
+            "unit": "Lv"
+          },
+          {
+            "num": "points",
+            "label": "经验"
+          },
+          {
+            "num": "streak",
+            "label": "连着记",
+            "unit": "天"
+          },
+          {
+            "bar": "today.done",
+            "of": "today.total",
+            "label": "今天"
+          }
+        ]
+      }
+    ]
+  }
+}

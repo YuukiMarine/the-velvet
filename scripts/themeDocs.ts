@@ -7,7 +7,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import {
-  ACTS, CARD_LISTS, CELEBRATE, FACTS, FLOW_LIMITS, FLOW_PAGES, HAPTICS, HOME_BLOCKS, MENU_ITEMS, MENU_KEEP, NAV_SIZE, SOUND_FROM, STEPS, SWIPES, VOICE_ATTRS, VOICE_LIMITS, WHEEL_SIZE,
+  OWN_FONTS, ACTS, CARD_LISTS, CELEBRATE, FACTS, FLOW_LIMITS, FLOW_PAGES, HAPTICS, HOME_BLOCKS, MENU_ITEMS, MENU_KEEP, NAV_SIZE, SOUND_FROM, STEPS, SWIPES, VOICE_ATTRS, VOICE_LIMITS, WHEEL_SIZE,
   COLOR_ROLES, DOMAINS, EXTENDS, FONT_SLOTS, IMAGE_SLOTS, LAYOUT_FORMS, LAYOUT_SLOTS, LIMITS, NAV_ICON_IDS, PACK_FORMAT, PALETTE_FAMILIES, PARTS, PART_PROPERTIES, REQUIRED_ROLES, SOUND_SLOTS, TAROT_MAJORS,
 } from '../src/themepack/contract';
 import { PART_RULES } from '../src/themepack/partValue';
@@ -39,6 +39,7 @@ export const sections = (): Record<string, string> => ({
   props: table(['属性', '限制'], PART_PROPERTIES.map((k) => [code(k), esc(PART_RULES[k] ?? '')])),
   icons: table(['图标位', '在哪'], NAV_ICON_IDS.map((k) => [code(`icon.${k}`), NAV_NOTES[k]])),
   tarot: TAROT_MAJORS.map((k) => code(`tarot.${k}`)).join('、'),
+  ownfonts: Object.entries(OWN_FONTS).map(([k, n]) => `${code(k)} ${n}`).join('、'),
   fonts: table(['字体位', '用在哪'], FONT_SLOTS.map((k) => [code(k), FONT_NOTES[k]])),
   sounds: table(['音效位', '什么时候响'], SOUND_SLOTS.map((k) => [code(k), SOUND_NOTES[k]])),
   limits: table(['项目', '上限'], [
@@ -96,11 +97,12 @@ export const schema = (): object => {
       colors: only({ light: colors, dark: colors }, ['light']),
       palette: each(Object.keys(PALETTE_FAMILIES), (k) => ({ ...hex, description: (PALETTE_FAMILIES as Record<string, string>)[k] })),
       domains: each(DOMAINS, (k) => ({ ...hex, description: DOMAIN_NOTES[k as typeof DOMAINS[number]] })),
-      shape: only({ radius: { type: 'number', minimum: 0, maximum: 28, default: 12 }, shadow: { enum: ['none', 'soft', 'hard'], default: 'soft' } }),
+      shape: only({ radius: { type: 'number', minimum: 0, maximum: 28, default: 12 }, shadow: { enum: ['none', 'soft', 'hard'], default: 'soft' }, pill: { enum: ['round', 'square'], default: 'round', description: '小标签、圆按钮、开关这些圆头的，要不要一起切方' } }),
       type: only({
         displayWeight: { type: 'number', minimum: 400, maximum: 900, default: 900 }, displayItalic: { type: 'boolean', default: false },
         displayTracking: { type: 'number', minimum: -0.06, maximum: 0.12, default: 0 },
         displayScale: { type: 'number', minimum: 0.8, maximum: 1.35, default: 1, description: '各页大标题放大、缩小到几倍' },
+        noFakeBold: { type: 'boolean', default: false, description: '包里的字只有一种粗细，粗体不让系统描粗（像素字一描就糊）' },
       }),
       layout: each(Object.keys(LAYOUT_SLOTS), (k) => ({ enum: [...LAYOUT_FORMS], default: 'base', description: (LAYOUT_SLOTS as Record<string, string>)[k] })),
       parts: each(Object.keys(PARTS), (k) => ({ description: PARTS[k].note, ...each(PART_PROPERTIES, (p) => ({ type: 'string', maxLength: LIMITS.partValue, ...(PART_RULES[p] ? { description: PART_RULES[p] } : {}) })) })),
@@ -110,7 +112,7 @@ export const schema = (): object => {
         source: { type: 'object', description: '键是界面上的原句，值是要显示的', additionalProperties: { type: 'string', maxLength: LIMITS.copyText } },
       }),
       assets: only({
-        images: each(IMAGE_SLOTS, () => file('图片的相对路径')), fonts: each(FONT_SLOTS, (k) => file(FONT_NOTES[k as typeof FONT_SLOTS[number]])),
+        images: each(IMAGE_SLOTS, () => file('图片的相对路径')), fonts: each(FONT_SLOTS, (k) => file(`${FONT_NOTES[k as typeof FONT_SLOTS[number]]}。和另一个位用同一款，就写那个位的名字；App 自带的写 ${Object.keys(OWN_FONTS).join('、')}`)),
         sounds: each(SOUND_SLOTS, (k) => file(SOUND_NOTES[k as typeof SOUND_SLOTS[number]])),
       }),
       making: only({ from: text('从哪份改来的', 80), said: { type: 'array', items: text('说过的一句话', LIMITS.makingText), maxItems: LIMITS.makingSaid } }),

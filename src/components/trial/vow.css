@@ -78,15 +78,15 @@
 
 /* ── 自定义：一张圆角卡，要做的事是压在卡底的一条主色 ─────────────────── */
 .vw-p0 { --wide: 262; --tp-tick: var(--lk-mute); --tp-past: var(--color-primary); --tp-now: var(--color-primary); --tp-num: var(--lk-sub); color: var(--lk-ink); }
-.vw-p0 .vw-hero { margin: 0; padding-top: calc(var(--u) * 184); border: 1px solid var(--lk-card-line); border-radius: 22px; background: var(--lk-card); overflow: hidden; }
+.vw-p0 .vw-hero { margin: 0; padding-top: calc(var(--u) * 184); border: 1px solid var(--lk-card-line); border-radius: var(--vt-r-3xl, 22px); background: var(--lk-card); overflow: hidden; }
 .vw-p0 .vw-moon { position: absolute; z-index: -1; right: calc(var(--u) * -40); top: calc(var(--u) * -14); width: calc(var(--u) * 226); height: calc(var(--u) * 226); }
-.vw-p0 .vw-num { position: absolute; left: calc(var(--u) * 18); top: calc(var(--u) * 30); display: flex; align-items: baseline; color: var(--color-primary); font: 900 calc(var(--u) * 138)/.9 "Velvet Sans SC", sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.05em; } .vw-p0 .vw-num b[data-n="3"] { font-size: calc(var(--u) * 112); } .vw-p0 .vw-num small { font-size: calc(var(--u) * 48); letter-spacing: -.02em; opacity: .5; }
+.vw-p0 .vw-num { position: absolute; left: calc(var(--u) * 18); top: calc(var(--u) * 30); display: flex; align-items: baseline; color: var(--color-primary); font: 900 calc(var(--u) * 138)/.9 var(--vt-numeral-stack, "Velvet Sans SC", sans-serif); font-variant-numeric: tabular-nums; letter-spacing: -.05em; } .vw-p0 .vw-num b[data-n="3"] { font-size: calc(var(--u) * 112); } .vw-p0 .vw-num small { font-size: calc(var(--u) * 48); letter-spacing: -.02em; opacity: .5; }
 .vw-p0 .vw-what { padding: 13px calc(var(--u) * 74) 15px calc(var(--u) * 18); background: var(--color-primary); color: var(--vt-on-accent-hex, #ffffff); } .vw-p0 .vw-what .t > em { opacity: .86; } .vw-p0 .vw-what .more { right: 6px; bottom: 4px; } .vw-p0 .vw-what .t > b, .vw-p0 .vw-what input[data-plain] { font-weight: 800; }
 /* 朴素界面的页头高一截：放不下就把画面收一号 */
 .vw-p0.tight .vw-hero { padding-top: calc(var(--u) * 128); } .vw-p0.tight .vw-num { top: calc(var(--u) * 16); font-size: calc(var(--u) * 112); } .vw-p0.tight .vw-moon { width: calc(var(--u) * 176); height: calc(var(--u) * 176); right: calc(var(--u) * -30); } .vw-p0.tight .vw-what { padding-top: 10px; padding-bottom: 12px; }
 .vw-p0 .vw-rule { margin-top: 12px; } .vw-p0.tight .vw-rule { margin-top: 5px; } .vw-p0 .vw-sw { color: var(--lk-sub); }
-.vw-p0 .vw-sum { padding: 0 4px; color: var(--lk-sub); } .vw-p0 .vw-sum b { color: var(--lk-ink); } .vw-p0 .vw-sum > .m { padding: 5px 11px 6px; border-radius: 9px; background: rgb(var(--color-primary-rgb) / .14); color: var(--color-primary); font-size: 13px; font-weight: 800; }
-.vw-p0 .vw-go { border-radius: 18px; background: var(--color-primary); color: var(--vt-on-accent-hex, #ffffff); } .vw-p0 .vw-go > b { font-size: 20px; font-weight: 900; letter-spacing: .04em; } .vw-p0 .vw-go > span { padding: 5px 12px 6px; border-radius: 9px; background: var(--vt-on-accent-hex, #ffffff); color: var(--color-primary); font-size: 14px; font-weight: 900; }
+.vw-p0 .vw-sum { padding: 0 4px; color: var(--lk-sub); } .vw-p0 .vw-sum b { color: var(--lk-ink); } .vw-p0 .vw-sum > .m { padding: 5px 11px 6px; border-radius: var(--vt-r-lg, 9px); background: rgb(var(--color-primary-rgb) / .14); color: var(--color-primary); font-size: 13px; font-weight: 800; }
+.vw-p0 .vw-go { border-radius: var(--vt-r-2xl, 18px); background: var(--color-primary); color: var(--vt-on-accent-hex, #ffffff); } .vw-p0 .vw-go > b { font-size: 20px; font-weight: 900; letter-spacing: .04em; } .vw-p0 .vw-go > span { padding: 5px 12px 6px; border-radius: var(--vt-r-lg, 9px); background: var(--vt-on-accent-hex, #ffffff); color: var(--color-primary); font-size: 14px; font-weight: 900; }
 
 /* 手机横过来：左边画面，右边尺子、那一行和「开始」。不滚也全在，开始键不用再浮着压东西 */
 @media (min-width: 600px) and (max-height: 520px) {

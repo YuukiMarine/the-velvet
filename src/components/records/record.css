@@ -14,7 +14,7 @@
 .rc-p3 { --rc-line: #13eff4; } .rc-p3 .rc-thumbs > button { clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
 .rc-p4 { --rc-line: #f9a30a; } .rc-p4 .rc-thumbs > button { padding: 3px; border-radius: 12px; background: #ffffff; box-shadow: 0 0 0 1.500px #393938; } .rc-p4 .rc-thumbs img { border-radius: 9px; }
 .rc-p5 { --rc-line: #e60012; } .rc-p5 .rc-thumbs > button { padding: 4px; background: #ffffff; clip-path: polygon(0 4%, 97% 0, 100% 95%, 4% 100%); } .rc-p5 .rc-thumbs > button:nth-child(2n) { transform: rotate(3deg); } .rc-p5 .rc-thumbs > button:nth-child(2n + 1) { transform: rotate(-2.500deg); }
-.rc-p0 { --rc-line: var(--color-primary); } .rc-p0 .rc-month { margin-bottom: 12px; border: 1px solid var(--vt-line-hex, #f3f4f6); border-radius: 16px; background: var(--vt-surface-hex, #ffffff); } .rc-p0 .rc-day { margin: 0; padding: 0 12px 12px; } .rc-p0 .rc-day + .rc-day { margin-top: 0; } .rc-p0 .rc-thumbs > button { overflow: hidden; border-radius: 10px; }
+.rc-p0 { --rc-line: var(--color-primary); } .rc-p0 .rc-month { margin-bottom: 12px; border: 1px solid var(--vt-line-hex, #f3f4f6); border-radius: var(--vt-r-2xl, 16px); background: var(--vt-surface-hex, #ffffff); } .rc-p0 .rc-day { margin: 0; padding: 0 12px 12px; } .rc-p0 .rc-day + .rc-day { margin-top: 0; } .rc-p0 .rc-thumbs > button { overflow: hidden; border-radius: var(--vt-r-lg, 10px); }
 
 /* 接着看下个月：翻到底，底色从左往右涨满就开 */
 .rc-next { position: relative; isolation: isolate; display: block; min-height: 44px; margin: 0 auto; padding: 0 30px; font-size: 14px; font-weight: 800; -webkit-tap-highlight-color: transparent; } .rc-next:active { transform: scale(.96); } .rc-next:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

@@ -6,7 +6,7 @@
  */
 import {
   COLOR_ROLES, DOMAINS, EXTENDS, FONT_MIME, FONT_SLOTS, IMAGE_MIME, IMAGE_SLOTS, LAYOUT_FORMS, LAYOUT_SLOTS, LIMITS, PACK_FORMAT, PALETTE_FAMILIES, PARTS, PART_PROPERTIES, REQUIRED_ROLES, RESERVED_PREFIX, SOUND_MIME, SOUND_SLOTS,
-  VOICE_ATTRS, VOICE_LIMITS,
+  OWN_FONTS, VOICE_ATTRS, VOICE_LIMITS,
 } from './contract';
 import type { ColorRole, ColorSet, ExtendsId, LayoutForm, LayoutSlot, LayoutSpec, PackColors, PackMaking, PackVoice, ThemePack } from './contract';
 import { contrast, isHex } from './color';
@@ -240,6 +240,14 @@ export const validatePack = (raw: unknown, opts: { builtin?: boolean; messages?:
     for (const [slot, v] of entries(objOf(assetsRaw[key], `assets.${key}`))) {
       const path = `assets.${key}.${slot}`;
       if (!slots.includes(slot)) { warn(path, '不认识的素材位，已忽略'); continue; }
+      // App 自带的两款字，点名就用
+      if (key === 'fonts' && typeof v === 'string' && Object.keys(OWN_FONTS).includes(v)) { out[slot] = v; continue; }
+      // 同一款字几个位都用：写一次，别的位写那个位的名字
+      if (key === 'fonts' && typeof v === 'string' && slots.includes(v)) {
+        const from = (assetsRaw.fonts as Obj)[v];
+        if (v !== slot && typeof from === 'string' && !slots.includes(from)) out[slot] = v; else warn(path, '指向的那个字体位没有字体，已忽略');
+        continue;
+      }
       // 内置包的素材随安装包走，允许站内路径
       if (opts.builtin && typeof v === 'string' && /^\/[a-z0-9/_.-]+$/i.test(v)) { out[slot] = v; continue; }
       const why = checkAsset(v, mimes, max);
@@ -320,12 +328,13 @@ export const validatePack = (raw: unknown, opts: { builtin?: boolean; messages?:
       colors,
       palette: hexMap(raw.palette, 'palette', Object.keys(PALETTE_FAMILIES) as (keyof typeof PALETTE_FAMILIES)[]),
       domains: hexMap(raw.domains, 'domains', DOMAINS),
-      shape: { radius: num(shapeRaw, 'radius', 'shape', 0, 28, 12), shadow },
+      shape: { radius: num(shapeRaw, 'radius', 'shape', 0, 28, 12), shadow, ...(shapeRaw.pill === 'square' ? { pill: 'square' as const } : {}) },
       type: {
         displayWeight: Math.round(num(typeRaw, 'displayWeight', 'type', 400, 900, 900) / 100) * 100,
         displayItalic: typeRaw.displayItalic === true,
         displayTracking: num(typeRaw, 'displayTracking', 'type', -0.06, 0.12, 0),
         displayScale: num(typeRaw, 'displayScale', 'type', 0.8, 1.35, 1),
+        ...(typeRaw.noFakeBold === true ? { noFakeBold: true } : {}),
       },
       layout, parts,
       copy: { terms, messages, source }, assets,

@@ -20,10 +20,10 @@ export const changesOf = (pack: ThemePack): Array<[string, string]> => {
   return out;
 };
 
-/** 用法那一半动了什么 */
+/** 用法那一半和一整套说法动了什么 */
 export const usageOf = (pack: ThemePack): Array<[string, string]> => {
-  const f = pack.flow, out: Array<[string, string]> = [];
-  if (!f) return out;
+  const f = pack.flow ?? {}, out: Array<[string, string]> = [], v = pack.voice;
+  if (v) out.push([t('pack.use.voice'), [v.attributes && t('voice.attributes'), v.levels && t('voice.levels'), v.achievements && t('pack.use.awards', { n: Object.keys(v.achievements).length }), v.persona && t('pack.use.persona', { name: v.persona.name })].filter(Boolean).join('、')]);
   const join = (list: string[]) => list.filter(Boolean).join('、');
   const block = (id: string) => (id.startsWith('card.') ? f.cards?.find((c) => c.id === id.slice(5))?.title ?? t('pack.use.card') : blockName(id as HomeBlock));
   if (f.home) out.push([t('pack.use.home'), join(f.home.map(block))]);

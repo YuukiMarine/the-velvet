@@ -137,6 +137,12 @@ export const compilePackCss = (pack: ThemePack, forms?: typeof FORM_PALETTE): st
   }
   for (const [name, k] of Object.entries(RADII)) shared.push(`--vt-r-${name}:${Math.round(pack.shape.radius * k * 10) / 10}px`);
   shared.push(`--ui-radius:${pack.shape.radius}px`);
+  const square = pack.shape.pill === 'square';
+  if (square) shared.push('--vt-pill:0px');
+  // 干净的那套和几套频道共用的圆角：只有干净打底时才跟着包走，频道的形制一动不动
+  if (!own) for (const [name, k] of Object.entries(RADII)) shared.push(`--vt-n-${name}:${Math.round(pack.shape.radius * k * 10) / 10}px`);
+  // 战场的底平时是一片深紫；包给了战场色，就换成那个颜色沉下去的样子
+  if (!own && pack.domains.battle) shared.push(`--vt-void-1:${mix(battle, '#000000', 0.8)}`, `--vt-void-2:${mix(battle, '#000000', 0.62)}`, `--vt-void-3:${mix(battle, '#000000', 0.9)}`, `--vt-void-ring:rgba(${commaTriplet(battle)},.16)`, `--vt-void-glow:rgba(${commaTriplet(battle)},.2)`);
   // 包里的字体排最前，缺的字（多半是中文）按原来的顺序往后落
   const { body, display, numeral } = pack.assets.fonts;
   const sans = `'Velvet Sans SC','PingFang SC','Microsoft YaHei',sans-serif`, black = `'Noto Sans SC Black',${sans}`;
@@ -172,12 +178,14 @@ export const compilePackCss = (pack: ThemePack, forms?: typeof FORM_PALETTE): st
       ...(displayItalic ? ['font-style:italic'] : []),
     ])] : []),
     ...(own ? [] : [block(`${ROOT} :is(h1,h2)`, [`font-weight:${displayWeight}`])]),
+    // 转圈的那种还是圆的，方了看不出在转
+    ...(square ? [block(`${ROOT} .rounded-full:not(.animate-spin)`, ['border-radius:0'])] : []),
     // 各页大标题连同它占的地方一起放大缩小：几套形制的字号各写各的，用 zoom 才一视同仁
     ...(displayScale === 1 ? [] : [block(`${ROOT} [data-vt="title"]`, [`zoom:${displayScale}`])]),
   ];
   for (const [part, decls] of Object.entries(pack.parts)) {
     const target = PARTS[part];
-    if (target) out.push(block(`${ROOT} ${target.selector}`, Object.entries(decls).map(([k, v]) => `${k}:${v}`)));
+    if (target) out.push(block(`${ROOT} ${target.selector}`, Object.entries(decls).map(([k, v]) => `${k}:${v}${target.loud ? '!important' : ''}`)));
   }
   return out.join('\n');
 };

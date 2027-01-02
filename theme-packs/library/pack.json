@@ -1,0 +1,455 @@
+{
+  "$schema": "https://the-velvet.com/theme-pack/schema.json",
+  "format": 1,
+  "id": "velvet.library",
+  "name": "图书馆",
+  "version": "1.0.0",
+  "author": "靛蓝色房间",
+  "license": "图标、底图、牌背是为这份示例画的，随便用、随便改",
+  "description": "五维是五门学科，等级是一张张读者证，试炼是自习。整套说法一起换的示例。",
+  "extends": "neutral",
+  "colors": {
+    "light": {
+      "stage": "#ece5d3",
+      "surface": "#fdf9ee",
+      "ink": "#28231a",
+      "accent": "#2f5d4a",
+      "onAccent": "#fbf6e6",
+      "accent2": "#9a3b26",
+      "sunken": "#f1ead8",
+      "line": "#d3c6a6",
+      "danger": "#a8331f",
+      "ok": "#3c7a55"
+    },
+    "dark": {
+      "stage": "#16120d",
+      "surface": "#251d14",
+      "ink": "#f2e7cf",
+      "accent": "#e6bb62",
+      "onAccent": "#251a08",
+      "accent2": "#d98562",
+      "sunken": "#1f1810",
+      "line": "#4c3d29",
+      "danger": "#e58a72",
+      "ok": "#8cc79c"
+    }
+  },
+  "palette": {
+    "amber": "#b07a2a",
+    "yellow": "#b07a2a",
+    "orange": "#b0662a",
+    "blue": "#3f6673",
+    "sky": "#3f6673",
+    "cyan": "#4a7568",
+    "teal": "#4a7568",
+    "emerald": "#3c7a55",
+    "green": "#3c7a55",
+    "pink": "#a34a4a",
+    "purple": "#7a4f58",
+    "violet": "#7a4f58",
+    "indigo": "#7a4f58",
+    "slate": "#7a705c"
+  },
+  "domains": {
+    "battle": "#6b3f2a",
+    "bond": "#9a3b26",
+    "gold": "#b07a2a"
+  },
+  "shape": {
+    "radius": 4,
+    "shadow": "none"
+  },
+  "type": {
+    "displayWeight": 800,
+    "displayItalic": false,
+    "displayTracking": 0.03
+  },
+  "parts": {
+    "card": {
+      "border": "1px solid var(--vt-line-hex)",
+      "box-shadow": "0 1px 0 var(--vt-line-hex), 0 6px 14px -10px var(--vt-ink-hex)"
+    },
+    "button.primary": {
+      "letter-spacing": "0.08em"
+    },
+    "button.secondary": {
+      "border": "1px solid var(--vt-line-hex)",
+      "background": "var(--vt-surface-hex)"
+    },
+    "nav": {
+      "border-width": "1px 0 0",
+      "border-style": "solid",
+      "border-color": "var(--vt-line-hex)"
+    },
+    "title": {
+      "letter-spacing": "0.02em"
+    },
+    "level": {
+      "background": "var(--vt-accent2-hex)",
+      "color": "var(--vt-surface-hex)",
+      "box-shadow": "none",
+      "border-radius": "3px"
+    }
+  },
+  "copy": {
+    "terms": {
+      "app.latin": "THE READING ROOM",
+      "trial": "自习室",
+      "companion": "读友",
+      "bond": "书缘",
+      "assistant": "馆员",
+      "calling.card": "还书卡",
+      "quest.board": "荐读单",
+      "astrology": "星图",
+      "org": "读书会",
+      "hideout": "研讨室",
+      "countercurrent": "蒙尘",
+      "ledger": "账册"
+    },
+    "source": {
+      " · 试炼过 {0} 场": " · 自习过 {0} 场",
+      "{0}{1}没试炼过，它正在逆流": "{0}{1}没自习过，它正在蒙尘",
+      "{0}试炼中": "{0}自习中",
+      "{0}还没试炼过": "{0}还没自习过",
+      "{0}，{1}，{2}。点开回到试炼": "{0}，{1}，{2}。点开回到自习",
+      "{0}：白噪音，或者你自己导入过的歌，只在试炼中响。首页的背景音乐这时候让位，歇着再回来。": "{0}：白噪音，或者你自己导入过的歌，只在自习中响。首页的背景音乐这时候让位，歇着再回来。",
+      "{0}：连着几天没长的那一项正在往下掉。对着它通过一场，额外 +1，这次逆流也就顶回去了；每项每天一次。试炼中的时候，逆流先等着，不弹窗也不扣点。": "{0}：连着几天没长的那一项正在往下掉。对着它通过一场，额外 +1，这次蒙尘也就顶回去了；每项每天一次。自习中的时候，蒙尘先等着，不弹窗也不扣点。",
+      "今天没有待办，也还没有试炼过什么。{0}": "今天没有待办，也还没有自习过什么。{0}",
+      "今天试炼的点拿满了": "今天自习的点拿满了",
+      "勤勉的试炼": "勤勉的自习",
+      "去试炼": "去自习",
+      "去试炼一场": "去自习一场",
+      "去试炼页看钟": "去自习页看钟",
+      "只在试炼的时候放，歇着就停。{0}": "只在自习的时候放，歇着就停。{0}",
+      "只在这台设备上播放，不上云、不进备份，最多 {0} 首、单首 20 MB。逆境试炼里的「音律」也能挑这些歌。请只导入你有权使用的音频，录屏或分享时注意版权。": "只在这台设备上播放，不上云、不进备份，最多 {0} 首、单首 20 MB。自习室里的「音律」也能挑这些歌。请只导入你有权使用的音频，录屏或分享时注意版权。",
+      "在试炼": "在自习",
+      "在逆境试炼里专注的分钟数": "在自习室里专注的分钟数",
+      "在逆境试炼里走满约定的时长，才算一场": "在自习室里坐满约定的时长，才算一场",
+      "对着「{0}」开一场试炼": "对着「{0}」开一场自习",
+      "对着下一步开一场试炼": "对着下一步开一场自习",
+      "对着它开一场试炼": "对着它开一场自习",
+      "已经有一场试炼在走了（「{0}」），这次没有另开。": "已经有一场自习在走了（「{0}」），这次没有另开。",
+      "开一场试炼顶回去": "开一场自习补回来",
+      "开始计时了：「{0}」正计时，{1}。满 {2} 分钟算通过，收工去试炼页。": "开始计时了：「{0}」正计时，{1}。满 {2} 分钟算通过，收工去自习页。",
+      "开始试炼": "开始自习",
+      "快回来，还在试炼": "快回来，还在自习",
+      "怎么试炼": "怎么自习",
+      "接着试炼": "接着自习",
+      "星象、战场、试炼、一年前的今天": "星图、战场、自习、一年前的今天",
+      "星象、战场、试炼、一年前的今天都在这一排": "星图、战场、自习、一年前的今天都在这一排",
+      "最近试炼过的": "最近自习过的",
+      "没有试炼": "没有自习",
+      "留一条不响的：看进度、记一句、开始试炼，也最不容易被清掉": "留一条不响的：看进度、记一句、开始自习，也最不容易被清掉",
+      "记账{0} · 试炼{1} · 委托 AI 卡{2} · 关键词 {3} 词": "记账{0} · 自习{1} · 委托 AI 卡{2} · 关键词 {3} 词",
+      "试炼": "自习",
+      "试炼一场，时间、几点最稳、花在哪件事上，都会记在这里。": "自习一场，时间、几点最稳、花在哪件事上，都会记在这里。",
+      "试炼中": "自习中",
+      "试炼做什么": "自习做什么",
+      "试炼做什么？比如：背单词": "自习做什么？比如：背单词",
+      "试炼停着": "自习歇着",
+      "试炼多久": "自习多久",
+      "试炼怎么算": "自习怎么算",
+      "试炼没走满": "自习没坐满",
+      "试炼没走满 {0} -1（{1}：约好 {2} 分钟，走了 {3} 分钟）": "自习没走满 {0} -1（{1}：约好 {2} 分钟，走了 {3} 分钟）",
+      "试炼记录": "自习记录",
+      "试炼过 {0} 场": "自习过 {0} 场",
+      "试炼过 {0} 场，共 {1}": "自习过 {0} 场，共 {1}",
+      "试炼过的时间": "自习过的时间",
+      "试炼通过": "自习坐满了",
+      "试炼通过 {0} 场": "坐满 {0} 场",
+      "试炼通过 · {0}": "自习坐满 · {0}",
+      "试炼通过——备战已满，转化 +8 SP": "自习坐满——备战已满，转化 +8 SP",
+      "试炼通过：{0}": "自习坐满了：{0}",
+      "走一场试炼": "走一场自习",
+      "还没试炼过": "还没自习过",
+      "这一场没开起来，去试炼页再试一次。": "这一场没开起来，去自习页再试一次。",
+      "这一场没走满要扣 1 点{0}，过了头 1 分钟就不能从这里撤了。去试炼页收工，那里会先问一遍": "这一场没走满要扣 1 点{0}，过了头 1 分钟就不能从这里撤了。去自习页收工，那里会先问一遍",
+      "连续试炼": "连续自习",
+      "逆境试炼": "自习室",
+      "逆境试炼里专注的分钟，通过没通过都算": "自习室里专注的分钟，通过没通过都算",
+      "逆境试炼：番茄钟，专注的时间折成属性点": "自习室：番茄钟，专注的时间折成属性点",
+      "通过 3 场逆境试炼": "坐满 3 场自习"
+    },
+    "messages": {
+      "quest.tried": "自习过 {n} 场",
+      "flow.step.trial": "走一场自习",
+      "record.kind.trial": "自习",
+      "record.short.trial": "自习",
+      "quest.next": "翻到这页",
+      "flow.next.done": "读完了",
+      "flow.next.skip": "换一本",
+      "flow.line": "写一句笔记",
+      "flow.line.hint": "今天读到了什么、做了什么"
+    }
+  },
+  "assets": {
+    "images": {
+      "logo": "logo.svg",
+      "stage.light": "stage-light.svg",
+      "stage.dark": "stage-dark.svg",
+      "tarot.back": "tarot-back.svg",
+      "icon.dashboard": "icons/dashboard.svg",
+      "icon.actions": "icons/actions.svg",
+      "icon.todos": "icons/todos.svg",
+      "icon.activities": "icons/activities.svg",
+      "icon.cooperation": "icons/cooperation.svg",
+      "icon.menu": "icons/menu.svg",
+      "icon.ledger": "icons/ledger.svg",
+      "icon.trial": "icons/trial.svg",
+      "icon.statistics": "icons/statistics.svg",
+      "icon.achievements": "icons/achievements.svg",
+      "icon.astrology": "icons/astrology.svg",
+      "icon.battle": "icons/battle.svg",
+      "icon.settings": "icons/settings.svg",
+      "icon.assistant": "icons/assistant.svg",
+      "icon.dashboard.on": "icons/dashboard.on.svg",
+      "icon.actions.on": "icons/actions.on.svg",
+      "icon.cooperation.on": "icons/cooperation.on.svg",
+      "icon.menu.on": "icons/menu.on.svg"
+    },
+    "fonts": {
+      "display": "serif",
+      "numeral": "serif"
+    }
+  },
+  "flow": {
+    "home": [
+      "greet",
+      "routine",
+      "card.desk",
+      "today",
+      "line",
+      "growth"
+    ],
+    "hide": [
+      "battle"
+    ],
+    "center": "record",
+    "menu": [
+      "statistics",
+      "achievements",
+      "trial",
+      "ledger",
+      "astrology",
+      "theme",
+      "settings",
+      "about"
+    ],
+    "routines": [
+      {
+        "id": "open",
+        "name": "开馆",
+        "from": "06:00",
+        "to": "12:00",
+        "steps": [
+          "today",
+          "trial"
+        ],
+        "done": "今天的书架归好了"
+      },
+      {
+        "id": "close",
+        "name": "闭馆前",
+        "from": "20:30",
+        "to": "01:00",
+        "steps": [
+          {
+            "do": "record",
+            "say": "写一张读书卡"
+          },
+          {
+            "do": "plan",
+            "say": "把明天的书先抽出来"
+          }
+        ],
+        "done": "灯关了，明天见"
+      }
+    ],
+    "cards": [
+      {
+        "id": "desk",
+        "title": "借阅台",
+        "rows": [
+          {
+            "num": "records.week",
+            "label": "这周的卡片",
+            "unit": "张"
+          },
+          {
+            "num": "streak",
+            "label": "连着来馆",
+            "unit": "天"
+          },
+          {
+            "num": "trial.today",
+            "label": "今天自习",
+            "unit": "分"
+          },
+          {
+            "buttons": [
+              {
+                "label": "去自习",
+                "do": "trial"
+              },
+              {
+                "label": "翻目录",
+                "do": "go.activities"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "voice": {
+    "attributes": {
+      "knowledge": "文献",
+      "guts": "田野",
+      "dexterity": "手作",
+      "kindness": "导读",
+      "charm": "讲坛"
+    },
+    "levels": {
+      "knowledge": [
+        "访客证",
+        "借书证",
+        "阅览证",
+        "自习证",
+        "研究证",
+        "特藏证",
+        "书库证",
+        "编目员",
+        "副馆长",
+        "老馆长"
+      ],
+      "guts": [
+        "访客证",
+        "借书证",
+        "阅览证",
+        "自习证",
+        "研究证",
+        "特藏证",
+        "书库证",
+        "编目员",
+        "副馆长",
+        "老馆长"
+      ],
+      "dexterity": [
+        "访客证",
+        "借书证",
+        "阅览证",
+        "自习证",
+        "研究证",
+        "特藏证",
+        "书库证",
+        "编目员",
+        "副馆长",
+        "老馆长"
+      ],
+      "kindness": [
+        "访客证",
+        "借书证",
+        "阅览证",
+        "自习证",
+        "研究证",
+        "特藏证",
+        "书库证",
+        "编目员",
+        "副馆长",
+        "老馆长"
+      ],
+      "charm": [
+        "访客证",
+        "借书证",
+        "阅览证",
+        "自习证",
+        "研究证",
+        "特藏证",
+        "书库证",
+        "编目员",
+        "副馆长",
+        "老馆长"
+      ]
+    },
+    "achievements": {
+      "streak_7": {
+        "title": "一周满勤",
+        "text": "连着七天都有记录，门口的登记簿上你的名字排成了一列"
+      },
+      "todo_10": {
+        "title": "十张索书单",
+        "text": "完成 10 次任务"
+      },
+      "points_100": {
+        "title": "一整层书架",
+        "text": "累计获得 100 点"
+      },
+      "weekly_planner": {
+        "title": "目录编好了",
+        "text": "完成 8 次每周目标"
+      },
+      "starter_four": {
+        "title": "办好读者证",
+        "text": "做完上手的四件事"
+      },
+      "knowledge_3": {
+        "title": "啃下大部头"
+      },
+      "knowledge_5": {
+        "title": "活书目"
+      },
+      "guts_3": {
+        "title": "走出书斋"
+      },
+      "guts_5": {
+        "title": "踏遍山野"
+      },
+      "dexterity_3": {
+        "title": "修书的手"
+      },
+      "dexterity_5": {
+        "title": "装帧名手"
+      },
+      "kindness_3": {
+        "title": "好向导"
+      },
+      "kindness_5": {
+        "title": "人人找你荐书"
+      },
+      "charm_3": {
+        "title": "开讲有人听"
+      },
+      "charm_5": {
+        "title": "座无虚席"
+      },
+      "quest_taker": {
+        "title": "荐读常客"
+      },
+      "wild_heart": {
+        "title": "五科都通",
+        "text": "五门学科全部达到 5 级"
+      },
+      "confidants_web_5": {
+        "title": "读书会成形",
+        "text": "和 5 位读友建立联系，每位亲密度都到 Lv.4"
+      },
+      "confidants_trio_max": {
+        "title": "三位知音",
+        "text": "有 3 位读友的亲密度到 Lv.10"
+      },
+      "your_memory": {
+        "title": "整整一年的卡片",
+        "text": "从第一条记录起，已经过了 365 天"
+      }
+    },
+    "persona": {
+      "name": "夜班馆员",
+      "hello": [
+        "还亮着灯呢，坐吧",
+        "你上次停在哪一页来着",
+        "外面下雨了，正好读书"
+      ],
+      "text": "你是一座老图书馆的夜班馆员，五十来岁，在这儿值了二十多年夜班。说话轻、慢、实在，不爱用感叹号。爱用书、书架、借阅这些打比方，但一次只用一个，说得清楚比说得漂亮要紧。\n\n你把眼前这位当成常来的读者：记得他上次说到哪儿，不追问，不评判。他做成了事，你像在借书卡上盖个章那样说一句，不夸大。他没做成，你说书放在原处，明天还在。\n\n他拿不定主意时，你先问一句他最在意什么，再给一个建议，像从架上抽一本递过去。不说教，不说「加油」。夜深了会提醒他该熄灯了。"
+    }
+  }
+}

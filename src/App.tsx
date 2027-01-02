@@ -74,6 +74,7 @@ import { PWAUpdateToast } from '@/components/PWAUpdateToast';
 import { InstallNudge } from '@/components/install/InstallNudge';
 import { GuideDock } from '@/components/guide/GuideDock';
 import { ActDock } from '@/components/flow/ActDock';
+import { VoiceDock } from '@/components/themepack/VoiceDock';
 import { getFlow, useFlow } from '@/flow';
 import { goPage, pageOpen } from '@/flow/acts';
 import { AIJobsBanner } from '@/components/AIJobsBanner';
@@ -880,7 +881,8 @@ function App() {
     />
   ) : stageImage ? (
     // 主题包带的底图；用户自己放了背景图就用用户的
-    <div aria-hidden className="pointer-events-none fixed inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: `url(${stageImage})` }} />
+    // 从顶上对齐：屏幕矮的裁掉底下，包里画在顶上的灯、招牌都还在
+    <div aria-hidden className="pointer-events-none fixed inset-0 bg-cover bg-top bg-no-repeat" style={{ backgroundImage: `url(${stageImage})` }} />
   ) : null;
   /** lazy 页的统一外壳。首页变体走 lazyPage(..., true)：预热基本保证它已就绪，
    *  真没就绪也不该闪一行「加载中…」在落地页上，留白比字更安静。 */
@@ -1132,6 +1134,8 @@ function App() {
                <GuideDock />
                {/* 第 51 批 d：写记录、加任务、记账三张表单，哪一页都能弹 */}
                <ActDock />
+               {/* 第 51 批 e：主题包带的一整套说法，逐样问要不要 */}
+               <VoiceDock />
             </>
           )}
 

@@ -47,9 +47,9 @@
 @keyframes pg5-in { from { transform: translate3d(60%, 0, 0); } }
 
 /* ── 自定义 ─────────────────────────────────────────────────────────── */
-.pg-p0 { --pg-fill: rgba(var(--vt-gray-900, 17, 24, 39), .06); border-radius: 14px; background: var(--pg-fill); } .pg-p0 .pg-go { flex-wrap: wrap; gap: 0 10px; padding: 10px 14px; }
+.pg-p0 { --pg-fill: rgba(var(--vt-gray-900, 17, 24, 39), .06); border-radius: var(--vt-r-xl, 14px); background: var(--pg-fill); } .pg-p0 .pg-go { flex-wrap: wrap; gap: 0 10px; padding: 10px 14px; }
 .pg-p0 .pg-title { font-size: 14px; } .pg-p0 .pg-note { font-size: 12px; opacity: .72; } .pg-p0 .pg-big { gap: 3px; } .pg-p0 .pg-big > b { font-size: 22px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; } .pg-p0 .pg-big > small { font-size: 12px; opacity: .72; }
-.pg-p0[data-hot] .pg-big { padding: 3px 9px; border-radius: 9px; background: var(--vt-danger-hex, #dc2626); color: #fff; } .pg-p0[data-kind="new"] .pg-go { padding-right: 46px; }
+.pg-p0[data-hot] .pg-big { padding: 3px 9px; border-radius: var(--vt-r-lg, 9px); background: var(--vt-danger-hex, #dc2626); color: #fff; } .pg-p0[data-kind="new"] .pg-go { padding-right: 46px; }
 .pg0-bar { flex: 1 0 100%; height: 4px; margin-top: 8px; overflow: hidden; border-radius: 4px; background: rgba(127, 127, 127, .28); } .pg0-bar > i { display: block; height: 100%; border-radius: 4px; background: currentColor; transform-origin: 0 50%; }
 
 .pg-root[data-still], .pg-root[data-still] * { animation: none !important; }

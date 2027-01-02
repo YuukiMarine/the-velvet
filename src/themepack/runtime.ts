@@ -11,8 +11,8 @@ import type { ThemeType } from '@/types';
 import { ACHIEVEMENTS } from '@/constants';
 import { copyText, setPackCopy } from '@/i18n/core';
 import { zhCN } from '@/i18n/zh-CN';
-import type { FontSlot, LayoutSlot, PackFlow, SoundSlot, ThemePack } from './contract';
-import { EXTENDS, PACK_FILE_SUFFIX, RESERVED_PREFIX } from './contract';
+import type { FontSlot, LayoutSlot, OwnFont, PackFlow, SoundSlot, ThemePack } from './contract';
+import { EXTENDS, FONT_SLOTS, PACK_FILE_SUFFIX, RESERVED_PREFIX } from './contract';
 import { ALIAS_WIDTH, FONT_ALIASES, borrowedForms, compilePackCss, darkSetOf, ownForm } from './css';
 import { formStage } from './recolor';
 import { isDark } from './color';
@@ -135,6 +135,10 @@ const widthOf = (family: string, probe: string): number => {
   const [a, b] = ['monospace', 'serif'].map((spare) => { ctx.font = `100px '${family}', ${spare}`; return ctx.measureText(probe).width; });
   return a === b ? a / probe.length / 100 : 0;
 };
+/** 样式里点名要的正文和粗黑体：包里给了字体，也用同样的名字再登记一份，写死了字体名的地方跟着换；缺的字照样落回自带的 */
+const PLAIN_NAMES: Partial<Record<FontSlot, string>> = { body: 'Velvet Sans SC', display: 'Noto Sans SC Black' };
+/** 点名用的自带字体：文件和 index.css 里那两条 @font-face 是同一份 */
+const OWN_FILES: Record<OwnFont, { file: string; weight: string }> = { serif: { file: 'fonts/velvet-serif-sc.v2.woff2', weight: '200 900' }, round: { file: 'fonts/velvet-round-sc.v4.woff2', weight: '100 900' } };
 const DIGITS = '0123456789', CAPS = `ABCDEFGHIJKLMNOPQRSTUVWXYZ${DIGITS}`;
 
 const mount = (pack: ThemePack, css: string) => {
@@ -147,10 +151,14 @@ const mount = (pack: ThemePack, css: string) => {
   images = new Map(Object.entries(pack.assets.images).map(([k, v]) => [k, toUrl(v)]));
   tinted = new Set(Object.entries(pack.assets.images).filter(([, v]) => isTintedSvg(v)).map(([k]) => k));
   sounds = new Map(Object.entries(pack.assets.sounds).map(([k, v]) => [k, toUrl(v as string)]));
-  for (const [slot, src] of Object.entries(pack.assets.fonts) as [FontSlot, string][]) {
+  const fonts = pack.assets.fonts, solid = !!pack.type.noFakeBold, urls = new Map<string, string>();
+  for (const [slot, value] of Object.entries(fonts) as [FontSlot, string][]) {
     if (typeof FontFace === 'undefined') break;
+    // 写的是别的位的名字 = 用那个位的字体
+    const src = (FONT_SLOTS as readonly string[]).includes(value) ? fonts[value as FontSlot]! : value, stock = src in OWN_FILES ? OWN_FILES[src as OwnFont] : null;
+    if (!urls.has(src)) urls.set(src, stock ? `${import.meta.env.BASE_URL}${stock.file}` : toUrl(src));
     // 几个名字共用一个地址，用到哪个才读哪个
-    const from = `url(${toUrl(src)})`, own = `vt-${slot}`, turn = mounts;
+    const from = `url(${urls.get(src)})`, own = `vt-${slot}`, turn = mounts;
     const add = (name: string, more: FontFaceDescriptors & { sizeAdjust?: string } = {}) => { const face = new FontFace(name, from, { display: 'swap', ...more }); document.fonts.add(face); faces.push(face); return face; };
     const stand = (names: Record<string, string>, probe: string) => {
       const wide = widthOf(own, probe);
@@ -162,8 +170,12 @@ const mount = (pack: ThemePack, css: string) => {
         add(name, { weight, unicodeRange: 'U+300-10FFFF' });
       }
     };
-    add(own).load().then(() => {
+    // 说自己包下所有粗细，系统就不会去描粗；自带的那两款本来就粗细都有
+    const whole = stock?.weight ?? (solid ? '100 900' : undefined);
+    add(own, whole ? { weight: whole } : {}).load().then(() => {
       if (turn !== mounts) return;
+      const plain = PLAIN_NAMES[slot];
+      if (plain) add(plain, { weight: whole ?? '400' });
       stand(FONT_ALIASES[slot], slot === 'numeral' ? DIGITS : CAPS);
       // 「大号数字，不给就跟 display」：黄频道的数字也一样
       if (slot === 'display' && !pack.assets.fonts.numeral) stand(FONT_ALIASES.numeral, DIGITS);

@@ -23,11 +23,11 @@
 .co[data-side] .co-say { top: var(--y); }
 .co[data-spot="lost"] .co-say { left: 50%; top: 40%; transform: translateX(-50%); }
 .co-say[data-nudge] { animation: co-nudge .3s ease-out; }
-.co-bg { position: absolute; inset: 0; z-index: -1; background: var(--co-plate); border-radius: 14px; }
+.co-bg { position: absolute; inset: 0; z-index: -1; background: var(--co-plate); border-radius: var(--vt-n-xl, 14px); }
 .co-tip { position: absolute; z-index: -1; left: var(--tip, 50%); width: 22px; height: 13px; margin-left: -11px; background: var(--co-plate); } .co[data-side="up"] .co-tip { top: calc(100% - 1px); clip-path: polygon(0 0, 100% 0, 50% 100%); } .co[data-side="down"] .co-tip { bottom: calc(100% - 1px); clip-path: polygon(50% 0, 100% 100%, 0 100%); } .co[data-side="over"] .co-tip, .co[data-spot="lost"] .co-tip { display: none; }
 .co-say p { margin: 0; } .co-say b { display: block; font-size: 17px; line-height: 1.35; font-weight: 900; } .co-say small { display: block; margin-top: 3px; color: var(--co-soft); font-size: 13.500px; line-height: 1.5; font-weight: 600; }
 .co-say > div { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 7px; } .co-say em { margin-right: auto; color: var(--co-soft); font: 800 12.500px/1 "Velvet Sans SC", sans-serif; }
-.co-say button { min-height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--co-key); color: var(--co-key-ink); font: 900 14px/1 "Velvet Sans SC", sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; } .co-say button:active { transform: scale(.96); } .co-say button:focus-visible { outline: 2px solid var(--co-key); outline-offset: 2px; }
+.co-say button { min-height: 36px; padding: 0 16px; border: 0; border-radius: var(--vt-n-lg, 10px); background: var(--co-key); color: var(--co-key-ink); font: 900 14px/1 "Velvet Sans SC", sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; } .co-say button:active { transform: scale(.96); } .co-say button:focus-visible { outline: 2px solid var(--co-key); outline-offset: 2px; }
 .co-say button[data-quiet] { padding: 0 4px; background: none; color: var(--co-soft); font-weight: 700; }
 @keyframes co-say { from { opacity: 0; transform: translate3d(0, 10px, 0); } }
 @keyframes co-nudge { 0%, 100% { transform: none; } 25% { transform: translate3d(-7px, 0, 0); } 65% { transform: translate3d(6px, 0, 0); } }

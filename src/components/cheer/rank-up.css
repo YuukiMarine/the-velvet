@@ -173,7 +173,7 @@ div.ru5-card { position: absolute; inset: 0; }
 .ru0 .ch0-top[data-card] { height: 210px; }
 .ru0-mt { margin-top: 2px !important; font-size: 14px; opacity: .8; }
 .ru0-st { display: block; width: 210px; height: auto; margin: 8px auto 0; overflow: visible; }
-.ru0 .ru-gf { gap: 10px; margin: 16px 0; text-align: left; } .ru0 .ru-gf li { padding: 10px 14px; border-radius: 12px; background: rgba(var(--vt-gray-500, 107, 114, 128), .1); }
+.ru0 .ru-gf { gap: 10px; margin: 16px 0; text-align: left; } .ru0 .ru-gf li { padding: 10px 14px; border-radius: var(--vt-r-xl, 12px); background: rgba(var(--vt-gray-500, 107, 114, 128), .1); }
 .ru0 .ru-gf em { display: none; } .ru0 .ru-gf b { font-size: 15px; font-weight: 800; } .ru0 .ru-gf p { margin-top: 2px; font-size: 13px; line-height: 1.5; opacity: .84; }
 .ru0 .ru-gf[data-pile="brief"] [data-last] { flex-direction: column; gap: 0; }
 .ru0 .ru-go { position: static; }

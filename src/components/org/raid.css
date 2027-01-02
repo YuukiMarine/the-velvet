@@ -7,7 +7,7 @@
 .rd-moon { position: absolute; z-index: -1; right: 34px; top: 16px; width: 128px; height: 128px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, rgba(0, 0, 0, .1) 0 12px, transparent 13px), radial-gradient(circle at 62% 66%, rgba(0, 0, 0, .08) 0 18px, transparent 19px), #f3efdf; box-shadow: 0 0 46px rgba(243, 239, 223, .4); }
 
 /* 击退了：一枚章斜着盖在画面当中 */
-.rd-end { position: absolute; left: 34px; right: 0; top: 102px; text-align: center; line-height: 1; } .rd-end b { display: inline-block; padding: 8px 20px 10px; border-radius: 10px; background: #f3efdf; color: #12121a; font-size: 30px; font-weight: 900; letter-spacing: .04em; transform: rotate(-7deg); }
+.rd-end { position: absolute; left: 34px; right: 0; top: 102px; text-align: center; line-height: 1; } .rd-end b { display: inline-block; padding: 8px 20px 10px; border-radius: var(--vt-n-lg, 10px); background: #f3efdf; color: #12121a; font-size: 30px; font-weight: 900; letter-spacing: .04em; transform: rotate(-7deg); }
 .vs:not([data-still]) .rd-end b { animation: rd-stamp .24s cubic-bezier(.2, 1.3, .4, 1) backwards; }
 @keyframes rd-stamp { from { opacity: 0; transform: rotate(-7deg) scale(2.2); } }
 

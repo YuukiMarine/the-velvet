@@ -332,6 +332,14 @@
       "hard"
      ],
      "default": "soft"
+    },
+    "pill": {
+     "enum": [
+      "round",
+      "square"
+     ],
+     "default": "round",
+     "description": "小标签、圆按钮、开关这些圆头的，要不要一起切方"
     }
    },
    "additionalProperties": false
@@ -361,6 +369,11 @@
      "maximum": 1.35,
      "default": 1,
      "description": "各页大标题放大、缩小到几倍"
+    },
+    "noFakeBold": {
+     "type": "boolean",
+     "default": false,
+     "description": "包里的字只有一种粗细，粗体不让系统描粗（像素字一描就糊）"
     }
    },
    "additionalProperties": false
@@ -1399,6 +1412,92 @@
     },
     "title.sub": {
      "description": "大标题下的小注",
+     "type": "object",
+     "properties": {
+      "background": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "纯色、渐变，或 var(--vt-…-hex)"
+      },
+      "background-color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)"
+      },
+      "color": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "#十六进制 或 var(--vt-…-hex)，和底色对比至少 3"
+      },
+      "border": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-color": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-width": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "最粗 8px"
+      },
+      "border-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "border-radius": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "box-shadow": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "每个长度最多 40px"
+      },
+      "clip-path": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "polygon(…) 或 inset(…)，至少留一半"
+      },
+      "font-weight": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-style": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "letter-spacing": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "-0.1em～0.4em"
+      },
+      "text-transform": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "font-family": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "自带字体写 vt-display / vt-body / vt-numeral"
+      },
+      "transform": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "rotate ±12deg、scale 0.8～1.2、translate ±12px、skew ±20deg"
+      },
+      "filter": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "brightness 0.6～1.6、contrast 0.7～1.6、saturate、hue-rotate、grayscale、sepia、drop-shadow"
+      }
+     },
+     "additionalProperties": false
+    },
+    "level": {
+     "description": "等级徽章（LV 那一枚，平时按等级分色）",
      "type": "object",
      "properties": {
       "background": {
@@ -5023,6 +5122,126 @@
        "description": "原文：小卡片",
        "maxLength": 400
       },
+      "pack.use.voice": {
+       "type": "string",
+       "description": "原文：一整套说法",
+       "maxLength": 400
+      },
+      "pack.use.awards": {
+       "type": "string",
+       "description": "原文：成就 {n} 条",
+       "maxLength": 400
+      },
+      "pack.use.persona": {
+       "type": "string",
+       "description": "原文：人格「{name}」",
+       "maxLength": 400
+      },
+      "pack.voice.ask": {
+       "type": "string",
+       "description": "原文：挑几样说法换上",
+       "maxLength": 400
+      },
+      "pack.voice.back": {
+       "type": "string",
+       "description": "原文：把说法换回原来的",
+       "maxLength": 400
+      },
+      "voice.title": {
+       "type": "string",
+       "description": "原文：它还带了一整套说法",
+       "maxLength": 400
+      },
+      "voice.ask": {
+       "type": "string",
+       "description": "原文：「{name}」给这几样起了自己的名字。挑要换的，没挑的不动，随时换得回来。",
+       "maxLength": 400
+      },
+      "voice.attributes": {
+       "type": "string",
+       "description": "原文：五维的名字",
+       "maxLength": 400
+      },
+      "voice.levels": {
+       "type": "string",
+       "description": "原文：等级称号",
+       "maxLength": 400
+      },
+      "voice.achievements": {
+       "type": "string",
+       "description": "原文：成就的名字和说明",
+       "maxLength": 400
+      },
+      "voice.persona": {
+       "type": "string",
+       "description": "原文：助手的人格",
+       "maxLength": 400
+      },
+      "voice.persona.note": {
+       "type": "string",
+       "description": "原文：加进人格列表，并且换成它。下面这段会写进给 AI 的话里，先看一眼。",
+       "maxLength": 400
+      },
+      "voice.more": {
+       "type": "string",
+       "description": "原文：……一共 {n} 条",
+       "maxLength": 400
+      },
+      "voice.ok": {
+       "type": "string",
+       "description": "原文：换上这 {n} 样",
+       "maxLength": 400
+      },
+      "voice.none": {
+       "type": "string",
+       "description": "原文：都不换",
+       "maxLength": 400
+      },
+      "voice.later": {
+       "type": "string",
+       "description": "原文：先不要",
+       "maxLength": 400
+      },
+      "voice.done": {
+       "type": "string",
+       "description": "原文：说法换上了",
+       "maxLength": 400
+      },
+      "voice.undo": {
+       "type": "string",
+       "description": "原文：换回去",
+       "maxLength": 400
+      },
+      "voice.left": {
+       "type": "string",
+       "description": "原文：五维、称号这些，还是「{name}」的说法。",
+       "maxLength": 400
+      },
+      "voice.back.title": {
+       "type": "string",
+       "description": "原文：说法也换回来吗",
+       "maxLength": 400
+      },
+      "voice.back": {
+       "type": "string",
+       "description": "原文：五维、称号这些，现在还是「{name}」的说法。你后来自己改过的不会动。",
+       "maxLength": 400
+      },
+      "voice.back.ok": {
+       "type": "string",
+       "description": "原文：换回原来的",
+       "maxLength": 400
+      },
+      "voice.back.no": {
+       "type": "string",
+       "description": "原文：先留着",
+       "maxLength": 400
+      },
+      "voice.back.done": {
+       "type": "string",
+       "description": "原文：换回来了",
+       "maxLength": 400
+      },
       "pack.using": {
        "type": "string",
        "description": "原文：使用中",
@@ -5519,15 +5738,15 @@
      "properties": {
       "display": {
        "type": "string",
-       "description": "各页大标题和加粗的大字，也管菜单、战斗、庆祝画面里那些英文大字。西文比原来那款宽的话会自动缩一点，版面不会被顶开"
+       "description": "各页大标题和加粗的大字，也管菜单、战斗、庆祝画面里那些英文大字。西文比原来那款宽的话会自动缩一点，版面不会被顶开。和另一个位用同一款，就写那个位的名字；App 自带的写 serif、round"
       },
       "body": {
        "type": "string",
-       "description": "正文"
+       "description": "正文。和另一个位用同一款，就写那个位的名字；App 自带的写 serif、round"
       },
       "numeral": {
        "type": "string",
-       "description": "大号数字，不给就跟 display"
+       "description": "大号数字，不给就跟 display。和另一个位用同一款，就写那个位的名字；App 自带的写 serif、round"
       }
      },
      "additionalProperties": false
@@ -6216,7 +6435,7 @@
        "items": {
         "type": "string",
         "description": "这一级的称号",
-        "maxLength": 12
+        "maxLength": 4
        }
       },
       "guts": {
@@ -6225,7 +6444,7 @@
        "items": {
         "type": "string",
         "description": "这一级的称号",
-        "maxLength": 12
+        "maxLength": 4
        }
       },
       "dexterity": {
@@ -6234,7 +6453,7 @@
        "items": {
         "type": "string",
         "description": "这一级的称号",
-        "maxLength": 12
+        "maxLength": 4
        }
       },
       "kindness": {
@@ -6243,7 +6462,7 @@
        "items": {
         "type": "string",
         "description": "这一级的称号",
-        "maxLength": 12
+        "maxLength": 4
        }
       },
       "charm": {
@@ -6252,7 +6471,7 @@
        "items": {
         "type": "string",
         "description": "这一级的称号",
-        "maxLength": 12
+        "maxLength": 4
        }
       }
      },

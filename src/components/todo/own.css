@@ -52,7 +52,7 @@
 
 /* ── 自定义：圆角卡照旧，行首的图标收走 ── */
 .q0[data-own] { --own-l: 16px; --own-r: 16px; --own-ink: var(--q0-ink); --own-soft: var(--q0-soft); --own-chip: rgb(var(--color-primary-rgb) / .12); --own-chip-on: var(--color-primary); --own-box: var(--q0-line); --own-tick: var(--vt-on-accent-hex, #ffffff); --own-word: var(--color-primary); }
-.q0[data-own] .qr .qr-name { font: inherit; font-size: 16.500px; font-weight: 600; line-height: 1.5; } .q0[data-own] .qr-chip { padding: 2px 8px 3px; border-radius: 6px; } .q0 .qr-box > i { border-radius: 7px; } .q0 .qr-box svg { width: 13px; height: 13px; } .q0[data-own] .qr-word { display: none; }
+.q0[data-own] .qr .qr-name { font: inherit; font-size: 16.500px; font-weight: 600; line-height: 1.5; } .q0[data-own] .qr-chip { padding: 2px 8px 3px; border-radius: var(--vt-r-md, 6px); } .q0 .qr-box > i { border-radius: var(--vt-r-md, 7px); } .q0 .qr-box svg { width: 13px; height: 13px; } .q0[data-own] .qr-word { display: none; }
 .q0[data-own] .qr[data-state="next"], .q0[data-own] .qr[data-state="done"] { --own-box: var(--color-primary); } .q0[data-own] .qr[data-quiet] { background: none; } .q0[data-own] .qr[data-quiet] .qr-name { font-size: 13.500px; line-height: 1.45; } .q0[data-own] .qr[data-quiet] + .qr[data-quiet] { margin-top: -8px; }
 
 /* ── 粉、夜 ── */

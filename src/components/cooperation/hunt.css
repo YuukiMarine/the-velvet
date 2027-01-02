@@ -1,6 +1,6 @@
 /* 羁绊之影的战斗窗（CoopShadowBattleModal.tsx）：上半是对手的画面 .hu，下面的技能列表借羁绊能力那一套行（rank-plate.css 的 .rk-abs）。
    画面一直是夜里：底色写死，不跟日夜走 */
-.hu { position: relative; height: 236px; overflow: hidden; border-radius: 16px; background: #0c1020; color: #fff; isolation: isolate; }
+.hu { position: relative; height: 236px; overflow: hidden; border-radius: var(--vt-n-2xl, 16px); background: #0c1020; color: #fff; isolation: isolate; }
 .hu p { margin: 0; }
 .hu-bg, .hu-gh { position: absolute; z-index: -1; pointer-events: none; font-style: normal; }
 .hu-bg { inset: 0; }
@@ -16,7 +16,7 @@
 .hu-no small { font-size: 13px; font-weight: 800; }
 .hu-no b { font-size: 34px; font-weight: 900; }
 .hu-no span { font-size: 13px; opacity: .75; }
-.hu-hp { position: absolute; left: 16px; right: 16px; bottom: 16px; height: 10px; overflow: hidden; border-radius: 99px; background: rgb(255 255 255 / .16); }
+.hu-hp { position: absolute; left: 16px; right: 16px; bottom: 16px; height: 10px; overflow: hidden; border-radius: var(--vt-pill, 99px); background: rgb(255 255 255 / .16); }
 .hu-hp > i { display: block; width: var(--hp); height: 100%; background: #e8344f; transition: width .4s cubic-bezier(.2, .8, .3, 1); }
 /* COMBO：没满只闪一下，满了一直挂着 */
 .hu-co { position: absolute; right: 14px; bottom: 36px; z-index: 2; display: flex; align-items: baseline; gap: 6px; font-weight: 900; line-height: 1; }

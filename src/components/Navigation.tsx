@@ -217,11 +217,14 @@ export { CatSilhouetteIcon };
 
 /** 中间的键画什么：助手是猫头；换成别的事就画那件事 */
 const CENTER_MARK: Record<string, MarkName> = { record: 'pen', todo: 'bolt', ledger: 'coin', trial: 'hourglass', tarot: 'orb', wheel: 'compass' };
+/** 主题包画了那件事的图标，就用包里的 */
+const CENTER_SLOT: Record<string, string> = { record: 'icon.activities', todo: 'icon.todos', ledger: 'icon.ledger', trial: 'icon.trial', tarot: 'icon.astrology' };
 const CenterFace = ({ act, className, size }: { act: Act; className: string; size: number }) => {
   if (act === 'assistant') return <CatSilhouetteIcon className={className} />;
   if (act === 'go.dashboard') return <NavHomeIcon />;
   if (act.startsWith('go.')) return <NavEntryIcon id={act.slice(3) as NavEntryId} filled />;
-  return <Mark name={CENTER_MARK[act]} size={size} />;
+  const mark = <Mark name={CENTER_MARK[act]} size={size} />;
+  return CENTER_SLOT[act] ? <PackGlyph slot={CENTER_SLOT[act]} className={className}>{mark}</PackGlyph> : mark;
 };
 
 /** 底部栏可自定义的三格。选择器返回字符串：设置里别的字段怎么变都不会让导航重渲染 */

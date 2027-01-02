@@ -673,6 +673,18 @@ export interface Settings {
   bottomNavItems?: string[];
   /** 自己排的用法（第 51 批 d，设置 → 排版和手势）：首页放哪几块、菜单先后、手势、快慢……和主题包的 flow 一个写法，写了的永远比包优先。读之前过一遍 flow/read */
   flow?: PackFlow;
+  /**
+   * 换上了哪份主题包的「一整套说法」（第 51 批 e，见 flow/voice）：换之前和换成的各留一份。
+   * 换回去时只动还是它换上的那几样，他后来自己改过的不碰。
+   */
+  voiceKept?: {
+    packId: string; packName: string;
+    attributes?: { was: Partial<Record<AttributeId, string>>; now: Partial<Record<AttributeId, string>> };
+    levels?: { was: Partial<Record<AttributeId, string[]>>; now: Partial<Record<AttributeId, string[]>> };
+    achievements?: Record<string, { was: { title: string; description: string }; now: { title: string; description: string } }>;
+    /** id = 新加的那个人格，was = 换之前用着的 */
+    persona?: { id: string; was?: string };
+  };
   /** 逆境试炼（番茄钟）总开关（第 38 批 m）。undefined = 开：入口、首页仪式卡、任务菜单里的「开一场试炼」都跟着它 */
   trialEnabled?: boolean;
   /** 没走满扣 1 点（第 38 批 aa）：自己打开的，undefined = 关。只管倒计时的试炼；怎么扣见 utils/trial 的文件头 */

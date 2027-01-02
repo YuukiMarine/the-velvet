@@ -1014,6 +1014,7 @@ html[data-ios-standalone="true"]:not([data-android-edge="1"]) {
   color: rgba(228, 223, 255, 0.6) !important;
 }
 /* 主色偏深时，标题下那行手写英文压在这片深色上就看不见了：这里一律用浅的 */
+.vt-script { font-family: 'Caveat', 'Segoe Script', cursive; font-weight: 600; }
 .battle-void-head [data-vt="title-sub"] {
   color: rgba(255, 255, 255, 0.72);
 }

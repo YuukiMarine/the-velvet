@@ -1,6 +1,7 @@
 /** 读一个主题包文件夹：pack.json 里写的相对路径换成内嵌素材。打包命令和单测共用 */
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, resolve, sep } from 'node:path';
+import { FONT_SLOTS, OWN_FONTS } from '../src/themepack/contract';
 
 const MIME: Record<string, string> = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml',
@@ -20,6 +21,8 @@ export const readPackFolder = (dir: string): FolderPack => {
   for (const [kind, slots] of Object.entries(assets ?? {})) {
     for (const [slot, value] of Object.entries(slots ?? {})) {
       if (typeof value !== 'string' || value.startsWith('data:')) continue;
+      // "body": "display" = 和 display 用同一份字体，"serif" = App 自带的宋体：都不是文件名
+      if (kind === 'fonts' && [...FONT_SLOTS, ...Object.keys(OWN_FONTS)].includes(value)) continue;
       const where = `assets.${kind}.${slot}`, path = resolve(root, value);
       if (!path.startsWith(root + sep)) { errors.push(`${where}：只能用这个文件夹里面的文件`); continue; }
       const mime = MIME[extname(path).toLowerCase()];

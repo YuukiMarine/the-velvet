@@ -1,11 +1,13 @@
 /** 主题包：载入时的校验、示例包、和「一份坏包做不到什么」 */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { checkPartValue, clipKeeps, PART_RULES } from '@/themepack/partValue';
 import { parsePack, validatePack } from '@/themepack/validate';
 import { LIMITS, PART_PROPERTIES } from '@/themepack/contract';
 import { zhCN } from '@/i18n/zh-CN';
 import builtin from '@/themepack/builtin/paper-lantern.json';
+import { BUILTIN_PACKS } from '@/themepack/builtin';
+import { scanCopy } from '../../scripts/copyScan';
 import { readPackFolder } from '../../scripts/packFolder';
 
 const DOC = readFileSync('public/theme-pack/index.html', 'utf8');
@@ -34,18 +36,52 @@ describe('主题包：文档和示例', () => {
     }
   });
 
-  it('内置的「纸灯笼」和源文件夹是同一份，没有任何提示', () => {
-    const { raw, errors } = readPackFolder('theme-packs/paper-lantern');
+  const names = readdirSync('theme-packs', { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+
+  it('theme-packs/ 里的每一份都随 App 带着', () => {
+    expect(BUILTIN_PACKS.map((p) => p.id).sort()).toEqual(names.map((n) => `velvet.${n}`).sort());
+  });
+
+  it.each(names)('内置的「%s」和源文件夹是同一份，没有任何提示', async (name) => {
+    const { raw, errors } = readPackFolder(`theme-packs/${name}`);
     expect(errors).toEqual([]);
     const r = validatePack(raw, { messages: zhCN, builtin: true });
     expect(r.errors).toEqual([]);
     expect(r.warnings).toEqual([]);
-    expect(JSON.parse(JSON.stringify(r.pack)), '改完 theme-packs/ 要跑 npm run theme:pack -- theme-packs/paper-lantern --builtin').toEqual(builtin);
+    const mine = await BUILTIN_PACKS.find((p) => p.id === `velvet.${name}`)!.load();
+    expect(JSON.parse(JSON.stringify(r.pack)), `改完 theme-packs/ 要跑 npm run theme:pack -- theme-packs/${name} --builtin`).toEqual(mine);
   });
+
+  it('内置包里按原句改的字，界面上都还有那一句', async () => {
+    const known = new Set(scanCopy('src').map((h) => h.source));
+    for (const p of BUILTIN_PACKS) {
+      const pack = await p.load();
+      expect(Object.keys(pack.copy.source ?? {}).filter((s) => !known.has(s)), `${pack.name}：界面改了字，这几句要跟着改`).toEqual([]);
+    }
+  }, 60_000);
 
   it('导出内置包拿去改：换掉前缀就装得回来', () => {
     expect(validatePack(builtin).errors.map((e) => e.path)).toEqual(['id']);
     expect(validatePack({ ...builtin, id: 'my.paper-lantern' }, { messages: zhCN }).errors).toEqual([]);
+  });
+});
+
+describe('主题包：字体', () => {
+  const minimalWith = (fonts: unknown, type?: unknown) => load({ assets: { fonts }, ...(type ? { type } : {}) });
+  it('直接写 serif、round 就用 App 自带的那两款，不用带文件；两格可以用同一份', () => {
+    const r = minimalWith({ display: 'serif', numeral: 'display', body: 'round' });
+    expect(r.errors).toEqual([]);
+    expect(r.warnings).toEqual([]);
+    expect(r.pack!.assets.fonts).toEqual({ display: 'serif', numeral: 'display', body: 'round' });
+  });
+  it('写了个不认识的名字：装不上，说清楚是哪一格', () => {
+    expect(minimalWith({ display: 'comic' }).errors.map((w) => w.path)).toEqual(['assets.fonts.display']);
+    // 指着一格没有字体的，只提醒，不挡
+    expect(minimalWith({ numeral: 'display' }).warnings.map((w) => w.path)).toEqual(['assets.fonts.numeral']);
+  });
+  it('像素字这类只有一种粗细的，可以叫浏览器别硬加粗', () => {
+    expect(minimalWith({}, { noFakeBold: true }).pack!.type.noFakeBold).toBe(true);
+    expect(minimalWith({}, { noFakeBold: '要' }).pack!.type.noFakeBold).toBeUndefined();
   });
 });
 

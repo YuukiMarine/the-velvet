@@ -74,7 +74,7 @@
 /* 自定义主题：猫坐在菱形壳里 */
 :root:not([data-ui-channel]) .nx-cell.cat { color: #fff; }
 :root:not([data-ui-channel]) .nx-cell.cat .in { opacity: .6; }
-:root:not([data-ui-channel]) .nx-cell.cat .in::before { content: ''; position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 11px; background: var(--nx-cat); transform: rotate(45deg); }
+:root:not([data-ui-channel]) .nx-cell.cat .in::before { content: ''; position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: var(--vt-r-lg, 11px); background: var(--nx-cat); transform: rotate(45deg); }
 :root:not([data-ui-channel]) .nx-cell.cat svg { position: relative; }
 :root.dark:not([data-ui-channel]) .nx-root { --nx-bg: #0b1220; --nx-ghost: rgba(255, 255, 255, 0.1); --nx-strip: #111827; --nx-plate: #273142; --nx-dim: #5f6b7d; }
 :root.dark:not([data-ui-channel]) .nx-fly { --nx-fly: #f3f4f6; }

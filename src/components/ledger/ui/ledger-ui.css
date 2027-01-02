@@ -63,12 +63,12 @@
   --lk-del: #d6304f;                       /* 往左滑出来的「删」 */
 
   /* ── 形状 ── */
-  --lk-r-chip: 9px;
-  --lk-r-btn: 14px;
-  --lk-r-tile: 13px;
-  --lk-r-key: 11px;
-  --lk-r-card: 16px;
-  --lk-r-day: 50%;
+  --lk-r-chip: var(--vt-n-lg, 9px);
+  --lk-r-btn: var(--vt-n-xl, 14px);
+  --lk-r-tile: var(--vt-n-xl, 13px);
+  --lk-r-key: var(--vt-n-lg, 11px);
+  --lk-r-card: var(--vt-n-2xl, 16px);
+  --lk-r-day: var(--vt-pill, 50%);
   --lk-c-chip: none;
   --lk-c-btn: none;
   --lk-c-tile: none;
@@ -990,7 +990,7 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 :root[data-ui-channel="p5"] .lk-switch[aria-checked="true"] > i { background: #f8f8f6; }
 
 /* 进度条 */
-.lk-bar { position: relative; height: 8px; overflow: hidden; border-radius: 999px; background: var(--lk-track); }
+.lk-bar { position: relative; height: 8px; overflow: hidden; border-radius: var(--vt-pill, 999px); background: var(--lk-track); }
 .lk-bar > i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transform-origin: 0 50%; background: var(--lk-accent); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .lk-bar.warn > i { background: #f59e0b; }
 .lk-bar.bad > i { background: var(--lk-bad); }
@@ -1036,7 +1036,7 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 .lk-popback { background: rgba(8, 12, 24, 0.42); }
 .lk-pop {
   position: relative; display: flex; flex-direction: column; width: 100%; max-width: 560px; max-height: 88vh; background: var(--lk-pop-bg);
-  border-radius: 20px 20px 0 0; box-shadow: 0 -14px 34px -12px rgba(8, 12, 24, 0.45); padding-bottom: var(--app-safe-bottom, 0px);
+  border-radius: var(--vt-n-3xl, 20px) var(--vt-n-3xl, 20px) 0 0; box-shadow: 0 -14px 34px -12px rgba(8, 12, 24, 0.45); padding-bottom: var(--app-safe-bottom, 0px);
 }
 .lk-pophead { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 10px 16px 2px; }
 .lk-pophead > b { font-size: 18px; font-weight: 900; }

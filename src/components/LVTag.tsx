@@ -66,6 +66,7 @@ export const LVTag = ({ level, size = 'md', showLabel, subdued = false, classNam
 
   return (
     <div
+      data-vt="level"
       className={`inline-flex items-center ${sz.gap} ${sz.padX} ${sz.padY} ${sz.radius} ${sz.minW} select-none ${className}`}
       style={{
         background: gradientStr,

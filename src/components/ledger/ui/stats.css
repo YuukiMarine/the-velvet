@@ -7,7 +7,7 @@
 .lst-sums dt { font-size: 12.5px; font-weight: 700; line-height: 1.5; color: var(--lk-sub); }
 .lst-sums dd { margin: 0; overflow: hidden; font-size: 20px; font-weight: 900; line-height: 26px; white-space: nowrap; color: var(--lk-ink); }
 .lst-sums dd.bad { color: var(--lk-bad); }
-:root:not([data-ui-channel]) .lst-sums { border: 1px solid var(--lk-card-line); border-radius: 16px; background: var(--lk-card); }
+:root:not([data-ui-channel]) .lst-sums { border: 1px solid var(--lk-card-line); border-radius: var(--vt-r-2xl, 16px); background: var(--lk-card); }
 :root:not([data-ui-channel]) .lst-sums > div + div { box-shadow: inset 1px 0 0 var(--lk-line); }
 /* 蓝：两截藏青，最后一截翻白、压一道洋红（三作里「光标停着的那条」） */
 :root[data-ui-channel="p3"] .lst-sums > div { padding: 8px 7px 9px; }
@@ -53,7 +53,7 @@
 .lst-cols > button[aria-pressed="true"] > b { font-weight: 900; }
 .lst-cols > button:active > i { opacity: .7; }
 @keyframes lst-grow { from { transform: scaleY(0); } }
-:root:not([data-ui-channel]) .lst-cols > button > i { border-radius: 5px 5px 0 0; opacity: .38; }
+:root:not([data-ui-channel]) .lst-cols > button > i { border-radius: var(--vt-r-md, 5px) var(--vt-r-md, 5px) 0 0; opacity: .38; }
 :root:not([data-ui-channel]) .lst-cols > button[aria-pressed="true"] > i { opacity: 1; }
 :root[data-ui-channel="p3"] .lst-cols { --lst-bar: var(--lr-name); --lst-base: rgba(255, 255, 255, .34); }
 :root[data-ui-channel="p3"] .lst-cols > button > i { opacity: .55; }

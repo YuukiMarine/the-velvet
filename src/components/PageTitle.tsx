@@ -24,8 +24,7 @@ export const PageTitle = ({ title, en }: PageTitleProps) => {
       </h2>
       <div
         data-vt="title-sub"
-        className="-mt-0.5 pl-6 text-[17px] font-bold italic leading-none text-primary pointer-events-none"
-        style={{ fontFamily: "'Caveat', 'Segoe Script', cursive" }}
+        className="vt-script -mt-0.5 pl-6 text-[17px] italic leading-none text-primary pointer-events-none"
       >
         {en}
       </div>

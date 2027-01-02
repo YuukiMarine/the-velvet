@@ -186,7 +186,7 @@ export const PageTabs = <T extends string>({ items, value, onPick, label, name, 
           );
         })}
         {/* 起笔在下划线（36px）右边：最后一个词选中时两样东西不叠 */}
-        {word && <span aria-hidden className="pointer-events-none absolute whitespace-nowrap text-lg leading-none text-primary" style={{ fontFamily: "'Caveat', cursive", fontWeight: 600, left: 'calc(100% - 20px)', bottom: -10 }}>{word}</span>}
+        {word && <span aria-hidden data-vt="title-sub" className="vt-script pointer-events-none absolute whitespace-nowrap text-lg leading-none text-primary" style={{ left: 'calc(100% - 20px)', bottom: -10 }}>{word}</span>}
       </motion.div>
     </div>
   );
