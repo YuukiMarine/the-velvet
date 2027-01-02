@@ -16,6 +16,8 @@
   --fr-on: var(--color-primary); --fr-off: rgba(127, 137, 155, .28); --fr-h: 6px; --fr-radius: 3px; --fr-clip: none; --fr-knob: #ffffff; --fr-knob-w: 22px; --fr-knob-h: 22px; --fr-knob-radius: 50%; --fr-knob-clip: none; --fr-knob-edge: 0 1px 4px rgba(0, 0, 0, .35);
   --fb-go: var(--color-primary); --fb-go-ink: var(--vt-on-accent-hex, #ffffff); --fb-go-edge: none; --fb-bad: var(--vt-danger-hex, #ef4444); --fb-bad-ink: #ffffff; --fb-bad-edge: none; --fb-back: rgba(var(--vt-gray-100, 243, 244, 246), 1); --fb-back-ink: rgba(var(--vt-gray-700, 55, 65, 81), 1); --fb-back-edge: none; --fb-radius: var(--vt-n-xl, 12px); --fb-clip: none; --fb-style: normal; --fb-font: initial;
 }
+/* 一直是暗的那块（助手的聊天窗）：跟着主色走的这几样在这儿重算一遍，不然还是根上算好的日间那个 */
+.vt-night { --fk-on: var(--color-primary); --fk-tick: var(--vt-on-accent-hex, #ffffff); --ft-on: var(--color-primary); --fr-on: var(--color-primary); --fb-go: var(--color-primary); --fb-go-ink: var(--vt-on-accent-hex, #ffffff); }
 :root.dark, .dark [data-form="plain"], .dark[data-form="plain"] { --fc-paint: rgba(var(--vt-gray-800, 31, 41, 55), 1); --fc-ink: rgba(var(--vt-gray-50, 249, 250, 251), 1); --fc-ph: rgba(var(--vt-gray-500, 107, 114, 128), 1); --fc-edge: inset 0 0 0 1px rgba(var(--vt-gray-700, 55, 65, 81), 1); --fc-on-paint: rgba(var(--vt-gray-900, 17, 24, 39), 1); --fc-on-ink: #ffffff; --fc-scheme: dark; --fk-paint: rgba(var(--vt-gray-800, 31, 41, 55), 1); --fk-edge: inset 0 0 0 2px rgba(var(--vt-gray-600, 75, 85, 99), 1); --ft-off: rgba(var(--vt-gray-600, 75, 85, 99), 1); --fb-back: rgba(var(--vt-gray-800, 31, 41, 55), 1); --fb-back-ink: rgba(var(--vt-gray-200, 229, 231, 235), 1); }
 
 /* ── 蓝 / 粉（P3R）：斜切的格子、底下一道青线；点进去翻成白条、顶上一道粉线——原作里「选中的那一行」。朴素界面的旧蓝（data-classic）页面和弹窗都用它 ── */

@@ -51,6 +51,6 @@
 .oz.bw-p3 .oz-star { width: 92%; margin: 0 auto; } [data-small] > .oz-star { width: 86%; margin: 0 auto; } .oz.bw-p3 [data-small] > .oz-star { width: 78%; }
 [data-small] > .oz-kv { gap: .2em; } [data-small] > .oz-goal em { order: 1; } .oz.bw-p3 [data-small] > .oz-goal em { display: none; }
 .oz-none { color: var(--cf-sub); line-height: 1.6; font-weight: 700; } .oz-since { flex: none; margin-top: .5em !important; color: var(--cf-sub); font-size: .82em; line-height: 1.3; font-weight: 700; } .oz-since svg { vertical-align: -1px; }
-.bw-p5 .oz .cf-in, .oz.bw-p5 .cf-in { font-family: "Velvet Sans SC", sans-serif; } .bw-p0 { --oz-ring0: #dfe7f7; --oz-ring1: #a9bde6; } .dark .bw-p0 { --oz-ring0: #33405c; --oz-ring1: #232c42; }
+.bw-p5 .oz .cf-in, .oz.bw-p5 .cf-in { font-family: "Velvet Sans SC", sans-serif; } .bw-p0 { --oz-ring0: var(--vt-line-hex, #dfe7f7); --oz-ring1: #a9bde6; } .dark .bw-p0 { --oz-ring0: var(--vt-line-hex, #33405c); --oz-ring1: var(--vt-sunken-hex, #232c42); }
 /* 小牌（定代号那张）：字有下限，左右收紧，等级让一让名字 */
 .oz[data-mini] .oz-say { gap: .3em .4em; padding-left: .75em; padding-right: .75em; } .oz[data-mini] .oz-name { font-size: 1.32em; } .oz[data-mini] .oz-lv b { font-size: 1.62em; }

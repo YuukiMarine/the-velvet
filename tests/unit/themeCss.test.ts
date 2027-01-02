@@ -76,6 +76,12 @@ describe('编译出来的样式', () => {
     // 写错了当没写
     expect(pack({ shape: { radius: 4, shadow: 'none', pill: 'triangle' } }).shape.pill).toBeUndefined();
   });
+  it('一直是暗的那几块（助手的聊天窗、暗场景上的弹窗），白天也用夜间那套颜色', () => {
+    const css = compilePackCss(pack({ colors: { light: { stage: '#f4f1ea', surface: '#ffffff', ink: '#22201c', accent: '#8a5a2b' }, dark: { stage: '#101010', surface: '#202020', ink: '#f0f0f0', accent: '#ffcc66' } } }));
+    const night = css.split('\n').find((l) => l.startsWith(`${ROOT}.dark,${ROOT} :is(.dark,.vt-night){`));
+    expect(night).toContain('--vt-accent-hex:#ffcc66');
+    expect(night).toContain('--vt-stage-hex:#101010');
+  });
   it('等级徽章的颜色写在元素自己身上，包里的样子压得过去', () => {
     expect(compilePackCss(pack({ parts: { level: { background: '#8a5a2b' } } }))).toContain(`${PARTS.level.selector}{background:#8a5a2b!important}`);
   });

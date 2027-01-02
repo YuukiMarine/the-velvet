@@ -45,10 +45,10 @@
 
 /* ── 自定义 ─────────────────────────────────────────────────────────── */
 .rt-p0 { --rt-lit: var(--color-primary); --rt-frame: color-mix(in srgb, var(--color-primary) 72%, #fff); --rt-frame2: var(--color-primary); --rt-rim: #ffffff; --rt-in: color-mix(in srgb, var(--color-primary) 26%, #10131c); --rt-grid: color-mix(in srgb, var(--color-primary) 44%, #10131c); --rt-suit: #ffffff; --rt-num: #ffffff; min-height: 108px; border: 1px solid rgba(var(--vt-gray-200, 229, 231, 235), 1); border-radius: var(--vt-r-2xl, 16px); background-color: var(--vt-surface-hex, #ffffff); background-image: linear-gradient(120deg, rgb(var(--color-primary-rgb) / .16), transparent 62%); }
-:root.dark .rt-p0 { border-color: rgba(255, 255, 255, .1); background-color: #151a24; }
+:root.dark .rt-p0 { border-color: rgba(255, 255, 255, .1); background-color: var(--vt-surface-hex, #151a24); }
 .rt-p0 .rt-word { top: 13px; } .rt-p0 .rt-word > b { display: block; font-size: 11px !important; font-weight: 700; letter-spacing: .16em; color: var(--rt-lit); }
 .rt-p0 .rt-name { top: 29px; font-size: 17px; font-weight: 800; color: var(--vt-ink-hex, #111827); } .rt-p0 { --rt-top: 55px; --rt-left: 105px; } .rt-p0 .rt-sub { color: var(--vt-muted-hex, #4b5563); } .rt-p0 .rt-sub > em { color: var(--rt-lit); }
-:root.dark .rt-p0 .rt-name { color: #f3f4f6; } :root.dark .rt-p0 .rt-sub { color: #aab2c0; } .rt-p0[data-tone="hot"] { --rt-lit: var(--vt-danger-hex, #dc2626); --rt-frame2: var(--vt-danger-hex, #dc2626); }
+:root.dark .rt-p0 .rt-name { color: var(--vt-ink-hex, #f3f4f6); } :root.dark .rt-p0 .rt-sub { color: var(--vt-muted-hex, #aab2c0); } .rt-p0[data-tone="hot"] { --rt-lit: var(--vt-danger-hex, #dc2626); --rt-frame2: var(--vt-danger-hex, #dc2626); }
 
 :root[data-boldness="0"] .rt :is(.rt-bg::after, .rt-sub::after) { animation: none; }
 /* 窄屏：名牌收一点，说明多给一行 */

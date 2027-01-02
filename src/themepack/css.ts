@@ -160,7 +160,8 @@ export const compilePackCss = (pack: ThemePack, forms?: typeof FORM_PALETTE): st
       ...(pack.shape.shadow === 'soft' ? [] : [block(`${ROOT} ${shadowSel}`, [shadowRule('#050505')])]),
     ] : [
       block(ROOT, [...modeVars(colors.light, false), ...shared]),
-      block(`${ROOT}.dark`, [...modeVars(darkSetOf(colors), true), ...nightStates]),
+      // 白天也有几块一直是暗的（助手的聊天窗、压在暗场景上的弹窗）：里面用夜间那套，不然是日间的深色字写在黑底上
+      block(`${ROOT}.dark,${ROOT} :is(.dark,.vt-night)`, [...modeVars(darkSetOf(colors), true), ...nightStates]),
       block(`${ROOT} ${shadowSel}`, [shadowRule(colors.light.ink!)]),
       block(`${ROOT}.dark ${shadowSel}`, [shadowRule(mix(darkSetOf(colors).stage!, '#000000', 0.6))]),
       // 主色块上写死 text-white 的按钮：主色偏亮时白字看不清，换成算好的那个字色

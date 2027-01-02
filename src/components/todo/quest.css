@@ -124,7 +124,7 @@
 
 /* ── 自定义：圆角条 ───────────────────────────────────────────────────── */
 .q0 { --q0-face: rgba(var(--vt-gray-50, 249, 250, 251), 1); --q0-ink: rgba(var(--vt-gray-800, 31, 41, 55), 1); --q0-soft: rgba(var(--vt-gray-500, 107, 114, 128), 1); --q0-line: rgba(var(--vt-gray-300, 209, 213, 219), 1); --q0-star: rgba(var(--vt-amber-500, 245, 158, 11), 1); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; color: var(--q0-ink); }
-.dark .q0 { --q0-face: rgba(var(--vt-gray-800, 31, 41, 55), .6); --q0-ink: #ffffff; --q0-soft: rgba(var(--vt-gray-400, 156, 163, 175), 1); --q0-line: rgba(var(--vt-gray-600, 75, 85, 99), 1); }
+.dark .q0 { --q0-face: rgba(var(--vt-gray-800, 31, 41, 55), .6); --q0-ink: var(--vt-ink-hex, #ffffff); --q0-soft: rgba(var(--vt-gray-400, 156, 163, 175), 1); --q0-line: rgba(var(--vt-gray-600, 75, 85, 99), 1); }
 .q0 .qr { min-height: 58px; overflow: hidden; border-radius: var(--vt-r-xl, 14px); background: var(--q0-face); transition: transform .15s; } .q0 .qr[data-press] { transform: scale(.985); }
 .q0 .qr-main { gap: 12px; padding: 10px 16px; } .q0 .qr[data-side] .qr-main { padding-right: 4px; } .q0 .qr-side { padding-right: 8px; }
 .q0-ring { display: grid; flex: none; place-items: center; width: 20px; height: 20px; border: 2px solid var(--q0-line); border-radius: 50%; color: var(--vt-on-accent-hex, #ffffff); font-size: 11px; }

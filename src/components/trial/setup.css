@@ -38,7 +38,7 @@ html[data-trial-setup] .nav-rays { display: none; }
 :root[data-ui-channel="p5"] .vw .tr-tag { --bg: #ffffff; color: #050505; }
 
 /* ── 自定义 ── */
-.tr-page { --tr-page-bg: #f7f9fc; } :root.dark:not([data-ui-channel]) .tr-page { --tr-page-bg: #111827; }
+.tr-page { --tr-page-bg: #f7f9fc; } :root.dark:not([data-ui-channel]) .tr-page { --tr-page-bg: var(--vt-stage-hex, #111827); }
 :root:not([data-ui-channel]) .vw > .tr-rows { gap: 0; overflow: hidden; border: 1px solid var(--lk-card-line); border-radius: var(--vt-r-2xl, 16px); background: var(--lk-card); } :root:not([data-ui-channel]) .vw .tr-row { padding: 0 14px; } :root:not([data-ui-channel]) .vw .tr-row + .tr-row { border-top: 1px solid var(--lk-line); } :root:not([data-ui-channel]) .vw .tr-row > .g { color: var(--color-primary); }
 
 /* ═════════ 战绩：牌子下面的几组行 ═════════ */

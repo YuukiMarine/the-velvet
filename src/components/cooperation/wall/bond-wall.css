@@ -106,7 +106,7 @@
 
 /* ── 自定义 ─────────────────────────────────────────────────────────── */
 .bw-p0 { --rt-lit: var(--color-primary); --rt-suit: var(--color-primary); --bw-lit: var(--color-primary); --bw-on: var(--vt-on-accent-hex, #ffffff); --bw-tick: rgba(127, 127, 127, .45); --bw-key: var(--vt-muted-hex, #6b7280); --bw-key-in: var(--vt-surface-hex, #ffffff); --bw-ink: var(--vt-ink-hex, #111827); --bw-soft: var(--vt-muted-hex, #4b5563); }
-.dark .bw-p0 { --bw-key: #9aa3b2; --bw-key-in: #151a24; --bw-ink: #f3f4f6; --bw-soft: #aab2c0; }
+.dark .bw-p0 { --bw-key: var(--vt-muted-hex, #9aa3b2); --bw-key-in: var(--vt-surface-hex, #151a24); --bw-ink: var(--vt-ink-hex, #f3f4f6); --bw-soft: var(--vt-muted-hex, #aab2c0); }
 .bw-p0 .bw-scene { background: radial-gradient(75% 42% at 50% 30%, rgb(var(--color-primary-rgb) / .2), transparent 72%); }
 .bw-p0 .bw-in { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0 22px; text-align: center; } .bw-p0 :is(.bw-in, .bw-top, .bw-who) > * { position: static; } .bw-p0 .bw-line { display: none; }
 .bw-p0 .bw-in { animation: bw0-in .2s ease-out backwards; } @keyframes bw0-in { from { opacity: 0; transform: translateY(8px); } }

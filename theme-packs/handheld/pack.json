@@ -102,6 +102,7 @@
       "border": "3px solid var(--vt-ink-hex)"
     },
     "title.sub": {
+      "color": "var(--vt-ink-hex)",
       "font-family": "vt-display",
       "font-style": "normal",
       "transform": "translate(6px,5px)"

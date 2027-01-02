@@ -30,6 +30,8 @@
       "accent2": "#d98562",
       "sunken": "#1f1810",
       "line": "#4c3d29",
+      "muted": "#cbbd9f",
+      "faint": "#b9aa8a",
       "danger": "#e58a72",
       "ok": "#8cc79c"
     }

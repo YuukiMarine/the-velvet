@@ -59,7 +59,7 @@ export const ArenaHead = ({ open, tab, onTab, onBack }: { open: boolean; tab: Ar
   return (
     <div className={`ah ah${cls(channel)}`} data-still={!bold || undefined}>
       {channel === 'p3' && <GhostWords words={[word]} className="right-[8px] top-[-14px] text-right text-[72px]" style={{ color: 'rgba(160,150,255,0.13)' }} />}
-      <div className={`ah-row ${channel === 'p5' ? '' : 'battle-void-head'}`}>
+      <div className={`ah-row ${channel === 'p5' ? '' : 'battle-void-head vt-night'}`}>
         {channel === 'p5' ? <Title5 word={word} onBack={onBack} /> : channel === 'p3' ? <P3PageHeader title="逆影战场" onBack={onBack} className="min-w-0 flex-1 pt-2" /> : (
           <>
             <BackButton onClick={onBack} className="-ml-1 mt-1" />

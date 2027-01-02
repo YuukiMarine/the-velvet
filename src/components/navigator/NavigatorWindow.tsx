@@ -203,12 +203,13 @@ const skinOf = (bright: boolean, p4 = false, p5 = false) => p5
     stampStyle: { color: 'var(--p3r-blue, #1b57ff)' } as React.CSSProperties,
   }
   : {
-    root: 'bg-[#0d1017]',
+    // vt-night：穿着主题包时，这一整块用包里夜间那套颜色（themepack/css.ts）；没穿就是原来的近黑
+    root: 'vt-night bg-[color:var(--vt-stage-hex,#0d1017)]',
     rootStyle: undefined as React.CSSProperties | undefined,
-    headerSlab: 'border border-white/10 bg-[#151923] rounded-2xl',
+    headerSlab: 'border border-white/10 bg-[color:var(--vt-surface-hex,#151923)] rounded-2xl',
     headerStyle: undefined as React.CSSProperties | undefined,
     headerText: { color: '#fff' } as React.CSSProperties,
-    catBubble: 'rounded-2xl rounded-tl-md border border-white/10 bg-[#171c27] text-gray-100',
+    catBubble: 'rounded-2xl rounded-tl-md border border-white/10 bg-[color:var(--vt-surface-hex,#171c27)] text-gray-100',
     catBubbleStyle: undefined as React.CSSProperties | undefined,
     userBubble: 'rounded-2xl rounded-tr-md bg-primary/25 text-white',
     userBubbleStyle: undefined as React.CSSProperties | undefined,
@@ -216,17 +217,17 @@ const skinOf = (bright: boolean, p4 = false, p5 = false) => p5
     avatarStyle: { background: 'rgba(255,255,255,.08)' } as React.CSSProperties,
     chip: 'rounded-full border border-white/15 bg-white/5 text-[13px] font-bold text-gray-200',
     chipStyle: undefined as React.CSSProperties | undefined,
-    inputBar: 'bg-[#12151d]',
+    inputBar: 'bg-[color:var(--vt-sunken-hex,#12151d)]',
     inputBarStyle: undefined as React.CSSProperties | undefined,
     // 明确的暗色底（第 17 批）：原来的 bg-white/8 不在 Tailwind 透明度刻度里、类没生成，输入框落回浏览器默认白底，配白字就是白底白字。
     // color-scheme:dark 让浏览器的自动填充 / 输入法候选也按暗色画
-    input: 'min-w-0 flex-1 rounded-xl border border-white/10 bg-[#1f2433] px-3 py-2.5 text-[16px] text-white caret-white outline-none [color-scheme:dark] placeholder:text-gray-500 focus:border-white/25',
+    input: 'min-w-0 flex-1 rounded-xl border border-white/10 bg-[color:var(--vt-surface-hex,#1f2433)] px-3 py-2.5 text-[16px] text-white caret-white outline-none [color-scheme:dark] placeholder:text-gray-500 focus:border-white/25',
     inputStyle: undefined as React.CSSProperties | undefined,
     key: 'w-11 rounded-full',
     keyTone: 'bg-white/10 text-gray-300',
     send: 'flex h-11 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-lg font-black text-white disabled:opacity-40',
     sendStyle: undefined as React.CSSProperties | undefined,
-    card: 'rounded-2xl border border-white/10 bg-[#171c27] text-gray-100',
+    card: 'rounded-2xl border border-white/10 bg-[color:var(--vt-surface-hex,#171c27)] text-gray-100',
     cardStyle: undefined as React.CSSProperties | undefined,
     cardBtn: 'min-h-10 rounded-xl bg-primary px-4 text-[13px] font-bold text-white disabled:opacity-40',
     cardBtnGhost: 'min-h-10 rounded-xl border border-white/15 px-3.5 text-[13px] font-bold text-gray-200',
@@ -763,7 +764,7 @@ export const NavigatorWindow = () => {
                         transition={{ duration: 0.16 }}
                         role="menu"
                         aria-label="人格菜单"
-                        className={`absolute left-4 top-full z-20 mt-1 w-64 ${bright ? '' : 'overflow-hidden rounded-2xl border border-white/10 bg-[#171c27] shadow-2xl'}`}
+                        className={`absolute left-4 top-full z-20 mt-1 w-64 ${bright ? '' : 'overflow-hidden rounded-2xl border border-white/10 bg-[color:var(--vt-surface-hex,#171c27)] shadow-2xl'}`}
                         style={bright ? { color: 'var(--tint-ink)' } : { color: '#e5e7eb' }}
                       >
                         {/* p3-modal-12 稿：层叠独立斜块菜单——标签白斜片，人格行逐级右移，当前=蓝块+当前+洋红角，

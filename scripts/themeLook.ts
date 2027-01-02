@@ -53,7 +53,8 @@ const STOPS: Stop[] = [
   { id: 'bonds', name: '羁绊', page: 'cooperation' },
   { id: 'menu', name: '菜单', page: 'menu' },
   { id: 'wheel', name: '按住中间键的转盘', page: 'dashboard', hold: '[data-coach="nav-center"]' },
-  { id: 'assistant', name: '助手', page: 'dashboard', tap: '[data-coach="nav-center"]', wait: 1400 },
+  // 直接打开：有的包把中间那个键换成了别的用处
+  { id: 'assistant', name: '助手', page: 'dashboard', act: `const { useNavigatorStore: N } = await load('/src/store/navigator.ts'); N.getState().open()`, wait: 1400 },
   { id: 'stats', name: '统计', page: 'statistics' },
   { id: 'awards', name: '成就', page: 'achievements' },
   { id: 'tarot', name: '占卜', page: 'astrology' },

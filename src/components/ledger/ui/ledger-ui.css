@@ -850,7 +850,7 @@
 
 /* 表单里插进来的一小块（加点 / 评估）：比卡片轻一档 */
 .lk-card.soft { --bg: var(--lk-soft, #f5f7fa); --ln: transparent; }
-:root.dark:not([data-ui-channel]) .lk-card.soft { --lk-soft: #1a2434; }
+:root.dark:not([data-ui-channel]) .lk-card.soft { --lk-soft: var(--vt-sunken-hex, #1a2434); }
 :root:is([data-ui-channel="p3"], [data-classic]) .lk-card.soft { --lk-soft: var(--lk-card); }
 :root[data-ui-channel="p4"] .lk-card.soft { --lk-soft: rgba(var(--p4-cream-rgb, 255, 246, 208), 0.62); --sh: none; }
 :root.dark[data-ui-channel="p4"] .lk-card.soft { --lk-soft: rgba(243, 236, 255, 0.09); }
@@ -1282,7 +1282,7 @@ button.lk-card.lk-li:active { transform: scale(0.985); }
 :root[data-ui-channel="p5"] .nlc-line > svg { color: #c00008; }
 
 /* 自定义：聊天窗恒暗，卡面和气泡同一块深色 */
-:root:not([data-ui-channel]) .nlc { --lk-card: #171c27; --lk-card-line: rgba(255, 255, 255, 0.12); }
+:root:not([data-ui-channel]) .nlc { --lk-card: var(--vt-surface-hex, #171c27); --lk-card-line: rgba(255, 255, 255, 0.12); }
 
 /* ═════════ 校直模式 / 系统减少动效：一律直接到位 ═════════ */
 :root[data-boldness="0"] .lk *, :root[data-boldness="0"] .lk *::before, :root[data-boldness="0"] .lk *::after { animation: none !important; transition: none !important; }

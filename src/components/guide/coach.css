@@ -49,4 +49,4 @@
 .co-p5 .co-say { padding: 17px 22px 13px 22px; } .co-p5 .co-bg { border-radius: 0; background: #fff; clip-path: polygon(0 6px, 99% 0, 100% 96%, 1.500% 100%); transform: rotate(-1.200deg); } .co-p5 .co-bg::after { content: ""; position: absolute; inset: 5px; background: var(--co-plate); clip-path: polygon(0 5px, 99.500% 0, 99% 97%, 1% 100%); } .co-p5 .co-tip { background: #fff; width: 28px; height: 17px; margin-left: -14px; }
 .co-p5 .co-say button:not([data-quiet]) { border-radius: 0; clip-path: polygon(0 8%, 98% 0, 100% 92%, 3% 100%); }
 /* 自定义：圆角卡，跟主题色 */
-.co-p0 { --co-key: var(--ui-accent, #6366f1); } .dark .co-p0 { --co-plate: #1f2937; --co-ink: #f8fafc; --co-soft: #b6c0d0; }
+.co-p0 { --co-key: var(--ui-accent, #6366f1); } .dark .co-p0 { --co-plate: var(--vt-surface-hex, #1f2937); --co-ink: var(--vt-ink-hex, #f8fafc); --co-soft: var(--vt-muted-hex, #b6c0d0); }

@@ -25,14 +25,14 @@ html[data-trial-strip] .nav-p4 { background: var(--p4-stage, var(--ui-bg, #ffd90
 .tr-strip.p5 { --st-bg: #2a0003; --st-sub: #f0e9df; --st-fill: #e60012; }
 .tr-strip.p5 .ck { font-family: 'Noto Sans SC Black', 'Velvet Sans SC', sans-serif; letter-spacing: 0; }
 .tr-strip.p5 .st { color: #ff8a8d; }
-.tr-strip.neutral { --st-bg: #1f2937; --st-sub: #d1d5db; --st-fill: #ffffff; }
+.tr-strip.neutral { --st-bg: rgba(var(--vt-gray-800, 31, 41, 55), 1); --st-sub: rgba(var(--vt-gray-300, 209, 213, 219), 1); --st-fill: #ffffff; }
 /* 进度线骑在页面和这一条的交界上：白线叠在白页面上像缺了一角，用主色 */
 .tr-strip.neutral > .bar { background: var(--color-primary); }
 :root[data-theme="pink"] .tr-strip.p3 { --st-bg: #3a0a24; --st-sub: #ffd9e9; --st-fill: #ff8cc0; }
 :root.dark .tr-strip.p3 { --st-bg: #050c1d; --st-fill: #3ecf8e; }
 :root.dark[data-theme="pink"] .tr-strip.p3 { --st-bg: #17050f; --st-fill: #ff5fa2; }
 :root.dark .tr-strip.p4 { --st-bg: #160b30; --st-sub: #e3d8ff; --st-fill: #ffd900; }
-:root.dark .tr-strip.neutral { --st-bg: #374151; }
+:root.dark .tr-strip.neutral { --st-bg: rgba(var(--vt-gray-700, 55, 65, 81), 1); }
 
 /* 平板 / 电脑没有底栏：同一条做成右下角浮着的一块 */
 .tr-float { position: fixed; right: 28px; bottom: calc(24px + var(--app-safe-bottom, 0px)); width: 344px; box-shadow: 0 10px 30px -8px rgba(5, 12, 30, 0.45); }

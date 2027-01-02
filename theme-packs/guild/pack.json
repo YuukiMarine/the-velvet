@@ -31,6 +31,8 @@
       "accent2": "#d9764a",
       "sunken": "#281b12",
       "line": "#664a2e",
+      "muted": "#d3bd99",
+      "faint": "#c0a884",
       "danger": "#ec8a6c",
       "ok": "#a7c172"
     }
@@ -46,9 +48,9 @@
     "emerald": "#5a7a35",
     "green": "#5a7a35",
     "pink": "#a84a3a",
-    "purple": "#7d4a36",
-    "violet": "#7d4a36",
-    "indigo": "#7d4a36",
+    "purple": "#b06a44",
+    "violet": "#b06a44",
+    "indigo": "#b06a44",
     "slate": "#84684a"
   },
   "domains": {

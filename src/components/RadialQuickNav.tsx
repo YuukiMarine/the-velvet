@@ -253,7 +253,7 @@ export const RadialQuickNav = ({ open, origin, onClose, onNavigate }: RadialQuic
                       height: 62,
                       marginLeft: -31,
                       marginTop: -31,
-                      background: isActive ? 'var(--color-primary)' : 'rgba(17,24,39,0.92)',
+                      background: isActive ? 'var(--color-primary)' : 'rgba(var(--vt-gray-900, 17, 24, 39), 0.92)',
                       borderColor: isActive ? '#fff' : 'rgba(255,255,255,0.35)',
                       boxShadow: isActive ? '0 0 0 4px rgb(var(--color-primary-rgb) / .4), 3px 4px 0 rgba(0,0,0,0.6)' : '2px 3px 0 rgba(0,0,0,0.5)',
                     }}

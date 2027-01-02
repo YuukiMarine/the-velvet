@@ -76,8 +76,8 @@
 :root:not([data-ui-channel]) .nx-cell.cat .in { opacity: .6; }
 :root:not([data-ui-channel]) .nx-cell.cat .in::before { content: ''; position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: var(--vt-r-lg, 11px); background: var(--nx-cat); transform: rotate(45deg); }
 :root:not([data-ui-channel]) .nx-cell.cat svg { position: relative; }
-:root.dark:not([data-ui-channel]) .nx-root { --nx-bg: #0b1220; --nx-ghost: rgba(255, 255, 255, 0.1); --nx-strip: #111827; --nx-plate: #273142; --nx-dim: #5f6b7d; }
-:root.dark:not([data-ui-channel]) .nx-fly { --nx-fly: #f3f4f6; }
+:root.dark:not([data-ui-channel]) .nx-root { --nx-bg: var(--vt-stage-hex, #0b1220); --nx-ghost: rgba(255, 255, 255, 0.1); --nx-strip: var(--vt-surface-hex, #111827); --nx-plate: var(--vt-sunken-hex, #273142); --nx-dim: var(--vt-faint-hex, #5f6b7d); }
+:root.dark:not([data-ui-channel]) .nx-fly { --nx-fly: var(--vt-ink-hex, #f3f4f6); }
 
 /* ── 蓝 / 粉：平行四边形；猫不套壳 ── */
 :root:is([data-ui-channel="p3"], [data-classic]) .nx-root {
