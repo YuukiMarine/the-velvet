@@ -3,12 +3,12 @@
  *
  *   npm run theme:pack -- 我的包              → 当前目录下的 <id>-<version>.velvet-theme.json
  *   npm run theme:pack -- 我的包 --out a.json  → 写到指定位置
- *   npm run theme:pack -- --new 我的包         → 从示例包起一份新的
+ *   npm run theme:pack -- --new 我的包         → 从示例包起一份新的（--from guild 换一份示例）
  *   npm run theme:pack -- 我的包 --builtin     → 打进 App 自带（自己构建 App 的人用；再到 src/themepack/builtin/index.ts 登记一行）
  *
  * 校验用的就是 App 里载入时那一套（src/themepack/validate.ts），这里过了，App 里就装得上。
  */
-import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { validatePack } from '../src/themepack/validate';
 import { PACK_FILE_SUFFIX } from '../src/themepack/contract';
@@ -16,7 +16,8 @@ import { zhCN } from '../src/i18n/zh-CN';
 import { scanCopy } from './copyScan';
 import { readPackFolder } from './packFolder';
 
-const EXAMPLE = 'theme-packs/paper-lantern';
+/** 从哪份示例改起：theme-packs/ 里的文件夹名 */
+const SAMPLES = readdirSync('theme-packs', { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
 const args = process.argv.slice(2).filter((a) => a !== '--');
 const flag = (name: string): string | undefined => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1]; };
 const fail = (lines: string[]): never => { console.error(lines.map((l) => `✗ ${l}`).join('\n')); process.exit(1); };
@@ -24,7 +25,9 @@ const fail = (lines: string[]): never => { console.error(lines.map((l) => `✗ $
 const fresh = flag('--new');
 if (fresh) {
   if (existsSync(fresh)) fail([`${fresh} 已经存在`]);
-  cpSync(EXAMPLE, fresh, { recursive: true });
+  const from = flag('--from') ?? 'paper-lantern';
+  if (!SAMPLES.includes(from)) fail([`没有「${from}」这份示例，有的是：${SAMPLES.join('、')}`]);
+  cpSync(join('theme-packs', from), fresh, { recursive: true });
   const file = join(fresh, 'pack.json');
   const slug = basename(fresh).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'my-pack';
   writeFileSync(file, readFileSync(file, 'utf8').replace(/"id": "[^"]*"/, `"id": "my.${slug}"`));
@@ -34,7 +37,7 @@ if (fresh) {
 
 const out = flag('--out');
 const dir = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--out');
-if (!dir) { console.log('用法：npm run theme:pack -- <文件夹> [--out 文件 | --builtin]\n      npm run theme:pack -- --new <新文件夹>'); process.exit(1); }
+if (!dir) { console.log('用法：npm run theme:pack -- <文件夹> [--out 文件 | --builtin]\n      npm run theme:pack -- --new <新文件夹> [--from guild]'); process.exit(1); }
 
 const { raw, errors: broken } = readPackFolder(dir!);
 if (broken.length) fail(broken);

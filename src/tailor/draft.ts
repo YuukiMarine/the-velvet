@@ -3,7 +3,7 @@
  *
  * 模型每次只回「要改的地方」，不回整份包：一份包几十 KB，来回抄一遍又慢又贵，还容易抄丢东西。
  */
-import { IMAGE_SLOTS, RESERVED_PREFIX } from '@/themepack/contract';
+import { FONT_SLOTS, IMAGE_SLOTS, OWN_FONTS, RESERVED_PREFIX } from '@/themepack/contract';
 import type { ExtendsId, ThemePack } from '@/themepack/contract';
 import { tryExtractJSON } from '@/utils/aiJson';
 
@@ -47,6 +47,8 @@ const svgOf = (url: string): string | null => {
   try { return new TextDecoder().decode(Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0))); } catch { return null; }
 };
 
+/** 字体只认自带那两款的名字：别的字要带文件，它给不出来 */
+const fontName = (v: unknown): v is string => typeof v === 'string' && Object.keys(OWN_FONTS).includes(v);
 /** 给模型看的图标原文加起来最多这么长：再多就只说「有」 */
 const DRAWN_ROOM = 6000;
 /** 瘦身：图、字体、音效的内容不带，只说有没有；它自己画过的小图标带上原文，才改得动。按原句改的词一多也只带前几十条 */
@@ -58,6 +60,7 @@ export const slim = (raw: Raw): Raw => {
   for (const [kind, slots] of Object.entries(kinds)) {
     if (!isObj(slots)) continue;
     out[kind] = Object.fromEntries(Object.entries(slots).map(([slot, v]) => {
+      if (kind === 'fonts' && fontName(v)) return [slot, v];
       const svg = kind === 'images' && typeof v === 'string' ? svgOf(v) : null;
       if (!svg || svg.length > 900 || svg.length > room) return [slot, '（有）'];
       room -= svg.length;
@@ -89,12 +92,17 @@ export const readReply = (text: string): Reply | null => {
   take(o.draw);
   // 有的模型会把图直接写进 assets 里：认得出来的照收，认不出来的（文件名、链接）丢掉，别把原来的图冲了
   if (change && isObj(change.assets)) { take(change.assets.images); take(change.assets); }
+  // 也有写进 change.draw 里的
+  if (change) take(change.draw);
   if (!change && !q && !Object.keys(draw).length) return null;
-  const { assets, making: _m, id: _i, format: _f, version: _v, ...rest } = change ?? {};
-  void _m; void _i; void _f; void _v;
+  const { assets, fonts: named, making: _m, id: _i, format: _f, version: _v, draw: _d, say: _s, ask: _a, ...rest } = change ?? {};
+  void _m; void _i; void _f; void _v; void _d; void _s; void _a;
   // 去掉某张图写的是 null：这一种留着
   const gone = isObj(assets) && isObj(assets.images) ? Object.fromEntries(Object.entries(assets.images).filter(([, v]) => v === null)) : {};
-  return { say: line(o.say, 80), ask: q ? { q, options } : null, change: Object.keys(gone).length ? { ...rest, assets: { images: gone } } : rest, draw };
+  const fontsRaw = { ...(isObj(assets) && isObj(assets.fonts) ? assets.fonts : {}), ...(isObj(named) ? named : {}) };
+  const fonts = Object.fromEntries(Object.entries(fontsRaw).filter(([slot, v]) => (FONT_SLOTS as readonly string[]).includes(slot) && (v === null || fontName(v))));
+  const kinds = { ...(Object.keys(gone).length ? { images: gone } : {}), ...(Object.keys(fonts).length ? { fonts } : {}) };
+  return { say: line(o.say, 80), ask: q ? { q, options } : null, change: Object.keys(kinds).length ? { ...rest, assets: kinds } : rest, draw };
 };
 
 /** 把这一稿并进去 */

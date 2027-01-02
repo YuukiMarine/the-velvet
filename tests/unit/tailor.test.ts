@@ -48,6 +48,19 @@ describe('模型回的话怎么读', () => {
     expect(Object.keys(r.draw)).toEqual(['icon.menu']);
     expect(r.draw['icon.menu']).toContain('xmlns="http://www.w3.org/2000/svg"');
   });
+  it('图写进了 change.draw 里也收得到，不会当成不认识的字段', () => {
+    const r = readReply(JSON.stringify({ say: '换了', ask: null, change: { shape: { radius: 4 }, draw: { 'icon.menu': SVG } } }))!;
+    expect(r.change).toEqual({ shape: { radius: 4 } });
+    expect(Object.keys(r.draw)).toEqual(['icon.menu']);
+  });
+  it('换字体只认自带那两款的名字；给模型看现在这份的时候也说得出是哪一款', () => {
+    const r = readReply(JSON.stringify({ say: '', change: { fonts: { display: 'serif', numeral: 'Comic Sans', title: 'serif' }, assets: { fonts: { body: 'round', display: 'a.woff2' } } } }))!;
+    expect(r.change).toEqual({ assets: { fonts: { display: 'serif', body: 'round' } } });
+    const raw = applyReply(base(), r);
+    expect(slim(raw)).toMatchObject({ assets: { fonts: { display: 'serif', body: 'round' } } });
+    // 说了换回黑体
+    expect(applyReply(raw, readReply(JSON.stringify({ say: '', change: { fonts: { body: null } } }))!)).toMatchObject({ assets: { fonts: { display: 'serif' } } });
+  });
   it('把图写进 assets 里的照收，写文件名的丢掉，免得把原来的图冲了；写 null 是去掉', () => {
     const raw = applyReply(base(), readReply(JSON.stringify({ say: '', change: {}, draw: { logo: SVG, 'icon.menu': SVG } }))!);
     const r = readReply(JSON.stringify({ say: '', change: { assets: { images: { logo: 'new.png', 'icon.todos': SVG, 'icon.menu': null } } } }))!;

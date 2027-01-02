@@ -24,7 +24,6 @@ import { useFlow } from '@/flow';
 import { actName, runAct, useActs } from '@/flow/acts';
 import type { Act } from '@/themepack/contract';
 import { Mark, type MarkName } from '@/ui/Mark';
-import { usePackImage } from '@/themepack/runtime';
 import './side-nav.css';
 import './nav/nav-p3.css';
 import { pageScroller } from '@/ui/pageScroll';
@@ -280,7 +279,6 @@ export { TrophyIcon };
 
 const SidebarInner = () => {
   useCopyVersion();
-  const logo = usePackImage('logo');
   // 逐字段订阅：无选择器的 useAppStore() 会让**任何**一次 store 写入都重渲染整条侧栏
   // （记一笔账、勾一个任务、同步落库……）。侧栏真正在意的只有这几个值。
   const currentPage = useAppStore(s => s.currentPage);
@@ -371,7 +369,8 @@ const SidebarInner = () => {
       <div className="px-6 pt-8 pb-6">
         <div className="flex items-center gap-3">
           <div className={`w-8 h-8 overflow-hidden flex-shrink-0 ${p3 ? '' : 'rounded-xl'}`} style={p3 ? { clipPath: slantClip(5) } : undefined}>
-            <img src={logo ?? '/icon.png'} alt="靛蓝色房间" className="w-full h-full object-cover" />
+            {/* 包里的标志写了 currentColor 就跟着主色走：直接当图片放，夜间是黑底上一块黑 */}
+            <PackGlyph slot="logo" className="h-full w-full text-primary"><img src="/icon.png" alt="靛蓝色房间" className="w-full h-full object-cover" /></PackGlyph>
           </div>
           <div>
             {p3 ? (

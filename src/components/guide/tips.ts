@@ -30,6 +30,10 @@ export const TIPS: Tip[] = [
     id: 'nav', title: '按住底部任意一格', what: '换成你常去的那几页', when: isPhoneLayout,
     run: walk('nav', [{ at: '[data-vt="nav-item"][data-nav-id]:not([data-nav-id="dashboard"])', hand: 'hold', text: '按住这一格', note: '哪几页放在底下，自己挑' }]),
   },
+  {
+    id: 'flow', title: '首页放哪几块，自己排', what: '菜单的先后、中间那个键、任务左右划，也都能改',
+    run: walk('flow', [row('flow', 'flowPreset', '先挑一套现成的', '下面每一块都能拖、能关，不喜欢随时换回原来的')]),
+  },
   { id: 'widget', title: '把小组件放到桌面', what: '不打开 App 也能勾任务、看日历，一共七种', run: () => openGuide('widgets') },
   {
     id: 'box', title: '任务前面的框，点一下就完成', what: '点任务的名字，是改、排先后、拆成几步',
@@ -60,6 +64,10 @@ export const TIPS: Tip[] = [
   {
     id: 'plain', title: '想要清爽一点的界面', what: '主题色下面有「朴素界面」，蓝色会换回上一版的样子', when: () => themed() && !getActivePack(),
     run: walk('plain', [row('appearance', 'plainUi', '打开它看看', '不喜欢随时关掉')]),
+  },
+  {
+    id: 'dress', title: '换一身，连用法一起换', what: '三份新示例：掌机、图书馆、冒险者公会。也能让助手照你说的做一份',
+    run: walk('dress', [row('appearance', 'themePack', '点一份，先试穿 15 秒', '不喜欢会自己换回去；长相和用法能分开开关')]),
   },
   { id: 'splash', title: '开屏动画能换，也能关', what: '开场动画、日期动画，或者直接进来', run: walk('splash', [row('display', 'splashWhen', '什么时候放，在这里定', '下面能挑放哪一套、放多快')]) },
 ];

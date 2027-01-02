@@ -129,7 +129,13 @@
 }</code></pre>
 <p>只有这四个颜色必填：页面底色、卡片、文字、主色。其余的分隔线、小字、输入框都按它们推出来，夜间那套也会自动推一份。</p>
 <p>装不上的时候，App 会说是哪个字段、为什么。写错但不要紧的地方会跳过，其余照常生效。</p>
-<p>想看一份完整的，打开内置的「纸灯笼」，点「导出一份来改」。它连 App 名带图标都换了。</p>
+<p>想看完整的，打开内置的任意一份，点「导出一份来改」。四份各讲一件事：</p>
+<ul>
+  <li>「纸灯笼」只换长相，连 App 名带图标都换了。</li>
+  <li>「掌机」讲手感：换页没有动画，点了就到，还有自己的四声响。</li>
+  <li>「图书馆」讲一整套说法：五维变成五门学科，试炼叫自习，助手是夜班馆员。</li>
+  <li>「冒险者公会」讲做事的办法：首页一次只看一张，往右划交差，往左划明天再说。</li>
+</ul>
 
 <h2 id="base">选一个起点</h2>
 <p><code>extends</code> 决定从哪套画法开始，不写就是 <code>neutral</code>。两种起点差别很大：</p>
@@ -1275,6 +1281,8 @@
 <pre><code>npm install
 # 从「纸灯笼」起一份新的
 npm run theme:pack -- --new my-pack
+# 或者从别的示例：handheld 掌机、library 图书馆、guild 冒险者公会
+npm run theme:pack -- --new my-pack --from guild
 # 检查，打成一个文件
 npm run theme:pack -- my-pack</code></pre>
 <p>文件夹里是一份 <code>pack.json</code> 加素材，素材写相对路径：</p>
@@ -1295,7 +1303,7 @@ npx playwright install chromium</code></pre>
 字段校验：public/theme-pack/schema.json
 
 要求：
-1. 只写 pack.json 和素材，不改 App 源码。先跑 npm run theme:pack -- --new 文件夹，从示例改起。
+1. 只写 pack.json 和素材，不改 App 源码。先跑 npm run theme:pack -- --new 文件夹，从示例改起；要连用法一起换，加 --from guild。
 2. extends 用 neutral，除非我指定了频道。只想改用法的话，colors 留着示例的，把 flow 写好。
 3. 图标画成 24×24 的 SVG，颜色用 currentColor。
 4. 底图要淡，正文直接压在上面。
